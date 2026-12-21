@@ -64,3 +64,21 @@ test("only static distant palm batches change and the closest trunk sets the dis
   controller.update(camera, 900);
   expect(distant.geometry).toBe(fineLeaf);
 });
+
+test("a retired gate palm is no longer updated with the permanent district", () => {
+  const detail = distanceDetail();
+  const camera = new T.PerspectiveCamera(60, 1, 0.2, 2000);
+  const makePalm = () => new T.InstancedMesh(fineLeaf, new T.MeshLambertMaterial(), 1);
+  const gate = makePalm(),
+    permanent = makePalm();
+  detail.add(gate);
+  detail.add(permanent);
+  gate.dispose();
+  camera.position.z = 750;
+  detail.update(camera, 900);
+  expect(gate.geometry).toBe(fineLeaf);
+  expect(permanent.geometry).not.toBe(fineLeaf);
+  camera.position.z = 0;
+  detail.update(camera, 900);
+  expect(permanent.geometry).toBe(fineLeaf);
+});

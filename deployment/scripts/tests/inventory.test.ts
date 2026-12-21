@@ -49,8 +49,6 @@ test("production keeps static and anonymous telemetry traffic outside the Bun AP
     join(root, "nginx-routing/nginx/sites-available", service!.hostname),
   ).text();
   expect(config).toContain("root " + service!.staticRoot + ";");
-  expect(config).toContain("location = / { try_files /index.html =404; }");
-  expect(config).toContain("location = /campus { try_files /campus.html =404; }");
   expect(config.match(/proxy_pass http:\/\/127\.0\.0\.1:/g)).toHaveLength(1);
   expect(config).toMatch(/location \^~ \/api\/ \{\s+proxy_pass http:\/\/127\.0\.0\.1:3022;/);
   expect(config).toContain('"POST:https://world-xmu.leikunx.com" 1;');
@@ -59,4 +57,68 @@ test("production keeps static and anonymous telemetry traffic outside the Bun AP
   expect(config).toContain("proxy_ssl_verify on;");
   expect(config).toContain("client_max_body_size 2k;");
   expect(config.match(/location = \/a535fc15ff8fc233661c047ea66cac62\.txt/g)).toHaveLength(2);
+});
+
+test("pages and icons negotiate sidecars and only content-addressed model URLs are immutable", async () => {
+  const [service] = buildPlan("world-xmu");
+  const config = await Bun.file(
+    join(root, "nginx-routing/nginx/sites-available", service!.hostname),
+  ).text();
+  expect(config).toContain("add_header Vary $xmu_vary;");
+  expect(config).toContain("add_header Content-Encoding $xmu_encoding;");
+  expect(config).toContain("add_header Cache-Control $xmu_cache;");
+  expect(config).toContain(
+    String.raw`~^/(index\.html|campus\.html|favicon\.svg)(\.(br|gz))?$ Accept-Encoding;`,
+  );
+  for (const [route, type, file] of [
+    ["/", "text/html", "/index.html"],
+    ["/campus", "text/html", "/campus.html"],
+    ["/favicon.svg", "image/svg+xml", "$uri"],
+  ]) {
+    const block = config.split("location = " + route + " {")[1]?.split("\n    }")[0];
+    expect(block).toContain("types { }");
+    expect(block).toContain("default_type " + type + ";");
+    expect(block).toContain("try_files " + file + "$xmu_suffix " + file + " =404;");
+  }
+  const pattern = config.match(/"~([^\n"]+\\\.bin[^\n"]+)" "public, max-age=31536000, immutable";/);
+  expect(pattern).not.toBeNull();
+  const immutable = new RegExp(pattern![1]!);
+  for (const name of [
+    "campus-site",
+    "campus-overview",
+    "campus-white",
+    "siming-gate",
+    "siming-detail",
+    "hero",
+    "watersports",
+    "luxun",
+    "chen-jiageng",
+  ])
+    expect(immutable.test("/assets/" + name + "-0123456789abcdef.bin")).toBe(true);
+  const images = config.match(/"~([^\n"]+\\\.part[^\n"]+)" "public, max-age=31536000, immutable";/);
+  expect(images).not.toBeNull();
+  for (const prefix of ["materials/tree-v1", "seedream-library"]) {
+    const image = new RegExp(images![1]!);
+    expect(image.test("/assets/" + prefix + "-0123456789abcdef.part")).toBe(true);
+    expect(image.test("/assets/" + prefix + ".part")).toBe(false);
+    expect(image.test("/assets/" + prefix + ".webp")).toBe(false);
+  }
+  expect(config).toContain("location = /assets/osm-siming.json {");
+  expect(config).toContain("gzip_static always;");
+  expect(config).toContain("gunzip on;");
+  for (const name of [
+    "hero.bin",
+    "hero-0123456789abcdef.bin.br",
+    "campus-site.glb",
+    "siming-v1.bin",
+    "siming-v2.bin.br",
+    "siming-v3.bin.gz",
+    "hero-v1.bin",
+    "hero-v1.bin.br",
+    "campus-site-v2.bin.gz",
+    "hero-0123456789abcdef.bin.old",
+    "other-0123456789abcdef.bin",
+    "hero-01234567.bin",
+  ])
+    expect(immutable.test("/assets/" + name)).toBe(false);
 });

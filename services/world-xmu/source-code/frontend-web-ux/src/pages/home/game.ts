@@ -1,4 +1,5 @@
 import type { BaichengWalk } from "./baicheng-walk";
+import { obstacleGrid } from "./obstacle-grid";
 import { stairSurface } from "./hillside-steps";
 import { kindergartenSurface, onEntranceSteps } from "./kindergarten-steps";
 import { pathHeight, trailLevels } from "./reservoir-path";
@@ -128,6 +129,7 @@ export class Game {
   private arrivalView = false;
   visited = new Set<number>();
   obstacles: Obstacle[] = [];
+  private readonly nearby = obstacleGrid(this);
   // During streaming the player may turn, climb and retreat even if the
   // next road is not loaded yet. No restriction after the district swap.
   canTravel?: (p: Point) => boolean;
@@ -214,7 +216,7 @@ export class Game {
       )
         return true;
     }
-    return this.obstacles.some((b) => {
+    return this.nearby(x, z, r).some((b) => {
       if (b.height <= height || Math.abs(x - b.x) > b.w / 2 + r || Math.abs(z - b.z) > b.d / 2 + r)
         return false;
       // Only the two lake polygons created by ground() are traversable.
@@ -342,8 +344,13 @@ export class Game {
     this.driving = driving;
     return false;
   }
+  // Preview a click by the gate without changing the current vehicle or
+  // position. A blocked pin can resolve to ground outside the loaded area.
+  teleportLanding(point: Point, yaw: number) {
+    return this.landing(point, yaw);
+  }
   teleport(point: Point, yaw = this.subject.yaw, pitch?: number) {
-    const landing = this.landing(point, yaw);
+    const landing = this.teleportLanding(point, yaw);
     if (!landing) return false;
     this.cancelFlight();
     this.biking = this.boosted = false;
@@ -581,7 +588,7 @@ export class Game {
       groundLevel(x, z) - land,
       this.touchesCar(x, z) ? 1.6 : 0,
     );
-    for (const b of this.obstacles) {
+    for (const b of this.nearby(x, z, 0.86)) {
       if (
         b.height <= top ||
         Math.abs(x - b.x) > b.w / 2 + 0.86 ||

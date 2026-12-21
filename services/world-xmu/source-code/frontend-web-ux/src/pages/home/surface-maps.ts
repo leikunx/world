@@ -1,4 +1,5 @@
-import { daylight, surroundings } from "./daylight";
+import { whenWarm } from "../../shared/warm";
+import { afterPlayable, daylight, surroundings } from "./daylight";
 import * as T from "three";
 
 // Two 4 x 2 atlases. The first carries relative albedo, the second packs
@@ -108,9 +109,13 @@ export function surfaceMaps(renderer: T.WebGLRenderer) {
       }
     });
   };
-  if (canvas.dataset.buildings === "gate")
-    canvas.addEventListener("districtdownload", schedule, { once: true });
-  else requestAnimationFrame(schedule);
+  // A direct visit can still be waiting for its guide and first frame.
+  afterPlayable(() => {
+    const start = () => whenWarm(schedule);
+    if (canvas.dataset.buildings === "gate")
+      canvas.addEventListener("districtdownload", start, { once: true });
+    else start();
+  });
   return (shader: Shader, type: string) => {
     Object.assign(shader.uniforms, { ...daylight, surfaces, relief, detailWeight });
     const coords = coordinates(type);
@@ -130,27 +135,33 @@ export function surfaceMaps(renderer: T.WebGLRenderer) {
 // Decode off the main thread, then stage uploads in separate frames.
 // The scene remains playable with the original tints on a failed download.
 async function readMaps(renderer: T.WebGLRenderer) {
-  const images = await Promise.all(
-    ["surfaces", "relief"].map(async (name) => {
-      const response = await fetch("/assets/materials/" + name + "-v1.webp", { priority: "low" });
-      if (!response.ok) throw Error("Missing " + name);
-      return createImageBitmap(await response.blob(), {
-        imageOrientation: "flipY",
-        colorSpaceConversion: "none",
-      });
-    }),
-  );
+  const { imageBlob } = await import("../../shared/images");
   const maps: T.Texture[] = [];
-  for (const image of images) {
-    await new Promise(requestAnimationFrame);
-    const map = new T.Texture(image);
-    map.flipY = false;
-    map.anisotropy = 4;
-    map.needsUpdate = true;
-    renderer.initTexture(map);
-    maps.push(map);
+  try {
+    // Each atlas can already use several requests. Keep one batch in flight
+    // and release any partial GPU resources if the other atlas fails.
+    for (const name of ["surfaces", "relief"]) {
+      const image = await createImageBitmap(
+        await imageBlob("/assets/materials/" + name + "-v1.webp"),
+        {
+          imageOrientation: "flipY",
+          colorSpaceConversion: "none",
+        },
+      );
+      await new Promise(requestAnimationFrame);
+      const map = new T.Texture(image);
+      map.addEventListener("dispose", () => image.close());
+      maps.push(map);
+      map.flipY = false;
+      map.anisotropy = 4;
+      map.needsUpdate = true;
+      renderer.initTexture(map);
+    }
+    return maps;
+  } catch (error) {
+    for (const map of maps) map.dispose();
+    throw error;
   }
-  return maps;
 }
 
 function coordinates(type: string) {

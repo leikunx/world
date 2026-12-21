@@ -29,6 +29,16 @@ ENTRY = "assets/game-12345678.js"
 SITE = '<link rel="canonical" href="https://world-xmu.leikunx.com/">'
 sha = lambda data: hashlib.sha256(data).hexdigest()
 
+MODELS = ("campus-site", "campus-overview", "siming-gate", "siming-detail", "hero",
+          "campus-white", "watersports", "luxun", "chen-jiageng")
+OSM = "assets/osm-siming.json"
+LOCAL_MAP = "assets/siming-20261221.json"
+IMAGES = ("assets/photo", "assets/materials/atlas-v1")
+
+
+def model_path(name):
+    return f"assets/{name}-{sha(name.encode())[:16]}.bin"
+
 
 def payload(script=b"#!/bin/bash\nexit 1\n"):
     files = {name: b"new" for name in rx.REQUIRED}
@@ -40,9 +50,19 @@ def payload(script=b"#!/bin/bash\nexit 1\n"):
     for page in ("index.html", "campus.html"):
         files[rx.CLIENT + page] = (SITE + '<script src="/' + ENTRY + '"></script>').encode()
     files[rx.CLIENT + ENTRY] = b"export {}"
-    files[rx.CLIENT + "assets/hero-v1.bin"] = b"character"
+    files[rx.CLIENT + "assets/game-12345678.css"] = b"body{}"
+    files[rx.CLIENT + OSM + ".gz"] = gzip.compress(b'{"land":[]}')
+    files[rx.CLIENT + LOCAL_MAP] = b'{"buildings":[]}'
+    for model in MODELS:
+        files[rx.CLIENT + model_path(model)] = model.encode()
+    for stem in IMAGES:
+        files[rx.CLIENT + stem + "-" + sha(stem.encode())[:16] + ".part"] = stem.encode()
+    files[rx.CLIENT + "campus.html"] += (
+        '<link rel="preload" as="fetch" href="/' + model_path("campus-overview") + '" crossorigin>'
+        '<a href="/assets/osm-siming.json">Map</a>'
+    ).encode()
     for name in list(files):
-        if name.endswith((".js", ".glb", ".bin")):
+        if name.endswith((".js", ".css", ".html", ".svg")):
             files[name + ".br"] = b"compressed"
             files[name + ".gz"] = gzip.compress(files[name])
     return files
@@ -84,6 +104,97 @@ class Parsing(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "encoding"):
             self.unpack(archive(files))
 
+    def test_compressed_pages_svg_scripts_and_styles(self):
+        files = payload()
+        for base in ("index.html", "campus.html", "404.html", "favicon.svg", ENTRY,
+                     "assets/game-12345678.css"):
+            for ext in (".gz", ".br"):
+                broken = files.copy()
+                del broken[rx.CLIENT + base + ext]
+                with self.subTest(base=base, ext=ext), self.assertRaisesRegex(ValueError, "encoding"):
+                    self.unpack(archive(broken))
+
+    def test_all_model_names_and_content_addressed_parts(self):
+        files = payload()
+        for model in MODELS:
+            name = rx.CLIENT + model_path(model)
+            broken = files.copy()
+            del broken[name]
+            with self.subTest(model=model), self.assertRaisesRegex(ValueError, "Missing packed models"):
+                self.unpack(archive(broken))
+        for path in [name for name in files if name.endswith((".bin", ".part"))]:
+            # A freshly checksummed archive must still match the immutable URL.
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "Incorrect part digest"):
+                self.unpack(archive({**files, path: b"stale bytes"}))
+            for suffix in (".br", ".gz"):
+                with self.subTest(path=path, suffix=suffix), self.assertRaisesRegex(ValueError, "Unexpected"):
+                    self.unpack(archive({**files, path + suffix: b"extra"}))
+
+    def test_rejects_unversioned_models_glbs_legacy_and_unknown_assets(self):
+        files = payload()
+        for path in ("assets/hero.bin", "assets/campus-site-unknown.bin",
+                     "assets/hero-0123456789abcde.bin", "assets/hero-0123456789ABCDEF.bin",
+                     "assets/other-0123456789abcdef.bin", "assets/hero-0123456789abcdef.bin.br.gz",
+                     "assets/hero-v1.bin", "assets/siming-v2.bin", "assets/siming-v3.bin.gz",
+                     "assets/campus-site.glb", "assets/watersports.glb.br", "assets/other.glb",
+                     "assets/other.part", "assets/other-0123456789ABCDEF.part",
+                     "assets/unknown/photo-0123456789abcdef.part", "assets/materials/atlas-v1.part",
+                     "robots.txt.br", "favicon.ico.gz", OSM, OSM + ".br", LOCAL_MAP + ".gz"):
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "Unexpected"):
+                self.unpack(archive({**files, rx.CLIENT + path: b"unknown"}))
+
+    def test_maps_use_valid_bounded_json_with_a_gzip_only_osm_download(self):
+        files = payload()
+        for path in (OSM + ".gz", LOCAL_MAP):
+            missing = files.copy()
+            del missing[rx.CLIENT + path]
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "Incomplete release"):
+                self.unpack(archive(missing))
+        direct = files.copy()
+        direct[rx.CLIENT + "campus.html"] += b'<a href="/assets/osm-siming.json.gz">OSM</a>'
+        with self.assertRaisesRegex(ValueError, "Missing asset"):
+            self.unpack(archive(direct))
+        for data in (b"{}", gzip.compress(b"not JSON"), gzip.compress(b"\xff"),
+                     gzip.compress(b'{"invalid":NaN}')):
+            with self.assertRaises((OSError, ValueError)):
+                self.unpack(archive({**files, rx.CLIENT + OSM + ".gz": data}))
+        with self.assertRaisesRegex(ValueError, "Map size limit"):
+            self.unpack(archive({**files, rx.CLIENT + OSM + ".gz": gzip.compress(b" " * rx.MIB + b"{}")}))
+        with self.assertRaises(ValueError):
+            self.unpack(archive({**files, rx.CLIENT + LOCAL_MAP: b"not JSON"}))
+
+    def test_decimal_size_limit_for_upload_and_reuse(self):
+        files = payload()
+        for size, suffix, stem in ((98_000, ".bin", "assets/hero-"),
+                                   (98_000, ".part", "assets/materials/map-")):
+            for length in (size, size + 1):
+                data = b"x" * length
+                name = rx.CLIENT + stem + sha(data)[:16] + suffix
+                blob = archive({**files, name: data})
+                if length == size:
+                    self.assertEqual(self.unpack(blob)[name], sha(data))
+                else:
+                    with self.assertRaisesRegex(ValueError, "size limit"):
+                        self.unpack(blob)
+        valid = {**files, rx.CLIENT + "assets/preview.webp": b"x" * 99_999}
+        self.assertIn(rx.CLIENT + "assets/preview.webp", self.unpack(archive(valid)))
+        for path in ("robots.txt", "index.html", "index.html.gz", ENTRY, ENTRY + ".br",
+                     "assets/preview.webp", "favicon.svg", "favicon.ico", OSM + ".gz"):
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "size limit"):
+                self.unpack(archive({**files, rx.CLIENT + path: b"x" * 100_000}))
+        for path, length in ((ENTRY, 100_000), (model_path("hero"), 98_001)):
+            with self.subTest(path=path), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp).resolve()
+                old = root / OLD
+                previous = old / "dist/client" / path
+                previous.parent.mkdir(parents=True)
+                previous.write_bytes(b"x" * length)
+                stage = root / "stage"
+                stage.mkdir()
+                blob = archive(files, reuse=[rx.CLIENT + path])
+                with self.assertRaisesRegex(ValueError, "Unsafe reused asset"):
+                    rx.unpack(io.BytesIO(blob), stage, NEW, old)
+
     def test_reuse_restores_independent_files_and_canonical_checksums(self):
         files = payload()
         chosen = sorted(k for k in files if k.startswith(rx.CLIENT + "assets/"))
@@ -94,7 +205,9 @@ class Parsing(unittest.TestCase):
                 prev = old / name[len("release/"):]
                 prev.parent.mkdir(parents=True, exist_ok=True)
                 prev.write_bytes(files[name])
-            blob = archive(files, reuse=chosen)
+            # A transport can segment one complete tar across gzip members.
+            tar = gzip.decompress(archive(files, reuse=chosen))
+            blob = gzip.compress(tar[:777], mtime=0) + gzip.compress(tar[777:], mtime=0)
             release = root / "stage"
             release.mkdir()
             restored = rx.unpack(io.BytesIO(blob), release, NEW, old)
@@ -151,7 +264,7 @@ class Parsing(unittest.TestCase):
                      tarfile.XHDTYPE, tarfile.GNUTYPE_LONGNAME):
             with self.subTest(kind=kind), self.assertRaises(ValueError):
                 self.unpack(archive(payload(), [(rx.CLIENT + "favicon.ico", b"", kind)]))
-        info = tarfile.TarInfo(rx.CLIENT + "assets/campus-site.glb")
+        info = tarfile.TarInfo(rx.CLIENT + model_path("campus-site"))
         info.size = 2 ** 32
         with self.assertRaisesRegex(ValueError, "size limit"):
             self.unpack(gzip.compress(info.tobuf(tarfile.USTAR_FORMAT)))
@@ -168,6 +281,7 @@ args = sys.argv[1:]
 current = (base / "root/services/world-xmu").resolve()
 failure = base / "failure"
 old = current.name == "a" * 40
+legacy = old and not (current.parent / ".deploy" / current.name / "archive.sha256").exists()
 lag = base / "lag"
 triggered = base / "triggered"
 if old and triggered.exists():
@@ -220,7 +334,7 @@ elif command.name == "curl":
     elif url == "http://127.0.0.1:3022/":
         body, code = b"{}", 404
     elif url.endswith(".html?check=release&v=1"):
-        assert not old
+        assert not legacy
         route = "/campus" if "campus.html" in url else "/"
         body = b""
         if lag.exists():
@@ -229,10 +343,10 @@ elif command.name == "curl":
         else:
             query = "" if fail("redirect") else "?check=release&v=1"
             code = "308https://" + host + route + query
-    elif url in ("https://" + host + "/", "https://" + host + ("/campus.html" if old else "/campus")):
+    elif url in ("https://" + host + "/", "https://" + host + ("/campus.html" if legacy else "/campus")):
         page = "index.html" if url.endswith("/") else "campus.html"
         body = b"stale" if fail("static") else (current / "dist/client" / page).read_bytes()
-        if old and page == "campus.html" and lag.exists():
+        if legacy and page == "campus.html" and lag.exists():
             code = "308https://" + host + "/campus"
             lag.unlink()
     else:
@@ -329,6 +443,26 @@ class Host(unittest.TestCase):
         self.restored()
         self.receive()
         self.assertEqual(self.current.resolve(), self.releases / NEW)
+
+    def test_rollback_to_installed_static_release_without_packed_models(self):
+        # Existing controls and checksums must remain valid across the change in asset layout.
+        previous = self.releases / OLD
+        controls = self.releases / ".deploy" / OLD
+        controls.mkdir(parents=True)
+        for name, path in rx.CONFIG.items():
+            shutil.copyfile(path, controls / name)
+        with tarfile.open(self.upload) as bundle:
+            (controls / rx.SCRIPT).write_bytes(bundle.extractfile("deploy/" + rx.SCRIPT).read())
+        checks = rx.hashes(previous, "release/")
+        checks.update(rx.hashes(controls, "deploy/"))
+        (controls / rx.MANIFEST).write_bytes(rx.manifest(checks))
+        (controls / "archive.sha256").write_text(sha(b"previous package") + "\n")
+        self.receive()
+        subprocess.run(["/bin/bash", self.releases / ".deploy" / NEW / rx.SCRIPT, OLD, NEW], check=True)
+        self.restored()
+        self.assertEqual(rx.hashes(previous, "release/"), {
+            k: v for k, v in checks.items() if k.startswith("release/")
+        })
 
     def test_lock_wrong_digest_and_linked_upload_do_not_touch_live(self):
         with rx.LOCK.open("w") as lock:

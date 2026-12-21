@@ -1,4 +1,5 @@
 /** @jsxImportSource ../../shared/dom */
+import type { PrepareArrival } from "./atlas";
 import { Vector3, type Scene, type DirectionalLight, type PerspectiveCamera } from "three";
 import { campusPlaces, publicMap, searchPlaces, walkStart, type Place } from "./campus-index";
 import { mobileOverview } from "./mobile-overview";
@@ -130,6 +131,7 @@ export function birdView(
   sunlight: (sun: DirectionalLight, extent: number) => void,
   close: () => void,
   follow: (point: Point & { name: string }, walked: boolean) => void,
+  prepareArrival: PrepareArrival,
 ) {
   document.body.append(Explorer());
   const detail = el("world").dataset.quality === "mobile" ? mobileOverview(scene, sun) : undefined;
@@ -183,13 +185,14 @@ export function birdView(
     el(id).textContent = value ? "★" : "☆";
     el(id).setAttribute("aria-pressed", String(value));
   }
+  const landscapeRange = 510;
   function choose(p?: Place) {
     fold(true);
     selected = p;
     el("birdDetails").hidden = !p;
     el("birdTip").hidden = !!p;
     if (!p) return;
-    view.focus(p, p.kind === "校园风光" ? 510 : 330);
+    view.focus(p, p.kind === "校园风光" ? landscapeRange : 330);
     el("birdName").textContent = p.name;
     const metres = Math.round(distance(game.subject, walkStart(p)));
     el("birdKind").textContent =
@@ -282,13 +285,19 @@ export function birdView(
   };
   function visit(walk: boolean) {
     if (!selected) return;
-    const p = walkStart(selected);
-    if (walk && !game.walkTo(p, p.yaw)) {
-      el("birdKind").textContent = "附近没有安全落点，可以改用方向指引";
-      return;
-    }
-    close();
-    follow({ x: p.x, z: p.z, name: selected.name }, walk);
+    const place = selected;
+    const p = walkStart(place);
+    const arrive = () => {
+      if (!active() || selected !== place) return;
+      if (walk && !game.walkTo(p, p.yaw)) {
+        el("birdKind").textContent = "附近没有安全落点，可以改用方向指引";
+        return;
+      }
+      close();
+      follow({ x: p.x, z: p.z, name: place.name }, walk);
+    };
+    if (walk) prepareArrival(p, arrive);
+    else arrive();
   }
   el("birdWalk").onclick = () => visit(true);
   el("birdPoint").onclick = () => visit(false);
@@ -405,6 +414,9 @@ export function birdView(
   }
   return {
     active,
+    focus() {
+      return view.state.range <= landscapeRange ? sun.target.position : undefined;
+    },
     open(site?: string) {
       root.hidden = false;
       last = "";

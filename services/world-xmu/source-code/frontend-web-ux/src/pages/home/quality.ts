@@ -1,3 +1,4 @@
+import { sceneDraw } from "./draw-scene";
 import type * as T from "three";
 import { profiles, renderRatio, type Tier } from "../../shared/quality";
 
@@ -85,9 +86,10 @@ export async function graphics(
     }
   }
   announce(canvas, tier);
+  const draw = sceneDraw(renderer, camera);
   return (sky: () => void) => {
     sky();
-    renderer.render(scene, camera);
+    draw(scene);
   };
 }
 

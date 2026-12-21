@@ -8,7 +8,7 @@ import { nanguang } from "./nanguang";
 import { buildStairs } from "./hillside-steps";
 import { buildDuskDetails } from "./dusk-details";
 import { onLakeWalk } from "./reservoir-loop";
-import { clearLakeCanopy, reservoirGarden } from "./reservoir-garden";
+import { reservoirGarden, trimLakeCanopy } from "./reservoir-garden";
 import { streetDetails } from "./street-details";
 import { buildNatureDetails } from "./nature-details";
 import { buildCollegeDetails } from "./college-details";
@@ -190,8 +190,11 @@ export function buildWorld(scene: T.Scene, game: Game, high = false) {
   }
 }
 export function* worldSections(scene: T.Scene, game: Game, high: boolean) {
-  const c = new Campus(scene, game, high);
-  if (!scene.userData.recordLot) c.clearPlanting = (x, z) => onCourt(x, z) || onLakeWalk(x, z);
+  const c = Campus.forWorld(scene, game, high);
+  if (!scene.userData.recordLot) {
+    c.clearPlanting = (x, z) => onCourt(x, z) || onLakeWalk(x, z);
+    c.prepareCanopy = trimLakeCanopy;
+  }
   yield* groundSections(scene, game, high);
   const asphalt =
     scene.userData.recordLot || typeof HTMLCanvasElement === "undefined"
@@ -242,17 +245,17 @@ export function* worldSections(scene: T.Scene, game: Game, high: boolean) {
   c.lot = "";
   avenues(c);
   yield;
-  valley(c);
+  yield* valley(c);
   yield;
   c.lot = "海韵园";
-  eastCampus(c);
+  yield* eastCampus(c);
   yield;
   haiyunNeighbors(c);
   softwarePark(c);
   perimeter(c);
   yield;
   c.lot = "芙蓉隧道";
-  passages(c);
+  yield* passages(c);
   yield;
   c.lot = "";
   panorama(c);
@@ -272,7 +275,7 @@ export function* worldSections(scene: T.Scene, game: Game, high: boolean) {
     buildStairs(c);
     nanguang(c);
     buildDuskDetails(c);
-    clearLakeCanopy(c);
+    c.prepareCanopy = undefined;
     yield;
     kindergarten(c);
     yield;

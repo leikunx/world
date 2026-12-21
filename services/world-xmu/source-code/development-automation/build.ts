@@ -1,25 +1,25 @@
-import {
-  heroTransfer,
-  packHero,
-  unpackHero,
-} from "../frontend-web-ux/src/pages/home/hero-transfer";
+import { tabIcon } from "./tab-icon";
 import { startingGround } from "./starting-ground";
 import { mapFile, mapFiles } from "../frontend-web-ux/maps";
 import { compressAssets } from "@libraries/development-automation";
 import { build } from "vite";
 import { resolve } from "node:path";
 import { siteOrigin } from "../frontend-web-ux/src/shared/site";
-import {
-  districtTransfer,
-  simingTransfer,
-} from "../frontend-web-ux/src/pages/home/siming-transfer";
-import { splitCampus } from "./split-campus";
+import { prepareImages } from "./images";
+import { prepareModels } from "./models";
 import { configFile, output, root } from "./config";
 
 const client = resolve(output, "client");
 const web = resolve(root, "source-code/frontend-web-ux");
+const models = await prepareModels(web);
+const images = await prepareImages(web);
 await build({
   configFile,
+  define: {
+    __IMAGE_PARTS__: JSON.stringify(images.parts),
+    __MODEL_PATHS__: JSON.stringify(models.paths),
+    __SITE_PARTS__: JSON.stringify(models.site),
+  },
   plugins: [
     {
       name: "opening-terrain",
@@ -32,6 +32,7 @@ await build({
   ],
   build: {
     outDir: client,
+    copyPublicDir: false,
     rollupOptions: {
       input: {
         main: resolve(web, "index.html"),
@@ -65,15 +66,45 @@ await Bun.write(
 );
 
 const assets = resolve(client, "assets");
-const hero = await Bun.file(resolve(assets, "hero.glb")).arrayBuffer();
-const packed = packHero(hero.slice(0));
-if (!Buffer.from(hero).equals(Buffer.from(unpackHero(packed.slice(0)))))
-  throw Error("Character model changed during packing");
-await Bun.write(resolve(assets, heroTransfer), packed);
-const { gate, district } = await splitCampus(resolve(assets, "siming.glb"));
-await Bun.write(resolve(assets, simingTransfer), gate);
-await Bun.write(resolve(assets, districtTransfer), district);
-await compressAssets(assets);
+// Keep source models and full-size reference images in the workspace.
+// The release only needs the smaller, lossless representations.
+const source = resolve(web, "public");
+for (const file of new Bun.Glob("**/*").scanSync({ cwd: source, onlyFiles: true })) {
+  if (file.endsWith(".glb") || images.parts["/" + file]) continue;
+  await Bun.write(resolve(client, file), Bun.file(resolve(source, file)));
+}
 
-// Supply both the complete projected ODbL extract and the game adaptation.
-for (const name of mapFiles) await Bun.write(resolve(assets, name), mapFile(name));
+const icon = tabIcon(Buffer.from(await Bun.file(resolve(source, "favicon.ico")).bytes()));
+// Start the current view alongside the modules that consume it. An ordinary
+// gate visit never preloads the district, dock, sculptures or map renderer.
+for (const [page, names] of [
+  ["index.html", ["hero", "siming-gate"]],
+  ["campus.html", ["campus-overview"]],
+] as const) {
+  const file = Bun.file(resolve(client, page));
+  const links = names
+    .flatMap((name) => models.paths["/assets/" + name + ".bin"]!.files)
+    .map((href) => '<link rel="preload" as="fetch" href="' + href + '" crossorigin />')
+    .join("\n    ");
+  let html = (await file.text()).replace(
+    /<link [^>]*href="\/assets\/campus-overview\.glb"[^>]*>/,
+    "",
+  );
+  if (icon) html = html.replace(/<link rel="icon"[^>]*>/, icon);
+  await Bun.write(file, html.replace("<head>", "<head>\n    " + links));
+}
+await compressAssets(client);
+await compressAssets(assets);
+await models.write(client);
+await images.write(client);
+
+// Keep the complete ODbL extract directly downloadable. Nginx can expand
+// the small gzip file for clients that require an identity representation.
+for (const name of mapFiles) {
+  const data = mapFile(name);
+  if (name === "osm-siming.json") {
+    const gzip = Bun.gzipSync(Buffer.from(data), { level: 9 });
+    gzip[9] = 3;
+    await Bun.write(resolve(assets, name + ".gz"), gzip);
+  } else await Bun.write(resolve(assets, name), data);
+}

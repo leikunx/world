@@ -14,17 +14,25 @@ export function distanceDetail() {
     ),
   );
   const palm = frond(8);
-  const batches: {
-    mesh: T.InstancedMesh;
-    full: T.BufferGeometry;
-    far: T.BufferGeometry;
-    cast: boolean;
-    bounds: T.Sphere;
-  }[] = [];
-  const known = new WeakSet<T.InstancedMesh>();
+  const batches = new Map<
+    T.InstancedMesh,
+    {
+      mesh: T.InstancedMesh;
+      full: T.BufferGeometry;
+      far: T.BufferGeometry;
+      cast: boolean;
+      bounds: T.Sphere;
+    }
+  >();
+  // The streaming gate disposes its temporary palms when the permanent
+  // district takes over. Drop their bounds and stop checking them each frame.
+  function release({ target }: T.Event<"dispose", T.InstancedMesh>) {
+    batches.delete(target);
+    target.removeEventListener("dispose", release);
+  }
   function add(mesh: T.InstancedMesh) {
     if (
-      known.has(mesh) ||
+      batches.has(mesh) ||
       !mesh.visible ||
       !mesh.count ||
       mesh.instanceMatrix.usage !== T.StaticDrawUsage
@@ -34,10 +42,10 @@ export function distanceDetail() {
     const small =
       mesh.userData.kind === "window" ? pane : shape === leaf || shape === fineLeaf ? palm : null;
     if (!small) return;
-    known.add(mesh);
+    mesh.addEventListener("dispose", release);
     if (!mesh.boundingSphere) mesh.computeBoundingSphere();
     mesh.updateWorldMatrix(true, false);
-    batches.push({
+    batches.set(mesh, {
       mesh,
       full: shape,
       far: small,
@@ -49,7 +57,7 @@ export function distanceDetail() {
     // Project the ~15 cm frame detail using the actual lens, including
     // telephoto and 4K capture. Hysteresis prevents flicker on a boundary.
     const pixels = height * 0.5 * camera.projectionMatrix.elements[5];
-    for (const { mesh, full, far, cast, bounds } of batches) {
+    for (const { mesh, full, far, cast, bounds } of batches.values()) {
       const detail = mesh.geometry === full ? 0.19 : 0.15;
       const threshold = Math.max(mesh.geometry === full ? 190 : 170, pixels * detail);
       const useFar = bounds.distanceToPoint(camera.position) > threshold;
