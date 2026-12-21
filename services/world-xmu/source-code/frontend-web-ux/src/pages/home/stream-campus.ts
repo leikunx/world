@@ -1,3 +1,4 @@
+import { prepareModules } from "../../shared/warm";
 import * as T from "three";
 import { Game } from "./game";
 import { buildGate, nearGate } from "./opening";
@@ -18,6 +19,7 @@ const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() 
 async function assemble(scene: T.Scene, game: Game, high: boolean, background: boolean) {
   // College cameras and landscaping read heights at module evaluation.
   // Install the full grid before the browser evaluates those modules.
+  prepareModules("district", background ? "low" : "auto");
   await loadGround();
   const { worldSections } = await import("./scenery");
   let last = performance.now();
@@ -30,15 +32,24 @@ async function assemble(scene: T.Scene, game: Game, high: boolean, background: b
 }
 
 function releaseGate(objects: T.Object3D[]) {
+  const materials = new Set<T.Material>();
+  const textures = new Set<T.Texture>();
   for (const object of objects) {
     object.removeFromParent();
+    if (!(object instanceof T.Mesh)) continue;
+    // Instance shapes are shared by the gate and the full district.
     if (object instanceof T.InstancedMesh) object.dispose();
-    else if (object instanceof T.Mesh) {
-      object.geometry.dispose();
-      object.material.map?.dispose();
-      object.material.dispose();
-    }
+    else object.geometry.dispose();
+    const list: T.Material[] = Array.isArray(object.material) ? object.material : [object.material];
+    for (const material of list) materials.add(material);
   }
+  // A tile or a row of windows can share one material with its neighbours.
+  for (const material of materials) {
+    if ("map" in material && material.map instanceof T.Texture && material.map.image)
+      textures.add(material.map);
+    material.dispose();
+  }
+  for (const texture of textures) texture.dispose();
 }
 
 export function streamCampus(
@@ -54,7 +65,6 @@ export function streamCampus(
   const staged = import.meta.env.PROD && !directView() && !(state && needsDistrict(state));
   const gateScene = new T.Scene();
   const first = async () => {
-    let fallback = false;
     if (staged) {
       buildGate(gateScene, game, high);
       try {
@@ -66,22 +76,20 @@ export function streamCampus(
         canvas.dataset.buildingParts = String(gate.count);
         return { ...gate, temporary: opening };
       } catch (error) {
-        if (!(error instanceof MissingTransfer)) throw error;
-        fallback = true;
-        game.obstacles = [];
         releaseGate(gateScene.children.slice());
+        throw error;
       }
     }
-    if (import.meta.env.PROD && !fallback) warmDistrict();
+    if (import.meta.env.PROD) warmDistrict(false);
     await assemble(scene, game, high, false);
     const campus = await loadBuildings(
       scene,
-      import.meta.env.PROD && !fallback ? simingTransfer : "siming.glb",
+      import.meta.env.PROD ? simingTransfer : "siming.glb",
       roofs,
     );
     scene.add(campus.scene);
     let count = campus.count;
-    if (import.meta.env.PROD && !fallback) {
+    if (import.meta.env.PROD) {
       const rest = await loadBuildings(scene, districtTransfer, roofs);
       scene.add(rest.scene);
       count += rest.count;
@@ -97,24 +105,26 @@ export function streamCampus(
     if (!campus.temporary.length) return;
     const stagedScene = new T.Scene();
     const collision = new Game();
-    warmDistrict();
+    // Let low-priority desktop textures overlap decoding and the remaining
+    // scene work, once all the district model bytes have arrived.
+    warmDistrict(true, (done, total) => {
+      if (done === total) canvas.dispatchEvent(new Event("districtdownload"));
+    });
     await assemble(stagedScene, collision, high, true);
-    const rest = await loadBuildings(stagedScene, districtTransfer, roofs, canvas);
+    const rest = await loadBuildings(stagedScene, districtTransfer, roofs, true);
     stagedScene.add(rest.scene);
     await nextFrame();
     scene.userData.completeGrass?.(stagedScene);
     scene.userData.clearGrass = stagedScene.userData.clearGrass;
     scene.userData.lightAddedMeshes?.(stagedScene);
-    await nextFrame();
-    // The gate remains playable while the driver links the district shaders.
+    // The gate remains playable during shader linking and texture uploads.
     try {
-      scene.userData.prepareDistrict?.(stagedScene);
-      await nextFrame();
-      await nextFrame();
+      await scene.userData.prepareDistrict?.(stagedScene);
     } catch (error) {
       // A failed warm-up must not turn a successful download into a retry.
       console.warn("District shaders will compile on demand", error);
     }
+    await nextFrame();
     releaseGate(campus.temporary);
     campus.temporary.length = 0;
     game.obstacles = collision.obstacles;
@@ -129,10 +139,12 @@ export function streamCampus(
   }
   function ready() {
     return (pending ??= complete().catch((error) => {
-      pending = undefined;
+      // A retired URL cannot be retried against a newer set of collision
+      // groups. Wait for a page refresh to request a consistent pair.
+      if (!(error instanceof MissingTransfer)) pending = undefined;
       canvas.dataset.buildings = "error";
       throw error;
     }));
   }
-  return { buildings, ready, staged };
+  return { buildings, ready, staged, updateDetail: roofs.updateDetail };
 }

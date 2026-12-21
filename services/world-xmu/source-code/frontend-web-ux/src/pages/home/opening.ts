@@ -1,5 +1,5 @@
 import * as T from "three";
-import { gateGardens } from "./districts";
+import { gateGardens } from "./gate-gardens";
 import { Campus } from "./campus";
 import { entrances } from "./entrances";
 import { dananBus } from "./danan-bus";
@@ -14,7 +14,7 @@ export function nearGate(p: Point) {
 }
 
 export function buildGate(scene: T.Scene, game: Game, high: boolean) {
-  const c = new Campus(scene, game, high);
+  const c = Campus.forWorld(scene, game, high);
   ground(scene, game, high, true);
   for (const [id, height, outline] of map.buildings)
     if (id !== 1486350758 && map.buildingUses[id] !== "stadium") walls(game, outline, height);

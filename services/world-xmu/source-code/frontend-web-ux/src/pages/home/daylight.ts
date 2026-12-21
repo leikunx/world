@@ -1,3 +1,4 @@
+import { prepareModules, whenWarm } from "../../shared/warm";
 import * as T from "three";
 
 export const daylight = {
@@ -29,15 +30,26 @@ export function streamFinishes() {
   active = true;
   for (const start of pending.splice(0)) start();
 }
-export function streamTexture(name: string, apply: (texture: T.Texture) => void) {
-  const start = () => {
-    new T.TextureLoader().load("/assets/materials/" + name + "-v1.webp", (map) => {
-      map.colorSpace = T.SRGBColorSpace;
-      apply(map);
-    });
-  };
+export function afterPlayable(start: () => void) {
   if (active) start();
   else pending.push(start);
+}
+export function streamTexture(name: string, apply: (texture: T.Texture) => void) {
+  afterPlayable(() =>
+    whenWarm(() => {
+      prepareModules("images", "low");
+      void import("../../shared/images")
+        .then(({ textureImage }) => textureImage("/assets/materials/" + name + "-v1.webp"))
+        .then((image) => {
+          const map = new T.Texture(image);
+          map.colorSpace = T.SRGBColorSpace;
+          map.needsUpdate = true;
+          apply(map);
+        })
+        // The procedural sky and foliage remain usable on a failed download.
+        .catch((error) => console.warn("材质载入失败", error));
+    }),
+  );
 }
 export function streamSky() {
   streamTexture("sky", (map) => {

@@ -1,5 +1,6 @@
+import { sceneDraw } from "./draw-scene";
 import type * as T from "three";
-import { prepareDistrict } from "./district-shaders";
+import { stageDistrict } from "./district-shaders";
 import { profiles, renderRatio, type Tier } from "../../shared/quality";
 
 export function resolution(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera, grade: Tier) {
@@ -86,11 +87,12 @@ export async function graphics(
     }
   }
   if (scene.userData.streamingGate)
-    scene.userData.prepareDistrict = prepareDistrict(scene, camera, renderer);
+    scene.userData.prepareDistrict = stageDistrict(scene, camera, renderer);
   announce(canvas, tier);
+  const draw = sceneDraw(renderer, camera);
   return (sky: () => void) => {
     sky();
-    renderer.render(scene, camera);
+    draw(scene);
   };
 }
 
