@@ -40,7 +40,9 @@ batch="$WORK/master-v1"
 "$P" "$A/video.py" verify "$WORK/clean.mp4" --size 1920 1080 --frames 360 --fps 30 --audio none
 ```
 
-For a version with audio, pass `--audio "$WORK/mix.wav"` to `encode` with a new output name. Supply a zero-based, aligned file for the selected time span. The helper decodes the audio and writes AAC stereo at 48 kHz. Verify with `--audio required`. Existing MP4s can use `verify` independently of any Blender project. Pass the expected delivery requirements, not numbers copied from the file under test. The encoder refuses gaps, changed frames and existing outputs. Its receipt checks cover native batches. The optional [timeline check](xmu.md) covers source mapping for mixed edits.
+For a version with audio, pass `--audio "$WORK/mix.wav"` to `encode` with a new output name. Supply a zero-based, aligned file for the selected time span. The helper decodes the audio and writes AAC stereo at 48 kHz. Verify with `--audio required`. The encoder checks the receipt again against each PNG as it goes through the pipe. A gap, changed frame or existing output stops publication. Its receipt checks cover native batches. The optional [timeline check](xmu.md) covers source mapping for mixed edits.
+
+Use `verify` independently of Blender with the dimensions, frame rate and count from the brief. This profile expects an MP4 file brand, square pixels, an untransformed image and 48 kHz stereo AAC when sound is present. A QuickTime MOV can share the same decoder. A rotation or pixel aspect flag can change the displayed picture even with identical H.264 packets. For intentionally different targets, check their own delivery specification.
 
 ## Change only the soundtrack
 
@@ -76,7 +78,7 @@ Keep final deliverables separate from work files. Supply the requested MP4 first
 To answer a path request, scope the list to explicit delivery or production folders, skip virtual environments, secret material, game saves and unrelated projects, and place indexes **outside** the indexed folder. Verify that every listed path still exists. For a clean delivery directory containing only intended artifacts, this prints one absolute path per file.
 
 ```sh
-"$P" - "$DELIVERY" <<'PY'
+"$P" - "${DELIVERY:?Set DELIVERY to the clean delivery directory}" <<'PY'
 from pathlib import Path
 import sys
 base = Path(sys.argv[1]).expanduser().resolve(strict=True)
@@ -92,4 +94,4 @@ PY
 
 ## Test this skill offline
 
-With the dependencies above and Blender available, run `BLENDER="${BLENDER:-blender}" "$P" -B "$V/tests/test_workflow.py" -v`. The temporary fixture builds a courtyard with an interior hole, cameras and a moving block. It exercises all seven original utilities, a camera rig at 30000/1001 fps, a blocked path, an eight-frame CPU render, interruption and restart, rejection of changed samples, audio encoding, chapter checks and a full MP4 decode. Without `BLENDER` in the environment, running the Python test directly selects only the planning and integrity unit checks. No maps, user models, cloud account or existing shot are required.
+With the dependencies above and Blender available, run `BLENDER="${BLENDER:-blender}" "$P" -B "$V/tests/test_workflow.py" -v`. The temporary fixture builds a courtyard with an interior hole, cameras and a moving block. It exercises all seven original utilities, a camera rig at 30000/1001 fps, a blocked path, an eight-frame CPU render, interruption and restart, rejection of changed samples and plates, audio encoding, chapter checks and a full MP4 decode. It also tests altered display, container and audio metadata on copied picture tracks. Without `BLENDER` in the environment, running the Python test directly selects only the planning and integrity unit checks. No maps, user models, cloud account or existing shot are required.

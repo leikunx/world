@@ -1,5 +1,6 @@
 """Unit checks plus an optional offline CPU smoke test when BLENDER is set."""
 
+import io
 import json
 import os
 import subprocess
@@ -9,6 +10,7 @@ import unittest
 import wave
 from fractions import Fraction
 from pathlib import Path
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 S = HERE.parent / "scripts"
@@ -100,7 +102,13 @@ class Planning(unittest.TestCase):
             )
             self.assertEqual(video.status(root, 2)["missing"], "2-3")
             self.assertEqual(video.status(root, 18)["estimated_compute_cost"], 0.01)
+            entry = batch.receipt(root, job, 1)
+            sink = io.BytesIO()
+            video.stream_frame(root, entry, sink)
+            self.assertEqual(sink.getvalue(), b"test")
             (frame / "frame.png").write_bytes(b"fail")
+            with self.assertRaisesRegex(ValueError, "changed after preflight"):
+                video.stream_frame(root, entry, io.BytesIO())
             report = video.status(root)
             self.assertIn(1, report["conflicts"])
             self.assertEqual(report["verified"], 0)
@@ -200,6 +208,60 @@ class BlenderFlight(unittest.TestCase):
         self.assertEqual(result["matched_chapters"], 1)
         with self.assertRaisesRegex(ValueError, "Chapter"):
             video.verify(out, 8, 24, [192, 108], copy_of=chaptered)
+
+    def check_delivery_profile(self, out):
+        # Copy the exact picture packets. Container metadata can still change playback.
+        ff = video.ffmpeg()
+        cases = [
+            ("rotated.mp4", ["-display_rotation", "90"], [], "display transform"),
+            ("squashed.mp4", [], ["-aspect", "4:3"], "square pixels"),
+            ("quicktime.mp4", [], ["-f", "mov"], "MP4"),
+            ("mono.mp4", [], ["-ac", "1"], "stereo"),
+            ("rate.mp4", [], ["-ar", "44100"], "48 kHz"),
+        ]
+        for name, before, after, error in cases:
+            with self.subTest(export=name):
+                path = self.root / name
+                self.execute(
+                    ff,
+                    "-nostdin",
+                    "-n",
+                    *before,
+                    "-i",
+                    out,
+                    "-c:v",
+                    "copy",
+                    "-c:a",
+                    "aac",
+                    *after,
+                    path,
+                )
+                with self.assertRaisesRegex(ValueError, error):
+                    video.verify(path, 8, 24, [192, 108], "required", copy_of=out)
+
+    def check_late_change(self, root):
+        # Substitute a different valid PNG between preflight and launching FFmpeg.
+        target = batch.frame_dir(root, 18) / "frame.png"
+        original = target.read_bytes()
+        replacement = (batch.frame_dir(root, 11) / "frame.png").read_bytes()
+        self.assertNotEqual(original, replacement)
+        output = self.root / "stale.mp4"
+        ff = video.ffmpeg()
+
+        def replace_plate():
+            target.write_bytes(replacement)
+            return ff
+
+        try:
+            with (
+                patch.object(video, "ffmpeg", replace_plate),
+                self.assertRaisesRegex(ValueError, "changed after preflight"),
+            ):
+                video.encode(root, output)
+            self.assertFalse(output.exists())
+            self.assertFalse(list(self.root.glob(".movie-*")))
+        finally:
+            target.write_bytes(original)
 
     def check_rig(self, source):
         # Check exact fractional timing, a heading through 180 degrees, and a discontinuous cut.
@@ -478,6 +540,8 @@ class BlenderFlight(unittest.TestCase):
         self.assertGreaterEqual(result["keyframes"], 2)
         self.assertEqual(result["audio"]["hz"], 48000)
         self.check_sound_edit(out)
+        self.check_delivery_profile(out)
+        self.check_late_change(root)
         with self.assertRaises(ValueError):
             video.encode(root, out)
         with self.assertRaises(ValueError):

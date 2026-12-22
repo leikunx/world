@@ -6,6 +6,7 @@ import json
 import math
 import os
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,9 @@ from pathlib import Path
 
 import video_batch as batch
 from video_batch import require
+
+# FFmpeg stores an optional display matrix as native 16.16 and 2.30 fixed-point values.
+IDENTITY = struct.pack("=9i", 1 << 16, 0, 0, 0, 1 << 16, 0, 0, 0, 1 << 30)
 
 
 def status(root, hourly=None):
@@ -116,8 +120,15 @@ def verify(path, frames, fps, size, audio="optional", cuts=(), copy_of=None):
         require(original == current, "Video payload changed during the edit")
         require(cues == observed, "Chapter times or names changed during the edit")
     with av.open(str(path)) as reader:
+        # MOV and MP4 share a demuxer. A QuickTime file passes a format-name check alone.
+        brand = reader.metadata.get("major_brand", "")
         require(
-            "mp4" in reader.format.name and len(reader.streams.video) == 1,
+            "mp4" in reader.format.name.split(",")
+            and (
+                brand.startswith("iso")
+                or brand in {"mp41", "mp42", "avc1", "M4V ", "MSNV", "dash"}
+            )
+            and len(reader.streams.video) == 1,
             "Expected an MP4 with one video stream",
         )
         stream = reader.streams.video[0]
@@ -127,6 +138,7 @@ def verify(path, frames, fps, size, audio="optional", cuts=(), copy_of=None):
             "Expected H.264 yuv420p",
         )
         require((codec.width, codec.height) == tuple(size), "Wrong dimensions")
+        require(stream.sample_aspect_ratio == 1, "Expected square pixels")
         require(
             stream.average_rate == fps, f"Expected {fps} fps, got {stream.average_rate}"
         )
@@ -149,6 +161,11 @@ def verify(path, frames, fps, size, audio="optional", cuts=(), copy_of=None):
         count = 0
         keys = set()
         for f in reader.decode(video=0):
+            matrix = f.side_data.get("DISPLAYMATRIX")
+            require(
+                matrix is None or bytes(matrix) == IDENTITY,
+                f"Unexpected display transform at frame {count}",
+            )
             require(
                 not f.is_corrupt and (f.width, f.height) == tuple(size),
                 f"Bad decoded frame {count}",
@@ -179,6 +196,10 @@ def verify(path, frames, fps, size, audio="optional", cuts=(), copy_of=None):
     if has_audio:
         result["audio"] = audio_check(path, frames / fps)
         require(result["audio"]["codec"] == "aac", "Expected AAC")
+        require(
+            result["audio"]["hz"] == 48000 and result["audio"]["channels"] == 2,
+            "Expected 48 kHz stereo audio",
+        )
     if copy_of:
         result.update(unchanged_video=True, matched_chapters=len(cues))
     return result
@@ -209,6 +230,21 @@ def ffmpeg():
             return exe
     raise ValueError(
         "Need FFmpeg with zscale and libx264. Check PATH or install imageio-ffmpeg."
+    )
+
+
+def stream_frame(root, entry, sink):
+    """Recheck the bytes sent to FFmpeg in case a plate changed after preflight."""
+    path = batch.frame_dir(root, entry["frame"]) / "frame.png"
+    digest = hashlib.sha256()
+    size = 0
+    with path.open("rb") as image:
+        for chunk in iter(lambda: image.read(1024 * 1024), b""):
+            digest.update(chunk)
+            size += sink.write(chunk)
+    require(
+        size == entry["bytes"] and digest.hexdigest() == entry["sha256"],
+        f"Frame {entry['frame']} changed after preflight",
     )
 
 
@@ -306,10 +342,7 @@ def encode(root, output, interval=None, audio=None, crf=17):
         path = Path(tmp) / "checked.mp4"
         with subprocess.Popen([*cmd, str(path)], stdin=subprocess.PIPE) as proc:
             for entry in valid:
-                with (batch.frame_dir(root, entry["frame"]) / "frame.png").open(
-                    "rb"
-                ) as image:
-                    shutil.copyfileobj(image, proc.stdin)
+                stream_frame(root, entry, proc.stdin)
             proc.stdin.close()
             require(proc.wait() == 0, "FFmpeg failed, existing outputs unchanged")
         result = verify(
