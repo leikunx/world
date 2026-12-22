@@ -11,6 +11,7 @@ From the World root, use `X=services/world-xmu`. Check which files are actually 
 | `models/xmu-sandbox.blend`, `models/sandbox.json`, `models/SANDBOX.md` | Editable starting campus, source identity, inspection cameras, coordinates and limitations. The camera bookmarks need a flight path for a movie. |
 | `real-world/README.md`, `data/survey/`, `data/osm/README.md` | Ground references, measured placements and attribution. Confirm photo and font permissions separately. |
 | `not-code/runtime/world-xmu-cycles-fpv/` | Optional private film package. `XMU-FPV.blend` has the edited geometry, lighting, animated actors and 15 cameras. `Watch.html` is the offline viewer. |
+| `not-code/runtime/xmu-siming-details/` | Optional later study. `XMU-FPV-Siming.blend` adds an editable Siming façade collection. `Pilot/` contains isolated test frames. `Siming-before-after.mp4` compares game screenshots. |
 | `Production/` inside that package | `README.md`, `project.json`, `Shots.csv`, `route.json`, `FrameMap.csv`, `Verification.json`, `Soundtrack.wav`, `finish/`, `master-tools/` and `HD/`. Start here for exact reconstruction or edits. |
 | `not-code/runtime/` | Optional local indexes include `world-xmu-cycles-fpv-paths.txt` for the delivery, `XMU-FPV-source-paths.txt` for inputs, `XMU-FPV-MP4-paths.txt` for exports and trials, `XMU-FPV-all-paths.txt` for production, and `XMU-video-index.csv` for metadata. Recheck paths and hashes after any move. |
 
@@ -23,6 +24,8 @@ D="$PWD/services/world-xmu/not-code/runtime/world-xmu-cycles-fpv"
 (cd "$D" && shasum -a 256 -c SHA256SUMS.txt)
 python3 "$A/check_timeline.py" "$D/Production/route.json" "$D/Production/FrameMap.csv"
 ```
+
+**Match the scene before resuming.** The original film and the Siming study share a scene title, frame count and camera markers. Compare the project SHA-256 with the batch settings or production manifest. The original rebuild scripts open `XMU-FPV.blend`. To film the added architecture, use [a fresh batch](batch.md) with the Siming file and review frames 436, 700, 1052 and 1260. A successful `status` can describe an incomplete pilot. Check verified frames, gaps and conflicts for the requested interval before encoding.
 
 For the original recipe, copy the **whole package** to a new work directory. Read its `Production/README.md` and review scripts. From the copy's `Production/`, use a local Python 3.13 environment with that folder's requirements. Run `python rebuild.py check` before anything expensive. `python HD/rebuild_hd.py sample` is a bounded test on a compatible Mac with Metal and a C++17 toolchain. It renders four views and reconstructs two test images at 1264 and 2742. Its full `build` mode can render the first 1,261 UHD frames again and asks for 110 GiB for a fresh run. Do not launch it just to change sound, titles or file size.
 
