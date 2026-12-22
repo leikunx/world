@@ -1,6 +1,6 @@
 import records from "../../../../../data/survey/xmu-map/places.json" with { type: "json" };
 import { teachingAliases } from "./zengcuoan-plan";
-import { haibinNames, homeEntrance } from "./haibin-lots";
+import { haibinHomes, homeEntrance, homeName } from "./haibin-lots";
 import { housingScene, housingWalk } from "./haiyun-housing";
 import { staffPlan } from "./east-plan";
 import { fieldVisits } from "./field-trip";
@@ -27,6 +27,7 @@ const localNames: Record<string, string[]> = {
   b382452: ["南光五号楼", "国际学生公寓五号楼", "外国留学生宿舍五号楼", "留学生公寓五号楼"],
   b382454: ["南光四号楼", "国际学生公寓四号楼", "外国留学生宿舍四号楼", "留学生公寓四号楼"],
 };
+const haibinNames = new Map(haibinHomes.map((home) => [homeName(home[0]), home]));
 // Keep the school's original pin in the survey file. For the playable
 // directory use the roof and uphill approach registered against the aerial.
 function playable(p: Place): Place {
