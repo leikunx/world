@@ -1,0 +1,12 @@
+# Validated workflow changes
+
+These checks cover the indicated workflow only. Keep project-specific logs and media in the local work directory.
+
+## 2026-12-22 · Blender 4.5 LTS and the XMU flight
+
+| Trigger and scope | Change | Independent check | When to revisit |
+| --- | --- | --- | --- |
+| Inspection markers selected static views. Reference-only backgrounds were unavailable in a clean checkout. | [Build new cameras](flight.md) from timed controls in a derivative. Clear only requested inspection backdrops. Check actual image owners after detaching backgrounds. | All 2,940 sampled poses including shutter handles matched the reference route. Two versions of the sandbox retained their geometry, with no missing active images in the working copies. | Keep the original markers and rework the copy if a backdrop is visible in the render, a material loses an image or the camera clock changes. |
+| Evaluating a large city scene at every subframe took much longer than a framing trial. | [Screen the sampled path](flight.md#screen-the-whole-route-first) in one mesh snapshot, then probe the near plane and moving hazards separately. | The courtyard test cleared a cut and caught the same path through a wall. The XMU test isolated two close passages when the margin changed from 1 to 1.5 m. | Regenerate after editing the keys or scenery. Use evaluated poses and motion checks when the assumptions fail. |
+| Interrupted work could repeat expensive shots, and a first camera's cost was a poor forecast for the next. | [Resume by receipt](batch.md) and weight estimates by missing frames per camera. Show unsampled cameras and observed extremes. | A two-camera trial finished 5 then 7 frames and retained the first five frames and receipts byte for byte. The CPU test rejected altered data and changed settings. | Keep incompatible batches separate. Recalibrate after a device, load, resolution, engine or sampling change. |
+| A soundtrack edit preserved the compressed video but lost chapter names. | [Map reviewed metadata and chapters](finish.md#change-only-the-soundtrack). Compare the video payload, chapter names and timings with the source. | A corrected 2,880-frame copy preserved all 15 named chapters. A separate Unicode chapter fixture rejected a missing chapter. | If a new edit changes timing or chapter names intentionally, verify against its own cue sheet and decode. Drop the exact-copy expectation only for requested changes. |

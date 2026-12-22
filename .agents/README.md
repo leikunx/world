@@ -8,6 +8,8 @@ Use [`$deploy-services`](skills/deploy-services/SKILL.md) for workstation builds
 
 Use [`$handoff-world-xmu-xiangan`](../services/world-xmu/.agents/skills/handoff-world-xmu-xiangan/SKILL.md) to plan, build or resume the Xiang’an campus service. It includes a local Blender-to-Three.js check with synthetic geometry.
 
+Use [`$make-video`](skills/make-video/SKILL.md) to plan a Blender flythrough, estimate render time from a short trial, resume verified frames or finish an MP4. The skill includes the City Sandbox Astra tools and the XMU film workflow.
+
 The [World XMU skills](../services/world-xmu/.agents/README.md) stay with their service.
 The shared service guide lives here in the project. Each service-specific shortcut under `skills/` points to its own directory in World XMU.
 Run the graphics and playtest commands from `services/world-xmu` so they find the local assets and dependencies.
