@@ -15,7 +15,15 @@ import { add, button, byId as el, closeSheet, icon, modal, openSheet, toast, wri
 import { storage, persist } from "./preferences";
 import { credits } from "./credits";
 import { elevation, loadPaths } from "./elevation";
-import { Run, gates, seconds, isProgress, shuttle, type JourneyData } from "./journeys";
+import {
+  Run,
+  gates,
+  seconds,
+  isProgress,
+  mergeProgress,
+  shuttle,
+  type JourneyData,
+} from "./journeys";
 import { traveler, openingActor } from "./traveler";
 import { radar } from "./radar";
 import { loadRadar, radarImage } from "./resources";
@@ -40,7 +48,9 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
     ready = false,
     dusk = storage("dusk", false, (v) => typeof v === "boolean");
   let limit = storage<30 | 60>("rate", 30, (v) => v === 30 || v === 60);
-  let data = storage<JourneyData>(key, { stamps: [], photos: [], best: null }, isProgress);
+  const journal = () =>
+    storage<JourneyData>(key, { stamps: [], photos: [], best: null }, isProgress);
+  let data = journal();
   let sound: ReturnType<typeof import("./sound").createSound> | undefined,
     ctx: AudioContext | undefined;
   let intent = 0,
@@ -88,7 +98,21 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
   const person = traveler(world, control, opening);
   const body = document.body.dataset;
   const progressText = () => write(el("count"), data.stamps.length + " / " + landmarks.length);
+  // Sharing a progress record does not move this player or wake WebGL.
+  // Re-read before a write as storage events can arrive after the next input.
+  function refreshProgress() {
+    data = journal();
+    progressText();
+  }
+  window.addEventListener("storage", (e) => {
+    if ((e.key === null || e.key === "nju-suzhou:" + key) && e.storageArea === localStorage)
+      refreshProgress();
+  });
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted) refreshProgress();
+  });
   function save() {
+    data = mergeProgress(journal(), data);
     if (!persist(key, data)) toast("无法写入探索记录，请检查浏览器储存权限");
     progressText();
   }

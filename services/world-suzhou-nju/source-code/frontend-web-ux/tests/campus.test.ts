@@ -10,7 +10,7 @@ import {
   distance,
   saveKey,
 } from "../places";
-import { gates, shuttle, Run, seconds, isProgress } from "../journeys";
+import { gates, shuttle, Run, seconds, isProgress, mergeProgress } from "../journeys";
 import { TourClock } from "../tour-clock";
 test("explicit campus routes and aliases", () => {
   const read = (path: string) => route(new URL(path, "https://world-suzhou-nju.leikunx.com"));
@@ -39,6 +39,16 @@ test("the 64 source records, landing points and 20 stamps are distinct", () => {
   expect(isProgress({ stamps: ["24"], photos: ["01"], best: 42 })).toBe(true);
   for (const stamps of [["34", "34"], ["xmu"], null])
     expect(isProgress({ stamps, photos: [], best: null })).toBe(false);
+});
+test("two visits preserve both stamp collections and the faster time", () => {
+  const latest = { stamps: ["04", "01"], photos: ["04"], best: 26 };
+  const earlier = { stamps: ["01", "24"], photos: ["04", "01"], best: 34 };
+  const combined = mergeProgress(latest, earlier);
+  expect(combined).toEqual({ stamps: ["04", "01", "24"], photos: ["04", "01"], best: 26 });
+  expect(mergeProgress(combined, earlier)).toEqual(combined);
+  expect(mergeProgress(earlier, latest).best).toBe(26);
+  expect(mergeProgress({ ...earlier, best: null }, latest).best).toBe(26);
+  expect(mergeProgress(latest, { ...earlier, best: null }).best).toBe(26);
 });
 test("time trial requires the three in order and excludes pauses", () => {
   const trial = new Run(10);

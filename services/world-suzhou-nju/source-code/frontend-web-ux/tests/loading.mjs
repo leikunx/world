@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { sharedProgress } from "./progress.mjs";
 import { exercise, key, scene, save } from "./browser.mjs";
 
 // Observe priorities independently of Resource Timing, which reports cache
@@ -428,3 +429,5 @@ await exercise(async ({ open, base }) => {
     await page.context().close();
   }
 });
+
+await exercise(sharedProgress);

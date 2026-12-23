@@ -49,6 +49,18 @@ export const shuttle = [
   { x: -393, z: 360, name: "西区图书馆" },
 ];
 export type JourneyData = { stamps: string[]; photos: string[]; best: number | null };
+// Another tab may have visited a different landmark while this one was
+// asleep. Keep the order in the saved journal and the fastest completed run.
+export function mergeProgress(saved: JourneyData, earned: JourneyData): JourneyData {
+  return {
+    stamps: [...new Set([...saved.stamps, ...earned.stamps])],
+    photos: [...new Set([...saved.photos, ...earned.photos])],
+    best:
+      saved.best === null || earned.best === null
+        ? (saved.best ?? earned.best)
+        : Math.min(saved.best, earned.best),
+  };
+}
 export function isProgress(v: unknown): v is JourneyData {
   const data = v as JourneyData;
   const valid = (array: unknown) =>
