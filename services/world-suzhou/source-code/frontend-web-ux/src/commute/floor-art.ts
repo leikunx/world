@@ -3,6 +3,7 @@ import { Batch, frame, tone } from "../mesh";
 import { Display, Glass, Wood, Flags } from "../finishes";
 import { furnishings } from "./furniture";
 import { commons } from "./common-area";
+import { diningHall } from "./dining-hall";
 import { signage } from "./signage";
 import { lobby, type Office } from "./offices";
 import type { Level } from "./levels";
@@ -19,6 +20,7 @@ export function furniturePlan(b: Batch, l: Level) {
   const signs: Sign[] = [];
   const { fern, deskSet, light } = furnishings(b, frame(b, 0, 0, 0), accent, oak);
   const basement = floor < 0;
+  const dining = l.bay === "dining";
   // Window openings overlook the actual surrounding city. The street shell
   // is hidden only for this office while a non-entrance storey is occupied.
   b.surface = Flags;
@@ -32,7 +34,7 @@ export function furniturePlan(b: Batch, l: Level) {
       box(
         u,
         0.111,
-        -16.413 + i * 1.846,
+        (dining ? -10.21 : -16.413) + i * 1.846,
         2.169,
         0.014,
         1.845,
@@ -45,7 +47,7 @@ export function furniturePlan(b: Batch, l: Level) {
   // Layered, suspended timber battens above the tea and feature bays.
   for (let j = 0; j < 22; j++) {
     b.surface = Wood;
-    box(-8.18 + j * 0.779, 3.673, -1.447, 0.102, 0.195, 6.311, oak);
+    box(-8.18 + j * 0.779, 3.673, dining ? -14.28 : -1.447, 0.102, 0.195, 6.311, oak);
     b.surface = 0;
   }
   box(0, 3.772, -7.688, 17.421, 0.131, 0.218, accent);
@@ -75,19 +77,23 @@ export function furniturePlan(b: Batch, l: Level) {
   fern(-7.57, -6.58, 0.105, 0.378);
   fern(7.66, -8.28, 0.125, 0.323);
   // A low rail maintains the view towards each building’s recognisable void.
-  box(0, 0.579, -17.25, 17.45, 0.971, 0.189, accent);
-  box(0, 1.096, -17.25, 17.43, 0.077, 0.228, steel);
+  const sill = dining ? 0.55 : 1.096;
+  box(0, sill / 2 + 0.031, -17.25, 17.45, sill - 0.125, 0.189, accent);
+  box(0, sill, -17.25, 17.43, 0.077, 0.228, steel);
   box(0, 3.412, -17.24, 17.44, 0.81, 0.293, iron);
   signs.push({
     at: [0, 3.394, -17.08],
     angle: 0,
     w: 3.629,
     h: 0.568,
-    title: l.label + "  ·  " + l.name,
+    title: dining ? "下沉庭院" : l.label + "  ·  " + l.name,
     color: "#1e424b",
   });
-  for (let j = -4; j <= 4; j++) box(j * 2.09, 2.021, -17.252, 0.094, 2.006, 0.137, steel);
-  if (basement) {
+  for (let j = -4; j <= 4; j++)
+    box(j * 2.09, (sill + 3.024) / 2, -17.252, 0.094, 3.024 - sill, 0.137, steel);
+  if (dining) {
+    diningHall(b, l, signs, oak);
+  } else if (basement) {
     box(0, 1.952, -18.382, 17.52, 4.18, 0.259, 0x9baba9);
     for (let i = -5; i <= 5; i++) {
       box(i * 1.55, 2.076, -18.176, 1.355, 1.677, 0.183, i % 3 ? 0xe6e3d3 : accent);
@@ -154,7 +160,7 @@ export function furniturePlan(b: Batch, l: Level) {
     b.surface = 0;
     box(shift * 4.056, 1.896, -19.03, 0.243, 3.982, 0.271, iron);
   }
-  commons(b, l, signs, oak);
+  if (!dining) commons(b, l, signs, oak);
   for (const s of l.stations) {
     deskSet(s);
     signs.push({

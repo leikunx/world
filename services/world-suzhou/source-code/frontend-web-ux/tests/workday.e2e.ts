@@ -212,6 +212,55 @@ test("a floor visit faces its common area and the player can return there after 
 
 test.describe("touch travel", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  test("Zhongmeng basement dining, five time slots on a short screen and a return to the common area", async ({
+    page,
+  }) => {
+    test.setTimeout(105000);
+    const trace = monitor(page);
+    const tap = (s: string) => page.locator(s).tap();
+    await page.goto("/?place=zhongmeng&prefetch=0");
+    await stage(page, "enter");
+    await tap("#trip-other");
+    await tap('[data-floor="-1"]');
+    await expect(page.locator("#bay-info")).toContainText("下沉庭院");
+    await tap("#visit-floor");
+    await stage(page, "floor", 55000);
+    expect(await value(page, "room")).toBe("庭院餐厅");
+    expect(trace.has("workstation")).toBe(false);
+    await tap("#trip-other");
+    await tap('[data-seat="E"]');
+    await stage(page, "desk");
+    await tap("#trip-action");
+    await stage(page, "seated");
+    await expect(page.locator("#trip-action")).toBeEnabled();
+    await tap("#enlarge");
+    await tap('[data-screen="客流"]');
+    await expect(page.locator("#screen-text")).toContainText("13 时");
+    await page.setViewportSize({ width: 568, height: 320 });
+    await expect
+      .poll(() =>
+        page.locator("#screen-text").evaluate((el) => {
+          const panel = el.getBoundingClientRect();
+          const top = document.querySelector("#computer-tools")!.getBoundingClientRect();
+          const bottom = document.querySelector("#directions")!.getBoundingClientRect();
+          return (
+            panel.top > top.bottom &&
+            panel.bottom < bottom.top &&
+            el.scrollHeight <= el.clientHeight &&
+            el.scrollWidth <= el.clientWidth
+          );
+        }),
+      )
+      .toBe(true);
+    await tap("#stand");
+    await stage(page, "desk");
+    await tap("#trip-other");
+    await tap("#visit-floor");
+    await stage(page, "floor");
+    expect(await value(page, "floor")).toBe("B1");
+    expect(trace.errors).toEqual([]);
+  });
+
   test("Line 2 stops, keeps a safe surface save, and connects to the basement lift and PC", async ({
     page,
   }) => {

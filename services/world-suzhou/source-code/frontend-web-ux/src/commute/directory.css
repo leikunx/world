@@ -242,6 +242,13 @@ html[data-desk] #directions {
     display: none;
   }
 }
+/* Keep the last hourly value in view on short landscape phones. */
+@media (max-height: 360px) and (orientation: landscape) {
+  #screen-text[data-large] {
+    line-height: 1.32;
+    padding-block: 0.45em;
+  }
+}
 html[data-interior] :is(#car, #bike, #flight, #aerial) {
   display: none;
 }

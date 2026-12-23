@@ -14,6 +14,7 @@ import type { Point } from "../geography";
 // The room names, activities and seating plans form a fictional visitor route.
 type Bay =
   | "reception"
+  | "dining"
   | "cafe"
   | "library"
   | "studio"
@@ -51,7 +52,7 @@ const rooms: Record<OfficeId, Room[]> = {
     [7, "月洞天台", "garden", 0x13897b, "圆形景框把屋顶绿意引到共享区。"],
   ],
   zhongmeng: [
-    [-1, "橙色换乘廊", "lockers", 0xbc5f26, "储物格和换鞋凳将地下层分成两区。"],
+    [-1, "庭院餐厅", "dining", 0xbc5f26, "下沉庭院把日光引到餐厅的长桌旁。"],
     [1, "西庭会客厅", "reception", 0x176690, "从悬挑门廊步入眺望内院的西厅。"],
     [2, "桥畔展廊", "gallery", 0x178099, "短廊转角设置了作品展柜。"],
     [3, "叠院绿岛", "garden", 0x508453, "以架空花园和院中树作为办公背景。"],
@@ -96,8 +97,11 @@ function makeLevel(office: OfficeId, [floor, name, bay, accent, note]: Room, i: 
               ? 9.32 + (floor - 3) * 4.53
               : 8.4 + (floor - 3) * 4.2;
   const dir = variant % 2 === 0 ? 1 : -1;
-  const feature: Block = [dir * 4.58, -1.97 + (i % 3) * 0.28, 5.35, 3.58];
-  const pantry: Block = [-dir * 4.47, -1.28 - (i % 4) * 0.23, 4.72, 2.78];
+  // In B1 the dining area faces the real courtyard side of the west wing.
+  // Move the shared workstations to the street side, keeping the lift aisle free.
+  const dining = bay === "dining";
+  const feature: Block = [dir * 4.58, dining ? -14.34 : -1.97 + (i % 3) * 0.28, 5.35, 3.58];
+  const pantry: Block = [-dir * 4.47, dining ? -14.61 : -1.28 - (i % 4) * 0.23, 4.72, 2.78];
   const base = {
     office,
     floor,
@@ -112,9 +116,9 @@ function makeLevel(office: OfficeId, [floor, name, bay, accent, note]: Room, i: 
     pantry,
   };
   if (floor === 1) return { ...base, stations: lobbyStations, blocks: lobbyBlocks() };
-  const row = -12.12 - (i % 3) * 0.71;
-  const left = variant % 3 === 0 ? -0.94 : variant % 3 === 1 ? 1.17 : 0;
-  const right = variant % 4 === 0 ? -1.27 : variant % 4 === 1 ? 0.74 : 0;
+  const row = dining ? -3.07 : -12.12 - (i % 3) * 0.71;
+  const left = dining ? 0.21 : variant % 3 === 0 ? -0.94 : variant % 3 === 1 ? 1.17 : 0;
+  const right = dining ? -0.21 : variant % 4 === 0 ? -1.27 : variant % 4 === 1 ? 0.74 : 0;
   const shift = ((variant % 5) - 2) * 0.46;
   const stations = [
     station("A", shift, row),
@@ -151,6 +155,7 @@ export function commonView(l: Level): { stop: Point; focus: Point } {
     return { stop: [-0.69 * side, -1.18], focus: [4.54 * side, -4.16] };
   }
   const [x, z] = l.feature;
+  if (l.bay === "dining") return { stop: [2.54, -8.8], focus: [x, z] };
   return { stop: [Math.sign(x) * 2.54, -7.62], focus: [x, z] };
 }
 export const chairPoint = (s: Station): Point => [s.u, s.approach];
