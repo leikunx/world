@@ -62,6 +62,46 @@ const fetched = (p) =>
       .map((r) => r.name),
   );
 
+// A marker that remains visible must keep its button even if an earlier
+// label goes behind a panel. This also preserves the keyboard target.
+async function dragWithMarkers(page, mode) {
+  await page.evaluate(() => {
+    const root = document.getElementById("markers");
+    const visible = () =>
+      new Map(
+        Array.from(root.querySelectorAll("button:not([hidden]):not(#me)"), (b) => [
+          b.textContent,
+          b,
+        ]),
+      );
+    let previous = visible();
+    const changes = { retained: 0, replaced: 0, entered: 0 };
+    const observer = new MutationObserver(() => {
+      const current = visible();
+      for (const [name, node] of current) {
+        if (!previous.has(name)) changes.entered++;
+        else if (previous.get(name) !== node) changes.replaced++;
+        else changes.retained++;
+      }
+      previous = current;
+    });
+    observer.observe(root, { childList: true, attributes: true, subtree: true });
+    window.markerChanges = () => {
+      observer.disconnect();
+      return changes;
+    };
+  });
+  await drag(page);
+  const changes = await page.evaluate(() => {
+    const report = window.markerChanges();
+    delete window.markerChanges;
+    return report;
+  });
+  assert(changes.retained > 0, "Expected visible place labels while turning");
+  assert.equal(changes.replaced, 0, mode + " reassigned visible labels");
+  console.log("Stable map buttons", mode, changes);
+}
+
 // A repeated width or height write clears WebGL even at the same resolution.
 // Exercise a change large enough to affect the pixel ratio as well as the size.
 async function verifyResize(page) {
@@ -196,7 +236,7 @@ await exercise(async ({ base, open }) => {
     await p.click("#" + name);
     await scene(p, name);
     for (let k = 0; k < 2; k++) {
-      await drag(p);
+      await dragWithMarkers(p, name);
       const map = await still(p, name + " drag " + (k + 1), 500);
       assert.equal(map.width, start.width);
     }

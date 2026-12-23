@@ -376,15 +376,26 @@ export function atlas(world: World) {
   me.id = "me";
   me.setAttribute("aria-label", "回到我的位置");
   icon(add(me, "i"), "arrow");
-  const pool = Array.from({ length: 18 }, () => {
-    const b = button(markerRoot, "", () => {});
+  const maxLabels = 18;
+  const projected = new Map<Place, string>();
+  const displayed = new Map<Place, HTMLButtonElement>();
+  const assigned = new WeakMap<HTMLButtonElement, Place>();
+  const spare = Array.from({ length: maxLabels }, () => {
+    const b = add(markerRoot, "button");
     b.hidden = true;
+    b.onclick = (event) => {
+      const place = assigned.get(b);
+      if (!event.detail && place) choose(place);
+    };
     return b;
-  });
+  }).reverse();
+
   // Project the actual remaining turns from the walking planner. No path is
   // inferred from a straight bearing, and standalone maps load no pathfinder.
   const line = el<SVGPathElement>("courseLine");
   let routePoints: T.Vector3[] = [];
+  let viewportWidth = 0,
+    viewportHeight = 0;
   function trail() {
     if (!routePoints.length) return;
     const screen = new T.Vector3();
@@ -398,9 +409,9 @@ export function atlas(world: World) {
       }
       d +=
         (connected ? "L" : "M") +
-        Math.round(((screen.x + 1) * innerWidth) / 2) +
+        Math.round(((screen.x + 1) * viewportWidth) / 2) +
         " " +
-        Math.round(((1 - screen.y) * innerHeight) / 2);
+        Math.round(((1 - screen.y) * viewportHeight) / 2);
       connected = true;
     }
     if (line.getAttribute("d") !== d) line.setAttribute("d", d);
@@ -409,15 +420,15 @@ export function atlas(world: World) {
   const boxes: number[][] = [];
   function project(p: Point, height: number, w: number, h: number, important = false) {
     point.set(p.x, elevation(p.x, p.z) + height, p.z).project(camera);
-    const x = Math.round((point.x + 1) * 0.5 * innerWidth),
-      y = Math.round((1 - point.y) * 0.5 * innerHeight);
+    const x = Math.round((point.x + 1) * 0.5 * viewportWidth),
+      y = Math.round((1 - point.y) * 0.5 * viewportHeight);
     if (
       point.z > 1 ||
       point.z < -1 ||
       x < w / 2 + 5 ||
-      x > innerWidth - w / 2 - 5 ||
+      x > viewportWidth - w / 2 - 5 ||
       y < 58 ||
-      y > innerHeight - 56
+      y > viewportHeight - 56
     )
       return;
     const r = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
@@ -445,7 +456,6 @@ export function atlas(world: World) {
   });
   for (const panel of panels) observer.observe(panel);
   let lastMeters = 0;
-  const assigned = new WeakMap<HTMLButtonElement, Place>();
   const compactOrder = Array.from(
     new Set([
       landmarks[2],
@@ -458,6 +468,10 @@ export function atlas(world: World) {
   );
   function afterFrame() {
     if (!active || touring !== "idle") return;
+    // Reading viewport dimensions between label writes forces synchronous
+    // style updates on mobile. Use the same snapshot for the entire frame.
+    viewportWidth = innerWidth;
+    viewportHeight = innerHeight;
     bounds ??= panels
       .filter((n) => !n.hidden)
       .map((node) => {
@@ -470,13 +484,13 @@ export function atlas(world: World) {
     const azimuth = controls.getAzimuthalAngle();
     el("north").style.transform = "rotate(" + azimuth + "rad)";
     write(el("top"), controls.getPolarAngle() < 0.05 ? "3D" : "2D");
-    const dist = orbit().length(),
-      meters = (2 * dist * Math.tan((camera.fov * Math.PI) / 360)) / innerHeight;
+    const dist = controls.getDistance(),
+      meters = (2 * dist * Math.tan((camera.fov * Math.PI) / 360)) / viewportHeight;
     if (Math.abs(meters - lastMeters) > 1e-6) {
       lastMeters = meters;
       const scale =
         [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]
-          .filter((s) => s / meters < (innerWidth < 620 ? 60 : 96))
+          .filter((s) => s / meters < (viewportWidth < 620 ? 60 : 96))
           .at(-1) ?? 1;
       el("scale").style.width = scale / meters + "px";
       write(el("scale"), formatDistance(scale));
@@ -488,8 +502,9 @@ export function atlas(world: World) {
       (me.firstElementChild as HTMLElement).style.transform =
         "rotate(" + (location.yaw + azimuth) + "rad)";
     }
-    let used = 0;
-    const order = innerWidth < 620 && dist > 1050 ? compactOrder : places;
+    projected.clear();
+    const compact = viewportWidth < 620;
+    const order = compact && dist > 1050 ? compactOrder : places;
     if (labels)
       for (const p of selected ? [selected, ...order] : order) {
         if (p !== selected && dist > 1050 && !landmarks.includes(p)) continue;
@@ -497,25 +512,36 @@ export function atlas(world: World) {
           transform = project(
             p,
             p.category === "校门与风景" ? 4 : 20,
-            name.length * (innerWidth < 620 ? 11 : 13) + (innerWidth < 620 ? 22 : 28),
-            innerWidth < 620 ? 22 : 28,
+            name.length * (compact ? 11 : 13) + (compact ? 22 : 28),
+            compact ? 22 : 28,
           );
         if (!transform) continue;
-        const b = pool[used++];
-        if (b.hidden) b.hidden = false;
-        if (assigned.get(b) !== p) {
-          assigned.set(b, p);
-          write(b, name);
-          b.onclick = (event) => {
-            if (!event.detail) choose(p);
-          };
-        }
-        b.style.transform = transform;
-        b.classList.toggle("active", p === selected);
-
-        if (used >= (innerWidth < 620 ? 8 : pool.length)) break;
+        projected.set(p, transform);
+        if (projected.size >= (compact ? 8 : maxLabels)) break;
       }
-    for (let i = used; i < pool.length; i++) if (!pool[i].hidden) pool[i].hidden = true;
+    // Only recycle a label when its own point leaves the view. Renumbering
+    // every later button on a single occlusion repaints unrelated labels
+    // and can change the destination under keyboard focus.
+    for (const [place, node] of displayed) {
+      if (projected.has(place)) continue;
+      displayed.delete(place);
+      assigned.delete(node);
+      if (document.activeElement === node) node.blur();
+      spare.push(node);
+    }
+    for (const [place, transform] of projected) {
+      let b = displayed.get(place);
+      if (!b) {
+        b = spare.pop()!;
+        displayed.set(place, b);
+        assigned.set(b, place);
+        write(b, shortName(place.name));
+        if (b.hidden) b.hidden = false;
+      }
+      b.style.transform = transform;
+      b.classList.toggle("active", place === selected);
+    }
+    for (const b of spare) if (!b.hidden) b.hidden = true;
   }
   function custom(x: number, z: number) {
     return {

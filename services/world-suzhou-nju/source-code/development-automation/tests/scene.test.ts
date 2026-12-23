@@ -6,7 +6,7 @@ import { gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import { districtMeshes, geometry } from "../../frontend-web-ux/geometry";
 import { arrangeActor } from "../../frontend-web-ux/actor-layout";
-import { options, distance, spawn } from "../../frontend-web-ux/places";
+import { bearing, options, distance, spawn } from "../../frontend-web-ux/places";
 import { gates } from "../../frontend-web-ux/journeys";
 import manifest from "../../../models/geometry.json";
 const read = (name: string) => readFileSync(join(import.meta.dir, "../../../models", name));
@@ -58,7 +58,17 @@ test("all marked landings are outdoors and the shuttle can pass at half-metre sp
     const height = mask[cells / 4 + (j % 672 >> 1) * 384 + (i % 768 >> 1)] / 2;
     return !set(k) && (drive ? !set(k + cells) : height < 2);
   };
-  for (const p of options) expect(legal(p.landing!.x, p.landing!.z), p.name).toBe(true);
+  for (const p of options) {
+    const at = p.landing!;
+    const yaw = p.framing?.yaw ?? bearing(at, p);
+    // Guard the whole follow-camera boom and the first two metres of a walk.
+    // The browser loads rounded poses, which can hit a different grid cell.
+    for (let reach = -4.5; reach <= 2; reach += 0.25) {
+      const x = at.x + Math.sin(yaw) * reach;
+      const z = at.z - Math.cos(yaw) * reach;
+      expect(legal(x, z), p.name + " at " + reach + " m").toBe(true);
+    }
+  }
   for (let z = spawn.z; z >= gates[2].z; z -= 0.5)
     expect(legal(spawn.x, z, true), String(z)).toBe(true);
 });
