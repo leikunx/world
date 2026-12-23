@@ -81,7 +81,26 @@ await exercise(async ({ base, open }) => {
   for (const view of ["first", "third"]) {
     await p.keyboard.press("v");
     await p.waitForSelector('body[data-camera="' + view + '"]');
-    await still(p, view, 1350);
+    const standing = await still(p, view, 1350);
+    if (view === "first") {
+      // A frame queued on the previous refresh can predate keydown.
+      await p.evaluate(() => {
+        const request = window.requestAnimationFrame;
+        window.requestAnimationFrame = (cb) => {
+          window.requestAnimationFrame = request;
+          return request.call(window, (now) => cb(now - 100));
+        };
+      });
+      await p.keyboard.press("Space");
+      await p.waitForFunction(
+        (y) => window.njuReview.camera.position.y > y + 0.8,
+        standing.eye[1],
+        { timeout: 3000 },
+      );
+      const landed = await still(p, "landed", 1400);
+      assert.deepEqual(landed.eye, standing.eye);
+      assert.equal(landed.width, standing.width);
+    }
   }
   const saved = await save(p);
   // Exercise the lifecycle handlers even when a browser driver forces
@@ -147,4 +166,67 @@ await exercise(async ({ base, open }) => {
   await still(p, "restored walk", 1500);
   assert.deepEqual(await save(p), beforeMap);
   await p.context().close();
+});
+
+// Terrain detail is tied to the current camera, including after lazy loads.
+// Visiting distant districts must not turn a wide view into a street scene.
+await exercise(async ({ open, base }) => {
+  assert.equal(new URL(base).hostname, "127.0.0.1");
+  for (const touch of [false, true]) {
+    const page = await open(touch);
+    const read = async () => {
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(300);
+      return page.evaluate(() => {
+        const { model, renderer } = window.njuReview;
+        const detail = model.children.filter((m) => m.name.startsWith("detail-"));
+        const surface = model.children.filter(
+          (m) =>
+            m.visible && (m.name.startsWith("ground-") || /^base-(?:[0-9]|1[0-5])$/.test(m.name)),
+        );
+        return {
+          resident: detail.length,
+          close: detail.filter((m) => m.visible).length,
+          surface: surface.map((m) => m.name).sort(),
+          triangles: renderer.info.render.triangles,
+        };
+      });
+    };
+    await page.goto("/sky_view?mode=sandbox&audit=1&prefetch=0");
+    await scene(page, "sandbox");
+    const wide = await read();
+    assert.equal(wide.surface.length, 16);
+    const views = page.locator("nav button");
+    const limit = touch ? 7 : 14;
+    for (const i of [1, 2, 3, 5, 8, 10, 11]) {
+      await views.nth(i).click();
+      const stop = await read();
+      assert.equal(stop.surface.length, 16);
+      assert(stop.resident <= limit, "Evict old details when a new tile finishes loading");
+      if (i === 1) {
+        assert(stop.close > 0);
+        assert(stop.surface.some((name) => name.startsWith("ground-")));
+      }
+    }
+    await views.first().click();
+    const back = await read();
+    assert.deepEqual(back.surface, wide.surface);
+    assert.equal(back.triangles, wide.triangles);
+    assert.equal(back.close, 0);
+    const before = await fetched(page);
+    await views.nth(1).click();
+    const revisit = await read();
+    assert(revisit.close > 0 && revisit.resident <= limit);
+    assert.deepEqual(await fetched(page), before);
+    assert.equal(await save(page), null);
+    console.log(
+      touch ? "Touch" : "Desktop",
+      "revisited",
+      back.triangles,
+      "triangles",
+      revisit.resident,
+      "detail tiles",
+    );
+    await page.context().close();
+  }
 });

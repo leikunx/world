@@ -86,6 +86,27 @@ export function stream(model: T.Group, wake: () => void, compact: boolean) {
     model.add(mesh);
     return mesh;
   }
+  // Match each district with exactly one surface. Keep a nearby surface
+  // until its overview is ready, even if a view change overtook the load.
+  function show(name: string, mesh: T.Mesh) {
+    const base = coarse.get(name);
+    mesh.visible = wanted.has(name) || (!base && name.startsWith("ground-"));
+    if (base) base.visible = !mesh.visible;
+  }
+
+  function trimDetails() {
+    const keys = [...loaded.keys()].filter((key) => key.startsWith("detail-"));
+    let extra = keys.length - (compact ? 7 : 14);
+    for (const key of keys) {
+      if (extra <= 0) break;
+      if (wanted.has(key)) continue;
+      const mesh = loaded.get(key)!;
+      model.remove(mesh);
+      mesh.geometry.dispose();
+      loaded.delete(key);
+      extra--;
+    }
+  }
   function overview() {
     return (overviewJob ??= loadOverview().catch((error) => {
       overviewJob = undefined;
@@ -98,8 +119,9 @@ export function stream(model: T.Group, wake: () => void, compact: boolean) {
       const mesh = attach("base-" + i, new T.Mesh(g, terrain));
       if (i < 16) {
         const key = "ground-" + districts[i].key + ".bin";
-        mesh.visible = !loaded.has(key);
         coarse.set(key, mesh);
+        const fine = loaded.get(key);
+        if (fine) show(key, fine);
       }
     });
     if (ready) wake();
@@ -121,14 +143,16 @@ export function stream(model: T.Group, wake: () => void, compact: boolean) {
         : null,
     ])
       .then(([bytes, leaves]) => {
+        // Keep the downloaded parts in the request cache. Do not allocate a
+        // new mesh for a detail the user left while its data was in flight.
+        if (name.startsWith("detail-") && !wanted.has(name)) return;
         const mesh = attach(
           name,
           leaves ? plants(bytes, leaves) : new T.Mesh(geometry(bytes), terrain),
         );
-        mesh.visible = wanted.has(name) || name.startsWith("ground-");
         loaded.set(name, mesh);
-        const base = coarse.get(name);
-        if (base) base.visible = false;
+        show(name, mesh);
+        if (name.startsWith("detail-")) trimDetails();
         if (ready && mesh.visible) wake();
       })
       .finally(() => pending.delete(name));
@@ -184,20 +208,8 @@ export function stream(model: T.Group, wake: () => void, compact: boolean) {
         loaded.set(key, hit);
       }
     }
-    for (const [key, mesh] of loaded) mesh.visible = key.startsWith("ground-") || wanted.has(key);
-    // Retain the shell. Evict the least recently visited high-detail tiles
-    // first. Their small compressed parts remain available without refetching.
-    const keep = compact ? 7 : 14;
-    const details = [...loaded.keys()].filter((n) => n.startsWith("detail-"));
-    let extra = details.length - keep;
-    for (const k of details)
-      if (extra > 0 && !wanted.has(k)) {
-        const m = loaded.get(k)!;
-        model.remove(m);
-        m.geometry.dispose();
-        loaded.delete(k);
-        extra--;
-      }
+    for (const [key, mesh] of loaded) show(key, mesh);
+    trimDetails();
   }
   let streaming = false;
   function extend(mode: Mode, near: boolean) {

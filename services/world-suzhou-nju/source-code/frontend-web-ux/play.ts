@@ -179,7 +179,7 @@ export function setupPlay(
     } else ui.action("mode");
   }
   function change(mode: Mode) {
-    if (jump > 0) {
+    if (jump > 0 || vertical > 0) {
       alert("请先落地");
       return;
     }
@@ -239,7 +239,9 @@ export function setupPlay(
   function tick(now: number) {
     if (!active || paused) return;
     const dt = T.MathUtils.clamp((now - last) / 1000, 0, 0.08);
-    last = now;
+    // The browser can deliver a frame timestamp from just before wake().
+    // Preserve the impulse until time advances instead of landing at t=0.
+    last = Math.max(last, now);
     const axis = (a: string, b: string) => Number(pressed(a)) - Number(pressed(b));
     const turn = axis("KeyD", "KeyA") || turnAxis;
     let throttle = axis("KeyW", "KeyS") || pushAxis;
@@ -351,14 +353,14 @@ export function setupPlay(
       heading = p.yaw;
     }
     groundHeight = h;
-    if (jump || vertical) {
+    if (dt > 0 && (jump || vertical)) {
       jump = Math.max(0, jump + vertical * dt - 6.9 * dt * dt);
       vertical = jump > 0 ? vertical - 13.8 * dt : 0;
     }
     const target = cameraHeight(h);
     altitude = T.MathUtils.lerp(altitude, target, 1 - Math.exp(-dt * 5));
     if (Math.abs(target - altitude) < 0.001) altitude = target;
-    needsDraw = altitude !== target || jump > 0;
+    needsDraw = altitude !== target || jump > 0 || vertical > 0;
     camera.position.set(p.x, altitude + jump, p.z);
     camera.rotation.set(pitch, -p.yaw, 0, "YXZ");
     if (meter && model.userData.elevation) {
@@ -551,7 +553,6 @@ export function setupPlay(
   }
   function look(x: number, y: number) {
     if (!x && !y) return;
-    frames.motion();
     p.yaw += x * 0.005;
     pitch = T.MathUtils.clamp(pitch - y * 0.005, -1.42, 1.22);
     dirty = true;

@@ -63,9 +63,10 @@ await exercise(async ({ open }) => {
   await p.keyboard.press("v");
   await waitFor(p, "camera", "third");
   await p.keyboard.press("Space");
+  await waitFor(p, "animation", "Hover");
   await p.waitForTimeout(250);
   await shot(p, "jump");
-  await p.waitForTimeout(900);
+  await waitFor(p, "animation", "Idle");
   for (const [k, mode] of [
     ["b", "bike"],
     ["e", "car"],
@@ -243,6 +244,9 @@ await exercise(async ({ open }) => {
     "fly",
     "light",
   ]);
+  await phone.tap("#jump");
+  await waitFor(phone, "animation", "Hover");
+  await waitFor(phone, "animation", "Idle");
   const pad = await point(phone, "#pad");
   await touch(cdp, "Start", pad);
   await touch(cdp, "Move", { x: pad.x, y: pad.y - 49 });
