@@ -16,7 +16,8 @@ spec = importlib.util.spec_from_file_location("installer", Path(__file__).with_n
 installer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(installer)
 core, require, CLIENT = installer.core, installer.require, installer.CLIENT
-PORTS = {"world-suzhou": 3032, "world-changsha": 3030, "world-xmu-malaysia": 3026, "world-xmu-xiangan": 3023}
+PORTS = {"world-suzhou": 3032, "world-changsha": 3030, "world-xmu-malaysia": 3026, "world-xmu-xiangan": 3023,
+         "world-suzhou-nju": 3034}
 ASSET = re.compile(CLIENT + r"assets/[\w-]+-([\w-]{8})\.(?:js|css|glb|bin)(?:\.gz|\.br)?", re.ASCII)
 
 
@@ -26,10 +27,10 @@ class City:
         self.name = name
         self.host = name + ".leikunx.com"
         self.malaysia = name == "world-xmu-malaysia"
-        self.campus = name in ("world-xmu-malaysia", "world-xmu-xiangan")
+        self.campus = name in ("world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju")
         self.asset = installer.ASSET if self.campus else ASSET
         self.pages = ("index.html", "whitebox.html", "sandbox.html") if self.malaysia else ("index.html", "white.html")
-        if name == "world-xmu-xiangan":
+        if name in ("world-xmu-xiangan", "world-suzhou-nju"):
             self.pages = ("index.html",)
         self.required = {
             "release/package.json", "release/version.json", "release/source-code/backend-service/index.ts",
@@ -78,7 +79,9 @@ class City:
             if not path.startswith(CLIENT + "assets/"):
                 continue
             base = re.sub(r"\.(br|gz)$", "", path)
-            if not base.endswith(".webp"):
+            if self.name == "world-suzhou-nju" and base.endswith((".bin", ".glb")):
+                require(base == path, "Unexpected encoding for a compressed part")
+            elif not base.endswith(".webp"):
                 require({base, base + ".br", base + ".gz"} <= names, "Missing encoding: " + base)
             if path.endswith((".bin", ".glb", ".webp")):
                 checksum = digests[path]

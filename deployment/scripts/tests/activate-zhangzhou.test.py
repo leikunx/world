@@ -72,16 +72,17 @@ curl() {
       [[ $expected_page == sky-view ]] || return 1
       status="308$web/sky-view?$query" ;;
     "$web/index.html?$query") status="308$web/?$query" ;;
-    "$web/sky_view"|"$web/sky_view?mode=sandsandbox")
-      [[ $name == world-xmu-xiangan ]] || return 1
+    "$web/sky_view"|"$web/sky_view?mode=sandbox"|"$web/sky_view?mode=sandsandbox")
+      [[ $name == world-xmu-xiangan || $name == world-suzhou-nju ]] || return 1
       if [[ $broken == underscore && $url == *sandsandbox ]] ||
+         [[ $broken == sandbox && $url == "$web/sky_view?mode=sandbox" ]] ||
          ! grep -Fq 'location = /sky_view ' "$base/served"; then
         status=404
       else
         cp "$current/dist/client/index.html" "$out"
       fi ;;
     "$web/campus?mode=sandbox")
-      [[ $name == world-xmu-xiangan ]] || return 1
+      [[ $name == world-xmu-xiangan || $name == world-suzhou-nju ]] || return 1
       cp "$current/dist/client/index.html" "$out" ;;
     "$web/white.html"|"$web/sky-view"|"$web/sky-view?mode=sandbox"|"$web/sky-view?mode=whitebox")
       if [[ $broken == sky && $url == "$web/sky-view?mode=sandbox" ]]; then
@@ -92,7 +93,7 @@ curl() {
         cp "$current/dist/client/$page.html" "$out"
       elif [[ $expected_page == map ]]; then
         cp "$current/dist/client/white.html" "$out"
-      elif [[ $name == world-xmu-xiangan ]]; then
+      elif [[ $name == world-xmu-xiangan || $name == world-suzhou-nju ]]; then
         cp "$current/dist/client/index.html" "$out"
       elif grep -Fq 'href="/sky-view?' "$current/dist/client/index.html"; then
         cp "$current/dist/client/index.html" "$out"
@@ -139,7 +140,8 @@ class Activation(unittest.TestCase):
         self.lock = base / "lock"
         malaysia = self.name == "world-xmu-malaysia"
         xiangan = self.name == "world-xmu-xiangan"
-        city = "city" in self.identity or malaysia or xiangan
+        nju = self.name == "world-suzhou-nju"
+        city = "city" in self.identity or malaysia or xiangan or nju
         self.host = self.name + ".leikunx.com"
         self.activate = "activate-" + (self.name if city else "zhangzhou") + ".sh"
         self.reload = "reload-city.sh" if city else "reload-zhangzhou.sh"
@@ -192,9 +194,9 @@ class Activation(unittest.TestCase):
             if malaysia:
                 for page in ("whitebox", "sandbox"):
                     (target / f"dist/client/{page}.html").write_text(page + rev)
-            elif city and not xiangan:
+            elif city and not (xiangan or nju):
                 (target / "dist/client/white.html").write_text("white " + rev)
-            extra = "location = /sky_view { try_files /index.html =404; }\n" if xiangan and rev == SECOND else ""
+            extra = "location = /sky_view { try_files /index.html =404; }\n" if nju or (xiangan and rev == SECOND) else ""
             (controls / self.host).write_text(f"server_name {self.host};\n{extra}# {rev}")
             (controls / self.unit.name).write_text("unit " + rev)
             (controls / self.reload).write_text("hook " + rev)
@@ -304,6 +306,17 @@ class XianganActivation(Activation):
         result = self.run_script(SECOND, FIRST, "underscore", fail=True)
         self.assertIn("ROLLBACK_OK " + FIRST, result)
         self.assert_state(FIRST)
+
+
+class NJUSuzhouActivation(Activation):
+    name = "world-suzhou-nju"
+    port = 3034
+    identity = {"campus": "nju-suzhou"}
+
+    def test_missing_canonical_sandbox_restores_gate(self):
+        result = self.run_script(FIRST, "none", "sandbox", fail=True)
+        self.assertIn("ROLLBACK_OK none", result)
+        self.assert_state("none")
 
 
 class MalaysiaActivation(Activation):

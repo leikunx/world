@@ -18,6 +18,7 @@ const ports = {
   "world-changsha": 3030,
   "world-xmu-malaysia": 3026,
   "world-xmu-xiangan": 3023,
+  "world-suzhou-nju": 3034,
 } as const;
 type City = keyof typeof ports;
 function isCity(name: string): name is City {
@@ -27,8 +28,10 @@ const api = "source-code/backend-service/index.ts";
 function clientFiles(service: string, origin: string, contents: Contents, name: City) {
   const malaysia = name === "world-xmu-malaysia";
   const xiangan = name === "world-xmu-xiangan";
-  const campus = malaysia || xiangan;
-  const pages = xiangan
+  const nju = name === "world-suzhou-nju";
+  const single = xiangan || nju;
+  const campus = malaysia || single;
+  const pages = single
     ? ["index.html"]
     : malaysia
       ? ["index.html", "whitebox.html", "sandbox.html"]
@@ -45,17 +48,17 @@ function clientFiles(service: string, origin: string, contents: Contents, name: 
   for (const file of top) assert(files.has(file), "Missing entry: " + file);
   assert(
     files.get("index.html")!.includes('<link rel="canonical" href="' + origin + '"') &&
-      (xiangan ||
+      (single ||
         files.get(pages[1]!)!.includes('<link rel="canonical" href="' + origin + 'sky-view"')) &&
       files.get("robots.txt")!.includes(origin + "sitemap.xml") &&
       files.get("sitemap.xml")!.includes("<loc>" + origin + "</loc>") &&
-      (xiangan || files.get("sitemap.xml")!.includes("<loc>" + origin + "sky-view</loc>")),
+      (single || files.get("sitemap.xml")!.includes("<loc>" + origin + "sky-view</loc>")),
     "Unexpected production origin",
   );
   const pending = new Set<string>();
-  if (xiangan) {
-    for (const path of ["sky_view", "sky_view?mode=sandsandbox"])
-      assert(files.get("sitemap.xml")!.includes("<loc>" + origin + path + "</loc>"), "Missing Xiang’an map: " + path);
+  if (single) {
+    for (const path of ["sky_view", nju ? "sky_view?mode=sandbox" : "sky_view?mode=sandsandbox"])
+      assert(files.get("sitemap.xml")!.includes("<loc>" + origin + path + "</loc>"), "Missing map for " + name + " " + path);
   }
   if (malaysia) {
     const sandbox = origin + "sky-view?mode=sandbox";
@@ -68,7 +71,9 @@ function clientFiles(service: string, origin: string, contents: Contents, name: 
     const manifest: { name: string; preview: boolean; hash: string; urls: string[] }[] = JSON.parse(
       read(service, "dist/resources.json").toString(),
     );
-    for (const source of xiangan
+    for (const source of nju
+      ? ["campus.bin", "silhouette.bin", "egret.glb", "lanyu.glb", "land.bin", "radar.webp", "tour-walk.bin", "tour-flight.bin", "paths.bin"]
+      : xiangan
       ? ["campus.glb", "bench.glb", "egret.glb", "lanyu.glb"]
       : ["architecture.glb", "casting.glb", "cladding.bin", "parcels.bin", "planting.bin"])
       assert(
@@ -89,7 +94,7 @@ function clientFiles(service: string, origin: string, contents: Contents, name: 
       );
     }
   }
-  let rawImages = 0;
+  let encodedAssets = 0;
   for (const entry of pages) {
     const html = files.get(entry)!.toString();
     assert(
@@ -115,8 +120,8 @@ function clientFiles(service: string, origin: string, contents: Contents, name: 
             .startsWith(part[1]!),
         "Resource digest or size: " + file,
       );
-      if (part[2] === "webp") {
-        rawImages++;
+      if (nju || part[2] === "webp") {
+        encodedAssets++;
         continue;
       }
     } else {
@@ -144,7 +149,7 @@ function clientFiles(service: string, origin: string, contents: Contents, name: 
     }
   }
   assert(
-    files.size === top.size + 3 * pending.size - 2 * rawImages,
+    files.size === top.size + 3 * pending.size - 2 * encodedAssets,
     "Unexpected or unreferenced client files",
   );
 }

@@ -4,6 +4,12 @@
 
 The [city release guide](../deployment/docs/cities.md) covers [Suzhou](https://world-suzhou.leikunx.com/) and [Changsha](https://world-changsha.leikunx.com/), their independent Nginx sites, private transfers, verification and rollback.
 
+## Nanjing University Suzhou Campus
+
+[Walk](https://world-suzhou-nju.leikunx.com/) · [White model](https://world-suzhou-nju.leikunx.com/sky_view) · [Sandbox](https://world-suzhou-nju.leikunx.com/sky_view?mode=sandbox)
+
+The [campus site](nginx/sites-available/world-suzhou-nju.leikunx.com) serves a shared HTML entry, hashed modules and compressed model streams. Only `/api/` reaches the [Bun unit](systemd/world-suzhou-nju.service) at `127.0.0.1:3034`. Follow the [NJU Suzhou release guide](../deployment/docs/suzhou-nju.md) for this site's own DNS, certificate, SSH transfer and rollback. The city of Suzhou runs separately.
+
 ## Xiamen University Malaysia
 
 Use the [Malaysia release guide](../deployment/docs/malaysia.md) for [the walk](https://world-xmu-malaysia.leikunx.com/), [whitebox](https://world-xmu-malaysia.leikunx.com/sky-view) and [sandbox](https://world-xmu-malaysia.leikunx.com/sky-view?mode=sandbox). The [site](nginx/sites-available/world-xmu-malaysia.leikunx.com) serves three static entries. Only `/api/` reaches the [Bun unit](systemd/world-xmu-malaysia.service) on `127.0.0.1:3026`.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Workstation-only, serial delivery to the World VM through authenticated Azure Run Command."""
+"""Workstation-only, serial delivery to the World VM via SSH for NJU Suzhou or the configured legacy channel."""
 import argparse
 import base64
 from datetime import datetime, timezone
@@ -20,7 +20,7 @@ COMMON = runpy.run_path(str(SCRIPTS / "send-release.py"))
 PART = COMMON["AZURE_PART"]
 VM = COMMON["VM"]
 SERVICE = "world-xmu-zhangzhou"
-SERVICES = (SERVICE, "world-suzhou", "world-changsha", "world-xmu-malaysia", "world-xmu-xiangan")
+SERVICES = (SERVICE, "world-suzhou", "world-changsha", "world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju")
 HEX = re.compile("[0-9a-f]{40}")
 END = "\nZZ_RECEIPT\n"
 
@@ -221,7 +221,7 @@ echo 'RECEIPT_OK {self.sha}'
 
 def dispatch(delivery, journal, operation, body, markers):
     def record(state):
-        # Durably identify each request before and after the Azure call. The
+        # Durably identify each request before and after the remote call. The
         # log contains public identifiers and checksums, never script bodies.
         entry = {"at": datetime.now(timezone.utc).isoformat(), "target": VM,
                  "service": delivery.service, "revision": delivery.revision, "expected": delivery.expected,
@@ -245,7 +245,8 @@ def dispatch(delivery, journal, operation, body, markers):
         print("Dispatching", operation, flush=True)
         record("in_flight")
         try:
-            reply = COMMON["azure"](file)
+            transport = "remote" if delivery.service == "world-suzhou-nju" else "azure"
+            reply = COMMON[transport](file)
             print(reply, flush=True)
             lines = reply.splitlines()
             if operation == "status":

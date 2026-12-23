@@ -52,7 +52,7 @@ def fixture(city):
         ).encode()
         files[CLIENT + script] = f'export default "/{part}"'.encode()
     for name in list(files):
-        if name.endswith((".js", ".glb")):
+        if name.endswith(".js") or (city.name != "world-suzhou-nju" and name.endswith(".glb")):
             files[name + ".gz"] = files[name + ".br"] = b"sidecar"
     return files
 
@@ -64,7 +64,7 @@ class Release(unittest.TestCase):
 
     def test_delta_restores_only_verified_assets_of_the_active_service(self):
         self.addCleanup(os.umask, os.umask(0o022))
-        for name in (*CITIES, "world-xmu-malaysia", "world-xmu-xiangan"):
+        for name in (*CITIES, "world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju"):
             with self.subTest(service=name), tempfile.TemporaryDirectory() as directory:
                 city = City(name)
                 files = fixture(city)
@@ -114,6 +114,18 @@ class Release(unittest.TestCase):
                 target.symlink_to(package)
                 with self.assertRaisesRegex(ValueError, "Unsafe release path"):
                     replay()
+
+    def test_nju_cannot_use_a_city_or_xiangan_archive(self):
+        nju = City("world-suzhou-nju")
+        self.assertEqual(nju.pages, ("index.html",))
+        files = fixture(nju)
+        self.assertEqual(self.unpack(nju, files), {k: digest(data) for k, data in files.items()})
+        part = next(k for k in files if k.endswith(".glb"))
+        with self.assertRaisesRegex(ValueError, "Unexpected encoding"):
+            self.unpack(nju, {**files, part + ".gz": b"redundant"})
+        for name in ("world-suzhou", "world-xmu-xiangan"):
+            with self.assertRaises(ValueError):
+                self.unpack(nju, fixture(City(name)))
 
     def test_xiangan_requires_the_single_campus_entry_and_its_own_unit(self):
         city = City("world-xmu-xiangan")

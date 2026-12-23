@@ -1,0 +1,44 @@
+# 南京大学苏州校区
+
+[漫游](https://world-suzhou-nju.leikunx.com/) · [建筑白模](https://world-suzhou-nju.leikunx.com/sky_view) · [全景沙盘](https://world-suzhou-nju.leikunx.com/sky_view?mode=sandbox)
+
+## 游玩
+
+- 从南门向北走，经过仪典草坪到西区图书馆。按 **W / S** 前进后退，**A / D** 转向，**Shift** 加速，**空格** 跳跃，**V** 在第一、第三人称间切换。拖动画面环顾，按 **C** 回正。手机用左侧摇杆控制方向，滑动右侧画面环顾。
+- **B** 骑车，**E** 驾驶，**F** 飞行。骑车或驾驶时按空格刹车，遇台阶下车步行。飞行时按空格升高，**Q** 降低，再按 **F** 在可通行处降落。
+- **M** 打开地图。搜索名称、校图编号或拼音别名，选择落地、飞往或指路。选择指路后按 **G** 或点右下角方向按钮，按住前进沿路线走。手动转向可退出跟随。模型估算的步道仅用于游戏，请勿用于实地导航。
+- 在地图上拖动旋转，右键拖动平移，滚轮或双指缩放。白模和沙盘共用机位。点「原作导览」选择东区经庄里山飞往西区的两分钟航线，或从仁园到北大楼的步行镜头。步行导览放慢至六分钟，支持暂停、跳段和退出，退出时回到之前的机位。
+- 按 **J** 查看 20 枚地标印章、乘观光车或开始 48 秒南门挑战。按 **T** 切换昼暮，**P** 拍照，**H** 打开设置，选择角色和 30 或 60 帧模式。位置、视角、探索记录、照片和成绩存于当前浏览器。只查看地图或导览不会写入漫游位置。
+
+## 验证与维护
+
+在本服务目录使用 Bun 1.4.2 和本机 Chrome。日常构建直接使用 `models/` 下的网页模型和 `data/` 下的索引，重新导出模型才需要 Blender。默认测试启动独立的本地服务，使用临时浏览器上下文。
+
+```sh
+bun install --frozen-lockfile
+bun run build:dev
+bun run test:e2e
+bun run test:play
+bun run test:loading
+bun run test:power
+# macOS, Xcode, iPhone 17 and an iOS 26+ Simulator runtime
+bun run test:ios
+```
+
+首次进入只加载当前路线和位置需要的资源。近景按 192 米分区，高程和碰撞数据分区独立读取，寻路时才取一米分辨率的连通图。地图和漫游按需绘制，移动时限制像素数，停下后恢复清晰度。使用 `?prefetch=0` 可关闭推测性请求。测试还需实际切换浏览器标签，检查隐藏事件、停止绘制、保存位置和恢复后的第一次输入。
+
+[模型转换说明](models.md)记录原文件指纹、坐标和可复现步骤。[发布指南](../../../deployment/docs/suzhou-nju.md)记录路由、检查和回退流程。
+
+## 模型与许可
+
+本项目使用 [SpatiaOS contributors 的 NJU-Suzhou v1.0.0](https://github.com/SpatiaOS/NJU-Suzhou/releases/tag/v1.0.0) 原创场景和文档，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 署名。我们将 Blender 网格、材质和相机路径转换为可交互的网页资源，优化细节，添加实时光照、地面通行规则和游玩系统。独立项目，与南京大学无隶属或背书关系。名称与标志权利归原权利人。游戏位置和高度为模型估算，仅供游玩。
+
+参见[原项目分项许可](https://github.com/SpatiaOS/NJU-Suzhou/blob/27b47bee6334ef7e3387cf9191fe29486c837e4c/LICENSES.md)、[资料来源](https://github.com/SpatiaOS/NJU-Suzhou/blob/27b47bee6334ef7e3387cf9191fe29486c837e4c/Notes/sources.txt)和[重建手记](https://github.com/SpatiaOS/NJU-Suzhou/blob/27b47bee6334ef7e3387cf9191fe29486c837e4c/MAKING_OF.md)。Poly Haven 材质为 CC0。校训轮廓源自 [NJUVisual](https://github.com/nju-lug/NJUVisual)，© 2021–2022 Nanjing University Linux User Group，[LPPL 1.3c 或更新版本](https://www.latex-project.org/lppl/lppl-1-3c/)，上游作者不维护此改编。
+
+Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA. All rights reserved. Contains modified Copernicus Sentinel data 2026 where indicated.
+
+## 验收范围
+
+- 建筑轮廓、立面、高程和地面均取自原场景。以两座田径场、北大楼到大礼堂的间距和校图编号核对方向与比例。Blender 的东、北、上坐标按米换成 Three.js 的东、上、南。校图标号与实际门口有偏差。
+- 近看门楼和图书馆，检查入口净空、窗格、背面与地面接缝。沿镜心湖看岸线与水面，检查不能走入深水。切换到庄里山和东西区俯视，检查轮廓、道路连续和树冠遮挡。
+- 桌面和触屏分别试走、骑行、驾驶、飞行和切换人称。验证两个地图能互切且保存机位，查看地图不改动步行存档。检查冷启动、复访和关闭预取，确认按需下载。

@@ -31,6 +31,19 @@ bun run dev
 
 Open [the game](http://127.0.0.1:5298/) or [the campus viewer](http://127.0.0.1:5298/sky-view?mode=sandbox) in a WebGL 2 browser. Vite forwards API requests to Bun on port 3022. Click the scene to look around with the mouse. Press **Esc** to release it, then **Esc** again to open the map. Use **WASD** to move, **E** for the electric sports car and **F** to fly or land. Use **B** to switch between the jetpack and the winged motorcycle in flight. The canopy opens automatically during landing.
 
+### Nanjing University Suzhou Campus
+
+[Start at the South Gate](https://world-suzhou-nju.leikunx.com/) · [Inspect the white model](https://world-suzhou-nju.leikunx.com/sky_view) · [Explore the full-color sandbox](https://world-suzhou-nju.leikunx.com/sky_view?mode=sandbox)
+
+This campus uses [SpatiaOS contributors’ NJU-Suzhou Blender scene](https://github.com/SpatiaOS/NJU-Suzhou) and camera paths under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We adapted the meshes, materials, planting and camera tracks for real-time exploration. Choose **原作导览** on the map for the flight over Zhuangli Hill or the walk from Ren Yuan to Bei Dalou. Use **V** to change perspective, **M** for the map and **J** for the shuttle, stamps and time trial.
+
+```sh
+bun install --cwd services/world-suzhou-nju --frozen-lockfile
+bun run --cwd services/world-suzhou-nju dev
+```
+
+Open the [local walk](http://127.0.0.1:3034/) or [local map](http://127.0.0.1:3034/sky_view). See the [campus guide and credits](services/world-suzhou-nju/not-code/README.md) and [release guide](deployment/docs/suzhou-nju.md).
+
 ### Xiamen University Xiang’an
 
 [Walk through Xiang’an](https://world-xmu-xiangan.leikunx.com/), [inspect the white model](https://world-xmu-xiangan.leikunx.com/sky_view) or [open the full-color sandbox](https://world-xmu-xiangan.leikunx.com/sky_view?mode=sandsandbox). The walk starts at the south gate or your last saved position. Use **WASD** to move, **V** to switch between first and third person, **B** to cycle, **E** to drive, **F** to fly and **M** for the map. Press **J** to collect stamps, take a shuttle or start the library time trial. See the [controls and routes](services/world-xmu-xiangan/not-code/play.md).
@@ -105,6 +118,7 @@ Both development and preview start their own API process. Production Nginx serve
 
 | Path | Purpose |
 | --- | --- |
+| [services/world-suzhou-nju](services/world-suzhou-nju/not-code/README.md) | Nanjing University Suzhou Campus, 64 destinations, two original tours, walking directions and time trial |
 | [services/world-xmu-xiangan](services/world-xmu-xiangan/not-code/README.md) | Xiang’an first- and third-person exploration, white model, sandbox and time trial |
 | [services/world-xmu](services/world-xmu/) | Bun package and lockfile, frontend, backend, development scripts, models and survey inputs |
 | [services/world-xmu-zhangzhou](services/world-xmu-zhangzhou/not-code/README.md) | Independent Zhangzhou campus walk, atlas, models and tests |

@@ -220,9 +220,10 @@ for (const [name, port] of [
   });
 }
 
-for (const name of ["world-xmu-malaysia", "world-xmu-xiangan"] as const)
+for (const name of ["world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju"] as const)
   test(name + " validates its entries, ordered parts, previews and WebP", async () => {
-    const xiangan = name === "world-xmu-xiangan";
+    const nju = name === "world-suzhou-nju";
+    const single = nju || name === "world-xmu-xiangan";
     const host = name + ".leikunx.com";
     const origin = "https://" + host + "/";
     const dir = mkdtempSync(join(tmpdir(), name + "-archive-"));
@@ -236,7 +237,7 @@ for (const name of ["world-xmu-malaysia", "world-xmu-xiangan"] as const)
     const client = folder + "dist/client/";
     function asset(path: string, data: string) {
       put(client + path, data);
-      if (!path.endsWith(".webp")) {
+      if (!path.endsWith(".webp") && !(nju && /\.(bin|glb)$/.test(path))) {
         put(client + path + ".br", brotliCompressSync(data));
         put(client + path + ".gz", gzipSync(data));
       }
@@ -251,7 +252,7 @@ for (const name of ["world-xmu-malaysia", "world-xmu-xiangan"] as const)
       folder + "source-code/backend-service/index.ts",
     ])
       put(path, readFileSync(join(root, path)));
-    const pages = xiangan
+    const pages = single
       ? { index: "" }
       : { index: "", whitebox: "sky-view", sandbox: "sky-view?mode=sandbox" };
     for (const [key, path] of Object.entries(pages))
@@ -261,7 +262,7 @@ for (const name of ["world-xmu-malaysia", "world-xmu-xiangan"] as const)
       );
     put(
       client + "sitemap.xml",
-      (xiangan ? ["", "sky_view", "sky_view?mode=sandsandbox"] : Object.values(pages))
+      (single ? ["", "sky_view", nju ? "sky_view?mode=sandbox" : "sky_view?mode=sandsandbox"] : Object.values(pages))
         .map((path) => `<loc>${origin}${path}</loc>`)
         .join(""),
     );
@@ -270,7 +271,9 @@ for (const name of ["world-xmu-malaysia", "world-xmu-xiangan"] as const)
     asset("assets/main-abcdABCD.js", "export {}");
     const digest = (value: string) => createHash("sha256").update(value).digest("base64url");
     const manifest = (
-      xiangan
+      nju
+        ? ["campus.bin", "silhouette.bin", "egret.glb", "lanyu.glb", "land.bin", "radar.webp", "tour-walk.bin", "tour-flight.bin", "paths.bin", "palm.webp", "palm.webp"]
+        : single
         ? ["campus.glb", "bench.glb", "egret.glb", "lanyu.glb", "palm.webp", "palm.webp"]
         : [
             "architecture.glb",
@@ -282,7 +285,7 @@ for (const name of ["world-xmu-malaysia", "world-xmu-xiangan"] as const)
             "palm.webp",
           ]
     ).map((source, i) => {
-      const preview = i === (xiangan ? 5 : 6);
+      const preview = i === (nju ? 10 : single ? 5 : 6);
       const parts = i === 0 ? ["part-a", "part-b"] : [source + i];
       const urls = parts.map((data, j) => {
         const path =
@@ -309,8 +312,8 @@ for (const name of ["world-xmu-malaysia", "world-xmu-xiangan"] as const)
     put(folder + "models/campus.blend", "private model");
     expect([...collect().keys()].some((k) => /\.env|\.blend|node_modules/.test(k))).toBe(false);
     expect(result.has("release/dist/resources.json")).toBe(false);
-    expect(result.has("release/dist/client/sandbox.html")).toBe(!xiangan);
-    if (xiangan) {
+    expect(result.has("release/dist/client/sandbox.html")).toBe(!single);
+    if (single) {
       manifest[2]!.preview = true;
       expect(collect).toThrow(/Missing resource: egret.glb/);
       manifest[2]!.preview = false;
@@ -320,7 +323,7 @@ for (const name of ["world-xmu-malaysia", "world-xmu-xiangan"] as const)
     manifest[0]!.urls.reverse();
     unlinkSync(join(dir, client + manifest.at(-1)!.urls[0]!));
     expect(collect).toThrow(/Missing part/);
-    asset(manifest.at(-1)!.urls[0]!, xiangan ? "palm.webp5" : "palm.webp6");
+    asset(manifest.at(-1)!.urls[0]!, nju ? "palm.webp10" : single ? "palm.webp5" : "palm.webp6");
     put(client + "sandbox.html", '<link rel="canonical" href="' + origin + 'sky-view">');
     expect(collect).toThrow();
   });

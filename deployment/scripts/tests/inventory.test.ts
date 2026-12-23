@@ -57,10 +57,15 @@ test("each service has a local build, matching unit and enabled proxy to its own
   }
 });
 
-test("Xiang’an serves campus aliases and assets directly and proxies only the API", async () => {
-  const [service] = buildPlan("world-xmu-xiangan");
+for (const [name, port, prefix] of [
+  ["world-xmu-xiangan", 3023, "xiangan"],
+  ["world-suzhou-nju", 3034, "nju_suzhou"],
+] as const)
+test(name + " serves campus aliases and assets directly and proxies only the API", async () => {
+  const [service] = buildPlan(name);
+  expect(service!.port).toBe(port);
   expect(service!.mode).toBe("api");
-  expect(service!.staticRoot).toBe("/srv/world/services/world-xmu-xiangan/dist/client");
+  expect(service!.staticRoot).toBe("/srv/world/services/" + name + "/dist/client");
   const site = await Bun.file(
     join(root, "nginx-routing/nginx/sites-available", service!.hostname),
   ).text();
@@ -70,10 +75,10 @@ test("Xiang’an serves campus aliases and assets directly and proxies only the 
   expect(site).toContain("location = /campus.html { return 308 /campus$is_args$args; }");
   expect(site).toContain("location / { return 404; }");
   expect(site).toContain("max-age=31536000, immutable");
-  expect(site).toContain("add_header Content-Encoding $xiangan_encoding;");
-  expect(site).toContain("add_header Vary $xiangan_vary;");
+  expect(site).toContain("add_header Content-Encoding $" + prefix + "_encoding;");
+  expect(site).toContain("add_header Vary $" + prefix + "_vary;");
   expect(site.match(/proxy_pass\s/g)).toHaveLength(1);
-  expect(site).toMatch(/location \^~ \/api\/ \{\s+proxy_pass http:\/\/127\.0\.0\.1:3023;/);
+  expect(site).toContain("location ^~ /api/ {\n        proxy_pass http://127.0.0.1:" + port + ";");
   const unit = await Bun.file(join(root, "nginx-routing/systemd", service!.unit)).text();
   expect(unit).toMatch(/^Environment=NODE_ENV=production$/m);
 });

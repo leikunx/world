@@ -182,6 +182,27 @@ class Transfer(unittest.TestCase):
                              (self.d.sha, NEW, tx.VM))
         return [entry["state"] for entry in entries]
 
+    def test_nju_uses_pinned_ssh_and_never_falls_back_to_run_command(self):
+        name = "world-suzhou-nju"
+        archive = self.root / f"{name}-{NEW}.tar.gz"
+        archive.write_bytes(self.data)
+        archive.with_name(archive.name + ".sha256").write_text(f"{digest(self.data)}  {archive.name}\n")
+        delivery = tx.Delivery(archive, NEW, "none", SIMING, name)
+        args = tx.COMMON["ssh_command"]("test")
+        self.assertEqual(args[0], "ssh")
+        self.assertIn("StrictHostKeyChecking=yes", args)
+        self.assertIn("HostKeyAlias=vm-world-leikunx", args)
+        request = delivery.status()
+        self.assertIn("/srv/world/releases/" + name, request)
+        self.assertIn("CPUQuota=10%", request)
+        with patch.dict(tx.COMMON, azure=Mock(), remote=Mock(return_value="CURRENT none\nSTAGE_ABSENT")), redirect_stdout(io.StringIO()):
+            tx.dispatch(delivery, self.journal, "status", request, [])
+            tx.COMMON["remote"].side_effect = subprocess.TimeoutExpired("ssh", 8)
+            with self.assertRaises(subprocess.TimeoutExpired):
+                tx.dispatch(delivery, self.journal, "status", request, [])
+            self.assertEqual(tx.COMMON["remote"].call_count, 2)
+            tx.COMMON["azure"].assert_not_called()
+
     def test_private_journal_distinguishes_receipts_failures_and_ambiguous_replies(self):
         release, receipt = "RELEASE_OK " + NEW, "RECEIPT_OK " + self.d.sha
         for operation, reply, ok in [

@@ -1,0 +1,124 @@
+declare const NJU_ASSETS: Record<string, string[]>;
+const assets = NJU_ASSETS;
+export const available = (name: string) => Object.hasOwn(assets, name);
+type Link = EventTarget & { saveData?: boolean; effectiveType?: string; downlink?: number };
+const connection = (navigator as Navigator & { connection?: Link }).connection;
+export const canWarm = () =>
+  new URLSearchParams(location.search).get("prefetch") !== "0" &&
+  !document.hidden &&
+  navigator.onLine &&
+  !connection?.saveData &&
+  !["slow-2g", "2g", "3g"].includes(connection?.effectiveType ?? "") &&
+  (connection?.downlink ?? 10) >= 1.5;
+
+// A new arrival, a requested tour or a blocking navigation tile may
+// overtake queued visual refinements. Speculation gets one idle slot.
+type Priority = "high" | "auto" | "low";
+const rank = { high: 2, auto: 1, low: 0 };
+const requests = new Map<string, Promise<ArrayBuffer>>();
+let active = 0;
+type Job = { run: () => void; priority: Priority; url: string };
+const queue: Job[] = [];
+let nearby: string[] = [];
+function pump() {
+  while (active < 8 && queue.length) {
+    let next = queue.findIndex((i) => i.priority === "high");
+    if (next < 0) next = queue.findIndex((i) => i.priority === "auto");
+    if (next < 0 && (!canWarm() || active > 0)) return;
+    const job = queue.splice(Math.max(0, next), 1)[0];
+    active++;
+    job.run();
+  }
+  // Keep only URLs for the current neighbor. Holding off on creating the
+  // request lets an explicit action claim it and lets a new view replace it.
+  if (!active && nearby.length && canWarm()) {
+    while (nearby.length) {
+      const url = nearby.shift()!;
+      if (requests.has(url)) continue;
+      void part(url, "low").catch(() => {});
+      break;
+    }
+  }
+}
+for (const event of ["online", "pageshow"]) window.addEventListener(event, pump);
+document.addEventListener("visibilitychange", pump);
+connection?.addEventListener("change", pump);
+function promote(url: string, priority: Priority) {
+  const job = queue.find((j) => j.url === url);
+  if (job && rank[job.priority] < rank[priority]) {
+    job.priority = priority;
+    pump();
+  }
+}
+export function prioritize(name: string) {
+  for (const url of assets[name]) promote(url, "high");
+}
+function part(url: string, priority: Priority) {
+  const pending = requests.get(url);
+  if (pending) {
+    if (priority !== "low") promote(url, priority);
+    return pending;
+  }
+  const promise = new Promise<ArrayBuffer>((resolve, reject) => {
+    const job: Job = {
+      priority,
+      url,
+      run() {
+        fetch(url, { priority: job.priority })
+          .then((r) => {
+            if (!r.ok) throw Error("Resource failed " + r.status + " " + url);
+            return r.arrayBuffer();
+          })
+          .then(resolve, reject)
+          .finally(() => {
+            active--;
+            pump();
+          });
+      },
+    };
+    queue.push(job);
+    pump();
+  });
+  requests.set(url, promise);
+  promise.catch(() => requests.delete(url));
+  return promise;
+}
+async function bytes(name: string, priority: Priority) {
+  const ordered = await Promise.all(assets[name].map((url) => part(url, priority)));
+  return new Blob(ordered);
+}
+export async function modelBytes(name: string, priority: Priority = "high") {
+  const source = await bytes(name, priority);
+  return new Response(source.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+}
+export async function textureImage(name: string, priority: Priority = "auto") {
+  const blob = await bytes(name, priority);
+  const image = new Image();
+  const url = URL.createObjectURL(blob.slice(0, blob.size, "image/webp"));
+  try {
+    image.src = url;
+    await image.decode();
+    return image;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+let chart: HTMLImageElement | undefined;
+let chartJob: Promise<void> | undefined;
+export function loadRadar() {
+  return (chartJob ??= textureImage("radar.webp")
+    .then((img) => {
+      chart = img;
+    })
+    .catch((e) => {
+      chartJob = undefined;
+      throw e;
+    }));
+}
+export function radarImage() {
+  return chart;
+}
+export function warm(name?: string) {
+  nearby = name && available(name) ? [...assets[name]] : [];
+  if (nearby.length) pump();
+}

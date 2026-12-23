@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#472554" />
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="canonical" href="%SITE%/" />
+    <link rel="stylesheet" href="/style.css" />
+    <meta
+      name="description"
+      content="从南门漫游南京大学苏州校区，骑行、飞行、寻找地标。用建筑白模和彩色沙盘探索西区图书馆、镜心湖和校园。"
+    />
+    <title>南京大学苏州校区 · 校园漫游</title>
+  </head>
+  <body>
+    <section id="opening" aria-live="polite">
+      <i data-icon="campus"></i>
+      <h1>南京大学苏州校区</h1>
+      <p id="loading">正在打开校园…</p>
+      <button id="retry" hidden>重新加载</button>
+    </section>
+    <main id="atlas" hidden>
+      <header>
+        <div class="brand">
+          <i data-icon="campus"></i>
+          <div>南京大学<small>苏州校区 · 校园全景</small></div>
+        </div>
+        <div class="switch">
+          <button id="whitebox" aria-pressed="false">建筑白模</button
+          ><button id="sandbox" aria-pressed="false">全景沙盘</button>
+        </div>
+        <div class="tools">
+          <button id="share" data-icon="link" title="复制视角链接"></button
+          ><button id="aerial" data-icon="photo" title="下载鸟瞰图 · P"></button>
+          <button id="mapHelp" data-icon="help" title="地图指南 · H"></button>
+          <button id="back" class="solid"><span>返回漫游</span><i data-icon="out"></i></button>
+        </div>
+      </header>
+      <svg
+        id="trail"
+        aria-hidden="true"
+        width="100%"
+        height="100%"
+        fill="none"
+        stroke-linejoin="round"
+        stroke-linecap="round"
+      >
+        <defs><path id="courseLine" /></defs>
+        <use href="#courseLine" stroke="#0b5952" stroke-width="7" />
+        <use href="#courseLine" stroke="#ffdb64" stroke-width="3" />
+      </svg>
+      <div id="markers"></div>
+      <div id="finder">
+        <div class="row">
+          <button id="search" class="solid"><i data-icon="search"></i>查地点</button>
+          <select id="site" aria-label="定位校园地点">
+            <option value="">校园地点 · 64</option>
+          </select>
+          <button id="layers" data-icon="layers" title="地图图层"></button>
+        </div>
+        <div id="layerPanel" class="paper" hidden>
+          <button id="labels" aria-pressed="true">地名</button
+          ><button id="trees" aria-pressed="true">林木</button
+          ><button id="contours" aria-pressed="false">等高线</button>
+          <div id="reliefKey" hidden>低　0 m <span></span> 65 m　高 · 等高距 5 米</div>
+        </div>
+        <div class="row" id="tourActions">
+          <button id="tour"><i data-icon="path"></i>原作导览</button
+          ><button id="skipTour" hidden>下一段</button><button id="exitTour" hidden>退出漫游</button
+          ><button id="start">从南门出发</button><button hidden id="resume">继续上次</button>
+        </div>
+      </div>
+      <div id="mapTools">
+        <button id="north" aria-label="朝北 N"><i data-icon="north"></i></button>
+        <button id="top" title="俯视与斜视 · V" aria-label="俯视与斜视 · V">2D</button>
+        <button id="locate" data-icon="target" title="我的位置 · C"></button>
+        <button id="fit" data-icon="fit" title="全校鸟瞰 · Home"></button>
+        <button id="plus" data-icon="plus" title="放大"></button
+        ><button id="minus" data-icon="minus" title="缩小"></button>
+      </div>
+      <section id="card" class="paper" hidden>
+        <button id="dismiss" data-icon="close" title="取消选择"></button>
+        <div id="cardKind"></div>
+        <h2 id="cardName"></h2>
+        <p id="cardText"></p>
+        <div class="row">
+          <button id="angle"><i data-icon="orbit"></i><span>换机位</span></button
+          ><button id="guide">指路</button><button id="visit">飞到附近</button
+          ><button id="land" class="solid">在此步行</button>
+        </div>
+      </section>
+      <nav aria-label="快捷机位"></nav>
+      <footer>
+        <div class="switch">
+          <button id="rotate" aria-pressed="true">旋转</button
+          ><button id="pan" aria-pressed="false">平移</button>
+        </div>
+        <output id="status">正在打开校园…</output>
+        <div id="scale">200 m</div>
+      </footer>
+    </main>
+    <main id="play" hidden>
+      <div id="here">
+        <button id="map" aria-label="沙盘 Esc" title="打开校园地图 · M">
+          <canvas id="radar" width="272" height="272"></canvas><b>N</b>
+        </button>
+        <div id="identity">
+          <h2 id="where">南门</h2>
+          <small>南京大学 · 苏州校区</small
+          ><button id="progress" class="glass">探索进度 <strong id="count">0 / 20</strong></button>
+        </div>
+      </div>
+      <div id="gameTools">
+        <div class="row">
+          <button id="photo" data-icon="photo" title="拍照 · P"></button>
+          <button id="sound" data-icon="muted" title="游戏音效"></button>
+          <button id="center" data-icon="target" title="回正视角 · C"></button>
+          <button id="pause" data-icon="pause" title="操作与设置 · H"></button>
+        </div>
+        <button id="view" aria-label="第一视角">
+          <i data-icon="eye"></i><kbd>V</kbd><span>第一视角</span>
+        </button>
+      </div>
+      <div id="task" class="glass" hidden>
+        <span></span><button id="cancelTask" data-icon="close" title="结束路线"></button>
+      </div>
+      <div id="course" hidden><span></span></div>
+      <div id="foot">
+        <output class="glass" id="altimeter"></output>
+        <div id="keys" class="glass">
+          <kbd>W A S D</kbd> 移动 <kbd>Shift</kbd> 加速 <kbd>空格</kbd> <span>跳跃</span>
+          <kbd>M</kbd> 地图
+        </div>
+        <div id="pad" aria-label="移动摇杆">
+          <button aria-label="前进" data-key="KeyW"></button
+          ><button aria-label="左转" data-key="KeyA"></button
+          ><button aria-label="后退" data-key="KeyS"></button
+          ><button aria-label="右转" data-key="KeyD"></button>
+          <div id="stick"></div>
+        </div>
+      </div>
+      <div id="actions">
+        <div class="row">
+          <button hidden id="depart">下一站</button><button hidden id="leave">下车</button
+          ><button id="jump" class="touch">跳跃</button>
+          <button hidden id="climb" data-key="Space">上升</button
+          ><button hidden id="descend" data-key="KeyQ">下降</button>
+          <button hidden id="brake" class="touch" data-key="Space">刹车</button>
+          <button id="sprint" class="touch" data-key="ShiftLeft">冲刺</button>
+        </div>
+        <div class="row">
+          <button id="bike"><i data-icon="bike"></i><kbd>B</kbd><span>骑行</span></button>
+          <button id="car"><i data-icon="car"></i><kbd>E</kbd><span>驾驶</span></button>
+          <button id="fly"><i data-icon="flight"></i><kbd>F</kbd><span>飞行</span></button>
+          <button id="light"><i data-icon="moon"></i><kbd>T</kbd><span>傍晚</span></button>
+        </div>
+        <button id="bearing"><i data-icon="arrow"></i><span></span></button>
+      </div>
+      <p id="intro" class="glass">拖动环顾　·　单击画面锁定鼠标</p>
+    </main>
+    <output role="status" id="toast" hidden></output>
+    <dialog id="sheet" aria-labelledby="sheetTitle">
+      <div class="sheetTop">
+        <h2 id="sheetTitle"></h2>
+        <button id="close" data-icon="close" title="关闭"></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <script type="module" src="/campus.ts"></script>
+  </body>
+</html>

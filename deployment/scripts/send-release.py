@@ -169,6 +169,28 @@ def command_slot():
         yield
 
 
+def ssh_command(command):
+    """Use the pinned World identity even if the operator selects a different SSH alias."""
+    host = os.environ.get("WORLD_XMU_SSH_HOST") or VM
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.@-]+", host):
+        raise ValueError("Invalid SSH destination")
+    return ["ssh", "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
+            "-o", f"HostKeyAlias={VM}", "-o", "IdentitiesOnly=yes", "-o", "UpdateHostKeys=no",
+            "-o", "ForwardAgent=no", "-o", "ForwardX11=no", "-o", "ClearAllForwardings=yes",
+            "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=10", "-o", "ServerAliveCountMax=3",
+            "-o", "ControlMaster=auto", "-o", "ControlPersist=90s",
+            "-o", "ControlPath=~/.ssh/world-%C", host, command]
+
+
+def remote(script, *, before=None):
+    """Send one reviewed script via SSH. Never retry a write after an uncertain reply."""
+    if before:
+        before()
+    command = ssh_command('test "$(hostname -s)" = vm-world-leikunx && exec sudo -n /bin/bash -s')
+    with script.open("rb") as source:
+        return subprocess.check_output(command, stdin=source, text=True, timeout=600)
+
+
 def azure(script):
     subscription = os.environ["AZURE_SUBSCRIPTION_ID"]
     group = os.environ["AZURE_RESOURCE_GROUP"]
