@@ -6,6 +6,64 @@ import { loadFloor, loadNavigation } from "./elevation";
 import { arrivalModels, districts, proximity, walkTile } from "./regions";
 import type { Point } from "./places";
 
+// Tile vertices are in world coordinates. A sphere alone extends far
+// beyond these wide, shallow districts. Test the whole tile first.
+function cullTile(mesh: T.Mesh, narrow?: (frustum: Pick<T.Frustum, "intersectsBox">) => boolean) {
+  const { boundingBox, boundingSphere } = mesh.geometry;
+  if (boundingBox && boundingSphere)
+    mesh.intersectsFrustum = (frustum) =>
+      frustum.intersectsSphere(boundingSphere) &&
+      frustum.intersectsBox(boundingBox) &&
+      (!narrow || narrow(frustum));
+}
+
+// Keep one indexed draw per detail tile. Omit consecutive off-screen
+// triangles at either end without reordering overlapping surfaces.
+function detailRange(geometry: T.BufferGeometry) {
+  const indices = geometry.index!.array;
+  const positions = geometry.attributes.position.array;
+  // Most visible tiles need only the first and last bounds. Inspect a
+  // block the first time it reaches an edge of the view and reuse it.
+  const step = 3 * 1024;
+  const boxes: T.Box3[] = new Array(Math.ceil(indices.length / step));
+  function bounds(k: number) {
+    if (boxes[k]) return boxes[k];
+    let minX = Infinity,
+      minY = Infinity,
+      minZ = Infinity;
+    let maxX = -Infinity,
+      maxY = -Infinity,
+      maxZ = -Infinity;
+    const end = Math.min(indices.length, (k + 1) * step);
+    for (let i = k * step; i < end; i++) {
+      const j = indices[i] * 3,
+        x = positions[j],
+        y = positions[j + 1],
+        z = positions[j + 2];
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      minZ = Math.min(minZ, z);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+      maxZ = Math.max(maxZ, z);
+    }
+    const box = new T.Box3();
+    box.min.set(minX, minY, minZ);
+    box.max.set(maxX, maxY, maxZ);
+    // Leave five centimetres to cover rounding in the GPU projection.
+    return (boxes[k] = box.expandByScalar(0.05));
+  }
+  return (frustum: Pick<T.Frustum, "intersectsBox">) => {
+    let first = 0,
+      last = boxes.length - 1;
+    while (first <= last && !frustum.intersectsBox(bounds(first))) first++;
+    if (first > last) return false;
+    while (last > first && !frustum.intersectsBox(bounds(last))) last--;
+    geometry.setDrawRange(first * step, Math.min(indices.length, (last + 1) * step) - first * step);
+    return true;
+  };
+}
+
 const plants = (bytes: ArrayBuffer, mat: T.Material) => {
   const g = new T.InstancedBufferGeometry();
   const vertices: number[] = [],
@@ -30,6 +88,8 @@ const plants = (bytes: ArrayBuffer, mat: T.Material) => {
     rgb = new Uint8Array(count * 3);
   const bounds = new T.Box3(),
     point = new T.Vector3();
+  const groups: T.Box3[] = [];
+  const stride = 32;
   for (let i = 0; i < count; i++) {
     const j = i * 14,
       o = i * 4;
@@ -48,9 +108,12 @@ const plants = (bytes: ArrayBuffer, mat: T.Material) => {
       z = tree[o + 2],
       r = 1.26 * tree[o + 3],
       h = shape[o + 1];
-    bounds.expandByPoint(point.set(x - r, y - 0.061 * h, z - r));
-    bounds.expandByPoint(point.set(x + r, y + 1.03 * h, z + r));
+    if (!(i % stride)) groups.push(new T.Box3());
+    const group = groups[groups.length - 1];
+    group.expandByPoint(point.set(x - r, y - 0.061 * h, z - r));
+    group.expandByPoint(point.set(x + r, y + 1.03 * h, z + r));
   }
+  for (const box of groups) bounds.union(box);
   g.setAttribute("tree", new T.InstancedBufferAttribute(tree, 4));
   g.setAttribute("shape", new T.InstancedBufferAttribute(shape, 4));
   g.setAttribute("hue", new T.InstancedBufferAttribute(rgb, 3, true));
@@ -60,6 +123,17 @@ const plants = (bytes: ArrayBuffer, mat: T.Material) => {
   const mesh = new T.Mesh(g, mat);
   mesh.raycast = () => {};
   mesh.userData.visualProxy = true;
+  // Instanced draws start at zero. Trim only off-screen groups at the end.
+  cullTile(mesh, (frustum) => {
+    let n = groups.length;
+    while (n && !frustum.intersectsBox(groups[n - 1])) n--;
+    if (!n) return false;
+    g.instanceCount = Math.min(count, n * stride);
+    return true;
+  });
+  mesh.onAfterRender = () => {
+    g.instanceCount = count;
+  };
   return mesh;
 };
 const tiles = Array.from({ length: 64 }, (_, i) => ({
@@ -84,12 +158,14 @@ export function stream(model: T.Group, wake: () => void, compact: boolean) {
   function attach(name: string, mesh: T.Mesh) {
     mesh.name = name;
     mesh.matrixAutoUpdate = false;
-    // Tile vertices are already in world coordinates, including foliage.
-    // A sphere alone extends far beyond these wide, shallow districts.
-    const { boundingBox, boundingSphere } = mesh.geometry;
-    if (boundingBox && boundingSphere)
-      mesh.intersectsFrustum = (frustum) =>
-        frustum.intersectsSphere(boundingSphere) && frustum.intersectsBox(boundingBox);
+    if (!mesh.userData.visualProxy) {
+      const range =
+        name.startsWith("detail-") && mesh.geometry.index!.count > 3 * 4096
+          ? detailRange(mesh.geometry)
+          : undefined;
+      cullTile(mesh, range);
+      if (range) mesh.onAfterRender = () => mesh.geometry.setDrawRange(0, Infinity);
+    }
     model.add(mesh);
     return mesh;
   }

@@ -579,6 +579,16 @@ await exercise(async ({ open, base }) => {
       const { model, scene, camera, renderer } = window.njuReview;
       const eye = camera.clone();
       const tiles = model.children.filter((m) => m.frustumCulled && m.visible);
+      let skippedFaces = 0,
+        skippedTrees = 0;
+      for (const tile of tiles) {
+        tile.onBeforeRender = () => {
+          const g = tile.geometry;
+          if (g.attributes.tree) skippedTrees += g.attributes.tree.count - g.instanceCount;
+          if (tile.name.startsWith("detail-") && Number.isFinite(g.drawRange.count))
+            skippedFaces += (g.index.count - g.drawRange.count) / 3;
+        };
+      }
       const gl = renderer.getContext();
       const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
       const reference = new Uint8Array(width * height * 4);
@@ -586,6 +596,12 @@ await exercise(async ({ open, base }) => {
       function draw(cull, pixels) {
         for (const tile of tiles) tile.frustumCulled = cull;
         renderer.render(scene, eye);
+        for (const { geometry: g } of tiles) {
+          if (g.drawRange.start !== 0 || g.drawRange.count !== Infinity)
+            throw Error("Clipped faces leaked into the next view");
+          if (g.attributes.tree && g.instanceCount !== g.attributes.tree.count)
+            throw Error("Clipped trees leaked into the next view");
+        }
         gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
         if (gl.getError() !== gl.NO_ERROR) throw Error("Could not read the campus frame");
         return renderer.info.render.triangles;
@@ -600,9 +616,11 @@ await exercise(async ({ open, base }) => {
           if (reference[i] !== result[i]) throw Error("Tile missing from view " + k);
       }
       renderer.render(scene, camera);
-      return { full, visible, trees: tiles.some((m) => m.geometry.attributes.tree) };
+      return { full, visible, skippedFaces, skippedTrees };
     });
-    assert(totals.trees && totals.visible > 0 && totals.visible < totals.full);
+    assert(totals.visible > 0 && totals.visible < totals.full);
+    assert(totals.skippedFaces > 0, "Partly visible districts trim hidden triangles");
+    assert(totals.skippedTrees > 0, "Partly visible plantings trim hidden trees");
     console.log(touch ? "Touch" : "Desktop", "identical campus pixels", totals);
     await page.context().close();
   }
