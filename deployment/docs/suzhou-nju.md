@@ -53,6 +53,8 @@ deliver_nju stage --batch-parts 8
 deliver_nju status
 ```
 
+If Git smart HTTP is unavailable but the public GitHub API works, set `WORLD_NJU_GITHUB_API=1` for the NJU sender. This selects a fresh HTTPS lookup of the [main reference](https://api.github.com/repos/leikunx/world/git/ref/heads/main) for each revision check. The repository, branch, commit type and full ID must match. Stop on any failed check or mismatch. Leave the variable unset for `git ls-remote`. VM operations still require pinned SSH.
+
 Require the correct current link, a complete stage, `STATUS_OK`, no missing parts and no candidate receipt. Repeat pins, CPU and health before a separately authorized activation. Run `deliver_nju activate` once, then `deliver_nju status`. Check the new active link, receipt digest, absent transfer stage and API identity. Confirm `/api/health` returns status `ok`, service `world-suzhou-nju` and campus `nju-suzhou`. Compare `/api/version` with the full commit.
 
 Verify all three public entries, HTTP and trailing-slash redirects with queries intact, `/sky-view`, `/campus?mode=sandbox`, the legacy `sandsandbox` spelling, cache headers, compressed scripts, identity model parts and 404 responses. Use fresh profiles and set `NJU_BASE_URL=https://world-suzhou-nju.leikunx.com` for `test:e2e` and `test:play`. Check movement, camera changes, a route, both tours, progress, saves and cold and repeat visits. Confirm unchanged cohost revisions and health, including the issue list. Check delayed CPU through the first complete minute after activation.

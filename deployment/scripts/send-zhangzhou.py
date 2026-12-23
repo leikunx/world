@@ -13,6 +13,7 @@ import socket
 import stat
 import subprocess
 import tempfile
+import time
 
 SCRIPTS = Path(__file__).resolve().parent
 ROOT = SCRIPTS.parents[1]
@@ -90,8 +91,21 @@ def check_pins(revision, expected, siming, service=SERVICE, *, checkout=ROOT):
     git = ["git"] if checkout == ROOT else ["git", "-C", str(checkout)]
     require(local(*git, "rev-parse", "HEAD") == revision and
             not local(*git, "status", "--porcelain", "--untracked-files=all"), "Dirty or wrong checkout")
-    remote = local("git", "ls-remote", "https://github.com/leikunx/world.git", "refs/heads/main")
-    require(remote.split() == [revision, "refs/heads/main"], "GitHub main changed")
+    if service == "world-suzhou-nju" and os.environ.get("WORLD_NJU_GITHUB_API") == "1":
+        # Query the same public ref when the workstation cannot reach Git smart HTTP.
+        # Never reuse an earlier result or retry a mismatched pin on a different path.
+        base = "https://api.github.com/repos/leikunx/world/git/"
+        pin = json.loads(local("curl", "-qfsS", "--proto", "=https", "--max-time", "15",
+                               "-H", "Accept: application/vnd.github+json", "-H", "Cache-Control: no-cache",
+                               base + f"ref/heads/main?check={time.time_ns()}"))
+        obj = pin.get("object") if isinstance(pin, dict) else None
+        require(isinstance(obj, dict) and pin.get("ref") == "refs/heads/main" and
+                pin.get("url") == base + "refs/heads/main" and obj.get("type") == "commit" and
+                obj.get("sha") == revision and obj.get("url") == base + "commits/" + revision,
+                "GitHub main changed or returned an invalid reference")
+    else:
+        remote = local("git", "ls-remote", "https://github.com/leikunx/world.git", "refs/heads/main")
+        require(remote.split() == [revision, "refs/heads/main"], "GitHub main changed")
     require(live("world-xmu") == siming, "Siming release changed")
     if expected != "none":
         require(live(service) == expected, service + " release changed")

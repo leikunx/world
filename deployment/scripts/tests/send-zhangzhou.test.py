@@ -182,6 +182,42 @@ class Transfer(unittest.TestCase):
                              (self.d.sha, NEW, tx.VM))
         return [entry["state"] for entry in entries]
 
+    def test_nju_api_pin_matches_only_the_public_world_main_commit(self):
+        base = "https://api.github.com/repos/leikunx/world/git/"
+        target = {"type": "commit", "sha": NEW, "url": base + "commits/" + NEW}
+        pin = {"ref": "refs/heads/main", "url": base + "refs/heads/main", "object": target}
+        with patch.dict(os.environ, WORLD_NJU_GITHUB_API="1"), patch.object(tx, "local") as read, \
+                patch.object(tx, "live", side_effect=[SIMING, OLD]) as live:
+            for changed in [
+                dict(pin, ref="refs/heads/test"),
+                dict(pin, url=base.replace("leikunx", "another") + "refs/heads/main"),
+                dict(pin, object=dict(target, type="tag")),
+                dict(pin, object=dict(target, url=base + "commits/" + OLD)),
+                dict(pin, object=dict(target, sha=OLD, url=base + "commits/" + OLD)),
+            ]:
+                read.side_effect = [NEW, "", json.dumps(changed)]
+                with self.assertRaisesRegex(ValueError, "GitHub main"):
+                    tx.check_pins(NEW, OLD, SIMING, "world-suzhou-nju")
+            read.side_effect = [NEW, "", subprocess.TimeoutExpired("curl", 15)]
+            with self.assertRaises(subprocess.TimeoutExpired):
+                tx.check_pins(NEW, OLD, SIMING, "world-suzhou-nju")
+            live.assert_not_called()
+            read.side_effect = [NEW, "", json.dumps(pin)]
+            tx.check_pins(NEW, OLD, SIMING, "world-suzhou-nju")
+            request = read.call_args.args
+            self.assertEqual(request[:2], ("curl", "-qfsS"))
+            self.assertIn("Cache-Control: no-cache", request)
+            self.assertTrue(request[-1].startswith(base + "ref/heads/main?check="))
+            self.assertEqual([c.args for c in live.call_args_list], [("world-xmu",), ("world-suzhou-nju",)])
+
+    def test_git_remains_default_and_the_api_option_is_nju_only(self):
+        for service, api in [("world-suzhou-nju", ""), ("world-suzhou", "1"), (tx.SERVICE, "1")]:
+            with patch.dict(os.environ, WORLD_NJU_GITHUB_API=api), patch.object(tx, "local") as read, \
+                    patch.object(tx, "live", return_value=SIMING):
+                read.side_effect = [NEW, "", NEW + "\trefs/heads/main"]
+                tx.check_pins(NEW, "none", SIMING, service)
+                self.assertEqual(read.call_args.args[:2], ("git", "ls-remote"))
+
     def test_nju_uses_pinned_ssh_and_never_falls_back_to_run_command(self):
         name = "world-suzhou-nju"
         archive = self.root / f"{name}-{NEW}.tar.gz"
