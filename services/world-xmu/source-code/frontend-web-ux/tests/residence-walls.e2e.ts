@@ -3,7 +3,7 @@ import { campusPlaces, walkStart } from "../src/pages/home/campus-index";
 import { pavedCourts } from "../src/pages/home/east-plan";
 import { cycleCourt } from "../src/pages/home/hillside-lots";
 import { Game } from "../src/pages/home/game";
-import { residenceLines } from "../src/pages/home/residence-lines";
+import { eastTerrace, eastAlley, residenceLines } from "../src/pages/home/residence-lines";
 import { seedSave } from "./local-progress";
 
 test("丰庭院门会挡住行人，存档重载后仍可导航到楼前", async ({ page }, info) => {
@@ -69,6 +69,69 @@ test("丰庭院门会挡住行人，存档重载后仍可导航到楼前", async
   await expect(page.locator("#target")).toContainText("丰庭2");
   expect(errors).toEqual([]);
 });
+
+for (const [label, flight] of [
+  ["25 号墙边", eastTerrace],
+  ["03、09 号楼间", eastAlley],
+] as const) {
+  test(`海滨东区 ${label}台阶能双向走通，读档后站在原来的一级`, async ({ page }, info) => {
+    test.setTimeout(60000);
+    const { x, z, landing, run, count } = flight;
+    const toe = z + landing + run * count;
+    await seedSave(page, {
+      ...new Game().snapshot(),
+      player: { x, z: toe + 3, yaw: 0 },
+      view: 0,
+      pitch: -0.09,
+    });
+    await page.goto("/?quality=balanced");
+    const ready = async () => {
+      await expect(page.locator("#world")).toHaveAttribute("data-buildings", "ready", {
+        timeout: 30000,
+      });
+      // On a warm reload the meshes can finish before the restored game
+      // has been made available to the input handlers.
+      await expect(page.locator("#hud")).toBeVisible();
+      await page.waitForFunction(() => !!window.game?.walks);
+    };
+    await ready();
+    await page.screenshot({ path: info.outputPath("east-terrace.png") });
+    const stride = async (key: "w" | "s", target: number) => {
+      await page.keyboard.down(key);
+      try {
+        await page.waitForFunction(
+          ({ key, target }) =>
+            key === "w" ? window.game.player.z < target : window.game.player.z > target,
+          { key, target },
+          { timeout: 9000 },
+        );
+      } finally {
+        await page.keyboard.up(key);
+      }
+      await page.waitForFunction(() => window.game.speed === 0);
+    };
+    await stride("w", toe - 1.3);
+    const pose = () =>
+      page.evaluate(() => {
+        const g = window.game;
+        return [g.player.x, g.player.z, g.walks?.sample(g.player.x, g.player.z)?.y ?? null];
+      });
+    const before = await pose();
+    expect(before[1]).toBeGreaterThan(z + landing);
+    expect(before[2]).toBeGreaterThan(0);
+    await page.locator("#mapButton").click();
+    await page.locator("#save").click();
+    await expect(page.locator("#saveStatus")).toContainText("进度已保存");
+    await page.reload();
+    await ready();
+    expect(await pose()).toEqual(before);
+    await stride("w", z - 0.5);
+    await stride("s", toe + 1.5);
+    const after = await pose();
+    expect(after[0]).toBeCloseTo(x, 2);
+    expect(after[2]).toBeNull();
+  });
+}
 
 test("all directory approaches clear the rendered walls, including the facilities beside the new dorms", async ({
   page,

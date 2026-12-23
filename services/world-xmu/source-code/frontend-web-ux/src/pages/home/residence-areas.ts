@@ -176,7 +176,9 @@ export function residentialAreas(game: Game) {
   area("海滨东区", "East Haibin", [
     [289, 130],
     [374, 135],
-    [390, 214],
+    [401, 252],
+    [342, 254],
+    [329, 228],
     [286, 224],
   ]);
   area("海滨东区", "East Haibin", [

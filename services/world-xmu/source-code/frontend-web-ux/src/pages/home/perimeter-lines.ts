@@ -216,14 +216,16 @@ export const perimeterLines: {
   {
     district: "海滨",
     name: "海滨北段",
-    source: "OSM 1585404111、127162282，凌云隧道外侧估线",
+    source: "OSM 1585404111、127162282，东区北侧林带与凌云隧道外侧估线",
     points: [
       [716, 185],
       [708, 188],
       [688, 179],
       [620, 176],
-      [566, 187],
-      [397, 188],
+      // A stone face with green mesh borders the wooded side of the
+      // lane behind 11–21. Use one shared edge, clear of both roads.
+      moved(605, 195.65),
+      moved(400, 196.8),
       [383, 145],
       [365, 133],
       [313, 129],

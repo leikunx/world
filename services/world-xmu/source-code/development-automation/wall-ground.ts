@@ -1,8 +1,12 @@
 import { grid, terrainHeight } from "../blender/master-relief";
 import { hillsideLots, lingyunTen } from "../frontend-web-ux/src/pages/home/hillside-lots";
-import { clippedRuns } from "../frontend-web-ux/src/pages/home/perimeter-plan";
+import { clippedRuns, perimeterFinish } from "../frontend-web-ux/src/pages/home/perimeter-plan";
 import { perimeterAccess } from "../frontend-web-ux/src/pages/home/perimeter-lines";
-import { residenceLines, arcadeRails } from "../frontend-web-ux/src/pages/home/residence-lines";
+import {
+  residenceLines,
+  arcadeRails,
+  terraceFlights,
+} from "../frontend-web-ux/src/pages/home/residence-lines";
 
 // The color viewer uses the Blender master's older ground datum. Keep only
 // triangles touched by the walls and their two four-metre bank probes.
@@ -24,10 +28,12 @@ export function wallGround() {
         }
     }
   }
-  for (const { x, z, length, yaw } of clippedRuns()) {
+  for (const run of clippedRuns()) {
+    const { x, z, length, yaw } = run;
+    const finish = perimeterFinish(run);
     const dx = (length / 2) * Math.cos(yaw),
       dz = (-length / 2) * Math.sin(yaw);
-    strip(x - dx, z - dz, x + dx, z + dz);
+    strip(x - dx, z - dz, x + dx, z + dz, finish === "bank" || finish === "woodland");
   }
   for (const { x, z, width, yaw } of perimeterAccess) {
     const dx = (width / 2) * Math.cos(yaw),
@@ -42,6 +48,8 @@ export function wallGround() {
         kind === "bank" || kind === "rock" || kind === "stoneRail",
       );
   }
+  for (const { x, z, landing, run, count } of terraceFlights)
+    strip(x, z, x, z + landing + run * count);
   // Sample the entire edge of each supplemental house, including uphill steps.
   for (const [cx, cz, yaw, width, depth] of Object.values(hillsideLots)) {
     const c = Math.cos(yaw),

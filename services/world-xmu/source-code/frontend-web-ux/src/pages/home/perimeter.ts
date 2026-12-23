@@ -2,7 +2,7 @@ import type { Campus } from "./campus";
 import { retainingEdge } from "./kindergarten-bank";
 import { clippedRuns } from "./perimeter-plan";
 import { walks } from "./walk-surfaces";
-import { arcadeRails, furongGate, residenceLines } from "./residence-lines";
+import { arcadeRails, terraceFlights, furongGate, residenceLines } from "./residence-lines";
 import { drawWalls } from "./wall-geometry";
 import { terrainHeight } from "./relief";
 
@@ -57,6 +57,14 @@ export function perimeter(c: Campus) {
       rise,
     );
   }
+  if (!record)
+    for (const { x, z, landing, run, width, count, rise } of terraceFlights) {
+      const front = landing + run * count;
+      const top = terrainHeight(x, z + front) + count * rise;
+      c.place(x, z, 0);
+      walks(c).landing(c, 0, landing / 2, width, landing, top);
+      walks(c).flight(c, 0, front, width, run, count, top, rise);
+    }
   c.lot = lot;
   c.finishKey = finishKey;
   c.rooftop = rooftop;

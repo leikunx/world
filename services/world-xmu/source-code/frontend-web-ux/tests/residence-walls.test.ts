@@ -18,9 +18,15 @@ import { gates, gatePoint } from "../src/pages/home/gates";
 import { lingyunTen } from "../src/pages/home/hillside-lots";
 import { bayWidth, frontagePlan } from "../src/pages/home/porch-plan";
 import { distanceToSegment, inside, map, span } from "../src/pages/home/geography";
+import { perimeterFinish } from "../src/pages/home/perimeter-plan";
 import { perimeter, wallRuns } from "../src/pages/home/perimeter";
 import { districtRing, perimeterAccess, perimeterLines } from "../src/pages/home/perimeter-lines";
-import { arcadeRails, furongGate, residenceLines } from "../src/pages/home/residence-lines";
+import {
+  arcadeRails,
+  terraceFlights,
+  furongGate,
+  residenceLines,
+} from "../src/pages/home/residence-lines";
 import { sandboxHeight, sandboxWalls } from "../src/campus/walls";
 import { wallGround } from "../../development-automation/wall-ground";
 import { terrainHeight as master } from "../../blender/master-relief";
@@ -173,6 +179,41 @@ test("the two Guoguang leaves turn back from the path and the raised Furong gate
       expect(game.walks?.sample(...at)?.y).toBeCloseTo(terrainHeight(x, z) + (count - i) * rise, 5);
     }
     expect(game.walks?.sample(...course(lip + count * run + 0.08, off))).toBeUndefined();
+  }
+});
+
+test("East 24 and 25 retain separate walls on either side of the parking lane", () => {
+  const { game } = district();
+  const edge = (block: string) => residenceLines.find(([name]) => name === "海滨东区" + block)![2];
+  expect(Math.min(...edge("二十四号").map(([, z]) => z))).toBeGreaterThan(207);
+  expect(Math.max(...edge("二十五号").map(([, z]) => z))).toBeLessThan(198);
+  expect(game.solid(642, 195.68, 0.34)).toBe(true);
+  expect(game.solid(642, 220.3, 0.34)).toBe(true);
+  expect(game.solid(642, 202, 0.72)).toBe(false);
+  expect(game.solid(642, 226, 0.72)).toBe(false);
+});
+
+test("the steps beside East 25 and between East 03 and 09 are continuous across the full usable width", () => {
+  const { game } = district();
+  expect(terraceFlights).toHaveLength(2);
+  for (const flight of terraceFlights) {
+    const { x, z, width, landing, run, count, rise } = flight;
+    const toe = z + landing + count * run;
+    const low = terrainHeight(x, toe);
+    for (const u of [-width / 2 + 0.34, 0, width / 2 - 0.34]) {
+      let y = terrainHeight(x + u, toe + 0.25);
+      for (let v = toe + 0.25; v > z - 0.25; v -= 0.04) {
+        expect(game.solid(x + u, v, 0.34)).toBe(false);
+        const next = game.walks?.sample(x + u, v)?.y ?? terrainHeight(x + u, v);
+        expect(Math.abs(next - y)).toBeLessThan(0.245);
+        y = next;
+      }
+      for (let i = 0; i < count; i++)
+        expect(game.walks?.sample(x + u, toe - (i + 0.5) * run)?.y).toBeCloseTo(
+          low + (i + 1) * rise,
+          5,
+        );
+    }
   }
 });
 
@@ -345,6 +386,22 @@ test("the color sandbox samples the same master triangles under the new walls wi
         maxError = Math.max(maxError, Math.abs(master(a, b) - height(a, b)));
       }
     }
+  // The exposed height on a bank also uses points four metres either
+  // side of the centreline. A missing uphill triangle lowers the cap.
+  for (const run of wallRuns()) {
+    const finish = perimeterFinish(run);
+    if (finish !== "woodland" && finish !== "bank") continue;
+    const { x, z, length, yaw } = run,
+      c = Math.cos(yaw),
+      s = Math.sin(yaw);
+    for (const side of [-4, 4]) {
+      for (let u = -length / 2; u <= length / 2; u += 0.25) {
+        const east = x + u * c + side * s,
+          south = z - u * s + side * c;
+        maxError = Math.max(maxError, Math.abs(master(east, south) - height(east, south)));
+      }
+    }
+  }
   expect(maxError).toBeLessThan(0.006);
   const batches = sandboxWalls(new MeshLambertMaterial(), data);
   expect(batches.walls.length).toBeGreaterThan(0);

@@ -1,6 +1,6 @@
 // Offline inspection only. Run from the service directory with Bun.
 // Coordinates describe the simulated campus. See not-code/residence-walls.md.
-import { wallContext } from "./residence-context.mjs";
+import { wallContext, eastTerraces } from "./residence-context.mjs";
 import { resolve } from "node:path";
 import { haibinDorms, haibinRowLots } from "../frontend-web-ux/src/pages/home/haibin-rows.ts";
 import { campusPlaces } from "../frontend-web-ux/src/pages/home/campus-index.ts";
@@ -95,10 +95,6 @@ const streetObservations = {
   白城坡东: "白城门内弯道东侧 · 挡墙与栏杆分段布置",
   白城南段: "白城门内南段 · 沿路浅色墙面",
   海滨餐厅北坡: "海滨餐厅对面 · 石墙在上坡之前收头",
-  海滨东区七号西坡: "东区 07 号西侧 · 挡墙沿坡台拐角",
-  海滨东区四号东坡: "东区 04 号东侧 · 低墙在路口前结束",
-  海滨东区二十四号: "东区 24 号楼旁 · 石砌挡墙沿巷道折转",
-  海滨东区三十号: "东区 30 号楼旁 · 石砌挡墙沿巷道折转",
 };
 const inferred = {
   丰庭西院: "丰庭西侧房角与邻接铁栏",
@@ -106,7 +102,6 @@ const inferred = {
   石井西院: "石井西端路堑与楼间空地",
   石井南院: "石井南侧台地边缘、院路与 6 号楼房角",
   石井东院: "石井东侧坡脚与最外一排屋面",
-  海滨东区南坡: "东区南侧坡脚与楼体间距",
 };
 
 // Public views without a capture date are usable only where we can
@@ -139,6 +134,17 @@ const april2017 = {
 };
 
 function frontage(name, kind) {
+  if (eastTerraces[name]) {
+    const { finish, note, undated: noDate } = eastTerraces[name];
+    return {
+      basis: noDate ? "未标日期街景" : "片区街景参照",
+      finish,
+      source: (noDate ? "未标日期" : "2017 年 4 月") + " · " + note + "墙线按楼排和道路估绘",
+      ...(["覆藤挡墙", "分段栏板石墙"].includes(finish)
+        ? { reference: "https://hqjt.xmu.edu.cn/info/1017/56891.htm" }
+        : {}),
+    };
+  }
   if (name.startsWith("凌云十舍"))
     return {
       basis: "校方图文参照",
@@ -335,6 +341,7 @@ export function survey() {
   );
   const sources = new Map(perimeterLines.map(({ name, source }) => [name, source]));
   const finishes = {
+    woodland: "林缘石挡墙与绿网",
     wrought: "浅灰蘑菇石座与环饰铁栏",
     granite: "石挡墙与压顶",
     hedge: "绿篱围墙",
@@ -354,6 +361,7 @@ export function survey() {
   };
   // A street elevation constrains the finish, not the survey endpoints.
   const streetViews = {
+    woodland: "未标日期街景 · 海滨东区 11 至 21 号北侧巷道的林缘局部可见石墙与绿网",
     wrought:
       "2026 年 6 月 6 日基建处东侧墙座、铁栏照片及周报，转折另据 12 月 23 日学校发布的航拍与山路估绘",
     granite: "2026 年 4 月 18 日、5 月 30 日海韵园二期北侧围墙石材及压顶施工记录",

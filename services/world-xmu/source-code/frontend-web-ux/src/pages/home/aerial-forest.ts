@@ -13,7 +13,7 @@ import { fieldOutline } from "./haiyun-sports";
 import { rangeOutline } from "./golf-plan";
 import { cycleCourtOutline } from "./hillside-lots";
 import { mappedYards } from "./mapped-lots";
-import { haibinLinks } from "./haibin-links";
+import { haibinLinks, terraceLanes } from "./haibin-links";
 import { dananYard } from "./danan-kindergarten";
 import { crowns, randomSequence } from "./crown-atlas";
 
@@ -75,7 +75,7 @@ function* siteMaps(game: Game) {
     3.5,
   );
   ctx.lineWidth = 7;
-  for (const [x, z, u, v] of haibinLinks) {
+  for (const [x, z, u, v] of [...haibinLinks, ...terraceLanes]) {
     path([
       [x, z],
       [u, v],

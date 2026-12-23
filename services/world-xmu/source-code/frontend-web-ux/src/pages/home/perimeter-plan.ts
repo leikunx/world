@@ -81,6 +81,7 @@ export function perimeterFinish({ name, x, z }: Pick<WallRun, "name" | "x" | "z"
     if (z < 188) return x < 801 ? "hedge" : "granite";
     if (z < 352) return "wrought";
   }
+  if (name === "海滨北段" && z > 195 && x > 400 && x < 605) return "woodland";
   if (name === streetBank) return "bank";
   if (name === "学生公寓东段" || name === "海韵二期南缘") return "street";
   if (

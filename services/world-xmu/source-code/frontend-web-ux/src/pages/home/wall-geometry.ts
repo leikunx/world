@@ -1,4 +1,5 @@
 import { drape, clippedHedge } from "./wall-vines";
+import { terraceSteps } from "./haibin-terraces";
 import { apartmentGate } from "./east-plan";
 import { distantShapes } from "./detail-shapes";
 import { residenceWalls, ashlar, diagonal } from "./residence-walls";
@@ -93,7 +94,7 @@ export function drawWalls(c: WallPen, runs: WallRun[], terrainHeight: Elevation,
     // The two new public street frontages have slim dark rails. The
     // V-sided stone base at the Haibin East entrance follows the bank.
     const finish = perimeterFinish({ name, x, z });
-    if (finish === "bank") {
+    if (finish === "bank" || finish === "woodland") {
       const dx = (Math.cos(yaw) * length) / 2,
         dz = (-Math.sin(yaw) * length) / 2;
       residenceWalls(c, terrainHeight, [
@@ -239,6 +240,7 @@ export function drawWalls(c: WallPen, runs: WallRun[], terrainHeight: Elevation,
   if (!record) {
     apartmentEntrance(c, terrainHeight);
     residenceWalls(c, terrainHeight);
+    terraceSteps(c, terrainHeight);
   }
   c.base = base;
   c.place();

@@ -40,6 +40,33 @@ export const furongGate = {
   rise: 0.163,
 };
 
+// The flight beside East 25 rises north from the parking lane. The model
+// starts at the back of the upper landing and looks down toward the cars.
+export const eastTerrace = {
+  x: 621,
+  z: 188,
+  width: 2.68,
+  landing: 5.15,
+  run: 0.403,
+  count: 10,
+  rise: 0.16,
+};
+
+// The gaps between the two vine-covered retaining walls frame a second
+// northbound flight. Scale the rise to the local terrain at both ends.
+export const eastAlley = {
+  x: 341.91,
+  z: 155.25,
+  // Minimum opening between the collision faces with room for the
+  // angled returns. The ends of the stone treads bed into the walls.
+  width: 3.28,
+  landing: 8.13,
+  run: 0.355,
+  count: 14,
+  rise: 0.115,
+};
+export const terraceFlights = [eastTerrace, eastAlley];
+
 export const residenceLines: ResidenceEdge[] = [
   // The two dark gates stand on perpendicular frontages. The third and fourth blocks step away from the lane.
   [
@@ -451,11 +478,15 @@ export const residenceLines: ResidenceEdge[] = [
     ],
   ],
   [
-    "海滨东区南坡",
+    "海滨东区八号南坡",
     "rock",
     [
-      [356.5, 193],
-      [374, 193],
+      [355.1, 180.1],
+      [355.24, 189.46],
+      [356.3, 191.9],
+      [358.5, 193.05],
+      [373.4, 192.95],
+      [382.6, 192.95],
     ],
   ],
   // The bank opposite the dining room ends before the uphill turn.
@@ -585,11 +616,14 @@ export const residenceLines: ResidenceEdge[] = [
     "海滨东区二十四号",
     "rock",
     [
+      [601.2, 220.8],
       [614.9, 220.63],
       [632, 220.45],
       [651.4, 220.16],
       [654.25, 219.8],
-      [654.21, 211],
+      [654.21, 209.04],
+      [653.3, 208.46],
+      [649.9, 208.55],
     ],
   ],
   [
@@ -600,8 +634,7 @@ export const residenceLines: ResidenceEdge[] = [
       [666, 217.85],
       [666.1, 219.17],
       [667.9, 219.5],
-      [676.35, 219.74],
-      [694.7, 219.46],
+      [671.3, 219.68],
     ],
   ],
   [streetBank, "bank", [[993, -302], [1003, -304.6], bankTurn]],
@@ -947,6 +980,118 @@ export const residenceLines: ResidenceEdge[] = [
       [214.4, 214.4],
       [218.2, 215.8],
       [233, 218.5],
+    ],
+  ],
+  // The ivy behind the perpendicular parking spaces is on the next
+  // terrace up from 24. Stop beside the stair, not across its landing.
+  [
+    "海滨东区二十五号",
+    "rock",
+    [
+      [622.86, 195.4],
+      [628, 195.51],
+      [642.1, 195.68],
+      [654.3, 195.78],
+      [659.25, 195.71],
+    ],
+  ],
+  [
+    "海滨东区六号西坡",
+    "rock",
+    [
+      [362.6, 233.81],
+      [359.64, 233.81],
+      [358.74, 234.8],
+      [358.63, 245.73],
+      [359.5, 247.82],
+      [362.58, 248.7],
+    ],
+  ],
+  [
+    "海滨东区五号南坡",
+    "bank",
+    [
+      [319.4, 187.7],
+      [336.6, 188.05],
+      [345.3, 190.25],
+      [347.02, 189.48],
+      [347.15, 178.9],
+    ],
+  ],
+  // The green mesh below 02 continues into the return below 05.
+  [
+    "海滨东区二号南坡",
+    "bank",
+    [
+      [292.08, 184.26],
+      [292.21, 186.31],
+      [293.46, 187.32],
+      [300, 187.44],
+      [312.7, 187.62],
+      [319.4, 187.7],
+    ],
+  ],
+  [
+    "海滨东区三号南坡",
+    "rock",
+    [
+      [308.1, 164.46],
+      [321.92, 164.66],
+      [335.23, 164.71],
+      [338.71, 166.3],
+      [339.85, 167.02],
+      [339.87, 158.25],
+    ],
+  ],
+  [
+    "海滨东区九号南坡",
+    "rock",
+    [
+      [343.94, 158.25],
+      [343.94, 167.02],
+      [345.08, 166.39],
+      [350.25, 165.51],
+      [353.61, 166.26],
+      [354.97, 168.15],
+      [355.1, 180.1],
+    ],
+  ],
+  [
+    "海滨东区十三号东坡",
+    "rock",
+    [
+      [445.47, 223.13],
+      [457, 223.37],
+      [471, 223.68],
+      [480.74, 223.75],
+      [481.83, 223.26],
+      [482.09, 222.31],
+      [482.14, 210.92],
+    ],
+  ],
+  [
+    "海滨东区二十一号南坡",
+    "rock",
+    [
+      [563.42, 217.35],
+      [563.44, 220.24],
+      [564.02, 220.96],
+      [570.45, 221.04],
+      [579.23, 221.15],
+      [582.44, 220.74],
+      [582.86, 219.84],
+      [582.84, 216.7],
+    ],
+  ],
+  [
+    "海滨东区十七号南坡",
+    "rock",
+    [
+      [511.7, 224.12],
+      [525.83, 224.32],
+      [534.51, 224.24],
+      [541.57, 224.11],
+      [546.7, 223.89],
     ],
   ],
 ];

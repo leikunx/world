@@ -30,6 +30,7 @@ import { dananKindergarten } from "./danan-kindergarten";
 import { nanguang } from "./nanguang";
 import { hillsideCourts } from "./hillside-courts";
 import { lingyunCourt } from "./lingyun-court";
+import { terraceGarden } from "./east-terrace-garden";
 import { onCycleCourt, nearHillsideHome } from "./hillside-lots";
 import { buildStairs } from "./hillside-steps";
 import { buildDuskDetails } from "./dusk-details";
@@ -342,6 +343,7 @@ export function* worldSections(
     yield;
     hillsideCourts(c);
     lingyunCourt(c);
+    terraceGarden(c);
     yield* haibinResidences(c);
     yield;
     zengcuoanTeaching(c);

@@ -1,4 +1,5 @@
 import { drape } from "./wall-vines";
+import { greenMesh, terraceCoping } from "./haibin-terraces";
 import {
   ConeGeometry,
   TorusGeometry,
@@ -123,7 +124,7 @@ export const ashlar = courses();
 
 // The uphill face above the bend has diagonal stone joints. Clip only
 // the outer half-stones. Reuse a two-course panel on the whole slope.
-function diagonalCourses() {
+function diagonalCourses(rough = false) {
   const vertices: number[] = [];
   for (let j = 0; j <= 4; j++) {
     for (let i = (j + 1) % 2; i <= 8; i += 2) {
@@ -133,7 +134,16 @@ function diagonalCourses() {
         [-1, 0],
         [0, -1],
       ]
-        .map(([a, b]) => [(i + a! * 0.96) / 8 - 0.5, (j + b! * 0.96) / 4] as const)
+        .map(([a, b]) => {
+          // Keep a shared vertex offset on neighbouring stones. The
+          // hand-set east terraces have staggered joints, with straight
+          // cut edges at the returns and along the top course.
+          const u = i + a!,
+            v = j + b!;
+          const dx = rough && u > 0 && u < 8 ? Math.sin(u * 7.9 + v * 5.2) * 0.245 : 0;
+          const dy = rough && v > 0 && v < 4 ? Math.cos(v * 9.4 + u * 3.9) * 0.236 : 0;
+          return [(u + dx - a! * 0.04) / 8 - 0.5, (v + dy - b! * 0.04) / 4] as const;
+        })
         .filter(([x, y]) => Math.abs(x) <= 0.5 && y >= 0 && y <= 1);
       const half = 0.331 + 0.004 * ((i + j * 2) % 3);
       for (const side of [1, -1]) {
@@ -170,6 +180,7 @@ function diagonalCourses() {
   return geometry;
 }
 export const diagonal = diagonalCourses();
+const fieldstone = diagonalCourses(true);
 
 // A double leaf with an arched top, central meeting stiles and brass boss.
 function leaves(c: WallPen, w: number, ornate: boolean) {
@@ -269,8 +280,20 @@ function bankHeight(name: string, east: number, south: number, uphill: number) {
   if (name === "博后上巷") return 2.05;
   if (name === "芙蓉六舍后坡") return Math.min(2.62, 1.46 + uphill);
   if (name === "芙蓉十三舍西坡") return Math.min(3.2, 1.43 + 1.28 * uphill);
-  if (name === "海滨北坡" || name === "海滨东区南坡" || name === "海滨东区二十四号")
-    return Math.min(1.46, 0.76 + uphill);
+  if (name === "海滨东区六号西坡") return Math.min(2.05, 1.45 + (south - 234) * 0.044);
+  if (name === "海滨东区七号西坡") return Math.min(2.52, 1.14 + (south - 205) * 0.081);
+  if (name === "海滨东区二号南坡") return Math.min(3.2, 1.96 + uphill);
+  if (name === "海滨东区五号南坡")
+    return Math.min(3.28, 1.95 + uphill, 1.04 + Math.max(0, south - 181) * 0.23);
+  if (name === "海滨东区三号南坡" || name === "海滨东区九号南坡")
+    return Math.min(3.71, 0.67 + Math.max(0, south - 158.25) * 0.46);
+  if (name === "海滨东区十三号东坡") return Math.min(2.39, 0.41 + Math.max(0, east - 451) * 0.054);
+  if (name === "海滨东区十七号南坡") return 0.45 + Math.max(0, east - 518) * 0.011;
+  if (name === "海滨东区二十一号南坡") return Math.min(1.11, 0.65 + uphill);
+  if (name === "海滨北段") return Math.min(2.72, 1.52 + uphill);
+  if (name === "海滨东区八号南坡") return Math.min(3.43, 2.33 + uphill);
+  if (name === "海滨东区二十五号") return east < 628 ? 1.78 : 2.45;
+  if (name === "海滨北坡" || name === "海滨东区二十四号") return Math.min(1.46, 0.76 + uphill);
   return Math.min(2.84, 1.38 + uphill);
 }
 
@@ -284,7 +307,12 @@ export function residenceWalls(
   for (const [name, kind, path] of lines) {
     const ornate = name.startsWith("海滨新区");
     const haibinTerrace = name.startsWith("海滨五");
-    const green = haibinTerrace || name === "海滨西坡";
+    const woodland = name === "海滨北段";
+    const stairBank = name === "海滨东区三号南坡" || name === "海滨东区九号南坡";
+    const eastBank = name.startsWith("海滨东区") || woodland;
+    const slots = name === "海滨东区六号西坡" || name === "海滨东区七号西坡";
+    const mesh = eastBank && (kind === "bank" || kind === "ledge");
+    const green = haibinTerrace || name === "海滨西坡" || mesh;
     for (let i = 1; i < path.length; i++) {
       const [x, z] = path[i - 1]!,
         [u, v] = path[i]!;
@@ -329,7 +357,7 @@ export function residenceWalls(
           name === "海滨新区石座";
         const leaf = name === "国光三号院门";
         const h = bank ? bankHeight(name, east, south, uphill) : leaf ? 0.065 : rise[kind];
-        const top = level + h + (ornate && bank ? extension.iron : extension[kind]);
+        const top = level + h + (slots ? 0.871 : ornate && bank ? extension.iron : extension[kind]);
         const tint = ornate ? iron : green ? "#337754" : bend ? "#b89551" : undefined;
         c.solid(mid, 0, w + 0.045, bank ? 0.735 : gate ? 0.51 : 0.42, top - low, true);
         for (const end of [a, b]) {
@@ -358,7 +386,7 @@ export function residenceWalls(
           w + 0.025,
           h - foot,
           depth,
-          bank || kind === "brick" || kind === "pierced"
+          bank || kind === "brick" || kind === "pierced" || mesh
             ? "#726c60"
             : kind === "iron"
               ? "#938f80"
@@ -394,6 +422,50 @@ export function residenceWalls(
           }
           if (east > -338 || (east > -355 && east < -351))
             drape(c, a, w, h + 0.07, -1, 0.362, east > -332);
+        } else if (eastBank) {
+          const rows = Math.max(1, Math.round((h - foot) / 1.08));
+          const height = (h - foot) / rows;
+          const colors =
+            woodland || stairBank
+              ? ["#807960", "#726a54", "#90856b", "#908170"]
+              : ["#a8a08d", "#a5937a", "#b9aa92", "#a8a08d"];
+          for (let j = 0; j < rows; j++) {
+            const end = (slots && w < 1.2) || (stairBank && Math.abs(u - x) < 0.1);
+            c.add(
+              end ? ashlar : fieldstone,
+              mid,
+              foot + j * height,
+              0,
+              w,
+              height,
+              depth / 0.61,
+              colors[(Math.floor(east + south) + j * 3) % colors.length]!,
+            );
+          }
+          if (slots) {
+            terraceCoping(c, mid, w, h);
+            return;
+          }
+          if (woodland) {
+            // This line runs west. Put the vines on the road face.
+            drape(c, a, w, h + 0.059, -1, 0.365, true);
+            if (Math.sin(east * 0.24) > 0) drape(c, a, w, h * 0.57, -1, 0.356);
+          } else if (
+            stairBank ||
+            name === "海滨东区八号南坡" ||
+            name === "海滨东区二十五号" ||
+            (name === "海滨东区十三号东坡" && east > 470)
+          ) {
+            drape(c, a, w, h + 0.075, 1, 0.365, true);
+            if (h > 1.41) drape(c, a, w, h * 0.6, 1, 0.352, true);
+            if (stairBank || name === "海滨东区八号南坡") {
+              // Short stems re-root along the mortar rather than floating
+              // between the projecting return and the recess of the stair.
+              const foliage = Math.sin(east * 0.58 + south * 0.4);
+              drape(c, a, w, h * (0.83 + foliage * 0.063), 1, 0.376, true);
+              if (h > 2.2 && foliage > -0.6) drape(c, a, w, h * (0.32 + foliage * 0.09), 1, 0.361);
+            }
+          }
         } else if (bank || kind === "brick" || kind === "pierced") {
           const rows = Math.ceil((h - foot) / 1.1);
           for (let j = 0; j < rows; j++)
@@ -411,7 +483,13 @@ export function residenceWalls(
             );
         }
         const cap =
-          kind === "brick" ? "#944c39" : furongBank ? "#b6ac98" : cut ? "#988974" : coping;
+          kind === "brick"
+            ? "#944c39"
+            : furongBank
+              ? "#b6ac98"
+              : cut || eastBank
+                ? "#988974"
+                : coping;
         if (name === "芙蓉十三舍西坡") {
           // +Z faces downhill along this west-facing return.
           drape(c, a, w, h + 0.08, 1, 0.361, true);
@@ -429,7 +507,8 @@ export function residenceWalls(
           if (ornate) c.add(trim, mid, h + 0.036, 0, w, 1, 1, brass);
           c.add(pickets, mid, h + 0.064, 0, w, 1.58, 1, iron);
           if (leaf) c.box(mid, 0.31, 0, w, 0.43, 0.05, iron);
-        } else if (kind === "garden") c.add(pickets, mid, h + 0.02, 0, w, 1.03, 1, iron);
+        } else if (mesh) c.add(greenMesh, mid, h + 0.021, 0, w, 1, 1, "#286046");
+        else if (kind === "garden") c.add(pickets, mid, h + 0.02, 0, w, 1.03, 1, iron);
         else if (kind === "pierced") {
           c.add(lattice, mid, h + 0.064, 0, w, 0.406, 1, "#b7ad95");
           c.box(mid, h + 0.493, 0, w, 0.102, 0.4, "#83786a");
