@@ -19,7 +19,7 @@
     "test:e2e": "node source-code/frontend-web-ux/tests/release.mjs",
     "test:play": "node source-code/frontend-web-ux/tests/playability.mjs",
     "test:loading": "node source-code/frontend-web-ux/tests/loading.mjs",
-    "test:power": "node source-code/frontend-web-ux/tests/power.mjs",
+    "test:power": "node source-code/frontend-web-ux/tests/power.mjs && node source-code/frontend-web-ux/tests/audio.mjs",
     "test:ios": "bun source-code/frontend-web-ux/tests/ios/run.ts"
   },
   "devDependencies": {

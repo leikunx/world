@@ -42,8 +42,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
   let limit = storage<30 | 60>("rate", 30, (v) => v === 30 || v === 60);
   let data = storage<JourneyData>(key, { stamps: [], photos: [], best: null }, isProgress);
   let sound: ReturnType<typeof import("./sound").createSound> | undefined,
-    ctx: AudioContext | undefined,
-    beep = false;
+    ctx: AudioContext | undefined;
   let intent = 0,
     manual = false,
     assist = false,
@@ -170,6 +169,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
   }
   function paused(value: boolean) {
     if (value) {
+      if (!frames.visible) pauseAudio();
       run?.pause(performance.now());
       clearTimeout(clock);
     } else if (active && run) {
@@ -374,30 +374,43 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
       );
     }
   }
+  function pauseAudio() {
+    if (sound) sound.pause();
+    // The opt-in context can start before the optional module arrives.
+    else if (ctx) void ctx.suspend().catch(() => {});
+  }
+  function mute() {
+    const old = ctx;
+    // Detach synchronously. An earlier close or delayed module must never
+    // reset a new context created by a quick second tap.
+    ctx = undefined;
+    sound?.pause();
+    sound = undefined;
+    if (old && old.state !== "closed") void old.close().catch(() => {});
+    icon(el("sound"), "muted");
+    el("sound").setAttribute("aria-pressed", "false");
+  }
   async function audio() {
-    if (beep) {
-      beep = false;
-      sound = undefined;
-      await ctx?.close();
-      ctx = undefined;
-      icon(el("sound"), "muted");
+    if (ctx) {
+      mute();
       toast("音效已关闭");
       return;
     }
+    let current: AudioContext | undefined;
     try {
-      ctx = new AudioContext();
-      const current = ctx;
-      beep = true;
-      await ctx.resume();
-      const { createSound } = await import("./sound");
-      if (current !== ctx || !beep) return;
-      sound = createSound(ctx);
-      sound.bell();
+      current = ctx = new AudioContext();
+      const [, { createSound }] = await Promise.all([current.resume(), import("./sound")]);
+      if (current !== ctx) return;
+      sound = createSound(current);
+      if (active && frames.visible) sound.bell();
+      else sound.pause();
       icon(el("sound"), "sound");
-      toast("音效已开启");
+      el("sound").setAttribute("aria-pressed", "true");
+      if (active) toast("音效已开启");
     } catch {
-      beep = false;
-      toast("浏览器未能开启音效");
+      if (current !== ctx) return;
+      mute();
+      if (active) toast("浏览器未能开启音效");
     }
   }
   async function photos(gallery: boolean) {
@@ -639,6 +652,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
       intent++;
       clear();
       control();
+      pauseAudio();
       person.stop();
     },
     route() {
