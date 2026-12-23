@@ -555,8 +555,24 @@ export function atlas(world: World) {
     };
   }
   const ray = new T.Raycaster();
-  let tap: PointerEvent | undefined,
-    touches = new Set<number>();
+  let tap: PointerEvent | undefined;
+  const touches = new Set<number>();
+  function cancelGesture() {
+    if (!touches.size && !interacting) return;
+    tap = undefined;
+    interacting = false;
+    for (const id of touches) {
+      if (markerRoot.hasPointerCapture(id)) markerRoot.releasePointerCapture(id);
+    }
+    touches.clear();
+    // A release in another tab never reaches this document. Reconnecting
+    // OrbitControls clears its pending pointers without resetting the camera.
+    controls.connect(markerRoot);
+  }
+  window.addEventListener("blur", cancelGesture);
+  markerRoot.addEventListener("lostpointercapture", (e) => {
+    if (touches.has(e.pointerId)) cancelGesture();
+  });
   markerRoot.addEventListener("pointerdown", (event) => {
     if (!active) return;
     touches.add(event.pointerId);
@@ -653,6 +669,7 @@ export function atlas(world: World) {
     else stopTour();
   }
   function pause() {
+    cancelGesture();
     if (touring !== "running") return;
     frames.cancel();
     touring = "paused";
@@ -852,9 +869,7 @@ export function atlas(world: World) {
       saved = true;
       active = false;
       controls.enabled = false;
-      touches.clear();
-      tap = undefined;
-      interacting = false;
+      cancelGesture();
       el("atlas").hidden = true;
     },
     resize() {

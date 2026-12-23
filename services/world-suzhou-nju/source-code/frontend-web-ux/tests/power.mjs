@@ -63,6 +63,43 @@ const fetched = (p) =>
       .map((r) => r.name),
   );
 
+// Release the mouse outside the page during a drag. The first hover on
+// return should leave the camera still. The following real drag must work.
+async function interruptOrbit(page, session, reason) {
+  const before = await snapshot(page);
+  await page.mouse.move(540, 375);
+  await page.mouse.down();
+  try {
+    await page.mouse.move(665, 387, { steps: 12 });
+    await page.waitForFunction(
+      (frame) => window.njuReview.renderer.info.render.frame > frame,
+      before.frame,
+    );
+    await page.evaluate((reason) => {
+      if (reason === "blur") window.dispatchEvent(new FocusEvent("blur"));
+      else {
+        window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+        window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+      }
+    }, reason);
+    const restored = await still(page, "Interrupted map drag · " + reason, 450);
+    assert.notDeepEqual(restored.eye, before.eye);
+    assert.equal(restored.width, before.width);
+    // Skip the normal mouseup in this document, as on a real tab switch.
+    await session.send("Input.dispatchMouseEvent", {
+      type: "mouseMoved",
+      button: "none",
+      buttons: 0,
+      x: 745,
+      y: 420,
+    });
+    await page.waitForTimeout(330);
+    assert.deepEqual(await snapshot(page), restored, reason + " left a stale map gesture");
+  } finally {
+    await page.mouse.up();
+  }
+}
+
 // A marker that remains visible must keep its button even if an earlier
 // label goes behind a panel. This also preserves the keyboard target.
 async function dragWithMarkers(page, mode) {
@@ -236,6 +273,7 @@ await exercise(async ({ base, open }) => {
   for (const name of ["sandbox", "whitebox"]) {
     await p.click("#" + name);
     await scene(p, name);
+    await interruptOrbit(p, session, name === "sandbox" ? "pagehide" : "blur");
     for (let k = 0; k < 2; k++) {
       await dragWithMarkers(p, name);
       const map = await still(p, name + " drag " + (k + 1), 500);
