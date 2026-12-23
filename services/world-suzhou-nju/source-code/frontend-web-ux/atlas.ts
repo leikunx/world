@@ -466,8 +466,12 @@ export function atlas(world: World) {
       ...landmarks,
     ]),
   );
+  const renderedEye = new T.Vector3();
+  const renderedTarget = new T.Vector3();
   function afterFrame() {
     if (!active || touring !== "idle") return;
+    renderedEye.copy(camera.position);
+    renderedTarget.copy(target);
     // Reading viewport dimensions between label writes forces synchronous
     // style updates on mobile. Use the same snapshot for the entire frame.
     viewportWidth = innerWidth;
@@ -646,6 +650,13 @@ export function atlas(world: World) {
   controls.addEventListener("change", () => {
     if (active) {
       if (interacting) {
+        // OrbitControls can report tiny rounding errors as zoom changes at
+        // either limit. Keep the sharp frame until the view actually moves.
+        if (
+          camera.position.distanceToSquared(renderedEye) < 1e-16 &&
+          target.distanceToSquared(renderedTarget) < 1e-16
+        )
+          return;
         automatic = false;
         frames.motion();
       }

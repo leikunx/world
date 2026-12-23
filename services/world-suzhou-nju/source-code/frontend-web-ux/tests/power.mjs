@@ -220,6 +220,37 @@ async function dragWithMarkers(page, mode) {
 
 // A repeated width or height write clears WebGL even at the same resolution.
 // Exercise a change large enough to affect the pixel ratio as well as the size.
+// Wheel or trackpad inertia can continue after reaching a zoom limit.
+// The last clear frame should survive until a real change in viewpoint.
+async function zoomLimit(page, name, direction) {
+  const camera = direction < 0 ? "25,1496.84375,903,-8,6.84375,-2" : "-355,76,658,-376,8,525";
+  await page.goto("/sky_view?mode=" + name + "&audit=1&prefetch=0&camera=" + camera);
+  await scene(page, name);
+  await page.waitForLoadState("networkidle");
+  const start = await snapshot(page);
+  const { width, height } = page.viewportSize();
+  await page.mouse.move(Math.round(width * 0.615), Math.round(height * 0.478));
+  const scroll = async (count, delta) => {
+    for (let i = 0; i < count; i++) await page.mouse.wheel(0, delta);
+    await page.waitForTimeout(400);
+    await page.waitForLoadState("networkidle");
+  };
+  await scroll(36, direction * 620);
+  const stop = await snapshot(page);
+  const distance = (a, b) => Math.hypot(...a.eye.map((v, i) => v - b.eye[i]));
+  assert(distance(start, stop) > 100 && stop.frame > start.frame);
+  assert.equal(stop.width, start.width);
+  await scroll(12, direction * 240);
+  const unchanged = await snapshot(page);
+  assert(distance(stop, unchanged) < 1e-6);
+  assert.equal(unchanged.frame, stop.frame, "Scrolling past a zoom limit redrew the map");
+  await scroll(1, -direction * 125);
+  const reverse = await snapshot(page);
+  assert(distance(stop, reverse) > 0.1 && reverse.frame > stop.frame);
+  assert.equal(reverse.width, start.width);
+  console.log(name, direction < 0 ? "near" : "far", "zoom limit stable, reverse zoom responsive");
+}
+
 async function verifyResize(page) {
   const initial = page.viewportSize();
   const paused = await page.evaluate(() => {
@@ -365,6 +396,12 @@ await exercise(async ({ base, open }) => {
   await p.context().close();
   await heldFromRest(open, "fly");
   await heldFromRest(open, "car");
+
+  const map = await open();
+  for (const mode of ["whitebox", "sandbox"]) {
+    for (const sign of [-1, 1]) await zoomLimit(map, mode, sign);
+  }
+  await map.context().close();
 });
 
 // Terrain detail is tied to the current camera, including after lazy loads.
