@@ -24,3 +24,19 @@ python services/world-xmu-xiangan/source-code/blender/landmark_sheets.py
 ```
 
 打开 models/xiang-an-white.blend 检查体块，打开 models/xiang-an.blend 检查细部。默认视角为南侧建筑群，选中新工科大楼集合内网格按小键盘句点即可聚焦。三视图沿各楼局部轴线正交投影，前方为局部负 Y。即梦 SD5.5 尚未接入，未使用其输出。
+
+## 在校园漫游和地图中查看
+
+在服务目录使用 Blender 4.5.18 LTS 重新导出。日常构建只需 Bun 和已提交的导出结果。构建会核对两份源工程的 SHA-256、模型分块和解压后的内容。
+
+```sh
+"$BLENDER" --background --factory-startup --disable-autoexec --python-exit-code 1 --python source-code/blender/export_landmarks.py
+bun run build:dev
+bun run test:e2e
+```
+
+导出脚本核对两版的主体和屋顶轮廓，将局部坐标转换为网页的 X 向东、Y 向上、Z 向南。主体、屋面和门廊剖面写入 `models/landmarks.json`。彩色场景按 `models/landmark-bays.json` 实例化 8048 组窗。靠近并看到铜像时再加载简化后的 `models/jiageng.glb`。建筑白模和碰撞检测使用同一套简化体块。
+
+七座楼在校园中按各自地块调整朝向和长宽，保留建模层高。新工科大楼使用本地编号 -3，位于综合实验楼以南。南门与水池对齐现有道路，广场下层接两段各十级的台阶。每级约 0.16 米，合计约 3.2 米，沿用漫游地形估算值，现场高差待测。中轴参照楼不重复导入，德旺图书馆保留原有大厅、窗组和入口。
+
+在漫游地址 `/?place=statue` 或沙盘地址 `/sky_view?mode=sandsandbox&place=south-plaza` 中替换 `place` 即可前往指定地点。学武楼、坤銮楼、文宣楼、5 号楼、黄朝阳楼、周隆泉楼和新工科大楼依次对应 `xuewu`、`kunluan`、`wenxuan`、`building5`、`huangchaoyang`、`zhoulongquan` 和 `engineering`。这些地点不改变原来的 15 个探索印章。

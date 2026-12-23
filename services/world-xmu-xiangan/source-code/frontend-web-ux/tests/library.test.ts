@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { Group, Scene } from "three";
+import { Group, Scene, Vector3 } from "three";
 import { library } from "../library";
 import { surface } from "../play";
 import { elevation } from "../elevation";
@@ -16,19 +16,20 @@ test("XA02 steps reach the doors below the balcony while piers block walking", a
   for (let i = 0; i <= 16; i++) expect(sample(-67, 139 + i * 0.25)! - base).toBeCloseTo(1.24);
   expect(sample(-67 + 15 * Math.sin(0.176), 129 + 15 * Math.cos(0.176))! - base).toBeGreaterThan(7);
   expect(sample(-67, 89)! - base).toBeCloseTo(0.44);
-  for (const [name, cx, cz] of [
-    ["Wenxuan", -199, 117],
-    ["Kunluan", 69, 82],
-    ["Xuewu", 177, 91],
+  // Courtyards run between successive east-west wings. Kunluan has three
+  // transverse wings (its centre is built), Xuewu and Wenxuan have four.
+  for (const [name, rows, openings] of [
+    ["Wenxuan", [-51.41, -17.14, 17.14, 51.41], [-34, 0, 34]],
+    ["Kunluan", [-60.6, 0, 60.6], [-30, 30]],
+    ["Xuewu", [-62.78, -20.93, 20.93, 62.78], [-42, 0, 42]],
   ] as const) {
     const college = model.getObjectByName(name)!;
     expect(college).toBeDefined();
-    const ground = elevation(cx, cz);
-    expect(sample(cx, cz)).toBeNull();
-    for (const side of [-1, 1]) {
-      const dx = name === "Wenxuan" ? 0 : side * 10;
-      const dz = name === "Wenxuan" ? side * 10 : 0;
-      expect(sample(cx + dx, cz + dz)! - ground).toBeGreaterThan(17);
+    function probe(z: number) {
+      const p = college.localToWorld(new Vector3(0, 0, z));
+      return sample(p.x, p.z);
     }
+    for (const z of openings) expect(probe(z), name).toBeNull();
+    for (const z of rows) expect(probe(z)! - college.position.y, name).toBeGreaterThan(17);
   }
 });

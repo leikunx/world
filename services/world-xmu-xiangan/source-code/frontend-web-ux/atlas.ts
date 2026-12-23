@@ -196,6 +196,7 @@ export function atlas(world: World) {
     angle = 0;
     select(p);
   };
+  picker.options[0].text = "校园地点 · " + options.length;
   options.forEach((p, i) => picker.add(new Option(p.name, String(i))));
   picker.onchange = () => {
     if (!picker.value) focus(0);

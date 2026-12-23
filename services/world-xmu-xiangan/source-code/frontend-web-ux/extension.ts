@@ -1,5 +1,5 @@
 import { trails } from "./hill";
-import { collegeParts } from "./college";
+import { college } from "./college";
 import { siyuan } from "./siyuan";
 import { aiqiu } from "./aiqiu";
 import { natatorium } from "./natatorium";
@@ -249,15 +249,8 @@ export function extendCampus(
     active = site;
     pad = elevation(x, z);
     box(x, z, w + 4, d + 4, -0.08, 0.14, "d1c4aa");
-    if (id === 384269) {
-      const { parts, awning } = collegeParts("Building5", 0);
-      for (const [color, geometries] of parts)
-        for (const geometry of geometries)
-          put(geometry.scale(w / 79, 1, d / 137).translate(x, 0, z), color, true);
-      awning.scale.set(w / 79, 1, d / 137);
-      awning.position.set(x, pad, z);
-      awning.rotation.y = site.angle!;
-      model.add(awning);
+    if (id === 384269 || id === 384268 || id === -3) {
+      college(model, id === 384269 ? "Building5" : id === 384268 ? "Huang" : "Engineering", inspect);
       continue;
     }
     if (id === 383143) {

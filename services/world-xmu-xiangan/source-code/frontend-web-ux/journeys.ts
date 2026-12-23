@@ -46,8 +46,8 @@ export class Run {
 export const shuttle = [
   { ...spawn, name: "南门广场" },
   { x: -50, z: 305, name: "南门" },
-  { x: -56, z: 250, name: "林荫道" },
-  { x: -64, z: 203, name: "图书馆南阶" },
+  { x: -59, z: 250, name: "林荫道" },
+  { x: -65, z: 203, name: "图书馆南阶" },
 ];
 export type JourneyData = { stamps: string[]; photos: string[]; best: number | null };
 export function isProgress(v: unknown): v is JourneyData {

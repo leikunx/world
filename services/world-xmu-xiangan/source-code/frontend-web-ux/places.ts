@@ -107,7 +107,47 @@ export const landmarks: Place[] = [
   site("二期运动场", -890, -349, "track", { yaw: -0.6, pitch: 0 }),
   site("国际学术交流中心", -637, 435, "conference", { yaw: 0, pitch: 0.17 }),
 ];
-export const places = [...landmarks, ...options.filter((s) => !landmarks.includes(s))];
+// Keep the 15 saved stamp IDs and race checkpoints stable. These study
+// viewpoints are additional search destinations, outside stamp progress.
+for (const [name, aliases, distance, offset, pitch] of [
+  ["学武楼", "xuewu", 105, 14, 0.25],
+  ["坤銮楼", "kunluan", 102, -14, 0.25],
+  ["文宣楼", "wenxuan", 108, 14, 0.26],
+  ["5号楼", "building5 主楼群5号楼 公共实验楼", 108, 12, 0.27],
+  ["黄朝阳楼", "huangchaoyang", 84, -16, 0.26],
+  ["周隆泉楼", "zhoulongquan", 90, 16, 0.26],
+  ["新工科大楼", "engineering 新工科", 85, 17, 0.29],
+] as const) {
+  const p = options.find((o) => o.name.startsWith(name))!;
+  const a = p.angle ?? 0;
+  p.aliases = aliases;
+  // Keep the entrance beside the walker in the chase camera.
+  p.landing = {
+    x: p.x + Math.sin(a) * distance + offset * Math.cos(a),
+    z: p.z + Math.cos(a) * distance - offset * Math.sin(a),
+  };
+  p.framing = { yaw: -a - Math.sign(offset) * 0.145, pitch };
+}
+const southPlaza = special(
+  "south-plaza",
+  "南门广场",
+  -57.56,
+  238,
+  108,
+  178,
+  "南广场 主校门 southplaza",
+);
+southPlaza.landing = { x: -44, z: 298 };
+southPlaza.framing = { yaw: -0.15, pitch: 0.08 };
+const memorial = special("statue", "陈嘉庚铜像", -60.5, 210, 5, 5, "铜像 jiageng");
+memorial.landing = { x: -56, z: 221 };
+memorial.framing = { yaw: -0.22, pitch: 0.195 };
+export const places = [
+  ...landmarks,
+  southPlaza,
+  memorial,
+  ...options.filter((s) => !landmarks.includes(s)),
+];
 export function findPlace(raw: string | null) {
   if (!raw) return;
   const term = raw.trim().toLowerCase();

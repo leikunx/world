@@ -17,10 +17,12 @@ import { surface } from "../ground";
 import { hallFloor, foyerFloor, indoors } from "../entrance-floor";
 import { elevation } from "../elevation";
 import { gameGround } from "./ground";
+import { studyWindows } from "../study-windows";
+import { colleges } from "../college";
 
 import { beds, benches } from "../obstacles";
 import { footpaths } from "../footpaths";
-const { ground, raw } = await gameGround();
+const { ground, raw, model } = await gameGround();
 test("literal public paths, old bookmarks and optional views", () => {
   for (const [path, map, color] of [
     ["/", false, false],
@@ -59,6 +61,69 @@ test("no roof or water spawns at any selectable site, all stamp destinations rea
     if (landmarks.includes(p)) expect(to, p.name).toEqual(p.landing);
   }
 }, 20000);
+test("the seven studies have distinct plots, walkable arrivals and matching facade instances", () => {
+  const facades = studyWindows(model);
+  const ids = new Set<string>();
+  let total = 0;
+  for (const [name, alias] of [
+    ["Xuewu", "xuewu"],
+    ["Kunluan", "kunluan"],
+    ["Wenxuan", "wenxuan"],
+    ["Building5", "building5"],
+    ["Huang", "huangchaoyang"],
+    ["Zhou", "zhoulongquan"],
+    ["Engineering", "engineering"],
+  ] as const) {
+    const place = findPlace(alias)!;
+    expect(place.key).toBe(String(colleges[name].id));
+    ids.add(place.key);
+    const site = model.getObjectByName(name)!;
+    expect(site.position.x).toBe(place.x);
+    expect(site.position.z).toBe(place.z);
+    const windows = facades.getObjectByName(name + "_Bays") as import("three").InstancedMesh;
+    site.updateMatrix();
+    windows.updateMatrix();
+    expect(windows.matrix.equals(site.matrix)).toBe(true);
+    expect(windows.count).toBeGreaterThan(1000);
+    total += windows.count;
+  }
+  expect(ids.size).toBe(7);
+  expect(total).toBe(8048);
+  expect(landmarks.length).toBe(15);
+  for (const key of [...ids, "south-plaza", "statue"]) {
+    const p = findPlace(key)!;
+    expect(p.framing).toBeDefined();
+    expect(
+      approach(p, (x, z) => {
+        const h = ground(x, z);
+        return h !== null && Math.abs(h - elevation(x, z)) < 1.6;
+      }),
+      p.name,
+    ).toBe(p.landing);
+  }
+});
+test("plaza ponds and stone piers obstruct walking, with clear gates and paths to both stair flights", () => {
+  const plaza = model.getObjectByName("SouthAxisPlaza")!;
+  function height(x: number, z: number) {
+    const p = plaza.localToWorld(new Vector3(x, 0, z));
+    return raw(p.x, p.z);
+  }
+  for (const side of [-1, 1]) {
+    for (const u of [19.5, 32.24]) expect(raw(-50 + side * u, 310)).toBeNull();
+    expect(raw(-50 + side * 25.87, 310)).toBeCloseTo(12.15);
+    for (const z of [-23, -10, 0, 18]) expect(height(side * 29.64, z)).toBeNull();
+    // The paved terrace meets a 20 cm road curb at its southern edge.
+    for (let z = -30; z <= 34; z++) expect(height(side * 11, z)).toBeCloseTo(12.15);
+    for (let z = 36; z < 40; z++) expect(height(side * 11, z)).toBeCloseTo(12.35);
+  }
+  expect(height(0, 27)!).toBeGreaterThan(36);
+  expect(height(0, -21)!).toBeGreaterThan(18);
+  for (const z of [195, 180])
+    for (let step = 1; step < 10; step++) {
+      const pos = z - step;
+      expect(raw(-67, pos - 0.5)! - raw(-67, pos + 0.5)!).toBeCloseTo(0.16);
+    }
+});
 test("paved median joins the south plaza across both carriageways", () => {
   for (const x of [-61, -55, -50, -45, -39])
     for (let z = 337; z <= 360; z += 0.25) {

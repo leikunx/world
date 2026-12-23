@@ -206,7 +206,9 @@ for (let j = 0; j < grid.length; j++) {
     const offset = Math.abs(x + 67 - 0.105 * (z - 180));
     const weight = ramp((155 - offset) / 90) * ramp((460 - z) / 100);
     if (!weight) continue;
-    const central = ramp((40 - offset) / 18);
+    // The basins sit on one terrace below the stairs. Blend their flanks
+    // back into the existing side approaches before reaching the avenue.
+    const central = ramp((40 + 20 * ramp((z - 180) / 20) - offset) / 18);
     const climb = 1.6 * (ramp((195 - z) / 10) + ramp((180 - z) / 10));
     const h = 11.8 + central * climb + (1 - central) * 3.2 * ramp((245 - z) / 90);
     grid[j][i] += (h - grid[j][i]) * weight;

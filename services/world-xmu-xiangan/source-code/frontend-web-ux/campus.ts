@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { benches as seatLocations } from "./obstacles";
 import { stadium } from "./stadium";
 import { library } from "./library";
+import { bronzeBase } from "./study-plaza";
 import { entrance } from "./entrance";
 import { modelBytes, campusTextures } from "./resources";
 import { courts } from "./courts";
@@ -108,7 +109,7 @@ async function init() {
   // Keep the geometry and camera in one WebGL context across transitions.
   const windows = await library(model, joinery, null);
   let windowLoad: Promise<void> | undefined;
-  entrance(fixtures, model);
+  const monument = entrance(fixtures, model);
   // The source tree proxies are replaced in the colored scene. Hide them
   // before the first whitebox too, so toggling modes is reversible.
   model.traverse((mesh) => {
@@ -134,9 +135,10 @@ async function init() {
     const grass =
       name === "CampusTerrain" || /bfd593|leafy_grass|679751|407b63|91b55b|347361/.test(id);
     const water = id === "51baba" || id === "65a9bd";
-    const building = /^(Building|XA0[1246789]|XA1[0126]|Wenxuan|Kunluan|Xuewu|GateMarker)/.test(
-      name,
-    );
+    const building =
+      /^(Building|XA0[1246789]|XA1[0126]|Wenxuan|Kunluan|Xuewu|Huang|Zhou|Engineering|GateMarker|SouthAxisMemorial)/.test(
+        name,
+      );
     const color = water
       ? 0x80bfc7
       : grass
@@ -160,6 +162,7 @@ async function init() {
       o.material = clay.get(color);
     }
   }
+  let facades: T.Group | undefined;
   let sky: import("three/addons/objects/Sky.js").Sky | undefined;
   let colored: Promise<void> | undefined, benches: Promise<void> | undefined;
   let white = false,
@@ -201,7 +204,9 @@ async function init() {
     frames.request();
   }
   async function color() {
-    const [{ finish }, { grove }, { Sky }] = await colors!;
+    const [{ finish, studyWindows }, { grove }, { Sky }] = await colors!;
+    facades = studyWindows(model);
+    scene.add(facades);
     grove(trees, model);
     plantCampus(trees);
     await finish(model, textures.loader);
@@ -239,6 +244,22 @@ async function init() {
     lightDirty = true;
     frames.request();
   }
+  let bronze: T.Group | undefined, bronzeLoad: Promise<void> | undefined;
+  const memorialBounds = new T.Sphere(bronzeBase.clone().add(new T.Vector3(0, 3.2, 0)), 4);
+  const view = new T.Frustum(),
+    projection = new T.Matrix4();
+  async function loadBronze() {
+    const result = await new GLTFLoader().parseAsync(await modelBytes("jiageng.glb"), "");
+    bronze = result.scene;
+    bronze.position.copy(bronzeBase);
+    bronze.rotation.copy(monument.rotation);
+    bronze.traverse((o) => {
+      if (o instanceof T.Mesh) o.castShadow = o.receiveShadow = true;
+    });
+    scene.add(bronze);
+    lightDirty = true;
+    frames.request();
+  }
   function draw() {
     if (document.body.dataset.busy) return;
     const close = near || !!atlas?.close();
@@ -247,6 +268,25 @@ async function init() {
       close &&
       Math.abs(camera.position.x + 50) < 145 &&
       Math.abs(camera.position.z - 283) < 208;
+    camera.near = near
+      ? 0.085
+      : nearPlane(camera.position.y - elevation(camera.position.x, camera.position.z));
+    camera.far = Math.max(farPlane, camera.position.length() + 2700);
+    camera.updateProjectionMatrix();
+    const byStatue = !white && camera.position.distanceToSquared(bronzeBase) < 175 * 175;
+    if (byStatue && !bronzeLoad) {
+      camera.updateMatrixWorld();
+      view.setFromProjectionMatrix(
+        projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+      );
+      if (view.intersectsSphere(memorialBounds))
+        bronzeLoad = loadBronze().catch(() => toast("铜像细节加载失败"));
+    }
+    if (bronze) {
+      if (bronze.visible !== byStatue) lightDirty = true;
+      bronze.visible = byStatue;
+      monument.visible = !byStatue;
+    }
     if (gate && !south)
       southLoad ??= import("./promenade")
         .then((module) => {
@@ -290,13 +330,9 @@ async function init() {
       windowLoad ??= windows()
         .then(frames.request)
         .catch(() => toast("图书馆窗组未加载"));
+    if (facades) facades.visible = !white;
     trees.visible = !white && (near || showTrees);
     fixtures.visible = gate;
-    camera.near = near
-      ? 0.085
-      : nearPlane(camera.position.y - elevation(camera.position.x, camera.position.z));
-    camera.far = Math.max(farPlane, camera.position.length() + 2700);
-    camera.updateProjectionMatrix();
     if (sky) {
       sky.visible = !white;
       sky.position.copy(camera.position);

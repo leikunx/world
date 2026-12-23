@@ -1,4 +1,4 @@
-import { collegeParts } from "./college";
+import { college } from "./college";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { elevation } from "./elevation";
@@ -248,34 +248,8 @@ export async function library(model: T.Group, scene: T.Scene, baySource?: string
   if (bounds.min.x < -132 || bounds.max.x > -8 || bounds.min.z < 22 || bounds.max.z > 156)
     throw Error("XA02 footprint mismatch");
   for (const m of [...model.children])
-    if (/^(XA02|XA01|Wenxuan|Kunluan|Xuewu)/.test(m.name)) model.remove(m);
-  // Separate batches keep the neighbouring colleges out of the XA02 footprint.
-  for (const [name, cx, cz, rotation] of [
-    ["Wenxuan", -199, 117, 0],
-    ["Kunluan", 69, 82, Math.PI / 2],
-    ["Xuewu", 177, 91, Math.PI / 2],
-  ] as const) {
-    const college = new T.Group();
-    college.name = name;
-    college.position.set(cx, elevation(cx, cz), cz);
-    college.rotation.y = rotation + (name === "Wenxuan" ? 0.36 : -0.105);
-    const { parts, awning } = collegeParts(name, rotation);
-    college.add(awning);
-    for (const [color, geometries] of parts) {
-      const mesh = new T.Mesh(
-        mergeGeometries(geometries),
-        new T.MeshStandardMaterial({
-          color: "#" + color,
-          name: color,
-          side: T.DoubleSide,
-        }),
-      );
-      mesh.name = name + "_" + color;
-      mesh.castShadow = mesh.receiveShadow = true;
-      college.add(mesh);
-    }
-    model.add(college);
-  }
+    if (/^(XA02|XA01|XA10|Wenxuan|Kunluan|Xuewu)/.test(m.name)) model.remove(m);
+  for (const name of ["Wenxuan", "Kunluan", "Xuewu", "Zhou"] as const) college(model, name);
   model.add(root);
   model.updateMatrixWorld(true);
   const load = async () => {

@@ -38,8 +38,8 @@ function separated(t: (typeof sites)[number], u: (typeof sites)[number]) {
 }
 test("campus source IDs and building clearance", () => {
   expect(new Set(sites.filter((t) => t.id > 0).map((t) => t.id)).size).toBe(132);
-  expect(new Set(sites.map((t) => [t.id, t.x, t.z].join(","))).size).toBe(136);
-  expect(buildings.length).toBe(114);
+  expect(new Set(sites.map((t) => [t.id, t.x, t.z].join(","))).size).toBe(137);
+  expect(buildings.length).toBe(115);
   for (const t of buildings) {
     expect(t.w).toBeGreaterThan(0);
     expect(t.d).toBeGreaterThan(0);

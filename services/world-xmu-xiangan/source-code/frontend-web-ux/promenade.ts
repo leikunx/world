@@ -33,7 +33,10 @@ export function promenade() {
   }
   for (const side of [-1, 1]) {
     for (const z of [336, 327, 318, 300, 289, 276, 265, 225, 211]) {
-      const x = -50 + Math.min(z - 301, 0) * 0.14 + side * (z > 330 ? 8.6 : z > 312 ? 11.3 : 14.4);
+      const x =
+        -50 +
+        Math.min(z - 301, 0) * 0.14 +
+        side * (z > 330 ? 13.5 : z > 322 ? 19.5 : z > 312 ? 23.75 : 14.4);
       const h = 6.2 + random() * 1.9,
         y = elevation(x, z) + 0.32;
       palms.push([x, y + h, z]);
@@ -55,7 +58,7 @@ export function promenade() {
         ),
         0x545a55,
       );
-    for (const z of [328, 312, 282, 217]) {
+    for (const z of [328, 282, 217]) {
       const x = -50 + Math.min(z - 301, 0) * 0.14 + side * 16,
         y = elevation(x, z);
       part(new T.CylinderGeometry(0.042, 0.071, 7.6, 10).translate(x, y + 3.82, z), 0x594d40);
@@ -163,29 +166,5 @@ export function promenade() {
     }
   fronds.castShadow = true;
   group.add(fronds);
-  const face = document.createElement("canvas");
-  face.width = 1536;
-  face.height = 256;
-  const ctx = face.getContext("2d")!;
-  ctx.fillStyle = "#603d2b";
-  ctx.fillRect(0, 0, 1536, 256);
-  ctx.strokeStyle = "#cba773";
-  ctx.lineWidth = 6;
-  ctx.strokeRect(12, 12, 1512, 232);
-  ctx.fillStyle = "#f7d396";
-  ctx.textAlign = "center";
-  ctx.font = 'bold 146px "STKaiti","KaiTi",serif';
-  ctx.fillText("翔 安 校 区", 768, 160);
-  ctx.font = "42px Georgia";
-  ctx.fillText("X I A N G ' A N    C A M P U S", 768, 217);
-  const texture = new T.CanvasTexture(face);
-  texture.colorSpace = T.SRGBColorSpace;
-  texture.anisotropy = 4;
-  const plaque = new T.Mesh(
-    new T.PlaneGeometry(9, 1.5),
-    new T.MeshStandardMaterial({ map: texture, roughness: 0.64 }),
-  );
-  plaque.position.set(-28, elevation(-50, 310) + 1.6, 311.56);
-  group.add(plaque);
   return group;
 }

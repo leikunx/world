@@ -2,7 +2,9 @@ import { Texture } from "three";
 declare const XA_ASSETS: Record<string, string[]>;
 const assets = XA_ASSETS;
 
-export async function modelBytes(name: "campus.glb" | "bench.glb" | "egret.glb" | "lanyu.glb") {
+export async function modelBytes(
+  name: "campus.glb" | "bench.glb" | "egret.glb" | "lanyu.glb" | "jiageng.glb",
+) {
   const parts = await Promise.all(
     assets[name].map(async (url) => {
       const response = await fetch(url);

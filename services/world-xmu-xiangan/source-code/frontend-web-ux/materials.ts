@@ -1,13 +1,14 @@
 import * as T from "three";
+export { studyWindows } from "./study-windows";
 const types = [
   ["xa_granite", 1.6, "ccc7b9 eae4d6 bcb4a6"],
   ["leafy_grass", 5, "bfd593"],
-  ["granite_tile", 4, "e9dabc fbebbf d1c4aa d9d1bc"],
+  ["granite_tile", 4, "cbb8a4 e9dabc fbebbf d1c4aa d9d1bc"],
   ["clay_roof_tiles", 3, "ab482f bc5030 b35033 b45031 90432f 993d28"],
   [
     "white_plaster_02",
     5,
-    "d4c6aa faf1da efe1c2 fff3db fff7e8 f2e4c7 e2d2b5 fbf2df f3e6c8 f8e8cb f9e6c1 f6e4be",
+    "e7ddcc d4c6aa faf1da efe1c2 fff3db fff7e8 f2e4c7 e2d2b5 fbf2df f3e6c8 f8e8cb f9e6c1 f6e4be",
   ],
   ["aerial_asphalt_01", 9, "97a4a2 899b9e 839294 737978"],
   ["rectangular_paving", 5, "eee5ce d8d3c7"],

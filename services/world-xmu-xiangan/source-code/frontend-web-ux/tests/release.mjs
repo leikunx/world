@@ -126,7 +126,7 @@ try {
   const page = await open("/sky_view?mode=sandsandbox&prefetch=0");
   await page.waitForSelector('body[data-scene="sandbox"]');
   await page.waitForTimeout(600);
-  assert.equal(await page.locator("#site option").count(), 137);
+  assert.equal(await page.locator("#site option").count(), 138);
   const cold = await resources(page);
   const first = await mark(page);
   const mesh = cold.filter((r) => r.path.includes("/campus-"));
@@ -142,7 +142,7 @@ try {
     cold.filter(
       (r) =>
         detail(r) ||
-        /\/(game|egret|lanyu|capture|bicycle|cart|foyer|promenade|photos|directions|sound|visitors|joinery)-/.test(
+        /\/(game|jiageng|egret|lanyu|capture|bicycle|cart|foyer|promenade|photos|directions|sound|visitors|joinery)-/.test(
           r.path,
         ),
     ).length,
@@ -272,7 +272,7 @@ try {
   const white = await resources(page);
   assert(
     !white.some((r) =>
-      /\/(Sky|game|capture|materials|grove|joinery|egret|lanyu|player|promenade|bicycle|cart|foyer|photos|sound|directions|visitors)-|\.webp$/.test(
+      /\/(Sky|game|jiageng|capture|materials|grove|joinery|egret|lanyu|player|promenade|bicycle|cart|foyer|photos|sound|directions|visitors)-|\.webp$/.test(
         r.path,
       ),
     ),
@@ -313,6 +313,41 @@ try {
   );
   console.log("Desktop", results.desktop);
   await page.context().close();
+
+  const study = await open("/sky_view?place=statue&prefetch=0");
+  const bronze = (r) => r.path.includes("/jiageng-");
+  assert.equal(await study.innerText("#cardName"), "陈嘉庚铜像");
+  assert.equal((await resources(study)).filter(bronze).length, 0);
+  assert.equal(await study.locator("#site option").first().innerText(), "校园地点 · 137");
+  await study.click("#sandbox");
+  await study.waitForSelector('body[data-scene="sandbox"][data-detail="ready"]');
+  await study.waitForFunction(
+    () =>
+      performance.getEntriesByType("resource").filter((r) => r.name.includes("/jiageng-"))
+        .length === 3,
+  );
+  const parts = (await resources(study)).filter(bronze).map((r) => r.path);
+  assert.equal(new Set(parts).size, parts.length);
+  await study.click("#whitebox");
+  await study.waitForSelector('body[data-scene="whitebox"]');
+  await study.click("#sandbox");
+  await study.waitForSelector('body[data-scene="sandbox"]');
+  await study.click("#land");
+  await study.waitForSelector('body.playing[data-mode="walk"]');
+  assert.equal((await save(study)).x, -56);
+  assert.deepEqual(
+    (await resources(study)).filter(bronze).map((r) => r.path),
+    parts,
+  );
+  await shot(study, "memorial");
+  await study.goto(new URL("/?place=engineering&prefetch=0", origin).href);
+  await ready(study);
+  await study.waitForSelector('body[data-detail="ready"]');
+  assert((await save(study)).z < -750);
+  assert.equal((await resources(study)).filter(bronze).length, 0);
+  await shot(study, "engineering");
+  results.landmarks = { bronzeParts: parts.length, engineering: await save(study) };
+  await study.context().close();
 
   const phone = await open("/", true);
   await phone.waitForSelector('body[data-scene="game"][data-camera="third"]');
@@ -465,7 +500,9 @@ try {
   const distant = await resources(recovery);
   assert(
     !distant.some((r) =>
-      /\/(bench|egret|lanyu|player|atlas|promenade|foyer|photos|bicycle|cart|sound)-/.test(r.path),
+      /\/(bench|jiageng|egret|lanyu|player|atlas|promenade|foyer|photos|bicycle|cart|sound)-/.test(
+        r.path,
+      ),
     ),
   );
   assert.deepEqual(await save(recovery), { x: 50, z: -95, yaw: 0, mode: "walk" });
@@ -476,7 +513,7 @@ try {
   await recovery.waitForSelector('body[data-detail="ready"]');
   assert(
     !(await resources(recovery)).some((r) =>
-      /\/(joinery|foyer|bench|promenade|egret|lanyu)-/.test(r.path),
+      /\/(joinery|foyer|bench|jiageng|promenade|egret|lanyu)-/.test(r.path),
     ),
   );
   await recovery.context().close();

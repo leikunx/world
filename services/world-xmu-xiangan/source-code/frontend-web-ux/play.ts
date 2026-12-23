@@ -139,7 +139,7 @@ export function setupPlay(
   function roof(x: number, z: number) {
     const ray = new T.Raycaster(new T.Vector3(x, 140, z), new T.Vector3(0, -1, 0));
     const name = ray.intersectObject(model, true)[0]?.object.name || "";
-    return /^(Building|XA02|XA04|XA0[6-9]|XA1[0126]|Xuewu|Wenxuan|Kunluan)/.test(name);
+    return /^(Building|XA02|XA04|XA0[6-9]|XA1[0126]|Xuewu|Wenxuan|Kunluan|Huang|Zhou|Engineering)/.test(name);
   }
   function canLand(mode: Mode, x: number, z: number, h: number | null) {
     if (mode === "fly") return true;

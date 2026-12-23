@@ -1,23 +1,23 @@
 ﻿import * as T from "three";
+import { studyPlaza } from "./study-plaza";
 import { drape } from "./terrain";
 import { elevation } from "./elevation";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-export function plaqueTexture() {
+export function plaqueTexture(text = "厦门大学") {
   const canvas = document.createElement("canvas");
-  canvas.width = 1536;
-  canvas.height = 256;
+  canvas.width = 256;
+  canvas.height = 1024;
   const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#603d2b";
-  ctx.fillRect(0, 0, 1536, 256);
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = "#cba773";
-  ctx.strokeRect(12, 12, 1512, 232);
+  ctx.fillStyle = "#8d4938";
+  ctx.fillRect(0, 0, 256, 1024);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "#ca9c60";
+  ctx.strokeRect(12, 12, 232, 1000);
   ctx.textAlign = "center";
-  ctx.fillStyle = "#f7d396";
-  ctx.font = 'bold 146px "STKaiti","KaiTi",serif';
-  ctx.fillText("厦 门 大 学", 768, 160);
-  ctx.font = "42px Georgia";
-  ctx.fillText("X I A M E N    U N I V E R S I T Y", 768, 217);
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#ffe2a8";
+  ctx.font = 'bold 175px "STKaiti","KaiTi",serif';
+  [...text].forEach((glyph, i) => ctx.fillText(glyph, 128, 177 + i * 224));
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 8;
@@ -33,25 +33,17 @@ export function entrance(scene: T.Scene, model: T.Group, map: T.Texture | null =
   approach.name = "SouthEntryPavers";
   approach.receiveShadow = true;
   model.add(approach);
-  const height = elevation(-50, 310);
-  const plaque = new T.Mesh(
-    new T.PlaneGeometry(9, 1.5),
-    new T.MeshStandardMaterial({ map, roughness: 0.64 }),
-  );
-  plaque.position.set(-72, height + 1.6, 311.56);
-  plaque.name = "Gate_Plaque";
+  const monument = studyPlaza(model);
   for (const side of [-1, 1]) {
-    const x = -50 + 22 * side;
-    const plinth = new T.Mesh(
-      new T.BoxGeometry(11, 2.85, 3),
-      new T.MeshStandardMaterial({ color: 0xc7bfb2 }),
+    const texture = side === 1 || !map ? map : plaqueTexture("翔安校区");
+    const plaque = new T.Mesh(
+      new T.PlaneGeometry(2.86, 9.8),
+      new T.MeshStandardMaterial({ map: texture, roughness: 0.64 }),
     );
-    plinth.position.set(x, height + 1.55, 310);
-    plinth.castShadow = plinth.receiveShadow = true;
-    plinth.name = "GateMarker";
-    model.add(plinth);
+    plaque.position.set(-50 + 19.5 * side, elevation(-50, 310) + 6.46, 313.27);
+    plaque.name = side === 1 ? "Gate_Plaque" : "Gate_Campus";
+    scene.add(plaque);
   }
-  scene.add(plaque);
   const posts: T.BufferGeometry[] = [],
     lights: T.BufferGeometry[] = [];
   for (const side of [-1, 1]) {
@@ -81,4 +73,5 @@ export function entrance(scene: T.Scene, model: T.Group, map: T.Texture | null =
   );
   lanterns.name = "Gate_Lanterns";
   scene.add(metal, lanterns);
+  return monument;
 }

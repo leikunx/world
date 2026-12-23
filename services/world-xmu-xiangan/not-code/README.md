@@ -18,7 +18,7 @@ bun run dev
 
 ## 全校扩建
 
-地点目录按中文名和楼号排列。点“查地点”可以检索 136 个目录地点和 5 个额外地标。选中后可换机位、指路、飞到附近或在此步行。新增区域与来源限制见[全校测绘记录](campus-survey.md)。地图的“图层”可打开等高距 5 米的地形着色。地图和漫游均显示估算地面海拔。
+地点目录按中文名和楼号排列。点“查地点”可以检索 137 个目录地点和 7 个额外地标。选中后可换机位、指路、飞到附近或在此步行。新增区域与来源限制见[全校测绘记录](campus-survey.md)。地图的“图层”可打开等高距 5 米的地形着色。地图和漫游均显示估算地面海拔。
 
 新构件默认使用 Sculta 0.4.7。将 models/bench.jsonl 复制到工作站临时目录，在该目录执行以下命令后检查四个部件及 GLB，再将确认过的文件放回 models。无需安装建模工具即可运行服务。
 
@@ -73,4 +73,4 @@ blender -b --factory-startup --python-exit-code 1 -P source-code/development-aut
 
 检查版按米制转换为 Blender 东、北、上坐标，保留独立集合、图书馆窗组实例和七个检查相机。它从校园 GLB 与运行时几何生成，原始 campus.blend 保持独立。工程内嵌南门牌匾、砖墙和浅色立面三张贴图，包含南门灯柱及核心区简化树冠。水面、树叶和地面材质尚未完全同步。楼高、植被与部分岸线均为估计。浏览器与 Blender 修改不会自动双向同步。
 
-[八处建筑研究模型与正交三视图](landmark-studies.md)独立于漫游场景，包含建模依据、精度说明和重建命令。
+[八处建筑研究模型与正交三视图](landmark-studies.md)保留为独立的 Blender 源工程。漫游、白模和沙盘使用由这两份工程导出的建筑和南门广场。可从[南门广场全景](https://world-xmu-xiangan.leikunx.com/sky_view?mode=sandsandbox&place=south-plaza)查看两侧水池、台阶和中轴线，或[步行到陈嘉庚铜像前](https://world-xmu-xiangan.leikunx.com/?place=statue)。

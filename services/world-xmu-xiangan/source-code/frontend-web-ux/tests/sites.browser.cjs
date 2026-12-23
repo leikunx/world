@@ -16,7 +16,7 @@ const assert = require("node:assert/strict");
       (process.env.XIANGAN_BASE_URL || "http://127.0.0.1:3023") + "/campus?mode=sandbox",
     );
     await page.waitForSelector("body[data-ready]");
-    assert.equal(await page.locator("#site option").count(), 137);
+    assert.equal(await page.locator("#site option").count(), 138);
     const readings = new Set();
     await page.click("#layers");
     await page.click("#contours");

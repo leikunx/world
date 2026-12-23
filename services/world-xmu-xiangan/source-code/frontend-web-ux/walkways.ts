@@ -45,7 +45,7 @@ export const corridors: Point[][] = [
     west,
     aerospace,
   ],
-  [gate, point(-53, 245), point(-36, 240), libraryEast],
+  [gate, point(-53, 245), point(-55, 204), point(-55, 168), libraryEast],
   // Cut across the open footpath south of the lake before the bridge.
   [libraryEast, point(1, 30), south],
   [lake, shore],

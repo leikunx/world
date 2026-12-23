@@ -1,10 +1,21 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import { brotliDecompressSync, gunzipSync } from "node:zlib";
 import sharp from "sharp";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { startBackend } from "../backend-service";
 import { hash, type Resource } from "./parts";
+
+// Blender is only required to update the exports. Check their provenance
+// here so an edited source cannot silently ship with a previous conversion.
+const { sources } = await Bun.file("models/landmarks.json").json();
+for (const file of ["xiang-an.blend", "xiang-an-white.blend"]) {
+  const digest = createHash("sha256")
+    .update(await readFile("models/" + file))
+    .digest("hex");
+  assert.equal(digest, sources[file], "Re-run source-code/blender/export_landmarks.py for " + file);
+}
 
 const root = "dist/client/";
 const listing = await readdir(root, { recursive: true, withFileTypes: true });
@@ -80,7 +91,7 @@ try {
     starts.map((m) => m[1]),
     manifest.find((r) => r.name === "campus.glb")!.urls,
   );
-  const required = new Set(["campus.glb", "bench.glb", "egret.glb", "lanyu.glb"]);
+  const required = new Set(["campus.glb", "bench.glb", "egret.glb", "lanyu.glb", "jiageng.glb"]);
   for (const source of await readdir("models/materials")) {
     if (!source.endsWith("_1k.jpg")) continue;
     const name = source.replace("_1k.jpg", ".webp");
@@ -111,6 +122,9 @@ try {
     assert(glb.equals(await readFile("models/" + item.name)), "Model mismatch " + key);
     const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(glb).buffer, "");
     assert(scene.children.length);
+    if (item.name === "jiageng.glb") {
+      assert(scene.getObjectByName("ChenJiageng"), "Missing South Plaza sculpture");
+    }
     if (item.name === "campus.glb") {
       for (const id of ["XA01", "XA02", "XA03", "XA04", "XA05", "XA07", "XA09", "XA13", "XA14"])
         assert(

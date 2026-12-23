@@ -142,7 +142,8 @@ export function coreTrees() {
     if (Math.abs(x + 50) > 69 && Math.abs(z - 249) > 10) trees.push([x, z, 6 + rnd() * 8]);
   }
   for (const side of [-1, 1])
-    for (let i = 0; i < 14; i++) trees.push([-50 + side * 39, 181 + i * 9, 9 + rnd() * 4]);
+    for (let i = 0; i < 14; i++)
+      trees.push([-50 + (181 + i * 9 - 310) * 0.105 + side * 45, 181 + i * 9, 9 + rnd() * 4]);
   for (const x of [464, 564])
     for (const z of [
       -394, -382, -370, -358, -346, -334, -322, -310, -262, -250, -238, -226, -214, -202, -190,

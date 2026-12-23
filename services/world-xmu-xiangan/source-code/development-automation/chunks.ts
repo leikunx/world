@@ -52,7 +52,8 @@ export function chunks(): GetManualChunk {
     if (/\/(GLTFLoader|BufferGeometryUtils)\.js$/.test(id)) return "gltf";
     if (/\/(elevation\.ts|sites\.json|copernicus\.json)$/.test(id)) return "survey";
     if (/\/(hill|south-axis|terrain|lakeside)\.ts$/.test(id)) return "landscape";
-    if (/\/(college|aiqiu|siyuan|natatorium|golf|library|entrance)\.ts$/.test(id))
+    if (id.endsWith("/models/landmarks.json")) return "studies";
+    if (/\/(college|study-plaza|aiqiu|siyuan|natatorium|golf|library|entrance)\.ts$/.test(id))
       return "landmarks";
     if (/\/(extension|lin-jican|stadium|courts)\.ts$/.test(id)) return "districts";
     return groups.get(id);

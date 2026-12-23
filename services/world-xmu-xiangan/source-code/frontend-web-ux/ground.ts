@@ -86,7 +86,7 @@ export function surface(model) {
       .find((o) => !o.object.name.startsWith("EastLintel") && o.object.material.name !== "fff9db");
     if (
       !hit ||
-      hit.object.name === "GateMarker" ||
+      hit.object.name.startsWith("GateMarker") ||
       hit.object.material.name === "51baba" ||
       hit.object.name.startsWith("BridgeRail")
     )
