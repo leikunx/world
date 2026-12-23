@@ -121,7 +121,7 @@ def building_shapes():
         if i in (560033609, 451482426):
             continue
         yield str(i), Polygon(coords).buffer(0)
-    for key in ("residencePlan", "staffPlan", "coastalHousing", "academics"):
+    for key in ("residencePlan", "shortWings", "staffPlan", "coastalHousing", "academics"):
         for i, p in enumerate(PLAN[key]):
             yield f"{key}-{i + 1}", box(*p[:5])
     for area in ("east-neighbors", "haiyun-neighbors"):
@@ -296,9 +296,10 @@ GATES = {
     "haibin": 11.8,
     "dongqu": 14.5,
     "haiyun": 10.5,
-    "apartments": 15.5,
-    "apartments-west": 17.5,
-    "north": 20.5,
+    # Relocated street gate. Match way 127162568 near the north entrance.
+    "apartments": 20.6,
+    "apartments-west": 18.5,
+    "north": 19.35,
     "hill": 70,
 }
 PONDS = {
@@ -369,6 +370,29 @@ def platforms():
     yield box(-461, -409, -0.3, 42, 32), 13.25
     yield box(-750, -340, 0, 46, 44), 7.5
     yield box(-975, -252, 0, 125, 73), 5.8
+    # Adjacent wings share a terrace. On the 4 m grid, keep the
+    # switchback and upper lane graded through the narrow gaps. Heights
+    # here are terrain constraints in the game, not survey benchmarks.
+    terraces = [
+        30.4, 31.5, 28.35, 29.1, 26.6, 24.6, 23.2, 22.65, 22.3, 23.5,
+        26.85, 25.85, 28.05, 27.15, 28.05, 24.5, 25.2, 20.3,
+    ]
+    wings = PLAN["residencePlan"] + PLAN["shortWings"]
+    levels = [terraces[n - 1] for n in PLAN["apartmentNumbers"]]
+    for lot, level in zip(
+        wings + PLAN["staffPlan"], levels + [26.5, 26, 25.2, 24.45, 23.8, 18.4], strict=True
+    ):
+        # Include the front steps and enough of the approach to interpolate
+        # the threshold over both orientations of the terrain triangles.
+        x, z, a, _, d = lot
+        v = d / 2 + 2
+        entry = box(x + v * math.sin(a), z + v * math.cos(a), a, 4, 4)
+        yield box(*lot).union(entry).buffer(4.5), level
+    # The inner stair towers and the street entrance have separate pads.
+    # The twin wings extend 14 m behind the front elevation.
+    hall = PLAN["apartmentHall"]
+    a = hall["yaw"]
+    yield box(hall["x"] - 7 * math.sin(a), hall["z"] - 7 * math.cos(a), a, 46, 24), 18.5
     for g in SITES["gates"]:
         yield (
             box(g["x"], g["z"], g["yaw"], g["width"] + 7, 19 if g["id"] != "danan" else 46),

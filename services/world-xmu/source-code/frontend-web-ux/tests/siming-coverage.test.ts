@@ -33,7 +33,9 @@ test("review changed OSM snapshots and check university counts and academic assi
 test("compare every reviewed Siming and OSM source key to its in-game destination", () => {
   verifyCoverage();
   const checks = fixtures();
-  expect(checks.filter((s) => s.kind === "roof")).toHaveLength(271);
+  expect(checks.filter((s) => s.kind === "roof" && s.key.startsWith("b"))).toHaveLength(271);
+  expect(checks.filter((s) => s.kind === "roof" && s.key.startsWith("D"))).toHaveLength(3);
+  expect(checks.filter((s) => s.kind === "roof" && /^haiyun-\d+$/.test(s.key))).toHaveLength(18);
   expect(checks.filter((s) => s.kind === "gate")).toHaveLength(9);
 });
 

@@ -18,6 +18,30 @@
     "source-code/frontend-web-ux/src/pages/home/perimeter.ts": "4a26c83cce1d1c26557f0b2cb06365908d0a3842b042b59e887cc2ebd302aed9"
   },
   "runtimeUpdate": {
+    "reason": "按校图、航片与历史街景核对住宅楼排和墙线。学生公寓位于东北，北区住宅在其西南。校图 392915 的临街入口与西侧双塔门厅分开。此处的统计和来源对应游戏，原始沙盘的 scope、sources、code、geometry 及旧更新记录保留备查。",
+    "dateUTC": "2026-12-23",
+    "reference": "not-code/residence-walls.md",
+    "export": "source-code/terrain/residence-survey.mjs",
+    "perimeterLinesSHA256": "1d2f00c17b4593129ea4ab5a0c9aea5ae241677ae4cdc31b337022a06f83551f",
+    "perimeterPlanSHA256": "ae931d82393908c458e4c6e0199c633b3604e4af6deb0de9f71e5edec7a0b79d",
+    "residenceLinesSHA256": "87080bdae8dac4b3919ad6db0d83c254405a85705525831a13d55a261be10b44",
+    "lingyun": {
+      "vertices": 61,
+      "builtLengthM": 2510.63
+    },
+    "wallRuns": 277,
+    "wallRunsLengthM": 10046.584,
+    "residentialRuns": 59,
+    "residentialLengthM": 2315.517,
+    "gardenRuns": 24,
+    "eastPlanSHA256": "4d231f2edb01f9fd4e4cf2d0f3512b9794cbdf7958d5b81e0b5f2c1807365668",
+    "residenceRoofsSHA256": "2532e7b1a14060b8c501a55d162602ccd6eb531ec7ee204ede365ec476ddc678",
+    "apartmentArea": "OSM 1587334090，北侧接运动场 1587334089，东侧临曾厝垵北路 127162568",
+    "northHousingArea": "OSM 1587393253，曾厝垵北二路 127162237 及南侧二期",
+    "perimeterChains": 14,
+    "gardenLengthM": 264.8
+  },
+  "runtimeUpdate20261222": {
     "reason": "凌云路西侧推算线绕过攀岩场后方山坡，避免穿过岩壁和场地。校图 390053 和俯视影像中的东岸花圃、棚房被旧推算墙截断，游戏围墙外移至棚房东侧。旧版凌云段推算线穿越思明高尔夫场地。游戏沿 OSM 152570613 外缘与 152570618 道路之间重新估绘，保留北侧门洞。其余校门、旧版建模数据和下方导出记录按原样存档。",
     "dateUTC": "2026-12-22",
     "perimeterLinesSHA256": "17439c0b8a3311acf907dccbdba71d92fa904a9cd77ffdd1ea1ff253a3a90d26",

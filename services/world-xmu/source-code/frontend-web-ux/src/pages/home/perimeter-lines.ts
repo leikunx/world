@@ -1,8 +1,37 @@
+import { apartmentStreet, bankTurn, streetBank } from "./residence-lines";
+import { westGate, northGate } from "./east-plan";
+
+// Tag the actual vertices. Both adjacent spans can cover an older save.
+// Reuse the same mark after splitting long spans at a gateway or a slope.
+const changes = new Set<[number, number]>();
+function moved(x: number, z: number): [number, number] {
+  const point: [number, number] = [x, z];
+  changes.add(point);
+  return point;
+}
+export function revisedSpan(a: [number, number], b: [number, number]) {
+  return changes.has(a) || changes.has(b);
+}
+
+function jamb(g: typeof northGate, u: number, v = 0) {
+  return moved(
+    g.x + u * Math.cos(g.yaw) + v * Math.sin(g.yaw),
+    g.z - u * Math.sin(g.yaw) + v * Math.cos(g.yaw),
+  );
+}
+
 // Game metres, east X / south Z. See data/survey/gates/perimeter.json.
 // Open chains meet at shared vertices. Teaching garden ends abut its two built-in walls.
 // OSM contributors, ODbL. Inferred alignments are approximate, including all hillside runs.
-export const perimeterLines: { name: string; points: [number, number][]; source: string }[] = [
+type District = "思明" | "海滨" | "海韵" | "教工区一期" | "教工区二期" | "学生公寓";
+export const perimeterLines: {
+  district: District;
+  name: string;
+  points: [number, number][];
+  source: string;
+}[] = [
   {
+    district: "思明",
     name: "思明西南段",
     source: "OSM 154986493、129281220，校图群贤至白城",
     points: [
@@ -79,6 +108,7 @@ export const perimeterLines: { name: string; points: [number, number][]; source:
     ],
   },
   {
+    district: "思明",
     name: "思明凌云段",
     source: "OSM 154986493、1240889779、152570613，校图凌云与水库山侧估线",
     points: [
@@ -117,16 +147,20 @@ export const perimeterLines: { name: string; points: [number, number][]; source:
       [-281, -788],
       [-277, -743],
       [-256.8, -727.576],
+      // The earlier estimate passed through the north terraces above
+      // Lingyun 9–10. Stay in the forest behind the visible roof rows.
       [-267, -688],
-      [-297, -647],
-      [-315, -627],
-      [-346.0, -617.5],
-      [-345.2, -597.0],
-      [-383.3, -594.2],
+      moved(-286, -668),
+      moved(-311, -657),
+      moved(-340, -648),
+      moved(-363, -635),
+      moved(-391, -627),
       [-414.7, -635.3],
       [-422.3, -689.0],
       [-433.8, -744.7],
-      [-584.4, -804.0],
+      moved(-487, -775),
+      moved(-537, -798),
+      [-584.4, -804],
       [-659.5, -811.5],
       [-688.5, -786.6],
       [-761.3, -625.4],
@@ -150,6 +184,7 @@ export const perimeterLines: { name: string; points: [number, number][]; source:
     ],
   },
   {
+    district: "海滨",
     name: "海滨与东区南段",
     source: "OSM 1585404111、1574868129，海滨及东区校门，名仕御园 1355171984",
     points: [
@@ -176,6 +211,7 @@ export const perimeterLines: { name: string; points: [number, number][]; source:
     ],
   },
   {
+    district: "海滨",
     name: "海滨北段",
     source: "OSM 1585404111、127162282，凌云隧道外侧估线",
     points: [
@@ -198,6 +234,7 @@ export const perimeterLines: { name: string; points: [number, number][]; source:
     ],
   },
   {
+    district: "海韵",
     name: "海韵教学园南段",
     source: "OSM 1574868130 西南界，接已有门廊侧墙",
     points: [
@@ -213,6 +250,7 @@ export const perimeterLines: { name: string; points: [number, number][]; source:
     ],
   },
   {
+    district: "海韵",
     name: "海韵教学园北段",
     source: "OSM 1574868130、479151595 及北侧航片新楼估线",
     points: [
@@ -226,121 +264,148 @@ export const perimeterLines: { name: string; points: [number, number][]; source:
       [716, 185],
     ],
   },
+  // Looking uphill from the tunnel, the stone gate is on the left.
+  // The residential compound across the street has a separate frontage.
   {
-    name: "学生公寓西南段",
-    source: "OSM 1587393253、1080160243，按住宿楼、广场与双门定位",
+    district: "教工区一期",
+    name: "海韵北区住宅",
+    source: "2017 曾厝垵北二路街景及北区正门照片，背坡按 OSM 1587393253 和航片估绘",
     points: [
-      [1004, -505],
-      [917, -487],
-      [843, -476],
-      [784, -455],
-      [743, -448],
-      [707, -393],
-      [701, -348],
-      [754, -315],
-      [798, -277],
-      [804, -241],
-      [821, -224],
-      [845, -214],
-      [849.95, -204.96],
-      [862.05, -189.04],
-      [847, -184],
-      [841, -179],
-      [836, -169],
-      [836, -151],
-      [918, -149],
-      [930, -133],
-      [952, -123],
-      [987, -97],
-      [1011, -107],
-      [1032, -111],
-      [1047, -118],
-      [1057, -124],
-      [1068, -136],
-      [1087, -150],
-      [1095.31, -154.82],
-      [1126.69, -121.18],
-      // The end wall of block 17 closes this court. Leave the entire
-      // forecourt open from the twin towers to the street.
-      [1128, -114],
-      [1121, -101],
-      [1117.62, -94.42],
+      moved(849.95, -204.96),
+      moved(836, -201.4),
+      moved(830, -202),
+      moved(816, -206),
+      moved(817, -228),
+      moved(813, -258),
+      moved(802, -293),
+      moved(789, -348),
+      moved(783, -385),
+      moved(796, -435),
+      moved(866, -446),
+      moved(891, -422),
+      moved(913, -397),
+      moved(949, -352),
+      moved(965, -313),
+      moved(966, -302),
+      jamb(northGate, 12.21),
+      jamb(northGate, -12.21),
+      moved(858, -217),
+      moved(849.95, -204.96),
     ],
   },
   {
-    name: "学生公寓南院",
-    source: "OSM 1080160243，沿公寓 17 号楼西侧山墙接至南院",
+    district: "教工区二期",
+    name: "海韵二期南缘",
+    source: "住宅区南院，2021 街景与 OSM 479151628 道路北缘",
     points: [
-      [1062.33, -105.66],
-      [1056, -108],
-      [1051, -94],
-      [1097, -69],
-      [1122, -57],
+      moved(862.05, -189.04),
+      moved(847, -184),
+      moved(841, -179),
+      moved(836, -169),
+      moved(836, -151),
+      moved(918, -149),
+      moved(930, -133),
+      moved(952, -123),
+      moved(987, -97),
+      moved(1011, -107),
+      moved(1032, -111),
+      moved(1047, -118),
+      moved(1057, -124),
+      moved(1068, -136),
+      moved(1087, -150),
+      moved(1095.31, -154.82),
+      moved(1107, -163.1),
+      moved(1127, -177.8),
+      moved(1136.6, -185.3),
     ],
   },
   {
+    district: "教工区二期",
+    name: "海韵二期沿街",
+    source: "2017 曾厝垵北二路沿街石座铁栏与住宅车道，西南段估绘",
+    points: [
+      moved(1136.6, -185.3),
+      moved(1117, -202),
+      moved(1080, -237),
+      moved(1043, -271),
+      moved(1026, -283),
+      moved(1005, -287),
+      moved(991, -284),
+      moved(963, -263),
+      moved(916, -228),
+      moved(878, -199),
+      moved(862.05, -189.04),
+    ],
+  },
+  // Keep the entire approach to OSM 127162568 clear between the
+  // university marker and the shopfront on the uphill side of the bend.
+  {
+    district: "学生公寓",
     name: "学生公寓东段",
-    source: "OSM 1080160243、127162568 东侧道路及住宿楼估线",
+    source: "校图 392915，2021 曾厝垵北路街景、OSM 127162568 西侧树带",
+    points: apartmentStreet,
+  },
+  {
+    district: "学生公寓",
+    name: "学生公寓与运动场",
+    source: "校方示意图、OSM 1587334090、运动场与航片屋顶，树下及沿山墙线估绘",
     points: [
-      [1122, -57],
-      [1145, -77],
-      [1144, -124],
-      [1158, -154],
-      [1170, -189],
-      [1186, -214],
-      [1229, -231],
-      [1239, -290],
-      [1216, -314],
-      [1225, -342],
-      [1209, -364],
-      [1192, -392],
-      [1181, -400],
+      moved(1188, -395),
+      moved(1194, -393),
+      moved(1200, -383),
+      moved(1225, -398),
+      moved(1265, -421),
+      moved(1291, -441),
+      moved(1356, -514),
+      moved(1370.5, -521.8),
+      moved(1417.4, -580.93),
+      moved(1321.73, -681.22),
+      moved(1263.76, -742),
+      moved(1198.05, -810.89),
+      moved(1138.4, -756.4),
+      moved(1145.7, -741.4),
+      moved(1103, -714),
+      moved(1074, -685),
+      moved(1070, -639),
+      moved(985, -595),
+      moved(966, -590),
+      moved(950, -559),
+      moved(919, -530),
+      moved(922, -504),
+      moved(973, -449),
+      moved(1017, -402),
+      moved(1029, -365),
+      moved(1025, -315),
+      moved(...bankTurn),
     ],
   },
   {
-    name: "海韵教工住宅",
-    source: "OSM 1587334090，按六栋教工楼和运动场外缘调整",
-    points: [
-      [1004, -505],
-      [977, -535],
-      [993, -595],
-      [1070, -639],
-      [1080, -659.7],
-      [1121, -688],
-      [1103, -714],
-      [1145.7, -741.4],
-      // Keep the internal road open. The old inferred diagonal cut
-      // through both the ball diamond and the basketball courts.
-      [1138.4, -756.4],
-      [1198.05, -810.89],
-      [1263.76, -742],
-      [1321.73, -681.22],
-      [1417.4, -580.93],
-      [1370.5, -521.8],
-      [1347, -539],
-      [1291, -447],
-      [1265, -431],
-      [1234, -413],
-      [1201, -389],
-      [1178.29, -421.42],
-      [1156.71, -408.78],
-      [1128, -415],
-      [1095, -418],
-      [1055, -457],
-      [1037, -496],
-      [1004, -505],
-    ],
+    district: "学生公寓",
+    name: streetBank,
+    source: "2017 曾厝垵北二路弯道两向街景中的斜砌石坡，按 OSM 127162237 北侧估绘，端点与归属待核",
+    points: [moved(...bankTurn), moved(1055, -281), moved(1068.1, -267.9)],
+  },
+  // Separate the reading-room opening from the stone-framed west gate.
+  // The twin-stair portal stands inside this frontage.
+  {
+    district: "学生公寓",
+    name: "学生公寓分馆路口",
+    source: "2017 曾厝垵北二路沿街铁栏，分馆前院与南侧门柱之间",
+    points: [moved(1078.4, -260.2), jamb(westGate, -8.9)],
   },
   {
-    name: "海韵北区东侧连接",
-    source: "OSM 127162568，北区门与公寓区之间估线",
-    points: [
-      [1178.29, -421.42],
-      [1181, -411],
-      [1181, -400],
-    ],
+    district: "学生公寓",
+    name: "学生公寓南院",
+    source: "校图 390034 南侧沿街树带及 2017 路口石柱铁栏，东南转角估绘",
+    points: [jamb(westGate, 8.9), moved(1139, -207), moved(1146, -209), apartmentStreet[0]!],
   },
 ];
+
+// Close the short gaps only for region queries. The two staff phases
+// are disjoint, so never join them across the road.
+export function districtRing(name: District) {
+  return perimeterLines.filter((line) => line.district === name).flatMap((line) => line.points);
+}
 
 // Extra access points keep mapped service roads and paths usable. These
 // are layout estimates and are not names of confirmed university gates.
@@ -352,12 +417,8 @@ export const perimeterAccess: {
   width: number;
 }[] = [
   { name: "后山步道", x: -262.48, z: -705.54, yaw: -1.82304, width: 3.4 },
-  { name: "公寓东南路", x: 1162.53, z: -167.22, yaw: 1.2405, width: 13 },
   { name: "大学路支路", x: -926.45, z: 106.97, yaw: -0.3565, width: 7.8 },
   { name: "白城沿街步道", x: -302.32, z: 150.15, yaw: -1.40815, width: 3.6 },
-  { name: "公寓东北路", x: 1205.41, z: -369.9, yaw: 2.11645, width: 12 },
-  { name: "公寓东路", x: 1236.27, z: -273.89, yaw: 1.4029, width: 10.5 },
-  { name: "公寓西南步道", x: 840.14, z: -177.29, yaw: -2.03444, width: 6 },
-  { name: "公寓西北步道", x: 841.16, z: -215.6, yaw: -0.39479, width: 6 },
-  { name: "教工区内部步道", x: 1047.34, z: -473.61, yaw: -1.13839, width: 6 },
+  { name: "海韵北区西侧步道", x: 842.975, z: -203.18, yaw: Math.atan2(3.56, 13.95), width: 8.8 },
+  { name: "海韵二期车道", x: 972.90161, z: -270.42621, yaw: Math.atan2(21, 28), width: 11.2 },
 ];

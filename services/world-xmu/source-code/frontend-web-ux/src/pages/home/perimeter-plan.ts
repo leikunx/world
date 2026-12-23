@@ -1,0 +1,107 @@
+import type { Outline } from "./geography";
+import { streetBank } from "./residence-lines";
+import { gates } from "./gates";
+import { perimeterLines, perimeterAccess, revisedSpan } from "./perimeter-lines";
+
+type Interval = [number, number];
+// Distances from the gate centre to the outside faces of the built jambs,
+// booths or wing walls, in the gate's local -u and +u directions. The map's
+// nominal frontage includes aprons and cannot be used as a clear opening.
+const edges: Record<string, [number, number]> = {
+  danan: [27, 27],
+  qunxian: [13.52, 13.52],
+  south: [21.26, 21.26],
+  daxue: [5.77, 3.77],
+  baicheng: [16.23, 16.23],
+  haibin: [12.62, 12.62],
+  dongqu: [8.385, 6.62],
+  apartments: [9.5, 9.5],
+  "apartments-west": [8.9, 8.9],
+  north: [12.21, 12.21],
+  hill: [6.02, 6.02],
+};
+// Haiyun already supplies two long walls whose endpoints are in perimeterLines.
+const openings = [
+  ...gates
+    .filter((g) => g.id !== "haiyun")
+    .map((g) => {
+      const [left, right] = edges[g.id]!;
+      return { ...g, left, right };
+    }),
+  ...perimeterAccess.map((g) => ({ ...g, left: g.width / 2 - 0.17, right: g.width / 2 - 0.17 })),
+];
+// Only cut the actual frontage. A radius cut would also remove the return
+// walls near the apartment gates, opening unintended gaps around the bends.
+function spans(x: number, z: number, dx: number, dz: number, L: number) {
+  let segments: Interval[] = [[0, L]];
+  for (const g of openings) {
+    const u = (g.x - x) * dx + (g.z - z) * dz,
+      v = (g.z - z) * dx - (g.x - x) * dz;
+    const alignment = dx * Math.cos(g.yaw) - dz * Math.sin(g.yaw);
+    if (Math.abs(v) > 0.02 || Math.abs(alignment) < 0.999) continue;
+    const start = u - (alignment > 0 ? g.left : g.right) + 0.045,
+      end = u + (alignment > 0 ? g.right : g.left) - 0.045;
+    if (end < 0 || start > L) continue;
+    const next: Interval[] = [];
+    for (const [a, b] of segments) {
+      if (start > a + 0.09) next.push([a, Math.min(b, start)]);
+      if (end < b - 0.09) next.push([Math.max(a, end), b]);
+    }
+    segments = next;
+  }
+  return segments;
+}
+export interface WallRun {
+  name: string;
+  x: number;
+  z: number;
+  length: number;
+  revised: boolean;
+  yaw: number;
+}
+// Both the wall builder and the offline GIS use these finishes. They refer
+// to the simulation, including areas where trees conceal the actual base.
+export function perimeterFinish({ name, x, z }: Pick<WallRun, "name" | "x" | "z">) {
+  if (name === streetBank) return "bank";
+  if (name === "学生公寓东段" || name === "海韵二期南缘") return "street";
+  if (
+    name === "海韵二期沿街" ||
+    name === "学生公寓南院" ||
+    name === "学生公寓分馆路口" ||
+    (name === "海韵北区住宅" && z > -0.78 * (x - 902) - 259)
+  )
+    return "dark";
+  if (/海韵教学|学生公寓与运动场/.test(name)) return "red";
+  if (name === "海滨与东区南段" && x > 529 && x < 557 && z > 380) return "coast";
+  return "light";
+}
+export function clippedRuns(retainingEdge?: Outline) {
+  const result: WallRun[] = [];
+  for (const line of perimeterLines) {
+    const { name } = line;
+    const seam =
+      retainingEdge && name === "思明西南段"
+        ? line.points.findIndex(([x, z]) => x === -192 && z === 185)
+        : -1;
+    const points = seam < 0 ? line.points : [...line.points.slice(0, seam + 1), ...retainingEdge!];
+    for (let k = 1; k < points.length; k++) {
+      const [x, z] = points[k - 1]!,
+        [u, v] = points[k]!,
+        L = Math.hypot(u - x, v - z);
+      if (L < 0.09) continue;
+      const dx = (u - x) / L,
+        dz = (v - z) / L;
+      for (const [a, b] of spans(x, z, dx, dz, L)) {
+        result.push({
+          name,
+          x: x + (dx * (a + b)) / 2,
+          z: z + (dz * (a + b)) / 2,
+          length: b - a,
+          revised: revisedSpan(points[k - 1]!, points[k]!),
+          yaw: Math.atan2(-dz, dx),
+        });
+      }
+    }
+  }
+  return result;
+}

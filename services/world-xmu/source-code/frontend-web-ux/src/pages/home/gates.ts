@@ -1,4 +1,4 @@
-import { teachingGate } from "./east-plan";
+import { westGate, northGate, teachingGate, apartmentGate } from "./east-plan";
 
 // Metres east/south, yaw is the outward +Z axis of the threshold.
 // Keep the campus map's 南门 and 大南门 distinct. See data/survey/gates.
@@ -114,36 +114,30 @@ export const gates: Gate[] = [
     name: "学生公寓主入口",
     aliases: ["厦大学生公寓", "海韵公寓"],
     area: "海韵 · 学生公寓",
-    x: 1111,
-    z: -138,
-    yaw: -0.82,
-    width: 46,
-    height: 16.3,
-    note: "住宿区双塔门厅，入口的位置与进深按校图和照片估算。",
+    ...apartmentGate,
+    width: 19,
+    height: 3.6,
+    note: "沿曾厝垵北路弯道进入学生公寓。门线参考校图与街景，门房尺寸和院内双塔门厅位置为估算。",
   },
   {
     id: "apartments-west",
     name: "学生公寓西门",
     aliases: ["公寓西门"],
     area: "海韵 · 学生公寓",
-    x: 856,
-    z: -197,
-    yaw: 0.65 - Math.PI / 2,
+    ...westGate,
     width: 20,
     height: 3.5,
-    note: "靠芙蓉隧道东口的住宿区通道。位置、门墩与遮阳棚均为估算。",
+    note: "从芙蓉隧道东口沿街上坡，过分馆后是公寓院落。门线参照沿街铁栏与石柱，门名、尺寸和雨棚按资料估绘。",
   },
   {
     id: "north",
     name: "海韵北区门",
     aliases: ["海韵北区", "教工住宿区门"],
     area: "海韵 · 教工住宅",
-    x: 1167.5,
-    z: -415.1,
-    yaw: 0.53,
+    ...northGate,
     width: 25,
     height: 3.9,
-    note: "教工住宅区的拱形铁门，门柱与两侧小门按照片估算。落点按住宅区道路推定。",
+    note: "从芙蓉隧道东口沿街上坡，左侧是海韵北区的拱形铁门。门线参照街景，门柱尺寸按照片估算。",
   },
   {
     id: "hill",

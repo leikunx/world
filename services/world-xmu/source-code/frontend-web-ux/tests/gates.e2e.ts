@@ -1,6 +1,7 @@
 import { seedSave, stored } from "./local-progress";
 import { expect, test } from "@playwright/test";
 import { writeFile } from "node:fs/promises";
+import { apartmentHall } from "../src/pages/home/east-plan";
 import { gatePoint, gates } from "../src/pages/home/gates";
 import { Game } from "../src/pages/home/game";
 
@@ -102,7 +103,7 @@ test("每处校门三机位可切换，浏览保留存档并可从门外步行�
   expect(errors).toEqual([]);
 });
 
-test("从双塔前坪走入学生公寓并原路返回，公交场站和软件园可下地步行", async ({ page }, info) => {
+test("从东侧大门走入学生公寓并原路返回，公交场站和软件园可下地步行", async ({ page }, info) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const gate = gates.find((g) => g.id === "apartments")!;
@@ -128,6 +129,26 @@ test("从双塔前坪走入学生公寓并原路返回，公交场站和软件�
     return { ...g.player };
   }, stops);
   expect(Math.hypot(end.x - stops[2]!.x, end.z - stops[2]!.z)).toBeLessThan(0.12);
+  // The separate twin-stair hall still has a walkable passage. Exercise
+  // it independently of the gate, in both directions.
+  const hall = { ...gate, ...apartmentHall };
+  const court = [15, -17, 15].map((v) => gatePoint(hall, 0, v));
+  const clear = await page.evaluate((route) => {
+    const g = window.game;
+    if (!g.walkTo(route[0]!, 0)) return false;
+    g.view = 0;
+    for (const { x, z } of route) {
+      for (let i = 0; i < 840; i++) {
+        const dx = x - g.player.x,
+          dz = z - g.player.z;
+        if (Math.hypot(dx, dz) < 0.1) break;
+        g.tick(1 / 60, dx, -dz, false, false);
+      }
+      if (Math.hypot(x - g.player.x, z - g.player.z) > 0.12) return false;
+    }
+    return true;
+  }, court);
+  expect(clear).toBe(true);
   for (const [place, x, z] of [
     ["大南校门公交场站", -774.268, -555.198],
     ["厦门软件园一期", 979, 477],

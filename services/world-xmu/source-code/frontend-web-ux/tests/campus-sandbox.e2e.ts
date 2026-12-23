@@ -2,8 +2,9 @@ import { expect, test } from "@playwright/test";
 import layout from "../../../data/osm/white-layout.json" with { type: "json" };
 import {
   academics,
-  masterResidences as residencePlan,
-  masterStaff as staffPlan,
+  apartmentWings,
+  apartmentNumbers,
+  staffPlan,
   type Block,
 } from "../src/pages/home/east-plan";
 import registry from "../src/pages/home/reference-views.json" with { type: "json" };
@@ -35,7 +36,7 @@ test("Haiyun picks identify each estimated block without altering white-model ID
     );
   }
   for (const [plan, title, place] of [
-    [residencePlan, "海韵学生公寓", "海韵学生住宿楼群"],
+    [apartmentWings, "海韵学生公寓", "海韵学生住宿楼群"],
     [staffPlan, "海韵北区教工住宅", "海韵北区教工住宅"],
     [academics, "海韵园教学实验楼", "海韵园一期教学与实验楼群"],
   ] as const) {
@@ -43,7 +44,16 @@ test("Haiyun picks identify each estimated block without altering white-model ID
       await pick(block);
       await expect(page.locator("#name")).toHaveText(title);
       await expect(page.locator("#serial")).toHaveText(
-        "第 " + (i + 1) + " 栋 / 共 " + plan.length + " 栋",
+        plan === apartmentWings
+          ? apartmentNumbers[i] +
+              " 号楼" +
+              ([11, 12, 15, 18].includes(apartmentNumbers[i]!)
+                ? ""
+                : block[2] < Math.PI
+                  ? " · 北翼"
+                  : " · 南翼") +
+              "（估绘）"
+          : "第 " + (i + 1) + " 栋 / 共 " + plan.length + " 栋",
       );
       await expect(page.locator("#dimensions")).toHaveText(block[3] + " × " + block[4] + " 米");
     }
@@ -53,14 +63,14 @@ test("Haiyun picks identify each estimated block without altering white-model ID
     await expect(page.locator("#estimate")).toContainText("校园示意图");
   }
   // The end of this rotated wing is outside its unrotated rectangle.
-  await pick(residencePlan[0]!, 0.4);
-  await expect(page.locator("#serial")).toHaveText("第 1 栋 / 共 17 栋");
+  await pick(apartmentWings[0]!, 0.4);
+  await expect(page.locator("#serial")).toHaveText("6 号楼 · 南翼（估绘）");
   await page.locator("#focus").click();
   await page.screenshot({ path: info.outputPath("haiyun-selection.png") });
   await page.locator("#white").click();
   await expect(page.locator("#detail")).toBeHidden();
   await page.locator("#plan").click();
-  await pick(residencePlan[0]!);
+  await pick(apartmentWings[0]!);
   await expect(page.locator("#detail")).toBeHidden();
   await pick(academics[0]!);
   await expect(page.locator("#osm")).toHaveText("451482426");

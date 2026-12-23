@@ -1,0 +1,222 @@
+import { apartmentGate } from "./east-plan";
+import { distantShapes } from "./detail-shapes";
+import { residenceWalls } from "./residence-walls";
+import { BoxGeometry } from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import type { Campus } from "./campus";
+import { perimeterFinish, type WallRun } from "./perimeter-plan";
+import { perimeterAccess } from "./perimeter-lines";
+
+// One reusable iron panel in the Blender schedule. The origin is the centre
+// of the course, +x runs along it. Feet and posts are independent masonry.
+const rails = mergeGeometries([
+  ...Array.from({ length: 15 }, (_, i) =>
+    new BoxGeometry(0.011, 1.37, 0.048).translate((i - 7) / 15, 0, 0),
+  ),
+  ...[-0.53, 0.37, 0.56].map((y) => new BoxGeometry(1, 0.06, 0.079).translate(0, y, 0)),
+]);
+// The two horizontal courses keep the boundary readable after the thin
+// vertical balusters subtend a fraction of a pixel.
+distantShapes.set(
+  rails,
+  mergeGeometries([-0.53, 0.53].map((y) => new BoxGeometry(1, 0.115, 0.079).translate(0, y, 0))),
+);
+export type WallPen = Pick<
+  Campus,
+  | "ox"
+  | "oz"
+  | "axis"
+  | "place"
+  | "project"
+  | "add"
+  | "box"
+  | "support"
+  | "solid"
+  | "base"
+  | "lot"
+  | "rooftop"
+>;
+export type Elevation = (x: number, z: number) => number;
+
+// The game and color viewer use different terrain grids. Draw one set of
+// walls on the supplied surface. Blender still records its own lot names.
+export function drawWalls(c: WallPen, runs: WallRun[], terrainHeight: Elevation, record = false) {
+  const base = c.base;
+  for (const { x, z, length, yaw, name, revised } of runs) {
+    c.lot = record ? "外围墙 · " + name : "";
+    c.place(x, z, yaw);
+    const at = (u: number) => terrainHeight(x + u * Math.cos(yaw), z - u * Math.sin(yaw));
+    // The two new public street frontages have slim dark rails. The
+    // V-sided stone base at the Haibin East entrance follows the bank.
+    const finish = perimeterFinish({ name, x, z });
+    if (finish === "bank") {
+      const dx = (Math.cos(yaw) * length) / 2,
+        dz = (-Math.sin(yaw) * length) / 2;
+      residenceWalls(c, terrainHeight, [
+        [
+          name,
+          "bank",
+          [
+            [x - dx, z - dz],
+            [x + dx, z + dz],
+          ],
+        ],
+      ]);
+      continue;
+    }
+    const street = finish === "street";
+    const changed = street || revised;
+    const red = finish === "red",
+      dark = finish === "dark",
+      eastBank = finish === "coast";
+    const sill = eastBank ? 1.26 : street ? 0.25 : dark ? 0.36 : 0.66;
+    const stone = red
+        ? "#ae6551"
+        : eastBank
+          ? "#978975"
+          : street
+            ? "#a9aaa3"
+            : dark
+              ? "#888b86"
+              : "#baac96",
+      coping = red ? "#f1e8da" : "#ded4c2";
+    // Place individual stepped panels on the same terrain triangles as the player.
+    function panel(a: number, b: number, first: boolean) {
+      const p = at(a),
+        q = at(b),
+        mid = (a + b) * 0.5,
+        r = at(mid);
+      const low = Math.min(p, q, r),
+        high = Math.max(p, q, r),
+        width = b - a;
+      if (high - low > 0.54 && width > 1.15) {
+        panel(a, mid, first);
+        panel(mid, b, false);
+        return;
+      }
+      c.base = high;
+      c.solid(mid, 0, width + 0.045, 0.43, 2.34, changed);
+      const foot = low - high - 0.32;
+      c.support(mid, (foot + sill) * 0.5, 0, width + 0.028, sill - foot, 0.38, stone);
+      c.box(mid, sill + 0.03, 0, width + 0.036, 0.114, 0.46, coping);
+      const bottom = sill + 0.065;
+      c.add(rails, mid, (bottom + 2.095) / 2, 0, width, (2.095 - bottom) / 1.37, 1, "#344343");
+      for (const u of first ? [a, b] : [b]) {
+        if (street || dark) {
+          c.support(u, (foot + 2.14) / 2, 0, 0.105, 2.14 - foot, 0.105, "#344343");
+          c.box(u, 2.19, 0, 0.16, 0.102, 0.16, "#435552");
+          continue;
+        }
+        c.support(u, (foot + 2.17) * 0.5, 0, 0.425, 2.17 - foot, 0.46, stone);
+        c.box(u, 2.23, 0, 0.524, 0.15, 0.565, coping);
+        c.box(u, 2.34, 0, 0.41, 0.083, 0.445, coping);
+      }
+    }
+    const count = Math.ceil(length / 4.35);
+    for (let j = 0; j < count; j++)
+      panel((j / count - 0.5) * length, ((j + 1) / count - 0.5) * length, !j);
+  }
+  c.lot = record ? "外围墙 · 支路门禁" : "";
+  for (const g of perimeterAccess) {
+    c.place(g.x, g.z, g.yaw);
+    for (const s of [-1, 1]) {
+      const u = s * (g.width / 2 - 0.39);
+      const p = c.project(u, 0);
+      c.base = terrainHeight(p.x, p.z);
+      c.support(u, 0.64, 0, 0.39, 1.28, 0.52, "#374649");
+      c.box(u, 1.09, 0, 0.41, 0.125, 0.53, "#e7c365");
+      c.solid(u, 0, 0.45, 0.54, 1.34, g.name.startsWith("海韵"));
+      if (g.width >= 7)
+        for (let j = 0; j < 9; j++)
+          c.box(
+            u - s * 0.049 * j,
+            1.35 + j * 0.311,
+            -0.27,
+            0.102,
+            0.32,
+            0.104,
+            j % 2 ? "#d04c3f" : "#faf6ea",
+            0,
+            s * 0.155,
+          );
+    }
+  }
+  c.lot = "";
+  if (!record) {
+    apartmentEntrance(c, terrainHeight);
+    residenceWalls(c, terrainHeight);
+  }
+  c.base = base;
+  c.place();
+}
+
+// The street panorama at the east bend shows a low, light gatehouse
+// beneath the canopy. The twin stairs are a separate interior elevation.
+function apartmentEntrance(c: WallPen, ground: Elevation) {
+  const { x, z, yaw } = apartmentGate;
+  c.place(x, z, yaw);
+  const floor = ground(x, z);
+  const white = "#eeeae1",
+    stone = "#c8bdab",
+    steel = "#39464a",
+    glass = "#4e6972";
+  function at(u: number, v = 0) {
+    const p = c.project(u, v);
+    return ground(p.x, p.z);
+  }
+  const post = (u: number, large: boolean) => {
+    const w = large ? 0.88 : 0.47,
+      h = large ? 3.03 : 2.34;
+    c.base = at(u);
+    c.support(u, h / 2, 0, w, h, w, stone);
+    c.box(u, 0.22, 0, w + 0.12, 0.44, w + 0.12, "#958c7c");
+    c.box(u, h, 0, w + 0.17, 0.15, w + 0.17, white);
+    c.box(u, h + 0.12, 0, w - 0.06, 0.105, w - 0.06, "#a99886");
+    c.solid(u, 0, w + 0.12, w + 0.12, h + 0.2, true);
+  };
+  for (const u of [-9.5, -4.65, 4.65, 9.5]) post(u, Math.abs(u) < 5);
+  c.base = Math.max(at(4.65), at(9.5));
+  c.support(7.075, 0.22, 0, 4.85, 0.45, 0.41, stone);
+  c.box(7.075, 0.48, 0, 4.85, 0.103, 0.54, white);
+  c.add(rails, 7.075, 1.27, 0, 4.35, 1.04, 1, steel);
+  c.solid(7.075, 0, 4.85, 0.47, 2.04, true);
+  const u = -7.075,
+    v = -1.65;
+  c.base = Math.max(at(u), at(u, -3.6));
+  c.support(u, 0.51, v, 4.1, 1.04, 3.92, white);
+  c.box(u, 0.145, v, 4.24, 0.29, 4.06, "#877f72");
+  c.box(u, 1.84, v, 3.97, 1.63, 3.79, glass);
+  for (const s of [-1, 1]) {
+    for (let i = -2; i <= 2; i++) {
+      const frame = Math.abs(i) === 2 ? 0.195 : 0.058;
+      c.box(u + i * 0.983, 1.85, v + s * 1.913, frame, 1.69, 0.12, white);
+      c.box(u + s * 1.993, 1.85, v + i * 0.936, 0.12, 1.69, frame, white);
+    }
+    c.box(u, 2.36, v + s * 1.925, 4.07, 0.068, 0.078, white);
+    c.box(u + s * 2, 2.36, v, 0.078, 0.068, 3.96, white);
+  }
+  c.box(u, 2.78, v, 4.22, 0.32, 4.08, white);
+  c.box(u, 3.02, v + 0.18, 4.81, 0.185, 4.84, steel);
+  // Only the flat, load-bearing roof is a landing. Rails, posts and
+  // folding gates must never produce an invisible floor in the lane.
+  const previous = c.rooftop;
+  c.rooftop = true;
+  c.box(u, 3.19, v + 0.18, 4.89, 0.23, 4.91, white);
+  c.rooftop = previous;
+  c.solid(u, v, 4.16, 4.01, 3.24, true);
+  c.base = floor;
+  for (const s of [-1, 1]) {
+    // Park both concertina leaves at the sides of the simulated opening.
+    const x = s * 3.74;
+    for (let i = 0; i < 5; i++) {
+      const a = x + s * (i - 2) * 0.185;
+      c.box(a, 0.685, 0, 0.082, 1.28, 0.26, "#a2a9a3");
+      c.box(a, 1.35, 0, 0.095, 0.085, 0.29, steel);
+      if (i < 4)
+        for (const d of [-1, 1])
+          c.box(a + 0.0925 * s, 0.71, 0.16, 0.045, 1.05, 0.049, steel, 0, d * 0.18);
+    }
+    c.support(x, 0.08, 0, 0.93, 0.16, 0.42, steel);
+    c.solid(x, 0, 0.96, 0.45, 1.4, true);
+  }
+}

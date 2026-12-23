@@ -1,5 +1,5 @@
 import * as T from "three";
-import { furongHouses, gardenGates } from "./furong-plan";
+import { furongHouses, gardenRail } from "./furong-plan";
 import { type Campus, disk, post, round } from "./campus";
 import { windowBay } from "./living-kit";
 import { canopy } from "./plants";
@@ -101,16 +101,8 @@ function cypress(c: Campus, x: number, z: number, h: number) {
 
 // Charcoal iron fence with a planted strip in front of each open arcade.
 function arcadeGarden(c: Campus, hall: number, s: number, length: number, f: number) {
-  const start = 5.66;
-  const end = start + length - 0.36;
-  const z = f + (hall < 3 ? 0.75 : 1.48);
-  const [entry, exit] = gardenGates(length * 2 + 33);
-  // The rail, its collision and the hedge all stop at the same two gates.
-  for (const [lo, hi] of [
-    [start, entry - 1.46],
-    [entry + 1.46, exit - 1.46],
-    [exit + 1.46, end],
-  ] as const) {
+  const { entry, exit, z, spans } = gardenRail(hall, length * 2 + 33, f);
+  for (const [lo, hi] of spans) {
     const width = hi - lo;
     const x = (s * (lo + hi)) / 2;
     c.solid(x, z, width, 0.098, 1.27);

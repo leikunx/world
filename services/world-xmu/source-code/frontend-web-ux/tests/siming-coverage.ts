@@ -124,6 +124,20 @@ export function verifyCoverage(
   for (const [k, [mode]] of Object.entries(plan.additional)) {
     const p = requireSite(k, k);
     if (
+      mode === "roof" &&
+      /^haiyun-(?:[1-9]|1[0-8])$/.test(k) &&
+      p.origin?.label === "公寓区估绘"
+    ) {
+      label(k, p, p.name);
+      continue;
+    }
+    if (mode === "roof" && /^D0[123]$/.test(k) && p.origin?.label === "OSM") {
+      const [, x, z] = plan.additional[k]!;
+      if (x !== p.x || z !== p.z) throw Error(k + " shifted dormitory");
+      label(k, p, p.name);
+      continue;
+    }
+    if (
       (!p.origin && mode !== "dock") ||
       !p.view ||
       !["ground", "dock", "garden"].includes(String(mode))

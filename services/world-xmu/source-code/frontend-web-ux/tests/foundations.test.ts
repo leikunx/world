@@ -105,7 +105,10 @@ test("all footprint shells and every scheduled footing meet the grass without mo
   }
   // The independent Blender membership diff for five cut shells and Haiyun
   // retires these old full-height supports. Measure the new slabs below.
-  expect(adjusted).toBe(11106 - (55 + 50 + 38 + 36 + 32 + 3));
+  const beforeHousing = 11106 - (55 + 50 + 38 + 36 + 32 + 3);
+  // Compared by original group and instance, 33 extensions became
+  // unnecessary and 284 were added under the new housing placements.
+  expect(adjusted).toBe(beforeHousing - 33 + 284);
   expect(shells + rows.length + schools.length).toBe(204);
   expect(topError).toBeLessThan(0.00005);
   expect(worst).toBeLessThan(0);

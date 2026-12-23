@@ -364,8 +364,10 @@ def solve(source, plane, pads, course, limits, dist, cover, off):
         (-853, -703, -0.37, 48, 31, 11),
         (-461, -409, -0.3, 45, 43, 13.25),
         (-750, -340, 0, 48, 45, 7.5),
-        (803, -330, 0, 50, 39, 27),
-        (1154, -342, 0, 40, 30, 21),
+        # Keep the tables and thresholds level on both sides of the apartment drive.
+        *[(lot["x"], lot["z"], 0, w, d, level) for lot, w, d, level in zip(
+            SITES["plan"]["diningCourts"], (50, 40), (39, 30), (22.2, 20.5), strict=True
+        )],
         # Reading room in the west wing of the apartment teaching block.
         # Lock the perimeter and south entry plus a grid interpolation margin.
         (1084, -282, 0, 34, 34, 20.2),

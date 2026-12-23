@@ -6,6 +6,10 @@ import { map } from "../frontend-web-ux/src/pages/home/geography.ts";
 import { gates } from "../frontend-web-ux/src/pages/home/gates.ts";
 import { gatePaths } from "../frontend-web-ux/src/pages/home/gate-paving.ts";
 import {
+  apartmentHall,
+  diningCourts,
+  apartmentNumbers,
+  shortWings,
   eastPaths,
   residencePlan,
   staffPlan,
@@ -44,6 +48,16 @@ console.log(
     east,
     west,
     shores: [damWalk, upperWalk],
-    plan: { eastPaths, residencePlan, staffPlan, coastalHousing, academics },
+    plan: {
+      apartmentHall,
+      diningCourts,
+      apartmentNumbers,
+      shortWings,
+      eastPaths,
+      residencePlan,
+      staffPlan,
+      coastalHousing,
+      academics,
+    },
   }),
 );

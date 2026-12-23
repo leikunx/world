@@ -147,7 +147,7 @@ export class Campus {
     const extra = Math.max(0, base + y - h / 2 - bottom);
     this.add(shape, x, y - extra / 2, z, w, h + extra, d, color, yaw);
   }
-  solid(x: number, z: number, w: number, d: number, height = 5) {
+  solid(x: number, z: number, w: number, d: number, height = 5, newFootprint = false) {
     if (this.axis === 0) this.game.obstacles.push({ ...this.project(x, z), w, d, height });
     else {
       const outline = [
@@ -161,6 +161,13 @@ export class Campus {
       });
       this.game.obstacles.push({ ...this.project(x, z), w: w + d, d: w + d, height, outline });
     }
+    if (newFootprint) this.game.obstacles.at(-1)!.newFootprint = true;
+  }
+  // A revision can move a whole gate or planted terrace. Mark the small
+  // group just emitted, so only its physical obstacles affect legacy saves.
+  markMovedObstacles(start: number) {
+    for (let i = start; i < this.game.obstacles.length; i++)
+      this.game.obstacles[i]!.newFootprint = true;
   }
   sign(
     text: string,

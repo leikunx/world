@@ -176,6 +176,7 @@ export function streamCampus(
     opening = undefined;
     game.obstacles = collision.obstacles;
     game.areas = collision.areas;
+    game.walls = collision.walls;
     game.footbridge = collision.footbridge;
     game.bridges = collision.bridges;
     game.walks = collision.walks;

@@ -1,5 +1,6 @@
 import { stairStarts } from "./stair-starts";
 import { inscription } from "../../shared/inscription";
+import { diningCourts } from "./east-plan";
 import { branch } from "./zengcuoan-plan";
 import { fieldLevel } from "./heightmap";
 import type { PrepareArrival } from "./atlas";
@@ -41,7 +42,7 @@ export const lenses: [string, number, number, number, number, number, number, nu
   ["艺术学院", 488, 4, 469, 489, 11, 437, 48],
   ["法学院", 245, 2.7, 227, 245, 8, 254, 54],
   ["芙蓉隧道", -114, 1.8, -122.9, -35, 1.86, -128, 68],
-  ["厦大学生公寓", 898, 3, -232, 913, 8, -265, 62],
+  ["厦大学生公寓", 1172, 3, -399, 1148, 12, -427, 62],
   ["厦大海韵校区", 983, 2.7, 479, 934, 7.1, 472.4, 54],
   ["凌云隧道", 178, 23.8, -23, 198, 29, -71, 53],
 ];
@@ -84,7 +85,8 @@ function surveyShot(name: string, index: number, shot: Readonly<Shot>): Shot {
   } else if (name.startsWith("鲁迅石雕")) {
     eye = target = terrainHeight(-752, -71);
   } else if (name === "海韵学生公寓餐厅") {
-    eye = target = terrainHeight(x < 1000 ? 803 : 1154, x < 1000 ? -330 : -342);
+    const hall = diningCourts[index < 3 ? 0 : 1];
+    eye = target = terrainHeight(hall.x, hall.z);
   } else if (name === "海韵学生公寓图书馆") {
     eye = target = terrainHeight(branch.x, branch.z);
   }

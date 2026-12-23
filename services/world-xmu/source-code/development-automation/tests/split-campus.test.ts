@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { fileURLToPath } from "node:url";
+import { alignHousing } from "../../frontend-web-ux/src/campus/housing";
 import { splitCampus } from "../split-campus";
 import { startingGround } from "../starting-ground";
 import { unpackSiming } from "../../frontend-web-ux/src/pages/home/siming-transfer";
@@ -83,7 +84,7 @@ test("gate and district preserve the complete graded GLB, including relocated ro
       );
     }
   }
-  for (const [x, z] of [residencePlan[3]!, residencePlan[10]!, ...staffPlan]) {
+  for (const [x, z] of [...residencePlan, ...staffPlan]) {
     const roof = roofs.surfaces.height(x, z)!;
     expect(roof).toBeGreaterThan(terrainHeight(x, z) + 5);
     game.reset();
@@ -94,5 +95,30 @@ test("gate and district preserve the complete graded GLB, including relocated ro
     game.restore(game.snapshot());
     expect(game.onRoof).toBe(true);
     expect(game.height).toBeCloseTo(roof, 2);
+  }
+}, 15000);
+
+test("the sandbox repositions the same 12,864 housing and courtyard elements in the source GLB and both release streams", async () => {
+  const source = await read(await Bun.file(file).arrayBuffer());
+  const { gate, district } = await splitCampus(file);
+  const first = await read(unpackSiming(gate));
+  const second = await read(unpackSiming(district));
+  const moved = alignHousing(source.scene);
+  expect(moved).toBe(12864);
+  expect(alignHousing(first.scene.add(second.scene), true)).toBe(moved);
+  for (const node of [...first.nodes, ...second.nodes]) {
+    const original = source.nodes[node.userData.surveyGroup]!;
+    const bytes = (a: T.InstancedMesh) =>
+      Buffer.from(
+        a.instanceMatrix.array.buffer,
+        a.instanceMatrix.array.byteOffset,
+        a.instanceMatrix.array.byteLength,
+      );
+    expect(bytes(node).equals(bytes(original))).toBe(true);
+  }
+  const sandbox = roofMap();
+  for (const node of source.nodes) sandbox.index(node);
+  for (const [x, z] of [...residencePlan, ...staffPlan]) {
+    expect(sandbox.surfaces.height(x, z), "sandbox roof " + [x, z]).toBeGreaterThan(15);
   }
 }, 15000);

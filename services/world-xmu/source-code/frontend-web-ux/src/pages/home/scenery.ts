@@ -27,6 +27,8 @@ import { haibinResidences, nearHaibinHome } from "./haibin-residences";
 import { onHaibinPath } from "./haibin-links";
 import { dananKindergarten } from "./danan-kindergarten";
 import { nanguang } from "./nanguang";
+import { hillsideCourts } from "./hillside-courts";
+import { nearHillsideHome } from "./hillside-lots";
 import { buildStairs } from "./hillside-steps";
 import { buildDuskDetails } from "./dusk-details";
 import { onLakeWalk } from "./reservoir-loop";
@@ -248,6 +250,7 @@ export function* worldSections(
       onRange(x, z) ||
       hallForecourt(x, z) ||
       nearHaibinHome(x, z) ||
+      nearHillsideHome(x, z) ||
       nearTeaching(x, z) ||
       inMappedYard(x, z) ||
       onHaibinPath(x, z);
@@ -334,6 +337,7 @@ export function* worldSections(
     yield;
     dananKindergarten(c);
     yield;
+    hillsideCourts(c);
     yield* haibinResidences(c);
     yield;
     zengcuoanTeaching(c);

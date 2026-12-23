@@ -117,7 +117,9 @@ test("all four angles have a walking start and the apartment path stays open", (
   }
   let samples = 0;
   for (const [id, w, , path] of surfaceRoads) {
-    if (id !== -203) continue;
+    // The new approach runs around the reading-room court to the west.
+    // Also sample the full upper lane and the mapped road to the east.
+    if (id !== -203 && id !== 127162568) continue;
     for (let i = 1; i < path.length; i++) {
       const [x, z] = path[i - 1]!,
         [u, v] = path[i]!;
@@ -125,13 +127,13 @@ test("all four angles have a walking start and the apartment path stays open", (
       for (let k = 0; k <= n; k++) {
         const px = x + ((u - x) * k) / n,
           pz = z + ((v - z) * k) / n;
-        if (Math.hypot(px - teachingSite[0], pz - teachingSite[1]) > 65) continue;
+        if (id !== -203 && Math.hypot(px - teachingSite[0], pz - teachingSite[1]) > 65) continue;
         expect(g.solid(px, pz, w / 2 + 1.2)).toBe(false);
         samples++;
       }
     }
   }
-  expect(samples).toBeGreaterThan(60);
+  expect(samples).toBeGreaterThan(240);
 });
 
 test("parachuting, saving, resuming and relaunching work on the terrace and canopy", () => {

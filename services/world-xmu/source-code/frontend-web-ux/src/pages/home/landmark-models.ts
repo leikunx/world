@@ -1,6 +1,6 @@
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { residencePlan } from "./east-plan";
+import { gableWings } from "./east-plan";
 import { disposeSign } from "./signs";
 import { terrainHeight } from "./relief";
 
@@ -30,9 +30,8 @@ export function installLetters(scene: T.Scene, model: T.Group, names: string[], 
 export function residenceGables(model: T.Group) {
   const group = new T.Group();
   const paint = new T.MeshLambertMaterial({ vertexColors: true });
-  const blocks = residencePlan.slice(1, 7);
   for (const width of [58, 55]) {
-    const rows = blocks.filter((b) => b[3] === width);
+    const rows = gableWings.filter((b) => b[3] === width);
     const source = mesh(model, "Gable" + width);
     const ends = new T.InstancedMesh(source.geometry, paint, 2 * rows.length);
     ends.name = source.name;

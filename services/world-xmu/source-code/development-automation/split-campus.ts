@@ -59,12 +59,16 @@ export async function splitCampus(file: string) {
         const shifts = survey.shifts[id];
         if (!shifts) throw Error("Missing building survey group " + id);
         const placements = (survey.placements as Record<number, number[]>)[id];
+        const housing = (survey.housing as Record<number, number[]>)[id];
+        const seats = (survey.seats as Record<number, Record<number, number>>)[id];
         const bases = (survey.bases as Record<number, number[]>)[id];
         node.setExtras({
           ...node.getExtras(),
           surveyGroup: id,
           shifts,
           ...(placements && { placements }),
+          ...(housing && { housing }),
+          ...(seats && { seats }),
           ...(bases && { bases }),
         });
       } else {

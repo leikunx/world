@@ -1,3 +1,4 @@
+import { apartmentCourts } from "./apartment-courts";
 import { haiyunRooms } from "./teaching-halls";
 import { labSteps, westLab } from "./housing-steps";
 import { teachingStairs } from "./landmark-stairs";
@@ -18,6 +19,11 @@ import { perimeterLines } from "./perimeter-lines";
 import {
   academics,
   teachingGate,
+  apartmentHall,
+  apartmentNumbers,
+  westGate,
+  apartmentWings,
+  shortWings,
   eastPaths,
   blockOutline,
   residencePlan,
@@ -47,13 +53,13 @@ function garden(c: Campus, x: number, z: number, w: number, d: number) {
 function entrance(c: Campus) {
   c.lot = "学生公寓主入口";
   // Tall paired stair drums with a square window band above the entry.
-  c.place(1111, -138, -0.82);
+  c.place(apartmentHall.x, apartmentHall.z, apartmentHall.yaw);
   // A real passage with a soffit, separate jambs and a clear 4.8 m lane.
   c.box(0, 9.25, -7, 4.8, 9.5, 14, white);
   c.box(0, 0.028, -7, 4.8, 0.056, 14, concrete);
   for (const s of [-1, 1]) {
     c.box(s * 10.95, 7, -7, 17.1, 14, 14, white);
-    c.solid(s * 10.95, -7, 17.1, 14, 14);
+    c.solid(s * 10.95, -7, 17.1, 14, 14, true);
     c.box(s * 3.975, 3, 0.3, 3.15, 5.91, 0.6, glazing);
     c.box(s * 2.43, 2.28, 0.61, 0.11, 4.56, 0.12, steel);
     for (let j = 0; j < 3; j++)
@@ -62,7 +68,7 @@ function entrance(c: Campus) {
   for (const s of [-1, 1]) {
     c.add(disk, 10.7 * s, 8.1, 0, 3.05, 16.2, 3.05, white);
     c.box(10.7 * s, 8.15, 3, 1.06, 9, 0.18, "#365256");
-    c.solid(10.7 * s, 0, 5.9, 6, 16);
+    c.solid(10.7 * s, 0, 5.9, 6, 16, true);
     for (let i = 0; i < 4; i++) c.box(10.7 * s, 4.4 + 2.23 * i, 3.13, 1.06, 0.08, 0.12, steel);
     for (const x of [2, 5, 15, 17.8])
       for (let j = x === 2 ? 1 : 0; j < 3; j++)
@@ -78,10 +84,10 @@ function entrance(c: Campus) {
   for (let i = -7; i <= 7; i++) c.box(i, 14.8, -0.2, 0.044, 1.8, 0.07, steel);
   c.box(0, 0.01, 10, 47, 0.05, 20, "#bdb7ae");
   c.lot = "学生公寓西门";
-  c.place(856, -197, 0.65 + Math.PI / 2);
+  c.place(westGate.x, westGate.z, westGate.yaw + Math.PI);
   for (const s of [-1, 1]) {
     c.box(6.5 * s, 1.7, 0, 4.8, 3.4, 1.22, "#ddd2c4");
-    c.solid(6.5 * s, 0, 4.8, 1.22);
+    c.solid(6.5 * s, 0, 4.8, 1.22, 3.4, true);
     c.add(post, 3.7 * s, 1.3, 0.3, 0.083, 2.6, 0.083, steel);
     c.add(disk, 3.7 * s, 2.68, 0.3, 1.49, 0.14, 1.49, "#bb3162");
     c.add(roof, 3.7 * s, 2.98, 0.3, 1.16, 0.53, 1.16, "#ce467b", 0.61);
@@ -180,7 +186,8 @@ function residence(c: Campus, plan: Block, n: number) {
   c.base = terrainHeight(x, z);
   const old = n < 8;
   const wall = old ? "#eee7d6" : "#e3e6e3";
-  c.solid(0, 0, w, d, h);
+  // Restore a dry-land save only if the moved foundation covers it.
+  c.solid(0, 0, w, d, h, true);
   if (n === 1) {
     if (c.scene.userData.recordLot) haiyunBalconies(c, w, d, story);
   } else {
@@ -231,7 +238,16 @@ function residence(c: Campus, plan: Block, n: number) {
       for (const j of [-1, 1]) c.box(j * 2.61, 1.72, edge + s * 2, 0.3, 3.44, 0.3, white);
     }
   }
-  c.sign("海韵 " + n, 0, 3.03, d * 0.5 + 1.35, 3.21, 0.76, "#485e55", "#fffcec");
+  c.sign(
+    "海韵 " + apartmentNumbers[n - 1],
+    0,
+    3.03,
+    d * 0.5 + 1.35,
+    3.21,
+    0.76,
+    "#485e55",
+    "#fffcec",
+  );
   for (const s of [-1, 1]) {
     if (n !== 1) {
       c.box(s * (w * 0.5 - 0.19), h * 0.55, 0, 0.66, h * 0.96, d + 0.42, wall);
@@ -462,6 +478,25 @@ export function* eastCampus(c: Campus) {
   teachingGrounds(c);
   residencePlan.forEach((b, i) => residence(c, b, i + 1));
   staffPlan.forEach((b, i) => staff(c, b, i));
+  if (!c.scene.userData.recordLot) {
+    apartmentCourts(c, terrainHeight);
+    shortWings.forEach(([x, z, t, , d], i) => {
+      c.place(x, z, t);
+      c.base = terrainHeight(x, z);
+      c.sign(
+        "海韵 " + apartmentNumbers[residencePlan.length + i],
+        0,
+        2.94,
+        d / 2 + 1.05,
+        2.91,
+        0.55,
+        "#485e55",
+        "#fffcec",
+      );
+    });
+    c.base = undefined;
+    c.place();
+  }
   yield;
   entrance(c);
   faculties(c);
@@ -470,12 +505,18 @@ export function* eastCampus(c: Campus) {
   eastNeighbors(c);
   yield;
   haiyunLife(c);
+  const scatter = c.game.obstacles.length;
   c.lot = "";
+  const onDrive = (x: number, z: number) =>
+    eastPaths.some((path) =>
+      path.some((p, j) => j > 0 && distanceToSegment(x, z, path[j - 1]!, p) < 5.2),
+    );
   for (let i = 0; i < 19; i++) {
     for (const side of [-1, 1]) {
       const x = 861 + i * 6.1 + side * 4,
         z = -204 - i * 4.48 + side * 5.48;
-      if (!c.game.solid(x, z, 1)) c.tree(x, z, i % 3 === 0, 1.23);
+      if (!onDrive(x, z) && !c.game.solid(x, z, 1) && !inGateApproach({ x, z }, 1.8))
+        c.tree(x, z, i % 3 === 0, 1.23);
     }
   }
   for (let i = 0; i < 145; i++) {
@@ -487,17 +528,29 @@ export function* eastCampus(c: Campus) {
     )
       continue;
     const palm = i % 4 === 0;
-    const onDrive = eastPaths.some((path) =>
-      path.some((p, j) => j > 0 && distanceToSegment(x, z, path[j - 1]!, p) < 5.2),
-    );
     const onWall = perimeterLines.some(({ points }) =>
       points.some((p, j) => j > 0 && distanceToSegment(x, z, points[j - 1]!, p) < 2.6),
     );
-    if (onDrive || onWall || crossesRoad(x, z, 0, 1.4) || inGateApproach({ x, z }, 1.7)) {
+    const atEntry = apartmentWings.some(([u, v, a, , d]) => {
+      const dx = x - u,
+        dz = z - v;
+      return (
+        Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < 3.8 &&
+        Math.abs(dx * Math.sin(a) + dz * Math.cos(a) - d / 2 - 4.2) < 5.5
+      );
+    });
+    if (
+      atEntry ||
+      onDrive(x, z) ||
+      onWall ||
+      crossesRoad(x, z, 0, 1.4) ||
+      inGateApproach({ x, z }, 1.7)
+    ) {
       // Campus.tree consumes one size sample plus two for each palm frond.
       for (let k = 0; k < (palm ? 25 : 1); k++) c.rnd();
     } else c.tree(x, z, palm, 1.36);
   }
+  c.markMovedObstacles(scatter);
   c.place();
   yield;
   eastGardens(c);

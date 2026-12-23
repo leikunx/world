@@ -1,8 +1,8 @@
 import type { Block } from "./east-plan";
 
 // Original, rounded game envelopes adapted to the available lanes. Upper
-// floors and low parapets remain inside these bounds. The last two codes
-// distinguish postdoctoral residences 3 and 4 from Haibin homes 03 and 04.
+// floors and low parapets remain inside these bounds. 100s mark the postdoctoral
+// residences. East 06 is the short block south of the bend below East 07.
 export type HaibinHome = [number, ...Block];
 export const haibinHomes: HaibinHome[] = [
   [1, -96, 238, 0.09, 30, 11],
@@ -51,9 +51,11 @@ export const haibinHomes: HaibinHome[] = [
   [45, -1, 105, 0.23, 16, 11],
   [103, 88.5, 77, 0.18, 15, 10],
   [104, 94, 99, 0.18, 15, 10],
+  [206, 370, 241, 0.01, 20.4, 10.8],
 ];
 export const haibinLots: Block[] = haibinHomes.map(([, ...frame]) => frame);
 export function homeName(n: number) {
+  if (n === 206) return "海滨东区06";
   return n > 100 ? "博士后公寓" + (n - 100) : "海滨" + String(n).padStart(2, "0");
 }
 

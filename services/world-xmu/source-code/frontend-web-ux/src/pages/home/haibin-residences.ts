@@ -17,7 +17,7 @@ const margins = haibinLots.map(([x, z, a, w, d]) => ({
   v: d / 2 + 4.7,
 }));
 export function nearHaibinHome(x: number, z: number) {
-  if (x < -116 || x > 150 || z < 65 || z > 304) return false;
+  if (x < -116 || x > 385 || z < 65 || z > 304) return false;
   return margins.some((m) => {
     const u = x - m.x,
       v = z - m.z;
@@ -78,7 +78,7 @@ function numberPlate(c: Campus, n: number, z: number) {
   for (const [i, digit] of [Math.floor((n % 100) / 10), n % 10].entries()) {
     for (const [j, [x, y, horizontal]] of bars.entries()) {
       // A P prefix distinguishes the two postdoctoral residences.
-      const mask = n > 100 && i === 0 ? 115 : masks[digit]!;
+      const mask = n > 100 && n < 200 && i === 0 ? 115 : masks[digit]!;
       if (!(mask & (1 << j))) continue;
       const offset = 0.213 - i * 0.426;
       c.box(
@@ -230,7 +230,7 @@ export function haibinApartment(c: Campus, [n, x, z, yaw, width, depth]: HaibinH
   c.game.areas.push({
     name: homeName(n),
     rebuilt: true,
-    en: n > 100 ? "Postdoc Apartments" : "Haibin",
+    en: n === 206 ? "Haibin East" : n > 100 ? "Postdoc Apartments" : "Haibin",
     outline: blockOutline([centre.x, centre.z, yaw, width + 0.8, depth + 7.5]),
   });
   c.lot = c.finishKey = "";
@@ -242,7 +242,7 @@ export function haibinApartment(c: Campus, [n, x, z, yaw, width, depth]: HaibinH
     accent = accents[(n * 7) % accents.length]!;
   const low = foundation(c, w, back, front);
   c.box(0, 9.27, (front + back) / 2, w, 18.54, front - back, wall);
-  c.solid(0, (front + back) / 2, w + 0.4, front - back + 0.68, 18.92 - low);
+  c.solid(0, (front + back) / 2, w + 0.4, front - back + 0.68, 18.92 - low, n === 206);
   facade(c, n, w, back, front, wall, accent);
   if (!c.scene.userData.recordLot) uphillSteps(c, back, n === 14);
   roof(c, n, width, depth);

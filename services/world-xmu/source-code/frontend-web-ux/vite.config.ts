@@ -1,3 +1,4 @@
+import { wallGround } from "../development-automation/wall-ground";
 import { browserChunks, moduleGroup } from "../development-automation/browser-chunks";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -26,6 +27,7 @@ export default defineConfig({
   root: fileURLToPath(new URL(".", import.meta.url)),
   clearScreen: false,
   define: {
+    __WALL_GROUND__: JSON.stringify(wallGround()),
     __CAMPUS_GATE_HEIGHTS__: JSON.stringify(gateBases()),
   },
   plugins: [

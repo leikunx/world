@@ -39,6 +39,33 @@ for (const [label, source, target] of [
     place(label + " · " + (i + 1), a, b, x, z, yaw - angle);
   });
 }
+const { masterHall, apartmentHall, northGate, northMaster, diningCourts, westGate, westMaster } =
+  plan;
+place(
+  "学生公寓西门",
+  westMaster.x,
+  westMaster.z,
+  westGate.x,
+  westGate.z,
+  westGate.yaw - westMaster.yaw,
+);
+place(
+  "海韵北区门",
+  northMaster.x,
+  northMaster.z,
+  northGate.x,
+  northGate.z,
+  northGate.yaw - northMaster.yaw,
+);
+for (const { name, x, z, sourceX, sourceZ } of diningCourts) place(name, sourceX, sourceZ, x, z, 0);
+place(
+  "学生公寓主入口",
+  masterHall.x,
+  masterHall.z,
+  apartmentHall.x,
+  apartmentHall.z,
+  apartmentHall.yaw - masterHall.yaw,
+);
 function lot(name, x, z) {
   const [dx, dz] = offsets.get(name) ?? [0, 0];
   origins.set(name, original(x - dx, z - dz));
@@ -48,7 +75,11 @@ for (const [id, , poly] of map.buildings) {
   const { x, z } = span(poly);
   lot(manifest.mapping[id], x, z);
 }
-for (const { name, x, z } of gates) lot(name, x, z);
+for (const { name, x, z, id } of gates) {
+  // The master combines the twin stairs and their apron as one lot.
+  if (id === "apartments") lot(name, apartmentHall.x, apartmentHall.z);
+  else lot(name, x, z);
+}
 for (const [label, group] of [
   ["海韵学生住宿", plan.residencePlan],
   ["海韵北区教工住宿", plan.staffPlan],
@@ -67,8 +98,7 @@ for (const [name, x, z] of [
   ["大南校门公交场站", -757, -542],
   ["南普陀寺", -853, -703],
   ["演武场看台", -974.7, -92.8],
-  ["学生公寓第一餐厅", 803, -330],
-  ["学生公寓第二餐厅", 1154, -342],
+  ...diningCourts.map(({ name, x, z }) => [name, x, z]),
   ["海韵图书馆", branch.x, branch.z],
   ["海滨餐厅", 156.8, 228.5],
   ["勤业餐厅", -461, -409],
@@ -237,7 +267,14 @@ function offset(name, x, z, localHeight) {
   // at head height. Repaint these footprints directly on the grade.
   if (name === "海韵园") return null;
   if (name === "海韵园塔楼与门廊" && Math.hypot(x - 845.921, z - 427.951) < 0.05) return null;
-  if (name === "学生公寓主入口" && Math.hypot(x - 1103.689, z + 131.178) < 0.05) return null;
+  if (
+    name === "学生公寓主入口" &&
+    Math.hypot(
+      x - apartmentHall.x - 10 * Math.sin(apartmentHall.yaw),
+      z - apartmentHall.z - 10 * Math.cos(apartmentHall.yaw),
+    ) < 0.05
+  )
+    return null;
   if (name === "厦门软件园一期 · 西侧入口") return null;
   if (name === "艺术学院 · 1486350758" && x > 526 && z > 433) return null;
   if (name === "大南校门公交场站" && x < -880) return terrainHeight(-915, -582.44);
@@ -266,6 +303,19 @@ function placement(name, x, z) {
   southWing++;
 }
 const placements = {};
+const housing = {};
+const seats = {};
+const housingLots = new Set(
+  [...transforms.keys()].filter(
+    (name) =>
+      name === "学生公寓主入口" ||
+      name === "海韵北区门" ||
+      name === "学生公寓西门" ||
+      diningCourts.some((hall) => hall.name === name) ||
+      name.startsWith("海韵学生住宿 · ") ||
+      name.startsWith("海韵北区教工住宿 · "),
+  ),
+);
 const shifts = groups.map((group, index) => {
   const runs = [];
   let previous;
@@ -279,7 +329,14 @@ const shifts = groups.map((group, index) => {
       u = x * cos + z * sin + dx;
       v = z * cos - x * sin + dz;
       if (previous === transform) steps[steps.length - 5]++;
-      else steps.push(j, 1, ...transform);
+      else {
+        if (housingLots.has(name)) {
+          (housing[index] ??= []).push(steps.length);
+          const origin = origins.get(name);
+          if (origin) (seats[index] ??= {})[steps.length] = -origin;
+        }
+        steps.push(j, 1, ...transform);
+      }
     }
     previous = transform;
     const dy = offset(name, u, v, y);
@@ -314,6 +371,6 @@ const bases = await foundations(
 );
 await Bun.write(
   resolve(import.meta.dir, "../../data/survey/terrain/buildings.json"),
-  JSON.stringify({ glb: manifest.glbSHA256, shifts, placements, bases }) + "\n",
+  JSON.stringify({ glb: manifest.glbSHA256, shifts, placements, bases, housing, seats }) + "\n",
 );
 console.log("Registered", count, shifts.length, shifts.flat().length / 2);

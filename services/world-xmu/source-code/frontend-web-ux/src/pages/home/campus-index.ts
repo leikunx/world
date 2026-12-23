@@ -8,8 +8,16 @@ import { atStation } from "./station-tour";
 import { museumStops, museumVisit } from "./museum-tour";
 import { teachingAliases } from "./zengcuoan-plan";
 import { haibinHomes, homeEntrance, homeName } from "./haibin-lots";
+import { residenceArrival } from "./residence-arrivals";
+import { haibinArrival, haibinDorms } from "./haibin-rows";
 import { housingScene, housingWalk } from "./haiyun-housing";
-import { staffPlan } from "./east-plan";
+import {
+  apartmentWings,
+  apartmentNumbers,
+  diningCourts,
+  staffPlan,
+  apartmentGate,
+} from "./east-plan";
 import { lawVisit } from "./law-courts-plan";
 import { yanwuVisit } from "./yanwu-plan";
 import { fieldVisits } from "./field-trip";
@@ -48,15 +56,37 @@ const haibinNames = new Map(haibinHomes.map((home) => [homeName(home[0]), home])
 // Keep the school's original pin in the survey file. For the playable
 // directory use the roof and uphill approach registered against the aerial.
 function playable(p: Place): Place {
+  const dining =
+    p.key === "b390040" || p.key === "p389991"
+      ? diningCourts[0]
+      : p.key === "b390043" || p.key === "p389992"
+        ? diningCourts[1]
+        : undefined;
+  if (dining) {
+    const dx = dining.x - dining.sourceX,
+      dz = dining.z - dining.sourceZ;
+    return { ...p, x: p.x + dx, z: p.z + dz, walk: [p.walk[0]! + dx, p.walk[1]! + dz] };
+  }
+  // Leave the university pin in place. Its old walk point is 0.70 m
+  // from the wall of the south wing, inside the route planner's margin.
+  if (p.key === "p1585153") {
+    const yaw = apartmentWings[apartmentNumbers.indexOf(6)]![2];
+    return { ...p, walk: [p.walk[0]! + Math.sin(yaw), p.walk[1]! + Math.cos(yaw)] };
+  }
+  if (p.key === "b392915") {
+    const { x, z, yaw } = apartmentGate;
+    return { ...p, x, z, walk: [x + 4 * Math.sin(yaw), z + 4 * Math.cos(yaw)], look: [x, z] };
+  }
   // The survey walk point is inside the closed courtyard. Use the same
   // lakeside forecourt as the numbered stop, retaining the original pin.
   if (p.key === "b377588") {
     const [x, z, yaw, pitch] = songenWalk;
     return { ...p, walk: [x, z], pitch, look: [x + Math.sin(yaw), z - Math.cos(yaw)] };
   }
-  // The Haibin East perimeter runs along the north side of this block.
-  // Approach its south façade from the residential lane inside the wall.
-  if (p.key === "b510670") return { ...p, walk: [642, 201], look: [642, 187], pitch: -0.24 };
+  const arrival = residenceArrival(p.key);
+  if (arrival) p = { ...p, ...arrival };
+  const row = haibinArrival(p.key);
+  if (row) return { ...p, ...row, pitch: -0.24 };
   if (p.key === "s389684")
     return {
       ...p,
@@ -82,6 +112,7 @@ function playable(p: Place): Place {
   const home = haibinNames.get(p.name);
   if (home) {
     const [n, x, z] = home;
+    if (n === 206) return { ...p, x, z, walk: homeEntrance(home), pitch: -0.24 };
     const aliases =
       n > 100
         ? ["博后公寓" + (n - 100)]
@@ -110,8 +141,36 @@ function playable(p: Place): Place {
 
 // The Furong Road entrance is separate from the recorded AED on the west side.
 const sideStairs = stairVisit("science-side")!;
+// A number identifies a court. Index each once, regardless of how many
+// wings it has. Use the front steps as the bearing for the exterior stop.
+export const apartmentVisits: Place[] = Array.from(new Set(apartmentNumbers))
+  .sort((a, b) => a - b)
+  .map((n) => {
+    const [x, z, yaw, , d] = apartmentWings[apartmentNumbers.indexOf(n)]!;
+    const at = (v: number) => [x + Math.sin(yaw) * v, z + Math.cos(yaw) * v];
+    return {
+      key: "haiyun-" + n,
+      name: "海韵学生公寓" + n + "号楼",
+      kind: "居住",
+      x,
+      z,
+      walk: at(d / 2 + 6),
+      look: at(d / 2),
+      pitch: -0.24,
+      aliases: [
+        "海韵" + n,
+        "海韵" + n + "栋",
+        "曾厝垵学生公寓" + n + "号楼",
+        "学生公寓" + n + "栋",
+      ],
+      origin: { label: "公寓区估绘", url: "https://www.openstreetmap.org/way/1587334090" },
+    };
+  });
+
 export const campusPlaces: Place[] = [
   ...records.map(playable).map(atDining),
+  ...haibinDorms,
+  ...apartmentVisits,
   gardenVisit,
   {
     key: "science-side",
@@ -135,7 +194,7 @@ export const campusPlaces: Place[] = [
     x: staffPlan[2]![0],
     z: staffPlan[2]![1],
     walk: housingWalk,
-    origin: { label: "OSM", url: "https://www.openstreetmap.org/way/1587334090" },
+    origin: { label: "OSM", url: "https://www.openstreetmap.org/way/1587393253" },
     view: "?scene=" + housingScene.id,
   },
   {

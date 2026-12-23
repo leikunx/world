@@ -43,8 +43,8 @@ test("the map samples every surface part once along its length, including duplic
       [1, 5],
     ]).at(-1)!.s,
   ).toBe(4);
-  expect(hills).toHaveLength(116);
-  expect(hills.filter((s) => !s.walkOnly)).toHaveLength(97);
+  expect(hills).toHaveLength(115);
+  expect(hills.filter((s) => !s.walkOnly)).toHaveLength(99);
   expect(new Set(hills.map((s) => s.area)).size).toBe(5);
   expect(sections.filter((s) => s.id === 152570609).at(-1)!.steps).toBe(true);
 });

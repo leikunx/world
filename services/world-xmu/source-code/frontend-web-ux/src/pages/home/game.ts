@@ -40,7 +40,13 @@ import { flightCeiling, type SaveData } from "../../../../backend-service/save";
 export { stops };
 export type Point = { x: number; z: number };
 export type WalkTarget = Point & { name: string; entrance?: Point; pitch?: number };
-export type Obstacle = Point & { w: number; d: number; height: number; outline?: Outline };
+export type Obstacle = Point & {
+  w: number;
+  d: number;
+  height: number;
+  outline?: Outline;
+  newFootprint?: boolean;
+};
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 export const stampRadius = (id: number) =>
   id === 0 ? 10 : id === 4 || id === 5 ? 45 : id === 1 ? 14 : 21;
@@ -218,6 +224,7 @@ export class Game {
   visited = new Set<number>();
   // Append static footprints or replace the array when swapping districts.
   obstacles: Obstacle[] = [];
+  walls: Outline[] = [];
   // Local area names and map shading are independent of the numbered
   // landmarks. Adding a site must not renumber a player's discoveries.
   areas: {
@@ -1282,8 +1289,17 @@ export class Game {
       visited: [...this.visited],
     };
   }
-  // Only move blocked dry-land saves in a lot whose footprint has changed.
-  // Other invalid positions keep the existing validation and recovery rules.
+  // Only recover saves inside new walls and relocated buildings. A car
+  // can touch a wall at either end while its centre is still clear.
+  private newFootprintAt(x: number, z: number, radius: number) {
+    return nearbyObstacles(this.obstacles, x, z, radius).some(
+      (b) =>
+        b.newFootprint &&
+        (b.outline
+          ? inside(b.outline, x, z) || edgeDistance(b.outline, x, z) < radius
+          : Math.abs(b.x - x) <= b.w / 2 + radius && Math.abs(b.z - z) <= b.d / 2 + radius),
+    );
+  }
   private rebuilt({ x, z }: Point) {
     return (
       this.areas.some(
@@ -1320,8 +1336,10 @@ export class Game {
       const parked =
         ((flooded && clear) ||
           this.rebuilt(saved.car) ||
-          [-1.18, 0, 1.18].some((d) =>
-            this.walks?.sample(x + d * Math.sin(yaw), z - d * Math.cos(yaw)),
+          [-1.18, 0, 1.18].some(
+            (d) =>
+              this.newFootprintAt(x + d * Math.sin(yaw), z - d * Math.cos(yaw), 1.05) ||
+              this.walks?.sample(x + d * Math.sin(yaw), z - d * Math.cos(yaw)),
           )) &&
         this.landing(saved.car, yaw, true, false, avoid);
       if (!parked) {
@@ -1377,7 +1395,8 @@ export class Game {
       saved.flightY === undefined &&
       (mooringBlocked(saved.player.x, saved.player.z, 0.34) ||
         (!saved.boating &&
-          this.rebuilt(saved.player) &&
+          (this.rebuilt(saved.player) ||
+            this.newFootprintAt(saved.player.x, saved.player.z, 0.34)) &&
           (this.solid(saved.player.x, saved.player.z, 0.34) ||
             (!saved.walkLevel && this.inNewBarrier(saved.player)))))
     ) {

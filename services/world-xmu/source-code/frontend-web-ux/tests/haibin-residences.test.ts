@@ -48,7 +48,7 @@ test("each numbered entrance has its own label, path, reachable start and matchi
   const dense = build(true),
     phone = build(false);
   expect(dense.game.obstacles).toEqual(phone.game.obstacles);
-  expect(dense.game.obstacles).toHaveLength(46);
+  expect(dense.game.obstacles).toHaveLength(47);
   expect(dense.bins.get(cube)!.length).toBeGreaterThan(phone.bins.get(cube)!.length);
   expect(searchPlaces("海滨小区", "")[0]?.name).toBe("海滨16");
   expect(searchPlaces("海滨一号楼", "")[0]?.name).toBe("海滨01");
@@ -56,7 +56,11 @@ test("each numbered entrance has its own label, path, reachable start and matchi
   for (const [n, x, z] of haibinHomes) {
     const label = homeName(n);
     const place = campusPlaces.find((p) => p.name === label)!;
-    expect([place.x, place.z, place.view]).toEqual([x, z, "?scene=haibin-residences"]);
+    expect([place.x, place.z, place.view]).toEqual([
+      x,
+      z,
+      n === 206 ? undefined : "?scene=haibin-residences",
+    ]);
     expect(nearHaibinHome(x, z)).toBe(true);
     const pos = walkStart(place),
       g = dense.game;

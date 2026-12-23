@@ -1,8 +1,11 @@
+import { galleries } from "./east-plan";
+import { hillsideLots } from "./hillside-lots";
+import { haibinRowLots } from "./haibin-rows";
 import { haibinLots } from "./haibin-lots";
 import { completeGrid } from "./heightmap";
 import { waterSportsCenter } from "../../../../backend-service/landmarks";
 import { dockHeading, dockOrigin } from "./training-dock";
-import { residencePlan, staffPlan, academics, blockOutline, eastPaths } from "./east-plan";
+import { apartmentWings, staffPlan, academics, blockOutline, eastPaths } from "./east-plan";
 import { artsApproach } from "./haibin-plan";
 import { reservoirLink } from "./reservoir-loop";
 import { terrainHeight, grid, tunnelYaw, tunnelZ } from "./relief";
@@ -125,7 +128,7 @@ export function travelTo(g: Game, point: Point, id: number) {
   return approaches[id] ? "已抵达 · " + stops[id]!.name : "已移至所选位置";
 }
 
-function drawBase(c: CanvasRenderingContext2D, areas: Game["areas"]) {
+function drawBase(c: CanvasRenderingContext2D, areas: Game["areas"], walls: Outline[]) {
   function area(p: Outline, color: string, holes: Outline[] = []) {
     c.beginPath();
     for (const ring of [p, ...holes]) {
@@ -161,7 +164,15 @@ function drawBase(c: CanvasRenderingContext2D, areas: Game["areas"]) {
   for (const site of areas) if (site.color) area(site.outline, site.color, site.holes);
   for (const [id, p] of map.water) area(p, "#36a3b8", map.waterHoles[id]);
   for (const [, h, p] of map.buildings) area(p, h > 26 ? "#294752" : "#395753");
-  for (const b of [...residencePlan, ...staffPlan, ...haibinLots, ...academics])
+  for (const b of [
+    ...apartmentWings,
+    ...galleries.map(({ lot }) => lot),
+    ...staffPlan,
+    ...haibinLots,
+    ...haibinRowLots,
+    ...Object.values(hillsideLots),
+    ...academics,
+  ])
     area(blockOutline(b), "#395753");
   area(
     Array.from({ length: 40 }, (_, i) => [
@@ -192,11 +203,23 @@ function drawBase(c: CanvasRenderingContext2D, areas: Game["areas"]) {
         : "#fff0d3";
     c.stroke();
   }
+  // Draw once with the district basemap so route arrows pass over the
+  // actual breaks in the wall. Do not close the open chains.
+  c.setLineDash([]);
+  c.lineCap = "butt";
+  c.lineWidth = 1.85;
+  c.strokeStyle = "#352f25cf";
+  c.beginPath();
+  for (const path of walls) {
+    c.moveTo(...path[0]!);
+    for (let i = 1; i < path.length; i++) c.lineTo(...path[i]!);
+  }
+  c.stroke();
 }
 let base: HTMLCanvasElement;
 let fullSurvey = false;
 let mappedAreas: Game["areas"] | undefined;
-function cachedMap(areas: Game["areas"]) {
+function cachedMap({ areas, walls }: Game) {
   // The first radar can be drawn before the rest of the terrain arrives.
   if (!base || completeGrid !== fullSurvey || mappedAreas !== areas) {
     mappedAreas = areas;
@@ -206,7 +229,7 @@ function cachedMap(areas: Game["areas"]) {
     base.height = 1710;
     const c = base.getContext("2d")!;
     c.translate(1900, 1000);
-    drawBase(c, areas);
+    drawBase(c, areas, walls);
   }
   return base;
 }
@@ -227,7 +250,7 @@ export function mapContext(g: Game, full: boolean, compact = false) {
   };
   ctx.fillStyle = full ? "#143a4c" : "#247693";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const source = cachedMap(g.areas);
+  const source = cachedMap(g);
   ctx.drawImage(source, x(-1900), z(-1000), source.width * scale, source.height * scale);
   ctx.textAlign = "center";
   if (full) {

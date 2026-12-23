@@ -168,18 +168,30 @@ export async function campusModels(scene: T.Scene) {
       ground.visible = false;
       scene.add(ground);
     } else if (!architecture) {
-      const model = await architectureModel();
+      const [model, { sandboxWalls, alignHousing }] = await Promise.all([
+        architectureModel(),
+        import("./walls"),
+      ]);
+      await awaitSelection();
       // Siming stores instance paint without material definitions. The
       // default metallic material needs an environment map.
       const plain = new T.MeshLambertMaterial();
       const painted = new T.MeshLambertMaterial({ vertexColors: true });
+      const retired: T.Mesh[] = [];
+      alignHousing(model);
       model.traverse((node) => {
         if (!(node instanceof T.Mesh)) return;
-        if (node.userData.finish === "perimeter") walls.push(node);
+        if (node.userData.finish === "perimeter") retired.push(node);
         node.material = node.geometry.hasAttribute("color") ? painted : plain;
         node.castShadow = node.userData.kind !== "disk";
         node.receiveShadow = true;
       });
+      // The archival GLB also contains an earlier perimeter. Remove its
+      // batches before attaching the current, terrain-specific rendering.
+      for (const old of retired) old.removeFromParent();
+      const supplement = sandboxWalls(plain);
+      walls.push(...supplement.walls);
+      model.add(...walls, ...supplement.homes);
       architecture = model;
       model.visible = false;
       scene.add(model);

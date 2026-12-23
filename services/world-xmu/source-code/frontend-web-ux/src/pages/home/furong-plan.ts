@@ -21,6 +21,23 @@ export function gardenGates(width: number) {
   const { count, bay } = arcadeBays(width);
   return [5.5 + 1.5 * bay, 5.5 + (count - 1.5) * bay] as const;
 }
+// The two stairs interrupt each of the eight railings. The planted bed,
+// collision, atlas and color viewer must agree at each end of a stair.
+export function gardenRail(hall: number, width: number, halfDepth: number) {
+  const [entry, exit] = gardenGates(width);
+  const start = 5.66;
+  return {
+    entry,
+    exit,
+    z: halfDepth + (hall < 3 ? 0.75 : 1.48),
+    spans: [
+      [start, entry - 1.46],
+      [entry + 1.46, exit - 1.46],
+      [exit + 1.46, start + (width - 33) / 2 - 0.36],
+    ] as const,
+  };
+}
+
 export function arcadeVisit(key: string) {
   const i = hallKeys.indexOf(key);
   if (i < 0) return;
