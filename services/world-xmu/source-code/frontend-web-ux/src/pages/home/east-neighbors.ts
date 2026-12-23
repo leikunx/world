@@ -1,3 +1,4 @@
+import { terraceHouse } from "./terrace-house";
 import { walks } from "./walk-surfaces";
 import { approach, gradeAt } from "./campus-approaches";
 import { BoxGeometry, ExtrudeGeometry, Shape, Vector2 } from "three";
@@ -207,6 +208,13 @@ function roofline(c: Campus, b: House, p: Plan) {
 
 export function eastNeighbors(c: Campus) {
   for (const b of survey.buildings) {
+    if (b.id === "E01" && !c.scene.userData.recordLot) {
+      terraceHouse(c, terrainHeight, (lip, front, width, top) => {
+        approach(c, 0, lip, front, width, top, 2, stone);
+        walks(c).landing(c, 0, lip / 2, width, lip, top);
+      });
+      continue;
+    }
     c.place(b.x, b.z, b.yaw);
     c.lot = (b.name ?? "海滨周边住宅") + " · " + b.id;
     const p = plan(c, b);

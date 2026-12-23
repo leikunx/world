@@ -1,6 +1,12 @@
 // Dimensions and orientation are local estimates from the campus illustration,
 // ground views and mapped access road, not a cadastral survey. East is +x.
 export type Block = [number, number, number, number, number]; // centre x/z, heading, width, depth
+
+// Three stair enclosures about 19 m apart in the aerial. The first and
+// last occupy the original E01 and W01 lots. Keep the fixed roof sample
+// (642,187) inside the corrected outline, independent of the new centre.
+export const eastTwentyFive: Block = [655.1, 187.05, -0.014, 58.2, 11];
+
 export const masterResidences: Block[] = [
   [892, -270, 0.644, 58, 16],
   [960, -322, 0.644, 58, 16],

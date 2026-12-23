@@ -1,4 +1,4 @@
-import type { Block } from "./east-plan";
+import { eastTwentyFive, type Block } from "./east-plan";
 
 // Compact roof register for the atlas and directory. Keep detailed district
 // meshes and their survey JSON out of a cold map visit. The two independent
@@ -41,7 +41,7 @@ const rows: [string, ...Block][] = [
   ["b510663", 618.2, 291.8, 0.003, 40.2, 11.6], // 海滨东区22 · E08
   ["b510665", 633.8, 240.8, -0.01, 38.3, 11.5], // 海滨东区23 · E05
   ["b510668", 623.7, 214.9, 0.002, 48.6, 9.1], // 海滨东区24 · E03
-  ["b510670", 642, 187, -0.024, 33.6, 11], // 海滨东区25 · E01
+  ["b510670", ...eastTwentyFive], // 海滨东区25 · E01 and W01
   ["b510682", 662, 292, 0, 22, 12], // 海滨东区26 · YW05
   ["b510679", 690, 292, 0, 25, 12], // 海滨东区27 · YW06
   ["b510677", 685, 266, -0.005, 36.27, 10.23], // 海滨东区28 · YW04
@@ -68,10 +68,10 @@ export function haibinArrival(key: string) {
       walk: [675.25, key === "b510682" ? 289.5 : 294.5],
       look: [key === "b510682" ? 673 : 677.5, 292],
     };
-  // W03/W04 face the sea. W02 has a north return. At east 25 the
-  // public pin is past the outer wall, so use the inside residential lane.
-  const south = key === "b510674" || key === "b510677" || key === "b510670";
-  const setback = key === "b510670" ? 14 : (depth / 2 + 3.8) * (south ? 1 : -1);
+  // W03/W04 face the sea. East 25 opens onto the uphill lane. The parking
+  // spaces on the south side sit a full storey below the front doors.
+  const south = key === "b510674" || key === "b510677";
+  const setback = (depth / 2 + (key === "b510670" ? 5.1 : 3.8)) * (south ? 1 : -1);
   return { x, z, walk: [x + Math.sin(angle) * setback, z + Math.cos(angle) * setback] };
 }
 

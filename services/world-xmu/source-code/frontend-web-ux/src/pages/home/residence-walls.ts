@@ -292,7 +292,10 @@ function bankHeight(name: string, east: number, south: number, uphill: number) {
   if (name === "海滨东区二十一号南坡") return Math.min(1.11, 0.65 + uphill);
   if (name === "海滨北段") return Math.min(2.72, 1.52 + uphill);
   if (name === "海滨东区八号南坡") return Math.min(3.43, 2.33 + uphill);
-  if (name === "海滨东区二十五号") return east < 628 ? 1.78 : 2.45;
+  if (name === "海滨东区二十五号") {
+    if (east < 628) return 1.78;
+    return 2.45 - Math.min(0.91, Math.max(0, (east - 656) * 0.045));
+  }
   if (name === "海滨北坡" || name === "海滨东区二十四号") return Math.min(1.46, 0.76 + uphill);
   return Math.min(2.84, 1.38 + uphill);
 }
@@ -458,7 +461,7 @@ export function residenceWalls(
           ) {
             drape(c, a, w, h + 0.075, 1, 0.365, true);
             if (h > 1.41) drape(c, a, w, h * 0.6, 1, 0.352, true);
-            if (stairBank || name === "海滨东区八号南坡") {
+            if (stairBank || name === "海滨东区八号南坡" || name === "海滨东区二十五号") {
               // Short stems re-root along the mortar rather than floating
               // between the projecting return and the recess of the stair.
               const foliage = Math.sin(east * 0.58 + south * 0.4);

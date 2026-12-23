@@ -124,6 +124,9 @@ export function haiyunNeighbors(c: Campus) {
   const { ox, oz, axis, base, lot, finishKey } = c;
   c.finishKey = "";
   for (const b of survey.buildings) {
+    // The W01 placeholder was the east end of East 25. Keep the unmodified
+    // source export, but in the walk eastNeighbors owns the whole terrace.
+    if (b.id === "W01" && !c.scene.userData.recordLot) continue;
     c.lot = "海韵周边 · " + b.id;
     c.base = terrainHeight(b.x, b.z) + 0.12;
     const { width: w, depth: d } = b;

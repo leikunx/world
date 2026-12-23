@@ -4,8 +4,8 @@ import binding from "../../../../data/survey/terrain/buildings.json" with { type
 
 // Both the original asset (development) and its split derivative (release)
 // contain the same groups. Apply just the housing schedule, without the
-// game's different elevations or support extensions. Remove the same four
-// superseded eight-storey wings as the walking view.
+// game's different elevations or support extensions. Remove the same old
+// apartment wings and both halves of East 25 as the walking view.
 const source = import.meta.env?.PROD ? undefined : binding;
 
 export function alignHousing(model: Group, partial = !!import.meta.env?.PROD) {

@@ -3,6 +3,7 @@ import { Scene } from "three";
 import east from "../../../data/survey/east-neighbors/footprints.json" with { type: "json" };
 import coast from "../../../data/survey/haiyun-neighbors/footprints.json" with { type: "json" };
 import { campusPlaces, searchPlaces, walkStart } from "../src/pages/home/campus-index";
+import { eastNeighbors } from "../src/pages/home/east-neighbors";
 import { haibinRowLots } from "../src/pages/home/haibin-rows";
 import { fixtures } from "./siming-coverage";
 import { Game } from "../src/pages/home/game";
@@ -76,9 +77,12 @@ test("海滨新区、海滨 51–55 与东区按楼排核对屋面和到达点",
       ? coast.buildings.find((b) => b.id === id.slice(1))
       : east.buildings.find((b) => b.id === id);
     const [x, z, angle, w, d] =
-      id === "A04"
-        ? a04
-        : ([building!.x, building!.z, building!.yaw, building!.width, building!.depth] as const);
+      id === "E01"
+        ? // Three stair enclosures, 19.4 m apart, on one uninterrupted roof.
+          ([655.1, 187.05, -0.014, 58.2, 11] as const)
+        : id === "A04"
+          ? a04
+          : ([building!.x, building!.z, building!.yaw, building!.width, building!.depth] as const);
     expect([p.x, p.z], key).toEqual([x, z]);
     if (id !== "A04") {
       shared.add(id);
@@ -99,6 +103,39 @@ test("海滨新区、海滨 51–55 与东区按楼排核对屋面和到达点",
     }
   }
   expect(shared.size).toBe(haibinRowLots.length);
+});
+test("东区 25 号跨过旧分界，三处门阶都朝向林缘与住宅之间的巷道", () => {
+  const game = new Game();
+  const c = new Campus(new Scene(), game, false);
+  eastNeighbors(c);
+  perimeter(c);
+  const place = campusPlaces.find((p) => p.key === "b510670")!;
+  const start = walkStart(place);
+  expect(start.z).toBeLessThan(178);
+  expect(game.solid(start.x, start.z, 0.72)).toBe(false);
+  const row = game.obstacles.filter(
+    (o) => o.x > 625 && o.x < 697 && o.z > 180 && o.z < 194 && o.height > 15,
+  );
+  expect(row).toHaveLength(1);
+  expect(row[0]!.newFootprint).toBe(true);
+  const outline = row[0]!.outline!;
+  const old = [
+    east.buildings.find((b) => b.id === "E01")!,
+    coast.buildings.find((b) => b.id === "W01")!,
+  ];
+  for (const { x, z } of old) expect(inside(outline, x, z)).toBe(true);
+  for (let x = 627; x < 684; x += 0.5) {
+    expect(inside(outline, x, 187)).toBe(true);
+    expect(game.solid(x, 177, 0.72)).toBe(false);
+  }
+  for (const x of [635.8, 655.2, 674.6]) {
+    const z = 181.55 + (x - 655.1) * 0.014;
+    expect(game.walks?.sample(x, z - 0.61)).toBeDefined();
+    expect(game.walks?.sample(x, z - 1.6)).toBeDefined();
+    for (let at = 176.5; at < z - 0.4; at += 0.1) expect(game.solid(x, at, 0.34)).toBe(false);
+  }
+  expect(game.solid(673, 196.05, 0.34)).toBe(true);
+  expect(game.solid(673, 201, 0.72)).toBe(false);
 });
 test("海滨新区三栋宿舍单列，原有校图检索不会跳到西侧的另一排楼", () => {
   for (const [i, name] of ["海滨新区一", "海滨新区二", "海滨新区三"].entries()) {

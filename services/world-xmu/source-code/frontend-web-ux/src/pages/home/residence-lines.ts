@@ -993,6 +993,11 @@ export const residenceLines: ResidenceEdge[] = [
       [642.1, 195.68],
       [654.3, 195.78],
       [659.25, 195.71],
+      // The stone and the ivy continue beyond the palms along the east
+      // half. The end by the side lane is hidden in the street view.
+      [667.6, 195.92],
+      [678.2, 196.17],
+      [683.15, 196.04],
     ],
   ],
   [

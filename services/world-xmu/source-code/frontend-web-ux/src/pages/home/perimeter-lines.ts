@@ -220,8 +220,10 @@ export const perimeterLines: {
     points: [
       [716, 185],
       [708, 188],
-      [688, 179],
-      [620, 176],
+      // Leave room for the lane returning behind the three stair cores of
+      // East 25. The canopy conceals the exact turn at the forest edge.
+      moved(692, 174.4),
+      moved(619, 171.2),
       // A stone face with green mesh borders the wooded side of the
       // lane behind 11–21. Use one shared edge, clear of both roads.
       moved(605, 195.65),

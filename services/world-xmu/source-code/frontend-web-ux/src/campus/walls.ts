@@ -1,5 +1,6 @@
 export { alignHousing } from "./housing";
 import { apartmentCourts } from "../pages/home/apartment-courts";
+import { terraceHouse } from "../pages/home/terrace-house";
 import { hillsideHomes } from "../pages/home/hillside-homes";
 import { residenceWalls } from "../pages/home/residence-walls";
 import { arcadeRails } from "../pages/home/residence-lines";
@@ -115,6 +116,7 @@ export function sandboxWalls(material: Material, data: Ground = __WALL_GROUND__)
   const walls = flush("perimeter");
   // Buildings must remain visible when the viewer hides the wall layer.
   hillsideHomes(pen, height);
+  terraceHouse(pen, height);
   apartmentCourts(pen, height);
   return { walls, homes: flush("residences") };
 }

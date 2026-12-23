@@ -13,6 +13,7 @@ import { isSaveData } from "../../backend-service/save";
 import { Game, distance } from "../src/pages/home/game";
 import { inside, map, span } from "../src/pages/home/geography";
 import { terrainHeight } from "../src/pages/home/relief";
+import { terraceHouse } from "../src/pages/home/terrace-house";
 import { roofMap } from "../src/pages/home/blender-buildings";
 
 function advance(g: Game, frames: number, forward = 0) {
@@ -55,7 +56,10 @@ test("parachutes land and relaunch on every modeled building footprint in the re
     else teachingHall(restored, site, base, h);
     expect(restored.rooftop).toBe(false);
   }
-  for (const source of [centre, hall, restored]) {
+  const east25 = new Campus(new T.Scene(), new Game());
+  terraceHouse(east25, terrainHeight);
+  expect([...east25.bins.values()].flat().filter((item) => item.rooftop)).toHaveLength(15);
+  for (const source of [centre, hall, restored, east25]) {
     for (const [geometry, items] of source.bins) {
       const selected = items.filter((item) => item.rooftop);
       if (!selected.length) continue;
@@ -72,7 +76,9 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   // Four eight-storey wings give way to the seven-storey courts of 16
   // and 17. Twenty of their 1,991 pieces were already omitted by the grade.
   const oldWings = 518 + 491 * 3 - 20;
-  expect(count).toBe(189819 - (529 + 385 + 354 + 297 + 283 + 50) - oldWings);
+  // The E01 and W01 halves of East 25 are superseded by one runtime roof.
+  const terraceHalves = 609 + 204;
+  expect(count).toBe(189819 - (529 + 385 + 354 + 297 + 283 + 50) - oldWings - terraceHalves);
   expect(replacements).toBe(403);
   scene.traverse((node) => {
     if (node instanceof T.InstancedMesh) roofs.index(node);
@@ -140,6 +146,22 @@ test("parachutes land and relaunch on every modeled building footprint in the re
     if (!reached) missing.push(id);
   }
   expect(missing).toEqual([]);
+
+  // Neither half of the old shell nor the gap between them may remain.
+  const slab = g.roofSurface(642, 188)!;
+  expect(slab).toBeGreaterThan(terrainHeight(642, 187) + 20);
+  for (const x of [632, 642, 653, 661, 663, 670, 681]) {
+    expect(g.roofSurface(x, 188)).toBeCloseTo(slab, 3);
+  }
+  airborne(g, 662, 188, slab + 12);
+  g.toggleFlight();
+  advance(g, 420);
+  expect(g.onRoof).toBe(true);
+  expect(g.height).toBeCloseTo(slab, 3);
+  g.restore(g.snapshot());
+  expect(g.onRoof).toBe(true);
+  g.toggleFlight();
+  expect(g.flying).toBe(true);
 
   // Song'en Tower has a mast rising through the centre of its upper terrace.
   const mast = { x: -757, z: -337 };

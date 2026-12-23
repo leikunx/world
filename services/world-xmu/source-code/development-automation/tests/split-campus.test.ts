@@ -123,7 +123,7 @@ test("gate and district preserve the complete graded GLB, including relocated ro
   }
 }, 15000);
 
-test("the sandbox replaces four eight-storey wings and repositions the other housing elements in both release streams", async () => {
+test("both sandbox streams replace four eight-storey wings and join East 25 under one roof", async () => {
   const source = await read(await Bun.file(file).arrayBuffer());
   const { gate, district } = await splitCampus(file);
   const first = await read(unpackSiming(gate));
@@ -132,7 +132,7 @@ test("the sandbox replaces four eight-storey wings and repositions the other hou
   expect(moved).toBe(12864 - 1991);
   expect(
     source.nodes.reduce((count, node) => count + node.instanceMatrix.count - node.count, 0),
-  ).toBe(1991);
+  ).toBe(1991 + 609 + 204);
   expect(alignHousing(first.scene.add(second.scene), true)).toBe(moved);
   for (const node of [...first.nodes, ...second.nodes]) {
     const original = source.nodes[node.userData.surveyGroup]!;
@@ -152,8 +152,13 @@ test("the sandbox replaces four eight-storey wings and repositions the other hou
   const sandbox = roofMap();
   for (const node of source.nodes) sandbox.index(node);
   expectOldWingsGone(sandbox);
+  for (const x of [642, 662, 681]) expect(sandbox.surfaces.height(x, 188)).toBeUndefined();
   const { homes } = sandboxWalls(new T.MeshLambertMaterial(), wallGround());
   for (const mesh of homes) sandbox.index(mesh);
+  const shared = sandbox.surfaces.height(642, 188)!;
+  expect(shared).toBeGreaterThan(20);
+  for (const x of [632, 653, 661, 663, 670, 681])
+    expect(sandbox.surfaces.height(x, 188)).toBeCloseTo(shared, 3);
   for (const [x, z] of rebuilt)
     expect(sandbox.surfaces.height(x, z)).toBeCloseTo(7 * 3.22 + 0.27, 2);
   for (const [x, z] of [...residencePlan, ...staffPlan]) {

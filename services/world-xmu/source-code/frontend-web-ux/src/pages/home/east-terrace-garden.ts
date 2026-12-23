@@ -2,6 +2,7 @@ import type { Campus } from "./campus";
 import { GradedPaving } from "./graded-paving";
 import { hedge, palm, shadeTree } from "./postcard-garden";
 import { terrainHeight } from "./relief";
+import { eastTwentyFive } from "./east-plan";
 import { eastTerrace } from "./residence-lines";
 
 // From the lane, perpendicular bays separate the climbing wall from
@@ -31,9 +32,37 @@ export function terraceGarden(c: Campus) {
     }
     yard.box(u + pitch / 2, 0.08, -0.88, 1.53, 0.107, 0.16, "#867e6a");
   }
+  // One paved lane behind the whole of East 25 connects the three
+  // landings. Do not turn the parking apron into through traffic.
+  const [cx, cz, yaw, w, d] = eastTwentyFive;
+  c.place(cx, cz, yaw);
+  const north = -d / 2;
+  const lane = "#83827d";
+  yard.box(0, -0.006, north - 3.31, w + 12.5, 0.056, 6.72, lane);
+  yard.box(0, 0.021, north - 6.58, w + 12.5, 0.095, 0.23, "#b0a695");
+  yard.box(0, 0.024, north - 1.19, w, 0.038, 2.42, "#b4a78f", true);
+  yard.box(0, 0.027, north - 2.52, w, 0.042, 0.165, "#716b61");
+  yard.box(-w / 2 - 2.52, 0.001, north + 3.73, 4.84, 0.048, 7.52, lane);
+  yard.box(w / 2 + 3.12, -0.008, north + 9.85, 6.27, 0.055, 19.82, lane);
+  // Close the end of the OSM road at the corner of 30. Keep the
+  // trees on the stone side of the gutter, clear of the parking bays.
+  yard.box(20.67, -0.006, 14.86, 29.25, 0.051, 8.05, lane);
+  yard.box(20.61, 0.016, 19.48, 29, 0.046, 1.24, "#afaa9c", true);
+  yard.box(17.58, 0.018, 10.81, 22.42, 0.05, 2.55, "#88905a");
+  yard.box(17.58, 0.048, 12.11, 22.42, 0.096, 0.148, "#b9ad94");
   yard.finish();
 
   c.place();
+  for (let i = 0; i < 12; i++) {
+    const east = 620.2 + i * 6.22;
+    const south = 171.22 + i * 0.273;
+    c.base = terrainHeight(east, south - 2.4);
+    shadeTree(c, east, south - 2.4, 1.6 + 0.42 * Math.cos(i * 2.101));
+    c.base = terrainHeight(east + 2.62, south - 6.04);
+    shadeTree(c, east + 2.62, south - 6.04, 1.91 + 0.44 * Math.sin(i * 1.29));
+    c.base = terrainHeight(east, south + 1.18);
+    hedge(c, east - 2.5, south + 1.06, 5.25, 0.23, 0.88 + 0.19 * Math.cos(i * 1.88), "#556932");
+  }
   // High foliage over the mesh first becomes visible at the back
   // of the parking spaces. Keep trunks uphill of the stone and place
   // smaller trees at the gaps, so the stone remains readable below.
@@ -67,6 +96,11 @@ export function terraceGarden(c: Campus) {
     [620.23, 183.9, 1.54],
     [609.8, 195.35, 1.36],
     [594.2, 194.1, 1.65],
+    [693.2, 181.4, 1.26],
+    [694.7, 188.2, 1.52],
+    [695.1, 193.17, 1.77],
+    [694.4, 201.38, 1.62],
+    [702.2, 195.41, 1.78],
     [346.28, 226.8, 1.43],
     [345.5, 239.23, 1.33],
     [359.16, 251.4, 1.22],
@@ -84,8 +118,10 @@ export function terraceGarden(c: Campus) {
     [587.23, 218.86, 6.48],
     [596.3, 217.82, 6.73],
     [600.12, 191.63, 7.86],
-    [655.8, 193.7, 7.4],
-    [660.7, 192.4, 6.8],
+    [665.04, 198.12, 7.4],
+    [668.3, 198.02, 6.8],
+    [671.7, 198.24, 6.9],
+    [679.6, 198.24, 7.04],
     [651.2, 217.7, 7.2],
   ] as const) {
     c.base = terrainHeight(east, south);

@@ -305,13 +305,17 @@ function placement(name, x, z) {
 const placements = {};
 const housing = {};
 // The sandbox uses the historical ground elevations, so it cannot blindly
-// replay every omission in the walking model. Share just the four new wings.
+// replay all the omissions in the walk. Only cut lots rebuilt in both views.
 const redrawn = {};
 const newWings = new Map(
   plan.residencePlan.flatMap((_, i) =>
     plan.isHaiyun2015(plan.apartmentNumbers[i]) ? [["海韵学生住宿 · " + (i + 1), 0]] : [],
   ),
 );
+// East 25 has three aligned stair cores under one roof, previously split
+// across two independent footprint surveys. Keep the master GLB unchanged.
+newWings.set("海滨周边住宅 · E01", 0);
+newWings.set("海韵周边 · W01", 0);
 const seats = {};
 const housingLots = new Set(
   [...transforms.keys()].filter(
@@ -375,7 +379,7 @@ if (hallInstances + 13 !== manifest.entries["OSM 152570634"].parts)
   throw Error("Unexpected Fengyu Hall shell or fittings");
 for (const [name, removed] of newWings)
   if (!removed || removed !== manifest.entries[name].parts)
-    throw Error("Incomplete seven-storey replacement " + name);
+    throw Error("Incomplete housing replacement " + name);
 console.log("Terrain aprons", aprons);
 const count = groups.reduce((n, b) => n + b.length, 0);
 if (shifts.length !== manifest.drawGroups || count !== manifest.instances)

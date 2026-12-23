@@ -11,6 +11,7 @@ import { shoppingRow } from "../src/pages/home/furong-shops";
 import { teachingHall } from "../src/pages/home/teaching-halls";
 import { span } from "../src/pages/home/geography";
 import { Game } from "../src/pages/home/game";
+import { terraceHouse } from "../src/pages/home/terrace-house";
 import { portalBuilding } from "../src/pages/home/passages";
 
 // Independent dense samples on the exported footprints. Neither the reference
@@ -109,7 +110,8 @@ test("all footprint shells and every scheduled footing meet the grass without mo
   // Comparing original GLB group and instance IDs, the new layout retires
   // 127 supports and adds 211. The second dining hall still needs its three
   // supports at the edge of its uphill landing (group 272, 944–946).
-  expect(adjusted).toBe(beforeHousing - 127 + 211);
+  // The one-piece terrace replaces 12 E01 supports and two W01 bases.
+  expect(adjusted).toBe(beforeHousing - 127 + 211 - 12 - 2);
   expect(shells + rows.length + schools.length).toBe(204);
   expect(topError).toBeLessThan(0.00005);
   expect(worst).toBeLessThan(0);
@@ -189,4 +191,26 @@ test("all five cut shells rest on continuous plinths with their original roof he
       }
     }
   }
+});
+
+test("East 25 has one grounded plinth and three stair roofs on the shared slab", () => {
+  const c = new Campus(new T.Scene(), new Game(), true);
+  terraceHouse(c, terrainHeight);
+  cube.computeBoundingBox();
+  const parts = c.bins.get(cube)!;
+  const bases = parts.filter(
+    ({ matrix }) => matrix.elements[0]! > 57 && matrix.elements[5]! > 1 && matrix.elements[5]! < 10,
+  );
+  expect(bases).toHaveLength(1);
+  const plinth = bases[0]!.matrix;
+  const e = plinth.elements;
+  expect(clearance(corners(plinth, cube.boundingBox!), e[13] - e[5] / 2)).toBeLessThan(0);
+  const roofs = parts.filter(
+    ({ matrix, rooftop }) => rooftop && matrix.elements[0]! > 3.9 && matrix.elements[0]! < 4.1,
+  );
+  expect(roofs).toHaveLength(3);
+  const [west, mid, east] = roofs.map(({ matrix }) => matrix.elements);
+  expect(mid![12] - west![12]).toBeCloseTo(19.4, 1);
+  expect(east![12] - mid![12]).toBeCloseTo(19.4, 1);
+  expect(east![13]).toBe(west![13]);
 });
