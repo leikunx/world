@@ -15,7 +15,12 @@ export const canWarm = () =>
 // overtake queued visual refinements. Speculation gets one idle slot.
 type Priority = "high" | "auto" | "low";
 const rank = { high: 2, auto: 1, low: 0 };
-const requests = new Map<string, Promise<ArrayBuffer>>();
+// WebKit with ephemeral storage can fetch a binary twice for preload + fetch.
+// Adopt the HTML entry's real promises, including any unfinished downloads.
+type Downloads = Map<string, Promise<ArrayBuffer>>;
+const page = window as Window & { njuOpening?: Downloads };
+const requests: Downloads = page.njuOpening ?? new Map();
+delete page.njuOpening;
 let active = 0;
 // A district can leave the view while waiting behind a large texture.
 // Keep already-started parts reusable and skip only work still in the queue.

@@ -2,6 +2,7 @@ import { chromium, webkit } from "@playwright/test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import { createInterface } from "node:readline";
 import { mkdir, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -50,13 +51,19 @@ export async function drag(page, x = 540, y = 375) {
     before.heading,
   );
 }
-export async function exercise(test) {
+export async function exercise(test, { checkCache = false } = {}) {
   let browser, server;
   let base = process.env.NJU_BASE_URL;
   const failures = [];
+  const contexts = new Set();
+  const requests = checkCache && !base ? [] : undefined;
+  const disk = process.env.NJU_ENGINE === "webkit" && checkCache;
   try {
     if (!base) {
-      server = spawn("bun", ["--no-env-file", "source-code/backend-service/index.ts"], {
+      const preview = requests
+        ? "source-code/frontend-web-ux/tests/preview.ts"
+        : "source-code/backend-service/index.ts";
+      server = spawn("bun", ["--no-env-file", preview], {
         env: {
           ...process.env,
           HOST: "127.0.0.1",
@@ -66,8 +73,12 @@ export async function exercise(test) {
         },
         stdio: ["ignore", "pipe", "inherit"],
       });
+      const lines = createInterface({ input: server.stdout });
+      lines.on("line", (line) => {
+        if (line.startsWith("/assets/")) requests?.push(line.slice(8));
+      });
       const [line] = await Promise.race([
-        once(server.stdout, "data"),
+        once(lines, "line"),
         once(server, "exit").then(() => {
           throw Error("Preview startup failed");
         }),
@@ -78,19 +89,27 @@ export async function exercise(test) {
       base &&
         /^(http:\/\/127\.0\.0\.1:\d+|https:\/\/world-suzhou-nju\.leikunx\.com)\/?$/.test(base),
     );
-    browser =
-      process.env.NJU_ENGINE === "webkit"
-        ? await webkit.launch()
-        : await chromium.launch({ channel: "chrome", headless: process.env.NJU_HEADED !== "1" });
-    console.log("NJU QA", base, browser.version(), output);
+    if (!disk)
+      browser =
+        process.env.NJU_ENGINE === "webkit"
+          ? await webkit.launch()
+          : await chromium.launch({ channel: "chrome", headless: process.env.NJU_HEADED !== "1" });
+    console.log("NJU QA", base, browser?.version() ?? "WebKit on temporary disk", output);
     const open = async (mobile = false) => {
-      const ctx = await browser.newContext({
+      const options = {
         baseURL: base,
         viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 },
         deviceScaleFactor: mobile ? 2 : 1.5,
         hasTouch: mobile,
         isMobile: mobile,
-      });
+      };
+      // Ephemeral WebKit contexts deliberately skip disk caching of fetch().
+      // Playwright owns and removes this unique temporary profile on close.
+      const ctx = disk
+        ? await webkit.launchPersistentContext("", { ...options, headless: true })
+        : await browser.newContext(options);
+      contexts.add(ctx);
+      ctx.on("close", () => contexts.delete(ctx));
       const page = await ctx.newPage();
       page.setDefaultTimeout(16000);
       page.on("pageerror", (err) => failures.push(err.message));
@@ -106,24 +125,24 @@ export async function exercise(test) {
       });
       return page;
     };
-    await test({ browser, open, base });
+    await test({ browser, open, base, requests });
     assert.deepEqual(failures, []);
   } catch (error) {
-    if (browser)
-      for (const context of browser.contexts())
-        for (const page of context.pages())
-          if (!page.isClosed()) {
-            await shot(page, "failure").catch(() => {});
-            console.error(
-              await page
-                .locator("body")
-                .innerText({ timeout: 1000 })
-                .catch(() => {}),
-              failures,
-            );
-          }
+    for (const context of contexts)
+      for (const page of context.pages())
+        if (!page.isClosed()) {
+          await shot(page, "failure").catch(() => {});
+          console.error(
+            await page
+              .locator("body")
+              .innerText({ timeout: 1000 })
+              .catch(() => {}),
+            failures,
+          );
+        }
     throw error;
   } finally {
+    if (disk) for (const ctx of contexts) await ctx.close();
     await browser?.close();
     if (server && server.exitCode === null) {
       const done = once(server, "exit");

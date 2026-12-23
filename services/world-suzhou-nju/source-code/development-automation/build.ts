@@ -16,9 +16,6 @@ export async function build() {
     entries.map((e) => [(e.preview ? "preview/" : "") + e.name, e.urls.map((url) => "/" + url)]),
   );
   const favicon = await readFile(resolve(root, "source-code/frontend-web-ux/public/favicon.svg"));
-  const preload = [...urls["silhouette.bin"], ...urls["land.bin"]]
-    .map((url) => '<link rel="preload" as="fetch" href="' + url + '" crossorigin>')
-    .join("\n");
   await vite({
     root: resolve(root, "source-code/frontend-web-ux"),
     configFile: false,
@@ -44,8 +41,7 @@ export async function build() {
             .replace(
               'href="/favicon.svg"',
               `href="data:image/svg+xml;base64,${favicon.toString("base64")}"`,
-            )
-            .replace("</head>", preload + "</head>");
+            );
         },
       },
     ],

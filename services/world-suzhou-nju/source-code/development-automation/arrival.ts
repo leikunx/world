@@ -26,6 +26,7 @@ function dependencies(bundle: OutputBundle, html: string, entry: string) {
 export function arrivalHints(html: string, bundle: OutputBundle, urls: Record<string, string[]>) {
   const modules = (entry: string) => JSON.stringify(dependencies(bundle, html, entry));
   const tile = walkTile(spawn.x, spawn.z);
+  const common = [...urls["silhouette.bin"], ...urls["land.bin"]];
   const opening = [walkFile(tile), navFile(tile), ...arrivalModels(spawn)].flatMap(
     (key) => urls[key] ?? [],
   );
@@ -40,10 +41,13 @@ export function arrivalHints(html: string, bundle: OutputBundle, urls: Record<st
   // Run before the module graph and stylesheet. For a saved position or
   // shared destination import the same directory the scene already uses.
   // A blocked storage read must never prevent the normal loader from running.
+  // Share promises, not preload hints, for binary parts. Some browsers do
+  // not reuse a link preload for fetch when their disk cache is unavailable.
   return `<script>{
     const map=location.pathname!=="/";
     const scripts=map?${modules("atlas")}:${modules("game")};
-    const parts=map?${JSON.stringify(urls["campus.bin"])}:[];
+    const parts=${JSON.stringify(common)};
+    if(map)parts.push(...${JSON.stringify(urls["campus.bin"])});
     const player=${modules("player")};
     let lookup=false;
     if(!map)try{
@@ -59,11 +63,19 @@ export function arrivalHints(html: string, bundle: OutputBundle, urls: Record<st
     }catch{}
     function hint(href){
       const link=document.createElement("link");
-      if(href.endsWith(".js"))link.rel="modulepreload";
-      else{link.rel="preload";link.as="fetch"}
+      link.rel="modulepreload";
       link.crossOrigin="anonymous";link.href=href;document.head.append(link);
     }
-    [...scripts,...parts].forEach(hint);
+    scripts.forEach(hint);
+    const initial=window.njuOpening=new Map();
+    for(const url of new Set(parts)){
+      const job=fetch(url,{priority:"high"}).then(response=>{
+        if(!response.ok)throw Error("Opening resource unavailable");
+        return response.arrayBuffer();
+      });
+      initial.set(url,job);
+      job.catch(()=>initial.delete(url));
+    }
     if(lookup)import("/${directory.fileName}").then(({arrival})=>{
       if(arrival())player.forEach(hint);
     }).catch(()=>{});

@@ -292,3 +292,46 @@ await exercise(async ({ open, base }) => {
     await page.context().close();
   }
 });
+
+// The HTML entry can start downloading the campus before the JS engine.
+// An early failure must not poison the shared promise cache. Keep each
+// other successful part and recover without making users reload the page.
+await exercise(async ({ open, base }) => {
+  assert.equal(new URL(base).hostname, "127.0.0.1");
+  for (const [path, mode] of [
+    ["/?prefetch=0", "game"],
+    ["/sky_view?prefetch=0", "whitebox"],
+    ["/sky_view?mode=sandbox&prefetch=0", "sandbox"],
+  ]) {
+    const p = await open();
+    await p.addInitScript(() => {
+      const fetch = window.fetch.bind(window);
+      const audit = (window.openingParts = []);
+      window.fetch = (url, options) => {
+        if (typeof url === "string" && /\.(bin|glb|webp)$/.test(url)) {
+          const first = !audit.some((entry) => entry.url === url);
+          audit.push({ url, early: !document.body });
+          if (first && url.includes("/land-"))
+            return Promise.reject(new Error("First request interrupted"));
+        }
+        return fetch(url, options);
+      };
+    });
+    await p.goto(path);
+    await scene(p, mode);
+    await p.waitForLoadState("networkidle");
+    const parts = await p.evaluate(() => window.openingParts);
+    const land = parts.filter((part) => part.url.includes("/land-"));
+    assert.equal(land.length, 2);
+    assert(land[0].early && !land[1].early);
+    const others = parts.filter((part) => !land.includes(part)).map((part) => part.url);
+    assert(new Set(others).size === others.length && others.length > 2);
+    assert(
+      parts.some(
+        (part) => part.early && part.url.includes(mode === "game" ? "/walk-03-" : "/campus-"),
+      ),
+    );
+    console.log(mode, "recovered only the missing opening part");
+    await p.context().close();
+  }
+});

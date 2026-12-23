@@ -18,12 +18,13 @@ const wait = async (p) => {
   await p.waitForLoadState("networkidle");
   await p.waitForTimeout(350);
 };
-await exercise(async ({ open, base }) => {
+async function verifyRelease({ open, requests }) {
   for (const [path, name] of [
     ["/", "game"],
     ["/sky_view", "whitebox"],
     ["/sky_view?mode=sandbox", "sandbox"],
   ]) {
+    const before = requests?.length;
     const p = await open();
     const url = path + (path.includes("?") ? "&" : "?") + "prefetch=0";
     await p.goto(url, { waitUntil: "commit" });
@@ -33,6 +34,11 @@ await exercise(async ({ open, base }) => {
     await wait(p);
     const rows = await network(p);
     const required = rows.filter((row) => row.end <= mark);
+    if (requests) {
+      const arrivals = requests.slice(before);
+      assert.equal(arrivals.length, new Set(arrivals).size, "Duplicate server request on " + name);
+      assert.deepEqual(arrivals.sort(), rows.map((row) => row.name).sort());
+    }
     assert(required.some((row) => row.name.startsWith("silhouette-") && row.bytes));
     assert.equal(
       new Set(rows.filter((row) => row.bytes).map((r) => r.name)).size,
@@ -60,16 +66,25 @@ await exercise(async ({ open, base }) => {
       assert(required.some((r) => r.name.startsWith("campus-")));
     }
     await shot(p, name + "-cold");
+    const cold = requests?.length;
     await p.goto("about:blank");
     await p.goto(url);
     await scene(p, name);
     await wait(p);
     const second = await network(p);
+    const repeated = requests?.slice(cold);
+    if (repeated) assert.deepEqual(repeated, [], "Uncached assets on " + name);
+    // For local WebKit, rely on the actual server count above. Its timing
+    // entries may carry a nominal transfer size without any decoded bytes.
+    const webkit = repeated && process.env.NJU_ENGINE === "webkit";
     const hits = required.filter(
       (row) =>
         row.bytes > 0 &&
         second.some(
-          (r) => r.name === row.name && !r.bytes && r.decoded === row.decoded && r.decoded,
+          (r) =>
+            r.name === row.name &&
+            ((!r.bytes && r.decoded === row.decoded && r.decoded) ||
+              (webkit && !r.decoded && (r.bytes === 300 || r.bytes === 0))),
         ),
     );
     assert.equal(hits.length, required.filter((r) => r.bytes > 0).length);
@@ -77,7 +92,8 @@ await exercise(async ({ open, base }) => {
       ms: Math.round(mark),
       initial: total(required),
       all: total(rows),
-      repeat: total(second),
+      reportedRepeatBytes: total(second),
+      repeatServerRequests: repeated?.length,
       cached: hits.length,
     });
     if (name === "game") {
@@ -187,4 +203,6 @@ await exercise(async ({ open, base }) => {
   assert.equal((await info(p)).model, "none");
   await p.context().close();
   console.log("Original tours, save protection and alias routes passed");
-});
+}
+
+await exercise(verifyRelease, { checkCache: true });
