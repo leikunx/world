@@ -27,6 +27,9 @@ function ground(x: number, z: number) {
 async function verify(start: Point, goal: Point, name: string) {
   const route = await plan(start, goal, paths, ground, () => true);
   expect(route.at(-1), name).toEqual(goal);
+  checkWalk(start, route, name);
+}
+function checkWalk(start: Point, route: Point[], name: string) {
   let a = start,
     last = ground(a.x, a.z);
   for (const b of route) {
@@ -48,3 +51,43 @@ test("all 64 guides from the south gate and the northern terrace pass the real c
   await verify(options[39].landing!, options[0].landing!, "Ren Yuan to Bei Dalou");
   expect(await plan(spawn, options[0].landing!, paths, ground, () => false)).toEqual([]);
 }, 20000);
+
+test("garden landings use the stone terrace above the planting bed and stop at water", () => {
+  const terrace = options.find((p) => p.key === "s09")!.landing!;
+  // The source granite top sits at 0.676 m, above the 0.277 m grass base.
+  for (const dx of [-1, 0, 1]) {
+    for (const dz of [-1, 0, 1]) {
+      const h = ground(terrace.x + dx, terrace.z + dz);
+      expect(h).not.toBeNull();
+      expect(Math.abs(h! - 0.676)).toBeLessThanOrEqual(1 / 64);
+    }
+  }
+  expect(ground(634, 349)).toBeNull();
+  expect(ground(537, 360)).toBeNull();
+
+  // Follow each stone bridge from dry land to dry land. The ramps must
+  // remain connected even though the pools under the spans are blocked.
+  for (const route of [
+    [
+      [607, 342],
+      [610, 342],
+      [613.5, 342],
+      [616, 346.5],
+      [620, 347],
+      [622, 351.5],
+      [622.5, 353],
+    ],
+    [
+      [545, 355],
+      [547, 357],
+      [550, 359],
+      [550, 361],
+      [551, 363],
+      [555, 363],
+      [557, 363],
+    ],
+  ]) {
+    const [start, ...span] = route.map(([x, z]) => ({ x, z }));
+    checkWalk(start, span, "garden bridge");
+  }
+});

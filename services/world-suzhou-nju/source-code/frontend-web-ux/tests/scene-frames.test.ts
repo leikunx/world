@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { followHeight } from "../camera-depth";
 import { nextFrameTime } from "../scene-frames";
 
 function replay(rate: 30 | 60, hz: number, jitter = false) {
@@ -41,5 +42,30 @@ test("a long interruption starts a new interval without catch-up draws", () => {
     expect(due).toBeCloseTo(5000 + 1000 / rate);
     expect(nextFrameTime(5001, due, rate)).toBeUndefined();
     expect(nextFrameTime(5002, 0, rate)).toBeCloseTo(5002 + 1000 / rate);
+  }
+});
+
+test("small height changes finish at rest without overshoot or extra motion", () => {
+  const target = 2.025;
+  for (const dt of [1 / 30, 1 / 60, 0.08]) {
+    for (const delta of [-0.1, -1 / 32, 1 / 32, 0.1]) {
+      let eye = target + delta;
+      expect(followHeight(eye, target, 0, true)).toBe(eye);
+      expect(followHeight(eye, target, dt, false)).toBeCloseTo(
+        target + delta * Math.exp(-5 * dt),
+        10,
+      );
+      let elapsed = 0;
+      while (eye !== target && elapsed < 0.5) {
+        const next = followHeight(eye, target, dt, true);
+        expect(Math.abs(next - target)).toBeLessThan(Math.abs(eye - target));
+        expect((next - target) * delta).toBeGreaterThanOrEqual(0);
+        eye = next;
+        elapsed += dt;
+      }
+      expect(eye).toBe(target);
+      expect(elapsed).toBeLessThanOrEqual((Math.abs(delta) <= 1 / 32 ? 0.23 : 0.4) + dt + 1e-6);
+      expect(followHeight(eye, target, dt, true)).toBe(target);
+    }
   }
 });

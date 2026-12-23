@@ -7,6 +7,7 @@ import {
   loadNavigation,
   loadFloor,
 } from "./elevation";
+import { followHeight } from "./camera-depth";
 import { walkTile } from "./regions";
 import type { SceneFrames } from "./scene-frames";
 import * as T from "three";
@@ -354,7 +355,9 @@ export function setupPlay(
     }
     if (d && !moved) {
       velocity = 0;
-      if (previousSpeed !== 0 && (p.mode === "bike" || p.mode === "car")) needsDraw = true;
+      // A wall or shoreline stops us before keyup. Let the traveler finish
+      // the transition from running to standing before the scene sleeps.
+      if (previousSpeed !== 0) needsDraw = true;
     }
     if (
       !turn &&
@@ -377,8 +380,7 @@ export function setupPlay(
       vertical = jump > 0 ? vertical - 13.8 * dt : 0;
     }
     const target = cameraHeight(h);
-    altitude = T.MathUtils.lerp(altitude, target, 1 - Math.exp(-dt * 5));
-    if (Math.abs(target - altitude) < 0.001) altitude = target;
+    altitude = followHeight(altitude, target, dt, !moved && !lift);
     needsDraw = altitude !== target || jump > 0 || vertical > 0;
     camera.position.set(p.x, altitude + jump, p.z);
     camera.rotation.set(pitch, -p.yaw, 0, "YXZ");

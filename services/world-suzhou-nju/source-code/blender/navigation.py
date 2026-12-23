@@ -51,6 +51,10 @@ for o in OBJECTS:
     # including a planted island above it. Do not walk over the island.
     if "落客环道" in name or "接坡与环路" in name:
         draw(v,t,floor,surface,m[0],terrain,3.27)
+    elif name.startswith("苏式园林 · ") and name.endswith((" · east.花岗石", " · stone")):
+        # The garden paving and footbridges stand above the grass plinth.
+        # Include their stone decks, without promoting rocks or railings.
+        draw(v,t,floor,surface,m[0],terrain,1.55)
     else:
         draw(v,t,floor,surface,m[0],terrain,5.55 if raised else .56)
 
@@ -80,7 +84,7 @@ for name, _, rows in flora():
     keep = (size>3.25) & (abs(x)<WIDTH/2-1) & (abs(y)<HEIGHT/2-1)
     blocked[np.rint(H/2-y[keep]*2).astype(int),np.rint(W/2+x[keep]*2).astype(int)] = True
 
-water_tags = np.array([bool(re.search('water|池水|镜池水|湖面|水面', n, re.I)) for n in NAMES])
+water_tags = np.array([bool(re.search('water|池水|镜池水|镜潭|湖面|水面', n, re.I)) for n in NAMES])
 water = (floor < -1.23) | water_tags[surface]
 blocked |= water
 # Do not allow pop-through between diagonal wall samples.

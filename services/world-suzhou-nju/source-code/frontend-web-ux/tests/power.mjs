@@ -145,6 +145,30 @@ async function briefMovement(open, touch) {
   await page.context().close();
 }
 
+async function stopAtShore(open) {
+  const page = await open();
+  await page.goto("/?audit=1&place=s09&view=third&prefetch=0");
+  await scene(page, "game");
+  await page.waitForLoadState("networkidle");
+  const start = await snapshot(page);
+  await page.keyboard.down("w");
+  try {
+    await page.waitForSelector('body[data-animation="Run"]');
+    await page.waitForSelector('body[data-animation="Idle"]', { timeout: 4000 });
+    const stopped = await still(page, "shoreline with forward held", 950);
+    assert.equal(stopped.width, start.width);
+    const { z } = await save(page);
+    assert(z > 360 && z < 362, "stopped at the water's edge");
+  } finally {
+    await page.keyboard.up("w");
+  }
+  const atShore = await save(page);
+  await keys(page, "s", 480);
+  await still(page, "stepped back from the pond", 1200);
+  assert((await save(page)).z > atShore.z + 1);
+  await page.context().close();
+}
+
 // Do not rely on key repeat or another joystick movement to wake the scene.
 // Changes must be visible before the key or joystick is released.
 async function heldFromRest(open, mode) {
@@ -469,6 +493,7 @@ await exercise(async ({ base, open }) => {
   await briefMovement(open, true);
   await heldFromRest(open, "fly");
   await heldFromRest(open, "car");
+  await stopAtShore(open);
 
   const map = await open();
   for (const mode of ["whitebox", "sandbox"]) {
