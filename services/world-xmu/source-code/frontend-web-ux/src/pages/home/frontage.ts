@@ -26,7 +26,8 @@ export function frontage(c: Campus, outline: Outline, height: number, pitch: num
       approach(c, door, 1.4, 2.65, width, c.base + 0.31, 3, "#a79b8b");
       c.support(door, 0.14, 0.96, 4.2, 0.34, 0.88, "#a79b8b");
       walks(c).landing(c, door, 0.96, 4.2, 0.88, c.base + 0.31);
-      c.solid(door, 0.4, 4.07, 0.6, 3.42);
+      // A pre-wall save may be on one of the new courtyard porches.
+      c.solid(door, 0.4, 4.07, 0.6, 3.42, id === 560033664 || id === 560033665);
       if (!face.entry || door !== face.door) porch(c, door, 0);
       c.lot = lot;
       c.base = base;

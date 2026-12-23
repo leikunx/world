@@ -48,3 +48,26 @@ export function onCycleCourt(x: number, z: number) {
   const u = dx * co - dz * si;
   return u > -24 && u < 29 && Math.abs(dx * si + dz * co) < 12.5;
 }
+
+// The long, street-facing edges of Guoguang 1, 2 and 3. Match the bay
+// schedule of the retained shell below the original seven-metre eaves.
+// Sample the centre of each footprint in the active scene's height grid.
+export const guoguangFronts = [
+  { id: 459839527, center: [-646.4, -607.4], front: [-650.85, -598.1], dx: 67.9, dz: 30, bays: 19 },
+  {
+    id: 459839526,
+    center: [-622.85, -660.85],
+    front: [-627.45, -652.05],
+    dx: 69.1,
+    dz: 30.9,
+    bays: 20,
+  },
+  {
+    id: 459839525,
+    center: [-606.8, -701.45],
+    front: [-610.7, -692.85],
+    dx: 66.2,
+    dz: 28.7,
+    bays: 20,
+  },
+] as const;

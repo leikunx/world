@@ -366,3 +366,110 @@ test("海滨新区路面可以上行，左右两侧的院门与挡墙各自拦�
     expect(speed, name).toBe(0);
   }
 });
+
+test("大南北巷的高墙和 15 号的矮墙分列巷道两侧，读档后可继续走到楼前", async ({ page }) => {
+  const start = { x: -583.6, z: -614.84 };
+  const end = { x: -567.29, z: -607.2 };
+  const yaw = Math.atan2(end.x - start.x, start.z - end.z);
+  await seedSave(page, {
+    ...new Game().snapshot(),
+    player: { ...start, yaw },
+    view: yaw,
+    pitch: -0.12,
+    visited: [4],
+  });
+  await page.goto("/?quality=balanced");
+  const ready = async () => {
+    await expect(page.locator("#world")).toHaveAttribute("data-buildings", "ready", {
+      timeout: 30000,
+    });
+    await expect(page.locator("#location")).toHaveText("大南住宅区");
+  };
+  await ready();
+  const sample = () =>
+    page.evaluate(() => {
+      const { x, z } = window.game.player;
+      return { x, z };
+    });
+  const progress = () =>
+    page.evaluate(
+      ({ start, yaw }) => {
+        const { x, z } = window.game.player;
+        return (x - start.x) * Math.sin(yaw) - (z - start.z) * Math.cos(yaw);
+      },
+      { start, yaw },
+    );
+  await page.keyboard.down("w");
+  await expect.poll(progress).toBeGreaterThan(7);
+  await page.keyboard.up("w");
+  await page.locator("#pause").click();
+  const middle = await sample();
+  await page.locator("#save").click();
+  await expect(page.locator("#saveStatus")).toContainText("进度已保存");
+  await page.reload();
+  await ready();
+  expect(await sample()).toEqual(middle);
+  await page.keyboard.down("w");
+  await expect.poll(progress).toBeGreaterThan(16);
+  await page.keyboard.up("w");
+  const walls = await page.evaluate(() => {
+    const g = window.game;
+    return {
+      high: g.solid(-571.52, -612.53, 0.18),
+      low: g.solid(-584.8, -604.4, 0.18),
+      walk: g.solid(g.player.x, g.player.z, 0.34),
+    };
+  });
+  expect(walls).toEqual({ high: true, low: true, walk: false });
+});
+
+test("大南 5 号铁拱下可以进出，笃行 2、3 号后巷的矮挡墙会拦住行人", async ({ page }) => {
+  test.setTimeout(60000);
+  const start = { x: -646.46, z: -580.98 },
+    yaw = Math.atan2(-4.38, -10.06);
+  await seedSave(page, { ...new Game().snapshot(), player: { ...start, yaw }, view: yaw });
+  await page.goto("/?quality=high");
+  await expect(page.locator("#world")).toHaveAttribute("data-buildings", "ready", {
+    timeout: 30000,
+  });
+  await page.waitForFunction(() => !!window.game);
+  await expect(page.locator("#hud")).toBeVisible();
+  const depth = () =>
+    page.evaluate(
+      ({ start, yaw }) => {
+        const { x, z } = window.game.player;
+        return (x - start.x) * Math.sin(yaw) - (z - start.z) * Math.cos(yaw);
+      },
+      { start, yaw },
+    );
+  await page.keyboard.down("w");
+  await expect.poll(depth).toBeGreaterThan(8.2);
+  await page.keyboard.up("w");
+  await expect(page.locator("#location")).toHaveText("大南住宅区");
+  await page.keyboard.down("s");
+  await expect.poll(depth).toBeLessThan(1);
+  await page.keyboard.up("s");
+  // The path crosses the courses at a slight angle. Measure the
+  // perpendicular stopping distance, allowing for sliding along the face.
+  const low = residenceLines.find(([name]) => name === "笃行楼后坡脚")![2];
+  const result = await page.evaluate(([a, b]) => {
+    const g = window.game;
+    g.walkTo({ x: -552.69, z: -541.72 }, Math.atan2(9.57, 21.99), -0.06);
+    for (let i = 0; i < 460; i++) g.tick(1 / 60, 0, 1, true, false);
+    const dx = b![0] - a![0],
+      dz = b![1] - a![1],
+      w = Math.hypot(dx, dz);
+    const x = g.player.x - a![0],
+      z = g.player.z - a![1];
+    return {
+      gap: (z * dx - x * dz) / w,
+      along: (x * dx + z * dz) / w,
+      free: !g.solid(g.player.x, g.player.z, 0.34),
+    };
+  }, low);
+  expect(result.gap).toBeGreaterThan(0.67);
+  expect(result.gap).toBeLessThan(0.84);
+  expect(result.along).toBeGreaterThan(4);
+  expect(result.along).toBeLessThan(10);
+  expect(result.free).toBe(true);
+});

@@ -67,6 +67,12 @@ export const eastAlley = {
 };
 export const terraceFlights = [eastTerrace, eastAlley];
 
+// Hinges on the street side, leaves folded into the shared court.
+export const dananHinges: [[number, number], [number, number]] = [
+  [-649.86, -577.21],
+  [-646.89, -575.92],
+];
+
 export const residenceLines: ResidenceEdge[] = [
   // The two dark gates stand on perpendicular frontages. The third and fourth blocks step away from the lane.
   [
@@ -156,65 +162,57 @@ export const residenceLines: ResidenceEdge[] = [
     "国光路北",
     "brick",
     [
-      [-690.44, -602.58],
-      [-671.59, -594.52],
+      [-688.44, -605.58],
+      [-685.35, -604.21],
     ],
   ],
   [
     "国光路北",
     "brick",
     [
-      [-666.08, -592.15],
-      [-613.68, -569.72],
+      [-625.39, -577.66],
+      [-620.35, -575.43],
+      [-617.65, -581.63],
     ],
   ],
   [
     "国光北巷",
     "brick",
     [
-      [-660.7, -664.56],
-      [-633.21, -652.55],
+      [-662.74, -664.61],
+      [-657.86, -662.44],
     ],
   ],
   [
     "国光北巷",
     "brick",
     [
-      [-627.71, -650.15],
-      [-596.56, -636.54],
+      [-597.51, -635.72],
+      [-594.17, -634.24],
+      [-593.6, -635.55],
     ],
   ],
-  // Stop at the end walls of the existing houses.
+  // Stone base and diamond lattice along Lane One, turning into the
+  // lane on the east. The two inner piers frame the shared court.
   [
     "大南路南",
     "pierced",
     [
-      [-695.19, -592.76],
-      [-687.83, -589.61],
+      [-692.31, -593.01],
+      [-682.77, -590.92],
+      [-671.1, -586.5],
     ],
   ],
+  ["大南路南", "pierced", [[-671.1, -586.5], dananHinges[0]]],
+  ["大南路南", "pierced", [dananHinges[1], [-628.72, -567.8]]],
   [
     "大南路南",
     "pierced",
     [
-      [-677.95, -585.38],
-      [-666.83, -580.62],
-    ],
-  ],
-  [
-    "大南路南",
-    "pierced",
-    [
-      [-653.82, -575.05],
-      [-640.03, -569.15],
-    ],
-  ],
-  [
-    "大南路南",
-    "pierced",
-    [
-      [-627.16, -563.64],
-      [-617.97, -559.7],
+      [-628.72, -567.8],
+      [-622.49, -564.04],
+      [-618.8, -561.26],
+      [-620.41, -557.27],
     ],
   ],
   // The lower wall turns beside the road. The higher cutting follows
@@ -1097,6 +1095,217 @@ export const residenceLines: ResidenceEdge[] = [
       [534.51, 224.24],
       [541.57, 224.11],
       [546.7, 223.89],
+    ],
+  ],
+  // The three edges are at different levels. Keep open ground between
+  // No. 14's upper parking terrace and the two downhill gable walls.
+  [
+    "大南十四号台地",
+    "rock",
+    [
+      [-551.3, -626.63],
+      [-538.8, -620.99],
+      [-531.77, -617.79],
+    ],
+  ],
+  [
+    "大南十五号西墙",
+    "rock",
+    [
+      [-582.6, -609.31],
+      [-587.36, -598.68],
+    ],
+  ],
+  [
+    "大南十六号草坡",
+    "rock",
+    [
+      [-512.63, -580.89],
+      [-516.49, -571.38],
+      [-520.96, -560.19],
+      [-529.25, -563.78],
+    ],
+  ],
+  // The higher red-capped wall and both lintels belong on the other
+  // side of the lane from No. 15. The stone building itself fills the
+  // space between the two runs on the west street.
+  [
+    "大南北巷街墙",
+    "rock",
+    [
+      [-564.37, -655.85],
+      [-554.84, -650.32],
+      [-545.54, -645.0],
+      [-541.73, -635.94],
+    ],
+  ],
+  [
+    "大南北巷门楼",
+    "gate",
+    [
+      [-564.37, -655.85],
+      [-565.39, -653.42],
+    ],
+  ],
+  [
+    "大南北巷街墙",
+    "rock",
+    [
+      [-565.39, -653.42],
+      [-565.68, -652.68],
+    ],
+  ],
+  [
+    "大南北巷街墙",
+    "rock",
+    [
+      [-573.61, -634.45],
+      [-579.12, -621.32],
+    ],
+  ],
+  [
+    "大南北巷门楼",
+    "gate",
+    [
+      [-579.12, -621.32],
+      [-580.59, -617.89],
+    ],
+  ],
+  [
+    "大南北巷街墙",
+    "rock",
+    [
+      [-580.59, -617.89],
+      [-580.97, -616.94],
+      [-564.72, -609.46],
+    ],
+  ],
+  // Intermediate panels between the piers, west to east. The four
+  // end pieces above include both returns towards the arcades.
+  [
+    "国光路北",
+    "brick",
+    [
+      [-683.34, -603.32],
+      [-677.69, -600.82],
+    ],
+  ],
+  [
+    "国光路北",
+    "brick",
+    [
+      [-675.77, -599.97],
+      [-668.7, -596.84],
+    ],
+  ],
+  [
+    "国光路北",
+    "brick",
+    [
+      [-666.88, -596.03],
+      [-660.27, -593.11],
+    ],
+  ],
+  [
+    "国光路北",
+    "brick",
+    [
+      [-658.08, -592.14],
+      [-651.72, -589.32],
+    ],
+  ],
+  [
+    "国光路北",
+    "brick",
+    [
+      [-649.57, -588.37],
+      [-643.41, -585.64],
+    ],
+  ],
+  [
+    "国光路北",
+    "brick",
+    [
+      [-641.49, -584.79],
+      [-635.8, -582.27],
+    ],
+  ],
+  [
+    "国光路北",
+    "brick",
+    [
+      [-633.98, -581.46],
+      [-627.31, -578.51],
+    ],
+  ],
+  [
+    "国光北巷",
+    "brick",
+    [
+      [-655.99, -661.61],
+      [-648.7, -658.39],
+    ],
+  ],
+  [
+    "国光北巷",
+    "brick",
+    [
+      [-646.94, -657.61],
+      [-640.36, -654.69],
+    ],
+  ],
+  [
+    "国光北巷",
+    "brick",
+    [
+      [-638.44, -653.84],
+      [-631.99, -650.99],
+    ],
+  ],
+  [
+    "国光北巷",
+    "brick",
+    [
+      [-630.12, -650.16],
+      [-623.28, -647.13],
+    ],
+  ],
+  [
+    "国光北巷",
+    "brick",
+    [
+      [-621.48, -646.34],
+      [-614.97, -643.45],
+    ],
+  ],
+  [
+    "国光北巷",
+    "brick",
+    [
+      [-613.05, -642.6],
+      [-606.84, -639.85],
+    ],
+  ],
+  [
+    "国光北巷",
+    "brick",
+    [
+      [-604.99, -639.03],
+      [-599.28, -636.5],
+    ],
+  ],
+  // Each iron leaf is drawn from its hinge into the courtyard.
+  ["大南五号院门", "gate", [dananHinges[0], [-650.05, -575.8]]],
+  ["大南五号院门", "gate", [dananHinges[1], [-647.8, -574.82]]],
+  // Looking through the gap between Duxing 2 and 3, the low horizontal
+  // courses are visible below a planted slope. Its ends are obscured.
+  // Keep them separate from the higher diamond-cut return at Danan 16.
+  [
+    "笃行楼后坡脚",
+    "rock",
+    [
+      [-549.72, -566.74],
+      [-538.95, -561.81],
     ],
   ],
 ];

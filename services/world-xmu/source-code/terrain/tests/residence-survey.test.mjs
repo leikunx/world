@@ -38,7 +38,7 @@ test("the offline GIS contains every housing key and exactly the radar's open wa
   const game = new Game();
   perimeter(new Campus(new Scene(), game, false));
   const lines = features.filter((f) => f.geometry.type === "LineString");
-  expect(lines).toHaveLength(404);
+  expect(lines).toHaveLength(430);
   expect(lines).toHaveLength(game.walls.length);
   expect(lines.filter((f) => f.properties.kind === "perimeter")).toHaveLength(276);
   for (const [index, wall] of game.walls.entries()) {
@@ -78,7 +78,7 @@ test("a reference to a court or street does not establish a wall around an indiv
     expect(wallRefs === "").toBe(wallScope === "待核");
     for (const ref of wallRefs.split(",").filter(Boolean)) expect(walls.has(ref)).toBe(true);
   }
-  expect(counts).toEqual({ 楼旁: 31, 花栏: 4, 片区: 141, 园区: 38, 院落: 12, 待核: 11 });
+  expect(counts).toEqual({ 楼旁: 39, 花栏: 4, 片区: 138, 园区: 38, 院落: 12, 待核: 6 });
   const refs = (name) => homes.find((f) => f.properties.name === name).properties.wallRefs;
   expect(refs("芙蓉5")).toBe("");
   expect(refs("芙蓉6")).toBe("C85");
@@ -90,6 +90,10 @@ test("a reference to a court or street does not establish a wall around an indiv
   });
   expect(refs("芙蓉7")).toBe("C29");
   expect(walls.get("C29").name).toBe("芙蓉七舍");
+  expect(refs("国光1")).toBe("C10,C11,C114,C115,C116,C117,C118,C119,C120");
+  expect(refs("国光2")).toBe("C12,C13,C121,C122,C123,C124,C125,C126,C127");
+  expect(walls.get("C11").reference).toEndWith("/386918");
+  expect(walls.get("C13").reference).toEndWith("/386920");
   expect(refs("国光3")).toBe("C60,C61,C62,C75,C76,C77,C78,C79");
   expect(refs("凌云4")).toBe("C70,C71,C72,C73");
   expect(refs("凌云7")).toBe("C74");
@@ -100,7 +104,27 @@ test("a reference to a court or street does not establish a wall around an indiv
   expect(refs("芙蓉10")).toBe("C83");
   expect(refs("芙蓉13")).toBe("C84");
   expect(walls.get("C84").source).toContain("拐角");
+  expect(refs("大南5")).toBe("C128,C129");
+  expect(refs("大南7")).toBe("C14,C15,C16,C17");
+  for (const id of ["C14", "C15", "C16", "C17"]) expect(walls.get(id).finish).toBe("菱形透花石墙");
+  for (const id of ["C128", "C129"]) expect(walls.get(id).finish).toBe("弧顶铁门扇");
   expect(refs("笃行1")).toBe("");
+  expect(refs("笃行2")).toBe("C130");
+  expect(refs("笃行3")).toBe("C130");
+  expect(walls.get("C130").finish).toBe("横砌矮挡墙");
+  for (const [house, id, finish] of [
+    ["大南14", "C105", "台地石墙"],
+    ["大南15", "C106", "浅色压顶矮墙"],
+    ["大南16", "C107", "斜砌矮挡墙"],
+  ]) {
+    expect(refs(house)).toBe(id);
+    const wall = walls.get(id);
+    expect(wall.finish).toBe(finish);
+    expect(wall.source).toContain("2014 年 4 月、2017 年 4 月");
+  }
+  const opposite = [...walls.values()].filter((w) => w.name.startsWith("大南北巷"));
+  expect(opposite.filter((w) => w.finish === "石框门楼")).toHaveLength(2);
+  expect(opposite.filter((w) => w.finish === "红色压顶石墙")).toHaveLength(4);
   expect(refs("凌云10")).toBe("C86,C87,C88");
   expect(["C86", "C87", "C88"].map((id) => walls.get(id).finish)).toEqual([
     "绿色弧顶低栏",
@@ -259,7 +283,7 @@ test("the survey note identifies the current model and distinguishes observed an
   const lines = survey().features.filter((f) => f.geometry.type === "LineString");
   const byBasis = (label) => lines.filter((f) => f.properties.basis === label).map((f) => f.id);
   expect(byBasis("校方图文参照")).toEqual(["C84", "C85", "C86", "C87", "C88"]);
-  expect(byBasis("片区街景参照")).toHaveLength(84);
+  expect(byBasis("片区街景参照")).toHaveLength(110);
   expect(byBasis("未标日期街景")).toEqual(["C46", "C58", "C82", "C83", "C96"]);
   expect(byBasis("校图鸟瞰参照")).toEqual(["C53", "C54"]);
   expect(byBasis("局部推断")).toEqual(["C7", "C8", "C9", "C32", "C33", "C34", "C35", "C36"]);

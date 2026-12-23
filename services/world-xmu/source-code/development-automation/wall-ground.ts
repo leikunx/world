@@ -1,6 +1,10 @@
 import { grid, terrainHeight } from "../blender/master-relief";
 import { eastTwentyFive } from "../frontend-web-ux/src/pages/home/east-plan";
-import { hillsideLots, lingyunTen } from "../frontend-web-ux/src/pages/home/hillside-lots";
+import {
+  guoguangFronts,
+  hillsideLots,
+  lingyunTen,
+} from "../frontend-web-ux/src/pages/home/hillside-lots";
 import { clippedRuns, perimeterFinish } from "../frontend-web-ux/src/pages/home/perimeter-plan";
 import { perimeterAccess } from "../frontend-web-ux/src/pages/home/perimeter-lines";
 import {
@@ -67,6 +71,10 @@ export function wallGround() {
     }
     strip(...point(-1.27, -d - 1.8), ...point(1.27, -d - 1.8));
   }
+  for (const {
+    center: [cx, cz],
+  } of guoguangFronts)
+    strip(cx, cz, cx, cz);
   strip(...lingyunTen.center, ...lingyunTen.center);
   const spans: number[][] = [];
   for (let i = 0; i < samples.length; ) {

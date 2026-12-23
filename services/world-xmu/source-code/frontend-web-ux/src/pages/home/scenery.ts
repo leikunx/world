@@ -28,6 +28,7 @@ import { haibinResidences, nearHaibinHome } from "./haibin-residences";
 import { onHaibinPath } from "./haibin-links";
 import { dananKindergarten } from "./danan-kindergarten";
 import { nanguang } from "./nanguang";
+import { dananLanes } from "./danan-lanes";
 import { hillsideCourts } from "./hillside-courts";
 import { lingyunCourt } from "./lingyun-court";
 import { terraceGarden } from "./east-terrace-garden";
@@ -342,6 +343,7 @@ export function* worldSections(
     dananKindergarten(c);
     yield;
     hillsideCourts(c);
+    dananLanes(c);
     lingyunCourt(c);
     terraceGarden(c);
     yield* haibinResidences(c);

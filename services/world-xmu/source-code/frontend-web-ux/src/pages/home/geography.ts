@@ -19,6 +19,19 @@ type Survey = {
 // grades, bridge widths and cut points to preserve routes and existing saves.
 const northFork: Pair = [-113.9, -679.22];
 function campusRoad(id: number, points: Outline): Outline {
+  // The original straight chord runs over both front steps on the
+  // south side. Follow the two observed frontages and keep the junctions.
+  if (id === 425103819)
+    return [
+      points[0]!,
+      [-690.21, -597.96],
+      [-682.27, -596.14],
+      [-675.67, -593.78],
+      [-628.91, -573.42],
+      [-622.68, -570.19],
+      [-615.16, -564.91],
+      points.at(-1)!,
+    ];
   // The coastal dormitory footprint straddled way 129281220 in the
   // generalised base map. Follow its southern frontage on the upper road.
   if (id === 129281220)

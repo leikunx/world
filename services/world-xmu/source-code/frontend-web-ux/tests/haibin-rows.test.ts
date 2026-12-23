@@ -1,5 +1,8 @@
 import { expect, test } from "bun:test";
-import { Scene } from "three";
+import { Ray, Scene, Vector3 } from "three";
+import { terraceGarden } from "../src/pages/home/east-terrace-garden";
+import { canopy } from "../src/pages/home/plants";
+import { terrainHeight } from "../src/pages/home/relief";
 import east from "../../../data/survey/east-neighbors/footprints.json" with { type: "json" };
 import coast from "../../../data/survey/haiyun-neighbors/footprints.json" with { type: "json" };
 import { campusPlaces, searchPlaces, walkStart } from "../src/pages/home/campus-index";
@@ -148,4 +151,36 @@ test("海滨新区三栋宿舍单列，原有校图检索不会跳到西侧的�
     expect(Math.hypot(arrival.x - b.x, arrival.z - b.z)).toBeCloseTo(b.depth / 2 + 3.8, 4);
   }
   for (const n of [52, 54, 55]) expect(searchPlaces("海滨" + n, "居住")[0]!.x).toBeGreaterThan(230);
+});
+
+test("东区 25 号楼前的绿篱避开到达镜头与人物之间的视线", () => {
+  const place = campusPlaces.find((p) => p.key === "b510670")!;
+  const { x, z, yaw } = walkStart(place);
+  const y = terrainHeight(x, z);
+  // The hedge is painted on crossed planes, outside the solid collision
+  // mesh. Check the actual transforms from the walking camera to the pilot.
+  const back = 3.06;
+  const eye = new Vector3(
+    x - Math.sin(yaw) * back,
+    y + 1.56 + Math.tan(place.pitch!) * back,
+    z + Math.cos(yaw) * back,
+  );
+  const toward = new Vector3(x, y + 1, z).sub(eye);
+  const length = toward.length();
+  const ray = new Ray(eye, toward.normalize());
+  const hit = new Vector3();
+  canopy.computeBoundingBox();
+  for (const high of [false, true]) {
+    const c = new Campus(new Scene(), new Game(), high);
+    terraceGarden(c);
+    const leaves = c.bins.get(canopy)!;
+    expect(leaves.length).toBeGreaterThan(0);
+    const blocked = leaves.some(({ matrix }) => {
+      const box = canopy.boundingBox!.clone().applyMatrix4(matrix);
+      return (
+        box.containsPoint(eye) || (!!ray.intersectBox(box, hit) && eye.distanceTo(hit) <= length)
+      );
+    });
+    expect(blocked).toBe(false);
+  }
 });

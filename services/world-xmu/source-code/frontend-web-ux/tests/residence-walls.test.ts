@@ -15,7 +15,8 @@ import {
 import { terrainHeight } from "../src/pages/home/relief";
 import { surfaceRoads } from "../src/pages/home/paving";
 import { gates, gatePoint } from "../src/pages/home/gates";
-import { lingyunTen } from "../src/pages/home/hillside-lots";
+import { guoguangArcades } from "../src/pages/home/guoguang";
+import { guoguangFronts, lingyunTen } from "../src/pages/home/hillside-lots";
 import { bayWidth, frontagePlan } from "../src/pages/home/porch-plan";
 import { distanceToSegment, inside, map, span } from "../src/pages/home/geography";
 import { perimeterFinish } from "../src/pages/home/perimeter-plan";
@@ -23,6 +24,7 @@ import { perimeter, wallRuns } from "../src/pages/home/perimeter";
 import { districtRing, perimeterAccess, perimeterLines } from "../src/pages/home/perimeter-lines";
 import {
   arcadeRails,
+  dananHinges,
   terraceFlights,
   furongGate,
   residenceLines,
@@ -63,7 +65,10 @@ test("residential frontages are open chains with different treatments on opposit
   expect(style("海滨新区东栏")).toEqual(["iron"]);
   expect(style("海滨新区石座")).toEqual(["bank"]);
   expect(style("海滨五十二号边坡")).toEqual(["bank"]);
-  expect(residenceLines.filter(([, kind]) => kind === "gate")).toHaveLength(7);
+  expect(style("大南北巷门楼")).toEqual(["gate"]);
+  expect(style("大南五号院门")).toEqual(["gate"]);
+  expect(style("笃行楼后坡脚")).toEqual(["rock"]);
+  expect(residenceLines.filter(([, kind]) => kind === "gate")).toHaveLength(11);
   const garden = arcadeRails();
   expect(garden).toHaveLength(24);
   const { game } = district();
@@ -515,6 +520,55 @@ test("pressing into an angled residential rail stops at its face, diagonal input
   }
 });
 
+test("Guoguang end walls return to their own arcades and keep the third porch clear", () => {
+  const c = district();
+  const height = sandboxHeight(wallGround());
+  c.lot = "";
+  guoguangArcades(c, terrainHeight);
+  for (const { id, center, front, dx, dz, bays } of guoguangFronts) {
+    const [, h, ring] = map.buildings.find(([key]) => key === id)!;
+    const { x, z } = span(ring);
+    expect(x).toBeCloseTo(center[0], 5);
+    expect(z).toBeCloseTo(center[1], 5);
+    expect(height(x, z)).toBeCloseTo(master(x, z), 2);
+    const face = frontagePlan(ring, bayWidth(id), id)[0]!;
+    expect([face.bays, h]).toEqual([bays, 7]);
+    expect(face.x).toBeCloseTo(front[0], 5);
+    expect(face.z).toBeCloseTo(front[1], 5);
+    expect(face.width).toBeCloseTo(Math.hypot(dx, dz), 5);
+    expect(face.yaw).toBeCloseTo(Math.atan2(-dz, dx), 5);
+    if (face.entry) {
+      c.place(face.x, face.z, face.yaw);
+      for (let v = 0; v < 6; v += 0.2) {
+        const p = c.project(face.door, v);
+        expect(c.game.solid(p.x, p.z, 0.5)).toBe(false);
+      }
+      continue;
+    }
+    const name = id === 459839527 ? "国光路北" : "国光北巷";
+    const panels = residenceLines
+      .filter(([n]) => n === name)
+      .map(([, , p]) => p)
+      .sort((a, b) => a[0]![0] - b[0]![0]);
+    expect(panels).toHaveLength(9);
+    for (let j = 1; j < panels.length; j++) {
+      const [a, b] = panels[j - 1]![1]!,
+        [u, v] = panels[j]![0]!;
+      expect(c.game.solid((a + u) / 2, (b + v) / 2, 0.62)).toBe(false);
+    }
+    const end = panels.at(-1)!;
+    expect(end).toHaveLength(3);
+    const [a, b] = end[0]!,
+      [u, v] = end[1]!,
+      [p, q] = end[2]!;
+    const distance = Math.hypot(p - u, q - v);
+    expect(distance).toBeGreaterThan(1.3);
+    expect(Math.abs(((p - u) * dx + (q - v) * dz) / face.width / distance)).toBeLessThan(0.03);
+    expect(c.game.solid((u + p) / 2, (v + q) / 2, 0.12)).toBe(true);
+    expect(c.game.solid((a + u) / 2, (b + v) / 2, 0.12)).toBe(true);
+  }
+});
+
 test("the Lingyun 10 balcony screen follows the original window axes and the two ground grids", () => {
   const [id, h, outline] = map.buildings.find(([key]) => key === 560035888)!;
   const { x, z } = span(outline);
@@ -527,4 +581,50 @@ test("the Lingyun 10 balcony screen follows the original window axes and the two
   expect([front.bays, h]).toEqual([11, 13]);
   expect(sandboxHeight(wallGround())(x, z)).toBeCloseTo(master(x, z), 2);
   expect(terrainHeight(x, z) - master(x, z)).toBeCloseTo(5.329, 2);
+});
+
+test("Danan courtyard leaves meet the stonework, leave an aisle and turn away from Lane One", () => {
+  const leaves = residenceLines.filter(([name]) => name === "大南五号院门");
+  const panels = residenceLines.filter(([name]) => name === "大南路南");
+  expect(leaves).toHaveLength(2);
+  expect(panels).toHaveLength(4);
+  const [[x, z], [u, v]] = dananHinges;
+  const span = Math.hypot(u - x, v - z);
+  const dx = (z - v) / span,
+    dz = (u - x) / span;
+  expect(panels[0]![2].at(-1)).toEqual(panels[1]![2][0]);
+  expect(panels[2]![2].at(-1)).toEqual(panels[3]![2][0]);
+  expect(panels[1]![2].at(-1)).toEqual(dananHinges[0]);
+  expect(panels[2]![2][0]).toEqual(dananHinges[1]);
+  for (const high of [false, true]) {
+    const { game } = district(high);
+    for (const [i, [, , line]] of leaves.entries()) {
+      const [a, b] = line[0]!,
+        [p, q] = line[1]!;
+      expect([a, b]).toEqual(dananHinges[i]!);
+      expect((p - a) * dx + (q - b) * dz).toBeGreaterThan(1.2);
+      expect(game.solid((a + p) / 2, (b + q) / 2, 0.11)).toBe(true);
+    }
+    for (let j = -5; j < 5; j += 0.125)
+      expect(game.solid((x + u) / 2 + j * dx, (z + v) / 2 + j * dz, 0.75)).toBe(false);
+  }
+  expect(clearRoads(-690, -600, -619, -566)).toContain(425103819);
+});
+
+test("Danan 16 turns at the gable without joining the lower Duxing bank", () => {
+  const upper = residenceLines.find(([name]) => name === "大南十六号草坡")![2];
+  const lower = residenceLines.find(([name]) => name === "笃行楼后坡脚")![2];
+  const [x, z] = upper.at(-3)!,
+    [u, v] = upper.at(-2)!,
+    [a, b] = upper.at(-1)!;
+  const [p, q] = lower.at(-1)!;
+  expect(
+    Math.abs((u - x) * (a - u) + (v - z) * (b - v)) /
+      Math.hypot(u - x, v - z) /
+      Math.hypot(a - u, b - v),
+  ).toBeLessThan(0.05);
+  expect(Math.hypot(p - a, q - b)).toBeGreaterThan(7);
+  const { game } = district();
+  for (let j = 0.12; j < 0.9; j += 0.05)
+    expect(game.solid(a + (p - a) * j, b + (q - b) * j, 0.6)).toBe(false);
 });

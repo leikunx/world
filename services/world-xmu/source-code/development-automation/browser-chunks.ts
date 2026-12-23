@@ -198,8 +198,10 @@ export function moduleGroup(id: string) {
     )
   )
     return "building-access";
+  // These residential lanes share paving and shade trees with the east
+  // terraces. They are only needed with the assembled district.
   if (
-    /^(east-.+|faculties|faculty-annexes|haibin-dining|law-approach|arts-passage|sea-front|baicheng-bridge|baicheng-walk)\.ts$/.test(
+    /^(east-.+|danan-lanes|lingyun-court|faculties|faculty-annexes|haibin-dining|law-approach|arts-passage|sea-front|baicheng-bridge|baicheng-walk)\.ts$/.test(
       file,
     )
   )

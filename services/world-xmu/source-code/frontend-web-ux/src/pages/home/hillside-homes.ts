@@ -1,3 +1,4 @@
+import { guoguangArcades } from "./guoguang";
 import { hillsideLots, lingyunTen } from "./hillside-lots";
 import type { Elevation, WallPen } from "./wall-geometry";
 
@@ -125,6 +126,7 @@ export function hillsideHomes(
     }
   }
   lingyunBalconies(c, elevation);
+  guoguangArcades(c, elevation);
   c.base = base;
   c.lot = lot;
   c.rooftop = rooftop;

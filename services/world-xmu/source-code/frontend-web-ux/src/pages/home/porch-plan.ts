@@ -27,8 +27,10 @@ const compact: Record<number, number> = {
   560033610: 0,
   560033611: 0,
   560033663: 6,
-  560033664: 7,
-  560033665: 3,
+  // Turn the two model porches towards the court behind the pierced
+  // masonry. Both houses were missing a porch in the original GLB.
+  560033664: 0,
+  560033665: 2,
   560035878: 3,
   560035889: 0,
 };

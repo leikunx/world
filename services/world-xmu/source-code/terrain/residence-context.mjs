@@ -1,7 +1,25 @@
 // A named terrace is associated with the observed face alongside it.
 // A second name on the same roof (01 north) does not inherit this link.
 // The 2021 landscaping article corroborates construction at district level.
-export const eastTerraces = {
+export const terraceObservations = {
+  大南十四号台地: {
+    home: "大南14",
+    finish: "台地石墙",
+    dates: "2014 年 4 月、2017 年 4 月",
+    note: "临停车坪的石墙沿 14 号外楼梯一侧布置，随车位高差分级。没有沿公交棚边线围合。",
+  },
+  大南十五号西墙: {
+    home: "大南15",
+    finish: "浅色压顶矮墙",
+    dates: "2014 年 4 月、2017 年 4 月",
+    note: "西山墙与路旁绿篱间有一道矮石墙。隔巷高墙和门楼在北面红顶楼一侧。",
+  },
+  大南十六号草坡: {
+    home: "大南16",
+    finish: "斜砌矮挡墙",
+    dates: "2014 年 4 月、2017 年 4 月",
+    note: "东侧草地临路有一道斜砌挡墙，近笃行处向楼后转折。墙顶与房屋勒脚之间留有草地。",
+  },
   海滨东区二号南坡: {
     home: "海滨东区02",
     finish: "石砌挡墙与绿网",
@@ -120,8 +138,26 @@ const contexts = [
     "2015 年后勤报道提及与芙蓉 8 号之间有铁门。北侧铁栏可以核对，历史门位仍待核。",
   ],
   [/^石井/, "院落", /^石井/, "北侧有铁栏。西、南、东侧沿坡与院路估绘，芙蓉路挡墙另列。"],
-  [/^国光[12]$/, "片区", /^国光(北巷|路北)$/, "北巷及沿街面有红砖柱和石墙。"],
-  [/^大南[23457]$/, "片区", /^大南路南$/, "大南路一侧的短透花墙在山墙处收头。"],
+  [/^国光1$/, "楼旁", /^国光路北$/, "一巷北侧拱廊与石墙相接，墙上有公告栏。对街的透花墙另计。"],
+  [
+    /^国光2$/,
+    "楼旁",
+    /^国光北巷$/,
+    "二巷沿拱廊有红砖压顶石墙，东端向山墙回折。墙后带屋面的部分属建筑。",
+  ],
+  [/^大南5$/, "楼旁", /^大南五号院门$/, "国光一巷南侧的透花墙中间有一道铁门，门柱上的 5 号可辨。"],
+  [
+    /^大南[2347]$/,
+    "片区",
+    /^大南路南$/,
+    "国光一巷南侧有菱形透花墙，东端转入侧巷。无法据此逐栋划分。",
+  ],
+  [
+    /^笃行[23]$/,
+    "楼旁",
+    /^笃行楼后坡脚$/,
+    "楼间小路尽头是坡脚矮墙，墙后有绿植。临街铁栏在对面的丰庭一侧。",
+  ],
   [/^南光/, "片区", /^南光/, "台地有低栏，路堑上方另有护栏。"],
   [/^敬贤/, "片区", /^敬贤$/, "弯道上方只辨认出短挡墙。"],
   [/^勤业/, "片区", /^勤业路$/, "餐厅附近道路两侧分设矮墙与挡墙。"],
@@ -237,7 +273,7 @@ export function wallContext(name, lines) {
       new RegExp("^" + name + "连廊$"),
       "连廊花栏在台阶处分段，不能据此判断院落围合。",
     );
-  for (const [wall, observation] of Object.entries(eastTerraces)) {
+  for (const [wall, observation] of Object.entries(terraceObservations)) {
     if (name === observation.home)
       return related("楼旁", new RegExp("^" + wall + "$"), observation.note);
   }
@@ -255,8 +291,6 @@ function unresolved(name) {
     return "沿街为商铺，隔街可见芙蓉 6 号楼。楼后树冠遮挡，无法确定独立院墙位置。";
   if (name.startsWith("笃行"))
     return "面向丰庭的街侧可见绿地和楼前空地。对街铁栏在丰庭一侧，楼后待核。";
-  if (name.startsWith("大南"))
-    return "在北侧公交场和楼间只能辨认部分通道。没有依据把大南路透花墙向北延长。";
   if (name === "凌云3") return "通往凌云路一侧树冠密集。北路院门与本楼的关系待核。";
   if (name === "凌云5") return "校方旧照能核对与 4 号之间的绿地。无法由绿地边沿确定院墙位置。";
   if (name.startsWith("凌云")) return "山坡外缘按校图屋脊与山路估绘。林带内有无独立院墙待核。";

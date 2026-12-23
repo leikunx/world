@@ -59,9 +59,9 @@ export function hedge(
   }
 }
 
-function clear(c: Campus, x: number, z: number) {
+function clear(c: Campus, x: number, z: number, radius = 1.45) {
   const p = c.project(x, z);
-  return !crossesRoad(p.x, p.z, 0, 0.9) && !c.game.solid(p.x, p.z, 1.45);
+  return !crossesRoad(p.x, p.z, 0, Math.min(0.9, radius)) && !c.game.solid(p.x, p.z, radius);
 }
 
 // Smooth grey royal palms with a swollen base, a green crownshaft and
@@ -116,8 +116,10 @@ export function palm(c: Campus, x: number, z: number, h: number, whitewash = fal
 
 // Whitewashed avenue trees with a broad, flattened crown. Keep branches
 // above the public way and bollards clear of trunks.
-export function shadeTree(c: Campus, x: number, z: number, s: number) {
-  if (!clear(c, x, z)) return;
+export function shadeTree(c: Campus, x: number, z: number, s: number, clearance = 1.45) {
+  // A tree pit can lie in a narrow verge. Always clear the full trunk
+  // collision rectangle, including its diagonally opposite corners.
+  if (!clear(c, x, z, Math.max(0.32 * s, clearance))) return;
   c.solid(x, z, 0.45 * s, 0.45 * s, 4.9 * s);
   c.add(post, x, 1.4 * s, z, 0.235 * s, 3 * s, 0.235 * s, "#68513f");
   c.add(post, x, 0.51 * s, z, 0.246 * s, 1.18 * s, 0.246 * s, "#dfdcd1");

@@ -60,8 +60,10 @@ export function terraceGarden(c: Campus) {
     shadeTree(c, east, south - 2.4, 1.6 + 0.42 * Math.cos(i * 2.101));
     c.base = terrainHeight(east + 2.62, south - 6.04);
     shadeTree(c, east + 2.62, south - 6.04, 1.91 + 0.44 * Math.sin(i * 1.29));
-    c.base = terrainHeight(east, south + 1.18);
-    hedge(c, east - 2.5, south + 1.06, 5.25, 0.23, 0.88 + 0.19 * Math.cos(i * 1.88), "#556932");
+    // Keep the hedge on the uphill side of the rail. The walking
+    // camera backs into the strip between the rail and the kerb.
+    c.base = terrainHeight(east, south - 0.92);
+    hedge(c, east - 2.5, south - 1.04, 5.25, 0.23, 0.88 + 0.19 * Math.cos(i * 1.88), "#556932");
   }
   // High foliage over the mesh first becomes visible at the back
   // of the parking spaces. Keep trunks uphill of the stone and place

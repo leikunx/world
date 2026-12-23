@@ -1,6 +1,6 @@
 // Offline inspection only. Run from the service directory with Bun.
 // Coordinates describe the simulated campus. See not-code/residence-walls.md.
-import { wallContext, eastTerraces } from "./residence-context.mjs";
+import { wallContext, terraceObservations } from "./residence-context.mjs";
 import { resolve } from "node:path";
 import { haibinDorms, haibinRowLots } from "../frontend-web-ux/src/pages/home/haibin-rows.ts";
 import { campusPlaces } from "../frontend-web-ux/src/pages/home/campus-index.ts";
@@ -75,9 +75,6 @@ const line = (id, name, kind, evidence, path) => {
 const streetObservations = {
   丰庭北院: "丰庭临街面 · 铁栏在路口转角，与黑色双扇门相接",
   丰庭东院: "丰庭东侧 · 第二道黑色双扇门与北面近乎垂直",
-  国光路北: "国光 1、2 号拱廊一侧 · 红砖柱与石砌墙",
-  国光北巷: "国光背巷 · 沿楼排方向接短墙，转角估绘",
-  大南路南: "国光对街 · 大南浅色楼间的透花墙，按山墙分段",
   凌峰南坡: "凌峰南侧 · 石砌挡墙沿路弯折",
   凌峰西坡: "凌峰西侧 · 浅色石栏与沿路挡墙分开",
   敬贤: "敬贤弯道上方 · 低墙与短栏",
@@ -134,12 +131,51 @@ const april2017 = {
 };
 
 function frontage(name, kind) {
-  if (eastTerraces[name]) {
-    const { finish, note, undated: noDate } = eastTerraces[name];
+  if (name === "国光路北" || name === "国光北巷") {
+    const first = name === "国光路北";
+    return {
+      basis: "片区街景参照",
+      finish: first ? "带公告栏的砖柱石墙" : "红砖压顶矮石墙",
+      reference: "https://map.xmu.edu.cn/#/detail/fireBound/" + (first ? "386918" : "386920"),
+      source:
+        "2014 年 4 月、2017 年 4 月 · " +
+        (first ? "一巷对照砖柱和公告栏，东端折向拱廊" : "二巷石墙在拱廊前分段，东端接房角") +
+        "。沿各自楼排配准，门柱间距与墙角为估绘",
+    };
+  }
+  if (name === "大南路南" || name === "大南五号院门") {
+    const door = kind === "gate";
+    return {
+      basis: "片区街景参照",
+      finish: door ? "弧顶铁门扇" : "菱形透花石墙",
+      reference: "https://map.xmu.edu.cn/#/detail/fireBound/390595",
+      source: door
+        ? "2017 年 4 月 · 一巷对向视角可辨门柱的 5 号、铁拱和两扇门。门扇角度按游戏步行宽度调整"
+        : "2014 年 4 月、2017 年 4 月 · 一巷南侧石墙上有菱形镂空。以国光 1 号拱廊和转角山墙定位，折点估绘",
+    };
+  }
+  if (name === "笃行楼后坡脚")
+    return {
+      basis: "片区街景参照",
+      finish: "横砌矮挡墙",
+      reference: "https://map.xmu.edu.cn/#/detail/fireBound/391077",
+      source:
+        "2014 年 4 月、2017 年 4 月 · 从笃行 2、3 号之间可见草坡下的横砌墙。只估绘楼间可见的一段，树下是否与大南 16 号斜砌挡墙相接待核",
+    };
+  if (name.startsWith("大南北巷"))
+    return {
+      basis: "片区街景参照",
+      finish: kind === "gate" ? "石框门楼" : "红色压顶石墙",
+      source:
+        "2014 年 4 月、2017 年 4 月 · 红顶楼外的高墙在交叉口折转，两座门楼之间有一段临街外墙。巷内延伸长度为估计，不据此推定属于 15 号",
+    };
+  if (terraceObservations[name]) {
+    const { finish, note, dates, undated: noDate } = terraceObservations[name];
     return {
       basis: noDate ? "未标日期街景" : "片区街景参照",
       finish,
-      source: (noDate ? "未标日期" : "2017 年 4 月") + " · " + note + "墙线按楼排和道路估绘",
+      source:
+        (noDate ? "未标日期" : (dates ?? "2017 年 4 月")) + " · " + note + "墙线按楼排和道路估绘",
       ...(["覆藤挡墙", "分段栏板石墙"].includes(finish)
         ? { reference: "https://hqjt.xmu.edu.cn/info/1017/56891.htm" }
         : {}),

@@ -7,7 +7,7 @@ import { blockOutline } from "../src/pages/home/east-plan";
 import { Game } from "../src/pages/home/game";
 import { map, inside } from "../src/pages/home/geography";
 import { hillsideCourts } from "../src/pages/home/hillside-courts";
-import { hillsideLots } from "../src/pages/home/hillside-lots";
+import { guoguangFronts, hillsideLots } from "../src/pages/home/hillside-lots";
 import { perimeter } from "../src/pages/home/perimeter";
 import { terrainHeight } from "../src/pages/home/relief";
 import { fixtures } from "./siming-coverage";
@@ -82,7 +82,20 @@ test("大南 4、丰庭 3、敬贤 5 的台阶接到门口，台地斜坡不会�
       true,
       finish,
     ]);
-    expect(c.game.obstacles).toHaveLength(3);
+    // Each hillside home has a single solid footprint. Guoguang has
+    // three arcade fronts, split into four runs by the last porch.
+    const homes = Object.values(hillsideLots);
+    expect(c.game.obstacles).toHaveLength(homes.length + 4);
+    expect(c.game.obstacles.every((o) => o.newFootprint)).toBe(true);
+    for (const { id, front, dx, dz, bays } of guoguangFronts) {
+      c.place(front[0], front[1], Math.atan2(-dz, dx));
+      const bay = Math.hypot(dx, dz) / bays;
+      for (let i = 0; i < bays; i++) {
+        const p = c.project((i + 0.5 - bays / 2) * bay, 0.6);
+        const porch = id === 459839525 && i >= 9 && i <= 11;
+        expect(c.game.solid(p.x, p.z, 0.3), String(id)).toBe(!porch);
+      }
+    }
     for (const [key, [x, z, yaw, , depth]] of Object.entries(hillsideLots)) {
       c.place(x, z, yaw);
       expect(c.game.solid(x, z, 0.34), key).toBe(true);
