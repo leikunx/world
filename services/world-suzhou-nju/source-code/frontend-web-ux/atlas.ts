@@ -1,6 +1,7 @@
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { elevation } from "./elevation";
+import { buildingAt, pickCampus } from "./picking";
 import { overviewScale } from "./camera-depth";
 import { TourClock } from "./tour-clock";
 import { createTourView } from "./tour-view";
@@ -568,13 +569,15 @@ export function atlas(world: World) {
       new T.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2),
       camera,
     );
-    const hit = ray.intersectObjects(
-      model.children.filter((m) => m.visible && !m.userData.visualProxy),
-      false,
-    )[0];
+    const hit = pickCampus(ray.ray, model);
     if (!hit) return;
     const { x, z } = hit.point;
     if (!inside(x, z)) return;
+    // The author's label can be offset from a roof or entrance. Use the
+    // mesh association first and keep shared sites and open ground spatial.
+    const code = buildingAt(hit.mesh, hit.faceIndex);
+    const building = code && places.find((p) => p.key === code);
+    if (building) return choose(building);
     const matching = places
       .filter((p) => {
         const dx = x - p.x,

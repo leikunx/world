@@ -35,7 +35,6 @@ async function init() {
   const canvas = renderer.domElement;
   canvas.ariaLabel = "南京大学苏州校区三维场景";
   document.body.prepend(canvas);
-  renderer.setPixelRatio(Math.min(devicePixelRatio, compact ? 1.5 : 1.7));
   const scene = new T.Scene();
   scene.background = new T.Color(0xe0efe9);
   scene.fog = new T.FogExp2(0xe0efe9, 0.000065);
@@ -104,23 +103,27 @@ async function init() {
     const next: MapMode | "game" = r.map ? (r.color ? "sandbox" : "whitebox") : "game";
     return [next, place, place ? "walk" : "resume"] as const;
   }
-  let budget = 0,
+  let width = 0,
+    height = 0,
+    density = 0,
+    sizeChanged = true,
     full = false;
 
   function draw() {
     if (document.body.dataset.busy) return;
     const motion = !full && frames.moving;
     const ratio = Math.min(
-      devicePixelRatio,
+      density,
       compact ? 1.55 : 1.7,
       Math.sqrt(
-        (motion ? (compact ? 490000 : 1070000) : compact ? 1350000 : 3100000) /
-          (innerWidth * innerHeight),
+        (motion ? (compact ? 490000 : 1070000) : compact ? 1350000 : 3100000) / (width * height),
       ),
     );
-    if (budget !== ratio) {
-      budget = ratio;
-      renderer.setPixelRatio(ratio);
+    // CSS fits the canvas to the viewport. Allocate only the final pixel
+    // budget when a visible frame needs it, even during a resize burst.
+    if (sizeChanged || renderer.getPixelRatio() !== ratio) {
+      sizeChanged = false;
+      renderer.setDrawingBufferSize(width, height, ratio);
     }
     campus.update(currentMode, camera, atlas?.target, showTrees, !!atlas?.touring);
     camera.near =
@@ -138,8 +141,12 @@ async function init() {
     else atlas?.afterFrame();
   }
   function resize() {
-    renderer.setSize(innerWidth, innerHeight);
-    camera.aspect = innerWidth / innerHeight;
+    if (width === innerWidth && height === innerHeight && density === devicePixelRatio) return;
+    width = Math.max(1, innerWidth);
+    height = Math.max(1, innerHeight);
+    density = devicePixelRatio;
+    sizeChanged = true;
+    camera.aspect = width / height;
     if (!near) atlas?.resize();
     frames.request();
   }

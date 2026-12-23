@@ -775,6 +775,8 @@ dialog::backdrop {
 }
 #content input {
   width: 100%;
+  /* Safari keeps smaller search fields zoomed in after returning to the walk. */
+  font-size: 16px;
   padding: 11px 14px;
   border-radius: 12px;
   border: 1px solid #b4c8c2;

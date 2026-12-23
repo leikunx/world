@@ -6,6 +6,7 @@ Use the original mesh order for delta coding. The loader in geometry.ts
 inverts the byte transpose and the first differences.
 """
 import collections
+import csv
 import gzip
 import hashlib
 import json
@@ -14,7 +15,7 @@ import struct
 
 import meshoptimizer as opt
 import numpy as np
-from source import COLOR, NAMES, OBJECTS, OUT, SOURCE, TILE, read
+from source import COLOR, NAMES, OBJECTS, OUT, ROOT, SOURCE, TILE, read
 
 
 def attributes():
@@ -86,10 +87,43 @@ def encode(name, data):
                 bytes=len(packed), sha256=hashlib.sha256(packed).hexdigest())
 
 
+def building_codes():
+    # The author records Blender collection names in the landmark CSV.
+    # Shared facilities, railway lines and continuous landscape collections
+    # need position-based selection rather than a single campus-wide code.
+    codes = collections.defaultdict(set)
+    with (ROOT / "data/地标索引.csv").open(encoding="utf-8-sig", newline="") as f:
+        entries = csv.DictReader(f)
+        for row in entries:
+            for path in row["子集合"].split(" ／ "):
+                codes[path].add(row["校图号或景点号"])
+    # 31 also includes water-street arcades. 45 spans the Tianshu forecourt.
+    skip = {"31", "32", "42", "43", "44", "45", "47"}
+    return {path: key for path, keys in codes.items() for key in keys
+            if len(keys) == 1 and key.isdigit() and key not in skip}
+
+
 def collect():
     palette = attributes()
     by_tile = collections.defaultdict(list)
     counts = collections.Counter()
+    landmark_ids = building_codes()
+    offsets = collections.Counter()
+    ranges = collections.defaultdict(list)
+
+    def add(tile, vertices, faces, color, code):
+        # buffer() remaps vertices but preserves per-triangle order.
+        by_tile[tile].append((vertices, faces, color))
+        first = offsets[tile]
+        offsets[tile] += len(faces)
+        if code is None:
+            return
+        runs = ranges[tile]
+        if runs and runs[-1]["end"] == first and runs[-1]["code"] == code:
+            runs[-1]["end"] = offsets[tile]
+        else:
+            runs.append(dict(first=first, end=offsets[tile], code=code))
+
     near_groups = {3, 7, 8, 9, 21, 22, 23, 24, 25, 26}
     for obj in OBJECTS:
         group, path, name = obj[:3]
@@ -148,11 +182,13 @@ def collect():
         if background:
             threshold = 17.
         shell = wanted & (area >= threshold)
+        # Blender appends .001, .002, ... for scene-local duplicates.
+        building = landmark_ids.get(re.sub(r"\.\d{3}$", "", path.lstrip("/")))
         # Major facades and roof planes are common to both the flyover
         # and street. The remaining faces stream by district.
         large = shell & (area >= 32)
         if large.any():
-            by_tile["silhouette"].append((p,t[large],color))
+            add("silhouette", p, t[large], color, building)
             counts[group] += large.sum()
         medium = shell & ~large
         if medium.any():
@@ -163,7 +199,7 @@ def collect():
             code = xx * 4 + zz
             subset = t[medium]
             for cell in np.unique(code):
-                by_tile[f"block-{cell//4}{cell%4}"].append((p,subset[code==cell],color))
+                add(f"block-{cell//4}{cell%4}", p, subset[code == cell], color, building)
             counts[group] += medium.sum()
         if background:
             continue
@@ -175,16 +211,21 @@ def collect():
         counts[group] += len(subset)
         for code in np.unique(key):
             tx, tz = np.clip([code % 16 - 8, code // 16 - 8], -4, 3)
-            by_tile[f"detail-{tx+4}{tz+4}"].append((p, subset[key == code],color))
-    return by_tile, counts
+            add(f"detail-{tx+4}{tz+4}", p, subset[key == code], color, building)
+    return by_tile, counts, ranges
 
 
 if __name__ == "__main__":
-    records, counts = collect()
+    records, counts, ranges = collect()
+
     overview = [buffer(records.pop(f"base-{i:02}")) for i in range(16)]
     overview.append(buffer(records.pop("horizon")))
     results = [encode("campus", b"".join(overview))]
     results += [encode(n, buffer(parts)) for n, parts in sorted(records.items())]
+    # One mesh per line to make changes to the spatial index reviewable.
+    entries = [f'  "{name}.bin": {json.dumps(runs)}' for name, runs in sorted(ranges.items())]
+    (ROOT / "data/building-faces.json").write_text(
+        "{\n" + ",\n".join(entries) + "\n}\n", encoding="utf-8")
     report = dict(source=SOURCE["source"], scene=SOURCE["scene"], metres=TILE,
                   faces={str(k): int(v) for k,v in sorted(counts.items())}, resources=results)
     (OUT / "geometry.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")

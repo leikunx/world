@@ -135,6 +135,28 @@ async function verifyRelease({ open, requests }) {
       await p.click("#angle");
       await p.waitForTimeout(300);
       await shot(p, name + "-detail");
+      // The south side of the library extends beyond its map icon's box.
+      // Pick the actual model with labels off, after the detail tile arrives.
+      await p.click("#dismiss");
+      await p.click("#layers");
+      await p.click("#labels");
+      await p.click("#layers");
+      await p.click("#search");
+      await p.fill('input[type="search"]', "library");
+      await p.keyboard.press("Enter");
+      await p.waitForSelector("#card:not([hidden])");
+      await wait(p);
+      await p.click("#dismiss");
+      const { width, height } = p.viewportSize();
+      assert(
+        await p.evaluate(
+          () => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.id === "markers",
+        ),
+      );
+      await p.mouse.click(width / 2, height / 2);
+      await p.waitForSelector("#card:not([hidden])");
+      assert.equal(await p.innerText("#cardName"), "西区图书馆");
+      console.log(name, "picked library directly on the model");
       assert.equal(await save(p), null);
     }
     await p.context().close();

@@ -61,6 +61,51 @@ const fetched = (p) =>
       .filter((r) => r.name.includes("/assets/"))
       .map((r) => r.name),
   );
+
+// A repeated width or height write clears WebGL even at the same resolution.
+// Exercise a change large enough to affect the pixel ratio as well as the size.
+async function verifyResize(page) {
+  const initial = page.viewportSize();
+  const paused = await page.evaluate(() => {
+    const { renderer } = window.njuReview;
+    const observer = new MutationObserver((changes) =>
+      window.resizeWrites.push(...changes.map((change) => change.attributeName)),
+    );
+    window.resizeWrites = [];
+    window.resizeObserver = observer;
+    observer.observe(renderer.domElement, { attributeFilter: ["width", "height"] });
+    for (let i = 0; i < 5; i++) window.dispatchEvent(new Event("resize"));
+    return renderer.info.render.frame;
+  });
+  await page.waitForTimeout(250);
+  assert.deepEqual(await page.evaluate(() => window.resizeWrites), []);
+  assert.equal((await snapshot(page)).frame, paused);
+  for (const viewport of [{ width: 1840, height: 1120 }, initial]) {
+    await page.setViewportSize(viewport);
+    await page.waitForFunction(({ width, height }) => {
+      const { camera, renderer } = window.njuReview;
+      const ratio = renderer.getPixelRatio();
+      const canvas = renderer.domElement;
+      return (
+        canvas.width === Math.floor(width * ratio) &&
+        canvas.height === Math.floor(height * ratio) &&
+        canvas.clientWidth === width &&
+        canvas.clientHeight === height &&
+        camera.aspect === width / height &&
+        window.resizeWrites.length > 0
+      );
+    }, viewport);
+    const writes = await page.evaluate(() => window.resizeWrites.splice(0));
+    assert.deepEqual(writes.sort(), ["height", "width"]);
+  }
+  await page.evaluate(() => {
+    window.resizeObserver.disconnect();
+    delete window.resizeObserver;
+    delete window.resizeWrites;
+  });
+  console.log("Resize updated the canvas once per changed viewport");
+}
+
 await exercise(async ({ base, open }) => {
   assert(new URL(base).hostname === "127.0.0.1", "Use a local preview");
   const p = await open();
@@ -68,6 +113,7 @@ await exercise(async ({ base, open }) => {
   await scene(p, "game");
   await p.waitForLoadState("networkidle");
   const start = await still(p, "walk idle", 2000);
+  await verifyResize(p);
   await p.keyboard.down("w");
   await p.waitForTimeout(600);
   const motion = await snapshot(p);
