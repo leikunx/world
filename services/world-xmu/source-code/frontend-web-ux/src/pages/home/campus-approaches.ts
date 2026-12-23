@@ -88,7 +88,7 @@ export function approach(
   }
   const run = (front - lip) / count,
     rise = (top - low) / count;
-  walks(c).flight(c, u, front, width, run, count, top, rise);
+  const deck = walks(c).flight(c, u, front, width, run, count, top, rise);
   for (let j = 0; j < count; j++) {
     const h = top - base - j * rise,
       v = lip + run * (j + 0.5);
@@ -97,7 +97,7 @@ export function approach(
     c.box(u, h - 0.017, v + run * 0.5 - 0.023, width - 0.04, 0.037, 0.054, "#e1dcd1");
     rail?.(v, h, run, (j + 0.5) / count);
   }
-  return { low, front };
+  return { low, front, deck };
 }
 
 // In the source survey the high gable faced east. The terrain pass turns

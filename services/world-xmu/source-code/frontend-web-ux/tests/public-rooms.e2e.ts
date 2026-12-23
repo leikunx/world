@@ -170,6 +170,9 @@ for (const tier of ["mobile", "high"] as const) {
           timeout: 50000,
         });
         const move = await walkControls(page, rows[0]!, touch);
+        await move("w", 1.55);
+        await expect(page.locator("#destination")).toContainText(unit.title);
+        await expect(page.locator("#bearing")).toBeHidden();
         await move("w", -1.68);
         await move("w", -5.46, true);
         await expect(page.locator("#location")).toHaveText(unit.title);
@@ -204,6 +207,10 @@ for (const tier of ["mobile", "high"] as const) {
       await hit("#perspective");
       await move("s", -1.65);
       await move("a", 0);
+      await move("w", -6.65);
+      await expect(page.locator("#english")).toContainText("楼梯");
+      await expect(page.locator("#destination")).toContainText("二楼两侧进教室");
+      await expect(page.locator("#bearing")).toBeHidden();
       await move("w", -11.16);
       await move("d", x);
       await move("s", -5.5);
@@ -221,6 +228,12 @@ for (const tier of ["mobile", "high"] as const) {
       expect(p.z).toBeCloseTo(saved.player.z, 3);
       await move("w", -11.16);
       await move("a", 0);
+      await move("s", -6.65);
+      await expect(page.locator("#destination")).toContainText("一楼通室外");
+      await expect(page.locator("#bearing")).toBeHidden();
+      await move("s", 1.48);
+      await expect(page.locator("#destination")).toContainText("中间上楼");
+      await expect(page.locator("#bearing")).toBeHidden();
       await move("s", school.approach);
       expect(await page.evaluate(() => window.game.footSupport)).toBeUndefined();
     });

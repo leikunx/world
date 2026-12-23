@@ -52,7 +52,8 @@ export function furongArcades(c: Campus, hall: number) {
       }
     }
     for (const u of gardenGates(w)) {
-      approach(c, side * u, f + 0.13, f + 2.37, 2.27, base + top, 3, "#af9e8b");
+      const { deck } = approach(c, side * u, f + 0.13, f + 2.37, 2.27, base + top, 3, "#af9e8b");
+      deck.hint = name + " · 通花园";
       for (const k of [-1, 1]) {
         c.box(side * u + k * 1.19, 0.54, f + 0.23, 0.178, 1.04, 0.28, "#aa9782");
         c.box(side * u + k * 1.19, 1.09, f + 0.23, 0.241, 0.122, 0.323, "#ddd3bb");

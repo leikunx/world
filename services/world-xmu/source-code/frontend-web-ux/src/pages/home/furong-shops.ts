@@ -204,6 +204,14 @@ export function shoppingRow(c: Campus, row: Row, roofBase: number, height: numbe
       );
     });
   }
+  // Keep the unoccupied end of the arcade useful, including the second
+  // flight at Nanguang where the only public entrance is at the other end.
+  const last = row.shops.at(-1)!;
+  const leftEnd = first!.u - first!.radius,
+    rightEnd = last.u + last.radius;
+  const towards = (unit: Unit) => "沿廊可到" + unit.title;
+  ground.room(c, -half, leftEnd, front, 0.55, 0, towards(first!), { openAir: true });
+  ground.room(c, rightEnd, half, front, 0.55, 0, towards(last), { openAir: true });
   let edge = -half;
   for (const unit of row.shops) {
     wall(edge, unit.u - unit.radius);
@@ -247,7 +255,13 @@ export function shoppingRow(c: Campus, row: Row, roofBase: number, height: numbe
     const width = 5.2;
     const a = x - width / 2;
     if (a > prev) rail(c, 0, (a + prev) / 2, 0.47, a - prev, true);
-    const { front: toe } = approach(c, x, 0.55, 2.56, width, floor, 3, "#aaa39a");
+    const { front: toe, deck } = approach(c, x, 0.55, 2.56, width, floor, 3, "#aaa39a");
+    const entrance = row.shops.find((unit) => unit.u === x);
+    deck.hint = entrance
+      ? entrance.title + " · 玻璃门入口"
+      : second
+        ? galleryEntry(row).direction
+        : towards(last);
     for (const s of [-1, 1]) {
       c.box(x + s * 2.5, 0.018, -1.44, 0.096, 0.024, 3.78, "#ccb47e");
       c.box(x + s * 2.63, 0.39, 0.42, 0.19, 0.83, 0.21, grey);

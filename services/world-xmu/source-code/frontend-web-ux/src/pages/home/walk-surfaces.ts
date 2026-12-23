@@ -14,6 +14,8 @@ interface Rect {
   depth: number;
 }
 interface Deck extends Rect {
+  // Some stair flights have their own directions between the room signs.
+  hint?: string;
   // A turn between floors has no floor number of its own.
   platform?: boolean;
   // College stairs flare towards the square, with a deeper top course.
@@ -170,7 +172,7 @@ export class WalkSurfaces {
   ) {
     const length = nosings?.at(-1) ?? run * (count - 1) + (profile?.first ?? run);
     const span = width + 2 * (profile?.flare ?? 0) * (count - 1);
-    index(this.decks, {
+    const deck: Deck = {
       ...rect(c, u, front - length / 2, span, length),
       top,
       floor,
@@ -179,7 +181,9 @@ export class WalkSurfaces {
       rise,
       profile,
       nosings,
-    });
+    };
+    index(this.decks, deck);
+    return deck;
   }
   wall(c: Campus, u: number, v: number, width: number, length: number, low: number, high: number) {
     index(this.barriers, { ...rect(c, u, v, width, length), low, high });

@@ -177,6 +177,17 @@ for (const high of [false, true]) {
     }
   });
   for (const row of rows) {
+    test(tier + " · " + row.label + " · directions across the entire gallery", () => {
+      for (let u = 0.5 - row.width / 2; u < row.width / 2; u += 0.25) {
+        const [x, z] = along(row, u, -1.4);
+        const sign = g.walks!.roomAt(x, z, row.floor);
+        expect(sign?.openAir).toBe(true);
+        expect(sign?.hint).toBeTruthy();
+      }
+      const [x, z] = along(row, row.shops.length === 1 ? 15 : 0, 1.48);
+      const hint = g.walks!.sample(x, z)?.deck.hint;
+      for (const shop of row.shops) expect(hint).toContain(shop.title);
+    });
     for (const unit of row.shops)
       test(
         tier + " · " + unit.title + " · enter, save, window and furniture collision, leave",
@@ -184,6 +195,8 @@ for (const high of [false, true]) {
           const { start, go, resume } = visit(g, row, unit.key),
             { u, approach } = unit;
           start(u, approach);
+          go(u, 1.48);
+          expect(g.footSupport?.deck.hint).toContain(unit.title);
           go(u, -5.42);
           expect(g.height).toBeCloseTo(row.floor, 5);
           resume(1);
@@ -248,6 +261,12 @@ for (const high of [false, true]) {
       const { start, go, resume } = visit(g, s, s.key);
       start(offset, s.approach);
       go(0, -1.72);
+      for (const v of [1.6, 0.35, -1.2, -3.5, -3.75, -6.5, -9.55]) {
+        const [x, z] = along(s, 0, v);
+        const step = g.walks!.sample(x, z);
+        const hint = g.walks!.roomAt(x, z, step!.y)?.hint ?? step?.deck.hint;
+        expect(hint).toContain(v > -3.34 ? "中间上楼" : "二楼两侧进教室");
+      }
       expect(aisle).toBeGreaterThan(6.5);
       for (const level of [1, 2] as const) {
         if (level === 2) {
@@ -322,6 +341,8 @@ for (const high of [false, true]) {
         for (const sign of [-1, 1]) {
           const depth = d / 2;
           start(sign * a, depth + 4.45);
+          go(sign * a, depth + 1.2);
+          expect(g.footSupport?.deck.hint).toContain("通花园");
           go(sign * a, depth - 1.35);
           resume(1);
           expect(g.walks!.roomAt(g.player.x, g.player.z, g.height)?.openAir).toBe(true);

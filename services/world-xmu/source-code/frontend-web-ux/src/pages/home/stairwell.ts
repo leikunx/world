@@ -71,7 +71,7 @@ export function stairFlight(
     run = length / count,
     rise = (top - bottom) / count;
   const stairs = walks(c);
-  stairs.flight(c, 0, 0, width, run, count, base! + top, rise, level);
+  const deck = stairs.flight(c, 0, 0, width, run, count, base! + top, rise, level);
   for (let i = 0; i < count; i++) {
     const z = -(i + 0.5) * run,
       h = bottom + (i + 1) * rise;
@@ -115,4 +115,5 @@ export function stairFlight(
     partition(c, [-width / 2, width / 2, -length, -length + 0.12], bottom, top - 0.24, "#b9b2a0");
   }
   c.place(ox, oz, axis);
+  return deck;
 }

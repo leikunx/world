@@ -418,7 +418,7 @@ export class Input {
       this.waypoint,
       route,
       !!this.walk && !route && !this.walk.failed,
-      sign?.hint,
+      sign?.hint ?? support?.deck.hint,
     );
     // The radar shows no moving traffic. Repaint after a route calculation,
     // a change to the survey or a change in the actual markers.

@@ -12,6 +12,7 @@ const front = -3.34,
   start = -3.64,
   end = -9.72,
   well = 1.74;
+const groundDirections = "中间上楼 · 两侧教室";
 const ivory = "#e8e2d3",
   skirting = "#928e7e",
   metal = "#3c5357",
@@ -35,9 +36,9 @@ function rooms(c: Campus, skin: Finishes, s: School, level: 1 | 2, back: number)
     -half,
     half,
     front,
-    0.28,
+    level === 1 ? 0.44 : 0.28,
     y,
-    level === 1 ? "中间上楼 · 两侧教室" : "从 " + stairRooms + " 教室通往楼梯",
+    level === 1 ? groundDirections : "从 " + stairRooms + " 教室通往楼梯",
   );
   if (level === 2) floor.room(c, -2, 2, back, end, y, "两侧进教室 · 楼梯通一楼");
   for (const side of [-1, 1]) {
@@ -129,7 +130,9 @@ function classroomStairs(c: Campus, skin: Finishes, s: School) {
   skin.floor(c, -2, 2, start, front, h, "#d2cabb", 1);
   // The landing at the top has an unobstructed strip wide enough for a
   // walker to turn sideways. Do not add wall geometry across the top riser.
-  stairFlight(c, 1, 0, start, end, well * 2, 0, h, Math.ceil(h / 0.18));
+  const flight = stairFlight(c, 1, 0, start, end, well * 2, 0, h, Math.ceil(h / 0.18));
+  flight.hint = "二楼两侧进教室 · 一楼通室外";
+  walks(c).room(c, -well, well, start, front, 0, flight.hint);
   partition(c, [-2, 2, end - 0.18, end], 0, h - 0.19, ivory);
   rail(c, h, 0, start + 0.086, 3.75, true);
   for (const side of [-1, 1]) {
@@ -139,22 +142,13 @@ function classroomStairs(c: Campus, skin: Finishes, s: School) {
   }
   rooms(c, skin, s, 1, back);
   rooms(c, skin, s, 2, back);
-  // Suspended directions on the approach, and on the back of the beam
-  // when descending. The landing remains open to daylight.
-  c.box(0, 2.962, front, 3.88, 0.502, 0.184, metal);
-  lettering(c, "↑  二 楼    ·    教 室  ↔", 0, 2.962, front + 0.099, 3.66, 0.421, metal);
-  lettering(
-    c,
-    "一 楼   ·   出 口  ↓",
-    0,
-    2.962,
-    front - 0.099,
-    3.66,
-    0.421,
-    metal,
-    "#eaf7d6",
-    Math.PI,
-  );
+  // A hanging sign across the flight gets between the chase camera and
+  // the walker on the middle treads. Mount the arrows above the timetables.
+  for (const side of [-1, 1]) {
+    const x = 2.81 * side;
+    c.box(x, 2.54, front + 0.14, 1.35, 0.44, 0.08, metal);
+    lettering(c, side < 0 ? "二 楼  ↗" : "↖  二 楼", x, 2.54, front + 0.187, 1.24, 0.38, metal);
+  }
   c.box(0, h + 2.57, back + 0.121, 3.56, 0.52, 0.12, metal);
   lettering(c, "←  教 室    2F    教 室  →", 0, h + 2.57, back + 0.19, 3.49, 0.46, metal);
   lettering(
@@ -212,6 +206,7 @@ function portico(c: Campus, s: School) {
     rail(c, 0, (last + left) / 2, 0.391, left - last, true);
     last = u + width / 2;
     const toe = approach(c, u, 0.44, 2.41, width, s.floor, 3, "#9a978c");
+    toe.deck.hint = groundDirections;
     if (s.floor - toe.low > 0.65) {
       const span = toe.front - 0.44,
         rise = s.floor - toe.low;
