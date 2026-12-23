@@ -1,3 +1,4 @@
+import { packMeshes, verifyMeshes } from "../mesh-pack";
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -17,7 +18,11 @@ test("NJU mesh, material and triangle streams derive from the pinned v1.0.0 scen
   for (const record of manifest.resources) {
     const name = record.name + ".bin";
     expect(createHash("sha256").update(read(name)).digest("hex")).toBe(record.sha256);
-    const meshes = record.name === "campus" ? districtMeshes(data(name)) : [geometry(data(name))];
+    const source = new Uint8Array(data(name));
+    const packed = packMeshes(source);
+    verifyMeshes(source, packed);
+    const bytes = packed.slice().buffer;
+    const meshes = record.name === "campus" ? districtMeshes(bytes) : [geometry(bytes)];
     let triangles = 0;
     for (const mesh of meshes) {
       expect(mesh.attributes.position.count).toBe(mesh.attributes.swatch.count);

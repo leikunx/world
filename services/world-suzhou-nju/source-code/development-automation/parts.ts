@@ -1,3 +1,5 @@
+import { gunzipSync } from "node:zlib";
+import { heightFile, meshFile, packMeshes, packHeights } from "./mesh-pack";
 import { arrangeActor } from "../frontend-web-ux/actor-layout";
 import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
@@ -11,12 +13,17 @@ export async function resources(dir: string) {
   for (const name of (await readdir(dir)).sort()) {
     if (!/^[\w-]+\.(bin|glb|webp)$/.test(name)) continue;
     const source = await readFile(resolve(dir, name));
-    // Geometry and height fields are already compressed by the Blender
-    // conversion. Keep characters editable, compress them once here.
-    const data = name.endsWith(".glb")
-      ? Buffer.from(Bun.gzipSync(arrangeActor(source, false), { level: 9 }))
-      : source;
-    if (name.endsWith(".glb")) data[9] = 3;
+    // Keep the source exports intact. Ship each mesh, height field or actor as a
+    // single lossless gzip stream split into content-addressed pieces.
+    const plain = meshFile(name)
+      ? packMeshes(gunzipSync(source))
+      : heightFile(name)
+        ? packHeights(name, gunzipSync(source))
+        : name.endsWith(".glb")
+          ? arrangeActor(source, false)
+          : undefined;
+    const data = plain ? Buffer.from(Bun.gzipSync(plain, { level: 9 })) : source;
+    if (plain) data[9] = 3;
     if (name.endsWith(".webp") && data.length > partSize) throw Error("Split image " + name);
     const urls: string[] = [];
     const [stem, ext] = name.split(".");

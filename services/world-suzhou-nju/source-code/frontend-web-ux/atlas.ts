@@ -691,6 +691,8 @@ export function atlas(world: World) {
     const now = performance.now();
     clock.resume(now);
     tick(now);
+    // A route requested before suspension can finish loading while away.
+    if (!frames.visible) pause();
   }
   exitTour.onclick = () => stopTour();
   window.addEventListener("pagehide", pause);
@@ -701,7 +703,7 @@ export function atlas(world: World) {
   window.addEventListener("keydown", (e) => {
     // A cached scene can finish switching between window listeners on one
     // keydown. Never claim M or Escape again in the newly active scene.
-    if (e.defaultPrevented || !active || keyTarget(e)) return;
+    if (e.defaultPrevented || !active || !frames.visible || keyTarget(e)) return;
     const arrows: Record<string, number[]> = {
       ArrowUp: [0, -1],
       KeyW: [0, -1],

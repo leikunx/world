@@ -7,6 +7,7 @@ export class SceneFrames {
   private due = 0;
   private rate = 30;
   private away = false;
+  private contextLost = false;
   private lastMotion = -Infinity;
   private restore?: number;
 
@@ -26,8 +27,15 @@ export class SceneFrames {
     });
   }
 
+  // Context restoration and tab visibility are independent. If either is
+  // still suspended, the other event must not start a loop in the background.
+  setContextLost(lost: boolean) {
+    this.contextLost = lost;
+    if (lost) this.cancel();
+    else this.request();
+  }
   get visible() {
-    return !this.away && !document.hidden;
+    return !this.away && !document.hidden && !this.contextLost;
   }
   get animating() {
     return this.step !== undefined;

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { exercise, drag, keys, info, scene, save } from "./browser.mjs";
+import { graphicsRecovery } from "./graphics-recovery.mjs";
 
 // Only the loopback preview exposes the renderer for diagnosis.
 const snapshot = (p) =>
@@ -273,3 +274,5 @@ await exercise(async ({ open, base }) => {
     await page.context().close();
   }
 });
+
+await exercise(graphicsRecovery);

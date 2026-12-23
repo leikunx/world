@@ -1,3 +1,4 @@
+import { heights } from "./mesh-stream";
 import type { Vector3 } from "three";
 import { modelBytes } from "./resources";
 import { inside } from "./places";
@@ -7,14 +8,12 @@ let land: Int16Array;
 const navigation = new Map<number, Uint8Array>();
 const navRequests = new Map<number, Promise<void>>();
 const tileCells = 768 * 672;
-const cells = width * height;
 const support = new Map<number, Int16Array>();
 const fetching = new Map<number, Promise<void>>();
 export async function loadLand() {
   if (land) return;
   const bytes = await modelBytes("land.bin");
-  if (bytes.byteLength !== 8 + cells / 32) throw Error("Unexpected land dimensions");
-  land = new Int16Array(bytes, 8);
+  land = heights(new Uint8Array(bytes), width / 8, height / 8);
 }
 export function loadNavigation(id: number) {
   let job = navRequests.get(id);
@@ -47,11 +46,7 @@ export function loadFloor(id: number) {
   if (!job) {
     job = modelBytes(walkFile(id))
       .then((bytes) => {
-        if (bytes.byteLength !== 768 * 672 * 2) throw Error("Unexpected surface dimensions");
-        const level = new Int16Array(bytes);
-        for (let i = 0; i < level.length; i += 768)
-          for (let j = i + 1; j < i + 768; j++) level[j] += level[j - 1];
-        support.set(id, level);
+        support.set(id, heights(new Uint8Array(bytes), 768, 672));
       })
       .catch((e) => {
         fetching.delete(id);

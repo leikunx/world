@@ -2,6 +2,8 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
+import { packHeights } from "../mesh-pack";
+import { heights } from "../../frontend-web-ux/mesh-stream";
 import { plan } from "../../frontend-web-ux/directions";
 import { options, distance, spawn, inside, type Point } from "../../frontend-web-ux/places";
 const data = (name: string) =>
@@ -9,9 +11,9 @@ const data = (name: string) =>
 const paths = data("paths");
 const grid = Array.from({ length: 16 }, (_, i) => {
   const suffix = (i >> 2).toString() + (i % 4);
-  const map = data("nav-" + suffix),
-    floor = new Int16Array(data("walk-" + suffix).buffer);
-  for (let k = 0; k < floor.length; k++) if (k % 768) floor[k] += floor[k - 1];
+  const map = data("nav-" + suffix);
+  const tile = packHeights("walk-" + suffix + ".bin", data("walk-" + suffix));
+  const floor = heights(tile, 768, 672);
   return { map, floor };
 });
 function ground(x: number, z: number) {

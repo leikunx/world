@@ -1,50 +1,55 @@
 import * as T from "three";
+import { meshStream } from "./mesh-stream";
 
-// The source writer keeps indexed triangle order and material boundaries.
-// Delta decoding stays linear and uses only one scratch array per stream.
-export function geometry(bytes: ArrayBuffer) {
-  const [magic, count, length] = new Uint32Array(bytes, 0, 3);
-  if (
-    magic !== 0x31554a4e ||
-    !length ||
-    length % 3 ||
-    bytes.byteLength !== 16 + 4 * (count * 4 + length)
-  )
-    throw Error("Invalid NJU mesh");
-  const encoded = new Uint8Array(bytes);
-  let at = 16;
-  function read(n: number) {
-    const data = new Uint32Array(n);
-    let value = 0;
-    for (let i = 0; i < n; i++) {
-      const j = at + i;
-      value =
-        (value +
-          (encoded[j] |
-            (encoded[j + n] << 8) |
-            (encoded[j + n * 2] << 16) |
-            (encoded[j + n * 3] << 24))) |
-        0;
-      data[i] = value;
-    }
-    at += n * 4;
-    return data;
-  }
+// Write each stream straight into its final attribute. Avoid copying the
+// districts and allocating three axis arrays and a temporary index buffer.
+function readMesh(bytes: Uint8Array, offset: number) {
+  const { count, length, delta, finish } = meshStream(bytes, offset);
   const xyz = new Float32Array(count * 3);
-  for (let k = 0; k < 3; k++) {
-    const axis = new Int32Array(read(count).buffer),
-      step = k === 1 ? 0.002 : 0.004;
-    for (let i = 0; i < count; i++) xyz[i * 3 + k] = axis[i] * step;
+  const bounds = new T.Box3();
+  for (let axis = 0; axis < 3; axis++) {
+    const step = axis === 1 ? 0.002 : 0.004;
+    let coordinate = 0,
+      low = Infinity,
+      high = -Infinity;
+    for (let i = axis; i < xyz.length; i += 3) {
+      coordinate = (coordinate + delta()) | 0;
+      xyz[i] = coordinate * step;
+      low = Math.min(low, xyz[i]);
+      high = Math.max(high, xyz[i]);
+    }
+    bounds.min.setComponent(axis, low);
+    bounds.max.setComponent(axis, high);
   }
-  const rgb = new Uint8Array(read(count).buffer),
-    faces = read(length);
-  for (let i = 0; i < faces.length; i++) if (faces[i] >= count) throw Error("Broken NJU index");
+  const swatch = new Uint32Array(count);
+  let color = 0;
+  for (let i = 0; i < count; i++) swatch[i] = color = (color + delta()) | 0;
+  const faces = count < 65536 ? new Uint16Array(length) : new Uint32Array(length);
+  let index = 0;
+  for (let i = 0; i < length; i++) {
+    index = (index + delta()) >>> 0;
+    if (index >= count) throw Error("Broken NJU index");
+    faces[i] = index;
+  }
+  const end = finish();
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.BufferAttribute(xyz, 3));
-  g.setAttribute("swatch", new T.BufferAttribute(rgb, 4, true));
-  g.setIndex(new T.BufferAttribute(count < 65536 ? new Uint16Array(faces) : faces, 1));
-  g.computeBoundingBox();
-  g.computeBoundingSphere();
+  g.setAttribute("swatch", new T.BufferAttribute(new Uint8Array(swatch.buffer), 4, true));
+  g.setIndex(new T.BufferAttribute(faces, 1));
+  // Reuse the bounds gathered during decoding. Three would otherwise
+  // scan the same positions twice before computing the sphere radius.
+  g.boundingBox = bounds;
+  const center = bounds.getCenter(new T.Vector3());
+  const vertex = new T.Vector3();
+  let r2 = 0;
+  for (let i = 0; i < xyz.length; i += 3)
+    r2 = Math.max(r2, center.distanceToSquared(vertex.fromArray(xyz, i)));
+  g.boundingSphere = new T.Sphere(center, Math.sqrt(r2));
+  return { g, end };
+}
+export function geometry(data: ArrayBuffer) {
+  const { g, end } = readMesh(new Uint8Array(data), 0);
+  if (end !== data.byteLength) throw Error("Unexpected NJU mesh count");
   return g;
 }
 
@@ -52,11 +57,11 @@ export function geometry(bytes: ArrayBuffer) {
 // peripheral water. Keep district seams intact when swapping in fine terrain.
 export function districtMeshes(data: ArrayBuffer) {
   const result: T.BufferGeometry[] = [];
+  const bytes = new Uint8Array(data);
   let offset = 0;
-  while (offset < data.byteLength) {
-    const [, count, size] = new Uint32Array(data, offset, 3);
-    const end = offset + 16 + count * 16 + size * 4;
-    result.push(geometry(data.slice(offset, end)));
+  while (offset < bytes.length) {
+    const { g, end } = readMesh(bytes, offset);
+    result.push(g);
     offset = end;
   }
   if (result.length !== 17) throw Error("Invalid terrain districts");

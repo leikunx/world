@@ -157,7 +157,8 @@ footer,
   box-shadow: var(--shade);
   border-radius: 17px;
 }
-#opening {
+#opening,
+#recovery {
   position: fixed;
   inset: 0;
   z-index: 6;

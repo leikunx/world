@@ -50,6 +50,22 @@ async function init() {
   const dome = sky();
   scene.add(model, dome);
   const frames = new SceneFrames(draw);
+  // Three rebuilds its GPU objects on restore. The sleeping scene still
+  // needs a new frame, even if the player never moves the camera again.
+  const recovery = byId<HTMLElement>("recovery");
+  byId("reload").onclick = () => location.reload();
+  function graphicsLost(lost: boolean) {
+    frames.setContextLost(lost);
+    if (lost && document.pointerLockElement === canvas) document.exitPointerLock();
+    recovery.hidden = !lost;
+    byId("atlas").inert = byId("play").inert = lost;
+    window.dispatchEvent(new Event(lost ? "nju-pause" : "nju-resume"));
+  }
+  canvas.addEventListener("webglcontextlost", (event) => {
+    event.preventDefault();
+    graphicsLost(true);
+  });
+  canvas.addEventListener("webglcontextrestored", () => graphicsLost(false));
   const campus = stream(model, frames.request, compact);
   let atlas: ReturnType<typeof import("./atlas").atlas> | undefined;
   let actor: ReturnType<Awaited<ReturnType<typeof import("./game").prepareGame>>> | undefined;
@@ -219,6 +235,7 @@ async function init() {
         location.origin + (near ? "/" : "/sky_view" + (white ? "" : "?mode=sandbox"));
       delete document.body.dataset.busy;
 
+      if (!frames.visible) window.dispatchEvent(new Event("nju-pause"));
       frames.draw();
       byId("opening").hidden = true;
       document.body.dataset.ready = "true";

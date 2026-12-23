@@ -478,7 +478,7 @@ export function setupPlay(
     }
   }
   function resumeMotion() {
-    if (active && !document.hidden && !(ui && document.querySelector("dialog[open]"))) {
+    if (active && frames.visible && !(ui && document.querySelector("dialog[open]"))) {
       paused = false;
       ui?.paused(false);
       if (needsDraw || ui) redraw();

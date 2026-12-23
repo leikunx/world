@@ -1,3 +1,4 @@
+import { heightFile, meshFile, verifyMeshes, verifyHeights } from "./mesh-pack";
 import { arrangeActor } from "../frontend-web-ux/actor-layout";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
@@ -33,12 +34,12 @@ for (const { name, urls, hash } of entries) {
   );
   const data = Buffer.concat(chunks);
   assert.equal(digest(data), hash);
-  assert(
-    Buffer.from(name.endsWith(".glb") ? arrangeActor(gunzipSync(data), true) : data).equals(
-      await readFile(resolve(root, "models", name)),
-    ),
-    name,
-  );
+  const original = await readFile(resolve(root, "models", name));
+  if (meshFile(name)) verifyMeshes(gunzipSync(original), gunzipSync(data));
+  else if (heightFile(name)) verifyHeights(name, gunzipSync(original), gunzipSync(data));
+  else if (name.endsWith(".glb"))
+    assert(arrangeActor(gunzipSync(data), true).equals(original), name);
+  else assert(data.equals(original), name);
 }
 console.log(
   "Verified",
