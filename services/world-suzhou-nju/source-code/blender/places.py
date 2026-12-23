@@ -11,7 +11,7 @@ from source import CACHE, ROOT, OUT, WIDTH, HEIGHT
 # Display centres are read from the source index and never used as spawns.
 views = """
 01 149 115 -133 145 north beidalou 行政楼
-02 84 78 -134 250 hall auditorium 礼堂
+02 84 78 -120 163 hall auditorium 礼堂
 03 91 111 -276 163 teaching
 04 86 78 -393 360 library 图书馆
 05 138 122 -438 161 research
@@ -45,14 +45,14 @@ views = """
 33 190 122 568 473 conference 会议中心 国际会议中心
 34 173 171 498 343 innovation
 35 78 86 421 132 zhiyuan
-36 140 165 188 -204 nanyong
-37 67 121 149 -271 tianshu
+36 140 165 105 -191 nanyong
+37 67 121 161 -275 tianshu
 38 70 48 141 -294 wenzheng
 39 72 58 93 -326 yuanhe
 40 108 89 -23.19 -460.09 renyuan
 41 95 63 -71 -464 yong
 42 120 126 77 357 grove
-43 120 142 154 136 hill zhuangli
+43 120 142 120.3 89 hill zhuangli
 44 50 95 343 -13 river
 45 47 38 205 -306 east 东大门
 46 40 35 633 515 southeast
@@ -67,14 +67,28 @@ views = """
 景02 117 178 -447 -44 stadium
 景03 95 135 -179 353 lake jingxin
 景04 25 59 -675 221.5 arch 石门
-景05 90 24 0 42 pass 山坳
-景06 30 30 190 288 pavilion
+景05 90 24 -6 36 pass 山坳
+景06 30 30 191 264 pavilion
 景07 41 80 153 -48 maple
 景08 93 32 -153 15 garden
 景09 59 48 590 330
 景10 67 82 -252 143
 景11 106 122 -393 438 lawn
 """
+
+# Aim at the visible entrance or path where the map icon is off-axis.
+# Check the follow camera behind the player using this same bearing.
+# Values are east, south and player pitch in radians.
+sightlines = {
+    "02": (-133.5, 207, .29),    # Front colonnade across the drop-off loop
+    "15": (-534.46, -134.88, .26),
+    "36": (155, -166, .26),      # West entrance, outside the courtyards
+    "37": (105, -260, .255),     # Forecourt, clear of the reflecting pool
+    "43": (121.6, 105, .16),     # Follow mountain trail 12 uphill
+    "景03": (-151, 351, 0),
+    "景05": (48, 26, .04),
+    "景06": (194, 278, .205),     # Keep the pavilion beside the avatar
+}
 
 nav = np.load(CACHE / "nav.npz")
 floor,top,blocked,stairs=[nav[k] for k in ("floor","top","blocked","stairs")]
@@ -137,7 +151,8 @@ places=[]
 for code,name,x,y,*_ in index:
     w,d,a,b,*aliases=table[code]
     x,z=float(x),-float(y)
-    u,v=approach(float(a),float(b),x,z)
+    tx,tz,pitch=sightlines.get(code,(x,z,.14))
+    u,v=approach(float(a),float(b),tx,tz)
     if math.hypot(u-float(a),v-float(b))>1:
         print("Repositioned",name,u,v)
     if code in ["17","18","19","20","35","40","41"]:
@@ -157,10 +172,8 @@ for code,name,x,y,*_ in index:
            landing=dict(x=u,z=v))
     if code in ("24","景11","04"):
         p["framing"]=dict(yaw=0,pitch=.04 if code=="04" else 0)
-    elif code == "景03":
-        p["framing"]=dict(yaw=round(math.atan2(-151-u,v-351),4),pitch=0)
-    elif code in ("01","02","37","36","34","33","景04"):
-        p["framing"]=dict(yaw=round(math.atan2(x-u,v-z),4),pitch=.14)
+    elif code in sightlines or code in ("01","34","33","景04"):
+        p["framing"]=dict(yaw=round(math.atan2(tx-u,v-tz),4),pitch=pitch)
     places.append(p)
 (ROOT/"data/places.json").write_text(json.dumps(places,ensure_ascii=False,indent=2)+"\n")
 

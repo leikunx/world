@@ -1,3 +1,4 @@
+import { arrivalHints } from "./arrival";
 import { compressAssets } from "@libraries/development-automation";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -18,14 +19,6 @@ export async function build() {
   const preload = [...urls["silhouette.bin"], ...urls["land.bin"]]
     .map((url) => '<link rel="preload" as="fetch" href="' + url + '" crossorigin>')
     .join("\n");
-  const highMap = JSON.stringify(urls["campus.bin"]);
-  const hints = `<script>
-  if(location.pathname!=="/")for(const href of ${highMap}){
-    const link=document.createElement("link");
-    link.rel="preload";link.as="fetch";link.crossOrigin="anonymous";link.href=href;
-    document.head.append(link);
-  }
-  </script>`;
   await vite({
     root: resolve(root, "source-code/frontend-web-ux"),
     configFile: false,
@@ -41,14 +34,19 @@ export async function build() {
     plugins: [
       {
         name: "nju-site",
-        transformIndexHtml: (html) =>
-          html
+        transformIndexHtml: (html, { bundle }) => {
+          if (!bundle) throw Error("Missing output bundle");
+          const entry = '<script type="module"';
+          if (!html.includes(entry)) throw Error("Missing HTML module entry");
+          return html
+            .replace(entry, arrivalHints(html, bundle, urls) + entry)
             .replaceAll("%SITE%", site)
             .replace(
               'href="/favicon.svg"',
               `href="data:image/svg+xml;base64,${favicon.toString("base64")}"`,
             )
-            .replace("</head>", preload + hints + "</head>"),
+            .replace("</head>", preload + "</head>");
+        },
       },
     ],
     build: {
@@ -58,6 +56,11 @@ export async function build() {
       target: "es2022",
       chunkSizeWarningLimit: 99,
       rollupOptions: {
+        input: {
+          index: resolve(root, "source-code/frontend-web-ux/index.html"),
+          directory: resolve(root, "source-code/frontend-web-ux/arrival.ts"),
+        },
+        preserveEntrySignatures: "allow-extension",
         output: { manualChunks: chunks(), onlyExplicitManualChunks: true },
         onwarn(warning, forward) {
           if (warning.code === "CIRCULAR_CHUNK") throw Error(warning.message);

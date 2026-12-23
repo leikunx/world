@@ -47,6 +47,74 @@ async function observe(page, condition, saved) {
 
 await exercise(async ({ open, base }) => {
   assert.equal(new URL(base).hostname, "127.0.0.1");
+  // Inspect actual Resource Timing entries, including parser-started links
+  // that do not pass through our fetch hook. A shared place must not warm
+  // the default South Gate walk or download a hidden avatar.
+  for (const [path, savedMode, tile, body, suit] of [
+    ["/?prefetch=0", null, "03", true],
+    ["/?view=first", null, "03", false],
+    ["/?place=s06&view=first", null, "22", false],
+    ["/", "car", "12", false],
+    ["/?view=third", "walk", "12", true, "lanyu"],
+    ["/?site=s06&view=third", "car", "22", true, "lanyu"],
+    ["/?building=01&view=first", "fly", "12", false],
+    ["/?prefetch=0", "fly", "12", true],
+  ]) {
+    const page = await open();
+    if (savedMode) {
+      await page.addInitScript(
+        ({ key, mode, suit }) => {
+          if (suit) localStorage.setItem("nju-suzhou:suit", JSON.stringify(suit));
+          localStorage.setItem(key, JSON.stringify({ x: -133, z: 145, mode, yaw: 0 }));
+        },
+        { key, mode: savedMode, suit },
+      );
+    }
+    await page.goto(path);
+    await scene(page, "game");
+    await page.waitForLoadState("networkidle");
+    const requests = await page.evaluate(() => {
+      const ready = performance.getEntriesByName("campus-ready")[0].startTime;
+      return performance.getEntriesByType("resource").map((entry) => ({
+        name: entry.name.split("/").pop(),
+        start: entry.startTime,
+        end: entry.responseEnd,
+        initial: entry.startTime < ready,
+      }));
+    });
+    const active = requests.filter((r) => r.initial);
+    const requirePart = (start) => {
+      const matches = active.filter((r) => r.name.startsWith(start));
+      assert(matches.length > 0, path + " missing " + start);
+      return matches[0];
+    };
+    const engineEnd = Math.max(
+      ...active.filter((r) => r.name.startsWith("engine-")).map((r) => r.end),
+    );
+    assert(requirePart("game-").start < engineEnd);
+    const floor = requirePart("walk-" + tile + "-");
+    requirePart("nav-" + tile + "-");
+    if (tile === "03") assert(floor.start < engineEnd);
+    else assert(!requests.some((r) => /^(walk|nav)-03-/.test(r.name)));
+    if (body) {
+      const rig = requirePart((suit ?? "egret") + "-");
+      if (tile === "03") assert(rig.start < engineEnd);
+      assert(!requests.some((r) => r.name.startsWith(suit ? "egret-" : "lanyu-")));
+    } else assert(!requests.some((r) => /^(egret-|lanyu-|gltf-|player-)/.test(r.name)));
+    const airborne = savedMode === "fly" && !path.includes("building=");
+    assert.equal(
+      active.some((r) => r.name.startsWith("campus-")),
+      airborne,
+    );
+    const names = requests
+      .filter((r) =>
+        /^(ground-|block-|walk-|nav-|egret-|lanyu-|player-|game-|directory-)/.test(r.name),
+      )
+      .map((r) => r.name);
+    assert.equal(names.length, new Set(names).size);
+    console.log("Opening requests", path, savedMode, tile, body);
+    await page.context().close();
+  }
   // Just east of the South Gate the player crosses from cell 03 to 13.
   // Either half of the terrain pair can arrive last. Stop at an unloaded
   // boundary and continue on the same keypress once the pair is ready.
@@ -150,5 +218,77 @@ await exercise(async ({ open, base }) => {
     }
     console.log(condition, audit.length, "asset requests,", low.length, "speculative");
     await p.context().close();
+  }
+});
+
+// Hold every background slot as the user leaves the sandbox. An explicit
+// arrival must be able to finish before those transfers resume. A switched
+// off tree layer must not keep downloading the rest of the campus.
+await exercise(async ({ open, base }) => {
+  assert.equal(new URL(base).hostname, "127.0.0.1");
+  for (const next of ["whitebox", "game"]) {
+    const page = await open();
+    await page.addInitScript(() => {
+      const original = window.fetch.bind(window);
+      const audit = (window.jobs = []);
+      const held = new Promise((resolve) => {
+        window.releaseDetail = resolve;
+      });
+      window.fetch = async (url, options) => {
+        audit.push({ path: url.split("/").pop(), priority: options?.priority });
+        if (options?.priority === "auto") await held;
+        return original(url, options);
+      };
+    });
+    await page.goto("/sky_view?mode=sandbox&prefetch=0&audit=1");
+    await scene(page, "sandbox");
+    await page.waitForFunction(() => jobs.some((r) => r.path.startsWith("flora-")));
+    const barrier = await page.evaluate(() => jobs.length);
+    try {
+      await page.click(next === "game" ? "#back" : "#whitebox");
+      await page
+        .locator('body[data-scene="' + next + '"]:not([data-busy])')
+        .waitFor({ timeout: 8000 });
+      if (next === "game") {
+        const direct = await page.evaluate((n) => jobs.slice(n), barrier);
+        for (const kind of ["nav-03-", "walk-03-"])
+          assert(direct.some((r) => r.priority === "high" && r.path.startsWith(kind)));
+      }
+    } finally {
+      await page.evaluate(() => window.releaseDetail());
+    }
+    // A client-side transition keeps the earlier document's load state.
+    // Check the meshes that reached the current scene.
+    await page.waitForFunction(
+      (next) =>
+        njuReview.model.children.filter(
+          (m) => m.visible && m.name.startsWith(next === "whitebox" ? "block-" : "flora-"),
+        ).length === (next === "whitebox" ? 16 : 4),
+      next,
+    );
+    const after = await page.evaluate((n) => jobs.slice(n), barrier);
+    if (next === "whitebox") {
+      assert(!after.some((r) => r.path.startsWith("flora-")), "Do not start invisible tree loads");
+      assert(
+        after.some((r) => r.path.startsWith("block-")),
+        "Finish visible buildings",
+      );
+      await page.click("#sandbox");
+    } else await page.click("#map");
+    await scene(page, "sandbox");
+    await page.waitForFunction(
+      () =>
+        njuReview.model.children.filter((m) => m.visible && m.name.startsWith("flora-")).length ===
+        16,
+    );
+    const names = await page.evaluate(() => jobs.map((r) => r.path));
+    assert.equal(new Set(names).size, names.length);
+    assert.equal(
+      new Set(names.filter((n) => n.startsWith("flora-")).map((n) => n.split("-")[1])).size,
+      16,
+      "A return must load the skipped districts without re-fetching earlier parts",
+    );
+    console.log("Priority and reuse after switching from the sandbox to", next);
+    await page.context().close();
   }
 });

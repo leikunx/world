@@ -2,7 +2,7 @@
 // indices. Group equal byte lanes before gzip and invert the permutation
 // on the decoded buffer. No quantization or change to any animation track.
 type Slice = { byteOffset?: number; byteLength: number; byteStride?: number; target?: number };
-export function arrangeActor(bytes: Uint8Array, restore: boolean) {
+export function arrangeActor<T extends Uint8Array>(bytes: T, restore: boolean): T {
   const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const word = (offset: number) => header.getUint32(offset, true);
   if (

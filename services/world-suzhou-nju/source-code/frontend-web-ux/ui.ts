@@ -129,21 +129,6 @@ export function download(url: string, name: string) {
   a.href = url;
   a.click();
 }
-export function storage<T>(key: string, fallback: T, valid: (value: any) => boolean): T {
-  try {
-    const v = JSON.parse(localStorage.getItem("nju-suzhou:" + key) ?? "null");
-    if (valid(v)) return v;
-  } catch {}
-  return fallback;
-}
-export function persist(key: string, value: unknown) {
-  try {
-    localStorage.setItem("nju-suzhou:" + key, JSON.stringify(value));
-    return true;
-  } catch {
-    return false;
-  }
-}
 export function keyTarget(e: KeyboardEvent) {
   return (
     e.altKey ||

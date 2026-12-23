@@ -1,4 +1,5 @@
-import { byId, openSheet, add, button, closeSheet, download, storage, persist } from "./ui";
+import { byId, openSheet, add, button, closeSheet, download } from "./ui";
+import { storage, persist } from "./preferences";
 import type { Place } from "./places";
 type Card = { image: string; place: string; name: string; date: string };
 const key = "album-v1";

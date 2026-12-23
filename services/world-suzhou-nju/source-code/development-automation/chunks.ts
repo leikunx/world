@@ -49,8 +49,9 @@ export function chunks(): GetManualChunk {
       }
       for (const key of engine) visit(key);
     }
-    if (/\/(GLTFLoader|BufferGeometryUtils)\.js$/.test(id)) return "gltf";
-    if (/\/(places\.ts|places\.json)$/.test(id)) return "directory";
+    if (id.endsWith("/GLTFLoader.js")) return "gltf";
+    if (/\/(places\.json|(?:places|resources|regions|preferences|arrival)\.ts)$/.test(id))
+      return "directory";
     return groups.get(id);
   };
 }

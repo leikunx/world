@@ -3,7 +3,8 @@ import * as T from "three";
 import type { Journey } from "@libraries/xmu-traveler/journey";
 import { nearPath } from "./footpaths";
 import { modelBytes } from "./resources";
-import { storage, persist, toast } from "./ui";
+import { toast } from "./ui";
+import { actorChoice, persist, type Suit } from "./preferences";
 import type { Action, World } from "./campus";
 import { getSaved } from "./places";
 import type { Motion, setupPlay } from "./play";
@@ -11,8 +12,6 @@ import type { Motion, setupPlay } from "./play";
 type Model = Awaited<ReturnType<typeof import("@libraries/xmu-traveler/player").playerModel>>;
 type Bicycle = ReturnType<typeof import("@libraries/xmu-traveler/bicycle").bicycle>;
 type Cart = ReturnType<typeof import("./cart").campusCart>;
-type Suit = "egret" | "lanyu";
-type View = "first" | "third";
 async function loadPlayer(id: Suit) {
   const [module, bytes] = await Promise.all([
     import("@libraries/xmu-traveler/player"),
@@ -25,12 +24,7 @@ async function loadPlayer(id: Suit) {
 // Load only the necessary body for the first playable frame. A first-person
 // save or a driver does not need a walking rig, even on a fast connection.
 export async function openingActor(action: Action) {
-  const query = new URLSearchParams(location.search).get("view");
-  const view: View =
-    query === "first" || query === "third"
-      ? query
-      : storage<View>("view", "third", (v) => v === "first" || v === "third");
-  const suit = storage<Suit>("suit", "egret", (v) => v === "lanyu" || v === "egret");
+  const { view, suit } = actorChoice();
   const mode = action === "resume" || action === "guide" ? getSaved()?.mode : undefined;
   if (view === "first" || mode === "car" || action === "shuttle") return { view, suit };
   try {

@@ -1,8 +1,9 @@
 import * as T from "three";
-import { available, modelBytes, prioritize, warm } from "./resources";
+import { available, modelBytes, prioritize, warm, superseded } from "./resources";
 import { geometry, districtMeshes } from "./geometry";
 import { uniform, material, foliage, loadShade, loadMaterials } from "./surfaces";
-import { loadFloor, walkTile, loadNavigation } from "./elevation";
+import { loadFloor, loadNavigation } from "./elevation";
+import { arrivalModels, districts, proximity, walkTile } from "./regions";
 import type { Point } from "./places";
 
 const plants = (bytes: ArrayBuffer, mat: T.Material) => {
@@ -40,34 +41,32 @@ const plants = (bytes: ArrayBuffer, mat: T.Material) => {
     shape[o + 1] = view.getUint8(j + 7) / 9;
     shape[o + 2] = view.getUint8(j + 9);
     for (let k = 0; k < 3; k++) rgb[3 * i + k] = view.getUint8(j + 10 + k);
-    bounds.expandByPoint(point.fromArray(tree, o));
+    // The shader expands each anchor into three upright planes and a
+    // slightly tilted crown. Bound the actual quads, including their skirts.
+    const x = tree[o],
+      y = tree[o + 1],
+      z = tree[o + 2],
+      r = 1.26 * tree[o + 3],
+      h = shape[o + 1];
+    bounds.expandByPoint(point.set(x - r, y - 0.061 * h, z - r));
+    bounds.expandByPoint(point.set(x + r, y + 1.03 * h, z + r));
   }
   g.setAttribute("tree", new T.InstancedBufferAttribute(tree, 4));
   g.setAttribute("shape", new T.InstancedBufferAttribute(shape, 4));
   g.setAttribute("hue", new T.InstancedBufferAttribute(rgb, 3, true));
   g.instanceCount = count;
-  g.boundingSphere = bounds.expandByScalar(25).getBoundingSphere(new T.Sphere());
+  g.boundingBox = bounds;
+  g.boundingSphere = bounds.getBoundingSphere(new T.Sphere());
   const mesh = new T.Mesh(g, mat);
   mesh.raycast = () => {};
   mesh.userData.visualProxy = true;
   return mesh;
 };
-const districts = Array.from({ length: 16 }, (_, i) => ({
-  key: "" + (i >> 2) + (i % 4),
-  x: ((i >> 2) - 1.5) * 384,
-  z: ((i % 4) - 1.5) * 384,
-}));
 const tiles = Array.from({ length: 64 }, (_, i) => ({
   key: "" + (i >> 3) + (i % 8),
   x: ((i >> 3) - 3.5) * 192,
   z: ((i % 8) - 3.5) * 192,
 }));
-function proximity(p: Point, cell: Point, r: number) {
-  return Math.hypot(
-    Math.max(0, Math.abs(p.x - cell.x) - r),
-    Math.max(0, Math.abs(p.z - cell.z) - r),
-  );
-}
 type Mode = "game" | "whitebox" | "sandbox";
 export function stream(model: T.Group, wake: () => void, compact: boolean) {
   const terrain = material();
@@ -83,6 +82,12 @@ export function stream(model: T.Group, wake: () => void, compact: boolean) {
   function attach(name: string, mesh: T.Mesh) {
     mesh.name = name;
     mesh.matrixAutoUpdate = false;
+    // Tile vertices are already in world coordinates, including foliage.
+    // A sphere alone extends far beyond these wide, shallow districts.
+    const { boundingBox, boundingSphere } = mesh.geometry;
+    if (boundingBox && boundingSphere)
+      mesh.intersectsFrustum = (frustum) =>
+        frustum.intersectsSphere(boundingSphere) && frustum.intersectsBox(boundingBox);
     model.add(mesh);
     return mesh;
   }
@@ -128,13 +133,16 @@ export function stream(model: T.Group, wake: () => void, compact: boolean) {
   }
   async function add(name: string, priority: "high" | "auto" = "high") {
     if (!available(name) || loaded.has(name)) return;
+    // An earlier view may already have queued a tile required for this
+    // landing. Promote both the request and the pending decoder.
+    if (priority === "high") wanted.add(name);
     if (pending.has(name)) {
       if (priority === "high") prioritize(name);
       return pending.get(name);
     }
     const f = name.startsWith("flora-");
     const job = Promise.all([
-      modelBytes(name, priority),
+      modelBytes(name, priority, priority === "auto" ? () => wanted.has(name) : undefined),
       f
         ? (canopy ??= foliage().catch((e) => {
             canopy = undefined;
@@ -171,6 +179,7 @@ export function stream(model: T.Group, wake: () => void, compact: boolean) {
     )
       return;
     add(name, "auto").catch((e) => {
+      if (e === superseded) return;
       faults.set(name, Date.now() + 10000);
       console.warn("Detail unavailable", name, e);
     });
@@ -240,10 +249,7 @@ export function stream(model: T.Group, wake: () => void, compact: boolean) {
     if (mode === "game") {
       const id = walkTile(p.x, p.z);
       jobs.push(loadFloor(id), loadNavigation(id));
-      for (const d of districts) {
-        if (proximity(p, d, 192) < 35)
-          jobs.push(add("block-" + d.key + ".bin"), add("ground-" + d.key + ".bin"));
-      }
+      for (const name of arrivalModels(p)) jobs.push(add(name));
     }
     await Promise.all(jobs);
     if (token !== epoch) return;

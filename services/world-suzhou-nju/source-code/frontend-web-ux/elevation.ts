@@ -1,14 +1,13 @@
 import type { Vector3 } from "three";
 import { modelBytes } from "./resources";
 import { inside } from "./places";
+import { width, height, clamp, col, row, walkTile, navFile, walkFile } from "./regions";
 
 let land: Int16Array;
 const navigation = new Map<number, Uint8Array>();
 const navRequests = new Map<number, Promise<void>>();
 const tileCells = 768 * 672;
-const width = 3072,
-  height = 2688,
-  cells = width * height;
+const cells = width * height;
 const support = new Map<number, Int16Array>();
 const fetching = new Map<number, Promise<void>>();
 export async function loadLand() {
@@ -20,7 +19,7 @@ export async function loadLand() {
 export function loadNavigation(id: number) {
   let job = navRequests.get(id);
   if (!job) {
-    job = modelBytes("nav-" + (id >> 2) + (id % 4) + ".bin")
+    job = modelBytes(navFile(id))
       .then((bytes) => {
         if (bytes.byteLength !== tileCells / 2) throw Error("Unexpected navigation dimensions");
         navigation.set(id, new Uint8Array(bytes));
@@ -41,15 +40,8 @@ export const loadPaths = () =>
       paths = undefined;
       throw e;
     }));
-const clamp = (v: number, max: number) => Math.max(0, Math.min(max, v));
-const col = (x: number) => clamp(Math.round(width / 2 + x * 2), width - 1);
-const row = (z: number) => clamp(Math.round(height / 2 + z * 2), height - 1);
 const index = (x: number, z: number) => (row(z) % 672) * 768 + (col(x) % 768);
-export function walkTile(x: number, z: number) {
-  return Math.floor(col(x) / 768) * 4 + Math.floor(row(z) / 672);
-}
 export const terrainReady = (id: number) => navigation.has(id) && support.has(id);
-export const walkFile = (id: number) => "walk-" + (id >> 2) + (id % 4) + ".bin";
 export function loadFloor(id: number) {
   let job = fetching.get(id);
   if (!job) {

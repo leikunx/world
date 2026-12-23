@@ -11,5 +11,9 @@
     "resolveJsonModule": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["source-code/frontend-web-ux/*.ts", "source-code/backend-service/index.ts"]
+  "include": [
+    "source-code/frontend-web-ux/*.ts",
+    "source-code/backend-service/index.ts",
+    "source-code/development-automation/*.ts"
+  ]
 }

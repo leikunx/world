@@ -17,17 +17,21 @@ type Priority = "high" | "auto" | "low";
 const rank = { high: 2, auto: 1, low: 0 };
 const requests = new Map<string, Promise<ArrayBuffer>>();
 let active = 0;
-type Job = { run: () => void; priority: Priority; url: string };
+// A district can leave the view while waiting behind a large texture.
+// Keep already-started parts reusable and skip only work still in the queue.
+export const superseded = Symbol("district outside view");
+type Job = { run: () => boolean; priority: Priority; url: string };
 const queue: Job[] = [];
 let nearby: string[] = [];
 function pump() {
-  while (active < 8 && queue.length) {
+  // Leave two slots for a new scene or the terrain under a moving player.
+  while (active < 10 && queue.length) {
     let next = queue.findIndex((i) => i.priority === "high");
+    if (next < 0 && (active >= 8 || document.hidden)) return;
     if (next < 0) next = queue.findIndex((i) => i.priority === "auto");
     if (next < 0 && (!canWarm() || active > 0)) return;
     const job = queue.splice(Math.max(0, next), 1)[0];
-    active++;
-    job.run();
+    if (job.run()) active++;
   }
   // Keep only URLs for the current neighbor. Holding off on creating the
   // request lets an explicit action claim it and lets a new view replace it.
@@ -53,7 +57,7 @@ function promote(url: string, priority: Priority) {
 export function prioritize(name: string) {
   for (const url of assets[name]) promote(url, "high");
 }
-function part(url: string, priority: Priority) {
+function part(url: string, priority: Priority, needed?: () => boolean) {
   const pending = requests.get(url);
   if (pending) {
     if (priority !== "low") promote(url, priority);
@@ -64,6 +68,10 @@ function part(url: string, priority: Priority) {
       priority,
       url,
       run() {
+        if (job.priority === "auto" && needed && !needed()) {
+          reject(superseded);
+          return false;
+        }
         fetch(url, { priority: job.priority })
           .then((r) => {
             if (!r.ok) throw Error("Resource failed " + r.status + " " + url);
@@ -74,6 +82,7 @@ function part(url: string, priority: Priority) {
             active--;
             pump();
           });
+        return true;
       },
     };
     queue.push(job);
@@ -83,12 +92,23 @@ function part(url: string, priority: Priority) {
   promise.catch(() => requests.delete(url));
   return promise;
 }
-async function bytes(name: string, priority: Priority) {
-  const ordered = await Promise.all(assets[name].map((url) => part(url, priority)));
+// The selected spawn needs all these parts. Share requests with modelBytes
+// and let the normal scene loader handle errors or retry a failed part.
+export function startDownload(name: string) {
+  if (!available(name)) return;
+  for (const url of assets[name]) void part(url, "high").catch(() => {});
+}
+async function bytes(name: string, priority: Priority, needed?: () => boolean) {
+  const ordered = await Promise.all(assets[name].map((url) => part(url, priority, needed)));
   return new Blob(ordered);
 }
-export async function modelBytes(name: string, priority: Priority = "high") {
-  const source = await bytes(name, priority);
+export async function modelBytes(
+  name: string,
+  priority: Priority = "high",
+  needed?: () => boolean,
+) {
+  const source = await bytes(name, priority, needed);
+  if (needed && !needed()) throw superseded;
   return new Response(source.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
 }
 export async function textureImage(name: string, priority: Priority = "auto") {

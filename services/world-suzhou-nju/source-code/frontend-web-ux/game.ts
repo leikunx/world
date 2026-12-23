@@ -11,19 +11,8 @@ import {
   type Place,
   type Pose,
 } from "./places";
-import {
-  add,
-  button,
-  byId as el,
-  closeSheet,
-  icon,
-  modal,
-  openSheet,
-  persist,
-  storage,
-  toast,
-  write,
-} from "./ui";
+import { add, button, byId as el, closeSheet, icon, modal, openSheet, toast, write } from "./ui";
+import { storage, persist } from "./preferences";
 import { credits } from "./credits";
 import { elevation, loadPaths } from "./elevation";
 import { Run, gates, seconds, isProgress, shuttle, type JourneyData } from "./journeys";
@@ -295,7 +284,10 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
     } else if (guided && goal) {
       while (path.length > 1 && distance(p, path[0]) < (p.mode === "walk" ? 0.46 : 1.25))
         path.shift();
-      if (p.mode !== "fly" && distance(p, goal) < 4) {
+      // The last bend can end on the far side of a planter. When following
+      // a walk, stop within one full running stride of the checked viewpoint.
+      const radius = assist && p.mode === "walk" && path.length ? 0.7 : 4;
+      if (p.mode !== "fly" && distance(p, goal) < radius) {
         if (assist) {
           control.halt();
           if (guided.framing && guided.landing === goal)

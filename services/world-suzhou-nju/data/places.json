@@ -27,12 +27,12 @@
     "category": "教学科研",
     "aliases": "hall auditorium 礼堂",
     "landing": {
-      "x": -134.0,
-      "z": 252.0
+      "x": -120.0,
+      "z": 163.0
     },
     "framing": {
-      "yaw": 0.0183,
-      "pitch": 0.14
+      "yaw": -2.8439,
+      "pitch": 0.29
     }
   },
   {
@@ -219,6 +219,10 @@
     "landing": {
       "x": -512.0,
       "z": -117.0
+    },
+    "framing": {
+      "yaw": -0.8984,
+      "pitch": 0.26
     }
   },
   {
@@ -523,12 +527,12 @@
     "category": "教学科研",
     "aliases": "nanyong",
     "landing": {
-      "x": 191.7,
-      "z": -205.53
+      "x": 105.0,
+      "z": -191.0
     },
     "framing": {
-      "yaw": 2.8058,
-      "pitch": 0.14
+      "yaw": 2.0344,
+      "pitch": 0.26
     }
   },
   {
@@ -541,12 +545,12 @@
     "category": "教学科研",
     "aliases": "tianshu",
     "landing": {
-      "x": 149.0,
-      "z": -271.0
+      "x": 161.0,
+      "z": -275.0
     },
     "framing": {
-      "yaw": -1.9138,
-      "pitch": 0.14
+      "yaw": -1.8325,
+      "pitch": 0.255
     }
   },
   {
@@ -629,8 +633,12 @@
     "category": "运动与休闲",
     "aliases": "hill zhuangli",
     "landing": {
-      "x": 146.15,
-      "z": 137.56
+      "x": 120.3,
+      "z": 89.0
+    },
+    "framing": {
+      "yaw": 3.0605,
+      "pitch": 0.16
     }
   },
   {
@@ -847,8 +855,12 @@
     "category": "校门与风景",
     "aliases": "景05 pass 山坳",
     "landing": {
-      "x": 0.0,
-      "z": 43.0
+      "x": -6.0,
+      "z": 36.0
+    },
+    "framing": {
+      "yaw": 1.3877,
+      "pitch": 0.04
     }
   },
   {
@@ -861,8 +873,12 @@
     "category": "校门与风景",
     "aliases": "景06 pavilion",
     "landing": {
-      "x": 190.71,
-      "z": 288.71
+      "x": 191.0,
+      "z": 264.0
+    },
+    "framing": {
+      "yaw": 2.9305,
+      "pitch": 0.205
     }
   },
   {

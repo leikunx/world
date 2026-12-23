@@ -3,11 +3,11 @@ import {
   roof,
   ground,
   clearance,
-  walkTile,
   terrainReady,
   loadNavigation,
   loadFloor,
 } from "./elevation";
+import { walkTile } from "./regions";
 import type { SceneFrames } from "./scene-frames";
 import * as T from "three";
 import {

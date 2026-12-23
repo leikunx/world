@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { exercise, shot, info, save, scene, keys } from "./browser.mjs";
 const waitFor = (p, name, value) => p.locator("body[data-" + name + '="' + value + '"]').waitFor();
 const find = (p, name) => p.getByRole("button", { name, exact: true });
@@ -159,6 +160,17 @@ await exercise(async ({ open }) => {
   }
   await p.waitForTimeout(750);
   assert.equal(await p.innerText("#where"), "大礼堂");
+  // A destination label alone can appear several metres early, on the
+  // other side of the planted island on the approach to the colonnade.
+  const hall = JSON.parse(
+    readFileSync(new URL("../../../data/places.json", import.meta.url), "utf8"),
+  ).find((place) => place.key === "02");
+  const arrival = await save(p);
+  assert.equal(arrival.mode, "walk");
+  assert(Math.hypot(arrival.x - hall.landing.x, arrival.z - hall.landing.z) < 0.75);
+  assert(Math.abs(arrival.yaw - hall.framing.yaw) < 0.001);
+  assert(Math.abs(arrival.pitch - hall.framing.pitch) < 0.001);
+  assert(arrival.z < hall.z && Math.cos(arrival.yaw) < -0.9, "Face the north colonnade");
   await shot(p, "arrived");
   console.log("Cameras, transports, progress and full route to auditorium passed", plans);
   await p.keyboard.press("j");

@@ -230,3 +230,46 @@ await exercise(async ({ open, base }) => {
     await page.context().close();
   }
 });
+
+// The static tiles use world-space boxes, including the expanded crowns of
+// instanced trees. Rotate within one frozen scene so the only difference
+// between the two WebGL draws is which tiles reach the GPU.
+await exercise(async ({ open, base }) => {
+  assert.equal(new URL(base).hostname, "127.0.0.1");
+  for (const touch of [false, true]) {
+    const page = await open(touch);
+    await page.goto("/?place=43&audit=1&prefetch=0");
+    await scene(page, "game");
+    await page.waitForLoadState("networkidle");
+    const totals = await page.evaluate(() => {
+      const { model, scene, camera, renderer } = window.njuReview;
+      const eye = camera.clone();
+      const tiles = model.children.filter((m) => m.frustumCulled && m.visible);
+      const gl = renderer.getContext();
+      const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
+      const reference = new Uint8Array(width * height * 4);
+      const result = new Uint8Array(reference.length);
+      function draw(cull, pixels) {
+        for (const tile of tiles) tile.frustumCulled = cull;
+        renderer.render(scene, eye);
+        gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+        if (gl.getError() !== gl.NO_ERROR) throw Error("Could not read the campus frame");
+        return renderer.info.render.triangles;
+      }
+      let full = 0,
+        visible = 0;
+      for (let k = 0; k < 4; k++) {
+        eye.rotation.y = camera.rotation.y + (k * Math.PI) / 2;
+        full += draw(false, reference);
+        visible += draw(true, result);
+        for (let i = 0; i < result.length; i++)
+          if (reference[i] !== result[i]) throw Error("Tile missing from view " + k);
+      }
+      renderer.render(scene, camera);
+      return { full, visible, trees: tiles.some((m) => m.geometry.attributes.tree) };
+    });
+    assert(totals.trees && totals.visible > 0 && totals.visible < totals.full);
+    console.log(touch ? "Touch" : "Desktop", "identical campus pixels", totals);
+    await page.context().close();
+  }
+});
