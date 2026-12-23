@@ -22,6 +22,7 @@ import {
   elevation,
   wasInletSpur,
   changedBeach,
+  distanceToSegment,
   edgeDistance,
   furong,
   furongIslands,
@@ -46,6 +47,7 @@ export type Obstacle = Point & {
   height: number;
   outline?: Outline;
   newFootprint?: boolean;
+  wall?: boolean;
 };
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 export const stampRadius = (id: number) =>
@@ -345,6 +347,11 @@ export class Game {
     let nearest = edgeDistance(furong, x, z);
     for (const island of furongIslands) nearest = Math.min(nearest, edgeDistance(island, x, z));
     return nearest;
+  }
+  areaAt(x: number, z: number) {
+    return this.areas.find(
+      (area) => inside(area.outline, x, z) && !area.holes?.some((ring) => inside(ring, x, z)),
+    );
   }
   nearest(unvisited = false) {
     let best = Infinity,
@@ -1790,6 +1797,46 @@ export class Game {
     const after = this.stepSupport(x, z, before, before?.y ?? this.height, 0.34);
     if (after !== null) return after?.floor ?? 0;
   }
+  // Only after a blocked step, project the requested motion onto the
+  // nearest face of a wall. Resolving X and Z separately can send someone
+  // holding straight ahead sideways along a slanted railing.
+  private wallSlide(dx: number, dz: number) {
+    const { x, z } = this.player;
+    const u = x + dx,
+      v = z + dz;
+    let best = Infinity;
+    let target: Point | undefined;
+    for (const b of nearbyObstacles(this.obstacles, u, v, 0.34)) {
+      if (
+        !b.wall ||
+        !b.outline ||
+        Math.abs(u - b.x) > b.w / 2 + 0.34 ||
+        Math.abs(v - b.z) > b.d / 2 + 0.34
+      )
+        continue;
+      if (!inside(b.outline, u, v) && edgeDistance(b.outline, u, v) >= 0.34) continue;
+      let a = b.outline.at(-1)!;
+      for (const end of b.outline) {
+        const d = distanceToSegment(x, z, a, end);
+        if (d < best) {
+          const ax = end[0] - a[0],
+            az = end[1] - a[1];
+          const projection = dx * ax + dz * az;
+          const lengthSq = ax * ax + az * az || 1;
+          // Survey vertices are rounded to centimetres. Don't animate
+          // a sprint against the wall from a sub-degree rounding error.
+          const t =
+            projection * projection < 1e-6 * (dx * dx + dz * dz) * lengthSq
+              ? 0
+              : projection / lengthSq;
+          best = d;
+          target = { x: x + ax * t, z: z + az * t };
+        }
+        a = end;
+      }
+    }
+    return target;
+  }
   private walkStep(dx: number, dz: number) {
     const p = this.player;
     const tryMove = (x: number, z: number) => {
@@ -1807,6 +1854,12 @@ export class Game {
     dz /= n;
     for (let i = 0; i < n; i++) {
       if (tryMove(p.x + dx, p.z + dz)) continue;
+      const wall = this.wallSlide(dx, dz);
+      if (wall) {
+        if (tryMove(wall.x, wall.z)) continue;
+        this.speed = 0;
+        break;
+      }
       // Slide along the actual stair or room. World axes can pull a
       // head-on walker sideways along a rotated railing or glass door.
       const deck = this.footSupport?.deck;
@@ -1941,8 +1994,16 @@ export class Game {
         actor.x += s * out;
         actor.z -= c * out;
       }
-    } else if (!this.blocked(actor.x + dx, actor.z, actor.yaw)) actor.x += dx;
-    else if (!this.blocked(actor.x, actor.z + dz, actor.yaw)) actor.z += dz;
+    } else {
+      const wall = this.wallSlide(dx, dz);
+      if (wall) {
+        if (!this.blocked(wall.x, wall.z, actor.yaw)) {
+          actor.x = wall.x;
+          actor.z = wall.z;
+        }
+      } else if (!this.blocked(actor.x + dx, actor.z, actor.yaw)) actor.x += dx;
+      else if (!this.blocked(actor.x, actor.z + dz, actor.yaw)) actor.z += dz;
+    }
     // A held stick can still steer out of a stop. Don't store throttle
     // against a wall, or slow a genuine slide along it on every substep.
     if (step > 0 && Math.hypot(actor.x - oldX, actor.z - oldZ) < step * 1e-6) this.speed = 0;

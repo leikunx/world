@@ -1,4 +1,4 @@
-import { hillsideLots } from "./hillside-lots";
+import { hillsideLots, lingyunTen } from "./hillside-lots";
 import type { Elevation, WallPen } from "./wall-geometry";
 
 // These three supplemental blocks do not replace any part of the Blender
@@ -124,8 +124,48 @@ export function hillsideHomes(
       c.box(-7.75, height + 1.8, -0.74, 3.39, 0.17, 3.96, trim);
     }
   }
+  lingyunBalconies(c, elevation);
   c.base = base;
   c.lot = lot;
   c.rooftop = rooftop;
   c.place(ox, oz, axis);
+}
+
+// The 2021 conversion photo shows the projecting red and white bays
+// behind the low rail. Follow the eleven existing window axes, leaving
+// the porch, stairs, roof and the original height of the shell intact.
+function lingyunBalconies(c: WallPen, elevation: Elevation) {
+  const { front, center, width, yaw } = lingyunTen;
+  c.place(...front, yaw);
+  c.base = elevation(...center);
+  c.rooftop = false;
+  const bay = width / 11;
+  const white = "#f2e9d9",
+    metal = "#62696a";
+  for (let j = 1; j < 4; j++) {
+    const y = j * 3.25;
+    for (let i = -5; i <= 5; i++) {
+      const u = bay * i;
+      const lintel = i === 0 && j === 1;
+      if (lintel) continue;
+      const red = (i + 6) % 3 !== 2;
+      c.box(u, y + 0.052, 0.655, bay - 0.03, 0.173, 1.48, white);
+      c.box(u + bay / 2 - 0.085, y + 1.61, 0.57, 0.142, 3.18, 1.31, white);
+      c.box(u - 0.33, y + 1.32, 0.292, 1.23, 2.26, 0.13, "#466e7b");
+      c.box(u - 0.33, y + 1.4, 0.376, 0.072, 2.14, 0.055, white);
+      c.box(u - 0.3, y + 2.56, 0.348, 1.52, 0.115, 0.166, white);
+      if (red) c.box(u - 0.21, y + 0.578, 1.23, bay - 0.53, 0.91, 0.157, "#bb554c");
+      const length = red ? 0.4 : bay - 0.22;
+      const x = red ? u + bay * 0.5 - 0.32 : u;
+      for (const h of [0.36, 0.68, 1.025]) c.box(x, y + h, 1.23, length, 0.048, 0.054, metal);
+      for (const dir of [-1, 1])
+        c.box(x + dir * (length / 2 - 0.028), y + 0.557, 1.23, 0.048, 0.93, 0.053, metal);
+      if (i % 2 === 0) {
+        c.box(u + 1.25, y + 1.54, 0.55, 0.749, 0.483, 0.394, "#c7c4b9");
+        c.box(u + 1.32, y + 1.54, 0.756, 0.538, 0.355, 0.036, "#646b6a");
+      }
+    }
+  }
+  c.box(-width / 2 + 0.082, 8.13, 0.57, 0.158, 9.75, 1.31, white);
+  c.box(0.02, 12.91, 0.64, width + 0.6, 0.19, 1.89, white);
 }

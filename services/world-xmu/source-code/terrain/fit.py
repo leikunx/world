@@ -379,6 +379,10 @@ def solve(source, plane, pads, course, limits, dist, cover, off):
         (-1240, -150, 1.03, 49, 44, 4.2),
     ]:
         locks[mask(box(x, z, angle, w, d))] = y
+    # The second hall faces uphill. Include the last tread and the flat
+    # apron beyond it, with a full grid cell for height interpolation.
+    hall = SITES["plan"]["diningCourts"][1]
+    locks[mask(box(hall["x"], hall["z"] + 16, 0, 22, 10))] = 20.5
     # The broad Qunxian pad used to raise a corner of two Yanwu courts
     # by 0.8 m. Carry the track level through each rectangle and its
     # interpolation margin, leaving the solver to blend the outer verge.

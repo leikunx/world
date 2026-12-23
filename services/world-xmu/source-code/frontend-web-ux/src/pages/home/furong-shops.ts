@@ -141,7 +141,8 @@ export function shoppingRow(c: Campus, row: Row, roofBase: number, height: numbe
   const furong = row.shops.length > 1;
   const street = furong ? 10.4 : 8.5;
   c.game.areas.unshift({
-    name: furong ? "芙蓉楼群" : row.label + "楼前",
+    // The same street frontage serves both numbers on the Nanguang shell.
+    name: furong ? "芙蓉楼群" : "南光楼群",
     en: furong ? "Furong residences" : "Nanguang residences",
     outline: [
       along(row, -half, 4.3),

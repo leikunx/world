@@ -31,19 +31,28 @@ test("the offline GIS contains every housing key and exactly the radar's open wa
   const dorms = homes.filter((f) => f.id.startsWith("D"));
   expect(dorms.map((f) => f.id)).toEqual(["D01", "D02", "D03"]);
   expect(homes).toHaveLength(237);
+  expect(homes.filter((f) => f.id.startsWith("S08")).map((f) => f.properties.reference)).toEqual(
+    Array(2).fill("https://zchqc.xmu.edu.cn/info/1482/198892.htm"),
+  );
   expect(new Set(dorms.map((f) => f.properties.source)).size).toBe(3);
   const game = new Game();
   perimeter(new Campus(new Scene(), game, false));
   const lines = features.filter((f) => f.geometry.type === "LineString");
-  expect(lines).toHaveLength(360);
+  expect(lines).toHaveLength(395);
   expect(lines).toHaveLength(game.walls.length);
-  expect(lines.filter((f) => f.properties.kind === "perimeter")).toHaveLength(277);
+  expect(lines.filter((f) => f.properties.kind === "perimeter")).toHaveLength(276);
   for (const [index, wall] of game.walls.entries()) {
     const { geometry, properties } = lines[index];
     expect(properties.source.length).toBeGreaterThan(0);
-    expect(["既有连廊花栏", "局部推断", "片区街景参照", "校图鸟瞰参照", "园区外缘估绘"]).toContain(
-      properties.basis,
-    );
+    expect([
+      "既有连廊花栏",
+      "未标日期街景",
+      "局部推断",
+      "片区街景参照",
+      "校图鸟瞰参照",
+      "校方图文参照",
+      "园区外缘估绘",
+    ]).toContain(properties.basis);
     expect(geometry.coordinates).toHaveLength(wall.length);
     for (const [i, [lng, lat]] of geometry.coordinates.entries()) {
       const [x, z] = wall[i];
@@ -54,6 +63,96 @@ test("the offline GIS contains every housing key and exactly the radar's open wa
   }
 });
 
+test("a reference to a court or street does not establish a wall around an individual residence", () => {
+  const { features } = survey();
+  const homes = features.filter((f) => f.geometry.type === "Point");
+  const walls = new Map(
+    features.filter((f) => f.geometry.type === "LineString").map((f) => [f.id, f.properties]),
+  );
+  const counts = {};
+  for (const {
+    properties: { wallScope, wallRefs, wallNote },
+  } of homes) {
+    expect(wallNote.length).toBeGreaterThan(0);
+    counts[wallScope] = (counts[wallScope] ?? 0) + 1;
+    expect(wallRefs === "").toBe(wallScope === "待核");
+    for (const ref of wallRefs.split(",").filter(Boolean)) expect(walls.has(ref)).toBe(true);
+  }
+  expect(counts).toEqual({ 楼旁: 21, 花栏: 4, 片区: 151, 园区: 38, 院落: 12, 待核: 11 });
+  const refs = (name) => homes.find((f) => f.properties.name === name).properties.wallRefs;
+  expect(refs("芙蓉5")).toBe("");
+  expect(refs("芙蓉6")).toBe("C85");
+  expect(walls.get("C85")).toMatchObject({
+    name: "芙蓉六舍后坡",
+    kind: "rock",
+    finish: "斜砌石挡墙",
+    reference: "https://hqjt.xmu.edu.cn/info/3171/252671.htm",
+  });
+  expect(refs("芙蓉7")).toBe("C29");
+  expect(walls.get("C29").name).toBe("芙蓉七舍");
+  expect(refs("国光3")).toBe("C60,C61,C62,C75,C76,C77,C78,C79");
+  expect(refs("凌云4")).toBe("C70,C71,C72,C73");
+  expect(refs("凌云7")).toBe("C74");
+  expect(refs("博士后公寓4")).toBe("C64,C65");
+  expect(refs("芙蓉8")).toBe("C30,C31,C45,C80,C81");
+  expect(refs("芙蓉11")).toBe("C46,C80");
+  expect(refs("芙蓉12")).toBe("C82");
+  expect(refs("芙蓉10")).toBe("C83");
+  expect(refs("芙蓉13")).toBe("C84");
+  expect(walls.get("C84").source).toContain("拐角");
+  expect(refs("笃行1")).toBe("");
+  expect(refs("凌云10")).toBe("C86,C87,C88");
+  expect(["C86", "C87", "C88"].map((id) => walls.get(id).finish)).toEqual([
+    "绿色弧顶低栏",
+    "绿色弧顶低栏",
+    "深色铁栏",
+  ]);
+  expect(walls.get("C88").reference).toBe("https://news.xmu.edu.cn/info/1012/41246.htm");
+  expect(refs("凌云9")).toBe("");
+  expect(refs("海滨新区一")).toBe("C41,C42,C90,C91,C92");
+  expect(refs("海滨新区二")).toBe("C41,C42,C89");
+  expect(refs("海滨新区三")).toBe("C39,C40");
+  expect(refs("海滨52")).toBe("C95");
+  expect(refs("海滨54")).toBe("C94");
+  expect(refs("海滨55")).toBe("C93");
+  for (const id of ["C89", "C90"]) expect(walls.get(id).finish).toBe("弧顶双扇铁门");
+  for (const h of homes.filter((h) => h.id.startsWith("D0")))
+    expect(h.properties.reference).toBe("https://xsc.xmu.edu.cn/info/1021/22261.htm");
+  expect(refs("海滨东区30")).toBe("C58");
+  expect(walls.get("C58").name).toContain("三十号");
+});
+
+test("different street finishes retain their dates and approximate alignments", () => {
+  const byId = new Map(survey().features.map((f) => [f.id, f.properties]));
+  for (const id of ["P185", "P186", "P187", "P188", "P189"]) {
+    expect(byId.get(id).reference).toBe("https://news.xmu.edu.cn/info/1003/544552.htm");
+    expect(byId.get(id).source).toContain("航拍");
+  }
+  for (const [id, finish] of [
+    ["P186", "浅灰蘑菇石座与环饰铁栏"],
+    ["P189", "浅灰蘑菇石座与环饰铁栏"],
+    ["P190", "石挡墙与压顶"],
+    ["P191", "绿篱围墙"],
+  ]) {
+    expect(byId.get(id).finish).toBe(finish);
+    expect(byId.get(id).source).toContain("2026 年");
+  }
+  for (const [id, finish] of [
+    ["P29", "凹槽石柱与尖顶铁栏"],
+    ["P46", "斜砌石座铁栏"],
+    ["P49", "低石座深色铁栏"],
+    ["P53", "台阶旁高石座铁栏"],
+    ["P56", "灰石挡墙"],
+    ["P58", "石座浅色护栏"],
+    ["P157", "覆藤挡墙"],
+  ]) {
+    const wall = byId.get(id);
+    expect(wall.finish).toBe(finish);
+    expect(wall.source).toContain(id === "P157" ? "2017 年 4 月" : "2021 年 3 月");
+    expect(wall.basis).toBe("园区外缘估绘");
+  }
+});
+
 test("every probe belongs to its own footprint and a playable destination", () => {
   const { features } = survey();
   const points = features.filter((f) => f.geometry.type === "Point");
@@ -61,7 +160,7 @@ test("every probe belongs to its own footprint and a playable destination", () =
   const roofs = polygons.filter((f) => f.properties.kind === "housing");
   const links = polygons.filter((f) => f.properties.kind === "gallery");
   expect(roofs).toHaveLength(233);
-  expect(links).toHaveLength(13);
+  expect(links).toHaveLength(15);
   const rooms = new Map(campusPlaces.filter((p) => p.kind === "居住").map((p) => [p.key, p]));
   expect(rooms.size).toBe(218);
   expect(new Set(points.map((f) => f.properties.site))).toEqual(new Set(rooms.keys()));
@@ -94,7 +193,7 @@ test("every probe belongs to its own footprint and a playable destination", () =
     expect(wings.map((f) => f.id)).toEqual(single ? [prefix] : [prefix + "A", prefix + "B"]);
     if (!single) expect(wings[0].properties.z).toBeLessThan(wings[1].properties.z);
     expect(links.filter((f) => f.properties.site === "haiyun-" + n)).toHaveLength(
-      single || n === 13 ? 0 : 1,
+      single || n === 13 ? 0 : n === 16 || n === 17 ? 2 : 1,
     );
   }
 });
@@ -130,20 +229,11 @@ test("the survey note identifies the current model and distinguishes observed an
   expect(length(arcadeRails())).toBeCloseTo(runtimeUpdate.gardenLengthM, 3);
   const lines = survey().features.filter((f) => f.geometry.type === "LineString");
   const byBasis = (label) => lines.filter((f) => f.properties.basis === label).map((f) => f.id);
-  expect(byBasis("片区街景参照")).toHaveLength(47);
+  expect(byBasis("校方图文参照")).toEqual(["C84", "C85", "C86", "C87", "C88"]);
+  expect(byBasis("片区街景参照")).toHaveLength(76);
+  expect(byBasis("未标日期街景")).toEqual(["C46", "C82", "C83"]);
   expect(byBasis("校图鸟瞰参照")).toEqual(["C53", "C54"]);
-  expect(byBasis("局部推断")).toEqual([
-    "C7",
-    "C8",
-    "C9",
-    "C32",
-    "C33",
-    "C34",
-    "C35",
-    "C36",
-    "C43",
-    "C46",
-  ]);
+  expect(byBasis("局部推断")).toEqual(["C7", "C8", "C9", "C32", "C33", "C34", "C35", "C36", "C43"]);
   expect(byBasis("园区外缘估绘")).toHaveLength(exterior.length);
   expect(byBasis("既有连廊花栏")).toHaveLength(arcadeRails().length);
 });

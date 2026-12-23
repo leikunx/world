@@ -62,6 +62,25 @@ export interface WallRun {
 // Both the wall builder and the offline GIS use these finishes. They refer
 // to the simulation, including areas where trees conceal the actual base.
 export function perimeterFinish({ name, x, z }: Pick<WallRun, "name" | "x" | "z">) {
+  // March 2021 views from Yanwu and Daxue roads. Follow the observed
+  // frontages, using the bends as approximate material transitions.
+  if (name === "思明西南段") {
+    if (x < -1106 && z > -267) return "stadium";
+    if (x > -985 && x < -926 && z > 65) return "diamond";
+    if (x >= -926 && x < -598 && z > 100) return "avenue";
+    if (x >= -598 && x < -560 && z > 100) return "terrace";
+    if (x >= -560 && x < -492 && z > 100) return "cut";
+    if (x >= -492 && x < -411 && z > 100) return "pale";
+  }
+  // The upper east drive runs against a vine-covered retaining wall.
+  // The gate itself still has stone wing walls and vertical railings.
+  if (name === "海滨与东区南段" && x > 546 && x < 549 && z > 300 && z < 460) return "ivy";
+  // Haiyun phase II. The north-west planting stops approximately
+  // at the gap between the sports centre and the film school.
+  if (name === "海韵教学园北段") {
+    if (z < 188) return x < 801 ? "hedge" : "granite";
+    if (z < 352) return "wrought";
+  }
   if (name === streetBank) return "bank";
   if (name === "学生公寓东段" || name === "海韵二期南缘") return "street";
   if (

@@ -2,7 +2,7 @@ import { uphillSteps } from "./housing-steps";
 import type { Campus } from "./campus";
 import { blockOutline } from "./east-plan";
 import { haibinHomes, haibinLots, homeName, type HaibinHome } from "./haibin-lots";
-import { haibinLinks } from "./haibin-links";
+import { haibinLinks, terraceLanes } from "./haibin-links";
 import { GradedPaving } from "./graded-paving";
 import { footingLevel } from "./foundation";
 import { terrainHeight } from "./relief";
@@ -273,6 +273,12 @@ export function* haibinResidences(c: Campus) {
     paths.box(0, 0.006 + (i % 2) * 0.004, 0, length + 1.24, 0.036, 1.85, "#b6ac98");
     c.place(ox, oz, axis);
     if (i % 22 === 21) yield;
+  }
+  for (const [x, z, u, v] of terraceLanes) {
+    const length = Math.hypot(u - x, v - z);
+    c.place((x + u) / 2, (z + v) / 2, Math.atan2(z - v, u - x));
+    paths.box(0, 0.009, 0, length + 0.75, 0.052, 4.65, "#a39e91");
+    c.place(ox, oz, axis);
   }
   paths.finish();
 }

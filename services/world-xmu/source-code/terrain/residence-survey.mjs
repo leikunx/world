@@ -1,5 +1,6 @@
 // Offline inspection only. Run from the service directory with Bun.
 // Coordinates describe the simulated campus. See not-code/residence-walls.md.
+import { wallContext } from "./residence-context.mjs";
 import { resolve } from "node:path";
 import { haibinDorms, haibinRowLots } from "../frontend-web-ux/src/pages/home/haibin-rows.ts";
 import { campusPlaces } from "../frontend-web-ux/src/pages/home/campus-index.ts";
@@ -13,6 +14,7 @@ import {
   apartmentNumbers,
   blockOutline,
   galleries,
+  isHaiyun2015,
   staffPlan,
 } from "../frontend-web-ux/src/pages/home/east-plan.ts";
 import { perimeterLines } from "../frontend-web-ux/src/pages/home/perimeter-lines.ts";
@@ -86,10 +88,9 @@ const streetObservations = {
   芙蓉七舍: "芙蓉 7 号 · 临路一侧铁栏",
   石井北院: "石井北面 · 有石柱、球灯的铁栏与道路挡墙分开",
   海滨西坡: "海滨新区西侧坡道 · 石砌挡墙与高处护栏",
-  海滨北坡: "海滨 52、54 附近 · 楼后上坡的石墙",
-  海滨中坡: "海滨中路附近 · 两排楼之间较低的石砌挡墙",
+  海滨北坡: "海滨新区三号楼前 · 坡顶路口的低石墙",
   海滨路: "海滨路沿线 · 沿道路边坡接短挡墙",
-  芙蓉八舍: "芙蓉 8 号 · 近路铁栏，与 7 号段分开",
+  芙蓉东路院前: "2017 年 4 月 · 芙蓉 6 号商铺以东、11 号山墙以西，铁栏在台阶两侧分段",
   白城坡西: "白城校门内 · 弯道西侧带栏挡墙",
   白城坡东: "白城门内弯道东侧 · 挡墙与栏杆分段布置",
   白城南段: "白城门内南段 · 沿路浅色墙面",
@@ -105,11 +106,94 @@ const inferred = {
   石井西院: "石井西端路堑与楼间空地",
   石井南院: "石井南侧台地边缘、院路与 6 号楼房角",
   石井东院: "石井东侧坡脚与最外一排屋面",
-  芙蓉十一舍: "芙蓉 11 号附近相邻铁栏的收头",
   海滨东区南坡: "东区南侧坡脚与楼体间距",
 };
 
+// Public views without a capture date are usable only where we can
+// match the street and adjoining facades. Keep this evidence distinct.
+const undated = {
+  芙蓉十一舍: "从隧道西口向餐厅回看可见开敞走廊前的铁栏，东端在爬藤山墙旁收头",
+  芙蓉十二舍东侧: "东苑餐厅对面，球场南侧山墙与楼间绿地旁可见短铁栏",
+  芙蓉十舍东侧: "芙蓉餐厅对面的山墙与绿地间可见短铁栏，树荫下收头待核",
+};
+
+const april2017 = {
+  海滨新区东栏: "从海滨餐厅往北上坡，路西侧白色楼排前可见黑色铁栏和金色饰件",
+  海滨新区二号院门: "第二排白色楼东山墙旁的弧顶双扇门，门宽按巷道和相邻树位估计",
+  海滨新区一号院门: "靠餐厅一排白色楼东山墙旁的弧顶双扇门，门宽按山墙和台地估计",
+  海滨新区南栏: "一号楼与海滨餐厅之间的院栏，南端承托石座升高",
+  海滨新区石座: "隔街可见海滨餐厅，路口西侧石座上的铁栏沿转角折回",
+  海滨五十五号边坡: "粉色楼排的北端挡墙，墙脚随坡面收低，护栏在石墙顶部",
+  海滨五十四号边坡: "中间一排住宅的斜砌挡墙，侧巷旁收头",
+  海滨五十二号边坡: "餐厅对街路口东侧的弧形石墙，树下局部垂藤，绿栏长度估绘",
+  国光三号院前: "国光路三北侧 · 红砖柱与石墙在拱廊前分段",
+  国光三号院门: "国光 3 号临街西端 · 两片铁门向院内折入，按当时外观表现",
+  博后上巷: "博士后公寓 1 号下方 · 石砌挡墙在台阶旁终止",
+  博后下巷北坡: "博士后公寓 4 号下方巷道北侧 · 高斜砌石墙",
+  博后下巷南坡: "下巷南侧 · 石墙向东降低，西段有垂藤",
+  凌云北路东院: "公示栏以北 · 道路东侧的黑铁栏、院门与返折段",
+  凌云北路西栏: "公示栏对街 · 人行道临坡一侧的浅色低石栏",
+  凌云四舍东侧: "凌云 7 号对街 · 林内铁门和围栏，转角靠近树下坡脚",
+  凌云四舍弯道: "凌云北路弯道 · 4 号下方斜砌石坡与上部栏杆分开",
+  凌云七舍东坡: "7 号东侧回头弯 · 山路低侧的石栏",
+};
+
 function frontage(name, kind) {
+  if (name.startsWith("凌云十舍"))
+    return {
+      basis: "校方图文参照",
+      finish: kind === "hoop" ? "绿色弧顶低栏" : "深色铁栏",
+      reference: "https://news.xmu.edu.cn/info/1012/41246.htm",
+      source:
+        "厦大新闻网 2021 年 8 月 2 日报道，凌云十活动场改建时外移园区围栏。现场照片可见" +
+        (kind === "iron"
+          ? "场地东端深色铁栏"
+          : name.endsWith("场边")
+            ? "南侧绿色低栏"
+            : "楼前短绿色低栏") +
+        "，按楼排、路弯和航片估绘。场内低栏与园区边界分别记录",
+    };
+  if (name === "芙蓉六舍后坡")
+    return {
+      basis: "校方图文参照",
+      finish: "斜砌石挡墙",
+      source:
+        "厦大后勤集团 2022 年 4 月 6 日芙蓉六后侧清理活动照片可见草坡和斜砌石墙。按楼背、坡面及上方巷道估绘，照片未显示墙体全长",
+      reference: "https://hqjt.xmu.edu.cn/info/3171/252671.htm",
+    };
+  if (name === "芙蓉十三舍西坡")
+    return {
+      basis: "校方图文参照",
+      finish: "覆藤坡墙",
+      reference: "https://hqjt.xmu.edu.cn/info/3171/252651.htm",
+      source:
+        "厦大后勤集团 2022 年 4 月 1 日和 24 日报道均提到芙蓉十三围墙拐角。西侧坡向、墙体转折及长度均按地形与楼排估绘",
+    };
+  if (undated[name])
+    return { basis: "未标日期街景", source: "未标日期 · " + undated[name] + "，长度估绘" };
+  if (name === "芙蓉东路院门")
+    return {
+      basis: "片区街景参照",
+      source:
+        "2017 年 4 月芙蓉东路台阶和球灯门柱，未标日期的隧道口视角另见双扇铁门。门宽和级数估绘",
+    };
+  if (april2017[name])
+    return {
+      basis: "片区街景参照",
+      source: "2017 年 4 月 · " + april2017[name] + "，端点估绘",
+      ...(name === "国光三号院门" ? { finish: "折入的铁门扇" } : {}),
+      ...(name.startsWith("海滨新区")
+        ? {
+            finish:
+              kind === "gate" ? "弧顶双扇铁门" : kind === "bank" ? "石座铁栏" : "带金色饰件的铁栏",
+          }
+        : {}),
+      ...(name.startsWith("海滨五")
+        ? {
+            finish: kind === "bank" ? "斜砌挡墙与绿栏" : "斜砌挡墙",
+          }
+        : {}),
+    };
   if (name === streetBank)
     return {
       basis: "片区街景参照",
@@ -175,8 +259,10 @@ export function survey() {
       const row = coast.find(([u, v]) => u === x && v === z);
       if (!row) throw Error("Unknown residence " + key);
       const osm = key.startsWith("D");
+      const home = point(key, name, osm ? origin.url : src, a ?? x, b ?? z);
+      if (osm) home.properties.reference = "https://xsc.xmu.edu.cn/info/1021/22261.htm";
       register(
-        point(key, name, osm ? origin.url : src, a ?? x, b ?? z),
+        home,
         key === "b510828-b" ? "b510828-a" : key === "b510625" ? "b504663" : key,
         osm ? "OSM 名称与楼排配准" : "校图与海滨楼排配准",
         blockOutline(row),
@@ -192,8 +278,15 @@ export function survey() {
     const key = "S" + String(n).padStart(2, "0") + wing;
     const name = "海韵学生公寓" + n + "号楼" + (side ? " · " + side : "");
     const src =
-      "航片屋脊、公开地图楼号与 OSM 1587334090" + ([1, 6, 16].includes(n) ? " · 校图楼号旁证" : "");
-    return { home: point(key, name, src, lot[0], lot[1], "haiyun-" + n), lot };
+      "航片屋脊、公开地图楼号与 OSM 1587334090" +
+      ([1, 6, 16].includes(n)
+        ? " · 校图楼号旁证"
+        : n === 8
+          ? " · 厦大资产处 2025 年 6 月 18 日公告旁证楼号"
+          : "");
+    const home = point(key, name, src, lot[0], lot[1], "haiyun-" + n);
+    if (n === 8) home.properties.reference = "https://zchqc.xmu.edu.cn/info/1482/198892.htm";
+    return { home, lot };
   });
   for (const { home, lot } of apartments.sort((a, b) => a.home.id.localeCompare(b.home.id)))
     register(home, home.id, "公寓楼排估绘", blockOutline(lot));
@@ -213,18 +306,25 @@ export function survey() {
       blockOutline(lot),
     );
   });
-  for (const { number, lot } of galleries) {
-    const id = "G" + String(number).padStart(2, "0");
+  for (const { number, sign, lot } of galleries) {
+    const paired = isHaiyun2015(number);
+    const id = "G" + String(number).padStart(2, "0") + (paired ? (sign > 0 ? "E" : "W") : "");
     outlines.set(
       id,
       polygon(
         id,
         {
           kind: "gallery",
-          name: "海韵学生公寓" + number + "号楼 · 连廊",
+          name:
+            "海韵学生公寓" +
+            number +
+            "号楼 · " +
+            (paired ? (sign > 0 ? "东连廊" : "西连廊") : "连廊"),
           site: "haiyun-" + number,
           basis: "公寓连廊估绘",
-          source: "航片屋脊 · 连接方向及宽度为估计",
+          source: paired
+            ? "厦大后勤集团 71201 号报道、航片屋脊 · 两端连接宽度估绘"
+            : "航片屋脊 · 连接方向及宽度为估计",
         },
         blockOutline(lot),
       ),
@@ -235,6 +335,16 @@ export function survey() {
   );
   const sources = new Map(perimeterLines.map(({ name, source }) => [name, source]));
   const finishes = {
+    wrought: "浅灰蘑菇石座与环饰铁栏",
+    granite: "石挡墙与压顶",
+    hedge: "绿篱围墙",
+    ivy: "覆藤挡墙",
+    stadium: "凹槽石柱与尖顶铁栏",
+    diamond: "斜砌石座铁栏",
+    avenue: "低石座深色铁栏",
+    terrace: "台阶旁高石座铁栏",
+    cut: "灰石挡墙",
+    pale: "石座浅色护栏",
     bank: "斜砌挡墙与护栏",
     red: "红砖座铁栏",
     coast: "高石座铁栏",
@@ -242,20 +352,44 @@ export function survey() {
     street: "矮石座铁栏",
     light: "浅色石柱铁栏",
   };
+  // A street elevation constrains the finish, not the survey endpoints.
+  const streetViews = {
+    wrought:
+      "2026 年 6 月 6 日基建处东侧墙座、铁栏照片及周报，转折另据 12 月 23 日学校发布的航拍与山路估绘",
+    granite: "2026 年 4 月 18 日、5 月 30 日海韵园二期北侧围墙石材及压顶施工记录",
+    hedge: "2026 年 8 月 1 日海韵园二期西北侧绿篱围墙施工记录",
+    stadium: "2021 年 3 月演武路转大学路 · 浅色凹槽石柱与尖顶黑铁栏",
+    diamond: "2021 年 3 月大学路弯道 · 铁栏下面是斜砌石座",
+    avenue: "2021 年 3 月大学路林荫段 · 低石座、深色铁栏，部分被绿篱遮挡",
+    terrace: "2021 年 3 月大学路台阶附近 · 横砌石座与深色铁栏",
+    cut: "2021 年 3 月大学路高坡 · 石墙上缘有植物覆盖",
+    pale: "2021 年 3 月大学路靠白城一侧 · 浅色栏杆",
+    ivy: "2017 年 4 月海滨东区道路东侧 · 绿藤覆盖的分层挡墙",
+  };
   const outside = wallRuns().map(({ x, z, yaw, length, name }, i) => {
     const a = (Math.cos(yaw) * length) / 2,
       b = (Math.sin(yaw) * length) / 2;
+    const finish = perimeterFinish({ name, x, z });
+    const view = streetViews[finish];
+    const east = name === "海韵教学园北段" && z >= 188 && z < 402;
+    const base = sources.get(name);
     return line(
       "P" + (i + 1),
       name,
       "perimeter",
       {
         basis: "园区外缘估绘",
-        source: sources.get(name),
-        finish:
-          name === "思明西南段" && z > retainingEdge[0][1]
-            ? "临海挡墙"
-            : finishes[perimeterFinish({ name, x, z })],
+        ...(east
+          ? { reference: "https://news.xmu.edu.cn/info/1003/544552.htm" }
+          : ["hedge", "granite"].includes(finish)
+            ? { reference: "https://jjc.xmu.edu.cn/info/1301/61291.htm" }
+            : {}),
+        source: view
+          ? base + " · 构造参考 " + view + "，转折和长度为估计"
+          : east
+            ? base + " · 临街接段按 2026 年 12 月 23 日学校发布的航拍和路缘估绘"
+            : base,
+        finish: name === "思明西南段" && z > retainingEdge[0][1] ? "临海挡墙" : finishes[finish],
       },
       [
         [x - a, z + b],
@@ -263,12 +397,15 @@ export function survey() {
       ],
     );
   });
+  const walls = [...outside, ...streets];
+  for (const { properties } of homes)
+    Object.assign(properties, wallContext(properties.name, walls));
   return {
     type: "FeatureCollection",
     name: "厦大漫游 · 思明住宅与围墙（游戏估绘）",
     attribution:
       "© OpenStreetMap contributors (ODbL) · 厦门大学地图 · Esri World Imagery · 百度地图与腾讯地图公开视图参照 · 游戏模型估绘",
-    features: [...homes, ...outlines.values(), ...outside, ...streets],
+    features: [...homes, ...outlines.values(), ...walls],
   };
 }
 

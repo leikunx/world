@@ -20,6 +20,12 @@ function jamb(g: typeof northGate, u: number, v = 0) {
   );
 }
 
+// The planted strip between the eastern housing row and the teaching
+// grounds has a single inferred divider. Keep its reverse in the district
+// query only. Drawing both land-use outlines produced parallel fences
+// just one metre apart, meeting at the same northern post.
+const eastDivider: [number, number][] = [moved(711.3, 301), [710, 284], [710, 247], [711, 240]];
+
 // Game metres, east X / south Z. See data/survey/gates/perimeter.json.
 // Open chains meet at shared vertices. Teaching garden ends abut its two built-in walls.
 // OSM contributors, ODbL. Inferred alignments are approximate, including all hillside runs.
@@ -204,10 +210,7 @@ export const perimeterLines: {
       [547.45, 392],
       [546.9, 332],
       [546.8, 301],
-      [708, 301],
-      [710, 284],
-      [710, 247],
-      [711, 240],
+      ...eastDivider,
     ],
   },
   {
@@ -236,11 +239,9 @@ export const perimeterLines: {
   {
     district: "海韵",
     name: "海韵教学园南段",
-    source: "OSM 1574868130 西南界，接已有门廊侧墙",
+    source: "OSM 1574868130 西南界，北端接东区共用边线，东端接已有门廊侧墙",
     points: [
-      [711, 240],
-      [711, 279],
-      [711, 297],
+      eastDivider[0]!,
       [710, 326],
       [708, 438],
       [711.6, 523.5],
@@ -256,11 +257,17 @@ export const perimeterLines: {
     points: [
       [956.91, 438.33],
       [961, 402],
-      [970, 345],
-      [980, 310],
-      [973, 269],
-      [963, 213],
+      // The eastern boundary follows the street to the film school's
+      // curved wing, then turns back along the narrower uphill road.
+      // Estimate the bend from the university's December 2026 aerial.
+      moved(969, 345),
+      moved(978.6, 310),
+      moved(981.25, 245),
+      moved(964, 208),
       [946, 183],
+      // The 2026 site report distinguishes the planted NW frontage
+      // from the masonry farther east, behind the film school.
+      [801, 184.261],
       [716, 185],
     ],
   },
@@ -269,7 +276,8 @@ export const perimeterLines: {
   {
     district: "教工区一期",
     name: "海韵北区住宅",
-    source: "2017 曾厝垵北二路街景及北区正门照片，背坡按 OSM 1587393253 和航片估绘",
+    source:
+      "2017 曾厝垵北二路街景及北区正门照片。2019 校方报道确认西侧山坡有墙，背坡按 OSM 1587393253 和航片估绘",
     points: [
       moved(849.95, -204.96),
       moved(836, -201.4),
@@ -404,7 +412,10 @@ export const perimeterLines: {
 // Close the short gaps only for region queries. The two staff phases
 // are disjoint, so never join them across the road.
 export function districtRing(name: District) {
-  return perimeterLines.filter((line) => line.district === name).flatMap((line) => line.points);
+  const rim = perimeterLines
+    .filter((line) => line.district === name)
+    .flatMap((line) => line.points);
+  return name === "海韵" ? [...eastDivider.slice(1).reverse(), ...rim] : rim;
 }
 
 // Extra access points keep mapped service roads and paths usable. These

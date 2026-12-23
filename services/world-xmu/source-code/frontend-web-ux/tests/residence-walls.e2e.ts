@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { campusPlaces } from "../src/pages/home/campus-index";
+import { campusPlaces, walkStart } from "../src/pages/home/campus-index";
+import { pavedCourts } from "../src/pages/home/east-plan";
+import { cycleCourt } from "../src/pages/home/hillside-lots";
 import { Game } from "../src/pages/home/game";
 import { residenceLines } from "../src/pages/home/residence-lines";
 import { seedSave } from "./local-progress";
@@ -85,6 +87,32 @@ test("all directory approaches clear the rendered walls, including the facilitie
     campusPlaces.map(({ key, walk }) => ({ key, x: walk[0]!, z: walk[1]! })),
   );
   expect(blocked).toEqual([]);
+  // When the arrival caption expires, a residential lane should still
+  // be identified by its neighbourhood, even far from a scored landmark.
+  const labels = await page.evaluate(
+    (homes) => homes.map(({ x, z }) => window.game.areaAt(x, z)?.name),
+    homes.map((p) => walkStart(p)),
+  );
+  expect(
+    homes.filter((p, i) => !labels[i]?.startsWith(p.name.slice(0, 2))).map((p) => p.key),
+  ).toEqual([]);
+  expect(labels[homes.findIndex((p) => p.name === "南光七")]).toBe("南光楼群");
+  // Sample the space behind every arrival in the assembled scene. A point
+  // can be walkable while the opposite rail forces the camera overhead.
+  const cramped = await page.evaluate(
+    (points) =>
+      points
+        .filter(({ x, z, yaw }) => {
+          for (let back = 0.5; back < 2.85; back += 0.12) {
+            if (window.game.solid(x - Math.sin(yaw) * back, z + Math.cos(yaw) * back, 0.22, 1.35))
+              return true;
+          }
+          return false;
+        })
+        .map((p) => p.key),
+    homes.map((p) => ({ key: p.key, ...walkStart(p) })),
+  );
+  expect(cramped).toEqual([]);
   await page.locator("#pause").click();
   await page.locator("#birdOpen").click();
   await page.locator("#birdSearch").fill("海韵学生公寓6号楼");
@@ -104,4 +132,174 @@ test("all directory approaches clear the rendered walls, including the facilitie
   await page.locator("#birdPoint").click();
   await expect(page.locator("#target")).toHaveAttribute("data-route", "ready", { timeout: 15000 });
   await expect(page.locator("#target")).toContainText("海韵学生公寓6号楼");
+});
+
+test("海韵 16 和 17 号中庭，两端连廊及排水沟上方双向可通行", async ({ page }) => {
+  await page.goto("/?quality=balanced");
+  await expect(page.locator("#world")).toHaveAttribute("data-buildings", "ready", {
+    timeout: 30000,
+  });
+  // The scene finishes streaming before the game has bound its controls.
+  await page.waitForFunction(() => !!window.game);
+  await expect(page.locator("#hud")).toBeVisible();
+  const walks = await page.evaluate((courts) => {
+    const g = window.game;
+    const result = [];
+    for (const [x, z, t, w] of courts) {
+      const cos = Math.cos(t),
+        sin = Math.sin(t);
+      for (const side of [1, -1]) {
+        const start = -side * (w / 2 + 0.8);
+        const yaw = (side * Math.PI) / 2 - t;
+        g.reset();
+        g.restore({
+          ...g.snapshot(),
+          player: { x: x + cos * start, z: z - sin * start, yaw },
+          view: yaw,
+          visited: [2, 6],
+        });
+        const distance = () => side * ((g.player.x - x) * cos - (g.player.z - z) * sin);
+        const from = distance();
+        let lateral = 0;
+        for (let i = 0; i < 660 && distance() < w / 2 + 0.75; i++) {
+          g.tick(1 / 60, 0, 1, true, false);
+          lateral = Math.max(lateral, Math.abs((g.player.x - x) * sin + (g.player.z - z) * cos));
+        }
+        const save = g.snapshot();
+        g.restore(save);
+        result.push({
+          from,
+          end: distance(),
+          lateral,
+          width: w,
+          retained: g.snapshot().visited.includes(6),
+        });
+      }
+    }
+    return result;
+  }, pavedCourts);
+  expect(walks).toHaveLength(4);
+  for (const { from, end, lateral, width, retained } of walks) {
+    expect(from).toBeCloseTo(-width / 2 - 0.8, 3);
+    expect(end).toBeGreaterThan(width / 2 + 0.7);
+    expect(lateral).toBeLessThan(0.12);
+    expect(retained).toBe(true);
+  }
+});
+
+test("凌云十号停车场的中道可走，东侧铁栏拦住行人，路边两条通道保持畅通", async ({ page }) => {
+  const { x, z, yaw } = cycleCourt;
+  const cos = Math.cos(yaw),
+    sin = Math.sin(yaw);
+  const heading = Math.PI / 2 - yaw;
+  await seedSave(page, {
+    ...new Game().snapshot(),
+    player: { x: x - 15 * cos, z: z + 15 * sin, yaw: heading },
+    view: heading,
+    pitch: -0.09,
+    visited: [4],
+  });
+  await page.goto("/?quality=balanced");
+  await expect(page.locator("#world")).toHaveAttribute("data-buildings", "ready", {
+    timeout: 30000,
+  });
+  await expect(page.locator("#hud")).toBeVisible();
+  await expect(page.locator("#location")).toHaveText("凌云十号停车场");
+  const result = await page.evaluate(
+    ({ x, z, cos, sin }) => {
+      const g = window.game;
+      const local = () => [
+        (g.player.x - x) * cos - (g.player.z - z) * sin,
+        (g.player.x - x) * sin + (g.player.z - z) * cos,
+      ];
+      const start = local();
+      for (let i = 0; i < 535; i++) g.tick(1 / 60, 0, 1, true, false);
+      const end = local(),
+        stopped = g.speed === 0,
+        save = g.snapshot();
+      g.restore(save);
+      const clear = [24.02, 26.08].every((u) => {
+        for (let v = -7; v <= 7; v += 0.2)
+          if (g.solid(x + u * cos + v * sin, z - u * sin + v * cos, 0.46)) return false;
+        return true;
+      });
+      return {
+        start,
+        end,
+        clear,
+        stopped,
+        retained: g.snapshot().visited.includes(4),
+        restored: local(),
+      };
+    },
+    { x, z, cos, sin },
+  );
+  expect(result.start[0]).toBeCloseTo(-15, 2);
+  expect(result.end[0]).toBeGreaterThan(22.25);
+  expect(result.end[0]).toBeLessThan(22.6);
+  expect(result.end[1]).toBeCloseTo(0, 1);
+  expect(result.restored).toEqual(result.end);
+  expect(result.clear).toBe(true);
+  expect(result.stopped).toBe(true);
+  expect(result.retained).toBe(true);
+});
+
+test("海滨新区路面可以上行，左右两侧的院门与挡墙各自拦住行人", async ({ page }) => {
+  const yaw = Math.atan2(19, 69.4);
+  const z = 202,
+    x = 223.6 - ((z - 142.7) * 19) / 69.4;
+  await seedSave(page, {
+    ...new Game().snapshot(),
+    player: { x, z, yaw },
+    view: yaw,
+    pitch: -0.06,
+  });
+  await page.goto("/?quality=balanced");
+  await expect(page.locator("#world")).toHaveAttribute("data-buildings", "ready", {
+    timeout: 30000,
+  });
+  await expect(page.locator("#location")).toHaveText("海滨新区");
+  await page.waitForFunction(() => !!window.game);
+  // The road bends. A normal to its centreline would produce a glancing
+  // slide instead of a square impact on either of the two gates.
+  const checks = [
+    ["海滨新区二号院门", -1],
+    ["海滨新区一号院门", -1],
+    ["海滨五十五号边坡", 1],
+    ["海滨五十四号边坡", 1],
+    ["海滨五十二号边坡", 1],
+  ] as const;
+  const targets = checks.map(([name, side]) => {
+    const line = residenceLines.find(([n]) => n === name)![2];
+    const [a, b] = line[0]!,
+      [u, v] = line[1]!;
+    return {
+      name,
+      x: (a + u) / 2,
+      z: (b + v) / 2,
+      heading: Math.atan2(v - b, u - a) + (side === -1 ? Math.PI : 0),
+    };
+  });
+  const result = await page.evaluate((targets) => {
+    const game = window.game;
+    for (let frame = 0; frame < 520; frame++) game.tick(1 / 60, 0, 1, true, false);
+    const north = game.player.z;
+    const impacts = targets.map(({ name, x, z, heading }) => {
+      const sin = Math.sin(heading),
+        cos = Math.cos(heading);
+      game.walkTo({ x: x - 5 * sin, z: z + 5 * cos }, heading, -0.06);
+      for (let frame = 0; frame < 220; frame++) game.tick(1 / 60, 0, 1, true, false);
+      const dx = x - game.player.x,
+        dz = z - game.player.z;
+      return { name, gap: dx * sin - dz * cos, sideways: dx * cos + dz * sin, speed: game.speed };
+    });
+    return { north, impacts };
+  }, targets);
+  expect(result.north).toBeLessThan(166);
+  for (const { name, gap, sideways, speed } of result.impacts) {
+    expect(gap, name).toBeGreaterThan(0.33);
+    expect(gap, name).toBeLessThan(0.85);
+    expect(sideways, name).toBeCloseTo(0, 2);
+    expect(speed, name).toBe(0);
+  }
 });

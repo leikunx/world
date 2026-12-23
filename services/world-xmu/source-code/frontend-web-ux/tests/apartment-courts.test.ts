@@ -12,6 +12,7 @@ import {
   blockOutline,
   galleries,
   shortWings,
+  residencePlan,
 } from "../src/pages/home/east-plan";
 import { Game } from "../src/pages/home/game";
 import { inside } from "../src/pages/home/geography";
@@ -30,8 +31,9 @@ test("public building numbers denote courts rather than Blender instance groups"
     expect(names.sort()).toEqual([11, 12, 15, 18].includes(n) ? [""] : ["北翼", "南翼"]);
     const [x, z, t, , d] = pair[0]!;
     const start = walkStart(place);
-    expect(start.x).toBeCloseTo(x + Math.sin(t) * (d / 2 + 6), 5);
-    expect(start.z).toBeCloseTo(z + Math.cos(t) * (d / 2 + 6), 5);
+    const setback = [7, 16, 18].includes(n) ? 4.75 : 6;
+    expect(start.x).toBeCloseTo(x + Math.sin(t) * (d / 2 + setback), 5);
+    expect(start.z).toBeCloseTo(z + Math.cos(t) * (d / 2 + setback), 5);
     expect(Math.cos(start.yaw) * Math.cos(t) - Math.sin(start.yaw) * Math.sin(t)).toBeCloseTo(1, 4);
   }
   // Three independent university point labels disambiguate the student side
@@ -49,10 +51,12 @@ test("public building numbers denote courts rather than Blender instance groups"
   }
 });
 
-test("the 13 gallery ends meet facing wings with a pedestrian passage between their piers", () => {
+test("the 15 gallery ends meet facing wings with a pedestrian passage between their piers", () => {
   const c = new Campus(new Scene(), new Game(), false);
   apartmentCourts(c, terrainHeight);
-  expect(galleries.map((g) => g.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 16, 17]);
+  expect(galleries.map((g) => g.number)).toEqual([
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 16, 16, 17, 17,
+  ]);
   for (const {
     number,
     lot: [x, z, yaw, w, d],
@@ -107,7 +111,8 @@ test("supplemental roofs receive a real landing while an old ground save recover
   }
   g.roofHeight = roof.height;
   g.roofSurface = roof.surfaces.height;
-  for (const [x, z, t, , depth] of [...shortWings, ...galleries.map((a) => a.lot)]) {
+  const newWings = residencePlan.filter((_, i) => [16, 17].includes(apartmentNumbers[i]!));
+  for (const [x, z, t, , depth] of [...shortWings, ...newWings, ...galleries.map((a) => a.lot)]) {
     const y = roof.surfaces.height(x, z, true)!;
     expect(y - terrainHeight(x, z), [x, z].join(",")).toBeGreaterThan(14);
     g.reset();

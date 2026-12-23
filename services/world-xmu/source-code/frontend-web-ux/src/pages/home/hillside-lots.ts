@@ -1,4 +1,4 @@
-import type { Block } from "./east-plan";
+import { blockOutline, type Block } from "./east-plan";
 
 // Gaps in the base model confirmed by comparing rows in the university
 // illustration with the aerial and street views. Metres in the game frame.
@@ -18,4 +18,33 @@ export function nearHillsideHome(x: number, z: number) {
       si = Math.sin(angle);
     return Math.abs(a * co - b * si) < w / 2 + 2 && Math.abs(a * si + b * co) < d / 2 + 2;
   });
+}
+
+// OSM 560035888. Both viewers seat the shell on the centre of its bounds.
+export const lingyunTen = {
+  center: [-317.9, -600.75] as const,
+  front: [-323.3, -591.5] as const,
+  yaw: Math.atan2(4, 39.8),
+  width: Math.hypot(39.8, 4),
+};
+
+// Local +X follows the long edge of the former activity court. The open
+// strip to its east runs just inside the bend in Lingyun North Road.
+export const cycleCourt = { x: -331.6, z: -577.9, yaw: 0.098, width: 40.2, depth: 17.72 };
+export const cycleCourtOutline = blockOutline([
+  cycleCourt.x,
+  cycleCourt.z,
+  cycleCourt.yaw,
+  cycleCourt.width,
+  cycleCourt.depth,
+]);
+
+export function onCycleCourt(x: number, z: number) {
+  const dx = x - cycleCourt.x,
+    dz = z - cycleCourt.z;
+  if (Math.abs(dx) > 31 || Math.abs(dz) > 18) return false;
+  const co = Math.cos(cycleCourt.yaw),
+    si = Math.sin(cycleCourt.yaw);
+  const u = dx * co - dz * si;
+  return u > -24 && u < 29 && Math.abs(dx * si + dz * co) < 12.5;
 }

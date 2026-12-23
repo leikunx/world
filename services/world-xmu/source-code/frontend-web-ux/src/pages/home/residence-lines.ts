@@ -7,6 +7,7 @@ import type { Outline } from "./geography";
 // Evidence, registration limits and original imagery dates in not-code/residence-walls.md.
 export type EdgeKind =
   | "iron"
+  | "hoop"
   | "gate"
   | "pierced"
   | "brick"
@@ -24,6 +25,21 @@ export type ResidenceEdge = [name: string, kind: EdgeKind, points: Outline];
 export const streetBank = "北二路石坡";
 export const bankTurn: [number, number] = [1027, -299.3];
 
+// The short flight on Furong East Road rises southwards to the shared court.
+// Reuse the same jambs and tread schedule in the game and the orbit viewer.
+const west: [number, number] = [-282.1, -89.91];
+const east: [number, number] = [-277.58, -90.68];
+export const furongGate = {
+  x: (west[0] + east[0]) / 2,
+  z: (west[1] + east[1]) / 2,
+  yaw: Math.atan2(east[1] - west[1], west[0] - east[0]),
+  width: 5.1,
+  lip: 0.42,
+  count: 5,
+  run: 0.392,
+  rise: 0.163,
+};
+
 export const residenceLines: ResidenceEdge[] = [
   // The two dark gates stand on perpendicular frontages. The third and fourth blocks step away from the lane.
   [
@@ -40,6 +56,10 @@ export const residenceLines: ResidenceEdge[] = [
     [
       [-615.3, -538.73],
       [-608.17, -554.81],
+      // Follow the kerb past the projecting landing at 丰庭 5,
+      // returning to the original gateposts before the turn.
+      [-600.66, -553.59],
+      [-585.8, -547.15],
       [-577.09, -541.53],
     ],
   ],
@@ -283,7 +303,9 @@ export const residenceLines: ResidenceEdge[] = [
     "芙蓉七舍",
     "iron",
     [
-      [-337.1, -22.75],
+      // The porch steps extend 2.65 m beyond the south façade.
+      [-337.1, -20.42],
+      [-319.2, -23.67],
       [-315, -26.1],
       [-312, -26.7],
     ],
@@ -340,6 +362,9 @@ export const residenceLines: ResidenceEdge[] = [
       [-116.6, 36.5],
       [-121.5, 16.3],
       [-126.4, -36],
+      // Bow out along the upper landing by 石井 7.
+      [-128.35, -60],
+      [-130.24, -72.5],
       [-133.15, -86],
       [-153, -84.5],
     ],
@@ -404,21 +429,25 @@ export const residenceLines: ResidenceEdge[] = [
       [264, 136.9],
     ],
   ],
+  // Looking uphill from the canteen, the white dormitories and dark iron
+  // railings are on the left. The pink gables across the road stand on
+  // a higher cut. Keep the two fronts separate at the side lane.
   [
-    "海滨中坡",
-    "rock",
+    "海滨新区东栏",
+    "iron",
     [
-      [213, 160.1],
-      [211, 168.3],
-      [204.95, 188.4],
+      [215.65, 150.3],
+      [214.3, 157.8],
+      [213.1, 161.5],
     ],
   ],
   [
-    "海滨中坡",
-    "rock",
+    "海滨新区东栏",
+    "iron",
     [
-      [200.25, 201.25],
-      [201.66, 196.3],
+      [211.72, 166.55],
+      [208.6, 177.7],
+      [205.8, 186.6],
     ],
   ],
   [
@@ -439,23 +468,17 @@ export const residenceLines: ResidenceEdge[] = [
       [194.6, 212.4],
     ],
   ],
-  // Furong 8 and 9 are the row across the lane from 6 and 11.
-  // There is a separate rail alongside the stairs off the main street.
-  [
-    "芙蓉八舍",
-    "iron",
-    [
-      [-300.9, -86.76],
-      [-276.5, -90.88],
-      [-271.5, -91.2],
-    ],
-  ],
+  // The north rail in front of the court lies between the shopfront
+  // on no. 6 and the ivy-clad gable of no. 11. Nos. 8 and 9 are one row back.
+  ["芙蓉东路院前", "iron", [[-300.9, -86.76], west]],
   [
     "芙蓉十一舍",
     "iron",
     [
+      [-269.4, -92.84],
+      [-254, -96.6],
       [-242, -99],
-      [-216, -105],
+      [-220.35, -104.15],
     ],
   ],
   // Two banks along the Baicheng bend. Side streets and the footpath
@@ -582,6 +605,350 @@ export const residenceLines: ResidenceEdge[] = [
     ],
   ],
   [streetBank, "bank", [[993, -302], [1003, -304.6], bankTurn]],
+  // Guoguang 3 faces the third lane. Leave the breaks between the brick
+  // piers clear. The western pair of short iron leaves turn into the court.
+  [
+    "国光三号院前",
+    "brick",
+    [
+      [-638.72, -699.24],
+      [-633.4, -697.02],
+      [-629.0, -695.19],
+    ],
+  ],
+  [
+    "国光三号院前",
+    "brick",
+    [
+      [-627.0, -694.35],
+      [-621.1, -691.89],
+      [-615.4, -689.51],
+    ],
+  ],
+  [
+    "国光三号院前",
+    "brick",
+    [
+      [-608.1, -686.46],
+      [-600.6, -683.32],
+    ],
+  ],
+  // At the far end of the upper lane the retaining wall stops at a stair.
+  [
+    "博后上巷",
+    "rock",
+    [
+      [74.1, 33.95],
+      [84.5, 33.5],
+      [102.8, 33.45],
+      [120, 33.45],
+      [123.1, 34.25],
+    ],
+  ],
+  // The public road climbs through a cutting below block 4. The two
+  // masonry faces have different heights. Neither is a closed property line.
+  [
+    "博后下巷北坡",
+    "rock",
+    [
+      [89.3, 107.4],
+      [98.3, 106.96],
+      [109.2, 107.95],
+      [122, 109.85],
+      [138, 110.45],
+      [149.7, 110.09],
+      [158, 110.18],
+    ],
+  ],
+  [
+    "博后下巷南坡",
+    "rock",
+    [
+      [91.4, 113.23],
+      [99.4, 113.28],
+      [109.2, 114.7],
+      [120.25, 116.3],
+      [135.35, 117.05],
+      [146, 116.9],
+      [152.2, 116.3],
+    ],
+  ],
+  // Lingyun North Road. Separate the eastern residential frontage and
+  // its return by the uphill bend from the low west sidewalk rail.
+  [
+    "凌云北路东院",
+    "iron",
+    [
+      [-358.87, -319.2],
+      [-355.14, -332],
+      [-351.63, -344],
+      [-349.82, -350.2],
+    ],
+  ],
+  [
+    "凌云北路东院",
+    "gate",
+    [
+      [-349.82, -350.2],
+      [-348.19, -355.8],
+    ],
+  ],
+  [
+    "凌云北路东院",
+    "iron",
+    [
+      [-348.19, -355.8],
+      [-345.5, -365],
+      [-342.0, -377],
+      [-339.37, -386],
+    ],
+  ],
+  [
+    "凌云北路西栏",
+    "rail",
+    [
+      [-368.41, -325],
+      [-363.16, -343],
+      [-358.48, -359],
+      [-354.1, -374],
+      [-350.6, -386],
+    ],
+  ],
+  // Across from Lingyun 7 the ironwork is set back into the trees.
+  [
+    "凌云四舍东侧",
+    "iron",
+    [
+      [-308.7, -572.3],
+      [-308.03, -562.2],
+      [-307.4, -556.15],
+    ],
+  ],
+  [
+    "凌云四舍东侧",
+    "gate",
+    [
+      [-307.4, -556.15],
+      [-307.15, -550.6],
+    ],
+  ],
+  [
+    "凌云四舍东侧",
+    "iron",
+    [
+      [-307.15, -550.6],
+      [-307.1, -543.94],
+      [-310.1, -538.83],
+      [-315.5, -534.62],
+    ],
+  ],
+  // At the hairpin below Lingyun 4 the retaining face starts below the
+  // railing. The return road higher up has a short downhill parapet.
+  [
+    "凌云四舍弯道",
+    "rock",
+    [
+      [-315.5, -534.62],
+      [-323.5, -528.1],
+      [-331.4, -522.75],
+      [-335.2, -515],
+      [-335.25, -511],
+    ],
+  ],
+  [
+    "凌云七舍东坡",
+    "rail",
+    [
+      [-257.48, -550.42],
+      [-258.41, -562.4],
+      [-260.5, -577],
+      [-262.26, -589.63],
+      [-263.13, -597.4],
+    ],
+  ],
+  [
+    "国光三号院前",
+    "brick",
+    [
+      [-646, -702.28],
+      [-641.74, -700.51],
+    ],
+  ],
+  [
+    "国光三号院门",
+    "iron",
+    [
+      [-641.74, -700.51],
+      [-641.46, -701.92],
+    ],
+  ],
+  [
+    "国光三号院门",
+    "iron",
+    [
+      [-638.72, -699.24],
+      [-637.96, -700.45],
+    ],
+  ],
+  [
+    "国光三号院前",
+    "brick",
+    [
+      [-597.8, -682.15],
+      [-588.1, -678.1],
+      [-582.2, -675.64],
+    ],
+  ],
+  [
+    "国光三号院前",
+    "brick",
+    [
+      [-579.75, -674.62],
+      [-575.25, -672.74],
+    ],
+  ],
+  ["芙蓉东路院门", "gate", [west, east]],
+  ["芙蓉东路院前", "iron", [east, [-273, -91.58], [-270.95, -91.9]]],
+  // Short sections seen through trees opposite the dining hall. Do not
+  // span the lane between 10 and 12, or the footpath around the corner.
+  [
+    "芙蓉十二舍东侧",
+    "iron",
+    [
+      [-316.4, -169.86],
+      [-314.83, -168.98],
+      [-311.67, -159.92],
+      [-310.42, -157.44],
+    ],
+  ],
+  [
+    "芙蓉十舍东侧",
+    "iron",
+    [
+      [-305.83, -144.12],
+      [-303.54, -137.93],
+      [-302.04, -133.97],
+    ],
+  ],
+  // West of building 13 the terrain falls toward the dining halls.
+  // A return is documented in 2022, its length and bend are estimates.
+  [
+    "芙蓉十三舍西坡",
+    "rock",
+    [
+      [-269.7, -218.4],
+      [-265.3, -205.2],
+      [-261.4, -195.1],
+      [-258.8, -187.5],
+      [-256.65, -185.43],
+      [-248.3, -184.4],
+    ],
+  ],
+  // The diagonal masonry behind Furong 6 follows the uphill side
+  // of the grass strip. It is distinct from the higher courtyard rail.
+  [
+    "芙蓉六舍后坡",
+    "rock",
+    [
+      [-360.4, -54.1],
+      [-348.8, -56.8],
+      [-333.5, -60.1],
+      [-324, -62.6],
+    ],
+  ],
+  // Lingyun 10, looking east from the former activity court. The
+  // green dividers within the court are lower than the dark road fence.
+  [
+    "凌云十舍场边",
+    "hoop",
+    [
+      [-350.33, -567.09],
+      [-311.32, -570.92],
+    ],
+  ],
+  [
+    "凌云十舍楼前",
+    "hoop",
+    [
+      [-318.08, -587.59],
+      [-311.12, -588.27],
+    ],
+  ],
+  [
+    "凌云十舍路侧",
+    "iron",
+    [
+      [-308.95, -583.14],
+      [-307.98, -573.24],
+    ],
+  ],
+  // Two separate arched gates link the three lengths of ironwork.
+  // The southern end sits on a deep plinth as the road descends.
+  [
+    "海滨新区二号院门",
+    "gate",
+    [
+      [213.1, 161.5],
+      [211.72, 166.55],
+    ],
+  ],
+  [
+    "海滨新区一号院门",
+    "gate",
+    [
+      [205.8, 186.6],
+      [204.31, 191.86],
+    ],
+  ],
+  [
+    "海滨新区南栏",
+    "iron",
+    [
+      [204.31, 191.86],
+      [202.45, 200.0],
+      [200.6, 206.4],
+    ],
+  ],
+  [
+    "海滨新区石座",
+    "bank",
+    [
+      [200.6, 206.4],
+      [199.1, 211.7],
+      [198.3, 212.7],
+      [194.6, 212.4],
+    ],
+  ],
+  // Retaining walls on the opposite side end at each cross street.
+  [
+    "海滨五十五号边坡",
+    "bank",
+    [
+      [227.5, 148.4],
+      [222.92, 165.55],
+    ],
+  ],
+  [
+    "海滨五十四号边坡",
+    "rock",
+    [
+      [220.76, 173.5],
+      [217.13, 186.3],
+    ],
+  ],
+  [
+    "海滨五十二号边坡",
+    "bank",
+    [
+      [213.8, 199.25],
+      [210.45, 210.3],
+      [210.65, 211.5],
+      [212.0, 212.65],
+      [214.4, 214.4],
+      [218.2, 215.8],
+      [233, 218.5],
+    ],
+  ],
 ];
 
 // The public street and the village beyond it lie east of the apartment

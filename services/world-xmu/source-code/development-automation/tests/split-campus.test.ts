@@ -3,6 +3,10 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { fileURLToPath } from "node:url";
 import { alignHousing } from "../../frontend-web-ux/src/campus/housing";
+import { Campus } from "../../frontend-web-ux/src/pages/home/campus";
+import { apartmentCourts } from "../../frontend-web-ux/src/pages/home/apartment-courts";
+import { sandboxWalls } from "../../frontend-web-ux/src/campus/walls";
+import { wallGround } from "../wall-ground";
 import { splitCampus } from "../split-campus";
 import { startingGround } from "../starting-ground";
 import { unpackSiming } from "../../frontend-web-ux/src/pages/home/siming-transfer";
@@ -10,6 +14,7 @@ import { gridHeights, unpack } from "../../frontend-web-ux/src/pages/home/height
 import { gradeBuildings } from "../../frontend-web-ux/src/pages/home/building-grades";
 import { roofMap } from "../../frontend-web-ux/src/pages/home/blender-buildings";
 import {
+  apartmentNumbers,
   blockOutline,
   residencePlan,
   staffPlan,
@@ -27,6 +32,14 @@ async function read(bytes: ArrayBuffer) {
     if (child instanceof T.InstancedMesh) nodes.push(child);
   });
   return { scene, nodes };
+}
+
+// Check the GLB first. A retained eight-floor roof would conceal its
+// replacement from both the player and the sandbox picking ray.
+const rebuilt = residencePlan.filter((_, i) => [16, 17].includes(apartmentNumbers[i]!));
+function expectOldWingsGone(roofs: ReturnType<typeof roofMap>) {
+  expect(rebuilt).toHaveLength(4);
+  for (const [x, z] of rebuilt) expect(roofs.surfaces.height(x, z) ?? 0).toBeLessThan(1);
 }
 
 test("gate and district preserve the complete graded GLB, including relocated roof surfaces", async () => {
@@ -73,7 +86,19 @@ test("gate and district preserve the complete graded GLB, including relocated ro
     roofs.index(node);
   }
   expect(seen.size).toBe(full.nodes.length);
+  expectOldWingsGone(roofs);
   const game = new Game();
+  const extra = new Campus(new T.Scene(), game);
+  apartmentCourts(extra, terrainHeight);
+  for (const [geometry, batch] of extra.bins) {
+    const items = batch.filter((item) => item.rooftop);
+    if (!items.length) continue;
+    const mesh = new T.InstancedMesh(geometry, new T.MeshLambertMaterial(), items.length);
+    items.forEach(({ matrix }, i) => mesh.setMatrixAt(i, matrix));
+    roofs.index(mesh);
+  }
+  for (const [x, z] of rebuilt)
+    expect(roofs.surfaces.height(x, z)! - terrainHeight(x, z)).toBeCloseTo(7 * 3.22 + 0.27, 2);
   game.roofHeight = roofs.height;
   game.roofSurface = roofs.surfaces.height;
   // A translation alone can leave the centre covered but the corners empty.
@@ -98,26 +123,39 @@ test("gate and district preserve the complete graded GLB, including relocated ro
   }
 }, 15000);
 
-test("the sandbox repositions the same 12,864 housing and courtyard elements in the source GLB and both release streams", async () => {
+test("the sandbox replaces four eight-storey wings and repositions the other housing elements in both release streams", async () => {
   const source = await read(await Bun.file(file).arrayBuffer());
   const { gate, district } = await splitCampus(file);
   const first = await read(unpackSiming(gate));
   const second = await read(unpackSiming(district));
   const moved = alignHousing(source.scene);
-  expect(moved).toBe(12864);
+  expect(moved).toBe(12864 - 1991);
+  expect(
+    source.nodes.reduce((count, node) => count + node.instanceMatrix.count - node.count, 0),
+  ).toBe(1991);
   expect(alignHousing(first.scene.add(second.scene), true)).toBe(moved);
   for (const node of [...first.nodes, ...second.nodes]) {
     const original = source.nodes[node.userData.surveyGroup]!;
-    const bytes = (a: T.InstancedMesh) =>
-      Buffer.from(
-        a.instanceMatrix.array.buffer,
-        a.instanceMatrix.array.byteOffset,
-        a.instanceMatrix.array.byteLength,
-      );
-    expect(bytes(node).equals(bytes(original))).toBe(true);
+    expect(node.count).toBe(original.count);
+    for (const key of ["instanceMatrix", "instanceColor"] as const) {
+      const a = node[key]?.array,
+        b = original[key]?.array;
+      expect(!!a).toBe(!!b);
+      if (a && b)
+        expect(
+          Buffer.from(a.buffer, a.byteOffset, a.byteLength).equals(
+            Buffer.from(b.buffer, b.byteOffset, b.byteLength),
+          ),
+        ).toBe(true);
+    }
   }
   const sandbox = roofMap();
   for (const node of source.nodes) sandbox.index(node);
+  expectOldWingsGone(sandbox);
+  const { homes } = sandboxWalls(new T.MeshLambertMaterial(), wallGround());
+  for (const mesh of homes) sandbox.index(mesh);
+  for (const [x, z] of rebuilt)
+    expect(sandbox.surfaces.height(x, z)).toBeCloseTo(7 * 3.22 + 0.27, 2);
   for (const [x, z] of [...residencePlan, ...staffPlan]) {
     expect(sandbox.surfaces.height(x, z), "sandbox roof " + [x, z]).toBeGreaterThan(15);
   }

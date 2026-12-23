@@ -106,9 +106,10 @@ test("all footprint shells and every scheduled footing meet the grass without mo
   // The independent Blender membership diff for five cut shells and Haiyun
   // retires these old full-height supports. Measure the new slabs below.
   const beforeHousing = 11106 - (55 + 50 + 38 + 36 + 32 + 3);
-  // Compared by original group and instance, 33 extensions became
-  // unnecessary and 284 were added under the new housing placements.
-  expect(adjusted).toBe(beforeHousing - 33 + 284);
+  // Comparing original GLB group and instance IDs, the new layout retires
+  // 127 supports and adds 211. The second dining hall still needs its three
+  // supports at the edge of its uphill landing (group 272, 944–946).
+  expect(adjusted).toBe(beforeHousing - 127 + 211);
   expect(shells + rows.length + schools.length).toBe(204);
   expect(topError).toBeLessThan(0.00005);
   expect(worst).toBeLessThan(0);

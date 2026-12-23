@@ -69,7 +69,10 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   // supplies the roofs. Pin the actual inventory, including both teaching
   // wings, so a missing instance cannot pass under a tolerance threshold.
   expect([...restored.bins.values()].flat().filter((item) => item.rooftop)).toHaveLength(8);
-  expect(count).toBe(189819 - (529 + 385 + 354 + 297 + 283 + 50));
+  // Four eight-storey wings give way to the seven-storey courts of 16
+  // and 17. Twenty of their 1,991 pieces were already omitted by the grade.
+  const oldWings = 518 + 491 * 3 - 20;
+  expect(count).toBe(189819 - (529 + 385 + 354 + 297 + 283 + 50) - oldWings);
   expect(replacements).toBe(403);
   scene.traverse((node) => {
     if (node instanceof T.InstancedMesh) roofs.index(node);

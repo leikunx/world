@@ -12,6 +12,9 @@ import {
   coastalHousing,
   eastPaths,
   apartmentWings,
+  apartmentNumbers,
+  isHaiyun2015,
+  pavedCourts,
   staffPlan,
 } from "./east-plan";
 import { distanceToSegment, type Outline } from "./geography";
@@ -284,11 +287,30 @@ function courts(c: Campus) {
     paths.box(u, 0.11, v, w, 0.22, d, "#ada89f");
     paths.box(u, 0.25, v, w - 0.25, 0.09, d - 0.25, "#70904c");
   }
+  if (!c.scene.userData.recordLot) {
+    // The 2015 courtyard photograph shows a uniform paved field and a
+    // flush drain down its centre, in place of the planted older courts.
+    for (const [x, z, t, width, depth] of pavedCourts) {
+      c.place(x, z, t);
+      paths.box(0, 0.009, 0, width, 0.066, depth + 0.12, "#bab9b4", true);
+      paths.box(0, 0.037, 0, width, 0.03, 0.36, "#878884");
+      for (const side of sides) {
+        paths.box(0, 0.048, side * 0.187, width, 0.023, 0.028, "#d3d1c9");
+        paths.box(0, 0.037, side * (depth / 2 - 0.16), width, 0.04, 0.29, "#a89e8e");
+      }
+      const n = Math.round(width / 0.47);
+      for (let i = 0; i < n; i++) {
+        const u = width * ((i + 0.5) / n - 0.5);
+        paths.box(u, 0.056, 0, 0.066, 0.015, 0.21, "#4b5354");
+      }
+    }
+  }
   apartmentWings.forEach(([x, z, a, w, d], i) => {
     c.place(x, z, a);
     if (!c.scene.userData.recordLot) {
       footing(c, w, d, terrainHeight(x, z));
       dormSteps(c, x, z, a, d);
+      if (isHaiyun2015(apartmentNumbers[i]!)) return;
       paths.box(0, 0.015, d / 2 + 4, w + 4, 0.06, 7, "#ac8874");
       for (const side of sides) planter(side * w * 0.26, d / 2 + 2.4, w * 0.28, 1.6);
     }

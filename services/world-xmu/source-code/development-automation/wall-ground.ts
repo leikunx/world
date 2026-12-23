@@ -1,5 +1,5 @@
 import { grid, terrainHeight } from "../blender/master-relief";
-import { hillsideLots } from "../frontend-web-ux/src/pages/home/hillside-lots";
+import { hillsideLots, lingyunTen } from "../frontend-web-ux/src/pages/home/hillside-lots";
 import { clippedRuns } from "../frontend-web-ux/src/pages/home/perimeter-plan";
 import { perimeterAccess } from "../frontend-web-ux/src/pages/home/perimeter-lines";
 import { residenceLines, arcadeRails } from "../frontend-web-ux/src/pages/home/residence-lines";
@@ -58,6 +58,7 @@ export function wallGround() {
     }
     strip(...point(-1.27, -d - 1.8), ...point(1.27, -d - 1.8));
   }
+  strip(...lingyunTen.center, ...lingyunTen.center);
   const spans: number[][] = [];
   for (let i = 0; i < samples.length; ) {
     if (!samples[i]) {

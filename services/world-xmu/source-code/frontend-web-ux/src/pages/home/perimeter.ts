@@ -1,7 +1,8 @@
 import type { Campus } from "./campus";
 import { retainingEdge } from "./kindergarten-bank";
 import { clippedRuns } from "./perimeter-plan";
-import { arcadeRails, residenceLines } from "./residence-lines";
+import { walks } from "./walk-surfaces";
+import { arcadeRails, furongGate, residenceLines } from "./residence-lines";
 import { drawWalls } from "./wall-geometry";
 import { terrainHeight } from "./relief";
 
@@ -35,7 +36,27 @@ export function perimeter(c: Campus) {
   const street = record
     ? runs
     : runs.filter((r) => r.name !== "思明西南段" || r.z <= retainingEdge[0]![1]);
+  const start = c.game.obstacles.length;
   drawWalls(c, street, terrainHeight, record);
+  // Rotated panels need the same sliding direction as the face on screen.
+  for (let i = start; i < c.game.obstacles.length; i++) {
+    const obstacle = c.game.obstacles[i]!;
+    if (obstacle.outline) obstacle.wall = true;
+  }
+  if (!record) {
+    const { x, z, yaw, lip, run, width, count, rise } = furongGate;
+    c.place(x, z, yaw);
+    walks(c).flight(
+      c,
+      0,
+      lip + run * count,
+      width,
+      run,
+      count,
+      terrainHeight(x, z) + rise * count,
+      rise,
+    );
+  }
   c.lot = lot;
   c.finishKey = finishKey;
   c.rooftop = rooftop;

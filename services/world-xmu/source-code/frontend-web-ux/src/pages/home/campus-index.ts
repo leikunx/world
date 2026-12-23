@@ -148,15 +148,18 @@ export const apartmentVisits: Place[] = Array.from(new Set(apartmentNumbers))
   .map((n) => {
     const [x, z, yaw, , d] = apartmentWings[apartmentNumbers.indexOf(n)]!;
     const at = (v: number) => [x + Math.sin(yaw) * v, z + Math.cos(yaw) * v];
+    // On the shorter approaches the opposite porch or an arcade pier
+    // would fill the camera. Sight across the landing below the sign.
+    const setback = n === 7 || n === 16 || n === 18 ? 4.75 : 6;
     return {
       key: "haiyun-" + n,
       name: "海韵学生公寓" + n + "号楼",
       kind: "居住",
       x,
       z,
-      walk: at(d / 2 + 6),
+      walk: at(d / 2 + setback),
       look: at(d / 2),
-      pitch: -0.24,
+      pitch: 0.015,
       aliases: [
         "海韵" + n,
         "海韵" + n + "栋",

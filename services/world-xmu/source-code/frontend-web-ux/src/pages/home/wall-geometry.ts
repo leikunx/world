@@ -1,7 +1,8 @@
+import { drape, clippedHedge } from "./wall-vines";
 import { apartmentGate } from "./east-plan";
 import { distantShapes } from "./detail-shapes";
-import { residenceWalls } from "./residence-walls";
-import { BoxGeometry } from "three";
+import { residenceWalls, ashlar, diagonal } from "./residence-walls";
+import { BoxGeometry, ConeGeometry, TorusGeometry } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Campus } from "./campus";
 import { perimeterFinish, type WallRun } from "./perimeter-plan";
@@ -21,6 +22,49 @@ distantShapes.set(
   rails,
   mergeGeometries([-0.53, 0.53].map((y) => new BoxGeometry(1, 0.115, 0.079).translate(0, y, 0))),
 );
+// The athletics frontage has pointed iron pickets between recessed
+// granite piers. Fold the short cast heads into the reusable panel so
+// they incur no per-picket scene nodes or distant draw calls.
+const pointed = mergeGeometries([
+  rails,
+  ...Array.from({ length: 15 }, (_, i) =>
+    new ConeGeometry(0.011, 0.125, 4).scale(1, 1, 3.5).translate((i - 7) / 15, 0.739, 0),
+  ),
+]);
+distantShapes.set(pointed, distantShapes.get(rails)!);
+
+// The June construction photograph shows a low row of linked loops.
+// Bake them into a single panel and reuse the existing long-range bars.
+const wrought = mergeGeometries([
+  rails,
+  ...Array.from({ length: 14 }, (_, i) =>
+    new TorusGeometry(0.033, 0.0038, 4, 9)
+      .scale(1, 3.1, 3.4)
+      .translate((i - 6.5) / 15, -0.43, 0.004),
+  ),
+]);
+distantShapes.set(wrought, distantShapes.get(rails)!);
+
+// Sill above grade, masonry color and support type. Finishes are shared
+// between the inspection model and the playable geometry.
+const sections = {
+  wrought: [0.68, "#969892", "slim"],
+  granite: [1.47, "#99978e", "pier"],
+  hedge: [0.36, "#989990", "slim"],
+  street: [0.25, "#a9aaa3", "slim"],
+  dark: [0.36, "#888b86", "slim"],
+  light: [0.66, "#baac96", "pier"],
+  red: [0.66, "#ae6551", "pier"],
+  coast: [1.26, "#978975", "pier"],
+  stadium: [0.33, "#b9b4a5", "recess"],
+  avenue: [0.33, "#a19d90", "slim"],
+  diamond: [0.94, "#746f62", "slim"],
+  terrace: [1.18, "#746f62", "slim"],
+  cut: [2.82, "#746f62", "solid"],
+  pale: [0.96, "#746f62", "slim"],
+  ivy: [2.94, "#655e50", "solid"],
+} as const;
+
 export type WallPen = Pick<
   Campus,
   | "ox"
@@ -64,22 +108,24 @@ export function drawWalls(c: WallPen, runs: WallRun[], terrainHeight: Elevation,
       ]);
       continue;
     }
-    const street = finish === "street";
-    const changed = street || revised;
-    const red = finish === "red",
-      dark = finish === "dark",
-      eastBank = finish === "coast";
-    const sill = eastBank ? 1.26 : street ? 0.25 : dark ? 0.36 : 0.66;
-    const stone = red
-        ? "#ae6551"
-        : eastBank
-          ? "#978975"
-          : street
-            ? "#a9aaa3"
-            : dark
-              ? "#888b86"
-              : "#baac96",
-      coping = red ? "#f1e8da" : "#ded4c2";
+    const [sill, stone, post] = sections[finish];
+    const changed = finish === "street" || revised;
+    const blocks =
+      post === "solid" ||
+      finish === "diamond" ||
+      finish === "terrace" ||
+      finish === "pale" ||
+      finish === "granite" ||
+      finish === "wrought";
+    const metal =
+      finish === "pale"
+        ? "#ece8da"
+        : finish === "wrought"
+          ? "#222729"
+          : post === "recess"
+            ? "#283232"
+            : "#344343";
+    const coping = finish === "red" ? "#f1e8da" : "#ded4c2";
     // Place individual stepped panels on the same terrain triangles as the player.
     function panel(a: number, b: number, first: boolean) {
       const p = at(a),
@@ -95,16 +141,64 @@ export function drawWalls(c: WallPen, runs: WallRun[], terrainHeight: Elevation,
         return;
       }
       c.base = high;
-      c.solid(mid, 0, width + 0.045, 0.43, 2.34, changed);
+      c.solid(mid, 0, width + 0.045, 0.43, post === "solid" ? sill + 0.09 : 2.34, changed);
       const foot = low - high - 0.32;
       c.support(mid, (foot + sill) * 0.5, 0, width + 0.028, sill - foot, 0.38, stone);
+      if (blocks) {
+        const rows = Math.ceil((sill - foot) / 1.25);
+        const height = (sill - foot) / rows;
+        for (let i = 0; i < rows; i++)
+          c.add(
+            finish === "diamond" || (finish === "ivy" && i === 0) ? diagonal : ashlar,
+            mid,
+            foot + i * height,
+            0,
+            width,
+            height,
+            0.636,
+            finish === "ivy"
+              ? "#8a8271"
+              : finish === "wrought"
+                ? "#c3c7c6"
+                : i % 2
+                  ? "#a9a79b"
+                  : "#afa99a",
+          );
+      }
       c.box(mid, sill + 0.03, 0, width + 0.036, 0.114, 0.46, coping);
+      if (post === "solid") {
+        const side = finish === "ivy" ? -1 : 1;
+        drape(c, a, width, sill + 0.08, side, 0.245, finish === "cut");
+        if (finish === "ivy") {
+          // A second band takes root on the break above the diagonal course.
+          const ledge = foot + (sill - foot) / Math.ceil((sill - foot) / 1.25);
+          c.box(mid, ledge, 0, width + 0.04, 0.096, 0.47, "#615e4d");
+          drape(c, a, width, ledge + 0.047, side, 0.245);
+        }
+        return;
+      }
+      if (finish === "hedge") clippedHedge(c, a, width, sill + 0.08);
       const bottom = sill + 0.065;
-      c.add(rails, mid, (bottom + 2.095) / 2, 0, width, (2.095 - bottom) / 1.37, 1, "#344343");
+      c.add(
+        post === "recess" ? pointed : finish === "wrought" ? wrought : rails,
+        mid,
+        (bottom + 2.095) / 2,
+        0,
+        width,
+        (2.095 - bottom) / 1.37,
+        1,
+        metal,
+      );
       for (const u of first ? [a, b] : [b]) {
-        if (street || dark) {
-          c.support(u, (foot + 2.14) / 2, 0, 0.105, 2.14 - foot, 0.105, "#344343");
-          c.box(u, 2.19, 0, 0.16, 0.102, 0.16, "#435552");
+        if (post === "slim") {
+          c.support(u, (foot + 2.14) / 2, 0, 0.105, 2.14 - foot, 0.105, metal);
+          c.box(u, 2.19, 0, 0.16, 0.102, 0.16, finish === "pale" ? coping : "#435552");
+          continue;
+        }
+        if (post === "recess") {
+          c.support(u, (foot + 1.86) * 0.5, 0, 0.44, 1.86 - foot, 0.45, stone);
+          c.box(u, 1.09, 0, 0.092, 0.98, 0.465, "#696659");
+          c.box(u, 1.88, 0, 0.49, 0.104, 0.5, coping);
           continue;
         }
         c.support(u, (foot + 2.17) * 0.5, 0, 0.425, 2.17 - foot, 0.46, stone);

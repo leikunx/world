@@ -1,4 +1,13 @@
-import { apartmentNumbers, galleries, shortFloors, residencePlan, shortWings } from "./east-plan";
+import { haiyunBalconies } from "./apartment-balconies";
+import {
+  haiyun2015Height,
+  isHaiyun2015,
+  apartmentNumbers,
+  galleries,
+  shortFloors,
+  residencePlan,
+  shortWings,
+} from "./east-plan";
 import type { Elevation, WallPen } from "./wall-geometry";
 
 const lime = "#f2ecdc",
@@ -16,11 +25,18 @@ export function apartmentCourts(c: WallPen, heightAt: Elevation) {
   // Put the recessed door at the new landing and support the number plates
   // on the existing lintels on the other wings.
   c.rooftop = false;
-  residencePlan.forEach(([x, z, yaw, , depth], i) => {
+  residencePlan.forEach(([x, z, yaw, width, depth], i) => {
     c.place(x, z, yaw);
     c.base = heightAt(x, z);
     const v = depth / 2;
     c.box(0, 3.03, v + 1.1, 3.32, 0.84, 0.46, "#374642");
+    if (isHaiyun2015(apartmentNumbers[i]!)) {
+      c.solid(0, 0, width, depth, haiyun2015Height, true);
+      // The white gridded balcony face looks away from the inner arcade.
+      c.place(x, z, yaw + Math.PI);
+      haiyunBalconies(c, width, depth, 3.22, true);
+      return;
+    }
     if (i !== 0) return;
     c.box(0, 1.51, v + 0.76, 4.46, 3.01, 0.45, "#ced0c4");
     c.box(0, 1.44, v + 1.019, 3.98, 2.64, 0.11, "#2d4750");
@@ -140,6 +156,7 @@ export function apartmentCourts(c: WallPen, heightAt: Elevation) {
   });
   for (const {
     number,
+    sign,
     lot: [x, z, t, w, d],
     origin,
   } of galleries) {
@@ -147,17 +164,51 @@ export function apartmentCourts(c: WallPen, heightAt: Elevation) {
     c.base = heightAt(origin[0], origin[1]);
     c.rooftop = false;
     const count = number === 8 ? 5 : number <= 10 ? 6 : 7;
+    const whiteCourt = isHaiyun2015(number);
     // Keep the passage under the cross-wing usable, even on narrow courts.
     for (const s of [-1, 1]) {
       const v = s * (d / 2 - 1.6);
-      c.support(0, 1.57, v, w, 3.28, 0.51, "#b8a38a");
-      c.solid(0, v, w, 0.51, 3.21, true);
+      if (whiteCourt) {
+        // The return has a white ventilated wall beside the open passage.
+        // Build the voids instead of printing black squares on the surface.
+        const face = "#eceee9";
+        const z = s * (d / 2 - 0.91);
+        c.solid(0, z, w, 1.82, 3.21, true);
+        c.support(0, 0.54, z, w, 1.16, 1.82, face);
+        c.box(0, 2.88, z, w, 0.72, 1.82, face);
+        const mid = s * (d / 2 - 1.696);
+        const n = Math.floor((w - 0.54) / 0.48);
+        const bay = (w - 0.54) / n;
+        for (const edge of [-1, 1]) c.box(edge * (w / 2 - 0.135), 1.82, z, 0.27, 1.4, 1.82, face);
+        for (let k = 0; k <= 3; k++) c.box(0, 1.21 + k * 0.405, mid, w, 0.19, 0.185, face);
+        for (let k = 1; k < n; k++) c.box(bay * (k - n / 2), 1.82, mid, 0.236, 1.4, 0.185, face);
+        // Sliding grille parked along the jambs. The photograph does not
+        // determine its precise orientation or the open position.
+        if (sign < 0) {
+          const u = -w / 2 + 0.27;
+          const leaf = s * (d / 2 - 2.4);
+          for (let i = -4; i <= 4; i++) c.box(u, 1.49, leaf + i * 0.143, 0.061, 2.81, 0.035, iron);
+          for (const y of [0.18, 1.19, 2.8]) c.box(u, y, leaf, 0.074, 0.07, 1.24, iron);
+          c.solid(u, leaf, 0.11, 1.24, 2.91, true);
+        }
+      } else {
+        c.support(0, 1.57, v, w, 3.28, 0.51, "#b8a38a");
+        c.solid(0, v, w, 0.51, 3.21, true);
+      }
     }
     for (let j = 1; j < count; j++) {
       const y = j * 3.22;
-      c.box(0, y + 0.1, 0, w, 0.28, d + 0.27, sill);
+      c.box(0, y + 0.1, 0, w, 0.28, d + 0.27, whiteCourt ? "#f0eee8" : sill);
       for (const s of [-1, 1]) {
-        c.box(s * (w / 2 - 0.09), y + 0.69, 0, 0.18, 0.94, d, number <= 5 ? "#c7ad92" : lime);
+        c.box(
+          s * (w / 2 - 0.09),
+          y + 0.69,
+          0,
+          0.18,
+          0.94,
+          d,
+          whiteCourt ? "#92999d" : number <= 5 ? "#c7ad92" : lime,
+        );
         c.box(s * (w / 2 - 0.09), y + 1.31, 0, 0.13, 0.088, d, iron);
         for (let k = 0; k <= 4; k++)
           c.box(s * (w / 2 - 0.18), y + 1.65, ((k - 2) * d) / 4, 0.26, 3.22, 0.26, lime);
@@ -165,7 +216,7 @@ export function apartmentCourts(c: WallPen, heightAt: Elevation) {
     }
     c.rooftop = true;
     c.box(0, count * 3.22 + 0.16, 0, w + 0.34, 0.28, d + 0.22, lime);
-    c.box(0, count * 3.22 + 0.33, 0, w, 0.11, d, "#967966");
+    c.box(0, count * 3.22 + 0.33, 0, w, 0.11, d, whiteCourt ? "#93938a" : "#967966");
   }
   c.place(ox, oz, axis);
   c.lot = lot;

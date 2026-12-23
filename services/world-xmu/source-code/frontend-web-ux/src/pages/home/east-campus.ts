@@ -2,8 +2,7 @@ import { apartmentCourts } from "./apartment-courts";
 import { haiyunRooms } from "./teaching-halls";
 import { labSteps, westLab } from "./housing-steps";
 import { teachingStairs } from "./landmark-stairs";
-import { BoxGeometry } from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { haiyunBalconies } from "./apartment-balconies";
 import { haibinDining } from "./haibin-dining";
 import { facultyAnnexes } from "./faculty-annexes";
 import { eastGardens } from "./east-gardens";
@@ -23,6 +22,8 @@ import {
   apartmentNumbers,
   westGate,
   apartmentWings,
+  pavedCourts,
+  isHaiyun2015,
   shortWings,
   eastPaths,
   blockOutline,
@@ -95,85 +96,6 @@ function entrance(c: Campus) {
   c.place();
 }
 
-// 海韵学生住宿楼群/01.jpg shows seven ventilation stacks, each between
-// paired balconies. The corridor on the unseen side is an estimate.
-function haiyunBalconies(c: Campus, w: number, d: number, story: number) {
-  const floors = 7,
-    h = floors * story,
-    front = d / 2 + 0.72,
-    back = 1.96 - front;
-  const rail = "#2a313a",
-    slate = "#586479",
-    pier = 0.19;
-  const bay = (w - pier) / (15 + 7 * 0.49);
-  // Share the slats and pickets as complete Blender modules. Their depth
-  // stays constant when adapting the span to the opening.
-  const pickets = mergeGeometries(
-    Array.from({ length: 19 }, (_, i) =>
-      new BoxGeometry(0.009, 1, 0.029).translate((i - 9) / 19, 0, 0),
-    ),
-  );
-  const blades = mergeGeometries(
-    Array.from({ length: 30 }, (_, i) =>
-      new BoxGeometry(1, 0.035, 0.122).rotateX(0.48).translate(0, (i - 14.5) * 0.093, 0),
-    ),
-  );
-  c.box(0, h / 2 - 0.45, 0, w, h + 0.9, -back * 2, "#e5e0d5");
-  c.box(0, 0.16, 0, w + 0.15, 0.44, front * 2 + 0.04, "#6b727b");
-  c.box(0, h + 0.12, 0, w + 0.06, 0.3, front * 2 + 0.04, white);
-  for (const sign of [-1, 1]) {
-    c.box(sign * (w / 2 - 0.16), h / 2, 0, 0.34, h + 0.56, front * 2, white);
-    for (let level = 1; level < floors; level++)
-      c.box(sign * (w / 2 + 0.014), level * story, 0, 0.016, 0.029, front * 2, "#a2a7a7");
-  }
-  for (let level = 0; level < floors; level++) {
-    const y = level * story;
-    for (const sign of [-1, 1]) c.box(0, y + 0.06, sign * (front - 1), w, 0.4, 2.03, white);
-    let left = (-w + pier) / 2;
-    for (let i = 0; i < 22; i++) {
-      const shaft = i % 3 === 2;
-      const pitch = shaft ? bay * 0.49 : bay;
-      const x = left + pitch / 2,
-        clear = pitch - pier;
-      if (i > 0) c.box(left, y + story / 2, front - 1, pier, story - 0.12, 2, white);
-      c.add(pickets, x, y + 0.74, -front + 0.12, pitch, 0.96, 1, rail);
-      left += pitch;
-      if (shaft) {
-        c.box(x, y + 1.66, front - 0.23, clear, 2.83, 0.15, "#1f252c");
-        c.add(blades, x, y + 1.66, front - 0.09, clear, 1, 1, "#414b56");
-        // Painted returns are recessed, never applied over the white grid.
-        c.box(
-          left + pier / 2,
-          y + 1.66,
-          front - 1,
-          0.018,
-          2.78,
-          1.84,
-          (i + level * 2) % 5 < 2 ? "#57af64" : "#617181",
-        );
-        continue;
-      }
-      c.box(x, y + 1.48, -back + 0.05, clear * 0.74, 2.39, 0.17, glazing);
-      c.box(x, y + 2.69, front - 0.8, clear, 0.032, 0.035, "#868888");
-      c.box(x, y + 1.55, back - 0.05, 1.04, 2.42, 0.16, "#404647");
-      if (level === 0) {
-        c.box(x, 0.72, front - 0.11, clear, 1.08, 0.18, slate);
-        c.add(pickets, x, 2.16, front - 0.13, clear, 1.81, 1, "#989f9b");
-      } else {
-        c.box(x, y + 1.22, front - 0.1, clear, 0.065, 0.08, rail);
-        if (level === floors - 1) c.box(x, y + 0.66, front - 0.1, clear, 0.85, 0.15, slate);
-        else {
-          c.add(pickets, x, y + 0.74, front - 0.1, clear, 0.96, 1, rail);
-          for (const yy of [0.37, 1.11]) c.box(x, y + yy, front - 0.1, clear, 0.034, 0.047, rail);
-        }
-      }
-      c.box(x - pitch / 2, y + 1.58, -front + 0.15, pier, story, 0.31, white);
-    }
-    c.box(0, y + 1.22, -front + 0.12, w, 0.07, 0.08, rail);
-  }
-  c.box(0, 3.03, front + 0.3, 3.32, 0.82, 0.62, white);
-}
-
 function residence(c: Campus, plan: Block, n: number) {
   c.lot = "海韵学生住宿 · " + n;
   const [x, z, r, w, d] = plan;
@@ -187,6 +109,15 @@ function residence(c: Campus, plan: Block, n: number) {
   const old = n < 8;
   const wall = old ? "#eee7d6" : "#e3e6e3";
   // Restore a dry-land save only if the moved foundation covers it.
+  // The four seven-storey wings and their collision boxes are emitted
+  // together by apartmentCourts. Keep the archived lot IDs intact.
+  const number = apartmentNumbers[n - 1]!;
+  if (!c.scene.userData.recordLot && isHaiyun2015(number)) {
+    c.sign("海韵 " + number, 0, 3.03, d * 0.5 + 1.35, 3.21, 0.76, "#485e55", "#fffcec");
+    c.base = undefined;
+    c.place();
+    return;
+  }
   c.solid(0, 0, w, d, h, true);
   if (n === 1) {
     if (c.scene.userData.recordLot) haiyunBalconies(c, w, d, story);
@@ -541,6 +472,11 @@ export function* eastCampus(c: Campus) {
     });
     if (
       atEntry ||
+      pavedCourts.some(
+        ([u, v, t, w, d]) =>
+          Math.abs((x - u) * Math.cos(t) - (z - v) * Math.sin(t)) < w / 2 + 1.9 &&
+          Math.abs((x - u) * Math.sin(t) + (z - v) * Math.cos(t)) < d / 2 + 1.9,
+      ) ||
       onDrive(x, z) ||
       onWall ||
       crossesRoad(x, z, 0, 1.4) ||

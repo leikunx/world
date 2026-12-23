@@ -82,6 +82,11 @@ export const shortWings: Block[] = shortSites.map(([, ...block]) => block);
 export const apartmentWings = [...residencePlan, ...shortWings];
 export const apartmentNumbers = [...studentSites, ...shortSites].map(([n]) => n);
 
+// The 2015 housing report shows seven storeys facing a connected court.
+// Four of the archive batches have eight storeys and must be redrawn.
+export const isHaiyun2015 = (number: number) => number === 16 || number === 17;
+export const haiyun2015Height = 7 * 3.22;
+
 // Direction is a game label for the two facing wings of a single court.
 export function apartmentWing(index: number) {
   const n = apartmentNumbers[index]!;
@@ -256,24 +261,27 @@ export const coastalHousing: Block[] = [
 // The smaller courts on the hill have open ends facing the lane. Pick the
 // return at the opposite end from the aerial roof ridge. Single bars and
 // the two separated wings of 13 have no continuous transverse roof.
-const returns: Record<number, number> = {
-  1: -1,
-  2: 1,
-  3: -1,
-  4: 1,
-  5: -1,
-  6: 1,
-  7: 1,
-  8: 1,
-  9: 1,
-  10: 1,
-  14: 1,
-  16: -1,
-  17: -1,
-};
+// Both ends of 16 and 17 have transverse roofs. The eastern returns
+// are broader, with a recessed gap to the ends of the balcony walls.
+const returns: [number, -1 | 1][] = [
+  [1, -1],
+  [2, 1],
+  [3, -1],
+  [4, 1],
+  [5, -1],
+  [6, 1],
+  [7, 1],
+  [8, 1],
+  [9, 1],
+  [10, 1],
+  [14, 1],
+  [16, -1],
+  [16, 1],
+  [17, -1],
+  [17, 1],
+];
 
-export const galleries = Object.entries(returns).map(([key, sign]) => {
-  const number = Number(key);
+export const galleries = returns.map(([number, sign]) => {
   const pair = apartmentWings.filter((_, i) => apartmentNumbers[i] === number);
   const [a, b] = pair[0]![2] < Math.PI ? pair : [pair[1]!, pair[0]!];
   const [x, z, t, w, d] = a!;
@@ -281,13 +289,29 @@ export const galleries = Object.entries(returns).map(([key, sign]) => {
     sn = Math.sin(t);
   const u = (b![0] - x) * cs - (b![1] - z) * sn,
     v = (b![0] - x) * sn + (b![1] - z) * cs;
+  const width = isHaiyun2015(number) ? (sign === 1 ? 6.4 : 4.2) : 3.3;
+  const inset = isHaiyun2015(number) ? (sign === 1 ? 3.1 : 7.35) : 1.65;
   const side =
-    sign === 1 ? Math.min(w / 2, u + b![3] / 2) - 3.3 : Math.max(-w / 2, u - b![3] / 2) + 3.3;
+    sign === 1
+      ? Math.min(w / 2, u + b![3] / 2) - inset - width / 2
+      : Math.max(-w / 2, u - b![3] / 2) + inset + width / 2;
   const start = d / 2,
     end = v - b![4] / 2,
     mid = (start + end) / 2;
-  const lot: Block = [x + cs * side + sn * mid, z - sn * side + cs * mid, t, 3.3, end - start];
-  return { number, lot, origin: a! };
+  const lot: Block = [x + cs * side + sn * mid, z - sn * side + cs * mid, t, width, end - start];
+  return { number, sign, lot, origin: a! };
+});
+
+// Lay each paired court once, in the north wing’s frame. The two
+// foundations can differ in width and can be slightly staggered.
+export const pavedCourts = galleries.flatMap(({ number, sign, lot, origin }) => {
+  if (sign > 0 || !isHaiyun2015(number)) return [];
+  const [x, z, t, w, d] = origin,
+    depth = lot[4];
+  const width = w + 0.48;
+  const mid = (d + depth) / 2;
+  const court: Block = [x + Math.sin(t) * mid, z + Math.cos(t) * mid, t, width, depth];
+  return [court];
 });
 
 export function shortFloors(number: number) {

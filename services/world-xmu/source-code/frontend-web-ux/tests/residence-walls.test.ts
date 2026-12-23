@@ -7,16 +7,20 @@ import { Game } from "../src/pages/home/game";
 import {
   apartmentGate,
   apartmentHall,
+  diningCourts,
   blockOutline,
   apartmentWings,
   staffPlan,
 } from "../src/pages/home/east-plan";
 import { terrainHeight } from "../src/pages/home/relief";
+import { surfaceRoads } from "../src/pages/home/paving";
 import { gates, gatePoint } from "../src/pages/home/gates";
-import { distanceToSegment, inside } from "../src/pages/home/geography";
+import { lingyunTen } from "../src/pages/home/hillside-lots";
+import { bayWidth, frontagePlan } from "../src/pages/home/porch-plan";
+import { distanceToSegment, inside, map, span } from "../src/pages/home/geography";
 import { perimeter, wallRuns } from "../src/pages/home/perimeter";
 import { districtRing, perimeterAccess, perimeterLines } from "../src/pages/home/perimeter-lines";
-import { arcadeRails, residenceLines } from "../src/pages/home/residence-lines";
+import { arcadeRails, furongGate, residenceLines } from "../src/pages/home/residence-lines";
 import { sandboxHeight, sandboxWalls } from "../src/campus/walls";
 import { wallGround } from "../../development-automation/wall-ground";
 import { terrainHeight as master } from "../../blender/master-relief";
@@ -40,7 +44,20 @@ test("residential frontages are open chains with different treatments on opposit
   expect(style("大南路南")).toEqual(["pierced"]);
   expect(style("石井北院")).toEqual(["iron"]);
   expect(style("石井路堑")).toEqual(["bank"]);
-  expect(residenceLines.filter(([, kind]) => kind === "gate")).toHaveLength(2);
+  expect(style("国光三号院前")).toEqual(["brick"]);
+  expect(style("凌云北路东院")).toEqual(["iron", "gate"]);
+  expect(style("凌云北路西栏")).toEqual(["rail"]);
+  expect(style("凌云四舍东侧")).toEqual(["iron", "gate"]);
+  expect(style("凌云四舍弯道")).toEqual(["rock"]);
+  expect(style("芙蓉六舍后坡")).toEqual(["rock"]);
+  expect(style("凌云十舍场边")).toEqual(["hoop"]);
+  expect(style("凌云十舍楼前")).toEqual(["hoop"]);
+  expect(style("凌云十舍路侧")).toEqual(["iron"]);
+  expect(style("凌云七舍东坡")).toEqual(["rail"]);
+  expect(style("海滨新区东栏")).toEqual(["iron"]);
+  expect(style("海滨新区石座")).toEqual(["bank"]);
+  expect(style("海滨五十二号边坡")).toEqual(["bank"]);
+  expect(residenceLines.filter(([, kind]) => kind === "gate")).toHaveLength(7);
   const garden = arcadeRails();
   expect(garden).toHaveLength(24);
   const { game } = district();
@@ -61,6 +78,101 @@ test("residential frontages are open chains with different treatments on opposit
         expect(game.solid(a, b, 0.08, 12)).toBe(false);
       }
     }
+  }
+});
+
+test("the eastern boundary follows the photographed bend without cutting into the Haiyun drives", () => {
+  // Approximate control points from the December 2026 school photograph.
+  // The north return is hidden. Never close this chain for the distance test.
+  const { points } = perimeterLines.find((p) => p.name === "海韵教学园北段")!;
+  for (const [x, z] of [
+    [976, 302],
+    [980, 280],
+    [984, 246],
+    [979, 229],
+    [964, 204],
+  ] as const) {
+    const offset = Math.min(
+      ...points.slice(1).map((b, i) => distanceToSegment(x, z, points[i]!, b)),
+    );
+    expect(offset).toBeLessThan(5.5);
+  }
+  // Include the end of the teaching drive. It is a game path and does
+  // not appear in the OSM extract. Check the entire width at the end too.
+  expect(clearRoads(925, 170, 1025, 405)).toEqual(
+    expect.arrayContaining([-206, 106281025, 127162296, 479151595]),
+  );
+});
+
+function clearRoads(west: number, north: number, eastEdge: number, southEdge: number) {
+  const { game } = district();
+  const tested = new Set<number>();
+  for (const [id, width, elevated, path] of surfaceRoads) {
+    if (elevated) continue;
+    for (const [i, [x, z]] of path.slice(1).entries()) {
+      const [a, b] = path[i]!;
+      if (
+        Math.max(x, a) < west ||
+        Math.min(x, a) > eastEdge ||
+        Math.max(z, b) < north ||
+        Math.min(z, b) > southEdge
+      )
+        continue;
+      const n = Math.ceil(Math.hypot(x - a, z - b) / 0.5);
+      for (let j = 0; j <= n && n > 0; j++) {
+        const east = a + ((x - a) * j) / n,
+          south = b + ((z - b) * j) / n;
+        if (east < west || east > eastEdge || south < north || south > southEdge) continue;
+        tested.add(id);
+        expect(game.solid(east, south, width / 2 + 0.28, 0.01), "road " + id).toBe(false);
+      }
+    }
+  }
+  return [...tested];
+}
+
+test("the Haibin iron gates follow the west curb and the masonry turns on the opposite side", () => {
+  const find = (title: string) => residenceLines.find(([name]) => name === title)![2];
+  const curb = (z: number) => 223.6 - ((z - 142.7) * 19) / 69.4;
+  for (const name of ["海滨新区二号院门", "海滨新区一号院门"]) {
+    const gate = find(name);
+    expect(gate).toHaveLength(2);
+    for (const [x, z] of gate) {
+      expect(curb(z) - x).toBeGreaterThan(4.5);
+      // Each jamb must meet a fence. No speculative closure at the top.
+      expect(
+        residenceLines.some(
+          ([, kind, p]) => kind === "iron" && p.some(([u, v]) => u === x && v === z),
+        ),
+      ).toBe(true);
+    }
+  }
+  for (const name of ["海滨五十五号边坡", "海滨五十四号边坡", "海滨五十二号边坡"])
+    for (const [x, z] of find(name)) expect(x - curb(z)).toBeGreaterThan(4.5);
+  expect(clearRoads(189, 137, 242, 225)).toEqual(
+    expect.arrayContaining([127162244, 127162282, 127162412, 129281220]),
+  );
+});
+
+test("the two Guoguang leaves turn back from the path and the raised Furong gate rests on walkable steps", () => {
+  const { game } = district();
+  // The leaf joints turn into the lane instead of sealing it across the road.
+  for (const d of [-1.6, -0.6, 0, 0.8, 1.6, 2.1])
+    expect(game.solid(-640.23 + 0.385 * d, -699.875 - 0.923 * d, 0.48)).toBe(false);
+  const { x, z, lip, width, run, rise, count, yaw } = furongGate;
+  const course = (d: number, offset = 0) =>
+    [
+      x + Math.sin(yaw) * d + Math.cos(yaw) * offset,
+      z + Math.cos(yaw) * d - Math.sin(yaw) * offset,
+    ] as const;
+  expect(game.solid(x, z, 0.34)).toBe(true);
+  for (const off of [0, -width / 3, width / 3]) {
+    for (let i = 0; i < count; i++) {
+      const at = course(lip + (i + 0.5) * run, off);
+      expect(game.solid(...at, 0.34)).toBe(false);
+      expect(game.walks?.sample(...at)?.y).toBeCloseTo(terrainHeight(x, z) + (count - i) * rise, 5);
+    }
+    expect(game.walks?.sample(...course(lip + count * run + 0.08, off))).toBeUndefined();
   }
 });
 
@@ -87,6 +199,56 @@ test("the radar and collision preserve every mapped gateway and residential appr
           path.slice(1).some((end, i) => distanceToSegment(x, z, path[i]!, end) < 0.5),
         ),
       ).toBe(false);
+    }
+  }
+});
+
+test("porch landings leave room for a walker and the second dining hall apron stays level", () => {
+  // Centrelines of the three projecting staircases in the master model.
+  // Sample from the bottom step through the same 1.1 m approach as the
+  // full round-trip browser test, including half a metre on either side.
+  for (const high of [false, true]) {
+    const { game } = district(high);
+    for (const [x, z, dx, dz] of [
+      [-594.28, -547.85, 0.407, -0.913],
+      [-328.14, -24.96, 0.18, 0.984],
+      [-132.13, -65.67, 0.988, -0.152],
+    ] as const) {
+      for (const side of [-0.5, 0, 0.5])
+        for (const outward of [0.625, 1.175, 1.725]) {
+          expect(game.solid(x + outward * dx - side * dz, z + outward * dz + side * dx, 0.34)).toBe(
+            false,
+          );
+        }
+    }
+  }
+  const hall = diningCourts[1];
+  const floor = terrainHeight(hall.x, hall.z);
+  for (const dx of [-2, 0, 2])
+    for (const dz of [14.9, 15.525, 16.625])
+      expect(terrainHeight(hall.x + dx, hall.z + dz)).toBeCloseTo(floor, 2);
+});
+
+test("the planted edge of the eastern row is shared and drawn only once", () => {
+  const { game } = district();
+  const homes = districtRing("海滨");
+  const teaching = districtRing("海韵");
+  // Cross the divider at three latitudes between the apartments and campus.
+  for (const z of [250, 280, 293]) {
+    const hits = game.walls.flatMap((path) =>
+      path.slice(1).flatMap(([u, v], i) => {
+        const [a, b] = path[i]!;
+        if (z < Math.min(b, v) || z >= Math.max(b, v)) return [];
+        const x = a + ((u - a) * (z - b)) / (v - b);
+        return x >= 704 && x <= 716 ? [x] : [];
+      }),
+    );
+    expect(hits).toHaveLength(1);
+    const x = hits[0]!;
+    expect(game.solid(x, z, 0.1)).toBe(true);
+    for (const dx of [-0.5, 0.5]) {
+      expect(inside(homes, x + dx, z)).toBe(dx < 0);
+      expect(inside(teaching, x + dx, z)).toBe(dx > 0);
     }
   }
 });
@@ -261,4 +423,51 @@ test("the street gatehouse has a solid roof but its open lane and fences never c
       expect(index.surfaces.height(x, z)).toBeUndefined();
     }
   }
+});
+test("pressing into an angled residential rail stops at its face, diagonal input still slides in both directions", () => {
+  const { game } = district();
+  const [a, b] = residenceLines.find(([name]) => name === "凌云十舍场边")![2];
+  const length = Math.hypot(b![0] - a![0], b![1] - a![1]);
+  const tx = (b![0] - a![0]) / length,
+    tz = (b![1] - a![1]) / length;
+  const x = (a![0] + b![0]) / 2,
+    z = (a![1] + b![1]) / 2;
+  for (const side of [1, -1]) {
+    for (const direction of [1, -1]) {
+      const yaw = Math.atan2(-tz * side, -tx * side);
+      game.reset();
+      game.restore({
+        ...game.snapshot(),
+        player: { x: x + tz * side * 1.64, z: z - tx * side * 1.64, yaw },
+        view: yaw,
+      });
+      const along = () => (game.player.x - x) * tx + (game.player.z - z) * tz;
+      const normal = () => ((game.player.x - x) * tz - (game.player.z - z) * tx) * side;
+      for (let frame = 0; frame < 200; frame++) game.tick(1 / 60, 0, 1, true, false);
+      expect(Math.abs(along())).toBeLessThan(0.001);
+      expect(normal()).toBeGreaterThan(0.54);
+      expect(normal()).toBeLessThan(0.73);
+      expect(game.speed).toBe(0);
+      // Advancing diagonally beside the fence must cross panel seams.
+      for (let frame = 0; frame < 55; frame++) game.tick(1 / 60, direction, 1, true, false);
+      expect(-along() * side * direction).toBeGreaterThan(3.4);
+      expect(normal()).toBeGreaterThan(0.54);
+      expect(normal()).toBeLessThan(0.73);
+      expect(game.solid(game.player.x, game.player.z, 0.34)).toBe(false);
+    }
+  }
+});
+
+test("the Lingyun 10 balcony screen follows the original window axes and the two ground grids", () => {
+  const [id, h, outline] = map.buildings.find(([key]) => key === 560035888)!;
+  const { x, z } = span(outline);
+  expect([x, z]).toEqual([...lingyunTen.center]);
+  const front = frontagePlan(outline, bayWidth(id), id).find((face) => face.entry)!;
+  expect(front.x).toBeCloseTo(lingyunTen.front[0], 5);
+  expect(front.z).toBeCloseTo(lingyunTen.front[1], 5);
+  expect(front.width).toBeCloseTo(lingyunTen.width, 5);
+  expect(front.yaw).toBeCloseTo(lingyunTen.yaw, 5);
+  expect([front.bays, h]).toEqual([11, 13]);
+  expect(sandboxHeight(wallGround())(x, z)).toBeCloseTo(master(x, z), 2);
+  expect(terrainHeight(x, z) - master(x, z)).toBeCloseTo(5.329, 2);
 });

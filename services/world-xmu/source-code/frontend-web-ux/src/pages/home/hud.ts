@@ -1,6 +1,5 @@
 import { touchActions } from "./touch-actions";
 import { afterPlayable } from "./daylight";
-import { inside } from "./geography";
 import { canWarm, prepareModules, prepareTravel } from "../../shared/warm";
 import { gameTitle } from "../../shared/site";
 import { artsWalk, artsCourt } from "./arts-plan";
@@ -332,9 +331,7 @@ export class Input {
     const { x, z } = this.g.subject;
     const closest = this.g.underground
       ? stops[16]!
-      : (this.g.areas.find(
-          (area) => inside(area.outline, x, z) && !area.holes?.some((ring) => inside(ring, x, z)),
-        ) ?? stops[this.g.nearest()]!);
+      : (this.g.areaAt(x, z) ?? stops[this.g.nearest()]!);
     if (
       this.arrival &&
       (distance(this.arrival, this.g.subject) > 12 ||

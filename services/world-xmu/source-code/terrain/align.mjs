@@ -304,6 +304,14 @@ function placement(name, x, z) {
 }
 const placements = {};
 const housing = {};
+// The sandbox uses the historical ground elevations, so it cannot blindly
+// replay every omission in the walking model. Share just the four new wings.
+const redrawn = {};
+const newWings = new Map(
+  plan.residencePlan.flatMap((_, i) =>
+    plan.isHaiyun2015(plan.apartmentNumbers[i]) ? [["海韵学生住宿 · " + (i + 1), 0]] : [],
+  ),
+);
 const seats = {};
 const housingLots = new Set(
   [...transforms.keys()].filter(
@@ -320,7 +328,14 @@ const shifts = groups.map((group, index) => {
   const runs = [];
   let previous;
   for (const [j, [name, [x, y, z]]] of group.entries()) {
-    const transform = placement(name, x, z);
+    const redraw = newWings.has(name);
+    if (redraw) {
+      newWings.set(name, newWings.get(name) + 1);
+      const cuts = (redrawn[index] ??= []);
+      if (cuts.length && cuts.at(-2) + cuts.at(-1) === j) cuts[cuts.length - 1]++;
+      else cuts.push(j, 1);
+    }
+    const transform = redraw ? undefined : placement(name, x, z);
     let u = x,
       v = z;
     if (transform) {
@@ -339,7 +354,7 @@ const shifts = groups.map((group, index) => {
       }
     }
     previous = transform;
-    const dy = offset(name, u, v, y);
+    const dy = redraw ? null : offset(name, u, v, y);
     if (dy !== null && !Number.isFinite(dy)) throw Error(name);
     const mm = dy === null ? null : Math.round(dy * 1000);
     if (runs.length && runs.at(-1) === mm) runs[runs.length - 2]++;
@@ -358,6 +373,9 @@ if (dananFittings + 1 !== manifest.entries["OSM 560033648"].parts)
   throw Error("Unexpected Danan kindergarten shell or fittings");
 if (hallInstances + 13 !== manifest.entries["OSM 152570634"].parts)
   throw Error("Unexpected Fengyu Hall shell or fittings");
+for (const [name, removed] of newWings)
+  if (!removed || removed !== manifest.entries[name].parts)
+    throw Error("Incomplete seven-storey replacement " + name);
 console.log("Terrain aprons", aprons);
 const count = groups.reduce((n, b) => n + b.length, 0);
 if (shifts.length !== manifest.drawGroups || count !== manifest.instances)
@@ -371,6 +389,7 @@ const bases = await foundations(
 );
 await Bun.write(
   resolve(import.meta.dir, "../../data/survey/terrain/buildings.json"),
-  JSON.stringify({ glb: manifest.glbSHA256, shifts, placements, bases, housing, seats }) + "\n",
+  JSON.stringify({ glb: manifest.glbSHA256, shifts, placements, bases, housing, seats, redrawn }) +
+    "\n",
 );
 console.log("Registered", count, shifts.length, shifts.flat().length / 2);
