@@ -1,131 +1,241 @@
 import * as T from "three";
-import { desk, seat, lobby, type Office, type OfficeId } from "./offices";
+import { lobby, type Office, type Station } from "./offices";
+import type { Level } from "./levels";
+import { assignment, deskNames } from "./jobs";
+import { reviewed } from "./logbook";
 import type { Pose } from "../geography";
 
-const tasks = {
-  "ms-25": {
-    title: "路线数据校对",
-    prompt: "选出从尹山湖到园区的湖底路段",
-    choices: ["独墅湖南隧道", "宝带桥"],
-    answer: 0,
-    color: "#50dbc2",
-    note: "入口在尹安路匝道。",
-  },
-  "ms-26": {
-    title: "建筑模型验收",
-    prompt: "核对二期南立面的红框位置",
-    choices: ["左侧", "右侧"],
-    answer: 1,
-    color: "#ffae80",
-    note: "面向二期入口，红框在右侧。",
-  },
-  zhongmeng: {
-    title: "园区导览更新",
-    prompt: "为中盟的入口标注街道",
-    choices: ["集贤街一侧", "东安路一侧"],
-    answer: 0,
-    color: "#82c9ff",
-    note: "东安路在尹山湖畔。",
-  },
-};
-const record = (id: OfficeId) => "world-suzhou:desk:v1:" + id;
-const finished = new Set<OfficeId>();
-export function completed(id: OfficeId) {
-  if (finished.has(id)) return true;
-  try {
-    return localStorage.getItem(record(id)) === "1";
-  } catch {
-    return false;
-  }
-}
-export function remember(id: OfficeId) {
-  finished.add(id);
-  try {
-    const prior = localStorage.getItem(record(id));
-    if (prior !== null) return prior === "1";
-    localStorage.setItem(record(id), "1");
-    return true;
-  } catch {
-    return false;
-  }
-}
+const pages = ["任务", "笔记", "日程", "客流"] as const;
+export type PageName = (typeof pages)[number];
 
-// The monitor lives in the same frame as the keyboard and chair. The player
-// remains on the last walkable tile while the camera eases onto the seat.
-export function workstation(scene: T.Scene, p: Pose, office: Office) {
-  const [x, z] = lobby(office, 0, desk - 0.144);
-  const [eyeX, eyeZ] = lobby(office, 0, seat - 0.104);
+// The monitor lives in the same coordinate frame as the chair and keyboard.
+// Only the occupied desk needs a live texture. The pose stays on its last
+// clear patch, while the eyes ease into and out of the actual seat.
+export function workstation(
+  scene: T.Scene,
+  p: Pose,
+  office: Office,
+  level: Level,
+  s: Station,
+  canvas: HTMLCanvasElement,
+  refresh: () => void,
+) {
+  const [x, z] = lobby(office, s.u, s.v - 0.14);
   const screen = document.createElement("canvas");
-  screen.width = 1024;
-  screen.height = 560;
+  screen.width = 1200;
+  screen.height = 660;
   const c = screen.getContext("2d")!;
   const map = new T.CanvasTexture(screen);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;
-  const geometry = new T.PlaneGeometry(0.92, 0.501);
-  const mat = new T.MeshBasicMaterial({ map, toneMapped: false });
-  const mesh = new T.Mesh(geometry, mat);
-  mesh.name = office.name + " · 工作台";
-  mesh.position.set(x, 1.298, z);
+  const geometry = new T.PlaneGeometry(0.92, 0.502);
+  const material = new T.MeshBasicMaterial({ map, toneMapped: false });
+  const mesh = new T.Mesh(geometry, material);
+  mesh.name = office.name + " · " + level.label + " · " + s.id;
+  mesh.position.set(x, level.height + 1.298, z);
   mesh.rotation.y = -office.angle;
-  mesh.visible = true;
   scene.add(mesh);
-  const job = tasks[office.id];
+  const { job, values, landmark, feature, line } = assignment(level, s);
+  const controls = document.createElement("div");
+  controls.id = "computer-tools";
+  controls.role = "group";
+  controls.ariaLabel = "查看电脑内容";
+  const readout = document.createElement("output");
+  readout.id = "screen-text";
+  readout.setAttribute("aria-live", "polite");
+  document.body.append(controls, readout);
+  const tabs = pages.map((page) => {
+    const button = document.createElement("button");
+    button.dataset.screen = page;
+    button.textContent = page;
+    button.onclick = () => select(page);
+    controls.append(button);
+    return button;
+  });
+  const close = document.createElement("button");
+  close.id = "stand";
+  close.textContent = "起身";
+  controls.append(close);
   let state: "ready" | "doing" | "retry" | "done" = "ready";
-  const draw = (text: string, x: number, y: number, size: number, color: string, weight = 550) => {
-    c.fillStyle = color;
-    c.font = weight + " " + size + "px -apple-system, 'PingFang SC', sans-serif";
-    c.fillText(text, x, y);
-  };
-  function render() {
-    c.fillStyle = "#102532";
-    c.fillRect(0, 0, 1024, 560);
-    c.fillStyle = "#1c3b4c";
-    c.fillRect(0, 0, 1024, 82);
-    for (let i = 0; i < 4; i++) {
-      c.fillStyle = ["#f25629", "#7cb928", "#0cabed", "#ffbc1b"][i]!;
-      c.fillRect(42 + (i % 2) * 23, 18 + Math.floor(i / 2) * 23, 20, 20);
-    }
-    draw(office.name, 109, 56, 37, "#fffff5");
-    draw("苏州  /  今日工作", 671, 54, 32, "#bcdae4");
-    draw(job.title, 49, 168, 55, job.color, 700);
-    if (state === "done") {
-      draw("✓   今日任务已完成", 50, 293, 58, "#fdfffa", 650);
-      draw("工作记录已更新，可以起身了。", 54, 400, 39, "#c7dfe3");
-    } else if (state === "ready") {
-      draw("早上好，欢迎来到苏州。", 49, 286, 51, "#fffffa");
-      draw("打开任务，核对城市漫游资料。", 50, 381, 40, "#d5ebe9");
-    } else {
-      draw(job.prompt, 49, 256, 46, "#fffff5");
-      for (const [i, text] of job.choices.entries()) {
-        c.fillStyle = "#214454";
-        c.fillRect(46 + i * 476, 308, 448, 105);
-        draw(String(i + 1), 75 + i * 476, 377, 48, job.color, 700);
-        draw(text, 133 + i * 476, 377, 41, "#effffb");
-      }
-      draw(
-        state === "retry" ? job.note : "选择一项完成校对",
-        49,
-        490,
-        38,
-        state === "retry" ? "#ffd492" : "#bddae0",
-      );
-    }
-    c.fillStyle = job.color;
-    c.fillRect(0, 550, state === "done" ? 1024 : state === "ready" ? 192 : 628, 10);
-    map.needsUpdate = true;
-  }
-  render();
+  let page: PageName = "任务";
   let phase = 0,
     leaving = false;
+  const ink = "#edf8f7",
+    muted = "#b5d2d9";
+  const { color } = job;
+  const fill = (x: number, y: number, w: number, h: number, tint: string) => {
+    c.fillStyle = tint;
+    c.fillRect(x, y, w, h);
+  };
+  let spoken: string[] = [];
+  function text(
+    value: string,
+    x: number,
+    y: number,
+    size: number,
+    tint: string = ink,
+    max = 1100,
+    weight = 550,
+  ) {
+    c.fillStyle = tint;
+    c.font = weight + " " + size + "px -apple-system,'PingFang SC',sans-serif";
+    c.fillText(value, x, y, max);
+    spoken.push(value);
+  }
+  function row(i: number, tag: string, value: string) {
+    const top = 285 + i * 105;
+    fill(46, top, 1106, 89, "#1c3949");
+    text(tag, 73, top + 60, 42, color, 212);
+    text(value, 298, top + 60, 43, ink, 818);
+  }
+  function render() {
+    spoken = [];
+    fill(0, 0, 1200, 660, "#102531");
+    fill(0, 0, 1200, 94, "#1b3948");
+    for (let i = 0; i < 4; i++)
+      fill(
+        41 + (i % 2) * 27,
+        22 + Math.floor(i / 2) * 27,
+        24,
+        24,
+        ["#f35325", "#81bc06", "#05a6f0", "#ffba08"][i]!,
+      );
+    text(
+      office.name + "   /   " + level.label + "  ·  " + s.id + " 座",
+      124,
+      63,
+      41,
+      ink,
+      600,
+      650,
+    );
+    text("模拟工作台   /   " + deskNames[s.id], 743, 62, 36, muted, 423);
+    pages.forEach((item, i) => {
+      const selected = item === page;
+      fill(44 + i * 281, 114, 266, 77, selected ? color : "#224353");
+      text(item, 127 + i * 281, 168, 44, selected ? "#123241" : ink, 130, 650);
+    });
+    text(
+      page === "任务"
+        ? job.title
+        : page === "笔记"
+          ? "苏州漫游笔记"
+          : page === "日程"
+            ? "今天的安排"
+            : "分时到访人数  ·  示例数据",
+      48,
+      260,
+      48,
+      color,
+      1083,
+      690,
+    );
+    if (page === "日程") {
+      row(0, "09:00", level.name + "集合");
+      row(1, "10:30", "核对" + deskNames[s.id] + "资料");
+      row(2, "15:00", level.label + "  ·  " + s.id + " 座分享记录");
+    } else if (page === "笔记") {
+      text(landmark + "   /   " + feature, 49, 345, 47, ink);
+      text(level.note, 50, 422, 42, muted);
+      text("地铁 2 号线   ·   桑田岛方向", 49, 511, 40, color);
+      text(line.join(" › "), 49, 578, 44, ink);
+    } else if (page === "客流") {
+      for (const [i, v] of values.entries()) {
+        const a = 103 + i * 217,
+          h = v * 8;
+        fill(a, 535 - h, 129, h, v === Math.max(...values) ? color : "#427a91");
+        text(String(v) + " 人", a + 9, 520 - h, 40, ink, 128);
+        text(9 + i + " 时", a + 19, 593, 40, muted);
+      }
+    } else if (state === "done") {
+      text("✓  校对完成", 49, 397, 69, ink, 817, 680);
+      text("可继续浏览电脑内容，或起身换座。", 50, 523, 45, muted);
+    } else if (state === "ready") {
+      text("欢迎来到" + level.name, 49, 369, 55, ink);
+      text(
+        reviewed(office.id, level.floor, s.id)
+          ? "这个工位已完成校对，可再次体验。"
+          : "打开任务或翻阅今天的工作资料。",
+        50,
+        457,
+        43,
+        muted,
+      );
+      fill(50, 500, 388, 93, color);
+      text("开始工作   ›", 101, 564, 47, "#112f3c", 292, 650);
+    } else {
+      text(job.prompt, 49, 349, 49);
+      for (const [i, choice] of job.choices.entries()) {
+        fill(46 + i * 566, 390, 538, 109, "#234456");
+        text(String(i + 1), 75 + i * 566, 463, 47, color);
+        text(choice, 135 + i * 566, 464, 46, ink, 428);
+      }
+      text(
+        state === "retry" ? job.note : "选择一项完成校对。",
+        49,
+        588,
+        44,
+        state === "retry" ? "#ffce8b" : muted,
+      );
+    }
+    fill(0, 645, 1200, 15, color);
+    map.needsUpdate = true;
+    readout.textContent = spoken.join("  ");
+    tabs.forEach((tab, i) => tab.setAttribute("aria-pressed", String(pages[i] === page)));
+    canvas.dataset.screen = page;
+  }
+  function select(next: PageName) {
+    if (leaving) return;
+    page = next;
+    render();
+    refresh();
+  }
+  render();
   const begin = { x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch };
   const rotation = Math.atan2(
     Math.sin(office.angle - begin.yaw),
     Math.cos(office.angle - begin.yaw),
   );
+  const cast = new T.Raycaster();
+  let view: T.PerspectiveCamera | undefined;
+  function tap(event: PointerEvent) {
+    if (!view || phase < 1 || leaving || event.button !== 0) return;
+    const rect = canvas.getBoundingClientRect();
+    const pointer = new T.Vector2(
+      (2 * (event.clientX - rect.left)) / rect.width - 1,
+      1 - (2 * (event.clientY - rect.top)) / rect.height,
+    );
+    cast.setFromCamera(pointer, view);
+    const uv = cast.intersectObject(mesh)[0]?.uv;
+    if (!uv) return;
+    const u = uv.x * 1200,
+      v = (1 - uv.y) * 660;
+    if (v >= 102 && v < 205) {
+      const index = Math.floor((u - 40) / 281);
+      if (pages[index]) select(pages[index]!);
+    } else if (page === "任务") {
+      if (state === "ready" && v >= 485 && v < 614 && u < 452)
+        document.getElementById("trip-action")?.click();
+      if ((state === "doing" || state === "retry") && v > 376 && v < 523)
+        document.getElementById(u < 600 ? "trip-action" : "trip-other")?.click();
+    }
+  }
+  canvas.addEventListener("pointerup", tap);
   return {
     office,
+    level,
+    station: s,
     job,
+    close,
+    get page() {
+      return page;
+    },
+    shift(by: number) {
+      select(pages[(pages.indexOf(page) + by + pages.length) % pages.length]!);
+    },
+    home() {
+      select("任务");
+    },
     get state() {
       return state;
     },
@@ -140,16 +250,23 @@ export function workstation(scene: T.Scene, p: Pose, office: Office) {
     },
     move(dt: number) {
       phase = T.MathUtils.clamp(phase + (leaving ? -1 : 1) * dt * 1.93, 0, 1);
+      p.yaw = begin.yaw;
+      p.pitch = begin.pitch;
     },
     sit(camera: T.PerspectiveCamera) {
+      view = camera;
       const k = phase * phase * (3 - 2 * phase);
+      const tan = Math.tan((camera.fov * Math.PI) / 360);
+      const d = Math.max(0.73, 0.92 / (1.79 * tan * camera.aspect), 0.502 / (1.05 * tan));
+      const [eyeX, eyeZ] = lobby(office, s.u, s.v - 0.14 + d);
+      const y = level.height;
       camera.position.set(
         T.MathUtils.lerp(begin.x, eyeX, k),
-        T.MathUtils.lerp(1.61, 1.35, k),
+        y + T.MathUtils.lerp(1.61, 1.382, k),
         T.MathUtils.lerp(begin.z, eyeZ, k),
       );
       camera.rotation.set(
-        T.MathUtils.lerp(begin.pitch, -0.143, k),
+        T.MathUtils.lerp(begin.pitch, -Math.atan2(0.084, d), k),
         -(begin.yaw + k * rotation),
         0,
         "YXZ",
@@ -158,21 +275,27 @@ export function workstation(scene: T.Scene, p: Pose, office: Office) {
     start() {
       if (state !== "ready") return;
       state = "doing";
+      page = "任务";
       render();
     },
     choose(n: number) {
-      if (state !== "doing" && state !== "retry") return;
+      if (page !== "任务" || (state !== "doing" && state !== "retry")) return false;
       state = n === job.answer ? "done" : "retry";
       render();
       return state === "done";
     },
     leave() {
       leaving = true;
+      controls.hidden = true;
     },
     dispose() {
+      canvas.removeEventListener("pointerup", tap);
+      delete canvas.dataset.screen;
+      readout.remove();
+      controls.remove();
       scene.remove(mesh);
       geometry.dispose();
-      mat.dispose();
+      material.dispose();
       map.dispose();
     },
   };

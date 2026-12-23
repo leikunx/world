@@ -1,15 +1,6 @@
 import { clamp, type Point, type Pose } from "../geography";
 import { lookup } from "../region/stops";
-import {
-  approach,
-  ids,
-  insideOffice,
-  lobby,
-  offices,
-  parking,
-  relative,
-  type Office,
-} from "./offices";
+import { ids, insideOffice, lobby, offices, parking, relative, type Office } from "./offices";
 import {
   advice,
   delta,
@@ -21,59 +12,58 @@ import {
   type Destination,
   type Path,
 } from "./routes";
-import { completed, remember, workstation } from "./workstation";
+import { completed } from "./logbook";
+import { directions, clearPin, metres, el, type Hooks } from "./directions";
+import type { Alternative, Mode, Planner, Transport } from "./alternative";
+import type { officeVisit } from "./office-visit";
 import type * as T from "three";
 import "./trip.css";
 
-type Hooks = {
-  canvas: HTMLCanvasElement;
-  scene: T.Scene;
-  p: Pose;
-  active(): boolean;
-  aerial(): boolean;
-  invalidate(): void;
-  reset(): void;
-  look(p: Pose, yaw: number, pitch: number): void;
-  move(p: Pose, forward: number, side: number, distance: number): void;
-  drive(dt: number, forward: number, side: number, boost: boolean): boolean;
-  travel(place: NonNullable<ReturnType<typeof lookup>>, signal: AbortSignal): Promise<void>;
-  notice(s: string): void;
-};
-const metres = (m: number) => (m >= 1000 ? (m / 1000).toFixed(1) + " km" : Math.round(m) + " m");
 const name = (id: Destination) => (id === "yinshanhu" ? "尹山湖" : offices[id].name);
 const spot = (id: Destination) => (id === "yinshanhu" ? lake : parking(offices[id]));
 const gap = (p: Pose, q: Point) => Math.hypot(p.x - q[0], p.z - q[1]);
 const places: Destination[] = ["yinshanhu", ...ids];
 const mouth = lookup("dushu-south")!;
 const portal: Point = [mouth.x, mouth.z];
-const el = (id: string) => document.getElementById(id) as HTMLButtonElement;
 const selected = (mode?: string) => mode === "car" || mode === "bike";
-type Trip = { path: Path; from: Destination; to: Destination };
+type Trip = { path: Path; from: Destination; to: Destination; other?: Alternative };
+type Choice = "car" | Mode;
+const methodNames = { car: "开车", cycle: "骑单车", metro: "坐地铁" };
+const notes = {
+  car: "沿导航开车，穿过独墅湖南隧道。到达后下车步行。",
+  cycle: "沿地面道路和慢行桥骑行。可手动转向或跟随领骑。",
+  metro: "步行进站，乘 2 号线到站后走到楼下。同园区可直接步行。",
+};
 function context(p: Pose) {
   for (const id of ids) {
     const office = offices[id];
     const [u, v] = relative(p, office);
-    if (Math.abs(u) < (v > 0 ? 5.4 : 7.37) && v >= -15.9 && v <= 78.2)
-      return { office, u, v, near: Math.hypot(u, v - approach) < 1.31 && v >= approach - 0.68 };
+    if (Math.abs(u) < (v > 0 ? 5.4 : 7.37) && v >= -15.9 && v <= 78.2) return { office, u, v };
   }
 }
-function findRoute(p: Pose, to: Destination): Trip | undefined {
+function makeTrip(to: Destination, from: Destination, planner?: Planner): Trip {
+  const other = planner?.(to, from);
+  return { from, to, path: other?.path ?? itinerary(plan(to, from)), other };
+}
+function findRoute(p: Pose, to: Destination, planner?: Planner): Trip | undefined {
   const here = context(p);
   const from = here?.office.id ?? places.find((id) => gap(p, spot(id)) < 6);
   if (from === to) return;
-  if (from) return { from, to, path: itinerary(plan(to, from)) };
+  if (from) return makeTrip(to, from, planner);
+  if (planner && p.under && p.z < 6650) return;
   // Rejoin a drive after reload. Match the nearest actual road, never pull
   // across the concrete median or bring a driver through a building.
   let best: Trip | undefined,
     score = 7.2;
   for (const start of places) {
     if (start === to) continue;
-    const path = itinerary(plan(to, start));
+    const candidate = makeTrip(to, start, planner);
+    const { path, other } = candidate;
     const fix = locate(path, p);
-    if (fix.offset > score) continue;
-    if (fix.along >= path.total - 1) continue;
-    score = fix.offset;
-    best = { path, from: start, to };
+    const offset = other ? other.rejoin(p) : fix.offset;
+    if (offset > score || fix.along >= path.total - 1) continue;
+    score = offset;
+    best = candidate;
   }
   return best;
 }
@@ -81,8 +71,66 @@ function findRoute(p: Pose, to: Destination): Trip | undefined {
 export function commute(h: Hooks) {
   const { canvas, p } = h,
     menu = document.querySelector<HTMLDialogElement>("#trip-menu")!;
-  let trip: Trip | undefined, exit: Office | undefined, walking: Office | undefined;
-  let seat: ReturnType<typeof workstation> | undefined;
+  let trip: Trip | undefined;
+  let transport: Transport | undefined;
+  let method: Choice = "car";
+  const modules: Partial<Record<Mode, Planner>> = {};
+  let generation = 0;
+  let indoors: ReturnType<typeof officeVisit> | undefined;
+  let indoorFetch: Promise<typeof officeVisit> | undefined;
+  let loadingRoom = false,
+    departing = false;
+  function interiorModule() {
+    indoorFetch ??= import("./office-visit")
+      .then((m) => m.officeVisit)
+      .catch((error) => {
+        indoorFetch = undefined;
+        throw error;
+      });
+    return indoorFetch;
+  }
+  function room(o: Office, create: typeof officeVisit) {
+    indoors?.dispose();
+    indoors = create(h, o, menu, show, () => {
+      departing = false;
+      if (!trip) curb = o;
+      change();
+    });
+    if (departing) indoors.depart();
+    change();
+    return indoors;
+  }
+  function welcome(o: Office) {
+    if (indoors?.office === o) {
+      indoors.prompt();
+      return;
+    }
+    show(
+      "lobby",
+      o.name,
+      loadingRoom ? "正在准备大堂…" : "载入工位与电梯",
+      loadingRoom ? "" : "重试",
+      () => load(o),
+    );
+    if (!loadingRoom && canLoad) load(o);
+  }
+  let canLoad = true;
+  function load(o: Office) {
+    if (loadingRoom) return;
+    loadingRoom = true;
+    void interiorModule()
+      .then((create) => {
+        if (onFoot() && context(p)?.office === o) room(o, create);
+      })
+      .catch(() => {
+        canLoad = false;
+        h.notice("楼内导览暂时无法载入，请重试");
+      })
+      .finally(() => {
+        loadingRoom = false;
+        change();
+      });
+  }
   let auto = false,
     assist = true,
     arrived: Destination | undefined;
@@ -92,26 +140,16 @@ export function commute(h: Hooks) {
     lastMode = canvas.dataset.travel;
   let facing: Office | undefined, curb: Office | undefined;
   let running: AbortController | undefined;
-  let action = () => {},
-    last = "",
-    lastUpdate = -Infinity;
-  const strip = document.createElement("section");
-  strip.id = "directions";
-  strip.setAttribute("aria-label", "通勤指引");
-  strip.hidden = true;
-  strip.innerHTML = `<div id="trip-arrow" aria-hidden="true">↑</div><div id="trip-info"><strong></strong><span></span></div><button id="trip-action"></button><button id="trip-other" hidden></button><button id="trip-close" aria-label="离开工位" hidden>×</button>`;
-  document.body.append(strip);
-  const header = strip.querySelector("strong")!,
-    sub = strip.querySelector("span")!;
-  const button = el("trip-action"),
-    other = el("trip-other"),
-    arrow = el("trip-arrow");
+  let lastUpdate = -Infinity;
+  const { strip, show, press, hide } = directions(h);
   const touch = matchMedia("(pointer:coarse)").matches;
   const inCar = () => canvas.dataset.travel === "car";
   const onFoot = () => canvas.dataset.travel === "walk";
   function pause() {
     auto = false;
-    walking = facing = undefined;
+    facing = undefined;
+    indoors?.pause();
+    transport?.pause();
     stopped = 0;
     speed = 0;
     lastUpdate = -Infinity;
@@ -122,11 +160,11 @@ export function commute(h: Hooks) {
   }
   function off() {
     pause();
-    if (seat) {
-      seat.dispose();
-      seat = undefined;
-    }
-    exit = arrived = trip = curb = undefined;
+    endTransport();
+    indoors?.dispose();
+    indoors = undefined;
+    departing = false;
+    arrived = trip = curb = undefined;
     assist = true;
     delete canvas.dataset.destination;
     delete canvas.dataset.work;
@@ -134,7 +172,7 @@ export function commute(h: Hooks) {
     delete canvas.dataset.distance;
     delete document.documentElement.dataset.desk;
     strip.hidden = true;
-    last = "";
+
     change();
   }
   function resetMotion() {
@@ -142,32 +180,62 @@ export function commute(h: Hooks) {
     h.reset();
     change();
   }
-  function start(next: Trip) {
-    off();
-    trip = next;
-    canvas.dataset.destination = next.to;
-    const here = context(p);
-    if (here && here.office.id !== next.to && gap(p, parking(here.office)) > 1.25 && onFoot()) {
-      exit = here.office;
-    }
-    // A chosen start pin should not keep overriding a newly saved drive.
-    const url = new URL(location.href);
-    if (url.pathname === "/" && (url.searchParams.has("place") || url.searchParams.has("at"))) {
-      for (const key of ["place", "at", "side", "view"]) url.searchParams.delete(key);
-      history.replaceState(null, "", url);
-    }
+  function finishRide() {
+    const to = trip!.to;
+    endTransport();
+    arrived = to;
+    trip = undefined;
+    delete canvas.dataset.distance;
+    delete canvas.dataset.destination;
+    if (to !== "yinshanhu") facing = offices[to];
+    lastMode = canvas.dataset.travel;
     change();
   }
-  async function choose(to: Destination) {
+  function endTransport() {
+    transport?.dispose();
+    transport = undefined;
+    delete document.documentElement.dataset.transport;
+  }
+  function attach() {
+    if (transport || !trip?.other || departing) return;
+    h.release();
+    lastMode = canvas.dataset.travel;
+    transport = trip.other.start(h, show, finishRide);
+    document.documentElement.dataset.transport = trip.other.mode;
+    change();
+  }
+  function start(next: Trip) {
+    const here = context(p);
+    endTransport();
+    if (here && onFoot() && here.office.id !== next.to && gap(p, parking(here.office)) > 1.25) {
+      pause();
+      curb = arrived = undefined;
+      departing = true;
+      indoors?.depart();
+    } else off();
+    trip = next;
+    assist = true;
+    canvas.dataset.destination = next.to;
+    clearPin();
+    attach();
+    change();
+  }
+  async function choose(to: Destination, current: Trip | undefined, planner?: Planner) {
     if (running) return;
-    const current = findRoute(p, to);
     if (current) {
       start(current);
       menu.close();
       return;
     }
     if (context(p)?.office.id === to) {
-      off();
+      endTransport();
+      h.release();
+      trip = undefined;
+      departing = false;
+      curb = undefined;
+      indoors?.pause();
+      delete canvas.dataset.destination;
+      delete canvas.dataset.distance;
       arrived = to;
       menu.close();
       change();
@@ -181,7 +249,7 @@ export function commute(h: Hooks) {
     try {
       await h.travel(lookup("yinshanhu")!, controller.signal);
       if (controller.signal.aborted) return;
-      start({ from: "yinshanhu", to, path: itinerary(plan(to)) });
+      start(makeTrip(to, "yinshanhu", planner));
       menu.close();
     } catch {
       if (!controller.signal.aborted) text.textContent = "暂时无法载入尹山湖，请重试。";
@@ -192,6 +260,7 @@ export function commute(h: Hooks) {
   menu.addEventListener("close", () => {
     if (menu.open) return;
     el("commute").setAttribute("aria-expanded", "false");
+    generation++;
     running?.abort();
     running = undefined;
     change();
@@ -202,40 +271,84 @@ export function commute(h: Hooks) {
       h.notice("请先回到地面");
       return;
     }
-    if (seat) {
-      h.notice("请先从工位起身");
+    if (transport?.underground) {
+      h.notice("请出站后再切换路线");
+      return;
+    }
+    if (indoors?.locked) {
+      h.notice(indoors.seated ? "请先从工位起身" : "请稍候");
       return;
     }
     if (canvas.dataset.travel === "flight") {
       h.notice("请先在路面降落");
       return;
     }
+    if (indoors?.upstairs) {
+      indoors.open();
+      return;
+    }
+    delete menu.dataset.directory;
     resetMotion();
-    const here = context(p);
-    const nearby = places.some((id) => gap(p, spot(id)) < 6);
-    const choices = places
-      .map((id) => ({ id, request: findRoute(p, id) }))
-      .filter(({ id, request }) => id !== "yinshanhu" || !!request);
-    const resume = nearby || !!here || choices.some((row) => row.request);
-    const count = ids.filter(completed).length;
     menu.innerHTML = `<form method="dialog"><button class="close" aria-label="关闭通勤路线">×</button></form>
    <div class="eyebrow">苏州漫游 · 通勤</div>
-   <h2 id="trip-heading">${resume ? "选择目的地" : "从尹山湖出发"}</h2>
-   <p>${resume ? "从所在位置继续。沿导航开车，停车后步行。" : "前往北岸住宅区，开车穿过独墅湖南隧道，进楼到工位上班。"}</p>
+   <h2 id="trip-heading">选择目的地</h2>
+   <div id="trip-modes" role="group" aria-label="通勤方式"></div>
+   <p aria-live="polite"></p>
    <div id="trip-options"></div>
-   <small>已完成 ${count} / 3 处工位任务 · 记录仅保存在本机</small>`;
-    for (const { id, request } of choices) {
-      const option = document.createElement("button");
-      option.dataset.to = id;
-      const distance = request ? metres(locate(request.path, p).remaining) : undefined;
-      const office = id !== "yinshanhu" && here?.office.id === id;
-      const label = office
-        ? "步行到工位"
-        : (distance ?? (resume ? "从尹山湖出发" : metres(itinerary(plan(id)).total)));
-      const done = id !== "yinshanhu" && completed(id);
-      option.innerHTML = `<b>${name(id)}${done ? " ✓" : ""}</b><span>${label}　›</span>`;
-      option.onclick = () => void choose(id);
-      menu.querySelector("#trip-options")!.append(option);
+   <small>已在 ${ids.filter(completed).length} / 3 栋楼完成过任务 · 仅本机记录</small>`;
+    const text = menu.querySelector("p")!,
+      options = el("trip-options");
+    async function chooseMethod(next: Choice) {
+      if (running) return;
+      method = next;
+      const ticket = ++generation;
+      for (const tab of menu.querySelectorAll<HTMLButtonElement>("[data-method]"))
+        tab.setAttribute("aria-pressed", String(tab.dataset.method === next));
+      options.replaceChildren();
+      text.textContent = "正在准备路线…";
+      let planner: Planner | undefined;
+      try {
+        if (next !== "car")
+          planner = modules[next] ??=
+            next === "cycle"
+              ? (await import("./cycling")).cycling
+              : (await import("./metro")).metro;
+      } catch {
+        if (ticket === generation) text.textContent = "路线暂未载入，请再点一次通勤方式。";
+        return;
+      }
+      if (ticket !== generation || !menu.open) return;
+      const here = context(p);
+      const nearby = places.some((id) => gap(p, spot(id)) < 6);
+      const choices = places
+        .map((id) => ({ id, request: findRoute(p, id, planner) }))
+        .filter(({ id, request }) => id !== "yinshanhu" || !!request);
+      const resume = nearby || !!here || choices.some((row) => row.request);
+      el("trip-heading").textContent = resume ? "选择目的地" : "从尹山湖出发";
+      text.textContent = notes[next];
+      for (const { id, request } of choices) {
+        const option = document.createElement("button");
+        option.dataset.to = id;
+        const office = id !== "yinshanhu" && here?.office.id === id;
+        const preview = office ? undefined : (request ?? makeTrip(id, "yinshanhu", planner));
+        const label = office
+          ? "步行到工位"
+          : !request && resume
+            ? "从尹山湖出发"
+            : (preview!.other?.label ??
+              metres(request ? locate(request.path, p).remaining : preview!.path.total));
+        const done = id !== "yinshanhu" && completed(id);
+        option.innerHTML = `<b>${name(id)}${done ? " ✓" : ""}</b><span>${label}　›</span>`;
+        option.onclick = () => void choose(id, request, planner);
+        options.append(option);
+      }
+    }
+    for (const key of Object.keys(methodNames) as Choice[]) {
+      const tab = document.createElement("button");
+      tab.textContent = methodNames[key];
+      tab.dataset.method = key;
+      tab.onclick = () => void chooseMethod(key);
+      el("trip-modes").append(tab);
     }
     if (trip) {
       const stop = document.createElement("button");
@@ -248,39 +361,8 @@ export function commute(h: Hooks) {
       menu.append(stop);
     }
     menu.showModal();
+    void chooseMethod(method);
     el("commute").setAttribute("aria-expanded", "true");
-  }
-  function walk(o: Office) {
-    facing = curb = undefined;
-    if (walking) {
-      resetMotion();
-      return;
-    }
-    walking = o;
-    assist = true;
-    stopped = 0;
-    change();
-  }
-  function sit(o: Office) {
-    if (seat || !onFoot() || !context(p)?.near) return;
-    resetMotion();
-    exit = undefined;
-    seat = workstation(h.scene, p, o);
-    document.documentElement.dataset.desk = "true";
-    change();
-  }
-  function leave() {
-    if (!seat || seat.leaving) return;
-    exit = seat.office;
-    arrived = undefined;
-    seat.leave();
-    h.reset();
-    change();
-  }
-  function answer(i: number) {
-    if (!seat || seat.moving) return;
-    if (seat.choose(i) && !remember(seat.office.id)) h.notice("已完成，本次记录仅在当前页面有效");
-    change();
   }
   function cruise() {
     if (!trip || !inCar()) return;
@@ -297,72 +379,32 @@ export function commute(h: Hooks) {
     stopped = 0;
     change();
   }
-  function show(
-    stage: string,
-    title: string,
-    note: string,
-    label: string,
-    click: () => void,
-    angle?: number,
-    alt?: string,
-  ) {
-    action = click;
-    const key = [stage, title, note, label, alt].join("|");
-    if (last !== key || strip.hidden) {
-      last = key;
-      strip.hidden = false;
-      header.textContent = title;
-      sub.textContent = note;
-      button.textContent = label;
-      button.disabled = !label || !!seat?.moving;
-      button.hidden = !label;
-      other.hidden = !alt;
-      other.textContent = alt ?? "";
-      el("trip-close").hidden = !seat || seat.state === "done";
-      strip.dataset.stage = canvas.dataset.stage = stage;
-      arrow.hidden = angle === undefined;
-    }
-    if (angle !== undefined) arrow.style.transform = "rotate(" + delta(angle - p.yaw) + "rad)";
-  }
   function prompt(now: number) {
     if (h.aerial() || canvas.dataset.travel === "flight") {
-      strip.hidden = true;
-      delete canvas.dataset.stage;
+      hide();
       return;
     }
-    if (now - lastUpdate < 82 && !seat && speed > 1 && inCar() && !strip.hidden) return;
+    if (now - lastUpdate < 82 && speed > 1 && inCar() && !strip.hidden) return;
     lastUpdate = now;
-    if (seat) {
-      button.disabled = seat.moving;
-      canvas.dataset.work = seat.office.id + "-" + seat.state;
-      if (seat.leaving) {
-        strip.hidden = true;
-        return;
-      }
-      if (seat.state === "done") {
-        show("done", "任务完成", seat.office.name, "起身", leave);
-        return;
-      }
-      if (seat.state === "ready") {
-        show("seated", seat.office.name, seat.job.title, "开始工作", () => {
-          seat?.start();
-          change();
-        });
-        return;
-      }
-      const [first, second] = seat.job.choices;
-      show(
-        "working",
-        seat.job.title,
-        seat.state === "retry" ? seat.job.note : seat.job.prompt,
-        first!,
-        () => answer(0),
-        undefined,
-        second,
-      );
+    const here = context(p);
+    if (indoors?.upstairs || indoors?.locked) {
+      indoors.prompt();
       return;
     }
-    const here = context(p);
+    if (indoors && (!onFoot() || here?.office !== indoors.office || !!transport)) {
+      indoors.dispose();
+      indoors = undefined;
+      departing = false;
+    }
+    if (departing && onFoot() && here) {
+      welcome(here.office);
+      return;
+    }
+    if (trip?.other && !departing) {
+      attach();
+      transport?.prompt();
+      if (transport) return;
+    }
     if (trip) {
       const { path, to } = trip;
       const fix = locate(path, p),
@@ -370,12 +412,12 @@ export function commute(h: Hooks) {
       canvas.dataset.distance = String(Math.round(fix.remaining));
       heading = a.heading;
       const close = a.end < (assist ? 0.52 : 2.15) && fix.remaining < 2.15 && speed < 0.28;
-      if (!exit && to !== "yinshanhu" && onFoot() && here?.office.id === to) {
+      if (to !== "yinshanhu" && onFoot() && here?.office.id === to) {
         trip = undefined;
         arrived = to;
         delete canvas.dataset.distance;
         delete canvas.dataset.destination;
-      } else if (!exit && close) {
+      } else if (close) {
         if (to === "yinshanhu" && onFoot()) {
           off();
           arrived = to;
@@ -385,7 +427,7 @@ export function commute(h: Hooks) {
           );
           return;
         }
-      } else if (!exit) {
+      } else {
         if (!inCar()) {
           show(
             "board",
@@ -422,31 +464,6 @@ export function commute(h: Hooks) {
         return;
       }
     }
-    if (exit && onFoot()) {
-      const o = exit;
-      if (gap(p, parking(o)) < 1.25 || !here || here.office !== o) {
-        exit = walking = undefined;
-        change();
-        if (!trip && gap(p, parking(o)) < 1.25) {
-          curb = o;
-          show("back", "回到路边", "选择下一站或自由探索", "通勤路线", open);
-          return;
-        }
-        lastUpdate = -Infinity;
-        prompt(now);
-        return;
-      }
-      const [x, z] = walkingTarget(o);
-      show(
-        "exit",
-        o.name + " · 出楼",
-        metres(gap(p, parking(o))) + " 到路边",
-        walking ? "停下" : "走到车边",
-        () => walk(o),
-        Math.atan2(x - p.x, p.z - z),
-      );
-      return;
-    }
     if (curb) {
       if (onFoot() && gap(p, parking(curb)) < 1.25) {
         show("back", "回到路边", "选择下一站或自由探索", "通勤路线", open);
@@ -455,25 +472,7 @@ export function commute(h: Hooks) {
       curb = undefined;
     }
     if (here && onFoot()) {
-      const { office: o, near } = here;
-      if (near) {
-        walking = undefined;
-        show("desk", o.name, completed(o.id) ? "已完成 · 可再次体验" : "已到工位", "坐下", () =>
-          sit(o),
-        );
-        return;
-      }
-      const [x, z] = walkingTarget(o);
-      show(
-        "enter",
-        o.name,
-        Math.round(gap(p, lobby(o, 0, approach))) +
-          " m · " +
-          (here.v > 0 ? "穿过门厅" : "前方是工位"),
-        walking ? "停下" : "走向工位",
-        () => walk(o),
-        Math.atan2(x - p.x, p.z - z),
-      );
+      welcome(here.office);
       return;
     }
     if (gap(p, lake) < 18 || gap(p, portal) < 12) {
@@ -489,27 +488,9 @@ export function commute(h: Hooks) {
     delete canvas.dataset.stage;
     strip.hidden = true;
   }
-  // Route through the open centre of the glass lobby and keep the chair
-  // solid. Waypoints guide the walker; every step goes through advance().
-  function walkingTarget(o: Office) {
-    const [u, v] = relative(p, o);
-    const out = exit === o;
-    if (Math.abs(u) > 0.55 && v > 1.4 && !out) return lobby(o, 0, Math.max(1.35, v - 3.6));
-    if (Math.abs(u) > 0.55 && v < -1.4 && out) return lobby(o, 0, Math.min(-1.35, v + 2.2));
-    return out ? parking(o) : lobby(o, 0, approach);
-  }
   function tick(dt: number, forward: number, side: number, boost: boolean) {
-    if (seat) {
-      seat.move(dt);
-      if (seat.ended) {
-        seat.dispose();
-        seat = undefined;
-        delete document.documentElement.dataset.desk;
-        delete canvas.dataset.work;
-        change();
-      }
-      return true;
-    }
+    if (transport) return transport.tick(dt, forward, side, boost);
+    if (indoors && onFoot() && indoors.tick(dt, !!forward || !!side)) return true;
     if (lastMode !== canvas.dataset.travel) {
       const parked =
         lastMode === "car" && onFoot() && trip && trip.to !== "yinshanhu"
@@ -518,7 +499,7 @@ export function commute(h: Hooks) {
       pause();
       lastMode = canvas.dataset.travel;
       if (parked && gap(p, parking(parked)) < 2.5) facing = parked;
-      if (!onFoot()) exit = undefined;
+      if (!onFoot()) departing = false;
       change();
     }
     // On dismount the car is parallel to the kerb. Pan towards the real
@@ -533,30 +514,6 @@ export function commute(h: Hooks) {
         if (Math.abs(angle) < 0.01 && Math.abs(correction) < 0.01) facing = undefined;
         return true;
       }
-    }
-    if (walking && onFoot()) {
-      if (forward || side) {
-        pause();
-        return false;
-      }
-      const o = walking;
-      const [x, z] = walkingTarget(o);
-      const d = Math.hypot(x - p.x, z - p.z);
-      if (d < 0.22) {
-        walking = undefined;
-        change();
-        return true;
-      }
-      const angle = delta(Math.atan2(x - p.x, p.z - z) - p.yaw);
-      h.look(p, clamp(angle, -dt * 3.1, dt * 3.1), clamp(-0.055 - p.pitch, -dt, dt));
-      const before = [p.x, p.z] as Point;
-      if (Math.abs(angle) < 0.46) h.move(p, 1, 0, Math.min(dt * 3.64, d));
-      stopped = Math.abs(angle) < 0.46 && gap(p, before) < 0.0001 ? stopped + dt : 0;
-      if (stopped > 0.8) {
-        resetMotion();
-        h.notice("前方有障碍，请绕开后继续");
-      }
-      return true;
     }
     const before = [p.x, p.z] as Point;
     if (inCar() && trip) {
@@ -597,13 +554,6 @@ export function commute(h: Hooks) {
     speed = dt ? gap(p, before) / dt : 0;
     return driven;
   }
-  function press() {
-    if (!h.active() || strip.hidden || button.disabled || seat?.moving) return;
-    action();
-  }
-  button.onclick = press;
-  other.onclick = () => answer(1);
-  el("trip-close").onclick = leave;
   window.addEventListener(
     "keydown",
     (e) => {
@@ -612,16 +562,9 @@ export function commute(h: Hooks) {
         e.preventDefault();
         press();
       }
-      if (seat) {
-        if (e.code === "Digit1" || e.code === "Digit2") {
-          e.preventDefault();
-          answer(e.code === "Digit1" ? 0 : 1);
-        }
-        if (e.code === "Escape") {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          leave();
-        }
+      if (indoors?.key(e)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
       }
     },
     true,
@@ -631,12 +574,20 @@ export function commute(h: Hooks) {
       "click",
       (e) => {
         if (
-          seat ||
+          transport ||
+          indoors?.locked ||
+          indoors?.upstairs ||
           ((id === "car" || id === "bike" || id === "flight") && insideOffice(p) && onFoot())
         ) {
           e.preventDefault();
           e.stopImmediatePropagation();
-          h.notice(seat ? "请先起身" : "请到室外再切换移动方式");
+          h.notice(
+            transport
+              ? "请在通勤中结束导航后切换"
+              : indoors?.seated
+                ? "请先起身"
+                : "请到室外再切换移动方式",
+          );
         } else if (id !== "center") pause();
       },
       true,
@@ -655,16 +606,51 @@ export function commute(h: Hooks) {
     prompt,
     tick,
     label() {
+      if (transport?.station) return { name: transport.station, district: "苏州轨道交通 2 号线" };
+      if (indoors?.upstairs) return lookup(indoors.office.id);
       const nearby = context(p);
       if (nearby && nearby.v < 31 && onFoot()) return lookup(nearby.office.id);
     },
-    moving: () => auto || !!walking || !!facing || !!seat?.moving,
-    indoors: (x: number, z: number) => !!insideOffice({ x, z }) && selected(canvas.dataset.travel),
-    blockView: () => !!seat || !!(p.under && p.x > 5700 && p.x < 8470 && p.z > 5900 && p.z < 6620),
-    draw(camera: T.PerspectiveCamera) {
-      seat?.sit(camera);
+    moving: () => !!transport?.moving || auto || !!facing || !!indoors?.moving,
+    canSave: () => !transport?.underground && (!indoors?.locked || indoors.seated),
+    skipStreets: () => transport?.between,
+    hiddenSite: () => (indoors?.upstairs ? indoors.office.id : undefined),
+    underground: () => !!transport?.cutaway || (!!indoors && (indoors.basement || indoors.obscure)),
+    height: () =>
+      transport?.height ?? (indoors?.upstairs || indoors?.locked ? indoors.height : undefined),
+    walkable: (x: number, z: number) => indoors?.walkable(x, z),
+    async restore() {
+      const saved = p.level;
+      if (!saved) return false;
+      for (const o of Object.values(offices)) {
+        const [u, v] = relative(p, o);
+        if (Math.abs(u) > 9 || v < -18 || v > 2) continue;
+        const visit = room(o, await interiorModule());
+        if (await visit.restore(saved)) return true;
+        visit.dispose();
+        indoors = undefined;
+      }
+      delete p.level;
+      return false;
     },
+    indoors: (x: number, z: number) =>
+      !!insideOffice({ x, z }) &&
+      (selected(canvas.dataset.travel) || canvas.dataset.travel === "cycle"),
+    blockView: () =>
+      !!transport ||
+      !!indoors?.locked ||
+      !!indoors?.upstairs ||
+      !!(p.under && p.x > 5700 && p.x < 8470 && p.z > 5900 && p.z < 6620),
+    draw(camera: T.PerspectiveCamera) {
+      transport?.draw(camera);
+      indoors?.draw(camera);
+    },
+    indoorMap: () => !!indoors?.zoom && !h.aerial(),
     route(ctx: CanvasRenderingContext2D) {
+      if (indoors?.zoom && !h.aerial()) {
+        indoors.map(ctx);
+        return;
+      }
       if (!trip) return;
       ctx.save();
       ctx.beginPath();

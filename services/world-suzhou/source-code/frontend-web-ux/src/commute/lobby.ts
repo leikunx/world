@@ -1,6 +1,7 @@
 import { Display, Flags, Glass, Wood } from "../finishes";
 import { frame, type Batch } from "../mesh";
-import { desk, lobby, parking, seat, type Office } from "./offices";
+import { lobbyStations, lobby, parking, type Office } from "./offices";
+import { furnishings } from "./furniture";
 import type { Sign } from "../region/landmark";
 
 // Align the paint with the same stopping point used by the driver. In this
@@ -48,38 +49,7 @@ export function interiors(b: Batch, o: Office, detail: boolean) {
     linen = 0xeae5d8,
     alloy = 0x8d999b;
   const y = 0.106;
-  const bar = (u: number, v: number, r: number, lo: number, hi: number, c: number, top = r) => {
-    const [x, , z] = at(u, 0, v);
-    b.pole(x, lo, z, r, hi - lo, c, 10, top);
-  };
-  const light = (u: number, h: number, v: number, w: number, d: number) => {
-    box(u, h + 0.048, v, w + 0.09, 0.074, d + 0.06, coal);
-    b.surface = Display;
-    box(u, h, v, w, 0.023, d, 0xfff6d3);
-    b.surface = 0;
-  };
-  function fern(u: number, v: number, base: number, r: number) {
-    bar(u, v, 0.73 * r, base, base + 1.5 * r, 0xc7c3b7, r);
-    bar(u, v, 0.92 * r, base + 1.5 * r, base + 1.56 * r, 0x423d33);
-    for (let i = 0; i < 11; i++) {
-      const a = i * 2.399,
-        dx = Math.cos(a) * r,
-        dz = Math.sin(a) * r,
-        h = base + (3 + (i % 4) * 0.59) * r;
-      const foot = at(u, base + r * 1.51, v),
-        tip = at(u + dx * 1.53, h, v + dz * 1.53),
-        mid = at(u + dx * 0.62, h - 0.52 * r, v + dz * 0.62);
-      for (const side of [-1, 1]) {
-        const edge = at(
-          u + dx * 0.56 + dz * side * 0.35,
-          h - 1.27 * r,
-          v + dz * 0.56 - dx * side * 0.35,
-        );
-        b.tri(foot, edge, mid, 0x275539, 0x55854a, 0x739445);
-        b.tri(mid, edge, tip, 0x639853, 0x618745, 0x85a359);
-      }
-    }
-  }
+  const { bar, fern, light, deskSet } = furnishings(b, { at, box }, accent, oak);
   b.surface = Flags;
   box(0, 0.043, -7.9, 15.28, 0.124, 16.22, 0xc9c6b6);
   b.surface = 0;
@@ -166,73 +136,57 @@ export function interiors(b: Batch, o: Office, detail: boolean) {
     b.surface = 0;
     if (j % 6 === 0) bar(u, v, 0.013, 3.62, 4.6, coal);
   }
-  function chair(u: number, v: number, c: number) {
-    bar(u, v, 0.043, y + 0.1, y + 0.43, alloy);
-    for (let i = 0; i < 5; i++) {
-      const a = i * Math.PI * 0.4,
-        x = u + 0.284 * Math.cos(a),
-        z = v + 0.284 * Math.sin(a);
-      b.beam(at(u, 0.259, v), at(x, 0.198, z), 0.04, 0.041, coal);
-      bar(x, z, 0.037, y, y + 0.081, coal);
+  if (warm) {
+    // Coloured display niches and a circular garden window behind the sofa.
+    for (let j = 0; j < 4; j++) {
+      const tint = [0xcd462e, 0x72ac32, 0x0994ce, 0xe3a81e][j]!;
+      box(
+        -5.39 + (j % 2) * 1.02,
+        2.149 + Math.floor(j / 2) * 0.91,
+        -5.074,
+        0.976,
+        0.863,
+        0.127,
+        tint,
+      );
     }
-    box(u, 0.573, v, 0.548, 0.108, 0.507, c);
-    box(u, 0.899, v + 0.25, 0.494, 0.652, 0.082, coal);
-    box(u, 0.958, v + 0.201, 0.442, 0.46, 0.052, c);
-    for (const s of [-1, 1]) {
-      box(u + 0.278 * s, 0.68, v, 0.036, 0.31, 0.06, coal);
-      box(u + 0.278 * s, 0.84, v, 0.065, 0.043, 0.319, coal);
+    for (let i = 0; i < 36; i++) {
+      const a = (i * Math.PI) / 18,
+        c = ((i + 1) * Math.PI) / 18;
+      const edge = (t: number) =>
+        at(4.85 + 1.365 * Math.cos(t), 2.203 + 1.365 * Math.sin(t), -4.893);
+      b.beam(edge(a), edge(c), 0.149, 0.134, oak);
+    }
+  } else if (garden) {
+    for (let j = 0; j < 3; j++) {
+      const u = 3.788 + j * 1.1,
+        h = 2.214 + j * 0.421;
+      bar(u, -3.914, 0.019, h, 4.55, alloy);
+      b.surface = Glass;
+      box(u, h, -3.914, 0.858, 0.585, 0.77, accent);
+      b.surface = Display;
+      box(u, h - 0.312, -3.914, 0.849, 0.054, 0.762, 0xef953f);
+      b.surface = 0;
+    }
+  } else {
+    for (let j = 0; j < 9; j++) {
+      b.surface = Display;
+      box(
+        -6.145 + j * 0.388,
+        3.418,
+        -3.931,
+        0.379,
+        0.778,
+        0.132,
+        [0xdf982d, 0xddbe28, 0x9fb639, 0x429552, 0x029c70, 0x059489, 0x088eb1, 0x1389c1, 0x3073ab][
+          j
+        ]!,
+      );
+      b.surface = 0;
+      bar(-6.145 + j * 0.388, -3.931, 0.014, 3.792, 4.581, alloy);
     }
   }
-  function deskSet(u: number, v: number, main = false) {
-    const w = main ? 2 : 1.78;
-    for (const s of [-1, 1]) {
-      box(u + s * (w / 2 - 0.212), 0.463, v, 0.064, 0.72, 0.54, 0x6a706e);
-      box(u + s * (w / 2 - 0.212), 0.142, v, 0.116, 0.071, 0.77, alloy);
-    }
-    b.surface = Wood;
-    box(u, 0.838, v, w, 0.069, 0.934, oak);
-    b.surface = 0;
-    box(u, 0.877, v + 0.18, w * 0.72, 0.009, 0.46, coal);
-    box(u, 0.897, v - 0.208, 0.33, 0.032, 0.21, 0x353c40);
-    box(u, 1.11, v - 0.287, 0.073, 0.45, 0.061, 0x464d52);
-    box(u, 1.29, v - 0.202, 0.976, 0.582, 0.081, 0x161e24);
-    b.surface = Display;
-    box(u, 1.298, v - 0.158, 0.926, 0.508, 0.011, main ? 0x112939 : 0x244059);
-    b.surface = 0;
-    if (!main) {
-      for (let j = 0; j < 6; j++)
-        box(
-          u - 0.21 + (j % 3) * 0.05,
-          1.46 - 0.05 * j,
-          v - 0.145,
-          0.31 + (j % 2) * 0.13,
-          0.018,
-          0.008,
-          j % 2 ? 0x95bad1 : 0xe8a957,
-        );
-    }
-    box(u, 0.911, v + 0.192, 0.51, 0.046, 0.17, 0x162028);
-    if (main)
-      for (let j = 0; j < 5; j++) {
-        for (let i = 0; i < 15; i++)
-          box(
-            u - 0.232 + i * 0.033,
-            0.94,
-            v + 0.132 + j * 0.029,
-            0.029,
-            0.014,
-            0.023,
-            i === 14 ? accent : 0x53606c,
-          );
-      }
-    box(u + 0.41, 0.911, v + 0.193, 0.079, 0.053, 0.127, linen);
-    bar(u - 0.646, v + 0.14, 0.061, 0.877, 1.008, linen);
-    bar(u - 0.646, v + 0.14, 0.052, 1.008, 1.012, 0x543927);
-    fern(u + 0.753, v - 0.226, 0.875, 0.078);
-    chair(u, main ? seat : v + 1.06, main ? accent : 0x41505a);
-  }
-  for (const s of [-1, 1]) for (const x of [4, 5.86]) deskSet(s * x, -11.94);
-  deskSet(0, desk, true);
+  for (const s of lobbyStations) deskSet(s);
 }
 
 export function lobbySigns(o: Office): Sign[] {
@@ -250,6 +204,14 @@ export function lobbySigns(o: Office): Sign[] {
       brand: true,
       color: "#273e45",
     },
+    ...lobbyStations.map((s) => ({
+      at: at(s.u + 0.706, 1.482, s.v - 0.133),
+      angle: o.angle,
+      w: 0.281,
+      h: 0.119,
+      title: s.id,
+      color: "#1e5160",
+    })),
     { at: at(0, 4.188, 0.195), angle: o.angle, w: 3.24, h: 0.9, title: o.name, color: "#1e353e" },
     {
       at: at(0, 2.65, -15.731),
@@ -265,7 +227,8 @@ export function lobbySigns(o: Office): Sign[] {
       angle: o.angle,
       w: 2.13,
       h: 0.54,
-      title: "欢迎来苏州",
+      title:
+        o.id === "ms-25" ? "1F 金色迎宾厅" : o.id === "ms-26" ? "1F 园景接待厅" : "1F 西庭会客厅",
       color: "#23495a",
     },
   ];

@@ -1,0 +1,107 @@
+import { expect, test } from "bun:test";
+import { Batch } from "../src/mesh";
+import { advance } from "../src/region/navigation";
+import { aisle, threshold } from "../src/commute/aisle";
+import {
+  levels,
+  levelAt,
+  clearRoom,
+  nearSeat,
+  chairPoint,
+  commonView,
+} from "../src/commute/levels";
+import { ids, offices, liftDoor, lobby, relative } from "../src/commute/offices";
+import { furniturePlan } from "../src/commute/floor-art";
+import { assignment } from "../src/commute/jobs";
+import type { Point } from "../src/geography";
+
+test("27 distinct common areas have a shared lift, five marked seats and usable content", () => {
+  const names = new Set<string>(),
+    themes = new Set<string>(),
+    signatures = new Set<string>();
+  for (const id of ids) {
+    const floors = levels(id);
+    expect(floors.length).toBe(9);
+    expect(floors.map((l) => l.floor)).toEqual(
+      id === "ms-25"
+        ? [1, 2, 3, 4, 5, 6, 7, 8, 9]
+        : id === "ms-26"
+          ? [-2, -1, 1, 2, 3, 4, 5, 6, 7]
+          : [-1, 1, 2, 3, 4, 5, 6, 7, 8],
+    );
+    let previous = -Infinity;
+    for (const l of floors) {
+      expect(l.height).toBeGreaterThan(previous);
+      previous = l.height;
+      names.add(l.name);
+      themes.add(l.bay);
+      expect(levelAt(id, l.floor)).toBe(l);
+      expect(clearRoom(l, ...liftDoor)).toBe(true);
+      expect(l.stations.map((s) => s.id).sort()).toEqual(["A", "B", "C", "D", "E"]);
+      if (l.floor !== 1) {
+        const batch = new Batch(),
+          signs = furniturePlan(batch, l);
+        expect(signs.some((s) => s.title.includes(l.name))).toBe(true);
+        for (const s of l.stations) expect(signs.some((t) => t.title === s.id)).toBe(true);
+        expect(batch.count).toBeGreaterThan(1000);
+        expect(batch.count).toBeLessThan(60000);
+        signatures.add(JSON.stringify(l.stations));
+      }
+      const jobs = new Set<string>();
+      for (const s of l.stations) {
+        expect(nearSeat(l, chairPoint(s))).toBe(s);
+        expect(clearRoom(l, s.u, s.seat)).toBe(false);
+        expect(clearRoom(l, s.u, s.v)).toBe(false);
+        const { job, values } = assignment(l, s);
+        expect(job.choices.length).toBe(2);
+        expect(job.choices[job.answer]).toBeTruthy();
+        expect(job.choices[0]).not.toBe(job.choices[1]);
+        if (s.id === "E")
+          expect(job.choices[job.answer]).toBe(9 + values.indexOf(Math.max(...values)) + " 时");
+        jobs.add(job.title);
+      }
+      expect(jobs.size).toBe(5);
+    }
+    expect(levelAt(id, 0)).toBeUndefined();
+    expect(levelAt(id, 10)).toBeUndefined();
+  }
+  expect(names.size).toBe(27);
+  expect(themes.size).toBeGreaterThanOrEqual(12);
+  expect(signatures.size).toBeGreaterThan(18);
+});
+
+for (const id of ids)
+  test(
+    id + " walks every ordered pair of seats, lift, common area and main aisle on each floor",
+    () => {
+      const office = offices[id];
+      for (const level of levels(id)) {
+        const { stop } = commonView(level);
+        expect(nearSeat(level, stop)).toBeUndefined();
+        const points = [threshold, liftDoor, stop, ...level.stations.map(chairPoint)];
+        const floor = {
+          grade: () => level.height,
+          walkable: (x: number, z: number) => clearRoom(level, ...relative({ x, z }, office)),
+        };
+        for (const start of points)
+          for (const end of points) {
+            if (start === end) continue;
+            const path = aisle(level, start, end);
+            expect(path.at(-1)).toEqual(end);
+            const [x, z] = lobby(office, ...start);
+            const pose = { x, z, yaw: 0, pitch: 0 };
+            for (const q of path) {
+              const [a, b]: Point = lobby(office, ...q);
+              pose.yaw = Math.atan2(a - pose.x, pose.z - b);
+              advance(floor, pose, 1, 0, Math.hypot(a - pose.x, b - pose.z));
+              const actual = relative(pose, office);
+              expect(
+                Math.hypot(q[0] - actual[0], q[1] - actual[1]),
+                level.label + " → " + q.join(","),
+              ).toBeLessThan(0.01);
+            }
+          }
+      }
+    },
+    20000,
+  );

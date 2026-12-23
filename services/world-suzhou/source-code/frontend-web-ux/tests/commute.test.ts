@@ -42,6 +42,11 @@ import {
   lakeReturn,
   type Destination,
 } from "../src/commute/routes";
+import { cyclePlan } from "../src/commute/cycle-route";
+import { transitPlan } from "../src/commute/metro-route";
+import { follow, placeAt } from "../src/commute/alternative";
+import { look } from "../src/walking";
+import type { Path } from "../src/commute/routes";
 import { estate } from "../src/commute/residences";
 import { lookup } from "../src/region/stops";
 
@@ -246,3 +251,94 @@ for (const id of ids)
       expect(world.walkable(p.x, p.z)).toBe(true);
     },
   );
+
+function followStreet(path: Path, cycle: boolean) {
+  const [x, z] = path.legs[0]!.a;
+  const p: Pose = { x, z, yaw: 2.98, pitch: 0.01 };
+  const player = {
+    p,
+    look,
+    move: (pos: Pose, f: number, s: number, d: number) => advance(world, pos, f, s, d),
+  };
+  let speed = 0,
+    maxOffset = 0,
+    stalled = 0,
+    steepest = 0;
+  for (let i = 0; i < 55000; i++) {
+    const prev = world.grade(p.x, p.z, p.under);
+    const step = follow(player, path, 1 / 30, speed, cycle ? 7.4 : 3.86, cycle);
+    speed = step.speed;
+    maxOffset = Math.max(maxOffset, step.offset);
+    if (step.close) {
+      expect(maxOffset).toBeLessThan(0.61);
+      expect(step.end).toBeLessThan(0.32);
+      expect(steepest).toBeLessThan(0.18);
+      expect(world.walkable(p.x, p.z, p.under)).toBe(true);
+      return;
+    }
+    steepest = Math.max(steepest, Math.abs(world.grade(p.x, p.z, p.under) - prev));
+    stalled = step.distance < 0.0001 ? stalled + 1 : 0;
+    if (stalled > 134 || step.offset > 1) break;
+  }
+  throw Error("Street connector blocked at " + JSON.stringify(p));
+}
+
+const endpoints: Destination[] = ["yinshanhu", ...ids];
+for (const from of endpoints)
+  test(
+    from + " can cycle both ways and walk every Line 2 connector using normal collisions",
+    () => {
+      for (const to of endpoints) {
+        if (to === from) continue;
+        const bike = itinerary(cyclePlan(to, from));
+        expect(bike.legs.some((l) => l.label.includes("隧道"))).toBe(false);
+        if (to === "yinshanhu" || from === "yinshanhu") {
+          const direction = to === "yinshanhu" ? "北侧" : "南侧";
+          expect(bike.legs.some((l) => l.label.includes(direction + "慢行桥"))).toBe(true);
+          expect(bike.total).toBeGreaterThan(5500);
+        }
+        followStreet(bike, true);
+        const m = transitPlan(to, from);
+        followStreet(m.access, false);
+        if (m.rail) {
+          followStreet(m.egress, false);
+          expect(m.access.goal).toEqual(m.platforms[0]!.gate!);
+          expect(m.egress.legs[0]!.a).toEqual(m.platforms.at(-1)!.gate!);
+          for (const s of m.platforms) {
+            const point = placeAt(m.rail, s.distance);
+            expect(point.x).toBeCloseTo(s.at[0], 4);
+            expect(point.z).toBeCloseTo(s.at[1], 4);
+          }
+          if (from === "yinshanhu" || to === "yinshanhu") {
+            const stops: (typeof m.platforms)[number]["name"][] = [
+              "尹山湖",
+              "独墅湖南",
+              "独墅湖邻里中心",
+            ];
+            if (from !== "zhongmeng" && to !== "zhongmeng") stops.push("月亮湾");
+            expect(m.platforms.map((s) => s.name)).toEqual(
+              from === "yinshanhu" ? stops : stops.reverse(),
+            );
+          }
+        } else {
+          expect([from, to].sort()).toEqual(["ms-25", "ms-26"]);
+          expect(m.path.total).toBeLessThan(150);
+        }
+      }
+    },
+    30000,
+  );
+
+test("the internal joint of the westbound Guoxin East Road bridge retains its continuous slope", () => {
+  const p: Pose = { x: 6675.5, z: 7194.25, yaw: 0, pitch: 0 };
+  for (const [x, z] of [
+    [6656.75, 7192],
+    [6637.75, 7191.75],
+  ] as Point[]) {
+    const d = Math.hypot(x - p.x, z - p.z);
+    p.yaw = Math.atan2(x - p.x, p.z - z);
+    advance(world, p, 1, 0, d);
+    expect(p.x).toBeCloseTo(x, 4);
+    expect(p.z).toBeCloseTo(z, 4);
+  }
+});

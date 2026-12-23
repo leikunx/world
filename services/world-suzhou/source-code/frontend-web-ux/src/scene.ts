@@ -54,10 +54,16 @@ export async function play(
   const local = (x: number, z: number) => inTown({ x, z });
   const floor = {
     grade(x: number, z: number, under?: boolean) {
+      if (journey) {
+        const y = journey.height();
+        if (y !== undefined) return y;
+      }
       return local(x, z) ? grade(x, z) : (region?.grade(x, z, under) ?? 0);
     },
     walkable(x: number, z: number, under?: boolean) {
       if (journey?.indoors(x, z)) return false;
+      const interior = journey?.walkable(x, z);
+      if (interior !== undefined) return interior;
       return local(x, z) ? !!town && walkable(x, z) : (region?.walkable(x, z, under) ?? false);
     },
   };
@@ -82,7 +88,7 @@ export async function play(
   const paint = chart.extra;
   chart.extra = (ctx, x, z) => {
     if (local(x, z)) paint(ctx, x, z);
-    else region?.nearby(ctx, x, z);
+    else if (!journey?.indoorMap()) region?.nearby(ctx, x, z);
     journey?.route(ctx);
   };
   function install(next: Arrival) {
@@ -192,7 +198,7 @@ export async function play(
     if (point) return { x: point[0], z: point[1], yaw: destination.yaw, pitch: destination.pitch };
   }
   install(landing);
-  let first = resolve(p, landing);
+  let first = p.level ? p : resolve(p, landing);
   if (!first) {
     first = poseOf(places[0]!);
     install(await arrive(first));
@@ -229,9 +235,13 @@ export async function play(
           canvas,
           p,
           scene,
+          material: light.material,
           active: ui.active,
           aerial: () => view.aerial,
           reset: hud.reset,
+          release: hud.arrive,
+          ground: (x, z, under) => region?.grade(x, z, under) ?? 0,
+          loaded: (x, z) => region?.loaded(x, z) ?? false,
           drive: hud.drive,
           look,
           move: route.move,
@@ -247,6 +257,14 @@ export async function play(
         throw error;
       });
     return fetching;
+  }
+  if (p.level && !(await (await enable()).restore())) {
+    delete p.level;
+    const fallback = resolve(p, landing) ?? poseOf(places[0]!);
+    if (inTown(fallback) && !town) install(await arrive(fallback));
+    Object.assign(p, fallback);
+    switchView();
+    ui.notice("该楼层位置不可用，已回到可步行区域");
   }
   const commute = document.getElementById("commute")!;
   commute.onclick = () => {
@@ -315,8 +333,10 @@ export async function play(
     if (scene.fog instanceof T.FogExp2)
       scene.fog.density = old ? (above() ? 0.0072 : 0.0096) : 0.00152;
     clock.value = time;
+    if (!old) chart.scale = journey?.indoorMap() ? 7.95 : 0.8;
     hud.draw(clock.value, settled);
     journey?.draw(camera);
+    if (!old) region?.interior(journey?.hiddenSite(), journey?.underground());
     needle.style.transform =
       "rotate(" + ((view.aerial ? view.yaw : -p.yaw) * 180) / Math.PI + "deg)";
     if (old) town!.draw(view.aerial, dirty);
@@ -343,7 +363,7 @@ export async function play(
     switchView();
     const current = performance.now();
     if (old) town!.update(current, !moving);
-    else region!.update(p, current);
+    else if (!journey?.skipStreets()) region!.update(p, current);
     approach(current);
     if (!moved() && !dirty && !ride && !(wasMoving && !moving)) return moving;
     const publish = !moving || dirty || now - saveTime > 92;
@@ -369,6 +389,7 @@ export async function play(
     if (!destination) throw Error("请在陆地或桥面上选择位置");
     if (next.kind === "region") install(next);
     delete p.under;
+    delete p.level;
     Object.assign(p, destination);
     journey?.off();
     hud.arrive();
@@ -382,7 +403,7 @@ export async function play(
   }
   function toggle() {
     if (!view.aerial && journey?.blockView()) {
-      ui.notice("请先离开工位或驶出隧道");
+      ui.notice("请先回到室外地面");
       return;
     }
     journey?.pause();
@@ -399,8 +420,9 @@ export async function play(
       journey?.pause();
       hud.reset();
     },
-    canSave: hud.canSave,
-    regionalGround: (at: Pose) => !!region?.walkable(at.x, at.z, at.under),
+    canSave: () => hud.canSave() && (journey?.canSave() ?? true),
+    regionalGround: (at: Pose) =>
+      journey?.walkable(at.x, at.z) ?? !!region?.walkable(at.x, at.z, at.under),
     toggle,
     aerial: () => view.aerial,
     visit,

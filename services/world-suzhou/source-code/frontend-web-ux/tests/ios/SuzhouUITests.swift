@@ -22,6 +22,15 @@ final class SuzhouUITests: XCTestCase {
             XCTAssertTrue(item.waitForExistence(timeout: 20), name)
             return item
         }
+        func choice(_ word: String) -> XCUIElement {
+            // WebKit exposes aria-pressed buttons as switches on iOS.
+            let query = NSPredicate(format: "label CONTAINS %@", word)
+            let toggle = web.switches.matching(query).firstMatch
+            if toggle.waitForExistence(timeout: 2) { return toggle }
+            let item = web.buttons.matching(query).firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 15), word)
+            return item
+        }
         func arrive(_ name: String) {
             XCTAssertTrue(web.buttons["关闭游览图"].firstMatch.waitForNonExistence(timeout: 10))
             XCTAssertTrue(web.staticTexts[name].firstMatch.waitForExistence(timeout: 15), name)
@@ -69,6 +78,50 @@ final class SuzhouUITests: XCTestCase {
         button("起身").tap()
         XCTAssertTrue(button("走到车边").isHittable)
         shot("00e Return to the lobby")
+        button("楼层工位").tap()
+        choice("叠院绿岛").tap()
+        shot("00f Floor directory")
+        choice("建筑档案").tap()
+        XCTAssertTrue(seat.waitForExistence(timeout: 55))
+        seat.tap()
+        let loaded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: button("开始工作"))
+        XCTAssertEqual(XCTWaiter.wait(for: [loaded], timeout: 10), .completed)
+        choice("笔记").tap()
+        XCTAssertTrue(button("返回任务").isHittable)
+        shot("00g Third floor notes")
+        choice("日程").tap()
+        choice("客流").tap()
+        shot("00h Third floor chart")
+        button("起身").tap()
+        XCTAssertTrue(seat.waitForExistence(timeout: 12))
+        button("楼层工位").tap()
+        button("走到楼外").tap()
+        XCTAssertTrue(web.buttons["通勤路线"].firstMatch.waitForExistence(timeout: 53))
+
+        openWalk("?place=yinshanhu&prefetch=0")
+        arrive("尹山湖畔")
+        button("通勤").tap()
+        choice("骑单车").tap()
+        choice("微软中盟").tap()
+        button("骑单车").tap()
+        button("领骑").tap()
+        button("快进").tap()
+        XCTAssertTrue(button("4×").isHittable)
+        shot("00i Pedal bicycle")
+        button("通勤").tap()
+        button("结束导航").tap()
+
+        openWalk("?at=5810.44,7219.35&prefetch=0")
+        XCTAssertTrue(button("通勤").isHittable)
+        button("通勤").tap()
+        choice("坐地铁").tap()
+        choice("微软 26 栋").tap()
+        button("进站").tap()
+        button("快进").tap()
+        button("4×").tap()
+        button("上车").tap()
+        XCTAssertTrue(web.staticTexts.matching(NSPredicate(format: "label CONTAINS '下一站'")).firstMatch.waitForExistence(timeout: 25))
+        shot("00j Line 2 train")
 
         openWalk("?place=canal&prefetch=0")
         XCTAssertTrue(web.staticTexts["平江历史街区"].firstMatch.waitForExistence(timeout: 20))

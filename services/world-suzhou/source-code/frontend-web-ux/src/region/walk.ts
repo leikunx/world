@@ -156,7 +156,19 @@ export function landscape({ scene, canvas, clock, stone, notice, invalidate, ret
     if (name) return { name, district };
     return { name: district, district: "苏州漫游" };
   }
+  let cutaway: string | undefined;
+  function interior(id?: string, underground = false) {
+    if (cutaway && cutaway !== id) {
+      const prior = landmarks.get(cutaway);
+      if (prior) prior.visible = true;
+    }
+    cutaway = id;
+    const shell = id && landmarks.get(id);
+    if (shell) shell.visible = false;
+    root.visible = !underground;
+  }
   return {
+    interior,
     install,
     update,
     populate,

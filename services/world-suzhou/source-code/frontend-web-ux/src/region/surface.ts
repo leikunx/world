@@ -38,7 +38,7 @@ export function roadLevel(way: Way) {
   return way.kind < 20 ? 0.038 : way.kind === 26 ? 0.092 : 0.058 + (way.kind - 20) * 0.007;
 }
 
-export type Link = { a: Point; b: Point; start: number; length: number; way: Way };
+export type Link = { a: Point; b: Point; start: number; length: number; way: Way; index: number };
 export function links(way: Way) {
   const out: Link[] = [];
   let start = way.start;
@@ -46,7 +46,7 @@ export function links(way: Way) {
     const a = way.path[i - 1]!,
       b = way.path[i]!;
     const length = Math.hypot(a[0] - b[0], a[1] - b[1]);
-    if (length) out.push({ a, b, length, way, start });
+    if (length) out.push({ a, b, length, way, start, index: i });
     start += length;
   }
   return out;
@@ -59,6 +59,18 @@ function onSegment(edge: Link, x: number, z: number) {
     0,
     1,
   );
+  // A ramp crossing a survey vertex does not have a flat disk at the
+  // vertex elevation. Only keep the round joint where neither connecting
+  // segment has a closer projection (the outside corner of a bend).
+  if (edge.way.span && (t === 0 || t === 1)) {
+    const joint = t === 0 ? a : b;
+    const neighbor = edge.way.path[edge.index + (t === 0 ? -2 : 1)];
+    if (
+      neighbor &&
+      (x - joint[0]) * (neighbor[0] - joint[0]) + (z - joint[1]) * (neighbor[1] - joint[1]) > 0
+    )
+      return;
+  }
   const distance = Math.hypot(x - a[0] - t * (b[0] - a[0]), z - a[1] - t * (b[1] - a[1]));
   return { distance, along: edge.start + t * length };
 }
@@ -165,7 +177,9 @@ export class Surface {
       name = "";
     for (const edge of bin.paths) {
       const { way } = edge;
-      const { distance, along } = onSegment(edge, x, z);
+      const projected = onSegment(edge, x, z);
+      if (!projected) continue;
+      const { distance, along } = projected;
       const side = way.width / 2 - distance;
       if (side < 0) continue;
       if (way.kind < 20) {

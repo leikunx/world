@@ -1,7 +1,14 @@
 import canal from "../../../data/survey/canal.json" with { type: "json" };
 export type Point = [number, number];
 export type Vec = [number, number, number];
-export type Pose = { x: number; z: number; yaw: number; pitch: number; under?: true };
+export type Pose = {
+  x: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+  under?: true;
+  level?: number;
+};
 export type Lot = {
   x: number;
   z: number;

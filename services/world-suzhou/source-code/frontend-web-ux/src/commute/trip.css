@@ -107,12 +107,6 @@
 #directions #trip-other {
   background: #e1f2fe;
 }
-#directions #trip-close {
-  color: white;
-  font-size: 21px;
-  padding: 0;
-  background: #ffffff1b;
-}
 #directions[data-stage="drive"] #trip-info {
   width: 205px;
 }
@@ -236,5 +230,59 @@ html:has(#directions:not([hidden])) #nearby {
   html:not([data-desk]) #directions {
     left: calc(50% - 28px);
     max-width: calc(100% - var(--start) - var(--end) - 264px);
+  }
+}
+
+#trip-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 14px 0 9px;
+  padding: 4px;
+  background: #e0e9e2;
+  border-radius: 14px;
+}
+#trip-modes button {
+  min-height: 40px;
+  justify-content: center;
+  border-radius: 10px;
+  font-size: 14px;
+  padding-inline: 4px;
+  color: #2c5753;
+  background: transparent;
+}
+#trip-modes button[aria-pressed="true"] {
+  color: white;
+  background: #14534e;
+  box-shadow: 0 2px 5px #072b2833;
+}
+html[data-transport] :is(#car, #bike, #flight, #aerial, #center),
+html[data-riding="metro"] :is(#rides, #keys, #stick, #commute) {
+  display: none;
+}
+html[data-transport] #rides {
+  grid-template-columns: 1fr;
+}
+html[data-riding="metro"] #directions {
+  top: auto;
+  bottom: var(--bottom);
+  max-width: calc(100vw - var(--start) - var(--end));
+  left: 50%;
+}
+#directions[data-stage^="metro-"] #trip-info,
+#directions[data-stage="cycle"] #trip-info {
+  min-width: 0;
+  width: 190px;
+}
+@media (max-width: 420px) {
+  #trip-options button {
+    padding-inline: 10px;
+  }
+  #trip-options span {
+    font-size: 12px;
+  }
+  #directions[data-stage^="metro-"] button,
+  #directions[data-stage="cycle"] button {
+    padding-inline: 8px;
   }
 }

@@ -164,3 +164,33 @@ test("six-district progress requires a verified landing, survives underpasses an
     expect(loaded.pose).toEqual(canal);
   }
 });
+
+test("walkable office floors round-trip but malformed and mixed underground records are protected", () => {
+  const position = { region: 1, x: 9636, z: 5439, pitch: -0.16, yaw: -0.345, level: -2 };
+  const data = memory(JSON.stringify(position)),
+    s = resume("", () => data);
+  expect(s.pose.level).toBe(-2);
+  s.pose.level = 7;
+  expect(s.write(() => true)).toBe(true);
+  expect(resume("", () => data).pose.level).toBe(7);
+  for (const invalid of [
+    { level: 0 },
+    { level: 1 },
+    { level: 10 },
+    { level: -3 },
+    { level: 2.5 },
+    { level: "5" },
+    { under: true },
+    { x: 0 },
+    { z: 2830 },
+  ]) {
+    const raw = JSON.stringify({ ...position, ...invalid });
+    const previous = memory(raw),
+      session = resume("", () => previous);
+    expect(session.pose.level).toBeUndefined();
+    expect(session.warning).toBe(true);
+    session.pose.yaw += 0.18;
+    expect(session.write(() => true)).toBe(false);
+    expect(previous.raw).toBe(raw);
+  }
+});

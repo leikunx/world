@@ -35,10 +35,22 @@ function encode(pose: Pose) {
 function parse(input: unknown): Pose | undefined {
   if (valid(input)) return input;
   if (!input || typeof input !== "object" || Array.isArray(input)) return;
-  const { region, under, ...rest } = input as Record<string, unknown>;
+  const { region, under, level, ...rest } = input as Record<string, unknown>;
   if (
     region !== 1 ||
     (under !== undefined && under !== true) ||
+    (level !== undefined &&
+      (under !== undefined ||
+        typeof level !== "number" ||
+        !Number.isInteger(level) ||
+        level < -2 ||
+        level === 0 ||
+        level === 1 ||
+        level > 9 ||
+        Number(rest.x) < 9260 ||
+        Number(rest.x) > 9810 ||
+        Number(rest.z) < 5300 ||
+        Number(rest.z) > 7100)) ||
     Object.keys(rest).length !== 4 ||
     !fields.every((k) => Number.isFinite(rest[k]))
   )
@@ -52,6 +64,7 @@ function parse(input: unknown): Pose | undefined {
   )
     return;
   if (under) pose.under = true;
+  if (typeof level === "number") pose.level = level;
   return pose;
 }
 

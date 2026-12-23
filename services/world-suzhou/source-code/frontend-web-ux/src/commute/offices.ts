@@ -70,19 +70,48 @@ export function rect(o: Office, x: number, z: number, w: number, d: number): Poi
   ];
 }
 export type Block = [u: number, v: number, w: number, d: number];
-export function obstruction(o: Office): Point[][] {
-  const blocks: Block[] = [
+export function lobbyBlocks(): Block[] {
+  return [
     [-4.65, -3.72, 3.5, 1.1],
     [4.93, -3.9, 3.35, 1.38],
     [-6.45, -1.22, 0.85, 0.85],
     [6.45, -1.22, 0.85, 0.85],
-    [0, desk, 2, 0.94],
-    [0, seat, 0.72, 0.73],
+    liftBlock,
+    ...lobbyStations.flatMap(stationBlocks),
     ...[-1, 1].flatMap((s): Block[] => [
-      [s * 4.98, -11.55, 3.72, 2.76],
+      [s * 2.68, -5.93, 0.23, 0.29],
+      [s * 2.68, -13.66, 0.23, 0.29],
       [s * 5.72, -8.12, 1.58, 1.02],
       [s * 2.6, 4.3, 0.35, 0.35],
     ]),
   ];
-  return blocks.map(([x, z, w, d]) => rect(o, o.door + x, o.front + z, w, d));
+}
+export function obstruction(o: Office): Point[][] {
+  return lobbyBlocks().map(([x, z, w, d]) => rect(o, o.door + x, o.front + z, w, d));
+}
+
+export type Station = {
+  id: "A" | "B" | "C" | "D" | "E";
+  u: number;
+  v: number;
+  seat: number;
+  approach: number;
+};
+export const liftDoor: Point = [4.07, -6.09];
+export const liftBlock: Block = [6.23, liftDoor[1], 2.14, 2.5];
+export function station(id: Station["id"], u: number, v: number): Station {
+  return { id, u, v, seat: v + 1.12, approach: v + 2.29 };
+}
+export const lobbyStations: Station[] = [
+  station("A", 0, desk),
+  station("B", -4, -11.94),
+  station("C", -5.96, -11.94),
+  station("D", 4, -11.94),
+  station("E", 5.96, -11.94),
+];
+export function stationBlocks(s: Station): Block[] {
+  return [
+    [s.u, s.v, s.id === "A" ? 2 : 1.82, 0.94],
+    [s.u, s.seat, 0.72, 0.73],
+  ];
 }

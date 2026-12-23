@@ -3,7 +3,7 @@ import { line } from "./crossing";
 import { offices, parking, point, type OfficeId } from "./offices";
 
 export type Destination = OfficeId | "yinshanhu";
-type Segment = [string, Point[]];
+export type Segment = [string, Point[]];
 // The survey traces are road axes. Follow the right-hand side in each
 // direction and the actual opposing carriageways of Xinping and Ruoshui.
 // Only the low-speed, unmarked service roads at the offices are reversible.
@@ -80,7 +80,7 @@ const fromLake: Segment[] = [
     ],
   ],
 ];
-const parkRoad: Segment = [
+export const parkRoad: Segment = [
   "创意产业园",
   [
     [9183.6, 5555.67],
@@ -91,7 +91,7 @@ const parkRoad: Segment = [
     [9493.5, 5520.1],
   ],
 ];
-const north: Segment[] = [
+export const north: Segment[] = [
   [
     "新平街 · 向北",
     [
@@ -108,7 +108,7 @@ const north: Segment[] = [
   parkRoad,
 ];
 // The two return branches meet Chuangyuan Road at its westbound lanes.
-const northReturn: Segment = [
+export const northReturn: Segment = [
   "新平街 · 向南",
   [
     [9179.4, 5555.78],
@@ -122,11 +122,11 @@ const northReturn: Segment = [
     [9095.8, 5780.7],
   ],
 ];
-const westGate: Segment = [
+export const westGate: Segment = [
   "中盟西门",
   [point(offices.zhongmeng, -47, 78), point(offices.zhongmeng, -47, 61)],
 ];
-const south: Segment[] = [
+export const south: Segment[] = [
   [
     "新平街 · 向南",
     [
@@ -209,10 +209,10 @@ const westTurn: Segment = [
   ],
 ];
 const campus: Point[] = [parking(offices["ms-25"]), [9571.4, 5491.8], parking(offices["ms-26"])];
-function reverse([label, points]: Segment): Segment {
+export function reverse([label, points]: Segment): Segment {
   return [label.split(" · ")[0]!, points.slice().reverse()];
 }
-function driveway(id: OfficeId): Segment {
+export function driveway(id: OfficeId): Segment {
   const points: Point[] =
     id === "zhongmeng" ? [parking(offices.zhongmeng)] : id === "ms-26" ? campus : [campus[0]!];
   return [offices[id].name + " · 停车", points];
