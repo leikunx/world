@@ -15,12 +15,14 @@ export const canWarm = () =>
 // overtake queued visual refinements. Speculation gets one idle slot.
 type Priority = "high" | "auto" | "low";
 const rank = { high: 2, auto: 1, low: 0 };
-// WebKit with ephemeral storage can fetch a binary twice for preload + fetch.
-// Adopt the HTML entry's real promises, including any unfinished downloads.
-type Downloads = Map<string, Promise<ArrayBuffer>>;
-const page = window as Window & { njuOpening?: Downloads };
-const requests: Downloads = page.njuOpening ?? new Map();
+// The HTML starts critical downloads before the module graph. Adopt each
+// response once, including the controller so a stalled body can be stopped.
+type Opening = { response: Promise<Response | null>; controller: AbortController };
+const page = window as Window & { njuOpening?: Map<string, Opening> };
+const initial = page.njuOpening ?? new Map<string, Opening>();
 delete page.njuOpening;
+type Part = Uint8Array<ArrayBuffer>[];
+const requests = new Map<string, Promise<Part>>();
 let active = 0;
 let disconnected = false;
 // A district can leave the view while waiting behind a large texture.
@@ -66,13 +68,65 @@ function promote(url: string, priority: Priority) {
 export function prioritize(name: string) {
   for (const url of assets[name]) promote(url, "high");
 }
+// Apply the deadline to inactivity, not to total transfer time. A slow body
+// can keep making progress indefinitely. A stalled part must release its slot.
+async function download(url: string, priority: Priority, retry: boolean) {
+  const opening = initial.get(url);
+  initial.delete(url);
+  const controller = opening?.controller ?? new AbortController();
+  const { signal } = controller;
+  let timer = 0;
+  const progress = () => {
+    clearTimeout(timer);
+    timer = window.setTimeout(() => controller.abort(), 30_000);
+  };
+  progress();
+  try {
+    const response = await (opening?.response ??
+      fetch(url, { priority, signal, cache: retry ? "reload" : undefined }));
+    if (!response) throw new TypeError("Opening request interrupted");
+    if (!response.ok) throw Error("Resource failed " + response.status + " " + url);
+    if (!response.body) throw new TypeError("Missing resource body");
+    const expected = response.headers.get("Content-Encoding")
+      ? 0
+      : Number(response.headers.get("Content-Length"));
+    if (!Number.isInteger(expected) || expected < 0 || expected >= 100_000)
+      throw Error("Invalid resource length " + url);
+    const chunks: Part = [];
+    const reader = response.body.getReader();
+    let offset = 0;
+    try {
+      progress();
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (!value.byteLength) continue;
+        offset += value.byteLength;
+        if (offset >= 100_000 || (expected && offset > expected))
+          throw Error("Oversized resource " + url);
+        chunks.push(value);
+        progress();
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    if (!offset || (expected && offset !== expected)) throw new TypeError("Incomplete resource");
+    return chunks;
+  } catch (error) {
+    if (signal.aborted) throw new TypeError("Resource stalled " + url);
+    controller.abort();
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 function part(url: string, priority: Priority, needed?: () => boolean) {
   const pending = requests.get(url);
   if (pending) {
     if (priority !== "low") promote(url, priority);
     return pending;
   }
-  const promise = new Promise<ArrayBuffer>((resolve, reject) => {
+  const promise = new Promise<Part>((resolve, reject) => {
     let interrupted = false;
     const job: Job = {
       priority,
@@ -82,23 +136,34 @@ function part(url: string, priority: Priority, needed?: () => boolean) {
           reject(superseded);
           return false;
         }
-        fetch(url, { priority: job.priority })
-          .then((r) => {
-            if (!r.ok) throw Error("Resource failed " + r.status + " " + url);
-            return r.arrayBuffer();
-          })
+        download(url, job.priority, interrupted)
           .then(resolve, (error) => {
-            // Leave the original promise in the cache. An online event can
-            // resume this part once, subject to the same view and priority
-            // checks. Never retry a server error or hold up a user action.
-            if (
-              job.priority === "auto" &&
-              !interrupted &&
-              !navigator.onLine &&
-              error instanceof TypeError
-            ) {
-              interrupted = disconnected = true;
+            // Only the failed part gets another attempt, shared by all users.
+            // A real HTTP error, speculative fetch or second failure is final.
+            if (interrupted || job.priority === "low" || !(error instanceof TypeError)) {
+              reject(error);
+              return;
+            }
+            interrupted = true;
+            if (job.priority === "high" && navigator.onLine) {
               queue.push(job);
+            } else if (job.priority === "auto" && !navigator.onLine) {
+              disconnected = true;
+              queue.push(job);
+            } else if (
+              job.priority === "high" &&
+              !document.body?.dataset.ready &&
+              !navigator.onLine
+            ) {
+              // Don't occupy a slot while offline. Other parts may be cached.
+              window.addEventListener(
+                "online",
+                () => {
+                  queue.push(job);
+                  pump();
+                },
+                { once: true },
+              );
             } else reject(error);
           })
           .finally(() => {
@@ -123,7 +188,7 @@ export function startDownload(name: string) {
 }
 async function bytes(name: string, priority: Priority, needed?: () => boolean) {
   const ordered = await Promise.all(assets[name].map((url) => part(url, priority, needed)));
-  return new Blob(ordered);
+  return new Blob(ordered.flat());
 }
 export async function modelBytes(
   name: string,

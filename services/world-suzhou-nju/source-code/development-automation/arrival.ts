@@ -41,8 +41,8 @@ export function arrivalHints(html: string, bundle: OutputBundle, urls: Record<st
   // Run before the module graph and stylesheet. For a saved position or
   // shared destination import the same directory the scene already uses.
   // A blocked storage read must never prevent the normal loader from running.
-  // Share promises, not preload hints, for binary parts. Some browsers do
-  // not reuse a link preload for fetch when their disk cache is unavailable.
+  // Hand the live response and its controller to the normal part reader.
+  // WebKit can download a preload twice when disk caching is unavailable.
   return `<script>{
     const map=location.pathname!=="/";
     const scripts=map?${modules("atlas")}:${modules("game")};
@@ -69,12 +69,9 @@ export function arrivalHints(html: string, bundle: OutputBundle, urls: Record<st
     scripts.forEach(hint);
     const initial=window.njuOpening=new Map();
     for(const url of new Set(parts)){
-      const job=fetch(url,{priority:"high"}).then(response=>{
-        if(!response.ok)throw Error("Opening resource unavailable");
-        return response.arrayBuffer();
-      });
-      initial.set(url,job);
-      job.catch(()=>initial.delete(url));
+      const controller=new AbortController();
+      const response=fetch(url,{priority:"high",signal:controller.signal}).catch(()=>null);
+      initial.set(url,{controller,response});
     }
     if(lookup)import("/${directory.fileName}").then(({arrival})=>{
       if(arrival())player.forEach(hint);

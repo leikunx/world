@@ -337,6 +337,100 @@ await exercise(async ({ open, base }) => {
   }
 });
 
+// Even if the entry module stalls, the raw HTML has to offer recovery.
+// Let it finish without clicking and check that the notice is retired.
+await exercise(async ({ open, base }) => {
+  assert.equal(new URL(base).hostname, "127.0.0.1");
+  const page = await open();
+  let resume;
+  const stalled = new Promise((resolve) => {
+    resume = resolve;
+  });
+  await page.route("**/assets/index-*.js", async (r) => {
+    await stalled;
+    await r.continue();
+  });
+  try {
+    await page.goto("/sky_view?prefetch=0", { waitUntil: "commit" });
+    await page.locator("#retry").waitFor({ state: "visible" });
+    assert.match(await page.locator("#loading").textContent(), /继续等待/);
+  } finally {
+    resume();
+  }
+  await scene(page, "whitebox");
+  assert(await page.locator("#retry").evaluate((b) => b.hidden));
+  await page.context().close();
+  console.log("Entry script resumed without a second navigation");
+});
+
+// The response can succeed before a mobile connection cuts out. Don't
+// discard the successful parts or replay an incomplete response from cache.
+await exercise(async ({ open, base }) => {
+  assert.equal(new URL(base).hostname, "127.0.0.1");
+  for (const [path, mode, offline] of [
+    ["/?prefetch=0", "game", false],
+    ["/sky_view?prefetch=0", "whitebox", true],
+    ["/sky_view?mode=sandbox&prefetch=0", "sandbox", false],
+  ]) {
+    const page = await open();
+    await page.addInitScript((offline) => {
+      const original = window.fetch.bind(window);
+      const log = (window.parts = []);
+      let online = true;
+      Object.defineProperty(navigator, "onLine", { get: () => online });
+      window.rejoin = () => {
+        online = true;
+        window.dispatchEvent(new Event("online"));
+      };
+      window.fetch = async (url, options) => {
+        const first = !log.some((entry) => entry.url === url);
+        log.push({ url, cache: options?.cache });
+        if (!first || !url.includes("/land-")) return original(url, options);
+        return new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(new Uint8Array([31, 139]));
+            },
+            pull(controller) {
+              if (offline) {
+                online = false;
+                window.dispatchEvent(new Event("offline"));
+              }
+              controller.error(new TypeError("Interrupted read"));
+            },
+          }),
+        );
+      };
+    }, offline);
+    await page.goto(path, { waitUntil: "domcontentloaded" });
+    if (offline) {
+      await page.waitForFunction(() => !navigator.onLine);
+      await page.locator("#retry").waitFor({ state: "visible" });
+      assert.match(await page.locator("#loading").textContent(), /断开/);
+      assert.equal(
+        await page.evaluate(() => parts.filter((p) => p.url.includes("/land-")).length),
+        1,
+      );
+      await page.evaluate(() => rejoin());
+    }
+    await scene(page, mode);
+    await page.waitForLoadState("networkidle");
+    const parts = await page.evaluate(() => window.parts);
+    const retried = parts.filter((part, i) => parts.slice(0, i).some((p) => p.url === part.url));
+    assert.equal(retried.length, 1);
+    assert.match(retried[0].url, /\/land-/);
+    assert.equal(retried[0].cache, "reload");
+    await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+    assert(await page.locator("#retry").evaluate((b) => b.hidden), "Loading notice removed");
+    await page.context().close();
+    console.log(
+      mode,
+      "resumed interrupted opening response",
+      offline ? "after reconnect" : "online",
+    );
+  }
+});
+
 // Simulate a lost connection after the first frame. The user may stay at
 // this camera, or switch to the white model while downloads are paused.
 await exercise(async ({ open, base }) => {

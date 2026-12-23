@@ -111,10 +111,24 @@ export function setupPlay(
       alert("浏览器未允许保存位置");
     }
   }
-  function wake() {
-    if (!active || paused || !frames.visible || frames.animating) return;
+  // Several quick presses can fit inside one presentation interval.
+  const unsampled = new Map<string | number, number>();
+  function wake(input?: string | number, at = 0) {
+    if (!active || paused || !frames.visible) return;
+    if (input !== undefined && !unsampled.has(input)) unsampled.set(input, at);
+    if (frames.animating) return;
     last = performance.now();
     frames.animate(tick, rate());
+  }
+  // A short press can begin and end between two frames. Integrate just the
+  // time it was held, through the normal collision and acceleration checks.
+  // Leave presentation to the pending frame. Cancellation never moves us.
+  function release(input: string | number, at: number) {
+    const pressedAt = unsampled.get(input);
+    if (pressedAt === undefined) return;
+    unsampled.delete(input);
+    // Both event timestamps can round to the same millisecond in Safari.
+    if (active && !paused && frames.visible) tick(performance.now(), Math.max(1, at - pressedAt));
   }
   function redraw() {
     needsDraw = true;
@@ -137,6 +151,7 @@ export function setupPlay(
       .finally(() => waiting.delete(id));
   }
   function resetInput() {
+    unsampled.clear();
     arrived = false;
     keys.clear();
     pointers.clear();
@@ -237,12 +252,13 @@ export function setupPlay(
       height = p.height ?? 84;
     return Math.max(floor + height, roof(p.x, p.z) + 3.6);
   }
-  function tick(now: number) {
+  function tick(now: number, heldMs?: number) {
     if (!active || paused) return;
-    const dt = T.MathUtils.clamp((now - last) / 1000, 0, 0.08);
+    const dt = T.MathUtils.clamp((heldMs ?? now - last) / 1000, 0, 0.08);
     // The browser can deliver a frame timestamp from just before wake().
     // Preserve the impulse until time advances instead of landing at t=0.
     last = Math.max(last, now);
+    if (dt > 0 && unsampled.size) unsampled.clear();
     const axis = (a: string, b: string) => Number(pressed(a)) - Number(pressed(b));
     const turn = axis("KeyD", "KeyA") || turnAxis;
     let throttle = axis("KeyW", "KeyS") || pushAxis;
@@ -396,7 +412,8 @@ export function setupPlay(
       needsDraw = needsDraw || more;
     }
     if (moved || turn || lift || anim || aligning || drag) frames.motion();
-    frames.draw();
+    if (heldMs !== undefined) frames.request();
+    else frames.draw();
     // Turning the camera while standing still also counts as motion.
     // Input release, suspension and the final full-resolution draw flush
     // the exact pose. During a gesture only checkpoint long movements.
@@ -458,7 +475,8 @@ export function setupPlay(
       if (e.repeat) return;
       keys.add(code);
       if (code === "Space") leap();
-      wake();
+      if (code === "ShiftLeft" || code === "ShiftRight") wake();
+      else wake(code, e.timeStamp);
     } else if (commands[code] && !e.repeat) {
       if (code === "Escape" && document.pointerLockElement === canvas) return;
       e.preventDefault();
@@ -466,7 +484,9 @@ export function setupPlay(
     }
   });
   window.addEventListener("keyup", (e) => {
-    if (keys.delete(bindings[e.code] ?? e.code)) {
+    const code = bindings[e.code] ?? e.code;
+    release(code, e.timeStamp);
+    if (keys.delete(code)) {
       if (!pressed("KeyW")) arrived = false;
       redraw();
     }
@@ -508,9 +528,11 @@ export function setupPlay(
     b.onpointerdown = (e) => {
       b.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, code);
-      wake();
+      wake(e.pointerId, e.timeStamp);
     };
+    b.onpointerup = (e) => release(e.pointerId, e.timeStamp);
     b.onlostpointercapture = (e) => {
+      unsampled.delete(e.pointerId);
       if (pointers.delete(e.pointerId)) {
         if (ui) redraw();
         else wake();
@@ -533,7 +555,8 @@ export function setupPlay(
       turnAxis = Math.abs(x) > 0.14 ? x : 0;
       pushAxis = Math.abs(y) > 0.14 ? -y : 0;
       knob.style.transform = "translate(" + x * radius + "px," + y * radius + "px)";
-      redraw();
+      needsDraw = true;
+      wake(e.pointerId, e.timeStamp);
     };
     pad.onpointerdown = (e) => {
       if (stick === undefined) {
@@ -543,7 +566,9 @@ export function setupPlay(
       }
     };
     pad.onpointermove = move;
+    pad.onpointerup = (e) => release(e.pointerId, e.timeStamp);
     pad.onlostpointercapture = (e) => {
+      unsampled.delete(e.pointerId);
       if (stick === e.pointerId) {
         stick = undefined;
         turnAxis = pushAxis = 0;

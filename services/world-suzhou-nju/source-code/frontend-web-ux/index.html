@@ -20,6 +20,40 @@
       <p id="loading">正在打开校园…</p>
       <button id="retry" hidden>重新加载</button>
     </section>
+    <script>
+      (() => {
+        // The entry module cannot report a network error if it never arrives.
+        const opening = document.getElementById("opening");
+        const retry = document.getElementById("retry");
+        const label = document.getElementById("loading");
+        retry.onclick = () => location.reload();
+        function waiting() {
+          label.textContent = navigator.onLine
+            ? "校园资源仍在加载，可以继续等待或重试"
+            : "网络已断开，请检查连接";
+          retry.hidden = false;
+        }
+        function broken(event) {
+          if (event.target instanceof HTMLScriptElement && event.target.type === "module") {
+            stopWaiting();
+            label.textContent = "校园加载失败，请检查网络后重试";
+            retry.hidden = false;
+          }
+        }
+        function stopWaiting() {
+          clearTimeout(timer);
+          window.removeEventListener("error", broken, true);
+          window.removeEventListener("offline", waiting);
+          window.removeEventListener("online", waiting);
+          opening.removeEventListener("nju-loaded", stopWaiting);
+        }
+        const timer = setTimeout(waiting, 8000);
+        window.addEventListener("error", broken, true);
+        window.addEventListener("offline", waiting);
+        window.addEventListener("online", waiting);
+        opening.addEventListener("nju-loaded", stopWaiting);
+      })();
+    </script>
     <section id="recovery" role="status" hidden>
       <p>漫游已暂停，正在恢复校园画面…</p>
       <button id="reload">重新加载</button>

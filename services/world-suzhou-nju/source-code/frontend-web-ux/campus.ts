@@ -26,7 +26,6 @@ export type World = {
   layer: (trees: boolean, contours: boolean) => void;
 };
 initUI();
-byId("retry").onclick = () => location.reload();
 
 async function init() {
   const compact =
@@ -247,7 +246,9 @@ async function init() {
 
       if (!frames.visible) window.dispatchEvent(new Event("nju-pause"));
       frames.draw();
+      if (!document.body.dataset.ready) byId("opening").dispatchEvent(new Event("nju-loaded"));
       byId("opening").hidden = true;
+      byId("retry").hidden = true;
       document.body.dataset.ready = "true";
       if (!performance.getEntriesByName("campus-ready").length) performance.mark("campus-ready");
       campus.start();
@@ -262,6 +263,7 @@ async function init() {
     Object.assign(window, { njuReview: { camera, scene, model, renderer, frames, uniform } });
 }
 function failed(error: unknown) {
+  byId("opening").dispatchEvent(new Event("nju-loaded"));
   byId("opening").hidden = false;
   byId("retry").hidden = false;
   byId("loading").textContent = "校园加载失败，请检查网络与 WebGL 2 后重试";

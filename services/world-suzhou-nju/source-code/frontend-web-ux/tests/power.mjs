@@ -74,6 +74,77 @@ async function earlierFrame(page) {
   });
 }
 
+// Hold the next paint until after release. This makes a short, real press
+// deterministic on 30 and 60 fps displays without a busy wait or fake clock.
+async function briefMovement(open, touch) {
+  const page = await open(touch);
+  await page.goto("/?audit=1&view=first&prefetch=0");
+  await scene(page, "game");
+  await page.waitForLoadState("networkidle");
+  const device = touch ? "joystick" : "keyboard";
+  const session = touch && (await page.context().newCDPSession(page));
+  const pad = await page.locator("#pad").boundingBox();
+  await still(page, device + " ready", 450);
+  for (const action of touch ? ["cancel", "tap"] : ["cancel", "tap", "sprint"]) {
+    const before = await snapshot(page);
+    const interrupted = action === "cancel";
+    await page.evaluate(() => {
+      const frames = [];
+      const request = window.requestAnimationFrame;
+      window.requestAnimationFrame = (cb) => frames.push(cb);
+      window.resumePaint = () => {
+        window.requestAnimationFrame = request;
+        delete window.resumePaint;
+        for (const cb of frames) window.requestAnimationFrame(cb);
+      };
+    });
+    try {
+      if (touch) {
+        await session.send("Input.dispatchTouchEvent", {
+          type: "touchStart",
+          touchPoints: [{ x: pad.x + pad.width / 2, y: pad.y + pad.height * 0.18 }],
+        });
+        await page.waitForTimeout(24);
+        await session.send("Input.dispatchTouchEvent", {
+          type: interrupted ? "touchCancel" : "touchEnd",
+          touchPoints: [],
+        });
+      } else if (action === "sprint") {
+        await page.keyboard.down("Shift");
+        await page.keyboard.press("w", { delay: 24 });
+        const first = await save(page);
+        assert(first.z < before.eye[2]);
+        await page.keyboard.press("w", { delay: 24 });
+        assert((await save(page)).z < first.z, "Lost second press before paint");
+        await page.keyboard.up("Shift");
+      } else {
+        await page.keyboard.down("w");
+        await page.waitForTimeout(24);
+        if (interrupted) await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+        await page.keyboard.up("w");
+      }
+      assert.equal((await snapshot(page)).frame, before.frame, "No extra draw inside release");
+    } finally {
+      await page.evaluate(() => window.resumePaint());
+    }
+    await page.waitForTimeout(440);
+    const after = await snapshot(page);
+    const moved = before.eye[2] - after.eye[2];
+    assert.equal(after.width, before.width);
+    assert(!after.moving && !after.animating);
+    if (interrupted) {
+      assert.equal(moved, 0, "Interrupted input must not be replayed");
+    } else {
+      const limit = touch ? 0.641 : action === "sprint" ? 1.281 : 0.401;
+      assert(moved > 0 && moved <= limit, device + " missed or repeated tap");
+      assert.equal(after.eye[2], (await save(page)).z);
+      assert(after.frame > before.frame);
+    }
+  }
+  console.log(device, "brief movement saved, cancellation stayed still");
+  await page.context().close();
+}
+
 // Do not rely on key repeat or another joystick movement to wake the scene.
 // Changes must be visible before the key or joystick is released.
 async function heldFromRest(open, mode) {
@@ -218,8 +289,6 @@ async function dragWithMarkers(page, mode) {
   console.log("Stable map buttons", mode, changes);
 }
 
-// A repeated width or height write clears WebGL even at the same resolution.
-// Exercise a change large enough to affect the pixel ratio as well as the size.
 // Wheel or trackpad inertia can continue after reaching a zoom limit.
 // The last clear frame should survive until a real change in viewpoint.
 async function zoomLimit(page, name, direction) {
@@ -251,6 +320,8 @@ async function zoomLimit(page, name, direction) {
   console.log(name, direction < 0 ? "near" : "far", "zoom limit stable, reverse zoom responsive");
 }
 
+// A repeated width or height write clears WebGL even at the same resolution.
+// Exercise a change large enough to affect the pixel ratio as well as the size.
 async function verifyResize(page) {
   const initial = page.viewportSize();
   const paused = await page.evaluate(() => {
@@ -394,6 +465,8 @@ await exercise(async ({ base, open }) => {
   await still(p, "restored walk", 1500);
   assert.deepEqual(await save(p), beforeMap);
   await p.context().close();
+  await briefMovement(open, false);
+  await briefMovement(open, true);
   await heldFromRest(open, "fly");
   await heldFromRest(open, "car");
 
