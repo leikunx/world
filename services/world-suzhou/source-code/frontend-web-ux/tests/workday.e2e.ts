@@ -224,7 +224,29 @@ test.describe("touch travel", () => {
     await tap('[data-floor="-1"]');
     await expect(page.locator("#bay-info")).toContainText("下沉庭院");
     await tap("#visit-floor");
+    const checkFloorActions = async () => {
+      await expect(page.locator('#directions[data-stage="floor"]')).toBeVisible();
+      const clear = await page.locator("#directions").evaluate((el) => {
+        const card = el.getBoundingClientRect();
+        const clearOf = (element: Element) => {
+          const box = element.getBoundingClientRect();
+          return (
+            card.bottom <= box.top ||
+            card.top >= box.bottom ||
+            card.left >= box.right ||
+            card.right <= box.left
+          );
+        };
+        return (
+          card.top >= innerHeight / 2 &&
+          card.bottom <= innerHeight &&
+          Array.from(document.querySelectorAll("#stick, #rides")).every(clearOf)
+        );
+      });
+      expect(clear).toBe(true);
+    };
     await stage(page, "floor", 55000);
+    await checkFloorActions();
     expect(await value(page, "room")).toBe("庭院餐厅");
     expect(trace.has("workstation")).toBe(false);
     await tap("#trip-other");
@@ -257,6 +279,7 @@ test.describe("touch travel", () => {
     await tap("#trip-other");
     await tap("#visit-floor");
     await stage(page, "floor");
+    await checkFloorActions();
     expect(await value(page, "floor")).toBe("B1");
     expect(trace.errors).toEqual([]);
   });

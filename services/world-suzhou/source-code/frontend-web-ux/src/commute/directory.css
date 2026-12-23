@@ -255,3 +255,40 @@ html[data-interior] :is(#car, #bike, #flight, #aerial) {
 html[data-interior] #rides {
   grid-template-columns: 1fr;
 }
+/* The indoor arrival view frames a hanging sign above the tables. Keep
+   the floor actions below it, clear of the keyboard tips and thumb controls. */
+#directions[data-stage="floor"] {
+  top: auto;
+  bottom: calc(var(--bottom) + 54px);
+}
+@media (pointer: coarse), (max-width: 820px), (max-height: 500px) {
+  #directions[data-stage="floor"] {
+    bottom: var(--bottom);
+  }
+}
+@media (max-width: 620px) and (min-height: 501px) {
+  #directions[data-stage="floor"] {
+    bottom: calc(var(--bottom) + 148px);
+  }
+}
+@media (min-width: 464px) and (max-width: 1100px) {
+  html:has(#directions[data-stage="floor"]:not([hidden])) #perspectives {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  html:has(#directions[data-stage="floor"]:not([hidden])) #areas {
+    position: static;
+  }
+}
+@media (max-height: 500px) and (max-width: 463px) {
+  #directions[data-stage="floor"] {
+    bottom: calc(var(--bottom) + 103px);
+  }
+}
+@media (max-height: 500px) and (min-width: 464px) and (max-width: 750px) {
+  /* Leave a small gap to the 96px stick and the 72px sprint button. */
+  html #directions[data-stage="floor"] {
+    left: calc(50% + (var(--start) - var(--end)) / 2 + 12px);
+    max-width: calc(100vw - var(--start) - var(--end) - 184px);
+  }
+}
