@@ -57,27 +57,25 @@ export function campusCart() {
   }
   part(new T.TorusGeometry(0.18, 0.019, 8, 26).rotateX(-0.6).translate(-0.42, 1.225, -0.86), ink);
   box(-0.42, 1.16, -1, 0.06, 0.08, 0.39, ink, 0.015, -0.4);
+  // The spokes and tyre rotate as one solid surface. Share the same two
+  // geometries and materials on all wheels, retaining independent steering.
+  const rubber = mergeGeometries([
+    new T.CylinderGeometry(0.325, 0.325, 0.211, 28).rotateZ(Math.PI / 2),
+    ...Array.from({ length: 3 }, (_, k) =>
+      new T.BoxGeometry(0.23, 0.047, 0.31).rotateX((k * Math.PI) / 3),
+    ),
+  ]);
+  const tyre = new T.Mesh(rubber, new T.MeshStandardMaterial({ color: 0x192124, roughness: 0.87 }));
+  const rim = new T.Mesh(
+    new T.CylinderGeometry(0.186, 0.186, 0.226, 16).rotateZ(Math.PI / 2),
+    new T.MeshStandardMaterial({ color: trim, metalness: 0.42 }),
+  );
   const wheels: T.Group[] = [];
   for (const side of [-1, 1])
     for (const z of [-1.32, 1.35]) {
       const wheel = new T.Group();
       wheel.position.set(side * 0.82, 0.328, z);
-      const tyre = new T.Mesh(
-        new T.CylinderGeometry(0.325, 0.325, 0.211, 28).rotateZ(Math.PI / 2),
-        new T.MeshStandardMaterial({ color: 0x192124, roughness: 0.87 }),
-      );
-      const rim = new T.Mesh(
-        new T.CylinderGeometry(0.186, 0.186, 0.226, 16).rotateZ(Math.PI / 2),
-        new T.MeshStandardMaterial({ color: trim, metalness: 0.42 }),
-      );
-      wheel.add(tyre, rim);
-      for (let k = 0; k < 3; k++)
-        wheel.add(
-          new T.Mesh(
-            new T.BoxGeometry(0.23, 0.047, 0.31).rotateX((k * Math.PI) / 3),
-            tyre.material,
-          ),
-        );
+      wheel.add(tyre.clone(), rim.clone());
       wheels.push(wheel);
       root.add(wheel);
     }

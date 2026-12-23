@@ -119,6 +119,25 @@ async function heldFromRest(open, mode) {
   const after = await still(page, mode + " after release", 2100);
   assert.deepEqual([after.width, after.height], [before.width, before.height]);
   assert.notDeepEqual(before.eye, after.eye);
+  if (!flying) {
+    const wheels = await page.evaluate(() => {
+      const cart = window.njuReview.scene.getObjectByName("南大苏州 · 校园观光车");
+      const groups = cart.children.filter((o) => o.isGroup);
+      const parts = groups.flatMap((wheel) => wheel.children);
+      return {
+        spin: groups.map((wheel) => wheel.rotation.x),
+        meshes: parts.length,
+        geometries: new Set(parts.map((part) => part.geometry)).size,
+        materials: new Set(parts.map((part) => part.material)).size,
+      };
+    });
+    assert.equal(wheels.spin.length, 4);
+    assert(wheels.spin.every((angle) => angle === wheels.spin[0] && Math.abs(angle) > 0));
+    assert.equal(wheels.meshes, 8);
+    assert.equal(wheels.geometries, 2);
+    assert.equal(wheels.materials, 2);
+    console.log("Four rolling wheels share two geometries and two materials");
+  }
   await page.context().close();
 }
 
