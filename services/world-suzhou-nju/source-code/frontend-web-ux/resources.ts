@@ -147,8 +147,10 @@ function part(url: string, priority: Priority, needed?: () => boolean) {
             interrupted = true;
             if (job.priority === "high" && navigator.onLine) {
               queue.push(job);
-            } else if (job.priority === "auto" && !navigator.onLine) {
-              disconnected = true;
+            } else if (job.priority === "auto") {
+              // A single response can break while the link stays online.
+              // Requeue so visibility, current view and priority still apply.
+              if (!navigator.onLine) disconnected = true;
               queue.push(job);
             } else if (
               job.priority === "high" &&

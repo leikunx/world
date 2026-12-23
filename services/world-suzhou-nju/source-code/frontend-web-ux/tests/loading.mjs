@@ -367,41 +367,49 @@ await exercise(async ({ open, base }) => {
 // discard the successful parts or replay an incomplete response from cache.
 await exercise(async ({ open, base }) => {
   assert.equal(new URL(base).hostname, "127.0.0.1");
-  for (const [path, mode, offline] of [
+  for (const [path, mode, offline, prefix = "land-"] of [
     ["/?prefetch=0", "game", false],
     ["/sky_view?prefetch=0", "whitebox", true],
     ["/sky_view?mode=sandbox&prefetch=0", "sandbox", false],
+    // A connection reset need not take the whole device offline. Also
+    // interrupt a mesh or texture that starts after the first frame.
+    ["/?prefetch=0", "game", false, "detail-17-"],
+    ["/sky_view?prefetch=0", "whitebox", false, "block-11-"],
+    ["/sky_view?mode=sandbox&prefetch=0", "sandbox", false, "shade-0-"],
   ]) {
     const page = await open();
-    await page.addInitScript((offline) => {
-      const original = window.fetch.bind(window);
-      const log = (window.parts = []);
-      let online = true;
-      Object.defineProperty(navigator, "onLine", { get: () => online });
-      window.rejoin = () => {
-        online = true;
-        window.dispatchEvent(new Event("online"));
-      };
-      window.fetch = async (url, options) => {
-        const first = !log.some((entry) => entry.url === url);
-        log.push({ url, cache: options?.cache });
-        if (!first || !url.includes("/land-")) return original(url, options);
-        return new Response(
-          new ReadableStream({
-            start(controller) {
-              controller.enqueue(new Uint8Array([31, 139]));
-            },
-            pull(controller) {
-              if (offline) {
-                online = false;
-                window.dispatchEvent(new Event("offline"));
-              }
-              controller.error(new TypeError("Interrupted read"));
-            },
-          }),
-        );
-      };
-    }, offline);
+    await page.addInitScript(
+      ({ offline, prefix }) => {
+        const original = window.fetch.bind(window);
+        const log = (window.parts = []);
+        let online = true;
+        Object.defineProperty(navigator, "onLine", { get: () => online });
+        window.rejoin = () => {
+          online = true;
+          window.dispatchEvent(new Event("online"));
+        };
+        window.fetch = async (url, options) => {
+          const first = !log.some((entry) => entry.url === url);
+          log.push({ url, cache: options?.cache, priority: options?.priority });
+          if (!first || !url.includes("/" + prefix)) return original(url, options);
+          return new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.enqueue(new Uint8Array([31, 139]));
+              },
+              pull(controller) {
+                if (offline) {
+                  online = false;
+                  window.dispatchEvent(new Event("offline"));
+                }
+                controller.error(new TypeError("Interrupted read"));
+              },
+            }),
+          );
+        };
+      },
+      { offline, prefix },
+    );
     await page.goto(path, { waitUntil: "domcontentloaded" });
     if (offline) {
       await page.waitForFunction(() => !navigator.onLine);
@@ -418,15 +426,17 @@ await exercise(async ({ open, base }) => {
     const parts = await page.evaluate(() => window.parts);
     const retried = parts.filter((part, i) => parts.slice(0, i).some((p) => p.url === part.url));
     assert.equal(retried.length, 1);
-    assert.match(retried[0].url, /\/land-/);
+    assert(retried[0].url.includes("/" + prefix));
+    if (prefix !== "land-") assert.equal(retried[0].priority, "auto");
     assert.equal(retried[0].cache, "reload");
     await page.evaluate(() => window.dispatchEvent(new Event("offline")));
     assert(await page.locator("#retry").evaluate((b) => b.hidden), "Loading notice removed");
     await page.context().close();
     console.log(
       mode,
-      "resumed interrupted opening response",
-      offline ? "after reconnect" : "online",
+      prefix === "land-"
+        ? "resumed interrupted opening response " + (offline ? "after reconnect" : "online")
+        : "restored interrupted detail while online",
     );
   }
 });
