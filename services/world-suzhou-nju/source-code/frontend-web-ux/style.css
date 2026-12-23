@@ -1228,6 +1228,25 @@ dialog::backdrop {
     font-size: 11px;
   }
 }
+/* Safari can draw past the tappable part of the screen after rotation.
+   Keep the full campus visible and the controls within the small viewport. */
+@media (pointer: coarse) and (max-height: 510px) and (orientation: landscape) {
+  :root {
+    --b: max(env(safe-area-inset-bottom), calc(100dvh - 100svh + var(--edge)));
+  }
+  footer {
+    bottom: var(--b);
+    left: var(--l);
+    right: var(--r);
+    height: 42px;
+    padding: 0 14px 0 3px;
+    border-radius: 16px;
+  }
+  #mapTools,
+  #card {
+    bottom: calc(50px + var(--b));
+  }
+}
 @media (max-width: 620px) and (max-height: 510px) {
   .brand svg {
     display: none;

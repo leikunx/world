@@ -278,7 +278,12 @@ await exercise(async ({ open }) => {
   await shot(phone, "phone-flight");
   await phone.tap("#map");
   await scene(phone, "sandbox");
-  await checkButtons(phone, ["search", "layers", "top", "back", "tour"]);
+  await checkButtons(phone, ["search", "layers", "top", "back", "tour", "pan", "rotate"]);
+  for (const mode of ["pan", "rotate"]) {
+    await phone.tap("#" + mode);
+    assert.equal(await phone.getAttribute("#" + mode, "aria-pressed"), "true");
+  }
+  await shot(phone, "phone-landscape-map");
   await phone.setViewportSize({ width: 390, height: 844 });
   await phone.waitForTimeout(400);
   await phone.tap("#resume");

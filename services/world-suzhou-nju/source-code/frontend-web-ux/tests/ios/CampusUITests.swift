@@ -90,6 +90,19 @@ final class CampusUITests: XCTestCase {
         shot("03 Flying in landscape")
         button("沙盘 Esc").tap()
         _ = button("继续上次")
+        // A switch can appear hittable to XCTest while Safari clips it
+        // below the landscape toolbar. Require the page to change modes.
+        let pan = button("平移")
+        let orbit = button("旋转")
+        let pressed = try XCTUnwrap(orbit.value as? String)
+        XCTAssertNotEqual(pan.value as? String, pressed)
+        for target in [pan, orbit] {
+            target.tap()
+            let changed = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "value == %@", pressed),
+                object: target)
+            XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 6), .completed, target.label)
+        }
         shot("04 Landscape overview")
         rotate(.portrait)
         let reload = safari.buttons["ReloadButton"].firstMatch

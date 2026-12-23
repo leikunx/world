@@ -151,6 +151,9 @@ async function init() {
     frames.request();
   }
   window.addEventListener("resize", resize);
+  // Safari can finish hiding its toolbar after the orientation resize.
+  // Equal viewport sizes return early, including during keyboard animation.
+  window.visualViewport?.addEventListener("resize", resize);
   resize();
   function navigate(path: string) {
     const next = new URL(path, location.origin);
