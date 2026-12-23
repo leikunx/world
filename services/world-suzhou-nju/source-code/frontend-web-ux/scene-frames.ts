@@ -1,3 +1,16 @@
+// Some display callbacks arrive about 2 ms before their nominal refresh.
+// Follow this small clock drift gradually. Keep the fractional remainder on
+// other refresh rates (e.g. 60 fps on 75 Hz), but never replay missed frames.
+export function nextFrameTime(now: number, due: number, rate: 30 | 60) {
+  const tolerance = 2.5;
+  const offset = now - due;
+  if (offset < -tolerance) return;
+  const interval = 1000 / rate;
+  if (!due || offset >= interval) return now + interval;
+  if (Math.abs(offset) <= tolerance) due += offset / 32;
+  return due + interval;
+}
+
 // Orbit events, resize and texture completion can all change the same frame.
 // Fold them into the next tour or player update, or paint once at rest.
 export class SceneFrames {
@@ -5,7 +18,7 @@ export class SceneFrames {
   private step?: FrameRequestCallback;
   private dirty = false;
   private due = 0;
-  private rate = 30;
+  private rate: 30 | 60 = 30;
   private away = false;
   private contextLost = false;
   private lastMotion = -Infinity;
@@ -93,12 +106,12 @@ export class SceneFrames {
   private readonly frame = (now: number) => {
     this.pending = undefined;
     if (!this.visible) return;
-    if (now + 1 < this.due) {
+    const next = nextFrameTime(now, this.due, this.rate);
+    if (next === undefined) {
       this.schedule();
       return;
     }
-    const interval = 1000 / this.rate;
-    this.due = (now - this.due < interval / 2 ? this.due : now) + interval;
+    this.due = next;
     const step = this.step;
     this.step = undefined;
     step?.(now);
