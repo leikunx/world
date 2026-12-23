@@ -15,8 +15,8 @@ export const uniform = {
   bricks: { value: null as T.Texture | null },
   tiles: { value: null as T.Texture | null },
 };
-export async function imageTexture(name: string, tiled = false) {
-  const t = new T.Texture(await textureImage(name));
+async function imageTexture(name: string, needed: () => boolean, tiled = false) {
+  const t = new T.Texture(await textureImage(name, needed));
   if (tiled) {
     t.wrapS = t.wrapT = T.RepeatWrapping;
     t.anisotropy = 4;
@@ -25,8 +25,8 @@ export async function imageTexture(name: string, tiled = false) {
   return t;
 }
 let mask: Promise<void> | undefined, fine: Promise<void> | undefined;
-export function loadShade() {
-  return (mask ??= imageTexture("shade.bin")
+export function loadShade(needed: () => boolean) {
+  return (mask ??= imageTexture("shade.bin", needed)
     .then((t) => {
       uniform.shade.value = t;
       uniform.baked.value = 1;
@@ -36,9 +36,9 @@ export function loadShade() {
       throw e;
     }));
 }
-export function loadMaterials() {
+export function loadMaterials(needed: () => boolean) {
   return (fine ??= Promise.all(
-    ["grass", "pavers", "brick", "roof"].map((k) => imageTexture(k + ".webp", true)),
+    ["grass", "pavers", "brick", "roof"].map((k) => imageTexture(k + ".webp", needed, true)),
   )
     .then(([g, p, b, r]) => {
       uniform.grass.value = g;
@@ -174,8 +174,8 @@ export function material() {
   });
 }
 
-export async function foliage() {
-  const crown = await imageTexture("crowns.bin");
+export async function foliage(needed: () => boolean) {
+  const crown = await imageTexture("crowns.bin", needed);
   return new T.ShaderMaterial({
     uniforms: { ...uniform, crown: { value: crown } },
     side: T.DoubleSide,

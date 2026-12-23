@@ -22,6 +22,7 @@ const page = window as Window & { njuOpening?: Downloads };
 const requests: Downloads = page.njuOpening ?? new Map();
 delete page.njuOpening;
 let active = 0;
+let disconnected = false;
 // A district can leave the view while waiting behind a large texture.
 // Keep already-started parts reusable and skip only work still in the queue.
 export const superseded = Symbol("district outside view");
@@ -29,10 +30,13 @@ type Job = { run: () => boolean; priority: Priority; url: string };
 const queue: Job[] = [];
 let nearby: string[] = [];
 function pump() {
+  // Keep cached resources available offline. Only pause refinements after
+  // an actual connection failure. A new explicit action can still take over.
+  if (navigator.onLine) disconnected = false;
   // Leave two slots for a new scene or the terrain under a moving player.
   while (active < 10 && queue.length) {
     let next = queue.findIndex((i) => i.priority === "high");
-    if (next < 0 && (active >= 8 || document.hidden)) return;
+    if (next < 0 && (active >= 8 || document.hidden || disconnected)) return;
     if (next < 0) next = queue.findIndex((i) => i.priority === "auto");
     if (next < 0 && (!canWarm() || active > 0)) return;
     const job = queue.splice(Math.max(0, next), 1)[0];
@@ -69,6 +73,7 @@ function part(url: string, priority: Priority, needed?: () => boolean) {
     return pending;
   }
   const promise = new Promise<ArrayBuffer>((resolve, reject) => {
+    let interrupted = false;
     const job: Job = {
       priority,
       url,
@@ -82,7 +87,20 @@ function part(url: string, priority: Priority, needed?: () => boolean) {
             if (!r.ok) throw Error("Resource failed " + r.status + " " + url);
             return r.arrayBuffer();
           })
-          .then(resolve, reject)
+          .then(resolve, (error) => {
+            // Leave the original promise in the cache. An online event can
+            // resume this part once, subject to the same view and priority
+            // checks. Never retry a server error or hold up a user action.
+            if (
+              job.priority === "auto" &&
+              !interrupted &&
+              !navigator.onLine &&
+              error instanceof TypeError
+            ) {
+              interrupted = disconnected = true;
+              queue.push(job);
+            } else reject(error);
+          })
           .finally(() => {
             active--;
             pump();
@@ -116,8 +134,9 @@ export async function modelBytes(
   if (needed && !needed()) throw superseded;
   return new Response(source.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
 }
-export async function textureImage(name: string, priority: Priority = "auto") {
-  const blob = await bytes(name, priority);
+export async function textureImage(name: string, needed: () => boolean) {
+  const blob = await bytes(name, "auto", needed);
+  if (!needed()) throw superseded;
   const image = new Image();
   const url = URL.createObjectURL(blob.slice(0, blob.size, "image/webp"));
   try {
@@ -130,8 +149,8 @@ export async function textureImage(name: string, priority: Priority = "auto") {
 }
 let chart: HTMLImageElement | undefined;
 let chartJob: Promise<void> | undefined;
-export function loadRadar() {
-  return (chartJob ??= textureImage("radar.webp")
+export function loadRadar(needed: () => boolean) {
+  return (chartJob ??= textureImage("radar.webp", needed)
     .then((img) => {
       chart = img;
     })

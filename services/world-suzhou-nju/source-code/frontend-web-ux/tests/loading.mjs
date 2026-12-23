@@ -335,3 +335,96 @@ await exercise(async ({ open, base }) => {
     await p.context().close();
   }
 });
+
+// Simulate a lost connection after the first frame. The user may stay at
+// this camera, or switch to the white model while downloads are paused.
+await exercise(async ({ open, base }) => {
+  assert.equal(new URL(base).hostname, "127.0.0.1");
+  for (const [mode, prefix] of [
+    ["game", "detail-17-"],
+    ["whitebox", "block-11-"],
+    ["sandbox", "shade-0-"],
+    ["sandbox", "switch"],
+  ]) {
+    const page = await open();
+    await page.addInitScript((prefix) => {
+      let online = true,
+        resumed = false;
+      Object.defineProperty(navigator, "onLine", { get: () => online });
+      const original = window.fetch.bind(window);
+      const log = (window.downloads = []);
+      window.reconnect = () => {
+        online = resumed = true;
+        window.dispatchEvent(new Event("online"));
+      };
+      window.fetch = async (url, options) => {
+        const name = url.split("/").pop();
+        const interrupt =
+          prefix === "switch" ? /^(shade|crowns|flora)-/.test(name) : name.startsWith(prefix);
+        log.push({ name, priority: options?.priority });
+        if (interrupt && options?.priority === "auto" && !resumed) {
+          online = false;
+          window.dispatchEvent(new Event("offline"));
+          throw new TypeError("Simulated network interruption");
+        }
+        return original(url, options);
+      };
+    }, prefix);
+    const route =
+      mode === "game" ? "/?" : mode === "sandbox" ? "/sky_view?mode=sandbox&" : "/sky_view?";
+    await page.goto(route + "audit&prefetch=0");
+    await scene(page, mode);
+    await page.waitForFunction(() => !navigator.onLine);
+    if (prefix === "switch") {
+      await page.click("#whitebox");
+      await scene(page, "whitebox");
+    }
+    const previous = await save(page);
+    const before = await page.evaluate(() => ({
+      eye: njuReview.camera.position.toArray(),
+      requests: downloads.length,
+    }));
+    await page.waitForTimeout(350);
+    assert.equal(await page.evaluate(() => downloads.length), before.requests);
+    await page.evaluate(() => window.reconnect());
+    // Network idle may have already fired offline. Wait for actual geometry,
+    // texture decoding instead of a second load event.
+    await page.waitForFunction((prefix) => {
+      const { uniform, model } = njuReview;
+      const count = (name) =>
+        model.children.filter((m) => m.visible && m.name.startsWith(name)).length;
+      if (prefix === "detail-17-")
+        return count("detail-17.bin") && uniform.detail.value && uniform.baked.value;
+      return (
+        count("block-") === 16 &&
+        (prefix !== "shade-0-" || (uniform.baked.value && count("flora-") === 16))
+      );
+    }, prefix);
+    const restored = await page.evaluate(() => ({
+      eye: njuReview.camera.position.toArray(),
+      log: downloads,
+    }));
+    assert.deepEqual(restored.eye, before.eye);
+    assert.deepEqual(await save(page), previous);
+    assert(!restored.log.some((r) => r.priority === "low"));
+    if (prefix === "switch") {
+      const resumed = restored.log.slice(before.requests);
+      assert(!resumed.some((r) => /^(shade|crowns|flora)-/.test(r.name)));
+      await page.click("#sandbox");
+      await scene(page, "sandbox");
+      await page.waitForFunction(
+        () =>
+          njuReview.uniform.baked.value &&
+          njuReview.model.children.filter((m) => m.visible && m.name.startsWith("flora-"))
+            .length === 16,
+      );
+    } else {
+      const names = restored.log.map((r) => r.name);
+      const retried = names.filter((name, i) => names.indexOf(name) !== i);
+      assert.equal(retried.length, 1);
+      assert(retried[0].startsWith(prefix));
+    }
+    console.log(mode, prefix, "recovered only current-view resources");
+    await page.context().close();
+  }
+});

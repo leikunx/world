@@ -76,6 +76,8 @@ export function stream(model: T.Group, wake: () => void, compact: boolean) {
   const pending = new Map<string, Promise<void>>();
   const faults = new Map<string, number>();
   let canopy: ReturnType<typeof foliage> | undefined;
+  let trees = false;
+  let textures = false;
   let wanted = new Set<string>(),
     nextWarm = "",
     ready = false;
@@ -112,14 +114,15 @@ export function stream(model: T.Group, wake: () => void, compact: boolean) {
       extra--;
     }
   }
-  function overview() {
-    return (overviewJob ??= loadOverview().catch((error) => {
+  function overview(priority: "high" | "auto" = "high") {
+    if (priority === "high" && overviewJob) prioritize("campus.bin");
+    return (overviewJob ??= loadOverview(priority).catch((error) => {
       overviewJob = undefined;
       throw error;
     }));
   }
-  async function loadOverview() {
-    const data = await modelBytes("campus.bin");
+  async function loadOverview(priority: "high" | "auto") {
+    const data = await modelBytes("campus.bin", priority);
     districtMeshes(data).forEach((g, i) => {
       const mesh = attach("base-" + i, new T.Mesh(g, terrain));
       if (i < 16) {
@@ -144,7 +147,7 @@ export function stream(model: T.Group, wake: () => void, compact: boolean) {
     const job = Promise.all([
       modelBytes(name, priority, priority === "auto" ? () => wanted.has(name) : undefined),
       f
-        ? (canopy ??= foliage().catch((e) => {
+        ? (canopy ??= foliage(() => trees).catch((e) => {
             canopy = undefined;
             throw e;
           }))
@@ -185,6 +188,10 @@ export function stream(model: T.Group, wake: () => void, compact: boolean) {
     });
   };
   function choose(mode: Mode, focal: Point, surface: boolean, detail: boolean, forest: boolean) {
+    // Queued texture parts must consult the current view, including after
+    // the player switches modes while the connection is down.
+    trees = forest && mode !== "whitebox";
+    textures = detail && mode !== "whitebox";
     const next = new Set<string>(["silhouette.bin"]);
     const sorted = districts
       .map((d) => ({ d, delta: proximity(focal, d, 192) }))
@@ -193,8 +200,7 @@ export function stream(model: T.Group, wake: () => void, compact: boolean) {
       if (surface && delta > 410) continue;
       if ((surface || detail) && delta < 200) next.add("ground-" + d.key + ".bin");
       next.add("block-" + d.key + ".bin");
-      if (forest && mode !== "whitebox" && (!surface || delta < 300))
-        next.add("flora-" + d.key + ".bin");
+      if (trees && (!surface || delta < 300)) next.add("flora-" + d.key + ".bin");
     }
     warm();
     nextWarm = "";
@@ -221,14 +227,22 @@ export function stream(model: T.Group, wake: () => void, compact: boolean) {
     trimDetails();
   }
   let streaming = false;
-  function extend(mode: Mode, near: boolean) {
+  function requestTexture(load: (needed: () => boolean) => Promise<void>, needed: () => boolean) {
+    if (!needed()) return;
+    void load(needed)
+      .then(() => {
+        if (needed()) wake();
+      })
+      .catch((error) => {
+        if (error !== superseded) console.warn(error);
+      });
+  }
+  function extend() {
     if (!streaming) return;
     const token = epoch;
     for (const name of wanted) if (name.startsWith("detail-")) request(name);
-    if (mode !== "whitebox" && !uniform.baked.value)
-      void loadShade().then(wake).catch(console.warn);
-    if (near && !uniform.detail.value && mode !== "whitebox")
-      void loadMaterials().then(wake).catch(console.warn);
+    if (!uniform.baked.value) requestTexture(loadShade, () => lastMode !== "whitebox");
+    if (!uniform.detail.value) requestTexture(loadMaterials, () => textures);
     for (const name of wanted) request(name);
     const neighbor = nextWarm;
     if (neighbor)
@@ -261,7 +275,7 @@ export function stream(model: T.Group, wake: () => void, compact: boolean) {
     // start foliage, close-ups or neighboring surfaces on the critical path.
     requestAnimationFrame(() => {
       if (token !== epoch) return;
-      if (!overviewJob) void overview().catch(console.warn);
+      if (!overviewJob) void overview("auto").catch(console.warn);
       streaming = true;
       last = "";
       wake();
@@ -306,7 +320,7 @@ export function stream(model: T.Group, wake: () => void, compact: boolean) {
         }
       }
     }
-    extend(mode, street || !!zoom);
+    extend();
   }
   return { prepare, update, start };
 }

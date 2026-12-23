@@ -633,7 +633,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
       if (!radarImage())
         requestAnimationFrame(() => {
           if (!active) return;
-          void loadRadar()
+          void loadRadar(() => active)
             .then(() => {
               if (active) control.redraw();
             })
