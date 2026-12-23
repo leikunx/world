@@ -141,7 +141,10 @@ test("a physical monitor accepts clicks and keys, and the player can change seat
   await page.keyboard.press("t");
   await stage(page, "working");
   const l = levelAt("ms-25", 4)!;
-  const correct = assignment(l, l.stations[0]!).job.answer;
+  const { answer: correct, choices } = assignment(l, l.stations[0]!).job;
+  await page.locator("#enlarge").click();
+  await expect(page.locator("#screen-text")).toContainText("1. " + choices[0]);
+  await expect(page.locator("#screen-text")).toContainText("2. " + choices[1]);
   await page.keyboard.press(String(2 - correct));
   await expect(page.locator("#city")).toHaveAttribute("data-work", "ms-25-retry");
   await page.keyboard.press(String(1 + correct));
@@ -155,6 +158,7 @@ test("a physical monitor accepts clicks and keys, and the player can change seat
   await other(page);
   await expect(page.locator('[data-seat="A"]')).toContainText("✓");
   await expect(page.locator('[data-seat="D"]')).not.toContainText("✓");
+  await expect(page.locator('[data-floor="4"] i')).toHaveText("1/5");
   await page.locator("#exit-building").click();
   await stage(page, "back", 36000);
   expect((await pose(page)).level).toBeUndefined();
@@ -277,13 +281,84 @@ test.describe("touch travel", () => {
     await expect(page.locator("#trip-action")).toBeEnabled();
     await tap('[data-screen="客流"]');
     await stage(page, "reading");
-    await expect(page.locator("#screen-text")).toContainText("示例数据");
+    const text = page.locator("#screen-text");
+    await expect(text).toContainText("示例数据");
+    await tap("#enlarge");
+    await expect(page.locator("#enlarge")).toHaveAttribute("aria-pressed", "true");
+    const room = levelAt("ms-26", -2)!;
+    const { values } = assignment(room, room.stations.find((s) => s.id === "C")!);
+    const lines = (await text.innerText()).split("\n");
+    expect(lines.slice(-5)).toEqual(values.map((n, i) => 9 + i + " 时　" + n + " 人"));
+    for (const [width, height] of [
+      [320, 568],
+      [568, 320],
+      [844, 390],
+      [390, 844],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const fit = await text.evaluate((node) => {
+        const r = node.getBoundingClientRect();
+        const header = document.querySelector("#computer-tools")!.getBoundingClientRect();
+        const actions = document.querySelector("#directions")!.getBoundingClientRect();
+        return (
+          r.width >= 250 &&
+          r.height >= 128 &&
+          node.scrollWidth <= node.clientWidth &&
+          header.bottom < r.top &&
+          r.bottom < actions.top &&
+          [header, r, actions].every((b) => b.left >= 0 && b.right <= innerWidth)
+        );
+      });
+      expect(fit, width + " x " + height).toBe(true);
+    }
+    await tap('[data-screen="日程"]');
+    await expect(text).toContainText(room.name);
+    await tap("#enlarge");
+    await expect(text).not.toHaveAttribute("data-large");
     await tap("#stand");
     await stage(page, "desk");
+    await expect(text).toHaveCount(0);
     await page.reload();
     await stage(page, "desk");
     expect((await pose(page)).level).toBe(-2);
     for (const name of ["cycling", "bicycle", "travel"]) expect(trace.has(name), name).toBe(false);
     expect(trace.errors).toEqual([]);
   });
+});
+
+test("entering immediately on arrival keeps the floor view after the outdoor turn", async ({
+  page,
+}) => {
+  test.setTimeout(85000);
+  const trace = monitor(page);
+  const office = offices["ms-26"];
+  const level = levelAt(office.id, -1)!;
+  const {
+    focus: [x, z],
+  } = commonView(level);
+  await page.goto("/?place=ms-25&prefetch=0");
+  await stage(page, "enter");
+  await page.locator("#commute").click();
+  await page.locator('[data-method="metro"]').click();
+  await page.locator('[data-to="ms-26"]').click();
+  await stage(page, "metro-walk");
+  await act(page);
+  await accelerate(page);
+  // Begin the visit before the approach camera has settled at the curb.
+  await page.waitForFunction(
+    () => document.querySelector("#city")?.getAttribute("data-stage") === "enter",
+  );
+  await other(page);
+  await page.locator('[data-floor="-1"]').click();
+  await page.locator("#visit-floor").click();
+  await stage(page, "lift", 37000);
+  await stage(page, "floor");
+  await page.waitForTimeout(850);
+  const current = await pose(page);
+  const [u, v] = relative(current, office);
+  expect(await value(page, "floor")).toBe("B1");
+  expect(Math.cos(office.angle + Math.atan2(x - u, v - z) - current.yaw)).toBeGreaterThan(0.999);
+  expect(current.pitch).toBeCloseTo(-0.026, 2);
+  expect(trace.has("rail-trip")).toBe(false);
+  expect(trace.errors).toEqual([]);
 });

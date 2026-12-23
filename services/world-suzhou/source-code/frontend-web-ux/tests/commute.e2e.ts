@@ -146,12 +146,16 @@ test.describe("touch office visits", () => {
         const action = () => page.locator("#trip-action").tap();
         await page.goto("/?place=" + id + "&prefetch=0");
         await stage(page, "enter");
+        await expect(page.locator("#car")).toBeVisible();
         await action();
         await stage(page, "desk", 44000);
         const [u, v] = relative(await pose(page), office);
         expect(Math.abs(u)).toBeLessThan(1);
         expect(v).toBeLessThan(-8);
-        await page.locator("#car").tap();
+        for (const name of ["car", "bike", "flight", "aerial"])
+          await expect(page.locator("#" + name)).toBeHidden();
+        await page.keyboard.press("e");
+        await expect(page.locator("#notice")).toContainText("请到室外");
         await expect(city(page)).toHaveAttribute("data-travel", "walk");
         await action();
         await stage(page, "seated");
@@ -170,6 +174,7 @@ test.describe("touch office visits", () => {
         await stage(page, "exit");
         await action();
         await stage(page, "back", 19000);
+        await expect(page.locator("#car")).toBeVisible();
         if (id === "ms-25") {
           // Drive to the neighbouring gate, dismount and look directly into the lobby.
           await choose(page, "ms-26");

@@ -4,7 +4,7 @@ import { delta } from "./routes";
 import { aisle, threshold } from "./aisle";
 import { clearPin, metres, type Hooks, type Show } from "./directions";
 import { chairPoint, clearRoom, commonView, levelAt, nearSeat, type Level } from "./levels";
-import { liftDoor, relative, type Office, type Station } from "./offices";
+import { insideOffice, liftDoor, relative, type Office, type Station } from "./offices";
 import { lift } from "./lift";
 import { directory, floorMap } from "./directory";
 import { reviewed, stamp } from "./logbook";
@@ -39,11 +39,19 @@ export function officeVisit(
   const position = () => relative(p, o);
   const curb: Point = [0, o.park - o.front];
   const home = () => ({ level: one, outside: true });
+  // The lobby is part of the outdoor map. Entering and leaving it on foot
+  // never changes the level, so update the available controls at the door.
+  function syncControls() {
+    const root = document.documentElement.dataset;
+    const inside = level !== one || insideOffice(p) === o;
+    if (inside) {
+      if (root.interior !== level.label) root.interior = level.label;
+    } else if (root.interior) delete root.interior;
+  }
   function sync() {
     canvas.dataset.floor = level.label;
     canvas.dataset.room = level.name;
-    if (level === one) delete document.documentElement.dataset.interior;
-    else document.documentElement.dataset.interior = level.label;
+    syncControls();
     if (level === one) delete p.level;
     else p.level = level.floor;
     h.invalidate();
@@ -231,6 +239,7 @@ export function officeVisit(
     }
   }
   function prompt() {
+    if (level === one) syncControls();
     const [u, v] = position();
     if (busy) {
       show("loading", o.name, loading, "", pause);

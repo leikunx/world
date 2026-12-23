@@ -43,6 +43,7 @@ export function workstation(
   const readout = document.createElement("output");
   readout.id = "screen-text";
   readout.setAttribute("aria-live", "polite");
+  readout.setAttribute("aria-atomic", "true");
   document.body.append(controls, readout);
   const tabs = pages.map((page) => {
     const button = document.createElement("button");
@@ -52,10 +53,23 @@ export function workstation(
     controls.append(button);
     return button;
   });
+  // Keep the perspective monitor as the default. A larger text view also
+  // works on phones where the monitor takes only part of the display.
+  const enlarge = document.createElement("button");
+  enlarge.id = "enlarge";
+  enlarge.textContent = "大字";
+  enlarge.setAttribute("aria-controls", readout.id);
+  enlarge.setAttribute("aria-pressed", "false");
+  enlarge.onclick = () => {
+    const large = readout.toggleAttribute("data-large");
+    enlarge.setAttribute("aria-pressed", String(large));
+    readout.tabIndex = large ? 0 : -1;
+    readout.scrollTop = 0;
+  };
   const close = document.createElement("button");
   close.id = "stand";
   close.textContent = "起身";
-  controls.append(close);
+  controls.append(enlarge, close);
   let state: "ready" | "doing" | "retry" | "done" = "ready";
   let page: PageName = "任务";
   let phase = 0,
@@ -67,8 +81,8 @@ export function workstation(
     c.fillStyle = tint;
     c.fillRect(x, y, w, h);
   };
-  let spoken: string[] = [];
-  function text(
+  const lines: string[] = [];
+  function paint(
     value: string,
     x: number,
     y: number,
@@ -80,16 +94,20 @@ export function workstation(
     c.fillStyle = tint;
     c.font = weight + " " + size + "px -apple-system,'PingFang SC',sans-serif";
     c.fillText(value, x, y, max);
-    spoken.push(value);
+  }
+  function text(...args: Parameters<typeof paint>) {
+    paint(...args);
+    lines.push(args[0]);
   }
   function row(i: number, tag: string, value: string) {
     const top = 285 + i * 105;
     fill(46, top, 1106, 89, "#1c3949");
-    text(tag, 73, top + 60, 42, color, 212);
-    text(value, 298, top + 60, 43, ink, 818);
+    paint(tag, 73, top + 60, 42, color, 212);
+    paint(value, 298, top + 60, 43, ink, 818);
+    lines.push(tag + "　" + value);
   }
   function render() {
-    spoken = [];
+    lines.length = 0;
     fill(0, 0, 1200, 660, "#102531");
     fill(0, 0, 1200, 94, "#1b3948");
     for (let i = 0; i < 4; i++)
@@ -113,7 +131,7 @@ export function workstation(
     pages.forEach((item, i) => {
       const selected = item === page;
       fill(44 + i * 281, 114, 266, 77, selected ? color : "#224353");
-      text(item, 127 + i * 281, 168, 44, selected ? "#123241" : ink, 130, 650);
+      paint(item, 127 + i * 281, 168, 44, selected ? "#123241" : ink, 130, 650);
     });
     text(
       page === "任务"
@@ -144,8 +162,10 @@ export function workstation(
         const a = 103 + i * 217,
           h = v * 8;
         fill(a, 535 - h, 129, h, v === Math.max(...values) ? color : "#427a91");
-        text(String(v) + " 人", a + 9, 520 - h, 40, ink, 128);
-        text(9 + i + " 时", a + 19, 593, 40, muted);
+        paint(String(v) + " 人", a + 9, 520 - h, 40, ink, 128);
+        paint(9 + i + " 时", a + 19, 593, 40, muted);
+        // Bars have varying heights. Keep their labels paired in time order.
+        lines.push(9 + i + " 时　" + v + " 人");
       }
     } else if (state === "done") {
       text("✓  校对完成", 49, 397, 69, ink, 817, 680);
@@ -167,8 +187,9 @@ export function workstation(
       text(job.prompt, 49, 349, 49);
       for (const [i, choice] of job.choices.entries()) {
         fill(46 + i * 566, 390, 538, 109, "#234456");
-        text(String(i + 1), 75 + i * 566, 463, 47, color);
-        text(choice, 135 + i * 566, 464, 46, ink, 428);
+        paint(String(i + 1), 75 + i * 566, 463, 47, color);
+        paint(choice, 135 + i * 566, 464, 46, ink, 428);
+        lines.push(i + 1 + ". " + choice);
       }
       text(
         state === "retry" ? job.note : "选择一项完成校对。",
@@ -180,7 +201,8 @@ export function workstation(
     }
     fill(0, 645, 1200, 15, color);
     map.needsUpdate = true;
-    readout.textContent = spoken.join("  ");
+    readout.textContent = lines.join("\n");
+    readout.scrollTop = 0;
     tabs.forEach((tab, i) => tab.setAttribute("aria-pressed", String(pages[i] === page)));
     canvas.dataset.screen = page;
   }
@@ -287,6 +309,7 @@ export function workstation(
     leave() {
       leaving = true;
       controls.hidden = true;
+      readout.hidden = true;
     },
     dispose() {
       canvas.removeEventListener("pointerup", tap);

@@ -490,7 +490,12 @@ export function commute(h: Hooks) {
   }
   function tick(dt: number, forward: number, side: number, boost: boolean) {
     if (transport) return transport.tick(dt, forward, side, boost);
-    if (indoors && onFoot() && indoors.tick(dt, !!forward || !!side)) return true;
+    if (indoors && onFoot() && indoors.tick(dt, !!forward || !!side)) {
+      // A quick floor or desk selection can take over mid-turn at the curb.
+      // Do not resume aiming at the street entrance once the lift arrives.
+      facing = undefined;
+      return true;
+    }
     if (lastMode !== canvas.dataset.travel) {
       const parked =
         lastMode === "car" && onFoot() && trip && trip.to !== "yinshanhu"
@@ -640,6 +645,7 @@ export function commute(h: Hooks) {
       !!transport ||
       !!indoors?.locked ||
       !!indoors?.upstairs ||
+      (!!indoors && onFoot() && !!insideOffice(p)) ||
       !!(p.under && p.x > 5700 && p.x < 8470 && p.z > 5900 && p.z < 6620),
     draw(camera: T.PerspectiveCamera) {
       transport?.draw(camera);

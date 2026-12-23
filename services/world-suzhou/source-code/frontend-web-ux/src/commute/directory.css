@@ -49,9 +49,11 @@
 }
 .floor-list i {
   font-style: normal;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
   position: absolute;
   top: 5px;
-  right: 9px;
+  right: 5px;
 }
 #bay-info {
   padding: 15px 0 6px;
@@ -87,6 +89,10 @@
   margin: 10px 0 0;
 }
 @media (max-width: 368px) {
+  #trip-menu[data-directory] .eyebrow {
+    font-size: 11px;
+    letter-spacing: normal;
+  }
   .floor-list button {
     font-size: 11px;
   }
@@ -161,6 +167,34 @@
   width: 1px;
   overflow: hidden;
 }
+#screen-text[data-large] {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  clip-path: none;
+  width: min(34rem, calc(100vw - var(--start) - var(--end)));
+  height: auto;
+  max-height: calc(100dvh - 2 * max(var(--top), var(--bottom)) - 188px);
+  padding: 1.1em;
+  border: 1px solid #b5f4de88;
+  border-radius: 16px;
+  background: #102531;
+  box-shadow: 0 10px 50px #08162599;
+  color: #f2f9f6;
+  white-space: pre-line;
+  font:
+    500 clamp(17px, 3.8vw, 22px) / 1.6 -apple-system,
+    "PingFang SC",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+#screen-text[data-large]::first-line {
+  color: #b5f4de;
+  font-size: 0.82em;
+}
 html[data-desk] :is(header, #progress, footer, #rides, #stick, #perspectives) {
   display: none;
 }
@@ -169,7 +203,7 @@ html[data-desk] #directions {
 }
 @media (max-width: 480px) {
   #computer-tools button {
-    padding-inline: clamp(9px, 2.9vw, 14px);
+    padding-inline: clamp(7px, 2.5vw, 14px);
     font-size: 13px;
   }
   #computer-tools {
@@ -186,6 +220,11 @@ html[data-desk] #directions {
   }
 }
 @media (max-height: 490px) {
+  #screen-text[data-large] {
+    max-height: calc(100dvh - 118px);
+    padding: 0.55em 1em;
+    font-size: 17px;
+  }
   #computer-tools {
     gap: 2px;
     top: 3px;

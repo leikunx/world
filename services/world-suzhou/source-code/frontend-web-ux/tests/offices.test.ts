@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { Raycaster, Vector3 } from "three";
 import { Batch } from "../src/mesh";
 import { advance } from "../src/region/navigation";
 import { aisle, threshold } from "../src/commute/aisle";
@@ -41,7 +42,23 @@ test("27 distinct common areas have a shared lift, five marked seats and usable 
       if (l.floor !== 1) {
         const batch = new Batch(),
           signs = furniturePlan(batch, l);
-        expect(signs.some((s) => s.title.includes(l.name))).toBe(true);
+        const plaque = signs.find((s) => s.angle === Math.PI && s.title.includes(l.name))!;
+        expect(plaque).toBeDefined();
+        // The player should see the lettering from the stop, including the
+        // sides and the lower line of the sign under a shelf or canopy.
+        const { stop } = commonView(l);
+        const eye = new Vector3(stop[0], 1.61, stop[1]);
+        const mesh = batch.finish(l.name);
+        for (const u of [-0.43, 0, 0.43])
+          for (const v of [-0.31, 0, 0.31]) {
+            const ray = new Vector3(...plaque.at)
+              .add(new Vector3(u * plaque.w, v * plaque.h, 0))
+              .sub(eye);
+            const cast = new Raycaster(eye, ray.clone().normalize(), 0, ray.length() - 0.001);
+            expect(cast.intersectObject(mesh), l.name).toHaveLength(0);
+          }
+        mesh.geometry.dispose();
+        mesh.material.dispose();
         for (const s of l.stations) expect(signs.some((t) => t.title === s.id)).toBe(true);
         expect(batch.count).toBeGreaterThan(1000);
         expect(batch.count).toBeLessThan(60000);

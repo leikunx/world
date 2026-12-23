@@ -59,7 +59,9 @@ export function directory(
     const b = document.createElement("button");
     b.dataset.floor = String(l.floor);
     if (l === current) b.setAttribute("aria-current", "location");
-    b.innerHTML = `<b>${l.label}</b><span>${l.name}</span>${count(l) ? "<i>✓</i>" : ""}`;
+    const done = count(l);
+    const mark = done === l.stations.length ? "✓" : done + "/" + l.stations.length;
+    b.innerHTML = `<b>${l.label}</b><span>${l.name}</span>${done ? "<i>" + mark + "</i>" : ""}`;
     b.onclick = () => choose(l);
     selected.set(l, b);
     list.append(b);
