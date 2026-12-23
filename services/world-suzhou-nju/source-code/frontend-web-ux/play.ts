@@ -280,6 +280,10 @@ export function setupPlay(
             ? 20
             : 43;
     const brake = (p.mode === "car" || p.mode === "bike") && pressed("Space") && !ui?.passenger();
+    // A newly woken frame may have been timestamped before the input.
+    // Give held controls a positive time step even when this frame only
+    // redraws the joystick or the vehicle has not started accelerating.
+    if (!dt && (lift || throttle || assist?.target)) frames.animate(tick, rate());
     const previousSpeed = velocity;
     const goal = brake ? 0 : (assist?.cruise ?? stride) * throttle;
     if (assist?.cruise !== undefined || p.mode === "walk" || p.mode === "fly") velocity = goal;
@@ -292,7 +296,6 @@ export function setupPlay(
     const anim = jump > 0 || vertical > 0;
     if (!turn && !velocity && !lift && !needsDraw && !anim && !aligning && !assist?.cruise) {
       save();
-      if ((throttle || assist?.target) && !dt) frames.animate(tick, rate());
       return;
     }
     p.yaw += (assist?.cruise === undefined ? turn : 0) * dt * (p.mode === "car" ? 1.12 : 1.55);
@@ -346,7 +349,6 @@ export function setupPlay(
       (!assist?.cruise || awaitingGround)
     ) {
       save();
-      if (!dt && throttle) frames.animate(tick, rate());
       return;
     }
     if (moved || turn) {

@@ -87,6 +87,20 @@ final class CampusUITests: XCTestCase {
         _ = button("降落 F")
         rotate(.landscapeLeft)
         button("左转").press(forDuration: 0.5)
+        // Let the takeoff finish. A held lift button must wake a still
+        // flight in Safari without a second gesture or a horizontal move.
+        let takeoff = web.descendants(matching: .any)
+            .matching(NSPredicate(format: "label ENDSWITH %@", "离地 84 米")).firstMatch
+        XCTAssertTrue(takeoff.waitForExistence(timeout: 12))
+        button("上升").press(forDuration: 1.1)
+        let raised = web.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@ AND NOT (label ENDSWITH %@)",
+                                  "离地 ", "离地 84 米")).firstMatch
+        XCTAssertTrue(raised.waitForExistence(timeout: 8))
+        let value = try XCTUnwrap(raised.label.components(separatedBy: "离地 ").last?.split(separator: " ").first)
+        let height = try XCTUnwrap(Int(value))
+        XCTAssertGreaterThan(height, 84)
+        print("Flight rose above takeoff height to ", height)
         shot("03 Flying in landscape")
         button("沙盘 Esc").tap()
         _ = button("继续上次")

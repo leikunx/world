@@ -63,6 +63,65 @@ const fetched = (p) =>
       .map((r) => r.name),
   );
 
+// A queued frame can predate the event that wakes a sleeping scene.
+async function earlierFrame(page) {
+  await page.evaluate(() => {
+    const request = window.requestAnimationFrame;
+    window.requestAnimationFrame = (cb) => {
+      window.requestAnimationFrame = request;
+      return request.call(window, (now) => cb(now - 100));
+    };
+  });
+}
+
+// Do not rely on key repeat or another joystick movement to wake the scene.
+// Changes must be visible before the key or joystick is released.
+async function heldFromRest(open, mode) {
+  const flying = mode === "fly";
+  const page = await open(!flying);
+  await page.goto("/?audit=1&view=first&prefetch=0");
+  await scene(page, "game");
+  await page.click("#" + mode);
+  await page.waitForSelector('body[data-mode="' + mode + '"]');
+  await page.waitForLoadState("networkidle");
+  const before = await still(page, mode + " before input", flying ? 2600 : 900);
+  if (flying) {
+    await earlierFrame(page);
+    await page.keyboard.down("Space");
+    try {
+      await page.waitForFunction((y) => window.njuReview.camera.position.y > y + 1, before.eye[1], {
+        timeout: 3000,
+      });
+    } finally {
+      await page.keyboard.up("Space");
+    }
+  } else {
+    const session = await page.context().newCDPSession(page);
+    const pad = await page.locator("#pad").boundingBox();
+    assert(pad);
+    await earlierFrame(page);
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x: pad.x + pad.width / 2, y: pad.y + pad.height * 0.18 }],
+    });
+    try {
+      await page.waitForFunction(
+        (z) => window.njuReview.camera.position.z < z - 0.3,
+        before.eye[2],
+        {
+          timeout: 3000,
+        },
+      );
+    } finally {
+      await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    }
+  }
+  const after = await still(page, mode + " after release", 2100);
+  assert.deepEqual([after.width, after.height], [before.width, before.height]);
+  assert.notDeepEqual(before.eye, after.eye);
+  await page.context().close();
+}
+
 // Release the mouse outside the page during a drag. The first hover on
 // return should leave the camera still. The following real drag must work.
 async function interruptOrbit(page, session, reason) {
@@ -208,14 +267,7 @@ await exercise(async ({ base, open }) => {
     await p.waitForSelector('body[data-camera="' + view + '"]');
     const standing = await still(p, view, 1350);
     if (view === "first") {
-      // A frame queued on the previous refresh can predate keydown.
-      await p.evaluate(() => {
-        const request = window.requestAnimationFrame;
-        window.requestAnimationFrame = (cb) => {
-          window.requestAnimationFrame = request;
-          return request.call(window, (now) => cb(now - 100));
-        };
-      });
+      await earlierFrame(p);
       await p.keyboard.press("Space");
       await p.waitForFunction(
         (y) => window.njuReview.camera.position.y > y + 0.8,
@@ -292,6 +344,8 @@ await exercise(async ({ base, open }) => {
   await still(p, "restored walk", 1500);
   assert.deepEqual(await save(p), beforeMap);
   await p.context().close();
+  await heldFromRest(open, "fly");
+  await heldFromRest(open, "car");
 });
 
 // Terrain detail is tied to the current camera, including after lazy loads.
