@@ -511,6 +511,18 @@ footer .switch button {
   color: #fff;
   text-shadow: 0 1px 4px #000;
 }
+/* Rotate these two small indicators independently of their backgrounds. */
+#play #bearing i,
+#heading {
+  will-change: transform;
+}
+#heading {
+  position: absolute;
+  inset: 37.5%;
+  width: 25%;
+  height: 25%;
+  pointer-events: none;
+}
 #radar {
   width: 100%;
   height: 100%;

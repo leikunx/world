@@ -323,6 +323,10 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
       }
     }
   }
+  const intro = el("intro");
+  function hideIntro() {
+    if (!intro.hidden) intro.hidden = true;
+  }
   function frame(f: Motion) {
     const p = f.pose;
     const transient = person.update(f);
@@ -343,7 +347,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
       toast("收集印章 · " + short(lastNear) + "　" + data.stamps.length + " / " + landmarks.length);
     }
     if (Math.abs(f.step) > 0) {
-      if (!el("intro").hidden) el("intro").hidden = true;
+      hideIntro();
       footfall += Math.abs(f.step);
       if (footfall > (p.mode === "walk" ? 1.65 : 5)) {
         if (p.mode === "walk" || p.mode === "bike") sound?.step(p.mode === "bike");
@@ -365,6 +369,8 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
     return transient;
   }
   function afterFrame() {
+    // A locked pointer can stop turning without releasing a button.
+    if (!frames.moving) control.save();
     const point = guidePoint(),
       marker = el("course");
     if (!point || !active || ride >= 0) {
@@ -563,12 +569,12 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
           manual = true;
           assist = false;
         }
-        el("intro").hidden = true;
+        hideIntro();
         return;
       case "view":
         person.toggle();
         setTravelText();
-        el("intro").hidden = true;
+        hideIntro();
         return;
       case "center":
         control.face(guidePoint() ? bearing(control.pose(), guidePoint()!) : control.getHeading());
@@ -665,8 +671,8 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
               if (active) toast("小地图载入失败，可按 M 打开沙盘");
             });
         });
-      if (progress++ > 0 || place) el("intro").hidden = true;
-      else window.setTimeout(() => (el("intro").hidden = true), 5200);
+      if (progress++ > 0 || place) hideIntro();
+      else window.setTimeout(hideIntro, 5200);
     },
     stop() {
       if (!active) return;

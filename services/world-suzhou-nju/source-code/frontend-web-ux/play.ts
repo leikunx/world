@@ -102,6 +102,7 @@ export function setupPlay(
   }
   function save() {
     if (!active || !dirty) return;
+    lastSaved = performance.now();
     try {
       localStorage.setItem(key, JSON.stringify({ ...p, pitch }));
       if (resume.hidden) resume.hidden = false;
@@ -394,10 +395,10 @@ export function setupPlay(
     }
     if (moved || turn || lift || anim || aligning || drag) frames.motion();
     frames.draw();
-    if ((now - lastSaved > 1400 || (!turn && !velocity && !lift)) && dirty) {
-      save();
-      lastSaved = now;
-    }
+    // Turning the camera while standing still also counts as motion.
+    // Input release, suspension and the final full-resolution draw flush
+    // the exact pose. During a gesture only checkpoint long movements.
+    if (dirty && now - lastSaved > 1400) save();
     if (turn || velocity || lift || needsDraw || aligning || (assist?.cruise && !awaitingGround))
       frames.animate(tick, rate());
   }
@@ -609,6 +610,7 @@ export function setupPlay(
     resume: () => enter(read() ?? spawn),
     enter,
     walkable,
+    save,
     ground,
     redraw,
     command,

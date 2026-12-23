@@ -107,7 +107,17 @@
     <main id="play" hidden>
       <div id="here">
         <button id="map" aria-label="沙盘 Esc" title="打开校园地图 · M">
-          <canvas id="radar" width="272" height="272"></canvas><b>N</b>
+          <canvas id="radar" width="272" height="272"></canvas>
+          <svg id="heading" viewBox="-34 -34 68 68" aria-hidden="true">
+            <path
+              d="M0 -26 17 19 0 10 -17 19Z"
+              fill="white"
+              stroke="#19435a"
+              stroke-width="5"
+              paint-order="stroke fill"
+            />
+          </svg>
+          <b>N</b>
         </button>
         <div id="identity">
           <h2 id="where">南门</h2>

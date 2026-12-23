@@ -5,7 +5,11 @@ export function radar() {
   const canvas = byId<HTMLCanvasElement>("radar"),
     ctx = canvas.getContext("2d")!;
 
-  const arrow = byId("bearing").querySelector("i")!;
+  const guide = byId("bearing");
+  const arrow = guide.querySelector("i")!;
+  const label = guide.querySelector("span")!;
+  const needle = byId<SVGSVGElement>("heading");
+  let heading = NaN;
   let previous = "",
     direction = "";
   return (p: Pose, line: Point[], goal: Point, name: string, assisted: boolean) => {
@@ -15,7 +19,6 @@ export function radar() {
       Boolean(chart),
       Math.round(p.x * zoom),
       Math.round(p.z * zoom),
-      Math.round(p.yaw * 100),
       zoom,
       goal.x,
       goal.z,
@@ -50,21 +53,13 @@ export function radar() {
       ctx.strokeStyle = "#663c23";
       ctx.stroke();
       ctx.restore();
-      ctx.save();
-      ctx.translate(136, 136);
-      ctx.rotate(p.yaw);
-      ctx.fillStyle = "#fff";
-      ctx.beginPath();
-      ctx.moveTo(0, -26);
-      ctx.lineTo(17, 19);
-      ctx.lineTo(0, 10);
-      ctx.lineTo(-17, 19);
-      ctx.closePath();
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = "#19435a";
-      ctx.stroke();
-      ctx.fill();
-      ctx.restore();
+    }
+    // A turn at a fixed position changes only the arrow. Keep the north-up
+    // map, route and destination on the canvas until their own inputs change.
+    const angle = Math.round(p.yaw * 100);
+    if (angle !== heading) {
+      heading = angle;
+      needle.style.transform = "rotate(" + p.yaw + "rad)";
     }
     const pointing = "rotate(" + (bearing(p, line[0] ?? goal) - p.yaw).toFixed(3) + "rad)";
     if (direction !== pointing) {
@@ -72,9 +67,6 @@ export function radar() {
     }
     let length = distance(p, line[0] ?? goal);
     for (let i = 1; i < line.length; i++) length += distance(line[i - 1], line[i]);
-    write(
-      byId("bearing").querySelector("span")!,
-      (assisted ? "跟随 · " : "") + name.split("（")[0] + "　" + formatDistance(length),
-    );
+    write(label, (assisted ? "跟随 · " : "") + name.split("（")[0] + "　" + formatDistance(length));
   };
 }

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { exercise, drag, keys, info, scene, save } from "./browser.mjs";
+import { turning } from "./turning.mjs";
 import { graphicsRecovery } from "./graphics-recovery.mjs";
 
 // Only the loopback preview exposes the renderer for diagnosis.
@@ -361,4 +362,5 @@ await exercise(async ({ open, base }) => {
   }
 });
 
+await exercise(turning);
 await exercise(graphicsRecovery);
