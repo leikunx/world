@@ -441,6 +441,60 @@ await exercise(async ({ open, base }) => {
   }
 });
 
+// Walk into the next district while a low-priority body is still streaming.
+// Losing that response must not leave a hole or pull in an abandoned district.
+await exercise(async ({ open, base }) => {
+  assert.equal(new URL(base).hostname, "127.0.0.1");
+  for (const leave of [false, true]) {
+    const page = await open();
+    await page.addInitScript((key) => {
+      localStorage.setItem(key, JSON.stringify({ x: -393, z: 522, mode: "walk", yaw: 0 }));
+      Object.defineProperty(navigator, "connection", { value: new EventTarget() });
+      const fetch = window.fetch.bind(window);
+      const hits = (window.districtRequests = []);
+      window.fetch = async (url, options) => {
+        if (!url.includes("/detail-15-")) return fetch(url, options);
+        hits.push(options.priority);
+        if (hits.length > 1) return fetch(url, options);
+        return new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(new Uint8Array([31, 139]));
+              window.interrupt = () => controller.error(new TypeError("Lost district"));
+            },
+          }),
+        );
+      };
+    }, key);
+    await page.goto("/?view=first&audit=1");
+    await scene(page, "game");
+    await page.waitForFunction(() => window.interrupt !== undefined);
+    await page.keyboard.down("w");
+    try {
+      await page.waitForFunction(() => njuReview.camera.position.z < 513);
+    } finally {
+      await page.keyboard.up("w");
+    }
+    await page.waitForFunction(() => njuReview.model.getObjectByName("detail-25.bin")?.visible);
+    if (leave) {
+      await page.click("#map");
+      await scene(page, "sandbox");
+      await page.click("#whitebox");
+      await scene(page, "whitebox");
+    }
+    await page.evaluate(() => window.interrupt());
+    if (!leave)
+      await page.waitForFunction(() => njuReview.model.getObjectByName("detail-15.bin")?.visible);
+    await page.waitForLoadState("networkidle");
+    assert.deepEqual(
+      await page.evaluate(() => window.districtRequests),
+      leave ? ["low"] : ["low", "auto"],
+    );
+    console.log(leave ? "Skipped departed district" : "Recovered promoted district");
+    await page.context().close();
+  }
+});
+
 // Simulate a lost connection after the first frame. The user may stay at
 // this camera, or switch to the white model while downloads are paused.
 await exercise(async ({ open, base }) => {

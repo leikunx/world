@@ -28,7 +28,10 @@ let disconnected = false;
 // A district can leave the view while waiting behind a large texture.
 // Keep already-started parts reusable and skip only work still in the queue.
 export const superseded = Symbol("district outside view");
-type Job = { run: () => boolean; priority: Priority; url: string };
+type Job = { run: () => boolean; priority: Priority; needed?: () => boolean };
+// A player can enter a district while its preview is still downloading.
+// Keep the job addressable until the body finishes, even after dequeue.
+const jobs = new Map<string, Job>();
 const queue: Job[] = [];
 let nearby: string[] = [];
 function pump() {
@@ -58,10 +61,11 @@ function pump() {
 for (const event of ["online", "pageshow"]) window.addEventListener(event, pump);
 document.addEventListener("visibilitychange", pump);
 connection?.addEventListener("change", pump);
-function promote(url: string, priority: Priority) {
-  const job = queue.find((j) => j.url === url);
+function promote(url: string, priority: Priority, needed?: () => boolean) {
+  const job = jobs.get(url);
   if (job && rank[job.priority] < rank[priority]) {
     job.priority = priority;
+    job.needed = needed;
     pump();
   }
 }
@@ -123,16 +127,16 @@ async function download(url: string, priority: Priority, retry: boolean) {
 function part(url: string, priority: Priority, needed?: () => boolean) {
   const pending = requests.get(url);
   if (pending) {
-    if (priority !== "low") promote(url, priority);
+    if (priority !== "low") promote(url, priority, needed);
     return pending;
   }
   const promise = new Promise<Part>((resolve, reject) => {
     let interrupted = false;
     const job: Job = {
       priority,
-      url,
+      needed,
       run() {
-        if (job.priority === "auto" && needed && !needed()) {
+        if (job.priority === "auto" && job.needed && !job.needed()) {
           reject(superseded);
           return false;
         }
@@ -175,11 +179,18 @@ function part(url: string, priority: Priority, needed?: () => boolean) {
         return true;
       },
     };
+    jobs.set(url, job);
     queue.push(job);
     pump();
   });
   requests.set(url, promise);
-  promise.catch(() => requests.delete(url));
+  promise.then(
+    () => jobs.delete(url),
+    () => {
+      jobs.delete(url);
+      requests.delete(url);
+    },
+  );
   return promise;
 }
 // The selected spawn needs all these parts. Share requests with modelBytes
