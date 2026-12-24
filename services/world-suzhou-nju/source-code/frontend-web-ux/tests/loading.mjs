@@ -222,6 +222,84 @@ await exercise(async ({ open, base }) => {
   }
 });
 
+// Hold a heading into missing terrain, then turn without releasing forward.
+// A failed tile must not get a new transfer on every simulation step.
+await exercise(async ({ open, base }) => {
+  assert.equal(new URL(base).hostname, "127.0.0.1");
+  for (const outcome of ["held", "released", "missing"]) {
+    const p = await open();
+    await p.addInitScript(
+      ({ key, outcome }) => {
+        localStorage.setItem(
+          key,
+          JSON.stringify({ x: -386, z: 572, mode: "walk", yaw: Math.PI / 2 }),
+        );
+        const fetch = window.fetch.bind(window);
+        let online = true,
+          broken = true;
+        window.attempts = 0;
+        Object.defineProperty(navigator, "onLine", { get: () => online });
+        window.restore = () => {
+          broken = false;
+          online = true;
+          window.dispatchEvent(new Event("online"));
+        };
+        window.fetch = async (url, options) => {
+          if (String(url).includes("/nav-13-")) {
+            window.attempts++;
+            if (broken) {
+              if (outcome === "missing") return new Response(null, { status: 404 });
+              if (online) {
+                online = false;
+                window.dispatchEvent(new Event("offline"));
+              }
+              throw new TypeError("Disconnected at terrain boundary");
+            }
+          }
+          return fetch(url, options);
+        };
+      },
+      { key, outcome },
+    );
+    await p.goto("/?audit&view=first&prefetch=0");
+    await scene(p, "game");
+    await p.waitForLoadState("networkidle");
+    await p.keyboard.down("w");
+    try {
+      // The first request is for adjacent terrain, the second for a crossing.
+      await p.waitForFunction(() => window.attempts >= 2 && njuReview.camera.position.x > -385);
+      await p.keyboard.down("a");
+      await p.waitForTimeout(320);
+      await p.keyboard.up("a");
+      if (outcome === "released") await p.keyboard.up("w");
+      await p.waitForTimeout(400);
+      const atEdge = await p.evaluate(() => ({
+        x: njuReview.camera.position.x,
+        frame: njuReview.renderer.info.render.frame,
+        attempts: window.attempts,
+      }));
+      assert(atEdge.x < -384);
+      assert.equal(atEdge.attempts, 2);
+      await p.evaluate(() => window.restore());
+      if (outcome !== "held") {
+        // Neither a released key nor an HTTP 404 should retry on reconnect.
+        await p.waitForTimeout(400);
+        assert.equal(await p.evaluate(() => window.attempts), 2);
+        assert.equal(await p.evaluate(() => njuReview.renderer.info.render.frame), atEdge.frame);
+        await p.keyboard.up("w");
+        await p.keyboard.down("w");
+      }
+      await p.waitForFunction(() => njuReview.camera.position.x > -383, null, { timeout: 5000 });
+      assert.equal(await p.evaluate(() => window.attempts), 3);
+    } finally {
+      await p.keyboard.up("w");
+    }
+    assert((await save(p)).x > -383);
+    console.log("Bounded terrain requests and resumed movement", outcome);
+    await p.context().close();
+  }
+});
+
 // Hold every background slot as the user leaves the sandbox. An explicit
 // arrival must be able to finish before those transfers resume. A switched
 // off tree layer must not keep downloading the rest of the campus.

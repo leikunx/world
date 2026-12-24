@@ -139,19 +139,43 @@ export function setupPlay(
   // once when both are ready. The new tick reads current input, so a release,
   // turn or trip to the background during the wait cannot replay a movement.
   const waiting = new Set<number>();
+  // Turning or camera easing can tick every frame while a key is held
+  // against one missing tile. Wait for fresh input or connectivity instead.
+  const unavailable = new Map<number, "offline" | "failed">();
+  window.addEventListener("online", () => {
+    let retry = false;
+    for (const [id, reason] of unavailable) {
+      if (reason !== "offline") continue;
+      unavailable.delete(id);
+      retry = true;
+    }
+    // Reevaluate the current direction. Don't replay a released key,
+    // cancelled gesture or the time spent waiting for the connection.
+    if (
+      retry &&
+      active &&
+      !paused &&
+      (pressed("KeyW") || pressed("KeyS") || pushAxis || ui?.passenger())
+    )
+      redraw();
+  });
   function waitForTerrain(id: number) {
-    if (waiting.has(id)) return;
+    if (waiting.has(id) || unavailable.has(id)) return;
     waiting.add(id);
     void Promise.all([loadNavigation(id), loadFloor(id)])
       .then(() => {
         if (active) redraw();
       })
-      .catch(() => {
-        if (active) alert("前方地形加载失败，请再次移动重试");
+      .catch((error) => {
+        if (!active || paused) return;
+        const offline = !navigator.onLine && error instanceof TypeError;
+        unavailable.set(id, offline ? "offline" : "failed");
+        alert(offline ? "网络已断开，正在等待前方地形" : "前方地形加载失败，请再次移动重试");
       })
       .finally(() => waiting.delete(id));
   }
   function resetInput() {
+    unavailable.clear();
     unsampled.clear();
     arrived = false;
     keys.clear();
@@ -475,6 +499,7 @@ export function setupPlay(
     if (directions.includes(code)) {
       e.preventDefault();
       if (e.repeat) return;
+      if (code === "KeyW" || code === "KeyS") unavailable.clear();
       keys.add(code);
       if (code === "Space") leap();
       if (code === "ShiftLeft" || code === "ShiftRight") wake();
@@ -529,6 +554,7 @@ export function setupPlay(
     if (ui && b.closest("#pad")) continue;
     b.onpointerdown = (e) => {
       b.setPointerCapture(e.pointerId);
+      if (code === "KeyW" || code === "KeyS") unavailable.clear();
       pointers.set(e.pointerId, code);
       wake(e.pointerId, e.timeStamp);
     };
@@ -555,7 +581,9 @@ export function setupPlay(
       const x = dx / max,
         y = dy / max;
       turnAxis = Math.abs(x) > 0.14 ? x : 0;
-      pushAxis = Math.abs(y) > 0.14 ? -y : 0;
+      const push = Math.abs(y) > 0.14 ? -y : 0;
+      if (push && Math.sign(push) !== Math.sign(pushAxis)) unavailable.clear();
+      pushAxis = push;
       knob.style.transform = "translate(" + x * radius + "px," + y * radius + "px)";
       needsDraw = true;
       wake(e.pointerId, e.timeStamp);
