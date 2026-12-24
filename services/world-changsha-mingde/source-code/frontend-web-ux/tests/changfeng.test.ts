@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { test, expect } from "bun:test";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -14,7 +15,7 @@ async function rigModules() {
   const server = await createServer({
     configFile: false,
     envFile: false,
-    root: new URL("../../../", import.meta.url).pathname,
+    root: fileURLToPath(new URL("../../../", import.meta.url)),
     server: { middlewareMode: true, hmr: false, watch: null },
     optimizeDeps: { noDiscovery: true },
     resolve: { dedupe: ["three"], preserveSymlinks: true },
