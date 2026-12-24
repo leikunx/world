@@ -70,6 +70,8 @@ async function toolbar(page, button, viewport) {
   for (const [width, height] of [
     [320, 568],
     [375, 320],
+    [360, 320],
+    [568, 240],
     [320, 320],
     [370, 640],
     [568, 320],
@@ -104,7 +106,12 @@ async function toolbar(page, button, viewport) {
         )
           problems.push("overlap with " + (other.id || other.className || other.tagName));
       }
-      for (const node of [trigger, ...document.querySelectorAll("#map-layers, #share-view")]) {
+      for (const node of [
+        trigger,
+        ...document.querySelectorAll(
+          "#map-layers, #share-view, #sky-tools button, #campus-head nav button, #back, #whitebox, #sandbox, #changeCar, #play #view",
+        ),
+      ]) {
         const b = node.getBoundingClientRect();
         if (!b.width || !b.height) continue;
         const hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);

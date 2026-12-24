@@ -135,8 +135,11 @@
           <div><strong>厦门大学</strong><small>漳州校区 · 校园全景</small></div>
         </div>
         <nav aria-label="模型">
-          <button data-action="color" id="color" aria-pressed="false">全景沙盘</button
-          ><button data-action="white" id="white" aria-pressed="true">建筑白模</button>
+          <button data-action="color" id="color" aria-pressed="false" aria-label="全景沙盘">
+            <span>全景</span>沙盘</button
+          ><button data-action="white" id="white" aria-pressed="true" aria-label="建筑白模">
+            <span>建筑</span>白模
+          </button>
         </nav>
         <div id="sky-tools" role="group" aria-label="鸟瞰工具">
           <button
@@ -158,8 +161,8 @@
             aria-label="鸟瞰操作指南"
             aria-haspopup="dialog"
           ></button>
-          <button data-action="back" title="返回漫游 (M)">
-            返回游戏 <span aria-hidden="true">↗</span>
+          <button data-action="back" title="返回漫游 (M)" aria-label="返回游戏">
+            返回<span class="game-label">游戏</span> <span aria-hidden="true">↗</span>
           </button>
         </div>
       </header>

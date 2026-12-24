@@ -804,3 +804,10 @@
     margin-right: 2px;
   }
 }
+
+/* The compass sits above the camera controls on shallow desktop windows. */
+@media (pointer: fine) and (max-height: 275px) {
+  #atlas .tools {
+    grid-template-columns: repeat(3, 44px);
+  }
+}

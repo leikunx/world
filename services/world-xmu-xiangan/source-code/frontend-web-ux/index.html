@@ -27,14 +27,20 @@
           <div>厦门大学<small>翔安校区 · 校园全景</small></div>
         </div>
         <div class="switch">
-          <button id="whitebox" aria-pressed="false">建筑白模</button
-          ><button id="sandbox" aria-pressed="false">全景沙盘</button>
+          <button id="whitebox" aria-pressed="false" aria-label="建筑白模">
+            <span>建筑</span>白模</button
+          ><button id="sandbox" aria-pressed="false" aria-label="全景沙盘">
+            <span>全景</span>沙盘
+          </button>
         </div>
         <div class="tools">
           <button id="share" data-icon="link" title="复制视角链接"></button
           ><button id="aerial" data-icon="photo" title="下载鸟瞰图 · P"></button>
           <button id="mapHelp" data-icon="help" title="地图指南 · H"></button>
-          <button id="back" class="solid"><span>返回漫游</span><i data-icon="out"></i></button>
+          <button id="back" class="solid" aria-label="返回漫游">
+            <span>返回<span>漫游</span></span
+            ><i data-icon="out"></i>
+          </button>
         </div>
       </header>
       <svg
