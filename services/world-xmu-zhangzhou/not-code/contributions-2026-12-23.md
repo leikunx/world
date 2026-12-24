@@ -113,13 +113,13 @@ Sculta 在图书馆上得分更高，Blender 在水上咖啡厅上领先，且�
 
 ### 七、把可复用的经验写入 Skill
 
-| 文档                                                                                           | 记录的实践                                          | 当时状态      |
-| ---------------------------------------------------------------------------------------------- | --------------------------------------------------- | ------------- |
+| 文档                                                                                         | 记录的实践                                          | 当时状态      |
+| -------------------------------------------------------------------------------------------- | --------------------------------------------------- | ------------- |
 | [`$world-optimize-performance`](../../../.agents/skills/world-optimize-performance/SKILL.md) | 独立排查网页 CPU 占用、静止绘制、后台恢复和纹理加载 | 已合入 `main` |
-| [`$world-create-service`](../../../.agents/skills/world-create-service/SKILL.md)       | 新建服务时引用上述性能检查                          | 已合入 `main` |
-| `$world-deploy-services`                                                                        | 单站使用 SSH 触发 Blob 拉取、校验和分阶段发布       | 本地部署分支  |
-| `$world-deploy-services`                                                                   | 多站共用一次构建，各站独立打包、验证和激活          | 本地部署分支  |
-| `AGENTS.md` 的 VM 操作约定                                                                     | VM 操作默认使用 SSH，Azure CLI 管理云资源           | 本地部署分支  |
+| [`$world-create-service`](../../../.agents/skills/world-create-service/SKILL.md)             | 新建服务时引用上述性能检查                          | 已合入 `main` |
+| `$world-deploy-services`                                                                     | 单站使用 SSH 触发 Blob 拉取、校验和分阶段发布       | 本地部署分支  |
+| `$world-deploy-services`                                                                     | 多站共用一次构建，各站独立打包、验证和激活          | 本地部署分支  |
+| `AGENTS.md` 的 VM 操作约定                                                                   | VM 操作默认使用 SSH，Azure CLI 管理云资源           | 本地部署分支  |
 
 ### 八、记录当时的线上版本和代码归属
 
