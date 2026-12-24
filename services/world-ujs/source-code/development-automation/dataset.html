@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>江苏大学 · 校园数据集</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#163d36;background:#f2f4ee;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+header{background:#123d35;color:white;padding:22px 4%;display:flex;align-items:center;gap:20px;justify-content:space-between}
+h1,h2,h3,p{margin:0}h1{font-size:24px}h2{font-size:19px}small,header p{font-size:13px;color:#b5d8c8}
+main{width:94%;max-width:1540px;margin:20px auto}button,select,input,a{font:inherit;border:1px solid #cedbd2;background:white;border-radius:8px;color:inherit;padding:8px 12px;min-width:0}
+button,a,select{cursor:pointer}button:hover,a:hover{border-color:#26876c}header button{background:#e5f3bd;color:#163d36;border:none}
+#stats,nav,.grid,.row{display:flex;gap:12px;flex-wrap:wrap}#stats div,article,aside,section{background:white;border:1px solid #dce3db;border-radius:14px;padding:16px}
+#stats div{flex:1;min-width:120px;padding:12px 20px;color:#537066}b{font-size:26px;display:block;color:#164e40}
+nav{margin:16px 0}nav>*{flex:1}.grid{display:grid;grid-template-columns:24% 1fr 32%;align-items:start}
+#list{display:grid;gap:5px;max-height:660px;overflow:auto;margin-top:12px}
+#list button{text-align:left;border-color:transparent;padding:9px}#list button.active{background:#174f43;color:white}
+em{font:600 12px monospace;background:#e7f2e8;color:#24604a;padding:4px;border-radius:4px;margin-right:7px}
+em.P0{background:#ffe4c0;color:#874611}img{width:100%;aspect-ratio:16/9;object-fit:contain;background:#e4eae2;border-radius:9px;margin:12px 0}
+.muted,summary{color:#587368;font-size:13px}summary{cursor:pointer}article p,section p,details{margin:9px 0}
+a{display:inline-block;text-decoration:none}#map{aspect-ratio:1.5;background-color:#edf2e9;background-image:linear-gradient(#dae4db 1px,transparent 1px),linear-gradient(90deg,#dae4db 1px,transparent 1px);background-size:10% 15%;position:relative;border-radius:9px;margin:12px 0}
+#map button{position:absolute;transform:translate(-50%,-50%);border:2px solid white;background:#25705e;color:white;font:12px monospace;padding:4px 6px;border-radius:20px}
+#map .active{background:#aa5119;z-index:2;outline:2px solid #f2b46b}section{margin-top:12px}#routeInfo{border-top:1px solid #dae4db;padding-top:12px}li{margin:4px 0}ul{padding-left:20px}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:960px){.grid{grid-template-columns:1fr 2fr}.grid>article:last-child{grid-column:1/-1}}
+@media(max-width:640px){.grid{display:block}article{margin-top:10px}#list{max-height:190px}nav>*{flex-basis:45%}h1{font-size:18px}header button{font-size:13px}header{gap:8px}#stats div{flex-basis:42%}}
+</style>
+<header><div><p>WORLD UJS　 /　学府路校区</p><h1>校园数据集 · 资料复核</h1></div><button id="export">导出补证清单</button></header>
+<main>
+<div id="stats"></div>
+<nav><input type="search" id="search" aria-label="搜索地点" placeholder="搜索地点或特征"><select id="role" aria-label="用户角色"><option value="">全部角色</option></select><select id="route" aria-label="路线"><option value="">全部路线</option></select><select id="level" aria-label="优先级"><option value="">全部优先级</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select><button id="reset">重置筛选</button></nav>
+<div class="grid">
+<aside><h2 id="count">机位线索</h2><div id="list"></div></aside>
+<article id="detail"></article>
+<article><h2>取景中心分布</h2><p class="muted">预览局部坐标 · 未配准地理位置</p><div id="map"></div><div id="routeInfo"></div></article>
+</div>
+<section><h2>正式地点与资料缺口</h2><div id="audit"></div></section>
+</main>
+<script type="module">
+const $=id=>document.getElementById(id);
+function add(parent,tag,text,cls){
+ const el=document.createElement(tag);el.textContent=text??"";if(cls)el.className=cls;parent.append(el);return el
+}
+const {rows,routes,scenes,roles,report,index}=await fetch("/data").then(r=>r.json());
+const byId=id=>rows.find(x=>x.编号===id);
+for(const [title,val] of Object.entries({"正式地点":index.地点.length,"候选机位":rows.length,"日常场景":scenes.length,"候选路线":routes.length,"原始文件":report.资料总数})){
+ const cell=add($("stats"),"div",title);add(cell,"b",val)
+}
+for(const [key,items] of [["role",roles],["route",routes]])for(const row of items)$(key).add(new Option(row.名称,row.编号));
+let selected=rows[0]?.编号;
+function render(){
+ const route=$("route").value,role=$("role").value,level=$("level").value,q=$("search").value.trim();
+ const active=scenes.filter(s=>(!role||s.角色===role)&&(!route||s.路线===route));
+ const links=routes.filter(r=>active.some(s=>s.路线===r.编号));
+ const filtered=rows.filter(x=>(!level||x.等级===level)&&(!role&&!route||links.some(r=>r.地点.includes(x.编号)))&&
+ (x.名称+x.编号+x.版本.at(-1).特征).includes(q));
+ if(!filtered.some(x=>x.编号===selected))selected=filtered[0]?.编号;
+ for(const id of ["list","detail","map","routeInfo"])$(id).replaceChildren();
+ $("count").textContent="机位线索 · "+filtered.length;
+ const coords=rows.map(x=>x.版本.at(-1).预览参数);
+ function pct(n,i){const v=coords.map(p=>p[i]);return 9+82*(n-Math.min(...v))/(Math.max(...v)-Math.min(...v)||1)}
+ const groups=new Map();
+ for(const x of filtered){
+  const btn=add($("list"),"button","",x.编号===selected?"active":"");
+  add(btn,"em",x.等级,x.等级);btn.append(x.名称);
+  btn.onclick=()=>{selected=x.编号;render()};
+  const [a,b]=x.版本.at(-1).预览参数;
+  const key=[Math.round(pct(a,0)/5),Math.round(pct(b,1)/5)].join();
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(x)
+ }
+ for(const group of groups.values()){
+  const x=group.find(x=>x.编号===selected)||group[0];
+  const [a,b]=x.版本.at(-1).预览参数;
+  const pin=add($("map"),"button",x.编号.slice(1)+(group.length>1?"+":""),x.编号===selected?"active":"");
+  pin.title=group.map(y=>y.名称).join("、");pin.style.left=pct(a,0)+"%";pin.style.top=100-pct(b,1)+"%";
+  pin.onclick=()=>{selected=group[(group.findIndex(y=>y.编号===selected)+1)%group.length].编号;render()}
+ }
+ const x=byId(selected),box=$("detail"),info=$("routeInfo");
+ if(!x){add(box,"h2","没有符合条件的机位");add(box,"p","请更换角色、路线或关键词。");return}
+ const v=x.版本.at(-1);
+ add(box,"div",x.编号+"　"+x.等级+"　·　"+x.状态+"　·　C 级模型","muted");
+ add(box,"h2",x.名称);
+ const img=add(box,"img");img.alt=x.名称;img.src="/preview/"+x.编号;
+ add(box,"p",v.特征);add(box,"p","第 "+v.帧+" 帧　·　"+v.原图,"muted");
+ const link=add(box,"a","查看原图 ↗");link.href="/original/"+x.编号;link.target="_blank";link.rel="noopener";
+ const history=add(box,"details");add(history,"summary","证据历史 · "+x.版本.length+" 个版本");
+ add(history,"pre",JSON.stringify(x.版本,null,2));
+ add(info,"h2","沿途体验");
+ const chosen=links.filter(r=>r.地点.includes(selected));
+ if(!chosen.length)add(info,"p","暂未关联所选路线");
+ for(const r of chosen){
+  add(info,"p",r.等级+" · "+r.名称);add(info,"div",r.地点.map(id=>byId(id).名称).join(" → "),"muted");
+  add(info,"p",r.状态,"muted");
+  const ul=add(info,"ul");for(const f of r.沿途待核)add(ul,"li",f.等级+" · "+f.名称);
+  for(const s of active.filter(s=>s.路线===r.编号))add(info,"p",s.名称+"（假设）","muted")
+ }
+}
+for(const id of ["role","route","level","search"])$(id).oninput=render;
+$("reset").onclick=()=>{for(const id of ["role","route","level","search"])$(id).value="";render()};
+$("export").onclick=()=>{
+ const a=document.createElement("a");a.download="江苏大学-补证清单.json";
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({report,routes,scenes,rows},null,2)],{type:"application/json"}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+};
+for(const r of report.机位检查)add($("audit"),"p",r.地点+" · "+(r.缺口??r.视角+" 个机位"));
+for(const issue of [...report.错误,...report.待补])add($("audit"),"p",issue);
+add($("audit"),"p","候选机位不等于独立地点。正式索引与路线通过复核后单独登记。","muted");
+render();
+</script></html>

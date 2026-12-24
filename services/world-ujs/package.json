@@ -5,6 +5,8 @@
   "type": "module",
   "packageManager": "bun@1.4.2",
   "scripts": {
+    "dataset": "bun source-code/development-automation/dataset.mjs",
+    "dataset:discover": "bun source-code/development-automation/dataset.mjs --discover",
     "dev": "bun run build && bun --watch source-code/backend-service/index.ts",
     "preview": "bun source-code/backend-service/index.ts",
     "start": "bun source-code/backend-service/index.ts --api-only",

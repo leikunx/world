@@ -1,0 +1,87 @@
+import { readFileSync, existsSync, writeFileSync, renameSync, realpathSync } from "node:fs";
+import { resolve, join, sep } from "node:path";
+import { createHash } from "node:crypto";
+import { audit } from "../../../../.agents/skills/world-verify-test-dataset/scripts/audit.mjs";
+
+const service = resolve(import.meta.dir, "../..");
+const base = join(service, "test/dataset");
+const resources = join(service, "not-code/resources");
+const read = name => JSON.parse(readFileSync(join(base, name + ".json"), "utf8"));
+const optional = (name, fallback) => existsSync(join(base, name + ".json")) ? read(name) : fallback;
+const digest = data => createHash("sha256").update(data).digest("hex");
+
+export function discover(old, views, load, date) {
+  const rows = structuredClone(old);
+  const ids = new Set();
+  for (const v of views) {
+    if (!Number.isInteger(v.id) || ids.has(v.id) || !/^[^/\\]+\.jpg$/i.test(v.hi) ||
+        !v.title || v.view?.length !== 6 || !v.view.every(Number.isFinite)) throw Error("无效机位");
+    ids.add(v.id);
+    const key = "V" + String(v.id).padStart(2,"0");
+    let row = rows.find(r => r.编号 === key);
+    if (!row) {
+      row = {编号:key,名称:v.title,状态:"待复核",等级:"P2",版本:[]};
+      rows.push(row);
+    }
+    const data = {原图:v.hi,标题:v.title,特征:v.detail,预览参数:v.view,帧:v.frame,摘要:digest(load(v.hi))};
+    const hash = digest(JSON.stringify(data));
+    const prev = row.版本.at(-1);
+    if (prev?.版本号 !== hash) row.版本.push({...data,版本号:hash,替代版本:prev?.版本号 ?? null,
+      证据等级:"C",拍摄日期:null,适用起止:[null,null],采集日期:date,最后核实日期:null});
+  }
+  return rows;
+}
+
+function sync() {
+  const html = readFileSync(join(resources,"快速预览.html"),"utf8");
+  const views = JSON.parse(html.match(/^const data=(\[.*\]);?\r?$/m)?.[1] ?? "null");
+  const rows = discover(optional("候选地点",[]),views,name => readFileSync(join(resources,name)),new Date().toISOString().slice(0,10));
+  const path = join(base,"候选地点.json");
+  const json = JSON.stringify(rows,null,2)+"\n";
+  if (!existsSync(path) || readFileSync(path,"utf8") !== json) {
+    writeFileSync(path+".tmp",json,{flag:"wx"});
+    renameSync(path+".tmp",path);
+  }
+  console.log(rows.length+" 条机位线索，未改动正式索引");
+}
+
+export function snapshot() {
+  const rows = read("候选地点"), routes = read("候选路线"), roles = read("用户角色"), scenes = read("日常场景");
+  for (const group of [rows,routes,roles,scenes]) {
+    if (new Set(group.map(x=>x.编号)).size !== group.length) throw Error("重复编号");
+  }
+  for (const s of scenes) {
+    if (!roles.some(r=>r.编号===s.角色) || !routes.some(r=>r.编号===s.路线)) throw Error("场景断点 "+s.编号);
+  }
+  for (const r of routes) {
+    if (r.地点.some(id=>!rows.some(x=>x.编号===id))) throw Error("路线断点 "+r.编号);
+    for (const f of r.沿途待核) if (f.等级 > r.等级) throw Error("沿途设施等级不足 "+f.名称);
+  }
+  for (const x of rows) {
+    x.等级 = [x.等级,...routes.filter(r=>r.地点.includes(x.编号)).map(r=>r.等级)].sort()[0];
+  }
+  return {rows,routes,roles,scenes,report:audit(service),index:optional("索引",{地点:[]})};
+}
+
+export function serve(port=3068) {
+  const data = snapshot();
+  return Bun.serve({hostname:"127.0.0.1",port,fetch(req) {
+    const path = new URL(req.url).pathname;
+    if (path==="/") return new Response(Bun.file(join(import.meta.dir,"dataset.html")));
+    if (path==="/data") return Response.json(data,{headers:{"Cache-Control":"no-store"}});
+    const m = path.match(/^\/(preview|original)\/(V\d+)$/);
+    const row = m && data.rows.find(x=>x.编号===m[2]);
+    if (row) {
+      const file = m[1]==="preview" ? "viewer-data/"+Number(m[2].slice(1))+".webp" : row.版本.at(-1).原图;
+      const path = join(resources,file);
+      if (/\.(jpg|webp)$/i.test(file) && existsSync(path) && realpathSync(path).startsWith(realpathSync(resources)+sep))
+        return new Response(Bun.file(path));
+    }
+    return new Response("未找到",{status:404});
+  }});
+}
+
+if (import.meta.main) {
+  sync();
+  if (!process.argv.includes("--discover")) console.log(serve().url.href);
+}
