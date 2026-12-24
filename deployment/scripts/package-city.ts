@@ -19,6 +19,7 @@ const ports = {
   "world-xmu-malaysia": 3026,
   "world-xmu-xiangan": 3023,
   "world-suzhou-nju": 3034,
+  "world-ujs": 3035,
 } as const;
 type City = keyof typeof ports;
 function isCity(name: string): name is City {
@@ -44,6 +45,22 @@ function clientFiles(service: string, origin: string, contents: Contents, name: 
     assert(data.length > 0 && data.length < 100_000, "Client size limit: " + file);
     files.set(file, data);
     contents.set("release/dist/client/" + file, () => data);
+  }
+  if (name === "world-ujs") {
+    // The UJS overview ships only the HTML and a single, content-hashed WebP.
+    // The separately generated survey dashboard stays on the workstation.
+    const image = read(service, "source-code/frontend-web-ux/campus.webp");
+    const hash = createHash("sha256").update(image).digest("hex").slice(0, 8);
+    const filename = "campus-" + hash + ".webp";
+    const html = read(service, "source-code/frontend-web-ux/index.html").toString();
+    assert(
+      files.size === 2 &&
+        html.includes('src="/assets/@image"') &&
+        files.get("index.html")?.equals(Buffer.from(html.replaceAll("@image", filename))) &&
+        files.get("assets/" + filename)?.equals(image),
+      "Unexpected UJS overview or image",
+    );
+    return;
   }
   for (const file of top) assert(files.has(file), "Missing entry: " + file);
   assert(

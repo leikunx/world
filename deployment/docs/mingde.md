@@ -24,6 +24,7 @@ for service in services/world-*; do
 done
 bun run build:dev
 bun run --cwd "services/$SERVICE" test:e2e
+bun run --cwd "services/$SERVICE" test:webkit
 for test in deployment/scripts/tests/*-mingde.test.py; do python3 -I -B "$test"; done
 bun --no-env-file deployment/scripts/package-mingde.ts "$REVISION" "$OUT"
 ARCHIVE="$OUT/$SERVICE-$REVISION.tar.gz"
@@ -40,7 +41,7 @@ Under the shared deployment lock, create a dedicated HTTP-only challenge site, s
 
 ## Pin and promote
 
-Use the [World release procedure](../../nginx-routing/README.md) with the exact Mingde archive, its SHA-256 and the pinned live revisions of Mingde and Siming. The locked Mingde receiver verifies the site, unit and model parts. Transfer requires a reviewed method for this service. Check the full current release, stage, CPU and active lock before requesting a switch. Keep Git publication and production promotion separately authorized. Retain a reviewed local release commit for recovery when its source link is empty.
+Use the [World release procedure](../../nginx-routing/README.md) with the exact Mingde archive, its SHA-256 and the pinned live revisions of Mingde and Siming. The locked Mingde receiver verifies the site, unit and model parts. Use [SSH and Blob delivery](azure-blob.md) with `SERVICE=world-changsha-mingde` and the verified live pins. If Git smart HTTP is unavailable, `WORLD_MINGDE_GITHUB_API=1` checks the same main ref through the GitHub API. A mismatch stops the release. Check the full current release, stage, CPU and active lock before requesting a switch. Keep Git publication and production promotion separately authorized. Retain the reviewed release commit for recovery. Mingde version metadata keeps the source link empty.
 
 Check RELEASE_OK, RECEIPT_OK, the new CURRENT link, the exact archive digest and STAGE_ABSENT. Confirm trusted HTTPS, canonical 308 redirects with queries, the campus name 长沙市明德中学, the exact commit and a 404 for missing files. Compare the model and camera on `/sky-view`, `/sky-view?mode=whitebox` and `/sky_view`. Match the shared arrival view with pose `79.83258,0,-43.53431,2.15196,0.47407,245.0464`. Check `/sky_view?mode=sandsandbox` against `/sky-view?mode=sandbox`. Switch between third and first person, ride a bicycle, drive, visit the hall entrances, walk from the track up to the terrace, shoot a basket and read a board in a classroom. Exercise all four corners, `/sky-view?mode=sandbox`, shared camera links, the previous `/campus` route, the drawing gallery and a walk followed by a reload in an isolated browser. Enter a classroom, walk both flights to a landing, refresh and follow a guide back to ground level. Check the new gym projection. Inspect cache reuse, lazy downloads with prefetch disabled, content encodings and delayed Azure CPU across the switch. Verify the other services still respond.
 

@@ -1,11 +1,4 @@
-#!/usr/bin/env python3
-"""Stage large Siming updates or verify and promote an existing HTTPS stage.
-
-Serial staging uses one authenticated Azure request per 128 KiB part.
-Use --from-https only for status, activate or clean. Staging never activates.
-The standard sender, receiver, release format and rollback path are unchanged.
-"""
-import argparse
+"""Status, activation and post-verification cleanup for the private Siming stage."""
 import base64
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -14,17 +7,16 @@ import os
 from pathlib import Path
 import re
 import runpy
-import socket
 import stat
 import subprocess
 import tempfile
 
 SCRIPTS = Path(__file__).resolve().parent
 ROOT = SCRIPTS.parents[1]
-TX = runpy.run_path(str(SCRIPTS / "send-release.py"))
-PART = TX["AZURE_PART"]
+TX = runpy.run_path(str(SCRIPTS / "world-ssh.py"))
+MAX_BYTES = runpy.run_path(str(SCRIPTS / "blob-protocol.py"))["LIMIT"]
+PART = TX["PART"]
 VM = TX["VM"]
-SITE = "https://world-xmu.leikunx.com"
 BASE = "/srv/world/releases/world-xmu"
 LINK = "/srv/world/services/world-xmu"
 END = "\nXMU_STAGE\n"
@@ -50,20 +42,17 @@ echo "{digest(data)}  {name}" | sha256sum -c --quiet -
 
 
 class Release:
-    def __init__(self, path, revision, expected, *, from_https=False):
-        require(isinstance(from_https, bool), "Invalid transfer mode")
+    def __init__(self, path, revision, expected):
+        require(re.fullmatch("[a-f0-9]{40}", revision) and re.fullmatch("[a-f0-9]{40}", expected)
+                and revision != expected, "Invalid Siming release pins")
         require(path.name == f"world-xmu-{revision}.tar.gz" and
                 not path.is_symlink() and path.is_file(), "Expected a regular Siming archive")
         size = path.stat().st_size
-        require(0 < size <= 128 * PART, "Expected a nonempty Siming archive of at most 16 MiB")
-        require(from_https or size > TX["AZURE_LIMIT"],
-                "Serial model staging requires an archive over 2 MiB")
-        self.from_https = from_https
+        require(0 < size <= MAX_BYTES, "Expected a nonempty Siming archive of at most 32 MiB")
         checksum = path.with_name(path.name + ".sha256")
         require(checksum.is_file() and not checksum.is_symlink(), "Missing checksum")
         proof = checksum.read_text()
         self.sha = proof[:64]
-        TX["validate"](path, self.sha, revision, expected)
         data = path.read_bytes()
         require(len(data) == size and digest(data) == self.sha and proof == f"{self.sha}  {path.name}\n",
                 "Archive checksum mismatch")
@@ -103,7 +92,7 @@ systemctl is-active --quiet world-xmu
 
     def status(self):
         # Read-only even after a lost activation reply or a rollback. Report a
-        # complete fixed-length bitmap so a truncated Azure tail cannot pass.
+        # complete fixed-length bitmap so a truncated response cannot pass.
         script = self.start + f"""echo 'BEGIN {self.sha}'
 echo "CURRENT $(readlink "$current")"
 echo "PREVIOUS $(readlink "$current-previous" || echo none)"
@@ -139,24 +128,6 @@ echo 'END {self.sha}'""" + END
         require(len(bits) == len(self.parts) and set(bits) <= set("01X"), "Incomplete part map")
         return info
 
-    def part(self, i):
-        require(not self.from_https, "An HTTPS transfer cannot send serial parts")
-        require(0 <= i < len(self.parts), "Bad part number")
-        data = self.parts[i]
-        name = f"{i:04}"
-        marker = f"PART_OK {i} {digest(data)}"
-        body = self.start + self.guard + """if [[ ! -e "$stage" ]]; then mkdir -m 700 -- "$stage"; fi
-""" + self.lock + f"""if [[ ! -e {name} && ! -L {name} ]]; then
-  temp=$(mktemp .part-XXXXXXXX)
-  trap 'rm -f -- "$temp"' EXIT
-{encode('"$temp"', data)}  mv -T -- "$temp" {name}
-  trap - EXIT
-fi
-test -f {name} && test ! -L {name} || exit 1
-echo '{digest(data)}  {name}' | sha256sum -c --quiet -
-echo '{marker}'""" + END
-        return body, [marker]
-
     def verify_parts(self, cleanup=False):
         body = ""
         for i, data in enumerate(self.parts):
@@ -181,7 +152,7 @@ trap 'python3 -I -B -c "import shutil,sys;shutil.rmtree(sys.argv[1])" "$work"' E
 cat -- {self.files} > "$work/release.tar.gz"
 cd "$work"
 echo '{self.sha}  release.tar.gz' | sha256sum -c --quiet -
-{encode('receive-release.py', TX['RECEIVER'].read_bytes())}
+{encode('receive-release.py', (SCRIPTS / 'receive-release.py').read_bytes())}
 {TX["CPU_GUARD"]}
 python3 -I -B "$work/receive-release.py" "$work/release.tar.gz" {self.sha} {self.revision} {self.expected}
 test "$(readlink "$current")" = "$base/{self.revision}"
@@ -219,28 +190,19 @@ def cpu():
         "--query", "value[0].timeseries[0].data", "-o", "json"))
     samples = [r for r in rows if r.get("average") is not None and r.get("maximum") is not None][-3:]
     require(len(samples) == 3, "Missing VM CPU history")
-    stamp = datetime.fromisoformat(samples[-1]["timeStamp"].replace("Z", "+00:00"))
-    age = (datetime.now(timezone.utc) - stamp).total_seconds()
+    stamps = [datetime.fromisoformat(r["timeStamp"].replace("Z", "+00:00")) for r in samples]
+    age = (datetime.now(timezone.utc) - stamps[-1]).total_seconds()
     print("Azure CPU", samples, flush=True)
-    require(-60 < age < 360 and all(p["average"] < 8 and p["maximum"] < 14 for p in samples),
-            "Wait for a quiet VM and current CPU history")
-
-
-def pins(release, live):
-    require(local("git", "rev-parse", "HEAD") == release.revision and
-            not local("git", "status", "--porcelain", "--untracked-files=all"),
-            "Wrong or dirty checkout")
-    TX["check_before_activation"](release.revision, live)
-    health = json.loads(local("curl", "-qfsS", "--max-time", "12", SITE + "/api/health"))
-    require(health.get("service") == "world-xmu" and health.get("status") == "ok", "Service health")
+    require(0 <= age < 360 and all((b - a).total_seconds() == 60 for a, b in zip(stamps, stamps[1:]))
+            and all(0 <= p["average"] <= p["maximum"] < 14 and p["average"] < 8 for p in samples),
+            "Wait for three consecutive quiet VM CPU samples")
 
 
 def record(path, release, operation, state):
     entry = {"at": datetime.now(timezone.utc).isoformat(), "target": VM, "service": "world-xmu",
              "revision": release.revision, "expected": release.expected, "digest": release.sha,
              "operation": operation, "state": state}
-    if release.from_https:
-        entry["transport"] = "https"
+    entry["transport"] = "ssh"
     flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW | os.O_NONBLOCK
     with os.fdopen(os.open(path, flags, 0o600), "ab", buffering=0) as log:
         info = os.fstat(log.fileno())
@@ -259,7 +221,7 @@ def dispatch(release, journal, operation, body, markers):
         record(journal, release, operation, "in_flight")
         print("Dispatch", operation, flush=True)
         try:
-            reply = TX["azure"](script)
+            reply = TX["remote"](script)
             print(reply, flush=True)
             require(all(reply.splitlines().count(marker) == 1 for marker in markers),
                     "Missing acknowledgment. Check status and live version")
@@ -269,100 +231,3 @@ def dispatch(release, journal, operation, body, markers):
             raise
         record(journal, release, operation, "confirmed")
         return info
-
-
-def validate_options(action, from_https, start, stop, restored_previous):
-    require(action in ("status", "stage", "activate", "clean"), "Invalid action")
-    require(not from_https or action != "stage", "--from-https cannot stage serial parts")
-    require(action == "stage" or (start is None and stop is None),
-            "--start and --stop are only valid for serial staging")
-    require(restored_previous is None or action == "activate", "Rollback retry only for activation")
-    require(restored_previous in (None, "none") or
-            (isinstance(restored_previous, str) and re.fullmatch("[0-9a-f]{40}", restored_previous)),
-            "Expected a restored full Git ID or none")
-
-
-def deliver(release, journal, action, start=None, stop=None, *, restored_previous=None):
-    validate_options(action, release.from_https, start, stop, restored_previous)
-    count = len(release.parts)
-    start = 0 if start is None else start
-    last = count if stop is None else stop
-    require(0 <= start < last <= count, "Invalid part range")
-    info = dispatch(release, journal, "status", release.status(), [])
-    if action == "status":
-        return info
-    require(info["LOCK"] in ("idle", "absent") and "X" not in info["PARTS"],
-            "Busy VM or corrupt staging")
-    cpu()
-    if action == "clean":
-        require(info["CURRENT"] == BASE + "/" + release.revision and
-                info["PREVIOUS"] == BASE + "/" + release.expected and
-                info["RECEIPT"] == release.sha, "Check both links and receipt")
-        pins(release, release.revision)
-        dispatch(release, journal, "clean", *release.clean())
-        return
-    require(info["CURRENT"] == BASE + "/" + release.expected, "Unexpected live release")
-    if restored_previous is None:
-        require(info["RECEIPT"] == "none", "Reconcile prior receipt")
-    else:
-        # The receiver writes the receipt before activation. Require an explicit,
-        # verified rollback and the exact same archive for that case.
-        previous = "none" if restored_previous == "none" else BASE + "/" + restored_previous
-        require(info["PREVIOUS"] == previous and info["RECEIPT"] == release.sha,
-                "Restored links or prior receipt differ")
-    if action == "activate":
-        require(info["PARTS"] == "1" * count, "Missing parts")
-        body, markers = release.activate()
-        pins(release, release.expected)
-        dispatch(release, journal, action, body, markers)
-        pins(release, release.revision)
-        cpu()
-        return
-    missing = [i for i in range(start, last) if info["PARTS"][i] == "0"]
-    for n, i in enumerate(missing):
-        if n and n % 4 == 0:
-            cpu()
-        pins(release, release.expected)
-        dispatch(release, journal, "part-" + str(i), *release.part(i))
-    print("Verified range", start, last, "new parts", len(missing), flush=True)
-
-
-def main():
-    cli = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    cli.add_argument("action", choices=("status", "stage", "activate", "clean"))
-    cli.add_argument("revision")
-    cli.add_argument("expected", help="Siming version immediately before promotion")
-    cli.add_argument("archive", type=Path)
-    cli.add_argument("journal", type=Path)
-    cli.add_argument("--from-https", action="store_true",
-                     help="Check or promote a private HTTPS stage, up to 16 MiB including small updates")
-    cli.add_argument("--start", type=int)
-    cli.add_argument("--stop", type=int)
-    cli.add_argument("--after-rollback", metavar="PREVIOUS",
-                     help="Only after verified rollback, pass the restored previous Git ID or none")
-    args = cli.parse_args()
-    try:
-        validate_options(args.action, args.from_https, args.start, args.stop, args.after_rollback)
-    except ValueError as error:
-        cli.error(str(error))
-    os.umask(0o077)
-    require(socket.gethostname().split(".")[0].lower() != VM and not ROOT.is_relative_to("/srv/world"),
-            "Use a workstation")
-    require(not args.journal.is_symlink() and not args.journal.resolve().is_relative_to(ROOT),
-            "Journal must stay outside the checkout")
-    release = Release(args.archive, args.revision, args.expected, from_https=args.from_https)
-    sub = os.environ["AZURE_SUBSCRIPTION_ID"]
-    group = os.environ["AZURE_RESOURCE_GROUP"]
-    require(group.lower() == "vm-world-leikunx_group" and
-            local("az", "account", "show", "--query", "id", "-o", "tsv") == sub,
-            "Check selected Azure account")
-    vm = local("az", "vm", "show", "-d", "--subscription", sub, "-g", group, "-n", VM,
-               "--query", "publicIps", "-o", "tsv")
-    require(vm == socket.gethostbyname("world-xmu.leikunx.com"), "Unexpected World VM")
-    print(release.revision, release.sha, len(release.parts), "parts", flush=True)
-    deliver(release, args.journal, args.action, args.start, args.stop,
-            restored_previous=args.after_rollback)
-
-
-if __name__ == "__main__":
-    main()

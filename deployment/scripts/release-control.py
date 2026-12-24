@@ -1,6 +1,4 @@
-#!/usr/bin/env python3
-"""Workstation-only, serial delivery to the World VM via SSH for NJU Suzhou or the configured legacy channel."""
-import argparse
+"""Check release identity and prepare SSH control scripts for verified private stages."""
 import base64
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -9,7 +7,8 @@ import os
 from pathlib import Path
 import re
 import runpy
-import socket
+import io
+import tarfile
 import stat
 import subprocess
 import tempfile
@@ -17,11 +16,16 @@ import time
 
 SCRIPTS = Path(__file__).resolve().parent
 ROOT = SCRIPTS.parents[1]
-COMMON = runpy.run_path(str(SCRIPTS / "send-release.py"))
-PART = COMMON["AZURE_PART"]
+COMMON = runpy.run_path(str(SCRIPTS / "world-ssh.py"))
+PART = COMMON["PART"]
 VM = COMMON["VM"]
+GUEST = SCRIPTS / "blob-stage-guest.py"
+RX = runpy.run_path(str(GUEST))
+XMU = runpy.run_path(str(SCRIPTS / "siming-control.py"))
+SIMING = RX["SIMING"]
 SERVICE = "world-xmu-zhangzhou"
-SERVICES = (SERVICE, "world-suzhou", "world-changsha", "world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju")
+MINGDE = "world-changsha-mingde"
+SERVICES = RX["TRANSFER_SERVICES"]
 HEX = re.compile("[0-9a-f]{40}")
 END = "\nZZ_RECEIPT\n"
 
@@ -60,6 +64,10 @@ def health(service):
     reply = local("curl", "-qfsS", "--retry", "2", "--max-time", "15",
                   "https://" + service + ".leikunx.com/api/health")
     value = json.loads(reply)
+    if service == MINGDE:
+        require(value.get("campus") == "长沙市明德中学", "Unexpected Mingde campus")
+    if service == "world-ujs":
+        require(value.get("campus") == "ujs", "Unexpected Jiangsu University campus")
     require(value.get("status") == "ok" and value.get("service") == service, "Unhealthy " + service)
 
 
@@ -67,7 +75,10 @@ def live(service):
     health(service)
     reply = local("curl", "-qfsS", "--retry", "2", "--max-time", "15",
                   "https://" + service + ".leikunx.com/api/version")
-    return json.loads(reply)["commitId"]
+    version = json.loads(reply)
+    if service != SIMING:
+        require(version.get("service") == service, "Unexpected version identity")
+    return version["commitId"]
 
 
 def cpu():
@@ -83,7 +94,7 @@ def cpu():
     stamp = datetime.fromisoformat(latest["timeStamp"].replace("Z", "+00:00"))
     age = (datetime.now(timezone.utc) - stamp).total_seconds()
     print("Azure CPU", latest, flush=True)
-    require(-60 < age < 600 and 0 <= latest["average"] <= latest["maximum"] < 70,
+    require(0 <= age < 600 and 0 <= latest["average"] <= latest["maximum"] < 70,
             "Busy VM or stale VM CPU metrics")
 
 
@@ -91,7 +102,8 @@ def check_pins(revision, expected, siming, service=SERVICE, *, checkout=ROOT):
     git = ["git"] if checkout == ROOT else ["git", "-C", str(checkout)]
     require(local(*git, "rev-parse", "HEAD") == revision and
             not local(*git, "status", "--porcelain", "--untracked-files=all"), "Dirty or wrong checkout")
-    if service == "world-suzhou-nju" and os.environ.get("WORLD_NJU_GITHUB_API") == "1":
+    use_api = {"world-suzhou-nju": "WORLD_NJU_GITHUB_API", MINGDE: "WORLD_MINGDE_GITHUB_API"}
+    if service in use_api and os.environ.get(use_api[service]) == "1":
         # Query the same public ref when the workstation cannot reach Git smart HTTP.
         # Never reuse an earlier result or retry a mismatched pin on a different path.
         base = "https://api.github.com/repos/leikunx/world/git/"
@@ -107,7 +119,7 @@ def check_pins(revision, expected, siming, service=SERVICE, *, checkout=ROOT):
         remote = local("git", "ls-remote", "https://github.com/leikunx/world.git", "refs/heads/main")
         require(remote.split() == [revision, "refs/heads/main"], "GitHub main changed")
     require(live("world-xmu") == siming, "Siming release changed")
-    if expected != "none":
+    if expected != "none" and service != SIMING:
         require(live(service) == expected, service + " release changed")
 
 
@@ -129,13 +141,13 @@ class Delivery:
         require(HEX.fullmatch(revision) and HEX.fullmatch(siming) and
                 (expected == "none" or HEX.fullmatch(expected)) and revision != expected,
                 "Pass full Git IDs, or none on the first install")
-        require(archive.name == f"{service}-{revision}.tar.gz" and archive.is_file()
-                and not archive.is_symlink() and 0 < archive.stat().st_size <= PART * 1024,
-                f"Expected a regular {label} archive, at most 128 MiB")
+        require(isinstance(archive, Path) and archive.name == f"{service}-{revision}.tar.gz" and archive.is_file()
+                and not archive.is_symlink() and 0 < archive.stat().st_size <= RX["MAX_BYTES"],
+                f"Expected a regular {label} archive, at most 32 MiB")
         data = archive.read_bytes()
         self.sha = digest(data)
         check = archive.with_name(archive.name + ".sha256")
-        require(not check.is_symlink() and check.read_text() == f"{self.sha}  {archive.name}\n",
+        require(check.is_file() and not check.is_symlink() and check.read_text() == f"{self.sha}  {archive.name}\n",
                 "Archive checksum mismatch")
         self.parts = [data[i:i + PART] for i in range(0, len(data), PART)]
         self.revision, self.expected, self.siming = revision, expected, siming
@@ -158,46 +170,23 @@ cd "$stage"
 
     def status(self):
         script = self.start + f"""printf 'CURRENT %s\\n' "$(readlink "$current" || echo none)"
+lock=/run/lock/world-xmu-deploy
+if [[ ! -e "$lock" && ! -L "$lock" ]]; then echo 'LOCK absent'
+elif [[ -f "$lock" && ! -L "$lock" ]] && (exec 9<"$lock" && flock -n 9); then echo 'LOCK idle'
+else echo 'LOCK busy'; fi
+"""
+        if self.service == MINGDE:
+            script += """printf 'PREVIOUS %s\\n' "$(readlink "$current-previous" || echo none)"\n"""
+        script += f"""
 if [[ -f "$base/.deploy/{self.revision}/archive.sha256" ]]; then
   printf 'RECEIPT %s\\n' "$(cat "$base/.deploy/{self.revision}/archive.sha256")"
 fi
-if [[ ! -e "$stage" ]]; then echo STAGE_ABSENT; exit 0; fi
+if [[ ! -e "$stage" && ! -L "$stage" ]]; then echo STAGE_ABSENT; exit 0; fi
 {self.lock}
 """
         for n, part in enumerate(self.parts):
             script += f'if [[ ! -f {n:04} || -L {n:04} ]] || ! echo "{digest(part)}  {n:04}" | sha256sum -c --quiet -; then echo "MISSING {n}"; fi\n'
         return script + 'echo STATUS_OK' + END
-
-    def batch(self, first, count):
-        require(0 <= first and 1 <= count <= 8 and first + count <= len(self.parts), "Bad transfer range")
-        group = self.parts[first:first + count]
-        require(sum(map(len, group)) <= COMMON["AZURE_LIMIT"], "Oversize private batch")
-        script = self.start + self.guard + """
-if [[ ! -e "$base" ]]; then mkdir -m 755 -- "$base"; fi
-test "$(realpath "$base")" = "$base"
-test "$(stat -c %u:%a "$base")" = 0:755
-if [[ ! -e "$stage" ]]; then mkdir -m 700 -- "$stage"; fi
-""" + self.lock
-        for offset, part in enumerate(group):
-            if offset:
-                script += COMMON["CPU_GUARD"]
-            name = f"{first+offset:04}"
-            script += f"""if [[ ! -e {name} && ! -L {name} ]]; then
-  temp=$(mktemp .part-XXXXXXXX)
-  trap 'rm -f -- "$temp"' EXIT
-{encode('"$temp"', part)}
-  mv -T -- "$temp" {name}
-  trap - EXIT
-fi
-test -f {name} && test ! -L {name} || exit 1
-echo '{digest(part)}  {name}' | sha256sum -c --quiet -
-echo 'PART_OK {first+offset} {digest(part)}'
-"""
-        last = first + len(group)
-        marker = f"BATCH_OK {first} {last} {digest(b''.join(group))}"
-        files = " ".join(f"{i:04}" for i in range(first, last))
-        script += f'cat -- {files} | sha256sum | grep -q "^{digest(b"".join(group))}  -$"\n'
-        return script + f"echo '{marker}'" + END, marker
 
     def activate(self):
         script = self.start + self.guard + self.lock + """
@@ -214,15 +203,24 @@ echo '{self.sha}  release.tar.gz' | sha256sum -c --quiet -
         receiver = "receive-zhangzhou.py"
         extra = ""
         files_to_send = ["receive-release.py", receiver]
-        if self.service != SERVICE:
+        if self.service == MINGDE:
+            receiver = "receive-mingde.py"
+            files_to_send = ["receive-release.py", receiver]
+        elif self.service != SERVICE:
             receiver = "receive-city.py"
             files_to_send.append(receiver)
             extra = " " + self.service
         for name in files_to_send:
             script += encode(name, (SCRIPTS / name).read_bytes())
+        previous = ""
+        if self.service == MINGDE:
+            previous = ('test ! -e "$current-previous" && test ! -L "$current-previous" || exit 1'
+                        if self.expected == "none" else
+                        f'test "$(readlink "$current-previous")" = "$base/{self.expected}"')
         script += COMMON["CPU_GUARD"] + f"""
 python3 -I -B "$work/{receiver}" "$work/release.tar.gz" {self.sha} {self.revision} {self.expected}{extra}
 test "$(readlink "$current")" = "$base/{self.revision}"
+{previous}
 test "$(cat "$base/.deploy/{self.revision}/archive.sha256")" = "{self.sha}"
 cd "$stage"
 rm -- {files}
@@ -239,6 +237,7 @@ def dispatch(delivery, journal, operation, body, markers):
         # log contains public identifiers and checksums, never script bodies.
         entry = {"at": datetime.now(timezone.utc).isoformat(), "target": VM,
                  "service": delivery.service, "revision": delivery.revision, "expected": delivery.expected,
+                 "transport": "ssh", "siming": delivery.siming,
                  "operation": operation, "digest": delivery.sha, "state": state}
         flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW | os.O_NONBLOCK
         fd = os.open(journal, flags, 0o600)
@@ -259,18 +258,17 @@ def dispatch(delivery, journal, operation, body, markers):
         print("Dispatching", operation, flush=True)
         record("in_flight")
         try:
-            transport = "remote" if delivery.service == "world-suzhou-nju" else "azure"
-            reply = COMMON[transport](file)
+            reply = COMMON["remote"](file)
             print(reply, flush=True)
             lines = reply.splitlines()
             if operation == "status":
-                # Run Command returns a bounded tail. A missing header can mean
-                # that earlier MISSING rows were dropped from a long response.
-                require(any(line.startswith("CURRENT ") for line in lines) and
-                        ("STAGE_ABSENT" in lines or "STATUS_OK" in lines),
+                # A truncated reply could hide missing parts.
+                require(len(lines) >= 3 and lines[0].startswith("CURRENT ") and
+                        lines[1] in ("LOCK absent", "LOCK idle", "LOCK busy") and
+                        lines[-1] in ("STAGE_ABSENT", "STATUS_OK"),
                         "Incomplete private stage status. Check the link and stage before continuing")
             else:
-                require(markers and all(m in lines for m in markers),
+                require(markers and all(lines.count(m) == 1 for m in markers),
                         "Unconfirmed operation. Inspect status and receipt before retrying")
         except BaseException:
             record("uncertain")
@@ -279,62 +277,73 @@ def dispatch(delivery, journal, operation, body, markers):
         return reply
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("status", "stage", "activate"))
-    parser.add_argument("--service", choices=SERVICES, default=SERVICE)
-    parser.add_argument("revision")
-    parser.add_argument("expected", help="Live service commit ID, or none on first install")
-    parser.add_argument("siming", help="Pinned live world-xmu commit ID, for the cohost health check")
-    parser.add_argument("archive", type=Path)
-    parser.add_argument("journal", type=Path, help="Private operation log outside Git")
-    # The World VM acknowledges one 128 KiB part per request. Larger
-    # scripts can return a successful Azure status with no guest output.
-    parser.add_argument("--batch-parts", type=int, choices=range(1, 9), default=1,
-                        help="Parts per request. Use the default of one on the World VM.")
-    parser.add_argument("--start", type=int, default=0, help="First part after verified interruption")
-    parser.add_argument("--stop", type=int, help="Stop before this part, default is the end")
-    args = parser.parse_args()
-    require(socket.gethostname().split(".")[0].lower() != VM and
-            not ROOT.is_relative_to("/srv/world"), "Delivery runs on a workstation only")
-    require(not args.journal.is_symlink() and not args.journal.resolve().is_relative_to(ROOT),
-            "Keep logs outside this checkout")
-    os.umask(0o077)
-    d = Delivery(args.archive, args.revision, args.expected, args.siming, args.service)
-    count = len(d.parts)
-    print(f"{d.service} {d.revision} SHA256 {d.sha} parts {count}", flush=True)
-    require(os.environ.get("AZURE_RESOURCE_GROUP", "").lower() == "vm-world-leikunx_group" and
-            local("az", "account", "show", "--query", "id", "-o", "tsv", "--only-show-errors") ==
-            os.environ.get("AZURE_SUBSCRIPTION_ID"), "Confirm the intended Azure subscription and VM")
-    if args.action == "status":
-        dispatch(d, args.journal, "status", d.status(), [])
-        return
-    check_pins(d.revision, d.expected, d.siming, d.service)
-    cpu()
-    if args.action == "stage":
-        end = count if args.stop is None else args.stop
-        require(0 <= args.start < end <= count, "Invalid transfer bounds")
-        for i in range(args.start, end, args.batch_parts):
-            if i != args.start:
-                health("world-xmu")
-                if args.expected != "none":
-                    health(d.service)
-                if (i - args.start) % (args.batch_parts * 4) == 0:
-                    cpu()
-            n = min(args.batch_parts, end - i)
-            body, marker = d.batch(i, n)
-            dispatch(d, args.journal, f"stage-{i}-{i+n}", body, [marker])
-        print("Confirmed through part", end - 1, "of", count, flush=True)
+def healthy(spec, checkout=ROOT):
+    service = spec["service"]
+    check_pins(spec["revision"], spec["previous"], spec["siming"], service, checkout=checkout)
+    local("curl", "-qfsS", "--max-time", "8", "-o", "/dev/null",
+          "https://world-issues.leikunx.com/api/issues?limit=1")
+    (XMU["cpu"] if service == SIMING else cpu)()
+
+
+def validate_pins(service, revision, previous, siming):
+    RX["Target"](service)
+    require(HEX.fullmatch(revision) and HEX.fullmatch(siming) and revision != previous and
+            (HEX.fullmatch(previous) or (previous == "none" and service != SIMING)) and
+            (service != SIMING or previous == siming), "Invalid release or live pins")
+
+
+def reviewed_site(target, checkout=ROOT):
+    inventory = json.loads((checkout / "nginx-routing/production.json").read_bytes())
+    service = inventory["services"][target.name]
+    require(inventory["root"] == "/srv/world" and service["mode"] == "api" and
+            service["hostname"] == target.host and service["unit"] == target.name + ".service" and
+            service["staticRoot"] == str(RX["LINKS"] / target.name / "dist/client"),
+            "Target differs from reviewed inventory")
+    site = (checkout / "nginx-routing/nginx/sites-available" / target.host).read_bytes()
+    require(site.count(b"    location ^~ /api/ {") == 1 and
+            ("server_name " + target.host + ";").encode() in site and
+            ("root " + service["staticRoot"] + ";").encode() in site and
+            f'proxy_pass http://127.0.0.1:{service["port"]};'.encode() in site,
+            "Check this service's HTTPS site before use")
+    return digest(site)
+
+
+def check_checkout(checkout, target):
+    # Transport tooling can be reviewed separately from a pinned release.
+    # Never import code from a supplied application checkout.
+    for path in {ROOT, checkout}:
+        git = ("git", "-C", str(path))
+        require(not path.is_relative_to("/srv/world") and
+                local(*git, "rev-parse", "--show-toplevel") == str(path) and
+                not local(*git, "status", "--porcelain", "--untracked-files=all"),
+                "Use clean workstation checkouts for the tool and release")
+    site = reviewed_site(target)
+    require(checkout == ROOT or reviewed_site(target, checkout) == site,
+            "Tool and release disagree on the target site")
+    return site
+
+
+def reviewed_archive(path, service, revision, previous, siming):
+    require(path.is_file() and not path.is_symlink() and 0 < path.stat().st_size <= RX["MAX_BYTES"],
+            "Use a regular release archive up to 32 MiB")
+    if service == SIMING:
+        require(previous == siming, "Conflicting Siming pins")
+        release = XMU["Release"](path, revision, previous)
     else:
-        require(args.start == 0 and args.stop is None, "Activation requires the full staged package")
-        body = d.activate()
-        check_pins(d.revision, d.expected, d.siming, d.service)
-        dispatch(d, args.journal, "activate", body, [
-            "RELEASE_OK " + d.revision, "RECEIPT_OK " + d.sha])
-        require(live(d.service) == d.revision, "Public version mismatch")
-        require(live("world-xmu") == d.siming, "Check cohost version")
-        print("Verified public release", d.revision, flush=True)
-
-
-if __name__ == "__main__":
-    main()
+        release = Delivery(path, revision, previous, siming, service)
+    # Check the same bytes the receiver will verify, even if a different
+    # service's tarball and checksum were both renamed. No extraction here.
+    data = b"".join(release.parts)
+    require(digest(data) == release.sha, "Archive changed")
+    metadata = {}
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r|gz") as archive:
+        for member in archive:
+            require(previous != "none" or member.name != "REUSE", "First install requires a full archive")
+            if member.name in ("release/package.json", "release/version.json"):
+                require(member.isfile() and member.size <= 1024 * 1024 and member.name not in metadata,
+                        "Invalid release metadata")
+                metadata[member.name] = json.load(archive.extractfile(member))
+    require(metadata.get("release/package.json", {}).get("name") == service and
+            metadata.get("release/version.json", {}).get("commitId") == revision,
+            "Wrong archive service or revision")
+    return data

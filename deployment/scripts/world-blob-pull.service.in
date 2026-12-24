@@ -1,0 +1,52 @@
+[Unit]
+Description=World verified artifact cache (pull only)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=120
+StartLimitBurst=3
+
+[Service]
+Type=exec
+DynamicUser=yes
+User=world-blob
+StateDirectory=world-blob
+StateDirectoryMode=0700
+RuntimeDirectory=world-blob
+RuntimeDirectoryMode=0700
+UMask=0077
+Environment=WORLD_BLOB_ACCOUNT=@ACCOUNT@
+ExecStart=/usr/bin/python3 -I -B /opt/world-blob/@VERSION@/blob-worker.py
+Restart=on-failure
+RestartSec=10s
+TimeoutStopSec=6s
+# The process independently meters a 3% sustained budget between jobs.
+# Allow one short, idle-priority burst for verification of a newly arrived file.
+CPUWeight=idle
+CPUQuota=20%
+CPUQuotaPeriodSec=1s
+Nice=19
+IOSchedulingClass=idle
+TasksMax=12
+MemoryMax=96M
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+PrivateTmp=yes
+PrivateDevices=yes
+InaccessiblePaths=-/srv/world -/etc/nginx
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SocketBindDeny=any
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

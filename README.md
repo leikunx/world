@@ -123,7 +123,7 @@ bun run --cwd services/world-changsha dev # http://127.0.0.1:5306/
 
 The [local feedback board](http://127.0.0.1:5298/issues.html) and game use the same API. See [feedback storage and endpoints](services/world-xmu/not-code/feedback.md).
 
-Both development and preview start their own API process. Production Nginx serves static files and forwards only `/api/` to Bun. All release builds and model compression run on a workstation. [Release instructions](nginx-routing/README.md) cover the separate deployment step.
+Both development and preview start their own API process. Production Nginx serves static files and forwards only `/api/` to Bun. All release builds and model compression run on a workstation. The [release runbook](nginx-routing/README.md) uses [pinned SSH and same-region Azure Blob Storage](deployment/docs/azure-blob.md) for all services. Plan offline with `deployment/scripts/deploy-blob.py`. Publishing source, updating the worker and activating an application require separate authorization.
 
 ## Repository layout
 

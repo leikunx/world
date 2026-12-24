@@ -382,6 +382,7 @@ export async function withReleaseBuild<T>(
       TMPDIR: scratch,
       TZ: "UTC",
       SOURCE_DATE_EPOCH: String(epoch),
+      WORLD_UJS_DATA_DIRECTORY: join(scratch, "ujs-data"),
       WORLD_XMU_DATA_DIRECTORY: join(scratch, "game-data"),
       WORLD_XMU_ZHANGZHOU_DATA_DIRECTORY: join(scratch, "zhangzhou-data"),
       WORLD_XMU_XIANGAN_DATA_DIRECTORY: join(scratch, "xiangan-data"),

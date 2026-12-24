@@ -36,26 +36,11 @@ test("invalid or ambiguous scope never defaults to all", () => {
   ]) expect(() => select(args, fixture)).toThrow();
 });
 
-test("the full inventory matches the build and flags every missing collector", async () => {
+test("every inventory owner has an explicit shared collector", async () => {
   const names = select(["--all"]).map((s) => s.name);
   expect(names).toEqual(buildPlan().map((s) => s.name));
-  const missing: string[] = [];
-  for (const name of names) {
-    try {
-      await checkPackages([name]);
-    } catch {
-      missing.push(name);
-    }
-  }
-  // These sites have no shared collector in their respective inventories.
-  // A new gap or newly available collector needs an explicit review here.
-  const exceptions = ["world-ujs", "world-changsha-mingde"];
-  const city = await import(join(root, "deployment/scripts/package-city.ts"));
-  if (!city.cityPackageOptions) exceptions.push("world-xmu-malaysia");
-  expect(missing).toEqual(names.filter((name) => exceptions.includes(name)));
-  if (missing.length) await expect(checkPackages(names)).rejects.toThrow();
-  else expect(await checkPackages(names)).toBeTruthy();
-  expect(await checkPackages(names.filter((name) => !missing.includes(name)))).toBeTruthy();
+  expect(await checkPackages(names)).toBe("package-world.ts");
+  for (const name of names) expect(await checkPackages([name])).toBe("package-world.ts");
   await expect(checkPackages(["world-xmu", "world-unreviewed"])).rejects.toThrow();
 });
 

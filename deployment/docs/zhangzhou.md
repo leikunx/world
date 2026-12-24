@@ -2,7 +2,7 @@
 
 [Game](https://world-xmu-zhangzhou.leikunx.com/) · [Inventory](../../nginx-routing/production.json) · [Nginx site](../../nginx-routing/nginx/sites-available/world-xmu-zhangzhou.leikunx.com) · [API unit](../../nginx-routing/systemd/world-xmu-zhangzhou.service)
 
-Zhangzhou shares the World VM with Siming and the issue board. Nginx serves `dist/client` and proxies only `/api/` to Bun on `127.0.0.1:3024`. Leave Siming on port 3022 and preserve both existing sites, all domain proofs, user data and certificates. Keep builds, Git, dependencies, asset processing and packaging on the workstation. Use authenticated Azure Run Command for the VM steps. Keep management ports closed and archives private.
+Zhangzhou shares the World VM with Siming and the issue board. Nginx serves `dist/client` and proxies only `/api/` to Bun on `127.0.0.1:3024`. Leave Siming on port 3022 and preserve both existing sites, all domain proofs, user data and certificates. Keep builds, Git, dependencies, asset processing and packaging on the workstation. Use pinned SSH for VM steps and [regional Azure Blob](azure-blob.md) for private packages.
 
 ## Confirm the target
 
@@ -28,7 +28,7 @@ check_world_cpu() {
 check_world_cpu
 ```
 
-Confirm the hostname, free disk space for transfer and extraction, Nginx and service health, installed receipts and current release links through Run Command. Check Siming's public health and the [read-only issue list](https://world-issues.leikunx.com/api/issues?limit=1). Check Zhangzhou on upgrades. Watch health and CPU before and during transfer, before activation and until Azure Monitor has reported the activation window. Pause writes at 70% CPU, on missing or stale metrics, or if health or latency deteriorates. Recheck guest load, public health and revision pins before resuming. Leave unrelated processes running.
+Confirm the hostname, free disk space for transfer and extraction, Nginx and service health, installed receipts and current release links through pinned SSH. Check Siming's public health and the [read-only issue list](https://world-issues.leikunx.com/api/issues?limit=1). Check Zhangzhou on upgrades. Watch health and CPU before and during transfer, before activation and until Azure Monitor has reported the activation window. Pause writes at 70% CPU, on missing or stale metrics, or if health or latency deteriorates. Recheck guest load, public health and revision pins before resuming. Leave unrelated processes running.
 
 ## Prepare a first installation
 
@@ -83,8 +83,7 @@ export WORLD_XMU_ZHANGZHOU_DATA_DIRECTORY="$OUT/zhangzhou-data"
 Set `EXPECTED=none` only for a verified first installation. On upgrades set `EXPECTED=$(world_live world-xmu-zhangzhou)`. Review changes against main and the installed revision. Run the local checks with Chrome and, on a Mac with Xcode and an iOS 26 or newer simulator, run `bun run --cwd services/world-xmu-zhangzhou test:ios` after the build.
 
 ```sh
-(cd services/world-xmu && bun install --frozen-lockfile --ignore-scripts)
-(cd services/world-xmu-zhangzhou && bun install --frozen-lockfile --ignore-scripts)
+for service in services/world-*; do (cd "$service" && bun install --frozen-lockfile --ignore-scripts); done
 bun run build:dev
 bun run --cwd services/world-xmu-zhangzhou test:e2e
 for test_script in deployment/scripts/tests/*-zhangzhou.test.py; do
@@ -92,7 +91,6 @@ for test_script in deployment/scripts/tests/*-zhangzhou.test.py; do
 done
 bun --no-env-file deployment/scripts/package-zhangzhou.ts "$REVISION" "$OUT"
 ARCHIVE="$OUT/world-xmu-zhangzhou-$REVISION.tar.gz"
-JOURNAL="$OUT/operations.jsonl"
 (cd "$OUT" && shasum -a 256 -c "world-xmu-zhangzhou-$REVISION.tar.gz.sha256")
 ```
 
@@ -113,33 +111,7 @@ test "$(world_main)" = "$REVISION"
 
 ## Stage and activate
 
-The [sender](../scripts/send-zhangzhou.py) accepts archives up to 128 MiB. It sends serial batches of 128 KiB parts and checks each digest. Keep the default of one part per request on the World VM. Larger batches can return an empty guest response even when Azure reports success. If that happens, check the stage and resume only the missing parts. A transient systemd service uses a 10% CPU quota, nice 19 and idle I/O priority. The sender samples guest CPU before each part and promotion. The running games keep their normal limits.
-
-```sh
-deliver_zhangzhou() {
-  local action=$1
-  shift
-  python3 -I -B deployment/scripts/send-zhangzhou.py "$action" \
-    "$REVISION" "$EXPECTED" "$SIMING" "$ARCHIVE" "$JOURNAL" "$@"
-}
-deliver_zhangzhou status
-```
-
-Check `CURRENT` against `EXPECTED`. Resolve any unexpected existing receipt or stage before continuing. The private stage is `/srv/world/releases/world-xmu-zhangzhou/.transfer-<archive-sha256>`, owned by root with mode 0700.
-
-```sh
-deliver_zhangzhou stage
-deliver_zhangzhou status
-check_world_cpu
-```
-
-Require the expected `CURRENT` line, `STATUS_OK` with no `MISSING` entries and unchanged pins. If Azure truncates the status output, inspect the private stage before proceeding. The [receiver](../scripts/receive-zhangzhou.py) verifies the joined archive and installs under `/srv/world/releases/world-xmu-zhangzhou/$REVISION`. It holds `/run/lock/world-xmu-deploy` through activation. The [activation script](../scripts/activate-zhangzhou.sh) verifies installed checksums, switches `/srv/world/services/world-xmu-zhangzhou`, starts the API and checks loopback health before reloading Nginx.
-
-```sh
-deliver_zhangzhou activate
-deliver_zhangzhou status
-check_world_cpu
-```
+Set `SERVICE=world-xmu-zhangzhou` and `PREVIOUS="$EXPECTED"`. Use [SSH and Blob delivery](azure-blob.md) for the verified archive, live Siming pin and Zhangzhou target. Inspect the offline plan and perform the authorized switch once. Check CPU and public health at each phase. For an approved first installation, prepare the empty service release directory as described in the Blob guide.
 
 Expect `RELEASE_OK $REVISION`, `RECEIPT_OK <archive-sha256>`, the new current link, a matching `RECEIPT` and `STAGE_ABSENT`. The controls and receipts are in `/srv/world/releases/world-xmu-zhangzhou/.deploy/$REVISION/`, including `SHA256SUMS` and `archive.sha256`. A receipt alone does not prove the switch succeeded.
 
@@ -158,11 +130,10 @@ Expect service `world-xmu-zhangzhou`, status `ok` and campus `377509`. Verify HT
 
 ## Recover
 
-- After an interrupted or uncertain request, check the private journal, VM link, API versions and `deliver_zhangzhou status`. Confirm no operation is still running. If the target is live, verify the receipt and endpoints before investigating any cleanup failure. Never replay a live activation.
-- With the original release still active, resume only missing parts of the identical archive. Staging accepts zero-based `--start` and exclusive `--stop`. For example, `deliver_zhangzhou stage --start 4 --stop 5` sends part 4. A `MISSING` line can also indicate corrupt bytes. The sender refuses to overwrite them. Inspect that stage before retrying. Recheck the full status before activation.
+- Check [private status and recovery](azure-blob.md#status-cleanup-and-recovery), installed receipt, links, service and Siming versions after an interruption. Never replay an uncertain or live activation.
 - On failure after switching, `ROLLBACK_OK none` restores the first-install challenge site and removes the newly installed link, unit and hook. On upgrades, `ROLLBACK_OK <previous-id>` restores the prior release and controls. Verify the restored service. For `ROLLBACK_FAILED`, preserve the reported backup directory and inspect `journalctl -u world-xmu-zhangzhou`, `nginx -t` and the current link before further changes.
 
-For an authorized rollback, verify the full Git IDs of the active and previously installed compatible Zhangzhou releases against their links and manifests. Set `ACTIVE` and `PREVIOUS` in the same protected VM Run Command and run as root. The script acquires the deployment lock itself.
+For an authorized rollback, verify the full Git IDs of the active and previously installed compatible Zhangzhou releases against their links and manifests. Set `ACTIVE` and `PREVIOUS` in pinned SSH and run as root. The script acquires the deployment lock itself.
 
 ```sh
 systemd-run --quiet --wait --pipe --collect -p CPUQuota=10% -p Nice=19 \

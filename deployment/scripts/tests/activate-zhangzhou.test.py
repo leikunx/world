@@ -73,7 +73,7 @@ curl() {
       status="308$web/sky-view?$query" ;;
     "$web/index.html?$query") status="308$web/?$query" ;;
     "$web/sky_view"|"$web/sky_view?mode=sandbox"|"$web/sky_view?mode=sandsandbox")
-      [[ $name == world-xmu-xiangan || $name == world-suzhou-nju ]] || return 1
+      [[ $name == world-xmu-xiangan || $name == world-suzhou-nju || $name == world-ujs ]] || return 1
       if [[ $broken == underscore && $url == *sandsandbox ]] ||
          [[ $broken == sandbox && $url == "$web/sky_view?mode=sandbox" ]] ||
          ! grep -Fq 'location = /sky_view ' "$base/served"; then
@@ -82,7 +82,7 @@ curl() {
         cp "$current/dist/client/index.html" "$out"
       fi ;;
     "$web/campus?mode=sandbox")
-      [[ $name == world-xmu-xiangan || $name == world-suzhou-nju ]] || return 1
+      [[ $name == world-xmu-xiangan || $name == world-suzhou-nju || $name == world-ujs ]] || return 1
       cp "$current/dist/client/index.html" "$out" ;;
     "$web/white.html"|"$web/sky-view"|"$web/sky-view?mode=sandbox"|"$web/sky-view?mode=whitebox")
       if [[ $broken == sky && $url == "$web/sky-view?mode=sandbox" ]]; then
@@ -93,12 +93,19 @@ curl() {
         cp "$current/dist/client/$page.html" "$out"
       elif [[ $expected_page == map ]]; then
         cp "$current/dist/client/white.html" "$out"
-      elif [[ $name == world-xmu-xiangan || $name == world-suzhou-nju ]]; then
+      elif [[ $name == world-xmu-xiangan || $name == world-suzhou-nju || $name == world-ujs ]]; then
         cp "$current/dist/client/index.html" "$out"
       elif grep -Fq 'href="/sky-view?' "$current/dist/client/index.html"; then
         cp "$current/dist/client/index.html" "$out"
       else
         status=404
+      fi ;;
+    "$web/assets/campus-12345678.webp")
+      [[ $name == world-ujs ]] || return 1
+      if [[ $broken == photo ]]; then
+        echo wrong > "$out"
+      else
+        cp "$current/dist/client/assets/campus-12345678.webp" "$out"
       fi ;;
     "$web/"|"$web/$expected_page")
       if [[ $broken == stale || -e $base/lag ]]; then
@@ -141,7 +148,8 @@ class Activation(unittest.TestCase):
         malaysia = self.name == "world-xmu-malaysia"
         xiangan = self.name == "world-xmu-xiangan"
         nju = self.name == "world-suzhou-nju"
-        city = "city" in self.identity or malaysia or xiangan or nju
+        ujs = self.name == "world-ujs"
+        city = "city" in self.identity or malaysia or xiangan or nju or ujs
         self.host = self.name + ".leikunx.com"
         self.activate = "activate-" + (self.name if city else "zhangzhou") + ".sh"
         self.reload = "reload-city.sh" if city else "reload-zhangzhou.sh"
@@ -163,7 +171,7 @@ class Activation(unittest.TestCase):
         (base / "served").write_text(self.gate)
         tools = base / "tools"
         tools.mkdir()
-        for name in ("realpath", "readlink", "cmp", "cp", "ln", "mktemp", "grep", "rm", "install", "cat"):
+        for name in ("realpath", "readlink", "cut", "cmp", "cp", "ln", "mktemp", "grep", "rm", "install", "cat"):
             (tools / name).symlink_to(shutil.which(name))
         (tools / "python3").symlink_to(sys.executable)
         script = (SCRIPTS / "activate-zhangzhou.sh").read_text()
@@ -190,13 +198,17 @@ class Activation(unittest.TestCase):
             (base / (rev + ".api")).write_text(json.dumps(dict(version, service=self.name)))
             (target / "version.json").write_text(json.dumps(dict(version, timestampSource="git-commit")))
             link = '<a href="/sky-view?mode=sandbox">Sky</a>' if not city and rev == SECOND else ""
+            if ujs:
+                link = '<img src="/assets/campus-12345678.webp">'
+                (target / "dist/client/assets").mkdir()
+                (target / "dist/client/assets/campus-12345678.webp").write_text("image " + rev)
             (target / "dist/client/index.html").write_text("home " + rev + link)
             if malaysia:
                 for page in ("whitebox", "sandbox"):
                     (target / f"dist/client/{page}.html").write_text(page + rev)
-            elif city and not (xiangan or nju):
+            elif city and not (xiangan or nju or ujs):
                 (target / "dist/client/white.html").write_text("white " + rev)
-            extra = "location = /sky_view { try_files /index.html =404; }\n" if nju or (xiangan and rev == SECOND) else ""
+            extra = "location = /sky_view { try_files /index.html =404; }\n" if nju or ujs or (xiangan and rev == SECOND) else ""
             (controls / self.host).write_text(f"server_name {self.host};\n{extra}# {rev}")
             (controls / self.unit.name).write_text("unit " + rev)
             (controls / self.reload).write_text("hook " + rev)
@@ -317,6 +329,18 @@ class NJUSuzhouActivation(Activation):
         result = self.run_script(FIRST, "none", "sandbox", fail=True)
         self.assertIn("ROLLBACK_OK none", result)
         self.assert_state("none")
+
+
+class UJSActivation(Activation):
+    name = "world-ujs"
+    port = 3035
+    identity = {"campus": "ujs"}
+
+    def test_wrong_image_rolls_back(self):
+        self.run_script(FIRST, "none")
+        result = self.run_script(SECOND, FIRST, "photo", fail=True)
+        self.assertIn("ROLLBACK_OK " + FIRST, result)
+        self.assert_state(FIRST)
 
 
 class MalaysiaActivation(Activation):
