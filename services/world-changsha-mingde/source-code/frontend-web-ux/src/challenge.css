@@ -1,0 +1,204 @@
+#east-run {
+  --run-top: 0px;
+  position: absolute;
+  top: calc(var(--t) + var(--run-top));
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  width: min(330px, calc(100vw - var(--l) - var(--r)));
+  gap: 10px;
+  min-height: 66px;
+  padding: 8px 7px 8px 12px;
+  background: #10283ef0;
+  color: #fff;
+  border: 1px solid #ffffff55;
+  border-radius: 19px;
+  box-shadow: 0 4px 18px #07192931;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#east-run[hidden],
+#east-run [hidden] {
+  display: none;
+}
+#east-run .run-heading {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--sun);
+  border-radius: 50%;
+  color: #182e41;
+}
+#east-run .run-heading svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.5px;
+}
+#east-run[data-phase="running"] .run-heading svg {
+  fill: currentColor;
+  stroke-width: 1.2;
+}
+#east-run[data-phase="won"] .run-heading {
+  background: #a5edcb;
+}
+#east-run[data-phase="timeout"] .run-heading {
+  background: #ffbf98;
+}
+#east-run .run-goal {
+  flex: 1;
+  min-width: 0;
+}
+#east-run strong {
+  display: block;
+  font-size: 15px;
+  line-height: 1.4;
+}
+#east-run .run-note {
+  font-size: 12px;
+  color: var(--mist);
+}
+#east-run .run-meter {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+#east-run .run-meter i {
+  height: 3px;
+  border-radius: 3px;
+  flex: 1;
+  background: #e8eff541;
+}
+#east-run .run-meter i.passed {
+  background: #a5edcb;
+}
+#east-run .run-meter i.next {
+  background: var(--sun);
+}
+#east-run .run-count {
+  text-align: right;
+  color: var(--sun);
+}
+#east-run .run-count b {
+  font: 750 23px/1.05 system-ui;
+  font-variant-numeric: tabular-nums;
+}
+#east-run .run-count span {
+  margin-left: 3px;
+  font-size: 11px;
+}
+#east-run .run-count small {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0;
+  color: #d6edf4;
+}
+#east-run .run-count.urgent {
+  color: #ffb696;
+}
+#east-run button {
+  border-radius: 14px;
+  min-height: 44px;
+}
+#east-run button:hover {
+  background: #ffffff28;
+}
+#east-run-exit {
+  width: 42px;
+  padding: 0;
+  flex-shrink: 0;
+  color: #deebf5;
+}
+#east-run-retry {
+  padding: 0 13px;
+  color: #182d41;
+  background: var(--sun);
+  font-size: 13px;
+}
+#east-run #east-run-retry:hover {
+  background: #ffe2a0;
+}
+#overlay:has(#east-run:not([hidden])) #ribbon {
+  top: calc(var(--t) + 78px);
+}
+@media (max-width: 1250px) {
+  #east-run {
+    --run-top: 60px;
+  }
+  #overlay:has(#east-run:not([hidden])) #ribbon {
+    top: calc(var(--t) + 133px);
+  }
+}
+@media (max-width: 780px), (pointer: coarse), (max-height: 490px) {
+  #east-run {
+    --run-top: 104px;
+    min-height: 61px;
+    gap: 6px;
+    padding: 7px 4px 7px 10px;
+  }
+  #east-run .run-heading {
+    width: 34px;
+    height: 34px;
+  }
+  #east-run strong {
+    font-size: 14px;
+  }
+  #east-run .run-count b {
+    font-size: 21px;
+  }
+  #east-run .run-note {
+    font-size: 11px;
+  }
+  #overlay:has(#east-run:not([hidden])) #ribbon {
+    top: calc(var(--t) + 173px);
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  #east-run {
+    --run-top: 52px;
+    min-height: 54px;
+    padding-block: 4px;
+  }
+  #overlay:has(#east-run:not([hidden])) #ribbon {
+    top: calc(var(--t) + 111px);
+  }
+}
+@media (max-width: 345px) {
+  #east-run {
+    gap: 4px;
+  }
+  #east-run .run-heading {
+    width: 30px;
+    height: 30px;
+  }
+  #east-run strong {
+    font-size: 13px;
+  }
+  #east-run-retry {
+    padding: 0 9px;
+  }
+}
+
+/* The normal wayfinder points to the next stamp. Keep the sandbox link
+   available while showing a single navigation arrow during the run. */
+#overlay:has(#east-run[data-phase="running"]) #sandbox :is(svg, #target) {
+  display: none;
+}
+#overlay:has(#east-run[data-phase="running"]) #sandbox b {
+  padding: 0;
+  border: none;
+}
+@media (min-width: 781px) and (max-width: 935px) and (pointer: fine) and (min-height: 491px) {
+  #east-run {
+    left: 470px;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) and (max-width: 739px) {
+  #east-run {
+    left: auto;
+    right: var(--r);
+    translate: none;
+  }
+}

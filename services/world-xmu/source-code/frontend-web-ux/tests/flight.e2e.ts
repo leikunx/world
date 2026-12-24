@@ -69,6 +69,8 @@ test("腾云 · 键鼠、多角度、悬停、取景、存读档和降落", asyn
 
 test("喷气背包起飞，只有降落才开伞，复飞后可再次平稳降落", async ({ page }, info) => {
   const canvas = page.locator("#world");
+  await page.keyboard.press("h");
+  await expect(canvas).toHaveAttribute("data-hero", "Lanyu");
   const ground = await page.evaluate(() => window.game.height);
   await expect(canvas).toHaveAttribute("data-canopy", "closed");
   await page.keyboard.press("f");

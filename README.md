@@ -18,7 +18,7 @@ Use [`$world-create-service`](.agents/skills/world-create-service/SKILL.md) to s
 
 For the Xiang’an campus, invoke [`$handoff-world-xmu-xiangan`](.agents/skills/handoff-world-xmu-xiangan/SKILL.md) to work from campus sources through Blender and browser verification. The guide covers building a separate service alongside World XMU.
 
-For model work, follow [Blender setup for Windows and macOS](.agents/skills/world-setup-project-env/references/blender.md).
+For building models, use [$world-create-blender-model](.agents/skills/world-create-blender-model/SKILL.md). Start with a Blender whitebox, generate a five-view reference sheet in Jimeng Seedream 5.5, then refine and verify the model in Blender. Use Sculta for the whitebox only if hardware limits prevent working in Blender. See [Blender setup for Windows and macOS](.agents/skills/world-setup-project-env/references/blender.md).
 
 Use Bun 1.4.2. Each service owns its dependencies and lockfile. Run the following from the repository root.
 
@@ -29,7 +29,9 @@ cd ../..
 bun run dev
 ```
 
-Open [the game](http://127.0.0.1:5298/) or [the campus viewer](http://127.0.0.1:5298/sky-view?mode=sandbox) in a WebGL 2 browser. Vite forwards API requests to Bun on port 3022. Click the scene to look around with the mouse. Press **Esc** to release it, then **Esc** again to open the map. Use **WASD** to move, **E** for the electric sports car and **F** to fly or land. Use **B** to switch between the jetpack and the winged motorcycle in flight. The canopy opens automatically during landing.
+Open [the game](http://127.0.0.1:5298/) or [the campus viewer](http://127.0.0.1:5298/sky-view?mode=sandbox) in a WebGL 2 browser. Vite forwards API requests to Bun on port 3022. Click the scene to look around with the mouse. Press **Esc** to release it, then **Esc** again to open the map. Use **WASD** to move, **E** to enter or exit the car and **F** to fly or land. Use **B** to switch between personal flight and the winged motorcycle.
+
+New players start in 长风机甲 with the 霜刃 finish. Open the pause menu and choose **切换角色** (**H**) to switch between 蓝羽 and [长风机甲](services/world-xmu/not-code/changfeng.md). **切换皮肤** (**T**) cycles through the active character’s skins. 蓝羽 lands with a parachute. 长风 uses its twin thrusters to brake.
 
 ### Nanjing University Suzhou Campus
 
@@ -77,6 +79,17 @@ bun run --cwd services/world-xmu-malaysia dev
 
 Open the [local walk](http://127.0.0.1:5302/) or [3D map](http://127.0.0.1:5302/sky-view). The API listens on port 3026. Each browser origin has its own save.
 
+### Changsha Mingde High School · 长沙市明德中学
+
+Explore the Shuxiang Road campus in the [Mingde service](services/world-changsha-mingde/not-code/README.md). [Enter the east gate](https://world-changsha-mingde.leikunx.com/), [open the campus sandbox](https://world-changsha-mingde.leikunx.com/sky-view?mode=sandbox) or [inspect the white model](https://world-changsha-mingde.leikunx.com/sky-view). The map opens over Shuxiang Road looking through the east gate and across the plaza toward Lecheng Hall. Select the gate to see students arrive. Both [alternate whitebox](https://world-changsha-mingde.leikunx.com/sky_view) and [sandbox](https://world-changsha-mingde.leikunx.com/sky_view?mode=sandsandbox) links work. Switch perspectives with V, [read a board on the fifth floor](https://world-changsha-mingde.leikunx.com/?place=classroom&floor=5) or [practice a shot](https://world-changsha-mingde.leikunx.com/?place=basketball) with J. Follow the [covered passage](https://world-changsha-mingde.leikunx.com/?place=passage) into the courtyard, [climb the stairs](https://world-changsha-mingde.leikunx.com/?place=stairs) or [enter a classroom](https://world-changsha-mingde.leikunx.com/?place=classroom&floor=2).
+
+```sh
+bun install --cwd services/world-changsha-mingde --frozen-lockfile
+bun run --cwd services/world-changsha-mingde dev
+```
+
+Open the [walk](http://127.0.0.1:5304/), [campus massing](http://127.0.0.1:5304/sky-view), [full sandbox](http://127.0.0.1:5304/sky-view?mode=sandbox), [neighbourhood](http://127.0.0.1:5304/sky-view?mode=sandbox&view=district) or [Sculta massing model](http://127.0.0.1:5304/white.html). Run `bun run --cwd services/world-changsha-mingde models:zip` to rebuild the [editable campus and landmark models](services/world-changsha-mingde/not-code/sculta.md). The [release guide](deployment/docs/mingde.md) covers the dedicated site and API on port 3028.
+
 ### Suzhou and Changsha
 
 [Walk along Pingjiang Road](https://world-suzhou.leikunx.com/), [enter the Humble Administrator’s Garden](https://world-suzhou.leikunx.com/?place=garden) or [visit the Suzhou Museum forecourt](https://world-suzhou.leikunx.com/?place=museum). See the [Suzhou guide](services/world-suzhou/not-code/README.md), [map](https://world-suzhou.leikunx.com/map), [white model](https://world-suzhou.leikunx.com/sky-view) and [sandbox](https://world-suzhou.leikunx.com/sky-view?mode=sandbox).
@@ -112,7 +125,7 @@ bun run --cwd services/world-changsha dev # http://127.0.0.1:5306/
 
 The [local feedback board](http://127.0.0.1:5298/issues.html) and game use the same API. See [feedback storage and endpoints](services/world-xmu/not-code/feedback.md).
 
-Both development and preview start their own API process. Production Nginx serves static files and forwards only `/api/` to Bun. All release builds and model compression run on a workstation. [Release instructions](nginx-routing/README.md) cover the separate deployment step.
+Both development and preview start their own API process. Production Nginx serves static files and forwards only `/api/` to Bun. All release builds and model compression run on a workstation. The [release runbook](nginx-routing/README.md) uses [pinned SSH and same-region Azure Blob Storage](deployment/docs/azure-blob.md) for all services. Plan offline with `deployment/scripts/deploy-blob.py`. Publishing source, updating the worker and activating an application require separate authorization.
 
 ## Repository layout
 
@@ -126,6 +139,7 @@ Both development and preview start their own API process. Production Nginx serve
 | [services/world-xmu-malaysia](services/world-xmu-malaysia/not-code/README.md) | Malaysia campus walk, whitebox, sandbox and verification tools |
 | [services/world-suzhou](services/world-suzhou/not-code/README.md) | Six districts, Pingjiang Road and a drive from Yinshan Lake to the offices |
 | [services/world-changsha](services/world-changsha/not-code/README.md) | Xiangjiang waterfront, old streets and Orange Isle |
+| [services/world-changsha-mingde](services/world-changsha-mingde/not-code/README.md) | Changsha school walk, Sculta assemblies, drawings and campus map |
 | [services-libraries](services-libraries/) | Local `@libraries/*` packages shared across services |
 | [deployment/scripts](deployment/scripts/) | Build selection, service health, release tooling and their tests |
 | [deployment/docs](deployment/docs/azure-vm-dependencies.md) | Host requirements and initial setup |

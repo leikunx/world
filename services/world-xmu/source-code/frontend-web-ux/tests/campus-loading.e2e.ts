@@ -141,3 +141,52 @@ test("restoring WebGL repaints terrain that finished loading in the background",
   expect(painted).toBe(true);
   expect(await page.locator("#scale").getAttribute("style")).toBe(zoom);
 });
+
+test("campus feedback opens the game editor without forwarding the view or private URL", async ({
+  page,
+}) => {
+  await page.goto("/sky-view?mode=sandbox&gate=danan&other=private#local");
+  await expect(page.locator("#name")).toHaveText("大南校门");
+  const report = page.getByRole("link", { name: "反馈问题" });
+  await expect(report).toHaveAttribute("href", "/?feedback=1");
+  for (const [width, height] of [
+    [1280, 800],
+    [781, 600],
+    [390, 844],
+    [360, 800],
+    [320, 568],
+    [568, 320],
+    [375, 320],
+    [320, 320],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const layout = await page.locator("header").evaluate((header) => {
+      const buttons = [...header.querySelectorAll("button, a")];
+      return {
+        fits: header.scrollWidth <= header.clientWidth,
+        blocked: buttons
+          .filter((button) => {
+            const box = button.getBoundingClientRect();
+            return !button.contains(
+              document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2),
+            );
+          })
+          .map((button) => button.id || button.textContent),
+      };
+    });
+    expect(layout, `${width} × ${height}`).toEqual({ fits: true, blocked: [] });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  const original = page.url();
+  const popup = page.waitForEvent("popup");
+  await report.click();
+  const editor = await popup;
+  await expect(editor.locator("#issueMessage")).toBeVisible({ timeout: 15000 });
+  await expect(editor).toHaveURL(new URL("/?feedback=1", original).href);
+  expect(await editor.evaluate(() => !window.opener && !document.referrer)).toBe(true);
+  await editor.close();
+  await expect(page).toHaveURL(original);
+  await expect(page.locator("#name")).toHaveText("大南校门");
+  await page.goto("/campus.html?other=private");
+  await expect(report).toHaveAttribute("href", "/?feedback=1");
+});

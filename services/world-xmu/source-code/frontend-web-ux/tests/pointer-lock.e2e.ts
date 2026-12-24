@@ -37,10 +37,10 @@ test("click to look around hands-free, then Escape releases before pausing", asy
   expect((await camera(page)).view).toBeLessThan(initial.view);
   await page.screenshot({ path: info.outputPath("locked-flight.jpg"), quality: 90 });
   await page.keyboard.press("b");
-  await expect(page.locator("#bike")).toContainText("背包");
+  await expect(page.locator("#bike")).toContainText("机甲");
   await expect(page.locator("#world")).toHaveAttribute("data-canopy", "closed");
   await page.keyboard.press("b");
-  await expect(page.locator("#english")).toContainText("背包");
+  await expect(page.locator("#english")).toContainText("长风机甲");
   await expect(page.locator("#world")).toHaveAttribute("data-canopy", "closed");
   expect(await lockTarget(page)).toBe("world");
   await page.keyboard.press("Escape");

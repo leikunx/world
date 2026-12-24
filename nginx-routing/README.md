@@ -1,5 +1,15 @@
 # World releases
 
+Every service uses [one delivery procedure](../deployment/docs/azure-blob.md). Use [pinned, key-only SSH](../deployment/docs/azure-blob.md#verify-ssh-access) to `vm-world-leikunx` for VM commands. The approved SSH policy allows all IPv4 sources. Use private, same-region Azure Blob Storage for archive bytes. Track Git publication and activation separately. A single release instruction can cover both. New owners [reuse the shared cache](../deployment/docs/azure-blob.md#adding-a-service) without per-site installation or approval. Infrastructure and permission changes need their own authorization.
+
+## Jiangsu University
+
+The [UJS site](nginx/sites-available/world-ujs.leikunx.com) serves the overview HTML and its hashed campus image. The [API unit](systemd/world-ujs.service) listens on port 3035. Follow the [UJS packaging guide](../deployment/docs/cities.md#jiangsu-university) for `world-ujs`. Verify `campus: ujs` in health, the linked image bytes, both sky-view aliases and redirects. See [city recovery](../deployment/docs/cities.md#recovery) for the installed activation script. Keep the dataset and review dashboard off the production host.
+
+## Changsha Mingde
+
+Follow the [Mingde release and recovery guide](../deployment/docs/mingde.md) for `world-changsha-mingde.leikunx.com`. The [Nginx site](nginx/sites-available/world-changsha-mingde.leikunx.com) serves the walk, `/sky-view` with whitebox as the default, `/sky-view?mode=sandbox` and legacy campus links. The [alternate whitebox](https://world-changsha-mingde.leikunx.com/sky_view) and [alternate sandbox](https://world-changsha-mingde.leikunx.com/sky_view?mode=sandsandbox) use the same entry. Only `/api/` reaches the [unit](systemd/world-changsha-mingde.service) on port 3028.
+
 ## Suzhou and Changsha
 
 The [city release guide](../deployment/docs/cities.md) covers [Suzhou](https://world-suzhou.leikunx.com/) and [Changsha](https://world-changsha.leikunx.com/), their independent Nginx sites, private transfers, verification and rollback.
@@ -8,7 +18,7 @@ The [city release guide](../deployment/docs/cities.md) covers [Suzhou](https://w
 
 [Walk](https://world-suzhou-nju.leikunx.com/) · [White model](https://world-suzhou-nju.leikunx.com/sky_view) · [Sandbox](https://world-suzhou-nju.leikunx.com/sky_view?mode=sandbox)
 
-The [campus site](nginx/sites-available/world-suzhou-nju.leikunx.com) serves a shared HTML entry, hashed modules and compressed model streams. Only `/api/` reaches the [Bun unit](systemd/world-suzhou-nju.service) at `127.0.0.1:3034`. Follow the [NJU Suzhou release guide](../deployment/docs/suzhou-nju.md) for this site's own DNS, certificate, SSH transfer and rollback. The city of Suzhou runs separately.
+The [campus site](nginx/sites-available/world-suzhou-nju.leikunx.com) serves a shared HTML entry, hashed modules and compressed model streams. Only `/api/` reaches the [Bun unit](systemd/world-suzhou-nju.service) at `127.0.0.1:3034`. Follow the [NJU Suzhou release guide](../deployment/docs/suzhou-nju.md) for this site's own DNS, certificate, Blob delivery and rollback over SSH. The city of Suzhou runs separately.
 
 ## Xiamen University Malaysia
 
@@ -34,7 +44,7 @@ The game loads the feedback form on demand. During promotion, `/srv/world/servic
 
 ## Build on the workstation
 
-Use a clean checkout of the reviewed commit, Bun 1.4.2 and Python 3. Run these commands from the repository root. Pushing source and activating a release are separate actions. Never run builds or dependency installation on the Azure host.
+Use a clean checkout of the reviewed commit, Bun 1.4.2 and Python 3.10 or newer. Run these commands from the repository root. Pushing source and activating a release are separate actions. Never run builds or dependency installation on the Azure host.
 
 ```sh
 REVISION=$(git rev-parse HEAD)
@@ -50,21 +60,9 @@ To send a smaller update, append a previous local service directory containing `
 
 ## Transfer and check
 
-Use the repository's [world-deploy-services skill](../.agents/skills/world-deploy-services/SKILL.md) for the release checklist. Run `python3 -I -B deployment/scripts/tests/send-release.test.py` on the workstation before transfer.
+Follow the [release skill](../.agents/skills/world-deploy-services/SKILL.md) for the selected service. For the Siming example above set `SERVICE=world-xmu`, `PREVIOUS="$CURRENT"` and `SIMING="$CURRENT"` after confirming the public and installed revisions. Run [the offline plan](../deployment/docs/azure-blob.md#deploy-a-reviewed-release) and verify the application, archive, worker, network, health and CPU. Only with release authorization use `deploy-blob.py --activate` with those pins and a fresh external log directory.
 
-Publish the reviewed commit to GitHub main after local checks. For a previously verified SSH route, set `WORLD_XMU_SSH_HOST` to the configured SSH destination. The remote user needs passwordless sudo. For a small incremental archive, Azure Run Command is also supported. Leave the SSH destination unset and export `AZURE_SUBSCRIPTION_ID` and `AZURE_RESOURCE_GROUP=VM-WORLD-LEIKUNX_GROUP` after confirming your Azure identity and target. Large packages need a protected transfer channel such as SSH. Do not open public management ports.
-
-The default Azure CLI sender accepts archives up to 2 MiB in serial 128 KiB transport parts. Each part is checked in a private directory at `/srv/world/releases/world-xmu/.transfer-<archive-sha256>`. A temporary systemd service limits receipt and activation to 10% of one CPU, nice 19 and idle I/O priority. Nginx and the API keep their usual limits. Before activation the sender rechecks GitHub main and the public version. The VM verifies the joined archive, removes the parts and calls the same locked receiver used for full releases.
-
-For a larger Siming model update over 2 MiB and at most 16 MiB, the [protected staged transfer](../deployment/docs/siming-model-transfer.md) provides a separate, resumable option through authenticated Azure CLI. Choose one transport per archive. With this option, follow the staged transfer steps in place of `deploy-production.sh` below, then complete the same public checks.
-
-Watch Azure Monitor's **Percentage CPU** and public health before, during and after deployment. Because platform metrics can be delayed, the sender also samples guest CPU for one second before every part and promotion. At 70% or higher it stops before writing. Prioritize restoring live service health and check CPU again before resuming.
-
-```sh
-bash deployment/scripts/deploy-production.sh "$REVISION" "$CURRENT" "$OUT/world-xmu-$REVISION.tar.gz"
-bun run services:status --public
-curl -fsS https://world-xmu.leikunx.com/api/version
-```
+The worker verifies every committed piece and the complete file before staging. The receiver validates the private stage and switches under the VM release lock. Stop writes for missing or stale metrics, degraded public health or CPU at or above 70%. For Siming require three consecutive recent minutes below 8% average and 14% maximum with the latest less than six minutes old. Measure guest CPU as well as Azure Monitor through the first full minute after the switch. Keep the app, save data, proofs and both linked releases intact.
 
 Check that the public revision matches. Verify [the issue list](https://world-issues.leikunx.com/api/issues?limit=1) and the game feedback dialog. Use a local database for test submissions. Visit [the game](https://world-xmu.leikunx.com/), [default whitebox](https://world-xmu.leikunx.com/sky-view), [explicit whitebox](https://world-xmu.leikunx.com/sky-view?mode=whitebox), [campus sandbox](https://world-xmu.leikunx.com/sky-view?mode=sandbox), [legacy sandbox](https://world-xmu.leikunx.com/campus?mode=sandbox) and [training base](https://world-xmu.leikunx.com/?place=情人谷水上训练基地&angle=3). Check save and reload with an isolated profile. Open [Analytics](https://analytics.leikunx.com/?timeRange=7d) and confirm `world-xmu` appears. Allow time for Azure ingestion.
 
@@ -72,12 +70,14 @@ To check an upgrade, leave a game tab open without using feedback. After activat
 
 ## Recover
 
-If transport is interrupted, check the live version and release link before retrying. For Azure also check the private staging directory for that digest. When the old version is still active and no promotion is running, sending the identical package again validates existing parts and installs any missing ones. Never retry activation if the target is already live. An activation failure restores the previous Nginx site, certificate hook, systemd unit and release link. Check `journalctl -u world-xmu`, `nginx -t` and `readlink /srv/world/services/world-xmu`. Retry the identical package when the failure has been resolved.
+After an interruption, reconcile [the private status, receipt and links](../deployment/docs/azure-blob.md#status-cleanup-and-recovery). Verify the public version, `journalctl -u world-xmu` and `nginx -t` through pinned SSH. Never retry an uncertain switch. An activation failure restores the original site, certificate hook, systemd unit and release link. After all checks pass use the documented `--clean` action for Siming only.
 
-For a deliberate rollback to an installed compatible release, set `ACTIVE` and `PREVIOUS` to their full Git IDs on the host and run the following.
+For a deliberate rollback to an installed compatible release, set `ACTIVE` and `PREVIOUS` to their full Git IDs on the host via pinned SSH and run the following.
 
 ```sh
-sudo bash "/srv/world/releases/world-xmu/.deploy/$ACTIVE/activate-release.sh" "$PREVIOUS" "$ACTIVE"
+sudo -n systemd-run --quiet --wait --pipe --collect -p CPUQuota=3% -p Nice=19 \
+  -p IOSchedulingClass=idle -- /bin/bash \
+  "/srv/world/releases/world-xmu/.deploy/$ACTIVE/activate-release.sh" "$PREVIOUS" "$ACTIVE"
 ```
 
 The databases `game.sqlite` and `issues.sqlite` in `/var/lib/world-xmu` use WAL. See [feedback maintenance](../services/world-xmu/not-code/feedback.md). Use the SQLite backup API for a consistent backup. Never replace a production database with development data.

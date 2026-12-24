@@ -1,0 +1,133 @@
+import "./world.css";
+import { initial, jump, readSave, saveKey, type State } from "./navigation";
+import { visitSchool } from "./school-walk";
+import { findPlace, gallery, type Place } from "./site";
+import { onSite, setStreets } from "./district/extent";
+
+const boot = document.getElementById("boot")!;
+
+async function loadState(restore: boolean) {
+  let raw: string | null, saved;
+  try {
+    raw = localStorage.getItem(saveKey);
+    saved = raw ? JSON.parse(raw) : undefined;
+  } catch {
+    return initial();
+  }
+  if (saved?.v === 1 && Number.isFinite(saved.x + saved.z) && !onSite(saved.x, saved.z)) {
+    // Preserve cross-tab stamps when a campus link overrides a remote pose.
+    // Only a real street resume needs that district's geometry and collision data.
+    if (!restore)
+      return (
+        readSave(JSON.stringify({ ...saved, x: 172, z: -34, altitude: 0, flying: false })) ??
+        initial()
+      );
+    setStreets((await import("./district/plan")).streetMap);
+  }
+  return readSave(raw) ?? initial();
+}
+
+type Travel = { place?: Place; walk?: boolean };
+
+// A link to an elevation sheet also works on a device without WebGL. Only
+// opening the campus should bring in the renderer, models and saved district.
+async function review(st: State, sheet: Place) {
+  const { panels } = await import("./panels");
+  const target = await new Promise<Travel>((resolve) => {
+    const dialogs = panels(st, {
+      exit(place, walk) {
+        dialogs.dispose();
+        resolve({ place, walk });
+      },
+    });
+    document.body.classList.add("review");
+    dialogs.album(sheet);
+    boot.remove();
+    performance.mark("mingde-interactive");
+  });
+  document.body.classList.remove("review");
+  document.body.append(boot);
+  return target;
+}
+
+export async function run() {
+  const params = new URLSearchParams(location.search);
+  const key = params.get("gate") === "east" ? "gate" : params.get("gate") || params.get("place");
+  const dining = key === "birthday" || key === "student-dining" || key === "staff-dining";
+  let requested =
+    visitSchool(key, Number(params.get("floor")), params.get("wing"), Number(params.get("room"))) ??
+    findPlace(key);
+  let arrival: { place: Place; area: string } | undefined;
+  if (key === "basketball" && !params.has("angle"))
+    requested = (await import("./field-plan")).courtside;
+  if (key === "terrace") requested = (await import("./field-plan")).platform;
+  if (key === "gym-court") requested = (await import("./hall-directory")).indoorCourt;
+  if (key?.startsWith("hall-"))
+    requested = (await import("./hall-directory")).hallEntrances.find((p) => p.id === key);
+  let walkTo: Place | undefined;
+  if (key === "covered-walk") {
+    const trip = await import("./covered-tour");
+    requested = trip.departure;
+    walkTo = trip.lunch;
+  } else if (key === "lake-walk" || key === "lake-ramp") {
+    const trip = await import("./lake-tour");
+    requested = trip.departure;
+    walkTo = trip.lakesideWalk(key === "lake-ramp");
+  }
+  if (key && !dining && !walkTo && (!requested || params.has("angle"))) {
+    const { locate, landing, angleIndex } = await import("./atlas/catalog");
+    const item = locate(key);
+    if (item) {
+      requested = landing(item, angleIndex(params.get("angle")));
+      arrival = { place: requested, area: item.area };
+    }
+  }
+  if (dining) {
+    const { birthdayView, studentHall, facultyHall } = await import("./dining-places");
+    requested =
+      key === "birthday" ? birthdayView : key === "student-dining" ? studentHall : facultyHall;
+    arrival = { place: requested, area: "南区 · 膳食堂" };
+  }
+  if (key === gallery.id) {
+    requested = gallery;
+    arrival = { place: gallery, area: "教学区" };
+  }
+  if (
+    requested &&
+    (key === "terrace" || key === "gym-court" || key === "basketball" || key?.startsWith("hall-"))
+  )
+    arrival = { place: requested, area: requested.zone === "west" ? "运动区" : "校园" };
+  const sheet = findPlace(params.get("sheet"));
+  let target: import("./landing").Landing | undefined;
+  let notice: string | undefined;
+  if (!key && !sheet && (params.has("land") || params.has("fly"))) {
+    const { readTarget, resolveTarget } = await import("./landing");
+    const point = readTarget(params);
+    if (point) target = await resolveTarget(point);
+    if (!target || !point) notice = "落点不可用，已保留原位置";
+    else if (Math.hypot(target.x - point.x, target.z - point.z) > 0.05)
+      notice = "附近有遮挡，已移到最近的空地";
+    else notice = target.flying ? "已飞到所选位置 · F 降落" : "已到达所选落点";
+  }
+  const st = await loadState(!target && !requested && !sheet?.sheet);
+  if (target) Object.assign(st, target);
+  if (requested) jump(st, requested);
+  if (params.has("time")) st.dusk = params.get("time") === "dusk";
+  let save = !!requested || !!target;
+  if (sheet?.sheet) {
+    const { place, walk } = await review(st, sheet);
+    if (place) {
+      if (walk) walkTo = place;
+      else {
+        jump(st, place);
+        save = true;
+      }
+      const url = new URL(location.href);
+      url.pathname = "/";
+      for (const key of ["place", "floor", "wing", "room", "view", "time"])
+        url.searchParams.delete(key);
+      history.replaceState(null, "", url);
+    }
+  }
+  await (await import("./scene")).startWalk(st, save, walkTo, arrival, notice);
+}

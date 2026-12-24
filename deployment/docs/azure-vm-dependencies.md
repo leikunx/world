@@ -2,8 +2,8 @@
 
 The first service uses a dedicated Ubuntu 24.04 x86-64 host, Nginx, separate certificates for `world-xmu.leikunx.com` and `world-issues.leikunx.com`, systemd and Bun 1.4.2. Nginx serves static pages and assets. Bun runs only the API on loopback port 3022. The release receiver uses Python 3.12, coreutils, flock, curl and OpenSSL. Build and package on a workstation. Keep Git, dependencies, source checkouts, compression and build jobs off the VM. Allow outbound HTTPS to analytics.leikunx.com for the anonymous page view relay.
 
-1. Point both exact hostnames at the VM's static IPv4 address. Preserve the zone's wildcard and other records. Public inbound TCP 80 and 443 suffice. Use the Azure control plane or a restricted management path for administration.
-2. Use a dedicated host without conflicting virtual hosts. Review [the setup script](../scripts/bootstrap-host.sh). It installs Nginx and Certbot, downloads the pinned Bun binary, verifies its checksum and replaces the default site link with an HTTP challenge route. From the root of a trusted checkout run the following.
+1. Point both exact hostnames at the VM's static IPv4 address. Preserve the zone's wildcard and other records. Web traffic uses TCP 80 and 443. The World VM accepts [key-only SSH](azure-blob.md#verify-ssh-access) on TCP 22 from all IPv4 sources. Verify the pinned host key before sending VM commands. Use Azure CLI for cloud resources, identity, Blob access and metrics.
+2. Use a dedicated host without conflicting virtual hosts. Review [the setup script](../scripts/bootstrap-host.sh). It installs Nginx and Certbot, downloads the pinned Bun binary, verifies its checksum and replaces the default site link with an HTTP challenge route. Only during authorized initial host setup, pass the reviewed script and template over pinned SSH to a private directory. From its root use the following command. Keep source checkouts on the workstation.
 
    ```sh
    sudo bash deployment/scripts/bootstrap-host.sh nginx-routing/acme-bootstrap.conf.in

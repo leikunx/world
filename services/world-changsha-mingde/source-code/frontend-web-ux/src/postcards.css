@@ -1,0 +1,43 @@
+#dialog.cards {
+  width: 772px;
+}
+#card-list:has(button) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 189px), 1fr));
+  gap: 15px;
+  padding: 6px 5px 20px;
+}
+#card-list button {
+  display: block;
+  border-radius: 5px;
+  background: white;
+  padding: 8px;
+  text-align: left;
+  box-shadow: 0 3px 10px #37240926;
+}
+#card-list button:hover {
+  box-shadow: 0 3px 14px #37240955;
+}
+#card-list img {
+  width: 100%;
+  aspect-ratio: 1.55;
+  object-fit: cover;
+}
+#card-list b,
+#card-list small {
+  display: block;
+  margin: 3px 5px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#card-list b {
+  font-family: var(--song);
+  font-size: 17px;
+}
+#card-list small {
+  color: #786044;
+  font-weight: 400;
+}
+#forget-card {
+  color: var(--red);
+}

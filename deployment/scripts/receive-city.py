@@ -17,7 +17,7 @@ installer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(installer)
 core, require, CLIENT = installer.core, installer.require, installer.CLIENT
 PORTS = {"world-suzhou": 3032, "world-changsha": 3030, "world-xmu-malaysia": 3026, "world-xmu-xiangan": 3023,
-         "world-suzhou-nju": 3034}
+         "world-suzhou-nju": 3034, "world-ujs": 3035}
 ASSET = re.compile(CLIENT + r"assets/[\w-]+-([\w-]{8})\.(?:js|css|glb|bin)(?:\.gz|\.br)?", re.ASCII)
 
 
@@ -32,11 +32,15 @@ class City:
         self.pages = ("index.html", "whitebox.html", "sandbox.html") if self.malaysia else ("index.html", "white.html")
         if name in ("world-xmu-xiangan", "world-suzhou-nju"):
             self.pages = ("index.html",)
+        entries = (*self.pages, "favicon.svg", "robots.txt", "sitemap.xml")
+        if name == "world-ujs":
+            self.pages = entries = ("index.html",)
+            self.asset = re.compile(CLIENT + r"assets/campus-([a-f0-9]{8})\.webp", re.ASCII)
         self.required = {
             "release/package.json", "release/version.json", "release/source-code/backend-service/index.ts",
             "deploy/activate-" + name + ".sh", "deploy/reload-city.sh", "deploy/" + self.host,
             "deploy/" + name + ".service",
-            *(CLIENT + leaf for leaf in (*self.pages, "favicon.svg", "robots.txt", "sitemap.xml")),
+            *(CLIENT + leaf for leaf in entries),
         }
 
     def allowed(self, path):
@@ -63,6 +67,19 @@ class City:
                 and "WorkingDirectory=" + root + "\n" in unit and "Environment=PORT=" + port + "\n" in unit,
                 "Wrong site or unit")
         client = stage / CLIENT
+        if self.name == "world-ujs":
+            images = [p for p in names if self.asset.fullmatch(p)]
+            require(len(images) == 1, "Expected a single campus image")
+            photo = images[0]
+            html = (client / "index.html").read_text(encoding="utf-8")
+            ref = "/" + photo[len(CLIENT):]
+            require(digests[photo].startswith(self.asset.fullmatch(photo)[1])
+                    and (stage / photo).stat().st_size < 100_000
+                    and (client / "index.html").stat().st_size < 100_000
+                    and "江苏大学" in html and "<script" not in html.lower()
+                    and f'src="{ref}"' in html and f'href="{ref}"' in html,
+                    "Invalid UJS overview")
+            return
         origin = "https://" + self.host + "/"
         require(origin in (client / "sitemap.xml").read_text(encoding="utf-8")
                 and origin + "sitemap.xml" in (client / "robots.txt").read_text(encoding="utf-8"),

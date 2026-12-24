@@ -4,6 +4,7 @@
 - Put reusable packages in `services-libraries/<name>` with an `@libraries/<name>` package name. Install dependencies from the owning service after changing a local package. Keep the root commands dependency-free.
 - Run `bun run build:dev` from the root before publication. Choose browser tests from the affected routes and their shared dependencies. Use an isolated `WORLD_XMU_DATA_DIRECTORY` for game tests. Build output is `services/<name>/dist/client/`. Build, compress and package only on a workstation. The Azure host receives verified artifacts and runs Nginx plus the Bun API. Never build, install project dependencies or check out source there.
 - Maintain the inventory in `nginx-routing/production.json`, matching Nginx sites and systemd units, and the root README together. Keep release scripts in `deployment/scripts/` and host guidance in `deployment/docs/`. Use [`$world-deploy-services`](.agents/skills/world-deploy-services/SKILL.md) and the [runbook](nginx-routing/README.md) for release and rollback. Keep CPU-intensive work on the workstation. Limit Azure VM work to receiving verified artifacts, activation and health checks.
+- Use direct, key-only SSH to `vm-world-leikunx` for VM operations. Verify the pinned host key. The approved SSH rule allows all IPv4 sources. Leave network rules unchanged during releases. Use Azure CLI for cloud resources, identity, Blob access and metrics. Deliver verified artifacts through [same-region Azure Blob Storage](deployment/docs/azure-blob.md). Signal each committed piece on the same SSH connection and require a verified receipt before staging. Preserve the release lock and verify activation authorization. A single request can cover publication and activation. Fail closed on interruption.
 - Keep user saves, keys, environment files, virtual environments, local goal history and transient captures out of Git. Do not replace source models, reference media or map data with build output.
 - Use commit titles of the form `<type> [<machine>]: [<scope>] [<areas>] <summary>`. Use the configured ClawNet name where available, otherwise the local machine name. Service scopes use the form `services.world-xmu`.
 
@@ -26,6 +27,6 @@ These rules apply to every service.
 
 ## 统一 Three.js 世界架构
 
-所有 3D 世界以 Three.js 为主渲染引擎。未经用户明确批准不得另建原生 WebGL 引擎。默认从 Blender 或 Sculta 导出 GLB，保留原始工程。以 world-xmu 为最低功能与品质基线，逐项对照漫游、白模、沙盘、人物动画、第一与第三人称、步行跑步骑行驾驶、碰撞地形、天空光照阴影、触控、存档、加载与设备分级。记录差异与未验证项。
+所有 3D 世界以 Three.js 为主渲染引擎。未经用户明确批准不得另建原生 WebGL 引擎。建筑建模按 [$world-create-blender-model](.agents/skills/world-create-blender-model/SKILL.md) 执行。默认用 Blender 建白模，只有机器性能确实不足时才用 Sculta 制作白模。再用即梦 Seedream 5.5 生成五视图，回到 Blender 精建，核对同一模型的五向正交投影并导出 GLB。保留原始工程。以 world-xmu 为最低功能与品质基线，逐项对照漫游、白模、沙盘、人物动画、第一与第三人称、步行跑步骑行驾驶、碰撞地形、天空光照阴影、触控、存档、加载与设备分级。记录差异与未验证项。
 
 先记录厦大版本、路线截图、操作和性能，再由第二个消费者推动提取 services-libraries 下的 @libraries 包。两校分别安装依赖，保留独立坐标、资产和存档。通过 Playwright Extension 做浏览器测试和网页检索，按 world-verify-and-refine 和 world-optimize-performance 复测两校。功能、画质或性能退化时回退对应提取，证据不足不得宣称对齐。

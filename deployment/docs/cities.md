@@ -55,56 +55,35 @@ The packager repeats the root build in a fresh local checkout, checks entry poin
 
 ## Incremental package
 
-For a single upgrade, the packager can compare the new assets with the verified previous service on this workstation. Set `PREVIOUS_SERVICE` to that service directory with its own `package.json` and `dist/client/assets`. Check the previous commit and manifest against the live receipt. Use a fresh output directory. This option also supports Malaysia and Xiang’an.
+For a single upgrade, the packager can compare the new assets with the verified previous service on this workstation. Set `PREVIOUS_SERVICE` to that service directory with its own `package.json` and `dist/client/assets`. Check the previous commit and manifest against the live receipt. Use a fresh output directory. The same option supports Malaysia, Xiang’an, NJU Suzhou and Jiangsu University.
 
 ```sh
 bun --no-env-file deployment/scripts/package-city.ts "$REVISION" "$OUT" "$CITY" \
   --previous-service "$PREVIOUS_SERVICE"
 ```
 
-The archive lists byte-identical assets in `REUSE`. Rehearse `City(CITY).unpack(archive, stage, revision, previous)` locally with the old release directory and compare the entire client against the fresh build. The receiver checks the active revision, service identity and every copied digest. Use the full package for a first install, multiple services in one build or an uncertain baseline.
+The archive lists byte-identical assets in `REUSE`. Rehearse `City(CITY).unpack(archive, stage, revision, previous)` locally with the old release directory and compare the entire client against the fresh build. The receiver checks the active revision, service identity and every copied digest. Use a full package for a first install or an uncertain baseline. The [shared packager](../../.agents/skills/world-deploy-services/references/shared-build.md) accepts an independent verified baseline for each selected service.
+
+## Jiangsu University
+
+For the static overview select `CITY=world-ujs` before looking up the current revision. Its origin is [world-ujs.leikunx.com](https://world-ujs.leikunx.com/) and its API listens on port 3035. Use the same clean build and `package-city.ts` command with this name. Replay the full archive with `City("world-ujs").unpack` or supply the verified previous service as the fourth argument for an incremental package. Only the overview HTML and its content-hashed WebP belong in the client. Keep the local survey dashboard and test dataset on the workstation.
+
+Follow [delivery](#deliver-one-city) with the UJS pins. Replace the city game checks with [the UJS checks](../../nginx-routing/README.md#jiangsu-university). Verify the image matches the package, the version is exact and the health response identifies the campus as `ujs`. Follow [recovery](#recovery) with `CITY=world-ujs` for an authorized rollback.
 
 ## Deliver one city
 
-Run the following from the same clean checkout with the verified `AZURE_SUBSCRIPTION_ID` and `AZURE_RESOURCE_GROUP` exported. Choose that city's own `EXPECTED` value. Use the matching receipt and no other city's archive.
-
-```sh
-ARCHIVE="$OUT/$CITY-$REVISION.tar.gz"
-(cd "$OUT" && shasum -a 256 -c "$CITY-$REVISION.tar.gz.sha256")
-deliver_city() {
-  python3 -I -B deployment/scripts/send-zhangzhou.py --service "$CITY" "$@" \
-    "$REVISION" "$EXPECTED" "$SIMING" "$ARCHIVE" "$OUT/$CITY.jsonl"
-}
-deliver_city status
-```
-
-Check the current link and any existing receipt or staged upload. Verify CPU and other site health before transfer, during transfer, just before activation and after activation. Wait for Azure Monitor's one-minute averages and maxima to cover the switch. Stop writes at 70% CPU, missing or stale measurements, or degraded service health. Check guest CPU, the release and existing services first. Keep unrelated processes running.
-
-```sh
-deliver_city stage
-deliver_city status
-```
-
-For an approved upgrade that passes [HTTPS qualification](fast-upload.md), replace only `deliver_city stage` with the shared fast stage for `SERVICE="$CITY"`. Use the same status and activation checks and a separate transfer journal. Resolve uncertain results before choosing another transport.
-
-The regular shared sender uses a private, resumable stage, serial 128 KiB transfers and a one-second guest CPU check. The temporary receiver has a 10% CPU quota, nice 19 and idle I/O priority. Require the expected current link, `STATUS_OK` and no missing parts. After rechecking pins and health, activate only the staged service.
-
-```sh
-deliver_city activate
-deliver_city status
-bun run services:status --public --service "$CITY"
-test "$(live_world "$CITY")" = "$REVISION"
-test "$(live_world world-xmu)" = "$SIMING"
-```
+Follow [SSH and Azure Blob delivery](azure-blob.md) with `SERVICE="$CITY"`, `PREVIOUS="$EXPECTED"` and the verified `SIMING` pin. Select a single service per command. Check the offline plan, the receipt and the complete private stage. Activation requires separate authorization. The VM runs the receiver at 10% CPU quota, nice 19 and idle I/O. The shared lock protects the switch. Check service health, Azure metrics and guest samples through the first full minute after activation.
 
 Verify the active link, matching archive receipt, absent temporary stage, valid HTTPS, health identity, query-preserving redirects, `/`, `/map`, `/sky-view`, both explicit modes, `/white.html`, immutable compressed assets and missing-file 404s. In a fresh browser profile, switch models, zoom, select a landmark, enter the walk there, check each corner control, use the map, reopen a saved position and check repeat transfer size. With `?prefetch=0`, confirm that a new destination loads on demand. Check existing sites again before switching another city.
 
 ## Recovery
 
-Inspect the private operation journal, public version, VM links and stage after an interruption. Never repeat a live or uncertain activation. Resume only missing parts of the identical checked archive after reconciliation. The shared lock serializes promotion. On a failed switch the installer restores the previous site, hook, unit and release link and checks health. Confirm `ROLLBACK_OK` and both public and loopback responses. Keep both releases, data, proofs and certificates.
+Inspect the private operation journal, public version, VM links and stage after an interruption. Never repeat a live or uncertain activation. Follow [stage recovery](azure-blob.md#status-cleanup-and-recovery) for the identical checked archive. The shared lock serializes promotion. On a failed switch the installer restores the previous site, hook, unit and release link and checks health. Confirm `ROLLBACK_OK` and both public and loopback responses. Keep both releases, data, proofs and certificates.
 
-For an authorized rollback between compatible installed releases, use the exact full active and previous IDs under the same low-priority quota through Azure Run Command. Check both receipts first. Validate `CITY` against the table, then run the following on the VM and repeat the public checks.
+For an authorized rollback between compatible installed releases, use the exact full active and previous IDs under the same low-priority quota through pinned SSH. Check both receipts first. Validate `CITY` against the [inventory](../../nginx-routing/production.json) and its service guide, then run the following on the VM and repeat the public checks.
 
 ```sh
-bash "/srv/world/releases/$CITY/.deploy/$ACTIVE/activate-$CITY.sh" "$PREVIOUS" "$ACTIVE"
+sudo -n systemd-run --quiet --wait --pipe --collect -p CPUQuota=10% -p Nice=19 \
+  -p IOSchedulingClass=idle -- /bin/bash \
+  "/srv/world/releases/$CITY/.deploy/$ACTIVE/activate-$CITY.sh" "$PREVIOUS" "$ACTIVE"
 ```

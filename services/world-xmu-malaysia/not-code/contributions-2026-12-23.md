@@ -64,26 +64,24 @@
 
 ### 四、十栋重点建筑的 Blender 精建
 
-从上述建筑中选出十栋，按地图轮廓在 Blender 里制作白模。先检查正立面、右立面和屋顶平面三张正交图，再结合公开影像调整开间、檐口、立面和结构，完成精建并接入游戏。当时即梦额度不足，Astra 原生生图功能也不可用。经确认，三视图改用 Blender Cycles 渲染，未消耗即梦额度或调用付费生图接口。
+从上述建筑中选出十栋，按地图轮廓在 Blender 里制作白模。结合公开影像调整开间、檐口、立面和结构，完成精建并接入游戏。该批未调用付费生图接口。
 
-点击建筑名可前往游戏中的对应地点。每行的两张图纸都可以打开对照。
+点击建筑名可前往游戏中的对应地点。
 
-| 建筑与漫游入口                                                                       | 精建重点                     | 三视图                                                                                               |
-| ------------------------------------------------------------------------------------ | ---------------------------- | ---------------------------------------------------------------------------------------------------- |
-| [Bell Avenue 贝尔商业街](https://world-xmu-malaysia.leikunx.com/?place=avenue)       | 中央通道、两侧骑楼与店面     | [白模](../models/sepang/study/01-avenue.webp) · [精建](../models/sepang/detail/01-avenue.webp)       |
-| [Bell Suites 贝尔公寓](https://world-xmu-malaysia.leikunx.com/?place=bell)           | 双翼转折、窗带与底商         | [白模](../models/sepang/study/02-bell.webp) · [精建](../models/sepang/detail/02-bell.webp)           |
-| [The Olive 橄榄公寓](https://world-xmu-malaysia.leikunx.com/?place=olive)            | 竖向分段、核心筒和屋顶机房   | [白模](../models/sepang/study/03-olive.webp) · [精建](../models/sepang/detail/03-olive.webp)         |
-| [Jasper Square 贾斯珀广场](https://world-xmu-malaysia.leikunx.com/?place=jasper)     | 抬高的端部与檐下通道         | [白模](../models/sepang/study/04-jasper.webp) · [精建](../models/sepang/detail/04-jasper.webp)       |
-| [Tangerine Suites 橘园公寓](https://world-xmu-malaysia.leikunx.com/?place=tangerine) | 错位塔楼、退台与阳台栏杆     | [白模](../models/sepang/study/05-tangerine.webp) · [精建](../models/sepang/detail/05-tangerine.webp) |
-| [Giverny Walk 吉维尼步行街](https://world-xmu-malaysia.leikunx.com/?place=giverny)   | 沿街开间和玻璃端面           | [白模](../models/sepang/study/06-giverny.webp) · [精建](../models/sepang/detail/06-giverny.webp)     |
-| [KIPMall Kota Warisan 购物中心](https://world-xmu-malaysia.leikunx.com/?place=mall)  | 入口塔、屋顶光伏和采光带     | [白模](../models/sepang/study/07-mall.webp) · [精建](../models/sepang/detail/07-mall.webp)           |
-| [CORE SoHo Suites 商住楼](https://world-xmu-malaysia.leikunx.com/?place=core)        | 转角裙房、上层住宅和平台     | [白模](../models/sepang/study/08-core.webp) · [精建](../models/sepang/detail/08-core.webp)           |
-| [Arena Xchange 商街](https://world-xmu-malaysia.leikunx.com/?place=arena)            | 街角店面和玻璃收口           | [白模](../models/sepang/study/09-arena.webp) · [精建](../models/sepang/detail/09-arena.webp)         |
-| [Salak Tinggi ERL 沙叻丁宜站](https://world-xmu-malaysia.leikunx.com/?place=erl)     | 顺着站台展开的曲面雨棚和支架 | [白模](../models/sepang/study/10-erl.webp) · [精建](../models/sepang/detail/10-erl.webp)             |
+| 建筑与漫游入口                                                                       | 精建重点                     |
+| ------------------------------------------------------------------------------------ | ---------------------------- |
+| [Bell Avenue 贝尔商业街](https://world-xmu-malaysia.leikunx.com/?place=avenue)       | 中央通道、两侧骑楼与店面     |
+| [Bell Suites 贝尔公寓](https://world-xmu-malaysia.leikunx.com/?place=bell)           | 双翼转折、窗带与底商         |
+| [The Olive 橄榄公寓](https://world-xmu-malaysia.leikunx.com/?place=olive)            | 竖向分段、核心筒和屋顶机房   |
+| [Jasper Square 贾斯珀广场](https://world-xmu-malaysia.leikunx.com/?place=jasper)     | 抬高的端部与檐下通道         |
+| [Tangerine Suites 橘园公寓](https://world-xmu-malaysia.leikunx.com/?place=tangerine) | 错位塔楼、退台与阳台栏杆     |
+| [Giverny Walk 吉维尼步行街](https://world-xmu-malaysia.leikunx.com/?place=giverny)   | 沿街开间和玻璃端面           |
+| [KIPMall Kota Warisan 购物中心](https://world-xmu-malaysia.leikunx.com/?place=mall)  | 入口塔、屋顶光伏和采光带     |
+| [CORE SoHo Suites 商住楼](https://world-xmu-malaysia.leikunx.com/?place=core)        | 转角裙房、上层住宅和平台     |
+| [Arena Xchange 商街](https://world-xmu-malaysia.leikunx.com/?place=arena)            | 街角店面和玻璃收口           |
+| [Salak Tinggi ERL 沙叻丁宜站](https://world-xmu-malaysia.leikunx.com/?place=erl)     | 顺着站台展开的曲面雨棚和支架 |
 
-[白模工程](../models/sepang/sunsuria-study.blend)共 18,620 个三角面，[精建工程](../models/sepang/sunsuria-detail.blend)共 917,864 个。两个工程均已重新打开核验。十栋楼各有白模与精建两版，每版渲染三个方向，共 **60 张长边 4,608 像素的原图**，拼成 20 张 5,120 × 3,520 像素的图纸。
-
-在[建筑沙盘](https://world-xmu-malaysia.leikunx.com/sky-view?area=buildings&mode=sandbox)中，点击楼名左侧图标并打开「三视图」，可切换白模与精建、放大和保存图纸。网页按需加载 3,200 × 2,200 像素版本。
+[白模工程](../models/sepang/sunsuria-study.blend)共 18,620 个三角面，[精建工程](../models/sepang/sunsuria-detail.blend)共 917,864 个。两个工程均已重新打开核验。
 
 ### 五、学生校外生活场景
 
@@ -103,7 +101,7 @@
 独立配置了前端、Bun API、构建和发布流程。Nginx 直接提供静态资源，只有 API 请求转发到后端。玩家存档保留在浏览器中。
 
 - 模型、纹理和地图数据在工作站构建时分片，校验重组结果与压缩副本。扩建版客户端共 393 个文件，最大单文件 97,764 字节，低于 100,000 字节上限。
-- 首屏按页面、设备和存档位置加载。走近或选中重点建筑时加载对应精细模型，打开三视图时才请求相应图纸。下载失败可以重试，沙盘材质暂时不可用时可先看白模，保留地点和视角。
+- 首屏按页面、设备和存档位置加载。走近或选中重点建筑时加载对应精细模型。下载失败可以重试，沙盘材质暂时不可用时可先看白模，保留地点和视角。
 - 页面可交互后最多并发预取两个低优先级分段。页面隐藏、断网、慢速网络或开启节省流量时暂停预取。主动操作优先，并复用缓存和进行中的下载。
 - 保留源模型、地图数据、生成脚本和测试，提供[本地构建与复测说明](README.md#构建与验证)。
 

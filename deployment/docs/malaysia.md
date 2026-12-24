@@ -16,7 +16,7 @@ ARCHIVE="$OUT/$CITY-$REVISION.tar.gz"
 (cd "$OUT" && shasum -a 256 -c "$CITY-$REVISION.tar.gz.sha256")
 ```
 
-The packager verifies the full and compact resources against the build manifest. Only the client, API, release metadata and deployment controls go to the VM. Rehearse unpacking with `receive-city.py` locally, publish the reviewed revision and verify the live pins. Follow [Deliver one city](cities.md#deliver-one-city) with the same `CITY`, archive and private journal. The shared Azure sender takes `--service world-xmu-malaysia` for status, staging and activation. Check the active receipt and CPU through the activation window.
+The packager verifies the full and compact resources against the build manifest. Only the client, API, release metadata and deployment controls go to the VM. Rehearse unpacking with `receive-city.py` locally, publish the reviewed revision when authorized and verify the live pins. Follow [Deliver one city](cities.md#deliver-one-city) with the same `CITY`, archive and private journal. The shared Azure sender takes `--service world-xmu-malaysia` for status, staging and activation. Check the active receipt and CPU through the activation window.
 
 ## Private feedback
 

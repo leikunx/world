@@ -91,12 +91,14 @@ function* tar(contents: Contents, epoch: number, previous?: string) {
   yield Buffer.alloc(1024);
 }
 
-const releaseNames = [
+export const releaseNames = [
+  "world-ujs",
   "world-xmu-xiangan",
   "world-suzhou-nju",
   "world-xmu",
   "world-xmu-zhangzhou",
   "world-xmu-malaysia",
+  "world-changsha-mingde",
   "world-suzhou",
   "world-changsha",
 ] as const;

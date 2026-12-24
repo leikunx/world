@@ -1,15 +1,19 @@
 import { test, expect } from "@playwright/test";
+import { seedLanyu } from "./local-progress";
 import { saveKey } from "../src/pages/home/persistence";
+test.beforeEach(async ({ page }) => {
+  await seedLanyu(page);
+});
 for (const mobile of [false, true]) {
   test.describe(mobile ? "touch" : "keyboard", () => {
     test.use(
       mobile ? { hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 } } : {},
     );
-    test("装甲默认启用，四套装扮可轮换，读档只取当前的角色模型", async ({ page }) => {
+    test("旧存档默认启用白鹭装甲，四套装扮可轮换，读档只取当前的角色模型", async ({ page }) => {
       const requests: string[] = [];
       page.on("request", (r) => {
         const path = new URL(r.url()).pathname;
-        if (/(egret|hero)\.glb|\/api\/save/.test(path)) requests.push(path);
+        if (/(egret|hero|changfeng)\.glb|\/api\/save/.test(path)) requests.push(path);
       });
       await page.goto("/");
       const world = page.locator("#world");

@@ -1,23 +1,8 @@
 # Deployment skill changes
 
-## Verified HTTPS staging for Zhangzhou
+## Retired transport evidence
 
-- **Trigger** — Serialized VM commands add a full control operation for every small part. The upload requirement is 10 MiB within 10 seconds, including integrity verification.
-- **Change** — [Fast HTTPS staging](../single.md#fast-https-staging) uses a single control operation and four bounded HTTPS streams. Require at least five successful timed transfers, full receipts, private staging, restored Nginx configuration and separate activation checks. Keep Azure control time and transfer time distinct.
-- **Evidence** — Two independent runs on the intended host with different random fixtures passed the per-transfer limit and restored the original route. [Local checks](../../../../deployment/scripts/tests/fast-upload.test.py) cover real TLS, rejection of incomplete or slow transfers, configuration restoration and compatibility with the existing receiver. Store individual results in private goal records.
-- **Scope** — Only approved Zhangzhou upgrades of at most 16 MiB on the existing listener. Other service procedures and release authorizations stay unchanged.
-- **Rollback condition** — Suspend this path on a timing, identity, integrity, health or cleanup failure. Reconcile the stage and original site using the [recovery guide](../../../../deployment/docs/fast-upload.md#check-cleanup-and-recover). Require a successful new benchmark before reuse. Apply the standard service procedure if compatible with the required timing and scope.
-
-## Shared service uploads and Suzhou verification
-
-- **Trigger** — The regular uploader would have needed 107 Azure Run Commands for the Suzhou archive. A change to another service advanced main while the first complete archive waited for activation.
-- **Change** — [Fast HTTPS staging](../single.md#fast-https-staging) now maps six services to their existing receivers. Choose a verified delta when practical. Check available upload bandwidth, wait for the shared VM slot and use the same stream count for both independent five-trial groups and the archive. Report the wait, setup, transfer, cleanup, activation and public checks separately. Reconcile the journal, live receipt and staged digest [when main advances](../../../../deployment/docs/fast-upload.md#when-main-advances). Monitor both guest readings and the full Azure CPU window.
-- **Evidence** — The first Suzhou run with four streams timed out on its second trial. After cleanup and approval, two independent groups with eight streams passed all ten 10 MiB trials. The mean was 4.641 s and the slowest took 9.675 s.
-  - The first upload verified 14,006,365 bytes in 2.949 s (45.144 s including Azure setup and postflight). The check against GitHub main stopped activation before dispatch. We reconciled and retired all 107 staged parts. A new local build matched all 794 client files but had different release metadata and a new archive digest.
-  - With explicit replacement approval and unchanged qualification conditions, the second upload verified 14,006,457 bytes in 3.426 s (47.397 s including Azure setup and postflight). The highest guest CPU reading during that upload was 16.82%. Across 127 complete minutes, the highest Azure CPU reading was 37.24%. The peak during the switch was 11.46%.
-  - A public connection timeout and a later slow health response paused activation. We confirmed recovery on the host and public endpoints, then verified all parts again and activated the existing stage once. The archive receipt, stage removal, original Nginx digest and 404 checks passed. Public tests covered 37 walks, existing saves and iOS Safari. Keep individual receipts in the private release log.
-- **Scope** — The measured production paths are Suzhou and the earlier Zhangzhou release. All six have local evidence for full packages, deltas, receiver reconstruction and TLS delivery with configuration restoration. Each upgrade still requires its own authorization, matching site and receiver, fresh CPU and health checks, and [qualification](../../../../deployment/docs/fast-upload.md#verify-the-link) on the intended network. The eight-stream result is specific to the tested Suzhou connection.
-- **Rollback condition** — Suspend this path on a timeout, identity or integrity mismatch, high CPU, degraded service or incomplete cleanup. [Reconcile](../../../../deployment/docs/fast-upload.md#check-cleanup-and-recover) the active release, lock, site and private stage before continuing. Requalify within the approved scope or use the regular authorized procedure where compatible. Follow the service recovery guide for a failed activation.
+Earlier Zhangzhou and Suzhou trials qualified temporary HTTPS uploads. Those measurements belong to the previous transport and cannot qualify Blob delivery. The former runbook, verification evidence and rollback conditions remain in the Git history before this migration.
 
 ## Preserve earlier checklist links
 
@@ -33,3 +18,25 @@
 ## 仓库规范细化
 
 按统一命名约定合并单站和多站流程。保留各自的历史、范围与授权边界，迁移离线计划与测试。复查链接和计划测试。若分流规则或路径失效，成组回退入口、手册和调用路径。
+
+## One delivery procedure for all inventory owners
+
+- The repository now requires direct SSH for guest commands and same-region Blob Storage for package bytes. A per-service choice of transports could bypass the pinned connection or private receipt.
+- [The single-service procedure](../single.md#same-region-blob-delivery) and [shared build](shared-build.md) use one planner and one coordinator. Every activation retains service-specific receiver, quota, checks and rollback.
+- [Scope tests](../tests/plan.test.ts), [offline coordinator tests](../../../../deployment/scripts/tests/blob-deploy.test.py) and [stage checks](../../../../deployment/scripts/tests/blob-stage.test.py) cover inventory agreement, interrupted commands and digest binding. Qualify a new worker separately on the intended network.
+- If the worker, plan, receipt or host identity differs, stop the rollout. Use verified installed releases for authorized rollback. Use the [shared cache procedure](../../../../deployment/docs/azure-blob.md#adding-a-service) to restore a compatible worker within the same upgrade scope.
+
+## SSH source policy
+
+- **Trigger** — The owner confirmed that the World VM accepts SSH from all IPv4 addresses. The earlier single-address check blocked authorized builders on other networks.
+- **Change and scope** — Follow the [SSH access policy](../../../../deployment/docs/azure-blob.md#verify-ssh-access) for both release paths. Verify the host pin and SSH key, and leave network rules unchanged.
+- **Evidence** — The effective inbound rule and the key-only SSH configuration matched the policy. A pinned connection verified the host and release identity.
+- **Rollback condition** — If the owner changes the source policy, update the shared guidance and verify access again. Stop on an identity mismatch.
+
+## Publication and activation in one release request
+
+The earlier wording caused a repeated confirmation during a named service release. [The entry point](../SKILL.md) and [Mingde guide](../../../../deployment/docs/mingde.md) now distinguish the two outcomes and accept a combined instruction. A release of current edits includes only the required reviewed fast-forward. A publication limit still applies. A push request alone grants no live action. Check owner selection with the [scope tests](../tests/plan.test.ts) and verify main and the public version separately. Revisit this wording if a receiver stops requiring main or if an operation would include unrequested changes.
+
+## Site-independent artifact cache
+
+A new campus exposed an installation dependency on the VM's list of sites. The [shared cache procedure](../../../../deployment/docs/azure-blob.md#adding-a-service) applies to both release paths. The owner requested reuse without repeated approval. [The single-site record](single-history.md#one-cache-for-new-service-owners) covers tests and rollback. Revisit this boundary if the cache ever needs service filesystem access or activation rights.

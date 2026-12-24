@@ -112,6 +112,8 @@ export function prepareModules(
     | "transit"
     | "monuments"
     | "bird"
+    | "gt3"
+    | "electric"
     | "moto"
     | "flight"
     | "surf"

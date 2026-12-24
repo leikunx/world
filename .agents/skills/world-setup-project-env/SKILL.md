@@ -19,7 +19,7 @@ Work on the development machine. Find the repository root with `git rev-parse --
 | New service with no package yet | `bun .agents/skills/world-setup-project-env/scripts/check.ts` checks the root Bun version. Then run `bun run build:plan` to review existing services. The new name will appear only after registration. |
 | Existing service or new package | Run `bun .agents/skills/world-setup-project-env/scripts/check.ts world-xmu` with the target package name. For a first install, missing dependencies, or changes to a local package, follow the next section and check again. This works before deployment registration. |
 | Build the whole repository | `bun .agents/skills/world-setup-project-env/scripts/check.ts --all` checks every service in `nginx-routing/production.json`. Install only where needed, then repeat. |
-| Make or edit models | Read [modeling setup](references/modeling.md). New services use Sculta by default. For Blender run `bun .agents/skills/world-setup-project-env/scripts/check.ts --blender`. Add the service name before the flag if the package exists. Skip modeling tools when the page uses existing GLBs. |
+| Make or edit models | Read [modeling setup](references/modeling.md). Start new buildings with Blender using [$world-create-blender-model](../world-create-blender-model/SKILL.md). Run `bun .agents/skills/world-setup-project-env/scripts/check.ts --blender`. Add the service name before the flag if the package exists. Skip modeling tools when the page uses existing GLBs. |
 
 ## Install JavaScript dependencies in each service
 

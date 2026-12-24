@@ -23,7 +23,7 @@ ARCHIVE="$OUT/$CITY-$REVISION.tar.gz"
 (cd "$OUT" && shasum -a 256 -c "$CITY-$REVISION.tar.gz.sha256")
 ```
 
-Replay the archive with `receive-city.py` locally and compare the extracted client with the verified build. Publish the reviewed revision and recheck the pins. Follow [Deliver one city](cities.md#deliver-one-city) with this exact service and its private journal. Use `EXPECTED=none` only for a confirmed first install. Verify the receipt, active link, absent staging directory and CPU through activation. Never build or install project dependencies on the VM.
+Replay the archive with `receive-city.py` locally and compare the extracted client with the verified build. Publish the reviewed revision when authorized and recheck the pins. Follow [Deliver one city](cities.md#deliver-one-city) with this exact service and its private journal. Use `EXPECTED=none` only for a confirmed first install. Verify the receipt, active link, absent staging directory and CPU through activation. Never build or install project dependencies on the VM.
 
 ## Verify and recover
 

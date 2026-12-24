@@ -109,6 +109,8 @@ export default defineConfig({
           later("transit", ["transit", "transit-map"]),
           later("monuments", ["monuments"]),
           later("bird", ["bird-view", "aerial-forest"], guideFiles),
+          later("gt3", ["gt3"]),
+          later("electric", ["electric-coupe"]),
           later("moto", ["moto"]),
           later("flight", ["flight-kit"]),
           later("surf", ["surf"]),

@@ -61,7 +61,7 @@ Use left drag to rotate, right drag or Shift-drag to pan, and the wheel to zoom 
 
 ### Check the mini-map after rotation
 
-Open a three-view drawing, rotate the phone, close the gallery, return to portrait, recenter, and select a gate. Compare campus outline, streets, north, and the location dot at the same camera pose. The pointer can still move after the cached base map has disappeared.
+Open the image gallery, rotate the phone, close the gallery, return to portrait, recenter, and select a gate. Compare campus outline, streets, north, and the location dot at the same camera pose. The pointer can still move after the cached base map has disappeared.
 
 If the base map comes from a separate canvas, keep the geometry needed to redraw it. Invalidate both the base map and the last camera cache when the canvas recovers, the window resizes, the gallery closes, or the tab becomes visible again. Rebuild the current layers on the next draw. Rebuild the district map only in district mode. In an isolated browser test, clear the base map cache. Compare the image, camera, and save before and after recovery. Verify drawing stops at rest.
 

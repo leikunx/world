@@ -17,7 +17,7 @@ VITE_PORT=5396 bun run dev
 - 拖动旋转，右键拖动平移，滚轮缩放。点击指北针恢复朝北，「全校鸟瞰」「垂直俯视」「芙蓉湖」可切换观察范围。
 - 点击白模建筑查看 OSM 编号和高度来源。在全景沙盘中，可点选部分楼群查看模型序号和估算面宽、进深。可分别切换植被、围墙或区域标注，选择「剖开山体」查看隧道。芙蓉隧道内部机位会自动剖开山体。
 - 「实景索引」按区域、类别或名称检索 **49 处场景、237 个取景机位**。沙盘采用正交相机，沿用游戏机位的目标和方位，并提高视点以减少遮挡。「游戏取景」打开相应透视画面。逐机位照片与截图见[离线图册](../real-world/index.html)。
-- 「重点建筑」可比较 15 个单体的 Blender 正交三视图与即梦 AI 辅助图。两类图的用途和局限见[立面说明](../data/survey/README.md)和[生成图核对记录](../data/survey/seedream/assessment.md)。
+- 「重点建筑」的 15 个单体可按[实拍索引](../data/survey/README.md)和[逐楼核对记录](../not-code/landmark-evidence.md)复核。
 - 「校门索引」收录 [12 处入口](../data/survey/gates/gate-atlas.jpg)，支持门名、别名和片区搜索。例如[大南校门](http://127.0.0.1:5396/campus.html?gate=danan)在南普陀旁，[厦大南门](http://127.0.0.1:5396/campus.html?gate=south)在演武场与篮球场之间。点击「从此门漫游」可切换正面、侧面和俯瞰三个游戏视角。选择「从校门出发」后，人物站在门线外侧约 4 米，朝向门内。
 
 ## 九个专题
@@ -127,7 +127,7 @@ python3 -m venv .venv-models
 "$XMU_PYTHON" -m pip install Pillow 'shapely>=2.1'
 ```
 
-1. [流水线](../source-code/blender/pipeline.py)先生成白模、地面和轮廓，再生成建筑、三视图与清单。已有同版白模、`ground.json`、`astra/blocks.json` 和 `astra/insets.json` 时可从 `detail` 开始。若建筑也已导出，且有同版 `plan.json` 和上述中间文件，可直接总装。
+1. [流水线](../source-code/blender/pipeline.py)先生成白模、地面和轮廓，再生成建筑与清单。已有同版白模、`ground.json`、`astra/blocks.json` 和 `astra/insets.json` 时可从 `detail` 开始。若建筑也已导出，且有同版 `plan.json` 和上述中间文件，可直接总装。
 
 ```sh
 "$XMU_PYTHON" source-code/blender/pipeline.py white

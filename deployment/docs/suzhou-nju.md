@@ -21,7 +21,7 @@ CITY=world-suzhou-nju
 REVISION=$(git rev-parse HEAD)
 export WORLD_XMU_DATA_DIRECTORY="$OUT/isolated" WORLD_SUZHOU_NJU_DATA_DIRECTORY="$OUT/nju"
 bun run build:plan --service "$CITY"
-for suite in city-release activate-zhangzhou receive-zhangzhou send-zhangzhou receive-release send-release; do
+for suite in city-release activate-zhangzhou receive-zhangzhou release-control receive-release blob-deploy; do
   "$PYTHON" -I -B "deployment/scripts/tests/$suite.test.py"
 done
 bun run --cwd "services/$CITY" build:dev
@@ -38,25 +38,12 @@ Run `test:ios` from the service on a Mac with Xcode and a simulator runtime. For
 
 ## Release and recover
 
-Publish the reviewed revision by fast-forward when authorized. Recheck main, the live site and Siming pins. Set `SIMING` to the verified public Siming revision and `EXPECTED` to the current campus revision or the confirmed first-install value. Review each result before the next command. The shared sender uses SSH for this target. The guest receiver runs under a transient 10 percent CPU quota, nice 19 and idle I/O.
-
-```sh
-export WORLD_XMU_SSH_HOST=vm-world-leikunx
-export AZURE_RESOURCE_GROUP=VM-WORLD-LEIKUNX_GROUP
-export AZURE_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
-deliver_nju() {
-  "$PYTHON" -I -B deployment/scripts/send-zhangzhou.py --service "$CITY" "$@" \
-    "$REVISION" "$EXPECTED" "$SIMING" "$ARCHIVE" "$OUT/nju-journal.jsonl"
-}
-deliver_nju status
-deliver_nju stage --batch-parts 8
-deliver_nju status
-```
+Publish the reviewed revision by fast-forward when authorized. Recheck main, the live site and Siming pins. Set `SIMING` to the verified public Siming revision and `EXPECTED` to the current campus revision or the confirmed first-install value. Review each result before the next command. Follow [SSH and Blob delivery](azure-blob.md) with `SERVICE="$CITY"`, `PREVIOUS="$EXPECTED"`, the verified Siming pin and this campus archive. The guest receiver runs at 10 percent CPU quota, nice 19 and idle I/O.
 
 If Git smart HTTP is unavailable but the public GitHub API works, set `WORLD_NJU_GITHUB_API=1` for the NJU sender. This selects a fresh HTTPS lookup of the [main reference](https://api.github.com/repos/leikunx/world/git/ref/heads/main) for each revision check. The repository, branch, commit type and full ID must match. Stop on any failed check or mismatch. Leave the variable unset for `git ls-remote`. VM operations still require pinned SSH.
 
-Require the correct current link, a complete stage, `STATUS_OK`, no missing parts and no candidate receipt. Repeat pins, CPU and health before a separately authorized activation. Run `deliver_nju activate` once, then `deliver_nju status`. Check the new active link, receipt digest, absent transfer stage and API identity. Confirm `/api/health` returns status `ok`, service `world-suzhou-nju` and campus `nju-suzhou`. Compare `/api/version` with the full commit.
+The coordinator verifies the current link, complete stage, receipt, pins and health before requesting activation. Check the new active link, receipt digest, absent transfer stage and API identity. Confirm `/api/health` returns status `ok`, service `world-suzhou-nju` and campus `nju-suzhou`. Compare `/api/version` with the full commit.
 
 Verify all three public entries, HTTP and trailing-slash redirects with queries intact, `/sky-view`, `/campus?mode=sandbox`, the legacy `sandsandbox` spelling, cache headers, compressed scripts, identity model parts and 404 responses. Use fresh profiles and set `NJU_BASE_URL=https://world-suzhou-nju.leikunx.com` for `test:e2e` and `test:play`. Check movement, camera changes, a route, both tours, progress, saves and cold and repeat visits. Confirm unchanged cohost revisions and health, including the issue list. Check delayed CPU through the first complete minute after activation.
 
-For an interruption, reconcile the private journal, installed receipt, links and stage before resuming missing parts of the same verified archive. Never repeat an uncertain activation. Check automatic recovery for `ROLLBACK_OK` and verify the previous site or first-install gate. For an authorized rollback between compatible installed revisions, follow [city recovery](cities.md#recovery) over the same pinned SSH channel with this campus's own active and previous IDs, receipts and activation script. Preserve certificates, data and both installed releases.
+For an interruption, reconcile the private journal, installed receipt, links and stage using the [recovery guide](azure-blob.md#status-cleanup-and-recovery). Never repeat an uncertain activation. Check automatic recovery for `ROLLBACK_OK` and verify the previous site or first-install gate. For an authorized rollback between compatible installed revisions, follow [city recovery](cities.md#recovery) over the same pinned SSH channel with this campus's own active and previous IDs, receipts and activation script. Preserve certificates, data and both installed releases.

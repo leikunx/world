@@ -33,6 +33,7 @@ const modelNames = [
   "siming-detail",
   "hero",
   "egret",
+  "changfeng",
   "campus-white",
   "watersports",
   "transit",
@@ -291,6 +292,10 @@ test("rejects private, unexpected or linked output and non-API imports", () => {
     "assets/egret-0123456789abcde.bin",
     "assets/egret-0123456789ABCDEF.bin",
     modelPath("egret") + ".br",
+    "assets/changfeng.glb",
+    "assets/changfeng.bin",
+    "assets/changfeng-0123456789ABCDEF.bin",
+    modelPath("changfeng") + ".br",
     "assets/siming-v3.bin.gz",
     "assets/campus-site.glb",
     "assets/watersports.glb.br",
@@ -468,8 +473,8 @@ test("requires all model parts and correct names, digests, frame lengths and GLB
   manifests();
   expect(contents).toThrow("Incorrect part size");
   models.site.bytes--;
-  // The gate is preloaded. Either avatar can be selected from the local save.
-  for (const key of ["/assets/hero.bin", "/assets/egret.bin"]) {
+  // The gate is preloaded. The local save can select any of these rigs.
+  for (const key of ["/assets/hero.bin", "/assets/egret.bin", "/assets/changfeng.bin"]) {
     const avatar = models.paths[key]!;
     delete models.paths[key];
     manifests();

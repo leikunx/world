@@ -1,0 +1,43 @@
+{
+  "name": "world-changsha-mingde",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.2",
+  "scripts": {
+    "dev": "bun source-code/development-automation/dev.ts",
+    "start": "bun --smol source-code/backend-service/index.ts",
+    "check": "tsc --noEmit && prettier --check source-code package.json tsconfig.json not-code",
+    "format": "prettier --write source-code package.json tsconfig.json not-code",
+    "build": "bun source-code/development-automation/build.ts",
+    "build:dev": "bun run check && bun run build && bun run test && bun source-code/development-automation/verify-build.ts",
+    "test": "bun test source-code",
+    "test:e2e": "playwright test --config source-code/development-automation/playwright.config.ts",
+    "test:webkit": "bun source-code/frontend-web-ux/tests/webkit-loading.ts",
+    "test:ios": "bun source-code/frontend-web-ux/tests/ios/run.ts",
+    "models:suits": "bun source-code/development-automation/suit-lod.ts",
+    "models": "bun source-code/sculta/compile.ts",
+    "sheets": "bun source-code/sculta/sheets.ts",
+    "preview:white": "vite source-code/frontend-web-ux --host 127.0.0.1 --port 5178 --strictPort",
+    "projections": "bun source-code/sculta/render-orthos.ts",
+    "models:zip": "bun run models && bun run projections && bun source-code/sculta/package.ts"
+  },
+  "dependencies": {
+    "@libraries/xmu-traveler": "file:../../services-libraries/xmu-traveler",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@libraries/development-automation": "file:../../services-libraries/development-automation",
+    "@playwright/test": "1.66.0",
+    "@types/bun": "1.4.2",
+    "@types/three": "0.187.0",
+    "meshoptimizer": "1.1.1",
+    "prettier": "3.6.2",
+    "sculta-3d": "0.4.7",
+    "sharp": "0.34.5",
+    "typescript": "5.9.3",
+    "vite": "7.3.6"
+  }
+}

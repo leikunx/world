@@ -1,0 +1,321 @@
+import * as T from "three";
+import { seeded } from "./site";
+import { pavements } from "./pavement";
+export { configurePaving } from "./pavement";
+type Pen = CanvasRenderingContext2D;
+export function paint(
+  width: number,
+  height: number,
+  draw: (ctx: Pen, w: number, h: number) => void,
+) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d")!;
+  draw(ctx, width, height);
+  const t = new T.CanvasTexture(canvas);
+  t.colorSpace = T.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+export function decal(map: T.Texture, lit = true) {
+  const mat = lit ? new T.MeshLambertMaterial({ map }) : new T.MeshBasicMaterial({ map });
+  mat.name = "decal";
+  return mat;
+}
+export function inscription(
+  words: string,
+  bg: string,
+  fg: string,
+  size = 182,
+  style = "STKaiti, Kaiti SC, KaiTi, STSong, serif",
+) {
+  return decal(
+    paint(Math.max(256, words.length * size), 256, (ctx, w, h) => {
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "bold " + Math.min(size * 0.88, 212) + "px " + style;
+      ctx.shadowColor = "#140d08a0";
+      ctx.shadowOffsetY = 3;
+      ctx.shadowBlur = 5;
+      ctx.fillStyle = fg;
+      const a = Array.from(words);
+      for (let i = 0; i < a.length; i++) ctx.fillText(a[i]!, (w * (i + 0.5)) / a.length, h * 0.53);
+    }),
+  );
+}
+function grain(ctx: Pen, w: number, h: number, rnd: () => number, amount: number) {
+  const pixels = ctx.getImageData(0, 0, w, h);
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    const d = (rnd() - 0.5) * amount;
+    for (let j = i; j < i + 3; j++) pixels.data[j] = pixels.data[j]! + d;
+  }
+  ctx.putImageData(pixels, 0, 0);
+}
+function tiled(name: string, metres: number, draw: (c: Pen, r: () => number) => void, amount = 22) {
+  const rnd = seeded(23001 + name.length);
+  const map = paint(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#f6f6f6";
+    ctx.fillRect(0, 0, w, h);
+    draw(ctx, rnd);
+    grain(ctx, w, h, rnd, amount);
+  });
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  const mat = new T.MeshLambertMaterial({ map });
+  mat.name = name;
+  mat.customProgramCacheKey = () => "mingde-planar";
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.tileSize = { value: metres };
+    shader.vertexShader =
+      "uniform float tileSize;\n" +
+      shader.vertexShader.replace(
+        "#include <uv_vertex>",
+        `
+  #include <uv_vertex>
+  vec4 localPosition = vec4(position, 1.0);
+  vec3 direction = normal;
+  #ifdef USE_INSTANCING
+    localPosition = instanceMatrix * localPosition;
+    // Correct for non-uniform dimensions before choosing the dominant plane.
+    mat3 axesMatrix = mat3(instanceMatrix);
+    vec3 squareScale = vec3(dot(axesMatrix[0],axesMatrix[0]), dot(axesMatrix[1],axesMatrix[1]), dot(axesMatrix[2],axesMatrix[2]));
+    direction = normalize(axesMatrix * (normal / max(squareScale,vec3(1e-12))));
+  #endif
+  // Keep UVs anchored in the campus grid when reviewing a rotated building.
+  vec3 coord = localPosition.xyz;
+  vec3 axes = abs(direction);
+  vMapUv = (axes.y > max(axes.x,axes.z) ? coord.xz : (axes.x > axes.z ? coord.zy : coord.xy)) / tileSize;
+  `,
+      );
+  };
+  return mat;
+}
+function paving(rows: number, cols: number, stagger: boolean, base = 222, variation = 29) {
+  return (ctx: Pen, r: () => number) => {
+    ctx.fillStyle = "#b6b1a9";
+    ctx.fillRect(0, 0, 256, 256);
+    const w = 256 / cols,
+      h = 256 / rows;
+    for (let j = 0; j < rows; j++)
+      for (let i = -1; i < cols; i++) {
+        const v = base + r() * variation,
+          x = (i + (stagger && j % 2 ? 0.5 : 0)) * w,
+          y = j * h;
+        ctx.fillStyle = "rgb(" + v + "," + v + "," + (v - 1) + ")";
+        ctx.fillRect(x + 1, y + 1, w - 1.1, h - 1.3);
+        ctx.fillStyle = "#ffffff82";
+        ctx.fillRect(x + 1, y + 1, w - 2, 1);
+      }
+  };
+}
+// A pane is a single thin, closed Sculta solid. The outward faces are
+// sufficient from either side. Depth writing would hide the far window.
+// Use the same sky/ground split as the hemisphere light without a cube pass.
+function reflections(mat: T.MeshPhongMaterial, inside: boolean) {
+  mat.name = "glass";
+  mat.customProgramCacheKey = () => (inside ? "mingde-casement" : "mingde-glass");
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `
+      vec3 sight = normalize(vViewPosition);
+      vec3 reflected = inverseTransformDirection(reflect(-sight, normal), viewMatrix);
+      float incidence = clamp(dot(sight,normal),0.,1.);
+      float rim = pow(1. - incidence, 4.);
+      float horizon = smoothstep(-0.12,0.16,reflected.y);
+      float sunset = smoothstep(0.002,0.022,emissive.r);
+      vec3 sky = mix(vec3(0.58,0.78,0.93),vec3(0.09,0.36,0.69),clamp(1.3*reflected.y,0.,1.));
+      sky = mix(sky, mix(vec3(0.91,0.53,0.25),vec3(0.15,0.17,0.29),clamp(1.65*reflected.y,0.,1.)), sunset);
+      vec3 glow = mix(vec3(.12,.155,.14),sky,horizon);
+      outgoingLight=mix(outgoingLight,glow,${inside ? "0.36+0.53*rim" : "0.08+0.45*rim"});
+      ${inside ? "diffuseColor.a = 0.13 + 0.13*horizon + 0.59*rim;" : ""}
+      #include <opaque_fragment>
+    `,
+    );
+  };
+  return mat;
+}
+
+export function surfaces() {
+  const plain = new T.MeshLambertMaterial();
+  plain.name = "plain";
+  const glass = new T.MeshPhongMaterial({
+    map: paint(128, 256, (ctx, w, h) => {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "#657b86");
+      grad.addColorStop(0.11, "#c6dce4");
+      grad.addColorStop(0.54, "#9bb5c7");
+      grad.addColorStop(0.7, "#82959b");
+      grad.addColorStop(0.78, "#7f9094");
+      grad.addColorStop(1, "#465158");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#ffffff33";
+      ctx.fillRect(0, 0, 14, 256);
+      ctx.fillRect(110, 0, 6, 256);
+      ctx.fillStyle = "#1c323d4c";
+      ctx.fillRect(0, 0, 4, 256);
+      ctx.fillRect(0, 0, 128, 9);
+      // Edge reflections and pleats sit below the high transom. Their
+      // contrast falls off towards the clear centre of each pane.
+      for (let x = 0; x < w; x++) {
+        const depth = Math.max(0, 1 - Math.min(x / 39, (w - x) / 27));
+        const fold = 0.5 + 0.5 * Math.cos(x * 0.89 + Math.sin(x * 0.51));
+        ctx.fillStyle = "rgba(254,247,223," + depth * (0.07 + 0.46 * fold) + ")";
+        ctx.fillRect(x, 61, 1, 193);
+      }
+      const shade = ctx.createLinearGradient(0, 0, w, 0);
+      shade.addColorStop(0, "#140f096f");
+      shade.addColorStop(0.061, "#1b181200");
+      shade.addColorStop(0.38, "#fffbe423");
+      shade.addColorStop(0.43, "#fffbe404");
+      shade.addColorStop(0.91, "#fffbe40a");
+      shade.addColorStop(1, "#1920256a");
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, 0, w, h);
+    }),
+    specular: 0x647d8b,
+    shininess: 17,
+  });
+  reflections(glass, false);
+  const clear = reflections(
+    new T.MeshPhongMaterial({
+      specular: 0xa2abae,
+      shininess: 74,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.22,
+    }),
+    true,
+  );
+  const leaves = new T.MeshLambertMaterial({
+    map: paint(256, 256, (p, w, h) => {
+      const r = seeded(8168);
+      p.translate(w * 0.5, h * 0.5);
+      for (let branch = 0; branch < 54; branch++) {
+        p.save();
+        p.rotate(r() * Math.PI * 2);
+        const len = 38 + r() * 74;
+        p.strokeStyle = "#6e754d";
+        p.lineWidth = 1.7;
+        p.beginPath();
+        p.moveTo(0, 0);
+        p.quadraticCurveTo(10, 30, 0, len);
+        p.stroke();
+        for (let j = 0; j < 12; j++) {
+          p.save();
+          p.translate((r() - 0.5) * 23, len * (0.32 + r() * 0.66));
+          p.rotate((j % 2 ? 1 : -1) * (0.55 + r() * 1.7));
+          const value = 129 + r() * 118;
+          p.fillStyle = "rgb(" + value + "," + (value + 9) + "," + value * 0.85 + ")";
+          p.beginPath();
+          p.ellipse(0, 0, 3 + r() * 3, 8 + r() * 9, 0, 0, Math.PI * 2);
+          p.fill();
+          p.restore();
+        }
+        p.restore();
+      }
+    }),
+    alphaTest: 0.35,
+    side: T.DoubleSide,
+  });
+  leaves.name = "leaves";
+  leaves.forceSinglePass = true;
+  leaves.emissive.setHex(0x131a06);
+  const shadow = new T.MeshBasicMaterial({
+    map: paint(64, 64, (ctx, w, h) => {
+      const grad = ctx.createRadialGradient(w / 2, h / 2, 1, w / 2, h / 2, w / 2);
+      grad.addColorStop(0, "#301e0f96");
+      grad.addColorStop(0.48, "#382c183c");
+      grad.addColorStop(1, "#382c1800");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+    }),
+    transparent: true,
+    depthWrite: false,
+    opacity: 0.78,
+  });
+  shadow.name = "shadow";
+  const water = new T.MeshPhongMaterial({ specular: 0xdaf0f0, shininess: 55 });
+  water.name = "water";
+  const mark = new T.MeshLambertMaterial();
+  mark.name = "mark";
+  const lantern = new T.MeshLambertMaterial();
+  lantern.name = "lantern";
+  return {
+    plain,
+    glass,
+    clear,
+    mark,
+    leaves,
+    shadow,
+    water,
+    lantern,
+    lacquer: tiled(
+      "lacquer",
+      4.08,
+      (p, r) => {
+        for (let i = 0; i < 96; i++) {
+          const x = r() * 256;
+          p.fillStyle = i % 3 ? "#f4ebd60c" : "#441e2108";
+          p.fillRect(x, 0, 1 + r() * 2.6, 256);
+        }
+        for (let i = 0; i < 4; i++) {
+          p.fillStyle = "#2c100d26";
+          p.fillRect(0, i * 64, 256, 1);
+        }
+      },
+      7,
+    ),
+    bark: tiled(
+      "bark",
+      0.78,
+      (p, r) => {
+        for (let i = 0; i < 460; i++) {
+          p.strokeStyle = r() > 0.55 ? "#36220b58" : "#faead98c";
+          const x = 256 * r(),
+            y = 256 * r(),
+            d = r() * 74 + 6;
+          p.lineWidth = 1 + r() * 3;
+          p.beginPath();
+          p.moveTo(x, y);
+          p.quadraticCurveTo(x - 5, y + d * 0.4, x + 4, y + d);
+          p.stroke();
+        }
+      },
+      75,
+    ),
+    brick: tiled("brick", 1.92, paving(24, 8, true), 27),
+    stone: tiled("stone", 2.4, paving(5, 4, false, 235, 12), 17),
+    ...pavements(),
+    grass: tiled(
+      "grass",
+      3.5,
+      (p, r) => {
+        for (let i = 0; i < 6600; i++) {
+          p.fillStyle = r() > 0.5 ? "#82856561" : "#eef7c772";
+          p.fillRect(r() * 256, r() * 256, 1 + r() * 2, r() * 6);
+        }
+      },
+      68,
+    ),
+    roof: tiled(
+      "roof",
+      2.56,
+      (p) => {
+        for (let i = 0; i < 16; i++) {
+          p.fillStyle = "#94999c";
+          p.fillRect(i * 16, 0, 4, 256);
+          p.fillStyle = "#666c71";
+          p.fillRect(i * 16 + 4, 0, 1.5, 256);
+          p.fillStyle = "#abaeb3";
+          p.fillRect(0, i * 16, 256, 1);
+        }
+      },
+      12,
+    ),
+  };
+}
+export type Finish = keyof ReturnType<typeof surfaces>;

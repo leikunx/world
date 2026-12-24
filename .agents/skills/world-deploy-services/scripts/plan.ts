@@ -1,11 +1,9 @@
 // Offline only. Resolve the requested routes before testing package support.
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { parseArgs } from "node:util";
 import inventory from "../../../../nginx-routing/production.json";
-import { root } from "../../../../deployment/scripts/inventory";
+import { worldPlan } from "../../../../deployment/scripts/package-world";
 
 type Inventory = {
   services: Record<string, { hostname: string }>;
@@ -55,36 +53,10 @@ export function select(args: string[], source: Inventory = inventory) {
 // Marker values are only used by the argument parsers, never as release pins.
 export async function checkPackages(names: string[]) {
   assert(names.length && new Set(names).size === names.length, "Empty or repeated owner");
-  const scripts = join(root, "deployment/scripts");
-  const batch = join(scripts, "package-world.ts");
-  const revision = "0".repeat(40);
-  const output = tmpdir();
-  if (existsSync(batch)) {
-    const { worldPlan } = await import(batch);
-    const args = names.flatMap((name) => ["--service", name]);
-    const { releases } = worldPlan(["--revision", revision, "--output", output, ...args]);
-    assert.deepEqual([...releases.keys()], names, "Batch selection differs from the request");
-    return "package-world.ts";
-  }
-  const { releaseContents, withReleaseBuild } = await import(join(scripts, "package-release.ts"));
-  const { zhangzhouContents } = await import(join(scripts, "package-zhangzhou.ts"));
-  const { cityContents, cityPackageOptions } = await import(join(scripts, "package-city.ts"));
-  assert(typeof withReleaseBuild === "function", "Missing clean release build");
-  const unsupported = names.filter((name) => {
-    if (name === "world-xmu") return typeof releaseContents !== "function";
-    if (name === "world-xmu-zhangzhou") return typeof zhangzhouContents !== "function";
-    if (typeof cityContents !== "function") return true;
-    // Before cityPackageOptions, only the two original city layouts were supported.
-    if (!cityPackageOptions) return !["world-suzhou", "world-changsha"].includes(name);
-    try {
-      const { cities } = cityPackageOptions([revision, output, name]);
-      return cities.length !== 1 || cities[0] !== name;
-    } catch {
-      return true;
-    }
-  });
-  assert(!unsupported.length, "No reviewed shared collector for " + unsupported.join(", "));
-  return "withReleaseBuild";
+  const args = names.flatMap((name) => ["--service", name]);
+  const { releases } = worldPlan(["--revision", "0".repeat(40), "--output", tmpdir(), ...args]);
+  assert.deepEqual([...releases.keys()], names, "Batch selection differs from the request");
+  return "package-world.ts";
 }
 
 if (import.meta.main) {

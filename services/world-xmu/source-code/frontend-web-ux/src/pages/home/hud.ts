@@ -5,7 +5,7 @@ import { gameTitle } from "../../shared/site";
 import { artsWalk, artsCourt } from "./arts-plan";
 import { dockOrigin, dockHeading } from "./training-dock";
 import { gatePoint, gates } from "./gates";
-import { orbitLimit } from "../../../../backend-service/save";
+import { orbitLimit, type CarModel, type Character } from "../../../../backend-service/save";
 import { west, east } from "./relief";
 import { completeGrid } from "./heightmap";
 import { Game, distance, stampRadius, stops, type Point, type WalkTarget } from "./game";
@@ -20,7 +20,8 @@ import {
   travelTarget,
   type PrepareArrival,
 } from "./atlas";
-import { outfits } from "./outfits";
+import { characters, cycleSkin, otherCharacter, skinName, swatch, type Wardrobe } from "./outfits";
+import { cars } from "./cars";
 const el = (id: string) => document.getElementById(id)!;
 function text(id: string, value: string) {
   const node = el(id);
@@ -42,7 +43,7 @@ function drawMap(g: Game, full: boolean, route?: WalkingGuide, compact = false) 
   });
   if (!g.driving) {
     circle(g.car.x, g.car.z, 11, "#fff");
-    circle(g.car.x, g.car.z, 8, "#ec352a");
+    circle(g.car.x, g.car.z, 8, cars[g.carModel].color);
   }
   ctx.save();
   ctx.translate(x(g.subject.x), z(g.subject.z));
@@ -77,6 +78,8 @@ export class Input {
     readonly g: Game,
     readonly prepareArrival: PrepareArrival,
     private readonly district: () => Promise<unknown>,
+    private readonly prepareCar: (model: CarModel) => Promise<void>,
+    private readonly prepareCharacter: (name: Character, outfit: number) => Promise<void>,
   ) {}
   menu = el("menu") as HTMLDialogElement;
   world = el("world");
@@ -210,6 +213,7 @@ export class Input {
       this.g.onRoof,
       this.g.onBridge,
       this.g.approachingRoof,
+      this.g.character === "changfeng",
       room,
     ]
       .map(Number)
@@ -264,7 +268,15 @@ export class Input {
       el("flight").querySelector("span")!.textContent = flightAction;
       el("flight").title = flightAction + " (F)";
       el("bike").hidden = room || mode || boating || falling || this.g.onRoof || this.g.onBridge;
-      const bikeAction = flying ? (biking ? "背包" : "飞翼") : biking ? "下摩托" : "摩托";
+      const bikeAction = flying
+        ? biking
+          ? this.g.character === "changfeng"
+            ? "机甲"
+            : "背包"
+          : "飞翼"
+        : biking
+          ? "下摩托"
+          : "摩托";
       el("bike").querySelector("span")!.textContent = bikeAction;
       el("bike").title = bikeAction + " (B)";
       el("rise").hidden = el("sink").hidden = !flying || falling;
@@ -288,7 +300,7 @@ export class Input {
             ? "<kbd>W S</kbd> 油门 / 倒车 <kbd>A D</kbd> 转向 <kbd>空格</kbd> 刹车"
             : boating
               ? "<kbd>W A S D</kbd> 驾艇 <kbd>Shift</kbd> 加速 · 靠岸自动下艇"
-              : "<kbd>W A S D</kbd> 移动 <kbd>Shift</kbd> 加速 <kbd>T</kbd> 换装 <kbd>N</kbd> 时段";
+              : "<kbd>W A S D</kbd> 移动 <kbd>Shift</kbd> 加速 <kbd>H</kbd> 角色 <kbd>T</kbd> 皮肤 <kbd>N</kbd> 时段";
       el("help").innerHTML =
         `<span class="movement">${movement}</span><span id="lookHint">${this.lookHint}</span>` +
         '<span class="mapShortcut"><kbd>M</kbd> 地图</span>';
@@ -304,7 +316,16 @@ export class Input {
           : "第一人称";
       if (view.textContent !== label) view.textContent = label;
     }
-    el("enter").toggleAttribute("hidden", !mode && !this.g.canEnter);
+    const beside = !mode && this.g.canEnter;
+    el("enter").toggleAttribute("hidden", !mode && !beside);
+    const choice = el("changeCar");
+    choice.toggleAttribute("hidden", !beside || !!this.trials?.active || !!this.ride?.active);
+    const model = this.g.carModel;
+    if (choice.dataset.model !== model) {
+      choice.dataset.model = model;
+      text("carName", cars[model].label);
+      choice.title = "换成" + cars[cars[model].next].label + " (X)";
+    }
     // Slice an outstanding search over animation frames. Updating the rest of
     // the map at its normal rate keeps the HUD cheap while following a route.
     if (
@@ -392,7 +413,9 @@ export class Input {
           : flying
             ? biking
               ? "飞翼"
-              : "喷气背包"
+              : this.g.character === "changfeng"
+                ? "长风机甲"
+                : "喷气背包"
             : boating
               ? "水上摩托"
               : onFoot ||
@@ -426,6 +449,7 @@ export class Input {
       mode,
       this.g.car.x,
       this.g.car.z,
+      this.g.carModel,
       completeGrid,
       ...this.g.visited,
     ].join("/");
@@ -436,10 +460,45 @@ export class Input {
     if (!el("compact").hidden) drawMap(this.g, true, route, true);
   }
   interact = () => {
+    // A map jump can put a walker beside a car that was out of range.
+    // Do not start driving until its body has actually joined the scene.
+    if (!this.g.driving && this.g.canEnter && this.world.dataset.carModel !== this.g.carModel) {
+      this.notify(
+        this.world.dataset.carModel === "error" ? "跑车加载失败，请刷新重试" : "跑车加载中，请稍候",
+      );
+      return;
+    }
     const msg = this.g.interact();
     if (msg) this.notify(msg);
     else if (el("notice").textContent === "请先刹车停稳") el("notice").hidden = true;
     this.refresh(performance.now() / 1000);
+  };
+  private changeCar = async () => {
+    const button = el("changeCar") as HTMLButtonElement;
+    const available = () =>
+      !this.g.driving &&
+      this.g.canEnter &&
+      !this.ride?.active &&
+      !this.trials?.active &&
+      !document.querySelector("dialog[open]") &&
+      el("viewfinder").hidden;
+    if (button.disabled || !available()) return;
+    const model = cars[this.g.carModel].next;
+    const location = this.g.relocations;
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    try {
+      await this.prepareCar(model);
+      // A slow download must not replace a car already on the road.
+      if (!available() || this.g.relocations !== location) return;
+      this.g.carModel = model;
+      this.refresh(performance.now() / 1000);
+    } catch {
+      this.notify("换车失败，已保留原车，请刷新重试");
+    } finally {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+    }
   };
   private releaseStick() {
     this.pointer = -1;
@@ -653,11 +712,11 @@ export class Input {
       }),
     );
     el("instructions").textContent = this.mobile
-      ? "左手推住摇杆，右手滑动环顾，点摩托或靠近红车点上车。开车时左手转向，右手可在油门和刹车间滑动。摇杆回中，刹停再下车。点腾云起飞，骑摩托时展开飞翼。空中可切换飞翼、背包和视角。右手在上升和下降之间滑动，松开双手悬停。点降落后用摇杆调整落点，松手自动降落，落地前可点复飞。近水自动上艇，水面也可腾云。"
+      ? "左手推住摇杆，右手滑动环顾，点摩托或靠近跑车点上车，车旁可点换车。开车时左手转向，右手可在油门和刹车间滑动。摇杆回中，刹停再下车。点腾云起飞，骑摩托时展开飞翼。空中可切换飞行方式和视角。右手在上升和下降之间滑动，松开双手悬停。点降落后用摇杆调整落点，松手自动降落，落地前可点复飞。近水自动上艇，水面也可腾云。"
       : (this.canLock
           ? "单击画面锁定鼠标，移动鼠标环顾。按 Esc 释放，再按一次暂停。"
           : "Esc 暂停。") +
-        "拖动环顾，C 回正。WASD 移动，Shift 加速，M 小地图。F 腾云，再按 F 开伞。WASD 或方向键调整落点，松手自动降落，落地前可按 F 复飞。B 骑摩托，空中切换飞翼和喷气背包。空格上升，Q 下降，V 切换人称。入水自动上艇。E 上下车，空格刹车。";
+        "拖动环顾，C 回正。WASD 移动，Shift 加速，M 小地图。F 腾云，再按 F 降落。WASD 或方向键调整落点，松手自动降落，落地前可按 F 复飞。B 骑摩托，空中切换飞翼和个人飞行。空格上升，Q 下降，V 切换人称。入水自动上艇。在车旁按 X 换车，E 上下车，空格刹车。";
     this.refreshOptions();
     this.menu.showModal();
     afterPlayable(() => {
@@ -695,8 +754,14 @@ export class Input {
     this.v = -dy / mag;
     this.knob.style.transform = "translate(" + this.h * r + "px," + -this.v * r + "px)";
   };
+  private pendingLook?: Wardrobe;
   refreshOptions() {
-    el("appearance").textContent = "换装 · " + outfits[this.g.outfit];
+    const look = this.pendingLook ?? this.g;
+    const name = characters[look.character];
+    const next = characters[otherCharacter(look.character)];
+    text("characterName", this.pendingLook ? "取消加载" + name : name + " → " + next);
+    text("skinName", skinName(look));
+    el("swatch").style.background = "linear-gradient(125deg," + swatch(look) + ")";
     el("hour").textContent = "时段 · " + ["晴天", "日落", "夜景", "阴天"][this.g.daylight];
   }
   private pressed(...names: string[]) {
@@ -722,11 +787,56 @@ export class Input {
       this.refresh(performance.now() / 1000);
     };
     el("bike").onclick = bike;
-    const outfit = () => {
-      this.g.outfit = (this.g.outfit + 1) % outfits.length;
-      this.menu.close();
+    // Keep the current character playable and saved until the new rig is ready.
+    // A second press cancels the switch. Skin presses during loading belong to
+    // the requested character, including when the connection is slow.
+    const clearSelection = () => {
+      this.pendingLook = undefined;
       this.refreshOptions();
-      this.notify(el("appearance").textContent!);
+    };
+    // An import must supersede any selection still in flight.
+    el("importSave").addEventListener("click", clearSelection);
+    const character = async () => {
+      this.menu.close();
+      if (this.pendingLook) {
+        clearSelection();
+        this.notify("已取消切换 · " + characters[this.g.character]);
+        return;
+      }
+      const next = otherCharacter(this.g.character);
+      const { outfit, mechSkin } = this.g;
+      const request = { character: next, outfit, mechSkin };
+      this.pendingLook = request;
+      this.notify("正在加载" + characters[next] + "…");
+      try {
+        await this.prepareCharacter(next, this.g.outfit);
+        if (this.pendingLook !== request || this.trials?.active || this.ride?.active) return;
+        Object.assign(this.g, request);
+        const hint = this.g.driving
+          ? " · 下车后可见"
+          : next === "changfeng" && !this.g.flying
+            ? this.mobile
+              ? " · 点腾云起飞"
+              : " · 按 F 起飞"
+            : "";
+        this.notify(characters[next] + " · " + skinName(this.g) + hint);
+      } catch {
+        if (this.pendingLook === request)
+          this.notify("角色加载失败，已保留" + characters[this.g.character] + "，请重试");
+      } finally {
+        if (this.pendingLook === request) clearSelection();
+      }
+    };
+    const outfit = () => {
+      this.menu.close();
+      const look = this.pendingLook ?? this.g;
+      cycleSkin(look);
+      this.refreshOptions();
+      this.notify(
+        (this.pendingLook ? "正在加载" + characters[look.character] : "皮肤") +
+          " · " +
+          skinName(look),
+      );
     };
     const sky = () => {
       this.g.daylight = (this.g.daylight + 1) % 4;
@@ -734,6 +844,7 @@ export class Input {
       this.refreshOptions();
       this.notify(el("hour").textContent!);
     };
+    el("character").onclick = character;
     el("appearance").onclick = outfit;
     el("hour").onclick = sky;
     for (const id of ["tour", "mapButton", "pause"]) el(id).onclick = this.openMap;
@@ -750,6 +861,7 @@ export class Input {
           // A touch pointer enters on contact. Do not queue an imminent
           // vehicle switch behind the district's speculative modules.
           const pressing = event instanceof PointerEvent && event.pointerType === "touch";
+          if (group === "flight" && this.g.character === "changfeng") return;
           if (canWarm())
             prepareModules(
               group,
@@ -787,6 +899,7 @@ export class Input {
     };
     el("center").onclick = () => this.g.recenter();
     el("enter").onclick = this.interact;
+    el("changeCar").onclick = this.changeCar;
     const flight = () => {
       const notice = this.g.toggleFlight();
       this.notify(this.mobile && this.g.falling ? notice + " · 摇杆调整落点" : notice);
@@ -808,13 +921,11 @@ export class Input {
           e.preventDefault();
           this.trials.retry();
         }
-        if (
-          this.menu.open &&
-          e.code === "KeyM" &&
-          !e.repeat &&
-          !document.querySelector("#slopeMap[open], #busMap[open], #trialPanel[open]")
-        )
-          this.menu.close();
+        if (this.menu.open && !e.repeat && !document.querySelector("dialog[open]:not(#menu)")) {
+          if (e.code === "KeyM") this.menu.close();
+          if (e.code === "KeyH") void character();
+          if (e.code === "KeyT") outfit();
+        }
         return;
       }
       if (this.ride?.active) return this.ride.key(e);
@@ -825,11 +936,16 @@ export class Input {
         else el("trialOpen").click();
         return;
       }
-      if (this.trials?.active && ["KeyM", "KeyE", "KeyB", "KeyF", "KeyN", "KeyT"].includes(e.code))
+      if (
+        this.trials?.active &&
+        ["KeyM", "KeyE", "KeyB", "KeyF", "KeyN", "KeyH", "KeyT"].includes(e.code)
+      )
         return;
       if (e.code === "KeyP" && !this.trials?.active) return el("albumOpen").click();
       if (e.code === "KeyG") return el("target").click();
+      if (e.code === "KeyX") return void this.changeCar();
       if (e.code === "KeyB") return bike();
+      if (e.code === "KeyH") return void character();
       if (e.code === "KeyT") return outfit();
       if (e.code === "KeyN") return sky();
       if (e.code === "KeyF") return flight();
@@ -1047,8 +1163,10 @@ export function controls(
   game: Game,
   prepareArrival: PrepareArrival,
   district: () => Promise<unknown>,
+  prepareCar: (model: CarModel) => Promise<void>,
+  prepareCharacter: (name: Character, outfit: number) => Promise<void>,
 ) {
-  const input = new Input(game, prepareArrival, district);
+  const input = new Input(game, prepareArrival, district, prepareCar, prepareCharacter);
   return {
     input,
     advance: input.listen(),

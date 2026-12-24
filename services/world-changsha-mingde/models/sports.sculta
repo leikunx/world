@@ -1,0 +1,11 @@
+# Stadium, rain canopy, court rings and arena fenestration
+units("m")
+hoop = pipe(0.5,0.46,1,segs=20)
+oculus = pipe(0.5,0.425,1,segs=8) | rot(90,0,0)
+oculusPane = cyl(0.5,1,segs=8) | rot(90,0,0)
+# Semicircular crown for a 2.4 by 8.7 m gym window.
+jamb = extrude2d([(-0.5,-0.5),(0.5,-0.5)] + [(0.5*cos(i*pi/18),0.362+0.138*sin(i*pi/18)) for i in range(19)],-0.5,0.5) | rot(90,0,0)
+canopy = extrude2d([(-0.5,-0.5),(0.2,0.21),(0.5,0.32),(0.5,0.50),(0,0.36),(-0.5,0.12)],-0.5,0.5) | rot(90,0,0)
+truss = box(1,1,1) | cut(box(0.36,1.2,0.69,at=(-0.23,0,0))) | cut(box(0.36,1.2,0.69,at=(0.23,0,0)))
+# The two arcs share a straight of 82 m. Vertex positions retain the track tangent.
+oval = extrude2d([(46*cos(i*pi/32),41+46*sin(i*pi/32)) for i in range(33)] + [(46*cos(pi+i*pi/32),-41+46*sin(pi+i*pi/32)) for i in range(33)],-0.5,0.5)

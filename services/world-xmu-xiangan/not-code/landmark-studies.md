@@ -16,14 +16,13 @@
 
 ## 重建
 
-从仓库根目录使用 Blender 4.5.18 LTS 和带 Pillow 的 Python，第二条命令可追加中文字体路径。输出会更新同名模型、核对图和图册。
+从仓库根目录使用 Blender 4.5.18 LTS。输出会更新同名白模和精模，先另存手工修改。
 
 ```powershell
-& $env:BLENDER --background --factory-startup --disable-autoexec --python-exit-code 1 --python services/world-xmu-xiangan/source-code/blender/landmark_studies.py -- --views
-python services/world-xmu-xiangan/source-code/blender/landmark_sheets.py
+& $env:BLENDER --background --factory-startup --disable-autoexec --python-exit-code 1 --python services/world-xmu-xiangan/source-code/blender/landmark_studies.py
 ```
 
-打开 models/xiang-an-white.blend 检查体块，打开 models/xiang-an.blend 检查细部。默认视角为南侧建筑群，选中新工科大楼集合内网格按小键盘句点即可聚焦。三视图沿各楼局部轴线正交投影，前方为局部负 Y。即梦 SD5.5 尚未接入，未使用其输出。
+打开 models/xiang-an-white.blend 检查体块，打开 models/xiang-an.blend 检查细部。默认视角为南侧建筑群，选中新工科大楼集合内网格按小键盘句点即可聚焦。各楼正面朝局部负 Y。新增建模按 [$world-create-blender-model](../../../.agents/skills/world-create-blender-model/SKILL.md) 执行。该技能附有用学武楼两份工程导出同机位五向正交投影的命令。
 
 ## 在校园漫游和地图中查看
 

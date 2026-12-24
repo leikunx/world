@@ -157,6 +157,84 @@ svg {
   stroke-linecap: round;
   fill: none;
 }
+#changeCar {
+  position: absolute;
+  top: calc(var(--top) + 58px);
+  right: var(--right);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 15px;
+  border-radius: 24px;
+  border: 1px solid #ffffff52;
+  background: var(--dark);
+  box-shadow: 0 3px 12px #06172223;
+  font-size: 14px;
+  white-space: nowrap;
+}
+#changeCar svg {
+  width: 43px;
+  height: 20px;
+  color: #65afff;
+}
+#changeCar[data-model="electric"] svg {
+  color: #ff786c;
+}
+#changeCar span {
+  padding-left: 10px;
+  border-left: 1px solid #ffffff45;
+  color: var(--gold);
+  font-weight: 600;
+}
+#changeCar:disabled {
+  cursor: progress;
+  opacity: 0.72;
+}
+@media (max-width: 720px), (max-height: 500px) {
+  #changeCar {
+    top: calc(var(--top) + 48px);
+    padding: 0 11px;
+    gap: 7px;
+    font-size: 13px;
+  }
+  #changeCar svg {
+    width: 32px;
+  }
+}
+@media (max-width: 519px) {
+  #changeCar {
+    top: auto;
+    bottom: calc(var(--bottom) + 160px);
+    gap: 6px;
+    padding: 0 10px;
+  }
+  #changeCar svg {
+    display: none;
+  }
+}
+/* On short phones keep the plate and the full width of the gate clear. */
+@media (max-width: 519px) and (max-height: 639px) {
+  #changeCar {
+    top: calc(var(--top) + 47px);
+    bottom: auto;
+    flex-direction: column;
+    justify-content: center;
+    padding: 4px 9px;
+    gap: 1px;
+    font-size: 12px;
+    border-radius: 15px;
+  }
+  #changeCar span {
+    padding: 0;
+    border: 0;
+  }
+}
+@media (max-height: 370px) {
+  #changeCar svg {
+    display: none;
+  }
+}
 #vehicle {
   top: calc(var(--top) + 57px);
   right: var(--right);
@@ -1540,4 +1618,96 @@ body.mobile #actions.travel #enter:not([hidden]) {
 }
 #viewfinder[data-bird] {
   display: none;
+}
+
+/* Keep both avatar actions above the map, including in landscape on phones. */
+.wardrobe {
+  display: flex;
+  gap: 8px;
+  margin-right: auto;
+}
+#experience .wardrobe button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 8px 14px;
+  border-radius: 13px;
+  min-height: 54px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #afd8e9;
+  background: linear-gradient(115deg, #214d65, #183e54);
+}
+#experience .wardrobe button:hover,
+#experience .wardrobe button:focus-visible {
+  border-color: #85f8d9;
+  background: #245c70;
+}
+.wardrobe strong {
+  display: block;
+  font-size: 14px;
+  color: #f7fcff;
+}
+.wardrobe svg {
+  width: 36px;
+  height: 36px;
+}
+.wardrobe kbd {
+  color: #c3efe7;
+  font-size: 10px;
+  margin-left: 4px;
+  padding: 1px 4px;
+}
+#swatch {
+  width: 26px;
+  height: 26px;
+  margin: 0 4px;
+  transform: rotate(-12deg);
+  border-radius: 7px;
+  box-shadow:
+    0 0 0 2px #102d3e,
+    0 0 0 3px #d3f8ff75;
+}
+body.mobile .wardrobe kbd {
+  display: none;
+}
+@media (max-width: 800px) {
+  #experience {
+    justify-content: center;
+    gap: 6px;
+  }
+  .wardrobe {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 6px;
+  }
+  #experience .wardrobe button {
+    justify-content: center;
+    padding: 6px;
+    gap: 7px;
+  }
+}
+@media (max-width: 440px) {
+  .wardrobe strong {
+    font-size: 12px;
+  }
+  .wardrobe svg {
+    width: 28px;
+    height: 28px;
+  }
+  #swatch {
+    width: 21px;
+    height: 21px;
+  }
+}
+@media (max-width: 360px) {
+  .wardrobe svg,
+  #swatch {
+    display: none;
+  }
+  #experience .wardrobe button {
+    padding: 5px 2px;
+  }
 }

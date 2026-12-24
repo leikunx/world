@@ -39,9 +39,11 @@ for (const page of [html, missing]) {
 }
 for (const page of [html, campus, missing]) {
   for (const match of page.matchAll(/(?:src|href)="(\/[^"]+)"/g)) {
-    if (match[1] === "/") continue;
-    const { pathname } = new URL(match[1]!, origin);
-    const file = pathname === "/assets/osm-siming.json" ? pathname + ".gz" : pathname;
+    const target = new URL(match[1]!, origin);
+    assert.equal(target.origin, origin, "Unexpected cross-origin reference");
+    // Query strings such as /?feedback=1 select a game view within the root page.
+    const path = target.pathname === "/" ? "/index.html" : target.pathname;
+    const file = path === "/assets/osm-siming.json" ? path + ".gz" : path;
     assert(await Bun.file(resolve(client, "." + file)).exists(), "Missing " + match[1]);
   }
 }
@@ -79,7 +81,7 @@ for (const prefix of ["App", "three"])
 assert.equal(new Set(preloads).size, preloads.length, "Duplicate module preloads");
 assert(
   !preloads.some((file) =>
-    /^(district-shaders|ground|terrain\d+|slope-map|viewpoints|scenery|gardens|colleges|east|haibin-residences|kindergarten|danan-kindergarten|jiannan-seating|desktop|scene-guide|bird-view|aerial-forest|images|model-worker|monuments|landmark-models|furong-plan|siming-details|moto|surf|flight-kit|transit)-/.test(
+    /^(district-shaders|ground|terrain\d+|slope-map|viewpoints|scenery|gardens|colleges|east|haibin-residences|kindergarten|danan-kindergarten|jiannan-seating|desktop|scene-guide|bird-view|aerial-forest|images|model-worker|monuments|landmark-models|furong-plan|siming-details|moto|surf|flight-kit|transit|changfeng)-/.test(
       file,
     ),
   ),
@@ -144,6 +146,7 @@ async function assemble(stem: string, extension: string, entry: ResourceParts) {
 for (const name of [
   "hero",
   "egret",
+  "changfeng",
   "siming-gate",
   "siming-detail",
   "transit",
@@ -177,7 +180,8 @@ for (const name of [
   }
   for (const part of entry.files) {
     assert.equal(html.includes('href="' + part + '"'), name === "siming-gate");
-    if (name === "egret") assert(html.includes(JSON.stringify(part)));
+    if (["hero", "egret", "changfeng"].includes(name))
+      assert.equal(html.includes(JSON.stringify(part)), name === "changfeng");
     assert.equal(campus.includes('href="' + part + '"'), name === "campus-overview");
   }
 }

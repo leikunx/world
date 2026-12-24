@@ -38,6 +38,42 @@ function Menu() {
           ×
         </button>
       </div>
+      <section id="experience" aria-label="漫游选项">
+        <div className="wardrobe">
+          <button id="character" aria-keyshortcuts="H" title="切换角色 (H)">
+            <svg viewBox="0 0 40 40" aria-hidden="true">
+              <path
+                fill="#aee9ff"
+                stroke="none"
+                d="m2 4 12 8 6-5 6 5L38 4l-7 14v10l-11 9-11-9V18Z"
+              />
+              <path fill="#163752" stroke="none" d="M8 12l12 7 12-7-5 12-7 5-7-5Z" />
+              <path fill="#73ffe4" stroke="none" d="m12 18 7 3-1 2-4-1zm16 0-7 3 1 2 4-1z" />
+              <path fill="#f6fcff" stroke="none" d="m20 21 6 6-6 7-6-7Z" />
+            </svg>
+            <span>
+              切换角色 <kbd>H</kbd>
+              <strong id="characterName" />
+            </span>
+          </button>
+          <button id="appearance" aria-keyshortcuts="T" title="切换皮肤 (T)">
+            <i id="swatch" aria-hidden="true" />
+            <span>
+              切换皮肤 <kbd>T</kbd>
+              <strong id="skinName" />
+            </span>
+          </button>
+        </div>
+        <button id="hour" title="调整光照 (N)">
+          时段
+        </button>
+        <button id="albumOpen" aria-haspopup="dialog" title="最后三张 · 毕业留影 (P)">
+          毕业留影
+        </button>
+        <a href="/sky-view?mode=sandbox" target="_blank" rel="noopener">
+          校园沙盘 ↗
+        </a>
+      </section>
       <div className="columns">
         <TravelMap />
         <div>
@@ -55,20 +91,6 @@ function Menu() {
           <p id="instructions"></p>
         </div>
       </div>
-      <section id="experience" aria-label="漫游选项">
-        <button id="appearance" title="切换服装 (T)">
-          换装
-        </button>
-        <button id="hour" title="调整光照 (N)">
-          时段
-        </button>
-        <button id="albumOpen" aria-haspopup="dialog" title="最后三张 · 毕业留影 (P)">
-          毕业留影
-        </button>
-        <a href="/sky-view?mode=sandbox" target="_blank" rel="noopener">
-          校园沙盘 ↗
-        </a>
-      </section>
       <MapCredit />
       <div className="saveInfo">
         <p id="saveStatus" role="status">
@@ -102,6 +124,22 @@ export function Home() {
         <Header />
         <CompactMap />
         <output id="notice" hidden></output>
+        <button id="changeCar" hidden aria-keyshortcuts="X">
+          <svg viewBox="0 0 64 24" aria-hidden="true">
+            <path
+              d="M2 17 4 13 10 10 18 9 28 3 37 3 50 9 59 10 62 16 61 18H56A6 6 0 0 0 44 18H20A6 6 0 0 0 8 18H2Z"
+              fill="currentColor"
+              strokeWidth="1"
+            />
+            <path d="M21 9 29 4.5H33V9ZM35 4.5H37L46 9H35Z" fill="#122738" stroke="none" />
+            <circle cx="14" cy="18" r="3.8" />
+            <circle cx="50" cy="18" r="3.8" />
+          </svg>
+          <strong id="carName" aria-live="polite" />
+          <span>
+            <kbd>X</kbd>换车
+          </span>
+        </button>
         <div id="vehicle" hidden>
           <b id="speed">0</b> km/h
         </div>

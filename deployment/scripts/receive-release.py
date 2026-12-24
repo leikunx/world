@@ -40,7 +40,7 @@ REQUIRED = {
                                "sitemap.xml", "favicon.svg", OSM + ".gz", LOCAL_MAP)),
 }
 MODEL_NAMES = {"campus-site", "campus-overview", "siming-gate", "siming-detail",
-               "hero", "egret", "campus-white", "watersports", "transit", "luxun", "chen-jiageng",
+               "hero", "egret", "changfeng", "campus-white", "watersports", "transit", "luxun", "chen-jiageng",
                "library-letters", "jiannan-letters", "haiyun-gables",
                "jiannan-eaves", "qunxian-carvings", "songen-bays", "furong-arcade"}
 MODEL = re.compile(r"assets/([\w-]+)-([a-f0-9]{16})\.bin", re.ASCII)

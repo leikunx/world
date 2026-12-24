@@ -43,7 +43,7 @@
 
 建筑分组与碰撞网格分别计数。独立导出的 [building-collision.glb](building-collision.glb) 有 3,499 个封闭网格，覆盖 529 个分组。[碰撞报告](../artifacts/rebuild/astra/building-physics.json)逐项记录其余 9 个分组的处理方式。地形和隧道另见[沙盘碰撞说明](SANDBOX.md#独立碰撞文件)。
 
-## 实拍机位和三视图
+## 实拍机位与建筑核对
 
 [单体清单](../data/survey/landmarks.json)为 15 个单体选取 58 张实拍。打开 `siming.blend` 的「实景相机 · 仅供校核」集合，显示目标子集合，再在相机数据属性中启用背景图。工程中有 58 台透视参考相机，另有全景相机。照片以 `//../real-world/` 为相对路径，移动工程时需保留目录关系。背景图默认关闭，不随 GLB 导出。
 
@@ -51,7 +51,7 @@
 
 [游戏机位表](../source-code/frontend-web-ux/src/pages/home/reference-views.json)与[照片来源表](../real-world/sources.json)按场景和图号配对。[建模脚本](../source-code/blender/survey.py)只为单体清单选中的照片建立透视相机。机位根据画面估计，复拍后若要同步 Blender 参考相机，须在生成建筑工程时载入更新后的来源表，再重建[校园沙盘](SANDBOX.md)。沙盘另设 43 台分区正交相机，网页提供 9 个专题。
 
-[立面三视图](../data/survey/README.md)是 Blender 正交投影，每张 2400 × 800 像素。[即梦 Seedream 5.5 参考图](../data/survey/seedream/index.json)由文本生成，只供辅助观察。两类图均不计入实拍对照，也不用于推断建筑尺寸。
+对照[实拍与模型分组](../data/survey/README.md)及[逐楼核对记录](../not-code/landmark-evidence.md)处理缺口。生成图与模型投影均不计入实拍对照。
 
 ## 选择编辑方式
 

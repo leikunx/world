@@ -28,11 +28,11 @@ export async function watchStartup(cdp, tier) {
     const models = parts.map((file) => file.replace(/^\/assets\/(.+)-[a-f0-9]{16}\.bin$/, "$1"));
     assert.deepEqual(
       [...new Set(models)].sort(),
-      campus ? ["campus-overview"] : ["egret", "siming-gate"],
+      campus ? ["campus-overview"] : ["changfeng", "siming-gate"],
       "Initial models before " + mark,
     );
     const optional =
-      /\/(?:feedback|issues|issue-types|district-shaders|site-transfer|model-worker|ground|terrain\d+|siming-detail|scenery|building-access|gardens|colleges|east|haibin-residences|kindergarten|danan-kindergarten|jiannan-seating|slope-map|scene-guide|viewpoints|bird-view|aerial-forest|transit|watersports|monuments|luxun|chen-jiageng|moto|surf|flight-kit|images|campus-site|campus-white)-|\/materials\/|\.part$/;
+      /\/(?:feedback|issues|issue-types|district-shaders|site-transfer|model-worker|ground|terrain\d+|siming-detail|scenery|building-access|gardens|colleges|east|haibin-residences|kindergarten|danan-kindergarten|jiannan-seating|slope-map|scene-guide|viewpoints|bird-view|aerial-forest|transit|watersports|monuments|luxun|chen-jiageng|moto|surf|flight-kit|egret|images|campus-site|campus-white)-|\/materials\/|\.part$/;
     assert.deepEqual(
       early.filter((file) => optional.test(file)),
       [],
@@ -46,11 +46,17 @@ export async function watchStartup(cdp, tier) {
     if (campus)
       assert.ok(
         !early.some((file) =>
-          /\/(App|actors|egret|hero|gates|siming-gate|desktop|save|outfits)-/.test(file),
+          /\/(App|actors|egret|changfeng|hero|gates|siming-gate|desktop|save|outfits|gt3|car-parts|electric-coupe)-/.test(
+            file,
+          ),
         ),
       );
     else {
       assert.ok(!early.some((file) => /\/(campus|reference-views)-/.test(file)));
+      const cars = early.filter((file) => /\/(gt3|car-parts|electric-coupe)-/.test(file));
+      assert.equal(cars.length, 2, "Only one car and its common parts on the opening frame");
+      assert.ok(cars.some((file) => file.includes("/gt3-")));
+      assert.ok(cars.some((file) => file.includes("/car-parts-")));
       assert.equal(
         early.some((file) => /\/desktop-/.test(file)),
         tier === "desktop",

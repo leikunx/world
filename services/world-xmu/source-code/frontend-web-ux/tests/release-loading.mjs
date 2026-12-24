@@ -79,7 +79,9 @@ function modelCount(requests, file, firstAttempts, firstOnly = false) {
 }
 
 function suitRequests(requests, ...suits) {
-  const files = requests.filter((file) => /^\/assets\/(egret|hero)(-.*)?\.(bin|glb)$/.test(file));
+  const files = requests.filter((file) =>
+    /^\/assets\/(egret|hero|changfeng)(-.*)?\.(bin|glb)$/.test(file),
+  );
   assert.deepEqual(files.sort(), suits.flatMap(modelParts).sort(), "Unexpected avatar downloads");
 }
 
@@ -96,7 +98,7 @@ async function atGate(page, requests) {
   assert.equal(await world.getAttribute("data-building-parts"), String(gateParts));
   await page.waitForFunction(() => document.querySelector("#world").dataset.buildings === "gate");
   await expect.poll(() => requests.some((path) => detailFile.test(path))).toBe(true);
-  suitRequests(requests, "egret");
+  suitRequests(requests, "changfeng");
   modelCount(requests, "siming-gate", 1);
   modelCount(requests, "siming-detail", 1, true);
   assert.ok(!requests.some((path) => /luxun|chen-jiageng|watersports|\.glb$/.test(path)));
@@ -106,13 +108,33 @@ async function fullCampus(page, requests, attempts) {
   const world = page.locator('#world[data-buildings="ready"]');
   await world.waitFor();
   assert.equal(await world.getAttribute("data-building-parts"), String(buildingParts));
-  suitRequests(requests, "egret");
+  suitRequests(requests, "changfeng");
   modelCount(requests, "siming-gate", 1);
   modelCount(requests, "siming-detail", attempts);
   assert.ok(!requests.some((path) => path.endsWith(".glb")));
 }
 
+// Exercise the original v1 wardrobe on a pre-character visit without
+// downloading Changfeng or preloading a suit before validating storage.
+async function originalPlayer(page) {
+  await page.addInitScript(() => {
+    const key = "world-xmu:save:v1";
+    if (localStorage.getItem(key) !== null) return;
+    const state = {
+      version: 1,
+      player: { x: -762, z: -515, yaw: 1.972 },
+      car: { x: -759.92, z: -514.71, yaw: 1.972 },
+      driving: false,
+      view: 1.972,
+      pitch: 0.025,
+      visited: [],
+    };
+    localStorage.setItem(key, JSON.stringify({ revision: 1, state }));
+  });
+}
+
 async function retiredSuit(page, requests) {
+  await originalPlayer(page);
   const missing = modelParts("egret")[0];
   await page.route(new URL(missing, origin).href, (route) =>
     route.fulfill({ status: 404, body: "" }),
@@ -140,6 +162,7 @@ async function retiredSuit(page, requests) {
 }
 
 async function savedWardrobe(page, requests) {
+  await originalPlayer(page);
   await page.goto(origin.href);
   await playable(page);
   const world = page.locator("#world");
@@ -148,9 +171,10 @@ async function savedWardrobe(page, requests) {
       .locator('link[rel="preload"][as="fetch"]')
       .evaluateAll((links) => links.map((link) => new URL(link.href).pathname).sort());
   const gate = modelParts("siming-gate");
-  assert.deepEqual(await preloads(), [...gate, ...modelParts("egret")].sort());
+  assert.deepEqual(await preloads(), [...gate].sort());
   await expect(world).toHaveAttribute("data-outfit", "白鹭机甲");
   suitRequests(requests, "egret");
+  assert.ok(!requests.some((path) => path.includes("/changfeng-")));
   // Cycle through both rigs twice. Only the first change needs a download.
   for (const name of ["海盐橙", "极光蓝", "落日红", "白鹭机甲", "海盐橙"]) {
     await page.locator("#pause").tap();
@@ -171,6 +195,61 @@ async function savedWardrobe(page, requests) {
   await expect(world).toHaveAttribute("data-outfit", "海盐橙");
   suitRequests(requests, "hero");
   modelCount(requests, "siming-gate", 1);
+}
+
+async function savedMech(page, requests) {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "connection", {
+      value: { effectiveType: "4g", saveData: true },
+    });
+  });
+  const world = page.locator("#world");
+  const module = /^\/assets\/changfeng-[\w-]+\.js$/;
+  const tap = async (button) => {
+    await page.locator("#pause").tap();
+    await page.locator("#" + button).tap();
+  };
+  const response = page.waitForResponse(new URL(modelParts("changfeng")[0], origin).href);
+  await page.goto(origin.href);
+  await playable(page);
+  await expect(world).toHaveAttribute("data-hero", "Changfeng");
+  suitRequests(requests, "changfeng");
+  assert.deepEqual(
+    await page
+      .locator('link[rel="preload"][as="fetch"]')
+      .evaluateAll((links) => links.map((link) => new URL(link.href).pathname).sort()),
+    [...modelParts("siming-gate"), ...modelParts("changfeng")].sort(),
+  );
+  await expect(world).toHaveAttribute("data-outfit", "霜刃");
+  const immutable = (await response).headers()["cache-control"]?.includes("immutable");
+  await tap("appearance");
+  await expect(world).toHaveAttribute("data-outfit", "曜金");
+  await tap("character");
+  await expect(world).toHaveAttribute("data-outfit", "白鹭机甲");
+  await tap("character");
+  await expect(world).toHaveAttribute("data-outfit", "曜金");
+  await page.locator("#flight").tap();
+  await expect(world).toHaveAttribute("data-pose", "Hover");
+  await tap("save");
+  suitRequests(requests, "egret", "changfeng");
+  assert.equal(requests.filter((path) => module.test(path)).length, 1);
+  assert.ok(!requests.some((path) => path.includes("/flight-kit-")));
+  requests.length = 0;
+  await page.reload();
+  await playable(page);
+  await expect(world).toHaveAttribute("data-pose", "Hover");
+  await expect(world).toHaveAttribute("data-outfit", "曜金");
+  suitRequests(requests, "changfeng");
+  assert.ok(!requests.some((path) => path.includes("/flight-kit-")));
+  if (immutable) {
+    for (const file of modelParts("changfeng")) {
+      const size = await page.evaluate(
+        (url) => performance.getEntriesByName(url).at(-1)?.transferSize,
+        new URL(file, origin).href,
+      );
+      assert.equal(size, 0);
+    }
+  }
 }
 
 async function driveAndRestore(page, requests) {
@@ -204,7 +283,7 @@ async function driveAndRestore(page, requests) {
     document.querySelector("#saveStatus").textContent.includes("已读取"),
   );
   await page.locator('#world[data-travel="car"]').waitFor();
-  suitRequests(requests, "egret");
+  suitRequests(requests, "changfeng");
 }
 
 async function changedRelease(page, requests) {
@@ -226,6 +305,26 @@ async function changedRelease(page, requests) {
   }
   const reload = page.locator("#mapHint").getByRole("button", { name: "刷新", exact: true });
   await reload.waitFor();
+  // The map is open, but its recovery action must also survive on the HUD
+  // if the player dismisses the map after losing the WebGL context.
+  const refresh = page.locator("#status button");
+  await expect(refresh).toHaveText("刷新");
+  const context = await page.locator("#world").evaluateHandle((canvas) => {
+    const extension = canvas.getContext("webgl2").getExtension("WEBGL_lose_context");
+    if (!extension) throw Error("WebGL context loss simulation unavailable");
+    const state = { extension, lost: false, restored: false };
+    canvas.addEventListener("webglcontextlost", () => (state.lost = true), { once: true });
+    canvas.addEventListener("webglcontextrestored", () => (state.restored = true), { once: true });
+    extension.loseContext();
+    return state;
+  });
+  await page.waitForFunction((state) => state.lost, context);
+  await expect(refresh).toBeVisible();
+  await context.evaluate((state) => state.extension.restoreContext());
+  await page.waitForFunction((state) => state.restored, context);
+  await context.dispose();
+  await expect(refresh).toBeVisible();
+  await expect(refresh).toHaveText("刷新");
   modelCount(requests, "siming-detail", 1, true);
   // Reload only on explicit user action. A page with new module URLs can
   // then recover the save and load a consistent pair of building layers.
@@ -777,7 +876,7 @@ async function reconnectAtGate(page) {
     const original = window.fetch;
     window.gateCalls = [];
     window.fetch = (path, options) => {
-      if (/\/(egret|hero|siming-gate)-/.test(path)) {
+      if (/\/(changfeng|egret|hero|siming-gate)-/.test(path)) {
         window.gateCalls.push(path);
         if (
           path.includes("/siming-gate-") &&
@@ -794,11 +893,14 @@ async function reconnectAtGate(page) {
   await page.waitForFunction(() => navigator.onLine === false && window.gateCalls.length >= 2);
   // The original backoffs are 250 and 500 ms. No retry should fire offline.
   await page.waitForTimeout(900);
-  assert.equal(await page.evaluate(() => window.gateCalls.length), 2);
+  assert.equal(
+    await page.evaluate(() => window.gateCalls.length),
+    1 + modelParts("changfeng").length,
+  );
   await page.evaluate(() => window.resumeNetwork());
   await playable(page);
   const calls = await page.evaluate(() => window.gateCalls);
-  suitRequests(calls, "egret");
+  suitRequests(calls, "changfeng");
   modelCount(calls, "siming-gate", 2);
 }
 
@@ -844,7 +946,8 @@ async function earlyDesktopMenu(page, requests) {
   assert.ok(!requests.some((file) => gear.test(file)));
   await page.locator("#bike").dispatchEvent("pointerenter");
   await page.locator("#flight").dispatchEvent("focus");
-  await expect.poll(() => new Set(requests.filter((file) => gear.test(file))).size).toBe(2);
+  await expect.poll(() => requests.filter((file) => /\/moto-/.test(file)).length).toBe(1);
+  assert.ok(!requests.some((file) => file.includes("/flight-kit-")));
   await expect(page.locator("#busMap")).not.toBeVisible();
 }
 
@@ -971,6 +1074,7 @@ async function aerialMap(page, requests) {
 }
 
 async function travelGear(page, requests) {
+  await originalPlayer(page);
   const vehicle = /\/moto-[\w-]+\.js$/;
   const flight = /\/flight-kit-[\w-]+\.js$/;
   const surf = /\/surf-[\w-]+\.js$/;
@@ -1199,6 +1303,7 @@ try {
     referenceImages,
     unavailableEntry,
     savedWardrobe,
+    savedMech,
     retiredSuit,
     driveAndRestore,
     changedRelease,

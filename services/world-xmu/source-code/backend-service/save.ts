@@ -5,10 +5,14 @@ type Pose = Position & { yaw: number };
 export const flightCeiling = 650;
 export const orbitLimit = 1.56;
 export const fallLimit = 76;
+export type Character = "lanyu" | "changfeng";
+export type CarModel = "gt3" | "electric";
+export const defaultCarModel: CarModel = "gt3";
 export interface SaveData {
   version: 1;
   player: Pose;
   car: Pose;
+  carModel?: CarModel;
   driving: boolean;
   boating?: boolean;
   biking?: boolean;
@@ -16,6 +20,9 @@ export interface SaveData {
   resumeWing?: boolean;
   rooftop?: boolean;
   walkLevel?: 2 | 3;
+  // Keep both wardrobes when the other character is on screen.
+  character?: Character;
+  mechSkin?: number;
   outfit?: number;
   daylight?: number;
   fallSpeed?: number;
@@ -63,6 +70,7 @@ export function isSaveData(input: unknown): input is SaveData {
     s.version === 1 &&
     pose(s.player) &&
     pose(s.car) &&
+    (s.carModel === undefined || s.carModel === "gt3" || s.carModel === "electric") &&
     typeof s.driving === "boolean" &&
     (s.biking === undefined ||
       (typeof s.biking === "boolean" && (!s.biking || (!s.boating && !s.driving)))) &&
@@ -85,6 +93,8 @@ export function isSaveData(input: unknown): input is SaveData {
           (s.fallSpeed !== undefined && s.approachPoint !== undefined)))) &&
     (s.resumeWing === undefined ||
       (s.resumeWing === true && !s.biking && s.fallSpeed !== undefined)) &&
+    (s.character === undefined || s.character === "lanyu" || s.character === "changfeng") &&
+    (s.mechSkin === undefined || [0, 1, 2].includes(s.mechSkin)) &&
     (s.outfit === undefined || [0, 1, 2].includes(s.outfit)) &&
     (s.daylight === undefined || [0, 1, 2, 3].includes(s.daylight)) &&
     (s.firstPerson === undefined || typeof s.firstPerson === "boolean") &&

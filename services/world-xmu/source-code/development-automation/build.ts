@@ -91,12 +91,12 @@ for (const [page, names] of [
   if (page === "index.html") {
     // Only a new visitor always needs the default suit. With a stored game
     // wait for localSave() to validate the selection, including outfit zero.
-    const egret = models.paths["/assets/egret.bin"]!.files;
+    const suit = models.paths["/assets/changfeng.bin"]!.files;
     links += `
     <script>
       try {
         if (localStorage.getItem(${JSON.stringify(saveKey)}) === null) {
-          for (const url of ${JSON.stringify(egret)}) {
+          for (const url of ${JSON.stringify(suit)}) {
             const link = document.createElement("link");
             link.rel = "preload";
             link.as = "fetch";

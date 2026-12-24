@@ -1,5 +1,6 @@
 // Keep this entry dependency free of Three and scene data. Model transfers
 // can start while the browser downloads and evaluates the game bundle.
+import type { Character } from "../../../../backend-service/save";
 import { readModel } from "../../shared/read-model";
 import { downloadParts, type ModelParts, type PartSchedule } from "../../shared/parts";
 import { canWarm, warmPause } from "../../shared/warm";
@@ -11,7 +12,8 @@ declare const __MODEL_PATHS__: Record<string, ModelParts>;
 export { MissingTransfer };
 export const campusFile = import.meta.env.PROD ? simingTransfer : "siming.glb";
 export const dockFile = "watersports.glb";
-export function heroFile(armor: boolean) {
+export function heroFile(armor: boolean, character: Character = "lanyu") {
+  if (character === "changfeng") return "changfeng.glb";
   return armor ? "egret.glb" : "hero.glb";
 }
 const pending = new Map<string, Promise<ArrayBuffer>>();
@@ -102,6 +104,8 @@ async function request(file: string, background: boolean, schedule?: PartSchedul
     const warm = prepared.get(file);
     warm?.pause.claim(background ? "low" : "high");
     prepared.delete(file);
+    // Changfeng uses the general geometry transform. Its hard-surface
+    // blades and articulated ribbons do not use the older ring layout.
     const avatar = file === heroFile(true) || file === heroFile(false);
     return readModel(parts, siming ? "siming" : avatar ? "hero" : "geometry", {
       background,
@@ -132,10 +136,10 @@ export function warmDistrict(background: boolean, schedule?: PartSchedule) {
   if (import.meta.env.PROD) transfer(districtTransfer, background, schedule);
 }
 
-export function warmModels(armor: boolean) {
+export function warmModels(armor: boolean, character?: Character) {
   if (needsDockModel()) transfer(dockFile);
   transfer(campusFile);
-  transfer(heroFile(armor));
+  transfer(heroFile(armor, character));
   if (directView()) warmDistrict(false);
 }
 

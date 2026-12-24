@@ -327,3 +327,37 @@ for (const name of ["world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju
     put(client + "sandbox.html", '<link rel="canonical" href="' + origin + 'sky-view">');
     expect(collect).toThrow();
   });
+
+test("UJS includes only the verified overview and the original hashed campus image", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ujs-archive-"));
+  scratch.push(dir);
+  const name = "world-ujs";
+  const service = join(dir, "services", name);
+  const out = join(service, "dist/client");
+  const client = "source-code/frontend-web-ux";
+  for (const file of [
+    "nginx-routing/production.json",
+    "nginx-routing/nginx/sites-available/world-ujs.leikunx.com",
+    "nginx-routing/systemd/world-ujs.service",
+    "deployment/scripts/activate-zhangzhou.sh",
+    "deployment/scripts/reload-city.sh",
+    ...["package.json", "source-code/backend-service/index.ts", client + "/index.html",
+        client + "/campus.webp"].map((file) => "services/" + name + "/" + file),
+  ]) {
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
+    cpSync(join(root, file), join(dir, file));
+  }
+  const photo = readFileSync(join(service, client, "campus.webp"));
+  const image = "campus-" + createHash("sha256").update(photo).digest("hex").slice(0, 8) + ".webp";
+  const html = readFileSync(join(service, client, "index.html"), "utf8").replaceAll("@image", image);
+  mkdirSync(join(out, "assets"), { recursive: true });
+  writeFileSync(join(out, "index.html"), html);
+  writeFileSync(join(out, "assets", image), photo);
+  const collect = () => cityContents(dir, name, revision, 1800000000);
+  expect(collect().get("release/dist/client/assets/" + image)!()).toEqual(photo);
+  writeFileSync(join(out, "survey.html"), "unapproved");
+  expect(collect).toThrow(/UJS/);
+  unlinkSync(join(out, "survey.html"));
+  writeFileSync(join(out, "assets", image), "changed");
+  expect(collect).toThrow(/UJS/);
+});

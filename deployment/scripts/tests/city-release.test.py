@@ -1,4 +1,4 @@
-"""Exercise the exact Azure payload and receivers offline for the independent services."""
+"""Exercise the SSH control scripts and receivers offline for the independent services."""
 import base64
 import hashlib
 import io
@@ -15,7 +15,7 @@ SCRIPTS = TESTS.parent
 ROOT = SCRIPTS.parents[1]
 archive = runpy.run_path(str(TESTS / "receive-zhangzhou.test.py"))["archive"]
 City = runpy.run_path(str(SCRIPTS / "receive-city.py"))["City"]
-Delivery = runpy.run_path(str(SCRIPTS / "send-zhangzhou.py"))["Delivery"]
+Delivery = runpy.run_path(str(SCRIPTS / "release-control.py"))["Delivery"]
 REVISION, SIMING = "a" * 40, "b" * 40
 CITIES = ("world-suzhou", "world-changsha")
 CLIENT = "release/dist/client/"
@@ -158,6 +158,21 @@ class Release(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.unpack(city, {**files, image: b"changed"})
 
+    def test_static_ujs_layout_rejects_other_sites_and_unverified_assets(self):
+        city = City("world-ujs")
+        files = {p: data for p, data in fixture(city).items() if p in city.required}
+        photo = b"ujs-image"
+        name = "assets/campus-" + digest(photo)[:8] + ".webp"
+        files[CLIENT + name] = photo
+        files[CLIENT + "index.html"] = f'江苏大学<a href="/{name}"><img src="/{name}"></a>'.encode()
+        self.assertEqual(self.unpack(city, files), {k: digest(data) for k, data in files.items()})
+        for key, value in [(name, b"wrong"), ("index.html", b"wrong"), ("assets/private.js", b"private"),
+                           ("assets/campus-00000000.webp", photo)]:
+            with self.assertRaises(ValueError):
+                self.unpack(city, dict(files, **{CLIENT + key: value}))
+        with self.assertRaises(ValueError):
+            self.unpack(City("world-suzhou-nju"), files)
+
     def test_target_is_explicit_and_receivers_are_disjoint(self):
         for name in ("world-xmu", "world-changsha-mingde", "../world-suzhou", ""):
             with self.assertRaises(ValueError):
@@ -187,7 +202,7 @@ class Release(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.unpack(city, files)
 
-    def test_azure_requests_never_use_the_other_service(self):
+    def test_ssh_controls_never_use_the_other_service(self):
         with tempfile.TemporaryDirectory() as directory:
             for name, other in (CITIES, CITIES[::-1], ("world-xmu-malaysia", "world-suzhou"),
                             ("world-xmu-xiangan", "world-xmu-malaysia")):
@@ -198,15 +213,14 @@ class Release(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     Delivery(pkg, REVISION, "none", SIMING, other)
                 tx = Delivery(pkg, REVISION, "none", SIMING, name)
-                batch, _ = tx.batch(0, 1)
                 activate = tx.activate()
-                for payload in (tx.status(), batch, activate):
+                for payload in (tx.status(), activate):
                     self.assertIn("base=/srv/world/releases/" + name + "\n", payload)
                     self.assertIn("current=/srv/world/services/" + name + "\n", payload)
                     self.assertNotIn("/srv/world/services/" + other, payload)
                     self.assertIn("CPUQuota=10%", payload)
                     subprocess.run(["/bin/bash", "-n"], input=payload, text=True, check=True)
-                self.assertNotIn("receive-city.py", batch)
+                self.assertNotIn("receive-city.py", tx.status())
                 self.assertIn(f'"$work/receive-city.py" "$work/release.tar.gz" {tx.sha} {REVISION} none {name}\n',
                               activate)
                 self.assertIn("RECEIPT_OK " + tx.sha, activate)

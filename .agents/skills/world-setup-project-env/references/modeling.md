@@ -2,9 +2,11 @@
 
 Start at the World root. Read the target service's `models/`, `not-code/`, and scripts to confirm inputs, versions, and output paths. Keep the tools used by existing projects. Use the sections that apply to this task.
 
-## Create a model with Sculta
+For new buildings follow [$world-create-blender-model](../../world-create-blender-model/SKILL.md). Start with the [Blender checks](#model-and-export-with-blender) below.
 
-New services use [Sculta](../../world-create-service/references/sculta.md) by default. Check `node --version` for Node 22 or later. If needed, run `bun add -d --exact sculta-3d@0.4.7` in the new service directory. Keep the lockfile of an existing service. After installation, test the export with two temporary parts from the service directory. You do not need a campus model yet.
+## Check Sculta for existing assets or a hardware-limited whitebox
+
+Use [Sculta](../../world-create-service/references/sculta.md) for the whitebox only if Blender cannot run the job within workstation limits. Check `node --version` for Node 22 or later. If needed, run `bun add -d --exact sculta-3d@0.4.7` in the new service directory. Keep the lockfile of an existing service. After installation, test the export with two temporary parts from the service directory. You do not need a campus model yet.
 
 ```sh
 bun run sculta --version
@@ -18,7 +20,7 @@ Check that the GLB contains the mesh nodes `pier` and `cap`. Look for `clean: tr
 
 ## Model and export with Blender
 
-**Select the version.** Check the target project?s version record. Follow the [Windows and macOS Blender guide](blender.md) for Siming?s pinned version, download and checksum checks. Preserve existing installations.
+**Select the version.** Check the target project’s version record. Follow the [Windows and macOS Blender guide](blender.md) for Siming’s pinned version, download and checksum checks. Preserve existing installations.
 
 **Set the executable.** The script checks `BLENDER` first, then the user's and system's Applications folders on Mac, then `blender` on PATH. Use the absolute path it reports for later commands. On a Mac, for example, run the following with your actual installation path.
 

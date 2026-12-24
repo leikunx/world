@@ -1,0 +1,265 @@
+import { links, linkPiers, walks, walkPost } from "./covered-plan";
+import { basketball, offset, southGate, track, type Frame } from "./fixtures";
+import {
+  courtColumns,
+  courtRows,
+  deck,
+  gym,
+  gymTreads,
+  landing,
+  rostrum,
+  standSteps,
+  summit,
+  upperStart,
+  drop,
+  eachEdge,
+  flights,
+  stairs,
+  gateV,
+  midpoint,
+  stairOuter,
+  stairInner,
+  stairHalf,
+  deckTop,
+} from "./field-plan";
+// One placement list for the interactive map and the standalone Sculta scene.
+import survey from "../../../data/survey/grounds.json" with { type: "json" };
+import { boundary, c, inside, pathWidth, s, theta } from "./site";
+import { trees } from "./plantings";
+
+type Point = { x: number; y: number; z: number };
+export type Bounds = { min: Point; max: Point };
+type Place = (
+  key: string,
+  color: number,
+  x?: number,
+  y?: number,
+  z?: number,
+  w?: number,
+  h?: number,
+  d?: number,
+  angle?: number,
+) => void;
+
+export function placeWhite(bounds: Record<string, Bounds>, put: Place) {
+  const colors: Record<string, number> = {
+    470107989: 0xd1d1c6,
+    470178155: 0xadc1b7,
+    470178157: 0xceaa95,
+    470178179: 0x99b29e,
+    470178167: 0x85acb2,
+  };
+  for (const key of Object.keys(bounds)) {
+    if (!key.startsWith("w")) continue;
+    const id = key.slice(1);
+    const base = ["470178157", "470178179", "470178173"].includes(id) ? -drop : 0;
+    // Keep only the stand's plinth under the stepped seating and stairs.
+    if (id === "470178173") {
+      put(key, 0xe7e5dc, 0, base, 0, 1, rostrum.start / bounds[key]!.max.y);
+      continue;
+    }
+    put(key, colors[id] ?? 0xf7f6ef, 0, base);
+    if (!colors[id]) {
+      const box = bounds[key]!;
+      const h = box.max.y;
+      const v = { x: (box.min.x + box.max.x) / 2, z: (box.min.z + box.max.z) / 2 };
+      put(key, 0xd0d0c9, 0, base + h - 0.65, 0, 1, 0.28 / h);
+      put(key, 0xfffef6, -v.x * 0.008, base + h - 0.32, -v.z * 0.008, 1.008, 0.45 / h, 1.008);
+    }
+  }
+  function bar(a: number[], b: number[], width: number, h: number, color: number, y = 0) {
+    const [x, z] = a as [number, number],
+      dx = b[0]! - x,
+      dz = b[1]! - z;
+    return put(
+      "slab",
+      color,
+      x + dx / 2,
+      y + h / 2,
+      z + dz / 2,
+      Math.hypot(dx, dz) + 0.2,
+      h,
+      width,
+      -Math.atan2(dz, dx),
+    );
+  }
+  for (const [id, w] of Object.entries(survey.ways)) {
+    // End the public access roads at the two gates on the edge of the base.
+    if (id === "470178144" || id === "470178197") continue;
+    const road = w.kind === "residential",
+      width = w.kind === "gate" ? 3 : pathWidth(w.kind);
+    if (width) {
+      w.p
+        .slice(1)
+        .forEach((q, i) => bar(w.p[i]!, q, width, road ? 0.13 : 0.12, road ? 0xf6f4eb : 0xe8e7de));
+    }
+  }
+  // Use the same real-world anchors as the walk, rotated back to north-up.
+  const block = (
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    color = 0xf9f9f5,
+    angle = 0,
+  ) => put("slab", color, c * x - s * z, y, s * x + c * z, w, h, d, angle - theta);
+  const framed =
+    (frame: Frame) =>
+    (
+      u: number,
+      v: number,
+      y: number,
+      w: number,
+      h: number,
+      d: number,
+      angle = 0,
+      color = 0xf2efe8,
+    ) => {
+      const [x, z] = offset(frame, u, v);
+      block(x, y, z, w, h, d, color, frame[2] + angle);
+    };
+  for (const { x, z, step, half, bays } of walks) {
+    block(x, 4.34, z + (step * bays) / 2, 4.92, 0.74, Math.abs(step) * bays + 1, 0xd0d0c9);
+    for (let i = 0; i <= bays; i++)
+      for (const side of [-1, 1])
+        if (walkPost(step > 0, side, i)) block(x + side * half, 2, z + i * step, 0.56, 4, 0.56);
+  }
+  for (const [l, r, n, s] of links)
+    block((l + r) / 2, 3.73, (n + s) / 2, r - l, 0.41, s - n, 0xe7e5de);
+  for (const [x, z] of linkPiers) block(x, 1.8, z, 0.55, 3.6, 0.55);
+  block(115, 0.09, -34, 66, 0.16, 55, 0xe8e5d9);
+  for (const sign of [-1, 1]) {
+    block(155, 2.5, -34 + 14.4 * sign, 6.7, 5, 10.5);
+    block(155, 5, -34 + 14.4 * sign, 7.3, 0.52, 11);
+    for (const z of [4.93, 8.32])
+      for (const x of [153.15, 156.85]) block(x, 4, -34 + sign * z, 1.1, 8, 1.1);
+  }
+  block(155, 7.45, -34, 4.8, 2, 18.8, 0xe1e0d7);
+  block(155, 8.6, -34, 6.6, 0.59, 21.5);
+  block(155, 9.65, -34, 4.2, 1.6, 11.4);
+  block(155, 10.56, -34, 4.99, 0.45, 12.05);
+  // Use the same two uprights and open threshold as the south gate in the walk.
+  const portal = framed(southGate);
+  for (const side of [-1, 1]) portal(5.37 * side, 0, 2.4, 1.28, 4.8, 1.68);
+  portal(0, 0, 5.11, 13.12, 1.52, 2.2, 0, 0xe1e0d7);
+  portal(0, 0, 6.02, 14, 0.36, 3.34);
+  block(75.24, 20.2, -34, 17.1, 2.4, 23.3);
+  block(75.24, 21.55, -34, 18.25, 0.56, 25.2);
+  block(76.2, 23.34, -34, 12.2, 3.1, 10.5, 0xdfded7);
+  block(76.2, 25.65, -34, 16.35, 1.64, 14.76);
+  // Gym entrance. Only the upper flight is divided by two planted beds.
+  block(-49.2, 15.86, 36, 73.8, 1.75, 32.1);
+  block(-49, 17.58, 36, 60.3, 1.8, 6.4, 0xe1e4df);
+  for (const { from, to, top } of gymTreads) {
+    block(gym.x, top / 2, (from + to) / 2, 2 * gym.half, top, to - from, 0xece8df);
+    if (from >= upperStart && from < summit) {
+      for (const side of [-1, 1])
+        block(
+          gym.x + side * gym.bed,
+          top + 0.27,
+          (from + to) / 2,
+          gym.bedWidth,
+          0.54,
+          to - from,
+          0xb4c1af,
+        );
+    }
+  }
+
+  // Light lines for a scale model. Reuse the slab batch, without the
+  // game's floor textures or animated players.
+  const court = framed(basketball);
+  for (const x of courtColumns)
+    for (const z of courtRows) {
+      court(x, z, 0.145, 15, 0.06, 28, 0, 0x9cb6ac);
+      court(x, z, 0.201, 15, 0.052, 0.22);
+      for (const side of [-1, 1]) {
+        court(x + 7.5 * side, z, 0.201, 0.22, 0.052, 27.78);
+        court(x, z + 14 * side, 0.201, 15.22, 0.052, 0.22);
+        court(x, z + 11.1 * side, 0.205, 4.9, 0.064, 5.58, 0, 0xd2b8a5);
+        court(x, z + 15.2 * side, 1.77, 0.32, 3.32, 0.32);
+        court(x, z + 14 * side, 3.39, 0.19, 0.2, 2.4);
+        court(x, z + 12.8 * side, 3.59, 1.82, 1.06, 0.14);
+      }
+    }
+  const stadium = framed(track);
+  const field = (u: number, v: number, w: number, d: number, a = 0) =>
+    stadium(u, v, 0.235 - drop, w, 0.05, d, a, 0xf4f4ee);
+  for (const n of [-1, 1]) {
+    field(33 * n, 0, 0.44, 103.56);
+    field(0, 52 * n, 66.44, 0.44);
+    for (const [half, depth] of [
+      [20.16, 16.5],
+      [9.16, 5.5],
+    ] as const) {
+      field(0, (52 - depth) * n, 2 * half + 0.44, 0.44);
+      for (const sign of [-1, 1]) field(sign * half, (52 - depth / 2) * n, 0.44, depth - 0.44);
+    }
+    for (const side of [-1, 1]) stadium(3.66 * side, n * 52, 1.44 - drop, 0.17, 2.45, 0.17);
+    stadium(0, n * 52, 2.64 - drop, 7.49, 0.17, 0.17);
+  }
+  field(0, 0, 65.56, 0.44);
+  const angle = Math.PI / 12;
+  for (let i = 0; i < 24; i++) {
+    const a = i * angle;
+    field(Math.sin(a) * 9.15, Math.cos(a) * 9.15, 2 * 9.15 * Math.tan(angle / 2), 0.44, a);
+  }
+  const r = rostrum;
+  const mid = (r.inner + r.front) / 2,
+    span = r.front - r.inner;
+  stadium((r.inner + r.rear) / 2, 0, deck / 2 - drop, r.inner - r.rear, deck, r.edge * 2);
+  for (const side of [-1, 1]) {
+    stadium(mid, (side * (r.edge + landing)) / 2, deck / 2 - drop, span, deck, r.edge - landing);
+    for (const step of standSteps)
+      stadium(mid, side * step.v, step.y / 2 - drop, span, step.y, r.run);
+    for (let i = 0; i < 12; i++) {
+      const h = 2.86 + 0.286 * i;
+      stadium(
+        -47.42 - i * 0.95,
+        (side * (75.5 + r.edge)) / 2,
+        h / 2 - drop,
+        0.95,
+        h,
+        75.5 - r.edge,
+      );
+    }
+  }
+  for (let i = -2; i <= 2; i++) stadium(-57.8, i * 7.6, 6 - drop, 0.62, 12, 0.64);
+  stadium(-52.3, 0, 12.25 - drop, 16, 0.6, 36);
+  eachEdge(([x, z], [u, v], kind) => {
+    if (kind !== "rim") return;
+    stadium(
+      (x + u) / 2,
+      (z + v) / 2,
+      -drop / 2 + 0.21,
+      Math.hypot(x - u, z - v),
+      drop + 0.42,
+      0.38,
+      -Math.atan2(v - z, u - x),
+      0xd6d1c4,
+    );
+  });
+  stadium(
+    midpoint,
+    gateV,
+    (deckTop - drop) / 2,
+    stairOuter - stairInner,
+    drop + deckTop,
+    2 * stairHalf,
+  );
+  for (const f of flights)
+    for (const p of stairs(f))
+      stadium(p.u, p.v, (p.y - drop) / 2, f.width, p.y + drop, p.len, f.dx ? Math.PI / 2 : 0);
+  // Rotate the walk's exact planting positions back to north-up. The
+  // detached white model ends at the boundary, without the street trees.
+  for (const { x, z, y, h, r } of trees) {
+    if (!inside(x, z, boundary)) continue;
+    const u = c * x - s * z,
+      v = s * x + c * z;
+    const stem = y + h * 0.65;
+    put("disc", 0xa9a99d, u, stem / 2, v, h * 0.056, stem, h * 0.056);
+    put("crown", 0xb4c1af, u, y + h * 0.655, v, 2 * r, h * 0.69, 2 * r);
+  }
+}
