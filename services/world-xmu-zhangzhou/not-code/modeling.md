@@ -1,6 +1,6 @@
 # 漳州校区建模
 
-默认使用 [Sculta 和本地 MCP](../../../.agents/skills/create-new-world-service/references/sculta.md)。在本服务运行 `bun run models` 从 [源模型](../models/campus.sculta) 输出浏览器用构件，并用 `bun test source-code/sculta` 复核。运行 `bun run test:mcp` 验证真实 stdio 会话，无需改动客户端配置。建模器只在开发机离线使用。
+默认使用 [Sculta 和本地 MCP](../../../.agents/skills/world-create-service/references/sculta.md)。在本服务运行 `bun run models` 从 [源模型](../models/campus.sculta) 输出浏览器用构件，并用 `bun test source-code/sculta` 复核。运行 `bun run test:mcp` 验证真实 stdio 会话，无需改动客户端配置。建模器只在开发机离线使用。
 
 [十五栋建筑](landmarks.md)单独维护地图白模和精细模型。白模由 Sculta 生成，精细外观由 Blender 按楼翼参数和逐栋参考重建。两套都输出米制 GLB。网页只接收经过校验和拆分的模型数据，无需运行建模器。
 

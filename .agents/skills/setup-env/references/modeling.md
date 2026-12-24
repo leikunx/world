@@ -4,7 +4,7 @@ Start at the World root. Read the target service's `models/`, `not-code/`, and s
 
 ## Create a model with Sculta
 
-New services use [Sculta](../../create-new-world-service/references/sculta.md) by default. Check `node --version` for Node 22 or later. If needed, run `bun add -d --exact sculta-3d@0.4.7` in the new service directory. Keep the lockfile of an existing service. After installation, test the export with two temporary parts from the service directory. You do not need a campus model yet.
+New services use [Sculta](../../world-create-service/references/sculta.md) by default. Check `node --version` for Node 22 or later. If needed, run `bun add -d --exact sculta-3d@0.4.7` in the new service directory. Keep the lockfile of an existing service. After installation, test the export with two temporary parts from the service directory. You do not need a campus model yet.
 
 ```sh
 bun run sculta --version
@@ -41,7 +41,7 @@ The usual system path is `/Applications/Blender.app/Contents/MacOS/Blender`. In 
 
 ```sh
 "$BLENDER" -b --factory-startup --disable-autoexec services/world-xmu/models/siming.blend \
-  --python-exit-code 1 -P .agents/skills/create-new-world-service/references/city-sandbox-astra/scripts/scene_audit.py
+  --python-exit-code 1 -P .agents/skills/world-create-service/references/city-sandbox-astra/scripts/scene_audit.py
 ```
 
 ## Prepare geographic data or textures with external Python

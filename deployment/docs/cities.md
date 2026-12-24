@@ -11,7 +11,7 @@ Each service has its own TLS certificate, Nginx site, unit, release link, static
 
 ## Prepare on the workstation
 
-Use the [deploy-services checklist](../../.agents/skills/deploy-services/SKILL.md) and the Azure CLI account, VM and CPU checks in [Confirm the target](zhangzhou.md#confirm-the-target). Review the requested changes in a clean checkout with Bun 1.4.2. Pin GitHub main and the active releases. Check disk, deployment receipts and public service health. Keep Git, dependency installation, build, compression, tests, archive generation and reconstruction on the workstation.
+Use the [world-deploy-services checklist](../../.agents/skills/world-deploy-services/SKILL.md) and the Azure CLI account, VM and CPU checks in [Confirm the target](zhangzhou.md#confirm-the-target). Review the requested changes in a clean checkout with Bun 1.4.2. Pin GitHub main and the active releases. Check disk, deployment receipts and public service health. Keep Git, dependency installation, build, compression, tests, archive generation and reconstruction on the workstation.
 
 For a verified first install only, follow the [HTTP challenge procedure](zhangzhou.md#prepare-a-first-installation) with the exact city hostname, port and unit above. Check for conflicting records, a listening port, an existing service, links, hook and certificates before changing anything. Create only its dedicated A record on the existing World VM address. Keep the wildcard and other sites. Match the public challenge bytes before obtaining the exact certificate via the existing Certbot webroot. Keep the HTTP gate with its 404 fallback until activation. The receiver checks that gate and restores it on first-install failure.
 

@@ -50,7 +50,7 @@ To send a smaller update, append a previous local service directory containing `
 
 ## Transfer and check
 
-Use the repository's [deploy-services skill](../.agents/skills/deploy-services/SKILL.md) for the release checklist. Run `python3 -I -B deployment/scripts/tests/send-release.test.py` on the workstation before transfer.
+Use the repository's [world-deploy-services skill](../.agents/skills/world-deploy-services/SKILL.md) for the release checklist. Run `python3 -I -B deployment/scripts/tests/send-release.test.py` on the workstation before transfer.
 
 Publish the reviewed commit to GitHub main after local checks. For a previously verified SSH route, set `WORLD_XMU_SSH_HOST` to the configured SSH destination. The remote user needs passwordless sudo. For a small incremental archive, Azure Run Command is also supported. Leave the SSH destination unset and export `AZURE_SUBSCRIPTION_ID` and `AZURE_RESOURCE_GROUP=VM-WORLD-LEIKUNX_GROUP` after confirming your Azure identity and target. Large packages need a protected transfer channel such as SSH. Do not open public management ports.
 

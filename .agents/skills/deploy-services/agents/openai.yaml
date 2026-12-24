@@ -1,6 +1,0 @@
-interface:
-  display_name: "World deployment checklist"
-  short_description: "Choose the deployment workflow for the requested sites"
-  default_prompt: "Use $deploy-services to identify the right World release procedure for the sites I named."
-policy:
-  allow_implicit_invocation: false

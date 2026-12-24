@@ -66,7 +66,7 @@ Sculta 在图书馆上得分更高，Blender 在水上咖啡厅上领先，且�
 
 你在本地试用时发现 Mac 风扇噪声明显。调整后，镜头停稳时停止绘制，输入或资源变化时再唤醒。移动期间限制绘制分辨率，停下后恢复清晰度。你复测后反馈风扇安静了。
 
-下表来自[同一台 Mac 上的一组 Chrome 159 对照](../../../.agents/skills/knowledge-world-performance/references/sampling.md)。视口为 1512 × 982，设备像素比为 2。CPU 统计独立 Chrome 进程组，100% 表示占满一个逻辑核心。
+下表来自[同一台 Mac 上的一组 Chrome 159 对照](../../../.agents/skills/world-optimize-performance/references/sampling.md)。视口为 1512 × 982，设备像素比为 2。CPU 统计独立 Chrome 进程组，100% 表示占满一个逻辑核心。
 
 | 漳州本地测试           |     优化前 |    优化后 |
 | ---------------------- | ---------: | --------: |
@@ -115,8 +115,8 @@ Sculta 在图书馆上得分更高，Blender 在水上咖啡厅上领先，且�
 
 | 文档                                                                                           | 记录的实践                                          | 当时状态      |
 | ---------------------------------------------------------------------------------------------- | --------------------------------------------------- | ------------- |
-| [`$knowledge-world-performance`](../../../.agents/skills/knowledge-world-performance/SKILL.md) | 独立排查网页 CPU 占用、静止绘制、后台恢复和纹理加载 | 已合入 `main` |
-| [`$create-new-world-service`](../../../.agents/skills/create-new-world-service/SKILL.md)       | 新建服务时引用上述性能检查                          | 已合入 `main` |
+| [`$world-optimize-performance`](../../../.agents/skills/world-optimize-performance/SKILL.md) | 独立排查网页 CPU 占用、静止绘制、后台恢复和纹理加载 | 已合入 `main` |
+| [`$world-create-service`](../../../.agents/skills/world-create-service/SKILL.md)       | 新建服务时引用上述性能检查                          | 已合入 `main` |
 | `$deploy-world-service`                                                                        | 单站使用 SSH 触发 Blob 拉取、校验和分阶段发布       | 本地部署分支  |
 | `$deploy-world-all-services`                                                                   | 多站共用一次构建，各站独立打包、验证和激活          | 本地部署分支  |
 | `AGENTS.md` 的 VM 操作约定                                                                     | VM 操作默认使用 SSH，Azure CLI 管理云资源           | 本地部署分支  |

@@ -102,7 +102,7 @@
 
 ### 八、建立部署技能，发布时保护线上服务
 
-我创建了仓库的 [`$deploy-services`](https://github.com/leikunx/world/blob/f55d64956ad7e67401a3901ab24844c141d18ae7/.agents/skills/deploy-services/SKILL.md)，并将本次使用 Azure CLI 发布的做法写进技能和发布指南。
+我创建了仓库的 [`$world-deploy-services`](https://github.com/leikunx/world/blob/f55d64956ad7e67401a3901ab24844c141d18ae7/.agents/skills/world-deploy-services/SKILL.md)，并将本次使用 Azure CLI 发布的做法写进技能和发布指南。
 
 - [在工作站构建和打包](https://github.com/leikunx/world/commit/f05b473165f65afd30d517aa9bf439be5836315b)。测试、压缩、生成全量包或增量包都在本机完成。Azure VM 只做必要的接收、校验、切换和健康检查。
 - [分阶段检查 CPU](https://github.com/leikunx/world/commit/c6017ee5458dc355ac9483c721b19bb924bab6a1)。在上传前、上传中、切换前和切换后，对照 Azure Monitor 与 VM 现场读数，检查公网响应。CPU 达到 70%、采样失效或服务异常时暂停写入，优先恢复线上服务。思明站另有更严格的预检。

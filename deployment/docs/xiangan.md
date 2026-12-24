@@ -2,7 +2,7 @@
 
 [Walk](https://world-xmu-xiangan.leikunx.com/) · [White model](https://world-xmu-xiangan.leikunx.com/sky_view) · [Sandbox](https://world-xmu-xiangan.leikunx.com/sky_view?mode=sandsandbox) · [Site](../../nginx-routing/nginx/sites-available/world-xmu-xiangan.leikunx.com) · [Unit](../../nginx-routing/systemd/world-xmu-xiangan.service)
 
-Use the [deployment checklist](../../.agents/skills/deploy-services/SKILL.md) and the [city release guide](cities.md). Select only `world-xmu-xiangan` with its own archive and the shared city receiver. The three [playable routes](../../services/world-xmu-xiangan/not-code/play.md) share a WebGL context. Movement, view, progress and postcards live in browser storage.
+Use the [deployment checklist](../../.agents/skills/world-deploy-services/SKILL.md) and the [city release guide](cities.md). Select only `world-xmu-xiangan` with its own archive and the shared city receiver. The three [playable routes](../../services/world-xmu-xiangan/not-code/play.md) share a WebGL context. Movement, view, progress and postcards live in browser storage.
 
 ## Prepare and build
 

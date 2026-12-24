@@ -1,6 +1,0 @@
-interface:
-  display_name: "Web Runtime CPU and Power Use"
-  short_description: "Reduce high CPU, heat and fan noise on running web pages"
-  default_prompt: "Use $knowledge-world-performance to diagnose sustained CPU use on this page, reduce idle work and verify the first interaction and background recovery."
-policy:
-  allow_implicit_invocation: true

@@ -5,7 +5,7 @@ description: Rebuild a walkable Three.js campus from an official oblique map and
 
 # Turn a campus map into a first-person scene
 
-Before modeling, confirm the campus, map layer, coordinates, and acceptance tests. Follow [create-new-world-service](../create-new-world-service/SKILL.md) for service setup and delivery. New services use [Sculta and stdio MCP](../create-new-world-service/references/sculta.md) by default to build parts offline.
+Before modeling, confirm the campus, map layer, coordinates, and acceptance tests. Follow [world-create-service](../world-create-service/SKILL.md) for service setup and delivery. New services use [Sculta and stdio MCP](../world-create-service/references/sculta.md) by default to build parts offline.
 
 ## Save the evidence
 
