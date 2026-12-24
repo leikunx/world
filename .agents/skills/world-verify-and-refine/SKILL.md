@@ -7,6 +7,10 @@ description: 用地点测试数据集验收世界服务。逐机位复现、检�
 
 验收斜视地图复建时，按[网格与实景复测](references/grid.md)分别检查整幅地图、建筑和第一人称视角。
 
+先遵循 [渐进建库与基准保护](../world-build-test-dataset/references/incremental.md)。允许仅用 C 级证据跑模型闭环。部分地点缺资料时继续可执行项，另报缺口，禁止将局部通过写成整体通过。
+
+用 [$world-verify-test-dataset](../world-verify-test-dataset/SKILL.md) 审查地点遗漏、来源覆盖、机位和跨地点路线。资料不足时列出缺口，允许从 C 级模型启动局部回归。
+
 1. 读 [地点规范](../world-build-test-dataset/references/place.md)，固定数据和代码版本、设备、浏览器、视口、画质、天气、光照、时间和随机种子。按索引枚举全部地点与机位。增量验收列出受影响地点、邻接路线和共享依赖，报告遗漏范围。用独立临时存档，XMU 设置 `WORLD_XMU_DATA_DIRECTORY`。
 2. 按 [浏览器实玩](../web-game-playtest/SKILL.md) 用服务自己的测试入口按 ID 到达机位，等待目标资源及纹理就绪。记录实测相机矩阵和加载状态。对齐坐标轴、投影、视野、近远裁面与宽高比，对地标控制点抽查重投影误差。无法对齐时标未验证。无可用测试入口时先报告依赖，不能虚构测试结果。
 3. 按 [视觉验证](../threejs-visual-validation/SKILL.md) 分区域检查轮廓、开口、文字、材质、地形和植被，保存参考图、实测图、差分图、遮罩和测量值。按真实玩家输入独立走完双向路线，检查落地、门禁、车辆、碰撞与恢复。仅瞬移不能证明可达。性能按 [性能优化](../world-optimize-performance/SKILL.md) 另测冷启动、帧时间、内存、停稳和后台恢复。
