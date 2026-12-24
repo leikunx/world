@@ -21,7 +21,6 @@ const ports = {
   "world-suzhou-nju": 3034,
   "world-ujs": 3035,
   "world-sjtu": 3036,
-  "xmu-xiangan": 3037,
 } as const;
 type City = keyof typeof ports;
 function isCity(name: string): name is City {
@@ -33,8 +32,7 @@ function clientFiles(service: string, origin: string, contents: Contents, name: 
   const xiangan = name === "world-xmu-xiangan";
   const nju = name === "world-suzhou-nju";
   const sjtu = name === "world-sjtu";
-  const independent = name === "xmu-xiangan";
-  const single = xiangan || nju || sjtu || independent;
+  const single = xiangan || nju || sjtu;
   const campus = malaysia || single;
   const pages = single
     ? ["index.html"]
@@ -85,7 +83,7 @@ function clientFiles(service: string, origin: string, contents: Contents, name: 
   );
   const pending = new Set<string>();
   if (single) {
-    for (const path of sjtu || independent ? ["sky-view", "sky-view?mode=sandbox"] : ["sky_view", nju ? "sky_view?mode=sandbox" : "sky_view?mode=sandsandbox"])
+    for (const path of sjtu ? ["sky-view", "sky-view?mode=sandbox"] : ["sky_view", nju ? "sky_view?mode=sandbox" : "sky_view?mode=sandsandbox"])
       assert(files.get("sitemap.xml")!.includes("<loc>" + origin + path + "</loc>"), "Missing map for " + name + " " + path);
   }
   if (malaysia) {
@@ -99,9 +97,7 @@ function clientFiles(service: string, origin: string, contents: Contents, name: 
     const manifest: { name: string; preview: boolean; hash: string; urls: string[] }[] = JSON.parse(
       read(service, "dist/resources.json").toString(),
     );
-    for (const source of independent
-      ? ["campus.glb", "bench.glb", "Dewang-v4-white.glb", "Kunluan-white.glb", "campus.js"]
-      : sjtu
+    for (const source of sjtu
       ? [
           "overview.bin", "gate.bin", "egret.glb", "lanyu.glb", "changfeng.glb",
           "places.bin", "radar.webp", "planting.bin", "canopy.bin", "light.bin",
@@ -156,7 +152,7 @@ function clientFiles(service: string, origin: string, contents: Contents, name: 
             .startsWith(part[1]!),
         "Resource digest or size: " + file,
       );
-      if (nju || sjtu || independent || part[2] === "webp") {
+      if (nju || sjtu || part[2] === "webp") {
         encodedAssets++;
         continue;
       }

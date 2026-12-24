@@ -1,2 +1,0 @@
-xa_gym_white = box(84,88,5.05,z0=0) | add(box(68,72,11.6,z0=5.05))
-xa_gym_gable = [box(51-i*3.32,0.34,0.22,at=(0,-38,17.63+i*0.54)) for i in range(15)] | color(0.9,0.9,0.88)

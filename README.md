@@ -152,7 +152,6 @@ Both development and preview start their own API process. Production Nginx serve
 | --- | --- |
 | [services/world-ujs](services/world-ujs/not-code/README.md) | Jiangsu University campus walk and interactive aerial map. Run `bun run --cwd services/world-ujs dev` on port 3035. |
 | [services/world-sjtu](services/world-sjtu/not-code/README.md) | Shanghai Jiao Tong University, Minhang campus, 3D walk and selectable campus overview. |
-| [services/xmu-xiangan](services/xmu-xiangan/not-code/README.md) | Independent [Xiang’an campus sandbox](https://xmu-xiangan.leikunx.com/campus?mode=sandbox), walking routes and interiors. Run `bun run --cwd services/xmu-xiangan dev` on port 3037. |
 | [services/world-suzhou-nju](services/world-suzhou-nju/not-code/README.md) | Nanjing University Suzhou Campus, 64 destinations, two original tours, walking directions and time trial |
 | [services/world-xmu-xiangan](services/world-xmu-xiangan/not-code/README.md) | Xiang’an first- and third-person exploration, white model, sandbox and time trial |
 | [services/world-xmu](services/world-xmu/) | Bun package and lockfile, frontend, backend, development scripts, models and survey inputs |

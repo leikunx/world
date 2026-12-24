@@ -16,7 +16,6 @@ import { dirname, join } from "node:path";
 import { brotliCompressSync, gzipSync } from "node:zlib";
 import { cityContents, cityPackageOptions } from "../package-city";
 import { buildPlan, root } from "../inventory";
-import { xianganPreview } from "../package-release";
 import { writeArchive } from "../release-archive";
 
 const revision = "a".repeat(40);
@@ -221,12 +220,11 @@ for (const [name, port] of [
   });
 }
 
-for (const name of ["world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju", "world-sjtu", "xmu-xiangan"] as const)
+for (const name of ["world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju", "world-sjtu"] as const)
   test(name + " validates its entries, ordered parts, previews and WebP", async () => {
     const sjtu = name === "world-sjtu";
     const nju = name === "world-suzhou-nju";
-    const independent = name === "xmu-xiangan";
-    const single = independent || nju || sjtu || name === "world-xmu-xiangan";
+    const single = nju || sjtu || name === "world-xmu-xiangan";
     const host = name + ".leikunx.com";
     const origin = "https://" + host + "/";
     const dir = mkdtempSync(join(tmpdir(), name + "-archive-"));
@@ -240,7 +238,7 @@ for (const name of ["world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju
     const client = folder + "dist/client/";
     function asset(path: string, data: string) {
       put(client + path, data);
-      if (!path.endsWith(".webp") && !((nju || sjtu || independent) && /\.(bin|glb)$/.test(path))) {
+      if (!path.endsWith(".webp") && !((nju || sjtu) && /\.(bin|glb)$/.test(path))) {
         put(client + path + ".br", brotliCompressSync(data));
         put(client + path + ".gz", gzipSync(data));
       }
@@ -265,7 +263,7 @@ for (const name of ["world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju
       );
     put(
       client + "sitemap.xml",
-      (sjtu || independent ? ["", "sky-view", "sky-view?mode=sandbox"] : single ? ["", "sky_view", nju ? "sky_view?mode=sandbox" : "sky_view?mode=sandsandbox"] : Object.values(pages))
+      (sjtu ? ["", "sky-view", "sky-view?mode=sandbox"] : single ? ["", "sky_view", nju ? "sky_view?mode=sandbox" : "sky_view?mode=sandsandbox"] : Object.values(pages))
         .map((path) => `<loc>${origin}${path}</loc>`)
         .join(""),
     );
@@ -274,9 +272,7 @@ for (const name of ["world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju
     asset("assets/main-abcdABCD.js", "export {}");
     const digest = (value: string) => createHash("sha256").update(value).digest("base64url");
     const sources = (
-      independent
-        ? ["campus.glb", "bench.glb", "Dewang-v4-white.glb", "Kunluan-white.glb", "campus.js", "palm.webp", "palm.webp"]
-        : sjtu
+      sjtu
         ? [
             "overview.bin", "gate.bin", "egret.glb", "lanyu.glb", "changfeng.glb",
             "places.bin", "radar.webp", "planting.bin", "canopy.bin", "light.bin",
@@ -328,21 +324,8 @@ for (const name of ["world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju
     expect(result.has("release/dist/client/sandbox.html")).toBe(!single);
     if (single) {
       manifest[2]!.preview = true;
-      expect(collect).toThrow(independent ? /Missing resource: Dewang-v4-white.glb/ : /Missing resource: egret.glb/);
+      expect(collect).toThrow(/Missing resource: egret.glb/);
       manifest[2]!.preview = false;
-      if (independent) collect();
-    }
-    if (independent) {
-      const { files, sha256 } = await xianganPreview(dir);
-      expect(JSON.parse(files.get("release/version.json")!().toString())).toEqual({ preview: true, sha256 });
-      expect([...files.keys()].sort()).toEqual([...result.keys()].sort());
-      const preview = await writeArchive(files, 0, join(dir, "preview"), sha256.slice(0, 40), undefined, "xmu-xiangan-preview");
-      expect(preview.archive.endsWith("xmu-xiangan-preview-" + sha256.slice(0, 40) + ".tar.gz")).toBe(true);
-      asset("assets/main-abcdABCD.js", "export const changed = true");
-      expect((await xianganPreview(dir)).sha256).not.toBe(sha256);
-      put(client + "stale.js", "old");
-      await expect(xianganPreview(dir)).rejects.toThrow(/Unexpected or unreferenced/);
-      unlinkSync(join(dir, client + "stale.js"));
     }
     if (sjtu) {
       const mech = manifest.find(({ name }) => name === "changfeng.glb")!;

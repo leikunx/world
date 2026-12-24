@@ -383,8 +383,7 @@ class Protocol(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     TX["transfer"](None, job, data, 1, "pipeline")
         job = TX["new_job"]("cache", SERVICE, "a" * 40, data)
-        self.assertTrue(P["service_key"]("xmu-xiangan"))
-        for value in ("other", "xmu-xiangan-preview", "xmu-other", "world-", "world-x/y", "world-previous-previous", "world-a--b",
+        for value in ("other", "world-", "world-x/y", "world-previous-previous", "world-a--b",
                       "world-.test", "world-ABC", "world-z-", "world-1\n", "world-Ａ", "world-a_b",
                       "world-" + "a"*58, 1, None, [], {}, "world-issues"):
             with self.subTest(name=value), self.assertRaisesRegex(ValueError, "Unsupported"):

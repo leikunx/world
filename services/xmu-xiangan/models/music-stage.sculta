@@ -1,6 +1,0 @@
-xa_stage = cyl(23,0.65,segs=96,z0=0) | color(0.76,0.68,0.54)
-xa_podium = cyl(18,0.34,segs=96,z0=0.65) | color(0.72,0.52,0.32)
-def xa_point(i,j) = (13.8564*cos(pi*i/28),8+(7*j/8)*sin(pi*i/28),1+sin(pi*i/28)*(10.7-4.6*(j/8)*(j/8)))
-xa_petals = sheet([[xa_point(i,j) for j in range(9)] for i in range(1,28)],t=0.12) | radial(3,r=0,axis=z) | color(0.62,0.15,0.11)
-def xa_point(i,j) = (13.8564*cos(pi*i/28),8+(7*j/24)*sin(pi*i/28),1+sin(pi*i/28)*(10.7-4.6*(j/24)*(j/24)))
-xa_slats = [tube([xa_point(i,j) for i in range(3,26)],r=0.063) for j in range(25)] | color(0.62,0.15,0.11)

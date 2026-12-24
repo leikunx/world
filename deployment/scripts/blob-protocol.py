@@ -47,8 +47,7 @@ def service_key(name):
     # Reserve the shared issues frontend and the receiver's rollback link suffix.
     return (type(name) is str and len(name) <= 63 and name != "world-issues" and
             not name.endswith("-previous") and
-            (name == "xmu-xiangan" or
-             re.fullmatch(r"world-[a-z0-9]+(?:-[a-z0-9]+)*", name) is not None))
+            re.fullmatch(r"world-[a-z0-9]+(?:-[a-z0-9]+)*", name) is not None)
 
 
 def check_manifest(m):

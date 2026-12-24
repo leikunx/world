@@ -1,2 +1,0 @@
-xa_dining_white = cyl(1,13.5,segs=64,z0=0) | scale(26,34,1)
-xa_dining_screen = [box(0.22,0.22,2.58,at=(25.18*cos(i*pi/48),33.18*sin(i*pi/48),11.57)) for i in range(96)] | color(0.84,0.77,0.66)
