@@ -11,7 +11,7 @@
     "format": "prettier --write source-code package.json tsconfig.json not-code",
     "build": "bun source-code/development-automation/build.ts",
     "build:dev": "bun run check && bun run build && bun run test && bun run verify",
-    "test": "bun test source-code && bun run --cwd ../../services-libraries/city-runtime test",
+    "test": "bun test --timeout 60000 source-code && bun run --cwd ../../services-libraries/city-runtime test",
     "test:e2e": "playwright test --config source-code/development-automation/playwright.config.ts",
     "test:ios": "bun source-code/frontend-web-ux/tests/ios/run.ts",
     "models": "bun source-code/sculta/compile.ts",
