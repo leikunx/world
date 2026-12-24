@@ -1,6 +1,6 @@
 # 厦大思明游戏建筑覆盖审计
 
-2026-12-21，按仓库这一轮建模的输入清单核对。主参考是 real-world/maps/思明校区官方地图.png 与 source-code/frontend-web-ux/src/pages/home 下的 siming.json、architecture.ts、faculties.ts、east-plan.ts、east-campus.ts 和 haiyun-life.ts。校图属于示意图，不能用于推定精确尺寸或判定目前仍在使用的全部楼名。
+2026-12-21，按仓库这一轮建模的输入清单核对。主参考是 not-code/resources/校园地图/思明校区官方地图.png 与 source-code/frontend-web-ux/src/pages/home 下的 siming.json、architecture.ts、faculties.ts、east-plan.ts、east-campus.ts 和 haiyun-life.ts。校图属于示意图，不能用于推定精确尺寸或判定目前仍在使用的全部楼名。
 
 ## 当前交付与复核
 

@@ -31,7 +31,7 @@
 ## 历史影像与旧桥位
 
 1. [厦大体育教学部](https://tyjxb.xmu.edu.cn/info/1050/1521.htm)将龙舟队训练基地定位到思源谷水库。[建筑与土木工程学院活动照片](https://archt.xmu.edu.cn/info/1161/12323.htm)可见蓝色浮桥和三艘编号龙舟。两处文字都没给出经纬度。
-2. [《光明日报》课堂报道](https://www.peopleapp.com/rmharticle/30009663525)里的[棚边近照](banks/dock-class.jpg)、[浮桥训练](banks/dock-boats.jpg)和[从水面回望](banks/dock-from-water.gif)显示长形草棚、木台、船只和蓝浮桥并列。对岸低矮草坪、卵石、水边斜树和格纹挡墙可以与[对岸照片](banks/dock-opposite.webp)、[长艇和小棚](banks/shore-rock.jpg)对照。[斜角照片](banks/dock-oblique.jpg)可辅助判读蓝桥与岸线的关系。[双塔方向](banks/kayaks-west.jpg)只作方向参照。低卧岸石没有可辨的题字，不拿它当[入口题石](banks/entrance-stones.png)。
+2. [《光明日报》课堂报道](https://www.peopleapp.com/rmharticle/30009663525)里的[棚边近照](../../../not-code/resources/实景照片/思源谷%20·%20水上训练基地/06.jpg)、[浮桥训练](../../../not-code/resources/实景照片/思源谷%20·%20水上训练基地/07.jpg)和[从水面回望](../../../not-code/resources/补充影像/思源谷%20·%20水上训练基地/dock-from-water.gif)显示长形草棚、木台、船只和蓝浮桥并列。对岸低矮草坪、卵石、水边斜树和格纹挡墙可以与[对岸照片](../../../not-code/resources/实景照片/思源谷%20·%20水上训练基地/09.webp)、[长艇和小棚](../../../not-code/resources/实景照片/思源谷%20·%20水上训练基地/11.jpg)对照。[斜角照片](../../../not-code/resources/实景照片/思源谷%20·%20水上训练基地/10.jpg)可辅助判读蓝桥与岸线的关系。[双塔方向](../../../not-code/resources/实景照片/思源谷%20·%20水上训练基地/08.jpg)只作方向参照。低卧岸石没有可辨的题字，不拿它当[入口题石](../../../not-code/resources/实景照片/思源谷%20·%20水上训练基地/13.png)。
 3. [两套卫星图](location-north.jpg)可辨认凹槽和岸台。Esri 影像拍摄于 2025 年 3 月 20 日，Google 影像日期尚未核实。[切片记录](location.json)保留 18 张切片的散列和原接岸点的 Esri 元数据。
 4. [早期方案](location-previous.jpg)、[前次北向上对照](location-north.jpg)及[旧版东岸叠图](location.jpg)分别记录不同阶段。旧版 T 形浮桥锚点为 (84.50, −340.50)，曾把 265° 当作整座桥的伸出方向。现版改用横台中点定位，保留东岸接点和地标视线。旧叠图中的浮桥外形、方位线与岸线仅供回看。
 

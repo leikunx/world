@@ -1,0 +1,1827 @@
+{
+  "版本": "SIM-20261224.1",
+  "原始提交": "b46955f5",
+  "替换": [
+    {
+      "原路径": "data/survey/architecture-school/arch.png",
+      "现路径": "not-code/resources/实景照片/建筑与土木工程学院 · 曾呈奎楼/03.png",
+      "摘要": "f503ff2b216f5ff0c8af769bbb874269cff7b50c519590ea84b76b4892c8ecbe",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/architecture-school/corner.jpg",
+      "现路径": "not-code/resources/实景照片/建筑与土木工程学院 · 曾呈奎楼/06.jpg",
+      "摘要": "96e7c0416479f54fde907257d22545f1473ac99668133b8b75d45fce295fb0b7",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/architecture-school/east.jpg",
+      "现路径": "not-code/resources/实景照片/建筑与土木工程学院 · 曾呈奎楼/05.jpg",
+      "摘要": "757dd76f98344f2ce4ff0e6143f40ea3d2341bfaf9a4103a9eb403316fd17f6a",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/architecture-school/gallery.png",
+      "现路径": "not-code/resources/实景照片/建筑与土木工程学院 · 曾呈奎楼/02.png",
+      "摘要": "b8ecab027cbd333f179f8eb0c29a0db54f128ac44607053c83d7587358a1cdd4",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/architecture-school/hall.jpg",
+      "现路径": "not-code/resources/实景照片/建筑与土木工程学院 · 曾呈奎楼/01.jpg",
+      "摘要": "734fe94e7dc81e10608ff638e72cc6f801c79ff001c632e9b128682733705920",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/architecture-school/sign.jpg",
+      "现路径": "not-code/resources/实景照片/建筑与土木工程学院 · 曾呈奎楼/04.jpg",
+      "摘要": "5066ba6a8cb9edf4d8714826930bd73d6a75799030f26d93123654cde9838b2c",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/art-orientation/photos/a-porch.jpg",
+      "现路径": "not-code/resources/实景照片/艺术学院/11.jpg",
+      "摘要": "eed7007eafc13cdb1e4285da669fcc76609ad009b94546f0b300685c1247fbe3",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/art-orientation/photos/court-rock.jpg",
+      "现路径": "not-code/resources/实景照片/艺术学院/12.jpg",
+      "摘要": "eb8019b13032f9761dfee8853ea90429553db3a84594da6314d1e854819a216e",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/art-orientation/photos/lower-entry.jpg",
+      "现路径": "not-code/resources/补充影像/艺术学院/lower-entry.jpg",
+      "摘要": "cd0d1acf8d87f58e43f988b868f2a52c7fe325f85174fe2d95b9f5784aeb597b",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/art-orientation/photos/lower-inscription.webp",
+      "现路径": "not-code/resources/实景照片/艺术学院/09.webp",
+      "摘要": "e4e370e0ee385bb8a1a09a5ed0f985dd253bca5d0752c9fa18ae0acf09aa9221",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/art-orientation/photos/upper-portal.jpg",
+      "现路径": "not-code/resources/实景照片/艺术学院/07.jpg",
+      "摘要": "51b92cd80a0409038e5490bec075648770072cfdeefdd78e4b82e265c1b9c5fb",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/art-orientation/photos/upper-stair.png",
+      "现路径": "not-code/resources/实景照片/艺术学院/08.png",
+      "摘要": "abc3d145dde1cbf2b7584f4760751b5d9a7f3b64531e7d1d26268d3779b1a7ee",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/art-orientation/photos/west-annex.jpg",
+      "现路径": "not-code/resources/实景照片/艺术学院/10.jpg",
+      "摘要": "dcbfe2ec4eb403e05870eeabbfe3d7541d4179083ad9848320068af4a74828b2",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/danan-bus/photos/blue-bays.webp",
+      "现路径": "not-code/resources/实景照片/大南校门公交场站/03.webp",
+      "摘要": "1852dd95782b9c3a2ff40515f21c8c25ce2e035133330f72b5c3a2681bd65663",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/danan-bus/photos/blue-doors.webp",
+      "现路径": "not-code/resources/实景照片/大南校门公交场站/04.webp",
+      "摘要": "5779db2eb3ae32f5dbd80050b986778ecdadaf4be9d36131e04c064121feaec5",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/danan-bus/photos/boarding-gate.jpg",
+      "现路径": "not-code/resources/实景照片/大南校门公交场站/01.jpg",
+      "摘要": "8a3bdb7083df29ce2a0f997aa29d4b96314315db7861d4fbcb73bf2614d5fe57",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/danan-bus/photos/green-approach.jpg",
+      "现路径": "not-code/resources/实景照片/大南校门公交场站/05.jpg",
+      "摘要": "3daf2ebf48ca9cfd3c4e2fc93c923acdc7808ca3055d2dd6746610b5b903963b",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/danan-bus/photos/nameboard.jpg",
+      "现路径": "not-code/resources/实景照片/大南校门公交场站/02.jpg",
+      "摘要": "25960cbcd19fe66571025e8d767410937b05ac3013207ce882a23ebc5f6f3d1e",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/danan-bus/photos/yellow-d520.jpg",
+      "现路径": "not-code/resources/实景照片/大南校门公交场站/06.jpg",
+      "摘要": "13f739c07318317b2845515d65b4ddc3646855f4762c4400890c9ee9b388f586",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/east-neighbors/photos/postdoc-01.jpg",
+      "现路径": "not-code/resources/实景照片/海滨博士后公寓/01.jpg",
+      "摘要": "507619ca47e3bb14f73b95ff4be9a2b05ada77ed8789f1266122209aa0c59afa",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/east-neighbors/photos/postdoc-02.jpg",
+      "现路径": "not-code/resources/实景照片/海滨博士后公寓/02.jpg",
+      "摘要": "3abb2240255b26354fbfeadb292e34614d0d20ab48efae7892b81688d107c08d",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/east-neighbors/photos/postdoc-03.jpg",
+      "现路径": "not-code/resources/实景照片/海滨博士后公寓/03.jpg",
+      "摘要": "118626bd52da0309d175d522c1a2e655ab758e80007a38271c40b1c38723a48a",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/east-neighbors/photos/postdoc-04.jpg",
+      "现路径": "not-code/resources/实景照片/海滨博士后公寓/04.jpg",
+      "摘要": "b5ae9ccdddb1782471e662dcd9c59005909ec78e3b11d4a8f3e0df36543aece0",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/gates/photos/apartments-facade.jpg",
+      "现路径": "not-code/resources/实景照片/海韵学生公寓主入口/01.jpg",
+      "摘要": "75648912154818e282966c89a4e0fb99d552c7adb28d4a68fde8c89edc931405",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/gates/photos/apartments-west.jpg",
+      "现路径": "not-code/resources/实景照片/海韵学生公寓西门/01.jpg",
+      "摘要": "044368df4b5fb749f37dededc5bf86db66a92618fb8ec32d074ea42bf3fa620b",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/gates/photos/daxue-checkpoint.jpg",
+      "现路径": "not-code/resources/实景照片/大学路校门/01.jpg",
+      "摘要": "ecce7bcde52f3fa1b396bcedbe4f59ee311940294692cab92130ca41541c2eef",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/gates/photos/daxue-overhead.jpg",
+      "现路径": "not-code/resources/校园地图/大学路校门/daxue-overhead.jpg",
+      "摘要": "363731f20333cc8951c3949d0872d4bbf9b78d1672b8eebb71159960991a025e",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/gates/photos/dongqu-booth.jpg",
+      "现路径": "not-code/resources/实景照片/东区校门/02.jpg",
+      "摘要": "08d1d6ab744279743da50b7a1439fa09c2b17771c576b7e09423660a68b5b7ee",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/gates/photos/dongqu-road.jpg",
+      "现路径": "not-code/resources/实景照片/东区校门/01.jpg",
+      "摘要": "953f81d33ccbaa5ea282cd6d00391e42fc8bfa1d70242c679837b83e7f757a11",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/gates/photos/dongqu-shade.jpg",
+      "现路径": "not-code/resources/实景照片/东区校门/03.jpg",
+      "摘要": "8ce67b9e65cfc1ee1156ae8445b36296bb69c8e5b6bcf416290e4221bf9923fa",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/gates/photos/haibin-overhead.jpg",
+      "现路径": "not-code/resources/校园地图/海滨校门/haibin-overhead.jpg",
+      "摘要": "ed0453379c32c82770c47d1c76829a53c5a98e25609b9dd133777b2c1a9b1dd4",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/gates/photos/haiyun-entrance-guide.jpg",
+      "现路径": "not-code/resources/校园地图/海韵园东侧主门/haiyun-entrance-guide.jpg",
+      "摘要": "46db9a297d4cbe41162d75cc31c9cee6d93b95e63ac6b83d752b4d3a19d98c8b",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/gates/photos/haiyun-north-angle.jpg",
+      "现路径": "not-code/resources/实景照片/海韵北区住宅门/02.jpg",
+      "摘要": "44914bbeeef01edf433908728f29618952f5c06c64209b835ac1b52bbff30987",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/gates/photos/haiyun-north-front.jpg",
+      "现路径": "not-code/resources/实景照片/海韵北区住宅门/01.jpg",
+      "摘要": "bf1f6d2c1ac56619d1c74f4d01147f1a480754d49f1097bbd0f0c27ab80455ac",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/gates/photos/haiyun-overhead.jpg",
+      "现路径": "not-code/resources/校园地图/海韵园东侧主门/haiyun-overhead.jpg",
+      "摘要": "0ab4d83f58b1b06306a731eb66a0fd152cbd5341c84191f4ddee78430a598fc5",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/gates/photos/hushan-hill.jpg",
+      "现路径": "not-code/resources/实景照片/五老峰后门/01.jpg",
+      "摘要": "4ee1926645e9f60e8ab76292ce2655f68a02ffe92068bc21f87b5209fc288503",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/gates/photos/south-fountain.jpg",
+      "现路径": "not-code/resources/实景照片/厦大南门/03.jpg",
+      "摘要": "a9baa06d6c9b4c88348933e6ba20c293a7d4bab08c7dc732912c85e4c34095c9",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/gates/photos/south-front.png",
+      "现路径": "not-code/resources/实景照片/厦大南门/01.png",
+      "摘要": "418ecf4a911ab4296a71a1a0a0c49b81750503bcaa42f188905b71181468df5a",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/gates/photos/south-oblique.png",
+      "现路径": "not-code/resources/实景照片/厦大南门/02.png",
+      "摘要": "add86ce6126cfc48d250c1c29951ed602284b34e487cc221f83555e119155238",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/gates/photos/south-overhead.jpg",
+      "现路径": "not-code/resources/校园地图/厦大南门/south-overhead.jpg",
+      "摘要": "77b70262fe4cdd3798540b2cdc6638d112e195fdac86892d696db542f578d888",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/gates/supplement/dongqu-turnstile.jpg",
+      "现路径": "not-code/resources/实景照片/东区校门/04.jpg",
+      "摘要": "7a97f2959e8c74d26762884ff732d7963baa81a7393209fa91fc2a6d15a84bac",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/gates/supplement/dongqu-uphill.jpg",
+      "现路径": "not-code/resources/实景照片/东区校门/05.jpg",
+      "摘要": "23cab39713dab2770c8cb8a0ed9541f048fcc9c234768d3e49e7cfb89e13df70",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/gates/supplement/north-oblique.jpg",
+      "现路径": "not-code/resources/实景照片/海韵北区住宅门/04.jpg",
+      "摘要": "39804963ee7c7c327c55468817152dd1cf2364cc9a2a5b5f5a7b5f0c9b47bdb1",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/gates/supplement/north-plaza.jpg",
+      "现路径": "not-code/resources/实景照片/海韵北区住宅门/05.jpg",
+      "摘要": "3d7e246db5f00052ff6c4055e96db99eaf54ca76f197a93dba3445537f53f88d",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/gates/supplement/north-side.jpg",
+      "现路径": "not-code/resources/实景照片/海韵北区住宅门/03.jpg",
+      "摘要": "76f94e245a7f792677e494abdc3d01dc0b24bbbb161a9341ceaf9626a0909aa8",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/gates/supplement/north-stone.jpg",
+      "现路径": "not-code/resources/实景照片/海韵北区住宅门/06.jpg",
+      "摘要": "4a4c182e200edb4f01a54b95c401e8b00e17f8866000f75276c472daf6a77c54",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/haiyun-software/photos/boundary.png",
+      "现路径": "not-code/resources/校园地图/厦门软件园一期/boundary.png",
+      "摘要": "da40f40495a8e5793bdb8ad1576a7564b53d3dbbb195dc76149b1125ae4713f8",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/haiyun-software/photos/front-ocean.png",
+      "现路径": "not-code/resources/实景照片/厦门软件园一期/03.png",
+      "摘要": "c3c5d815d76c1f0a02bf406681b36dab05c05c9d70205e4a3f4f75e61b3b2731",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/haiyun-software/photos/gate-coast.jpg",
+      "现路径": "not-code/resources/实景照片/厦门软件园一期/04.jpg",
+      "摘要": "51e2df5e15e0e909c8fcf83ae84cfc3ded45a33216100bf0c1ef64a329da22c1",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/haiyun-software/photos/gate-earlier.jpg",
+      "现路径": "not-code/resources/补充影像/厦门软件园一期/gate-earlier.jpg",
+      "摘要": "5dbb1630022cedc5acc874f863d2137090d510ed379808ed063431a48cac60dd",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/haiyun-software/photos/haiyun-phase-two.jpg",
+      "现路径": "not-code/resources/补充影像/厦门大学海韵园二期/haiyun-phase-two.jpg",
+      "摘要": "1101b9b3b0389f9d03247e52772b639f86a4b9cca5c1b0e48db001eb2aa2abc3",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/haiyun-software/photos/overhead-north.jpg",
+      "现路径": "not-code/resources/实景照片/厦门软件园一期/02.jpg",
+      "摘要": "6d19e6559a036784fdd50caa3c5d554c380107afa5b198e2a7d00e967cd50941",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/haiyun-software/photos/west-entrance.jpg",
+      "现路径": "not-code/resources/实景照片/厦门软件园一期/01.jpg",
+      "摘要": "6cb1e8df1d0cd5048077cfed498beb75860e0683b5df3d5c538ca8c0255db2c9",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/watersports/banks/boatshed.gif",
+      "现路径": "not-code/resources/补充影像/思源谷 · 水上训练基地/boatshed.gif",
+      "摘要": "07ec95c08df90eb6484a1be35b80987527cc03f8125dfaa31d9f23df24fa8e3a",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/watersports/banks/dam-wall.jpg",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/12.jpg",
+      "摘要": "a233bc40cd58159a0a9e673c8d98b9fb69edb090043971d3d576a7bf613d1937",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/watersports/banks/dock-boats.jpg",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/07.jpg",
+      "摘要": "b6e36a3513b8933dfc41ba5baac4151c9af8b6d08b483c8fc279b554635daa65",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/watersports/banks/dock-class.jpg",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/06.jpg",
+      "摘要": "7e2ab0f8c0b980c1941cb86f99847cf383fe49f3e354fbcec069cf52d1f7bc38",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/watersports/banks/dock-from-water.gif",
+      "现路径": "not-code/resources/补充影像/思源谷 · 水上训练基地/dock-from-water.gif",
+      "摘要": "a02e167bec5b6ed3a7eefed826f8892b6406fe01502e3f3536644df8e6a3c68a",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/watersports/banks/dock-oblique.jpg",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/10.jpg",
+      "摘要": "9ddd1d55ca5cda6a200af59cf994777e25163096b6077a2e4a7111f51f113b78",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/watersports/banks/dock-opposite.webp",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/09.webp",
+      "摘要": "569cdddb8d09c31cd494a71e02c9a90eaaf5d4d1ff53a973aba7c419dc7cc2d2",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/watersports/banks/entrance-stones.png",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/13.png",
+      "摘要": "7ca9aadeeab87c5cb643ca6626440a7eeee2c5ce34e6c370882c8cddf0bc4c0e",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/watersports/banks/kayaks-west.jpg",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/08.jpg",
+      "摘要": "f667e6914fe4b4efbdb022be2e4ea20415fe03cf0263179bd5c505cf05c4fbe4",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/watersports/banks/shore-rock.jpg",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/11.jpg",
+      "摘要": "bb14389fa237d051310b96b6e1fdddaf6b9f4e26d672851a997489eafcb6937f",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/watersports/campus-0.jpeg",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/01.jpg",
+      "摘要": "d9b97cb3f5a09ce370f122f64bba5e18c8d3622f41e38ab42ce67005cd98793d",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/watersports/campus-1.jpeg",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/02.jpg",
+      "摘要": "f8cd86332a0b706c32f8ca73b9ad2e648359656c53b2cb414f8a24a654eb086f",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/watersports/campus-2.jpeg",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/03.jpg",
+      "摘要": "ae35142a4ba08b81d4253a8d3e8afd109d504b278b6e51a115b91d6a03fda0e4",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/watersports/valley-14.png",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/04.png",
+      "摘要": "875b2d20f0f666b05df0f6da5e2cec8532bf6d2d2105fb3825f74ac39b845b9c",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "data/survey/watersports/valley-15.png",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/05.png",
+      "摘要": "0e4278ef2890f737fc9081fc64b60f36054f9a61f1f3b2cceb2e447ec0ddc29b",
+      "方式": "保留同内容原件"
+    },
+    {
+      "原路径": "not-code/siming-scenes.png",
+      "现路径": "not-code/resources/校园地图/游戏场景规划.png",
+      "摘要": "9e42064f656c1a748474866e49e05ed94deab1a5c9ad455b517909c0f83d47d8",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/alternate_images/厦门大学海韵园二期/haiyun-phase-two.jpg",
+      "现路径": "not-code/resources/补充影像/厦门大学海韵园二期/haiyun-phase-two.jpg",
+      "摘要": "1101b9b3b0389f9d03247e52772b639f86a4b9cca5c1b0e48db001eb2aa2abc3",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/alternate_images/厦门软件园一期/gate-earlier.jpg",
+      "现路径": "not-code/resources/补充影像/厦门软件园一期/gate-earlier.jpg",
+      "摘要": "5dbb1630022cedc5acc874f863d2137090d510ed379808ed063431a48cac60dd",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/alternate_images/思源谷 · 水上训练基地/boatshed.gif",
+      "现路径": "not-code/resources/补充影像/思源谷 · 水上训练基地/boatshed.gif",
+      "摘要": "07ec95c08df90eb6484a1be35b80987527cc03f8125dfaa31d9f23df24fa8e3a",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/alternate_images/思源谷 · 水上训练基地/dock-from-water.gif",
+      "现路径": "not-code/resources/补充影像/思源谷 · 水上训练基地/dock-from-water.gif",
+      "摘要": "a02e167bec5b6ed3a7eefed826f8892b6406fe01502e3f3536644df8e6a3c68a",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/alternate_images/海韵园正门/01.png",
+      "现路径": "not-code/resources/补充影像/海韵园正门/01.png",
+      "摘要": "baac1d8eda79ef211886fc95e3d25f496fdb6e581826f75347207259dc0db5ce",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/alternate_images/海韵园正门/02.jpg",
+      "现路径": "not-code/resources/补充影像/海韵园正门/02.jpg",
+      "摘要": "a1bfda393d75bf0fc66fae1a3b7da2b5ad2cc3442d22330bc021dac00c2dbcd7",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/alternate_images/海韵园正门/03.jpg",
+      "现路径": "not-code/resources/补充影像/海韵园正门/03.jpg",
+      "摘要": "f11976637a847ba4d629de664bca528dcafc33b0142d0c603d8c60e98d4a4e04",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/alternate_images/海韵园正门/04.jpg",
+      "现路径": "not-code/resources/补充影像/海韵园正门/04.jpg",
+      "摘要": "18c5810ab825a8b8436598adc363c7d5ae0c2c68d7acdd0807c09660440b5292",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/alternate_images/艺术学院/lower-entry.jpg",
+      "现路径": "not-code/resources/补充影像/艺术学院/lower-entry.jpg",
+      "摘要": "cd0d1acf8d87f58e43f988b868f2a52c7fe325f85174fe2d95b9f5784aeb597b",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/alternate_images/陈嘉庚铜像/09.jpg",
+      "现路径": "not-code/resources/补充影像/陈嘉庚铜像/09.jpg",
+      "摘要": "a446a510d29bb9ecf209a41564c46f67a9cbd9fdd68e7728fb5ac669f405751d",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/alternate_images/陈嘉庚铜像/10.jpg",
+      "现路径": "not-code/resources/补充影像/陈嘉庚铜像/10.jpg",
+      "摘要": "c26f3fb66bd45d982d83452b871accacd6b65d5666c1c4adcb62affde2f4baf1",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/historical_images/陈嘉庚铜像/01.jpg",
+      "现路径": "not-code/resources/历史影像/陈嘉庚铜像/01.jpg",
+      "摘要": "5f1197dc838ef2be71802e05e7b8d07370fa43e0dcd5185c6907b1139b2c4750",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/historical_images/陈嘉庚铜像/02.jpg",
+      "现路径": "not-code/resources/历史影像/陈嘉庚铜像/02.jpg",
+      "摘要": "6c5d08bc1d7a73060a43946513dedd49a5c4528e42ee9ada02f2c9765bb5215b",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/maps/厦大南门/south-overhead.jpg",
+      "现路径": "not-code/resources/校园地图/厦大南门/south-overhead.jpg",
+      "摘要": "77b70262fe4cdd3798540b2cdc6638d112e195fdac86892d696db542f578d888",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/maps/厦门软件园一期/boundary.png",
+      "现路径": "not-code/resources/校园地图/厦门软件园一期/boundary.png",
+      "摘要": "da40f40495a8e5793bdb8ad1576a7564b53d3dbbb195dc76149b1125ae4713f8",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/maps/大学路校门/daxue-overhead.jpg",
+      "现路径": "not-code/resources/校园地图/大学路校门/daxue-overhead.jpg",
+      "摘要": "363731f20333cc8951c3949d0872d4bbf9b78d1672b8eebb71159960991a025e",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/maps/思明校区官方地图.png",
+      "现路径": "not-code/resources/校园地图/思明校区官方地图.png",
+      "摘要": "4e15008b5a8924047e2ea8e141c3d67294a1777af52031b14206a62d1e32f433",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/maps/海滨校门/haibin-overhead.jpg",
+      "现路径": "not-code/resources/校园地图/海滨校门/haibin-overhead.jpg",
+      "摘要": "ed0453379c32c82770c47d1c76829a53c5a98e25609b9dd133777b2c1a9b1dd4",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/maps/海韵园东侧主门/haiyun-entrance-guide.jpg",
+      "现路径": "not-code/resources/校园地图/海韵园东侧主门/haiyun-entrance-guide.jpg",
+      "摘要": "46db9a297d4cbe41162d75cc31c9cee6d93b95e63ac6b83d752b4d3a19d98c8b",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/maps/海韵园东侧主门/haiyun-overhead.jpg",
+      "现路径": "not-code/resources/校园地图/海韵园东侧主门/haiyun-overhead.jpg",
+      "摘要": "0ab4d83f58b1b06306a731eb66a0fd152cbd5341c84191f4ddee78430a598fc5",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/maps/游戏场景规划.png",
+      "现路径": "not-code/resources/校园地图/游戏场景规划.png",
+      "摘要": "9e42064f656c1a748474866e49e05ed94deab1a5c9ad455b517909c0f83d47d8",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/unverified_images/体育场馆待核名/03.jpg",
+      "现路径": "not-code/resources/待核影像/体育场馆待核名/03.jpg",
+      "摘要": "9910f5c0bd73614bf7a83bdb3e0a7633f5b180806a1136d49cc0a4613437d1ff",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/三家村广场/01.jpg",
+      "现路径": "not-code/resources/实景照片/三家村广场/01.jpg",
+      "摘要": "8f7ecaf1ac0a61a0258cce7112f6a23343a17386e9b5569103d33badfff40e04",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/三家村广场/02.png",
+      "现路径": "not-code/resources/实景照片/三家村广场/02.png",
+      "摘要": "08e741b58f677833949eb5d40bf66e98ddff19735c7463efc6aab83130516bbc",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/三家村广场/03.jpg",
+      "现路径": "not-code/resources/实景照片/三家村广场/03.jpg",
+      "摘要": "39011d83c02f254a68a1d460fb73c2832cebb8431d8b3bdc7f1d6877666fc9e6",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/三家村广场/04.png",
+      "现路径": "not-code/resources/实景照片/三家村广场/04.png",
+      "摘要": "ff348264ec0c46d2fdcacf0ff105559dea9467dc404c8270593d8b01ff8fa076",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/上弦场/01.jpg",
+      "现路径": "not-code/resources/实景照片/上弦场/01.jpg",
+      "摘要": "d4822fa28dc2db9cf9a6b820738351443696cd1b4dbf3ef85b80846e1805a8cf",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/上弦场/02.jpg",
+      "现路径": "not-code/resources/实景照片/上弦场/02.jpg",
+      "摘要": "8f4599d4093c21364139a0e39712f45f98dd13d7d33a75a5d58b7256fa1d29ac",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/上弦场/03.webp",
+      "现路径": "not-code/resources/实景照片/上弦场/03.webp",
+      "摘要": "33cc5da5a18e7a9674bf9ec038a9d0a6d5489ac60512bff28de6c2915d64b69c",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/世茂双子塔/01.jpg",
+      "现路径": "not-code/resources/实景照片/世茂双子塔/01.jpg",
+      "摘要": "cf5871b3d1fd0fa7f4364f970a17d5bba94ebe696d40ecce9907a3b4bc7dd201",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/世茂双子塔/02.jpg",
+      "现路径": "not-code/resources/实景照片/世茂双子塔/02.jpg",
+      "摘要": "a072048f7ea639ac119ebc92e218c07feffdb1dc146f2bae11298f25de6e384a",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/世茂双子塔/03.jpg",
+      "现路径": "not-code/resources/实景照片/世茂双子塔/03.jpg",
+      "摘要": "abb1d8204788d02f6206f7ccb3a4340834ff73a0c8bfb362463a9a883c3d3c6b",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/世茂双子塔/04.jpg",
+      "现路径": "not-code/resources/实景照片/世茂双子塔/04.jpg",
+      "摘要": "90f968f76797158d0568b85807fa4f479ce71b19fdc6413575b8d646b0c58e2b",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/世茂双子塔/05.jpg",
+      "现路径": "not-code/resources/实景照片/世茂双子塔/05.jpg",
+      "摘要": "eb3dea4e76621d9d4cbe16390726be60cf006084531b494813f6471f70c0a75b",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/东区校门/01.jpg",
+      "现路径": "not-code/resources/实景照片/东区校门/01.jpg",
+      "摘要": "953f81d33ccbaa5ea282cd6d00391e42fc8bfa1d70242c679837b83e7f757a11",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/东区校门/02.jpg",
+      "现路径": "not-code/resources/实景照片/东区校门/02.jpg",
+      "摘要": "08d1d6ab744279743da50b7a1439fa09c2b17771c576b7e09423660a68b5b7ee",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/东区校门/03.jpg",
+      "现路径": "not-code/resources/实景照片/东区校门/03.jpg",
+      "摘要": "8ce67b9e65cfc1ee1156ae8445b36296bb69c8e5b6bcf416290e4221bf9923fa",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/东区校门/04.jpg",
+      "现路径": "not-code/resources/实景照片/东区校门/04.jpg",
+      "摘要": "7a97f2959e8c74d26762884ff732d7963baa81a7393209fa91fc2a6d15a84bac",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/东区校门/05.jpg",
+      "现路径": "not-code/resources/实景照片/东区校门/05.jpg",
+      "摘要": "23cab39713dab2770c8cb8a0ed9541f048fcc9c234768d3e49e7cfb89e13df70",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/五老峰/01.jpg",
+      "现路径": "not-code/resources/实景照片/五老峰/01.jpg",
+      "摘要": "248e9f3a2587190564d90d37f01d911488f27f58bcc7c8a53c5943602a4f7cfa",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/五老峰/02.jpg",
+      "现路径": "not-code/resources/实景照片/五老峰/02.jpg",
+      "摘要": "436796e60d18b35c79b00c2fef81788654ab7cd27ec967881da45da1bbafc68c",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/五老峰/03.jpg",
+      "现路径": "not-code/resources/实景照片/五老峰/03.jpg",
+      "摘要": "9ab1210acded3490f3ebdb72c968b8c089afb0af1b9412e7682ffa5fa8e954c5",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/五老峰/04.jpg",
+      "现路径": "not-code/resources/实景照片/五老峰/04.jpg",
+      "摘要": "56f22acbe717873ca1e3d92db31a2e004456a682969282600ce331121a96f87b",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/五老峰后门/01.jpg",
+      "现路径": "not-code/resources/实景照片/五老峰后门/01.jpg",
+      "摘要": "4ee1926645e9f60e8ab76292ce2655f68a02ffe92068bc21f87b5209fc288503",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/凌云隧道/01.jpg",
+      "现路径": "not-code/resources/实景照片/凌云隧道/01.jpg",
+      "摘要": "8f01fff2d87dc0593c89acb7706b546e59de24049a119e2b60757eaafbfd2569",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/凌云隧道/02.jpg",
+      "现路径": "not-code/resources/实景照片/凌云隧道/02.jpg",
+      "摘要": "4ad9ff829f3f95b38d1e9d60031fc7ef03c302ada3cf31fe6171f4dbb8519a06",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/凌云隧道/03.jpg",
+      "现路径": "not-code/resources/实景照片/凌云隧道/03.jpg",
+      "摘要": "e6111b237a9e6eb8cdc6672ef6d594b58b879c259aa2c31d2c867230354adc7a",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/勤业餐厅/01.png",
+      "现路径": "not-code/resources/实景照片/勤业餐厅/01.png",
+      "摘要": "fd709b3b484a59c0876bafcd58fec927f74cea6de30ad2d14203c6827da22146",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/勤业餐厅/02.png",
+      "现路径": "not-code/resources/实景照片/勤业餐厅/02.png",
+      "摘要": "cd034f9b2a56ccaf599e5a91892e0bea12214a1961efeec7548f8e95079d51f3",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/勤业餐厅/03.jpg",
+      "现路径": "not-code/resources/实景照片/勤业餐厅/03.jpg",
+      "摘要": "43161a066148f94017c2b87579885cd79336dfaef6d9d1e8f7cce9bd4581dd72",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/勤业餐厅/04.png",
+      "现路径": "not-code/resources/实景照片/勤业餐厅/04.png",
+      "摘要": "0d4dc9a1c5473d5a74000395784cc71e0cc08db65f2a56ceea5f3b977c5fab5c",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/南普陀寺/01.jpg",
+      "现路径": "not-code/resources/实景照片/南普陀寺/01.jpg",
+      "摘要": "164f54adff886e2a0c2d810eddd8a6d320de136db00d1f7d6db30268a972632d",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/南普陀寺/02.jpg",
+      "现路径": "not-code/resources/实景照片/南普陀寺/02.jpg",
+      "摘要": "55dce13ec3324a0b39a12160ea090be0c5d9bc4105834823892767e93daee9dc",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/南普陀寺/03.jpg",
+      "现路径": "not-code/resources/实景照片/南普陀寺/03.jpg",
+      "摘要": "77873ead27875a5c8e35885e4422a3d847d00aff81c48b91d7be842bade9b14d",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/南普陀寺/04.jpg",
+      "现路径": "not-code/resources/实景照片/南普陀寺/04.jpg",
+      "摘要": "810aa48b56e420ce8a3e39722e85abf5499a7918df4760323b02a2a20b68210c",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/厦大南门/01.png",
+      "现路径": "not-code/resources/实景照片/厦大南门/01.png",
+      "摘要": "418ecf4a911ab4296a71a1a0a0c49b81750503bcaa42f188905b71181468df5a",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/厦大南门/02.png",
+      "现路径": "not-code/resources/实景照片/厦大南门/02.png",
+      "摘要": "add86ce6126cfc48d250c1c29951ed602284b34e487cc221f83555e119155238",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/厦大南门/03.jpg",
+      "现路径": "not-code/resources/实景照片/厦大南门/03.jpg",
+      "摘要": "a9baa06d6c9b4c88348933e6ba20c293a7d4bab08c7dc732912c85e4c34095c9",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/厦门软件园一期/01.jpg",
+      "现路径": "not-code/resources/实景照片/厦门软件园一期/01.jpg",
+      "摘要": "6cb1e8df1d0cd5048077cfed498beb75860e0683b5df3d5c538ca8c0255db2c9",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/厦门软件园一期/02.jpg",
+      "现路径": "not-code/resources/实景照片/厦门软件园一期/02.jpg",
+      "摘要": "6d19e6559a036784fdd50caa3c5d554c380107afa5b198e2a7d00e967cd50941",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/厦门软件园一期/03.png",
+      "现路径": "not-code/resources/实景照片/厦门软件园一期/03.png",
+      "摘要": "c3c5d815d76c1f0a02bf406681b36dab05c05c9d70205e4a3f4f75e61b3b2731",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/厦门软件园一期/04.jpg",
+      "现路径": "not-code/resources/实景照片/厦门软件园一期/04.jpg",
+      "摘要": "51e2df5e15e0e909c8fcf83ae84cfc3ded45a33216100bf0c1ef64a329da22c1",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/大南校门公交场站/01.jpg",
+      "现路径": "not-code/resources/实景照片/大南校门公交场站/01.jpg",
+      "摘要": "8a3bdb7083df29ce2a0f997aa29d4b96314315db7861d4fbcb73bf2614d5fe57",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/大南校门公交场站/02.jpg",
+      "现路径": "not-code/resources/实景照片/大南校门公交场站/02.jpg",
+      "摘要": "25960cbcd19fe66571025e8d767410937b05ac3013207ce882a23ebc5f6f3d1e",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/大南校门公交场站/03.webp",
+      "现路径": "not-code/resources/实景照片/大南校门公交场站/03.webp",
+      "摘要": "1852dd95782b9c3a2ff40515f21c8c25ce2e035133330f72b5c3a2681bd65663",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/大南校门公交场站/04.webp",
+      "现路径": "not-code/resources/实景照片/大南校门公交场站/04.webp",
+      "摘要": "5779db2eb3ae32f5dbd80050b986778ecdadaf4be9d36131e04c064121feaec5",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/大南校门公交场站/05.jpg",
+      "现路径": "not-code/resources/实景照片/大南校门公交场站/05.jpg",
+      "摘要": "3daf2ebf48ca9cfd3c4e2fc93c923acdc7808ca3055d2dd6746610b5b903963b",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/大南校门公交场站/06.jpg",
+      "现路径": "not-code/resources/实景照片/大南校门公交场站/06.jpg",
+      "摘要": "13f739c07318317b2845515d65b4ddc3646855f4762c4400890c9ee9b388f586",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/大学路校门/01.jpg",
+      "现路径": "not-code/resources/实景照片/大学路校门/01.jpg",
+      "摘要": "ecce7bcde52f3fa1b396bcedbe4f59ee311940294692cab92130ca41541c2eef",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/建南大会堂/04.jpg",
+      "现路径": "not-code/resources/实景照片/建南大会堂/04.jpg",
+      "摘要": "1302ad8e2adfe3a2e279722bcb8e3e7839b134b48c341eb1f55429320978134c",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/建筑与土木工程学院 · 曾呈奎楼/01.jpg",
+      "现路径": "not-code/resources/实景照片/建筑与土木工程学院 · 曾呈奎楼/01.jpg",
+      "摘要": "734fe94e7dc81e10608ff638e72cc6f801c79ff001c632e9b128682733705920",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/建筑与土木工程学院 · 曾呈奎楼/02.png",
+      "现路径": "not-code/resources/实景照片/建筑与土木工程学院 · 曾呈奎楼/02.png",
+      "摘要": "b8ecab027cbd333f179f8eb0c29a0db54f128ac44607053c83d7587358a1cdd4",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/建筑与土木工程学院 · 曾呈奎楼/03.png",
+      "现路径": "not-code/resources/实景照片/建筑与土木工程学院 · 曾呈奎楼/03.png",
+      "摘要": "f503ff2b216f5ff0c8af769bbb874269cff7b50c519590ea84b76b4892c8ecbe",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/建筑与土木工程学院 · 曾呈奎楼/04.jpg",
+      "现路径": "not-code/resources/实景照片/建筑与土木工程学院 · 曾呈奎楼/04.jpg",
+      "摘要": "5066ba6a8cb9edf4d8714826930bd73d6a75799030f26d93123654cde9838b2c",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/建筑与土木工程学院 · 曾呈奎楼/05.jpg",
+      "现路径": "not-code/resources/实景照片/建筑与土木工程学院 · 曾呈奎楼/05.jpg",
+      "摘要": "757dd76f98344f2ce4ff0e6143f40ea3d2341bfaf9a4103a9eb403316fd17f6a",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/建筑与土木工程学院 · 曾呈奎楼/06.jpg",
+      "现路径": "not-code/resources/实景照片/建筑与土木工程学院 · 曾呈奎楼/06.jpg",
+      "摘要": "96e7c0416479f54fde907257d22545f1473ac99668133b8b75d45fce295fb0b7",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/思源谷 · 水上训练基地/01.jpg",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/01.jpg",
+      "摘要": "d9b97cb3f5a09ce370f122f64bba5e18c8d3622f41e38ab42ce67005cd98793d",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/思源谷 · 水上训练基地/02.jpg",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/02.jpg",
+      "摘要": "f8cd86332a0b706c32f8ca73b9ad2e648359656c53b2cb414f8a24a654eb086f",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/思源谷 · 水上训练基地/03.jpg",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/03.jpg",
+      "摘要": "ae35142a4ba08b81d4253a8d3e8afd109d504b278b6e51a115b91d6a03fda0e4",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/思源谷 · 水上训练基地/04.png",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/04.png",
+      "摘要": "875b2d20f0f666b05df0f6da5e2cec8532bf6d2d2105fb3825f74ac39b845b9c",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/思源谷 · 水上训练基地/05.png",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/05.png",
+      "摘要": "0e4278ef2890f737fc9081fc64b60f36054f9a61f1f3b2cceb2e447ec0ddc29b",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/思源谷 · 水上训练基地/06.jpg",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/06.jpg",
+      "摘要": "7e2ab0f8c0b980c1941cb86f99847cf383fe49f3e354fbcec069cf52d1f7bc38",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/思源谷 · 水上训练基地/07.jpg",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/07.jpg",
+      "摘要": "b6e36a3513b8933dfc41ba5baac4151c9af8b6d08b483c8fc279b554635daa65",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/思源谷 · 水上训练基地/08.jpg",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/08.jpg",
+      "摘要": "f667e6914fe4b4efbdb022be2e4ea20415fe03cf0263179bd5c505cf05c4fbe4",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/思源谷 · 水上训练基地/09.webp",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/09.webp",
+      "摘要": "569cdddb8d09c31cd494a71e02c9a90eaaf5d4d1ff53a973aba7c419dc7cc2d2",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/思源谷 · 水上训练基地/10.jpg",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/10.jpg",
+      "摘要": "9ddd1d55ca5cda6a200af59cf994777e25163096b6077a2e4a7111f51f113b78",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/思源谷 · 水上训练基地/11.jpg",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/11.jpg",
+      "摘要": "bb14389fa237d051310b96b6e1fdddaf6b9f4e26d672851a997489eafcb6937f",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/思源谷 · 水上训练基地/12.jpg",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/12.jpg",
+      "摘要": "a233bc40cd58159a0a9e673c8d98b9fb69edb090043971d3d576a7bf613d1937",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/思源谷 · 水上训练基地/13.png",
+      "现路径": "not-code/resources/实景照片/思源谷 · 水上训练基地/13.png",
+      "摘要": "7ca9aadeeab87c5cb643ca6626440a7eeee2c5ce34e6c370882c8cddf0bc4c0e",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/情人谷（思源谷）/01.png",
+      "现路径": "not-code/resources/实景照片/情人谷（思源谷）/01.png",
+      "摘要": "992fff84849c825114e40ce564d4eff762c8d504d3639a1845391000f33ea41a",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/情人谷（思源谷）/02.png",
+      "现路径": "not-code/resources/实景照片/情人谷（思源谷）/02.png",
+      "摘要": "07ed5142d620ea4f2d173f7d8eafd1b4cc8c72cc186ef7b73192ac288e08fe1c",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/情人谷（思源谷）/03.png",
+      "现路径": "not-code/resources/实景照片/情人谷（思源谷）/03.png",
+      "摘要": "81b7b3281817c99a8574291f34728a301074a852ea8b5a5c288daf970be3430a",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/情人谷（思源谷）/04.png",
+      "现路径": "not-code/resources/实景照片/情人谷（思源谷）/04.png",
+      "摘要": "385880fe02f4ec503105dbf8dcd3dd603d09cd4961ddbdf057ec028defc393f7",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/情人谷（思源谷）/05.png",
+      "现路径": "not-code/resources/实景照片/情人谷（思源谷）/05.png",
+      "摘要": "1e176d3c58e5d117897562130d4958c0f24496ffb1faff515a4fa5ab821b9744",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/情人谷（思源谷）/06.png",
+      "现路径": "not-code/resources/实景照片/情人谷（思源谷）/06.png",
+      "摘要": "12b113358e0b099613a6cfb857b455c9f2664f36a1fc87445fd68902992e0c92",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/情人谷（思源谷）/07.png",
+      "现路径": "not-code/resources/实景照片/情人谷（思源谷）/07.png",
+      "摘要": "9cb6933537c00e4bdd739be02250aab133fe237500a0dc55fec65a45f2dc37fa",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/情人谷（思源谷）/08.png",
+      "现路径": "not-code/resources/实景照片/情人谷（思源谷）/08.png",
+      "摘要": "590de3a050a52ceccd88fd5b688132c1e69692d35008090d6ad620b0a87dc5d9",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/法学院/03.jpg",
+      "现路径": "not-code/resources/实景照片/法学院/03.jpg",
+      "摘要": "07997307ba2e772eff5e1e3cb7c4d6f27bc449eb0994b65973292f149cc37934",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/法学院/04.jpg",
+      "现路径": "not-code/resources/实景照片/法学院/04.jpg",
+      "摘要": "d7843d3927928b2ff0fbea2a185f2e965378ed50b9a416c644cac98da284bc62",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/法学院/05.jpg",
+      "现路径": "not-code/resources/实景照片/法学院/05.jpg",
+      "摘要": "331d9ab6f1707dbc527b60f092e0e9d7e342bcd58181bed978f425a2231543f4",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海滨东区教工住宅/01.jpg",
+      "现路径": "not-code/resources/实景照片/海滨东区教工住宅/01.jpg",
+      "摘要": "9ad65592879ae873c4f67c667df6806d4085cfd3bf17fe366e20d8d23d1b6e38",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海滨东区教工住宅/02.jpg",
+      "现路径": "not-code/resources/实景照片/海滨东区教工住宅/02.jpg",
+      "摘要": "731801a756cf8e293e1c5f79ffee8628ac3825478cec6f9c3cffa4be9b64ce0e",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海滨东区教工住宅/03.jpg",
+      "现路径": "not-code/resources/实景照片/海滨东区教工住宅/03.jpg",
+      "摘要": "b1e58b7c6e0b0169b33e7156f4826c8e2dd5b8f39892d3935e0ec9b14823d8a6",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海滨东区教工住宅/04.jpg",
+      "现路径": "not-code/resources/实景照片/海滨东区教工住宅/04.jpg",
+      "摘要": "a2b722f25b9d68cd926ca8272d4d364c911b83a2e5330ccc646258a131ca9a0e",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海滨东区教工住宅/05.jpg",
+      "现路径": "not-code/resources/实景照片/海滨东区教工住宅/05.jpg",
+      "摘要": "e0bb1e92aaee68cea17ec1f34be8fdcd0322a175b225b0dc24d12fb4ef10d96e",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海滨博士后公寓/01.jpg",
+      "现路径": "not-code/resources/实景照片/海滨博士后公寓/01.jpg",
+      "摘要": "507619ca47e3bb14f73b95ff4be9a2b05ada77ed8789f1266122209aa0c59afa",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海滨博士后公寓/02.jpg",
+      "现路径": "not-code/resources/实景照片/海滨博士后公寓/02.jpg",
+      "摘要": "3abb2240255b26354fbfeadb292e34614d0d20ab48efae7892b81688d107c08d",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海滨博士后公寓/03.jpg",
+      "现路径": "not-code/resources/实景照片/海滨博士后公寓/03.jpg",
+      "摘要": "118626bd52da0309d175d522c1a2e655ab758e80007a38271c40b1c38723a48a",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海滨博士后公寓/04.jpg",
+      "现路径": "not-code/resources/实景照片/海滨博士后公寓/04.jpg",
+      "摘要": "b5ae9ccdddb1782471e662dcd9c59005909ec78e3b11d4a8f3e0df36543aece0",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海滨餐厅/01.jpg",
+      "现路径": "not-code/resources/实景照片/海滨餐厅/01.jpg",
+      "摘要": "90367be01e0388ceaefd20faf6b120333a48da06e8f684cd86685cd036941863",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海滨餐厅/02.jpg",
+      "现路径": "not-code/resources/实景照片/海滨餐厅/02.jpg",
+      "摘要": "1c7eb706cc45898a52582a6f8f1035d72e95fb34f5b971b584ba7afbb4e106ec",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海滨餐厅/03.png",
+      "现路径": "not-code/resources/实景照片/海滨餐厅/03.png",
+      "摘要": "3a4acd53ec8726410ebbc42b4b08f898502846402e7b410d155b829d0340716f",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵北区住宅门/01.jpg",
+      "现路径": "not-code/resources/实景照片/海韵北区住宅门/01.jpg",
+      "摘要": "bf1f6d2c1ac56619d1c74f4d01147f1a480754d49f1097bbd0f0c27ab80455ac",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵北区住宅门/02.jpg",
+      "现路径": "not-code/resources/实景照片/海韵北区住宅门/02.jpg",
+      "摘要": "44914bbeeef01edf433908728f29618952f5c06c64209b835ac1b52bbff30987",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵北区住宅门/03.jpg",
+      "现路径": "not-code/resources/实景照片/海韵北区住宅门/03.jpg",
+      "摘要": "76f94e245a7f792677e494abdc3d01dc0b24bbbb161a9341ceaf9626a0909aa8",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵北区住宅门/04.jpg",
+      "现路径": "not-code/resources/实景照片/海韵北区住宅门/04.jpg",
+      "摘要": "39804963ee7c7c327c55468817152dd1cf2364cc9a2a5b5f5a7b5f0c9b47bdb1",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵北区住宅门/05.jpg",
+      "现路径": "not-code/resources/实景照片/海韵北区住宅门/05.jpg",
+      "摘要": "3d7e246db5f00052ff6c4055e96db99eaf54ca76f197a93dba3445537f53f88d",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵北区住宅门/06.jpg",
+      "现路径": "not-code/resources/实景照片/海韵北区住宅门/06.jpg",
+      "摘要": "4a4c182e200edb4f01a54b95c401e8b00e17f8866000f75276c472daf6a77c54",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵北区教工住宅/04.jpg",
+      "现路径": "not-code/resources/实景照片/海韵北区教工住宅/04.jpg",
+      "摘要": "d9509a5ac8f0b22bd6050653091cb138d8af70fc1e1d016e2ae9d60df93e96b0",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵北区教工住宅/05.jpg",
+      "现路径": "not-code/resources/实景照片/海韵北区教工住宅/05.jpg",
+      "摘要": "dc43cc61066ad154fc143b510e3df8753c15a66a6d978f21f1179e7ab169e1e5",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵园一期教学与实验楼群/05.jpg",
+      "现路径": "not-code/resources/实景照片/海韵园一期教学与实验楼群/05.jpg",
+      "摘要": "70f262fefe62d4dbea2f3f2b5582467cf2e39a7b1d460855eed28c684a4905f1",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵园一期教学与实验楼群/06.jpg",
+      "现路径": "not-code/resources/实景照片/海韵园一期教学与实验楼群/06.jpg",
+      "摘要": "cf4b28b89f16debceae8bc84715e678cb55e15ec789638d13f2c2b753a9a89ed",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵学生公寓主入口/01.jpg",
+      "现路径": "not-code/resources/实景照片/海韵学生公寓主入口/01.jpg",
+      "摘要": "75648912154818e282966c89a4e0fb99d552c7adb28d4a68fde8c89edc931405",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵学生公寓入口与生活区/01.jpg",
+      "现路径": "not-code/resources/实景照片/海韵学生公寓入口与生活区/01.jpg",
+      "摘要": "ed69cc4f4e722b5cd6898b6e7e5bef599f2f96a2a40bc9d4c087194430ef6f8f",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵学生公寓入口与生活区/02.jpg",
+      "现路径": "not-code/resources/实景照片/海韵学生公寓入口与生活区/02.jpg",
+      "摘要": "f44525eaeb8309da44874ad8d3b2caeb0f7f3319b109951094e07db1364a9de6",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵学生公寓入口与生活区/03.jpg",
+      "现路径": "not-code/resources/实景照片/海韵学生公寓入口与生活区/03.jpg",
+      "摘要": "dacab3fe831d2e6ba0e8abe6e682439d90b444866e1449e972103e8762fbe5e9",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵学生公寓入口与生活区/04.jpg",
+      "现路径": "not-code/resources/实景照片/海韵学生公寓入口与生活区/04.jpg",
+      "摘要": "93791754aa590c280bc85d710239ab51ab9388535c8d361d3c1a519e529c8213",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵学生公寓图书馆/01.jpg",
+      "现路径": "not-code/resources/实景照片/海韵学生公寓图书馆/01.jpg",
+      "摘要": "9e33625d0e78b4a72a4327dae648018f5226fcff3193eb7d378d1e5d6ab17d9d",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵学生公寓图书馆/02.jpg",
+      "现路径": "not-code/resources/实景照片/海韵学生公寓图书馆/02.jpg",
+      "摘要": "a5317e992d47d810315f9bf720bed5c893c96f25da662ac701160a2fc5b427bd",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵学生公寓图书馆/03.jpg",
+      "现路径": "not-code/resources/实景照片/海韵学生公寓图书馆/03.jpg",
+      "摘要": "3f50205a924892019ecda888d969cbfc20e1cff19583b8ae086897b6421512ec",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵学生公寓图书馆/04.webp",
+      "现路径": "not-code/resources/实景照片/海韵学生公寓图书馆/04.webp",
+      "摘要": "dd1ce304cabde280328fed3c459039e0ba2340e1681830949ff6a05b2c630f6e",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵学生公寓西门/01.jpg",
+      "现路径": "not-code/resources/实景照片/海韵学生公寓西门/01.jpg",
+      "摘要": "044368df4b5fb749f37dededc5bf86db66a92618fb8ec32d074ea42bf3fa620b",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵学生公寓餐厅/01.png",
+      "现路径": "not-code/resources/实景照片/海韵学生公寓餐厅/01.png",
+      "摘要": "20f4ca5307ce206b922caedbbf9adeec2813a027c7839f21c46823ded88f1c8c",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵学生公寓餐厅/02.jpg",
+      "现路径": "not-code/resources/实景照片/海韵学生公寓餐厅/02.jpg",
+      "摘要": "f83e49bbef82ff8f748219a6af86b18e4f42d83449fea7c02f8850fc581d6c45",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵学生公寓餐厅/03.png",
+      "现路径": "not-code/resources/实景照片/海韵学生公寓餐厅/03.png",
+      "摘要": "f82748b9cb8f7e4a50a5ea33a5fb0e9c4a2566e046af0aa53c43a878ba09a2b4",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵学生公寓餐厅/04.png",
+      "现路径": "not-code/resources/实景照片/海韵学生公寓餐厅/04.png",
+      "摘要": "a0a636097936506ce6f57358130617433e681ee3b87b46ff7eeb6881b6607095",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/海韵学生公寓餐厅/05.jpg",
+      "现路径": "not-code/resources/实景照片/海韵学生公寓餐厅/05.jpg",
+      "摘要": "e579b023094d2cc6270e850f6bf47e383879fd1a1f09f69396d1754d8379d9c3",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/演武场/01.jpg",
+      "现路径": "not-code/resources/实景照片/演武场/01.jpg",
+      "摘要": "601b947061413bb65a550c21b4a206b001e31fadc886916dcd9b3287c2cd744d",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/演武场/02.jpg",
+      "现路径": "not-code/resources/实景照片/演武场/02.jpg",
+      "摘要": "53ab4037e847f616136a005faef2f78520928cfc7f3662b212b4b6bba0d79465",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/演武场/03.jpg",
+      "现路径": "not-code/resources/实景照片/演武场/03.jpg",
+      "摘要": "966f7b2db365741881eb71951da4446afa81829d4135d88a4e0decb03852ecf9",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/演武场/04.jpg",
+      "现路径": "not-code/resources/实景照片/演武场/04.jpg",
+      "摘要": "cfa6d01eac7d657a8b8fdd24736bb32261c066afb08d146b945e5cfb669c14ff",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/演武场/05.jpg",
+      "现路径": "not-code/resources/实景照片/演武场/05.jpg",
+      "摘要": "ebe2658bb53c76417ea97c78a5c896ccd2c3d5a24e9497ab523b416ad30ec55a",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/演武大桥/01.jpg",
+      "现路径": "not-code/resources/实景照片/演武大桥/01.jpg",
+      "摘要": "b6291d18bd3b1c1a8dade91afcdb670f5d6d24689f71cda823295bb67a165b4a",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/演武大桥/02.jpg",
+      "现路径": "not-code/resources/实景照片/演武大桥/02.jpg",
+      "摘要": "a993702446cf266078d16af1507d4751a27a883f56392d4de885a9b2737e877d",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/演武大桥/03.jpg",
+      "现路径": "not-code/resources/实景照片/演武大桥/03.jpg",
+      "摘要": "244d253824cd92b361afbb44f2495bdc771824e1cf1d623ed4d1af8adc08b548",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/演武大桥/04.jpg",
+      "现路径": "not-code/resources/实景照片/演武大桥/04.jpg",
+      "摘要": "65b7c00848453b2f564bfb4d604c476a329cf97df04451ce8ce24a0e83ffb2aa",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/环岛南路/01.jpg",
+      "现路径": "not-code/resources/实景照片/环岛南路/01.jpg",
+      "摘要": "3c0e149b1ff1ce37c0bbdc98b862b05f62b786e240dc9673e1be5a840ff07dfd",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/环岛南路/02.jpg",
+      "现路径": "not-code/resources/实景照片/环岛南路/02.jpg",
+      "摘要": "8d94aa9e2a3dcde2f5fdc3bc007a87cf8098717d2153921f2639e56905119ebb",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/环岛南路/03.jpg",
+      "现路径": "not-code/resources/实景照片/环岛南路/03.jpg",
+      "摘要": "6007c61e888b3acb2f59b307f635e25393b5c78d73d5e6ae100a0b6f27019319",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/环岛南路/04.jpg",
+      "现路径": "not-code/resources/实景照片/环岛南路/04.jpg",
+      "摘要": "88628f735ddd7bb31669f9e0875c4424d944431d6e809ddd4dd79157494df17b",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/白城天桥/01.jpg",
+      "现路径": "not-code/resources/实景照片/白城天桥/01.jpg",
+      "摘要": "55a0256bbad1126c5619bac0a95b6ccfc2e17d6120e6e64bb009f44bd5798b67",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/白城天桥/02.jpg",
+      "现路径": "not-code/resources/实景照片/白城天桥/02.jpg",
+      "摘要": "cb17aa73c1c6804567f02f92b573b1d4c67d3be3623281cb87c7bb92e3c2c41c",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/白城天桥/03.jpg",
+      "现路径": "not-code/resources/实景照片/白城天桥/03.jpg",
+      "摘要": "9ab00d7e1af7ed3c3328f9b56ef56213a95ed979634c8790a0291950403689a7",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/白城校门/01.jpg",
+      "现路径": "not-code/resources/实景照片/白城校门/01.jpg",
+      "摘要": "e4554b5a2689120d56003d4330bbe76209d785508226dff405cd01284f139dea",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/白城校门/02.jpg",
+      "现路径": "not-code/resources/实景照片/白城校门/02.jpg",
+      "摘要": "f269506c9c582a3f1ddb7fe1f5bbe60f199950fb4ac8ae50cbb78a9acc630531",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/白城校门/03.jpg",
+      "现路径": "not-code/resources/实景照片/白城校门/03.jpg",
+      "摘要": "d6a8366a7bef13e5c7fc0e4f0a98b1937f94c6fa657d07a8867e97fce71b1f12",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/白城校门/04.jpg",
+      "现路径": "not-code/resources/实景照片/白城校门/04.jpg",
+      "摘要": "f1f6f5d8a7503ab6a28e5e645f3a91e392ff1fe78b073886bfd51d85f26f86d6",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/白城校门/05.jpg",
+      "现路径": "not-code/resources/实景照片/白城校门/05.jpg",
+      "摘要": "7127de450895f3611f349e833a57c1253abca1b94d7f847ee577e5b6a83841d3",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/白城沙滩/01.jpg",
+      "现路径": "not-code/resources/实景照片/白城沙滩/01.jpg",
+      "摘要": "c181ac80c00d6d2a103e91b7de336950f6126cdcd3f832a60905731a15cfa9b6",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/白城沙滩/02.jpg",
+      "现路径": "not-code/resources/实景照片/白城沙滩/02.jpg",
+      "摘要": "3828a880e11fe1117c011e249e05d338423c48f4f6a029e16e17c1f37592b1dc",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/白城沙滩/03.jpg",
+      "现路径": "not-code/resources/实景照片/白城沙滩/03.jpg",
+      "摘要": "ce239dc3db5c55530117f32b3490030e5f73a948b48ecd8e0a3e483168c44e86",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/白城沙滩/04.jpg",
+      "现路径": "not-code/resources/实景照片/白城沙滩/04.jpg",
+      "摘要": "ba8556d4020e59022a0b6fbb2286b31ad615555d544a1c2ff140a37457bce945",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/群贤校门/01.jpg",
+      "现路径": "not-code/resources/实景照片/群贤校门/01.jpg",
+      "摘要": "44320f768014bd48f2885dcc2d2b4ace8ffe9d29f2dea003193c1e0808ab9f10",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/群贤校门/02.jpg",
+      "现路径": "not-code/resources/实景照片/群贤校门/02.jpg",
+      "摘要": "aec0f0b5035dd5214ef18e5d549f077ca56ff266ffc7cb590823f7ca8f04be51",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/群贤校门/03.jpg",
+      "现路径": "not-code/resources/实景照片/群贤校门/03.jpg",
+      "摘要": "37c49a49aa63ac88c1e1ccc8e41e11c2c589d48c85d9cc69554bd68753971c93",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/群贤校门/04.jpg",
+      "现路径": "not-code/resources/实景照片/群贤校门/04.jpg",
+      "摘要": "5a5133bf1abbc61033095f7b609b5add4fd9366549a9346e9ae6a352087bd329",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/群贤校门/05.jpg",
+      "现路径": "not-code/resources/实景照片/群贤校门/05.jpg",
+      "摘要": "f0007bc2b0def53b2e5a6fa2c48e9eb0e5aebcb03c967596edd0d7449fd125d6",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/艺术学院/05.jpg",
+      "现路径": "not-code/resources/实景照片/艺术学院/05.jpg",
+      "摘要": "53e80175043ae0d9864e77c829c215bbb9ec142cb02238216632b6a9fbd5a9b8",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/艺术学院/06.jpg",
+      "现路径": "not-code/resources/实景照片/艺术学院/06.jpg",
+      "摘要": "ffcb756d407ea1dd108787f729d4aa575f8090e91fb84a14de978e7a756f9913",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/艺术学院/07.jpg",
+      "现路径": "not-code/resources/实景照片/艺术学院/07.jpg",
+      "摘要": "51b92cd80a0409038e5490bec075648770072cfdeefdd78e4b82e265c1b9c5fb",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/艺术学院/08.png",
+      "现路径": "not-code/resources/实景照片/艺术学院/08.png",
+      "摘要": "abc3d145dde1cbf2b7584f4760751b5d9a7f3b64531e7d1d26268d3779b1a7ee",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/艺术学院/09.webp",
+      "现路径": "not-code/resources/实景照片/艺术学院/09.webp",
+      "摘要": "e4e370e0ee385bb8a1a09a5ed0f985dd253bca5d0752c9fa18ae0acf09aa9221",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/艺术学院/10.jpg",
+      "现路径": "not-code/resources/实景照片/艺术学院/10.jpg",
+      "摘要": "dcbfe2ec4eb403e05870eeabbfe3d7541d4179083ad9848320068af4a74828b2",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/艺术学院/11.jpg",
+      "现路径": "not-code/resources/实景照片/艺术学院/11.jpg",
+      "摘要": "eed7007eafc13cdb1e4285da669fcc76609ad009b94546f0b300685c1247fbe3",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/艺术学院/12.jpg",
+      "现路径": "not-code/resources/实景照片/艺术学院/12.jpg",
+      "摘要": "eb8019b13032f9761dfee8853ea90429553db3a84594da6314d1e854819a216e",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/芙蓉宿舍楼群/01.jpg",
+      "现路径": "not-code/resources/实景照片/芙蓉宿舍楼群/01.jpg",
+      "摘要": "53a4b76395bfb55d3008df8a7b6ada859bcc233c842ca5b33b50ae63a75327d4",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/芙蓉宿舍楼群/02.jpg",
+      "现路径": "not-code/resources/实景照片/芙蓉宿舍楼群/02.jpg",
+      "摘要": "d7770d85c9efe4df3bc9ae5316ddc3abbd16a2af406a772b841dff82421c9a52",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/芙蓉宿舍楼群/03.jpg",
+      "现路径": "not-code/resources/实景照片/芙蓉宿舍楼群/03.jpg",
+      "摘要": "2718cab648e474b34a4b5ffd04ebc652e982f26b94d9cb4fee84dd879dce0c00",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/芙蓉宿舍楼群/04.jpg",
+      "现路径": "not-code/resources/实景照片/芙蓉宿舍楼群/04.jpg",
+      "摘要": "d1317cde0f8240317e8f07b07026a252d26a929dc1027551ad4df9edc4fc2561",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/芙蓉宿舍楼群/05.jpg",
+      "现路径": "not-code/resources/实景照片/芙蓉宿舍楼群/05.jpg",
+      "摘要": "6b734c0e41beb824e242444bcb25c0299223bb03ca84fa98130d049fe24a8396",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/芙蓉湖与嘉庚楼群/01.jpg",
+      "现路径": "not-code/resources/实景照片/芙蓉湖与嘉庚楼群/01.jpg",
+      "摘要": "2043c44d1bd6130ab07b01752cbdef033b16aa4a46acb6b70718371bdfd52d50",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/芙蓉湖与嘉庚楼群/02.jpg",
+      "现路径": "not-code/resources/实景照片/芙蓉湖与嘉庚楼群/02.jpg",
+      "摘要": "dac974986d6423f4f6960440307a7884fef6055756accd2551734f983666e6da",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/芙蓉湖与嘉庚楼群/03.jpg",
+      "现路径": "not-code/resources/实景照片/芙蓉湖与嘉庚楼群/03.jpg",
+      "摘要": "541a864fd2f0a9709aafea745c1ec2e5f8e88ed4297c8dc3e89cf7909700a951",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/芙蓉湖与嘉庚楼群/04.jpg",
+      "现路径": "not-code/resources/实景照片/芙蓉湖与嘉庚楼群/04.jpg",
+      "摘要": "dd90c3fcfb0bc51f2b798251246fd5b233d359bfd717b0e836791cd3e8058698",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/芙蓉湖与嘉庚楼群/05.jpg",
+      "现路径": "not-code/resources/实景照片/芙蓉湖与嘉庚楼群/05.jpg",
+      "摘要": "51d90f21903b43da38fa1fac08bc167a11561610af69abb5acf3de0bdb6dd6e7",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/芙蓉隧道东口/01.jpg",
+      "现路径": "not-code/resources/实景照片/芙蓉隧道东口/01.jpg",
+      "摘要": "a9305aa652687dc8c47630c487b0b38827a8ae21145b9accf4ea3482e3924d24",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/芙蓉隧道东口/02.webp",
+      "现路径": "not-code/resources/实景照片/芙蓉隧道东口/02.webp",
+      "摘要": "2430e211969ee04b83b4f1ed6d8fe7264f1e2d196ff73eb6370aff6e130f3c95",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/芙蓉隧道东口/03.webp",
+      "现路径": "not-code/resources/实景照片/芙蓉隧道东口/03.webp",
+      "摘要": "d1ea3faf9fc85d0b50e9a413e8ff9eaf2f00e7c3baad9c0842445ca569db3d72",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/芙蓉隧道内部/01.jpg",
+      "现路径": "not-code/resources/实景照片/芙蓉隧道内部/01.jpg",
+      "摘要": "ee732b21ddacc4128070ad850a77aa3ab6e48f9311412de1ac1440ea823ae7a6",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/芙蓉隧道内部/02.jpg",
+      "现路径": "not-code/resources/实景照片/芙蓉隧道内部/02.jpg",
+      "摘要": "f3051779639c13bf7056f313ea635136abc299fb6aea17a873327f5cd8db59df",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/芙蓉隧道内部/03.jpg",
+      "现路径": "not-code/resources/实景照片/芙蓉隧道内部/03.jpg",
+      "摘要": "4ed12350a7efc723df5c9fc599b2023aea4010cf962c6825578da25251af6637",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/芙蓉隧道内部/04.jpg",
+      "现路径": "not-code/resources/实景照片/芙蓉隧道内部/04.jpg",
+      "摘要": "0704785fb0224785d917114e0a71542db6f6b227a5801437b7103458fc87f872",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/芙蓉隧道内部/05.webp",
+      "现路径": "not-code/resources/实景照片/芙蓉隧道内部/05.webp",
+      "摘要": "e292e939624b8440336be68e273b4e1149cb79bbe0424c645c5d60384ae7d3ad",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/芙蓉餐厅/01.jpg",
+      "现路径": "not-code/resources/实景照片/芙蓉餐厅/01.jpg",
+      "摘要": "330449384a3edeff5ae6478cba776fa08a507d361df4fe1d6506febf01b03673",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/芙蓉餐厅/02.jpg",
+      "现路径": "not-code/resources/实景照片/芙蓉餐厅/02.jpg",
+      "摘要": "3173724ca55ba0d9946724a3373549d3945b7c28cfeda5a9de2271a0e69f013e",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/芙蓉餐厅/03.png",
+      "现路径": "not-code/resources/实景照片/芙蓉餐厅/03.png",
+      "摘要": "f1fcaef630b8cbb26bce470e081a23ed86444f7e0552f1f1cffd53ae14508296",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/芙蓉餐厅/04.png",
+      "现路径": "not-code/resources/实景照片/芙蓉餐厅/04.png",
+      "摘要": "2591040f888d34ecf80bed2fc90ab387420c3f947a473eea67bd26f580279929",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/陈嘉庚铜像/01.jpg",
+      "现路径": "not-code/resources/实景照片/陈嘉庚铜像/01.jpg",
+      "摘要": "95a052a0865f78757f0d347fce4681cf096808f0a074d72d0477c42d02e64cd5",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/陈嘉庚铜像/02.jpg",
+      "现路径": "not-code/resources/实景照片/陈嘉庚铜像/02.jpg",
+      "摘要": "e58b09294e800c0143395cb2c8474a6547a856a496dc0a045f11ad9adc3685db",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/陈嘉庚铜像/03.jpg",
+      "现路径": "not-code/resources/实景照片/陈嘉庚铜像/03.jpg",
+      "摘要": "707776dabea5c469307aabfa95a31f2a5e6c9807c6ce7c860ea297dff483da62",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/陈嘉庚铜像/04.jpg",
+      "现路径": "not-code/resources/实景照片/陈嘉庚铜像/04.jpg",
+      "摘要": "72dde3bcfca04bef746b02c93b04b7bb08d12859177fce773e7db19ba1f1a793",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/陈嘉庚铜像/05.jpg",
+      "现路径": "not-code/resources/实景照片/陈嘉庚铜像/05.jpg",
+      "摘要": "eed07a58faf87565917390ce075261d7ec9213efc7cbb7767ed5c23a14d8b2c1",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/陈嘉庚铜像/06.jpg",
+      "现路径": "not-code/resources/实景照片/陈嘉庚铜像/06.jpg",
+      "摘要": "495f8a9064bc44bfafe041cde0845642e0d217f30fc29cc6edff8bae2a5d8993",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/陈嘉庚铜像/07.jpg",
+      "现路径": "not-code/resources/实景照片/陈嘉庚铜像/07.jpg",
+      "摘要": "e619d261bc71077f17d1c19b83837fbffe56262e2a868dc1d65a617d919e9346",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/陈嘉庚铜像/08.jpg",
+      "现路径": "not-code/resources/实景照片/陈嘉庚铜像/08.jpg",
+      "摘要": "078424bb5e00439b24cd444b2d9b841050e0ff1a70168cd1085ca5081580c01c",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/陈嘉庚铜像/09.jpg",
+      "现路径": "not-code/resources/实景照片/陈嘉庚铜像/09.jpg",
+      "摘要": "abfb11936e410bf1e29ba48b9a61b3d6e390769ed570b76a4a0cbbbe92e9ed5c",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/陈嘉庚铜像/10.jpg",
+      "现路径": "not-code/resources/实景照片/陈嘉庚铜像/10.jpg",
+      "摘要": "6549e86fa51ee96d61b308d9b623b72f81e5a323d6c44f3a8bdf42d7f86d6f1f",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/陈嘉庚铜像/11.jpg",
+      "现路径": "not-code/resources/实景照片/陈嘉庚铜像/11.jpg",
+      "摘要": "92744cfa9222293d94c288a9ff0961f1bd64a5522f683844c052689dc3b68bf0",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/陈嘉庚铜像/12.jpg",
+      "现路径": "not-code/resources/实景照片/陈嘉庚铜像/12.jpg",
+      "摘要": "61212b2b7e43f0cc31c78c750df56beed50b8c3e0daed4bf1f72adbbb3e390b3",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/陈嘉庚铜像/13.jpg",
+      "现路径": "not-code/resources/实景照片/陈嘉庚铜像/13.jpg",
+      "摘要": "c9d7aafe82458b31b665f4575d7668dbd37d36065229a631534f4b1b7148262f",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/陈嘉庚铜像/14.jpg",
+      "现路径": "not-code/resources/实景照片/陈嘉庚铜像/14.jpg",
+      "摘要": "9ed29becc45db498b1a388057f3d3f6d808f1dd0d1bc9caeea38266828824e6b",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/陈嘉庚铜像/15.jpg",
+      "现路径": "not-code/resources/实景照片/陈嘉庚铜像/15.jpg",
+      "摘要": "b3c71701137d5a60a257781fdbb26aaf0ea3140440aefe955252b1f80baee610",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/陈嘉庚铜像/16.png",
+      "现路径": "not-code/resources/实景照片/陈嘉庚铜像/16.png",
+      "摘要": "6e353b51695e1fe43162a6157324f03a40f3e70013ee36f58b542622af59d9a5",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/鲁迅广场/01.jpg",
+      "现路径": "not-code/resources/实景照片/鲁迅广场/01.jpg",
+      "摘要": "f4348419aeef7000fd77ca312a188033460860727fc8099ff36d144946032aa0",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/鲁迅广场/02.jpg",
+      "现路径": "not-code/resources/实景照片/鲁迅广场/02.jpg",
+      "摘要": "e1c9c6eb70d1a721ab23549b5db3a861ccf3d74e9ce623932b11c2d518f7a411",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/鲁迅广场/03.jpg",
+      "现路径": "not-code/resources/实景照片/鲁迅广场/03.jpg",
+      "摘要": "2833d49ee06c41526bc788b1aa6eab8470e5e7f0df67adb746b8cb748b7023dc",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/鲁迅广场/04.jpg",
+      "现路径": "not-code/resources/实景照片/鲁迅广场/04.jpg",
+      "摘要": "73cc36253ba0f1315f06a5bdb90a16bd42f073c7f977eb6def4595390fe38ad2",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/鲁迅广场/05.jpg",
+      "现路径": "not-code/resources/实景照片/鲁迅广场/05.jpg",
+      "摘要": "8be20c11233136db30d752f4a76958d8f8029a555f9314b11e7c06871eddc182",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/鲁迅广场/06.webp",
+      "现路径": "not-code/resources/实景照片/鲁迅广场/06.webp",
+      "摘要": "0ee0aeb835a6debdc566d745ffbaff84f3f868882c87b7b0f66bf93c69991f54",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/鲁迅广场/07.jpg",
+      "现路径": "not-code/resources/实景照片/鲁迅广场/07.jpg",
+      "摘要": "886e8783d74b0ea806a46602b90876931efa8aacbf2b2d1cb5484e0c0a814175",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/鲁迅广场/08.jpg",
+      "现路径": "not-code/resources/实景照片/鲁迅广场/08.jpg",
+      "摘要": "7483009fad4e227f64481f56276adfef47cf1b0076da94250bf76a4e6d16f579",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/鲁迅广场/09.webp",
+      "现路径": "not-code/resources/实景照片/鲁迅广场/09.webp",
+      "摘要": "64d6b669bd7b803e4f2e4c2fba318b719fa9676c0f026f2ccd931ac9b1db63f7",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/鲁迅广场/10.webp",
+      "现路径": "not-code/resources/实景照片/鲁迅广场/10.webp",
+      "摘要": "ef42f62355ef49b0b17a95c32a64276ccded785b976f765505d345270522f32e",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/鲁迅广场/11.webp",
+      "现路径": "not-code/resources/实景照片/鲁迅广场/11.webp",
+      "摘要": "645571bcdb50f997d0a82ed3e9d9053d7c6a71b233444df9eab6c9c5f51f2100",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/鲁迅广场/12.webp",
+      "现路径": "not-code/resources/实景照片/鲁迅广场/12.webp",
+      "摘要": "70882df7b05b615f5c9778bb5b12e94782596f990a3087956c328d8dee01621b",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/鲁迅广场/13.jpg",
+      "现路径": "not-code/resources/实景照片/鲁迅广场/13.jpg",
+      "摘要": "d19b17c7ce6b75dcea2c581526f2b02b59e94fa609de8e5e82fbee3b9de1430c",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/鲁迅广场/14.png",
+      "现路径": "not-code/resources/实景照片/鲁迅广场/14.png",
+      "摘要": "c90afc87e05cd79de4434c4909fb38be2f79da343e2fc24a08e80b9241ba62be",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/鲁迅广场/15.jpg",
+      "现路径": "not-code/resources/实景照片/鲁迅广场/15.jpg",
+      "摘要": "932bb5d3857548bcccc8e3af0cf943084453c60eace38d7f10248b4de65cfcd3",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/鲁迅广场/16.jpg",
+      "现路径": "not-code/resources/实景照片/鲁迅广场/16.jpg",
+      "摘要": "33c8565ee5117d0a5cf4dc35a9b4884a58fa01f2bde8b5290e6cb81226c939cb",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/鲁迅纪念馆/01.jpg",
+      "现路径": "not-code/resources/实景照片/鲁迅纪念馆/01.jpg",
+      "摘要": "bf0fa61b2bbbeedb753c1fdc9020933a97058c2a2c7ed572d801a32f12b9876d",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/鲁迅纪念馆/02.jpg",
+      "现路径": "not-code/resources/实景照片/鲁迅纪念馆/02.jpg",
+      "摘要": "8f7e08c52e25d68176256c11c00c8bc8eff6c379ddcb554714f65874d10d8e42",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/鲁迅纪念馆/03.jpg",
+      "现路径": "not-code/resources/实景照片/鲁迅纪念馆/03.jpg",
+      "摘要": "019044e7a62c86e95131a94d260a78d5a0bc4eaff42c140f7061e47df5b38d55",
+      "方式": "迁移"
+    },
+    {
+      "原路径": "real-world/web_images/鲁迅纪念馆/04.jpg",
+      "现路径": "not-code/resources/实景照片/鲁迅纪念馆/04.jpg",
+      "摘要": "c1571a4f197e6a214abcb186ca59f00a2060692e06faa44eb9bce0ef10650012",
+      "方式": "迁移"
+    }
+  ],
+  "保留说明": [
+    "Blender 正在引用的图片与设计参考仍按工程相对路径存放。",
+    "已归档的验收画面保留原位置与当时的导览机位，当前游戏独立重新测试。",
+    "real-world/previous.json 仅列出 37 个缺失的历史路径，原索引可从原始提交恢复。"
+  ],
+  "历史统计": {
+    "源索引、脚本、图册或说明，沿用原件": 107,
+    "历史验收及对照图独立保留，不并入现实证据": 603
+  }
+}

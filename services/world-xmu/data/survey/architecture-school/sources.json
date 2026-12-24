@@ -2,7 +2,7 @@
   "name": "厦门大学建筑与土木工程学院 · 曾呈奎楼",
   "address": "福建省厦门市思明区大学路 182 号曾呈奎楼 A 座",
   "addressSource": "https://archt.xmu.edu.cn/xygk/lxfs.htm",
-  "map": "real-world/maps/思明校区官方地图.png",
+  "map": "not-code/resources/校园地图/思明校区官方地图.png",
   "overhead": {
     "source": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer",
     "credit": "Esri, Vantor, Earthstar Geographics, and the GIS User Community",
@@ -12,7 +12,7 @@
   "usage": "只供本地建模比对。图片及视频帧再发布和商用授权未核实，不进入模型贴图或实拍图册。",
   "references": [
     {
-      "file": "hall.jpg",
+      "file": "../../../not-code/resources/实景照片/建筑与土木工程学院 · 曾呈奎楼/01.jpg",
       "published": "2019-04-17",
       "observation": "曾呈奎楼大厅，木铺地、白色走廊、浅色窗框和弧形门洞。",
       "source": "https://archt.xmu.edu.cn/info/1030/1721.htm",
@@ -20,7 +20,7 @@
       "sha256": "734fe94e7dc81e10608ff638e72cc6f801c79ff001c632e9b128682733705920"
     },
     {
-      "file": "gallery.png",
+      "file": "../../../not-code/resources/实景照片/建筑与土木工程学院 · 曾呈奎楼/02.png",
       "published": "2020-10-30",
       "observation": "中庭可见白色立柱与走廊、多道细横栏杆和连续高窗。",
       "source": "https://archt.xmu.edu.cn/info/1030/4103.htm",
@@ -28,7 +28,7 @@
       "sha256": "b8ecab027cbd333f179f8eb0c29a0db54f128ac44607053c83d7587358a1cdd4"
     },
     {
-      "file": "arch.png",
+      "file": "../../../not-code/resources/实景照片/建筑与土木工程学院 · 曾呈奎楼/03.png",
       "published": "2024-10-28",
       "observation": "大厅另一方向，左侧浅拱门洞，右侧木构小檐。",
       "source": "https://archt.xmu.edu.cn/info/1030/13693.htm",
@@ -36,7 +36,7 @@
       "sha256": "f503ff2b216f5ff0c8af769bbb874269cff7b50c519590ea84b76b4892c8ecbe"
     },
     {
-      "file": "sign.jpg",
+      "file": "../../../not-code/resources/实景照片/建筑与土木工程学院 · 曾呈奎楼/04.jpg",
       "published": "2024-05-30",
       "observation": "学院片名《筑梦基石，共筑未来》，00:27 截帧，浅色墙面上有铜色红字铭牌。",
       "source": "https://archt.xmu.edu.cn/info/1422/12303.htm",
@@ -45,7 +45,7 @@
       "sha256": "5066ba6a8cb9edf4d8714826930bd73d6a75799030f26d93123654cde9838b2c"
     },
     {
-      "file": "east.jpg",
+      "file": "../../../not-code/resources/实景照片/建筑与土木工程学院 · 曾呈奎楼/05.jpg",
       "published": "2025-07-02",
       "observation": "从东向西沿演武大桥看曾呈奎楼，东立面五层，两端山墙，白色膜顶，北侧外廊。",
       "source": "https://archt.xmu.edu.cn/info/1422/18724.htm",
@@ -54,7 +54,7 @@
       "sha256": "757dd76f98344f2ce4ff0e6143f40ea3d2341bfaf9a4103a9eb403316fd17f6a"
     },
     {
-      "file": "corner.jpg",
+      "file": "../../../not-code/resources/实景照片/建筑与土木工程学院 · 曾呈奎楼/06.jpg",
       "published": "2025-07-02",
       "observation": "斜俯视东墙和东北角，山墙圆饰、竖向白色格栅、白色斜撑、旁侧道路与车位。",
       "source": "https://archt.xmu.edu.cn/info/1422/18724.htm",

@@ -551,11 +551,11 @@
       1486350758
     ]
   },
-  "campusMap": "real-world/maps/思明校区官方地图.png",
+  "campusMap": "not-code/resources/校园地图/思明校区官方地图.png",
   "architecturalContext": [
-    "real-world/web_images/海滨东区教工住宅/04.jpg",
-    "real-world/web_images/海滨东区教工住宅/05.jpg",
-    "real-world/web_images/法学院/03.jpg"
+    "not-code/resources/实景照片/海滨东区教工住宅/04.jpg",
+    "not-code/resources/实景照片/海滨东区教工住宅/05.jpg",
+    "not-code/resources/实景照片/法学院/03.jpg"
   ],
   "sceneConstraints": [
     "artifacts/rebuild/plan.json",
@@ -773,7 +773,7 @@
         ]
       }
     ],
-    "campusMap": "real-world/maps/思明校区官方地图.png",
+    "campusMap": "not-code/resources/校园地图/思明校区官方地图.png",
     "cropPixels": [
       2978,
       1498,

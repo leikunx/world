@@ -24,9 +24,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 from photo_inventory import verify_inventory
 
 ROOT = Path(__file__).resolve().parent
-REGISTRY = (
-    ROOT.parent / "source-code/frontend-web-ux/src/pages/home/reference-views.json"
-)
+REGISTRY = ROOT / "views-20261221.json"
 OUT = ROOT.parent / "artifacts/rebuild/review"
 SIZE = (376, 274)
 TILE = (780, 320)

@@ -17,11 +17,7 @@ from photo_inventory import verify_inventory
 
 root = Path(__file__).resolve().parent
 catalog = json.loads((root / "sources.json").read_text())
-registry = json.loads(
-    (
-        root.parent / "source-code/frontend-web-ux/src/pages/home/reference-views.json"
-    ).read_text()
-)
+registry = json.loads((root / "views-20261221.json").read_bytes())
 
 
 def digest(p):

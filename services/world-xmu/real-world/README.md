@@ -11,16 +11,18 @@
 
 目标百分比是项目的写实要求。审查按画面中的具体差异给出通过或未通过，未计算每张图片的还原率。结果只适用于表内这批游戏截图。沙盘截图、Blender 正交投影、即梦 AI 生成参考图和额外的雕像面部特写均不计入图册。
 
+本图册保留 2026 年 12 月 21 日的结果。[历史机位表](views-20261221.json)取自提交 `ec6bfd55`。后续地形和建筑变化使[现行机位](../source-code/frontend-web-ux/src/pages/home/reference-views.json)与当时不同。请用[地点数据集](../test/dataset/索引.json)复测新版。
+
 ## 查看和定位
 
-保留整个 `real-world` 目录，用 Chrome 打开 [index.html](index.html)。图册从 [reviews.js](reviews.js) 和本地图片读取记录，查看来源网页时才需要联网。macOS 用户也可从仓库根目录执行以下命令。
+保留 `real-world` 与 `not-code/resources` 两个目录的相对位置，用 Chrome 打开 [index.html](index.html)。图册从 [reviews.js](reviews.js) 和本地图片读取记录，查看来源网页时才需要联网。macOS 用户也可从仓库根目录执行以下命令。
 
 ```sh
-open -a "Google Chrome" real-world/index.html
+open -a "Google Chrome" services/world-xmu/real-world/index.html
 ```
 
 - 在「场景总览」搜索场景或筛选结果。进入场景后点选机位，或按左右方向键切换。按 S 在并排对照与滑动对照之间切换，按 Esc 退出放大。
-- [实拍目录](web_images/) 有 55 处、269 张照片。[游戏截图目录](game_images/) 有 49 处、237 张截图。按场景目录和两位编号配对。例如 [王清明游泳馆 02](index.html#pool-2) 对应 `web_images/王清明游泳馆/02.webp` 和 `game_images/王清明游泳馆/02.jpg`。
+- [实拍原件](../not-code/resources/实景照片/)和 [Blender 直接引用的实拍](web_images/)共 55 处、269 张。[游戏截图目录](game_images/) 有 49 处、237 张截图。按场景目录和两位编号配对。例如 [王清明游泳馆 02](index.html#pool-2) 对应 `web_images/王清明游泳馆/02.webp` 和 `game_images/王清明游泳馆/02.jpg`。
 - 图册地址中的 `key` 是稳定索引，尾数不一定等于场景内序号。查找对应游戏机位时，以 [sources.json](sources.json) 的 `scene` 和文件编号为准。游戏运行后可使用 `/?place=海韵学生住宿楼群&angle=4` 直接取景。
 
 ## 本轮新增取景
@@ -48,10 +50,10 @@ open -a "Google Chrome" real-world/index.html
 
 以下资料独立于本次验收。
 
-- [旧图索引](previous.json) 保留 37 条早期路径。当前目录没有这些路径指向的 `previous_images` 文件。
-- [铜像史料](historical.json) 有 2 张，包含 1983 年建造中的铜像。[备选图](alternate.json) 有 6 张，[待核名图](unverified.json) 有 1 张。它们分别存放在 `historical_images`、`alternate_images` 和 `unverified_images`。
-- [本轮其他资料](survey-sources.json)共 11 份，含航片、区位与路线图、同一画面的大图、旧门架、施工记录和课堂动图，按场景存入 maps 或 alternate_images。
-- [地图目录](maps/) 保存校区示意图和游戏场景规划图，供核对布局。
+- 早期 37 条失效路径仅保存在 Git 历史中，见迁移清单。
+- [铜像史料](historical.json) 有 2 张，包含 1983 年建造中的铜像。[备选图](alternate.json) 有 6 张，[待核名图](unverified.json) 有 1 张。分别见[历史影像](../not-code/resources/历史影像/)、[补充影像](../not-code/resources/补充影像/)和[待核影像](../not-code/resources/待核影像/)。
+- [本轮其他资料](survey-sources.json)共 11 份，含航片、区位与路线图、同一画面的大图、旧门架、施工记录和课堂动图，按场景存入校园地图或补充影像。
+- [地图目录](../not-code/resources/校园地图/) 保存校区示意图和游戏场景规划图，供核对布局。
 
 ## 游戏版本与复核方法
 
@@ -61,7 +63,7 @@ open -a "Google Chrome" real-world/index.html
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | [游戏建筑模型 siming.glb](../source-code/frontend-web-ux/public/assets/siming.glb)       | `fa1a387548590d14babd5893737ce5139f3dea7ebbd319cadceca9a22f97340a` |
 | [水上训练设施 watersports.glb](../source-code/frontend-web-ux/public/assets/watersports.glb) | `5003015080517a3cd4fcfd2e1feb994d939e1dfa91c9f54d6ad443ab854479cb` |
-| [复拍后的游戏机位表](../source-code/frontend-web-ux/src/pages/home/reference-views.json) | `710282d704a44fb4fdd81518988b3f5ea024e231368512840e3495b154176c8f` |
+| [当时的游戏机位表](views-20261221.json) | `710282d704a44fb4fdd81518988b3f5ea024e231368512840e3495b154176c8f` |
 
 1. 根据照片中的建筑轮廓、透视、构图和光照估计机位。`camera` 依次记录相机 XYZ、目标 XYZ、垂直视角（度）和光照编号。坐标单位为米，三轴朝东、上、南。光照 0、1、2、3 依次为晴天、日落、夜景、阴天。
 2. [capture.mjs](capture.mjs) 在 Chrome 中等待游戏、建筑材质和雕像就绪，通过游戏摄影界面选择相同场景和机位，隐藏界面后按实拍宽高比截图。季节、天气、行人和器材等条件无法完全重现。

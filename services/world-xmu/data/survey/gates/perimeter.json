@@ -1,7 +1,7 @@
 {
   "scope": "五个片区共用十一条开放折线。主校区、海滨、教学区沿内部道路衔接。教学园接已有门廊翼墙。学生公寓与教工区在北区门内侧另有一道内部界线。未标注围墙的山地段结合地形与道路估绘。用于本场景，无地籍、权属或实际开放状态含义。",
   "units": "米，游戏 +X 向东，+Z 向南。开放折线不额外闭合。access 的 yaw 绕游戏 Y 轴，前向向量为 [sin(yaw),cos(yaw)]。",
-  "map": "real-world/maps/思明校区官方地图.png",
+  "map": "not-code/resources/校园地图/思明校区官方地图.png",
   "imagery": "location-sources.json",
   "attribution": "© OpenStreetMap contributors, https://www.openstreetmap.org/copyright (ODbL 1.0)",
   "sources": {

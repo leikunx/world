@@ -1,6 +1,6 @@
 [
   {
-    "file": "west-entrance.jpg",
+    "file": "../../../../not-code/resources/实景照片/厦门软件园一期/01.jpg",
     "scene": "厦门软件园一期",
     "kind": "实景照片",
     "page": "https://baike.baidu.com/item/%E5%8E%A6%E9%97%A8%E8%BD%AF%E4%BB%B6%E5%9B%AD%E4%B8%80%E6%9C%9F/64533412",
@@ -17,7 +17,7 @@
     "relatedSource": "https://news.qq.com/rain/a/20260117A02BCC00"
   },
   {
-    "file": "overhead-north.jpg",
+    "file": "../../../../not-code/resources/实景照片/厦门软件园一期/02.jpg",
     "scene": "厦门软件园一期",
     "kind": "实景照片",
     "page": "https://news.qq.com/rain/a/20260117A02BCC00",
@@ -33,7 +33,7 @@
     "license": "仅供本地建模比对，再发布和商用授权未核实"
   },
   {
-    "file": "front-ocean.png",
+    "file": "../../../../not-code/resources/实景照片/厦门软件园一期/03.png",
     "scene": "厦门软件园一期",
     "kind": "实景照片",
     "page": "https://www.fjdaily.com/app/content/2022-08/12/content_1557808.html",
@@ -49,7 +49,7 @@
     "license": "仅供本地建模比对，再发布和商用授权未核实"
   },
   {
-    "file": "gate-coast.jpg",
+    "file": "../../../../not-code/resources/实景照片/厦门软件园一期/04.jpg",
     "scene": "厦门软件园一期",
     "kind": "实景照片",
     "page": "https://www.sohu.com/a/963759789_121117463",
@@ -66,7 +66,7 @@
     "relatedSource": "https://t.cj.sina.com.cn/articles/view/6824573189/196c6b90502002lr5o"
   },
   {
-    "file": "boundary.png",
+    "file": "../../../../not-code/resources/校园地图/厦门软件园一期/boundary.png",
     "scene": "厦门软件园一期",
     "kind": "区位图",
     "page": "https://zhengce.qizhidao.com/lead/514163379390396121.html",
@@ -83,7 +83,7 @@
     "relatedSource": "https://www.openstreetmap.org/way/565178510"
   },
   {
-    "file": "gate-earlier.jpg",
+    "file": "../../../../not-code/resources/补充影像/厦门软件园一期/gate-earlier.jpg",
     "scene": "厦门软件园一期",
     "kind": "历史照片",
     "page": "https://www.sohu.com/a/302848117_349410",
@@ -99,7 +99,7 @@
     "license": "仅供本地建模比对，再发布和商用授权未核实"
   },
   {
-    "file": "haiyun-phase-two.jpg",
+    "file": "../../../../not-code/resources/补充影像/厦门大学海韵园二期/haiyun-phase-two.jpg",
     "scene": "厦门大学海韵园二期",
     "kind": "施工记录",
     "page": "https://news.qq.com/rain/a/20241218A02XND00?refer=cp_1009",

@@ -32,7 +32,7 @@ VITE_PORT=5396 bun run dev
 | [艺术学院临海侧与东区门](http://127.0.0.1:5396/campus.html?topic=arts-passage)         |      25–27 | 499, 8, 421    | 看南侧题字墙、斜置椭圆屋顶和东侧入口。「游戏取景」进入穿楼通道，可沿楼下走向东区门。[航片与实拍核对](../data/survey/art-orientation/README.md)记录了西院与通道净空。                                                                                                    |
 | [厦门软件园一期](http://127.0.0.1:5396/campus.html?topic=software-park)                |         40 | 1059, 17, 340  | 从海韵园向东北看对街的园区入口和两栋弧形楼。用地范围见 [OSM 565178510](https://www.openstreetmap.org/way/565178510)，楼位、层数、圆筒立面和园路按[实拍与航片](../data/survey/haiyun-software/photos/sources.json)估算。                                                 |
 | [大南校门公交场站](http://127.0.0.1:5396/campus.html?topic=danan-bus)                  |         41 | −757, 3, −540  | 从西南看大南门旁的候车亭、站牌及三辆公交车。用地和站内道路分别参考 [OSM 911425801](https://www.openstreetmap.org/way/911425801) 与 [911425804](https://www.openstreetmap.org/way/911425804)。车辆涂装和泊位按[实拍](../data/survey/danan-bus/photos/sources.json)推定。 |
-| [上弦场 · 看台阶梯](http://127.0.0.1:5396/campus.html?topic=shangxian-steps)           |         24 | −731, 4, 40    | 从东南侧斜看建南大会堂前的弧形看台。对照[实拍 02](../real-world/web_images/上弦场/02.jpg)观察中央平台、阶梯通道和座席。                                                                                                                                                 |
+| [上弦场 · 看台阶梯](http://127.0.0.1:5396/campus.html?topic=shangxian-steps)           |         24 | −731, 4, 40    | 从东南侧斜看建南大会堂前的弧形看台。对照[实拍 02](../not-code/resources/实景照片/上弦场/02.jpg)观察中央平台、阶梯通道和座席。                                                                                                                                                 |
 | [建筑与土木工程学院 · 曾呈奎楼](http://127.0.0.1:5396/campus.html?topic=zeng-chengkui) |         19 | −982, 8, 152   | [学院地址](https://archt.xmu.edu.cn/xygk/lxfs.htm)为大学路 182 号曾呈奎楼 A 座，在上弦场西南侧。对照[学院航拍](https://archt.xmu.edu.cn/info/1422/18724.htm)看东侧五层、山墙和白色膜顶。                                                                                |
 | [思源谷 · 水上训练基地](http://127.0.0.1:5396/campus.html?topic=watersports)           |         20 | 85.1, 42, −345.6 | 从水面回望东岸，艇架在左，折檐船屋在右。窄桥跨过水隙接横台，支臂从船屋一侧伸向西南。第 21、22 帧分别查看龙舟和训练水道。参见[影像与模型对照](../data/survey/watersports/recent.md)。 |
 
@@ -42,7 +42,7 @@ VITE_PORT=5396 bun run dev
 
 ### 如何核对模型
 
-- **校门与围墙**　[门位核查](../data/survey/gates/locations.json)逐项记录道闸节点、校图与照片依据。[校图](../real-world/maps/思明校区官方地图.png)能对应其中 7 个入口。东区门、海韵北区门和公寓门等位置含估算。山道闸门对应 OSM 的无名道闸，尚未确认它与五老峰后门的关系及校区归属。[围墙示意图](../data/survey/gates/perimeter.png)覆盖 5 个片区。[路线表](../data/survey/gates/perimeter.json)记录 11 条开放折线，裁出门洞和支路后，模型墙段总长约 9.63 千米。支路门禁另计。墙线不能用于地籍、权属或开放状态判断。
+- **校门与围墙**　[门位核查](../data/survey/gates/locations.json)逐项记录道闸节点、校图与照片依据。[校图](../not-code/resources/校园地图/思明校区官方地图.png)能对应其中 7 个入口。东区门、海韵北区门和公寓门等位置含估算。山道闸门对应 OSM 的无名道闸，尚未确认它与五老峰后门的关系及校区归属。[围墙示意图](../data/survey/gates/perimeter.png)覆盖 5 个片区。[路线表](../data/survey/gates/perimeter.json)记录 11 条开放折线，裁出门洞和支路后，模型墙段总长约 9.63 千米。支路门禁另计。墙线不能用于地籍、权属或开放状态判断。
 - **白城和海滨道路**　[白城高架与人行天桥净空检查](../artifacts/rebuild/baicheng-gate/README.md)记录了高架在门前向南渐移最多 12 米的处理。卫星图上的入口与模型仍有十余米偏差。海滨校门与东区门分别依道路 166300027 和 127162244 接到沿海道路。
 - **艺术学院**　根据现场方位说明、[校图](https://zs.xmu.edu.cn/zsdt/smxq.htm)和航片，将临海题字墙定位在南侧，约朝南偏东 6.3°。西院的宽台阶和连廊朝西侧停车坪。楼下通道由西向东，经挑檐下转向东区校门。[模型检查](../data/survey/art-orientation/README.md)得到穿堂最低净高 3.47 米。OSM 只提供建筑外缘，通道位置和实地高度待核。
 - **海韵园周边**　[航片核查](../data/survey/haiyun-neighbors/README.md)按教学区及北侧 14 组、西侧 26 组、南侧 62 组和软件园东侧 39 组，补绘了 141 组楼体或楼翼。互连屋面有拆分或合并，施工区和树荫下的房屋误差较大。软件园核心的 16 个建筑分组另计。可结合第 6、40、42 帧观察路口和退界。

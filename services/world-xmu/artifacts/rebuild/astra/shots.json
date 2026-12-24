@@ -2,8 +2,8 @@
   "scene": "Siming photo views",
   "blender": "4.5.18 LTS",
   "input_sha256": {
-    "real-world/sources.json": "ba82b849736abc67a0ec1bf941b69c22a8e3ec8207b09034611243d7972ed95c",
-    "source-code/frontend-web-ux/src/pages/home/reference-views.json": "710282d704a44fb4fdd81518988b3f5ea024e231368512840e3495b154176c8f",
+    "real-world/sources.json": "49c47002af69ed8c9976474116b17895aafd0e933b3f58e8d42052bb95a492c2",
+    "real-world/views-20261221.json": "710282d704a44fb4fdd81518988b3f5ea024e231368512840e3495b154176c8f",
     "artifacts/rebuild/astra/blocks.json": "a778f35ee31e7aae02fc22c86e2d96806a45f9e0a9066b0d976378d4fed3738d",
     "../../.agents/skills/city-sandbox-astra/scripts/shot_budget.py": "d18b4678341f22ee534327411bf4458a46b0399b729c8b9c6afea56c46479ef9"
   },
@@ -1886,7 +1886,7 @@
       ],
       "key": "east-5",
       "scene": "芙蓉隧道东口",
-      "file": "web_images/芙蓉隧道东口/01.jpg",
+      "file": "../not-code/resources/实景照片/芙蓉隧道东口/01.jpg",
       "width": 1280,
       "height": 855,
       "camera": [
@@ -3325,7 +3325,7 @@
       ],
       "key": "east-6",
       "scene": "芙蓉隧道东口",
-      "file": "web_images/芙蓉隧道东口/02.webp",
+      "file": "../not-code/resources/实景照片/芙蓉隧道东口/02.webp",
       "width": 750,
       "height": 563,
       "camera": [
@@ -3349,7 +3349,7 @@
       "ranked": [],
       "key": "east-7",
       "scene": "芙蓉隧道东口",
-      "file": "web_images/芙蓉隧道东口/03.webp",
+      "file": "../not-code/resources/实景照片/芙蓉隧道东口/03.webp",
       "width": 750,
       "height": 563,
       "camera": [
@@ -3430,7 +3430,7 @@
       ],
       "key": "east-8",
       "scene": "芙蓉隧道内部",
-      "file": "web_images/芙蓉隧道内部/01.jpg",
+      "file": "../not-code/resources/实景照片/芙蓉隧道内部/01.jpg",
       "width": 1280,
       "height": 855,
       "camera": [
@@ -3553,7 +3553,7 @@
       ],
       "key": "east-9",
       "scene": "芙蓉隧道内部",
-      "file": "web_images/芙蓉隧道内部/02.jpg",
+      "file": "../not-code/resources/实景照片/芙蓉隧道内部/02.jpg",
       "width": 1880,
       "height": 1253,
       "camera": [
@@ -3662,7 +3662,7 @@
       ],
       "key": "east-10",
       "scene": "芙蓉隧道内部",
-      "file": "web_images/芙蓉隧道内部/03.jpg",
+      "file": "../not-code/resources/实景照片/芙蓉隧道内部/03.jpg",
       "width": 750,
       "height": 500,
       "camera": [
@@ -3764,7 +3764,7 @@
       ],
       "key": "east-11",
       "scene": "芙蓉隧道内部",
-      "file": "web_images/芙蓉隧道内部/04.jpg",
+      "file": "../not-code/resources/实景照片/芙蓉隧道内部/04.jpg",
       "width": 1200,
       "height": 800,
       "camera": [
@@ -3831,7 +3831,7 @@
       ],
       "key": "east-12",
       "scene": "芙蓉隧道内部",
-      "file": "web_images/芙蓉隧道内部/05.webp",
+      "file": "../not-code/resources/实景照片/芙蓉隧道内部/05.webp",
       "width": 750,
       "height": 563,
       "camera": [
@@ -4145,7 +4145,7 @@
       ],
       "key": "east-17",
       "scene": "艺术学院",
-      "file": "web_images/艺术学院/05.jpg",
+      "file": "../not-code/resources/实景照片/艺术学院/05.jpg",
       "width": 690,
       "height": 518,
       "camera": [
@@ -4703,7 +4703,7 @@
       ],
       "key": "east-20",
       "scene": "法学院",
-      "file": "web_images/法学院/03.jpg",
+      "file": "../not-code/resources/实景照片/法学院/03.jpg",
       "width": 1080,
       "height": 526,
       "camera": [
@@ -4735,7 +4735,7 @@
       ],
       "key": "east-21",
       "scene": "法学院",
-      "file": "web_images/法学院/04.jpg",
+      "file": "../not-code/resources/实景照片/法学院/04.jpg",
       "width": 1706,
       "height": 1279,
       "camera": [
@@ -4767,7 +4767,7 @@
       ],
       "key": "east-22",
       "scene": "法学院",
-      "file": "web_images/法学院/05.jpg",
+      "file": "../not-code/resources/实景照片/法学院/05.jpg",
       "width": 880,
       "height": 587,
       "camera": [
@@ -4806,7 +4806,7 @@
       ],
       "key": "east-23",
       "scene": "凌云隧道",
-      "file": "web_images/凌云隧道/01.jpg",
+      "file": "../not-code/resources/实景照片/凌云隧道/01.jpg",
       "width": 1599,
       "height": 1186,
       "camera": [
@@ -4880,7 +4880,7 @@
       ],
       "key": "east-24",
       "scene": "凌云隧道",
-      "file": "web_images/凌云隧道/02.jpg",
+      "file": "../not-code/resources/实景照片/凌云隧道/02.jpg",
       "width": 1510,
       "height": 1000,
       "camera": [
@@ -5430,7 +5430,7 @@
       ],
       "key": "east-25",
       "scene": "凌云隧道",
-      "file": "web_images/凌云隧道/03.jpg",
+      "file": "../not-code/resources/实景照片/凌云隧道/03.jpg",
       "width": 1510,
       "height": 1000,
       "camera": [
@@ -5469,7 +5469,7 @@
       ],
       "key": "east-26",
       "scene": "情人谷（思源谷）",
-      "file": "web_images/情人谷（思源谷）/01.png",
+      "file": "../not-code/resources/实景照片/情人谷（思源谷）/01.png",
       "width": 623,
       "height": 467,
       "camera": [
@@ -5578,7 +5578,7 @@
       ],
       "key": "east-27",
       "scene": "情人谷（思源谷）",
-      "file": "web_images/情人谷（思源谷）/02.png",
+      "file": "../not-code/resources/实景照片/情人谷（思源谷）/02.png",
       "width": 625,
       "height": 469,
       "camera": [
@@ -5680,7 +5680,7 @@
       ],
       "key": "east-28",
       "scene": "情人谷（思源谷）",
-      "file": "web_images/情人谷（思源谷）/03.png",
+      "file": "../not-code/resources/实景照片/情人谷（思源谷）/03.png",
       "width": 800,
       "height": 600,
       "camera": [
@@ -5719,7 +5719,7 @@
       ],
       "key": "east-29",
       "scene": "情人谷（思源谷）",
-      "file": "web_images/情人谷（思源谷）/04.png",
+      "file": "../not-code/resources/实景照片/情人谷（思源谷）/04.png",
       "width": 1018,
       "height": 573,
       "camera": [
@@ -5751,7 +5751,7 @@
       ],
       "key": "east-30",
       "scene": "情人谷（思源谷）",
-      "file": "web_images/情人谷（思源谷）/05.png",
+      "file": "../not-code/resources/实景照片/情人谷（思源谷）/05.png",
       "width": 527,
       "height": 753,
       "camera": [
@@ -6560,7 +6560,7 @@
       ],
       "key": "east-31",
       "scene": "情人谷（思源谷）",
-      "file": "web_images/情人谷（思源谷）/06.png",
+      "file": "../not-code/resources/实景照片/情人谷（思源谷）/06.png",
       "width": 692,
       "height": 636,
       "camera": [
@@ -6592,7 +6592,7 @@
       ],
       "key": "east-32",
       "scene": "情人谷（思源谷）",
-      "file": "web_images/情人谷（思源谷）/07.png",
+      "file": "../not-code/resources/实景照片/情人谷（思源谷）/07.png",
       "width": 1231,
       "height": 693,
       "camera": [
@@ -6624,7 +6624,7 @@
       ],
       "key": "east-33",
       "scene": "情人谷（思源谷）",
-      "file": "web_images/情人谷（思源谷）/08.png",
+      "file": "../not-code/resources/实景照片/情人谷（思源谷）/08.png",
       "width": 1135,
       "height": 638,
       "camera": [
@@ -7503,7 +7503,7 @@
       ],
       "key": "east-34",
       "scene": "海滨东区教工住宅",
-      "file": "web_images/海滨东区教工住宅/01.jpg",
+      "file": "../not-code/resources/实景照片/海滨东区教工住宅/01.jpg",
       "width": 1200,
       "height": 900,
       "camera": [
@@ -7542,7 +7542,7 @@
       ],
       "key": "east-35",
       "scene": "海滨东区教工住宅",
-      "file": "web_images/海滨东区教工住宅/02.jpg",
+      "file": "../not-code/resources/实景照片/海滨东区教工住宅/02.jpg",
       "width": 1200,
       "height": 900,
       "camera": [
@@ -8246,7 +8246,7 @@
       ],
       "key": "east-36",
       "scene": "海滨东区教工住宅",
-      "file": "web_images/海滨东区教工住宅/03.jpg",
+      "file": "../not-code/resources/实景照片/海滨东区教工住宅/03.jpg",
       "width": 1200,
       "height": 900,
       "camera": [
@@ -8355,7 +8355,7 @@
       ],
       "key": "east-37",
       "scene": "海滨东区教工住宅",
-      "file": "web_images/海滨东区教工住宅/04.jpg",
+      "file": "../not-code/resources/实景照片/海滨东区教工住宅/04.jpg",
       "width": 696,
       "height": 522,
       "camera": [
@@ -8464,7 +8464,7 @@
       ],
       "key": "east-38",
       "scene": "海滨东区教工住宅",
-      "file": "web_images/海滨东区教工住宅/05.jpg",
+      "file": "../not-code/resources/实景照片/海滨东区教工住宅/05.jpg",
       "width": 696,
       "height": 522,
       "camera": [
@@ -8488,7 +8488,7 @@
       "ranked": [],
       "key": "haiyun-1",
       "scene": "海韵学生公寓入口与生活区",
-      "file": "web_images/海韵学生公寓入口与生活区/01.jpg",
+      "file": "../not-code/resources/实景照片/海韵学生公寓入口与生活区/01.jpg",
       "width": 690,
       "height": 460,
       "camera": [
@@ -8520,7 +8520,7 @@
       ],
       "key": "haiyun-2",
       "scene": "海韵学生公寓入口与生活区",
-      "file": "web_images/海韵学生公寓入口与生活区/02.jpg",
+      "file": "../not-code/resources/实景照片/海韵学生公寓入口与生活区/02.jpg",
       "width": 3264,
       "height": 2448,
       "camera": [
@@ -8544,7 +8544,7 @@
       "ranked": [],
       "key": "haiyun-3",
       "scene": "海韵学生公寓入口与生活区",
-      "file": "web_images/海韵学生公寓入口与生活区/03.jpg",
+      "file": "../not-code/resources/实景照片/海韵学生公寓入口与生活区/03.jpg",
       "width": 1267,
       "height": 950,
       "camera": [
@@ -9136,7 +9136,7 @@
       ],
       "key": "haiyun-4",
       "scene": "海韵学生公寓入口与生活区",
-      "file": "web_images/海韵学生公寓入口与生活区/04.jpg",
+      "file": "../not-code/resources/实景照片/海韵学生公寓入口与生活区/04.jpg",
       "width": 1267,
       "height": 950,
       "camera": [
@@ -13903,7 +13903,7 @@
       ],
       "key": "haiyun-13",
       "scene": "海韵园一期教学与实验楼群",
-      "file": "web_images/海韵园一期教学与实验楼群/05.jpg",
+      "file": "../not-code/resources/实景照片/海韵园一期教学与实验楼群/05.jpg",
       "width": 1040,
       "height": 784,
       "camera": [
@@ -14145,7 +14145,7 @@
       ],
       "key": "haiyun-14",
       "scene": "海韵园一期教学与实验楼群",
-      "file": "web_images/海韵园一期教学与实验楼群/06.jpg",
+      "file": "../not-code/resources/实景照片/海韵园一期教学与实验楼群/06.jpg",
       "width": 440,
       "height": 330,
       "camera": [
@@ -14177,7 +14177,7 @@
       ],
       "key": "haiyun-15",
       "scene": "海韵学生公寓餐厅",
-      "file": "web_images/海韵学生公寓餐厅/01.png",
+      "file": "../not-code/resources/实景照片/海韵学生公寓餐厅/01.png",
       "width": 594,
       "height": 326,
       "camera": [
@@ -14209,7 +14209,7 @@
       ],
       "key": "haiyun-16",
       "scene": "海韵学生公寓餐厅",
-      "file": "web_images/海韵学生公寓餐厅/02.jpg",
+      "file": "../not-code/resources/实景照片/海韵学生公寓餐厅/02.jpg",
       "width": 2048,
       "height": 1536,
       "camera": [
@@ -14241,7 +14241,7 @@
       ],
       "key": "haiyun-17",
       "scene": "海韵学生公寓餐厅",
-      "file": "web_images/海韵学生公寓餐厅/03.png",
+      "file": "../not-code/resources/实景照片/海韵学生公寓餐厅/03.png",
       "width": 1080,
       "height": 810,
       "camera": [
@@ -14273,7 +14273,7 @@
       ],
       "key": "haiyun-18",
       "scene": "海韵学生公寓餐厅",
-      "file": "web_images/海韵学生公寓餐厅/04.png",
+      "file": "../not-code/resources/实景照片/海韵学生公寓餐厅/04.png",
       "width": 588,
       "height": 365,
       "camera": [
@@ -14739,7 +14739,7 @@
       ],
       "key": "haiyun-19",
       "scene": "海韵学生公寓餐厅",
-      "file": "web_images/海韵学生公寓餐厅/05.jpg",
+      "file": "../not-code/resources/实景照片/海韵学生公寓餐厅/05.jpg",
       "width": 1706,
       "height": 1280,
       "camera": [
@@ -14778,7 +14778,7 @@
       ],
       "key": "haiyun-20",
       "scene": "海韵学生公寓图书馆",
-      "file": "web_images/海韵学生公寓图书馆/01.jpg",
+      "file": "../not-code/resources/实景照片/海韵学生公寓图书馆/01.jpg",
       "width": 1080,
       "height": 608,
       "camera": [
@@ -14817,7 +14817,7 @@
       ],
       "key": "haiyun-21",
       "scene": "海韵学生公寓图书馆",
-      "file": "web_images/海韵学生公寓图书馆/02.jpg",
+      "file": "../not-code/resources/实景照片/海韵学生公寓图书馆/02.jpg",
       "width": 1080,
       "height": 607,
       "camera": [
@@ -14849,7 +14849,7 @@
       ],
       "key": "haiyun-22",
       "scene": "海韵学生公寓图书馆",
-      "file": "web_images/海韵学生公寓图书馆/03.jpg",
+      "file": "../not-code/resources/实景照片/海韵学生公寓图书馆/03.jpg",
       "width": 1080,
       "height": 1440,
       "camera": [
@@ -15630,7 +15630,7 @@
       ],
       "key": "haiyun-23",
       "scene": "海韵学生公寓图书馆",
-      "file": "web_images/海韵学生公寓图书馆/04.webp",
+      "file": "../not-code/resources/实景照片/海韵学生公寓图书馆/04.webp",
       "width": 1280,
       "height": 960,
       "camera": [
@@ -15977,7 +15977,7 @@
       ],
       "key": "core-1",
       "scene": "芙蓉湖与嘉庚楼群",
-      "file": "web_images/芙蓉湖与嘉庚楼群/01.jpg",
+      "file": "../not-code/resources/实景照片/芙蓉湖与嘉庚楼群/01.jpg",
       "width": 4800,
       "height": 3200,
       "camera": [
@@ -16471,7 +16471,7 @@
       ],
       "key": "core-2",
       "scene": "芙蓉湖与嘉庚楼群",
-      "file": "web_images/芙蓉湖与嘉庚楼群/02.jpg",
+      "file": "../not-code/resources/实景照片/芙蓉湖与嘉庚楼群/02.jpg",
       "width": 4499,
       "height": 2999,
       "camera": [
@@ -17147,7 +17147,7 @@
       ],
       "key": "core-3",
       "scene": "芙蓉湖与嘉庚楼群",
-      "file": "web_images/芙蓉湖与嘉庚楼群/03.jpg",
+      "file": "../not-code/resources/实景照片/芙蓉湖与嘉庚楼群/03.jpg",
       "width": 1080,
       "height": 531,
       "camera": [
@@ -17389,7 +17389,7 @@
       ],
       "key": "core-4",
       "scene": "芙蓉湖与嘉庚楼群",
-      "file": "web_images/芙蓉湖与嘉庚楼群/04.jpg",
+      "file": "../not-code/resources/实景照片/芙蓉湖与嘉庚楼群/04.jpg",
       "width": 4096,
       "height": 3072,
       "camera": [
@@ -17505,7 +17505,7 @@
       ],
       "key": "core-5",
       "scene": "芙蓉湖与嘉庚楼群",
-      "file": "web_images/芙蓉湖与嘉庚楼群/05.jpg",
+      "file": "../not-code/resources/实景照片/芙蓉湖与嘉庚楼群/05.jpg",
       "width": 700,
       "height": 1038,
       "camera": [
@@ -20705,7 +20705,7 @@
       ],
       "key": "core-14",
       "scene": "建南大会堂",
-      "file": "web_images/建南大会堂/04.jpg",
+      "file": "../not-code/resources/实景照片/建南大会堂/04.jpg",
       "width": 1080,
       "height": 720,
       "camera": [
@@ -21546,7 +21546,7 @@
       ],
       "key": "core-16",
       "scene": "上弦场",
-      "file": "web_images/上弦场/01.jpg",
+      "file": "../not-code/resources/实景照片/上弦场/01.jpg",
       "width": 800,
       "height": 500,
       "camera": [
@@ -22187,7 +22187,7 @@
       ],
       "key": "core-17",
       "scene": "上弦场",
-      "file": "web_images/上弦场/02.jpg",
+      "file": "../not-code/resources/实景照片/上弦场/02.jpg",
       "width": 1080,
       "height": 722,
       "camera": [
@@ -22548,7 +22548,7 @@
       ],
       "key": "core-18",
       "scene": "上弦场",
-      "file": "web_images/上弦场/03.webp",
+      "file": "../not-code/resources/实景照片/上弦场/03.webp",
       "width": 995,
       "height": 526,
       "camera": [
@@ -22909,7 +22909,7 @@
       ],
       "key": "core-19",
       "scene": "三家村广场",
-      "file": "web_images/三家村广场/01.jpg",
+      "file": "../not-code/resources/实景照片/三家村广场/01.jpg",
       "width": 700,
       "height": 466,
       "camera": [
@@ -23200,7 +23200,7 @@
       ],
       "key": "core-20",
       "scene": "三家村广场",
-      "file": "web_images/三家村广场/02.png",
+      "file": "../not-code/resources/实景照片/三家村广场/02.png",
       "width": 500,
       "height": 281,
       "camera": [
@@ -23841,7 +23841,7 @@
       ],
       "key": "core-21",
       "scene": "三家村广场",
-      "file": "web_images/三家村广场/03.jpg",
+      "file": "../not-code/resources/实景照片/三家村广场/03.jpg",
       "width": 5024,
       "height": 3349,
       "camera": [
@@ -24482,7 +24482,7 @@
       ],
       "key": "core-22",
       "scene": "三家村广场",
-      "file": "web_images/三家村广场/04.png",
+      "file": "../not-code/resources/实景照片/三家村广场/04.png",
       "width": 518,
       "height": 265,
       "camera": [
@@ -26171,7 +26171,7 @@
       ],
       "key": "core-26",
       "scene": "芙蓉宿舍楼群",
-      "file": "web_images/芙蓉宿舍楼群/01.jpg",
+      "file": "../not-code/resources/实景照片/芙蓉宿舍楼群/01.jpg",
       "width": 720,
       "height": 480,
       "camera": [
@@ -26553,7 +26553,7 @@
       ],
       "key": "core-27",
       "scene": "芙蓉宿舍楼群",
-      "file": "web_images/芙蓉宿舍楼群/02.jpg",
+      "file": "../not-code/resources/实景照片/芙蓉宿舍楼群/02.jpg",
       "width": 720,
       "height": 480,
       "camera": [
@@ -26963,7 +26963,7 @@
       ],
       "key": "core-28",
       "scene": "芙蓉宿舍楼群",
-      "file": "web_images/芙蓉宿舍楼群/03.jpg",
+      "file": "../not-code/resources/实景照片/芙蓉宿舍楼群/03.jpg",
       "width": 700,
       "height": 466,
       "camera": [
@@ -27247,7 +27247,7 @@
       ],
       "key": "core-29",
       "scene": "芙蓉宿舍楼群",
-      "file": "web_images/芙蓉宿舍楼群/04.jpg",
+      "file": "../not-code/resources/实景照片/芙蓉宿舍楼群/04.jpg",
       "width": 700,
       "height": 466,
       "camera": [
@@ -27426,7 +27426,7 @@
       ],
       "key": "core-30",
       "scene": "芙蓉宿舍楼群",
-      "file": "web_images/芙蓉宿舍楼群/05.jpg",
+      "file": "../not-code/resources/实景照片/芙蓉宿舍楼群/05.jpg",
       "width": 1024,
       "height": 529,
       "camera": [
@@ -28263,7 +28263,7 @@
       ],
       "key": "core-31",
       "scene": "芙蓉餐厅",
-      "file": "web_images/芙蓉餐厅/01.jpg",
+      "file": "../not-code/resources/实景照片/芙蓉餐厅/01.jpg",
       "width": 700,
       "height": 465,
       "camera": [
@@ -28568,7 +28568,7 @@
       ],
       "key": "core-32",
       "scene": "芙蓉餐厅",
-      "file": "web_images/芙蓉餐厅/02.jpg",
+      "file": "../not-code/resources/实景照片/芙蓉餐厅/02.jpg",
       "width": 700,
       "height": 466,
       "camera": [
@@ -29258,7 +29258,7 @@
       ],
       "key": "core-33",
       "scene": "芙蓉餐厅",
-      "file": "web_images/芙蓉餐厅/03.png",
+      "file": "../not-code/resources/实景照片/芙蓉餐厅/03.png",
       "width": 511,
       "height": 655,
       "camera": [
@@ -29444,7 +29444,7 @@
       ],
       "key": "core-34",
       "scene": "芙蓉餐厅",
-      "file": "web_images/芙蓉餐厅/04.png",
+      "file": "../not-code/resources/实景照片/芙蓉餐厅/04.png",
       "width": 687,
       "height": 387,
       "camera": [
@@ -29721,7 +29721,7 @@
       ],
       "key": "core-35",
       "scene": "勤业餐厅",
-      "file": "web_images/勤业餐厅/01.png",
+      "file": "../not-code/resources/实景照片/勤业餐厅/01.png",
       "width": 709,
       "height": 443,
       "camera": [
@@ -30264,7 +30264,7 @@
       ],
       "key": "core-36",
       "scene": "勤业餐厅",
-      "file": "web_images/勤业餐厅/02.png",
+      "file": "../not-code/resources/实景照片/勤业餐厅/02.png",
       "width": 687,
       "height": 387,
       "camera": [
@@ -30709,7 +30709,7 @@
       ],
       "key": "core-37",
       "scene": "勤业餐厅",
-      "file": "web_images/勤业餐厅/03.jpg",
+      "file": "../not-code/resources/实景照片/勤业餐厅/03.jpg",
       "width": 600,
       "height": 400,
       "camera": [
@@ -30881,7 +30881,7 @@
       ],
       "key": "core-38",
       "scene": "勤业餐厅",
-      "file": "web_images/勤业餐厅/04.png",
+      "file": "../not-code/resources/实景照片/勤业餐厅/04.png",
       "width": 687,
       "height": 387,
       "camera": [
@@ -32397,7 +32397,7 @@
       ],
       "key": "core-46",
       "scene": "鲁迅广场",
-      "file": "web_images/鲁迅广场/01.jpg",
+      "file": "../not-code/resources/实景照片/鲁迅广场/01.jpg",
       "width": 758,
       "height": 567,
       "camera": [
@@ -32926,7 +32926,7 @@
       ],
       "key": "core-47",
       "scene": "鲁迅广场",
-      "file": "web_images/鲁迅广场/02.jpg",
+      "file": "../not-code/resources/实景照片/鲁迅广场/02.jpg",
       "width": 1023,
       "height": 613,
       "camera": [
@@ -32958,7 +32958,7 @@
       ],
       "key": "core-48",
       "scene": "鲁迅广场",
-      "file": "web_images/鲁迅广场/03.jpg",
+      "file": "../not-code/resources/实景照片/鲁迅广场/03.jpg",
       "width": 3000,
       "height": 4000,
       "camera": [
@@ -32997,7 +32997,7 @@
       ],
       "key": "lu-1",
       "scene": "鲁迅广场",
-      "file": "web_images/鲁迅广场/04.jpg",
+      "file": "../not-code/resources/实景照片/鲁迅广场/04.jpg",
       "width": 6000,
       "height": 4000,
       "camera": [
@@ -33029,7 +33029,7 @@
       ],
       "key": "lu-2",
       "scene": "鲁迅广场",
-      "file": "web_images/鲁迅广场/05.jpg",
+      "file": "../not-code/resources/实景照片/鲁迅广场/05.jpg",
       "width": 1360,
       "height": 908,
       "camera": [
@@ -33068,7 +33068,7 @@
       ],
       "key": "lu-3",
       "scene": "鲁迅广场",
-      "file": "web_images/鲁迅广场/06.webp",
+      "file": "../not-code/resources/实景照片/鲁迅广场/06.webp",
       "width": 750,
       "height": 1125,
       "camera": [
@@ -33100,7 +33100,7 @@
       ],
       "key": "lu-4",
       "scene": "鲁迅广场",
-      "file": "web_images/鲁迅广场/07.jpg",
+      "file": "../not-code/resources/实景照片/鲁迅广场/07.jpg",
       "width": 1200,
       "height": 1791,
       "camera": [
@@ -33132,7 +33132,7 @@
       ],
       "key": "lu-5",
       "scene": "鲁迅广场",
-      "file": "web_images/鲁迅广场/08.jpg",
+      "file": "../not-code/resources/实景照片/鲁迅广场/08.jpg",
       "width": 1440,
       "height": 1920,
       "camera": [
@@ -33325,7 +33325,7 @@
       ],
       "key": "lu-6",
       "scene": "鲁迅广场",
-      "file": "web_images/鲁迅广场/09.webp",
+      "file": "../not-code/resources/实景照片/鲁迅广场/09.webp",
       "width": 750,
       "height": 500,
       "camera": [
@@ -33371,7 +33371,7 @@
       ],
       "key": "lu-7",
       "scene": "鲁迅广场",
-      "file": "web_images/鲁迅广场/10.webp",
+      "file": "../not-code/resources/实景照片/鲁迅广场/10.webp",
       "width": 750,
       "height": 1000,
       "camera": [
@@ -33410,7 +33410,7 @@
       ],
       "key": "lu-8",
       "scene": "鲁迅广场",
-      "file": "web_images/鲁迅广场/11.webp",
+      "file": "../not-code/resources/实景照片/鲁迅广场/11.webp",
       "width": 750,
       "height": 1000,
       "camera": [
@@ -33463,7 +33463,7 @@
       ],
       "key": "lu-9",
       "scene": "鲁迅广场",
-      "file": "web_images/鲁迅广场/12.webp",
+      "file": "../not-code/resources/实景照片/鲁迅广场/12.webp",
       "width": 750,
       "height": 1001,
       "camera": [
@@ -33544,7 +33544,7 @@
       ],
       "key": "lu-10",
       "scene": "鲁迅广场",
-      "file": "web_images/鲁迅广场/13.jpg",
+      "file": "../not-code/resources/实景照片/鲁迅广场/13.jpg",
       "width": 870,
       "height": 551,
       "camera": [
@@ -33576,7 +33576,7 @@
       ],
       "key": "lu-11",
       "scene": "鲁迅广场",
-      "file": "web_images/鲁迅广场/14.png",
+      "file": "../not-code/resources/实景照片/鲁迅广场/14.png",
       "width": 668,
       "height": 1003,
       "camera": [
@@ -33615,7 +33615,7 @@
       ],
       "key": "lu-12",
       "scene": "鲁迅广场",
-      "file": "web_images/鲁迅广场/15.jpg",
+      "file": "../not-code/resources/实景照片/鲁迅广场/15.jpg",
       "width": 750,
       "height": 1000,
       "camera": [
@@ -33647,7 +33647,7 @@
       ],
       "key": "lu-13",
       "scene": "鲁迅广场",
-      "file": "web_images/鲁迅广场/16.jpg",
+      "file": "../not-code/resources/实景照片/鲁迅广场/16.jpg",
       "width": 1776,
       "height": 3024,
       "camera": [
@@ -37500,7 +37500,7 @@
       ],
       "key": "west-6",
       "scene": "群贤校门",
-      "file": "web_images/群贤校门/01.jpg",
+      "file": "../not-code/resources/实景照片/群贤校门/01.jpg",
       "width": 750,
       "height": 594,
       "camera": [
@@ -38169,7 +38169,7 @@
       ],
       "key": "west-7",
       "scene": "群贤校门",
-      "file": "web_images/群贤校门/02.jpg",
+      "file": "../not-code/resources/实景照片/群贤校门/02.jpg",
       "width": 750,
       "height": 440,
       "camera": [
@@ -38817,7 +38817,7 @@
       ],
       "key": "west-8",
       "scene": "群贤校门",
-      "file": "web_images/群贤校门/03.jpg",
+      "file": "../not-code/resources/实景照片/群贤校门/03.jpg",
       "width": 640,
       "height": 427,
       "camera": [
@@ -39486,7 +39486,7 @@
       ],
       "key": "west-9",
       "scene": "群贤校门",
-      "file": "web_images/群贤校门/04.jpg",
+      "file": "../not-code/resources/实景照片/群贤校门/04.jpg",
       "width": 1024,
       "height": 576,
       "camera": [
@@ -40498,7 +40498,7 @@
       ],
       "key": "west-10",
       "scene": "群贤校门",
-      "file": "web_images/群贤校门/05.jpg",
+      "file": "../not-code/resources/实景照片/群贤校门/05.jpg",
       "width": 1920,
       "height": 1080,
       "camera": [
@@ -40551,7 +40551,7 @@
       ],
       "key": "west-11",
       "scene": "白城校门",
-      "file": "web_images/白城校门/01.jpg",
+      "file": "../not-code/resources/实景照片/白城校门/01.jpg",
       "width": 1000,
       "height": 667,
       "camera": [
@@ -41675,7 +41675,7 @@
       ],
       "key": "west-12",
       "scene": "白城校门",
-      "file": "web_images/白城校门/02.jpg",
+      "file": "../not-code/resources/实景照片/白城校门/02.jpg",
       "width": 960,
       "height": 720,
       "camera": [
@@ -41707,7 +41707,7 @@
       ],
       "key": "west-13",
       "scene": "白城校门",
-      "file": "web_images/白城校门/03.jpg",
+      "file": "../not-code/resources/实景照片/白城校门/03.jpg",
       "width": 1600,
       "height": 1200,
       "camera": [
@@ -42978,7 +42978,7 @@
       ],
       "key": "west-14",
       "scene": "白城校门",
-      "file": "web_images/白城校门/04.jpg",
+      "file": "../not-code/resources/实景照片/白城校门/04.jpg",
       "width": 1080,
       "height": 689,
       "camera": [
@@ -44025,7 +44025,7 @@
       ],
       "key": "west-15",
       "scene": "白城校门",
-      "file": "web_images/白城校门/05.jpg",
+      "file": "../not-code/resources/实景照片/白城校门/05.jpg",
       "width": 700,
       "height": 322,
       "camera": [
@@ -47605,7 +47605,7 @@
       ],
       "key": "west-21",
       "scene": "演武场",
-      "file": "web_images/演武场/01.jpg",
+      "file": "../not-code/resources/实景照片/演武场/01.jpg",
       "width": 1280,
       "height": 853,
       "camera": [
@@ -47756,7 +47756,7 @@
       ],
       "key": "west-22",
       "scene": "演武场",
-      "file": "web_images/演武场/02.jpg",
+      "file": "../not-code/resources/实景照片/演武场/02.jpg",
       "width": 700,
       "height": 525,
       "camera": [
@@ -48194,7 +48194,7 @@
       ],
       "key": "west-23",
       "scene": "演武场",
-      "file": "web_images/演武场/03.jpg",
+      "file": "../not-code/resources/实景照片/演武场/03.jpg",
       "width": 900,
       "height": 601,
       "camera": [
@@ -48849,7 +48849,7 @@
       ],
       "key": "west-24",
       "scene": "演武场",
-      "file": "web_images/演武场/04.jpg",
+      "file": "../not-code/resources/实景照片/演武场/04.jpg",
       "width": 640,
       "height": 480,
       "camera": [
@@ -49000,7 +49000,7 @@
       ],
       "key": "west-25",
       "scene": "演武场",
-      "file": "web_images/演武场/05.jpg",
+      "file": "../not-code/resources/实景照片/演武场/05.jpg",
       "width": 640,
       "height": 442,
       "camera": [
@@ -49620,7 +49620,7 @@
       ],
       "key": "west-26",
       "scene": "鲁迅纪念馆",
-      "file": "web_images/鲁迅纪念馆/01.jpg",
+      "file": "../not-code/resources/实景照片/鲁迅纪念馆/01.jpg",
       "width": 1024,
       "height": 655,
       "camera": [
@@ -50443,7 +50443,7 @@
       ],
       "key": "west-27",
       "scene": "鲁迅纪念馆",
-      "file": "web_images/鲁迅纪念馆/02.jpg",
+      "file": "../not-code/resources/实景照片/鲁迅纪念馆/02.jpg",
       "width": 1076,
       "height": 645,
       "camera": [
@@ -50769,7 +50769,7 @@
       ],
       "key": "west-28",
       "scene": "鲁迅纪念馆",
-      "file": "web_images/鲁迅纪念馆/03.jpg",
+      "file": "../not-code/resources/实景照片/鲁迅纪念馆/03.jpg",
       "width": 1920,
       "height": 1440,
       "camera": [
@@ -50822,7 +50822,7 @@
       ],
       "key": "west-29",
       "scene": "鲁迅纪念馆",
-      "file": "web_images/鲁迅纪念馆/04.jpg",
+      "file": "../not-code/resources/实景照片/鲁迅纪念馆/04.jpg",
       "width": 690,
       "height": 460,
       "camera": [
@@ -51120,7 +51120,7 @@
       ],
       "key": "west-30",
       "scene": "陈嘉庚铜像",
-      "file": "web_images/陈嘉庚铜像/01.jpg",
+      "file": "../not-code/resources/实景照片/陈嘉庚铜像/01.jpg",
       "width": 1080,
       "height": 691,
       "camera": [
@@ -51649,7 +51649,7 @@
       ],
       "key": "west-31",
       "scene": "陈嘉庚铜像",
-      "file": "web_images/陈嘉庚铜像/02.jpg",
+      "file": "../not-code/resources/实景照片/陈嘉庚铜像/02.jpg",
       "width": 529,
       "height": 334,
       "camera": [
@@ -52003,7 +52003,7 @@
       ],
       "key": "west-32",
       "scene": "陈嘉庚铜像",
-      "file": "web_images/陈嘉庚铜像/03.jpg",
+      "file": "../not-code/resources/实景照片/陈嘉庚铜像/03.jpg",
       "width": 660,
       "height": 465,
       "camera": [
@@ -52854,7 +52854,7 @@
       ],
       "key": "west-33",
       "scene": "陈嘉庚铜像",
-      "file": "web_images/陈嘉庚铜像/04.jpg",
+      "file": "../not-code/resources/实景照片/陈嘉庚铜像/04.jpg",
       "width": 930,
       "height": 620,
       "camera": [
@@ -52886,7 +52886,7 @@
       ],
       "key": "tan-1",
       "scene": "陈嘉庚铜像",
-      "file": "web_images/陈嘉庚铜像/05.jpg",
+      "file": "../not-code/resources/实景照片/陈嘉庚铜像/05.jpg",
       "width": 1350,
       "height": 900,
       "camera": [
@@ -53114,7 +53114,7 @@
       ],
       "key": "tan-2",
       "scene": "陈嘉庚铜像",
-      "file": "web_images/陈嘉庚铜像/06.jpg",
+      "file": "../not-code/resources/实景照片/陈嘉庚铜像/06.jpg",
       "width": 1080,
       "height": 1619,
       "camera": [
@@ -53426,7 +53426,7 @@
       ],
       "key": "tan-3",
       "scene": "陈嘉庚铜像",
-      "file": "web_images/陈嘉庚铜像/07.jpg",
+      "file": "../not-code/resources/实景照片/陈嘉庚铜像/07.jpg",
       "width": 1080,
       "height": 1618,
       "camera": [
@@ -53486,7 +53486,7 @@
       ],
       "key": "tan-4",
       "scene": "陈嘉庚铜像",
-      "file": "web_images/陈嘉庚铜像/08.jpg",
+      "file": "../not-code/resources/实景照片/陈嘉庚铜像/08.jpg",
       "width": 876,
       "height": 908,
       "camera": [
@@ -53525,7 +53525,7 @@
       ],
       "key": "tan-5",
       "scene": "陈嘉庚铜像",
-      "file": "web_images/陈嘉庚铜像/09.jpg",
+      "file": "../not-code/resources/实景照片/陈嘉庚铜像/09.jpg",
       "width": 5275,
       "height": 3712,
       "camera": [
@@ -53557,7 +53557,7 @@
       ],
       "key": "tan-6",
       "scene": "陈嘉庚铜像",
-      "file": "web_images/陈嘉庚铜像/10.jpg",
+      "file": "../not-code/resources/实景照片/陈嘉庚铜像/10.jpg",
       "width": 1080,
       "height": 719,
       "camera": [
@@ -53589,7 +53589,7 @@
       ],
       "key": "tan-7",
       "scene": "陈嘉庚铜像",
-      "file": "web_images/陈嘉庚铜像/11.jpg",
+      "file": "../not-code/resources/实景照片/陈嘉庚铜像/11.jpg",
       "width": 915,
       "height": 474,
       "camera": [
@@ -54118,7 +54118,7 @@
       ],
       "key": "tan-8",
       "scene": "陈嘉庚铜像",
-      "file": "web_images/陈嘉庚铜像/12.jpg",
+      "file": "../not-code/resources/实景照片/陈嘉庚铜像/12.jpg",
       "width": 1600,
       "height": 1067,
       "camera": [
@@ -54892,7 +54892,7 @@
       ],
       "key": "tan-9",
       "scene": "陈嘉庚铜像",
-      "file": "web_images/陈嘉庚铜像/13.jpg",
+      "file": "../not-code/resources/实景照片/陈嘉庚铜像/13.jpg",
       "width": 1080,
       "height": 810,
       "camera": [
@@ -55176,7 +55176,7 @@
       ],
       "key": "tan-10",
       "scene": "陈嘉庚铜像",
-      "file": "web_images/陈嘉庚铜像/14.jpg",
+      "file": "../not-code/resources/实景照片/陈嘉庚铜像/14.jpg",
       "width": 1080,
       "height": 1440,
       "camera": [
@@ -55607,7 +55607,7 @@
       ],
       "key": "tan-11",
       "scene": "陈嘉庚铜像",
-      "file": "web_images/陈嘉庚铜像/15.jpg",
+      "file": "../not-code/resources/实景照片/陈嘉庚铜像/15.jpg",
       "width": 3072,
       "height": 4096,
       "camera": [
@@ -55646,7 +55646,7 @@
       ],
       "key": "tan-12",
       "scene": "陈嘉庚铜像",
-      "file": "web_images/陈嘉庚铜像/16.png",
+      "file": "../not-code/resources/实景照片/陈嘉庚铜像/16.png",
       "width": 1080,
       "height": 852,
       "camera": [
@@ -55755,7 +55755,7 @@
       ],
       "key": "west-34",
       "scene": "白城天桥",
-      "file": "web_images/白城天桥/01.jpg",
+      "file": "../not-code/resources/实景照片/白城天桥/01.jpg",
       "width": 640,
       "height": 427,
       "camera": [
@@ -55864,7 +55864,7 @@
       ],
       "key": "west-35",
       "scene": "白城天桥",
-      "file": "web_images/白城天桥/02.jpg",
+      "file": "../not-code/resources/实景照片/白城天桥/02.jpg",
       "width": 1536,
       "height": 1000,
       "camera": [
@@ -57037,7 +57037,7 @@
       ],
       "key": "west-36",
       "scene": "白城天桥",
-      "file": "web_images/白城天桥/03.jpg",
+      "file": "../not-code/resources/实景照片/白城天桥/03.jpg",
       "width": 640,
       "height": 480,
       "camera": [
@@ -57251,7 +57251,7 @@
       ],
       "key": "west-37",
       "scene": "南普陀寺",
-      "file": "web_images/南普陀寺/01.jpg",
+      "file": "../not-code/resources/实景照片/南普陀寺/01.jpg",
       "width": 680,
       "height": 450,
       "camera": [
@@ -57346,7 +57346,7 @@
       ],
       "key": "west-38",
       "scene": "南普陀寺",
-      "file": "web_images/南普陀寺/02.jpg",
+      "file": "../not-code/resources/实景照片/南普陀寺/02.jpg",
       "width": 754,
       "height": 460,
       "camera": [
@@ -57448,7 +57448,7 @@
       ],
       "key": "west-39",
       "scene": "南普陀寺",
-      "file": "web_images/南普陀寺/03.jpg",
+      "file": "../not-code/resources/实景照片/南普陀寺/03.jpg",
       "width": 633,
       "height": 317,
       "camera": [
@@ -57536,7 +57536,7 @@
       ],
       "key": "west-40",
       "scene": "南普陀寺",
-      "file": "web_images/南普陀寺/04.jpg",
+      "file": "../not-code/resources/实景照片/南普陀寺/04.jpg",
       "width": 640,
       "height": 428,
       "camera": [
@@ -57582,7 +57582,7 @@
       ],
       "key": "west-41",
       "scene": "五老峰",
-      "file": "web_images/五老峰/01.jpg",
+      "file": "../not-code/resources/实景照片/五老峰/01.jpg",
       "width": 1080,
       "height": 1440,
       "camera": [
@@ -57691,7 +57691,7 @@
       ],
       "key": "west-42",
       "scene": "五老峰",
-      "file": "web_images/五老峰/02.jpg",
+      "file": "../not-code/resources/实景照片/五老峰/02.jpg",
       "width": 800,
       "height": 533,
       "camera": [
@@ -57715,7 +57715,7 @@
       "ranked": [],
       "key": "west-43",
       "scene": "五老峰",
-      "file": "web_images/五老峰/03.jpg",
+      "file": "../not-code/resources/实景照片/五老峰/03.jpg",
       "width": 2000,
       "height": 1500,
       "camera": [
@@ -57838,7 +57838,7 @@
       ],
       "key": "west-44",
       "scene": "五老峰",
-      "file": "web_images/五老峰/04.jpg",
+      "file": "../not-code/resources/实景照片/五老峰/04.jpg",
       "width": 700,
       "height": 525,
       "camera": [
@@ -57862,7 +57862,7 @@
       "ranked": [],
       "key": "west-45",
       "scene": "白城沙滩",
-      "file": "web_images/白城沙滩/01.jpg",
+      "file": "../not-code/resources/实景照片/白城沙滩/01.jpg",
       "width": 820,
       "height": 613,
       "camera": [
@@ -57971,7 +57971,7 @@
       ],
       "key": "west-46",
       "scene": "白城沙滩",
-      "file": "web_images/白城沙滩/02.jpg",
+      "file": "../not-code/resources/实景照片/白城沙滩/02.jpg",
       "width": 673,
       "height": 810,
       "camera": [
@@ -57995,7 +57995,7 @@
       "ranked": [],
       "key": "west-47",
       "scene": "白城沙滩",
-      "file": "web_images/白城沙滩/03.jpg",
+      "file": "../not-code/resources/实景照片/白城沙滩/03.jpg",
       "width": 1080,
       "height": 720,
       "camera": [
@@ -58965,7 +58965,7 @@
       ],
       "key": "west-48",
       "scene": "白城沙滩",
-      "file": "web_images/白城沙滩/04.jpg",
+      "file": "../not-code/resources/实景照片/白城沙滩/04.jpg",
       "width": 629,
       "height": 571,
       "camera": [
@@ -59249,7 +59249,7 @@
       ],
       "key": "west-49",
       "scene": "世茂双子塔",
-      "file": "web_images/世茂双子塔/01.jpg",
+      "file": "../not-code/resources/实景照片/世茂双子塔/01.jpg",
       "width": 520,
       "height": 390,
       "camera": [
@@ -59428,7 +59428,7 @@
       ],
       "key": "west-50",
       "scene": "世茂双子塔",
-      "file": "web_images/世茂双子塔/02.jpg",
+      "file": "../not-code/resources/实景照片/世茂双子塔/02.jpg",
       "width": 569,
       "height": 428,
       "camera": [
@@ -59740,7 +59740,7 @@
       ],
       "key": "west-51",
       "scene": "世茂双子塔",
-      "file": "web_images/世茂双子塔/03.jpg",
+      "file": "../not-code/resources/实景照片/世茂双子塔/03.jpg",
       "width": 800,
       "height": 450,
       "camera": [
@@ -59898,7 +59898,7 @@
       ],
       "key": "west-52",
       "scene": "世茂双子塔",
-      "file": "web_images/世茂双子塔/04.jpg",
+      "file": "../not-code/resources/实景照片/世茂双子塔/04.jpg",
       "width": 599,
       "height": 400,
       "camera": [
@@ -60042,7 +60042,7 @@
       ],
       "key": "west-53",
       "scene": "世茂双子塔",
-      "file": "web_images/世茂双子塔/05.jpg",
+      "file": "../not-code/resources/实景照片/世茂双子塔/05.jpg",
       "width": 1170,
       "height": 910,
       "camera": [
@@ -60424,7 +60424,7 @@
       ],
       "key": "west-54",
       "scene": "环岛南路",
-      "file": "web_images/环岛南路/01.jpg",
+      "file": "../not-code/resources/实景照片/环岛南路/01.jpg",
       "width": 640,
       "height": 426,
       "camera": [
@@ -60533,7 +60533,7 @@
       ],
       "key": "west-55",
       "scene": "环岛南路",
-      "file": "web_images/环岛南路/02.jpg",
+      "file": "../not-code/resources/实景照片/环岛南路/02.jpg",
       "width": 2500,
       "height": 1666,
       "camera": [
@@ -60782,7 +60782,7 @@
       ],
       "key": "west-56",
       "scene": "环岛南路",
-      "file": "web_images/环岛南路/03.jpg",
+      "file": "../not-code/resources/实景照片/环岛南路/03.jpg",
       "width": 1920,
       "height": 1440,
       "camera": [
@@ -60891,7 +60891,7 @@
       ],
       "key": "west-57",
       "scene": "环岛南路",
-      "file": "web_images/环岛南路/04.jpg",
+      "file": "../not-code/resources/实景照片/环岛南路/04.jpg",
       "width": 960,
       "height": 640,
       "camera": [
@@ -60915,7 +60915,7 @@
       "ranked": [],
       "key": "west-58",
       "scene": "演武大桥",
-      "file": "web_images/演武大桥/01.jpg",
+      "file": "../not-code/resources/实景照片/演武大桥/01.jpg",
       "width": 900,
       "height": 600,
       "camera": [
@@ -60989,7 +60989,7 @@
       ],
       "key": "west-59",
       "scene": "演武大桥",
-      "file": "web_images/演武大桥/02.jpg",
+      "file": "../not-code/resources/实景照片/演武大桥/02.jpg",
       "width": 750,
       "height": 498,
       "camera": [
@@ -61350,7 +61350,7 @@
       ],
       "key": "west-60",
       "scene": "演武大桥",
-      "file": "web_images/演武大桥/03.jpg",
+      "file": "../not-code/resources/实景照片/演武大桥/03.jpg",
       "width": 900,
       "height": 383,
       "camera": [
@@ -61452,7 +61452,7 @@
       ],
       "key": "west-61",
       "scene": "演武大桥",
-      "file": "web_images/演武大桥/04.jpg",
+      "file": "../not-code/resources/实景照片/演武大桥/04.jpg",
       "width": 600,
       "height": 386,
       "camera": [
@@ -62917,7 +62917,7 @@
       ],
       "key": "west-65",
       "scene": "海韵北区教工住宅",
-      "file": "web_images/海韵北区教工住宅/04.jpg",
+      "file": "../not-code/resources/实景照片/海韵北区教工住宅/04.jpg",
       "width": 400,
       "height": 300,
       "camera": [
@@ -64286,7 +64286,7 @@
       ],
       "key": "west-66",
       "scene": "海韵北区教工住宅",
-      "file": "web_images/海韵北区教工住宅/05.jpg",
+      "file": "../not-code/resources/实景照片/海韵北区教工住宅/05.jpg",
       "width": 600,
       "height": 450,
       "camera": [
@@ -64318,7 +64318,7 @@
       ],
       "key": "haibin-1",
       "scene": "海滨餐厅",
-      "file": "web_images/海滨餐厅/01.jpg",
+      "file": "../not-code/resources/实景照片/海滨餐厅/01.jpg",
       "width": 1080,
       "height": 720,
       "camera": [
@@ -64357,7 +64357,7 @@
       ],
       "key": "haibin-2",
       "scene": "海滨餐厅",
-      "file": "web_images/海滨餐厅/02.jpg",
+      "file": "../not-code/resources/实景照片/海滨餐厅/02.jpg",
       "width": 1366,
       "height": 768,
       "camera": [
@@ -64466,7 +64466,7 @@
       ],
       "key": "haibin-3",
       "scene": "海滨餐厅",
-      "file": "web_images/海滨餐厅/03.png",
+      "file": "../not-code/resources/实景照片/海滨餐厅/03.png",
       "width": 588,
       "height": 321,
       "camera": [
@@ -69703,7 +69703,7 @@
       ],
       "key": "watersports-1",
       "scene": "思源谷 · 水上训练基地",
-      "file": "web_images/思源谷 · 水上训练基地/01.jpg",
+      "file": "../not-code/resources/实景照片/思源谷 · 水上训练基地/01.jpg",
       "width": 780,
       "height": 389,
       "camera": [
@@ -70351,7 +70351,7 @@
       ],
       "key": "watersports-2",
       "scene": "思源谷 · 水上训练基地",
-      "file": "web_images/思源谷 · 水上训练基地/02.jpg",
+      "file": "../not-code/resources/实景照片/思源谷 · 水上训练基地/02.jpg",
       "width": 609,
       "height": 406,
       "camera": [
@@ -71503,7 +71503,7 @@
       ],
       "key": "watersports-3",
       "scene": "思源谷 · 水上训练基地",
-      "file": "web_images/思源谷 · 水上训练基地/03.jpg",
+      "file": "../not-code/resources/实景照片/思源谷 · 水上训练基地/03.jpg",
       "width": 970,
       "height": 646,
       "camera": [
@@ -72529,7 +72529,7 @@
       ],
       "key": "watersports-4",
       "scene": "思源谷 · 水上训练基地",
-      "file": "web_images/思源谷 · 水上训练基地/04.png",
+      "file": "../not-code/resources/实景照片/思源谷 · 水上训练基地/04.png",
       "width": 620,
       "height": 411,
       "camera": [
@@ -72568,7 +72568,7 @@
       ],
       "key": "watersports-5",
       "scene": "思源谷 · 水上训练基地",
-      "file": "web_images/思源谷 · 水上训练基地/05.png",
+      "file": "../not-code/resources/实景照片/思源谷 · 水上训练基地/05.png",
       "width": 626,
       "height": 417,
       "camera": [
@@ -73405,7 +73405,7 @@
       ],
       "key": "south-gate-1",
       "scene": "厦大南门",
-      "file": "web_images/厦大南门/01.png",
+      "file": "../not-code/resources/实景照片/厦大南门/01.png",
       "width": 1907,
       "height": 851,
       "camera": [
@@ -74522,7 +74522,7 @@
       ],
       "key": "south-gate-2",
       "scene": "厦大南门",
-      "file": "web_images/厦大南门/02.png",
+      "file": "../not-code/resources/实景照片/厦大南门/02.png",
       "width": 1024,
       "height": 592,
       "camera": [
@@ -75219,7 +75219,7 @@
       ],
       "key": "south-gate-3",
       "scene": "厦大南门",
-      "file": "web_images/厦大南门/03.jpg",
+      "file": "../not-code/resources/实景照片/厦大南门/03.jpg",
       "width": 434,
       "height": 189,
       "camera": [
@@ -75944,7 +75944,7 @@
       ],
       "key": "east-gate-1",
       "scene": "东区校门",
-      "file": "web_images/东区校门/01.jpg",
+      "file": "../not-code/resources/实景照片/东区校门/01.jpg",
       "width": 640,
       "height": 269,
       "camera": [
@@ -75990,7 +75990,7 @@
       ],
       "key": "east-gate-2",
       "scene": "东区校门",
-      "file": "web_images/东区校门/02.jpg",
+      "file": "../not-code/resources/实景照片/东区校门/02.jpg",
       "width": 900,
       "height": 675,
       "camera": [
@@ -76036,7 +76036,7 @@
       ],
       "key": "east-gate-3",
       "scene": "东区校门",
-      "file": "web_images/东区校门/03.jpg",
+      "file": "../not-code/resources/实景照片/东区校门/03.jpg",
       "width": 1440,
       "height": 1080,
       "camera": [
@@ -76075,7 +76075,7 @@
       ],
       "key": "arts-seaside-6",
       "scene": "艺术学院",
-      "file": "web_images/艺术学院/06.jpg",
+      "file": "../not-code/resources/实景照片/艺术学院/06.jpg",
       "width": 900,
       "height": 675,
       "camera": [
@@ -76828,7 +76828,7 @@
       ],
       "key": "danan-bus-1",
       "scene": "大南校门公交场站",
-      "file": "web_images/大南校门公交场站/01.jpg",
+      "file": "../not-code/resources/实景照片/大南校门公交场站/01.jpg",
       "width": 720,
       "height": 477,
       "camera": [
@@ -76986,7 +76986,7 @@
       ],
       "key": "danan-bus-2",
       "scene": "大南校门公交场站",
-      "file": "web_images/大南校门公交场站/02.jpg",
+      "file": "../not-code/resources/实景照片/大南校门公交场站/02.jpg",
       "width": 720,
       "height": 477,
       "camera": [
@@ -77270,7 +77270,7 @@
       ],
       "key": "danan-bus-3",
       "scene": "大南校门公交场站",
-      "file": "web_images/大南校门公交场站/03.webp",
+      "file": "../not-code/resources/实景照片/大南校门公交场站/03.webp",
       "width": 1920,
       "height": 1440,
       "camera": [
@@ -77701,7 +77701,7 @@
       ],
       "key": "danan-bus-4",
       "scene": "大南校门公交场站",
-      "file": "web_images/大南校门公交场站/04.webp",
+      "file": "../not-code/resources/实景照片/大南校门公交场站/04.webp",
       "width": 1920,
       "height": 1440,
       "camera": [
@@ -78230,7 +78230,7 @@
       ],
       "key": "danan-bus-5",
       "scene": "大南校门公交场站",
-      "file": "web_images/大南校门公交场站/05.jpg",
+      "file": "../not-code/resources/实景照片/大南校门公交场站/05.jpg",
       "width": 690,
       "height": 423,
       "camera": [
@@ -78269,7 +78269,7 @@
       ],
       "key": "software-park-1",
       "scene": "厦门软件园一期",
-      "file": "web_images/厦门软件园一期/01.jpg",
+      "file": "../not-code/resources/实景照片/厦门软件园一期/01.jpg",
       "width": 2700,
       "height": 1730,
       "camera": [
@@ -78301,7 +78301,7 @@
       ],
       "key": "software-park-2",
       "scene": "厦门软件园一期",
-      "file": "web_images/厦门软件园一期/02.jpg",
+      "file": "../not-code/resources/实景照片/厦门软件园一期/02.jpg",
       "width": 900,
       "height": 600,
       "camera": [
@@ -78382,7 +78382,7 @@
       ],
       "key": "software-park-3",
       "scene": "厦门软件园一期",
-      "file": "web_images/厦门软件园一期/03.png",
+      "file": "../not-code/resources/实景照片/厦门软件园一期/03.png",
       "width": 1080,
       "height": 616,
       "camera": [
@@ -78470,7 +78470,7 @@
       ],
       "key": "software-park-4",
       "scene": "厦门软件园一期",
-      "file": "web_images/厦门软件园一期/04.jpg",
+      "file": "../not-code/resources/实景照片/厦门软件园一期/04.jpg",
       "width": 1080,
       "height": 467,
       "camera": [
@@ -78502,7 +78502,7 @@
       ],
       "key": "north-gate-1",
       "scene": "海韵北区住宅门",
-      "file": "web_images/海韵北区住宅门/01.jpg",
+      "file": "../not-code/resources/实景照片/海韵北区住宅门/01.jpg",
       "width": 1125,
       "height": 844,
       "camera": [
@@ -78534,7 +78534,7 @@
       ],
       "key": "north-gate-2",
       "scene": "海韵北区住宅门",
-      "file": "web_images/海韵北区住宅门/02.jpg",
+      "file": "../not-code/resources/实景照片/海韵北区住宅门/02.jpg",
       "width": 800,
       "height": 600,
       "camera": [
@@ -78566,7 +78566,7 @@
       ],
       "key": "north-gate-3",
       "scene": "海韵北区住宅门",
-      "file": "web_images/海韵北区住宅门/03.jpg",
+      "file": "../not-code/resources/实景照片/海韵北区住宅门/03.jpg",
       "width": 1440,
       "height": 1080,
       "camera": [
@@ -78598,7 +78598,7 @@
       ],
       "key": "north-gate-4",
       "scene": "海韵北区住宅门",
-      "file": "web_images/海韵北区住宅门/04.jpg",
+      "file": "../not-code/resources/实景照片/海韵北区住宅门/04.jpg",
       "width": 1124,
       "height": 843,
       "camera": [
@@ -78630,7 +78630,7 @@
       ],
       "key": "north-gate-5",
       "scene": "海韵北区住宅门",
-      "file": "web_images/海韵北区住宅门/05.jpg",
+      "file": "../not-code/resources/实景照片/海韵北区住宅门/05.jpg",
       "width": 1124,
       "height": 843,
       "camera": [

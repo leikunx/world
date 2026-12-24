@@ -18,7 +18,7 @@
 
 [厦门大学数学科学学院首页](https://math.xmu.edu.cn/)的[航拍横幅](https://math.xmu.edu.cn/images/banner01.png)补充了屋顶和塔楼的相对位置。南侧三段沿东西方向连排，北侧两栋向东南错开。横幅经合成，只参考未遮挡的楼体。
 
-![数学科学学院横幅中的楼群航拍局部](../../../../real-world/alternate_images/海韵园正门/01.png)
+![数学科学学院横幅中的楼群航拍局部](../../../../not-code/resources/补充影像/海韵园正门/01.png)
 
 [数据库实验室同页收录的入口透视图](https://dblab.xmu.edu.cn/wp-content/uploads/2012/01/20120112_163121_945.jpg)可辅助核对左右关系。图里的叠水、高塔顶饰和门廊形式属于设计表达，无法据此确认现状。
 

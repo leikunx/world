@@ -52,7 +52,7 @@
     "sources": [
       "https://archt.xmu.edu.cn/xygk/lxfs.htm",
       "https://archt.xmu.edu.cn/info/1422/18724.htm",
-      "real-world/maps/思明校区官方地图.png",
+      "not-code/resources/校园地图/思明校区官方地图.png",
       "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer",
       "data/survey/architecture-school/sources.json"
     ],

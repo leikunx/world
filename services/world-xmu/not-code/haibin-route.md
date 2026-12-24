@@ -14,7 +14,7 @@
 | 厦大幼儿园白城园区     | 校内路绕过园舍西南角，沿海侧挡墙顶部向东。环岛干道在园区附近转入隧道，沿海的环岛南路仍在地面。                           | [白城园区地址为厦大海滨路 57 号](https://xdyey.xmu.edu.cn/info/1017/94681.htm)、[隧道从原园舍下方穿过的记载](https://jjc.xmu.edu.cn/info/1026/19381.htm)、[校方园舍照片](https://jjc.xmu.edu.cn/info/1026/18571.htm) |
 | 海滨餐厅至法学院交口   | 餐厅在海滨校门和法学院之间。餐厅西边有支路向南下到环岛南路，往法学院沿校内道路继续走。                                   | [后勤集团餐厅指南](https://hqjt.xmu.edu.cn/info/1023/273572.htm)、[餐厅位置](https://www.openstreetmap.org/node/3196499328)、[西侧支路](https://www.openstreetmap.org/way/166300027)                                 |
 | 法学院新楼至旧楼       | 新楼北面广场接海滨路，西侧种棕榈的支路下行至平台下方，南面还有临海台地。                                                 | [竣工资料图 2–5](https://jjc.xmu.edu.cn/info/1021/1516.htm)、[预验收航拍图 2](https://jjc.xmu.edu.cn/info/1026/15151.htm)、[西侧道路图 5](https://jjc.xmu.edu.cn/info/1281/27051.htm)                                |
-| 艺术学院西院至东区校门 | 西院停车坪前的宽阶通向上层平台。楼下通道往东出，转向南侧校门。从门外回望，车道夹在两道石墙之间向校内爬升，左边另有台阶。 | [西院与穿堂定位](../data/survey/art-orientation/README.md)、[东区校门远景](../data/survey/gates/photos/dongqu-road.jpg)、[坡道近景](../data/survey/gates/photos/dongqu-booth.jpg)                                    |
+| 艺术学院西院至东区校门 | 西院停车坪前的宽阶通向上层平台。楼下通道往东出，转向南侧校门。从门外回望，车道夹在两道石墙之间向校内爬升，左边另有台阶。 | [西院与穿堂定位](../data/survey/art-orientation/README.md)、[东区校门远景](resources/实景照片/东区校门/01.jpg)、[坡道近景](resources/实景照片/东区校门/02.jpg)                                    |
 
 这条路经过的餐厅正式名称是**海滨餐厅**。后勤集团另列海韵学生公寓第一、第二餐厅以及海韵园餐厅，后者位于海韵北路软件园一期。
 

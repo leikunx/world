@@ -39,7 +39,7 @@
     "artifacts/rebuild/astra/enu.geojson": "eccddbf9577888857e5ec2be628ac3dc5579056a40176bf833a60e742c9ea181",
     "artifacts/rebuild/astra/blocks.json": "a778f35ee31e7aae02fc22c86e2d96806a45f9e0a9066b0d976378d4fed3738d",
     "artifacts/rebuild/astra/review.json": "6b86bcaa8e32ef53edaf2083e19724de72a45d823361f38e6a6590d9884e8c36",
-    "real-world/sources.json": "ba82b849736abc67a0ec1bf941b69c22a8e3ec8207b09034611243d7972ed95c",
+    "real-world/sources.json": "49c47002af69ed8c9976474116b17895aafd0e933b3f58e8d42052bb95a492c2",
     "data/survey/landmarks.json": "d9a74403bd192c58e1dacc6006678a3ba286607172520a3ab7c7e7a1666d06e5"
   },
   "screening": {
@@ -2081,7 +2081,7 @@
   ],
   "photos": {
     "west-8": {
-      "file": "web_images/群贤校门/03.jpg",
+      "file": "../not-code/resources/实景照片/群贤校门/03.jpg",
       "scene": "群贤校门",
       "view": "道路中轴看花岗岩门廊",
       "date": "",
@@ -2092,7 +2092,7 @@
       "sha256": "37c49a49aa63ac88c1e1ccc8e41e11c2c589d48c85d9cc69554bd68753971c93"
     },
     "west-7": {
-      "file": "web_images/群贤校门/02.jpg",
+      "file": "../not-code/resources/实景照片/群贤校门/02.jpg",
       "scene": "群贤校门",
       "view": "入口内侧照明与檐底",
       "date": "",
@@ -2125,7 +2125,7 @@
       "sha256": "f758d165a763607619d584c90b40b4dd7daa900bed8f8dcde1751b1f80777f63"
     },
     "west-38": {
-      "file": "web_images/南普陀寺/02.jpg",
+      "file": "../not-code/resources/实景照片/南普陀寺/02.jpg",
       "scene": "南普陀寺",
       "view": "塔与寺院侧面",
       "date": "",
@@ -2257,7 +2257,7 @@
       "sha256": "ccd7b5896c5d60c328c66942a9bda2b2c4b9a9f886735a0555c0c4e372717f4f"
     },
     "west-49": {
-      "file": "web_images/世茂双子塔/01.jpg",
+      "file": "../not-code/resources/实景照片/世茂双子塔/01.jpg",
       "scene": "世茂双子塔",
       "view": "沿滨海高架看双塔",
       "date": "",
@@ -2268,7 +2268,7 @@
       "sha256": "cf5871b3d1fd0fa7f4364f970a17d5bba94ebe696d40ecce9907a3b4bc7dd201"
     },
     "west-50": {
-      "file": "web_images/世茂双子塔/02.jpg",
+      "file": "../not-code/resources/实景照片/世茂双子塔/02.jpg",
       "scene": "世茂双子塔",
       "view": "从平台仰看塔身",
       "date": "",
@@ -2279,7 +2279,7 @@
       "sha256": "a072048f7ea639ac119ebc92e218c07feffdb1dc146f2bae11298f25de6e384a"
     },
     "west-52": {
-      "file": "web_images/世茂双子塔/04.jpg",
+      "file": "../not-code/resources/实景照片/世茂双子塔/04.jpg",
       "scene": "世茂双子塔",
       "view": "海面远望两座楼",
       "date": "",
@@ -2290,7 +2290,7 @@
       "sha256": "90f968f76797158d0568b85807fa4f479ce71b19fdc6413575b8d646b0c58e2b"
     },
     "west-53": {
-      "file": "web_images/世茂双子塔/05.jpg",
+      "file": "../not-code/resources/实景照片/世茂双子塔/05.jpg",
       "scene": "世茂双子塔",
       "view": "体育场看塔身",
       "date": "",

@@ -1,6 +1,6 @@
 [
   {
-    "file": "south-front.png",
+    "file": "../../../../not-code/resources/实景照片/厦大南门/01.png",
     "scene": "厦大南门",
     "kind": "实景照片",
     "page": "https://jjc.xmu.edu.cn/info/1026/17791.htm",
@@ -16,7 +16,7 @@
     "license": "仅供本地建模比对，再发布和商用授权未核实"
   },
   {
-    "file": "south-oblique.png",
+    "file": "../../../../not-code/resources/实景照片/厦大南门/02.png",
     "scene": "厦大南门",
     "kind": "实景照片",
     "page": "https://jjc.xmu.edu.cn/info/1026/17791.htm",
@@ -32,7 +32,7 @@
     "license": "仅供本地建模比对，再发布和商用授权未核实"
   },
   {
-    "file": "south-fountain.jpg",
+    "file": "../../../../not-code/resources/实景照片/厦大南门/03.jpg",
     "scene": "厦大南门",
     "kind": "实景照片",
     "page": "https://news.sina.cn/2017-08-09/detail-ifyixcaw3572853.d.html",
@@ -49,7 +49,7 @@
     "relatedSource": "https://jjc.xmu.edu.cn/info/1026/17791.htm"
   },
   {
-    "file": "dongqu-road.jpg",
+    "file": "../../../../not-code/resources/实景照片/东区校门/01.jpg",
     "scene": "东区校门",
     "kind": "实景照片",
     "page": "https://news.sina.cn/2017-08-09/detail-ifyixcaw3572853.d.html",
@@ -65,7 +65,7 @@
     "license": "仅供本地建模比对，再发布和商用授权未核实"
   },
   {
-    "file": "dongqu-booth.jpg",
+    "file": "../../../../not-code/resources/实景照片/东区校门/02.jpg",
     "scene": "东区校门",
     "kind": "实景照片",
     "page": "http://www.sohu.com/a/304210660_120059046",
@@ -82,7 +82,7 @@
     "relatedSource": "https://news.sina.cn/2017-08-09/detail-ifyixcaw3572853.d.html"
   },
   {
-    "file": "dongqu-shade.jpg",
+    "file": "../../../../not-code/resources/实景照片/东区校门/03.jpg",
     "scene": "东区校门",
     "kind": "实景照片",
     "page": "https://m.99hdf.com/xiaoqu/bj-6794746604260688141.html",
@@ -99,7 +99,7 @@
     "relatedSource": "https://news.sina.cn/2017-08-09/detail-ifyixcaw3572853.d.html"
   },
   {
-    "file": "daxue-checkpoint.jpg",
+    "file": "../../../../not-code/resources/实景照片/大学路校门/01.jpg",
     "scene": "大学路校门",
     "kind": "实景照片",
     "page": "https://www.sohu.com/a/256776016_479408",
@@ -116,7 +116,7 @@
     "relatedSource": "https://www.thepaper.cn/newsDetail_forward_4112062"
   },
   {
-    "file": "haiyun-north-front.jpg",
+    "file": "../../../../not-code/resources/实景照片/海韵北区住宅门/01.jpg",
     "scene": "海韵北区住宅门",
     "kind": "实景照片",
     "page": "https://i.haoduofangs.com/owner-comment/6794746602243244301/a7364217641948528667",
@@ -133,7 +133,7 @@
     "relatedSource": "https://mob.58.com/zfxq/xm-sy103107421"
   },
   {
-    "file": "haiyun-north-angle.jpg",
+    "file": "../../../../not-code/resources/实景照片/海韵北区住宅门/02.jpg",
     "scene": "海韵北区住宅门",
     "kind": "实景照片",
     "page": "https://mob.58.com/zfxq/xm-sy103107421",
@@ -150,7 +150,7 @@
     "relatedSource": "https://i.haoduofangs.com/owner-comment/6794746602243244301/a7364217641948528667"
   },
   {
-    "file": "apartments-west.jpg",
+    "file": "../../../../not-code/resources/实景照片/海韵学生公寓西门/01.jpg",
     "scene": "海韵学生公寓西门",
     "kind": "实景照片",
     "page": "https://www.sina.cn/news/detail/5313348747134819.html",
@@ -167,7 +167,7 @@
     "relatedSource": "https://hqjt.xmu.edu.cn/info/3281/198711.htm"
   },
   {
-    "file": "apartments-facade.jpg",
+    "file": "../../../../not-code/resources/实景照片/海韵学生公寓主入口/01.jpg",
     "scene": "海韵学生公寓主入口",
     "kind": "实景照片",
     "page": "https://www.163.com/dy/article/GN2LAC470552LZ6T.html",
@@ -184,7 +184,7 @@
     "relatedSource": "https://m.163.com/dy/article/EFSPM1TU05508WW0.html"
   },
   {
-    "file": "hushan-hill.jpg",
+    "file": "../../../../not-code/resources/实景照片/五老峰后门/01.jpg",
     "scene": "五老峰后门",
     "kind": "实景照片",
     "page": "https://news.sina.cn/2017-08-09/detail-ifyixcaw3572853.d.html",
@@ -200,7 +200,7 @@
     "license": "仅供本地建模比对，再发布和商用授权未核实"
   },
   {
-    "file": "haiyun-entrance-guide.jpg",
+    "file": "../../../../not-code/resources/校园地图/海韵园东侧主门/haiyun-entrance-guide.jpg",
     "scene": "海韵园东侧主门",
     "kind": "含门口实景的校方路线图",
     "page": "https://cflc.xmu.edu.cn/info/1410/18533.htm",
@@ -216,7 +216,7 @@
     "license": "仅供本地建模比对，再发布和商用授权未核实"
   },
   {
-    "file": "haibin-overhead.jpg",
+    "file": "../../../../not-code/resources/校园地图/海滨校门/haibin-overhead.jpg",
     "scene": "海滨校门",
     "kind": "正射影像，供门位核对",
     "page": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer",
@@ -233,7 +233,7 @@
     "relatedSource": "https://zs.xmu.edu.cn/zsdt/smxq.htm"
   },
   {
-    "file": "daxue-overhead.jpg",
+    "file": "../../../../not-code/resources/校园地图/大学路校门/daxue-overhead.jpg",
     "scene": "大学路校门",
     "kind": "正射影像，供门位核对",
     "page": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer",
@@ -250,7 +250,7 @@
     "relatedSource": "https://www.thepaper.cn/newsDetail_forward_4112062"
   },
   {
-    "file": "south-overhead.jpg",
+    "file": "../../../../not-code/resources/校园地图/厦大南门/south-overhead.jpg",
     "scene": "厦大南门",
     "kind": "正射影像，供门位核对",
     "page": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer",
@@ -267,7 +267,7 @@
     "relatedSource": "https://jjc.xmu.edu.cn/info/1026/17791.htm"
   },
   {
-    "file": "haiyun-overhead.jpg",
+    "file": "../../../../not-code/resources/校园地图/海韵园东侧主门/haiyun-overhead.jpg",
     "scene": "海韵园东侧主门",
     "kind": "正射影像，供门位核对",
     "page": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer",

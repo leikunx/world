@@ -1,6 +1,6 @@
 [
   {
-    "file": "alternate_images/艺术学院/lower-entry.jpg",
+    "file": "../not-code/resources/补充影像/艺术学院/lower-entry.jpg",
     "scene": "艺术学院",
     "kind": "实景照片",
     "publisher": "搜狐 · 全国篆刻名家学术邀请展",
@@ -12,12 +12,12 @@
     "sha256": "cd0d1acf8d87f58e43f988b868f2a52c7fe325f85174fe2d95b9f5784aeb597b",
     "retrievedAtUTC": "2026-12-21T05:01:30+00:00",
     "license": "仅供本地建模比对，再发布和商用授权未核实",
-    "original": "data/survey/art-orientation/photos/lower-entry.jpg",
+    "original": "not-code/resources/补充影像/艺术学院/lower-entry.jpg",
     "source": "https://www.sohu.com/a/286604816_411870",
     "url": "https://5b0988e595225.cdn.sohucs.com/images/20190104/f7a56890cf15435eaf10f49752f0a273.jpeg"
   },
   {
-    "file": "maps/海韵园东侧主门/haiyun-entrance-guide.jpg",
+    "file": "../not-code/resources/校园地图/海韵园东侧主门/haiyun-entrance-guide.jpg",
     "scene": "海韵园东侧主门",
     "kind": "含门口实景的校方路线图",
     "publisher": "厦门大学外文学院",
@@ -29,12 +29,12 @@
     "sha256": "46db9a297d4cbe41162d75cc31c9cee6d93b95e63ac6b83d752b4d3a19d98c8b",
     "retrievedAtUTC": "2026-12-21T04:47:12+00:00",
     "license": "仅供本地建模比对，再发布和商用授权未核实",
-    "original": "data/survey/gates/photos/haiyun-entrance-guide.jpg",
+    "original": "not-code/resources/校园地图/海韵园东侧主门/haiyun-entrance-guide.jpg",
     "source": "https://cflc.xmu.edu.cn/info/1410/18533.htm",
     "url": "https://cflc.xmu.edu.cn/virtual_attach_file.vsb?afc=TLl7tbnz-iLNV2Uj8-ZUllaMRvYLzNw8LNlbL7QRL47YUmN0gihFp2hmCIa0nkhfMYybn1ysLRCDMRfVLRf2MRN8MzrRnRTVMNLDL49PLmAFUmnfLNliL8VFMRT7oz9JqjfTQ4Oeo4xmQtPmgDTJQty0LzUPLkyPoRl4LYbw62X8c&oid=1780077470&tid=1410&nid=18533&e=.jpeg"
   },
   {
-    "file": "maps/海滨校门/haibin-overhead.jpg",
+    "file": "../not-code/resources/校园地图/海滨校门/haibin-overhead.jpg",
     "scene": "海滨校门",
     "kind": "正射影像，供门位核对",
     "publisher": "Esri World Imagery（Vantor、Earthstar Geographics 及 GIS 用户社区）",
@@ -47,12 +47,12 @@
     "retrievedAtUTC": "2026-12-21T04:58:14+00:00",
     "license": "Esri World Imagery，影像版权与许可依服务提供者条款。仅作内部选址核对。",
     "relatedSource": "https://zs.xmu.edu.cn/zsdt/smxq.htm",
-    "original": "data/survey/gates/photos/haibin-overhead.jpg",
+    "original": "not-code/resources/校园地图/海滨校门/haibin-overhead.jpg",
     "source": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer",
     "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=118.1003344,24.4335475,118.1016165,24.4347212&bboxSR=4326&imageSR=3857&size=480%2C480&format=jpg&f=image"
   },
   {
-    "file": "maps/大学路校门/daxue-overhead.jpg",
+    "file": "../not-code/resources/校园地图/大学路校门/daxue-overhead.jpg",
     "scene": "大学路校门",
     "kind": "正射影像，供门位核对",
     "publisher": "Esri World Imagery（Vantor、Earthstar Geographics 及 GIS 用户社区）",
@@ -65,12 +65,12 @@
     "retrievedAtUTC": "2026-12-21T04:58:15+00:00",
     "license": "Esri World Imagery，影像版权与许可依服务提供者条款。仅作内部选址核对。",
     "relatedSource": "https://www.thepaper.cn/newsDetail_forward_4112062",
-    "original": "data/survey/gates/photos/daxue-overhead.jpg",
+    "original": "not-code/resources/校园地图/大学路校门/daxue-overhead.jpg",
     "source": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer",
     "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=118.0894713,24.4360204,118.0907535,24.4371941&bboxSR=4326&imageSR=3857&size=480%2C480&format=jpg&f=image"
   },
   {
-    "file": "maps/厦大南门/south-overhead.jpg",
+    "file": "../not-code/resources/校园地图/厦大南门/south-overhead.jpg",
     "scene": "厦大南门",
     "kind": "正射影像，供门位核对",
     "publisher": "Esri World Imagery（Vantor、Earthstar Geographics 及 GIS 用户社区）",
@@ -83,12 +83,12 @@
     "retrievedAtUTC": "2026-12-21T04:58:16+00:00",
     "license": "Esri World Imagery，影像版权与许可依服务提供者条款。仅作内部选址核对。",
     "relatedSource": "https://jjc.xmu.edu.cn/info/1026/17791.htm",
-    "original": "data/survey/gates/photos/south-overhead.jpg",
+    "original": "not-code/resources/校园地图/厦大南门/south-overhead.jpg",
     "source": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer",
     "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=118.0886725,24.4366488,118.0899546,24.4378225&bboxSR=4326&imageSR=3857&size=480%2C480&format=jpg&f=image"
   },
   {
-    "file": "maps/海韵园东侧主门/haiyun-overhead.jpg",
+    "file": "../not-code/resources/校园地图/海韵园东侧主门/haiyun-overhead.jpg",
     "scene": "海韵园东侧主门",
     "kind": "正射影像，供门位核对",
     "publisher": "Esri World Imagery（Vantor、Earthstar Geographics 及 GIS 用户社区）",
@@ -101,12 +101,12 @@
     "retrievedAtUTC": "2026-12-21T04:58:15+00:00",
     "license": "Esri World Imagery，影像版权与许可依服务提供者条款。仅作内部选址核对。",
     "relatedSource": "https://cflc.xmu.edu.cn/info/1410/18533.htm",
-    "original": "data/survey/gates/photos/haiyun-overhead.jpg",
+    "original": "not-code/resources/校园地图/海韵园东侧主门/haiyun-overhead.jpg",
     "source": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer",
     "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=118.1087583,24.4321246,118.1100404,24.4332983&bboxSR=4326&imageSR=3857&size=480%2C480&format=jpg&f=image"
   },
   {
-    "file": "maps/厦门软件园一期/boundary.png",
+    "file": "../not-code/resources/校园地图/厦门软件园一期/boundary.png",
     "scene": "厦门软件园一期",
     "kind": "区位图",
     "publisher": "思明区软件和信息服务业发展三年行动方案（企知道转载）",
@@ -119,12 +119,12 @@
     "retrievedAtUTC": "2026-12-21T05:04:17+00:00",
     "license": "仅供本地建模比对，再发布和商用授权未核实",
     "relatedSource": "https://www.openstreetmap.org/way/565178510",
-    "original": "data/survey/haiyun-software/photos/boundary.png",
+    "original": "not-code/resources/校园地图/厦门软件园一期/boundary.png",
     "source": "https://zhengce.qizhidao.com/lead/514163379390396121.html",
     "url": "https://public-oss.qizhidao.com/ecloud-content/202211/35f70443838340e0a598e1d7d1ef2c35.png"
   },
   {
-    "file": "alternate_images/厦门软件园一期/gate-earlier.jpg",
+    "file": "../not-code/resources/补充影像/厦门软件园一期/gate-earlier.jpg",
     "scene": "厦门软件园一期",
     "kind": "历史照片",
     "publisher": "厦门日报（搜狐转载）",
@@ -136,12 +136,12 @@
     "sha256": "5dbb1630022cedc5acc874f863d2137090d510ed379808ed063431a48cac60dd",
     "retrievedAtUTC": "2026-12-21T05:04:16+00:00",
     "license": "仅供本地建模比对，再发布和商用授权未核实",
-    "original": "data/survey/haiyun-software/photos/gate-earlier.jpg",
+    "original": "not-code/resources/补充影像/厦门软件园一期/gate-earlier.jpg",
     "source": "https://www.sohu.com/a/302848117_349410",
     "url": "https://5b0988e595225.cdn.sohucs.com/images/20190321/954a9166efbe432291fb1761a90d1ad3.jpeg"
   },
   {
-    "file": "alternate_images/厦门大学海韵园二期/haiyun-phase-two.jpg",
+    "file": "../not-code/resources/补充影像/厦门大学海韵园二期/haiyun-phase-two.jpg",
     "scene": "厦门大学海韵园二期",
     "kind": "施工记录",
     "publisher": "厦门日报 · 受访单位供图",
@@ -153,12 +153,12 @@
     "sha256": "1101b9b3b0389f9d03247e52772b639f86a4b9cca5c1b0e48db001eb2aa2abc3",
     "retrievedAtUTC": "2026-12-21T05:04:13+00:00",
     "license": "仅供本地建模比对，再发布和商用授权未核实",
-    "original": "data/survey/haiyun-software/photos/haiyun-phase-two.jpg",
+    "original": "not-code/resources/补充影像/厦门大学海韵园二期/haiyun-phase-two.jpg",
     "source": "https://news.qq.com/rain/a/20241218A02XND00?refer=cp_1009",
     "url": "https://inews.gtimg.com/news_bt/OKW2kIUUNoiXfNml9KTAX6_T5NR9mqL6NeTNewMFtbSWMAA/641"
   },
   {
-    "file": "alternate_images/思源谷 · 水上训练基地/boatshed.gif",
+    "file": "../not-code/resources/补充影像/思源谷 · 水上训练基地/boatshed.gif",
     "publisher": "光明日报（人民号）",
     "published": "2019-03-22",
     "title": "「教育」高尔夫、爬树不算啥！这所高校又开新课：水！上！漂！_光明日报",
@@ -171,12 +171,12 @@
     "frames": 23,
     "relatedSource": "https://m.163.com/dy/article/EAS440MQ0514SIUB.html",
     "scene": "思源谷 · 水上训练基地",
-    "original": "data/survey/watersports/banks/boatshed.gif",
+    "original": "not-code/resources/补充影像/思源谷 · 水上训练基地/boatshed.gif",
     "source": "https://www.peopleapp.com/rmharticle/30009663525",
     "url": "https://rmrbcmsonline.peopleapp.com/upload/zw/bjh_image/1553256539_5bfe177aca9bbd1663b19ddf3880d4db.gif"
   },
   {
-    "file": "alternate_images/思源谷 · 水上训练基地/dock-from-water.gif",
+    "file": "../not-code/resources/补充影像/思源谷 · 水上训练基地/dock-from-water.gif",
     "publisher": "光明日报（人民号）",
     "published": "2019-03-22",
     "title": "「教育」高尔夫、爬树不算啥！这所高校又开新课：水！上！漂！_光明日报",
@@ -189,7 +189,7 @@
     "frames": 28,
     "relatedSource": "https://m.163.com/dy/article/EAS440MQ0514SIUB.html",
     "scene": "思源谷 · 水上训练基地",
-    "original": "data/survey/watersports/banks/dock-from-water.gif",
+    "original": "not-code/resources/补充影像/思源谷 · 水上训练基地/dock-from-water.gif",
     "source": "https://www.peopleapp.com/rmharticle/30009663525",
     "url": "https://rmrbcmsonline.peopleapp.com/upload/zw/bjh_image/1553256540_623d8d8f02e0ccc1520e0cdd83f7999e.gif"
   }
