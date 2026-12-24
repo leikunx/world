@@ -394,7 +394,8 @@ export function residenceWalls(
     const stairBank = name === "海滨东区三号南坡" || name === "海滨东区九号南坡";
     const eastBank = name.startsWith("海滨东区") || woodland;
     const slots = name === "海滨东区六号西坡" || name === "海滨东区七号西坡";
-    const mesh = eastBank && (kind === "bank" || kind === "ledge");
+    const court = name.startsWith("凌云一舍");
+    const mesh = court || (eastBank && (kind === "bank" || kind === "ledge"));
     const green = haibinTerrace || name === "海滨西坡" || mesh;
     for (let i = 1; i < path.length; i++) {
       const [x, z] = path[i - 1]!,
@@ -455,21 +456,33 @@ export function residenceWalls(
           name === "海滨路" ||
           name === "海滨新区石座";
         const leaf = name === "国光三号院门";
-        const h = bank
-          ? bankHeight(name, east, south, uphill)
-          : leaf
-            ? 0.065
-            : arcade
-              ? i > 1
-                ? 1.28
-                : notices
-                  ? 1.82
-                  : 1.54
-              : rise[kind];
+        const h = court
+          ? name === "凌云一舍竹坡"
+            ? 0.63
+            : 0.235
+          : bank
+            ? bankHeight(name, east, south, uphill)
+            : leaf
+              ? 0.065
+              : arcade
+                ? i > 1
+                  ? 1.28
+                  : notices
+                    ? 1.82
+                    : 1.54
+                : rise[kind];
         const top =
           level +
           h +
-          (lintel ? 3.14 : slots ? 0.871 : ornate && bank ? extension.iron : extension[kind]);
+          (court
+            ? 1.98
+            : lintel
+              ? 3.14
+              : slots
+                ? 0.871
+                : ornate && bank
+                  ? extension.iron
+                  : extension[kind]);
         const tint = ornate ? iron : green ? "#337754" : bend ? "#b89551" : undefined;
         c.solid(mid, 0, w + 0.045, bank ? 0.735 : gate ? 0.51 : 0.42, top - low, true);
         for (const end of [a, b]) {
@@ -520,7 +533,9 @@ export function residenceWalls(
                 ? "#f3efe7"
                 : "#b8a990",
         );
-        if (furongBank) {
+        if (court) {
+          c.add(ashlar, mid, foot, 0, w, h - foot, depth / 0.61, "#9a957e");
+        } else if (furongBank) {
           // Small, pale diagonal blocks under a short band of growth in the
           // university's 2022 photograph. Keep the larger footing continuous.
           const cols = Math.ceil(w / 1.54);
@@ -666,7 +681,8 @@ export function residenceWalls(
           if (ornate) c.add(trim, mid, h + 0.036, 0, w, 1, 1, brass);
           c.add(pickets, mid, h + 0.064, 0, w, 1.58, 1, iron);
           if (leaf) c.box(mid, 0.31, 0, w, 0.43, 0.05, iron);
-        } else if (mesh) c.add(greenMesh, mid, h + 0.021, 0, w, 1, 1, "#286046");
+        } else if (court) c.add(greenMesh, mid, h + 0.015, 0, w, 1.84, 1, "#22815a");
+        else if (mesh) c.add(greenMesh, mid, h + 0.021, 0, w, 1, 1, "#286046");
         else if (kind === "garden") c.add(pickets, mid, h + 0.02, 0, w, 1.03, 1, iron);
         else if (kind === "pierced") {
           if (east > -647 && east < -640) {
@@ -696,7 +712,7 @@ export function residenceWalls(
         } else if (kind !== "brick" && kind !== "lime" && kind !== "rock")
           c.add(rail, mid, h + 0.005, 0, w, 1.1, 1, tint ?? (bank ? "#b7bcb7" : iron));
       };
-      const n = gate ? 1 : Math.ceil(length / (bank ? 2.72 : 3.2));
+      const n = gate ? 1 : Math.ceil(length / (court ? 2.35 : bank ? 2.72 : 3.2));
       for (let j = 0; j < n; j++) panel(length * (j / n - 0.5), length * ((j + 1) / n - 0.5));
     }
   }

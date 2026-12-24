@@ -181,6 +181,20 @@ function frontage(name, kind) {
         : {}),
     };
   }
+  if (name.startsWith("凌云一舍"))
+    return {
+      basis: "校方图文参照",
+      finish: name.endsWith("竹坡") ? "条石墙座与绿网" : "低石座与绿网",
+      reference: "https://hqjt.xmu.edu.cn/info/3171/269972.htm",
+      source:
+        "厦大后勤集团 2025 年 6 月 9 日照片 · " +
+        (name.endsWith("场边")
+          ? "石凳后的矮墙和绿色焊网"
+          : name.endsWith("竹坡")
+            ? "竹林下的网栏沿抬高的石座折向场角"
+            : "网栏在场地尽头向楼角短折") +
+        "。以楼翼长边、晒衣架和场地边线估绘，未连接北路铁栏",
+    };
   if (name.startsWith("凌云六舍"))
     return {
       basis: "片区街景参照",

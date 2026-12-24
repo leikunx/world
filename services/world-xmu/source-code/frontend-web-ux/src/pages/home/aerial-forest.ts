@@ -11,6 +11,7 @@ import { studyLight } from "./light-study";
 import { lawYard } from "./law-courts-plan";
 import { fieldOutline } from "./haiyun-sports";
 import { rangeOutline } from "./golf-plan";
+import { apronOutline } from "./lingyun-apron";
 import { cycleCourtOutline } from "./hillside-lots";
 import { mappedYards } from "./mapped-lots";
 import { haibinLinks, terraceLanes } from "./haibin-links";
@@ -51,6 +52,7 @@ function* siteMaps(game: Game) {
   clear(rangeOutline, 7);
   clear(dananYard, 4);
   clear(cycleCourtOutline, 5);
+  clear(apronOutline, 5);
   for (const ring of mappedYards) clear(ring, 3.3);
   // The dining room has walk-through walls. Thin wall collisions alone
   // do not mask its roof from the canopy atlas.

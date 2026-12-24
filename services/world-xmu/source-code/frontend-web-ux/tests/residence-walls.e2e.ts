@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { campusPlaces, walkStart } from "../src/pages/home/campus-index";
 import { pavedCourts } from "../src/pages/home/east-plan";
+import { apronPoint, lingyunApron } from "../src/pages/home/lingyun-apron";
 import { cycleCourt } from "../src/pages/home/hillside-lots";
 import { Game } from "../src/pages/home/game";
 import { eastTerrace, eastAlley, residenceLines } from "../src/pages/home/residence-lines";
@@ -532,4 +533,60 @@ test("海滨临街巷口的横杆可以挡住行人，读档后仍在住宅一�
   await ready();
   expect(await page.evaluate(() => window.game.snapshot())).toEqual(saved);
   expect(errors).toEqual([]);
+});
+
+// Approach the return from the clear strip between the seats and the
+// drying frames. It is well inside the courtyard, away from the road.
+test("凌云 1 号沿石凳走到绿网转角，读档后仍在院内", async ({ page }, info) => {
+  test.setTimeout(55000);
+  const yaw = Math.PI / 2 - lingyunApron.yaw;
+  const [x, z] = apronPoint(45, 6.8);
+  const [wallX, wallZ] = apronPoint(53.35, 6.8);
+  await seedSave(page, {
+    ...new Game().snapshot(),
+    player: { x, z, yaw },
+    view: yaw,
+    pitch: -0.16,
+    visited: [2, 4],
+  });
+  const ready = async () => {
+    await expect(page.locator("#world")).toHaveAttribute("data-buildings", "ready", {
+      timeout: 30000,
+    });
+    await expect(page.locator("#location")).toHaveText("凌云园区");
+  };
+  const gap = () =>
+    page.evaluate(
+      ({ wallX, wallZ, yaw }) => {
+        const p = window.game.player;
+        return (wallX - p.x) * Math.sin(yaw) - (wallZ - p.z) * Math.cos(yaw);
+      },
+      { wallX, wallZ, yaw },
+    );
+  await page.goto("/?quality=high");
+  await ready();
+  expect(await gap()).toBeCloseTo(8.35, 2);
+  await page.keyboard.down("w");
+  try {
+    await expect.poll(gap).toBeLessThan(0.77);
+    await page.waitForTimeout(480);
+    expect(await gap()).toBeGreaterThan(0.42);
+  } finally {
+    await page.keyboard.up("w");
+  }
+  await page.waitForFunction(() => window.game.speed === 0);
+  await page.screenshot({ path: info.outputPath("lingyun-mesh.png") });
+  await page.locator("#pause").click();
+  const before = await gap();
+  await page.locator("#save").click();
+  await expect(page.locator("#saveStatus")).toContainText("进度已保存");
+  await page.reload();
+  await ready();
+  expect(await gap()).toBeCloseTo(before, 2);
+  await page.keyboard.down("s");
+  try {
+    await expect.poll(gap).toBeGreaterThan(3);
+  } finally {
+    await page.keyboard.up("s");
+  }
 });

@@ -4,6 +4,7 @@ import { Campus } from "../src/pages/home/campus";
 import { campusPlaces } from "../src/pages/home/campus-index";
 import { roofMap } from "../src/pages/home/blender-buildings";
 import { shoreDepth } from "../src/pages/home/haibin-street";
+import { apronPoint } from "../src/pages/home/lingyun-apron";
 import { lingyunCourt } from "../src/pages/home/lingyun-court";
 import { Game } from "../src/pages/home/game";
 import {
@@ -56,6 +57,7 @@ test("residential frontages are open chains with different treatments on opposit
   expect(style("石井路堑")).toEqual(["bank"]);
   expect(style("国光三号院前")).toEqual(["brick"]);
   expect(style("凌云北路东院")).toEqual(["iron", "gate"]);
+  expect(style("凌云一舍竹坡")).toEqual(["ledge"]);
   expect(style("凌云六舍西门")).toEqual(["gate"]);
   expect(style("凌云六舍西坡")).toEqual(["bank"]);
   expect(style("凌云北路上坡挡墙")).toEqual(["rock"]);
@@ -681,7 +683,9 @@ test("Lingyun's two iron gates face distinct aprons and the upper fork clears bo
       true,
     ]);
     expect(
-      game.obstacles.slice(first).filter((o) => o.z < -310 && o.z > -434 && o.newFootprint),
+      game.obstacles
+        .slice(first)
+        .filter((o) => o.z < -310 && o.z > -434 && o.x < -323 && o.newFootprint),
     ).toHaveLength(11);
     for (const name of ["凌云北路东院", "凌云六舍西门"]) {
       const [a, b] = residenceLines.find(([n, k]) => n === name && k === "gate")![2];
@@ -771,5 +775,39 @@ test("the Haibin shore stays on the lower shoulder and does not close the main g
   for (let v = -5; v <= 5; v += 0.5) {
     const p = gatePoint(gate, 0, v);
     expect(g.solid(p.x, p.z, 1.25)).toBe(false);
+  }
+});
+
+test("Lingyun 1 has a level paved strip inside the stone seats and a separate return below the bamboo", () => {
+  const edges = residenceLines.filter(([name]) => name.startsWith("凌云一舍"));
+  expect(edges.map(([name]) => name)).toEqual(["凌云一舍场边", "凌云一舍竹坡", "凌云一舍折栏"]);
+  expect(edges[0]![2].at(-1)).toEqual(edges[1]![2][0]);
+  expect(edges[1]![2].at(-1)).toEqual(edges[2]![2][0]);
+  for (const high of [false, true]) {
+    const c = district(high);
+    const first = c.game.obstacles.length;
+    lingyunCourt(c);
+    const furniture = c.game.obstacles
+      .slice(first)
+      .filter((o) => o.x > -323 && o.z > -342 && o.z < -307);
+    expect(furniture.filter((o) => o.newFootprint && o.height === 0.5)).toHaveLength(7);
+    expect(furniture.filter((o) => o.newFootprint && o.height === 1.91)).toHaveLength(4);
+    for (let u = 23; u <= 52; u += 0.25) {
+      for (const v of [5.1, 6, 7, 8.5]) {
+        const p = apronPoint(u, v);
+        expect(c.game.solid(...p, 0.48)).toBe(false);
+        expect(Math.abs(terrainHeight(...p) - (27.31 + (u - 26) * 0.012 - v * 0.011))).toBeLessThan(
+          0.07,
+        );
+      }
+    }
+    for (const [, , points] of edges)
+      for (let i = 1; i < points.length; i++) {
+        const [x, z] = points[i - 1]!,
+          [a, b] = points[i]!;
+        for (let j = 0; j <= 40; j++)
+          expect(c.game.solid(x + ((a - x) * j) / 40, z + ((b - z) * j) / 40, 0.12)).toBe(true);
+      }
+    expect(c.game.solid(...apronPoint(18, 11.4), 0.48)).toBe(false);
   }
 });

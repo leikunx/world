@@ -1,3 +1,5 @@
+import { apronPoint, apronOutline, lingyunApron } from "./lingyun-apron";
+import { canopy } from "./plants";
 import { TorusGeometry } from "three";
 import { post, ridge, type Campus } from "./campus";
 import { branch, shadeTree } from "./postcard-garden";
@@ -219,6 +221,67 @@ function lingyunSix(c: Campus, paving: GradedPaving) {
   }
 }
 
+// June 2025. The paving turns just before the rising section of
+// masonry. Keep benches in front of the wire and bamboo behind it.
+function lingyunOne(c: Campus, paving: GradedPaving) {
+  const { x, z, yaw } = lingyunApron;
+  c.place(x, z, yaw);
+  paving.polygon(apronOutline, 0.035, "#a59d8d");
+  if (c.high) (c.scene.userData.pavedAreas ??= []).push(apronOutline);
+  paving.box(40.88, 0.04, 2.52, 19.2, 0.025, 4.86, "#b97d72");
+  paving.box(41.45, 0.051, 4.76, 17.84, 0.012, 0.077, "#e1d9c6");
+  for (let i = 0; i <= 8; i++) {
+    const u = 32.53 + i * 2.23;
+    paving.box(u, 0.051, 3.04, 0.066, 0.012, 3.42, "#e6d5be");
+    if (i % 2 === 1) {
+      // Stainless drying frames on the red strip, short of the lane.
+      c.base = terrainHeight(...apronPoint(u, 2.94));
+      for (const side of [-1, 1]) {
+        c.add(post, u, 0.94, 2.94 + side * 1.39, 0.026, 1.875, 0.026, "#9b9c97");
+        c.box(u, 0.102, 2.94 + side * 1.39, 0.52, 0.051, 0.071, "#828b8e");
+      }
+      c.box(u, 1.865, 2.94, 0.049, 0.05, 2.84, "#cdd2cf");
+      c.solid(u, 2.94, 0.236, 2.87, 1.91);
+    }
+  }
+  for (let i = 0; i < 7; i++) {
+    const u = 23.48 + 2.45 * i;
+    c.base = terrainHeight(...apronPoint(u, 10.79));
+    c.box(u, 0.437, 10.79, 2.33, 0.118, 0.462, i % 3 ? "#aaa68d" : "#a39e86");
+    for (const side of [-1, 1])
+      c.support(u + side * 0.86, 0.187, 10.79, 0.158, 0.42, 0.389, "#908c73");
+    c.solid(u, 10.79, 2.35, 0.457, 0.5);
+  }
+  // Vary the inclination within each clump without consuming the
+  // random stream used by the rest of the landscape.
+  for (let i = 0; i < 13; i++) {
+    const u = i < 9 ? 27 + 3.46 * i : 55.96 + 0.54 * Math.sin(i * 3.5),
+      v = i < 9 ? 13.3 + 1.12 * Math.sin(i * 1.7) : 10.74 - (i - 9) * 2.86;
+    c.base = terrainHeight(...apronPoint(u, v));
+    const shade = i % 3 === 0 ? "#5e8043" : "#50713d";
+    const height = 5.6 + 1.47 * Math.sin(i * 2.73);
+    for (let j = -2; j <= 2; j++) {
+      const lean = j * 0.582,
+        length = height - 0.55 * Math.cos(i + j);
+      branch(
+        c,
+        u + j * 0.154,
+        -0.31,
+        v + 0.18 * Math.sin(j),
+        lean,
+        length,
+        0.092 * j,
+        0.042,
+        j % 2 ? "#87935b" : "#6b814b",
+      );
+      if (c.high || j % 2 === 0)
+        c.add(canopy, u + lean, length - 0.51, v, 3.98, 4.47, 1, shade, 1.26 * j + i);
+    }
+    for (let j = 0; j < 3; j++)
+      c.add(canopy, u, 0.94, v - 0.18, 4.38, 2.47, 1, "#5e7742", i + 1.12 * j);
+  }
+}
+
 // The 2021 university photo shows painted bays and a tree row along
 // the building. These small clusters leave the centre and porches clear.
 export function lingyunCourt(c: Campus) {
@@ -231,6 +294,7 @@ export function lingyunCourt(c: Campus) {
   lingyunFronts(c);
   lingyunEntries(c, paving);
   lingyunSix(c, paving);
+  lingyunOne(c, paving);
   c.markMovedObstacles(first);
   c.place(cycleCourt.x, cycleCourt.z, cycleCourt.yaw);
   c.game.areas.push({

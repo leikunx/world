@@ -38,7 +38,7 @@ test("the offline GIS contains every housing key and exactly the radar's open wa
   const game = new Game();
   perimeter(new Campus(new Scene(), game, false));
   const lines = features.filter((f) => f.geometry.type === "LineString");
-  expect(lines).toHaveLength(463);
+  expect(lines).toHaveLength(466);
   expect(lines).toHaveLength(game.walls.length);
   expect(lines.filter((f) => f.properties.kind === "perimeter")).toHaveLength(305);
   for (const [index, wall] of game.walls.entries()) {
@@ -78,7 +78,7 @@ test("a reference to a court or street does not establish a wall around an indiv
     expect(wallRefs === "").toBe(wallScope === "待核");
     for (const ref of wallRefs.split(",").filter(Boolean)) expect(walls.has(ref)).toBe(true);
   }
-  expect(counts).toEqual({ 楼旁: 47, 花栏: 4, 片区: 130, 园区: 38, 院落: 12, 待核: 6 });
+  expect(counts).toEqual({ 楼旁: 48, 花栏: 4, 片区: 129, 园区: 38, 院落: 12, 待核: 6 });
   const refs = (name) => homes.find((f) => f.properties.name === name).properties.wallRefs;
   expect(refs("芙蓉5")).toBe("");
   expect(refs("芙蓉6")).toBe("C85");
@@ -96,7 +96,14 @@ test("a reference to a court or street does not establish a wall around an indiv
   expect(walls.get("C13").reference).toEndWith("/386920");
   expect(refs("国光3")).toBe("C60,C61,C62,C75,C76,C77,C78,C79");
   expect(refs("凌云4")).toBe("C70,C71,C72,C73");
-  expect(refs("凌云1")).toBe("C66,C67,C68,C69,C131");
+  expect(refs("凌云1")).toBe("C66,C67,C68,C135,C136,C137");
+  expect(walls.get("C136")).toMatchObject({
+    name: "凌云一舍竹坡",
+    finish: "条石墙座与绿网",
+    reference: "https://hqjt.xmu.edu.cn/info/3171/269972.htm",
+  });
+  expect(walls.get("C135").finish).toBe("低石座与绿网");
+  expect(walls.get("C137").finish).toBe("低石座与绿网");
   expect(refs("凌云2")).toBe("C66,C67,C68,C69");
   expect(refs("凌云6")).toBe("C131,C132");
   expect(walls.get("C132").reference).toEndWith("/393368");
@@ -303,6 +310,7 @@ test("the survey note identifies the current model and distinguishes observed an
     ["perimeterLinesSHA256", "../frontend-web-ux/src/pages/home/perimeter-lines.ts"],
     ["haibinBankSHA256", "../frontend-web-ux/src/pages/home/haibin-bank.ts"],
     ["kindergartenBankSHA256", "../frontend-web-ux/src/pages/home/kindergarten-bank.ts"],
+    ["lingyunApronSHA256", "../frontend-web-ux/src/pages/home/lingyun-apron.ts"],
     ["lawBankSHA256", "../frontend-web-ux/src/pages/home/law-bank.ts"],
     ["perimeterPlanSHA256", "../frontend-web-ux/src/pages/home/perimeter-plan.ts"],
     ["residenceLinesSHA256", "../frontend-web-ux/src/pages/home/residence-lines.ts"],
@@ -332,7 +340,16 @@ test("the survey note identifies the current model and distinguishes observed an
   expect(length(arcadeRails())).toBeCloseTo(runtimeUpdate.gardenLengthM, 3);
   const lines = survey().features.filter((f) => f.geometry.type === "LineString");
   const byBasis = (label) => lines.filter((f) => f.properties.basis === label).map((f) => f.id);
-  expect(byBasis("校方图文参照")).toEqual(["C84", "C85", "C86", "C87", "C88"]);
+  expect(byBasis("校方图文参照")).toEqual([
+    "C84",
+    "C85",
+    "C86",
+    "C87",
+    "C88",
+    "C135",
+    "C136",
+    "C137",
+  ]);
   expect(byBasis("片区街景参照")).toHaveLength(114);
   expect(byBasis("未标日期街景")).toEqual(["C46", "C58", "C82", "C83", "C96"]);
   expect(byBasis("校图鸟瞰参照")).toEqual(["C53", "C54"]);

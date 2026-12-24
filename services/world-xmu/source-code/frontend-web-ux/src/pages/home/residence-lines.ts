@@ -1,3 +1,4 @@
+import { apronPoint } from "./lingyun-apron";
 import { apartmentGate } from "./east-plan";
 import { furongHouses, gardenRail } from "./furong-plan";
 import type { Outline } from "./geography";
@@ -1359,6 +1360,16 @@ export const residenceLines: ResidenceEdge[] = [
       [-340.12, -428.51],
     ],
   ],
+  // The June 2025 series at Lingyun 1 shows the bench row on a low
+  // kerb, a higher stone base under the bamboo and a short return.
+  // Do not carry the mesh across the unseen strip to the street gate.
+  ["凌云一舍场边", "ledge", [apronPoint(22, 11.4), apronPoint(40, 11.4)]],
+  [
+    "凌云一舍竹坡",
+    "ledge",
+    [apronPoint(40, 11.4), apronPoint(50.8, 10.55), apronPoint(53.35, 9.35)],
+  ],
+  ["凌云一舍折栏", "ledge", [apronPoint(53.35, 9.35), apronPoint(53.35, 2)]],
 ];
 
 // The public street and the village beyond it lie east of the apartment

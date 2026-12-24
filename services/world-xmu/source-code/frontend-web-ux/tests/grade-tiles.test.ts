@@ -3,6 +3,7 @@ import { BufferGeometry, PlaneGeometry, Vector3 } from "three";
 import survey from "../../../data/survey/terrain/ground.json" with { type: "json" };
 import { terrainTiles } from "../src/pages/home/grades";
 import { levelScienceSquare } from "../src/pages/home/science-plan";
+import { levelLingyunApron } from "../src/pages/home/lingyun-apron";
 import { levelFurongCourt } from "../src/pages/home/furong-court";
 import { levelGallery } from "../src/pages/home/golf-grade";
 import { levelHaiyunSports } from "../src/pages/home/haiyun-sports-grade";
@@ -52,7 +53,7 @@ test("the decoded centimetres reproduce the entire surveyed grid", () => {
   expect(Buffer.from(bytes).equals(Buffer.from(survey.cm, "base64"))).toBe(true);
 });
 
-test("gameplay uses the same grid after leveling both sports fields and both entrance squares once", () => {
+test("gameplay uses the same grid after leveling the sports fields, entrance squares and Lingyun courtyard once", () => {
   const graded = unpack(survey.cm);
   expect(graded.some((height, k) => gridHeights[k] !== height)).toBe(true);
   levelGallery(graded, grid);
@@ -61,6 +62,8 @@ test("gameplay uses the same grid after leveling both sports fields and both ent
   expect(graded.some((height, k) => gridHeights[k] !== height)).toBe(true);
   levelFurongCourt(graded, grid);
   levelScienceSquare(graded, grid);
+  expect(graded.some((height, k) => gridHeights[k] !== height)).toBe(true);
+  levelLingyunApron(graded, grid);
   expect(graded.every((height, k) => gridHeights[k] === height)).toBe(true);
 });
 

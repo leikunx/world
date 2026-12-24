@@ -32,6 +32,7 @@ import { dananLanes } from "./danan-lanes";
 import { hillsideCourts } from "./hillside-courts";
 import { lingyunCourt } from "./lingyun-court";
 import { terraceGarden } from "./east-terrace-garden";
+import { byLingyunApron } from "./lingyun-apron";
 import { onCycleCourt, nearHillsideHome } from "./hillside-lots";
 import { buildStairs } from "./hillside-steps";
 import { buildDuskDetails } from "./dusk-details";
@@ -256,6 +257,7 @@ export function* worldSections(
       nearHaibinHome(x, z) ||
       nearHillsideHome(x, z) ||
       onCycleCourt(x, z) ||
+      byLingyunApron(x, z) ||
       nearTeaching(x, z) ||
       inMappedYard(x, z) ||
       onHaibinPath(x, z);
