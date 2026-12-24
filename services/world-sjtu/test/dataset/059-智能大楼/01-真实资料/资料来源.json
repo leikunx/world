@@ -1,0 +1,107 @@
+[
+  {
+    "编号": "工程",
+    "等级": "C",
+    "路径": "not-code/resources/SHA256SUMS.txt",
+    "工程": "SJTU-Blender/Minhang.blend",
+    "对象": [
+      "w282886162"
+    ],
+    "帧": 1,
+    "授权": "SJTU-Minhang © 2026 xiaoxiaowilliamwang & contributors · CC BY 4.0。地图 © OpenStreetMap contributors · ODbL 1.0。食堂题字 Jucember · CC BY-SA 3.0。见 NOTICE.md",
+    "版本": "v11.0.0",
+    "采集日期": "2026-12-24",
+    "拍摄日期": null,
+    "适用起止": null,
+    "最后核实日期": "2026-12-24",
+    "替代版本": null
+  },
+  {
+    "编号": "实测",
+    "等级": "E",
+    "说明": "缺少独立实测尺寸与现状核对"
+  },
+  {
+    "编号": "图鉴",
+    "等级": "C",
+    "路径": "not-code/resources/atlas10.json",
+    "对象": "w282886162",
+    "授权": "SJTU-Minhang © 2026 xiaoxiaowilliamwang & contributors · CC BY 4.0。地图 © OpenStreetMap contributors · ODbL 1.0。食堂题字 Jucember · CC BY-SA 3.0。见 NOTICE.md",
+    "版本": "v11.0.0",
+    "采集日期": "2026-12-24",
+    "拍摄日期": null,
+    "适用起止": null,
+    "最后核实日期": "2026-12-24",
+    "替代版本": null
+  },
+  {
+    "编号": "V01",
+    "等级": "C",
+    "路径": "test/dataset/059-智能大楼/02-标准视图/01-南侧/模型投影.webp",
+    "原始来源": "工程",
+    "授权": "SJTU-Minhang © 2026 xiaoxiaowilliamwang & contributors · CC BY 4.0。地图 © OpenStreetMap contributors · ODbL 1.0。食堂题字 Jucember · CC BY-SA 3.0。见 NOTICE.md",
+    "摘要": "b69c79fab7fd0deaf98f49100282e0f833f019ba87b7d07aeaf8c7c7197d75fd",
+    "版本": "v11.0.0",
+    "采集日期": "2026-12-24",
+    "拍摄日期": null,
+    "适用起止": null,
+    "最后核实日期": "2026-12-24",
+    "替代版本": null
+  },
+  {
+    "编号": "V02",
+    "等级": "C",
+    "路径": "test/dataset/059-智能大楼/02-标准视图/02-北侧/模型投影.webp",
+    "原始来源": "工程",
+    "授权": "SJTU-Minhang © 2026 xiaoxiaowilliamwang & contributors · CC BY 4.0。地图 © OpenStreetMap contributors · ODbL 1.0。食堂题字 Jucember · CC BY-SA 3.0。见 NOTICE.md",
+    "摘要": "643cda9a7b50e8ebad948af64d9e580571ebbab80b6024e1e2d3de16d34c4ad7",
+    "版本": "v11.0.0",
+    "采集日期": "2026-12-24",
+    "拍摄日期": null,
+    "适用起止": null,
+    "最后核实日期": "2026-12-24",
+    "替代版本": null
+  },
+  {
+    "编号": "V03",
+    "等级": "C",
+    "路径": "test/dataset/059-智能大楼/02-标准视图/03-西侧/模型投影.webp",
+    "原始来源": "工程",
+    "授权": "SJTU-Minhang © 2026 xiaoxiaowilliamwang & contributors · CC BY 4.0。地图 © OpenStreetMap contributors · ODbL 1.0。食堂题字 Jucember · CC BY-SA 3.0。见 NOTICE.md",
+    "摘要": "d1a34c770902194d94fb18f6b293d4c25173f22845ba925a561d80ae261cbedf",
+    "版本": "v11.0.0",
+    "采集日期": "2026-12-24",
+    "拍摄日期": null,
+    "适用起止": null,
+    "最后核实日期": "2026-12-24",
+    "替代版本": null
+  },
+  {
+    "编号": "V04",
+    "等级": "C",
+    "路径": "test/dataset/059-智能大楼/02-标准视图/04-东侧/模型投影.webp",
+    "原始来源": "工程",
+    "授权": "SJTU-Minhang © 2026 xiaoxiaowilliamwang & contributors · CC BY 4.0。地图 © OpenStreetMap contributors · ODbL 1.0。食堂题字 Jucember · CC BY-SA 3.0。见 NOTICE.md",
+    "摘要": "e87338163c435d22a6fc9993d5c7736b9e63e6c8c858ee50721104e04d1cd512",
+    "版本": "v11.0.0",
+    "采集日期": "2026-12-24",
+    "拍摄日期": null,
+    "适用起止": null,
+    "最后核实日期": "2026-12-24",
+    "替代版本": null
+  },
+  {
+    "编号": "V05",
+    "等级": "C",
+    "路径": "test/dataset/059-智能大楼/02-标准视图/05-俯视/模型投影.webp",
+    "原始来源": "工程",
+    "授权": "SJTU-Minhang © 2026 xiaoxiaowilliamwang & contributors · CC BY 4.0。地图 © OpenStreetMap contributors · ODbL 1.0。食堂题字 Jucember · CC BY-SA 3.0。见 NOTICE.md",
+    "摘要": "637df2b67706624415e13198fdff21270c58d56e3a7610eee398bfc004636c30",
+    "版本": "v11.0.0",
+    "采集日期": "2026-12-24",
+    "拍摄日期": null,
+    "适用起止": null,
+    "最后核实日期": "2026-12-24",
+    "替代版本": null
+  }
+]

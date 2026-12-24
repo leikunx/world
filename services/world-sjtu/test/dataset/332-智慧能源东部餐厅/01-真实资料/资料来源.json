@@ -1,0 +1,107 @@
+[
+  {
+    "编号": "工程",
+    "等级": "C",
+    "路径": "not-code/resources/SHA256SUMS.txt",
+    "工程": "SJTU-Blender/Minhang.blend",
+    "对象": [
+      "north10-east-meals"
+    ],
+    "帧": 1,
+    "授权": "SJTU-Minhang © 2026 xiaoxiaowilliamwang & contributors · CC BY 4.0。地图 © OpenStreetMap contributors · ODbL 1.0。食堂题字 Jucember · CC BY-SA 3.0。见 NOTICE.md",
+    "版本": "v11.0.0",
+    "采集日期": "2026-12-24",
+    "拍摄日期": null,
+    "适用起止": null,
+    "最后核实日期": "2026-12-24",
+    "替代版本": null
+  },
+  {
+    "编号": "实测",
+    "等级": "E",
+    "说明": "缺少独立实测尺寸与现状核对"
+  },
+  {
+    "编号": "图鉴",
+    "等级": "C",
+    "路径": "not-code/resources/atlas10.json",
+    "对象": "north10-east-meals",
+    "授权": "SJTU-Minhang © 2026 xiaoxiaowilliamwang & contributors · CC BY 4.0。地图 © OpenStreetMap contributors · ODbL 1.0。食堂题字 Jucember · CC BY-SA 3.0。见 NOTICE.md",
+    "版本": "v11.0.0",
+    "采集日期": "2026-12-24",
+    "拍摄日期": null,
+    "适用起止": null,
+    "最后核实日期": "2026-12-24",
+    "替代版本": null
+  },
+  {
+    "编号": "V01",
+    "等级": "C",
+    "路径": "test/dataset/332-智慧能源东部餐厅/02-标准视图/01-南侧/模型投影.webp",
+    "原始来源": "工程",
+    "授权": "SJTU-Minhang © 2026 xiaoxiaowilliamwang & contributors · CC BY 4.0。地图 © OpenStreetMap contributors · ODbL 1.0。食堂题字 Jucember · CC BY-SA 3.0。见 NOTICE.md",
+    "摘要": "50db183a3fb9fa3bf05f7633142e5842cf6302bb00ae7826b083ee980190fdc1",
+    "版本": "v11.0.0",
+    "采集日期": "2026-12-24",
+    "拍摄日期": null,
+    "适用起止": null,
+    "最后核实日期": "2026-12-24",
+    "替代版本": null
+  },
+  {
+    "编号": "V02",
+    "等级": "C",
+    "路径": "test/dataset/332-智慧能源东部餐厅/02-标准视图/02-北侧/模型投影.webp",
+    "原始来源": "工程",
+    "授权": "SJTU-Minhang © 2026 xiaoxiaowilliamwang & contributors · CC BY 4.0。地图 © OpenStreetMap contributors · ODbL 1.0。食堂题字 Jucember · CC BY-SA 3.0。见 NOTICE.md",
+    "摘要": "1cd8e4ea0f5b714e1d844f925094c09967934c25ca253a7e2db27eeda7255390",
+    "版本": "v11.0.0",
+    "采集日期": "2026-12-24",
+    "拍摄日期": null,
+    "适用起止": null,
+    "最后核实日期": "2026-12-24",
+    "替代版本": null
+  },
+  {
+    "编号": "V03",
+    "等级": "C",
+    "路径": "test/dataset/332-智慧能源东部餐厅/02-标准视图/03-西侧/模型投影.webp",
+    "原始来源": "工程",
+    "授权": "SJTU-Minhang © 2026 xiaoxiaowilliamwang & contributors · CC BY 4.0。地图 © OpenStreetMap contributors · ODbL 1.0。食堂题字 Jucember · CC BY-SA 3.0。见 NOTICE.md",
+    "摘要": "c02d0c687ef528301b1267d2e811dc9b006eb3ee5328c83fae70892c8002d119",
+    "版本": "v11.0.0",
+    "采集日期": "2026-12-24",
+    "拍摄日期": null,
+    "适用起止": null,
+    "最后核实日期": "2026-12-24",
+    "替代版本": null
+  },
+  {
+    "编号": "V04",
+    "等级": "C",
+    "路径": "test/dataset/332-智慧能源东部餐厅/02-标准视图/04-东侧/模型投影.webp",
+    "原始来源": "工程",
+    "授权": "SJTU-Minhang © 2026 xiaoxiaowilliamwang & contributors · CC BY 4.0。地图 © OpenStreetMap contributors · ODbL 1.0。食堂题字 Jucember · CC BY-SA 3.0。见 NOTICE.md",
+    "摘要": "c0c95806dfdf646103972c897ed376ad6470576bb243ef32d442b12da5d2736b",
+    "版本": "v11.0.0",
+    "采集日期": "2026-12-24",
+    "拍摄日期": null,
+    "适用起止": null,
+    "最后核实日期": "2026-12-24",
+    "替代版本": null
+  },
+  {
+    "编号": "V05",
+    "等级": "C",
+    "路径": "test/dataset/332-智慧能源东部餐厅/02-标准视图/05-俯视/模型投影.webp",
+    "原始来源": "工程",
+    "授权": "SJTU-Minhang © 2026 xiaoxiaowilliamwang & contributors · CC BY 4.0。地图 © OpenStreetMap contributors · ODbL 1.0。食堂题字 Jucember · CC BY-SA 3.0。见 NOTICE.md",
+    "摘要": "8cba34a5a6c01efe3150e857b9646decb95c55296caf8d4730774a9be8d917e3",
+    "版本": "v11.0.0",
+    "采集日期": "2026-12-24",
+    "拍摄日期": null,
+    "适用起止": null,
+    "最后核实日期": "2026-12-24",
+    "替代版本": null
+  }
+]

@@ -88,6 +88,7 @@ def receive(path, checksum, revision, expected, *, service=SERVICE, extract=unpa
                "world-xmu-malaysia": "activate-world-xmu-malaysia.sh",
                "world-suzhou-nju": "activate-world-suzhou-nju.sh",
                "world-ujs": "activate-world-ujs.sh",
+               "world-sjtu": "activate-world-sjtu.sh",
                "world-xmu-xiangan": "activate-world-xmu-xiangan.sh"}
     require(service in scripts, "Unsupported destination")
     require(path.is_absolute(), "Expected an absolute archive path")

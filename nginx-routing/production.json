@@ -81,6 +81,16 @@
       "health": "/api/health",
       "data": "/var/lib/world-suzhou-nju"
     },
+    "world-sjtu": {
+      "mode": "api",
+      "staticRoot": "/srv/world/services/world-sjtu/dist/client",
+      "hostname": "world-sjtu.leikunx.com",
+      "port": 3036,
+      "unit": "world-sjtu.service",
+      "originVariable": "WORLD_SJTU_ORIGIN",
+      "health": "/api/health",
+      "data": "/var/lib/world-sjtu"
+    },
     "world-ujs": {
       "mode": "api",
       "staticRoot": "/srv/world/services/world-ujs/dist/client",

@@ -1,0 +1,1129 @@
+[
+  {
+    "来源键": "w228020550",
+    "名称": "园林标本植物园",
+    "类型": "grass",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "w279309245",
+    "名称": "致远湖 · 东岸",
+    "类型": "water",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "w279309246",
+    "名称": "致远湖 · 双桥",
+    "类型": "water",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "w279309248",
+    "名称": "电院大草坪 · 西侧",
+    "类型": "grass",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "w279309249",
+    "名称": "电院大草坪 · 东侧",
+    "类型": "grass",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "w279309911",
+    "名称": "樱花园",
+    "类型": "grass",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "w279311904",
+    "名称": "南苏园",
+    "类型": "grass",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "w306204520",
+    "名称": "小树林",
+    "类型": "wood",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "w539852464",
+    "名称": "蔷薇园",
+    "类型": "grass",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "w95038727:1",
+    "名称": "淡水河",
+    "类型": "water",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "w95038727:2",
+    "名称": "淡水河",
+    "类型": "water",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "w95038727:3",
+    "名称": "淡水河",
+    "类型": "water",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "w130800065",
+    "名称": "东新河",
+    "类型": "water",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "w130800070",
+    "名称": "蒋家港",
+    "类型": "water",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "w130800071",
+    "名称": "规划一号河",
+    "类型": "water",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "w130800071:1",
+    "名称": "规划一号河",
+    "类型": "water",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "w130800071:2",
+    "名称": "规划一号河",
+    "类型": "water",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "w130800071:3",
+    "名称": "规划一号河",
+    "类型": "water",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "w130800071:4",
+    "名称": "规划一号河",
+    "类型": "water",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "w130800071:5",
+    "名称": "规划一号河",
+    "类型": "water",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "w130800085",
+    "名称": "新蒋家港",
+    "类型": "water",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "w554940685",
+    "名称": "东二河",
+    "类型": "water",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "w554940685:1",
+    "名称": "东二河",
+    "类型": "water",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "w1013955396",
+    "名称": "淡水河",
+    "类型": "water",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n86841216",
+    "名称": "剑川路",
+    "类型": "motorway_junction",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n1439719703",
+    "名称": "船建学院",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n1448514608",
+    "名称": "莲花南路东川路",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2835240043",
+    "名称": "学生服务中心",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2835240071",
+    "名称": "中国邮政",
+    "类型": "post_office",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2835240261",
+    "名称": "维纳斯像",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2835240276",
+    "名称": "国旗杆",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2835240281",
+    "名称": "鹰",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2835278144",
+    "名称": "中国银行",
+    "类型": "atm",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2835278145",
+    "名称": "中国银行",
+    "类型": "atm",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2835278146",
+    "名称": "中国工商银行",
+    "类型": "bank",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2835278182",
+    "名称": "小树林修车点",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2835285727",
+    "名称": "思源便利",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2835301249",
+    "名称": "盛宣怀铜像",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2835301250",
+    "名称": "饮水思源",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2835301253",
+    "名称": "东大门",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2835301951",
+    "名称": "东中院",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2835304799",
+    "名称": "材料学院",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2835353662",
+    "名称": "中国银行",
+    "类型": "bank",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2837202690",
+    "名称": "东上院",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2837202691",
+    "名称": "东上院",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2837207938",
+    "名称": "西区学生宿舍",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2837207940",
+    "名称": "包玉刚图书馆",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2837207941",
+    "名称": "永平路东川路",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2837207942",
+    "名称": "校医院",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2870522294",
+    "名称": "电信群楼3号楼",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2870575263",
+    "名称": "制冷与低温工程研究所",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2870580110",
+    "名称": "核工程实验室",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2870580111",
+    "名称": "能源研究所",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2870619339",
+    "名称": "BIA-X研究院",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2871649817",
+    "名称": "行政楼B楼",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n2897032276",
+    "名称": "电信群楼1号楼",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n3808032793",
+    "名称": "电信学院",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5219388479",
+    "名称": "交大理发室",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5219457829",
+    "名称": "药学院",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5219457834",
+    "名称": "文选医学楼",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5219457835",
+    "名称": "文选医学楼",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5219457858",
+    "名称": "船建学院",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5219457859",
+    "名称": "船建学院",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5219457860",
+    "名称": "生物科学技术学院",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5219457867",
+    "名称": "天线铜柱",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5219457868",
+    "名称": "阿兰·图灵",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5219457869",
+    "名称": "张煦院士",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5219457870",
+    "名称": "张钟俊院士",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5220784239",
+    "名称": "思想者",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5223283489",
+    "名称": "乐学洗衣",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5294838526",
+    "名称": "钟诚信息",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5395928839",
+    "名称": "自行车维修点",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5395943620",
+    "名称": "哈乐餐厅",
+    "类型": "restaurant",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5395945021",
+    "名称": "教育超市",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5490782449",
+    "名称": "全家",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248434",
+    "名称": "永平路东川路",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248435",
+    "名称": "校医院",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248436",
+    "名称": "东上院",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248437",
+    "名称": "东中院",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248438",
+    "名称": "图书信息楼",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248439",
+    "名称": "图书信息楼",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248440",
+    "名称": "图书信息楼",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248441",
+    "名称": "东中院",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248442",
+    "名称": "行政楼B楼",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248443",
+    "名称": "行政楼B楼",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248444",
+    "名称": "电信学院",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248445",
+    "名称": "电信学院",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248446",
+    "名称": "南大门",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248447",
+    "名称": "南大门",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248448",
+    "名称": "南大门",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248449",
+    "名称": "机动学院",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248450",
+    "名称": "机动学院",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248451",
+    "名称": "机动学院",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248452",
+    "名称": "东大门",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248453",
+    "名称": "东大门",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248454",
+    "名称": "船建学院",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248455",
+    "名称": "文选医学楼",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248456",
+    "名称": "学生服务中心",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248457",
+    "名称": "学生服务中心",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248458",
+    "名称": "西区学生宿舍",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248459",
+    "名称": "西区学生宿舍",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248460",
+    "名称": "第四餐饮大楼",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248461",
+    "名称": "第四餐饮大楼",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248462",
+    "名称": "第四餐饮大楼",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248465",
+    "名称": "包玉刚图书馆",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248466",
+    "名称": "包玉刚图书馆",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248467",
+    "名称": "材料学院",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5499248468",
+    "名称": "材料学院",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5547770175",
+    "名称": "时光塔咖啡",
+    "类型": "cafe",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5547770176",
+    "名称": "罗森",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5552508685",
+    "名称": "行政楼B楼",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n5552533704",
+    "名称": "电信群楼2号楼",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n6443157155",
+    "名称": "菜鸟联盟快递服务站",
+    "类型": "parcel_locker",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n7118753974",
+    "名称": "中国银行",
+    "类型": "atm",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186202336",
+    "名称": "第四餐饮大楼",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186215577",
+    "名称": "菁菁堂广场",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186215578",
+    "名称": "菁菁堂广场",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186215579",
+    "名称": "菁菁堂广场",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186220173",
+    "名称": "菁菁堂广场",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186220174",
+    "名称": "材料学院",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186220175",
+    "名称": "包玉刚图书馆",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186220176",
+    "名称": "环境学院",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186220177",
+    "名称": "环境学院",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186220178",
+    "名称": "环境学院",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186220179",
+    "名称": "环境学院",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186221704",
+    "名称": "图书信息楼",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186221705",
+    "名称": "东中院",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186221706",
+    "名称": "东上院",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186221707",
+    "名称": "校医院",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186234037",
+    "名称": "西区学生宿舍",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186234038",
+    "名称": "学生服务中心",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186234039",
+    "名称": "文选医学楼",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186234040",
+    "名称": "东大门",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186234041",
+    "名称": "机动学院",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186234042",
+    "名称": "南大门",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186234043",
+    "名称": "电信学院",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186234046",
+    "名称": "校医院",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186234047",
+    "名称": "菁菁堂广场",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186234048",
+    "名称": "菁菁堂广场",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186234049",
+    "名称": "菁菁堂广场",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11186234050",
+    "名称": "菁菁堂广场",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11187531823",
+    "名称": "Dairy Queen",
+    "类型": "fast_food",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11437633644",
+    "名称": "莲花南路剑川路",
+    "类型": "bus",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n11886037469",
+    "名称": "交大校医院",
+    "类型": "clinic",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n12039291051",
+    "名称": "罗森",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n13720577149",
+    "名称": "期待",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n14014778921",
+    "名称": "长亭",
+    "类型": "shelter",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "n14014810609",
+    "名称": "浓馨园",
+    "类型": "other",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "sjtu301",
+    "名称": "北一门",
+    "类型": "gate",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "sjtu302",
+    "名称": "北三门",
+    "类型": "gate",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "sjtu303",
+    "名称": "西二门",
+    "类型": "gate",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "sjtu297",
+    "名称": "北二门",
+    "类型": "gate",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "sjtu100011",
+    "名称": "游泳馆门",
+    "类型": "gate",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "sjtu214",
+    "名称": "仰思坪",
+    "类型": "lawn",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "west",
+    "名称": "思源湖小广场",
+    "类型": "square",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "entropyBench",
+    "名称": "熵减景观椅",
+    "类型": "landmark",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "nitrogenTank",
+    "名称": "理科楼液氮罐",
+    "类型": "landmark",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "s4-1",
+    "名称": "南洋北路通道",
+    "类型": "underpass",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "s4-2",
+    "名称": "思源北路通道",
+    "类型": "underpass",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "s4-3",
+    "名称": "宣怀大道通道",
+    "类型": "underpass",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  },
+  {
+    "来源键": "s4-5",
+    "名称": "南洋南路通道",
+    "类型": "underpass",
+    "来源": "https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/9ae9991bc9352909fdadd58c4515de5422d61e37/web/data.js",
+    "下一步": "消歧同名位置并核对是否有独立结构，未计入正式地点"
+  }
+]

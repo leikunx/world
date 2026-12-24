@@ -17,7 +17,7 @@ installer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(installer)
 core, require, CLIENT = installer.core, installer.require, installer.CLIENT
 PORTS = {"world-suzhou": 3032, "world-changsha": 3030, "world-xmu-malaysia": 3026, "world-xmu-xiangan": 3023,
-         "world-suzhou-nju": 3034, "world-ujs": 3035}
+         "world-suzhou-nju": 3034, "world-ujs": 3035, "world-sjtu": 3036}
 ASSET = re.compile(CLIENT + r"assets/[\w-]+-([\w-]{8})\.(?:js|css|glb|bin)(?:\.gz|\.br)?", re.ASCII)
 
 
@@ -27,10 +27,10 @@ class City:
         self.name = name
         self.host = name + ".leikunx.com"
         self.malaysia = name == "world-xmu-malaysia"
-        self.campus = name in ("world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju")
+        self.campus = name in ("world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju", "world-sjtu")
         self.asset = installer.ASSET if self.campus else ASSET
         self.pages = ("index.html", "whitebox.html", "sandbox.html") if self.malaysia else ("index.html", "white.html")
-        if name in ("world-xmu-xiangan", "world-suzhou-nju"):
+        if name in ("world-xmu-xiangan", "world-suzhou-nju", "world-sjtu"):
             self.pages = ("index.html",)
         entries = (*self.pages, "favicon.svg", "robots.txt", "sitemap.xml")
         if name == "world-ujs":
@@ -106,7 +106,7 @@ class City:
             if not path.startswith(CLIENT + "assets/"):
                 continue
             base = re.sub(r"\.(br|gz)$", "", path)
-            if self.name == "world-suzhou-nju" and base.endswith((".bin", ".glb")):
+            if self.name in ("world-suzhou-nju", "world-sjtu") and base.endswith((".bin", ".glb")):
                 require(base == path, "Unexpected encoding for a compressed part")
             elif not base.endswith(".webp"):
                 require({base, base + ".br", base + ".gz"} <= names, "Missing encoding: " + base)

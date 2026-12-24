@@ -391,6 +391,7 @@ export async function withReleaseBuild<T>(
       WORLD_CHANGSHA_MINGDE_DATA_DIRECTORY: join(scratch, "mingde-data"),
       WORLD_SUZHOU_DATA_DIRECTORY: join(scratch, "suzhou-data"),
       WORLD_SUZHOU_NJU_DATA_DIRECTORY: join(scratch, "nju-data"),
+      WORLD_SJTU_DATA_DIRECTORY: join(scratch, "sjtu-data"),
       WORLD_CHANGSHA_DATA_DIRECTORY: join(scratch, "changsha-data"),
     };
     const bun = (cwd: string, ...args: string[]) =>

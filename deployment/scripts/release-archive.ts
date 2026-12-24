@@ -95,6 +95,7 @@ export const releaseNames = [
   "world-ujs",
   "world-xmu-xiangan",
   "world-suzhou-nju",
+  "world-sjtu",
   "world-xmu",
   "world-xmu-zhangzhou",
   "world-xmu-malaysia",

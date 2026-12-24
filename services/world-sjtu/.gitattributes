@@ -1,0 +1,2 @@
+# Keep upstream survey bytes identical to the recorded source digest.
+not-code/resources/verification.csv -text whitespace=cr-at-eol

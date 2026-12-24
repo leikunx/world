@@ -20,6 +20,7 @@ const ports = {
   "world-xmu-xiangan": 3023,
   "world-suzhou-nju": 3034,
   "world-ujs": 3035,
+  "world-sjtu": 3036,
 } as const;
 type City = keyof typeof ports;
 function isCity(name: string): name is City {
@@ -30,7 +31,8 @@ function clientFiles(service: string, origin: string, contents: Contents, name: 
   const malaysia = name === "world-xmu-malaysia";
   const xiangan = name === "world-xmu-xiangan";
   const nju = name === "world-suzhou-nju";
-  const single = xiangan || nju;
+  const sjtu = name === "world-sjtu";
+  const single = xiangan || nju || sjtu;
   const campus = malaysia || single;
   const pages = single
     ? ["index.html"]
@@ -81,7 +83,7 @@ function clientFiles(service: string, origin: string, contents: Contents, name: 
   );
   const pending = new Set<string>();
   if (single) {
-    for (const path of ["sky_view", nju ? "sky_view?mode=sandbox" : "sky_view?mode=sandsandbox"])
+    for (const path of sjtu ? ["sky-view", "sky-view?mode=sandbox"] : ["sky_view", nju ? "sky_view?mode=sandbox" : "sky_view?mode=sandsandbox"])
       assert(files.get("sitemap.xml")!.includes("<loc>" + origin + path + "</loc>"), "Missing map for " + name + " " + path);
   }
   if (malaysia) {
@@ -95,7 +97,13 @@ function clientFiles(service: string, origin: string, contents: Contents, name: 
     const manifest: { name: string; preview: boolean; hash: string; urls: string[] }[] = JSON.parse(
       read(service, "dist/resources.json").toString(),
     );
-    for (const source of nju
+    for (const source of sjtu
+      ? [
+          "overview.bin", "gate.bin", "egret.glb", "lanyu.glb", "changfeng.glb",
+          "places.bin", "radar.webp", "planting.bin", "canopy.bin", "light.bin",
+          "gallery.bin", "paths.bin", "walkways.bin", "guides.bin", "floor-33.bin", "area-33.bin",
+        ]
+      : nju
       ? ["campus.bin", "silhouette.bin", "egret.glb", "lanyu.glb", "land.bin", "radar.webp", "tour-walk.bin", "tour-flight.bin", "paths.bin"]
       : xiangan
       ? ["campus.glb", "bench.glb", "egret.glb", "lanyu.glb"]
@@ -144,7 +152,7 @@ function clientFiles(service: string, origin: string, contents: Contents, name: 
             .startsWith(part[1]!),
         "Resource digest or size: " + file,
       );
-      if (nju || part[2] === "webp") {
+      if (nju || sjtu || part[2] === "webp") {
         encodedAssets++;
         continue;
       }

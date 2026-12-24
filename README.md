@@ -12,7 +12,7 @@ Open the [Siming whitebox](https://world-xmu.leikunx.com/sky-view) or the [full-
 
 ## Traffic reports
 
-[Analytics](https://analytics.leikunx.com/?timeRange=7d) shows all nine primary services in the [World inventory](nginx-routing/production.json), including zero-traffic rows. Eight public sites report anonymous page views after the scene or map is ready. Jiangsu University (`world-ujs`) is listed for planning and has no live site. The read-only issue board is a secondary frontend with no tracking script.
+[Analytics](https://analytics.leikunx.com/?timeRange=7d) lists primary services in the [World inventory](nginx-routing/production.json), including zero-traffic rows. Instrumented sites report anonymous page views after the scene or map is ready. Jiangsu University (`world-ujs`) is listed for planning and has no live site. The read-only issue board is a secondary frontend with no tracking script.
 
 The shared Analytics client sends the pathname without the query or fragment. It uses a 90-day anonymous browser cookie across `leikunx.com` sites, respects Do Not Track and skips local previews. Game saves stay separate. See [how to connect a new service](nginx-routing/README.md#page-view-collection).
 
@@ -38,6 +38,19 @@ bun run dev
 Open [the game](http://127.0.0.1:5298/) or [the campus viewer](http://127.0.0.1:5298/sky-view?mode=sandbox) in a WebGL 2 browser. Vite forwards API requests to Bun on port 3022. Click the scene to look around with the mouse. Press **Esc** to release it, then **Esc** again to open the map. Use **WASD** to move, **E** to enter or exit the car and **F** to fly or land. Use **B** to switch between personal flight and the winged motorcycle.
 
 New players start in 长风机甲 with the 霜刃 finish. Open the pause menu and choose **切换角色** (**H**) to switch between 蓝羽 and [长风机甲](services/world-xmu/not-code/changfeng.md). **切换皮肤** (**T**) cycles through the active character’s skins. 蓝羽 lands with a parachute. 长风 uses its twin thrusters to brake.
+
+### Shanghai Jiao Tong University · 闵行校区
+
+[Enter through 思源门](https://world-sjtu.leikunx.com/) · [See 思源湖](https://world-sjtu.leikunx.com/?place=lake) · [White model](https://world-sjtu.leikunx.com/sky-view) · [Sandbox](https://world-sjtu.leikunx.com/sky-view?mode=sandbox)
+
+Start at 思源门 in 长风机甲 with the 霜刃 finish. Press **T** to cycle finishes or **H** to select a character. Walk, cycle, drive or fly through the Minhang model. Search for 三餐 or 主图书馆, or browse the 352 original Blender cameras. The campus is adapted from [SJTU-Minhang](https://github.com/xiaoxiaowilliamwang/SJTU-Minhang) by xiaoxiaowilliamwang and contributors under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the [credits](services/world-sjtu/not-code/README.md) for changes and data licenses.
+
+```sh
+bun install --cwd services/world-sjtu --frozen-lockfile
+bun run --cwd services/world-sjtu dev
+```
+
+Open the [local walk](http://127.0.0.1:3036/) or [map](http://127.0.0.1:3036/sky-view). See the [Minhang release guide](deployment/docs/sjtu.md).
 
 ### Nanjing University Suzhou Campus
 
@@ -138,6 +151,7 @@ Both development and preview start their own API process. Production Nginx serve
 | Path | Purpose |
 | --- | --- |
 | [services/world-ujs](services/world-ujs/not-code/README.md) | Jiangsu University campus walk and interactive aerial map. Run `bun run --cwd services/world-ujs dev` on port 3035. |
+| [services/world-sjtu](services/world-sjtu/not-code/README.md) | Shanghai Jiao Tong University, Minhang campus, 3D walk and selectable campus overview. |
 | [services/world-suzhou-nju](services/world-suzhou-nju/not-code/README.md) | Nanjing University Suzhou Campus, 64 destinations, two original tours, walking directions and time trial |
 | [services/world-xmu-xiangan](services/world-xmu-xiangan/not-code/README.md) | Xiang’an first- and third-person exploration, white model, sandbox and time trial |
 | [services/world-xmu](services/world-xmu/) | Bun package and lockfile, frontend, backend, development scripts, models and survey inputs |

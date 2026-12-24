@@ -24,6 +24,10 @@ Follow the [Mingde release and recovery guide](../deployment/docs/mingde.md) for
 
 The [city release guide](../deployment/docs/cities.md) covers [Suzhou](https://world-suzhou.leikunx.com/) and [Changsha](https://world-changsha.leikunx.com/), their independent Nginx sites, private transfers, verification and rollback.
 
+## Shanghai Jiao Tong University Minhang Campus
+
+The [Minhang site](nginx/sites-available/world-sjtu.leikunx.com) serves the [walk](https://world-sjtu.leikunx.com/), [white model](https://world-sjtu.leikunx.com/sky-view) and [sandbox](https://world-sjtu.leikunx.com/sky-view?mode=sandbox) from one entry. The [read-only API](systemd/world-sjtu.service) runs at `127.0.0.1:3036`. Follow the [SJTU release guide](../deployment/docs/sjtu.md) for the first installation, transport, activation and rollback.
+
 ## Nanjing University Suzhou Campus
 
 [Walk](https://world-suzhou-nju.leikunx.com/) · [White model](https://world-suzhou-nju.leikunx.com/sky_view) · [Sandbox](https://world-suzhou-nju.leikunx.com/sky_view?mode=sandbox)

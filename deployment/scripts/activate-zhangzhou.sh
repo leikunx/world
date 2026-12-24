@@ -21,6 +21,7 @@ case "${0##*/}" in
   activate-world-suzhou.sh) name=world-suzhou; port=3032; atlas=map; hook_file=reload-city.sh ;;
   activate-world-changsha.sh) name=world-changsha; port=3030; atlas=map; hook_file=reload-city.sh ;;
   activate-world-ujs.sh) name=world-ujs; port=3035; atlas=campus; hook_file=reload-city.sh ;;
+  activate-world-sjtu.sh) name=world-sjtu; port=3036; atlas=campus; hook_file=reload-city.sh ;;
   activate-world-suzhou-nju.sh) name=world-suzhou-nju; port=3034; atlas=campus; hook_file=reload-city.sh ;;
   activate-world-xmu-xiangan.sh) name=world-xmu-xiangan; port=3023; atlas=campus; hook_file=reload-city.sh ;;
   activate-world-xmu-malaysia.sh) name=world-xmu-malaysia; port=3026; atlas=sky-view; hook_file=reload-city.sh ;;
@@ -119,6 +120,7 @@ identity = {
     "world-xmu-zhangzhou": {"campus": 377509},
     "world-xmu-malaysia": {"campus": 377510},
     "world-xmu-xiangan": {"campus": 377508},
+    "world-sjtu": {"campus": "sjtu-minhang"},
     "world-suzhou-nju": {"campus": "nju-suzhou"},
     "world-ujs": {"campus": "ujs"},
     "world-suzhou": {"city": "苏州"},
@@ -160,7 +162,7 @@ check_site() {
     return 0
   fi
   fetch "https://$host/$atlas" "$work/atlas" && cmp "$work/atlas" "$home" || return 1
-  if [[ $name == world-xmu-xiangan || $name == world-suzhou-nju || $name == world-ujs ]]; then
+  if [[ $name == world-xmu-xiangan || $name == world-suzhou-nju || $name == world-sjtu || $name == world-ujs ]]; then
     local view
     if [[ $name == world-ujs ]]; then
       local image

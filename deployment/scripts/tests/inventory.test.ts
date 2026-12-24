@@ -60,6 +60,7 @@ test("each service has a local build, matching unit and enabled proxy to its own
 for (const [name, port, prefix] of [
   ["world-xmu-xiangan", 3023, "xiangan"],
   ["world-suzhou-nju", 3034, "nju_suzhou"],
+  ["world-sjtu", 3036, "sjtu"],
 ] as const)
 test(name + " serves campus aliases and assets directly and proxies only API and Analytics traffic", async () => {
   const [service] = buildPlan(name);

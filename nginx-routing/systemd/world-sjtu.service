@@ -1,0 +1,27 @@
+[Unit]
+Description=Shanghai Jiao Tong University Minhang campus service
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+User=world-sjtu
+StateDirectory=world-sjtu
+StateDirectoryMode=0750
+WorkingDirectory=/srv/world/services/world-sjtu
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=3036
+Environment=WORLD_SJTU_DATA_DIRECTORY=/var/lib/world-sjtu
+Environment=BACKEND_VERSION_FILE=/srv/world/services/world-sjtu/version.json
+ExecStart=/usr/local/bin/bun --no-env-file --smol source-code/backend-service/index.ts --api-only
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

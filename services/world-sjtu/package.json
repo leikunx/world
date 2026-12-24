@@ -1,0 +1,45 @@
+{
+  "name": "world-sjtu",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.2",
+  "engines": {
+    "bun": ">=1.4.2"
+  },
+  "scripts": {
+    "dev": "bun --hot source-code/development-automation/dev.ts",
+    "build": "bun source-code/development-automation/build.ts",
+    "preview": "bun run start",
+    "start": "bun --smol source-code/backend-service/index.ts",
+    "check": "tsc -p tsconfig.json && bun build source-code/backend-service/index.ts --target=bun --no-bundle --outdir=dist/check",
+    "test": "bun test source-code",
+    "build:dev": "bun run check && bun run build && bun run test && bun source-code/development-automation/verify-build.ts",
+    "format": "prettier --write \"source-code/**/*.{ts,js,css,html,mjs}\"",
+    "test:e2e": "node source-code/frontend-web-ux/tests/browser.mjs",
+    "test:ios": "bun source-code/frontend-web-ux/tests/ios/run.ts",
+    "test:route": "node source-code/frontend-web-ux/tests/route.mjs",
+    "test:footpath": "node source-code/frontend-web-ux/tests/footpath.mjs",
+    "test:performance": "node source-code/frontend-web-ux/tests/performance.mjs",
+    "test:background": "node source-code/frontend-web-ux/tests/background.mjs",
+    "test:recovery": "node source-code/frontend-web-ux/tests/recovery.mjs",
+    "test:flight": "node source-code/frontend-web-ux/tests/flight.mjs",
+    "test:cold-drive": "node source-code/frontend-web-ux/tests/cold-drive.mjs"
+  },
+  "devDependencies": {
+    "@libraries/development-automation": "file:../../services-libraries/development-automation",
+    "@playwright/test": "1.66.0",
+    "@types/bun": "1.4.2",
+    "@types/three": "0.187.0",
+    "pngjs": "7.0.0",
+    "prettier": "3.6.2",
+    "typescript": "5.9.3",
+    "vite": "7.3.6"
+  },
+  "dependencies": {
+    "@libraries/telemetry": "file:../../services-libraries/telemetry",
+    "@libraries/xmu-traveler": "file:../../services-libraries/xmu-traveler",
+    "three": "0.187.0",
+    "@libraries/world-performance": "file:../../services-libraries/world-performance"
+  }
+}

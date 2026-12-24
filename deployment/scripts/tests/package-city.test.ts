@@ -220,10 +220,11 @@ for (const [name, port] of [
   });
 }
 
-for (const name of ["world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju"] as const)
+for (const name of ["world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju", "world-sjtu"] as const)
   test(name + " validates its entries, ordered parts, previews and WebP", async () => {
+    const sjtu = name === "world-sjtu";
     const nju = name === "world-suzhou-nju";
-    const single = nju || name === "world-xmu-xiangan";
+    const single = nju || sjtu || name === "world-xmu-xiangan";
     const host = name + ".leikunx.com";
     const origin = "https://" + host + "/";
     const dir = mkdtempSync(join(tmpdir(), name + "-archive-"));
@@ -237,7 +238,7 @@ for (const name of ["world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju
     const client = folder + "dist/client/";
     function asset(path: string, data: string) {
       put(client + path, data);
-      if (!path.endsWith(".webp") && !(nju && /\.(bin|glb)$/.test(path))) {
+      if (!path.endsWith(".webp") && !((nju || sjtu) && /\.(bin|glb)$/.test(path))) {
         put(client + path + ".br", brotliCompressSync(data));
         put(client + path + ".gz", gzipSync(data));
       }
@@ -262,7 +263,7 @@ for (const name of ["world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju
       );
     put(
       client + "sitemap.xml",
-      (single ? ["", "sky_view", nju ? "sky_view?mode=sandbox" : "sky_view?mode=sandsandbox"] : Object.values(pages))
+      (sjtu ? ["", "sky-view", "sky-view?mode=sandbox"] : single ? ["", "sky_view", nju ? "sky_view?mode=sandbox" : "sky_view?mode=sandsandbox"] : Object.values(pages))
         .map((path) => `<loc>${origin}${path}</loc>`)
         .join(""),
     );
@@ -270,8 +271,15 @@ for (const name of ["world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju
     put(client + "favicon.svg", "<svg/>");
     asset("assets/main-abcdABCD.js", "export {}");
     const digest = (value: string) => createHash("sha256").update(value).digest("base64url");
-    const manifest = (
-      nju
+    const sources = (
+      sjtu
+        ? [
+            "overview.bin", "gate.bin", "egret.glb", "lanyu.glb", "changfeng.glb",
+            "places.bin", "radar.webp", "planting.bin", "canopy.bin", "light.bin",
+            "gallery.bin", "paths.bin", "walkways.bin", "guides.bin", "floor-33.bin", "area-33.bin",
+            "palm.webp", "palm.webp",
+          ]
+        : nju
         ? ["campus.bin", "silhouette.bin", "egret.glb", "lanyu.glb", "land.bin", "radar.webp", "tour-walk.bin", "tour-flight.bin", "paths.bin", "palm.webp", "palm.webp"]
         : single
         ? ["campus.glb", "bench.glb", "egret.glb", "lanyu.glb", "palm.webp", "palm.webp"]
@@ -284,8 +292,9 @@ for (const name of ["world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju
             "palm.webp",
             "palm.webp",
           ]
-    ).map((source, i) => {
-      const preview = i === (nju ? 10 : single ? 5 : 6);
+    );
+    const manifest = sources.map((source, i) => {
+      const preview = i === sources.length - 1;
       const parts = i === 0 ? ["part-a", "part-b"] : [source + i];
       const urls = parts.map((data, j) => {
         const path =
@@ -318,12 +327,18 @@ for (const name of ["world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju
       expect(collect).toThrow(/Missing resource: egret.glb/);
       manifest[2]!.preview = false;
     }
+    if (sjtu) {
+      const mech = manifest.find(({ name }) => name === "changfeng.glb")!;
+      mech.preview = true;
+      expect(collect).toThrow(/Missing resource: changfeng.glb/);
+      mech.preview = false;
+    }
     manifest[0]!.urls.reverse();
     expect(collect).toThrow(/Resource mismatch/);
     manifest[0]!.urls.reverse();
     unlinkSync(join(dir, client + manifest.at(-1)!.urls[0]!));
     expect(collect).toThrow(/Missing part/);
-    asset(manifest.at(-1)!.urls[0]!, nju ? "palm.webp10" : single ? "palm.webp5" : "palm.webp6");
+    asset(manifest.at(-1)!.urls[0]!, "palm.webp" + (sources.length - 1));
     put(client + "sandbox.html", '<link rel="canonical" href="' + origin + 'sky-view">');
     expect(collect).toThrow();
   });

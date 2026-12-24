@@ -73,7 +73,7 @@ curl() {
       status="308$web/sky-view?$query" ;;
     "$web/index.html?$query") status="308$web/?$query" ;;
     "$web/sky_view"|"$web/sky_view?mode=sandbox"|"$web/sky_view?mode=sandsandbox")
-      [[ $name == world-xmu-xiangan || $name == world-suzhou-nju || $name == world-ujs ]] || return 1
+      [[ $name == world-xmu-xiangan || $name == world-suzhou-nju || $name == world-sjtu || $name == world-ujs ]] || return 1
       if [[ $broken == underscore && $url == *sandsandbox ]] ||
          [[ $broken == sandbox && $url == "$web/sky_view?mode=sandbox" ]] ||
          ! grep -Fq 'location = /sky_view ' "$base/served"; then
@@ -82,7 +82,7 @@ curl() {
         cp "$current/dist/client/index.html" "$out"
       fi ;;
     "$web/campus?mode=sandbox")
-      [[ $name == world-xmu-xiangan || $name == world-suzhou-nju || $name == world-ujs ]] || return 1
+      [[ $name == world-xmu-xiangan || $name == world-suzhou-nju || $name == world-sjtu || $name == world-ujs ]] || return 1
       cp "$current/dist/client/index.html" "$out" ;;
     "$web/white.html"|"$web/sky-view"|"$web/sky-view?mode=sandbox"|"$web/sky-view?mode=whitebox")
       if [[ $broken == sky && $url == "$web/sky-view?mode=sandbox" ]]; then
@@ -93,7 +93,7 @@ curl() {
         cp "$current/dist/client/$page.html" "$out"
       elif [[ $expected_page == map ]]; then
         cp "$current/dist/client/white.html" "$out"
-      elif [[ $name == world-xmu-xiangan || $name == world-suzhou-nju || $name == world-ujs ]]; then
+      elif [[ $name == world-xmu-xiangan || $name == world-suzhou-nju || $name == world-sjtu || $name == world-ujs ]]; then
         cp "$current/dist/client/index.html" "$out"
       elif grep -Fq 'href="/sky-view?' "$current/dist/client/index.html"; then
         cp "$current/dist/client/index.html" "$out"
@@ -147,7 +147,7 @@ class Activation(unittest.TestCase):
         self.lock = base / "lock"
         malaysia = self.name == "world-xmu-malaysia"
         xiangan = self.name == "world-xmu-xiangan"
-        nju = self.name == "world-suzhou-nju"
+        nju = self.name in ("world-suzhou-nju", "world-sjtu")
         ujs = self.name == "world-ujs"
         city = "city" in self.identity or malaysia or xiangan or nju or ujs
         self.host = self.name + ".leikunx.com"
@@ -329,6 +329,12 @@ class NJUSuzhouActivation(Activation):
         result = self.run_script(FIRST, "none", "sandbox", fail=True)
         self.assertIn("ROLLBACK_OK none", result)
         self.assert_state("none")
+
+
+class SJTUActivation(NJUSuzhouActivation):
+    name = "world-sjtu"
+    port = 3036
+    identity = {"campus": "sjtu-minhang"}
 
 
 class UJSActivation(Activation):
