@@ -27,11 +27,104 @@ const extent = (q) =>
 // The local frame is shared with third.py and waterfront.py.
 const tc = 0.93295848427,
   ts = 0.35998398107;
+// dorm_east.py site() and _car(). The cars, notice case and lamps were
+// baked into third-east, not exported with the instanced street furniture.
+// Keep separate boxes so pedestrians can pass between adjacent vehicles.
+const kerb = (v) => 52.015 + 0.0076 * v;
+const frontage = [
+  ...[31.8, 37.48, 42.6, 69.92, 75.4].map((v) => [kerb(v) - 1.149, v, 1.025, 2.264]),
+  [kerb(40) + 0.52, 40, 0.271, 3.68],
+  ...[-13, 7.42, 20.1, 33.7, 46.02, 53.98, 73.6].map((v) => [kerb(v) + 0.438, v, 0.062, 0.062]),
+];
+// The whitewashed lower trunks are part of the curb. The corresponding
+// canopies are instances. Pair longitudinal offset with scaled crown radius,
+// checked against planting.bin in geography.test.ts. Ground already tests
+// trunk collisions through d.posts. Leave the square tree pits visible.
+const sleeves = [
+  [-17, 4.465],
+  [-9.8, 4.423],
+  [-2.7, 4.759],
+  [4.6, 4.749],
+  [11.2, 4.85],
+  [18.8, 4.481],
+  [28.6, 4.374],
+  [35.4, 4.146],
+  [44.9, 4.77],
+  [52.1, 4.507],
+  [60.5, 4.385],
+  [70.1, 4.072],
+  [78, 4.86],
+  [85.7, 4.599],
+].map(([v, r]) => [kerb(v) + 1.52, v, 0.4, 0.4, r]);
+
+// Label entire objects for the follow camera, without modifying the source
+// geometry, face colours or index order. In each LOD third-east is the first
+// span of location 373. Work in metres; Int16 stores 32 units per metre.
+export function wenjunOccluders({ key, spans, position, index }) {
+  if (key !== 327) return;
+  const span = spans.find((s) => s.site === 373);
+  if (!span) return;
+  let mask;
+  for (const [u, v, w, h, crown] of [...frontage, ...sleeves]) {
+    const lamp = h < 0.1;
+    const cx = Math.round((-139.911 + tc * u - ts * v) * 32);
+    const cz = Math.round(-(365.971 + ts * u + tc * v) * 32);
+    const r = Math.round((crown ?? 1.9 + h) * 32);
+    const bottom = crown ? 0.142 : lamp ? 0.1255 : w > 1 ? 0.024 : 0.12;
+    // Include the light housing west of each post and the overhang
+    // of the case, excluding pavement, the kerb and road markings.
+    const inside = (i) => {
+      const x = position[i] + 139.911,
+        y = -position[i + 2] - 365.971;
+      const a = x * tc + y * ts - u,
+        b = y * tc - x * ts - v;
+      return (
+        position[i + 1] >= bottom &&
+        Math.abs(b) < h + 0.023 &&
+        (lamp ? a > -0.44 && a < 0.08 : Math.abs(a) < w + 0.012)
+      );
+    };
+    for (let i = span.start; i < span.end; i += 3) {
+      const a = index[i] * 3,
+        b = index[i + 1] * 3,
+        c = index[i + 2] * 3;
+      if (!inside(a) || !inside(b) || !inside(c)) continue;
+      mask ??= new Int16Array(position.length);
+      for (const k of [a, b, c]) {
+        mask[k] = cx;
+        mask[k + 1] = cz;
+        mask[k + 2] = r;
+      }
+    }
+  }
+  return mask;
+}
 // Local axes of the Main Library's south facade and stone entrance landing.
 const libraryXY = (u, v) => [
   257.863 + 0.932894 * u - 0.360151 * v,
   307.323 + 0.360151 * u + 0.932894 * v,
 ];
+// Four raised beds in cyclecourts12.py (BEDS, garden). The path layer
+// stores solid rings without heights. Match their original first vertices
+// so only the camera may pass over the planting, which tops out at 0.574 m.
+const jingjingBeds = new Map([
+  [-417.67242, -505.84578],
+  [-412.87284, -518.96555],
+  [-407.84741, -532.40688],
+  [-414.06445, -555.62563],
+]);
+function obstacleHeight(points) {
+  const [x, y] = points[0];
+  if (jingjingBeds.get(x) === y) return 0.58;
+  // The 58 silhouettes on the Third Dining Hall apron are the bikes and
+  // scooters of cyclecourts12.obstacles(). The highest reaches 1.420 m.
+  // Keep them solid underfoot but allow the camera to pass above them.
+  if (points.length === 8 || points.length === 9) {
+    const u = (x + 139.911) * tc + (y - 365.971) * ts;
+    const v = (y - 365.971) * tc - (x + 139.911) * ts;
+    if (u > 31 && u < 46 && v > 0 && v < 83) return 1.43;
+  }
+}
 export class Ground {
   constructor(d) {
     this.grid = new Map();
@@ -52,7 +145,7 @@ export class Ground {
 
     for (const [x, y, r] of d.posts) add([[x, y]], { post: [x, y, r] }, r);
     for (const points of [...d.site9Solids, ...d.site10Solids])
-      add(points, { points, kind: "landmark" }, 0.29);
+      add(points, { points, kind: "landmark", top: obstacleHeight(points) }, 0.29);
     for (let b of [...d.buildings, ...d.areas.filter((f) => f.kind == "water")]) {
       if (b.id === "w279309242" || b.id === "w292024319" || b.collision === "none") continue;
       if (b.courtFootprints) {
@@ -146,6 +239,10 @@ export class Ground {
       }
 
       let q = f.points;
+      if (forCamera && f.top) {
+        if (inside(p, q)) z = Math.max(z, f.top);
+        continue;
+      }
       if (f.grade) {
         if (inside(p, q)) {
           const dx = q[1][0] - q[0][0],
@@ -170,7 +267,9 @@ export class Ground {
             b = ring[j],
             foot = project(p, a, b),
             r = dist(p, foot);
-          if (r < 0.25) return -1;
+          // The eaves of Siyuandi project beyond its collision footprint,
+          // directly behind the approach to Baihefang on a portrait screen.
+          if (r < (forCamera && f.id === "w539852456" ? 1.65 : 0.25)) return -1;
           if (
             !f.module10 &&
             !f.exteriorV5 &&
@@ -303,8 +402,12 @@ export class Ground {
     if (x > -173 && x < -65 && y > 300 && y < 467) {
       const u = (x + 139.911) * tc + (y - 365.971) * ts,
         v = (y - 365.971) * tc - (x + 139.911) * ts;
+      if (!forCamera && u > 49.7 && u < 53.5 && v > -14 && v < 79) {
+        for (const [a, b, w, h] of frontage)
+          if (Math.abs(u - a) < w + 0.22 && Math.abs(v - b) < h + 0.22) return -1;
+      }
       const steps = (r) => 0.045 + 0.128 * clamp(1 + Math.floor(r / 0.34), 0, 3);
-      if (u >= 31 && u <= 46.1 && v > 0 && v < 82) z = 0.045;
+      if (u >= 31 && u <= 46.1 && v > 0 && v < 82) z = Math.max(z, 0.045);
       if (u > 25.69 && u < 32.02 && v > 31 && v < 46.65) {
         if (
           Math.abs(u - 30.7) < 0.49 &&

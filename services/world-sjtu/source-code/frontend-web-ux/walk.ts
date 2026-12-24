@@ -45,6 +45,7 @@ import {
 } from "./ui";
 import { motion, safePlace, valid } from "./movement";
 import { terrain } from "./terrain";
+import { wenjunOccluders } from "./ground.js";
 import { controls } from "./controls";
 import { prepareSuit, traveler } from "./traveler";
 import { riders, finishes, type Rider } from "./wardrobe";
@@ -102,6 +103,7 @@ export async function start(view: Display, data: ReturnType<typeof landscape>, l
   const camera = new T.PerspectiveCamera(defaultFov, innerWidth / innerHeight, 0.1, 6200);
   const p = choosePose();
   const ground = terrain(loop.wake, toast);
+  data.setOccluders(wenjunOccluders);
   let active = false,
     pending = false,
     paused = false,
@@ -110,20 +112,23 @@ export async function start(view: Display, data: ReturnType<typeof landscape>, l
     slot = read<number>(times, 0);
   if (!Number.isInteger(slot) || !clockNames[slot]) slot = 0;
   view.time(slot);
-  const action = motionReady();
-  const initialSuit = prepareSuit(p, params.has("camera"));
-  async function motionReady() {
-    await Promise.all([data.first(p, p.altitude), ground.at(p.x, p.y)]);
-    if (p.mode === "fly") return;
-    const landing = safePlace(ground.sample, p, p.mode === "car");
-    if (landing) Object.assign(p, landing);
+  const frameParam = params.get("camera");
+  const firstShot = frameParam && /^\d+$/.test(frameParam) ? Number(frameParam) : -1;
+  let deferLanding = firstShot >= 0 && firstShot < 352;
+  const action = deferLanding ? undefined : motionReady(p);
+  const initialSuit = prepareSuit(p, deferLanding);
+  async function motionReady(start: Saved) {
+    await Promise.all([data.first(start, start.altitude), ground.at(start.x, start.y)]);
+    if (start.mode === "fly") return;
+    const landing = safePlace(ground.sample, start, start.mode === "car");
+    if (landing) Object.assign(start, landing);
     else {
-      Object.assign(p, from(place(339), p.third));
-      await Promise.all([data.first(p), ground.at(p.x, p.y)]);
+      Object.assign(start, from(place(339), start.third));
+      await Promise.all([data.first(start), ground.at(start.x, start.y)]);
     }
   }
   await action;
-  const m = motion(p, ground.sample);
+  const m = motion(p, ground.sample, deferLanding);
   const player = traveler(view, camera, p, m, ground.sample, loop.wake, initialSuit);
   const record = read<number[]>(PINS, []);
   const visited = new Set(Array.isArray(record) ? record.filter((i) => focus.includes(i)) : []);
@@ -261,7 +266,11 @@ export async function start(view: Display, data: ReturnType<typeof landscape>, l
     "",
     true,
   );
-  const shotTitle = button(photoBar, "选择机位", openAlbum);
+  const shotPicker = button(photoBar, "选择机位", openAlbum);
+  // Keep the truncating span so long names cannot overlap either arrow.
+  const shotTitle = shotPicker.querySelector("span")!;
+  shotTitle.id = "active-camera";
+  shotPicker.setAttribute("aria-describedby", shotTitle.id);
   button(photoBar, "下一个机位", () => showShot((shot + 1) % shotCount), "right", "", true);
   button(photoBar, "保存照片", take, "camera", "", true);
   button(photoBar, "退出取景", leaveShot, "close", "", true);
@@ -332,7 +341,11 @@ export async function start(view: Display, data: ReturnType<typeof landscape>, l
     }
     const value = navigation.remaining(p, route);
     navYaw = value.yaw;
-    const msg = route.target.name + " · " + distance(value.sum);
+    const onFoot =
+      route.approach && route.points.length === 2 && (p.mode === "car" || p.mode === "bike");
+    const msg = onFoot
+      ? "建议步行 · 约 " + distance(value.sum)
+      : route.target.name + " · " + distance(value.sum);
     if (destLabel.textContent !== msg) destLabel.textContent = msg;
     arrow.style.transform = "rotate(" + (navYaw - p.yaw) + "rad)";
   }
@@ -398,7 +411,7 @@ export async function start(view: Display, data: ReturnType<typeof landscape>, l
   async function arrive(site: Place) {
     if (tour?.active) tour.exit();
     if (pending) return;
-    if (shot >= 0) leaveShot();
+    if (shot >= 0 && !(await leaveShot())) return;
     cancel();
     pending = true;
     input.clear();
@@ -423,10 +436,10 @@ export async function start(view: Display, data: ReturnType<typeof landscape>, l
       loop.wake();
     }
   }
-  function travel(mode: Mode) {
+  async function travel(mode: Mode) {
     tour?.exit();
     if (pending || m.busy) return;
-    if (shot >= 0) leaveShot();
+    if (shot >= 0 && !(await leaveShot())) return;
     if (mode === p.mode && mode !== "walk") mode = "walk";
     if (p.mode === "fly" && mode !== "fly") {
       ground
@@ -668,9 +681,11 @@ export async function start(view: Display, data: ReturnType<typeof landscape>, l
       Object.assign(p, { x, y, altitude, yaw, pitch, mode: "fly", third: false });
       fov = scale;
       player.reset();
+      shotPicker.title = name;
       shotTitle.textContent = name;
       photoBar.hidden = false;
       ui.classList.add("framing");
+      if (deferLanding && active) history.replaceState(null, "", routeUrl("/?camera=" + n));
       if (active) refine();
     } catch {
       toast("未能载入此机位");
@@ -679,8 +694,26 @@ export async function start(view: Display, data: ReturnType<typeof landscape>, l
       loop.wake();
     }
   }
-  function leaveShot() {
-    if (shot < 0 || pending) return;
+  async function leaveShot() {
+    if (shot < 0 || pending || !beforeCamera) return false;
+    if (deferLanding) {
+      // Keep the photo visible while the destination loads. A failed floor
+      // request must leave both the link and the saved tour available.
+      const title = shotTitle.textContent;
+      pending = true;
+      shotTitle.textContent = "正在返回漫游…";
+      try {
+        await motionReady(beforeCamera);
+        history.replaceState(null, "", routeUrl("/"));
+        deferLanding = false;
+      } catch {
+        toast("无法返回漫游，请检查网络后重试");
+        return false;
+      } finally {
+        pending = false;
+        shotTitle.textContent = title;
+      }
+    }
     Object.assign(p, beforeCamera);
     shot = -1;
     beforeCamera = undefined;
@@ -691,6 +724,7 @@ export async function start(view: Display, data: ReturnType<typeof landscape>, l
     fov = defaultFov;
     refine();
     loop.wake();
+    return true;
   }
   function key(k: string) {
     if (pending) return;
@@ -812,7 +846,8 @@ export async function start(view: Display, data: ReturnType<typeof landscape>, l
     data.refine(p, p.mode === "fly" ? p.altitude : 0, p.yaw, false, true, true);
     if (shot < 0) void mini.image();
   }
-  let prevMode: Mode | undefined;
+  let prevMode: Mode | undefined,
+    warnedBehind = false;
   function draw(dt: number, moving: boolean) {
     const inputValues = input.sample();
     const manual = !!(
@@ -822,10 +857,18 @@ export async function start(view: Display, data: ReturnType<typeof landscape>, l
       inputValues.rise
     );
     const old = p.mode;
+    const backing = inputValues.forward < 0 && (old !== "car" || m.speed <= 0);
     const enabled = !pending && !paused && !isDialog() && shot < 0;
     if (tour?.active && manual) tour.exit();
     const following = tour?.moving;
     const again = enabled && (following ? tour!.advance(dt) : m.advance(dt, inputValues));
+    // The follow camera may hide a tree or parked car directly behind the
+    // player. Explain a blocked reverse once, including for touch controls.
+    if (!enabled || !backing || following) warnedBehind = false;
+    else if (m.blocked && !warnedBehind) {
+      toast("后方有障碍，请换个方向");
+      warnedBehind = true;
+    }
     const hide = !!tour?.active || !!route;
     if (tourButton.hidden !== hide) tourButton.hidden = hide;
     if (old === "fly" && p.mode === "walk") {
@@ -885,14 +928,18 @@ export async function start(view: Display, data: ReturnType<typeof landscape>, l
     reportActor();
     if (firstLoad) {
       firstLoad = false;
-      if (params.has("camera") && /^\d+$/.test(params.get("camera")!))
-        void showShot(Number(params.get("camera")));
-      else if (requested() || linkPose() || params.has("mode")) {
+      if (shot < 0 && (requested() || linkPose() || params.has("mode"))) {
         dirty = true;
         save();
       }
     }
     return enabled && (manual || again || easing);
+  }
+  // Select the requested Blender camera before marking the first frame ready.
+  // No walking scene, model or visit should be created just to open a picture.
+  if (deferLanding) {
+    await showShot(firstShot);
+    if (shot < 0) throw Error("未能打开机位");
   }
   return {
     draw,

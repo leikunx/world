@@ -1,3 +1,11 @@
+import { towers } from "./foothill-sites";
+import canteen from "../../../data/survey/canteen.json";
+import prototype from "../../../data/survey/qunxian.json";
+import { residence } from "./court-facades";
+import { hallFront, towerCrown } from "./residential-fronts";
+import { rangeBlocks } from "./hills";
+import { blocks } from "./sport-model";
+import { tennisHall } from "./tennis";
 import { details, dais } from "./beds";
 import { college } from "./colleges";
 import { readingRoom, stairHall, libraryRear } from "./reading-room";
@@ -123,27 +131,7 @@ function entry(b: Pieces, p: Wing) {
 function roof(b: Pieces, p: Wing) {
   const { kind, w, d, h, rise: r } = p;
   b.frame(p);
-  if (kind === "tower") {
-    for (const s of sides) {
-      b.box(s * (w / 2 - 0.3), h + r * 0.5, 0, 0.46, r, d, white);
-      for (let i = -4; i <= 4; i++)
-        b.box(
-          s * w * 0.24,
-          h + r * 0.64,
-          (i * d) / 9,
-          0.18,
-          1.3 * r,
-          0.22,
-          white,
-          F.Steel,
-          0,
-          0,
-          s * 0.76,
-        );
-    }
-    b.box(0, h + r, 0, w + 0.64, 0.31, d + 1.1, white);
-    return;
-  }
+  if (kind === "tower") return towerCrown(b, p);
   if (!r) {
     b.box(0, h, 0, w + 0.56, 0.38, d + 0.56, 0xbcbbb1);
     for (const s of sides) b.box(0, h + 0.31, s * d * 0.5, w, 0.56, 0.19, white);
@@ -223,12 +211,22 @@ function roof(b: Pieces, p: Wing) {
   }
 }
 export function buildWing(b: Pieces, p: Wing) {
+  // Both parts of 021 share a roof line and one Blender origin.
+  if (p.id === "central-dining-1") return blocks(b, p, canteen);
+  if (p.id === "central-dining-b-1") return;
+  if (p.id === "golf") return blocks(b, p, rangeBlocks);
+  if (p.id === "tennis-hall") return tennisHall(b, p);
   if (special(b, p) || college(b, p)) return;
   if (p.kind === "rear") {
     readingRoom(b, p);
     return;
   }
   if (p.kind === "teaching" && p.id.startsWith("main-")) stairHall(b, p);
+  if (p.kind === "dorm" && !p.id.startsWith("qinye-")) {
+    residence(b, p);
+    hallFront(b, p);
+    return;
+  }
   if (p.kind === "faculty") {
     apartments(b, p);
     return;
@@ -312,5 +310,26 @@ export function architecture() {
   forecourt(b);
   courtyard(b);
   details(b);
+  // New on the later plan; these shells postdate the illustrated panel
+  // survey and use their own Blender colours in walk and atlas modes.
+  for (const t of towers) {
+    const k = t.w / 46;
+    const pieces = Object.fromEntries(
+      Object.entries(prototype.shell).map(([name, rows]) => [
+        name,
+        rows.map(([x, y, z, w, h, d, yaw, roll]) => [
+          x! * k,
+          y!,
+          z!,
+          yaw === 0 ? w! * k : w!,
+          h!,
+          yaw === 0 ? d! : d! * k,
+          yaw!,
+          roll!,
+        ]),
+      ]),
+    );
+    blocks(b, t, pieces);
+  }
   return b;
 }

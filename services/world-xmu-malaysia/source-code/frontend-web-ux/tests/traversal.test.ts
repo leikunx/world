@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { concert, concertFins, courts, exchange, poolEntrance, promenade } from "../src/districts";
+import { concert, concertPiers, courts, exchange, poolEntrance, promenade } from "../src/districts";
 import { canFollow } from "../src/footpath";
 import { trip } from "./trips";
 import { navigation } from "../src/navigation";
@@ -32,10 +32,10 @@ test("the main drive clears the gate leaves and keeps the university name visibl
   expect(nav.air(0, nameStone.z, 2 - rise)).toBe(true);
 });
 
-test("location names match the occupied frontage and each of the 30 camera stops", () => {
+test("location names match the occupied frontage and each camera stop", () => {
   for (const p of places) expect(nearby(p.spawn)).toBe(p);
   for (const p of promenade) expect(nearby(p).code).toBe("B");
-  for (const fin of concertFins) expect(nearby(local(fin, 0, 2.6)).code).toBe("concert");
+  for (const pier of concertPiers) expect(nearby(pier).code).toBe("concert");
   for (const x of [8.34, 13.14, 17.94])
     for (const z of [3.98, 4.88, 7.55]) {
       expect(nearby(local(poolEntrance, x, z)).code).toBe("activity");
@@ -73,6 +73,18 @@ test("the first stride cannot skip the end of a court fence", () => {
   expect(canFollow(nav, start, findPlace("courts")!.spawn, 0.46)).toBe(false);
 });
 
+test("bikes follow the near gate between futsal and volleyball in both directions", async () => {
+  for (const interval of [3, 5, 6, 8]) {
+    for (const [from, to] of [
+      ["futsal", "volley"],
+      ["volley", "futsal"],
+    ] as const) {
+      const arrival = await trip(nav, findPlace(from)!, findPlace(to)!, true, interval);
+      expect(arrival.distance).toBeGreaterThan(5);
+    }
+  }
+});
+
 test("the live guide recovers at the court and avoids both high edges of the LY3 stairs", async () => {
   for (const [from, to, bike] of [
     ["activity", "courts", true],
@@ -99,7 +111,7 @@ test("the promenade, pool and concert hall have solid supports and open passages
     expect(walk(local(arc, 1.36, 2.17))).toBe(false);
     expect(walk(local(ly3, side * 20.8, 30.9))).toBe(false);
   }
-  for (const fin of concertFins) expect(walk(local(fin, 0, 2.6))).toBe(false);
+  for (const pier of concertPiers) expect(walk(pier)).toBe(false);
   const pool = local(poolEntrance, 13.15, 4.23);
   expect(walk(pool)).toBe(true);
   expect(scene.landing(pool.x, pool.z, 22)).toBe(false);

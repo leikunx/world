@@ -18,8 +18,10 @@ export async function build() {
   const favicon = await readFile(resolve(root, "source-code/frontend-web-ux/public/favicon.svg"));
   // Every route needs the campus. Let the browser start its five parts while
   // the engine modules load. All other resources depend on the route or save.
+  // These same-origin hints and the initial fetch must use the same mode.
+  // WebKit otherwise downloads every part again when the engine starts.
   const preload = urls["campus.glb"]
-    .map((url) => `<link rel="preload" as="fetch" href="${url}" crossorigin>`)
+    .map((url) => `<link rel="preload" as="fetch" href="${url}">`)
     .join("\n");
   await vite({
     root: resolve(root, "source-code/frontend-web-ux"),

@@ -77,7 +77,7 @@ export function crossing(nav: Navigation, from: Step, to: Point, bike = false) {
   const dx = to.x - from.x,
     dz = to.z - from.z;
   const length = Math.hypot(dx, dz);
-  const count = Math.max(1, Math.ceil(length / 0.245));
+  const count = Math.max(1, Math.ceil(length / (length < 15 ? 0.073 : 0.245)));
   let y = from.y;
   for (let i = 1; i <= count; i++) {
     const x = from.x + dx * (i / count),
@@ -134,6 +134,9 @@ export function* planRoute(
   bike = false,
   step = 2.5,
 ): Generator<void, Route | undefined> {
+  // Resolve short indoor-width turns between columns and seats. A
+  // 2.5 m search interval can skip both clear sides of an entire bay.
+  if (!bike && distance(start, target) < 15) step = Math.min(step, 0.36);
   const queue = new Frontier();
   const max = 50000;
   const first: Node = { x: start.x, y: start.y, z: start.z, cost: 0, estimate: 0, id: 0 };
@@ -187,7 +190,7 @@ export function* planRoute(
         }
       continue;
     }
-    if (from.z < -260 && from.z > -422 && from.x > -239 && from.x < 32) {
+    if (from.z < -72 && from.z > -562 && from.x > -284 && from.x < 876) {
       const reach = from === first && startsOnSpan ? 70 : step * 1.9;
       for (let k = 0; k < approaches.length; k++) {
         const p = approaches[k]!;

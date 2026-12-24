@@ -1,23 +1,18 @@
+import { campusModel } from "./campus-model";
 import type { Explorer } from "./player";
 import { findPlace } from "./places";
 import { onCampus, type Extension } from "./navigation";
-import { parkingDetail } from "./street";
-import { streetLights } from "./lamps";
 import { downloads } from "./downloads";
 import planting from "./assets/planting.bin?url&campus";
-import { westernCampus } from "./west";
-import { sports } from "./sports";
 import { lake } from "./lake";
-import { waterfront, waterfrontRanges } from "./waterfront";
+import { waterfrontRanges } from "./waterfront";
 import { bridge, island } from "./landform";
-import { residences } from "./residences";
 import { garden, plantContact } from "./trees";
 import * as T from "three";
-import { components, Model, type SurveyObserver } from "./kit";
+import { components, type SurveyObserver } from "./kit";
 import { modelSites } from "./model-sites";
-import { mainHall, teachingHalls } from "./academic";
 import { illumination, stoneMaterial, prepareFacades } from "./light";
-import { entrance, monument, casting } from "./entry";
+import { monument, casting } from "./entry";
 import { makeGround } from "./ground";
 import {
   projection,
@@ -332,19 +327,7 @@ export async function createWorld(
   const water = lake(light);
   let waves: ReturnType<typeof import("./reflections").lakeReflection> | undefined;
   const land = makeGround(light, small);
-  const model = new Model(sites.record);
-  model.site("A3");
-  mainHall(model);
-  teachingHalls(model);
-  model.site("gate");
-  entrance(model);
-  residences(model);
-  waterfront(model);
-  sports(model);
-  westernCampus(model);
-  model.site();
-  parkingDetail(model);
-  streetLights(model);
+  const model = campusModel(sites.record);
   const [parts, data, plan] = await Promise.all([
     kit,
     mapData,

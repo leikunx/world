@@ -10,7 +10,7 @@ for (const mobile of [false, true]) {
       await page.goto(new URL("/?inspect", base).href, { waitUntil: "commit" });
       await page.waitForFunction(
         () =>
-          document.body.dataset.ready === "true" &&
+          document.body?.dataset.ready === "true" &&
           document.querySelector("#game").offsetWidth &&
           document.querySelector("#scene").dataset.pose,
       );

@@ -148,14 +148,30 @@ export async function footpath(
       if (next) return first.concat(next.slice(1));
     }
   }
+  // A coarse grid can miss the near side of a narrow entrance, particularly
+  // after a wheel stops against a net post. Keep its valid detour, but give
+  // the finer searches a chance to find a short turn on this side first.
+  let detour: Point[] | undefined;
+  const directDistance = distance(start, end);
+  let detourLength = Infinity;
   for (const [step, space, budget] of [
     [2, bike ? 1.45 : 0.94, 18000],
     [1.2, bike ? 0.74 : 0.56, 45000],
     [1, body, 18000],
   ] as const) {
     const line = await search(start, end, step, space, budget);
-    if (line || signal?.aborted) return line;
+    if (signal?.aborted) return;
+    if (!line) continue;
+    if (!bike) return line;
+    const length = lengthOf(line);
+    // Allow a normal turn and a little overshoot before paying for another search.
+    if (length < 2 * directDistance + 6) return line;
+    if (length < detourLength) {
+      detour = line;
+      detourLength = length;
+    }
   }
+  return detour;
   async function search(start: Point, end: Point, step: number, space: number, budget: number) {
     if (signal?.aborted) return;
     if (canFollow(nav, start, end, space, body, body)) return [start, end];

@@ -63,9 +63,14 @@ async function shot(page, name) {
 }
 async function open(path, mobile = false, network) {
   const page = await browser.newPage({
+    extraHTTPHeaders: { DNT: "1" },
     viewport: mobile ? { width: 390, height: 844 } : { width: 1024, height: 600 },
     isMobile: mobile,
     hasTouch: mobile,
+  });
+  // Keep automated checks out of the site's page-view counts.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "doNotTrack", { value: "1" });
   });
   page.setDefaultTimeout(30000);
   page.on("pageerror", (e) => failures.push(e.message));

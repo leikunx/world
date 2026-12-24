@@ -1,0 +1,75 @@
+[
+  {
+    "编号": "住宿8",
+    "等级": "A",
+    "路径": "not-code/resources/校方补充资料/本机原图/住宿8.jpg",
+    "标题": "D HOSTEL BLOCK   PANTRY 2",
+    "出处": "https://www.xmu.edu.my/campus-life/accommodation-services",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:25:53.361Z",
+    "版本": "1357a16ec9c99d1da89cb49d58f86e74ddfbee0b7d2932fb2f31b50821433918",
+    "原图": "https://www.xmu.edu.my/sites/default/files/2025-07/D%20HOSTEL%20BLOCK%20-%20PANTRY%202.jpg",
+    "目录": "not-code/resources/校方补充资料/图片目录.json",
+    "拍摄时间": null,
+    "宽高": [
+      3264,
+      2448
+    ],
+    "方向": "见对应机位。未标定资料只作属性复核。",
+    "适用起止": [
+      null,
+      null
+    ],
+    "替代版本": null,
+    "最后核对日期": "2026-12-24"
+  },
+  {
+    "编号": "住宿9",
+    "等级": "A",
+    "路径": "not-code/resources/校方补充资料/本机原图/住宿9.png",
+    "标题": "D HOSTEL BLOCK   PANTRY",
+    "出处": "https://www.xmu.edu.my/campus-life/accommodation-services",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:25:53.544Z",
+    "版本": "c5d1ec8d02b22b45357ea2278df181a5844321f799837987f0103a27d5db152b",
+    "原图": "https://www.xmu.edu.my/sites/default/files/2025-07/D%20HOSTEL%20BLOCK%20-%20PANTRY.png",
+    "目录": "not-code/resources/校方补充资料/图片目录.json",
+    "拍摄时间": null,
+    "宽高": [
+      380,
+      282
+    ],
+    "方向": "见对应机位。未标定资料只作属性复核。",
+    "适用起止": [
+      null,
+      null
+    ],
+    "替代版本": null,
+    "最后核对日期": "2026-12-24"
+  },
+  {
+    "编号": "目录-accommodation",
+    "等级": "B",
+    "路径": "not-code/resources/校方补充资料/网页摘记.json",
+    "标题": "Accommodation Services | Xiamen University Malaysia",
+    "出处": "https://www.xmu.edu.my/campus-life/accommodation-services",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:23:43.736Z",
+    "版本": "5855997e240412c977742290141adb8c91fbe35c6259958cbbcd2b9acb1446be"
+  },
+  {
+    "编号": "位姿估计",
+    "等级": "D",
+    "路径": "test/dataset/坐标系统.json",
+    "标题": "取景与局部估计",
+    "出处": "test/dataset/全景配准.json",
+    "授权": "项目内部估计，仅辅助复拍。",
+    "采集日期": "2026-12-24",
+    "版本": "0d777ab27865618345d691c0e250c09e70fc048ac13f168261021d835170c7a8"
+  },
+  {
+    "编号": "待补",
+    "等级": "E",
+    "说明": "没有可直接核实该属性的资料，保留验收位。"
+  }
+]

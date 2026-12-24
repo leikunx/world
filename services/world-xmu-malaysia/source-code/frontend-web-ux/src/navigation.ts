@@ -50,7 +50,11 @@ import {
   activity,
   poolEntrance,
   promenade,
-  concertFins,
+  concertPiers,
+  concertFront,
+  concertDoor,
+  concertCornice,
+  concertPots,
   sportsLane,
   sideGate,
   fitness,
@@ -59,6 +63,8 @@ import {
   parked,
   concert,
   courts,
+  smallGoal,
+  highNet,
   d6,
   exchange,
   exchangePorch,
@@ -375,10 +381,31 @@ export function navigation(trees: Tree[] = [], region: Extension = {}) {
     block(offset(face, 0, 2.17), 40.8, 0.56, 7.5, 4.275);
     block(offset(face, 0, 1.27), 41.61, 3.32, 8.58, 7.06);
   }
-  for (const f of concertFins) {
-    block(offset(f, 0, 2.6), 2.96, 0.91, 15.2);
-    block(offset(f, 0, 2.6), 3.04, 1.71, 19.16, 14.16);
+  block(offset(concertDoor, 0, 0.17), concertFront.width, 0.34, concertFront.soffit);
+  for (const p of concertPiers) {
+    block(p, p.width + 0.18, p.depth + 0.18, concertFront.soffit, -5, p.round);
   }
+  for (const pot of concertPots)
+    block(pot, pot.tall ? 0.46 : 0.38, pot.tall ? 0.46 : 0.38, pot.height, -5, true);
+  for (const { x, depth } of concertCornice) {
+    block(
+      offset(concertDoor, x, depth / 2),
+      1.081,
+      depth,
+      concertFront.roof + 0.08,
+      concertFront.soffit,
+    );
+  }
+  for (const { edge, width } of concertCornice)
+    block(
+      offset(edge, 0, 0.36),
+      width + 0.04,
+      1.11,
+      concertFront.roof + 0.08,
+      concertFront.roof - 0.54,
+    );
+  for (const x of [-1.26, 0, 1.26])
+    block(offset(concertDoor, x, 0.96), 0.53, 0.53, 7.75, 6.43, true);
   // The lookout is visible from the path. The lattice and eaves also
   // occupy space above the narrow central drum.
   for (let i = 0; i < 4; i++)
@@ -475,8 +502,36 @@ export function navigation(trees: Tree[] = [], region: Extension = {}) {
         block(offset(f, x * (w - 2), z * (d - 0.08)), 0.35, 0.35, 9.89);
         block(offset(f, x * (w - 2), z * (d - 0.08)), 1.95, 1.95, 9.89, 8.99);
         if (x > 0)
-          for (const center of f.centers) {
-            if (f.basketball) {
+          for (const { x: center, sport } of f.lanes) {
+            if (sport === "futsal") {
+              const { post, height, depth, tube, top } = smallGoal;
+              const line = f.laneDepth / 2;
+              for (const sign of [-1, 1])
+                block(
+                  offset(f, center + sign * post, z * (line + depth / 2)),
+                  tube,
+                  depth + tube,
+                  height + tube / 2,
+                );
+              block(offset(f, center, z * (line + depth)), post * 2, tube, height);
+              block(
+                offset(f, center, z * (line + top / 2)),
+                post * 2,
+                top + tube,
+                height + tube / 2,
+                height - tube / 2,
+              );
+            } else if (sport === "volleyball") {
+              block(offset(f, center + (z * f.netWidth) / 2, 0), 0.15, 0.15, highNet.post);
+              if (z > 0)
+                block(
+                  offset(f, center, 0),
+                  f.netWidth,
+                  0.047,
+                  highNet.top + 0.032,
+                  highNet.bottom - 0.02,
+                );
+            } else if (sport === "basketball") {
               const { post, board, rim, height } = basket;
               block(offset(f, center, z * (d - post)), 0.28, 0.28, 3.66);
               block(
@@ -488,7 +543,7 @@ export function navigation(trees: Tree[] = [], region: Extension = {}) {
               );
               block(offset(f, center, z * (d - board)), 1.84, 0.16, 4, 2.87);
               block(offset(f, center, z * (d - rim)), 0.54, 0.61, height + 0.06, height - 0.47);
-            } else if (z > 0) block(offset(f, center, 0), f.spacing * 0.69 + 0.08, 0.08, 1.08);
+            } else if (z > 0) block(offset(f, center, 0), f.netWidth + 0.08, 0.08, 1.08);
           }
       }
     }

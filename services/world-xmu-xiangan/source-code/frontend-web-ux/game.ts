@@ -96,6 +96,13 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
       rate: () => limit,
       paused,
       passenger: () => ride >= 0,
+      setRoom: (room) => {
+        if (room) {
+          clear();
+          el("intro").hidden = true;
+        }
+        world.setRoom(room);
+      },
     },
   );
   const person = traveler(world, control, opening);
@@ -510,7 +517,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
     add(
       sheet,
       "p",
-      "B 骑行，E 驾驶，F 飞行与降落。空格跳跃、刹车或上升，Q 下降。台阶前请下车步行。R 打开德旺图书馆玻璃门。",
+      "B 骑行，E 驾驶，F 飞行与降落。空格跳跃、刹车或上升，Q 下降。台阶前请下车步行。R 打开德旺图书馆玻璃门。步行至德旺图书馆或爱秋体育馆附近，按 I 进入楼层，G 导览，Q 互动，R 出馆。",
     );
     add(
       sheet,
@@ -604,7 +611,10 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
       person.start();
       world.setTime(dusk);
       if (cmd === "start") control.start();
-      else if (cmd === "walk" && place) control.place(place);
+      else if (cmd === "inside" && place) {
+        control.place(place);
+        control.command("inside");
+      } else if (cmd === "walk" && place) control.place(place);
       else if (cmd === "fly" && place) control.visit(place.x, place.z);
       else if (cmd === "race") race();
       else if (cmd === "resume" && previous) {

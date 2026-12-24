@@ -1,4 +1,5 @@
 import * as T from "three";
+import { concertDoor, concertFront } from "./districts";
 import { planar } from "./planar";
 import {
   origin,
@@ -27,6 +28,7 @@ function portal(base: Pose, z: number, halfWidth: number) {
 }
 const doors = [
   portal(origin, -3.055, 11),
+  portal(concertDoor, 0.255, 3.45),
   ...canteens.map((h) => portal(h.base, h.front, h.code === "D6" ? 8.8 : 19)),
 ];
 
@@ -89,6 +91,9 @@ export function entrances(
       },
     };
   });
+  // Lettering is only needed in the close pedestrian view. Build it
+  // once, using the installed font, without downloading a glyph atlas.
+  let title: ReturnType<typeof concertLettering> | undefined;
   function approach(eye: Eye) {
     for (const hall of dining) {
       const load = hall.approach(eye);
@@ -96,6 +101,12 @@ export function entrances(
     }
   }
   function show(eye?: Eye) {
+    const nearby = !!eye && eye.y < 26 && distance(concertDoor, eye) < 55;
+    if (nearby && !title) {
+      title = concertLettering(light);
+      exterior.add(title);
+    }
+    if (title) title.visible = nearby;
     for (const hall of dining) hall.show(eye);
   }
   const projection = planar("Glass reflection", small ? 396 : 736, small);
@@ -131,4 +142,57 @@ export function entrances(
     }
   }
   return { reset, reflect, approach, show };
+}
+
+// Raised, gold traditional characters visible above the short west entrance (VT175).
+// The letter mask is generated locally, with a narrow bevel and cast shadow.
+function concertLettering(light: Light) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 192;
+  canvas.height = 1152;
+  const ctx = canvas.getContext("2d")!;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = 'bold 142px "Songti TC","Songti SC","Noto Serif CJK TC","PMingLiU",serif';
+  const name = "陳華春音樂廳";
+  for (const [i, c] of Array.from(name).entries()) {
+    const y = 192 * (i + 0.525);
+    ctx.shadowColor = "rgba(36,25,10,.8)";
+    ctx.shadowOffsetY = 6;
+    ctx.shadowOffsetX = 5;
+    ctx.shadowBlur = 5;
+    ctx.fillStyle = "#45321b";
+    ctx.fillText(c, 96, y + 3);
+    ctx.shadowColor = "transparent";
+    ctx.fillStyle = "#fff3c5";
+    ctx.fillText(c, 95, y - 2);
+    const metal = ctx.createLinearGradient(58, y - 60, 122, y + 63);
+    for (const [u, col] of [
+      [0, "#fbdf8e"],
+      [0.32, "#a77324"],
+      [0.53, "#ffe486"],
+      [0.7, "#9c6926"],
+      [1, "#ebc475"],
+    ] as const)
+      metal.addColorStop(u, col);
+    ctx.fillStyle = metal;
+    ctx.fillText(c, 96, y);
+  }
+  const mask = new T.CanvasTexture(canvas);
+  mask.anisotropy = 4;
+  const mat = new T.ShaderMaterial({
+    uniforms: { ink: { value: mask }, night: light.uniforms.uNight },
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `varying vec2 tc;
+    void main(){tc=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `varying vec2 tc;uniform sampler2D ink;uniform float night;
+    void main(){vec4 c=texture2D(ink,tc);gl_FragColor=vec4(c.rgb*(1.-.26*night),c.a);}`,
+  });
+  const sign = new T.Mesh(new T.PlaneGeometry(1.02, 6.12), mat);
+  const p = offset(concertDoor, 0, 0.36);
+  sign.name = "013 · " + name;
+  sign.position.set(p.x, concertFront.titleHeight, p.z);
+  sign.rotation.y = concertDoor.yaw;
+  return sign;
 }

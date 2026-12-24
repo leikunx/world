@@ -1,4 +1,4 @@
-import { courts } from "./districts";
+import { courts, type CourtSport } from "./districts";
 import { basket, pitch, pitchChart, track } from "./athletics";
 
 function turn(yaw: number) {
@@ -72,9 +72,11 @@ export const pitchLayout = `
 `;
 
 // Use the view footprint before folding by the court spacing. Key
-// placement follows the nearest hoop in each set of three courts.
+// placement follows the nearest lane, even in a mixed enclosure.
+const sportId: Record<CourtSport, number> = { basketball: 0, tennis: 1, volleyball: 2, futsal: 3 };
 export const courtLayout = `
- bool courtAt(vec2 uv,mat2 screen,out vec2 point,out vec2 span,out vec2 limits,out bool hoops){
+ const int BASKETBALL=0,TENNIS=1,VOLLEYBALL=2,FUTSAL=3;
+ bool courtAt(vec2 uv,mat2 screen,out vec2 point,out vec2 span,out vec2 limits,out int sport){
    vec2 p;
    mat2 turn;
    ${courts
@@ -83,11 +85,12 @@ export const courtLayout = `
    turn=${turn(f.yaw)};
    p=turn*(uv-vec2(${f.x},${f.z}));
    if(all(lessThan(abs(p),vec2(${f.width / 2},${f.depth / 2})))){
-     p.x-=round(p.x/${f.spacing})*${f.spacing};
+     float lane=clamp(round(p.x/${f.spacing}),-1.,1.);
+     p.x-=lane*${f.spacing};
      point=p;
      span=abs(turn*screen[0])+abs(turn*screen[1]);
      limits=vec2(${f.laneWidth / 2},${f.laneDepth / 2});
-     hoops=${f.basketball};
+     sport=ivec3(${f.lanes.map((l) => sportId[l.sport]).join(",")})[int(lane)+1];
      return true;
    }`;
      })
@@ -98,13 +101,13 @@ export const courtLayout = `
  struct CourtLines {
    float area,ink,key,arc,post;
  };
- CourtLines courtLines(vec2 point,vec2 span,vec2 limits,bool hoops,float width,float edge){
+ CourtLines courtLines(vec2 point,vec2 span,vec2 limits,int sport,float width,float edge){
    vec2 a=abs(point),d=a-limits;
    float rim=rectangleLine(d,span,edge);
    float play=extent(d.x,span.x)*extent(d.y,span.y);
    float line=chalk(point.y,edge,span.y)*extent(d.x,span.x);
    float key=0.,arc=0.,post=0.;
-   if(hoops){
+   if(sport==BASKETBALL){
      float circle=length(a)-1.51;
      float dr=radialSpan(a,span);
      line=max(line*extent(-circle,dr),chalk(circle,width,dr));
@@ -119,6 +122,15 @@ export const courtLayout = `
      line=max(line,max(rectangleLine(lane,span,width),foul));
      key=extent(lane.x,span.x)*extent(lane.y,span.y);
      post=max(lane.x,lane.y);
+   }else if(sport==FUTSAL){
+     // The smaller courts have a centre spot and a semicircular goal area.
+     float r=length(point);
+     line=max(line,chalk(r-1.51,width,radialSpan(point,span)));
+     line=max(line,extent(r-.115,max(span.x,span.y)));
+     vec2 goal=vec2(a.x,limits.y-a.y);
+     line=max(line,chalk(length(goal)-3.82,width,radialSpan(goal,span)));
+   }else if(sport==VOLLEYBALL){
+     line=max(line,chalk(a.y-3.,width,span.y));
    }else{
      // Doubles sidelines and centre service line on the net courts.
      float singles=a.x-.748*limits.x;

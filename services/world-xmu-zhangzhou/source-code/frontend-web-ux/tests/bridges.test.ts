@@ -24,7 +24,15 @@ for (const span of crossings) {
       const at = local(span, 0, sign * (span.width / 2 - 0.16));
       expect(nav.support(at.x, at.z, deck)).toBeNull();
       expect(nav.canFly(at.x, at.z, deck + 0.52)).toBe(false);
-      expect(nav.canFly(at.x, at.z, deck + 2)).toBe(true);
+      if (span.shape === "cable") {
+        // The diagonal stays are overhead at both railings. The centre
+        // remains clear and high flight clears the whole cable fan.
+        expect(nav.canFly(at.x, at.z, deck + 2)).toBe(false);
+        expect(nav.canFly(span.x, span.z, deck + 2)).toBe(true);
+        expect(nav.canFly(at.x, at.z, deck + 10)).toBe(true);
+      } else {
+        expect(nav.canFly(at.x, at.z, deck + 2)).toBe(true);
+      }
       const water = local(span, 0, sign * (span.width / 2 + 0.6));
       expect(land.water(water.x, water.z)).toBe(true);
       expect(nav.support(water.x, water.z, 0, true)).toBeNull();
@@ -174,4 +182,21 @@ test("a route may start on the span or end halfway across it", () => {
       }
     }
   }
+});
+
+test("025 the supported walk to the shelter ends at the stone benches, never on the stepping rocks", async () => {
+  const { stones, rings, shelter, deckLevel } = await import("../src/cui");
+  for (const [x, z] of stones) expect(nav.support(x, z, 0)).toBeNull();
+  for (const { x, z } of rings) expect(nav.support(x, z, 0)).toBeNull();
+  const bank = { x: shelter.x, z: -460, y: 0 };
+  const platform = { x: shelter.x, z: -446.1, y: deckLevel };
+  expect(crossing(nav, bank, platform)).toBeCloseTo(deckLevel, 3);
+  expect(crossing(nav, platform, bank)).toBeCloseTo(0, 3);
+  for (let i = 0; i <= 24; i++) {
+    const z = -457 + i * 0.388;
+    expect(nav.support(shelter.x, z, deckLevel)).toBeCloseTo(deckLevel);
+    if (z > -451 && z < -448.8)
+      for (const s of [-1, 1]) expect(nav.support(shelter.x + 1.36 * s, z, deckLevel)).toBeNull();
+  }
+  expect(nav.canFly(shelter.x, shelter.z, 4.1)).toBe(false);
 });

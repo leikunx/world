@@ -1,4 +1,5 @@
 import { engineChunks } from "./engine";
+import { verifyImportOrder } from "./static-imports";
 import { partsPlugin } from "./parts";
 import { resolve } from "node:path";
 import type { InlineConfig } from "vite";
@@ -18,6 +19,7 @@ export const options: InlineConfig = {
   },
   plugins: [
     partsPlugin(root),
+    verifyImportOrder(),
     {
       name: "zhangzhou-entry",
       transformIndexHtml: (html) => html.replaceAll("%ORIGIN%", site),

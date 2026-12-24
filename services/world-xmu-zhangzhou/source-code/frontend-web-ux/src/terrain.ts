@@ -59,6 +59,17 @@ export function terrain(land: Land, uniforms: Light, small: boolean, trees: read
      float joint=max(interval(offset.x,1.08,.005),interval(p.y,.61,.005));
      vec3 hue=vec3(.443,.401,.36)*(1.+(.16*stone-.08)*close-.34*joint);
      energy*=.82+.32*light+.17*(grain-.37);
+     if(abs(p.x)<54. && p.y< -78. && p.y> -143.){
+       // J03-19. Large rectangular light slabs, bordered by narrower,
+       // dark transverse strips along the cycle parking and side path.
+       float band=min(abs(p.y+106.4),abs(abs(p.x)-39.1));
+       float edge=1.-smoothstep(.82,.87,band);
+       float seam=max(interval(p.x,.9,.006), interval(p.y,.54,.005));
+       float strip=interval(p.y+106.4,8.1,.26);
+       vec3 pale=mix(vec3(.511,.471,.425),vec3(.316,.29,.263),strip);
+       hue=mix(pale,vec3(.193,.171,.157),edge);
+       hue*=1.+(.143*stone-.071)*close-.39*seam;
+     }
      if(abs(p.x)<45. && p.y<169. && p.y>0.){
        vec2 cell=mod(p+4.,8.)-4.;
        float band=max(trace(cell.x,.27),trace(cell.y,.26));
@@ -104,6 +115,21 @@ export function terrain(land: Land, uniforms: Light, small: boolean, trees: read
       col=mix(grass*(1.-.45*edge),path,edge);
       if(tarmac>.18){
        vec3 road=vec3(.102,.106,.118)*(.14+1.46*f+.25*texture2D(asphalt,p*.033).r+.12*(fine-.52));
+       // EW31-21. Nanqiao Road has brushed grey slabs and expansion
+       // joints. Do not apply the finish to intersecting east-west roads.
+       float routeX=361.-17.*smoothstep(192.,308.,-p.y);
+       float side=abs(p.x-routeX);
+       float concrete=(1.-smoothstep(3.4,4.05,side))*smoothstep(-302.,-287.,p.y)
+          *(1.-smoothstep(134.,137.,p.y))*smoothstep(3.2,4.6,abs(p.y+88.));
+       float broom=.085*interval(p.y+.003*f,.043,.006);
+       float joint=.23*max(interval(p.y,4.56,.009),interval(p.x-routeX,3.32,.008));
+       float wear=.79+.34*f+.146*(fine-.47)+.091*(macro-.52)-broom-joint;
+       road=mix(road,vec3(.342,.321,.295)*wear,concrete);
+       // EW31-20. The gate frontage is warmer than the asphalt through
+       // the hills. Keep the median paint visible in shaded areas.
+       float mainRoad=(1.-smoothstep(3.6,4.4,abs(p.y-140.)))
+         *smoothstep(-480.,-446.,p.x)*(1.-smoothstep(464.,488.,p.x));
+       road=mix(road,vec3(.234,.202,.168)*(.58+.77*f+.19*(fine-.46)),mainRoad);
        float kerb=1.-smoothstep(.06,.18+aa,abs(tarmac-.45));
        col=mix(col,vec3(.44,.327,.259)*(.46+rock),kerb);
        col=mix(col,road,smoothstep(.45-aa,.45+aa,tarmac));
@@ -133,11 +159,26 @@ export function terrain(land: Land, uniforms: Light, small: boolean, trees: read
      }
     }
     if(type==11)col=vec3(.50,.369,.206)*(.45+f);
-    else if(type==7)col=vec3(.345,.209,.114)*(.45+f);
-    else if(type==8||type==9)col=(type==8?vec3(.446,.079,.041):vec3(.058,.291,.23))*(.7+.57*f);
-    vec2 spot=p-(p.x>0.?vec2(724.,-219.):vec2(-564.,79.));
-    float r=length(vec2(max(0.,abs(spot.x)-(p.x>0.?42.:34.)),spot.y));
-    if(r<(p.x>0.?42.4:31.4))col=stadium(p,p.x>0.,f);
+    else if(type==7){
+      if (p.x< -240.&&p.x> -580.&&p.y< -29.&&p.y> -159.){
+        // Follow the filtered paving perimeter, including the two
+        // winding offshoots behind Zhishan Pavilion.
+        float inset=smoothstep(.42-aa,.59+aa,built);
+        vec3 tread=p.x< -426.?vec3(.276,.207,.139)*(.45+f):pavingColor(p);
+        col=mix(col,tread,inset);
+      }else col=vec3(.345,.209,.114)*(.45+f);
+    }
+    else if(type==8||type==9) {
+      col=(type==9?vec3(.058,.291,.23):p.x<0.?vec3(.446,.079,.041):vec3(.055,.164,.236))*(.7+.57*f);
+    }
+    bool north=p.x>0.;
+    vec2 spot=trackCoords(p,north);
+    float r=trackRadius(spot,north);
+    float lane=laneOffset(spot,north,r);
+    if(lane<lanes(north)+1.1)col=stadium(spot,north,r,f,p);
+    else if(p.x>416.&&p.x<526.&&p.y>-1.&&p.y<108.&&(type==6||type==7))
+      col=ballpark(p,f,fine);
+    else if(type==6)col*=vec3(1.1,1.12,.89);
     if(wet>.03){
      float shore=smoothstep(.065,.39,wet);
      col=mix(col,mix(vec3(.132,.116,.079),vec3(.319,.291,.262),built)*(.24+rock+fine*.52),shore);

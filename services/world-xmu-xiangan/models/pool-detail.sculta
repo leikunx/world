@@ -1,0 +1,1 @@
+xa_pool_frame = [box(0.12,0.15,8.4,at=(1.2*i,-70.45,4.2)) for i in range(-7,8)] | color(0.18,0.23,0.26)

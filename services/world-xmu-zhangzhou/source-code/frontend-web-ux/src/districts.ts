@@ -37,7 +37,9 @@ export function districts(add: typeof wing) {
         (kind === "faculty" ? 2.92 : kind === "dorm" ? 2.37 : kind === "teaching" ? 1.55 : 0);
       add(
         id + "-" + (i + 1),
-        name,
+        // P 18. The long return east of Lingyun Road belongs with
+        // the two shorter Qinye wings. Preserve the historic mesh key.
+        id === "boxue" && i === 3 ? "勤业园区" : name,
         kind,
         x + offset,
         z - offset,
@@ -64,11 +66,12 @@ export function districts(add: typeof wing) {
     [482, 437, 451, 557],
   ]);
   run(south, "arcade-shops", "教师公寓临街配楼", "market", 9, 6.8, 0, 2, [[275, 618, 416, 642]]);
-  run(south, "nursery", "幼儿园", "nursery", 17, 11.45, 0, 3, [
-    [501, 416, 485, 561],
-    [570, 439, 558, 543],
-    [488, 558, 559, 567],
-  ]);
+  // P 42 and EW17. The yard has two diagonal bars and a short
+  // return. The old axonometric sheet shows a different orientation.
+  // Keep the three IDs and the old survey in the dataset.
+  add("nursery-1", "幼儿园", "nursery", -895.61, -18.64, 70.25, 12.34, 11.45, 0, 3, -0.722);
+  add("nursery-2", "幼儿园", "nursery", -878.67, 12.77, 25.12, 12.52, 11.45, 0, 3, 0.849);
+  add("nursery-3", "幼儿园", "nursery", -908.83, -2.36, 51.08, 12.69, 11.45, 0, 3, -0.722);
   run(south, "nanan", "南安园区", "dorm", 12, 20.2, 3.15, 6, [
     [789, 318, 828, 395],
     [846, 286, 870, 371],
@@ -147,9 +150,39 @@ export function districts(add: typeof wing) {
   run(academic, "humanities-link", "人文大楼", "research", 10, 12.4, 0, 3, [
     [1181, 786, 1323, 788],
   ]);
-  run(academic, "central-dining", "中区食堂", "hall", 28, 13.96, 3.4, 4, [[1346, 736, 1395, 703]]);
-  run(north, "central-dining-b", "中区食堂", "market", 10, 10, 3.1, 3, [[55, 631, 91, 697]]);
-  run(north, "central-store", "中区超市", "market", 10, 4.1, 2.1, 1, [
+  // P 29 and M: one connected plan between the rounded entrance
+  // on Nanqiao Road and the numbered block 31. Keep the two historic
+  // keys while sharing the axis, roof datum and collider with the model.
+  const canteen = add(
+    "central-dining-1",
+    "中区食堂",
+    "hall",
+    378.4,
+    -288.5,
+    39,
+    33.6,
+    10.65,
+    3.41,
+    2,
+    0.461,
+  );
+  const { x, z, yaw } = canteen;
+  add(
+    "central-dining-b-1",
+    "中区食堂附翼",
+    "market",
+    x + 23.72 * Math.cos(yaw) - 0.5 * Math.sin(yaw),
+    z - 23.72 * Math.sin(yaw) - 0.5 * Math.cos(yaw),
+    39.4,
+    8.62,
+    9.29,
+    1.82,
+    2,
+    yaw - Math.PI / 2,
+  );
+  // P shows the two detached small buildings but does not give their
+  // functions. P 30 identifies a single shop next to the first court.
+  run(north, "central-store", "中区独立小楼（用途待核）", "market", 10, 4.1, 2.1, 1, [
     [66, 459, 74, 486],
     [129, 690, 151, 727],
   ]);
@@ -233,5 +266,7 @@ export function districts(add: typeof wing) {
   run(sports, "gym", "风雨球馆", "gym", 51.6, 13.6, 5.87, 3, [[735, 138, 731, 310]]);
   run(sports, "swimming", "游泳馆", "pool", 12.8, 7.4, 2.2, 2, [[796, 139, 946, 133]]);
   add("music", "水上音乐广场", "arts", -217, -534, 38.6, 19.2, 2.1, 12.8, 1, 0.46);
-  add("golf", "高尔夫球练习场", "stadium", 33, -658, 84, 11.2, 6.95, 0.85, 2, -1.21);
+  add("golf", "高尔夫球练习场", "stadium", 35, -658, 84.5, 11.6, 5.65, 0.115, 1, -1.415);
+  // 082. Main doors face the forecourt towards Nanqiao Road.
+  add("tennis-hall", "网球馆", "stadium", 428, -227, 40, 39, 16.86, 1.49, 1, -Math.PI / 2);
 }

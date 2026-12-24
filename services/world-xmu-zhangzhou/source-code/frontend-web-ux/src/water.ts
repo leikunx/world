@@ -1,3 +1,4 @@
+import { pools } from "./sports-sites";
 import * as T from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
 import { type Light, skyCode } from "./daylight";
@@ -159,7 +160,8 @@ void main(){
             +wave(p,vec2(-.25,-.96),.48,.00116,2.1)
             +wave(p,vec2(.69,-.71),.22,.00081,1.93)
             +wave(p,vec2(.98,.14),.095,.00032,.1);
-  vec2 swim=p-(p.y< -26.5?vec2(750.,-41.):vec2(735.,-12.));
+  vec2 swim=p-(p.y<${((pools[0].z + pools[1].z) / 2).toFixed(2)}?
+    vec2(${pools[0].x.toFixed(2)},${pools[0].z.toFixed(2)}):vec2(${pools[1].x.toFixed(2)},${pools[1].z.toFixed(2)}));
   bool lanes=abs(swim.x)<25.&&abs(swim.y)<11.;
   float wet=texture2D(edges,(p+vec2(1536.,1152.))/vec2(3072.,1536.)).b;
   float deep=smoothstep(.48,.987,wet);

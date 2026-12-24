@@ -11,6 +11,11 @@ from survey_cache import assets, root, read_survey
 from cover import survey
 from runs import encode
 from waterfront import waterfront
+from foothills import foothills
+from avenues import avenues
+from residential_walks import residential_walks
+from landscape import gardens, additional_banks, hillside, cui_lake, north_quarter, yulan_square
+from athletics import grounds
 import cv2
 import numpy as np
 
@@ -96,12 +101,12 @@ outside = big(outside, 2, 200000)
 land[outside] = 0
 # The measured raster contains façades in front of paths. Remove their
 # projected extents as well as the footprints from the surface classifier.
-footprints, spans = json.loads(
+footprints, spans, sports, garden, portals = json.loads(
     subprocess.check_output(
         [
             "bun",
             "-e",
-            'import {wings} from "./source-code/frontend-web-ux/src/survey"; import {crossings} from "./source-code/frontend-web-ux/src/crossings"; console.log(JSON.stringify([wings,crossings]))',
+            'import {wings} from "./source-code/frontend-web-ux/src/survey"; import {crossings} from "./source-code/frontend-web-ux/src/crossings"; import * as sports from "./source-code/frontend-web-ux/src/sports-sites"; import {yulanEdge} from "./source-code/frontend-web-ux/src/yulan"; import {halls} from "./source-code/frontend-web-ux/src/residential-sites"; console.log(JSON.stringify([wings,crossings,sports,yulanEdge,halls.map(({x,z,w,end,yaw})=>({x,z,w,end,yaw}))]))',
         ],
         cwd=root,
     )
@@ -145,7 +150,7 @@ path([(-751, 93), (-673, 61), (-653, 46), (-561, 39), (-491, 40)], 6, 2)
 path([(-742, 79), (-670, 88), (-635, 117), (-547, 125), (-487, 109)], 4, 2)
 path([(-478, 109), (-436, 139), (-381, 140)], 6, 2)
 # Student activity centre forecourt
-path([(619, -414), (639, -400), (666, -403), (694, -407)], 5, 2)
+path([(619, -414), (639, -420), (661, -436)], 5, 2)
 path([(602, -420), (585, -408), (535, -408)], 6, 2)
 path(
     [
@@ -212,35 +217,14 @@ path([(281, -141), (281, -172), (277, -197)], 8, 2)
 path([(249, -144), (250, -187)], 5, 2)
 path([(317, -142), (317, -190)], 5, 2)
 land[area(639, 675, -471, -434)] = 2
-path([(661, -452), (674, -443), (684, -414), (694, -407)], 5, 2)
+path([(661, -452), (672, -448), (685, -454)], 5, 2)
 path([(622, 60), (612, 53), (598, 33), (598, 4)], 4, 2)
 # Interior lawns of the four teaching courts.
 for x, z in [(-150, -7), (-84, -26), (82, -26), (154, -7)]:
     box(x - 6, x + 6, z - 31, z + 27, 2)
     box(x - 3.32, x + 3.32, z - 25, z + 19, 1)
 
-# Distinct fields, red lanes, hard courts and the two measured swimming pools.
-land[area(373, 799, -83, -5) & ~water] = 2
-land[area(620, 788, -169, -84) & ~water] = 1
-for x, z, length, width in [(-564, 79, 128, 60), (724, -219, 166, 82)]:
-    d = np.hypot(np.maximum(0, np.abs(xx - x) - (length - width) / 2), zz - z)
-    land[d < width / 2 + 4.1] = 2
-for x, z, length, width in [(-564, 79, 128, 60), (724, -219, 166, 82)]:
-    d = np.hypot(np.maximum(0, np.abs(xx - x) - (length - width) / 2), zz - z)
-    land[d < width / 2] = 5
-    land[d < width / 2 - 8] = 6
-for x, z in [(750, -41), (735, -12)]:
-    box(x - 24, x + 24, z - 10, z + 10, 10)
-box(602, 644, -158, -82, 1)
-for start, count in [(371, 3), (485, 4)]:
-    for n in range(count):
-        x = start + n * 31.8
-        box(x, x + 26.7, -74, -7, 8)
-for x in (637, 669, 701):
-    box(x - 13.2, x + 13.2, -154, -103, 8)
-for x, z in [(418, -270), (418, -205), (766, -131)]:
-    nx, nz = (3, 3) if x == 766 else (2, 3 if z == -205 else 2)
-    box(x - nx * 17, x + nx * 17, z - nz * 8.5, z + nz * 8.5, 9)
+grounds(land, xx, zz, pt, path, box, sports)
 
 # Keep water passages continuous but do not close the bridge deck.
 for a, b0, z, w in [(-440, 1080, 140, 8), (325, 836, -88, 7)]:
@@ -253,7 +237,6 @@ for x, z0, z1 in [
     (195, -102, 140),
     (361, -194, 163),
     (620, -91, 76),
-    (807, -160, -55),
     (-482, 21, 163),
 ]:
     box(x - 5.6, x + 5.6, z0, z1, 13)
@@ -291,6 +274,15 @@ for x in (-32, 32):
     box(x - 2.3, x + 2.3, 42, 125, 2)
 # Remove false ponds from blue glass in the gym district.
 land[(land == 4) & (xx > 665) & (zz > -100)] = 2
+gardens(land, pt, path)
+hillside(land, pt, path)
+cui_lake(land, pt, path)
+north_quarter(land, pt, path)
+residential_walks(land, pt, path, portals, footprints)
+foothills(land, pt, path)
+yulan_square(land, pt, path, garden)
+additional_banks(land, pt, path, spans)
+avenues(land, pt, box, path)
 # A surveyed outline for collision limits. Pale off-campus paper is not grass.
 land[outside & ~area(-400, 465, 125, 196)] = 0
 # Stabilise long, curved borders at ground level without shrinking the lanes.

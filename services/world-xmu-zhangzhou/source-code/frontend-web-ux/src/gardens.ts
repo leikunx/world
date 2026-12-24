@@ -5,12 +5,37 @@ import { sizes, type Plant } from "./plantings";
 function bark(light: Light) {
   const mat = new T.MeshLambertMaterial({ vertexColors: true, map: light.bark.value });
   mat.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <map_fragment>",
-      `
-   diffuseColor.rgb*=.33+1.31*texture2D(map,vMapUv).r;
-  `,
-    );
+    // Limewash goes on top of the vertex bark colour (Y21-76-4).
+    shader.vertexShader =
+      "varying float stemHeight;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+        vec2 city=instanceMatrix[3].xz;
+        bool street=instanceMatrix[3].y<1.8 && length(instanceMatrix[1].xyz)>.57
+          && (distance(city,vec2(-735.,-197.))<35. || distance(city,vec2(-591.,-333.))<29.
+            || (abs(city.y-140.)<9. && (city.x>72. || city.x< -72.) && city.x<485. && city.x> -482.)
+            || (city.y<140. && city.y> -102. && (abs(city.x+204.)<10. || abs(city.x-195.)<10.
+              || abs(city.x-361.)<10. || abs(city.x-620.)<10.)));
+        stemHeight=street ? position.y*length(instanceMatrix[1].xyz) : 10.;`,
+      );
+    shader.fragmentShader =
+      "varying float stemHeight;\n" +
+      shader.fragmentShader
+        .replace(
+          "#include <map_fragment>",
+          `
+      float grain=texture2D(map,vMapUv).r;
+      diffuseColor.rgb*=.33+1.31*grain;`,
+        )
+        .replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+       float level=1.31+.077*grain;
+       float edge=clamp(fwidth(stemHeight),.012,.2);
+       diffuseColor.rgb=mix(vec3(.89,.867,.77)*(.73+.47*grain),diffuseColor.rgb,
+          smoothstep(level-edge*.51,level+edge*.51,stemHeight));`,
+        );
   };
   return mat;
 }

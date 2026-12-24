@@ -1,3 +1,8 @@
+import { terraceLevel, towers } from "./foothill-sites";
+import { entranceLevel } from "./residential-sites";
+import { cuiDeck } from "./cui";
+import { hillTrail, shoulder, rangeFloor, fairway } from "./hills";
+import { standLevel } from "./sports-sites";
 import { crossingLevel } from "./crossings";
 import { readRuns } from "./runs";
 import {
@@ -54,6 +59,11 @@ export function hill(x: number, z: number) {
     81 * ridge(x, z, -397, -797, 341, 365) +
     61 * ridge(x, z, -436, -55, 147, 115) +
     143 * ridge(x, z, 250, -856, 480, 285) +
+    // P 10–34. The contour lines close on an independent wooded
+    // spur within the S bend; this is not a surveyed elevation.
+    52 * ridge(x, z, 264, -486, 184, 192) +
+    13 * ridge(x, z, 333, -443, 115, 129) +
+    33 * ridge(x, z, 221, -640, 198, 172) +
     105 * ridge(x, z, 775, -927, 672, 324) +
     121 * ridge(x, z, -1049, -536, 336, 295) +
     98 * ridge(x, z, 1227, -608, 328, 310) +
@@ -114,10 +124,19 @@ export class Land {
           kind !== Surface.Path
         )
           continue;
+        // The two upper branches are paths laid directly on the mountain.
+        if (
+          kind === Surface.Path &&
+          xMin + i * resolution >= -580 &&
+          xMin + i * resolution <= -296 &&
+          zMin + j * resolution >= -159 &&
+          zMin + j * resolution <= -31
+        )
+          continue;
         const p = (j >> 3) * stride + (i >> 3);
         values[p] = values[p + 1] = values[p + stride] = values[p + stride + 1] = 0;
       }
-    for (const w of wings) {
+    for (const w of [...wings, ...towers]) {
       const reach = Math.hypot(w.w, w.d) * 0.5 + 12;
       for (let j = Math.floor((w.z - zMin - reach) / unit); j <= (w.z - zMin + reach) / unit; j++) {
         for (
@@ -130,6 +149,64 @@ export class Land {
             values[j * stride + i] = 0;
         }
       }
+    }
+    // F43, J23-22 and J23-28 show turf sloping away from flat building
+    // pads. Keep paths, water and the area below each wall level. Heights
+    // here describe the shape only, not a measured elevation.
+    // A vertex affects six triangles, including the neighbours along
+    // (1, -1). Project their full reach onto each wall's local axes so
+    // a rise outside a rotated footprint cannot lift its foundation.
+    const pads = wings.map((wing) => {
+      const c = Math.cos(wing.yaw),
+        s = Math.sin(wing.yaw);
+      const side = Math.max(Math.abs(c), Math.abs(s));
+      return {
+        wing,
+        rx: wing.w * 0.5 + 0.75 + unit * Math.max(side, Math.abs(c + s)),
+        rz: wing.d * 0.5 + 1.36 + unit * Math.max(side, Math.abs(c - s)),
+      };
+    });
+    for (const [cx, cz, rx, rz, rise] of [
+      [896, -462, 18, 34, 3.74],
+      [904, -449, 16, 23, 2.1],
+      [925, -416, 28, 18, 2.88],
+      [555, -426, 21, 21, 2.03],
+      [521, -414, 25, 17, 2.31],
+      [567, -384, 22, 19, 2.14],
+      [574, -356, 40, 17, 2.35],
+      [541, -351, 39, 17, 1.95],
+      [-703, -85, 13, 54, 3.26],
+      [-674, -123, 14, 34, 2.61],
+      [-647, -73, 28, 26, 2.46],
+      [-605, -63, 15, 24, 2.14],
+    ] as const) {
+      const near = pads.filter(
+        (p) =>
+          Math.hypot(p.wing.x - cx, p.wing.z - cz) <= Math.max(rx, rz) + Math.hypot(p.rx, p.rz),
+      );
+      for (let i = Math.floor((cx - rx - xMin) / unit); i <= (cx + rx - xMin) / unit; i++)
+        for (let j = Math.floor((cz - rz - zMin) / unit); j <= (cz + rz - zMin) / unit; j++) {
+          const x = xMin + unit * i,
+            z = zMin + unit * j;
+          const code = this.at(x, z);
+          if (code !== Surface.Grass && code !== Surface.Forest) continue;
+          if (
+            near.some((p) => {
+              const q = toLocal(p.wing, { x, z });
+              return Math.abs(q.x) <= p.rx && Math.abs(q.z) <= p.rz;
+            })
+          )
+            continue;
+          const k = j * stride + i;
+          let inset = 1;
+          for (const u of [-3, 0, 3])
+            for (const v of [-3, 0, 3]) {
+              const other = this.at(x + u, z + v);
+              if (other === Surface.Water || other === Surface.Asphalt) inset = 0;
+              if (other === Surface.Plaza || other === Surface.Path) inset = Math.min(inset, 0.41);
+            }
+          values[k] = Math.max(values[k]!, rise * inset * ridge(x, z, cx, cz, rx, rz));
+        }
     }
     // Limit grades at the edge of each cut before smoothing free vertices.
     for (const sign of [1, -1]) {
@@ -159,6 +236,9 @@ export class Land {
       for (let i = 0; i <= across; i++) {
         const x = xMin + i * unit,
           z = zMin + j * unit;
+        const k = j * stride + i;
+        if (x < 75 && z < -540) values[k] = fairway(x, z, values[k]!);
+        if (x < -240 && z > -175 && z < -26) values[k] = shoulder(x, z, values[k]!);
         if (Math.abs(x - theatre.x) > 115 || Math.abs(z - theatre.z) > 115) continue;
         const p = toLocal(theatre, { x, z });
         const r = Math.hypot(p.x, p.z);
@@ -172,7 +252,7 @@ export class Land {
       }
   }
   ground(x: number, z: number) {
-    const deck = crossingLevel(x, z);
+    const deck = crossingLevel(x, z) ?? cuiDeck(x, z);
     if (deck !== undefined) return deck;
     const u = (x - xMin) / unit,
       v = (z - zMin) / unit;
@@ -197,7 +277,9 @@ export class Land {
   water(x: number, z: number) {
     const code = this.at(x, z);
     return (
-      (code === Surface.Water && crossingLevel(x, z) === undefined) ||
+      (code === Surface.Water &&
+        crossingLevel(x, z) === undefined &&
+        cuiDeck(x, z) === undefined) ||
       code === Surface.Swimming ||
       (inside(x, z, pool, 0.56) && !inside(x, z, poolDeck))
     );
@@ -208,7 +290,9 @@ export class Land {
   elevation(x: number, z: number) {
     if (inside(x, z, poolDeck)) return 0.64;
     if (Math.abs(x) > 7.22 && Math.abs(x) < 26 && z > 143.77 && z < 156.21) return 0.168;
-    return plaza(x, z) || this.ground(x, z);
+    const terrace =
+      terraceLevel(x, z) ?? hillTrail(x, z) ?? rangeFloor(x, z) ?? entranceLevel(x, z);
+    return terrace ?? (plaza(x, z) || standLevel(x, z) || this.ground(x, z));
   }
 }
 

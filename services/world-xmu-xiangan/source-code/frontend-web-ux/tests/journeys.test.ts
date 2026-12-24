@@ -1,3 +1,4 @@
+import { walkingDatum } from "../crossings";
 import { describe, expect, test } from "bun:test";
 import { BoxGeometry, Mesh, MeshBasicMaterial, Vector3 } from "three";
 import { Run, seconds, isProgress, shuttle, gates } from "../journeys";
@@ -51,14 +52,16 @@ test("distinct identifiers, English aliases and searchable Chinese landmarks", (
 test("no roof or water spawns at any selectable site, all stamp destinations reachable", () => {
   const walkable = (x: number, z: number) => {
     const h = ground(x, z);
-    return h != null && Math.abs(h - elevation(x, z)) < 1.6;
+    return h != null && Math.abs(h - walkingDatum(x, z)) < 1.6;
   };
-  expect(places.length).toBeGreaterThanOrEqual(141);
+  expect(places.length).toBeGreaterThanOrEqual(149);
+  expect(findPlace("新工科研发大楼")).toBe(findPlace("engineering"));
+  expect(findPlace("383146")?.name).toContain("学生社区服务站");
   for (const p of places) {
     const to = approach(p, walkable);
     expect(to, p.name).toBeDefined();
     expect(walkable(to!.x, to!.z)).toBe(true);
-    if (landmarks.includes(p)) expect(to, p.name).toEqual(p.landing);
+    if (landmarks.includes(p) || p.key === "boardwalk") expect(to, p.name).toEqual(p.landing);
   }
 }, 20000);
 test("the seven studies have distinct plots, walkable arrivals and matching facade instances", () => {
@@ -96,7 +99,7 @@ test("the seven studies have distinct plots, walkable arrivals and matching faca
     expect(
       approach(p, (x, z) => {
         const h = ground(x, z);
-        return h !== null && Math.abs(h - elevation(x, z)) < 1.6;
+        return h !== null && Math.abs(h - walkingDatum(x, z)) < 1.6;
       }),
       p.name,
     ).toBe(p.landing);
@@ -261,7 +264,7 @@ test("both lanes and turnarounds stay on dry, walkable campus surfaces", () => {
         const h = ground(a, b);
         if (
           h == null ||
-          Math.abs(h - elevation(a, b)) > 1.6 ||
+          Math.abs(h - walkingDatum(a, b)) > 1.6 ||
           prev == null ||
           Math.abs(prev - h) > 0.56
         )

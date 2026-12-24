@@ -218,6 +218,9 @@ export async function modelBytes(
 ) {
   const source = await bytes(name, priority, needed);
   if (needed && !needed()) throw superseded;
+  // The optional rider module owns the Zstandard decoder. Keep it out of
+  // the campus map, first-person walk and initial engine download.
+  if (name.endsWith(".glb")) return source.arrayBuffer();
   return new Response(source.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
 }
 export async function textureImage(name: string, needed: () => boolean) {

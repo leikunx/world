@@ -1,3 +1,6 @@
+import { roadNames } from "./site-plan";
+import { halls } from "./residential-sites";
+import { pavilion, summitHeight } from "./hills";
 import { siteOf, type Site } from "./landmark-sites";
 import * as T from "three";
 import { monument } from "./monument";
@@ -102,7 +105,19 @@ function lettering(label: string, width: number, tint: string) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.font = 'bold 88px "Kaiti SC", "STKaiti", "Songti SC", serif';
-    ctx.fillStyle = tint;
+    if (tint === "#ffd480") {
+      ctx.lineWidth = 6;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#39200d";
+      ctx.strokeText(label, 256, 68, 500);
+      ctx.fillStyle = "#633509";
+      ctx.fillText(label, 259, 72, 500);
+      const gilding = ctx.createLinearGradient(0, 26, 0, 114);
+      gilding.addColorStop(0, "#fff2b4");
+      gilding.addColorStop(0.52, "#ffda76");
+      gilding.addColorStop(1, "#e8a33b");
+      ctx.fillStyle = gilding;
+    } else ctx.fillStyle = tint;
     ctx.fillText(label, 256, 66, 500);
   });
   const panel = new T.Mesh(
@@ -203,13 +218,88 @@ function medallion() {
 
 function campusSigns() {
   const signs = new T.Group();
-  const bronze = lettering("陈 嘉 庚", 1.55, "#e2a555");
-  bronze.position.set(0, 2.71, 118.833);
+  // J04-09. The two groups are on the gate-facing side only.
+  const letters = texture(512, 640, (c) => {
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.lineJoin = "round";
+    const gilt = c.createLinearGradient(0, 0, 50, 680);
+    for (const [stop, tint] of [
+      [0, "#ffdc80"],
+      [0.39, "#d9a348"],
+      [0.7, "#ffdf85"],
+      [1, "#ab7125"],
+    ] as const)
+      gilt.addColorStop(stop, tint);
+    for (const [line, y, size] of [
+      ["陈 嘉 庚", 93, 100],
+      ["(1874–1961)", 187, 48],
+      ["华侨旗帜", 366, 103],
+      ["民族光辉", 497, 103],
+    ] as const) {
+      c.font = "bold " + size + 'px "Kaiti SC", "STKaiti", "Songti SC", serif';
+      c.fillStyle = "#8a5d2e";
+      c.fillText(line, 258, y + 4, 468);
+      c.fillStyle = gilt;
+      c.fillText(line, 256, y, 468);
+    }
+  });
+  const bronze = new T.Mesh(
+    new T.PlaneGeometry(1.35, 1.6875),
+    new T.MeshStandardMaterial({
+      map: letters,
+      transparent: true,
+      depthWrite: false,
+      metalness: 0.34,
+      roughness: 0.35,
+    }),
+  );
+  bronze.position.set(0, 2.244, 118.833);
   const library = lettering("图 书 馆", 3.98, "#ffdfa2");
   library.position.set(0, 7.56, 3.986);
   const book = medallion();
   const labels = new Map<Site, T.Mesh[]>();
-  signs.add(bronze, library, book);
+  // The photograph is read right to left by a player ascending the steps.
+  const inscription = lettering("善 至 於 止", 2.73, "#e0ad59");
+  const front = local(pavilion, 0, 3.601);
+  inscription.rotation.y = pavilion.yaw;
+  inscription.position.set(front.x, summitHeight + 3.617, front.z);
+  signs.add(bronze, library, book, inscription);
+  for (const p of roadNames) {
+    const face = texture(160, 512, (c) => {
+      c.fillStyle = "#9c7a66";
+      c.fillRect(0, 0, 160, 512);
+      for (let i = 0; i < 23; i++)
+        for (let j = -1; j <= 3; j++) {
+          c.fillStyle = ["#732f1d", "#4c251e", "#893a25", "#542925"][(i * 5 + j * 3 + 12) % 4]!;
+          c.fillRect(j * 51 - (i % 2) * 25, i * 23, 49, 21);
+        }
+      c.fillStyle = "#e1d9be";
+      c.textBaseline = "middle";
+      c.textAlign = "center";
+      c.font = 'bold 79px "Songti SC",serif';
+      c.shadowColor = "#261613";
+      c.shadowOffsetX = 3;
+      c.shadowOffsetY = 4;
+      [...p.name].forEach((glyph, i) =>
+        c.fillText(glyph, 80, 262 + (i - (p.name.length - 1) / 2) * 94),
+      );
+    });
+    const board = new T.Mesh(
+      new T.PlaneGeometry(0.621, 2.096),
+      new T.MeshLambertMaterial({ map: face }),
+    );
+    const at = local(p, 0, 0.316);
+    board.position.set(at.x, 1.689, at.z);
+    board.rotation.y = p.yaw;
+    // EW31 shows the face approached from one direction. Repeating
+    // the same name on the return side is an estimate for legibility.
+    const back = board.clone();
+    const behind = local(p, 0, -0.316);
+    back.position.set(behind.x, 1.689, behind.z);
+    back.rotation.y = p.yaw + Math.PI;
+    signs.add(board, back);
+  }
   const numeral = texture(192, 192, (c) => {
     c.fillStyle = "#faf9ee";
     c.fillRect(0, 0, 192, 192);
@@ -228,9 +318,23 @@ function campusSigns() {
   }
   // Lettering on the fascias is wayfinding for the reconstruction.
   const named = new Set<string>();
+  for (const h of halls) {
+    const gold = lettering(h.name.split("").join(" "), h.id === "047" ? 3.22 : 2.87, "#ffd480");
+    const at = local(h, 0, h.nameDepth);
+    // Keep the gilding legible against similarly coloured shaded tile.
+    // Use the ink itself for the small diffuse bounce, preserving the outline.
+    gold.material.emissiveMap = gold.material.map;
+    gold.material.emissive.setScalar(0.19);
+    gold.position.set(at.x, h.nameHeight, at.z);
+    gold.rotation.y = h.yaw;
+    signs.add(gold);
+    named.add(h.wing.name);
+  }
   for (const w of wings) {
     if (
       w.id === "music" ||
+      w.id.startsWith("central-") ||
+      w.id === "golf" ||
       named.has(w.name) ||
       ["library", "court", "rear", "utility", "kiosk", "teaching", "research"].includes(w.kind)
     )

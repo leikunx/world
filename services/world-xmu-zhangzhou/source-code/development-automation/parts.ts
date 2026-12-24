@@ -1,3 +1,4 @@
+import { walkPreload } from "./walk-preload";
 import { createHash } from "node:crypto";
 import { basename, dirname, extname, resolve } from "node:path";
 import { readFile, writeFile } from "node:fs/promises";
@@ -44,10 +45,10 @@ export function split(bytes: Buffer, name: string) {
   return list;
 }
 
-export function partsPlugin(root: string): Plugin {
+export function partsPlugin(root: string): Plugin[] {
   const assets = resolve(root, "source-code/frontend-web-ux/src/assets");
   const inventory: RecordOfAsset[] = [];
-  return {
+  const parts: Plugin = {
     name: "zhangzhou-asset-parts",
     apply: "build",
     enforce: "pre",
@@ -111,4 +112,8 @@ export function partsPlugin(root: string): Plugin {
       );
     },
   };
+  return [
+    parts,
+    { name: "zhangzhou-walk-preload", apply: "build", transformIndexHtml: walkPreload(inventory) },
+  ];
 }

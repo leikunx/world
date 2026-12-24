@@ -87,6 +87,10 @@
       </div>
       <section id="card" class="paper" hidden>
         <button id="dismiss" data-icon="close" title="取消选择"></button>
+        <div id="buildingTools" class="row">
+          <button hidden id="atrium">仰看穹顶</button>
+          <button hidden id="enterVenue">入馆</button>
+        </div>
         <div id="cardKind"></div>
         <h2 id="cardName"></h2>
         <p id="cardText"></p>
@@ -96,6 +100,7 @@
           ><button id="land" class="solid">在此步行</button>
         </div>
       </section>
+      <button id="outer" hidden>返回外景</button>
       <nav aria-label="快捷机位"></nav>
       <footer>
         <div class="switch">
@@ -117,6 +122,15 @@
           ><button id="progress" class="glass">探索进度 <strong id="count">0 / 15</strong></button>
         </div>
       </div>
+      <section hidden id="venue" aria-label="室内漫游">
+        <output class="glass" id="roomInfo"></output>
+        <div class="row">
+          <button id="levels" aria-controls="floorGuide" aria-expanded="false">导览 G</button>
+          <button id="interact">互动 Q</button>
+          <button id="leaveRoom">出馆 R</button>
+        </div>
+        <div id="floorGuide" class="paper" hidden></div>
+      </section>
       <div id="gameTools">
         <div class="row">
           <button id="photo" data-icon="photo" title="拍照 · P"></button>
@@ -148,8 +162,9 @@
       </div>
       <div id="actions">
         <div class="row">
-          <button hidden id="door">打开玻璃门</button><button hidden id="depart">下一站</button
-          ><button hidden id="leave">下车</button><button id="jump" class="touch">跳跃</button>
+          <button hidden id="inside">进馆 I</button><button hidden id="door">打开玻璃门</button
+          ><button hidden id="depart">下一站</button><button hidden id="leave">下车</button
+          ><button id="jump" class="touch">跳跃</button>
           <button hidden id="climb" data-key="Space">上升</button
           ><button hidden id="descend" data-key="KeyQ">下降</button>
           <button hidden id="brake" class="touch" data-key="Space">刹车</button>

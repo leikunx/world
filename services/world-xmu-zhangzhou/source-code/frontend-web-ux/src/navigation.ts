@@ -1,6 +1,13 @@
+import { gardenSolids } from "./foothill-sites";
+import { bore, portalLights, section, tunnelFloor, tunnelSpace } from "./tunnel";
+import { dwellingRoof, dwellingSolids, entranceSolids, trussSolids } from "./residential-sites";
+import { northSolids } from "./north-quarter";
+import { cuiSolids } from "./cui";
+import { hillSolids } from "./hills";
+import { moonColliders } from "./moon";
 import { crossings, deckHeight } from "./crossings";
-import { islands, lamps, seats } from "./site-plan";
-import { beds } from "./beds";
+import { islands, lamps, seats, bicycles, roadNames } from "./site-plan";
+import { beds, flowerBanks } from "./beds";
 import { sportsColliders } from "./sports-sites";
 import { inside, Land, Surface } from "./land";
 import {
@@ -47,7 +54,9 @@ export function roofLevel(w: Wing, x: number, z: number) {
   const at = toLocal(w, { x, z });
   const u = Math.abs(at.x),
     v = Math.abs(at.z);
-  if (w.kind === "tower") return w.h + w.rise + 0.155;
+  const court = dwellingRoof(w, u, v);
+  if (court !== undefined) return court;
+  if (w.kind === "tower") return w.h + 0.324;
   if (!w.rise) return w.h + (w.kind === "utility" ? 1.54 : 0.19);
   if (w.kind === "library" || w.kind === "rear" || w.kind === "entry") {
     // Upper envelopes of the stepped roofs, which have no walkable deck.
@@ -93,7 +102,18 @@ export class Navigation {
           else group.push(item);
         }
     };
+    gardenSolids(add);
+    for (const p of roadNames) add(p.x, p.z, 0.69, 0.69, 2.8, 0, p.yaw);
+    for (const p of portalLights) {
+      add(p.x, p.z, 0.35, 0.35, 7.41);
+      add(p.x, p.z, 1.49, 0.11, 4.8, 2.24, bore.yaw);
+    }
     sportsColliders(add);
+    hillSolids(add);
+    moonColliders(add);
+    cuiSolids(add);
+    northSolids(add);
+    entranceSolids(add);
     for (const p of crossings) {
       const span = p.length / p.bays;
       for (let i = 0; i < p.bays; i++) {
@@ -105,13 +125,48 @@ export class Navigation {
         }
       }
     }
+    for (const r of bicycles) add(r.x, r.z, 0.59, 1.65, 1.2, 0, r.yaw);
     for (const p of islands) add(p.x, p.z, p.w + 0.055, p.d + 0.055, p.h + 0.61, 0, p.yaw);
     for (const p of seats) add(p.x, p.z, 1.9, 0.68, 0.91, 0, p.yaw);
     for (const p of lamps) add(p.x, p.z, 0.315, 0.315, 4.51);
-    for (const bed of beds) add(bed.x, bed.z, bed.w + 0.14, bed.d + 0.14, bed.h + 0.35);
+    for (const bed of beds)
+      add(
+        bed.x,
+        bed.z,
+        bed.w + 0.14,
+        bed.d + 0.14,
+        flowerBanks.includes(bed) ? 0.958 : bed.h + 0.35,
+      );
     for (const wing of wings) {
+      dwellingSolids(wing, add);
       const tower = stairTower(wing);
       if (tower) add(tower.x, tower.z, tower.w + 1, tower.d + 1, tower.h + 1.6, 0, tower.yaw);
+      if (wing.kind === "tower") {
+        trussSolids(wing, add);
+        add(wing.x, wing.z, wing.w + 0.64, wing.d + 1.12, wing.h, 0, wing.yaw);
+        continue;
+      }
+      if (wing.id === "fengting-6") {
+        const front = local(wing, 0, 6.12);
+        add(front.x, front.z, 15.45, 1.14, 3.14, 0, wing.yaw);
+        const edge = local(wing, 0, 7.21);
+        add(edge.x, edge.z, 15.9, 2.17, 3.21, 2.72, wing.yaw);
+      }
+      if (wing.id.startsWith("central-dining-")) {
+        // The two gables of 021 and the portico above the projecting piers
+        // are not walkable terraces. The space between the piers is open.
+        add(wing.x, wing.z, wing.w + 0.49, wing.d + 0.5, wing.h + wing.rise + 0.22, 0, wing.yaw);
+        if (wing.id === "central-dining-1") {
+          const canopy = local(wing, 8.06, 18.31);
+          add(canopy.x, canopy.z, 9.26, 3.7, 13.4, 4.077, wing.yaw);
+          for (const sign of [-1, 1]) {
+            const pier = local(wing, 8.06 + 3.43 * sign, 19.48);
+            add(pier.x, pier.z, 1.19, 1.08, 4.16, 0, wing.yaw);
+          }
+        }
+        continue;
+      }
+      if (wing.id === "golf") continue;
       if (wing.id === "music") {
         add(wing.x, wing.z, wing.w + 1.1, 22.8, 15.53, 0, wing.yaw);
         continue;
@@ -136,8 +191,41 @@ export class Navigation {
         add(q.x, q.z, 11.1, 13.23, wing.h + 5.2, 0, wing.yaw);
       }
       if (wing.kind === "rear") add(wing.x, wing.z - 10.03, 65.2, 1.36, 18.2);
+      if (wing.id === "tennis-hall") {
+        const apron = local(wing, 0, wing.d / 2 + 1.1);
+        for (const sign of [-1, 1]) add(apron.x, apron.z + 7.4 * sign, 2.69, 7.65, 5.41, 5.11);
+        add(wing.x, wing.z, 44.35, 43.35, 16.88, 16.29, wing.yaw);
+      }
       if (wing.kind === "gym") {
-        add(wing.x, wing.z, wing.w + 10, wing.d + 7, 18.58, 0, wing.yaw);
+        // Match the masonry and the 13 free-standing posts on each side.
+        // The former roof-sized prism also blocked the open colonnade.
+        add(wing.x, wing.z, wing.w, wing.d + 0.52, 13.94, 0, wing.yaw);
+        const bay = (wing.w - 4.18) / 12;
+        for (const s of [-1, 1]) {
+          for (let i = -6; i <= 6; i++) {
+            const pier = local(wing, i * bay, s * (wing.d / 2 + 2.94));
+            add(pier.x, pier.z, 0.85, 0.85, 0.46, 0, wing.yaw);
+            add(
+              pier.x,
+              pier.z,
+              0.63,
+              0.63,
+              16.2 + 1.54 * Math.sin(i * bay * 0.076),
+              0.46,
+              wing.yaw,
+            );
+            const frame = local(wing, i * bay, s * (wing.d / 2 + 0.9));
+            add(frame.x, frame.z, 0.59, 0.61, 12.2, 0, wing.yaw);
+          }
+          for (const x of [-8.39, 7.85]) {
+            const pier = local(wing, s * (wing.w / 2 + 3.71), -s * x);
+            add(pier.x, pier.z, 0.88, 0.69, 5.84, 0, wing.yaw);
+          }
+          const landing = local(wing, s * (wing.w / 2 + 2.44), 0);
+          add(landing.x, landing.z, 5.1, 23, 7.46, 5.68, wing.yaw);
+          const stair = local(wing, s * (wing.w / 2 + 2.89), -s * 18.26);
+          add(stair.x, stair.z, 4.18, 13.32, 7.35, 0, wing.yaw);
+        }
         add(wing.x, wing.z, wing.w + 7.5, wing.d + 11.95, 18.58, 13.3, wing.yaw);
         continue;
       }
@@ -199,7 +287,8 @@ export class Navigation {
     add(-8.29, 154.54, 1, 1, 3.66);
     add(-1.6, 71, 1.4, 1.4, 20);
     add(0, monumentZ, 2.45, 2.45, 6.6);
-    add(0, monumentZ, 4, 4, 0.48);
+    add(0, monumentZ, 4, 4, 0.795);
+    add(0, monumentZ, 3.04, 3.04, 1.157);
     for (const [a, end, z] of colonnades) {
       const w = end - a;
       add((a + end) * 0.5, z, w, 5, 5.18, 2.52);
@@ -225,6 +314,8 @@ export class Navigation {
     if (this.land.at(x, z) === Surface.Outside) return null;
     const obstacles = this.cells.get(key(x, z));
     let floor = this.land.elevation(x, z);
+    const at = section(x, z);
+    if (at) floor = tunnelFloor(at, floor, feet, radius);
     let onRoof = false;
     if (feet > 4 && obstacles) {
       for (const b of obstacles) {
@@ -253,9 +344,33 @@ export class Navigation {
       }
     return floor;
   }
+  // Resolving the axes independently makes a walker drift sideways when
+  // pushing straight against a wall that is oblique to the campus grid.
+  // Return the tangent of the face actually crossed, in campus coordinates.
+  wallTangent(from: Point, x: number, z: number, feet: number) {
+    const group = this.cells.get(key(x, z));
+    if (!group) return;
+    for (const b of group) {
+      if (
+        Math.abs(b.sin * b.cos) < 0.00001 ||
+        b.low > feet + 1.92 ||
+        b.high <= feet + 0.04 ||
+        !covers(b, x, z) ||
+        covers(b, from.x, from.z)
+      )
+        continue;
+      const dx = from.x - b.x,
+        dz = from.z - b.z;
+      const u = Math.abs(b.cos * dx - b.sin * dz) >= b.rx + radius;
+      const v = Math.abs(b.sin * dx + b.cos * dz) >= b.rz + radius;
+      if (u && v) return { x: 0, z: 0 };
+      return u ? { x: b.sin, z: b.cos } : { x: b.cos, z: -b.sin };
+    }
+  }
   canFly(x: number, z: number, feet: number) {
     if (this.land.at(x, z) === Surface.Outside || this.land.elevation(x, z) > feet + 0.01)
       return false;
+    if (!tunnelSpace(x, feet, z, 0.58, 2)) return false;
     const obstacles = this.cells.get(key(x, z));
     if (obstacles)
       for (const b of obstacles) {
@@ -268,7 +383,8 @@ export class Navigation {
   // vaulted passages and terrain as the walker. The camera can look over water.
   cameraClear(x: number, y: number, z: number) {
     const pad = 0.21;
-    if (y < this.land.elevation(x, z) + pad) return false;
+    if (!tunnelSpace(x, y - pad, z, pad, pad * 2) || y < this.land.elevation(x, z) + pad)
+      return false;
     const group = this.cells.get(key(x, z));
     if (group)
       for (const b of group) {

@@ -1,3 +1,4 @@
+import { packedModels } from "../frontend-web-ux/landmark-models";
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
@@ -32,7 +33,7 @@ export async function resources(models: string) {
     entries.push(entry);
     for (const [path, data] of parts) files.set(path, data);
   }
-  for (const source of ["campus.glb", "egret.glb", "lanyu.glb", "jiageng.glb"]) {
+  for (const source of packedModels) {
     const bytes = gzipSync(await readFile(resolve(models, source)), { level: 9 });
     bytes[9] = 3;
     add(source, bytes);
@@ -43,7 +44,8 @@ export async function resources(models: string) {
     const name = source.replace("_1k.jpg", ".webp");
     const encode = (side: number) =>
       sharp(resolve(dir, source)).resize(side, side).webp({ quality: 80 }).toBuffer();
-    if (name.endsWith("_diff.webp")) add(name, await encode(128), true);
+    if (name.endsWith("_diff.webp") && !name.startsWith("wood_table_"))
+      add(name, await encode(128), true);
     // Keep the most detailed WebP that fits in one response. The editable
     // source textures remain untouched in models/materials.
     for (const side of [1024, 768, 512, 448, 384]) {

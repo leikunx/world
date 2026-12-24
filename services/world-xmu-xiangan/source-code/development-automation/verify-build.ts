@@ -1,3 +1,4 @@
+import { packedModels } from "../frontend-web-ux/landmark-models";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
@@ -54,6 +55,14 @@ try {
   assert.match(js.headers.get("content-type") ?? "", /javascript/);
   assert.match(js.headers.get("cache-control") ?? "", /immutable/);
   const entry = await js.text();
+  // The game, survey overlays and close-up materials share one static
+  // catalog. Check its actual import edge before checking the asset URLs.
+  const catalog = entry.match(/from\s*["']\.\/(landmark-models-[\w-]{8}\.js)["']/)?.[1];
+  assert(
+    catalog && page.includes('href="/assets/' + catalog + '"'),
+    "Missing shared model catalog",
+  );
+  const resources = await (await get("/assets/" + catalog)).text();
   for (const path of [
     "/",
     "/sky_view",
@@ -84,26 +93,25 @@ try {
   const manifest: Resource[] = await Bun.file("dist/resources.json").json();
   const icon = (await get("/favicon.svg")).arrayBuffer();
   assert(page.includes("data:image/svg+xml;base64," + Buffer.from(await icon).toString("base64")));
-  const starts = [
-    ...page.matchAll(/<link rel="preload" as="fetch" href="\/([^"]+)" crossorigin>/g),
-  ];
+  const starts = [...page.matchAll(/<link rel="preload" as="fetch" href="\/([^"]+)">/g)];
   assert.deepEqual(
     starts.map((m) => m[1]),
     manifest.find((r) => r.name === "campus.glb")!.urls,
   );
-  const required = new Set(["campus.glb", "bench.glb", "egret.glb", "lanyu.glb", "jiageng.glb"]);
+  const required = new Set<string>(["bench.glb", ...packedModels]);
   for (const source of await readdir("models/materials")) {
     if (!source.endsWith("_1k.jpg")) continue;
     const name = source.replace("_1k.jpg", ".webp");
     required.add(name);
-    if (name.endsWith("_diff.webp")) required.add("preview/" + name);
+    if (name.endsWith("_diff.webp") && !name.startsWith("wood_table_"))
+      required.add("preview/" + name);
   }
   for (const item of manifest) {
     const key = (item.preview ? "preview/" : "") + item.name;
     assert(required.delete(key), "Unexpected or duplicate resource " + key);
     const buffers: Buffer[] = [];
     for (const url of item.urls) {
-      assert(entry.includes("/" + url), "Unreachable part " + url);
+      assert(resources.includes("/" + url), "Unreachable part " + url);
       const data = Buffer.from(await (await get("/" + url)).arrayBuffer());
       assert(url.includes("-" + hash(data).slice(0, 8) + "."), "Incorrect content hash " + url);
       buffers.push(data);

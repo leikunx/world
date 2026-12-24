@@ -9,8 +9,11 @@ export function shoreline(land: Land) {
   const pitch = 2 * resolution;
   const i0 = Math.floor((-266 - xMin) / pitch);
   const j0 = Math.floor((-486 - zMin) / pitch);
-  const columns = Math.ceil((221 + 266) / pitch);
-  const rows = Math.ceil((486 - 128) / pitch);
+  // Include both banks through the Nanqiao crossing. P and the walk at
+  // 115 show a fork, with a branch toward the gate and another toward
+  // Moon Bridge. The former crop ended upstream of that junction.
+  const columns = Math.ceil((475 + 266) / pitch);
+  const rows = Math.ceil((486 - 60) / pitch);
   const wet = new Uint8Array(columns * rows);
   const points = new Map<number, Edge>();
   const sections: Section[] = [];

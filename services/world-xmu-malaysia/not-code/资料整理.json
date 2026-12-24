@@ -1,0 +1,547 @@
+{
+  "清点日期": "2026-12-24",
+  "清点版本": "98ad7f4a42f2acea883b3ee027315b606929cff4",
+  "范围": "初始 data、models、前端源资产。建集前清理可由源码重建的 Python 字节码缓存。构建、依赖、存档和临时采集不作原件。",
+  "说明": "仅不依赖运行时的旧全景索引迁入共享资料。19 条网址全部与新版匹配，保留原顺序。项目生成器读取的测绘参数、素材授权、校外源工程和地图继续保留。摘要对应初始版本，后续改动另行复核。",
+  "原始清单": [
+    {
+      "原路径": "data/sepang/CDLA-Permissive-2.0.txt",
+      "原摘要": "4531a67d443284d93ffed0803df5b10634aff21c3d77e381f2d48af01d875868",
+      "归档路径": "data/sepang/CDLA-Permissive-2.0.txt",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "data/sepang/blocks.json",
+      "原摘要": "23dae2f7a04ea6e1358259c90428b9817d6fbd38d1c1d6b50a33978a21ee1233",
+      "归档路径": "data/sepang/blocks.json",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "data/sepang/control.json",
+      "原摘要": "cb55f23b17a85a2c83df9e39cd1d0c5b2e4e5f2db1a471e4eda86e7563a509a3",
+      "归档路径": "data/sepang/control.json",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "data/sepang/directory.json",
+      "原摘要": "670e5c89f1c8fab8323e750218e3ea139866351dda20007567a90adea7a28a86",
+      "归档路径": "data/sepang/directory.json",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "data/sepang/footprints.json",
+      "原摘要": "b24674bc9b2b1dbfb755b24ddd6c668a830070a730fd8335ee02d15b48a79faa",
+      "归档路径": "data/sepang/footprints.json",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "data/sepang/grade.json",
+      "原摘要": "7bbb824772a70de58b6f49c25dd522a649b79b52a175c705106938e16f7954ed",
+      "归档路径": "data/sepang/grade.json",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "data/sepang/interpretation.json",
+      "原摘要": "69546f5f7a13ce21ca9e97ca947cc997751f555b2dc96e4715f3cf50311a7ec0",
+      "归档路径": "data/sepang/interpretation.json",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "data/sepang/library.json",
+      "原摘要": "68e7ddaef03048f30c9a00a2ed952dfbce6cc768408ded9438248d36fa32913f",
+      "归档路径": "data/sepang/library.json",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "data/sepang/sites.json",
+      "原摘要": "9798a52b8058d69619b4f41b6017e994dc2589c9538fabaf6810b10175518a8e",
+      "归档路径": "data/sepang/sites.json",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "data/sepang/streets.json",
+      "原摘要": "521da29b6f812473787e7b66a814ce79eb6cdf2c7b7af13e82740769cf0a64f4",
+      "归档路径": "data/sepang/streets.json",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "data/sepang/terrain.json",
+      "原摘要": "e68f3a96f1af334cb5bf8d448b903dfbca75da99bae56cb5983c897301446b5a",
+      "归档路径": "data/sepang/terrain.json",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "data/sepang/venues.json",
+      "原摘要": "912ddf2fa7d04331431882ad413d670ee3e17d2882873d0df4ece26c58cac8f5",
+      "归档路径": "data/sepang/venues.json",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "data/survey/grid.json",
+      "原摘要": "3015076c37eba1e41f0ff67dabe9547657417b8fc1e0d1316c3a0b85af3a0437",
+      "归档路径": "data/survey/grid.json",
+      "用途": "校内参考",
+      "处理": "保留"
+    },
+    {
+      "原路径": "data/survey/materials.json",
+      "原摘要": "a113267040bacd55b692ab71fcdb479d101660cdba8d1c3df1a219ccd47931b0",
+      "归档路径": "data/survey/materials.json",
+      "用途": "校内参考",
+      "处理": "保留"
+    },
+    {
+      "原路径": "data/survey/places.json",
+      "原摘要": "8eb1e1835386c74f7edd96deba1427db45bb5d6b059a6e372fa93d79d5f40ad0",
+      "归档路径": "data/survey/places.json",
+      "用途": "校内参考",
+      "处理": "保留"
+    },
+    {
+      "原路径": "data/survey/views.json",
+      "原摘要": "62b4f54ad0cf129dc4952ca9fcf9c9f5afcb9e078b7a6b60430f1e0c4d671c3f",
+      "归档路径": "not-code/resources/校方全景/原有全景索引.json",
+      "用途": "校内参考",
+      "处理": "原样迁移"
+    },
+    {
+      "原路径": "data/survey/z18-sha256.json",
+      "原摘要": "899bb28dea1100fdef05aaee8c5357110172cc68e332982913b7974a4b4fc395",
+      "归档路径": "data/survey/z18-sha256.json",
+      "用途": "校内参考",
+      "处理": "保留"
+    },
+    {
+      "原路径": "data/survey/z19-sha256.json",
+      "原摘要": "1f88017f612a7fe0de2590e29e0aed680b2686de557032acbfd08241f697f36e",
+      "归档路径": "data/survey/z19-sha256.json",
+      "用途": "校内参考",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/campus.sculta",
+      "原摘要": "97c869ce2b330d5f46f5ffac994d0ac37a6e3c7a45f9826b8f76b6543652c3ee",
+      "归档路径": "models/campus.sculta",
+      "用途": "制作与运行",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/sepang/detail/01-avenue.webp",
+      "原摘要": "5817d30d4e020c00dda9a72ca87fbd0084ede9e83fc5d31567cd7b6c8527b71d",
+      "归档路径": "models/sepang/detail/01-avenue.webp",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/sepang/detail/02-bell.webp",
+      "原摘要": "dd664ab782f50f8ffb03911d3de590028ad4e0808d24ec36596cd1eb4ec689fa",
+      "归档路径": "models/sepang/detail/02-bell.webp",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/sepang/detail/03-olive.webp",
+      "原摘要": "d3ce070e322f25b208d8802ee0c6774e7d5f1c11161395011105ec2ad88b7a90",
+      "归档路径": "models/sepang/detail/03-olive.webp",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/sepang/detail/04-jasper.webp",
+      "原摘要": "9d75fd7a9c4fabf43a9bf75bb5722c1f3b8a47aa5f19f6d3be6032882f557358",
+      "归档路径": "models/sepang/detail/04-jasper.webp",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/sepang/detail/05-tangerine.webp",
+      "原摘要": "0b63b40a52e6b2444528a964f388917d82086d0dcaad048149ec79ea9f69deb7",
+      "归档路径": "models/sepang/detail/05-tangerine.webp",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/sepang/detail/06-giverny.webp",
+      "原摘要": "a720e346063007cada147acdfb77af13095e038bcd8d241aa64d09311c14258c",
+      "归档路径": "models/sepang/detail/06-giverny.webp",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/sepang/detail/07-mall.webp",
+      "原摘要": "908a314e7cf3ad572dca701625203be16f057bfb48b6a4f1b80d3d8a7fe232c5",
+      "归档路径": "models/sepang/detail/07-mall.webp",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/sepang/detail/08-core.webp",
+      "原摘要": "8870e48e97e200ee40df695f18a19ec80390948dc1fb9785eae9f2d32c1bce48",
+      "归档路径": "models/sepang/detail/08-core.webp",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/sepang/detail/09-arena.webp",
+      "原摘要": "c6720931e37357d2bbfd9e262acc370175794b72618090d2bc254693bff30373",
+      "归档路径": "models/sepang/detail/09-arena.webp",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/sepang/detail/10-erl.webp",
+      "原摘要": "7a44bd44d9dac7cd1815c75bf618bed98015f639a3fb1c4a316b92a6df63625e",
+      "归档路径": "models/sepang/detail/10-erl.webp",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/sepang/detail/index.json",
+      "原摘要": "a0951faccff708c079b8ce413a47fb1c6292b282c832be63ae37a7ea65291243",
+      "归档路径": "models/sepang/detail/index.json",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/sepang/study/01-avenue.webp",
+      "原摘要": "5ad01e37ad774a2f9a089d741ce75b44befa2833c4ddf21f14cd114759a25b88",
+      "归档路径": "models/sepang/study/01-avenue.webp",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/sepang/study/02-bell.webp",
+      "原摘要": "3a03d5a97e2c3705be579e5d4d3d84f554b6fa8a3ad99c6d769ac21c656e5695",
+      "归档路径": "models/sepang/study/02-bell.webp",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/sepang/study/03-olive.webp",
+      "原摘要": "65ebfec6693088a5decb7b3eb77b270d0142aa63014851771b74d2b4e62e47f6",
+      "归档路径": "models/sepang/study/03-olive.webp",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/sepang/study/04-jasper.webp",
+      "原摘要": "423934a798b5d9fa6906acb0b3eee3eeda87eac996453728aaeb00fe57d25a24",
+      "归档路径": "models/sepang/study/04-jasper.webp",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/sepang/study/05-tangerine.webp",
+      "原摘要": "3133e26ebbc235387ee676140e0b3875e85936f602f250b2b323554d16c52018",
+      "归档路径": "models/sepang/study/05-tangerine.webp",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/sepang/study/06-giverny.webp",
+      "原摘要": "01f8cffd01dd83f91c22609359057f8dfb0f4eeb168ca24d10f256b8dd79c897",
+      "归档路径": "models/sepang/study/06-giverny.webp",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/sepang/study/07-mall.webp",
+      "原摘要": "996e6ff21c07113be490f1e6a6ced5368e5a9b0c8df1111c390302325111a47d",
+      "归档路径": "models/sepang/study/07-mall.webp",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/sepang/study/08-core.webp",
+      "原摘要": "aecff2646abf5a4c495c95b6193165300cc0d57b8dd74bd568c4f48d4a5fda43",
+      "归档路径": "models/sepang/study/08-core.webp",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/sepang/study/09-arena.webp",
+      "原摘要": "2786c2e0194e7d02e6ba6f386eb3775b3bd1c8b4d5a6e9edd585e4687c0c7457",
+      "归档路径": "models/sepang/study/09-arena.webp",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/sepang/study/10-erl.webp",
+      "原摘要": "19a41975cc01912e00b8096a1fc2a4d488d0d469fa2436f1405fc329df3accdf",
+      "归档路径": "models/sepang/study/10-erl.webp",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/sepang/study/index.json",
+      "原摘要": "a8d297b6aae29a39b65551de957ec05750ffa5f8c12fee1909c5d3918478fa88",
+      "归档路径": "models/sepang/study/index.json",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/sepang/sunsuria-detail.blend",
+      "原摘要": "b0e724365251b2400be7d6ee6de275b86d18b849dbbfda4797ce2b1e034592b5",
+      "归档路径": "models/sepang/sunsuria-detail.blend",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "models/sepang/sunsuria-study.blend",
+      "原摘要": "d384ed805b1bde3ad90f9de36cead36bc7c834c05e7422b705b8ec2c43afd03a",
+      "归档路径": "models/sepang/sunsuria-study.blend",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "not-code/README.md",
+      "原摘要": "731977ed06ca8d2ab3850a6dd636db59a316a79a4f43ecb8289e6028e6697fd0",
+      "归档路径": "not-code/README.md",
+      "用途": "服务说明",
+      "处理": "保留"
+    },
+    {
+      "原路径": "not-code/contributions-2026-12-23.md",
+      "原摘要": "ea973f4172c55fa25916ece20e50e76c36d2a87d1f7b751608d1a34fccee4e7e",
+      "归档路径": "not-code/contributions-2026-12-23.md",
+      "用途": "服务说明",
+      "处理": "保留"
+    },
+    {
+      "原路径": "not-code/gameplay.md",
+      "原摘要": "379e1f3f98454cfdca25de47bd6d72a77f470ab10056da72221654408aa76540",
+      "归档路径": "not-code/gameplay.md",
+      "用途": "服务说明",
+      "处理": "保留"
+    },
+    {
+      "原路径": "not-code/sepang.md",
+      "原摘要": "c7129b043e8862bb769c95b06aa55088c4776a0ee102d62b7622887f59164f08",
+      "归档路径": "not-code/sepang.md",
+      "用途": "服务说明",
+      "处理": "保留"
+    },
+    {
+      "原路径": "not-code/survey.md",
+      "原摘要": "13057f6916982981dfb23d541bada4c58e4581bda2caea01d7e22848029f1bfd",
+      "归档路径": "not-code/survey.md",
+      "用途": "服务说明",
+      "处理": "随迁移更新相对链接"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/architecture.glb",
+      "原摘要": "c65cb08ee819652e303b0f7d405b4e5fde1858842ce1f427d89f7cb022506328",
+      "归档路径": "source-code/frontend-web-ux/src/assets/architecture.glb",
+      "用途": "制作与运行",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/bark.webp",
+      "原摘要": "b4f635c5dae648b48a5a7ec08813061ec8a6752ba308f77dc02df62d72c25c2d",
+      "归档路径": "source-code/frontend-web-ux/src/assets/bark.webp",
+      "用途": "制作与运行",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/casting.glb",
+      "原摘要": "50bba5fbf2aba2182a73921a032ccaf32776e7daf1686c74f8ff67733f849fb6",
+      "归档路径": "source-code/frontend-web-ux/src/assets/casting.glb",
+      "用途": "制作与运行",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/ceramic.webp",
+      "原摘要": "4887d768810be741122dbff80d9236023832125f964d5df51b41957652c61d50",
+      "归档路径": "source-code/frontend-web-ux/src/assets/ceramic.webp",
+      "用途": "制作与运行",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/cladding.bin",
+      "原摘要": "fa40f8c48ac42397d9e9e91b21e0769a6acb0e10dcbda45f6db549a78d91f22b",
+      "归档路径": "source-code/frontend-web-ux/src/assets/cladding.bin",
+      "用途": "制作与运行",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/frond.webp",
+      "原摘要": "1f24030334a243fbb62cf093f505afa43b080878fb09568b02378bfea658aa24",
+      "归档路径": "source-code/frontend-web-ux/src/assets/frond.webp",
+      "用途": "制作与运行",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/granite.webp",
+      "原摘要": "246924584222d5ae9e4013185b897101d826a97acbdda7cef6337267ca2569c7",
+      "归档路径": "source-code/frontend-web-ux/src/assets/granite.webp",
+      "用途": "制作与运行",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/grass.webp",
+      "原摘要": "311b7f4b733f6cbff07e18b0e8dadf7ed5bcf0bd3deacc8762ed86d962095058",
+      "归档路径": "source-code/frontend-web-ux/src/assets/grass.webp",
+      "用途": "制作与运行",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/palm.webp",
+      "原摘要": "47ac71cd4e5949f59b2ad495f067019abbdbe99ad69234d456f3d0ace7496dcf",
+      "归档路径": "source-code/frontend-web-ux/src/assets/palm.webp",
+      "用途": "制作与运行",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/parcels.bin",
+      "原摘要": "29bf61a87bd53d0e48df608eed2a022fb5721a52f5c94118c3aa05fccf3c7d82",
+      "归档路径": "source-code/frontend-web-ux/src/assets/parcels.bin",
+      "用途": "制作与运行",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/pavers.webp",
+      "原摘要": "cbcdc4118dedfe71b7d827d826a130fd567d5e6f14c0525814a9ff94ee47e9d7",
+      "归档路径": "source-code/frontend-web-ux/src/assets/pavers.webp",
+      "用途": "制作与运行",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/planting.bin",
+      "原摘要": "d47c35ede33b2ff12ea538eb3be52831e1a861358308d2fb3e7d9aae0a8f881e",
+      "归档路径": "source-code/frontend-web-ux/src/assets/planting.bin",
+      "用途": "制作与运行",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/rain.webp",
+      "原摘要": "26a68faa40135d6322696b617d3b94f104d87b377d700120661f4656c37fbe3b",
+      "归档路径": "source-code/frontend-web-ux/src/assets/rain.webp",
+      "用途": "制作与运行",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/sepang-arena.bin",
+      "原摘要": "3a8cf391df90215b7d77e2cea770a08e238a9d12625ffdc3a55203cb7f85e6bf",
+      "归档路径": "source-code/frontend-web-ux/src/assets/sepang-arena.bin",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/sepang-avenue.bin",
+      "原摘要": "246f4957e55d16c6e7fb671d6e9bd14f677d40dea74b8ad15c0a812182fd5ad2",
+      "归档路径": "source-code/frontend-web-ux/src/assets/sepang-avenue.bin",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/sepang-bell.bin",
+      "原摘要": "6225dc5c2b0b3bd638e74b9cf0271b64f734871dc08bcc69f6334a02226a4be6",
+      "归档路径": "source-code/frontend-web-ux/src/assets/sepang-bell.bin",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/sepang-core.bin",
+      "原摘要": "36abd2606710b624f26d8824e3128ad6dee0fa380bce367f80353b9159ce8bf9",
+      "归档路径": "source-code/frontend-web-ux/src/assets/sepang-core.bin",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/sepang-erl.bin",
+      "原摘要": "73fdb81ec93ab232c2076d1b47ad5dbe3b038988288c4bc2b1985de7b628e187",
+      "归档路径": "source-code/frontend-web-ux/src/assets/sepang-erl.bin",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/sepang-giverny.bin",
+      "原摘要": "9037b957551f4929f3c48cce1589608d36cf47b811dfd483bc72c19418d574f4",
+      "归档路径": "source-code/frontend-web-ux/src/assets/sepang-giverny.bin",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/sepang-jasper.bin",
+      "原摘要": "131cefdfe3b49774e1e4e6efc440a13a2831196f1cf189d439f2c5e74d5dd6f5",
+      "归档路径": "source-code/frontend-web-ux/src/assets/sepang-jasper.bin",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/sepang-mall.bin",
+      "原摘要": "663149f9992c3ffc0935ddce58c33bce872b4a1e0915d260f6122570fa51a77c",
+      "归档路径": "source-code/frontend-web-ux/src/assets/sepang-mall.bin",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/sepang-olive.bin",
+      "原摘要": "2fe23c5f8b134c0489e6ce527443f0c4b2188458c02cde07338cce0b379bed4a",
+      "归档路径": "source-code/frontend-web-ux/src/assets/sepang-olive.bin",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/sepang-region.bin",
+      "原摘要": "5bd8a944d533c043e77dd2b9f0f7a0318d4aa10adfe74ada50bea940e94d5dbe",
+      "归档路径": "source-code/frontend-web-ux/src/assets/sepang-region.bin",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/sepang-silhouettes.bin",
+      "原摘要": "7c5aebbf567caa4e3754b28d51dd68730f2bde80256cfb60d548b435df453abb",
+      "归档路径": "source-code/frontend-web-ux/src/assets/sepang-silhouettes.bin",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/sepang-tangerine.bin",
+      "原摘要": "31c5dab8ab5f15df5519f312b605a71786a48940b9bd48a009c377c7178b450d",
+      "归档路径": "source-code/frontend-web-ux/src/assets/sepang-tangerine.bin",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/sepang-verges.bin",
+      "原摘要": "5e5d8faafaf7df036d3d4186deb31797f3fec949d0737bbb33109eba50a1d282",
+      "归档路径": "source-code/frontend-web-ux/src/assets/sepang-verges.bin",
+      "用途": "雪邦校外",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/sky.webp",
+      "原摘要": "029059e5eb30c840b7f7c3eeed966047243937570529ee58fcd64099096b8f27",
+      "归档路径": "source-code/frontend-web-ux/src/assets/sky.webp",
+      "用途": "制作与运行",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/spray.webp",
+      "原摘要": "0d6e13817d86442f4a755c4f6001cd9e65456fa80aa0eab251576d726dd4acb4",
+      "归档路径": "source-code/frontend-web-ux/src/assets/spray.webp",
+      "用途": "制作与运行",
+      "处理": "保留"
+    },
+    {
+      "原路径": "source-code/frontend-web-ux/src/assets/tarmac.webp",
+      "原摘要": "4bbb07c0cf2e268c4a805955d5b5e0cd51ceb9806a0125f88000a1c8b533cfe0",
+      "归档路径": "source-code/frontend-web-ux/src/assets/tarmac.webp",
+      "用途": "制作与运行",
+      "处理": "保留"
+    }
+  ]
+}

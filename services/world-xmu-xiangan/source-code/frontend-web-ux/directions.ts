@@ -1,6 +1,6 @@
+import { walkingDatum } from "./crossings";
 import { distance, inside, type Point, type Ground } from "./places";
 import { walkway } from "./walkways";
-import { elevation } from "./elevation";
 
 // Consult the same indexed mesh as walking. Keep the expensive search out
 // of free roam, yield to input, and re-check shortcuts at footstep spacing.
@@ -10,7 +10,7 @@ export async function plan(start: Point, goal: Point, ground: Ground, stillCurre
     const k = p.x + "," + p.z;
     if (!heights.has(k)) {
       const h = inside(p.x, p.z) ? ground(p.x, p.z) : null;
-      heights.set(k, h != null && Math.abs(h - elevation(p.x, p.z)) < 1.65 ? h : null);
+      heights.set(k, h != null && Math.abs(h - walkingDatum(p.x, p.z)) < 1.65 ? h : null);
     }
     return heights.get(k)!;
   };

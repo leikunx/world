@@ -1,0 +1,38 @@
+{
+  "at": "2026-12-24T16:51:59.818Z",
+  "version": {
+    "service": "world-xmu-zhangzhou",
+    "version": "afe801074ef6",
+    "commitId": "afe801074ef6786ef36bef436ba66aebb2c070c5",
+    "buildTime": "2026-12-24T15:44:20Z",
+    "githubLink": "https://github.com/leikunx/world/commit/afe801074ef6786ef36bef436ba66aebb2c070c5"
+  },
+  "health": { "service": "world-xmu-zhangzhou", "status": "ok", "campus": 377509 },
+  "status": 200,
+  "assets": [
+    "/assets/architecture-0-sBiHo5hB.bin",
+    "/assets/architecture-1-jFuywO2D.bin",
+    "/assets/land-0-RKLK0XQ8.bin",
+    "/assets/land-1-rdBSflNk.bin",
+    "/assets/index-CapiVnJs.js",
+    "/assets/three-1--uuFOuqN.js",
+    "/assets/three-2-qeKmpe3f.js",
+    "/assets/three-3-DlttW6Wr.js",
+    "/assets/SkeletonUtils-BCVmgslc.js",
+    "/assets/three-4-Cs8lm6Uj.js",
+    "/assets/three-5-BVeoCj0E.js",
+    "/assets/three-6-BS0zeGsu.js",
+    "/assets/three-7-COzMug-B.js",
+    "/assets/three-8-cJjAyKnx.js",
+    "/assets/geometry-reader-Mz80vSgT.js",
+    "/assets/architecture-DCuFQS5Q.js",
+    "/assets/campus-MwD-HZaR.js",
+    "/assets/navigation-BUrmzkq_.js",
+    "/assets/three-9-CF5PHCDu.js",
+    "/assets/three-10-Dljh_kJZ.js",
+    "/assets/three-11-K3UsKJg0.js",
+    "/assets/three-12-ugUq-a5T.js",
+    "/assets/three-13-Bi28nO76.js",
+    "/assets/index-ksJlx_9m.css"
+  ]
+}

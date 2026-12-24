@@ -2,6 +2,43 @@ import XCTest
 import UIKit
 
 final class CampusUITests: XCTestCase {
+    // Portrait iPhone 17, default camera at Siyuan Gate. Sample both sides of
+    // the stationary suit above the controls. Road markings, the red car and
+    // the wardrobe panel all lack at least one of these two paint regions.
+    private func gatePaint(_ image: UIImage, gold: Bool) throws -> Bool {
+        let screen = try XCTUnwrap(image.cgImage)
+        let width = CGFloat(screen.width), height = CGFloat(screen.height)
+        XCTAssertLessThan(width, height)
+        let area = CGRect(x: width * 0.23, y: height * 0.518,
+                          width: width * 0.54, height: height * 0.242)
+        let crop = try XCTUnwrap(screen.cropping(to: area.integral))
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        let flags = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+        let w = 216, h = 208
+        let context = try XCTUnwrap(CGContext(data: nil, width: w, height: h,
+                                              bitsPerComponent: 8, bytesPerRow: w * 4,
+                                              space: space, bitmapInfo: flags))
+        context.interpolationQuality = .high
+        context.draw(crop, in: CGRect(x: 0, y: 0, width: w, height: h))
+        defer { withExtendedLifetime(context) {} }
+        let pixels = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
+        var red = [0, 0], white = [0, 0], amber = [0, 0]
+        for pixel in 0..<(w * h) {
+            let side = (pixel % w) / (w / 2)
+            let offset = pixel * 4
+            let r = Int(pixels[offset]), g = Int(pixels[offset + 1]), b = Int(pixels[offset + 2])
+            if r > 140 && r > g + 68 && r > b + 48 { red[side] += 1 }
+            if r > 180 && g > 190 && b > 188 { white[side] += 1 }
+            if r > 152 && g > 95 && r > b + 53 { amber[side] += 1 }
+        }
+        print("Gate panels red \(red) white \(white) amber \(amber)")
+        return (0...1).allSatisfy { side in
+            red[side] > 120 && (gold
+                ? amber[side] > 380 && amber[side] > white[side]
+                : white[side] > 400 && amber[side] < 250)
+        }
+    }
+
     @MainActor func testCampusWalkAndResume() throws {
         continueAfterFailure = false
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
@@ -12,8 +49,8 @@ final class CampusUITests: XCTestCase {
             safari.staticTexts["View Bookmarks, Share Menu, and Open Tabs"].exists {
             safari.buttons["Close"].firstMatch.tap()
         }
-        func shot(_ name: String) {
-            let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        func shot(_ name: String, _ sample: XCUIScreenshot? = nil) {
+            let capture = XCTAttachment(screenshot: sample ?? XCUIScreen.main.screenshot())
             capture.name = name
             capture.lifetime = .keepAlways
             add(capture)
@@ -43,6 +80,31 @@ final class CampusUITests: XCTestCase {
                 .matching(NSPredicate(format: "label == %@", label)).firstMatch
             XCTAssertTrue(rendered.waitForExistence(timeout: 35), label)
         }
+        func verifyGatePaint(_ finish: String, _ name: String) throws {
+            expectSuit(finish)
+            // Safari can announce the completed draw before the simulator
+            // presents its WebGL surface. Do not wake the scene with a tap.
+            let start = ProcessInfo.processInfo.systemUptime
+            var first = true
+            while true {
+                let frame = XCUIScreen.main.screenshot()
+                let elapsed = ProcessInfo.processInfo.systemUptime - start
+                let visible = try gatePaint(frame.image, gold: finish == "曜金")
+                print("Gate presentation \(finish) after \(elapsed) s visible \(visible)")
+                if visible && elapsed <= 5 {
+                    shot(name, frame)
+                    return
+                }
+                if first { shot(name + " initial frame", frame) }
+                if elapsed >= 5 {
+                    shot(name + " timeout", frame)
+                    XCTFail("No visible \(finish) at Siyuan Gate within five seconds")
+                    return
+                }
+                first = false
+                RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+            }
+        }
         _ = button("建筑白模")
         shot("00 Minhang whitebox")
         button("全景沙盘").tap()
@@ -58,16 +120,14 @@ final class CampusUITests: XCTestCase {
         shot("02 Siyuan Gate")
         button("从这里漫游").tap()
         _ = button("选择地点")
-        expectSuit("霜刃")
-        shot("03 Walk")
+        try verifyGatePaint("霜刃", "03 Walk")
         button("暂停与设置").tap()
         button("角色与载具").tap()
         _ = button("霜刃")
         shot("03a Changfeng finish")
         button("曜金").tap()
         _ = button("选择地点")
-        expectSuit("曜金")
-        shot("03b Changfeng gold")
+        try verifyGatePaint("曜金", "03b Changfeng gold")
         let stick = web.descendants(matching: .any)
             .matching(NSPredicate(format: "label == %@", "移动摇杆")).firstMatch
         let start = stick.exists ? stick.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)) :

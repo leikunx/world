@@ -192,9 +192,16 @@ test("goals, nets and swimming lanes share the playfield coordinates", () => {
   expect(nav.canFly(774, -219, 3.5)).toBe(true);
   expect(nav.support(750, -41)).toBeNull();
   expect(nav.support(735, -12)).toBeNull();
-  expect(nav.support(401, -278.5)).toBeNull();
+  // The current plan puts the outdoor courts east of the hall. The
+  // original net by the dormitory and hoop inside the futsal pitch are gone.
+  expect(nav.support(401, -278.5)).toBe(0);
   expect(nav.support(401, -271)).toBe(0);
-  expect(nav.support(384.35, -42.36)).toBeNull();
+  expect(nav.support(384.35, -42.36)).toBe(0);
+  expect(nav.support(396, -190)).toBeNull();
+  expect(nav.support(396, -182.6)).toBe(0);
+  expect(nav.support(419 - 14.64, -49)).toBeNull();
+  expect(nav.support(387 - 12.5, -40 - 1.5)).toBeNull();
+  expect(nav.support(387, -40)).toBe(0);
 });
 
 test("arrival lens, bike and stair constraints survive a return", () => {

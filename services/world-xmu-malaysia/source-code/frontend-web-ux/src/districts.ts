@@ -14,6 +14,7 @@ import {
 } from "./survey";
 import { spline } from "./landform";
 import { gateCars } from "./forecourt";
+import hall from "./concert-plan.json" with { type: "json" };
 import { basket } from "./athletics";
 
 export { track, stand } from "./athletics";
@@ -22,7 +23,7 @@ export const sportsLane = offset(activity, 67.86, 0, 3.34 * DEG);
 export const sideGate = offset(sportsLane, 7.42, -37.79);
 export const fitness = offset(activity, -37.92, 121.46, -2.19 * DEG);
 export const concert = offset(pose(-171.17, 24.39, 29.35 * DEG), 0, -13.7);
-// Shared frames for the colonnades and projecting concert hall fins.
+// Shared frames for the colonnades and the short entrance face of the concert hall.
 const walkCurve: UV[] = [
   [740, 1298],
   [795, 1333],
@@ -36,8 +37,43 @@ export const promenade = spline(
   false,
   5.8,
 );
-export const concertFins = Array.from({ length: 10 }, (_, j) =>
-  offset(concert, -19.5, -0.18, (j - 4.5) * 0.189 - Math.PI * 0.5),
+// 013. The doorway is at the short end of the auditorium. Local +Z
+// points into its forecourt, local +X to the right in the VT175 view.
+export const concertDoor = offset(concert, -hall.depth / 2, hall.centreZ, -Math.PI / 2);
+export const concertFront = hall;
+function curve(x: number) {
+  return Math.sqrt(hall.radius ** 2 - x * x) - hall.radius;
+}
+export const concertPiers = hall.piers.flatMap((p) =>
+  [-1, 1].map((side) => {
+    const x = side * p.x;
+    return {
+      ...offset(concertDoor, x, hall.pierLine + curve(x), Math.asin(x / hall.radius)),
+      width: p.width,
+      depth: p.depth,
+      round: p.round,
+    };
+  }),
+);
+export const concertCornice = Array.from({ length: 24 }, (_, i) => {
+  const x = (i - 11.5) * 1.066,
+    turn = Math.asin(x / hall.radius);
+  const depth = hall.entablature + curve(x);
+  return { x, depth, edge: offset(concertDoor, x, depth, turn), width: 1.066 / Math.cos(turn) };
+});
+export const concertPots = hall.pots.flatMap((u, i) =>
+  [-1, 1].map((side) => {
+    const x = side * u,
+      height = i < 3 ? 0.96 : 1.42;
+    const post = hall.piers[i < 3 ? 0 : i < 5 ? 1 : i < 7 ? 2 : 3]!;
+    const outside = hall.pierLine + curve(post.x) + post.depth / 2;
+    return {
+      ...offset(concertDoor, x, outside + (i < 3 ? 0.3 : 0.33)),
+      height,
+      tall: i >= 3,
+      seed: i + side * 0.37,
+    };
+  }),
 );
 export const poolEntrance = offset(activity, 46.82, 0, Math.PI / 2);
 const frontage: UV[] = [
@@ -87,28 +123,52 @@ export const exchangeTerrace = {
   corner: offset(last.base, last.width / 2, 0),
   endPost: [3.32, 10.98] as const,
 };
-// Three centres per enclosure in both the university plan and aerial tour.
-// The eastern pair is narrower. Keep the sidelines, gate and player in the
-// same surveyed frame even where the original drawing shears in perspective.
-function court(x: number, z: number, width: number, depth: number, basketball: boolean) {
-  const spacing = width / 3;
+// The aerial view (VT001) shows two five-a-side pitches and a basketball
+// court in the same western enclosure. VT149–152 identify the four sports.
+// These dimensions are game metres estimated from the available markings.
+export type CourtSport = "basketball" | "tennis" | "volleyball" | "futsal";
+function court(
+  x: number,
+  z: number,
+  width: number,
+  depth: number,
+  kind: CourtSport,
+  mixed = false,
+) {
+  const volley = kind === "volleyball";
+  // Leave the gate landing and a rider's turning clearance outside the posts.
+  // A third of the fence span would put each end post in the opening.
+  const spacing = volley ? width / 2 - 5 - 1.9 : width / 3;
+  const full = kind === "basketball" || kind === "futsal";
+  const centers = [-spacing, 0, spacing];
+  const laneWidth = volley ? 9 : spacing * (full ? 0.805 : 0.603);
+  const laneDepth = volley ? 18 : full ? depth - 2 * basket.baseline : depth * 0.657;
+  const lanes = centers.map((x): { x: number; sport: CourtSport } => ({
+    x,
+    sport: mixed && x > 0 ? "basketball" : kind,
+  }));
   return {
     ...offset(activity, x, z, -1.32 * DEG),
     width,
     depth,
-    basketball,
     spacing,
-    centers: [-spacing, 0, spacing],
-    laneWidth: spacing * (basketball ? 0.805 : 0.603),
-    laneDepth: basketball ? depth - 2 * basket.baseline : depth * 0.657,
+    kind,
+    centers,
+    lanes,
+    laneWidth,
+    laneDepth,
+    netWidth: volley ? 10 : spacing * 0.69,
   };
 }
 export const courts = [
-  court(-22.84, 90.54, 49.96, 25.56, true),
-  court(-23.61, 59.68, 50.24, 29.18, false),
-  court(34.22, 91.37, 45.61, 24.21, true),
-  court(33.46, 59.66, 36.98, 21.83, false),
-];
+  court(-22.84, 90.54, 49.96, 25.56, "futsal", true),
+  court(-23.61, 59.68, 50.24, 29.18, "tennis"),
+  court(34.22, 91.37, 45.61, 24.21, "basketball"),
+  court(33.46, 59.66, 36.98, 21.83, "volleyball"),
+] as const;
+export const [futsalBank, tennisBank, basketballBank, volleyballBank] = courts;
+export const smallGoal = { post: 1.5, height: 2.02, depth: 0.94, top: 0.43, tube: 0.075 };
+export const highNet = { top: 2.37, bottom: 1.41, post: 2.56 };
 export { ring } from "./perimeter";
 // The automatic planting follows the original survey transects,
 // independent of the turns in the finished pedestrian paths.

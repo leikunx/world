@@ -12,6 +12,39 @@ const start = (): Saved => ({
 });
 const idle = { forward: 0, right: 0, rise: 0, turn: 0, fast: false, brake: false };
 
+test("a camera link samples the saved floor only when the player returns", () => {
+  const p = start();
+  const visits: number[][] = [];
+  const sim = motion(
+    p,
+    (x, y) => {
+      visits.push([x, y]);
+      return 1.25;
+    },
+    true,
+  );
+  expect(visits).toEqual([]);
+  Object.assign(p, { x: -106, y: 417, yaw: -1.77 });
+  sim.reset();
+  expect(visits).toEqual([[-106, 417]]);
+  expect(sim.feet).toBe(1.25);
+  expect(sim.heading).toBe(-1.77);
+});
+
+test("standing still preserves the lakeside heading and a turn wraps at π", () => {
+  for (const mode of ["walk", "bike"] as const) {
+    const p = { ...start(), mode, yaw: 0.081 };
+    const sim = motion(p, () => 0);
+    for (let i = 0; i < 120; i++) sim.advance(1 / 60, idle);
+    expect(p.yaw).toBe(0.081);
+    p.yaw = Math.PI - 0.01;
+    sim.advance(1 / 60, { ...idle, turn: 1 });
+    expect(p.yaw).toBeCloseTo(-Math.PI + 0.02, 12);
+    sim.advance(1 / 60, { ...idle, turn: -1 });
+    expect(p.yaw).toBeCloseTo(Math.PI - 0.01, 12);
+  }
+});
+
 test("jump from rest survives a zero-time wake, lands once and settles", () => {
   const sim = motion(start(), () => 0.125);
   sim.hop();

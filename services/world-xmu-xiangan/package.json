@@ -17,6 +17,7 @@
     "build:dev": "bun run check && bun run build && bun run test && bun source-code/development-automation/verify-build.ts",
     "format": "prettier --write source-code",
     "test:e2e": "node source-code/frontend-web-ux/tests/release.mjs",
+    "test:campus": "node source-code/frontend-web-ux/tests/campus-details.mjs",
     "test:play": "node source-code/frontend-web-ux/tests/playability.mjs",
     "test:ios": "bun source-code/frontend-web-ux/tests/ios/run.ts"
   },

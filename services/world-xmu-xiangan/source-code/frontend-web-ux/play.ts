@@ -1,3 +1,5 @@
+import { walkingDatum } from "./crossings";
+import { venueAt } from "./venue";
 import { fixture } from "./obstacles";
 import { onStairs } from "./south-axis";
 import type { SceneFrames } from "./scene-frames";
@@ -43,6 +45,7 @@ export type Interface = {
   rate: () => 30 | 60;
   paused: (value: boolean) => void;
   passenger: () => boolean;
+  setRoom: (scene?: T.Scene) => void;
 };
 const bindings: Record<string, string> = {
   ArrowRight: "KeyD",
@@ -97,6 +100,36 @@ export function setupPlay(
     doors = 0,
     open = false,
     interior = false;
+  let visiting: ReturnType<typeof import("./interior").visit> | undefined;
+  let visitRequest = 0;
+  function leaveRoom() {
+    visitRequest++;
+    if (!visiting) return;
+    const outside = visiting.outside;
+    visiting.close();
+    visiting = undefined;
+    dirty = false;
+    ui?.setRoom();
+    return outside;
+  }
+  async function insideVenue() {
+    const venue = venueAt(p);
+    if (!venue || !ui || ui.passenger()) return;
+    const request = ++visitRequest;
+    try {
+      const { visit } = await import("./interior");
+      if (!active || paused || request !== visitRequest || venueAt(p) !== venue || visiting) return;
+      resetInput();
+      visiting = visit(venue, { ...p, pitch });
+      ui.setRoom(visiting.room.scene);
+      enter(visiting.spawn);
+    } catch {
+      if (request !== visitRequest) return;
+      const previous = leaveRoom();
+      if (previous) enter(previous);
+      alert("楼层加载失败，请重试");
+    }
+  }
   const rate = () => ui?.rate() ?? 60;
   function alert(text: string) {
     if (ui) ui.alert(text);
@@ -108,7 +141,7 @@ export function setupPlay(
     return false;
   }
   function save() {
-    if (!active || !dirty) return;
+    if (!active || !dirty || visiting) return;
     try {
       localStorage.setItem(key, JSON.stringify({ ...p, pitch }));
       resume.hidden = false;
@@ -139,16 +172,18 @@ export function setupPlay(
   function roof(x: number, z: number) {
     const ray = new T.Raycaster(new T.Vector3(x, 140, z), new T.Vector3(0, -1, 0));
     const name = ray.intersectObject(model, true)[0]?.object.name || "";
-    return /^(Building|XA02|XA04|XA0[6-9]|XA1[0126]|Xuewu|Wenxuan|Kunluan|Huang|Zhou|Engineering)/.test(name);
+    return /^(Building|XA02|XA04|XA0[6-9]|XA1[0126]|Xuewu|Wenxuan|Kunluan|Huang|Zhou|Engineering)/.test(
+      name,
+    );
   }
   function canLand(mode: Mode, x: number, z: number, h: number | null) {
     if (mode === "fly") return true;
     if ((mode === "car" || mode === "bike") && onStairs(x, z)) return false;
-    return h != null && (h <= base(x, z) + 1.6 || (mode === "walk" && roof(x, z)));
+    return h != null && (h <= walkingDatum(x, z, base) + 1.6 || (mode === "walk" && roof(x, z)));
   }
   function walkable(x: number, z: number) {
     const h = ground(x, z);
-    return h != null && Math.abs(h - base(x, z)) < 1.6;
+    return h != null && Math.abs(h - walkingDatum(x, z, base)) < 1.6;
   }
   function read() {
     const s = getSaved();
@@ -164,6 +199,7 @@ export function setupPlay(
   resume.hidden = !read();
   function exit() {
     if (!active) return;
+    leaveRoom();
     resetInput();
     active = false;
     paused = false;
@@ -204,7 +240,7 @@ export function setupPlay(
     redraw();
   }
   function leap() {
-    if (p.mode !== "walk" || jump > 0 || vertical > 0) return;
+    if (visiting || p.mode !== "walk" || jump > 0 || vertical > 0) return;
     vertical = 5.9;
     ui?.action("jumped");
     redraw();
@@ -213,6 +249,21 @@ export function setupPlay(
     if (!active || paused) return;
     if (id === "map") {
       focus(0);
+      return;
+    }
+    if (visiting) {
+      if (id === "door" || id === "leaveRoom" || id === "inside") {
+        resetInput();
+        enter(leaveRoom()!);
+      } else if (id === "levels" || id === "bearing") visiting.guide();
+      else if (id === "interact") {
+        visiting.interact(p);
+        redraw();
+      }
+      return;
+    }
+    if (id === "inside") {
+      void insideVenue();
       return;
     }
     if (id === "door" && atDoor(p) && p.mode === "walk") {
@@ -236,6 +287,7 @@ export function setupPlay(
   }
   const eyeHeight = () => (p.mode === "car" ? 1.55 : p.mode === "bike" ? 1.68 : 1.9);
   function cameraHeight(h: number | null) {
+    if (visiting) return (h ?? 0) + visiting.eye(!!velocity);
     if (p.mode !== "fly") return (h ?? 0) + eyeHeight();
     const floor = base(p.x, p.z),
       height = p.height ?? 84;
@@ -256,7 +308,7 @@ export function setupPlay(
     }
     const lift = p.mode === "fly" ? axis("Space", "KeyQ") : 0;
     const running = pressed("ShiftLeft") || pressed("ShiftRight") || Math.abs(pushAxis) > 0.9;
-    const assist = ui?.aim(p, !!turn || throttle < 0);
+    const assist = visiting ? undefined : ui?.aim(p, !!turn || throttle < 0);
     let aligning = false;
     if (assist?.target && (throttle > 0 || assist.cruise)) {
       const angle = bearing(p, assist.target),
@@ -304,7 +356,7 @@ export function setupPlay(
       if (p.height !== prev) dirty = needsDraw = true;
     }
     const d = velocity * dt;
-    const steps = Math.ceil(Math.abs(d) / 0.45);
+    const steps = Math.ceil(Math.abs(d) / (visiting ? 0.2 : 0.45));
     let moved = 0,
       h = groundHeight;
     for (let i = 0; i < steps; i++) {
@@ -319,7 +371,11 @@ export function setupPlay(
         break;
       }
       stairsWarning = false;
-      if (p.mode !== "fly") {
+      if (visiting) {
+        const next = visiting.room.step(x, z, h!);
+        if (next == null) break;
+        h = next;
+      } else if (p.mode !== "fly") {
         const entry =
           p.mode === "walk" && h != null && h < foyerFloor + 3 && model.userData.foyer
             ? hallFloor(x, z, doors > 0.96)
@@ -360,6 +416,13 @@ export function setupPlay(
     needsDraw = altitude !== target || jump > 0 || doors !== Number(open);
     camera.position.set(p.x, altitude + jump, p.z);
     camera.rotation.set(pitch, -p.yaw, 0, "YXZ");
+    if (visiting) {
+      const more = visiting.frame(p, h!, now);
+      frames.draw();
+      if (turn || velocity || needsDraw || more) frames.animate(tick, rate());
+      return;
+    }
+    if (ui) document.getElementById("inside")!.hidden = !venueAt(p);
     if (meter && model.userData.elevation) {
       const text =
         "地面海拔约 " +
@@ -421,7 +484,13 @@ export function setupPlay(
     open = interior;
     doors = Number(open);
     jump = vertical = velocity = 0;
-    groundHeight = p.mode === "fly" ? null : interior ? foyerFloor : ground(p.x, p.z);
+    groundHeight = visiting
+      ? visiting.room.rise
+      : p.mode === "fly"
+        ? null
+        : interior
+          ? foyerFloor
+          : ground(p.x, p.z);
     altitude = cameraHeight(groundHeight);
     camera.fov = 70;
     last = lastSaved = performance.now();
@@ -449,6 +518,7 @@ export function setupPlay(
     KeyP: "photo",
     KeyG: "bearing",
     KeyR: "door",
+    KeyI: "inside",
     KeyJ: "progress",
   };
   window.addEventListener("keydown", (e) => {
@@ -456,6 +526,11 @@ export function setupPlay(
     // keydown. Never claim M or Escape again in the newly active scene.
     if (e.defaultPrevented || !active || paused || e.altKey || e.ctrlKey || e.metaKey) return;
     const code = bindings[e.code] ?? e.code;
+    if (visiting && code === "KeyQ") {
+      e.preventDefault();
+      if (!e.repeat) command("interact");
+      return;
+    }
     if (directions.includes(code)) {
       e.preventDefault();
       if (e.repeat) return;

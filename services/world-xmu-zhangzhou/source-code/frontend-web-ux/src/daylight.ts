@@ -366,6 +366,21 @@ export function solids(uniforms: Light) {
    }else if(materialId>7.5&&materialId<8.5&&mapMode<.5){
     diffuseColor.rgb*=runningBond(uv,surfaceNoise)*occlusion;
     roughnessFactor=.76+.31*surfaceNoise;
+   }else if(materialId>8.5&&mapMode<.5){
+    // Staggered honey-coloured slips, upright ribs on the columns,
+    // and the larger grey stones on Nanguang's stepped gable.
+    vec3 local=unitPosition*partInfo.yzw;
+    vec2 face=vec2(abs(localNormal.z)>abs(localNormal.x)?local.x:local.z,local.y);
+    bool upright=abs(materialId-10.)<.5;
+    vec2 pitch=upright?vec2(.0717,.274):materialId>10.5?vec2(.55,.308):vec2(.243,.076);
+    vec2 px=max(fwidth(face),vec2(.0001));
+    vec2 q=face/pitch;
+    if(!upright)q.x+=.5*mod(floor(q.y),2.);
+    vec2 edge=abs(fract(q+.5)-.5)*pitch;
+    float mortar=max(lineAt(edge.x,.0051,px.x),lineAt(edge.y,.0051,px.y));
+    float relief=1.-smoothstep(.019,.145,max(px.x,px.y));
+    diffuseColor.rgb*=occlusion*(1.+.42*surfaceNoise)*mix(1.,(.91+.18*seed2(floor(q)))*(1.-.73*mortar),relief);
+    roughnessFactor=.64+.17*surfaceNoise;
    }
   `,
         )

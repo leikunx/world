@@ -5,7 +5,9 @@ type Sample = (x: number, y: number) => number;
 const { sin, cos, abs, hypot } = Math;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const toward = (v: number, t: number, by: number) => v + clamp(t - v, -by, by);
-export const angle = (v: number) => Math.atan2(sin(v), cos(v));
+// Keep a stationary heading bit-exact across redraws (including skin
+// changes). Repeated sin/cos round trips drift slightly in WebKit.
+export const angle = (v: number) => (abs(v) <= Math.PI ? v : Math.atan2(sin(v), cos(v)));
 export function valid(x: number, y: number) {
   return x > -1140 && x < 1500 && y > -740 && y < 1270;
 }
@@ -44,7 +46,7 @@ export interface Input {
   brake: boolean;
   turn: number;
 }
-export function motion(p: Saved, ground: Sample) {
+export function motion(p: Saved, ground: Sample, deferLanding = false) {
   let speed = 0,
     steer = 0,
     wait = 0,
@@ -268,7 +270,9 @@ export function motion(p: Saved, ground: Sample) {
   function hop() {
     if (!jump && p.mode === "walk") vertical = 4.45;
   }
-  reset();
+  // A shared camera link has no player on the ground. Its first reset
+  // happens when the user leaves the picture and loads their saved pose.
+  if (!deferLanding) reset();
   return {
     advance,
     trace,

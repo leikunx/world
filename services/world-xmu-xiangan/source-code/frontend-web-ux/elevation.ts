@@ -1,4 +1,6 @@
-﻿import dem from "./copernicus.json";
+import roads from "./roads.json";
+import { waterDatum } from "./bamin-layout";
+import dem from "./copernicus.json";
 import sites from "./sites.json";
 
 // Pixel centres relative to the library anchor. Ground resolution at 24.606 N.
@@ -73,13 +75,18 @@ level(-137, -259, 218, 124, 85, 19);
 level(-98, 84, 610, 161, 105, 15);
 for (const t of sites)
   if (t.kind === "academic" || t.kind === "hall") {
-    level(t.x, t.z, t.w + 14, (t.angle ? Math.max(t.w,t.d) : t.d) + 14, t.kind === "hall" ? 18 : 48);
+    level(
+      t.x,
+      t.z,
+      t.w + 14,
+      (t.angle ? Math.max(t.w, t.d) : t.d) + 14,
+      t.kind === "hall" ? 18 : 48,
+    );
   }
-level(-935, -366, 121, 302, 80, 27);
+level(-933, -349, 104, 182, 28, 27);
+level(-903, -480, 56, 50, 30, 32);
 level(-326, -831, 145, 146, 60);
 for (const [x, z, w, d, h] of [
-  [-24, -922, 120, 370, 22],
-  [10, -1110, 92, 254, 22],
   [-392, -932, 78, 120, 21],
   [102, -581, 92, 176, 17],
 ])
@@ -96,17 +103,15 @@ const pads = sites
     x: t.x,
     z: t.z,
     w: (t.id === 384269 ? 124 : t.w) + 6,
-    d: (t.angle ? Math.max(t.w,t.d) : t.d) + 6,
+    d: (t.angle ? Math.max(t.w, t.d) : t.d) + 6,
     h: elevation(t.x, t.z),
   }));
 const firstReserve = pads.length;
 for (const [x, z, w, d, h] of [
-  [-933, -349, 104, 184, 27],
-  [-899, -471, 52, 58, 27],
-  [-24, -922, 112, 360, 22],
-  [10, -1110, 82, 244, 22],
+  [-933, -349, 104, 182, 27],
+  [-903, -480, 56, 50, 32],
   [-392, -932, 68, 106, 21],
-  [130, -588, 100, 148, 17],
+  [130, -583, 100, 144, 17],
   [-175, -95, 365, 204, 15],
   [126, -104, 245, 146, 15],
   [223, -314, 269, 249, 15],
@@ -130,6 +135,25 @@ for (const [x, z, w, d, h] of [
   [202, -552, 68, 74, 17],
 ])
   pads.push({ x, z, w, d, h });
+// Survey constraints at the stadium and the two connected buildings.
+const eastDatums = new Map([
+  [383107, 17],
+  [383108, 21.2],
+  [383133, 21.2],
+  [383134, 21.2],
+]);
+const eastPads = new Map<number, number>();
+let buildingIndex = 0;
+for (const t of sites) {
+  if (t.kind !== "academic" && t.kind !== "hall") continue;
+  const h = eastDatums.get(t.id);
+  if (h !== undefined) eastPads.set(buildingIndex, h);
+  buildingIndex++;
+}
+for (const [i, p] of pads.entries()) {
+  if (p.x === 662 && p.z === -290) eastPads.set(i, 16);
+  if (p.x === 514 && p.z === -286) eastPads.set(i, 17);
+}
 const parent = pads.map((_, i) => i);
 function root(i: number) {
   while (parent[i] !== i) i = parent[i];
@@ -150,10 +174,16 @@ pads.forEach(({ x, z, w, d }, i) => {
 });
 // Bound the slope between nearby terraces, keeping each connected pad rigid.
 const fixed = pads.map(() => false);
-for (let i = firstReserve + 2; i <= firstReserve + 8; i++) {
+for (let i = firstReserve; i <= firstReserve + 6; i++) {
   const n = root(i);
   fixed[n] = true;
   pads[n].h = pads[i].h;
+}
+for (const [id, h] of eastPads) {
+  const n = root(id);
+  if (fixed[n] && pads[n].h !== h) throw Error("Conflicting foundations " + id);
+  pads[n].h = h;
+  fixed[n] = true;
 }
 for (let pass = 0; pass < 50; pass++) {
   for (let a = 0; a < pads.length; a++)
@@ -179,11 +209,21 @@ for (let j = 0; j < grid.length; j++)
     const n = locked[j][i];
     if (n >= 0) grid[j][i] = pads[root(n)].h;
   }
+// Pin only cells touching water. Keep the peninsula, ridges and hollows
+// on the sampled terrain. Negative sentinel -2 is independent of building pads.
+for (let j = 0; j < grid.length; j++) {
+  for (let i = 0; i < grid[j].length; i++) {
+    const h = waterDatum(x0 + i * step, z0 + j * step);
+    if (h === undefined || locked[j][i] >= 0) continue;
+    grid[j][i] = h;
+    locked[j][i] = -2;
+  }
+}
 const original = grid.map((row) => row.slice());
 for (let pass = 0; pass < 24; pass++) {
   for (let j = 1; j < grid.length - 1; j++)
     for (let i = 1; i < grid[j].length - 1; i++) {
-      if (locked[j][i] >= 0) continue;
+      if (locked[j][i] !== -1) continue;
       grid[j][i] =
         (grid[j - 1][i] +
           grid[j + 1][i] +
@@ -192,6 +232,52 @@ for (let pass = 0; pass < 24; pass++) {
           0.08 * original[j][i]) /
         4.08;
     }
+}
+// Blend the road bed into the bank without changing the water datum or
+// foundations. Neighbouring samples share a grade across junctions.
+const roadNodes = new Map<number, number>();
+for (const { points, width } of roads) {
+  for (let k = 1; k < points.length; k++) {
+    const [a, b] = points[k - 1],
+      [c, d] = points[k];
+    if (Math.min(b, d) > -650 || Math.max(a, c) < -280 || Math.min(a, c) > 260) continue;
+    const dx = c - a,
+      dz = d - b;
+    const radius = width / 2 + 10;
+    for (
+      let j = Math.max(1, Math.floor((Math.min(b, d) - radius - z0) / step));
+      j <= Math.ceil((Math.max(b, d) + radius - z0) / step);
+      j++
+    ) {
+      for (
+        let i = Math.floor((Math.min(a, c) - radius - x0) / step);
+        i <= Math.ceil((Math.max(a, c) + radius - x0) / step);
+        i++
+      ) {
+        const x = x0 + i * step,
+          z = z0 + j * step;
+        if (z > -645 || x < -275 || x > 260 || locked[j][i] !== -1) continue;
+        const t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz)));
+        const distance = Math.hypot(x - a - t * dx, z - b - t * dz);
+        if (distance >= radius) continue;
+        const index = j * grid[0].length + i;
+        roadNodes.set(
+          index,
+          Math.max(roadNodes.get(index) ?? 0, Math.min(1, (radius - distance) / 10)),
+        );
+      }
+    }
+  }
+}
+for (let pass = 0; pass < 12; pass++) {
+  const next: [number, number, number][] = [];
+  for (const [index, weight] of roadNodes) {
+    const i = index % grid[0].length,
+      j = Math.floor(index / grid[0].length);
+    const mean = (grid[j][i - 1] + grid[j][i + 1] + grid[j - 1][i] + grid[j + 1][i]) / 4;
+    next.push([i, j, grid[j][i] + 0.8 * weight * (mean - grid[j][i])]);
+  }
+  for (const [i, j, h] of next) grid[j][i] = h;
 }
 // Two flights climb from the forecourt to the library road. The lateral
 // approaches distribute the same rise over 90 m. Blend into the old precinct.
@@ -206,17 +292,76 @@ for (let j = 0; j < grid.length; j++) {
     const offset = Math.abs(x + 67 - 0.105 * (z - 180));
     const weight = ramp((155 - offset) / 90) * ramp((460 - z) / 100);
     if (!weight) continue;
-    // The basins sit on one terrace below the stairs. Blend their flanks
-    // back into the existing side approaches before reaching the avenue.
+    // Keep both ornamental pools level with the registered South Gate plaza.
     const central = ramp((40 + 20 * ramp((z - 180) / 20) - offset) / 18);
     const climb = 1.6 * (ramp((195 - z) / 10) + ramp((180 - z) / 10));
     const h = 11.8 + central * climb + (1 - central) * 3.2 * ramp((245 - z) / 90);
     grid[j][i] += (h - grid[j][i]) * weight;
   }
 }
+// Project onto the nearest profiled road. Shared junctions have one datum.
+// Flatten the carriageway across its width, fading back to the survey outside.
+for (let j = 0; j < grid.length; j++) {
+  const z = z0 + j * step;
+  if (z < -650 || z > -140) continue;
+  for (let i = 0; i < grid[j].length; i++) {
+    const x = x0 + i * step;
+    if (x < -1110 || x > -740 || locked[j][i] !== -1) continue;
+    let nearest = Infinity,
+      target = grid[j][i];
+    for (const { points, width, grades } of roads) {
+      if (!grades) continue;
+      for (let k = 1; k < grades.length; k++) {
+        const start = grades[k - 1],
+          end = grades[k];
+        if (start == null || end == null) continue;
+        const [a, b] = points[k - 1],
+          [c, d] = points[k];
+        const u = c - a,
+          v = d - b;
+        const t = ramp(((x - a) * u + (z - b) * v) / (u * u + v * v));
+        const distance = Math.hypot(x - a - t * u, z - b - t * v) - width / 2;
+        if (distance >= nearest) continue;
+        nearest = distance;
+        target = start + t * (end - start);
+      }
+    }
+    const blend = ramp((16 - nearest) / 12);
+    grid[j][i] += (target - grid[j][i]) * blend * blend * (3 - 2 * blend);
+  }
+}
+// Upper plaza and Furong cross street follow the canteen entrance.
+for (let j = 0; j < grid.length; j++) {
+  const z = z0 + j * step;
+  if (z < -565 || z > -455) continue;
+  for (let i = 0; i < grid[j].length; i++) {
+    const x = x0 + i * step;
+    if (x < 405 || x > 520 || locked[j][i] !== -1) continue;
+    const weight =
+      ramp((x - 405) / 25) * ramp((520 - x) / 15) * ramp((-z - 455) / 15) * ramp((z + 565) / 18);
+    grid[j][i] += weight * (21.2 - grid[j][i]);
+  }
+}
+// East approach rises westward, then north to the Furong entrance.
+for (let j = 0; j < grid.length; j++) {
+  const z = z0 + j * step;
+  if (z < -500 || z > -380) continue;
+  for (let i = 0; i < grid[j].length; i++) {
+    const x = x0 + i * step;
+    if (x < 390 || x > 780 || locked[j][i] !== -1) continue;
+    const road = 16 + ramp((600 - x) / 34) + ramp((460 - x) / 44) * 0.6;
+    const rise = 3.6 * ramp((-407 - z) / 58);
+    const dist = Math.min(
+      Math.hypot(Math.max(0, 416 - x), z + 407),
+      Math.hypot(x - 416, Math.max(0, z + 407)),
+    );
+    const weight = ramp((24 - dist) / 15) * ramp((780 - x) / 75);
+    grid[j][i] += weight * (road + (x < 435 ? rise : 0) - grid[j][i]);
+  }
+}
 // Propagate slope bounds outwards from rigid foundations. Repeated sweeps
 // handle opposite-facing slopes without moving a lake or tilting a building.
-for (let pass = 0; pass < 16; pass++) {
+for (let pass = 0; pass < 40; pass++) {
   let changed = false;
   for (let j = 0; j < grid.length; j++)
     for (let i = 0; i < grid[j].length; i++) {
@@ -228,8 +373,8 @@ for (let pass = 0; pass < 16; pass++) {
         const diff = grid[j][i] - grid[v][u];
         if (Math.abs(diff) < 2.6) continue;
         const delta = diff - Math.sign(diff) * 2.55;
-        const a = locked[j][i] >= 0,
-          b = locked[v][u] >= 0;
+        const a = locked[j][i] !== -1,
+          b = locked[v][u] !== -1;
         if (a && b) continue;
         if (!a) grid[j][i] -= b ? delta : delta / 2;
         if (!b) grid[v][u] += a ? delta : delta / 2;

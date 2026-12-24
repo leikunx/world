@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { saveKey } from "../src/journey";
+import { saveKey } from "./browser-save";
 
 const action = (page: Page, name: string) => page.locator('[data-action="' + name + '"]');
 const model = (page: Page) => page.locator("#scene");

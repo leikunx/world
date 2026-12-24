@@ -134,7 +134,9 @@ export function makeRenderer(redraw: () => void) {
     redraw();
   }
   let lightJob: Promise<void> | undefined;
+  let lightState = "idle";
   function atlasLight() {
+    if (!lightJob) lightState = "loading";
     return (lightJob ??= modelBytes("light.bin", "auto")
       .then((bytes) => {
         const pixels = new Uint8Array(768 * 768 * 4),
@@ -150,10 +152,12 @@ export function makeRenderer(redraw: () => void) {
         tex.needsUpdate = true;
         u.skyline.value = tex;
         initial.dispose();
+        lightState = "ready";
         redraw();
       })
       .catch(() => {
         lightJob = undefined;
+        lightState = "failed";
       }));
   }
   function time(slot: number) {
@@ -292,6 +296,9 @@ export function makeRenderer(redraw: () => void) {
     material,
     shade,
     atlasLight,
+    get lightState() {
+      return lightState;
+    },
     time,
     size,
     draw,

@@ -52,6 +52,7 @@ export function traveler(
     loading = new Set<string>(),
     failed = new Set<string>();
   let bike: Bike | undefined, dash: Dash | undefined;
+  let cockpitPaint: T.Color | undefined;
   let { suit, skin } = initial;
   let paint = read(paintKey, 0);
   if (!Number.isInteger(paint) || !paints[paint]) paint = 0;
@@ -183,7 +184,9 @@ export function traveler(
         distance = T.MathUtils.damp(distance, target, 8, dt);
         easing = true;
       } else distance = target;
-      follow = distance > (car ? 2.75 : mech ? boom * 0.58 : ride ? 1.92 : 1.34);
+      // Portrait framing extends the arm. A wall at the same physical
+      // distance should not force first person just because the phone turns.
+      follow = distance > (car ? 2.75 : mech ? Math.min(4.04, boom * 0.58) : ride ? 1.92 : 1.34);
       if (mech && follow) closeUp = (1 - distance / boom) * 46;
       if (follow) {
         const h = distance * Math.cos(angle);
@@ -221,6 +224,18 @@ export function traveler(
     if (car && !follow && !dash)
       job("dash", async () => {
         dash = (await import("@libraries/xmu-traveler/cockpit")).cockpit();
+        // The shared cockpit uses one red Phong material for the bonnet
+        // and interior accents. Tint this local instance even on a cold
+        // first-person visit, without importing the exterior or wheels.
+        dash.root.traverse((part) => {
+          if (
+            part instanceof T.Mesh &&
+            part.material.isMeshPhongMaterial &&
+            part.material.color.getHex() === 0xe31a2d
+          )
+            cockpitPaint = part.material.color;
+        });
+        cockpitPaint?.setHex(paints[paint][1]);
         dash.root.visible = false;
         scene.add(dash.root);
       });
@@ -293,6 +308,7 @@ export function traveler(
   }
   function changePaint() {
     paint = (paint + 1) % paints.length;
+    cockpitPaint?.setHex(paints[paint][1]);
     write(paintKey, paint);
     p.third = true;
     toast(paints[paint][0]);

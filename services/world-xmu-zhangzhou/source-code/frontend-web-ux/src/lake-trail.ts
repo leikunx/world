@@ -26,12 +26,14 @@ for (const [number, sign] of [
     exit: false,
     radius: 1.06,
   });
+  // The next heading can be almost transverse. Allow the full body and
+  // the rail end cap to clear the deck before starting that turn.
   route.push({
     ...local(span, at, 0),
     name: span.label + "对岸",
     completed: done + 1,
     exit: true,
-    radius: 1.18,
+    radius: 0.48,
   });
 }
 export const lakeTrail: readonly Stop[] = route;

@@ -1,0 +1,261 @@
+#campus-floors {
+  width: min(850px, 94vw);
+  height: min(730px, 91dvh);
+  max-height: 93dvh;
+  color-scheme: light;
+  color: var(--ink);
+  background: #fcfbf6;
+  overflow: hidden;
+}
+#campus-floors[open] {
+  display: flex;
+  flex-direction: column;
+}
+#campus-floors header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 17px 24px;
+  border-bottom: 1px solid #dbe1da;
+}
+#campus-floors header small {
+  display: block;
+  color: #547268;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+}
+#campus-floors header h2 {
+  font-size: 22px;
+}
+#campus-floors header button {
+  width: 40px;
+  height: 40px;
+  font-size: 23px;
+  border-radius: 50%;
+  background: #e9eee7;
+}
+#campus-floors header .switch-rooms {
+  width: auto;
+  min-height: 42px;
+  margin-left: auto;
+  margin-right: 12px;
+  padding: 0 14px;
+  color: white;
+  background: #145345;
+  border-radius: 22px;
+  font-size: 14px;
+  font-weight: 600;
+}
+@media (max-width: 360px) {
+  #campus-floors header .switch-rooms {
+    font-size: 13px;
+    padding: 0 11px;
+    margin-right: 7px;
+  }
+  #campus-floors header small {
+    display: none;
+  }
+}
+#campus-floors :focus-visible {
+  outline: 2px solid #b86619;
+  outline-offset: -2px;
+}
+.floors-content {
+  display: grid;
+  grid-template-columns: min(40%, 314px) 1fr;
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: 100%;
+}
+.floors-index {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #f2f4ec;
+  padding: 16px 14px 0;
+}
+.floors-index input {
+  background: white;
+  border: 1px solid #ccd8ce;
+  border-radius: 11px;
+  font-size: 16px;
+  width: 100%;
+  padding: 11px 12px;
+  min-height: 44px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.floors-options {
+  display: flex;
+  padding: 12px 0;
+  gap: 5px;
+}
+.floors-options button {
+  flex: 1;
+  background: #e1e8df;
+  min-height: 39px;
+  border-radius: 9px;
+  font-size: 14px;
+}
+.floors-options [aria-pressed="true"],
+.floor-cta button:last-child {
+  background: #145345;
+  color: white;
+}
+.floors-results,
+.floor-detail {
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.floors-results button {
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  font-weight: 600;
+  width: 100%;
+  border-radius: 12px;
+}
+.floors-results button[aria-pressed="true"] {
+  background: white;
+  box-shadow: inset 4px 0 #29816e;
+}
+.floors-results i {
+  font-size: 22px;
+  font-style: normal;
+  color: #648178;
+}
+.floors-results small,
+.floor-detail small {
+  display: block;
+  color: #506e65;
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.floors-results p {
+  padding: 10px;
+  font-size: 14px;
+}
+.floor-detail {
+  padding: 24px 29px;
+}
+.floor-address {
+  font-size: 13px;
+  color: #546e68;
+  font-weight: 600;
+}
+.floor-detail h3 {
+  font-size: 24px;
+  margin: 7px 0 2px;
+  color: #153d36;
+}
+.floor-detail [lang="en"] {
+  color: #59766d;
+  font-size: 14px;
+}
+.floor-detail strong {
+  display: block;
+  margin: 18px 0 6px;
+  font-size: 20px;
+}
+.floor-detail p {
+  line-height: 1.75;
+}
+.floor-detail figure {
+  margin: 14px 0 0;
+  text-align: center;
+}
+.floor-detail figcaption {
+  font-size: 12px;
+  color: #60756e;
+}
+.floor-detail svg {
+  display: block;
+  margin: 0 auto 6px;
+  width: 100%;
+  height: auto;
+  max-width: min(270px, 34dvh);
+  stroke: none;
+  fill: #cdded5;
+}
+.floor-detail svg text {
+  text-anchor: middle;
+  fill: #1d493e;
+  font-size: 10px;
+  font-weight: 600;
+}
+.floor-detail svg .chosen {
+  fill: #bb4b16;
+}
+.floor-detail svg .chosen text {
+  fill: white;
+}
+.floor-cta {
+  display: flex;
+  gap: 9px;
+  margin: 18px 0 9px;
+}
+.floor-cta button {
+  flex: 1;
+  border-radius: 12px;
+  min-height: 46px;
+  background: #e4eee7;
+  font-size: 14px;
+  font-weight: 600;
+}
+.floor-back {
+  display: none;
+}
+@media (max-width: 640px) {
+  #campus-floors header {
+    padding: 10px 16px;
+  }
+  .floors-index,
+  .floor-detail {
+    grid-area: 1/1/2/3;
+  }
+  .floor-detail {
+    display: none;
+    padding: 0 20px 24px;
+  }
+  .view-floor .floors-index {
+    display: none;
+  }
+  .view-floor .floor-detail {
+    display: block;
+  }
+  .floor-back {
+    display: flex;
+    color: #157360;
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 650;
+  }
+}
+@media (max-height: 480px) {
+  #campus-floors header {
+    padding: 4px 16px;
+  }
+  #campus-floors header small {
+    display: none;
+  }
+  #campus-floors header h2 {
+    font-size: 17px;
+  }
+  .floors-index {
+    padding: 8px 10px 0;
+  }
+  .floors-options {
+    padding: 6px 0;
+  }
+  .floor-detail {
+    padding: 12px 15px;
+  }
+  .floor-detail svg {
+    max-width: 230px;
+  }
+}

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import * as T from "three";
 import { aisles, basket, gallery, hallBay, stand } from "../src/athletics";
-import { activity, courts } from "../src/districts";
+import { activity, courts, smallGoal, highNet } from "../src/districts";
 import { Finish, Model, readComponents } from "../src/kit";
 import { navigation } from "../src/navigation";
 import { findPlace } from "../src/places";
@@ -46,7 +46,12 @@ function surface(f: Pose, x: number, y: number, z: number, dy: number, dz: numbe
 
 test("three courts in each bank have open gate approaches and clear playing surfaces", () => {
   expect(courts).toHaveLength(4);
-  expect(courts.filter((f) => f.basketball)).toHaveLength(2);
+  const lanes = courts.flatMap((f) => f.lanes);
+  expect(courts.filter((f) => f.lanes.some((l) => l.sport === "basketball"))).toHaveLength(2);
+  expect(lanes.filter((l) => l.sport === "basketball")).toHaveLength(4);
+  expect(lanes.filter((l) => l.sport === "futsal")).toHaveLength(2);
+  expect(lanes.filter((l) => l.sport === "tennis")).toHaveLength(3);
+  expect(lanes.filter((l) => l.sport === "volleyball")).toHaveLength(3);
   for (const f of courts) {
     expect(f.centers).toHaveLength(3);
     const w = f.width / 2;
@@ -66,16 +71,16 @@ test("three courts in each bank have open gate approaches and clear playing surf
         expect(nav.walk(p.x, p.z)).toBe(false);
       }
     }
-    for (const x of f.centers) {
+    for (const { x, sport } of f.lanes) {
       const p = local(f, x, 0);
-      expect(nav.walk(p.x, p.z)).toBe(f.basketball);
+      expect(nav.walk(p.x, p.z)).toBe(sport === "basketball" || sport === "futsal");
     }
   }
 });
 
 test("every rim is centred on its glass board, with headroom below but no landing through the hoop", () => {
-  for (const f of courts.filter((c) => c.basketball))
-    for (const x of f.centers)
+  for (const f of courts)
+    for (const { x } of f.lanes.filter((l) => l.sport === "basketball"))
       for (const s of [-1, 1]) {
         const board = s * (f.depth / 2 - basket.board),
           ring = s * (f.depth / 2 - basket.rim);
@@ -233,5 +238,34 @@ test("west support feet follow the surveyed curve with trees outside the canopy"
   for (let x = -62; x < -34; x += 0.25) {
     const p = local(stand, x, -19.56);
     expect(nav.walk(p.x, p.z, 0.58)).toBe(true);
+  }
+});
+
+test("054 futsal goals and 052 volleyball top tapes are at the visible collision boundaries", () => {
+  for (const f of courts) {
+    for (const { x, sport } of f.lanes) {
+      for (const side of [-1, 1]) {
+        if (sport === "futsal") {
+          const line = (side * f.laneDepth) / 2;
+          const post = local(f, x + smallGoal.post, line);
+          const net = local(f, x, line + side * smallGoal.depth);
+          const mouth = local(f, x, line - side * 0.6);
+          expect(nav.walk(post.x, post.z)).toBe(false);
+          expect(nav.walk(net.x, net.z)).toBe(false);
+          expect(nav.walk(mouth.x, mouth.z)).toBe(true);
+          const hit = surface(f, x, 3, line, -1, 0, 1.2);
+          expect(hit.point.y).toBeCloseTo(smallGoal.height + smallGoal.tube / 2, 2);
+          expect(nav.air(post.x, post.z, smallGoal.height + 0.18)).toBe(true);
+        } else if (sport === "volleyball") {
+          const stand = local(f, x + (side * f.netWidth) / 2, 0);
+          expect(nav.walk(stand.x, stand.z)).toBe(false);
+          expect(nav.air(stand.x, stand.z, highNet.post + 0.2)).toBe(true);
+          const edge = surface(f, x, 3, 0, -1, 0, 1);
+          expect(edge.point.y).toBeCloseTo(highNet.top + 0.031, 2);
+          const passage = local(f, x + side * (f.netWidth / 2 + 0.73), 0);
+          expect(nav.walk(passage.x, passage.z, 0.46)).toBe(true);
+        }
+      }
+    }
   }
 });

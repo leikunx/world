@@ -58,9 +58,10 @@ export const mapSurface = {
   functions: `
  vec4 mapSport(vec2 uv,mat2 screen,bool white){
    vec2 centre,span,limits;
-   bool hoops;
-   if(uv.y< -8.&&courtAt(uv,screen,centre,span,limits,hoops)){
-     CourtLines lines=courtLines(centre,span,limits,hoops,hoops?.09:.125,.125);
+   int sport;
+   if(uv.y< -8.&&courtAt(uv,screen,centre,span,limits,sport)){
+     bool hoops=sport==BASKETBALL;
+     CourtLines lines=courtLines(centre,span,limits,sport,hoops?.09:.125,.125);
      vec3 apron=white?vec3(.535,.593,.597):vec3(.153,.224,.447);
      vec3 finish=white?vec3(.637,.702,.683):vec3(.251,.49,.447);
      float key=hoops?max(lines.key,extent(length(centre)-1.51,radialSpan(centre,span))):0.;

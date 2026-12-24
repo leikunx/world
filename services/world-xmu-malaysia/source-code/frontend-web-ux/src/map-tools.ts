@@ -88,6 +88,30 @@ export function mapTools(
   </section>`,
   );
   root.querySelector(".sky-actions")!.append(root.querySelector(".resume")!);
+  const floors = document.createElement("button");
+  floors.type = "button";
+  floors.id = "floor-guide";
+  floors.textContent = "楼层";
+  floors.setAttribute("aria-label", "楼层导览");
+  floors.setAttribute("aria-haspopup", "dialog");
+  root.querySelector(".place-filters")!.append(floors);
+  floors.onclick = async () => {
+    if (floors.hasAttribute("aria-busy")) return;
+    floors.setAttribute("aria-busy", "true");
+    try {
+      const { openFinder } = await import("./indoor/finder");
+      if (
+        !root.hidden &&
+        document.body.dataset.panel === "map" &&
+        !document.querySelector("dialog[open]")
+      )
+        openFinder(action, element<HTMLInputElement>("query").value.trim());
+    } catch {
+      notify("导览未能载入，点楼层重试");
+    } finally {
+      floors.removeAttribute("aria-busy");
+    }
+  };
   const panel = element("inspection");
   const retry = element<HTMLButtonElement>("retry-map");
   const layers = element("layers");
@@ -332,7 +356,26 @@ export function mapTools(
   element("route-site").onclick = () => {
     if (atlas.selected) action("navigate", atlas.selected);
   };
+  // Fragment links within an already loaded map do not fire a new load.
+  // The open guide handles further room changes without losing its search.
+  function followRoom() {
+    if (
+      document.body.dataset.ready === "yes" &&
+      document.body.dataset.panel === "map" &&
+      /^#room=\d{3}$/.test(location.hash) &&
+      !document.querySelector("dialog[open]")
+    )
+      floors.click();
+  }
+  window.addEventListener("hashchange", followRoom);
   function restore(query: URLSearchParams, site?: Place) {
+    const ready = new MutationObserver(() => {
+      if (document.body.dataset.ready !== "yes") return;
+      ready.disconnect();
+      followRoom();
+    });
+    if (document.body.dataset.ready === "yes") followRoom();
+    else ready.observe(document.body, { attributes: true, attributeFilter: ["data-ready"] });
     atlas.showNames = query.get("labels") !== "0";
     state.trees = query.get("trees") !== "0";
     if (site) {

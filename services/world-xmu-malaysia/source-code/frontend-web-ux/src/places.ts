@@ -26,10 +26,15 @@ import {
   d6,
   exchange,
   concert,
+  concertDoor,
   activity,
   track,
   stand,
   courts,
+  basketballBank,
+  tennisBank,
+  volleyballBank,
+  futsalBank,
   promenade,
 } from "./districts";
 import { bridge, bridgeLength, bridgeWidth, island, support } from "./landform";
@@ -114,17 +119,29 @@ function view(base: Pose, degrees: number, metres: number) {
   const angle = degrees * DEG;
   return local(base, metres * Math.sin(angle), metres * Math.cos(angle));
 }
-add("activity", local(activity, 6.62, 64), activity, 16, 0.174, ["体育馆", "游泳池", "gym"]);
-add("courts", local(courts[0]!, 0, 4.95), courts[0]!, 2, 0.053, ["网球场", "basketball"], {
-  name: "篮球场",
-  en: "Outdoor Courts",
-});
-add("B", view(exchange[3]!.base, 10, 32), exchange[3]!.base, 20, 0.27, ["交流中心", "B1"]);
+add("activity", local(activity, 6.62, 64), activity, 16, 0.174, ["B1", "体育馆", "游泳池", "gym"]);
+add(
+  "courts",
+  local(basketballBank, 0, 4.95),
+  basketballBank,
+  2,
+  0.053,
+  ["basketball", "篮球", "basketball court"],
+  {
+    name: "篮球场",
+    en: "Outdoor Courts",
+  },
+);
+add("B", view(exchange[3]!.base, 10, 32), exchange[3]!.base, 20, 0.27, ["交流中心"]);
 add("tower", hillView, redTower, 36, 0.413, ["山林", "红塔", "林间小径"], {
   name: "林间红塔",
   en: "Red Tower Trail",
 });
-add("concert", view(concert, 10, 38), concert, 17, 0.182, ["音乐厅", "礼堂"]);
+add("concert", local(concertDoor, 0, 22), concertDoor, 13, 0.31, [
+  "音乐厅",
+  "礼堂",
+  "陳華春音樂廳",
+]);
 const perspectives: Record<string, [number, number, number]> = {
   A1: [0, 72, 0.278],
   A2: [10, 52, 0.343],
@@ -154,6 +171,29 @@ for (const { id, base } of blocks) courtyard(id, base, 24, ["教学楼"]);
 for (const { id, base } of towers)
   courtyard(id, base, 47, ["凌云宿舍", "宿舍", id.slice(2) + "号楼"]);
 for (const { id, base } of hostels) courtyard(id, base, 21, ["芙蓉宿舍", "宿舍"]);
+// Append only: original destinations and saved postcard IDs retain their order.
+add(
+  "futsal",
+  local(futsalBank, 0, 3.75),
+  futsalBank,
+  1.2,
+  -0.067,
+  ["五人足球", "五人制", "室外五人制足球场", "小足球场", "five a side"],
+  { name: "五人制足球场", en: "Futsal Court" },
+);
+add("tennis", local(tennisBank, 0, 5.1), tennisBank, 1.1, -0.045, ["网球", "室外网球场"], {
+  name: "网球场",
+  en: "Tennis Court",
+});
+add(
+  "volley",
+  local(volleyballBank, 0, 4.1),
+  volleyballBank,
+  2.1,
+  0.057,
+  ["排球", "室外排球场", "volleyball"],
+  { name: "排球场", en: "Volleyball Court" },
+);
 // Keep the campus register stable for official IDs, routes and postcards.
 // The outer register contains the two block depths, the ten structures,
 // and entrances to named venues (sometimes on the same building).
@@ -255,7 +295,13 @@ area("LY3", offset(ly3, 0, 3.35), 43.2, 62.8);
 area("bridge", bridge, bridgeLength, bridgeWidth);
 area("field", track, 95, 62);
 area("field", stand, 71, 13);
-for (const p of courts) area("courts", p, p.width, p.depth);
+for (const p of courts)
+  for (const { x, sport } of p.lanes) {
+    const code = { basketball: "courts", volleyball: "volley", tennis: "tennis", futsal: "futsal" }[
+      sport
+    ];
+    area(code, offset(p, x, 0), p.spacing, p.depth);
+  }
 for (const p of exchange) area("B", p.base, p.width, 16.91);
 for (const p of blocks) area(p.id, p.base, p.width, p.d);
 for (const p of towers) {

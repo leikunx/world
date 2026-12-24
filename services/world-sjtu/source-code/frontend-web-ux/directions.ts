@@ -18,9 +18,17 @@ export async function guideTo(p: Saved, site: Place): Promise<Route> {
     g = new RoadNetwork(await source, flag);
     nets.set(flag, g);
   }
-  const path = g.path(g.snap(begin), g.snap(end), new Map()) as Point[];
+  const path = g.route(begin, end) as Point[];
   if (!path.length) throw Error("No connected route");
-  return { target: site, points: [begin, ...path, end] };
+  const [x, y] = path.at(-1)!;
+  const gap = Math.hypot(end[0] - x, end[1] - y);
+  // The last line to a door is a bearing, not necessarily a road. Leave
+  // small registration offsets alone. The guide advances at 13 metres.
+  const approach = gap > 13 ? gap : 0;
+  // Starting on the road node itself must not give an arbitrary north
+  // arrow or conceal the last walking section until the player moves.
+  const onRoad = Math.hypot(begin[0] - path[0][0], begin[1] - path[0][1]) < 0.5;
+  return { target: site, points: onRoad ? [...path, end] : [begin, ...path, end], approach };
 }
 export function remaining(p: Saved, r: Route) {
   const points = r.points;

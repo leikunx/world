@@ -63,6 +63,9 @@ server {
     ssl_session_timeout 1d;
 
     root /srv/world/services/world-sjtu/dist/client;
+    # Keep one generation of immutable chunks available to open tabs.
+    # Pin the installed release verified before this upgrade (docs/sjtu.md).
+    set $sjtu_prior /srv/world/releases/world-sjtu/0e0f573c7bc9ae4350295fb54902185185ff62d7/dist/client;
     client_max_body_size 8k;
     gzip off;
     etag on;
@@ -125,24 +128,49 @@ server {
     location ~ ^/assets/[\w.-]+\.js$ {
         types { }
         default_type application/javascript;
-        try_files $uri$sjtu_suffix $uri =404;
+        try_files $uri$sjtu_suffix $uri @sjtu_prior_js;
     }
     location ~ ^/assets/[\w.-]+\.css$ {
         types { }
         default_type text/css;
-        try_files $uri$sjtu_suffix $uri =404;
+        try_files $uri$sjtu_suffix $uri @sjtu_prior_css;
     }
     location ~ ^/assets/[\w.-]+\.glb$ {
         types { }
         default_type model/gltf-binary;
-        try_files $uri =404;
+        try_files $uri @sjtu_prior_model;
     }
     location ~ ^/assets/[\w.-]+\.bin$ {
         types { }
         default_type application/octet-stream;
-        try_files $uri =404;
+        try_files $uri @sjtu_prior_model;
     }
     location ~ ^/assets/[\w.-]+\.(webp)$ {
+        try_files $uri @sjtu_prior_model;
+    }
+    # Never fall back to an older HTML document, API, or arbitrary path.
+    location @sjtu_prior_js {
+        if ($sjtu_cache = "no-cache") { return 404; }
+        root $sjtu_prior;
+        types { }
+        default_type application/javascript;
+        try_files $uri$sjtu_suffix $uri =404;
+    }
+    location @sjtu_prior_css {
+        if ($sjtu_cache = "no-cache") { return 404; }
+        root $sjtu_prior;
+        types { }
+        default_type text/css;
+        try_files $uri$sjtu_suffix $uri =404;
+    }
+    location @sjtu_prior_model {
+        if ($sjtu_cache = "no-cache") { return 404; }
+        root $sjtu_prior;
+        types {
+            model/gltf-binary glb;
+            application/octet-stream bin;
+            image/webp webp;
+        }
         try_files $uri =404;
     }
     location / { return 404; }

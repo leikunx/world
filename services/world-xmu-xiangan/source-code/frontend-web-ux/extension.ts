@@ -1,3 +1,8 @@
+import { reserved } from "./land-cover";
+import { bridgeModel, crossings, lakeLevel, westPool } from "./waterways";
+import jingfeng from "./jingfeng.json";
+import { phaseTwo } from "./phase-two";
+import { baminGarden, gardenTrees, inGardenWater, onGardenPath } from "./bamin";
 import { trails } from "./hill";
 import { college } from "./college";
 import { siyuan } from "./siyuan";
@@ -7,6 +12,7 @@ import { golfRange } from "./golf";
 import { drape, nearCollegeRoad } from "./terrain";
 import { pondGeometry, inPond } from "./lakeside";
 import { elevation } from "./elevation";
+import { streets, onStreet, pathHeight } from "./streets";
 import roads from "./roads.json";
 import * as T from "three";
 import sites from "./sites.json";
@@ -25,13 +31,18 @@ export const districts = [
   ["信息学院", -1095, 186],
 ] as const;
 
-export function furongReturn(site:(typeof sites)[number]){
-  if(site.id!==383135 && site.id!==383136)return undefined;
-  const w=site.id===383135?13:19;
-  const angle=-.75;
-  return {...site,angle,w,d:10,
-    x:site.x+site.w/2-3+Math.cos(angle)*w/2,
-    z:site.z-Math.sin(angle)*w/2};
+export function furongReturn(site: (typeof sites)[number]) {
+  if (site.id !== 383135 && site.id !== 383136) return undefined;
+  const w = site.id === 383135 ? 13 : 19;
+  const angle = -0.75;
+  return {
+    ...site,
+    angle,
+    w,
+    d: 10,
+    x: site.x + site.w / 2 - 3 + (Math.cos(angle) * w) / 2,
+    z: site.z - (Math.sin(angle) * w) / 2,
+  };
 }
 
 // UVs represent bays and floors. Keep windows at a consistent human scale.
@@ -78,13 +89,21 @@ export function extendCampus(
     brick = makeFacade(true);
   const batches = new Map<string, { material: T.Material; parts: T.BufferGeometry[] }>();
   let pad: number | undefined;
-  let turn: {x:number;z:number;angle:number}|undefined;
+  let turn: { x: number; z: number; angle: number } | undefined;
   function put(g: T.BufferGeometry, color: string | T.Material, roof = false) {
-    if(turn)g.translate(-turn.x,0,-turn.z).rotateY(turn.angle).translate(turn.x,0,turn.z);
+    if (turn) g.translate(-turn.x, 0, -turn.z).rotateY(turn.angle).translate(turn.x, 0, turn.z);
     if (active?.angle)
       g.translate(-active.x, 0, -active.z).rotateY(active.angle).translate(active.x, 0, active.z);
     if (pad !== undefined) g.translate(0, pad, 0);
-    else drape(g);
+    else {
+      drape(g);
+      if (color === "d9d1bc" || color === "d8d3c7" || color === "d9c9b6") {
+        const p = g.attributes.position;
+        for (let i = 0; i < p.count; i++)
+          p.setY(i, Math.min(p.getY(i), pathHeight(p.getX(i), p.getZ(i), p.getY(i))));
+        g.computeVertexNormals();
+      }
+    }
     if (active && roof) inspect?.(active, g);
     const key = (roof ? "Building" : "Ground") + (typeof color === "string" ? color : color.uuid);
     if (!batches.has(key))
@@ -113,7 +132,7 @@ export function extendCampus(
         w,
         h,
         d,
-        pad === undefined ? Math.ceil(w / 5) : 1,
+        pad === undefined ? Math.ceil(w / (color === "d9d1bc" ? 1.5 : 5)) : 1,
         1,
         pad === undefined ? Math.ceil(d / 5) : 1,
       )
@@ -188,8 +207,8 @@ export function extendCampus(
     } else if (active?.kind === "hall") {
       const pitch = Math.atan2(3.3, d / 2 + 0.6);
       const slope = Math.hypot(3.3, d / 2 + 0.6);
-      const panels = Math.floor((w * (active.name.startsWith("芙蓉")?.74:.52)) / 3);
-      const panelY=h+3.9-2.1*Math.tan(pitch);
+      const panels = Math.floor((w * (active.name.startsWith("芙蓉") ? 0.74 : 0.52)) / 3);
+      const panelY = h + 3.9 - 2.1 * Math.tan(pitch);
       const glass = /南安|博学|映雪|芙蓉/.test(active.name);
       for (const sign of [-1, 1]) {
         const end = new T.BufferGeometry();
@@ -213,14 +232,14 @@ export function extendCampus(
           put(
             new T.BoxGeometry(3, 0.15, 3.6)
               .rotateX(sign * pitch)
-              .translate(px, panelY+.24, z + sign * 2.1),
+              .translate(px, panelY + 0.24, z + sign * 2.1),
             "f4efe6",
             true,
           );
           put(
             new T.BoxGeometry(2.78, 0.1, 3.32)
               .rotateX(sign * pitch)
-              .translate(px, panelY+.38, z + sign * 2.1),
+              .translate(px, panelY + 0.38, z + sign * 2.1),
             glass ? "7caac0" : "666572",
             true,
           );
@@ -238,7 +257,6 @@ export function extendCampus(
   }
 
   // West shore terrace joins the existing lake promenade to the faculty club.
-  box(-313, -98, 174, 94, -0.08, 0.56, "bfd593");
   box(-258, -97, 61, 58, 0.48, 0.12, "d1c4aa");
   box(-224, -98, 4, 94, 0.48, 0.12, "fbebbf");
   box(-313, -52, 174, 4, 0.48, 0.12, "fbebbf");
@@ -248,13 +266,112 @@ export function extendCampus(
     if (kind === "existing" || kind === "park") continue;
     active = site;
     pad = elevation(x, z);
+    if (id === 383107 || id === 383108) {
+      pad = elevation(471, -446);
+      for (const [name, cx, cz, b, width, depth, h, color, angle] of jingfeng as [
+        string,
+        number,
+        number,
+        number,
+        number,
+        number,
+        number,
+        string,
+        number,
+      ][]) {
+        if (["North", "East", "Dining"].includes(name) !== (id === 383108)) continue;
+        box(cx, cz, width, depth, b, h, color, true, angle);
+      }
+      continue;
+    }
     box(x, z, w + 4, d + 4, -0.08, 0.14, "d1c4aa");
+    if (id === 384285) {
+      box(x, z, 28, 16, 0, 1, "aaa8a2", true);
+      box(x, z, 27.6, 15.6, 1, 8, "faf7eb", true);
+      box(x, z, 28.4, 16.4, 9, 0.4, "faf7eb", true);
+      for (const [dx, dz, r, h] of [
+        [2, -1, 4, 11.5],
+        [-8, 3, 1.5, 11.2],
+      ]) {
+        put(
+          new T.CylinderGeometry(0.95 * r, 0.95 * r, h - 9.4, 48).translate(
+            x + dx,
+            (9.4 + h) / 2,
+            z + dz,
+          ),
+          "faf7eb",
+          true,
+        );
+        put(new T.SphereGeometry(r, 64, 32).translate(x + dx, h, z + dz), "c9c7c1", true);
+      }
+      for (let i = 0; i < 6; i++)
+        box(x + 2, z + 10.875 - i * 0.35, 8, 0.35, 0, (i + 1) / 6, "aaa8a2");
+      box(x + 2, z + 8.45, 8, 0.9, 0, 1, "aaa8a2");
+      put(
+        new T.BoxGeometry(8.06, 0.1, 1.7)
+          .rotateZ(-Math.atan(0.118))
+          .translate(x + 10, 0.5, z + 8.88),
+        "aaa8a2",
+      );
+      pad = undefined;
+      box(x + 14, z + 12, 4, 8, -0.05, 0.16, "d1c4aa");
+      box(x + 20, z + 15, 16, 3, -0.05, 0.16, "d1c4aa");
+      box(x + 27, z + 7, 3, 18, -0.05, 0.16, "d1c4aa");
+      continue;
+    }
+    // Preserve the campus's registered Blender studies and their window batches.
     if (id === 384269 || id === 384268 || id === -3) {
-      college(model, id === 384269 ? "Building5" : id === 384268 ? "Huang" : "Engineering", inspect);
+      college(
+        model,
+        id === 384269 ? "Building5" : id === 384268 ? "Huang" : "Engineering",
+        inspect,
+      );
       continue;
     }
     if (id === 383143) {
-      natatorium(x,z,(g,c)=>put(g,c,true));
+      natatorium(x, z, (g, c) => put(g, c, true));
+      // Keep the projecting canopy out of the walkable surface index.
+      const entrance = new T.Group();
+      entrance.name = "PoolEntranceCanopy";
+      entrance.position.set(x - 10, pad, z + 72);
+      const cover = new T.Mesh(
+        new T.BoxGeometry(17.4, 0.15, 3.56),
+        new T.MeshStandardMaterial({ color: 0x39474e }),
+      );
+      cover.position.y = 9.1;
+      entrance.add(cover);
+      if (typeof document !== "undefined") {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1024;
+        canvas.height = 128;
+        const ctx = canvas.getContext("2d")!;
+        ctx.font = "108px KaiTi, STKaiti, serif";
+        ctx.fillStyle = "#f6d598";
+        ctx.textAlign = "center";
+        [..."佘明培游泳馆"].forEach((ch, i) => ctx.fillText(ch, 92 + 168 * i, 104));
+        const map = new T.CanvasTexture(canvas);
+        map.colorSpace = T.SRGBColorSpace;
+        const sign = new T.Mesh(
+          new T.PlaneGeometry(13, 1.64),
+          new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
+        );
+        sign.position.set(0, 11.84, -1.91);
+        entrance.add(sign);
+      }
+      entrance.traverse((o) => {
+        o.userData.visualProxy = true;
+      });
+      model.add(entrance);
+      box(x - 10, z + 71.25, 20, 2.5, 0, 0.45, "cac3b7");
+      for (let i = 0; i < 2; i++)
+        box(x - 10, z + 72.75 + i * 0.5, 20, 0.5, 0, 0.3 - i * 0.15, "bdb6aa");
+      pad = undefined;
+      // Subdivide before draping so the forecourt follows the road grade.
+      for (let row = 0; row < 9; row++) {
+        const v = 73.5 + (row + 0.5) * 2;
+        box(x - 10, z + v, 23, 2, 0.025, 0.065, row % 3 === 0 ? "c3b3a0" : "d9cdb9");
+        for (const dx of [-9, -4, 4, 9]) box(x - 10 + dx, z + v, 0.38, 2, 0.09, 0.012, "ac9e91");
+      }
       continue;
     }
     if (id === 383144) {
@@ -403,23 +520,23 @@ export function extendCampus(
       );
       if (name.startsWith("映雪")) {
         // Recessed glazed stairs and paired balcony stacks on the six residential blocks.
-        for (const side of [-1,1]) {
-          const face=z+side*d/2;
-          for (let floor=1;floor<6;floor++) {
-            const y=floor*3.6;
-            for (const edge of [-1,1]) {
-              const u=x+edge*w*.235;
-              box(u,face+side*.68,w*.37,1.45,y,.21,"eee9df",true);
-              box(u,face+side*1.34,w*.37,.12,y+1.18,.1,"525f61",true);
-              for(let i=-6;i<=6;i++)
-                box(u+i*w*.029,face+side*1.34,.07,.08,y+.2,1,"657172",true);
+        for (const side of [-1, 1]) {
+          const face = z + (side * d) / 2;
+          for (let floor = 1; floor < 6; floor++) {
+            const y = floor * 3.6;
+            for (const edge of [-1, 1]) {
+              const u = x + edge * w * 0.235;
+              box(u, face + side * 0.68, w * 0.37, 1.45, y, 0.21, "eee9df", true);
+              box(u, face + side * 1.34, w * 0.37, 0.12, y + 1.18, 0.1, "525f61", true);
+              for (let i = -6; i <= 6; i++)
+                box(u + i * w * 0.029, face + side * 1.34, 0.07, 0.08, y + 0.2, 1, "657172", true);
             }
           }
-          box(x,face+side*.45,5,.98,3.5,18.5,"547786",true);
-          for(let i=1;i<=6;i++)
-            box(x,face+side*.98,5.2,.18,i*3.6,.23,"efe8d8",true);
-          for (const edge of [-1,1])
-            box(x+edge*2.5,face+side*.55,.4,1.2,0,22.2,"f0e9df",true);
+          box(x, face + side * 0.45, 5, 0.98, 3.5, 18.5, "547786", true);
+          for (let i = 1; i <= 6; i++)
+            box(x, face + side * 0.98, 5.2, 0.18, i * 3.6, 0.23, "efe8d8", true);
+          for (const edge of [-1, 1])
+            box(x + edge * 2.5, face + side * 0.55, 0.4, 1.2, 0, 22.2, "f0e9df", true);
         }
       }
       if (furong) {
@@ -460,10 +577,10 @@ export function extendCampus(
             }
           }
         } else if (name === "芙蓉3" || name === "芙蓉4") {
-          const bend=furongReturn(site)!;
-          turn=bend;
-          wing(bend.x,bend.z,bend.w,bend.d,7,true);
-          turn=undefined;
+          const bend = furongReturn(site)!;
+          turn = bend;
+          wing(bend.x, bend.z, bend.w, bend.d, 7, true);
+          turn = undefined;
         }
       }
       continue;
@@ -494,37 +611,52 @@ export function extendCampus(
   }
   active = undefined;
   pad = undefined;
-  function road(points: number[][], width = 11) {
-    for (let i = 1; i < points.length; i++) {
-      const [a, b] = points[i - 1],
-        [c, e] = points[i],
-        len = Math.hypot(c - a, e - b),
-        angle = Math.atan2(c - a, e - b);
-      const x = (a + c) / 2,
-        z = (b + e) / 2;
-      box(x, z, width + 4, len + 3, -0.08, 0.23, "d8d3c7", false, angle);
-      box(x, z, width, len + 1, 0.15, 0.07, "737978", false, angle);
-      for (let t = 5; t < len; t += 10)
-        box(
-          a + ((c - a) * t) / len,
-          b + ((e - b) * t) / len,
-          0.16,
-          4,
-          0.22,
-          0.035,
-          "fff9db",
-          false,
-          angle,
-        );
-    }
-  }
+  streets(model, true);
+  // Short pedestrian links to the track and upper courts.
+  for (const [x, z, w, d] of [
+    [-990, -350, 13, 5],
+    [-874, -350, 16, 8],
+    [-874, -471, 13, 4],
+    [-933, -252, 5, 15],
+  ])
+    box(x, z, w, d, -0.08, 0.22, "d8d3c7");
 
-  for (const { points, width } of roads) road(points, width);
-  box(0,-480,15,25,-0.08,0.23,"d8d3c7");
-  box(-142,-484,29,33,-0.08,0.23,"d8d3c7");
-  for (const v of [-598.6,-541.4])
-    box(-60,v,22,16,-0.08,0.23,"d8d3c7");
-  box(-55,-535,6,136,-0.08,0.25,"d8d3c7");
+  box(-142, -484, 29, 33, -0.08, 0.23, "d8d3c7");
+  for (const v of [-598.6, -541.4]) box(-60, v, 22, 16, -0.08, 0.23, "d8d3c7");
+  box(-55, -535, 6, 136, -0.08, 0.25, "d8d3c7");
+  // Forecourt runs diagonally from Furong to the north side of Jingfeng.
+  forecourt(478, -531, 10, 57, -Math.PI / 4);
+  function forecourt(x: number, z: number, w: number, d: number, angle = 0) {
+    put(
+      new T.PlaneGeometry(w, d, Math.ceil(w), Math.ceil(d))
+        .rotateX(-Math.PI / 2)
+        .rotateY(angle)
+        .translate(x, 0.105, z),
+      "d5c7ae",
+    );
+  }
+  forecourt(445, -478, 6, 46, -Math.PI / 4);
+  forecourt(483, -521, 23, 26);
+  forecourt(492, -515, 6, 2);
+  forecourt(464, -510, 15, 6);
+  const plaza = new T.PlaneGeometry(1, 1, 22, 24).rotateX(-Math.PI / 2);
+  const vertices = plaza.attributes.position;
+  for (let i = 0; i < vertices.count; i++) {
+    const u = vertices.getX(i) + 0.5,
+      v = vertices.getZ(i) + 0.5;
+    const left = 461 - 14 * v;
+    vertices.setXYZ(i, left + (489 - left) * u, 0.095, -508 + 45 * v);
+  }
+  put(plaza, "d5c7ae");
+  // Red joint bands across the square; leave the colonnade unobstructed.
+  for (let i = 0; i <= 5; i++) {
+    box(462 + i * 5, -495, 0.36, 25, 0.108, 0.018, "ac7264");
+    box(474.5, -507.5 + i * 5, 25, 0.36, 0.108, 0.018, "ac7264");
+  }
+  box(493, -502, 8, 27, -0.08, 0.18, "d5c7ae");
+  box(523, -549, 56, 18, -0.09, 0.22, "d9c9b6");
+  box(481, -429, 46, 13, -0.09, 0.22, "d9c9b6");
+  box(477, -417, 5, 20, -0.09, 0.22, "d9c9b6");
   golfRange(model);
   for (const site of sites.filter((t) => t.kind === "hall")) {
     const { x, z, w, d } = site;
@@ -545,71 +677,31 @@ export function extendCampus(
         angle,
       );
   }
-  for (const [x, z, w, d, color] of [
-    [-899, -471, 48, 53, "47897c"],
-  ] as const)
-    box(x, z, w, d, -0.08, 0.2, color);
-  function trackBand(inner: number, outer: number, color: string) {
-    for (const side of [-1, 1]) {
-      box(-933 + (side * (inner + outer)) / 2, -349, outer - inner, 82, -0.08, 0.24, color);
-      put(
-        new T.RingGeometry(inner, outer, 96, 1, side < 0 ? 0 : Math.PI, Math.PI)
-          .rotateX(-Math.PI / 2)
-          .translate(-933, 0.16, -349 + side * 41),
-        color,
-      );
-    }
+  pad = elevation(-933, -349);
+  box(-933, -349, 104, 182, -0.25, 0.32, "398662");
+  // Raised tree belt between the dormitory lane and the track.
+  for (let z = -439; z < -259; z += 2) {
+    if (Math.abs(z + 350) < 5) continue;
+    const rise = elevation(-874, z) - pad;
+    box(-880.6, z, 0.8, 2, -0.2, rise + 0.2, "a69b89");
+    box(-880.6, z, 1, 2, rise, 0.14, "ded6c4");
+    box(-877.2, z, 6, 2, -0.2, rise + 0.18, "627f44");
   }
-  for (let i = 0; i <= 8; i++) {
-    const r = 49 - i * 1.18;
-    trackBand(r - 0.15, r, "fff9db");
-    if (i < 8) trackBand(r - 1.18, r - 0.15, "b95f47");
-  }
-  trackBand(0, 39.41, "6caa66");
-  for (let i = 0; i < 10; i++)
-    box(-933, -398.5 + 11 * i, 66, 11, 0.16, 0.05, i % 2 ? "70a860" : "689f59");
-  function circle(x: number, z: number, r: number, y: number) {
-    put(new T.RingGeometry(r - 0.14, r, 48).rotateX(-Math.PI / 2).translate(x, y, z), "fff9db");
-  }
-  circle(-933, -349, 9.15, 0.235);
-  for (const sign of [-1, 1]) {
-    const end = -349 + sign * 55;
-    for (const side of [-1, 1]) {
-      box(-933 + side * 20, end - sign * 8, 0.18, 16, 0.22, 0.04, "fff9db");
-      box(-933 + side * 3.65, end, 0.17, 0.17, 0.21, 2.44, "f7f5ed");
-    }
-    box(-933, end - sign * 16, 40, 0.18, 0.22, 0.04, "fff9db");
-    box(-933, end, 7.46, 0.17, 2.65, 0.17, "f7f5ed");
-  }
-  for (const x of [-909, -889]) {
-    box(x, -471, 15, 28, 0.12, 0.04, "b56a54");
-    circle(x, -471, 1.8, 0.19);
-    for (const z of [-485, -471, -457]) box(x, z, 15, 0.12, 0.16, 0.02, "fff9db");
-    for (const side of [-1, 1]) {
-      box(x + 7.5 * side, -471, 0.12, 28, 0.16, 0.02, "fff9db");
-      box(x, -471 + side * 15, 0.15, 0.15, 0.12, 3.3, "35574d");
-      box(x, -471 + side * 14, 1.8, 0.14, 2.9, 1.05, "f7f5ed");
-      put(
-        new T.TorusGeometry(0.23, 0.025, 6, 24)
-          .rotateX(Math.PI / 2)
-          .translate(x, 3.05, -471 + side * 13.67),
-        "d85b25",
-      );
-    }
-  }
-  for (const z of [-404, -349, -294]) box(-933, z, 67, 0.25, 0.22, 0.04, "fff9db");
-  for (const x of [-966, -900]) box(x, -349, 0.25, 110, 0.22, 0.04, "fff9db");
-  pad = elevation(102, -581);
-  put(pondGeometry().translate(0, 0.055, 0), "51baba");
+  phaseTwo(model);
+  for (const b of crossings.slice(2)) bridgeModel(model, b);
+  pad = lakeLevel - 0.055;
+  if (!model.getObjectByName("XA03_Lake")?.userData.connected)
+    put(pondGeometry().translate(0, 0.055, 0), "51baba");
   pad = undefined;
-  for (const [x, z, w, d] of [
-    [-24, -922, 52, 176],
-    [10, -1110, 36, 118],
-
-    [-392, -932, 30, 49],
-  ]) {
-    put(new T.CylinderGeometry(1, 1, 0.13, 48).scale(w, 1, d).translate(x, -0.01, z), "51baba");
-  }
+  pad = 20.1;
+  put(
+    new T.ShapeGeometry(new T.Shape(westPool.map(([x, z]) => new T.Vector2(x, -z)))).rotateX(
+      -Math.PI / 2,
+    ),
+    "51baba",
+  );
+  pad = undefined;
+  baminGarden(model);
   for (const [key, { material, parts }] of batches) {
     const mesh = new T.Mesh(mergeGeometries(parts), material);
     mesh.name = key;
@@ -626,7 +718,18 @@ export function plantCampus(scene: T.Scene) {
   let seed = 377508;
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const trees: number[][] = [];
-  function tree(x: number, z: number) {
+  function tree(x: number, z: number, heightOverride?: number) {
+    if (reserved(x, z)) return;
+    if (
+      (Math.abs(z + 350) < 5 && x > -1005 && x < -850) ||
+      (Math.abs(z + 471) < 4 && x > -884 && x < -855) ||
+      (Math.abs(x + 933) < 4 && z > -265 && z < -235)
+    )
+      return;
+    if (x > -987 && x < -874 && z > -507 && z < -257) return;
+    if (x > 410 && x < 561 && z > -559 && z < -417) return;
+    if (x > -178 && x < -130 && z > -1116 && z < -1080) return;
+    if (!heightOverride && x > -155 && x < 162 && z < -705 && z > -1238) return;
     if (x > -355 && z > -435 && x < 780 && z < 435) return;
     if (x > 350 && x < 438 && z > -546 && z < -463) return;
     if (
@@ -637,27 +740,36 @@ export function plantCampus(scene: T.Scene) {
     )
       return;
     if (
-      (x + 24) ** 2 / 52 ** 2 + (z + 922) ** 2 / 176 ** 2 < 1.2 ||
-      (x - 10) ** 2 / 36 ** 2 + (z + 1110) ** 2 / 118 ** 2 < 1.2 ||
+      (x > 128 && x < 236 && z > -533 && z < -470) ||
+      (x > 114 && x < 168 && z > -690 && z < -627) ||
+      (z < -465 &&
+        z > -900 &&
+        x > -105 &&
+        x < 260 &&
+        [
+          [10, 0],
+          [-10, 0],
+          [0, 10],
+          [0, -10],
+          [7, 7],
+          [7, -7],
+          [-7, 7],
+          [-7, -7],
+        ].some(([a, b]) => inPond(x + a, z + b) || inGardenWater(x + a, z + b))) ||
+      inGardenWater(x, z) ||
+      (z < -665 && onGardenPath(x, z, 2)) ||
       inPond(x, z) ||
       (x + 392) ** 2 / 30 ** 2 + (z + 932) ** 2 / 49 ** 2 < 1.2
     )
       return;
-    for (const { points, width } of roads)
-      for (let i = 1; i < points.length; i++) {
-        const [a, b] = points[i - 1],
-          [c, e] = points[i],
-          u = c - a,
-          v = e - b;
-        const t = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v)));
-        if (Math.hypot(x - a - u * t, z - b - v * t) < width / 2 + 2.4) return;
-      }
+    if (onStreet(x, z, 0.4)) return;
     const wooded = x < -814 && x > -1140 && z > -74 && z < 445;
     if (wooded && trails.some((path) => path.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 18)))
       return;
-    const height = (wooded ? 7 : 5) + random() * 6;
+    const height = heightOverride ?? (wooded ? 7 : 5) + random() * 6;
     const sportsWalk =
-      (z > -504 && z < -462 && (Math.abs(x) < 10 || Math.abs(x + 142) < 17)) ||
+      (z >= -462 && z < -455 && Math.abs(x + 10) < 6) ||
+      (z > -504 && z < -462 && (Math.abs(x + 10) < 15 || Math.abs(x + 142) < 17)) ||
       (x > -61 && x < -49 && z > -607 && z < -463) ||
       (x > -74 && x < -46 && (Math.abs(z + 598.6) < 10 || Math.abs(z + 541.4) < 10));
     if (!sportsWalk && !nearCollegeRoad(x, z)) trees.push([x, z, height]);
@@ -694,6 +806,49 @@ export function plantCampus(scene: T.Scene) {
     tree(185 + random() * 254, -704 + random() * 226);
     tree(-236 + random() * 190, -651 + random() * 165);
   }
+  for (const [x, z] of [
+    [433, -497],
+    [438, -505],
+    [444, -512],
+    [451, -519],
+    [458, -526],
+    [465, -533],
+    [472, -540],
+    [478, -547],
+    [516, -427],
+    [525, -431],
+    [537, -438],
+    [549, -443],
+    [519, -451],
+    [534, -459],
+  ]) {
+    if (x > 500 || z < -524) trees.push([x, z, 5.6]);
+  }
+  for (const x of [-24, 4]) for (const z of [-485, -478]) trees.push([x, z, 5.4]);
+  // Phase two: leave the two cross-track gates and the south path clear.
+  for (let z = -431; z <= -265; z += 5) {
+    if (Math.abs(z + 350) > 7) {
+      trees.push([-986.4, z, 5.8 + 0.8 * Math.sin(z)]);
+      trees.push([-877.3, z, 6.6 + 0.7 * Math.cos(z), elevation(-874, z)]);
+    }
+  }
+  for (let x = -980; x <= -885; x += 5) {
+    if (Math.abs(x + 933) > 5) trees.push([x, -256, 5.6 + 0.6 * Math.sin(x)]);
+  }
+  for (const [x, z] of [
+    [-933, -464],
+    [-935, -458],
+    [-940, -454],
+    [-944, -449],
+    [-948, -451],
+    [-954, -452],
+    [-915, -479],
+    [-919, -485],
+    [-902, -497],
+    [-908, -495],
+  ])
+    trees.push([x, z, 6.2 + 0.8 * Math.sin(z)]);
+  for (const [x, z, h] of gardenTrees()) tree(x, z, h);
   const trunks = new T.InstancedMesh(
     new T.CylinderGeometry(0.13, 0.28, 1, 6),
     new T.MeshStandardMaterial({ color: 0x76533a }),
@@ -705,8 +860,8 @@ export function plantCampus(scene: T.Scene) {
     trees.length * 3,
   );
   const obj = new T.Object3D();
-  trees.forEach(([x, z, h], i) => {
-    const ground = elevation(x, z);
+  trees.forEach(([x, z, h, base], i) => {
+    const ground = base ?? elevation(x, z);
     obj.position.set(x, ground + h * 0.32 - 0.1, z);
     obj.scale.set(1, h * 0.65, 1);
     obj.rotation.set(0, 0, 0);
@@ -719,14 +874,22 @@ export function plantCampus(scene: T.Scene) {
         z + Math.cos(j * 2.1) * h * 0.17,
       );
       obj.rotation.y = random() * 6;
-      obj.scale.set(h * 0.23, h * 0.27, h * 0.23);
+      const garden = z < -700 && x > -158 && x < 164;
+      const size = garden ? 0.36 : 0.23;
+      obj.scale.set(h * size, h * 0.27, h * size);
       obj.updateMatrix();
       crowns.setMatrixAt(i * 3 + j, obj.matrix);
       crowns.setColorAt(
         i * 3 + j,
-        new T.Color().setHSL(0.22 + random() * 0.13, 0.35 + random() * 0.2, 0.16 + random() * 0.14),
+        new T.Color().setHSL(
+          0.22 + random() * 0.13,
+          0.35 + random() * 0.2,
+          (garden ? 0.075 : 0.16) + random() * 0.14,
+        ),
       );
     }
   });
+  trunks.name = "CampusBark";
+  trunks.castShadow = crowns.castShadow = true;
   scene.add(trunks, crowns);
 }
