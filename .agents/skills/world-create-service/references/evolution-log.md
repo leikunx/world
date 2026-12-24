@@ -46,3 +46,5 @@ Read this when updating the skill. Keep reproducible methods here and device det
 2026-12-24 用户指定 world-xmu 为默认参考。依据 e104720 的 entry-client.tsx、home/index.tsx、campus/main.ts 和 vite.config.ts，记录三种游戏视图与验收要求。仅适用世界服务创建与改造。入口变更时重新核对，参考失效时回退至 campus.md。
 
 2026-12-24 用户确认方案 C。厦大使用 Three.js 0.187.0，江大独立渲染造成能力分化。统一引擎、双服务回归和渐进提取适用于 3D 世界。仅经架构决策变更后撤回。
+
+2026-12-24 用户确认共用引擎并允许 UI 定制。依据两校共享角色及分级实现，补充跨世界验收规则。架构约定变更时复核。

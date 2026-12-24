@@ -76,6 +76,10 @@ Reproduce one issue at a time and record the effect of each change. Keep one han
 
 Retest the parts affected by the change and their shared dependencies. Before release, run `bun run build:dev` on the workstation. Keep checkout, dependency installation, builds, and compression off the Azure VM. Stay within the current release authorization.
 
+## 一个游戏引擎，多个真实世界
+
+默认继承厦大漫游、白模和沙盘的 UI 和交互。允许各世界自定义 UI。共享逻辑按功能渐进提取，保留可回退版本。
+
 ## Evolution contract
 
 Keep task results in local goal records. Separate proposals from verified findings. Update this skill only when a later test confirms a benefit or a stable safety or operating constraint. Record the reason, change, evidence, scope, and when to revert in the [maintenance log](references/evolution-log.md). Verify new guidance again before relying on it. This skill grants no extra permissions.
