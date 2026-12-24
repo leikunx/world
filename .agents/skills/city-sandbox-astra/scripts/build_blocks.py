@@ -76,12 +76,12 @@ def main(argv):
     if hasattr(prefs, "file_preview_type"):
         prefs.file_preview_type = "NONE"
     scene = bpy.context.scene
-    scene.name = "01 · 米制建筑白模"
+    scene.name = "01 · Building Whitebox in Meters"
     scene.unit_settings.system = "METRIC"
     scene.unit_settings.scale_length = 1
     scene["axis"] = "X east / Y north / Z up"
     scene["source_meta"] = json.dumps(data.get("meta",{}), ensure_ascii=False)
-    layer = bpy.data.collections.new("建筑白模")
+    layer = bpy.data.collections.new("Building Whitebox")
     scene.collection.children.link(layer)
     counts = Counter()
     for seq, rec in enumerate(rows):

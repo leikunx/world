@@ -1,75 +1,75 @@
-# 城市沙盘 · City Sandbox Astra
+# City Sandbox Astra
 
-用一句话指定地点，交给 AI 规划航线、核对地理资料，再用 Blender 制作可编辑的城市沙盘和穿越机影片。
+Name a place and let the assistant plan a route, check geographic evidence, and build an editable city scene and first-person drone film in Blender.
 
-> **必须使用 GPT-6.3Astra。** 请在使用端手动选择模型。此要求仅作提示，Skill 不检测或切换模型，也不会阻止执行。
+> **Use GPT-6.3Astra.** Select the model in your client. This reminder does not check or change the model, and it does not block the work.
 
-这是独立发布的 `city-sandbox-astra`，版本 **1.3.0**。安装本仓库即可使用，无需安装其他城市沙盘 Skill，也无需选择分支。原有的 `$city-sandbox-astra` 指令仍然可用。
+This is the standalone `city-sandbox-astra` skill, version **1.3.0**. You can use it on its own, with no extra city skills or branch selection. The command is still `$city-sandbox-astra`. This English edition translates the guides and Blender labels and retains support for local map data.
 
-## 一句话安装
+## Ask an assistant to install it
 
-把这句话发给能操作项目文件的 AI。
-
-```text
-帮我把 https://github.com/Kyrie11123/city-sandbox-astra 这个 Skill 装到当前项目，装好后给我一个可以直接复制的上海陆家嘴示例。
-```
-
-## 装好后，试试上海陆家嘴
+Send this to an assistant that can edit your project files.
 
 ```text
-用 $city-sandbox-astra 帮我做一条上海陆家嘴的白天穿越机视频，15 秒，2K 30 帧。地标和路线你来选，开场就冲进楼群，地标出场时配上专属图标和艺术字名称，最后停在最震撼的全景。
+Install the skill from https://github.com/Kyrie11123/city-sandbox-astra in this project. Then give me a ready-to-copy example for Lujiazui in Shanghai.
 ```
 
-想拍别的地方，把「上海陆家嘴」换成「深圳大学城」或「广州珠江新城」即可。只想做模型，可以直接说「用 $city-sandbox-astra 制作深圳大学城的高精度沙盘，交付可编辑的 Blender 工程，先不拍视频。」
+## Try a flight through Lujiazui
 
-已从旧版安装过同名 Skill 的用户只需更新原目录。请先保留自己的修改，避免安装两份同名 Skill。
+```text
+Use $city-sandbox-astra to make a 15-second daytime FPV flight through Lujiazui in Shanghai at 2K and 30 fps. Choose the landmarks and route. Fly straight into the towers. Give each landmark its own icon and styled name as it appears. End on the strongest wide view.
+```
+
+Replace “Lujiazui in Shanghai” with “Shenzhen University Town” or “Zhujiang New Town in Guangzhou” to change locations. For a model alone, try “Use $city-sandbox-astra to build a detailed model of Shenzhen University Town. Deliver an editable Blender project and skip the video for now.”
+
+If you already have an older version, save your edits and update the existing directory. Avoid installing two skills with the same name.
 
 <details>
-<summary>手动安装、Git 命令和检查方法</summary>
+<summary>Manual installation and checks</summary>
 
-[下载独立版 ZIP](https://github.com/Kyrie11123/city-sandbox-astra/archive/refs/heads/main.zip)，解压后将包含 `SKILL.md` 的文件夹改名为 `city-sandbox-astra`，放到当前项目的 `.agents/skills/` 下。也可以直接在项目根目录执行以下命令。
+[Download the standalone ZIP](https://github.com/Kyrie11123/city-sandbox-astra/archive/refs/heads/main.zip). Extract it, name the folder containing `SKILL.md` `city-sandbox-astra`, and place it in your project's `.agents/skills/` directory. You can also run this command from the project root.
 
 ```sh
 git clone --depth 1 https://github.com/Kyrie11123/city-sandbox-astra.git .agents/skills/city-sandbox-astra
 ```
 
-安装成功后应能直接打开 `.agents/skills/city-sandbox-astra/SKILL.md`。核对 `agents/openai.yaml`、`references/` 和 `scripts/` 是否齐全。负责安装的 AI 请按[首次使用说明](SKILL.md#安装后和第一次使用)展示模型提示、上海示例和换地名的方法。手动安装后如未自动显示示例，可在项目中重新打开会话，输入 `$city-sandbox-astra`。查看示例不会启动渲染。
+Open `.agents/skills/city-sandbox-astra/SKILL.md` and check that `agents/openai.yaml`, `references/`, and `scripts/` are present. An assistant handling installation should follow the [first use guide](SKILL.md#first-use) to show the model reminder, Shanghai example, and location tip. If the example does not appear after a manual installation, open a new session in the project and enter `$city-sandbox-astra`. Viewing the example does not start a render.
 
 </details>
 
 <details>
-<summary>想自己指定航线时，可参考上海详细版</summary>
+<summary>A detailed Shanghai brief with a specific flight path</summary>
 
 ```text
-请使用 $city-sandbox-astra，以全域高精度模式重建上海陆家嘴核心区约 1 平方公里，交付可编辑的 Blender 工程和 15 秒白天穿越机视频。原生 2560×1440、30 帧每秒，连续飞行，不插帧。
+Use $city-sandbox-astra to rebuild about one square kilometer of central Lujiazui in Shanghai at high detail throughout. Deliver an editable Blender project and a 15-second daytime FPV film. Render a continuous flight at native 2560×1440 and 30 fps without frame interpolation.
 
-从江面入场，掠过东方明珠，俯冲到明珠环和世纪大道，再沿金茂大厦、环球金融中心与上海中心爬升。比选收尾机位，最后一秒放缓，让四座地标和黄浦江尽量同时可读。地标出场时用对应建筑轮廓做图标，配合清晰的艺术字名称，留出冠部、开口和视线。
+Start over the river, skim past the Oriental Pearl Tower, dive toward the Pearl Ring and Century Avenue, then climb past Jin Mao Tower, Shanghai World Financial Center, and Shanghai Tower. Compare ending views. Slow down in the final second so the viewer can see all four landmarks and the Huangpu River together if possible. Introduce each landmark with an icon based on its silhouette and a clear, styled label. Keep crowns, openings, and sightlines clear.
 
-先核查地图、楼高与实景，单独确认公园设施、篷顶、历史建筑和桥面。地标逐栋建模，普通楼依据用途和面宽做入口、转角、窗格及楼顶设备，树木区分树形和枝叶层次。检查航线外的背面与街面。只用有权使用的资料，保留推定记录，不生成贴图。
+Check maps, heights, and photos first. Check park structures, canopies, historic buildings, and bridge decks separately. Model each landmark individually. Use the function and frontage of ordinary buildings to choose entrances, corners, windows, and rooftop equipment. Vary tree shapes and layers of branches and leaves. Check rear facades and streets beyond the flight path. Use only permitted materials, record estimates, and do not generate textures.
 
-先用交付分辨率试拍最难的连续段，自行修正行人滑步、车船运动、树冠或桥面闪烁、遮挡与文字冲突，再完成全片。保留逐帧续渲清单，分别报告技术检查、画面判断和仍未验证的地方。默认本机执行。
+Test the hardest continuous stretch at delivery resolution first. Fix sliding feet, vehicle and boat motion, flickering trees or bridges, blocked views, and overlapping labels before rendering the full film. Keep a per-frame recovery list. Report technical checks, visual judgments, and untested areas separately. Work locally by default.
 ```
 
 </details>
 
-## 需要什么环境
+## Requirements
 
-仓库包含制作流程、5 篇专题指南和 7 个辅助脚本。各城市的地图、照片、三维工程、音乐和成片需要按项目另行准备。
+This package includes the workflow, five guides, and seven helper scripts. Supply maps, photos, 3D projects, music, and finished media for each project separately.
 
-- 能读写项目文件、运行脚本和调用 Blender 的 Agent。可直接用 Blender 后台模式，已配置 Blender MCP 时也能操作当前场景。
-- 白模工具使用外部 Python，准备 Shapely 2.1+ 和 GEOS 3.10+。PNG 完整性检查用 Pillow。带 `bpy` 的脚本使用 Blender 内置 Python。具体命令与文件格式见下表。
-- 出片建议准备 FFmpeg 和 FFprobe。高分辨率序列需预留磁盘空间。先以本机试渲计时估算，不预设云端权限、显卡型号和渲染速度。
+- Use an agent that can read and write project files, run scripts, and call Blender. Run Blender in the background or use a configured Blender MCP connection for the open scene.
+- Use an external Python environment with Shapely 2.1+ and GEOS 3.10+ to prepare building footprints. Install Pillow to check PNG files. Run scripts that import `bpy` in Blender's Python. Follow the guides below for commands and formats.
+- FFmpeg and FFprobe are useful for delivery. Reserve disk space for high-resolution frames. Time a short local render first. Check the actual GPU, speed, and any cloud permissions.
 
-## 工作顺序
+## Workflow
 
-| 环节 | 该看什么 | 工具与说明 |
+| Stage | What to check | Tools and guidance |
 | --- | --- | --- |
-| 地理与用途 | 轮廓和地坪是否对齐，篷顶是否被当成高楼 | [地理准备](references/geodata.md) · [用途筛查](scripts/context_audit.py) |
-| 白模 | 高度来源、内院、部件和重复体量 | [整理](scripts/prepare_blocks.py) · [构建](scripts/build_blocks.py) |
-| 深化 | 地标、周边楼群、绿化与桥路是否在多个角度成立 | [建模准则](references/modeling.md) · [镜头检查](scripts/shot_budget.py) |
-| 动态 | 人有没有迈步、船有没有向前航行、动作跟环境能否对上 | [首版试拍](references/first-pass.md) · [动作核查](scripts/motion_audit.py) |
-| 交付 | 工程能否重开、无损帧能否续渲、压缩后是否稳定 | [出片与续渲](references/film.md) · [工程检查](scripts/scene_audit.py) · [逐帧核验](scripts/frame_audit.py) |
+| Geography and use | Check footprint and ground alignment. Look for canopies mistaken for towers. | [Map preparation](references/geodata.md) · [Use review](scripts/context_audit.py) |
+| Whitebox | Check height sources, courtyards, parts, and duplicate volumes. | [Prepare](scripts/prepare_blocks.py) · [Build](scripts/build_blocks.py) |
+| Detail | Inspect landmarks, nearby buildings, plants, bridges, and roads from several angles. | [Modeling](references/modeling.md) · [Shot review](scripts/shot_budget.py) |
+| Motion | Watch people step and boats move. Check contact with their surroundings. | [First review](references/first-pass.md) · [Motion audit](scripts/motion_audit.py) |
+| Delivery | Reopen the project, resume lossless frames, and check the compressed film for instability. | [Film and recovery](references/film.md) · [Scene audit](scripts/scene_audit.py) · [Frame audit](scripts/frame_audit.py) |
 
-[Skill 入口](SKILL.md) · [跨城市复用经验](references/nanshan.md) · [MIT 许可](LICENSE)
+[Skill instructions](SKILL.md) · [Lessons for other cities](references/nanshan.md) · [MIT license](LICENSE)
 
-本项目沿用[原始公开版本](https://github.com/Kyrie11123/city-sandbox/tree/c50071eceab1b66a535d50060540f9d92f5c7515)的 MIT 许可。外部数据、建筑实景、字体、音乐等应分别核对使用许可和署名要求。
+This project keeps the MIT license from the [original public release](https://github.com/Kyrie11123/city-sandbox/tree/c50071eceab1b66a535d50060540f9d92f5c7515). Check permissions and credit requirements separately for external data, building photos, fonts, music, and other assets.

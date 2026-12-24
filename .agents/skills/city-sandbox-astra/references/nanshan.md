@@ -1,20 +1,20 @@
-# 南山经验与迁移边界
+# Lessons from Nanshan
 
-这是方法复盘，使用本工作流无需获取旧工程。示例带来的经验是建立一条可核查的制作链路。案例原始资产、工作目录、工时和脚本不随包发布。
+Use these methods to make each stage of production easy to verify. You can follow this workflow without the old project. The original assets, working directory, production hours, and project scripts are outside this package.
 
-## 怎样重建
+## Rebuild the scene
 
-- 先确定城市位置、边界和坐标基准。开放街图、地形、楼高与公开实景可以互相补足。建筑轮廓、地面高度、檐口和外立面证据分别建档。低分辨率卫星影像适合判断地表与绿量，窗型与冠部靠建筑实景和可靠图纸。
-- 保留来源编号，先白模复核航线、岸线、桥隧和楼群，再以原地块锚点换入逐栋设计的地标。用同一城市底板支撑多条航线，不把场景切成仅供一台相机观看的布景。普通建筑也按用途、形体、面宽、朝向和近看程度细化，保留进深与地面关系。
-- 从风险镜头开始。海湾开场先解决天际线重叠。贴桥与穿树先看连续帧，再查薄面、阴影与细枝覆盖。切换景点时借遮挡或方向连续的运动，结尾也要检查实际输出。将光影秀与日景分开，避免日间随机亮窗。
-- 质量检查分成原生工程、可见观感、压缩成片三部分。新进程重开检依赖，固定随机种子并记录版本。渲染先留无损帧，逐帧核对后续渲。换机器、图形后端或软件版本先重放同帧。复现性结论注明测试设备、样本和差异，视觉评价单列。
+- Fix the location, boundaries, and coordinate system first. Combine OpenStreetMap, terrain, height data, and published photographs. Track building outlines, ground heights, eaves, and facades separately. Use low-resolution satellite images for ground cover and vegetation. Use photos and reliable drawings for window types and roof shapes.
+- Keep source IDs. Check routes, shores, bridges, tunnels, and building groups in a whitebox. Replace placeholders with individually designed landmarks at the original parcel anchors. Use one city model for several routes and inspect it from different cameras. Give ordinary buildings depth and ground contact. Add detail based on use, shape, frontage, orientation, and viewing distance.
+- Test risky shots first. At a bay opening, resolve overlapping silhouettes. For passes near bridges and trees, watch consecutive frames, then inspect thin surfaces, shadows, and fine branches. Connect locations with a brief obstruction or a move in the same direction. Check the ending in the actual output. Separate light shows from daylight scenes so random windows stay dark during the day.
+- Review the source project, visual quality, and encoded film separately. Reopen the scene in a fresh process to check dependencies. Fix random seeds and record versions. Save lossless frames and verify them individually before resuming. After changing hardware, graphics backend, or software version, render the same frame first. Report repeatability with the tested devices, samples, and differences. Give visual judgments separately.
 
-## 新城迁移练习
+## Apply the lessons to another city
 
-1. 城市高楼群可选有塔冠、开口和退台的三个不同剪影，做贴楼与反向构图。连廊、绿化、车道和普通楼需要同时放进短段检验。
-2. 历史街区、河港或近景人物要另做试验。近处船夫仅随船移动、没有发力和回桨，或者岸边行人没有步态，均要返工。看[首版试拍](first-pass.md)中的具体检查方法。
-3. 若机器预算有限，优先缩短试验范围并保留目标尺寸和动作质量。记录哪些地标逐栋考证、哪些普通楼按类型推定、哪些视角没有验证。保留用户委托的地理覆盖和交付规格。
+1. For a skyline, choose three different profiles with distinctive crowns, openings, or setbacks. Try close passes and reverse angles. Include walkways, greenery, lanes, and ordinary buildings in the same short trial.
+2. Test historic districts, ports, and close views of people separately. Rework a boatman who moves with the boat but never drives or recovers the oar. Fix pedestrians who slide along the bank without walking. See the [first review guide](first-pass.md).
+3. If compute time is tight, shorten the trial while keeping the target size and motion quality. Record which landmarks you verified individually, which ordinary buildings you inferred by type, and which views remain untested. Keep the requested geographic coverage and delivery specifications.
 
-## 常用入口
+## Related guides
 
-[准备真实地理数据](geodata.md) · [深化街区与环境](modeling.md) · [拍摄、续渲和压缩复核](film.md)
+[Prepare geographic data](geodata.md) · [Detail the district and surroundings](modeling.md) · [Film, resume renders, and check compression](film.md)

@@ -1,39 +1,39 @@
-# 从全区底板到近景
+# From a district map to a close-up
 
-按[首版试拍与模型感排查](first-pass.md)选择实拍对照角度、检查距离和动作证据。按画面实际可辨别的细节决定优先级。
+Use the [first review guide](first-pass.md) to choose matching photos, viewing distances, and motion checks. Give priority to details the viewer can see in the finished image.
 
-## 先定义哪里必须经得起靠近
+## Decide where close inspection matters
 
-用目标分辨率与最终焦距选出代表镜头。若交付可自由观察的模型，在区域图上叠加滨水、山脊、干道、住宅、商业、城中村、工业与背街的检查点。每类留至少一处非地标压力样区。对用户指定的全区近看要求，按地块登记未覆盖范围并继续补做，不能只在镜头正面做立面。大场景按地块建立可编辑分库，可用实例或分块加载。
+Choose representative shots at the final resolution and focal length. For a freely viewable model, mark inspection points along water, ridges, main roads, residential and commercial areas, urban villages, industrial sites, and back streets. Include at least one demanding location without a landmark in each category. If the whole area must support close inspection, track missing coverage by parcel and keep filling it in. Model every visible side. Split large scenes into editable libraries by parcel and use instances or load sections as needed.
 
-先在白模中排摄影机，拍相机起点、最近帧、转身背面、镜头出口。镜头排序可用 [shot_budget.py](../scripts/shot_budget.py)。输入是与摄影机完全同坐标的 `blocks.json`，并在已布置真实机位的 .blend 上运行。
+Plan cameras in the whitebox first. Render the starting point, closest frame, a turn showing the back, and the exit. Use [shot_budget.py](../scripts/shot_budget.py) to prioritize work. Run it on a `.blend` with the actual cameras. Supply a `blocks.json` in exactly the same coordinates. Set `$B` to Blender and `$S` to the scripts folder. Replace `District` with the scene name.
 
 ```powershell
-& $B --background --factory-startup --disable-autoexec "layout.blend" --python-exit-code 1 -P "$S/shot_budget.py" -- blocks.json priority.json --scene "城区" --range 1 300 --starts 1 151 --step 5
+& $B --background --factory-startup --disable-autoexec "layout.blend" --python-exit-code 1 -P "$S/shot_budget.py" -- blocks.json priority.json --scene "District" --range 1 300 --starts 1 151 --step 5
 ```
 
-示例的两段素材起点为 1 和 151。脚本按透视相机投影表中体量的轴对齐包围盒，给每段输出可能入画的 `record`、`id`、最大屏幕跨度及参考帧。排查用抽样，近擦和正式复查改为 `--step 1`。默认为整个帧段一镜，不自动猜切点。近裁面相交按满幅优先复查。未计算遮挡、真实轮廓、修改器或透明遮挡，不能把排名写成可见像素或碰撞证明。
+The two clips start at frames 1 and 151. The script projects each volume's axis-aligned bounding box through the perspective camera. For each clip it reports candidate `record` and `id` values, maximum screen span, and a reference frame. Sample for the first review. Use `--step 1` for close passes and final checks. The default treats the full range as one shot. Supply cut positions yourself. A near-plane crossing gets full-screen priority. The ranking ignores occlusion, actual outlines, modifiers, and transparency. Measure visible pixels and collisions separately.
 
-按**整段**最近距离、轮廓贡献、反射可见性和输出像素定几何，留足转场。对同一物体不在飞行中硬切细度。小于有效像素的重复细丝向稳定的法线、粗糙度和整体明暗结构过渡。以移动样片验证，避免摩尔纹。每次改路径、焦段、镜头速度或分辨率后重算，不能沿用旧机位挑出的精修清单。
+Choose geometry for the **whole shot**, including transitions. Account for the closest distance, effect on the silhouette, reflections, and output pixels. Keep detail consistent during flight. Represent repeated lines thinner than a pixel with stable normals, roughness, and broad light and dark patterns. Check a moving sample for moiré. Recalculate priorities after changing the route, lens, speed, or resolution.
 
-## 地标逐栋制作
+## Build landmarks individually
 
-1. 为每组地标准备一条工作记录，包含 ID、真实地块、基座、主轴、坐标和角度、总高与屋顶口径、轮廓控制剖面、实拍或图纸来源、可见立面、尺寸冲突、推定部分与占位 ID。记录翼楼、裙房和附属物哪些共用同一基座。缺照片的地方用有依据的结构规则，不编造观测。
-2. 局部米制下建可编辑单体。先核决定辨识度的负空间和剪影，如塔冠收分、屋顶开口、退台、连桥跨度、架空层。用平立剖或多视图反推形体。再做楼板、幕墙龙骨、玻璃分格、避难层、檐口、门厅、雨棚、栏杆、设备和基座接地。光滑曲线按曲率采样，钢肋跟随曲面。网壳近景应能透过孔洞看到内层和投影。
-3. 玻璃、金属、石材和暗腔独立控制厚度、粗糙度、反射与接触阴影。低角度检查玻璃背面、黑块、折面接缝和共面闪烁。日景逐材质核查发光节点、旧灯光动画与随机彩窗。HDR 只作环境光或天空，评估真实材质在晴天和侧光下的响应。
-4. 以单体根对象落位，保留子层级。优先按集合或本地库追加。先验证精模与原占位的包围范围，再停用相关占位和多余树位，保留共址未被替代的建筑部分。平面叠合、主立面、背面、俯视、贴近入口及飞行侧逐项验收。若为借景而调整通道、尺寸或相对位置，应把变更隔离在镜头版本并明示。
+1. Record each group's ID, real parcel, base, main axis, coordinates, orientation, total height, definition of roof height, sections that define the outline, photos or drawings, visible facades, conflicting measurements, estimates, and placeholder IDs. Note which wings, podiums, and outbuildings share a base. When photos are missing, use supported structural rules and mark assumptions.
+2. Build an editable model in local meters. Start with the openings and silhouette that make it recognizable. Check crown taper, roof openings, setbacks, bridge spans, and raised floors. Use plans, elevations, sections, or multiple views to recover the shape. Then build slabs, curtain wall framing, glazing, refuge floors, cornices, entrance halls, canopies, railings, equipment, and ground contact. Sample smooth curves according to curvature. Fit steel ribs to the surface. In close views of a gridshell, the inner surfaces and shadows should show through the openings.
+3. Control thickness, roughness, reflections, and contact shadows separately for glass, metal, stone, and dark recesses. Check glass backs, black patches, seams between facets, and flickering surfaces at low angles. In daylight, check each material for emission nodes, old light animations, and random lit windows. Use HDR images only for the sky or environment lighting. Test materials in sunlight and side lighting.
+4. Position the model by its root and keep the child hierarchy. Prefer appending collections or local libraries. Compare the detailed model's bounds with the placeholder before disabling covered parts and extra tree positions. Keep any parts at the same site that the new model does not replace. Check plan alignment, the main facade, back, top, entrance close-up, and flight side. Keep any changes to passages, dimensions, or relative positions made for composition in a separate shot version and disclose them.
 
-## 每个街区都要有依据
+## Give each block a basis in real evidence
 
-| 层 | 具体制作 | 在哪里查退化 |
+| Layer | What to build | How to check it |
 | --- | --- | --- |
-| 普通楼 | 由真实足迹、洞、层高、地块年代与用途决定楼型。小区共享设计语言，楼栋按面宽、朝向和稳定来源 ID 分配开间、窗墙比、阳台、入口及屋面设备。住宅做飘窗、侧板和晾晒空间，办公做竖梃和避难带，工业做跨度、排架与卸货口。设备需落在屋面有效区。 | 从街角看门厅和转折，俯冲看屋顶，平飞看窗间距和立面深浅。若大量相邻楼仅换色，重做类型和体量。不能宣称每栋均有真实立面。 |
-| 山体与地表 | 同一高程底板分块，近坡加密，重建山脊、岩面、冲沟和道路边坡。坡度、覆盖和影像颜色控制微地表，禁止整片投射带楼影的航拍图冒充几何。 | 从低位看天际线及切坡，俯视查彩色屋顶残影，逆光查块间裂缝。 |
-| 水系与岸线 | 湖、海、河分网格和材质，保留内岛，区分深浅水、掠射反射、波向和尺度。补护坡块石、挡墙、平台、栏杆、湿边及潮线。 | 视线贴水查接岸、倒影滑动、穿岸和水上漂浮植被。 |
-| 道路桥梁 | 中心线转连续路面，按等级检查宽度、路口、曲线半径、标线、人行缘石和绿岛。按层级落实桥面高程、连续纵坡、伸缩缝、桥台、支座、桥墩、主塔与拉索。车轮与铺装接触。 | 穿桥、回望、车流移动、过密标线、桥面遮挡、坡顶断缝和拉索闪烁。 |
-| 绿化 | 本地树种做多套枝序、冠形、复叶及树龄，枝叶有方向与透光。林缘、坡向、湿地、行道和公园分群落。稳定种子决定高度、疏密、倾角与颜色，近景有独立干枝和灌木。树位避开水、建筑、桥面、球场、线路和相机。 | 林冠不退化为球体，空中检查均匀网格和重复树，运动检查叶片跳色、树冠变形和突然消失。 |
-| 动态元素 | 只在合适地点增加有比例参照的行人、车辆、船只或飞鸟。鸟翼按关节、滑翔与群体间距设计，近飞逐帧过遮挡。 | 检查运动方向、车流相交、船体吃水、翼尖穿模和时间重置。 |
+| Ordinary buildings | Let footprint, holes, floor heights, era, and use guide building type. Keep related designs within a complex. Use frontage, orientation, and stable source IDs to vary bays, glazing ratio, balconies, entrances, and rooftop equipment. Add bay windows, side panels, and drying space to homes, mullions and refuge bands to offices, and spans, frames, and loading bays to factories. Keep equipment on usable roof space. | Check lobbies and corners from the street, roofs in a dive, and window spacing and depth in level flight. If neighboring buildings differ only in color, revisit their types and volumes. Label inferred facades. |
+| Hills and ground | Tile one elevation surface. Add detail to nearby slopes, ridges, rock faces, gullies, and road cuts. Use slope, cover, and image colors for surface detail. Avoid projecting aerial images with baked building shadows onto flat ground. | Check the skyline and road cuts from below, leftover roof colors from above, and seams between tiles against the light. |
+| Water and banks | Use separate meshes and materials for lakes, sea, and rivers. Preserve islands. Vary depth, grazing reflections, wave direction, and scale. Add riprap, walls, decks, railings, wet edges, and tide lines. | Look along the surface for shore contact, sliding reflections, intersections with banks, and floating plants. |
+| Roads and bridges | Turn centerlines into connected pavement. Check widths by road class, junctions, curve radii, markings, curbs, and planted islands. Set deck heights and continuous grades for each level. Model joints, abutments, bearings, piers, towers, and cables. Keep tires in contact with pavement. | Pass under the bridge and look back. Check traffic, dense markings, blocked views, gaps at crests, and cable flicker. |
+| Plants | Vary local species, branch order, crown shape, compound leaves, and age. Give branches and foliage direction and light transmission. Group plants by forest edge, slope exposure, wetland, street, or park. Use stable seeds for height, density, tilt, and color. Model trunks, branches, and shrubs up close. Keep trees clear of water, buildings, decks, playing fields, lines, and cameras. | Check for round blobs, regular grids, and repeated trees from above. In motion, look for color jumps, changing crown shapes, and sudden disappearances. |
+| Moving subjects | Place people, vehicles, boats, and birds only where appropriate and use reliable scale cues. Animate bird joints, glides, and flock spacing. Step through nearby occlusions frame by frame. | Check direction, crossing traffic, boat draft, wingtip collisions, and animation resets. |
 
-## 确认能交付
+## Confirm delivery quality
 
-每个代表片区留一组全景、近景及同机位短段。逐项记录“可近看、仅中远景、资料不足、待返修”。检查实例化后的几何与运动对象，不能用原始网格数证明细节够好。仅要 .blend 时也要用干净进程复查和抽渲，附可定位的集合/机位、来源及限制。
+For each representative area, save a wide view, a close view, and a short sequence from a matching camera. Mark each item as ready for close inspection, suitable for medium or distant views only, missing evidence, or needing repair. Inspect the instanced geometry and moving objects. Raw mesh counts cannot establish detail quality. Even for a `.blend`-only delivery, reopen the file in a clean process, render samples, and list the collections, camera positions, sources, and limitations.

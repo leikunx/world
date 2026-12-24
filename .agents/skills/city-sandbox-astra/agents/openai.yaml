@@ -1,4 +1,6 @@
 interface:
-  display_name: "城市沙盘 · Blender 高精度版（GPT-6.3Astra）"
-  short_description: "必须使用 GPT-6.3Astra，制作可编辑的 Blender 城市沙盘和穿越机影片"
-  default_prompt: "请用 $city-sandbox-astra 给我一个可以直接复制的上海陆家嘴穿越机视频示例，告诉我换城市要改哪里。"
+  display_name: "City Sandbox Astra for Blender"
+  short_description: "Build editable cities and FPV films with GPT-6.3Astra"
+  default_prompt: "Use $city-sandbox-astra to give me a ready-to-copy FPV video prompt for Lujiazui in Shanghai. Show me what to change for another city."
+policy:
+  allow_implicit_invocation: true

@@ -1,51 +1,65 @@
-# 第一版怎么发现模型感
+# Spot an artificial look in the first review
 
-适用于全域高精度建模与航拍，尤其是「地理资料齐全，但成片像玩具」的项目。先用真实交付画幅做一次最容易失败的镜头，保留改前与改后同一帧号或同一空间位置。下表可以直接复制到项目的验收记录里。
+Use this guide for detailed cities and aerial films, especially when a scene built from good maps still looks like a toy. Try the shot most likely to fail at the actual delivery size. Keep before and after images at the same frame or position. Copy this table into the project review.
 
-| 片区与对象 | 参考与确定度 | 主机位最近的一段 | 画面高度与停留时间 | 背面或侧面检查位 | 可见缺陷 | 采取的修改 | 同机位和连续帧复核 |
+| Area and subject | Reference and confidence | Closest part of the main shot | Height on screen and time in view | Side or rear view | Visible problem | Fix | Same view and sequence checked |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 主地标或相邻普通楼 | | | | | | | |
-| 穿行的道路、桥面与树 | | | | | | | |
-| 人、鸟、车、船或水面 | | | | | | | |
+| Main landmark or ordinary neighbor | | | | | | | |
+| Road, bridge deck, or trees along the route | | | | | | | |
+| People, birds, vehicles, boats, or water | | | | | | | |
 
-## 第一轮先选难点
+## Start with the hardest views
 
-1. 在可用的当地实拍中选远景、贴近普通楼与街面各一个角度。记下作为尺度依据的窗格、路宽、层高与人车关系。航线初稿先看遮挡。用同一张地理底板比较两条视轴，决定地标能否同时读出来。高楼密集时横移开场，改变方位后再试焦距。开场前一秒里主体和前景要有明确的空间推进。
-2. 分出用户指定的精修区、支撑视差的环境区、远景，给每块普通楼、岸线和地表保留唯一来源标识。按屏幕占幅及出现时间排精修顺序，同时在精修区背向、顶部和未入镜侧巷均匀取样。若用户要任意角度近看，划格检查建筑四面和街面，未查部分在记录中留空。
-3. 以正常快门、全分辨率看连续一小段，另取相同一帧关运动模糊看结构。先调几何、速度与距离，再调曝光和雾。用 100% 裁切、全屏原速和小屏播放各看一次。检查物体和背景是否分离，首尾相机在半帧内有无突然停住。
-4. 从压缩成片抽同位置回查细线、暗部、阴影与树冠。若有已认可的旧片，按同类型镜头在相同显示尺寸对照。分别记录地标轮廓、普通楼进深、光照层次、生命感与时序。跨城市无法提供的同类镜头标成未测。一次画面过关不能推出所有场景都能稳定复现。
+1. Select local photos for a distant view, a close pass by an ordinary building, and a street view. Record scale cues such as windows, road width, floor height, and the size of people next to vehicles. Check what blocks the first route. Compare two sightlines on the same base map to see which landmarks can appear together. Among dense towers, try a sideways opening move and change direction before adjusting focal length. The first second should show clear movement between the subject and foreground.
+2. Mark the areas that need fine detail, the surroundings that provide parallax, and the distance. Give each ordinary block, shoreline, and ground area a stable source ID. Prioritize detail by screen size and time in view. Sample rear facades, roofs, and unseen alleys evenly across the detailed areas. For close inspection from any direction, use a grid to check all four sides of buildings and the streets. Leave untested cells blank.
+3. Watch a short full-resolution sequence at the normal shutter setting. Check one matching frame with motion blur off to inspect structure. Adjust geometry, speed, and distance before exposure and fog. Review a 100% crop, full-screen playback at normal speed, and playback on a small display. Check separation from the background and any abrupt camera stop within half a frame of either end.
+4. Extract the same views from the encoded film. Check fine lines, dark areas, shadows, and tree crowns. Compare similar shots from an approved film at the same display size if available. Score landmark outlines, the depth of ordinary facades, light and shade, signs of life, and timing separately. Mark missing shot types as untested when comparing cities. A single good image tells you little about repeatability across a scene.
 
-## 先按观众看得见的程度分配制作
+## Spend time on what people can see
 
-屏幕高度可粗估为「物高 × 像素焦距 ÷ 摄影机方向的深度」。透视完整投影更准，俯仰、旋转、遮挡会使包围盒严重高估。最终以实帧校正。下列区间仅作 1080p 全身行人的起点，放大播放、低速停留和特写提高一档，其他画幅按输出高度同比调整。
+Estimate screen height as `object height × focal length in pixels ÷ depth along the camera axis`. Full perspective projection is more accurate. Tilt, rotation, and occlusion can make bounding boxes overestimate size. Check actual frames. The ranges below are starting points for a full-body pedestrian at 1080p. Move up a level for enlarged playback, slow passes, and close-ups. Scale the thresholds with output height.
 
-- 小于约 12 像素时先看群体比例、间距、走向和明暗。色点整齐排列、行人散在车道会比缺少手指更显眼。
-- 约 12–60 像素时要有肩胯反向、支撑腿和摆动腿、清楚的剪影和落影。按步幅与步频匹配位移，分散相位、服饰、停走节奏和移动方向。
-- 大于约 60 像素或长时间被追随时，给人体足够的关节、鞋面、发型和衣料层次。近景主角优先使用有授权、比例正确的完整绑定角色或精修骨骼与变形。跟踪一只脚从触地至离地，支撑期脚底对地应基本不滑。划船要看手握桨、肩背发力、桨叶入水、推进和回桨，船上人与甲板的相对姿态必须改变。关键角色不达标时先重做动作或更换资产。若作品只需天际线，可选择与资产能力匹配的观察距离，明确没有验过人物近景。
-- 动物扑翼要有肩、腕、翼尖之间的相位差，允许短暂滑翔。追踪连续画面中身体中心和翼展。每帧位移乘快门比例若接近翼展，先重排相对航向、减小最近速度或放大间距。不要整体关闭运动模糊掩盖速度问题。
-- 水面分大尺度流向、小尺度波纹、掠射反光和岸边交界。跟船检查船首切水、吃水线、船尾与扩散尾流，静止系泊船只做小幅随波。远景可用随动渐缩尾迹，近景要有随航迹滞后、转弯和衰减的水面扰动，按桨叶或推进方式驱动。水面贴图平移本身只代表一层流动。
-- 车辆按车道、转角和净空移动，防止撞楼、对穿、成排同步或在画面中生成消失。轮毂可读时，角速度由车速除以轮胎半径，弯道按前轮偏角和内外半径检查。不同交通参与者与路面共享同一高度基准。箱体平移只能作为远景基础。
+- **Below about 12 pixels**, check group scale, spacing, direction, and contrast. Even rows of colored dots and people standing in traffic are more obvious than missing fingers.
+- **At about 12–60 pixels**, show shoulders and hips turning in opposite directions, a supporting leg and a swinging leg, a clear silhouette, and a cast shadow. Match travel to stride length and cadence. Vary gait phase, clothing, pauses, and direction.
+- **Above about 60 pixels or during a long tracking shot**, add convincing joints, shoes, hair, and layers of clothing. For a main subject, use a licensed, well-proportioned rig or refine the skeleton and deformation. Follow one foot from contact to lift. It should barely slide during the planted phase. For rowing, show hands gripping the oar, shoulders and back working, the blade entering the water, the drive, and recovery. The rower must change pose relative to the deck. Rework poor motion or replace the asset. For a skyline film, choose a distance that suits the available assets and state that close views of people remain untested.
+- **Birds and other flying animals** need a timing difference between shoulder, wrist, and wing tip. Allow short glides. Track body center and wingspan across frames. If travel per frame times the shutter fraction approaches one wingspan, adjust the relative flight direction, reduce speed at the closest pass, or increase separation. Keep motion blur while fixing the speed.
+- **Water** needs a broad flow direction, fine ripples, reflections at shallow viewing angles, and contact with the shore. Follow the bow wave, waterline, stern, and spreading wake. Moored boats should move gently with the waves. A tapered trail following a distant vessel can work. Up close, the wake should lag, turn, and decay along the actual path, driven by the paddle or propulsion system. A scrolling texture represents only one layer of flow.
+- **Vehicles** should follow lanes and turns with enough clearance. Check collisions with buildings, vehicles passing through one another, synchronized rows, and objects appearing or vanishing in view. When wheels are visible, use vehicle speed divided by tire radius for angular speed. Check steering angle and inner and outer turning radii. Use the same height reference for all traffic and the road. Reserve simple moving boxes for distant views.
 
-## 动作检查工具
+## Check motion in Blender
 
-在 Blender 的已保存副本上运行。下面的对象名按实际命名替换。取非等周期间隔，包含入镜、最近、出镜和动作转折点。若选短片中某一段，所有帧号均须在场景起止范围内。
+Use a saved copy. Replace the example object names with names from your scene. Choose irregular intervals that cover entry, closest approach, exit, and changes in action. Keep all frame numbers within the scene range.
 
 ```powershell
 $B = "blender"
-$S = "路径/city-sandbox-astra/scripts"
-& $B -b --factory-startup --disable-autoexec city.blend --python-exit-code 1 -P "$S/motion_audit.py" -- --out walkers.json --match "步行|Walker" --frames 11 15 21 24 30 38 --expect deform --limit 0
-& $B -b --factory-startup --disable-autoexec city.blend --python-exit-code 1 -P "$S/motion_audit.py" -- --out boats.json --match "航行船体|Ferry" --frames 4 11 27 43 --expect travel --min-travel 1
+$S = "path/to/city-sandbox-astra/scripts"
+& $B -b --factory-startup --disable-autoexec city.blend --python-exit-code 1 -P "$S/motion_audit.py" -- --out walkers.json --match "Pedestrian|Walker" --frames 11 15 21 24 30 38 --expect deform --limit 0
+& $B -b --factory-startup --disable-autoexec city.blend --python-exit-code 1 -P "$S/motion_audit.py" -- --out boats.json --match "BoatHull|Ferry" --frames 4 11 27 43 --expect travel --min-travel 1
 ```
 
-- 在当前视图层读取求值后的网格。默认每组按名字均匀抽至多 48 个物体，每体至多 96 个点。可用 `--scene` 指定场景，`--limit 0` 全选，`--samples` 增加取点。按主体分组，停泊船、滑翔段、站立者和摆动中的角色分开。
-- `unchanged` 表示抽样未见变化，`transform_only` 只有世界变换，`shape_only` 只有局部点变化，`transform_and_shape` 两者都有。镜头推进不改变这些分类。默认只报告。显式要求 `--expect deform` 时缺少局部变化会写报告并报错。要求 `--expect move` 时检查世界矩阵，原地转动或缩放也能满足，平移另读 `world_shift`。航行或行驶改用 `--expect travel --min-travel 1`，按采样段预期航程设置阈值。`horizontal_m` 取世界原点位置相对首样本的最大水平位移，乘场景单位比例。假定 Z 朝上，1 个 Blender 单位乘单位比例等于 1 米。此检查能排除纯升沉，仍需核对小幅漂移与往返运动。无匹配或样本无效要先修配置。
-- 只有根节点在动的乘员会出现 `transform_only`。若肢体是拆分的刚体，请比较子物体相对躯干的变换，用画面核实关节。换拓扑、点序变化、样本相位相同、视图层排除、缓存未加载、仅材质动画或几何节点实例都会影响判读。必要时在临时副本实现实例或检查原型，勿覆盖源文件。
-- 包围盒像素未做遮挡检测，穿近裁面、全景和裁切输出记为未知。先按报告的帧定位，再看最终实帧。即使姿势在变，仍要检查接触、速度和构图。错位、穿模、滑步无法用变化量证明合格。
+The script reads evaluated meshes in the current view layer. By default it samples up to 48 objects per group, evenly spaced by name, and up to 96 points per object. Use `--scene` to choose the scene, `--limit 0` to select all matches, and `--samples` for more points. Separate moored boats, gliding animals, standing people, and active characters into appropriate groups.
 
-## 两类城市分别试拍
+| Result | What changed in the sample |
+| --- | --- |
+| `unchanged` | Nothing detected |
+| `transform_only` | World transform only |
+| `shape_only` | Local mesh points only |
+| `transform_and_shape` | Both |
 
-**玻璃塔群**　用可辨认的冠部、退台节奏、切面、贯通开口和塔座建立主次。背光复核开口是否有厚度、双层表皮是否互穿。把沿街首层入口、雨篷、窗深、转角收口、裙楼、机房与相邻普通楼一起做。塔楼不能整面同色镜子，反射应随相机和朝向改变。用树影、门窗与车道建立尺度。查连廊落点、梯道、桥墩净空。地图中线和步道宽字段可能只代表一条通行路径。桥面总宽应与实景和设计数据交叉判断。
+Moving the camera does not change these categories. The default mode reports results. Choose a check that matches the intended motion.
 
-**历史水岸**　对照真实立面的不等开间、墙厚、石材接缝、窗洞收进、首层潮痕、檐口与屋顶瓦层。重复单元由结构和使用痕迹打散。沿立面掠过时，先看近处墙脚、码头桩和水的交接，再看人物与船。若只有刚体摆动、复制人物和一层均匀噪波，不能宣称通过近水写实测试。玻璃楼的验证结果不能替代这一项。
+- `--expect deform` writes a report and fails if local shape does not change.
+- `--expect move` checks the world matrix. Rotation or scaling in place can pass. Inspect `world_shift` for translation.
+- `--expect travel --min-travel 1` checks vehicles and vessels. Adjust the threshold for the expected distance over the sample. `horizontal_m` is the largest horizontal displacement of the object origin from the first sample, multiplied by the scene unit scale. The check assumes Z up and converts Blender units to meters with that scale. It excludes pure vertical motion. Check drift and return trips separately. Fix the configuration if matches are empty or samples invalid.
 
-**跨场景共用**　树按树种、树龄、分枝、冠幅和种植位置分层，绿带避开行车线、楼体和桥面。全段固定散布种子和可见细节层级，按最近距离预置枝叶密度。检查满屏枝叶、重复竖梃与桥面标线的连续运动，优先处理同面、薄片与亚像素闪烁。细节见[摄影与续渲](film.md)。
+A passenger moving only with a parent will show `transform_only`. For rigid limbs, compare each child's transform relative to the torso and inspect the joints on screen. Changing topology or point order, sampling the same phase, excluded view layers, missing caches, material-only motion, and Geometry Nodes instances can affect the result. Inspect prototypes or realize instances in a temporary copy. Protect the original.
+
+Projected box sizes ignore occlusion. The tool reports unknown sizes for near-plane crossings, panoramas, and cropped output. Use reported frames to find the problem, then review the final images. Even if poses change, check contact, speed, composition, alignment, intersections, and sliding feet.
+
+## Test two kinds of city separately
+
+**Glass towers.** Distinguish buildings by their crowns, setbacks, facets, through-openings, and bases. Backlight openings to check depth and look for intersecting facade layers. Include ground-floor entrances, canopies, recessed windows, corner details, podiums, rooftop plant rooms, and nearby ordinary buildings. Reflections should change with the camera and facade direction. Use tree shadows, windows, doors, and lanes for scale. Check walkway connections, stairs, and clearance at bridge piers. A centerline or footpath width may describe just one path. Cross-check the full deck width against real views and design documents.
+
+**Historic waterfronts.** Match irregular bays, wall thickness, stone joints, window recesses, tide marks, eaves, and roof tiles to actual facades. Break up repeated forms with structural changes and wear. During a close pass, inspect how wall bases and dock piles meet the water, then check people and boats. Rigid rocking, duplicated people, and a single noise pattern are signs that the scene needs more work. Test waterfront realism separately from glass towers.
+
+**Both settings.** Vary tree species, age, branching, canopy width, and planting site. Keep greenery clear of lanes, structures, and decks. Use stable scatter seeds and detail levels throughout a shot. Set foliage density for the closest view. Watch moving views filled with leaves, repeated mullions, and deck markings. Fix overlapping surfaces, thin planes, and subpixel shimmer first. See [cameras and recovery](film.md).

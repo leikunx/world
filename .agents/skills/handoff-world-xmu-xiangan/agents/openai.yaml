@@ -1,6 +1,6 @@
 interface:
-  display_name: "厦大翔安校区漫游开发交接"
-  short_description: "从校区实景调查、Blender 建模到网页漫游与上线验收"
-  default_prompt: "用 $handoff-world-xmu-xiangan 接手厦大翔安校区漫游，先检查当前进度，再完成本次指定的开发和验证。"
+  display_name: "Xiamen University Xiang’an Campus Handoff"
+  short_description: "Survey the campus, model it in Blender, and test the web tour"
+  default_prompt: "Use $handoff-world-xmu-xiangan to take over the Xiang’an campus project. Check current progress, then complete the requested work and tests."
 policy:
-  allow_implicit_invocation: false
+  allow_implicit_invocation: true

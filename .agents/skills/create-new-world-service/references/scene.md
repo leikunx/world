@@ -1,21 +1,59 @@
-# 真实感从连续路线验收
+# Check realism along a continuous route
 
-### 用证据决定做什么
+## Start where errors are most likely
 
-1. 在服务的 `not-code/` 和 `data/survey/` 找现成来源。按玩家路线列出能辨认地点、影响视线或挡路的物体，再补缺失证据。官方地图用于地名与轮廓，近期地面照用于入口、房间、阶梯朝向，俯视图用于岸线和道路，GIS 用于高差。记录 URL、采集日期与拍摄日期、朝向、许可和具体支持的判断。公开可看不等于可以打包发布。冲突保留证据，区分已确认、估算和尚不明确。
-2. 统一坐标系、局部原点、米制比例、轴向、垂直基准。照片左右先标观察方向。核对至少几个分散的控制点。二维轮廓和楼层不能提供道路标高。30 米 DEM 可能包含树冠和屋面，足以约束坡向，台阶数量需照片或测量。思明案例见 [地图](../../../../services/world-xmu/not-code/siming-map.md)、[地形](../../../../services/world-xmu/not-code/terrain.md)、[短坡](../../../../services/world-xmu/not-code/small-slopes.md)。
-3. 先沿路取纵剖面，再横切路缘、坡脚、平台和楼基。湖边连查水面 → 岸坡 → 步道 → 路肩 → 车道。校门到海滩要核实上下两条路的落差发生在哪里。固定出入口平台，坡地分段缓接，检查整圈楼基与地面三角面交点。保留下穿、架空层与门洞。路灯、树、栏杆也要净空检查。
-4. 离线 [Blender 白模与导出](../../handoff-world-xmu-xiangan/references/modeling.md)可复用 `city-sandbox-astra` 的合成试件。保留可编辑源文件或可重建脚本、稳定 ID 与单位。重开工程检查，加工 GLB 后在 Three.js 核对同一组入口、轮廓、朝向、材质和脚下高度。分区调入可见细节，避免把整座沙盘塞入首屏。
+Turn [City Sandbox Astra's first test shots](city-sandbox-astra/references/first-pass.md) into a route a player can repeat. Mark the requested area, dates of the sources, and viewpoints a player can reach. In a new area, pick the three places most likely to look wrong. Record viewing distance, reference features, and what a pass looks like. For a local repair, check the affected places and nearby routes.
 
-### 把玩家操作变成回归用例
+For example, walk from Baicheng Gate to Haibin. Pass through the gate at walking height and check clearance. From the coast, check that a retaining wall separates the upper and lower roads. Turn around to see whether nearby buildings meet the slope. Test the landmark, ordinary buildings, and road in the same whitebox section. If everything is offset, check the coordinate transform before moving any buildings.
 
-| 易复发的体验问题 | 验证动作 | 思明 `frontend-web-ux/tests/` 范例 |
+## Check sources and elevations before building the whitebox
+
+1. Read the service's `not-code/` and `data/survey/`. Follow the [geodata guide](city-sandbox-astra/references/geodata.md). Use a stable `source_id` to link each map outline, ground elevation, relative building height, and facade photo. Record the source, survey and photo dates, direction, permission, and credit for each. Separate measurements, estimates, and unknowns. Keep conflicting values and explain the choice. Store originals separately. Check redistribution rights even for publicly visible data.
+2. Use one coordinate system, local origin, meter scale, axis convention, and vertical datum. Check at least two widely separated control points. Verify scale with a known distance left out of the fit. Record horizontal and elevation errors. A 30 m digital elevation model (DEM) may include tree crowns and roofs. Verify steps and entrance heights with photos or measurements. Optional Siming examples in `services/world-xmu/not-code/` include `scenic-references.md`, `grades-evidence.md`, `terrain.md`, and `haibin-route.md`.
+3. Take a profile along the road, then cross sections through curbs, slope bases, platforms, and building foundations. At a lake, follow the water, bank, path, shoulder, and traffic lane in order. Between a gate and a beach, find where the upper and lower roads diverge in height. Fix the entrance platforms, blend slopes in sections, and check how the full foundation perimeter meets the ground triangles. Keep underpasses, open ground floors, and doorways clear. Include lights, trees, and rails in clearance checks.
+4. Before extrusion, verify use and clearance for stands, canopies, bridges, stations, and waterfront structures. Resolve duplicate footprints across boundaries, detached wings, courtyard holes, and overlap between a building and its parts. Add the relative top height to ground elevation to get roof elevation. Record clearance beneath raised floors separately to avoid adding height twice.
+
+If you have building GeoJSON, normalize fields in a working copy. Use that same copy with the bundled [context_audit.py](city-sandbox-astra/scripts/context_audit.py) and [prepare_blocks.py](city-sandbox-astra/scripts/prepare_blocks.py).
+
+- Keep the top-level `id` and `properties.source_id` equal or supply only one. The scripts choose IDs in different orders.
+- The audit reads `height_m` and `levels`. Extrusion uses `height` and `building:levels`. Confirm that the two source fields mean height above ground and total floor count before mapping them. Otherwise the whitebox may use `fallback_m` even when the audit shows a height. Compare heights and sources by ID in both outputs. Check unusual uses and floor heights against photos.
+- Use `--local-m` only for local east and north coordinates in meters. Use `flat_test` for missing ground data only in trials. See the [geodata guide](city-sandbox-astra/references/geodata.md) for commands and dependencies.
+
+## Keep one coordinate system from whitebox to street view
+
+Keep both the whitebox and close view accessible. First make a rotatable orthographic overview with footprints in meters, relative heights, and stepped terrain. Include at least two landmarks for alignment. Label estimates. If a quick preview is requested, open the page, check outlines, labels, and zoom, and give the user a working link before adding detail. Continue unless asked to wait for confirmation.
+
+Project the same point from the map into the scene and the overview, then back again. Check scale with an independent distance. Report coordinate conversion error separately from the map's own location accuracy. At gates, courtyards, bridge steps, and under eaves, compare visible geometry with the area a player can cross. Repeat the original route after rebuilding or replacing a model.
+
+For three facade views, specify whether the set is front, side, and rear or front, side, and top. Keep baselines, structural bays, and orientation consistent with sources. Use verifiable material by default. When the user requests generated references, keep the original, model, prompt, date, and details used. List differences from photos. Use imagined facades only for design ideas. Measurements require independent evidence. Load galleries on demand and keep large originals out of startup.
+
+## Use the bundled tools for web checks
+
+Read the scripts in `references/city-sandbox-astra/scripts/` and choose by input. Only Python geodata processing needs Shapely 2.1+ and GEOS 3.10+. Blender scripts use Blender's Python. For a Sculta web project, check the source, GLB, and browser directly. Conversion to Blender is optional.
+
+| Astra tool | Web check |
+| --- | --- |
+| `context_audit.py`, `prepare_blocks.py`, `build_blocks.py` | Track unusual uses and bottom and top heights by ID. Keep inner rings. Export with the same ground origin and check openings, steps, spacing, and orientation. |
+| `scene_audit.py` | Reopen in a clean process. Match source parts, exported nodes, and web instances one by one. Check for missing parts, texture references, overlapping placeholders, and unseen rear faces. |
+| `shot_budget.py` | Sample positions along the route. For each landmark and ordinary building, record its closest distance, largest size in pixels, and obstructions. Detail the parts that fill the screen first. |
+| `motion_audit.py` | Compare position, joint or local motion, support, and travel at adjacent times. In scenes without moving people or cars, use the player route to test bridge approaches, doorways, turns, and landings. |
+| `frame_audit.py` | Fix viewport, asset version, camera, light, and seed. Check for missing screenshots, continuity, cold starts, and repeat visits. For a film, check the original frame sequence too. |
+
+## Expand from one street to the playable area
+
+- Follow the [landmark and neighborhood guide](city-sandbox-astra/references/modeling.md). Check each landmark's outline, openings, and main axis. Use building purpose, frontage, and direction to plan nearby bays, entrances, and roofs. Check side walls, backs, and ground contact on ordinary buildings a player can approach. Use fixed seeds for plants and material variations. Place detailed models at surveyed anchors. Remove only the covered parts of placeholders at that site. Update support surfaces and collisions at the same time.
+- New services use [Sculta GLB export](sculta.md) by default. For existing Blender projects, run the [native scene check](city-sandbox-astra/scripts/scene_audit.py) for dependencies first. Keep editable sources or rebuild scripts. Reopen the project and load the result in Three.js. Compare units, orientation, entrances, roofs, materials, and support height by ID. For an open courtyard, cast rays down to confirm a hit on the roof and clear sky above the center. Web playtests need no Blender session or film.
+- On the target device at its real aspect ratio, approach buildings, turn, and cross area boundaries quickly. Record position, direction, field of view, and quality. Compare continuous views along the same route before and after. Fix obstructions, flicker, sudden detail changes, and late collisions before expanding. Follow the [loading and performance checks](performance.md) to load detail by area. Test access with prefetch off. For free exploration, check side streets, rooftops, and shorelines off the main route block by block. For close views everywhere, finish coverage cell by cell.
+- For moving objects, use a fixed camera to check world travel, local movement, and contact separately. Replay at normal speed from the player view. Track whether a planted foot slides before it lifts, wheels turn and follow slopes, and a boat's wake fades along its previous path after a turn. Camera movement or translation of a whole group alone cannot demonstrate these motions.
+
+## Turn player actions into regression tests
+
+| Common problem | What to do | Siming examples in `frontend-web-ux/tests/` |
 | --- | --- | --- |
-| 画面漂亮却走不上去 | 地面步行与允许的车辆双向通过，逐帧检查碰撞、高差及支撑。桥面和桥下分层，核对上下入口、读档和离开。 | `foundations.test.ts`、`slopes.e2e.ts`、`reservoir-loop.e2e.ts` |
-| 车辆穿桥、卡住或浮空 | 对照[上下行和临时绕行](../../../../services/world-xmu/not-code/transit.md)。沿渲染网格抽查车轮支撑、车身两侧和梁底净空。加上出生点的人和车，长时间模拟，检查每辆车能完成行程、每站有停靠、排队能消散。 | `transit.test.ts`、`transit.e2e.ts` |
-| 飞行形态或降落穿模 | 略带水平速度起降。降落时脱离动力载具，只显示人和自动展开的伞，触地收伞并步行。核对屋顶边缘、复飞、读档。 | `flight.e2e.ts`、`rooftops.e2e.ts` |
-| 键鼠和触控打架 | 点击场景锁定鼠标，第一次 Esc 释放，再按打开地图。控件不抢视角。手机检查拖动、按钮和横竖屏。 | `pointer-lock.e2e.ts`、`quality.e2e.ts` |
-| 菜单能搜到，但到达后空无一物 | 从地图原始分类逐一核对[地点、别名和例外](../../../../services/world-xmu/not-code/siming-map.md#地点核对)，含非建筑、服务点、历史活动和重复编号。独立原表与游戏目录双向比对。删除实体但保留菜单和步行点，测试应失败。双档完整载入后核对模型、碰撞、落点、地名和[反馈](../../../../services/world-xmu/not-code/feedback.md)，在手机上复走。 | [提取与检查](../../../../services/world-xmu/source-code/terrain/siming-places.py)、`siming-coverage.test.ts`、`bird-view.e2e.ts`、`feedback.e2e.ts` |
-| 鸟瞰、地面与地图对不上 | 同一地点从分享链接、搜索、传送、沙盘和读档到达。近景和鸟瞰用固定姿态复拍对比，验证低画质没有丢失路和碰撞。 | `bird-view.e2e.ts`、`teleport.e2e.ts`、`views.e2e.ts` |
+| A visible route cannot be climbed | Walk and drive allowed vehicles both ways. Inspect collisions, height changes, and support frame by frame. Check the bridge deck and underpass as separate levels. Test upper and lower entrances, save restoration, and exits. | `gate-clearance.test.ts`, `relief.e2e.ts`, `arts-walk.e2e.ts` |
+| Vehicles clip through a bridge, stick, or float | Sample wheel support, side clearance, and beam clearance along the rendered mesh. For buses, simulate both directions, detours, and mixed traffic. Verify every vehicle finishes, every stop gets service, and queues clear. | `sport-wheels.test.ts` for wheels, `tunnel-ride.test.ts` for levels, separate tests for buses |
+| Flight modes or landings clip through objects | Keep some horizontal speed during takeoff and landing. Detach from the powered vehicle for descent. Show only the player and an automatic chute. Stow the chute on contact and walk. Test roof edges, takeoff after landing, and save restoration. | `flight.e2e.ts`, `rooftops.e2e.ts` |
+| Keyboard, mouse, and touch conflict | Click the scene to lock the pointer. Press Esc once to release and again to open the map. Controls must leave the view alone. On phones test drags, buttons, and both orientations. | `pointer-lock.e2e.ts`, `quality.e2e.ts` |
+| Overview, street, and map disagree | Reach one place via a share link, search, teleport, sandbox, and restored save. Repeat close and overhead shots from fixed poses. Ensure roads and collisions remain on low quality. | `campus-camera.e2e.ts`, `teleport.e2e.ts`, `views.e2e.ts` |
 
-新服务只继承适用的交互和验收方法。思明专属的地点、跑车号牌和航线由当地证据及本次需求决定。
+At handoff, list script checks, browser walks, visual results, and gaps separately. Identify buildings checked individually, those inferred by type, and those seen only from a distance. Siming locations, vehicles, and flight paths are examples only.

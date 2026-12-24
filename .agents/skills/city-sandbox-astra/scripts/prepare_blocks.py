@@ -16,7 +16,8 @@ def number(value, metres=False):
         return None
     raw = str(value).strip().lower()
     if metres:
-        raw = re.sub(r"\s*(m|米)$", "", raw)
+        # Accept m or the Chinese unit for meters (U+7C73).
+        raw = re.sub(r"\s*(m|\u7c73)$", "", raw)
     n = float(raw)
     if not math.isfinite(n):
         raise ValueError("nonfinite value")

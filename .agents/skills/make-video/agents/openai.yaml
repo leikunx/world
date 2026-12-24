@@ -1,0 +1,6 @@
+interface:
+  display_name: "Make Video"
+  short_description: "Plan, resume and verify Blender flythroughs and MP4s"
+
+policy:
+  allow_implicit_invocation: true

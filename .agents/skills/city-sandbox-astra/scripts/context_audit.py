@@ -12,8 +12,25 @@ import re
 from shapely.geometry import shape
 from shapely.strtree import STRtree
 
-SPECIAL = re.compile(r"(?:^|[ _-])(tent|canopy|pavilion|roof|greenhouse|grandstand|ruins|shelter|kiosk|bridge|carport|historic|shrine|temple|church|chapel|pagoda|castle|monument|heritage|memorial|gazebo|hangar|stadium|bunker|tunnel_entrance)(?:$|[ _-])|篷|帐|亭|遗址|故居|老宅|公馆|祠|纪念馆|文保|牌坊|宅院|城墙|古建|历史建筑|故宅|庙|教堂|水榭|戏台|廊桥|寺院|古塔|住宅$", re.I)
-INFERRED = re.compile(r"raster|dsm|dem|lidar|pixel|cnbh|estimate|inferred|typology|ml_|predicted|插值|像元|推断|估|遥感|层数", re.I)
+# Keep matching native map tags and source notes when the input has no English names.
+SPECIAL = re.compile(
+    r"(?:^|[ _-])(tent|canopy|pavilion|roof|greenhouse|grandstand|ruins|shelter|kiosk|bridge|"
+    r"carport|historic|shrine|temple|church|chapel|pagoda|castle|monument|heritage|memorial|"
+    r"gazebo|hangar|stadium|bunker|tunnel_entrance)(?:$|[ _-])"
+    # Canopies, tents, pavilions, ruins, former homes, old houses, mansions and shrines.
+    r"|\u7bf7|\u5e10|\u4ead|\u9057\u5740|\u6545\u5c45|\u8001\u5b85|\u516c\u9986|\u7960"
+    # Memorials, protected sites, gateways, compounds, city walls and historic homes.
+    r"|\u7eaa\u5ff5\u9986|\u6587\u4fdd|\u724c\u574a|\u5b85\u9662|\u57ce\u5899|\u53e4\u5efa|\u5386\u53f2\u5efa\u7b51|\u6545\u5b85"
+    # Temples, churches, waterside pavilions, stages, covered bridges, pagodas and residences.
+    r"|\u5e99|\u6559\u5802|\u6c34\u69ad|\u620f\u53f0|\u5eca\u6865|\u5bfa\u9662|\u53e4\u5854|\u4f4f\u5b85$",
+    re.I,
+)
+INFERRED = re.compile(
+    r"raster|dsm|dem|lidar|pixel|cnbh|estimate|inferred|typology|ml_|predicted"
+    # Interpolation, pixels, inference, estimates, remote sensing and floor counts.
+    r"|\u63d2\u503c|\u50cf\u5143|\u63a8\u65ad|\u4f30|\u9065\u611f|\u5c42\u6570",
+    re.I,
+)
 
 def parse_file(path):
     raw=path.read_bytes()

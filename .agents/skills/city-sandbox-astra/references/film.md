@@ -1,50 +1,54 @@
-# 机位、时序与断点续渲
+# Cameras, timing, and render recovery
 
-按[首版试拍与模型感排查](first-pass.md)选择实拍对照角度、检查距离和动作证据。按画面实际可辨别的细节决定优先级。
+Use the [first review guide](first-pass.md) to choose matching photos, viewing distances, and evidence of motion. Start with details people can see in the final image.
 
-以下 `$B` 为 Blender 可执行文件，`$S` 为本 Skill 的 scripts 目录。例子假定在作品目录，用现有项目的真实帧段替换示例数字。
+Set `$B` to the Blender executable and `$S` to this skill's scripts directory. Run the examples from the project directory. Replace the sample frame ranges with real ones.
 
-## 分离原生工程和影片
+## Check the source scene separately from the movie
 
 ```powershell
 & $B --background --factory-startup --disable-autoexec "district.blend" --python-exit-code 1 -P "$S/scene_audit.py" -- --out check.json
 ```
 
-只读报告包含场景、活动相机、时间线标记、分辨率、网格对象、修改器前数据块面数、白模来源计数、文件图片、库、回放影片和声音状态。`external` 表示当前路径存在，仍须随交付迁移。`packed` 为内嵌。另查字体、模拟缓存、序列图、驱动和外部脚本。核对渲染场景的合成器、相机和帧设置，避免误渲已有电影条。依赖可信脚本的项目先审查并说明禁用自动执行可能影响的内容。
+This read-only report lists scenes, active cameras, timeline markers, resolution, mesh objects, face counts before modifiers, whitebox source counts, file images, libraries, movies, and sound. An `external` file exists at its current path and still needs to travel with the project. A `packed` file is embedded.
 
-## 镜头设计
+Check fonts, simulation caches, image sequences, drivers, and external scripts separately. Check the compositor, camera, and frame settings in the scene you plan to render. Make sure an existing movie strip will not replace the 3D render. If the project relies on trusted scripts, review them first and explain what disabling automatic execution may change.
 
-- 先固定交付比例、帧率、长度、预览预算及目标视距。重做类似南山的日间穿越片，可从原生 2560×1440、30 fps 和 EEVEE 开始。要求其他规格时按目标总帧重算相机、动作、粒子、快门和过渡，不把插帧称为原生高帧率。
-- 把第一秒拆成起帧、中点和第一秒末。直接给出能识别的地标、干净轮廓和近景视差。选低位向上飞或切近建筑，测试遮挡、飞行方向和到达时间。不要为了显得快让前景遮住主角。
-- 用不同景别和地理段组织路线。贴水、抬头、穿楼、绕塔、沿桥、回望各有方向。相机用连续速度、平滑角速度和可控横滚，分镜轴线、焦距、时间和加减速需一起检查。穿越处检查相机体积、近裁面、沿速度扫过的空间、修改器和动态对象。不要把艺术机位当作现实飞行路线。
-- 根据相邻画面的云层、梁柱、屋檐、水面或转向找切口，保证切口两侧速度和消失点连续。每条素材记录源范围、成片范围、前后余量和摄影机版本。无变速无额外停顿时，成片帧数等于各段素材长度之和减去所有重叠长度。处理边界快门，必要时补片外相机关键帧，避免把跨镜头跳变渲进运动模糊。
+## Design the shots
 
-### 高速贴楼与节拍
+- Set the output aspect ratio, frame rate, duration, preview budget, and viewing distance first. For a daytime flight similar to Nanshan, native 2560×1440 at 30 fps with EEVEE is a useful starting point. For different specifications, recalculate the camera, action, particles, shutter, and transitions from the target frame count. Label interpolated frames accurately.
+- Check the first frame, midpoint, and end of the first second. Show a recognizable landmark, a clear silhouette, and foreground parallax immediately. Try rising from a low position or passing close to a building. Check obstructions, direction, and arrival time. Keep the main subject visible while conveying speed.
+- Vary shot sizes and locations. Give each move a direction, whether skimming water, looking up, passing between buildings, circling a tower, following a bridge, or looking back. Keep speed continuous, turns smooth, and roll controlled. Check the shot axis, focal length, duration, and acceleration together. For tight passes, check the camera volume, near plane, space swept between positions, modifiers, and moving objects. A cinematic route is unsuitable as a real flight plan.
+- Find cuts in matching clouds, beams, columns, eaves, water, or turns. Match speed and vanishing points across the cut. Record source and output frame ranges, extra frames at both ends, and the camera version for every clip. With no retiming or holds, the final frame count is the sum of clip lengths minus all overlaps. Check the shutter at clip boundaries. Add camera keys beyond the cut if needed to keep camera jumps out of motion blur.
 
-- 先标出音乐重拍，再用摄影机路径安排入弯、加速和出弯。速度变化留给河面、走廊和楼间通道。主楼进入视野时，让楼冠、门楣或桥拱有一段可辨认的运动。连续飞行可以抵达的下一个地标，优先沿现有路径衔接。
-- 开始整段渲染前，用交付分辨率试拍一次玻璃边缘、密集百叶和穿越门洞的连续动作。对比原生帧、变速后画面和最终编码。若直线只在变速后抖动，检查深度边界与重投影。优先调整三维相机时间曲线并补渲缺少的机位，避免用低分辨率深度图拉动建筑轮廓。
-- 邻帧只在同镜头、同表面且深度一致时参与颜色采样。保留当前帧的轮廓，剔除新露出的区域、遮挡物和题字。额外检查接镜两端的位移、角速度、焦距与遮罩切换。按正常速度和逐帧回看，单列无法可靠跟踪的片段。
+### Time high-speed passes to the beat
 
-## 无损渲染和恢复
+- Mark the main beats in the music. Plan turn entry, acceleration, and exit along the camera path. Use rivers, corridors, and gaps between buildings for speed changes. Give the viewer enough time to recognize the crown, lintel, or arch of the main structure. Continue along the same path when it can reach the next landmark.
+- Before a full render, test consecutive frames at output size near glass edges, dense louvers, and doorways. Compare native frames, the retimed sequence, and the final encode. If lines shake only after retiming, check depth boundaries and reprojection. Adjust the 3D camera timing and render missing positions first. Avoid stretching building outlines with low-resolution depth maps.
+- Sample color from adjacent frames only within a shot, on the same surface, and at a consistent depth. Keep the current outline. Exclude newly revealed surfaces, objects blocking the view, and lettering. Check displacement, angular speed, focal length, and mask changes on both sides of a cut. Watch at normal speed and step through individual frames. List sections where tracking is unreliable.
 
-1. 先按目标尺寸试渲复杂近景、植被远景、速度最快的通道、玻璃和最后一秒，测峰值资源、耗时和移动稳定性。以实际连续播放决定采样、阴影和快门。不要把局部 48 采样或历史显卡速度当成通用承诺。
-2. 建立素材批次。记录工程与外部依赖哈希、Blender 版本、引擎、设备、相机动画、分辨率、帧率、采样、色彩与帧段。组合成稳定版本 ID。模型、相机或渲染设置改变时按依赖关系开新版本。变更纯后期时不重算三维帧。
-3. 优先选按镜头分配的单一渲染环境。获准使用云端时只传必要且允许传的资产，不附凭据、私有声音参考或无关文件。先测同帧设备差异。根据预算和已确认授权控制任务，不能将上个项目的额度许可沿用到新项目。
-4. 每帧先写同卷唯一临时名，完成并解码核验后以不会覆盖既有合格帧的方式发布。保存任务端生成的逐帧 SHA-256、版本、帧号与设备。小批传回，落盘即验。中断后先清点本地、在途与已回传帧，区分缺帧、未登记、尺寸不符、损坏、哈希冲突。冲突先隔离，避免新旧设备混用。
+## Render lossless frames and resume safely
+
+1. Test complex close-ups, distant plants, the fastest passage, glass, and the last second at delivery size. Measure peak resource use and elapsed time. Watch motion for instability. Choose sampling, shadows, and shutter settings from playback. A past GPU speed or a 48-sample test in one area is specific to that test.
+2. Group frames into batches. Record hashes of the project and external files, Blender version, engine, device, camera animation, resolution, frame rate, samples, color settings, and frame range. Combine these into a stable version ID. Start a new version for the affected work if a model, camera, or render setting changes. Reuse 3D frames for edits confined to post-production.
+3. Prefer one render environment per shot. For approved cloud jobs, upload only permitted assets needed for the job. Exclude credentials, private voice references, and unrelated files. Compare the same frame across devices first. Use the budget and authorization for this project. Permissions from an earlier project do not carry over.
+4. Write each frame to a unique temporary name on the same volume. Finish writing, decode it, and verify it before moving it into place without replacing a good frame. Record the SHA-256 from the render machine, version, frame number, and device. Transfer small batches and verify each on arrival. After interruption, count local, in-flight, and returned frames. Separate missing, unlisted, wrong-size, corrupt, and conflicting files. Isolate conflicts before combining work from different devices.
 
 ```powershell
 python "$S/frame_audit.py" "frames" --start 1 --end 300 --width 2560 --height 1440 --version "run-07" --manifest "run-07.json"
 ```
 
-外部 Python 安装 Pillow 后可用。`--digits 4` 配合 `--prefix` 控制文件名。清单格式为 `{"version":"run-07","sha256":{"0001.png":"该文件的64位十六进制哈希"}}`，必须来自独立可信记录。未提供清单时同时省略 `--version` 与 `--manifest`，仅查 PNG 结构、尺寸和解码。返回 0 代表所选检查通过，1 表示需复核，2 表示参数或清单错误。`retry_ranges` 仅为补算候选，`unlisted` 待确认。脚本不会补渲、删除帧或核验相机内容。EXR 需另用对应通道与色彩校验。
+Use external Python with Pillow. Set `--digits 4` and `--prefix` to match the filenames. The manifest has the form `{"version":"run-07","sha256":{"0001.png":"64 hexadecimal digits for this file"}}`. Use a trusted independent record for the hashes. Without a manifest, omit both `--version` and `--manifest` to check only PNG structure, dimensions, and decoding.
 
-### 验证可重复性
+Exit code 0 means the selected checks passed. Code 1 means review is needed. Code 2 indicates invalid arguments or a bad manifest. Review `retry_ranges` as candidates for rendering again and investigate `unlisted` entries. The script leaves files alone and cannot verify the camera content. Check EXR channels and color separately.
 
-把已保存工程与从干净输入重新生成的场景分开验证。比较可追溯 ID、拓扑、顶点、窗格分配、相机及主体动画。另启进程按不同顺序复渲首尾帧、近树、桥面和玻璃。记录解码后的像素平均差、最大差和局部高差像素比例。首次加载时的着色、边缘和运动模糊可能与连续渲染有偏差，回到相邻帧检查。签名相同只能说明抽查的内容一致，不能保证跨设备逐像素相同或不同城市的审美。
+### Test repeatability
 
-## 先修场景，再处理残余闪烁
+Check a saved project and a rebuild from clean inputs separately. Compare source IDs, topology, vertices, window assignments, cameras, and subject animation. Start new processes and render the opening, ending, nearby trees, bridge deck, and glass in different orders. Record mean and maximum differences in decoded pixels and the local fraction of pixels with large differences. A cold start can change shading, edges, and motion blur. Check neighboring frames. A matching signature covers only the sample. It cannot guarantee identical pixels across devices or visual quality in another city.
 
-- 按镜头排查重叠白模、共面与深度精度、叶片透贴、阴影、网壳、玻璃反射、结构小于像素、帧间随机数、实例和 LOD 跳变。固定叶簇与树形、适当减细枝频率、改连续粗糙度和材质采样。先验无调色连续帧。
-- 仍有树影闪烁时，对同镜邻帧运动对齐，按色相、亮度差和遮挡可信度筛选，只做有限亮度平滑。对桥面可用真实相机矩阵、已知桥面高程和分段平面重投影。保护移动车辆、桥塔、拉索、轮廓和高光。禁止跨机位混帧。逐帧检查鬼影、延迟与细节流失。
-- 仅重算变动素材、受影响的相邻滤波与转场缓存。例如改第 1–39 帧，半径 1 的时间滤波还要重做第 40 帧后期。不同设备衔接时另查首尾色差。不要混用试验版轨迹和最终版相机表。
-- 保留原始无损序列、后期脚本和剪辑表。复核接点、开场可读性、桥面及收尾速度，检查成片实际解码帧数、恒帧间距、音画同步和色彩。要求保留原片时比较解码后对应帧而非整个容器文件。区域帧差只说明所测位置与时段，不得据此保证整片无闪。
+## Fix the scene before treating residual flicker
+
+- Check each shot for duplicate whiteboxes, coplanar faces, depth precision, alpha textures on leaves, shadows, gridshells, glass reflections, subpixel structures, changing random values, and sudden instance or LOD changes. Keep leaf clusters and tree forms stable. Reduce fine branch repetition where needed. Smooth roughness changes and adjust material sampling. Inspect consecutive frames before grading.
+- For persistent tree shadow flicker, align motion in neighboring frames of the same shot. Filter by hue, brightness difference, and confidence in visibility. Apply limited brightness smoothing. For a bridge deck, use actual camera matrices, known deck elevations, and reprojection onto a series of planes. Protect moving vehicles, towers, cables, edges, and highlights. Never blend across camera cuts. Check each frame for ghosting, lag, and lost detail.
+- Recompute only changed frames, affected neighboring filters, and transition caches. For example, changing frames 1–39 with a temporal filter of radius 1 also requires new post-processing for frame 40. Check color at boundaries between devices. Keep trial paths separate from the final camera table.
+- Retain the original lossless sequence, post-production scripts, and edit list. Check cuts, opening readability, bridge surfaces, and the ending speed. Verify the decoded frame count, constant frame spacing, sound sync, and color. To check image preservation, compare corresponding decoded frames instead of whole containers. Regional differences tell you about the locations and times measured. Check the rest of the film separately.

@@ -1,100 +1,100 @@
-# 停下后还在画吗
+# Does the scene keep drawing after the player stops?
 
-玩家说风扇响，先把镜头停在能重复到达的位置。分别测刚进场、持续前进、松键停稳、地图静置、帮助页和恢复操作。启动、网络或服务端负担另按[加载检查](performance.md)定位。以下流程只访问本地预览。
+When the fan keeps running, stop at a camera position you can reach again. Measure entry, continuous forward movement, settling after key release, leaving the map open, viewing help, and resuming input separately. For startup, network, or server costs, use the [loading checks](performance.md). The steps below use a local preview only.
 
-## 复测一条路线
+## Repeat one route
 
-在仓库根目录使用 Node.js 22+、Chrome 和所选服务安装的 `@playwright/test`。先看服务的 `package.json` 与测试配置，使用独立端口、临时数据目录和全新浏览器上下文。保持相同的构建模式、机位、视口、DPR、输入和预取设置，避开并发构建与模拟器启动。两版交替串行跑，保留异常样本。
+From the repository root, use Node.js 22+, Chrome, and `@playwright/test` installed in the selected service. Read its `package.json` and test configuration first. Use dedicated ports, a temporary data directory, and a fresh browser context. Keep build mode, camera, viewport, DPR, input, and prefetch settings the same. Avoid concurrent builds and simulator startup. Alternate the two versions, run them one at a time, and keep outliers.
 
-漳州示例假设本机 5300 端口已启动步行页。先确认 `/api/health` 对应 `world-xmu-zhangzhou`。没有预览时，按服务说明将 `WORLD_XMU_DATA_DIRECTORY` 和 `WORLD_XMU_ZHANGZHOU_DATA_DIRECTORY` 指向不同的临时目录，启动 `bun run --cwd services/world-xmu-zhangzhou dev`。
+The Zhangzhou example assumes the walking page is running locally on port 5300. Check that `/api/health` reports `world-xmu-zhangzhou`. If there is no preview, follow the service guide. Point `WORLD_XMU_DATA_DIRECTORY` and `WORLD_XMU_ZHANGZHOU_DATA_DIRECTORY` to different temporary directories. Start `bun run --cwd services/world-xmu-zhangzhou dev`.
 
 ```sh
 node .agents/skills/create-new-world-service/scripts/measure-render.mjs world-xmu-zhangzhou http://127.0.0.1:5300/
 ```
 
-[测量脚本](../scripts/measure-render.mjs)会启用漳州的 `inspect` 和 `prefetch=0`，在新 Chrome 进程中走两次，检查姿态变化，还会依次打开地图与帮助页。保留基线后，在需要静止休眠的版本上给同一命令追加 `--expect-idle`。它会检查静置期的绘制增量为零，并在漳州检查松键后绘制尺寸恢复。先看退出码，再看 JSON。运行中断言失败仍会输出已完成的样本。
+The [measurement script](../scripts/measure-render.mjs) enables Zhangzhou's `inspect` and `prefetch=0`. It starts a fresh Chrome process, walks twice, checks that the pose changes, and opens the map and help in turn. Save the baseline. On a version that should sleep at rest, add `--expect-idle` to the same command. It checks for zero additional draws at rest. In Zhangzhou it also checks that the drawing buffer returns to its still size after key release. Read the exit code before the JSON. The script prints completed samples even if an assertion fails during a run.
 
-其他服务传入自己的名称和回环 HTTP 地址，指定唯一的画布、实际可见的就绪标记和移动键。例如苏州用 `--canvas '#city' --ready '#city[data-ready="true"]' --key w`。通用模式只测静止、移动、松键和再次输入时的绘制。若本来就有连续动画，持续绘制无法证明按键起效。用服务自己的路线测试确认角色位移、触控和地图。若需先上车、点击进入或登录，先把对应动作写进服务测试。
+For another service, supply its name, loopback HTTP address, a unique canvas selector, a visible ready marker, and the movement key. For Suzhou, use `--canvas '#city' --ready '#city[data-ready="true"]' --key w`. Generic mode measures draws at rest, during motion, after release, and after a second input. In a continuously animated scene, drawing alone cannot prove the key worked. Use the service's route tests for player movement, touch, and the map. If the player must enter a car, click to begin, or log in first, add those actions to the service test.
 
-脚本面向主线程 WebGL2。它拦截浏览器请求，只放行本地同源的 GET、HEAD 与开发用 WebSocket，禁用 Service Worker。用独立测试页测缓存。Worker、WebGPU、多画布或扩展绘制需按实际后端计数。拿不到首帧或有效运动帧，先修正观测位置。
+The script targets main-thread WebGL2. It intercepts browser requests and allows only local same-origin GET, HEAD, and development WebSocket connections. It disables service workers. Test caching on a separate page. For workers, WebGPU, multiple canvases, or extension draws, count the calls used by that backend. If you see no first frame or no real movement frame, check where you measure first.
 
-## 校园鸟瞰也要单测
+## Test the campus overview separately
 
-在同一版服务上依次打开默认白模和彩色沙盘。每条命令都会启动独立的 Chrome。用本地构建预览端口替换示例中的 5300。若开发模式存在热更新，另用预压缩构建复核。
+Open the default whitebox and the full-color sandbox on the same service version in turn. Each command starts its own Chrome process. Replace 5300 with the local build preview port. If the development server uses hot reload, check the precompressed build too.
 
 ```sh
 node .agents/skills/create-new-world-service/scripts/measure-render.mjs world-xmu-zhangzhou 'http://127.0.0.1:5300/sky-view' --expect-idle
 node .agents/skills/create-new-world-service/scripts/measure-render.mjs world-xmu-zhangzhou 'http://127.0.0.1:5300/sky-view?mode=sandbox' --expect-idle
 ```
 
-脚本核对实际模型，再从未被控件挡住的画布区域拖动，检查指南针、绘制帧和停稳尺寸。第二次拖动后应再次改变方向并停止绘制。`afterResume` 是第二次拖动停稳后的采样，切后台另测。移植时适配画布的 `data-model`、指南针 `#north`、角度变量 `--north` 和默认手势。初次旋转、平移、切换模型与手动调整视角的功能检查见[校园沙盘](campus.md)。
+The script verifies the actual model, drags an uncovered area of the canvas, and checks the compass, drawn frames, and final buffer size. A second drag should change the direction and drawing should stop again. The `afterResume` sample starts after the second drag settles. Test background recovery separately. When adapting the script, check the canvas `data-model`, compass `#north`, angle variable `--north`, and default gesture. See [campus checks](campus.md) for the first rotation, panning, model switching, and manual camera changes.
 
-漳州两种模型在 1512 × 982、DPR 2 下拖动时都约 30 fps，实际绘制帧间隔 P95 为 33.4 ms。停稳后绘制缓冲从 1512 × 982 恢复到 2306 × 1498，静置和两次停稳采样内没有新的帧回调或绘制。复测时要看本机采样记录，避免把这个分辨率当作通用目标。
+At 1512 × 982 and DPR 2, both Zhangzhou models ran at about 30 fps during a drag. The 95th percentile (P95) of actual draw intervals was 33.4 ms. After settling, the buffer went from 1512 × 982 to 2306 × 1498. No new frame callbacks or draws occurred in the initial idle sample or after either drag settled. Use local readings for your device. These sizes are specific to that test.
 
-思明的独立查看器用 `#viewer[data-stage="ready"]` 等待场景细节到齐，并读罗盘内 SVG 的实际旋转。脚本也支持 CSS 变量 `--north`。把 5298 换成本机预览端口，分别验证两种场景。
+Siming's separate viewer waits for `#viewer[data-stage="ready"]` so scene detail has loaded. It reads the actual rotation of the SVG inside the compass. The script also supports the CSS variable `--north`. Replace 5298 with your local preview port and check both models.
 
 ```sh
 node .agents/skills/create-new-world-service/scripts/measure-render.mjs world-xmu 'http://127.0.0.1:5298/sky-view' --expect-idle
 node .agents/skills/create-new-world-service/scripts/measure-render.mjs world-xmu 'http://127.0.0.1:5298/sky-view?mode=sandbox' --expect-idle
 ```
 
-冷开用首个可交互时刻计时。日常拖动的功耗要等模型、地形和阴影稳定后另测。重访先看响应头。开发预览可能为所有资源设置 `no-cache`，即使内容未变也会发生条件请求。用上线相同的缓存规则再测，按文件名核对传输字节和复用数，分别记录 304 和完全命中。
+For a cold start, time the first useful interaction. For power use during normal dragging, wait until models, terrain, and shadows settle. For a return visit, check response headers first. A development preview may set `no-cache` on every asset, leading to conditional requests for unchanged files. Repeat with production cache rules. Check bytes transferred and reuse by filename. Report 304 responses separately from full cache hits.
 
-### 连续切换后再测一次
+### Repeat after switching views
 
-在手机窄屏用真实点击放大一次，记下机位。关掉预取，轮流点白模和沙盘十次。等每次模型就绪，再检查网址、选中按钮和实际画布。每次机位都应保持不变。
+On a narrow phone screen, tap zoom once and record the camera pose. Turn prefetch off. Alternate between whitebox and sandbox ten times. Wait for each model to load. Check the URL, selected button, and actual canvas. The pose should stay the same throughout.
 
-前两次用于加载两套资源。保持同一标签、机位和图层，观察后八次是否重复请求同一资产。在第 2、6、10 次回到白模时，用 Chrome DevTools 的 Performance monitor 查看事件监听器数量。也可用独立测试页的 CDP 会话调用 `Memory.getDOMCounters`，记录 `jsEventListeners`。持续增长时排查每次切换新增的监听器和帧循环。数量稳定只说明这项计数稳定，还需单独检查纹理和几何体的释放。
+The first two switches load both sets of resources. Keep the same tab, pose, and layers for the next eight. Watch for repeated requests for the same assets. On switches 2, 6, and 10, when back at the whitebox, read the event listener count in the Chrome DevTools Performance monitor. Another option is to call `Memory.getDOMCounters` from a CDP session on a dedicated test page and record `jsEventListeners`. If the count keeps growing, look for new listeners and frame loops created on each switch. Stable counts only cover that metric. Check texture and geometry disposal separately.
 
-停稳后再采样 2.5 秒，检查静态视图的绘制与帧回调增量。重新点放大应立刻更新画面，漫游存档保持原样。切换时确需加载新分区的服务，按资源网址和用途逐个核对。
+Once the view settles, sample another 2.5 seconds. Check the increase in draws and frame callbacks in the static view. Tapping zoom again should update the image immediately and preserve the walking save. If a switch needs a new area, check each requested URL and why it was needed.
 
-## 怎样读数
+## Read the measurements
 
-| 读数 | 下一步 |
+| Observation | Next check |
 | --- | --- |
-| `calls` 持续增加，`fps` 接近刷新率 | 查是谁反复要求下一帧。分开检查主循环、相机缓动、阴影、反射和纯装饰动画。 |
-| `calls` 为零，`rafCallbacks` 持续增加 | 查空循环、计时器、寻路和界面刷新。计时可继续，确认没有因此重画场景。 |
-| `calls` 和回调都少，CPU 仍高 | 录制主线程和 Worker 时间线，查轮询、输入、音频、资源解码和其他进程。 |
-| 只有移动负担大 | 对照 `buffer`、帧间隔 `p95Ms` 和运动质量。拆开试验呈现帧率与像素预算，每次只改一项。 |
-| 松键后画面糊或第一次输入没反应 | 检查最后一帧是否恢复静止尺寸，输入和异步资源完成后是否会主动唤醒。 |
+| `calls` keeps rising and `fps` is near the display refresh rate | Find who keeps requesting another frame. Check the main loop, camera easing, shadows, reflections, and decorative animation separately. |
+| `calls` is zero but `rafCallbacks` keeps rising | Look for empty loops, timers, pathfinding, and UI updates. A clock can keep running without redrawing the scene. |
+| Few calls and callbacks but high CPU | Trace the main thread and workers. Check polling, input, audio, decoding, and other processes. |
+| High cost only during movement | Compare `buffer`, `p95Ms` frame intervals, and motion quality. Test presentation rate and pixel budget one at a time. |
+| Blurred image after release or a missed first input | Check whether the final frame restores the still size and whether input and completed asset loads wake the scene. |
 
-- 一个动画帧可有多次回调和数百次绘制。脚本按实际调用四种常见 WebGL2 绘制方法的 rAF 时间戳去重，得到 `frames` 和 `fps`。`outsideRAF` 计入 `calls`，单独检查它，避免漏掉事件触发的绘制。帧间隔没有足够样本时显示 `null`。
-- `cpuPctOfCore` 为独立 Chrome 各进程的 CPU 秒增量之和除以实测墙钟秒数，再乘 100。100% 代表一个逻辑核心。进程集合改变或计数回退时该值为 `null`，重测。GPU 进程的 CPU 时间也计入。GPU 用时、风扇转速、整机功耗和云主机 CPU 要分别测量。
+- One animation frame can have several callbacks and hundreds of draws. The script counts distinct requestAnimationFrame (rAF) timestamps at which one of four common WebGL2 draw methods ran. It uses these for `frames` and `fps`. The `calls` count includes `outsideRAF`. Check this value separately to catch draws triggered by events. Frame intervals show `null` if there are too few samples.
+- For `cpuPctOfCore`, sum the increases in CPU seconds for all processes in the dedicated Chrome instance. Divide by measured wall time in seconds and multiply by 100. A value of 100% means one logical core. If the process set changes or a counter goes backward, the value is `null`. Repeat the test. The sum includes CPU time of the GPU process. Measure GPU time, fan speed, system power, and cloud host CPU separately.
 
-## 加入可切换的人物后
+## Switching characters
 
-在干净的存档和缓存中分别直达白模、沙盘、第一视角与第三视角。关闭预取，核对资源时间线。前面三条路线无需下载人物。第三视角先启用移动，按当前装束加载骨架和动作，加载完成后唤醒一次。换装、切回和刷新分别核对未选装束的请求、缓存复用与偏好恢复。旧页面若请求已换代的分块，应另测新页面并检查发布时保留旧资源的策略。
+With clean saves and caches, open the whitebox, sandbox, first-person view, and third-person view directly. Turn off prefetch and check the resource timeline. The first three routes should skip character downloads. In third person, enable movement first. Load the skeleton and actions for the selected outfit and wake once when ready. For an outfit change, a switch back, and a refresh, check requests for unselected outfits, cache reuse, and restored preferences. If an old page requests superseded chunks, test a fresh page and review the release policy for keeping older assets.
 
-在相同落点来回切换，记录人物脚下位置、相机位置、角色动作和绘制次数。相机靠墙时收近，在空地恢复距离。按前进、松开、骑行、悬停、开地图、拍照再返回，检查动作和遮挡。插值结束且没有其他动态内容时，让相机和动画一起休眠。给换装完成、视角切换和后台恢复各留一次有效的唤醒。持续播放待机动画会让画面一直重画。
+Switch back and forth at the same location. Record foot position, camera position, animation, and draw count. Move the camera closer near a wall and restore the distance in open space. Walk forward, release, ride, hover, open the map, take a photo, and return. Check movement and obstructions. Once interpolation ends and no other content moves, let the camera and animation sleep together. Ensure a completed outfit change, a view switch, and a return from the background each wake the scene. A looping idle animation will keep it drawing.
 
-## 走动中途偶尔卡一下
+## Stutters while moving
 
-先按默认网络策略从冷页开始移动，再用关闭预取的同一路线做对照。第一轮持续到高清图和近景模型就绪。记录各帧提交时间、P95、最长间隔和最后一次输入。偶发一次的停顿可能不会改变 P95。用资源名和请求结束时间锁定候选，再用临时测试页采集 WebGL 的 `texSubImage2D`、`texImage2D`、`generateMipmap` 调用时长、源图宽高与第一帧使用时间。计时包括驱动等待，不能直接当成 GPU 用时。采样后恢复原接口。
+Start moving on a cold page with default network settings. Repeat the same route with prefetch off. Continue the first run until the sharp textures and nearby models are ready. Record frame submission times, P95, the longest interval, and the last input. A single stall can leave P95 unchanged. Identify candidate assets by name and request completion time. On a temporary test page, measure WebGL `texSubImage2D`, `texImage2D`, and `generateMipmap` calls. Record source image dimensions and when each image first appears in a frame. Timing includes driver waits. Measure GPU time separately. Restore the original APIs afterward.
 
-- 先给步行路线准备能辨认方向、包含透明边缘的轻量贴图，首帧可用后才按网络条件升级。省流量、弱网和关闭预取时也要验证首帧。关闭预取只影响可选升级。
-- 若一整张高清全景的上传卡住行进帧，可在后台解码和翻转，等视角停稳或拍照时再替换。保留可用的旧贴图，切场景或后到的低清资源不能覆盖更清晰的版本。检查 WebKit 回退、透明树叶边缘、地平线与色彩。只释放已不再使用的纹理与位图。会改变轮廓或透明裁剪的资源升级后还要更新阴影。
-- 每秒 30 帧和 60 帧都要保留最后一次静止提交。记录高清图上传发生在运动期间还是停稳时，另测最终清晰度和升级后的静置绘制增量。若静置时仍循环、照片模糊或着色错误，撤回对应延迟或解码选项。
+- Start with light textures that make the walking route easy to recognize and preserve transparent edges. Upgrade after the first usable frame as network conditions allow. Check the first frame under Data Saver, on a slow network, and with prefetch off. Disabling prefetch should affect only optional upgrades.
+- If a full high-resolution panorama stalls movement during upload, decode and flip it in the background. Replace it when the view settles or the player takes a photo. Keep the working old texture until ready. Prevent an old scene or a late low-resolution asset from replacing a sharper one. Check the WebKit fallback, leaf edges, horizon, and color. Release only unused textures and bitmaps. Refresh shadows if an upgrade changes outlines or alpha cutouts.
+- At both 30 fps and 60 fps, keep the last still frame. Record whether the high-resolution upload happens in motion or at rest. Check final clarity and additional idle draws after the upgrade. Undo the relevant delay or decoding option if a loop continues at rest, photos blur, or shading looks wrong.
 
-近景模型另验一轮。先从没有选楼的总览开始，记录选楼、快速换楼、白模来回切换、进入漫游、切视角、返回旧楼的请求和解码次数。按楼翼和相机距离加载时，旧请求完成后必须确认用户仍在看这栋楼。检查原有实例是否隐藏，离开时是否恢复。分别约束常驻网格数与压缩块缓存。超过缓存容量后允许重新解码，核对没有重复下载或逐次增长的绘制成本。
+Test nearby models in a separate round. Start with no building selected. Count requests and decodes while selecting a building, switching quickly to another, toggling the whitebox, entering the walk, switching views, and returning to the first building. When loading by wing and camera distance, confirm the player is still looking at that building before applying a late response. Check that original instances hide and return on exit. Limit resident meshes and compressed chunk cache size separately. Decoding again after eviction is expected. Check for duplicate downloads and increasing draw cost.
 
-## 漳州实例与验收
+## Zhangzhou example and acceptance checks
 
-同一台 Mac，Chrome 159、1512 × 982、DPR 2，以下是短时间采样，供复现实验时理解量级。每个项目按自己的玩法和设备定目标。
+These short samples used one Mac, Chrome 159, a 1512 × 982 viewport, and DPR 2. Set targets for the project's own gameplay and devices.
 
-| 动作 | 原本地版 | 优化本地版 | 已验证的发布版 |
+| Action | Original local build | Optimized local build | Verified release |
 | --- | ---: | ---: | ---: |
-| 静止 4.5 秒，绘制帧数 | 270 | 0 | 0 |
-| 静止，单核 CPU 占比 | 30.4% | 0.4% | 0.5% |
-| 步行，单核 CPU 占比 | 36.7% | 23.0% | 24.5% |
-| 步行，绘制帧率 | 59.9 | 30 | 30 |
-| 松键停稳后 3.2 秒，绘制帧数 | 193 | 0 | 0 |
+| Frames drawn during 4.5 seconds at rest | 270 | 0 | 0 |
+| CPU as a share of one core at rest | 30.4% | 0.4% | 0.5% |
+| CPU as a share of one core while walking | 36.7% | 23.0% | 24.5% |
+| Frames drawn per second while walking | 59.9 | 30 | 30 |
+| Frames drawn in 3.2 seconds after settling on key release | 193 | 0 | 0 |
 
-漳州把物理与绘制分开。只在输入、场景变化或后续动作需要时申请下一帧。移动时按预算缩小绘制缓冲，停稳补一帧清晰画面。计时、存档和后台恢复分别测试。若项目内有 `$knowledge-world-performance`，按它的主循环和恢复清单实施。
+Zhangzhou separates physics from drawing. Request the next frame only for input, scene changes, or unfinished movement. Reduce the drawing buffer within the motion budget, then draw one sharp frame at rest. Test timekeeping, saves, and background recovery separately. If available, use the main loop and recovery checklist in `$knowledge-world-performance`.
 
-在漳州服务已有最新构建时，从根目录运行以下回归测试。它自建本地测试服务并隔离存档。源码有改动时先构建对应服务。
+When the latest Zhangzhou build is ready, run this regression test from the repository root. It starts its own local test service and isolates saves. Rebuild the service first if its source changed.
 
 ```sh
 bun run --cwd services/world-xmu-zhangzhou test:e2e power.e2e.ts
 ```
 
-确认移动时画面更新，静止、地图缩放结束和帮助页停止重复绘制，设置重开可恢复，计时继续。测试中的模拟隐藏验证事件处理逻辑。再用真实切后台或浏览器前进后退验收。记录 `visibilitychange` 的 `isTrusted` 和 `document.visibilityState`，核对 `pagehide`、`pageshow.persisted` 及可用的 `freeze`、`resume`。若第二个无头标签仍显示 `visible`，只记录失焦。冻结前后比较绘制计数和位置，恢复后再次按键或拖动。
+Confirm that movement updates the view. Repeated draws should stop at rest, after map zoom settles, and on the help page. Check that settings survive reopening and the clock keeps running. Simulated hiding in the test checks event handling. Also test a real background transition or browser history navigation. Record `isTrusted` on `visibilitychange` and the value of `document.visibilityState`. Check `pagehide`, `pageshow.persisted`, and `freeze` and `resume` when available. If a second headless tab leaves the first `visible`, record only a loss of focus. Compare draw counts and position before and after freezing. Press a key or drag again after returning.

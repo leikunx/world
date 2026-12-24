@@ -1,26 +1,28 @@
-# 从翔安实景建立场景表
+# Build a Xiang’an scene list from real evidence
 
-## 先核对范围与日期
+## Check the area and date first
 
-| 入口 | 能回答的问题 | 还需核对的地方 |
+| Source | What it tells you | What still needs checking |
 | --- | --- | --- |
-| [翔安校区简介](https://xaxq.xmu.edu.cn/xqgk/xqjj.htm) | 北依香山山脉，南临翔安南路。校方截至 2026 年 9 月统计 20 个学院（研究院） | 记录本次校核日期及最新口径，研究平台与学院分别统计 |
-| [校区地图](https://xaxq.xmu.edu.cn/xqgk/xqdt.htm)和[校园地图服务](https://map.xmu.edu.cn/) | 2024 年 9 月版总平面图标有北向、比例尺、南门、主楼群、湖岸和道路 | 区分总体规划与已建现状。用近期正射影像、现场照片和竣工记录核对新楼、改名、岸线及开口 |
-| [院系及科研平台](https://xaxq.xmu.edu.cn/yxjkypt1/rwyysxb.htm)和[招生分省指南](https://zs.xmu.edu.cn/zsdt/xaxq.htm) | 前者按学部导航，后者列出生命科学、海洋与地球等 10 个学院 | 逐个打开学部、院系官网和近期通知，核对办公楼、教学点、跨校区与共享楼。招生页只覆盖一部分 |
-| [校区风光](https://xaxq.xmu.edu.cn/xqgk/xqfg.htm)、[校区新闻](https://xaxq.xmu.edu.cn/)和[校园公交](https://xaxq.xmu.edu.cn/xycx/xygj.htm) | 主楼群、德旺图书馆、爱秋体育馆、佘明培游泳馆等外观，公共活动和站点线索 | 图片上传日期、拍摄日期和道路通车时间分别查证。巴士站名只能帮助核对路线 |
+| [Xiang’an campus overview](https://xaxq.xmu.edu.cn/xqgk/xqjj.htm) | The Xiangshan mountains are to the north and Xiang’an South Road is to the south. The university counted 20 schools and institutes in September 2026. | Record the review date and current counting method. Count research platforms separately. |
+| [Campus plan](https://xaxq.xmu.edu.cn/xqgk/xqdt.htm) and [campus map service](https://map.xmu.edu.cn/) | The September 2024 plan shows north, scale, the South Gate, main buildings, lakeshore, and roads. | Separate plans from completed work. Use recent orthophotos, site photos, and completion records for new buildings, name changes, shoreline changes, and openings. |
+| [Departments and research platforms](https://xaxq.xmu.edu.cn/yxjkypt1/rwyysxb.htm) and [admissions guide](https://zs.xmu.edu.cn/zsdt/xaxq.htm) | The first groups departments by academic division. The second lists 10 schools, including Life Sciences and Ocean and Earth Sciences. | Check division and school sites and recent notices for offices, teaching locations, shared buildings, and cross-campus use. The admissions page is a partial list. |
+| [Campus photos](https://xaxq.xmu.edu.cn/xqgk/xqfg.htm), [news](https://xaxq.xmu.edu.cn/), and [campus buses](https://xaxq.xmu.edu.cn/xycx/xygj.htm) | These show the main buildings, Dewang Library, Aiqiu Gymnasium, and She Mingpei Swimming Hall. They also offer clues about events and stops. | Check upload dates, capture dates, and road opening dates independently. Use stop names only as route clues. |
 
-先在校图上找南门至主楼群的轴线，再确认绕楼到湖边的实际通道。选择一个已核实的学院门口作为目的地。用图书馆前后、湖边回望和普通教学楼转角检验方向与尺度。下一轮补生活区、体育场馆、公共交通、山侧道路和其余院系。每个在翔安有实体的学院都应有可到达的场景和观察点。共享建筑可共用几何，保留各自入口、牌匾或可解释的共址视角。对不上楼号时标出差异，避免按名单虚构独立楼。
+Find the axis from the South Gate to the main buildings on the campus map. Verify the actual passage around them to the lake. Choose a confirmed school entrance as the destination. Check direction and scale at the front and back of the library, looking back from the lake, and around a corner of an ordinary teaching building.
 
-## 把照片转成建模决策
+Next add residences, sports facilities, transit, roads by the hills, and the remaining schools. Give every school with a physical presence in Xiang’an a reachable scene and viewpoint. Schools that share a building can share geometry. Keep distinct entrances, signs, or a view that explains how they share the site. Record building number conflicts. A list of schools alone cannot establish a separate building for each.
 
-- 按场景分组，优先近期、视角互补的 2–3 张实拍，分别观察位置关系、立面和地面接触。沿用思明的完整采样目标时，在本次基准日向前推 18 个月，选 100 张去重照片，每组 2–3 张应有 34–50 组。小范围修改可按实际范围缩减。保留原图哈希、裁切或转载的近重复复核、日期依据与不确定区间。无日期证据的图片只作线索。
-- 每个视图记录 `scene_id / photo_id / source_url / author / capture_date_or_interval / date_evidence / rights / viewing_direction / observation / model_change / camera_id / test`。来源可用校方、院系、社团和有许可的公开航拍。逐图核对许可，默认只公开来源与可复核的文字观察。OSM 数据保留[署名和 ODbL 要求](https://www.openstreetmap.org/copyright)。
-- 近景观察门洞净空、台阶、坡道、檐下深度、窗列、路缘和标识。远景先抓屋顶轮廓、天际线、遮挡和岸线。固定物做实体，临时活动装饰另记。取景表给出位置、目标、视场角与对应实景，让后续能用同机位复查。
-- 思明水训基地的经验可复用。先用俯视图确认水隙与岸边连接，再用对岸照确认建筑朝向，侧视检查楼梯和坡道，最后对照相同方向的脚下高度与碰撞。图片下方未必是南。实景只能证明楼梯存在时，级数和高度继续标估算。翔安的具体设施须另行取证。
+## Turn photographs into modeling decisions
 
-## 统一道路、地形和碰撞
+- Group photos by scene. Favor two or three recent, complementary views showing relative positions, facades, and ground contact. To match the full Siming sampling goal, select 100 distinct photos from the 18 months before the reference date. At two or three per group, that gives 34–50 groups. Scale down for a small repair. Save original hashes, check cropped or reposted near-duplicates, and record date evidence and uncertainty. Use undated images only as leads.
+- Record `scene_id / photo_id / source_url / author / capture_date_or_interval / date_evidence / rights / viewing_direction / observation / model_change / camera_id / test` for each view. Look at university, school, and student group sources and permitted public aerial photos. Check each license. By default publish just the source and observations that others can verify. Keep [OSM attribution and ODbL requirements](https://www.openstreetmap.org/copyright).
+- In close views, check doorway clearance, steps, ramps, depth under eaves, window rows, curbs, and signs. From a distance, start with roof profiles, skyline, obstructions, and shoreline. Model fixed structures and record temporary decorations separately. Give each camera a position, target, field of view, and reference image so others can repeat the comparison.
+- Apply the method from Siming's water sports base. Use an overhead view to check water gaps and shore connections. Confirm building orientation from the opposite bank. Use side views for stairs and ramps. Finally, check ground height and collision in the same direction. The bottom of an image need not point south. If a photo confirms only that stairs exist, keep step count and height marked as estimates. Collect separate evidence for the facilities at Xiang’an.
 
-1. `data/osm/` 保留许可允许的快照、查询范围、日期和归因。`data/survey/` 保存控制点、转换参数、建筑和道路来源、误差。保留 WGS84 原始经纬度，查清国内地图基准差异。选翔安本地投影、米制原点和统一高程基准。用至少两个永久控制点和一段独立距离检查方向、尺度及残差。区分模型相对高程、海拔和椭球高。
-2. 在校门内外、每个交叉口、桥头、坡折、楼前平台、岸顶与水缘取样。沿线用水平里程算 `坡度百分比 = 100 × 高差 / 水平距离`。横向比较校外道路、校内车道、人行道和门槛，定位实际落差。优先现场标高与可靠 DTM。DSM 需剔除屋顶和树冠，粗栅格无法单独判定一段楼梯或门口的厘米级高差。
-3. 先约束路口和端点，再插值纵坡与缓坡过渡。连续地形用共享网格，台地、挡墙、台阶、桥面、架空层和隧道用独立几何和分层碰撞。在真正的通道处切开地形。建筑按轮廓采样支承面，陡处做分台。水面独立定高，核对岸线、岛洞、季节水位与干湿边界。
-4. 同一份剖面驱动可见路面、轮胎和脚底、相机、降落与存档恢复。逐段记录 `route / chainage_m / source / elevation_m / modeled_m / grade_pct / confidence`。正反向步行和骑行，查看横断面与贴地实帧。区分控制点拟合、留出点误差与未实测区域。不要把插值密度或视觉相似度写成测量精度。
+## Align roads, terrain, and collision
+
+1. Keep permitted snapshots, query bounds, dates, and credits in `data/osm/`. Store control points, transforms, building and road sources, and errors in `data/survey/`. Preserve original WGS84 coordinates and check differences in local map datums. Choose a local projection for Xiang’an, a metric origin, and a common height datum. Use at least two permanent control points and an independent distance to verify direction, scale, and residual errors. Distinguish model-relative heights, elevations above sea level, and ellipsoidal heights.
+2. Sample both sides of the gate, every junction, bridge ends, slope breaks, entrance platforms, bank tops, and the water's edge. Measure horizontal distance along the route. Use `grade percent = 100 × rise / horizontal distance`. Compare the outside road, campus lanes, sidewalks, and thresholds across the route to locate real drops. Prefer site elevations and a reliable terrain model. Filter roofs and trees out of a DSM. A coarse grid alone cannot establish a stair profile or centimeter-scale doorway levels.
+3. Fix intersections and endpoints first, then interpolate grades and smooth transitions. Use a shared mesh for continuous ground. Give terraces, retaining walls, steps, bridge decks, raised floors, and tunnels their own geometry and collision layers. Cut the terrain at actual passages. Sample support along each building outline and use terraces on steep slopes. Set water elevation separately. Check shorelines, island holes, seasonal levels, and wet and dry edges.
+4. Drive the visible surface, tires, feet, camera, landing, and save restoration from the same profile. Record `route / chainage_m / source / elevation_m / modeled_m / grade_pct / confidence` for each segment. Walk and ride both ways. Inspect cross sections and actual ground-level frames. Report control point fit, error at points held back from the fit, and unsurveyed areas separately. Dense interpolation and visual similarity cannot establish survey accuracy.

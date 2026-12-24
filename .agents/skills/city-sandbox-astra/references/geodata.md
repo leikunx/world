@@ -1,48 +1,48 @@
-# 地理底板和数据契约
+# Base maps and data formats
 
-## 先登记证据，再计算几何
+## Record evidence before building geometry
 
-保留不可变原始数据集与可重建中间层。给每个数据集记录提供方、URL 或本地路径、抓取及观测日期、许可与署名、边界、坐标系、垂直基准、原始分辨率、哈希和处理脚本。没有数据的区块明确标成空缺，不能用道路包围面积推算为“已复原”。
+Keep the raw datasets unchanged and make intermediate layers reproducible. For each dataset, record the provider, URL or local path, retrieval and observation dates, license, credits, bounds, coordinate system, vertical datum, original resolution, hash, and processing script. Mark areas with no data as gaps. A block enclosed by roads does not establish that you have reconstructed it.
 
-| 要素 | 优先资料 | 不能从中直接推导 |
+| Feature | Preferred evidence | Limits |
 | --- | --- | --- |
-| 建筑平面、道路、水系 | 有权使用的地籍或测绘矢量、OSM way/relation，正射图核边界与变化 | 所有建筑都已收录、每扇窗和现场楼高 |
-| 楼高与地坪 | 标高图、可靠的楼高字段、楼层标签、同期测量 | 卫星真彩色无法直接提供层高，DSM 屋顶像素也不能直接当楼底 |
-| 地形 | 当地 DTM 或 DEM，只有 DSM 时滤除建成区屋顶和林冠并标注近似 | 网格加密不增加采集精度 |
-| 水陆覆盖与林带 | 现状调查、OSM 地类、可追溯土地覆盖、正射或卫星影像 | 地类像元不能定位每棵树 |
-| 地标与近街立面 | 设计机构图纸、现场多方向照片、立面资料、建筑公开尺寸 | 背面与遮挡处必须标明推定 |
+| Building footprints, roads, and water | Permitted cadastral or survey vectors, OSM ways and relations, and orthophotos to check boundaries and changes | These may omit buildings and seldom show every window or the actual building height. |
+| Building and ground heights | Elevation drawings, reliable height fields, floor counts, and surveys from the same period | True-color satellite imagery cannot establish floor heights. A roof pixel in a digital surface model (DSM) cannot give the ground elevation. |
+| Terrain | Local terrain or elevation models (DTM or DEM). If only a DSM is available, filter out roofs and trees and label the result as approximate. | A denser mesh cannot improve the accuracy of the survey. |
+| Land, water, and tree cover | Recent surveys, OSM land use, traceable land cover data, orthophotos, and satellite images | A land cover pixel cannot place individual trees. |
+| Landmarks and street facades | Architects' drawings, photos from several angles, elevations, and published dimensions | Mark any assumptions about the back or hidden parts. |
 
-按要素保留 `source_id / part_id / footprint_source / ground_source / height_source / height_m / levels / facade_source / reference_date / artistic_changes`。先区分来源字段、经验证尺寸、层数换算、分型估计、未知。地图中的高度标签也可能是估算。冲突时保留候选值和选用理由。不要把几种来源相加写成实测比例。视觉推演不回写原始地理表。
+For each feature, keep `source_id / part_id / footprint_source / ground_source / height_source / height_m / levels / facade_source / reference_date / artistic_changes`. Distinguish raw values, verified dimensions, estimates from floor counts, estimates by building type, and unknowns. Even map height tags can be estimates. Keep conflicting values and explain your choice. Report measured coverage separately from other sources. Keep visual guesses out of the raw geographic tables.
 
-## 坐标、地形与白模
+## Coordinates, terrain, and whitebox
 
-1. 保留 WGS84 经纬度原始列。识别图层实际坐标基准、单位与国内地图偏移，按数据的合法适用范围配准。选清晰永久控制点附近的米制原点。城区优先使用合适的投影坐标再减假东、假北或场景原点。不同地块共用同一变换。当地高程减统一垂直原点。南山旧表 `x 东 / z 南` 转 Blender `(x,-z,地坪)` 只适用于明确采用该表的记录，不对已是东、北的点再翻轴。
-2. 以独立建筑轴心、桥头、岸角或清晰路口复算距离和方位，给出平面与高程残差、日期和可用尺度。近景看路口、人行线与岸缘能否对齐。若整体漂移，查原点、轴序和坐标变换。局部错位再查影像时相、楼体倾斜和道路改线。对齐阈值取决于数据精度及目标画幅。
-3. 组装 OSM 关系的全部外环、洞和分离岛，保留跨界完整轮廓后再裁切。解决主体与 `building:part` 叠体、相邻瓦片重叠、不同高度同足迹、地下层与屋顶。清理自交、短边、反法线和重复面，做面积与 ID 差异表。桥面、通道和架空空间单独画剖面。
-4. 先校正 DSM，再生成连续地表。对坡折、山脊、岸线和道路切坡局部细分。水面设独立标高，岸边布驳岸及过渡，防坡面穿水。建筑底座按轮廓采样支承面，平整量保留记录，陡坡分台或做挡墙。桥梁不贴地，车辆沿实际车道曲线走。区块交界共用边界顶点与法线。
-5. 高度优先查核实尺寸与 `height`，其次按当地用途层高乘 `building:levels`，再用同区同类样本估计。另核 `min_height`、结构层、裙房、屋顶及是否跨层。检查高度语义，避免把相对地面高度再叠加一次底层净空。分别统计输入分片、来源 ID、重复剔除、地标替换和最终普通楼。
+1. Keep the original WGS84 longitude and latitude columns. Identify each layer's actual datum, units, and any offsets used in local Chinese maps. Register the data within its permitted use. Choose a metric origin near a permanent, visible control point. For an urban area, project into a suitable coordinate system and subtract the false easting and northing or the scene origin. Use the same transform for every parcel. Subtract a shared vertical origin from local elevations. Only records from the older Nanshan table use `x east / z south` and convert to Blender as `(x, -z, ground)`. Keep existing east and north coordinates as they are.
+2. Recheck distances and bearings using independent building centers, bridge ends, shoreline corners, or clear intersections. Record horizontal and vertical errors, dates, and useful scale. Check junctions, crossings, and banks up close. For a system-wide shift, verify the origin, axis order, and transform. For local errors, check image dates, building lean, and changes to road alignments. Choose tolerances based on source accuracy and output resolution.
+3. Assemble all outer rings, holes, and separate islands of OSM relations. Keep full outlines across tile boundaries until clipping. Resolve overlaps between buildings and `building:part`, neighboring tiles, stacked parts with the same footprint, basements, and roofs. Repair self-intersections, short edges, reversed normals, and duplicate faces. Compare areas and IDs before and after cleanup. Draw separate sections for decks, passages, and open space under raised structures.
+4. Correct the DSM before creating a continuous surface. Add local detail at breaks in slope, ridges, shores, and road cuts. Give water its own elevation and model bank walls and transitions so slopes do not cut through it. Sample the support surface along building footprints and record any leveling. Use terraces or retaining walls on steep slopes. Keep bridges above ground and vehicles on actual lane curves. Share vertices and normals along tile edges.
+5. Prefer verified dimensions and `height`. Next, multiply `building:levels` by a local floor height for that use. Otherwise estimate from similar nearby buildings. Check `min_height`, structural floors, podiums, roofs, and double-height spaces separately. A top height measured from ground already includes clearance beneath the building. Count input parts, source IDs, duplicates removed, landmark replacements, and ordinary buildings left in the final scene separately.
 
-## 挤出前先核对建筑用途
+## Check building use before extrusion
 
-树冠、高架、相邻高楼、斜屋顶与张拉膜顶的栅格高度很容易被套成普通楼层。保留原始名称、用途、来源和高度。先把有特殊覆盖规则的公园、历史院落、桥站和滨水设施单独列出。把拟建白模的建筑集合与这些地块放在同一坐标系，使用下方脚本先做筛查。使用方式与白模相同，需要外部 Python 和 Shapely。只有建筑图层也可以先省略地块参数。
+Raster heights can come from trees, elevated roads, nearby towers, pitched roofs, or tensile canopies. Keep the original names, uses, sources, and heights. Identify parks, historic courtyards, bridges, stations, and waterfront sites that need special treatment. Align the proposed buildings and review zones in one coordinate system. Run the check below with external Python and Shapely. Omit `--zones` if you have only a building layer. Adjust `--special` to match the names and language in your data.
 
 ```powershell
-python "$S/context_audit.py" blocks.geojson review.json --zones review-zones.geojson --special "书院|游客中心|码头"
+python "$S/context_audit.py" blocks.geojson review.json --zones review-zones.geojson --special "academy|visitor center|pier"
 ```
 
-- 两个输入都是含唯一 ID 的 Polygon 或 MultiPolygon 的 GeoJSON FeatureCollection。建筑侧保留 `building`、`historic`、`name`、`height`、`height_source`、`building:levels` 等现有字段。地块文件仅含需要复核的面，同一坐标基准和原点由制作者确认。脚本不负责配准或清洗地理数据。
-- 默认列出特殊标签和名称、面积有一半以上落在复核地块内的建筑、无架空底座且层高粗估在 2–6 米外的条目。可通过 `--overlap`、`--floor-min` 和 `--floor-max` 按本地类型调整。名称和高度条件均为线索，输出数量为零也不能替代人工检查。筛查不会自动改动楼高。
-- 在报告副本填写 `decision`、`reference`、`change`。复核白模外轮廓、材质用途、内部是否中空、冠部和主体的高度差。保留更正前候选值。若一个临水轮廓对应张拉膜，应建桅杆、锚索、开敞空间和双曲屋面。低层历史宅院按院落、屋脊与围墙构成建模。仅修正高度仍会留下错误的体量。重建后在相同机位对照临水、绿地与周边普通楼。
-- 同高的两座建筑可能一座是裙房，另一座是挡墙上方的设施。检查相交的高楼部件与平台，避免重复加高。看不清的用途或层数保留推定标记，记录没有做到近景的区块。
+- Both inputs are GeoJSON FeatureCollections of Polygon or MultiPolygon features with unique IDs. Keep building fields such as `building`, `historic`, `name`, `height`, `height_source`, and `building:levels`. Include only zones that need review. Check the datum and origin yourself. The script assumes clean, aligned inputs.
+- By default it flags special tags and names, buildings with at least half their area in a review zone, and buildings without a raised base whose estimated height per floor falls outside 2–6 meters. Tune `--overlap`, `--floor-min`, and `--floor-max` for local types. Treat names and heights as clues. Review the area even if the list is empty. The script leaves heights unchanged.
+- Fill in `decision`, `reference`, and `change` on a copy of the report. Check the outline, materials, use, open spaces, and the height difference between the crown and main body. Keep the earlier values. A waterfront tensile canopy needs masts, anchor cables, open space, and a double-curved roof. A historic compound needs courtyards, roof ridges, and walls. Changing the height alone can leave the wrong shape. Compare the water's edge, green space, and nearby buildings from the same camera after rebuilding.
+- Two equally tall objects may be a podium and a facility on a retaining wall. Check intersecting tower parts and platforms for double counting. Mark uncertain uses or floor counts as estimates. Record areas that have not had close inspection.
 
-## 可运行的白模路径
+## Build a whitebox
 
-下列命令假设在作品目录，`$S` 指本 Skill 的 `scripts` 绝对路径，`$B` 指本机 Blender 可执行文件。外部 Python 需 Shapely 2.1+ 与 GEOS 3.10+。Blender 段使用内置 Python。每次使用新输出名。
+Run the commands from your project directory. Set `$S` to the absolute path of this skill's `scripts` folder and `$B` to the Blender executable. Use external Python with Shapely 2.1+ and GEOS 3.10+ for preprocessing. Blender uses its own Python. Choose fresh output names for every run.
 
-- 准备只含建筑的 GeoJSON FeatureCollection。输入为闭合 Polygon 或 MultiPolygon，可含孔。顶层 `id` 或 `properties.source_id` 唯一，同一来源的不相连面尽量用 MultiPolygon。原始 PBF、Overpass 或未闭合路径先用 GIS 工具完成关系、裁切与重叠处理。
-- `--origin 经度 纬度` 用 WGS84 椭球在原点处线性近似，限小范围初检，须另核控制点。脚本 25 km 距离保护不是精度保证。`--local-m` 用已投影、去原点的米制东/北坐标，需自行存成明确的本地坐标中间表。两种方式都只读平面 XY。第三坐标不会被当作地坪。
-- 属性 `building` 或 `use` 指用途。`height` 是相对地面的顶高，`min_height` 是相对底高，可用米数值或带 m 后缀。可指定 `height_source` 保留上游估高来源。`ground_m` 是场景垂直基准下的米制地坪，缺省仅做 `flat_test` 白模。输入 `building:levels` 或 `building:min_level` 需明确 `floor_m`。缺高度且无层数需提供 `fallback_m`。不要把当地缺失数据伪装成高度标签。
-- `rules.json` 只放从当地样本得出的规则。例如下方数值仅供测试，星号代表默认项。无依据时保留空缺并优先补资料。
+- Prepare a building-only GeoJSON FeatureCollection of closed Polygon or MultiPolygon features. Holes are supported. Give each feature a unique top-level `id` or `properties.source_id`. Prefer a MultiPolygon for separate pieces of the same feature. For raw PBF, Overpass data, or open paths, use GIS tools to assemble relations, clip geometry, and resolve overlaps first.
+- `--origin LON LAT` uses a linear approximation to the WGS84 ellipsoid at the origin. Use this for initial checks over small areas and verify independent control points. The 25 km limit alone cannot guarantee accuracy. Use `--local-m` for projected east and north coordinates in meters with the origin removed. Save them as a clearly labeled local intermediate dataset. Both modes read only XY. Supply the ground elevation separately from any third coordinate.
+- Set the use in `building` or `use`. Both `height` (top) and `min_height` (bottom) are relative to ground. Use numbers in meters or values ending in `m`. Preserve the source of an estimate in `height_source`. Set `ground_m` in meters relative to the scene's vertical datum. A missing value produces a `flat_test` whitebox for testing only. Supply `floor_m` for `building:levels` or `building:min_level`. Supply `fallback_m` if height and floor count are both missing. Keep missing data distinguishable from measured heights.
+- Derive `rules.json` from local samples. The following numbers are for testing only. The asterisk sets the default. Where evidence is missing, keep the gap visible and look for better sources.
 
 ```json
 {"apartments":{"floor_m":3.1,"fallback_m":18.6},"office":{"floor_m":4.1},"*":{"floor_m":3.3}}
@@ -53,6 +53,8 @@ python "$S/prepare_blocks.py" blocks.geojson blocks.json --local-m --rules rules
 & $B --background --factory-startup --disable-autoexec --python-exit-code 1 -P "$S/build_blocks.py" -- blocks.json whitebox.blend
 ```
 
-地标已有单体且确认覆盖关系时，末尾加 `--reserve reserve.json`，内容为字符串 ID 数组。按来源 ID 排除其全部分片，部分覆盖应先拆成独立 ID。原点是物体局部坐标的便利中心，地标落位使用实地锚点，不能拿白模顶点均值当塔轴。
+If a separate landmark model covers a verified footprint, append `--reserve reserve.json` to the Blender command. Supply an array of string IDs. Each reserved ID removes all its parts. Split partial replacements into separate IDs first. The object origin is just a convenient local center. Place landmarks using surveyed anchors. The average of the whitebox vertices may miss the tower axis.
 
-中间表 `buildings[]` 的 `p` 为局部东、北点表，`r` 为外环后跟洞环的点索引，`t` 为无洞区域的三角索引，`z/h` 为相对地坪的底高和顶高。可复用结构一致的既有本地数据。工具检查无效面、完全重合体及闭合拓扑，但不自动消除部分重叠、解读建筑关系、贴合坡地、拼地形或推断立面。以白模混入最终出片前，逐项处理 `flat_test`、架空部位和未建地标。
+In the intermediate `buildings[]` table, `p` holds local east and north points. `r` holds point indices for the outer ring followed by the holes. `t` holds triangle indices for the solid area. `z/h` give the bottom and top relative to ground. You can reuse existing local data with the same structure.
+
+The tools check for invalid polygons, fully coincident solids, and closed topology. You still need to resolve partial overlaps, interpret building relationships, fit slopes, join terrain, and model facades. Before including the whitebox in a final film, review all `flat_test` entries, raised sections, and missing landmarks.
