@@ -1,3 +1,4 @@
+import { addCampusSwitch } from "@libraries/xmu-campus-switch";
 import { startTelemetry } from "@libraries/telemetry";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -34,6 +35,15 @@ export type World = {
   layer: (trees: boolean, contours: boolean) => void;
 };
 initUI();
+const onToggle = (open: boolean) => {
+  if (open) document.exitPointerLock?.();
+  window.dispatchEvent(new Event(open ? "xa-pause" : "xa-resume"));
+};
+addCampusSwitch(document.querySelector("#gameTools .row")!, "xiangan", { onToggle });
+addCampusSwitch(byId("sandbox").parentElement!, "xiangan", {
+  sandbox: () => byId("sandbox").getAttribute("aria-pressed") === "true",
+  onToggle,
+});
 byId("retry").onclick = () => location.reload();
 
 async function init() {

@@ -43,6 +43,13 @@ final class CampusUITests: XCTestCase {
         XCTAssertTrue(mapControl("建筑白模").isHittable)
         shot("White")
         // Safari exposes aria-haspopup="dialog" launchers as AXOther.
+        func checkCampusSwitch() {
+            mapControl("切换校区").tap()
+            XCTAssertTrue(web.links["马来西亚分校"].firstMatch.waitForExistence(timeout: 8))
+            button("关闭校区选择").tap()
+            XCTAssertTrue(web.buttons["关闭校区选择"].firstMatch.waitForNonExistence(timeout: 5))
+        }
+        checkCampusSwitch()
         let guide = mapControl("鸟瞰操作指南")
         XCTAssertTrue(guide.isHittable)
         guide.tap()
@@ -84,6 +91,7 @@ final class CampusUITests: XCTestCase {
         button("取消选择").tap()
         button("返回游戏").tap()
         at("正大门")
+        checkCampusSwitch()
         XCTAssertTrue(web.buttons["查看纪念章 0 / 15"].firstMatch.waitForExistence(timeout: 5))
         shot("Gate")
         let stick = web.descendants(matching: .any)["移动摇杆"].firstMatch

@@ -7,6 +7,7 @@
       "dependencies": {
         "@libraries/world-actors": "file:../../services-libraries/world-actors",
         "@libraries/world-performance": "file:../../services-libraries/world-performance",
+        "@libraries/xmu-campus-switch": "file:../../services-libraries/xmu-campus-switch",
         "fzstd": "0.1.1",
         "three": "0.187.0",
       },
@@ -87,6 +88,8 @@
     "@libraries/world-actors": ["@libraries/world-actors@file:../../services-libraries/world-actors", { "peerDependencies": { "three": "0.187.0" } }],
 
     "@libraries/world-performance": ["@libraries/world-performance@file:../../services-libraries/world-performance", {}],
+
+    "@libraries/xmu-campus-switch": ["@libraries/xmu-campus-switch@file:../../services-libraries/xmu-campus-switch", {}],
 
     "@playwright/test": ["@playwright/test@1.66.0", "", { "dependencies": { "playwright": "1.66.0" }, "bin": { "playwright": "cli.js" } }, "sha512-P+EWb/ZNUIcVi5ohPAEZaNk1udV7Q+aW+AuQ4P2QKKOrU90AGjBL4TV0zZKNTON7KkEX6i7OQJisgwIqfozbAw=="],
 

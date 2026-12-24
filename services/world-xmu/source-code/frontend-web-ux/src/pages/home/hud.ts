@@ -1,3 +1,4 @@
+import { addCampusSwitch } from "@libraries/xmu-campus-switch";
 import { touchActions } from "./touch-actions";
 import { afterPlayable } from "./daylight";
 import { canWarm, prepareModules, prepareTravel } from "../../shared/warm";
@@ -880,6 +881,14 @@ export class Input {
       this.menu.close();
       this.notify("已返回校门 · 保留打卡记录");
     };
+    addCampusSwitch(document.querySelector("#hud .tools")!, "siming", {
+      onToggle: (open) => {
+        if (open) {
+          this.releaseMouse();
+          this.clearInput();
+        }
+      },
+    });
     const feedback = el("feedback") as HTMLDialogElement;
     let ready: Promise<() => void> | undefined;
     el("reportIssue").onclick = async () => {
@@ -970,7 +979,10 @@ export class Input {
         else this.openMap();
       }
     };
-    window.onkeyup = (e) => this.keys.delete(e.code);
+    window.onkeyup = (e) => {
+      // Returning false here cancels native Space activation on a focused button.
+      this.keys.delete(e.code);
+    };
     const release = () => {
       this.releaseMouse();
       this.clearInput();

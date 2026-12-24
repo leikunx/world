@@ -38,6 +38,13 @@ final class CampusUITests: XCTestCase {
             XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 15), .completed)
         }
         _ = button("建筑白模")
+        func checkCampusSwitch() {
+            button("切换校区").tap()
+            XCTAssertTrue(web.links["思明校区"].firstMatch.waitForExistence(timeout: 8))
+            button("关闭校区选择").tap()
+            XCTAssertTrue(web.buttons["关闭校区选择"].firstMatch.waitForNonExistence(timeout: 5))
+        }
+        checkCampusSwitch()
         shot("00 Xiangan whitebox")
         button("全景沙盘").tap()
         let start = button("从南门出发")
@@ -45,6 +52,7 @@ final class CampusUITests: XCTestCase {
         shot("01 Xiangan overview")
         start.tap()
         let forward = button("前进")
+        checkCampusSwitch()
         forward.press(forDuration: 1.1)
         shot("02 South gate")
         button("第一视角 V").tap()

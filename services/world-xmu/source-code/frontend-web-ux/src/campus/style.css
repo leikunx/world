@@ -1273,3 +1273,16 @@ form button {
   max-height: calc(var(--visible-height, 100dvh) - 26px);
   margin-top: calc(var(--visible-top, 0px) + min(7dvh, var(--visible-height, 100dvh) * 0.04));
 }
+
+/* Share the row with the tools on smaller laptops. */
+@media (min-width: 781px) and (max-width: 1100px) {
+  header nav {
+    position: static;
+    transform: none;
+  }
+}
+@media (max-width: 590px) and (max-height: 520px) {
+  header h1 {
+    display: none;
+  }
+}

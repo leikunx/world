@@ -1,3 +1,4 @@
+import { addCampusSwitch } from "@libraries/xmu-campus-switch";
 import { startTelemetry } from "@libraries/telemetry";
 import { readMassing } from "./massing";
 import { FollowCamera, preference, remember, type Suit, type Viewpoint } from "./perspective";
@@ -150,6 +151,17 @@ async function start() {
       invalidate();
     },
   );
+  let choosingCampus = false;
+  const onToggle = (open: boolean) => {
+    choosingCampus = open;
+    if (open) input.clear();
+    invalidate();
+  };
+  addCampusSwitch(el("#tools"), "zhangzhou", { onToggle });
+  addCampusSwitch(el("#campus-head nav"), "zhangzhou", {
+    sandbox: () => el("#color").getAttribute("aria-pressed") === "true",
+    onToggle,
+  });
   function resize() {
     world.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio));
     if (map.active) map.resize(true);
@@ -724,7 +736,7 @@ async function start() {
   }
   tip.textContent = touch ? "左侧摇杆移动　滑动画面环顾" : "拖动环顾　·　单击画面锁定鼠标";
   function tick(now: number): boolean {
-    if (opening || help.open || skyHelp.open || postcard.open) {
+    if (opening || choosingCampus || help.open || skyHelp.open || postcard.open) {
       stopClock?.(now);
       prev = balance = 0;
       if (changed) hud(now);

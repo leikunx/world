@@ -1,3 +1,4 @@
+import { addCampusSwitch } from "@libraries/xmu-campus-switch";
 import { startTelemetry } from "@libraries/telemetry";
 import { Guide } from "./guide";
 import { pageName, updatePage } from "./pages";
@@ -94,20 +95,17 @@ async function main() {
   async function mapControls() {
     if (!tools) {
       const module = await (openingTools ?? import("./map-tools"));
-      tools ??= module.mapTools(
-        game,
-        atlas,
-        onAction,
-        mapMaterials,
-        viewChanged,
-        hud.notify,
-        () => {
-          // The WebGL drawing buffer is transient. Read it immediately after
-          // drawing a clean frame at the same zoom, without touching the album.
-          game.render(custom ?? player.eye, atlas.view, sceneTime, dusk);
-          return canvas;
-        },
-      );
+      if (tools) return tools;
+      tools = module.mapTools(game, atlas, onAction, mapMaterials, viewChanged, hud.notify, () => {
+        // The WebGL drawing buffer is transient. Read it immediately after
+        // drawing a clean frame at the same zoom, without touching the album.
+        game.render(custom ?? player.eye, atlas.view, sceneTime, dusk);
+        return canvas;
+      });
+      addCampusSwitch(document.querySelector(".map-display")!, "malaysia", {
+        sandbox: () => !game.atlas.white,
+        onToggle: campusToggle,
+      });
     }
     return tools;
   }
@@ -164,6 +162,12 @@ async function main() {
     pause: save,
     wake: frames.wake,
   });
+  let choosingCampus = false;
+  function campusToggle(open: boolean) {
+    choosingCampus = open;
+    if (open) controls.clear();
+    frames.wake();
+  }
   let streaming = false;
   let redraw = true,
     lastUi = 0,
@@ -222,6 +226,9 @@ async function main() {
     if (!hud.walk) {
       hud.mount(module, game.land.chart);
       controls.mount();
+      addCampusSwitch(document.querySelector(".session-tools")!, "malaysia", {
+        onToggle: campusToggle,
+      });
     }
   }
   let switching = 0,
@@ -641,6 +648,7 @@ async function main() {
     publish("remaining", guide.path?.remaining.toFixed(1) ?? "");
   }
   function loop(t: number, dt: number, waterOnly: boolean): "active" | "water" | "still" {
+    if (choosingCampus) return "still";
     // Only an uninterrupted ripple interval reaches here. An input, model
     // swap, resize or preference change wakes the full update below.
     if (waterOnly) {

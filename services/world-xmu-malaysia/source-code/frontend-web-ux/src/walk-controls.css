@@ -754,3 +754,14 @@ body[data-panel="walk"][data-perspective="third"] #notice {
     max-width: calc(100% - var(--l) - var(--r) - 320px);
   }
 }
+
+@media (max-width: 510px) {
+  .session-tools {
+    position: relative;
+  }
+  .ride-strip #vehicle {
+    position: absolute;
+    top: calc(100% + var(--gap));
+    right: 0;
+  }
+}

@@ -33,6 +33,7 @@
   },
   "dependencies": {
     "@libraries/telemetry": "file:../../services-libraries/telemetry",
+    "@libraries/xmu-campus-switch": "file:../../services-libraries/xmu-campus-switch",
     "@libraries/xmu-traveler": "file:../../services-libraries/xmu-traveler",
     "three": "0.187.0"
   }

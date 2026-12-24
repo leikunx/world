@@ -1,0 +1,235 @@
+/* These buttons live in different toolbars. Keep host pointer and size rules
+   for the existing controls, including the header's mobile mode switch. */
+button:is(#xmu-switch-map, #xmu-switch-walk).xmu-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 0;
+  width: auto;
+  min-width: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  font:
+    650 14px/1.2 system-ui,
+    sans-serif;
+  letter-spacing: normal;
+  padding: 0 14px;
+}
+button:is(#xmu-switch-map, #xmu-switch-walk).xmu-switch svg,
+#xmu-picker svg {
+  display: block;
+  width: 19px;
+  height: 19px;
+  margin-right: 6px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+button#xmu-switch-walk.xmu-switch {
+  height: 44px;
+  min-height: 0;
+  align-self: center;
+  border: 1px solid #ffffff70;
+  border-radius: 30px;
+  background: #0c3044d9;
+  color: #fff;
+  box-shadow: 0 3px 12px #06172225;
+}
+button#xmu-switch-map.xmu-switch {
+  height: 36px;
+  min-height: 0;
+  color: #115f56;
+  background: #fff;
+  border: 1px solid #164d412b;
+  border-radius: 9px;
+  margin-right: 5px;
+}
+body button.xmu-switch:focus-visible,
+#xmu-picker :focus-visible {
+  outline: 3px solid #cf8332;
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  button:is(#xmu-switch-map, #xmu-switch-walk).xmu-switch:hover {
+    color: #fff;
+    background: #11675e;
+  }
+}
+@media (max-width: 960px), (max-height: 510px) {
+  button:is(#xmu-switch-map, #xmu-switch-walk).xmu-switch {
+    padding: 0 10px;
+    font-size: 13px;
+    height: 36px;
+  }
+  button:is(#xmu-switch-map, #xmu-switch-walk).xmu-switch span {
+    display: none;
+  }
+  button:is(#xmu-switch-map, #xmu-switch-walk).xmu-switch svg {
+    width: 16px;
+    height: 16px;
+    margin-right: 4px;
+  }
+}
+@media (max-width: 510px) {
+  button#xmu-switch-walk.xmu-switch {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 6px);
+    padding: 0 8px;
+  }
+}
+@media (max-width: 365px), (max-height: 510px) {
+  button#xmu-switch-map.xmu-switch {
+    height: 32px;
+    padding: 0 8px;
+  }
+}
+#xmu-picker {
+  position: fixed;
+  box-sizing: border-box;
+  inset: 0;
+  margin: auto;
+  width: min(384px, 94vw);
+  max-width: none;
+  height: fit-content;
+  max-height: 94dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: #fafbf7;
+  color: #142f30;
+  text-align: left;
+  text-shadow: none;
+  font:
+    14px/1.4 system-ui,
+    sans-serif;
+  letter-spacing: normal;
+  box-shadow: 0 24px 70px #00182152;
+  touch-action: pan-y;
+}
+#xmu-picker::backdrop {
+  background: #061c2bae;
+  backdrop-filter: blur(5px);
+}
+#xmu-picker .xmu-sheet {
+  padding: 20px;
+}
+#xmu-picker .xmu-heading,
+#xmu-picker [data-campus] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#xmu-picker .xmu-heading {
+  margin: 0 0 18px 4px;
+}
+#xmu-picker p {
+  margin: 3px 0 0;
+  color: #506763;
+  font:
+    12px/1.4 system-ui,
+    sans-serif;
+}
+#xmu-picker h2 {
+  margin: 3px 0 0;
+  color: inherit;
+  font:
+    700 24px/1.3 system-ui,
+    sans-serif;
+  letter-spacing: 0.03em;
+}
+#xmu-picker button {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  color: #234d47;
+  height: 42px;
+  width: 42px;
+  min-width: 0;
+  font:
+    400 25px/1 system-ui,
+    sans-serif;
+  border-radius: 50%;
+  border: 0;
+  background: #e8efeb;
+  cursor: pointer;
+}
+#xmu-picker .xmu-options {
+  display: grid;
+  gap: 9px;
+}
+#xmu-picker [data-campus] {
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #d9e5e0;
+  border-radius: 14px;
+  min-height: 72px;
+  box-sizing: border-box;
+  text-decoration: none;
+  color: inherit;
+  touch-action: manipulation;
+}
+#xmu-picker [data-campus] div {
+  flex: 1;
+}
+#xmu-picker [aria-current] {
+  background: #e4f2ec;
+  border-color: #9ecaba;
+}
+#xmu-picker strong {
+  font:
+    660 16px/1.3 system-ui,
+    sans-serif;
+}
+#xmu-picker b {
+  color: #086257;
+  font-size: 12px;
+  white-space: nowrap;
+}
+#xmu-picker svg {
+  margin: 0;
+  color: #396960;
+}
+#xmu-picker svg.xmu-landmark {
+  width: 54px;
+  height: 44px;
+  stroke-width: 1.6;
+}
+#xmu-picker :is(button, a):hover {
+  border-color: #588e80;
+  background: #edf4f1;
+}
+@media (max-width: 363px), (max-height: 480px) {
+  #xmu-picker .xmu-sheet {
+    padding: 12px;
+  }
+  #xmu-picker .xmu-heading {
+    margin-bottom: 10px;
+  }
+  #xmu-picker [data-campus] {
+    gap: 6px;
+    padding: 9px;
+  }
+  #xmu-picker svg.xmu-landmark {
+    width: 39px;
+  }
+}
+@media (min-width: 580px) and (max-height: 510px) {
+  #xmu-picker {
+    width: min(640px, 94vw);
+  }
+  #xmu-picker .xmu-options {
+    grid-template-columns: 1fr 1fr;
+  }
+}

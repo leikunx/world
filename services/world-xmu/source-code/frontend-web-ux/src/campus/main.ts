@@ -1,3 +1,4 @@
+import { addCampusSwitch } from "@libraries/xmu-campus-switch";
 import { inscription } from "../shared/inscription";
 import { startTelemetry } from "../shared/telemetry";
 import * as T from "three";
@@ -160,6 +161,9 @@ function setupMarkers(camera: T.OrthographicCamera, choose: (scene: CampusScene)
 
 async function start() {
   setupGuide();
+  addCampusSwitch(el("color").parentElement!, "siming", {
+    sandbox: () => el("color").getAttribute("aria-pressed") === "true",
+  });
   const tier = detectTier();
   const renderer = new T.WebGLRenderer({ canvas, ...contextOptions(tier) });
   canvas.dataset.quality = tier;

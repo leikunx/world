@@ -78,6 +78,15 @@ final class CampusUITests: XCTestCase {
         let reload = safari.buttons["ReloadButton"].firstMatch
         XCTAssertTrue(reload.waitForExistence(timeout: 8))
         XCTAssertTrue(toggle("建筑白模", true).isHittable)
+        func checkCampusSwitch() {
+            let picker = web.descendants(matching: .any)["切换校区"].firstMatch
+            XCTAssertTrue(picker.waitForExistence(timeout: 12))
+            picker.tap()
+            XCTAssertTrue(web.links["漳州校区"].firstMatch.waitForExistence(timeout: 8))
+            button("关闭校区选择").tap()
+            XCTAssertTrue(web.buttons["关闭校区选择"].firstMatch.waitForNonExistence(timeout: 5))
+        }
+        checkCampusSwitch()
         shot("00a Sky view default")
         XCTAssertTrue(button("分享当前视角").isHittable)
         XCTAssertTrue(button("保存校园图片").isHittable)
@@ -179,6 +188,7 @@ final class CampusUITests: XCTestCase {
         XCTAssertTrue(toggle("拖动平移", true).isHittable)
         button("返回漫游").tap()
         text("校门广场")
+        checkCampusSwitch()
         try checkShutter()
         shot("01 Main entrance")
         button("切换到第三人称").tap()

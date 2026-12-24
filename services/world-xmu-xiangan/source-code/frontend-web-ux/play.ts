@@ -502,6 +502,7 @@ export function setupPlay(
     document.hidden ? suspend() : resumeMotion(),
   );
   for (const b of panel.querySelectorAll("button")) {
+    if (b.dataset.xmuSwitch) continue;
     const code = b.dataset.key;
     if (!code) {
       b.onclick = () => command(b.id);

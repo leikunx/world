@@ -27,6 +27,7 @@
   },
   "dependencies": {
     "@libraries/telemetry": "file:../../services-libraries/telemetry",
+    "@libraries/xmu-campus-switch": "file:../../services-libraries/xmu-campus-switch",
     "meshoptimizer": "1.1.1",
     "three": "0.187.0"
   },
