@@ -226,6 +226,26 @@ async function changedRelease(page, requests) {
   }
   const reload = page.locator("#mapHint").getByRole("button", { name: "刷新", exact: true });
   await reload.waitFor();
+  // The map is open, but its recovery action must also survive on the HUD
+  // if the player dismisses the map after losing the WebGL context.
+  const refresh = page.locator("#status button");
+  await expect(refresh).toHaveText("刷新");
+  const context = await page.locator("#world").evaluateHandle((canvas) => {
+    const extension = canvas.getContext("webgl2").getExtension("WEBGL_lose_context");
+    if (!extension) throw Error("WebGL context loss simulation unavailable");
+    const state = { extension, lost: false, restored: false };
+    canvas.addEventListener("webglcontextlost", () => (state.lost = true), { once: true });
+    canvas.addEventListener("webglcontextrestored", () => (state.restored = true), { once: true });
+    extension.loseContext();
+    return state;
+  });
+  await page.waitForFunction((state) => state.lost, context);
+  await expect(refresh).toBeVisible();
+  await context.evaluate((state) => state.extension.restoreContext());
+  await page.waitForFunction((state) => state.restored, context);
+  await context.dispose();
+  await expect(refresh).toBeVisible();
+  await expect(refresh).toHaveText("刷新");
   modelCount(requests, "siming-detail", 1, true);
   // Reload only on explicit user action. A page with new module URLs can
   // then recover the save and load a consistent pair of building layers.
