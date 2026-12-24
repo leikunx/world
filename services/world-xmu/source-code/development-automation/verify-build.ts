@@ -39,9 +39,11 @@ for (const page of [html, missing]) {
 }
 for (const page of [html, campus, missing]) {
   for (const match of page.matchAll(/(?:src|href)="(\/[^"]+)"/g)) {
-    if (match[1] === "/") continue;
-    const { pathname } = new URL(match[1]!, origin);
-    const file = pathname === "/assets/osm-siming.json" ? pathname + ".gz" : pathname;
+    const target = new URL(match[1]!, origin);
+    assert.equal(target.origin, origin, "Unexpected cross-origin reference");
+    // Query strings such as /?feedback=1 select a game view within the root page.
+    const path = target.pathname === "/" ? "/index.html" : target.pathname;
+    const file = path === "/assets/osm-siming.json" ? path + ".gz" : path;
     assert(await Bun.file(resolve(client, "." + file)).exists(), "Missing " + match[1]);
   }
 }

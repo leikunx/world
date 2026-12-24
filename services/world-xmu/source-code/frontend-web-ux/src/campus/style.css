@@ -95,17 +95,30 @@ header a {
   padding: 0 12px;
   white-space: nowrap;
 }
-#skyTools button {
+#skyTools :is(button, #reportIssue) {
   width: 40px;
   padding: 0;
   color: var(--accent);
   background: #e7eeea;
 }
+#reportIssue span {
+  display: none;
+}
+@media (min-width: 960px) and (min-height: 521px) {
+  #skyTools #reportIssue {
+    width: auto;
+    padding-inline: 12px;
+    gap: 6px;
+  }
+  #reportIssue span {
+    display: inline;
+  }
+}
 #skyTools button:disabled {
   opacity: 0.55;
   cursor: progress;
 }
-#skyTools button:hover,
+#skyTools :is(button, #reportIssue):hover,
 .drag button[aria-pressed="false"]:hover {
   background: #d6e8e2;
 }
@@ -889,7 +902,7 @@ form button {
   #skyTools {
     gap: 4px;
   }
-  #skyTools button {
+  #skyTools :is(button, #reportIssue) {
     width: 37px;
     height: 37px;
   }
@@ -919,12 +932,21 @@ form button {
     top: 46%;
   }
 }
+@media (max-width: 410px) {
+  h1 svg {
+    display: none;
+  }
+}
+@media (max-width: 365px), (max-height: 520px) and (max-width: 390px) {
+  #skyTools a[href="/"] span {
+    display: none;
+  }
+}
 @media (max-width: 370px) {
   h1 {
     font-size: 15px;
     gap: 4px;
   }
-  h1 svg,
   .drag svg {
     display: none;
   }
@@ -1022,7 +1044,7 @@ form button {
     padding-inline: 9px;
     height: 32px;
   }
-  #skyTools button {
+  #skyTools :is(button, #reportIssue) {
     width: 35px;
     height: 35px;
   }
@@ -1195,13 +1217,16 @@ form button {
     display: block;
   }
 }
-@media (max-height: 520px) and (max-width: 365px) {
-  header a {
-    padding-inline: 4px;
-    width: 36px;
-    white-space: normal;
-    text-align: center;
-    line-height: 1.15;
+@media (max-height: 520px) and (max-width: 390px) {
+  #skyTools {
+    gap: 2px;
+  }
+  nav button {
+    padding-inline: 3px;
+    white-space: nowrap;
+  }
+  #skyTools a[href="/"] {
+    padding-inline: 6px;
   }
 }
 @media (max-height: 390px) and (max-width: 495px) {
