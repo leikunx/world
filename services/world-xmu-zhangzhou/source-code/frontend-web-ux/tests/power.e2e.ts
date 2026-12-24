@@ -33,6 +33,9 @@ test("stationary views sleep, controls wake the game and full detail returns at 
   await open(page);
   const scene = page.locator("#scene");
   const width = await scene.evaluate((c: HTMLCanvasElement) => c.width);
+  // The walk becomes interactive before the third-person model arrives.
+  // Its first paint is required, so start counting idle frames after it.
+  await expect(scene).toHaveAttribute("data-player", "Idle");
   const first = await still(page);
   await page.keyboard.down("w");
   await expect.poll(() => draws(page)).toBeGreaterThan(first);
@@ -59,6 +62,7 @@ test("stationary views sleep, controls wake the game and full detail returns at 
   await page.reload();
   await expect(page.locator("body")).toHaveAttribute("data-ready", "true");
   await expect(rate).toHaveValue("60");
+  await expect(scene).toHaveAttribute("data-player", "Idle");
   const prior = await still(page);
   await page.keyboard.down("w");
   await expect.poll(() => draws(page)).toBeGreaterThan(prior);

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import sites from "../../../data/survey/landmarks.json";
+import sites from "../../../data/survey/landmarks.json" with { type: "json" };
 
 const action = (page: Page, key: string) => page.locator('[data-action="' + key + '"]');
 const binaries = (page: Page) =>
