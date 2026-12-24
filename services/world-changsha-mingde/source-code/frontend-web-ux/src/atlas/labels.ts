@@ -50,7 +50,7 @@ export function labels(lens: Lens, pick: (l: Landmark) => void) {
         });
     }
   }
-  function draw(visible: boolean, active?: Landmark, district = false, arrival = false) {
+  function draw(visible: boolean, active?: Landmark, district = false, arrival = false, angle = 0) {
     const boxes = blocks.slice();
     const far = district && lens.pose.span > 670;
     const base = pins;
@@ -61,6 +61,7 @@ export function labels(lens: Lens, pick: (l: Landmark) => void) {
     const approach = arrival && !detail && !far;
     for (const { l, btn, v, width, height } of ordered) {
       const selected = l === active;
+      if (l.alternate) v.set(...(selected && angle === 2 ? l.alternate.pin : l.place.pin));
       const street = l.area === "周边街区";
       const center = far && l.place.id === "clock" && !selected;
       const text = center ? "明德中学" : l.place.name;
@@ -107,6 +108,17 @@ export function labels(lens: Lens, pick: (l: Landmark) => void) {
           bottom < h - 4 &&
           !boxes.some((rect) => overlaps(rect, b));
         if (show) {
+          // Give a selected detail breathing room. Nearby labels may
+          // otherwise cover the arch or pavilion directly below its pin.
+          if (selected && lens.pose.span <= 45) {
+            const radius = Math.min(118, lens.pixels() * 5);
+            boxes.push({
+              left: x - radius,
+              right: x + radius,
+              top: y - radius,
+              bottom: y + radius,
+            });
+          }
           boxes.push(b);
           btn.style.transform = "translate3d(" + left.toFixed(1) + "px," + top.toFixed(1) + "px,0)";
         }

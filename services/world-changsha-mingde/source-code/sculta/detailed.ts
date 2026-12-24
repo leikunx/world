@@ -5,11 +5,11 @@ import * as T from "three";
 import { track as pitch, basketball } from "../frontend-web-ux/src/fixtures";
 import { Builder, Library, facade } from "../frontend-web-ux/src/kit";
 import { classroom, joinWings, artsAndSouth } from "../frontend-web-ux/src/architecture";
-import { grounds } from "../frontend-web-ux/src/grounds";
+import { grounds, poetryWall } from "../frontend-web-ux/src/grounds";
 import { entrance, tower } from "../frontend-web-ux/src/gate";
 import { courts } from "../frontend-web-ux/src/courts";
 import { lakeside, waterLevel } from "../frontend-web-ux/src/lake";
-import { sportsLayout } from "../frontend-web-ux/src/sports";
+import { sportsLayout, playYard } from "../frontend-web-ux/src/sports";
 import { boundary, inside, pond, theta, wings } from "../frontend-web-ux/src/site";
 import { trees } from "../frontend-web-ux/src/plantings";
 import { canopyColors } from "../frontend-web-ux/src/grove";
@@ -142,6 +142,8 @@ export function detailedCampus() {
     });
   }
   collect("track", sportsLayout);
+  collect("yard", playYard);
+  collect("boundary", poetryWall);
   collect("fields", playingFields);
   collect("lake", (b) => {
     lakeside(b);

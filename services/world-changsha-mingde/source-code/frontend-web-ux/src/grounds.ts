@@ -1,6 +1,8 @@
+import { boxJunction, gateZ, zebraZ } from "./box-junction";
 import { aroundField } from "./field-plan";
-import { perimeter } from "./fixtures";
-import { type Builder } from "./kit";
+import { perimeter, versePath, isVerseSection } from "./fixtures";
+import { verticalPanel } from "./landmark-signs";
+import { type Builder, facade } from "./kit";
 import { survey, boundary, pathWidth } from "./site";
 
 export function grounds(b: Builder) {
@@ -82,8 +84,39 @@ export function walls(b: Builder) {
   }
   // The low wall follows the campus perimeter except across each gate.
   for (const [p, q] of perimeter) {
+    if (isVerseSection(p, q)) continue;
     b.path(0xbb8066, p, q, 0.5, 1.9, 2, "brick");
     b.path(0xe1d6c3, p, q, 0.68, 2, 0.15);
+  }
+}
+
+// The alignment is from OSM. Texts are illustrative public-domain
+// excerpts, not transcribed inscriptions. Share four surfaces across bays.
+export function poetryWall(b: Builder) {
+  const panels = [
+    ["路漫漫其修远兮", "吾将上下而求索"],
+    ["朝饮木兰之坠露兮", "夕餐秋菊之落英"],
+    ["袅袅兮秋风", "洞庭波兮木叶下"],
+    ["青山一道同云雨", "明月何曾是两乡"],
+  ].map((lines) => verticalPanel(lines, "#e5d6b7", "#453d32", true));
+  let n = 0;
+  for (let i = 1; i < versePath.length; i++) {
+    const [a, c] = versePath[i - 1]!,
+      [x, z] = versePath[i]!;
+    const length = Math.hypot(x - a, z - c);
+    const f = facade(b, (x + a) / 2, (z + c) / 2, -Math.atan2(z - c, x - a));
+    f("block", 0xbb8066, 0, -0.1, 0, length + 0.04, 2, 0.5, "brick");
+    f("block", 0xe1d6c3, 0, 1.85, 0, length + 0.04, 0.15, 0.68);
+    const count = Math.round(length / 4.4),
+      w = length / count;
+    for (let j = 0; j < count; j++) {
+      const u = (j + 0.5) * w - length / 2;
+      f("block", 0x8d6851, u, 0.453, 0.269, w - 0.55, 1.212, 0.102);
+      f("block", 0xffffff, u, 0.51, 0.33, w - 0.66, 1.102, 0.046, panels[n++ % panels.length]!);
+      f("block", 0xa1654e, u - w / 2, 0.02, 0, 0.508, 2.05, 0.647, "brick");
+      f("coping", 0xe5d1af, u - w / 2, 2.07, 0, 0.7, 0.123, 0.777, "stone");
+    }
+    f("block", 0x948576, 0, 0.082, 0.12, length, 0.302, 0.482, "stone");
   }
 }
 
@@ -99,9 +132,21 @@ export function avenue(b: Builder) {
   ] as const)
     b.box(0xbfc1c0, 162, -0.04, (start + end) / 2, 7.4, 0.14, end - start, 0, "path");
   for (const a of [-1, 1]) {
-    b.box(0xefc169, 178.5 + a * 0.18, 0.083, 0, 0.16, 0.008, 560);
+    for (const [left, right] of [
+      [-280, -42.1],
+      [-25.9, 280],
+    ] as const)
+      b.box(0xefc169, 178.5 + a * 0.18, 0.083, (left + right) / 2, 0.16, 0.008, right - left);
     for (let i = -20; i <= 20; i++)
-      b.box(0xefeee6, 178.5 + a * 5.5, 0.082, 10 * i, 0.166, 0.008, 4.3);
+      if (i !== -4 && i !== -3) b.box(0xefeee6, 178.5 + a * 5.5, 0.082, 10 * i, 0.166, 0.008, 4.3);
   }
-  for (let i = -5; i <= 5; i++) b.box(0xe2dfd7, 178.5 + i * 1.05, 0.084, -34, 0.63, 0.009, 6);
+  boxJunction(
+    (x, y, z, w, h, d, yaw, tint) => b.box(tint, x, y, z, w, h, d, yaw),
+    178.5,
+    gateZ,
+    0,
+    11.52,
+    8,
+  );
+  for (let i = -5; i <= 5; i++) b.box(0xe2dfd7, 178.5 + i * 1.05, 0.084, zebraZ, 0.63, 0.009, 6);
 }

@@ -1,3 +1,4 @@
+import { guardian } from "./east-lions";
 import { type Builder, facade, pi, type Facade } from "./kit";
 import { inscription, paint, decal } from "./materials";
 const ivory = 0xfaf1df,
@@ -5,57 +6,6 @@ const ivory = 0xfaf1df,
   claret = 0x803632,
   vermilion = 0x9b4839;
 const hallBrick = 0xc8896d;
-// The entrance photos show seated stone lions on either side of the opening.
-// The carving is an interpretation, assembled from watertight Sculta solids.
-function guardian(b: Builder, side: number) {
-  const f = facade(b, 159.25, -34 + side * 9.83, pi / 2 + side * 0.18);
-  const granite = 0xc4b8a6,
-    shade = 0xaa9d8c,
-    lip = 0xd9ccbb;
-  f("coping", shade, 0, 0.09, 0, 1.25, 0.16, 1.51, "stone");
-  f("pillar", granite, 0, 0.23, 0, 1.09, 0.39, 1.32, "stone");
-  f("coping", lip, 0, 0.57, 0, 1.21, 0.12, 1.44);
-  f("coping", granite, 0, 0.67, 0, 1.26, 0.127, 1.48);
-  f("rail", shade, 0, 0.28, 0.663, 0.93, 0.253, 0.037);
-  f("rosette", lip, 0, 0.301, 0.698, 0.26, 0.216, 0.05);
-  f("lionBody", granite, 0, 0.777, -0.105, 0.88, 1, 1.01);
-  f("lionMask", granite, 0, 1.56, 0.137, 1.02, 0.918, 0.92);
-  f("curl", shade, 0, 1.47, -0.055, 1.08, 0.95, 0.87);
-  for (let i = 0; i < 16; i++) {
-    const a = (2 * pi * i) / 16;
-    f(
-      "curl",
-      i % 2 ? granite : shade,
-      0.482 * Math.sin(a),
-      1.871 + 0.442 * Math.cos(a),
-      0.06,
-      0.257,
-      0.237,
-      0.251,
-    );
-    f("rosette", lip, 0.487 * Math.sin(a), 1.912 + 0.443 * Math.cos(a), 0.177, 0.147, 0.15, 0.073);
-  }
-  for (const s of [-1, 1]) {
-    f("curl", granite, 0.344 * s, 0.786, -0.281, 0.386, 0.55, 0.654);
-    f("branch", granite, 0.259 * s, 0.819, 0.271, 0.205, 0.738, 0.301);
-    f("curl", lip, 0.246 * s, 0.787, 0.37, 0.32, 0.209, 0.494);
-    for (let j = -1; j <= 1; j++)
-      f("curl", granite, 0.246 * s + j * 0.097, 0.788, 0.55, 0.111, 0.149, 0.184);
-    f("curl", granite, 0.339 * s, 2.129, 0.067, 0.347, 0.342, 0.234);
-    f("curl", shade, 0.338 * s, 2.168, 0.159, 0.185, 0.208, 0.071);
-    f("curl", shade, 0.184 * s, 1.938, 0.557, 0.221, 0.196, 0.069);
-    f("curl", lip, 0.184 * s, 1.969, 0.59, 0.146, 0.139, 0.066);
-    f("curl", 0x837b6d, 0.178 * s, 2.014, 0.626, 0.069, 0.078, 0.043);
-    f("curl", lip, 0.211 * s, 2.075, 0.538, 0.388, 0.127, 0.143);
-    f("curl", lip, 0.127 * s, 1.789, 0.609, 0.287, 0.192, 0.221);
-    f("curl", granite, 0.16 * s, 1.733, 0.619, 0.061, 0.09, 0.069);
-  }
-  f("curl", shade, 0, 1.537, 0.338, 0.662, 0.171, 0.529);
-  f("curl", granite, 0, 1.634, 0.494, 0.48, 0.157, 0.259);
-  f("curl", 0x746858, 0, 1.739, 0.578, 0.361, 0.104, 0.077);
-  f("curl", shade, 0, 1.898, 0.675, 0.269, 0.139, 0.179);
-  f("bead", lip, 0, 1.263, 0.429, 0.186, 0.239, 0.154);
-}
 function gateHouse(f: Facade, sign: number) {
   const a = sign * 14.4;
   f("block", 0xbf6248, a, 0, 0, 10.5, 4.6, 6.7, "brick");
@@ -154,6 +104,46 @@ export function entrance(b: Builder) {
       1.04,
       0.06,
       inscription(glyph, "#72291e", "#ffe7a3", 204),
+    );
+  }
+  // A fixed display hangs below the name tablet. Its two faces read
+  // independently from the street and the forecourt.
+  for (const side of [-1, 1]) {
+    f("pillar", 0x473936, side * 3, 5.44, 0.24, 0.079, 1.36, 0.079);
+    f("block", 0x70534a, side * 3, 5.35, 0.24, 0.172, 0.17, 0.2);
+  }
+  f("block", 0x312a29, 0, 4.57, 0.24, 8.24, 0.89, 0.19);
+  for (const side of [-1, 1]) {
+    const display = decal(
+      paint(1024, 96, (ctx, w, h) => {
+        ctx.fillStyle = side === 1 ? "#201e22" : "#251f22";
+        ctx.fillRect(0, 0, w, h);
+        ctx.font = "bold 72px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#ff4942";
+        ctx.shadowColor = "#ff3c27";
+        ctx.shadowBlur = 8;
+        const text = side === 1 ? "长沙市明德中学" : "坚苦真诚";
+        for (const [i, glyph] of [...text].entries())
+          ctx.fillText(glyph, w / 2 + (i - (text.length - 1) / 2) * 111, h * 0.54);
+        ctx.fillStyle = "#12090745";
+        for (let j = 4; j < h; j += 4) ctx.fillRect(0, j, w, 1);
+        for (let i = 4; i < w; i += 4) ctx.fillRect(i, 0, 1, h);
+      }),
+      false,
+    );
+    f(
+      "block",
+      0xffffff,
+      0,
+      4.636,
+      0.24 + side * 0.11,
+      8.09,
+      0.76,
+      0.05,
+      display,
+      side === 1 ? 0 : pi,
     );
   }
   // A narrow bronze plaque on the inner right post, as seen from 书香路.

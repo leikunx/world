@@ -1497,3 +1497,108 @@
     padding-inline: 2px;
   }
 }
+#atlas #angles #elevations {
+  width: auto;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--leaf);
+  background: #dce8de;
+  padding-inline: 10px;
+  border-radius: 9px;
+}
+#atlas #study {
+  width: min(94vw, 1160px);
+  padding: clamp(12px, 2vw, 22px);
+  max-height: 95dvh;
+  touch-action: auto;
+}
+#atlas #study-body {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+#atlas .study-tabs,
+#atlas .study-tools {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+#atlas #study-body button {
+  border-radius: 8px;
+  min-height: 40px;
+  padding: 3px 14px;
+  font-size: 14px;
+  background: #e9efe6;
+  color: var(--leaf);
+  white-space: nowrap;
+}
+#atlas #study-body .study-tabs button {
+  flex: 1;
+}
+#atlas #study-body button[aria-pressed="true"] {
+  color: white;
+  background: var(--leaf);
+}
+#atlas .study-tools p {
+  font-size: 13px;
+  color: var(--muted);
+  margin-right: auto;
+}
+#atlas .study-paper {
+  border-radius: 9px;
+  overflow: auto;
+  background: #f4f4ed;
+  max-height: min(62dvh, calc(95dvh - 204px));
+  touch-action: pan-x pan-y;
+  overscroll-behavior: contain;
+}
+#atlas .study-paper canvas {
+  display: block;
+  cursor: zoom-in;
+  width: 100%;
+  height: auto;
+  max-height: min(62dvh, calc(95dvh - 204px));
+  object-fit: contain;
+  touch-action: pan-x pan-y;
+}
+#atlas .study-paper.actual canvas {
+  width: auto;
+  max-width: none;
+  max-height: none;
+  cursor: zoom-out;
+}
+@media (max-width: 635px), (max-height: 500px) {
+  #atlas #study-body .study-tabs button,
+  #atlas #study-body .study-tools button {
+    padding: 3px 8px;
+    min-height: 36px;
+    font-size: 13px;
+  }
+  #atlas .study-tools p {
+    font-size: 12px;
+  }
+  #atlas #angles #elevations {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  #atlas .study-tools {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  #atlas .study-tools p {
+    max-width: 100%;
+  }
+  #atlas #study-body {
+    gap: 5px;
+    margin-top: 4px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #atlas #study {
+    padding: 8px 12px;
+  }
+  #atlas .study-paper,
+  #atlas .study-paper canvas {
+    max-height: calc(95dvh - 162px);
+  }
+}

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import sharp from "sharp";
 
 test("campus, street grid, massing, link restore and return to the east gate", async ({ page }) => {
   const seen: string[] = [];
@@ -54,4 +55,34 @@ test("the walk and courtyard link lead to a usable covered passage", async ({ pa
   await page.locator("#gallery").click();
   await expect(page.locator("#world")).toHaveAttribute("data-position", "28.00,-38.25,0.00");
   await expect(page.locator("#place")).toHaveText("乐诚堂外廊");
+});
+
+test("the yellow hatching remains visible from Shuxiang Road after loading the district", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/?land=194,-34,-1.5708&view=first&time=day&prefetch=0");
+  const world = page.locator("#world");
+  await expect(world).toHaveAttribute("data-district", "ready", { timeout: 15000 });
+  await expect(world).toHaveAttribute("data-position", "194.00,-34.00,0.00");
+  await expect(page.locator("#boot")).toHaveCount(0);
+  // The near carriageway fills this band below the horizon and left of
+  // the active controls. A white zebra alone should not satisfy the test.
+  await expect
+    .poll(async () => {
+      const pixels = await sharp(await world.screenshot({ scale: "css" }))
+        .extract({ left: 256, top: 512, width: 720, height: 65 })
+        .removeAlpha()
+        .raw()
+        .toBuffer();
+      let yellow = 0;
+      for (let i = 0; i < pixels.length; i += 3) {
+        const r = pixels[i]!,
+          g = pixels[i + 1]!,
+          b = pixels[i + 2]!;
+        if (r >= 170 && g >= 110 && r - g > 20 && g - b > 42) yellow++;
+      }
+      return yellow / (pixels.length / 3);
+    })
+    .toBeGreaterThan(0.02);
 });

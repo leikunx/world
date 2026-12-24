@@ -10,6 +10,7 @@ export type Journey = {
   speed: number;
   canopy?: number;
   boosted?: boolean;
+  dusk?: boolean;
   glideRight?: number;
   glideForward?: number;
   travelled: number;

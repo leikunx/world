@@ -6,6 +6,19 @@ import { hallEntrances, indoorCourt } from "./hall-directory";
 import { studentHall, facultyHall } from "./dining-places";
 import { platform, courtside } from "./field-plan";
 import { diningLevels, type Place } from "./site";
+import {
+  academicians,
+  chuci,
+  taibai,
+  poem,
+  book,
+  plaza,
+  playground,
+  lions,
+  mottoStone,
+  historyStone,
+  virtueStone,
+} from "./cultural-stops";
 import "./visit.css";
 
 const hall = (id: string) => hallEntrances.find((p) => p.id === "hall-" + id)!;
@@ -13,6 +26,27 @@ const hall = (id: string) => hallEntrances.find((p) => p.id === "hall-" + id)!;
 // Floor labels describe the reconstruction. Evidence on an individual room
 // is not evidence for a complete storey or the position of the stairwell.
 const groups: [string, [Place, string][]][] = [
+  [
+    "校园风景",
+    [
+      [academicians, "院士摇篮 · 题石"],
+      [chuci, "双檐 · 楹联"],
+      [taibai, "过桥看湖"],
+      [plaza, "广场中轴"],
+      [lions, "东门两侧"],
+      [book, "毛笔与开卷"],
+      [poem, "宿舍东墙"],
+      [playground, "田径场南侧"],
+    ],
+  ],
+  [
+    "前坪题石 · 位置推定",
+    [
+      [mottoStone, "坚苦真诚"],
+      [historyStone, "钟楼右侧"],
+      [virtueStone, "钟楼左侧"],
+    ],
+  ],
   [
     "运动区",
     [
@@ -67,6 +101,45 @@ export function directory(
   jump!.onclick = () => choose(false);
   guide!.onclick = () => choose(true);
   if (canWalk) root.prepend(modes);
+  const walks = document.createElement("details");
+  walks.className = "visit-trails";
+  walks.innerHTML = "<summary>校园路线 · 选择起点与方向</summary>";
+  let loading = false;
+  walks.ontoggle = async () => {
+    if (!walks.open || loading) return;
+    loading = true;
+    walks.querySelector("div")?.remove();
+    const box = document.createElement("div");
+    box.textContent = "正在展开路线…";
+    walks.append(box);
+    try {
+      const { trails } = await import("./trails");
+      const select = document.createElement("select");
+      select.setAttribute("aria-label", "选择校园路线");
+      for (const trip of trails) select.add(new Option(trip.id + " · " + trip.title, trip.id));
+      select.value = "R20";
+      const forward = document.createElement("a");
+      const reverse = document.createElement("a");
+      forward.textContent = "从起点出发";
+      reverse.textContent = "反向走";
+      const description = document.createElement("p");
+      const update = () => {
+        const trip = trails[select.selectedIndex]!;
+        const stops = [...new Set(trip.stops.map((s) => s[3].split(" · ")[0]))];
+        const highlights = stops.filter((s) => s && !trip.ends.includes(s));
+        description.textContent = [trip.ends[0], ...highlights, trip.ends[1]].join(" → ");
+        forward.href = "/?route=" + trip.id + "&view=first";
+        reverse.href = forward.href + "&reverse=1";
+      };
+      select.onchange = update;
+      update();
+      box.replaceChildren(select, forward, reverse, description);
+    } catch {
+      box.textContent = "载入失败，收起后再试。";
+      loading = false;
+    }
+  };
+  root.prepend(walks);
   const building = root.querySelector<HTMLSelectElement>("#visit-wing")!;
   const floor = root.querySelector<HTMLSelectElement>("#visit-floor")!;
   schools.forEach((wing, i) => building.add(new Option(wing.name, wingIds[i])));

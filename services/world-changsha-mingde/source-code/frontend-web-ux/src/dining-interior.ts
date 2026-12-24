@@ -41,7 +41,9 @@ function serving(f: Facade, room: DiningRoom, low: boolean) {
   );
   f("block", student ? 0xc3cdce : 0xf9f1dc, 0, floor + 0.87, front - 0.79, width, 0.11, 1.58);
   f("block", trim, 0, 0.37, front - 0.1, width, 0.11, 0.04);
-  f("block", 0xf1ddbb, 0, 2.64, front - 0.88, width, top - 2.64, 1.55);
+  // End the soffit at the back wall's inner face. Overlapping their
+  // coplanar upper faces causes the two finishes to flicker from above.
+  f("block", 0xf1ddbb, 0, 2.64, front - 0.85, width, top - 2.64, 1.49);
   f("block", 0xffecc3, 0, 2.59, front - 0.44, width, 0.08, 0.24, "lantern");
   f("block", trim, 0, fascia, front - 0.1, width, 3.57 - fascia, 0.12);
   if (typeof document !== "undefined") {

@@ -37,7 +37,7 @@ function fixture() {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, data);
   }
-  function packed(file: string, data: string) {
+  function packed(file: string, data: string | Buffer) {
     put(file, data);
     put(file + ".gz", gzipSync(data));
     put(file + ".br", brotliCompressSync(data));
@@ -59,9 +59,9 @@ function fixture() {
     client + "index.html",
     '<link rel="canonical" href="' +
       origin +
-      '"><script src="/assets/main-abcdefgh.js"></script><!-- three.js authors, Vite contributors -->',
+      '"><script src="/assets/main-abcdefgh.js"></script><!-- three.js authors, Vite contributors, Arjun Barrett -->',
   );
-  const notices = "<!-- three.js authors, Vite contributors -->";
+  const notices = "<!-- three.js authors, Vite contributors, Arjun Barrett -->";
   put(client + "white.html", '<script src="/assets/white-22334455.js"></script>' + notices);
   packed(client + "assets/white-22334455.js", "export const white = true");
   put(client + "map-data.json", '{"coordinates":{},"projected":{},"district":{}}');
@@ -77,6 +77,7 @@ function fixture() {
     "mingde.glb",
     "sports.glb",
     "lakeside.glb",
+    "changfeng.glb",
     "egret.glb",
     "lanyu.glb",
     "egret-lite.glb",
@@ -86,11 +87,23 @@ function fixture() {
       "ortho-" + name + ".webp",
     ]),
   ].map((source) => {
-    const sha256 = createHash("sha256").update(source).digest("base64url");
-    const file = "assets/" + source.split(".")[0] + "-" + sha256.slice(0, 8) + ".bin";
-    packed(client + file, source);
-    put(service + "/source-code/frontend-web-ux/src/assets/" + source, source);
-    return { source, files: [file], sha256, length: source.length };
+    const mech = source === "changfeng.glb";
+    const raw = mech ? Buffer.alloc(1_959_000) : Buffer.from(source);
+    if (mech) {
+      const json = JSON.stringify({ asset: { version: "2.0" }, meshes: [] });
+      raw.write("glTF");
+      raw.writeUInt32LE(2, 4);
+      raw.writeUInt32LE(raw.length, 8);
+      raw.writeUInt32LE(json.length, 12);
+      raw.write("JSON" + json, 16);
+    }
+    const bytes = mech ? Buffer.from(Bun.zstdCompressSync(raw)) : raw;
+    const sha256 = createHash("sha256").update(raw).digest("base64url");
+    const tag = createHash("sha256").update(bytes).digest("base64url").slice(0, 8);
+    const file = "assets/" + source.split(".")[0] + "-" + tag + ".bin";
+    packed(client + file, bytes);
+    put(service + "/source-code/frontend-web-ux/src/assets/" + source, raw);
+    return { source, files: [file], sha256, length: raw.length };
   });
   put(service + "/dist/parts.json", JSON.stringify(records));
   return { folder, put, packed, collect: () => mingdeContents(folder, revision, epoch) };
@@ -101,7 +114,7 @@ test("Mingde release contains only its game, API and activation controls, suppor
   const entries = collect();
   // 22 route, script, style and activation files plus one fixture part
   // per campus source, in its original, Brotli and gzip representations.
-  expect(entries.size).toBe(22 + 16 * 3);
+  expect(entries.size).toBe(22 + 17 * 3);
   for (const suit of ["egret", "lanyu"])
     expect([...entries.keys()].filter((path) => path.includes("/" + suit + "-lite-"))).toHaveLength(
       3,
@@ -174,6 +187,17 @@ test("Mingde preserves map data, both entry points and all Sculta drawings", () 
   put(drawing, "ortho-gate.webp");
   unlinkSync(join(folder, client + "white.html"));
   expect(collect).toThrow("Missing client file: white.html");
+});
+
+test("Mingde verifies the decompressed character against the source export", () => {
+  const { collect, put, folder } = fixture();
+  const target = service + "/source-code/frontend-web-ux/src/assets/changfeng.glb";
+  const raw = readFileSync(join(folder, target));
+  raw[raw.length - 1] = 42;
+  put(target, raw);
+  expect(collect).toThrow("Resource mismatch: changfeng.glb");
+  put(target, raw.subarray(1));
+  expect(collect).toThrow("Invalid Changfeng frame");
 });
 
 test("Mingde follows only CSS referenced by active Vite preload calls", () => {

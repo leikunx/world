@@ -50,6 +50,8 @@ export interface Place {
   note: string;
   sheet?: string;
   trail?: readonly Point[];
+  // Indexed by the route's ordered control points, including the start.
+  looks?: ReadonlyMap<number, readonly [heading: number, pitch: number, caption: string]>;
   zone?: Zone;
 }
 export const places: Place[] = [

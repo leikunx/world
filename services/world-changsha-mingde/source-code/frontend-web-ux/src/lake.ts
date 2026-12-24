@@ -243,7 +243,9 @@ function shore(b: Builder) {
 }
 export function lakeside(b: Builder) {
   crossing(b);
+  const pavilionEnd = b.beginFeature("chuci");
   pavilion(b);
+  pavilionEnd();
   shore(b);
 }
 

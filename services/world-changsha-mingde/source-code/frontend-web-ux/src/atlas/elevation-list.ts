@@ -1,0 +1,33 @@
+// The primary elevation is the main entry (for the stand, the field
+// side). Angles in the local survey frame, measured from positive Z.
+import { artsEntry, memorialWall, southGate, track } from "../fixtures";
+
+const east = Math.PI / 2,
+  north = Math.PI;
+const [[eastX, eastZ], [westX, westZ]] = memorialWall;
+export const fronts = new Map<string, number>([
+  ["gate", east],
+  ["clock", east],
+  ["library", 0],
+  ["sizhen", north],
+  ["chuci", 0],
+  ["academicians", -Math.atan2(eastZ - westZ, eastX - westX)],
+  ["chengde", east],
+  ["dacai", 0],
+  ["international", 0],
+  ["podium", east + track[2]],
+  ["gym", north],
+  ["arts", artsEntry[2]],
+  ["south", southGate[2]],
+  ["dining", north],
+  ["dorm-north", -east],
+  ["dorm-middle", north],
+  ["dorm-south", north],
+  ["staff", north],
+  ["book", east],
+  ["north-wing", north],
+  ["south-wing", north],
+  ["middle-wing", north],
+  ["chengde-north-wing", north],
+  ["chengde-south-wing", north],
+]);

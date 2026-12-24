@@ -137,13 +137,25 @@ function limb(hero: T.Group, side: "R" | "L", arm: boolean) {
   };
 }
 
-export async function playerModel(bytes: ArrayBuffer) {
+// Actuated equipment (for example Changfeng's gimballed nozzles) banks
+// independently of the ground contact patch and replaces the generic jets.
+type Thrusters = (
+  hero: T.Group,
+  mount: T.Group,
+) => {
+  finish(skin: number): void;
+  update(j: Journey, time: number, dt: number): void;
+};
+export async function playerModel(bytes: ArrayBuffer, thrusters?: Thrusters) {
   const asset = await new GLTFLoader().parseAsync(bytes, "");
   const hero = asset.scene,
     root = new T.Group(),
     shadow = contact();
   root.name = "Lanyu";
-  root.add(hero, shadow);
+  const mount = thrusters ? new T.Group() : root;
+  if (mount !== root) root.add(mount);
+  mount.add(hero);
+  root.add(shadow);
   root.visible = false;
   hero.rotation.y = Math.PI;
   hero.traverse((obj) => {
@@ -160,7 +172,8 @@ export async function playerModel(bytes: ArrayBuffer) {
   ]);
   const chest = hero.getObjectByName("Chest")!,
     rest = new T.Quaternion();
-  const exhaust = jets(hero);
+  const equipment = thrusters?.(hero, mount);
+  const exhaust = equipment ? [] : jets(hero);
   const mixer = new T.AnimationMixer(hero);
   const clips = new Map(asset.animations.map((c) => [c.name, mixer.clipAction(c)]));
   for (const k of ["Bike", "Hover", "Glide", "Run", "Idle"])
@@ -169,26 +182,30 @@ export async function playerModel(bytes: ArrayBuffer) {
   let hanging = false,
     cycling = false,
     last = 0,
+    glide = 0,
     advance = 0,
     total = 0,
     until = 0;
   return {
     root,
+    equipment,
     straps: limbs.filter((l) => l.arm),
     settling: false,
     update(j: Journey, time: number) {
       const riding = j.mode === "bike";
+      const dt = Math.min(0.12, Math.max(0, time - last));
+      // Keep articulated wings deployed across one-frame stops at roof edges.
+      glide = equipment && j.mode === "fly" ? (j.speed > 3 ? 0.14 : Math.max(0, glide - dt)) : 0;
       const pose = riding
         ? "Bike"
         : j.inAir
-          ? !j.canopy && j.speed > 3
+          ? !j.canopy && (j.speed > 3 || glide > 0)
             ? "Glide"
             : "Hover"
           : j.speed > 0.18
             ? "Run"
             : "Idle";
       const action = clips.get(pose)!;
-      const dt = Math.min(0.12, Math.max(0, time - last));
       last = time;
       if (cycling || hanging) {
         for (const l of limbs) if (cycling || l.arm) l.restore();
@@ -204,7 +221,7 @@ export async function playerModel(bytes: ArrayBuffer) {
         until = time + fade;
         previous = action;
       }
-      this.settling = time < until;
+      this.settling = time < until || (glide > 0 && j.speed <= 3);
       cycling = riding;
       // Footfall phase follows distance travelled. Acceleration and coasting
       // never restart the run cycle at the same foot.
@@ -212,7 +229,16 @@ export async function playerModel(bytes: ArrayBuffer) {
       total = j.travelled;
       if (pose === "Run" && delta > 0)
         advance = (advance + Math.min(dt * 2.3, delta / (2.35 + j.speed * 0.14))) % 1;
-      action.timeScale = pose === "Run" ? 0 : pose === "Idle" ? 0.42 : 0.83;
+      action.timeScale =
+        pose === "Run"
+          ? 0
+          : equipment
+            ? pose === "Idle"
+              ? 0.35
+              : 0.79
+            : pose === "Idle"
+              ? 0.42
+              : 0.83;
       if (pose === "Run") action.time = advance * action.getClip().duration;
       mixer.update(dt);
       for (const plume of exhaust) {
@@ -228,6 +254,10 @@ export async function playerModel(bytes: ArrayBuffer) {
         // Solve before applying the moving frame's heading/bank.
         root.position.set(0, 0, 0);
         root.rotation.set(0, 0, 0);
+        if (equipment) {
+          mount.rotation.z = 0;
+          mount.position.setScalar(0);
+        }
         hero.position.set(0, 0.137, 0.028);
         rest.copy(chest.quaternion);
         chest.rotateY(steering(j) * 0.65);
@@ -243,6 +273,7 @@ export async function playerModel(bytes: ArrayBuffer) {
       }
       root.position.set(j.eye.x, j.feet, j.eye.z);
       root.rotation.set(0, riding ? -j.eye.yaw : -j.heading, riding ? lean(j) : 0, "YXZ");
+      equipment?.update(j, time, dt);
       return pose;
     },
   };

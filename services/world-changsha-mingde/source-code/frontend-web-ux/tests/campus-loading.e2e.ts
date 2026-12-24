@@ -4,7 +4,7 @@ const lakeKit = /^lakeside-.*\.glb$/;
 const kits = /\.glb$/;
 // The walk entry only dispatches the shared HTML shell. The game itself is lazy.
 const unrelated =
-  /^(game|scene|panels|guided|hud|aerial|album|lake|district|relief|geometry-reader|load-actor)-|\.bin$/;
+  /^(game|scene|panels|guided|hud|aerial|album|lake|district|relief|geometry-reader|load-actor|load-changfeng|player)-|\.bin$/;
 const surroundings = /^(streets|urban-height|plan|entry)-/;
 
 async function connection(page: Page, saveData = false) {

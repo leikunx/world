@@ -1,3 +1,4 @@
+import { decodeChangfeng } from "../frontend-web-ux/src/changfeng-transfer";
 import { mapData, notices } from "./notices";
 import { deepStrictEqual, strictEqual, ok } from "node:assert";
 import { readdir, readFile } from "node:fs/promises";
@@ -19,15 +20,28 @@ function verifyWalkPreloads(html: string, files: Set<string>, assets: Asset[]) {
       name,
     );
   }
-  const { game, scene, person, egret, lanyu } = layers;
-  ok(game && scene && person && egret && lanyu);
+  const { game, scene, person, egret, lanyu, changfeng } = layers;
+  ok(game && scene && person && egret && lanyu && changfeng);
   for (const name of game)
-    ok(!/^assets\/(three|geometry-reader|load-actor|scene|architecture)-/.test(name), name);
+    ok(
+      !/^assets\/(three|geometry-reader|load-actor|load-changfeng|scene|architecture)-/.test(name),
+      name,
+    );
   ok(scene.some((n) => n.startsWith("assets/scene-")));
   ok(person.some((n) => n.startsWith("assets/load-actor-")));
   ok(scene.some((n) => n.startsWith("assets/sculta-solids-")));
-  ok(!scene.some((n) => /^assets\/(load-actor|geometry-reader|cycle-pose)-/.test(n)));
+  ok(
+    !scene.some((n) => /^assets\/(load-actor|load-changfeng|geometry-reader|cycle-pose)-/.test(n)),
+  );
   const parts = (id: string) => assets.find((row) => row.source === id + ".glb")!.files;
+  ok(changfeng.some((n) => n.startsWith("assets/load-changfeng-")));
+  ok(!changfeng.some((n) => n.startsWith("assets/load-actor-")));
+  ok(!person.some((n) => n.startsWith("assets/load-changfeng-")));
+  deepStrictEqual(
+    changfeng.filter((n) => n.endsWith(".bin")),
+    parts("changfeng"),
+  );
+  strictEqual(parts("changfeng").length, 2);
   deepStrictEqual(egret, parts("egret-lite"));
   deepStrictEqual(lanyu, parts("lanyu-lite"));
   deepStrictEqual(
@@ -35,10 +49,10 @@ function verifyWalkPreloads(html: string, files: Set<string>, assets: Asset[]) {
       .flat()
       .filter((n) => !/\.(js|css)$/.test(n))
       .sort(),
-    [...parts("architecture"), ...egret, ...lanyu].sort(),
+    [...parts("architecture"), ...egret, ...lanyu, ...parts("changfeng")].sort(),
   );
-  for (const actor of [egret, lanyu]) {
-    const path: string[] = [...game, ...scene, ...person, ...actor];
+  for (const actor of [[...person, ...egret], [...person, ...lanyu], changfeng]) {
+    const path: string[] = [...game, ...scene, ...actor];
     strictEqual(path.length, new Set(path).size, "Duplicate walk preload");
   }
 }
@@ -72,7 +86,7 @@ function verifySkyPreloads(html: string, files: Set<string>, assets: Asset[]) {
     for (const name of names) {
       ok(files.has(name), "Unknown preload " + name);
       ok(
-        !/^assets\/(game|lake|album|walk|panels|aerial|guided|streets|relief|geometry-reader|load-actor)-/.test(
+        !/^assets\/(game|lake|album|walk|panels|aerial|guided|streets|relief|geometry-reader|load-actor|load-changfeng)-/.test(
           name,
         ),
         name,
@@ -148,7 +162,9 @@ export async function verifyBuild(directory = client, assets = resolve(web, "src
       ok(scripts.includes("/" + name), "Unused asset " + name);
     }
     const reconstructed = Buffer.concat(await Promise.all(row.files.map(read)));
-    ok(original.equals(reconstructed), "Different contents " + row.source);
+    const bytes =
+      row.source === "changfeng.glb" ? Buffer.from(decodeChangfeng(reconstructed)) : reconstructed;
+    ok(original.equals(bytes), "Different contents " + row.source);
   }
   deepStrictEqual([...resources], []);
   deepStrictEqual([...expected], []);

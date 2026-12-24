@@ -106,6 +106,7 @@ export function control(canvas: HTMLCanvasElement, st: State, h: Handlers) {
     KeyV: "viewpoint",
     KeyC: "center",
     KeyX: "costume",
+    KeyK: "skin",
     KeyP: "photo",
     KeyG: "guide",
     KeyJ: "activity",

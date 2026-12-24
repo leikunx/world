@@ -107,7 +107,7 @@ export async function startWalk(
     lastTick = due = 0;
   }
   let launchLink =
-    !!notice || ["place", "gate", "time", "land", "fly"].some((key) => params.has(key));
+    !!notice || ["place", "gate", "time", "land", "fly", "route"].some((key) => params.has(key));
   const journal = progress(st, requested, params.has("time"), () => {
     invalidate();
   });
@@ -199,6 +199,8 @@ export async function startWalk(
     for (const k of [
       "place",
       "floor",
+      "route",
+      "reverse",
       "wing",
       "room",
       "gate",
@@ -325,7 +327,9 @@ export async function startWalk(
     set("rise", st.rise.toFixed(3));
     set("room", interior(st)?.id ?? "");
     set("classrooms", String(site.roomCount()));
-    set("place", ui.here().id);
+    const location = ui.here().id;
+    set("location", location);
+    set("place", held?.destination().id ?? location);
     set("mode", showBird ? "bird" : st.flying ? "flight" : auto ? "guided" : "walk");
     set("time", st.dusk ? "dusk" : "day");
     set("zones", [...site.present].join(","));
@@ -393,7 +397,7 @@ export async function startWalk(
       const commit = await prepare();
       if (pending !== finish) return;
       commit();
-      ui.sync(showBird, auto?.destination(), !!held, auto?.waypoint());
+      ui.sync(showBird, auto?.destination(), held?.destination(), (auto ?? held)?.waypoint());
     } catch (e) {
       if (pending === finish) issue(e);
     } finally {
@@ -412,7 +416,8 @@ export async function startWalk(
       held = undefined;
       avatar.walk();
       auto = mod.guided(st, p, ui.toast, ui.arrive);
-      if (auto) ui.toast("前往" + auto.destination().name + " · 手动移动可退出");
+      if (auto && !p?.looks?.has(0))
+        ui.toast("前往" + auto.destination().name + " · 手动移动可退出");
     };
   }
   function travel(p: Place, walk = false) {
@@ -513,6 +518,9 @@ export async function startWalk(
   };
   el("costume").onclick = () => {
     if (!showBird && !paused && !pending) avatar.costume();
+  };
+  el("skin").onclick = () => {
+    if (!showBird && !paused && !pending) avatar.skin();
   };
   el("leap").onclick = () => {
     if (!showBird && !paused && !pending && !auto) avatar.jump();
@@ -700,7 +708,7 @@ export async function startWalk(
         }
         streaming(now);
       }
-      ui.sync(showBird, auto?.destination(), !!held, auto?.waypoint());
+      ui.sync(showBird, auto?.destination(), held?.destination(), (auto ?? held)?.waypoint());
     }
     // Water animates with the scene, but it cannot keep a still view awake.
     const active = moving || !!auto || (!showBird && southDoor.active);

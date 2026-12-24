@@ -138,12 +138,14 @@ export function panels(st: State, actions: Actions) {
         (p.id === "clock" || p.id === "garden"
           ? '<div class="school-links"><button id="passage">穿连廊</button><button id="stairs">走楼梯</button><button id="classroom">进教室</button></div>'
           : p.id === "walk"
-            ? '<div class="school-links"><a href="/?place=covered-walk">从教室沿长廊走到食堂 →</a></div>'
+            ? '<div class="school-links"><a href="/?place=academicians">院士墙</a><a href="/?place=covered-walk">从教室沿长廊走到食堂 →</a></div>'
             : p.id === "lake"
-              ? '<div class="school-links"><a href="/?place=lake-walk">过桥走石阶</a><a href="/?place=lake-ramp">过桥走坡道</a></div>'
-              : p.id === "track" || p.id === "gym"
-                ? '<div class="school-links"><button id="visit-court">篮球场</button><button id="visit-terrace">高台石阶</button></div>'
-                : "") +
+              ? '<div class="school-links"><a href="/?place=chuci">楚辞亭</a><a href="/?place=lake-walk">过桥走石阶</a><a href="/?place=lake-ramp">过桥走坡道</a></div>'
+              : p.id === "gate"
+                ? '<div class="school-links"><a href="/?place=book">前坪书雕</a><a href="/?route=R20">书雕、院士墙与楚辞亭 →</a></div>'
+                : p.id === "track" || p.id === "gym"
+                  ? '<div class="school-links"><button id="visit-court">篮球场</button><button id="visit-terrace">高台石阶</button></div>'
+                  : "") +
         '<div class="actions"><button id="walk-to">' +
         icon("route") +
         '步行前往</button><button id="jump" class="primary">直接前往' +
@@ -361,10 +363,11 @@ export function panels(st: State, actions: Actions) {
   <dl>
    <dt>移动与转向</dt><dd>W A S D 或摇杆移动。Shift 加速，手机可按住冲刺或轻点切换。拖动转向，Home 回正。</dd>
    <dt>进入教室</dt><dd>在地图选乐诚堂或教学内院。沿外廊进教室，两侧门都能通行。走上楼梯后，在平台转身接着走。</dd>
-   <dt>视角与移动</dt><dd>V 切换第一、第三视角，X 换装，C 回正。点击画面锁定鼠标，Esc 松开。空格跳跃。</dd>
+   <dt>视角与移动</dt><dd>V 切换第一、第三视角，C 回正。点击画面锁定鼠标，Esc 松开。空格跳跃。</dd>
+   <dt>角色与皮肤</dt><dd>X 或衣服按钮切换长风机甲、蓝羽和白鹭。按 K 或点涂装名，在霜刃、曜金、潮汐之间切换。角色与涂装会分别保存。</dd>
    <dt>骑行与驾驶</dt><dd>平地上 B 骑行、E 驾驶，再按一次下车。A / D 转向，W / S 前进或倒车。南门附近 E 操作铁帘。</dd>
    <dt>课堂与球场</dt><dd>按 J 查看教室板书或四箴堂木刻，用左右键切换。在室外球场或怀求体育馆靠近红队，按 J 投篮。</dd>
-   <dt>自动漫游</dt><dd>G 开始或暂停导览。手动移动结束路线。点右上角暂停。</dd>
+   <dt>自动漫游</dt><dd>在地图中打开「楼栋导览」可选校园路线及方向。按 G 暂停或继续，手动移动结束路线。</dd>
    <dt>飞行与鸟瞰</dt><dd>F 起降，E / Q 升降。R 鸟瞰。拖动旋转，点标注落地，点指南针复位。</dd>
    <dt>东门计时跑</dt><dd>从暂停菜单进入，或按 Y。回到东门，沿提示依次跑过各个打卡点。</dd>
    <dt>地图与留影</dt><dd>M 地图　L 光线　P 拍照　H 隐藏界面　Esc 返回</dd>

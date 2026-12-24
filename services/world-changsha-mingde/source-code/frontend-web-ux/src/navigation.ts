@@ -7,7 +7,12 @@ import {
   connections,
   laneLights,
   linkSupports,
+  lionPlinth,
+  libraryEndPost,
+  libraryBeds,
+  forecourtStones,
   memorialWall,
+  isVerseSection,
   offset,
   perimeter,
   southGate,
@@ -141,7 +146,8 @@ for (const sign of [-1, 1]) {
   solid(155, -34 + sign * 14.4, 6.91, 10.57, 5.93);
   solid(155, -34 + sign * 30, 0.68, 23, 2.36);
   solid(156.36, -34 + sign * 3.65, 0.38, 1.62, 1.56);
-  solid(159.25, -34 + sign * 9.83, 1.57, 1.32, 2.58);
+  const lion = lionPlinth(sign);
+  placed(lion.frame)(0, 0, 1.14 * lion.scale, 1.26 * lion.scale, lion.base + 2.58 * lion.scale);
   for (const side of [4.93, 8.32])
     for (const x of [153.15, 156.85]) solid(x, -34 + sign * side, 1.14, 1.11, 9.46);
   for (let i = 0; i <= 5; i++) {
@@ -150,12 +156,19 @@ for (const sign of [-1, 1]) {
     solid(67.15, z, 0.86, 0.68, 5.21);
   }
   for (let j = 0; j < 5; j++) solid(64.52, -34 + sign * (17.23 + j * 5.2), 0.84, 0.37, 19.23);
-  for (let j = 1; j < 28; j += 7) solid(81.52, -34 + sign * (11.9 + j * 0.891), 1.69, 1.7, 1.29);
+  for (const { x, z, radius, postX, postZ } of libraryBeds(sign)) {
+    solid(postX, postZ, 1.69, 1.7, 1.29);
+    solid(x, z, 2 * radius, 2 * radius, 2.76);
+  }
+  const post = libraryEndPost(sign);
+  solid(post.x, post.z, post.width, post.depth, post.top);
   for (const x of [3.5, 6.4]) {
     solid(107 + x * sign, -71.55, 0.86, 0.86, 4.52);
     solid(110 + x * sign, -0.96, 0.86, 0.86, 4.52);
   }
 }
+for (const { frame, width, height, bottom, depth } of forecourtStones)
+  placed(frame)(0, 0, width, depth, bottom + height);
 // Projections above the paths also obstruct vertical take-off and landing.
 solid(75.55, -34, 17.82, 9.5, 21.35, 6.94);
 solid(75.45, -34, 18.35, 25.34, 23.65, 21.15);
@@ -165,7 +178,9 @@ solid(142.95, 10.2, 2.89, 9.93, 11.95, 3.46);
 solid(107, -72.6, 15.69, 4.95, 6.25, 4.37);
 solid(110, -0.06, 15.69, 4.95, 6.25, 4.37);
 solid(155, -34, 7, 21, 11.1, 6.1);
-solid(99, -34, 3.3, 5.29, 2.51);
+solid(155.24, -34, 0.3, 8.24, 6.1, 4.57);
+solid(99, -34, 3.3, 5.33, 2.51);
+solid(99.21, -32.33, 0.28, 0.28, 2.98, 2.51);
 solid(-44, 56.6, 63, 11, 16);
 gymSolids(solid);
 for (const link of connections) {
@@ -221,12 +236,13 @@ for (const [left, right, north, south] of links)
 for (const [x, z] of linkPiers) solid(x, z, 0.64, 0.64, 3.78);
 for (const wall of [...perimeter, memorialWall]) {
   const [[ax, az], [bx, bz]] = wall;
+  const poems = isVerseSection(...wall);
   solid(
     (ax + bx) / 2,
     (az + bz) / 2,
     Math.hypot(ax - bx, az - bz) + 0.04,
-    wall === memorialWall ? 0.9 : 0.68,
-    wall === memorialWall ? 2.61 : 2,
+    wall === memorialWall ? 1.1 : poems ? 0.78 : 0.68,
+    wall === memorialWall ? 2.82 : poems ? 2.2 : 2,
     0,
     -Math.atan2(az - bz, ax - bx),
   );

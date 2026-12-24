@@ -1,3 +1,4 @@
+import { gateZ, zebraZ } from "../box-junction";
 import data from "../../../../data/survey/district.json";
 import { boundary, gap, inside, seeded, type Footprint, type Point, type Place } from "../site";
 import { extent } from "./extent";
@@ -272,7 +273,10 @@ function plant(x: number, z: number, h: number) {
     distanceToLane(x, z, 0.9)
   )
     return;
-  if ((Math.abs(z + 34) < 9 && x < 220 && x > 150) || Math.hypot(x + 29, z - 114) < 13) return;
+  // Keep both the gate and its crossing clear, including the median.
+  // Do it before indexing trunks so the walk and the view agree.
+  if (x > 150 && x < 220 && z > gateZ - 9 && z < zebraZ + 4) return;
+  if (Math.hypot(x + 29, z - 114) < 13) return;
   plants.push({ x, z, h });
   index(rectangle(x, z, 0.42, 0.42, 0), h * 0.68);
 }

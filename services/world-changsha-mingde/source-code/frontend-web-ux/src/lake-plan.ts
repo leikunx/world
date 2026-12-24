@@ -30,6 +30,8 @@ export function pavilionSurface(x: number, z: number) {
   const u = Math.abs(x - arbor[0]),
     v = Math.abs(z - arbor[1]);
   if (u > plinthRadius || v > plinthRadius) return;
+  if (u <= 0.97 && z >= arbor[1] && v <= 4.2005)
+    return v <= 3.885 ? 2 * pavilionStep : pavilionStep;
   const r = Math.max(u, v, (u + v) * Math.SQRT1_2) / Math.cos(eighth);
   if (r <= platformRadius) return 2 * pavilionStep;
   if (r <= plinthRadius) return pavilionStep;

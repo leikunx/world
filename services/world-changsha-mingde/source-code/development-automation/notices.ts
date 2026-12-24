@@ -5,16 +5,18 @@ import { resolve } from "node:path";
 const root = resolve(import.meta.dir, "../..");
 const read = (path: string) => readFileSync(resolve(root, path), "utf8").trim();
 const three = read("node_modules/three/LICENSE");
+const fzstd = read("node_modules/fzstd/LICENSE");
 const vite = read("node_modules/vite/LICENSE.md")
   .split("# Licenses of bundled dependencies")[0]!
   .trim();
 if (
   !three.includes("three.js authors") ||
   !vite.includes("Vite contributors") ||
-  (three + vite).includes("-->")
+  !fzstd.includes("Arjun Barrett") ||
+  (three + vite + fzstd).includes("-->")
 )
   throw new Error("Review the runtime license notices");
-export const notices = ["<!--", three, "", vite, "-->"].join("\n");
+export const notices = ["<!--", three, "", vite, "", fzstd, "-->"].join("\n");
 
 // Serve the public map extracts on request. Neither the research files nor
 // generation tools belong in the web root.

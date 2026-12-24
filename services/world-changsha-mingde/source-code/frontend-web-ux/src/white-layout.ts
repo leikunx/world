@@ -1,5 +1,17 @@
 import { links, linkPiers, walks, walkPost } from "./covered-plan";
-import { basketball, offset, southGate, track, type Frame } from "./fixtures";
+import {
+  arbor,
+  forecourtStones,
+  lionPlinth,
+  bridge,
+  memorialWall,
+  versePath,
+  basketball,
+  offset,
+  southGate,
+  track,
+  type Frame,
+} from "./fixtures";
 import {
   courtColumns,
   courtRows,
@@ -120,6 +132,78 @@ export function placeWhite(bounds: Record<string, Bounds>, put: Place) {
       const [x, z] = offset(frame, u, v);
       block(x, y, z, w, h, d, color, frame[2] + angle);
     };
+  // Keep the cultural walk legible at the same plan scale as the gates.
+  // Slabs share the normal whitebox batch, including the two octagonal eaves.
+  for (const { frame, bottom, width, height, depth } of forecourtStones)
+    framed(frame)(0, 0, bottom + height / 2, width, height, depth, 0, 0xe3dfd1);
+  for (const side of [-1, 1]) {
+    const { frame, base, scale } = lionPlinth(side);
+    const foot = framed(frame);
+    foot(0, 0, base + 0.5 * scale, 1.14 * scale, scale, 1.26 * scale);
+    foot(0, 0, base + 1.72 * scale, 0.82 * scale, 1.56 * scale, 0.91 * scale, 0, 0xeeeae3);
+  }
+  const [[eastX, eastZ], [westX, westZ]] = memorialWall;
+  block(
+    (eastX + westX) / 2,
+    1.28,
+    (eastZ + westZ) / 2,
+    Math.hypot(eastX - westX, eastZ - westZ),
+    2.55,
+    0.73,
+    0xe6e3d7,
+    -Math.atan2(eastZ - westZ, eastX - westX),
+  );
+  block(eastX - 1.65, 1.45, eastZ, 3.12, 2.9, 0.95);
+  for (let i = 1; i < versePath.length; i++) {
+    const [x, z] = versePath[i - 1]!,
+      [u, v] = versePath[i]!;
+    block(
+      (x + u) / 2,
+      1,
+      (z + v) / 2,
+      Math.hypot(x - u, z - v),
+      2,
+      0.55,
+      0xddd9c8,
+      -Math.atan2(z - v, x - u),
+    );
+  }
+  for (let i = 0; i < 8; i++) {
+    const width = 43 - 3.25 * i;
+    block(-96 - width / 2, 0.065, 25.6 + i * 2.735, width, 0.12, 2.735, 0xb2c3ba);
+  }
+  const [ax, az] = arbor;
+  for (const yaw of [0, Math.PI / 4]) {
+    for (const [y, span, h] of [
+      [0.15, 7.8, 0.3],
+      [3.88, 7.1, 0.32],
+      [5.48, 5.8, 0.3],
+      [6.02, 3.5, 0.78],
+      [6.64, 1.82, 0.52],
+    ] as const) {
+      const color = y > 3 ? 0xd0d1ce : 0xf7f6ef;
+      const flat = span * Math.tan(Math.PI / 8);
+      block(ax, y, az, span, h, flat, color, yaw);
+      block(ax, y, az, flat, h, span, color, yaw);
+    }
+    for (const side of [-1, 1])
+      for (const end of [-1, 1]) {
+        const [x, z] = offset([ax, az, yaw], side * 1.106, end * 2.67);
+        block(x, 2, z, 0.31, 3.5, 0.31);
+      }
+  }
+  for (let i = 0; i < 18; i++) {
+    const span = (bridge.end - bridge.start) / 18;
+    const x = bridge.start + (i + 0.5) * span;
+    const height = bridge.top(x);
+    block(x, height - 0.12, bridge.z, span + 0.01, 0.28, 4.08);
+    for (const side of [-1, 1])
+      block(x, height + 0.55, bridge.z + side * 1.91, span + 0.01, 1.1, 0.19);
+  }
+  block(99, 0.28, -34, 3.24, 0.56, 5.33);
+  block(99, 1.46, -34.79, 0.99, 1.9, 2.68, 0xd7d7ce);
+  block(99.23, 1.53, -32.45, 0.4, 2.88, 0.59, 0xd7d7ce);
+  block(155.24, 5, -34, 0.23, 0.89, 8.24, 0xd0d1ce);
   for (const { x, z, step, half, bays } of walks) {
     block(x, 4.34, z + (step * bays) / 2, 4.92, 0.74, Math.abs(step) * bays + 1, 0xd0d0c9);
     for (let i = 0; i <= bays; i++)

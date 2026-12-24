@@ -1,0 +1,15 @@
+{
+  "版本": "MD-XZ-1",
+  "原点": [
+    112.9649,
+    28.12185
+  ],
+  "基准": "WGS84，东经北纬。Y=0 为场景基面，非实测海拔",
+  "轴向": "Three.js 右手系，X 沿中轴向东门，Y 上，Z 向南门侧。真北向量 [-sin θ,0,-cos θ]",
+  "单位": "米",
+  "角度弧度": 0.122,
+  "转换": "e=(lon-112.9649)×98240, s=(28.12185-lat)×110820, X=e cosθ+s sinθ, Z=s cosθ-e sinθ。反变换 e=X cosθ-Z sinθ, s=X sinθ+Z cosθ, lon=112.9649+e/98240, lat=28.12185-s/110820",
+  "模型": "Sculta/Blender 东北上 [e,-s,Y] ↔ GLB 东上南 [e,Y,s]，读入总图绕 Y 轴 +θ 后即漫游。局部构件无地理坐标。路点为 [X,Z]。",
+  "地理配准": "OSM 局部近似，东门和南门作对照，足球场留作独立复核。地图内部误差见 not-code/modeling.md；无现场控制点，不得用于导航。",
+  "授权": "© OpenStreetMap contributors · ODbL 1.0 · https://www.openstreetmap.org/copyright"
+}

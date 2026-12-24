@@ -1,4 +1,6 @@
-import { bridge, laneLights, memorialWall } from "./fixtures";
+import { inscribedStones } from "./inscribed-stones";
+import { academicReliefs, openBook, roundel } from "./court-art";
+import { bridge, laneLights, libraryCrossing, libraryEndPost, libraryBeds } from "./fixtures";
 import { type Builder, pi, facade } from "./kit";
 import { walks, walkPost, walkBench } from "./covered-plan";
 import { beds, yards } from "./plantings";
@@ -52,6 +54,39 @@ function plazaLamp(b: Builder, x: number, z: number) {
     }
   }
 }
+// Leave both 4.6 m crosswalks unobstructed all the way to the west curb.
+// The last circular bed previously put a crown at eye level in the crossing.
+export function libraryBorder(b: Builder, direction: number, r: () => number) {
+  const planters = libraryBeds(direction);
+  for (let j = 0; j < 28; j++) {
+    const z = -34 + direction * (11.9 + j * 0.891);
+    if (j > 5 && Math.abs(z - libraryCrossing(direction)) >= 4.1)
+      shrub(b, 82.29, 0.094, z, 0.97, 0.85, 0x617534);
+  }
+  // Reserve the old random rotations of the inscribed stone and the end
+  // post, so changing the hedge never changes the rest of the forecourt.
+  r();
+  for (const { postX, postZ } of planters)
+    b.add("plinth", 0x928169, postX, 0.08, postZ, 1.2, 1.21, 1.45, r(), "stone");
+  r();
+  const post = libraryEndPost(direction);
+  b.add(
+    "plinth",
+    0x928169,
+    post.x,
+    post.bottom,
+    post.z,
+    post.width,
+    post.top - post.bottom,
+    post.depth,
+    0,
+    "stone",
+  );
+  for (const { x, z, radius, crown } of planters) {
+    b.add("column", edge, x, 0.08, z, 2 * radius, 0.22, 2 * radius, 0, "stone");
+    shrub(b, x, 0.25, z, crown, 2.51, 0x3c692d);
+  }
+}
 function forecourt(b: Builder) {
   const r = seeded(8824);
   for (const { x, z, direction } of beds) {
@@ -62,7 +97,17 @@ function forecourt(b: Builder) {
       const a = (i / 32) * 2 * pi;
       const u = x + 7.41 * Math.cos(a),
         v = z + direction * (3.57 * Math.sin(a) + 0.6 * Math.cos(a * 3));
-      shrub(b, u, 0.343, v, 0.72 + r() * 0.38, 0.61 + r() * 0.18, i % 6 < 4 ? 0x51812b : 0x6a8b2a);
+      // Leave a low, clear foreground in front of the library inscription.
+      const low = u > 135.4 && v > -51.8 && v < -45;
+      shrub(
+        b,
+        u,
+        0.343,
+        v,
+        0.72 + r() * 0.38,
+        (0.61 + r() * 0.18) * (low ? 0.32 : 1),
+        low ? 0x843e39 : i % 6 < 4 ? 0x51812b : 0x6a8b2a,
+      );
     }
     for (let i = 0; i < 9; i++) {
       const a = (i * pi) / 4.5;
@@ -111,40 +156,25 @@ function forecourt(b: Builder) {
   display("block", 0xffffff, 0, 1.83, 0.306, 6.3, 3.064, 0.044, screen);
   display("block", 0x877f76, 0, 1.55, -0.228, 6.45, 3.36, 0.118);
   for (const direction of [-1, 1]) {
-    b.box(0xd1c4af, 109, 0.06, -34 + direction * 33.98, 62, 0.047, 4.6, 0, "paving");
+    b.box(0xd1c4af, 109, 0.06, libraryCrossing(direction), 62, 0.047, 4.6, 0, "paving");
     for (let i = 0; i < 8; i++)
-      b.box(0xf2ede0, 113 + i * 1.11, 0.074, -34 + direction * 30.9, 0.68, 0.014, 6.15);
-    for (let j = 0; j < 28; j++) {
-      const z = -34 + direction * (11.9 + j * 0.891);
-      shrub(b, 82.29, 0.094, z, 0.97, 0.85, 0x617534);
-      if (j % 7 === 1) b.add("plinth", 0x928169, 81.52, 0.08, z, 1.2, 1.21, 1.45, r(), "stone");
-    }
-    for (let i = 0; i < 4; i++) {
-      const z = -34 + direction * (15 + i * 6.04);
-      b.add("column", edge, 80.34, 0.08, z, 4.16, 0.22, 4.16, 0, "stone");
-      shrub(b, 80.34, 0.25, z, 2.3, 2.51, 0x3c692d);
-    }
+      b.box(
+        0xf2ede0,
+        113 + i * 1.11,
+        0.074,
+        libraryCrossing(direction) - direction * 3.08,
+        0.68,
+        0.014,
+        6.15,
+      );
+    libraryBorder(b, direction, r);
   }
+  inscribedStones(b);
   // A book and a low planter on the central axis, as seen from the main gate.
+  const bookEnd = b.beginFeature("book");
   b.add("coping", edge, 99, 0.14, -34, 3.24, 0.19, 5.33, 0, "stone");
   b.add("coping", 0x625348, 99, 0.33, -34, 2.49, 0.19, 4.65, 0, "stone");
-  b.add("folio", 0x453933, 99, 0.49, -34, 3.43, 1.97, 0.98, pi * 0.5);
-  b.add("folio", 0x817568, 99.084, 0.55, -34, 3.32, 1.843, 1.02, pi * 0.5);
-  b.add("column", 0x574439, 99.34, 0.51, -34, 0.082, 1.58, 0.082);
-  for (const s of [-1, 1]) {
-    // Follow the curved leaves. The recesses suggest engraving without
-    // inventing the unrecorded wording of the stone.
-    for (let i = 0; i < 8; i++) {
-      const u = (i + 0.91) / 9,
-        z = -34 + s * u * 1.66;
-      const x = 99.084 + (1.02 * (0.089 * Math.sin(pi * u) + 0.109 * u + 0.044)) / 0.389;
-      const top = 1.989 + 0.205 * Math.sin(pi * u) + 0.057 * u;
-      for (let j = 0; j < 12; j++) {
-        if (j > 7 && i % 3 === 0) break;
-        b.box(0x51473d, x, top - 0.095 * j, z, 0.019, 0.054, 0.048);
-      }
-    }
-  }
+  openBook(b);
   for (let i = 0; i < 19; i++) {
     const z = -36.32 + i * 0.26;
     shrub(b, 100.39, 0.28, z, 0.26, 0.34, 0x4f762f);
@@ -160,35 +190,8 @@ function forecourt(b: Builder) {
         0.11,
       );
   }
-  // Let the square stone bed and its joints continue through the seal.
-  const seal = decal(
-    paint(512, 512, (p, w, h) => {
-      p.translate(w / 2, h / 2);
-      p.strokeStyle = "#657279";
-      for (const radius of [169, 176, 204, 214]) {
-        p.lineWidth = radius === 204 ? 5 : 2;
-        p.beginPath();
-        p.arc(0, 0, radius, 0, pi * 2);
-        p.stroke();
-      }
-      for (let i = 0; i < 72; i++) {
-        p.rotate(pi / 36);
-        p.fillStyle = "#738083";
-        p.fillRect(-1.5, 178, 3, 20);
-      }
-      p.rotate(-pi / 2);
-      p.fillStyle = "#57656c";
-      p.textAlign = "center";
-      p.font = "bold 103px STSong,serif";
-      p.fillText("明德", 0, 15);
-      p.font = "42px Georgia,serif";
-      p.fillText("1 9 0 3", 0, 87);
-    }),
-  );
-  seal.transparent = true;
-  seal.opacity = 0.64;
-  seal.depthWrite = false;
-  b.add("panel", 0xffffff, 117, 0.146, -34, 11, 0.006, 11, 0, seal);
+  bookEnd();
+  roundel(b);
 }
 function quadrangle(b: Builder, z: number) {
   b.box(0xe1d2ba, 35, -0.016, z, 68, 0.13, 22, 0, "paving");
@@ -254,31 +257,9 @@ function northWalk(b: Builder) {
   const { start, z } = bridge;
   b.path(0xd3d1c8, [start + 1, z], [66, z], 3.92, 0.097, 0.124, "path");
   b.path(0xd3d1c8, [109, z], [108.5, -110.4], 3.2, 0.098, 0.14, "path");
-  // A short wall behind the path follows the original OSM alignment.
-  const [p, q] = memorialWall;
-  b.path(0x995440, p, q, 0.62, 2.42, 2.5, "brick");
-  b.path(0xede5d5, p, q, 0.78, 2.61, 0.19);
-  for (let i = 0; i < 9; i++) {
-    const t = (i + 0.5) / 9;
-    const x = q[0] + (p[0] - q[0]) * t,
-      z = q[1] + (p[1] - q[1]) * t;
-    b.box(0x736250, x, 0.57, z, 2.86, 1.49, 0.79, 0, "stone");
-    if (i === 4)
-      b.box(
-        0xffffff,
-        x,
-        0.86,
-        z + 0.42,
-        2.48,
-        0.82,
-        0.04,
-        0,
-        inscription("院士墙", "#6d4332", "#ffc376"),
-      );
-    else
-      for (let k = 0; k < 5; k++)
-        b.box(0xc5ae7d, x, 1.73 - k * 0.17, z + 0.41, 1.42 + 0.31 * (k % 3), 0.042, 0.045);
-  }
+  const reliefsEnd = b.beginFeature("academicians");
+  academicReliefs(b);
+  reliefsEnd();
 }
 
 export function courts(b: Builder) {

@@ -1,4 +1,5 @@
-import { findPlace, line, rad, type Place, type Point, type Footprint } from "../site";
+import { localStops } from "./local-stops";
+import { findPlace, line, rad, needed, type Place, type Point, type Footprint } from "../site";
 import { neighbourhoods } from "../district/neighbourhoods";
 import { heights } from "../massing";
 import { studentHall, facultyHall } from "../dining-places";
@@ -8,6 +9,7 @@ export type District = "东广场" | "教学区" | "湖畔" | "运动区" | "南
 export type Category =
   | "校门"
   | "教学"
+  | "室内"
   | "场馆"
   | "园景"
   | "生活"
@@ -16,6 +18,11 @@ export type Category =
   | "楼栋"
   | "学校";
 export type Landmark = {
+  no?: number;
+  detail?: boolean;
+  aliases?: string;
+  alternate?: { pin: Place["pin"]; yaw: number };
+  hit?: readonly [width: number, depth: number, height: number, yaw?: number];
   place: Place;
   area: District;
   category: Category;
@@ -45,6 +52,28 @@ function extra(
     note,
   };
 }
+// The original dormitory entry selects a group of three buildings.
+// Only its individual members have a location number.
+const numbers: Record<string, number> = {
+  gate: 1,
+  clock: 3,
+  library: 4,
+  sizhen: 5,
+  walk: 6,
+  lake: 8,
+  chengde: 11,
+  dacai: 12,
+  international: 13,
+  garden: 14,
+  basketball: 16,
+  track: 17,
+  podium: 19,
+  gym: 22,
+  arts: 23,
+  south: 24,
+  dining: 25,
+  staff: 29,
+};
 function record(
   place: string | Place,
   area: District,
@@ -59,6 +88,7 @@ function record(
   const osm = id ? "470178" + id : undefined;
   const outline = osm ? line(Number(osm)) : undefined;
   return {
+    no: numbers[p.id],
     place: p,
     area,
     category,
@@ -114,15 +144,15 @@ export const catalog: Landmark[] = [
     [138.7, -98.5],
     [147.6, -111],
   ),
-  record("walk", "湖畔", "园景", 185, 65, "院士墙 诗墙 连廊", [57.1, -96.6], [80.8, -96.8]),
-  record("garden", "教学区", "园景", 0, 72, "教学楼 庭院 乐诚堂 桂树", [38, -52], [37, -55.4]),
+  record("walk", "湖畔", "园景", 185, 65, "风雨长廊北段 北廊 连廊", [57.1, -96.6], [80.8, -96.8]),
+  record("garden", "教学区", "园景", 0, 72, "乐诚堂北院 教学楼 庭院 桂树", [38, -52], [37, -55.4]),
   record(
     "track",
     "运动区",
     "场馆",
     157,
     193,
-    "操场 跑道 足球场 绿茵场 体育场",
+    "田径运动场 操场 跑道 足球场 绿茵场 体育场",
     [-87.8, -21.8],
     [-53.9, -72.6],
   ),
@@ -229,7 +259,7 @@ export const catalog: Landmark[] = [
     "场馆",
     155,
     128,
-    "操场 篮球架",
+    "室外篮球场 操场 篮球架",
     [-40.4, -38.5],
     [-14.4, -47.5],
   ),
@@ -270,7 +300,9 @@ export const catalog: Landmark[] = [
     [76.8, 132.5],
     [59.9, 134.7],
   ),
+  ...localStops,
 ];
+export const campusCount = catalog.filter((l) => l.no !== undefined).length;
 export const gates = catalog.filter((l) => l.category === "校门");
 export const buildings = catalog.filter((l) => l.height !== undefined);
 
@@ -467,9 +499,80 @@ export const topics = [
 ] as const;
 export type Topic = (typeof topics)[number];
 
+// Exact local names and historical variants. Descriptive keywords also
+// match directions, but e.g. a search for 湖心亭 goes to the pavilion,
+// not to the lake whose description happens to mention it.
+const labels: Record<number, string> = {
+  1: "正门 书香路校门 汉唐风格的学校大门 东校门",
+  2: "东广场 钟楼广场 门前广场",
+  3: "乐城堂 钟楼 教学主楼 时钟大楼",
+  4: "黄兴图书馆 黄兴馆 明德书吧 明德讲堂 学术报告厅",
+  5: "四箴楼 办公楼 行政楼",
+  6: "北长廊 风雨长廊北段 文化长廊北段",
+  7: "院士摇篮 院士浮雕墙",
+  8: "湖畔 荷池",
+  9: "拱桥 石桥",
+  10: "湖心亭 亭子 湖畔亭",
+  11: "成德樓 中加国际课程中心",
+  12: "科学馆 达材楼科学馆",
+  13: "西北楼 国际部旧称",
+  14: "乐诚堂北院 教学北院",
+  15: "教学南院 南庭院",
+  16: "室外篮球场 露天球场",
+  17: "田径运动场 运动场 操场 跑道",
+  18: "绿茵场",
+  19: "主看台 观众席",
+  20: "运动场北梯",
+  21: "场边南阶 运动场南梯",
+  22: "体育馆 球馆",
+  23: "艺术楼 艺术馆",
+  24: "西南门 南校门",
+  25: "食堂 餐厅 食堂大楼",
+  26: "宿舍北楼 学生公寓北栋",
+  27: "宿舍中楼 学生公寓中栋",
+  28: "宿舍南楼 学生公寓南栋",
+  29: "教工宿舍 教师住宅",
+  30: "钟楼门洞 穿堂 架空连廊",
+  31: "模拟教室 课堂",
+  32: "教学楼楼梯 半层平台",
+  33: "阅览区 期刊 杂志架",
+  34: "木刻 校训展廊 坚苦真诚",
+  35: "室内篮球场 馆内球场",
+  36: "生日角 生日餐",
+  37: "教工餐厅 教职工餐区",
+  38: "临湖坡道 成德楼石阶 缓坡 入口平台",
+  39: "午餐路线教室 成德楼教室",
+  40: "艺术西厅 展厅西",
+  41: "艺术东厅 展厅东",
+  42: "书雕 书形雕塑 毛笔 笔筒 大学之道",
+  43: "南长廊 文化长廊南段",
+  44: "乐诚堂北栋",
+  45: "乐诚堂南栋",
+  46: "诗词墙 东南诗墙",
+  47: "西南活动区 田径场南侧活动场",
+  48: "体育馆南侧步道",
+  49: "宿舍北侧庭院",
+  50: "宿舍南侧庭院",
+  51: "健康角 减盐减油窗口",
+  52: "学生食堂 学生餐区 取餐窗口",
+  53: "乐诚堂中栋",
+  54: "成德楼北栋",
+  55: "成德楼南栋",
+  61: "北中连体",
+  62: "中南连体",
+  67: "临水连廊 成德楼连廊",
+  68: "艺术馆侧路",
+  69: "图书馆西门",
+  70: "四箴堂西门",
+};
+const aliases = (l: Landmark) => l.aliases ?? labels[l.no ?? 0] ?? "";
+const locationId = (l: Landmark) => (l.no ? String(l.no).padStart(3, "0") : undefined);
 export function locate(key: string | null) {
   if (!key) return;
-  return allPlaces.find((l) => l.place.id === key || l.place.name === key || l.osm === key);
+  const primary = allPlaces.find(
+    (l) => l.place.id === key || l.place.name === key || l.osm === key || locationId(l) === key,
+  );
+  return primary ?? catalog.find((l) => aliases(l).split(" ").includes(key));
 }
 export function angleIndex(value: string | null) {
   return value === "2" ? 1 : value === "3" ? 2 : 0;
@@ -478,8 +581,9 @@ export function landing(l: Landmark, angle: number): Place {
   if (angle === 0) return l.place;
   if (l.place.id === "dining") return angle === 1 ? studentHall : facultyHall;
   const [x, z] = l.viewpoints[angle]!;
-  const [tx, , tz] = l.place.pin;
-  return { ...l.place, x, z, heading: Math.atan2(tx - x, z - tz) / rad };
+  const pin = angle === 2 && l.alternate ? l.alternate.pin : l.place.pin;
+  const [tx, , tz] = pin;
+  return { ...l.place, pin, x, z, zone: needed(x, z), heading: Math.atan2(tx - x, z - tz) / rad };
 }
 export function search(list: Landmark[], query: string, area: string, category: string) {
   const normalized = query.toLowerCase().trim();
@@ -491,8 +595,23 @@ export function search(list: Landmark[], query: string, area: string, category: 
   // A building name or alias has priority over a mention in another
   // destination's directions (e.g. the gate description mentions the clock).
   const scores = (l: Landmark) => {
-    if ([l.place.name, l.place.id, l.osm].includes(normalized)) return 0;
-    const names = [l.place.name, l.place.id, l.keywords, l.area, l.category, l.osm || ""]
+    if ([l.place.name, l.place.id, l.osm, locationId(l)].includes(normalized)) return 0;
+    if (aliases(l).split(" ").includes(normalized)) return 0;
+    if (
+      words.includes(l.place.name) &&
+      words.every((w) => w === l.place.name || w === l.area || w === l.category)
+    )
+      return 0;
+    const names = [
+      l.place.name,
+      l.place.id,
+      aliases(l),
+      l.keywords,
+      l.area,
+      l.category,
+      l.osm || "",
+      locationId(l) ?? "",
+    ]
       .join(" ")
       .toLowerCase();
     if (words.every((w) => names.includes(w))) return 1;

@@ -45,7 +45,7 @@ test("climb, save at the half landing, reach the second gallery and descend on f
   test.setTimeout(62000);
   const suits: string[] = [];
   page.on("request", (req) => {
-    if (/\/(egret|lanyu)-/.test(new URL(req.url()).pathname)) suits.push(req.url());
+    if (/\/(egret|lanyu|changfeng)-/.test(new URL(req.url()).pathname)) suits.push(req.url());
   });
   await page.goto("/?place=stairs&view=first&prefetch=0");
   await ready(page);

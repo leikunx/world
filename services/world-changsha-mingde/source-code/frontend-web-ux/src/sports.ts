@@ -116,6 +116,7 @@ function stands(b: Builder) {
       f("block", 0xffb635, sign * 33 + 0.22, 1.36, side * 52, 0.41, 0.28, 0.04);
     }
   }
+  const standEnd = b.beginFeature("podium");
   const seat = [0x7c9ab6, 0x7c9ab6, 0x85a9bf, 0xefdcb7, 0xededdd];
   for (const side of [-1, 1]) {
     const d = 75.5 - rostrum.edge,
@@ -142,14 +143,24 @@ function stands(b: Builder) {
     }
   }
   standDeck(b);
+  const eaves = 12.25;
   for (let j = -2; j <= 2; j++) {
     f("pillar", white, -57.8, 3.5, j * 7.6, 0.62, 7.7, 0.64);
     f("canopy", 0x8f9aaa, -52.7, 10.45, j * 7.6, 14.4, 1.52, 0.48);
     f("truss", white, -53, 10.95, j * 7.6, 13.1, 0.66, 0.22);
+    // The canopy section in sports.sculta slopes towards the rear.
+    // Seat the horizontal roof on each arm along its rising top chord.
+    for (const [x, seatY] of [
+      [-57.8, 11.45],
+      [-52.7, 11.73],
+      [-46.3, 11.91],
+    ] as const)
+      f("block", metal, x, seatY, j * 7.6, 0.24, eaves - seatY + 0.02, 0.31);
   }
-  f("block", 0x6094bb, -52.3, 12.25, 0, 16, 0.3, 36, "roof");
+  f("block", 0x6094bb, -52.3, eaves, 0, 16, 0.3, 36, "roof");
   f("block", white, -44.5, 11.89, 0, 0.33, 0.45, 36);
   f("block", white, -59.4, 5.46, 0, 0.31, 1.37, 152);
+  standEnd();
   for (const sign of [-1, 1]) {
     for (const x of [-46.5, 46.5]) {
       const z = x > 0 && sign > 0 ? 44 : sign * 57;
@@ -222,9 +233,36 @@ export function sportsLayout(b: Builder) {
   b.atLevel(-drop, stands);
   terraces(b);
   courts(b);
+  const arenaEnd = b.beginFeature("gym");
   arena(b);
+  arenaEnd();
+}
+// Southwest of the pitch, outside the athletics track. The map
+// establishes a play area but not a specific competitive sport.
+export function playYard(b: Builder) {
+  const f = facade(b, -114, 34, 0);
+  for (let i = 0; i < 8; i++) {
+    const width = 43 - 3.25 * i;
+    f(
+      "block",
+      i < 2 ? 0xaf6951 : 0x699580,
+      18 - width / 2,
+      0.006,
+      -8.4 + i * 2.735,
+      width,
+      0.068,
+      2.735,
+      "paving",
+    );
+  }
+  for (const x of [-10, 0, 10]) {
+    f("hoop", 0xf1dca8, x, 0.075, -3.45, 4.65, 0.007, 4.65);
+    f("column", 0xd29263, x, 0.074, -3.45, 3.77, 0.006, 3.77);
+  }
+  for (let i = 0; i < 6; i++) f("block", 0xf2debc, -21 + i * 6, 0.074, -8.38, 4.61, 0.006, 0.104);
 }
 export function buildSports(b: Builder) {
+  playYard(b);
   sportsLayout(b);
   return b.build("田径场与怀求体育馆");
 }

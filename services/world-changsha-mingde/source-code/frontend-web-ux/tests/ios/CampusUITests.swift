@@ -52,6 +52,14 @@ final class CampusUITests: XCTestCase {
             XCTAssertFalse(tip.exists, "Safari toolbar tip still intercepting input")
         }
         shot("Arrival")
+        XCTAssertTrue(button("切换角色 · 长风机甲").isHittable)
+        for finish in ["霜刃", "曜金", "潮汐"] {
+            let color = button("切换皮肤 · " + finish)
+            XCTAssertTrue(color.isHittable)
+            shot("长风 · " + finish)
+            color.tap()
+        }
+        XCTAssertTrue(button("切换皮肤 · 霜刃").isHittable)
         // New players arrive in third person. Exercise both views and both
         // vehicles before using the joystick on foot.
         button("第一视角").tap()
@@ -241,11 +249,11 @@ final class CampusUITests: XCTestCase {
         shot("Aligned white model")
         button("全校鸟瞰").tap()
         button("全景沙盘").tap()
-        containsText("57 个取景机位")
+        containsText("252 个取景机位")
         button("植被").tap()
         button("围墙").tap()
-        button("19 处地点").tap()
-        containsText("可选择地点查看详情")
+        button("79 处地点").tap()
+        containsText("79 处地点 · 1 组宿舍楼 · 4 处近景")
         let search = web.descendants(matching: .any).matching(
             NSPredicate(format: "elementType == %d OR elementType == %d",
                         XCUIElement.ElementType.searchField.rawValue, XCUIElement.ElementType.textField.rawValue)
@@ -317,13 +325,15 @@ final class CampusUITests: XCTestCase {
 
         // Follow only local links. Selecting a directory result updates the
         // sandbox URL without asking Safari to reopen the loopback origin.
-        func choosePlace(_ index: String, query: String, name: String) {
+        func choosePlace(_ index: String, query: String, name: String, matches: Int = 1) {
             button(index).tap()
             XCTAssertTrue(search.wait(for: \.isHittable, toEqual: true, timeout: 8))
             search.tap()
             search.typeText(query)
-            let one = web.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "1 处地点")).firstMatch
-            XCTAssertTrue(one.waitForExistence(timeout: 20))
+            let count = web.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH %@", "\(matches) 处地点")
+            ).firstMatch
+            XCTAssertTrue(count.waitForExistence(timeout: 20))
             let result = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
             XCTAssertTrue(result.wait(for: \.isHittable, toEqual: true, timeout: 8), name)
             let keyboard = app.keyboards.firstMatch
@@ -336,7 +346,24 @@ final class CampusUITests: XCTestCase {
         }
         sandbox.tap()
         containsText("书香路东门")
-        choosePlace("19 处地点", query: "dining", name: "膳食堂")
+        // Both numbered landmarks have a five-view study. Returning from
+        // the study preserves the chosen place and the three walk-in views.
+        for (number, name) in [("007", "院士墙"), ("010", "楚辞亭")] {
+            choosePlace("79 处地点", query: number, name: name)
+            button("五视图").tap()
+            containsText(name + " · 五视图")
+            XCTAssertTrue(button("保存此图").wait(for: \.isHittable, toEqual: true, timeout: 15))
+            shot(name + " front")
+            for side in ["背面", "左侧", "右侧", "俯视"] {
+                chooseSwitch(side)
+            }
+            shot(name + " plan")
+            button("关闭五视图").tap()
+            containsText("机位 1 / 3")
+            button("取消选择").tap()
+        }
+        // The two dining rooms and the road junction also contain "dining".
+        choosePlace("79 处地点", query: "dining", name: "膳食堂", matches: 4)
         let student = web.links["学生食堂"].firstMatch
         let staff = web.links["教师食堂"].firstMatch
         XCTAssertTrue(student.wait(for: \.isHittable, toEqual: true, timeout: 10))

@@ -11,7 +11,7 @@ import { paint, configurePaving } from "./materials";
 import { schoolAt } from "./school-plan";
 import { wings, needed, boundary, type Zone } from "./site";
 import { Builder, facade, Library } from "./kit";
-import { grounds, avenue, walls } from "./grounds";
+import { grounds, avenue, walls, poetryWall } from "./grounds";
 import { entrance, tower } from "./gate";
 import { bySouth, southDoor } from "./south-door";
 import { setStreets, onSite } from "./district/extent";
@@ -25,7 +25,7 @@ export function campus(
   refresh: () => void,
   modelOnly = false,
 ) {
-  const lib = new Library();
+  const lib = new Library(modelOnly);
   configurePaving(lib.materials, renderer.capabilities.getMaxAnisotropy());
   const exterior = new T.Group();
   const trees = new T.Group(),
@@ -74,10 +74,18 @@ export function campus(
     if (modelOnly) {
       const wall = new Builder(lib, low);
       walls(wall);
+      poetryWall(wall);
       perimeter.add(wall.build("校园围墙"));
-    } else walls(b);
+    } else {
+      walls(b);
+      poetryWall(b);
+    }
+    const gateEnd = b.beginFeature("gate");
     entrance(b);
+    gateEnd();
+    const towerEnd = b.beginFeature("clock");
     tower(b);
+    towerEnd();
     courts(b);
     scene.add(b.build("东广场"));
     // Keep buildings as independent batches so the frustum can reject whole wings.
@@ -124,7 +132,12 @@ export function campus(
         poseGate = curtain.pose;
         scene.add(mod.buildSports(b), curtain.root);
       } else {
-        const [mod] = await Promise.all([import("./lake"), lib.load(zone)]);
+        const [mod, relief] = await Promise.all([
+          import("./lake"),
+          import("./bronze"),
+          lib.load(zone),
+        ]);
+        relief.patina(lib.materials.bronze, low);
         const pond = mod.buildLake(b, renderer, scene, refresh);
         await renderer.compileAsync(pond.root, camera, scene);
         lake = pond.tick;
