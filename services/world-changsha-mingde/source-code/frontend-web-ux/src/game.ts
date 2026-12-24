@@ -1,3 +1,4 @@
+import { startTelemetry } from "@libraries/telemetry";
 import "./world.css";
 import { initial, jump, readSave, saveKey, type State } from "./navigation";
 import { visitSchool } from "./school-walk";
@@ -45,6 +46,7 @@ async function review(st: State, sheet: Place) {
     dialogs.album(sheet);
     boot.remove();
     performance.mark("mingde-interactive");
+    startTelemetry("world-changsha-mingde", ["/"]);
   });
   document.body.classList.remove("review");
   document.body.append(boot);

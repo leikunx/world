@@ -10,6 +10,12 @@ Open the [Siming whitebox](https://world-xmu.leikunx.com/sky-view) or the [full-
 
 [![World XMU from the air](services/world-xmu/artifacts/flight/aerial.jpg)](https://world-xmu.leikunx.com/)
 
+## Traffic reports
+
+[Analytics](https://analytics.leikunx.com/?timeRange=7d) shows all nine primary services in the [World inventory](nginx-routing/production.json), including zero-traffic rows. Eight public sites report anonymous page views after the scene or map is ready. Jiangsu University (`world-ujs`) is listed for planning and has no live site. The read-only issue board is a secondary frontend with no tracking script.
+
+The shared Analytics client sends the pathname without the query or fragment. It uses a 90-day anonymous browser cookie across `leikunx.com` sites, respects Do Not Track and skips local previews. Game saves stay separate. See [how to connect a new service](nginx-routing/README.md#page-view-collection).
+
 ## Run locally
 
 **New contributors** can clone [this repository](https://github.com/leikunx/world) or their fork, open the checkout in Codex and type `$world-setup-project-env`. The [setup skill](.agents/skills/world-setup-project-env/SKILL.md) installs dependencies, verifies the build and checks the local game and API. You can also follow the steps below without Codex. Local development requires no Azure access.

@@ -1,3 +1,4 @@
+import { startTelemetry } from "@libraries/telemetry";
 import * as T from "three";
 import { elevation, loadLand } from "./elevation";
 
@@ -252,6 +253,7 @@ async function init() {
       byId("retry").hidden = true;
       document.body.dataset.ready = "true";
       if (!performance.getEntriesByName("campus-ready").length) performance.mark("campus-ready");
+      startTelemetry("world-suzhou-nju", ["/", "/campus", "/sky-view", "/sky_view"]);
       campus.start();
     } catch (e) {
       if (token === action) failed(e);

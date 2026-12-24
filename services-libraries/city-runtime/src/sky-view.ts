@@ -33,6 +33,7 @@ export type SkyModel = {
 type Area = Place & { short?: string; start: Place; contains: (place: Place) => boolean };
 type Survey = {
   places: Place[];
+  onReady?(): void;
   areas?: Area[];
   bounds?: { minX: number; minZ: number; maxX: number; maxZ: number };
   selection?(search: string): Place | undefined;
@@ -368,6 +369,7 @@ export function skyView(city: Survey) {
     if (!building && canvas.dataset.mode === mode && canvas.dataset.ready !== "true") {
       canvas.dataset.ready = "true";
       status.hidden = true;
+      city.onReady?.();
     }
   }
   function invalidate() {

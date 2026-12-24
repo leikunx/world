@@ -1,3 +1,4 @@
+import { startTelemetry } from "@libraries/telemetry";
 import "@libraries/city-runtime/cockpit.css";
 import { findPlace, localName, nearest, poseOf, type Place } from "./geography";
 import { arrive } from "./arrival";
@@ -87,6 +88,7 @@ async function start() {
     session.checkLanding();
     label();
     ui("waiting").hidden = true;
+    startTelemetry("world-suzhou", ["/", "/map"]);
     if (session.warning) notice("此浏览器暂时无法保存进度");
     if (new URL(location.href).searchParams.get("view") === "aerial") fly();
   } catch (error) {
@@ -162,6 +164,7 @@ async function openMap(city: boolean, area?: string, swap = false) {
     drawMap(atlas, p, travel, () => void openMap(!city, undefined, true), area);
     if (!atlas.open) atlas.showModal();
     ui("waiting").hidden = true;
+    startTelemetry("world-suzhou", ["/", "/map"]);
   } catch (error) {
     if (!game) failure(error);
     else notice("游览图载入失败");

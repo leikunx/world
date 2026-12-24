@@ -1,3 +1,4 @@
+import { startTelemetry } from "@libraries/telemetry";
 import "@libraries/city-runtime/cockpit.css";
 import { begin } from "./views";
 import { findPlace, localName, nearest, poseOf, type Place } from "./geography";
@@ -55,6 +56,7 @@ async function start() {
     session.checkLanding();
     label();
     ui("waiting").hidden = true;
+    startTelemetry("world-changsha", ["/", "/map"]);
     if (session.warning) notice("此浏览器暂时无法保存进度");
     if (new URL(location.href).searchParams.get("view") === "aerial") fly();
   } catch (error) {
@@ -115,6 +117,7 @@ async function showMap() {
     drawMap(atlas, p, travel);
     atlas.showModal();
     ui("waiting").hidden = true;
+    startTelemetry("world-changsha", ["/", "/map"]);
   } catch (error) {
     if (!game) failure(error);
     else notice("游览图载入失败");

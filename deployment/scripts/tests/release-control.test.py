@@ -345,8 +345,13 @@ class Review(unittest.TestCase):
             self.assertEqual(calls, [(job["revision"], job["previous"], job["siming"], name, checkout),
                                      "siming" if name == "world-xmu" else "city"])
 
-    def test_siming_import_pins_previous_site_and_checks_candidate_separately(self):
-        target = RX["Target"](tx.SIMING)
+    def test_import_pins_previous_site_and_checks_candidate_separately(self):
+        for name in RX["SERVICES"]:
+            with self.subTest(service=name):
+                self.check_sites(name)
+
+    def check_sites(self, name):
+        target = RX["Target"](name)
         site = "nginx-routing/nginx/sites-available/" + target.host
         selected = (tx.ROOT / site).read_bytes()
         old = b"earlier config"
@@ -354,24 +359,26 @@ class Review(unittest.TestCase):
             self.assertEqual(tx.staging_site(target, tx.ROOT, OLD, SHA(selected)), SHA(old))
             read.assert_called_once_with(["git", "-C", str(tx.ROOT), "cat-file", "blob", OLD + ":" + site],
                                          timeout=30)
-            with self.assertRaisesRegex(ValueError, "site revision"):
-                tx.staging_site(target, tx.ROOT, "none", SHA(selected))
-            self.assertEqual(tx.staging_site(RX["Target"]("world-suzhou"), tx.ROOT, "none", "config"), "config")
+            if name == tx.SIMING:
+                with self.assertRaisesRegex(ValueError, "site revision"):
+                    tx.staging_site(target, tx.ROOT, "none", SHA(selected))
+            else:
+                self.assertEqual(tx.staging_site(target, tx.ROOT, "none", SHA(selected)), SHA(selected))
             self.assertEqual(read.call_count, 1)
         with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / f"world-xmu-{NEW}.tar.gz"
+            path = Path(folder) / f"{name}-{NEW}.tar.gz"
             for configs in ([selected], [old], [], [selected, selected]):
                 with tarfile.open(path, "w:gz") as out:
                     def add(name, data):
                         info = tarfile.TarInfo(name)
                         info.size = len(data)
                         out.addfile(info, io.BytesIO(data))
-                    add("release/package.json", json.dumps({"name": tx.SIMING}).encode())
+                    add("release/package.json", json.dumps({"name": name}).encode())
                     add("release/version.json", json.dumps({"commitId": NEW}).encode())
                     for data in configs:
                         add("deploy/" + target.host, data)
                 path.with_name(path.name + ".sha256").write_text(f"{SHA(path.read_bytes())}  {path.name}\n")
-                args = (path, tx.SIMING, NEW, OLD, OLD)
+                args = (path, name, NEW, OLD, OLD)
                 if configs == [selected]:
                     self.assertEqual(tx.reviewed_archive(*args), path.read_bytes())
                 else:
@@ -391,6 +398,11 @@ class Review(unittest.TestCase):
                         item = tarfile.TarInfo("release/" + key + ".json")
                         item.size = len(data)
                         out.addfile(item, io.BytesIO(data))
+                    host = service + ".leikunx.com"
+                    data = (tx.ROOT / "nginx-routing/nginx/sites-available" / host).read_bytes()
+                    item = tarfile.TarInfo("deploy/" + host)
+                    item.size = len(data)
+                    out.addfile(item, io.BytesIO(data))
                 digest = SHA(archive.read_bytes())
                 archive.with_name(archive.name + ".sha256").write_text(f"{digest}  {archive.name}\n")
                 if name == service and pin == revision:

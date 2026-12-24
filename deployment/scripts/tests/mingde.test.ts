@@ -73,6 +73,6 @@ test("the Mingde campus serves both aerial views, split drawings and models on i
   expect(site).toContain("add_header Cache-Control $mingde_cache;");
   expect(site).toContain("add_header Vary $mingde_vary;");
   expect(site).toContain("location ^~ /api/");
-  expect(site.match(/proxy_pass /g)).toHaveLength(1);
+  expect(site.match(/proxy_pass /g)).toHaveLength(2);
   expect(site).toContain("location / { return 404; }");
 });

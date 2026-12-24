@@ -1,3 +1,4 @@
+import { startTelemetry } from "@libraries/telemetry";
 import { mapCentre, officeAxis } from "./region/office-axis";
 import { skyView } from "@libraries/city-runtime/sky-view";
 import {
@@ -53,6 +54,7 @@ const areas = regions.map((r, i) => {
   };
 });
 skyView({
+  onReady: () => startTelemetry("world-suzhou", ["/sky-view"]),
   places,
   areas,
   bounds: cityBounds,

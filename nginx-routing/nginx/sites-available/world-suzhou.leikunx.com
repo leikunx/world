@@ -23,8 +23,22 @@ map $uri $suzhou_disposition {
 }
 map $uri $suzhou_cache {
     default "no-cache";
-    ~^/api/ "";
+    ~^/(api|_telemetry)/ "";
     "~^/assets/.+-[A-Za-z0-9_-]{8}\.(js|css|glb|webp|bin|png|woff2)(\.(br|gz))?$" "public, max-age=31536000, immutable";
+}
+
+# Relay just the three anonymous Analytics endpoints. Keep the game API,
+# visitor cookies and URL parameters out of the cross-site request.
+map "$request_method:$uri" $suzhou_metrics_method {
+    default 0;
+    "GET:/_telemetry/client.js" 1;
+    "GET:/_telemetry/config" 1;
+    "POST:/_telemetry/v2/track" 1;
+}
+map "$request_method:$http_origin" $suzhou_metrics_origin {
+    default 0;
+    ~^GET: 1;
+    "POST:https://world-suzhou.leikunx.com" 1;
 }
 
 server {
@@ -70,6 +84,31 @@ server {
         proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_intercept_errors off;
+    }
+
+    location ~ ^/_telemetry/(client\.js|config|v2/track)$ {
+        if ($suzhou_metrics_method = 0) { return 405; }
+        if ($suzhou_metrics_origin = 0) { return 403; }
+        if ($args != "") { return 400; }
+        client_max_body_size 2k;
+        client_body_buffer_size 2k;
+        proxy_pass_request_headers off;
+        proxy_set_header Host analytics.leikunx.com;
+        proxy_set_header X-Telemetry-Host $host;
+        proxy_set_header Origin $http_origin;
+        proxy_set_header Content-Type application/json;
+        proxy_hide_header Set-Cookie;
+        proxy_ssl_server_name on;
+        proxy_ssl_verify on;
+        proxy_ssl_verify_depth 3;
+        proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 10s;
+        proxy_send_timeout 10s;
+        proxy_buffering off;
+        proxy_next_upstream off;
+        proxy_pass https://analytics.leikunx.com;
+        access_log off;
     }
 
     location = / { try_files /index.html =404; }

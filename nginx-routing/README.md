@@ -2,6 +2,16 @@
 
 Every service uses [one delivery procedure](../deployment/docs/azure-blob.md). Use [pinned, key-only SSH](../deployment/docs/azure-blob.md#verify-ssh-access) to `vm-world-leikunx` for VM commands. The approved SSH policy allows all IPv4 sources. Use private, same-region Azure Blob Storage for archive bytes. Track Git publication and activation separately. A single release instruction can cover both. New owners [reuse the shared cache](../deployment/docs/azure-blob.md#adding-a-service) without per-site installation or approval. Infrastructure and permission changes need their own authorization.
 
+## Page view collection
+
+Analytics discovers service names from the primary owners in [production.json](production.json) and from valid page views. Inventory entries allow zero-traffic rows. Adding a new World site does not require editing or redeploying Analytics.
+
+1. Add `@libraries/telemetry` to the service package, install it with Bun and commit the owning lockfile. Call `startTelemetry(serviceName, publicPaths)` once the requested scene or map has rendered. The loader checks the HTTPS production origin and pathname and honors Do Not Track. Keep the script asynchronous and independent of saves, input and the first frame.
+2. Copy the three self-contained `/_telemetry/` routes, cache exclusion and method and origin maps from [Suzhou](nginx/sites-available/world-suzhou.leikunx.com). Use the new site's hostname and unique map variables. Send `X-Telemetry-Host $host` on the relay for compatibility with older clients. Keep the same-origin guard for browser writes, TLS verification and header stripping. Never forward player credentials or query strings to Analytics.
+3. Run `bun test deployment/scripts/tests/telemetry.test.ts` and test the actual site configuration against a local collector. Check cold and repeat visits, one event per pathname change, query and fragment removal, Do Not Track and blocked requests. After publication verify the site's row on the [private dashboard](https://analytics.leikunx.com/?timeRange=7d) after Azure ingestion. Never post synthetic visits to production.
+
+Siming keeps its original loader. Its feedback board has no collector. Jiangsu University is registered for zero traffic only. Its configuration below describes a future installation.
+
 ## Jiangsu University
 
 The [UJS site](nginx/sites-available/world-ujs.leikunx.com) serves the playable campus HTML and hashed game assets. The [API unit](systemd/world-ujs.service) listens on port 3035. Follow the [UJS packaging guide](../deployment/docs/cities.md#jiangsu-university) for `world-ujs`. Verify `campus: ujs` in health, the linked image bytes, both sky-view aliases and redirects. See [city recovery](../deployment/docs/cities.md#recovery) for the installed activation script. Keep the dataset and review dashboard off the production host.

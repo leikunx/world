@@ -1,7 +1,9 @@
+import { startTelemetry } from "@libraries/telemetry";
 import { places } from "./geography";
 import { skyView } from "@libraries/city-runtime/sky-view";
 
 skyView({
+  onReady: () => startTelemetry("world-changsha", ["/sky-view"]),
   places,
   title: "长沙",
   region: "湘江两岸与橘子洲",

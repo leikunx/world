@@ -136,7 +136,7 @@ for (const [name, port] of [
       expect(site).toContain("location = /sky-view/ { return 308 /sky-view$is_args$args; }");
       expect(site).toContain("location = /white.html { try_files $uri =404; }");
       expect(site).toContain("location ^~ /api/");
-      expect(site.match(/proxy_pass /g)).toHaveLength(1);
+      expect(site.match(/proxy_pass /g)).toHaveLength(2);
       expect(site).toContain("location / { return 404; }");
       expect(site).toContain("gzip off;");
       expect(site).toContain("max-age=31536000, immutable");

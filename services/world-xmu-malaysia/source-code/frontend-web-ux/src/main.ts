@@ -1,3 +1,4 @@
+import { startTelemetry } from "@libraries/telemetry";
 import { Guide } from "./guide";
 import { pageName, updatePage } from "./pages";
 import { FrameLoop } from "./frame-loop";
@@ -709,6 +710,7 @@ async function main() {
   document.body.dataset.ready = "yes";
   if (mapPage) performance.mark("campus-interactive");
   performance.mark("xmum-playable");
+  startTelemetry("world-xmu-malaysia", ["/", "/sky-view"]);
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
       downloads.connect();

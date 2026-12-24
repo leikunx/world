@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@libraries/city-runtime": "file:../../services-libraries/city-runtime",
+    "@libraries/telemetry": "file:../../services-libraries/telemetry",
     "three": "0.187.0"
   },
   "devDependencies": {

@@ -26,6 +26,7 @@
     "models:pack": "bun source-code/blender/pack.ts"
   },
   "dependencies": {
+    "@libraries/telemetry": "file:../../services-libraries/telemetry",
     "meshoptimizer": "1.1.1",
     "three": "0.187.0"
   },

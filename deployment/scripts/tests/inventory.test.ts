@@ -61,7 +61,7 @@ for (const [name, port, prefix] of [
   ["world-xmu-xiangan", 3023, "xiangan"],
   ["world-suzhou-nju", 3034, "nju_suzhou"],
 ] as const)
-test(name + " serves campus aliases and assets directly and proxies only the API", async () => {
+test(name + " serves campus aliases and assets directly and proxies only API and Analytics traffic", async () => {
   const [service] = buildPlan(name);
   expect(service!.port).toBe(port);
   expect(service!.mode).toBe("api");
@@ -77,7 +77,7 @@ test(name + " serves campus aliases and assets directly and proxies only the API
   expect(site).toContain("max-age=31536000, immutable");
   expect(site).toContain("add_header Content-Encoding $" + prefix + "_encoding;");
   expect(site).toContain("add_header Vary $" + prefix + "_vary;");
-  expect(site.match(/proxy_pass\s/g)).toHaveLength(1);
+  expect(site.match(/proxy_pass\s/g)).toHaveLength(2);
   expect(site).toContain("location ^~ /api/ {\n        proxy_pass http://127.0.0.1:" + port + ";");
   const unit = await Bun.file(join(root, "nginx-routing/systemd", service!.unit)).text();
   expect(unit).toMatch(/^Environment=NODE_ENV=production$/m);

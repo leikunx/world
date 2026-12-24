@@ -328,15 +328,15 @@ def check_checkout(checkout, target):
 
 def staging_site(target, checkout, previous, candidate):
     # At import the VM still serves the previous site. Verify that exact
-    # revision against its installed receipt, even when the new release
-    # adds a cacheable model to the Nginx configuration.
-    if target.name != SIMING:
+    # revision against its installed receipt for every owner. On first
+    # install the guest checks the separate ACME-only site before staging.
+    if previous == "none" and target.name != SIMING:
         return candidate
-    require(HEX.fullmatch(previous), "Invalid Siming site revision")
+    require(HEX.fullmatch(previous), "Invalid previous site revision")
     name = "nginx-routing/nginx/sites-available/" + target.host
     installed = subprocess.check_output(
         ["git", "-C", str(checkout), "cat-file", "blob", previous + ":" + name], timeout=30)
-    require(installed, "Missing previous Siming site")
+    require(installed, "Missing previous site")
     return digest(installed)
 
 
@@ -353,14 +353,14 @@ def reviewed_archive(path, service, revision, previous, siming):
     data = b"".join(release.parts)
     require(digest(data) == release.sha, "Archive changed")
     metadata = {}
-    site_target = RX["Target"](SIMING) if service == SIMING else None
+    site_target = RX["Target"](service)
     archived_site = None
     with tarfile.open(fileobj=io.BytesIO(data), mode="r|gz") as archive:
         for member in archive:
             require(previous != "none" or member.name != "REUSE", "First install requires a full archive")
-            if site_target and member.name == "deploy/" + site_target.host:
+            if member.name == "deploy/" + site_target.host:
                 require(member.isfile() and 0 < member.size <= 1024 * 1024 and archived_site is None,
-                        "Invalid Siming archive site")
+                        "Invalid archive site")
                 archived_site = digest(archive.extractfile(member).read())
             if member.name in ("release/package.json", "release/version.json"):
                 require(member.isfile() and member.size <= 1024 * 1024 and member.name not in metadata,
@@ -369,6 +369,5 @@ def reviewed_archive(path, service, revision, previous, siming):
     require(metadata.get("release/package.json", {}).get("name") == service and
             metadata.get("release/version.json", {}).get("commitId") == revision,
             "Wrong archive service or revision")
-    if site_target:
-        require(archived_site == reviewed_site(site_target), "Unexpected Siming archive site")
+    require(archived_site == reviewed_site(site_target), "Unexpected archive site")
     return data

@@ -22,6 +22,7 @@
     "test:review": "bun source-code/frontend-web-ux/tests/review.ts"
   },
   "dependencies": {
+    "@libraries/telemetry": "file:../../services-libraries/telemetry",
     "three": "0.187.0"
   },
   "devDependencies": {

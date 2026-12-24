@@ -23,6 +23,7 @@
     "models:zip": "bun run models && bun run projections && bun source-code/sculta/package.ts"
   },
   "dependencies": {
+    "@libraries/telemetry": "file:../../services-libraries/telemetry",
     "@libraries/xmu-traveler": "file:../../services-libraries/xmu-traveler",
     "fzstd": "0.1.1",
     "three": "0.187.0"

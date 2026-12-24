@@ -1,3 +1,4 @@
+import { startTelemetry } from "@libraries/telemetry";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { benches as seatLocations } from "./obstacles";
@@ -433,6 +434,7 @@ async function init() {
       byId("opening").hidden = true;
       document.body.dataset.ready = "true";
       if (!performance.getEntriesByName("campus-ready").length) performance.mark("campus-ready");
+      startTelemetry("world-xmu-xiangan", ["/", "/campus", "/sky-view", "/sky_view"]);
       if (!near && !white)
         requestAnimationFrame(() =>
           requestAnimationFrame(() => {

@@ -5,6 +5,7 @@
     "": {
       "name": "world-xmu-xiangan",
       "dependencies": {
+        "@libraries/telemetry": "file:../../services-libraries/telemetry",
         "@libraries/xmu-traveler": "file:../../services-libraries/xmu-traveler",
         "three": "0.187.0",
       },
@@ -129,6 +130,8 @@
     "@img/sharp-win32-x64": ["@img/sharp-win32-x64@0.34.5", "https://ms-feed-25.pkgs.visualstudio.com/1es-public/_packaging/npm-public/npm/registry/@img/sharp-win32-x64/-/sharp-win32-x64-0.34.5.tgz", { "os": "win32", "cpu": "x64" }, "sha1-qB/7AOaSZ80KHWJurtuKhDCysvg="],
 
     "@libraries/development-automation": ["@libraries/development-automation@file:../../services-libraries/development-automation", {}],
+
+    "@libraries/telemetry": ["@libraries/telemetry@file:../../services-libraries/telemetry", {}],
 
     "@libraries/xmu-traveler": ["@libraries/xmu-traveler@file:../../services-libraries/xmu-traveler", { "peerDependencies": { "three": "0.187.0" } }],
 

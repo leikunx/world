@@ -35,6 +35,7 @@
     "vite": "7.3.6"
   },
   "dependencies": {
+    "@libraries/telemetry": "file:../../services-libraries/telemetry",
     "@libraries/xmu-traveler": "file:../../services-libraries/xmu-traveler",
     "three": "0.187.0"
   }

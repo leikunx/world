@@ -1,3 +1,4 @@
+import { startTelemetry } from "@libraries/telemetry";
 import { readMassing } from "./massing";
 import { FollowCamera, preference, remember, type Suit, type Viewpoint } from "./perspective";
 import { radar } from "./radar";
@@ -792,6 +793,7 @@ async function start() {
   performance.mark("zhangzhou-interactive");
   if (map.active) performance.mark("campus-interactive");
   document.body.dataset.ready = "true";
+  startTelemetry("world-xmu-zhangzhou", ["/", "/campus", "/sky-view"]);
   if (!map.active) {
     void preparePlayer();
     prefetch();

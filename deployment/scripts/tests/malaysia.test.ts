@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { join } from "node:path";
 import { buildPlan, root } from "../inventory";
 
-test("Malaysia serves the walk and map statically and forwards only its API", async () => {
+test("Malaysia serves the walk and map statically and forwards its API and anonymous Analytics traffic", async () => {
   const [service] = buildPlan("world-xmu-malaysia");
   expect(service).toMatchObject({
     mode: "api",
@@ -32,7 +32,7 @@ test("Malaysia serves the walk and map statically and forwards only its API", as
   expect(site).toContain("add_header Cache-Control $malaysia_cache;");
   expect(site).toContain("add_header Vary $malaysia_vary;");
   expect(site).toContain("location ^~ /api/");
-  expect(site.match(/proxy_pass /g)).toHaveLength(2);
+  expect(site.match(/proxy_pass /g)).toHaveLength(3);
   expect(site.match(/proxy_pass http:\/\/127\.0\.0\.1:3026;/g)).toHaveLength(2);
   expect(site).toContain("client_max_body_size 8k;");
   const submit = site.match(/location = \/api\/submit_issue \{([^}]+)\}/)?.[1];

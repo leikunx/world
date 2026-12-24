@@ -36,7 +36,7 @@ python3 -I -B deployment/scripts/manage-blob-worker.py status
 
 ## Prepare the environment
 
-Use a clean workstation checkout with Python 3.10 or newer, OpenSSH, Bun 1.4.2 and Azure CLI. Follow the [release workflow](../../.agents/skills/world-deploy-services/SKILL.md) and [runbook](../../nginx-routing/README.md). Prefer the application and toolchain in the same reviewed checkout. If they differ, pass `--release-checkout "$RELEASE_ROOT"` to the release commands. Both trees must be clean and agree on the site. Use the verified application revision for packaging. For Siming, keep the exact live commit available in the application checkout. The import checks its Nginx site against the installed receipt while the local review checks the incoming site against the new release.
+Use a clean workstation checkout with Python 3.10 or newer, OpenSSH, Bun 1.4.2 and Azure CLI. Follow the [release workflow](../../.agents/skills/world-deploy-services/SKILL.md) and [runbook](../../nginx-routing/README.md). Prefer the application and toolchain in the same reviewed checkout. If they differ, pass `--release-checkout "$RELEASE_ROOT"` to the release commands. Both trees must be clean and agree on the site. Use the verified application revision for packaging. For every upgrade, keep the exact live commit available in the application checkout. The import checks the previously published Nginx site against the installed receipt. The local review separately checks the incoming site against the new release.
 
 Confirm the selected subscription, VM and SSH identity. Use Azure CLI for resource metadata, permissions, Entra tokens, Blob access and CPU metrics. Storage must match the VM's actual region. Keep `OUT` set to the external directory holding verified archives.
 
