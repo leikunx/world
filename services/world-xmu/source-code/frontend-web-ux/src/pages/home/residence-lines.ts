@@ -74,90 +74,37 @@ export const dananHinges: [[number, number], [number, number]] = [
   [-646.89, -575.92],
 ];
 
+// Local +u follows the lane opposite Duxing. Local +v follows the
+// street toward Danan Road. Share this frame with the courtyard paving.
+export const fengting = { x: -574.605, z: -540.47, yaw: Math.atan2(-2.12, 4.97) };
+export function fengtingPoint(u: number, v: number): [number, number] {
+  const { x, z, yaw } = fengting;
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw);
+  return [x + u * c + v * s, z - u * s + v * c];
+}
+const ft = fengtingPoint;
+
 export const residenceLines: ResidenceEdge[] = [
-  // The two dark gates stand on perpendicular frontages. The third and fourth blocks step away from the lane.
+  // The west rail ends at the gable. There is a separate, short length
+  // beyond No. 4. Keep the side opening by the western arch in the walk.
+  ["丰庭西院", "iron", [ft(-35.61, 40.82), ft(-37.16, 40.79), ft(-37.04, 33.04)]],
   [
     "丰庭北院",
     "iron",
-    [
-      [-629.92, -505.83],
-      [-618.55, -531.42],
-    ],
+    [ft(-36.91, 25.51), ft(-36.5, -0.02), ft(-34.55, -1.83), ft(-12.92, -1.75), ft(-8.53, -0.85)],
   ],
-  [
-    "丰庭北院",
-    "iron",
-    [
-      [-615.3, -538.73],
-      [-608.17, -554.81],
-      // Follow the kerb past the projecting landing at 丰庭 5,
-      // returning to the original gateposts before the turn.
-      [-600.66, -553.59],
-      [-585.8, -547.15],
-      [-577.09, -541.53],
-    ],
-  ],
-  [
-    "丰庭北院",
-    "gate",
-    [
-      [-577.09, -541.53],
-      [-572.12, -539.41],
-    ],
-  ],
-  [
-    "丰庭北院",
-    "iron",
-    [
-      [-572.12, -539.41],
-      [-533.86, -523.08],
-      [-544.41, -499.96],
-    ],
-  ],
-  [
-    "丰庭东院",
-    "gate",
-    [
-      [-544.41, -499.96],
-      [-546.68, -495.07],
-    ],
-  ],
-  [
-    "丰庭东院",
-    "iron",
-    [
-      [-546.68, -495.07],
-      [-555.38, -476.39],
-    ],
-  ],
-  [
-    "丰庭南院",
-    "iron",
-    [
-      [-561.49, -463.24],
-      [-567.15, -451.06],
-      [-569.4, -449.8],
-      [-574, -451.8],
-    ],
-  ],
+  ["丰庭北院", "gate", [ft(-8.53, -0.85), ft(-2.87, -0.85)]],
+  ["丰庭北院", "iron", [ft(-2.87, -0.85), ft(7.19, -0.87), ft(15.63, -0.81)]],
+  ["丰庭东院", "gate", [ft(42.96, 32.57), ft(42.79, 37.85)]],
+  ["丰庭东院", "iron", [ft(42.79, 37.85), ft(42.74, 39.48), ft(40.66, 41.21)]],
+  ["丰庭东院南段", "iron", [ft(42.38, 65.62), ft(42.24, 69.12), ft(40.27, 70.23)]],
   [
     "丰庭西院",
     "iron",
-    [
-      [-636.83, -490.3],
-      [-633.58, -497.61],
-    ],
+    [ft(-36.51, 69.08), ft(-37.56, 68.56), ft(-37.35, 55.65), ft(-35.51, 55.27)],
   ],
-  [
-    "丰庭南院",
-    "iron",
-    [
-      [-599.4, -455.1],
-      [-595, -453.7],
-      [-592, -458.5],
-      [-574, -451.8],
-    ],
-  ],
+  ["丰庭三号西栏", "iron", [ft(15.58, 79.08), ft(24.96, 79.16)]],
   // Red piers by the Guoguang arcades. Openwork by the pale houses opposite.
   [
     "国光路北",
@@ -1370,6 +1317,21 @@ export const residenceLines: ResidenceEdge[] = [
     [apronPoint(40, 11.4), apronPoint(50.8, 10.55), apronPoint(53.35, 9.35)],
   ],
   ["凌云一舍折栏", "ledge", [apronPoint(53.35, 9.35), apronPoint(53.35, 2)]],
+  // The two northern arches differ in width and pier treatment. The
+  // smaller one's axis passes just west of the projecting wing.
+  ["丰庭北院小门", "gate", [ft(15.63, -0.81), ft(19.29, -0.81)]],
+  ["丰庭东北角", "iron", [ft(19.29, -0.81), ft(42.96, -0.61), ft(44.5, 0.95), ft(44.13, 10.87)]],
+  ["丰庭东院侧门", "gate", [ft(44.13, 10.87), ft(44.08, 12.45)]],
+  ["丰庭东院", "iron", [ft(44.08, 12.45), ft(43.76, 22.74), ft(43.46, 31.83), ft(42.96, 32.57)]],
+  // The silver lattice sits behind the plane of the iron front.
+  ["丰庭东院伸缩门", "gate", [ft(40.66, 41.21), ft(40.46, 46.88)]],
+  [
+    "丰庭东院南段",
+    "iron",
+    [ft(40.46, 46.88), ft(44.13, 48.05), ft(44.54, 50.32), ft(44.12, 65.37), ft(42.38, 65.62)],
+  ],
+  ["丰庭西院", "gate", [ft(-37, 30.82), ft(-36.91, 25.51)]],
+  ["丰庭三号东栏", "iron", [ft(29.89, 79.2), ft(39.47, 79.28)]],
 ];
 
 // The public street and the village beyond it lie east of the apartment

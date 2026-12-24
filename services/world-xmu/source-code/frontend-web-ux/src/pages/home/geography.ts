@@ -32,6 +32,18 @@ function campusRoad(id: number, points: Outline): Outline {
       [-615.16, -564.91],
       points.at(-1)!,
     ];
+  // On Jingxian Road the original chord almost touches the east gable
+  // of Fengting 2. Follow the bend between the two rows, keeping both
+  // junctions and the entire carriageway clear of the raised railing.
+  if (id === 425103818)
+    return [
+      points[0]!,
+      [-563.14, -446.43],
+      [-554.96, -461.97],
+      [-549.66, -473.3],
+      [-540.37, -495.43],
+      ...points.slice(1),
+    ];
   // The coastal dormitory footprint straddled way 129281220 in the
   // generalised base map. Follow its southern frontage on the upper road.
   if (id === 129281220)

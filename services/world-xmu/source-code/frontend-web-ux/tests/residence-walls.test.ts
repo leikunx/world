@@ -30,6 +30,7 @@ import { districtRing, perimeterAccess, perimeterLines } from "../src/pages/home
 import {
   arcadeRails,
   dananHinges,
+  fengtingPoint as ft,
   terraceFlights,
   furongGate,
   residenceLines,
@@ -78,7 +79,10 @@ test("residential frontages are open chains with different treatments on opposit
   expect(style("大南北巷门楼")).toEqual(["gate"]);
   expect(style("大南五号院门")).toEqual(["gate"]);
   expect(style("笃行楼后坡脚")).toEqual(["rock"]);
-  expect(residenceLines.filter(([, kind]) => kind === "gate")).toHaveLength(12);
+  expect(style("丰庭北院小门")).toEqual(["gate"]);
+  expect(style("丰庭东院伸缩门")).toEqual(["gate"]);
+  expect(style("丰庭三号东栏")).toEqual(["iron"]);
+  expect(residenceLines.filter(([, kind]) => kind === "gate")).toHaveLength(16);
   const garden = arcadeRails();
   expect(garden).toHaveLength(24);
   const { game } = district();
@@ -99,6 +103,40 @@ test("residential frontages are open chains with different treatments on opposit
         expect(game.solid(a, b, 0.08, 12)).toBe(false);
       }
     }
+  }
+});
+
+test("Fengting has separate northern arches, a recessed east lattice and two short rails at the arcade", () => {
+  const doors = residenceLines.filter(([n, k]) => n.startsWith("丰庭") && k === "gate");
+  expect(doors).toHaveLength(6);
+  const width = (name: string) => {
+    const [a, b] = doors.find(([n]) => n === name)![2];
+    return Math.hypot(a![0] - b![0], a![1] - b![1]);
+  };
+  expect(width("丰庭北院")).toBeGreaterThan(width("丰庭北院小门") + 1);
+  for (const high of [false, true]) {
+    const { game } = district(high);
+    for (const [u, v] of [
+      [-5.7, -0.85],
+      [17.46, -0.81],
+      [42.88, 35],
+      [40.56, 44],
+      [44.11, 11.6],
+      [-36.95, 28],
+      [19, 79.1],
+      [34, 79.22],
+    ] as const)
+      expect(game.solid(...ft(u, v), 0.13)).toBe(true);
+    // A fence along the chord would block the landing in front of the
+    // folding gate or cross the foot of the arcade stairs.
+    for (const [u, v] of [
+      [42.8, 44],
+      [44, 44],
+      [26, 79.21],
+      [27.4, 79.2],
+      [28.7, 79.21],
+    ] as const)
+      expect(game.solid(...ft(u, v), 0.48)).toBe(false);
   }
 });
 

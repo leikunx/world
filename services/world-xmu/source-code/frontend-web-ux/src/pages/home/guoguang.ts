@@ -22,8 +22,8 @@ function spandrel() {
   distantShapes.set(head, new BoxGeometry(1, 0.36, 0.28).translate(0, 0.82, 0.14));
   return head;
 }
-const arch = spandrel();
-const balusters = mergeGeometries(
+export const arch = spandrel();
+export const balusters = mergeGeometries(
   Array.from({ length: 12 }, (_, i) =>
     new BoxGeometry(0.042, 0.54, 0.12).translate((i - 5.5) / 12, 0, 0),
   ),

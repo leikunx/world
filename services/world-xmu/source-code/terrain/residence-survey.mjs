@@ -73,8 +73,6 @@ const line = (id, name, kind, evidence, path) => {
 // These are checks on the construction and side of the street, not on the
 // exact length or the position of every bend. Keep this out of the client.
 const streetObservations = {
-  丰庭北院: "丰庭临街面 · 铁栏在路口转角，与黑色双扇门相接",
-  丰庭东院: "丰庭东侧 · 第二道黑色双扇门与北面近乎垂直",
   凌峰南坡: "凌峰南侧 · 石砌挡墙沿路弯折",
   凌峰西坡: "凌峰西侧 · 浅色石栏与沿路挡墙分开",
   敬贤: "敬贤弯道上方 · 低墙与短栏",
@@ -94,8 +92,6 @@ const streetObservations = {
   海滨餐厅北坡: "海滨餐厅对面 · 石墙在上坡之前收头",
 };
 const inferred = {
-  丰庭西院: "丰庭西侧房角与邻接铁栏",
-  丰庭南院: "丰庭 3、4 号楼一带的空地与相邻栏杆方向",
   石井西院: "石井西端路堑与楼间空地",
   石井南院: "石井南侧台地边缘、院路与 6 号楼房角",
   石井东院: "石井东侧坡脚与最外一排屋面",
@@ -179,6 +175,42 @@ function frontage(name, kind) {
       ...(["覆藤挡墙", "分段栏板石墙"].includes(finish)
         ? { reference: "https://hqjt.xmu.edu.cn/info/1017/56891.htm" }
         : {}),
+    };
+  }
+  if (name.startsWith("丰庭")) {
+    const front = {
+      丰庭北院: "笃行对街的双扇门两侧是分层石柱。对照两栋山墙和楼间巷道定位",
+      丰庭北院小门: "较窄的弧顶门在凸出的楼翼西侧，靠近门边的行道树",
+      丰庭东北角: "铁栏沿临街楼排延伸，在敬贤路口折转",
+      丰庭东院: "靠巷口的弧顶门与两侧栏杆连成一线，向南折到伸缩门一侧",
+      丰庭东院侧门: "楼侧小径前有加密立柱和金色球头，按窄门估绘，构造待核",
+      丰庭东院伸缩门: "浅色门柱和银灰色交叉杆位于沿街铁栏后方",
+      丰庭东院南段: "石座上的深色铁栏绕过 2 号的山墙，树下的回折长度待核",
+      丰庭西院: "西巷可见黑色弧顶门，铁栏在浅色山墙处中断",
+      丰庭三号东栏: "大南路沿街铁栏位于拱门东侧，止于红砖山墙角",
+      丰庭三号西栏: "大南路沿街铁栏位于拱门西侧，西端靠近商铺",
+    }[name];
+    if (!front) throw Error("Missing Fengting reference for " + name);
+    return {
+      basis: "片区街景参照",
+      source: "2017 年 4 月 · " + front + "。按相邻路口、楼角及铺地估绘",
+      finish: name.endsWith("伸缩门")
+        ? "银灰色伸缩门"
+        : name.endsWith("侧门")
+          ? "窄铁门（估）"
+          : kind !== "gate"
+            ? "带金色饰件的铁栏"
+            : name === "丰庭北院"
+              ? "石柱弧顶双扇门"
+              : "弧顶双扇铁门",
+      reference: name.startsWith("丰庭三号")
+        ? "https://map.xmu.edu.cn/#/detail/fireBound/390908"
+        : "https://www.openstreetmap.org/way/" +
+          (name.startsWith("丰庭东")
+            ? 425103818
+            : name.startsWith("丰庭西")
+              ? 164548748
+              : 971520707),
     };
   }
   if (name.startsWith("凌云一舍"))

@@ -1,3 +1,4 @@
+import { fengtingCourt } from "./fengting-court";
 import { xiliStreet } from "./xili-street";
 import { residentialAreas } from "./residence-areas";
 import { tracks, lanes, laneWidth } from "./track-plan";
@@ -347,6 +348,7 @@ export function* worldSections(
     yield;
     hillsideCourts(c);
     dananLanes(c);
+    fengtingCourt(c);
     lingyunCourt(c);
     terraceGarden(c);
     yield* haibinResidences(c);

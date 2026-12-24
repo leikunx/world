@@ -5,7 +5,12 @@ import { pavedCourts } from "../src/pages/home/east-plan";
 import { apronPoint, lingyunApron } from "../src/pages/home/lingyun-apron";
 import { cycleCourt } from "../src/pages/home/hillside-lots";
 import { Game } from "../src/pages/home/game";
-import { eastTerrace, eastAlley, residenceLines } from "../src/pages/home/residence-lines";
+import {
+  eastTerrace,
+  eastAlley,
+  fengtingPoint,
+  residenceLines,
+} from "../src/pages/home/residence-lines";
 import { clippedRuns } from "../src/pages/home/perimeter-plan";
 import { seedSave } from "./local-progress";
 
@@ -70,6 +75,25 @@ test("丰庭院门会挡住行人，存档重载后仍可导航到楼前", async
   await page.locator("#birdPoint").click();
   await expect(page.locator("#target")).toHaveAttribute("data-route", "ready", { timeout: 15000 });
   await expect(page.locator("#target")).toContainText("丰庭2");
+  await page.locator("#pause").click();
+  await page.locator("#birdOpen").click();
+  await page.locator("#birdSearch").fill("丰庭3");
+  await page.locator("#birdList [data-key=b390908]").click();
+  await page.locator("#birdWalk").click();
+  await expect(page.locator("#location")).toHaveText("丰庭3");
+  const pavement = [
+    fengtingPoint(30.7, 86),
+    fengtingPoint(17.1, 83),
+    fengtingPoint(39, 87),
+    fengtingPoint(46, 44),
+    fengtingPoint(-40, 28),
+  ];
+  const names = await page.evaluate(
+    (points) => points.map(([x, z]) => window.game.areaAt(x, z)?.name),
+    pavement,
+  );
+  expect(names).toEqual(pavement.map(() => "丰庭园区"));
+  await page.screenshot({ path: info.outputPath("fengting-arcade.png") });
   expect(errors).toEqual([]);
 });
 

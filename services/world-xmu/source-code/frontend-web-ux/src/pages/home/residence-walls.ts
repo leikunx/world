@@ -198,8 +198,8 @@ export const diagonal = diagonalCourses();
 const fieldstone = diagonalCourses(true);
 
 // A double leaf with an arched top, central meeting stiles and brass boss.
-function leaves(c: WallPen, w: number, ornate: boolean) {
-  const span = w / 2 - 0.27;
+function leaves(c: WallPen, w: number, ornate: boolean, narrowPosts = false) {
+  const span = w / 2 - (narrowPosts ? 0.088 : 0.27);
   for (const side of [-1, 1]) {
     const u = side * (span / 2 + 0.035);
     for (const y of [0.19, 0.43, 1.64]) c.box(u, y, 0, span, 0.066, 0.08, iron);
@@ -221,6 +221,40 @@ function leaves(c: WallPen, w: number, ornate: boolean) {
     }
     c.add(boss, side * 0.15, 1.06, 0, 0.157, 0.26, 0.079, "#ad8742");
   }
+}
+
+// The silver folding screen is recessed from the adjoining black rails.
+// The crossed links sit on two different planes behind the curved heads.
+const foldTop = new TorusGeometry(0.5, 0.043, 4, 10, Math.PI);
+function foldingScreen(c: WallPen, width: number) {
+  const count = 12,
+    pitch = (width - 0.48) / count;
+  const alloy = "#bbbfb8",
+    dark = "#676d68";
+
+  for (let i = 0; i < count; i++) {
+    const x = (i + 0.5 - count / 2) * pitch;
+    c.add(foldTop, x, 1.565, 0, pitch, 0.525, 0.5, alloy);
+    for (const s of [-1, 1]) {
+      c.box(x + s * (pitch / 2 - 0.018), 0.85, 0, 0.026, 1.438, 0.042, alloy);
+      for (const y of [0.51, 1.061])
+        c.box(
+          x,
+          y,
+          s * 0.038,
+          Math.hypot(0.56, pitch),
+          0.042,
+          0.048,
+          s > 0 ? alloy : dark,
+          0,
+          s * Math.atan2(0.56, pitch),
+        );
+    }
+    if (i % 2 === 0) c.add(boss, x, 0.164, 0, 0.097, 0.083, 0.069, dark);
+  }
+  c.box(0, 0.734, 0, 0.77, 1.299, 0.147, "#6f7372");
+  c.box(0, 0.81, -0.087, 0.59, 0.92, 0.037, "#979790");
+  for (const s of [-1, 1]) c.box(s * 0.19, 0.79, -0.12, 0.11, 0.88, 0.058, "#dedcd0");
 }
 
 // The two leaves swing back under a fixed iron arch. Draw the arch
@@ -288,6 +322,7 @@ function courtSteps(c: WallPen, ground: number) {
 }
 
 type Post = {
+  slender?: boolean;
   color: string | undefined;
   x: number;
   z: number;
@@ -385,7 +420,11 @@ export function residenceWalls(
   const joints = new Map<string, Post>();
   for (const [name, kind, path] of lines) {
     const lingyun = name === "凌云六舍西坡";
-    const ornate = name.startsWith("海滨新区") || lingyun || name === "凌云六舍西门";
+    const fengting = name.startsWith("丰庭");
+    const folding = name === "丰庭东院伸缩门";
+    const sideDoor = name === "丰庭东院侧门";
+    const slender = fengting && kind === "gate" && name !== "丰庭北院" && !folding;
+    const ornate = fengting || name.startsWith("海滨新区") || lingyun || name === "凌云六舍西门";
     const notices = name === "国光路北";
     const arcade = notices || name === "国光北巷";
     const lintel = name === "大南北巷门楼";
@@ -456,34 +495,54 @@ export function residenceWalls(
           name === "海滨路" ||
           name === "海滨新区石座";
         const leaf = name === "国光三号院门";
-        const h = court
-          ? name === "凌云一舍竹坡"
-            ? 0.63
-            : 0.235
-          : bank
-            ? bankHeight(name, east, south, uphill)
-            : leaf
-              ? 0.065
-              : arcade
-                ? i > 1
-                  ? 1.28
-                  : notices
-                    ? 1.82
-                    : 1.54
-                : rise[kind];
+        const h =
+          fengting && kind === "iron"
+            ? name === "丰庭东院南段"
+              ? 0.41
+              : name.startsWith("丰庭三号")
+                ? 0.095
+                : 0.16
+            : court
+              ? name === "凌云一舍竹坡"
+                ? 0.63
+                : 0.235
+              : bank
+                ? bankHeight(name, east, south, uphill)
+                : leaf
+                  ? 0.065
+                  : arcade
+                    ? i > 1
+                      ? 1.28
+                      : notices
+                        ? 1.82
+                        : 1.54
+                    : rise[kind];
         const top =
           level +
           h +
-          (court
-            ? 1.98
-            : lintel
-              ? 3.14
-              : slots
-                ? 0.871
-                : ornate && bank
-                  ? extension.iron
-                  : extension[kind]);
-        const tint = ornate ? iron : green ? "#337754" : bend ? "#b89551" : undefined;
+          (folding
+            ? 1.965
+            : sideDoor
+              ? 2.048
+              : court
+                ? 1.98
+                : lintel
+                  ? 3.14
+                  : slots
+                    ? 0.871
+                    : ornate && bank
+                      ? extension.iron
+                      : extension[kind]);
+        const tint =
+          fengting && gate && !slender
+            ? granite
+            : ornate
+              ? iron
+              : green
+                ? "#337754"
+                : bend
+                  ? "#b89551"
+                  : undefined;
         c.solid(mid, 0, w + 0.045, bank ? 0.735 : gate ? 0.51 : 0.42, top - low, true);
         for (const end of [a, b]) {
           // The masonry courses step with grade. Reserve red brick piers
@@ -493,13 +552,17 @@ export function residenceWalls(
           const key = Math.round(p.x * 1000) + "/" + Math.round(p.z * 1000);
           const prev = joints.get(key);
           if (!prev || gate || (prev.kind !== "gate" && top > prev.top))
-            joints.set(key, { ...p, yaw, top, kind, color: tint });
+            joints.set(key, { ...p, yaw, top, kind, color: tint, slender });
         }
         const foot = low - level - 0.21;
         if (stepped) courtSteps(c, foot - 0.2);
         if (gate) {
           c.support(mid, (foot + 0.1) / 2, 0, w, 0.1 - foot, 0.39, granite);
-          if (lintel) {
+          if (folding) foldingScreen(c, w);
+          else if (sideDoor) {
+            c.add(pickets, 0, 0.105, 0, w - 0.13, 1.82, 1, iron);
+            c.add(trim, 0, 0.218, 0, w - 0.13, 1.06, 1, brass);
+          } else if (lintel) {
             // A recessed pair of leaves under a broad stone lintel.
             c.box(mid, 2.85, 0, w + 0.61, 0.42, 0.68, "#b5ad97");
             c.box(mid, 3.09, 0, w + 0.8, 0.125, 0.81, "#867967");
@@ -510,7 +573,7 @@ export function residenceWalls(
               c.add(pickets, x, 1.67, 0, w * 0.5, 0.61, 1, iron);
               c.box(mid + side * 0.085, 1.16, 0, 0.038, 0.23, 0.11, "#888072");
             }
-          } else leaves(c, w, ornate);
+          } else leaves(c, w, ornate, slender);
           return;
         }
         if (kind === "hoop") {
@@ -716,7 +779,7 @@ export function residenceWalls(
       for (let j = 0; j < n; j++) panel(length * (j / n - 0.5), length * ((j + 1) / n - 0.5));
     }
   }
-  for (const { x, z, yaw, top, kind, color: tint } of joints.values()) {
+  for (const { x, z, yaw, top, kind, color: tint, slender } of joints.values()) {
     if (kind === "rock") continue;
     if (kind === "hoop") {
       c.place(x, z, yaw);
@@ -726,13 +789,15 @@ export function residenceWalls(
       continue;
     }
     const post = kind === "garden" || kind === "iron" || kind === "bank" || kind === "ledge";
-    const size = post
-      ? 0.078
-      : kind === "gate"
-        ? 0.495
-        : kind === "rail" || kind === "stoneRail"
-          ? 0.24
-          : 0.416;
+    const size = slender
+      ? 0.147
+      : post
+        ? 0.078
+        : kind === "gate"
+          ? 0.495
+          : kind === "rail" || kind === "stoneRail"
+            ? 0.24
+            : 0.416;
     const color =
       tint ?? (kind === "brick" ? "#944c39" : kind === "bank" ? "#b7bcb7" : post ? iron : granite);
     c.place(x, z, yaw);
@@ -740,7 +805,7 @@ export function residenceWalls(
     const length = top - terrainHeight(x, z) + 0.22;
     c.support(0, -length / 2, 0, size, length, size, color);
     if (kind === "gate" && tint === granite) {
-      // Dressed granite jambs under the fixed arch.
+      // Dressed stone flanking the wide gates.
       for (let k = 0; k < 7; k++)
         c.box(
           0,

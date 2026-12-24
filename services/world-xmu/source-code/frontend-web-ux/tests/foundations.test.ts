@@ -111,11 +111,29 @@ test("all footprint shells and every scheduled footing meet the grass without mo
   // 127 supports and adds 211. The second dining hall still needs its three
   // supports at the edge of its uphill landing (group 272, 944–946).
   // The one-piece terrace replaces 12 E01 supports and two W01 bases.
-  // The refitted lane retires 226/1648 and adds four 1–2 mm plinths
+  // The refitted lane retires 226/1648 and adds four 0.1–0.2 m plinths
   // in group 231 (3838, 3928, 5509 and 5544). Check their ground contact
   // and roof levels with the other retained instances above.
   const lane = 4 - 1;
-  expect(adjusted).toBe(beforeHousing - 127 + 211 - 12 - 2 + lane);
+  // The latest terrain fit seats seven more blocks and a post at OSM
+  // 560033621. Assert the actual supports as well as their total count.
+  const supports = [
+    [236, [457, 541, 542, 544, 545, 548, 549]],
+    [395, [14]],
+  ] as const;
+  let additional = 0;
+  for (const [group, indices] of supports) {
+    const bases = survey.bases[group];
+    for (const index of indices) {
+      const run = bases.findIndex(
+        (start, i) => i % 3 === 0 && start <= index && index < start + bases[i + 1]!,
+      );
+      expect(run).toBeGreaterThanOrEqual(0);
+      expect(bases[run + 2]).toBe(index === 542 ? 3 : 2);
+      additional++;
+    }
+  }
+  expect(adjusted).toBe(beforeHousing - 127 + 211 - 12 - 2 + lane + additional);
   expect(shells + rows.length + schools.length).toBe(204);
   expect(topError).toBeLessThan(0.00005);
   expect(worst).toBeLessThan(0);

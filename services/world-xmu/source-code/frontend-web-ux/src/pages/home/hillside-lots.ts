@@ -5,7 +5,8 @@ import { blockOutline, type Block } from "./east-plan";
 // Jingxian 5 is under the canopy. Its massing is the least certain.
 export const hillsideLots: Record<string, Block> = {
   b390590: [-668, -552, -0.407, 16.4, 11.2], // 大南 4
-  b390908: [-578.5, -461.3, -0.412, 24.2, 8.1], // 丰庭 3
+  // The brick arcade and steps face Danan Road. The local front is -Z.
+  b390908: [-578.5, -461.3, Math.PI - 0.412, 24.2, 8.1], // 丰庭 3
   b391407: [-483.6, -566.6, -0.43, 18, 8.5], // 敬贤 5
 };
 

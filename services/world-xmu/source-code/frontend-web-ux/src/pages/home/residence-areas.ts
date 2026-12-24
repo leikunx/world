@@ -1,3 +1,4 @@
+import { fengtingPoint as ft } from "./residence-lines";
 import type { Game } from "./game";
 import type { Outline } from "./geography";
 
@@ -9,11 +10,21 @@ export function residentialAreas(game: Game) {
     game.areas.push({ name, en, outline });
   }
   area("丰庭园区", "Fengting", [
-    [-636, -489],
-    [-607, -556],
-    [-531, -522],
-    [-570, -451],
-    [-593, -463],
+    // Follow the three shared lanes to their centreline. Include the
+    // strip between the arcade and Danan Road, clear of the Keli shops.
+    ft(-43.01, 68.85),
+    ft(-41.9, -5.97),
+    ft(49.01, -5.93),
+    ft(49.16, 28),
+    ft(49.3, 52),
+    ft(48.87, 64.5),
+    ft(47.44, 82),
+    ft(46.17, 93.82),
+    ft(13.91, 92.21),
+    ft(13.95, 70.72),
+    ft(-12.84, 60.86),
+    ft(-28, 55.75),
+    ft(-28, 68.85),
   ]);
   area("国光", "Guoguang", [
     [-693, -600],
