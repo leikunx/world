@@ -744,7 +744,14 @@ test("the Haibin shore stays on the lower shoulder and does not close the main g
   expect(terrainHeight(seam.x, seam.z) - terrainHeight(seam.x, seam.z + 0.83)).toBeGreaterThan(9);
   for (let i = 0; i < 100; i++) {
     const point = shorePoint(first, (i / 100 - 0.5) * first.length, 0);
-    expect(terrainHeight(point.x, point.z + 0.83)).toBeLessThan(7.3);
+    const shoulder = terrainHeight(point.x, point.z + 0.83);
+    expect(shoulder).toBeLessThan(7.3);
+    // The one-metre terrain triangles must not pierce the stone
+    // plinth between the posts on the street side of the return.
+    for (const offset of [0.19, 0.35, 0.6]) {
+      const face = shorePoint(first, (i / 100 - 0.5) * first.length, offset);
+      expect(Math.abs(terrainHeight(face.x, face.z) - shoulder)).toBeLessThan(0.1);
+    }
   }
   for (const run of shore) {
     const { x, z, yaw } = run;

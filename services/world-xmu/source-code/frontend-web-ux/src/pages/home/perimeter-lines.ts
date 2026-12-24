@@ -1,3 +1,4 @@
+import { shoreJamb, shoreToe } from "./haibin-bank";
 import { lawLip } from "./law-bank";
 import { apartmentStreet, bankTurn, streetBank } from "./residence-lines";
 import { westGate, northGate } from "./east-plan";
@@ -124,7 +125,7 @@ export const perimeterLines: {
       [-181.5, 218.6],
       [-168, 226.7],
       [-150, 232.5],
-      [-134, 237],
+      shoreToe,
     ],
   },
   {
@@ -208,11 +209,11 @@ export const perimeterLines: {
     name: "海滨与东区南段",
     source: "OSM 1585404111、1574868129，海滨及东区校门，名仕御园 1355171984",
     points: [
-      [-134, 237],
+      shoreToe,
       // Follow the foot of the Baicheng bank, then the stone piers
       // and two banks of housing. The high gate by the dining hall
       // keeps its existing wing walls, separate from these small bays.
-      shore(-110.6, 251.88, "foot", "海滨路堑东脚"),
+      shore(...shoreJamb, "foot", "海滨路堑东脚"),
       shore(-108.82, 252.43, "wicket", "海滨一号西端"),
       shore(-83.6, 257.86, "seaside", "海滨一号临街"),
       shore(-79.27, 259.48, "barrier", "海滨一号东侧巷口"),

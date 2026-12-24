@@ -301,6 +301,8 @@ test("every probe belongs to its own footprint and a playable destination", () =
 test("the survey note identifies the current model and distinguishes observed and estimated sections", async () => {
   const inputs = [
     ["perimeterLinesSHA256", "../frontend-web-ux/src/pages/home/perimeter-lines.ts"],
+    ["haibinBankSHA256", "../frontend-web-ux/src/pages/home/haibin-bank.ts"],
+    ["kindergartenBankSHA256", "../frontend-web-ux/src/pages/home/kindergarten-bank.ts"],
     ["lawBankSHA256", "../frontend-web-ux/src/pages/home/law-bank.ts"],
     ["perimeterPlanSHA256", "../frontend-web-ux/src/pages/home/perimeter-plan.ts"],
     ["residenceLinesSHA256", "../frontend-web-ux/src/pages/home/residence-lines.ts"],

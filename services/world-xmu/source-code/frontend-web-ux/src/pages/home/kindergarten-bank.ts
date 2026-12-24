@@ -1,3 +1,4 @@
+import { shoreToe, shoreJamb } from "./haibin-bank";
 import { clippedHeight, edgeOffset, type BankCut } from "./bank-surface";
 import { distanceToSegment, map, type Outline } from "./geography";
 
@@ -11,15 +12,24 @@ export const retainingEdge: Outline = [
   [-150, 232.5],
   [-144, 235],
   [-138, 235.7],
-  [-134, 237],
+  shoreToe,
 ];
 export const bank: BankCut = { west: -212, east: -108, north: 180, south: 264, edgeZ };
 export { edgeOffset };
 // Two sections of each divided carriageway are in the footbridge view.
 export const markedLane = (id: number, midpointX: number) =>
   (id === 1329802045 || id === 1329802046) && midpointX > bank.west && midpointX < bank.east;
-const trace: Outline = [[bank.west, 196], ...retainingEdge, [bank.east, 248]];
+
+// Clip along the back of the stone base. An uncut metre grid buries
+// alternate panels on this slope. Keep the previous centre of the
+// earth bank for the transition to the streets on either side.
+const [toeX, toeZ] = shoreToe;
+const toeSlope = (shoreJamb[1] - 0.19 - toeZ) / (shoreJamb[0] - toeX);
+const midSlope = (248 - toeZ) / (bank.east - toeX);
+const widening = (x: number) => Math.max(0, x - toeX) * (toeSlope - midSlope);
+const trace: Outline = [[bank.west, 196], ...retainingEdge];
 export function edgeZ(x: number) {
+  if (x > toeX) return toeZ + (x - toeX) * toeSlope;
   for (let i = 1; i < trace.length; i++) {
     const [u, v] = trace[i]!;
     if (u < x) continue;
@@ -59,13 +69,21 @@ function grade(path: Outline, x: number, z: number, sample: Sample) {
 }
 
 function profile(x: number, z: number, y: number, sample: Sample) {
-  const dz = z - edgeZ(x);
+  const eastRun = widening(x);
+  const lip = edgeZ(x);
+  // Both halves of the planted return meet at the foot of the slope.
+  // Unlike the mural there is no vertical face between them.
+  if (eastRun && Math.abs(z - lip) <= 2 * edgeOffset) {
+    z = lip;
+    y = sample(x, z);
+  }
+  const dz = z - lip + eastRun;
   const blend = Math.min(1, (16 - Math.abs(dz)) / 6, (x - bank.west) / 6, (bank.east - x) / 6);
   if (blend <= 0) return y;
   // Return to the vegetated banks beyond the exposed ends. At the wall
   // itself each side extends right to the lip, with no diagonal ramp.
-  const run = Math.max(0, (-192 - x) * 0.58, (x + 134) * 0.22);
-  const side = run ? Math.min(1, Math.max(0, 0.5 + dz / (2 * run))) : dz > 0 ? 1 : 0;
+  const run = Math.max((-192 - x) * 0.58, eastRun);
+  const side = run ? Math.min(1, Math.max(0, 0.5 + dz / (2 * run))) : Number(dz > 0);
   const deck = side < 1 ? grade(upper, x, z, sample) : 0;
   const road = side > 0 ? grade(lower, x, z, sample) : 0;
   return y + (deck * (1 - side) + road * side - y) * blend;
@@ -76,7 +94,7 @@ function profile(x: number, z: number, y: number, sample: Sample) {
 // triangle there, including the last partial row that meets the wall.
 export function bankHeight(x: number, z: number, y: number, sample: Sample) {
   const dz = z - edgeZ(x);
-  if (Math.abs(dz) >= 18) return y;
+  if (Math.abs(dz + widening(x)) >= 18) return y;
   const south = dz > 0;
   const path = south ? lower : upper;
   if (
