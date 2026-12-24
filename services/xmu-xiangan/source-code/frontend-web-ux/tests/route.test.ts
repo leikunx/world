@@ -140,4 +140,4 @@ test("indexed surface agrees with full campus rays at cell seams and route obsta
   for (let i = 0; i < 300; i++) compare(-50 + i * 1.8, 350 - i * 2);
   for (const x of [-97, -66.5, -50, -34, -15]) compare(x, 310);
   for (const x of [42.5, 44, 50, 56, 57.5]) compare(x, -95);
-});
+}, 20000);

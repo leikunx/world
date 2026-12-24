@@ -100,7 +100,68 @@ export function surface(model) {
   };
 }
 
-export function setupPlay(model, camera, controls, canvas, draw, stop, focus, status) {
+export function setupPlay(model, camera, controls, canvas, draw, stop, focus, status, setRoom?:(s:T.Scene|null)=>void) {
+  type Venue="library"|"arena";
+  let room:ReturnType<typeof import("./interior").interior>|undefined;
+  let venue:Venue="library",request=0;
+  const cache=new Map<Venue,NonNullable<typeof room>>();
+  let outside=spawn;
+  let titles:string[]=[];
+  const indoorButton=document.querySelector<HTMLButtonElement>("#inside");
+  const guide=document.querySelector<HTMLElement>("#floorGuide");
+  let sitting=false;
+  function interact(){
+    if(!room||!guide)return;
+    const floor=Math.round(groundHeight!/room.rise);
+    const target=room.walls.find(w=>w.label&&w.floor===floor&&Math.abs(p.x-w.x)<w.w/2+2&&Math.abs(p.z-w.z)<w.d/2+2);
+    if(sitting||target?.label==="座位"||target?.label==="报告厅座位"){
+      sitting=!sitting;needsDraw=true;wake();return;
+    }
+    if(room.gym&&floor===0&&Math.abs(p.x)<10&&Math.abs(p.z)<19){
+      const state=room,start=performance.now(),x=p.x,z=p.z,yaw=p.yaw;
+      const bounce=(now:number)=>{
+        if(room!==state)return;
+        const t=Math.min(1,(now-start)/1200);
+        state.ball.position.set(x+(1+t*3)*Math.sin(yaw),.12+1.45*(1-t)*Math.abs(Math.cos(2.5*Math.PI*t)),z-(1+t*3)*Math.cos(yaw));
+        draw();if(t<1)requestAnimationFrame(bounce);
+      };
+      requestAnimationFrame(bounce);return;
+    }
+    if(!guide.hidden){guide.hidden=true;return;}
+    guide.hidden=false;
+    guide.textContent=target?.label==="书架"?titles[floor]+"\n"+(p.x<0?"西侧 C 区":"东侧 A 区")+" · "+(floor===2?(p.x<0?"G–I、K 类":"A–F 类"):floor===3?(p.x<0?"R4–Z 类":"N–R3 类"):"储存书库") :
+      target?.label==="总服务台"?"总服务台 · 二层北厅\n西侧为读者服务区，东侧为信息共享空间。\n沿北厅弧梯可前往三层艺术空间。":
+      room.gym?"进入一层比赛场地后按 Q 拍球。":"靠近书架按 Q 查看分区，靠近座位按 Q 坐下或起身。";
+  }
+  function toggleGuide(){
+    if(!guide||!room)return;
+    guide.hidden=!guide.hidden;
+    guide.textContent=(room.gym?"爱秋体育馆 · 内梯为估算":"德旺图书馆 · 依据 2024 楼层示意图")+"\n"+titles.map((t,i)=>(i+1)+"F  "+t).join("\n")+"\n\n"+(room.gym?"从南门沿看台两侧走向东西角楼梯。":"南北厅各有东西两组楼梯。北厅弧梯连通 2–4 层。")+"\n面向北从梯段南端上楼，反向下楼。\nG 关闭导览 · R 返回馆外";
+  }
+  function entrance(){
+    if(!setRoom||p.mode!=="walk")return;
+    if(Math.abs(p.x+67)<16&&p.z>135&&p.z<174)return "library";
+    if(Math.abs(p.x+78)<15&&p.z> -4&&p.z<24)return "library";
+    if(Math.abs(p.x+142)<13&&p.z> -534&&p.z< -504)return "arena";
+  }
+  async function indoor(id:Venue){
+    const token=++request;
+    const mod=await import("./interior");
+    if(token!==request)return;
+    const next=cache.get(id)??mod.interior(id);
+    cache.set(id,next);
+    outside=active?{...p}:{...spawn,x:id==="library"?-67:-142,z:id==="library"?166:-505,yaw:0,mode:"walk"};
+    const north=id==="library"&&outside.z<24;
+    stop();
+    room=next;venue=id;titles=mod.programs[id];
+    setRoom?.(room.scene);
+    enter({...spawn,x:0,z:(north?-1:1)*(room.depth-2),yaw:north?Math.PI:0,mode:"walk"},id==="arena"?-.27:-.08,true);
+  }
+  function useDoor(){
+    if(room){const back=outside;exit();enter(back);return;}
+    const id=entrance();if(id)void indoor(id);
+  }
+
   const base = model.userData.elevation ?? (() => 0);
   let sample: ReturnType<typeof surface> | undefined;
   function ground(x: number, z: number) {
@@ -158,7 +219,7 @@ export function setupPlay(model, camera, controls, canvas, draw, stop, focus, st
   }
   resume.hidden = !read();
   function save() {
-    if (!active || !dirty) return;
+    if (room||!active || !dirty) return;
     try {
       localStorage.setItem(key, JSON.stringify(p));
       resume.hidden = false;
@@ -168,8 +229,12 @@ export function setupPlay(model, camera, controls, canvas, draw, stop, focus, st
     }
   }
   function exit() {
+    request++;
     if (!active) return;
     resetInput();
+    sitting=false;
+    if(guide)guide.hidden=true;
+    if(room){room=undefined;setRoom?.(null);}
     active = false;
     if (frame !== undefined) cancelAnimationFrame(frame);
     frame = undefined;
@@ -187,6 +252,7 @@ export function setupPlay(model, camera, controls, canvas, draw, stop, focus, st
     panel.querySelector("#fly").textContent = p.mode === "fly" ? "降落 F" : "飞行 F";
   }
   function change(mode) {
+    if(room)return;
     const height = mode === "fly" ? null : ground(p.x, p.z);
     if (!canLand(mode, p.x, p.z, height)) {
       status.textContent =
@@ -208,6 +274,9 @@ export function setupPlay(model, camera, controls, canvas, draw, stop, focus, st
     return /^(Building|XA02|XA04|XA0[6-9]|XA1[0126]|Xuewu|Wenxuan|Kunluan)/.test(name);
   }
   function command(id) {
+    if(id==="interact")return interact();
+    if(id==="guide")return toggleGuide();
+    if(id==="inside")return useDoor();
     if (id === "map") {
       focus(0);
       return;
@@ -216,6 +285,7 @@ export function setupPlay(model, camera, controls, canvas, draw, stop, focus, st
     if (id === "car") change(p.mode === "car" ? "walk" : "car");
   }
   function cameraHeight(h) {
+    if(room)return h+(sitting?1.12:1.65);
     return p.mode === "fly" ? base(p.x, p.z) + 84 : (h ?? 0) + (p.mode === "car" ? 1.55 : 1.9);
   }
   function wake() {
@@ -232,17 +302,18 @@ export function setupPlay(model, camera, controls, canvas, draw, stop, focus, st
       throttle = axis("KeyW", "KeyS");
     if (!turn && !throttle && !needsDraw) return;
     p.yaw += turn * dt * 1.55;
+    if(throttle)sitting=false;
     if (turn || throttle) dirty = true;
     const running = keys.has("ShiftLeft") || keys.has("ShiftRight");
     const d = throttle * dt * { walk: running ? 8 : 5, car: 20, fly: 43 }[p.mode];
     let h = groundHeight;
-    for (let i = 0; i < Math.ceil(Math.abs(d) / 0.5); i++) {
-      const step = d / Math.ceil(Math.abs(d) / 0.5);
+    for (let i = 0; i < Math.ceil(Math.abs(d) / (room?.scene ? .12 : .5)); i++) {
+      const step = d / Math.ceil(Math.abs(d) / (room?.scene ? .12 : .5));
       if (p.mode === "fly" && altitude < base(p.x, p.z) + 65) break;
       const x = p.x + step * Math.sin(p.yaw),
         z = p.z - step * Math.cos(p.yaw);
       if (!inBounds(x, z) || (p.mode==="car" && onStairs(x,z))) break;
-      const next = p.mode === "fly" ? null : ground(x, z);
+      const next = room ? room.step(x,z,h!) : p.mode === "fly" ? null : ground(x, z);
       if (p.mode !== "fly" && (next == null || h == null || Math.abs(h - next) > 1.1)) break;
       p.x = x;
       p.z = z;
@@ -255,22 +326,37 @@ export function setupPlay(model, camera, controls, canvas, draw, stop, focus, st
     if (!needsDraw) altitude = target;
     camera.position.set(p.x, altitude, p.z);
     camera.rotation.set(pitch, -p.yaw, 0, "YXZ");
-    if (model.userData.elevation) {
+    if(indoorButton){
+      const action=panel.querySelector("#interact");if(action){action.hidden=!room;action.textContent=sitting?"起身 Q":"互动 Q";}
+      const info=panel.querySelector("#guide");if(info)info.hidden=!room;
+      indoorButton.hidden=!room&&!entrance();
+      indoorButton.textContent=room?"出馆 R":"入馆 R";
+      for(const id of ["car","fly"]){
+        const b=panel.querySelector("#"+id);if(b)b.hidden=!!room;
+      }
+    }
+    if(room){
+      const f=Math.round(h!/room.rise);
+      const meter=document.querySelector("#altimeter");
+      const nearest=room.walls.find(w=>w.label&&w.floor===f&&Math.abs(p.x-w.x)<w.w/2+2&&Math.abs(p.z-w.z)<w.d/2+2);
+      if(meter)meter.textContent=(venue==="library"?"德旺":"爱秋")+" · "+(f+1)+"F · "+(nearest?.label||titles[f])+" · "+h!.toFixed(2)+" m";
+      status.textContent="W/S 行走 · A/D 转向 · 拖动环视 · 沿踏步上下楼";
+    }else if (model.userData.elevation) {
       const meter = document.querySelector("#altimeter");
       if (meter) meter.textContent = "地面海拔约 " + Math.round(base(p.x, p.z)) + " 米";
     }
     draw();
     if (turn || throttle || needsDraw) frame = requestAnimationFrame(tick);
   }
-  function enter(s) {
-    stop();
+  function enter(s,initialPitch=0,inside=false) {
+    if(!inside)stop();
     active = true;
     controls.enabled = false;
     panel.hidden = false;
     document.body.classList.add("playing");
     p = { ...s };
-    pitch = s.mode === "fly" ? -0.55 : 0;
-    groundHeight = p.mode === "fly" ? null : ground(p.x, p.z);
+    pitch = s.mode === "fly" ? -0.55 : initialPitch;
+    groundHeight = room ? room.rise : p.mode === "fly" ? null : ground(p.x, p.z);
     altitude = cameraHeight(groundHeight);
     camera.fov = 70;
     last = performance.now();
@@ -287,6 +373,9 @@ export function setupPlay(model, camera, controls, canvas, draw, stop, focus, st
       wake();
     }
     if (e.code === "Escape") command("map");
+    if (e.code === "KeyQ")interact();
+    if (e.code === "KeyG")toggleGuide();
+    if (e.code === "KeyR")useDoor();
     if (e.code === "KeyE") command("car");
     if (e.code === "KeyF") command("fly");
   });
@@ -336,6 +425,12 @@ export function setupPlay(model, camera, controls, canvas, draw, stop, focus, st
     save();
   });
   return Object.assign(exit, {
+    indoor,
+    walkAt(x:number,z:number,yaw:number){enter({x,z,yaw,mode:'walk'},-.08);},
+    shoreWalk() { enter({x:220,z:-98.75,yaw:-2.08,mode:'walk'},-.16); },
+    libraryWalk() {
+      enter({x:-67,z:166,yaw:0,mode:"walk"});
+    },
     visit(x: number, z: number) {
       enter({ x, z: z + 54, yaw: 0, mode: "fly" });
     },

@@ -14,7 +14,7 @@ const assert = require("node:assert/strict");
     });
     await page.goto("http://127.0.0.1:3023/campus?mode=sandbox");
     await page.waitForSelector("body[data-ready]");
-    assert.equal(await page.locator("#site option").count(), 137);
+    assert.equal(await page.locator("#site option").count(), 138);
     const readings = new Set();
     await page.click("#contours");
     assert.equal(await page.locator("#reliefKey").isVisible(), true);
@@ -30,6 +30,7 @@ const assert = require("node:assert/strict");
       "大车库附房",
       "综合实验楼",
       "爱秋体育馆（综合体育馆）",
+      "新工科研发大楼",
       "八闽园",
       "信息学院（国家示范性软件学院）",
       "德旺图书馆",

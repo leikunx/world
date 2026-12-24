@@ -59,7 +59,7 @@ plantCampus(scene);
 await library(
   scene,
   scene,
-  Buffer.from(await Bun.file("models/library-bay.glb").arrayBuffer()).toString("base64"),
+  await Bun.file("models/Dewang-v4-white.glb").arrayBuffer(),
 );
 await finish(scene, { loadAsync: async () => new Texture() });
 scene.updateMatrixWorld(true);

@@ -46,34 +46,53 @@ export function courts(model: T.Group) {
         );
       }
     }
-  for (const z of [-319, -356, -385]) {
-    const small = z === -385;
-    const w = small ? 6.1 : 10.97,
-      d = small ? 13.4 : 23.77;
-    box(small ? "b997bf" : "55866e", 514, z, 86, small ? 19 : 35, 0, 0.44);
-    for (let i = -2; i <= 2; i++) {
-      const x = 514 + i * 17;
-      box(small ? "95d6ea" : "355c92", x, z, w + 0.5, d + 0.5, 0.44, 0.07);
-      const width = small ? 0.04 : 0.05;
-      const singles = small ? 5.18 : 8.23;
-      lines(x, z, w, d, width);
-      for (const s of [-1, 1]) {
-        box(white, x + (s * singles) / 2, z, width, d, 0.51, 0.015);
-        if (small) {
-          for (const offset of [1.98, d / 2 - 0.76])
-            box(white, x, z + s * offset, w, width, 0.51, 0.015);
-          const length = d / 2 - 1.98;
-          box(white, x, z + s * (1.98 + length / 2), width, length, 0.51, 0.015);
-        } else {
-          box(white, x, z + s * 6.4, singles, width, 0.51, 0.015);
-          box(white, x, z + s * (d / 2 - 0.05), width, 0.1, 0.51, 0.015);
+  // Two banks of five tennis courts. The six shorter red rectangles immediately
+  // north of them are the volleyball group on the campus plan.
+  for (const z of [-319,-356,-387]) {
+    const volley=z===-387;
+    const w=volley?9:10.97, d=volley?18:23.77;
+    box(volley?"b96652":"528565",514,z,86,volley?23:35,0,.44);
+    for(let i=0;i<(volley?6:5);i++) {
+      const x=volley?514+(i-2.5)*14:514+(i-2)*17;
+      box(volley?"689677":"365e91",x,z,w+.65,d+.65,.44,.07);
+      lines(x,z,w,d,.075);
+      if(volley)box(white,x,z,w,.065,.51,.015);
+      else box(white,x,z,.065,12.8,.51,.015);
+      for(const s of [-1,1]){
+        if(volley){
+          box(white,x,z+s*3,w,.075,.51,.015);
+          for(const edge of [-1,1]) for(let j=0;j<4;j++)box(white,x+edge*(4.65+j*.3),z+s*3,.14,.07,.44,.02);
+        }else{
+          box(white,x+s*4.115,z,.06,d,.51,.015);
+          box(white,x,z+s*6.4,8.23,.06,.51,.015);
+          box(white,x,z+s*(d/2-.05),.07,.1,.51,.015);
         }
-        box(steel, x + s * (w / 2 + 0.45), z, 0.09, 0.09, 0.44, small ? 1.61 : 1.15);
       }
-      if (!small) box(white, x, z, width, 12.8, 0.51, 0.015);
-      const top = small ? 2.05 : 1.59;
-      box(white, x, z, w + 0.9, 0.04, top, 0.05);
-      for (let k = 1; k <= 8; k++) box(steel, x, z, w + 0.9, 0.02, top - k * 0.09, 0.018);
+      const top=.51+(volley?2.43:1.07), span=volley?10:12.8;
+      for(const s of [-1,1]){
+        box(steel,x+s*span/2,z,.1,.1,.44,top-.37);
+        if(volley)box("c34e3a",x+s*4.5,z,.05,.05,top,.8);
+      }
+      const segments=volley?1:12;
+      for(let j=0;j<segments;j++){
+        const u=(j+.5)/segments-.5;
+        const y=top-(volley?0:.156*(1-4*u*u));
+        box(white,x+span*u,z,span/segments+.012,.04,y-.05,.05);
+        for(let k=1;k<=8;k++)box(steel,x+span*u,z,span/segments,.023,y-k*.115,.021);
+      }
+      for(let k=-16;k<=16;k++) {
+        const u=k/32;
+        const y=top-(volley?0:.156*(1-4*u*u));
+        box(steel,x+span*u,z,.019,.021,y-.92,.92);
+      }
+    }
+    for(const s of [-1,1]){
+      const x=514+42.9*s;
+      const depth=volley?11.5:17.5;
+      for(const t of [-1,1]){
+        for(let k=2;k<=depth;k+=3)box(steel,x,z+t*k,.087,.087,.44,3.6);
+        for(let j=1;j<=10;j++)box(steel,x,z+t*(depth+2)/2,.026,depth-2,.44+j*.34,.026);
+      }
     }
   }
   for (const [c, geos] of parts) {

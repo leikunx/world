@@ -38,8 +38,8 @@ function separated(t: (typeof sites)[number], u: (typeof sites)[number]) {
 }
 test("campus source IDs and building clearance", () => {
   expect(new Set(sites.filter((t) => t.id > 0).map((t) => t.id)).size).toBe(132);
-  expect(new Set(sites.map((t) => [t.id, t.x, t.z].join(","))).size).toBe(136);
-  expect(buildings.length).toBe(114);
+  expect(new Set(sites.map((t) => [t.id, t.x, t.z].join(","))).size).toBe(137);
+  expect(buildings.length).toBe(115);
   for (const t of buildings) {
     expect(t.w).toBeGreaterThan(0);
     expect(t.d).toBeGreaterThan(0);
@@ -57,7 +57,7 @@ test("Furong returns clear neighbouring halls",()=>{
 });
 test("expanded roads leave clearance around new building envelopes", () => {
   const envelopes=buildings.concat(wings);
-  expect(roads.length).toBe(17);
+  expect(roads.length).toBe(19);
   for (const { points, width } of roads)
     for (let i = 1; i < points.length; i++) {
       const [a, b] = points[i - 1],
@@ -101,6 +101,40 @@ test("every extension has geometry and the north yard keeps its three separate b
   expect(heights.get(-2)).toBeCloseTo(4.4);
   expect(heights.get(384275)).toBeCloseTo(21.6);
   const sample = surface(model);
+  const hall = elevation(471,-446);
+  const dining = elevation(527,-514);
+  expect(dining-hall).toBeCloseTo(4.2);
+  for(let z=-475.8;z<-459;z+=.25){
+    expect(sample(493,z)!-hall).toBeCloseTo(8.4);
+    expect(sample(493,z)!-dining).toBeCloseTo(4.2);
+  }
+  let prior=sample(478,-466)!;
+  for(let x=478;x<494;x+=.2){
+    const h=sample(x,-466)!;
+    expect(Math.abs(h-prior),String(x)).toBeLessThan(.23);
+    prior=h;
+  }
+  const route=[[655,-407],[421,-406],[416,-407],[416,-458],[420,-470],[431,-482],[452,-503],[469,-501],[495,-501],[485,-501],[469,-490],[469,-466],[493,-466],[493,-481.7],[493,-459.3]];
+  let lastHeight=sample(655,-407)!;
+  for(let k=1;k<route.length;k++){
+    const [a,b]=route[k-1],[c,d]=route[k];
+    const n=Math.ceil(Math.hypot(c-a,d-b)*2);
+    for(let i=1;i<=n;i++){
+      const x=a+(c-a)*i/n,z=b+(d-b)*i/n;
+      const h=sample(x,z) ?? elevation(x,z);
+      expect(Math.abs(h-lastHeight),[x,z,h,lastHeight].join(",")).toBeLessThan(.5);
+      lastHeight=h;
+    }
+  }
+  expect(elevation(416,-478)-elevation(655,-407)).toBeGreaterThan(4);
+  expect(sample(490,-499)!-dining).toBeCloseTo(4.2);
+  const astroBase = elevation(-466,-104);
+  expect(sample(-464,-105)!-astroBase).toBeCloseTo(15.5,2);
+  expect(sample(-474,-101)!-astroBase).toBeCloseTo(12.7,2);
+  for(let i=0;i<6;i++)
+    expect(sample(-464,-93.125-i*.35)!-astroBase).toBeCloseTo((i+1)/6,2);
+  for(let i=0;i<7;i++)
+    expect(sample(-459+i,-95.12)!-astroBase).toBeCloseTo(.55+(.118*(3-i)),2);
   const pool = sites.find((t) => t.id === 383143)!;
   const waterBase = elevation(pool.x, pool.z);
   for (const v of [-46, 28]) {
@@ -110,6 +144,18 @@ test("every extension has geometry and the north yard keeps its three separate b
   }
   // The opening between the two roof spans exposes the shared foundation.
   expect(sample(pool.x + 24, pool.z - 22.5)! - waterBase).toBeCloseTo(0.06);
+  const canopy = model.getObjectByName("PoolEntranceCanopy")!;
+  expect(canopy.position.x).toBe(pool.x - 10);
+  expect(canopy.userData.visualProxy).toBe(true);
+  for (const [v, rise] of [[72, .45], [72.75, .3], [73.25, .15]]) {
+    expect(sample(pool.x - 10, pool.z + v)! - waterBase).toBeCloseTo(rise, 2);
+  }
+  for (let z = -488; z <= -473; z += .25) {
+    const y = sample(pool.x - 10, z)!;
+    expect(y).not.toBeNull();
+    expect(Math.abs(y - elevation(pool.x - 10, z))).toBeLessThan(.15);
+    expect(Math.abs(y - sample(pool.x - 10, z + .25)!)).toBeLessThan(.1);
+  }
   for (let z = -490; z <= -468; z += 0.5) {
     const h = sample(pool.x, z);
     expect(h).not.toBeNull();
@@ -166,5 +212,7 @@ test("Siyuan roof and western annexes stay inside the cleared footprint", async 
     },
   );
   expect(heights.has(16)).toBe(true);
-  expect(heights.has(11)).toBe(true);
+  // Flat annex parapets and the raised central service enclosure.
+  expect(heights.has(10)).toBe(true);
+  expect(heights.has(18)).toBe(true);
 });

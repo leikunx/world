@@ -3,6 +3,10 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { elevation } from "./elevation";
 
 export function onStairs(x: number, z: number) {
+  if(z< -20 && z> -44 && Math.abs(x+78)<16)return true;
+  if(x>=256.5 && x<=259.94 && Math.abs(z+114)<=1.5)return true;
+  if(x>=479 && x<=489.3 && Math.abs(z+466)<2.6)return true;
+  if(Math.abs(x+959)<=2 && z>=-441 && z<=-429.8)return true;
   return Math.abs(x + 67) < 17 && z >= 170 && z <= 195;
 }
 

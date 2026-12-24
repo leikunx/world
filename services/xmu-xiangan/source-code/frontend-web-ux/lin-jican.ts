@@ -1,29 +1,9 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-// Adjust source-space road endpoints before gradeCampus subdivides the GLB.
 export function linJican(model: T.Group) {
-  for (const mesh of [...model.children] as T.Mesh[]) {
+  for (const mesh of [...model.children])
     if (mesh.name.startsWith("XA06_Lin_Jican")) model.remove(mesh);
-    if (!/^XA05_East_roads(00[12])?$/.test(mesh.name)) continue;
-    const g = mesh.geometry,
-      p = g.attributes.position;
-    // The new avenue at x=415 replaces the entire old northbound leg.
-    const indices: number[] = [];
-    for (let i = 0; i < (g.index?.count ?? p.count); i += 3) {
-      const face = [i, i + 1, i + 2].map((j) => g.index?.getX(j) ?? j);
-      if (face.every((j) => Math.abs(p.getX(j) - 350) < 8 && [-301, -383].includes(p.getZ(j))))
-        continue;
-      if (
-        face.every((j) => p.getX(j) >= 329.5 && p.getX(j) <= 416 && Math.abs(p.getZ(j) + 301.5) < 8)
-      )
-        continue;
-      indices.push(...face);
-    }
-    g.setIndex(indices);
-    g.computeBoundingBox();
-    g.computeBoundingSphere();
-  }
   const parts = new Map<string, T.BufferGeometry[]>();
   function add(c: string, g: T.BufferGeometry) {
     if (!parts.has(c)) parts.set(c, []);
@@ -32,74 +12,94 @@ export function linJican(model: T.Group) {
   function box(c: string, x: number, z: number, w: number, d: number, y: number, h: number) {
     add(c, new T.BoxGeometry(w, h, d).translate(x, y + h / 2, z));
   }
-  const stone = "e2d2b5",
-    brick = "b46047",
-    glass = "486578";
-  // The east and west wings frame a low central terrace.
-  box("dedbd1", 358, -311, 39, 102, 0, 0.38);
-  box("cbc9c0", 358, -324, 19, 74, 0.38, 10);
-  for (const side of [-1, 1]) {
-    const x = 358 + side * 14;
-    for (const z of [-347, -311]) {
-      box(brick, x, z, 11, 29, 0.38, 13);
-      box(stone, x, z, 12, 30, 13.38, 0.6);
-      for (const s of [-1, 1]) {
-        add(
-          "ab482f",
-          new T.BoxGeometry(7.4, 0.34, 31).rotateZ(-s * 0.48).translate(x + s * 3.2, 15.56, z),
-        );
-        for (let j = -3; j <= 3; j++) {
-          box(stone, x + s * 5.6, z + j * 4, 0.46, 0.52, 0.38, 13);
-          for (let floor = 0; floor < 3; floor++)
-            box(glass, x + s * 5.51, z + j * 4 + 1.5, 0.1, 2.2, 1.53 + floor * 4.2, 2.25);
-        }
-      }
-      box("e9c3a8", x, z, 0.55, 31, 17.25, 0.35);
-      for (const end of [-1, 1]) {
+  const stone = "eeeae1", tile = "a84731", glass = "526875";
+  const base = (c:string,x:number,z:number,w:number,d:number,y:number,h:number) =>
+    box(c,358+x,-311+z,w,d,y,h);
+  base("d1cabe",0,0,39,102,0,.38);
+  base("d1cabe",0,51.35,14,.7,0,.19);
+  base(stone,0,-35.75,18,28.5,.38,9.9);
+  base(stone,0,4.75,18,38.5,.38,9.9);
+  base("f4ebdc",0,-18,18,7,4.78,5.5);
+  for (const x of [-19.85,19.85]) base("d1cabe",x,-18,.7,6,0,.19);
+  for (const x of [-14,14]) {
+    for (const z of [-36,0]) {
+      base(stone,x,z,11,29,.38,11.8);
+      for (const s of [-1,1]) {
+        add(tile,new T.BoxGeometry(8.5,.38,31).rotateZ(-s*Math.atan2(5.25,6.6))
+          .translate(358+x+s*3.3,14.875,z-311));
+        base(stone,x+s*6.35,z,.48,31,11.95,.42);
+        base(stone,x,z+s*14.45,1.5,.65,12,6.9);
         const g = new T.BufferGeometry();
-        g.setAttribute("position", new T.Float32BufferAttribute([-6, 0, 0, 6, 0, 0, 0, 3.4, 0], 3));
-        g.setIndex(end === 1 ? [0, 1, 2] : [2, 1, 0]);
-        g.setAttribute("uv", new T.Float32BufferAttribute([0, 0, 1, 0, 0.5, 1], 2));
+        g.setAttribute("position",new T.Float32BufferAttribute([-6.6,0,0,6.6,0,0,0,5.25,0],3));
+        g.setAttribute("uv",new T.Float32BufferAttribute([0,0,1,0,.5,1],2));
+        g.setIndex(s===1?[0,1,2]:[2,1,0]);
         g.computeVertexNormals();
-        add(brick, g.translate(x, 13.96, z + end * 14.5));
+        add(glass,g.translate(358+x,12.18,z-311+s*14.5));
+      }
+      base(stone,x,z,1.18,29,17.45,.54);
+    }
+    // Only the elevated connector spans the transverse passage.
+    base("f4ebdc",x,-18,9.6,7,4.78,.32);
+    base("506c7e",x,-18,9,7,5.1,4.2);
+    base("f4ebdc",x,-18,9.6,7,9.3,.32);
+  }
+  for (const z of [-42,-30,-6,6])
+    for (const x of [-5,5])
+      add("86a6b5",new T.CylinderGeometry(2,2,.62,24).translate(358+x,10.59,z-311));
+  base("7799ab",0,-18,13,10,10.28,1.4);
+  // The curved hall opens toward the lake. The radial centre is on the east edge.
+  function fan(c:string,r:number,R:number,y:number,Y:number,h:number) {
+    const p:number[]=[],uv:number[]=[],idx:number[]=[];
+    for(let i=0;i<=36;i++){
+      const a=i*Math.PI/72;
+      for(const [radius,height] of [[r,y],[R,Y],[R,Y+h],[r,y+h]]){
+        p.push(375-radius*Math.cos(a),height,-296+radius*Math.sin(a));
+        uv.push(i/36,radius/R);
+      }
+      if(i===36)continue;
+      for(let k=0;k<4;k++){
+        const u=i*4+k,v=i*4+(k+1)%4;
+        idx.push(u,u+4,v+4,u,v+4,v);
       }
     }
-    box(glass, x, -329, 9, 7, 0.38, 10);
-    box(stone, x, -329, 10, 7, 10.38, 0.5);
+    idx.push(0,1,2,0,2,3,144,146,145,144,147,146);
+    const g=new T.BufferGeometry();
+    g.setAttribute("position",new T.Float32BufferAttribute(p,3));
+    g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    add(c,g);
   }
-  for (const z of [-346, -331, -316, -301]) {
-    add(stone, new T.CylinderGeometry(2.4, 2.4, 0.6, 20).translate(358, 10.68, z));
-    add("99bec6", new T.CylinderGeometry(2, 2, 0.15, 20).translate(358, 11.05, z));
+  fan(glass,.08,33,.38,.38,9.35);
+  fan(tile,6,35,15,9.8,.48);
+  base(stone,14,18,7,7,.38,14.3);
+  const drum=new T.CylinderGeometry(1,1,1,40);
+  const p=drum.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const v=p.getZ(i);
+    p.setXYZ(i,341+p.getX(i)*5,p.getY(i)>0?17-2*v:.38,-289.5+6*v);
   }
-  // Rounded south hall and projecting entrance canopy.
-  for (const [c, r, y, h] of [
-    [stone, 18, 0.38, 1],
-    [brick, 17, 1.38, 10],
-    [stone, 18, 11.38, 0.6],
-    ["ab482f", 17.5, 11.98, 1],
-  ] as const)
-    add(c, new T.CylinderGeometry(r, r, h, 48).scale(1, 1, 0.77).translate(358, y + h / 2, -278));
-  for (let i = -7; i <= 7; i++) {
-    const a = i * 0.19;
-    for (let j = 0; j < 2; j++)
-      add(
-        glass,
-        new T.BoxGeometry(2.1, 2.6, 0.38)
-          .rotateY(a)
-          .translate(358 + 17 * Math.sin(a), 3.5 + j * 4, -278 + 13.1 * Math.cos(a)),
-      );
+  drum.computeVertexNormals();
+  add("963e35",drum);
+  const skylight = new T.CircleGeometry(1,40).rotateX(-Math.PI/2);
+  const q = skylight.attributes.position;
+  for (let i=0;i<q.count;i++) {
+    const v=q.getZ(i);
+    q.setXYZ(i,341+q.getX(i)*5,17.025-2*v,-289.5+6*v);
   }
-  box("f4ebdc", 358, -263, 14, 7, 5.5, 0.55);
-  box(glass, 358, -264.8, 5, 0.25, 0.38, 3.6);
-  for (const x of [355.5, 358, 360.5]) box(stone, x, -264.6, 0.1, 0.15, 0.38, 3.6);
-  for (const x of [352, 364]) box(stone, x, -261, 0.65, 0.65, 0, 5.5);
+  skylight.computeVertexNormals();
+  add("557788",skylight);
+  base("f4ebdc",0,48,14,7,5.5,.55);
+  for(const x of [-6,6])base(stone,x,50,.65,.65,0,5.5);
+  base("263844",0,46.25,5,.38,.38,3.6);
+  for(const x of [-2.5,0,2.5])base(stone,x,46.49,.1,.15,.38,3.6);
   for (const [c, geos] of parts) {
     const mesh = new T.Mesh(
       mergeGeometries(geos),
       new T.MeshStandardMaterial({ color: "#" + c, name: c }),
     );
     mesh.name = "XA06_Lin_Jican_" + c;
-    mesh.userData.visualProxy = c === "f4ebdc";
+    mesh.userData.visualProxy = c === "f4ebdc" || c === "506c7e" || c === "7799ab";
     mesh.castShadow = mesh.receiveShadow = true;
     model.add(mesh);
   }

@@ -15,12 +15,21 @@ export function startBackend(
       if (path === "/api/health") return Response.json({ service: "xmu-xiangan", status: "ok" });
       if (apiOnly) return new Response("Not found", { status: 404 });
       if (
+        /^\/(?:base|texture|module|dewang|petal|aiqiu|siyuan|stadium|jingfeng|observatory|lin|pool)-[a-f0-9]{24}\.bin$/.test(
+          path,
+        ) ||
         /^\/materials\/[a-z0-9_]+\.jpg$/.test(path) ||
         path === "/bench.glb" ||
         path === "/campus.js" ||
         path === "/campus.glb"
       )
-        return new Response(Bun.file(resolve(client, path.slice(1))));
+        return new Response(Bun.file(resolve(client, path.slice(1))), {
+          headers: {
+            "Cache-Control": path.endsWith(".bin")
+              ? "public, max-age=31536000, immutable"
+              : "no-cache",
+          },
+        });
       if (["/", "/index.html", "/campus", "/campus.html"].includes(path))
         return new Response(Bun.file(resolve(client, "index.html")));
       return new Response("Not found", { status: 404 });

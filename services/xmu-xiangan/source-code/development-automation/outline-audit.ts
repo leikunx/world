@@ -77,9 +77,9 @@ if (import.meta.main) {
   extendCampus(new Group(), () => new MeshStandardMaterial(), collect);
   const core = new Group();
   const bay = await Bun.file(
-    new URL("../../models/library-bay.glb", import.meta.url),
+    new URL("../../models/Dewang-v4-white.glb", import.meta.url),
   ).arrayBuffer();
-  await library(core, new Scene(), Buffer.from(bay).toString("base64"));
+  await library(core, new Scene(), bay);
   for (const [name, id] of [
     ["XA02_Dewang", 383086],
     ["Wenxuan", 384270],

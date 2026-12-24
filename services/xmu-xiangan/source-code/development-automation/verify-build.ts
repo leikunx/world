@@ -8,6 +8,13 @@ try {
     assert.equal(r.status, 200);
     return r;
   };
+  const files = await Array.fromAsync(new Bun.Glob("{observatory,lin}-*.bin").scan("dist/client"));
+  for (const id of ["observatory", "lin"]) assert(files.some(f => f.startsWith(id + "-")));
+  for(const file of files){
+    const response = await get("/"+file);
+    assert.match(response.headers.get("cache-control") ?? "", /immutable/);
+    assert((await response.arrayBuffer()).byteLength < 100000);
+  }
   const page = await (await get("/campus?mode=sandbox")).text();
   assert.match(page, /厦门大学翔安校区/);
   assert.match(page, /src="\/campus\.js"/);
@@ -17,7 +24,7 @@ try {
     assert.equal((await fetch(new URL(path, server.url))).status, 404, path);
   assert.match((await get("/campus.js")).headers.get("content-type") ?? "", /javascript/);
   const { scene } = await new GLTFLoader().parseAsync(
-    await (await get("/campus.glb")).arrayBuffer(),
+    await Bun.file("models/campus.glb").arrayBuffer(),
     "",
   );
   for (const id of ["XA01", "XA02", "XA03", "XA04", "XA05", "XA07", "XA09", "XA13", "XA14"])

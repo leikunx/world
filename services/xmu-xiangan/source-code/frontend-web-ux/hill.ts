@@ -1,3 +1,4 @@
+import { pathHeight } from "./streets";
 import * as T from "three";
 import { elevation } from "./elevation";
 
@@ -56,7 +57,7 @@ export function hillPaths(model: T.Group) {
       for (const side of [-1.6, 0, 1.6]) {
         const x = p.x + d.z * side,
           z = p.z - d.x * side;
-        vertices.push(x, elevation(x, z) + 0.19, z);
+        vertices.push(x, pathHeight(x,z,elevation(x,z)+.19), z);
       }
       if (i) for (const k of [n, n + 1]) indices.push(k - 3, k, k - 2, k - 2, k, k + 1);
     }

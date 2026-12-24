@@ -188,6 +188,8 @@
       }
       @media (max-width: 620px) {
         #places {
+          flex-wrap: wrap;
+          max-width: 92vw;
           font-size: 12px;
         }
         #tourActions {
@@ -217,6 +219,10 @@
           top: 205px;
         }
       }
+      body.atrium-view header > :not(#places),
+      body.atrium-view #places > :not(#atrium),
+      body.atrium-view nav, body.atrium-view #status { display: none; }
+      #places { flex-wrap: wrap; max-width: 92vw; }
     </style>
   </head>
   <body>
@@ -236,9 +242,13 @@
         <select id="site" aria-label="定位校园地点">
           <option value="">定位校园地点</option></select
         ><button id="visit" disabled>到此漫游</button>
+          <button id="whiteModel" hidden aria-pressed="false">查看 V4 白模</button>
+          <button id="atrium" hidden aria-pressed="false">仰看穹顶</button>
+            <button id="libraryWalk" hidden>门前步行</button>
       </div>
       <div hidden id="reliefKey">低　5 m　<span></span>　70 m　高 · 等高距 5 米</div>
     </header>
+    <div id="floorGuide" hidden style="position:fixed;top:16%;left:4%;max-width:84vw;max-height:50vh;overflow:auto;padding:16px;background:#123b39ec;color:white;white-space:pre-line;border-radius:12px;line-height:1.65;font-size:14px"></div>
     <div hidden id="play">
       <output
         id="altimeter"
@@ -258,6 +268,7 @@
         ><button data-key="KeyS">↓</button><button data-key="KeyD">↷</button>
       </div>
       <div id="actions">
+        <button id="interact" hidden>互动 Q</button><button id="guide" hidden>导览 G</button><button id="inside" hidden>入馆 R</button>
         <button id="car">驾驶 E</button><button id="fly">飞行 F</button
         ><button id="map">沙盘 Esc</button>
       </div>

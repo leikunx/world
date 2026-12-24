@@ -21,6 +21,12 @@ test("XA13 east forecourt clears the avenue while retaining both flanks", async 
     }
     expect(row.some((z) => Math.abs(z + 290) < 34)).toBe(false);
   }
+  const truss = scene.getObjectByName("XA13_Terrace_d3dbdf") as import("three").Mesh;
+  truss.geometry.computeBoundingBox();
+  const bounds = truss.geometry.boundingBox!;
+  expect(bounds.min.x - 662).toBeCloseTo(47, 0);
+  expect(bounds.max.x - 662).toBeLessThan(60.5);
+  expect(truss.userData.visualProxy).toBe(true);
   const height = surface(scene);
   const base = elevation(662, -290);
   for (const side of [-1, 1]) {

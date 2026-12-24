@@ -1,3 +1,5 @@
+import { download } from "./model-parts";
+declare const TEXTURE_PARTS: Record<string, string[]>;
 import * as T from "three";
 const types = [
   ["xa_granite", 1.6, "ccc7b9 eae4d6 bcb4a6"],
@@ -9,20 +11,30 @@ const types = [
     5,
     "d4c6aa faf1da efe1c2 fff3db fff7e8 f2e4c7 e2d2b5 fbf2df f3e6c8 f8e8cb f9e6c1 f6e4be",
   ],
-  ["aerial_asphalt_01", 9, "97a4a2 899b9e 839294 737978"],
-  ["rectangular_paving", 5, "eee5ce d8d3c7"],
+  ["aerial_asphalt_01", 9, "97a4a2 899b9e 839294 737978 747b7b"],
+  ["rectangular_paving", 5, "eee5ce d8d3c7 d5c7ae d9c9b6 d6cbb6 d6cfc0"],
   ["bark_brown_02", 2, "73583e"],
 ] as const;
 export async function finish(
   model: T.Group,
   loader: Pick<T.TextureLoader, "loadAsync"> = new T.TextureLoader(),
 ) {
+  let bark:T.MeshStandardMaterial|undefined;
   await Promise.all(
     types.map(async ([name, size, colors]) => {
       const [map, normalMap] = await Promise.all(
         ["diff", "nor_gl"].map(async (k) => {
           if (name === "xa_granite" && k === "nor_gl") return null;
-          const t = await loader.loadAsync("/materials/" + name + "_" + k + "_1k.jpg");
+          const file = name + "_" + k + "_1k.jpg";
+          const url =
+            typeof TEXTURE_PARTS === "undefined"
+              ? "/materials/" + file
+              : URL.createObjectURL(
+                  new Blob([await download(TEXTURE_PARTS[file])], { type: "image/jpeg" }),
+                );
+          const t = await loader.loadAsync(url).finally(() => {
+            if (url.startsWith("blob:")) URL.revokeObjectURL(url);
+          });
           t.name = name;
           t.wrapS = t.wrapT = T.RepeatWrapping;
           t.anisotropy = 4;
@@ -37,6 +49,7 @@ export async function finish(
         normalScale: new T.Vector2(0.65, 0.65),
       });
       material.name = name;
+      if(name==="bark_brown_02")bark=material;
       if (name === "granite_tile") material.color.setScalar(3.15);
       if (name === "white_plaster_02") material.color.setScalar(1.55);
       if (name === "clay_roof_tiles") material.color.setHex(0xffded1);
@@ -67,7 +80,18 @@ export async function finish(
             color: material.color,
             normalScale: material.normalScale,
           });
-        else o.material = material;
+        else if(["d6cbb6","d6cfc0","747b7b"].includes(o.material.name)){
+          const street=material.clone();
+          street.side=T.DoubleSide;
+          if(name==="rectangular_paving")street.color.setRGB(1.65,1.91,2.18);
+          o.material=street;
+        }
+        else if (/^(DewangPaving|DewangTerrace|CollegeCourts|CampusCourtyards)/.test(o.name)) {
+          const paving=material.clone();
+          paving.color.setRGB(1.72,2.05,2.46);
+          paving.side=T.DoubleSide;
+          o.material=paving;
+        } else o.material = material;
       });
     }),
   );
@@ -106,4 +130,5 @@ export async function finish(
       o.material.roughness = 0.25;
     }
   });
+  return bark;
 }
