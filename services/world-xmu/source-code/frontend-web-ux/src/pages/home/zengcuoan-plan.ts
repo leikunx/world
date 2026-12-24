@@ -17,7 +17,11 @@ export function teachingPoint(u: number, v: number) {
   return { x: x + u * c + v * s, z: z - u * s + v * c };
 }
 export function nearTeaching(x0: number, z0: number) {
-  if (Math.abs(x0 - 1154) < 20 && Math.abs(z0 + 342) < 14) return true;
+  if (
+    (Math.abs(x0 - 1067) < 24 && Math.abs(z0 + 355) < 20) ||
+    (Math.abs(x0 - 1271) < 20 && Math.abs(z0 + 456) < 14)
+  )
+    return true;
   if (x0 < 1056 || x0 > 1173 || z0 < -326 || z0 > -259) return false;
   const u = (x0 - x) * c - (z0 - z) * s,
     v = (x0 - x) * s + (z0 - z) * c;

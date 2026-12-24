@@ -5,7 +5,7 @@
     "real-world/sources.json": "ba82b849736abc67a0ec1bf941b69c22a8e3ec8207b09034611243d7972ed95c",
     "source-code/frontend-web-ux/src/pages/home/reference-views.json": "710282d704a44fb4fdd81518988b3f5ea024e231368512840e3495b154176c8f",
     "artifacts/rebuild/astra/blocks.json": "a778f35ee31e7aae02fc22c86e2d96806a45f9e0a9066b0d976378d4fed3738d",
-    ".agents/skills/city-sandbox-astra/scripts/shot_budget.py": "d18b4678341f22ee534327411bf4458a46b0399b729c8b9c6afea56c46479ef9"
+    "../../.agents/skills/city-sandbox-astra/scripts/shot_budget.py": "d18b4678341f22ee534327411bf4458a46b0399b729c8b9c6afea56c46479ef9"
   },
   "registered_photos": 237,
   "scenes": 49,

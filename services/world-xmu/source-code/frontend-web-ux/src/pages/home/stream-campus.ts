@@ -12,6 +12,7 @@ import type { SaveData } from "../../../../backend-service/save";
 
 export function needsDistrict(state: SaveData) {
   return (
+    state.walkLevel !== undefined ||
     state.rooftop ||
     state.bridgeId !== undefined ||
     state.flightY !== undefined ||
@@ -175,8 +176,10 @@ export function streamCampus(
     opening = undefined;
     game.obstacles = collision.obstacles;
     game.areas = collision.areas;
+    game.walls = collision.walls;
     game.footbridge = collision.footbridge;
     game.bridges = collision.bridges;
+    game.walks = collision.walks;
     scene.add(...stagedScene.children.slice());
     delete scene.userData.streamingGate;
     delete scene.userData.completeGrass;

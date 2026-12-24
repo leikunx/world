@@ -6,7 +6,12 @@ import { gradeBuildings } from "../src/pages/home/building-grades";
 import { Campus, cube } from "../src/pages/home/campus";
 import { map, type Outline } from "../src/pages/home/geography";
 import { terrainHeight, tunnelFloor, tunnelZ } from "../src/pages/home/relief";
+import { rows, schools } from "../src/pages/home/public-places";
+import { shoppingRow } from "../src/pages/home/furong-shops";
+import { teachingHall } from "../src/pages/home/teaching-halls";
+import { span } from "../src/pages/home/geography";
 import { Game } from "../src/pages/home/game";
+import { terraceHouse } from "../src/pages/home/terrace-house";
 import { portalBuilding } from "../src/pages/home/passages";
 
 // Independent dense samples on the exported footprints. Neither the reference
@@ -99,8 +104,37 @@ test("all footprint shells and every scheduled footing meet the grass without mo
     }
     expect(to).toBe(m.count);
   }
-  expect(adjusted).toBeGreaterThan(11000);
-  expect(shells).toBe(204);
+  // The independent Blender membership diff for five cut shells and Haiyun
+  // retires these old full-height supports. Measure the new slabs below.
+  const beforeHousing = 11106 - (55 + 50 + 38 + 36 + 32 + 3);
+  // Comparing original GLB group and instance IDs, the new layout retires
+  // 127 supports and adds 211. The second dining hall still needs its three
+  // supports at the edge of its uphill landing (group 272, 944–946).
+  // The one-piece terrace replaces 12 E01 supports and two W01 bases.
+  // The refitted lane retires 226/1648 and adds four 0.1–0.2 m plinths
+  // in group 231 (3838, 3928, 5509 and 5544). Check their ground contact
+  // and roof levels with the other retained instances above.
+  const lane = 4 - 1;
+  // The latest terrain fit seats seven more blocks and a post at OSM
+  // 560033621. Assert the actual supports as well as their total count.
+  const supports = [
+    [236, [457, 541, 542, 544, 545, 548, 549]],
+    [395, [14]],
+  ] as const;
+  let additional = 0;
+  for (const [group, indices] of supports) {
+    const bases = survey.bases[group];
+    for (const index of indices) {
+      const run = bases.findIndex(
+        (start, i) => i % 3 === 0 && start <= index && index < start + bases[i + 1]!,
+      );
+      expect(run).toBeGreaterThanOrEqual(0);
+      expect(bases[run + 2]).toBe(index === 542 ? 3 : 2);
+      additional++;
+    }
+  }
+  expect(adjusted).toBe(beforeHousing - 127 + 211 - 12 - 2 + lane + additional);
+  expect(shells + rows.length + schools.length).toBe(204);
   expect(topError).toBeLessThan(0.00005);
   expect(worst).toBeLessThan(0);
 });
@@ -136,4 +170,69 @@ test("Furong's west building rests on the north cut without closing the vault", 
     if (bottom < tunnelFloor + 5.2)
       for (const [x, z] of ring) expect(tunnelZ(x) - z).toBeGreaterThan(4.1);
   }
+});
+
+test("all five cut shells rest on continuous plinths with their original roof heights", () => {
+  expect([...rows, ...schools].map((s) => s.lot).sort((a, b) => a - b)).toEqual([
+    154987220, 154987222, 154987226, 156122773, 1345636219,
+  ]);
+  cube.computeBoundingBox();
+  for (const site of [...rows, ...schools]) {
+    const [, h, ring] = map.buildings.find(([id]) => id === site.lot)!;
+    const { x, z } = span(ring),
+      base = terrainHeight(x, z);
+    const c = new Campus(new T.Scene(), new Game());
+    if ("shops" in site) shoppingRow(c, site, base, h);
+    else teachingHall(c, site, base, h);
+    // Narrow trims, raised floors and ceiling lights cannot stand in
+    // for a load-bearing shell. Inspect the actual instance matrices.
+    const boxes = [...c.bins]
+      .filter(([shape]) => shape instanceof T.BoxGeometry)
+      .flatMap(([, items]) => items);
+    const body = boxes.filter(({ matrix }) => {
+      const size = new T.Vector3().setFromMatrixScale(matrix);
+      const top = matrix.elements[13] + size.y / 2;
+      return (
+        Math.abs(size.x - site.width) < 0.01 &&
+        size.z > 10 &&
+        size.y > 1 &&
+        (Math.abs(top - site.floor) < 0.01 || Math.abs(top - base - h) < 0.01)
+      );
+    });
+    expect(body).toHaveLength(2);
+    for (const { matrix } of body) {
+      const e = matrix.elements,
+        bottom = e[13] - e[5] / 2,
+        top = e[13] + e[5] / 2;
+      if (bottom > site.floor) {
+        expect(top).toBeCloseTo(base + h, 5);
+        expect(bottom - site.floor).toBeGreaterThan(3.1);
+      } else {
+        expect(top).toBeCloseTo(site.floor, 5);
+        expect(clearance(corners(matrix, cube.boundingBox!), bottom)).toBeLessThan(0);
+      }
+    }
+  }
+});
+
+test("East 25 has one grounded plinth and three stair roofs on the shared slab", () => {
+  const c = new Campus(new T.Scene(), new Game(), true);
+  terraceHouse(c, terrainHeight);
+  cube.computeBoundingBox();
+  const parts = c.bins.get(cube)!;
+  const bases = parts.filter(
+    ({ matrix }) => matrix.elements[0]! > 57 && matrix.elements[5]! > 1 && matrix.elements[5]! < 10,
+  );
+  expect(bases).toHaveLength(1);
+  const plinth = bases[0]!.matrix;
+  const e = plinth.elements;
+  expect(clearance(corners(plinth, cube.boundingBox!), e[13] - e[5] / 2)).toBeLessThan(0);
+  const roofs = parts.filter(
+    ({ matrix, rooftop }) => rooftop && matrix.elements[0]! > 3.9 && matrix.elements[0]! < 4.1,
+  );
+  expect(roofs).toHaveLength(3);
+  const [west, mid, east] = roofs.map(({ matrix }) => matrix.elements);
+  expect(mid![12] - west![12]).toBeCloseTo(19.4, 1);
+  expect(east![12] - mid![12]).toBeCloseTo(19.4, 1);
+  expect(east![13]).toBe(west![13]);
 });

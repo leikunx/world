@@ -2,8 +2,6 @@ import type { Guide } from "./guide";
 import { element } from "./hud";
 import { type Explorer } from "./player";
 import {
-  ground,
-  project,
   projection,
   distance,
   clamp,
@@ -16,7 +14,7 @@ import {
 } from "./survey";
 import { support } from "./landform";
 import { islands, ring } from "./perimeter";
-import type { Place } from "./places";
+import { areaOf, type Area, type Place } from "./places";
 import type { View } from "./world";
 
 // Approximate north of the official building layer, fitted against the
@@ -93,15 +91,21 @@ export function atlasScale(focus: boolean, overview = true) {
 // building without defining a separate camera.
 export function siteScale(p: Place) {
   const meters =
-    p.code === "B"
-      ? 213
-      : p.code === "field"
-        ? 166
-        : p.code === "gate"
-          ? 124
-          : p.code === "statue"
-            ? 49
-            : 109;
+    p.category === "街区"
+      ? 298
+      : p.code === "avenue" || p.code === "mall"
+        ? 240
+        : p.category && p.category !== "建筑"
+          ? 58
+          : p.code === "B"
+            ? 213
+            : p.code === "field"
+              ? 166
+              : p.code === "gate"
+                ? 124
+                : p.code === "statue"
+                  ? 49
+                  : 109;
   return clamp(
     Math.min((innerWidth - sidebar() - 85) / meters, (innerHeight - 205) / (meters * 0.78)) / 4,
     0.33,
@@ -115,6 +119,7 @@ export class Atlas {
   view: View = { u: 2292, v: 1450, zoom: 0.32, turn: 0, elevation: 0 };
   active?: Place;
   selected?: Place;
+  area: Area = "campus";
   showNames = true;
   rotateDrag = false;
   moved = false;
@@ -144,6 +149,7 @@ export class Atlas {
     return sidebar();
   }
   all(linkedZoom?: number) {
+    this.area = "campus";
     this.active = undefined;
     this.moved = linkedZoom !== undefined;
     // Partial camera links use the original survey axes, even on a phone.
@@ -161,6 +167,27 @@ export class Atlas {
     Object.assign(this.view, view);
     this.dirty = true;
   }
+  districts(area: Area, centre: Point) {
+    this.area = area;
+    this.active = undefined;
+    this.moved = true;
+    const turn = chartNorth - chartAzimuth;
+    const elevation = 0.32;
+    this.axes = projection(turn, elevation);
+    // Frame both depth bands with room for the compass and the action bar.
+    // The life tab starts at the two commercial fronts opposite the gate.
+    const life = area === "life";
+    const zoom = life
+      ? clamp((innerWidth - this.side - 72) / (px * 288), 0.33, 1.13)
+      : clamp(
+          Math.min((innerWidth - this.side - 108) / (px * 2460), (innerHeight - 173) / (px * 1840)),
+          0.025,
+          0.33,
+        );
+    const [u, v] = life ? this.axes.project(centre.x, centre.z) : this.axes.project(-156, -162);
+    Object.assign(this.view, { turn, elevation, zoom, u: u - (this.side * 0.5) / zoom, v });
+    this.dirty = true;
+  }
   focus(p: Point = this.player, place?: Place, scale = atlasScale(true)) {
     this.active = place;
     this.moved = true;
@@ -173,13 +200,15 @@ export class Atlas {
     this.dirty = true;
   }
   orbit(turn: number, pitch = 0, x = (innerWidth + this.side) / 2, y = innerHeight / 2) {
-    this.moved = true;
     const v = this.view;
+    const elevation = clamp(v.elevation + pitch, -0.17, Math.PI / 2 - tilt);
+    if (!turn && elevation === v.elevation) return;
+    this.moved = true;
     const du = (x - innerWidth / 2) / v.zoom,
       dv = (y - innerHeight / 2) / v.zoom;
     const pivot = this.location(x, y);
     v.turn = Math.atan2(Math.sin(v.turn + turn), Math.cos(v.turn + turn));
-    v.elevation = clamp(v.elevation + pitch, -0.17, Math.PI / 2 - tilt);
+    v.elevation = elevation;
     this.axes = projection(v.turn, v.elevation);
     const [u, t] = this.axes.project(pivot.x, pivot.z, support(pivot.x, pivot.z));
     v.u = u - du;
@@ -220,7 +249,7 @@ export class Atlas {
     this.orbit(0, this.vertical ? -this.view.elevation : Math.PI / 2);
   }
   zoom(multiplier: number, x = (innerWidth + this.side) / 2, y = innerHeight / 2) {
-    const after = clamp(this.view.zoom * multiplier, 0.065, 3.5);
+    const after = clamp(this.view.zoom * multiplier, 0.025, 3.5);
     if (after === this.view.zoom) return;
     const shift = 1 / this.view.zoom - 1 / after;
     this.view.u += (x - innerWidth / 2) * shift;
@@ -230,23 +259,27 @@ export class Atlas {
   }
   pan(dx: number, dy: number) {
     this.moved = true;
-    const x = this.view.u - dx / this.view.zoom,
-      y = this.view.v - dy / this.view.zoom;
+    const { u: priorU, v: priorV, zoom } = this.view;
+    const x = priorU - dx / zoom,
+      y = priorV - dy / zoom;
     const p = this.axes.ground(x, y);
-    const [u, v] = project(p.x, p.z);
-    if (u < -800 || u > 5200 || v < -360 || v > 3350) {
-      const bounded = ground(clamp(u, -800, 5200), clamp(v, -360, 3350));
-      [this.view.u, this.view.v] = this.axes.project(bounded.x, bounded.z);
-    } else {
+    const boundX = clamp(p.x, -1490, 1410),
+      boundZ = clamp(p.z, -1420, 1190);
+    if (p.x === boundX && p.z === boundZ) {
       this.view.u = x;
       this.view.v = y;
-    }
+    } else [this.view.u, this.view.v] = this.axes.project(boundX, boundZ);
+    // The inverse projection can leave a tiny round-off error at a limit.
+    // A zero offset also commits changes made by zoom, restore and orbit.
+    if ((dx || dy) && Math.hypot(this.view.u - priorU, this.view.v - priorV) < 1e-8) return false;
     this.dirty = true;
+    return true;
   }
   writeView(params: URLSearchParams) {
     // String(number) preserves the camera, including true north, across reloads.
     for (const [key, n] of Object.entries(this.view)) params.set(key, String(n));
     if (this.selected) params.set("site", this.selected.code);
+    if (this.area !== "campus") params.set("area", this.area);
     if (!this.showNames) params.set("labels", "0");
   }
   location(x: number, y: number) {
@@ -323,6 +356,12 @@ export class Atlas {
       return;
     }
     this.onLayout?.();
+    this.layoutPins();
+    this.dirty = false;
+  }
+  // The search sheet can change height independently of the WebGL frame.
+  // Reposition labels without clearing a pending camera or route update.
+  layoutPins() {
     const { zoom, u, v } = this.view;
     const xy = (p: XYZ) => {
       const [a, b] = this.axes.project(...p);
@@ -341,7 +380,7 @@ export class Atlas {
     const line = this.path.map(xy);
     const path = line.map((p, i) => (i ? "L" : "M") + p.join(",")).join("");
     for (const stroke of element("route-line").querySelectorAll("path"))
-      stroke.setAttribute("d", path);
+      if (stroke.getAttribute("d") !== path) stroke.setAttribute("d", path);
     const end = line.at(-1);
     const dot = element("route-end");
     dot.toggleAttribute("hidden", !end);
@@ -376,25 +415,36 @@ export class Atlas {
     // position rather than shifting it to a different building.
     let covered = false;
     for (const control of document.querySelectorAll<HTMLElement>(
-      ".directory,.tools,.sky-actions,.map-tip,#itinerary,.map-display,.map-bearing,.map-navigation,#layers,#inspection,#retry-map",
+      ".directory,.tools,.sky-actions,.map-tip,#itinerary,.map-display,.map-bearing,.map-navigation,#layers,#inspection,#retry-map,.map-credit",
     )) {
       const { x, y, width, height } = control.getBoundingClientRect();
       if (!width || !height) continue;
       used.push([x + width / 2, y + height / 2, width / 2, height / 2]);
       if (a > x - 22 && a < x + width + 22 && b > y - 22 && b < y + height + 22) covered = true;
     }
-    here.hidden = covered;
+    if (here.hidden !== covered) here.hidden = covered;
+    const side = this.side;
     const selected = this.selected ?? this.active;
-    const markers = Array.from(this.labels).sort(
-      ([a], [b]) => Number(b === selected) - Number(a === selected),
-    );
+    const rank = (p: Place) => (p === selected ? 2 : Number(areaOf(p) === this.area));
+    const markers = Array.from(this.labels).sort(([a], [b]) => rank(b) - rank(a));
     for (const [p, pin] of markers) {
       const featured = selected === p;
       if (
         (!this.showNames && !(this.path.length && p === this.active)) ||
-        (zoom < 0.32 && !featured && !overviewPlaces.has(p.code))
+        (!featured &&
+          (this.area === "blocks" && zoom < 0.205
+            ? p.category !== "街区"
+            : this.area === "buildings" && zoom < 0.205
+              ? p.category !== "建筑"
+              : p.category === "建筑"
+                ? zoom < 0.059
+                : p.category === "街区"
+                  ? true
+                  : p.category
+                    ? zoom < (this.area === "life" ? 0.23 : 0.59)
+                    : zoom < 0.32 && !overviewPlaces.has(p.code)))
       ) {
-        pin.hidden = true;
+        if (!pin.hidden) pin.hidden = true;
         continue;
       }
       const goal =
@@ -404,8 +454,8 @@ export class Atlas {
       const [rawX, base] = xy(goal);
       const [w, h] = this.dims.get(p)!;
       const x =
-        featured && this.path.length && rawX > this.side && rawX < innerWidth
-          ? clamp(rawX, this.side + w + 7, innerWidth - w - 7)
+        featured && (this.path.length || p.category === "建筑") && rawX > side && rawX < innerWidth
+          ? clamp(rawX, side + w + 7, innerWidth - w - 7)
           : rawX;
       const offset =
         featured && this.path.length
@@ -416,18 +466,17 @@ export class Atlas {
       const positions = featured ? [base - offset, base + 40, base - 44] : [base - offset];
       const y = positions.find(
         (y) =>
-          x - w >= this.side + 6 &&
+          x - w >= side + 6 &&
           x + w <= innerWidth - 6 &&
           y >= h + 6 &&
           y <= innerHeight - h - 6 &&
           !used.some(([u, v, r, s]) => Math.abs(x - u) < r + w + 5 && Math.abs(y - v) < s + h + 5),
       );
-      pin.hidden = y === undefined;
+      if (pin.hidden !== (y === undefined)) pin.hidden = y === undefined;
       if (y === undefined) continue;
       used.push([x, y, w, h]);
       pin.toggleAttribute("data-featured", featured);
       pin.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`;
     }
-    this.dirty = false;
   }
 }

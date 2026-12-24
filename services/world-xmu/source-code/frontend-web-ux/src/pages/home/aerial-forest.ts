@@ -11,8 +11,10 @@ import { studyLight } from "./light-study";
 import { lawYard } from "./law-courts-plan";
 import { fieldOutline } from "./haiyun-sports";
 import { rangeOutline } from "./golf-plan";
+import { apronOutline } from "./lingyun-apron";
+import { cycleCourtOutline } from "./hillside-lots";
 import { mappedYards } from "./mapped-lots";
-import { haibinLinks } from "./haibin-links";
+import { haibinLinks, terraceLanes } from "./haibin-links";
 import { dananYard } from "./danan-kindergarten";
 import { crowns, randomSequence } from "./crown-atlas";
 
@@ -49,6 +51,8 @@ function* siteMaps(game: Game) {
   for (const [id, p] of map.water) clear(p, id === 152570681 ? 5.6 : 2.7);
   clear(rangeOutline, 7);
   clear(dananYard, 4);
+  clear(cycleCourtOutline, 5);
+  clear(apronOutline, 5);
   for (const ring of mappedYards) clear(ring, 3.3);
   // The dining room has walk-through walls. Thin wall collisions alone
   // do not mask its roof from the canopy atlas.
@@ -73,7 +77,7 @@ function* siteMaps(game: Game) {
     3.5,
   );
   ctx.lineWidth = 7;
-  for (const [x, z, u, v] of haibinLinks) {
+  for (const [x, z, u, v] of [...haibinLinks, ...terraceLanes]) {
     path([
       [x, z],
       [u, v],

@@ -1,3 +1,6 @@
+import { fengtingCourt } from "./fengting-court";
+import { xiliStreet } from "./xili-street";
+import { residentialAreas } from "./residence-areas";
 import { tracks, lanes, laneWidth } from "./track-plan";
 import { walkway } from "./bridge-walkways";
 import { BridgeDecks } from "./bridge-decks";
@@ -27,6 +30,12 @@ import { haibinResidences, nearHaibinHome } from "./haibin-residences";
 import { onHaibinPath } from "./haibin-links";
 import { dananKindergarten } from "./danan-kindergarten";
 import { nanguang } from "./nanguang";
+import { dananLanes } from "./danan-lanes";
+import { hillsideCourts } from "./hillside-courts";
+import { lingyunCourt } from "./lingyun-court";
+import { terraceGarden } from "./east-terrace-garden";
+import { byLingyunApron } from "./lingyun-apron";
+import { onCycleCourt, nearHillsideHome } from "./hillside-lots";
 import { buildStairs } from "./hillside-steps";
 import { buildDuskDetails } from "./dusk-details";
 import { onLakeWalk } from "./reservoir-loop";
@@ -248,6 +257,9 @@ export function* worldSections(
       onRange(x, z) ||
       hallForecourt(x, z) ||
       nearHaibinHome(x, z) ||
+      nearHillsideHome(x, z) ||
+      onCycleCourt(x, z) ||
+      byLingyunApron(x, z) ||
       nearTeaching(x, z) ||
       inMappedYard(x, z) ||
       onHaibinPath(x, z);
@@ -334,9 +346,15 @@ export function* worldSections(
     yield;
     dananKindergarten(c);
     yield;
+    hillsideCourts(c);
+    dananLanes(c);
+    fengtingCourt(c);
+    lingyunCourt(c);
+    terraceGarden(c);
     yield* haibinResidences(c);
     yield;
     zengcuoanTeaching(c);
+    xiliStreet(c);
     yield;
     plantNursery(c);
     yield;
@@ -349,6 +367,7 @@ export function* worldSections(
     climbingWall(c);
     yield;
     bottlingPlant(c);
+    residentialAreas(c.game);
   }
   c.flush(foliage);
 }

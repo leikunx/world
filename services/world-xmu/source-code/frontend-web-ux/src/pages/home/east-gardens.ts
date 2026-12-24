@@ -1,17 +1,27 @@
+import { dormSteps } from "./housing-steps";
+import { walks } from "./walk-surfaces";
+import { approach, gradeAt } from "./campus-approaches";
 import { terrainHeight } from "./relief";
 import { GradedPaving, footing } from "./graded-paving";
 import { Campus, post, disk } from "./campus";
 import {
   academics,
   teachingGate,
+  apartmentHall,
+  apartmentGate,
   coastalHousing,
   eastPaths,
-  residencePlan,
+  apartmentWings,
+  apartmentNumbers,
+  isHaiyun2015,
+  pavedCourts,
   staffPlan,
 } from "./east-plan";
 import { distanceToSegment, type Outline } from "./geography";
 import { crossesRoad } from "./paving";
 import { canopy, flowers } from "./plants";
+import { perimeterLines } from "./perimeter-lines";
+import { inGateApproach } from "./gate-clearance";
 import { segments } from "./terrain";
 
 const paving = "#c2b8a4",
@@ -29,7 +39,16 @@ const clearways = [...eastPaths, tunnelWalk];
 
 function free(c: Campus, u: number, v: number, r: number) {
   const { x, z } = c.project(u, v);
-  if (c.game.solid(x, z, r) || crossesRoad(x, z, -1, 0.65)) return false;
+  if (c.game.solid(x, z, r) || crossesRoad(x, z, -1, 0.65) || inGateApproach({ x, z }, r))
+    return false;
+  if (
+    x > 755 &&
+    z < 0 &&
+    perimeterLines.some(({ points }) =>
+      points.some((p, i) => i > 0 && distanceToSegment(x, z, points[i - 1]!, p) < r + 0.6),
+    )
+  )
+    return false;
   return !clearways.some((p) =>
     p.some((b, i) => i > 0 && distanceToSegment(x, z, p[i - 1]!, b) < 4.76),
   );
@@ -166,13 +185,16 @@ function dormitoryGate(c: Campus) {
     if (length < 80) return;
     for (const side of sides) {
       road.box(0, 0.045, side * 4.16, length, 0.115, 0.32, curb);
-      road.box(0, 0.023, side * 9.04, length, 0.102, 9.43, clay);
+      road.box(0, 0.023, side * 7.35, length, 0.102, 6.15, clay);
       road.box(0, 0.076, side * 5.19, length, 0.013, 0.37, "#debc95");
       for (let i = -67; i <= 67; i += 3.42)
-        road.box(i, 0.077, side * 9.04, 0.021, 0.011, 9.34, "#82584c");
+        road.box(i, 0.077, side * 7.35, 0.021, 0.011, 6.05, "#82584c");
       for (let i = 0; i < 19; i++) {
         // The existing avenue plants one tree per bay. Frame each root well.
         const u = -66.53 + i * 7.56;
+        const planter = c.project(u, side * 6.78);
+        if (inGateApproach(planter, 1.6) || crossesRoad(planter.x, planter.z, 127162237, 1.5))
+          continue;
         road.box(u, 0.114, side * 6.78, 2.43, 0.198, 2.43, paving);
         road.box(u, 0.216, side * 6.78, 2.17, 0.036, 2.17, "#6e6345");
         for (let j = 0; j < 3; j++)
@@ -180,34 +202,51 @@ function dormitoryGate(c: Campus) {
         if (i % 3 === 0) light(c, u + 3.6, side * 5.85, -side);
         if (i % 3 === 2) bed(c, road, u + 3.6, side * 7, 4.54, true);
       }
-      for (let j = 0; j < 7; j++) {
-        const u = -53 + 18.6 * j;
-        road.box(u, 0.084, side * 10.5, 5.85, 0.012, 2.75, "#e2cfba");
-        road.box(u, 0.092, side * 10.5, 5.61, 0.011, 2.52, "#968579");
-        if ((j + (side > 0 ? 1 : 0)) % 3 !== 1)
-          parked(c, u, side * 10.5, ["#232d32", "#a3adaf", "#dfdad0", "#8e3932"][j % 4]!, j === 0);
-      }
     }
   });
-  c.place(856, -197, 0.644);
-  road.box(-7, 0.012, 0, 15, 0.068, 23, "#a39d94");
-  for (const s of sides) {
-    bed(c, road, -8, s * 9.36, 7.57, true);
-    plant(c, -8, s * 10.43, 0.87);
-    for (let i = 0; i < 3; i++) {
-      const u = -2.85 - i * 1.86;
-      c.add(post, u, 0.352, s * 3.59, 0.116, 0.7, 0.116, "#a4a4a1");
-      c.add(post, u, 0.529, s * 3.59, 0.121, 0.093, 0.121, "#e7bb5d");
-    }
-  }
-  parked(c, -7.44, 5.93, "#e1dfcd", true);
-  parked(c, -11.91, -5.85, "#273133");
   c.place();
-  for (const x of [821, 831]) {
-    plant(c, x, -199, 1.08);
-    plant(c, x, -178, 1.03);
-  }
+  // The western tunnel apron has a hedge and a small turn-in. Leave
+  // clear both traffic lanes and the gate across the sidewalk.
+  for (const x of [821, 831]) plant(c, x, -178, 1.03);
   road.finish();
+}
+
+// A broad, tree-shaded apron is visible in the December 2021 street view.
+// The path underneath is part of the ground map and turns up to the drive.
+// Paver courses follow the same triangles on both sides of the gate.
+function studentForecourt(c: Campus) {
+  const { seed } = c;
+  c.seed = 392915;
+  c.base = undefined;
+  c.place(apartmentGate.x, apartmentGate.z, apartmentGate.yaw);
+  const p = new GradedPaving(c);
+  p.box(0, 0.012, -0.69, 19.44, 0.07, 10.25, "#b7af9f");
+  p.box(0, 0.039, -8.81, 8.47, 0.045, 7.09, "#beb5a4");
+  for (const side of sides) {
+    const at = side * 6.91;
+    p.box(at, 0.046, 2.08, 5.54, 0.049, 4.62, "#a29a8c");
+    p.box(side * 4.26, 0.067, -3.41, 0.23, 0.032, 15.38, "#d7d0bd");
+    p.box(side * 4.51, 0.07, -3.41, 0.07, 0.031, 15.38, "#887864");
+    for (let j = 0; j < 12; j++) p.box(at, 0.071, j * 0.38 + 0.04, 5.55, 0.009, 0.018, "#877c69");
+    bed(c, p, side * 13.11, -1.46, 5.55, true);
+  }
+  p.finish();
+  // Keep the trunks off the apron, lane, and both sides of the iron fence.
+  for (let i = 0; i < 13; i++) {
+    const u = -12.1 - i * 10.35;
+    const v = -4.8 - 1.1 * Math.sin(i * 1.81);
+    if (free(c, u, v, 1.06)) c.tree(u, v, false, 1.65 + (i % 3) * 0.13);
+  }
+  for (const [u, v] of [
+    [8.4, -7.7],
+    [12.7, -12.4],
+    [-11.69, -12.7],
+    [-12.52, -22.7],
+    [-20, -18.11],
+  ] as const)
+    if (free(c, u, v, 1.15)) c.tree(u, v, false, 1.72);
+  c.seed = seed;
+  c.place();
 }
 
 // Approximate an exterior entrance at the centre of each housing frontage.
@@ -219,6 +258,11 @@ function housingFront(c: Campus, paths: GradedPaving, w: number, v: number) {
   paths.box(0, 0.041, v + 3.3, 5.12, 0.066, 6.35, paving);
   const p = c.project(0, v + 1);
   c.base = terrainHeight(p.x, p.z);
+  const lip = v + 1.92;
+  const top = Math.max(c.base + 0.255, gradeAt(c, 0, lip + 1.5) + 0.19);
+  approach(c, 0, lip, lip + 1.5, 4.1, top, 2, "#b7a794");
+  c.support(0, top - c.base - 0.14, lip - 0.41, 4.1, 0.28, 0.82, "#b7a794");
+  walks(c).landing(c, 0, lip - 0.41, 4.1, 0.82, top);
   c.support(0, 1.46, v + 0.46, 5.34, 2.94, 1.12, "#c9ac92");
   c.support(0, 1.39, v + 1.05, 4.25, 2.78, 0.15, "#3d4341");
   c.solid(0, v + 0.5, 5.34, 1.25, 3);
@@ -243,10 +287,30 @@ function courts(c: Campus) {
     paths.box(u, 0.11, v, w, 0.22, d, "#ada89f");
     paths.box(u, 0.25, v, w - 0.25, 0.09, d - 0.25, "#70904c");
   }
-  residencePlan.forEach(([x, z, a, w, d], i) => {
+  if (!c.scene.userData.recordLot) {
+    // The 2015 courtyard photograph shows a uniform paved field and a
+    // flush drain down its centre, in place of the planted older courts.
+    for (const [x, z, t, width, depth] of pavedCourts) {
+      c.place(x, z, t);
+      paths.box(0, 0.009, 0, width, 0.066, depth + 0.12, "#bab9b4", true);
+      paths.box(0, 0.037, 0, width, 0.03, 0.36, "#878884");
+      for (const side of sides) {
+        paths.box(0, 0.048, side * 0.187, width, 0.023, 0.028, "#d3d1c9");
+        paths.box(0, 0.037, side * (depth / 2 - 0.16), width, 0.04, 0.29, "#a89e8e");
+      }
+      const n = Math.round(width / 0.47);
+      for (let i = 0; i < n; i++) {
+        const u = width * ((i + 0.5) / n - 0.5);
+        paths.box(u, 0.056, 0, 0.066, 0.015, 0.21, "#4b5354");
+      }
+    }
+  }
+  apartmentWings.forEach(([x, z, a, w, d], i) => {
     c.place(x, z, a);
     if (!c.scene.userData.recordLot) {
       footing(c, w, d, terrainHeight(x, z));
+      dormSteps(c, x, z, a, d);
+      if (isHaiyun2015(apartmentNumbers[i]!)) return;
       paths.box(0, 0.015, d / 2 + 4, w + 4, 0.06, 7, "#ac8874");
       for (const side of sides) planter(side * w * 0.26, d / 2 + 2.4, w * 0.28, 1.6);
     }
@@ -296,11 +360,6 @@ function courts(c: Campus) {
     }
   }
   c.place();
-  paths.box(1111, 0.005, -497, 72, 0.068, 3.5, clay);
-  for (const s of sides) {
-    bed(c, paths, 1112, -497 + s * 3, 37);
-    for (let j = 0; j < 4; j++) plant(c, 1096 + j * 11, -497 + s * 7.9, 0.98, j % 2 === 1);
-  }
   paths.finish();
 }
 
@@ -362,14 +421,17 @@ export function eastGardens(c: Campus) {
     const lab = new GradedPaving(c);
     lab.box(0, 0.01, 12, 38, 0.05, 25, "#c2b8a8");
     lab.finish();
-    c.place(1111, -138, -0.82);
+    c.place(apartmentHall.x, apartmentHall.z, apartmentHall.yaw);
     const gate = new GradedPaving(c);
     gate.box(0, 0.03, 10, 47, 0.05, 20, "#bdb7ae");
     gate.finish();
   }
   promenade(c);
+  const start = c.game.obstacles.length;
   dormitoryGate(c);
   courts(c);
+  if (!c.scene.userData.recordLot) studentForecourt(c);
+  c.markMovedObstacles(start);
   if (c.scene.userData.recordLot) seaside(c);
   else {
     // Satellite imagery and the university bird’s-eye view both show

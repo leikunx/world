@@ -1,3 +1,5 @@
+import { shoreToe, shoreJamb } from "./haibin-bank";
+import { clippedHeight, edgeOffset, type BankCut } from "./bank-surface";
 import { distanceToSegment, map, type Outline } from "./geography";
 
 // Local metres. The middle turn moves up to 2.7 m from the image trace
@@ -10,16 +12,24 @@ export const retainingEdge: Outline = [
   [-150, 232.5],
   [-144, 235],
   [-138, 235.7],
-  [-134, 237],
+  shoreToe,
 ];
-export const bank = { west: -212, east: -108, north: 180, south: 264 };
-// Probe just to one side of a shared lip, including cuts on an integer row.
-export const edgeOffset = 0.0001;
+export const bank: BankCut = { west: -212, east: -108, north: 180, south: 264, edgeZ };
+export { edgeOffset };
 // Two sections of each divided carriageway are in the footbridge view.
 export const markedLane = (id: number, midpointX: number) =>
   (id === 1329802045 || id === 1329802046) && midpointX > bank.west && midpointX < bank.east;
-const trace: Outline = [[bank.west, 196], ...retainingEdge, [bank.east, 248]];
+
+// Clip along the back of the stone base. An uncut metre grid buries
+// alternate panels on this slope. Keep the previous centre of the
+// earth bank for the transition to the streets on either side.
+const [toeX, toeZ] = shoreToe;
+const toeSlope = (shoreJamb[1] - 0.19 - toeZ) / (shoreJamb[0] - toeX);
+const midSlope = (248 - toeZ) / (bank.east - toeX);
+const widening = (x: number) => Math.max(0, x - toeX) * (toeSlope - midSlope);
+const trace: Outline = [[bank.west, 196], ...retainingEdge];
 export function edgeZ(x: number) {
+  if (x > toeX) return toeZ + (x - toeX) * toeSlope;
   for (let i = 1; i < trace.length; i++) {
     const [u, v] = trace[i]!;
     if (u < x) continue;
@@ -59,13 +69,21 @@ function grade(path: Outline, x: number, z: number, sample: Sample) {
 }
 
 function profile(x: number, z: number, y: number, sample: Sample) {
-  const dz = z - edgeZ(x);
+  const eastRun = widening(x);
+  const lip = edgeZ(x);
+  // Both halves of the planted return meet at the foot of the slope.
+  // Unlike the mural there is no vertical face between them.
+  if (eastRun && Math.abs(z - lip) <= 2 * edgeOffset) {
+    z = lip;
+    y = sample(x, z);
+  }
+  const dz = z - lip + eastRun;
   const blend = Math.min(1, (16 - Math.abs(dz)) / 6, (x - bank.west) / 6, (bank.east - x) / 6);
   if (blend <= 0) return y;
   // Return to the vegetated banks beyond the exposed ends. At the wall
   // itself each side extends right to the lip, with no diagonal ramp.
-  const run = Math.max(0, (-192 - x) * 0.58, (x + 134) * 0.22);
-  const side = run ? Math.min(1, Math.max(0, 0.5 + dz / (2 * run))) : dz > 0 ? 1 : 0;
+  const run = Math.max((-192 - x) * 0.58, eastRun);
+  const side = run ? Math.min(1, Math.max(0, 0.5 + dz / (2 * run))) : Number(dz > 0);
   const deck = side < 1 ? grade(upper, x, z, sample) : 0;
   const road = side > 0 ? grade(lower, x, z, sample) : 0;
   return y + (deck * (1 - side) + road * side - y) * blend;
@@ -76,7 +94,7 @@ function profile(x: number, z: number, y: number, sample: Sample) {
 // triangle there, including the last partial row that meets the wall.
 export function bankHeight(x: number, z: number, y: number, sample: Sample) {
   const dz = z - edgeZ(x);
-  if (Math.abs(dz) >= 18) return y;
+  if (Math.abs(dz + widening(x)) >= 18) return y;
   const south = dz > 0;
   const path = south ? lower : upper;
   if (
@@ -85,31 +103,5 @@ export function bankHeight(x: number, z: number, y: number, sample: Sample) {
   )
     return profile(x, z, y, sample);
 
-  const a = Math.floor(x),
-    b = a + 1,
-    u = x - a;
-  const left = edgeZ(a),
-    right = edgeZ(b);
-  const trim = south ? Math.max : Math.min;
-  const across = (l: number, r: number) => l * (1 - u) + r * u;
-  let row = Math.floor(z);
-  // Adjacent cuts differ by less than one metre. The slanted lip can
-  // extend a pinched cell into the next row on either side.
-  if (south && z < across(trim(row, left), trim(row, right))) row--;
-  if (!south && z > across(trim(row + 1, left), trim(row + 1, right))) row++;
-  const nw = trim(row, left),
-    ne = trim(row, right);
-  const sw = trim(row + 1, left),
-    se = trim(row + 1, right);
-  const at = (px: number, pz: number, cut: number) => {
-    const v = pz === cut ? pz + (south ? edgeOffset : -edgeOffset) : pz;
-    return profile(px, v, sample(px, v), sample);
-  };
-  const diagonal = across(sw, ne);
-  const low = at(a, sw, left),
-    high = at(b, ne, right);
-  const h = across(low, high);
-  if (z < diagonal && sw > nw) return h + ((diagonal - z) / (sw - nw)) * (at(a, nw, left) - low);
-  if (z > diagonal && se > ne) return h + ((z - diagonal) / (se - ne)) * (at(b, se, right) - high);
-  return h;
+  return clippedHeight(x, z, south, sample, edgeZ, profile);
 }

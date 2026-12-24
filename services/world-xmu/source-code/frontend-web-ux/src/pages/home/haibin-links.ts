@@ -79,11 +79,39 @@ export const haibinLinks: [number, number, number, number][] = [
   [61, 200, 70, 216],
   [91, 150, 80, 127],
 ];
-const segments: [[number, number], [number, number]][] = haibinLinks.map(([x, z, u, v]) => [
-  [x, z],
-  [u, v],
-]);
+// The visible lanes at the feet of the masonry faces. These are short
+// local courtyards and do not extend the public driving graph.
+const westLanes: [number, number, number, number][] = [
+  [61.6, 38.5, 85.2, 37.16],
+  [85.2, 37.16, 119.9, 37.36],
+  [119.9, 37.36, 124.7, 39.4],
+  [124.7, 39.4, 125.1, 55.05],
+  [125.1, 55.05, 124, 66.1],
+  [78.1, 111.2, 92, 110.53],
+  [92, 110.53, 99.64, 110.21],
+  [99.64, 110.21, 121, 113.1],
+  [121, 113.1, 135, 113.8],
+  [135, 113.8, 152, 113.35],
+  [152, 113.35, 164, 115.9],
+];
+// The narrow lane under East 03 turns south between 05 and 08.
+const eastLane: typeof haibinLinks = [
+  [305.2, 168.44, 342.4, 169.53],
+  [342.4, 169.53, 349.6, 171.25],
+  [349.6, 171.25, 351.24, 178.8],
+  [351.24, 178.8, 351.76, 195.1],
+];
+export const terraceLanes = [...westLanes, ...eastLane];
+const paths = (lines: typeof haibinLinks): [[number, number], [number, number]][] =>
+  lines.map(([x, z, u, v]) => [
+    [x, z],
+    [u, v],
+  ]);
+const west = paths([...haibinLinks, ...westLanes]);
+const east = paths(eastLane);
 export function onHaibinPath(x: number, z: number) {
-  if (x < -117 || x > 158 || z < 63 || z > 295) return false;
-  return segments.some(([a, b]) => distanceToSegment(x, z, a, b) < 2.2);
+  if (x < -117 || x > 355 || z < 34 || z > 295) return false;
+  if (x >= 302 && z >= 165 && z <= 198)
+    return east.some(([a, b]) => distanceToSegment(x, z, a, b) < 2.65);
+  return x < 167 && west.some(([a, b]) => distanceToSegment(x, z, a, b) < 2.2);
 }

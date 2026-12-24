@@ -1,8 +1,11 @@
+import { galleries } from "./east-plan";
+import { hillsideLots } from "./hillside-lots";
+import { haibinRowLots } from "./haibin-rows";
 import { haibinLots } from "./haibin-lots";
 import { completeGrid } from "./heightmap";
 import { waterSportsCenter } from "../../../../backend-service/landmarks";
 import { dockHeading, dockOrigin } from "./training-dock";
-import { residencePlan, staffPlan, academics, blockOutline, eastPaths } from "./east-plan";
+import { apartmentWings, staffPlan, academics, blockOutline, eastPaths } from "./east-plan";
 import { artsApproach } from "./haibin-plan";
 import { reservoirLink } from "./reservoir-loop";
 import { terrainHeight, grid, tunnelYaw, tunnelZ } from "./relief";
@@ -55,11 +58,11 @@ export function previewTravel(canvas: HTMLCanvasElement, g: Game) {
         : g.solid(point.x, point.z, g.driving ? 1.05 : 0.34)
           ? "寻找附近安全落点"
           : "传送到这里";
-    hint.textContent = label + " · " + meters + " 米";
-    hint.hidden = false;
-    hint.style.left =
-      Math.max(8, Math.min(innerWidth - hint.offsetWidth - 8, e.clientX - hint.offsetWidth / 2)) +
-      "px";
+    const copy = label + " · " + meters + " 米";
+    if (hint.textContent !== copy) hint.textContent = copy;
+    if (hint.hidden) hint.hidden = false;
+    const width = hint.offsetWidth;
+    hint.style.left = Math.max(8, Math.min(innerWidth - width - 8, e.clientX - width / 2)) + "px";
     hint.style.top = (e.clientY > 58 ? e.clientY - 46 : e.clientY + 15) + "px";
   };
   canvas.onpointerleave = canvas.onpointerdown = () => {
@@ -125,7 +128,7 @@ export function travelTo(g: Game, point: Point, id: number) {
   return approaches[id] ? "已抵达 · " + stops[id]!.name : "已移至所选位置";
 }
 
-function drawBase(c: CanvasRenderingContext2D, areas: Game["areas"]) {
+function drawBase(c: CanvasRenderingContext2D, areas: Game["areas"], walls: Outline[]) {
   function area(p: Outline, color: string, holes: Outline[] = []) {
     c.beginPath();
     for (const ring of [p, ...holes]) {
@@ -161,7 +164,15 @@ function drawBase(c: CanvasRenderingContext2D, areas: Game["areas"]) {
   for (const site of areas) if (site.color) area(site.outline, site.color, site.holes);
   for (const [id, p] of map.water) area(p, "#36a3b8", map.waterHoles[id]);
   for (const [, h, p] of map.buildings) area(p, h > 26 ? "#294752" : "#395753");
-  for (const b of [...residencePlan, ...staffPlan, ...haibinLots, ...academics])
+  for (const b of [
+    ...apartmentWings,
+    ...galleries.map(({ lot }) => lot),
+    ...staffPlan,
+    ...haibinLots,
+    ...haibinRowLots,
+    ...Object.values(hillsideLots),
+    ...academics,
+  ])
     area(blockOutline(b), "#395753");
   area(
     Array.from({ length: 40 }, (_, i) => [
@@ -192,11 +203,23 @@ function drawBase(c: CanvasRenderingContext2D, areas: Game["areas"]) {
         : "#fff0d3";
     c.stroke();
   }
+  // Draw once with the district basemap so route arrows pass over the
+  // actual breaks in the wall. Do not close the open chains.
+  c.setLineDash([]);
+  c.lineCap = "butt";
+  c.lineWidth = 1.85;
+  c.strokeStyle = "#352f25cf";
+  c.beginPath();
+  for (const path of walls) {
+    c.moveTo(...path[0]!);
+    for (let i = 1; i < path.length; i++) c.lineTo(...path[i]!);
+  }
+  c.stroke();
 }
 let base: HTMLCanvasElement;
 let fullSurvey = false;
 let mappedAreas: Game["areas"] | undefined;
-function cachedMap(areas: Game["areas"]) {
+function cachedMap({ areas, walls }: Game) {
   // The first radar can be drawn before the rest of the terrain arrives.
   if (!base || completeGrid !== fullSurvey || mappedAreas !== areas) {
     mappedAreas = areas;
@@ -206,7 +229,7 @@ function cachedMap(areas: Game["areas"]) {
     base.height = 1710;
     const c = base.getContext("2d")!;
     c.translate(1900, 1000);
-    drawBase(c, areas);
+    drawBase(c, areas, walls);
   }
   return base;
 }
@@ -227,7 +250,7 @@ export function mapContext(g: Game, full: boolean, compact = false) {
   };
   ctx.fillStyle = full ? "#143a4c" : "#247693";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const source = cachedMap(g.areas);
+  const source = cachedMap(g);
   ctx.drawImage(source, x(-1900), z(-1000), source.width * scale, source.height * scale);
   ctx.textAlign = "center";
   if (full) {
@@ -250,12 +273,16 @@ export function guide(
   waypoint?: Point & { name: string; navigate: boolean },
   route?: import("./walking-route").WalkingGuide,
   loading = false,
+  hint?: string,
 ) {
   const id = chosen >= 0 ? chosen : g.nearest(true);
   const next = waypoint ?? stops[id];
   const arrow = document.getElementById("bearing")!;
   const selected = chosen >= 0 || waypoint?.navigate;
   const reading = !selected && canReadInscription(g);
+  // The point used to arrive at a building is outside. Do not send
+  // visitors back there while they are exploring the interior.
+  const interior = !selected && !reading && hint;
   const state = reading
     ? "inscription"
     : !selected
@@ -263,8 +290,8 @@ export function guide(
       : loading
         ? "planning"
         : (route?.state ?? "direct");
-  arrow.toggleAttribute("hidden", !next || state === "planning" || reading);
-  if (next && !reading) {
+  arrow.toggleAttribute("hidden", !next || state === "planning" || reading || !!interior);
+  if (next && !reading && !interior) {
     const aim = route?.aim ?? next;
     const bearing = Math.atan2(aim.x - g.subject.x, g.subject.z - aim.z);
     arrow.style.transform = "rotate(" + (bearing - g.view) + "rad)";
@@ -287,24 +314,27 @@ export function guide(
     label.disabled = !reading && state !== "ready";
     label.title = reading ? "读铭文 (G)" : label.disabled ? "" : "切换跟随路线 (G)";
   }
-  if (reading) {
-    document.getElementById("destination")!.textContent = "陈嘉庚雕像  ·  读铭文";
-    return;
-  }
+  const destination = document.getElementById("destination")!;
   const active = state === "ready" && route?.following;
   if (label.disabled) label.removeAttribute("aria-pressed");
-  else label.setAttribute("aria-pressed", String(!!active));
-  document.getElementById("destination")!.textContent =
-    next && state === "planning"
-      ? next.name + "  ·  正在规划步行路线"
-      : next
-        ? next.name +
-          "  ·  " +
-          (state === "direct" ? "直线 " : state === "ready" ? "步行 " : "") +
-          Math.ceil(
-            route?.remaining ?? (waypoint ? distance(waypoint, g.subject) : g.landmarkDistance(id)),
-          ) +
-          "\u00a0m" +
-          (state === "ready" ? (active ? "  ·  跟随中" : "  ·  跟随") : "")
-        : "✓ 全部打卡完成";
+  else if (!reading && label.getAttribute("aria-pressed") !== String(!!active))
+    label.setAttribute("aria-pressed", String(!!active));
+  const copy =
+    interior ||
+    (reading
+      ? "陈嘉庚雕像  ·  读铭文"
+      : next && state === "planning"
+        ? next.name + "  ·  正在规划步行路线"
+        : next
+          ? next.name +
+            "  ·  " +
+            (state === "direct" ? "直线 " : state === "ready" ? "步行 " : "") +
+            Math.ceil(
+              route?.remaining ??
+                (waypoint ? distance(waypoint, g.subject) : g.landmarkDistance(id)),
+            ) +
+            "\u00a0m" +
+            (state === "ready" ? (active ? "  ·  跟随中" : "  ·  跟随") : "")
+          : "✓ 全部打卡完成");
+  if (destination.textContent !== copy) destination.textContent = copy;
 }

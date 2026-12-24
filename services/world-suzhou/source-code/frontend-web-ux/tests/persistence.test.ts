@@ -136,3 +136,61 @@ test("a scene fallback protects the previous record while an explicit map visit 
   expect(map.write()).toBe(true);
   expect(known.raw).toBe(JSON.stringify(canal));
 });
+
+test("six-district progress requires a verified landing, survives underpasses and returns to v1", () => {
+  const data = memory(JSON.stringify(canal));
+  const visit = resume("", () => data);
+  const out = { x: 1482, z: 82, yaw: 1.46, pitch: 0, under: true as const };
+  Object.assign(visit.pose, out);
+  expect(visit.write()).toBeFalse();
+  expect(visit.write(() => false)).toBeFalse();
+  expect(data.raw).toBe(JSON.stringify(canal));
+  expect(visit.write((at) => at.x === 1482)).toBeTrue();
+  expect(JSON.parse(data.raw!)).toEqual({ region: 1, ...out });
+  const again = resume("", () => data);
+  expect(again.pose).toEqual(out);
+  Object.assign(again.pose, tea);
+  expect(again.write()).toBeTrue();
+  expect(data.raw).toBe(JSON.stringify(tea));
+  for (const value of [
+    { ...out },
+    { ...out, region: 2 },
+    { ...out, region: 1, x: -70000 },
+    { ...out, region: 1, extra: 1 },
+  ]) {
+    const stored = memory(JSON.stringify(value));
+    const loaded = resume("", () => stored);
+    expect(loaded.warning).toBeTrue();
+    expect(loaded.pose).toEqual(canal);
+  }
+});
+
+test("walkable office floors round-trip but malformed and mixed underground records are protected", () => {
+  const position = { region: 1, x: 9636, z: 5439, pitch: -0.16, yaw: -0.345, level: -2 };
+  const data = memory(JSON.stringify(position)),
+    s = resume("", () => data);
+  expect(s.pose.level).toBe(-2);
+  s.pose.level = 7;
+  expect(s.write(() => true)).toBe(true);
+  expect(resume("", () => data).pose.level).toBe(7);
+  for (const invalid of [
+    { level: 0 },
+    { level: 1 },
+    { level: 10 },
+    { level: -3 },
+    { level: 2.5 },
+    { level: "5" },
+    { under: true },
+    { x: 0 },
+    { z: 2830 },
+  ]) {
+    const raw = JSON.stringify({ ...position, ...invalid });
+    const previous = memory(raw),
+      session = resume("", () => previous);
+    expect(session.pose.level).toBeUndefined();
+    expect(session.warning).toBe(true);
+    session.pose.yaw += 0.18;
+    expect(session.write(() => true)).toBe(false);
+    expect(previous.raw).toBe(raw);
+  }
+});

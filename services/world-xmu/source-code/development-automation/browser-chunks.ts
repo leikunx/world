@@ -137,12 +137,19 @@ export function moduleGroup(id: string) {
 
   const file = id.split("/pages/home/")[1];
   if (!file) return;
-  if (["east-plan.ts", "gates.ts", "mooring.json"].includes(file)) return "mooring";
+  // Both the orbit viewer and the streamed district register reduced
+  // meshes. Do not pull the entire playable gateway into the wall layer.
+  if (
+    ["east-plan.ts", "gates.ts", "mooring.json", "detail-shapes.ts", "furong-plan.ts"].includes(
+      file,
+    )
+  )
+    return "mooring";
   if (/^(model|siming|hero)-transfer\.ts$/.test(file)) return "launch";
   // Both camera and chassis motion run with the streets loaded from the first frame.
   if (/^(map-survey|outline-transfer|chase-motion|drive-motion)\.ts$/.test(file)) return "streets";
   if (
-    /^(draw-scene|gate-clearance|road-markings|gate-gardens|foundation|building-grades|relief|kindergarten-bank|kindergarten-ground|terrain|grades|noise|beach-profile|swans|atmosphere|campus|detail-shapes|static-batches|plants|gate-stone|signs)\.ts$/.test(
+    /^(draw-scene|gate-clearance|road-markings|gate-gardens|foundation|building-grades|relief|kindergarten-bank|kindergarten-ground|terrain|grades|noise|beach-profile|swans|atmosphere|campus|static-batches|plants|gate-stone|signs)\.ts$/.test(
       file,
     )
   )
@@ -150,15 +157,21 @@ export function moduleGroup(id: string) {
   // Small, immediately usable hull and parachute. The detailed models
   // and effects are still independent, on-demand downloads.
   if (file === "travel-gear.ts") return "gates";
-  // Both the entrance crowd and the graduation portrait use the same
-  // face and limb geometry. The motorcycle chassis also has to be
-  // available on the first playable frame, before the district arrives.
-  if (file === "pedestrian-shapes.ts" || file === "bike-chassis.ts") return "actors";
+  // The entrance uses the whole crowd simulation and its visibility checks.
+  // The graduation portrait reuses the same face and limb geometry.
+  if (
+    /^(pedestrians|pedestrian-(shapes|gait)|crowd(-contact)?|walking-routes|standby)\.ts$/.test(
+      file,
+    )
+  )
+    return "pedestrians";
+  // The motorcycle chassis has to be available before the district arrives.
+  if (file === "bike-chassis.ts") return "actors";
   // The opening minimap uses the shoreline path. Walking and driving also
   // need the stair profiles before the district meshes arrive. Only the
   // car parts belong here. Sports cameras read the full grid on first use.
   if (
-    /^(game|obstacle-grid|college-steps|nanguang-plan|furong-plan|hillside-steps|fengyu-plan|kindergarten-steps|library-steps|reservoir-path|reservoir-loop|actors|hero|sport-(panels|plate|trim|wheels)|vehicle|details)\.ts$/.test(
+    /^(game|obstacle-grid|college-steps|nanguang-plan|hillside-steps|fengyu-plan|kindergarten-steps|library-steps|reservoir-path|reservoir-loop|actors|hero|sport-(panels|plate|trim|wheels)|vehicle|details)\.ts$/.test(
       file,
     )
   )
@@ -171,7 +184,24 @@ export function moduleGroup(id: string) {
     return "gardens";
   if (/^reservoir-(garden|shore)\.ts$/.test(file)) return "gardens";
   if (
-    /^(east-.+|faculties|faculty-annexes|haiyun-life|haibin-dining|law-approach|arts-passage|sea-front|baicheng-bridge|baicheng-walk)\.ts$/.test(
+    /^(furong-shops|furong-arcades|interior-finish|shop-interiors|classroom|teaching-halls)\.ts$/.test(
+      file,
+    )
+  )
+    return "interiors";
+  // Only the assembled district builds entrances and dining interiors.
+  // Haiyun's relocated dining halls share the support index with the other
+  // dining rooms. Keep these together and leave room in the east chunk.
+  if (
+    /^(campus-approaches|science-stone|science-portico|science-roof|walk-surfaces|landmark-stairs|housing-steps|stairwell|lianxing-stairs|porch-plan|haiyun-neighbors|haiyun-life|dining-rooms|furong-dining|nanguang-dining)\.ts$/.test(
+      file,
+    )
+  )
+    return "building-access";
+  // These residential lanes share paving and shade trees with the east
+  // terraces. They are only needed with the assembled district.
+  if (
+    /^(east-.+|danan-lanes|fengting-court|lingyun-court|xili-street|faculties|faculty-annexes|haibin-dining|law-approach|arts-passage|sea-front|baicheng-bridge|baicheng-walk)\.ts$/.test(
       file,
     )
   )

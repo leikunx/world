@@ -1,6 +1,5 @@
 import { touchActions } from "./touch-actions";
 import { afterPlayable } from "./daylight";
-import { inside } from "./geography";
 import { canWarm, prepareModules, prepareTravel } from "../../shared/warm";
 import { gameTitle } from "../../shared/site";
 import { artsWalk, artsCourt } from "./arts-plan";
@@ -8,7 +7,8 @@ import { dockOrigin, dockHeading } from "./training-dock";
 import { gatePoint, gates } from "./gates";
 import { orbitLimit } from "../../../../backend-service/save";
 import { west, east } from "./relief";
-import { Game, distance, stampRadius, stops, type Point } from "./game";
+import { completeGrid } from "./heightmap";
+import { Game, distance, stampRadius, stops, type Point, type WalkTarget } from "./game";
 import type { WalkingGuide } from "./walking-route";
 import { chenPlaque, chenWalk } from "./chen-plaza";
 import {
@@ -22,6 +22,10 @@ import {
 } from "./atlas";
 import { outfits } from "./outfits";
 const el = (id: string) => document.getElementById(id)!;
+function text(id: string, value: string) {
+  const node = el(id);
+  if (node.textContent !== value) node.textContent = value;
+}
 function drawMap(g: Game, full: boolean, route?: WalkingGuide, compact = false) {
   const { ctx, x, z, circle, canvas, radius: r } = mapContext(g, full, compact);
   route?.draw(ctx, x, z, full);
@@ -113,6 +117,8 @@ export class Input {
         // Braking from a sprint and a walk leaves different sight lines.
         if (distance(waypoint, chenWalk) < 0.1 && !this.steady.matches)
           g.faceArrival(chenPlaque, chenPlaque.offset, chenWalk.pitch);
+        else if (waypoint.entrance && !this.steady.matches)
+          g.faceArrival(waypoint.entrance, 0, waypoint.pitch ?? 0);
       }
       this.arrival = waypoint;
       this.selectGoal(-1);
@@ -134,11 +140,11 @@ export class Input {
     }
     this.walk.guide?.update();
   }
-  private waypoint?: Point & { name: string; navigate: boolean };
+  private waypoint?: WalkTarget & { navigate: boolean };
   readInscription?: () => void;
   // A named walk destination can be much closer than the nearest scored landmark.
   private arrival?: Point & { name: string };
-  followPoint = (point: Point & { name: string }, walked: boolean) => {
+  followPoint = (point: WalkTarget, walked: boolean) => {
     this.finishTravel(
       (walked ? "已抵达 · " : "指向 · ") + point.name,
       -1,
@@ -150,6 +156,8 @@ export class Input {
   noticeTimer = 0;
   lastMode = "";
   mapTime = -1;
+  private radar = "";
+  private radarAreas?: Game["areas"];
   stick = el("stick");
   knob = this.stick.firstElementChild as HTMLElement;
   pointer = -1;
@@ -191,6 +199,7 @@ export class Input {
     const mode = this.g.driving;
     const flying = this.g.flying;
     const { biking, boating, falling } = this.g;
+    const room = !!this.g.footSupport?.floor;
     const state = [
       mode,
       flying,
@@ -201,6 +210,7 @@ export class Input {
       this.g.onRoof,
       this.g.onBridge,
       this.g.approachingRoof,
+      room,
     ]
       .map(Number)
       .join("");
@@ -249,16 +259,16 @@ export class Input {
       else if (wasBoat && !flying && !mode) this.notify("已靠岸 · 恢复步行");
       el("actions").classList.toggle("flying", flying);
       el("actions").classList.toggle("travel", !mode);
-      el("flight").hidden = mode || this.g.underground;
+      el("flight").hidden = mode || this.g.underground || room;
       const flightAction = falling ? "复飞" : flying ? "降落" : "腾云";
       el("flight").querySelector("span")!.textContent = flightAction;
       el("flight").title = flightAction + " (F)";
-      el("bike").hidden = mode || boating || falling || this.g.onRoof || this.g.onBridge;
+      el("bike").hidden = room || mode || boating || falling || this.g.onRoof || this.g.onBridge;
       const bikeAction = flying ? (biking ? "背包" : "飞翼") : biking ? "下摩托" : "摩托";
       el("bike").querySelector("span")!.textContent = bikeAction;
       el("bike").title = bikeAction + " (B)";
       el("rise").hidden = el("sink").hidden = !flying || falling;
-      el("perspective").hidden = !mode && !flying && !biking && !boating;
+      el("perspective").hidden = !room && !mode && !flying && !biking && !boating;
       el("enter").querySelector("span")!.textContent = mode ? "下车" : "上车";
       el("boost").hidden = falling;
       el("boost").textContent = mode
@@ -283,18 +293,18 @@ export class Input {
         `<span class="movement">${movement}</span><span id="lookHint">${this.lookHint}</span>` +
         '<span class="mapShortcut"><kbd>M</kbd> 地图</span>';
     }
-    if (mode || flying || boating || biking) {
+    if (room || mode || flying || boating || biking) {
       const view = el("perspective").querySelector("span")!;
       const label = mode
         ? this.g.hoodView
           ? "跟车视角"
           : "车头视角"
-        : this.g.firstPerson
+        : (room ? this.g.roomView : this.g.firstPerson)
           ? "第三人称"
           : "第一人称";
       if (view.textContent !== label) view.textContent = label;
     }
-    el("enter").hidden = !mode && !this.g.canEnter;
+    el("enter").toggleAttribute("hidden", !mode && !this.g.canEnter);
     // Slice an outstanding search over animation frames. Updating the rest of
     // the map at its normal rate keeps the HUD cheap while following a route.
     if (
@@ -307,12 +317,8 @@ export class Input {
     }
     if (time - this.mapTime < 0.08) return;
     this.mapTime = time;
-    const { x, z } = this.g.subject;
-    const closest = this.g.underground
-      ? stops[16]!
-      : (this.g.areas.find(
-          (area) => inside(area.outline, x, z) && !area.holes?.some((ring) => inside(ring, x, z)),
-        ) ?? stops[this.g.nearest()]!);
+    const speed = (this.g.speed < 0 ? "R " : "") + Math.round(Math.abs(this.g.speed) * 3.6);
+    text("speed", speed);
     if (flying && !falling) {
       const label = this.g.overBridge ? "桥面降落" : this.g.overRoof ? "屋顶降落" : "降落";
       const action = el("flight");
@@ -321,11 +327,11 @@ export class Input {
         action.title = label + " (F)";
       }
     }
-    if (this.trials?.active) {
-      el("speed").textContent =
-        (this.g.speed < 0 ? "R " : "") + Math.round(Math.abs(this.g.speed) * 3.6);
-      return;
-    }
+    if (this.trials?.active) return;
+    const { x, z } = this.g.subject;
+    const closest = this.g.underground
+      ? stops[16]!
+      : (this.g.areaAt(x, z) ?? stops[this.g.nearest()]!);
     if (
       this.arrival &&
       (distance(this.arrival, this.g.subject) > 12 ||
@@ -335,7 +341,23 @@ export class Input {
         this.g.onBridge)
     )
       this.arrival = undefined;
-    const local = this.arrival?.name;
+    const support = this.g.footSupport;
+    // After stepping inside, retire the pin used for "在此步行".
+    // Explicit routes from the map have their own arrival conditions.
+    if (support?.floor && this.waypoint?.entrance && !this.waypoint.navigate) {
+      this.waypoint = undefined;
+      this.arrival = undefined;
+    }
+    const local = support?.floor ? closest.name : this.arrival?.name;
+    const sign = support?.floor ? this.g.walks?.roomAt(x, z, support.y) : undefined;
+    const classroom = sign?.code;
+    const onFoot = support?.deck.count
+      ? "楼梯"
+      : support?.floor
+        ? support.deck.platform
+          ? "楼梯平台"
+          : support.floor + " 楼" + (classroom ? " · " + classroom + " 教室" : "")
+        : "";
     const label = el("location");
     const name =
       this.g.onBridge || this.g.approachingBridge ? this.g.bridgeName : (local ?? closest.name);
@@ -355,7 +377,8 @@ export class Input {
       Math.abs(roadGrade) >= 3 && Math.abs(this.g.speed) > 0.2
         ? (roadGrade > 0 ? "上坡 " : "下坡 ") + Math.abs(roadGrade) + "%"
         : "";
-    el("english").textContent =
+    text(
+      "english",
       (falling
         ? this.g.approachingBridge
           ? this.g.waitingForBus && this.g.touchdownClearance < 4.6
@@ -372,7 +395,8 @@ export class Input {
               : "喷气背包"
             : boating
               ? "水上摩托"
-              : gradeLabel ||
+              : onFoot ||
+                gradeLabel ||
                 (this.g.onBridge
                   ? "桥面步行"
                   : biking
@@ -380,13 +404,34 @@ export class Input {
                     : local && local !== closest.name
                       ? "步行"
                       : closest.en.toUpperCase())) +
-      (this.g.height > 1 ? "  ·  ↑ " + Math.round(this.g.height) + " m" : "");
-    el("count").textContent = this.g.visited.size + " / " + stops.length;
+        (this.g.height > 1 ? "  ·  ↑ " + Math.round(this.g.height) + " m" : ""),
+    );
+    text("count", this.g.visited.size + " / " + stops.length);
     this.updateRoute();
     const route = this.walk?.guide;
-    guide(this.g, this.goal, this.waypoint, route, !!this.walk && !route && !this.walk.failed);
-    el("speed").textContent =
-      (this.g.speed < 0 ? "R " : "") + Math.round(Math.abs(this.g.speed) * 3.6);
+    guide(
+      this.g,
+      this.goal,
+      this.waypoint,
+      route,
+      !!this.walk && !route && !this.walk.failed,
+      sign?.hint ?? support?.deck.hint,
+    );
+    // The radar shows no moving traffic. Repaint after a route calculation,
+    // a change to the survey or a change in the actual markers.
+    const radar = [
+      x,
+      z,
+      this.g.view,
+      mode,
+      this.g.car.x,
+      this.g.car.z,
+      completeGrid,
+      ...this.g.visited,
+    ].join("/");
+    if (!route && radar === this.radar && this.g.areas === this.radarAreas) return;
+    this.radar = route ? "" : radar;
+    this.radarAreas = this.g.areas;
     drawMap(this.g, false, route);
     if (!el("compact").hidden) drawMap(this.g, true, route, true);
   }
@@ -439,7 +484,7 @@ export class Input {
   }
   // Install the click handler together with the tour. Once the camera is
   // open, "walk from here" never yields to a different scene or input.
-  bindGuide({ guideEntries, walkFromScene }: typeof import("./scene-guide")) {
+  bindGuide({ guideEntries, walkFromScene, stairStarts }: typeof import("./scene-guide")) {
     el("visitSite").onclick = () => {
       const name = (el("placeStudy") as HTMLSelectElement).value;
       const start: Record<string, [Point, number, number]> = {
@@ -453,7 +498,7 @@ export class Input {
       const angle = Number(el("sceneGuide").dataset.angle);
       const point = entry
         ? walkFromScene(entry, angle)
-        : (start[name] ?? start[name.split(" · ")[0]!]);
+        : (stairStarts[name] ?? start[name] ?? start[name.split(" · ")[0]!]);
       if (!point) return;
       if (this.g.driving) {
         el("endView").click();
@@ -466,13 +511,16 @@ export class Input {
           : this.g.teleport(point[0], point[1], point[2]);
       if (arrived) {
         el("endView").click();
-        this.finishTravel(
-          name === "艺术学院 · 穿楼通道"
-            ? "沿通道直走，出楼右转去东区校门"
-            : (entry?.chapters?.[angle]?.name ?? entry?.name ?? name) + " · 步行出发",
-          -1,
-          entry?.chapters?.[angle]?.name,
-        );
+        const site = entry?.chapters?.[angle]?.name ?? entry?.name ?? name;
+        const tips: Record<string, string> = {
+          "艺术学院 · 穿楼通道": "沿通道直走，出楼右转去东区校门",
+          芙蓉餐厅: "左侧进一楼。直上二楼，向右折返上三楼，再过连廊。",
+          南光餐厅: "进门直走上半层，向右折返到二楼。",
+          科学艺术中心: "从西侧广场直上大阶，穿过柱廊到正门。",
+          "科学艺术中心 · 二楼侧梯": "从芙蓉路直上南侧楼梯，走到二层门廊。",
+          联兴楼: "上平台向右转，沿楼外的折返梯向上。",
+        };
+        this.finishTravel(tips[site] ?? site + " · 步行出发", -1, entry?.chapters?.[angle]?.name);
       } else {
         el("endView").click();
         this.notify("附近没有步行落点，请换一个视角");
@@ -634,7 +682,15 @@ export class Input {
       Math.abs(dx) < 0.04 * Math.abs(dy)
     )
       dx = 0;
-    const mag = Math.max(1, Math.hypot(dx, dy));
+    // A rounded centre touch produces small sideways and backward input
+    // before a forward drag. Keep follow active until the thumb moves.
+    const length = Math.hypot(dx, dy);
+    if (this.navigation?.following && length < 0.12) {
+      this.h = this.v = 0;
+      this.knob.style.transform = "";
+      return;
+    }
+    const mag = Math.max(1, length);
     this.h = dx / mag;
     this.v = -dy / mag;
     this.knob.style.transform = "translate(" + this.h * r + "px," + -this.v * r + "px)";
@@ -651,6 +707,13 @@ export class Input {
   }
   private get forward() {
     return this.pressed("KeyW", "ArrowUp", "gas") - this.pressed("KeyS", "ArrowDown") || this.v;
+  }
+  get steering() {
+    return !!(
+      this.lateral ||
+      this.forward ||
+      (this.g.flying && this.pressed("Space", "KeyQ", "rise", "sink"))
+    );
   }
   bindKeys() {
     const bike = () => {
@@ -792,12 +855,14 @@ export class Input {
       }
     };
     window.onkeyup = (e) => this.keys.delete(e.code);
-    window.onblur = document.onvisibilitychange = () => {
+    const release = () => {
       this.releaseMouse();
       this.clearInput();
       if (this.trials?.active && !document.querySelector("dialog[open]")) this.trials.pause();
       if (this.ride?.active && !document.querySelector("dialog[open]")) this.ride.pause();
     };
+    window.onblur = document.onvisibilitychange = release;
+    window.addEventListener("pagehide", release);
   }
   bindStick() {
     if (this.mobile)

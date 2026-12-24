@@ -1,0 +1,21 @@
+{
+  "name": "@libraries/xmu-traveler",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./player": "./src/player.ts",
+    "./bicycle": "./src/bicycle.ts",
+    "./journey": "./src/journey.ts",
+    "./pedestrians": "./src/pedestrians.ts",
+    "./canopy": "./src/canopy.ts",
+    "./cockpit": "./src/cockpit.ts",
+    "./coupe": "./src/coupe.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "peerDependencies": {
+    "three": "0.187.0"
+  }
+}

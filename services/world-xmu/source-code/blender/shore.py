@@ -151,7 +151,7 @@ def junctions(folder, rows, data, seams):
     raw=dict(rows=rows,seams=seams,land=north(OSM['land'][:-2]),sand=[north(s) for s in OSM['sand']],
              buildings=[north(s) for i,h,s in OSM['buildings'] if data['datum'][str(i)]<.05
                         and i not in (1362798450,560033609)],water=[north(s) for i,s in OSM['water']])
-    python=os.environ.get('XMU_PYTHON',str(ROOT/'.agents/.venv/bin/python'))
+    python=os.environ.get('XMU_PYTHON',str(ROOT/'../../.agents/.venv/bin/python'))
     result=json.loads(subprocess.check_output([python,str(Path(__file__).with_name('paving.py'))],
                         input=json.dumps(raw).encode()))
     elevations=dict(road=(.12,'路口 · 沥青路面',(.194,.208,.207)),

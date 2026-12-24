@@ -1,3 +1,7 @@
+import { rows, schools } from "../src/pages/home/public-places";
+import { shoppingRow } from "../src/pages/home/furong-shops";
+import { teachingHall } from "../src/pages/home/teaching-halls";
+import { artCentre } from "../src/pages/home/academic";
 import { gradeBuildings } from "../src/pages/home/building-grades";
 import { Campus } from "../src/pages/home/campus";
 import { southHall } from "../src/pages/home/jiannan";
@@ -9,6 +13,7 @@ import { isSaveData } from "../../backend-service/save";
 import { Game, distance } from "../src/pages/home/game";
 import { inside, map, span } from "../src/pages/home/geography";
 import { terrainHeight } from "../src/pages/home/relief";
+import { terraceHouse } from "../src/pages/home/terrace-house";
 import { roofMap } from "../src/pages/home/blender-buildings";
 
 function advance(g: Game, frames: number, forward = 0) {
@@ -25,7 +30,15 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   const { scene } = await new GLTFLoader().parseAsync(await file.arrayBuffer(), "");
   const roofs = roofMap();
   const count = gradeBuildings(scene);
-  expect(count).toBeGreaterThan(190000);
+  // The west gable now replaces 516 original GLB parts. Include its
+  // actual roof batches in both the inventory and the landing checks.
+  const centre = new Campus(new T.Scene(), new Game());
+  const outline = map.buildings.find(([id]) => id === 154987231)![2];
+  const box = span(outline);
+  centre.base = terrainHeight(box.x, box.z);
+  centre.lot = "OSM 154987231";
+  centre.sign = () => {};
+  artCentre(centre);
   // The terrain-dependent Jiannan entrance and stands share the new stair mesh.
   const hall = new Campus(new T.Scene(), new Game());
   hall.base = fieldLevel;
@@ -33,19 +46,65 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   hall.sign = () => {};
   southHall(hall);
   const material = new T.MeshBasicMaterial();
-  for (const [geometry, items] of hall.bins) {
-    const selected = items.filter((item) => item.rooftop);
-    if (!selected.length) continue;
-    const mesh = new T.InstancedMesh(geometry, material, selected.length);
-    selected.forEach(({ matrix }, i) => mesh.setMatrixAt(i, matrix));
-    roofs.index(mesh);
+  let replacements = 0;
+  const restored = new Campus(new T.Scene(), new Game());
+  for (const site of [...rows, ...schools]) {
+    const [, h, p] = map.buildings.find(([id]) => id === site.lot)!;
+    const { x, z } = span(p),
+      base = terrainHeight(x, z);
+    if ("shops" in site) shoppingRow(restored, site, base, h);
+    else teachingHall(restored, site, base, h);
+    expect(restored.rooftop).toBe(false);
   }
+  const east25 = new Campus(new T.Scene(), new Game());
+  terraceHouse(east25, terrainHeight);
+  expect([...east25.bins.values()].flat().filter((item) => item.rooftop)).toHaveLength(15);
+  for (const source of [centre, hall, restored, east25]) {
+    for (const [geometry, items] of source.bins) {
+      const selected = items.filter((item) => item.rooftop);
+      if (!selected.length) continue;
+      const mesh = new T.InstancedMesh(geometry, material, selected.length);
+      selected.forEach(({ matrix }, i) => mesh.setMatrixAt(i, matrix));
+      if (source === centre) replacements += selected.length;
+      roofs.index(mesh);
+    }
+  }
+  // Five public ground floors replace 1,848 kit parts. The survey still
+  // supplies the roofs. Pin the actual inventory, including both teaching
+  // wings, so a missing instance cannot pass under a tolerance threshold.
+  expect([...restored.bins.values()].flat().filter((item) => item.rooftop)).toHaveLength(8);
+  // Four eight-storey wings give way to the seven-storey courts of 16
+  // and 17. Twenty of their 1,991 pieces were already omitted by the grade.
+  const oldWings = 518 + 491 * 3 - 20;
+  // The E01 and W01 halves of East 25 are superseded by one runtime roof.
+  const terraceHalves = 609 + 204;
+  expect(count).toBe(189819 - (529 + 385 + 354 + 297 + 283 + 50) - oldWings - terraceHalves);
+  expect(replacements).toBe(403);
   scene.traverse((node) => {
     if (node instanceof T.InstancedMesh) roofs.index(node);
   });
   const g = new Game();
   g.roofHeight = roofs.height;
   g.roofSurface = roofs.surfaces.height;
+  // Independent world coordinates on the two pitches. Flying above
+  // the western stair must encounter the high end, not a flat GLB lid.
+  const west = { x: -731.97, z: -157.25 };
+  const east = { x: -676.7, z: -133.89 };
+  const landing = roofs.surfaces.height(west.x, west.z, true)!;
+  expect(landing).toBeGreaterThan(centre.base + 20);
+  expect(landing).toBeGreaterThan(roofs.surfaces.height(east.x, east.z)! + 3);
+  airborne(g, west.x, west.z, landing + 18);
+  g.toggleFlight();
+  advance(g, 600);
+  expect(g.onRoof).toBe(true);
+  expect(g.height).toBeCloseTo(landing, 3);
+  g.restore(g.snapshot());
+  expect(g.onRoof).toBe(true);
+  expect(g.height).toBeCloseTo(landing, 3);
+  g.toggleFlight();
+  advance(g, 180);
+  expect(g.height).toBeGreaterThan(landing + 12);
+
   const missing: number[] = [];
   for (const [id, , polygon] of map.buildings) {
     if (map.buildingUses[id] === "stadium") continue; // open basketball court
@@ -87,6 +146,22 @@ test("parachutes land and relaunch on every modeled building footprint in the re
     if (!reached) missing.push(id);
   }
   expect(missing).toEqual([]);
+
+  // Neither half of the old shell nor the gap between them may remain.
+  const slab = g.roofSurface(642, 188)!;
+  expect(slab).toBeGreaterThan(terrainHeight(642, 187) + 20);
+  for (const x of [632, 642, 653, 661, 663, 670, 681]) {
+    expect(g.roofSurface(x, 188)).toBeCloseTo(slab, 3);
+  }
+  airborne(g, 662, 188, slab + 12);
+  g.toggleFlight();
+  advance(g, 420);
+  expect(g.onRoof).toBe(true);
+  expect(g.height).toBeCloseTo(slab, 3);
+  g.restore(g.snapshot());
+  expect(g.onRoof).toBe(true);
+  g.toggleFlight();
+  expect(g.flying).toBe(true);
 
   // Song'en Tower has a mast rising through the centre of its upper terrace.
   const mast = { x: -757, z: -337 };

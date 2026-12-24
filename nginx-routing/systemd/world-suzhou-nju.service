@@ -1,0 +1,27 @@
+[Unit]
+Description=Nanjing University Suzhou campus service
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+User=world-suzhou-nju
+StateDirectory=world-suzhou-nju
+StateDirectoryMode=0750
+WorkingDirectory=/srv/world/services/world-suzhou-nju
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=3034
+Environment=WORLD_SUZHOU_NJU_DATA_DIRECTORY=/var/lib/world-suzhou-nju
+Environment=BACKEND_VERSION_FILE=/srv/world/services/world-suzhou-nju/version.json
+ExecStart=/usr/local/bin/bun --no-env-file --smol source-code/backend-service/index.ts --api-only
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

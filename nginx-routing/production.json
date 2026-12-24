@@ -65,11 +65,41 @@
       "mode": "api",
       "staticRoot": "/srv/world/services/xmu-xiangan/dist/client",
       "hostname": "xmu-xiangan.leikunx.com",
-      "port": 3023,
+      "port": 3036,
       "unit": "xmu-xiangan.service",
       "originVariable": "XMU_XIANGAN_ORIGIN",
       "health": "/api/health",
       "data": "/var/lib/xmu-xiangan"
+    },
+    "world-xmu-xiangan": {
+      "mode": "api",
+      "staticRoot": "/srv/world/services/world-xmu-xiangan/dist/client",
+      "hostname": "world-xmu-xiangan.leikunx.com",
+      "port": 3023,
+      "unit": "world-xmu-xiangan.service",
+      "originVariable": "WORLD_XMU_XIANGAN_ORIGIN",
+      "health": "/api/health",
+      "data": "/var/lib/world-xmu-xiangan"
+    },
+    "world-suzhou-nju": {
+      "mode": "api",
+      "staticRoot": "/srv/world/services/world-suzhou-nju/dist/client",
+      "hostname": "world-suzhou-nju.leikunx.com",
+      "port": 3034,
+      "unit": "world-suzhou-nju.service",
+      "originVariable": "WORLD_SUZHOU_NJU_ORIGIN",
+      "health": "/api/health",
+      "data": "/var/lib/world-suzhou-nju"
+    },
+    "world-ujs": {
+      "mode": "api",
+      "staticRoot": "/srv/world/services/world-ujs/dist/client",
+      "hostname": "world-ujs.leikunx.com",
+      "port": 3035,
+      "unit": "world-ujs.service",
+      "originVariable": "WORLD_UJS_ORIGIN",
+      "health": "/api/health",
+      "data": "/var/lib/world-ujs"
     }
   },
   "jobs": {}

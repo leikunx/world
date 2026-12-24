@@ -28,7 +28,7 @@ server {
     location = /campus.html { try_files /index.html =404; }
     location / { try_files $uri =404; }
     location ^~ /api/ {
-        proxy_pass http://127.0.0.1:3023;
+        proxy_pass http://127.0.0.1:3036;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header Connection "";

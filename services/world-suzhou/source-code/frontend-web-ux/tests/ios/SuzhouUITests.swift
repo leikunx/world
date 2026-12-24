@@ -5,7 +5,11 @@ final class SuzhouUITests: XCTestCase {
     @MainActor func testSafari() throws {
         continueAfterFailure = false
         let app = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        app.open(URL(string: "http://127.0.0.1:5338/?place=canal&prefetch=0")!)
+        let root = URL(string: "http://127.0.0.1:5338/")!
+        func openWalk(_ query: String) {
+            app.open(URL(string: query, relativeTo: root)!.absoluteURL)
+        }
+        openWalk("?place=yinshanhu&prefetch=0")
         let web = app.webViews.firstMatch
         func shot(_ name: String) {
             let item = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -16,6 +20,15 @@ final class SuzhouUITests: XCTestCase {
         func button(_ name: String) -> XCUIElement {
             let item = web.buttons[name].firstMatch
             XCTAssertTrue(item.waitForExistence(timeout: 20), name)
+            return item
+        }
+        func choice(_ word: String) -> XCUIElement {
+            // WebKit exposes aria-pressed buttons as switches on iOS.
+            let query = NSPredicate(format: "label CONTAINS %@", word)
+            let toggle = web.switches.matching(query).firstMatch
+            if toggle.waitForExistence(timeout: 2) { return toggle }
+            let item = web.buttons.matching(query).firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 15), word)
             return item
         }
         func arrive(_ name: String) {
@@ -29,9 +42,91 @@ final class SuzhouUITests: XCTestCase {
             arrive(name)
         }
         XCTAssertTrue(web.waitForExistence(timeout: 20))
-        if app.buttons["Close"].exists && app.staticTexts["View Bookmarks, Share Menu, and Open Tabs"].exists {
+        // Safari's first-launch toolbar tip can appear after the web view.
+        // Wait for the street before dismissing it, or it consumes the first tap.
+        arrive("尹山湖畔")
+        let tip = app.staticTexts["View Bookmarks, Share Menu, and Open Tabs"].firstMatch
+        if tip.waitForExistence(timeout: 3) && app.buttons["Close"].firstMatch.exists {
             app.buttons["Close"].firstMatch.tap()
+            XCTAssertTrue(tip.waitForNonExistence(timeout: 5))
         }
+        // The commute and its task controls must work without a keyboard.
+        button("通勤").tap()
+        let office = web.buttons.matching(NSPredicate(format: "label CONTAINS '微软 25 栋'")).firstMatch
+        XCTAssertTrue(office.waitForExistence(timeout: 15))
+        shot("00a Commute destinations")
+        office.tap()
+        button("上车").tap()
+        button("巡航").tap()
+        let brake = button("暂停巡航")
+        shot("00b Drive from Yinshan Lake")
+        brake.tap()
+        XCTAssertTrue(button("巡航").isHittable)
+        openWalk("?place=zhongmeng&prefetch=0")
+        arrive("微软中盟")
+        button("走向工位").tap()
+        let seat = web.buttons["坐下"].firstMatch
+        XCTAssertTrue(seat.waitForExistence(timeout: 50))
+        shot("00c Enter the office")
+        seat.tap()
+        let start = button("开始工作")
+        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: start)
+        XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 10), .completed)
+        start.tap()
+        shot("00d Workstation")
+        button("集贤街一侧").tap()
+        button("起身").tap()
+        XCTAssertTrue(button("走到车边").isHittable)
+        shot("00e Return to the lobby")
+        button("楼层工位").tap()
+        choice("叠院绿岛").tap()
+        shot("00f Floor directory")
+        choice("建筑档案").tap()
+        XCTAssertTrue(seat.waitForExistence(timeout: 55))
+        seat.tap()
+        let loaded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: button("开始工作"))
+        XCTAssertEqual(XCTWaiter.wait(for: [loaded], timeout: 10), .completed)
+        choice("笔记").tap()
+        XCTAssertTrue(button("返回任务").isHittable)
+        shot("00g Third floor notes")
+        choice("大字").tap()
+        shot("00ga Large text notes")
+        choice("日程").tap()
+        choice("大字").tap()
+        choice("客流").tap()
+        shot("00h Third floor chart")
+        button("起身").tap()
+        XCTAssertTrue(seat.waitForExistence(timeout: 12))
+        button("楼层工位").tap()
+        button("走到楼外").tap()
+        XCTAssertTrue(web.buttons["通勤路线"].firstMatch.waitForExistence(timeout: 53))
+
+        openWalk("?place=yinshanhu&prefetch=0")
+        arrive("尹山湖畔")
+        button("通勤").tap()
+        choice("骑单车").tap()
+        choice("微软中盟").tap()
+        button("骑单车").tap()
+        button("领骑").tap()
+        button("快进").tap()
+        XCTAssertTrue(button("4×").isHittable)
+        shot("00i Pedal bicycle")
+        button("通勤").tap()
+        button("结束导航").tap()
+
+        openWalk("?at=5810.44,7219.35&prefetch=0")
+        XCTAssertTrue(button("通勤").isHittable)
+        button("通勤").tap()
+        choice("坐地铁").tap()
+        choice("微软 26 栋").tap()
+        button("进站").tap()
+        button("快进").tap()
+        button("4×").tap()
+        button("上车").tap()
+        XCTAssertTrue(web.staticTexts.matching(NSPredicate(format: "label CONTAINS '下一站'")).firstMatch.waitForExistence(timeout: 25))
+        shot("00j Line 2 train")
+
+        openWalk("?place=canal&prefetch=0")
         XCTAssertTrue(web.staticTexts["平江历史街区"].firstMatch.waitForExistence(timeout: 20))
         arrive("平江路")
         web.coordinate(withNormalizedOffset: CGVector(dx: 0.44, dy: 0.24)).tap()
@@ -105,5 +200,37 @@ final class SuzhouUITests: XCTestCase {
         arrive("苏州博物馆")
         travel("平江路")
         shot("09 Return")
+        // Load the regional atlas directly from the live controls, across
+        // all six districts, then return to the original Pingjiang map.
+        let districts = [
+            ("苏州工业园区", "东方之门"),
+            ("相城区", "苏州北站"),
+            ("虎丘区", "苏州博物馆西馆"),
+            ("吴中区", "木渎严家花园"),
+            ("吴江区", "苏州湾文化中心"),
+            ("姑苏区", "虎丘塔")
+        ]
+        for (index, destination) in districts.enumerated() {
+            let (area, stop) = destination
+            button("苏州六区").tap()
+            if index == 0 { shot("10 Six districts") }
+            button(area).tap()
+            button(stop).tap()
+            arrive(stop)
+            shot("11 " + stop)
+        }
+        // The district itinerary includes the lake side. A second entry
+        // from the mall must render on Safari and lead to the same map pin.
+        openWalk("?place=orient&side=west&prefetch=0")
+        arrive("东方之门")
+        shot("11b 东方之门西侧")
+        openWalk("?place=orient&side=quay&prefetch=0")
+        arrive("东方之门")
+        shot("11c 东方之门湖滨")
+        button("游览图").tap()
+        button("平江路详图").tap()
+        button("平江路").tap()
+        arrive("平江路")
+        shot("12 Return via Pingjiang chart")
     }
 }

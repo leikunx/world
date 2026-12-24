@@ -6,13 +6,13 @@ import "./style.css";
 import { createWorld, mapDetail, type Eye } from "./world";
 import { clamp, tilt, type Point } from "./survey";
 import { support } from "./landform";
-import { findPlace, nearby, type Place, type Viewpoint } from "./places";
-import { navigation } from "./navigation";
+import { areaOf, readArea, findPlace, nearby, type Place, type Viewpoint } from "./places";
+import { navigation, onCampus } from "./navigation";
 import { Explorer, nearestFooting } from "./player";
 import { createHud, element, type Action, type Panel } from "./hud";
 import { bind } from "./input";
 import { Atlas, atlasScale, siteScale } from "./atlas";
-import { Journal, localStore, photograph } from "./progress";
+import { Journal, localStore, photograph, saveKey } from "./progress";
 
 async function main() {
   const canvas = element<HTMLCanvasElement>("world");
@@ -29,12 +29,13 @@ async function main() {
     const n = Number(raw);
     return raw && Number.isFinite(n) ? clamp(n, min, max) : fallback;
   };
+  const area = readArea(query.get("area"));
   const site = mapPage ? findPlace(query.get("site")) : undefined;
   const fitSite = site && !query.has("u") && !query.has("v");
   const overview =
     !site && !destination && !["u", "v", "zoom", "turn", "elevation"].some((key) => query.has(key));
   const mapZoom = mapPage
-    ? read("zoom", fitSite ? siteScale(site) : atlasScale(!!destination, overview), 0.065, 3.5)
+    ? read("zoom", fitSite ? siteScale(site) : atlasScale(!!destination, overview), 0.025, 3.5)
     : 0;
   const white = initial === "whitebox";
   const trees = !mapPage || query.get("trees") !== "0";
@@ -44,10 +45,27 @@ async function main() {
     undefined,
     trees,
   );
-  const nav = navigation(game.obstacles);
+  // Restore only once the geometry that validates an off-campus save is
+  // present. A broken or stale save is still handled by Journal.read.
+  const store = clean ? undefined : localStore();
+  let saved: Point | undefined;
+  try {
+    saved = JSON.parse(store?.getItem(saveKey) ?? "null")?.position;
+  } catch {
+    /* Journal handles invalid JSON */
+  }
+  const beyond = !!(
+    saved &&
+    Number.isFinite(saved.x) &&
+    Number.isFinite(saved.z) &&
+    !onCampus(saved.x, saved.z)
+  );
+  const linkedOutside = !onCampus(read("x", 0), read("z", 0));
+  if (beyond || destination?.category || site?.category || linkedOutside) await game.loadRegion();
+  const nav = navigation(game.obstacles, game.region);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const player = new Explorer(nav, reduced.matches);
-  const journal = new Journal(clean ? undefined : localStore());
+  const journal = new Journal(store);
   let evening = clean ? false : journal.read(player);
   if (query.has("time")) evening = query.get("time") === "dusk";
   let dusk = evening ? 1 : 0;
@@ -106,8 +124,8 @@ async function main() {
   player.onNotice = hud.notify;
   let custom: Eye | undefined;
   if (query.has("x") || query.has("z")) {
-    const x = read("x", player.x, -660, 600),
-      z = read("z", player.z, -650, 350);
+    const x = read("x", player.x, -1335, 1175),
+      z = read("z", player.z, -1280, 1060);
     const yaw = read("yaw", player.yaw),
       pitch = read("pitch", player.pitch, -1.46, 1.46);
     const p = nearestFooting(nav, { x, z });
@@ -117,7 +135,15 @@ async function main() {
   }
   game.light.uniforms.uLayer.value = Math.trunc(read("layer", 0, 0, 7));
   const resizePins = new ResizeObserver(() => (atlas.dirty = true));
-  resizePins.observe(element("query").closest(".directory")!);
+  const search = element("query");
+  // Search is interactive even while the optional map controls load.
+  // Reflow labels in the same turn as the HUD replaces its result list.
+  const updatePins = () => {
+    if (!element("atlas").hidden) atlas.layoutPins();
+  };
+  search.addEventListener("focus", updatePins);
+  search.addEventListener("input", updatePins);
+  resizePins.observe(search.closest(".directory")!);
   resizePins.observe(element("itinerary"));
   const controls = bind({
     canvas,
@@ -165,14 +191,35 @@ async function main() {
     journal.touch();
     if (location.search) history.replaceState(null, "", location.pathname);
   }
+  let requestedThird = journal.thirdPerson;
+  async function perspective(third: boolean, savePreference = false) {
+    requestedThird = third;
+    if (third) {
+      try {
+        await game.prepareThirdPerson();
+      } catch {
+        if (requestedThird) {
+          requestedThird = false;
+          hud.notify("第三人称未能载入，请重试");
+        }
+        return;
+      }
+    }
+    if (requestedThird !== third) return;
+    player.thirdPerson = third;
+    if (savePreference && !journal.rememberView(third)) hud.notify("本次视角仅在当前页面生效");
+    redraw = true;
+    frames.wake();
+  }
   async function prepareWalk(eye = custom ?? player.eye, request?: number) {
     const [module] = await Promise.all([
       openingWalk ?? import("./walk-controls"),
       game.prepareWalk(eye),
+      requestedThird && !player.thirdPerson && !clean ? perspective(true) : undefined,
     ]);
     if (request !== undefined && switching !== request) return;
     if (!hud.walk) {
-      hud.mount(module, game.land.plan);
+      hud.mount(module, game.land.chart);
       controls.mount();
     }
   }
@@ -240,7 +287,7 @@ async function main() {
     details = zoom >= mapDetail;
     document.body.dataset.mapReady = "loading";
     tools?.busy(wantWhite);
-    void Promise.all([mapControls(), game.prepareMap(zoom, wantWhite)])
+    void Promise.all([mapControls(), game.prepareMap(zoom, wantWhite, atlas.view)])
       .then(([tools]) => {
         if (current !== mapRequest || scene !== "map") return;
         const changed = wantWhite !== game.atlas.white;
@@ -266,9 +313,12 @@ async function main() {
         }
       });
   }
-  function show(panel: Panel, arrival?: { point: Viewpoint; place?: Place }) {
+  function show(panel: Panel, arrival?: { point: Viewpoint; place?: Place; loaded?: boolean }) {
     const id = ++switching;
-    if (panel === "walk" && (!game.groundReady || !hud.walk)) {
+    if (
+      panel === "walk" &&
+      (!game.groundReady || !hud.walk || (arrival?.place?.category && !arrival.loaded))
+    ) {
       controls.clear();
       const dismiss = tools!.depart(arrival?.place, () => {
         switching++;
@@ -280,7 +330,7 @@ async function main() {
         () => {
           if (switching !== id) return;
           dismiss();
-          show("walk", arrival);
+          show("walk", arrival && { ...arrival, loaded: true });
         },
         () => {
           if (switching !== id) return;
@@ -290,6 +340,24 @@ async function main() {
       );
       return;
     }
+    // Capture the active speed before clearing input and stopping the player.
+    const feedback =
+      panel === "feedback"
+        ? {
+            kmh: player.kmh,
+            evening,
+            capture() {
+              game.render(
+                custom ?? player.eye,
+                null,
+                sceneTime,
+                dusk,
+                custom || clean ? undefined : player,
+              );
+              return canvas;
+            },
+          }
+        : undefined;
     controls.clear();
     if (arrival) {
       guide.stop();
@@ -301,7 +369,8 @@ async function main() {
     if (hud.hidden) hud.hide(false);
     const oldScene = scene;
     if (panel === "walk" || panel === "map") scene = panel;
-    hud.view(panel, scene === "map" && scene === oldScene);
+    hud.view(panel, scene === "map" && scene === oldScene, feedback);
+    if (panel === "walk") atlas.area = "campus";
     if (panel === "walk" && streaming) game.stream(player.eye, true);
     atlas.dirty = true;
     redraw = true;
@@ -327,7 +396,7 @@ async function main() {
   function teleport(p: Point, place?: Place) {
     const q = nearestFooting(nav, p);
     if (!q) {
-      hud.notify("请在校园道路或草地上选择落脚点");
+      hud.notify("请在道路或草地上选择落脚点");
       return;
     }
     show("walk", {
@@ -339,6 +408,9 @@ async function main() {
     frames.wake();
     hud.walk?.audio.action(key);
     switch (key) {
+      case "perspective":
+        if (hud.panel === "walk") void perspective(!requestedThird, true);
+        break;
       case "recenter": {
         const { yaw, pitch } = player;
         hud.walk?.recenter(guide);
@@ -373,6 +445,7 @@ async function main() {
           break;
         }
         if (guide.target) atlas.directions(guide, true);
+        else if (!onCampus(player.x, player.z)) atlas.focus(player, nearby(player));
         else atlas.all();
         show("map");
         break;
@@ -453,8 +526,14 @@ async function main() {
       case "help":
         show(hud.panel === key ? scene : key);
         break;
+      case "districts":
+        tools?.reset();
+        atlas.districts(hud.area, findPlace("avenue")!.marker);
+        viewChanged();
+        break;
       case "center":
         tools?.reset();
+        if (hud.area !== "campus") hud.browse("campus");
         atlas.all();
         viewChanged();
         break;
@@ -478,13 +557,15 @@ async function main() {
     }
   }
   if (mapPage) {
-    if (destination) atlas.focus(destination.spawn, destination, mapZoom);
+    if (area && area !== "campus") atlas.districts(area, findPlace("avenue")!.marker);
+    else if (destination) atlas.focus(destination.spawn, destination, mapZoom);
     else atlas.all(overview ? undefined : mapZoom);
     if (query.has("u") || query.has("v") || query.has("turn") || query.has("elevation")) {
       atlas.restore({
         ...atlas.view,
-        u: read("u", atlas.view.u),
-        v: read("v", atlas.view.v),
+        zoom: mapZoom,
+        u: read("u", atlas.view.u, -25000, 25000),
+        v: read("v", atlas.view.v, -25000, 25000),
         turn: read("turn", 0, -Math.PI, Math.PI),
         elevation: read("elevation", 0, -0.17, Math.PI / 2 - tilt),
       });
@@ -493,16 +574,17 @@ async function main() {
     controls.restore(query, site);
     details = atlas.view.zoom >= mapDetail;
     try {
-      await game.prepareMap(atlas.view.zoom, game.atlas.white);
+      await game.prepareMap(atlas.view.zoom, game.atlas.white, atlas.view);
       document.body.dataset.mapReady = "yes";
     } catch (error) {
       if (game.atlas.white || !details || clean) throw error;
-      await game.prepareMap(0, false);
+      await game.prepareMap(0, false, atlas.view);
       document.body.dataset.mapReady = "no";
       controls.failed(false);
     }
     controls.sync();
     hud.view("map");
+    if (area || site || destination) hud.browse(area ?? areaOf(site ?? destination));
     const route = findPlace(query.get("route"));
     if (route && !site && player.ride !== "fly")
       void guide.request(route, !query.has("u") && !query.has("v"));
@@ -533,26 +615,38 @@ async function main() {
     }
     hud.update(evening, guide);
     const d = document.body.dataset;
-    canvas.dataset.model = scene === "map" ? (game.atlas.white ? "whitebox" : "sandbox") : "walk";
-    d.ride = player.ride;
-    d.x = player.x.toFixed(2);
-    d.z = player.z.toFixed(2);
-    d.y = player.feet.toFixed(2);
-    d.yaw = player.yaw.toFixed(3);
-    d.pitch = player.pitch.toFixed(3);
-    d.place = nearby(player).code;
-    d.dusk = dusk.toFixed(2);
-    d.zoom = atlas.view.zoom.toFixed(3);
-    d.turn = atlas.view.turn.toFixed(4);
-    d.elevation = atlas.view.elevation.toFixed(4);
-    d.photos = String(journal.album.size);
-    d.landing = String(player.landing);
-    d.blocked = String(player.blocked);
-    d.door = player.door.toFixed(3);
-    d.guiding = guide.target?.code ?? "";
-    d.remaining = guide.path?.remaining.toFixed(1) ?? "";
+    const model = scene === "map" ? (game.atlas.white ? "whitebox" : "sandbox") : "walk";
+    if (canvas.dataset.model !== model) canvas.dataset.model = model;
+    function publish(key: string, value: string) {
+      if (d[key] !== value) d[key] = value;
+    }
+    publish("ride", player.ride);
+    publish("perspective", player.thirdPerson ? "third" : "first");
+    publish("x", player.x.toFixed(2));
+    publish("z", player.z.toFixed(2));
+    publish("y", player.feet.toFixed(2));
+    publish("yaw", player.yaw.toFixed(3));
+    publish("pitch", player.pitch.toFixed(3));
+    publish("place", nearby(player).code);
+    publish("dusk", dusk.toFixed(2));
+    publish("zoom", atlas.view.zoom.toFixed(3));
+    publish("turn", atlas.view.turn.toFixed(4));
+    publish("elevation", atlas.view.elevation.toFixed(4));
+    publish("photos", String(journal.album.size));
+    publish("landing", String(player.landing));
+    publish("blocked", String(player.blocked));
+    publish("door", player.door.toFixed(3));
+    publish("guiding", guide.target?.code ?? "");
+    publish("remaining", guide.path?.remaining.toFixed(1) ?? "");
   }
-  function loop(t: number, dt: number): "active" | "water" | "still" {
+  function loop(t: number, dt: number, waterOnly: boolean): "active" | "water" | "still" {
+    // Only an uninterrupted ripple interval reaches here. An input, model
+    // swap, resize or preference change wakes the full update below.
+    if (waterOnly) {
+      sceneTime += dt;
+      game.render(custom ?? player.eye, null, sceneTime, dusk, custom ? undefined : player, true);
+      return game.ripples ? "water" : "still";
+    }
     const map = scene === "map";
     const input = controls.intent();
     let active = false;
@@ -583,21 +677,19 @@ async function main() {
         mapMaterials();
       const x = input.strafe - input.turn,
         y = input.forward + input.tilt;
-      if (x || y) {
-        atlas.pan(-x * dt * 427, y * dt * 427);
-        active = true;
-      }
+      if (x || y) active = !dt || atlas.pan(-x * dt * 427, y * dt * 427);
     }
     const now = clean ? read("clock", 0) : sceneTime;
     if (redraw || (map && atlas.dirty) || (hud.panel === "walk" && !clean)) {
-      const riding = hud.panel === "walk" && player.ride === "bike" && !custom && !clean;
+      const walking = !map && !custom && !clean;
       game.render(
         custom ?? player.eye,
         map ? atlas.view : null,
         now,
         dusk,
-        riding ? player : undefined,
+        walking ? player : undefined,
       );
+      if (walking && hud.panel === "walk" && game.following) active = true;
       if (map) atlas.layout();
       redraw = false;
     }

@@ -3,7 +3,7 @@ import type { Outline, map } from "./geography";
 
 // Estimated connections in gate-local metres, shared by the road surface,
 // grass mask and curb cutouts. Negative IDs keep them separate from OSM.
-// Match the South Gate and apartment links in Blender's shore.streets().
+// The housing street now enters at the bend beside the dining hall.
 function path(id: string, points: Outline): Outline {
   const gate = gates.find((g) => g.id === id)!;
   return points.map(([u, v]) => {
@@ -36,9 +36,12 @@ export const gatePaths: (typeof map.roads)[number][] = [
     4.6,
     0,
     path("apartments", [
-      [0, -14],
-      [0, -20.5],
-      [-14, -20.5],
+      // Way 127162568 to the curved drive between the two dining terraces.
+      [0, 10.948],
+      [0, -17.4],
+      [1.8, -21.2],
+      [5, -22.9],
+      [21.914, -23.254],
     ]),
   ],
 ];

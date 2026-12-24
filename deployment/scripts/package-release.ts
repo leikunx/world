@@ -415,8 +415,10 @@ export async function withReleaseBuild<T>(
       SOURCE_DATE_EPOCH: String(epoch),
       WORLD_XMU_DATA_DIRECTORY: join(scratch, "game-data"),
       WORLD_XMU_ZHANGZHOU_DATA_DIRECTORY: join(scratch, "zhangzhou-data"),
+      WORLD_XMU_XIANGAN_DATA_DIRECTORY: join(scratch, "xiangan-data"),
       WORLD_XMU_MALAYSIA_DATA_DIRECTORY: join(scratch, "malaysia-data"),
       WORLD_SUZHOU_DATA_DIRECTORY: join(scratch, "suzhou-data"),
+      WORLD_SUZHOU_NJU_DATA_DIRECTORY: join(scratch, "nju-data"),
       WORLD_CHANGSHA_DATA_DIRECTORY: join(scratch, "changsha-data"),
     };
     const bun = (cwd: string, ...args: string[]) =>

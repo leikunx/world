@@ -3,7 +3,7 @@ import { gates, gatePoint } from "../src/pages/home/gates";
 import { inGateApproach } from "../src/pages/home/gate-clearance";
 import { distanceToSegment, map } from "../src/pages/home/geography";
 import { grid, terrainHeight } from "../src/pages/home/relief";
-import { surfaceHeight } from "../src/pages/home/paving";
+import { surfaceHeight, surfaceRoads } from "../src/pages/home/paving";
 
 test("gate clearance rotates with every entrance and narrows towards the street", () => {
   for (const g of gates) {
@@ -26,7 +26,8 @@ test("clear the seafront hedge and roadside trunks while retaining the flanking 
     [-1088.5, -4.5],
     [-1098.3, -10.9],
     [-1010.1, 46.4],
-    [1179.2, -409.4],
+    [909.21, -239.91], // 海韵北区沿街树列与入口交点
+    [1110.2, -229.6],
   ] as const)
     expect(inGateApproach({ x, z }, 2)).toBe(true);
   expect(inGateApproach({ x: 80.2, z: 321.5 }, 2)).toBe(false);
@@ -51,9 +52,24 @@ test("the South Gate plaza and dormitory passage connect to the adjacent street 
     [south, 0, 20, 0.002],
     [south, 4, -11.5, -0.03],
     [apartments, 0, -17, -0.03],
-    [apartments, -6, -20.5, -0.03],
+    [apartments, 7.5, -22.9, -0.03],
   ] as const) {
     const { x, z } = gatePoint(gate, u, v);
     expect(surfaceHeight(x, z)).toBe(height);
+  }
+});
+
+test("the student gate walk joins the public road and upper drive at both ends", () => {
+  const path = (id: number) => surfaceRoads.find(([key]) => key === id)![3];
+  const walk = path(-103);
+  const gate = gates.find((g) => g.id === "apartments")!;
+  expect(distanceToSegment(gate.x, gate.z, walk[0]!, walk[1]!)).toBeLessThan(0.01);
+  for (const [p, id] of [
+    [walk[0]!, 127162568],
+    [walk.at(-1)!, -203],
+  ] as const) {
+    const road = path(id);
+    const miss = Math.min(...road.slice(1).map((b, i) => distanceToSegment(...p, road[i]!, b)));
+    expect(miss).toBeLessThan(0.01);
   }
 });

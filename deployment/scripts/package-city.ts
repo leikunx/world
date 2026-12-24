@@ -2,7 +2,7 @@
 // The root build also verifies reconstruction against the source assets.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { realpathSync } from "node:fs";
+import { lstatSync, realpathSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { brotliDecompressSync, gunzipSync } from "node:zlib";
 import {
@@ -13,7 +13,13 @@ import {
 } from "./package-release";
 import { writeArchive, type Contents } from "./release-archive";
 
-const ports = { "world-suzhou": 3032, "world-changsha": 3030, "world-xmu-malaysia": 3026 } as const;
+const ports = {
+  "world-suzhou": 3032,
+  "world-changsha": 3030,
+  "world-xmu-malaysia": 3026,
+  "world-xmu-xiangan": 3023,
+  "world-suzhou-nju": 3034,
+} as const;
 type City = keyof typeof ports;
 function isCity(name: string): name is City {
   return Object.hasOwn(ports, name);
@@ -21,9 +27,15 @@ function isCity(name: string): name is City {
 const api = "source-code/backend-service/index.ts";
 function clientFiles(service: string, origin: string, contents: Contents, name: City) {
   const malaysia = name === "world-xmu-malaysia";
-  const pages = malaysia
-    ? ["index.html", "whitebox.html", "sandbox.html"]
-    : ["index.html", "white.html"];
+  const xiangan = name === "world-xmu-xiangan";
+  const nju = name === "world-suzhou-nju";
+  const single = xiangan || nju;
+  const campus = malaysia || single;
+  const pages = single
+    ? ["index.html"]
+    : malaysia
+      ? ["index.html", "whitebox.html", "sandbox.html"]
+      : ["index.html", "white.html"];
   const top = new Set([...pages, "favicon.svg", "robots.txt", "sitemap.xml"]);
   const client = join(service, "dist/client");
   const files = new Map<string, Buffer>();
@@ -36,29 +48,34 @@ function clientFiles(service: string, origin: string, contents: Contents, name: 
   for (const file of top) assert(files.has(file), "Missing entry: " + file);
   assert(
     files.get("index.html")!.includes('<link rel="canonical" href="' + origin + '"') &&
-      files.get(pages[1]!)!.includes('<link rel="canonical" href="' + origin + 'sky-view"') &&
+      (single ||
+        files.get(pages[1]!)!.includes('<link rel="canonical" href="' + origin + 'sky-view"')) &&
       files.get("robots.txt")!.includes(origin + "sitemap.xml") &&
       files.get("sitemap.xml")!.includes("<loc>" + origin + "</loc>") &&
-      files.get("sitemap.xml")!.includes("<loc>" + origin + "sky-view</loc>"),
+      (single || files.get("sitemap.xml")!.includes("<loc>" + origin + "sky-view</loc>")),
     "Unexpected production origin",
   );
   const pending = new Set<string>();
+  if (single) {
+    for (const path of ["sky_view", nju ? "sky_view?mode=sandbox" : "sky_view?mode=sandsandbox"])
+      assert(files.get("sitemap.xml")!.includes("<loc>" + origin + path + "</loc>"), "Missing map for " + name + " " + path);
+  }
   if (malaysia) {
     const sandbox = origin + "sky-view?mode=sandbox";
     assert(files.get("sandbox.html")!.includes('<link rel="canonical" href="' + sandbox + '"'));
     assert(files.get("sitemap.xml")!.includes("<loc>" + sandbox + "</loc>"));
+  }
+  if (campus) {
     // The walk and map choose compact and full assets at run time. Check
     // the ordered resource table and leave the table itself off the host.
     const manifest: { name: string; preview: boolean; hash: string; urls: string[] }[] = JSON.parse(
       read(service, "dist/resources.json").toString(),
     );
-    for (const source of [
-      "architecture.glb",
-      "casting.glb",
-      "cladding.bin",
-      "parcels.bin",
-      "planting.bin",
-    ])
+    for (const source of nju
+      ? ["campus.bin", "silhouette.bin", "egret.glb", "lanyu.glb", "land.bin", "radar.webp", "tour-walk.bin", "tour-flight.bin", "paths.bin"]
+      : xiangan
+      ? ["campus.glb", "bench.glb", "egret.glb", "lanyu.glb"]
+      : ["architecture.glb", "casting.glb", "cladding.bin", "parcels.bin", "planting.bin"])
       assert(
         manifest.some((item) => item.name === source && !item.preview),
         "Missing resource: " + source,
@@ -77,7 +94,7 @@ function clientFiles(service: string, origin: string, contents: Contents, name: 
       );
     }
   }
-  let rawImages = 0;
+  let encodedAssets = 0;
   for (const entry of pages) {
     const html = files.get(entry)!.toString();
     assert(
@@ -91,20 +108,20 @@ function clientFiles(service: string, origin: string, contents: Contents, name: 
   for (const file of pending) {
     const data = files.get(file);
     assert(data, "Missing client file: " + file);
-    const part = malaysia
+    const part = campus
       ? /^assets\/[\w-]+-([\w-]{8})\.(bin|glb|webp)$/.exec(file)
       : /^assets\/[\w-]+-([0-9a-f]{8})\.(bin|glb)$/.exec(file);
     if (part) {
       assert(
-        data.length <= (malaysia ? 99_499 : 96_000) &&
+        data.length <= (campus ? 99_499 : 96_000) &&
           createHash("sha256")
             .update(data)
-            .digest(malaysia ? "base64url" : "hex")
+            .digest(campus ? "base64url" : "hex")
             .startsWith(part[1]!),
         "Resource digest or size: " + file,
       );
-      if (part[2] === "webp") {
-        rawImages++;
+      if (nju || part[2] === "webp") {
+        encodedAssets++;
         continue;
       }
     } else {
@@ -132,7 +149,7 @@ function clientFiles(service: string, origin: string, contents: Contents, name: 
     }
   }
   assert(
-    files.size === top.size + 3 * pending.size - 2 * rawImages,
+    files.size === top.size + 3 * pending.size - 2 * encodedAssets,
     "Unexpected or unreferenced client files",
   );
 }
@@ -179,25 +196,52 @@ export function cityContents(directory: string, name: City, revision: string, ep
   return contents;
 }
 
-if (import.meta.main) {
-  const [revision, output, ...cities] = process.argv.slice(2);
+// A baseline is a local service build. Validate its identity before starting
+// the clean build. The shared archive writer compares each asset byte for byte.
+export function cityPackageOptions(args: string[]) {
+  const flag = args.indexOf("--previous-service");
+  const [revision, output, ...cities] = flag === -1 ? args : args.slice(0, flag);
+  const previous = flag === -1 ? undefined : args[flag + 1];
   if (
     !revision ||
     !output ||
     !cities.length ||
     cities.length !== new Set(cities).size ||
+    (flag !== -1 &&
+      (cities.length !== 1 ||
+        args.length !== flag + 2 ||
+        !previous ||
+        previous.startsWith("--"))) ||
     !cities.every(isCity)
   )
     throw new Error(
-      "Usage: bun deployment/scripts/package-city.ts <commit> <output> <world-suzhou|world-changsha|world-xmu-malaysia> [service...]",
+      "Usage: bun deployment/scripts/package-city.ts <commit> <output> <service> [service... | --previous-service <previousRoot>]\n" +
+        "Services: " +
+        Object.keys(ports).join(", "),
     );
+  let previousRoot: string | undefined;
+  if (previous !== undefined) {
+    const path = resolve(previous);
+    assert(lstatSync(path).isDirectory(), "Expected a previous service directory");
+    previousRoot = realpathSync(path);
+    const pkg = JSON.parse(read(previousRoot, "package.json").toString());
+    assert(pkg?.name === cities[0], "Wrong previous service");
+    const assets = join(previousRoot, "dist/client/assets");
+    assert(
+      lstatSync(assets).isDirectory() && realpathSync(assets) === assets,
+      "Invalid previous service assets",
+    );
+  }
+  return { revision, output: resolve(output), cities, previousRoot };
+}
+
+if (import.meta.main) {
+  const { revision, output, cities, previousRoot } = cityPackageOptions(process.argv.slice(2));
   await withReleaseBuild(revision, async (root, epoch) => {
     for (const name of cities) {
       const files = cityContents(root, name, revision, epoch);
       console.log(
-        JSON.stringify(
-          await writeArchive(files, epoch, resolve(output), revision, undefined, name),
-        ),
+        JSON.stringify(await writeArchive(files, epoch, output, revision, previousRoot, name)),
       );
     }
   });

@@ -108,6 +108,7 @@ export class Campus {
     if (!items) this.bins.set(shape, (items = []));
     items.push({ matrix: this.obj.matrix.clone(), color, rooftop: this.rooftop });
   }
+  block = cube;
   box(
     x: number,
     y: number,
@@ -120,7 +121,7 @@ export class Campus {
     rz = 0,
     rx = 0,
   ) {
-    this.add(cube, x, y, z, w, h, d, c, ry, rz, rx);
+    this.add(this.block, x, y, z, w, h, d, c, ry, rz, rx);
   }
   // Only use this for floor-bearing masonry, steps and posts. Balconies,
   // lintels and bridge decks keep their designed clearance via box/add.
@@ -146,7 +147,15 @@ export class Campus {
     const extra = Math.max(0, base + y - h / 2 - bottom);
     this.add(shape, x, y - extra / 2, z, w, h + extra, d, color, yaw);
   }
-  solid(x: number, z: number, w: number, d: number, height = 5) {
+  solid(
+    x: number,
+    z: number,
+    w: number,
+    d: number,
+    height = 5,
+    newFootprint = false,
+    wallTop?: number,
+  ) {
     if (this.axis === 0) this.game.obstacles.push({ ...this.project(x, z), w, d, height });
     else {
       const outline = [
@@ -160,6 +169,14 @@ export class Campus {
       });
       this.game.obstacles.push({ ...this.project(x, z), w: w + d, d: w + d, height, outline });
     }
+    if (newFootprint) this.game.obstacles.at(-1)!.newFootprint = true;
+    if (wallTop !== undefined) this.game.obstacles.at(-1)!.wallTop = wallTop;
+  }
+  // A revision can move a whole gate or planted terrace. Mark the small
+  // group just emitted, so only its physical obstacles affect legacy saves.
+  markMovedObstacles(start: number) {
+    for (let i = start; i < this.game.obstacles.length; i++)
+      this.game.obstacles[i]!.newFootprint = true;
   }
   sign(
     text: string,
@@ -302,7 +319,7 @@ export class Campus {
       foliage = leafMaterial();
     for (const [shape, buckets] of batches) {
       const frond = shape === leaf || shape === fineLeaf;
-      let material: T.Material = frond ? foliage : matte;
+      let material: T.Material = frond ? foliage : (shape.userData.finish ?? matte);
       if (shape === canopy || shape === flowers) {
         const leaves = shared?.get(shape) ?? foliageMaterial(shape === flowers, this.high);
         shared?.set(shape, leaves);
@@ -327,7 +344,7 @@ export class Campus {
         if (chunk.roofs) mesh.userData.roofs = chunk.roofs;
         const bounds = batchBounds(local, matrices);
         staticBounds(mesh, bounds);
-        if (shape === cube || shape === post) mesh.userData.trim = true;
+        if (shape instanceof T.BoxGeometry || shape === post) mesh.userData.trim = true;
         mesh.receiveShadow = true;
         mesh.castShadow = shape !== disk;
         this.scene.add(mesh);

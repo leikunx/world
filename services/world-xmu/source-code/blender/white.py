@@ -9,7 +9,7 @@ from mathutils import Vector
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).parent))
 from site_context import build as make_site
-sys.path.insert(0, str(ROOT / ".agents/skills/city-sandbox-astra/scripts"))
+sys.path.insert(0, str(ROOT / "../../.agents/skills/city-sandbox-astra/scripts"))
 from build_blocks import build as build_block
 astra = ROOT / "artifacts/rebuild/astra"
 records = json.loads((astra/"blocks.json").read_bytes())

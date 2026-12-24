@@ -182,6 +182,63 @@ class Transfer(unittest.TestCase):
                              (self.d.sha, NEW, tx.VM))
         return [entry["state"] for entry in entries]
 
+    def test_nju_api_pin_matches_only_the_public_world_main_commit(self):
+        base = "https://api.github.com/repos/leikunx/world/git/"
+        target = {"type": "commit", "sha": NEW, "url": base + "commits/" + NEW}
+        pin = {"ref": "refs/heads/main", "url": base + "refs/heads/main", "object": target}
+        with patch.dict(os.environ, WORLD_NJU_GITHUB_API="1"), patch.object(tx, "local") as read, \
+                patch.object(tx, "live", side_effect=[SIMING, OLD]) as live:
+            for changed in [
+                dict(pin, ref="refs/heads/test"),
+                dict(pin, url=base.replace("leikunx", "another") + "refs/heads/main"),
+                dict(pin, object=dict(target, type="tag")),
+                dict(pin, object=dict(target, url=base + "commits/" + OLD)),
+                dict(pin, object=dict(target, sha=OLD, url=base + "commits/" + OLD)),
+            ]:
+                read.side_effect = [NEW, "", json.dumps(changed)]
+                with self.assertRaisesRegex(ValueError, "GitHub main"):
+                    tx.check_pins(NEW, OLD, SIMING, "world-suzhou-nju")
+            read.side_effect = [NEW, "", subprocess.TimeoutExpired("curl", 15)]
+            with self.assertRaises(subprocess.TimeoutExpired):
+                tx.check_pins(NEW, OLD, SIMING, "world-suzhou-nju")
+            live.assert_not_called()
+            read.side_effect = [NEW, "", json.dumps(pin)]
+            tx.check_pins(NEW, OLD, SIMING, "world-suzhou-nju")
+            request = read.call_args.args
+            self.assertEqual(request[:2], ("curl", "-qfsS"))
+            self.assertIn("Cache-Control: no-cache", request)
+            self.assertTrue(request[-1].startswith(base + "ref/heads/main?check="))
+            self.assertEqual([c.args for c in live.call_args_list], [("world-xmu",), ("world-suzhou-nju",)])
+
+    def test_git_remains_default_and_the_api_option_is_nju_only(self):
+        for service, api in [("world-suzhou-nju", ""), ("world-suzhou", "1"), (tx.SERVICE, "1")]:
+            with patch.dict(os.environ, WORLD_NJU_GITHUB_API=api), patch.object(tx, "local") as read, \
+                    patch.object(tx, "live", return_value=SIMING):
+                read.side_effect = [NEW, "", NEW + "\trefs/heads/main"]
+                tx.check_pins(NEW, "none", SIMING, service)
+                self.assertEqual(read.call_args.args[:2], ("git", "ls-remote"))
+
+    def test_nju_uses_pinned_ssh_and_never_falls_back_to_run_command(self):
+        name = "world-suzhou-nju"
+        archive = self.root / f"{name}-{NEW}.tar.gz"
+        archive.write_bytes(self.data)
+        archive.with_name(archive.name + ".sha256").write_text(f"{digest(self.data)}  {archive.name}\n")
+        delivery = tx.Delivery(archive, NEW, "none", SIMING, name)
+        args = tx.COMMON["ssh_command"]("test")
+        self.assertEqual(args[0], "ssh")
+        self.assertIn("StrictHostKeyChecking=yes", args)
+        self.assertIn("HostKeyAlias=vm-world-leikunx", args)
+        request = delivery.status()
+        self.assertIn("/srv/world/releases/" + name, request)
+        self.assertIn("CPUQuota=10%", request)
+        with patch.dict(tx.COMMON, azure=Mock(), remote=Mock(return_value="CURRENT none\nSTAGE_ABSENT")), redirect_stdout(io.StringIO()):
+            tx.dispatch(delivery, self.journal, "status", request, [])
+            tx.COMMON["remote"].side_effect = subprocess.TimeoutExpired("ssh", 8)
+            with self.assertRaises(subprocess.TimeoutExpired):
+                tx.dispatch(delivery, self.journal, "status", request, [])
+            self.assertEqual(tx.COMMON["remote"].call_count, 2)
+            tx.COMMON["azure"].assert_not_called()
+
     def test_private_journal_distinguishes_receipts_failures_and_ambiguous_replies(self):
         release, receipt = "RELEASE_OK " + NEW, "RECEIPT_OK " + self.d.sha
         for operation, reply, ok in [
@@ -249,6 +306,15 @@ class Transfer(unittest.TestCase):
         self.assertEqual(len(sent), 3)
         self.assertEqual(self.states(), ["in_flight", "confirmed"] * 3)
 
+    def test_cpu_requires_both_azure_measurements(self):
+        env = dict(AZURE_SUBSCRIPTION_ID="test", AZURE_RESOURCE_GROUP="vm-world-leikunx_group")
+        stamp = datetime.now(timezone.utc).isoformat()
+        with patch.dict(os.environ, env), redirect_stdout(io.StringIO()):
+            for sample in ({"maximum": 2}, {"average": 1}, {"maximum": 1, "average": 2}):
+                with patch.object(tx, "local", return_value=json.dumps([dict(sample, timeStamp=stamp)])):
+                    with self.assertRaisesRegex(ValueError, "CPU metrics"):
+                        tx.cpu()
+
     def test_cli_bounds_cpu_health_and_version_drift(self):
         body, marker = tx.Delivery(self.archive, NEW, OLD, SIMING).batch(1, 1)
         upload = Mock(return_value=marker)
@@ -266,7 +332,7 @@ class Transfer(unittest.TestCase):
             if cmd[:2] == ("az", "account"):
                 return "test-sub"
             if cmd[:2] == ("az", "monitor"):
-                return json.dumps([{"maximum": maximum, "timeStamp": stamp.isoformat()}])
+                return json.dumps([{"maximum": maximum, "average": 1, "timeStamp": stamp.isoformat()}])
             self.assertEqual(cmd[0], "curl")
             service = cmd[-1].split("//")[1].split(".")[0]
             if cmd[-1].endswith("/health"):

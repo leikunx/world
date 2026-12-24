@@ -1,6 +1,6 @@
 import { stepsAtDam } from "./reservoir-path";
 import { isFootpath, surfaceRoads } from "./paving";
-import { perimeterLines } from "./perimeter-lines";
+import { districtRing } from "./perimeter-lines";
 import { elevation, inside, type Outline } from "./geography";
 import { steppedPaths } from "./heightmap";
 import { terrainHeight } from "./relief";
@@ -63,16 +63,13 @@ function direction(percent: number) {
 // Close the short gate gaps in the scene boundary for statistics only.
 // Keep the terrain estimate outside campus visible without counting city
 // streets as campus slopes. This is a game boundary, not a property survey.
-const chain = (i: number) => perimeterLines[i]!.points;
 const regions: [string, Outline][] = [
-  ["思明", [...chain(0), ...chain(1)]],
-  ["海滨", [...chain(2), ...chain(3)]],
-  ["海韵", [...chain(4), ...chain(5)]],
-  [
-    "学生公寓",
-    [...chain(6), ...chain(7), ...chain(8), ...chain(10).slice().reverse(), ...chain(9).slice(19)],
-  ],
-  ["教工区", chain(9)],
+  ["思明", districtRing("思明")],
+  ["海滨", districtRing("海滨")],
+  ["海韵", districtRing("海韵")],
+  ["教工区", districtRing("教工区一期")],
+  ["教工区", districtRing("教工区二期")],
+  ["学生公寓", districtRing("学生公寓")],
 ];
 function region(points: Station[]) {
   const mid = (points.length - 1) * 0.5;

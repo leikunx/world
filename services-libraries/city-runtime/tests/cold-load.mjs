@@ -233,7 +233,7 @@ export async function coldLoad(chromium, { city, port, places, checkDetails }) {
     for (const touch of [false, true]) samples.push(await run(trial, touch));
   }
   // Keep all failed measurements. The top-level worst values also let the
-  // repository's create-new-world-service bench.ts consume this as a cold probe.
+  // repository's world-create-service bench.ts consume this as a cold probe.
   const worst = (key) => Math.max(...samples.map((row) => row[key]));
   console.log(
     JSON.stringify({

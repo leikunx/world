@@ -2,10 +2,14 @@ import { expect, test } from "bun:test";
 import { BufferGeometry, PlaneGeometry, Vector3 } from "three";
 import survey from "../../../data/survey/terrain/ground.json" with { type: "json" };
 import { terrainTiles } from "../src/pages/home/grades";
+import { levelScienceSquare } from "../src/pages/home/science-plan";
+import { levelLingyunApron } from "../src/pages/home/lingyun-apron";
+import { levelFurongCourt } from "../src/pages/home/furong-court";
 import { levelGallery } from "../src/pages/home/golf-grade";
 import { levelHaiyunSports } from "../src/pages/home/haiyun-sports-grade";
 import { grid, gridHeights, unpack } from "../src/pages/home/heightmap";
 import { bank } from "../src/pages/home/kindergarten-bank";
+import { lawBank } from "../src/pages/home/law-bank";
 import { tunnelZ } from "../src/pages/home/relief";
 
 test("the decoded centimetres reproduce the entire surveyed grid", () => {
@@ -49,16 +53,21 @@ test("the decoded centimetres reproduce the entire surveyed grid", () => {
   expect(Buffer.from(bytes).equals(Buffer.from(survey.cm, "base64"))).toBe(true);
 });
 
-test("gameplay uses the same grid after leveling each sports field once", () => {
+test("gameplay uses the same grid after leveling the sports fields, entrance squares and Lingyun courtyard once", () => {
   const graded = unpack(survey.cm);
   expect(graded.some((height, k) => gridHeights[k] !== height)).toBe(true);
   levelGallery(graded, grid);
   expect(graded.some((height, k) => gridHeights[k] !== height)).toBe(true);
   levelHaiyunSports(graded, grid);
+  expect(graded.some((height, k) => gridHeights[k] !== height)).toBe(true);
+  levelFurongCourt(graded, grid);
+  levelScienceSquare(graded, grid);
+  expect(graded.some((height, k) => gridHeights[k] !== height)).toBe(true);
+  levelLingyunApron(graded, grid);
   expect(graded.every((height, k) => gridHeights[k] === height)).toBe(true);
 });
 
-test("shared tile indices keep the NE–SW diagonal and isolate both portals and the bank", () => {
+test("shared tile indices keep the NE–SW diagonal and isolate both portals and both cut banks", () => {
   const templates = new Map<string, PlaneGeometry>();
   const buffers = new Set();
   let cells = 0;
@@ -77,7 +86,9 @@ test("shared tile indices keep the NE–SW diagonal and isolate both portals and
       for (let c = 0; c < dx; c++) {
         const px = x + c * grid.step,
           pz = z + r * grid.step;
-        const wall = px >= bank.west && px < bank.east && pz >= bank.north && pz < bank.south;
+        const wall = [bank, lawBank].some(
+          (b) => px >= b.west && px < b.east && pz >= b.north && pz < b.south,
+        );
         const portal =
           (px === -200 || px === 804) && Math.abs(pz + grid.step / 2 - tunnelZ(px)) <= 6;
         if (wall || portal) {
@@ -92,7 +103,7 @@ test("shared tile indices keep the NE–SW diagonal and isolate both portals and
     buffers.add(tile.index);
   }
   expect(cells).toBe(grid.rows * grid.cols);
-  expect(cutTiles).toBe(4);
+  expect(cutTiles).toBe(6);
   expect(buffers.size).toBe(templates.size + cutTiles);
 });
 

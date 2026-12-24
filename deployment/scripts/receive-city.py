@@ -16,7 +16,8 @@ spec = importlib.util.spec_from_file_location("installer", Path(__file__).with_n
 installer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(installer)
 core, require, CLIENT = installer.core, installer.require, installer.CLIENT
-PORTS = {"world-suzhou": 3032, "world-changsha": 3030, "world-xmu-malaysia": 3026}
+PORTS = {"world-suzhou": 3032, "world-changsha": 3030, "world-xmu-malaysia": 3026, "world-xmu-xiangan": 3023,
+         "world-suzhou-nju": 3034}
 ASSET = re.compile(CLIENT + r"assets/[\w-]+-([\w-]{8})\.(?:js|css|glb|bin)(?:\.gz|\.br)?", re.ASCII)
 
 
@@ -26,8 +27,11 @@ class City:
         self.name = name
         self.host = name + ".leikunx.com"
         self.malaysia = name == "world-xmu-malaysia"
-        self.asset = installer.ASSET if self.malaysia else ASSET
+        self.campus = name in ("world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju")
+        self.asset = installer.ASSET if self.campus else ASSET
         self.pages = ("index.html", "whitebox.html", "sandbox.html") if self.malaysia else ("index.html", "white.html")
+        if name in ("world-xmu-xiangan", "world-suzhou-nju"):
+            self.pages = ("index.html",)
         self.required = {
             "release/package.json", "release/version.json", "release/source-code/backend-service/index.ts",
             "deploy/activate-" + name + ".sh", "deploy/reload-city.sh", "deploy/" + self.host,
@@ -36,7 +40,7 @@ class City:
         }
 
     def allowed(self, path):
-        return path in self.required or path == core.MANIFEST or self.asset.fullmatch(path) is not None
+        return path in self.required or path in (core.MANIFEST, core.REUSE) or self.asset.fullmatch(path) is not None
 
     def validate(self, stage, digests, revision, epoch):
         names = digests.keys()
@@ -75,18 +79,31 @@ class City:
             if not path.startswith(CLIENT + "assets/"):
                 continue
             base = re.sub(r"\.(br|gz)$", "", path)
-            if not base.endswith(".webp"):
+            if self.name == "world-suzhou-nju" and base.endswith((".bin", ".glb")):
+                require(base == path, "Unexpected encoding for a compressed part")
+            elif not base.endswith(".webp"):
                 require({base, base + ".br", base + ".gz"} <= names, "Missing encoding: " + base)
             if path.endswith((".bin", ".glb", ".webp")):
                 checksum = digests[path]
-                if self.malaysia:
+                if self.campus:
                     checksum = base64.urlsafe_b64encode(bytes.fromhex(checksum)).decode("ascii")
-                limit = 99_499 if self.malaysia else 96_000
+                limit = 99_499 if self.campus else 96_000
                 require(checksum.startswith(self.asset.fullmatch(path)[1])
                         and (stage / path).stat().st_size <= limit, "Incorrect resource: " + path)
 
     def unpack(self, archive, stage, revision, old=None):
-        return core.unpack(archive, stage, revision, old, accepts=self.allowed, check=self.validate)
+        def accepts(path):
+            if path == core.REUSE:
+                # The installer pins the active link and commit. Also bind the
+                # baseline to this service before restoring any matching bytes.
+                require(old is not None, "Delta needs the current release")
+                core.trusted(old, directory=True)
+                package = old / "package.json"
+                core.trusted(package)
+                require(json.loads(package.read_bytes())["name"] == self.name, "Wrong previous service")
+            return self.allowed(path)
+
+        return core.unpack(archive, stage, revision, old, accepts=accepts, check=self.validate)
 
     def receive(self, path, checksum, revision, expected):
         installer.receive(path, checksum, revision, expected, service=self.name, extract=self.unpack)

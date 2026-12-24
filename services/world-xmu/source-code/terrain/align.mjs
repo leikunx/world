@@ -1,3 +1,6 @@
+import { rows, schools } from "../frontend-web-ux/src/pages/home/public-places.ts";
+import { science, southStair } from "../frontend-web-ux/src/pages/home/science-plan.ts";
+import { entranceSurvey } from "./entrance-survey.mjs";
 // The static Blender viewer preserves the original survey. Bake vertical offsets
 // for the game only, one level per building, in the verified GLB node order.
 import { terrainHeight as original } from "../blender/master-relief.ts";
@@ -36,6 +39,33 @@ for (const [label, source, target] of [
     place(label + " · " + (i + 1), a, b, x, z, yaw - angle);
   });
 }
+const { masterHall, apartmentHall, northGate, northMaster, diningCourts, westGate, westMaster } =
+  plan;
+place(
+  "学生公寓西门",
+  westMaster.x,
+  westMaster.z,
+  westGate.x,
+  westGate.z,
+  westGate.yaw - westMaster.yaw,
+);
+place(
+  "海韵北区门",
+  northMaster.x,
+  northMaster.z,
+  northGate.x,
+  northGate.z,
+  northGate.yaw - northMaster.yaw,
+);
+for (const { name, x, z, sourceX, sourceZ } of diningCourts) place(name, sourceX, sourceZ, x, z, 0);
+place(
+  "学生公寓主入口",
+  masterHall.x,
+  masterHall.z,
+  apartmentHall.x,
+  apartmentHall.z,
+  apartmentHall.yaw - masterHall.yaw,
+);
 function lot(name, x, z) {
   const [dx, dz] = offsets.get(name) ?? [0, 0];
   origins.set(name, original(x - dx, z - dz));
@@ -45,7 +75,11 @@ for (const [id, , poly] of map.buildings) {
   const { x, z } = span(poly);
   lot(manifest.mapping[id], x, z);
 }
-for (const { name, x, z } of gates) lot(name, x, z);
+for (const { name, x, z, id } of gates) {
+  // The master combines the twin stairs and their apron as one lot.
+  if (id === "apartments") lot(name, apartmentHall.x, apartmentHall.z);
+  else lot(name, x, z);
+}
 for (const [label, group] of [
   ["海韵学生住宿", plan.residencePlan],
   ["海韵北区教工住宿", plan.staffPlan],
@@ -64,8 +98,7 @@ for (const [name, x, z] of [
   ["大南校门公交场站", -757, -542],
   ["南普陀寺", -853, -703],
   ["演武场看台", -974.7, -92.8],
-  ["学生公寓第一餐厅", 803, -330],
-  ["学生公寓第二餐厅", 1154, -342],
+  ...diningCourts.map(({ name, x, z }) => [name, x, z]),
   ["海韵图书馆", branch.x, branch.z],
   ["海滨餐厅", 156.8, 228.5],
   ["勤业餐厅", -461, -409],
@@ -107,7 +140,71 @@ let dananFittings = 0;
 const coastalLots = new Map(
   plan.coastalHousing.map((_, i) => ["海滨东区教工住宅 · " + (i + 1), 0]),
 );
+const doorway = entranceSurvey(groups, origins);
+const shops = new Map(
+  rows.map((r) => ["OSM " + r.lot, map.buildings.find(([id]) => id === r.lot)[1]]),
+);
+const teaching = new Set(schools.map((s) => "OSM " + s.lot));
 function offset(name, x, z, localHeight) {
+  // Five street bays in the Haiyun classroom block. Keep the turret,
+  // rear and side elevations, roof, and the window rows above the cut.
+  if (name === "海韵教学实验楼 · 5") {
+    const [a, b, yaw] = plan.academics[4];
+    const u = (x - a) * Math.cos(yaw) - (z - b) * Math.sin(yaw);
+    const v = (x - a) * Math.sin(yaw) + (z - b) * Math.cos(yaw);
+    if (Math.hypot(u, v) < 0.01 && Math.abs(localHeight - 11.5) < 0.01) return null;
+    if (v > 19 && u > -19.1 && u < 12.7 && localHeight < 11) return null;
+  }
+  // The teaching wing opens two floors. Remove the exported continuous
+  // footprint, through-height pilasters and two rows of windows and trim.
+  if (teaching.has(name) && localHeight - origins.get(name) < 8.06) return null;
+  // Remove the continuous shell, ground-floor kit and full-height mouldings
+  // only on the shop buildings. The upper windows and roof retain their
+  // exact original instance positions. The game supplies the cut walls.
+  const shop = shops.get(name);
+  if (shop !== undefined) {
+    const h = localHeight - origins.get(name);
+    if (h < 4.13 || Math.abs(h - 0.49 * shop) < 0.01 || Math.abs(h - 0.497 * shop) < 0.01)
+      return null;
+  }
+  const fitted = doorway(name, x, z, localHeight);
+  if (fitted !== undefined) return fitted;
+  if (name === "明培体育馆") {
+    const v = (x + 1140) * Math.sin(-0.42) + (z + 234) * Math.cos(-0.42);
+    if (Math.abs(v - 18.1) < 0.01 && Math.abs(localHeight - origins.get(name) - 4.82) < 0.01)
+      return null;
+  }
+  if (name === "海韵园塔楼与门廊") {
+    const { x: ox, z: oz, yaw } = plan.teachingGate;
+    const u = (x - ox) * Math.cos(yaw) - (z - oz) * Math.sin(yaw);
+    const v = (x - ox) * Math.sin(yaw) + (z - oz) * Math.cos(yaw);
+    if (v < -15.35 && v > -20.31 && Math.abs(Math.abs(u + 0.6) - 5.63) < 1.82) return null;
+  }
+  // Only the game replaces these fixed instances. Preserve the master,
+  // lower walls, side wings and glazing in the aligned scene.
+  if (name === "OSM 154987231") {
+    const v = (x - science.x) * Math.sin(science.yaw) + (z - science.z) * Math.cos(science.yaw);
+    // The original step block, columns and first canopy project through
+    // the new landing. Its gable also extends to the nose of the portico.
+    // Replace the high truss, roof fittings and both curved skins (whose
+    // pivots are at the lot origin). Keep the lower hall and side wings.
+    const h = localHeight - origins.get(name);
+    if (h > 15.1 || (h <= 0 && Math.abs(v) < 0.01)) {
+      oldGable++;
+      return null;
+    }
+    if (v > 47 && h < 15) return null;
+  }
+  if (name === "OSM 560033614") {
+    const u = (x + 270.1) * Math.cos(0.346) - (z + 145.3) * Math.sin(0.346);
+    const v = (x + 270.1) * Math.sin(0.346) + (z + 145.3) * Math.cos(0.346);
+    // Solid hall, closed entrance and the old single flight in the court.
+    if (Math.hypot(u - 1.9, v + 9.92) < 0.01 || v > 34.95) return null;
+    if (u > -10.13 && u < 4 && v > 11.12 && localHeight - origins.get(name) < 12) return null;
+  }
+  // Lower the continuous envelope into the footing below the new dining
+  // room. The upper shell and east doors now use the two-storey room plan.
+  if (name === "OSM 154987224" && localHeight === 0) return levels.get(name) - 11.88;
   // The old eight blocks straddled the actual alleys. The game now
   // generates individual numbered shells on the grade, including roofs.
   if (coastalLots.has(name)) {
@@ -170,7 +267,14 @@ function offset(name, x, z, localHeight) {
   // at head height. Repaint these footprints directly on the grade.
   if (name === "海韵园") return null;
   if (name === "海韵园塔楼与门廊" && Math.hypot(x - 845.921, z - 427.951) < 0.05) return null;
-  if (name === "学生公寓主入口" && Math.hypot(x - 1103.689, z + 131.178) < 0.05) return null;
+  if (
+    name === "学生公寓主入口" &&
+    Math.hypot(
+      x - apartmentHall.x - 10 * Math.sin(apartmentHall.yaw),
+      z - apartmentHall.z - 10 * Math.cos(apartmentHall.yaw),
+    ) < 0.05
+  )
+    return null;
   if (name === "厦门软件园一期 · 西侧入口") return null;
   if (name === "艺术学院 · 1486350758" && x > 526 && z > 433) return null;
   if (name === "大南校门公交场站" && x < -880) return terrainHeight(-915, -582.44);
@@ -185,11 +289,57 @@ function offset(name, x, z, localHeight) {
   return terrainHeight(x, z) - original(x, z);
 }
 // Sparse horizontal runs in original (pre-compaction) GLB instance order.
+// In the master the peak faces the shop on the east. Rotate the main
+// auditorium so the ridge, columns and glass follow the photographed west
+// stair. Keep the lower wing (including its rounded end) on Furong Road.
+const centre = [science.x + southStair.x, science.z + southStair.z, -1, 0];
+let southWing = 0,
+  oldGable = 0;
+function placement(name, x, z) {
+  if (name !== "OSM 154987231") return transforms.get(name);
+  const u =
+    (x - southStair.x) * Math.sin(southStair.yaw) + (z - southStair.z) * Math.cos(southStair.yaw);
+  if (u <= 25.8) return centre;
+  southWing++;
+}
 const placements = {};
+const housing = {};
+// The sandbox uses the historical ground elevations, so it cannot blindly
+// replay all the omissions in the walk. Only cut lots rebuilt in both views.
+const redrawn = {};
+const newWings = new Map(
+  plan.residencePlan.flatMap((_, i) =>
+    plan.isHaiyun2015(plan.apartmentNumbers[i]) ? [["海韵学生住宿 · " + (i + 1), 0]] : [],
+  ),
+);
+// East 25 has three aligned stair cores under one roof, previously split
+// across two independent footprint surveys. Keep the master GLB unchanged.
+newWings.set("海滨周边住宅 · E01", 0);
+newWings.set("海韵周边 · W01", 0);
+const seats = {};
+const housingLots = new Set(
+  [...transforms.keys()].filter(
+    (name) =>
+      name === "学生公寓主入口" ||
+      name === "海韵北区门" ||
+      name === "学生公寓西门" ||
+      diningCourts.some((hall) => hall.name === name) ||
+      name.startsWith("海韵学生住宿 · ") ||
+      name.startsWith("海韵北区教工住宿 · "),
+  ),
+);
 const shifts = groups.map((group, index) => {
   const runs = [];
+  let previous;
   for (const [j, [name, [x, y, z]]] of group.entries()) {
-    const transform = transforms.get(name);
+    const redraw = newWings.has(name);
+    if (redraw) {
+      newWings.set(name, newWings.get(name) + 1);
+      const cuts = (redrawn[index] ??= []);
+      if (cuts.length && cuts.at(-2) + cuts.at(-1) === j) cuts[cuts.length - 1]++;
+      else cuts.push(j, 1);
+    }
+    const transform = redraw ? undefined : placement(name, x, z);
     let u = x,
       v = z;
     if (transform) {
@@ -197,10 +347,18 @@ const shifts = groups.map((group, index) => {
       const [dx, dz, cos, sin] = transform;
       u = x * cos + z * sin + dx;
       v = z * cos - x * sin + dz;
-      if (j > 0 && group[j - 1][0] === name) steps[steps.length - 5]++;
-      else steps.push(j, 1, ...transform);
+      if (previous === transform) steps[steps.length - 5]++;
+      else {
+        if (housingLots.has(name)) {
+          (housing[index] ??= []).push(steps.length);
+          const origin = origins.get(name);
+          if (origin) (seats[index] ??= {})[steps.length] = -origin;
+        }
+        steps.push(j, 1, ...transform);
+      }
     }
-    const dy = offset(name, u, v, y);
+    previous = transform;
+    const dy = redraw ? null : offset(name, u, v, y);
     if (dy !== null && !Number.isFinite(dy)) throw Error(name);
     const mm = dy === null ? null : Math.round(dy * 1000);
     if (runs.length && runs.at(-1) === mm) runs[runs.length - 2]++;
@@ -208,6 +366,8 @@ const shifts = groups.map((group, index) => {
   }
   return runs;
 });
+if (oldGable !== 516) throw Error("Unexpected science roof group " + oldGable);
+if (southWing !== 97) throw Error("Unexpected science and art centre annex");
 for (const [name, roof] of roofLots)
   if (roof.count !== 13) throw Error("Unexpected roof detail " + name);
 for (const [name, removed] of coastalLots)
@@ -217,6 +377,9 @@ if (dananFittings + 1 !== manifest.entries["OSM 560033648"].parts)
   throw Error("Unexpected Danan kindergarten shell or fittings");
 if (hallInstances + 13 !== manifest.entries["OSM 152570634"].parts)
   throw Error("Unexpected Fengyu Hall shell or fittings");
+for (const [name, removed] of newWings)
+  if (!removed || removed !== manifest.entries[name].parts)
+    throw Error("Incomplete housing replacement " + name);
 console.log("Terrain aprons", aprons);
 const count = groups.reduce((n, b) => n + b.length, 0);
 if (shifts.length !== manifest.drawGroups || count !== manifest.instances)
@@ -230,6 +393,7 @@ const bases = await foundations(
 );
 await Bun.write(
   resolve(import.meta.dir, "../../data/survey/terrain/buildings.json"),
-  JSON.stringify({ glb: manifest.glbSHA256, shifts, placements, bases }) + "\n",
+  JSON.stringify({ glb: manifest.glbSHA256, shifts, placements, bases, housing, seats, redrawn }) +
+    "\n",
 );
 console.log("Registered", count, shifts.length, shifts.flat().length / 2);

@@ -4,8 +4,8 @@ import { map } from "../src/pages/home/geography";
 const ways = [127162568, 479151596, 479151597, 479151598];
 const streets = ways.map((id) => {
   const [, width, , road] = map.roads.find(([source]) => source === id)!;
-  // Begin at the fork inside the north gate. The gate piers belong
-  // to the southern approach, outside the residential streets.
+  // Begin at the fork inside the apartment precinct. The streets
+  // through these courts continue up to the northern sports grounds.
   const start = id === 127162568 ? road.findIndex(([x, z]) => x === 1161.2 && z === -425.8) : 0;
   if (start < 0 || start + 1 >= road.length) throw Error("Missing residential junction");
   return { id, width, points: road.slice(start) };
@@ -23,7 +23,7 @@ for (const mobile of [false, true]) {
           }
         : {},
     );
-    test("north residences leave the bends and both travel lanes clear", async ({ page }) => {
+    test("student residences leave the bends and both travel lanes clear", async ({ page }) => {
       await page.goto("/?place=" + encodeURIComponent("海韵北区教工住宅") + "&angle=5");
       await expect(page.locator("#caption")).toContainText("5 / 5");
       await expect(

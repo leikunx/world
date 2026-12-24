@@ -1,3 +1,4 @@
+import type { Floor, Support, WalkSurfaces } from "./walk-surfaces";
 import { DriveMotion } from "./drive-motion";
 import { plazaBikeYaw, savedPlazaView } from "./chen-plaza";
 import type { Crowd } from "./crowd";
@@ -21,6 +22,7 @@ import {
   elevation,
   wasInletSpur,
   changedBeach,
+  distanceToSegment,
   edgeDistance,
   furong,
   furongIslands,
@@ -38,7 +40,17 @@ import { stops, bounds } from "../../../../backend-service/landmarks";
 import { flightCeiling, type SaveData } from "../../../../backend-service/save";
 export { stops };
 export type Point = { x: number; z: number };
-export type Obstacle = Point & { w: number; d: number; height: number; outline?: Outline };
+export type WalkTarget = Point & { name: string; entrance?: Point; pitch?: number };
+export type Obstacle = Point & {
+  w: number;
+  d: number;
+  height: number;
+  outline?: Outline;
+  newFootprint?: boolean;
+  wall?: boolean;
+  // One top in world metres on both sides of a vertical terrain cut.
+  wallTop?: number;
+};
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 export const stampRadius = (id: number) =>
   id === 0 ? 10 : id === 4 || id === 5 ? 45 : id === 1 ? 14 : 21;
@@ -69,6 +81,23 @@ export class Game {
   // Passenger journeys use the coach deck even above elevated roads.
   // Only the last safe walking or driving position is saved during a ride.
   passengerY?: number;
+  walks?: WalkSurfaces;
+  private storey: Floor = 0;
+  get footSupport() {
+    if (
+      !this.walks ||
+      this.passengerY !== undefined ||
+      this.flying ||
+      this.onRoof ||
+      this.boating ||
+      this.driving ||
+      this.biking ||
+      this.onBridge ||
+      this.underground
+    )
+      return;
+    return this.walks.sample(this.player.x, this.player.z, this.storey);
+  }
   player = { ...spawn.player };
   car = { ...spawn.car };
   driving = false;
@@ -81,6 +110,7 @@ export class Game {
     if (this.boating) return "靠岸后可骑摩托";
     if (this.falling) return "请先重新腾云";
     if (this.onRoof) return "屋顶只能步行或腾云";
+    if (this.footSupport) return "请走到室外平地再骑车";
     if (this.onBridge) return this.bridgeName + "请步行通过";
     if (!this.biking && !this.flying) {
       const { x, z, yaw } = this.player;
@@ -144,13 +174,19 @@ export class Game {
   }
   private takeoff = { ...spawn.player };
   firstPerson = false;
+  // Indoor eye level is a local camera preference. Never turn it into
+  // a vehicle or flight flag in version-1 saves.
+  roomView = false;
   hoodView = false;
   changeView() {
     if (this.driving) {
       this.hoodView = !this.hoodView;
       this.recenter();
     } else if (this.flying || this.biking || this.boating) this.firstPerson = !this.firstPerson;
+    else if (this.footSupport?.floor) this.roomView = !this.roomView;
   }
+  // Temporary camera clearance, never part of the saved control mode.
+  closeCamera = false;
   roofHeight?: (x: number, z: number) => number;
   // Only the roof flag is serialized. The surface is re-sampled from the
   // current building mesh both during a saved glide and after touchdown.
@@ -164,6 +200,14 @@ export class Game {
   }
   get flying() {
     return this.flightY !== undefined;
+  }
+  get inMotion() {
+    return (
+      this.speed !== 0 ||
+      this.falling ||
+      this.canopy > 0 ||
+      (this.flying && (this.launchSpeed !== undefined || this.launchTarget > this.height))
+    );
   }
   speed = 0;
   stride = 0;
@@ -184,6 +228,7 @@ export class Game {
   visited = new Set<number>();
   // Append static footprints or replace the array when swapping districts.
   obstacles: Obstacle[] = [];
+  walls: Outline[] = [];
   // Local area names and map shading are independent of the numbered
   // landmarks. Adding a site must not renumber a player's discoveries.
   areas: {
@@ -281,7 +326,8 @@ export class Game {
       const deck = this.footbridge?.deck(x, z);
       if (deck) return deck.y;
     }
-    return this.underground ? tunnelFloor : (this.kerbHeight?.(x, z) ?? groundLevel(x, z));
+    if (this.underground) return tunnelFloor;
+    return this.footSupport?.y ?? this.kerbHeight?.(x, z) ?? groundLevel(x, z);
   }
   get canEnter() {
     if (
@@ -290,6 +336,7 @@ export class Game {
       this.boating ||
       this.underground ||
       this.biking ||
+      this.footSupport ||
       this.onBridge
     )
       return false;
@@ -302,6 +349,11 @@ export class Game {
     let nearest = edgeDistance(furong, x, z);
     for (const island of furongIslands) nearest = Math.min(nearest, edgeDistance(island, x, z));
     return nearest;
+  }
+  areaAt(x: number, z: number) {
+    return this.areas.find(
+      (area) => inside(area.outline, x, z) && !area.holes?.some((ring) => inside(ring, x, z)),
+    );
   }
   nearest(unvisited = false) {
     let best = Infinity,
@@ -324,6 +376,14 @@ export class Game {
     if (this.busAt?.(x, z, r, height)) return true;
     if (height === 0) {
       if (this.footbridge?.obstructs(x, z, r)) return true;
+      if (this.walks?.nearby(x, z)) {
+        const deck = this.walks.sample(x, z);
+        if ((this.driving || this.biking) && deck) return true;
+        if (this.driving || this.biking) {
+          const y = groundLevel(x, z);
+          if (this.walks.blocked(x, z, y + 0.04, y + 1.8, r)) return true;
+        }
+      }
       if (this.driving && onEntranceSteps(x, z, r)) return true;
       if (mooringBlocked(x, z, r) || (this.driving && dockHeight(x, z) !== undefined)) return true;
       if (
@@ -346,7 +406,13 @@ export class Game {
   }
   private hitsObstacle(x: number, z: number, r: number, height: number, allowWater = false) {
     return nearbyObstacles(this.obstacles, x, z, r).some((b) => {
-      if (b.height <= height || Math.abs(x - b.x) > b.w / 2 + r || Math.abs(z - b.z) > b.d / 2 + r)
+      if (
+        Math.abs(x - b.x) > b.w / 2 + r ||
+        Math.abs(z - b.z) > b.d / 2 + r ||
+        (b.wallTop === undefined
+          ? b.height <= height
+          : height > 0 && b.wallTop <= terrainHeight(x, z) + height)
+      )
         return false;
       // Only the two lake polygons created by ground() are traversable.
       if (b.outline === reservoir && dockHeight(x, z) !== undefined) return false;
@@ -389,7 +455,9 @@ export class Game {
 
   // Test the same patch of ground used by footsteps and bike wheels.
   clearFootstep(x: number, z: number) {
-    return !this.blocked(x, z, this.player.yaw);
+    return (
+      !this.blocked(x, z, this.player.yaw) && (!this.walks || this.walkingLevel(x, z) !== undefined)
+    );
   }
 
   private exitPoint({ x, z }: Point, yaw: number, steppingOut = false) {
@@ -539,6 +607,11 @@ export class Game {
     if (waterHeight(x, z) !== undefined) return false;
     if (surfaceOnly && inPassage(x, z, 1.1) && Math.abs(x - 187) >= 8) return false;
     if (this.blocked(x, z, yaw, true)) return false;
+    if (this.walks?.nearby(x, z)) {
+      const floor = this.walks.sample(x, z);
+      const y = floor?.y ?? groundLevel(x, z);
+      if (this.walks.blocked(x, z, y + 0.04, y + 1.78, 0.34)) return false;
+    }
     // A path under a cornice or viaduct may be walkable but unsafe for vertical descent.
     if (
       fromAir &&
@@ -602,6 +675,8 @@ export class Game {
     return true;
   }
   private cancelFlight(pack = false) {
+    this.roomView = false;
+    this.storey = 0;
     this.flightY = this.roofY = this.bridge = undefined;
     this.resumeWing = false;
     this.glideRight = this.glideForward = this.flightTilt = 0;
@@ -615,6 +690,11 @@ export class Game {
   toggleFlight() {
     if (this.driving) return "请先下车再腾云";
     if (this.underground) return "请走出隧道再腾云";
+    if (this.footSupport?.floor) {
+      const { x, z } = this.player;
+      const dining = this.areas.some((a) => a.name.endsWith("餐厅") && inside(a.outline, x, z));
+      return dining ? "请先离开楼梯或餐厅再腾云" : "请走到室外平地再腾云";
+    }
     if (!this.flying) {
       const { x, z } = this.player;
       const stair = this.footbridge?.deck(x, z, 1.67);
@@ -926,18 +1006,21 @@ export class Game {
       groundLevel(x, z) - land,
       this.touchesCar(x, z) ? 1.6 : 0,
     );
+    let wall = 0;
     for (const b of nearbyObstacles(this.obstacles, x, z, 0.86)) {
       if (
-        b.height <= top ||
+        (b.wallTop === undefined && b.height <= top) ||
         Math.abs(x - b.x) > b.w / 2 + 0.86 ||
         Math.abs(z - b.z) > b.d / 2 + 0.86
       )
         continue;
       if (b.outline && !inside(b.outline, x, z) && edgeDistance(b.outline, x, z) >= 0.86) continue;
       if (b.outline && onIsland(b.outline, x, z, 0.86)) continue;
-      top = b.height;
+      if (b.wallTop !== undefined) wall = Math.max(wall, b.wallTop + 1.8);
+      else top = b.height;
     }
     return Math.max(
+      wall,
       land + top + (top > 4 ? 4.5 : 1.8),
       (this.roofHeight?.(x, z) ?? 0) + 1.4,
       underBridge(x, z) || this.bridges?.blocked(x, z, -Infinity) ? 18 : 0,
@@ -1166,6 +1249,7 @@ export class Game {
       takeoff: this.takeoff,
       firstPerson: this.firstPerson,
       hoodView: this.hoodView,
+      storey: this.storey,
       roofY: this.roofY,
       stride: this.stride,
       wheel: this.wheel,
@@ -1202,6 +1286,7 @@ export class Game {
       ...(this.hoodView && this.driving ? { hoodView: true as const } : {}),
       ...(this.boating ? { boating: true } : {}),
       ...(this.roofY !== undefined ? { rooftop: true } : {}),
+      ...(this.storey === 2 || this.storey === 3 ? { walkLevel: this.storey } : {}),
       ...(this.bridge ? { bridgeId: this.bridge.id } : {}),
       ...(this.falling ? { fallSpeed: this.fallSpeed, canopyProgress: this.inflation } : {}),
       ...(this.flightY !== undefined && target > this.flightY && !this.falling
@@ -1222,14 +1307,30 @@ export class Game {
       visited: [...this.visited],
     };
   }
-  // Only move blocked dry-land saves in a lot whose footprint has changed.
-  // Other invalid positions keep the existing validation and recovery rules.
+  // Only recover saves inside new walls and relocated buildings. A car
+  // can touch a wall at either end while its centre is still clear.
+  private newFootprintAt(x: number, z: number, radius: number) {
+    return nearbyObstacles(this.obstacles, x, z, radius).some(
+      (b) =>
+        b.newFootprint &&
+        (b.outline
+          ? inside(b.outline, x, z) || edgeDistance(b.outline, x, z) < radius
+          : Math.abs(b.x - x) <= b.w / 2 + radius && Math.abs(b.z - z) <= b.d / 2 + radius),
+    );
+  }
   private rebuilt({ x, z }: Point) {
     return (
       this.areas.some(
         (a) => a.rebuilt && inside(a.outline, x, z) && !a.holes?.some((h) => inside(h, x, z)),
       ) && waterHeight(x, z) === undefined
     );
+  }
+  // Interior barriers are storey-specific and excluded from solid().
+  // A legacy save on the old apron can now intersect a column or handrail.
+  private inNewBarrier({ x, z }: Point) {
+    if (!this.walks?.nearby(x, z)) return false;
+    const y = this.walks.sample(x, z)?.y ?? groundLevel(x, z);
+    return this.walks.blocked(x, z, y + 0.04, y + 1.78, 0.34);
   }
   restore(saved: SaveData) {
     this.reset();
@@ -1251,7 +1352,13 @@ export class Game {
       });
       const avoid = saved.driving || saved.flightY !== undefined ? undefined : saved.player;
       const parked =
-        ((flooded && clear) || this.rebuilt(saved.car)) &&
+        ((flooded && clear) ||
+          this.rebuilt(saved.car) ||
+          [-1.18, 0, 1.18].some(
+            (d) =>
+              this.newFootprintAt(x + d * Math.sin(yaw), z - d * Math.cos(yaw), 1.05) ||
+              this.walks?.sample(x + d * Math.sin(yaw), z - d * Math.cos(yaw)),
+          )) &&
         this.landing(saved.car, yaw, true, false, avoid);
       if (!parked) {
         this.reset();
@@ -1306,11 +1413,29 @@ export class Game {
       saved.flightY === undefined &&
       (mooringBlocked(saved.player.x, saved.player.z, 0.34) ||
         (!saved.boating &&
-          this.rebuilt(saved.player) &&
-          this.solid(saved.player.x, saved.player.z, 0.34)))
+          (this.rebuilt(saved.player) ||
+            this.newFootprintAt(saved.player.x, saved.player.z, 0.34)) &&
+          (this.solid(saved.player.x, saved.player.z, 0.34) ||
+            (!saved.walkLevel && this.inNewBarrier(saved.player)))))
     ) {
       const player = this.landing(saved.player, saved.player.yaw, true);
       if (player) saved = { ...saved, player, boating: false, biking: false, firstPerson: false };
+    }
+    if (!saved.driving && saved.flightY === undefined && !saved.boating) {
+      const { x, z } = saved.player;
+      const support = this.walks?.sample(x, z, saved.walkLevel);
+      // A floor hint never supplies height or opens a wall. Re-query the
+      // current mesh schedule, including the interior stair landings.
+      if (
+        (saved.walkLevel && !support) ||
+        (support && this.walks!.blocked(x, z, support.y + 0.04, support.y + 1.78, 0.34))
+      ) {
+        this.reset();
+        return;
+      }
+      // Older saves can have a motorcycle on a formerly flat doorstep.
+      if (support && saved.biking) saved = { ...saved, biking: false, firstPerson: false };
+      this.storey = support?.floor ?? 0;
     }
     const insideTunnel = inPassage(saved.player.x, saved.player.z) && !saved.onOverpass;
     const onFootbridge =
@@ -1532,6 +1657,14 @@ export class Game {
       }
     } else {
       const strength = Math.min(1, Math.hypot(lateral, forward));
+      // Leave room to stop in a doorway or turn into a narrow aisle.
+      // Existing stairs already get a grade-dependent speed below.
+      const support = strength && this.footSupport;
+      const room =
+        support &&
+        support.floor &&
+        !support.deck.count &&
+        this.walks?.roomAt(actor.x, actor.z, support.y);
       const limit = this.boating
         ? sprint
           ? 15
@@ -1540,7 +1673,11 @@ export class Game {
           ? sprint
             ? 39
             : 16
-          : footSpeed(sprint);
+          : room && !room.openAir
+            ? sprint
+              ? 4.35
+              : 2.15
+            : footSpeed(sprint);
       if (strength > 0) {
         heading = this.view + Math.atan2(lateral, forward);
         actor.yaw += angleDiff(heading, actor.yaw) * (1 - Math.exp(-dt * 17));
@@ -1570,6 +1707,11 @@ export class Game {
     const span = this.bridge?.span;
     if (span) return span.grade * (span.ux * Math.sin(heading) - span.uz * Math.cos(heading));
     if (this.onFootbridge) return this.footbridge!.grade(x, z, heading);
+    const deck = this.footSupport?.deck;
+    if (deck)
+      return deck.count
+        ? ((deck.c * Math.cos(heading) - deck.s * Math.sin(heading)) * deck.rise) / deck.run
+        : 0;
     if (dockHeight(x, z) !== undefined) return 0;
     return slopeAlong(x, z, heading);
   }
@@ -1647,6 +1789,100 @@ export class Game {
     p.x += lo * u;
     p.z += lo * v;
     this.speed = 0;
+  }
+  // Shared by a real substep and the optional walking guide. An absent
+  // support is open ground. Null means an impassable wall or drop.
+  stepSupport(x: number, z: number, before: Support | undefined, y: number, r: number) {
+    const walks = this.walks!;
+    const after = walks.sample(x, z, before?.floor, y) ?? walks.sample(x, z);
+    // A slab may continue under an enclosed first flight. Check the support
+    // that the next frame and a restored save will actually select there.
+    const actual = after && walks.sample(x, z, after.floor);
+    const next = actual?.y ?? this.kerbHeight?.(x, z) ?? groundLevel(x, z);
+    if ((before || after) && Math.abs(y - next) > 0.245) return null;
+    if (walks.blocked(x, z, next + 0.04, next + 1.78, r)) return null;
+    return actual;
+  }
+  private walkingLevel(x: number, z: number): Floor | undefined {
+    const before = this.footSupport;
+    const after = this.stepSupport(x, z, before, before?.y ?? this.height, 0.34);
+    if (after !== null) return after?.floor ?? 0;
+  }
+  // Only after a blocked step, project the requested motion onto the
+  // nearest face of a wall. Resolving X and Z separately can send someone
+  // holding straight ahead sideways along a slanted railing.
+  private wallSlide(dx: number, dz: number) {
+    const { x, z } = this.player;
+    const u = x + dx,
+      v = z + dz;
+    let best = Infinity;
+    let target: Point | undefined;
+    for (const b of nearbyObstacles(this.obstacles, u, v, 0.34)) {
+      if (
+        !b.wall ||
+        !b.outline ||
+        Math.abs(u - b.x) > b.w / 2 + 0.34 ||
+        Math.abs(v - b.z) > b.d / 2 + 0.34
+      )
+        continue;
+      if (!inside(b.outline, u, v) && edgeDistance(b.outline, u, v) >= 0.34) continue;
+      let a = b.outline.at(-1)!;
+      for (const end of b.outline) {
+        const d = distanceToSegment(x, z, a, end);
+        if (d < best) {
+          const ax = end[0] - a[0],
+            az = end[1] - a[1];
+          const projection = dx * ax + dz * az;
+          const lengthSq = ax * ax + az * az || 1;
+          // Survey vertices are rounded to centimetres. Don't animate
+          // a sprint against the wall from a sub-degree rounding error.
+          const t =
+            projection * projection < 1e-6 * (dx * dx + dz * dz) * lengthSq
+              ? 0
+              : projection / lengthSq;
+          best = d;
+          target = { x: x + ax * t, z: z + az * t };
+        }
+        a = end;
+      }
+    }
+    return target;
+  }
+  private walkStep(dx: number, dz: number) {
+    const p = this.player;
+    const tryMove = (x: number, z: number) => {
+      if (this.blocked(x, z, p.yaw)) return false;
+      const floor = this.walkingLevel(x, z);
+      if (floor === undefined) return false;
+      p.x = x;
+      p.z = z;
+      this.storey = floor;
+      return true;
+    };
+    // A slow frame must not skip a narrow tread, rail or threshold.
+    const n = Math.ceil(Math.hypot(dx, dz) / 0.12);
+    dx /= n;
+    dz /= n;
+    for (let i = 0; i < n; i++) {
+      if (tryMove(p.x + dx, p.z + dz)) continue;
+      const wall = this.wallSlide(dx, dz);
+      if (wall) {
+        if (tryMove(wall.x, wall.z)) continue;
+        this.speed = 0;
+        break;
+      }
+      // Slide along the actual stair or room. World axes can pull a
+      // head-on walker sideways along a rotated railing or glass door.
+      const deck = this.footSupport?.deck;
+      const c = deck?.c ?? 1,
+        s = deck?.s ?? 0;
+      const u = dx * c - dz * s,
+        v = dx * s + dz * c;
+      if (Math.abs(u) > 1e-8 && tryMove(p.x + u * c, p.z - u * s)) continue;
+      if (Math.abs(v) > 1e-8 && tryMove(p.x + v * s, p.z + v * c)) continue;
+      this.speed = 0;
+      break;
+    }
   }
   private travel(dt: number, heading: number, requested: number) {
     const actor = this.subject;
@@ -1730,7 +1966,17 @@ export class Game {
       }
     }
     if (this.biking && step > 0) this.moveBike(heading, step, requested);
-    else if (!this.blocked(actor.x + dx, actor.z + dz, actor.yaw)) {
+    else if (
+      step &&
+      !below &&
+      !this.driving &&
+      !this.biking &&
+      !this.boating &&
+      this.walks &&
+      (this.walks.nearby(oldX, oldZ) || this.walks.nearby(oldX + dx, oldZ + dz))
+    ) {
+      this.walkStep(dx, dz);
+    } else if (!this.blocked(actor.x + dx, actor.z + dz, actor.yaw)) {
       actor.x += dx;
       actor.z += dz;
     } else if (this.driving) this.speed = 0;
@@ -1759,8 +2005,16 @@ export class Game {
         actor.x += s * out;
         actor.z -= c * out;
       }
-    } else if (!this.blocked(actor.x + dx, actor.z, actor.yaw)) actor.x += dx;
-    else if (!this.blocked(actor.x, actor.z + dz, actor.yaw)) actor.z += dz;
+    } else {
+      const wall = this.wallSlide(dx, dz);
+      if (wall) {
+        if (!this.blocked(wall.x, wall.z, actor.yaw)) {
+          actor.x = wall.x;
+          actor.z = wall.z;
+        }
+      } else if (!this.blocked(actor.x + dx, actor.z, actor.yaw)) actor.x += dx;
+      else if (!this.blocked(actor.x, actor.z + dz, actor.yaw)) actor.z += dz;
+    }
     // A held stick can still steer out of a stop. Don't store throttle
     // against a wall, or slow a genuine slide along it on every substep.
     if (step > 0 && Math.hypot(actor.x - oldX, actor.z - oldZ) < step * 1e-6) this.speed = 0;

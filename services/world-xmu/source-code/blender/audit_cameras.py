@@ -11,6 +11,7 @@ No .blend file is saved. Only completed JSON reports replace previous runs.
 import hashlib
 import json
 import math
+import os
 import runpy
 import struct
 import sys
@@ -22,7 +23,7 @@ import numpy as np
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[2]
-SKILL = ROOT / ".agents/skills/city-sandbox-astra/scripts"
+SKILL = ROOT / "../../.agents/skills/city-sandbox-astra/scripts"
 REPORTS = ROOT / "artifacts/rebuild/astra"
 WEB = ROOT / "source-code/frontend-web-ux"
 SOURCE = ROOT / "real-world/sources.json"
@@ -45,7 +46,7 @@ def save(path, report):
 
 def sources(*files):
     return {
-        str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
+        Path(os.path.relpath(p, ROOT)).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
         for p in files
     }
 

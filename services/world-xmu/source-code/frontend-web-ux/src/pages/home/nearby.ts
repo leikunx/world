@@ -1,3 +1,4 @@
+import { gableWings } from "./east-plan";
 import { furongHouses } from "./furong-plan";
 import { chenCenter } from "./chen-plaza";
 import type { Camera, PerspectiveCamera, Scene } from "three";
@@ -64,7 +65,13 @@ export function landmarkVisits(scene: Scene, canvas: HTMLCanvasElement, camera: 
   const pending = new Set([
     { name: "library-letters", centers: [[library.x, library.z]], range: 82, radius: 12 },
     { name: "jiannan-letters", centers: [[hall.x, hall.z]], range: 135, radius: 35 },
-    { name: "haiyun-gables", centers: [[944, -318]], range: 235, radius: 150 },
+    {
+      name: "haiyun-gables",
+      centers: gableWings.map(([x, z]) => [x, z] as const),
+      range: 128,
+      radius: 34,
+      height: 20,
+    },
     { name: "jiannan-eaves", centers: [[hall.x, hall.z]], range: 144, radius: 30, height: 25 },
     { name: "qunxian-carvings", centers: [[-977, -250]], range: 110, radius: 15 },
     { name: "songen-bays", centers: [[-757, -337]], range: 164, radius: 38, height: 43 },

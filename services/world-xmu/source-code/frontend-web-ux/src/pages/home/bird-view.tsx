@@ -6,12 +6,19 @@ import { eastKey, eastOutline, eastNotice } from "./east-slope";
 import { museumVisit } from "./museum-tour";
 import { mobileOverview } from "./mobile-overview";
 import { birdCamera } from "./bird-camera";
-import { distance, type Game, type Point } from "./game";
+import { distance, type Game, type Point, type WalkTarget } from "./game";
 import { sunVector } from "./light-study";
 import { terrainHeight } from "./relief";
 import "./bird-view.css";
 
 const el = (id: string) => document.getElementById(id)!;
+// Both the building and the dining POI lead to the same public door.
+const approaches: Record<string, [string, string]> = {
+  科学艺术中心: ["西广场大阶", "从映雪楼一侧的西广场上宽阶，左手是芙蓉湖。到顶后可横穿门廊。"],
+  科艺中心侧梯: ["芙蓉路南梯", "从芙蓉路直上二楼门廊。去西广场大阶，请搜「科艺中心西梯」。"],
+  芙蓉餐厅: ["一至三楼", "从中庭左侧上二楼，在平台向右折返上三楼，再右转进入连廊。"],
+  南光餐厅: ["一至二楼", "从东门直走上楼，在半层平台向右折返到二楼。"],
+};
 function Explorer() {
   return (
     <section id="bird" hidden aria-label="思明校区鸟瞰">
@@ -138,7 +145,7 @@ export function birdView(
   game: Game,
   sunlight: (sun: DirectionalLight, extent: number) => void,
   close: () => void,
-  follow: (point: Point & { name: string }, walked: boolean) => void,
+  follow: (point: WalkTarget, walked: boolean) => void,
   requestStations: () => void,
   prepareArrival: PrepareArrival,
 ) {
@@ -174,10 +181,16 @@ export function birdView(
     choose(closest);
   });
   const scratch = new Vector3();
-  function project(p: Place) {
-    const h = terrainHeight(p.x, p.z);
-    const roof = game.roofHeight?.(p.x, p.z);
-    scratch.set(p.x, Math.max(h + 3, roof ?? 0), p.z).project(camera);
+  function project(p: Point) {
+    // The central ridge leaves the frame when the camera faces the west
+    // steps. Anchor the selected label above the same flight the player
+    // looks at. Keep the survey pin for the campus overview.
+    const aim = selected?.key === "b382415" && p === selected ? selected.look : undefined;
+    const x = aim?.[0] ?? p.x,
+      z = aim?.[1] ?? p.z;
+    const h = terrainHeight(x, z);
+    const roof = game.roofHeight?.(x, z);
+    scratch.set(x, Math.max(h + 3, roof ?? 0), z).project(camera);
     return {
       x: ((scratch.x + 1) * innerWidth) / 2,
       y: ((1 - scratch.y) * innerHeight) / 2,
@@ -195,6 +208,26 @@ export function birdView(
     el(id).setAttribute("aria-pressed", String(value));
   }
   const landscapeRange = 510;
+  // Frame the approach from the same side as the pedestrian. A camera
+  // over the opposite bank hides the entire west flight behind the roof.
+  let inset = 0;
+  function frameApproach(p: Place) {
+    const { x, z, yaw } = walkStart(p);
+    view.focus({ x, z }, 164);
+    view.state.yaw = 0.2 - yaw;
+    view.state.pitch = 0.61;
+    inset = 0;
+  }
+  function clearCard(p: Place) {
+    // Metres to the left of the entrance at the overview scale. Apply
+    // only the difference on rotation to preserve manual panning and zoom.
+    const shift = innerHeight <= 540 && innerWidth > innerHeight ? 26 : 0;
+    if (shift === inset) return;
+    const { yaw } = walkStart(p);
+    view.state.x += (inset - shift) * Math.cos(yaw);
+    view.state.z += (inset - shift) * Math.sin(yaw);
+    inset = shift;
+  }
   function choose(p?: Place) {
     fold(true);
     selected = p;
@@ -202,13 +235,16 @@ export function birdView(
     el("birdTip").hidden = !!p;
     if (!p) return;
     if (p.kind === "交通") requestStations();
-    view.focus(p, p.kind === "校园风光" ? landscapeRange : 330);
+    if (p.access || approaches[p.name]) frameApproach(p);
+    else view.focus(p, p.kind === "校园风光" ? landscapeRange : 330);
     el("birdName").textContent = p.name;
     const metres = Math.round(distance(game.subject, walkStart(p)));
     el("birdKind").textContent =
       p.kind +
       "  /  " +
-      (p.key.startsWith("b") ? "校图区域" : "地点") +
+      (p.access?.label ??
+        approaches[p.name]?.[0] ??
+        (p.key.startsWith("b") ? "校图区域" : "地点")) +
       "  ·  直线 " +
       metres +
       " 米";
@@ -216,7 +252,7 @@ export function birdView(
     const medical = p.name.startsWith("AED");
     hint.textContent = medical
       ? "游戏仅标示附近楼宇，急救设备位置请查看厦大校图和现场标识。"
-      : (p.aliases?.join(" · ") ?? "");
+      : (p.access?.hint ?? approaches[p.name]?.[1] ?? p.aliases?.join(" · ") ?? "");
     if (p.key === eastKey) hint.textContent = eastNotice;
     if (p.kind === "交通")
       hint.textContent =
@@ -252,7 +288,9 @@ export function birdView(
       const item = document.createElement("button"),
         meta = document.createElement("small");
       item.dataset.key = p.key;
-      meta.textContent = p.kind + (p.key.startsWith("b") ? " · 区域" : " · 地点");
+      const label =
+        p.access?.label ?? (p.key.startsWith("p") ? undefined : approaches[p.name]?.[0]);
+      meta.textContent = p.kind + " · " + (label ?? (p.key.startsWith("b") ? "区域" : "地点"));
       item.append((stars.has(p.key) ? "★  " : "") + p.name, meta);
       item.onclick = () => choose(p);
       return item;
@@ -318,7 +356,10 @@ export function birdView(
         return;
       }
       close();
-      follow({ x: p.x, z: p.z, name: place.name }, walk);
+      const entrance =
+        place.access && place.look ? { x: place.look[0]!, z: place.look[1]! } : undefined;
+      const point = { x: p.x, z: p.z, name: place.name, entrance, pitch: place.pitch };
+      follow(point, walk);
     };
     if (walk) prepareArrival(p, arrive);
     else arrive();
@@ -378,7 +419,20 @@ export function birdView(
   let last = "";
   function refresh() {
     const { x, z, range, yaw, pitch } = view.state;
-    const sig = [x, z, range, yaw, pitch, innerWidth, innerHeight, names, selected?.key].join("/");
+    // The canvas ResizeObserver can update the projection one frame after
+    // the viewport changes. Reproject pins when its aspect catches up.
+    const sig = [
+      x,
+      z,
+      range,
+      yaw,
+      pitch,
+      camera.aspect,
+      innerWidth,
+      innerHeight,
+      names,
+      selected?.key,
+    ].join("/");
     if (sig === last) return;
     last = sig;
     el("birdNorth").style.transform = "rotate(" + yaw + "rad)";
@@ -397,6 +451,11 @@ export function birdView(
     } else trace.removeAttribute("d");
     const kept = new Set<string>();
     const bounds: { x: number; y: number; w: number }[] = [];
+    if (selected && (selected.access || approaches[selected.name])) {
+      // Keep neighbouring roof labels off the entrance and its approach.
+      const { x, y, depth } = project(walkStart(selected));
+      if (depth >= -1 && depth <= 1) bounds.push({ x, y, w: 58 }, { x, y: y - 55, w: 58 });
+    }
     const mobile = innerWidth < 680;
     const cap = mobile ? 7 : 17;
     for (const p of selected ? [selected, ...ranked] : ranked) {
@@ -480,6 +539,7 @@ export function birdView(
       camera.far = 2400;
     },
     update() {
+      if (selected && (selected.access || approaches[selected.name])) clearCard(selected);
       const centre = view.update();
       const extent = Math.min(890, view.state.range * 0.74);
       sunlight(sun, extent);

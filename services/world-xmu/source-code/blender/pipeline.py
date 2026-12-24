@@ -15,7 +15,7 @@ STAGE=ROOT/"artifacts/rebuild"
 DATA=ROOT/"data/osm"
 MODELS=ROOT/"models"
 ASSETS=ROOT/"source-code/frontend-web-ux/public/assets"
-ASTRA=ROOT/".agents/skills/city-sandbox-astra/scripts"
+ASTRA=ROOT/"../../.agents/skills/city-sandbox-astra/scripts"
 BLENDER=os.getenv("BLENDER",str(Path.home()/"Applications/Blender-4.5.18.app/Contents/MacOS/Blender"))
 PYTHON=sys.executable
 def run(*args):

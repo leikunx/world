@@ -2,6 +2,14 @@
 
 Explore the Siming campus and nearby Xiamen waterfront on foot or by car. The 20 stops include Danan, Qunxian and Baicheng gates, Furong Lake, Song’en Tower, Jiannan Hall, Shangxian Field, Yanwu Field, Qunxian Complex, Sanjia Village, Nanputuo Temple, Baicheng Beach, the Shimao towers, Siyuan Valley, the College of Arts, the School of Law, Furong Tunnel, the student apartments, Haiyun Campus and the Water Sports Center. The scene is an original interpretation of the site with approximate elevations, building heights, façades, vegetation, traffic and interiors. It is unsuitable for real-world navigation.
 
+## Walk through the Furong galleries
+
+Open **鸟瞰 · 查楼** and search for **校内的银行**, **生活超市** or **可进入的教室**. Choose **在此步行** to start at the entrance. Walk under the colonnade, through the open doors or up the central stairs. Press **V** or tap **第一人称** inside. The [campus rooms guide](campus-rooms.md) lists the three on-campus banks, two groceries and four teaching wings, with route details and reconstruction limits.
+
+## Walk the stairs
+
+Open **鸟瞰 · 查楼**, search for **楼梯**, and choose **在此步行**. At 科学艺术中心, climb the broad west steps from the square opposite 映雪楼. The separate south stair at 科艺中心侧梯 starts on 芙蓉路. In 芙蓉餐厅, the left passage leads to the ground floor. Climb straight ahead and turn right on the second floor to find the return flight to the third-floor gallery. At 南光餐厅, enter under the red sign and turn right at the half-landing. To return from an upper floor, choose a destination with **步行导航**, press **G** and hold **W**, or tap the route and push the joystick forward. The [stair guide](stairs.md) describes the routes, sources, estimated layouts and collision checks.
+
 ## Photograph a graduation
 
 Press **P** or choose **毕业留影** from the pause menu to open [最后三张](https://world-xmu.leikunx.com/?story=graduation). A fictional graduate, 阿禾, has three exposures left. Pick a place, drag to frame the shot and use the slider to zoom. Watch the swans on Furong Lake, fly a kite at Baicheng Beach or call out at Danan Gate. Try the same scene twice to catch a different moment.
@@ -118,6 +126,10 @@ To rebuild from [hero.blend](../models/hero.blend), run `blender -b -P source-co
 The game and campus viewer use the [Xiamen University crest](https://www.xmu.edu.cn/sdgl/xxbs.htm) from the university’s vector artwork for the browser tab and mobile home screen. The campus simulation is an independent project.
 
 The game and campus viewer choose graphics settings before creating the WebGL context. Computers default to high quality, including narrow desktop windows, touch laptops and browsers that conceal their GPU. Desktop links can request `?quality=balanced` for less demanding rendering. Phones and tablets use the mobile profile even when a link includes `?quality=high`. The game pause menu shows the active profile.
+
+Active play targets up to 60 frames per second. After 650 ms at rest, the game checks the scene about 12 times per second so walkers and buses can still pass. It skips 3D draws when the camera has settled and no moving people or buses are in view. Input, resizing and newly loaded scenery can refresh the view immediately. Traffic keeps its 10 Hz simulation and player movement uses steps of at most 1/60 second. Timed runs, moving passenger views and the album camera stay live.
+
+Opening the full map or another paused dialog stops the game loop. Hiding the tab or leaving the page cancels pending frames and clears held controls. Returning starts a fresh clock, so the player never moves through the time spent away. The separate campus and sky viewers redraw on demand and restore full detail after a gesture.
 
 A fresh visit to Danan Gate starts the character, entrance buildings, local terrain and controls together. Desktop effects load only on the high tier. The first rendered frame sets `xmu-playable`. On a visible page with a suitable connection, the game then loads the surrounding district in groups between frames. Data saving, a slow connection or a hidden tab defers speculative transfers. Moving away from the entrance, restoring a distant save or opening a direct tour requests the destination explicitly.
 

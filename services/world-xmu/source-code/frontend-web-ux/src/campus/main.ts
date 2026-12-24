@@ -10,8 +10,12 @@ import { readView, writeView, sandbox } from "./view-link";
 import { contextOptions, detectTier, profiles, renderRatio } from "../shared/quality";
 import {
   academics,
-  masterResidences as residencePlan,
-  masterStaff as staffPlan,
+  apartmentNumbers,
+  apartmentWing,
+  apartmentWings,
+  shortFloors,
+  residencePlan,
+  staffPlan,
   type Block,
 } from "../pages/home/east-plan";
 import { gates } from "../pages/home/gates";
@@ -33,6 +37,12 @@ interface Landmark {
 
 // The colour model combines facades across lots. Keep the estimated pick
 // volumes separate from the white meshes and their OSM identifiers.
+function apartmentLabel(index: number) {
+  const n = apartmentNumbers[index]!;
+  const wing = apartmentWing(index);
+  return n + " 号楼" + (wing ? " · " + wing : "") + "（估绘）";
+}
+
 function haiyunLots() {
   const box = new T.BoxGeometry();
   const material = new T.MeshBasicMaterial();
@@ -56,8 +66,12 @@ function haiyunLots() {
   }
   // Include pitched roofs in the pick volumes. These heights are only used
   // for picking and framing, never displayed as surveyed dimensions.
-  add("haiyun-student", "海韵学生公寓", residencePlan, (i) =>
-    i === 0 ? 7 * 3.22 + 0.28 : (i < 10 ? 6 : 8) * 3.22 + (i < 7 ? 2.5 : 1),
+  add("haiyun-student", "海韵学生公寓", apartmentWings, (i) =>
+    i >= residencePlan.length
+      ? shortFloors(apartmentNumbers[i]!) * 3.22 + 2.33
+      : i === 0
+        ? 7 * 3.22 + 0.28
+        : (i < 10 ? 6 : 8) * 3.22 + (i < 7 ? 2.5 : 1),
   );
   add("haiyun-staff", "海韵北区教工住宅", staffPlan, (i) => (13 + (i % 3)) * 3.1 + 1);
   add("haiyun-teaching", "海韵园教学实验楼", academics, (i) => (i === 5 ? 24 : i === 0 ? 29 : 27));
@@ -81,7 +95,7 @@ function setupMarkers(camera: T.OrthographicCamera, choose: (scene: CampusScene)
     ["建南大会堂", "建南大会堂", -728, 14, 26],
     ["情人谷", "情人谷（思源谷）", -30, 43, -390],
     ["白城沙滩", "白城沙滩", -310, 1, 290],
-    ["海韵公寓", "海韵学生住宿楼群", 900, 17, -253],
+    ["海韵公寓", "海韵学生住宿楼群", 1161, 17, -515],
     ["海韵园", "海韵园一期教学与实验楼群", 820, 15, 421],
     ["艺术学院", "艺术学院", 486.6, 20, 438.8],
     ["法学院", "法学院", 270, 12, 267],
@@ -496,7 +510,10 @@ async function start() {
       outline.position.copy(mesh.position);
       outline.rotation.copy(mesh.rotation);
       outline.scale.copy(mesh.scale);
-      el("serial").textContent = "第 " + estimate.number + " 栋 / 共 " + estimate.count + " 栋";
+      el("serial").textContent =
+        estimate.id === "haiyun-student"
+          ? apartmentLabel(estimate.number - 1)
+          : "第 " + estimate.number + " 栋 / 共 " + estimate.count + " 栋";
       el("dimensions").textContent = mesh.scale.x + " × " + mesh.scale.z + " 米";
       place = landmarks.find((entry) => entry.id === estimate.id);
     }
@@ -1021,7 +1038,16 @@ async function start() {
     const response = await fetch("/assets/projections.json");
     if (!response.ok) throw Error("未找到建筑索引");
     landmarks.push(...(await response.json()));
-    for (const item of landmarks) places.add(new Option(item.name, item.id));
+    for (const item of landmarks) {
+      const lot =
+        item.id === "haiyun-student"
+          ? residencePlan[0]
+          : item.id === "haiyun-staff"
+            ? staffPlan[3]
+            : undefined;
+      if (lot) [item.x, item.z] = lot;
+      places.add(new Option(item.name, item.id));
+    }
     places.disabled = false;
     // A visitor can already have changed cameras while the index was in flight.
     if (activeScene?.landmark) selectScene(activeScene, true);

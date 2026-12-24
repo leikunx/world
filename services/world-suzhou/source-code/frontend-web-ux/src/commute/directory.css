@@ -1,0 +1,294 @@
+#trip-menu[data-directory] {
+  width: min(484px, 94vw);
+  padding: clamp(15px, 4vw, 25px);
+  max-height: calc(100dvh - var(--top) - var(--bottom));
+}
+#trip-menu[data-directory] .eyebrow {
+  padding-right: 35px;
+}
+#trip-menu[data-directory] h2 {
+  margin-bottom: 16px;
+}
+.floor-list,
+#seats,
+.floor-actions {
+  display: grid;
+  gap: 7px;
+}
+.floor-list {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.floor-list button,
+#seats button {
+  background: #e2eae2;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  color: #1a4943;
+  padding: 9px 1px;
+  min-width: 0;
+  font-size: 13px;
+  border-radius: 10px;
+  position: relative;
+  gap: 3px;
+}
+.floor-list button[aria-current] {
+  box-shadow: inset 0 0 0 2px #23715f;
+}
+.floor-list button[aria-pressed="true"],
+#seats button:hover,
+#visit-floor {
+  background: #135447;
+  color: #fff;
+}
+.floor-list b,
+#seats b {
+  font-size: 16px;
+  font-weight: 680;
+  letter-spacing: 0.02em;
+}
+.floor-list i {
+  font-style: normal;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  position: absolute;
+  top: 5px;
+  right: 5px;
+}
+#bay-info {
+  padding: 15px 0 6px;
+  font-size: 16px;
+}
+#trip-menu #bay-info p {
+  margin: 4px 0 9px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+#seats {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+#seats button {
+  font-size: clamp(10px, 2.85vw, 12px);
+}
+.floor-actions {
+  grid-template-columns: 1fr 1.35fr;
+  margin-top: 17px;
+}
+.floor-actions button {
+  padding: 8px 4px;
+  border-radius: 11px;
+  font-size: 14px;
+}
+#exit-building {
+  color: #184a43;
+  background: #e9e9dd;
+}
+#trip-menu[data-directory] small {
+  line-height: 1.5;
+  margin: 10px 0 0;
+}
+@media (max-width: 368px) {
+  #trip-menu[data-directory] .eyebrow {
+    font-size: 11px;
+    letter-spacing: normal;
+  }
+  .floor-list button {
+    font-size: 11px;
+  }
+  #trip-menu[data-directory] h2 {
+    font-size: 21px;
+    margin-bottom: 10px;
+  }
+}
+@media (max-height: 480px) and (min-width: 551px) {
+  #trip-menu[data-directory] {
+    width: min(668px, 94vw);
+    padding: 13px 19px;
+  }
+  .floor-list {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .floor-list button,
+  #seats button {
+    padding: 4px 0;
+    font-size: 11px;
+  }
+  #trip-menu[data-directory] h2 {
+    font-size: 18px;
+    margin-bottom: 6px;
+  }
+  #bay-info {
+    padding-top: 7px;
+  }
+  #trip-menu #bay-info p {
+    margin-bottom: 3px;
+  }
+  .floor-actions {
+    margin-top: 6px;
+  }
+}
+#computer-tools {
+  position: fixed;
+  top: var(--top);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+  max-width: calc(100vw - 12px);
+  background: #0e2935ee;
+  color: white;
+  padding: 6px;
+  border-radius: 17px;
+  box-shadow: 0 5px 20px #061b2350;
+}
+#computer-tools button {
+  background: transparent;
+  color: #d8ebec;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  padding: 0 clamp(9px, 2vw, 18px);
+  border-radius: 12px;
+}
+#computer-tools button[aria-pressed="true"] {
+  background: #b5f4de;
+  color: #113533;
+}
+#computer-tools #stand {
+  background: #2c4955;
+  color: white;
+}
+#screen-text {
+  position: fixed;
+  clip-path: inset(50%);
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+}
+#screen-text[data-large] {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  clip-path: none;
+  width: min(34rem, calc(100vw - var(--start) - var(--end)));
+  height: auto;
+  max-height: calc(100dvh - 2 * max(var(--top), var(--bottom)) - 188px);
+  padding: 1.1em;
+  border: 1px solid #b5f4de88;
+  border-radius: 16px;
+  background: #102531;
+  box-shadow: 0 10px 50px #08162599;
+  color: #f2f9f6;
+  white-space: pre-line;
+  font:
+    500 clamp(17px, 3.8vw, 22px) / 1.6 -apple-system,
+    "PingFang SC",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+#screen-text[data-large]::first-line {
+  color: #b5f4de;
+  font-size: 0.82em;
+}
+html[data-desk] :is(header, #progress, footer, #rides, #stick, #perspectives) {
+  display: none;
+}
+html[data-desk] #directions {
+  max-width: calc(100vw - 12px);
+}
+@media (max-width: 480px) {
+  #computer-tools button {
+    padding-inline: clamp(7px, 2.5vw, 14px);
+    font-size: 13px;
+  }
+  #computer-tools {
+    gap: 2px;
+  }
+  #directions:is(
+      [data-stage="enter"],
+      [data-stage="desk"],
+      [data-stage="floor"],
+      [data-stage="exit"]
+    )
+    button {
+    padding-inline: 9px;
+  }
+}
+@media (max-height: 490px) {
+  #screen-text[data-large] {
+    max-height: calc(100dvh - 118px);
+    padding: 0.55em 1em;
+    font-size: 17px;
+  }
+  #computer-tools {
+    gap: 2px;
+    top: 3px;
+    padding: 3px;
+  }
+  #computer-tools button {
+    font-size: 12px;
+    min-height: 35px;
+  }
+  html[data-desk] #directions {
+    bottom: 3px;
+    padding: 3px;
+  }
+  html[data-desk] #directions[data-stage="working"] #trip-info {
+    display: none;
+  }
+}
+/* Keep the last hourly value in view on short landscape phones. */
+@media (max-height: 360px) and (orientation: landscape) {
+  #screen-text[data-large] {
+    line-height: 1.32;
+    padding-block: 0.45em;
+  }
+}
+html[data-interior] :is(#car, #bike, #flight, #aerial) {
+  display: none;
+}
+html[data-interior] #rides {
+  grid-template-columns: 1fr;
+}
+/* The indoor arrival view frames a hanging sign above the tables. Keep
+   the floor actions below it, clear of the keyboard tips and thumb controls. */
+#directions[data-stage="floor"] {
+  top: auto;
+  bottom: calc(var(--bottom) + 54px);
+}
+@media (pointer: coarse), (max-width: 820px), (max-height: 500px) {
+  #directions[data-stage="floor"] {
+    bottom: var(--bottom);
+  }
+}
+@media (max-width: 620px) and (min-height: 501px) {
+  #directions[data-stage="floor"] {
+    bottom: calc(var(--bottom) + 148px);
+  }
+}
+@media (min-width: 464px) and (max-width: 1100px) {
+  html:has(#directions[data-stage="floor"]:not([hidden])) #perspectives {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  html:has(#directions[data-stage="floor"]:not([hidden])) #areas {
+    position: static;
+  }
+}
+@media (max-height: 500px) and (max-width: 463px) {
+  #directions[data-stage="floor"] {
+    bottom: calc(var(--bottom) + 103px);
+  }
+}
+@media (max-height: 500px) and (min-width: 464px) and (max-width: 750px) {
+  /* Leave a small gap to the 96px stick and the 72px sprint button. */
+  html #directions[data-stage="floor"] {
+    left: calc(50% + (var(--start) - var(--end)) / 2 + 12px);
+    max-width: calc(100vw - var(--start) - var(--end) - 184px);
+  }
+}

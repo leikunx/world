@@ -1,3 +1,4 @@
+import { lawBank, lawBankHeight } from "./law-bank";
 import { bank, bankHeight } from "./kindergarten-bank";
 import { map, lakeLevel, reservoir } from "./geography";
 import { grid, gridHeights as heights, tunnelFloor } from "./heightmap";
@@ -30,6 +31,8 @@ const stride = cols + 1;
 // triangles for actors, shadows and the road surface, even on tight bends.
 export function terrainHeight(x: number, z: number) {
   const y = gridHeight(x, z);
+  if (x > lawBank.west && x < lawBank.east && z > lawBank.north && z < lawBank.south)
+    return lawBankHeight(x, z, y, gridHeight);
   if (x <= bank.west || x >= bank.east || z <= bank.north || z >= bank.south) return y;
   return bankHeight(x, z, y, gridHeight);
 }

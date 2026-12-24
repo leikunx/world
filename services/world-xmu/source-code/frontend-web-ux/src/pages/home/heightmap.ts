@@ -1,3 +1,6 @@
+import { levelLingyunApron } from "./lingyun-apron";
+import { levelScienceSquare } from "./science-plan";
+import { levelFurongCourt } from "./furong-court";
 import { levelHaiyunSports } from "./haiyun-sports-grade";
 import { levelGallery } from "./golf-grade";
 import survey from "./initial-survey";
@@ -34,6 +37,9 @@ export const gridHeights = unpack(survey.cm, (survey as SurveyGrid).predictor);
 
 export let completeGrid = !import.meta.env?.PROD;
 function levelFields() {
+  levelFurongCourt(gridHeights, grid);
+  levelLingyunApron(gridHeights, grid);
+  levelScienceSquare(gridHeights, grid);
   levelGallery(gridHeights, grid);
   levelHaiyunSports(gridHeights, grid);
 }

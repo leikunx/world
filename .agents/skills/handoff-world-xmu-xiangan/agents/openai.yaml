@@ -1,0 +1,6 @@
+interface:
+  display_name: "Xiamen University Xiang’an Campus Handoff"
+  short_description: "Survey the campus, model it in Blender, and test the web tour"
+  default_prompt: "Use $handoff-world-xmu-xiangan to take over the Xiang’an campus project. Check current progress, then complete the requested work and tests."
+policy:
+  allow_implicit_invocation: true

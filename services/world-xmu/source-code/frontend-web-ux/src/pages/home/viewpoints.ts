@@ -1,8 +1,10 @@
+import { stairStarts } from "./stair-starts";
 import { inscription } from "../../shared/inscription";
+import { diningCourts } from "./east-plan";
 import { branch } from "./zengcuoan-plan";
 import { fieldLevel } from "./heightmap";
 import type { PrepareArrival } from "./atlas";
-import type { Game, Point } from "./game";
+import type { Game, WalkTarget } from "./game";
 import { diningStops } from "./dining-tour";
 import { stationVisits, stationTour } from "./station-tour";
 import { exhibitByName } from "./museum-tour";
@@ -40,7 +42,7 @@ export const lenses: [string, number, number, number, number, number, number, nu
   ["艺术学院", 488, 4, 469, 489, 11, 437, 48],
   ["法学院", 245, 2.7, 227, 245, 8, 254, 54],
   ["芙蓉隧道", -114, 1.8, -122.9, -35, 1.86, -128, 68],
-  ["厦大学生公寓", 898, 3, -232, 913, 8, -265, 62],
+  ["厦大学生公寓", 1172, 3, -399, 1148, 12, -427, 62],
   ["厦大海韵校区", 983, 2.7, 479, 934, 7.1, 472.4, 54],
   ["凌云隧道", 178, 23.8, -23, 198, 29, -71, 53],
 ];
@@ -83,7 +85,8 @@ function surveyShot(name: string, index: number, shot: Readonly<Shot>): Shot {
   } else if (name.startsWith("鲁迅石雕")) {
     eye = target = terrainHeight(-752, -71);
   } else if (name === "海韵学生公寓餐厅") {
-    eye = target = terrainHeight(x < 1000 ? 803 : 1154, x < 1000 ? -330 : -342);
+    const hall = diningCourts[index < 3 ? 0 : 1];
+    eye = target = terrainHeight(hall.x, hall.z);
   } else if (name === "海韵学生公寓图书馆") {
     eye = target = terrainHeight(branch.x, branch.z);
   }
@@ -159,7 +162,7 @@ export function viewpoints(
   sun: T.DirectionalLight,
   scene: T.Scene,
   game: Game,
-  followPoint: (p: Point & { name: string }, walked: boolean) => void,
+  followPoint: (p: WalkTarget, walked: boolean) => void,
   requestStations: () => void,
   prepareArrival: PrepareArrival,
 ) {
@@ -175,6 +178,9 @@ export function viewpoints(
   // Supplemental inspection cameras are independent of the paired photo atlas.
   const library: Record<string, readonly Readonly<Shot>[]> = {
     ...(registry as unknown as Record<string, Shot[]>),
+    "科学艺术中心 · 二楼侧梯": [[-707.65, 2.06, -98.009, -699.823, 5.4, -116.523, 52, 0]],
+    联兴楼: [[-577.95, 2.21, 52.21, -575.29, 5.62, 38.43, 54, 0]],
+    海韵实验楼: [[845.46, 2.38, 432.99, 847, 3.57, 416, 56, 0]],
     "厦门软件园一期 · 园区漫游": [
       [936, 76, 549, 1056, 23, 363, 52, 0],
       [1051, 3.5, 405, 1061, 19, 315, 55, 0],
@@ -262,16 +268,18 @@ export function viewpoints(
     plinth.hidden = !reading && place.value !== statue;
     plinth.textContent = reading ? "看全像" : "读铭文";
     const site = el("visitSite");
-    site.hidden = ![
-      statue,
-      inscription,
-      "艺术学院 · 穿楼通道",
-      "艺术学院",
-      "厦门软件园一期 · 园区漫游",
-      "大南校门公交场站 · 全景",
-      "厦门软件园一期",
-      "大南校门公交场站",
-    ].includes(place.value);
+    site.hidden =
+      !stairStarts[place.value] &&
+      ![
+        statue,
+        inscription,
+        "艺术学院 · 穿楼通道",
+        "艺术学院",
+        "厦门软件园一期 · 园区漫游",
+        "大南校门公交场站 · 全景",
+        "厦门软件园一期",
+        "大南校门公交场站",
+      ].includes(place.value);
     site.textContent = place.value === "艺术学院 · 穿楼通道" ? "从通道出发" : "在此步行";
     const gate = routes.get(place.value);
     visitGate.hidden = !gate;
@@ -440,8 +448,20 @@ export function viewpoints(
         const distance = camera.position.distanceTo(target);
         if (range > distance) camera.position.sub(target).setLength(range).add(target);
       }
+      if (place.value === "科学艺术中心" && index === 0 && camera.aspect < 0.84) {
+        // Across the drive, keep the two stone returns in the portrait frame.
+        // Stay at eye level on the same axis, between the rows of trees.
+        const d = Math.min(
+          13,
+          Math.max(0, 15.9 / (camera.aspect * Math.tan(T.MathUtils.degToRad(49))) - 18.7),
+        );
+        const heading = Math.atan2(x - tx, z - tz);
+        camera.position.x += Math.sin(heading) * d;
+        camera.position.z += Math.cos(heading) * d;
+        camera.position.y = terrainHeight(camera.position.x, camera.position.z) + 1.8;
+      }
       camera.lookAt(target);
-      const above = y - terrainHeight(x, z);
+      const above = camera.position.y - terrainHeight(camera.position.x, camera.position.z);
       const distance = camera.position.distanceTo(target);
       camera.near = Math.min(distance * 0.09, above > 120 ? 12 : above > 25 ? 0.72 : 0.12);
       // Widen the vertical angle on portrait screens without moving the
@@ -450,6 +470,10 @@ export function viewpoints(
       let fit = 0;
       if (
         name.startsWith("college-") ||
+        name === "科学艺术中心" ||
+        name === "科学艺术中心 · 二楼侧梯" ||
+        name === "海韵实验楼" ||
+        name === "联兴楼" ||
         name === "scene-kindergarten" ||
         guideEntries.get(name)?.entry.fitPortrait
       )

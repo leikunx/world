@@ -1,6 +1,12 @@
 // Dimensions and orientation are local estimates from the campus illustration,
 // ground views and mapped access road, not a cadastral survey. East is +x.
 export type Block = [number, number, number, number, number]; // centre x/z, heading, width, depth
+
+// Three stair enclosures about 19 m apart in the aerial. The first and
+// last occupy the original E01 and W01 lots. Keep the fixed roof sample
+// (642,187) inside the corrected outline, independent of the new centre.
+export const eastTwentyFive: Block = [655.1, 187.05, -0.014, 58.2, 11];
+
 export const masterResidences: Block[] = [
   [892, -270, 0.644, 58, 16],
   [960, -322, 0.644, 58, 16],
@@ -28,28 +34,106 @@ export const masterStaff: Block[] = [
   [1032, -529, 1.32, 42, 21],
   [1200, -677, 0.12, 50, 22],
 ];
-// The original GLB and campus viewer keep the master placements. Move the
-// game lots as units so the façades, roofs, paths and collision volumes agree.
-// School housing along ways 127162237 and 127162568 is set back from the
-// bends. Check the two sides of every north district road when moving a lot.
-function relocate([, , yaw, width, depth]: Block, x: number, z: number): Block {
-  return [x, z, yaw, width, depth];
+// The master placements identify the archived mesh batches. Rotate each
+// building about its own foundation in both playable and color views.
+// The index identifies the source mesh. A court may have two facing
+// wings. Each row begins with its public number, then the centre and yaw.
+const studentSites: [number, number, number, number][] = [
+  [6, 1161, -515, Math.PI + 0.535],
+  [6, 1143, -545, 0.535],
+  [7, 1178, -487, 0.535],
+  [7, 1190, -464, Math.PI + 0.535],
+  [9, 1268, -549, 0.535],
+  [9, 1285, -521, Math.PI + 0.535],
+  [10, 1231, -597, 0.535],
+  [10, 1247, -569, Math.PI + 0.535],
+  [8, 1203, -426, 0.53],
+  [15, 1134, -709, 0.535],
+  [16, 1116, -429, 0.535],
+  [16, 1127, -405, Math.PI + 0.535],
+  [17, 1086, -475, 0.535],
+  [17, 1104, -451, Math.PI + 0.535],
+  [12, 1202, -635, 0.535],
+  [11, 1140, -618, 0.535],
+  [13, 1103, -664, 0.535],
+];
+export const residencePlan: Block[] = masterResidences.map(([, , , w, d], i) => {
+  const [, x, z, yaw] = studentSites[i]!;
+  return [x, z, yaw, w, d];
+});
+// The detailed vented gables belong to master lots 2–7. Keep the download
+// range tied to exactly those foundations when the plan changes.
+export const gableWings = residencePlan.slice(1, 7);
+
+// Shorter wings follow the two stepped terraces west of the switchback.
+// The shopfront at 8 and the upper returns are estimated from the roof rows.
+const shortSites: [number, ...Block][] = [
+  [1, 952.3, -529.7, 0.742, 36, 12],
+  [1, 971.8, -505.7, Math.PI + 0.742, 34, 12],
+  [2, 984.7, -565.7, 1.145, 33, 12],
+  [2, 1012.0, -552.3, Math.PI + 1.145, 33, 12],
+  [3, 993.7, -485.5, 0.742, 34, 12],
+  [3, 1015.0, -464.0, Math.PI + 0.742, 36, 12],
+  [4, 1037.7, -536.3, 1.145, 33, 12],
+  [4, 1067.0, -524.3, Math.PI + 1.145, 33, 12],
+  [5, 1034.3, -441.2, 0.742, 34, 12],
+  [5, 1053.5, -422, Math.PI + 0.742, 34, 12],
+  [8, 1216, -405, Math.PI + 0.53, 41, 11],
+  [13, 1126, -640, Math.PI + 0.535, 40, 12],
+  [14, 1166, -683, 0.535, 33, 12],
+  [14, 1183, -659, Math.PI + 0.535, 38, 12],
+  [18, 1319, -496, 0.746, 41, 13],
+];
+export const shortWings: Block[] = shortSites.map(([, ...block]) => block);
+export const apartmentWings = [...residencePlan, ...shortWings];
+export const apartmentNumbers = [...studentSites, ...shortSites].map(([n]) => n);
+
+// The 2015 housing report shows seven storeys facing a connected court.
+// Four of the archive batches have eight storeys and must be redrawn.
+export const isHaiyun2015 = (number: number) => number === 16 || number === 17;
+export const haiyun2015Height = 7 * 3.22;
+
+// Direction is a game label for the two facing wings of a single court.
+export function apartmentWing(index: number) {
+  const n = apartmentNumbers[index]!;
+  if (apartmentNumbers.indexOf(n) === apartmentNumbers.lastIndexOf(n)) return "";
+  return apartmentWings[index]![2] < Math.PI ? "北翼" : "南翼";
 }
-export const residencePlan = masterResidences.slice();
-residencePlan[3] = relocate(masterResidences[3]!, 1021, -255);
-residencePlan[10] = relocate(masterResidences[10]!, 1201, -267);
-// Rigid placements within the six existing game lots. Estimate the long
-// axes from aerial roof rows. Keep the residential streets and the internal
-// lane free, including the swept area of balconies and entrance planting.
+
+// The tall residential blocks are beside the eastern tunnel approach.
+// Model 6 is across the street, in the separate second phase.
 const staffSites: [number, number, number][] = [
-  [1114, -648, 0.53],
-  [1171, -547, 0.535],
-  [1195, -492, 0.535],
-  [1096, -465, 0.535],
-  [1024, -538, 1.32],
-  [1224, -607, 0.535],
+  [846, -404, 0.2],
+  [824, -361, 0.2],
+  [842, -327, 0.19],
+  [919, -332, 0.19],
+  [931, -297, 0.52],
+  [1013, -254, 0.18],
 ];
 export const staffPlan: Block[] = masterStaff.map(([, , , w, d], i) => [...staffSites[i]!, w, d]);
+export const northGate = { x: 902, z: -249.5, yaw: 0.645 };
+export const northMaster = { x: 1167.5, z: -415.1, yaw: 0.53 };
+// University areas 390040 and 390043. The archives contain exterior
+// batches while the furniture and room collisions use local coordinates.
+export const diningCourts = [
+  { name: "学生公寓第一餐厅", x: 1067, z: -355, sourceX: 803, sourceZ: -330 },
+  { name: "学生公寓第二餐厅", x: 1271, z: -456, sourceX: 1154, sourceZ: -342 },
+] as const;
+
+// Campus polygon 392915 and the tree-lined bend on way 127162568.
+// The two cylindrical stairwells from the old entrance model belong to
+// a façade, not the street fence. Its court position remains approximate.
+export const apartmentGate = { x: 1181, z: -368, yaw: 1.84 };
+export const masterHall = { x: 1111, z: -138, yaw: -0.82 };
+// The tree-lined teaching court faces the lane from the tunnel. Keep
+// the paired stair façade behind the rail and separate from the street gate.
+export const westGate = { x: 1110.2, z: -229.6, yaw: -0.754 };
+export const westMaster = { x: 856, z: -197, yaw: 0.65 - Math.PI / 2 };
+export const apartmentHall = {
+  x: westGate.x - 13.3 * Math.sin(westGate.yaw),
+  z: westGate.z - 13.3 * Math.cos(westGate.yaw),
+  yaw: westGate.yaw,
+};
 
 // The teaching precinct is west of way 127162296. Crosswalk, gate and
 // foyer run east to west, approximately 7.6 degrees south of east looking out.
@@ -65,51 +149,45 @@ export const academics: Block[] = [
   [778, 400, -0.043, 53, 32],
 ];
 export const eastPaths: [number, number][][] = [
+  // Both housing drives meet way 127162237. The student drive and
+  // the west switchback meet at the first dining hall.
   [
-    [833, -188],
-    [853, -158],
-    [935, -157],
-    [972, -179],
-    [1021, -211],
-    [1053, -235],
+    [965, -281.6],
+    [972, -272.27],
+    [978, -260],
+    [982, -236],
+    [1010, -226],
+    [1042, -226],
+    [1067, -217],
+    [1085, -198],
+    [1076, -190],
+    [1014, -162],
+    [974, -147],
   ],
   [
-    [856, -191],
-    [818, -254],
-    [816, -299],
-    [858, -336],
-    [935, -389],
-    [1008, -379],
-    [1020, -335],
-    [1004, -301],
+    [909.21, -239.91],
+    [901.4, -250.3],
+    [888.17, -267.88],
+    [880, -295],
+    [880, -323],
+    [879, -343],
+    [866, -351],
+    [859, -371],
+    [851, -384],
+    [810, -378],
   ],
   [
-    // Thread the gap between residences 6 and 7, then pass west of the
-    // first staff block. Join OSM 127162568 through the north gate.
-    [935, -389],
-    [956, -403],
-    [958, -429],
-    [969, -449],
-    [1002, -453],
-    [1068, -483],
-    [1056, -539],
-    [1056, -580],
-    [1073, -605],
-    [1138, -619],
-    [1126, -585],
-    [1128, -549],
-    [1132, -529],
-    [1154, -490],
-    [1155, -448],
-    [1161.2, -425.8],
-    [1167.5, -415.1],
-    [1172, -407.4],
+    [1066.9, -260.5],
+    [1073.25, -264.05],
+    [1072, -270],
+    [1053, -294],
+    [1047, -312],
+    [1039, -323],
+    [1038, -354],
+    [1040, -375],
+    [1102, -376],
+    [1134, -377],
     [1168.1, -387.8],
-    [1119, -347],
-    [1080, -330],
-    [1063, -317],
-    [1056, -295],
-    [1055, -282],
   ],
   [
     [894, -132],
@@ -150,6 +228,19 @@ export const eastPaths: [number, number][][] = [
     [884.5, 381],
     [888, 346],
   ],
+  [
+    [1102, -376],
+    [1076, -384],
+    [1058, -390],
+    [1081, -423],
+    [1063, -449],
+    [1025, -489],
+    [990, -522],
+    [983, -540],
+    [1011, -523],
+    [1057, -494],
+    [1105, -517],
+  ],
 ];
 export function blockOutline([x, z, r, w, d]: Block): [number, number][] {
   return [
@@ -172,3 +263,63 @@ export const coastalHousing: Block[] = [
   [-66, 160, -0.12, 36, 13],
   [-62, 115, -0.12, 36, 13],
 ];
+
+// The smaller courts on the hill have open ends facing the lane. Pick the
+// return at the opposite end from the aerial roof ridge. Single bars and
+// the two separated wings of 13 have no continuous transverse roof.
+// Both ends of 16 and 17 have transverse roofs. The eastern returns
+// are broader, with a recessed gap to the ends of the balcony walls.
+const returns: [number, -1 | 1][] = [
+  [1, -1],
+  [2, 1],
+  [3, -1],
+  [4, 1],
+  [5, -1],
+  [6, 1],
+  [7, 1],
+  [8, 1],
+  [9, 1],
+  [10, 1],
+  [14, 1],
+  [16, -1],
+  [16, 1],
+  [17, -1],
+  [17, 1],
+];
+
+export const galleries = returns.map(([number, sign]) => {
+  const pair = apartmentWings.filter((_, i) => apartmentNumbers[i] === number);
+  const [a, b] = pair[0]![2] < Math.PI ? pair : [pair[1]!, pair[0]!];
+  const [x, z, t, w, d] = a!;
+  const cs = Math.cos(t),
+    sn = Math.sin(t);
+  const u = (b![0] - x) * cs - (b![1] - z) * sn,
+    v = (b![0] - x) * sn + (b![1] - z) * cs;
+  const width = isHaiyun2015(number) ? (sign === 1 ? 6.4 : 4.2) : 3.3;
+  const inset = isHaiyun2015(number) ? (sign === 1 ? 3.1 : 7.35) : 1.65;
+  const side =
+    sign === 1
+      ? Math.min(w / 2, u + b![3] / 2) - inset - width / 2
+      : Math.max(-w / 2, u - b![3] / 2) + inset + width / 2;
+  const start = d / 2,
+    end = v - b![4] / 2,
+    mid = (start + end) / 2;
+  const lot: Block = [x + cs * side + sn * mid, z - sn * side + cs * mid, t, width, end - start];
+  return { number, sign, lot, origin: a! };
+});
+
+// Lay each paired court once, in the north wing’s frame. The two
+// foundations can differ in width and can be slightly staggered.
+export const pavedCourts = galleries.flatMap(({ number, sign, lot, origin }) => {
+  if (sign > 0 || !isHaiyun2015(number)) return [];
+  const [x, z, t, w, d] = origin,
+    depth = lot[4];
+  const width = w + 0.48;
+  const mid = (d + depth) / 2;
+  const court: Block = [x + Math.sin(t) * mid, z + Math.cos(t) * mid, t, width, depth];
+  return [court];
+});
+
+export function shortFloors(number: number) {
+  return number === 8 || number === 18 ? 5 : number <= 5 ? 6 : 7;
+}

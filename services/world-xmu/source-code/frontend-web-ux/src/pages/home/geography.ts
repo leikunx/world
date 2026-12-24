@@ -19,6 +19,31 @@ type Survey = {
 // grades, bridge widths and cut points to preserve routes and existing saves.
 const northFork: Pair = [-113.9, -679.22];
 function campusRoad(id: number, points: Outline): Outline {
+  // The original straight chord runs over both front steps on the
+  // south side. Follow the two observed frontages and keep the junctions.
+  if (id === 425103819)
+    return [
+      points[0]!,
+      [-690.21, -597.96],
+      [-682.27, -596.14],
+      [-675.67, -593.78],
+      [-628.91, -573.42],
+      [-622.68, -570.19],
+      [-615.16, -564.91],
+      points.at(-1)!,
+    ];
+  // On Jingxian Road the original chord almost touches the east gable
+  // of Fengting 2. Follow the bend between the two rows, keeping both
+  // junctions and the entire carriageway clear of the raised railing.
+  if (id === 425103818)
+    return [
+      points[0]!,
+      [-563.14, -446.43],
+      [-554.96, -461.97],
+      [-549.66, -473.3],
+      [-540.37, -495.43],
+      ...points.slice(1),
+    ];
   // The coastal dormitory footprint straddled way 129281220 in the
   // generalised base map. Follow its southern frontage on the upper road.
   if (id === 129281220)
@@ -130,12 +155,30 @@ function campusRoad(id: number, points: Outline): Outline {
 export const map = {
   ...siming,
   ...coastalOutlines(siming.land as Outline, siming.sand as Outline[]),
-  roads: (siming.roads as Survey["roads"]).map(([id, w, b, points]) => [
-    id,
-    w,
-    b,
-    campusRoad(id, points),
-  ]),
+  roads: [
+    ...(siming.roads as Survey["roads"]).map(([id, w, b, points]) => [
+      id,
+      w,
+      b,
+      campusRoad(id, points),
+    ]),
+    // The surveyed way skirts the Qinye terrace. A second arm climbs
+    // between the two stone walls at Lingyun 6. Share both junctions
+    // without changing the measured distances on way 1240889779.
+    [
+      -501,
+      5.4,
+      0,
+      [
+        [-342.7, -393.3],
+        [-340.58, -400.45],
+        [-338.77, -408.6],
+        [-335.25, -422.8],
+        [-333.69, -430.64],
+        [-330.4, -437.4],
+      ],
+    ],
+  ],
   water: (siming.water as Survey["water"]).map(shoreline),
 } as unknown as Survey;
 // A saved position may have changed from beach to water or vice versa.

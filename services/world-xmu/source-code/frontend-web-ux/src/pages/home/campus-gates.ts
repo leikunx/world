@@ -212,6 +212,20 @@ function otherGate(c: Campus, g: Gate) {
       fence(c, 6.52, 3.2, 2.09);
       return;
     case "north":
+      c.game.areas.push({
+        name: g.name,
+        en: "Haiyun North",
+        rebuilt: true,
+        outline: [
+          [-13, -5],
+          [13, -5],
+          [13, 1],
+          [-13, 1],
+        ].map(([u, v]) => {
+          const q = gatePoint(g, u!, v!);
+          return [q.x, q.z];
+        }),
+      });
       lodge(c, 7.76, 2.66, 3.37, -1.19, granite);
       for (const s of sides) {
         pier(c, s * 3.95, 3.61);
@@ -246,7 +260,9 @@ export function campusGates(c: Campus) {
     c.lot = gate.id === "haiyun" ? "海韵园塔楼与门廊" : gate.name;
     c.place(gate.x, gate.z, gate.yaw);
     c.base = terrainHeight(gate.x, gate.z);
+    const start = c.game.obstacles.length;
     otherGate(c, gate);
+    if (gate.id === "north") c.markMovedObstacles(start);
   }
   c.base = old;
   c.place();

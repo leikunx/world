@@ -1,3 +1,5 @@
+import { diningCourts } from "./east-plan";
+import { walks } from "./walk-surfaces";
 import { branch, referenceBranch } from "./zengcuoan-plan";
 import { terrainHeight } from "./relief";
 import * as T from "three";
@@ -109,6 +111,18 @@ class Room extends Campus {
   ) {
     super(new T.Scene(), outside.game, outside.high);
     outside.place(x, z);
+    if (diningCourts.some((hall) => hall.x === x && hall.z === z))
+      outside.game.areas.push({
+        name: outside.lot,
+        en: "Dining Hall",
+        rebuilt: true,
+        outline: [
+          [x - 24, z - 15],
+          [x + 24, z - 15],
+          [x + 24, z + 23],
+          [x - 24, z + 23],
+        ],
+      });
     outside.base = terrainHeight(x, z);
     this.base = 0;
     this.frame();
@@ -517,7 +531,7 @@ function counter(r: Room, x: number, z: number) {
   r.solid(x, z, 6.64, 0.98, 2.75);
 }
 function firstHall(c: Campus) {
-  const r = new Room(c, 803, -330);
+  const r = new Room(c, diningCourts[0].x, diningCourts[0].z);
   diningShell(c, r, 44, 24, 4.4);
   firstFront(c, r);
   refreshments(r);
@@ -581,6 +595,11 @@ function secondFront(c: Campus, r: Room) {
   for (const y of [2.84, 3.88, 4.18]) c.box(0, y, 12.19, 12.33, 0.066, 0.074, iron);
   for (let k = 0; k < 3; k++)
     c.box(0, 0.124 - k * 0.056, 14.5 + k * 0.41, 13.38, 0.1, 0.41, k === 0 ? cream : stone);
+  if (!c.scene.userData.recordLot) {
+    const base = c.base!;
+    walks(c).flight(c, 0, 15.525, 13.38, 0.41, 3, base + 0.174, 0.056);
+    walks(c).landing(c, 0, 13.1, 12.41, 2.58, base + 0.174);
+  }
   r.floor(0, 13.1, 12.41, 2.58, 0.2, 0.2, ["#826448", "#b78c77", "#b58970", "#d6ad91"]);
 }
 
@@ -631,7 +650,7 @@ function alcoves(r: Room) {
   r.add(ridge, 8, 3.97, 1, 0.14, 0.175, 0.14, iron);
 }
 function secondHall(c: Campus) {
-  const r = new Room(c, 1154, -342);
+  const r = new Room(c, diningCourts[1].x, diningCourts[1].z);
   diningShell(c, r, 36, 24, 4.05);
   secondFront(c, r);
   alcoves(r);
@@ -963,10 +982,12 @@ function library(c: Campus) {
 }
 
 export function haiyunLife(c: Campus) {
+  const start = c.game.obstacles.length;
   c.lot = "学生公寓第一餐厅";
   firstHall(c);
   c.lot = "学生公寓第二餐厅";
   secondHall(c);
+  c.markMovedObstacles(start);
   c.lot = "海韵图书馆";
   library(c);
 }

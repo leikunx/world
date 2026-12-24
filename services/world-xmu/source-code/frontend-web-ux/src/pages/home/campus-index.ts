@@ -1,3 +1,6 @@
+import { arcadeVisit } from "./furong-plan";
+import { shopEntrance, lessonEntrance } from "./public-places";
+import { stairVisit } from "./stair-starts";
 import records from "../../../../../data/survey/xmu-map/places.json" with { type: "json" };
 import { eastKey, eastSlope, eastWalk } from "./east-slope";
 import { atDining, gardenVisit } from "./dining-tour";
@@ -5,8 +8,16 @@ import { atStation } from "./station-tour";
 import { museumStops, museumVisit } from "./museum-tour";
 import { teachingAliases } from "./zengcuoan-plan";
 import { haibinHomes, homeEntrance, homeName } from "./haibin-lots";
+import { residenceArrival } from "./residence-arrivals";
+import { haibinArrival, haibinDorms } from "./haibin-rows";
 import { housingScene, housingWalk } from "./haiyun-housing";
-import { staffPlan } from "./east-plan";
+import {
+  apartmentWings,
+  apartmentNumbers,
+  diningCourts,
+  staffPlan,
+  apartmentGate,
+} from "./east-plan";
 import { lawVisit } from "./law-courts-plan";
 import { yanwuVisit } from "./yanwu-plan";
 import { fieldVisits } from "./field-trip";
@@ -24,6 +35,7 @@ export type Place = Point & {
   look?: number[];
   pitch?: number;
   aliases?: string[];
+  access?: { label: string; hint: string };
   origin?: { label: string; url: string };
   view?: string;
   order?: number;
@@ -32,6 +44,8 @@ export type Place = Point & {
 // Keep the map's own names, IDs and coordinates intact.
 const localNames: Record<string, string[]> = {
   ...Object.fromEntries(sportScenes.map((p) => [p.site, p.aliases])),
+  b382415: ["科艺中心", "恩明楼"],
+  b389962: ["芙蓉小吃城"],
   b390034: teachingAliases,
   p390036: ["勤业餐厅公厕"],
   p390038: ["芙蓉餐厅公厕"],
@@ -42,15 +56,37 @@ const haibinNames = new Map(haibinHomes.map((home) => [homeName(home[0]), home])
 // Keep the school's original pin in the survey file. For the playable
 // directory use the roof and uphill approach registered against the aerial.
 function playable(p: Place): Place {
+  const dining =
+    p.key === "b390040" || p.key === "p389991"
+      ? diningCourts[0]
+      : p.key === "b390043" || p.key === "p389992"
+        ? diningCourts[1]
+        : undefined;
+  if (dining) {
+    const dx = dining.x - dining.sourceX,
+      dz = dining.z - dining.sourceZ;
+    return { ...p, x: p.x + dx, z: p.z + dz, walk: [p.walk[0]! + dx, p.walk[1]! + dz] };
+  }
+  // Leave the university pin in place. Its old walk point is 0.70 m
+  // from the wall of the south wing, inside the route planner's margin.
+  if (p.key === "p1585153") {
+    const yaw = apartmentWings[apartmentNumbers.indexOf(6)]![2];
+    return { ...p, walk: [p.walk[0]! + Math.sin(yaw), p.walk[1]! + Math.cos(yaw)] };
+  }
+  if (p.key === "b392915") {
+    const { x, z, yaw } = apartmentGate;
+    return { ...p, x, z, walk: [x + 4 * Math.sin(yaw), z + 4 * Math.cos(yaw)], look: [x, z] };
+  }
   // The survey walk point is inside the closed courtyard. Use the same
   // lakeside forecourt as the numbered stop, retaining the original pin.
   if (p.key === "b377588") {
     const [x, z, yaw, pitch] = songenWalk;
     return { ...p, walk: [x, z], pitch, look: [x + Math.sin(yaw), z - Math.cos(yaw)] };
   }
-  // The Haibin East perimeter runs along the north side of this block.
-  // Approach its south façade from the residential lane inside the wall.
-  if (p.key === "b510670") return { ...p, walk: [642, 201], look: [642, 187], pitch: -0.24 };
+  const arrival = residenceArrival(p.key);
+  if (arrival) p = { ...p, ...arrival };
+  const row = haibinArrival(p.key);
+  if (row) return { ...p, ...row, pitch: -0.24 };
   if (p.key === "s389684")
     return {
       ...p,
@@ -59,7 +95,12 @@ function playable(p: Place): Place {
       look: [chenWalk.x + Math.sin(chenWalk.yaw), chenWalk.z - Math.cos(chenWalk.yaw)],
       view: "?place=陈嘉庚铜像&angle=6",
     };
+  const entry = shopEntrance(p.key) ?? lessonEntrance(p.key) ?? arcadeVisit(p.key);
+  if (entry)
+    return { ...p, ...entry, aliases: [...new Set([...(p.aliases ?? []), ...entry.aliases])] };
   if (p.kind === "交通") return atStation(p);
+  const stair = stairVisit(p.key);
+  if (stair) p = { ...p, ...stair };
   if (p.key === eastKey)
     return {
       ...p,
@@ -71,6 +112,7 @@ function playable(p: Place): Place {
   const home = haibinNames.get(p.name);
   if (home) {
     const [n, x, z] = home;
+    if (n === 206) return { ...p, x, z, walk: homeEntrance(home), pitch: -0.24 };
     const aliases =
       n > 100
         ? ["博后公寓" + (n - 100)]
@@ -97,9 +139,53 @@ function playable(p: Place): Place {
   return localNames[p.key] ? { ...p, aliases: [...(p.aliases ?? []), ...localNames[p.key]!] } : p;
 }
 
+// The Furong Road entrance is separate from the recorded AED on the west side.
+const sideStairs = stairVisit("science-side")!;
+// A number identifies a court. Index each once, regardless of how many
+// wings it has. Use the front steps as the bearing for the exterior stop.
+export const apartmentVisits: Place[] = Array.from(new Set(apartmentNumbers))
+  .sort((a, b) => a - b)
+  .map((n) => {
+    const [x, z, yaw, , d] = apartmentWings[apartmentNumbers.indexOf(n)]!;
+    const at = (v: number) => [x + Math.sin(yaw) * v, z + Math.cos(yaw) * v];
+    // On the shorter approaches the opposite porch or an arcade pier
+    // would fill the camera. Sight across the landing below the sign.
+    const setback = n === 7 || n === 16 || n === 18 ? 4.75 : 6;
+    return {
+      key: "haiyun-" + n,
+      name: "海韵学生公寓" + n + "号楼",
+      kind: "居住",
+      x,
+      z,
+      walk: at(d / 2 + setback),
+      look: at(d / 2),
+      pitch: 0.015,
+      aliases: [
+        "海韵" + n,
+        "海韵" + n + "栋",
+        "曾厝垵学生公寓" + n + "号楼",
+        "学生公寓" + n + "栋",
+      ],
+      origin: { label: "公寓区估绘", url: "https://www.openstreetmap.org/way/1587334090" },
+    };
+  });
+
 export const campusPlaces: Place[] = [
   ...records.map(playable).map(atDining),
+  ...haibinDorms,
+  ...apartmentVisits,
   gardenVisit,
+  {
+    key: "science-side",
+    name: "科艺中心侧梯",
+    kind: "文化",
+    x: sideStairs.look[0]!,
+    z: sideStairs.look[1]!,
+    ...sideStairs,
+    aliases: ["科艺中心南梯", "芙蓉路侧梯"],
+    origin: { label: "校图楼宇", url: "https://map.xmu.edu.cn/#/detail/fireBound/382415" },
+    view: "?place=科学艺术中心 · 二楼侧梯",
+  },
   ...fieldVisits,
   yanwuVisit,
   lawVisit,
@@ -111,7 +197,7 @@ export const campusPlaces: Place[] = [
     x: staffPlan[2]![0],
     z: staffPlan[2]![1],
     walk: housingWalk,
-    origin: { label: "OSM", url: "https://www.openstreetmap.org/way/1587334090" },
+    origin: { label: "OSM", url: "https://www.openstreetmap.org/way/1587393253" },
     view: "?scene=" + housingScene.id,
   },
   {
@@ -167,7 +253,45 @@ function normalized(s: string) {
     .replace(/[〇一二三四五六七八九]/g, (c) => String(digits.indexOf(c)))
     .replace(/0+(?=\d)/g, (m, i, v) => (i && /\d/.test(v[i - 1]) ? m : ""));
 }
-const keys = new Map(campusPlaces.map((p) => [p, [p.name, ...(p.aliases ?? [])].map(normalized)]));
+// Index route descriptions separately from the alternative names shown on
+// place cards. Include sites with custom arrival points (e.g. 颂恩楼) too.
+function artStairs(side: "西" | "南", ...extra: string[]) {
+  const suffixes = [side + "梯", side + "阶", ...extra];
+  for (const at of [side, side + "侧", side + "面"])
+    suffixes.push(at + "楼梯", at + "的楼梯", at + "台阶");
+  return suffixes.flatMap((s) => ["科艺中心" + s, "科学艺术中心" + s]);
+}
+function diningStairs(name: string, floors: string[]) {
+  return [
+    name + "楼梯",
+    name + "室内楼梯",
+    name + "内部楼梯",
+    ...floors.flatMap((floor) => [name + floor, name + floor + "楼梯"]),
+  ];
+}
+const stairQueries: Record<string, string[]> = {
+  b382415: artStairs("西", "楼梯", "西门", "西广场大阶", "西广场楼梯"),
+  "science-side": [...artStairs("南", "侧梯", "侧楼梯", "二楼侧梯", "二楼入口"), "芙蓉路南梯"],
+  b389962: [...diningStairs("芙蓉餐厅", ["一楼", "二楼", "三楼"]), "芙蓉餐厅三楼连廊"],
+  b382450: diningStairs("南光餐厅", ["一楼", "二楼"]),
+  b382436: ["联兴楼楼梯", "联兴楼外梯"],
+  b382413: ["图书馆楼梯"],
+  b377588: ["颂恩楼楼梯"],
+  b382489: ["勤业餐厅楼梯"],
+  b380564: ["明培体育馆楼梯"],
+  b380561: ["王清明游泳馆楼梯"],
+  b390022: ["海韵实验楼楼梯"],
+  b382472: ["自钦楼楼梯"],
+};
+const keys = new Map(
+  campusPlaces.map((p) => [
+    p,
+    [p.name, ...(p.aliases ?? []), ...(stairQueries[p.key] ?? [])].map(normalized),
+  ]),
+);
+// In the stair directory, keep both sides of the hall together. Places
+// mentioning a stair in their address (including AEDs) still follow.
+const stairOrder = new Map(Object.keys(stairQueries).map((key, i) => [key, i]));
 export function searchPlaces(query: string, category: string) {
   const q = normalized(query);
   const list = campusPlaces.filter((p) => !category || p.kind === category);
@@ -176,5 +300,7 @@ export function searchPlaces(query: string, category: string) {
     Math.min(
       ...keys.get(p)!.map((v) => (v === q ? 0 : v.startsWith(q) ? 1 : v.includes(q) ? 2 : 3)),
     );
-  return list.filter((p) => score(p) < 3).sort((a, b) => score(a) - score(b));
+  const matches = list.filter((p) => score(p) < 3);
+  const rank = q === "楼梯" ? (p: Place) => stairOrder.get(p.key) ?? stairOrder.size : score;
+  return matches.sort((a, b) => rank(a) - rank(b));
 }

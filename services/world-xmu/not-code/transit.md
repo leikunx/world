@@ -53,7 +53,7 @@
 
 - [乘车](../source-code/frontend-web-ux/src/pages/home/passenger.ts)和[车厢](../source-code/frontend-web-ux/src/pages/home/ride-cabin.ts)在打开车票时加载。跳过候车从同一模拟车队选车，在确认站位空闲后将其调度到该线路的停靠点。乘车和快进都按原车道、站序和避让逻辑推进，快进时每帧留出时间响应操作。下车前检查站台、附近的车、行人和落脚点。
 
-从服务目录在工作站运行下列命令。第一条会覆盖两个模型文件，修改生成脚本后才需要执行。安装见 [setup-project](../.agents/skills/setup-project/SKILL.md)。将测试进程的 `XMU_BUS_SECONDS` 环境变量设为 `10800` 可模拟三小时并逐条检查到站及每辆车的行程。
+从服务目录在工作站运行下列命令。第一条会覆盖两个模型文件，修改生成脚本后才需要执行。安装见 [setup-project](../../../.agents/skills/setup-project/SKILL.md)。将测试进程的 `XMU_BUS_SECONDS` 环境变量设为 `10800` 可模拟三小时并逐条检查到站及每辆车的行程。
 
 ```sh
 blender --background --factory-startup --python-exit-code 1 --python source-code/blender/transit.py

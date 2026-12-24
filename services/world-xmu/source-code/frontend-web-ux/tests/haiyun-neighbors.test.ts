@@ -8,7 +8,7 @@ import { eastPaths } from "../src/pages/home/east-plan";
 import { perimeterLines } from "../src/pages/home/perimeter-lines";
 import { map, type Outline } from "../src/pages/home/geography";
 
-test("Haiyun neighbours use the same collision geometry in the game and Blender schedule", () => {
+test("Haiyun neighbours keep the Blender footprints except the old W01 half of East 25", () => {
   const build = (exporting: boolean) => {
     const scene = new Scene();
     const lots = new Set<string>();
@@ -33,11 +33,17 @@ test("Haiyun neighbours use the same collision geometry in the game and Blender 
     if (exporting) expect(lots).toEqual(new Set(survey.buildings.map((b) => "海韵周边 · " + b.id)));
     for (const b of survey.buildings) {
       const open = b.form === "court" || b.form === "cloister";
-      expect(game.solid(b.x, b.z, 0.35), b.id).toBe(!open);
+      const replaced = !exporting && b.id === "W01";
+      expect(game.solid(b.x, b.z, 0.35), b.id).toBe(!open && !replaced);
     }
     return game;
   };
-  expect(build(false).obstacles).toEqual(build(true).obstacles);
+  const walk = build(false).obstacles;
+  const master = build(true).obstacles;
+  const old = survey.buildings.find((b) => b.id === "W01")!;
+  const retained = master.filter((o) => o.x !== old.x || o.z !== old.z);
+  expect(retained.length).toBe(master.length - 1);
+  expect(walk).toEqual(retained);
 });
 
 test("neighbouring buildings leave all mapped roads, teaching paths and perimeter runs clear", () => {

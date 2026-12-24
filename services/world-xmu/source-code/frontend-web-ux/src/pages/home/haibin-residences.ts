@@ -1,7 +1,9 @@
-import type { Campus } from "./campus";
+import { uphillSteps } from "./housing-steps";
+import { post, type Campus } from "./campus";
+import { shoreFronts } from "./perimeter-lines";
 import { blockOutline } from "./east-plan";
 import { haibinHomes, haibinLots, homeName, type HaibinHome } from "./haibin-lots";
-import { haibinLinks } from "./haibin-links";
+import { haibinLinks, terraceLanes } from "./haibin-links";
 import { GradedPaving } from "./graded-paving";
 import { footingLevel } from "./foundation";
 import { terrainHeight } from "./relief";
@@ -16,7 +18,7 @@ const margins = haibinLots.map(([x, z, a, w, d]) => ({
   v: d / 2 + 4.7,
 }));
 export function nearHaibinHome(x: number, z: number) {
-  if (x < -116 || x > 150 || z < 65 || z > 304) return false;
+  if (x < -116 || x > 385 || z < 65 || z > 304) return false;
   return margins.some((m) => {
     const u = x - m.x,
       v = z - m.z;
@@ -77,7 +79,7 @@ function numberPlate(c: Campus, n: number, z: number) {
   for (const [i, digit] of [Math.floor((n % 100) / 10), n % 10].entries()) {
     for (const [j, [x, y, horizontal]] of bars.entries()) {
       // A P prefix distinguishes the two postdoctoral residences.
-      const mask = n > 100 && i === 0 ? 115 : masks[digit]!;
+      const mask = n > 100 && n < 200 && i === 0 ? 115 : masks[digit]!;
       if (!(mask & (1 << j))) continue;
       const offset = 0.213 - i * 0.426;
       c.box(
@@ -229,7 +231,7 @@ export function haibinApartment(c: Campus, [n, x, z, yaw, width, depth]: HaibinH
   c.game.areas.push({
     name: homeName(n),
     rebuilt: true,
-    en: n > 100 ? "Postdoc Apartments" : "Haibin",
+    en: n === 206 ? "Haibin East" : n > 100 ? "Postdoc Apartments" : "Haibin",
     outline: blockOutline([centre.x, centre.z, yaw, width + 0.8, depth + 7.5]),
   });
   c.lot = c.finishKey = "";
@@ -241,8 +243,9 @@ export function haibinApartment(c: Campus, [n, x, z, yaw, width, depth]: HaibinH
     accent = accents[(n * 7) % accents.length]!;
   const low = foundation(c, w, back, front);
   c.box(0, 9.27, (front + back) / 2, w, 18.54, front - back, wall);
-  c.solid(0, (front + back) / 2, w + 0.4, front - back + 0.68, 18.92 - low);
+  c.solid(0, (front + back) / 2, w + 0.4, front - back + 0.68, 18.92 - low, n === 206);
   facade(c, n, w, back, front, wall, accent);
+  if (!c.scene.userData.recordLot) uphillSteps(c, back, n === 14);
   roof(c, n, width, depth);
   Object.assign(c, { ox, oz, axis, lot, finishKey, base, rooftop });
 }
@@ -272,5 +275,154 @@ export function* haibinResidences(c: Campus) {
     c.place(ox, oz, axis);
     if (i % 22 === 21) yield;
   }
+  for (const [x, z, u, v] of terraceLanes) {
+    const length = Math.hypot(u - x, v - z);
+    c.place((x + u) / 2, (z + v) / 2, Math.atan2(z - v, u - x));
+    paths.box(0, 0.009, 0, length + 0.75, 0.052, 4.65, "#a39e91");
+    c.place(ox, oz, axis);
+  }
+  if (!c.scene.userData.recordLot) shoreWalk(c, paths);
   paths.finish();
+}
+
+// March 2021: a paved walk, then alternate tall and low palms in the
+// grass beside the curb. The two crossovers and the bus apron stay clear.
+function shoreWalk(c: Campus, paths: GradedPaving) {
+  const { ox, oz, axis, seed, base, lot, finishKey, rooftop } = c;
+  c.place();
+  c.lot = c.finishKey = "";
+  c.rooftop = false;
+  const edge = [...shoreFronts.keys()];
+  const walk: [number, number][] = [
+    ...edge,
+    [83.6, 321.1],
+    [29, 305.8],
+    [-14.5, 292.4],
+    [-69.4, 270.1],
+    [-93.6, 258.8],
+    [-110.74, 253.34],
+  ];
+  paths.polygon(walk, 0.034, "#ac9e8e");
+  // Curb ramps at the west and middle lanes. Their approach follows
+  // the gap between the stone piers, not an axis through the dwellings.
+  const bays: [number, number][][] = [
+    [
+      [-79.5, 253.5],
+      [-88.7, 264.4],
+      [-81.4, 267.4],
+      [-76.8, 255.1],
+    ],
+    [
+      [-1, 277.9],
+      [-10, 296.4],
+      [-1.9, 298.8],
+      [3.48, 279.6],
+    ],
+    [
+      [29.5, 305.3],
+      [28.5, 308.56],
+      [56, 316.3],
+      [56.94, 313.1],
+    ],
+  ];
+  for (const apron of bays) paths.polygon(apron, 0.043, "#8c867f");
+  if (c.high) (c.scene.userData.pavedAreas ??= []).push(walk, ...bays);
+  for (const [x, z, a, b] of [
+    [-78, 266.2, -69.1, 270.35],
+    [-69.1, 270.35, -14.5, 292.55],
+    [-14.5, 292.55, -8.4, 294.53],
+    [0, 297.21, 28.9, 306.1],
+    [57.1, 314.1, 83.6, 321.48],
+  ] as const) {
+    const length = Math.hypot(a - x, b - z);
+    c.place((x + a) / 2, (z + b) / 2, Math.atan2(z - b, a - x));
+    paths.box(0, 0.055, 0, length, 0.087, 0.15, "#d2c8b5");
+    paths.box(0, 0.027, -0.59, length, 0.047, 0.165, "#ae8963");
+    // A low cast fence borders the verge. It follows the paving edge
+    // in short courses independently of the taller residential enclosure.
+    const n = Math.ceil(length / 1.75);
+    for (let j = 0; j < n; j++) {
+      const u = length * ((j + 0.5) / n - 0.5);
+      const p = c.project(u, 0.17);
+      c.base = terrainHeight(p.x, p.z);
+      c.box(u, 0.294, 0.17, length / n + 0.022, 0.025, 0.028, "#33423d");
+      const count = c.high ? 9 : 3;
+      for (let k = 0; k < count; k++) {
+        const t = u + ((k / count - 0.5) * length) / n;
+        c.support(t, 0.152, 0.17, 0.019, 0.366, 0.024, "#364740");
+      }
+    }
+  }
+  c.place();
+  // Keep this strip repeatable without advancing the campus foliage seed.
+  c.seed = 1976;
+  // The edge of the high road dips behind broadleaf crowns at the end
+  // of the blue and white wall. Their roots lie behind the lower fence.
+  for (const [x, z, s] of [
+    [-129.6, 237.35, 0.93],
+    [-126.2, 239.62, 1.27],
+    [-122.85, 241.43, 1.07],
+    [-119.08, 243.66, 1.18],
+    [-115.35, 245.55, 1.09],
+    // The broad crowns at the west end of the Law extension frame
+    // the planted podium. The eastern belt turns towards the Arts court.
+    [118, 320.1, 1.54],
+    [128.2, 320.43, 1.88],
+    [136.41, 323.3, 1.51],
+    [147.27, 326.02, 1.65],
+    [160.44, 328.05, 1.79],
+    [173.2, 330.47, 1.55],
+    [190.34, 341.1, 1.8],
+    [269, 354.71, 1.52],
+    [277, 355.8, 1.18],
+    [367.6, 365.4, 1.62],
+    [381, 372, 1.66],
+    [391, 388, 1.4],
+    [404, 398, 1.54],
+    [420, 408, 1.64],
+    [431, 413, 1.75],
+    [518, 445, 1.42],
+  ] as const) {
+    const y = 4.36 * s;
+    c.base = terrainHeight(x, z);
+    c.support(x, y / 2, z, 0.175, y, 0.175, "#635541", 0, post);
+    c.crown(x, z, s, y);
+    c.solid(x, z, 0.36, 0.36, y, true);
+  }
+  for (const [x, z, height] of [
+    [-101.6, 255.9, 3.74],
+    [-94, 259.4, 9.7],
+    [-76.1, 267.65, 9.3],
+    [-69, 271.15, 4.05],
+    [-61.8, 274.08, 10.6],
+    [-53.9, 277.21, 3.96],
+    [-46.3, 280.4, 10.24],
+    [-38.2, 283.36, 3.68],
+    [-30.7, 286.76, 9.81],
+    [-22.6, 289.83, 4.14],
+    [-15.24, 292.95, 10.5],
+    [3.9, 299.2, 10.2],
+    [11.64, 301.61, 3.52],
+    [19.24, 304.03, 10.3],
+    [26.69, 306.33, 3.92],
+    [59.67, 315.75, 10.6],
+    [67.49, 317.9, 3.67],
+    [75.44, 320.23, 9.97],
+    [82.11, 322.03, 3.49],
+    [217, 340.57, 4.23],
+    [223, 343.86, 5.24],
+    [229, 345.9, 4.5],
+    [235, 348.09, 5.3],
+    [241, 349.63, 4.86],
+    [248, 352.97, 5.64],
+    [254, 354.57, 4.85],
+  ] as const) {
+    c.base = terrainHeight(x, z);
+    const tall = height > 6;
+    c.support(x, height * 0.5, z, 0.204, height, 0.204, tall ? "#9a978b" : "#755741", 0, post);
+    c.fronds(x, z, tall ? 1.23 : 0.88, height);
+    c.solid(x, z, 0.41, 0.41, height, true);
+  }
+  c.place(ox, oz, axis);
+  Object.assign(c, { seed, base, lot, finishKey, rooftop });
 }

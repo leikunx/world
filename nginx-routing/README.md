@@ -4,6 +4,12 @@
 
 The [city release guide](../deployment/docs/cities.md) covers [Suzhou](https://world-suzhou.leikunx.com/) and [Changsha](https://world-changsha.leikunx.com/), their independent Nginx sites, private transfers, verification and rollback.
 
+## Nanjing University Suzhou Campus
+
+[Walk](https://world-suzhou-nju.leikunx.com/) · [White model](https://world-suzhou-nju.leikunx.com/sky_view) · [Sandbox](https://world-suzhou-nju.leikunx.com/sky_view?mode=sandbox)
+
+The [campus site](nginx/sites-available/world-suzhou-nju.leikunx.com) serves a shared HTML entry, hashed modules and compressed model streams. Only `/api/` reaches the [Bun unit](systemd/world-suzhou-nju.service) at `127.0.0.1:3034`. Follow the [NJU Suzhou release guide](../deployment/docs/suzhou-nju.md) for this site's own DNS, certificate, SSH transfer and rollback. The city of Suzhou runs separately.
+
 ## Xiamen University Malaysia
 
 Use the [Malaysia release guide](../deployment/docs/malaysia.md) for [the walk](https://world-xmu-malaysia.leikunx.com/), [whitebox](https://world-xmu-malaysia.leikunx.com/sky-view) and [sandbox](https://world-xmu-malaysia.leikunx.com/sky-view?mode=sandbox). The [site](nginx/sites-available/world-xmu-malaysia.leikunx.com) serves three static entries. Only `/api/` reaches the [Bun unit](systemd/world-xmu-malaysia.service) on `127.0.0.1:3026`.
@@ -33,6 +39,10 @@ bun --no-env-file deployment/scripts/package-release.ts --xiangan "$(git rev-par
 
 Verify the archive against its adjacent `.sha256` file and the extracted tree against `SHA256SUMS`. The archive contains the static client, Bun API, package and version metadata, Nginx site and systemd unit. Keep previews local. The receiver, activation and rollback procedures below target world-xmu only. Do not pass Xiang’an archives to them.
 
+## Xiamen University Xiang’an
+
+[Walk through Xiang’an](https://world-xmu-xiangan.leikunx.com/), [inspect the white model](https://world-xmu-xiangan.leikunx.com/sky_view) or [open the full-color sandbox](https://world-xmu-xiangan.leikunx.com/sky_view?mode=sandsandbox). The [Xiang’an site](nginx/sites-available/world-xmu-xiangan.leikunx.com) serves one client with route-specific modules. Existing `/sky-view` and `/campus?mode=sandbox` links remain available. Only `/api/` reaches the [Bun service](systemd/world-xmu-xiangan.service) on `127.0.0.1:3023`. Follow the [Xiang’an release guide](../deployment/docs/xiangan.md).
+
 ## Build on the workstation
 
 Use a clean checkout of the reviewed commit, Bun 1.4.2 and Python 3. Run these commands from the repository root. Pushing source and activating a release are separate actions. Never run builds or dependency installation on the Azure host.
@@ -51,7 +61,7 @@ To send a smaller update, append a previous local service directory containing `
 
 ## Transfer and check
 
-Use the repository's [deploy-services skill](../.agents/skills/deploy-services/SKILL.md) for the release checklist. Run `python3 -I -B deployment/scripts/tests/send-release.test.py` on the workstation before transfer.
+Use the repository's [world-deploy-services skill](../.agents/skills/world-deploy-services/SKILL.md) for the release checklist. Run `python3 -I -B deployment/scripts/tests/send-release.test.py` on the workstation before transfer.
 
 Publish the reviewed commit to GitHub main after local checks. For a previously verified SSH route, set `WORLD_XMU_SSH_HOST` to the configured SSH destination. The remote user needs passwordless sudo. For a small incremental archive, Azure Run Command is also supported. Leave the SSH destination unset and export `AZURE_SUBSCRIPTION_ID` and `AZURE_RESOURCE_GROUP=VM-WORLD-LEIKUNX_GROUP` after confirming your Azure identity and target. Large packages need a protected transfer channel such as SSH. Do not open public management ports.
 

@@ -11,7 +11,7 @@ Each service has its own TLS certificate, Nginx site, unit, release link, static
 
 ## Prepare on the workstation
 
-Use the [deploy-services checklist](../../.agents/skills/deploy-services/SKILL.md) and the Azure CLI account, VM and CPU checks in [Confirm the target](zhangzhou.md#confirm-the-target). Review the requested changes in a clean checkout with Bun 1.4.2. Pin GitHub main and the active releases. Check disk, deployment receipts and public service health. Keep Git, dependency installation, build, compression, tests, archive generation and reconstruction on the workstation.
+Use the [world-deploy-services checklist](../../.agents/skills/world-deploy-services/SKILL.md) and the Azure CLI account, VM and CPU checks in [Confirm the target](zhangzhou.md#confirm-the-target). Review the requested changes in a clean checkout with Bun 1.4.2. Pin GitHub main and the active releases. Check disk, deployment receipts and public service health. Keep Git, dependency installation, build, compression, tests, archive generation and reconstruction on the workstation.
 
 For a verified first install only, follow the [HTTP challenge procedure](zhangzhou.md#prepare-a-first-installation) with the exact city hostname, port and unit above. Check for conflicting records, a listening port, an existing service, links, hook and certificates before changing anything. Create only its dedicated A record on the existing World VM address. Keep the wildcard and other sites. Match the public challenge bytes before obtaining the exact certificate via the existing Certbot webroot. Keep the HTTP gate with its 404 fallback until activation. The receiver checks that gate and restores it on first-install failure.
 
@@ -53,6 +53,17 @@ bun --no-env-file deployment/scripts/package-city.ts "$REVISION" "$OUT" "$CITY"
 
 The packager repeats the root build in a fresh local checkout, checks entry points, lazy modules, models and precompressed files, and rejects unexpected files and client files of 100,000 bytes or more. Compare the archive with the local build. Publish the reviewed commit by a normal fast-forward when authorized. Check main, the live city and Siming again first. Reconcile any concurrent changes and refresh checks and pins before continuing.
 
+## Incremental package
+
+For a single upgrade, the packager can compare the new assets with the verified previous service on this workstation. Set `PREVIOUS_SERVICE` to that service directory with its own `package.json` and `dist/client/assets`. Check the previous commit and manifest against the live receipt. Use a fresh output directory. This option also supports Malaysia and Xiang’an.
+
+```sh
+bun --no-env-file deployment/scripts/package-city.ts "$REVISION" "$OUT" "$CITY" \
+  --previous-service "$PREVIOUS_SERVICE"
+```
+
+The archive lists byte-identical assets in `REUSE`. Rehearse `City(CITY).unpack(archive, stage, revision, previous)` locally with the old release directory and compare the entire client against the fresh build. The receiver checks the active revision, service identity and every copied digest. Use the full package for a first install, multiple services in one build or an uncertain baseline.
+
 ## Deliver one city
 
 Run the following from the same clean checkout with the verified `AZURE_SUBSCRIPTION_ID` and `AZURE_RESOURCE_GROUP` exported. Choose that city's own `EXPECTED` value. Use the matching receipt and no other city's archive.
@@ -74,7 +85,9 @@ deliver_city stage
 deliver_city status
 ```
 
-The shared sender uses a private, resumable stage, serial 128 KiB transfers and a one-second guest CPU check. The temporary receiver has a 10% CPU quota, nice 19 and idle I/O priority. Require the expected current link, `STATUS_OK` and no missing parts. After rechecking pins and health, activate only the staged service.
+For an approved upgrade that passes [HTTPS qualification](fast-upload.md), replace only `deliver_city stage` with the shared fast stage for `SERVICE="$CITY"`. Use the same status and activation checks and a separate transfer journal. Resolve uncertain results before choosing another transport.
+
+The regular shared sender uses a private, resumable stage, serial 128 KiB transfers and a one-second guest CPU check. The temporary receiver has a 10% CPU quota, nice 19 and idle I/O priority. Require the expected current link, `STATUS_OK` and no missing parts. After rechecking pins and health, activate only the staged service.
 
 ```sh
 deliver_city activate

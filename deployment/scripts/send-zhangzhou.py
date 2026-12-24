@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Workstation-only, serial delivery to the World VM through authenticated Azure Run Command."""
+"""Workstation-only, serial delivery to the World VM via SSH for NJU Suzhou or the configured legacy channel."""
 import argparse
 import base64
 from datetime import datetime, timezone
@@ -13,6 +13,7 @@ import socket
 import stat
 import subprocess
 import tempfile
+import time
 
 SCRIPTS = Path(__file__).resolve().parent
 ROOT = SCRIPTS.parents[1]
@@ -20,7 +21,7 @@ COMMON = runpy.run_path(str(SCRIPTS / "send-release.py"))
 PART = COMMON["AZURE_PART"]
 VM = COMMON["VM"]
 SERVICE = "world-xmu-zhangzhou"
-SERVICES = (SERVICE, "world-suzhou", "world-changsha", "world-xmu-malaysia")
+SERVICES = (SERVICE, "world-suzhou", "world-changsha", "world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju")
 HEX = re.compile("[0-9a-f]{40}")
 END = "\nZZ_RECEIPT\n"
 
@@ -78,18 +79,33 @@ def cpu():
         "--interval", "PT1M", "--aggregation", "Average", "Maximum", "--offset", "12m",
         "--query", "value[0].timeseries[0].data", "--only-show-errors", "-o", "json"))
     latest = next((p for p in reversed(points) if p.get("maximum") is not None), None)
-    require(latest, "Missing VM CPU metrics")
+    require(latest and latest.get("average") is not None, "Missing VM CPU metrics")
     stamp = datetime.fromisoformat(latest["timeStamp"].replace("Z", "+00:00"))
     age = (datetime.now(timezone.utc) - stamp).total_seconds()
     print("Azure CPU", latest, flush=True)
-    require(-60 < age < 600 and latest["maximum"] < 70, "Busy VM or stale VM CPU metrics")
+    require(-60 < age < 600 and 0 <= latest["average"] <= latest["maximum"] < 70,
+            "Busy VM or stale VM CPU metrics")
 
 
-def check_pins(revision, expected, siming, service=SERVICE):
-    require(local("git", "rev-parse", "HEAD") == revision and
-            not local("git", "status", "--porcelain", "--untracked-files=all"), "Dirty or wrong checkout")
-    remote = local("git", "ls-remote", "https://github.com/leikunx/world.git", "refs/heads/main")
-    require(remote.split() == [revision, "refs/heads/main"], "GitHub main changed")
+def check_pins(revision, expected, siming, service=SERVICE, *, checkout=ROOT):
+    git = ["git"] if checkout == ROOT else ["git", "-C", str(checkout)]
+    require(local(*git, "rev-parse", "HEAD") == revision and
+            not local(*git, "status", "--porcelain", "--untracked-files=all"), "Dirty or wrong checkout")
+    if service == "world-suzhou-nju" and os.environ.get("WORLD_NJU_GITHUB_API") == "1":
+        # Query the same public ref when the workstation cannot reach Git smart HTTP.
+        # Never reuse an earlier result or retry a mismatched pin on a different path.
+        base = "https://api.github.com/repos/leikunx/world/git/"
+        pin = json.loads(local("curl", "-qfsS", "--proto", "=https", "--max-time", "15",
+                               "-H", "Accept: application/vnd.github+json", "-H", "Cache-Control: no-cache",
+                               base + f"ref/heads/main?check={time.time_ns()}"))
+        obj = pin.get("object") if isinstance(pin, dict) else None
+        require(isinstance(obj, dict) and pin.get("ref") == "refs/heads/main" and
+                pin.get("url") == base + "refs/heads/main" and obj.get("type") == "commit" and
+                obj.get("sha") == revision and obj.get("url") == base + "commits/" + revision,
+                "GitHub main changed or returned an invalid reference")
+    else:
+        remote = local("git", "ls-remote", "https://github.com/leikunx/world.git", "refs/heads/main")
+        require(remote.split() == [revision, "refs/heads/main"], "GitHub main changed")
     require(live("world-xmu") == siming, "Siming release changed")
     if expected != "none":
         require(live(service) == expected, service + " release changed")
@@ -219,7 +235,7 @@ echo 'RECEIPT_OK {self.sha}'
 
 def dispatch(delivery, journal, operation, body, markers):
     def record(state):
-        # Durably identify each request before and after the Azure call. The
+        # Durably identify each request before and after the remote call. The
         # log contains public identifiers and checksums, never script bodies.
         entry = {"at": datetime.now(timezone.utc).isoformat(), "target": VM,
                  "service": delivery.service, "revision": delivery.revision, "expected": delivery.expected,
@@ -243,7 +259,8 @@ def dispatch(delivery, journal, operation, body, markers):
         print("Dispatching", operation, flush=True)
         record("in_flight")
         try:
-            reply = COMMON["azure"](file)
+            transport = "remote" if delivery.service == "world-suzhou-nju" else "azure"
+            reply = COMMON[transport](file)
             print(reply, flush=True)
             lines = reply.splitlines()
             if operation == "status":

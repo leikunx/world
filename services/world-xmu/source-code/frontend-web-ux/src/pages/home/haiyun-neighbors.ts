@@ -1,3 +1,4 @@
+import { neighborSteps } from "./housing-steps";
 import { footing } from "./graded-paving";
 import survey from "../../../../../data/survey/haiyun-neighbors/footprints.json" with { type: "json" };
 import { type Campus, roof } from "./campus";
@@ -123,6 +124,9 @@ export function haiyunNeighbors(c: Campus) {
   const { ox, oz, axis, base, lot, finishKey } = c;
   c.finishKey = "";
   for (const b of survey.buildings) {
+    // The W01 placeholder was the east end of East 25. Keep the unmodified
+    // source export, but in the walk eastNeighbors owns the whole terrace.
+    if (b.id === "W01" && !c.scene.userData.recordLot) continue;
     c.lot = "海韵周边 · " + b.id;
     c.base = terrainHeight(b.x, b.z) + 0.12;
     const { width: w, depth: d } = b;
@@ -134,6 +138,17 @@ export function haiyunNeighbors(c: Campus) {
         wing(c, b, (side * (w - band)) / 2, 0, d - 2 * band, band, Math.PI / 2);
       }
     } else wing(c, b, 0, 0, w, d);
+    if (!c.scene.userData.recordLot)
+      neighborSteps(
+        c,
+        b.id,
+        b.x,
+        b.z,
+        b.yaw,
+        w,
+        d,
+        ["lab", "court", "cloister", "tile", "hall"].includes(b.form),
+      );
   }
   c.base = base;
   c.lot = lot;
