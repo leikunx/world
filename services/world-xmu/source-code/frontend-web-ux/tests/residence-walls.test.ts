@@ -3,6 +3,7 @@ import { InstancedMesh, Matrix4, MeshLambertMaterial, Scene } from "three";
 import { Campus } from "../src/pages/home/campus";
 import { campusPlaces } from "../src/pages/home/campus-index";
 import { roofMap } from "../src/pages/home/blender-buildings";
+import { shoreDepth } from "../src/pages/home/haibin-street";
 import { lingyunCourt } from "../src/pages/home/lingyun-court";
 import { Game } from "../src/pages/home/game";
 import {
@@ -400,6 +401,17 @@ test("the color sandbox samples the same master triangles under the new walls wi
   // side of the centreline. A missing uphill triangle lowers the cap.
   for (const run of wallRuns()) {
     const finish = perimeterFinish(run);
+    if (finish === "ochre" || finish === "foot") {
+      const { x, z, yaw, length } = run;
+      for (const v of finish === "ochre" ? [-shoreDepth, 1.035] : [0]) {
+        for (let i = 0; i <= 64; i++) {
+          const u = (i / 64 - 0.5) * length;
+          const east = x + u * Math.cos(yaw) + v * Math.sin(yaw);
+          const south = z - u * Math.sin(yaw) + v * Math.cos(yaw) + (finish === "foot" ? 0.83 : 0);
+          maxError = Math.max(maxError, Math.abs(master(east, south) - height(east, south)));
+        }
+      }
+    }
     if (finish !== "woodland" && finish !== "bank") continue;
     const { x, z, length, yaw } = run,
       c = Math.cos(yaw),
@@ -466,7 +478,7 @@ test("every Haiyun roof fits its own courtyard and the east gate faces the road 
   }
 });
 
-test("the street gatehouse has a solid roof but its open lane and fences never catch a landing", () => {
+test("only the street gatehouse and two Haibin roof levels catch a landing along the perimeter", () => {
   for (const high of [false, true]) {
     const { bins } = district(high);
     const index = roofMap();
@@ -479,7 +491,19 @@ test("the street gatehouse has a solid roof but its open lane and fences never c
       index.index(mesh);
       count += pieces.length;
     }
-    expect(count).toBe(1);
+    expect(count).toBe(3);
+    const house = wallRuns().find((r) => r.frontage?.finish === "ochre")!;
+    const roof = (u: number, v: number) => {
+      const { x, z } = shorePoint(house, u, v);
+      return index.surfaces.height(x, z, true);
+    };
+    const terrace = roof(-6, -3)!;
+    expect(terrace - terrainHeight(house.x, house.z)).toBeGreaterThan(6.6);
+    expect(roof(1, -3)! - terrace).toBeCloseTo(3.07, 1);
+    expect(roof(0, 0.9)).toBeUndefined();
+    for (const run of wallRuns().filter((r) => r.frontage && r.frontage.finish !== "ochre")) {
+      expect(index.surfaces.height(run.x, run.z)).toBeUndefined();
+    }
     const gate = gates.find((g) => g.id === "apartments")!;
     for (const u of [-8.5, -7.075, -5.7, -4.65]) {
       const { x, z } = gatePoint(gate, u, -1.47);
@@ -695,5 +719,49 @@ test("Lingyun's two iron gates face distinct aprons and the upper fork clears bo
           5,
         );
     }
+  }
+});
+
+function shorePoint({ x, z, yaw }: { x: number; z: number; yaw: number }, u: number, v: number) {
+  return {
+    x: x + u * Math.cos(yaw) + v * Math.sin(yaw),
+    z: z - u * Math.sin(yaw) + v * Math.cos(yaw),
+  };
+}
+
+test("the Haibin shore stays on the lower shoulder and does not close the main gate", () => {
+  const runs = wallRuns();
+  const shore = runs.filter((r) => r.frontage);
+  expect(shore).toHaveLength(12);
+  expect(shore.every((r) => r.revised && r.name === "海滨与东区南段")).toBe(true);
+  const after = runs.indexOf(shore.at(-1)!) + 1;
+  expect(runs.slice(after, after + 2).map((r) => r.revised)).toEqual([false, false]);
+  expect(clearRoads(-136, 233, 88, 338)).toContain(1329802045);
+  const { game: g } = district();
+  const first = shore[0]!;
+  const seam = shorePoint(first, -first.length / 2, 0);
+  expect(terrainHeight(seam.x, seam.z) - terrainHeight(seam.x, seam.z + 0.83)).toBeGreaterThan(9);
+  for (let i = 0; i < 100; i++) {
+    const point = shorePoint(first, (i / 100 - 0.5) * first.length, 0);
+    expect(terrainHeight(point.x, point.z + 0.83)).toBeLessThan(7.3);
+  }
+  for (const run of shore) {
+    const { x, z, yaw } = run;
+    expect(g.solid(x, z, 0.3), run.frontage!.name).toBe(true);
+    const curb = shorePoint(run, 0, 1.45);
+    expect(g.solid(curb.x, curb.z, 0.38), run.frontage!.name).toBe(false);
+    const blocked = shorePoint(run, 0, run.frontage!.finish === "ochre" ? -shoreDepth / 2 : 0);
+    const save = { ...g.snapshot(), player: { ...blocked, yaw }, visited: [1, 4] };
+    g.restore(save);
+    expect(g.solid(g.player.x, g.player.z, 0.34)).toBe(false);
+    expect(g.snapshot().visited).toEqual(save.visited);
+    const moved = g.snapshot();
+    g.restore(moved);
+    expect(g.snapshot()).toEqual(moved);
+  }
+  const gate = gates.find((v) => v.id === "haibin")!;
+  for (let v = -5; v <= 5; v += 0.5) {
+    const p = gatePoint(gate, 0, v);
+    expect(g.solid(p.x, p.z, 1.25)).toBe(false);
   }
 });

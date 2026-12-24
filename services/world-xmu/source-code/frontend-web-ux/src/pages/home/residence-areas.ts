@@ -162,6 +162,22 @@ export function residentialAreas(game: Game) {
     [-315, 148],
     [-511, 156],
   ]);
+  // The street fronts are closer to the beach or the law campus than
+  // to a named tour stop. Follow the north lanes, clear of the beach.
+  area("海滨住宅区", "Haibin", [
+    [-134, 246],
+    [-134, 234],
+    [-106, 216],
+    [-55, 204],
+    [38, 213],
+    [94, 225],
+    [78, 296],
+    [86.5, 328.9],
+    [28.6, 312.5],
+    [-14.4, 299],
+    [-69.2, 276.8],
+    [-127, 250],
+  ]);
   area("海滨新区", "Haibin Residences", [
     [131, 209],
     [159, 135],

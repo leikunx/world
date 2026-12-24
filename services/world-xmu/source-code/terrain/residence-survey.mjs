@@ -392,6 +392,12 @@ export function survey() {
   );
   const sources = new Map(perimeterLines.map(({ name, source }) => [name, source]));
   const finishes = {
+    foot: "坡脚条石座铁栏",
+    wicket: "石柱单扇铁门",
+    seaside: "方石柱与金色尖饰铁栏",
+    barrier: "石柱间横杆",
+    ochre: "临街楼面与退台",
+    planted: "绿篱与石座铁栏",
     woodland: "林缘石挡墙与绿网",
     wrought: "浅灰蘑菇石座与环饰铁栏",
     granite: "石挡墙与压顶",
@@ -412,6 +418,14 @@ export function survey() {
   };
   // A street elevation constrains the finish, not the survey endpoints.
   const streetViews = {
+    foot: "2021 年 3 月白城挡墙下坡脚可见一段条石墙座和黑铁栏，树下收头估绘",
+    wicket: "2019 年 9 月及 2021 年 3 月海滨一号西端两根石柱之间的窄铁门",
+    seaside:
+      "2019 年 9 月及 2021 年 3 月海滨住宅临街面可见方石柱、铁栏环饰和金色尖饰，部分被树冠遮挡",
+    barrier: "2019 年 9 月及 2021 年 3 月沿海街景按楼间空隙和石柱定位，横杆为游戏表现",
+    ochre: "2019 年 9 月及 2021 年 3 月临街楼面有变化，按后一期黄墙、退台及转角窗示意，背面估绘",
+    planted:
+      "2019 年 9 月及 2021 年 3 月公交站一侧可见矮绿篱和树带，站棚后侧及近校门处仅能估计栏杆延伸范围",
     woodland: "未标日期街景 · 海滨东区 11 至 21 号北侧巷道的林缘局部可见石墙与绿网",
     wrought:
       "2026 年 6 月 6 日基建处东侧墙座、铁栏照片及周报，转折另据 12 月 23 日学校发布的航拍与山路估绘",
@@ -425,18 +439,20 @@ export function survey() {
     pale: "2021 年 3 月大学路靠白城一侧 · 浅色栏杆",
     ivy: "2017 年 4 月海滨东区道路东侧 · 绿藤覆盖的分层挡墙",
   };
-  const outside = wallRuns().map(({ x, z, yaw, length, name }, i) => {
+  const outside = wallRuns().map((run, i) => {
+    const { x, z, yaw, length, name, frontage } = run;
     const a = (Math.cos(yaw) * length) / 2,
       b = (Math.sin(yaw) * length) / 2;
-    const finish = perimeterFinish({ name, x, z });
+    const finish = perimeterFinish(run);
     const view = streetViews[finish];
     const east = name === "海韵教学园北段" && z >= 188 && z < 402;
     const base = sources.get(name);
     return line(
       "P" + (i + 1),
-      name,
+      frontage?.name ?? name,
       "perimeter",
       {
+        chain: name,
         basis: "园区外缘估绘",
         ...(east
           ? { reference: "https://news.xmu.edu.cn/info/1003/544552.htm" }

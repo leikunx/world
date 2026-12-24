@@ -300,10 +300,9 @@ function waterfront(c: Campus) {
         const at = c.project(u, v);
         if (at.x < -230) continue;
         const h = 6 + c.rnd() * 3;
-        // The exposed retaining wall directly borders the north lanes.
-        // Preserve the flanking trees and the palms across the boulevard.
-        if (id === 1329802045 && ((at.x > -197 && at.x < -114) || Math.abs(at.x - 44) < 13))
-          continue;
+        // The north lanes follow an exposed bank and the Haibin
+        // sidewalk. Its own palm strip leaves both lane mouths clear.
+        if (id === 1329802045 && at.x > -197 && at.x < 87) continue;
         // Put the root and crown on the actual verge, above sea level.
         // Leave the boarding apron and the exit of the bus yard open.
         c.base = terrainHeight(at.x, at.z);

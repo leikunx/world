@@ -48,7 +48,11 @@ test("each numbered entrance has its own label, path, reachable start and matchi
   const dense = build(true),
     phone = build(false);
   expect(dense.game.obstacles).toEqual(phone.game.obstacles);
-  expect(dense.game.obstacles).toHaveLength(47);
+  const homes = dense.game.obstacles.filter((p) => p.outline);
+  expect(homes).toHaveLength(haibinHomes.length);
+  const trunks = dense.game.obstacles.filter((p) => !p.outline);
+  expect(trunks).toHaveLength(24);
+  expect(trunks.every((p) => p.newFootprint && p.w < 0.5 && p.d < 0.5)).toBe(true);
   expect(dense.bins.get(cube)!.length).toBeGreaterThan(phone.bins.get(cube)!.length);
   expect(searchPlaces("海滨小区", "")[0]?.name).toBe("海滨16");
   expect(searchPlaces("海滨一号楼", "")[0]?.name).toBe("海滨01");
@@ -176,3 +180,26 @@ test("graded Blender groups vacate the old blocks and both tiers land on the num
     }
   }
 }, 15000);
+
+test("the promenade leaves both Haibin crossovers and the bus pavement clear of trunks and grass", () => {
+  const c = build(true);
+  const game = c.game;
+  const covers = (x: number, z: number) =>
+    c.scene.userData.pavedAreas.some((ring: [number, number][]) => inside(ring, x, z));
+  for (const [x, z, a, b] of [
+    [-81.5, 258.67, -84.6, 265],
+    [-3.18, 288.16, -6.1, 296.43],
+    [31, 307.52, 54, 314.03],
+  ] as const) {
+    for (let i = 0; i <= 28; i++) {
+      const u = x + ((a - x) * i) / 28,
+        v = z + ((b - z) * i) / 28;
+      expect(game.solid(u, v, 1.05)).toBe(false);
+      expect(covers(u, v)).toBe(true);
+    }
+  }
+  const tree = game.obstacles.find((p) => !p.outline && p.z > 290)!;
+  game.restore({ ...game.snapshot(), player: { x: tree.x, z: tree.z, yaw: 0 }, visited: [2, 4] });
+  expect(game.solid(game.player.x, game.player.z, 0.34)).toBe(false);
+  expect(game.snapshot().visited).toEqual([2, 4]);
+});

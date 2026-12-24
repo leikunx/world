@@ -19,18 +19,18 @@
   },
   "runtimeUpdate": {
     "reason": "按校图、航片与历史街景核对住宅楼排和墙线。学生公寓位于东北，北区住宅在其西南。校图 392915 的临街入口与西侧双塔门厅分开。此处的统计和来源对应游戏，原始沙盘的 scope、sources、code、geometry 及旧更新记录保留备查。",
-    "dateUTC": "2026-12-23",
+    "dateUTC": "2026-12-24",
     "reference": "not-code/residence-walls.md",
     "export": "source-code/terrain/residence-survey.mjs",
-    "perimeterLinesSHA256": "dbc4b53dc3748aa32b6e75fabb1ec874febb2fd0a2172b407edf51cbde2d4676",
-    "perimeterPlanSHA256": "25f4f7c1149fd0ba645c686a1d88637d5e8aab3c8de1b74f6af37ade7ed3abae",
+    "perimeterLinesSHA256": "9bd17c0db3336dcc0d3efc5ce23e8b8a70c45e4c13a66ad9db277b96e7f775ce",
+    "perimeterPlanSHA256": "4000e2ee458aa5062b06c8c9706466d3969311d560ed38e0f00635078f589d78",
     "residenceLinesSHA256": "b57c9e2e8df1281976a7104aae0e307649bb7a6d31d4ab84200c3b6cfdd09f56",
     "lingyun": {
       "vertices": 61,
       "builtLengthM": 2510.63
     },
-    "wallRuns": 276,
-    "wallRunsLengthM": 10014.734,
+    "wallRuns": 286,
+    "wallRunsLengthM": 10016.231,
     "residentialRuns": 134,
     "residentialLengthM": 3699.273,
     "gardenRuns": 24,

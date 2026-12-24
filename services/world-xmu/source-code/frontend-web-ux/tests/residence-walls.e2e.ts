@@ -4,6 +4,7 @@ import { pavedCourts } from "../src/pages/home/east-plan";
 import { cycleCourt } from "../src/pages/home/hillside-lots";
 import { Game } from "../src/pages/home/game";
 import { eastTerrace, eastAlley, residenceLines } from "../src/pages/home/residence-lines";
+import { clippedRuns } from "../src/pages/home/perimeter-plan";
 import { seedSave } from "./local-progress";
 
 test("丰庭院门会挡住行人，存档重载后仍可导航到楼前", async ({ page }, info) => {
@@ -472,4 +473,63 @@ test("大南 5 号铁拱下可以进出，笃行 2、3 号后巷的矮挡墙会�
   expect(result.along).toBeGreaterThan(4);
   expect(result.along).toBeLessThan(10);
   expect(result.free).toBe(true);
+});
+
+test("海滨临街巷口的横杆可以挡住行人，读档后仍在住宅一侧的人行道上", async ({ page }, info) => {
+  test.setTimeout(65000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const run = clippedRuns().find((r) => r.frontage?.name === "海滨八九号间巷口")!;
+  const { x, z } = run;
+  const yaw = -run.yaw;
+  const player = { x: x - Math.sin(yaw) * 4.2, z: z + Math.cos(yaw) * 4.2, yaw };
+  await seedSave(page, {
+    ...new Game().snapshot(),
+    player,
+    view: yaw,
+    pitch: -0.18,
+    visited: [2, 4],
+  });
+  const ready = async () => {
+    await expect(page.locator("#world")).toHaveAttribute("data-buildings", "ready", {
+      timeout: 30000,
+    });
+    await expect(page.locator("#hud")).toBeVisible();
+    await expect(page.locator("#location")).toHaveText("海滨住宅区");
+  };
+  await page.goto("/?quality=high");
+  await ready();
+  const position = () =>
+    page.evaluate(
+      ({ x, z, yaw }) => {
+        const p = window.game.player;
+        return {
+          d: (x - p.x) * Math.sin(yaw) - (z - p.z) * Math.cos(yaw),
+          offset: (x - p.x) * Math.cos(yaw) + (z - p.z) * Math.sin(yaw),
+        };
+      },
+      { x, z, yaw },
+    );
+  expect((await position()).d).toBeCloseTo(4.2, 2);
+  await page.keyboard.down("w");
+  try {
+    await expect.poll(async () => (await position()).d).toBeLessThan(0.76);
+    await page.waitForTimeout(480);
+    const stop = await position();
+    expect(stop.d).toBeGreaterThan(0.45);
+    expect(Math.abs(stop.offset)).toBeLessThan(0.24);
+  } finally {
+    await page.keyboard.up("w");
+  }
+  await page.waitForFunction(() => window.game.speed === 0);
+  await page.screenshot({ path: info.outputPath("haibin-frontage.png") });
+  await page.locator("#mapButton").click();
+  await expect(page.locator("#atlas")).toBeVisible();
+  const saved = await page.evaluate(() => window.game.snapshot());
+  await page.locator("#save").click();
+  await expect(page.locator("#saveStatus")).toContainText("进度已保存");
+  await page.reload();
+  await ready();
+  expect(await page.evaluate(() => window.game.snapshot())).toEqual(saved);
+  expect(errors).toEqual([]);
 });

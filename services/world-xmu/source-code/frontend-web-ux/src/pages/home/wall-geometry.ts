@@ -1,3 +1,4 @@
+import { shoreHouse, shoreEntry } from "./haibin-street";
 import { drape, clippedHedge } from "./wall-vines";
 import { terraceSteps } from "./haibin-terraces";
 import { apartmentGate } from "./east-plan";
@@ -46,9 +47,19 @@ const wrought = mergeGeometries([
 ]);
 distantShapes.set(wrought, distantShapes.get(rails)!);
 
+const spearheads = mergeGeometries(
+  Array.from({ length: 15 }, (_, i) =>
+    new ConeGeometry(0.009, 0.142, 4).scale(1, 1, 3.8).translate((i - 7) / 15, 0, 0),
+  ),
+);
+distantShapes.set(spearheads, new BoxGeometry(1, 0.054, 0.044));
+
 // Sill above grade, masonry color and support type. Finishes are shared
 // between the inspection model and the playable geometry.
 const sections = {
+  foot: [0.48, "#a5a599", "slim"],
+  seaside: [0.46, "#aaa89f", "square"],
+  planted: [0.42, "#aaa89f", "square"],
   wrought: [0.68, "#969892", "slim"],
   granite: [1.47, "#99978e", "pier"],
   hedge: [0.36, "#989990", "slim"],
@@ -87,13 +98,28 @@ export type Elevation = (x: number, z: number) => number;
 // walls on the supplied surface. Blender still records its own lot names.
 export function drawWalls(c: WallPen, runs: WallRun[], terrainHeight: Elevation, record = false) {
   const base = c.base;
-  for (const { x, z, length, yaw, name, revised } of runs) {
+  for (const run of runs) {
+    const { x, z, length, yaw, name, revised } = run;
     c.lot = record ? "外围墙 · " + name : "";
     c.place(x, z, yaw);
-    const at = (u: number) => terrainHeight(x + u * Math.cos(yaw), z - u * Math.sin(yaw));
-    // The two new public street frontages have slim dark rails. The
-    // V-sided stone base at the Haibin East entrance follows the bank.
-    const finish = perimeterFinish({ name, x, z });
+    const finish = perimeterFinish(run);
+    const at = (u: number) => {
+      // At the shared corner the upper and lower streets have the same
+      // plan coordinate. Take the railing from the downhill side.
+      const east = x + u * Math.cos(yaw),
+        south = z - u * Math.sin(yaw);
+      // Sample the shoulder clear of the final clipped terrain triangle.
+      // The support still extends to the actual low edge of its own footprint.
+      return terrainHeight(east, south + (finish === "foot" ? 0.83 : 0));
+    };
+    if (finish === "ochre") {
+      shoreHouse(c, terrainHeight, length);
+      continue;
+    }
+    if (finish === "barrier" || finish === "wicket") {
+      shoreEntry(c, at, length, finish === "wicket", wrought);
+      continue;
+    }
     if (finish === "bank" || finish === "woodland") {
       const dx = (Math.cos(yaw) * length) / 2,
         dz = (-Math.sin(yaw) * length) / 2;
@@ -113,6 +139,8 @@ export function drawWalls(c: WallPen, runs: WallRun[], terrainHeight: Elevation,
     const changed = finish === "street" || revised;
     const blocks =
       post === "solid" ||
+      post === "square" ||
+      finish === "foot" ||
       finish === "diamond" ||
       finish === "terrace" ||
       finish === "pale" ||
@@ -121,8 +149,8 @@ export function drawWalls(c: WallPen, runs: WallRun[], terrainHeight: Elevation,
     const metal =
       finish === "pale"
         ? "#ece8da"
-        : finish === "wrought"
-          ? "#222729"
+        : finish === "wrought" || post === "square" || finish === "foot"
+          ? "#1e2729"
           : post === "recess"
             ? "#283232"
             : "#344343";
@@ -178,10 +206,14 @@ export function drawWalls(c: WallPen, runs: WallRun[], terrainHeight: Elevation,
         }
         return;
       }
-      if (finish === "hedge") clippedHedge(c, a, width, sill + 0.08);
+      if (finish === "hedge" || finish === "planted") clippedHedge(c, a, width, sill + 0.08);
       const bottom = sill + 0.065;
       c.add(
-        post === "recess" ? pointed : finish === "wrought" ? wrought : rails,
+        post === "recess"
+          ? pointed
+          : finish === "wrought" || post === "square" || finish === "foot"
+            ? wrought
+            : rails,
         mid,
         (bottom + 2.095) / 2,
         0,
@@ -190,7 +222,17 @@ export function drawWalls(c: WallPen, runs: WallRun[], terrainHeight: Elevation,
         1,
         metal,
       );
+      if (post === "square" || finish === "foot")
+        c.add(spearheads, mid, 2.15, 0, width, 1, 1, "#be9248");
       for (const u of first ? [a, b] : [b]) {
+        if (post === "square" || (finish === "foot" && u >= length / 2 - 0.01)) {
+          // Dressed granite, dark bedding joints and a low, flat cap.
+          c.support(u, (foot + 2.07) / 2, 0, 0.55, 2.07 - foot, 0.55, stone);
+          for (const y of [0.36, 1.02, 1.68, 2.06]) c.box(u, y, 0, 0.556, 0.024, 0.556, "#716e65");
+          c.box(u, 2.14, 0, 0.62, 0.139, 0.62, "#c6c5b9");
+          c.box(u, 2.236, 0, 0.54, 0.058, 0.54, "#aba899");
+          continue;
+        }
         if (post === "slim") {
           c.support(u, (foot + 2.14) / 2, 0, 0.105, 2.14 - foot, 0.105, metal);
           c.box(u, 2.19, 0, 0.16, 0.102, 0.16, finish === "pale" ? coping : "#435552");

@@ -1,7 +1,13 @@
 import type { Outline } from "./geography";
 import { streetBank } from "./residence-lines";
 import { gates } from "./gates";
-import { perimeterLines, perimeterAccess, revisedSpan } from "./perimeter-lines";
+import {
+  perimeterLines,
+  perimeterAccess,
+  revisedSpan,
+  shoreFronts,
+  type ShoreFront,
+} from "./perimeter-lines";
 
 type Interval = [number, number];
 // Distances from the gate centre to the outside faces of the built jambs,
@@ -57,11 +63,18 @@ export interface WallRun {
   z: number;
   length: number;
   revised: boolean;
+  frontage?: ShoreFront;
   yaw: number;
 }
 // Both the wall builder and the offline GIS use these finishes. They refer
 // to the simulation, including areas where trees conceal the actual base.
-export function perimeterFinish({ name, x, z }: Pick<WallRun, "name" | "x" | "z">) {
+export function perimeterFinish({
+  name,
+  x,
+  z,
+  frontage,
+}: Pick<WallRun, "name" | "x" | "z" | "frontage">) {
+  if (frontage) return frontage.finish;
   // March 2021 views from Yanwu and Daxue roads. Follow the observed
   // frontages, using the bends as approximate material transitions.
   if (name === "思明西南段") {
@@ -111,13 +124,15 @@ export function clippedRuns(retainingEdge?: Outline) {
       if (L < 0.09) continue;
       const dx = (u - x) / L,
         dz = (v - z) / L;
+      const frontage = shoreFronts.get(points[k]!);
       for (const [a, b] of spans(x, z, dx, dz, L)) {
         result.push({
           name,
           x: x + (dx * (a + b)) / 2,
           z: z + (dz * (a + b)) / 2,
           length: b - a,
-          revised: revisedSpan(points[k - 1]!, points[k]!),
+          frontage,
+          revised: !!frontage || revisedSpan(points[k - 1]!, points[k]!),
           yaw: Math.atan2(-dz, dx),
         });
       }

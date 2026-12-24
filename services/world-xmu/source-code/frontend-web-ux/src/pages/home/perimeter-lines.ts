@@ -13,6 +13,19 @@ export function revisedSpan(a: [number, number], b: [number, number]) {
   return changes.has(a) || changes.has(b);
 }
 
+// Mark the span *ending* at each vertex. A seaward façade replaces
+// the fence there. Do not infer the finish again from its midpoint.
+export interface ShoreFront {
+  name: string;
+  finish: "foot" | "wicket" | "seaside" | "barrier" | "ochre" | "planted";
+}
+export const shoreFronts = new Map<[number, number], ShoreFront>();
+function shore(x: number, z: number, finish: ShoreFront["finish"], name: string) {
+  const end: [number, number] = [x, z];
+  shoreFronts.set(end, { name, finish });
+  return end;
+}
+
 function jamb(g: typeof northGate, u: number, v = 0) {
   return moved(
     g.x + u * Math.cos(g.yaw) + v * Math.sin(g.yaw),
@@ -195,8 +208,21 @@ export const perimeterLines: {
     source: "OSM 1585404111、1574868129，海滨及东区校门，名仕御园 1355171984",
     points: [
       [-134, 237],
-      [-68.9, 263.1],
-      [86.69, 312.65],
+      // Follow the foot of the Baicheng bank, then the stone piers
+      // and two banks of housing. The high gate by the dining hall
+      // keeps its existing wing walls, separate from these small bays.
+      shore(-110.6, 251.88, "foot", "海滨路堑东脚"),
+      shore(-108.82, 252.43, "wicket", "海滨一号西端"),
+      shore(-83.6, 257.86, "seaside", "海滨一号临街"),
+      shore(-79.27, 259.48, "barrier", "海滨一号东侧巷口"),
+      shore(-63.82, 268.23, "seaside", "海滨六号临街"),
+      shore(-48.05, 274.09, "ochre", "海滨临街黄楼"),
+      shore(-46.03, 274.0, "seaside", "海滨七号西端"),
+      shore(-5.31, 287.53, "seaside", "海滨七八号临街"),
+      shore(-0.88, 288.92, "barrier", "海滨八九号间巷口"),
+      shore(36.25, 300.05, "planted", "海滨九号临街"),
+      shore(61.03, 306.58, "planted", "海滨十号临街"),
+      shore(86.69, 312.65, "planted", "海滨十八号临街"),
       [111.11, 322.15],
       [180, 345],
       [234, 364],
