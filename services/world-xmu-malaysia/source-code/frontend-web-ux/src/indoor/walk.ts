@@ -21,6 +21,7 @@ export function explore(info: RoomInfo, room: Layout) {
     <button type="button" class="inside-leave" aria-label="退出室内漫游" autofocus>‹<span>返回</span></button>
     <div><small>${info.section}　/　局部</small><h2 id="inside-title">${info.name}</h2></div>
     <button type="button" class="inside-reset" title="回到起点（R）">回到起点</button>
+    ${room.walkStart && room.stations.length ? '<button type="button" class="inside-camera" aria-pressed="false">桌面视角</button>' : ""}
     ${room.stations.length > 1 ? '<button type="button" class="inside-next" title="切换参考位置">换视角</button>' : ""}
   </header>
   <div class="inside-note" role="status"></div>
@@ -33,7 +34,11 @@ export function explore(info: RoomInfo, room: Layout) {
   const handle = one(".inside-move span");
   const note = one(".inside-note");
   let seen = 0;
+  const poseButton = one<HTMLButtonElement>(".inside-camera");
   let pose = spawn(room);
+  // Optical viewpoint only. Never replace the walking position or commit
+  // a tripod position to sessionStorage, even when the tab loses focus.
+  let tripod: typeof pose | undefined;
   let needsSave = false,
     allowSave = true;
   try {
@@ -110,17 +115,36 @@ export function explore(info: RoomInfo, room: Layout) {
       side = is("KeyD") - is("KeyA") + dx;
     const spin = is("ArrowLeft") - is("ArrowRight"),
       lift = is("ArrowUp") - is("ArrowDown");
+    if (tripod && (forward || side)) setTripod(false);
     const moved = advance(room, pose, forward, side, dt, !!(is("ShiftLeft") || is("ShiftRight")));
-    if (spin || lift) turn(pose, spin * dt * 1.91, lift * dt * 1.51);
-    if (moved || spin || lift) dirty = needsSave = true;
+    if (spin || lift) turn(tripod ?? pose, spin * dt * 1.91, lift * dt * 1.51);
+    if (moved || spin || lift) {
+      dirty = true;
+      if (!tripod) needsSave = true;
+    }
     if (dirty) {
-      view.draw(pose);
+      view.draw(tripod ?? pose);
       dirty = false;
     }
     if (spin || lift || moved || (!dt && (side || forward))) pending = requestAnimationFrame(frame);
     else save();
   }
+  function setTripod(enabled: boolean) {
+    if (!poseButton) return;
+    tripod = enabled ? { ...room.stations[0]! } : undefined;
+    poseButton.setAttribute("aria-pressed", String(enabled));
+    poseButton.textContent = enabled ? "返回步行" : "桌面视角";
+    dirty = true;
+    tell(enabled ? "从桌面机位观察。拖动可环视，移动会回到原来的步行位置。" : "已回到步行位置");
+  }
+  if (poseButton)
+    poseButton.onclick = () => {
+      setTripod(!tripod);
+      canvas.focus({ preventScroll: true });
+      redraw();
+    };
   function reset(index: number) {
+    if (tripod) setTripod(false);
     pose = spawn(room, index);
     seen = index;
     dirty = needsSave = true;
@@ -207,10 +231,11 @@ export function explore(info: RoomInfo, room: Layout) {
   canvas.onpointermove = (e) => {
     if (e.pointerId !== finger) return;
     const gain = e.pointerType === "mouse" ? 0.0045 : 0.0054;
-    turn(pose, (px - e.clientX) * gain, (py - e.clientY) * gain);
+    turn(tripod ?? pose, (px - e.clientX) * gain, (py - e.clientY) * gain);
     px = e.clientX;
     py = e.clientY;
-    dirty = needsSave = true;
+    dirty = true;
+    if (!tripod) needsSave = true;
     redraw();
   };
   canvas.onpointerup =

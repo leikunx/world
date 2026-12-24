@@ -183,7 +183,18 @@ async function run(task) {
     await page.clock.pauseAt(new Date(now + 5500));
     await tick();
     await snap("ui");
-    for (const [i, s] of stations.entries()) {
+    if (task.walkStart) {
+      assert(closePose(pos, task.walkStart, 0.0001));
+      if (stations.length) {
+        const btn = page.locator(".inside-camera");
+        const box = await btn.boundingBox();
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        await tick();
+        assert.equal(await btn.getAttribute("aria-pressed"), "true");
+      }
+    }
+    const viewpoints = stations.length ? stations : [{ ...task.walkStart, photo: "local" }];
+    for (const [i, s] of viewpoints.entries()) {
       if (i) {
         await show(true);
         const bb = await page.locator(".inside-next").boundingBox();
@@ -193,6 +204,25 @@ async function run(task) {
       await show(false);
       assert(closePose(pos, s, 0.0001), JSON.stringify({ id, pos, s }));
       await snap(s.photo);
+      // Fixed spot checks of features outside the original frame.
+      if (s.photo === "VT189") {
+        await turnTo(-1.864, -0.197);
+        await snap("sofa");
+      }
+      if (s.photo === "VT190") {
+        await turnTo(-1.285, -0.417);
+        await snap("bath");
+        await turnTo(0.862, -0.119);
+        await snap("shower");
+      }
+      if (s.photo === "VT191" || s.photo === "VT195") {
+        await turnTo(s.photo === "VT191" ? -1.455 : 1.66, -0.315);
+        await snap("cafe");
+      }
+      if (s.photo === "VT221") {
+        await turnTo(0.233, -0.035);
+        await snap("mirror");
+      }
       if (!i) {
         for (const [side, name] of [
           [1, "right"],
@@ -204,9 +234,30 @@ async function run(task) {
         }
       }
     }
+    // On the same tripod, look up for fixtures above the main crop.
+    // These details are not independent camera positions or extra points.
+    const upper = {
+      186: [0, 0.69],
+      187: [0.388, 0.56],
+      191: [0, 0.69],
+      189: [0, 0.71],
+      195: [Math.PI / 2, 0.43],
+      197: [0, 0.61],
+      199: [Math.PI, 0.32],
+      200: [0.78, 0.6],
+      204: [0, 0.34],
+      206: [0, 0.56],
+      208: [0, 0.37],
+    }[id];
+    if (upper) {
+      await turnTo(viewpoints[0].yaw + upper[0], upper[1]);
+      await snap("above");
+    }
     await page.keyboard.press("r");
     await tick();
-    const initial = stations[0];
+    const initial = task.walkStart ?? stations[0];
+    if (task.walkStart && stations.length)
+      assert.equal(await page.locator(".inside-camera").getAttribute("aria-pressed"), "false");
     assert(closePose(pos, initial, 0.0001));
     phase = "start";
     await tick();
@@ -218,6 +269,12 @@ async function run(task) {
       for (const [j, pt] of points.entries()) {
         checkpoints.unshift([pos.x, pos.z]);
         await segment(pt, j === points.length - 1);
+        // A person entering the help desk needs to see all queue lanes.
+        // Photograph them from the turning point while the player is there.
+        if (id === "204" && name === "越过等候区到另一侧窗口" && j === 1) {
+          await turnTo(-0.639, -0.057);
+          await snap("queue");
+        }
       }
       await turnTo(pos.yaw, -0.62);
       await snap(phase);

@@ -86,13 +86,21 @@ test("an independent room has its real source identity, physical support, a test
       ),
     );
     expect(r.stations.map((s) => s.photo)).toEqual(files.map((c) => c.来源));
+    expect(r.stations.length || r.walkStart).toBeTruthy();
+    if (r.walkStart) {
+      const p = spawn(r);
+      expect(accessible(r, p.x, p.z, p.floor)).toBe(p.floor);
+      expect(restorePose(r, JSON.stringify({ id: r.id, ...p }))).toEqual(p);
+      expect(r.stations.length).toBeLessThanOrEqual(1);
+    }
     for (const i of r.stations.keys()) {
       const origin = spawn(r, i);
       expect(accessible(r, origin.x, origin.z, origin.floor)).toBe(origin.floor);
       const saved = JSON.stringify({ id: r.id, ...origin });
       expect(restorePose(r, saved)).toEqual(origin);
       expect(restorePose(r, JSON.stringify({ id: "elsewhere", ...origin }))).toBeUndefined();
-      expect(origin.pitch).toBeCloseTo(rad(files[i].仰角度), 6);
+      expect(r.stations[i]!.pitch).toBeCloseTo(rad(files[i].仰角度), 6);
+      if (!r.walkStart) expect(origin.pitch).toBeCloseTo(rad(files[i].仰角度), 6);
     }
   }
 });
@@ -188,5 +196,18 @@ test("pool deck, glazed bridge and music platform have no walkable water", async
       expect(accessible(bridge, s * 2.01, z, 0.657)).toBeNull();
     }
     expect(accessible(deck, s * 3, 6.41, 0.895)).toBeNull();
+  }
+});
+
+test("the table lens and the accessible walking start remain independent", async () => {
+  for (const id of ["190", "191"]) {
+    const room = await interiors.find((x) => x.id === id)!.load(id);
+    const entry = spawn(room);
+    expect(entry).toEqual(room.walkStart!);
+    const lens = room.stations[0]!;
+    expect(Math.hypot(lens.x - entry.x, lens.z - entry.z)).toBeGreaterThan(4);
+    // The 824 panorama is above a solid table. 827 is inside the enclosed well.
+    if (id === "190") expect(restorePose(room, JSON.stringify({ id, ...lens }))).toBeUndefined();
+    expect(restorePose(room, JSON.stringify({ id, ...entry }))).toEqual(entry);
   }
 });

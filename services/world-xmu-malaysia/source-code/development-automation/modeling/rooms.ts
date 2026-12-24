@@ -13,19 +13,28 @@ const dir = resolve(target);
 await mkdir(dir, { recursive: true });
 // An interconnected floor has one master and several entry points. Group
 // only byte-identical geometry, support, collision and lens-height data.
-type Member = { id: string; name: string; section: string; stations: Stand[] };
+type Member = {
+  id: string;
+  name: string;
+  section: string;
+  stations: Stand[];
+  walkStart?: Layout["walkStart"];
+};
 const masters = new Map<string, { room: Layout; members: Member[] }>();
 for (const id of ids) {
   const item = interiors.find((a) => a.id === id);
   assert(item, id);
   const world = await item.load(id);
   assert.equal(item.id, world.id);
-  assert(world.stations.length);
+  assert(world.stations.length || world.walkStart);
+  if (world.walkStart) spawn(world);
   for (const i of world.stations.keys()) spawn(world, i);
-  const { stations, id: code, ...geometry } = world;
+  const { stations, walkStart, id: code, ...geometry } = world;
   const hash = createHash("sha256").update(JSON.stringify(geometry)).digest("hex");
   if (!masters.has(hash)) masters.set(hash, { room: world, members: [] });
-  masters.get(hash)!.members.push({ id: code, name: item.name, section: item.section, stations });
+  masters
+    .get(hash)!
+    .members.push({ id: code, name: item.name, section: item.section, stations, walkStart });
   console.log(
     item.id,
     item.name,

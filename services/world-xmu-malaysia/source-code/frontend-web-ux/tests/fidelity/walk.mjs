@@ -155,8 +155,18 @@ try {
                 await tick();
               }
               const old = position;
-              if (!segment.contact || length(position, target) > 0.9) await face(target, offset);
               const remaining = length(position, target);
+              if (segment.contact && remaining <= 0.9) {
+                // Approach the barrier along the planned normal. Continuing at an
+                // oblique angle after contact makes the player slide along a net.
+                // Only the mouse aim changes. Keep the contact point and all
+                // lateral, forward, stall and withdrawal checks unchanged.
+                const [from] = targets;
+                await face(
+                  [position.x + target[0] - from[0], position.z + target[1] - from[1]],
+                  offset,
+                );
+              } else await face(target, offset);
               await tick(remaining < 1.2 ? 90 : 145);
               stalled = length(position, [old.x, old.z]) < 0.015 ? stalled + 1 : 0;
               if (stalled > 30) throw Error("stalled at " + JSON.stringify({ position, target }));

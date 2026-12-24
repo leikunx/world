@@ -57,11 +57,11 @@ export function turn(p: Position, yaw: number, pitch: number) {
   p.pitch = clamp(p.pitch + pitch, -1.46, 1.46);
 }
 export function spawn(scene: Layout, index = 0): Location {
-  const start = scene.stations[index];
+  const start = (index === 0 ? scene.walkStart : undefined) ?? scene.stations[index];
   if (!start) throw Error("Missing room station " + scene.id);
   const { x, z, pitch, yaw } = start;
   const floor = accessible(scene, x, z, start.floor);
-  if (floor !== start.floor) throw Error("Obstructed station " + scene.id + " " + start.photo);
+  if (floor !== start.floor) throw Error("Obstructed station " + scene.id + " #" + index);
   const p = { x, z, yaw, pitch, floor };
   turn(p, 0, 0);
   return p;

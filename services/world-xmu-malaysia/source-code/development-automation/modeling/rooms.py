@@ -97,7 +97,12 @@ def make(code):
         part["表面"] = p["finish"]
         if p.get("text"):
             part["标记"] = p["text"]
-    for stand in room["stations"]:
+    # Keep uncalibrated local entrances distinct from source-linked cameras.
+    room_cameras = room["stations"] + [
+        dict(m["walkStart"], photo="入口-" + m["id"])
+        for m in room["members"] if m.get("walkStart")
+    ]
+    for stand in room_cameras:
         camera = bpy.data.cameras.new(stand["photo"])
         camera.angle = math.radians(112)
         camera.clip_start = .085
@@ -115,7 +120,7 @@ def make(code):
     assert s.unit_settings.scale_length == 1 and s.camera
     count = sum(p.type == 'MESH' for p in s.objects)
     assert count == len(room['pieces'])
-    for stand in room["stations"]:
+    for stand in room_cameras:
         cam=bpy.data.objects[stand['photo']]
         assert cam.type=='CAMERA'
         assert abs(cam.data.angle-math.radians(112))<.0001

@@ -114,6 +114,29 @@ export const finishes: Record<string, [number, number]> = {
   acousticPanel: [0xc68549, 29],
   plumCarpet: [0x5a3e50, 30],
   mirrorRear: [0xd0dcdc, 31],
+  carrara: [0xf4f4f3, 32],
+  smokingMarble: [0x837d79, 33],
+  travertine: [0xe2d4bb, 34],
+  blueWeave: [0x677182, 35],
+  coveWhite: [0xfff9ea, 38],
+  conferenceRug: [0x6b7582, 37],
+  sandWeave: [0xd6b69c, 35],
+  curtainNet: [0xf3f3ee, 36],
+  bronzeOak: [0x613f2c, 12],
+  firVelvet: [0x386262, 3],
+  eggshell: [0xf5ece2, 3],
+  saddle: [0xc3804c, 5],
+  cloudMural: [0xb9c6c8, 14],
+  snackBlue: [0x1595d6, 39],
+  snackRed: [0xe6313a, 39],
+  snackGreen: [0x81c635, 39],
+  snackOrange: [0xf47827, 40],
+  snackCream: [0xffdfb7, 40],
+  snackNavy: [0x273366, 40],
+  shopTiles: [0xefece7, 41],
+  matteDeck: [0x514039, 42],
+  canopyLeaf: [0x709643, 43],
+  naturalStone: [0xf4ebd7, 32],
 };
 
 export const vertex = `
@@ -192,6 +215,7 @@ vec3 paint(int f,vec3 n){
   vec2 span=a.y>.68?vSize.xz:a.x>.68?vSize.zy:vSize.xy;
   vec2 offset=vOrigin.xz*.023;
   vec3 base=vPaint.rgb;
+  /* natural surfaces */
   if(f==14){
     // Original miniature exhibition studies. The university's photographs
     // and the works depicted in them are not embedded in any surface.
@@ -386,6 +410,14 @@ void main(){
     float panels=band*(1.-smoothstep(3.27,3.51,delta.x))*(.3+.7*smoothstep(.015,.1,abs(fract(hit.x/2.32)-.5)));
     rgb=mix(rgb,sky,ring*.21)+vec3(.51,.49,.46)*panels;
     rgb*=.91+.09*(1.-seam(vP.xz/vec2(1.101,12.)+.5,.004));
+  #ifdef STONE_FLOOR
+  }else if(f==36){
+    // Cool, daylight-filtering voiles and the shadows of the mullions.
+    float fold=cos(vLocal.x*6.283/.098);
+    float frame=1.-smoothstep(.007,.056,abs(fract(vLocal.x/1.213+.5)-.5));
+    float crossBar=1.-smoothstep(.005,.072,abs(vLocal.y-.176));
+    rgb=tint*vec3(.743,.971,1.132)*(1.14+.132*fold-.188*frame-.179*crossBar);
+  #endif
   }else if(f==9){
     rgb=tint*(.97+.11*vLocal.y/max(vSize.y,.01));
   }else if(f==6){
@@ -431,13 +463,20 @@ void main(){
         rgb=mix(rgb,texture2D(uTimber,uv+ripple).rgb,(.156+.28*fresnel)*damp);
       }
     #elif defined(POLISHED_FLOOR) && !defined(MIRROR_WALL)
-      if(!uMirrorPass && (f==22 || f==23 || f==24) && n.y>.98 && abs(vP.y-uFloor)<.003){
+      if(!uMirrorPass && (f==22 || f==23 || f==24
+        #ifdef STONE_FLOOR
+          || f==33
+        #endif
+      ) && n.y>.98 && abs(vP.y-uFloor)<.003){
         vec2 uv=gl_FragCoord.xy/uImage;
         uv.y=1.-uv.y;
         vec2 ripple=vec2(grain(vP.xz*.084),grain(vP.zx*.193))*.007;
         vec3 reflection=texture2D(uMirror,uv+ripple).rgb;
         rgb=mix(rgb,reflection,(.118+.239*fresnel)*damp);
       }
+    #endif
+    #ifdef STONE_FLOOR
+      if(f==32 || f==33 || f==34)rgb*=vec3(1.083,1.127,1.243);
     #endif
     if(n.y<-.65)rgb*=.79;
   }

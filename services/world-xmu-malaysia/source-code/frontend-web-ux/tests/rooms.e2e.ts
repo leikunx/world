@@ -247,3 +247,152 @@ test.describe("touch and orientation", () => {
     await expect.poll(async () => (await position(page)).x).toBeCloseTo(-0.13, 3);
   });
 });
+
+test("A3 seats keep the player's aisle position separate from the table camera", async ({
+  page,
+}) => {
+  for (const [id, room] of [
+    ["190", "824"],
+    ["191", "827"],
+  ] as const) {
+    await page.goto("/sky-view?prefetch=0#room=" + id);
+    await opening(page, id);
+    await expect(page.locator("#inside-title")).toContainText(room);
+    const saved = () =>
+      page.evaluate(
+        (key) => JSON.parse(sessionStorage.getItem(key) ?? "null"),
+        "world-xmu-malaysia.v1.room." + id,
+      );
+    const desk = page.getByRole("button", { name: "桌面视角", exact: true });
+    const aisle = page.getByRole("button", { name: "返回步行", exact: true });
+    await expect(desk).toHaveAttribute("aria-pressed", "false");
+    await page.getByRole("button", { name: "回到起点" }).click();
+    await expect.poll(saved).toMatchObject({ id });
+    const start = await saved();
+    await page.keyboard.press("ArrowLeft", { delay: 180 });
+    await expect.poll(async () => Math.abs((await saved()).yaw - start.yaw)).toBeGreaterThan(0.04);
+    const before = await saved();
+    await desk.click();
+    await expect(aisle).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("ArrowRight", { delay: 200 });
+    expect(await saved()).toEqual(before);
+    await page.reload();
+    await opening(page, id);
+    await expect(desk).toHaveAttribute("aria-pressed", "false");
+    expect(await saved()).toEqual(before);
+    await desk.click();
+    await expect(aisle).toBeVisible();
+    await page.keyboard.press("KeyA", { delay: 230 });
+    await expect(desk).toHaveAttribute("aria-pressed", "false");
+    await expect
+      .poll(async () => {
+        const p = await saved();
+        return Math.hypot(p.x - before.x, p.z - before.z);
+      })
+      .toBeGreaterThan(0.06);
+    const moved = await saved();
+    expect(Math.hypot(moved.x - before.x, moved.z - before.z)).toBeLessThan(2);
+    await page.keyboard.press("Escape");
+    await expect(modal(page)).toHaveCount(0);
+  }
+});
+
+test("find new shared interiors without downloading unrelated room groups", async ({ page }) => {
+  await enter(page);
+  const panel = await campus(page);
+  await visit(page).click();
+  const query = page.getByRole("searchbox", { name: "搜索可漫游地点" });
+  const files = () =>
+    page.evaluate(() =>
+      performance.getEntriesByType("resource").map(({ name }) => new URL(name).pathname),
+    );
+  const flats = async () => (await files()).filter((s) => /\/lingyun-flat-[\w-]+\.js$/.test(s));
+  expect(await flats()).toEqual([]);
+  for (const id of ["199", "200", "201", "202"]) {
+    await query.fill(id);
+    const result = page.locator(".room-results button");
+    await expect(result).toHaveCount(1);
+    await expect(result).toHaveAttribute("data-room", id);
+    await result.click();
+    await opening(page, id);
+    await expect(page.locator("#inside-title")).toContainText("凌云一号楼");
+    if (id === "201") {
+      await page.getByRole("button", { name: "换视角" }).click();
+      await expect(page.locator(".inside-note")).toContainText("2 / 2");
+    }
+    await page.getByRole("button", { name: "退出室内漫游" }).click();
+    await expect(query).toHaveValue(id);
+  }
+  expect(await flats()).toHaveLength(1);
+  expect((await files()).join(" ")).not.toMatch(
+    /\/(?:baixin-board|help-desk|activity-deck|dorm-laundry|shops)-/,
+  );
+  await query.fill("Ｂ１ １０７");
+  await page.getByRole("button", { name: /进入学生服务处/ }).click();
+  await opening(page, "204");
+  await expect(page.locator(".inside-camera, .inside-next")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(query).toHaveValue("Ｂ１ １０７");
+  expect(await campus(page)).toEqual(panel);
+});
+
+test("same-tab links replace a room, preserve the guide and handle Back", async ({ page }) => {
+  const url = "/sky-view?prefetch=0&mode=whitebox";
+  await page.goto(url);
+  await ready(page);
+  const start = await campus(page);
+  await page.goto(url + "#room=072");
+  await opening(page);
+  await page.goto(url + "#room=190");
+  await opening(page, "190");
+  await page.goBack();
+  await opening(page);
+  await page.goBack();
+  await expect(modal(page)).toHaveCount(0);
+  await expect(page.locator(".room-index")).toBeVisible();
+  await page
+    .locator("#campus-floors")
+    .getByRole("button", { name: "楼层导览", exact: true })
+    .click();
+  await expect(page.locator(".floors-content")).toBeVisible();
+  await page.goto(url + "#room=999");
+  await expect(page.locator(".room-index [role=status]")).toContainText("暂未开放");
+  await page.goto(url + "#room=191");
+  await opening(page, "191");
+  await expect(canvas(page)).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(modal(page)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#campus-floors")).toHaveCount(0);
+  expect(await campus(page)).toEqual(start);
+});
+
+test("a slow scene cannot reopen after a different room link", async ({ page }) => {
+  const url = "/sky-view?prefetch=0&mode=whitebox";
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const asset = /\/carrels-[\w-]+\.js$/;
+  await page.route(asset, async (route) => {
+    await gate;
+    await route.continue();
+  });
+  const request = page.waitForRequest(asset);
+  await page.goto(url + "#room=072");
+  await request;
+  try {
+    await page.goto(url + "#room=191");
+    await opening(page, "191");
+    const downloaded = page.waitForResponse(asset);
+    release();
+    await (await downloaded).finished();
+    await page.keyboard.press("Escape");
+    await expect(modal(page)).toHaveCount(0);
+    await expect(page.locator(".room-index")).not.toHaveAttribute("aria-busy");
+    await page.goto(url + "#room=072");
+    await opening(page);
+  } finally {
+    release();
+  }
+});

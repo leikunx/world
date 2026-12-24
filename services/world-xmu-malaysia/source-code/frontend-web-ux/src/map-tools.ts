@@ -356,15 +356,26 @@ export function mapTools(
   element("route-site").onclick = () => {
     if (atlas.selected) action("navigate", atlas.selected);
   };
+  // Fragment links within an already loaded map do not fire a new load.
+  // The open guide handles further room changes without losing its search.
+  function followRoom() {
+    if (
+      document.body.dataset.ready === "yes" &&
+      document.body.dataset.panel === "map" &&
+      /^#room=\d{3}$/.test(location.hash) &&
+      !document.querySelector("dialog[open]")
+    )
+      floors.click();
+  }
+  window.addEventListener("hashchange", followRoom);
   function restore(query: URLSearchParams, site?: Place) {
-    if (/^#room=\d{3}$/.test(location.hash)) {
-      const ready = new MutationObserver(() => {
-        if (document.body.dataset.ready !== "yes") return;
-        ready.disconnect();
-        floors.click();
-      });
-      ready.observe(document.body, { attributes: true, attributeFilter: ["data-ready"] });
-    }
+    const ready = new MutationObserver(() => {
+      if (document.body.dataset.ready !== "yes") return;
+      ready.disconnect();
+      followRoom();
+    });
+    if (document.body.dataset.ready === "yes") followRoom();
+    else ready.observe(document.body, { attributes: true, attributeFilter: ["data-ready"] });
     atlas.showNames = query.get("labels") !== "0";
     state.trees = query.get("trees") !== "0";
     if (site) {

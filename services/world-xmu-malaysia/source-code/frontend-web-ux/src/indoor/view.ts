@@ -92,9 +92,15 @@ export function roomView(canvas: HTMLCanvasElement, scene: Layout) {
   const polished = new Set(
     scene.pieces
       .filter((p) =>
-        ["jadeResin", "azureResin", "polishedTile", "lacqueredWood", "deck", "laneWater"].includes(
-          p.finish,
-        ),
+        [
+          "jadeResin",
+          "azureResin",
+          "polishedTile",
+          "lacqueredWood",
+          "deck",
+          "laneWater",
+          "smokingMarble",
+        ].includes(p.finish),
       )
       .map((p) => p.y + p.h * 0.5),
   );
@@ -124,18 +130,22 @@ export function roomView(canvas: HTMLCanvasElement, scene: Layout) {
     uWindow: light(scene.pieces.find((p) => p.finish === "day")),
     uSconce: light(scene.pieces.find((p) => p.finish === "warm" && p.y < 2.2)),
   };
+  let fragmentShader = fragment;
+  if (scene.waterShader)
+    fragmentShader = fragmentShader.replace("/* basin */", scene.waterShader());
+  if (scene.stoneShader)
+    fragmentShader = fragmentShader.replace("/* natural surfaces */", scene.stoneShader());
   const program = {
     uniforms,
     vertexShader: vertex,
-    fragmentShader: scene.waterShader
-      ? fragment.replace("/* basin */", scene.waterShader())
-      : fragment,
+    fragmentShader,
     defines: {
       ...(mirror ? { POLISHED_FLOOR: 1 } : {}),
       ...(vertical ? { MIRROR_WALL: 1 } : {}),
       ...(rearMirror ? { TWIN_MIRRORS: 1 } : {}),
       ...(danceFloor ? { DANCE_FLOOR: 1 } : {}),
       ...(scene.waterShader ? { LANES: 1 } : {}),
+      ...(scene.stoneShader ? { STONE_FLOOR: 1 } : {}),
     },
   };
   const solid = new T.ShaderMaterial(program);

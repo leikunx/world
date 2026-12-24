@@ -293,7 +293,13 @@ async function run(index, room = "") {
 }
 try {
   for (const index of [0, 1, 1, 0, 0, 1]) await run(index);
-  for (const room of ["072", "151", "169", "172"]) await run(1, room);
+  // Keep shared spaces paired. Only the newer build has the final six
+  // entries, so time those individually and do not report baseline deltas.
+  for (const room of ["072", "151", "169", "172"]) {
+    await run(0, room);
+    await run(1, room);
+  }
+  for (const room of ["178", "191", "195", "197", "201", "204"]) await run(1, room);
   save(
     "series",
     samples.map(({ times, requests, ...r }) => r),

@@ -30,8 +30,14 @@ export function openFinder(action: (key: Action, p?: Place) => void, initial: st
   const close = one("header [autofocus]");
   const toggle = one<HTMLButtonElement>(".switch-rooms");
   const content = one(".floors-content");
-  let rooms: HTMLElement | undefined;
-  const direct = /^#room=(\d{3})$/.exec(location.hash)?.[1];
+  let rooms: ReturnType<typeof import("./visits").visits> | undefined;
+  const linkedRoom = () => /^#room=(\d{3})$/.exec(location.hash)?.[1];
+  function followLink() {
+    if (!dialog.open) return;
+    const id = linkedRoom();
+    if (!content.hidden && id) toggle.click();
+    else rooms?.follow(id);
+  }
   toggle.onclick = async () => {
     if (toggle.hasAttribute("aria-busy")) return;
     toggle.setAttribute("aria-busy", "true");
@@ -39,11 +45,12 @@ export function openFinder(action: (key: Action, p?: Place) => void, initial: st
       if (!rooms) {
         const { visits } = await import("./visits");
         if (!dialog.open) return;
-        rooms = visits(dialog, query.value, direct);
+        rooms = visits(dialog, query.value);
       }
       const visiting = !content.hidden;
       content.hidden = visiting;
-      rooms.hidden = !visiting;
+      rooms.page.hidden = !visiting;
+      rooms.follow(visiting ? linkedRoom() : undefined);
       one("#finder-title").textContent = visiting ? "室内漫游" : "楼层导览";
       toggle.textContent = visiting ? "楼层导览" : "室内漫游";
       if (!visiting && location.hash.startsWith("#room="))
@@ -131,6 +138,7 @@ export function openFinder(action: (key: Action, p?: Place) => void, initial: st
   );
   close.onclick = () => dialog.close();
   dialog.onclose = () => {
+    window.removeEventListener("hashchange", followLink);
     dialog.remove();
     if (location.hash.startsWith("#room="))
       history.replaceState(history.state, "", location.pathname + location.search);
@@ -153,5 +161,6 @@ export function openFinder(action: (key: Action, p?: Place) => void, initial: st
   document.body.append(dialog);
   show();
   dialog.showModal();
-  if (direct) toggle.click();
+  window.addEventListener("hashchange", followLink);
+  followLink();
 }

@@ -36,9 +36,16 @@ export class Layout {
   // Optional, supplied alongside the pool layout so dry rooms never load its shader.
   waterShader?: () => string;
   skyShader?: () => string;
+  stoneShader?: () => string;
   readonly pieces: Piece[] = [];
   readonly stops: Obstacle[] = [];
   readonly stations: Stand[] = [];
+  // A camera on top of a table, or an uncalibrated room without a panorama,
+  // needs a separate safe place to begin walking.
+  walkStart?: Position & { floor: number };
+  entry(x: number, z: number, yaw = 0, pitch = rad(-4), floor = 0) {
+    this.walkStart = { ...this.point(x, z), yaw: this.angle + yaw, pitch, floor: this.oy + floor };
+  }
   readonly levels: Level[] = [];
   private ox = 0;
   private oy = 0;
