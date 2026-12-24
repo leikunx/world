@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { lstatSync, mkdtempSync, readFileSync, realpathSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -333,6 +334,24 @@ export function checkRevision(directory: string, revision: string) {
   assert(!git(directory, "status", "--porcelain", "--untracked-files=all"), "Dirty checkout");
 }
 
+// A local preview uses the same allowlist, reachability and size checks as production.
+// Its digest covers the exact files before adding preview-only version metadata.
+export async function xianganPreview(directory: string) {
+  const { cityContents } = await import("./package-city");
+  const files = cityContents(directory, "xmu-xiangan", "0".repeat(40), 0);
+  files.delete("release/version.json");
+  const digest = createHash("sha256");
+  for (const name of [...files.keys()].sort()) {
+    const bytes = files.get(name)!();
+    digest.update(JSON.stringify([name, bytes.length])).update(bytes);
+  }
+  const sha256 = digest.digest("hex");
+  files.set("release/version.json", () =>
+    Buffer.from(JSON.stringify({ preview: true, sha256 }) + "\n"),
+  );
+  return { files, sha256 };
+}
+
 export async function packageRelease(
   revision: string,
   output: string,
@@ -384,6 +403,7 @@ export async function withReleaseBuild<T>(
       TZ: "UTC",
       SOURCE_DATE_EPOCH: String(epoch),
       WORLD_UJS_DATA_DIRECTORY: join(scratch, "ujs-data"),
+      XMU_XIANGAN_DATA_DIRECTORY: join(scratch, "xmu-xiangan-data"),
       WORLD_XMU_DATA_DIRECTORY: join(scratch, "game-data"),
       WORLD_XMU_ZHANGZHOU_DATA_DIRECTORY: join(scratch, "zhangzhou-data"),
       WORLD_XMU_XIANGAN_DATA_DIRECTORY: join(scratch, "xiangan-data"),
@@ -417,9 +437,37 @@ export async function withReleaseBuild<T>(
 
 if (import.meta.main) {
   const args = process.argv.slice(2);
-  if (![2, 3].includes(args.length) || !args[1] || args[2] === "")
-    throw new Error(
-      "Usage: bun deployment/scripts/package-release.ts <full-commit-id> <output-directory> [previous-release-root]",
+  if (args[0] === "--xiangan-preview") {
+    assert(args.length === 2 && args[1], "Expected preview output directory");
+    requireLocalBuild(realpathSync(root));
+    assert.equal(Bun.version, "1.4.2");
+    execFileSync(process.execPath, ["run", "build", "--verify", "--service", "xmu-xiangan"], {
+      cwd: root,
+      stdio: "inherit",
+    });
+    const { files, sha256 } = await xianganPreview(root);
+    const result = await writeArchive(
+      files,
+      0,
+      resolve(args[1]),
+      sha256.slice(0, 40),
+      undefined,
+      "xmu-xiangan-preview",
     );
-  console.log(JSON.stringify(await packageRelease(args[0]!, resolve(args[1]!), args[2])));
+    console.log(JSON.stringify(result));
+  } else if (args[0] === "--xiangan") {
+    assert(args.length === 3 && args[2], "Expected full commit ID and output directory");
+    const { cityContents } = await import("./package-city");
+    const result = await packageRelease(args[1]!, resolve(args[2]), undefined, {
+      name: "xmu-xiangan",
+      collect: (source, revision, epoch) => cityContents(source, "xmu-xiangan", revision, epoch),
+    });
+    console.log(JSON.stringify(result));
+  } else {
+    if (![2, 3].includes(args.length) || !args[1] || args[2] === "")
+      throw new Error(
+        "Usage: bun deployment/scripts/package-release.ts <full-commit-id> <output-directory> [previous-release-root]",
+      );
+    console.log(JSON.stringify(await packageRelease(args[0]!, resolve(args[1]!), args[2])));
+  }
 }

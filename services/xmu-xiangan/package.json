@@ -1,0 +1,31 @@
+{
+  "name": "xmu-xiangan",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.2",
+  "engines": {
+    "bun": ">=1.4.2"
+  },
+  "scripts": {
+    "dev": "bun --hot source-code/development-automation/dev.ts",
+    "build": "bun source-code/development-automation/build.ts",
+    "preview": "bun run start",
+    "start": "bun --smol source-code/backend-service/index.ts",
+    "check": "bun build source-code/backend-service/index.ts --target=bun --no-bundle --outdir=dist/check",
+    "test": "bun test source-code",
+    "test:e2e": "node source-code/frontend-web-ux/tests/release.browser.cjs",
+    "build:dev": "bun run check && bun run build && bun run test && bun source-code/development-automation/verify-build.ts",
+    "format": "prettier --write source-code"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0",
+    "pngjs": "7.0.0",
+    "sharp": "0.34.5",
+    "prettier": "3.6.2"
+  },
+  "dependencies": {
+    "@libraries/telemetry": "file:../../services-libraries/telemetry",
+    "three": "0.187.0"
+  }
+}

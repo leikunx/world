@@ -52,7 +52,7 @@ def fixture(city):
         ).encode()
         files[CLIENT + script] = f'export default "/{part}"'.encode()
     for name in list(files):
-        if name.endswith(".js") or (city.name not in ("world-suzhou-nju", "world-sjtu") and name.endswith(".glb")):
+        if name.endswith(".js") or (city.name not in ("world-suzhou-nju", "world-sjtu", "xmu-xiangan") and name.endswith(".glb")):
             files[name + ".gz"] = files[name + ".br"] = b"sidecar"
     return files
 
@@ -64,7 +64,7 @@ class Release(unittest.TestCase):
 
     def test_delta_restores_only_verified_assets_of_the_active_service(self):
         self.addCleanup(os.umask, os.umask(0o022))
-        for name in (*CITIES, "world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju", "world-sjtu"):
+        for name in (*CITIES, "world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju", "world-sjtu", "xmu-xiangan"):
             with self.subTest(service=name), tempfile.TemporaryDirectory() as directory:
                 city = City(name)
                 files = fixture(city)

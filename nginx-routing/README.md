@@ -52,6 +52,23 @@ The board uses a separate TLS virtual host in the same site file, with its own c
 
 The game loads the feedback form on demand. During promotion, `/srv/world/services/world-xmu-previous` points to the outgoing release. When an open tab asks for a missing, content-hashed JavaScript or CSS file, Nginx checks that one release for the same filename. Keep both linked releases installed. HTML, models and API requests always use the active version. A failed promotion restores both links. An explicit rollback clears the extra link so a withdrawn version stops serving files.
 
+## Independent Xiang’an campus
+
+[Campus sandbox](https://xmu-xiangan.leikunx.com/campus?mode=sandbox) · [Site](nginx/sites-available/xmu-xiangan.leikunx.com) · [Unit](systemd/xmu-xiangan.service) · [Release and recovery](../deployment/docs/xmu-xiangan.md)
+
+Select `xmu-xiangan` for this independent campus. The API listens on loopback port 3037. Keep the existing `world-xmu-xiangan` service on 3023.
+
+### Workstation archives
+
+From the repository root with Bun 1.4.2, run the following commands separately. The preview uses local files and records a content digest. The release command takes a reviewed full commit ID and runs the root verification in an isolated checkout. Use a fresh output directory for each build.
+
+```sh
+bun --no-env-file deployment/scripts/package-release.ts --xiangan-preview services/xmu-xiangan/dist/packages
+bun --no-env-file deployment/scripts/package-release.ts --xiangan "$(git rev-parse HEAD)" "$(mktemp -d)"
+```
+
+Verify the archive against its adjacent `.sha256` file and the extracted tree against `SHA256SUMS`. The archive contains the static client, Bun API, package and version metadata, Nginx site and systemd unit. Keep previews local. Send production packages through the shared city receiver as described in the independent campus guide.
+
 ## Xiamen University Xiang’an
 
 [Walk through Xiang’an](https://world-xmu-xiangan.leikunx.com/), [inspect the white model](https://world-xmu-xiangan.leikunx.com/sky_view) or [open the full-color sandbox](https://world-xmu-xiangan.leikunx.com/sky_view?mode=sandsandbox). The [Xiang’an site](nginx/sites-available/world-xmu-xiangan.leikunx.com) serves one client with route-specific modules. Existing `/sky-view` and `/campus?mode=sandbox` links remain available. Only `/api/` reaches the [Bun service](systemd/world-xmu-xiangan.service) on `127.0.0.1:3023`. Follow the [Xiang’an release guide](../deployment/docs/xiangan.md).

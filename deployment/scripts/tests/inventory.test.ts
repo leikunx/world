@@ -61,6 +61,7 @@ for (const [name, port, prefix] of [
   ["world-xmu-xiangan", 3023, "xiangan"],
   ["world-suzhou-nju", 3034, "nju_suzhou"],
   ["world-sjtu", 3036, "sjtu"],
+  ["xmu-xiangan", 3037, "xa_campus"],
 ] as const)
 test(name + " serves campus aliases and assets directly and proxies only API and Analytics traffic", async () => {
   const [service] = buildPlan(name);

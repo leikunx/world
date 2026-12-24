@@ -72,6 +72,8 @@ def health(service):
     value = json.loads(reply)
     if service == MINGDE:
         require(value.get("campus") == "长沙市明德中学", "Unexpected Mingde campus")
+    if service == "xmu-xiangan":
+        require(value.get("campus") == 377508, "Unexpected Xiang’an campus")
     if service == "world-ujs":
         require(value.get("campus") == "ujs", "Unexpected Jiangsu University campus")
     require(value.get("status") == "ok" and value.get("service") == service, "Unhealthy " + service)
