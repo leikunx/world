@@ -731,7 +731,9 @@ export const residenceLines: ResidenceEdge[] = [
       [-348.19, -355.8],
       [-345.5, -365],
       [-342.0, -377],
-      [-339.37, -386],
+      [-340.79, -381.13],
+      [-338.97, -381.6],
+      [-335.92, -381.67],
     ],
   ],
   [
@@ -1306,6 +1308,55 @@ export const residenceLines: ResidenceEdge[] = [
     [
       [-549.72, -566.74],
       [-538.95, -561.81],
+    ],
+  ],
+  // The white gable is marked Lingyun 6 in both street surveys. A
+  // second gate sits back from the road. Its northern jamb meets a
+  // vine-covered stone retaining wall below the iron railings.
+  [
+    "凌云六舍西门",
+    "gate",
+    [
+      [-335.92, -381.67],
+      [-334.81, -386.83],
+    ],
+  ],
+  [
+    "凌云六舍西坡",
+    "bank",
+    [
+      [-334.81, -386.83],
+      [-335.07, -387.95],
+      [-335.68, -389.51],
+      [-335.94, -391.26],
+      [-335.48, -395.61],
+      [-335.65, -397.27],
+      [-336.84, -399.04],
+    ],
+  ],
+  // The higher fork runs between a dressed retaining wall at the
+  // gutter and a light stone guardrail on the downhill side.
+  [
+    "凌云北路上坡挡墙",
+    "rock",
+    [
+      [-336.84, -399.04],
+      [-335.73, -404.04],
+      [-334.32, -410.21],
+      [-332.62, -417.1],
+      [-330.94, -424.75],
+      [-329.61, -429.83],
+      [-327.68, -433.9],
+    ],
+  ],
+  [
+    "凌云北路上坡西栏",
+    "rail",
+    [
+      [-345.77, -404.72],
+      [-344.55, -410.26],
+      [-341.21, -424.17],
+      [-340.12, -428.51],
     ],
   ],
 ];

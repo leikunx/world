@@ -328,6 +328,8 @@ const extension: Record<EdgeKind, number> = {
 // visible masonry above grade, separately from the railing at its crest.
 function bankHeight(name: string, east: number, south: number, uphill: number) {
   if (name === "大南十四号台地") return east < -538 ? 1.36 : 1.04;
+  if (name === "凌云六舍西坡") return 1 + Math.min(0.24, Math.max(0, -south - 388) * 0.039);
+  if (name === "凌云北路上坡挡墙") return Math.min(1.18, 0.47 + (-south - 399) * 0.038);
   if (name === "大南十五号西墙") return 1.18;
   if (name === "大南十六号草坡")
     return Math.max(0.45, Math.min(1.16, 0.57 + (south + 580) * 0.036));
@@ -382,7 +384,8 @@ export function residenceWalls(
   const base = c.base;
   const joints = new Map<string, Post>();
   for (const [name, kind, path] of lines) {
-    const ornate = name.startsWith("海滨新区");
+    const lingyun = name === "凌云六舍西坡";
+    const ornate = name.startsWith("海滨新区") || lingyun || name === "凌云六舍西门";
     const notices = name === "国光路北";
     const arcade = notices || name === "国光北巷";
     const lintel = name === "大南北巷门楼";
@@ -448,6 +451,7 @@ export function residenceWalls(
           name === "凌云四舍弯道" ||
           green ||
           name === "大南十六号草坡" ||
+          lingyun ||
           name === "海滨路" ||
           name === "海滨新区石座";
         const leaf = name === "国光三号院门";
@@ -645,6 +649,17 @@ export function residenceWalls(
         if (name === "海滨西坡" && kind === "rock" && south < 181) {
           drape(c, a, w, h + 0.056, -1, 0.36, true);
         }
+        if (name === "凌云北路东院" && kind === "iron" && (south < -359 || south > -344)) {
+          // Trailing leaves on the outside of the dark panels. Stop
+          // short of the gate and keep the stone piers legible.
+          drape(c, a, w, h + 1.31 + 0.19 * Math.sin(south), -1, 0.093, south < -360);
+        }
+        if (lingyun) {
+          // Keep the joints visible below the loose growth on the fence.
+          drape(c, a, w, h + 0.14, -1, 0.36);
+          if (i > 1) drape(c, a, w, h + 1.14 + Math.sin(south) * 0.32, -1, 0.089, true);
+        }
+        if (name === "凌云北路上坡挡墙" && i <= 4) drape(c, a, w, h + 0.08, -1, 0.36);
         if (lowerBank && east < 121) drape(c, a, w, h + 0.08, -1, 0.361, true);
         c.box(mid, h + 0.026, 0, w + 0.016, 0.108, depth + 0.095, cap);
         if (kind === "iron" || (ornate && bank)) {

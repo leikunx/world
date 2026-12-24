@@ -3,6 +3,7 @@ import { InstancedMesh, Matrix4, MeshLambertMaterial, Scene } from "three";
 import { Campus } from "../src/pages/home/campus";
 import { campusPlaces } from "../src/pages/home/campus-index";
 import { roofMap } from "../src/pages/home/blender-buildings";
+import { lingyunCourt } from "../src/pages/home/lingyun-court";
 import { Game } from "../src/pages/home/game";
 import {
   apartmentGate,
@@ -54,6 +55,10 @@ test("residential frontages are open chains with different treatments on opposit
   expect(style("石井路堑")).toEqual(["bank"]);
   expect(style("国光三号院前")).toEqual(["brick"]);
   expect(style("凌云北路东院")).toEqual(["iron", "gate"]);
+  expect(style("凌云六舍西门")).toEqual(["gate"]);
+  expect(style("凌云六舍西坡")).toEqual(["bank"]);
+  expect(style("凌云北路上坡挡墙")).toEqual(["rock"]);
+  expect(style("凌云北路上坡西栏")).toEqual(["rail"]);
   expect(style("凌云北路西栏")).toEqual(["rail"]);
   expect(style("凌云四舍东侧")).toEqual(["iron", "gate"]);
   expect(style("凌云四舍弯道")).toEqual(["rock"]);
@@ -68,7 +73,7 @@ test("residential frontages are open chains with different treatments on opposit
   expect(style("大南北巷门楼")).toEqual(["gate"]);
   expect(style("大南五号院门")).toEqual(["gate"]);
   expect(style("笃行楼后坡脚")).toEqual(["rock"]);
-  expect(residenceLines.filter(([, kind]) => kind === "gate")).toHaveLength(11);
+  expect(residenceLines.filter(([, kind]) => kind === "gate")).toHaveLength(12);
   const garden = arcadeRails();
   expect(garden).toHaveLength(24);
   const { game } = district();
@@ -627,4 +632,68 @@ test("Danan 16 turns at the gable without joining the lower Duxing bank", () => 
   const { game } = district();
   for (let j = 0.12; j < 0.9; j += 0.05)
     expect(game.solid(a + (p - a) * j, b + (q - b) * j, 0.6)).toBe(false);
+});
+
+test("Lingyun's two iron gates face distinct aprons and the upper fork clears both walls", () => {
+  const branch = map.roads.find(([id]) => id === -501)!;
+  const road = map.roads.find(([id]) => id === 1240889779)![3];
+  const lane = branch[3];
+  expect(road).toContainEqual(lane[0]!);
+  expect(road).toContainEqual(lane.at(-1)!);
+  expect(terrainHeight(...lane.at(-1)!) - terrainHeight(...lane[0]!)).toBeGreaterThan(5);
+  for (const high of [false, true]) {
+    const c = district(high);
+    c.sign = () => {};
+    const { game } = c;
+    const first = game.obstacles.length;
+    lingyunCourt(c);
+    expect([c.base, c.ox, c.oz, c.axis, c.lot, c.rooftop]).toEqual([
+      17,
+      104,
+      -333,
+      1.46,
+      "邻楼",
+      true,
+    ]);
+    expect(
+      game.obstacles.slice(first).filter((o) => o.z < -310 && o.z > -434 && o.newFootprint),
+    ).toHaveLength(11);
+    for (const name of ["凌云北路东院", "凌云六舍西门"]) {
+      const [a, b] = residenceLines.find(([n, k]) => n === name && k === "gate")![2];
+      const x = (a![0] + b![0]) / 2,
+        z = (a![1] + b![1]) / 2;
+      expect(game.solid(x, z, 0.34)).toBe(true);
+      expect(game.solid(x - 2, z, 0.51)).toBe(false);
+    }
+    for (let j = 1; j < lane.length; j++) {
+      const [x, z] = lane[j - 1]!,
+        [u, v] = lane[j]!;
+      const length = Math.hypot(u - x, v - z);
+      for (const shift of [0, -2, 2])
+        for (let d = 0; d <= length; d += 0.35) {
+          const px = x + ((u - x) * d + (v - z) * shift) / length;
+          const pz = z + ((v - z) * d - (u - x) * shift) / length;
+          expect(game.solid(px, pz, 0.51)).toBe(false);
+        }
+    }
+    const flight = game.walks!.sample(-336.21, -350.19)!.deck;
+    const { x, z, s, c: cos, depth, count, run, rise, top } = flight;
+    expect(count).toBe(28);
+    for (const u of [-1, -0.67, 0, 0.67, 1]) {
+      const point = (v: number) => [x + u * cos + v * s, z - u * s + v * cos] as const;
+      let prev = terrainHeight(...point(depth + 0.29));
+      for (let v = depth + 0.29; v >= -depth - 0.29; v -= 0.04) {
+        const p = point(v);
+        expect(game.solid(...p, 0.34)).toBe(false);
+        const h = game.walks!.sample(...p)?.y ?? terrainHeight(...p);
+        expect(Math.abs(h - prev)).toBeLessThan(0.245);
+        prev = h;
+      }
+      for (let j = 0; j < count; j++)
+        expect(game.walks!.sample(...point((j + 0.5) * run - depth))?.y).toBeCloseTo(
+          top - rise * j,
+          5,
+        );
+    }
+  }
 });

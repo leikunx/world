@@ -143,12 +143,30 @@ function campusRoad(id: number, points: Outline): Outline {
 export const map = {
   ...siming,
   ...coastalOutlines(siming.land as Outline, siming.sand as Outline[]),
-  roads: (siming.roads as Survey["roads"]).map(([id, w, b, points]) => [
-    id,
-    w,
-    b,
-    campusRoad(id, points),
-  ]),
+  roads: [
+    ...(siming.roads as Survey["roads"]).map(([id, w, b, points]) => [
+      id,
+      w,
+      b,
+      campusRoad(id, points),
+    ]),
+    // The surveyed way skirts the Qinye terrace. A second arm climbs
+    // between the two stone walls at Lingyun 6. Share both junctions
+    // without changing the measured distances on way 1240889779.
+    [
+      -501,
+      5.4,
+      0,
+      [
+        [-342.7, -393.3],
+        [-340.58, -400.45],
+        [-338.77, -408.6],
+        [-335.25, -422.8],
+        [-333.69, -430.64],
+        [-330.4, -437.4],
+      ],
+    ],
+  ],
   water: (siming.water as Survey["water"]).map(shoreline),
 } as unknown as Survey;
 // A saved position may have changed from beach to water or vice versa.

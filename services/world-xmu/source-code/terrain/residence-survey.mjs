@@ -181,6 +181,21 @@ function frontage(name, kind) {
         : {}),
     };
   }
+  if (name.startsWith("凌云六舍"))
+    return {
+      basis: "片区街景参照",
+      finish: kind === "gate" ? "双扇铁门" : "斜砌石座与铁栏",
+      reference: "https://map.xmu.edu.cn/#/detail/fireBound/393368",
+      source:
+        "2014 年 4 月、2017 年 4 月 · 以西山墙的凌云 6 楼号、墙角和岔路配准，院门退入前坪。石墙顶的铁栏与公示栏旁的院门分开估绘",
+    };
+  if (name.startsWith("凌云北路上坡"))
+    return {
+      basis: "片区街景参照",
+      finish: kind === "rail" ? "浅色低石栏" : "横砌石挡墙",
+      source:
+        "2017 年 4 月 · 沿上坡支路看向勤业 6 号，西侧铺砖便道有低石栏，东侧排水沟旁的石墙逐渐升高。折点和收头估绘",
+    };
   if (name.startsWith("凌云十舍"))
     return {
       basis: "校方图文参照",

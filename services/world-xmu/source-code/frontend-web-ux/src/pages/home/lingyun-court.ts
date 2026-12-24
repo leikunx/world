@@ -1,6 +1,9 @@
 import { TorusGeometry } from "three";
 import { post, ridge, type Campus } from "./campus";
-import { branch } from "./postcard-garden";
+import { branch, shadeTree } from "./postcard-garden";
+import { clippedHedge } from "./wall-vines";
+import { walks } from "./walk-surfaces";
+import { residenceLines } from "./residence-lines";
 import { GradedPaving } from "./graded-paving";
 import { terrainHeight } from "./relief";
 import { cycleCourt, cycleCourtOutline } from "./hillside-lots";
@@ -51,6 +54,171 @@ function cycle(c: Campus, shade: string) {
   }
 }
 
+// Dated views of the fork show a recessed bay beside the pale number
+// plate and narrow, planted verges. The survey foundation is exposed
+// here by the change in grade. Follow each face of the actual footprint.
+function lingyunFronts(c: Campus) {
+  for (const [x, z, yaw, width, courses] of [
+    [-330.6, -387.9, Math.atan2(-7.6, -1.8), 7.9, 2],
+    [-343.7, -364.5, Math.atan2(-11.4, -2.4), 11.72, 3],
+  ] as const) {
+    c.place(x, z, yaw);
+    c.base = terrainHeight(x, z);
+    const n = Math.round(width / 2);
+    for (let level = 0; level < courses; level++) {
+      const y = 0.78 + level * 3.21;
+      c.box(0, y, 0.25, width, 3.23, 0.092, "#e2e0d0");
+      c.box(0, y - 0.73, 0.326, width, 0.086, 0.135, "#b1b1a1");
+      c.box(0, y + 1.32, 0.326, width, 0.127, 0.135, "#f6f0da");
+      for (let i = 0; i < n; i++) {
+        const u = width * ((i + 0.5) / n - 0.5);
+        if ((level === 0 && i !== 1) || (i > 1 && i !== n - 1)) continue;
+        c.box(u, y + 0.29, 0.32, 1.21, 1.53, 0.07, "#a6a395");
+        c.box(u, y + 0.29, 0.37, 1.076, 1.403, 0.051, "#405654");
+        c.box(u, y + 0.55, 0.41, 1.13, 0.038, 0.033, "#d0d0c3");
+        for (let j = -2; j <= 2; j++)
+          c.box(u + j * 0.179, y + 0.29, 0.42, 0.027, 1.453, 0.025, "#c5c9bc");
+      }
+    }
+  }
+  c.place();
+  for (const [x, z, size] of [
+    [-351.29, -333.53, 1.2],
+    [-347.86, -342.79, 1.08],
+    [-337.82, -376.44, 1.39],
+    [-334.94, -378.15, 1.07],
+    [-331.07, -403.79, 1.37],
+    [-330.18, -412.58, 1.54],
+    [-327.17, -420.33, 1.35],
+    [-324.89, -427.06, 1.47],
+    [-347.83, -409.87, 1.38],
+    [-345.61, -419.94, 1.41],
+  ] as const) {
+    c.base = terrainHeight(x, z);
+    shadeTree(c, x, z, size, 0.97);
+  }
+  // Plant under the trees on the courtyard side of the fence. Ground
+  // each short pair of fans separately so roots follow the gradient.
+  for (const [x, z, dx, dz, n] of [
+    [-355.82, -322.17, 4.31, -14.79, 10],
+    [-351.12, -338.28, 2.85, -9.81, 7],
+    [-341.82, -372.14, 1.72, -5.89, 4],
+    [-333.27, -388.24, -1.01, -3.25, 2],
+    [-334.26, -400.28, 3.22, -13.91, 9],
+    [-330.61, -415.8, 2.62, -11.44, 8],
+  ] as const) {
+    const pitch = Math.hypot(dx, dz) / n;
+    for (let j = 0; j < n; j++) {
+      const u = x + (dx * (j + 0.5)) / n,
+        v = z + (dz * (j + 0.5)) / n;
+      c.place(u, v, Math.atan2(-dz, dx));
+      c.base = terrainHeight(u, v);
+      clippedHedge(c, -pitch / 2, pitch, -0.086);
+    }
+  }
+}
+
+// The lower gate faces the staircase between the first two blocks.
+// Keep the steps and the uphill apron behind the gate. Their axes use
+// the same piers as the street wall, so neither extends into the lane.
+function lingyunEntries(c: Campus, paving: GradedPaving) {
+  for (const [name, kind, points] of residenceLines) {
+    if (kind !== "gate" || (name !== "凌云北路东院" && name !== "凌云六舍西门")) continue;
+    const [x, z] = points[0]!,
+      [x2, z2] = points[1]!;
+    c.place((x + x2) / 2, (z + z2) / 2, Math.atan2(z2 - z, x - x2));
+    if (name === "凌云六舍西门") {
+      paving.box(0.19, 0.028, -1.59, 4.77, 0.044, 3.24, "#ac9d88");
+      paving.box(1.82, 0.025, -9.75, 2.62, 0.045, 13.17, "#b1a08b");
+      continue;
+    }
+    const at = (u: number, v: number) => {
+      const p = c.project(u, v);
+      return terrainHeight(p.x, p.z);
+    };
+    // Pattern of a two-bay notice board. No names or notices.
+    c.base = at(-3.84, -1.66);
+    c.box(-3.84, 1.12, -1.66, 1.93, 2.45, 0.2, "#494e49");
+    c.box(-3.84, 2.36, -1.66, 2.14, 0.116, 0.67, "#6c7168");
+    for (const x of [-4.286, -3.394]) c.box(x, 1.26, -1.542, 0.842, 1.5, 0.046, "#dad9c8");
+    c.solid(-3.84, -1.66, 1.93, 0.26, 2.42);
+
+    paving.box(0, 0.027, -4.21, 5.54, 0.058, 8.5, "#af9f88");
+    paving.box(0, 0.026, 1.8, 6.32, 0.049, 3.57, "#a79d8e");
+    // Turn toward the fall line at the upper edge of the forecourt.
+    // A straight continuation of the gate axis buries one edge and
+    // leaves the opposite corner too high to step onto.
+    const toe = c.project(0, -8.25);
+    c.place(toe.x, toe.z, c.axis + 0.18);
+    const width = 2.14,
+      count = 28,
+      run = 0.35;
+    const top = at(0, -run * count) + 0.08;
+    const foot = at(0, 0) + 0.061;
+    const rise = (top - foot) / count;
+    c.base = foot;
+    walks(c).flight(c, 0, 0, width, run, count, top, rise);
+    for (let j = 0; j < count; j++) {
+      const v = -run * (j + 0.5),
+        y = (j + 1) * rise;
+      c.box(0, y - 0.32, v, width, 0.64, run + 0.001, "#aa957a");
+      c.box(0, y - 0.018, v + 0.15, width, 0.039, 0.064, "#e1d1b7");
+      for (const side of [-1, 1])
+        c.box(side * 1.17, y - 0.29, v, 0.207, 0.96, run + 0.002, "#d0cabc");
+    }
+  }
+}
+
+// The two historic views of the west gable show a pale wall, a dark
+// number plate, and a paved apron curving back to the second gate.
+// Keep these shallow finishes on the existing wall and out of the roof map.
+function lingyunSix(c: Campus, paving: GradedPaving) {
+  const split = Math.atan2(-6.4, -1.5);
+  c.place(-332.05, -395.7, split);
+  c.base = terrainHeight(-332.05, -395.7);
+  c.box(0, 1.97, 0.235, 6.66, 6.19, 0.088, "#e9e6d9");
+  for (const height of [1.24, 1.69]) c.box(0, height, 0.287, 6.63, 0.029, 0.02, "#b8b2a4");
+  c.box(2.58, 2.15, 0.307, 0.92, 0.389, 0.041, "#e4e1da");
+  c.sign("凌云6", 2.58, 2.15, 0.332, 0.862, 0.346, "#33476b", "#fffdeb");
+  c.box(2.11, 0.45, 0.302, 1.21, 1.31, 0.037, "#94a19e");
+  for (let j = -4; j <= 4; j++) c.box(2.11 + j * 0.13, 0.45, 0.331, 0.022, 1.31, 0.022, "#566965");
+
+  paving.polygon(
+    [
+      [-345.57, -382.04],
+      [-340.77, -381.11],
+      [-335.67, -381.43],
+      [-334.62, -386.9],
+      [-335.72, -390.17],
+      [-335.31, -396.45],
+      [-336.78, -399.37],
+      [-341.39, -401.02],
+    ],
+    0.032,
+    "#b7b0a1",
+  );
+  // The upper branch has a red and ochre paved shoulder on the
+  // downhill side. Align the gutter separately to the stone wall.
+  c.place(-342.96, -416.43, Math.atan2(23.79, 5.64));
+  paving.box(0, 0.027, 1.59, 24.36, 0.058, 2.86, "#ae8870");
+  for (let n = 0; n < 24; n++) {
+    const u = n * 1.01 - 11.62;
+    for (let row = 0; row < 3; row++)
+      if ((n + row) % 2 === 0)
+        paving.box(u, 0.058, 0.65 + row * 0.95, 0.984, 0.009, 0.923, "#c5a26f");
+  }
+  paving.box(0, 0.086, 3.03, 24.39, 0.083, 0.173, "#b2a897");
+  paving.box(0, 0.004, 9.36, 24.1, 0.048, 0.67, "#8d8b7e");
+  for (const u of [-8.09, 6.31]) {
+    const p = c.project(u, 2.58);
+    c.base = terrainHeight(p.x, p.z);
+    c.support(u, 2.18, 2.58, 0.089, 4.38, 0.089, "#393e38", 0, post);
+    branch(c, u, 4.22, 2.58, 0, 0.14, -0.63, 0.058, "#444844");
+    c.add(ridge, u, 4.25, 1.92, 0.21, 0.123, 0.21, "#4b534e");
+    c.add(ridge, u, 4.16, 1.92, 0.175, 0.079, 0.175, "#ede2c1");
+  }
+}
+
 // The 2021 university photo shows painted bays and a tree row along
 // the building. These small clusters leave the centre and porches clear.
 export function lingyunCourt(c: Campus) {
@@ -58,6 +226,12 @@ export function lingyunCourt(c: Campus) {
   c.lot = "";
   c.rooftop = false;
   c.finishKey = "";
+  const paving = new GradedPaving(c);
+  const first = c.game.obstacles.length;
+  lingyunFronts(c);
+  lingyunEntries(c, paving);
+  lingyunSix(c, paving);
+  c.markMovedObstacles(first);
   c.place(cycleCourt.x, cycleCourt.z, cycleCourt.yaw);
   c.game.areas.push({
     name: "凌云十号停车场",
@@ -65,7 +239,6 @@ export function lingyunCourt(c: Campus) {
     outline: cycleCourtOutline,
     color: "#bdae91",
   });
-  const paving = new GradedPaving(c);
   paving.box(0, 0.006, 0, cycleCourt.width, 0.052, cycleCourt.depth, "#b0a48e");
   for (const side of [-1, 1]) {
     paving.box(0, 0.046, side * 5.16, 38, 0.014, 0.086, "#f1eedf");
