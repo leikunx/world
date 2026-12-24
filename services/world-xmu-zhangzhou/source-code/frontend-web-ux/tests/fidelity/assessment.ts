@@ -2,7 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { addendum, archivedViews, archivedV2, editionFor, supplementalViews } from "./addendum";
+import {
+  addendum,
+  archivedViews,
+  archivedV2,
+  archivedV3,
+  editionFor,
+  supplementalViews,
+} from "./addendum";
 import { dataset, service, hash } from "./dataset";
 import { key, score, dimensions, type Observation } from "./score";
 import type { RecordOfRun } from "./receipts";
@@ -37,9 +44,13 @@ export function assess(dir = base) {
   const record = existsSync(binding) ? JSON.parse(readFileSync(binding, "utf8")) : null;
   const edition = record ? editionFor(record.版本) : null;
   assert(
-    historical || archivedV2.has(receipt.revision) || edition === "v3",
-    "新版本须使用 v3 完整复核",
+    historical ||
+      archivedV2.has(receipt.revision) ||
+      (archivedV3.has(receipt.revision) && edition === "v3") ||
+      edition === "v4",
+    "新版本须使用 v4 完整复核",
   );
+  assert(edition !== "v4" || receipt.extra, "v4 须完整补拍");
   assert(edition !== "v3" || receipt.extra, "v3 须完整补拍");
   if (receipt.extra) {
     const { schedule, digest } = supplementalViews(data.version, edition ?? "v2");
@@ -211,8 +222,11 @@ export function markdown(dir = base) {
           "## 同属性证据复核",
           "",
           "保留原判据、固定轨迹、机位和分母。以下变动对应[第二版记录](../../../test/supplements/v2/证据复核.json)" +
-            (editionFor(report.证据版本!) === "v3"
-              ? "和[第三版记录](../../../test/supplements/v3/证据复核.json)"
+            (editionFor(report.证据版本!) !== "v2"
+              ? "、[第三版记录](../../../test/supplements/v3/证据复核.json)"
+              : "") +
+            (editionFor(report.证据版本!) === "v4"
+              ? "、[第四版记录](../../../test/supplements/v4/证据复核.json)"
               : "") +
             "，版本 " +
             report.证据版本 +

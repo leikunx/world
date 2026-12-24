@@ -21,13 +21,18 @@ export function buildWalk(
   kit: Kit,
   material: T.Material,
   relief: ArrayBuffer,
+  warm?: (mesh: T.Object3D) => void,
 ) {
   const court = ceremony();
-  const paths = promenades().build(kit, material);
+  const paths = promenades(land, trees).build(kit, material);
   const grass = verges(land, uniforms, small);
+  warm?.(grass.mesh);
   const greenery = gardens(trees, uniforms, small);
+  warm?.(greenery.root);
   const groundPlane = terrain(land, uniforms, small, trees);
+  warm?.(groundPlane.ground);
   const { far, ground } = surroundings(land, uniforms, relief);
+  warm?.(far);
   const horizon = outskirts(kit, material, land, ground);
   scene.add(paths.root, grass.mesh, court.root, greenery.root, groundPlane.root, far, horizon);
   return {

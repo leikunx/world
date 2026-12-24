@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { saveKey } from "../src/journey";
+import { saveKey } from "./browser-save";
 import { wings } from "../src/survey";
 
 const scene = (page: Page) => page.locator("#scene");

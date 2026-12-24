@@ -1,3 +1,4 @@
+import { roadNames } from "./site-plan";
 import { halls } from "./residential-sites";
 import { pavilion, summitHeight } from "./hills";
 import { siteOf, type Site } from "./landmark-sites";
@@ -264,6 +265,41 @@ function campusSigns() {
   inscription.rotation.y = pavilion.yaw;
   inscription.position.set(front.x, summitHeight + 3.617, front.z);
   signs.add(bronze, library, book, inscription);
+  for (const p of roadNames) {
+    const face = texture(160, 512, (c) => {
+      c.fillStyle = "#9c7a66";
+      c.fillRect(0, 0, 160, 512);
+      for (let i = 0; i < 23; i++)
+        for (let j = -1; j <= 3; j++) {
+          c.fillStyle = ["#732f1d", "#4c251e", "#893a25", "#542925"][(i * 5 + j * 3 + 12) % 4]!;
+          c.fillRect(j * 51 - (i % 2) * 25, i * 23, 49, 21);
+        }
+      c.fillStyle = "#e1d9be";
+      c.textBaseline = "middle";
+      c.textAlign = "center";
+      c.font = 'bold 79px "Songti SC",serif';
+      c.shadowColor = "#261613";
+      c.shadowOffsetX = 3;
+      c.shadowOffsetY = 4;
+      [...p.name].forEach((glyph, i) =>
+        c.fillText(glyph, 80, 262 + (i - (p.name.length - 1) / 2) * 94),
+      );
+    });
+    const board = new T.Mesh(
+      new T.PlaneGeometry(0.621, 2.096),
+      new T.MeshLambertMaterial({ map: face }),
+    );
+    const at = local(p, 0, 0.316);
+    board.position.set(at.x, 1.689, at.z);
+    board.rotation.y = p.yaw;
+    // EW31 shows the face approached from one direction. Repeating
+    // the same name on the return side is an estimate for legibility.
+    const back = board.clone();
+    const behind = local(p, 0, -0.316);
+    back.position.set(behind.x, 1.689, behind.z);
+    back.rotation.y = p.yaw + Math.PI;
+    signs.add(board, back);
+  }
   const numeral = texture(192, 192, (c) => {
     c.fillStyle = "#faf9ee";
     c.fillRect(0, 0, 192, 192);
@@ -297,6 +333,7 @@ function campusSigns() {
   for (const w of wings) {
     if (
       w.id === "music" ||
+      w.id.startsWith("central-") ||
       w.id === "golf" ||
       named.has(w.name) ||
       ["library", "court", "rear", "utility", "kiosk", "teaching", "research"].includes(w.kind)

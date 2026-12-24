@@ -91,6 +91,13 @@ for (const side of [-1, 1]) {
 // 003 / 057 / 058. The lake-facing door, its central approach and
 // the lateral lanes remain free. The two banks of cycles alternate with
 // individual tree wells. All dimensions are estimated from J03-19 and M.
+// EW31-20/21/22 show a freestanding brick-pattern marker on a stone
+// plinth. Offsets from the kerb and heights are estimates.
+export const roadNames = [
+  { name: "嘉庚大道", x: -98, z: 145.1, yaw: Math.PI / 2 },
+  { name: "南侨路", x: 365.9, z: 128.7, yaw: 0 },
+  { name: "凌波路", x: 346.15, z: -147.6, yaw: Math.PI / 2 },
+];
 const parked: { x: number; z: number; yaw: number; count: number }[] = [];
 for (const side of [-1, 1]) {
   for (const x of [13.7, 22.85, 32.06])
@@ -110,3 +117,23 @@ export const bicycles = parked.flatMap((row) =>
     yaw: row.yaw + (variation() - 0.5) * 0.24,
   })).filter(() => variation() > 0.085),
 );
+
+// F26, J16-08. The west edge of the elliptical drive at building 10 is
+// open grass; small individual beds and black lamp posts flank the bend.
+
+for (const [x, z] of [
+  [-25.5, -454],
+  [-7.23, -448.24],
+  [3.29, -434.62],
+  [7.09, -417.11],
+  [3.93, -396.25],
+  [-8.33, -380.54],
+] as const)
+  light({ x, z, yaw: 0 }, 0, 0);
+for (const [x, z, r] of [
+  [-17, -450, 0.08],
+  [-3, -431, 1.26],
+  [5, -410, 1.76],
+  [-7, -392, 2.58],
+] as const)
+  strip({ x, z, yaw: r }, 0, 0, 4.4, 1.76, "topiary", 2, 1.43, 0, 0.138);

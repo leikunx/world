@@ -11,6 +11,8 @@ from survey_cache import assets, root, read_survey
 from cover import survey
 from runs import encode
 from waterfront import waterfront
+from foothills import foothills
+from avenues import avenues
 from residential_walks import residential_walks
 from landscape import gardens, additional_banks, hillside, cui_lake, north_quarter, yulan_square
 from athletics import grounds
@@ -277,8 +279,10 @@ hillside(land, pt, path)
 cui_lake(land, pt, path)
 north_quarter(land, pt, path)
 residential_walks(land, pt, path, portals, footprints)
+foothills(land, pt, path)
 yulan_square(land, pt, path, garden)
 additional_banks(land, pt, path, spans)
+avenues(land, pt, box, path)
 # A surveyed outline for collision limits. Pale off-campus paper is not grass.
 land[outside & ~area(-400, 465, 125, 196)] = 0
 # Stabilise long, curved borders at ground level without shrinking the lanes.

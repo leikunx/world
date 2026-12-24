@@ -115,6 +115,21 @@ export function terrain(land: Land, uniforms: Light, small: boolean, trees: read
       col=mix(grass*(1.-.45*edge),path,edge);
       if(tarmac>.18){
        vec3 road=vec3(.102,.106,.118)*(.14+1.46*f+.25*texture2D(asphalt,p*.033).r+.12*(fine-.52));
+       // EW31-21. Nanqiao Road has brushed grey slabs and expansion
+       // joints. Do not apply the finish to intersecting east-west roads.
+       float routeX=361.-17.*smoothstep(192.,308.,-p.y);
+       float side=abs(p.x-routeX);
+       float concrete=(1.-smoothstep(3.4,4.05,side))*smoothstep(-302.,-287.,p.y)
+          *(1.-smoothstep(134.,137.,p.y))*smoothstep(3.2,4.6,abs(p.y+88.));
+       float broom=.085*interval(p.y+.003*f,.043,.006);
+       float joint=.23*max(interval(p.y,4.56,.009),interval(p.x-routeX,3.32,.008));
+       float wear=.79+.34*f+.146*(fine-.47)+.091*(macro-.52)-broom-joint;
+       road=mix(road,vec3(.342,.321,.295)*wear,concrete);
+       // EW31-20. The gate frontage is warmer than the asphalt through
+       // the hills. Keep the median paint visible in shaded areas.
+       float mainRoad=(1.-smoothstep(3.6,4.4,abs(p.y-140.)))
+         *smoothstep(-480.,-446.,p.x)*(1.-smoothstep(464.,488.,p.x));
+       road=mix(road,vec3(.234,.202,.168)*(.58+.77*f+.19*(fine-.46)),mainRoad);
        float kerb=1.-smoothstep(.06,.18+aa,abs(tarmac-.45));
        col=mix(col,vec3(.44,.327,.259)*(.46+rock),kerb);
        col=mix(col,road,smoothstep(.45-aa,.45+aa,tarmac));

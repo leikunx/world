@@ -1,3 +1,5 @@
+import { nearCourts } from "./foothill-sites";
+import { nearTunnel } from "./tunnel";
 import { groundSite, type Site } from "./landmark-sites";
 import { LandmarkStream } from "./landmark-stream";
 import { hideOwners } from "./instance-filter";
@@ -10,7 +12,7 @@ import { architecture } from "./architecture";
 import { daylight, solids } from "./daylight";
 import { readKit } from "./kit";
 import { decode, Land } from "./land";
-import { ground, px, nearArcade } from "./survey";
+import { ground, px, nearArcade, nearCanteen } from "./survey";
 import dataUrl from "./assets/land.bin?url&chunks";
 
 export type Eye = { x: number; y: number; z: number; yaw: number; pitch: number; fov: number };
@@ -45,6 +47,15 @@ export async function createWorld(
   const eye = new T.Vector3(),
     focus = new T.Vector3();
   const light = daylight(renderer, scene, small);
+  // Preparing the shader programs does not submit a frame. Use the real
+  // lights and actual meshes while the CPU is still placing the landscape.
+  const warm =
+    startWalking && renderer.extensions.has("KHR_parallel_shader_compile")
+      ? (mesh: T.Object3D) => {
+          renderer.compile(mesh, perspective, scene);
+        }
+      : undefined;
+  warm?.(light.dome);
   const landmarks = new LandmarkStream(light.uniforms, small);
   let lastSite: Site | undefined;
   let activeSite: Site | undefined;
@@ -73,8 +84,7 @@ export async function createWorld(
     // All solid instances share the same lighting program. Submit it
     // against the real scene lights before placing trees and paths, so
     // the GPU driver can work during the remaining CPU construction.
-    if (startWalking && renderer.extensions.has("KHR_parallel_shader_compile"))
-      renderer.compile(buildings.root.children[0]!, perspective, scene);
+    warm?.(buildings.root.children[0]!);
     return { kit, land, structure, buildings, trees: plantings(land, seed) };
   });
   let walk: ReturnType<(typeof import("./walk"))["buildWalk"]> | undefined;
@@ -100,7 +110,7 @@ export async function createWorld(
         if (renderer.extensions.has("EXT_color_buffer_float"))
           windows = effects.reflectionPass(renderer, light.uniforms);
       }
-      walk = buildWalk(scene, land, trees, light.uniforms, small, kit, structure, terrain);
+      walk = buildWalk(scene, land, trees, light.uniforms, small, kit, structure, terrain, warm);
     });
     return (starting = Promise.all([geometry, textures])
       .then(() => {
@@ -143,6 +153,57 @@ export async function createWorld(
       })
       .catch((error) => {
         loadingPond = undefined;
+        throw error;
+      }));
+  }
+  let canteen: ReturnType<(typeof import("./central-block"))["fronts"]> | undefined,
+    canteenRetry = 0;
+  let loadingCanteen: Promise<void> | undefined;
+  function prepareCanteen() {
+    return (loadingCanteen ??= import("./central-block")
+      .then(({ fronts }) => {
+        canteen = fronts(kit, structure);
+        canteen.root.visible = false;
+        scene.add(canteen.root);
+        light.refresh();
+        invalidate();
+      })
+      .catch((error) => {
+        loadingCanteen = undefined;
+        throw error;
+      }));
+  }
+  let court: ReturnType<(typeof import("./court-streets"))["streets"]> | undefined,
+    courtRetry = 0;
+  let loadingCourts: Promise<void> | undefined;
+  function prepareCourts() {
+    return (loadingCourts ??= import("./court-streets")
+      .then(({ streets }) => {
+        court = streets(kit, structure);
+        court.root.visible = false;
+        scene.add(court.root);
+        light.refresh();
+        invalidate();
+      })
+      .catch((error) => {
+        loadingCourts = undefined;
+        throw error;
+      }));
+  }
+  let tunnel: T.Group | undefined,
+    tunnelRetry = 0;
+  let loadingTunnel: Promise<void> | undefined;
+  function prepareTunnel() {
+    return (loadingTunnel ??= import("./passages")
+      .then(({ passages }) => {
+        tunnel = passages(light.uniforms, kit, structure);
+        tunnel.visible = false;
+        scene.add(tunnel);
+        light.refresh();
+        invalidate();
+      })
+      .catch((error) => {
+        loadingTunnel = undefined;
         throw error;
       }));
   }
@@ -296,6 +357,31 @@ export async function createWorld(
       eye,
       byGallery && (layer === "scene" || layer === "unfiltered" || layer === "contact"),
     );
+    const byCanteen = !plan && nearCanteen(eye);
+    if (canteen) {
+      canteen.root.visible = byCanteen;
+      if (byCanteen) canteen.update(eye, small);
+    } else if (byCanteen && !loadingCanteen && time > canteenRetry) {
+      void prepareCanteen().catch(() => {
+        canteenRetry = time + 15;
+      });
+    }
+    const byCourt = !plan && nearCourts(eye);
+    if (court) {
+      court.root.visible = byCourt;
+      if (byCourt) court.update(eye, small);
+    } else if (byCourt && !loadingCourts && time > courtRetry) {
+      void prepareCourts().catch(() => {
+        courtRetry = time + 15;
+      });
+    }
+    const byTunnel = !plan && nearTunnel(eye);
+    if (tunnel) tunnel.visible = byTunnel;
+    else if (byTunnel && !loadingTunnel && time > tunnelRetry) {
+      void prepareTunnel().catch(() => {
+        tunnelRetry = time + 15;
+      });
+    }
     const byField = !plan && nearSports(eye);
     if (sports) sports.visible = byField;
     else if (byField && !loadingSports && time > sportsRetry) {
@@ -333,6 +419,9 @@ export async function createWorld(
     prepareMap,
     preparePond,
     prepareSports,
+    prepareTunnel,
+    prepareCanteen,
+    prepareCourts,
     prepareGallery,
     trees,
     prepareWalk,

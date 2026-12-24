@@ -7,6 +7,8 @@ export const u0 = 5110,
 const lateral = px / Math.sqrt(2);
 const vertical = px / Math.sqrt(6);
 export type Point = { x: number; z: number };
+// P 29–31. Window grids and the ground floor only stream within this court.
+export const nearCanteen = (p: Point) => Math.hypot(p.x - 398, p.z + 301) < 168;
 export type Pose = Point & { yaw: number };
 export function project(x: number, z: number, y = 0) {
   return { u: u0 + (x + z) * lateral, v: v0 + (z - x - 2 * y) * vertical };
@@ -204,7 +206,7 @@ export const gateZ = 149,
   monumentZ = 117.9;
 export const pool = { x: -1.95, z: 87.3, w: 32.5, d: 46.4, yaw: 0 };
 export const poolDeck = { x: -1.6, z: 69.1, w: 13.8, d: 10.5, yaw: 0 };
-export const mobileQuery = "(pointer: coarse)";
+
 export const rad = Math.PI / 180;
 
 export const stairHeight = 3.06,

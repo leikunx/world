@@ -8,6 +8,7 @@ import { panelCount } from "./finishes";
 import { type Pose, local, wings } from "./survey";
 
 export type Part =
+  | "aperture"
   | "fan"
   | "ochrefront"
   | "garden"

@@ -1,3 +1,6 @@
+import { towers } from "./foothill-sites";
+import canteen from "../../../data/survey/canteen.json";
+import prototype from "../../../data/survey/qunxian.json";
 import { residence } from "./court-facades";
 import { hallFront, towerCrown } from "./residential-fronts";
 import { rangeBlocks } from "./hills";
@@ -208,6 +211,9 @@ function roof(b: Pieces, p: Wing) {
   }
 }
 export function buildWing(b: Pieces, p: Wing) {
+  // Both parts of 021 share a roof line and one Blender origin.
+  if (p.id === "central-dining-1") return blocks(b, p, canteen);
+  if (p.id === "central-dining-b-1") return;
   if (p.id === "golf") return blocks(b, p, rangeBlocks);
   if (p.id === "tennis-hall") return tennisHall(b, p);
   if (special(b, p) || college(b, p)) return;
@@ -304,5 +310,26 @@ export function architecture() {
   forecourt(b);
   courtyard(b);
   details(b);
+  // New on the later plan; these shells postdate the illustrated panel
+  // survey and use their own Blender colours in walk and atlas modes.
+  for (const t of towers) {
+    const k = t.w / 46;
+    const pieces = Object.fromEntries(
+      Object.entries(prototype.shell).map(([name, rows]) => [
+        name,
+        rows.map(([x, y, z, w, h, d, yaw, roll]) => [
+          x! * k,
+          y!,
+          z!,
+          yaw === 0 ? w! * k : w!,
+          h!,
+          yaw === 0 ? d! : d! * k,
+          yaw!,
+          roll!,
+        ]),
+      ]),
+    );
+    blocks(b, t, pieces);
+  }
   return b;
 }

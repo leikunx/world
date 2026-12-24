@@ -378,3 +378,31 @@ test("a mobile walk starts with real previews and upgrades once after input is a
   await expect(page.locator("#game")).toBeVisible();
   expect(new Set(paths).size).toBe(paths.length);
 });
+
+test("walk preload respects compact quality, map aliases and unique first-frame assets", async ({
+  page,
+}) => {
+  for (const path of ["/campus", "/campus.html", "/?mode=sandbox"]) {
+    await page.goto(path + (path.includes("?") ? "&" : "?") + "prefetch=0");
+    await ready(page);
+    const assets = await requests(page);
+    expect(assets.some((r) => r.path.startsWith("/assets/model-"))).toBe(true);
+    expect(assets.filter((r) => walking.test(r.path) || /-first-|\/contact-/.test(r.path))).toEqual(
+      [],
+    );
+  }
+  for (const quality of ["mobile", "high"]) {
+    await page.goto("/?prefetch=0&quality=" + quality);
+    await ready(page);
+    const assets = await requests(page);
+    const first = assets.filter((r) => /-first-|\/(walk|relief|contact)-/.test(r.path));
+    expect(first.filter((r) => r.path.includes("-first-"))).toHaveLength(10);
+    expect(first.filter((r) => r.path.includes("/contact-"))).toHaveLength(
+      quality === "high" ? 1 : 0,
+    );
+    expect(first.filter((r) => r.path.includes("/walk-"))).toHaveLength(1);
+    expect(first.filter((r) => r.path.includes("/relief-"))).toHaveLength(1);
+    expect(first.length).toBe(new Set(first.map((r) => r.path)).size);
+    expect(await page.locator('link[rel="preload"][as="fetch"][href*="-first-"]').count()).toBe(10);
+  }
+});

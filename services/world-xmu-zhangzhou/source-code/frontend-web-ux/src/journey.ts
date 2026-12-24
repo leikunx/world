@@ -1,3 +1,4 @@
+import { section } from "./tunnel";
 import { lakeTrail, trailStart } from "./lake-trail";
 import { circuit, origin, places, placeFor, towerForecourt, type Place } from "./places";
 import { distance, type Point } from "./survey";
@@ -96,7 +97,11 @@ export class Journey {
     return this.mode === "fly" || this.mode === "landing";
   }
   get altitude() {
-    return this.feet - this.nav.land.elevation(this.eye.x, this.eye.z);
+    const { x, z } = this.eye;
+    const ground = this.nav.land.elevation(x, z);
+    return (
+      this.feet - (section(x, z) ? (this.nav.support(x, z, this.feet, true) ?? ground) : ground)
+    );
   }
   look(right: number, up: number) {
     this.eye.yaw = angle(this.eye.yaw + right);
@@ -241,7 +246,14 @@ export class Journey {
       this.dy = 0;
       this.mode = "walk";
       this.lastGround = { x, z, y: deck };
-      this.tell(deck > this.nav.land.elevation(x, z) + 0.5 ? "屋顶降落" : "已着陆", true);
+      this.tell(
+        deck > this.nav.land.elevation(x, z) + 0.5
+          ? section(x, z)
+            ? "已抵达山坡"
+            : "屋顶降落"
+          : "已着陆",
+        true,
+      );
     } else if (this.nav.canFly(x, z, y)) {
       this.feet = y;
     } else {
@@ -396,6 +408,7 @@ export class Journey {
   serialize() {
     return JSON.stringify({
       v: 1,
+      groundRevision: 2,
       ...this.lastGround,
       yaw: this.eye.yaw,
       pitch: this.eye.pitch,
@@ -407,6 +420,15 @@ export class Journey {
       goal: this.goal?.id,
       trail: this.trail,
     });
+  }
+  async restorePosition(json: string) {
+    if (this.restore(json)) return true;
+    if (!json) return false;
+    const { previousGrade } = await import("./previous-grade");
+    const recovered = previousGrade(this.nav, json);
+    if (!recovered || !this.restore(recovered)) return false;
+    this.tell("地形已更新，已在附近安全位置恢复进度");
+    return true;
   }
   restore(json: string) {
     try {

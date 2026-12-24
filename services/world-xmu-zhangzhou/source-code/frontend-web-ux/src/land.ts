@@ -1,3 +1,4 @@
+import { terraceLevel, towers } from "./foothill-sites";
 import { entranceLevel } from "./residential-sites";
 import { cuiDeck } from "./cui";
 import { hillTrail, shoulder, rangeFloor, fairway } from "./hills";
@@ -58,6 +59,11 @@ export function hill(x: number, z: number) {
     81 * ridge(x, z, -397, -797, 341, 365) +
     61 * ridge(x, z, -436, -55, 147, 115) +
     143 * ridge(x, z, 250, -856, 480, 285) +
+    // P 10–34. The contour lines close on an independent wooded
+    // spur within the S bend; this is not a surveyed elevation.
+    52 * ridge(x, z, 264, -486, 184, 192) +
+    13 * ridge(x, z, 333, -443, 115, 129) +
+    33 * ridge(x, z, 221, -640, 198, 172) +
     105 * ridge(x, z, 775, -927, 672, 324) +
     121 * ridge(x, z, -1049, -536, 336, 295) +
     98 * ridge(x, z, 1227, -608, 328, 310) +
@@ -130,7 +136,7 @@ export class Land {
         const p = (j >> 3) * stride + (i >> 3);
         values[p] = values[p + 1] = values[p + stride] = values[p + stride + 1] = 0;
       }
-    for (const w of wings) {
+    for (const w of [...wings, ...towers]) {
       const reach = Math.hypot(w.w, w.d) * 0.5 + 12;
       for (let j = Math.floor((w.z - zMin - reach) / unit); j <= (w.z - zMin + reach) / unit; j++) {
         for (
@@ -284,7 +290,8 @@ export class Land {
   elevation(x: number, z: number) {
     if (inside(x, z, poolDeck)) return 0.64;
     if (Math.abs(x) > 7.22 && Math.abs(x) < 26 && z > 143.77 && z < 156.21) return 0.168;
-    const terrace = hillTrail(x, z) ?? rangeFloor(x, z) ?? entranceLevel(x, z);
+    const terrace =
+      terraceLevel(x, z) ?? hillTrail(x, z) ?? rangeFloor(x, z) ?? entranceLevel(x, z);
     return terrace ?? (plaza(x, z) || standLevel(x, z) || this.ground(x, z));
   }
 }

@@ -35,7 +35,7 @@ def box(label, x,y,z, w,d,h, surface='stucco', tier=0, angle=0, slope=0):
     if key not in shapes:
         part = mesh.copy()
         part.name = surface
-        if surface in ("roundwood","roundstone","hexbase","hexroof"):
+        if surface.startswith("round") or surface in ("hexbase","hexroof"):
             import bmesh
             bm = bmesh.new()
             hexagonal = surface.startswith("hex")
@@ -50,7 +50,7 @@ def box(label, x,y,z, w,d,h, surface='stucco', tier=0, angle=0, slope=0):
             bm.to_mesh(part)
             bm.free()
         slot = bpy.data.materials.new(surface)
-        gray = {'glass':.26,'steel':.38,'roof':.59,'shadow':.18,'tiles':.55,
+        gray = {'oxide':.47,'sandbrick':.74,'darkpane':.21,'iron':.32,'glass':.26,'steel':.38,'roof':.59,'shadow':.18,'tiles':.55,
                 'hexbase':.61, 'hexroof':.45, 'roundstone':.69, 'stone':.61,'brick':.45,'bench':.35,'deck':.56,'mat':.32,
                 'screen':.38,'roundwood':.34,'frame':.53,'plaque':.22,
                 'timber':.33,'trim':.63,'capping':.62}.get(surface,.84)

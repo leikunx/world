@@ -5,6 +5,17 @@ import type { Pose } from "./survey";
 // Instance transforms exported from the re-opened Blender collections.
 // Keep the structural white blocks and colour assignment independent.
 const surfaces: Record<string, [number, F]> = {
+  oxide: [0x9e4034, F.Brick],
+  sandbrick: [0xd4af79, F.Ochre],
+  darkpane: [0x2d393f, F.Glazing],
+  iron: [0x221f1f, F.Steel],
+  roundgreen: [0x5fb834, F.Paint],
+  roundyellow: [0xf2d048, F.Paint],
+  roundpink: [0xdf315a, F.Paint],
+  roundblue: [0x255da0, F.Paint],
+  roundwhite: [0xf7f2e9, F.Paint],
+  rounddeck: [0xc3956a, F.Timber],
+  rose: [0xf28298, F.Paint],
   fan: [0x334656, F.Glazing],
   ochrefront: [0xad523d, F.Brick],
   garden: [0xebdfce, F.Masonry],

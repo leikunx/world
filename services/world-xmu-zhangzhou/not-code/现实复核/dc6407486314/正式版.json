@@ -1,0 +1,29 @@
+{
+  "at": "2026-12-24T20:26:29.224Z",
+  "status": 200,
+  "version": {
+    "service": "world-xmu-zhangzhou",
+    "version": "bd321168916b",
+    "commitId": "bd321168916b5959d42fc5282c3687ad071e8e6c",
+    "buildTime": "2026-12-24T20:16:27Z",
+    "githubLink": "https://github.com/leikunx/world/commit/bd321168916b5959d42fc5282c3687ad071e8e6c"
+  },
+  "health": {
+    "service": "world-xmu-zhangzhou",
+    "status": "ok",
+    "campus": 377509
+  },
+  "档位": [70],
+  "发布档": 70,
+  "通过": 975,
+  "应验": 1380,
+  "证据版本": "漳州室外-20261225-v3",
+  "运行源码SHA256": "dc6407486314f1bd2100b17188a44a577745619d9f62a2079f83c541a81446ab",
+  "切换请求": "2026-12-24T20:23:46.993163+00:00",
+  "激活确认": "2026-12-24T20:24:25.420231+00:00",
+  "前一版": "66cd8be84aa605d697dee8e6d1bbf11feb6cf3d0",
+  "差量包SHA256": "36ea84b8dc59fb9eeb6694435fd40a91528fe4f8d8167c574a0a7de1d2f4a9aa",
+  "差量包字节": 5431369,
+  "安装客户端文件": 576,
+  "安装一致": 576
+}

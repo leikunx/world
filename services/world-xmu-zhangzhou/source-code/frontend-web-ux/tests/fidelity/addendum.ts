@@ -23,11 +23,14 @@ type Layer = {
   清单: string;
   条目: Correction[];
 };
-export type Edition = "v2" | "v3";
+export type Edition = "v2" | "v3" | "v4";
+const fourthHash = "84d568c67e81542f433601cc5cef77839a618c434604a585cde3e7e1c86ae98a";
+const fourthSchedule = "00c9535998d52a258b1bd64fc366f9080710d128b3a7b92fa9449f6446b4582a";
 const folder = join(service, "test/supplements");
 const newestHash = "2807b20702cbd8e7aba0badfda8f9c391fb8b691a23d275caca21282ca40a908";
 export const editionId = (e: Edition) => "漳州室外-20261225-" + e;
 export function editionFor(id: string): Edition {
+  if (id === editionId("v4")) return "v4";
   if (id === editionId("v3")) return "v3";
   assert.equal(id, editionId("v2"), "未登记的证据版本");
   return "v2";
@@ -47,6 +50,8 @@ const inventory = () => {
     photos.push({ 编号: p.编号, 原图: p.链接, sha256: p.sha256 });
   for (const p of read("厦大新闻网主楼群").图片)
     if (p.等级 === "A") photos.push({ 编号: p.编号, 原图: p.查阅, sha256: p.原图摘要 });
+  for (const p of read("校园道路及西区复核").图片)
+    if (p.等级 === "A") photos.push({ 编号: p.编号, 原图: p.查阅, sha256: p.原图摘要 });
   const index = new Map(photos.map((p) => [p.编号, p]));
   assert.equal(index.size, photos.length);
   return index;
@@ -58,6 +63,7 @@ export function overlay(data: ReturnType<typeof dataset>, changes: Layer) {
   const edition = editionFor(changes.版本);
   if (edition === "v3")
     assert.deepEqual(changes.继承, { 版本: editionId("v2"), 摘要: evidenceHash });
+  if (edition === "v4") assert.deepEqual(changes.继承, { 版本: editionId("v3"), 摘要: newestHash });
   const references = inventory();
   const items = new Map(changes.条目.map((e) => [e.固定项, e]));
   assert.equal(items.size, changes.条目.length, "重复修订");
@@ -93,13 +99,20 @@ export function addendum(data: ReturnType<typeof dataset>, edition: Edition = "v
   const first = overlay(data, v2);
   if (edition === "v2")
     return { id: v2.版本, hash: evidenceHash, expected: first, changes: v2.条目 };
-  assert.equal(edition, "v3");
-  const next = text("证据复核.json", edition);
+  const next = text("证据复核.json", "v3");
   assert.equal(hash(next), newestHash, "复核记录变化，须另立版本");
   const v3: Layer = JSON.parse(next);
   assert.equal(v3.版本, editionId("v3"));
   const expected = overlay({ ...data, expected: first }, v3);
-  return { id: v3.版本, hash: newestHash, expected, changes: [...v2.条目, ...v3.条目] };
+  const changes = [...v2.条目, ...v3.条目];
+  if (edition === "v3") return { id: v3.版本, hash: newestHash, expected, changes };
+  assert.equal(edition, "v4");
+  const latest = text("证据复核.json", edition);
+  assert.equal(hash(latest), fourthHash, "复核记录变化，须另立版本");
+  const v4: Layer = JSON.parse(latest);
+  assert.equal(v4.版本, editionId(edition));
+  const current = overlay({ ...data, expected }, v4);
+  return { id: v4.版本, hash: fourthHash, expected: current, changes: [...changes, ...v4.条目] };
 }
 
 // These two archived runs precede the additive views and the second review.
@@ -113,6 +126,10 @@ export const archivedV2 = new Set([
   "bc68f4dc3f17e98300cc950a1fd975de61a9c111bb45e5136171b33c8767d696",
   "9bdea89323f5744d60fd351e086c1a964ed20d9ccb0f032e15a1905260610fbd",
 ]);
+export const archivedV3 = new Set([
+  ...archivedV2,
+  "dc6407486314f1bd2100b17188a44a577745619d9f62a2079f83c541a81446ab",
+]);
 type XYZ = [number, number, number];
 export type PoseInput = [string, string, string, XYZ, XYZ];
 export function supplementalViews(version: string, edition: Edition = "v2") {
@@ -120,23 +137,27 @@ export function supplementalViews(version: string, edition: Edition = "v2") {
   const file: { 保留: string; 地点: Record<string, PoseInput[]> } = JSON.parse(body);
   assert.equal(file.保留, version);
   if (edition === "v2") return { schedule: file.地点, digest: hash(body) };
-  assert.equal(edition, "v3");
-  const delta = text("补充视角.json", edition);
-  const add: typeof file & { 继承: string } = JSON.parse(delta);
-  assert.equal(
-    hash(delta),
-    "3f43d841420afe767ff4c65e30689cb6148174f230ccffc3455234089da46e7f",
-    "机位变化需另立版本",
-  );
-  assert.equal(add.保留, version);
-  assert.equal(add.继承, "v2");
-  for (const [id, list] of Object.entries(add.地点)) {
-    const combined = [...(file.地点[id] ?? []), ...list];
-    assert.equal(new Set(combined.map((q) => q[0])).size, combined.length, "重复机位 " + id);
-    for (const pose of combined) extraPose(pose);
-    file.地点[id] = combined;
+  const chain = [hash(body)];
+  const additions = [
+    ["v2", "v3", "3f43d841420afe767ff4c65e30689cb6148174f230ccffc3455234089da46e7f"],
+    ["v3", "v4", fourthSchedule],
+  ] as const;
+  for (const [prior, layer, expected] of additions) {
+    const delta = text("补充视角.json", layer);
+    const add: typeof file & { 继承: string } = JSON.parse(delta);
+    assert.equal(hash(delta), expected, "机位变化需另立版本");
+    assert.equal(add.保留, version);
+    assert.equal(add.继承, prior);
+    for (const [id, list] of Object.entries(add.地点)) {
+      const combined = [...(file.地点[id] ?? []), ...list];
+      assert.equal(new Set(combined.map((q) => q[0])).size, combined.length, "重复机位 " + id);
+      for (const pose of combined) extraPose(pose);
+      file.地点[id] = combined;
+    }
+    chain.push(expected);
+    if (edition === layer) return { schedule: file.地点, digest: hash(JSON.stringify(chain)) };
   }
-  return { schedule: file.地点, digest: hash(JSON.stringify([hash(body), hash(delta)])) };
+  throw Error("未登记的证据版本");
 }
 
 export function extraPose([name, ref, note, from, to]: PoseInput) {

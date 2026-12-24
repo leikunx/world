@@ -70,3 +70,62 @@ test("residence and access work clears 70 once against the same live control and
   expect(crossing(after, 60, false).候选档位).toBeNull();
   expect(crossing({ ...after, 关键阻断: ["R01"] }, 60, true).候选档位).toBeNull();
 }, 30000);
+
+test("the western roads and teaching district clear 75, retaining the original wall and tunnel failures", () => {
+  const { before, after, current, gained, lost } = pair("dc6407486314-v4", "401cf5b1cff9");
+  expect(before.全校.通过).toBe(976);
+  expect(after.全校).toMatchObject({
+    应验: 1380,
+    有现实依据: 1170,
+    已测: 1146,
+    通过: 1037,
+    失败: 109,
+    未验证: 234,
+    模型: { 通过: 538, 应验: 690 },
+  });
+  expect(after.全校.保守分).toBeCloseTo(103700 / 1380, 12);
+  expect(after.关键阻断).toEqual([]);
+  expect(after.明细.filter((r) => r.关键 && r.维度 === "交互")).toHaveLength(32);
+  expect(after.路线.filter((r) => r.状态 === "通过").map((r) => r.编号)).toEqual([
+    "R01",
+    "R02",
+    "R03",
+  ]);
+  expect(gained).toHaveLength(65);
+  expect(lost).toEqual(["021/交互01", "021/交互02", "048/交互01", "048/交互02"]);
+  for (const id of [
+    "021/环境02",
+    "022/结构01",
+    "022/空间01",
+    "048/材质01",
+    "048/材质02",
+    "056/交互02",
+    "088/交互01",
+    "088/交互02",
+    "089/结构01",
+    "093/交互01",
+    "093/交互02",
+    "095/环境02",
+    "112/交互01",
+    "115/交互02",
+  ])
+    expect(current.has(id), id).toBe(false);
+  for (const id of ["061/材质01", "061/交互01", "088/材质01", "093/结构02", "112/交互02"])
+    expect(gained).toContain(id);
+  expect(crossing(after, 70, true)).toEqual({ 跨过档位: [75], 候选档位: 75 });
+  expect(crossing(after, 75, true).候选档位).toBeNull();
+  expect(crossing(after, 70, false).候选档位).toBeNull();
+  expect(crossing({ ...after, 关键阻断: ["R03"] }, 70, true).候选档位).toBeNull();
+}, 30000);
+
+test("quicker entry preserves all results, including unavailable and failed observations", () => {
+  const { before, after, gained, lost } = pair("401cf5b1cff9", "0c6ecc94d9a5");
+  expect(after.全校).toEqual(before.全校);
+  expect(after.明细.map((i) => i.状态)).toEqual(before.明细.map((i) => i.状态));
+  expect(after.路线).toEqual(before.路线);
+  expect(after.关键阻断).toEqual([]);
+  expect(gained).toEqual([]);
+  expect(lost).toEqual([]);
+  expect(crossing(after, 70, true)).toEqual({ 跨过档位: [75], 候选档位: 75 });
+  expect(crossing(after, 75, true).候选档位).toBeNull();
+}, 30000);

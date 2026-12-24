@@ -1,3 +1,6 @@
+import { roads } from "./road-markings";
+import type { Plant } from "./plantings";
+import type { Land } from "./land";
 import { bicycleParking } from "./cycle-parking";
 import { yulanEdge } from "./yulan";
 import { nanqiang } from "./nanqiang";
@@ -8,13 +11,14 @@ import { Pieces, Finish as F, stone, trim } from "./kit";
 import { islands, lamps, seats } from "./site-plan";
 
 const iron = 0x423d37;
-export function promenades() {
+export function promenades(land?: Land, trees: readonly Plant[] = []) {
   const b = new Pieces();
   footbridges(b);
   summitTrail(b);
   waterside(b);
   nanqiang(b);
   bicycleParking(b);
+  if (land) roads(b, land, trees);
   b.frame();
   for (const [i, p] of yulanEdge.entries()) {
     const q = yulanEdge[(i + 1) % yulanEdge.length]!;

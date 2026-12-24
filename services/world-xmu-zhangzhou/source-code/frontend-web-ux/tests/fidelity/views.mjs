@@ -18,7 +18,7 @@ const { values } = parseArgs({
     sections: { type: "boolean" },
     actions: { type: "boolean" },
     supplement: { type: "boolean" },
-    edition: { type: "string", default: "v3" },
+    edition: { type: "string", default: "v4" },
     trails: { type: "string" },
     views: { type: "string", default: "player,east,west,south,north,above" },
   },
@@ -30,17 +30,22 @@ const dataset = join(home, "test/dataset");
 const get = async (path) => JSON.parse(await readFile(join(dataset, path), "utf8"));
 const index = await get("索引.json");
 const wanted = values.sites?.split(",");
-if (!["v2", "v3"].includes(values.edition)) throw Error("Unknown evidence edition");
+if (!["v2", "v3", "v4"].includes(values.edition)) throw Error("Unknown evidence edition");
 const extra = values.supplement ? await get("../supplements/v2/补充视角.json") : null;
-if (extra && values.edition === "v3") {
-  const changes = await get("../supplements/v3/补充视角.json");
-  if (changes.继承 !== "v2" || changes.保留 !== extra.保留) throw Error("增补版本不符");
-  for (const [id, list] of Object.entries(changes.地点)) {
-    const all = [...(extra.地点[id] ?? []), ...list];
-    if (new Set(all.map((row) => row[0])).size !== all.length) throw Error("增补机位冲突 " + id);
-    extra.地点[id] = all;
+if (extra)
+  for (const [prior, layer] of [
+    ["v2", "v3"],
+    ["v3", "v4"],
+  ]) {
+    if (values.edition === prior) break;
+    const changes = await get("../supplements/" + layer + "/补充视角.json");
+    if (changes.继承 !== prior || changes.保留 !== extra.保留) throw Error("增补版本不符");
+    for (const [id, list] of Object.entries(changes.地点)) {
+      const all = [...(extra.地点[id] ?? []), ...list];
+      if (new Set(all.map((row) => row[0])).size !== all.length) throw Error("增补机位冲突 " + id);
+      extra.地点[id] = all;
+    }
   }
-}
 if (extra && (extra.保留 !== index.版本 || values.trails || values.sections))
   throw Error("补拍须单独运行并与冻结清单对应");
 const places = index.地点.filter(

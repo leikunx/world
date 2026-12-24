@@ -9,6 +9,7 @@ import { key, type Observation } from "./score";
 import {
   archivedViews,
   archivedV2,
+  archivedV3,
   type Edition,
   extraPose,
   supplementalViews,
@@ -53,12 +54,13 @@ type Mask = Observation & { intersection: number; union: number; triangles: numb
 export type RecordOfRun = ReturnType<typeof receipts>;
 const json = <T>(p: string): T => JSON.parse(readFileSync(p, "utf8"));
 const digest = (file: string) => hash(readFileSync(file));
-export function receipts(dir: string, tag: string, revision: string, edition: Edition = "v3") {
+export function receipts(dir: string, tag: string, revision: string, edition: Edition = "v4") {
   const data = dataset();
   assert(/^[0-9a-z-]+$/.test(tag));
   assert(/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(revision));
   assert(
-    edition === "v3" ||
+    edition === "v4" ||
+      (edition === "v3" && (archivedV3.has(revision) || archivedViews.has(revision))) ||
       (edition === "v2" && (archivedViews.has(revision) || archivedV2.has(revision))),
     "不支持的增补版本",
   );
@@ -229,14 +231,14 @@ if (import.meta.main) {
       input: { type: "string" },
       tag: { type: "string" },
       revision: { type: "string" },
-      edition: { type: "string", default: "v3" },
+      edition: { type: "string", default: "v4" },
     },
   });
   assert(
     values.input && values.tag && values.revision,
     "--input 运行目录 --tag 运行标记 --revision 版本摘要",
   );
-  assert(values.edition === "v2" || values.edition === "v3");
+  assert(values.edition === "v2" || values.edition === "v3" || values.edition === "v4");
   console.log(
     JSON.stringify(receipts(values.input, values.tag, values.revision, values.edition), null, 2),
   );

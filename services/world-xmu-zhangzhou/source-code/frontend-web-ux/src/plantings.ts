@@ -1,8 +1,18 @@
+import { streetTrees } from "./avenues";
+import {
+  pedestrianLanes,
+  treeWells,
+  towers,
+  common,
+  gardenGate,
+  gardenWall,
+} from "./foothill-sites";
+import { portalLights, localToBore, capLevel, section, tunnelPoint } from "./tunnel";
 import { halls } from "./residential-sites";
 import { yulanTrees } from "./yulan";
 import { keepOpen, pavilion } from "./hills";
 import { crossings } from "./crossings";
-import { islands, lamps, seats } from "./site-plan";
+import { islands, lamps, seats, roadNames } from "./site-plan";
 import { beds, flowerBanks } from "./beds";
 import { places } from "./places";
 import type { Species } from "./plants";
@@ -16,6 +26,7 @@ export type Plant = Point & {
   direction: number;
   value: number;
   tone?: number;
+  avenue?: { yaw: number };
 };
 export const sizes: Record<Species, number> = {
   bay: 10,
@@ -30,14 +41,26 @@ export const sizes: Record<Species, number> = {
 export function plantings(land: Land, seed = 517) {
   const rng = noise(seed);
   const open = [
+    ...towers.map((t) => ({ ...t, w: t.w + 5, d: t.d + 5 })),
+    { ...common, w: 15, d: 15 },
+    { ...gardenGate, w: 13.6, d: 4 },
+    ...gardenWall.map((p) => ({ ...p, d: 1.2 })),
     ...halls.map((h) => ({ ...local(h, 0, h.d / 2 + 2), yaw: h.yaw, w: h.w + 8, d: h.d + 5 })),
     ...crossings.map((p) => ({ ...p, w: p.length + 9, d: p.width + 3.2 })),
     ...islands,
+    ...roadNames.map((p) => ({ ...p, w: 0.69, d: 0.69 })),
     ...seats.map((p) => ({ ...p, w: 1.9, d: 0.68 })),
     ...lamps.map((p) => ({ ...p, w: 0.3, d: 0.3 })),
   ];
   const plants: Plant[] = [];
-  function plant(species: Species, x: number, z: number, height: number, y = land.ground(x, z)) {
+  function plant(
+    species: Species,
+    x: number,
+    z: number,
+    height: number,
+    y = land.ground(x, z),
+    variation = rng,
+  ) {
     const scale = height / sizes[species];
     const radius =
       (species === "pine"
@@ -58,8 +81,8 @@ export function plantings(land: Land, seed = 517) {
       radius,
       y,
       species,
-      direction: rng() * Math.PI * 2,
-      value: 0.76 + rng() * 0.47,
+      direction: variation() * Math.PI * 2,
+      value: 0.76 + variation() * 0.47,
     });
   }
   for (const s of [-1, 1]) {
@@ -150,7 +173,15 @@ export function plantings(land: Land, seed = 517) {
       // Ruogu has an open garden on the slope. Leave the perimeter
       // forest intact and place its foreground groups below.
       if (x > 883 && x < 940 && z > -483 && z < -412 && z > 0.28 * (x - 882) - 490) continue;
+      // The broad centre of the turning lawn in F26 is left open.
+      if (x > -40 && x < 15 && Math.hypot((x + 20) / 26, (z + 415) / 39) < 1) continue;
       if (keepOpen(x, z)) continue;
+      // Keep the ends of the retaining walls free of roots and branches.
+      if (x < -565 && x > -765 && z < -182 && z > -357) {
+        const m = localToBore(x, z);
+        if (Math.abs(Math.abs(m.t) - 75) < 6.1 && Math.abs(m.r) < 21.5) continue;
+        if (Math.abs(m.t) > 75 && Math.abs(m.t) < 111 && Math.abs(m.r) < 7.95) continue;
+      }
       const kind = land.at(x, z);
       const wild = kind === Surface.Forest || land.ground(x, z) > 1;
       if (kind === Surface.Outside || land.water(x, z)) continue;
@@ -225,18 +256,67 @@ export function plantings(land: Land, seed = 517) {
       }
       continue;
     }
-    const count = Math.floor(box.w / 0.96);
+    // F26. Close the front hedge of a short bed at about 65 cm centres.
+    // Keep its additional leaves on the island seed so taller trees in
+    // other districts do not move when these hedges are filled in.
+    const regular = Math.floor(box.w / 0.96);
+    const count = Math.max(6, regular);
     for (let i = 0; i < count; i++) {
       const q = local(box, (box.w - 0.42) * ((i + 0.5) / count - 0.5), 0.29 + seedling() * 0.32);
       const phase = (i / count) * Math.PI * 3 + box.x * 0.5;
       const h = 0.92 + 0.32 * seedling() + 0.079 * Math.sin(phase);
-      plant("shrub", q.x, q.z, h, box.h);
+      plant("shrub", q.x, q.z, h, box.h, i < regular ? rng : seedling);
       plants[plants.length - 1]!.tone = Math.sin(phase) > 0.5 ? 1 : Math.sin(phase) < -0.71 ? 2 : 0;
     }
   }
   // The two pools, transverse walk and outfield have continuous tree rows,
   // even when the seed leaves gaps in the neighbouring natural stands.
   const rows: [number, number, number, number, number, number][] = [
+    // P 42–43 and M. East edge of the public apartment frontage.
+    [-1057, 37.2, -1025, 46.9, 5.67, 7.21],
+    [-1024, 47.6, -980, 55.81, 6.84, 7.67],
+    // Qixia west bank and the public classroom wing.
+    [-179, -136, -189, -135, 6, 8.7],
+    [-164, -134, -148, -143, 6.5, 7.66],
+    [-162, -154, -179, -227, 7.33, 8.07],
+    [-178, -162, -188, -205, 7.14, 7.92],
+    [-194, -224, -206, -259, 7.88, 8.35],
+    [-208, -267, -208, -312, 7.21, 7.99],
+    [-210, -320, -216, -354, 7.27, 8.3],
+    [-217, -356, -222, -375, 7.1, 8.24],
+    [-228, -383, -251, -414, 6.9, 8.13],
+    // P, M: parallel planting on the pedestrian plaza. Keep the turn
+    // into the library, mouths of the narrow bridges and cycle racks open.
+    [-193, -111, -166, -116, 7.3, 7.9],
+    [-151, -119, -136, -121, 7.3, 7.9],
+    [-192, -98, -135, -106, 7.1, 8.15],
+    [-124, -103, -70, -103, 7.35, 7.4],
+    [-240, -105, -219, -94, 7.14, 8.18],
+    [-197, -125, -178, -130, 6, 8.21],
+    [-221, -117, -211, -113, 6, 8.5],
+    [70, -103, 125, -99, 7, 7.9],
+    [132, -99, 184, -94, 6.86, 8.06],
+    [128, -119, 185, -109, 7.12, 7.88],
+    [206, -94, 270, -89, 7.43, 8.67],
+    [201, -108, 264, -104, 7.53, 8.4],
+    [275, -89, 346, -84, 7.41, 8.42],
+    [277, -103, 341, -97, 7.41, 8.61],
+    [139, -131, 156, -131, 6.7, 7.63],
+    [180, -131, 214, -121, 6.88, 7.24],
+    [145, -143, 158, -140, 6.7, 7.45],
+    [192, -173, 227, -155, 7.32, 8.11],
+    [159, -183, 172, -176, 6.6, 7.83],
+    [199, -152, 235, -141, 7.23, 7.8],
+    [348, -136, 347, -173, 7.45, 8.6],
+    [368, -132, 371, -181, 7.26, 8.5],
+    [318, -133, 341, -128, 7, 7.61],
+    [374, -128, 402, -129, 7, 8.25],
+    [349, -77, 348, -51, 6.75, 8.08],
+    [363, -126, 378, -126, 7.1, 8.64],
+    [605, -69, 605, -51, 6.44, 8.27],
+    [605, -38, 606, -7, 6.65, 8.75],
+    [628, -70, 628, -53, 6.45, 8.09],
+    [628, -35, 628, -12, 6.47, 8.07],
     // 071 / 072 / 075 / 083. Separate avenues on the outside of the
     // pool, along the square, and on both sides of the dormitories.
     [798, -76, 800, -39, 7.5, 8.4],
@@ -437,6 +517,185 @@ export function plantings(land: Land, seed = 517) {
       plant("shrub", x, z, 1.06 + garden() * 0.88);
       if (i % 4 === 0) plants.at(-1)!.tone = 2;
     }
+  }
+  // EW17-27 and P, 39–44. Retain sight lines at the bend and at gates.
+  // Street trunks are placed along frontages, independently of the seed
+  // used to vary the woodland. Keep crossings open on paved side lanes.
+  const courtRandom = noise(seed ^ 745618),
+    onLane = pedestrianLanes();
+  for (const [x0, z0, x1, z1, step, height] of [
+    [-1161, -177, -1117, -133, 6.7, 7.65],
+    [-1159, -189, -1121, -151, 6.4, 8.45],
+    [-1117, -134, -1070, -79, 6.3, 8.35],
+    [-1108, -139, -1068, -91, 6.4, 7.79],
+    [-1065, -76, -1048, -68.5, 5.1, 7.88],
+    [-1048, -68.5, -1012, -64.5, 5.9, 8.37],
+    [-1049, -80, -1039, -77, 6.1, 7.3],
+    [-1033, -76, -995, -75.6, 5.8, 7.18],
+    [-1021, -65.5, -965, -66.8, 5.9, 7.96],
+    [-982, -75, -962, -79, 5.6, 7.3],
+    [-955.5, -69.7, -962.9, -5, 5.5, 6.65],
+    [-962.93, 2, -972.26, 35, 5.5, 7.06],
+    [-956, 4, -955, -9, 5.6, 5.29],
+    [-966, 54, -889, 77, 6.3, 7.89],
+    [-943, 49, -891, 64, 6, 8.1],
+    [-946, 21.9, -902, 34.02, 5.5, 6.46],
+    [-897, 35.14, -875, 43.5, 5, 6.82],
+    [-870, 39.4, -850, 14.5, 5.56, 7.24],
+    [-850, 7.11, -899, -37.4, 6.75, 8.07],
+    [-905, -42, -924.25, -59.21, 7.1, 7.2],
+    [-1026, -114, -1022, -146, 7.7, 7.93],
+    [-1016, -93, -1012, -135, 7.67, 7.54],
+    [-1023, -58, -1031, -14, 6.5, 6.11],
+    [-1011, -59, -1022, -18, 6.7, 6.23],
+    [-1021, -179, -989, -172, 5.83, 7.65],
+    [-993, -182, -960, -188.42, 6.1, 7.56],
+    [-958, -191, -932, -191, 5.68, 7.31],
+    [-971, -195, -958, -286, 6.4, 8.5],
+    [-954.8, -240, -944.9, -248, 5.4, 7.5],
+    [-923, -193, -902, -196, 6.6, 8.22],
+    [-912, -289, -916, -246, 6, 7.7],
+    [-930, -203, -909, -222, 7.7, 7.46],
+    [-924, -118, -897, -106, 6.3, 7.94],
+    [-924, -129, -914, -173, 6.31, 7.13],
+    [-923, -181, -936, -117, 6.5, 7.15],
+    [-938, -94, -941, -83, 5.7, 6.66],
+  ] as const) {
+    const nr = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / step));
+    for (let i = 0; i <= nr; i++) {
+      const x = x0 + ((x1 - x0) * i) / nr,
+        z = z0 + ((z1 - z0) * i) / nr;
+      const surface = land.at(x, z);
+      if (
+        surface === Surface.Outside ||
+        surface === Surface.Asphalt ||
+        land.water(x, z) ||
+        land.ground(x, z) > 0.55
+      )
+        continue;
+      if (
+        !clear(x, z, 2) ||
+        blocksView(x, z) ||
+        onLane(x, z) ||
+        plants.some((p) => Math.abs(p.x - x) < 3.55 && Math.hypot(p.x - x, p.z - z) < 3.55)
+      )
+        continue;
+      plant(i % 3 ? "bay" : "laurel", x, z, height * (0.92 + 0.16 * courtRandom()));
+    }
+  }
+  for (const p of treeWells) {
+    plant("bay", p.x, p.z, 5.51 + courtRandom() * 1.25, 0.44);
+    for (let i = 0; i < 6; i++) {
+      const theta = (i * Math.PI) / 3;
+      plant(
+        "shrub",
+        p.x + 0.57 * Math.cos(theta),
+        p.z + 0.57 * Math.sin(theta),
+        0.35 + courtRandom() * 0.21,
+        0.44,
+      );
+    }
+  }
+  for (const [n, p] of gardenWall.entries()) {
+    if (n >= 3 && n < 9) continue;
+    for (let j = 0; j < p.w; j += 0.79) {
+      const q = local(p, j - p.w / 2, 0.79);
+      if (
+        land.at(q.x, q.z) === Surface.Asphalt ||
+        Math.hypot(q.x - gardenGate.x, q.z - gardenGate.z) < 7.22
+      )
+        continue;
+      plant("shrub", q.x, q.z, 0.64 + 0.41 * courtRandom());
+      if (j % 3 < 0.95) plants.at(-1)!.tone = 2;
+    }
+  }
+  // Y21-76-4. Street trees at each end flank the raised shoulders.
+  for (const [i, [t, r]] of [
+    [-79, -6.3],
+    [-79.4, 6.4],
+    [-86, -6.18],
+    [-88.5, 6.91],
+    [-92, -5.57],
+    [79.9, -6.18],
+    [80.11, 6.1],
+    [86.6, -6.31],
+    [87.8, 6.33],
+    [94.1, -6.55],
+    [95.56, 6.37],
+    [100.46, -6.31],
+    [101.1, 7.03],
+    [107.7, -5.63],
+    [108.47, 7.18],
+    [115.5, -4.3],
+    [115.15, 8.61],
+  ].entries()) {
+    const p = tunnelPoint(t!, r);
+    if (onLane(p.x, p.z) || land.at(p.x, p.z) === Surface.Asphalt) continue;
+    if (plants.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 2.7)) continue;
+    if (portalLights.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > 1.5))
+      plant(i % 3 ? "bay" : "laurel", p.x, p.z, 9.89 + 3.25 * courtRandom());
+  }
+  // Existing trees on the upper layer are rooted on the actual triangulated
+  // mound. No trunk or low foliage may occupy the arch or an approach.
+  for (const p of plants) {
+    const cell = section(p.x, p.z);
+    if (cell) p.y = Math.max(p.y, capLevel(cell.t, cell.r));
+  }
+  const canopy = noise(seed ^ 658916);
+  for (let t = -64; t < 69; t += 8.45) {
+    const r = canopy() * 5.4 - 2.7,
+      u = t + canopy() * 2;
+    const q = tunnelPoint(u, r);
+    plant(canopy() < 0.6 ? "bay" : "pine", q.x, q.z, 8.2 + canopy() * 5.1, capLevel(u, r));
+  }
+  // F26. Scattered young trees and clipped groups on a low grassy bank.
+  for (const [x, z, h] of [
+    [-21.37, -433, 3.76],
+    [-25.7, -403.3, 4.45],
+    [-7.9, -440.7, 3.28],
+    [-13, -393.5, 4.8],
+    [-30.2, -441.5, 4.58],
+  ] as const)
+    plant("bay", x, z, h);
+  // EW4, EW5, P and M: both edges are planted on the long roads.
+  // Local shade trees and crossing setbacks take priority over the rhythm.
+  const streets = noise(seed ^ 18344);
+  const neighbours = new Map<number, Plant[]>();
+  const cell = (x: number, z: number) => Math.floor(x / 5) + Math.floor(z / 5) * 1024;
+  function register(p: Plant) {
+    if (p.height < 3.3) return;
+    const key = cell(p.x, p.z),
+      values = neighbours.get(key);
+    if (values) values.push(p);
+    else neighbours.set(key, [p]);
+  }
+  for (const p of plants) register(p);
+  function close(x: number, z: number) {
+    const key = cell(x, z);
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++) {
+        if (neighbours.get(key + i + j * 1024)?.some((p) => Math.hypot(x - p.x, z - p.z) < 3.8))
+          return true;
+      }
+    return false;
+  }
+  for (const p of streetTrees) {
+    const { x, z } = p,
+      surf = land.at(x, z);
+    if (
+      surf !== Surface.Grass &&
+      surf !== Surface.Forest &&
+      surf !== Surface.Plaza &&
+      surf !== Surface.Kerb
+    )
+      continue;
+    if (!clear(x, z, 2.46) || land.ground(x, z) > 0.08 || blocksView(x, z) || close(x, z)) continue;
+    if (x < -756 && onLane(x, z)) continue;
+    const scale = 0.875 + 0.226 * streets();
+    plant(p.index % 5 === 1 ? "laurel" : p.index % 3 ? "bay" : "banyan", x, z, scale * p.height);
+    const tree = plants.at(-1)!;
+    tree.avenue = { yaw: p.yaw };
+    register(tree);
   }
   return plants;
 }

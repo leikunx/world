@@ -208,7 +208,7 @@ test("the latest review rejects an old schedule, a mismatched binding or a new b
     expect(() => assess(dir)).toThrow();
     cpSync(join(base, "../9bdea89323f5/证据版本.json"), link);
     writeFileSync(file, JSON.stringify({ ...old, revision: "a".repeat(64) }));
-    expect(() => assess(dir)).toThrow("新版本须使用 v3");
+    expect(() => assess(dir)).toThrow("新版本须使用 v4");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -18,11 +18,13 @@ const env = {
   WORLD_XMU_ZHANGZHOU_DATA_DIRECTORY: join(work, "zhangzhou"),
 };
 async function run(args: string[], capture = false) {
-  const opening = args[0] === "simctl" && args[1] === "openurl";
+  const opening = args[0] === "simctl" && (args[1] === "openurl" || args[1] === "launch");
+  const booting = args[0] === "simctl" && args[1] === "bootstatus";
   const child = Bun.spawn(["xcrun", ...args], {
     cwd: work,
     env,
-    stdout: capture ? "pipe" : "inherit",
+    timeout: booting ? 600_000 : opening ? 90_000 : undefined,
+    stdout: capture || booting ? "pipe" : "inherit",
     stderr: opening ? "pipe" : "inherit",
   });
   const [text, issue, code] = await Promise.all([
@@ -30,7 +32,15 @@ async function run(args: string[], capture = false) {
     child.stderr ? new Response(child.stderr).text() : "",
     child.exited,
   ]);
-  if (code)
+  // A timed-out simulator request may already be in Safari. Only a real
+  // GET on the local server can confirm arrival before the UI test.
+  if (opening && (child.signalCode === "SIGTERM" || /NSPOSIXErrorDomain, code=60\b/.test(issue))) {
+    console.warn("Waiting for Safari after a slow", args[1]);
+    return "";
+  }
+  if (booting && /Status=3,\s*isTerminal=YES\b|\bData Migration Failed\b/i.test(text))
+    throw Error("Simulator migration failed before Safari started.\n" + text);
+  if (code || child.signalCode)
     throw Error(
       "Failed to run xcrun " + args[0] + " " + args[1] + (issue ? "\n" + issue.trim() : ""),
     );
@@ -54,7 +64,33 @@ if (!runtime || !installed.some((r) => r.identifier === runtime))
 console.log("iOS test artifacts", work);
 await cp(join(import.meta.dir, "QA.xcodeproj"), join(work, "QA.xcodeproj"), { recursive: true });
 await cp(join(import.meta.dir, "CampusUITests.swift"), join(work, "CampusUITests.swift"));
-const service = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: await createApp(client) });
+const serve = await createApp(client);
+let opened = false;
+let signal: () => void;
+const arrival = new Promise<void>((resolve) => {
+  signal = resolve;
+});
+const service = Bun.serve({
+  hostname: "127.0.0.1",
+  port: 0,
+  async fetch(req) {
+    const response = await serve(req);
+    const url = new URL(req.url);
+    if (
+      !opened &&
+      req.method === "GET" &&
+      url.pathname === "/sky-view" &&
+      !url.search &&
+      response.ok &&
+      req.headers.get("user-agent")?.includes("iPhone")
+    ) {
+      opened = true;
+      signal();
+      console.log("Simulator reached the local campus");
+    }
+    return response;
+  },
+});
 let device = "";
 try {
   device = await run(
@@ -69,18 +105,16 @@ try {
   );
   console.log("Disposable iPhone", device, runtime);
   await run(["simctl", "bootstatus", device, "-b"]);
-  // A cold SpringBoard can still time out on its first URL after bootstatus.
-  // Retry only this local navigation, never a failed Safari assertion.
-  for (let attempt = 1; ; attempt++) {
-    try {
-      await run(["simctl", "openurl", device, service.url.href + "sky-view"]);
-      break;
-    } catch (error) {
-      if (attempt >= 3 || !/NSPOSIXErrorDomain, code=60\b/.test(String(error))) throw error;
-      console.warn("simctl openurl timed out after boot, retrying on the same device", attempt);
-      await Bun.sleep(1500 * attempt);
-    }
+  // Only retry navigation during a cold SpringBoard start. XCUITest
+  // itself runs once and owns every interaction and rendering assertion.
+  for (let attempt = 1; attempt <= 3 && !opened; attempt++) {
+    await run(["simctl", "launch", device, "com.apple.mobilesafari"]);
+    if (attempt > 1) await Promise.race([arrival, Bun.sleep(2000)]);
+    if (opened) break;
+    await run(["simctl", "openurl", device, service.url.href + "sky-view"]);
+    await Promise.race([arrival, Bun.sleep(8000 * attempt)]);
   }
+  if (!opened) throw Error("No request for the local campus from the test iPhone");
   await run([
     "xcodebuild",
     "-scheme",

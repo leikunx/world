@@ -1,3 +1,6 @@
+import { nearCanteen } from "./survey";
+import { nearCourts } from "./foothill-sites";
+import { nearTunnel } from "./tunnel";
 import { addCampusSwitch } from "@libraries/xmu-campus-switch";
 import { startTelemetry } from "@libraries/telemetry";
 import { readMassing } from "./massing";
@@ -13,18 +16,17 @@ import { angle, clock, Journey, saveKey, stepTime } from "./journey";
 import { controls } from "./input";
 import { Navigation } from "./navigation";
 import { origin, places, vicinity, placeFor } from "./places";
-import { distance, mobileQuery, nearArcade } from "./survey";
+import { entryProfile, mobileQuery } from "./entry-profile";
+import { distance, nearArcade } from "./survey";
 import { icon, renderIcons } from "./icons";
 import { createWorld } from "./world";
 import { sounds } from "./sound";
 
 const canvas = el<HTMLCanvasElement>("#scene");
 const query = new URLSearchParams(location.search);
-const directMap =
-  /^\/(sky-view|campus(?:\.html)?)$/.test(location.pathname) || query.get("mode") === "sandbox";
 const observe = query.has("inspect");
 const touch = matchMedia(mobileQuery).matches;
-const small = query.get("quality") === "mobile" || (query.get("quality") !== "high" && touch);
+const { directMap, small } = entryProfile(location.pathname, query, touch);
 const audio = sounds();
 const game = el("#game"),
   tip = el("#tip"),
@@ -119,7 +121,9 @@ async function start() {
     }
   }
   try {
-    restored = j.restore(localStorage.getItem(saveKey) ?? "");
+    const saved = localStorage.getItem(saveKey) ?? "";
+    // Map-only previews should neither fetch a legacy terrain nor write a save.
+    restored = directMap ? j.restore(saved) : await j.restorePosition(saved);
   } catch {
     local = false;
   }
@@ -312,6 +316,9 @@ async function start() {
       j.dusk ? world.prepareEvening() : undefined,
       distance(target, placeFor("lotus")!) < 232 ? world.preparePond() : undefined,
       nearArcade(target) ? world.prepareGallery() : undefined,
+      nearCanteen(target) ? world.prepareCanteen() : undefined,
+      nearCourts(target) ? world.prepareCourts() : undefined,
+      nearTunnel(target) ? world.prepareTunnel() : undefined,
       nearSports(target) ? world.prepareSports() : undefined,
     ]);
     showRadar ??= radar(el<HTMLCanvasElement>("#radar"), world.land);
