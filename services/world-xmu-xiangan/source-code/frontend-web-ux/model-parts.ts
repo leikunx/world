@@ -9,11 +9,15 @@ function connection() {
   return (navigator as Navigator & { connection?: Connection }).connection;
 }
 
+function isOffline() {
+  return navigator.onLine === false;
+}
+
 export function allowPrefetch() {
   const network = connection();
   return (
     !document.hidden &&
-    navigator.onLine !== false &&
+    !isOffline() &&
     !network?.saveData &&
     !["slow-2g", "2g", "3g"].includes(network?.effectiveType ?? "") &&
     (network?.downlink ?? 10) >= 1.5 &&
@@ -29,6 +33,35 @@ function pump() {
     if (!next) return;
     pending.delete(next[0]);
     next[1].start();
+  }
+}
+
+async function readPart(url: string, background: boolean) {
+  const read = async () => {
+    // Unqualified HTML preloads use no-cors and include. Matching both
+    // avoids a second base-mesh fetch in WebKit and Chromium. Only generated
+    // local mesh paths use this policy, and they must never redirect.
+    const baseMesh = /^\/assets\/campus-[\w-]+\.bin$/.test(url);
+    const response = await fetch(url, {
+      mode: baseMesh ? "no-cors" : "cors",
+      credentials: baseMesh ? "include" : "same-origin",
+      redirect: baseMesh ? "error" : "follow",
+      cache: "force-cache",
+      priority: background ? "low" : "auto",
+    });
+    if (!response.ok) throw Error(url + " (HTTP " + response.status + ")");
+    return response.arrayBuffer();
+  };
+  try {
+    return await read();
+  } catch (error) {
+    // WebKit can interrupt a request on a navigation or a transient network
+    // change. Give a still-visible, explicit request one retry. Do not retry
+    // HTTP errors, corrupt files, prefetches or offline requests.
+    if (background || !(error instanceof TypeError) || isOffline()) throw error;
+    await new Promise<void>((resolve) => setTimeout(resolve, 450));
+    if (document.hidden || isOffline()) throw error;
+    return read();
   }
 }
 
@@ -52,12 +85,7 @@ function piece(url: string, low: boolean) {
         active++;
         if (background) speculative++;
         try {
-          const response = await fetch(url, {
-            cache: "force-cache",
-            priority: background ? "low" : "auto",
-          });
-          if (!response.ok) throw Error(url);
-          resolve(await response.arrayBuffer());
+          resolve(await readPart(url, background));
         } catch (error) {
           reject(error);
         } finally {

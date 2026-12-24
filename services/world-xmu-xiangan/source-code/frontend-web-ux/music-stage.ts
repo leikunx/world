@@ -158,11 +158,12 @@ export function musicStage(model: T.Group) {
   add(mergeGeometries(beams), 0x973b37, "MusicArches", true);
   add(mergeGeometries(panels), 0xfff9eb, "MusicMembrane", true);
   let loading = false;
+  let retryAt = 0;
   let detail: T.Mesh | undefined;
   return (camera: T.Camera, draw: () => void, enabled = true) => {
     const near = enabled && camera.position.distanceTo(root.position) <= 260;
     if (detail) detail.visible = near;
-    if (loading || !near) return;
+    if (loading || !near || performance.now() < retryAt) return;
     loading = true;
     Promise.all(
       stageModels.map(async (name) => new GLTFLoader().parseAsync(await modelBytes(name), "")),
@@ -181,6 +182,7 @@ export function musicStage(model: T.Group) {
       })
       .catch((error) => {
         console.error(error);
+        retryAt = performance.now() + 30000;
         loading = false;
       });
   };

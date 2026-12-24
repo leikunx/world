@@ -93,9 +93,7 @@ try {
   const manifest: Resource[] = await Bun.file("dist/resources.json").json();
   const icon = (await get("/favicon.svg")).arrayBuffer();
   assert(page.includes("data:image/svg+xml;base64," + Buffer.from(await icon).toString("base64")));
-  const starts = [
-    ...page.matchAll(/<link rel="preload" as="fetch" href="\/([^"]+)" crossorigin>/g),
-  ];
+  const starts = [...page.matchAll(/<link rel="preload" as="fetch" href="\/([^"]+)">/g)];
   assert.deepEqual(
     starts.map((m) => m[1]),
     manifest.find((r) => r.name === "campus.glb")!.urls,

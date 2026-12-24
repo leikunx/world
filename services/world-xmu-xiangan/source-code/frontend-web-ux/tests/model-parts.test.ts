@@ -77,3 +77,34 @@ test("promote explicit loads and pause optional work on hidden or limited connec
     }
   }
 });
+
+test("preloaded campus parts match the browser and only interrupted downloads retry", async () => {
+  const original = globalThis.fetch;
+  const doc = Object.getOwnPropertyDescriptor(globalThis, "document");
+  const nav = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  const calls: { url: string; options: RequestInit }[] = [];
+  try {
+    Object.defineProperty(globalThis, "document", { value: { hidden: false }, configurable: true });
+    Object.defineProperty(globalThis, "navigator", { value: { onLine: true }, configurable: true });
+    globalThis.fetch = (async (url: string, options: RequestInit) => {
+      calls.push({ url, options });
+      if (calls.length === 1) throw new TypeError("Load failed");
+      if (url.endsWith("missing.bin")) return new Response(null, { status: 404 });
+      return new Response(gzipSync(url));
+    }) as typeof fetch;
+    const path = "/assets/campus-0-mesh_001.bin";
+    expect(new TextDecoder().decode(await download([path]))).toBe(path);
+    expect(calls.length).toBe(2);
+    for (const { options } of calls)
+      expect(options).toMatchObject({ mode: "no-cors", credentials: "include", redirect: "error" });
+    await expect(download(["/assets/missing.bin"])).rejects.toThrow("HTTP 404");
+    expect(calls.length).toBe(3);
+    expect(calls[2].options).toMatchObject({ mode: "cors", credentials: "same-origin" });
+  } finally {
+    globalThis.fetch = original;
+    if (doc) Object.defineProperty(globalThis, "document", doc);
+    else Reflect.deleteProperty(globalThis, "document");
+    if (nav) Object.defineProperty(globalThis, "navigator", nav);
+    else Reflect.deleteProperty(globalThis, "navigator");
+  }
+});

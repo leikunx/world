@@ -28,10 +28,16 @@ try {
     Object.defineProperty(navigator, "doNotTrack", { value: "1" });
   });
   const urls = [];
+  const models = new Set();
+  page.on("requestfinished", (r) => models.delete(r));
+  page.on("requestfailed", (r) => {
+    if (models.delete(r)) errors.push([new URL(r.url()).pathname, r.failure()?.errorText]);
+  });
   page.on("request", (r) => {
     const path = new URL(r.url()).pathname;
     if (path.includes("_telemetry/") || r.method() !== "GET") errors.push([path, r.method()]);
     if (path.startsWith("/assets/")) urls.push(path);
+    if (path.startsWith("/assets/") && path.endsWith(".bin")) models.add(r);
   });
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("response", (r) => {
@@ -60,7 +66,25 @@ try {
           .some((r) => r.name.includes("/assets/" + stem + "-") && r.responseEnd > 0),
       stem,
     );
+  // Opening a new document cancels any detail files still on the wire.
+  // Finish the current view before navigating so screenshots include its meshes.
+  async function finishModels() {
+    const deadline = Date.now() + 30000;
+    do {
+      await page.evaluate(
+        () =>
+          new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))),
+          ),
+      );
+      if (!models.size) return;
+      if (Date.now() > deadline)
+        throw Error("Model still pending: " + [...models].map((r) => new URL(r.url()).pathname));
+      await page.waitForTimeout(32);
+    } while (true);
+  }
   const shot = async (name) => {
+    await finishModels();
     await page.evaluate(
       () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))),
     );
@@ -83,6 +107,13 @@ try {
   };
   await open("/campus?mode=sandbox&prefetch=0");
   const cold = urls.slice();
+  const baseMesh = cold.filter((path) => path.startsWith("/assets/campus-"));
+  assert(baseMesh.length > 1, "Expected split campus base mesh");
+  assert.equal(
+    new Set(baseMesh).size,
+    baseMesh.length,
+    "Each base mesh part should load once, including in WebKit",
+  );
   assert.equal(await page.locator("#site option").count(), 138);
   assert((await page.locator("nav button").count()) >= 60);
   assert(
@@ -200,6 +231,7 @@ try {
   await page.waitForSelector("body[data-mode=walk]");
   const bridge = await saved();
   assert.deepEqual([bridge.x, bridge.z], [50, -95]);
+  await finishModels();
   await page.reload();
   await page.waitForSelector('body[data-ready="true"]');
   assert.deepEqual(await saved(), bridge);
