@@ -115,7 +115,7 @@ VITE_PORT=5396 bun run dev
 
 ## 生成与复核
 
-以下命令在 `services/world-xmu` 目录运行。环境要求见[建筑工程说明](README.md)和 [Windows 与 macOS 的 Blender 安装说明](../../../.agents/skills/setup-project/references/blender.md)，还需保留 `../../.agents/skills/city-sandbox-astra/scripts/`。使用本机 Chrome、Bun、Node、Python 3.10 以上、支持 WebP 的 Pillow、Shapely 2.1 以上及 GEOS 3.10 以上。道路铺装脚本由 Blender 调用外部 Python，`XMU_PYTHON` 需为绝对路径。
+以下命令在 `services/world-xmu` 目录运行。环境要求见[建筑工程说明](README.md)和 [Windows 与 macOS 的 Blender 安装说明](../../../.agents/skills/world-setup-project-env/references/blender.md)，还需保留 `../../.agents/skills/city-sandbox-astra/scripts/`。使用本机 Chrome、Bun、Node、Python 3.10 以上、支持 WebP 的 Pillow、Shapely 2.1 以上及 GEOS 3.10 以上。道路铺装脚本由 Blender 调用外部 Python，`XMU_PYTHON` 需为绝对路径。
 
 **重建会替换现有模型、导出文件和报告。** 先另存需保留的手工改动。只复核现有模型时跳过重建和碰撞导出，保留与模型同版的 `artifacts/rebuild/`。
 

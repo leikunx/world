@@ -18,14 +18,14 @@ Check that the GLB contains the mesh nodes `pier` and `cap`. Look for `clean: tr
 
 ## Model and export with Blender
 
-**Select the version.** Check the target project's version record. Siming lists **Blender 4.5.18 LTS** in `services/world-xmu/models/manifest.json`. If needed, choose your OS and CPU in the [official 4.5 releases](https://download.blender.org/release/Blender4.5/). Compare the SHA-256 with the checksum for that version. Keep existing installations. On Mac, `uname -m` distinguishes arm64 from x86_64. See `.agents/skills/setup-project/references/blender.md` for Windows and macOS instructions.
+**Select the version.** Check the target project?s version record. Follow the [Windows and macOS Blender guide](blender.md) for Siming?s pinned version, download and checksum checks. Preserve existing installations.
 
 **Set the executable.** The script checks `BLENDER` first, then the user's and system's Applications folders on Mac, then `blender` on PATH. Use the absolute path it reports for later commands. On a Mac, for example, run the following with your actual installation path.
 
 ```sh
 export BLENDER="$HOME/Applications/Blender-4.5.18.app/Contents/MacOS/Blender"
 "$BLENDER" --version
-bun .agents/skills/setup-env/scripts/check.ts world-xmu --blender
+bun .agents/skills/world-setup-project-env/scripts/check.ts world-xmu --blender
 ```
 
 The usual system path is `/Applications/Blender.app/Contents/MacOS/Blender`. In Windows PowerShell, set `$env:BLENDER = 'C:\Program Files\Blender Foundation\Blender 4.5\blender.exe'` and run `& $env:BLENDER --version`.
@@ -34,7 +34,7 @@ The usual system path is `/Applications/Blender.app/Contents/MacOS/Blender`. In 
 
 ```sh
 "$BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 \
-  -P .agents/skills/setup-env/scripts/blender_smoke.py
+  -P .agents/skills/world-setup-project-env/scripts/blender_smoke.py
 ```
 
 **Inspect an existing project.** Open it in a fresh process for a read-only check. Replace the example with the actual file. Check the exit code, scenes, meshes, and `missing 0`. The report covers images, libraries, and media references. Check fonts, drivers, simulation caches, and final appearance separately.

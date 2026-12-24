@@ -1,6 +1,6 @@
 interface:
   display_name: "world-create-service · 创建世界服务"
   short_description: "Build playable worlds with Astra and Sculta. Test both views."
-  default_prompt: "Use $world-create-service to create or improve a playable world. Check $setup-env, then use $world-build-test-dataset before implementation and $world-verify-and-refine after changes. Read the bundled City Sandbox Astra guides before creating a service or rebuilding a scene. For campus projects, follow references/campus.md. Open the whitebox by default at /sky-view, support both mode links, preserve /campus links, and test the four corners, entry into the walk, and performance on desktop and mobile."
+  default_prompt: "Use $world-create-service to create or improve a playable world. Check $world-setup-project-env, then use $world-build-test-dataset before implementation and $world-verify-and-refine after changes. Read the bundled City Sandbox Astra guides before creating a service or rebuilding a scene. For campus projects, follow references/campus.md. Open the whitebox by default at /sky-view, support both mode links, preserve /campus links, and test the four corners, entry into the walk, and performance on desktop and mobile."
 policy:
   allow_implicit_invocation: true

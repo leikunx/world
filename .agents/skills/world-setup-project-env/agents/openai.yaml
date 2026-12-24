@@ -1,6 +1,6 @@
 interface:
   display_name: "Set Up the World Development Environment"
   short_description: "Check Bun dependencies, Blender modeling, and GLB export"
-  default_prompt: "Use $setup-env to check Bun and JavaScript dependencies for the target World service. Test Blender or Sculta if the task involves modeling."
+  default_prompt: "Use $world-setup-project-env to prepare my World checkout, verify Bun and service dependencies, and check local startup. Include Blender and Sculta for modeling work."
 policy:
   allow_implicit_invocation: true

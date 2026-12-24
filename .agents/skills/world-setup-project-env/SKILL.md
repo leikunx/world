@@ -1,9 +1,11 @@
 ---
-name: setup-env
-description: Prepare a World workstation before creating or running a world-* service. Check Bun and service-level JavaScript dependencies, fix installation problems, and verify Blender, Python, Sculta, or GLB export when modeling.
+name: world-setup-project-env
+description: Set up a World checkout or fork, onboard contributors, diagnose Bun and service dependencies, launch a local game, or prepare Blender, Sculta, Python and GLB export.
 ---
 
 # Set up the World development environment
+
+For a new checkout or fork, start with [contributor onboarding](references/onboarding.md). For an existing checkout, check only the requested tools and services. For model work, see [modeling](references/modeling.md) and [Blender installation](references/blender.md). Running the game with checked-in GLBs needs no Blender, private plugins, production data or cloud account.
 
 Work on the development machine. Find the repository root with `git rev-parse --show-toplevel`, go there, read `AGENTS.md`, and check `git status -sb`. Preserve existing edits. The Azure host receives verified artifacts only. Setup does not include deployment.
 
@@ -14,10 +16,10 @@ Work on the development machine. Find the repository root with `git rev-parse --
 
 | Stage | Command and expected result |
 | --- | --- |
-| New service with no package yet | `bun .agents/skills/setup-env/scripts/check.ts` checks the root Bun version. Then run `bun run build:plan` to review existing services. The new name will appear only after registration. |
-| Existing service or new package | Run `bun .agents/skills/setup-env/scripts/check.ts world-xmu` with the target package name. For a first install, missing dependencies, or changes to a local package, follow the next section and check again. This works before deployment registration. |
-| Build the whole repository | `bun .agents/skills/setup-env/scripts/check.ts --all` checks every service in `nginx-routing/production.json`. Install only where needed, then repeat. |
-| Make or edit models | Read [modeling setup](references/modeling.md). New services use Sculta by default. For Blender run `bun .agents/skills/setup-env/scripts/check.ts --blender`. Add the service name before the flag if the package exists. Skip modeling tools when the page uses existing GLBs. |
+| New service with no package yet | `bun .agents/skills/world-setup-project-env/scripts/check.ts` checks the root Bun version. Then run `bun run build:plan` to review existing services. The new name will appear only after registration. |
+| Existing service or new package | Run `bun .agents/skills/world-setup-project-env/scripts/check.ts world-xmu` with the target package name. For a first install, missing dependencies, or changes to a local package, follow the next section and check again. This works before deployment registration. |
+| Build the whole repository | `bun .agents/skills/world-setup-project-env/scripts/check.ts --all` checks every service in `nginx-routing/production.json`. Install only where needed, then repeat. |
+| Make or edit models | Read [modeling setup](references/modeling.md). New services use Sculta by default. For Blender run `bun .agents/skills/world-setup-project-env/scripts/check.ts --blender`. Add the service name before the flag if the package exists. Skip modeling tools when the page uses existing GLBs. |
 
 ## Install JavaScript dependencies in each service
 
@@ -26,7 +28,7 @@ The root package only coordinates commands. **Keep dependencies and lockfiles ou
 ```sh
 service=world-xmu
 bun install --cwd "services/$service" --frozen-lockfile
-bun .agents/skills/setup-env/scripts/check.ts "$service"
+bun .agents/skills/world-setup-project-env/scripts/check.ts "$service"
 ```
 
 - **New package.** In `services/<name>/package.json`, use the directory name as the package name. Set the matching `packageManager` and declare runtime and development dependencies. Bun deletes empty lockfiles for packages without dependencies. Use the root check until you add real dependencies. For a new package with no lockfile, run `bun install` inside its directory to create `bun.lock`. Review the changes and repeat with the frozen command above. If an existing service lacks its lockfile, check the checkout and revision first.
@@ -35,16 +37,13 @@ bun .agents/skills/setup-env/scripts/check.ts "$service"
 
 ## Verify the local service
 
-Run the checks that fit the request. The environment check covers only the dependencies it inspects. Before starting a game, read the target's `scripts`, ports, and data directory settings. The root `dev` command starts Siming by default. Give each game test a fresh save directory. Use separate data directories for other services. Here is a macOS example for Siming.
+Run the checks that fit the request. The environment check covers only the dependencies it inspects. Before starting a game, read the target's `scripts`, ports, and data directory settings. The root `dev` command starts Siming by default. Give each game test a fresh save directory. Use separate data directories for other services. For Siming, follow [local startup, ports, API and browser checks](references/onboarding.md#start-and-check-the-game). For other services use their own Playwright configuration and health endpoint.
 
-```sh
-export WORLD_XMU_DATA_DIRECTORY="$(mktemp -d)"
-bun run --cwd services/world-xmu dev
-```
-
-- In a second terminal run `curl -fsS http://127.0.0.1:5298/api/health`. Expect `world-xmu` in `service` and `ok` in `status`. If ports are busy, change both `VITE_PORT` and `PORT`. Leave existing processes alone. Check the actual scene and controls in a browser. Stop only processes started for verification.
-- For browser tests, prepare Node and the browser specified by the service's Playwright configuration. Siming uses the installed Chrome. Run `bun run --cwd services/world-xmu test:e2e quality.e2e.ts`.
 - For iOS, check full Xcode and Simulator. If the shell points to Command Line Tools, set `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for this session. Use `xcrun simctl list runtimes` to check available iOS versions. If the service defines `test:ios`, prepare the required local build or URL. For Changsha, run `bun run --cwd services/world-changsha build` then `bun run --cwd services/world-changsha test:ios`. Its script uses a disposable simulator. Report Chrome mobile viewport checks separately from Safari on iOS.
 - Before publication, run `bun run build:dev` at the root with isolated saves. A full build can generate models. Check its output paths first. An environment check alone needs no rebuild.
 
 Report the service, tool versions, checks completed, and missing inputs. List any modeling, browser, or simulator checks left undone. Keep saves, environment files, virtual environments, and temporary output out of Git.
+
+## Evolution contract
+
+Keep run outcomes in local goal state and separate proposed improvements from verified lessons. Update this skill only after a later run proves an improvement or confirms a stable operational or safety requirement. Record the trigger, exact change, evidence and rollback condition, then validate the new instructions before relying on them. Changes never expand permissions.

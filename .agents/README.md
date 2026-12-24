@@ -4,7 +4,7 @@
 
 用 [$world-verify-test-dataset](skills/world-verify-test-dataset/SKILL.md) 审查地点遗漏、来源覆盖、机位和跨地点路线。资料不足时列出缺口，允许从 C 级模型启动局部回归。
 
-Start with [`$setup-project`](skills/setup-project/SKILL.md) to prepare a local checkout for contributions. Invoke it explicitly from the repository or service directory. Its commands run from the repository root.
+Start with [`$world-setup-project-env`](skills/world-setup-project-env/SKILL.md) to prepare a local checkout for contributions. Invoke it explicitly from the repository or service directory. Its commands run from the repository root.
 
 Invoke [`$world-create-service`](skills/world-create-service/SKILL.md) to build a new service or improve performance and the accuracy of a playable route. Start with the guide for the affected task.
 

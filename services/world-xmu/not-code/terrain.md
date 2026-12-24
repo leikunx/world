@@ -87,7 +87,7 @@
 
 ## 本地重建与验证
 
-运行游戏或查看现有坡度只需仓库中的数据和 Bun 1.4.2。先按[项目安装说明](../../../.agents/skills/setup-project/SKILL.md)准备仓库。以下示例从仓库根目录开始，用同一终端在 macOS 或 Linux 下运行。
+运行游戏或查看现有坡度只需仓库中的数据和 Bun 1.4.2。先按[项目安装说明](../../../.agents/skills/world-setup-project-env/SKILL.md)准备仓库。以下示例从仓库根目录开始，用同一终端在 macOS 或 Linux 下运行。
 
 ```sh
 cd services/world-xmu
@@ -137,7 +137,7 @@ CHECK
 
 ### 拟合、打包和对齐
 
-使用 [Blender 4.5 LTS](../../../.agents/skills/setup-project/references/blender.md)，已在 4.5.18 上验证。`BLENDER` 可指定程序的完整路径。`master.py` 在 Blender 自带的 Python 中读取 `siming.blend`，不会保存或修改原模型。核对成功后才能用 `align.mjs` 写入建筑位移。
+使用 [Blender 4.5 LTS](../../../.agents/skills/world-setup-project-env/references/blender.md)，已在 4.5.18 上验证。`BLENDER` 可指定程序的完整路径。`master.py` 在 Blender 自带的 Python 中读取 `siming.blend`，不会保存或修改原模型。核对成功后才能用 `align.mjs` 写入建筑位移。
 
 ```sh
 BLENDER="${BLENDER:-blender}"

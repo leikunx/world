@@ -5,6 +5,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   symlinkSync,
@@ -35,8 +36,9 @@ function run(...args: string[]) {
 }
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "world setup "));
-  probe = join(root, ".agents/skills/setup-env/scripts/check.ts");
+  // Avoid mixing Windows short and long user paths in Bun file: lock entries.
+  root = mkdtempSync(join(realpathSync.native(tmpdir()), "world setup "));
+  probe = join(root, ".agents/skills/world-setup-project-env/scripts/check.ts");
   mkdirSync(dirname(probe), { recursive: true });
   copyFileSync(join(import.meta.dir, "../scripts/check.ts"), probe);
   write("package.json", { packageManager: manager });

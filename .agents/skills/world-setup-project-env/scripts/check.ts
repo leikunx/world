@@ -12,8 +12,8 @@ const root =
   existsSync(join(parent, "nginx-routing/production.json"))
     ? parent
     : owner;
-const usage = `bun .agents/skills/setup-env/scripts/check.ts [world-<slug>] [--blender]
-bun .agents/skills/setup-env/scripts/check.ts --all
+const usage = `bun .agents/skills/world-setup-project-env/scripts/check.ts [world-<slug>] [--blender]
+bun .agents/skills/world-setup-project-env/scripts/check.ts --all
 With no arguments, check Bun only. --all checks JS dependencies in the build inventory.
 --blender runs a temporary BLEND and GLB round trip. Set BLENDER to select an executable.`;
 const json = (file: string) => JSON.parse(readFileSync(file, "utf8"));

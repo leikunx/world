@@ -4,7 +4,7 @@ Use the scripts in [City Sandbox Astra 1.3.0](../../city-sandbox-astra/SKILL.md)
 
 ## Run a test outside the project
 
-Follow the [setup guide](../../setup-project/references/blender.md) for Blender 4.5.18 LTS and external Python 3.13. Set `BLENDER` and `XMU_PYTHON` to absolute paths. External Python needs Shapely 2.1+ and GEOS 3.10+. Blender's own Python provides `bpy`. In `services/world-xmu`, run `bun install --frozen-lockfile` with Bun 1.4.2 to provide Three.js for the check. Return to the **World repository root**.
+Follow the [setup guide](../../world-setup-project-env/references/blender.md) for Blender 4.5.18 LTS and external Python 3.13. Set `BLENDER` and `XMU_PYTHON` to absolute paths. External Python needs Shapely 2.1+ and GEOS 3.10+. Blender's own Python provides `bpy`. In `services/world-xmu`, run `bun install --frozen-lockfile` with Bun 1.4.2 to provide Three.js for the check. Return to the **World repository root**.
 
 ```sh
 "$XMU_PYTHON" .agents/skills/handoff-world-xmu-xiangan/scripts/check-whitebox.py

@@ -1,13 +1,4 @@
----
-name: setup-project
-description: Set up a local checkout or GitHub fork of leikunx/world for a contributor. Install World XMU dependencies, verify the build, launch the game and check the local API. Use for onboarding and local setup failures.
----
-
-# Set up World for a contributor
-
-Work locally. A public checkout contains the game assets and map inputs. Running the game needs no cloud account, production data, private plugins or Blender installation.
-
-For a full onboarding, include [Blender setup on Windows and macOS](references/blender.md). Use the instructions for the contributor's computer. For model-only work, go straight to that guide after locating the checkout. For web-only work, use the checked-in GLBs.
+# Set up a contributor checkout
 
 ## Find the checkout
 
@@ -15,32 +6,22 @@ Use `git rev-parse --show-toplevel` and run the commands below from that directo
 
 On Windows, Git can check out links as text. The routing tests check a symlink. If the machine permits symlinks, a fresh `git clone -c core.symlinks=true https://github.com/leikunx/world.git` preserves the routing link. Otherwise use a Linux filesystem in WSL for the complete build, or run the service checks locally and report the missing routing check. Keep the original checkout intact.
 
-## Install and verify the web project
+## Verify the checkout
 
-Check `bun --version` against `packageManager` in the root `package.json` (currently Bun 1.4.2). If necessary, use the [Bun installation instructions](https://bun.sh/docs/installation) to select that version for this session. Keep other projects' toolchains intact.
-
-Run these commands in order. The service owns the lockfile and depends on the sibling `services-libraries/development-automation` package.
+Follow the [Bun and dependency checks](../SKILL.md#check-the-tools-you-need) from the checkout root. For Siming alone, check and install dependencies for `world-xmu` and run `bun run --cwd services/world-xmu build:dev` with isolated saves. For full onboarding, check all services with `--all`, repair any missing dependencies and run the root build below. Include [Blender installation](blender.md) and [modeling checks](modeling.md) for full onboarding or model work. Skip these for web-only work.
 
 ```sh
-(cd services/world-xmu && bun install --frozen-lockfile)
 WORLD_XMU_DATA_DIRECTORY="$(mktemp -d)" bun run build:dev
 ```
 
-In PowerShell, use a fresh terminal at the repository root. The environment variable also isolates the next `bun run dev` in that terminal.
+In PowerShell, the isolated directory also applies to subsequent commands in this terminal.
 
 ```powershell
-Push-Location services/world-xmu
-try {
-    bun install --frozen-lockfile
-    if ($LASTEXITCODE -ne 0) { throw "Dependency installation failed" }
-} finally {
-    Pop-Location
-}
 $env:WORLD_XMU_DATA_DIRECTORY = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
 bun run build:dev
 ```
 
-If installation fails, check the pinned Bun version, registry access and checkout completeness before changing dependencies. Keep the lockfile intact. A successful build runs type, format, unit and release checks and writes `services/world-xmu/dist/client/`. The service-only equivalent is `bun run --cwd services/world-xmu build:dev`.
+The root build checks deployment and registered services. Siming writes its client to `services/world-xmu/dist/client/`.
 
 ## Start and check the game
 
@@ -58,7 +39,3 @@ Compare Git status with the initial state. Report the Bun version, actual URLs, 
 For a code change, use a topic branch. Contributors with write access can push their branch to the shared repository. Others can push to a personal fork and target `leikunx/world:main` in a pull request. Check the destination before any push. Use normal fast-forward pushes and follow the commit format in `AGENTS.md`. Setup alone grants no permission to publish, deploy, change access or rewrite history.
 
 Keep tests in the affected area's `tests/` directory. Before submitting, run the root development build and browser tests for changed routes. Include test results and desktop and mobile screenshots for visual changes. Keep saves, credentials, generated builds and unlicensed reference photos out of commits.
-
-## Evolution contract
-
-Keep run outcomes in local goal state and separate proposed improvements from verified lessons. Update this skill only after a later run proves an improvement or confirms a stable operational or safety requirement. Record the trigger, exact change, evidence and rollback condition, then validate the new instructions before relying on them. Changes never expand permissions.

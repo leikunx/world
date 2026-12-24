@@ -11,7 +11,7 @@ Identify whether the user wants research, modeling, implementation, testing, or 
 
 ## Resume existing work
 
-Use `git rev-parse --show-toplevel` to find the repository root. Read `AGENTS.md` and `README.md` there. Check `git status --short --branch`, `git log -1`, and `bun run build:plan`. Inspect the target directory, model inventory, data versions, completed routes, and pending edits. Preserve other people's work. For first-time setup, use [`$setup-project`](../setup-project/SKILL.md). For modeling, see [Blender on Windows and macOS](../setup-project/references/blender.md). Development can run locally without private plugins or a cloud account.
+Use `git rev-parse --show-toplevel` to find the repository root. Read `AGENTS.md` and `README.md` there. Check `git status --short --branch`, `git log -1`, and `bun run build:plan`. Inspect the target directory, model inventory, data versions, completed routes, and pending edits. Preserve other people's work. For first-time setup, use [`$world-setup-project-env`](../world-setup-project-env/SKILL.md). For modeling, see [Blender on Windows and macOS](../world-setup-project-env/references/blender.md). Development can run locally without private plugins or a cloud account.
 
 ## Start with one route the player can complete
 

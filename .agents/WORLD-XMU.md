@@ -1,6 +1,6 @@
 # World XMU 项目技能
 
-在 `world` 或 `services/world-xmu` 目录打开 Codex。首次参与开发时，输入 [`$setup-project`](skills/setup-project/SKILL.md) 即可从仓库根目录安装依赖、验证构建并启动本地游戏。此技能仅在显式调用时运行，无需 Azure 权限。
+在 `world` 或 `services/world-xmu` 目录打开 Codex。首次参与开发时，输入 [`$world-setup-project-env`](skills/world-setup-project-env/SKILL.md) 即可从仓库根目录安装依赖、验证构建并启动本地游戏。此技能仅在显式调用时运行，无需 Azure 权限。
 
 新建漫游服务或改进现有游戏时，显式调用 [`$world-create-service`](skills/world-create-service/SKILL.md)。按碰到的问题选择冷启动与帧耗时实测、实景与通行验证或独立发布流程。
 

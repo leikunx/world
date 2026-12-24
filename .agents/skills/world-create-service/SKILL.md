@@ -5,9 +5,9 @@ description: Create a playable world-* service, rebuild a campus or city with Ci
 
 # Build the dataset before the first playable route
 
-## Run `$setup-env` first
+## Run `$world-setup-project-env` first
 
-Read and follow [`$setup-env`](../setup-env/SKILL.md) in the adjacent skill directory. Confirm that Bun works before running `bun run build:plan`. For a new service with no dependencies, check the repository root first. Once you declare real dependencies, install them inside the service and check again by package name. For an existing service, check its package directly. Before modeling, verify Sculta or Blender with the [modeling setup guide](../setup-env/references/modeling.md). You can run an existing webpage without installing Blender.
+Read and follow [`$world-setup-project-env`](../world-setup-project-env/SKILL.md) in the adjacent skill directory. Confirm that Bun works before running `bun run build:plan`. For a new service with no dependencies, check the repository root first. Once you declare real dependencies, install them inside the service and check again by package name. For an existing service, check its package directly. Before modeling, verify Sculta or Blender with the [modeling setup guide](../world-setup-project-env/references/modeling.md). You can run an existing webpage without installing Blender.
 
 新建世界的第一项交付是 [地点测试数据集](../world-build-test-dataset/SKILL.md)。完成环境检查和下方 Astra 必读步骤后，先清点原始资料，按地点与机位确定验收依据，再选首条路线并建模。已有服务检查受影响地点。实现或优化后按 [验收与精修](../world-verify-and-refine/SKILL.md) 复测。
 
@@ -15,7 +15,7 @@ Identify the service, the player action, the visible problem, and what the user 
 
 ## Read the bundled City Sandbox Astra before creating a service or rebuilding a scene
 
-**Before choosing a site, planning a route, or modeling, read all 16 files in the bundled [City Sandbox Astra 1.3.0](references/city-sandbox-astra/workflow.md).** This English edition is based on [56ddeb5](https://github.com/KyrieAI-Lab/city-sandbox-astra/tree/56ddeb5357e42bec987b14a0d05d30a372f8accc). It works offline without a separate Astra install. To share the full workflow, place `world-create-service/`, `world-build-test-dataset/`, `world-verify-and-refine/`, `world-optimize-performance/` and `setup-env/` side by side in the target project's `.agents/skills/` directory. Start a new session there and use `$world-create-service`. For performance, save, or release work alone, go straight from the environment check to the relevant guide below.
+**Before choosing a site, planning a route, or modeling, read all 16 files in the bundled [City Sandbox Astra 1.3.0](references/city-sandbox-astra/workflow.md).** This English edition is based on [56ddeb5](https://github.com/KyrieAI-Lab/city-sandbox-astra/tree/56ddeb5357e42bec987b14a0d05d30a372f8accc). It works offline without a separate Astra install. To share the full workflow, place `world-create-service/`, `world-build-test-dataset/`, `world-verify-and-refine/`, `world-optimize-performance/` and `world-setup-project-env/` side by side in the target project's `.agents/skills/` directory. Start a new session there and use `$world-create-service`. For performance, save, or release work alone, go straight from the environment check to the relevant guide below.
 
 Run the five commands in order from this skill's directory and read the full output of each. The script only displays files. Open any file directly if output is cut short. Without Bun, read the README, workflow, license, interface file, five topic guides, and seven scripts under `references/city-sandbox-astra/`. In that snapshot, `$S` refers to its `scripts/` directory. The original `SKILL.md` is named `workflow.md` here. The `--check` option verifies integrity only. You still need to read the files.
 
@@ -47,7 +47,7 @@ For a new campus, follow the [campus guide](references/campus.md) to set boundar
 
 After the first route works, run the [local rendering checks](references/rendering.md) during motion and at rest. When changing the main loop, sharpness during motion, or background recovery, read `.agents/skills/world-optimize-performance/SKILL.md` if available. The bundled scripts can also measure performance on their own.
 
-World examples are optional. Their paths start at the project root. If present, `services/world-changsha-mingde/not-code/README.md` covers the Mingde whitebox, facades, and tests. Use `$setup-project` for Siming setup and `$handoff-world-xmu-xiangan` for the Xiang’an handoff. Verify each new site's names, scale, routes, vehicles, and artwork independently.
+World examples are optional. Their paths start at the project root. If present, `services/world-changsha-mingde/not-code/README.md` covers the Mingde whitebox, facades, and tests. Use `$world-setup-project-env` for Siming setup and `$handoff-world-xmu-xiangan` for the Xiang’an handoff. Verify each new site's names, scale, routes, vehicles, and artwork independently.
 
 Reproduce one issue at a time and record the effect of each change. Keep one handoff line in this format.
 
