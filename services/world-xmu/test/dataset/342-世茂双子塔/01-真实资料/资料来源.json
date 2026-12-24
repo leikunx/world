@@ -1,0 +1,100 @@
+[
+  {
+    "编号": "实拍183",
+    "等级": "A",
+    "路径": "not-code/resources/实景照片/世茂双子塔/01.jpg",
+    "来源": "https://www.wingontravel.com/hotel/detail?Ages=&CheckInDate=2026-07-15&CheckOutDate=2026-07-16&CityID=25&HotelID=134125955&Person=1&Room=1",
+    "作者": "www.wingontravel.com",
+    "授权": "仅供比对，授权未核实",
+    "摘要": "cf5871b3d1fd0fa7f4364f970a17d5bba94ebe696d40ecce9907a3b4bc7dd201",
+    "场景": "世茂双子塔",
+    "说明": "沿滨海高架看双塔",
+    "日期原文": "",
+    "拍摄日期": null,
+    "核验日": "2026-12-24",
+    "用途": "目视验收"
+  },
+  {
+    "编号": "实拍184",
+    "等级": "A",
+    "路径": "not-code/resources/实景照片/世茂双子塔/02.jpg",
+    "来源": "https://www.everfuntravel.com/globaltour/detail/YCP24417B705XA",
+    "作者": "www.everfuntravel.com",
+    "授权": "仅供比对，授权未核实",
+    "摘要": "a072048f7ea639ac119ebc92e218c07feffdb1dc146f2bae11298f25de6e384a",
+    "场景": "世茂双子塔",
+    "说明": "从平台仰看塔身",
+    "日期原文": "",
+    "拍摄日期": null,
+    "核验日": "2026-12-24",
+    "用途": "目视验收"
+  },
+  {
+    "编号": "实拍185",
+    "等级": "A",
+    "路径": "not-code/resources/实景照片/世茂双子塔/03.jpg",
+    "来源": "https://web.toutiao.com/w/1880797823240192",
+    "作者": "web.toutiao.com",
+    "授权": "仅供比对，授权未核实",
+    "摘要": "abb1d8204788d02f6206f7ccb3a4340834ff73a0c8bfb362463a9a883c3d3c6b",
+    "场景": "世茂双子塔",
+    "说明": "从城区望向海边天际线",
+    "日期原文": "",
+    "拍摄日期": null,
+    "核验日": "2026-12-24",
+    "用途": "目视验收"
+  },
+  {
+    "编号": "实拍186",
+    "等级": "A",
+    "路径": "not-code/resources/实景照片/世茂双子塔/04.jpg",
+    "来源": "https://www.sheratonningbohotel.cn/newsdetail-817154.html",
+    "作者": "www.sheratonningbohotel.cn",
+    "授权": "仅供比对，授权未核实",
+    "摘要": "90f968f76797158d0568b85807fa4f479ce71b19fdc6413575b8d646b0c58e2b",
+    "场景": "世茂双子塔",
+    "说明": "海面远望两座楼",
+    "日期原文": "",
+    "拍摄日期": null,
+    "核验日": "2026-12-24",
+    "用途": "目视验收"
+  },
+  {
+    "编号": "实拍187",
+    "等级": "A",
+    "路径": "not-code/resources/实景照片/世茂双子塔/05.jpg",
+    "来源": "https://m.ctrip.com/webapp/you/community/detail?articleId=179189116&isHideNavBar=YES&seo=0",
+    "作者": "m.ctrip.com",
+    "授权": "仅供比对，授权未核实",
+    "摘要": "eb3dea4e76621d9d4cbe16390726be60cf006084531b494813f6471f70c0a75b",
+    "场景": "世茂双子塔",
+    "说明": "体育场看塔身",
+    "日期原文": "",
+    "拍摄日期": null,
+    "核验日": "2026-12-24",
+    "用途": "目视验收"
+  },
+  {
+    "编号": "沙盘",
+    "等级": "C",
+    "路径": "models/xmu-sandbox.blend",
+    "来源": "厦大思明沙盘母版，见 models/SANDBOX.md",
+    "授权": "仓库内模型回归，原始署名及地图许可见源工程",
+    "摘要": "ad960e0ea70611bcef607a47b0f82e54dac29630862ee5f3b90ae52423503f94",
+    "版本": "4.5.18 LTS",
+    "帧": 1,
+    "隐藏集合": [
+      "即梦 AI 辅助图 · 仅造型推演",
+      "实景相机 · 仅供校核",
+      "构件库 · Modules"
+    ],
+    "对象": "母版可见集合中位于本地点正交视锥内的全部网格",
+    "采集日": "2026-12-24",
+    "设置": "Workbench • Standard • Studio Default • FXAA • WebP 85，见 dataset_views.py"
+  },
+  {
+    "编号": "待核",
+    "等级": "E",
+    "说明": "缺少现场测量或持权实测图纸"
+  }
+]
