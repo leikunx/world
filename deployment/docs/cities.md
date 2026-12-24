@@ -66,7 +66,7 @@ The archive lists byte-identical assets in `REUSE`. Rehearse `City(CITY).unpack(
 
 ## Jiangsu University
 
-For the static overview select `CITY=world-ujs` before looking up the current revision. Its origin is [world-ujs.leikunx.com](https://world-ujs.leikunx.com/) and its API listens on port 3035. Use the same clean build and `package-city.ts` command with this name. Replay the full archive with `City("world-ujs").unpack` or supply the verified previous service as the fourth argument for an incremental package. Only the overview HTML and its content-hashed WebP belong in the client. Keep the local survey dashboard and test dataset on the workstation.
+For the playable campus select `CITY=world-ujs` before looking up the current revision. Its origin is [world-ujs.leikunx.com](https://world-ujs.leikunx.com/) and its API listens on port 3035. Use the same clean build and `package-city.ts` command with this name. Replay the full archive with `City("world-ujs").unpack` or supply the verified previous service as the fourth argument for an incremental package. Verify the entry HTML and its referenced, hashed JavaScript, WebP and binary assets. Confirm the installed receiver supports the playable UJS format before transfer. Replay the walk, both overview modes and /sky_view. Keep the local survey dashboard and test dataset on the workstation.
 
 Follow [delivery](#deliver-one-city) with the UJS pins. Replace the city game checks with [the UJS checks](../../nginx-routing/README.md#jiangsu-university). Verify the image matches the package, the version is exact and the health response identifies the campus as `ujs`. Follow [recovery](#recovery) with `CITY=world-ujs` for an authorized rollback.
 

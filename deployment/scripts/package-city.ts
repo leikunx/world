@@ -47,19 +47,26 @@ function clientFiles(service: string, origin: string, contents: Contents, name: 
     contents.set("release/dist/client/" + file, () => data);
   }
   if (name === "world-ujs") {
-    // The UJS overview ships only the HTML and a single, content-hashed WebP.
-    // The separately generated survey dashboard stays on the workstation.
+    const html = files.get("index.html")?.toString() ?? "";
+    const match = html.match(/src="\/assets\/(world-[a-f0-9]{8}\.js)" data-config="(atlas-[a-f0-9]{8}\.bin)"/);
+    assert(match, "Missing UJS entry");
+    const [, script, atlas] = match;
     const image = read(service, "source-code/frontend-web-ux/campus.webp");
-    const hash = createHash("sha256").update(image).digest("hex").slice(0, 8);
-    const filename = "campus-" + hash + ".webp";
-    const html = read(service, "source-code/frontend-web-ux/index.html").toString();
-    assert(
-      files.size === 2 &&
-        html.includes('src="/assets/@image"') &&
-        files.get("index.html")?.equals(Buffer.from(html.replaceAll("@image", filename))) &&
-        files.get("assets/" + filename)?.equals(image),
-      "Unexpected UJS overview or image",
-    );
+    const photo = "campus-" + createHash("sha256").update(image).digest("hex").slice(0,8) + ".webp";
+    const expected = read(service,"source-code/frontend-web-ux/index.html").toString()
+      .replaceAll("@image",photo).replace("@script",script!).replace("@config",atlas!);
+    assert(html === expected && files.get("assets/"+photo)?.equals(image),"Invalid UJS entry");
+    const refs = new Set([photo,script!,atlas!]);
+    for(const source of [script!,atlas!]){
+      const data=files.get("assets/"+source);
+      assert(data,"Missing UJS resource");
+      for(const m of data.toString().matchAll(/"((?:engine|hill|base|tile|views|land|water|hero)-[a-f0-9]{8}\.bin|sky-[a-f0-9]{8}\.webp)"/g)) refs.add(m[1]!);
+    }
+    assert(refs.size+1===files.size,"Unexpected UJS files");
+    for(const ref of refs){
+      const data=files.get("assets/"+ref);
+      assert(data && createHash("sha256").update(data).digest("hex").startsWith(ref.split("-")[1]!.split(".")[0]!),"Invalid UJS asset "+ref);
+    }
     return;
   }
   for (const file of top) assert(files.has(file), "Missing entry: " + file);

@@ -328,7 +328,7 @@ for (const name of ["world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju
     expect(collect).toThrow();
   });
 
-test("UJS includes only the verified overview and the original hashed campus image", () => {
+test("UJS verifies the game entry and rejects unrelated dashboard files", () => {
   const dir = mkdtempSync(join(tmpdir(), "ujs-archive-"));
   scratch.push(dir);
   const name = "world-ujs";
@@ -349,8 +349,16 @@ test("UJS includes only the verified overview and the original hashed campus ima
   }
   const photo = readFileSync(join(service, client, "campus.webp"));
   const image = "campus-" + createHash("sha256").update(photo).digest("hex").slice(0, 8) + ".webp";
-  const html = readFileSync(join(service, client, "index.html"), "utf8").replaceAll("@image", image);
   mkdirSync(join(out, "assets"), { recursive: true });
+  function asset(prefix:string,ext:string,data:string){
+    const file=prefix+"-"+createHash("sha256").update(data).digest("hex").slice(0,8)+"."+ext;
+    writeFileSync(join(out,"assets",file),data);
+    return file;
+  }
+  const engine=asset("engine","bin","test");
+  const script=asset("world","js",JSON.stringify([engine]));
+  const atlas=asset("atlas","bin","{}");
+  const html = readFileSync(join(service, client, "index.html"), "utf8").replaceAll("@image", image).replace("@script",script).replace("@config",atlas);
   writeFileSync(join(out, "index.html"), html);
   writeFileSync(join(out, "assets", image), photo);
   const collect = () => cityContents(dir, name, revision, 1800000000);

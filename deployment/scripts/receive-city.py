@@ -35,7 +35,7 @@ class City:
         entries = (*self.pages, "favicon.svg", "robots.txt", "sitemap.xml")
         if name == "world-ujs":
             self.pages = entries = ("index.html",)
-            self.asset = re.compile(CLIENT + r"assets/campus-([a-f0-9]{8})\.webp", re.ASCII)
+            self.asset = re.compile(CLIENT + r"assets/(?:(?:campus|sky)-[a-f0-9]{8}\.webp|world-[a-f0-9]{8}\.js|(?:atlas|engine|hill|base|tile|views|land|water|hero)-[a-f0-9]{8}\.bin)", re.ASCII)
         self.required = {
             "release/package.json", "release/version.json", "release/source-code/backend-service/index.ts",
             "deploy/activate-" + name + ".sh", "deploy/reload-city.sh", "deploy/" + self.host,
@@ -68,17 +68,27 @@ class City:
                 "Wrong site or unit")
         client = stage / CLIENT
         if self.name == "world-ujs":
-            images = [p for p in names if self.asset.fullmatch(p)]
-            require(len(images) == 1, "Expected a single campus image")
-            photo = images[0]
+            assets = {p for p in names if self.asset.fullmatch(p)}
             html = (client / "index.html").read_text(encoding="utf-8")
-            ref = "/" + photo[len(CLIENT):]
-            require(digests[photo].startswith(self.asset.fullmatch(photo)[1])
-                    and (stage / photo).stat().st_size < 100_000
-                    and (client / "index.html").stat().st_size < 100_000
-                    and "江苏大学" in html and "<script" not in html.lower()
-                    and f'src="{ref}"' in html and f'href="{ref}"' in html,
-                    "Invalid UJS overview")
+            require("江苏大学" in html and 0 < (client / "index.html").stat().st_size < 100000, "Invalid UJS page")
+            for asset in assets:
+                require(digests[asset].startswith(asset.rsplit("-", 1)[1].split(".")[0])
+                        and 0 < (stage / asset).stat().st_size < 100000, "Invalid UJS resource")
+            photos = [p for p in assets if p.startswith(CLIENT + "assets/campus-")]
+            require(len(photos) == 1 and 'src="/' + photos[0][len(CLIENT):] + '"' in html, "Missing UJS image")
+            if "<script" not in html.lower():
+                require(len(assets) == 1 and 'href="/' + photos[0][len(CLIENT):] + '"' in html, "Invalid legacy UJS")
+                return
+            entry = re.search(r'src="/assets/(world-[a-f0-9]{8}\.js)" data-config="(atlas-[a-f0-9]{8}\.bin)"', html)
+            require(entry and html.lower().count("<script") == 1, "Invalid UJS entry")
+            refs = set(photos)
+            for leaf in entry.groups():
+                path = CLIENT + "assets/" + leaf
+                require(path in assets, "Missing UJS entry asset")
+                refs.add(path)
+                for ref in re.findall(r'"([a-z]+-[a-f0-9]{8}\.(?:webp|bin))"', (stage / path).read_text(encoding="utf-8")):
+                    refs.add(CLIENT + "assets/" + ref)
+            require(refs == assets, "Unexpected or missing UJS resources")
             return
         origin = "https://" + self.host + "/"
         require(origin in (client / "sitemap.xml").read_text(encoding="utf-8")

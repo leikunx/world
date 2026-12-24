@@ -25,7 +25,7 @@ Before each authorized transfer or switch apply [the SSH and CPU checks](#promot
 - **Suzhou and Changsha** use the [city guide](../../../deployment/docs/cities.md). Package the selected city with `package-city.ts` and pass its exact name to the shared sender. Check the walk, map and `/sky-view` with the default white model and both explicit modes.
 - **Malaysia, Xiang’an and NJU Suzhou** use the city packager. Select the exact campus guide in [deployment/docs](../../../deployment/docs/) and verify that campus's routes and save behavior. `world-suzhou-nju` is independent of `world-suzhou`.
 - **Mingde** follows the [school guide](../../../deployment/docs/mingde.md). Use `world-changsha-mingde` and its dedicated receiver. Verify the current and previous links, old tabs, mobile controls and the classroom board.
-- **Jiangsu University** uses `world-ujs` and the [static overview checks](../../../nginx-routing/README.md#jiangsu-university). Keep the local review dashboard outside the archive.
+- **Jiangsu University** uses `world-ujs` and the [playable campus checks](../../../nginx-routing/README.md#jiangsu-university). Keep the local review dashboard outside the archive.
 
 Use [SSH and regional Blob Storage](#same-region-blob-delivery) for every registered owner. An unknown service or missing receiver needs a reviewed integration first. A transport-only request uses `probe` or `cache` and leaves application links unchanged.
 
