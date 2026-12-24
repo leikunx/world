@@ -96,6 +96,21 @@ export const upperWalk: Outline = [
   west[0]!,
 ];
 export const reservoirLink: Outline = [...damWalk.slice(0, -1), ...raised, ...upperWalk.slice(1)];
+// The two corners of the boathouse garden project into the inside of
+// the 2.4 m bend. Keep the guide 40 cm to the outside on those legs,
+// preserving both the 72 cm route clearance and the actual deck centreline.
+export const reservoirGuide: Outline = reservoirLink.slice();
+for (const end of [8, 12]) {
+  const first = damWalk.length - 1 + end - 1;
+  const [x, z] = reservoirLink[first]!;
+  const [u, v] = reservoirLink[first + 1]!;
+  const scale = 0.4 / Math.hypot(u - x, v - z);
+  for (const i of [first, first + 1]) {
+    const [a, b] = reservoirLink[i]!;
+    reservoirGuide[i] = [a - (v - z) * scale, b + (u - x) * scale];
+  }
+}
+
 export const reservoirCircuit: Outline = [...reservoirLink, ...west.slice(1, 70)];
 
 export function nearReservoirLink(x: number, z: number, margin: number) {

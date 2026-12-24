@@ -7,7 +7,7 @@ import { Game, angleDiff, clamp, distance, stampRadius, stops, type Point } from
 import { map, distanceToSegment, type Outline } from "./geography";
 import { artsApproach } from "./haibin-plan";
 import { inPassage, terrainHeight, tunnelZ } from "./relief";
-import { reservoirLink } from "./reservoir-loop";
+import { reservoirGuide } from "./reservoir-loop";
 import { dockPoint } from "./training-dock";
 import mooring from "./mooring.json" with { type: "json" };
 
@@ -54,7 +54,7 @@ class Roads {
       yield;
     }
     this.trace(artsApproach[0], artsApproach[3]);
-    this.trace(-302, reservoirLink);
+    this.trace(-302, reservoirGuide);
     // Follow the floating gangway onto the apron and turn at the side stairs.
     const bridge = (mooring.bridge[0]! + mooring.bridge[2]!) / 2;
     const v = mooring.sideSteps.v;
