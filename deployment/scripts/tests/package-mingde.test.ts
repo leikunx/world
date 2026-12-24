@@ -1,0 +1,195 @@
+import { afterEach, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, dirname, join } from "node:path";
+import { brotliCompressSync, gzipSync } from "node:zlib";
+import { mingdeContents } from "../package-mingde";
+import { writeArchive } from "../release-archive";
+
+const revision = "7".repeat(40);
+const epoch = 1_800_000_000;
+const name = "world-changsha-mingde";
+const host = name + ".leikunx.com";
+const service = "services/" + name;
+const api = service + "/source-code/backend-service/index.ts";
+const client = service + "/dist/client/";
+const index = client + "assets/main-abcdefgh.js";
+const temporary: string[] = [];
+
+afterEach(() => {
+  for (const folder of temporary.splice(0)) rmSync(folder, { recursive: true, force: true });
+});
+
+function fixture() {
+  const folder = mkdtempSync(join(tmpdir(), "package-mingde-"));
+  temporary.push(folder);
+  function put(file: string, data: string | Buffer) {
+    const path = join(folder, file);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, data);
+  }
+  function packed(file: string, data: string) {
+    put(file, data);
+    put(file + ".gz", gzipSync(data));
+    put(file + ".br", brotliCompressSync(data));
+  }
+  for (const file of [
+    "nginx-routing/production.json",
+    "nginx-routing/systemd/" + name + ".service",
+    "nginx-routing/nginx/sites-available/" + host,
+    "deployment/scripts/activate-mingde.sh",
+    "deployment/scripts/reload-mingde.sh",
+  ])
+    put(file, readFileSync(join(import.meta.dir, "../../..", file)));
+  put(service + "/package.json", JSON.stringify({ name }));
+  put(api, 'import { resolve } from "node:path";');
+  put(service + "/not-code/runtime/session.sqlite", "private");
+  put(service + "/.env", "private");
+  const origin = "https://" + host + "/";
+  put(
+    client + "index.html",
+    '<link rel="canonical" href="' +
+      origin +
+      '"><script src="/assets/main-abcdefgh.js"></script><!-- three.js authors, Vite contributors -->',
+  );
+  const notices = "<!-- three.js authors, Vite contributors -->";
+  put(client + "white.html", '<script src="/assets/white-22334455.js"></script>' + notices);
+  packed(client + "assets/white-22334455.js", "export const white = true");
+  put(client + "map-data.json", '{"coordinates":{},"projected":{},"district":{}}');
+  for (const source of ["grounds", "osm-ways", "district"])
+    put(service + "/data/survey/" + source + ".json", "{}");
+  put(client + "favicon.svg", "<svg/>");
+  put(client + "robots.txt", "Sitemap: " + origin + "sitemap.xml");
+  put(client + "sitemap.xml", "<loc>" + origin + "</loc><loc>" + origin + "sky-view</loc>");
+  packed(index, 'import("./atlas-12345678.js")');
+  packed(client + "assets/atlas-12345678.js", "export {}");
+  const records = [
+    "architecture.glb",
+    "mingde.glb",
+    "sports.glb",
+    "lakeside.glb",
+    "egret.glb",
+    "lanyu.glb",
+    "egret-lite.glb",
+    "lanyu-lite.glb",
+    ...["gate", "clock", "gym", "library"].flatMap((name) => [
+      name + ".webp",
+      "ortho-" + name + ".webp",
+    ]),
+  ].map((source) => {
+    const sha256 = createHash("sha256").update(source).digest("base64url");
+    const file = "assets/" + source.split(".")[0] + "-" + sha256.slice(0, 8) + ".bin";
+    packed(client + file, source);
+    put(service + "/source-code/frontend-web-ux/src/assets/" + source, source);
+    return { source, files: [file], sha256, length: source.length };
+  });
+  put(service + "/dist/parts.json", JSON.stringify(records));
+  return { folder, put, packed, collect: () => mingdeContents(folder, revision, epoch) };
+}
+
+test("Mingde release contains only its game, API and activation controls, supports delta archives", async () => {
+  const { folder, collect } = fixture();
+  const entries = collect();
+  // 22 route, script, style and activation files plus one fixture part
+  // per campus source, in its original, Brotli and gzip representations.
+  expect(entries.size).toBe(22 + 16 * 3);
+  for (const suit of ["egret", "lanyu"])
+    expect([...entries.keys()].filter((path) => path.includes("/" + suit + "-lite-"))).toHaveLength(
+      3,
+    );
+  expect(
+    [...entries.keys()].some((file) => /\.env|sqlite|parts\.json|node_modules/.test(file)),
+  ).toBe(false);
+  expect(JSON.parse(entries.get("release/version.json")!().toString()).commitId).toBe(revision);
+  expect(JSON.parse(entries.get("release/version.json")!().toString()).githubLink).toBe("");
+  const full = await writeArchive(entries, epoch, join(folder, "full"), revision, undefined, name);
+  const again = await writeArchive(
+    collect(),
+    epoch,
+    join(folder, "again"),
+    revision,
+    undefined,
+    name,
+  );
+  expect(full.sha256).toBe(again.sha256);
+  expect(basename(full.archive)).toBe(name + "-" + revision + ".tar.gz");
+  const delta = await writeArchive(
+    entries,
+    epoch,
+    join(folder, "delta"),
+    revision,
+    join(folder, service),
+    name,
+  );
+  expect(readFileSync(delta.archive).length).toBeLessThan(readFileSync(full.archive).length);
+});
+
+test("Mingde rejects private files, linked API, stale modules, sidecars, origin and inventory", () => {
+  const { folder, collect, put, packed } = fixture();
+  const remove = (file: string) => unlinkSync(join(folder, file));
+  put(client + "player.sqlite", "save");
+  expect(collect).toThrow(/Unexpected client file/);
+  remove(client + "player.sqlite");
+  const stray = client + "assets/stray-ABCDEFGH.js";
+  packed(stray, "export {}");
+  expect(collect).toThrow(/Unreferenced/);
+  for (const suffix of ["", ".br", ".gz"]) remove(stray + suffix);
+  put(index + ".gz", gzipSync("bad"));
+  expect(collect).toThrow(/compression/);
+  packed(index, 'import("./missing-22222222.js")');
+  expect(collect).toThrow(/Missing client module/);
+  packed(index, 'import("./atlas-12345678.js")');
+  put(client + "favicon.svg", Buffer.alloc(100000));
+  expect(collect).toThrow(/size limit/);
+  put(client + "favicon.svg", "icon");
+  put(client + "robots.txt", "localhost");
+  expect(collect).toThrow(/production/);
+  put(client + "robots.txt", "https://" + host + "/sitemap.xml");
+  put(api, 'import "./other";');
+  expect(collect).toThrow(/Unexpected API/);
+  remove(api);
+  symlinkSync(join(folder, index), join(folder, api));
+  expect(collect).toThrow(/regular file/);
+  put("nginx-routing/production.json", '{"services":{}}');
+  expect(collect).toThrow(/inventory/);
+});
+
+test("Mingde preserves map data, both entry points and all Sculta drawings", () => {
+  const { folder, collect, put } = fixture();
+  put(client + "map-data.json", '{"coordinates":{},"projected":{"ways":{}}}');
+  expect(collect).toThrow("Map data mismatch");
+  put(client + "map-data.json", '{"coordinates":{},"projected":{},"district":{}}');
+  const drawing = service + "/source-code/frontend-web-ux/src/assets/ortho-gate.webp";
+  put(drawing, "altered");
+  expect(collect).toThrow("Resource mismatch: ortho-gate.webp");
+  put(drawing, "ortho-gate.webp");
+  unlinkSync(join(folder, client + "white.html"));
+  expect(collect).toThrow("Missing client file: white.html");
+});
+
+test("Mingde follows only CSS referenced by active Vite preload calls", () => {
+  const { collect, packed, put } = fixture();
+  const sheet = "assets/game-12345678.css";
+  const lazy =
+    'const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/atlas-12345678.js","' +
+    sheet +
+    '"])))=>i.map(i=>d[i]);import("./atlas-12345678.js");';
+  packed(index, lazy + "__vite__mapDeps([0,1])");
+  expect(collect).toThrow(/Missing preload file/);
+  packed(client + sheet, "body{color:green}");
+  expect(collect().has("release/dist/client/" + sheet)).toBe(true);
+  packed(index, lazy + "__vite__mapDeps([0])");
+  expect(collect).toThrow(/Unreferenced client module/);
+  packed(index, lazy + "__vite__mapDeps([1])");
+  put(service + "/data/survey/district.json", '{"ways":[]}');
+  expect(collect).toThrow(/Map data mismatch/);
+});

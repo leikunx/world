@@ -1,0 +1,87 @@
+#inscriptions {
+  width: min(548px, calc(100% - 24px));
+  max-height: calc(100dvh - 28px);
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 18px;
+  padding: 0 clamp(18px, 5vw, 32px) 21px;
+  color: var(--green);
+  background: var(--paper);
+  box-shadow: 0 20px 80px #151c2496;
+}
+#inscriptions::backdrop {
+  background: #1e1b19a1;
+  backdrop-filter: blur(5px);
+}
+#inscriptions header {
+  display: flex;
+  position: sticky;
+  top: 0;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--paper);
+  padding: 16px 0 12px;
+}
+#inscriptions h2 {
+  margin: 0;
+  font: bold 26px/1.4 var(--song);
+  letter-spacing: 0.07em;
+}
+#inscriptions header button {
+  width: 42px;
+  padding: 0;
+  background: #edece2;
+}
+#inscriptions [role="group"] {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid #b9916859;
+}
+#inscriptions [role="group"] button {
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+  padding: 0 15px;
+  font-size: 16px;
+}
+#inscriptions button[aria-pressed="true"] {
+  color: var(--red);
+  border-color: currentColor;
+}
+#inscriptions article {
+  user-select: text;
+  -webkit-user-select: text;
+  line-height: 1.8;
+  font-size: 16px;
+}
+#inscriptions h3 {
+  font-size: 16px;
+  margin: 19px 0 9px;
+  color: var(--red);
+}
+#inscriptions p {
+  margin: 12px 0;
+}
+#inscriptions h3 + p {
+  font: 600 clamp(18px, 3vw, 22px) / 1.9 var(--song);
+  color: #45281d;
+  margin-top: 0;
+  text-wrap: pretty;
+}
+#inscriptions footer {
+  font-size: 13px;
+  color: #70695e;
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding-top: 13px;
+}
+@media (max-height: 460px) {
+  #inscriptions header {
+    padding: 6px 0 4px;
+  }
+  #inscriptions h2 {
+    font-size: 21px;
+  }
+  #inscriptions h3 {
+    margin: 10px 0 5px;
+  }
+}

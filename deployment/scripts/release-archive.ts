@@ -97,6 +97,7 @@ const releaseNames = [
   "world-xmu",
   "world-xmu-zhangzhou",
   "world-xmu-malaysia",
+  "world-changsha-mingde",
   "world-suzhou",
   "world-changsha",
 ] as const;

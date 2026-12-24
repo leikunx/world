@@ -1,0 +1,828 @@
+/* The model fills the viewport. The four groups share their footprint with
+   neither the camera gestures nor the searchable landmark labels. */
+#atlas.sky {
+  --navy: #132f3fee;
+  --navy-lite: #234b61ee;
+  --mist: #e0f3f8;
+  --gold: #ffda77;
+  --margin: clamp(14px, 2.1vw, 30px);
+  --edge: max(var(--margin), env(safe-area-inset-top));
+  --foot: max(var(--margin), env(safe-area-inset-bottom));
+  --knob: 46px;
+  --pad: clamp(108px, 10vw, 138px);
+  --gap: 8px;
+  --halo: 0 2px 9px #0c273322, inset 0 0 0 1px #ffffff42;
+  grid-template-rows: minmax(0, 1fr);
+  position: relative;
+}
+#atlas.sky #stage {
+  grid-area: 1 / 1;
+}
+#atlas.sky footer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  min-height: 0;
+  border: 0;
+  padding: 0 max(var(--margin), env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom))
+    max(var(--margin), env(safe-area-inset-left));
+  font: 500 10px/1.3 system-ui;
+  pointer-events: none;
+  color: #193839;
+  text-shadow: 0 1px #fff;
+}
+#atlas.sky footer div {
+  pointer-events: auto;
+  background: #f8fbf4db;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+#atlas.sky footer a {
+  text-decoration: none;
+}
+#atlas.sky footer :is(.mouse, .touch) {
+  display: none;
+}
+#atlas.sky #scale {
+  margin: 0 0 2px;
+  text-align: center;
+  line-height: 14px;
+  background: #fff9;
+}
+#atlas.sky :is(#sky-location, #sky-tools, #sky-views, #sky-modes, #sky-pad, #sky-hint) {
+  position: absolute;
+}
+#atlas.sky :is(#sky-tools, #rail, .sky-links, .sky-search, .views, #sky-modes, #zoom) {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+#atlas.sky
+  :is(#sky-tools, #rail, #zoom, .sky-links, .sky-search, .views, #sky-modes)
+  :is(button, a),
+#atlas.sky #sky-lists select {
+  min-height: var(--knob);
+  height: var(--knob);
+  border: 0;
+  border-radius: 999px;
+  font: 650 14px/1 system-ui;
+  padding: 0 15px;
+  color: white;
+  background: var(--navy);
+  box-shadow: var(--halo);
+  text-decoration: none;
+  white-space: nowrap;
+}
+#atlas.sky #sky-location {
+  left: var(--left);
+  top: var(--edge);
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+#atlas.sky #north {
+  padding: 0;
+  min-height: 0;
+  width: clamp(94px, 9.4vw, 128px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: 0 2px 12px #1434384d;
+  background: #f7f3dc;
+  border: 3px solid #fffbee;
+  overflow: hidden;
+}
+#atlas.sky #north canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+#atlas.sky .sky-title {
+  display: grid;
+  gap: 7px;
+  justify-items: start;
+  padding-top: 2px;
+}
+#atlas.sky h1 {
+  color: #183b44;
+  text-shadow:
+    0 1px 2px #fff,
+    0 0 6px #fff,
+    0 0 10px #fff;
+  font: 800 clamp(17px, 1.7vw, 24px) / 1.25 system-ui;
+  letter-spacing: 0.04em;
+}
+#atlas.sky #summary {
+  position: static;
+  display: flex;
+  line-height: 1.4;
+  padding: 0;
+  max-width: none;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+#atlas.sky #count {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 8px;
+  white-space: nowrap;
+  border-radius: 7px;
+  background: #fffc;
+  color: #345655;
+}
+#atlas.sky #tip {
+  display: none;
+}
+#atlas.sky #sky-location .sky-search button {
+  font-size: 12px;
+  padding: 0 12px;
+  min-height: 36px;
+  height: 36px;
+}
+#atlas.sky #sky-tools {
+  right: var(--right);
+  top: var(--edge);
+}
+#atlas.sky #sky-tools button,
+#atlas.sky #zoom button,
+#atlas.sky #rail button {
+  width: var(--knob);
+  padding: 0;
+  flex: none;
+  gap: 2px;
+}
+#atlas.sky #rail {
+  right: var(--right);
+  top: calc(var(--edge) + var(--knob) + var(--gap));
+  flex-direction: row;
+}
+#atlas.sky #rail button {
+  font-size: 10px;
+  color: #204555;
+  background: #f8fcfded;
+}
+#atlas.sky #rail button[aria-pressed="true"] {
+  background: var(--navy-lite);
+  color: var(--mist);
+}
+#atlas.sky #rail svg {
+  width: 16px;
+  height: 16px;
+}
+#atlas.sky #sky-modes {
+  top: var(--edge);
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 40px;
+  gap: 0;
+  background: var(--navy);
+  padding: 4px;
+  box-shadow: var(--halo);
+}
+#atlas.sky #sky-modes button {
+  min-height: calc(var(--knob) - 6px);
+  height: calc(var(--knob) - 6px);
+  background: transparent;
+  box-shadow: none;
+}
+#atlas.sky #sky-modes [aria-pressed="true"],
+#atlas.sky #sky-views .views button[aria-pressed="true"] {
+  background: var(--mist);
+  color: #16394a;
+}
+#atlas.sky #sky-views {
+  right: var(--right);
+  bottom: calc(var(--foot) + 20px);
+  display: grid;
+  gap: var(--gap);
+  justify-items: end;
+}
+#atlas.sky #sky-views .sky-links a {
+  background: var(--gold);
+  color: #183744;
+}
+#atlas.sky #sky-views .sky-links svg {
+  width: 17px;
+}
+#atlas.sky #sky-views .views {
+  display: grid;
+  width: auto;
+  grid-template-columns: repeat(2, 1fr);
+}
+#atlas.sky #sky-views .views button {
+  padding: 0 11px;
+}
+#atlas.sky #sky-lists {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 4;
+  display: grid;
+  gap: 6px;
+  background: #fcfcf8;
+  border: 1px solid #cfd9d8;
+  padding: 8px;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px #132f3f26;
+}
+#atlas.sky #sky-lists select {
+  color: #183744;
+  background: #e5efed;
+  border-radius: 10px;
+  min-width: 170px;
+  text-overflow: ellipsis;
+}
+#atlas.sky #zoom {
+  right: var(--right);
+  bottom: calc(var(--foot) + 20px + 3 * (var(--knob) + var(--gap)));
+  width: auto;
+  flex-direction: column;
+}
+#atlas.sky #zoom button {
+  font: 400 26px/1 system-ui;
+}
+#atlas.sky #zoom:after {
+  display: none;
+}
+#atlas.sky #sky-pad {
+  width: var(--pad);
+  height: var(--pad);
+  border-radius: 50%;
+  left: var(--left);
+  bottom: calc(var(--foot) + 20px);
+  background: #14314375;
+  border: 2px solid #ffffffaa;
+  box-shadow:
+    0 2px 10px #18374436,
+    inset 0 0 0 1px #1c41472a;
+  touch-action: none;
+  cursor: grab;
+}
+#atlas.sky #sky-pad:active {
+  cursor: grabbing;
+}
+#atlas.sky #sky-pad button {
+  position: absolute;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  width: 29.5%;
+  height: 29.5%;
+  padding: 0;
+  border-radius: 50%;
+  color: white;
+  touch-action: none;
+  cursor: inherit;
+}
+#atlas.sky #sky-pad #pad-center {
+  left: 28%;
+  top: 28%;
+  width: 44%;
+  height: 44%;
+  background: #fffcf5;
+  box-shadow: 0 2px 7px #172e3980;
+  z-index: 1;
+}
+#atlas.sky #sky-pad #pad-center i {
+  border: 2px solid #b1c2bf;
+  width: 28%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+#atlas.sky #sky-pad svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.2;
+}
+#atlas.sky #pad-up {
+  left: 35%;
+  top: -2%;
+  transform: rotate(-90deg);
+}
+#atlas.sky #pad-down {
+  left: 35%;
+  bottom: -2%;
+  transform: rotate(90deg);
+}
+#atlas.sky #pad-left {
+  top: 35%;
+  left: -2%;
+  transform: rotate(180deg);
+}
+#atlas.sky #pad-right {
+  top: 35%;
+  right: -2%;
+}
+#atlas.sky #sky-hint {
+  left: calc(var(--left) + var(--pad) + 14px);
+  bottom: calc(var(--foot) + 20px);
+  color: #fff;
+  font: 600 12px/1.5 system-ui;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--navy);
+  pointer-events: none;
+}
+#atlas.sky #sky-hint kbd {
+  border: 1px solid #ffffff35;
+  background: #ffffff1e;
+  padding: 2px 5px;
+  border-radius: 5px;
+  font: inherit;
+}
+#atlas.sky #detail {
+  bottom: calc(var(--foot) + 20px);
+  max-height: calc(100% - 185px);
+  border-radius: 20px;
+}
+#atlas.sky.focused :is(#sky-hint, #sky-pad) {
+  display: none;
+}
+#atlas.sky #status {
+  bottom: calc(var(--foot) + 75px);
+  max-width: min(90%, 420px);
+  font-size: 13px;
+}
+#atlas.sky.clean #stage > :not(#world, #show) {
+  display: none !important;
+}
+#atlas.sky.clean #show {
+  bottom: calc(var(--foot) + 20px);
+}
+@media (hover: hover) {
+  #atlas.sky
+    :is(#sky-tools, #sky-modes, #zoom, #sky-views, .sky-search, #rail)
+    :is(button, a):hover {
+    box-shadow:
+      0 3px 10px #132f3f44,
+      inset 0 0 0 2px #efc26e;
+    filter: brightness(1.14);
+  }
+}
+@media (pointer: coarse), (max-width: 970px), (max-height: 590px) {
+  #atlas.sky #sky-hint {
+    display: none;
+  }
+}
+@media (max-width: 970px), (max-height: 680px) {
+  #atlas.sky {
+    --knob: 41px;
+    --margin: 15px;
+    --gap: 6px;
+    --pad: 110px;
+  }
+  #atlas.sky #north {
+    width: 84px;
+  }
+  #atlas.sky #sky-location {
+    gap: 9px;
+  }
+  #atlas.sky #sky-location .sky-search button {
+    font-size: 12px;
+    padding-inline: 9px;
+    gap: 4px;
+  }
+  #atlas.sky :is(.views, .sky-links, #sky-modes) :is(button, a) {
+    font-size: 13px;
+    padding-inline: 11px;
+  }
+  #atlas.sky #count {
+    font-size: 11px;
+  }
+}
+@media (max-width: 805px) and (min-height: 541px) {
+  #atlas.sky #sky-modes {
+    left: var(--left);
+    top: calc(var(--edge) + 103px);
+    transform: none;
+  }
+}
+@media (max-width: 700px) and (min-height: 541px) {
+  #atlas.sky {
+    --knob: 39px;
+    --margin: 12px;
+    --gap: 6px;
+    --pad: 106px;
+  }
+  #atlas.sky #north {
+    width: 68px;
+    border-width: 2px;
+  }
+  #atlas.sky #sky-location {
+    gap: 7px;
+  }
+  #atlas.sky h1 {
+    font-size: 16px;
+    letter-spacing: 0;
+  }
+  #atlas.sky .sky-title {
+    gap: 5px;
+  }
+  #atlas.sky #count {
+    font-size: 10px;
+    padding: 2px 5px;
+  }
+  #atlas.sky #sky-location .sky-search {
+    position: absolute;
+    left: 0;
+    top: 74px;
+  }
+  #atlas.sky #sky-tools,
+  #atlas.sky #rail {
+    gap: 4px;
+  }
+  #atlas.sky #rail {
+    top: calc(var(--edge) + 44px);
+  }
+  #atlas.sky #sky-modes {
+    top: calc(var(--edge) + 116px);
+  }
+  #atlas.sky #sky-location .sky-search button {
+    min-height: 37px;
+    height: 37px;
+    padding-inline: 9px;
+  }
+  #atlas.sky #sky-location .sky-search svg {
+    width: 15px;
+  }
+  #atlas.sky #sky-views :is(button, a) {
+    font-size: 12px;
+    gap: 4px;
+    padding-inline: 10px;
+  }
+  #atlas.sky #sky-views .views svg {
+    display: block;
+    width: 15px;
+  }
+  #atlas.sky #zoom {
+    bottom: calc(var(--foot) + 164px);
+  }
+  #atlas.sky.focused #sky-views {
+    display: none;
+  }
+  #atlas.sky.focused #zoom {
+    right: var(--right);
+    left: auto;
+    bottom: calc(var(--cardHeight, 220px) + var(--foot) + 30px);
+  }
+  #atlas.sky.focused #detail {
+    width: calc(100% - var(--left) - var(--right));
+    max-height: 41%;
+    padding: 11px 13px;
+    gap: 7px;
+  }
+  #atlas.sky.focused #sky-location .sky-search {
+    display: none;
+  }
+  #atlas.sky.focused #sky-modes {
+    top: calc(var(--edge) + 76px);
+  }
+  #atlas.sky #status {
+    bottom: auto;
+    top: 35%;
+  }
+  #atlas.sky #sky-lists {
+    bottom: calc(100% + 7px);
+    right: 49px;
+  }
+}
+@media (max-width: 400px) and (min-height: 541px) {
+  #atlas.sky {
+    --margin: 10px;
+    --knob: 37px;
+    --gap: 5px;
+    --pad: 100px;
+  }
+  #atlas.sky #north {
+    width: 61px;
+  }
+  #atlas.sky #sky-tools,
+  #atlas.sky #rail {
+    gap: 3px;
+  }
+  #atlas.sky h1 {
+    font-size: 15px;
+  }
+  #atlas.sky #count {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  #atlas.sky #sky-location .sky-search {
+    top: 68px;
+  }
+  #atlas.sky #sky-modes {
+    top: calc(var(--edge) + 110px);
+  }
+  #atlas.sky.focused #sky-modes {
+    top: calc(var(--edge) + 68px);
+  }
+  #atlas.sky #rail {
+    top: calc(var(--edge) + 40px);
+  }
+  #atlas.sky #sky-views .views button {
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 365px) and (min-height: 541px) {
+  #atlas.sky {
+    --knob: 35px;
+    --margin: 8px;
+    --gap: 4px;
+    --pad: 90px;
+  }
+  #atlas.sky #north {
+    width: 53px;
+  }
+  #atlas.sky h1 {
+    font-size: 13px;
+  }
+  #atlas.sky #sky-location {
+    gap: 5px;
+  }
+  #atlas.sky #count {
+    font-size: 9px;
+    padding: 2px 3px;
+  }
+  #atlas.sky #sky-tools,
+  #atlas.sky #rail {
+    gap: 2px;
+  }
+  #atlas.sky #sky-location .sky-search button {
+    min-height: 33px;
+    height: 33px;
+    font-size: 11px;
+    padding: 0 7px;
+  }
+  #atlas.sky #sky-location .sky-search {
+    top: 59px;
+  }
+  #atlas.sky #sky-modes {
+    top: calc(var(--edge) + 97px);
+  }
+  #atlas.sky.focused #sky-modes {
+    top: calc(var(--edge) + 61px);
+  }
+  #atlas.sky :is(.views, .sky-links, #sky-modes) :is(button, a) {
+    font-size: 12px;
+    padding-inline: 9px;
+  }
+  #atlas.sky #sky-views .views svg {
+    display: none;
+  }
+  #atlas.sky #sky-views :is(button, a) {
+    padding-inline: 9px;
+  }
+}
+@media (max-height: 540px) {
+  #atlas.sky {
+    --margin: 10px;
+    --knob: 36px;
+    --gap: 5px;
+    --pad: 92px;
+  }
+  #atlas.sky #north {
+    width: 64px;
+    border: 2px solid #fff;
+  }
+  #atlas.sky h1 {
+    font-size: 14px;
+  }
+  #atlas.sky .sky-title {
+    gap: 4px;
+  }
+  #atlas.sky #count {
+    font-size: 10px;
+    padding: 1px 5px;
+  }
+  #atlas.sky #sky-location .sky-search {
+    position: absolute;
+    top: 68px;
+    left: 0;
+  }
+  #atlas.sky #sky-location .sky-search button {
+    font-size: 11px;
+    min-height: 32px;
+    height: 32px;
+    padding: 0 8px;
+  }
+  #atlas.sky :is(.views, .sky-links, #sky-modes) :is(button, a) {
+    font-size: 12px;
+    padding-inline: 10px;
+    gap: 4px;
+  }
+  #atlas.sky #sky-pad,
+  #atlas.sky #sky-views,
+  #atlas.sky #detail {
+    bottom: calc(var(--foot) + 17px);
+  }
+  #atlas.sky #rail {
+    top: calc(var(--edge) + var(--knob) + var(--gap));
+    flex-direction: row;
+  }
+  #atlas.sky #zoom {
+    flex-direction: row;
+    bottom: calc(var(--foot) + 17px);
+    right: calc(var(--right) + 200px);
+  }
+  #atlas.sky.focused #sky-location {
+    display: none;
+  }
+  #atlas.sky.focused #detail {
+    max-height: calc(100% - var(--edge) - var(--foot) - 18px);
+  }
+  #atlas.sky.focused #sky-modes {
+    left: calc(var(--left) + min(38%, 275px) + 9px);
+    transform: none;
+  }
+  #atlas.sky.focused #zoom {
+    right: var(--right);
+    bottom: calc(var(--foot) + 17px + 3 * (var(--knob) + var(--gap)));
+  }
+  #atlas.sky #sky-lists {
+    bottom: 0;
+    right: calc(100% + 5px);
+  }
+}
+@media (max-height: 540px) and (max-width: 665px) {
+  #atlas.sky {
+    --margin: 8px;
+    --gap: 4px;
+    --knob: 34px;
+    --pad: 84px;
+  }
+  #atlas.sky #north {
+    width: 53px;
+  }
+  #atlas.sky h1 {
+    font-size: 13px;
+  }
+  #atlas.sky #sky-location {
+    gap: 5px;
+  }
+  #atlas.sky #sky-location .sky-search {
+    top: 57px;
+  }
+  #atlas.sky #sky-modes button {
+    padding: 0 7px;
+  }
+  #atlas.sky #rail button span {
+    display: none;
+  }
+  #atlas.sky #sky-views :is(button, a) {
+    font-size: 11px;
+    padding-inline: 9px;
+  }
+  #atlas.sky #zoom {
+    right: calc(var(--right) + 178px);
+  }
+  #atlas.sky.focused #sky-views {
+    display: none;
+  }
+  #atlas.sky.focused #zoom {
+    bottom: calc(var(--foot) + 19px);
+  }
+  #atlas.sky.focused #sky-modes {
+    top: auto;
+    left: auto;
+    right: calc(var(--right) + 84px);
+    bottom: calc(var(--foot) + 17px);
+  }
+}
+@media (max-height: 540px) and (max-width: 545px) {
+  #atlas.sky #sky-modes {
+    top: calc(var(--edge) + 96px);
+    transform: none;
+    left: var(--left);
+  }
+  #atlas.sky.focused #sky-modes {
+    top: var(--edge);
+    right: auto;
+    bottom: auto;
+    left: var(--left);
+  }
+  #atlas.sky.focused #detail {
+    width: min(calc(100% - var(--left) - var(--right) - 86px), 275px);
+    max-height: calc(100% - var(--edge) - var(--foot) - 98px);
+  }
+  #atlas.sky #count {
+    display: none;
+  }
+  #atlas.sky #sky-lists {
+    right: 0;
+    bottom: calc(100% + 4px);
+  }
+  #atlas.sky #zoom {
+    bottom: calc(var(--foot) + 136px);
+    right: var(--right);
+  }
+}
+
+#atlas.sky #sky-location #summary {
+  max-width: none;
+}
+#atlas.sky #sky-views .sky-links #return {
+  background: var(--gold);
+  color: #142f3c;
+}
+#atlas.sky #sky-views .views [aria-pressed="true"] {
+  background: var(--mist);
+  color: #16394a;
+}
+@media (max-width: 400px) and (min-height: 541px) {
+  #atlas.sky #sky-location .sky-search button {
+    font-size: 12px;
+    padding-inline: 9px;
+  }
+  #atlas.sky #sky-location #gateBrowse svg {
+    display: none;
+  }
+  #atlas.sky #count {
+    letter-spacing: -0.03em;
+    padding: 2px 4px;
+  }
+}
+@media (max-width: 365px) and (min-height: 541px) {
+  #atlas.sky #sky-location .sky-search button {
+    font-size: 11px;
+    padding-inline: 8px;
+  }
+  #atlas.sky #sky-location .sky-search svg {
+    width: 13px;
+  }
+  #atlas.sky #count {
+    font-size: 9px;
+    padding: 1px 2px;
+    letter-spacing: -0.065em;
+    word-spacing: -2px;
+  }
+  #atlas.sky #sky-location {
+    gap: 4px;
+  }
+  #atlas.sky h1 {
+    letter-spacing: -0.035em;
+  }
+  #atlas.sky #sky-modes button {
+    padding-inline: 8px;
+  }
+}
+@media (max-height: 540px) {
+  #atlas.sky #sky-views .views button {
+    padding-inline: 8px;
+  }
+  #atlas.sky #sky-views .sky-links :is(a, button) {
+    padding-inline: 10px;
+  }
+}
+@media (max-height: 540px) and (max-width: 665px) and (min-width: 546px) {
+  #atlas.sky:not(.focused) #zoom {
+    right: var(--right);
+    bottom: calc(var(--foot) + 135px);
+  }
+}
+@media (max-width: 330px) and (min-height: 541px) {
+  #atlas.sky #sky-location #count {
+    font-size: 8.5px;
+    word-spacing: -1.5px;
+  }
+}
+
+/* Pin the entrance and street from the sides, clear of the crossing. */
+#atlas.sky #markers button.approach[data-mark="gate"] {
+  background: #943e2c;
+  border-color: #fff1d9;
+}
+#atlas.sky #markers button.approach::before,
+#atlas.sky #markers button.approach::after {
+  left: 100%;
+  top: 50%;
+  margin: -1px 0 0;
+}
+#atlas.sky #markers button.approach::before {
+  width: 20px;
+  height: 2px;
+  box-shadow: 0 1px 3px #23363280;
+}
+#atlas.sky #markers button.approach::after {
+  margin: -4px 0 0 15px;
+}
+#atlas.sky #markers button.approach.street::before {
+  left: -20px;
+}
+#atlas.sky #markers button.approach.street::after {
+  left: -24px;
+  margin-left: 0;
+  background: #3e6077;
+}
+#atlas.sky #sky-lists #pointHere {
+  min-height: 39px;
+  color: #193744;
+  background: var(--gold);
+}

@@ -386,6 +386,7 @@ export async function withReleaseBuild<T>(
       WORLD_XMU_ZHANGZHOU_DATA_DIRECTORY: join(scratch, "zhangzhou-data"),
       WORLD_XMU_XIANGAN_DATA_DIRECTORY: join(scratch, "xiangan-data"),
       WORLD_XMU_MALAYSIA_DATA_DIRECTORY: join(scratch, "malaysia-data"),
+      WORLD_CHANGSHA_MINGDE_DATA_DIRECTORY: join(scratch, "mingde-data"),
       WORLD_SUZHOU_DATA_DIRECTORY: join(scratch, "suzhou-data"),
       WORLD_SUZHOU_NJU_DATA_DIRECTORY: join(scratch, "nju-data"),
       WORLD_CHANGSHA_DATA_DIRECTORY: join(scratch, "changsha-data"),

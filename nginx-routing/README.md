@@ -1,5 +1,9 @@
 # World releases
 
+## Changsha Mingde
+
+Follow the [Mingde release and recovery guide](../deployment/docs/mingde.md) for `world-changsha-mingde.leikunx.com`. The [Nginx site](nginx/sites-available/world-changsha-mingde.leikunx.com) serves the walk, `/sky-view` with whitebox as the default, `/sky-view?mode=sandbox` and legacy campus links. The [alternate whitebox](https://world-changsha-mingde.leikunx.com/sky_view) and [alternate sandbox](https://world-changsha-mingde.leikunx.com/sky_view?mode=sandsandbox) use the same entry. Only `/api/` reaches the [unit](systemd/world-changsha-mingde.service) on port 3028.
+
 ## Suzhou and Changsha
 
 The [city release guide](../deployment/docs/cities.md) covers [Suzhou](https://world-suzhou.leikunx.com/) and [Changsha](https://world-changsha.leikunx.com/), their independent Nginx sites, private transfers, verification and rollback.

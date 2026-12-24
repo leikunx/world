@@ -1,0 +1,376 @@
+import { aroundField } from "../field-plan";
+import * as T from "three";
+import { seeded, type Footprint, type Point } from "../site";
+import { paint } from "../materials";
+import { exterior } from "./facade";
+import { addMarket } from "./market";
+import { addNeighbourhoodSigns } from "./signs";
+import { lots, blocks, plants, spans, left, top, right, bottom, streetMap } from "./plan";
+
+// Planar cutouts use the measured rings. Repeated solid pieces (kerbs,
+// parapets, setbacks, planting, bridge decks) reuse the active Sculta kit.
+export function streets(
+  slab: T.BufferGeometry,
+  white: boolean,
+  low: boolean,
+  walk = false,
+  sprout?: T.BufferGeometry,
+  plaza?: T.Material,
+) {
+  const root = new T.Group(),
+    vegetation = new T.Group();
+  root.name = "明德周边 · 城市街区";
+  root.add(vegetation);
+  const random = seeded(584);
+  const tone = (warm: number, chalk: number) => (white ? chalk : warm);
+  const finish = new T.MeshLambertMaterial();
+  const transform = new T.Object3D();
+  type Batch = {
+    geometry: T.BufferGeometry;
+    material: T.Material;
+    parent: T.Group;
+    colors: T.Color[];
+    matrices: T.Matrix4[];
+    shade: boolean;
+  };
+  const parts = new Map<string, Batch>();
+  const unit = slab.clone();
+  unit.center();
+  unit.computeBoundingBox();
+  const size = unit.boundingBox!.getSize(new T.Vector3());
+  unit.scale(1 / size.x, 1 / size.y, 1 / size.z);
+  addMarket(root, unit, white, walk, low, sprout);
+  const leaf = new T.IcosahedronGeometry(0.51, 0);
+  function box(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    a: number,
+    tint: number,
+    geo = unit,
+    group = root,
+    shade = false,
+    material: T.Material = finish,
+  ) {
+    const key = geo.uuid + group.id + Number(shade) + ":" + material.id;
+    let batch = parts.get(key);
+    if (!batch) {
+      batch = { geometry: geo, material, parent: group, colors: [], matrices: [], shade };
+      parts.set(key, batch);
+    }
+    transform.position.set(x, y + h * 0.5, z);
+    transform.rotation.set(0, a, 0);
+    transform.scale.set(w, h, d);
+    transform.updateMatrix();
+    batch.colors.push(new T.Color(tint));
+    batch.matrices.push(transform.matrix.clone());
+  }
+  const planar = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
+  const facades = white ? [planar] : [exterior(7), exterior(15), exterior(24)];
+  for (const m of facades) {
+    m.vertexColors = true;
+    m.side = T.DoubleSide;
+    if (m.map) {
+      m.map.wrapS = m.map.wrapT = T.RepeatWrapping;
+    }
+  }
+  type Faces = { pos: number[]; colors: number[]; uv: number[] };
+  const surfaces = new Map<T.Material, Faces>();
+  function face(material: T.Material, points: number[][], color: number, uv?: number[]) {
+    if (!surfaces.has(material)) surfaces.set(material, { pos: [], colors: [], uv: [] });
+    const f = surfaces.get(material)!,
+      c = new T.Color(color);
+    for (const i of points.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]) {
+      f.pos.push(...points[i]!);
+      f.colors.push(c.r, c.g, c.b);
+      f.uv.push(uv?.[i * 2] ?? 0, uv?.[i * 2 + 1] ?? 0);
+    }
+  }
+  function cap(p: Footprint, y: number, color: number) {
+    const points = p.map(([x, z]) => new T.Vector2(x, z));
+    for (const ids of T.ShapeUtils.triangulateShape(points, [])) {
+      face(
+        planar,
+        ids.map((i) => [p[i]![0], y, p[i]![1]]),
+        color,
+      );
+    }
+  }
+  const width = right - left,
+    depth = bottom - top;
+  aroundField(left, top, right, bottom, (x, z, w, d) =>
+    box(x, -6, z, w, 5.94, d, 0, tone(0xa7b68a, 0xd1dace)),
+  );
+  box(
+    (left + right) / 2,
+    -7,
+    (top + bottom) / 2,
+    width + 3,
+    1.3,
+    depth + 3,
+    0,
+    tone(0x9a8b76, 0xf0eae1),
+  );
+  // Layer the surveyed green and water areas after their surrounding parcels.
+  for (const type of [false, true])
+    for (const lot of lots) {
+      const park = lot.kind === "park",
+        water = lot.kind === "water";
+      if (lot.kind === "building" || type !== (park || water)) continue;
+      cap(
+        lot.p,
+        water ? -0.015 : park ? -0.028 : -0.046,
+        water
+          ? 0x74a7b2
+          : park
+            ? tone(0x839e63, 0xafc4b7)
+            : lot.kind === "residential"
+              ? tone(0xc0bba8, 0xe0dfd4)
+              : tone(0xd1c4ad, 0xe4e3de),
+      );
+    }
+  // Contact shadows for the outer districts are independent of the close-up
+  // 3D shadow camera and never consume the resolution of the school.
+  const shade = new T.MeshBasicMaterial({
+    color: 0x465452,
+    transparent: true,
+    opacity: white ? 0.12 : 0.17,
+    depthWrite: false,
+    side: T.DoubleSide,
+  });
+  const roofs = [0xbca896, 0xa1abae, 0xb39d8b, 0xb3b4a9, 0x939eaa];
+  const palettes = [0xf4e7d7, 0xf0eee8, 0xd4d9df, 0xf3dfcf, 0xe8ddc6];
+  for (const b of blocks) {
+    const { ring, h, x, z, w, d, angle } = b;
+    const tint = tone(palettes[Math.floor(random() * palettes.length)]!, 0xedece6);
+    const roof = tone(roofs[Math.floor(random() * roofs.length)]!, 0xfffdf6);
+    const row = h > 57 ? 2 : h > 30 ? 1 : 0,
+      floors = [7, 15, 24][row]!;
+    const wall = facades[white ? 0 : row]!;
+    cap(ring, h, roof);
+    for (let i = 0; i < ring.length; i++) {
+      const [ax, az] = ring[i]!,
+        [bx, bz] = ring[(i + 1) % ring.length]!;
+      const len = Math.hypot(bx - ax, bz - az);
+      const u = Math.max(0.12, Math.round(len / 4.5) / 8),
+        v = Math.round(h / 3.1) / floors;
+      face(
+        wall,
+        [
+          [ax, -0.06, az],
+          [bx, -0.06, bz],
+          [bx, h, bz],
+          [ax, h, az],
+        ],
+        tint,
+        [0, 0, u, 0, u, v, 0, v],
+      );
+      const dx = (white ? 0.38 : -0.4) * h,
+        dz = -0.32 * h;
+      if ((bx - ax) * dz - (bz - az) * dx < 0)
+        face(
+          shade,
+          [
+            [ax, 0.007, az],
+            [bx, 0.007, bz],
+            [bx + dx, 0.007, bz + dz],
+            [ax + dx, 0.007, az + dz],
+          ],
+          0xffffff,
+        );
+      if (len > 4)
+        box(
+          (ax + bx) / 2,
+          h - 0.46,
+          (az + bz) / 2,
+          len + 0.22,
+          0.82,
+          0.56,
+          -Math.atan2(bz - az, bx - ax),
+          tone(0xe2d9cb, 0xf9f8f1),
+        );
+    }
+    if (w > 7 && d > 7 && !b.mapped) {
+      box(x, h, z, w * 0.46, 1.38, d * 0.56, angle, tone(0xc3beb5, 0xefede7));
+      box(x, h + 1.38, z, w * 0.49, 0.43, d * 0.6, angle, tone(0xe6dfcf, 0xf8f6ec));
+      box(x, h + 1.81, z, 3, 0.73, 4, angle, tone(0x838888, 0xe4e2db));
+      if (!white) {
+        for (const side of [-1, 1]) {
+          const k = d * 0.5 * side;
+          box(
+            x + Math.sin(angle) * k,
+            -0.06,
+            z + Math.cos(angle) * k,
+            2.9,
+            3.36,
+            0.33,
+            angle,
+            0x505557,
+          );
+          box(
+            x + Math.sin(angle) * k,
+            3.3,
+            z + Math.cos(angle) * k,
+            5.4,
+            0.37,
+            3.2,
+            angle,
+            0xe4ddd1,
+          );
+        }
+      }
+    }
+  }
+  for (const { x, z, length, angle, road, supports } of spans) {
+    if (length < 0.1) continue;
+    const { width: w, kind, raised } = road;
+    const y = raised ? 8.5 : 0.06;
+    const detail = walk || !low;
+    const rail = kind === "rail",
+      main = w >= 7;
+    function strip(
+      offset: number,
+      width: number,
+      start: number,
+      h: number,
+      color: number,
+      len = length + 0.5,
+      along = 0,
+      shadow = false,
+    ) {
+      const c = Math.cos(angle),
+        s = Math.sin(angle);
+      box(
+        x + s * offset + c * along,
+        start,
+        z + c * offset - s * along,
+        len,
+        h,
+        width,
+        angle,
+        color,
+        unit,
+        root,
+        shadow,
+      );
+    }
+    if (!raised) {
+      strip(
+        0,
+        w + (main ? 7 : 2),
+        -0.072,
+        0.105,
+        tone(rail ? 0x877f74 : 0xd4cfc2, 0xf5f4ef),
+        length + 2,
+      );
+    }
+    strip(
+      0,
+      w,
+      raised ? 7 : -0.07,
+      raised ? 1.5 : 0.13,
+      tone(rail ? 0x6d685e : main ? 0x868783 : 0xa19d91, 0xb9bdb8),
+      length + 1.8,
+      0,
+      !!raised,
+    );
+    if (raised) {
+      for (const side of [-1, 1])
+        strip((w / 2 - 0.1) * side, 0.42, y, 0.76, tone(0xd1c6b3, 0xe5e3dc));
+      for (const along of supports)
+        strip(0, 2.6, -0.08, 7.09, tone(0xb7b2a9, 0xcccac4), 2.1, along, true);
+    }
+    if (!detail || length < 6) continue;
+    if (rail) {
+      for (const k of [-0.74, 0.74]) strip(k, 0.22, y, 0.13, 0xbfb9ac);
+    } else if (main) {
+      for (const k of [-1, 1])
+        strip(k * (w * 0.5 - 0.43), 0.14, y + 0.013, 0.012, tone(0xe4dfce, 0xf5f4ee), length - 2);
+      if (walk && !white) {
+        for (let k = 4; k < length - 4; k += 9)
+          strip(0, 0.16, y + 0.009, 0.014, 0xf9f3da, 3.8, k - length / 2);
+      }
+    }
+  }
+  // Both entrance paths and the painted crossing join the measured streets.
+  // In walkthrough mode the east gate apron in grounds.ts reaches x=159.5.
+  // Meet it at the same level without overlapping it in high flight.
+  if (walk) box(165.25, -0.06, -34, 11.5, 0.162, 15, 0, 0xd1d3d1, unit, root, false, plaza);
+  else box(163, -0.06, -34, 16, 0.155, 15, 0, tone(0xe0d4bd, 0xf8f6ed));
+  box(-28, -0.06, 112, 8, 0.155, 10, -0.704, tone(0xe0d4bd, 0xf8f6ed));
+  for (let j = -11; j <= 11; j++) box(184 + j * 1.19, 0.087, -34, 0.62, 0.017, 5.7, 0, 0xf7f6ed);
+  for (const { x, z, h } of plants) {
+    box(x, -0.06, z, 0.35, h * 0.65, 0.35, 0, tone(0x715f4c, 0xb3aea4), unit, vegetation);
+    box(
+      x,
+      h * 0.33,
+      z,
+      h * 0.75,
+      h * 0.8,
+      h * 0.76,
+      random() * Math.PI,
+      tone([0x63844d, 0x577544, 0x829d54, 0x637f54][Math.floor(random() * 4)]!, 0xa9bead),
+      leaf,
+      vegetation,
+    );
+  }
+  for (const [mat, faces] of surfaces) {
+    const geometry = new T.BufferGeometry();
+    geometry.setAttribute("position", new T.Float32BufferAttribute(faces.pos, 3));
+    geometry.setAttribute("color", new T.Float32BufferAttribute(faces.colors, 3));
+    geometry.setAttribute("uv", new T.Float32BufferAttribute(faces.uv, 2));
+    geometry.computeVertexNormals();
+    const mesh = new T.Mesh(geometry, mat);
+    mesh.receiveShadow = mat !== shade;
+    mesh.castShadow = walk && mat !== shade && mat !== planar;
+    root.add(mesh);
+  }
+  for (const { geometry, material, parent, matrices, colors, shade } of parts.values()) {
+    const mesh = new T.InstancedMesh(geometry, material, matrices.length);
+    matrices.forEach((m, i) => {
+      mesh.setMatrixAt(i, m);
+      mesh.setColorAt(i, colors[i]!);
+    });
+    mesh.castShadow = shade;
+    mesh.receiveShadow = parent !== vegetation;
+    parent.add(mesh);
+  }
+  if (walk) {
+    addNeighbourhoodSigns(root, unit, low);
+    // Sign positions are interpretive, road names come from the map.
+    const seen = new Map<string, Point[]>();
+    for (const { road, x, z, length, angle } of spans) {
+      if (road.raised || !road.name || road.kind === "rail" || length < 62) continue;
+      const points = seen.get(road.name) ?? [];
+      if (points.some(([a, b]) => Math.hypot(a - x, b - z) < 360)) continue;
+      const map = paint(512, 128, (ctx, w, h) => {
+        ctx.fillStyle = "#266373";
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "#fdf8ee";
+        ctx.lineWidth = 5;
+        ctx.strokeRect(6, 6, w - 12, h - 12);
+        ctx.font = "600 72px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#fff";
+        ctx.fillText(road.name, w / 2, 88, 450);
+      });
+      const sign = new T.Mesh(new T.PlaneGeometry(4, 1), new T.MeshLambertMaterial({ map }));
+      const offset = road.width / 2 + 2;
+      sign.position.set(x + Math.sin(angle) * offset, 3.25, z + Math.cos(angle) * offset);
+      sign.rotation.y = angle + Math.PI;
+      root.add(sign);
+      const pole = new T.Mesh(unit, finish);
+      pole.scale.set(0.12, 3, 0.12);
+      pole.position.copy(sign.position);
+      pole.position.y = 1.44;
+      root.add(pole);
+      points.push([x, z]);
+      seen.set(road.name, points);
+    }
+  }
+  return { root, vegetation, streetMap };
+}
+export type Streets = ReturnType<typeof streets>;

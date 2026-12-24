@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <link rel="icon" href="/favicon.svg" />
+    <title>长沙市明德中学 · 白模鸟瞰</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        --left: max(clamp(16px, 3vw, 50px), env(safe-area-inset-left));
+        --right: max(clamp(16px, 3vw, 50px), env(safe-area-inset-right));
+        --top: max(5%, env(safe-area-inset-top));
+        --bottom: max(4%, env(safe-area-inset-bottom));
+        margin: 0;
+        color: #233835;
+        background: #efeee9;
+        font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+        overflow: hidden;
+      }
+      canvas {
+        position: fixed;
+        inset: 0;
+        touch-action: none;
+        cursor: grab;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+      header,
+      footer,
+      aside,
+      nav,
+      .tag,
+      #message,
+      #status {
+        position: fixed;
+        z-index: 2;
+      }
+      header,
+      footer {
+        left: var(--left);
+        text-shadow:
+          0 0 4px #fffef7,
+          0 0 9px #fffef7;
+      }
+      header {
+        top: var(--top);
+        pointer-events: none;
+      }
+      h1 {
+        font:
+          700 clamp(23px, 2.2vw, 38px) / 1.35 "Songti SC",
+          "STSong",
+          serif;
+        letter-spacing: 0.08em;
+        margin: 9px 0;
+      }
+      strong {
+        color: #945333;
+        font: 600 11px/1.3 system-ui;
+        letter-spacing: 0.17em;
+      }
+      p {
+        font-size: 12px;
+        letter-spacing: 0.13em;
+        margin: 4px 0;
+      }
+      aside {
+        top: var(--top);
+        right: var(--right);
+        width: 116px;
+        text-align: center;
+        pointer-events: none;
+        filter: drop-shadow(0 0 3px #fffef6);
+      }
+      aside svg {
+        display: block;
+        width: 58px;
+        height: 58px;
+        margin: 0 auto;
+      }
+      #scale {
+        display: block;
+        margin: 4px auto 0;
+        font: 500 11px/17px system-ui;
+        min-height: 18px;
+        white-space: nowrap;
+        border-bottom: 1px solid;
+        position: relative;
+      }
+      #scale::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 0;
+        height: 5px;
+        border-inline: 1px solid;
+      }
+      footer {
+        bottom: var(--bottom);
+        font-size: 11px;
+        line-height: 1.5;
+        color: #435552;
+      }
+      footer a {
+        text-underline-offset: 2px;
+      }
+      a {
+        color: inherit;
+      }
+      nav {
+        right: var(--right);
+        bottom: var(--bottom);
+        background: #fcfcfaef;
+        display: flex;
+        padding: 5px;
+        gap: 4px;
+        border-radius: 28px;
+        box-shadow: 0 3px 14px #26353118;
+        white-space: nowrap;
+      }
+      nav > * {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 40px;
+        gap: 6px;
+        font: 500 13px system-ui;
+        padding: 8px 15px;
+        color: inherit;
+        border: none;
+        background: none;
+        border-radius: 24px;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      button.on {
+        background: #244440;
+        color: white;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: wait;
+      }
+      nav a {
+        background: #945333;
+        color: #fff;
+        font-weight: 550;
+        text-decoration: none;
+      }
+      @media (hover: hover) {
+        button:enabled:not(.on):hover {
+          background: #e8ece6;
+        }
+        nav a:hover {
+          background: #743e26;
+        }
+      }
+      :focus-visible {
+        outline: 3px solid #dba955;
+        outline-offset: 2px;
+      }
+      .tag {
+        z-index: 1;
+        pointer-events: none;
+        background: #fffef8ec;
+        border: 1px solid #0001;
+        padding: 4px 9px;
+        white-space: nowrap;
+        border-radius: 4px;
+        font: 500 11px/15px system-ui;
+        transform: translate(-50%, -100%);
+        box-shadow: 0 2px 8px #0001;
+      }
+      .tag::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 100%;
+        width: 1px;
+        height: 9px;
+        background: #41574b;
+      }
+      #status,
+      #message:not(:empty) {
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: #fffef8f2;
+        border-radius: 16px;
+        padding: 10px 18px;
+        font-size: 14px;
+      }
+      @media (max-width: 760px), (max-height: 490px) {
+        body {
+          --top: max(20px, env(safe-area-inset-top));
+          --bottom: max(12px, env(safe-area-inset-bottom));
+        }
+        aside {
+          width: 72px;
+        }
+        aside svg {
+          width: 50px;
+          height: 50px;
+        }
+        #scale {
+          margin-top: 1px;
+          font-size: 10px;
+        }
+        nav {
+          right: 50%;
+          transform: translateX(50%);
+          bottom: calc(49px + var(--bottom));
+          gap: 1px;
+          padding: 4px;
+          width: max-content;
+        }
+        nav > * {
+          min-height: 42px;
+          padding: 8px clamp(6px, calc(8vw - 19px), 16px);
+        }
+        .tag {
+          font-size: 10px;
+          padding: 2px 4px;
+        }
+        #save svg {
+          display: none;
+        }
+      }
+      @media (max-width: 360px) {
+        nav > * {
+          font-size: 12px;
+          padding: 8px 6px;
+        }
+        p {
+          letter-spacing: 0.05em;
+          font-size: 11px;
+        }
+      }
+      @media (max-height: 490px) and (orientation: landscape) {
+        body {
+          --top: max(10px, env(safe-area-inset-top));
+        }
+        h1 {
+          font-size: 20px;
+          margin: 4px 0;
+        }
+        footer {
+          font-size: 10px;
+        }
+        nav {
+          right: var(--right);
+          bottom: var(--bottom);
+          transform: none;
+        }
+        nav > * {
+          min-height: 38px;
+          padding: 7px 10px;
+        }
+      }
+      @media (max-height: 490px) and (max-width: 670px) {
+        header strong,
+        p,
+        footer span,
+        footer br {
+          display: none;
+        }
+        footer a::before {
+          content: " · ";
+        }
+        nav {
+          bottom: calc(21px + var(--bottom));
+          right: 50%;
+          transform: translateX(50%);
+        }
+        h1 {
+          font-size: 18px;
+        }
+        nav > * {
+          padding: 7px 6px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>MINGDE &nbsp; / &nbsp; SCULTA &nbsp; 01</strong>
+      <h1>长沙市明德中学</h1>
+      <p>天心区 · 书香路　／　校园白模</p>
+    </header>
+    <aside id="legend" aria-label="方向与水平比例尺">
+      <svg viewBox="-30 -30 60 60" aria-label="指北针" role="img">
+        <g id="needle">
+          <path d="M0 -16 L5 2 L0 0 L-5 2 Z" fill="#945333" />
+          <path d="M0 16 L5 2 L0 0 L-5 2 Z" fill="#47615a" />
+        </g>
+        <text
+          id="north"
+          text-anchor="middle"
+          dominant-baseline="central"
+          fill="currentColor"
+          font-size="11"
+          font-weight="600"
+        >
+          北
+        </text>
+      </svg>
+      <span id="scale" title="水平比例尺"></span>
+    </aside>
+    <div id="status" role="status">正在加载校园模型…</div>
+    <div id="message" role="status"></div>
+    <nav aria-label="模型视角">
+      <button disabled id="home" title="重置鸟瞰视角（Home）" aria-keyshortcuts="Home 1">
+        鸟瞰
+      </button>
+      <button disabled id="top" title="正北朝上（2）" aria-keyshortcuts="2">正俯视</button>
+      <button disabled id="labels" title="切换地名标注（L）" aria-keyshortcuts="L">标注</button>
+      <button disabled id="save" title="保存当前视角的高清 PNG">
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.65"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4" />
+        </svg>
+        保存图片
+      </button>
+      <a href="/?place=gate">进入漫游 →</a>
+    </nav>
+    <footer>
+      <span>拖动旋转 · 滚轮或双指缩放 · </span>建筑高度为估算<br />
+      <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> ·
+      <a href="/map-data.json" download>ODbL 数据</a>
+    </footer>
+    <script type="module" src="./src/white.ts"></script>
+  </body>
+</html>

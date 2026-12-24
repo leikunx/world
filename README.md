@@ -77,6 +77,17 @@ bun run --cwd services/world-xmu-malaysia dev
 
 Open the [local walk](http://127.0.0.1:5302/) or [3D map](http://127.0.0.1:5302/sky-view). The API listens on port 3026. Each browser origin has its own save.
 
+### Changsha Mingde High School · 长沙市明德中学
+
+Explore the Shuxiang Road campus in the [Mingde service](services/world-changsha-mingde/not-code/README.md). [Enter the east gate](https://world-changsha-mingde.leikunx.com/), [open the campus sandbox](https://world-changsha-mingde.leikunx.com/sky-view?mode=sandbox) or [inspect the white model](https://world-changsha-mingde.leikunx.com/sky-view). The map opens over Shuxiang Road looking through the east gate and across the plaza toward Lecheng Hall. Select the gate to see students arrive. Both [alternate whitebox](https://world-changsha-mingde.leikunx.com/sky_view) and [sandbox](https://world-changsha-mingde.leikunx.com/sky_view?mode=sandsandbox) links work. Switch perspectives with V, [read a board on the fifth floor](https://world-changsha-mingde.leikunx.com/?place=classroom&floor=5) or [practice a shot](https://world-changsha-mingde.leikunx.com/?place=basketball) with J. Follow the [covered passage](https://world-changsha-mingde.leikunx.com/?place=passage) into the courtyard, [climb the stairs](https://world-changsha-mingde.leikunx.com/?place=stairs) or [enter a classroom](https://world-changsha-mingde.leikunx.com/?place=classroom&floor=2).
+
+```sh
+bun install --cwd services/world-changsha-mingde --frozen-lockfile
+bun run --cwd services/world-changsha-mingde dev
+```
+
+Open the [walk](http://127.0.0.1:5304/), [campus massing](http://127.0.0.1:5304/sky-view), [full sandbox](http://127.0.0.1:5304/sky-view?mode=sandbox), [neighbourhood](http://127.0.0.1:5304/sky-view?mode=sandbox&view=district), [Sculta massing model](http://127.0.0.1:5304/white.html) or [three-view drawings](http://127.0.0.1:5304/?sheet=clock&source=sculta). Run `bun run --cwd services/world-changsha-mingde models:zip` to rebuild the [editable campus and landmark models](services/world-changsha-mingde/not-code/sculta.md). The [release guide](deployment/docs/mingde.md) covers the dedicated site and API on port 3028.
+
 ### Suzhou and Changsha
 
 [Walk along Pingjiang Road](https://world-suzhou.leikunx.com/), [enter the Humble Administrator’s Garden](https://world-suzhou.leikunx.com/?place=garden) or [visit the Suzhou Museum forecourt](https://world-suzhou.leikunx.com/?place=museum). See the [Suzhou guide](services/world-suzhou/not-code/README.md), [map](https://world-suzhou.leikunx.com/map), [white model](https://world-suzhou.leikunx.com/sky-view) and [sandbox](https://world-suzhou.leikunx.com/sky-view?mode=sandbox).
@@ -126,6 +137,7 @@ Both development and preview start their own API process. Production Nginx serve
 | [services/world-xmu-malaysia](services/world-xmu-malaysia/not-code/README.md) | Malaysia campus walk, whitebox, sandbox and verification tools |
 | [services/world-suzhou](services/world-suzhou/not-code/README.md) | Six districts, Pingjiang Road and a drive from Yinshan Lake to the offices |
 | [services/world-changsha](services/world-changsha/not-code/README.md) | Xiangjiang waterfront, old streets and Orange Isle |
+| [services/world-changsha-mingde](services/world-changsha-mingde/not-code/README.md) | Changsha school walk, Sculta assemblies, drawings and campus map |
 | [services-libraries](services-libraries/) | Local `@libraries/*` packages shared across services |
 | [deployment/scripts](deployment/scripts/) | Build selection, service health, release tooling and their tests |
 | [deployment/docs](deployment/docs/azure-vm-dependencies.md) | Host requirements and initial setup |

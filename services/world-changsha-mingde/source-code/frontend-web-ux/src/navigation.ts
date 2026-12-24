@@ -1,0 +1,580 @@
+import { displaced } from "./saved-terrain";
+import { hallSolids, hallSurface, rostrumSolids, rostrumSurface } from "./hall-plan";
+import { courtColumns, courtRows, drop, sportSurface, terraceSolids } from "./field-plan";
+import {
+  bridge,
+  basketball,
+  connections,
+  laneLights,
+  linkSupports,
+  memorialWall,
+  offset,
+  perimeter,
+  southGate,
+  track,
+  type Frame,
+} from "./fixtures";
+import { addDiningSolids, diningSurface, returnToDining } from "./dining-plan";
+import { lakeLocation, lakeStation } from "./lake-location";
+import { lakeSolids, pavilionSurface, returnToLake } from "./lake-plan";
+import {
+  bridgeAt,
+  bridgeSolids,
+  levelY,
+  storey,
+  doorHeight,
+  stairProfile,
+  wall,
+  schoolBridge,
+  recoverChengde,
+  schoolAt,
+  schoolGround,
+  schoolOf,
+  schoolSolids,
+  support,
+  onStairs,
+} from "./school-plan";
+import { gym, gymGround, gymSolids, returnToAisle } from "./gym-plan";
+import { southDoor } from "./south-door";
+import { addGallerySolids, galleryFloor, linkSection } from "./gallery-plan";
+import { walks, walkBench, walkPost, links, linkPiers, newShelter } from "./covered-plan";
+import { trees, beds, yards } from "./plantings";
+import { inside, pond, places, east, rad, wings, type Place } from "./site";
+import { onSite, streetMap } from "./district/extent";
+export type State = {
+  x: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+  altitude: number;
+  rise: number;
+  flying: boolean;
+  dusk: boolean;
+  visited: string[];
+};
+export function initial(place: Place = east): State {
+  return {
+    x: place.x,
+    z: place.z,
+    yaw: place.heading * rad,
+    pitch: place.pitch * rad,
+    altitude: 0,
+    rise: place.rise ?? 0,
+    flying: false,
+    dusk: false,
+    visited: [],
+  };
+}
+export type Solid = {
+  x: number;
+  z: number;
+  rx: number;
+  rz: number;
+  lo: number;
+  hi: number;
+  c: number;
+  s: number;
+};
+export const obstacles: Solid[] = [];
+const cell = 12;
+const grid = new Map<number, Solid[]>();
+const key = (i: number, j: number) => (i + 40) * 128 + j + 40;
+const bucket = (x: number) => Math.floor(x / cell);
+function solid(x: number, z: number, w: number, d: number, hi: number, lo = 0, yaw = 0) {
+  const b = {
+    x,
+    z,
+    rx: w / 2 + 0.31,
+    rz: d / 2 + 0.31,
+    hi,
+    lo,
+    c: Math.cos(yaw),
+    s: Math.sin(yaw),
+  };
+  const ex = Math.abs(b.c) * b.rx + Math.abs(b.s) * b.rz;
+  const ez = Math.abs(b.c) * b.rz + Math.abs(b.s) * b.rx;
+  obstacles.push(b);
+  for (let i = bucket(x - ex); i <= bucket(x + ex); i++)
+    for (let j = bucket(z - ez); j <= bucket(z + ez); j++) {
+      const k = key(i, j);
+      if (!grid.has(k)) grid.set(k, []);
+      grid.get(k)!.push(b);
+    }
+  return b;
+}
+function placed(origin: Frame, base = 0) {
+  return (u: number, v: number, width: number, depth: number, top: number, bottom = 0) => {
+    const [x, z] = offset(origin, u, v);
+    solid(x, z, width, depth, top + base, bottom + base, origin[2]);
+  };
+}
+// Keep references to the new axis-aligned volumes so the saved-flight
+// recovery uses the exact same bounds as the movement grid.
+const lowerCeilings: { box: Solid; previous: number; lastLayout: number }[] = [];
+for (const wing of wings) {
+  if (wing[0] === "膳食堂") {
+    lowerCeilings.push({ box: addDiningSolids(solid), previous: 16.92, lastLayout: 2 });
+    continue;
+  }
+  if (wing[6] === "class") {
+    schoolSolids(schoolOf(wing), solid);
+    continue;
+  }
+  if (addGallerySolids(wing, solid)) continue;
+  const [, x, z, w, d, n, style] = wing;
+  const high = n * (style === "hall" ? 4.38 : 3.65) + 3.4;
+  solid(x, z, w + 0.34, d + 0.39, high);
+  solid(x, z, w + 1.4, d + 1.6, high, high - 4);
+}
+bridgeSolids(solid);
+for (const sign of [-1, 1]) {
+  // Three clear vaults and the narrower arcade. Retain a gap between the tower
+  // and the wing for the turn into the courts behind it.
+  solid(75.4, -34 + sign * 4.82, 17.6, 2.42, 24);
+  solid(75, -34 + sign * 11.23, 17, 1.71, 24);
+  solid(75, -34 + sign * 8.3, 16, 5.03, 24, 4.08);
+  solid(70.57, -34 + sign * 25.2, 12.2, 26.47, 22, 4.46);
+  for (let j = 0; j < 5; j++) {
+    // Two clear transverse entrances between the low fanlight sills.
+    if (j % 2 === 0) solid(75.19, -34 + sign * (14.8 + 5.2 * j), 0.32, 4.8, 4.95);
+  }
+  solid(155, -34 + sign * 14.4, 6.91, 10.57, 5.93);
+  solid(155, -34 + sign * 30, 0.68, 23, 2.36);
+  solid(156.36, -34 + sign * 3.65, 0.38, 1.62, 1.56);
+  solid(159.25, -34 + sign * 9.83, 1.57, 1.32, 2.58);
+  for (const side of [4.93, 8.32])
+    for (const x of [153.15, 156.85]) solid(x, -34 + sign * side, 1.14, 1.11, 9.46);
+  for (let i = 0; i <= 5; i++) {
+    const z = -34 + sign * (12.2 + i * 5.2);
+    solid(75.26, z, 1.24, 1.24, 5.21);
+    solid(67.15, z, 0.86, 0.68, 5.21);
+  }
+  for (let j = 0; j < 5; j++) solid(64.52, -34 + sign * (17.23 + j * 5.2), 0.84, 0.37, 19.23);
+  for (let j = 1; j < 28; j += 7) solid(81.52, -34 + sign * (11.9 + j * 0.891), 1.69, 1.7, 1.29);
+  for (const x of [3.5, 6.4]) {
+    solid(107 + x * sign, -71.55, 0.86, 0.86, 4.52);
+    solid(110 + x * sign, -0.96, 0.86, 0.86, 4.52);
+  }
+}
+// Projections above the paths also obstruct vertical take-off and landing.
+solid(75.55, -34, 17.82, 9.5, 21.35, 6.94);
+solid(75.45, -34, 18.35, 25.34, 23.65, 21.15);
+solid(76.2, -34, 16.35, 14.77, 27.4, 22.08);
+solid(136.9, -84, 4.81, 14.96, 12.1, 7.07);
+solid(142.95, 10.2, 2.89, 9.93, 11.95, 3.46);
+solid(107, -72.6, 15.69, 4.95, 6.25, 4.37);
+solid(110, -0.06, 15.69, 4.95, 6.25, 4.37);
+solid(155, -34, 7, 21, 11.1, 6.1);
+solid(99, -34, 3.3, 5.29, 2.51);
+solid(-44, 56.6, 63, 11, 16);
+gymSolids(solid);
+for (const link of connections) {
+  const [x, z, w, d, h] = link;
+  const { clearance, residential } = linkSection(link);
+  const box = solid(x, z, w + 0.65, d + 0.7, h + 0.44, clearance);
+  if (residential) lowerCeilings.push({ box, previous: 3.63, lastLayout: 4 });
+  for (const [u, v] of linkSupports(link)) solid(u, v, 0.581, 0.581, 3.88);
+}
+const gate = placed(southGate);
+for (const side of [-1, 1]) {
+  gate(5.37 * side, 0, 1.28, 1.68, 5.28);
+  for (const face of [-1, 1]) gate(5.37 * side, face * 0.964, 0.47, 0.25, 1.77);
+}
+gate(-9.11, 0, 6.2, 1.94, 5.1);
+gate(6.91, 0, 1.8, 1.68, 5.1);
+gate(-2.2, 0, 20.09, 1.76, 6.94, 5.06);
+gate(0, 0, 9.55, 2.09, 5.09, 4.32);
+gate(0, 1.45, 12.2, 1.42, 6.55, 5.1);
+for (const i of [-1.5, -0.5, 0.5, 1.5]) gate(i * 2.62, -0.2, 1.04, 0.68, 8.64, 6.9);
+hallSolids(solid);
+terraceSolids(solid);
+// Normalize the lowered kit once. A player passing over the retaining
+// wall stays at the same world altitude even while the support surface
+// changes beneath them. The rim itself already uses world coordinates.
+rostrumSolids((x, z, w, d, hi, lo = 0, yaw) => solid(x, z, w, d, hi - drop, lo - drop, yaw));
+const field = placed(track, -drop);
+for (const sign of [-1, 1]) {
+  field(0, sign * 54, 7.45, 0.13, 2.67);
+  field(0, sign * 53, 7.45, 2, 2.67, 2.55);
+  for (const side of [-1, 1]) {
+    field(3.66 * side, sign * 52, 0.134, 0.134, 2.67);
+    field(33 * side, sign * 52, 0.07, 0.07, 1.65);
+    const lamp = side > 0 && sign > 0 ? 44 : sign * 57;
+    field(46.5 * side, lamp, 0.36, 0.36, 18);
+    field(46.5 * side, lamp, 0.65, 3.7, 19.04, 17.6);
+  }
+}
+for (const [x, z, high] of laneLights) solid(x, z, 0.37, 0.37, high ? 8.16 : 4.8);
+solid(13, 35.29, 15, 3.3, 5.5, 3.7);
+for (const a of [-1, 1]) solid(13 + 6.69 * a, 35.2, 0.52, 0.52, 3.7);
+for (const { x, z, step: d, half: s, bays } of walks) {
+  solid(x, z + (d * bays) / 2, 5.27, Math.abs(d) * bays + 1.23, 5.52, 3.69);
+  for (let i = 0; i <= bays; i++)
+    for (const a of [-1, 1]) {
+      if (walkPost(d > 0, a, i)) solid(x + s * a, z + i * d, 0.65, 0.66, 4.14);
+      if (i < bays && walkBench(d > 0, a, i))
+        solid(x + (s - 0.07) * a, z + (i + 0.5) * d, 0.48, 2.48, 0.7);
+    }
+}
+for (const [left, right, north, south] of links)
+  solid((left + right) / 2, (north + south) / 2, right - left, south - north, 3.94, 3.32);
+for (const [x, z] of linkPiers) solid(x, z, 0.64, 0.64, 3.78);
+for (const wall of [...perimeter, memorialWall]) {
+  const [[ax, az], [bx, bz]] = wall;
+  solid(
+    (ax + bx) / 2,
+    (az + bz) / 2,
+    Math.hypot(ax - bx, az - bz) + 0.04,
+    wall === memorialWall ? 0.9 : 0.68,
+    wall === memorialWall ? 2.61 : 2,
+    0,
+    -Math.atan2(az - bz, ax - bx),
+  );
+}
+lakeSolids(solid);
+for (const { x, z, h } of trees) solid(x, z, h * 0.053, h * 0.053, h * 0.77);
+// Angled display above the planting outside the library.
+solid(93.5, -52.4, 5.6, 6.35, 5.2, 1.46);
+for (const { x, z, direction } of beds) {
+  solid(x, z, 18.3, 10.36, 1.06);
+  solid(x + 3.7, z - 6.12 * direction, 2.38, 0.6, 1.17);
+  solid(x - 8.74, z - 5.07 * direction, 0.29, 0.29, 7.73);
+}
+for (const v of yards)
+  for (const s of [-1, 1])
+    for (const x of [14, 25, 44]) {
+      solid(x, v + s * 2.21, 2.35, 0.61, 1.05);
+      solid(x + 1.94, v + s * 2.46, 0.26, 0.26, 4);
+    }
+const court = placed(basketball);
+court(-18.48, 0, 0.08, 119, 3.9);
+for (const u of courtColumns)
+  for (const center of courtRows)
+    for (const sign of [-1, 1]) {
+      const z = center + sign * 15.2;
+      court(u, z, 1.26, 1.52, 3.54);
+      court(u, z - sign * 1.11, 0.14, 2.42, 3.54, 3.38);
+      court(u, z - sign * 2.45, 1.82, 0.76, 4.21, 2.7);
+    }
+// Painted steps, bridge and floor sampling use the same metre grid as the renderers.
+export { bridge };
+export function surface(x: number, z: number) {
+  if (x > bridge.start && x < bridge.end && Math.abs(z - bridge.z) < 2.05) return bridge.top(x);
+  const pavilion = pavilionSurface(x, z);
+  if (pavilion !== undefined) return pavilion;
+  const gym = gymGround(x, z);
+  if (gym !== undefined) return gym;
+  const teaching = schoolGround(x, z);
+  if (teaching !== undefined) return teaching;
+  // Five 5.2 m bays on either side of the tower. Use the rendered edge here
+  // so the feet also follow the lower connecting stone at the last bay.
+  if (x >= 64.675 && x <= 76.045 && Math.abs(z + 34) >= 12.2 && Math.abs(z + 34) <= 38.2)
+    return 0.15;
+  const stand = rostrumSurface(x, z);
+  if (stand !== undefined) return stand - drop;
+  const level =
+    sportSurface(x, z) ?? hallSurface(x, z) ?? diningSurface(x, z) ?? galleryFloor(x, z);
+  if (level !== undefined) return level;
+  if (yards.some((v) => Math.abs(z - v) > 2.9 && Math.abs(z - v) < 10.38) && x > 7.3 && x < 52.7)
+    return 0.265;
+  if (x >= 85 && x < 146 && z >= -63 && z < -5) return 0.15;
+  return 0.095;
+}
+// Airspace and the ground-level guide have no implicit way through a stairwell.
+// Walkers use an independent floor offset so reloading a landing never implies flight.
+export const airBase = 0.12;
+export function allowed(x: number, z: number, altitude = 0) {
+  if (altitude > 0 && altitude < 21.8 && (schoolAt(x, z, 0.31) || bridgeAt(x, z))) return false;
+  if (!altitude && support(x, z, 0) !== 0) return false;
+  return free(x, z, altitude, altitude > 0);
+}
+export function headroom(x: number, z: number, hop: number) {
+  return free(x, z, hop);
+}
+export function canStand(x: number, z: number, rise: number) {
+  const expected = support(x, z, rise);
+  return expected !== undefined && Math.abs(expected - rise) < 0.00001 && free(x, z, rise);
+}
+function free(x: number, z: number, altitude = 0, flying = false) {
+  if (!Number.isFinite(x + z + altitude) || altitude < 0 || altitude > 130) return false;
+  if (!onSite(x, z)) {
+    const map = streetMap();
+    if (!map || !map.clear(x, z, altitude)) return false;
+    if (Math.abs(x) > 197 || Math.abs(z) > 193) return true;
+  }
+  if (altitude > 32) return true;
+  if (southDoor.blocks(x, z, altitude)) return false;
+  if (altitude < 1 && inside(x, z, pond) && Math.abs(z - bridge.z) > 1.62) return false;
+  const ground = surface(x, z);
+  const feet = altitude + (flying ? airBase : ground);
+  if (flying && feet < ground) return false;
+  for (const b of grid.get(key(bucket(x), bucket(z))) ?? []) {
+    if (feet >= b.hi || feet + 1.8 <= b.lo) continue;
+    if (
+      Math.abs((x - b.x) * b.c - (z - b.z) * b.s) < b.rx &&
+      Math.abs((x - b.x) * b.s + (z - b.z) * b.c) < b.rz
+    )
+      return false;
+  }
+  return true;
+}
+export function jump(state: State, p: Place) {
+  Object.assign(state, initial(p), { dusk: state.dusk, visited: state.visited });
+}
+function clearVertical(state: State, height = state.altitude) {
+  if (!allowed(state.x, state.z)) return false;
+  const bottom = Math.max(0, surface(state.x, state.z) - airBase);
+  for (let i = Math.floor(bottom * 2) + 1; i <= Math.ceil(height * 2); i++)
+    if (!allowed(state.x, state.z, Math.min(height, i / 2))) return false;
+  return true;
+}
+export function landOrFly(state: State) {
+  if (state.rise > 0) return false;
+  if (state.flying) {
+    if (!clearVertical(state)) return false;
+    state.flying = false;
+    state.altitude = 0;
+    state.pitch = 0.04;
+  } else {
+    if (!clearVertical(state, 11)) return false;
+    state.flying = true;
+    state.altitude = 11;
+    state.pitch = -0.22;
+  }
+  return true;
+}
+// Manual and guided locomotion both advance in short steps against the
+// same floor profile, wall thicknesses and stair/handrail clearances.
+export function footstep(st: State, x: number, z: number) {
+  const lift = support(x, z, st.rise);
+  if (lift === undefined || Math.abs(lift - st.rise) > 0.25 || !free(x, z, lift)) return false;
+  st.x = x;
+  st.z = z;
+  st.rise = lift;
+  return true;
+}
+export function move(
+  st: State,
+  dt: number,
+  forward: number,
+  right: number,
+  lift: number,
+  run = false,
+) {
+  const school = !st.flying && schoolAt(st.x, st.z);
+  const stair =
+    school &&
+    (onStairs(school, st.x, st.z) ||
+      (Math.abs(st.x - school.stair.x) < school.pitch / 2 &&
+        st.z > school.front - 0.1 &&
+        st.z < school.back));
+  const speed = (st.flying ? 19 : stair ? 2.65 : 5.2) * (run ? 1.85 : 1),
+    step = (Math.min(dt, 0.1) * speed) / Math.max(1, Math.hypot(forward, right));
+  const dirX = Math.sin(st.yaw),
+    dirZ = -Math.cos(st.yaw);
+  const dx = step * (dirX * forward - dirZ * right),
+    dz = step * (dirZ * forward + dirX * right);
+  const dy = st.flying ? Math.min(0.1, dt) * lift * 15 : 0;
+  const count = Math.max(
+    1,
+    Math.ceil(Math.max(Math.abs(dx), Math.abs(dz), Math.abs(dy)) / (st.flying ? 0.36 : 0.18)),
+  );
+  const advance = (x: number, z: number) => {
+    if (!st.flying) footstep(st, x, z);
+    else if (allowed(x, z, st.altitude)) {
+      st.x = x;
+      st.z = z;
+    }
+  };
+  for (let i = 0; i < count; i++) {
+    if (dy) {
+      const h = Math.min(130, Math.max(1, st.altitude + dy / count));
+      if (allowed(st.x, st.z, h)) st.altitude = h;
+    }
+    if (dx) advance(st.x + dx / count, st.z);
+    if (dz) advance(st.x, st.z + dz / count);
+  }
+}
+export const distance = (st: State, x: number, z: number) => Math.hypot(st.x - x, st.z - z);
+export function nearest(st: State) {
+  if (!st.flying && !st.rise && lakeLocation(st.x, st.z)) return lakeStation;
+  let best = places[0]!,
+    d = Infinity;
+  for (const p of places) {
+    const v = Math.min(distance(st, p.pin[0], p.pin[2]), distance(st, p.x, p.z));
+    if (v < d) {
+      best = p;
+      d = v;
+    }
+  }
+  return best;
+}
+export function explore(st: State) {
+  for (const p of places) {
+    if (st.visited.includes(p.id)) continue;
+    const d = distance(st, p.x, p.z),
+      at = distance(st, p.pin[0], p.pin[2]);
+    const arrived =
+      p.id === "gate"
+        ? !st.flying && st.x <= p.pin[0] && st.x >= p.pin[0] - 7 && Math.abs(st.z - p.pin[2]) < 8
+        : st.altitude < 25 && (d < 6 || at < 13);
+    if (arrived) {
+      st.visited.push(p.id);
+      return p;
+    }
+  }
+}
+// The first v1 client had no stair elevation. Some previously walkable
+// points now meet a pier, a window sill or a side wall. Recover only old
+// poses in those rebuilt spans, never a bad floor or a malformed save.
+function recoverLegacy(x: number, z: number, altitude: number, beforeStairs: boolean) {
+  // Old low flights could inherit the stair height a second time.
+  // Lift an affected save above the actual tread without moving it sideways.
+  const tread = altitude > 0 ? gymGround(x, z) : undefined;
+  if (tread !== undefined && altitude + airBase < tread) {
+    const height = tread - airBase + 0.15;
+    if (allowed(x, z, height)) return { x, z, altitude: height };
+  }
+  const shelter = newShelter(x, z, altitude);
+  const rebuilt = displaced(x, z, altitude) || shelter;
+  const affected =
+    rebuilt ||
+    (beforeStairs &&
+      (schoolAt(x, z, 2.4) ||
+        bridgeAt(x, z, 0.6) ||
+        (Math.abs(x - gym.x) < gym.span / 2 + 1 && z > gym.start - 1 && z < gym.back) ||
+        (Math.abs(x - 70.5) < 7 && Math.abs(z + 34) < 39.2) ||
+        connections.some(
+          ([u, v, w, d]) => Math.abs(x - u) < w / 2 + 1 && Math.abs(z - v) < d / 2 + 1,
+        )));
+  if (!affected || !onSite(x, z) || altitude < 0 || altitude > 32) return;
+  // Include vertical clearance in the same search for old flight poses.
+  const radius = altitude > 0 || rebuilt ? 12 : 3;
+  for (let distance = 0.25; distance <= radius; distance += 0.25) {
+    // A new canopy may occupy only the space above the traveller. Check
+    // beneath it before sending a low flight several metres to the side.
+    if (shelter && altitude - distance >= 1 && allowed(x, z, altitude - distance))
+      return { x, z, altitude: altitude - distance };
+    for (let i = 0; i < 16; i++) {
+      const angle = (i * Math.PI) / 8;
+      const u = x + distance * Math.cos(angle),
+        v = z + distance * Math.sin(angle);
+      if (allowed(u, v, altitude)) return { x: u, z: v, altitude };
+    }
+    if (altitude > 0 && allowed(x, z, altitude + distance))
+      return { x, z, altitude: altitude + distance };
+  }
+}
+
+// Earlier flights could pass beneath the former fourth dining floor and
+// the two higher dormitory bridges. Retain the horizontal pose and keep
+// 4 cm of headroom. The solid core still rejects impossible indoor saves.
+function underOldCeiling(x: number, z: number, altitude: number, layout = 1) {
+  const head = altitude + airBase + 1.8;
+  for (const { box, previous, lastLayout } of lowerCeilings) {
+    if (layout > lastLayout || head > previous || head <= box.lo) continue;
+    if (Math.abs(x - box.x) >= box.rx || Math.abs(z - box.z) >= box.rz) continue;
+    const below = box.lo - airBase - 1.8 - 0.04;
+    const above = box.hi - airBase + 0.04;
+    // Keep the player below a bridge. At the lowered dining roof the sky
+    // can be closer, but never lift a pose from inside the old solid core.
+    if (!allowed(x, z, below)) continue;
+    if (above - altitude < altitude - below && allowed(x, z, above))
+      return { x, z, altitude: above };
+    return { x, z, altitude: below };
+  }
+}
+
+export const saveKey = "world-changsha-mingde.walk.v1";
+export function readSave(raw: string | null): State | undefined {
+  if (!raw) return;
+  try {
+    const d = JSON.parse(raw);
+    const rise = d?.rise === undefined ? 0 : d.rise;
+    if (
+      d?.v !== 1 ||
+      ![d.x, d.z, d.yaw, d.pitch, d.altitude].every(Number.isFinite) ||
+      Math.abs(d.pitch) > 1.5 ||
+      typeof d.flying !== "boolean" ||
+      typeof d.dusk !== "boolean" ||
+      d.flying !== d.altitude > 0 ||
+      Math.abs(d.yaw) > Math.PI * 4 ||
+      !Number.isFinite(rise) ||
+      rise < 0 ||
+      rise > 14.61 ||
+      d.altitude < 0 ||
+      (d.flying && rise !== 0) ||
+      !Array.isArray(d.visited) ||
+      d.visited.length > places.length ||
+      !d.visited.every((id: unknown) => places.some((p) => p.id === id)) ||
+      new Set(d.visited).size !== d.visited.length
+    )
+      return;
+    const valid = d.flying ? allowed(d.x, d.z, d.altitude) : canStand(d.x, d.z, rise);
+    let pose = valid ? { x: d.x, z: d.z, altitude: d.altitude } : undefined;
+    if (!pose && !rise) {
+      if (d.flying && [undefined, 2, 3, 4].includes(d.layout))
+        pose = underOldCeiling(d.x, d.z, d.altitude, d.layout);
+      if (!pose && [undefined, 2, 3, 4, 5].includes(d.layout)) {
+        const feet = d.flying ? airBase + d.altitude : surface(d.x, d.z);
+        pose =
+          recoverChengde(d.x, d.z, d.altitude, allowed) ??
+          returnToDining(d.x, d.z, feet, d.altitude, allowed) ??
+          returnToLake(d.x, d.z, feet, d.altitude, allowed);
+      }
+      if (!pose && (d.layout === undefined || d.layout === 2 || d.layout === 3))
+        pose = returnToAisle(
+          d.x,
+          d.z,
+          d.flying ? airBase + d.altitude : surface(d.x, d.z),
+          d.altitude,
+          allowed,
+        );
+      if (!pose && (d.layout === undefined || (d.layout === 2 && newShelter(d.x, d.z, d.altitude))))
+        pose = recoverLegacy(d.x, d.z, d.altitude, d.rise === undefined);
+    }
+    if (!pose) return;
+    return {
+      ...pose,
+      yaw: d.yaw,
+      pitch: d.pitch,
+      rise,
+      flying: d.flying,
+      dusk: d.dusk,
+      visited: d.visited,
+    };
+  } catch {
+    return;
+  }
+}
+
+// The orbit camera is smaller than a walking capsule. Check all elevated
+// obstacles in the same spatial grid and the roofs above school passages.
+export function cameraBlocked(x: number, y: number, z: number) {
+  if (y < surface(x, z) + 0.22) return true;
+  if (y > 34 && onSite(x, z)) return false;
+  if (!onSite(x, z) && streetMap() && !streetMap()!.clear(x, z, Math.max(0, y - 0.25))) return true;
+  if (southDoor.blocks(x, z, y)) return true;
+  const p = schoolAt(x, z);
+  if ((p || bridgeAt(x, z)) && y < levelY(p?.n ?? schoolBridge.n)) {
+    // A rigid storey plane would cut across the middle of every flight. Use
+    // the real half-landing profile and reserve room for nosings and soffits.
+    const stair = p && onStairs(p, x, z);
+    const base = stair ? stairProfile(p.stair, x, z) : 0;
+    const h = y - levelY(0) - base;
+    const above = h - Math.floor(h / storey) * storey;
+    if (above < (stair ? 0.31 : 0.17) || above > storey - 0.47) return true;
+    if (p && Math.abs(z - (p.front - wall / 2)) < wall / 2 + 0.15 && above > doorHeight - 0.15) {
+      const bay = p.sections.find((s) => s.a < x && x < s.b);
+      if (bay?.type === "room" || (bay?.type === "under" && h >= storey)) return true;
+    }
+  }
+  for (const b of grid.get(key(bucket(x), bucket(z))) ?? []) {
+    if (y > b.hi + 0.15 || y < b.lo - 0.14) continue;
+    const u = x - b.x,
+      v = z - b.z;
+    if (Math.abs(u * b.c - v * b.s) < b.rx - 0.12 && Math.abs(u * b.s + v * b.c) < b.rz - 0.12)
+      return true;
+  }
+  return false;
+}

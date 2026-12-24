@@ -1,0 +1,126 @@
+#dialog.visits {
+  width: 730px;
+}
+#building-list section {
+  border-top: 1px solid var(--line);
+  padding: 15px 0 9px;
+}
+#building-list h3 {
+  font-size: 18px;
+  margin: 0 0 10px;
+}
+#building-list p {
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 8px 0 2px;
+  color: #645c4b;
+}
+.visit-rows,
+.visit-tiles {
+  display: grid;
+  gap: 7px;
+}
+.visit-rows {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 112px;
+  grid-template-areas:
+    "wing floor stairs"
+    "topic topic room";
+}
+#visit-wing {
+  grid-area: wing;
+}
+#visit-floor {
+  grid-area: floor;
+}
+#visit-topic {
+  grid-area: topic;
+}
+#visit-room {
+  grid-area: room;
+}
+#visit-stairs {
+  grid-area: stairs;
+}
+#building-list .visit-rows > * {
+  min-height: 44px;
+}
+.visit-tiles {
+  grid-template-columns: repeat(auto-fit, minmax(139px, 1fr));
+}
+#building-list button,
+#building-list select,
+#return-map-list {
+  min-width: 0;
+  background: #eeeadd;
+  border: 1px solid #5d4d3111;
+  border-radius: 10px;
+  color: #254637;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 12px;
+}
+#building-list select {
+  font: inherit;
+  /* WebKit can size the native picker below min-height on narrow screens. */
+  height: 44px;
+  cursor: pointer;
+  width: 100%;
+  text-overflow: ellipsis;
+}
+#building-list .visit-tiles button {
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+  justify-content: start;
+}
+#building-list button small {
+  font-size: 12px;
+  font-weight: 450;
+  color: #736b57;
+}
+#building-list .visit-rows button {
+  background: #275248;
+  color: #fff;
+}
+#building-list button:hover,
+#building-list button:focus-visible {
+  background: #f9cd7a;
+  color: #28241a;
+}
+@media (max-width: 590px) {
+  .visit-rows {
+    grid-template-areas:
+      "wing floor"
+      "topic topic"
+      "stairs room";
+  }
+  .visit-rows,
+  .visit-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #building-list button,
+  #building-list select {
+    font-size: 13px;
+    padding: 8px;
+  }
+  #building-list .visit-tiles small {
+    font-size: 11px;
+  }
+}
+
+#building-list .visit-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  margin-bottom: 12px;
+  background: #eeeadd;
+  border-radius: 14px;
+}
+#building-list .visit-modes button {
+  min-height: 44px;
+  border: none;
+}
+#building-list .visit-modes [aria-pressed="true"] {
+  color: #fff;
+  background: #275248;
+}

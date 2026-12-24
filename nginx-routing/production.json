@@ -90,6 +90,16 @@
       "originVariable": "WORLD_UJS_ORIGIN",
       "health": "/api/health",
       "data": "/var/lib/world-ujs"
+    },
+    "world-changsha-mingde": {
+      "mode": "api",
+      "staticRoot": "/srv/world/services/world-changsha-mingde/dist/client",
+      "hostname": "world-changsha-mingde.leikunx.com",
+      "port": 3028,
+      "unit": "world-changsha-mingde.service",
+      "originVariable": "WORLD_CHANGSHA_MINGDE_ORIGIN",
+      "health": "/api/health",
+      "data": "/var/lib/world-changsha-mingde"
     }
   },
   "jobs": {}
