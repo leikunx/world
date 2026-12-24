@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>江苏大学 · 学府路校区</title><style>
+:root{color-scheme:light;--pine:#134e40;--ink:#1a332e;--gray:#687670;--paper:#faf9f5;--line:#dce1d9}
+*{box-sizing:border-box}body{margin:0 auto;background:var(--paper);font:14px "Microsoft Yahei UI","PingFang SC",sans-serif;color:var(--ink);padding:0 4vw;max-width:1900px}
+header,.row,nav,.modes,button,.tools,footer{display:flex;align-items:center}
+header,.row,footer{justify-content:space-between}nav,.tools{gap:10px}header{height:94px;border-bottom:1px solid var(--line);margin-bottom:28px}
+h1,h2,p{margin:0}h1{font:700 26px "STKaiti","KaiTi",serif;letter-spacing:2px}h2{font:600 25px "Songti SC","SimSun",serif;letter-spacing:1px}
+.mark{width:43px;height:43px;background:var(--pine);border-radius:50%;display:grid;place-items:center}
+small{color:var(--gray);display:block;font-size:12px;letter-spacing:.08em}
+.modes{padding:4px;border-radius:30px;background:#e8ece6}
+button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none}
+button{border:0;background:transparent;padding:0;gap:8px;justify-content:center}
+button:hover,a:hover{color:#007b65}
+.modes button{padding:9px 21px;border-radius:22px}
+.modes button.on{color:white;background:var(--pine)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:32px}
+#stage{position:relative;background:#d4dddf;aspect-ratio:16/9;overflow:hidden;border-radius:12px}
+#pic,canvas{width:100%;height:100%;object-fit:contain;display:block}canvas{touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#loading{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%);background:#174638de;color:white;border-radius:10px;padding:13px 22px}
+[hidden]{display:none!important}
+#counter{font:13px Consolas,monospace;letter-spacing:.09em;color:#526c63}
+#current{display:flex;align-items:center;gap:14px;margin:21px 0 9px}
+#current:before{content:"";width:5px;height:21px;background:#b76344;border-radius:3px}
+#description{font-size:13px;line-height:1.65;color:var(--gray)}
+.next,.tools a,#recenter{border:1px solid #ced8d0;background:#fffdfa;border-radius:30px;padding:9px 16px}
+.next{font-size:20px;line-height:20px;min-width:39px;padding:9px}
+.tools{margin-top:19px}.tools a,#recenter{font-size:13px}
+aside{display:flex;flex-direction:column;min-height:0}
+aside .row{height:31px;flex-shrink:0;letter-spacing:1px}
+#toc{height:0;flex:1;overflow:auto;scrollbar-width:thin;scrollbar-color:#cad4cc transparent;padding-right:6px;margin-top:10px}
+.tile{width:100%;padding:7px;justify-content:start;gap:12px;border:1px solid transparent;border-radius:9px;text-align:left;margin-bottom:4px}
+.tile img{width:69px;height:44px;object-fit:cover;border-radius:5px;background:#e4e9e3}
+.tile b{font-size:13px;font-weight:500}.tile small{font-size:11px;letter-spacing:0;margin-top:4px}
+.tile.active{background:#e1eee6;border-color:#ccdfd1;color:var(--pine)}.tile.active b{font-weight:700}
+#zoom{position:absolute;bottom:17px;right:17px;display:flex;gap:6px}#zoom button{background:white}
+footer{border-top:1px solid var(--line);margin:26px 0 0;padding:19px 0;font-size:12px;color:var(--gray);gap:22px}
+footer nav{font-size:13px;color:var(--pine);gap:18px}
+.credits{font-size:11px;line-height:1.7;padding:0 0 16px;color:#7d8983}
+@media(max-width:1030px){main{grid-template-columns:minmax(0,1fr) 206px;gap:20px}.tools{gap:5px}.tools a,#recenter{padding:8px 12px}.tile img{width:54px}.tile{gap:8px}h2{font-size:21px}footer{align-items:start;flex-direction:column;gap:14px}}
+@media(max-width:800px){header{height:77px;margin-bottom:17px}body{padding:0 16px}main{display:block}.mark{display:none}h1{font-size:23px}.modes button{font-size:12px;padding:8px 10px}.tile img{width:92px;height:54px}aside{margin-top:18px}#toc{height:auto;display:flex;gap:6px;flex:none;overflow-x:auto}.tile{flex-direction:column;width:116px;min-width:116px;align-items:start;gap:6px}.tile b{font-size:12px}#current{margin:17px 0 3px;font-size:19px}#description{font-size:12px}.row:not(aside .row){flex-wrap:wrap}.tools{margin-top:12px}.next{min-width:34px;font-size:18px;padding:6px}.tools a{font-size:12px}#loading{width:85%;text-align:center}footer{margin-top:14px}footer nav{gap:10px;flex-wrap:wrap}}
+@media(min-width:801px){aside{position:relative}#toc{position:absolute;inset:32px 0 0;height:auto}}
+#studies{max-width:1080px;width:94vw;border:0;border-radius:15px;padding:24px;color:var(--ink);background:var(--paper)}#studies::backdrop{background:#142d2a99}
+#studies p{margin:10px 0 16px;font-size:13px;line-height:1.8;color:var(--gray)}
+#studies article{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px}
+#studies img{border-radius:7px;display:block;width:100%;margin-bottom:5px}
+#studies .row a{color:var(--pine);font-size:13px}
+@media(max-width:660px){#studies article{grid-template-columns:1fr}#studies .row{gap:8px}#studies{padding:14px}}
+</style></head><body>
+<header><nav><div class="mark"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" stroke="#f1f4ec" stroke-width="1.5"><path d="M4 26h24M6 23V10h20v13M11 23V14h10v9M16 14v9M4 7h24M11 4h10"/></svg></div><div><h1>江苏大学</h1><small>学府路校区 · 三维校园</small></div></nav>
+<div class="modes"><button class="on" id="photo">渲染图</button><button id="orbit">三维漫游</button></div></header>
+<main><section><div id="stage"><img id="pic" alt="校园渲染图"><canvas hidden id="surface"></canvas>
+<div id="loading" role="status" hidden>正在加载本地模型…</div>
+<div id="zoom" hidden><button class="next" aria-label="放大" id="more">＋</button><button class="next" aria-label="缩小" id="less">−</button></div></div>
+<div class="row"><div><h2 id="current"></h2><p id="description"></p></div>
+<div class="tools"><a id="hd" target="_blank">查看原图 ↗</a><button hidden id="recenter">复位</button><button id="prev" aria-label="上一处" class="next">←</button><button id="next" aria-label="下一处" class="next">→</button></div></div>
+</section><aside><div class="row"><b>校内机位</b><span id="counter"></span></div><div id="toc"></div></aside></main>
+<dialog id="studies"><div class="row"><h2>待定位立面</h2><button id="leave" aria-label="关闭" class="next">×</button></div><p>以下入口按照片比例单独建模。楼位与朝向尚待核对，暂未放入校园总图。<a href="江苏大学_待定位立面.blend" style="color:#125547;text-decoration:underline">打开立面工程</a></p><article></article></dialog>
+<footer><nav><a href="./江苏大学_轻量浏览.blend">轻量浏览工程 ↓</a><a href="./江苏大学_完整精修.blend">完整精修工程 ↓</a><button id="study">待定位立面</button><a href="./江苏大学_轻量精修实录.mp4" target="_blank">本轮实录 ↗</a></nav><span>在 Blender 中切换到标注帧，按小键盘 0 进入对应机位。</span></footer>
+<div class="credits">校园建筑、园路及植栽按总图和实景估算。三维漫游使用简化模型，照片中的季节分别保留在局部场景中。<br>道路参考 OpenFreeMap © OpenMapTiles © <a href="https://www.openstreetmap.org/copyright" rel="noreferrer">OpenStreetMap contributors · ODbL</a></div>
+<script>
+const data=[{"id": 2, "title": "三江楼", "detail": "玻璃横带、双翼窗格与弧形裙房", "view": [1307, 1484, 36, 205, -26, 14], "frame": 25, "hi": "02_三江楼.jpg"}, {"id": 20, "title": "三江楼正立面", "detail": "屋顶开口与钢架校名", "view": [1307, 1485, 43, 205, 5, 6], "frame": 457, "hi": "20_三江楼正立面.jpg"}, {"id": 7, "title": "一号门", "detail": "花坛中的天然石校名与中轴入口", "view": [498, 1601, 3, 25, -11, 6], "frame": 145, "hi": "07_一号门.jpg"}, {"id": 29, "title": "一号门中轴", "detail": "从门前分流岛望向图书馆", "view": [526, 1410, 8, 538, -11, 36], "frame": 673, "hi": "29_校门中轴.jpg"}, {"id": 24, "title": "二号门", "detail": "方塔菱形构件与金字门牌", "view": [1351, 1804, 7, 28, -21, 9], "frame": 553, "hi": "24_二号门.jpg"}, {"id": 21, "title": "三山楼与讲堂群", "detail": "架空连廊、采光内庭和砖红铺装", "view": [997, 1500, 14, 222, 73, 29], "frame": 481, "hi": "21_三山楼与讲堂群.jpg"}, {"id": 22, "title": "讲堂群入口", "detail": "弧形门廊下的四个通高开口", "view": [1065, 1476, 9, 39, 43, 5], "frame": 505, "hi": "22_讲堂群入口.jpg"}, {"id": 23, "title": "大礼堂", "detail": "西侧六柱门廊与台阶浮雕", "view": [1100, 1092, 17, 59, -79, 6], "frame": 529, "hi": "23_大礼堂.jpg"}, {"id": 28, "title": "机械工程学院", "detail": "围合内庭、屋面管线与门前平台", "view": [849, 1404, 15, 114, 13, 24], "frame": 649, "hi": "28_机械工程学院.jpg"}, {"id": 25, "title": "图书馆草坪", "detail": "按照片重建的立体景观字，点位为估计", "view": [499, 1299, 2.5, 11, 3, 5], "frame": 577, "hi": "25_图书馆草坪.jpg"}, {"id": 26, "title": "梅园春汀", "detail": "梅林中的汀步桥和弧形亲水台", "view": [635, 729, 8, 96, -62, 32], "frame": 601, "hi": "26_梅园春汀.jpg"}, {"id": 27, "title": "梅园与双湖路口", "detail": "扇形拼花广场接入园路", "view": [618, 732, 8, 235, 77, 67], "frame": 625, "hi": "27_梅园与双湖路口.jpg"}, {"id": 12, "title": "西山运动场", "detail": "环场道路、看台和宿舍前人行道", "view": [943, 1038, 8, 485, 81, 58], "frame": 265, "hi": "12_西山运动场路网.jpg"}, {"id": 14, "title": "西山宿舍弯道", "detail": "宿舍门前的慢行路与场边弯道", "view": [882, 1066, 10, 220, 104, 44], "frame": 313, "hi": "14_西山宿舍弯道.jpg"}, {"id": 13, "title": "东山运动场", "detail": "东山跑道与膜顶看台", "view": [1506, 1470, 10, 258, 54, 30], "frame": 289, "hi": "13_东山膜顶看台.jpg"}, {"id": 6, "title": "图书馆", "detail": "主入口、玻璃百叶与屋顶天窗", "view": [566, 1216, 17, 182, 22, 16], "frame": 121, "hi": "06_图书馆.jpg"}, {"id": 1, "title": "校园总览", "detail": "江苏大学学府路校区 · 校内外景", "view": [938, 1005, 6, 2110, -13, 57], "frame": 1, "hi": "01_校内总览.jpg"}]
+const elem=id=>document.getElementById(id)
+let active=0,is3=false,viewer,loading
+const pic=elem('pic'),canvas=elem('surface'),toc=elem('toc')
+for(let [i,d] of data.entries()){
+  const el=document.createElement('button')
+  el.className='tile';el.innerHTML='<img loading="lazy" alt="" src="viewer-data/'+d.id+'s.webp"><span><b>'+d.title+'</b><small>第 '+d.frame+' 帧</small></span>'
+  el.onclick=()=>show(i);toc.appendChild(el)
+}
+function show(i){
+  active=(i+data.length)%data.length
+  const d=data[active]
+  elem('current').textContent=d.title
+  elem('description').textContent=is3?'拖动旋转，滚轮缩放，按住 Shift 拖动平移。':d.detail
+  elem('counter').textContent=String(active+1).padStart(2,'0')+' / '+data.length
+  elem('hd').href=d.hi
+  for(let [k,tile] of Array.from(toc.children).entries())tile.classList.toggle('active',k===active)
+  const e=toc.children[active],u=toc.getBoundingClientRect(),v=e.getBoundingClientRect()
+  if(v.top<u.top||v.bottom>u.bottom)toc.scrollTop+=v.top-u.top-u.height/2+v.height/2
+  if(v.left<u.left||v.right>u.right)toc.scrollLeft+=v.left-u.left-u.width/2+v.width/2
+  if(is3){viewer?.jump(d.view)}else{pic.src='./viewer-data/'+d.id+'.webp';pic.alt=d.title}
+}
+async function mode(on){
+  is3=on;canvas.hidden=!on;pic.hidden=on;elem('hd').hidden=on;elem('recenter').hidden=!on;elem('zoom').hidden=!on
+  elem('orbit').classList.toggle('on',on);elem('photo').classList.toggle('on',!on)
+  elem('loading').hidden=!on||!!viewer;show(active)
+  if(on&&!viewer){
+    try{loading??=buildViewer(canvas);viewer=await loading;elem('loading').hidden=true;if(is3)viewer.jump(data[active].view)}
+    catch(e){elem('loading').textContent=e.message+' 可切回渲染图。'}
+  }
+}
+elem('more').onclick=()=>viewer?.zoom(.78);elem('less').onclick=()=>viewer?.zoom(1.28)
+elem('photo').onclick=()=>mode(false);elem('orbit').onclick=()=>mode(true);elem('recenter').onclick=()=>show(active)
+elem('prev').onclick=()=>show(active-1);elem('next').onclick=()=>show(active+1)
+document.onkeydown=e=>{if(dl.open)return;if(e.key==='ArrowLeft')show(active-1);if(e.key==='ArrowRight')show(active+1);if(e.key==='Escape')mode(false)}
+const dl=elem('studies')
+elem('study').onclick=()=>{
+ if(!dl.querySelector('img')){
+  dl.querySelector('article').innerHTML=['第一食堂','学生第三食堂','老图书馆 · 计算中心','国家水泵工程中心'].map((n,i)=>'<a target="_blank" href="viewer-data/入口'+i+'.jpg"><img src="viewer-data/入口'+i+'.jpg" alt="'+n+'">'+n+'　·　第 '+(1+i*24)+' 帧</a>').join('')
+ }
+ dl.showModal()
+}
+elem('leave').onclick=()=>dl.close()
+show(0)
+// 模型在首次进入漫游时解压。静止时不反复绘制。
+async function buildViewer(canvas){
+  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'})
+  if(!gl || !window.DecompressionStream) throw Error('请使用支持三维显示的新版浏览器，或切回渲染图。')
+  const prog=gl.createProgram()
+  for(const [type,source] of [[gl.VERTEX_SHADER,`#version 300 es
+  precision highp float;
+  in vec3 pos; in vec3 color;
+  uniform vec3 center,front,rightward,upward;
+  uniform vec4 pars;
+  out vec3 shade;
+  void main(){
+    vec3 v=pos/vec3(30.,30.,252.)-center;
+    float d=dot(v,front)+pars.x;
+    gl_Position=vec4(dot(v,rightward)*pars.y,dot(v,upward)*pars.z,d*(7500.+pars.w)/(7500.-pars.w)-2.*7500.*pars.w/(7500.-pars.w),d);
+    shade=mix(color,vec3(.87,.91,.91),smoothstep(350.,2900.,d)*.15);
+  }`],[gl.FRAGMENT_SHADER,`#version 300 es
+  precision mediump float;
+  in vec3 shade;out vec4 frag;
+  void main(){frag=vec4(shade,1.);}`]]){
+    const sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh)
+    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)) throw Error('显卡暂时无法编译三维视图。')
+    gl.attachShader(prog,sh)
+  }
+  gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error('当前显卡不支持三维视图。')
+  gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.clearColor(.851,.886,.89,1)
+  const loc=n=>gl.getUniformLocation(prog,n)
+  const el=document.createElement('script')
+  el.src='./viewer-data/校园.js'
+  await new Promise((yes,no)=>{el.onload=yes;el.onerror=()=>no(Error('未找到viewer-data，请解压完整的文件夹。'));document.head.appendChild(el)})
+  const levels=window.meshData[0],n=levels.reduce((a,b)=>a+b,0)
+  const b=atob(window.meshData[1]);window.meshData=null;el.remove()
+  const packed=new Uint8Array(b.length)
+  for(let i=0;i<b.length;i++)packed[i]=b.charCodeAt(i)
+  const buf=new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))
+  const a=new Uint8Array(await new Response(buf).arrayBuffer())
+  if(a.length!==21*n) throw Error('模型数据不完整。')
+  const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb)
+  gl.bufferData(gl.ARRAY_BUFFER,n*30,gl.STATIC_DRAW)
+  const cap=100000,raw=new ArrayBuffer(cap*30),v=new Int16Array(raw),c=new Uint8Array(raw)
+  for(let start=0;start<n;start+=cap){
+    const m=Math.min(cap,n-start)
+    for(let i=0;i<m;i++){
+      const j=start+i
+      for(let k=0;k<3;k++){
+        const o=2*k*n+j,coord=a[o]+256*a[o+n]
+        v[15*i+k]=coord;v[15*i+5+k]=coord+a[o+6*n]+256*a[o+7*n]
+        v[15*i+10+k]=coord+a[o+12*n]+256*a[o+13*n]
+        c[30*i+6+k]=c[30*i+16+k]=c[30*i+26+k]=a[(18+k)*n+j]
+      }
+    }
+    gl.bufferSubData(gl.ARRAY_BUFFER,start*30,c,0,m*30)
+    if(start%(cap*5)===0)await new Promise(r=>setTimeout(r,0))
+  }
+  for(const [name,off,type] of [['pos',0,gl.SHORT],['color',6,gl.UNSIGNED_BYTE]]){
+    const attr=gl.getAttribLocation(prog,name)
+    gl.enableVertexAttribArray(attr);gl.vertexAttribPointer(attr,3,type,off===6,10,off)
+  }
+  const rad=Math.PI/180,clip=(x,l,h)=>Math.min(Math.max(x,l),h)
+  let x,y,z,r,h,t,queued=0,timer,drag=false,quick=false
+  function draw(){
+    queued=0
+    if(!canvas.clientWidth || !r)return
+    const w=canvas.clientWidth,H=canvas.clientHeight,ratio=w/H
+    const scale=Math.min(window.devicePixelRatio||1,(quick?860:1728)/Math.max(w,H))
+    const W=Math.round(w*scale),hh=Math.round(H*scale)
+    if(canvas.width!==W||canvas.height!==hh){canvas.width=W;canvas.height=hh}
+    gl.viewport(0,0,W,hh);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+    const s=Math.sin(h),q=Math.cos(h),u=Math.cos(t),b=Math.sin(t)
+    gl.uniform3f(loc('center'),(x-980)*.94,(1010-y)*.94,z*.94)
+    gl.uniform3f(loc('front'),-s*u,q*u,-b);gl.uniform3f(loc('rightward'),q,s,0)
+    gl.uniform3f(loc('upward'),-s*b,q*b,u)
+    const f=Math.min(3.1,1.865*ratio)
+    gl.uniform4f(loc('pars'),r*.94,f/ratio,f,Math.max(.08,r*.003))
+    gl.drawArrays(gl.TRIANGLES,0,3*(quick?levels[0]:n))
+  }
+  function request(moving=false){
+    quick=moving;clearTimeout(timer)
+    if(!queued)queued=requestAnimationFrame(draw)
+    if(moving)timer=setTimeout(()=>request(),200)
+  }
+  function zoom(k){r=clip(r*k,4,3850);request(true)}
+  canvas.oncontextmenu=e=>e.preventDefault()
+  canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(clip(e.deltaY*.0012,-.42,.42)))}
+  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,e.button!==0||e.shiftKey]}
+  canvas.onpointermove=e=>{
+    if(!drag)return
+    let dx=e.clientX-drag[0],dy=e.clientY-drag[1]
+    if(drag[2]){
+      let d=r/Math.max(180,canvas.clientHeight)*.68
+      x+=(-dx*Math.cos(h)-dy*Math.sin(h))*d;y+=(dx*Math.sin(h)-dy*Math.cos(h))*d
+    }else{h-=dx*.006;t=clip(t+dy*.005,.014,1.565)}
+    drag[0]=e.clientX;drag[1]=e.clientY;request(true)
+  }
+  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>{drag=false;request()}
+  window.addEventListener('resize',()=>request())
+  return {jump(p){[x,y,z,r,h,t]=p;h*=rad;t*=rad;request()},zoom}
+}
+
+</script></body></html>

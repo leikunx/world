@@ -80,6 +80,16 @@
       "originVariable": "WORLD_SUZHOU_NJU_ORIGIN",
       "health": "/api/health",
       "data": "/var/lib/world-suzhou-nju"
+    },
+    "world-ujs": {
+      "mode": "api",
+      "staticRoot": "/srv/world/services/world-ujs/dist/client",
+      "hostname": "world-ujs.leikunx.com",
+      "port": 3035,
+      "unit": "world-ujs.service",
+      "originVariable": "WORLD_UJS_ORIGIN",
+      "health": "/api/health",
+      "data": "/var/lib/world-ujs"
     }
   },
   "jobs": {}
