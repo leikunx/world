@@ -169,6 +169,14 @@
         <button id="view" aria-label="第一视角">
           <i data-icon="eye"></i><kbd>V</kbd><span>第一视角</span>
         </button>
+        <div id="instruments" aria-live="off">
+          <div id="readout" aria-label="水平速度">
+            <span id="travel"><i></i><span id="modeName">步行</span></span>
+            <strong id="speed">0</strong><span id="unit">km/h</span>
+          </div>
+          <div id="scaleTrack" aria-hidden="true"><div id="pace"></div></div>
+          <div id="sink" hidden></div>
+        </div>
       </div>
       <div id="task" class="glass" hidden>
         <span></span><button id="cancelTask" data-icon="close" title="结束路线"></button>
@@ -177,7 +185,10 @@
       <div id="foot">
         <output class="glass" id="altimeter"></output>
         <div id="keys" class="glass">
-          <kbd>W A S D</kbd> 移动 <kbd>Shift</kbd> 加速 <kbd>空格</kbd> <span>跳跃</span>
+          <kbd>W A S D</kbd> <span id="moveHint">移动</span>
+          <span id="boostHint"><kbd>Shift</kbd> 加速</span>
+          <span id="liftHint"><kbd>空格</kbd> <span id="liftLabel">跳跃</span></span>
+          <span id="chuteHint" hidden><kbd>F</kbd> 复飞</span>
           <kbd>M</kbd> 地图
         </div>
         <div id="pad" aria-label="移动摇杆">
@@ -199,7 +210,7 @@
         </div>
         <div class="row">
           <button id="bike"><i data-icon="bike"></i><kbd>B</kbd><span>骑行</span></button>
-          <button id="car"><i data-icon="car"></i><kbd>E</kbd><span>驾驶</span></button>
+          <button id="car"><i data-icon="car"></i><kbd>E</kbd><span>跑车</span></button>
           <button id="fly"><i data-icon="flight"></i><kbd>F</kbd><span>飞行</span></button>
           <button id="light"><i data-icon="moon"></i><kbd>T</kbd><span>傍晚</span></button>
         </div>

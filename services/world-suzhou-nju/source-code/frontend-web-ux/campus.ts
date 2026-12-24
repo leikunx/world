@@ -147,6 +147,7 @@ async function init() {
     sizeChanged = true;
     camera.aspect = width / height;
     if (!near) atlas?.resize();
+    else actor?.resize();
     frames.request();
   }
   window.addEventListener("resize", resize);

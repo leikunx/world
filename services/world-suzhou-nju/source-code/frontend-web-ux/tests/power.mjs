@@ -215,6 +215,42 @@ async function heldFromRest(open, mode) {
   assert.deepEqual([after.width, after.height], [before.width, before.height]);
   assert.notDeepEqual(before.eye, after.eye);
   if (!flying) {
+    const visible = (name) =>
+      page.evaluate((name) => !!window.njuReview.scene.getObjectByName(name)?.visible, name);
+    assert(await visible("Sport cockpit"));
+    assert(!(await visible("Electric sports coupe")));
+    assert(!(await visible("南大苏州 · 校园观光车")));
+    await page.keyboard.press("v");
+    await page.waitForSelector('body[data-actor="coupe"]');
+    assert(!(await visible("Sport cockpit")));
+    const wheelBatches = () =>
+      page.evaluate(() => {
+        const car = window.njuReview.scene.getObjectByName("Electric sports coupe");
+        return ["Sport tires", "Sport rims and rotors", "Sport calipers"].map((name) => {
+          const mesh = car.getObjectByName(name);
+          if (!mesh.isInstancedMesh || mesh.count !== 4) throw Error(name);
+          return Array.from(mesh.instanceMatrix.array);
+        });
+      });
+    const beforeDrive = await wheelBatches();
+    await keys(page, "w", 500);
+    await still(page, "parked sports coupe", 1400);
+    const afterDrive = await wheelBatches();
+    assert.deepEqual(afterDrive[0], afterDrive[1], "Tires and rims turn together");
+    assert.deepEqual(beforeDrive[2], afterDrive[2], "Brake calipers stay on the axle");
+    for (let offset = 0; offset < 64; offset += 16)
+      assert.notDeepEqual(
+        beforeDrive[0].slice(offset, offset + 16),
+        afterDrive[0].slice(offset, offset + 16),
+      );
+    console.log("Four rolling tires, rotors and fixed calipers in three batches");
+    await page.keyboard.press("e");
+    await page.keyboard.press("j");
+    await page.getByRole("button", { name: "乘观光车", exact: true }).click();
+    await page.waitForSelector('body[data-actor="cart"]');
+    await page.waitForSelector("#depart:visible", { timeout: 15000 });
+    assert(!(await visible("Electric sports coupe")));
+    assert.equal(await page.innerText("#modeName"), "观光车");
     const wheels = await page.evaluate(() => {
       const cart = window.njuReview.scene.getObjectByName("南大苏州 · 校园观光车");
       const groups = cart.children.filter((o) => o.isGroup);

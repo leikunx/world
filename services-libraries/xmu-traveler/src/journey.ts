@@ -8,6 +8,10 @@ export type Journey = {
   heading: number;
   inAir: boolean;
   speed: number;
+  canopy?: number;
+  boosted?: boolean;
+  glideRight?: number;
+  glideForward?: number;
   travelled: number;
   bikeSteer: number;
   wheelAngle: number;

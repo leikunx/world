@@ -102,7 +102,13 @@ await exercise(async ({ open, base }) => {
       if (tile === "03") assert(rig.start < engineEnd);
       assert(!requests.some((r) => r.name.startsWith(suit ? "egret-" : "lanyu-")));
     } else assert(!requests.some((r) => /^(egret-|lanyu-|gltf-|player-)/.test(r.name)));
+    const drive = savedMode === "car" && !path.includes("site=");
     const airborne = savedMode === "fly" && !path.includes("building=");
+    const vehicleRequests = requests.filter((r) => /^(cart|cockpit|coupe|canopy)-/.test(r.name));
+    assert.deepEqual(
+      vehicleRequests.map((r) => r.name.split("-")[0]),
+      drive ? ["coupe"] : airborne && body ? ["canopy"] : [],
+    );
     assert.equal(
       active.some((r) => r.name.startsWith("campus-")),
       airborne,

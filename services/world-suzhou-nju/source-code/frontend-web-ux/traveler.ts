@@ -1,16 +1,21 @@
 import { arrangeActor } from "./actor-layout";
 import * as T from "three";
 import type { Journey } from "@libraries/xmu-traveler/journey";
+import { uniform } from "./surfaces";
+import { flareHeight } from "./flight";
 import { nearPath } from "./footpaths";
 import { modelBytes } from "./resources";
 import { toast } from "./ui";
 import { actorChoice, persist, type Suit } from "./preferences";
 import type { Action, World } from "./campus";
-import { getSaved } from "./places";
+import { eyeLevel, getSaved } from "./places";
 import type { Motion, setupPlay } from "./play";
 
 type Model = Awaited<ReturnType<typeof import("@libraries/xmu-traveler/player").playerModel>>;
 type Bicycle = ReturnType<typeof import("@libraries/xmu-traveler/bicycle").bicycle>;
+type Coupe = ReturnType<typeof import("@libraries/xmu-traveler/coupe").sportsCoupe>;
+type Cockpit = ReturnType<typeof import("@libraries/xmu-traveler/cockpit").cockpit>;
+type Chute = ReturnType<typeof import("@libraries/xmu-traveler/canopy").parachute>;
 type Cart = ReturnType<typeof import("./cart").campusCart>;
 async function loadPlayer(id: Suit) {
   const [module, bytes] = await Promise.all([
@@ -43,6 +48,10 @@ export function traveler(
     loading = new Set<string>();
   let crowd: ReturnType<typeof import("./visitors").visitors> | undefined;
   let bike: Bicycle | undefined, cart: Cart | undefined;
+  let car: Coupe | undefined, dash: Cockpit | undefined, chute: Chute | undefined;
+  let wing = 0,
+    rush = 0,
+    autoChase = false;
   let { view, suit } = opening;
   if (opening.player) attach(suit, opening.player);
   if (opening.fallback) toast("人物资源暂时不可用，已转到第一视角");
@@ -99,6 +108,9 @@ export function traveler(
     for (const player of models.values()) player.root.visible = false;
     if (bike) bike.root.visible = false;
     if (cart) cart.root.visible = false;
+    if (car) car.root.visible = false;
+    if (dash) dash.root.visible = false;
+    if (chute) chute.root.visible = false;
     crowd?.hide();
   }
   function update(f: Motion) {
@@ -106,14 +118,24 @@ export function traveler(
       fly = p.mode === "fly",
       drive = p.mode === "car",
       ride = p.mode === "bike";
-    const ground = f.eye - (drive ? 1.55 : ride ? 1.68 : 1.9);
+    const ground = f.eye - (drive ? 1.55 : ride ? 1.68 : eyeLevel);
+    const coupe = drive && !f.passenger;
+    if (!f.glide && autoChase) {
+      autoChase = false;
+      view = "first";
+    }
+    if (fly && view === "third" && !chute)
+      load("canopy", async () => {
+        chute = (await import("@libraries/xmu-traveler/canopy")).parachute();
+        scene.add(chute.root);
+      });
     if (ride && !bike)
       load("bike", async () => {
         bike = (await import("@libraries/xmu-traveler/bicycle")).bicycle();
         bike.root.visible = false;
         scene.add(bike.root);
       });
-    if (drive && !cart)
+    if (drive && f.passenger && !cart)
       load("cart", async () => {
         cart = (await import("./cart")).campusCart();
         cart.root.visible = false;
@@ -130,15 +152,41 @@ export function traveler(
     const body = document.body.dataset;
     let third = false,
       easing = false;
-    let pitch = f.pitch;
+    // Ease the boom out with the wing and leave room for the tips on a phone.
+    // The flare lifts the horizon as the player nears the ground.
+    const gap = Math.max(0, (p.height ?? 84) - eyeLevel);
+    const flare = f.glide ? 1 - T.MathUtils.smoothstep(gap, 0, flareHeight) : 0;
+    wing = f.glide ? f.glide.open : fly || drive || ride ? 0 : Math.max(0, wing - f.dt * 2.9);
+    if (!f.glide && wing) easing = true;
+    const targetRush = f.boosted && !reduced.matches ? 1 : 0;
+    if (!fly || !f.dt || reduced.matches) rush = targetRush;
+    else if (rush !== targetRush) {
+      rush = T.MathUtils.damp(rush, targetRush, 11, f.dt);
+      if (Math.abs(rush - targetRush) < 0.005) rush = targetRush;
+      else easing = true;
+    }
+    let pitch = f.pitch * (1 - flare);
+    const yaw = p.yaw + (requested && coupe ? f.orbit : 0);
     if (requested) {
-      const boom = drive ? 6.7 : fly ? 5.45 : ride ? 4.85 : 4.35;
-      const angle = T.MathUtils.clamp(pitch - (fly ? 0 : drive ? 0.23 : 0.118), -1.45, 0.87);
+      const wingDistance = Math.max(7.7, 1.7 + 6.45 / camera.aspect);
+      const flightBoom = 5.45 + wing * (wingDistance - 5.45);
+      const boom = coupe
+        ? Math.max(6.6, 0.75 + 5.45 / camera.aspect)
+        : drive
+          ? 6.7
+          : fly || wing
+            ? flightBoom
+            : ride
+              ? 4.85
+              : 4.35;
+      const angle = T.MathUtils.clamp(pitch - (fly ? 0 : drive ? 0.225 : 0.118), -1.45, 0.87);
       const radius = boom * Math.cos(angle);
-      pivot.set(p.x, ground + (drive ? 1.48 : ride ? 1.42 : 1.54), p.z);
-      v.set(-radius * Math.sin(p.yaw), -boom * Math.sin(angle), radius * Math.cos(p.yaw)).add(
-        pivot,
+      pivot.set(
+        p.x,
+        ground + (coupe ? 1.17 : drive ? 1.48 : ride ? 1.42 : 1.54 + 0.58 * wing),
+        p.z,
       );
+      v.set(-radius * Math.sin(yaw), -boom * Math.sin(angle), radius * Math.cos(yaw)).add(pivot);
       const clear = Math.min(boom, control.clearance(pivot, v));
       if (distance > clear || reduced.matches || !f.dt) distance = clear;
       else if (clear - distance > 0.004) {
@@ -151,17 +199,25 @@ export function traveler(
         pitch = angle;
       }
     } else distance = Infinity;
+    // A portrait cockpit needs more vertical room between the horizon and
+    // the thumb controls. Leave the usual wide-screen driving view intact.
+    const portrait = !third && coupe ? 1 - T.MathUtils.smoothstep(camera.aspect, 0.62, 1.2) : 0;
     if (!third) {
-      camera.position.set(p.x, f.eye, p.z);
+      camera.position.set(p.x, coupe ? ground + 1.04 : f.eye, p.z);
       if (drive) {
-        camera.position.x -= 0.42 * Math.cos(p.yaw);
-        camera.position.z -= 0.42 * Math.sin(p.yaw);
+        const seat = coupe ? 0.36 : 0.42;
+        camera.position.x -= seat * Math.cos(p.yaw);
+        camera.position.z -= seat * Math.sin(p.yaw);
+        if (coupe) pitch -= 0.035 + portrait * 0.12;
       }
     }
-    camera.rotation.set(pitch, -p.yaw, 0, "YXZ");
-    camera.fov = third
-      ? 54 + (drive && !reduced.matches ? Math.min(6, Math.abs(f.speed) * 0.3) : 0)
-      : 70;
+    camera.rotation.set(pitch, -(third ? yaw : p.yaw), 0, "YXZ");
+    camera.fov =
+      (third
+        ? 54 + (drive && !reduced.matches ? Math.min(6, Math.abs(f.speed) * 0.3) : 0)
+        : 70 + portrait * 12) +
+      rush * 8;
+    let deployed = false;
     if ((third && actor && !drive) || (ride && bike)) {
       Object.assign(motion, {
         mode: p.mode,
@@ -172,6 +228,10 @@ export function traveler(
         speed: Math.abs(f.speed),
         travelled,
         altitude: fly ? (p.height ?? 84) : 0,
+        canopy: wing,
+        boosted: f.boosted,
+        glideRight: f.glide?.right,
+        glideForward: f.glide?.forward,
         bikeSteer: f.steering,
         wheelAngle: spin / 0.335,
         crankAngle: spin / 1.29,
@@ -181,13 +241,51 @@ export function traveler(
         const pose = actor.update(motion, clock);
         if (body.animation !== pose) body.animation = pose;
         easing ||= actor.settling;
+        if (wing && chute) {
+          deployed = chute.root.visible = true;
+          chute.root.position.copy(actor.root.position);
+          chute.root.quaternion.copy(actor.root.quaternion);
+          chute.update(
+            actor.straps,
+            wing,
+            f.glide?.right ?? 0,
+            f.glide?.forward ?? 0,
+            f.glide ? flare : wing,
+            clock,
+            reduced.matches,
+          );
+        }
       }
       if (ride && bike) {
         bike.root.visible = true;
         bike.update(motion);
       }
     }
-    if (drive && cart) {
+    if (coupe) {
+      if (third && !car)
+        load("coupe", async () => {
+          car = (await import("@libraries/xmu-traveler/coupe")).sportsCoupe(
+            "苏E · NJU02",
+            uniform.dusk,
+          );
+          car.root.visible = false;
+          scene.add(car.root);
+        });
+      if (!third && !dash)
+        load("cockpit", async () => {
+          dash = (await import("@libraries/xmu-traveler/cockpit")).cockpit();
+          dash.root.visible = false;
+          scene.add(dash.root);
+        });
+      const vehicle = third ? car : dash;
+      if (vehicle) {
+        vehicle.root.visible = true;
+        vehicle.root.position.set(p.x, ground, p.z);
+        vehicle.root.rotation.y = -p.yaw;
+        if (third) car!.update(-spin / 0.37, f.steering, f.speed, f.dt, reduced.matches);
+        else dash!.update(f.speed, f.steering);
+      }
+    } else if (drive && cart) {
       cart.root.visible = true;
       cart.root.position.set(p.x, ground, p.z);
       cart.root.rotation.y = -p.yaw;
@@ -203,7 +301,21 @@ export function traveler(
     const effective = third ? "third" : "first";
     if (body.camera !== effective) body.camera = effective;
     if (body.view !== view) body.view = view;
-    const shown = third && (drive ? cart : actor) ? (drive ? "cart" : suit) : "none";
+    const shown = !third
+      ? "none"
+      : coupe
+        ? car
+          ? "coupe"
+          : "none"
+        : drive
+          ? cart
+            ? "cart"
+            : "none"
+          : actor
+            ? suit
+            : "none";
+    const canopy = deployed ? "open" : f.glide ? (third ? "opening" : "first") : "off";
+    if (body.parachute !== canopy) body.parachute = canopy;
     if (body.actor !== shown) body.actor = shown;
     return easing;
   }
@@ -214,7 +326,16 @@ export function traveler(
     get suit() {
       return suit;
     },
+    // Pull back for a new opening, without overwriting the player's saved
+    // camera preference. Manual view changes always win.
+    revealCanopy() {
+      if (view !== "first") return;
+      autoChase = true;
+      view = "third";
+      distance = 1.4;
+    },
     toggle() {
+      autoChase = false;
       view = view === "third" ? "first" : "third";
       persist("view", view);
       distance = Infinity;
@@ -231,6 +352,7 @@ export function traveler(
     },
     stop() {
       active = false;
+      wing = rush = 0;
       hide();
     },
     update,

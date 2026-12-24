@@ -7,12 +7,14 @@ import {
   loadNavigation,
   loadFloor,
 } from "./elevation";
+import { airspeed, climbRate, approachFrom, Descent, landingGround } from "./flight";
 import { followHeight } from "./camera-depth";
 import { walkTile } from "./regions";
 import type { SceneFrames } from "./scene-frames";
 import * as T from "three";
 import {
   approach,
+  eyeLevel,
   bearing,
   distance,
   getSaved,
@@ -30,13 +32,18 @@ export type Motion = {
   eye: number;
   pitch: number;
   heading: number;
+  orbit: number;
   jump: number;
   speed: number;
+  liftRate: number;
   step: number;
   steering: number;
   dt: number;
   time: number;
   grounded: boolean;
+  boosted: boolean;
+  passenger: boolean;
+  glide?: Descent;
 };
 export type Interface = {
   frame: (motion: Motion) => boolean;
@@ -86,7 +93,9 @@ export function setupPlay(
     altitude = 0,
     pitch = 0,
     heading = 0,
+    orbit = 0,
     last = 0;
+  let glide: Descent | undefined;
   let groundHeight: number | null = null,
     velocity = 0,
     jump = 0,
@@ -192,8 +201,7 @@ export function setupPlay(
     return h != null;
   }
   function walkable(x: number, z: number) {
-    const h = ground(x, z);
-    return h != null && roof(x, z) < h + 2;
+    return landingGround(x, z, ground, roof) !== null;
   }
   function read() {
     const s = getSaved();
@@ -213,10 +221,16 @@ export function setupPlay(
   }
   function show() {
     document.body.dataset.mode = p.mode;
+    if (glide) document.body.dataset.gliding = "true";
+    else delete document.body.dataset.gliding;
     if (!ui) {
       status.textContent = labels[p.mode];
       panel.querySelector("#car")!.textContent = p.mode === "car" ? "下车 E" : "驾驶 E";
-      panel.querySelector("#fly")!.textContent = p.mode === "fly" ? "降落 F" : "飞行 F";
+      panel.querySelector("#fly")!.textContent = glide
+        ? "复飞 F"
+        : p.mode === "fly"
+          ? "开伞 F"
+          : "飞行 F";
     } else ui.action("mode");
   }
   function change(mode: Mode) {
@@ -232,13 +246,50 @@ export function setupPlay(
       alert(mode === "walk" ? "这里无法降落，请移到空地" : "请先移到平坦的陆地上");
       return;
     }
+    glide = undefined;
+    delete p.gliding;
     groundHeight = height;
     velocity = 0;
     pitch = mode === "fly" ? -0.5 : 0;
     if (mode === "fly") p.height = 84;
     else delete p.height;
     p.mode = mode;
+    // Start with a rear three-quarter view. Look around the stopped coupe
+    // without changing its heading. Pull the camera in line as it rolls.
+    orbit = mode === "car" ? -0.58 : 0;
     heading = p.yaw;
+    dirty = true;
+    show();
+    save();
+    redraw();
+  }
+  function deploy(restored = false) {
+    const target = approachFrom(p, altitude, ground, roof);
+    if (!target) {
+      alert("附近没有安全落点，请飞到空地上方");
+      return false;
+    }
+    glide = new Descent(p, target, altitude, ground, roof, restored ? p.gliding : undefined);
+    p.gliding = { open: glide.open, sink: glide.sink };
+    p.height = Math.max(eyeLevel, altitude - base(p.x, p.z));
+    velocity = 0;
+    heading = p.yaw;
+    ui?.aim(p, true);
+    if (glide.guiding) alert("正在滑翔至附近空地");
+    if (!restored) {
+      ui?.action("unfurl");
+      dirty = true;
+      show();
+      save();
+      redraw();
+    }
+    return true;
+  }
+  function relaunch() {
+    glide = undefined;
+    delete p.gliding;
+    p.height = Math.min(220, Math.max(16, altitude - base(p.x, p.z) + 6));
+    velocity = 0;
     dirty = true;
     show();
     save();
@@ -265,12 +316,18 @@ export function setupPlay(
         alert("请先下观光车");
         return;
       }
+      if (p.mode === "fly") {
+        if (id !== "fly") alert("请先开伞降落");
+        else if (glide) relaunch();
+        else deploy();
+        return;
+      }
       change(p.mode === id ? "walk" : id);
       return;
     }
     ui?.action(id);
   }
-  const eyeHeight = () => (p.mode === "car" ? 1.55 : p.mode === "bike" ? 1.68 : 1.9);
+  const eyeHeight = () => (p.mode === "car" ? 1.55 : p.mode === "bike" ? 1.68 : eyeLevel);
   function cameraHeight(h: number | null) {
     if (p.mode !== "fly") return (h ?? 0) + eyeHeight();
     const floor = base(p.x, p.z),
@@ -291,10 +348,31 @@ export function setupPlay(
       if (throttle > 0) throttle = 0;
       else arrived = false;
     }
+    if (glide) {
+      glide.advance(p, dt, turn, throttle);
+      altitude = glide.eye;
+      if (p.gliding) {
+        p.gliding.open = glide.open;
+        p.gliding.sink = glide.sink;
+      }
+      p.height = Math.max(eyeLevel, altitude - base(p.x, p.z));
+      heading = p.yaw;
+      dirty = needsDraw = true;
+      if (glide.landed) {
+        change("walk");
+        alert("已着陆");
+      } else {
+        frames.motion();
+        present(now, dt, glide.moved, turn, false, heldMs);
+        frames.animate(tick, rate());
+      }
+      return;
+    }
     const liftInput = p.mode === "fly" ? axis("Space", "KeyQ") : 0;
     const level = p.height ?? 84;
     const lift = (level >= 220 && liftInput > 0) || (level <= 8 && liftInput < 0) ? 0 : liftInput;
-    const running = pressed("ShiftLeft") || pressed("ShiftRight") || Math.abs(pushAxis) > 0.9;
+    const boost = pressed("ShiftLeft") || pressed("ShiftRight");
+    const running = boost || Math.abs(pushAxis) > 0.9;
     const assist = ui?.aim(p, !!turn || throttle < 0);
     let aligning = false;
     if (assist?.target && (throttle > 0 || assist.cruise)) {
@@ -319,7 +397,7 @@ export function setupPlay(
             : 10
           : p.mode === "car"
             ? 20
-            : 43;
+            : airspeed(boost);
     const brake = (p.mode === "car" || p.mode === "bike") && pressed("Space") && !ui?.passenger();
     // A newly woken frame may have been timestamped before the input.
     // Give held controls a positive time step even when this frame only
@@ -340,9 +418,12 @@ export function setupPlay(
       return;
     }
     p.yaw += (assist?.cruise === undefined ? turn : 0) * dt * (p.mode === "car" ? 1.12 : 1.55);
+    let liftRate = 0;
     if (lift) {
       const prev = p.height ?? 84;
-      p.height = T.MathUtils.clamp(prev + lift * dt * 31, 8, 220);
+      p.height = T.MathUtils.clamp(prev + lift * dt * climbRate(boost), 8, 220);
+      if (dt) liftRate = (p.height - prev) / dt;
+      if (p.height === 8 && lift < 0 && deploy()) return;
       if (p.height !== prev) dirty = needsDraw = true;
     }
     const d = velocity * dt;
@@ -406,6 +487,32 @@ export function setupPlay(
     const target = cameraHeight(h);
     altitude = followHeight(altitude, target, dt, !moved && !lift);
     needsDraw = altitude !== target || jump > 0 || vertical > 0;
+    if (orbit && moved) {
+      orbit *= Math.exp(-dt * 5);
+      if (Math.abs(orbit) < 0.001) orbit = 0;
+    }
+    if (moved || turn || lift || anim || aligning || drag) frames.motion();
+    present(
+      now,
+      dt,
+      moved,
+      turn,
+      p.mode === "fly" && boost && !!(moved || liftRate),
+      heldMs,
+      liftRate,
+    );
+    if (turn || velocity || lift || needsDraw || aligning || (assist?.cruise && !awaitingGround))
+      frames.animate(tick, rate());
+  }
+  function present(
+    now: number,
+    dt: number,
+    moved: number,
+    turn: number,
+    boosted: boolean,
+    heldMs?: number,
+    liftRate = 0,
+  ) {
     camera.position.set(p.x, altitude + jump, p.z);
     camera.rotation.set(pitch, -p.yaw, 0, "YXZ");
     if (meter && model.userData.elevation) {
@@ -413,9 +520,6 @@ export function setupPlay(
         "相对高程约 " +
         Math.round(base(p.x, p.z)) +
         " 米" +
-        (p.mode === "car" || p.mode === "bike"
-          ? " · " + Math.round(3.6 * Math.abs(velocity)) + " km/h"
-          : "") +
         (p.mode === "fly"
           ? " · 离地 " + Math.max(0, Math.round(altitude - base(p.x, p.z))) + " 米"
           : "");
@@ -424,28 +528,31 @@ export function setupPlay(
     if (ui) {
       const more = ui.frame({
         pose: p,
+        glide,
+        boosted,
+        liftRate,
+        passenger: ui.passenger(),
         eye: altitude + jump,
         pitch,
         heading,
+        orbit,
         jump,
         speed: dt ? moved / dt : 0,
         step: moved,
         steering: turn,
         dt,
         time: now / 1000,
-        grounded: p.mode !== "fly" && Math.abs(altitude - target) < 0.65 && !jump,
+        grounded:
+          p.mode !== "fly" && Math.abs(altitude - cameraHeight(groundHeight)) < 0.65 && !jump,
       });
       needsDraw = needsDraw || more;
     }
-    if (moved || turn || lift || anim || aligning || drag) frames.motion();
     if (heldMs !== undefined) frames.request();
     else frames.draw();
     // Turning the camera while standing still also counts as motion.
     // Input release, suspension and the final full-resolution draw flush
     // the exact pose. During a gesture only checkpoint long movements.
     if (dirty && now - lastSaved > 1400) save();
-    if (turn || velocity || lift || needsDraw || aligning || (assist?.cruise && !awaitingGround))
-      frames.animate(tick, rate());
   }
   let lastSaved = 0,
     stairsWarning = false;
@@ -459,11 +566,20 @@ export function setupPlay(
     panel.hidden = false;
     document.body.classList.add("playing");
     p = { ...s };
+    orbit = 0;
     pitch = s.pitch ?? (s.mode === "fly" ? -0.5 : 0);
     heading = s.yaw;
     jump = vertical = velocity = 0;
     groundHeight = p.mode === "fly" ? null : ground(p.x, p.z);
-    altitude = cameraHeight(groundHeight);
+    glide = undefined;
+    if (p.mode === "fly" && p.gliding) {
+      altitude = base(p.x, p.z) + (p.height ?? 84);
+      if (!deploy(true)) {
+        delete p.gliding;
+        p.height = Math.max(8, p.height ?? 84);
+      }
+    }
+    if (!glide) altitude = cameraHeight(groundHeight);
     camera.fov = 70;
     last = lastSaved = performance.now();
     dirty = remember;
@@ -611,7 +727,15 @@ export function setupPlay(
   }
   function look(x: number, y: number) {
     if (!x && !y) return;
-    p.yaw += x * 0.005;
+    if (
+      p.mode === "car" &&
+      !ui?.passenger() &&
+      !velocity &&
+      document.body.dataset.camera === "third"
+    ) {
+      const next = orbit + x * 0.005;
+      orbit = Math.atan2(Math.sin(next), Math.cos(next));
+    } else p.yaw += x * 0.005;
     pitch = T.MathUtils.clamp(pitch - y * 0.005, -1.42, 1.22);
     dirty = true;
     ui?.action("manual");
@@ -681,6 +805,7 @@ export function setupPlay(
     getHeading: () => heading,
     clearance,
     face: (angle: number, tilt = 0) => {
+      orbit = 0;
       p.yaw = heading = angle;
       pitch = p.mode === "fly" ? -0.5 : tilt;
       dirty = true;

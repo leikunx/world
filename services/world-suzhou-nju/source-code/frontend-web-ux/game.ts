@@ -1,4 +1,5 @@
 import * as T from "three";
+import { airspeed } from "./flight";
 import { setupPlay, type Motion } from "./play";
 import {
   bearing,
@@ -134,20 +135,26 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
   function setTravelText() {
     const p = control.pose();
     label("view", person.view === "third" ? "第一视角" : "第三视角");
-    label("car", p.mode === "car" ? "下车" : "驾驶");
+    label("car", p.mode === "car" ? "下车" : "跑车");
     label("bike", p.mode === "bike" ? "下车" : "骑行");
-    label("fly", p.mode === "fly" ? "降落" : "飞行");
+    label("fly", p.gliding ? "复飞" : p.mode === "fly" ? "开伞" : "飞行");
+    icon(el("fly").querySelector("i")!, p.mode === "fly" && !p.gliding ? "parachute" : "flight");
     label("light", dusk ? "白天" : "傍晚");
     el("light").dataset.time = dusk ? "dusk" : "day";
     icon(el("light").querySelector("i")!, dusk ? "sun" : "moon");
     const flight = p.mode === "fly",
       vehicle = p.mode === "bike" || p.mode === "car";
-    for (const id of ["fly", "bike", "car"]) el(id).hidden = ride >= 0;
+    el("fly").hidden = ride >= 0;
+    el("bike").hidden = el("car").hidden = flight || ride >= 0;
     el("brake").hidden = !vehicle || ride >= 0;
     el("jump").hidden = flight || vehicle;
-    el("sprint").hidden = vehicle && p.mode === "car";
-    el("climb").hidden = el("descend").hidden = !flight;
-    write(el("keys").querySelector("span")!, flight ? "上升 / Q 下降" : vehicle ? "刹车" : "跳跃");
+    el("boostHint").hidden = el("sprint").hidden = p.mode === "car" || !!p.gliding;
+    write(el("sprint"), flight ? "加速" : "冲刺");
+    el("climb").hidden = el("descend").hidden = !flight || !!p.gliding;
+    el("liftHint").hidden = !!p.gliding || ride >= 0;
+    el("chuteHint").hidden = !p.gliding;
+    write(el("moveHint"), p.gliding ? "调整落点" : flight ? "飞行" : "移动");
+    write(el("liftLabel"), flight ? "上升 / Q 下降" : vehicle ? "刹车" : "跳跃");
     el("depart").hidden = ride < 0 || riding || ride >= shuttle.length - 1;
     el("leave").hidden = ride < 0;
     progressText();
@@ -327,9 +334,77 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
   function hideIntro() {
     if (!intro.hidden) intro.hidden = true;
   }
+  const dial = el("instruments"),
+    speed = el("speed"),
+    state = el("modeName"),
+    bar = el("pace"),
+    sink = el("sink");
+  let lastReading = "";
+  function instruments(f: Motion) {
+    const mode = f.pose.mode;
+    const name = f.glide
+      ? "降落伞"
+      : f.boosted
+        ? "加速"
+        : mode === "fly"
+          ? "飞行"
+          : f.passenger
+            ? "观光车"
+            : mode === "car"
+              ? "跑车"
+              : mode === "bike"
+                ? "骑行"
+                : "步行";
+    if (state.textContent !== name || !dial.dataset.state) {
+      write(state, name);
+      dial.dataset.state = f.glide ? "glide" : f.boosted ? "boost" : mode;
+      icon(
+        el("travel").querySelector("i")!,
+        f.glide
+          ? "parachute"
+          : f.boosted
+            ? "boost"
+            : mode === "fly"
+              ? "flight"
+              : mode === "car"
+                ? "car"
+                : mode === "bike"
+                  ? "bike"
+                  : "path",
+      );
+    }
+    // The distance accepted by collision detection is the source of truth.
+    // Vertical speed is independent, including while flaring over a landing.
+    const kmh = Math.round(Math.abs(f.speed) * 3.6);
+    const reading = mode === "car" && f.speed < -0.14 ? "R " + kmh : String(kmh);
+    if (lastReading !== name + reading) {
+      lastReading = name + reading;
+      write(speed, reading);
+      const max = f.glide
+        ? 10
+        : mode === "fly"
+          ? airspeed(true)
+          : f.passenger
+            ? 9
+            : mode === "car"
+              ? 20
+              : mode === "bike"
+                ? 14
+                : 8;
+      bar.style.transform = "scaleX(" + Math.min(1, kmh / Math.round(max * 3.6)) + ")";
+    }
+    const vertical = f.glide ? -f.glide.sink : f.liftRate;
+    const showRate = !!f.glide || !!vertical;
+    if (sink.hidden === showRate) sink.hidden = !showRate;
+    if (showRate) {
+      const label = f.glide?.guiding ? "前往空地" : vertical > 0 ? "上升" : "下降";
+      write(sink, label + (vertical > 0 ? " ↑ " : " ↓ ") + Math.abs(vertical).toFixed(1) + " m/s");
+    }
+  }
   function frame(f: Motion) {
     const p = f.pose;
     const transient = person.update(f);
+    instruments(f);
     if (!ready || body.view !== el("view").dataset.current) {
       setTravelText();
       el("view").dataset.current = body.view;
@@ -545,7 +620,12 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
     add(
       sheet,
       "p",
-      "B 骑行，E 驾驶，F 飞行与降落。空格跳跃、刹车或上升，Q 下降。沿仪典草坪西侧向北。J 查看印章、计时和相册。",
+      "B 骑行，E 驾驶跑车，空格跳跃或刹车。F 起飞，按住 Shift 或触屏「加速」提速。空格上升，Q 下降。右上角显示水平时速。",
+    );
+    add(
+      sheet,
+      "p",
+      "再按 F 打开降落伞，或按住 Q 降至低空自动开伞。用 WASD 或摇杆调整落点，松手自动着陆。落地前按 F 可复飞。",
     );
     add(
       sheet,
@@ -556,7 +636,11 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
   function action(code: string) {
     if (!active) return;
     switch (code) {
+      case "unfurl":
+        person.revealCanopy();
+        return;
       case "mode":
+        if (control.pose().mode !== "walk") hideIntro();
         if (run && ["fly", "car"].includes(control.pose().mode)) {
           clear();
           toast("本次计时已结束，步行或骑行可参加挑战");
@@ -687,6 +771,10 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
     },
     route() {
       return parked && { start: parked.pose, via: parked.path };
+    },
+    resize() {
+      // Vehicle and canopy framing depends on the viewport aspect ratio.
+      if (active && (control.pose().mode === "car" || control.pose().gliding)) control.redraw();
     },
     afterFrame,
   };

@@ -7,7 +7,10 @@
     "./player": "./src/player.ts",
     "./bicycle": "./src/bicycle.ts",
     "./journey": "./src/journey.ts",
-    "./pedestrians": "./src/pedestrians.ts"
+    "./pedestrians": "./src/pedestrians.ts",
+    "./canopy": "./src/canopy.ts",
+    "./cockpit": "./src/cockpit.ts",
+    "./coupe": "./src/coupe.ts"
   },
   "files": [
     "src"

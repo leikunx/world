@@ -13,6 +13,7 @@ export type Place = Point & {
   framing?: { yaw: number; pitch: number };
   aliases?: string;
 };
+export const eyeLevel = 1.9;
 export const spawn = { x: -393, z: 572, yaw: 0, mode: "walk" as const };
 export const saveKey = "nju-suzhou:route:v1";
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -20,7 +21,13 @@ export const bearing = (a: Point, b: Point) => Math.atan2(b.x - a.x, a.z - b.z);
 export const inside = (x: number, z: number) => x > -740 && x < 740 && z > -607 && z < 605;
 export const modes = { walk: "步行", bike: "骑行", car: "驾驶", fly: "飞行" };
 export type Mode = keyof typeof modes;
-export type Pose = Point & { yaw: number; mode: Mode; height?: number; pitch?: number };
+export type Pose = Point & {
+  yaw: number;
+  mode: Mode;
+  height?: number;
+  pitch?: number;
+  gliding?: { open: number; sink: number };
+};
 export function getSaved(): Pose | undefined {
   try {
     const s = JSON.parse(localStorage.getItem(saveKey) ?? "null");
@@ -32,8 +39,15 @@ export function getSaved(): Pose | undefined {
       Object.hasOwn(modes, s.mode)
     ) {
       const pose: Pose = { x: s.x, z: s.z, yaw: s.yaw, mode: s.mode };
-      if (s.mode === "fly" && Number.isFinite(s.height))
-        pose.height = Math.max(8, Math.min(220, s.height));
+      if (s.mode === "fly" && Number.isFinite(s.height)) {
+        if (Number.isFinite(s.gliding?.open) && Number.isFinite(s.gliding?.sink)) {
+          pose.gliding = {
+            open: Math.max(0, Math.min(1, s.gliding.open)),
+            sink: Math.max(0, Math.min(36, s.gliding.sink)),
+          };
+        }
+        pose.height = Math.max(pose.gliding ? eyeLevel : 8, Math.min(220, s.height));
+      }
       if (Number.isFinite(s.pitch)) pose.pitch = Math.max(-1.42, Math.min(1.22, s.pitch));
       return pose;
     }

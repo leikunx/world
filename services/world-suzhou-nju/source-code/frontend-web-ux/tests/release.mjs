@@ -15,7 +15,7 @@ const network = (p) =>
   );
 const total = (rows) => rows.reduce((t, x) => t + x.bytes, 0);
 const wait = async (p) => {
-  await p.waitForLoadState("networkidle");
+  await p.waitForLoadState("networkidle", { timeout: 75000 });
   await p.waitForTimeout(350);
 };
 async function verifyRelease({ open, requests }) {
@@ -45,7 +45,11 @@ async function verifyRelease({ open, requests }) {
       rows.filter((r) => r.bytes).length,
     );
     assert(
-      !rows.some((r) => /^(tour-|paths-|lanyu-|cart-|sound-|photos-|directions-)/.test(r.name)),
+      !rows.some((r) =>
+        /^(tour-|paths-|lanyu-|cart-|cockpit-|coupe-|canopy-|sound-|photos-|directions-)/.test(
+          r.name,
+        ),
+      ),
     );
     if (name === "game") {
       assert(required.some((r) => r.name.startsWith("egret-")));
@@ -58,7 +62,11 @@ async function verifyRelease({ open, requests }) {
       );
       assert.equal((await info(p)).model, "egret");
     } else {
-      assert(!rows.some((r) => /^(egret-|game-|nav-|walk-|radar-|visitors-|detail-)/.test(r.name)));
+      assert(
+        !rows.some((r) =>
+          /^(egret-|game-|flight-|nav-|walk-|radar-|visitors-|detail-)/.test(r.name),
+        ),
+      );
       assert.equal(
         rows.some((r) => r.name.startsWith("flora-")),
         name === "sandbox",
@@ -131,6 +139,16 @@ async function verifyRelease({ open, requests }) {
       await p.waitForSelector("#card:not([hidden])");
       assert.equal(await p.innerText("#cardName"), "北大楼");
       await wait(p);
+      // After a landmark search, the camera can settle before the first
+      // high-detail response arrives on a cold connection.
+      await p.waitForFunction(
+        () =>
+          performance
+            .getEntriesByType("resource")
+            .some((r) => r.name.includes("/assets/detail-") && r.responseEnd > 0),
+        null,
+        { timeout: 60000 },
+      );
       assert((await network(p)).some((r) => r.name.startsWith("detail-")));
       await p.click("#angle");
       await p.waitForTimeout(300);
@@ -145,6 +163,9 @@ async function verifyRelease({ open, requests }) {
       await p.fill('input[type="search"]', "library");
       await p.keyboard.press("Enter");
       await p.waitForSelector("#card:not([hidden])");
+      // Wait for the camera to arrive before checking the network. Otherwise
+      // an already idle page can report success before the new tiles start.
+      await p.waitForTimeout(900);
       await wait(p);
       await p.click("#dismiss");
       const { width, height } = p.viewportSize();

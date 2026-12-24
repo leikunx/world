@@ -83,12 +83,26 @@ function limb(hero: T.Group, side: "R" | "L", arm: boolean) {
     hinge = new T.Vector3(),
     origin = new T.Vector3();
   return {
+    arm,
+    shoulder: new T.Vector3(),
+    grip: new T.Vector3(),
     restore() {
       for (const { joint, q } of saved) joint.quaternion.copy(q);
     },
     solve(j: Journey) {
       for (const { joint, q } of saved) q.copy(joint.quaternion);
-      if (arm) {
+      if (arm && j.canopy) {
+        // Bring the brake toggles above the shoulders, easing from the
+        // animated pose. Pull the inside hand down when steering.
+        const brake = T.MathUtils.clamp(sign * (j.glideRight ?? 0) - (j.glideForward ?? 0), 0, 1);
+        end
+          .getWorldPosition(target)
+          .lerp(
+            a.set(0.34 * sign, 1.755 - 0.22 * brake, -0.12),
+            T.MathUtils.smoothstep(j.canopy, 0, 0.8),
+          );
+        bend.set(0.8 * sign, -0.42, 0.65);
+      } else if (arm) {
         grip(sign, steering(j), target);
         target.z += 0.068;
         target.y += 0.012;
@@ -114,6 +128,11 @@ function limb(hero: T.Group, side: "R" | "L", arm: boolean) {
       turn(top, lower, hinge);
       turn(lower, end, target);
       if (!arm) end.quaternion.multiplyQuaternions(lower.getWorldQuaternion(parent).invert(), foot);
+      else if (j.canopy) {
+        top.getWorldPosition(this.shoulder);
+        this.shoulder.z += 0.055;
+        end.getWorldPosition(this.grip);
+      }
     },
   };
 }
@@ -147,20 +166,22 @@ export async function playerModel(bytes: ArrayBuffer) {
   for (const k of ["Bike", "Hover", "Glide", "Run", "Idle"])
     if (!clips.has(k)) throw Error("缺少动作 " + k);
   let previous: T.AnimationAction | undefined;
-  let cycling = false,
+  let hanging = false,
+    cycling = false,
     last = 0,
     advance = 0,
     total = 0,
     until = 0;
   return {
     root,
+    straps: limbs.filter((l) => l.arm),
     settling: false,
     update(j: Journey, time: number) {
       const riding = j.mode === "bike";
       const pose = riding
         ? "Bike"
         : j.inAir
-          ? j.speed > 3
+          ? !j.canopy && j.speed > 3
             ? "Glide"
             : "Hover"
           : j.speed > 0.18
@@ -169,10 +190,11 @@ export async function playerModel(bytes: ArrayBuffer) {
       const action = clips.get(pose)!;
       const dt = Math.min(0.12, Math.max(0, time - last));
       last = time;
-      if (cycling) {
-        for (const l of limbs) l.restore();
-        chest.quaternion.copy(rest);
+      if (cycling || hanging) {
+        for (const l of limbs) if (cycling || l.arm) l.restore();
+        if (cycling) chest.quaternion.copy(rest);
       }
+      hanging = !riding && !!j.canopy;
       if (action !== previous) {
         const fade = previous && !riding && !cycling ? 0.15 : 0;
         if (!fade) mixer.stopAllAction();
@@ -194,9 +216,11 @@ export async function playerModel(bytes: ArrayBuffer) {
       if (pose === "Run") action.time = advance * action.getClip().duration;
       mixer.update(dt);
       for (const plume of exhaust) {
-        plume.visible = j.inAir && j.altitude > 0.22;
+        plume.visible = j.inAir && !hanging && j.altitude > 0.22;
         if (plume.visible)
-          plume.scale.y = (0.44 + Math.min(30, j.speed) * 0.016) * Math.min(1, j.altitude);
+          plume.scale.y =
+            (0.44 + Math.min(30, j.speed) * 0.016 + (j.boosted ? 0.85 : 0)) *
+            Math.min(1, j.altitude);
       }
       shadow.visible = !j.inAir;
       shadow.scale.set(riding ? 0.45 : 0.51, riding ? 1.09 : 0.373, 1);
@@ -210,6 +234,12 @@ export async function playerModel(bytes: ArrayBuffer) {
         for (const l of limbs) l.solve(j);
       } else {
         hero.position.set(0, j.inAir ? 0.026 : pose === "Run" ? 0.035 : 0.008, 0);
+        if (hanging) {
+          // Calculate both hand anchors in the same local frame as the wing.
+          root.position.set(0, 0, 0);
+          root.rotation.set(0, 0, 0);
+          for (const l of limbs) if (l.arm) l.solve(j);
+        }
       }
       root.position.set(j.eye.x, j.feet, j.eye.z);
       root.rotation.set(0, riding ? -j.eye.yaw : -j.heading, riding ? lean(j) : 0, "YXZ");
