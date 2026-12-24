@@ -961,6 +961,7 @@ async function start(
         camera,
         canvas.height,
         photo && Number(canvas.dataset.selectedMural) > 0,
+        filming,
       );
     }
     if (forest) {

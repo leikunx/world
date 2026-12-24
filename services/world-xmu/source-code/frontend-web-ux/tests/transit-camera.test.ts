@@ -1,4 +1,6 @@
 import { expect, test } from "bun:test";
+import { PerspectiveCamera } from "three";
+import { fillsStill } from "../src/pages/home/still-framing";
 import {
   cameraReach,
   ChaseMotion,
@@ -179,3 +181,32 @@ for (const hz of [30, 60, 120]) {
     expect(motion.clearance(ideal, ideal, 1 / hz, false, 1.1)).toBe(ideal);
   });
 }
+
+test("a fixed photograph clears only oversized traffic across the subject", () => {
+  const lens = new PerspectiveCamera(44, 2.2, 0.12, 3000);
+  lens.position.set(10, 6, 80);
+  lens.updateMatrixWorld();
+  const coach = (x: number, y: number, d: number) =>
+    fillsStill(lens, 10 + x, 6 + y, 80 - d, 3.36, 5.285, 1.335);
+  expect(coach(0, 0, 5)).toBe(true);
+  expect(coach(9, 0, 6)).toBe(false);
+  expect(coach(0, 6, 5)).toBe(false);
+  expect(coach(0, 0, 12)).toBe(false);
+  expect(coach(0, 0, -4)).toBe(false);
+  lens.fov = 19;
+  lens.updateProjectionMatrix();
+  expect(coach(0, 0, 12)).toBe(true);
+  expect(coach(0, 0, 35)).toBe(false);
+});
+
+test("portrait close-ups keep surrounding walkers and clear a face right in front", () => {
+  const lens = new PerspectiveCamera(40, 0.6, 0.12, 3000);
+  lens.position.set(-5, 1.4, 10);
+  lens.lookAt(10, 1.4, 10);
+  lens.updateMatrixWorld();
+  const person = (x: number, z: number) => fillsStill(lens, -5 + x, 0.87, 10 + z, 1.74, 0.28, 0.28);
+  expect(person(1.1, 0)).toBe(true);
+  expect(person(1.1, 1.7)).toBe(false);
+  expect(person(6, 0)).toBe(false);
+  expect(person(-1, 0)).toBe(false);
+});

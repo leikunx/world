@@ -1,3 +1,4 @@
+import { fillsStill } from "./still-framing";
 import * as T from "three";
 import { terrainHeight, tunnelFloor } from "./relief";
 import { Crowd, floorAt, type Walker } from "./crowd";
@@ -296,6 +297,7 @@ export function pedestrians(scene: T.Scene, game: Game, mobile = false) {
     camera: T.PerspectiveCamera,
     height: number,
     studyingMural = false,
+    filming = false,
   ) => {
     // Screen-space size with hysteresis. Near kit is shared by all
     // close-ups and covers a narrower range on phones. The farther
@@ -331,6 +333,8 @@ export function pedestrians(scene: T.Scene, game: Game, mobile = false) {
         if (!frustum.intersectsSphere(bounds)) continue;
       }
       const ground = floorAt(p.tunnel, p.x, p.z, game);
+      if (photo && !filming && fillsStill(camera, p.x, ground + 0.87, p.z, 1.74, 0.28, 0.28))
+        continue;
       const sq = (eye.x - p.x) ** 2 + (eye.y - ground - 1) ** 2 + (eye.z - p.z) ** 2;
       const prev = range[p.id]!;
       const interacting =

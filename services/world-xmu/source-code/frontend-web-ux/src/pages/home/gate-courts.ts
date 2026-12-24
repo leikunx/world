@@ -1,6 +1,7 @@
 import { studyLight } from "./light-study";
 import { pathFinish } from "./path-finish";
-import { Campus, cube, disk, post, round } from "./campus";
+import { BoxGeometry } from "three";
+import { Campus, disk, post, round } from "./campus";
 import { gateFinish } from "./gate-stone";
 import { GradedPaving } from "./graded-paving";
 import { terrainHeight } from "./relief";
@@ -37,9 +38,11 @@ const pearl = "#e3dbcc",
   white = "#faf3dd",
   lead = "#5e574c",
   light = "#fff2c9";
-const canopyStone = cube.clone();
+// BufferGeometry.clone() shares userData in Three r187. A finish on a
+// cloned campus cube would repaint every runtime wall and window.
+const canopyStone = new BoxGeometry();
 canopyStone.userData.finish = gateFinish(1);
-const cutStone = cube.clone();
+const cutStone = new BoxGeometry();
 cutStone.userData.finish = gateFinish(2);
 
 // The 136 night photograph shows light through both low side passages,

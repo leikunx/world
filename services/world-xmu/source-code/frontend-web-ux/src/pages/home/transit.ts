@@ -1,3 +1,4 @@
+import { fillsStill } from "./still-framing";
 import { platformButton, type ShowTickets } from "./ride-stops";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -189,6 +190,7 @@ export async function transit(
   function update(camera: T.Camera, inside?: Bus, photograph = false) {
     atStop?.();
     coaches.count = wheels.count = 0;
+    if (photograph) camera.updateMatrixWorld();
     const eye = camera.position;
     for (const bus of fleet.buses) {
       if (bus.away || bus === inside) continue;
@@ -201,6 +203,11 @@ export async function transit(
       if (photograph && dist < 64 && coachGap(bus, eye.x, eye.y, eye.z, 0.32, true) < 0) continue;
       const s = bus.previous + (bus.s - bus.previous) * fleet.fraction;
       const p = coachPose(track, s, scale);
+      if (
+        photograph &&
+        fillsStill(camera, p.x, p.y + 1.68 * scale, p.z, 3.36 * scale, p.half, p.width, p.dx, p.dz)
+      )
+        continue;
       const front = sample(track, s + 2.808 * scale),
         back = sample(track, s - 2.948 * scale);
       const pitch = Math.atan2(front.y - back.y, 5.756 * scale);

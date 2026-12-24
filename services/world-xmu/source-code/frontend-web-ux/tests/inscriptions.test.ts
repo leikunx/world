@@ -5,6 +5,7 @@ import { campusGates } from "../src/pages/home/campus-gates";
 import { gateDetails } from "../src/pages/home/danan-details";
 import { entrances } from "../src/pages/home/entrances";
 import { Game } from "../src/pages/home/game";
+import { baichengWings, qunxianCourt } from "../src/pages/home/gate-courts";
 import { gatePoint, gates } from "../src/pages/home/gates";
 import { historic } from "../src/pages/home/historic";
 import { installLandmark } from "../src/pages/home/landmark-models";
@@ -150,4 +151,19 @@ test("the palms flank the museum without obstructing its front view or walkway",
       mesh.material.dispose();
     }
   }
+});
+
+test("the two local gate lights never replace the shared campus window material", () => {
+  const lamps = new Set<T.Material>();
+  for (const draw of [qunxianCourt, baichengWings]) {
+    const c = new Campus(new T.Scene(), new Game());
+    const plain = c.block;
+    draw(c);
+    expect(c.block).toBe(plain);
+    expect(plain.userData.finish).toBeUndefined();
+    for (const shape of c.bins.keys()) {
+      if (shape instanceof T.BoxGeometry && shape.userData.finish) lamps.add(shape.userData.finish);
+    }
+  }
+  expect(lamps.size).toBe(2);
 });
