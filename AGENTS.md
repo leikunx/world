@@ -23,3 +23,9 @@ These rules apply to every service.
 - Load only the JavaScript and assets required for the current route, scene, device and saved position. Load optional features on demand. Keep unrelated downloads out of the path to the first interactive frame.
 - Once the page is interactive and required resources are ready, prefetch likely nearby resources at low priority with limited concurrency. Pause speculative downloads on hidden tabs, offline or slow connections, and with Data Saver enabled. Give explicit actions priority and reuse in-flight requests and cached chunks.
 - Use content hashes for cacheable chunks. Check file sizes and reconstruction in the build. Verify cold and repeat visits in a browser, including request order, cache reuse and on-demand loading with prefetch disabled.
+
+## 统一 Three.js 世界架构
+
+所有 3D 世界以 Three.js 为主渲染引擎。未经用户明确批准不得另建原生 WebGL 引擎。默认从 Blender 或 Sculta 导出 GLB，保留原始工程。以 world-xmu 为最低功能与品质基线，逐项对照漫游、白模、沙盘、人物动画、第一与第三人称、步行跑步骑行驾驶、碰撞地形、天空光照阴影、触控、存档、加载与设备分级。记录差异与未验证项。
+
+先记录厦大版本、路线截图、操作和性能，再由第二个消费者推动提取 services-libraries 下的 @libraries 包。两校分别安装依赖，保留独立坐标、资产和存档。通过 Playwright Extension 做浏览器测试和网页检索，按 world-verify-and-refine 和 world-optimize-performance 复测两校。功能、画质或性能退化时回退对应提取，证据不足不得宣称对齐。

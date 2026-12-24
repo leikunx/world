@@ -42,6 +42,10 @@ Repeat the first click, touch and keyboard action, scrolling, background return 
 
 For heat or fan complaints, repeat the original workload long enough for symptoms to appear. Report before and after readings, measurement scope, remaining activity and untested conditions. Distinguish CPU, energy, measured temperatures, fan speeds and subjective noise. Report only what was observed.
 
+## Three.js 共享模块回归
+
+以 world-xmu 为基线，按 [世界服务规范](../world-create-service/SKILL.md) 使用 Playwright Extension。固定两校各自的设备、路线、分辨率和质量档，记录共享模块提取前后首个有效输入、帧间隔 P95、最长帧、资源流量、内存与停稳开销。禁止通过移除人物、阴影或交互来换取通过。发生退化时回退该项提取。证据不全时保留未验证状态。
+
 ## Evolution Contract
 
 Keep individual results in the local task record. Separate ideas from verified guidance. Update this skill after an independent repeat confirms an improvement or a stable safety or operating constraint. In the [maintenance log](references/evolution-log.md), record the trigger, exact change, evidence, scope, and when to revert. Validate new guidance before using it again. This skill grants no extra permissions.

@@ -31,6 +31,27 @@ Apply these methods to the web with the [route checks](references/scene.md). Rec
 
 New services use [offline Sculta with local MCP](references/sculta.md) by default and pass GLBs to Three.js. Preserve the original project files of existing services. The bundled installation, model selection, and film examples explain how upstream uses Astra. For a web task, run the relevant steps and verify gameplay in a browser. For an oblique map, start with the [site survey](../world-build-test-dataset/references/survey.md). Use [height and camera calibration](references/reconstruction.md) to place buildings, then [verify the grid and walking views](../world-verify-and-refine/references/grid.md).
 
+
+## 统一 Three.js 世界架构
+
+所有 3D 世界以 Three.js 为主渲染引擎。未经用户明确批准不得另建原生 WebGL 引擎。默认从 Blender 或 Sculta 导出 GLB，保留原始工程。以 world-xmu 为最低功能与品质基线，逐项对照漫游、白模、沙盘、人物动画、第一与第三人称、步行跑步骑行驾驶、碰撞地形、天空光照阴影、触控、存档、加载与设备分级。记录差异与未验证项。
+
+先记录厦大版本、路线截图、操作和性能，再由第二个消费者推动提取 services-libraries 下的 @libraries 包。两校分别安装依赖，保留独立坐标、资产和存档。通过 Playwright Extension 做浏览器测试和网页检索，按 world-verify-and-refine 和 world-optimize-performance 复测两校。功能、画质或性能退化时回退对应提取，证据不足不得宣称对齐。
+
+## 默认以 world-xmu 为实现参考
+
+先检查仓库当前的 `services/world-xmu/source-code/frontend-web-ux/`，记录参考版本和目标服务差异。默认对照以下三个玩家页面，两个总览模式共享入口。检查 `vite.config.ts`、对应测试及部署路由，区分独立反馈页 `issues.html` 和游戏页面。
+
+| 页面 | 对照源码 | 交付检查 |
+| --- | --- | --- |
+| 漫游 `/` | `src/entry-client.tsx`、`src/pages/home/`、`src/shared/` | 首次移动、视角、触控、地点选择、场景工具、本机存档与恢复 |
+| 白模 `/sky-view?mode=whitebox` | `campus.html`、`src/campus/main.ts` | 默认白模、全校比例、旋转缩放、校门定位与标注 |
+| 沙盘 `/sky-view?mode=sandbox` | 同一入口及 `src/campus/` | 彩色细节、选中状态、相机连续、返回步行、兼容 `/campus` |
+
+复用交互、四角布局、质量分级、分片加载和按需绘制经验。独立维护目标校园坐标、模型、步行面、地名、端口与存档。不可直接引入厦大运行时或复制其地点数据。按目标服务数据集先跑一条双向路线。
+
+浏览器测试及需要的网页检索默认使用 Playwright Extension。实现后执行 [验收与精修](../world-verify-and-refine/SKILL.md) 和 [性能优化](../world-optimize-performance/SKILL.md)，记录三个页面的首个输入、冷暖访问、移动、停稳、后台恢复与未验证项。
+
 ## Choose the check for the task
 
 | Goal | First step | How to verify |
@@ -43,11 +64,11 @@ New services use [offline Sculta with local MCP](references/sculta.md) by defaul
 | [Match a real place and make it walkable](references/scene.md) | Check photos and cross sections. Correct the model, support surfaces, and collisions together. | Repeat matching views, walk both ways, turn to see the rear, and check motion and ground contact throughout. |
 | [Deliver by scene](references/service.md) | Build on the workstation. Check the target and the rollback version. | Distinguish local success, a GitHub commit, live gameplay, and events stored in analytics. |
 
-For a new campus, follow the [campus guide](references/campus.md) to set boundaries for the campus and the requested nearby blocks. Use Siming's four corners for location, tools, movement, and scene actions in the walk and both overview modes. Keep the center clear. Use the [browser test example](assets/campus-load.mjs) to check direct links and cold startup separately. You can do this without fetching the Siming project.
+For a new campus, follow the [campus guide](references/campus.md) to set boundaries for the campus and the requested nearby blocks. Use Siming's four corners for location, tools, movement, and scene actions in the walk and both overview modes. Keep the center clear. Use the [browser test example](assets/campus-load.mjs) to check direct links and cold startup separately. If the reference checkout is unavailable, record the gap and use the bundled guide.
 
 After the first route works, run the [local rendering checks](references/rendering.md) during motion and at rest. When changing the main loop, sharpness during motion, or background recovery, read `.agents/skills/world-optimize-performance/SKILL.md` if available. The bundled scripts can also measure performance on their own.
 
-World examples are optional. Their paths start at the project root. If present, `services/world-changsha-mingde/not-code/README.md` covers the Mingde whitebox, facades, and tests. Use `$world-setup-project-env` for Siming setup and `$handoff-world-xmu-xiangan` for the Xiang’an handoff. Verify each new site's names, scale, routes, vehicles, and artwork independently.
+Additional examples beyond world-xmu are optional. Their paths start at the project root. If present, `services/world-changsha-mingde/not-code/README.md` covers the Mingde whitebox, facades, and tests. Use `$world-setup-project-env` for Siming setup and `$handoff-world-xmu-xiangan` for the Xiang’an handoff. Verify each new site's names, scale, routes, vehicles, and artwork independently.
 
 Reproduce one issue at a time and record the effect of each change. Keep one handoff line in this format.
 
