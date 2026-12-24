@@ -504,6 +504,25 @@ export function viewpoints(
           camera.lookAt(target);
         }
       }
+      // Fit the full painted band between the short-screen toolbars.
+      // The opposite face of the vault puts a hard limit on camera retreat.
+      if (name === "scene-furong-murals" && span && innerHeight < 650) {
+        const top = el("sceneGuide").getBoundingClientRect().bottom + 6;
+        const bottom = el("lenses").getBoundingClientRect().top - 6;
+        const room = Math.max(0.2, (bottom - top) / innerHeight);
+        const viewHeight = Math.max(
+          2 * distance * Math.tan(T.MathUtils.degToRad(camera.fov / 2)),
+          2.32 / room,
+        );
+        camera.fov = T.MathUtils.radToDeg(2 * Math.atan(viewHeight / (2 * distance)));
+        camera.translateY(
+          T.MathUtils.clamp(
+            ((top + bottom - innerHeight) * viewHeight) / (2 * innerHeight),
+            -0.82,
+            1.4,
+          ),
+        );
+      }
       // The front photograph has the lowest line of gold near the lower edge.
       // Portrait controls sit below it. The landscape controls sit to its right.
       if (name === statue && index === 5 && camera.aspect < 1.5) {

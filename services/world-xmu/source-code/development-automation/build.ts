@@ -14,10 +14,17 @@ const client = resolve(output, "client");
 const web = resolve(root, "source-code/frontend-web-ux");
 const models = await prepareModels(web);
 const images = await prepareImages(web);
+// Keep the tunnel inventory out of the district texture manifest.
+const muralPaths = Object.entries(images.parts).filter(([path]) =>
+  path.startsWith("/assets/materials/mural-"),
+);
+const ordinary = { ...images.parts };
+for (const [path] of muralPaths) delete ordinary[path];
 await build({
   configFile,
   define: {
-    __IMAGE_PARTS__: JSON.stringify(images.parts),
+    __IMAGE_PARTS__: JSON.stringify(ordinary),
+    __MURAL_PARTS__: JSON.stringify(Object.fromEntries(muralPaths)),
     __MODEL_PATHS__: JSON.stringify(models.paths),
     __SITE_PARTS__: JSON.stringify(models.site),
   },

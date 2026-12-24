@@ -1494,6 +1494,44 @@ body.mobile #actions.travel #enter:not([hidden]) {
   border-radius: 50%;
   line-height: 28px;
 }
+#muralPicker {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  margin-top: 8px;
+  border: 1px solid #a8d6e840;
+  border-radius: 10px;
+  padding: 0 8px;
+  background: #143a50;
+  font-size: 14px;
+  color: white;
+}
+#sceneGuide[data-murals] #sceneName {
+  display: none;
+}
+@media (max-height: 950px) and (min-width: 661px), (max-height: 650px) {
+  #sceneGuide[data-murals] #sceneNote,
+  #sceneGuide[data-murals] #sceneIndex {
+    display: none;
+  }
+  #sceneGuide[data-murals] .sceneHead {
+    float: right;
+    margin-bottom: 2px;
+  }
+  #sceneGuide[data-murals] #sceneBuilding {
+    margin-right: 82px;
+    line-height: 24px;
+  }
+}
+@media (max-height: 550px) {
+  #sceneGuide[data-murals] {
+    width: min(284px, 42vw);
+  }
+  #sceneGuide[data-murals] #sceneBuilding {
+    margin-right: 76px;
+  }
+}
 #sceneName {
   display: block;
   font-size: 20px;

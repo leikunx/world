@@ -3,14 +3,12 @@ import { canopy, flowers } from "./plants";
 import { Campus, roof, post } from "./campus";
 import { road, tunnelYaw, tunnelZ, terrainHeight, tunnelFloor } from "./relief";
 import { segments } from "./terrain";
-import { paintings } from "./furong-art";
 import { noise } from "./noise";
 const spring = 1.24;
 // The vault and portal structures are part of the Blender master.
 function shell(c: Campus, length: number, pitch: number) {
   const mat = new T.ShaderMaterial({
     uniforms: {
-      paint: { value: paintings(c.high) },
       grain: { value: noise },
       pitch: { value: pitch },
       halfLength: { value: length / 2 },
@@ -26,7 +24,6 @@ function shell(c: Campus, length: number, pitch: number) {
     fragmentShader: `
  varying vec3 v;
 
- uniform sampler2D paint;
  uniform sampler2D grain;
  uniform float pitch;
  uniform float halfLength;
@@ -47,27 +44,24 @@ function shell(c: Campus, length: number, pitch: number) {
  // Slab joints, chipped centre marking and darkened shoulders.
  float side=abs(fract(x*.207)-.5);
  float joint=1.-smoothstep(.001,.003+fwidth(x)*.27,side);
- col=vec3(.258,.231,.193)*(.77+.17*light+grit*1.9);
+ col=vec3(.34,.32,.278)*(.80+.17*light+grit*1.65);
  col*=1.-.43*smoothstep(2.5,3.6,across);
  float ink=1.-smoothstep(.04,.065+fwidth(v.z)*.45,across+n(q*.14)*.009);
  col=mix(col,mix(vec3(.77,.67,.27),vec3(.74,.73,.69),step(.55,fract(x*.14))),ink*(.76+grit*2.));
  col*=1.-.4*joint*(1.-smoothstep(.02,.6,fwidth(x)));
  }else if(h<2.37){
- float t=clamp(x/(2.*halfLength),0.,.999999)*floor(2.*halfLength/4.72+.5);
- float i=floor(t);
- float k=mod(v.z<0.?i*17.+floor(i/40.)*9.:i*13.+floor(i/40.)*7.+19.,40.);
- vec2 mural=vec2((mod(k,5.)+.01+.98*(v.z<0.?fract(t):1.-fract(t)))/5.,
- 1.-(floor(k/5.)+.99-.98*min(1.,v.y/2.37))/8.);
- vec3 art=texture2D(paint,mural).rgb;
- float damp=1.-smoothstep(.05,.88,h+grit*1.2);
- col=mix(art,vec3(.68,.61,.52),.07+grit*.4);
- col*=(.61+.13*light+grit)*(.58+.42*h/2.37)*(1.-.76*damp);
+ // Exposed plaster between individual works. Each work is attached
+ // to the facets of the vault and streamed separately in furong-art.
+ float damp=1.-smoothstep(.08,.75,h+grit*1.4);
+ float repair=smoothstep(.05,.1,abs(fract((x+v.z*.37)/6.8)-.5));
+ col=mix(vec3(.63,.62,.56),vec3(.68,.657,.60),repair);
+ col*=(.76+.135*light+grit)*(.82+.18*h/2.37)*(1.-.5*damp);
  }else{
  // Soft pools cast onto the curved soffit by the suspended fixtures.
  float glow=exp(-phase*phase*26.);
  float shadow=smoothstep(.43,.84,across);
  float falloff=smoothstep(2.35,4.6,h);
- col=vec3(.65,.709,.74)*(.39+grit+falloff*(.04+.35*glow));
+ col=vec3(.65,.709,.74)*(.52+grit+falloff*(.065+.32*glow));
  col*=.50+.50*shadow;
  col+=vec3(.18,.23,.29)*glow*exp(-1.82*(across-1.12)*(across-1.12));
  }

@@ -846,6 +846,36 @@ async function start(
     );
   };
   let retryForest = 0;
+  let gallery: ReturnType<typeof import("./furong-art").muralGallery> | undefined;
+  let retryGallery = 0;
+  function showMurals(photo: boolean, now: number) {
+    const { x, y, z } = camera.position;
+    if (
+      x < -208 ||
+      x > 815 ||
+      y > tunnelFloor + 4.75 ||
+      y < tunnelFloor ||
+      Math.abs(z - tunnelZ(x)) > 4.15 ||
+      canvas.dataset.buildings !== "ready"
+    ) {
+      gallery?.hide();
+      return false;
+    }
+    if (gallery) return gallery.draw(camera, photo, now);
+    if (now >= retryGallery) {
+      retryGallery = Infinity;
+      canvas.dataset.murals = "loading";
+      void import("./furong-art")
+        .then(({ muralGallery }) => {
+          gallery = muralGallery(scene, canvas);
+        })
+        .catch(() => {
+          canvas.dataset.murals = "error";
+          retryGallery = performance.now() + 5000;
+        });
+    }
+    return false;
+  }
   const sites = monumentSites();
   const visitLandmarks = landmarkVisits(scene, canvas, camera);
   const { warm, pause } = nearby(sites);
@@ -917,13 +947,21 @@ async function start(
     // Update avatar visibility with this frame's chase clearance.
     updateActors(game, elapsed, photo);
     if (buses && !rider?.active && !filming && delta > 0) buses.move(delta);
+    const muralChange = showMurals(photo, now);
     const still =
+      !muralChange &&
       !refresh &&
       (canRest(settled && !active(), photo, canvas.height) || (settled && rider?.waiting));
     // Pick pedestrian detail from this frame’s camera, including immediately after a jump.
     if (!still) {
       petals(elapsed, game);
-      walk(elapsed, photo, camera, canvas.height);
+      walk(
+        elapsed,
+        photo,
+        camera,
+        canvas.height,
+        photo && Number(canvas.dataset.selectedMural) > 0,
+      );
     }
     if (forest) {
       if (!still) forest.update(camera);

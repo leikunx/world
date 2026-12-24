@@ -290,7 +290,13 @@ export function pedestrians(scene: T.Scene, game: Game, mobile = false) {
       }
     }
   }
-  return (t: number, photo: boolean, camera: T.PerspectiveCamera, height: number) => {
+  return (
+    t: number,
+    photo: boolean,
+    camera: T.PerspectiveCamera,
+    height: number,
+    studyingMural = false,
+  ) => {
     // Screen-space size with hysteresis. Near kit is shared by all
     // close-ups and covers a narrower range on phones. The farther
     // silhouette uses the exact same ankle, knee, hip and arm poses.
@@ -314,6 +320,9 @@ export function pedestrians(scene: T.Scene, game: Game, mobile = false) {
     for (const p of crowd.people) {
       if (photo && p.route.place === "qunxian") continue;
       const horizontal = (eye.x - p.x) ** 2 + (eye.z - p.z) ** 2;
+      // A still study freezes foot traffic, including walkers between the
+      // lens and a painting. Leave the normal crowd in all four route views.
+      if (photo && studyingMural && p.tunnel && horizontal < 8 ** 2) continue;
       if (horizontal > limit * limit) continue;
       // Keep nearby shadow casters just outside the frame. Distant
       // walkers still interact, but do not need offscreen joint matrices.
