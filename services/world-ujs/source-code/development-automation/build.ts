@@ -1,16 +1,108 @@
-import { mkdir, rm } from "node:fs/promises";
-
+import { mkdir, rm, readdir } from "node:fs/promises";
+import { gzipSync, gunzipSync } from "node:zlib";
 const source = "source-code/frontend-web-ux";
 const output = "dist/client";
-const image = await Bun.file(source + "/campus.webp").bytes();
-const hash = new Bun.CryptoHasher("sha256").update(image).digest("hex").slice(0, 8);
-const name = "campus-" + hash + ".webp";
-const template = await Bun.file(source + "/index.html").text();
-const html = template.replaceAll("@image", name);
-if (image.length >= 100_000 || Buffer.byteLength(html) >= 100_000)
-  throw Error("Client resource exceeds the size limit");
-
-await rm(output, { recursive: true, force: true });
-await mkdir(output + "/assets", { recursive: true });
-await Bun.write(output + "/assets/" + name, image);
-await Bun.write(output + "/index.html", html);
+const assets = output + "/assets/";
+const hash = (b:Uint8Array) => new Bun.CryptoHasher("sha256").update(b).digest("hex").slice(0,8);
+await rm(output,{recursive:true,force:true});
+await mkdir(assets,{recursive:true});
+async function asset(key:string, bytes:Uint8Array, ext="bin"){
+  if(bytes.length>=100000) throw Error(key+" exceeds budget: "+bytes.length);
+  const name=key+"-"+hash(bytes)+"."+ext;
+  await Bun.write(assets+name,bytes);
+  return name;
+}
+async function parts(key:string,raw:Uint8Array){
+  const packed=gzipSync(raw,{level:6});
+  const names:string[]=[];
+  for(let i=0;i<packed.length;i+=96000)
+    names.push(await asset(key,packed.subarray(i,i+96000)));
+  const restored=gunzipSync(Buffer.concat(await Promise.all(names.map(n=>Bun.file(assets+n).bytes()))));
+  if(!restored.equals(raw))throw Error("Reassembly failed "+key);
+  return names;
+}
+const image=await asset("campus",await Bun.file(source+"/campus.webp").bytes(),"webp");
+const ground=gunzipSync(await Bun.file("models/ground.bin.gz").bytes());
+if(ground.length!==1800**2)throw Error("surface");
+const height=(x:number,y:number)=>ground[(Math.round(y)+850)*1800+Math.round(x)+900];
+const index=await Bun.file("test/dataset/索引.json").json();
+const places=[];
+const viewpoints:Record<string,unknown[]>={};
+for(const row of index.地点){
+  const folder="test/dataset/"+row.目录+"/";
+  const location=await Bun.file(folder+"地点.json").json();
+  if(!location.位置)continue;
+  const root=folder+"02-标准视图/";
+  viewpoints[row.编号]=await Promise.all((await readdir(root,{withFileTypes:true})).filter(e=>e.isDirectory()).map(e=>e.name).sort().map(async name=>{
+    const c=await Bun.file(root+name+"/相机参数.json").json();
+    return [name,c.位置,c.目标,c.上方向,c.正交高度];
+  }));
+  const box=await Bun.file(folder+"03-建筑结构/模型几何.json").json();
+  const [x,y,z]=location.位置;
+  const [w,d,h]=box.包围尺寸;
+  let [a,b]=({ "001":[308,-510],"003":[-452,-581],"002":[-397,-253],"004":[-424,-480] } as Record<string,number[]>)[row.编号]??[x,y-d/2-9];
+  find:for(let r=0;r<180;r++)for(let i=0;i<24;i++){
+    const angle=i*Math.PI/12,xx=Math.round(a+r*Math.cos(angle)),yy=Math.round(b+r*Math.sin(angle));
+    if([0,1,-1].every(n=>height(xx+n,yy)&&height(xx,yy+n))){a=xx;b=yy;break find}
+  }
+  if(!height(a,b))throw Error(row.目录);
+  places.push([row.编号,row.名称,x,y,z,w,d,h,a,b,location.类型]);
+}
+const data=(await Bun.file("not-code/resources/viewer-data/校园.js").text()).trim();
+const [levels,encoded]=JSON.parse(data.slice(data.indexOf("=")+1).replace(/;$/,""));
+const bytes=gunzipSync(Buffer.from(encoded,"base64"));
+const n=levels.reduce((a:number,b:number)=>a+b,0);
+if(bytes.length!==21*n)throw Error("mesh");
+const landGrid=new Int16Array(180*180).fill(-32000);
+const bins=new Map<string,number[]>(), coarse:number[]=[];
+const v=new Int16Array(9);
+const signed=(x:number)=>x<<16>>16;
+for(let j=0;j<n;j++){
+  for(let k=0;k<9;k++){
+    const o=k*2*n+j;
+    v[k]=signed(bytes[o]+256*bytes[o+n]+(k>=3?v[k%3]:0));
+  }
+  const x=(v[0]+v[3]+v[6])/90,y=(v[1]+v[4]+v[7])/90;
+  if(j<284548){
+    for(let k=0;k<9;k+=3){
+      const ix=Math.round(v[k]/300)+90,iy=Math.round(v[k+1]/300)+85;
+      if(ix>=0&&ix<180&&iy>=0&&iy<180)landGrid[iy*180+ix]=Math.max(landGrid[iy*180+ix],v[k+2]);
+    }
+  }
+  const key=Math.floor(x/150)+","+Math.floor(y/150);
+  if(!bins.has(key))bins.set(key,[]);
+  bins.get(key)!.push(j);
+  const a=(v[3]-v[0])/30,b=(v[4]-v[1])/30,c=(v[5]-v[2])/252;
+  const d=(v[6]-v[0])/30,e=(v[7]-v[1])/30,f=(v[8]-v[2])/252;
+  const area=Math.hypot(b*f-c*e,c*d-a*f,a*e-b*d);
+  if(area>22 || Math.max(Math.abs(a),Math.abs(b),Math.abs(d),Math.abs(e))>65) coarse.push(j);
+}
+async function mesh(ids:number[],key:string){
+  const raw=Buffer.alloc(ids.length*21);
+  for(let k=0;k<21;k++)for(let i=0;i<ids.length;i++)raw[k*ids.length+i]=bytes[k*n+ids[i]];
+  return parts(key,raw);
+}
+const tiles:Record<string,string[]>={};
+for(const [key,ids] of bins)tiles[key]=await mesh(ids,"tile");
+const hero=await parts("hero",await Bun.file("models/hero.glb").bytes());
+const skyImage=await asset("sky",await Bun.file(source+"/sky.webp").bytes(),"webp");
+const views=await parts("views",Buffer.from(JSON.stringify(viewpoints)));
+const water=await parts("water",gunzipSync(await Bun.file("models/water.bin.gz").bytes()));
+const map={water,views,skyImage,hero,terrain:await parts("hill",new Uint8Array(landGrid.buffer)),places,tiles,overview:await mesh(coarse,"base"),surface:await parts("land",ground)};
+const bundle=await Bun.build({entrypoints:[source+"/world.js"],target:"browser",minify:true});
+if(!bundle.success)throw new AggregateError(bundle.logs);
+const modules=await parts("engine",new Uint8Array(await bundle.outputs[0].arrayBuffer()));
+const boot=`const blobs=await Promise.all(${JSON.stringify(modules)}.map(async name=>{
+ const r=await fetch('/assets/'+name);
+ if(!r.ok)throw Error(name);
+ return r.arrayBuffer();
+}));
+const code=await new Response(new Blob(blobs).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+try{await import(url)}finally{URL.revokeObjectURL(url)}`;
+const script=await asset("world",Buffer.from(" (async()=>{"+boot+"})().catch(e=>{document.getElementById('notice').textContent='加载失败，请刷新重试';console.error(e)})"),"js");
+const config=await asset("atlas",Buffer.from(JSON.stringify(map)));
+const html=(await Bun.file(source+"/index.html").text()).replaceAll("@image",image).replace("@script",script).replace("@config",config);
+if(Buffer.byteLength(html)>=100000)throw Error("HTML");
+await Bun.write(output+"/index.html",html);
+console.log(places.length,"places",n,"triangles",coarse.length,"overview",bins.size,"tiles");

@@ -4,7 +4,7 @@ import { startingGround } from "./starting-ground";
 import { mapFile, mapFiles } from "../frontend-web-ux/maps";
 import { compressAssets } from "@libraries/development-automation";
 import { build } from "vite";
-import { resolve } from "node:path";
+import { resolve, sep } from "node:path";
 import { siteOrigin } from "../frontend-web-ux/src/shared/site";
 import { prepareImages } from "./images";
 import { prepareModels } from "./models";
@@ -72,7 +72,7 @@ const assets = resolve(client, "assets");
 // The release only needs the smaller, lossless representations.
 const source = resolve(web, "public");
 for (const file of new Bun.Glob("**/*").scanSync({ cwd: source, onlyFiles: true })) {
-  if (file.endsWith(".glb") || images.parts["/" + file]) continue;
+  if (file.endsWith(".glb") || images.parts["/" + file.split(sep).join("/")]) continue;
   await Bun.write(resolve(client, file), Bun.file(resolve(source, file)));
 }
 

@@ -9,7 +9,7 @@ import { nearbyLimit } from "../frontend-web-ux/src/pages/home/model-transfer";
 import { expandModel } from "../frontend-web-ux/src/shared/expand-model";
 import { mapFile } from "../frontend-web-ux/maps";
 import assert from "node:assert/strict";
-import { resolve } from "node:path";
+import { resolve, sep } from "node:path";
 import { gameTitle, siteOrigin } from "../frontend-web-ux/src/shared/site";
 import { output, root } from "./config";
 
@@ -201,7 +201,8 @@ let files = 0,
 for (const file of new Bun.Glob("**/*").scanSync({ cwd: client, onlyFiles: true, dot: true })) {
   const bytes = Bun.file(resolve(client, file)).size;
   assert(bytes > 0 && bytes < 100_000, file + " is " + bytes + " bytes");
-  if (/\.(bin|part)$/.test(file)) assert(referenced.has("/" + file), "Unused part " + file);
+  if (/\.(bin|part)$/.test(file))
+    assert(referenced.has("/" + file.split(sep).join("/")), "Unused part " + file);
   assert(!file.includes(".glb"), "Unsplit model " + file);
   files++;
   largest = Math.max(largest, bytes);

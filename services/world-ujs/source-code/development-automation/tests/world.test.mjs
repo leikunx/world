@@ -1,0 +1,43 @@
+import { test, expect } from "bun:test";
+import { readdir } from "node:fs/promises";
+import { gunzipSync } from "node:zlib";
+import { resolve } from "node:path";
+
+test("校园分片哈希、体积和全部地点落脚空间", async () => {
+  const dir = resolve(import.meta.dir, "../../../dist/client/assets");
+  const names = await readdir(dir);
+  const file = name => Bun.file(resolve(dir, name));
+  for (const name of names) {
+    const bytes = await file(name).bytes();
+    expect(bytes.length).toBeLessThan(100000);
+    const hash = new Bun.CryptoHasher("sha256").update(bytes).digest("hex").slice(0, 8);
+    expect(name).toContain("-" + hash + ".");
+  }
+  const atlas = await file(names.find(n => n.startsWith("atlas-"))).json();
+  const hero = gunzipSync(Buffer.concat(await Promise.all(atlas.hero.map(n => file(n).bytes()))));
+  expect(hero.subarray(0,4).toString()).toBe("glTF");
+  expect(hero.readUInt32LE(8)).toBe(hero.length);
+  const model=JSON.parse(hero.subarray(20,20+hero.readUInt32LE(12)).toString());
+  const clips=model.animations.map(c=>c.name);
+  for(const name of ["Idle","Run","Bike"])expect(clips).toContain(name);
+  expect(hero.equals(Buffer.from(await Bun.file(resolve(dir,"../../../models/hero.glb")).bytes()))).toBe(true);
+  const grid = gunzipSync(Buffer.concat(await Promise.all(atlas.surface.map(n => file(n).bytes()))));
+  const lake = gunzipSync(Buffer.concat(await Promise.all(atlas.water.map(n=>file(n).bytes()))));
+  expect(lake.length).toBe(grid.length);
+  const pier=800*1800+1261;
+  expect(grid[pier]).toBeGreaterThan(0);
+  expect(lake[pier]).toBe(0);
+  expect(lake[pier+1800]).toBeGreaterThan(0);
+  expect(grid[pier+1800]).toBe(0);
+  const views=JSON.parse(gunzipSync(Buffer.concat(await Promise.all(atlas.views.map(n=>file(n).bytes())))).toString());
+  for(const [id] of atlas.places)expect(views[id].length).toBeGreaterThanOrEqual(3);
+  expect(grid.length).toBe(1800 ** 2);
+  expect(new Set(atlas.places.map(p => p[0])).size).toBe(atlas.places.length);
+  expect(atlas.places.length).toBeGreaterThanOrEqual(193);
+  for (const [id,,,,,,,,x,y] of atlas.places) {
+    for (const [a,b] of [[x,y],[x+1,y],[x-1,y],[x,y+1],[x,y-1]]) {
+      expect(a >= -900 && a < 900 && b >= -850 && b < 950, id).toBe(true);
+      expect(grid[(b+850)*1800+a+900], id).toBeGreaterThan(0);
+    }
+  }
+});

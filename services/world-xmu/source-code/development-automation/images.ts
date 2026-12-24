@@ -10,6 +10,7 @@ export async function prepareImages(web: string) {
   const parts: Record<string, ResourceParts> = {};
   const generated = new Map<string, Uint8Array>();
   const paths = [...new Bun.Glob("**/*").scanSync({ cwd: source, onlyFiles: true, dot: true })]
+    .map((file) => file.split(sep).join("/"))
     .filter((file) => /\.webp$/i.test(file))
     .sort();
   for (const path of paths) {

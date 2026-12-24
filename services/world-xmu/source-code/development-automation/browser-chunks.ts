@@ -110,6 +110,10 @@ function threeChunk(file: string) {
 // Only group modules used together. Let Rollup place optional features
 // such as the desktop compositor, orbit controls, guide and map on demand.
 export function moduleGroup(id: string) {
+  if (/\/world-actors\/(boat|canopy)\.ts$/.test(id)) return "gates";
+  if (id.endsWith("/world-actors/drive.ts")) return "streets";
+  if (id.endsWith("/world-actors/trials.ts")) return "trials";
+  if (id.includes("/world-actors/")) return "actors";
   if (id.startsWith(strip)) return "terrain" + id.slice(strip.length);
   const three = id.split("/node_modules/three/")[1];
   if (three?.startsWith("src/")) return threeChunk(three.slice(4));

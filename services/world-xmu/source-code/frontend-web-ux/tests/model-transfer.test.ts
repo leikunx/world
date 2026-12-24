@@ -274,7 +274,7 @@ test("an optional retry checks the current view and connection after backoff", a
         expect(new Uint8Array(await transfer)).toEqual(new Uint8Array([42]));
         expect(calls).toBe(2);
       } else {
-        await expect(transfer).rejects.toBe(failure);
+        expect(await transfer.catch((error) => error)).toBe(failure);
         expect(calls).toBe(1);
       }
     }

@@ -24,6 +24,8 @@
     "test:campus:cold": "node source-code/frontend-web-ux/tests/campus-cold.mjs"
   },
   "dependencies": {
+    "@libraries/world-actors": "file:../../services-libraries/world-actors",
+    "@libraries/world-performance": "file:../../services-libraries/world-performance",
     "fzstd": "0.1.1",
     "three": "0.187.0"
   },

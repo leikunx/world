@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdtemp, rm, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { downloadParts, partBytes } from "../../frontend-web-ux/src/shared/parts";
 import { prepareImages } from "../images";
@@ -45,6 +45,7 @@ test("every streamed texture and large WebP is restored exactly from content-add
     const images = await prepareImages(web);
     await images.write(client);
     const paths = [...new Bun.Glob("**/*.webp").scanSync({ cwd: source })]
+      .map((file) => file.split(sep).join("/"))
       .filter(
         (file) =>
           file.startsWith("assets/materials/") || Bun.file(join(source, file)).size >= 100_000,

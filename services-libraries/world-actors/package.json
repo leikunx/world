@@ -1,0 +1,19 @@
+{
+  "name": "@libraries/world-actors",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "peerDependencies": {
+    "three": "0.187.0"
+  },
+  "exports": {
+    "./bike": "./bike.ts",
+    "./car": "./car.ts",
+    "./shadow": "./shadow.ts",
+    "./appearance": "./appearance.ts",
+    "./trials": "./trials.ts",
+    "./canopy": "./canopy.ts",
+    "./drive": "./drive.ts",
+    "./boat": "./boat.ts"
+  }
+}

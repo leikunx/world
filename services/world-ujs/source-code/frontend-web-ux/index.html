@@ -1,28 +1,132 @@
 <!doctype html>
 <html lang="zh-CN">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>江苏大学 · 学府路校区</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>江苏大学 · 学府路漫游</title>
 <link rel="icon" href="data:,">
 <style>
-  * { box-sizing: border-box }
-  body { margin: 0; background: #f6f4ec; color: #163f35; font: 14px system-ui }
-  main { width: min(1100px,90%); margin: 4vh auto }
-  header, footer { display: flex; justify-content: space-between; align-items: center; gap: 1em }
-  header { border-bottom: 1px solid #9eaea1; padding-bottom: 16px; letter-spacing: .12em }
-  h1 { font: bold clamp(42px,7vw,88px) serif; margin: 4vh 0 0 }
-  p { letter-spacing: .14em; margin: 8px 0 3vh }
-  img { display: block; width: 100%; height: auto; border-radius: 4px }
-  footer { font-size: 12px; margin-top: 14px; flex-wrap: wrap }
-  a { color: inherit }
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#d5e5ec;color:#173931;font:14px system-ui,"Microsoft YaHei",sans-serif}
+#scene{width:100%;height:100%;position:fixed;inset:0;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+button,input,select,a{font:inherit;color:inherit;border:0;border-radius:13px;padding:12px;background:#fcfcf7ed;text-decoration:none;cursor:pointer;min-height:44px}
+button:hover,a:hover{background:#fff}button:active{transform:scale(.96)}.on,.on:hover{background:#12564b;color:white}
+.panel{background:#fcfcf7f2;box-shadow:0 5px 24px #12322c26;border:1px solid #ffffff8c;border-radius:19px;padding:7px;display:flex;align-items:center;gap:5px}
+.panel button:not(.on){background:transparent}.panel button:hover:not(.on){background:#e6eee7}
+.corner{position:fixed;max-width:calc(100vw - 32px);z-index:2}
+.left{left:18px}.right{right:18px}.top{top:max(18px,env(safe-area-inset-top))}.bottom{bottom:max(20px,env(safe-area-inset-bottom))}
+#brand{padding:4px 11px;max-width:26vw}#name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}b{font-size:17px;letter-spacing:1px}small{display:block;color:#547168;font-size:11px;letter-spacing:1px}
+#mini{padding:0;display:grid;place-items:center}#radar{position:static;width:48px;height:48px;border-radius:50%;cursor:pointer}#compass{font-size:20px;line-height:1;color:#bf562f;text-align:center}
+#tools{flex-wrap:wrap;justify-content:flex-end}#labels{pointer-events:none;position:fixed;inset:0}
+#labels button{touch-action:none;user-select:none;position:absolute;pointer-events:auto;transform:translate(-50%,-100%);padding:6px 11px;min-height:30px;box-shadow:0 2px 10px #10221b38;white-space:nowrap}
+#labels button:after{content:"";position:absolute;width:2px;height:13px;background:#fafaf5;left:50%;bottom:-13px}
+#notice{position:fixed;top:99px;left:50%;transform:translateX(-50%);max-width:90%;width:max-content;background:#142c29df;color:white;border-radius:24px;padding:8px 15px;pointer-events:none}
+#move{display:grid;grid-template-columns:repeat(3,46px);gap:4px;touch-action:none;user-select:none}
+#move button{background:#fffffff0;font-size:19px;font-weight:bold;touch-action:none;padding:8px}#move button:first-child{grid-column:2}#move button:nth-child(2){grid-column:1}
+#action{display:flex;flex-direction:column;align-items:end;gap:8px}#hint{padding:6px 11px;background:#16352bbe;color:white;border-radius:12px;font-size:12px}
+#status{font-size:12px;padding:0 8px}dialog{border:none;width:min(440px,92vw);padding:20px;border-radius:22px;color:inherit;background:#f7f7ef;max-height:80vh}
+dialog::backdrop{background:#051e2077}dialog header{display:flex;justify-content:space-between;align-items:center}
+dialog p{line-height:1.75}dialog input{width:100%;border:1px solid #a4bab2;margin:12px 0}
+#list{display:grid;gap:4px;max-height:45vh;overflow:auto}#list button{text-align:left}#list span{float:right;color:#67827a}
+#help a{padding:0;text-decoration:underline}#help img{width:100%;border-radius:10px}
+[hidden],:empty#notice{display:none!important}
+@media(max-width:780px),(max-height:500px){
+.left{left:9px}.right{right:9px}.top{top:10px}.bottom{bottom:12px}
+#brand{padding:2px 4px}#brand small,#hint,.wide{display:none}b{font-size:14px}
+button,a{font-size:13px;padding:9px;min-height:40px}.panel{padding:4px;gap:1px;border-radius:15px}
+#tools{max-width:47vw}#notice{top:108px;font-size:12px}
+#move{grid-template-columns:repeat(3,40px)}#action{max-width:53vw}#status{font-size:11px}
+}
+@media(max-width:480px){#tools{max-width:44vw}#brand b{font-size:13px}#notice{top:112px}#status{max-width:160px}#action .panel{flex-wrap:wrap;justify-content:flex-end}}
+#tools button{white-space:nowrap}
+@media(max-width:480px){#tools{max-width:45vw}#tools button{padding:6px}#brand{max-width:19vw}.left.top{max-width:51vw}.left.top button{white-space:nowrap;padding:4px}#radar{width:34px;height:34px}}
+#travel:has([hidden]){display:none}@media(max-width:480px){#travel button{padding:5px}}
+
+body.walk .panel,body.walk #move button{background:transparent;box-shadow:none;border:0;padding:0}
+body.walk .corner{color:white}
+body.walk .panel button,body.walk #move button,body.walk #status,body.walk #hint{
+ background:#102c40dc;color:#f4fbff;border:1px solid #f6fcff52;border-radius:28px;
+ box-shadow:0 4px 12px #00172e30;font-weight:600}
+body.walk #tools{gap:7px}
+body.walk #tools button{min-width:44px;height:44px;padding:7px}
+body.walk #mini{background:none;border:2px solid #fff9}
+body.walk #radar{width:66px;height:66px}
+body.walk #brand{padding:0 6px;text-shadow:0 2px 6px #001727}
+body.walk #brand small{color:white}
+body.walk #name{font-size:20px}
+body.walk #choose{position:absolute;left:78px;top:49px;min-height:28px;padding:4px 12px;color:#ffe19b;font-size:12px;white-space:nowrap}
+body.walk #travel{gap:7px}
+body.walk #drive{background:#ffce55;color:#192b3b}
+body.walk #vehicle{background:#dcf7ff;color:#143e52}
+body.walk #status{padding:8px 12px;color:#ffda7a}
+body.walk #action .panel button{padding:10px 15px}
+body.walk #action{gap:10px}
+body.walk #compass{color:#ffd878}
+body.walk #tools .on,body.walk #go{background:#205568}
+body.walk .panel button:hover{filter:brightness(1.18)}
+body.walk #tools button:focus-visible{outline:3px solid #ffce55}
+@media(pointer:fine) and (min-width:780px){
+ body.walk #move{display:none}
+ body.walk #hint{position:fixed;bottom:22px;left:19px;padding:11px 17px}
+}
+@media(max-width:600px){
+ body.walk #travel{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+ body.walk #action .panel button{padding:6px 9px;font-size:12px}
+ body.walk #action .panel{gap:4px}
+ body.walk #tools{gap:4px;max-width:43vw}
+ body.walk #tools button{min-width:38px;height:38px;padding:5px}
+ body.walk #radar{width:49px;height:49px}
+ body.walk #name{font-size:16px}
+ body.walk #choose{left:58px;top:36px;padding:3px 7px;font-size:11px}
+ body.walk #brand{max-width:30vw}
+ body.walk #status{padding:5px}
+}
+#raceHud{position:fixed;top:98px;left:50%;transform:translateX(-50%);background:#092638e8;color:white;padding:9px 16px;border-radius:22px;z-index:3;white-space:nowrap}
+#raceHud button{padding:4px 10px;min-height:30px;margin-left:9px;color:white;background:#39566b}
+#menuGrid,#courses,#categories{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#menuGrid button,#courses button,#categories button{background:#e1ede8;flex:auto}
+#courses button{text-align:left;width:100%}
+#album img{width:100%;border-radius:12px}#album a{display:block}
+#compact{position:fixed;left:16px;top:104px;width:min(400px,88vw);height:auto;border:2px solid white;border-radius:18px;z-index:4;background:#193f43}
+#air{display:flex;gap:6px;touch-action:none}#air button{touch-action:none}
+#travel{flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:760px){#travel{max-width:245px}#raceHud{font-size:12px;top:116px}#notice{top:160px}}
+@media(max-width:600px){#travel{max-width:172px}#travel #flight{grid-column:span 2}}
+body.walk #flight{background:#d4f2ff;color:#124257}
+body.walk #boost.active{background:#ffc751;color:#152e44}
+#viewTools{position:fixed;bottom:96px;right:14px;display:flex;gap:4px}#viewTools button{padding:7px;font-size:12px}
+@media(max-width:600px){#viewTools{bottom:85px}#raceHud{top:114px}}
+#target{color:#ffda7a;background:#132f43ed;padding:9px 13px;min-height:34px}
+#compact{cursor:crosshair}
+#menuGrid button:disabled{opacity:.45}
 </style>
-<main>
-  <header><strong>WORLD / UJS</strong><span>江苏 · 镇江</span></header>
-  <h1>江苏大学</h1>
-  <p lang="en">JIANGSU UNIVERSITY</p>
-  <a href="/assets/@image"><img src="/assets/@image" alt="学府路校区三维模型鸟瞰图" width="1100" height="619"></a>
-  <footer><strong>学府路校区 · 校园总览</strong>
-    <span>道路参考 OpenFreeMap © OpenMapTiles © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors · ODbL</a></span>
-  </footer>
-</main>
+<canvas id="scene" aria-label="江苏大学三维校园"></canvas><div id="labels"></div>
+<div class="corner left top panel"><button id="mini" aria-label="打开校园地图"><canvas id="radar" width="114" height="114"></canvas></button><div id="brand"><small>江苏大学 · 镇江</small><b id="name">学府路校区</b></div><button id="choose">地点 ⌄</button></div>
+<div id="tools" class="corner right top panel">
+<button id="north" aria-label="朝北复位"><div id="compass">↑</div>北</button>
+<button id="mode">沙盘</button><button id="tag">标注</button><button id="hour" title="切换时段 (N)">日间</button><button id="info">更多</button>
+</div>
+<div id="notice" role="status">正在载入校园…</div>
+<div class="corner left bottom">
+<div id="move"><button data-k="w">↑</button><button data-k="a">←</button><button data-k="s">↓</button><button data-k="d">→</button></div>
+<div class="panel" id="orbit"><button id="minus">−</button><button id="plus">＋</button><button id="top">俯视</button><button id="all">全校</button></div>
+</div>
+<div id="action" class="corner right bottom">
+<div class="panel" id="travel"><button id="flight">腾云</button><button id="outfit">换装</button><button id="camera">第三人称</button><button id="vehicle">摩托</button><button id="drive">上车</button></div>
+<div id="air" class="panel" hidden><button id="rise">升高</button><button id="sink">降低</button><button id="boost">加速</button></div><button id="target" hidden></button><div id="hint">WASD 行走 · 拖动转向 · Shift 快走</div>
+<div class="panel"><span id="status"></span><button id="guide">导览</button><button id="go" class="on">校园总览</button></div>
+</div>
+<canvas id="compact" width="520" height="520" hidden aria-label="江大地图，点击传送到最近的地点"></canvas>
+<div id="viewTools" hidden><button id="lake">静湖</button><button id="previous">‹ 上一机位</button><button id="next">下一机位 ›</button><button id="refocus">聚焦</button></div>
+<div id="raceHud" hidden><span id="split"></span><button id="leave">退出</button></div>
+<dialog id="trials"><header><b>江大挑战</b><button data-close>关闭</button></header><p>首次移动开始计时，依次穿过金色标记。偏离中心罚时 0.35 秒，碰撞罚时 2 秒。驾驶终点需停车。</p><div id="courses"></div></dialog>
+<dialog id="album"><header><b>毕业留影 · 最近三张</b><button data-close>关闭</button></header><div id="photos"></div><button id="shoot">拍摄当前画面</button></dialog>
+<dialog id="picker"><header><b>选择地点</b><button data-close>关闭</button></header>
+<div id="categories"></div><input type="search" id="query" placeholder="输入名称、类别或编号" aria-label="搜索地点"><div id="list"></div></dialog>
+<dialog id="help"><header><b>江苏大学 · 学府路校区</b><button data-close>关闭</button></header>
+<div id="menuGrid"><button id="sound">游戏音效 · 关</button><button id="navigate">选择导航目标</button><button id="pier">静湖驾艇</button><button id="parked">回到车旁</button><button id="trialOpen">江大挑战 R</button><button id="showMap">校园地图 M</button><button id="center">视角回正 C</button><button id="albumOpen">毕业留影 P</button><button id="export">导出存档</button><button id="import">导入存档</button><input type="file" id="file" accept=".json" hidden></div>
+<button id="photo">保存留影</button> <button id="resume">继续漫游</button><p>时段可在日间、黄昏、夜晚之间切换（N）。按 P 打开相册，F 腾云、开伞或复飞，空格上升，Q 下降，Shift 加速。Esc 暂停，R 挑战。</p><p id="detail"></p><p>T 换装，V 切换视角，B 上下摩托，E 上下跑车，M 打开地图，点击地图传送。G 面向导航目标。漫游时拖动看向四周，按方向键或触控箭头行走。点击导览，从一号门自动步行至图书馆，到达后点击返程可原路返回。拖动查看四周，手动移动或点击停止可中断。地点菜单可直达附近。</p>
+<p>总览中拖动旋转，按住 Shift 拖动平移，滚轮或双指缩放。点建筑或标注选择地点。浏览总览不改变步行存档。</p>
+<button id="share">复制当前链接</button> <button id="home">回一号门</button>
+<p>以江苏大学轻量工程为基准。尺寸、道路与方位为模型估计。道路参考 OpenFreeMap © OpenMapTiles © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors · ODbL</a></p>
+<img loading="lazy" src="/assets/@image" alt="学府路校区三维模型鸟瞰图">
+</dialog>
+<script type="module" src="/assets/@script" data-config="@config"></script>
 </html>
