@@ -28,6 +28,8 @@ bun .agents/skills/world-verify-test-dataset/scripts/audit.mjs services/world-uj
 4. 人工打开参考图确认主体、方向和遮挡。至少三种独立视角，优选五种；同一姿态的裁切、单体图和环境图只计一次。检查相机可复现性和断言来源。C 级可启动模型回归，D/E 不证明现实。脚本不会解读模型、媒体内容或核实坐标精度。
 5. 按 [报告规则](references/report.md) 区分错误、待补和可执行范围。把候选交给 [建库技能](../world-build-test-dataset/SKILL.md)，把可复测地点交给 [游戏验收](../world-verify-and-refine/SKILL.md)。修订后重跑并逐项解释新增、消除和仍未解决的差异。
 
+抽查[校门及建筑牌匾与运动器材](../world-build-test-dataset/references/place.md#校门及建筑牌匾与运动器材)时，从实拍反查逐项判据。只有校名或馆名文本、没有题字与落款的字形复核，或有运动场却漏掉可辨的单双杠、球门等，应列为验收缺口。模糊、遮挡和非同侧照片分别标注。
+
 ## Evolution Contract
 
 任务结果留在本地。建议与已验证经验分开，后续实测或稳定约束支持后才更新。记录[维护依据](references/evolution-log.md)并复测，不扩大授权。
