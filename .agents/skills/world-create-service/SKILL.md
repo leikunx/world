@@ -29,7 +29,7 @@ bun scripts/read-astra.ts 5
 
 Apply these methods to the web with the [route checks](references/scene.md). Record sources for outlines, ground elevations, building heights, and facades separately. Verify control points and an independent distance. First make a rotatable whitebox overview. Check proportions, courtyards, and roads on the target device. Then try a route with a landmark, an ordinary building, and the ground between them. Inspect close views, rear faces, ground contact, and motion before expanding. Report verified facts, estimates, and gaps separately.
 
-New services use [offline Sculta with local MCP](references/sculta.md) by default and pass GLBs to Three.js. Preserve the original project files of existing services. The bundled installation, model selection, and film examples explain how upstream uses Astra. For a web task, run the relevant steps and verify gameplay in a browser. For an oblique campus map, align ground control points, correct roof offsets using height, then compare cell by cell. If available, see `$knowledge-world-campus-reconstruction` for an inverse projection example.
+New services use [offline Sculta with local MCP](references/sculta.md) by default and pass GLBs to Three.js. Preserve the original project files of existing services. The bundled installation, model selection, and film examples explain how upstream uses Astra. For a web task, run the relevant steps and verify gameplay in a browser. For an oblique map, start with the [site survey](../world-build-test-dataset/references/survey.md). Use [height and camera calibration](references/reconstruction.md) to place buildings, then [verify the grid and walking views](../world-verify-and-refine/references/grid.md).
 
 ## Choose the check for the task
 

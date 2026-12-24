@@ -1,6 +1,0 @@
-interface:
-  display_name: "Rebuild and Check a Campus"
-  short_description: "Align campus maps and compare each area with photos"
-  default_prompt: "Use $knowledge-world-campus-reconstruction to align the most detailed map tiles, buildings, and camera positions with the campus. Check the first-person route and measure errors in each tile."
-policy:
-  allow_implicit_invocation: true
