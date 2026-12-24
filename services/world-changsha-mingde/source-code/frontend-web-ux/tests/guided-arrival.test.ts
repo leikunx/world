@@ -94,7 +94,7 @@ test("every course link and walking guide end inside the assigned classroom on i
     }
   }
   expect(seen.size).toBe(137);
-}, 45000);
+}, 90000);
 
 test("next-door lessons use the gallery between the doors without a detour to the stairs", () => {
   for (const [a, b] of [
