@@ -242,7 +242,12 @@ export async function createApp(root?: string, versionFile?: string, directory?:
     }
     return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-cache" } });
   };
-  return Object.assign(handle, { close: () => { store?.close(); store = undefined; } });
+  return Object.assign(handle, {
+    close: () => {
+      store?.close();
+      store = undefined;
+    },
+  });
 }
 
 export async function startBackend(apiOnly = false) {
