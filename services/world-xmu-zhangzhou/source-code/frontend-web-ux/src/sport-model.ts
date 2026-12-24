@@ -5,6 +5,18 @@ import type { Pose } from "./survey";
 // Instance transforms exported from the re-opened Blender collections.
 // Keep the structural white blocks and colour assignment independent.
 const surfaces: Record<string, [number, F]> = {
+  fan: [0x334656, F.Glazing],
+  ochrefront: [0xad523d, F.Brick],
+  garden: [0xebdfce, F.Masonry],
+  pearl: [0xf1e9d5, F.Masonry],
+  clay: [0xd27b4c, F.Tile],
+  ochre: [0xe3b768, F.Ochre],
+  pilaster: [0xf2cf93, F.Pilaster],
+  ashlar: [0x829a9e, F.Ashlar],
+  pine: [0x395c52, F.Steel],
+  paver: [0xd8cebf, F.Stone],
+  couplet: [0xa70e13, F.Paint],
+  soffit: [0xffedcf, F.Paint],
   hexbase: [0xdbcbaa, F.Stone],
   roundstone: [0xa88b6d, F.Stone],
   hexroof: [0x92302c, F.Tile],
@@ -31,17 +43,20 @@ const surfaces: Record<string, [number, F]> = {
 };
 export function blocks(b: Pieces, p: Pose, data: Record<string, number[][]>, level = 0) {
   for (const [key, parts] of Object.entries(data)) {
-    const [color, finish] = surfaces[key.slice(0, -1)]!;
+    const shape = key.slice(0, -1);
+    const [color, finish] = surfaces[shape]!;
     b.frame(p, Number(key.at(-1)) as Detail);
     for (const a of parts)
       b.put(
-        key.startsWith("round")
-          ? "post"
-          : key.startsWith("hexroof")
-            ? "hexroof"
-            : key.startsWith("hexbase")
-              ? "hexbase"
-              : "block",
+        shape === "fan" || shape === "ochrefront" || shape === "garden" || shape === "pearl"
+          ? shape
+          : key.startsWith("round")
+            ? "post"
+            : key.startsWith("hexroof")
+              ? "hexroof"
+              : key.startsWith("hexbase")
+                ? "hexbase"
+                : "block",
         a[0]!,
         level + a[1]!,
         a[2]!,

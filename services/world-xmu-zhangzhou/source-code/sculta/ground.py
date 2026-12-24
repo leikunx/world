@@ -11,6 +11,7 @@ from survey_cache import assets, root, read_survey
 from cover import survey
 from runs import encode
 from waterfront import waterfront
+from residential_walks import residential_walks
 from landscape import gardens, additional_banks, hillside, cui_lake, north_quarter, yulan_square
 from athletics import grounds
 import cv2
@@ -98,12 +99,12 @@ outside = big(outside, 2, 200000)
 land[outside] = 0
 # The measured raster contains façades in front of paths. Remove their
 # projected extents as well as the footprints from the surface classifier.
-footprints, spans, sports, garden = json.loads(
+footprints, spans, sports, garden, portals = json.loads(
     subprocess.check_output(
         [
             "bun",
             "-e",
-            'import {wings} from "./source-code/frontend-web-ux/src/survey"; import {crossings} from "./source-code/frontend-web-ux/src/crossings"; import * as sports from "./source-code/frontend-web-ux/src/sports-sites"; import {yulanEdge} from "./source-code/frontend-web-ux/src/yulan"; console.log(JSON.stringify([wings,crossings,sports,yulanEdge]))',
+            'import {wings} from "./source-code/frontend-web-ux/src/survey"; import {crossings} from "./source-code/frontend-web-ux/src/crossings"; import * as sports from "./source-code/frontend-web-ux/src/sports-sites"; import {yulanEdge} from "./source-code/frontend-web-ux/src/yulan"; import {halls} from "./source-code/frontend-web-ux/src/residential-sites"; console.log(JSON.stringify([wings,crossings,sports,yulanEdge,halls.map(({x,z,w,end,yaw})=>({x,z,w,end,yaw}))]))',
         ],
         cwd=root,
     )
@@ -275,6 +276,7 @@ gardens(land, pt, path)
 hillside(land, pt, path)
 cui_lake(land, pt, path)
 north_quarter(land, pt, path)
+residential_walks(land, pt, path, portals, footprints)
 yulan_square(land, pt, path, garden)
 additional_banks(land, pt, path, spans)
 # A surveyed outline for collision limits. Pale off-campus paper is not grass.

@@ -1,3 +1,4 @@
+import { halls } from "./residential-sites";
 import { pavilion, summitHeight } from "./hills";
 import { siteOf, type Site } from "./landmark-sites";
 import * as T from "three";
@@ -103,7 +104,19 @@ function lettering(label: string, width: number, tint: string) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.font = 'bold 88px "Kaiti SC", "STKaiti", "Songti SC", serif';
-    ctx.fillStyle = tint;
+    if (tint === "#ffd480") {
+      ctx.lineWidth = 6;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#39200d";
+      ctx.strokeText(label, 256, 68, 500);
+      ctx.fillStyle = "#633509";
+      ctx.fillText(label, 259, 72, 500);
+      const gilding = ctx.createLinearGradient(0, 26, 0, 114);
+      gilding.addColorStop(0, "#fff2b4");
+      gilding.addColorStop(0.52, "#ffda76");
+      gilding.addColorStop(1, "#e8a33b");
+      ctx.fillStyle = gilding;
+    } else ctx.fillStyle = tint;
     ctx.fillText(label, 256, 66, 500);
   });
   const panel = new T.Mesh(
@@ -204,8 +217,43 @@ function medallion() {
 
 function campusSigns() {
   const signs = new T.Group();
-  const bronze = lettering("陈 嘉 庚", 1.55, "#e2a555");
-  bronze.position.set(0, 2.71, 118.833);
+  // J04-09. The two groups are on the gate-facing side only.
+  const letters = texture(512, 640, (c) => {
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.lineJoin = "round";
+    const gilt = c.createLinearGradient(0, 0, 50, 680);
+    for (const [stop, tint] of [
+      [0, "#ffdc80"],
+      [0.39, "#d9a348"],
+      [0.7, "#ffdf85"],
+      [1, "#ab7125"],
+    ] as const)
+      gilt.addColorStop(stop, tint);
+    for (const [line, y, size] of [
+      ["陈 嘉 庚", 93, 100],
+      ["(1874–1961)", 187, 48],
+      ["华侨旗帜", 366, 103],
+      ["民族光辉", 497, 103],
+    ] as const) {
+      c.font = "bold " + size + 'px "Kaiti SC", "STKaiti", "Songti SC", serif';
+      c.fillStyle = "#8a5d2e";
+      c.fillText(line, 258, y + 4, 468);
+      c.fillStyle = gilt;
+      c.fillText(line, 256, y, 468);
+    }
+  });
+  const bronze = new T.Mesh(
+    new T.PlaneGeometry(1.35, 1.6875),
+    new T.MeshStandardMaterial({
+      map: letters,
+      transparent: true,
+      depthWrite: false,
+      metalness: 0.34,
+      roughness: 0.35,
+    }),
+  );
+  bronze.position.set(0, 2.244, 118.833);
   const library = lettering("图 书 馆", 3.98, "#ffdfa2");
   library.position.set(0, 7.56, 3.986);
   const book = medallion();
@@ -234,6 +282,18 @@ function campusSigns() {
   }
   // Lettering on the fascias is wayfinding for the reconstruction.
   const named = new Set<string>();
+  for (const h of halls) {
+    const gold = lettering(h.name.split("").join(" "), h.id === "047" ? 3.22 : 2.87, "#ffd480");
+    const at = local(h, 0, h.nameDepth);
+    // Keep the gilding legible against similarly coloured shaded tile.
+    // Use the ink itself for the small diffuse bounce, preserving the outline.
+    gold.material.emissiveMap = gold.material.map;
+    gold.material.emissive.setScalar(0.19);
+    gold.position.set(at.x, h.nameHeight, at.z);
+    gold.rotation.y = h.yaw;
+    signs.add(gold);
+    named.add(h.wing.name);
+  }
   for (const w of wings) {
     if (
       w.id === "music" ||

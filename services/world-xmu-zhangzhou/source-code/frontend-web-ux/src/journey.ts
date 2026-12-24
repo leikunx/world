@@ -352,6 +352,18 @@ export class Journey {
       const x = e.x + (this.dx * dt) / count,
         z = e.z + (this.dz * dt) / count;
       if (this.move(x, z)) continue;
+      const wall = this.mode === "walk" && this.nav.wallTangent(e, x, z, this.feet);
+      if (wall) {
+        const along = this.dx * wall.x + this.dz * wall.z;
+        this.dx = wall.x * along;
+        this.dz = wall.z * along;
+        if (
+          Math.abs(along) < 0.002 ||
+          !this.move(e.x + (this.dx * dt) / count, e.z + (this.dz * dt) / count)
+        )
+          this.dx = this.dz = 0;
+        continue;
+      }
       if (!this.move(x, e.z)) this.dx = 0;
       if (!this.move(e.x, z)) this.dz = 0;
     }

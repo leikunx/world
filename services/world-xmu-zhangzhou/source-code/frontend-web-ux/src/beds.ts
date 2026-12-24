@@ -3,8 +3,47 @@ import { Pieces, Finish as F, dark, trim, stone, white } from "./kit";
 
 // Keep the planter volumes with their walk clearances. These spots flank the
 // steps, the central monument and the inside edge of the palm allée.
-export const beds = ([-1, 1] as const).flatMap((s) => [
-  { x: s * 11.08, z: 114.9, w: 13.46, d: 1.25, h: 0.39 },
+export const flowerBanks = [-1, 1].map((s) => ({
+  x: s * 11.08,
+  z: 114.9,
+  w: 13.46,
+  d: 1.25,
+  h: 0.39,
+}));
+// J04-01, J04-04 and J04-10. Heights and counts set the scale of the
+// photographed seasonal arrangement. Keep the permanent footway clear.
+export const terraces = [
+  { width: 3.54, top: 0.345, count: 16 },
+  { width: 2.98, top: 0.562, count: 13 },
+  { width: 2.43, top: 0.739, count: 11 },
+];
+export function flowerPots() {
+  const pots: { x: number; z: number; base: number; tier: number }[] = [];
+  for (const [tier, level] of terraces.entries()) {
+    const side = level.width - 0.255;
+    for (let i = 0; i < level.count; i++) {
+      const t = side * (i / (level.count - 1) - 0.5);
+      for (const s of [-1, 1]) {
+        pots.push({ x: t, z: monumentZ + (s * side) / 2, base: level.top, tier });
+        if (i && i !== level.count - 1)
+          pots.push({ x: (s * side) / 2, z: monumentZ + t, base: level.top, tier });
+      }
+    }
+  }
+  for (const bank of flowerBanks) {
+    const count = Math.floor(bank.w / 0.25);
+    for (let j = 0; j < count; j++) {
+      const x = bank.x + bank.w * ((j + 0.5) / count - 0.5);
+      pots.push(
+        { x, z: bank.z + 0.445, base: 0.19, tier: 0 },
+        { x, z: bank.z + 0.105, base: bank.h, tier: 1 },
+      );
+    }
+  }
+  return pots;
+}
+export const beds = ([-1, 1] as const).flatMap((s, i) => [
+  flowerBanks[i]!,
   { x: s * 10.1, z: 3.68, w: 8.6, d: 2.01, h: 3.71 },
   { x: s * 23.56, z: 2.12, w: 15.4, d: 1.85, h: 3.68 },
   ...Array.from({ length: 5 }, (_, n) => ({
@@ -19,6 +58,15 @@ const accent = 0x5d4634;
 export function details(b: Pieces) {
   b.frame(undefined, 1);
   for (const { x, z, w, d, h } of beds) {
+    if (z === flowerBanks[0]!.z) {
+      b.box(x, 0.095, z, w + 0.14, 0.19, d + 0.14, 0xbebdb5, F.Stone);
+      b.box(x, 0.19 + h / 2 - 0.095, z - 0.19, w, h - 0.19, d - 0.38, 0xafaea6, F.Stone);
+      b.box(x, h - 0.017, z - 0.19, w + 0.052, 0.034, d - 0.328, 0xd2d1c7, F.Stone);
+      b.box(x, h + 0.002, z - 0.345, w - 0.072, 0.006, 0.46, 0x543a29, F.Stone);
+      for (let k = -5; k < 6; k++)
+        b.box(x + (k * w) / 12, 0.091, z + d / 2 + 0.071, 0.009, 0.169, 0.004, 0x817d79, F.Stone);
+      continue;
+    }
     const tall = h > 3;
     const height = tall ? h - 3.06 : h;
     const terrace = h - height;
@@ -114,8 +162,12 @@ export function details(b: Pieces) {
 export function dais(b: Pieces) {
   const z = monumentZ;
   b.frame();
-  b.put("slab", 0, 0.089, z, 3.04, 0.178, 2.88, 0xcdbfac, F.Stone);
-  b.put("slab", 0, 0.225, z, 2.19, 0.14, 2.14, 0xd9d3ca, F.Stone);
+  let y = 0.12;
+  b.put("slab", 0, y / 2, z, 3.99, y, 3.99, 0xbdbab2, F.Stone);
+  for (const { width, top } of terraces) {
+    b.box(0, (top + y) / 2, z, width, top - y, width, 0xb2b1aa, F.Stone);
+    y = top;
+  }
   b.put("plinth", 0, 1.98, z, 1.91, 3.42, 1.84, 0xf2f0e7, F.Stone);
   b.put("slab", 0, 3.713, z, 1.85, 0.064, 1.78, 0xe7e1d7, F.Stone);
   b.put("plinth", 0, 3.781, z, 1.42, 0.084, 1.3, 0x443a32, F.Steel);

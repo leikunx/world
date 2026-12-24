@@ -1,3 +1,4 @@
+import { entranceLevel } from "./residential-sites";
 import { cuiDeck } from "./cui";
 import { hillTrail, shoulder, rangeFloor, fairway } from "./hills";
 import { standLevel } from "./sports-sites";
@@ -143,6 +144,64 @@ export class Land {
         }
       }
     }
+    // F43, J23-22 and J23-28 show turf sloping away from flat building
+    // pads. Keep paths, water and the area below each wall level. Heights
+    // here describe the shape only, not a measured elevation.
+    // A vertex affects six triangles, including the neighbours along
+    // (1, -1). Project their full reach onto each wall's local axes so
+    // a rise outside a rotated footprint cannot lift its foundation.
+    const pads = wings.map((wing) => {
+      const c = Math.cos(wing.yaw),
+        s = Math.sin(wing.yaw);
+      const side = Math.max(Math.abs(c), Math.abs(s));
+      return {
+        wing,
+        rx: wing.w * 0.5 + 0.75 + unit * Math.max(side, Math.abs(c + s)),
+        rz: wing.d * 0.5 + 1.36 + unit * Math.max(side, Math.abs(c - s)),
+      };
+    });
+    for (const [cx, cz, rx, rz, rise] of [
+      [896, -462, 18, 34, 3.74],
+      [904, -449, 16, 23, 2.1],
+      [925, -416, 28, 18, 2.88],
+      [555, -426, 21, 21, 2.03],
+      [521, -414, 25, 17, 2.31],
+      [567, -384, 22, 19, 2.14],
+      [574, -356, 40, 17, 2.35],
+      [541, -351, 39, 17, 1.95],
+      [-703, -85, 13, 54, 3.26],
+      [-674, -123, 14, 34, 2.61],
+      [-647, -73, 28, 26, 2.46],
+      [-605, -63, 15, 24, 2.14],
+    ] as const) {
+      const near = pads.filter(
+        (p) =>
+          Math.hypot(p.wing.x - cx, p.wing.z - cz) <= Math.max(rx, rz) + Math.hypot(p.rx, p.rz),
+      );
+      for (let i = Math.floor((cx - rx - xMin) / unit); i <= (cx + rx - xMin) / unit; i++)
+        for (let j = Math.floor((cz - rz - zMin) / unit); j <= (cz + rz - zMin) / unit; j++) {
+          const x = xMin + unit * i,
+            z = zMin + unit * j;
+          const code = this.at(x, z);
+          if (code !== Surface.Grass && code !== Surface.Forest) continue;
+          if (
+            near.some((p) => {
+              const q = toLocal(p.wing, { x, z });
+              return Math.abs(q.x) <= p.rx && Math.abs(q.z) <= p.rz;
+            })
+          )
+            continue;
+          const k = j * stride + i;
+          let inset = 1;
+          for (const u of [-3, 0, 3])
+            for (const v of [-3, 0, 3]) {
+              const other = this.at(x + u, z + v);
+              if (other === Surface.Water || other === Surface.Asphalt) inset = 0;
+              if (other === Surface.Plaza || other === Surface.Path) inset = Math.min(inset, 0.41);
+            }
+          values[k] = Math.max(values[k]!, rise * inset * ridge(x, z, cx, cz, rx, rz));
+        }
+    }
     // Limit grades at the edge of each cut before smoothing free vertices.
     for (const sign of [1, -1]) {
       for (let i = sign === 1 ? 0 : values.length - 1; i >= 0 && i < values.length; i += sign) {
@@ -225,7 +284,7 @@ export class Land {
   elevation(x: number, z: number) {
     if (inside(x, z, poolDeck)) return 0.64;
     if (Math.abs(x) > 7.22 && Math.abs(x) < 26 && z > 143.77 && z < 156.21) return 0.168;
-    const terrace = hillTrail(x, z) ?? rangeFloor(x, z);
+    const terrace = hillTrail(x, z) ?? rangeFloor(x, z) ?? entranceLevel(x, z);
     return terrace ?? (plaza(x, z) || standLevel(x, z) || this.ground(x, z));
   }
 }

@@ -75,13 +75,17 @@ export function engineChunks(): GetManualChunk {
     // in the same chunk as the values they read at module initialization
     // prevents campus -> tennis -> campus and navigation -> moon -> navigation.
     // The stands remain lazy with the sports scene.
-    if (/\/data\/survey\/(range|summit|tennis-hall|cui-gazebo|north-entrance)\.json$/.test(id))
+    if (
+      /\/data\/survey\/(range|summit|tennis-hall|cui-gazebo|north-entrance|entrances|residence-profiles)\.json$/.test(
+        id,
+      )
+    )
       return "exterior";
     if (/frontend-web-ux\/src\/(hills|sport-model|tennis)\.ts$/.test(id)) return "campus";
     if (/frontend-web-ux\/src\/(moon|yulan|cui|north-quarter)\.ts$/.test(id)) return "navigation";
     if (
       id.match(
-        /frontend-web-ux\/src\/(library|architecture|beds|colleges|music|landmarks|gym|reading-room|north-hall|threshold|residences|kit|survey|districts|resources|runs|finishes)\.ts$/,
+        /frontend-web-ux\/src\/(library|architecture|court-facades|residential-sites|residential-fronts|beds|colleges|music|landmarks|gym|reading-room|north-hall|threshold|residences|kit|profile-geometry|survey|districts|resources|runs|finishes)\.ts$/,
       )
     )
       return "campus";

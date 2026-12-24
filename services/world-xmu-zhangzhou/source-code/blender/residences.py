@@ -213,20 +213,26 @@ def residence(p, pink):
         "Kicked clay ridge and curved garden gables" if pink else "Rolled terracotta roof and masonry end"
     )
     gable_roof(w, d, h, r, 0.546, 0.238, True, not pink, wall="pink" if pink else "limestone")
-    if pink:
-        for face in (0, 1, 2, 3):
-            qx, qy, side, angle = side_frame(p, face)
-            with at(qx, qy, rot=angle), at(-side * 0.368 if face % 2 == 0 else 0):
-                width = 4.112 if face % 2 == 0 else d * 0.512
-                crest = [
-                    (width * u, h + 0.115 + 2.849 * (1 - abs(u)) ** 1.378 + 0.734 * math.exp(-u * u * 62))
-                    for u in seq(-1, 1, 26)
-                ]
-                elev("pink", crest + [(width, h - 0.602), (-width, h - 0.602)], -0.627, 0.939)
-                bar("chalk", [(x, -0.649, z + 0.041) for x, z in crest], 0.292, 0.242)
-                bar("clinker", [(x, -0.619, z + 0.181) for x, z in crest], 0.834, 0.082)
-                curtain(0, 1.372, h - 0.008, h + 1.157, -0.779, 3, "navy", "metal")
-    else:
+    # F43 and J23-22 show alternating cream and pink stacks, a row of
+    # raised stair heads with fanlights and a darker arcade at garden level.
+    # J23-03/07/28 show the broader red ends and projecting balconies.
+    for face in (0, 2):
+        qx, qy, side, angle = side_frame(p, face)
+        count = max(1, round(side / (16 if pink else 22)))
+        with at(qx,qy,rot=angle):
+            for i in range(count):
+                x = side * ((i+.5)/count-.5)
+                with at(x):
+                    garden_stack(h, floor, pink)
+    for face in (1,3):
+        qx, qy, side, angle = side_frame(p, face)
+        with at(qx,qy,rot=angle):
+            house_crest(h-.025, pink, end=True)
+            if not pink:
+                for i in range(1,6):
+                    # The light end tiles are crossed by a thin red stripe.
+                    panel("terracotta",0,side+.29,-.415,-.31,i*floor+.065,i*floor+.347)
+    if not pink:
         # A square stair turret on the return, just below the main ridge.
         with at(-w * 0.394, d * 0.491):
             block("limestone", 0, 0, h * 0.495, 3.224, 2.117, h * 0.99)
@@ -235,3 +241,69 @@ def residence(p, pink):
                 for i in range(6):
                     z = 0.42 + i * floor
                     curtain(0, 1.162, z + 0.561, z + 2.319, -0.165, 2, "slate", "metal", True)
+
+def house_crest(z, pink, end=False):
+    # Proportions are estimates. The D-grade part layout is shared by the
+    # long elevation facing the garden and the opposite side pending imagery.
+    width = 3.591 if pink or end else 5.11
+    if pink:
+        top = [(0,2.31),(.58,2.24),(1.14,2.051),(1.86,1.64),
+               (2.92,1.64),(2.92,.883),(width,.883)]
+    elif end:
+        top = [(0,2.826),(2.61,1.205),(2.61,.868),(width,.868)]
+    else:
+        top = [(0,2.73),(1.56,1.735),(2.36,1.735),(2.36,1.256),
+               (3.12,1.256),(3.12,.737),(width,.737)]
+    path = [(-a,z+b) for a,b in reversed(top[1:])]+[(a,z+b) for a,b in top]
+    y = -.694 if end else -1.187
+    col = "limestone" if pink or end else "terracotta"
+    elev(col,path+[(width,z-.174),(-width,z-.174)],y,.215)
+    bar("chalk",[(x,y+.052,t+.05) for x,t in path],.376,.141)
+    rise = .612 if pink or end else .799
+    base = z+.718
+    fan = arch_curve(rise,base,rise,22)
+    elev("navy",fan,y-.082,y+.04)
+    bar("chalk",[(x,y-.097,t) for x,t in fan],.151,.117)
+    panel("cap",0,2*rise+.198,y-.246,y+.14,base-.105,base+.015)
+    for s in (-.5,0,.5):
+        panel("alloy",s*rise,.053,y-.155,y-.08,base,base+rise*sqrt(1-s*s))
+
+
+def garden_stack(h,floor,pink):
+    width = 7.182 if pink else 10.22
+    centre = 3.45 if pink else 2.93
+    wall = "limestone" if pink else "terracotta"
+    house_crest(h-.042,pink)
+    if pink:
+        # Tall pale bays with paired openings above a blue-grey ground level.
+        apron = mat("Ruogu arcade","818c97")
+        for sign in (-1,1):
+            panel(apron,sign*(width/2-.32),.641,-1.245,.48,0,floor+.261)
+        arch(apron,width-1.26,floor-.704,.651,floor+.374,-1.247,.306)
+        panel("chalk",0,width+.112,-1.424,.12,floor+.17,floor+.365)
+    for j in range(1 if pink else 0,6):
+        z = .222+j*floor
+        panel(wall,0,width,-1.168,-.713,z,z+.812)
+        panel(wall,0,width,-1.168,-.713,z+floor-.613,z+floor+.011)
+        for sign in (-1,1):
+            if pink:
+                x=sign*width*.242
+                panel(wall,sign*(width/2-.32),.643,-1.179,-.118,z,z+floor)
+                if sign==1:
+                    panel(wall,0,.705,-1.166,-.22,z,z+floor)
+                curtain(x,width*.342,z+.751,z+floor-.442,-.861,3,"navy","metal",True)
+                panel("limestone",x,width*.362,-1.233,-.57,z+.678,z+.82)
+                railing(x,width*.338,-1.108,z+.611,.413,.56,"metal")
+            else:
+                span=(width-centre)/2
+                x=sign*(centre+span)/2
+                panel(wall,x,span,-1.17,.099,z,z+floor)
+                curtain(x,span*.713,z+1.352,z+2.128,-1.395,5,"navy","chalk")
+                if j:
+                    panel("limestone",sign*centre*.487,.129,-1.875,-1.055,z,z+.949)
+        if not pink:
+            curtain(0,centre*.894,z+.174,z+floor-.243,-.688,3,"navy","metal",True)
+            if j:
+                panel("chalk",0,centre+.145,-1.948,-.117,z-.083,z+.088)
+                panel("limestone",0,centre+.084,-1.88,-1.763,z+.059,z+.942)
+                panel("cap",0,centre+.144,-1.937,-1.722,z+.926,z+1.011)

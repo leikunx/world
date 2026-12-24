@@ -1,4 +1,5 @@
 import * as T from "three";
+import { flowerPots } from "./beds";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { noise, monumentZ as z } from "./survey";
 
@@ -193,56 +194,66 @@ function foundry() {
 
 function flowers() {
   const random = noise(121);
-  const count = 22;
-  const points: number[][] = [];
-  for (let i = 0; i < count; i++)
-    for (let j = 0; j < count; j++) {
-      if (Math.abs(i - 10.5) < 5 && Math.abs(j - 10.5) < 5) continue;
-      points.push([
-        (i - 10.5) * 0.182,
-        (j - 10.5) * 0.182,
-        Math.max(Math.abs(i - 10.5), Math.abs(j - 10.5)),
-      ]);
-    }
-  const petals = new T.IcosahedronGeometry(1, 0);
-  const clusters = new T.InstancedMesh(
-    petals,
-    new T.MeshStandardMaterial({ roughness: 0.82 }),
-    points.length * 9,
-  );
+  const points = flowerPots();
+  // Clay rims sit proud of the body. Instance both banks and all three
+  // levels together so the richer silhouette costs no extra draw calls.
+  const profile = [
+    [0.077, 0],
+    [0.099, 0.155],
+    [0.107, 0.159],
+    [0.107, 0.19],
+    [0.096, 0.196],
+    [0.087, 0.178],
+  ].map(([r, h]) => new T.Vector2(r, h));
   const pots = new T.InstancedMesh(
-    new T.CylinderGeometry(0.09, 0.064, 0.17, 9),
-    new T.MeshStandardMaterial({ color: 0x9d4d28 }),
+    new T.LatheGeometry(profile, 10),
+    new T.MeshStandardMaterial({ roughness: 0.67 }),
     points.length,
   );
-  const color = new T.Color(),
-    tmp = new T.Object3D();
-  for (let i = 0; i < points.length; i++) {
-    const [x = 0, d = 0, t = 0] = points[i]!;
-    tmp.position.set(x, 0.085, z + d);
-    tmp.scale.set(1, 1, 1);
+  const clusters = new T.InstancedMesh(
+    new T.IcosahedronGeometry(1, 0),
+    new T.MeshStandardMaterial({ roughness: 0.84 }),
+    points.length * 11,
+  );
+  const tmp = new T.Object3D(),
+    color = new T.Color();
+  for (const [i, { x, z, base, tier }] of points.entries()) {
     tmp.rotation.set(0, 0, 0);
+    tmp.scale.set(1, 1, 1);
+    tmp.position.set(x, base, z);
     tmp.updateMatrix();
     pots.setMatrixAt(i, tmp.matrix);
-    const hue = t > 9 || t < 7 ? 0xc5171b : 0xffbe15;
-    for (let n = 0; n < 9; n++) {
-      const leaf = n < 5,
-        alpha = random() * Math.PI * 2;
-      tmp.scale.set(leaf ? 0.078 : 0.05, leaf ? 0.13 : 0.049, leaf ? 0.047 : 0.05);
+    pots.setColorAt(i, color.setHex(0xbc4029).multiplyScalar(0.76 + 0.4 * random()));
+    const hue =
+      tier === 0
+        ? i % 4
+          ? 0xf5829f
+          : 0xffedde
+        : [0xec428b, 0x7974d5, 0xb34b9c, 0x699cec][Math.floor(i / 3) % 4]!;
+    for (let k = 0; k < 11; k++) {
+      const leaf = k < 6,
+        a = k * 2.39996 + random() * 0.54;
+      const radius = leaf ? 0.069 : 0.049;
+      const size = 0.87 + 0.26 * random();
+      if (leaf) tmp.scale.set(0.055, 0.122, 0.044);
+      else tmp.scale.setScalar((tier === 0 ? 0.05 : 0.073) * size);
+      tmp.rotation.set(leaf ? 0.845 : 0.32, a, 0.24);
       tmp.position.set(
-        x + 0.06 * Math.sin(alpha),
-        0.224 + 0.095 * random() + (leaf ? 0 : 0.088) + (10.5 - t) * 0.033,
-        z + d + 0.06 * Math.cos(alpha),
+        x + Math.sin(a) * radius,
+        base + (leaf ? 0.274 : 0.37) + random() * 0.066 + tier * 0.025,
+        z + Math.cos(a) * radius,
       );
-      tmp.rotation.set(0.72, alpha, 0.34);
       tmp.updateMatrix();
-      clusters.setMatrixAt(9 * i + n, tmp.matrix);
+      clusters.setMatrixAt(i * 11 + k, tmp.matrix);
       clusters.setColorAt(
-        9 * i + n,
-        color.setHex(leaf ? 0x376321 : hue).multiplyScalar(0.51 + random() * 0.82),
+        i * 11 + k,
+        color
+          .setHex(leaf ? (k % 2 ? 0x276236 : 0x478043) : hue)
+          .multiplyScalar(0.67 + random() * 0.61),
       );
     }
   }
+  pots.castShadow = true;
   clusters.castShadow = clusters.receiveShadow = pots.receiveShadow = true;
   return [pots, clusters];
 }

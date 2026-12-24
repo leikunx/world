@@ -70,6 +70,11 @@ export async function createWorld(
     const structure = solids(light.uniforms);
     const buildings = architecture().build(kit, structure);
     scene.add(buildings.root);
+    // All solid instances share the same lighting program. Submit it
+    // against the real scene lights before placing trees and paths, so
+    // the GPU driver can work during the remaining CPU construction.
+    if (startWalking && renderer.extensions.has("KHR_parallel_shader_compile"))
+      renderer.compile(buildings.root.children[0]!, perspective, scene);
     return { kit, land, structure, buildings, trees: plantings(land, seed) };
   });
   let walk: ReturnType<(typeof import("./walk"))["buildWalk"]> | undefined;

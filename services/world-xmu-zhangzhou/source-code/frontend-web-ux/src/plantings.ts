@@ -1,8 +1,9 @@
+import { halls } from "./residential-sites";
 import { yulanTrees } from "./yulan";
 import { keepOpen, pavilion } from "./hills";
 import { crossings } from "./crossings";
 import { islands, lamps, seats } from "./site-plan";
-import { beds } from "./beds";
+import { beds, flowerBanks } from "./beds";
 import { places } from "./places";
 import type { Species } from "./plants";
 import { Land, Surface } from "./land";
@@ -29,6 +30,7 @@ export const sizes: Record<Species, number> = {
 export function plantings(land: Land, seed = 517) {
   const rng = noise(seed);
   const open = [
+    ...halls.map((h) => ({ ...local(h, 0, h.d / 2 + 2), yaw: h.yaw, w: h.w + 8, d: h.d + 5 })),
     ...crossings.map((p) => ({ ...p, w: p.length + 9, d: p.width + 3.2 })),
     ...islands,
     ...seats.map((p) => ({ ...p, w: 1.9, d: 0.68 })),
@@ -145,6 +147,9 @@ export function plantings(land: Land, seed = 517) {
             Math.hypot(x + 217, z + 534) < 73))
       )
         continue;
+      // Ruogu has an open garden on the slope. Leave the perimeter
+      // forest intact and place its foreground groups below.
+      if (x > 883 && x < 940 && z > -483 && z < -412 && z > 0.28 * (x - 882) - 490) continue;
       if (keepOpen(x, z)) continue;
       const kind = land.at(x, z);
       const wild = kind === Surface.Forest || land.ground(x, z) > 1;
@@ -198,7 +203,9 @@ export function plantings(land: Land, seed = 517) {
       const v = (j + 0.5) / count - 0.5;
       const x = box.x + (along ? v * length : 1.31);
       const z = box.z + (along ? 0.086 * rng() : v * length);
-      plant("shrub", x, z, 0.762 + rng() * 0.263, box.h - 0.089);
+      if (flowerBanks.includes(box))
+        plant("shrub", x, z - 0.394, 0.417 + rng() * 0.121, box.h - 0.027);
+      else plant("shrub", x, z, 0.762 + rng() * 0.263, box.h - 0.089);
       if (along && box.h > 3) plant("shrub", x, z - 0.61, 1.28 + rng() * 0.34, box.h - 0.04);
     }
   }
@@ -345,5 +352,91 @@ export function plantings(land: Land, seed = 517) {
     }
   for (const [i, p] of yulanTrees.entries())
     plant(i % 4 === 0 ? "laurel" : "bay", p.x, p.z, 6.48 + bank() * 3.3);
+  // P 16–24. The pairs of courts have one green strip beside each
+  // paved crossing. Leave the seats, aprons, paths and roadways clear.
+  const groves: [number, number, number, number, number, number][] = [
+    [897, -332, 896, -293, 7, 7.2],
+    [924, -324, 923, -289, 7, 7.2],
+    [954, -325, 953, -290, 7, 7.4],
+    [981, -324, 980, -288, 7, 7.4],
+    [937, -246, 936, -204, 6.8, 8.1],
+    [969, -246, 968, -205, 6.8, 8.1],
+    [994, -244, 993, -204, 6.8, 8.4],
+    [1027, -244, 1026, -201, 7, 8.1],
+    [934, -151, 933, -113, 6.4, 7.1],
+    [964, -151, 963, -114, 6.5, 7.4],
+    [994, -151, 993, -110, 7, 7.5],
+    [1015, -150, 1014, -111, 6.5, 7.4],
+    [1045, -149, 1044, -113, 6.5, 7.4],
+    [933, -77, 932, -63, 6.5, 8.3],
+    [961, -77, 960, -63, 6.6, 8.1],
+    [989, -77, 988, -64, 6.1, 8.4],
+    // East and west margins of the dormitory district.
+    [955, -55, 986, -55, 5.8, 7.7],
+    [993, -55.5, 1011, -56, 5.6, 8.1],
+    [1019, -56, 1040, -57, 5.4, 8.6],
+    [912, -44, 1017, -43, 6.7, 8.6],
+    [1016, -44, 1115, -47, 6.8, 8.7],
+    [917, -40, 1106, -42, 7.8, 7.9],
+    [1031, -61, 1099, -61, 6.1, 7.7],
+    [1112, -143, 1110, -103, 6.2, 8.5],
+    [1087, -141, 1084, -109, 6.5, 7.5],
+    [876, -347, 874, -285, 6.9, 8.7],
+    [869, -335, 869, -287, 7.1, 8.2],
+    [883, -357, 973, -344, 6.3, 8.4],
+    [935, -342, 1006, -344, 7.2, 8.9],
+    [911, -361, 1017, -350, 7.5, 10.9],
+    [890, -367, 1012, -361, 8.2, 11.1],
+    // J23-28 and P 35–41. The grass banks frame short cross paths.
+    [503, -440, 516, -423, 5.5, 6.1],
+    [538, -433, 557, -434, 6, 6.2],
+    [545, -422, 564, -429, 6.3, 6.8],
+    [555, -378, 573, -387, 6.2, 6.7],
+    [532, -369, 554, -374, 5.5, 6.7],
+    [517, -411, 501, -405, 6.2, 6.8],
+    [-714, -119, -700, -88, 5.9, 7.5],
+    [-688, -131, -674, -107, 5.2, 7.6],
+    [-665, -154, -640, -111, 6.1, 7.4],
+    [-675, -92, -646, -108, 6, 6.6],
+    [-625, -84, -598, -40, 6, 7.9],
+    [-745, -86, -730, -56, 6.4, 7.6],
+    [-734, -134, -717, -98, 6.4, 7.2],
+    [-716, -68, -692, -27, 6.4, 7.7],
+    [-673, -33, -613, -12, 6.9, 8.8],
+    [-681, -58, -622, -31, 6.3, 8.1],
+    [-725, -16, -707, 14, 7.5, 7.8],
+    [-678, 44, -710, 81, 7.4, 9.1],
+    [-507, 37, -492, 66, 6.5, 6.6],
+    [-489, 78, -490, 123, 6, 7.1],
+    [889, -482, 886, -459, 6.1, 7.6],
+    [934, -452, 949, -436, 7.2, 7.9],
+  ];
+  const garden = noise(seed ^ 2458);
+  for (const [x0, z0, x1, z1, spacing, height] of groves) {
+    const n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / spacing));
+    for (let i = 0; i <= n; i++) {
+      const x = x0 + ((x1 - x0) * i) / n,
+        z = z0 + ((z1 - z0) * i) / n;
+      const surface = land.at(x, z);
+      if (surface !== Surface.Grass && surface !== Surface.Forest) continue;
+      if (!clear(x, z, 2.5) || blocksView(x, z)) continue;
+      plant(i % 3 === 1 ? "laurel" : "bay", x, z, height * (0.92 + garden() * 0.19));
+    }
+  }
+  for (const [x0, z0, x1, z1] of [
+    [890, -476, 894, -461],
+    [892, -458, 895, -447],
+    [897, -443, 902, -441],
+    [894, -449, 903, -458],
+    [903, -478, 909, -469],
+  ] as const) {
+    for (let i = 0; i <= 11; i++) {
+      const x = x0 + ((x1 - x0) * i) / 11 + garden() * 0.56,
+        z = z0 + ((z1 - z0) * i) / 11 + garden() * 0.6;
+      if (land.at(x, z) !== Surface.Grass || !clear(x, z, 1.95)) continue;
+      plant("shrub", x, z, 1.06 + garden() * 0.88);
+      if (i % 4 === 0) plants.at(-1)!.tone = 2;
+    }
+  }
   return plants;
 }

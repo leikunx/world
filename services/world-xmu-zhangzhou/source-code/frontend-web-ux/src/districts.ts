@@ -37,7 +37,9 @@ export function districts(add: typeof wing) {
         (kind === "faculty" ? 2.92 : kind === "dorm" ? 2.37 : kind === "teaching" ? 1.55 : 0);
       add(
         id + "-" + (i + 1),
-        name,
+        // P 18. The long return east of Lingyun Road belongs with
+        // the two shorter Qinye wings. Preserve the historic mesh key.
+        id === "boxue" && i === 3 ? "勤业园区" : name,
         kind,
         x + offset,
         z - offset,

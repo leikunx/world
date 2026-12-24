@@ -6,7 +6,14 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { dataset, hash } from "./dataset";
 import { key, type Observation } from "./score";
-import { archivedViews, extraPose, supplementalViews, type PoseInput } from "./addendum";
+import {
+  archivedViews,
+  archivedV2,
+  type Edition,
+  extraPose,
+  supplementalViews,
+  type PoseInput,
+} from "./addendum";
 
 type Run = {
   seed: number;
@@ -46,10 +53,15 @@ type Mask = Observation & { intersection: number; union: number; triangles: numb
 export type RecordOfRun = ReturnType<typeof receipts>;
 const json = <T>(p: string): T => JSON.parse(readFileSync(p, "utf8"));
 const digest = (file: string) => hash(readFileSync(file));
-export function receipts(dir: string, tag: string, revision: string) {
+export function receipts(dir: string, tag: string, revision: string, edition: Edition = "v3") {
   const data = dataset();
   assert(/^[0-9a-z-]+$/.test(tag));
-  assert(/^[a-f0-9]{40,64}$/.test(revision));
+  assert(/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(revision));
+  assert(
+    edition === "v3" ||
+      (edition === "v2" && (archivedViews.has(revision) || archivedV2.has(revision))),
+    "不支持的增补版本",
+  );
   const folder = (type: string) => join(dir, type + "-" + tag);
   const masks = json<Mask[]>(join(folder("studio"), "models.json"));
   const index = new Map(masks.map((m) => [key(m), m]));
@@ -75,7 +87,7 @@ export function receipts(dir: string, tag: string, revision: string) {
     });
   }
   const extra = existsSync(join(folder("extras"), "conditions.json"))
-    ? supplementalViews(data.version)
+    ? supplementalViews(data.version, edition)
     : null;
   assert(extra || archivedViews.has(revision), "新增运行须完整采集增补机位");
   if (extra) assert.deepEqual(json(join(folder("extras"), "conditions.json")), conditions);
@@ -213,11 +225,19 @@ export function receipts(dir: string, tag: string, revision: string) {
 }
 if (import.meta.main) {
   const { values } = parseArgs({
-    options: { input: { type: "string" }, tag: { type: "string" }, revision: { type: "string" } },
+    options: {
+      input: { type: "string" },
+      tag: { type: "string" },
+      revision: { type: "string" },
+      edition: { type: "string", default: "v3" },
+    },
   });
   assert(
     values.input && values.tag && values.revision,
     "--input 运行目录 --tag 运行标记 --revision 版本摘要",
   );
-  console.log(JSON.stringify(receipts(values.input, values.tag, values.revision), null, 2));
+  assert(values.edition === "v2" || values.edition === "v3");
+  console.log(
+    JSON.stringify(receipts(values.input, values.tag, values.revision, values.edition), null, 2),
+  );
 }

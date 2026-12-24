@@ -1,3 +1,5 @@
+import { profileGeometry } from "./profile-geometry";
+import profiles from "../../../data/survey/residence-profiles.json";
 import { resources } from "./resources";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -6,6 +8,10 @@ import { panelCount } from "./finishes";
 import { type Pose, local, wings } from "./survey";
 
 export type Part =
+  | "fan"
+  | "ochrefront"
+  | "garden"
+  | "pearl"
   | "rock"
   | "tyre"
   | "inlay"
@@ -67,6 +73,17 @@ export async function readKit(): Promise<Kit> {
     }
     kit.set(child.name as Part, g);
   });
+  // Extrude the outlines of the Blender gables on the same local axes.
+  // The shared front polygons include the returns at the eaves.
+  const profilesByName = {
+    ochrefront: profiles["023"].outline,
+    garden: profiles["024"].outline,
+    pearl: profiles["133"].outline,
+    fan: profiles["023"].fan,
+  };
+  for (const name of Object.keys(profilesByName) as (keyof typeof profilesByName)[]) {
+    kit.set(name, profileGeometry(profilesByName[name]));
+  }
   // A six-sided pedestal and roof share the phase of the Z-up white
   // model. District instances use full outer dimensions.
   for (const name of ["hexbase", "hexroof"] as const) {
@@ -121,6 +138,9 @@ export const enum Finish {
   Lamp,
   Paint,
   Brick,
+  Ochre,
+  Pilaster,
+  Ashlar,
 }
 // Distance tiers use the same silhouettes. Only small trim and fine divisions disappear.
 export type Detail = 0 | 1 | 2;
@@ -170,6 +190,7 @@ export class Pieces {
     yaw = 0,
     rx = 0,
     rz = 0,
+    sample = true,
   ) {
     const p = local(this.current, x, z);
     y *= this.height;
@@ -198,9 +219,14 @@ export class Pieces {
     this.tint.setHex(color);
     batch.tints.push(this.tint.r, this.tint.g, this.tint.b);
     batch.info.push((this.owner << 4) + finish, w, h, d);
-    const observed = tier < 2 && this.owner > 0 && this.owner <= wings.length;
+    const observed = sample && tier < 2 && this.owner > 0 && this.owner <= wings.length;
     batch.addresses.push(observed ? this.panels : 0);
     if (observed) this.panels += panelCount(w, h, d);
+  }
+  // Inner cores must still occlude windows. A facade survey cannot
+  // supply exterior cladding for the backing behind a recessed gallery.
+  backing(x: number, y: number, z: number, w: number, h: number, d: number, tint: number) {
+    this.put("block", x, y, z, w, h, d, tint, Finish.Masonry, 0, 0, 0, false);
   }
   box(
     x: number,

@@ -1,10 +1,11 @@
+import { dwellingRoof, dwellingSolids, entranceSolids, trussSolids } from "./residential-sites";
 import { northSolids } from "./north-quarter";
 import { cuiSolids } from "./cui";
 import { hillSolids } from "./hills";
 import { moonColliders } from "./moon";
 import { crossings, deckHeight } from "./crossings";
 import { islands, lamps, seats, bicycles } from "./site-plan";
-import { beds } from "./beds";
+import { beds, flowerBanks } from "./beds";
 import { sportsColliders } from "./sports-sites";
 import { inside, Land, Surface } from "./land";
 import {
@@ -51,7 +52,9 @@ export function roofLevel(w: Wing, x: number, z: number) {
   const at = toLocal(w, { x, z });
   const u = Math.abs(at.x),
     v = Math.abs(at.z);
-  if (w.kind === "tower") return w.h + w.rise + 0.155;
+  const court = dwellingRoof(w, u, v);
+  if (court !== undefined) return court;
+  if (w.kind === "tower") return w.h + 0.324;
   if (!w.rise) return w.h + (w.kind === "utility" ? 1.54 : 0.19);
   if (w.kind === "library" || w.kind === "rear" || w.kind === "entry") {
     // Upper envelopes of the stepped roofs, which have no walkable deck.
@@ -102,6 +105,7 @@ export class Navigation {
     moonColliders(add);
     cuiSolids(add);
     northSolids(add);
+    entranceSolids(add);
     for (const p of crossings) {
       const span = p.length / p.bays;
       for (let i = 0; i < p.bays; i++) {
@@ -117,10 +121,23 @@ export class Navigation {
     for (const p of islands) add(p.x, p.z, p.w + 0.055, p.d + 0.055, p.h + 0.61, 0, p.yaw);
     for (const p of seats) add(p.x, p.z, 1.9, 0.68, 0.91, 0, p.yaw);
     for (const p of lamps) add(p.x, p.z, 0.315, 0.315, 4.51);
-    for (const bed of beds) add(bed.x, bed.z, bed.w + 0.14, bed.d + 0.14, bed.h + 0.35);
+    for (const bed of beds)
+      add(
+        bed.x,
+        bed.z,
+        bed.w + 0.14,
+        bed.d + 0.14,
+        flowerBanks.includes(bed) ? 0.958 : bed.h + 0.35,
+      );
     for (const wing of wings) {
+      dwellingSolids(wing, add);
       const tower = stairTower(wing);
       if (tower) add(tower.x, tower.z, tower.w + 1, tower.d + 1, tower.h + 1.6, 0, tower.yaw);
+      if (wing.kind === "tower") {
+        trussSolids(wing, add);
+        add(wing.x, wing.z, wing.w + 0.64, wing.d + 1.12, wing.h, 0, wing.yaw);
+        continue;
+      }
       if (wing.id === "golf") continue;
       if (wing.id === "music") {
         add(wing.x, wing.z, wing.w + 1.1, 22.8, 15.53, 0, wing.yaw);
@@ -242,7 +259,8 @@ export class Navigation {
     add(-8.29, 154.54, 1, 1, 3.66);
     add(-1.6, 71, 1.4, 1.4, 20);
     add(0, monumentZ, 2.45, 2.45, 6.6);
-    add(0, monumentZ, 4, 4, 0.48);
+    add(0, monumentZ, 4, 4, 0.795);
+    add(0, monumentZ, 3.04, 3.04, 1.157);
     for (const [a, end, z] of colonnades) {
       const w = end - a;
       add((a + end) * 0.5, z, w, 5, 5.18, 2.52);
@@ -295,6 +313,29 @@ export class Navigation {
         if (b.high > floor + 0.04) return null;
       }
     return floor;
+  }
+  // Resolving the axes independently makes a walker drift sideways when
+  // pushing straight against a wall that is oblique to the campus grid.
+  // Return the tangent of the face actually crossed, in campus coordinates.
+  wallTangent(from: Point, x: number, z: number, feet: number) {
+    const group = this.cells.get(key(x, z));
+    if (!group) return;
+    for (const b of group) {
+      if (
+        Math.abs(b.sin * b.cos) < 0.00001 ||
+        b.low > feet + 1.92 ||
+        b.high <= feet + 0.04 ||
+        !covers(b, x, z) ||
+        covers(b, from.x, from.z)
+      )
+        continue;
+      const dx = from.x - b.x,
+        dz = from.z - b.z;
+      const u = Math.abs(b.cos * dx - b.sin * dz) >= b.rx + radius;
+      const v = Math.abs(b.sin * dx + b.cos * dz) >= b.rz + radius;
+      if (u && v) return { x: 0, z: 0 };
+      return u ? { x: b.sin, z: b.cos } : { x: b.cos, z: -b.sin };
+    }
   }
   canFly(x: number, z: number, feet: number) {
     if (this.land.at(x, z) === Surface.Outside || this.land.elevation(x, z) > feet + 0.01)

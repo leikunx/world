@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { addendum, archivedViews, supplementalViews } from "./addendum";
+import { addendum, archivedViews, archivedV2, editionFor, supplementalViews } from "./addendum";
 import { dataset, service, hash } from "./dataset";
 import { key, score, dimensions, type Observation } from "./score";
 import type { RecordOfRun } from "./receipts";
@@ -34,8 +34,15 @@ export function assess(dir = base) {
   const binding = join(dir, "证据版本.json");
   assert(historical || existsSync(binding), "新运行必须绑定修订版证据");
   assert(historical || receipt.extra, "新运行必须附补拍记录");
+  const record = existsSync(binding) ? JSON.parse(readFileSync(binding, "utf8")) : null;
+  const edition = record ? editionFor(record.版本) : null;
+  assert(
+    historical || archivedV2.has(receipt.revision) || edition === "v3",
+    "新版本须使用 v3 完整复核",
+  );
+  assert(edition !== "v3" || receipt.extra, "v3 须完整补拍");
   if (receipt.extra) {
-    const { schedule, digest } = supplementalViews(data.version);
+    const { schedule, digest } = supplementalViews(data.version, edition ?? "v2");
     assert.equal(receipt.extra.schedule, digest);
     assert.deepEqual(
       receipt.extra.groups.map((g) => g.id),
@@ -49,9 +56,9 @@ export function assess(dir = base) {
       );
     }
   }
-  const extra = existsSync(binding) ? addendum(data) : null;
+  const extra = edition ? addendum(data, edition) : null;
   if (extra)
-    assert.deepEqual(JSON.parse(readFileSync(binding, "utf8")), {
+    assert.deepEqual(record, {
       版本: extra.id,
       摘要: extra.hash,
       清单: data.roster,
@@ -203,7 +210,11 @@ export function markdown(dir = base) {
       ? [
           "## 同属性证据复核",
           "",
-          "保留原判据、固定轨迹、机位和分母。以下变动对应[增补记录](../../../test/supplements/v2/证据复核.json)，版本 " +
+          "保留原判据、固定轨迹、机位和分母。以下变动对应[第二版记录](../../../test/supplements/v2/证据复核.json)" +
+            (editionFor(report.证据版本!) === "v3"
+              ? "和[第三版记录](../../../test/supplements/v3/证据复核.json)"
+              : "") +
+            "，版本 " +
             report.证据版本 +
             "。撤回项不计通过。每一项的原网址与校验摘要保存在增补记录中。",
           "",
