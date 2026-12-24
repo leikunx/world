@@ -21,6 +21,7 @@ def plan(args):
     target = CONTROL["RX"]["Target"](service)
     site = CONTROL["reviewed_site"](target, args.release_checkout)
     require(CONTROL["reviewed_site"](target) == site, "Different service layouts")
+    site = CONTROL["staging_site"](target, args.release_checkout, args.previous, site)
     data = CONTROL["reviewed_archive"](args.archive, service, args.revision, args.previous, args.siming)
     spec = dict(action="stage", service=service, revision=args.revision, previous=args.previous,
                 siming=args.siming, size=len(data), site=site, digest=P["sha"](data))

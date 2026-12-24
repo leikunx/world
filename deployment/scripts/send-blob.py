@@ -295,6 +295,7 @@ def review(service, revision, previous, siming, archive, checkout):
     CONTROL["validate_pins"](service, revision, previous, siming)
     target = CONTROL["RX"]["Target"](service)
     site = CONTROL["check_checkout"](checkout, target)
+    site = CONTROL["staging_site"](target, checkout, previous, site)
     data = CONTROL["reviewed_archive"](archive, service, revision, previous, siming)
     spec = dict(service=service, action="stage", revision=revision, previous=previous,
                 siming=siming, site=site, size=len(data), digest=P["sha"](data))

@@ -323,6 +323,20 @@ def check_checkout(checkout, target):
     return site
 
 
+def staging_site(target, checkout, previous, candidate):
+    # At import the VM still serves the previous site. Verify that exact
+    # revision against its installed receipt, even when the new release
+    # adds a cacheable model to the Nginx configuration.
+    if target.name != SIMING:
+        return candidate
+    require(HEX.fullmatch(previous), "Invalid Siming site revision")
+    name = "nginx-routing/nginx/sites-available/" + target.host
+    installed = subprocess.check_output(
+        ["git", "-C", str(checkout), "cat-file", "blob", previous + ":" + name], timeout=30)
+    require(installed, "Missing previous Siming site")
+    return digest(installed)
+
+
 def reviewed_archive(path, service, revision, previous, siming):
     require(path.is_file() and not path.is_symlink() and 0 < path.stat().st_size <= RX["MAX_BYTES"],
             "Use a regular release archive up to 32 MiB")
@@ -336,9 +350,15 @@ def reviewed_archive(path, service, revision, previous, siming):
     data = b"".join(release.parts)
     require(digest(data) == release.sha, "Archive changed")
     metadata = {}
+    site_target = RX["Target"](SIMING) if service == SIMING else None
+    archived_site = None
     with tarfile.open(fileobj=io.BytesIO(data), mode="r|gz") as archive:
         for member in archive:
             require(previous != "none" or member.name != "REUSE", "First install requires a full archive")
+            if site_target and member.name == "deploy/" + site_target.host:
+                require(member.isfile() and 0 < member.size <= 1024 * 1024 and archived_site is None,
+                        "Invalid Siming archive site")
+                archived_site = digest(archive.extractfile(member).read())
             if member.name in ("release/package.json", "release/version.json"):
                 require(member.isfile() and member.size <= 1024 * 1024 and member.name not in metadata,
                         "Invalid release metadata")
@@ -346,4 +366,6 @@ def reviewed_archive(path, service, revision, previous, siming):
     require(metadata.get("release/package.json", {}).get("name") == service and
             metadata.get("release/version.json", {}).get("commitId") == revision,
             "Wrong archive service or revision")
+    if site_target:
+        require(archived_site == reviewed_site(site_target), "Unexpected Siming archive site")
     return data
