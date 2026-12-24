@@ -9,6 +9,7 @@ import { deckCenter, yanwuApproaches, yanwuRamp } from "./yanwu-ramps";
 import { baichengPortals } from "./baicheng-portals";
 import { baichengRamp, baichengApproaches, openRampRail } from "./baicheng-ramps";
 import { CoastalAsphalt } from "./road-surfaces";
+import { onStudentPlaza } from "./ziqin-frame";
 import { hallForecourt } from "./fengyu-plan";
 import { haiyunSports } from "./haiyun-sports";
 import { golfRange } from "./golf";
@@ -256,6 +257,7 @@ export function* worldSections(
       onLakeWalk(x, z) ||
       onRange(x, z) ||
       hallForecourt(x, z) ||
+      onStudentPlaza(x, z) ||
       nearHaibinHome(x, z) ||
       nearHillsideHome(x, z) ||
       onCycleCourt(x, z) ||

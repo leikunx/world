@@ -49,7 +49,8 @@ export async function checkRevision(site, revision, page) {
   assert.equal(JSON.parse(response).commitId, revision);
 }
 
-export function observe(seed) {
+export function observe(input) {
+  const seed = typeof input === "number" ? input : input.seed;
   // Only the local measurement profile is seeded. No scene, player or input state is assigned.
   Object.defineProperty(navigator, "doNotTrack", { value: "1" });
   let n = seed;
@@ -57,6 +58,18 @@ export function observe(seed) {
   const locations = new WeakMap();
   const states = new WeakMap();
   const p = WebGL2RenderingContext.prototype;
+  // A low-tier frame may end with the lake reflection, which has a
+  // perfectly valid perspective matrix but a reflected eye. In the
+  // single-pass phone profile take the default draw buffer only.
+  const direct = input.direct;
+  const offscreen = new WeakMap();
+  if (direct) {
+    const bind = p.bindFramebuffer;
+    p.bindFramebuffer = function (target, fb) {
+      if (target !== this.READ_FRAMEBUFFER) offscreen.set(this, !!fb);
+      return bind.call(this, target, fb);
+    };
+  }
   const get = p.getUniformLocation,
     set = p.uniformMatrix4fv;
   p.getUniformLocation = function (program, name) {
@@ -73,7 +86,7 @@ export function observe(seed) {
       const state = states.get(loc.program);
       const start = args[3] ?? 0;
       state[loc.name] = Array.from(args[2].slice(start, start + 16));
-      if (state.viewMatrix && state.projectionMatrix?.[11] === -1) {
+      if (!offscreen.get(this) && state.viewMatrix && state.projectionMatrix?.[11] === -1) {
         window.__framePose = { ...state, stamp: performance.now() };
       }
     }

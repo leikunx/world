@@ -33,6 +33,8 @@ import { drifting } from "./details";
 import { atmosphere } from "./atmosphere";
 import { connectSaves, type localSave } from "./persistence";
 import * as T from "three";
+import { standHeight } from "./shangxian";
+import { fieldLevel } from "./heightmap";
 import { Game, type Point } from "./game";
 import { streamCampus, needsDistrict } from "./stream-campus";
 import { actors, sportsCar } from "./actors";
@@ -237,9 +239,11 @@ function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt: numbe
       : undefined;
   const blocked = (cx: number, y: number, cz: number, radius = 0.16) => {
     const clearance = y - (game.bridges?.ground(cx, cz) ?? terrainHeight(cx, cz));
+    const stand = !under && y < fieldLevel + 9.4 ? standHeight(cx, cz) : 0;
     return under
       ? Math.abs(cz - tunnelZ(cx)) > 3.52 || y > tunnelFloor + 3.94 || y < tunnelFloor + 0.3
-      : clearance < 0.28 ||
+      : (stand > 0 && y < fieldLevel + stand + 0.34) ||
+          clearance < 0.28 ||
           game.walks?.camera(cx, cz, y) ||
           game.footbridge?.cameraBlocked(cx, cz, y) ||
           game.bridges?.blocked(cx, cz, y - 0.29, y + 1.65) ||

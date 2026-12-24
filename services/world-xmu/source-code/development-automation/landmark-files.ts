@@ -4,6 +4,8 @@ export const landmarkFiles = [
   "jiannan-letters",
   "haiyun-gables",
   "jiannan-eaves",
+  "jiannan-hall",
+  "ziqin-centre",
   "qunxian-carvings",
   "songen-bays",
   "furong-arcade",

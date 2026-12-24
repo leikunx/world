@@ -6,7 +6,7 @@ type Point = [number, number, number];
 
 // Build one indexed mesh per stone finish. Reusing a translated box for
 // each course would give the inner and outer bends the same radius.
-export function stoneCourses(c: Campus) {
+export function stoneCourses(c: Pick<Campus, "add">) {
   const { top, landing } = stand;
   const batches = new Map<string, { vertices: number[]; indices: number[] }>();
   function quad(a: Point, b: Point, d: Point, e: Point, tone: string) {

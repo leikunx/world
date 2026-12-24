@@ -101,6 +101,8 @@ function playable(p: Place): Place {
   if (p.kind === "交通") return atStation(p);
   const stair = stairVisit(p.key);
   if (stair) p = { ...p, ...stair };
+  if (p.key === "b382408") p = { ...p, view: "?scene=jiannan-inside" };
+  if (p.key === "b382472") p = { ...p, view: "?scene=ziqin-corner" };
   if (p.key === eastKey)
     return {
       ...p,

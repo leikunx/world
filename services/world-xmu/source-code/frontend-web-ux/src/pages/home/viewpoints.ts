@@ -34,7 +34,7 @@ export const lenses: [string, number, number, number, number, number, number, nu
   ["三家村广场", -506, 2.46, -93, -490, 3.14, -110, 58],
   ["颂恩楼", -690, 3.5, -305, -757, 32, -337, 67],
   ["上弦场", -725, 4.8, 44, -736, 1.32, 114, 56],
-  ["自钦楼", -463.5, 1.78, -115.8, -490, 10.36, -137.8, 42],
+  ["自钦楼", -454.5, 1.78, -131.1, -478.8, 9.02, -146.6, 43],
   ["思明校区", -495, 496, 375, -692, 0, -216, 55],
   ["凌云路 · 回头弯", -257, 14, -247, -179, 20, -216, 60],
   ["情人谷 · 思源谷", -101, 42.74, -343.9, -98.5, 42.33, -354, 56],
@@ -488,6 +488,21 @@ export function viewpoints(
           98,
           T.MathUtils.radToDeg(2 * Math.atan((half * fit) / camera.aspect)),
         );
+      }
+      // A narrow phone can cut off a side screen or the outer glyphs.
+      // First widen the lens. If that is insufficient, move back along
+      // the aisle at the same eye height, keeping the subject centred.
+      const span = guideEntries.get(name)?.entry.chapters?.[index]?.span;
+      if (span && camera.aspect < 1.4) {
+        const radius = span / (2 * camera.aspect);
+        const needed = T.MathUtils.radToDeg(2 * Math.atan(radius / distance));
+        camera.fov = Math.max(camera.fov, Math.min(98, needed));
+        if (needed > 98) {
+          const length = radius / Math.tan(T.MathUtils.degToRad(49));
+          const scale = Math.sqrt(length ** 2 - (ty - y) ** 2) / Math.hypot(x - tx, z - tz);
+          camera.position.set(tx + (x - tx) * scale, y, tz + (z - tz) * scale);
+          camera.lookAt(target);
+        }
       }
       // The front photograph has the lowest line of gold near the lower edge.
       // Portrait controls sit below it. The landscape controls sit to its right.

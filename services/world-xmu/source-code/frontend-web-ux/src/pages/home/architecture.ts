@@ -263,6 +263,9 @@ export function buildings(c: Campus) {
     // The separate teaching wings supply their own ground-level collisions.
     if (
       id !== 1486350758 &&
+      // Both replacement shells own their openings and wall segments.
+      id !== 560033573 &&
+      id !== 154987228 &&
       !openDiningHall(id) &&
       !shopLots.has(id) &&
       !schoolLots.has(id) &&

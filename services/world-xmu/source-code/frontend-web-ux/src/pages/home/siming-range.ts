@@ -5,6 +5,8 @@ import { stand } from "./shangxian";
 
 export const detailDistances = {
   "jiannan-eaves": 155,
+  "jiannan-hall": 191,
+  "ziqin-centre": 104,
   "qunxian-carvings": 116,
   "songen-bays": 190,
   "furong-arcade": 118,

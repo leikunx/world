@@ -96,15 +96,13 @@ async function render(page, base, view, name) {
   await page.evaluate(
     () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))),
   );
-  const observed = await page
-    .locator("#viewer")
-    .evaluate((c) => ({
-      state: { ...c.dataset },
-      size: [c.clientWidth, c.clientHeight],
-      buffer: [c.width, c.height],
-      left: c.getBoundingClientRect().x,
-      top: c.getBoundingClientRect().y,
-    }));
+  const observed = await page.locator("#viewer").evaluate((c) => ({
+    state: { ...c.dataset },
+    size: [c.clientWidth, c.clientHeight],
+    buffer: [c.width, c.height],
+    left: c.getBoundingClientRect().x,
+    top: c.getBoundingClientRect().y,
+  }));
   assert.equal(observed.state.quality, "high");
   const actual = observed.state.view.split(",").map(Number);
   assert.equal(actual.length, 6);

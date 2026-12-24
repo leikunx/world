@@ -135,6 +135,10 @@ save(out, "haiyun-gables", [gable(2, 58), gable(5, 55)], True)
 save(out, "library-letters", [
     inscription("Library", "图 书 馆"), inscription("English", "L I B R A R Y"),
 ])
-save(out, "jiannan-letters", [
-    inscription("Hall", "建 南 大 会 堂"), inscription("Field", "上 弦 场"),
-])
+# Jiannan and the field have independent tracings from the present
+# building. Do not overwrite those faces with the film's generic font.
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent / "landmarks"))
+from inscriptions import save_jiannan
+
+save_jiannan(out)

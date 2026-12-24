@@ -1,3 +1,6 @@
+import { sandboxHalls } from "../pages/home/hall-shell";
+import { stoneCourses } from "../pages/home/jiannan-seating";
+import { hall } from "../pages/home/shangxian";
 import { xiliWing } from "../pages/home/xili-front";
 export { alignHousing } from "./housing";
 import { apartmentCourts } from "../pages/home/apartment-courts";
@@ -120,5 +123,9 @@ export function sandboxWalls(material: Material, data: Ground = __WALL_GROUND__)
   terraceHouse(pen, height);
   xiliWing(pen, height);
   apartmentCourts(pen, height);
+  sandboxHalls(pen);
+  pen.place(hall.x, hall.z, hall.yaw);
+  pen.base = 0;
+  stoneCourses(pen);
   return { walls, homes: flush("residences") };
 }

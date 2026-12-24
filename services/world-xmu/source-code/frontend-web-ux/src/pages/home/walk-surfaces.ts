@@ -25,6 +25,8 @@ interface Deck extends Rect {
   // Optional distances from the top landing for irregular tread depths.
   nosings?: readonly number[];
   floor: Floor;
+  // Continuous vertical change per metre on the local +Z axis.
+  gradient?: number;
   top: number;
   run: number;
   rise: number;
@@ -74,6 +76,7 @@ function covers(p: Rect, x: number, z: number, r: number) {
   return Math.abs(u) <= p.half + r && Math.abs(v) <= p.depth + r;
 }
 function height(p: Deck, x: number, z: number) {
+  if (p.gradient !== undefined) return p.top + p.gradient * ((x - p.x) * p.s + (z - p.z) * p.c);
   if (!p.count) return p.floor ? p.top : Math.max(p.top, terrainHeight(x, z));
   const v = (x - p.x) * p.s + (z - p.z) * p.c + p.depth - 1e-7;
   let step = 0;
@@ -104,7 +107,7 @@ export class WalkSurfaces {
   // Keep them separate from an explicit route chosen on the map.
   private readonly rooms = new Map<
     number,
-    (Rect & { y: number; hint: string; code?: string; openAir?: boolean })[]
+    (Rect & { y: number; hint: string; code?: string; openAir?: boolean; gradient?: number })[]
   >();
   room(
     c: Campus,
@@ -114,7 +117,7 @@ export class WalkSurfaces {
     front: number,
     y: number,
     hint: string,
-    options: { code?: string; openAir?: boolean } = {},
+    options: { code?: string; openAir?: boolean; gradient?: number } = {},
   ) {
     index(this.rooms, {
       ...rect(c, (l + r) / 2, (back + front) / 2, r - l, front - back),
@@ -124,7 +127,10 @@ export class WalkSurfaces {
     });
   }
   roomAt(x: number, z: number, y: number) {
-    return at(this.rooms, x, z)?.find((p) => Math.abs(y - p.y) < 0.05 && covers(p, x, z, 0));
+    return at(this.rooms, x, z)?.find((p) => {
+      const rise = p.gradient ? p.gradient * ((x - p.x) * p.s + (z - p.z) * p.c) : 0;
+      return Math.abs(y - p.y - rise) < 0.05 && covers(p, x, z, 0);
+    });
   }
   private readonly decks = new Map<number, Deck[]>();
   private readonly barriers = new Map<number, Barrier[]>();
@@ -144,6 +150,26 @@ export class WalkSurfaces {
       top,
       floor,
       platform,
+      count: 0,
+      run: 0,
+      rise: 0,
+    });
+  }
+  slope(
+    c: Campus,
+    u: number,
+    front: number,
+    width: number,
+    length: number,
+    top: number,
+    drop: number,
+    floor: Floor,
+  ) {
+    index(this.decks, {
+      ...rect(c, u, front - length / 2, width, length),
+      top: top - drop / 2,
+      gradient: drop / length,
+      floor,
       count: 0,
       run: 0,
       rise: 0,

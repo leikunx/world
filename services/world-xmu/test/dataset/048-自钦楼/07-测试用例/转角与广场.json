@@ -1,0 +1,24 @@
+{
+  "入口": "/?scene=ziqin-corner",
+  "操作": "逐次按下一幅，记录实测矩阵、截图、资源与错误。回到第一幅后点击步行。",
+  "限时秒": 90,
+  "就绪": [
+    "buildings",
+    "materials",
+    "ziqinCentre"
+  ],
+  "回放": "source-code/frontend-web-ux/tests/reality/guided.mjs",
+  "动作": [
+    "ZQ01"
+  ],
+  "断言": [
+    "ziqin-corner-01",
+    "ziqin-corner-02",
+    "ziqin-corner-03",
+    "ziqin-corner-04",
+    "ziqin-corner-05",
+    "ziqin-corner-06",
+    "ziqin-corner-07"
+  ],
+  "判据": "矩阵视点、方向和垂直视野允许 0.001 数值误差。画面与证据逐项比对，独立记录判断和依据。自动校准检查不代表观感通过。"
+}

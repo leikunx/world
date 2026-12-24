@@ -1,4 +1,6 @@
 export { stairStarts } from "./stair-starts";
+import { studentTour } from "./student-tour";
+import { auditoriumTour } from "./auditorium-tour";
 import { eastSlope } from "./east-slope";
 import { diningWalk } from "./dining-tour";
 import { stationTour } from "./station-tour";
@@ -30,7 +32,14 @@ export type GuidedScene = Pick<CollegeScene, "id" | "name" | "area" | "note" | "
     aliases?: string[];
     fitPortrait?: boolean;
     // A multi-stop tour can pair a high photograph with its own entrance.
-    chapters?: readonly { name: string; building: string; note: string; walk: number }[];
+    chapters?: readonly {
+      name: string;
+      building: string;
+      note: string;
+      walk: number;
+      // Minimum visible width in metres at the target, for groups of objects.
+      span?: number;
+    }[];
   };
 
 const groups = [
@@ -40,6 +49,8 @@ const groups = [
     label: "厦园风景",
     list: [
       ...postcardScenes,
+      auditoriumTour,
+      studentTour,
       ...natureScenes,
       ...duskScenes,
       ...trailScenes,

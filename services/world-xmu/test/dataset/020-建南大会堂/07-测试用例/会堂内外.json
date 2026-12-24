@@ -1,0 +1,43 @@
+{
+  "入口": "/?scene=jiannan-inside",
+  "操作": "逐次按下一幅，记录实测矩阵、截图、资源与错误。回到第一幅后点击步行。",
+  "限时秒": 90,
+  "就绪": [
+    "buildings",
+    "materials",
+    "jiannanHall"
+  ],
+  "回放": "source-code/frontend-web-ux/tests/reality/guided.mjs",
+  "动作": [
+    "JN01",
+    "JN02",
+    "JN03",
+    "JN04",
+    "JN05",
+    "JN06"
+  ],
+  "断言": [
+    "jiannan-inside-01",
+    "jiannan-inside-02",
+    "jiannan-inside-03",
+    "jiannan-inside-04",
+    "jiannan-inside-05",
+    "jiannan-inside-06",
+    "jiannan-inside-07",
+    "jiannan-inside-08",
+    "jiannan-inside-09",
+    "jiannan-inside-10",
+    "jiannan-inside-11",
+    "jiannan-inside-12",
+    "jiannan-inside-13",
+    "jiannan-inside-14",
+    "jiannan-inside-15",
+    "jiannan-inside-16",
+    "jiannan-inside-17",
+    "jiannan-inside-18",
+    "jiannan-inside-19",
+    "jiannan-inside-20",
+    "jiannan-inside-21"
+  ],
+  "判据": "矩阵视点、方向和垂直视野允许 0.001 数值误差。画面与证据逐项比对，独立记录判断和依据。自动校准检查不代表观感通过。"
+}

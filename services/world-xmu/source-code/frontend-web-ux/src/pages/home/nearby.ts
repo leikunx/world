@@ -4,6 +4,7 @@ import { chenCenter } from "./chen-plaza";
 import type { Camera, PerspectiveCamera, Scene } from "three";
 import { detailInRange } from "./siming-range";
 import { library } from "./library-steps";
+import { studentCentre } from "./hall-shell";
 import { hall } from "./shangxian";
 import { terrainHeight } from "./relief";
 import { edgeDistance, furong, lakeLevel, reservoir, map } from "./geography";
@@ -71,6 +72,23 @@ export function landmarkVisits(scene: Scene, canvas: HTMLCanvasElement, camera: 
       range: 128,
       radius: 34,
       height: 20,
+    },
+    {
+      name: "jiannan-hall",
+      centers: [
+        [hall.x, hall.z],
+        [hall.x + 9.34, hall.z - 47.1],
+      ],
+      range: 163,
+      radius: 45,
+      height: 23,
+    },
+    {
+      name: "ziqin-centre",
+      centers: [[studentCentre.frame[0]!, studentCentre.frame[1]!]],
+      range: 94,
+      radius: 34,
+      height: 13,
     },
     { name: "jiannan-eaves", centers: [[hall.x, hall.z]], range: 144, radius: 30, height: 25 },
     { name: "qunxian-carvings", centers: [[-977, -250]], range: 110, radius: 15 },

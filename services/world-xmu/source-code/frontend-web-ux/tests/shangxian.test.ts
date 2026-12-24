@@ -131,7 +131,14 @@ test("the raised entrance has wall foundations extending down to grade on both w
     const size = new T.Vector3().setFromMatrixScale(matrixWorld);
     return size.z > 7 && size.y > 13;
   });
-  expect(walls).toHaveLength(6);
+  // Six long walls on either side after cutting out the three lateral
+  // doorways. Both wings must still have supports down to field grade.
+  expect(walls).toHaveLength(12);
+  const east = walls.filter(({ matrixWorld }) => {
+    const p = new T.Vector3().setFromMatrixPosition(matrixWorld);
+    return (p.x - hall.x) * Math.cos(hall.yaw) - (p.z - hall.z) * Math.sin(hall.yaw) > 0;
+  });
+  expect(east).toHaveLength(6);
   for (const wall of walls) {
     const bounds = new T.Box3().setFromObject(wall);
     expect(bounds.min.y).toBeCloseTo(fieldLevel, 6);

@@ -4,6 +4,7 @@ import { teachingHall } from "../src/pages/home/teaching-halls";
 import { artCentre } from "../src/pages/home/academic";
 import { gradeBuildings } from "../src/pages/home/building-grades";
 import { Campus } from "../src/pages/home/campus";
+import { ziqin } from "../src/pages/home/ziqin";
 import { southHall } from "../src/pages/home/jiannan";
 import { fieldLevel } from "../src/pages/home/heightmap";
 import { expect, test } from "bun:test";
@@ -45,6 +46,9 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   hall.lot = "OSM 560033573";
   hall.sign = () => {};
   southHall(hall);
+  const centreWing = new Campus(new T.Scene(), new Game());
+  centreWing.lot = "OSM 154987228";
+  ziqin(centreWing);
   const material = new T.MeshBasicMaterial();
   let replacements = 0;
   const restored = new Campus(new T.Scene(), new Game());
@@ -59,7 +63,7 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   const east25 = new Campus(new T.Scene(), new Game());
   terraceHouse(east25, terrainHeight);
   expect([...east25.bins.values()].flat().filter((item) => item.rooftop)).toHaveLength(15);
-  for (const source of [centre, hall, restored, east25]) {
+  for (const source of [centre, hall, restored, east25, centreWing]) {
     for (const [geometry, items] of source.bins) {
       const selected = items.filter((item) => item.rooftop);
       if (!selected.length) continue;
@@ -78,7 +82,13 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   const oldWings = 518 + 491 * 3 - 20;
   // The E01 and W01 halves of East 25 are superseded by one runtime roof.
   const terraceHalves = 609 + 204;
-  expect(count).toBe(189819 - (529 + 385 + 354 + 297 + 283 + 50) - oldWings - terraceHalves);
+  // All 303 old Ziqin parts belong to the superseded south-facing block.
+  // Check its new oblique entrance canopy before testing every surveyed lot.
+  const oldZiqin = 303;
+  expect(roofs.surfaces.height(-479, -139)).toBeGreaterThan(25);
+  expect(count).toBe(
+    189819 - oldZiqin - (529 + 385 + 354 + 297 + 283 + 50) - oldWings - terraceHalves,
+  );
   expect(replacements).toBe(403);
   scene.traverse((node) => {
     if (node instanceof T.InstancedMesh) roofs.index(node);

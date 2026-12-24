@@ -262,7 +262,7 @@ function offset(name, x, z, localHeight) {
     }
   }
   // Runtime steps, walls and the upper bore are remeshed along their full length.
-  if (name === "OSM 560033573" || name === "凌云隧道" || name.startsWith("外围墙 · ")) return null;
+  if (name === "凌云隧道" || name.startsWith("外围墙 · ")) return null;
   // Long entrance aprons and OSM walks formerly crossed the new surface
   // at head height. Repaint these footprints directly on the grade.
   if (name === "海韵园") return null;
@@ -314,6 +314,9 @@ const newWings = new Map(
 );
 // East 25 has three aligned stair cores under one roof, previously split
 // across two independent footprint surveys. Keep the master GLB unchanged.
+// Both viewers now draw the meshed doorways and angled student centre.
+newWings.set("OSM 560033573", 0);
+newWings.set("OSM 154987228", 0);
 newWings.set("海滨周边住宅 · E01", 0);
 newWings.set("海韵周边 · W01", 0);
 const seats = {};

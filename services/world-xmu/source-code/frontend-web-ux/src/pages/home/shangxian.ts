@@ -16,12 +16,12 @@ export const stand = {
 export const podium = { halfWidth: 3, steps: 16 };
 const cosine = Math.cos(hall.yaw);
 const sine = Math.sin(hall.yaw);
-export const porch = { rise: 0.14, outer: 5, inner: 3, width: 15.6 };
+export const porch = { rise: 0.14, outer: 5, inner: 3, width: 18.8 };
 export const porchSteps = Array.from({ length: porch.outer + porch.inner }, (_, i) => {
   const outer = i < porch.outer;
   return {
     depth: outer ? 4.25 - i * 0.35 : 1.52 - (i - porch.outer) * 0.32,
-    width: outer ? porch.width + (porch.outer - i - 1) * 0.7 : porch.width - 1.1,
+    width: outer ? porch.width + (porch.outer - i - 1) * 0.7 : porch.width - 0.2,
     height: (i + 1) * porch.rise,
   };
 });
@@ -180,7 +180,7 @@ export function standHeight(x: number, z: number) {
   const { station, depth } = f;
   const factor = taper(station);
   if (depth <= stand.landing) {
-    if (Math.abs(station) < 9.3) {
+    if (Math.abs(station) <= porchSteps[0]!.width / 2) {
       for (let i = porchSteps.length - 1; i >= 0; i--) {
         const step = porchSteps[i]!;
         if (depth <= step.depth && Math.abs(station) <= step.width / 2)

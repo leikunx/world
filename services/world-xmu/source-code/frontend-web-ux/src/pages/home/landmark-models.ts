@@ -10,7 +10,7 @@ function mesh(root: T.Object3D, name: string): T.Mesh {
   return child;
 }
 
-// Resolve the whole pair before removing either fallback. The film lettering is
+// Resolve every anchor before changing the displayed group. The relief is
 // already in metres, with the rear of each extrusion at the local sign plane.
 export function installLetters(scene: T.Scene, model: T.Group, names: string[], color: number) {
   const signs = names.map((name) => [mesh(scene, name), mesh(model, name)] as const);
@@ -19,7 +19,10 @@ export function installLetters(scene: T.Scene, model: T.Group, names: string[], 
     sign.geometry.dispose();
     if (sign.material instanceof T.MeshBasicMaterial) disposeSign(sign.material);
     sign.geometry = relief.geometry;
-    sign.material = metal;
+    sign.material =
+      sign.name === "Hall"
+        ? new T.MeshPhongMaterial({ color: 0x716956, flatShading: true, shininess: 4 })
+        : metal;
     sign.castShadow = sign.receiveShadow = true;
     scene.userData.lightAddedMeshes?.(sign);
   }
@@ -54,12 +57,15 @@ export function residenceGables(model: T.Group) {
 export async function installLandmark(scene: T.Scene, name: string, bytes: ArrayBuffer) {
   const { scene: model } = await new GLTFLoader().parseAsync(bytes, "");
   if (name === "library-letters") installLetters(scene, model, ["Library", "English"], 0x794427);
-  else if (name === "jiannan-letters") installLetters(scene, model, ["Hall", "Field"], 0xf3c878);
+  else if (name === "jiannan-letters")
+    installLetters(scene, model, ["Hall", "Field", "FieldEast", "FieldWest"], 0xefcb74);
   else {
     const detail =
-      name === "haiyun-gables"
-        ? residenceGables(model)
-        : (await import("./siming-details")).simingDetails(model, name);
+      name === "jiannan-hall" || name === "ziqin-centre"
+        ? (await import("./hall-details")).hallDetails(model, name)
+        : name === "haiyun-gables"
+          ? residenceGables(model)
+          : (await import("./siming-details")).simingDetails(model, name);
     scene.userData.lightAddedMeshes?.(detail);
     scene.add(detail);
   }

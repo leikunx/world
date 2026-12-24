@@ -132,7 +132,9 @@ test("both sandbox streams replace four eight-storey wings and join East 25 unde
   expect(moved).toBe(12864 - 1991);
   expect(
     source.nodes.reduce((count, node) => count + node.instanceMatrix.count - node.count, 0),
-  ).toBe(1991 + 609 + 204);
+    // The earlier solid hall and the rectangular student centre must also
+    // disappear from both streams before the shared replacement is drawn.
+  ).toBe(1991 + 609 + 204 + 2243 + 303);
   expect(alignHousing(first.scene.add(second.scene), true)).toBe(moved);
   for (const node of [...first.nodes, ...second.nodes]) {
     const original = source.nodes[node.userData.surveyGroup]!;

@@ -133,7 +133,10 @@ test("all footprint shells and every scheduled footing meet the grass without mo
       additional++;
     }
   }
-  expect(adjusted).toBe(beforeHousing - 127 + 211 - 12 - 2 + lane + additional);
+  // Retired footings of OSM 154987228 in the original unfiltered model,
+  // counted by source group. The new two-wing foundation is checked separately.
+  const ziqinFootings = 8 + 6 + 4 + 7; // 233, 345, 392, 654
+  expect(adjusted).toBe(beforeHousing - 127 + 211 - 12 - 2 + lane + additional - ziqinFootings);
   expect(shells + rows.length + schools.length).toBe(204);
   expect(topError).toBeLessThan(0.00005);
   expect(worst).toBeLessThan(0);

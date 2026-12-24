@@ -1,3 +1,5 @@
+import { hall } from "./shangxian";
+import { plaza } from "./ziqin-frame";
 import { science, southStair } from "./science-plan";
 
 // Spawn on the public approach in the entrance's own frame. The map label,
@@ -24,12 +26,14 @@ export const stairStarts: Record<string, ReturnType<typeof start>> = {
   勤业餐厅: start(-462, -411, Math.PI / 2 - 0.4, -16.93, 20.3, -0.16),
   明培体育馆: start(-1140, -234, -0.42, 14.4, 30, -0.17),
   王清明游泳馆: start(-1240, -150, Math.PI / 2 - 0.54, 0, 19, -0.09),
-  自钦楼: start(-492, -141, 0.25, 0, 14, -0.11),
+  建南大会堂: start(hall.x, hall.z, hall.yaw, 0, 5.65, -0.14),
+  自钦楼: start(plaza.x, plaza.z, plaza.yaw, 0, 11.5, -0.11),
   思明校区图书馆总馆: start(-834, -448, 0, 0, 14.7, -0.13),
 };
 const pins: Record<string, string> = {
   b382436: "联兴楼",
   b390022: "海韵实验楼",
+  b382408: "建南大会堂",
   b382472: "自钦楼",
   b382413: "思明校区图书馆总馆",
   b382415: "科学艺术中心",

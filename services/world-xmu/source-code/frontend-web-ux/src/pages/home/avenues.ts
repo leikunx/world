@@ -1,3 +1,4 @@
+import { onStudentPlaza } from "./ziqin-frame";
 import { campusPaving } from "./campus-paving";
 import { westSquare, southSquare } from "./science-plan";
 import { platforms } from "./transit-stops";
@@ -310,8 +311,12 @@ function plazaGarden(c: Campus) {
   c.place(-492, -141, 0.25);
   for (const s of [-1, 1]) {
     const x = 17.54 * s;
-    for (let j = 0; j < 23; j++)
-      c.add(canopy, x + Math.sin(j), 0.71, 11 - j * 0.829, 3.32, 2.07, 1, "#758948", j * 1.4);
+    for (let j = 0; j < 23; j++) {
+      const u = x + Math.sin(j),
+        v = 11 - j * 0.829;
+      const at = c.project(u, v);
+      if (!onStudentPlaza(at.x, at.z)) c.add(canopy, u, 0.71, v, 3.32, 2.07, 1, "#758948", j * 1.4);
+    }
     for (const z of [-7.3, 6.1, 11.92]) {
       const px = x + (z < 0 ? s * 1.7 : 0) + (s > 0 ? 7.84 : 0);
       const at = c.project(px, z);
