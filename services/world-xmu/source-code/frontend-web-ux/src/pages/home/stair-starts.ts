@@ -33,7 +33,6 @@ export const stairStarts: Record<string, ReturnType<typeof start>> = {
 const pins: Record<string, string> = {
   b382436: "联兴楼",
   b390022: "海韵实验楼",
-  b382408: "建南大会堂",
   b382472: "自钦楼",
   b382413: "思明校区图书馆总馆",
   b382415: "科学艺术中心",

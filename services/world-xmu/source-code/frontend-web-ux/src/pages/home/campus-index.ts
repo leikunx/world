@@ -103,7 +103,11 @@ function playable(p: Place): Place {
   if (p.kind === "交通") return atStation(p);
   const stair = stairVisit(p.key);
   if (stair) p = { ...p, ...stair };
-  if (p.key === "b382408") p = { ...p, view: "?scene=jiannan-inside" };
+  if (p.key === "b382408") {
+    // The western arrival is on the public road by the middle side door.
+    // Keep its approach from the field and face the side door.
+    p = { ...p, view: "?scene=jiannan-inside", look: [-741.631, -10.594] };
+  }
   if (p.key === "b382472") p = { ...p, view: "?scene=ziqin-corner" };
   if (p.key === eastKey)
     return {

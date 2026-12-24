@@ -125,14 +125,16 @@ export function walkClear(plan: Game, from: WalkPoint, to: WalkPoint, starting =
     if (plan.solid(x, z, r) || plan.touchesCar(x, z, r - 0.34)) return false;
     const support = plan.walks?.sample(x, z);
     if (support?.floor) return false;
-    if (i && (wasStep || support)) {
-      // Road samples are farther apart than a tread. Subdivide the
-      // segment at both edges of each flight as the walker does.
+    const nearby = plan.walks?.nearby(x, z);
+    if (nearby && !(i && (wasStep || support))) {
+      const y = plan.kerbHeight?.(x, z) ?? terrainHeight(x, z);
+      if (plan.walks!.blocked(x, z, y + 0.04, y + 1.78, r)) return false;
+    }
+    if (i && (wasStep || nearby)) {
+      // Even when both endpoints are on the road, their chord can clip
+      // a high landing. Use the walker's substeps in the indexed cells.
       const step = traceSteps(plan, last, { x, z }, starting);
       if (step === null || step?.floor) return false;
-    } else if (plan.walks?.nearby(x, z)) {
-      const y = plan.kerbHeight?.(x, z) ?? terrainHeight(x, z);
-      if (plan.walks.blocked(x, z, y + 0.04, y + 1.78, r)) return false;
     }
     wasStep = !!support;
     last.x = x;
@@ -368,6 +370,18 @@ export class WalkingGuide {
       this.g.view = this.bearing(this.aim);
     }
   }
+  private preciseTurn(p: Point) {
+    const next = this.line[this.index + 1];
+    // Wait at a landing until a walking step can clear the corner. The
+    // long portal link is not a surface shortcut: walkClear must reject
+    // that chord of the hill, and a sprint can cross its end in one tick.
+    return (
+      !!next &&
+      !this.g.underground &&
+      distance(p, next) < 900 &&
+      !!(this.plan.walks?.nearby(p.x, p.z) || this.plan.walks?.nearby(next.x, next.z))
+    );
+  }
   // Only steer an existing forward input. Never increase thumb travel.
   // Looking around or steering by hand takes over.
   steer(x: number, y: number, dt: number, steady: boolean) {
@@ -380,8 +394,9 @@ export class WalkingGuide {
     if (!this.aim || !y) return;
     const gap = distance(g.subject, this.aim);
     const onStairs = !!(this.aim.floor || g.footSupport);
-    if (!onStairs && gap < 0.5) return;
-    if (onStairs && gap < 0.018) return { x: 0, y: 0 };
+    const corner = gap < 0.52 && this.preciseTurn(g.subject);
+    if (!onStairs && !corner && gap < 0.5) return;
+    if (gap < 0.018) return { x: 0, y: 0 };
     const heading = this.bearing(this.aim);
     if (!steady) {
       const delta = angleDiff(heading, g.view);
@@ -391,7 +406,7 @@ export class WalkingGuide {
     // Give the next HUD tick time to choose a safe turn at the landing,
     // even with sprint held and automatic camera rotation disabled.
     const strength = Math.hypot(x, y);
-    const amount = onStairs ? Math.min(strength, 0.13 + gap * 0.49) : strength;
+    const amount = onStairs || corner ? Math.min(strength, 0.13 + gap * 0.49) : strength;
     return { x: amount * Math.sin(relative), y: amount * Math.cos(relative) };
   }
   // Work within a small fraction of the HUD refresh. A changed destination
@@ -436,7 +451,12 @@ export class WalkingGuide {
       this.reroute();
       return;
     }
-    if (this.checked && distance(p, this.checked) < (support ? 0.01 : 0.06)) return;
+    if (
+      this.checked &&
+      distance(p, this.checked) < (support ? 0.01 : 0.06) &&
+      distance(p, this.aim) >= 0.018
+    )
+      return;
     this.checked = { ...p };
     this.dirty = true;
     // The next few nodes can be collinear samples from one road. Look ahead
@@ -447,7 +467,8 @@ export class WalkingGuide {
     if (
       next &&
       gap < 1.6 &&
-      ((gap < 0.52 && !support && !this.aim.floor) || walkClear(this.plan, p, next, true))
+      ((gap < (this.preciseTurn(p) ? 0.018 : 0.52) && !support && !this.aim.floor) ||
+        walkClear(this.plan, p, next, true))
     )
       this.index++;
     if (this.g.underground) return;

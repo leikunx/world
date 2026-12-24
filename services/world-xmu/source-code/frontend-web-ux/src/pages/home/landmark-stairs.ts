@@ -106,6 +106,10 @@ export function teachingStairs(c: Campus) {
   entranceArea(c, "海韵园台阶", "Haiyun Terrace", 0, -18, 22, 18);
   const top = c.base + 2.965;
   a.landing(c, -0.62, -23.6, 22.1, 6.2, top);
+  // Give the two exposed ends of the 2.97 m plinth their real height.
+  // The route planner can miss the diagonal corner between samples of
+  // the walking surface. The landing above and both flights stay clear.
+  for (const side of [-1, 1]) a.wall(c, -0.62 + side * 10.95, -23.6, 0.2, 6.2, top - 2.97, top);
   // Both flights share the top plane even on the diagonal hillside.
   for (const u of [-6.23, 5.03]) {
     approach(c, u, -20.5, -14.03, 3.66, top, 17, "#bcb3a4", (v, h, run) => {
