@@ -1,4 +1,5 @@
 """Run the exact handoff in a temporary layout with host health checks stubbed."""
+import base64
 import contextlib
 import hashlib
 import io
@@ -24,6 +25,23 @@ def plan(data, service):
 
 
 class ImportTests(unittest.TestCase):
+    def test_importer_only_permits_one_preselected_owner(self):
+        data = b"release"
+        first, second = "world-changsha-mingde", "world-xmu"
+        body, _ = API["stage_command"](data, plan(data, first))
+        source = body.split("base64 -d > import.py <<'ZZ_DATA'\n")[1].split("\nZZ_DATA")[0]
+        program = base64.b64decode(source).decode().split("job = json.load")[0]
+        with tempfile.TemporaryDirectory() as d:
+            guest = DIR / "blob-stage-guest.py"
+            scope = {}
+            exec(program.replace('"receiver.py"', repr(str(guest))), scope)
+            self.assertEqual(scope["r"]["SERVICES"], (first,))
+            scope["r"]["validate"](API["descriptor"](data, plan(data, first)))
+            with self.assertRaises(ValueError):
+                scope["r"]["validate"](API["descriptor"](data, plan(data, second)))
+            with self.assertRaises(ValueError):
+                runpy.run_path(str(guest))["Target"](first)
+
     def test_only_complete_pinned_control_journal_is_accepted(self):
         spec = plan(b"asset", "world-suzhou")
         common = dict(service=spec["service"], revision=spec["revision"])
@@ -86,7 +104,7 @@ class ImportTests(unittest.TestCase):
         if failure == "missing":
             src.unlink()
         job = API["descriptor"](data, spec)
-        r = runpy.run_path(str(DIR / "blob-stage-guest.py"))
+        r = runpy.run_path(str(DIR / "blob-stage-guest.py"), init_globals={"APPROVED_OWNERS": (service,)})
         target = r["Target"]
         gv = target.__init__.__globals__
         gv["RELEASES"] = base
@@ -100,12 +118,12 @@ class ImportTests(unittest.TestCase):
         program = program.replace('d.stat().st_uid == 0', 'True')
         with patch.object(runpy, "run_path", return_value=r), patch.object(sys, "stdin", io.StringIO(json.dumps(job))):
             with contextlib.redirect_stdout(io.StringIO()):
-                exec(compile(program, "<World offline test>", "exec"), {})
+                exec(compile(program, "<World offline test>", "exec"), {"OWNER": service})
         return root / (target(service).prefix + spec["digest"])
 
     def test_all_layouts_match_native_receivers(self):
         data = os.urandom(265030)
-        for service in P["SERVICES"]:
+        for service in API["SEND"]["SERVICES"]:
             with self.subTest(service=service), tempfile.TemporaryDirectory() as tmp:
                 spec = plan(data, service)
                 body, markers = API["stage_command"](data, spec)

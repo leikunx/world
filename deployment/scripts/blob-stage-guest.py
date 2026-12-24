@@ -10,11 +10,10 @@ import time
 
 # Sent alone to the VM. Never accept filesystem paths, hostnames, quotas or
 # executable names from the incoming descriptor.
-TRANSFER_SERVICES = ("world-xmu-zhangzhou", "world-suzhou", "world-changsha",
-                     "world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju",
-                     "world-ujs", "world-changsha-mingde")
+# The reviewed caller supplies permitted names out of band. The VM receives
+# exactly one name via the signed-off importer, never from the job dictionary.
 SIMING = "world-xmu"
-SERVICES = (*TRANSFER_SERVICES, SIMING)
+SERVICES = globals().get("APPROVED_OWNERS", ())
 RELEASES = Path("/srv/world/releases")
 LINKS = Path("/srv/world/services")
 SITES = Path("/etc/nginx/sites-available")

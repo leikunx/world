@@ -143,7 +143,7 @@ class Deployment(unittest.TestCase):
         write("import.jsonl", ["in_flight", "uncertain"], cacheId=cache_id)
 
     def test_interrupted_import_never_reuploads_or_repeats_a_switch(self):
-        for service in M["P"]["SERVICES"]:
+        for service in M["TX"]["SERVICES"]:
             for failure in ("", "partial", "claimed", "drift", "lost"):
                 with self.subTest(service=service, failure=failure):
                     actions = self.run_fake(service, failure, resume=True)
@@ -178,7 +178,7 @@ class Deployment(unittest.TestCase):
 
     def test_native_handoff_and_no_uncertain_replay(self):
         self.assertEqual(self.run_fake("world-changsha-mingde", "prior").count("activate"), 1)
-        for service in M["P"]["SERVICES"]:
+        for service in M["TX"]["SERVICES"]:
             with self.subTest(service=service):
                 self.assertEqual(self.run_fake(service, ""),
                                  ["status", "cache", "import", "status", "activate", "status"])

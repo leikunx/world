@@ -17,7 +17,7 @@ CONTROL, P, require = SEND["CONTROL"], SEND["P"], SEND["require"]
 IMPORT = r"""
 import fcntl, json, os, runpy, stat, sys, tempfile
 from pathlib import Path
-r = runpy.run_path("receiver.py")
+r = runpy.run_path("receiver.py", init_globals={"APPROVED_OWNERS": (OWNER,)})
 job = json.load(sys.stdin)
 target = r["validate"](job)
 check = r["require"]
@@ -115,7 +115,8 @@ trap 'rm -f -- "$work/receiver.py" "$work/import.py"; rmdir -- "$work"' EXIT
 cd "$work"
 """
     encode = CONTROL["encode"]
-    text += encode("receiver.py", CONTROL["GUEST"].read_bytes()) + encode("import.py", IMPORT.encode("ascii"))
+    importer = f"OWNER = {target.name!r}\n" + IMPORT
+    text += encode("receiver.py", CONTROL["GUEST"].read_bytes()) + encode("import.py", importer.encode("ascii"))
     text += "python3 -I -B import.py <<'JOB'\n" + P["encode"](job).decode() + "\nJOB\nWORLD_BLOB\n"
     expected = [f"STAGED {job['digest']}",
                 f"BLOB_IMPORT_OK {target.name} {job['id']} {job['digest']}"]
@@ -124,7 +125,7 @@ cd "$work"
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    cli.add_argument("--service", required=True, choices=P["SERVICES"])
+    cli.add_argument("--service", required=True, choices=CONTROL["APPROVED"])
     for name in ("revision", "previous", "siming"):
         cli.add_argument("--" + name, required=True)
     for name in ("archive", "cache-journal", "journal"):

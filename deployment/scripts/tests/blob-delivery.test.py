@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 from types import SimpleNamespace
+import shutil
 import socket
 import ssl
 import io
@@ -122,7 +123,7 @@ class Protocol(unittest.TestCase):
         def unavailable():
             ready.wait()
             raise ValueError("No fresh CPU sample")
-        args = SimpleNamespace(release_checkout=DIR, trials=1)
+        args = SimpleNamespace(release_checkout=DIR, trials=1, service=SERVICE)
         with patch.dict(TX["run"].__globals__, environment=lambda: ("exampleaccount", "region"),
                         verify_worker=verify, store_for=publisher), \
                 patch.dict(TX["CONTROL"], cpu=unavailable), self.assertRaisesRegex(ValueError, "CPU"):
@@ -329,9 +330,92 @@ class Protocol(unittest.TestCase):
         with self.assertRaises(ValueError):
             TX["read_replies"](io.BytesIO(b"{}\n"), job)
 
+    def test_registration_does_not_change_the_worker_or_grant_staging(self):
+        store = Fake()
+        future = "world-" + "a" * 57
+        data = b"next campus"
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            scripts = root / "deployment/scripts"
+            scripts.mkdir(parents=True)
+            for file in [*DIR.glob("*.py"), DIR / "world-blob-pull.service.in"]:
+                shutil.copyfile(file, scripts / file.name)
+            config = root / "nginx-routing/production.json"
+            config.parent.mkdir()
+            inventory = json.loads((DIR.parents[1] / "nginx-routing/production.json").read_bytes())
+            inventory["services"][future] = dict(mode="api", port=3042, unit=future + ".service",
+                hostname=future + ".leikunx.com", staticRoot=f"/srv/world/services/{future}/dist/client")
+            config.write_text(json.dumps(inventory))
+            updated = runpy.run_path(str(scripts / "manage-blob-worker.py"))
+            self.assertEqual(RUN["bundle"](store.account), updated["bundle"](store.account))
+            sender = updated["SENDER"]
+            self.assertIn(future, sender["SERVICES"])
+            self.assertNotIn(future, sender["CONTROL"]["APPROVED"])
+            with self.assertRaises(ValueError):
+                sender["CONTROL"]["RX"]["Target"](future)
+            job = sender["new_job"]("cache", future, "2" * 40, data)
+            cache = root / "cache"
+            cache.mkdir()
+            # Use the original relay and worker, with only the workstation upgraded.
+            with worker(store, cache, sender):
+                row = sender["transfer"](store, job, data, 4, "pipeline")
+            self.assertEqual(row["guest"]["service"], future)
+            self.assertEqual((cache / P["sha"](data)).read_bytes(), data)
+            bound = sender["new_job"]("cache", future, "2" * 40, bytes(P["LIMIT"]))
+            bound["sentMs"] = 10**13 - 1
+            plan = P["encode"](bound) + b"\n"
+            self.assertLessEqual(len(plan), 3072)
+            self.assertLessEqual(len(plan + b"".join(f"{n}\n".encode() for n in range(32)) +
+                                     b"commit\n"), 4096)
+
+    def test_unregistered_owner_cannot_start_a_send(self):
+        data = b"test"
+        for value in ("world-issues", "world-next-campus", "world-xmu-previous"):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ValueError, "registered"):
+                    TX["new_job"]("cache", value, "a" * 40, data)
+                args = SimpleNamespace(service=value)
+                with patch.dict(TX["run"].__globals__, environment=Mock(side_effect=AssertionError)), \
+                        self.assertRaisesRegex(ValueError, "registered"):
+                    TX["run"](args, True, ())
+                job = TX["new_job"]("cache", SERVICE, "a" * 40, data)
+                job["manifest"]["service"] = value
+                with self.assertRaises(ValueError):
+                    TX["transfer"](None, job, data, 1, "pipeline")
+        job = TX["new_job"]("cache", SERVICE, "a" * 40, data)
+        for value in ("other", "world-", "world-x/y", "world-previous-previous", "world-a--b",
+                      "world-.test", "world-ABC", "world-z-", "world-1\n", "world-Ａ", "world-a_b",
+                      "world-" + "a"*58, 1, None, [], {}, "world-issues"):
+            with self.subTest(name=value), self.assertRaisesRegex(ValueError, "Unsupported"):
+                P["validate"]({**job, "manifest": {**job["manifest"], "service": value}})
+
+    def test_bad_inventory_is_never_an_open_fallback(self):
+        parse = A["OWNERS"]["owners"]
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            file = root / "nginx-routing/production.json"
+            file.parent.mkdir()
+            with self.assertRaises(FileNotFoundError):
+                parse(root)
+            file.write_text('{"root": "a", "root": "b"}')
+            with self.assertRaisesRegex(ValueError, "Duplicate"):
+                parse(root)
+            original = json.loads((DIR.parents[1] / "nginx-routing/production.json").read_bytes())
+            for bad in (dict(port=3022), dict(port=True), dict(port=65536), dict(mode="frontend"),
+                        dict(hostname="world-xmu.leikunx.com"), dict(staticRoot="/tmp"), dict(unit="bad")):
+                rows = original["services"]
+                file.write_text(json.dumps({**original, "services": {**rows, SERVICE: {**rows[SERVICE], **bad}}}))
+                with self.assertRaises(ValueError):
+                    parse(root)
+            for alias in (dict(service=SERVICE, hostname=SERVICE + ".leikunx.com"),
+                          dict(service="unknown", hostname="world-help.leikunx.com")):
+                file.write_text(json.dumps({**original, "frontends": [alias]}))
+                with self.assertRaises(ValueError):
+                    parse(root)
+
     def test_service_list_and_azure_scope(self):
         names = json.loads((DIR.parents[1] / "nginx-routing/production.json").read_bytes())["services"]
-        self.assertEqual(set(P["SERVICES"]), set(names))
+        self.assertEqual(set(TX["SERVICES"]), set(names))
         account = "exampleaccount"
         props = {"name": account, "location": "southeastasia", "provisioningState": "Succeeded",
                  "tags": {"worldPurpose": A["TAG"]}, "kind": "StorageV2", "sku": {"name": "Standard_LRS"},

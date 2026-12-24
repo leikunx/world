@@ -184,7 +184,7 @@ def inspect_stage(args, native, spec):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    cli.add_argument("--service", required=True, choices=P["SERVICES"])
+    cli.add_argument("--service", required=True, choices=CONTROL["APPROVED"])
     for name in ("revision", "previous", "siming"):
         cli.add_argument("--" + name, required=True)
     cli.add_argument("--archive", type=Path, required=True)

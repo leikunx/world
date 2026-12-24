@@ -23,6 +23,11 @@ CONTROL = runpy.run_path(str(HERE / "release-control.py"))
 require = P["require"]
 ROOT = HERE.parents[1]
 CHUNK = P["CHUNK"]
+SERVICES = tuple(A["OWNERS"]["PORTS"])
+
+
+def registered(service):
+    require(service in SERVICES, "Expected a registered service owner")
 PUT_INTERRUPTED = P["DISCONNECT"] + (TimeoutError,)
 
 
@@ -193,6 +198,7 @@ def read_replies(source, job):
 def transfer(store, job, data, streams, style, *, report=None):
     """Signal the plan at startup, then send only committed indexes and a final seal."""
     m = P["validate"](job)
+    registered(m["service"])
     probe = job["mode"] == "probe"
     require(style in ("pipeline", "ready") and 1 <= streams <= 8, "Unknown transfer mode")
     require(P["manifest"](m["service"], m["revision"], data) == m, "Archive changed")
@@ -285,6 +291,7 @@ def transfer(store, job, data, streams, style, *, report=None):
 
 
 def new_job(mode, service, revision, data):
+    registered(service)
     job = {"id": secrets.token_hex(16), "mode": mode, "sentMs": 0,
            "manifest": P["manifest"](service, revision, data)}
     P["validate"](job)
@@ -321,7 +328,7 @@ def environment():
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("mode", choices=("probe", "cache"))
-    parser.add_argument("--service", required=True, choices=P["SERVICES"])
+    parser.add_argument("--service", required=True, choices=SERVICES)
     parser.add_argument("--journal", type=Path, required=True)
     parser.add_argument("--style", choices=("pipeline", "ready"), default="pipeline")
     parser.add_argument("--trials", type=int, choices=range(1, 11))
@@ -342,6 +349,7 @@ def main():
 
 
 def run(args, probe, release, *, planned=None):
+    registered(args.service)
     preflight = time.monotonic()
     checkout = args.release_checkout.resolve(strict=True)
     account, region = environment()

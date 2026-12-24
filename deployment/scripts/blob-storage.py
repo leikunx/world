@@ -9,7 +9,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CONTROL = runpy.run_path(str(HERE / "world-ssh.py"))
-PROTOCOL = runpy.run_path(str(HERE / "blob-protocol.py"))
+OWNERS = runpy.run_path(str(HERE / "blob-owners.py"))
+PROTOCOL = OWNERS["PROTOCOL"]
 VM = CONTROL["VM"]
 GROUP = "VM-WORLD-LEIKUNX_GROUP"
 CONTAINER = PROTOCOL["CONTAINER"]

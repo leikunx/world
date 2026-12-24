@@ -12,7 +12,11 @@ Resolve the requested service names and hostnames against the [inventory](../../
 - For one owner, follow [single-service procedure](single.md). It owns packaging, SSH and Blob transfer, verification, activation and recovery.
 - For two or more named owners or an explicit request for every service, follow [multi-service procedure](multiple.md). It coordinates one revision, a shared build and serial checks.
 
-Preserve the requested action. An unspecified scope never means every service. Use [pinned, key-only SSH](../../../deployment/docs/azure-blob.md#verify-ssh-access) for World VM commands. The approved source range is all IPv4 addresses. Leave network rules unchanged during deployments. Keep GitHub publication and production activation separately authorized.
+Preserve the requested action. An unspecified scope never means every service. Use [pinned, key-only SSH](../../../deployment/docs/azure-blob.md#verify-ssh-access) for World VM commands. The approved source range is all IPv4 addresses. Leave network rules unchanged during deployments.
+
+Track publication to GitHub and activation in production separately. A user can authorize both in one request or across messages in the same task. When a user asks to ship the current changes through a workflow that requires them on main, the normal fast-forward of those reviewed changes is part of that release unless the user limits publication. Do not ask for the same authorization twice. A request to push, build, check status or prepare a package alone never authorizes activation. Keep unrelated edits out of the release and report the two results independently.
+
+Every registered owner uses the same [private Blob cache](../../../deployment/docs/azure-blob.md#adding-a-service). A named deployment includes routine cache use, checks and a compatible in-place worker refresh when required. Registering a site alone requires no worker change or new approval. Keep infrastructure, permissions and other sites outside the requested scope.
 
 ## Evolution Contract
 

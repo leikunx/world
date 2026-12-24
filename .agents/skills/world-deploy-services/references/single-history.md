@@ -32,8 +32,12 @@ Earlier Zhangzhou and Suzhou trials qualified temporary HTTPS uploads. Those mea
 
 - Full Siming, Zhangzhou and Malaysia packages exceeded the original 16 MiB ceiling. The [Blob protocol](../../../../deployment/scripts/blob-protocol.py) and the private stage now accept up to 32 MiB, retaining the bounded SSH request, CPU quota, 1 MiB pieces and receipt deadlines.
 - [Local transport tests](../../../../deployment/scripts/tests/blob-delivery.test.py) verify the whole 32 MiB exchange and reject an extra byte. [Coordinator tests](../../../../deployment/scripts/tests/blob-deploy.test.py) check all owners, including busy locks, stage mismatches and a lost SSH response. The original command and recovery must acquire the same exclusive promotion reservation.
-- A changed worker needs its own installation approval and network qualification. Stop on a failed limit, receipt or version check. Follow [recovery](../../../../deployment/docs/azure-blob.md#status-cleanup-and-recovery) and leave an uncertain reservation intact.
+- A changed worker requires fresh network qualification. See the current [shared cache procedure](../../../../deployment/docs/azure-blob.md#adding-a-service) for upgrade scope. Stop on a failed limit, receipt or version check. Follow [recovery](../../../../deployment/docs/azure-blob.md#status-cleanup-and-recovery) and leave an uncertain reservation intact.
 
 ## Builder connections
 
 The [shared SSH policy change](evolution-log.md#ssh-source-policy) applies to standalone and coordinated releases. Both paths use the same host pin, key-only authentication, receipt and activation checks.
+
+## One cache for new service owners
+
+The original VM cache bound its digest to six service names. Adding a seventh required a new unit despite identical transport. The [workstation inventory check](../../../../deployment/scripts/blob-owners.py) now selects owners. An independent native receiver check scopes each privileged import to that one owner. [Transport tests](../../../../deployment/scripts/tests/blob-delivery.test.py) send a future campus through an unchanged worker and reject unknown owners. [Staging tests](../../../../deployment/scripts/tests/blob-stage.test.py) reject a substituted target. If the worker fails verification, preserve all active sites and use the pinned prior cache version. Requalify after a worker change.

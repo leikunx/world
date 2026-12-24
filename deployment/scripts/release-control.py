@@ -20,12 +20,18 @@ COMMON = runpy.run_path(str(SCRIPTS / "world-ssh.py"))
 PART = COMMON["PART"]
 VM = COMMON["VM"]
 GUEST = SCRIPTS / "blob-stage-guest.py"
-RX = runpy.run_path(str(GUEST))
+OWNERS = runpy.run_path(str(SCRIPTS / "blob-owners.py"))
 XMU = runpy.run_path(str(SCRIPTS / "siming-control.py"))
-SIMING = RX["SIMING"]
 SERVICE = "world-xmu-zhangzhou"
 MINGDE = "world-changsha-mingde"
-SERVICES = RX["TRANSFER_SERVICES"]
+# The cache can serve any registered owner. Staging also needs a matching
+# native receiver, including its listener, before any privileged command.
+NATIVE = {**runpy.run_path(str(SCRIPTS / "receive-city.py"))["PORTS"],
+          SERVICE: 3024, MINGDE: 3028, "world-xmu": 3022}
+APPROVED = tuple(name for name, port in OWNERS["PORTS"].items() if NATIVE.get(name) == port)
+RX = runpy.run_path(str(GUEST), init_globals={"APPROVED_OWNERS": APPROVED})
+SIMING = RX["SIMING"]
+SERVICES = tuple(name for name in APPROVED if name != SIMING)
 HEX = re.compile("[0-9a-f]{40}")
 END = "\nZZ_RECEIPT\n"
 
@@ -293,17 +299,14 @@ def validate_pins(service, revision, previous, siming):
 
 
 def reviewed_site(target, checkout=ROOT):
-    inventory = json.loads((checkout / "nginx-routing/production.json").read_bytes())
-    service = inventory["services"][target.name]
-    require(inventory["root"] == "/srv/world" and service["mode"] == "api" and
-            service["hostname"] == target.host and service["unit"] == target.name + ".service" and
-            service["staticRoot"] == str(RX["LINKS"] / target.name / "dist/client"),
+    port = OWNERS["owners"](checkout).get(target.name)
+    require(port is not None and NATIVE.get(target.name) == port,
             "Target differs from reviewed inventory")
     site = (checkout / "nginx-routing/nginx/sites-available" / target.host).read_bytes()
     require(site.count(b"    location ^~ /api/ {") == 1 and
             ("server_name " + target.host + ";").encode() in site and
-            ("root " + service["staticRoot"] + ";").encode() in site and
-            f'proxy_pass http://127.0.0.1:{service["port"]};'.encode() in site,
+            f'root {RX["LINKS"]}/{target.name}/dist/client;'.encode() in site and
+            f'proxy_pass http://127.0.0.1:{port};'.encode() in site,
             "Check this service's HTTPS site before use")
     return digest(site)
 

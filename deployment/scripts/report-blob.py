@@ -8,7 +8,8 @@ import runpy
 import stat
 from statistics import mean
 
-P = runpy.run_path(str(Path(__file__).with_name("blob-protocol.py")))
+OWNERS = runpy.run_path(str(Path(__file__).with_name("blob-owners.py")))
+P = OWNERS["PROTOCOL"]
 require = P["require"]
 
 
@@ -43,7 +44,7 @@ def report(runs):
         if "preflightSeconds" in first:
             require(0 < first["preflightSeconds"] < float("inf"), "Invalid preflight timing")
             setup.append(first)
-        require(identity == actual and first["service"] in P["SERVICES"] and
+        require(identity == actual and first["service"] in OWNERS["PORTS"] and
                 first["control"] == "ssh" and P["HEX"].fullmatch(first["worker"]) and
                 first["mode"] == "probe" and first["revision"] == "0" * 40 and
                 style in groups and 5 <= count <= 10 and

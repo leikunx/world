@@ -8,9 +8,6 @@ import ssl
 import threading
 import time
 
-SERVICES = ("world-xmu", "world-xmu-zhangzhou", "world-suzhou", "world-changsha",
-            "world-xmu-malaysia", "world-xmu-xiangan", "world-suzhou-nju",
-            "world-ujs", "world-changsha-mingde")
 CONTAINER = "world-artifacts"
 CHUNK = 1024 * 1024
 PROBE = 10 * CHUNK
@@ -45,10 +42,18 @@ def manifest(service, revision, data):
             "chunks": [sha(data[i:i + CHUNK]) for i in range(0, len(data), CHUNK)]}
 
 
+def service_key(name):
+    # One bounded Blob path component. No live-site lookup or activation privileges.
+    # Reserve the shared issues frontend and the receiver's rollback link suffix.
+    return (type(name) is str and len(name) <= 63 and name != "world-issues" and
+            not name.endswith("-previous") and
+            re.fullmatch(r"world-[a-z0-9]+(?:-[a-z0-9]+)*", name) is not None)
+
+
 def check_manifest(m):
     require(type(m) is dict and set(m) == {"v", "service", "revision", "size", "sha256", "chunks"},
             "Invalid manifest fields")
-    require(type(m["v"]) is int and m["v"] == 1 and m["service"] in SERVICES, "Unsupported release")
+    require(type(m["v"]) is int and m["v"] == 1 and service_key(m["service"]), "Unsupported release")
     require(re.fullmatch("[a-f0-9]{40}", m["revision"]) and HEX.fullmatch(m["sha256"]),
             "Invalid release ID or digest")
     n = m["size"]

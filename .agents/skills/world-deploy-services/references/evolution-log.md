@@ -24,7 +24,7 @@ Earlier Zhangzhou and Suzhou trials qualified temporary HTTPS uploads. Those mea
 - The repository now requires direct SSH for guest commands and same-region Blob Storage for package bytes. A per-service choice of transports could bypass the pinned connection or private receipt.
 - [The single-service procedure](../single.md#same-region-blob-delivery) and [shared build](shared-build.md) use one planner and one coordinator. Every activation retains service-specific receiver, quota, checks and rollback.
 - [Scope tests](../tests/plan.test.ts), [offline coordinator tests](../../../../deployment/scripts/tests/blob-deploy.test.py) and [stage checks](../../../../deployment/scripts/tests/blob-stage.test.py) cover inventory agreement, interrupted commands and digest binding. Qualify a new worker separately on the intended network.
-- If the worker, plan, receipt or host identity differs, stop the rollout. Use verified installed releases for authorized rollback. Restore a compatible worker only with infrastructure approval.
+- If the worker, plan, receipt or host identity differs, stop the rollout. Use verified installed releases for authorized rollback. Use the [shared cache procedure](../../../../deployment/docs/azure-blob.md#adding-a-service) to restore a compatible worker within the same upgrade scope.
 
 ## SSH source policy
 
@@ -32,3 +32,11 @@ Earlier Zhangzhou and Suzhou trials qualified temporary HTTPS uploads. Those mea
 - **Change and scope** — Follow the [SSH access policy](../../../../deployment/docs/azure-blob.md#verify-ssh-access) for both release paths. Verify the host pin and SSH key, and leave network rules unchanged.
 - **Evidence** — The effective inbound rule and the key-only SSH configuration matched the policy. A pinned connection verified the host and release identity.
 - **Rollback condition** — If the owner changes the source policy, update the shared guidance and verify access again. Stop on an identity mismatch.
+
+## Publication and activation in one release request
+
+The earlier wording caused a repeated confirmation during a named service release. [The entry point](../SKILL.md) and [Mingde guide](../../../../deployment/docs/mingde.md) now distinguish the two outcomes and accept a combined instruction. A release of current edits includes only the required reviewed fast-forward. A publication limit still applies. A push request alone grants no live action. Check owner selection with the [scope tests](../tests/plan.test.ts) and verify main and the public version separately. Revisit this wording if a receiver stops requiring main or if an operation would include unrequested changes.
+
+## Site-independent artifact cache
+
+A new campus exposed an installation dependency on the VM's list of sites. The [shared cache procedure](../../../../deployment/docs/azure-blob.md#adding-a-service) applies to both release paths. The owner requested reuse without repeated approval. [The single-site record](single-history.md#one-cache-for-new-service-owners) covers tests and rollback. Revisit this boundary if the cache ever needs service filesystem access or activation rights.
