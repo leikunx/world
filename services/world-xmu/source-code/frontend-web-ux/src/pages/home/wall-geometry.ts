@@ -57,6 +57,10 @@ distantShapes.set(spearheads, new BoxGeometry(1, 0.054, 0.044));
 // Sill above grade, masonry color and support type. Finishes are shared
 // between the inspection model and the playable geometry.
 const sections = {
+  grove: [0.32, "#afa99b", "slim"],
+  podium: [0.44, "#8f8477", "slim"],
+  cutbank: [0.52, "#aba997", "slim"],
+  arts: [0.91, "#8e8471", "slim"],
   foot: [0.48, "#a5a599", "slim"],
   seaside: [0.46, "#aaa89f", "square"],
   planted: [0.42, "#aaa89f", "square"],
@@ -103,14 +107,14 @@ export function drawWalls(c: WallPen, runs: WallRun[], terrainHeight: Elevation,
     c.lot = record ? "外围墙 · " + name : "";
     c.place(x, z, yaw);
     const finish = perimeterFinish(run);
-    const at = (u: number) => {
+    const at = (u: number, inset = finish === "podium" ? -0.24 : 0) => {
       // At the shared corner the upper and lower streets have the same
       // plan coordinate. Take the railing from the downhill side.
       const east = x + u * Math.cos(yaw),
         south = z - u * Math.sin(yaw);
       // Sample the shoulder clear of the final clipped terrain triangle.
       // The support still extends to the actual low edge of its own footprint.
-      return terrainHeight(east, south + (finish === "foot" ? 0.83 : 0));
+      return terrainHeight(east, south + (finish === "foot" ? 0.83 : inset));
     };
     if (finish === "ochre") {
       shoreHouse(c, terrainHeight, length);
@@ -135,12 +139,14 @@ export function drawWalls(c: WallPen, runs: WallRun[], terrainHeight: Elevation,
       ]);
       continue;
     }
-    const [sill, stone, post] = sections[finish];
+    const [baseSill, stone, post] = sections[finish];
     const changed = finish === "street" || revised;
     const blocks =
       post === "solid" ||
       post === "square" ||
       finish === "foot" ||
+      finish === "podium" ||
+      finish === "arts" ||
       finish === "diamond" ||
       finish === "terrace" ||
       finish === "pale" ||
@@ -169,9 +175,29 @@ export function drawWalls(c: WallPen, runs: WallRun[], terrainHeight: Elevation,
         panel(mid, b, false);
         return;
       }
+      // The Law wall spans two terrain surfaces. Follow the top of
+      // the planting bed with the railing and face the exposed drop
+      // all the way down to the lower apron, including at the bends.
+      const lower =
+        finish === "podium" ? Math.min(low, at(a, 0.24), at(b, 0.24), at(mid, 0.24)) : low;
+      let sill = baseSill;
+      if (finish === "arts") {
+        const top = c.project(mid, -3.5);
+        sill += Math.min(1.32, Math.max(0, terrainHeight(top.x, top.z) - high) * 0.56);
+      }
+      const crown = finish === "arts" || finish === "podium" ? sill + 1.12 : 2.095;
       c.base = high;
-      c.solid(mid, 0, width + 0.045, 0.43, post === "solid" ? sill + 0.09 : 2.34, changed);
-      const foot = low - high - 0.32;
+      const height = post === "solid" ? sill + 0.09 : crown + 0.245;
+      c.solid(
+        mid,
+        0,
+        width + 0.045,
+        0.43,
+        height,
+        changed,
+        finish === "podium" ? high + height : undefined,
+      );
+      const foot = lower - high - 0.32;
       c.support(mid, (foot + sill) * 0.5, 0, width + 0.028, sill - foot, 0.38, stone);
       if (blocks) {
         const rows = Math.ceil((sill - foot) / 1.25);
@@ -206,7 +232,15 @@ export function drawWalls(c: WallPen, runs: WallRun[], terrainHeight: Elevation,
         }
         return;
       }
+      if (finish === "podium") {
+        // The completion photograph shows a warm cap between the
+        // planted tiers and the stone face. Keep the street side clear.
+        c.box(mid, sill - 0.023, 0, width + 0.025, 0.067, 0.485, "#994e39");
+        if (x > 212) clippedHedge(c, a, width, sill + 0.055, 0.52);
+      }
       if (finish === "hedge" || finish === "planted") clippedHedge(c, a, width, sill + 0.08);
+      if (finish === "grove" || finish === "cutbank")
+        clippedHedge(c, a, width, sill + 0.052, 0.645);
       const bottom = sill + 0.065;
       c.add(
         post === "recess"
@@ -215,10 +249,10 @@ export function drawWalls(c: WallPen, runs: WallRun[], terrainHeight: Elevation,
             ? wrought
             : rails,
         mid,
-        (bottom + 2.095) / 2,
+        (bottom + crown) / 2,
         0,
         width,
-        (2.095 - bottom) / 1.37,
+        (crown - bottom) / 1.37,
         1,
         metal,
       );
@@ -234,8 +268,9 @@ export function drawWalls(c: WallPen, runs: WallRun[], terrainHeight: Elevation,
           continue;
         }
         if (post === "slim") {
-          c.support(u, (foot + 2.14) / 2, 0, 0.105, 2.14 - foot, 0.105, metal);
-          c.box(u, 2.19, 0, 0.16, 0.102, 0.16, finish === "pale" ? coping : "#435552");
+          const tip = crown + 0.045;
+          c.support(u, (foot + tip) / 2, 0, 0.105, tip - foot, 0.105, metal);
+          c.box(u, tip + 0.05, 0, 0.16, 0.102, 0.16, finish === "pale" ? coping : "#435552");
           continue;
         }
         if (post === "recess") {

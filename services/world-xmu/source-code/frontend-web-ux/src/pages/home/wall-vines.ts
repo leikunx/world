@@ -182,14 +182,14 @@ function hedgeSpray() {
 }
 const spray = hedgeSpray();
 
-export function clippedHedge(c: WallPen, start: number, width: number, level: number) {
+export function clippedHedge(c: WallPen, start: number, width: number, level: number, scale = 1) {
   const n = Math.ceil(width / 0.91);
   const pitch = width / n;
   c.box(start + width / 2, level, 0, width, 0.055, 0.35, "#625849");
   for (let j = 0; j < n; j++) {
     const u = start + (j + 0.5) * pitch;
     const phase = 2.74 * u + c.ox * 0.62;
-    const h = 1 + 0.054 * Math.sin(phase);
+    const h = scale * (1 + 0.054 * Math.sin(phase));
     for (const side of [-1, 1]) {
       const facing = side > 0 ? 0 : Math.PI;
       const turn = 0.086 * Math.sin(phase + side);

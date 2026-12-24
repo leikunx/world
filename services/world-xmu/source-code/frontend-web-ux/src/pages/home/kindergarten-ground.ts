@@ -1,10 +1,18 @@
 import * as T from "three";
-import { bank, edgeOffset, edgeZ } from "./kindergarten-bank";
+import { bank as defaultBank } from "./kindergarten-bank";
+import { type BankCut, edgeOffset } from "./bank-surface";
 import { grid, terrainHeight } from "./relief";
 
 // A four-metre cell can straddle two streets roughly ten metres apart
 // vertically. Cut out only the affected rectangle from the regular tiles.
-export function cutBank(g: T.BufferGeometry, x: number, z: number, cols: number, rows: number) {
+export function cutBank(
+  g: T.BufferGeometry,
+  x: number,
+  z: number,
+  cols: number,
+  rows: number,
+  bank: BankCut = defaultBank,
+) {
   const step = grid.step;
   const beginX = Math.max(0, (bank.west - x) / step),
     endX = Math.min(cols, (bank.east - x) / step);
@@ -20,7 +28,7 @@ export function cutBank(g: T.BufferGeometry, x: number, z: number, cols: number,
 
 // Separate top and bottom vertices even at the same plan coordinate.
 // The unchanged perimeter samples line up with the adjoining coarse grid.
-export function bankGeometry() {
+export function bankGeometry(bank: BankCut = defaultBank) {
   const { x, z, cols, rows, step } = grid;
   const width = bank.east - bank.west;
   const depth = bank.south - bank.north;
@@ -36,7 +44,7 @@ export function bankGeometry() {
   let column = new Uint16Array(depth + 1);
   for (const south of [false, true]) {
     for (let px = bank.west; px <= bank.east; px++) {
-      const cut = edgeZ(px);
+      const cut = bank.edgeZ(px);
       let priorZ;
       for (let j = bank.north; j <= bank.south; j++) {
         const pz = south ? Math.max(j, cut) : Math.min(j, cut);

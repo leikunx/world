@@ -412,7 +412,8 @@ test("the color sandbox samples the same master triangles under the new walls wi
         }
       }
     }
-    if (finish !== "woodland" && finish !== "bank") continue;
+    if (finish !== "woodland" && finish !== "bank" && finish !== "arts" && finish !== "podium")
+      continue;
     const { x, z, length, yaw } = run,
       c = Math.cos(yaw),
       s = Math.sin(yaw);

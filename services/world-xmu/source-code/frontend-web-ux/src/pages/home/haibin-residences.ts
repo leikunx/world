@@ -357,13 +357,31 @@ function shoreWalk(c: Campus, paths: GradedPaving) {
   // Keep this strip repeatable without advancing the campus foliage seed.
   c.seed = 1976;
   // The edge of the high road dips behind broadleaf crowns at the end
-  // of the blue and white wall. Keep trunks behind the lower fence.
+  // of the blue and white wall. Their roots lie behind the lower fence.
   for (const [x, z, s] of [
     [-129.6, 237.35, 0.93],
     [-126.2, 239.62, 1.27],
     [-122.85, 241.43, 1.07],
     [-119.08, 243.66, 1.18],
     [-115.35, 245.55, 1.09],
+    // The broad crowns at the west end of the Law extension frame
+    // the planted podium. The eastern belt turns towards the Arts court.
+    [118, 320.1, 1.54],
+    [128.2, 320.43, 1.88],
+    [136.41, 323.3, 1.51],
+    [147.27, 326.02, 1.65],
+    [160.44, 328.05, 1.79],
+    [173.2, 330.47, 1.55],
+    [190.34, 341.1, 1.8],
+    [269, 354.71, 1.52],
+    [277, 355.8, 1.18],
+    [367.6, 365.4, 1.62],
+    [381, 372, 1.66],
+    [391, 388, 1.4],
+    [404, 398, 1.54],
+    [420, 408, 1.64],
+    [431, 413, 1.75],
+    [518, 445, 1.42],
   ] as const) {
     const y = 4.36 * s;
     c.base = terrainHeight(x, z);
@@ -391,6 +409,13 @@ function shoreWalk(c: Campus, paths: GradedPaving) {
     [67.49, 317.9, 3.67],
     [75.44, 320.23, 9.97],
     [82.11, 322.03, 3.49],
+    [217, 340.57, 4.23],
+    [223, 343.86, 5.24],
+    [229, 345.9, 4.5],
+    [235, 348.09, 5.3],
+    [241, 349.63, 4.86],
+    [248, 352.97, 5.64],
+    [254, 354.57, 4.85],
   ] as const) {
     c.base = terrainHeight(x, z);
     const tall = height > 6;

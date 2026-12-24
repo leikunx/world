@@ -1,3 +1,4 @@
+import { lawBank, lawLip } from "./law-bank";
 import { paintRoadMarkings } from "./road-markings";
 import { bankGeometry, cutBank } from "./kindergarten-ground";
 import { markedLane } from "./kindergarten-bank";
@@ -38,6 +39,21 @@ export function groundMap(high: boolean, markDrives = true) {
     path(p);
     ctx.fill();
   }
+  // The paved apron at the lower edge follows the same fine cut as
+  // the grass mesh. Painting on the terrain keeps the two lips apart.
+  path([
+    ...lawLip,
+    ...lawLip
+      .slice()
+      .reverse()
+      .map(([x, z]): [number, number] => [x, z + 4.9]),
+  ]);
+  ctx.fillStyle = "#99928a";
+  ctx.fill();
+  path(lawLip.map(([x, z]) => [x, z + 3.62]));
+  ctx.strokeStyle = "#c8bbaa";
+  ctx.lineWidth = 0.58;
+  ctx.stroke();
   ctx.lineJoin = ctx.lineCap = "round";
   for (const layer of [0, 1, 2])
     for (const [id, w, bridge, p] of roads) {
@@ -183,6 +199,7 @@ function gradeTile(i: number, j: number, dx: number, dz: number, template: T.Buf
     }
   }
   cutBank(g, x + i * step, z + j * step, dx, dz);
+  cutBank(g, x + i * step, z + j * step, dx, dz, lawBank);
   g.setAttribute("normal", tileNormals(positions, g.index!.array));
   g.normalizeNormals();
   // Match shading across cells of neighbouring tiles.
@@ -218,9 +235,11 @@ export function* gradeTiles(
     yield;
   }
   if (gate) return;
-  const bank = new T.Mesh(bankGeometry(), grass);
-  bank.receiveShadow = bank.userData.ground = true;
-  scene.add(bank);
+  for (const geometry of [bankGeometry(), bankGeometry(lawBank)]) {
+    const bank = new T.Mesh(geometry, grass);
+    bank.receiveShadow = bank.userData.ground = true;
+    scene.add(bank);
+  }
 }
 
 // The mapped south shore is monotone from the western seawall to Hulishan.

@@ -392,6 +392,10 @@ export function survey() {
   );
   const sources = new Map(perimeterLines.map(({ name, source }) => [name, source]));
   const finishes = {
+    grove: "林带低墙与绿篱",
+    podium: "台地石挡墙与铁栏",
+    cutbank: "坡缘石座与绿篱",
+    arts: "石座铁栏",
     foot: "坡脚条石座铁栏",
     wicket: "石柱单扇铁门",
     seaside: "方石柱与金色尖饰铁栏",
@@ -418,6 +422,12 @@ export function survey() {
   };
   // A street elevation constrains the finish, not the survey endpoints.
   const streetViews = {
+    grove: "2021 年 3 月沿海路树带与 2025 年 6 月法学院竣工照片，树冠下墙脚估绘",
+    podium:
+      "2024 年 10 至 11 月基建处记录南面石头挡墙施工。按 2025 年 6 月竣工照片中的停车坪和分层绿地定位，顶栏为游戏表现",
+    cutbank:
+      "法学院东南侧按 2025 年航片的施工地块上缘、绿地和旧球场估绘。树带下的栏杆及绿篱连续性待核",
+    arts: "艺术学院南侧按 2025 年航片的前坪、转角和邻接楼排估绘，开挖带内的旧线已移至校园一侧，栏杆形式待核",
     foot: "2021 年 3 月白城挡墙下坡脚可见一段条石墙座和黑铁栏，树下收头估绘",
     wicket: "2019 年 9 月及 2021 年 3 月海滨一号西端两根石柱之间的窄铁门",
     seaside:
@@ -454,11 +464,13 @@ export function survey() {
       {
         chain: name,
         basis: "园区外缘估绘",
-        ...(east
-          ? { reference: "https://news.xmu.edu.cn/info/1003/544552.htm" }
-          : ["hedge", "granite"].includes(finish)
-            ? { reference: "https://jjc.xmu.edu.cn/info/1301/61291.htm" }
-            : {}),
+        ...(finish === "grove" || finish === "podium"
+          ? { reference: "https://jjc.xmu.edu.cn/info/1021/1516.htm" }
+          : east
+            ? { reference: "https://news.xmu.edu.cn/info/1003/544552.htm" }
+            : ["hedge", "granite"].includes(finish)
+              ? { reference: "https://jjc.xmu.edu.cn/info/1301/61291.htm" }
+              : {}),
         source: view
           ? base + " · 构造参考 " + view + "，转折和长度为估计"
           : east

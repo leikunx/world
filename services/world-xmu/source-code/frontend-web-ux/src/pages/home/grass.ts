@@ -1,3 +1,4 @@
+import { lawLip } from "./law-bank";
 import * as T from "three";
 import { map, type Outline } from "./geography";
 import { paving } from "./paving";
@@ -20,6 +21,12 @@ function plantingMask(scene: T.Scene) {
   ctx.fill();
   ctx.fillStyle = "#000";
   ctx.lineJoin = ctx.lineCap = "round";
+  // The grass shader samples the four-metre grid, which bridges
+  // the retaining step. Exclude both terraces from that sampler.
+  ctx.strokeStyle = "#000";
+  ctx.lineWidth = 14;
+  path(lawLip);
+  ctx.stroke();
   ctx.lineWidth = 2;
   for (const polygon of [
     ...(scene.userData.pavedAreas ?? []),

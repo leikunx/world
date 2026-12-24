@@ -38,7 +38,13 @@ export function wallGround() {
     const finish = perimeterFinish(run);
     const dx = (length / 2) * Math.cos(yaw),
       dz = (-length / 2) * Math.sin(yaw);
-    strip(x - dx, z - dz, x + dx, z + dz, finish === "bank" || finish === "woodland");
+    strip(
+      x - dx,
+      z - dz,
+      x + dx,
+      z + dz,
+      finish === "bank" || finish === "woodland" || finish === "podium" || finish === "arts",
+    );
   }
   for (const { x, z, width, yaw } of perimeterAccess) {
     const dx = (width / 2) * Math.cos(yaw),

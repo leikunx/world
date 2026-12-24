@@ -1,3 +1,4 @@
+import { lawLip } from "./law-bank";
 import type { Outline } from "./geography";
 import { streetBank } from "./residence-lines";
 import { gates } from "./gates";
@@ -84,6 +85,14 @@ export function perimeterFinish({
     if (x >= -598 && x < -560 && z > 100) return "terrace";
     if (x >= -560 && x < -492 && z > 100) return "cut";
     if (x >= -492 && x < -411 && z > 100) return "pale";
+  }
+  // Coastal bend east of the Haibin gate. The stonework below the
+  // Law podium is newer than the trees shown along the 2021 street.
+  if (name === "海滨与东区南段" && x > 111.11 && x < 531.6 && z > 320) {
+    if (x < lawLip[0]![0]) return "grove";
+    if (x < lawLip.at(-1)![0]) return "podium";
+    if (x < 393.27) return "cutbank";
+    return "arts";
   }
   // The upper east drive runs against a vine-covered retaining wall.
   // The gate itself still has stone wing walls and vertical railings.

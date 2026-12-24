@@ -1,3 +1,4 @@
+import { lawBank } from "./law-bank";
 import { grid, terrainHeight } from "./relief";
 import { bank } from "./kindergarten-bank";
 
@@ -20,12 +21,16 @@ export function edgeLow(x: number, z: number, tx: number, tz: number) {
   crossings(x - grid.x, dx);
   crossings(z - grid.z, dz);
   crossings(x + z - grid.x - grid.z, dx + dz);
-  // The kindergarten's terraces and stair cuts have sub-grid break lines.
+  // The terraces and stair cuts have sub-grid break lines.
   if (
-    Math.min(x, tx) < bank.east &&
-    Math.max(x, tx) > bank.west &&
-    Math.min(z, tz) < bank.south &&
-    Math.max(z, tz) > bank.north
+    (Math.min(x, tx) < lawBank.east &&
+      Math.max(x, tx) > lawBank.west &&
+      Math.min(z, tz) < lawBank.south &&
+      Math.max(z, tz) > lawBank.north) ||
+    (Math.min(x, tx) < bank.east &&
+      Math.max(x, tx) > bank.west &&
+      Math.min(z, tz) < bank.south &&
+      Math.max(z, tz) > bank.north)
   ) {
     const count = Math.ceil(Math.hypot(dx, dz) / 0.1);
     for (let i = 1; i < count; i++) sample(i / count);

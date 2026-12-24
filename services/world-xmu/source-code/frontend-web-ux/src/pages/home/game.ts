@@ -48,6 +48,8 @@ export type Obstacle = Point & {
   outline?: Outline;
   newFootprint?: boolean;
   wall?: boolean;
+  // One top in world metres on both sides of a vertical terrain cut.
+  wallTop?: number;
 };
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 export const stampRadius = (id: number) =>
@@ -404,7 +406,13 @@ export class Game {
   }
   private hitsObstacle(x: number, z: number, r: number, height: number, allowWater = false) {
     return nearbyObstacles(this.obstacles, x, z, r).some((b) => {
-      if (b.height <= height || Math.abs(x - b.x) > b.w / 2 + r || Math.abs(z - b.z) > b.d / 2 + r)
+      if (
+        Math.abs(x - b.x) > b.w / 2 + r ||
+        Math.abs(z - b.z) > b.d / 2 + r ||
+        (b.wallTop === undefined
+          ? b.height <= height
+          : height > 0 && b.wallTop <= terrainHeight(x, z) + height)
+      )
         return false;
       // Only the two lake polygons created by ground() are traversable.
       if (b.outline === reservoir && dockHeight(x, z) !== undefined) return false;
@@ -998,18 +1006,21 @@ export class Game {
       groundLevel(x, z) - land,
       this.touchesCar(x, z) ? 1.6 : 0,
     );
+    let wall = 0;
     for (const b of nearbyObstacles(this.obstacles, x, z, 0.86)) {
       if (
-        b.height <= top ||
+        (b.wallTop === undefined && b.height <= top) ||
         Math.abs(x - b.x) > b.w / 2 + 0.86 ||
         Math.abs(z - b.z) > b.d / 2 + 0.86
       )
         continue;
       if (b.outline && !inside(b.outline, x, z) && edgeDistance(b.outline, x, z) >= 0.86) continue;
       if (b.outline && onIsland(b.outline, x, z, 0.86)) continue;
-      top = b.height;
+      if (b.wallTop !== undefined) wall = Math.max(wall, b.wallTop + 1.8);
+      else top = b.height;
     }
     return Math.max(
+      wall,
       land + top + (top > 4 ? 4.5 : 1.8),
       (this.roofHeight?.(x, z) ?? 0) + 1.4,
       underBridge(x, z) || this.bridges?.blocked(x, z, -Infinity) ? 18 : 0,

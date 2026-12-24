@@ -8,6 +8,7 @@ import { levelGallery } from "../src/pages/home/golf-grade";
 import { levelHaiyunSports } from "../src/pages/home/haiyun-sports-grade";
 import { grid, gridHeights, unpack } from "../src/pages/home/heightmap";
 import { bank } from "../src/pages/home/kindergarten-bank";
+import { lawBank } from "../src/pages/home/law-bank";
 import { tunnelZ } from "../src/pages/home/relief";
 
 test("the decoded centimetres reproduce the entire surveyed grid", () => {
@@ -63,7 +64,7 @@ test("gameplay uses the same grid after leveling both sports fields and both ent
   expect(graded.every((height, k) => gridHeights[k] === height)).toBe(true);
 });
 
-test("shared tile indices keep the NE–SW diagonal and isolate both portals and the bank", () => {
+test("shared tile indices keep the NE–SW diagonal and isolate both portals and both cut banks", () => {
   const templates = new Map<string, PlaneGeometry>();
   const buffers = new Set();
   let cells = 0;
@@ -82,7 +83,9 @@ test("shared tile indices keep the NE–SW diagonal and isolate both portals and
       for (let c = 0; c < dx; c++) {
         const px = x + c * grid.step,
           pz = z + r * grid.step;
-        const wall = px >= bank.west && px < bank.east && pz >= bank.north && pz < bank.south;
+        const wall = [bank, lawBank].some(
+          (b) => px >= b.west && px < b.east && pz >= b.north && pz < b.south,
+        );
         const portal =
           (px === -200 || px === 804) && Math.abs(pz + grid.step / 2 - tunnelZ(px)) <= 6;
         if (wall || portal) {
@@ -97,7 +100,7 @@ test("shared tile indices keep the NE–SW diagonal and isolate both portals and
     buffers.add(tile.index);
   }
   expect(cells).toBe(grid.rows * grid.cols);
-  expect(cutTiles).toBe(4);
+  expect(cutTiles).toBe(6);
   expect(buffers.size).toBe(templates.size + cutTiles);
 });
 

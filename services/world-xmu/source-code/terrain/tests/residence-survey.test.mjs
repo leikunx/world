@@ -38,9 +38,9 @@ test("the offline GIS contains every housing key and exactly the radar's open wa
   const game = new Game();
   perimeter(new Campus(new Scene(), game, false));
   const lines = features.filter((f) => f.geometry.type === "LineString");
-  expect(lines).toHaveLength(444);
+  expect(lines).toHaveLength(463);
   expect(lines).toHaveLength(game.walls.length);
-  expect(lines.filter((f) => f.properties.kind === "perimeter")).toHaveLength(286);
+  expect(lines.filter((f) => f.properties.kind === "perimeter")).toHaveLength(305);
   for (const [index, wall] of game.walls.entries()) {
     const { geometry, properties } = lines[index];
     expect(properties.source.length).toBeGreaterThan(0);
@@ -170,18 +170,31 @@ test("a reference to a court or street does not establish a wall around an indiv
     expect(record.source).toContain("2021 年 3 月");
   }
   expect(walls.get("P147").source).toContain("2019 年 9 月");
+  for (const [start, end, finish] of [
+    [156, 158, "林带低墙与绿篱"],
+    [159, 164, "台地石挡墙与铁栏"],
+    [165, 170, "坡缘石座与绿篱"],
+    [171, 180, "石座铁栏"],
+  ]) {
+    for (let i = start; i <= end; i++) {
+      const line = walls.get("P" + i);
+      expect(line).toMatchObject({ chain: "海滨与东区南段", basis: "园区外缘估绘", finish });
+      expect(line.source).toContain("2025 年");
+      if (i <= 164) expect(line.reference).toBe("https://jjc.xmu.edu.cn/info/1021/1516.htm");
+    }
+  }
   expect(refs("海滨52")).toBe("C95");
   expect(refs("海滨54")).toBe("C94");
   expect(refs("海滨55")).toBe("C93");
   for (const id of ["C89", "C90"]) expect(walls.get(id).finish).toBe("弧顶双扇铁门");
   for (const h of homes.filter((h) => h.id.startsWith("D0")))
     expect(h.properties.reference).toBe("https://xsc.xmu.edu.cn/info/1021/22261.htm");
-  expect(walls.get("P177")).toMatchObject({
+  expect(walls.get("P196")).toMatchObject({
     name: "海滨北段",
     finish: "林缘石挡墙与绿网",
     basis: "园区外缘估绘",
   });
-  expect(walls.get("P177").source).toContain("未标日期");
+  expect(walls.get("P196").source).toContain("未标日期");
   for (const [home, ref, finish] of [
     ["02", "C99", "石砌挡墙与绿网"],
     ["03", "C100", "覆藤挡墙"],
@@ -211,15 +224,15 @@ test("a reference to a court or street does not establish a wall around an indiv
 
 test("different street finishes retain their dates and approximate alignments", () => {
   const byId = new Map(survey().features.map((f) => [f.id, f.properties]));
-  for (const id of ["P195", "P196", "P197", "P198", "P199"]) {
+  for (const id of ["P214", "P215", "P216", "P217", "P218"]) {
     expect(byId.get(id).reference).toBe("https://news.xmu.edu.cn/info/1003/544552.htm");
     expect(byId.get(id).source).toContain("航拍");
   }
   for (const [id, finish] of [
-    ["P196", "浅灰蘑菇石座与环饰铁栏"],
-    ["P199", "浅灰蘑菇石座与环饰铁栏"],
-    ["P200", "石挡墙与压顶"],
-    ["P201", "绿篱围墙"],
+    ["P215", "浅灰蘑菇石座与环饰铁栏"],
+    ["P218", "浅灰蘑菇石座与环饰铁栏"],
+    ["P219", "石挡墙与压顶"],
+    ["P220", "绿篱围墙"],
   ]) {
     expect(byId.get(id).finish).toBe(finish);
     expect(byId.get(id).source).toContain("2026 年");
@@ -231,11 +244,11 @@ test("different street finishes retain their dates and approximate alignments", 
     ["P53", "台阶旁高石座铁栏"],
     ["P56", "灰石挡墙"],
     ["P58", "石座浅色护栏"],
-    ["P167", "覆藤挡墙"],
+    ["P186", "覆藤挡墙"],
   ]) {
     const wall = byId.get(id);
     expect(wall.finish).toBe(finish);
-    expect(wall.source).toContain(id === "P167" ? "2017 年 4 月" : "2021 年 3 月");
+    expect(wall.source).toContain(id === "P186" ? "2017 年 4 月" : "2021 年 3 月");
     expect(wall.basis).toBe("园区外缘估绘");
   }
 });
@@ -288,6 +301,7 @@ test("every probe belongs to its own footprint and a playable destination", () =
 test("the survey note identifies the current model and distinguishes observed and estimated sections", async () => {
   const inputs = [
     ["perimeterLinesSHA256", "../frontend-web-ux/src/pages/home/perimeter-lines.ts"],
+    ["lawBankSHA256", "../frontend-web-ux/src/pages/home/law-bank.ts"],
     ["perimeterPlanSHA256", "../frontend-web-ux/src/pages/home/perimeter-plan.ts"],
     ["residenceLinesSHA256", "../frontend-web-ux/src/pages/home/residence-lines.ts"],
     ["eastPlanSHA256", "../frontend-web-ux/src/pages/home/east-plan.ts"],

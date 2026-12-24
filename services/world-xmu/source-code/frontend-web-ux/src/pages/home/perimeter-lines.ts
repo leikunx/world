@@ -1,3 +1,4 @@
+import { lawLip } from "./law-bank";
 import { apartmentStreet, bankTurn, streetBank } from "./residence-lines";
 import { westGate, northGate } from "./east-plan";
 
@@ -224,11 +225,27 @@ export const perimeterLines: {
       shore(61.03, 306.58, "planted", "海滨十号临街"),
       shore(86.69, 312.65, "planted", "海滨十八号临街"),
       [111.11, 322.15],
-      [180, 345],
-      [234, 364],
-      [365.5, 406.3],
-      [462, 441],
-      [499, 457],
+      // Track the campus side of the excavation, not its centre.
+      // At the new Law School the lower wall runs behind the parking
+      // apron. The older twin courts remain on its north side.
+      moved(144.8, 329.45),
+      moved(172.24, 334.14),
+      ...lawLip.map(([x, z]) => moved(x, z)),
+      moved(284.1, 357.44),
+      moved(313.4, 361.98),
+      moved(349.87, 361.23),
+      moved(354.92, 362.04),
+      moved(380.85, 379.27),
+      moved(393.27, 398.82),
+      moved(416.89, 411.73),
+      moved(437.42, 420.05),
+      moved(456.42, 433.61),
+      moved(469.35, 440.06),
+      moved(475.55, 441.92),
+      moved(491.63, 444.06),
+      moved(521.2, 449.23),
+      moved(527.52, 454.19),
+      moved(531.55, 465.64),
       [530.9, 476.73],
       [554.9, 476.27],
       [555, 461],
