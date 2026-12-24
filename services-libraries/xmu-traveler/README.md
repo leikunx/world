@@ -7,3 +7,9 @@ The pedestrian geometry, joint poses and view-dependent batches adapt Siming’s
 The optional `coupe`, `cockpit` and `canopy` modules adapt Siming’s sports car and ram-air parachute. Import the visible vehicle only. Pass a registration label and the campus dusk uniform to `sportsCoupe`. Use signed distance divided by the 0.37 m wheel radius for wheel rotation. Speed is signed in metres per second. A driver in first person uses `cockpit` independently of the exterior.
 
 For a parachute descent, set `canopy` from 0 to 1 on the journey and provide the right and forward steering inputs. After updating the player, copy its root pose to the parachute and pass `player.straps` to the wing update. The shoulder and hand positions use the player’s local coordinates. Hide the wing when packed. The owning game supplies the descent, flare and collision checks.
+
+### Changfeng
+
+Pass the `changfeng` factory from `@libraries/xmu-traveler/changfeng` as the optional second argument of `playerModel`. Call `player.equipment?.finish(index)` for Frostblade, Solar Gold or Tide (0 through 2). The pilot owns the same skeletal material slots, nozzles, wings and ribbons as the Siming export at `3ad30cc0ce04`. The host supplies `dusk`, actual speed and `boosted` in the journey. Wings bank relative to the avatar, with Mingde full thrust at 35.15 m/s. The original player call keeps the two standard plumes.
+
+`@libraries/xmu-traveler/geometry-transfer` contains the matching lossless Siming attribute transform. It changes its input in place. Apply `packGeometry` to a copy before compression, and `unpackGeometry` once on the expanded buffer. The caller handles transport, compression and original-byte checks.

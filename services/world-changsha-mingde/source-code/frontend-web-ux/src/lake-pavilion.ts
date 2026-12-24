@@ -1,6 +1,8 @@
 import { Euler, Matrix4, Vector3 } from "three";
 import { arbor, offset, type Frame } from "./fixtures";
 import { type Builder, facade } from "./kit";
+import { inscription } from "./materials";
+import { verticalPanel } from "./landmark-signs";
 import {
   eighth,
   halfBay,
@@ -219,6 +221,33 @@ export function pavilion(b: Builder) {
     eaves(b, frame, lower);
     eaves(b, frame, upper);
   }
+  // South entrance facing the path from the bridge. The photograph
+  // locates the nameboard between the roof tiers, not under the lower eave.
+  const front = facade(b, x, z, 0);
+  front("block", 0x60432d, 0, 4.824, 2.218, 1.405, 0.527, 0.095);
+  front(
+    "block",
+    0xffffff,
+    0,
+    4.86,
+    2.273,
+    1.34,
+    0.455,
+    0.031,
+    typeof document === "undefined" ? "plain" : inscription("楚辞亭", "#30252b", "#f4dec0", 209),
+  );
+  for (const side of [-1, 1]) {
+    const u = halfBay * side;
+    front("column", 0x843527, u, 1.095, 2.67, 0.324, 1.96, 0.324);
+    const panel =
+      typeof document === "undefined"
+        ? "plain"
+        : verticalPanel([side > 0 ? "十步之内芳草" : "六经以外文章"], "#8a3729", "#92d48d");
+    front("block", 0xffffff, u, 1.125, 2.826, 0.246, 1.898, 0.042, panel);
+    for (const y of [1.09, 3.041]) front("column", 0xb28255, u, y, 2.67, 0.33, 0.028, 0.33);
+  }
+  front("coping", 0xb9b7ad, 0, 0.022, 3.994, 1.94, 0.124, 0.413, "stone");
+  front("coping", 0xcecabe, 0, 0.145, 3.705, 1.94, 0.147, 0.36, "stone");
   b.add("pier", crest, x, 6.486, z, 0.322, 0.38, 0.322);
   b.add("lotus", crest, x, 6.761, z, 0.284, 0.389, 0.284);
   b.add("pier", crest, x, 7.004, z, 0.174, 0.205, 0.174);

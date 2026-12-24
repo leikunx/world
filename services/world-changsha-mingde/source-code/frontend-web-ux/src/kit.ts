@@ -7,8 +7,10 @@ import lakeside from "./assets/lakeside.glb?url&kit";
 import type { Zone } from "./site";
 import { surfaces, type Finish } from "./materials";
 export type KitName =
-  | "lionBody"
-  | "lionMask"
+  | "lionFacet"
+  | "mottoRock"
+  | "historyRock"
+  | "virtueRock"
   | "curl"
   | "rosette"
   | "parcel"
@@ -46,6 +48,7 @@ export type KitName =
 export const pi = Math.PI;
 const packs: Record<"base" | Zone, Pack> = { base: architecture, west: sports, north: lakeside };
 export class Library {
+  constructor(readonly indexFeatures = false) {}
   readonly geometry = new Map<string, T.BufferGeometry>();
   readonly materials = surfaces();
   private readonly downloads = downloads();
@@ -72,6 +75,28 @@ export class Library {
           for (let i = 0; i < p.count; i++) {
             uv[i * 2] = p.getX(i) + 0.5;
             uv[i * 2 + 1] = ["panel", "oval"].includes(name) ? 0.5 - p.getZ(i) : p.getY(i) + 0.5;
+          }
+          // The pages face +Z. Map the reverse and edge faces into
+          // the unlettered margin to avoid mirror writing on the back.
+          if (name === "folio") {
+            const normals = geo.getAttribute("normal");
+            for (let i = 0; i < p.count; i++)
+              if (normals.getZ(i) < 0.25) {
+                uv[i * 2] = 0;
+                uv[i * 2 + 1] = 0;
+              }
+          }
+          if (name === "mottoRock" || name === "historyRock" || name === "virtueRock") {
+            // Only the last flat loft ring is cut with letters. Map the
+            // remaining facets onto the plain top band of the stone.
+            const normals = geo.getAttribute("normal");
+            for (let i = 0; i < p.count; i++) {
+              if (normals.getZ(i) > 0.9999 && p.getZ(i) > 0.4999) continue;
+              const horizontal = Math.abs(normals.getY(i)) > 0.65;
+              uv[2 * i] =
+                horizontal || Math.abs(normals.getZ(i)) > 0.5 ? p.getX(i) + 0.5 : p.getZ(i) + 0.5;
+              uv[2 * i + 1] = 0.91 + 0.085 * ((horizontal ? p.getZ(i) : p.getY(i)) + 0.5);
+            }
           }
           geo.setAttribute("uv", new T.BufferAttribute(uv, 2));
           this.geometry.set(name, geo);
@@ -108,7 +133,15 @@ export class Library {
     return job;
   }
 }
-type PartSet = { shape: KitName; mat: T.Material; matrices: T.Matrix4[]; colors: T.Color[] };
+export type FeatureRange = [name: string, start: number, end: number];
+type PartSet = {
+  shape: KitName;
+  mat: T.Material;
+  matrices: T.Matrix4[];
+  colors: T.Color[];
+  ranges?: FeatureRange[];
+};
+const done = () => {};
 const up = new T.Vector3(0, 1, 0);
 export type Tint = number | string | T.Color;
 export type Material = Finish | T.Material;
@@ -117,6 +150,21 @@ export class Builder {
   readonly items = new Map<string, PartSet>();
   private t = new T.Object3D();
   private shift = 0;
+  // The sandbox shares draw calls between neighbouring structures. Retain
+  // only their ranges in those batches, without splitting the meshes or
+  // keeping an extra identifier for each instance in the pedestrian game.
+  beginFeature(name: string) {
+    if (!this.lib.indexFeatures) return done;
+    const start = new Map<PartSet, number>();
+    for (const set of this.items.values()) start.set(set, set.matrices.length);
+    return () => {
+      for (const set of this.items.values()) {
+        const i = start.get(set) ?? 0,
+          end = set.matrices.length;
+        if (end > i) (set.ranges ??= []).push([name, i, end]);
+      }
+    };
+  }
   atLevel(y: number, build: (b: Builder) => void) {
     this.shift += y;
     try {
@@ -220,10 +268,11 @@ export class Builder {
   }
   build(name: string) {
     this.root.name = name;
-    for (const { mat, shape, matrices, colors } of this.items.values()) {
+    for (const { mat, shape, matrices, colors, ranges } of this.items.values()) {
       const geometry = this.lib.geometry.get(shape);
       if (!geometry) throw Error("未载入构件 " + shape);
       const mesh = new T.InstancedMesh(geometry, mat, matrices.length);
+      if (ranges) mesh.userData.ranges = ranges;
       mesh.name = name + " · " + shape + " · " + mat.name;
       for (let i = 0; i < matrices.length; i++) {
         mesh.setMatrixAt(i, matrices[i]!);

@@ -10,7 +10,9 @@
     "./pedestrians": "./src/pedestrians.ts",
     "./canopy": "./src/canopy.ts",
     "./cockpit": "./src/cockpit.ts",
-    "./coupe": "./src/coupe.ts"
+    "./coupe": "./src/coupe.ts",
+    "./geometry-transfer": "./src/geometry-transfer.ts",
+    "./changfeng": "./src/changfeng.ts"
   },
   "files": [
     "src"

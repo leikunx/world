@@ -1,3 +1,4 @@
+import { boxJunction, gateZ, zebraZ } from "../box-junction";
 import { aroundField } from "../field-plan";
 import * as T from "three";
 import { seeded, type Footprint, type Point } from "../site";
@@ -224,7 +225,7 @@ export function streets(
       }
     }
   }
-  for (const { x, z, length, angle, road, supports } of spans) {
+  for (const { a, b, x, z, length, angle, road, supports } of spans) {
     if (length < 0.1) continue;
     const { width: w, kind, raised } = road;
     const y = raised ? 8.5 : 0.06;
@@ -283,6 +284,11 @@ export function streets(
       for (const along of supports)
         strip(0, 2.6, -0.08, 7.09, tone(0xb7b2a9, 0xcccac4), 2.1, along, true);
     }
+    const byGate = road.id === 186035992 || road.id === 389387467;
+    if (byGate && a[1] > gateZ !== b[1] > gateZ) {
+      const slope = (b[0] - a[0]) / (b[1] - a[1]);
+      boxJunction(box, a[0] + (gateZ - a[1]) * slope, gateZ, Math.atan(slope), w / 2 - 1, 7, white);
+    }
     if (!detail || length < 6) continue;
     if (rail) {
       for (const k of [-0.74, 0.74]) strip(k, 0.22, y, 0.13, 0xbfb9ac);
@@ -290,8 +296,11 @@ export function streets(
       for (const k of [-1, 1])
         strip(k * (w * 0.5 - 0.43), 0.14, y + 0.013, 0.012, tone(0xe4dfce, 0xf5f4ee), length - 2);
       if (walk && !white) {
-        for (let k = 4; k < length - 4; k += 9)
+        for (let k = 4; k < length - 4; k += 9) {
+          const at = z - Math.sin(angle) * (k - length / 2);
+          if (byGate && at > gateZ - 10 && at < zebraZ + 5) continue;
           strip(0, 0.16, y + 0.009, 0.014, 0xf9f3da, 3.8, k - length / 2);
+        }
       }
     }
   }
@@ -301,7 +310,8 @@ export function streets(
   if (walk) box(165.25, -0.06, -34, 11.5, 0.162, 15, 0, 0xd1d3d1, unit, root, false, plaza);
   else box(163, -0.06, -34, 16, 0.155, 15, 0, tone(0xe0d4bd, 0xf8f6ed));
   box(-28, -0.06, 112, 8, 0.155, 10, -0.704, tone(0xe0d4bd, 0xf8f6ed));
-  for (let j = -11; j <= 11; j++) box(184 + j * 1.19, 0.087, -34, 0.62, 0.017, 5.7, 0, 0xf7f6ed);
+  for (let j = -11; j <= 11; j++)
+    box(186.7 + j * 1.19, 0.087, zebraZ, 0.62, 0.017, 5.7, 0, 0xf7f6ed);
   for (const { x, z, h } of plants) {
     box(x, -0.06, z, 0.35, h * 0.65, 0.35, 0, tone(0x715f4c, 0xb3aea4), unit, vegetation);
     box(

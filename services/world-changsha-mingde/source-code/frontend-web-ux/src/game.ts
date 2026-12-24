@@ -2,6 +2,7 @@ import "./world.css";
 import { initial, jump, readSave, saveKey, type State } from "./navigation";
 import { visitSchool } from "./school-walk";
 import { findPlace, gallery, type Place } from "./site";
+import { culturalStops } from "./cultural-stops";
 import { onSite, setStreets } from "./district/extent";
 
 const boot = document.getElementById("boot")!;
@@ -58,6 +59,21 @@ export async function run() {
     visitSchool(key, Number(params.get("floor")), params.get("wing"), Number(params.get("room"))) ??
     findPlace(key);
   let arrival: { place: Place; area: string } | undefined;
+  const landmark = culturalStops.find((p) => p.id === key || p.name === key);
+  if (landmark && !params.has("angle")) {
+    requested = landmark;
+    arrival = {
+      place: landmark,
+      area:
+        landmark.zone === "north"
+          ? "湖畔"
+          : landmark.zone === "west"
+            ? "运动区"
+            : landmark.id === "poem"
+              ? "生活区"
+              : "东广场",
+    };
+  }
   if (key === "basketball" && !params.has("angle"))
     requested = (await import("./field-plan")).courtside;
   if (key === "terrace") requested = (await import("./field-plan")).platform;
@@ -65,6 +81,15 @@ export async function run() {
   if (key?.startsWith("hall-"))
     requested = (await import("./hall-directory")).hallEntrances.find((p) => p.id === key);
   let walkTo: Place | undefined;
+  const route = params.get("route");
+  if (!key && route && !params.has("sheet") && !params.has("land") && !params.has("fly")) {
+    const trip = (await import("./trails")).trailTrip(route, params.get("reverse") === "1");
+    if (trip) {
+      requested = trip.start;
+      walkTo = trip.dest;
+      arrival = { place: trip.start, area: "校园导览" };
+    }
+  }
   if (key === "covered-walk") {
     const trip = await import("./covered-tour");
     requested = trip.departure;
@@ -74,7 +99,7 @@ export async function run() {
     requested = trip.departure;
     walkTo = trip.lakesideWalk(key === "lake-ramp");
   }
-  if (key && !dining && !walkTo && (!requested || params.has("angle"))) {
+  if (key && !walkTo && ((!dining && !requested) || params.has("angle"))) {
     const { locate, landing, angleIndex } = await import("./atlas/catalog");
     const item = locate(key);
     if (item) {
@@ -82,7 +107,7 @@ export async function run() {
       arrival = { place: requested, area: item.area };
     }
   }
-  if (dining) {
+  if (dining && !arrival) {
     const { birthdayView, studentHall, facultyHall } = await import("./dining-places");
     requested =
       key === "birthday" ? birthdayView : key === "student-dining" ? studentHall : facultyHall;
@@ -94,7 +119,12 @@ export async function run() {
   }
   if (
     requested &&
-    (key === "terrace" || key === "gym-court" || key === "basketball" || key?.startsWith("hall-"))
+    !arrival &&
+    (key === "gym" ||
+      key === "terrace" ||
+      key === "gym-court" ||
+      key === "basketball" ||
+      key?.startsWith("hall-"))
   )
     arrival = { place: requested, area: requested.zone === "west" ? "运动区" : "校园" };
   const sheet = findPlace(params.get("sheet"));

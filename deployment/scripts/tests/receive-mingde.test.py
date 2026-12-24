@@ -60,6 +60,9 @@ def payload(revision=FIRST, github=""):
         data = b"glTF\x02\x00\x00\x00" + (96_008).to_bytes(4, "little") + name.encode().ljust(95_996, b"0")
         add(name + "-0", data[:96_000], "bin")
         add(name + "-1", data[96_000:], "bin")
+    frame = b"\x28\xb5\x2f\xfd\xa0" + (1_959_000).to_bytes(4, "little")
+    add("changfeng-0", frame.ljust(96_000, b"0"), "bin")
+    add("changfeng-1", b"1" * 75_317, "bin")
     for stem in ("clock", "gate", "gym", "library"):
         for name in (stem, "ortho-" + stem):
             data = b"RIFF" + (96_000).to_bytes(4, "little") + b"WEBP" + name.encode().ljust(95_996, b"0")
@@ -181,6 +184,20 @@ class Receiver(unittest.TestCase):
             self.deliver(archive(payload(), [CLIENT + ENTRY]))
         self.assertFalse((self.releases / FIRST).exists())
 
+    def test_rejects_wrong_changfeng_frame_even_with_matching_part_hash(self):
+        for index in (0, 4, 5):
+            files = payload()
+            path = next(k for k in files if "changfeng-0-" in k and k.endswith(".bin"))
+            data = bytearray(files[path])
+            data[index] ^= 1
+            tag = base64.urlsafe_b64encode(hashlib.sha256(data).digest())[:8].decode()
+            for ext in ("", ".br", ".gz"):
+                old = files.pop(path + ext)
+                files[CLIENT + "assets/changfeng-0-" + tag + ".bin" + ext] = old if ext else bytes(data)
+            with self.subTest(index=index), self.assertRaisesRegex(ValueError, "Changfeng Zstandard"):
+                self.deliver(archive(files))
+            self.assertFalse((self.releases / FIRST).exists())
+
     def test_rejects_mismatched_assembled_character_size(self):
         files = payload()
         path = next(k for k in files if "egret-1-" in k and k.endswith(".bin"))
@@ -204,7 +221,7 @@ class Receiver(unittest.TestCase):
             with self.subTest(missing=field), self.assertRaisesRegex(ValueError, "map data"):
                 self.deliver(archive({**source, key: json.dumps(survey).encode()}))
         for stem in ("mingde", "architecture", "clock-1", "ortho-library-0", "ortho-gate-1", "egret-1", "lanyu-0",
-                     "egret-lite-1", "lanyu-lite-0"):
+                     "egret-lite-1", "lanyu-lite-0", "changfeng-0", "changfeng-1"):
             files = {k: v for k, v in payload().items() if not k.startswith(CLIENT + "assets/" + stem + "-")}
             with self.subTest(stem=stem), self.assertRaisesRegex(ValueError, "Incomplete"):
                 self.deliver(archive(files))

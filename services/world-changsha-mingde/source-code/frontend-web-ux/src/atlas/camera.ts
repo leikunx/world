@@ -1,5 +1,6 @@
 import * as T from "three";
 import { boundary, inside, theta } from "../site";
+import { lionPlinth, forecourtStones } from "../fixtures";
 import { extent } from "../district/extent";
 import type { Landmark, Topic } from "./catalog";
 
@@ -27,10 +28,21 @@ const districtShape = [
   [right, bottom],
   [left, bottom],
 ].flatMap(([x, z]) => [new T.Vector3(x, -6, z), new T.Vector3(x, 66, z)]);
+const carvings = [
+  lionPlinth(-1).frame,
+  lionPlinth(1).frame,
+  ...forecourtStones.map((s) => s.frame),
+];
+// Ease back to the campus zoom limit when panning away from a small carving.
+function minimumSpan({ x, z }: Pose) {
+  let best = 18;
+  for (const [a, b] of carvings) best = Math.min(best, Math.max(5, Math.hypot(x - a, z - b)));
+  return best;
+}
 function constrain(pose: Pose, district = false) {
   pose.yaw = turn(pose.yaw);
   pose.pitch = clamp(pose.pitch, 0.24, maxPitch);
-  pose.span = clamp(pose.span, 18, district ? 4500 : 750);
+  pose.span = clamp(pose.span, minimumSpan(pose), district ? 4500 : 750);
   pose.y = clamp(pose.y, 0, 26);
   if (district) {
     pose.x = clamp(pose.x, left + 5, right - 5);
@@ -38,6 +50,10 @@ function constrain(pose: Pose, district = false) {
     return;
   }
   if (inside(pose.x, pose.z, boundary)) return;
+  // The gate's stone seats stand on the street side of the OSM line.
+  // The camera centre must survive sharing and reloading either close-up.
+  const [x, z] = lionPlinth(pose.z < -34 ? -1 : 1).frame;
+  if (Math.hypot(pose.x - x, pose.z - z) < 0.9) return;
   const p = new T.Vector3(pose.x, 0, pose.z),
     v = new T.Vector3();
   let distance = Infinity;
@@ -78,6 +94,54 @@ export function serialize(p: Pose) {
   return [p.x, p.y, p.z, p.yaw, p.pitch, p.span].map((n) => +n.toFixed(5)).join(",");
 }
 
+// The walking direction alone cannot frame small landmarks in an
+// orthographic view. Look past neighbouring roofs and into entrance courts.
+// These bearings never move a visitor, an anchor or a saved manual camera.
+type Framing = readonly [yaw: number, pitch: number, span: number, y: number, dx?: number];
+const frames: Partial<Record<string, readonly Framing[]>> = {
+  chuci: [
+    [1.285, 0.55, 18, 3.5],
+    [-0.84, 1.12, 23, 4],
+    [1.8, 0.64, 21, 3],
+  ],
+  academicians: [
+    [0.27, 1.125, 39, 1.45],
+    [-1.17, 0.85, 28, 1.5, -5.5],
+    [0.69, 1.06, 21, 1.6, 11.1],
+  ],
+  taibai: [[0.61, 1.3, 49, 1, -3.25]],
+  "lakeside-steps": [[1.38, 0.61, 22, 1.45]],
+  passage: [[Math.PI / 2, 0.26, 35, 5.5, 6]],
+  book: [[1.19, 0.36, 18, 1.6]],
+  "gate-lions": [
+    [1.39, 0.28, 5.75, 1.3],
+    [0.88, 0.34, 6.35, 1.4],
+    [1.76, 0.28, 5.75, 1.3],
+  ],
+  "motto-stone": [
+    [0.08, 0.44, 8.65, 1.2],
+    [0.48, 0.46, 9.3, 1.2],
+    [-0.47, 0.47, 9.2, 1.2],
+  ],
+  "history-stone": [
+    [1.27, 0.31, 7.1, 1.35],
+    [0.89, 0.36, 7.8, 1.35],
+    [2.11, 0.43, 7.8, 1.35],
+  ],
+  "virtue-stone": [
+    [1.87, 0.36, 7.6, 1.05],
+    [1.01, 0.68, 8.7, 1.05],
+    [2.23, 0.39, 8.7, 1.05],
+  ],
+  poem: [[-1.42, 1.07, 32, 1.05]],
+  "arts-path": [[1.76, 1.16, 38, 0.46]],
+  "sizhen-link": [[-1.97, 1.18, 32, 1.7]],
+  "lab-west": [[-1.49, 1.33, 43, 0.1]],
+  "hall-staff": [[-2.98, 1.1, 27, 2.5]],
+  "hall-dorm-north": [[-1.41, 0.64, 28, 2.5]],
+  "hall-dorm-middle": [[-2.84, 1.07, 34, 2.5]],
+  "hall-dorm-south": [[-2.89, 0.81, 34, 2.5]],
+};
 export function viewpoint(l: Landmark, index: number, topic?: Topic): Pose {
   if (topic) {
     const {
@@ -88,7 +152,12 @@ export function viewpoint(l: Landmark, index: number, topic?: Topic): Pose {
     } = topic;
     return { x, y, z, yaw, pitch, span };
   }
-  const [x, height, z] = l.place.pin;
+  const [x, height, z] = index === 2 && l.alternate ? l.alternate.pin : l.place.pin;
+  const shot = frames[l.place.id]?.[index];
+  if (shot) {
+    const [yaw, pitch, span, y, dx = 0] = shot;
+    return { x: x + dx, y, z, yaw, pitch, span };
+  }
   const [eyeX, eyeZ] = l.viewpoints[index]!;
   const pitch =
     l.category === "校门"
@@ -107,7 +176,11 @@ export function viewpoint(l: Landmark, index: number, topic?: Topic): Pose {
     span: l.span,
   };
   constrain(pose, l.area === "周边街区");
-  if (l.category === "道路") pose.pitch = Math.max(0.88, pose.pitch);
+  // Straight paths can have three collinear approaches. Preserve the
+  // difference between the low, high and opposite overviews.
+  if (l.category === "道路" && l.area !== "周边街区")
+    pose.pitch = index === 0 ? 0.88 : index === 1 ? 1.19 : 1.01;
+  else if (l.category === "道路") pose.pitch = Math.max(0.88, pose.pitch);
   return pose;
 }
 
@@ -223,7 +296,7 @@ export function lens(canvas: HTMLCanvasElement, card: HTMLElement) {
   function adjust(factor: number, px = cx, py = cy, dx = 0, dy = 0) {
     fitted = undefined;
     const old = pose.span / reach;
-    pose.span = clamp(pose.span / factor, 18, 4500);
+    pose.span = clamp(pose.span / factor, minimumSpan(pose), 4500);
     const difference = old - pose.span / reach;
     const a = (px - cx) * difference - dx * old;
     const b = ((py - cy) * difference - dy * old) / Math.sin(pose.pitch);

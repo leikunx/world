@@ -5,6 +5,7 @@ import {
   buildings,
   streets,
   catalog,
+  campusCount,
   gates,
   topics,
   locate,
@@ -20,6 +21,7 @@ import { input } from "./input";
 import { labels } from "./labels";
 import { picker, groundPicker } from "./picking";
 import { directory, drawings } from "./directory";
+import { fronts } from "./elevation-list";
 
 const pressed = (id: string, value: boolean) => el(id).setAttribute("aria-pressed", String(value));
 const active = (id: string) => el(id).getAttribute("aria-pressed") === "true";
@@ -47,7 +49,9 @@ export async function openCampus() {
   const lensState = lens(canvas, card);
   const pick = picker(canvas, lensState.view);
   const targetPin = groundPicker(canvas, pick);
-  const pins = labels(lensState, choose);
+  const pins = labels(lensState, (l) =>
+    choose(l, undefined, l === selected && l.alternate ? angle : 0),
+  );
   const showSheet = drawings();
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const models = new Map<Model, Promise<Layer>>();
@@ -265,7 +269,7 @@ export async function openCampus() {
         ? "district"
         : (preset ?? "custom");
     const browse = button("browse");
-    const caption = district ? "周边地点" : catalog.length + " 处地点";
+    const caption = district ? "周边地点" : campusCount + " 处地点";
     if (browse.getAttribute("aria-label") !== caption) {
       browse.setAttribute("aria-label", caption);
       browse.innerHTML = icon("search") + caption;
@@ -279,7 +283,7 @@ export async function openCampus() {
     el("count").textContent =
       model === "white"
         ? buildings.length + " 个建筑轮廓 · " + gates.length + " 处校门"
-        : catalog.length + " 处地点 · " + catalog.length * 3 + " 个取景机位";
+        : catalog.length + " 项索引 · " + catalog.length * 3 + " 个取景机位";
     el("tip").textContent =
       model === "white" ? "点选建筑查看轮廓来源和估算高度" : "选择标注，切换机位或进入地面漫游";
     if (district) {
@@ -301,10 +305,27 @@ export async function openCampus() {
       pick.select();
       return;
     }
-    pick.select(topic ? undefined : l);
+    pick.select(topic || l.alternate ? undefined : l);
     const gate = l.category === "校门" && !topic;
     el("name").textContent = topic?.name ?? l.place.name;
-    el("areaTitle").textContent = l.area + " · " + (topic ? "专题定位" : l.category);
+    const inside =
+      l.category === "室内" ||
+      ["birthday", "nutrition", "staff-dining", "student-dining"].includes(l.place.id);
+    const closeUp =
+      !topic &&
+      (inside ||
+        l.detail ||
+        ["academicians", "chuci", "taibai", "book", "poem", "lakeside-steps", "passage"].includes(
+          l.place.id,
+        ));
+    const kind = topic
+      ? "专题定位"
+      : inside
+        ? "室内 · 进入漫游可看内景"
+        : l.detail
+          ? "近景"
+          : l.category;
+    el("areaTitle").textContent = l.area + " · " + kind;
     el("note").textContent = atGate()
       ? "从书香路穿过东门，沿东广场望向乐诚堂钟楼。" +
         (reduced.matches ? "" : "点「聚焦」可重看学生入校。")
@@ -334,6 +355,7 @@ export async function openCampus() {
       ? "校门 " + (gates.indexOf(l) + 1) + " / " + gates.length
       : "机位 " + (angle + 1) + " / " + l.viewpoints.length;
     el("sheet").hidden = !l.place.sheet || !!topic;
+    el("elevations").hidden = !!topic || !fronts.has(l.place.id);
     el("building-guide").hidden = !!topic || !buildings.includes(l);
     const teaching = !topic && ["clock", "garden"].includes(l.place.id);
     el("classroom").hidden = el("gallery").hidden = !teaching;
@@ -365,7 +387,10 @@ export async function openCampus() {
     const link = new URL("/", location.origin);
     if (gate) link.searchParams.set("gate", l.place.id === "gate" ? "east" : "south");
     else link.searchParams.set("place", l.place.id);
-    if (angle) link.searchParams.set("angle", String(angle + 1));
+    // A numbered interior can share a legacy doorway URL. Request the
+    // selected interior angle explicitly instead of falling back outside.
+    if (angle || (l.no && l.no >= 30)) link.searchParams.set("angle", String(angle + 1));
+    if (closeUp) link.searchParams.set("view", "first");
     enter.href = link.href;
   }
   function size() {
@@ -449,6 +474,7 @@ export async function openCampus() {
       selected,
       surroundings(),
       preset === "arrival",
+      angle,
     );
     canvas.dataset.mode = "bird";
     canvas.dataset.model = model;
@@ -547,10 +573,10 @@ export async function openCampus() {
     setDistrict(around);
     focus();
   }
-  function choose(l: Landmark, t?: Topic) {
+  function choose(l: Landmark, t?: Topic, startAngle = 0) {
     preset = undefined;
     selected = l;
-    angle = 0;
+    angle = startAngle;
     topic = t;
     setDistrict(l.area === "周边街区");
     focus();
@@ -729,6 +755,41 @@ export async function openCampus() {
       if (legacy) void switchModel("sandbox");
     } else home();
   };
+  const study = el<HTMLDialogElement>("study");
+  let studyVersion = 0;
+  let releaseStudy: (() => void) | undefined;
+  study.onclose = () => {
+    if (study.open) return;
+    studyVersion++;
+    releaseStudy?.();
+    releaseStudy = undefined;
+    el("study-body").replaceChildren();
+  };
+  async function studyBuilding(angle: string | null) {
+    if (!selected || topic || !fronts.has(selected.place.id)) return;
+    const item = selected;
+    const ticket = ++studyVersion;
+    releaseStudy?.();
+    releaseStudy = undefined;
+    const body = el("study-body");
+    el("study-heading").textContent = item.place.name + " · 五视图";
+    body.textContent = "正在准备模型投影…";
+    if (!study.open) study.showModal();
+    try {
+      const [layer, viewer] = await Promise.all([prepare("sandbox"), import("./elevations")]);
+      if (ticket !== studyVersion || !study.open) return;
+      if (item.place.id === "chuci") await layer.refine?.("north");
+      if (ticket !== studyVersion || !study.open) return;
+      releaseStudy = viewer.showViews(renderer, layer.scene, item, compact, study, angle);
+    } catch {
+      if (ticket !== studyVersion || !study.open) return;
+      const retry = document.createElement("button");
+      retry.textContent = "未能绘制，点此重试";
+      retry.onclick = () => void studyBuilding(angle);
+      body.replaceChildren(retry);
+    }
+  }
+  el("elevations").onclick = () => void studyBuilding(null);
   el("sheet").onclick = () => {
     if (selected) void showSheet(selected, true);
   };
@@ -759,8 +820,8 @@ export async function openCampus() {
       });
     },
     pick(x, y) {
-      const l = targetPin.active() ? undefined : pick.at(x, y);
-      if (l) choose(l);
+      const hit = targetPin.active() ? undefined : pick.at(x, y);
+      if (hit) choose(hit.landmark, undefined, hit.angle);
       else if (!mount.classList.contains("clean")) {
         transition = undefined;
         targetPin.show(x, y);
@@ -888,7 +949,8 @@ export async function openCampus() {
   performance.mark("mingde-interactive");
   requestAnimationFrame(() => {
     refine();
-    if (selected?.place.sheet && params.has("sheet"))
+    if (params.has("elevation")) void studyBuilding(params.get("elevation"));
+    else if (selected?.place.sheet && params.has("sheet"))
       void showSheet(selected, params.get("source") !== "seedream");
   });
 }

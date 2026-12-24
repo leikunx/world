@@ -29,6 +29,15 @@ async function check(context: BrowserContext, path: string, models: string[], re
     })
     .sort();
   const page = await context.newPage();
+  if (models.includes("egret"))
+    await page.addInitScript((origin) => {
+      // The blank document between visits has an opaque origin in WebKit.
+      if (location.origin !== origin || window !== window.top) return;
+      localStorage.setItem(
+        "world-changsha-mingde.traveler.v1",
+        JSON.stringify({ view: "third", suit: "egret" }),
+      );
+    }, host.url.origin);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("response", (res) => {
@@ -39,7 +48,7 @@ async function check(context: BrowserContext, path: string, models: string[], re
     await page.goto(new URL(path, host.url).href);
     const view = page.locator("#world");
     await page.waitForSelector("#boot", { state: "detached", timeout: 20000 });
-    if (models.includes("egret")) {
+    if (models.includes("egret") || models.includes("changfeng")) {
       await page.waitForSelector('#world[data-detail="full"]', { state: "attached" });
     }
     const mode = await view.getAttribute(path.startsWith("/sky") ? "data-model" : "data-camera");
@@ -47,7 +56,7 @@ async function check(context: BrowserContext, path: string, models: string[], re
       ? models.includes("sports")
         ? "sandbox"
         : "white"
-      : models.includes("egret")
+      : models.includes("egret") || models.includes("changfeng")
         ? "third"
         : "first";
     deepStrictEqual(mode, wanted);
@@ -118,7 +127,8 @@ const routes = new Map([
   ["/sky-view?prefetch=0", ["mingde"]],
   ["/sky_view?mode=sandsandbox&prefetch=0", ["architecture", "sports"]],
   ["/?view=first&prefetch=0", ["architecture"]],
-  ["/?view=third&prefetch=0", ["architecture", "egret-lite", "egret"]],
+  ["/?view=third&prefetch=0", ["architecture", "changfeng"]],
+  ["/?place=gate&view=third&prefetch=0", ["architecture", "egret-lite", "egret"]],
 ]);
 try {
   const browser = await webkit.launch();

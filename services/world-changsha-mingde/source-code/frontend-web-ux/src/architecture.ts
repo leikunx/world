@@ -386,10 +386,14 @@ function porch(b: Builder, f: Facade, name: string) {
   }
 }
 export function joinWings(b: Builder) {
+  const bridgeEnd = b.beginFeature("chengde");
   chengdeBridge(b);
+  bridgeEnd();
   for (const link of connections) {
     const [x, z, w, d, h] = link;
     const { deck, clearance, levels, rise, residential } = linkSection(link);
+    // Only the clock tower has connectors north of the campus origin.
+    const end = residential ? undefined : b.beginFeature(z < 0 ? "clock" : "arts");
     const soffit = deck - (residential ? 0.217 : 0.074);
     b.box(0xb66850, x, deck, z, w, h - deck, d, 0, "brick");
     b.box(porcelain, x, h, z, w + 0.65, 0.44, d + 0.7);
@@ -471,16 +475,20 @@ export function joinWings(b: Builder) {
           0.288,
         );
     }
+    end?.();
   }
   coveredWalk(b);
 }
 
 export function artsAndSouth(b: Builder) {
+  const foyerEnd = b.beginFeature("arts");
   artFoyer(b);
+  foyerEnd();
   // Keep the original north arcade and paving. The two galleries now
   // share the round front at the bend rather than a second painted door.
   const plaza = facade(b, 13, 37, pi);
   plaza("block", 0xe3d7be, 0, 0.02, 1.3, 35, 0.116, 8, "paving");
+  const arcadeEnd = b.beginFeature("arts");
   for (const a of [-1, 1]) {
     plaza("pillar", 0xf5e7ce, 6.69 * a, 0.02, 1.78, 0.41, 3.9, 0.41);
     plaza("block", 0x654333, 6.69 * a, 1.16, 2.06, 0.55, 2.49, 0.15);
@@ -492,6 +500,8 @@ export function artsAndSouth(b: Builder) {
     plaza("block", 0x80929a, u, 1.19, -0.061, 1.58, 2.31, 0.117, "glass");
     plaza("block", 0xd4c3ad, u, 2.97, 0.002, 1.62, 0.062, 0.074);
   }
+  arcadeEnd();
+  const gateEnd = b.beginFeature("south");
   // Southwest gate, with the arts frontage visible through the opening.
   // The tiled canopy, four rooftop signs and folding leaves load with the west.
   const gate = facade(b, ...southGate);
@@ -506,4 +516,5 @@ export function artsAndSouth(b: Builder) {
   gate("block", 0xbfad90, -2.2, 5.075, 0, 20.09, 0.193, 1.76);
   gate("block", 0x8b482f, -2.2, 6.865, 0, 20.03, 0.073, 1.69);
   gate("block", 0x413633, 0, 4.35, 0, 9.5, 0.737, 1.66);
+  gateEnd();
 }

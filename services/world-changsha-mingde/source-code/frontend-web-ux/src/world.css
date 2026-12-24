@@ -911,6 +911,21 @@ body.review {
     text-decoration: underline;
   }
 }
+/* Leave the route sightline open. In short landscape windows the
+   centred status used to sit on top of the first/third person switch. */
+@media (max-width: 1360px) and (min-width: 640px) {
+  #overlay #ribbon {
+    left: auto;
+    right: var(--r);
+    top: calc(var(--t) + var(--button) + 9px);
+    max-width: min(41vw, 380px);
+    padding: 8px 13px;
+    transform: translateY(8px);
+  }
+  #overlay #ribbon.show {
+    transform: translateY(0);
+  }
+}
 @media (max-width: 1000px) {
   #hint {
     gap: 9px;
@@ -1212,8 +1227,8 @@ body.review {
     bottom: var(--b);
   }
   #ribbon {
-    top: var(--t);
-    max-width: 32vw;
+    top: calc(var(--t) + var(--button) + 9px);
+    max-width: 42vw;
   }
   #overlay:has(#south-door:not([hidden])) #south-door {
     bottom: calc(var(--b) + 45px);
@@ -1585,6 +1600,7 @@ body.review {
   }
 }
 
+#skin[hidden],
 #activity[hidden],
 .bird #person,
 #leap,
@@ -1599,6 +1615,43 @@ body.review {
   display: flex;
   align-items: center;
   gap: var(--gap);
+}
+#skin {
+  padding: 0 13px;
+  border-radius: 30px;
+  width: auto;
+  gap: 6px;
+}
+#skin i {
+  width: 14px;
+  height: 16px;
+  background: linear-gradient(125deg, #f4fbff 54%, #6adff9 55%);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+#skin[data-finish="1"] i {
+  background: linear-gradient(125deg, #ffe1a0 54%, #fa8837 55%);
+}
+#skin[data-finish="2"] i {
+  background: linear-gradient(125deg, #6ff8da 54%, #5192ff 55%);
+}
+@media (max-width: 1100px), (pointer: coarse), (max-height: 550px) {
+  #skin {
+    font-size: 12px;
+    padding: 0 9px;
+    gap: 4px;
+  }
+  #skin kbd {
+    display: none;
+  }
+}
+@media (max-width: 410px), (max-height: 550px) and (max-width: 700px) {
+  #skin {
+    padding: 0;
+    width: var(--button);
+  }
+  #skin i {
+    display: none;
+  }
 }
 #viewpoint {
   width: auto;
@@ -1698,6 +1751,15 @@ body.locked #overlay:after {
   }
   #overlay:has(#south-door:not([hidden])) #south-door {
     bottom: calc(var(--b) + 155px);
+  }
+}
+@media (max-width: 429px) {
+  #viewpoint span {
+    display: none;
+  }
+  #viewpoint {
+    padding: 0;
+    width: var(--button);
   }
 }
 @media (max-width: 380px) {

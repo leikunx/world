@@ -5,7 +5,9 @@ import { places, rad, type Place } from "./site";
 import { pathLevel } from "./covered-plan";
 import { hallAt } from "./dining-places";
 import { icon } from "./icons";
+import { culturalPlaceAt, culturalStops } from "./cultural-stops";
 import { lakeLocation } from "./lake-location";
+import { houseLink, nearby, walkingArea } from "./whereabouts";
 import { nearest, type State } from "./navigation";
 import { drawPlan } from "./plan";
 import { onSite, streetMap } from "./district/extent";
@@ -18,49 +20,56 @@ const tool = (
   caption = "",
 ) =>
   `<button type="button" id="${id}" title="${label + (key ? "  " + key : "")}" aria-label="${label}">${icon(name)}${caption}</button>`;
+// A gallery angle can look across the plaza at a building other than
+// the nearest stamp. Preserve that choice while standing at its viewpoint.
+export function walkLocation(st: State, arrival?: { place: Place }): Place {
+  const school = interior(st);
+  if (school) return { ...nearest(st), ...school };
+  if (arrival && !st.flying && Math.hypot(st.x - arrival.place.x, st.z - arrival.place.z) < 5)
+    return arrival.place;
+  if (!onSite(st.x, st.z)) return streetMap()?.here(st.x, st.z) ?? nearest(st);
+  if (!st.flying) {
+    const { x, z } = st;
+    const landmark = culturalPlaceAt(x, z);
+    if (landmark) return landmark;
+    const lakeside = lakeLocation(x, z);
+    if (lakeside) return lakeside;
+    const dining = hallAt(x, z);
+    if (dining) return dining;
+    const hall = nearbyHall(x, z);
+    if (hall && hall !== "art") {
+      const [name, a, b, w, d] = hall;
+      if (Math.abs(x - a) <= w / 2 && Math.abs(z - b) <= d / 2)
+        return {
+          ...nearest(st),
+          id: "inside-" + name,
+          name,
+          pin: [a, 1, b],
+          heading: 0,
+          pitch: 0,
+        };
+    }
+    const link = houseLink(x, z);
+    if (link) return link;
+    if (pathLevel(x, z) !== undefined) return places.find((p) => p.id === "walk")!;
+    if (rostrumSurface(x, z) !== undefined)
+      return { ...nearest(st), name: "主席台", id: "inside-stand", zone: "west" };
+    if (
+      courtFloor(x, z) !== undefined ||
+      (Math.abs(x - gym.x) < gym.half && z >= gym.start && z <= gym.back)
+    )
+      return places.find((p) => p.id === "gym")!;
+    const location = nearby(x, z);
+    if (location) return location;
+  }
+  return nearest(st);
+}
 export function hud(
   st: State,
   arrival: { place: Place; area: string } | undefined,
   groundHeight: (x: number, z: number) => number,
 ) {
-  // A gallery angle can look across the plaza at a building other than
-  // the nearest stamp. Preserve that choice while standing at its viewpoint.
-  function here(): Place {
-    const school = interior(st);
-    if (school) return { ...nearest(st), ...school };
-    if (arrival && !st.flying && Math.hypot(st.x - arrival.place.x, st.z - arrival.place.z) < 5)
-      return arrival.place;
-    if (!onSite(st.x, st.z)) return streetMap()?.here(st.x, st.z) ?? nearest(st);
-    if (!st.flying) {
-      const { x, z } = st;
-      const lakeside = lakeLocation(x, z);
-      if (lakeside) return lakeside;
-      const dining = hallAt(x, z);
-      if (dining) return dining;
-      const hall = nearbyHall(x, z);
-      if (hall && hall !== "art") {
-        const [name, a, b, w, d] = hall;
-        if (Math.abs(x - a) <= w / 2 && Math.abs(z - b) <= d / 2)
-          return {
-            ...nearest(st),
-            id: "inside-" + name,
-            name,
-            pin: [a, 1, b],
-            heading: 0,
-            pitch: 0,
-          };
-      }
-      if (pathLevel(x, z) !== undefined) return places.find((p) => p.id === "walk")!;
-      if (rostrumSurface(x, z) !== undefined)
-        return { ...nearest(st), name: "主席台", id: "inside-stand", zone: "west" };
-      if (
-        courtFloor(x, z) !== undefined ||
-        (Math.abs(x - gym.x) < gym.half && z >= gym.start && z <= gym.back)
-      )
-        return places.find((p) => p.id === "gym")!;
-    }
-    return nearest(st);
-  }
+  const here = () => walkLocation(st, arrival);
   const top = document.createElement("div");
   top.id = "overlay";
   top.innerHTML = `
@@ -76,7 +85,8 @@ export function hud(
     <nav aria-label="视图与设置">
       <div id="person">
         <button type="button" id="viewpoint"><strong aria-hidden="true"></strong><span></span><kbd>V</kbd></button>
-        ${tool("costume", "shirt", "切换装束", "X")}
+        ${tool("costume", "shirt", "切换角色", "X")}
+        <button type="button" id="skin" hidden><i aria-hidden="true"></i><span></span><kbd>K</kbd></button>
       </div>
       ${tool("help", "help", "操作说明", "?")}
       ${tool("audio", "mute", "游戏音效")}
@@ -175,7 +185,7 @@ export function hud(
   function sync(
     bird: boolean,
     auto?: Place,
-    held = false,
+    held?: Place,
     turn?: { x: number; z: number; metres: number },
   ) {
     const current = here();
@@ -191,7 +201,8 @@ export function hud(
       st.dusk,
       auto?.id,
       auto?.name,
-      held,
+      held?.id,
+      held?.name,
       outside,
     ].join("|");
     effects?.(bird);
@@ -201,9 +212,12 @@ export function hud(
       document.body.classList.toggle("bird", bird);
       document.body.classList.toggle("sunset", st.dusk);
       document.body.classList.toggle("auto", !!auto);
-      el("place").textContent = bird ? "明德中学" : current.name;
+      // Pausing keeps the intended destination and the next turn.
+      // Photography and the small map always use the actual position.
+      const title = bird ? "明德中学" : (held ?? current).name;
+      el("place").textContent = title;
       el("place").title = el("place").textContent!;
-      el("place").classList.toggle("long-name", !bird && current.name.length >= 6);
+      el("place").classList.toggle("long-name", !bird && title.length >= 6);
       (el("sandbox") as HTMLAnchorElement).href =
         "/sky-view?mode=sandbox" + (outside && !bird ? "&view=district" : "");
       el("district").textContent = bird
@@ -212,29 +226,17 @@ export function hud(
           ? "周边街区"
           : auto
             ? "前往 " + auto.name
-            : st.flying
-              ? "空中漫游"
-              : school
-                ? school.area
-                : current.id.endsWith("-dining")
-                  ? "南区 · 膳食堂"
-                  : current.id.startsWith("inside-")
-                    ? current.id === "inside-stand"
-                      ? "运动区"
-                      : "首层公共区"
-                    : current.id === "walk" && st.z > 0
-                      ? "生活区"
-                      : arrival && current === arrival.place
-                        ? arrival.area
-                        : current.zone === "west"
-                          ? "运动区"
-                          : current.zone === "north"
-                            ? "湖畔"
-                            : current.id === "garden"
-                              ? "教学区"
-                              : current.id === "arts"
-                                ? "艺术区"
-                                : "东广场";
+            : held
+              ? "暂停于 " + current.name
+              : st.flying
+                ? "空中漫游"
+                : (school?.area ??
+                  walkingArea(
+                    current,
+                    st.z,
+                    current === arrival?.place ? arrival.area : undefined,
+                  ));
+      el("district").title = el("district").textContent!;
       el("sky").innerHTML = icon(st.dusk ? "dusk" : "sun");
       el("sky").setAttribute("aria-pressed", String(st.dusk));
       el("bird").setAttribute("aria-pressed", String(bird));
@@ -275,8 +277,8 @@ export function hud(
       el("terrain").toggleAttribute("data-level", !!school && !bird);
       el("terrain").title = school ? "当前楼层" : "地面海拔为遥感估计";
     }
-    const destination = auto ?? current;
-    const point = !auto && school ? indoorTarget(st, school) : undefined;
+    const destination = auto ?? held ?? current;
+    const point = !auto && !held && school ? indoorTarget(st, school) : undefined;
     const title = point?.title ?? destination.name;
     const dx = (turn?.x ?? point?.x ?? destination.pin[0]) - st.x,
       dz = (turn?.z ?? point?.z ?? destination.pin[2]) - st.z;
@@ -291,22 +293,15 @@ export function hud(
   }
   function arrive(place: Place) {
     const extra =
+      culturalStops.some((s) => s.id === place.id) ||
+      place.id.startsWith("trail-") ||
       place.id.startsWith("hall-") ||
+      place.id === "gym" ||
       place.id === "terrace" ||
       place.id === "basketball" ||
       place.id === "gym-court" ||
       place.id.endsWith("-dining");
-    arrival = extra
-      ? {
-          place,
-          area:
-            place.zone === "west"
-              ? "运动区"
-              : place.id.includes("dorm") || place.id.includes("faculty")
-                ? "生活区"
-                : "校园",
-        }
-      : undefined;
+    arrival = extra ? { place, area: walkingArea(place, st.z) } : undefined;
   }
   return { sync, toast, dismiss, hint, here, arrive };
 }

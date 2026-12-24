@@ -141,6 +141,8 @@ function reflections(mat: T.MeshPhongMaterial, inside: boolean) {
 export function surfaces() {
   const plain = new T.MeshLambertMaterial();
   plain.name = "plain";
+  const bronze = new T.MeshLambertMaterial();
+  bronze.name = "bronze";
   const glass = new T.MeshPhongMaterial({
     map: paint(128, 256, (ctx, w, h) => {
       const grad = ctx.createLinearGradient(0, 0, 0, h);
@@ -245,6 +247,7 @@ export function surfaces() {
   const lantern = new T.MeshLambertMaterial();
   lantern.name = "lantern";
   return {
+    bronze,
     plain,
     glass,
     clear,

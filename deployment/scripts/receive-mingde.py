@@ -45,9 +45,9 @@ def allowed(name):
 
 def validate_resources(stage, digests):
     # The workstation already checked source reconstruction and compression.
-    # Reuse the receiver's hashes and read only the small GLB and RIFF headers.
+    # Reuse the receiver's hashes and read only GLB, Zstandard and RIFF headers.
     models = MODELS.copy()
-    chunks = {name: {} for name in DRAWINGS | CHARACTERS}
+    chunks = {name: {} for name in DRAWINGS | CHARACTERS | {"changfeng"}}
     for name in digests:
         if not name.startswith(CLIENT + "assets/"):
             continue
@@ -79,7 +79,12 @@ def validate_resources(stage, digests):
         with parts[0][0].open("rb") as source:
             header = source.read(12)
         size = sum(part[1] for part in parts.values())
-        if item in CHARACTERS:
+        if item == "changfeng":
+            # Only the workstation expands geometry. The two network parts
+            # must be one frame declaring the size of the original Blender GLB.
+            require(len(parts) == 2 and header[:9] == b"\x28\xb5\x2f\xfd\xa0" + (1_959_000).to_bytes(4, "little"),
+                    "Incorrect Changfeng Zstandard frame")
+        elif item in CHARACTERS:
             require(header == b"glTF\x02\x00\x00\x00" + size.to_bytes(4, "little"),
                     "Incorrect character GLB length: " + item)
         else:

@@ -4,6 +4,7 @@ import { residenceCeiling, residenceStorey, type Residence } from "./dorm-plan";
 import { facade, type Builder, type Facade, pi } from "./kit";
 import { facadePlan, gallery as g, porchPlan as p } from "./gallery-plan";
 import type { Wing } from "./site";
+import { inscription } from "./materials";
 
 const trim = 0xf0dfc4,
   frame = 0x534a44;
@@ -248,9 +249,23 @@ export function dormShell(b: Builder, h: Residence, brick: number) {
   b.box(0xfff9e9, center, residenceCeiling, middle, h.width, 0.23, h.rear - h.court);
   for (const { x, z, w, d } of h.walls) b.box(brick, x, 0, z, w, residenceCeiling, d, 0, "brick");
   openLeaves(entry, 0, y, 0, h.opening, residenceCeiling, h.narrow);
+  // Wayfinding on public transoms only. Building names and directions
+  // are model labels. Private doors stay closed and unnumbered.
+  const sign =
+    typeof document !== "undefined"
+      ? inscription(h.name, "#284846", "#ffedc6", 196, "PingFang SC, sans-serif")
+      : undefined;
+  function mark(f: Facade) {
+    if (!sign) return;
+    const width = h.name.length > 4 ? 2.37 : 1.72;
+    f("block", brass, 0, y + 2.356, 0.112, width + 0.06, 0.462, 0.051);
+    f("block", 0xffffff, 0, y + 2.382, 0.151, width, 0.41, 0.04, sign);
+  }
+  mark(entry);
   if (h.through !== undefined) {
     const end = facade(b, h.through, h.returnZ, 0);
     openLeaves(end, 0, y, 0, h.opening, residenceCeiling, true);
+    mark(end);
     end("block", 0xffefd5, 0, residenceCeiling - 0.09, -3.2, 0.9, 0.1, 0.29, "lantern");
   }
   if (!h.narrow) return;

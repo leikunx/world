@@ -14,6 +14,15 @@ export function guided(
   let target = stop ?? places[(places.indexOf(nearest(st)) + 1) % places.length]!;
   let steps: Point[] = [];
   let resting = 0;
+  let stopIndex = 0,
+    lookTime = 0;
+  let look: readonly [number, number, string] | undefined;
+  function showStop() {
+    look = target.looks?.get(stopIndex);
+    if (!look) return;
+    lookTime = 2.4;
+    toast(look[2]);
+  }
   let leaving = 0;
   let entering = 0;
   // Distance along the passage, rather than a line through intervening
@@ -29,6 +38,8 @@ export function guided(
     // tours, including the visitor’s choice of steps or ramp.
     if (target.trail) {
       steps = [...target.trail, [target.x, target.z]];
+      stopIndex = 0;
+      showStop();
       tail = 0;
       for (let i = 1; i < steps.length; i++) {
         const [x, z] = steps[i - 1]!,
@@ -83,6 +94,13 @@ export function guided(
     return true;
   }
   function frame(dt: number) {
+    if (look && lookTime > 0) {
+      lookTime -= dt;
+      const [heading, pitch] = look;
+      st.yaw = turn(st.yaw + turn(heading * rad - st.yaw) * Math.min(1, dt * 4.8));
+      st.pitch += (pitch * rad - st.pitch) * Math.min(1, dt * 4);
+      return true;
+    }
     if (resting > 0) {
       resting -= dt;
       st.pitch += (target.pitch * rad - st.pitch) * Math.min(1, dt * 4);
@@ -119,6 +137,10 @@ export function guided(
         const [u, v] = steps[0]!;
         tail = Math.max(0, tail - Math.hypot(u - x, v - z));
       }
+      if (target.looks) {
+        stopIndex++;
+        showStop();
+      }
       if (leaving) leaving--;
     }
     if (d < 0.00001) {
@@ -128,7 +150,7 @@ export function guided(
     if (Math.abs(delta) > 1.1) return true;
     const speed = descending || climbing ? 3.4 : leaving || enteringWing ? 4.5 : 6.8;
     const step = Math.min(1, (dt * speed * (1 - 0.26 * Math.abs(delta))) / d);
-    const count = Math.max(1, Math.ceil((d * step) / 0.14));
+    const count = Math.max(1, Math.ceil((d * step) / (target.looks ? 0.075 : 0.14)));
     const a = st.x,
       b = st.z;
     for (let i = 1; i <= count; i++) {

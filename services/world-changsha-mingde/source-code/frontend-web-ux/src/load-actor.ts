@@ -50,6 +50,7 @@ export async function loadActor(suit: "egret" | "lanyu") {
       return original;
     });
   return Object.assign(actor, {
+    id: suit,
     detailed: () => detailed,
     display(visible: boolean, refresh: () => void) {
       if (detailed) return;

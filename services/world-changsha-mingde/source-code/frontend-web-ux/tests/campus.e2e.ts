@@ -87,7 +87,7 @@ test("default massing and colored campus keep the same camera, state, north and 
   await expect(world(page)).toHaveAttribute("data-model", "sandbox");
   await expect(page).toHaveURL(/mode=sandbox/);
   expect(await pose(page)).toBe(enlarged);
-  await expect(page.locator("#count")).toContainText("57 个取景机位");
+  await expect(page.locator("#count")).toContainText("252 个取景机位");
   await page.keyboard.press("Home");
   await expect.poll(() => pose(page)).toBe(start);
   const box = (await world(page).boundingBox())!;
@@ -185,14 +185,14 @@ test("directory filters, alias search, gate cycling and all camera links", async
   await visit(page);
   await page.keyboard.press("/");
   const entries = page.locator("#scenes button");
-  await expect(entries).toHaveCount(19);
+  await expect(entries).toHaveCount(84);
   await page.locator("#area").selectOption("南区");
   await page.locator("#category").selectOption("生活");
-  await expect(entries).toHaveCount(3);
+  await expect(entries).toHaveCount(10);
   await page.locator("#search").fill("不存在的地名");
   await expect(entries).toHaveCount(0);
   await page.locator("#results button").click();
-  await expect(entries).toHaveCount(19);
+  await expect(entries).toHaveCount(84);
   await page.locator("#search").fill("钟楼");
   await page.locator("#search").press("Enter");
   await expect(world(page)).toHaveAttribute("data-model", "sandbox");
@@ -357,5 +357,76 @@ test("touch pinch, pan, real landmark tap and responsive controls in both orient
     await expect(world(page)).toHaveAttribute("data-place", "clock");
   } finally {
     await context.close();
+  }
+});
+
+test("the two gate lions are selectable on their own bases and retain the chosen side on foot", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  for (const [z, yaw, angle, position] of [
+    [-43.83, 1.39, "1", "162.45,-43.25,0.00"],
+    [-24.17, 1.76, "3", "162.55,-24.79,0.00"],
+  ] as const) {
+    await visit(
+      page,
+      `/sky-view?mode=sandbox&prefetch=0&pose=159.25,1.3,${z},${yaw},0.28,5.75`,
+      "sandbox",
+    );
+    await expect(page.locator("#detail")).toBeHidden();
+    await expect.poll(async () => (await view(page))[2]).toBeCloseTo(z, 3);
+    await world(page).click({ position: { x: 640, y: 360 } });
+    await expect(page.locator("#name")).toHaveText("东门石狮");
+    await expect(page.locator("#angle")).toContainText(angle + " / 3");
+    if (angle === "3") {
+      await tag(page, "gate-lions").click();
+      await expect(page.locator("#enter")).toHaveAttribute(
+        "href",
+        /place=gate-lions&angle=3&view=first/,
+      );
+      await page.reload();
+      await expect(page.locator("#angle")).toContainText("3 / 3");
+    }
+    await page.locator("#enter").click();
+    await expect(world(page)).toHaveAttribute("data-position", position);
+    await expect(world(page)).toHaveAttribute("data-view", "first");
+    await expect(page.locator("#place")).toHaveText("东门石狮");
+  }
+});
+
+test("forecourt lettering is painted in reading order and the three historic rocks have separate links", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const proto = CanvasRenderingContext2D.prototype;
+    const orig = proto.fillText;
+    proto.fillText = function (...args: Parameters<typeof orig>) {
+      const ink = String(this.fillStyle);
+      if (["#c72d2b", "#bc3449", "#393634"].includes(ink) && this.font.includes("Kaiti"))
+        document.documentElement.dataset.inks =
+          (document.documentElement.dataset.inks ?? "") + args[0];
+      return orig.apply(this, args);
+    };
+  });
+  await visit(page, "/sky-view?mode=sandbox&prefetch=0&place=motto-stone", "sandbox");
+  await expect
+    .poll(() => page.locator("html").getAttribute("data-inks"))
+    .toContain("堅苦真誠時務雖倒而明德方興止於至善");
+  for (const [alias, id] of [
+    ["校训题石", "motto-stone"],
+    ["明德方兴", "history-stone"],
+    ["止於至善", "virtue-stone"],
+  ] as const) {
+    await page.keyboard.press("/");
+    await page.locator("#search").fill(alias);
+    await page.locator("#search").press("Enter");
+    await expect(world(page)).toHaveAttribute("data-place", id);
+    for (let i = 1; i <= 3; i++) {
+      const addr = new URL(await page.locator("#enter").evaluate((e: HTMLAnchorElement) => e.href));
+      expect(addr.searchParams.get("place")).toBe(id);
+      expect(addr.searchParams.get("view")).toBe("first");
+      expect(addr.searchParams.get("angle") ?? "1").toBe(String(i));
+      await page.locator("#next").click();
+    }
   }
 });

@@ -7,20 +7,27 @@ import { el } from "./hud";
 import { schoolAt } from "./school-plan";
 
 type View = "first" | "third";
-type Suit = "egret" | "lanyu";
-type Actor = Awaited<ReturnType<typeof import("./load-actor").loadActor>>;
+const names = { changfeng: "长风机甲", lanyu: "蓝羽", egret: "白鹭" } as const;
+const skins = ["霜刃", "曜金", "潮汐"] as const;
+type Suit = keyof typeof names;
+type Actor = Awaited<
+  ReturnType<
+    typeof import("./load-actor").loadActor | typeof import("./load-changfeng").loadChangfeng
+  >
+>;
 type Bike = ReturnType<typeof import("@libraries/xmu-traveler/bicycle").bicycle>;
 type Cart = ReturnType<typeof import("./cart").campusCart>;
 const key = "world-changsha-mingde.traveler.v1";
-function preferences() {
+function preferences(): { view: View; suit: Suit; mechSkin: number } {
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? "null");
     return {
       view: saved?.view === "first" ? "first" : "third",
-      suit: saved?.suit === "lanyu" ? "lanyu" : "egret",
-    } as const;
+      suit: saved?.suit === "lanyu" || saved?.suit === "egret" ? saved.suit : "changfeng",
+      mechSkin: saved?.mechSkin === 1 || saved?.mechSkin === 2 ? saved.mechSkin : 0,
+    };
   } catch {
-    return { view: "third", suit: "egret" } as const;
+    return { view: "third", suit: "changfeng", mechSkin: 0 };
   }
 }
 
@@ -38,10 +45,11 @@ export function traveler(
   let linkedView: View | undefined = param === "first" || param === "third" ? param : undefined;
   let view: View = linkedView ?? saved.view;
   let suit: Suit = saved.suit,
+    mechSkin = saved.mechSkin,
     preferred: View = saved.view;
   const store = () => {
     try {
-      localStorage.setItem(key, JSON.stringify({ view: preferred, suit }));
+      localStorage.setItem(key, JSON.stringify({ view: preferred, suit, mechSkin }));
     } catch {
       /* session only */
     }
@@ -78,15 +86,21 @@ export function traveler(
   const canvas = el("world"),
     data = canvas.dataset;
   const toggle = el("viewpoint"),
-    swap = el("costume");
+    swap = el("costume"),
+    paint = el("skin");
   function sync() {
     const title = view === "third" ? "第一视角" : "第三视角";
     toggle.setAttribute("aria-label", title);
     toggle.title = title + "  V";
     toggle.querySelector("span")!.textContent = title;
     toggle.querySelector("strong")!.textContent = view === "third" ? "1" : "3";
-    swap.title = "切换装束  X";
-    swap.setAttribute("aria-label", "切换装束");
+    swap.title = names[suit] + " · 切换角色  X";
+    swap.setAttribute("aria-label", "切换角色 · " + names[suit]);
+    paint.hidden = suit !== "changfeng";
+    paint.title = "长风机甲 · 切换皮肤  K";
+    paint.setAttribute("aria-label", "切换皮肤 · " + skins[mechSkin]);
+    paint.dataset.finish = String(mechSkin);
+    paint.querySelector("span")!.textContent = skins[mechSkin]!;
     for (const name of ["bike", "car"] as const) {
       const button = el(name),
         active = ride === name;
@@ -114,17 +128,27 @@ export function traveler(
     if (view !== "third" || ride === "car" || actors.has(id)) return;
     try {
       await load(id, async () => {
-        const player = await (await import("./load-actor")).loadActor(id);
-        player.root.name = id === "egret" ? "白鹭" : "蓝羽";
+        const player =
+          id === "changfeng"
+            ? await (await import("./load-changfeng")).loadChangfeng()
+            : await (await import("./load-actor")).loadActor(id);
+        player.root.name = names[id];
+        player.equipment?.finish(mechSkin);
         player.root.visible = false;
         actors.set(id, player);
         scene.add(player.root);
       });
     } catch {
       if (id === suit && view === "third") {
-        view = "first";
+        if (visibleActor) {
+          suit = visibleActor.id;
+          store();
+          toast("切换失败，继续使用" + names[suit] + "。按 X 重试");
+        } else {
+          view = "first";
+          toast("人物载入失败，先使用第一视角。按 V 重试");
+        }
         sync();
-        toast("人物载入失败，先使用第一视角。按 V 重试");
       }
     }
     refresh();
@@ -159,11 +183,24 @@ export function traveler(
     refresh();
   }
   function costume() {
-    suit = suit === "egret" ? "lanyu" : "egret";
+    suit = suit === "changfeng" ? "lanyu" : suit === "lanyu" ? "egret" : "changfeng";
     store();
     sync();
     void prepareActor();
-    toast((suit === "egret" ? "白鹭" : "蓝羽") + (view === "first" ? " · 按 V 查看" : ""));
+    toast(
+      names[suit] +
+        (suit === "changfeng" ? " · " + skins[mechSkin] : "") +
+        (view === "first" ? " · 按 V 查看" : ""),
+    );
+    refresh();
+  }
+  function skin() {
+    if (suit !== "changfeng") return;
+    mechSkin = (mechSkin + 1) % skins.length;
+    actors.get(suit)?.equipment?.finish(mechSkin);
+    store();
+    sync();
+    toast("长风机甲 · " + skins[mechSkin] + (view === "first" ? " · 按 V 查看" : ""));
     refresh();
   }
   function jump() {
@@ -221,7 +258,7 @@ export function traveler(
     hide();
     if (bird) {
       previous = 0;
-      data.actor = "none";
+      data.actor = data.skin = "none";
       display();
       return false;
     }
@@ -264,7 +301,15 @@ export function traveler(
       Math.abs(southSide(st.x, st.z)) < 3.62 &&
       Math.abs(Math.abs(southAcross(st.x, st.z)) - 5.37) < 1.1;
     if (view === "third" && !photo && !switchClose && (drive ? cart : actor)) {
-      const reach = drive ? 6.65 : cycle ? 4.9 : fly ? 5.8 : 4.25;
+      // A folded bike and a walking pilot share the camera, but Changfeng's
+      // upper tips reach behind the pivot. Fit the span before wall retraction.
+      const mech = !drive && actor?.id === "changfeng";
+      const halfView =
+        camera.aspect * Math.tan(T.MathUtils.degToRad(camera.aspect < 0.84 ? 37 : 27.5));
+      const reach = Math.max(
+        drive ? 6.65 : cycle ? 4.9 : fly ? 5.8 : mech ? 4.6 : 4.25,
+        mech ? Math.min(9, 1.94 / halfView + 1.06) : 0,
+      );
       const tilt = T.MathUtils.clamp(st.pitch - (drive ? 0.235 : fly ? 0.035 : 0.158), -1.35, 0.75);
       pivot.set(st.x, height + (drive ? 1.48 : cycle ? 1.41 : 1.46), st.z);
       direction.set(
@@ -291,7 +336,15 @@ export function traveler(
         radius += (clear - radius) * (1 - Math.exp(-9 * dt));
         easing = true;
       }
-      third = radius > (drive ? 3.2 : cycle ? 2.12 : 1.44);
+      third =
+        radius >
+        (drive
+          ? 3.2
+          : mech
+            ? Math.max(2.35, Math.min(4.1, 1.15 / halfView + 0.65))
+            : cycle
+              ? 2.12
+              : 1.44);
       if (third) {
         camera.position.copy(pivot).addScaledVector(direction, radius);
         pitch = tilt;
@@ -319,6 +372,8 @@ export function traveler(
         altitude: st.altitude,
         heading: angle,
         inAir: fly || !!leap,
+        boosted: fly && speed > 22,
+        dusk: st.dusk,
         speed,
         travelled,
         bikeSteer: T.MathUtils.clamp((turn * 0.46) / dt, -1, 1),
@@ -343,13 +398,8 @@ export function traveler(
     }
     if (!photo) {
       display(third && !drive ? actor : undefined);
-      data.actor = third
-        ? drive
-          ? "cart"
-          : actor === actors.get("egret")
-            ? "egret"
-            : "lanyu"
-        : "none";
+      data.actor = third ? (drive ? "cart" : actor!.id) : "none";
+      data.skin = data.actor === "changfeng" ? skins[mechSkin]! : "none";
       data.camera = third ? "third" : "first";
       data.animation = animation;
       data.jump = bounce.toFixed(3);
@@ -367,6 +417,7 @@ export function traveler(
     board,
     switchView,
     costume,
+    skin,
     jump,
     resetCamera,
     get ride() {

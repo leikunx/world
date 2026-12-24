@@ -2,11 +2,22 @@ import { createHash } from "node:crypto";
 import { basename, dirname, extname, resolve } from "node:path";
 import { readFile, writeFile } from "node:fs/promises";
 import type { Plugin } from "vite";
+import { packGeometry } from "@libraries/xmu-traveler/geometry-transfer";
 import { skyPreload } from "./sky-preload";
 export const limit = 100000,
   partSize = 96000;
 export const digest = (b: Uint8Array) => createHash("sha256").update(b).digest("base64url");
-export function split(data: Buffer, name: string) {
+// Fingerprint the original export in parts.json. Only the network representation
+// uses Siming's lossless geometry transform and a single Zstandard frame.
+export function split(original: Buffer, name: string) {
+  const data =
+    name === "changfeng.glb"
+      ? Buffer.from(
+          Bun.zstdCompressSync(new Uint8Array(packGeometry(new Uint8Array(original).buffer)), {
+            level: 19,
+          }),
+        )
+      : original;
   if (!data.length) throw Error("Empty asset " + name);
   const ext = extname(name),
     base = basename(name, ext);

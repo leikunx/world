@@ -91,6 +91,10 @@ export function artFoyer(
     "brick",
   );
   openLeaves(f, 0, y, 0, g.half, ceiling);
+  // Red enamel on the transom appears in the architect's completed
+  // foyer photo. Keep the glass above and the door clearance below it.
+  f("block", 0xb52f25, 0, y + 2.335, 0.104, 2 * g.half + 0.23, 0.355, 0.034);
+  f("block", 0x82291d, 0, y + 2.316, 0.105, 2 * g.half + 0.23, 0.023, 0.048);
   for (const [j, text] of [..."弼时艺术馆"].entries()) {
     const u = (j - 2) * 1.13,
       v = curvature(u) + 0.4,

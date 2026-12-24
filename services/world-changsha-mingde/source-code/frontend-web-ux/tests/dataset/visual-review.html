@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>书香路 · 校园对照</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #1a3734;
+        --accent: #ac3d21;
+        --muted: #49675e;
+        --rule: #c9d2ca;
+        --paper: #faf9f4;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          15px/1.55 -apple-system,
+          BlinkMacSystemFont,
+          "PingFang SC",
+          "Microsoft YaHei",
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      h1,
+      h2,
+      p,
+      figure {
+        margin: 0;
+      }
+      main {
+        margin: auto;
+        width: min(1350px, 95%);
+        padding: 22px 0 50px;
+      }
+      header,
+      nav,
+      section,
+      .row,
+      footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+      header {
+        border-bottom: 2px solid var(--ink);
+        padding-bottom: 14px;
+        justify-content: space-between;
+      }
+      h1,
+      h2 {
+        font-family: "Songti SC", "STSong", serif;
+        line-height: 1.3;
+      }
+      h1 {
+        font-size: clamp(24px, 2.7vw, 36px);
+        letter-spacing: 0.06em;
+      }
+      h2 {
+        font-size: clamp(23px, 2.2vw, 32px);
+      }
+      small,
+      footer,
+      .dim {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      button,
+      select,
+      a {
+        font: inherit;
+        color: inherit;
+        background: none;
+        cursor: pointer;
+      }
+      button,
+      select {
+        min-height: 39px;
+        border: 1px solid var(--rule);
+        border-radius: 5px;
+        padding: 5px 11px;
+        max-width: 100%;
+      }
+      select {
+        background: white;
+        font-size: 16px;
+        width: 100%;
+      }
+      button[aria-pressed="true"],
+      button:enabled:hover,
+      a.button {
+        color: white;
+        background: var(--ink);
+        border-color: var(--ink);
+      }
+      a.button {
+        padding: 9px 15px;
+        display: inline-block;
+        text-decoration: none;
+        border-radius: 5px;
+      }
+      button:disabled {
+        opacity: 0.52;
+        cursor: default;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      a:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 3px;
+      }
+      nav {
+        margin: 16px 0;
+        align-items: end;
+        gap: 14px;
+      }
+      label {
+        display: block;
+        font-size: 13px;
+        color: var(--muted);
+        min-width: 0;
+      }
+      label select {
+        display: block;
+        margin-top: 4px;
+        color: var(--ink);
+      }
+      #area {
+        flex: 3 1 310px;
+      }
+      #list {
+        flex: 1 1 200px;
+      }
+      #sceneInfo {
+        border-left: 4px solid var(--accent);
+        padding: 6px 12px;
+        margin: 4px 0 18px;
+      }
+      section {
+        justify-content: space-between;
+        margin: 18px 0 12px;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(241px, 23%);
+        align-items: start;
+        gap: 20px;
+      }
+      #canvas {
+        position: relative;
+        isolation: isolate;
+        width: 100%;
+        aspect-ratio: 16/9;
+        background: #e5e7df;
+        --cut: 50%;
+        overflow: hidden;
+      }
+      #canvas:focus-within {
+        outline: 3px solid var(--accent);
+        outline-offset: 3px;
+      }
+      #canvas img {
+        display: block;
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        background: #e5e7df;
+        object-fit: contain;
+      }
+      #left {
+        clip-path: inset(0 calc(100% - var(--cut)) 0 0);
+      }
+      #split {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: ew-resize;
+        touch-action: pan-y;
+      }
+      #handle {
+        position: absolute;
+        left: var(--cut);
+        width: 2px;
+        transform: translateX(-50%);
+        height: 100%;
+        background: white;
+        box-shadow: 0 0 3px #39463c;
+      }
+      #handle span {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: white;
+        color: var(--ink);
+        border-radius: 50%;
+        padding: 7px 9px;
+        font-size: 21px;
+        line-height: 1;
+        box-shadow: 0 1px 6px #2635344a;
+      }
+      .badge {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        border-radius: 4px;
+        font-size: 13px;
+        background: #142e2cee;
+        color: white;
+        padding: 4px 9px;
+      }
+      #r {
+        left: auto;
+        right: 10px;
+        background: #a23d24ec;
+      }
+      figcaption {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        margin: 8px 0 12px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      #views {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      #views button {
+        font-size: 14px;
+      }
+      #views button.was:before {
+        content: "●";
+        color: #d8683b;
+        padding-right: 5px;
+      }
+      aside {
+        border-top: 3px solid var(--ink);
+        padding-top: 14px;
+      }
+      aside b {
+        font-size: 17px;
+      }
+      aside p {
+        margin: 12px 0;
+      }
+      table {
+        width: 100%;
+        margin: 14px 0 10px;
+        border-collapse: collapse;
+        text-align: right;
+        font-size: 14px;
+      }
+      td,
+      th {
+        padding: 10px 0;
+        border-bottom: 1px solid var(--rule);
+        font-weight: normal;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+      }
+      td:last-child {
+        font-weight: 600;
+      }
+      td.fail {
+        color: var(--accent);
+      }
+      aside .row {
+        margin-top: 14px;
+      }
+      footer {
+        border-top: 1px solid var(--rule);
+        padding-top: 13px;
+        margin-top: 20px;
+        justify-content: space-between;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 840px) {
+        .layout {
+          grid-template-columns: 1fr;
+          gap: 14px;
+        }
+        header small {
+          display: block;
+        }
+        #area {
+          flex-basis: 100%;
+        }
+        nav {
+          gap: 7px;
+        }
+        #list {
+          flex-basis: 140px;
+        }
+        #actions {
+          width: 100%;
+          gap: 5px;
+        }
+        #actions button {
+          flex: 1;
+          padding: 6px 4px;
+          font-size: 14px;
+        }
+        main {
+          max-width: 96%;
+          padding-top: 13px;
+        }
+        .badge {
+          font-size: 12px;
+          top: 5px;
+          left: 5px;
+          padding: 3px 7px;
+        }
+        #r {
+          right: 5px;
+        }
+        #handle span {
+          font-size: 17px;
+        }
+        #views button {
+          flex: 1 0 auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <small>长沙市明德中学　/　书香路校区</small>
+          <h1>校园机位对照</h1>
+        </div>
+        <div>
+          <p id="scope"></p>
+          <small id="description"></small>
+        </div>
+      </header>
+      <nav aria-label="选择场景和地点">
+        <label id="area">观察范围<select id="scene"></select></label>
+        <label id="list">地点<select id="place"></select></label>
+        <button id="prev" aria-label="上一处">←</button
+        ><button id="next" aria-label="下一处">→</button>
+      </nav>
+      <p id="sceneInfo" hidden></p>
+      <section>
+        <h2 id="title" aria-live="polite"></h2>
+        <div id="actions" class="row" aria-label="显示方式">
+          <button id="before">修改前后</button><button id="ref">基准与现版</button
+          ><button id="eye">人眼机位</button>
+        </div>
+      </section>
+      <div class="layout">
+        <div>
+          <figure>
+            <div id="canvas">
+              <img id="right" alt="现版" /><img id="left" alt="" />
+              <span class="badge" id="l"></span><span class="badge" id="r"></span>
+              <div id="handle" aria-hidden="true"><span>↔</span></div>
+              <input
+                id="split"
+                type="range"
+                min="0"
+                max="100"
+                value="50"
+                aria-label="左图显示比例"
+              />
+            </div>
+            <figcaption>
+              <span id="tip"></span
+              ><a id="big" target="_blank" rel="noopener noreferrer">查看大图 ↗</a>
+            </figcaption>
+          </figure>
+          <p id="warning" role="alert" hidden>
+            找不到图片，请检查 views 文件夹是否与网页放在一起。
+          </p>
+          <div id="views" aria-label="同一地点的机位"></div>
+        </div>
+        <aside>
+          <b id="metric" aria-live="polite"></b>
+          <table aria-label="各指标与冻结基准的相似度"></table>
+          <p id="threshold"></p>
+          <p class="dim">
+            分数依据固定光照下的模型投影。基准与游戏共享部分建模来源，不能据此推算实景还原度。
+          </p>
+          <p class="dim" id="note"></p>
+          <div class="row">
+            <a class="button" id="visit" target="_blank" rel="noopener noreferrer">进入漫游 ↗</a>
+            <a id="route" target="_blank" rel="noopener noreferrer">重走路线 ↗</a>
+          </div>
+        </aside>
+      </div>
+      <footer><span id="summary"></span><span id="signature"></span></footer>
+    </main>
+    <script id="info" type="application/json">
+      <!--DATA-->
+    </script>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const { sites, scenes, version, threshold, sha } = JSON.parse($("info").textContent);
+      const app = "https://world-changsha-mingde.leikunx.com/";
+      const percent = (v) => (v * 100).toFixed(2) + "%";
+      const metric = (n, x) => n + " " + x;
+      const frames = sites.flatMap((p) => p.views);
+      const hasBefore = !!frames[0].before;
+      const missed = frames.filter((v) => v.before && !v.before.pass).length;
+      $("scope").textContent =
+        sites.length +
+        " 个地点　" +
+        frames.length +
+        " 张投影　" +
+        frames.filter((v) => v.eye).length +
+        " 张人眼视图";
+      $("description").textContent =
+        "模型对照通过 " +
+        scenes.filter((s) => s.pass).length +
+        " / " +
+        scenes.length +
+        " 个场景　最低 " +
+        percent(Math.min(...scenes.map((s) => s.value)));
+      $("summary").textContent =
+        "机位通过数　" +
+        (hasBefore ? frames.filter((v) => v.before.pass).length + " → " : "") +
+        frames.filter((v) => v.current.pass).length +
+        " / " +
+        frames.length;
+      $("signature").textContent = version + "　" + sha.slice(0, 12) + "　·　1920 × 1080";
+      $("signature").title = sha;
+      $("scene").add(new Option("全部地点", ""));
+      if (missed) $("scene").add(new Option("仅看修改前未通过的 " + missed + " 个机位", "old"));
+      for (const s of scenes) $("scene").add(new Option(metric(s.id, s.action), s.id));
+      let site,
+        view,
+        scene,
+        pool = sites,
+        mode = hasBefore ? "before" : "ref";
+      $("before").hidden = !hasBefore;
+      const visible = (p) =>
+        $("scene").value === "old" ? p.views.filter((v) => !v.before.pass) : p.views;
+      const url = (hash) => "views/" + hash + ".webp";
+      const split = () => $("canvas").style.setProperty("--cut", $("split").value + "%");
+      $("split").oninput = split;
+      const warn = () => ($("warning").hidden = false);
+      $("left").onerror = $("right").onerror = warn;
+      function render() {
+        const eye = mode === "eye";
+        const ref = mode === "ref";
+        const choices = visible(site);
+        $("warning").hidden = true;
+        document.title = site.name + " · " + view.name + " · 校园对照";
+        $("title").textContent = site.id + "　" + site.name;
+        $("visit").href = app + "?place=" + site.id + "&view=first";
+        $("sceneInfo").hidden = $("route").hidden = !scene;
+        if (scene) {
+          $("sceneInfo").textContent =
+            scene.id +
+            "　" +
+            scene.action +
+            "　·　模型 " +
+            percent(scene.value) +
+            (scene.pass ? "，通过" : "，有机位未过");
+          $("route").href =
+            app + "?route=" + scene.route + "&view=first" + (scene.reverse ? "&reverse=1" : "");
+        }
+        for (const id of ["ref", "before", "eye"])
+          $(id).setAttribute("aria-pressed", String(id === mode));
+        $("eye").disabled = !choices.some((v) => v.eye);
+        $("eye").title = $("eye").disabled ? "此范围内没有人眼机位" : "切换至本地点的人眼视角";
+        for (const id of ["left", "l", "handle", "split"]) $(id).hidden = eye;
+        $("l").textContent = ref ? "固定基准" : "修改前";
+        $("r").textContent = eye ? "游戏 · 白天" : "现版";
+        if (!eye) {
+          $("left").src = url(ref ? view.ref : view.before.img);
+          $("left").alt = site.name + " · " + view.name + " · " + $("l").textContent;
+        }
+        $("right").src = url(eye ? view.eye : view.current.img);
+        $("right").alt = site.name + " · " + view.name + " · " + $("r").textContent;
+        $("big").href = $("right").src;
+        $("big").textContent = eye ? "人眼大图 ↗" : "现版大图 ↗";
+        $("tip").textContent = eye
+          ? "人眼画面只供观察，未计入投影分数。"
+          : "拖动分界线，或用左右键微调。";
+        $("metric").textContent = "机位 " + view.id + "　" + view.name;
+        const table = document.querySelector("table");
+        table.replaceChildren();
+        for (const [k, title] of [
+          ["", "对照指标"],
+          ["IoU", "轮廓"],
+          ["RGB", "基色"],
+          ["SSIM", "局部结构"],
+          ["value", "均值"],
+          ["pass", "机位判定"],
+        ]) {
+          const row = table.insertRow();
+          row.insertCell().textContent = title;
+          for (const [r, name] of [
+            [view.before, "修改前"],
+            [view.current, "现版"],
+          ]) {
+            if (!r) continue;
+            const cell = row.insertCell();
+            if (!k) cell.textContent = name;
+            else if (k === "pass") cell.textContent = r.pass ? "通过" : "未过";
+            else cell.textContent = percent(r[k]);
+            if (k === "pass" ? !r.pass : k && r[k] < threshold) cell.className = "fail";
+          }
+        }
+        $("threshold").textContent =
+          "三项分别达到 " +
+          threshold * 100 +
+          "% 才能通过。" +
+          (missed ? "橙点标示修改前未过的机位。" : "");
+        $("note").textContent = eye
+          ? "上表仍是同一机位的模型分数。实玩保留材质、文字和环境光。"
+          : "每项分数均与固定基准比较。背景不参与计分。";
+        $("views").replaceChildren();
+        for (const v of choices) {
+          const btn = document.createElement("button");
+          btn.textContent = v.name;
+          btn.setAttribute("aria-pressed", String(view === v));
+          if (v.before && !v.before.pass) btn.className = "was";
+          btn.onclick = () => {
+            view = v;
+            if (eye && !v.eye) mode = "ref";
+            render();
+          };
+          $("views").append(btn);
+        }
+        const key = "#" + view.id + "-" + mode;
+        if (location.hash !== key) location.replace(key);
+      }
+      function select(id, frame) {
+        site = pool.find((p) => p.id === id) || pool[0];
+        $("place").value = site.id;
+        const choices = visible(site);
+        view =
+          choices.find((v) => v.id === frame) ||
+          (mode === "eye" && choices.find((v) => v.eye)) ||
+          choices[0];
+        if (mode === "eye" && !view.eye) mode = "ref";
+        render();
+      }
+      function filter(id, frame) {
+        scene = scenes.find((s) => s.id === $("scene").value);
+        pool = scene
+          ? [...new Set(scene.places)].map((id) => sites.find((p) => p.id === id))
+          : sites.filter((p) => visible(p).length);
+        $("place").replaceChildren(...pool.map((p) => new Option(metric(p.id, p.name), p.id)));
+        select(id, frame);
+      }
+      for (const id of ["before", "ref", "eye"])
+        $(id).onclick = () => {
+          mode = id;
+          if (id === "eye" && !view.eye) view = visible(site).find((v) => v.eye);
+          render();
+        };
+      $("scene").onchange = () => filter();
+      $("place").onchange = () => select($("place").value);
+      function change(n) {
+        select(pool[(pool.indexOf(site) + n + pool.length) % pool.length].id);
+      }
+      $("prev").onclick = () => change(-1);
+      $("next").onclick = () => change(1);
+      const [, start, show] = /^#(\d{3}-\d{2})(?:-(ref|eye|before))?$/.exec(location.hash) || [];
+      if (show && (hasBefore || show !== "before")) mode = show;
+      filter(start?.slice(0, 3) || "007", start);
+    </script>
+  </body>
+</html>

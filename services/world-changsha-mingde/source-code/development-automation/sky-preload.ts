@@ -43,6 +43,7 @@ export function skyPreload(bundle: OutputBundle, assets: Asset[]) {
     game: [...game].filter((name) => !entry.has(name)),
     scene: assetsFor(game, ["scene"], ["architecture"]),
     person: assetsFor(scene, ["load-actor"]),
+    changfeng: assetsFor(scene, ["load-changfeng"], ["changfeng"]),
     egret: modelFiles("egret-lite"),
     lanyu: modelFiles("lanyu-lite"),
     hall: assetsFor(scene, ["hall-directory"]),
@@ -67,6 +68,7 @@ export function skyPreload(bundle: OutputBundle, assets: Asset[]) {
     if (item.moduleIds.some((id) => /\/(GLTFLoader|AnimationMixer|SkinnedMesh)\.js$/.test(id))) {
       if (
         !walking.person.includes(item.fileName) ||
+        !walking.changfeng.includes(item.fileName) ||
         Object.values(plan).flat().includes(item.fileName)
       )
         throw Error("Character code on a static route: " + item.fileName);
@@ -114,8 +116,11 @@ export function skyPreload(bundle: OutputBundle, assets: Asset[]) {
         if (view !== "first" && view !== "bird") {
           let saved;
           try { saved = JSON.parse(localStorage.getItem("world-changsha-mingde.traveler.v1")); } catch {}
-          if (view === "third" || saved?.view !== "first")
-            files.push(...walk.person, ...(saved?.suit === "lanyu" ? walk.lanyu : walk.egret));
+          if (view === "third" || saved?.view !== "first") {
+            if (saved?.suit === "egret" || saved?.suit === "lanyu")
+              files.push(...walk.person, ...walk[saved.suit]);
+            else files.push(...walk.changfeng);
+          }
         }
       }
       load(files);

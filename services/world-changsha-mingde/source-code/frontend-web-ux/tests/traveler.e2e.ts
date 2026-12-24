@@ -25,7 +25,7 @@ test("the arrival, a walker, the two cameras, pointer lock, a jump and a change 
   page.on("pageerror", (e) => errors.push(e.message));
   await enter(page, "/");
   await expect(world(page)).toHaveAttribute("data-camera", "third");
-  await expect(world(page)).toHaveAttribute("data-actor", "egret");
+  await expect(world(page)).toHaveAttribute("data-actor", "changfeng");
   await expect.poll(async () => Number(await read(page, "walkers"))).toBeGreaterThan(0);
   const position = await read(page, "position"),
     heading = await read(page, "heading");
@@ -58,7 +58,7 @@ test("the arrival, a walker, the two cameras, pointer lock, a jump and a change 
   expect(errors).toEqual([]);
 });
 
-test("first person defers both suits, pedals and drives, and returns from a flight at the same point", async ({
+test("first person defers all characters, pedals and drives, and returns from a flight at the same point", async ({
   page,
 }) => {
   test.setTimeout(50000);
@@ -71,7 +71,7 @@ test("first person defers both suits, pedals and drives, and returns from a flig
   });
   await enter(page, "/?view=first&prefetch=0");
   await expect(world(page)).toHaveAttribute("data-camera", "first");
-  const suits = () => urls.filter((n) => /\/(egret|lanyu)[.-]/.test(n));
+  const suits = () => urls.filter((n) => /\/(egret|lanyu|changfeng)[.-]/.test(n));
   expect(suits()).toEqual([]);
   for (const [key, mode] of [
     ["b", "bike"],
@@ -98,9 +98,9 @@ test("first person defers both suits, pedals and drives, and returns from a flig
   await page.keyboard.press("f");
   await expect(world(page)).toHaveAttribute("data-position", where!);
   await page.keyboard.press("v");
-  await expect(world(page)).toHaveAttribute("data-actor", "egret", { timeout: 10000 });
-  expect(suits().some((n) => n.includes("egret"))).toBe(true);
-  expect(suits().some((n) => n.includes("lanyu"))).toBe(false);
+  await expect(world(page)).toHaveAttribute("data-actor", "changfeng", { timeout: 10000 });
+  expect(suits().some((n) => n.includes("changfeng"))).toBe(true);
+  expect(suits().some((n) => /egret|lanyu/.test(n))).toBe(false);
 });
 
 test("the chase camera retracts at a wall and reopens without changing the saved preference", async ({

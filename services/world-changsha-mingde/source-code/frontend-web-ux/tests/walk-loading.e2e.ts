@@ -12,6 +12,13 @@ const prefer = (page: Page, saveData = false) =>
     });
     Object.defineProperty(navigator, "connection", { value: network });
   }, saveData);
+const priorEgret = (page: Page) =>
+  page.addInitScript(() =>
+    localStorage.setItem(
+      "world-changsha-mingde.traveler.v1",
+      JSON.stringify({ view: "third", suit: "egret" }),
+    ),
+  );
 const ready = async (page: Page) => {
   await expect(page.locator("#boot")).toHaveCount(0, { timeout: 15000 });
   await expect(world(page)).toHaveAttribute("data-mode", "walk");
@@ -39,7 +46,9 @@ test("a direct hall link chooses the saved suit and requests its two parts befor
     await expect.poll(() => urls.filter((u) => lite.test(u)).length).toBe(2);
     for (const stem of ["architecture", "scene", "hall-directory", "load-actor", "sculta-solids"])
       expect(urls.some((u) => u.startsWith("/assets/" + stem + "-"))).toBe(true);
-    expect(urls.some((u) => u.includes("/egret-") || detail.test(u))).toBe(false);
+    expect(urls.some((u) => /\/(egret|changfeng|load-changfeng)-/.test(u) || detail.test(u))).toBe(
+      false,
+    );
     await expect(page.locator("#boot")).toBeVisible();
   } finally {
     waiting.resolve();
@@ -58,13 +67,14 @@ test("a direct hall link chooses the saved suit and requests its two parts befor
   });
   await expect(world(page)).toHaveAttribute("data-detail", "full", { timeout: 15000 });
   expect(urls.filter((u) => detail.test(u))).toHaveLength(11);
-  expect(urls.some((u) => u.includes("/egret-"))).toBe(false);
+  expect(urls.some((u) => /\/(egret|changfeng|load-changfeng)-/.test(u))).toBe(false);
 });
 
 test("while the high detail suit is held back the player runs and mounts a bicycle without a camera cut", async ({
   page,
 }) => {
   await prefer(page);
+  await priorEgret(page);
   const waiting = Promise.withResolvers<void>();
   const parts: string[] = [];
   const errors: string[] = [];
@@ -124,7 +134,7 @@ test("while the high detail suit is held back the player runs and mounts a bicyc
   }
 });
 
-test("saved first person skips both rigs, rejects a failed refinement and retries it without losing position", async ({
+test("saved first person skips all rigs, rejects a failed refinement and retries it without losing position", async ({
   page,
 }) => {
   await prefer(page);
@@ -145,9 +155,12 @@ test("saved first person skips both rigs, rejects a failed refinement and retrie
   const w = world(page);
   const position = await w.getAttribute("data-position");
   await expect(w).toHaveAttribute("data-camera", "first");
-  expect(urls.filter((u) => lite.test(u) || detail.test(u) || u.includes("/load-actor-"))).toEqual(
-    [],
-  );
+  expect(
+    urls.filter(
+      (u) =>
+        lite.test(u) || detail.test(u) || /\/(load-actor|load-changfeng|changfeng|player)-/.test(u),
+    ),
+  ).toEqual([]);
   expect(urls.some((url) => url.startsWith("/assets/sculta-solids-"))).toBe(true);
   await page.keyboard.press("v");
   await expect.poll(() => attempts).toBe(1);
@@ -168,6 +181,7 @@ test("a warm third-person arrival reuses each lightweight and detailed part from
   page,
 }) => {
   await prefer(page);
+  await priorEgret(page);
   for (const cold of [true, false]) {
     await page.goto("/?prefetch=0");
     await ready(page);
@@ -188,6 +202,7 @@ test("a scene request takes priority over the current suit and returning reuses 
   page,
 }) => {
   await prefer(page);
+  await priorEgret(page);
   await page.addInitScript(() => {
     const events: string[] = [];
     Object.assign(window, { detailEvents: events });
@@ -242,12 +257,12 @@ test("switching suits preserves the previous third person character until the se
   try {
     await page.goto("/?prefetch=0");
     await ready(page);
-    await expect(w).toHaveAttribute("data-actor", "egret");
+    await expect(w).toHaveAttribute("data-actor", "changfeng");
     await page.keyboard.press("x");
     await expect.poll(() => started).toBe(true);
     await expect(w).toHaveAttribute("data-suit", "lanyu");
     await expect(w).toHaveAttribute("data-camera", "third");
-    await expect(w).toHaveAttribute("data-actor", "egret");
+    await expect(w).toHaveAttribute("data-actor", "changfeng");
   } finally {
     blocker.resolve();
   }

@@ -20,13 +20,16 @@ function footprint(l: Landmark): Footprint {
   if (l.place.id === "south") return rect(southGate, 14, 3.6);
   if (l.place.id === "garden") return rect([37, -54, 0], 49, 22);
   if (l.place.id === "walk") return rect([69, -114, 0], 5, 41);
-  return l.outline!;
+  const [x, , z] = l.place.pin;
+  if (l.hit) return rect([x, z, l.hit[3] ?? 0], l.hit[0], l.hit[1]);
+  // Room locations are points inside their parent shells, not another roof.
+  return l.outline ?? rect([x, z, 0], 3.25, 3.25);
 }
 const point = ([x, z]: Point, h: number) => new T.Vector3(x, h, z);
-function volume(l: Landmark, p: Footprint, h: number) {
+function volume(l: Landmark, p: Footprint, h: number, angle = 0) {
   const top = p.map((v) => point(v, h)),
     bottom = p.map((v) => point(v, 0));
-  return { l, p, h, top, bottom };
+  return { l, p, h, top, bottom, angle };
 }
 // Ray-test the footprint roofs and side walls, including the indentations
 // between the classroom wings. Never enumerate thousands of window instances.
@@ -34,9 +37,21 @@ const solids = catalog.map((l) =>
   volume(
     l,
     footprint(l),
-    l.height ?? (l.category === "校门" ? l.place.pin[1] : l.place.id === "walk" ? 5 : 0.25),
+    l.hit?.[2] ??
+      l.height ??
+      (l.category === "校门" ? l.place.pin[1] : l.place.id === "walk" ? 5 : 0.25),
   ),
 );
+// Both gate guardians share a directory entry. Picking the opposite plinth
+// opens its own camera and preserves that side when entering the walk.
+for (const l of catalog) {
+  if (!l.alternate || !l.hit) continue;
+  const {
+    pin: [x, , z],
+    yaw,
+  } = l.alternate;
+  solids.push(volume(l, rect([x, z, yaw], l.hit[0], l.hit[1]), l.hit[2], 2));
+}
 const tower = catalog.find((l) => l.place.id === "clock")!;
 solids.push(volume(tower, rect([76, -34, 0], 18, 23), 26.5));
 
@@ -49,16 +64,23 @@ export function picker(canvas: HTMLCanvasElement, camera: T.OrthographicCamera) 
     ray.setFromCamera(pixel, camera);
     return ray.ray;
   }
+  // The new outlines at grade indicate the extent of a plaza, yard or
+  // pitch. Their pins can focus the place, but a tap on clear paving
+  // still belongs to the free landing tool. Keep the old area picks.
+  const selectable = solids.filter(({ l }) =>
+    l.hit ? l.hit[2] > 0.3 : l.outline || l.place.id === "garden" || l.place.id === "walk",
+  );
   function at(x: number, y: number) {
     const r = cast(x, y);
-    let best: Landmark | undefined,
+    let best: (typeof solids)[number] | undefined,
       nearest = Infinity;
-    for (const { l, p, h, top, bottom } of solids) {
+    for (const hit of selectable) {
+      const { p, h, top, bottom } = hit;
       const t = (h - r.origin.y) / r.direction.y;
       if (t >= nearest || t < 0) continue;
       r.at(t, v);
       if (inside(v.x, v.z, p)) {
-        best = l;
+        best = hit;
         nearest = t;
         continue;
       }
@@ -72,11 +94,11 @@ export function picker(canvas: HTMLCanvasElement, camera: T.OrthographicCamera) 
         const dist = v.distanceTo(r.origin);
         if (dist < nearest) {
           nearest = dist;
-          best = l;
+          best = hit;
         }
       }
     }
-    return best;
+    return best && { landmark: best.l, angle: best.angle };
   }
   // Selection is a lightweight line over the documented outline, never a
   // mutation to a shared material or a tint applied to the whole campus.

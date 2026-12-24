@@ -1,5 +1,6 @@
 // Workstation only. The clean checkout verifies the original models and textures
 // against dist/parts.json. Only the runtime files may enter the archive.
+import { unpackGeometry } from "../../services-libraries/xmu-traveler/src/geometry-transfer";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { realpathSync } from "node:fs";
@@ -36,6 +37,7 @@ const originals = [
   "mingde.glb",
   "sports.glb",
   "lakeside.glb",
+  "changfeng.glb",
   "egret.glb",
   "lanyu.glb",
   "egret-lite.glb",
@@ -76,6 +78,7 @@ function clientFiles(service: string, contents: Contents) {
         (doc) =>
           doc.includes("three.js authors") &&
           doc.includes("Vite contributors") &&
+          doc.includes("Arjun Barrett") &&
           !/%ORIGIN%|\/src\/|inspect\.html/.test(doc),
       ) &&
       files.get("sitemap.xml")!.includes(origin + "sky-view</loc>") &&
@@ -152,13 +155,27 @@ function clientFiles(service: string, contents: Contents) {
     "Wrong campus sources",
   );
   for (const entry of manifest) {
-    const recovered = Buffer.concat(
+    const payload = Buffer.concat(
       entry.files.map((file) => {
         assert(parts.delete(file), "Missing or duplicate part: " + file);
         return files.get(file)!;
       }),
     );
     const raw = read(service, "source-code/frontend-web-ux/src/assets/" + entry.source);
+    // The service also checks the browser decoder. Here recover the original
+    // export independently with Bun's native implementation on the workstation.
+    let recovered = payload;
+    if (entry.source === "changfeng.glb") {
+      assert(
+        payload.length >= 9 &&
+          payload.readUInt32LE(0) === 0xfd2fb528 &&
+          payload[4] === 0xa0 &&
+          payload.readUInt32LE(5) === raw.length,
+        "Invalid Changfeng frame",
+      );
+      const geometry = new Uint8Array(Bun.zstdDecompressSync(payload));
+      recovered = Buffer.from(unpackGeometry(geometry.buffer));
+    }
     assert(
       recovered.length === entry.length &&
         digest(recovered) === entry.sha256 &&
@@ -170,8 +187,8 @@ function clientFiles(service: string, contents: Contents) {
 }
 
 export function mingdeContents(directory: string, commitId: string, epoch: number) {
-  // Production can be promoted without publishing the workstation revision.
-  // A version with no public source link still identifies the exact Git tree.
+  // Mingde omits the public source link. The release controller still checks
+  // the full commit against GitHub main before promotion.
   const metadata = JSON.parse(releaseVersion(commitId, epoch).toString());
   const version = Buffer.from(JSON.stringify({ ...metadata, githubLink: "" }) + "\n");
   const root = realpathSync(directory);

@@ -69,24 +69,36 @@ function entrance(f: Facade, room: DiningRoom) {
   f("block", trim, 0, 3.12, 1.22, width, 0.35, 2.64);
   f("block", 0x754537, 0, 3.45, 1.22, width - 0.19, 0.32, 2.53);
   f("coping", trim, 0, 3.75, 1.22, width, 0.12, 2.64);
-  f("block", 0xc49454, 0, 3.04, 2.57, 3.83, 0.98, 0.16);
+  // At the student entrance the return of the covered walk overlaps
+  // this porch. Suspend the name in its first clear bay, below the
+  // soffit and between the posts at x = 38.64 and x = 43.67.
+  const u = student ? -1.155 : 0;
+  const v = student ? 2.98 : 2.57;
+  const y = student ? 2.76 : 3.04;
+  const height = student ? 0.77 : 0.98;
+  f("block", 0xc49454, u, y, v, 3.83, height, 0.16);
+  if (student)
+    for (const side of [-1, 1])
+      f("block", bronze, u + 1.45 * side, y + 0.46, 2.68, 0.075, 0.14, 0.56);
   if (typeof document !== "undefined")
     f(
       "block",
       0xffffff,
-      0,
-      3.095,
-      2.666,
+      u,
+      y + 0.055,
+      v + 0.096,
       3.71,
-      0.87,
+      height - 0.11,
       0.04,
-      inscription(room.title, student ? "#733529" : "#2d524c", "#ffe2a2", 248),
+      inscription(room.title, student ? "#733529" : "#2d524c", "#ffe2a2", student ? 215 : 248),
     );
 }
 
 export function diningShell(b: Builder) {
   // Join the staff landing to the south path, keeping the existing tree line.
+  const pathEnd = b.beginFeature("approach");
   b.path(0xe2d9c5, [16.7, 119], [5.12, 122.6], 2.85, 0.095, 0.12, "paving");
+  pathEnd();
   b.box(0xe3dcce, 40, 0, 110, 34, floor, 44, 0, "stone");
   b.box(0xfff9e7, 40, top, 110, 34, 0.3, 44);
   for (const [x, z, w, d] of diningBack) b.box(brick, x, 0, z, w, top, d, 0, "brick");

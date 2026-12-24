@@ -21,8 +21,17 @@ export function directory(
       area.value,
       category.value,
     );
-    results.textContent =
-      list.length + " 处" + (onlyGates ? "校门" : "地点") + " · 可选择地点查看详情";
+    const group = !outside && list.some((l) => l.place.id === "dorm");
+    const details = list.filter((l) => l.detail).length;
+    const remaining = list.length - Number(group) - details;
+    results.textContent = [
+      remaining || !list.length ? remaining + " 处" + (onlyGates ? "校门" : "地点") : "",
+      group ? "1 组宿舍楼" : "",
+      details ? details + " 处近景" : "",
+      !group && !details ? "可选择地点查看详情" : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
     const reset = document.createElement("button");
     reset.textContent = "清空筛选";
     reset.hidden = !field.value && !area.value && !category.value;
@@ -42,7 +51,8 @@ export function directory(
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.id = l.place.id;
-      button.innerHTML = `<div><b>${l.place.name}</b><small>${l.area} · ${outside && l.category === "道路" ? "选择街道落地点" : onlyGates ? l.category : l.keywords.split(" ")[0]}${l.place.sheet ? " · 有三视图" : ""}</small></div><span>${onlyGates ? l.keywords.split(" ")[0] : l.category}</span>${icon("arrow")}`;
+      const number = l.no ? String(l.no).padStart(3, "0") + " · " : "";
+      button.innerHTML = `<div><b>${l.place.name}</b><small>${number}${l.area} · ${outside && l.category === "道路" ? "选择街道落地点" : onlyGates ? l.category : l.keywords.split(" ")[0]}${l.place.sheet ? " · 有三视图" : ""}</small></div><span>${onlyGates ? l.keywords.split(" ")[0] : l.category}</span>${icon("arrow")}`;
       if (l === current()) button.setAttribute("aria-current", "true");
       button.onclick = () => {
         box.close();
@@ -77,7 +87,7 @@ export function directory(
       ? "搜索校门或别名"
       : outside
         ? "搜索道路、小区、楼号或超市"
-        : "搜索地点、别名或区域";
+        : "搜索地点、编号、别名或区域";
     clear();
     box.showModal();
     fitKeyboard();

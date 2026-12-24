@@ -117,7 +117,11 @@ const engine = loadSculta();
 export async function compile(key: Library) {
   const session = (await engine).createSession();
   try {
-    const result = session.eval(await Bun.file(source(key)).text(), { strict: true, unit: "m" });
+    const full = await Bun.file(source(key)).text();
+    // Keep the retired gate parts available to standalone Sculta assemblies.
+    // The playable east gate only instantiates the Baicheng facet and plinth.
+    const code = key === "architecture" ? full.replace(/^lion(?:Body|Mask) = .*\n/gm, "") : full;
+    const result = session.eval(code, { strict: true, unit: "m" });
     if (!result.ok || result.boolean_approximate) throw Error(result.text);
     const bytes = session.exportSceneBytes("glb").slice();
     const doc = await new NodeIO().readBinary(bytes);

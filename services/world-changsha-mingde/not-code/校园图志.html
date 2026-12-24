@@ -1,0 +1,1360 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>书香路校园图志 · 长沙市明德中学</title>
+    <style>
+      :root {
+        --ink: #123d39;
+        --green: #21554c;
+        --muted: #506763;
+        --brass: #935028;
+        --line: #d1dad1;
+        --paper: #f6f6ef;
+        --pale: #e3eee7;
+        --red: #ab492c;
+        --serif: "Songti SC", STSong, SimSun, serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body,
+      h1,
+      h2,
+      p,
+      figure {
+        margin: 0;
+      }
+      body {
+        color: var(--ink);
+        background: var(--paper);
+        font:
+          15px/1.68 "PingFang SC",
+          "Microsoft YaHei",
+          system-ui,
+          sans-serif;
+      }
+      button,
+      a,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      a {
+        text-underline-offset: 4px;
+      }
+      a:hover {
+        color: var(--red);
+      }
+      button,
+      select {
+        cursor: pointer;
+      }
+      button {
+        background: transparent;
+        border: 0;
+        padding: 0;
+      }
+      button:focus-visible,
+      a:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 3px solid #d37b2a;
+        outline-offset: 2px;
+      }
+      h1,
+      h2 {
+        font-family: var(--serif);
+        font-weight: 700;
+        line-height: 1.28;
+      }
+      header {
+        color: #f7f1de;
+        background: #123d39;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px clamp(20px, 3.5vw, 70px);
+        gap: 16px;
+        border-bottom: 4px solid #c69057;
+      }
+      header h1 {
+        letter-spacing: 0.12em;
+        font-size: clamp(22px, 2.1vw, 34px);
+      }
+      header .school {
+        font-size: 12px;
+        letter-spacing: 0.18em;
+        color: #c6dcce;
+      }
+      header > div {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+      }
+      header .seal {
+        font-size: 19px;
+        font-family: var(--serif);
+        line-height: 1.05;
+        padding: 4px 5px;
+        background: #a34129;
+        outline: 1px solid #f3d8ae;
+        outline-offset: -3px;
+        border: 1px solid #c48152;
+      }
+      header a,
+      header button {
+        font-size: 13px;
+        color: #f8efda;
+        white-space: nowrap;
+        text-decoration: none;
+      }
+      header a:hover,
+      header button:hover {
+        color: white;
+        text-decoration: underline;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .wrap {
+        flex-wrap: wrap;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: clamp(248px, 21vw, 340px) minmax(0, 1fr);
+        max-width: 1720px;
+        margin: auto;
+      }
+      aside {
+        border-right: 1px solid var(--line);
+        padding: 23px 14px 12px 21px;
+        position: sticky;
+        top: 0;
+        height: calc(100vh - 94px);
+        height: calc(100dvh - 94px);
+        min-height: 440px;
+        display: flex;
+        flex-direction: column;
+      }
+      input,
+      select {
+        background: #fffdf7;
+        border: 1px solid #b1c4bc;
+        border-radius: 4px;
+        padding: 9px 10px;
+        min-width: 0;
+        width: 100%;
+        font-size: 14px;
+      }
+      #walk {
+        margin-top: 10px;
+      }
+      #art-note {
+        background: #f5eada;
+        border-left: 3px solid var(--red);
+        margin: 0 0 14px;
+        padding: 10px 14px;
+        font-size: 14px;
+      }
+      #art-note a {
+        margin-left: 1em;
+      }
+      #filters {
+        margin: 12px 0;
+        gap: 4px;
+      }
+      #filters button,
+      .tools button,
+      .tools a,
+      .route button,
+      .minor {
+        padding: 6px 11px;
+        font-size: 13px;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        white-space: nowrap;
+        text-decoration: none;
+      }
+      #filters button {
+        flex: 1;
+        padding: 6px 3px;
+      }
+      button[aria-pressed="true"],
+      #filters button[aria-pressed="true"] {
+        background: var(--ink);
+        color: white;
+        border-color: var(--ink);
+      }
+      button:hover:not([aria-pressed="true"]),
+      .tools a:hover {
+        background: var(--pale);
+        color: var(--ink);
+      }
+      #menu {
+        flex: 1;
+        overflow: auto;
+        overscroll-behavior: contain;
+        padding-right: 6px;
+        margin-top: 6px;
+      }
+      #menu a {
+        border-bottom: 1px solid #d9dfd7;
+        padding: 9px 7px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        line-height: 1.45;
+      }
+      #menu a[aria-current] {
+        background: #dcebe2;
+        color: #163e35;
+        font-weight: 650;
+        border-left: 3px solid #32735c;
+        padding-left: 4px;
+      }
+      #menu a span {
+        font:
+          12px ui-monospace,
+          monospace;
+        color: #697d77;
+      }
+      #menu a i {
+        font: 11px system-ui;
+        white-space: nowrap;
+        color: var(--brass);
+        margin-left: auto;
+      }
+      main {
+        min-width: 0;
+        padding: 22px clamp(18px, 3vw, 58px) 32px;
+      }
+      .head {
+        justify-content: space-between;
+        align-items: flex-end;
+        flex-wrap: wrap;
+        margin-bottom: 11px;
+      }
+      #title {
+        font-size: clamp(26px, 2.6vw, 40px);
+        letter-spacing: 0.06em;
+        margin-top: 3px;
+      }
+      .eyebrow {
+        font-size: 12px;
+        color: var(--brass);
+        font-weight: 700;
+        letter-spacing: 0.13em;
+      }
+      .intro {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px 20px;
+        margin-bottom: 13px;
+        flex-wrap: wrap;
+      }
+      #blurb {
+        flex: 1 0 min(100%, 300px);
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .launch {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        flex-wrap: wrap;
+      }
+      .launch a {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        color: var(--green);
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+        min-height: 38px;
+        padding-inline: 11px;
+        border-radius: 4px;
+        background: var(--pale);
+        white-space: nowrap;
+      }
+      .route .launch a {
+        padding-inline: 6px;
+      }
+      .launch a:hover {
+        text-decoration: underline;
+      }
+      .launch .enter {
+        color: white;
+        background: var(--green);
+      }
+      .tools {
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .paper {
+        border: 1px solid #bfcec4;
+        background-color: #e8ece7;
+        background-image:
+          linear-gradient(#7c989114 1px, transparent 1px),
+          linear-gradient(90deg, #7c989114 1px, transparent 1px);
+        background-size: 25px 25px;
+        position: relative;
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .paper img {
+        display: block;
+        object-fit: contain;
+        width: 100%;
+        height: 100%;
+      }
+      #board {
+        min-height: 220px;
+      }
+      #board .hero {
+        display: block;
+        height: clamp(260px, 48vh, 680px);
+        width: 100%;
+        cursor: zoom-in;
+      }
+      #board .hero:hover {
+        background: #fff2;
+      }
+      #board.grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1px;
+        background: var(--line);
+      }
+      #board.grid button {
+        background: #eef1e9;
+        position: relative;
+        min-width: 0;
+      }
+      #board.grid img {
+        aspect-ratio: 16/9;
+      }
+      #board.grid button:first-child {
+        grid-column: 1/-1;
+      }
+      #board.grid button:first-child img {
+        max-height: 36vh;
+      }
+      #board.grid span {
+        position: absolute;
+        left: 10px;
+        top: 8px;
+        font-size: 12px;
+        background: #faf8f2d9;
+        padding: 2px 6px;
+      }
+      .caption {
+        display: flex;
+        justify-content: space-between;
+        padding: 7px 0;
+        font-size: 13px;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      #thumbs {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(95px, 100%), 1fr));
+        gap: 7px;
+        margin: 4px 0 18px;
+      }
+      #thumbs button {
+        border: 1px solid var(--line);
+        padding: 3px;
+        border-radius: 4px;
+        font-size: 12px;
+        overflow: hidden;
+      }
+      #thumbs button[aria-pressed="true"] {
+        background: var(--green);
+      }
+      #thumbs img {
+        width: 100%;
+        display: block;
+        aspect-ratio: 16/9;
+        object-fit: contain;
+        background: #e6ebe4;
+        border-radius: 2px;
+      }
+      #thumbs span {
+        display: block;
+        margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #notes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 22px;
+        padding-top: 15px;
+        border-top: 1px solid var(--line);
+      }
+      #notes p,
+      .route p {
+        font-size: 14px;
+      }
+      .small,
+      small,
+      footer {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      #notes h2,
+      .route h2 {
+        font-size: 19px;
+        letter-spacing: 0.08em;
+        margin-bottom: 6px;
+      }
+      #notes .gap {
+        color: var(--brass);
+      }
+      #route {
+        margin-top: 18px;
+      }
+      .route {
+        margin-top: 10px;
+        padding: 14px 17px;
+        border-left: 3px solid #b8824d;
+        background: #e6eee7;
+      }
+      .route h2 {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .route .stops {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 9px;
+      }
+      .stops a {
+        font-size: 13px;
+      }
+      #records {
+        margin: 15px 0;
+        display: flex;
+        gap: 15px;
+        flex-wrap: wrap;
+        font-size: 13px;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        padding-top: 12px;
+      }
+      dialog {
+        padding: 22px;
+        max-width: min(96vw, 880px);
+        border: 1px solid var(--line);
+        background: var(--paper);
+        color: var(--ink);
+        max-height: 90dvh;
+        border-radius: 6px;
+      }
+      dialog::backdrop {
+        background: #0d251fbb;
+      }
+      dialog article {
+        border-top: 1px solid var(--line);
+        padding: 11px 3px;
+        font-size: 14px;
+      }
+      dialog h2 {
+        font-size: 23px;
+      }
+      dialog .head {
+        position: sticky;
+        top: -22px;
+        padding: 12px 0;
+        background: var(--paper);
+      }
+      #zoom {
+        width: 96vw;
+        max-width: 96vw;
+        max-height: 96dvh;
+        padding: 12px;
+      }
+      #zoom figure {
+        overflow: auto;
+        background: #e8ece5;
+      }
+      #zoom img {
+        display: block;
+        width: 100%;
+        height: min(73vh, 1080px);
+        object-fit: contain;
+        cursor: zoom-in;
+      }
+      #zoom img.actual {
+        width: auto;
+        height: auto;
+        max-width: none;
+        cursor: zoom-out;
+      }
+      #zoom figure {
+        max-height: 74vh;
+      }
+      #zoom .row {
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      #zoom .row > .tools {
+        justify-content: flex-end;
+      }
+      #zoom .row b {
+        padding-right: 8px;
+      }
+      .mobile {
+        display: none;
+      }
+      @media (max-width: 940px) {
+        #notes {
+          grid-template-columns: 1fr;
+          gap: 14px;
+        }
+        header > div {
+          gap: 11px;
+        }
+        #board .hero {
+          height: 36vh;
+        }
+        #thumbs {
+          grid-template-columns: repeat(5, 1fr);
+        }
+        #thumbs button {
+          min-width: 0;
+        }
+        .tools {
+          gap: 5px;
+        }
+        header a,
+        header button {
+          font-size: 12px;
+        }
+      }
+      @media (max-width: 760px) {
+        .layout {
+          display: block;
+        }
+        header {
+          padding: 11px 14px;
+          gap: 8px;
+        }
+        header .school {
+          font-size: 10px;
+        }
+        header .seal,
+        header a {
+          display: none;
+        }
+        header h1 {
+          font-size: 21px;
+        }
+        aside {
+          border: 0;
+          border-bottom: 1px solid var(--line);
+          display: none;
+          height: auto;
+          min-height: 0;
+          position: static;
+          padding: 8px 15px 18px;
+        }
+        aside.expanded {
+          display: flex;
+        }
+        .mobile {
+          display: flex;
+          justify-content: space-between;
+          padding: 11px 15px;
+          border-bottom: 1px solid var(--line);
+        }
+        #menu {
+          flex: auto;
+          max-height: 38dvh;
+        }
+        main {
+          padding: 13px 14px 25px;
+        }
+        input,
+        select {
+          font-size: 16px;
+        }
+        #board .hero {
+          height: auto;
+          aspect-ratio: 16/9;
+        }
+        #board {
+          min-height: 0;
+        }
+        .head {
+          gap: 10px;
+        }
+        .tools button,
+        .tools a,
+        .minor {
+          padding: 7px 9px;
+        }
+        #thumbs {
+          gap: 4px;
+        }
+        #thumbs span {
+          font-size: 11px;
+        }
+        .caption {
+          font-size: 12px;
+        }
+        #board.grid span {
+          top: 2px;
+          left: 2px;
+          font-size: 10px;
+        }
+        #blurb {
+          font-size: 13px;
+        }
+        .route {
+          padding: 11px 12px;
+        }
+        .row.tools {
+          flex-wrap: wrap;
+        }
+        .launch a,
+        .route .launch button {
+          min-height: 44px;
+        }
+        .route .launch {
+          width: 100%;
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto auto;
+          gap: 4px;
+        }
+        .route .launch button {
+          padding-inline: 4px;
+          white-space: normal;
+        }
+        .intro .launch {
+          width: 100%;
+        }
+        .intro .launch a {
+          flex: 1;
+          padding-inline: 5px;
+        }
+        #notes h2 {
+          font-size: 17px;
+        }
+      }
+      @media print {
+        aside,
+        header > div + div,
+        .tools,
+        .launch,
+        #thumbs,
+        footer,
+        .mobile,
+        #records,
+        #route {
+          display: none;
+        }
+        .layout {
+          display: block;
+        }
+        #board.grid button:first-child img {
+          max-height: 18vh;
+        }
+        #board.grid img {
+          max-height: 16vh;
+        }
+        #notes {
+          grid-template-columns: 1fr 1fr;
+        }
+        .paper {
+          break-inside: avoid;
+        }
+        header {
+          color: #14382e;
+          padding: 0 0 8px;
+        }
+        header .seal {
+          display: none;
+        }
+        #notes p {
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <span class="seal" aria-hidden="true">明<br />德</span>
+        <div>
+          <div class="school">长沙市明德中学</div>
+          <h1>书香路校园图志</h1>
+        </div>
+      </div>
+      <div>
+        <button id="missing">待核线索</button><a href="../test/dataset/渲染约定.json">读图说明</a
+        ><a href="场景验收.md">场景验收 ↗</a>
+      </div>
+    </header>
+    <div class="mobile row">
+      <button id="toggle" class="minor" aria-controls="index" aria-expanded="false">
+        地点索引 ▾
+      </button>
+      <div class="row">
+        <button class="minor" data-step="-1">上一处</button
+        ><button class="minor" data-step="1">下一处</button>
+      </div>
+    </div>
+    <div class="layout">
+      <aside id="index" aria-label="地点索引">
+        <input
+          type="search"
+          aria-label="搜索地点、编号或别名"
+          placeholder="地点、编号或别名"
+          id="field"
+        />
+        <select id="walk" aria-label="按路线浏览">
+          <option value="">全部路线</option>
+        </select>
+        <div id="filters" class="row">
+          <button data-filter="all" aria-pressed="true">全校</button
+          ><button data-filter="five" aria-pressed="false">五视图</button
+          ><button data-filter="eye" aria-pressed="false">人眼视角</button
+          ><button data-filter="design" aria-pressed="false">即梦</button>
+        </div>
+        <div class="row" style="justify-content: space-between">
+          <b class="small" id="count" role="status"></b
+          ><button class="small" id="clear">清空筛选</button>
+        </div>
+        <div id="menu"></div>
+      </aside>
+      <main>
+        <div class="row head">
+          <div>
+            <div class="eyebrow" id="kicker"></div>
+            <h2 id="title"></h2>
+          </div>
+          <div class="row tools">
+            <button id="design" hidden>即梦图稿</button><button id="five">五向总览</button
+            ><a id="camera">相机参数</a><a id="save" download>原始图 ↓</a>
+          </div>
+        </div>
+        <div class="intro">
+          <p id="blurb"></p>
+          <nav class="launch" id="destinations" aria-label="查看游戏中的地点"></nav>
+        </div>
+        <div id="art-note" hidden>
+          <b>即梦 5.5　·　D 级设计参考</b>
+          <p id="art-review"></p>
+          <a id="art-info">提示词与原图摘要</a>
+        </div>
+        <div id="board" class="paper"></div>
+        <div class="caption"><b id="viewname" aria-live="polite"></b><span id="type"></span></div>
+        <div id="thumb-caption" class="eyebrow" hidden>点击下方缩略图，切换至 C 级模型</div>
+        <div id="thumbs" aria-label="选择模型视角"></div>
+        <div id="notes">
+          <section>
+            <h2>怎么走</h2>
+            <p id="directions"></p>
+          </section>
+          <section>
+            <h2 class="gap">哪些细节还要核对</h2>
+            <p id="gap"></p>
+          </section>
+        </div>
+        <div id="records"></div>
+        <div id="route"></div>
+        <footer>
+          C 级模型视图均为 1,920 × 1,080。建筑左右以面向正面的观察者为准，模型俯视图的下方是正面。
+          即梦图稿为 D 级设计参考，方向和比例请看逐图说明。按 ← → 切换机位或图稿，点图放大。
+          建筑尺度、布局与现场的误差未知。<br />
+          模型地图 ©
+          <a href="https://www.openstreetmap.org/copyright" rel="noreferrer"
+            >OpenStreetMap 贡献者</a
+          >
+          · ODbL　<a href="resources/书香路公开资料.json">公开资料及使用范围</a>　<a
+            href="../test/dataset/索引.json"
+            >完整索引</a
+          >
+        </footer>
+      </main>
+    </div>
+    <dialog id="pending">
+      <div class="row head">
+        <h2>待核线索</h2>
+        <button class="minor" data-close>关闭</button>
+      </div>
+      <p class="small">
+        下列线索暂未计入正式地点。同名设施可能有过迁移或更名。<a
+          href="../test/dataset/候选地点.json"
+          >查证据和待补资料</a
+        >
+      </p>
+      <div id="leads"></div>
+    </dialog>
+    <dialog id="zoom">
+      <div class="row tools">
+        <b id="fullTitle"></b>
+        <div class="row tools">
+          <button data-change="-1">上张</button><button data-change="1">下张</button
+          ><button id="actual">原尺寸</button><button data-close>关闭</button>
+        </div>
+      </div>
+      <figure><img id="full" alt="" /></figure>
+    </dialog>
+    <!-- prettier-ignore -->
+    <script type="application/json" id="plates">
+      {
+      "version":"MD-CAD-3",
+      "sites":[
+        {"id":"001","name":"东门","alias":"正门 书香路校门 汉唐风格的学校大门","type":"校门","blurb":"朱褐方柱托两级灰瓦顶，四字校名下悬条形显示屏，两侧为红砖门房。","neighbor":"从书香路朝西看，牌匾后方正对乐诚堂钟楼。","gap":"门房外墙、柱位的测量值，门内侧归档照片；屏幕内容随时段变化。","views":[["正面",1],["背面",1],["左侧",1],["右侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0],["正门匾下",0]],"five":true,"design":{"file":"../data/survey/seedream/gate.png","n":3,"note":"早期三视图，未给出独立的左右两侧和屋顶。五个方向请看模型总览。"},"links":["R01","R17"]},
+        {"id":"002","name":"前坪广场","alias":"东广场 钟楼广场 门前广场","type":"广场","blurb":"东门与钟楼之间是四角花池围合的铺石广场。","neighbor":"由东门直行，右手图书馆，左手四箴堂。","gap":"石材分缝、植物品种与新近铺地图案；图纸无测距标尺。","views":[["正向",1],["反向",1],["左界",1],["右界",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0],["广场中轴",0]],"five":false,"links":["R01"]},
+        {"id":"003","name":"乐诚堂","alias":"乐城堂 钟楼 教学主楼 时钟大楼","type":"教学楼","blurb":"东侧钟楼连接三排教学翼，中部大拱两侧各一窄拱，屋顶下有方亭。","neighbor":"从广场书雕旁向西穿门，进入架空层后分南北两院。","gap":"西侧远景、真实钟盘尺寸和屋顶设备；“乐城堂”为游记异写。","views":[["正面",1],["背面",1],["左侧",1],["右侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":true,"design":{"file":"../data/survey/seedream/clock.png","n":3,"note":"早期三视图，未给出独立的左右两侧和屋顶。五个方向请看模型总览。"},"links":["R01"]},
+        {"id":"004","name":"黄兴图书馆","alias":"图书馆 黄兴馆","type":"图书馆","blurb":"广场北侧，入口有浅色台阶、雨篷和玻璃门，临湖东端降层。","neighbor":"在书雕处面朝钟楼，右转过广场；西门连接风雨长廊。","gap":"楼上书吧、报告厅和讲堂的准确开间及楼梯。","views":[["正面",1],["背面",1],["左侧",1],["右侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":true,"design":{"file":"../data/survey/seedream/library.png","n":3,"note":"早期三视图，未给出独立的左右两侧和屋顶。五个方向请看模型总览。"},"links":["R03","R20"]},
+        {"id":"005","name":"四箴堂","alias":"四箴楼 办公楼 行政楼","type":"办公楼","blurb":"与黄兴图书馆隔前坪广场相望，正门向北，底层有木刻展廊。","neighbor":"从东门面向校内，沿广场南边进入。","gap":"各办公室与一楼会议室的具体入口、楼上实际布局。","views":[["正面",1],["背面",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":true,"design":{"file":"补充资料/即梦五视图/005-四箴堂.png","n":5,"note":"长立面和中央雨篷可辨。山墙省略了多处窗扇和阳台，俯视图画出四坡屋面。核对侧门时请切换到模型。"},"links":["R12"]},
+        {"id":"006","name":"风雨长廊北段","alias":"北长廊 风雨长廊 文化长廊北段","type":"连廊","blurb":"红砖柱列和浅色步道向北延伸，连接成德楼、图书馆与钟楼。","neighbor":"从钟楼后往北，图书馆西门为右侧支廊，继续向北到院士墙。","gap":"文化长廊与风雨长廊称谓的关系、实地柱距和沿线文字。","views":[["起点侧",1],["终点侧",1],["左侧",1],["右侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":false,"links":["R03","R06","R20"]},
+        {"id":"007","name":"院士墙","alias":"院士摇篮 院士浮雕墙","type":"纪念墙","blurb":"沿风雨长廊通向太白桥的路北侧，石基上连续排列深色浮雕，端头有浅色竖题石。","neighbor":"图书馆西门出廊向北转东，沿直墙向楚辞亭慢走。","gap":"浮雕数量、题记全文、每块的具体人物与墙端精确位置；未将校友图牌墙混入。","views":[["正面",1],["背面",1],["左前侧",1],["右前侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0],["题石近景",0],["浮雕侧望",0]],"five":false,"links":["R03","R18","R20"]},
+        {"id":"008","name":"屈子湖","alias":"湖畔 荷池","type":"湖泊","blurb":"湖面位于东门以北，桥横跨两岸，西岸近亭，北岸靠成德楼。","neighbor":"从东门向北走到太白桥东端，向西望亭，北望成德楼。","gap":"岸线季节变化、真实水位、荷花分布和水底地形。","views":[["东岸",1],["西岸",1],["南岸",1],["北岸",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0],["桥东望水",0],["北岸望桥",0]],"five":false,"links":["R04","R05","R17"]},
+        {"id":"009","name":"太白桥","alias":"拱桥 石桥","type":"桥梁","blurb":"位于屈子湖上，中孔宽于两侧，桥面沿东西向缓缓隆起。","neighbor":"从湖东路向西，桥西端沿岸步道右转即至楚辞亭。","gap":"跨径、桥面纵断面、栏板雕花细节和桥台入土深度。","views":[["东端",1],["西端",1],["南侧",1],["北侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0],["西岸上桥",0]],"five":false,"links":["R04","R05","R20"]},
+        {"id":"010","name":"楚辞亭","alias":"湖心亭 亭子 湖畔亭","type":"景亭","blurb":"屈子湖西岸重檐亭。双层深色飞檐之间有楚辞亭匾，浅色柱上有红色联板。","neighbor":"从太白桥西端向北入亭，从东北侧开口到成德楼临湖坡道。","gap":"亭柱和开口位置为模型估算，楹联据现址照片可辨字与旧址文献补齐。石凳跨数和原色待现场复核。","views":[["正面",1],["背面",1],["左侧",1],["右侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0],["亭中看桥",0],["亭前望匾",0]],"five":true,"design":{"file":"补充资料/即梦五视图/010-楚辞亭.png","n":5,"note":"可见八角重檐、起翘瓦角和两侧石座。生成图的匾额落在下檐下方，字形也有误差。实拍显示匾额位于两重屋檐之间，游戏按实拍位置处理。"},"links":["R04","R05","R18","R20"]},
+        {"id":"011","name":"成德楼","alias":"成德樓 中加国际课程中心","type":"教学楼","blurb":"两翼围合湖边一角，临水山墙上有竖排绿色楼名，北翼较长。","neighbor":"在亭口向北上台阶，左转进南翼外廊，再从两翼之间到北翼。","gap":"考室表有六楼，尚不确定所在翼。五层模型只用作版本回归。","views":[["正面",1],["背面",1],["左侧",1],["右侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":true,"design":{"file":"补充资料/即梦五视图/011-成德楼.png","n":5,"note":"可看山墙与开敞连廊的关系。标作右侧的一格又画了两幅山墙，屋面长短关系也需复核。右侧立面请用模型右侧图。"},"links":["R04","R05","R18"]},
+        {"id":"012","name":"达材楼","alias":"科学馆 达材楼科学馆","type":"教学楼","blurb":"北排中部一字形楼体，地图标为达材楼，考点图相同位置称科学馆。","neighbor":"从国际部沿北侧教学路向东，走到乐诚堂北院对面。","gap":"真实用途是否已变更、各实验室及楼层位置。","views":[["正面",1],["背面",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":true,"design":{"file":"补充资料/即梦五视图/012-达材楼.png","n":5,"note":"正面中间的穿堂和外廊清晰。侧立面带斜角，开间和楼层与正面不能逐一对应。不能用来数窗或测量。"},"links":["R07","R17","R21"]},
+        {"id":"013","name":"国际部","alias":"西北楼 国际部旧称","type":"教学楼","blurb":"北排西端独立短楼，南邻室外篮球场。","neighbor":"沿教学区西路向北，过篮球场北阶后转西。","gap":"OSM 名称的现势性；与有中加国际课程中心铭牌的成德楼分列。","views":[["正面",1],["背面",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":true,"design":{"file":"补充资料/即梦五视图/013-国际部.png","n":5,"note":"正背面区分了外廊与排窗。两幅侧面都把外廊放在同侧，方向与窗列不能直接采用。"},"links":["R07","R08","R19","R21"]},
+        {"id":"014","name":"乐诚堂北院","alias":"教学北院 教学内院","type":"庭院","blurb":"北侧教学翼与中翼之间的长方形院落，有树列、花圃、石板中路。","neighbor":"从钟楼拱洞向西走，在架空廊下转北。","gap":"石凳位置、种植品种、路缘尺寸。","views":[["正向",1],["反向",1],["左界",1],["右界",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":false,"links":["R01","R02","R07"]},
+        {"id":"015","name":"乐诚堂南院","alias":"教学南院 南庭院","type":"庭院","blurb":"南侧教学翼与中翼之间的长方形院落，有树列、花圃、石板中路。","neighbor":"从钟楼拱洞向西走，在架空廊下转南。","gap":"石凳位置、种植品种、路缘尺寸。","views":[["正向",1],["反向",1],["左界",1],["右界",1],["俯视",1],["第一人称",0]],"five":false,"links":["R12","R19"]},
+        {"id":"016","name":"室外篮球场","alias":"篮球场 露天球场","type":"球场","blurb":"教学区西面和下沉跑道之间，两列球场沿南北展开。","neighbor":"从教学西路横穿至场边，南端面向体育馆。","gap":"场地翻新时间、悬浮地板的色样及各篮架实际间隔。","views":[["正向",1],["反向",1],["左界",1],["右界",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":false,"links":["R09"]},
+        {"id":"017","name":"田径运动场","alias":"田径场 运动场 操场 跑道","type":"田径场","blurb":"椭圆环道与足球场下沉布置，西侧为有顶看台，东侧以台阶联系篮球场。","neighbor":"从篮球场北阶或南侧双梯下到跑道。","gap":"下沉深度、实际跑道宽度和看台容量。","views":[["对面看台方向",1],["主看台方向",1],["南端",1],["北端",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":false,"links":["R08","R09"]},
+        {"id":"018","name":"足球场","alias":"绿茵场","type":"球场","blurb":"环道中央的长方形场地，两端球门、禁区与中圈相连。","neighbor":"沿跑道内缘走到中线，朝西面向主席台。","gap":"边线尺寸和草皮材质、赛时设施。","views":[["正向",1],["反向",1],["左界",1],["右界",1],["俯视",1],["第一人称",0]],"five":false,"links":["R08"]},
+        {"id":"019","name":"主席台","alias":"主看台 观众席","type":"看台","blurb":"田径场西侧的阶梯式看台，中央为蓝灰色挑篷和登台通道。","neighbor":"站在足球场中线向西，过西侧跑道到看台前。","gap":"看台背面、座位排数和遮篷支撑件。","views":[["正面",1],["背面",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":true,"design":{"file":"补充资料/即梦五视图/019-田径场主席台.png","n":5,"note":"可以比较中央悬挑顶棚、台阶和两侧坐席。两端的砖塔没有现场依据，棚宽和坐席排数仅作构思。"},"links":["R08"]},
+        {"id":"020","name":"田径场北阶","alias":"运动场北梯","type":"楼梯","blurb":"从篮球场北端向西下到跑道的两跑直梯。","neighbor":"在国际部南边，面朝看台走至北侧切口。","gap":"步数、平台宽度和上下标高。","views":[["正面",1],["背面",1],["左前侧",1],["右前侧",1],["俯视",1],["第一人称",0]],"five":false,"links":["R08"]},
+        {"id":"021","name":"田径场南双梯","alias":"场边南阶 运动场南梯","type":"楼梯","blurb":"梯口通向上部平台，左右两跑顺着田径场护栏展开。","neighbor":"从怀求体育馆大台阶前往西北，靠篮球场南沿下行。","gap":"立面窗洞、踏步尺寸与下方空间用途。","views":[["正面",1],["背面",1],["左前侧",1],["右前侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":false,"links":["R09","R22"]},
+        {"id":"022","name":"怀求体育馆","alias":"体育馆 球馆","type":"体育馆","blurb":"北入口在台阶上方，有红橙色外框、玻璃幕墙和五块馆名牌。","neighbor":"南门入校往北，绕到室外球场南面回望。","gap":"屋架尺寸、南向过道及看台后场的通行条件。","views":[["正面",1],["背面",1],["左侧",1],["右侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":true,"design":{"file":"../data/survey/seedream/gym.png","n":3,"note":"早期三视图，未给出独立的左右两侧和屋顶。五个方向请看模型总览。"},"links":["R09","R16","R22"]},
+        {"id":"023","name":"弼时艺术馆","alias":"艺术楼 艺术馆","type":"艺术馆","blurb":"错位的两厅和弧形玻璃门厅朝向东北，门前设宽石阶。","neighbor":"由南门向东北，绕至门前弧阶，先入西厅。","gap":"两厅后部功能、幕墙节距和展板版本。","views":[["正面",1],["背面",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":true,"design":{"file":"补充资料/即梦五视图/023-弼时艺术馆.png","n":5,"note":"俯视图给出转折的两翼和弧形门厅，正面却将两翼展开排直。游戏保留转角、玻璃条带和红色门楣，入口字牌以模型为准。"},"links":["R10"]},
+        {"id":"024","name":"南门","alias":"西南门 南校门","type":"校门","blurb":"斜向豹子岭路的红砖横梁与门墙。灰瓦雨篷、顶上四字校名、双向伸缩门与两端门控单独成组，默认展开通道。","neighbor":"从校园西南朝北进入体育馆、艺术馆之间。","gap":"门房细节、横梁尺寸与日常启闭状态。","views":[["正面",1],["背面",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0],["校内看门",0]],"five":true,"design":{"file":"补充资料/即梦五视图/024-南门.png","n":5,"note":"四字校名牌、门房和挑檐可辨。门扇在正面收起、背面展开，不能视作同一时刻。门洞宽度和屏幕字样不作实测依据。"},"links":["R10","R16"]},
+        {"id":"025","name":"膳食堂","alias":"食堂 餐厅 食堂大楼","type":"餐厅","blurb":"生活区西侧三层食堂，北面和西面有入口，顶面为浅坡屋面。","neighbor":"沿风雨长廊南段转弯到北门，西侧另有教工用餐区。","gap":"教工餐区、生日角的实际朝向位置与上层动线。","views":[["正面",1],["背面",1],["左侧",1],["右侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":true,"design":{"file":"补充资料/即梦五视图/025-膳食堂.png","n":5,"note":"能区分学生食堂的红底正门和教师食堂的绿底侧门。俯视图把小雨篷也画在正面，屋面设备无实拍依据，不能据此定位侧门。"},"links":["R06","R15"]},
+        {"id":"026","name":"学生宿舍北楼","alias":"宿舍北楼 学生公寓北栋","type":"宿舍","blurb":"三栋学生宿舍按南北排列，北楼由高架连接体联系相邻楼。","neighbor":"风雨长廊南段向东转入西门。","gap":"楼内真实分配与入口尺寸。仅模拟公共走道，不推断私密区域。","views":[["正面",1],["背面",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":true,"design":{"file":"补充资料/即梦五视图/026-学生宿舍北楼.png","n":5,"note":"入口山墙与外廊长立面有别。俯视图把正面短边放在左侧。侧面层数、屋面天窗数量与正背立面及模型难以对应，按模型核对门厅。"},"links":["R11"]},
+        {"id":"027","name":"学生宿舍中楼","alias":"宿舍中楼 学生公寓中栋","type":"宿舍","blurb":"三栋学生宿舍按南北排列，中楼由高架连接体联系相邻楼。","neighbor":"从北庭沿石板路到北向门厅。","gap":"楼内真实分配与入口尺寸。仅模拟公共走道，不推断私密区域。","views":[["正面",1],["背面",1],["左侧",1],["右侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":true,"links":["R11","R13"]},
+        {"id":"028","name":"学生宿舍南楼","alias":"宿舍南楼 学生公寓南栋","type":"宿舍","blurb":"三栋学生宿舍按南北排列，南楼进深较小，长边沿东西向。","neighbor":"从南庭沿斜向支路进入。","gap":"楼内真实分配与入口尺寸。仅模拟公共走道，不推断私密区域。","views":[["正面",1],["背面",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":true,"links":["R11","R14"]},
+        {"id":"029","name":"教师公寓","alias":"教工宿舍 教师住宅","type":"公寓","blurb":"校园南部独立公寓楼进深较小，长边沿东西向。","neighbor":"从南楼南侧支路过庭院小路到北向门厅。","gap":"楼内真实分配与入口尺寸。仅模拟公共走道，不推断私密区域。","views":[["正面",1],["背面",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":true,"links":["R11","R15","R24"]},
+        {"id":"030","name":"乐诚堂架空层","alias":"钟楼门洞 穿堂 架空连廊","type":"架空门廊","blurb":"钟楼下可步行穿过的大拱和两侧窄拱，在西侧与廊道交叉。","neighbor":"从广场绕开书雕，沿中央门洞直行。","gap":"拱脚尺寸、石饰和后廊构造。","views":[["正面",1],["背面",1],["左前侧",1],["右前侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":false,"links":["R01","R06"]},
+        {"id":"031","name":"乐诚堂中翼二层教室","alias":"模拟教室 课堂","type":"教室","blurb":"经中翼两跑梯可抵达的二层示例教室，布置讲台、成排课桌和黑板。","neighbor":"从北院进入中翼楼梯间，上至二层后由后门入座。","gap":"门窗对应真实开间、板书内容和桌数；不对应真实班级。","views":[["入口侧",1],["内侧",1],["左侧",1],["右侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":false,"links":["R02"]},
+        {"id":"032","name":"乐诚堂中翼折返梯","alias":"教学楼楼梯 半层平台","type":"楼梯","blurb":"从北院侧进入，平行的两跑在半层平台转向，连接中翼外廊。","neighbor":"从北院中路往南，经外廊对正梯口。","gap":"所有室内梯段是可玩性推定，缺连续实拍或详图。","views":[["正面",1],["背面",1],["左前侧",1],["右前侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":false,"links":["R02"]},
+        {"id":"033","name":"图书馆首层阅览区","alias":"阅览区 期刊 杂志架","type":"阅览室","blurb":"正门内的排架与中间长桌形成前后通道，西侧门接支廊。","neighbor":"沿广场北侧台阶穿过玻璃门，向左可达风雨长廊。","gap":"楼层导览为归纳，图书议题、家具和具体分区待补证。","views":[["入口侧",1],["内侧",1],["左侧",1],["右侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":false,"links":["R03"]},
+        {"id":"034","name":"四箴堂木刻展廊","alias":"木刻 校训展廊 坚苦真诚","type":"展廊","blurb":"一层门厅沿墙布置红褐木刻与浅色展墙。","neighbor":"从前坪广场往南进四箴堂，靠近展板后阅读。","gap":"实际陈列次序及门厅宽度，校史馆独立待定位。","views":[["入口侧",1],["内侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":false,"links":["R12"]},
+        {"id":"035","name":"体育馆内球场","alias":"室内篮球场 馆内球场","type":"球场","blurb":"体育馆高台内的篮球场，球架与记分设施相对。","neighbor":"由北侧宽阶入馆，到篮架下可进行投篮。","gap":"真实篮架数量、内场赛时布置。","views":[["入口侧",1],["内侧",1],["左侧",1],["右侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":false,"links":["R09"]},
+        {"id":"036","name":"学生生日角","alias":"生日角 生日餐","type":"用餐角","blurb":"窗边圆桌旁有绿植和墙面装饰，位于餐厅一角。","neighbor":"从北门进餐厅左转沿窗到生日角。","gap":"真实楼层和窗向未知，坐标只对应模型。","views":[["入口侧",1],["内侧",1],["左侧",1],["右侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":false,"links":["R06","R15"]},
+        {"id":"037","name":"教师食堂","alias":"教工餐厅 教职工餐区","type":"餐厅","blurb":"食堂西侧的模拟教工就餐区，入口中轴与桌列之间留通道。","neighbor":"从食堂前路口向南走，至西门左转。","gap":"教工是否独立用餐、教工区是否在西侧均待核。","views":[["入口侧",1],["内侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":false,"links":["R11"]},
+        {"id":"038","name":"成德楼临湖阶坡","alias":"临湖坡道 成德楼石阶 缓坡 入口平台","type":"梯坡","blurb":"山墙与亭口之间，台阶和坡道并排，扶栏将二者隔开。","neighbor":"从楚辞亭东北侧出来，面对山墙左阶右坡。","gap":"实际级高、坡度及无障碍适用性需复测。","views":[["正面",1],["背面",1],["左前侧",1],["右前侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":false,"links":["R04","R05","R18"]},
+        {"id":"039","name":"成德楼北翼首层教室","alias":"午餐路线教室 成德楼教室","type":"教室","blurb":"北翼西端首层的示例教室，后门接外廊，通向食堂。","neighbor":"课后出门沿外廊向西，转入风雨长廊北端。","gap":"教材、家具及房间分配为模拟。","views":[["入口侧",1],["内侧",1],["左侧",1],["右侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":false,"links":["R06"]},
+        {"id":"040","name":"弼时艺术馆西厅","alias":"艺术西厅 展厅西","type":"展厅","blurb":"西侧展厅在斜向入口内，设有展板和展架。","neighbor":"从弧阶进西厅，再经内门转入东厅。","gap":"当前室内用途、展陈内容和日常开放范围。","views":[["入口侧",1],["内侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":false,"links":["R10"]},
+        {"id":"041","name":"弼时艺术馆东厅","alias":"艺术东厅 展厅东","type":"展厅","blurb":"东侧展厅在斜向入口内，设有展板和展架。","neighbor":"从弧阶进西厅，再经内门转入东厅。","gap":"当前室内用途、展陈内容和日常开放范围。","views":[["入口侧",1],["内侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":false,"links":["R10"]},
+        {"id":"042","name":"前坪书形雕塑","alias":"书雕 书形雕塑 毛笔 笔筒 大学之道","type":"雕塑","blurb":"广场靠近钟楼的石台上立有铜色开卷，书页刻竖排字，旁边立着笔筒和毛笔。","neighbor":"由东门朝钟楼走，经过圆纹铺地后从左右两边绕行。","gap":"铭文全文、书页曲率和岩石尺寸未量测。","views":[["正面",1],["背面",1],["左侧",1],["右侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0],["近看开卷",0]],"five":true,"links":["R01","R20"]},
+        {"id":"043","name":"风雨长廊南段","alias":"南长廊 文化长廊南段","type":"连廊","blurb":"从四箴堂西南侧经宿舍入口折向餐厅的有顶柱廊。","neighbor":"从乐诚堂底层向南，经宿舍北楼门口到食堂北门。","gap":"与文化长廊名称的关系、后增雨篷位置和实际长度。","views":[["起点侧",1],["终点侧",1],["左侧",1],["右侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":false,"links":["R06","R11","R19"]},
+        {"id":"044","name":"乐诚堂北翼","alias":"乐诚堂北栋","type":"教学翼","blurb":"首层下穿口连接北院与北排教学路。","neighbor":"首层下穿口连接北院与北排教学路。","gap":"楼梯和教室数量只作模型复测。楼翼开间与考室数量不能直接换算。","views":[["正面",1],["背面",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":true,"links":["R07"]},
+        {"id":"045","name":"乐诚堂南翼","alias":"乐诚堂南栋","type":"教学翼","blurb":"南边可接四箴堂西门，北面靠南院。","neighbor":"南边可接四箴堂西门，北面靠南院。","gap":"楼梯和教室数量只作模型复测。楼翼开间与考室数量不能直接换算。","views":[["正面",1],["背面",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":true,"links":["R12"]},
+        {"id":"046","name":"诗墙","alias":"诗词墙 东南诗墙","type":"文化墙","blurb":"地图标注的东南围墙折线，在宿舍组团东面，面向校内。模型采用浅色题板。","neighbor":"从宿舍北庭向东过架空通道，到路口转入南侧支路看墙。","gap":"地图两段线近似共线，仅能定位墙址；墙面、题板和诗篇内容均待核。","views":[["正面",1],["背面",1],["左前侧",1],["右前侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0],["南段回望",0]],"five":false,"links":["R13","R23"]},
+        {"id":"047","name":"西南活动场","alias":"西南活动区 田径场南侧活动场","type":"活动场","blurb":"从地图识别的田径场南缘活动用地，模型用低矮铺面和游戏标线示意。","neighbor":"从南门沿西侧林荫路到体育馆背后，绕至田径场南角。","gap":"地图只注明 playground，场地功能、铺面及是否有排球场待核。","views":[["正向",1],["反向",1],["左界",1],["右界",1],["俯视",1],["第一人称",0]],"five":false,"links":["R16"]},
+        {"id":"048","name":"南门林荫步道","alias":"体育馆南侧步道","type":"步道","blurb":"绕过体育馆南边与西侧，连到田径场南缘的斜向步道。","neighbor":"从南门内向西北，经体育馆南侧到西南活动场。","gap":"道路交接、边墙缺口与树种。","views":[["起点侧",1],["终点侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":false,"links":["R16"]},
+        {"id":"049","name":"宿舍北庭","alias":"宿舍北侧庭院","type":"庭院","blurb":"北侧宿舍之间的步道、行道树和架空通路。","neighbor":"从生活区长廊向东进入宿舍北庭。","gap":"各段绿化和门厅外部铺石细节。","views":[["正向",1],["反向",1],["左界",1],["右界",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":false,"links":["R13","R14","R23"]},
+        {"id":"050","name":"宿舍南庭","alias":"宿舍南侧庭院","type":"庭院","blurb":"南侧宿舍之间的步道、行道树和架空通路。","neighbor":"从生活区长廊向东进入宿舍南庭。","gap":"各段绿化和门厅外部铺石细节。","views":[["正向",1],["反向",1],["左界",1],["右界",1],["俯视",1],["第一人称",0]],"five":false,"links":["R14"]},
+        {"id":"051","name":"营养健康角","alias":"健康角 减盐减油窗口","type":"服务角","blurb":"学生餐区取餐台一端设有宣传架、墙面圆形图和体重秤。","neighbor":"进食堂直走，面向窗口时往左到尽端。","gap":"具体楼层、实际称重方式和展位朝向。","views":[["入口侧",1],["内侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":false,"links":["R15"]},
+        {"id":"052","name":"学生餐厅","alias":"学生食堂 学生餐区 取餐窗口","type":"餐厅","blurb":"膳食堂北入口内用餐区，成排桌凳围绕中间通道，尽头是取餐窗口。","neighbor":"沿风雨长廊南段向西转，过北侧玻璃门进入。","gap":"教工餐区是否同层和餐厅实际分区，二三层未建立室内动线。","views":[["入口侧",1],["内侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":false,"links":["R15"]},
+        {"id":"053","name":"乐诚堂中翼","alias":"乐诚堂中栋","type":"教学翼","blurb":"位于两庭院之间，与示例教室和两跑梯相连。","neighbor":"位于两庭院之间，与示例教室和两跑梯相连。","gap":"楼梯和教室数量只作模型复测。楼翼开间与考室数量不能直接换算。","views":[["正面",1],["背面",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":true,"links":["R19"]},
+        {"id":"054","name":"成德楼北翼","alias":"成德楼北栋","type":"教学翼","blurb":"校园北缘长翼，西端能接有顶通路。","neighbor":"校园北缘长翼，西端能接有顶通路。","gap":"楼梯和教室数量只作模型复测。六楼考室的所属翼未知。","views":[["正面",1],["背面",1],["左侧",1],["右侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":true,"links":["R17","R18"]},
+        {"id":"055","name":"成德楼南翼","alias":"成德楼南栋","type":"教学翼","blurb":"较短的临湖翼，东山墙紧靠阶坡。","neighbor":"较短的临湖翼，东山墙紧靠阶坡。","gap":"楼梯和教室数量只作模型复测。六楼考室的所属翼未知。","views":[["正面",1],["背面",1],["左侧",1],["右侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":true,"links":["R18"]},
+        {"id":"056","name":"教学区西路","alias":"","type":"道路","blurb":"校内南北向主路，位于教学翼和球场之间。","neighbor":"东侧是教学楼，西侧是室外篮球场，向南连接南门。","gap":"名称是方位描述，非官方路名。路宽、道面与当前交通限制待核。","views":[["起点侧",1],["终点侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":false,"links":["R19","R21","R22"]},
+        {"id":"057","name":"东环路","alias":"","type":"道路","blurb":"沿书香路围墙内侧，从门内延伸至东侧桥头。","neighbor":"在东门入校后向右，沿东侧树列往北。","gap":"名称是方位描述，非官方路名。路宽、道面与当前交通限制待核。","views":[["起点侧",1],["终点侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":false,"links":["R17"]},
+        {"id":"058","name":"教学区北路","alias":"","type":"道路","blurb":"连接西路、达材楼南侧和北段长廊的横向步道。","neighbor":"自室外球场北端往东，穿过两排树列。","gap":"名称是方位描述，非官方路名。路宽、道面与当前交通限制待核。","views":[["起点侧",1],["终点侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":false,"links":["R07","R21"]},
+        {"id":"059","name":"前坪南横路","alias":"","type":"道路","blurb":"四箴堂南边，横穿生活区与教学区的路。","neighbor":"在艺术馆以北向东走，经过长廊，到宿舍北楼一侧。","gap":"名称是方位描述，非官方路名。路宽、道面与当前交通限制待核。","views":[["起点侧",1],["终点侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":false,"links":["R19"]},
+        {"id":"060","name":"食堂前路口","alias":"","type":"道路","blurb":"从艺术馆朝食堂上行的斜路和通向教工餐区的步道汇合处。","neighbor":"在餐厅以西，向东可进食堂，南行接教师公寓方向。","gap":"名称是方位描述，非官方路名。路宽、道面与当前交通限制待核。","views":[["起点侧",1],["终点侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":false,"links":["R15"]},
+        {"id":"061","name":"宿舍北中架空通道","alias":"北中连体","type":"架空通道","blurb":"连接宿舍相邻两栋的高架连体，首层留出庭院步道。","neighbor":"沿宿舍北庭朝东，可从连体下方穿过。","gap":"净高和连体内部使用情况，不能据此上楼。","views":[["正面",1],["背面",1],["左前侧",1],["右前侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0],["梁下望东",0]],"five":false,"links":["R13","R23"]},
+        {"id":"062","name":"宿舍中南架空通道","alias":"中南连体","type":"架空通道","blurb":"连接宿舍相邻两栋的高架连体，首层留出庭院步道。","neighbor":"沿宿舍南庭朝东，可从连体下方穿过。","gap":"净高和连体内部使用情况，不能据此上楼。","views":[["正面",1],["背面",1],["左前侧",1],["右前侧",1],["俯视",1],["第一人称",0],["梁下望西",0]],"five":false,"links":["R14"]},
+        {"id":"063","name":"教师公寓公共门厅","alias":"","type":"公共门厅","blurb":"沿北侧小路入门，两侧通向公共走道。","neighbor":"沿北侧小路入门，两侧通向公共走道。","gap":"门厅始末及实际开放情况不明。只做公共空间的模型回归。","views":[["入口侧",1],["内侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":false,"links":["R15","R24"]},
+        {"id":"064","name":"宿舍北楼门厅","alias":"","type":"公共门厅","blurb":"西入口后转向横廊，沿路看两侧房门。","neighbor":"西入口后转向横廊，沿路看两侧房门。","gap":"门厅始末及实际开放情况不明。只做公共空间的模型回归。","views":[["入口侧",1],["内侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":false,"links":["R14"]},
+        {"id":"065","name":"宿舍中楼门厅","alias":"","type":"公共门厅","blurb":"由北向门厅进楼，向东走可转入南侧后门。","neighbor":"由北向门厅进楼，向东走可转入南侧后门。","gap":"门厅始末及实际开放情况不明。只做公共空间的模型回归。","views":[["入口侧",1],["内侧",1],["左侧",1],["右侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":false,"links":["R13","R14"]},
+        {"id":"066","name":"宿舍南楼门厅","alias":"","type":"公共门厅","blurb":"从南庭往南，进门后是东西向的单侧走道。","neighbor":"从南庭往南，进门后是东西向的单侧走道。","gap":"门厅始末及实际开放情况不明。只做公共空间的模型回归。","views":[["入口侧",1],["内侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":false,"links":["R14"]},
+        {"id":"067","name":"成德楼两翼连廊","alias":"临水连廊 成德楼连廊","type":"架空通道","blurb":"北翼和南翼之间存在上层连接体，下方保留跨院通道。","neighbor":"从成德楼南翼向北，临湖平台转角可看见。","gap":"通行楼层分布、实际标高和栏杆尺寸。","views":[["正面",1],["背面",1],["左前侧",1],["右前侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":false,"links":["R18"]},
+        {"id":"068","name":"艺术馆东侧小路","alias":"艺术馆侧路","type":"步道","blurb":"艺术馆斜门与宿舍北楼西门之间的东西向步道。","neighbor":"在风雨长廊南段、宿舍西门向西看。","gap":"绿篱、路面高差和树木位置。","views":[["起点侧",1],["终点侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":false,"links":["R19"]},
+        {"id":"069","name":"图书馆西门支廊","alias":"图书馆西门","type":"连廊","blurb":"图书馆西侧门横向连接风雨长廊，主廊处可转向。","neighbor":"沿风雨长廊到图书馆西门，向东沿横廊进入。","gap":"推定的屋面、门扇开度与门外道路位置。","views":[["起点侧",1],["终点侧",1],["左侧",1],["右侧",1],["俯视",1],["左前斜视",1],["右后斜视",1],["第一人称",0]],"five":false,"links":["R03","R20"]},
+        {"id":"070","name":"四箴堂西门支廊","alias":"四箴堂西门","type":"连廊","blurb":"四箴堂西侧门横向连接风雨长廊，主廊处可转向。","neighbor":"沿风雨长廊到四箴堂西门，向东沿横廊进入。","gap":"推定的屋面、门扇开度与门外道路位置。","views":[["起点侧",1],["终点侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":false,"links":["R12"]},
+        {"id":"071","name":"屈子湖东岸步道","alias":"","type":"道路","blurb":"湖东岸与北端连通的步道，和东侧环路局部相接。","neighbor":"由桥东侧沿岸向北，再转向成德楼。","gap":"名称是方位描述，非官方路名。路宽、道面与当前交通限制待核。","views":[["起点侧",1],["终点侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":false,"links":["R17"]},
+        {"id":"072","name":"教学楼北环路","alias":"","type":"道路","blurb":"校园北围墙内、教学楼北墙外的长直路。","neighbor":"由东环路北端转西，依次经过成德楼、达材楼和国际部。","gap":"名称是方位描述，非官方路名。路宽、道面与当前交通限制待核。","views":[["起点侧",1],["终点侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0]],"five":false,"links":["R17"]},
+        {"id":"073","name":"宿舍东路口","alias":"","type":"路口","blurb":"宿舍北庭以东的车道与向南折回的窄路相交，东侧为诗墙。","neighbor":"由北庭东行穿过架空通道，在路口向南可到墙边。","gap":"按地图区位命名，未核实路牌、净宽和通行权限。","views":[["正向",1],["反向",1],["左界",1],["右界",1],["俯视",1],["第一人称",0],["从架空层来",0],["南侧回路",0]],"five":false,"links":["R23"]},
+        {"id":"074","name":"教师公寓南侧路","alias":"","type":"步道","blurb":"教师公寓南墙与围墙之间的短路，西侧可绕至公寓正面。","neighbor":"由公寓西侧向南，在山墙尽头转东。","gap":"按地图区位命名，未核实路牌、净宽和通行权限。","views":[["起点侧",1],["终点侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0],["支路西端",0],["支路东端",0]],"five":false,"links":["R24"]},
+        {"id":"075","name":"体育馆北侧步道","alias":"","type":"步道","blurb":"篮球场和球馆之间通往场边双梯的东西向步道。","neighbor":"由教学区西路转向篮球场南边，朝馆前走。","gap":"按地图区位命名，未核实路牌、净宽和通行权限。","views":[["起点侧",1],["终点侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0],["教学区入口",0],["双梯口回望",0]],"five":false,"links":["R22"]},
+        {"id":"076","name":"国际部门前步道","alias":"","type":"步道","blurb":"沿国际部南立面到教学区西路的小路，有一处折弯。","neighbor":"从国际部门前转东，走到教学区西路。","gap":"按地图区位命名，未核实路牌、净宽和通行权限。","views":[["起点侧",1],["终点侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0],["斜路尽头",0],["教学区路口",0]],"five":false,"links":["R21"]},
+        {"id":"077","name":"公寓与南楼间步道","alias":"","type":"步道","blurb":"公寓前的折线路面，连接宿舍南侧庭院与公寓入口支路。","neighbor":"从公寓北门出来，经丁字路口向东。","gap":"按地图区位命名，未核实路牌、净宽和通行权限。","views":[["起点侧",1],["终点侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0],["西段望东",0],["东段望西",0]],"five":false,"links":["R24"]},
+        {"id":"078","name":"达材楼东南小路","alias":"","type":"步道","blurb":"由达材楼南侧向北院方向的斜路，与教学区北路相交。","neighbor":"在达材楼南侧辨认两路交叉，向南沿树间小路走。","gap":"按地图区位命名，未核实路牌、净宽和通行权限。","views":[["起点侧",1],["终点侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0],["楼前望南",0],["路口望北",0]],"five":false,"links":["R21"]},
+        {"id":"079","name":"达材楼西侧横道","alias":"","type":"步道","blurb":"国际部东端与达材楼西端之间的横向通道，跨过教学区西路。","neighbor":"沿教学区西路到北排两楼之间，转入横向小路。","gap":"按地图区位命名，未核实路牌、净宽和通行权限。","views":[["起点侧",1],["终点侧",1],["左侧",1],["右侧",1],["俯视",1],["第一人称",0],["西端望东",0],["楼侧望西",0]],"five":false,"links":["R21"]}
+      ],
+      "walks":[
+        {"id":"R01","name":"晨光入校","meters":157,"stops":["001","002","042","003","030","014"],"actions":[["S01","走读学生","往","从街边看校牌，穿门后确认钟楼仍在中轴"],["S02","来访校友","往","走近书雕看金色竖排字和笔筒，绕行走进大拱"]]},
+        {"id":"R02","name":"上楼听课","meters":48,"stops":["014","032","031"],"actions":[["S03","走读学生","往","走上二层，在教室打开板书再关闭"],["S04","教师","返","从教室沿后门及平台下到院中，观察楼层变化"]]},
+        {"id":"R03","name":"借阅与校史","meters":89,"stops":["004","033","069","006","007"],"actions":[["S05","走读学生","往","从正门登阶，在书架旁看层次标牌，再去西门"],["S06","来访校友","返","从墙前转回长廊，辨认支廊入口"]]},
+        {"id":"R04","name":"过桥登阶","meters":71,"stops":["008","009","010","038","011"],"actions":[["S07","走读学生","往","观察两侧栏板和拱顶，穿亭走两段石阶"]]},
+        {"id":"R05","name":"临湖缓坡","meters":71,"stops":["008","009","010","038","011"],"actions":[["S08","偏好缓坡的游客","往","在亭口辨认同向的右侧坡道和分隔扶栏"]]},
+        {"id":"R06","name":"雨天午餐","meters":302,"stops":["039","006","030","043","025","036"],"actions":[["S09","寄宿学生","往","从讲台侧出门，沿长廊到生日角"],["S10","寄宿学生","返","从窗边圆桌绕回有顶通道，回到教室门内"]]},
+        {"id":"R07","name":"北区换课","meters":143,"stops":["013","058","012","044","014"],"actions":[["S11","教师","往","从国际部走至达材楼，进入北院"]]},
+        {"id":"R08","name":"跑道与看台","meters":154,"stops":["013","020","017","018","019"],"actions":[["S12","社团队员","往","沿北阶下到跑道，从球场看主席台"],["S13","社团队员","返","从看台梯口过中线，沿场边北阶返回"]]},
+        {"id":"R09","name":"球馆训练","meters":194,"stops":["017","021","016","022","035"],"actions":[["S14","社团队员","往","经室外球场进馆，到篮下投篮并核对计数"]]},
+        {"id":"R10","name":"艺术馆双厅","meters":154,"stops":["024","023","040","041"],"actions":[["S15","来访校友","往","确认南门标志，经弧形门廊转入两厅"]]},
+        {"id":"R11","name":"生活区往返","meters":366,"stops":["029","028","027","026","043","037"],"actions":[["S16","教师","往","逐栋辨认宿舍门厅，取西侧入口到教师食堂"],["S17","寄宿学生","返","辨认三栋宿舍的先后与公共步道"]]},
+        {"id":"R12","name":"木刻与南院","meters":101,"stops":["005","034","070","045","015"],"actions":[["S18","来访校友","往","沿展廊读木刻，确认返回，再由西门到南院"]]},
+        {"id":"R13","name":"诗墙与宿舍北庭","meters":102,"stops":["046","061","049","027","065"],"actions":[["S19","来访校友","往","辨认墙边路口，穿过宿舍北架空层进入中楼公共区"]]},
+        {"id":"R14","name":"宿舍两庭","meters":172,"stops":["066","028","050","062","065","049","064"],"actions":[["S20","寄宿学生","往","从南楼门厅经南庭和中楼后门到北楼，避开封闭寝室"]]},
+        {"id":"R15","name":"餐厅健康角","meters":205,"stops":["063","029","060","025","052","051","036"],"actions":[["S21","教师","往","从公寓到学生餐区了解健康角位置，走到生日角"]]},
+        {"id":"R16","name":"西南活动区","meters":213,"stops":["024","048","047","022"],"actions":[["S22","社团队员","往","从南门走到西南活动场，沿体育馆西侧转向南墙"]]},
+        {"id":"R17","name":"东门至北排","meters":231,"stops":["001","057","008","071","072","054","012"],"actions":[["S23","走读学生","往","保持湖在左侧，过桥头向北转西"]]},
+        {"id":"R18","name":"湖畔教学走廊","meters":100,"stops":["007","010","038","055","067","054","011"],"actions":[["S24","教师","往","先看题石和亭额，再走到两翼之间、回长廊"]]},
+        {"id":"R19","name":"教室外的中轴路","meters":255,"stops":["013","056","053","015","059","068","043"],"actions":[["S25","走读学生","往","辨认校园西路和南横路，绕行到艺术馆侧路"]]},
+        {"id":"R20","name":"读书与观墙","meters":179,"stops":["042","004","069","006","007","010","009"],"actions":[["S26","来访校友","往","看书雕、《院士摇篮》题石和楚辞亭，最后到太白桥"]]},
+        {"id":"R21","name":"教学区北排换课","meters":154,"stops":["013","076","079","056","012","078","058"],"actions":[["S27","教师","往","由国际部经楼间小路、达材楼门前往北院"]]},
+        {"id":"R22","name":"球场与体育馆之间","meters":72,"stops":["056","075","022","021"],"actions":[["S28","社团队员","往","走过体育馆北路，经馆前空地到南端双梯"]]},
+        {"id":"R23","name":"东南支路与宿舍","meters":70,"stops":["046","073","061","049"],"actions":[["S29","寄宿学生","往","在诗墙边辨认三岔口，穿过连体到北庭"]]},
+        {"id":"R24","name":"南侧公寓散步","meters":66,"stops":["074","029","077","063"],"actions":[["S30","教师","往","经南侧路和西墙转回门厅，不穿公寓外墙"]]}
+      ],
+      "pending":[
+        ["H01","校史馆／校史陈列馆","照片和报道证明展馆存在，尚不能确认是不是同一版展陈或属于四箴堂。",null],
+        ["H02","海洋图书馆／海洋图书区","报道明确有参观，未拍到从讲堂至海洋图书馆的连续动线。","004"],
+        ["H03","明德讲堂","有图书馆五楼线索，缺入口和楼内路线。","004"],
+        ["H04","一楼学术报告厅","一楼会议空间与五楼明德讲堂分开核实。","004"],
+        ["H05","明德书吧","二楼有书籍临时转移信息，当前范围和开间未知。","004"],
+        ["H06","藏书室","图名与阅览区是否为同一空间未确认。","004"],
+        ["H07","四楼东侧走廊","搬运信息无法给出楼层配准。","004"],
+        ["H08","四箴堂会议室","一楼会议室与木刻展廊不能合并。","005"],
+        ["H09","地下车库与坡道","摘要列一处地库，入口未定位。",null],
+        ["H10","地面停车区","不按搜索结果拆字后的数量猜测车位。",null],
+        ["H11","黄兴铜像","地点线索指向图书馆前，未核实新旧校址、是否迁建。","004"],
+        ["H12","叙事浮雕长墙","不等同院士墙，照片无可定位两端。",null],
+        ["H13","校友图牌墙","弧形图牌与院士摇篮和东南诗墙区分，需全景定位。",null],
+        ["H14","校训题石","与院士摇篮题石分开，缺方位。","002"],
+        ["H15","明德画室","存在画室线索，所在楼层未确认。","023"],
+        ["H16","艺术长廊","不能只凭同名在风雨长廊上挂牌。","023"],
+        ["H17","名师工作室","多个工作室可能分布在不同楼内。",null],
+        ["H18","生活服务中心","是否指食堂及其他服务设施待核。","025"],
+        ["H19","校园排球场","早期资料为四块，现址和边界不详。不得直接把西南场地改为排球场。","047"],
+        ["H20","物理实验室","科学馆仅作楼座线索，开间未知。","012"],
+        ["H21","化学实验室","楼层、开间和名称未知。","012"],
+        ["H22","生物实验室","楼层、开间和名称未知。","012"],
+        ["H23","电子备课室","早年设施是否留存不明。",null],
+        ["H24","语音室","早年设施是否留存不明。",null],
+        ["H25","音像中心","早年设施是否留存不明。",null],
+        ["H26","国际交流中心","与地图国际部可能同楼，不重复统计。","013"],
+        ["H27","二层特色档口区","功能有依据，空间边界和上下楼路线未确定。","025"],
+        ["H28","三层称重自助区","功能有依据，空间边界和上下楼路线未确定。","025"],
+        ["H29","教学楼旁课间运动区","移动羽毛球架和乒乓球台的位置可能随活动变化。","003"],
+        ["H30","六层考室","成德楼考点资料与五层模型有冲突，缺原始配楼图。","011"],
+        ["H31","学生寝室内部","仅知住宿设施，不进入学生私密空间。","026"]
+      ]
+      }
+    </script>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const { sites, walks, pending, version } = JSON.parse($("plates").textContent);
+      const siteByID = new Map(sites.map((p) => [p.id, p]));
+      const findWalk = (id) => walks.find((r) => r.id === id);
+      const buttons = (s) => document.querySelectorAll(s);
+      const node = (tag, txt) => {
+        const el = document.createElement(tag);
+        el.textContent = txt;
+        return el;
+      };
+      const link = (url, txt) => {
+        const el = node("a", txt);
+        el.href = url;
+        return el;
+      };
+      const game = (path, label, context) => {
+        const a = link("https://world-changsha-mingde.leikunx.com/" + path, label + " ↗");
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.setAttribute("aria-label", context + " · " + label + "（新标签页）");
+        return a;
+      };
+      const photo = (url, alt) => {
+        const el = new Image();
+        el.src = url;
+        el.alt = alt;
+        el.decoding = "async";
+        return el;
+      };
+      const dir = (p) => "../test/dataset/" + p.id + "-" + p.name + "/";
+      const viewPath = (p, i) =>
+        dir(p) + "02-标准视图/" + String(i + 1).padStart(2, "0") + "-" + p.views[i][0] + "/";
+      const file = (p, i) => viewPath(p, i) + "模型基准.webp";
+      const field = $("field"),
+        menu = $("menu"),
+        walk = $("walk"),
+        board = $("board"),
+        zoom = $("zoom");
+      const eye = (p) => p.views.findIndex((v) => !v[1]);
+      const full = $("full");
+      const hash = (p, mode) => "#" + p.id + "-" + mode;
+      let current,
+        index = 0,
+        filter = "all",
+        multi = false,
+        design = false,
+        matches = [];
+      const setFilter = (v) => {
+        filter = v;
+        for (const b of buttons("[data-filter]"))
+          b.setAttribute("aria-pressed", String(b.dataset.filter === v));
+      };
+      const expand = (v) => {
+        $("toggle").setAttribute("aria-expanded", String(v));
+        $("index").classList.toggle("expanded", v);
+        if (v) field.focus();
+      };
+      for (const r of walks) walk.add(new Option(r.id + " · " + r.name, r.id));
+      for (const [id, name, why, parent] of pending) {
+        const entry = node("article", "");
+        entry.append(node("b", id + "　" + name), node("p", why));
+        if (id === "H14") {
+          entry.append(
+            node("p", "封存后补查到书香路旧照。校训石与另外两处题石已加入游戏，现址和尺寸待核。"),
+            link("补充资料/书香路补证-前坪题石.json", "旧照来源与机位"),
+            document.createTextNode(" · "),
+          );
+        }
+        if (id === "H30") {
+          entry.append(
+            node(
+              "p",
+              "2024、2026 两份公告都列出成德楼六楼备用考室 C602 和 C603，未标楼翼。游戏可走一至五层。",
+            ),
+            link("补充资料/书香路补证-成德楼考室.json", "考室公告与核对记录"),
+            document.createTextNode(" · "),
+          );
+        }
+        if (parent && siteByID.has(parent)) {
+          const p = siteByID.get(parent);
+          const a = link(hash(p, 1), "关联地点 · " + p.name);
+          a.onclick = () => $("pending").close();
+          entry.append(a);
+        }
+        $("leads").append(entry);
+      }
+      $("missing").textContent = "待核线索 " + pending.length;
+      $("missing").onclick = () => $("pending").showModal();
+      for (const b of buttons("[data-close]")) b.onclick = () => b.closest("dialog").close();
+      const modeFor = (p) =>
+        filter === "design" && p.design
+          ? "design"
+          : filter === "five" && p.five
+            ? "all"
+            : filter === "eye" && eye(p) >= 0
+              ? eye(p) + 1
+              : 1;
+      function selectPlace(p, mode = modeFor(p)) {
+        if (!p) return;
+        const next = hash(p, mode);
+        if (location.hash === next) readHash();
+        else location.hash = next;
+      }
+      function renderMenu() {
+        const route = findWalk(walk.value);
+        const q = field.value.trim().toLowerCase().split(/\s+/);
+        const hits = (p, w) => [p.id, p.name, p.alias, p.type].join(" ").toLowerCase().includes(w);
+        const rows = route ? route.stops.map((id) => siteByID.get(id)) : sites;
+        matches = rows.filter(
+          (p) =>
+            (filter === "all" ||
+              (filter === "design" ? !!p.design : filter === "five" ? p.five : eye(p) >= 0)) &&
+            q.every((w) => hits(p, w)),
+        );
+        $("count").textContent =
+          matches.length +
+          " 处 · " +
+          matches.reduce(
+            (n, p) =>
+              n +
+              (filter === "design"
+                ? 1
+                : filter === "five"
+                  ? 5
+                  : filter === "eye"
+                    ? p.views.filter((v) => !v[1]).length
+                    : p.views.length),
+            0,
+          ) +
+          " 张";
+        menu.replaceChildren();
+        if (!matches.length) {
+          menu.append(node("p", "没有匹配的地点，试试清空筛选。"));
+          return;
+        }
+        for (const p of matches) {
+          const a = link(hash(p, modeFor(p)), "");
+          a.dataset.id = p.id;
+          a.append(node("span", p.id), node("b", p.name));
+          if (filter === "design") a.append(node("i", p.design.n === 5 ? "五视图" : "三视图"));
+          else if (p.five) a.append(node("i", "五向"));
+          if (p === current) a.setAttribute("aria-current", "page");
+          a.onclick = () => expand(false);
+          menu.append(a);
+        }
+      }
+      function refresh(prefer) {
+        renderMenu();
+        menu.scrollTop = 0;
+        if (matches.length) selectPlace(prefer && matches.includes(current) ? current : matches[0]);
+      }
+      $("clear").onclick = () => {
+        field.value = walk.value = "";
+        setFilter("all");
+        refresh(true);
+      };
+      field.oninput = renderMenu;
+      field.onkeydown = (e) => {
+        if (!e.isComposing && e.key === "Enter" && matches.length) {
+          selectPlace(matches[0]);
+          expand(false);
+        }
+      };
+      walk.onchange = () => {
+        field.value = "";
+        setFilter("all");
+        refresh(false);
+      };
+      for (const b of buttons("[data-filter]"))
+        b.onclick = () => {
+          setFilter(b.dataset.filter);
+          refresh(true);
+        };
+      $("toggle").onclick = () => expand(!$("index").classList.contains("expanded"));
+      for (const b of buttons("[data-step]"))
+        b.onclick = () => {
+          const options = matches.includes(current) ? matches : sites;
+          selectPlace(
+            options[
+              (options.indexOf(current) + Number(b.dataset.step) + options.length) % options.length
+            ],
+          );
+        };
+      function details(p) {
+        $("title").textContent = p.name;
+        document.title = p.name + " · 书香路校园图志";
+        $("kicker").textContent = p.id + "　/　" + p.type + "　·　" + version;
+        $("blurb").textContent = p.blurb;
+        $("directions").textContent = p.neighbor;
+        $("gap").textContent = p.gap;
+        $("records").replaceChildren(
+          ...[
+            ["地点记录", "地点.json"],
+            ["证据与授权", "01-真实资料/资料来源.json"],
+            ["结构与材质", "03-建筑结构/构件与材质.json"],
+            ["步行连接", "04-周边环境/相邻地点.json"],
+            ["空间判据", "06-验收标准/步行与空间.json"],
+          ].map(([text, url]) => link(dir(p) + url, text)),
+        );
+        $("route").replaceChildren();
+        for (const id of p.links) {
+          const r = findWalk(id),
+            section = node("section", ""),
+            header = node("h2", id + "　" + r.name + " · 约 " + r.meters + " 米");
+          section.className = "route";
+          const btn = node("button", walk.value === id ? "查看全校" : "按此路线浏览");
+          btn.onclick = () => {
+            walk.value = walk.value === id ? "" : id;
+            field.value = "";
+            setFilter("all");
+            refresh(true);
+            expand(true);
+          };
+          const launch = node("div", "");
+          launch.className = "launch";
+          const path = "?route=" + r.id + "&view=first";
+          const title = r.id + " " + r.name;
+          launch.append(btn, game(path, "去程", title), game(path + "&reverse=1", "返程", title));
+          header.append(launch);
+          const stops = node("div", "");
+          stops.className = "stops";
+          for (const [j, k] of r.stops.entries()) {
+            const s = siteByID.get(k);
+            if (j) stops.append(node("small", "→"));
+            stops.append(s === p ? node("b", p.name) : link(hash(s, modeFor(s)), s.name));
+          }
+          section.append(header, stops);
+          for (const [num, role, way, task] of r.actions)
+            section.append(
+              node("p", num + "　" + role + " · " + (way === "返" ? "返程" : "去程") + "　" + task),
+            );
+          $("route").append(section);
+        }
+      }
+      function setSize(actual) {
+        full.classList.toggle("actual", actual);
+        $("actual").textContent = actual ? "适应窗口" : "原尺寸";
+        const f = full.parentElement;
+        f.scrollTo({
+          top: Math.max(0, (f.scrollHeight - f.clientHeight) / 2),
+          left: Math.max(0, (f.scrollWidth - f.clientWidth) / 2),
+        });
+      }
+      function inspect() {
+        if (!zoom.open) zoom.showModal();
+        $("fullTitle").textContent = design
+          ? current.name + " · 即梦 5.5 设计参考"
+          : current.name +
+            " · " +
+            current.views[index][0] +
+            "　" +
+            (index + 1) +
+            " / " +
+            current.views.length;
+        full.alt = $("fullTitle").textContent;
+        full.src = design ? current.design.file : file(current, index);
+        setSize(false);
+      }
+      function renderPicture() {
+        const p = current;
+        const [name, ortho] = p.views[index];
+        const direction = { 正面: "front", 背面: "back", 左侧: "left", 右侧: "right", 俯视: "top" };
+        const hasStudy = p.five || p.id === "007";
+        const exact = hasStudy && !design && !multi && ortho && direction[name];
+        const map = "sky-view?mode=sandbox&place=" + p.id;
+        const target = hasStudy ? map + "&elevation=" + (exact || "front") : map;
+        const view = exact ? "沙盘 · " + name : hasStudy ? "沙盘五视图" : "打开沙盘";
+        const enter = game("?place=" + p.id + "&view=first", "开始漫游", p.name);
+        enter.className = "enter";
+        $("destinations").replaceChildren(game(target, view, p.name), enter);
+        $("design").hidden = !p.design;
+        $("design").setAttribute("aria-pressed", String(design));
+        $("art-note").hidden = $("thumb-caption").hidden = !design;
+        if (design) {
+          $("art-review").textContent = p.design.note + " 生成图不计入实景或模型相似度。";
+          $("art-info").href =
+            p.design.n === 5
+              ? "补充资料/即梦五视图/index.json"
+              : "../data/survey/seedream/index.json";
+        }
+        $("five").hidden = !p.five;
+        $("five").textContent = multi ? "单幅查看" : "五向总览";
+        $("camera").href = viewPath(p, index) + "相机参数.json";
+        $("save").href = file(p, index);
+        $("save").download = p.id + "-" + p.name + "-" + name + ".webp";
+        $("camera").hidden = $("save").hidden = multi;
+        $("viewname").textContent = multi
+          ? "前、后、左、右、上 · 点图查看单幅"
+          : index + 1 + " / " + p.views.length + "　" + name;
+        $("type").textContent = (multi || ortho ? "正交投影" : "环境透视") + " · C 级模型";
+        if (design) {
+          $("camera").hidden = true;
+          $("save").href = p.design.file;
+          $("save").download = p.id + "-" + p.name + "-即梦.png";
+          $("viewname").textContent =
+            p.design.n === 5 ? "五视图设计稿　·　点图放大" : "三视图设计稿　·　点图放大";
+          $("type").textContent = "AI 生成 · 2268 × 972";
+        }
+        board.replaceChildren();
+        board.classList.toggle("grid", multi);
+        const pics = multi ? [0, 1, 2, 3, 4] : [index];
+        for (const i of pics) {
+          const b = node("button", "");
+          const label = p.views[i][0];
+          const img = design
+            ? photo(p.design.file, p.name + " · 即梦设计稿")
+            : photo(file(p, i), p.name + " · " + label);
+          b.append(img);
+          if (multi) b.append(node("span", label));
+          else b.className = "hero";
+          b.onclick = () => (multi ? selectPlace(p, i + 1) : inspect());
+          board.append(b);
+        }
+        const thumbs = $("thumbs");
+        thumbs.replaceChildren();
+        for (const [j, [title]] of p.views.entries()) {
+          const b = node("button", "");
+          b.setAttribute("aria-pressed", String(!design && !multi && index === j));
+          b.title = p.name + " · " + title;
+          b.append(photo(file(p, j), ""), node("span", title));
+          b.onclick = () => selectPlace(p, j + 1);
+          thumbs.append(b);
+        }
+        if (zoom.open) inspect();
+      }
+      function readHash() {
+        const [, id, v] = /^#(\d{3})(?:-(all|design|\d+))?$/.exec(location.hash) || [];
+        const p = siteByID.get(id) || siteByID.get("003");
+        const changed = p !== current;
+        current = p;
+        design = v === "design" && !!p.design;
+        multi = (v === "all" || !id) && p.five;
+        index = !multi && +v >= 1 && +v <= p.views.length ? +v - 1 : 0;
+        if (changed) {
+          details(p);
+          renderMenu();
+          const chosen = menu.querySelector("[aria-current]");
+          if (chosen) {
+            const top = chosen.getBoundingClientRect().top - menu.getBoundingClientRect().top;
+            if (top < 0 || top + chosen.offsetHeight > menu.clientHeight)
+              menu.scrollTop += top - menu.clientHeight * 0.4;
+          }
+          if (window.scrollY > 120) window.scrollTo(0, 0);
+        }
+        renderPicture();
+      }
+      $("design").onclick = () => selectPlace(current, design ? "all" : "design");
+      $("five").onclick = () => selectPlace(current, multi ? 1 : "all");
+      $("actual").onclick = full.onclick = () => setSize(!full.classList.contains("actual"));
+      function change(n) {
+        if (design) {
+          const list = sites.filter(
+            (p) =>
+              p.design &&
+              (filter !== "design" || !matches.includes(current) || matches.includes(p)),
+          );
+          const i = list.indexOf(current);
+          if (i >= 0) {
+            history.replaceState(
+              null,
+              "",
+              hash(list[(i + n + list.length) % list.length], "design"),
+            );
+            readHash();
+          }
+          return;
+        }
+        const size = current.views.length;
+        const next = (index + size + n) % size;
+        history.replaceState(null, "", hash(current, next + 1));
+        readHash();
+      }
+      for (const b of buttons("[data-change]")) b.onclick = () => change(Number(b.dataset.change));
+      document.onkeydown = (e) => {
+        if (
+          [field, walk].includes(e.target) ||
+          $("pending").open ||
+          e.shiftKey ||
+          e.altKey ||
+          e.ctrlKey ||
+          e.metaKey
+        )
+          return;
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          e.preventDefault();
+          change(e.key === "ArrowLeft" ? -1 : 1);
+        }
+      };
+      window.onhashchange = readHash;
+      readHash();
+    </script>
+  </body>
+</html>

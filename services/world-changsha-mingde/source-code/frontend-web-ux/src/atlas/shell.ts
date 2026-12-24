@@ -1,4 +1,4 @@
-import { buildings, catalog, topics } from "./catalog";
+import { buildings, campusCount, catalog, topics } from "./catalog";
 export const el = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const glyphs = {
@@ -48,7 +48,7 @@ export function shell(canvas: HTMLCanvasElement) {
       <div class="toolbar" id="tools">
         <div class="views panel" role="group" aria-label="常用视角">${tool("overview", "view", "全校鸟瞰")}${tool("plan", "plan", "垂直俯视")}${tool("lake", "water", "屈子湖")}${tool("district", "district", "周边街区")}</div>
         <div class="pickers">
-          <button id="browse" aria-label="${catalog.length} 处地点" aria-haspopup="dialog" aria-controls="directory">${icon("search")}${catalog.length} 处地点</button>
+          <button id="browse" aria-label="${campusCount} 处地点" aria-haspopup="dialog" aria-controls="directory">${icon("search")}${campusCount} 处地点</button>
           ${select("places", "重点建筑")}${select("topics", "专题定位")}
           <button id="gateBrowse" aria-haspopup="dialog" aria-controls="directory">${icon("gates")}校门索引</button>
         </div>
@@ -65,7 +65,7 @@ export function shell(canvas: HTMLCanvasElement) {
           <button id="building-guide" hidden aria-haspopup="dialog" aria-label="楼层与入口">${icon("view")}楼层<span>与入口</span></button>
           ${round("close", "close", "取消选择")}</div>
         <p id="note"></p><p id="source"></p>
-        <div id="angles"><button id="previous" aria-label="上一机位">‹</button><span id="angle"></span><select id="gateAngle" aria-label="校门机位" hidden><option value="0">机位 1</option><option value="1">机位 2</option><option value="2">机位 3</option></select><button id="next" aria-label="下一机位">›</button></div>
+        <div id="angles"><button id="previous" aria-label="上一机位">‹</button><span id="angle"></span><select id="gateAngle" aria-label="校门机位" hidden><option value="0">机位 1</option><option value="1">机位 2</option><option value="2">机位 3</option></select><button id="next" aria-label="下一机位">›</button><button id="elevations" aria-haspopup="dialog" hidden>五视图</button></div>
         <div id="actions"><button id="focus" title="聚焦建筑">${icon("focus")}聚焦</button><button id="sheet" aria-haspopup="dialog">三视图</button><a id="gallery" hidden href="/?place=gallery">走廊</a><a id="classroom" hidden href="/?place=classroom">教室</a><a id="hallDoor" hidden></a><a id="middleDorm" hidden href="/?place=hall-dorm-middle">中楼</a><a id="southDorm" hidden href="/?place=hall-dorm-south">南楼</a><a id="studentDining" href="/?place=student-dining" hidden>学生食堂</a><a id="staffDining" href="/?place=staff-dining" hidden>教师食堂</a><a id="enter">进入漫游 ${icon("arrow")}</a></div>
       </section>
       <div id="groundPicker" hidden>
@@ -86,6 +86,10 @@ export function shell(canvas: HTMLCanvasElement) {
       <div class="filters"><label>${icon("search")}<input type="search" id="search" aria-label="搜索地点、别名或区域" placeholder="搜索地点、别名或区域" enterkeyhint="search"></label>
       ${select("area", "全部区域")}${select("category", "全部类别")}</div>
       <div id="results" role="status"></div><div id="scenes"></div>
+    </dialog>
+    <dialog id="study" aria-labelledby="study-heading">
+      <div class="row"><h2 id="study-heading"></h2>${round("close-study", "close", "关闭五视图")}</div>
+      <div id="study-body"></div>
     </dialog>
     <dialog id="projection" aria-labelledby="drawingTitle">
       <div class="row"><h2 id="drawingTitle"></h2>${round("close-sheet", "close", "关闭三视图")}</div>

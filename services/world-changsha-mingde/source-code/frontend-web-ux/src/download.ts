@@ -101,6 +101,12 @@ class Downloads {
     this.files.set(url, entry);
     return entry.promise;
   }
+  // A correctly sized but unreadable model must also be retryable.
+  discard(pack: Pack) {
+    for (const [url] of this.items(pack)) {
+      if (this.files.get(url)?.done) this.files.delete(url);
+    }
+  }
   async get(pack: Pack) {
     const parts = this.items(pack);
     this.active++;
