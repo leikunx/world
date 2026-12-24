@@ -53,6 +53,7 @@ export async function prepareModels(web: string) {
   for (const name of [
     "hero",
     "egret",
+    "changfeng",
     "transit",
     "watersports",
     "campus-white",

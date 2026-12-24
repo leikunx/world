@@ -152,12 +152,18 @@ export async function connectSaves(
   let next = 0,
     relocations = game.relocations,
     driving = game.driving,
+    character = game.character,
+    outfit = game.outfit,
+    mechSkin = game.mechSkin,
     count = game.visited.size;
   return (time: number, pause = false) => {
     if (
       !pause &&
       time < next &&
       driving === game.driving &&
+      character === game.character &&
+      outfit === game.outfit &&
+      mechSkin === game.mechSkin &&
       count === game.visited.size &&
       relocations === game.relocations
     )
@@ -165,6 +171,9 @@ export async function connectSaves(
     next = time + 3;
     relocations = game.relocations;
     driving = game.driving;
+    character = game.character;
+    outfit = game.outfit;
+    mechSkin = game.mechSkin;
     count = game.visited.size;
     save();
   };

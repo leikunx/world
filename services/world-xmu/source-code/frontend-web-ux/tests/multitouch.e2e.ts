@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
+import { seedLanyu } from "./local-progress";
+
 type Contact = { id: number; x: number; y: number };
 async function hands(page: Page, start: "gate" | "route" | "plaza" = "gate") {
   await page.goto(start === "gate" ? "/" : "/?place=思明鸟瞰&site=陈嘉庚雕像");
@@ -273,6 +275,7 @@ test.describe("water and air equipment on a slow connection", () => {
   });
 
   test("a late flight detail error cannot cover a walk after touchdown", async ({ page }) => {
+    await seedLanyu(page);
     const held = Promise.withResolvers<void>();
     await page.route(flight, async (route) => {
       await held.promise;
@@ -308,6 +311,7 @@ test.describe("water and air equipment on a slow connection", () => {
     test(
       "resume a saved " + (water ? "boat" : "flight") + " with details unavailable",
       async ({ page }) => {
+        if (!water) await seedLanyu(page);
         const { send, point, travel, idle } = await hands(page);
         if (water) {
           await lake(page);

@@ -13,6 +13,7 @@ import { startTelemetry } from "../../shared/telemetry";
 import { needsDockModel, directView, MissingTransfer, modelBytes } from "./model-transfer";
 import { dockCameraBlocked, dockOrigin } from "./training-dock";
 import { protagonist } from "./hero";
+import { characterForSave } from "./outfits";
 import { setLight, sunVector } from "./light-study";
 import { streamFinishes } from "./daylight";
 import { loadWaterTraining } from "./blender-buildings";
@@ -85,7 +86,8 @@ function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt: numbe
   chase.wing = damp(chase.wing, game.biking ? 1 : 0, 9, dt);
   // Pull out with the fabric. Ease in independently if a go-around cuts it short.
   chase.chute = Math.max(game.canopy, damp(chase.chute, game.canopy, 10, dt));
-  const canopy = game.firstPerson ? 0 : chase.chute;
+  const mech = game.character === "changfeng";
+  const canopy = game.firstPerson || mech ? 0 : chase.chute;
   const air = Math.max(canopy, chase.air);
   const lerp = T.MathUtils.lerp;
   // Keep the foreground and skyline in frame when looking up a tall façade.
@@ -161,11 +163,20 @@ function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt: numbe
   const vertical = lerp(Math.tan(pitch), Math.sin(pitch), orbit);
   // Leave both boots and the next tread above the bottom controls.
   chase.bridge = damp(chase.bridge, game.onBridge ? 1 : 0, 7, dt);
-  const groundDistance = game.driving ? 7.3 : seated ? 4.27 : 3.06 + 0.72 * chase.bridge;
-  const poweredDistance = lerp(4.75, 6.7, chase.wing);
+  const groundDistance = game.driving
+    ? 7.3
+    : seated
+      ? 4.27
+      : (mech ? 3.67 : 3.06) + 0.72 * chase.bridge;
+  const poweredDistance = lerp(mech ? 4.16 : 4.75, 6.7, chase.wing);
   let dist = lerp(lerp(groundDistance, poweredDistance, air), 7.62, canopy);
   if (camera.aspect < 0.75) {
     dist += 1.03 / camera.aspect;
+    if (mech && !game.firstPerson && !game.driving) {
+      // The hot wing tips sit behind the pivot. Leave a margin for banking.
+      const halfView = camera.aspect * Math.tan(T.MathUtils.degToRad(fov / 2));
+      dist = Math.max(dist, 1.94 / halfView + 1.06);
+    }
     if (canopy) {
       // The horizontal field of view shrinks on portrait screens. Reserve
       // space at both wingtips while the pilot banks into a turn.
@@ -182,7 +193,8 @@ function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt: numbe
         (1 - T.MathUtils.smoothstep(Math.hypot(dx, dz), 4.95, 7.5)) *
         T.MathUtils.smoothstep(dx * fx + dz * fz, 0, 2.8) *
         (1 - air);
-      const shift = T.MathUtils.clamp((dz * fx - dx * fz) * 0.53, -1, 1) * amount;
+      const shift =
+        T.MathUtils.clamp((dz * fx - dx * fz) * 0.53, -1, 1) * amount * (mech ? 0.55 : 1);
       x -= fz * shift;
       z += fx * shift;
       dist += 0.93 * amount;
@@ -437,6 +449,7 @@ async function start(
   const tourLink = directView();
   let trials: import("./trials").Trials | undefined;
   let rider: import("./passenger").Passenger | undefined;
+  const playerModel = protagonist(scene, characterForSave(record.state), record.state?.outfit);
   const saves = connectSaves(
     game,
     async (state) => {
@@ -447,6 +460,10 @@ async function start(
       await Promise.all([
         needsDistrict(state) ? campus.ready() : buildings,
         !hidden && needsDeck(x, z, 5) && loadDock(),
+        state !== record.state &&
+          playerModel.then((player) =>
+            player.prepareCharacter(characterForSave(state), state.outfit),
+          ),
       ]);
     },
     record,
@@ -456,9 +473,9 @@ async function start(
   if (!tourLink) {
     if (record.state?.biking) prepareModules("moto", "auto");
     if (record.state?.boating) prepareModules("surf", "auto");
-    if (record.state?.flightY !== undefined) prepareModules("flight", "auto");
+    if (record.state?.flightY !== undefined && record.state.character !== "changfeng")
+      prepareModules("flight", "auto");
   }
-  const playerModel = protagonist(scene, record.state?.outfit);
   const sky = atmosphere(scene, tier);
   const sun = lighting(scene);
   if (tier === "mobile") sun.shadow.mapSize.set(768, 768);
@@ -482,8 +499,11 @@ async function start(
   menu.addEventListener("close", () => {
     generation++;
   });
-  const { input, advance, arrived, bindGuide, followPoint } = controls(game, prepareArrival, () =>
-      campus.ready(),
+  const { input, advance, arrived, bindGuide, followPoint } = controls(
+      game,
+      prepareArrival,
+      () => campus.ready(),
+      student.prepareCharacter,
     ),
     sound = audio((message) => input.notify(message));
   const panel = document.querySelector<HTMLDialogElement>("#trialPanel")!;

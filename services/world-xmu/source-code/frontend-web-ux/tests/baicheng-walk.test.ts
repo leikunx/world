@@ -52,7 +52,7 @@ test("the bridge and Huandao Road can share plan coordinates without sharing a f
   g.restore(snapshot);
   expect(g.onFootbridge).toBe(true);
   expect(g.height).toBeCloseTo(15.3, 2);
-  expect(g.toggleFlight()).toContain("喷气");
+  expect(g.toggleFlight()).toContain("长风双引擎启动");
   g.tick(0.05, 0, 0, false, false);
   expect(g.height).toBeGreaterThan(15.3);
 });

@@ -1541,3 +1541,95 @@ body.mobile #actions.travel #enter:not([hidden]) {
 #viewfinder[data-bird] {
   display: none;
 }
+
+/* Keep both avatar actions above the map, including in landscape on phones. */
+.wardrobe {
+  display: flex;
+  gap: 8px;
+  margin-right: auto;
+}
+#experience .wardrobe button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 8px 14px;
+  border-radius: 13px;
+  min-height: 54px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #afd8e9;
+  background: linear-gradient(115deg, #214d65, #183e54);
+}
+#experience .wardrobe button:hover,
+#experience .wardrobe button:focus-visible {
+  border-color: #85f8d9;
+  background: #245c70;
+}
+.wardrobe strong {
+  display: block;
+  font-size: 14px;
+  color: #f7fcff;
+}
+.wardrobe svg {
+  width: 36px;
+  height: 36px;
+}
+.wardrobe kbd {
+  color: #c3efe7;
+  font-size: 10px;
+  margin-left: 4px;
+  padding: 1px 4px;
+}
+#swatch {
+  width: 26px;
+  height: 26px;
+  margin: 0 4px;
+  transform: rotate(-12deg);
+  border-radius: 7px;
+  box-shadow:
+    0 0 0 2px #102d3e,
+    0 0 0 3px #d3f8ff75;
+}
+body.mobile .wardrobe kbd {
+  display: none;
+}
+@media (max-width: 800px) {
+  #experience {
+    justify-content: center;
+    gap: 6px;
+  }
+  .wardrobe {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 6px;
+  }
+  #experience .wardrobe button {
+    justify-content: center;
+    padding: 6px;
+    gap: 7px;
+  }
+}
+@media (max-width: 440px) {
+  .wardrobe strong {
+    font-size: 12px;
+  }
+  .wardrobe svg {
+    width: 28px;
+    height: 28px;
+  }
+  #swatch {
+    width: 21px;
+    height: 21px;
+  }
+}
+@media (max-width: 360px) {
+  .wardrobe svg,
+  #swatch {
+    display: none;
+  }
+  #experience .wardrobe button {
+    padding: 5px 2px;
+  }
+}

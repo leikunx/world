@@ -1,7 +1,7 @@
 import { prepareModules } from "./shared/warm";
 import { detectTier } from "./shared/quality";
 import { canonicalPath } from "./shared/site";
-import { wearsArmor } from "./pages/home/outfits";
+import { characterForSave, wearsArmor } from "./pages/home/outfits";
 import { localSave } from "./pages/home/persistence";
 import { warmModels, directView } from "./pages/home/model-transfer";
 
@@ -10,7 +10,7 @@ if (canonicalPath(location.pathname)) {
   // Use one validated snapshot for both the request and the game. A save
   // from another tab during startup must not trigger a second outfit load.
   const record = localSave();
-  warmModels(wearsArmor(record.state?.outfit));
+  warmModels(wearsArmor(record.state?.outfit), characterForSave(record.state));
   if (directView()) {
     prepareModules("district", "auto");
     prepareModules("guide", "auto");

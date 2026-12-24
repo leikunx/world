@@ -37,6 +37,7 @@ const modelNames = [
   "siming-detail",
   "hero",
   "egret",
+  "changfeng",
   "campus-white",
   "watersports",
   "transit",

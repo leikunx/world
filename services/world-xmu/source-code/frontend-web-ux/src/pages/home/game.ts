@@ -2,7 +2,8 @@ import type { Floor, Support, WalkSurfaces } from "./walk-surfaces";
 import { DriveMotion } from "./drive-motion";
 import { plazaBikeYaw, savedPlazaView } from "./chen-plaza";
 import type { Crowd } from "./crowd";
-import { egret } from "./outfits";
+import type { Character } from "../../../../backend-service/save";
+import { characterForSave, defaultCharacter, egret } from "./outfits";
 import type { BridgeContact, BridgeDecks } from "./bridge-decks";
 import type { BaichengWalk } from "./baicheng-walk";
 import { nearbyObstacles } from "./obstacle-grid";
@@ -103,6 +104,8 @@ export class Game {
   driving = false;
   biking = false;
   boosted = false;
+  character: Character = defaultCharacter;
+  mechSkin = 0;
   outfit: number = egret;
   daylight = 0;
   toggleBike(steering = false) {
@@ -135,7 +138,9 @@ export class Game {
     return this.flying
       ? this.biking
         ? "飞翼已展开"
-        : "已切换喷气背包"
+        : this.character === "changfeng"
+          ? "长风双引擎启动"
+          : "已切换喷气背包"
       : this.biking
         ? "骑行中 · 腾云展开飞翼"
         : "已收起摩托";
@@ -806,7 +811,8 @@ export class Game {
     this.stride = 0;
     this.manualView = 0;
     this.relocations++;
-    return this.biking ? "飞翼已展开 · 松开即可悬停" : "喷气背包启动 · 松开即可悬停";
+    if (this.biking) return "飞翼已展开 · 松开即可悬停";
+    return (this.character === "changfeng" ? "长风双引擎启动" : "喷气背包启动") + " · 松开即可悬停";
   }
 
   private preciseApproach() {
@@ -1261,6 +1267,8 @@ export class Game {
       onOverpass: this.onOverpass,
       bridge: this.bridge,
       daylight: this.daylight,
+      character: this.character,
+      mechSkin: this.mechSkin,
       outfit: this.outfit,
     };
     this.onOuting = true;
@@ -1278,6 +1286,8 @@ export class Game {
     const target = Math.min(flightCeiling, this.launchTarget);
     return {
       version: 1,
+      ...(this.character === "changfeng" ? { character: this.character } : {}),
+      ...(this.mechSkin ? { mechSkin: this.mechSkin } : {}),
       ...(this.outfit !== egret ? { outfit: this.outfit } : {}),
       ...(this.daylight ? { daylight: this.daylight } : {}),
       ...(this.biking ? { biking: true } : {}),
@@ -1334,6 +1344,9 @@ export class Game {
   }
   restore(saved: SaveData) {
     this.reset();
+    this.character = characterForSave(saved);
+    this.mechSkin = saved.mechSkin ?? 0;
+    this.outfit = saved.outfit ?? egret;
     this.visited = new Set(saved.visited);
     this.driving = true;
     if (this.blocked(saved.car.x, saved.car.z, saved.car.yaw)) {
@@ -1376,7 +1389,6 @@ export class Game {
         this.standOnBridge(deck);
         this.view = saved.view;
         this.pitch = saved.pitch;
-        this.outfit = saved.outfit ?? egret;
         this.daylight = saved.daylight ?? 0;
         return;
       }
@@ -1396,7 +1408,6 @@ export class Game {
         this.roofY = roof;
         this.view = saved.view;
         this.pitch = saved.pitch;
-        this.outfit = saved.outfit ?? egret;
         this.daylight = saved.daylight ?? 0;
         return;
       }
@@ -1485,7 +1496,6 @@ export class Game {
     this.biking = !!saved.biking && saved.fallSpeed === undefined;
     this.firstPerson = !!saved.firstPerson;
     this.hoodView = this.driving && saved.hoodView === true;
-    this.outfit = saved.outfit ?? egret;
     this.daylight = saved.daylight ?? 0;
     this.onOverpass =
       onFootbridge || (!!saved.onOverpass && inPassage(saved.player.x, saved.player.z));

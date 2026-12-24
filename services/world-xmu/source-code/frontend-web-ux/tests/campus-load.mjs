@@ -122,7 +122,7 @@ for (const phone of [false, true]) {
       });
       const unrelated = requests.filter(
         (path) =>
-          /\/(feedback|issues|App|egret|hero|transit|watersports|ground|desktop|images)-|\/materials\//.test(
+          /\/(feedback|issues|App|egret|changfeng|hero|transit|watersports|ground|desktop|images)-|\/materials\//.test(
             path,
           ) ||
           (mode === "sandbox"

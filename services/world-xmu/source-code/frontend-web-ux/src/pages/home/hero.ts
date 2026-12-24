@@ -1,4 +1,5 @@
-import { egret, outfits, wearsArmor } from "./outfits";
+import type { Character } from "../../../../backend-service/save";
+import { egret, mechSkins, outfits, wearsArmor } from "./outfits";
 import { heroFile, MissingTransfer, modelBytes } from "./model-transfer";
 import { slopeAlong } from "./relief";
 import * as T from "three";
@@ -175,14 +176,14 @@ function armView(mesh: T.SkinnedMesh) {
     geometry.setIndex(seated ? arms : index);
   };
 }
-async function loadSuit(armor: boolean) {
-  return new GLTFLoader().parseAsync(await modelBytes(heroFile(armor)), "/assets/");
+async function loadSuit(armor: boolean, character?: Character) {
+  return new GLTFLoader().parseAsync(await modelBytes(heroFile(armor, character)), "/assets/");
 }
 
 // Both Blender exports share the same bind pose and joint order. Keep the
 // original mixer, hand grips, jets and canopy alive during a wardrobe change.
-function addSuit(scene: T.Group, armor: boolean, skeleton?: T.Skeleton) {
-  const suit = scene.getObjectByName(armor ? "Egret" : "Hero")!;
+function addSuit(scene: T.Group, name: "Egret" | "Hero" | "Changfeng", skeleton?: T.Skeleton) {
+  const suit = scene.getObjectByName(name)!;
   const arms: ReturnType<typeof armView>[] = [];
   const cloth = new Map<T.MeshStandardMaterial, T.Color>();
   suit.traverse((o) => {
@@ -193,7 +194,7 @@ function addSuit(scene: T.Group, armor: boolean, skeleton?: T.Skeleton) {
     o.frustumCulled = false;
     arms.push(armView(o));
     const mat = o.material as T.MeshStandardMaterial;
-    if (!armor) cloth.set(mat, mat.color.clone());
+    if (name === "Hero") cloth.set(mat, mat.color.clone());
   });
   return { suit, skeleton: skeleton!, arms, cloth };
 }
@@ -236,125 +237,31 @@ function motorcycle(scene: T.Scene, root: T.Group, world: HTMLCanvasElement) {
   return { prepare, use };
 }
 
-export async function protagonist(scene: T.Scene, outfit: number = egret) {
-  const preferred = wearsArmor(outfit);
-  let armor = preferred;
-  let retryAfter = 0;
-  function retrySuit(error: unknown) {
-    // A retired hash cannot recover until the page receives a fresh catalog.
-    retryAfter = error instanceof MissingTransfer ? Infinity : performance.now() + 15000;
-  }
-  const asset = await loadSuit(preferred).catch((error) => {
-    retrySuit(error);
-    // Keep playing with the other rig without changing the saved preference.
-    armor = !preferred;
-    return loadSuit(armor);
-  });
-  const root = new T.Group();
-  scene.add(root);
+// Each character owns its skeleton and animation mixer. The pose names
+// form the shared interface with the simulation and vehicle controllers.
+function actions(asset: Awaited<ReturnType<typeof loadSuit>>) {
   const hero = asset.scene;
   hero.rotation.y = Math.PI;
-  root.add(hero);
-  const shadow = on(root);
-  const world = document.querySelector("canvas#world") as HTMLCanvasElement;
-  const rig = harness(hero, root);
-  const bike = motorcycle(scene, root, world);
-  const boat = equipment(
-    scene,
-    root,
-    async (group) => {
-      const { surf } = await import("./surf");
-      return surf(group);
-    },
-    hull,
-  );
-  const flight = equipment(
-    scene,
-    root,
-    async (group) => {
-      const { flightKit } = await import("./flight-kit");
-      return flightKit(group, rig.straps);
-    },
-    (group) => parachute(group, rig.straps),
-    true,
-  );
-  async function prepare(
-    game: Pick<Game, "biking" | "boating" | "flying">,
-    mode: "resume" | "trial",
-  ) {
-    // Start detail downloads on a restored ride, but let the player
-    // move immediately. Timed starts can still prepare ahead of the clock.
-    const pending = [
-      game.biking && bike.prepare(),
-      game.boating && boat.prepare(),
-      game.flying && flight.prepare(),
-    ];
-    if (mode === "trial") await Promise.all(pending);
-  }
-  contact(shadow, 1.23, 0.92);
-  let active = addSuit(hero, armor);
-  const suits = new Map([[armor, active]]);
-  let loading = false;
-  if (armor !== preferred) world.dataset.outfit = outfits[armor ? egret : 0];
-  // Only download the other mesh on demand. Never replace an active rig
-  // from a late request if the user cycled back while it was loading.
-  function requestSuit(next: boolean) {
-    if (loading || performance.now() < retryAfter) return;
-    loading = true;
-    void loadSuit(next)
-      .then(({ scene: model }) => {
-        const part = addSuit(model, next, active.skeleton);
-        part.suit.visible = false;
-        scene.userData.lightAddedMeshes?.(part.suit);
-        active.suit.parent!.add(part.suit);
-        suits.set(next, part);
-      })
-      .catch(retrySuit)
-      .finally(() => {
-        loading = false;
-      });
-  }
-  const plumes = ["Jet_L", "Jet_R"].map((name) => jet(hero.getObjectByName(name)!));
   const mixer = new T.AnimationMixer(hero);
   const clips = new Map(asset.animations.map((c) => [c.name, mixer.clipAction(c)]));
   for (const name of ["Bike", "Surf", "Run", "Hover", "Idle", "Glide", "Drop"])
     if (!clips.has(name)) throw Error("Missing character action " + name);
-  let cockpitVisible = false;
   let current: T.AnimationAction | undefined;
-  let old = -1,
-    prev = 0;
-  world.dataset.hero = "Lanyu";
-  let showEffects = false;
-  function update(g: Game, t: number, photo: boolean) {
-    const dt = Math.min(0.12, t - prev);
-    prev = t;
-    root.visible = !photo && !g.driving && g.passengerY === undefined;
-    if (!root.visible) {
-      bike.use(false);
-      if (world.dataset.watercraft !== "off") world.dataset.watercraft = "off";
-      if (world.dataset.parachute !== "off") world.dataset.parachute = "off";
-      if (!photo && world.dataset.canopy !== "closed") world.dataset.canopy = "closed";
-      return;
-    }
-    const ride = bike.use(g.biking);
-    const skim = boat.use(g.boating);
-    const wings = !!ride;
-    // Keep ticking after touchdown so the canopy packs and the boost fades.
-    showEffects ||= g.flying || !!g.canopy || (g.boosted && (g.biking || g.boating));
-    const deployed = !!g.canopy && !g.firstPerson;
-    const effects = flight.use(showEffects, deployed);
-    const craft = !skim ? "off" : boat.simple.visible ? "hull" : "ready";
-    const chute = !deployed ? "off" : flight.simple.visible ? "rigged" : "ready";
-    if (world.dataset.watercraft !== craft) world.dataset.watercraft = craft;
-    if (world.dataset.parachute !== chute) world.dataset.parachute = chute;
+  let glide = 0;
+  return (g: Game, dt: number) => {
+    // The terrain solver sometimes stops horizontal travel for just one
+    // step on a climb. Don't restart the mech's entire wing and jet fold.
+    const powered = g.flying && !g.biking && !g.falling;
+    glide =
+      !powered || g.character !== "changfeng" ? 0 : g.speed > 3 ? 0.14 : Math.max(0, glide - dt);
     const pose = g.falling
       ? "Drop"
-      : skim
+      : g.boating
         ? "Surf"
-        : wings
+        : g.biking
           ? "Bike"
           : g.flying
-            ? g.speed > 3
+            ? g.speed > 3 || glide > 0
               ? "Glide"
               : "Hover"
             : g.stride && g.speed > 0.1
@@ -368,12 +275,68 @@ export async function protagonist(scene: T.Scene, outfit: number = egret) {
         .fadeIn(current ? 0.18 : 0)
         .play();
       current = action;
-      world.dataset.pose = pose;
     }
     action.timeScale = pose === "Run" ? 0 : pose === "Idle" ? 0.35 : 0.79;
     if (pose === "Run") action.time = (g.stride / (Math.PI * 2)) % 1;
-    rig.reset();
     mixer.update(dt);
+    return pose;
+  };
+}
+
+async function lanyu(scene: T.Scene, group: T.Group, outfit: number) {
+  const preferred = wearsArmor(outfit);
+  let armor = preferred;
+  let retryAfter = 0;
+  function retrySuit(error: unknown) {
+    // A retired hash cannot recover until the page receives a fresh catalog.
+    retryAfter = error instanceof MissingTransfer ? Infinity : performance.now() + 15000;
+  }
+  const asset = await loadSuit(preferred).catch((error) => {
+    retrySuit(error);
+    // Keep playing with the other rig without changing the saved preference.
+    armor = !preferred;
+    return loadSuit(armor);
+  });
+  const hero = asset.scene;
+  group.add(hero);
+  const animate = actions(asset);
+  const rig = harness(hero, group);
+  const flight = equipment(
+    scene,
+    group,
+    async (group) => {
+      const { flightKit } = await import("./flight-kit");
+      return flightKit(group, rig.straps);
+    },
+    (group) => parachute(group, rig.straps),
+    true,
+  );
+  let active = addSuit(hero, armor ? "Egret" : "Hero");
+  const suits = new Map([[armor, active]]);
+  let loading = false;
+  // Only download the other mesh on demand. Never replace an active rig
+  // from a late request if the user cycled back while it was loading.
+  function requestSuit(next: boolean) {
+    if (loading || performance.now() < retryAfter) return;
+    loading = true;
+    void loadSuit(next)
+      .then(({ scene: model }) => {
+        const part = addSuit(model, next ? "Egret" : "Hero", active.skeleton);
+        part.suit.visible = false;
+        scene.userData.lightAddedMeshes?.(part.suit);
+        active.suit.parent!.add(part.suit);
+        suits.set(next, part);
+      })
+      .catch(retrySuit)
+      .finally(() => {
+        loading = false;
+      });
+  }
+  const plumes = ["Jet_L", "Jet_R"].map((name) => jet(hero.getObjectByName(name)!));
+  let cockpitVisible = false;
+  let old = -1;
+  let showEffects = false;
+  function dress(g: Game, seatedView: boolean) {
     let changed = false;
     if (g.outfit !== old) {
       const next = wearsArmor(g.outfit);
@@ -390,22 +353,142 @@ export async function protagonist(scene: T.Scene, outfit: number = egret) {
           if (tone) m.color.setHex(tone);
           else m.color.copy(original);
         }
-        world.dataset.outfit = outfits[old]!;
       }
     }
-    const waves = Math.sin(2 * t);
-    const seatedView =
-      g.firstPerson && (wings || g.boating) && Math.cos(g.player.yaw - g.view) > 0.22;
-    hero.visible = !(g.firstPerson || g.closeCamera) || seatedView;
     if (changed || seatedView !== cockpitVisible) {
       for (const update of active.arms) update(seatedView);
       cockpitVisible = seatedView;
     }
-    shadow.visible = !(g.flying || g.boating || wings || g.firstPerson || g.closeCamera);
+    return outfits[old < 0 ? (armor ? egret : 0) : old]!;
+  }
+  function move(g: Game, t: number, dt: number) {
+    rig.reset();
+    const pose = animate(g, dt);
     for (const [i, tail] of plumes.entries()) {
-      tail.visible = g.flying && !g.falling && !wings && !g.firstPerson;
+      tail.visible = g.flying && !g.falling && !g.biking && !g.firstPerson;
       tail.scale.y = (0.52 + g.speed * 0.034) * (1 + 0.085 * Math.sin(t * 34 + i * 1.52));
     }
+    rig.pose(g, dt);
+    // Keep ticking after touchdown so the canopy packs and the boost fades.
+    showEffects ||= g.flying || !!g.canopy || (g.boosted && (g.biking || g.boating));
+    const deployed = !!g.canopy && !g.firstPerson;
+    flight.use(showEffects, deployed)?.(g, t, dt);
+    return { pose, chute: !deployed ? "off" : flight.simple.visible ? "rigged" : "ready" };
+  }
+  return { group, hero, dress, move, prepareFlight: flight.prepare };
+}
+
+async function loadCharacter(scene: T.Scene, character: Character, outfit: number) {
+  const group = new T.Group();
+  if (character === "lanyu") return lanyu(scene, group, outfit);
+  const [asset, { changfeng }] = await Promise.all([
+    loadSuit(false, character),
+    import("./changfeng"),
+  ]);
+  const hero = asset.scene;
+  group.add(hero);
+  const animate = actions(asset);
+  const { arms } = addSuit(hero, "Changfeng");
+  const mech = changfeng(hero, group);
+  let cockpitVisible = false;
+  function dress(g: Game, seatedView: boolean) {
+    if (cockpitVisible !== seatedView) {
+      for (const update of arms) update(seatedView);
+      cockpitVisible = seatedView;
+    }
+    mech.finish(g.mechSkin);
+    return mechSkins[g.mechSkin]!;
+  }
+  function move(g: Game, t: number, dt: number) {
+    const pose = animate(g, dt);
+    mech.update(g, t, dt);
+    return { pose, chute: "off" };
+  }
+  return { group, hero, dress, move, prepareFlight: undefined };
+}
+
+export async function protagonist(scene: T.Scene, character: Character, outfit: number = egret) {
+  const root = new T.Group();
+  scene.add(root);
+  const shadow = on(root);
+  contact(shadow, 1.23, 0.92);
+  const world = document.querySelector("canvas#world") as HTMLCanvasElement;
+  // Preparing a character never mounts it. A slow response cannot override
+  // a cancelled switch, a later import, or a player already back on foot.
+  type Avatar = Awaited<ReturnType<typeof loadCharacter>>;
+  const ready = new Map<Character, Avatar>();
+  const pending = new Map<Character, Promise<void>>();
+  function prepareCharacter(name: Character, skin: number = egret) {
+    if (ready.has(name)) return Promise.resolve();
+    const job = pending.get(name);
+    if (job) return job;
+    const request = loadCharacter(scene, name, skin)
+      .then((avatar) => {
+        ready.set(name, avatar);
+      })
+      .finally(() => pending.delete(name));
+    pending.set(name, request);
+    return request;
+  }
+  await prepareCharacter(character, outfit);
+  let active = ready.get(character)!;
+  root.add(active.group);
+  world.dataset.hero = character === "changfeng" ? "Changfeng" : "Lanyu";
+  const bike = motorcycle(scene, root, world);
+  const boat = equipment(
+    scene,
+    root,
+    async (group) => {
+      const { surf } = await import("./surf");
+      return surf(group);
+    },
+    hull,
+  );
+  async function prepare(
+    game: Pick<Game, "biking" | "boating" | "flying">,
+    mode: "resume" | "trial",
+  ) {
+    // Start detail downloads on a restored ride, but let the player
+    // move immediately. Timed starts can still prepare ahead of the clock.
+    const pending = [
+      game.biking && bike.prepare(),
+      game.boating && boat.prepare(),
+      game.flying && active.prepareFlight?.(),
+    ];
+    if (mode === "trial") await Promise.all(pending);
+  }
+  let prev = 0;
+  function update(g: Game, t: number, photo: boolean) {
+    const dt = Math.min(0.12, t - prev);
+    prev = t;
+    const next = ready.get(g.character);
+    if (next && active !== next) {
+      active.group.removeFromParent();
+      active = next;
+      root.add(active.group);
+      scene.userData.lightAddedMeshes?.(active.group);
+      world.dataset.hero = g.character === "changfeng" ? "Changfeng" : "Lanyu";
+    }
+    const seatedView =
+      g.firstPerson && (g.biking || g.boating) && Math.cos(g.player.yaw - g.view) > 0.22;
+    const skin = active.dress(g, seatedView);
+    if (world.dataset.outfit !== skin) world.dataset.outfit = skin;
+    root.visible = !photo && !g.driving && g.passengerY === undefined;
+    if (!root.visible) {
+      bike.use(false);
+      if (world.dataset.watercraft !== "off") world.dataset.watercraft = "off";
+      if (world.dataset.parachute !== "off") world.dataset.parachute = "off";
+      if (!photo && world.dataset.canopy !== "closed") world.dataset.canopy = "closed";
+      return;
+    }
+    const ride = bike.use(g.biking);
+    const skim = boat.use(g.boating);
+    const wings = !!ride;
+    const craft = !skim ? "off" : boat.simple.visible ? "hull" : "ready";
+    if (world.dataset.watercraft !== craft) world.dataset.watercraft = craft;
+    const waves = Math.sin(2 * t);
+    active.hero.visible = !(g.firstPerson || g.closeCamera) || seatedView;
+    shadow.visible = !(g.flying || g.boating || wings || g.firstPerson || g.closeCamera);
     ride?.(t, g);
     skim?.(g.speed, t);
     root.position.set(
@@ -434,8 +517,9 @@ export async function protagonist(scene: T.Scene, outfit: number = egret) {
     root.position.x += Math.sin(yaw) * shift + Math.cos(yaw) * side;
     root.position.z += -Math.cos(yaw) * shift + Math.sin(yaw) * side;
     root.position.y += 0.96 * (1 - Math.cos(tilt) * Math.cos(bank));
-    rig.pose(g, dt);
-    effects?.(g, t, dt);
+    const { pose, chute } = active.move(g, t, dt);
+    if (world.dataset.pose !== pose) world.dataset.pose = pose;
+    if (world.dataset.parachute !== chute) world.dataset.parachute = chute;
     const phase = !g.canopy
       ? "closed"
       : !g.falling
@@ -445,5 +529,5 @@ export async function protagonist(scene: T.Scene, outfit: number = egret) {
           : "landing";
     if (world.dataset.canopy !== phase) world.dataset.canopy = phase;
   }
-  return Object.assign(update, { prepare });
+  return Object.assign(update, { prepare, prepareCharacter });
 }

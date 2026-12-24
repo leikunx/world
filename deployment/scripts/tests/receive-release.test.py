@@ -30,7 +30,7 @@ SITE = '<link rel="canonical" href="https://world-xmu.leikunx.com/">'
 sha = lambda data: hashlib.sha256(data).hexdigest()
 
 MODELS = ("campus-site", "campus-overview", "siming-gate", "siming-detail", "hero", "egret",
-          "campus-white", "watersports", "transit", "luxun", "chen-jiageng",
+          "changfeng", "campus-white", "watersports", "transit", "luxun", "chen-jiageng",
           "library-letters", "jiannan-letters", "haiyun-gables",
           "jiannan-eaves", "qunxian-carvings", "songen-bays", "furong-arcade")
 OSM = "assets/osm-siming.json"
@@ -157,6 +157,8 @@ class Parsing(unittest.TestCase):
         files = payload()
         for path in ("assets/hero.bin", "assets/egret.bin", "assets/egret.glb",
                      "assets/egret-0123456789abcde.bin", "assets/egret-0123456789ABCDEF.bin",
+                     "assets/changfeng.bin", "assets/changfeng.glb",
+                     "assets/changfeng-0123456789abcde.bin", "assets/changfeng-0123456789ABCDEF.bin",
                      "assets/campus-site-unknown.bin",
                      "assets/hero-0123456789abcde.bin", "assets/hero-0123456789ABCDEF.bin",
                      "assets/other-0123456789abcdef.bin", "assets/hero-0123456789abcdef.bin.br.gz",
