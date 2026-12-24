@@ -1,3 +1,4 @@
+import { xiliStreet } from "./xili-street";
 import { residentialAreas } from "./residence-areas";
 import { tracks, lanes, laneWidth } from "./track-plan";
 import { walkway } from "./bridge-walkways";
@@ -351,6 +352,7 @@ export function* worldSections(
     yield* haibinResidences(c);
     yield;
     zengcuoanTeaching(c);
+    xiliStreet(c);
     yield;
     plantNursery(c);
     yield;

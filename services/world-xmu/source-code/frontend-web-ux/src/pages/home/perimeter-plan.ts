@@ -1,3 +1,4 @@
+import { xiliSteps, xiliFronts, type XiliFront } from "./xili-plan";
 import { lawLip } from "./law-bank";
 import type { Outline } from "./geography";
 import { streetBank } from "./residence-lines";
@@ -64,7 +65,7 @@ export interface WallRun {
   z: number;
   length: number;
   revised: boolean;
-  frontage?: ShoreFront;
+  frontage?: ShoreFront | XiliFront;
   yaw: number;
 }
 // Both the wall builder and the offline GIS use these finishes. They refer
@@ -133,8 +134,11 @@ export function clippedRuns(retainingEdge?: Outline) {
       if (L < 0.09) continue;
       const dx = (u - x) / L,
         dz = (v - z) / L;
-      const frontage = shoreFronts.get(points[k]!);
-      for (const [a, b] of spans(x, z, dx, dz, L)) {
+      const frontage = shoreFronts.get(points[k]!) ?? xiliFronts.get(points[k]!);
+      for (const [start, b] of spans(x, z, dx, dz, L)) {
+        // This cheek only borders the rising flight. Above the last
+        // tread the landing opens sideways onto the corner porch.
+        const a = frontage?.finish === "lip" ? L - xiliSteps.count * xiliSteps.run : start;
         result.push({
           name,
           x: x + (dx * (a + b)) / 2,

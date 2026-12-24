@@ -367,7 +367,9 @@ export function survey() {
       point(
         key,
         "海韵北区住宅 · " + key,
-        "航片屋脊与 OSM 1587393253 · 模型序号",
+        i === 5
+          ? "航片屋脊与 OSM 127162237 以南住宅区 · 模型序号"
+          : "航片屋脊与 OSM 1587393253 · 模型序号",
         lot[0],
         lot[1],
         "haiyun-housing",
@@ -406,6 +408,15 @@ export function survey() {
   );
   const sources = new Map(perimeterLines.map(({ name, source }) => [name, source]));
   const finishes = {
+    drive: "灰白门架与伸缩栏",
+    fan: "斜砌石座与弧纹铁栏",
+    fanLow: "低石座与弧纹铁栏",
+    gallery: "沿街柱廊与退入楼面",
+    cheek: "西里台阶侧栏",
+    landing: "西里台阶上沿",
+    lip: "西里台阶侧石",
+    brickRail: "红砖台阶侧栏",
+    brickDoor: "红砖台阶楼门",
     grove: "林带低墙与绿篱",
     podium: "台地石挡墙与铁栏",
     cutbank: "坡缘石座与绿篱",
@@ -436,6 +447,15 @@ export function survey() {
   };
   // A street elevation constrains the finish, not the survey endpoints.
   const streetViews = {
+    drive: "2021 年 12 月曾厝垵西里沿街门架、灰石柱、白色伸缩栏，门架深度按比例估绘",
+    fan: "2021 年 12 月曾厝垵西里斜砌石块与黑色弧纹铁栏，转角以人行道和临街柱列校准",
+    fanLow: "2017 年 4 月北二路石座较低，弧纹铁栏沿行道树延伸，在红砖台阶及铺地前回折",
+    gallery: "2017 年 4 月北二路柱廊，柱后楼面按航片屋脊估绘，背立面及高度仅作示意",
+    cheek: "2021 年 12 月西里台阶旁有石基和铁栏，树下高差与深度按楼面估绘",
+    landing: "2021 年 12 月西里台阶后方为墙面和台地，后退距离、阶数及高度估绘",
+    lip: "2021 年 12 月西里台阶侧石到平台收头，铁栏在街面继续",
+    brickRail: "2017 年 4 月北二路红砖台阶与两侧扶手，阶数与坡度按场景估计",
+    brickDoor: "2017 年 4 月北二路红砖台阶对应楼上层的深色双门，楼面位置估绘",
     grove: "2021 年 3 月沿海路树带与 2025 年 6 月法学院竣工照片，树冠下墙脚估绘",
     podium:
       "2024 年 10 至 11 月基建处记录南面石头挡墙施工。按 2025 年 6 月竣工照片中的停车坪和分层绿地定位，顶栏为游戏表现",
@@ -478,13 +498,19 @@ export function survey() {
       {
         chain: name,
         basis: "园区外缘估绘",
-        ...(finish === "grove" || finish === "podium"
-          ? { reference: "https://jjc.xmu.edu.cn/info/1021/1516.htm" }
-          : east
-            ? { reference: "https://news.xmu.edu.cn/info/1003/544552.htm" }
-            : ["hedge", "granite"].includes(finish)
-              ? { reference: "https://jjc.xmu.edu.cn/info/1301/61291.htm" }
-              : {}),
+        ...(frontage && name.startsWith("海韵二期")
+          ? {
+              reference:
+                "https://www.openstreetmap.org/way/" +
+                (name === "海韵二期沿街" ? 127162237 : 479151628),
+            }
+          : finish === "grove" || finish === "podium"
+            ? { reference: "https://jjc.xmu.edu.cn/info/1021/1516.htm" }
+            : east
+              ? { reference: "https://news.xmu.edu.cn/info/1003/544552.htm" }
+              : ["hedge", "granite"].includes(finish)
+                ? { reference: "https://jjc.xmu.edu.cn/info/1301/61291.htm" }
+                : {}),
         source: view
           ? base + " · 构造参考 " + view + "，转折和长度为估计"
           : east

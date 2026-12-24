@@ -1,3 +1,4 @@
+import { xiliWall, xiliFlights } from "./xili-front";
 import { shoreHouse, shoreEntry } from "./haibin-street";
 import { drape, clippedHedge } from "./wall-vines";
 import { terraceSteps } from "./haibin-terraces";
@@ -116,6 +117,21 @@ export function drawWalls(c: WallPen, runs: WallRun[], terrainHeight: Elevation,
       // The support still extends to the actual low edge of its own footprint.
       return terrainHeight(east, south + (finish === "foot" ? 0.83 : inset));
     };
+    if (
+      finish === "drive" ||
+      finish === "fan" ||
+      finish === "fanLow" ||
+      finish === "lip" ||
+      finish === "gallery" ||
+      finish === "brickRail" ||
+      finish === "cheek" ||
+      finish === "landing" ||
+      finish === "brickDoor"
+    ) {
+      c.base = at(0);
+      xiliWall(c, terrainHeight, length, finish, diagonal);
+      continue;
+    }
     if (finish === "ochre") {
       shoreHouse(c, terrainHeight, length);
       continue;
@@ -318,6 +334,7 @@ export function drawWalls(c: WallPen, runs: WallRun[], terrainHeight: Elevation,
     apartmentEntrance(c, terrainHeight);
     residenceWalls(c, terrainHeight);
     terraceSteps(c, terrainHeight);
+    xiliFlights(c, terrainHeight);
   }
   c.base = base;
   c.place();

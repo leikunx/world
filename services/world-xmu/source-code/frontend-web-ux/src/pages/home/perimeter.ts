@@ -1,3 +1,5 @@
+import { cornerStair, xiliSteps, northSteps, xiliPorch, xiliPoint } from "./xili-plan";
+import { stepTop, xiliWing } from "./xili-front";
 import type { Campus } from "./campus";
 import { retainingEdge } from "./kindergarten-bank";
 import { clippedRuns } from "./perimeter-plan";
@@ -65,6 +67,22 @@ export function perimeter(c: Campus) {
       walks(c).landing(c, 0, landing / 2, width, landing, top);
       walks(c).flight(c, 0, front, width, run, count, top, rise);
     }
+  if (!record) {
+    for (const stairs of [xiliSteps, northSteps, cornerStair(terrainHeight)]) {
+      const { x, z, yaw, count, run, rise, width, depth } = stairs;
+      c.place(x, z, yaw);
+      const y = stepTop(stairs, terrainHeight);
+      const length = count * run;
+      walks(c).flight(c, 0, 0, width - 0.13, run, count, y, rise);
+      if (depth > length) walks(c).landing(c, 0, -(depth + length) / 2, width, depth - length, y);
+    }
+    walks(c).terrace(
+      xiliPorch.map(([u, v]) => xiliPoint(u, v)),
+      stepTop(xiliSteps, terrainHeight),
+    );
+    c.finishKey = "residences";
+    xiliWing(c, terrainHeight);
+  }
   c.lot = lot;
   c.finishKey = finishKey;
   c.rooftop = rooftop;

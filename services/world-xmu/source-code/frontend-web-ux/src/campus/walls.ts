@@ -1,3 +1,4 @@
+import { xiliWing } from "../pages/home/xili-front";
 export { alignHousing } from "./housing";
 import { apartmentCourts } from "../pages/home/apartment-courts";
 import { terraceHouse } from "../pages/home/terrace-house";
@@ -117,6 +118,7 @@ export function sandboxWalls(material: Material, data: Ground = __WALL_GROUND__)
   // Buildings must remain visible when the viewer hides the wall layer.
   hillsideHomes(pen, height);
   terraceHouse(pen, height);
+  xiliWing(pen, height);
   apartmentCourts(pen, height);
   return { walls, homes: flush("residences") };
 }

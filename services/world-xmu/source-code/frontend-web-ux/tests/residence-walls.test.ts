@@ -1,3 +1,5 @@
+import { xiliPoint, xiliSteps, northSteps, cornerStair } from "../src/pages/home/xili-plan";
+import { xiliStreet } from "../src/pages/home/xili-street";
 import { expect, test } from "bun:test";
 import { InstancedMesh, Matrix4, MeshLambertMaterial, Scene } from "three";
 import { Campus } from "../src/pages/home/campus";
@@ -481,7 +483,7 @@ test("every Haiyun roof fits its own courtyard and the east gate faces the road 
   }
 });
 
-test("only the street gatehouse and two Haibin roof levels catch a landing along the perimeter", () => {
+test("landing surfaces cover the street gatehouse, both Haibin levels and the two Xili wings", () => {
   for (const high of [false, true]) {
     const { bins } = district(high);
     const index = roofMap();
@@ -494,7 +496,21 @@ test("only the street gatehouse and two Haibin roof levels catch a landing along
       index.index(mesh);
       count += pieces.length;
     }
-    expect(count).toBe(3);
+    expect(count).toBe(5);
+    for (const [u, v] of [
+      [40, -10],
+      [-10, -30],
+    ] as const) {
+      const [x, z] = xiliPoint(u, v);
+      expect(index.surfaces.height(x, z, true)! - terrainHeight(x, z)).toBeGreaterThan(12);
+    }
+    for (const [u, v] of [
+      [40, 0],
+      [61.12, -2.8],
+      [-20.6, -12],
+      [-20.6, -3.6],
+    ] as const)
+      expect(index.surfaces.height(...xiliPoint(u, v))).toBeUndefined();
     const house = wallRuns().find((r) => r.frontage?.finish === "ochre")!;
     const roof = (u: number, v: number) => {
       const { x, z } = shorePoint(house, u, v);
@@ -504,7 +520,9 @@ test("only the street gatehouse and two Haibin roof levels catch a landing along
     expect(terrace - terrainHeight(house.x, house.z)).toBeGreaterThan(6.6);
     expect(roof(1, -3)! - terrace).toBeCloseTo(3.07, 1);
     expect(roof(0, 0.9)).toBeUndefined();
-    for (const run of wallRuns().filter((r) => r.frontage && r.frontage.finish !== "ochre")) {
+    for (const run of wallRuns().filter(
+      (r) => r.name === "海滨与东区南段" && r.frontage && r.frontage.finish !== "ochre",
+    )) {
       expect(index.surfaces.height(run.x, run.z)).toBeUndefined();
     }
     const gate = gates.find((g) => g.id === "apartments")!;
@@ -736,7 +754,7 @@ function shorePoint({ x, z, yaw }: { x: number; z: number; yaw: number }, u: num
 
 test("the Haibin shore stays on the lower shoulder and does not close the main gate", () => {
   const runs = wallRuns();
-  const shore = runs.filter((r) => r.frontage);
+  const shore = runs.filter((r) => r.frontage && r.name === "海滨与东区南段");
   expect(shore).toHaveLength(12);
   expect(shore.every((r) => r.revised && r.name === "海滨与东区南段")).toBe(true);
   const after = runs.indexOf(shore.at(-1)!) + 1;
@@ -809,5 +827,64 @@ test("Lingyun 1 has a level paved strip inside the stone seats and a separate re
           expect(c.game.solid(x + ((a - x) * j) / 40, z + ((b - z) * j) / 40, 0.12)).toBe(true);
       }
     expect(c.game.solid(...apronPoint(18, 11.4), 0.48)).toBe(false);
+  }
+});
+
+test("Xili porch follows its lip without lifting the road, with three walkable flights and a clear tree-lined path", () => {
+  const corner = cornerStair(terrainHeight);
+  expect(corner.rise).toBeGreaterThan(0.05);
+  expect(corner.rise).toBeLessThan(0.2);
+  const roads = clearRoads(1058, -268, 1137, -134);
+  expect(roads).toEqual(expect.arrayContaining([127162237, 479151628]));
+  for (const high of [false, true]) {
+    const c = district(high);
+    const g = c.game;
+    const first = g.obstacles.length;
+    xiliStreet(c);
+    expect(g.obstacles.slice(first).every((o) => o.newFootprint)).toBe(true);
+    expect(g.obstacles.length - first).toBeGreaterThanOrEqual(20);
+    for (const stairs of [xiliSteps, northSteps, corner]) {
+      const { x, z, width, yaw, run, count, rise } = stairs;
+      for (const u of [-0.29 * width, 0, 0.29 * width]) {
+        for (let i = 0; i < count; i++) {
+          const { x: e, z: s } = shorePoint(stairs, u, -run * (i + 0.5));
+          expect(g.solid(e, s, 0.31)).toBe(false);
+          expect(g.walks?.sample(e, s)?.y).toBeCloseTo(terrainHeight(x, z) + rise * (i + 1), 4);
+        }
+      }
+      expect(g.walks?.sample(x + Math.sin(yaw), z + Math.cos(yaw))).toBeUndefined();
+    }
+    const top = terrainHeight(xiliSteps.x, xiliSteps.z) + xiliSteps.count * xiliSteps.rise;
+    for (let i = 0; i < 80; i++) {
+      const t = i / 80,
+        v = -17.1 - 24.31 * t;
+      const u = -22.16 + 4.06 * t;
+      const street = xiliPoint(u - 0.82, v);
+      expect(g.walks?.sample(...street)).toBeUndefined();
+      expect(g.solid(...street, 0.32)).toBe(false);
+      expect(g.solid(...xiliPoint(u, v), 0.17)).toBe(true);
+      expect(g.walks?.sample(...xiliPoint(u + 0.81, v))?.y).toBeCloseTo(top, 4);
+    }
+    for (let u = -17; u <= 94; u += 0.25) {
+      const path = xiliPoint(u, 1.46);
+      expect(g.solid(...path, 0.38)).toBe(false);
+      expect(g.walks?.sample(...path)).toBeUndefined();
+    }
+    for (const [u, v] of [
+      [11, -10],
+      [61.12, -7],
+      [-10, -21],
+      [55, 0],
+    ] as const) {
+      const [x, z] = xiliPoint(u, v);
+      expect(g.solid(x, z, 0.31)).toBe(true);
+      const save = { ...g.snapshot(), player: { x, z, yaw: 0.86 }, visited: [1, 4] };
+      g.restore(save);
+      expect(g.solid(g.player.x, g.player.z, 0.34)).toBe(false);
+      const clear = g.snapshot();
+      g.restore(clear);
+      expect(g.snapshot()).toEqual(clear);
+      expect(clear.visited).toEqual(save.visited);
+    }
   }
 });

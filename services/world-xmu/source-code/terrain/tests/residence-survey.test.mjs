@@ -38,9 +38,9 @@ test("the offline GIS contains every housing key and exactly the radar's open wa
   const game = new Game();
   perimeter(new Campus(new Scene(), game, false));
   const lines = features.filter((f) => f.geometry.type === "LineString");
-  expect(lines).toHaveLength(466);
+  expect(lines).toHaveLength(479);
   expect(lines).toHaveLength(game.walls.length);
-  expect(lines.filter((f) => f.properties.kind === "perimeter")).toHaveLength(305);
+  expect(lines.filter((f) => f.properties.kind === "perimeter")).toHaveLength(318);
   for (const [index, wall] of game.walls.entries()) {
     const { geometry, properties } = lines[index];
     expect(properties.source.length).toBeGreaterThan(0);
@@ -80,6 +80,26 @@ test("a reference to a court or street does not establish a wall around an indiv
   }
   expect(counts).toEqual({ 楼旁: 48, 花栏: 4, 片区: 129, 园区: 38, 院落: 12, 待核: 6 });
   const refs = (name) => homes.find((f) => f.properties.name === name).properties.wallRefs;
+  for (let n = 1; n <= 6; n++) {
+    const ids = refs("海韵北区住宅 · N0" + n).split(",");
+    const inside = n === 6 ? /^海韵二期/ : /^海韵北区住宅$/;
+    expect(ids.length).toBe(n === 6 ? 42 : 19);
+    for (const id of ids) expect(walls.get(id).name).toMatch(inside);
+  }
+  for (const [id, finish, route] of [
+    ["P253", "灰白门架与伸缩栏", 479151628],
+    ["P260", "斜砌石座与弧纹铁栏", 479151628],
+    ["P263", "沿街柱廊与退入楼面", 127162237],
+    ["P265", "低石座与弧纹铁栏", 127162237],
+    ["P266", "红砖台阶侧栏", 127162237],
+    ["P267", "红砖台阶楼门", 127162237],
+  ]) {
+    const section = walls.get(id);
+    expect(section.finish).toBe(finish);
+    expect(section.reference).toEndWith("/" + route);
+    expect(section.source).toContain(route === 479151628 ? "2021 年 12 月" : "2017 年 4 月");
+    expect(section.basis).toBe("园区外缘估绘");
+  }
   expect(refs("芙蓉5")).toBe("");
   expect(refs("芙蓉6")).toBe("C85");
   expect(walls.get("C85")).toMatchObject({
@@ -311,6 +331,7 @@ test("the survey note identifies the current model and distinguishes observed an
     ["haibinBankSHA256", "../frontend-web-ux/src/pages/home/haibin-bank.ts"],
     ["kindergartenBankSHA256", "../frontend-web-ux/src/pages/home/kindergarten-bank.ts"],
     ["lingyunApronSHA256", "../frontend-web-ux/src/pages/home/lingyun-apron.ts"],
+    ["xiliPlanSHA256", "../frontend-web-ux/src/pages/home/xili-plan.ts"],
     ["lawBankSHA256", "../frontend-web-ux/src/pages/home/law-bank.ts"],
     ["perimeterPlanSHA256", "../frontend-web-ux/src/pages/home/perimeter-plan.ts"],
     ["residenceLinesSHA256", "../frontend-web-ux/src/pages/home/residence-lines.ts"],

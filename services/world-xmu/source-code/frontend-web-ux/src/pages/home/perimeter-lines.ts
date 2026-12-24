@@ -1,3 +1,4 @@
+import { xiliNorth, xiliSouth } from "./xili-plan";
 import { shoreJamb, shoreToe } from "./haibin-bank";
 import { lawLip } from "./law-bank";
 import { apartmentStreet, bankTurn, streetBank } from "./residence-lines";
@@ -352,7 +353,7 @@ export const perimeterLines: {
   {
     district: "教工区二期",
     name: "海韵二期南缘",
-    source: "住宅区南院，2021 街景与 OSM 479151628 道路北缘",
+    source: "教工住宅二期南缘，东侧按 2021 年 12 月街景与 OSM 479151628 道路北缘，西侧树下估绘",
     points: [
       moved(862.05, -189.04),
       moved(847, -184),
@@ -367,22 +368,15 @@ export const perimeterLines: {
       moved(1032, -111),
       moved(1047, -118),
       moved(1057, -124),
-      moved(1068, -136),
-      moved(1087, -150),
-      moved(1095.31, -154.82),
-      moved(1107, -163.1),
-      moved(1127, -177.8),
-      moved(1136.6, -185.3),
+      ...xiliSouth,
     ],
   },
   {
     district: "教工区二期",
     name: "海韵二期沿街",
-    source: "2017 曾厝垵北二路沿街石座铁栏与住宅车道，西南段估绘",
+    source: "2017 年 4 月曾厝垵北二路沿街石座铁栏与住宅车道，西南段估绘",
     points: [
-      moved(1136.6, -185.3),
-      moved(1117, -202),
-      moved(1080, -237),
+      ...xiliNorth,
       moved(1043, -271),
       moved(1026, -283),
       moved(1005, -287),

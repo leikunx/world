@@ -1,3 +1,4 @@
+import { xiliPoint, xiliYaw } from "../src/pages/home/xili-plan";
 import { expect, test } from "@playwright/test";
 import { campusPlaces, walkStart } from "../src/pages/home/campus-index";
 import { pavedCourts } from "../src/pages/home/east-plan";
@@ -589,4 +590,68 @@ test("凌云 1 号沿石凳走到绿网转角，读档后仍在院内", async ({
   } finally {
     await page.keyboard.up("s");
   }
+});
+
+test("海韵教工住宅二期从转角台阶上门廊，读档后沿原路回到人行道", async ({ page }, info) => {
+  test.setTimeout(55000);
+  const [x, z] = xiliPoint(-20.6, -0.32);
+  const yaw = -xiliYaw;
+  await seedSave(page, {
+    ...new Game().snapshot(),
+    player: { x, z, yaw },
+    view: yaw,
+    pitch: -0.13,
+    visited: [2, 4],
+  });
+  const ready = async () => {
+    await expect(page.locator("#world")).toHaveAttribute("data-buildings", "ready", {
+      timeout: 30000,
+    });
+    await expect(page.locator("#location")).toHaveText("海韵教工住宅二期");
+    await expect(page.locator("#hud")).toBeVisible();
+  };
+  const pose = () =>
+    page.evaluate(
+      ({ x, z, yaw }) => {
+        const g = window.game,
+          p = g.player;
+        return {
+          dist: (p.x - x) * Math.sin(yaw) - (p.z - z) * Math.cos(yaw),
+          level: g.walks?.sample(p.x, p.z)?.y ?? null,
+        };
+      },
+      { x, z, yaw },
+    );
+  await page.goto("/?quality=high");
+  await ready();
+  expect((await pose()).level).toBeNull();
+  const stride = async (key: "s" | "w") => {
+    await page.keyboard.down(key);
+    try {
+      await expect
+        .poll(
+          async () => {
+            const distance = (await pose()).dist;
+            return key === "w" ? distance > 8 : distance < 2.7;
+          },
+          { timeout: 12000, intervals: [70, 90, 110] },
+        )
+        .toBe(true);
+    } finally {
+      await page.keyboard.up(key);
+    }
+    await page.waitForFunction(() => window.game.speed === 0);
+  };
+  await stride("w");
+  const before = await pose();
+  expect(before.level).toBeGreaterThan(17.4);
+  await page.screenshot({ path: info.outputPath("xili-terrace.png") });
+  await page.locator("#pause").click();
+  await page.locator("#save").click();
+  await expect(page.locator("#saveStatus")).toContainText("进度已保存");
+  await page.reload();
+  await ready();
+  expect(await pose()).toEqual(before);
+  await stride("s");
+  expect((await pose()).level).toBeNull();
 });

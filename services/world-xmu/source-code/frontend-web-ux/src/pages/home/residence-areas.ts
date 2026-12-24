@@ -227,6 +227,34 @@ export function residentialAreas(game: Game) {
     [483, 253],
     [399, 250],
   ]);
+  // The two sides of North Second Road belong to distinct districts.
+  // On the residential side, keep the corner label off the student drive.
+  area("海韵教工住宅二期", "Haiyun Staff Housing II", [
+    [831, -150],
+    [841, -190],
+    [952, -266],
+    [990, -292],
+    [1017, -295],
+    [1051, -282],
+    [1121, -215],
+    [1147, -185],
+    [1141, -172],
+    [1131, -167],
+    [1073, -125],
+    [986, -88],
+    [925, -126],
+    [914, -143],
+  ]);
+  area("曾厝垵北二路", "Zengcuoan North Second Road", [
+    [1035, -283],
+    [1048, -290],
+    [1115, -228],
+    [1148, -205],
+    [1156, -182],
+    [1140, -173],
+    [1135, -193],
+    [1118, -210],
+  ]);
   area("海韵学生公寓", "Haiyun Student Apartments", [
     [915, -476],
     [975, -595],

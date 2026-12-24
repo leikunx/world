@@ -1,3 +1,4 @@
+import { inside, span, type Outline } from "./geography";
 import { terrainHeight } from "./relief";
 import type { Campus } from "./campus";
 
@@ -6,6 +7,7 @@ import type { Campus } from "./campus";
 export type Floor = 0 | 1 | 2 | 3;
 interface Rect {
   oval?: boolean;
+  outline?: Outline;
   x: number;
   z: number;
   c: number;
@@ -63,6 +65,7 @@ function rect(c: Campus, u: number, v: number, width: number, length: number): R
   };
 }
 function covers(p: Rect, x: number, z: number, r: number) {
+  if (p.outline) return inside(p.outline, x, z);
   const dx = x - p.x,
     dz = z - p.z;
   const u = dx * p.c - dz * p.s,
@@ -144,6 +147,25 @@ export class WalkSurfaces {
       count: 0,
       run: 0,
       rise: 0,
+    });
+  }
+  // Clip an irregular terrace to its exact lip. A bounding rectangle
+  // alone can raise walkers on the road beyond a diagonal wall.
+  terrace(outline: Outline, top: number) {
+    const { x, z, w, d } = span(outline);
+    index(this.decks, {
+      x,
+      z,
+      half: w / 2,
+      depth: d / 2,
+      c: 1,
+      s: 0,
+      outline,
+      top,
+      floor: 0,
+      run: 0,
+      rise: 0,
+      count: 0,
     });
   }
   oval(c: Campus, u: number, v: number, rx: number, rz: number, top: number) {
