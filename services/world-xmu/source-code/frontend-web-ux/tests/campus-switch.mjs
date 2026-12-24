@@ -69,6 +69,8 @@ async function validate(page, campus, mode) {
 async function toolbar(page, button, viewport) {
   for (const [width, height] of [
     [320, 568],
+    [375, 320],
+    [320, 320],
     [370, 640],
     [568, 320],
     [640, 360],
@@ -81,6 +83,8 @@ async function toolbar(page, button, viewport) {
     const errors = await button.evaluate(async (trigger) => {
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const problems = [];
+      const header = trigger.closest("header");
+      if (header && header.scrollWidth > header.clientWidth) problems.push("header overflow");
       const rect = trigger.getBoundingClientRect();
       if (rect.left < 0 || rect.top < 0 || rect.right > innerWidth || rect.bottom > innerHeight)
         problems.push("picker outside viewport");
@@ -126,6 +130,8 @@ async function scenario(campus, mode, profile) {
     extraHTTPHeaders: { DNT: "1" },
     serviceWorkers: "block",
   });
+  // The HTTP header alone does not set Navigator.doNotTrack in Chromium.
+  await page.addInitScript(() => Object.defineProperty(navigator, "doNotTrack", { value: "1" }));
   const activate = async (node) => (touch ? node.tap() : node.click());
   const logKey = keys[campus] + "-" + mode + "-" + width;
   let expected;

@@ -790,8 +790,17 @@
   line-height: 1.5;
 }
 
-@media (min-width: 741px) and (max-width: 830px) and (pointer: fine) {
-  #atlas {
-    --atlas-top: calc(var(--t) + 50px);
+/* Keep the tabs above the perimeter road. When space is tight, give
+   the two model names the room normally used by their decorative icons. */
+@media (max-width: 850px) {
+  .map-display :is(#white-model, #color-model) {
+    padding-inline: 10px;
+  }
+  .map-display :is(#white-model, #color-model) svg {
+    display: none;
+  }
+  #atlas button#xmu-switch-map.xmu-switch {
+    padding-inline: 7px;
+    margin-right: 2px;
   }
 }
