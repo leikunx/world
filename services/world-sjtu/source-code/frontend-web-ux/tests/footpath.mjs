@@ -59,6 +59,7 @@ try {
       const target = trip[i];
       const before = await state(p);
       const length = distance(before, target);
+      const stops = [];
       let left = length;
       for (let adjustment = 0; adjustment < 4 && left > 0.44; adjustment++) {
         const at = await state(p);
@@ -67,22 +68,38 @@ try {
         const fast = left > 8;
         if (fast) await p.keyboard.down("Shift");
         await p.keyboard.down("w");
+        let signal;
         try {
-          await p.waitForFunction(
+          signal = await p.waitForFunction(
             ({ x, y, yaw }) => {
               const a = window.sjtuStats();
               const left = (x - a.x) * Math.sin(yaw) + (y - a.y) * Math.cos(yaw);
-              return a.blocked || left < 0.16;
+              if (a.blocked || left < 0.16)
+                return { blocked: a.blocked, left, pace: a.pace, at: performance.now() };
             },
             { x: target[0], y: target[1], yaw },
             { timeout: Math.max(12000, 1000 * left + 5000) },
           );
         } finally {
+          // Release before reading the signal. Keeping W down for another
+          // browser round trip can carry a runner past a short corner.
           await p.keyboard.up("w");
           if (fast) await p.keyboard.up("Shift");
         }
-        await p.waitForFunction(() => window.sjtuStats().speed === 0);
+        const stopped = await p.waitForFunction(() => {
+          const a = window.sjtuStats();
+          if (a.speed === 0) return { pace: a.pace, at: performance.now() };
+        });
+        const [crossed, halt] = await Promise.all([signal.jsonValue(), stopped.jsonValue()]);
+        await Promise.all([signal.dispose(), stopped.dispose()]);
         left = distance(await state(p), target);
+        stops.push({
+          blocked: crossed.blocked,
+          left: crossed.left,
+          afterTarget: halt.pace - crossed.pace,
+          untilStillMs: halt.at - crossed.at,
+          error: left,
+        });
       }
       const a = await state(p);
       const index = back ? points.length - i - 1 : i;
@@ -97,12 +114,18 @@ try {
         actor: a.body.actor,
         blocked: a.blocked,
         error: left,
+        direct: length,
+        travelled: a.pace - before.pace,
+        stops,
       };
       records.push(item);
       console.log(JSON.stringify(item));
       assert(left < 0.45 && a.feet >= 0 && a.feet < 1.3);
       assert(!a.tour && !a.route && !a.blocked);
-      assert(Math.abs(a.pace - before.pace - length) < 1.65);
+      assert(
+        Math.abs(a.pace - before.pace - length) < 1.65,
+        `At ${target}, travelled ${item.travelled} m for ${length} m. Stops ${JSON.stringify(stops)}`,
+      );
       if (checkpoints.has(index))
         await capture(p, out, "manual-" + (back ? "in" : "out") + "-" + index);
     }

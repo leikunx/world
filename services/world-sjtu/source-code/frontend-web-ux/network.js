@@ -46,6 +46,29 @@ export class RoadNetwork {
     }
     return id;
   }
+  route(begin, end) {
+    const start = this.snap(begin),
+      target = this.snap(end);
+    if (start < 0 || target < 0) return [];
+    const direct = this.path(start, target, new Map());
+    if (direct.length) return direct;
+
+    // Opposite lanes have different nodes at a gate. A player just outside
+    // the gate can be closer to its exit than to its entrance. Try a nearby
+    // departure on the same network, preserving every one-way restriction.
+    const alternatives = [];
+    for (const id of this.main) {
+      if (id === start || !this.edges[id].length) continue;
+      const distance = dist(begin, this.nodes[id]);
+      if (distance <= 85) alternatives.push({ id, distance });
+    }
+    alternatives.sort((a, b) => a.distance - b.distance);
+    for (const { id } of alternatives) {
+      const path = this.path(id, target, new Map());
+      if (path.length > 1) return path;
+    }
+    return [];
+  }
   path(s, t, closed = null) {
     let costs = new Float64Array(this.nodes.length).fill(Infinity),
       prev = new Int32Array(this.nodes.length).fill(-1),

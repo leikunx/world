@@ -198,7 +198,10 @@ export function credits() {
   link(b, "资料与权利说明", upstream + "/blob/main/NOTICE.md");
   el(b, "p", "", "原项目程序与着色器");
   el(b, "pre", "", license);
+  el(b, "p", "", "Three.js、Vite 与 fzstd");
+  el(b, "pre", "", SJTU_LICENSES);
 }
+declare const SJTU_LICENSES: string;
 import license from "../../not-code/resources/LICENSE?raw";
 
 let guides: Promise<[string, string[], number | null, string | null][]> | undefined;

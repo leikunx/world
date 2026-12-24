@@ -1,8 +1,8 @@
 import { loadRadar, radarImage } from "./resources";
 import { closest, focus, place, type Place, type Saved } from "./places";
-import { box, button, modal, el, close, directory, toast } from "./ui";
+import { box, button, modal, el, close, directory, toast, distance } from "./ui";
 export type Point = [number, number];
-export type Route = { target: Place; points: Point[] };
+export type Route = { target: Place; points: Point[]; approach?: number };
 function paint(
   c: HTMLCanvasElement,
   p: Saved,
@@ -24,7 +24,8 @@ function paint(
   if (route) {
     ctx.beginPath();
     const list = route.points;
-    for (const point of list) ctx.lineTo(X(point[0]), Y(point[1]));
+    const last = list.length - (route.approach ? 2 : 1);
+    for (let i = 0; i <= last; i++) ctx.lineTo(X(list[i][0]), Y(list[i][1]));
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.strokeStyle = "white";
@@ -33,6 +34,20 @@ function paint(
     ctx.strokeStyle = "#b5303b";
     ctx.lineWidth = small ? 5 : 8;
     ctx.stroke();
+    if (route.approach) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(X(list[last][0]), Y(list[last][1]));
+      ctx.lineTo(X(list[last + 1][0]), Y(list[last + 1][1]));
+      ctx.lineCap = "butt";
+      ctx.setLineDash(small ? [6, 4] : [8, 6]);
+      ctx.strokeStyle = "#fff";
+      ctx.stroke();
+      ctx.lineWidth = small ? 3 : 5;
+      ctx.strokeStyle = "#982937";
+      ctx.stroke();
+      ctx.restore();
+    }
     ctx.fillStyle = "#982937";
     ctx.beginPath();
     ctx.arc(X(route.target.door.x), Y(route.target.door.y), small ? 6 : 12, 0, Math.PI * 2);
@@ -114,6 +129,7 @@ export function atlasMap(
   for (const id of nodes) {
     const site = place(id),
       pin = button(map, site.name, () => open(site), undefined, "mark");
+    pin.dataset.place = site.key;
     pin.style.left = clamp01(x(site.x) / 1440) * 100 + "%";
     pin.style.top = clamp01(y(site.y) / 1080) * 100 + "%";
   }
@@ -131,6 +147,15 @@ export function atlasMap(
   const actions = box(b, "actions");
   button(actions, "搜索地点", () => directory(select, p), "search", "primary");
   button(actions, "全景沙盘", () => location.assign("/sky-view?mode=sandbox"), "layers");
+  if (route?.approach) {
+    const tail = p.mode === "walk" ? "请沿可通行的步道靠近。" : "建议下车步行。";
+    el(
+      b,
+      "p",
+      "meta",
+      "虚线为路网终点到目的地的直线距离，约 " + distance(route.approach) + "。" + tail,
+    );
+  }
   if (route)
     button(
       b,

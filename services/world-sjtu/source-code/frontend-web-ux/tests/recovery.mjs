@@ -39,19 +39,92 @@ function once(page, pattern, action) {
     .then(() => seen);
 }
 try {
+  await scenario("camera-return", async (page) => {
+    const floors = await once(page, "**/floor-33-0-*.bin", (r) =>
+      r.fulfill({ status: 503, body: "" }),
+    );
+    const progress = () =>
+      page.evaluate(() =>
+        ["world-sjtu:visits:v1", "world-sjtu:walk:v1"].map((name) => localStorage.getItem(name)),
+      );
+    await visit(page, site, "/?camera=0");
+    await settle(page);
+    assert.equal((await state(page)).shot, 0);
+    assert.equal(floors.length, 0);
+    assert.deepEqual(await progress(), [null, null]);
+    const exit = page.getByRole("button", { name: "退出取景", exact: true });
+    await exit.click();
+    await page.getByText("无法返回漫游，请检查网络后重试", { exact: true }).waitFor();
+    assert.equal(floors.length, 1);
+    assert.equal(new URL(page.url()).searchParams.get("camera"), "0");
+    assert.equal((await state(page)).shot, 0);
+    assert.deepEqual(await progress(), [null, null]);
+    await exit.click();
+    await page.waitForSelector('body[data-mode="walk"][data-skin="霜刃"][data-actor="changfeng"]');
+    await settle(page);
+    assert.equal(floors.length, 2);
+    assert.equal((await state(page)).body.place, "gate");
+    assert(!new URL(page.url()).searchParams.has("camera"));
+    assert.deepEqual(JSON.parse((await progress())[0]), [339]);
+    return { attempts: floors.length };
+  });
+  await scenario("slow-sandbox", async (page) => {
+    // Simulate the first uncached switch from the white model on a slow
+    // connection. Neither the planting layout nor lighting can be skipped.
+    let releaseLayout, releaseLight;
+    const layout = new Promise((resolve) => (releaseLayout = resolve));
+    const light = new Promise((resolve) => (releaseLight = resolve));
+    const plants = await once(page, "**/planting-0-*.bin", async (r) => {
+      await layout;
+      await r.continue();
+    });
+    const lights = await once(page, "**/light-0-*.bin", async (r) => {
+      await light;
+      await r.continue();
+    });
+    try {
+      await visit(page, site, "/sky-view");
+      await settle(page);
+      assert.equal(plants.length + lights.length, 0);
+      await page.getByRole("button", { name: "全景沙盘", exact: true }).click();
+      await page.waitForSelector('body[data-model="sandbox"]');
+      await page.waitForTimeout(300);
+      assert.equal(plants.length, 1);
+      assert.equal(lights.length, 1);
+      const loading = await state(page);
+      assert.equal(loading.instances, 0);
+      assert(loading.pending >= 2);
+      releaseLayout();
+      await page.waitForFunction(() => window.sjtuStats().instances > 0);
+      assert((await state(page)).pending >= 1);
+      releaseLight();
+      await settle(page);
+      const ready = await state(page);
+      assert(ready.instances > 0);
+      await page.getByRole("button", { name: "建筑白模", exact: true }).click();
+      await settle(page);
+      assert.equal((await state(page)).instances, 0);
+      return { pending: loading.pending, instances: ready.instances };
+    } finally {
+      releaseLayout();
+      releaseLight();
+    }
+  });
   await scenario("lost-part", async (page) => {
     const gate = await once(page, "**/gate-0-*.bin", (r) => r.abort("connectionreset"));
     const suit = await once(page, "**/changfeng-1-*.glb", (r) => r.abort("connectionreset"));
     const rest = [];
     page.on("request", (r) => {
-      if (/\/(gate-1-|changfeng-[02]-)/.test(r.url())) rest.push(r.url());
+      if (/\/(gate-1-|changfeng-0-)/.test(r.url())) rest.push(r.url());
     });
     await visit(page, site, "/");
     await settle(page);
     await page.waitForFunction(() => document.body.dataset.actor === "changfeng");
     assert.equal(gate.length, 2);
     assert.equal(suit.length, 2);
-    assert.equal(rest.length, 3);
+    assert.equal(rest.length, 2);
+    assert(rest.some((url) => url.includes("/gate-1-")));
+    assert(rest.some((url) => url.includes("/changfeng-0-")));
     return { gate: gate.length, mech: suit.length, other: rest.length };
   });
   await scenario("retry-opening", async (page) => {

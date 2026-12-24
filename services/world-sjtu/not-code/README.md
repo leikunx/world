@@ -8,6 +8,8 @@
 
 初次进入时，人物穿着**长风机甲 · 霜刃**，镜头在身后。沿思源门中间花台的任意一侧进校，经过迎宾花坛和仰思坪，再到思源湖南岸。点击「校园导览」可以自动走这段路，途中可变速、暂停或改用键盘接管。也可以打开左上角的地点搜索，输入「主图」或「三餐」，选择路线导航或直接前往。
 
+骑车或开车时，导航会按单行道方向选路。在凯旋门附近出发时，如果最近的车道只通向校外，系统会查找附近可用的入校车道。地图末段的虚线表示路网终点到目的地的直线距离。看到「建议步行」时，停稳后按 1 或点「步行」，系统会按步道路网重新规划。湖边和草坪尤其需要留意虚线。
+
 | 动作 | 键鼠 | 触屏 |
 | --- | --- | --- |
 | 前进、后退、转向 | WASD 移动，拖动看向，Shift 加速，空格跳跃 | 左摇杆，右侧滑动，摇杆推到底加速 |
@@ -20,7 +22,13 @@
 
 「角色与载具」也可选择白鹭机甲或蓝羽。已有角色、涂装、位置、时段和探索进度保存在当前浏览器的 `world-sjtu:` 键下。浏览白模、沙盘或原作机位时不覆盖步行存档。直接打开 `/?pov=first` 可用第一人称开始。`/?place=gate` 可回到思源门。
 
-`/sky-view` 默认建筑白模，`?mode=sandbox` 切换为全景沙盘。`/sky_view` 和 `/campus` 保留别名，后者默认沙盘。可拖动旋转、右键平移、滚轮缩放、点选建筑、切换四向视角。切换模型保留相机。选择「从这里漫游」可以在选中地点落地。查看 352 个原作机位请用漫游相机菜单。
+`/sky-view` 默认建筑白模，`?mode=sandbox` 切换为全景沙盘。`/sky_view` 和 `/campus` 保留别名，后者默认沙盘。可拖动旋转、右键平移、滚轮缩放、点选建筑、切换四向视角。切换模型保留相机。选择「从这里漫游」可以在选中地点落地。
+
+## 打开原作机位
+
+从[全校鸟瞰](https://world-sjtu.leikunx.com/?camera=0)、[思源湖 · 燕云亭](https://world-sjtu.leikunx.com/?camera=37)或[三餐 · 东门](https://world-sjtu.leikunx.com/?camera=71)进入取景。点击底部名称可搜索 352 个原作机位，按左右方向键或点箭头切换。通过这些链接进入后，地址栏会随选择更新，可以复制链接分享当前机位。直接取景不会增加到访记录。
+
+点 × 或按 Esc 退出取景，回到此前的漫游位置。首次进入的玩家会从思源门开始。若网络暂时中断，画面会停留在取景处，恢复后再点一次 × 即可。漫游时也可按 P，选择「查看 352 个原作机位」。
 
 ## 本地运行与测试
 
@@ -45,18 +53,38 @@ export CHECKS="$(mktemp -d)"
 export WORLD_XMU_DATA_DIRECTORY="$CHECKS/siming" WORLD_SJTU_DATA_DIRECTORY="$CHECKS/minhang"
 unset SJTU_BASE_URL
 SJTU_TEST_OUTPUT="$CHECKS/browser" bun run test:e2e
+SJTU_TEST_OUTPUT="$CHECKS/visibility" bun run test:visibility
 SJTU_TEST_OUTPUT="$CHECKS/manual" bun run test:footpath
+SJTU_TEST_OUTPUT="$CHECKS/journeys" bun run test:journeys
 SJTU_TEST_OUTPUT="$CHECKS/guide" bun run test:route
 SJTU_TEST_OUTPUT="$CHECKS/flight" bun run test:flight
 SJTU_TEST_OUTPUT="$CHECKS/links" bun run test:recovery
+SJTU_TEST_OUTPUT="$CHECKS/campus" node source-code/frontend-web-ux/tests/campus-load.mjs --routes
+node source-code/frontend-web-ux/tests/campus-load.mjs --zoom
 SJTU_TEST_OUTPUT="$CHECKS/driving" bun run test:cold-drive
 SJTU_TEST_OUTPUT="$CHECKS/timing" SJTU_HEADED=1 bun run test:performance
 SJTU_TEST_OUTPUT="$CHECKS/trace" SJTU_TRACE=1 SJTU_HEADED=1 bun run test:performance third sandbox
-SJTU_TEST_OUTPUT="$CHECKS/visibility" bun run test:background
+SJTU_TEST_OUTPUT="$CHECKS/background" bun run test:background
 SJTU_TEST_OUTPUT="$CHECKS/ios" bun run test:ios
 ```
 
+[白模和沙盘测试](../source-code/frontend-web-ux/tests/campus-load.mjs)的 `--routes` 检查 14 个入口的初次访问和刷新，保留总览、俯视、四个方向和校区边缘的画面。`--zoom` 分别用鼠标和触屏点击「放大」，读取正交相机宽度变化。两者默认开临时本地预览，也可在选项前指定本机回环地址。
+
+在仓库根目录运行以下命令可连续做三轮限速拖动测试。每轮使用四个独立 Chrome 进程，分别模拟桌面与触屏下的白模和沙盘。日志保留逐次读数，异常轮次也计入。
+
+```sh
+WORLD_BENCH_VERBOSE=1 bun .agents/skills/world-create-service/scripts/bench.ts world-sjtu campus 3
+```
+
+`test:footpath`、`test:journeys` 和 `test:flight` 分别检查[计划路线](../test/dataset/路线.json)的 R01、R02 至 R07 和 R08。中间六条路线耗时较长，可用 `bun run test:journeys R04 R05` 单独检查东区骑行和东门驾车。测试从地点菜单到达起点，按[独立记录的途经点](../source-code/frontend-web-ux/tests/fixtures/minhang-paths.json)发送键鼠输入，沿途检查碰撞、路程、地面和实际位置，回程检查刷新恢复。R04 依单行方向分开记录来回路线。R05 记录的是车辆经过附近路口的顺序，在可通车的街区绕行折返。测试不向客户端提供路线文件，也不改写玩家坐标。
+
+`test:visibility` 通过键盘在霜刃和曜金之间切换，在相同位置、朝向和视角截取两张图。检查范围包括 25 处 P0 地点及步行到燕云亭的实际视角。只复核特定地点时可用 `bun run test:visibility 7 155 234`，脚本会同时检查作为参照的思源门。每组保留两张 PNG 和一条 `visibility.jsonl` 记录。完整测试还会换三种车漆，检查驾驶座视角和重载后的引擎盖颜色。用 `bun run test:visibility 8 373` 单独复测三餐和文俊路，包括车身碰撞、车间步行、后退和倒车提示。
+
+已有站点升级时，按[旧标签页检查步骤](../../../deployment/docs/sjtu.md#open-tabs-during-an-upgrade)运行 `test:upgrade`。这个测试使用本地 Nginx、上一版的验证产物和本次构建，不会连接生产站点。
+
 `test:background` 用独立 Chrome 子进程和临时配置目录切换真实标签页，可用 `CHROME_PATH` 指定 Chrome。`test:ios` 需要 macOS、Xcode 和 iOS 26 以上运行时。它新建并用完删除一个 iPhone 17 模拟器，可指定 `IOS_RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-27-0`。网络故障和限速只在本地注入。网页测试的 `?inspect=1` 启用只读诊断，`?prefetch=0` 禁用预取。
+
+[Safari 测试](../source-code/frontend-web-ux/tests/ios/CampusUITests.swift)从白模、沙盘选择思源门，在竖屏默认机位检查霜刃与曜金。除了读取当前角色，还检查设备截图中央偏下区域两侧的装甲颜色。若读到角色后第一张画面仍未显示机甲，保留该帧，不触碰页面，继续采样最多 5 秒。日志中的 `Gate presentation` 记录从识别角色标签到采样的时间。可用 `xcrun xcresulttool export attachments` 从输出目录内的 `Safari.xcresult` 导出截图复查。该颜色检查只适用于指定设备、视角与时段。
 
 ## 模型与资料
 
@@ -82,11 +110,12 @@ PY="$CHECKS/tools/bin/python"
 "$PY" -m pip install bpy==5.3.1 numpy==2.5.5 Pillow==13.0.0 pyproj==3.8.0
 B=source-code/blender
 "$PY" "$B/extract.py" "$REF/build/v11.0.0/SJTU-Blender/Minhang.blend" "$RAW"
+"$PY" source-code/frontend-web-ux/tests/fidelity/exports.py "$RAW" "$REF/build/v11.0.0"
 c++ -shared -O3 -std=c++17 -fPIC "$B/project.cpp" -o "$RAW/project.so"
 "$PY" "$B/survey.py" "$RAW" "$REF" "$CHECKS/candidate"
 ```
 
-`survey.py` 只写新的候选目录。已有 [test/dataset](../test/dataset/) 作为独立基准保留，任何差异都需要复核，不能用本次实测结果覆盖。需要重做模型资产时，在干净的独立工作树内顺序执行下面的转换，再核对输出。
+`exports.py` 直接读取上游两个 GLB 压缩包，核验摘要、部件索引、单位、位移、包围盒、三角面和实例数量。两个面数有差异的网格另逐三角面核对。`survey.py` 只写新的候选目录。已有 [test/dataset](../test/dataset/) 作为独立基准保留，任何差异都需要复核，不能用本次实测结果覆盖。需要重做模型资产时，在干净的独立工作树内顺序执行下面的转换，再核对输出。
 
 ```sh
 "$PY" "$B/pack.py" "$RAW" "$REF" models
@@ -116,4 +145,6 @@ bun "$S/world-verify-and-refine/scripts/score.mjs" "$SJTU_TEST_OUTPUT/outcomes.j
 
 [坐标说明](../test/dataset/坐标系统.json)采用以 121.43°E、31.025°N 为原点的等距方位投影。模型东西、南北、高度分别映射到 Three.js 的 X、负 Z、Y，单位为米。地点 001 至 368 沿用图鉴编号，369 至 378 补足湖泊、广场、步道和交通设施。候选点与地标目录分开统计。
 
-构建时对角色二进制做可逆的几何差分和 gzip，再拼回原件逐字节验证。资源按内容哈希切成不超过 96,000 字节的分片。构建检查所有客户端文件小于 100,000 字节，另校验 JS、CSS 的 gzip 和 Brotli。浏览器按路径、位置、视角及设备请求本次所需内容。必需请求优先，空闲时只预取一个邻近分片。隐藏页面、离线、慢网、节流模式或禁用预取时暂停推测性下载。冷启动不导入相册、车辆或路线菜单，用户操作再加载。
+构建时对角色二进制做可逆的几何差分和 Zstandard 压缩，再用浏览器同款解码器逐字节核对原件。长风机甲从原来的三片、266,450 字节降为两片、171,317 字节。仅在需要显示角色时载入 fzstd 解码器。Three.js、Vite 和 fzstd 的许可可在游戏内「模型与许可」查看。
+
+资源按内容哈希切成不超过 96,000 字节的分片。构建检查所有客户端文件小于 100,000 字节，另校验 JS、CSS 的 gzip 和 Brotli。浏览器按路径、位置、视角及设备请求本次所需内容。必需请求优先，空闲时只预取一个邻近分片。隐藏页面、离线、慢网、节流模式或禁用预取时暂停推测性下载。初次进入思源门不导入相册、车辆或路线菜单，用户操作后再加载。

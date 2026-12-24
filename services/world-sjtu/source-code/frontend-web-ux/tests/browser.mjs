@@ -244,6 +244,83 @@ async function test(engine, touch) {
     await click("退出取景");
     await waitMode("walk");
     assert.equal(await save(p), before);
+    // A shared view should not briefly start at the player's last location.
+    // Check the first completed draw, and defer the avatar until exit.
+    const visits = () => p.evaluate(() => localStorage.getItem("world-sjtu:visits:v1"));
+    const pins = await visits();
+    const firstRequest = requests.length;
+    await visit(p, site, "/?camera=0");
+    const shared = await state(p);
+    assert.equal(shared.shot, 0);
+    assert.equal(shared.body.mode, "photo");
+    await settle(p);
+    const albumRequests = requests.slice(firstRequest);
+    assert(
+      !albumRequests.some((s) =>
+        /\/(floor|gate|rig|gltf|changfeng|lanyu|egret|radar|coupe)-/.test(s),
+      ),
+    );
+    assert.equal(await save(p), before);
+    assert.equal(await visits(), pins);
+    await snap("shared-camera");
+    await click("上一个机位");
+    await p.waitForFunction(() => window.sjtuStats().shot === 351);
+    assert.equal(new URL(p.url()).searchParams.get("camera"), "351");
+    await settle(p);
+    await p.reload({ waitUntil: "commit" });
+    await settle(p);
+    assert.equal((await state(p)).shot, 351);
+    assert.equal(await save(p), before);
+    await click("下一个机位");
+    await p.waitForFunction(() => window.sjtuStats().shot === 0);
+    assert.equal(await visits(), pins);
+    await settle(p);
+    // A long original caption must leave all four neighboring buttons usable.
+    await click("选择机位");
+    await p.getByRole("searchbox").fill("293");
+    const long = "293 智慧能源 · 西院的红框与玻璃连廊";
+    await click(long);
+    await p.waitForFunction(() => window.sjtuStats().shot === 293);
+    await settle(p);
+    const picker = p.getByRole("button", { name: "选择机位", exact: true });
+    assert.equal(await picker.getAttribute("title"), long);
+    assert.equal(await picker.getAttribute("aria-describedby"), "active-camera");
+    const size = p.viewportSize();
+    for (const width of touch ? [320, 375, 390] : [size.width]) {
+      if (touch) await p.setViewportSize({ ...size, width });
+      const layout = await picker.evaluate((b) => {
+        const text = b.querySelector("#active-camera");
+        const box = b.getBoundingClientRect();
+        const rect = text.getBoundingClientRect();
+        const style = getComputedStyle(text);
+        const buttons = Array.from(b.parentElement.querySelectorAll("button"));
+        return {
+          title: text.textContent,
+          inside:
+            rect.left >= box.left &&
+            rect.right <= box.right &&
+            (text.scrollWidth <= text.clientWidth ||
+              (style.overflowX === "hidden" && style.textOverflow === "ellipsis")),
+          targets: buttons.filter((el) => {
+            const r = el.getBoundingClientRect();
+            return (
+              r.left >= 0 &&
+              r.right <= innerWidth &&
+              el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+            );
+          }).length,
+        };
+      });
+      assert.deepEqual(layout, { title: long, inside: true, targets: 5 });
+    }
+    await snap("camera-name");
+    await click("退出取景");
+    await waitMode("walk");
+    await settle(p);
+    assert(!new URL(p.url()).searchParams.has("camera"));
+    assert.equal(await save(p), before);
+    assert(dist(dining, await state(p)) < 0.01);
+    console.log(name, "shared camera first frame, wrapping, reload and saved return OK");
     await visit(p, site, "/");
     assert(dist(dining, await state(p)) < 0.01);
     assert(
@@ -326,6 +403,51 @@ async function test(engine, touch) {
           .some((e) => /\/(player|changfeng|rig|gltf|egret|lanyu)-/.test(e.name)),
       )),
     );
+    // At Kaixuan Gate, the nearest single lane leads out of campus.
+    await visit(p, site, "/?place=south-gate&mode=bike&pov=third");
+    await waitMode("bike");
+    await choose("主图", "主图书馆");
+    await click("导航");
+    await p.waitForFunction(() => window.sjtuStats().route === "library");
+    await click("查看路线");
+    await p.locator("dialog.large-map canvas").waitFor();
+    await snap("one-way");
+    for (const width of touch ? [320, 375, 390, 430, 520, 521, 680, 681, 390] : [1280]) {
+      if (touch) await p.setViewportSize({ width, height: 844 });
+      const pins = await p.locator(".map-layout .mark:visible").evaluateAll((buttons) =>
+        buttons.map((b) => {
+          const { left, top, right, bottom } = b.getBoundingClientRect();
+          return { name: b.title, left, top, right, bottom };
+        }),
+      );
+      assert.equal(pins.length, 8);
+      for (const [i, a] of pins.entries())
+        for (const b of pins.slice(i + 1))
+          assert(
+            a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top,
+            `At ${width}px, ${a.name} overlaps ${b.name}`,
+          );
+    }
+    await click("关闭");
+    await click("取消导航");
+
+    // This is the actual vehicle junction nearest the Zhiyuan Lake walk.
+    await visit(p, site, "/?x=868.974&y=409.87&yaw=0&pitch=0&altitude=0&mode=car");
+    await waitMode("car");
+    await attr("actor", "coupe");
+    await choose("致远湖", "致远湖 · 双桥和沿岸步道");
+    await click("导航");
+    await p.getByText("建议步行 · 约 97 m", { exact: true }).waitFor();
+    await click("查看路线");
+    await p.getByText(/虚线.*97 m.*建议下车步行/).waitFor();
+    await snap("approach");
+    await click("关闭");
+    await click("步行");
+    await waitMode("walk");
+    await p.getByText("建议步行 · 约 97 m", { exact: true }).waitFor({ state: "hidden" });
+    await p.waitForFunction(() => window.sjtuStats().route === "zhiyuan");
+    await click("取消导航");
+    console.log(name, "one-way departure, vehicle junction and walk transfer OK");
     assert(!requests.some((path) => /^\/api\/save/.test(path)));
     assert.deepEqual(errors, []);
     console.log(name, "atlas gestures, camera continuity, return on foot, legacy links OK");

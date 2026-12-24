@@ -1042,8 +1042,12 @@ button[aria-pressed="true"] kbd {
   min-height: 22px;
   line-height: 1.3;
   padding: 5px 7px;
-  transform: translate(-50%, -100%);
+  /* Anchor immediately on rotation, independently of button press feedback. */
+  translate: -50% -100%;
   border-radius: 6px;
+}
+.mark[data-place="dining3"] {
+  translate: -57% -100%;
 }
 .shots {
   margin-top: 9px;
@@ -1091,6 +1095,9 @@ button[aria-pressed="true"] kbd {
   border-radius: 50%;
 }
 @media (max-width: 960px) {
+  body:has(.route:not([hidden])) #notice {
+    top: max(16%, calc(var(--T) + 174px));
+  }
   .modes kbd {
     display: none;
   }
@@ -1209,9 +1216,9 @@ button[aria-pressed="true"] kbd {
     font-size: 10px;
     padding: 4px;
   }
-  .mark:nth-of-type(6),
-  .mark:nth-of-type(8) {
-    display: none;
+  .mark[data-place="dining3"] {
+    translate: -100% -100%;
+    border-bottom-right-radius: 1px;
   }
   .route {
     gap: 3px;
@@ -1228,6 +1235,12 @@ button[aria-pressed="true"] kbd {
   }
   .photo-bar {
     gap: 0;
+  }
+}
+@media (max-width: 520px) {
+  .mark[data-place="stadium"] {
+    translate: 2px 0;
+    border-top-left-radius: 1px;
   }
 }
 @media (max-width: 365px) {

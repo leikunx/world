@@ -1,8 +1,8 @@
-import { packGeometry, unpackGeometry } from "@libraries/xmu-traveler/geometry-transfer";
+import { packGeometry } from "@libraries/xmu-traveler/geometry-transfer";
+import { decodeRig } from "../frontend-web-ux/rig-transfer";
 import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { gunzipSync } from "node:zlib";
 
 export const digest = (data: Uint8Array) => createHash("sha256").update(data).digest("base64url");
 export const limit = 96_000;
@@ -32,8 +32,7 @@ export async function resources(dir: string) {
     let data = source;
     if (name.endsWith(".glb")) {
       const delta = packGeometry(new Uint8Array(source).buffer);
-      data = Buffer.from(Bun.gzipSync(new Uint8Array(delta), { level: 9 }));
-      data[9] = 3;
+      data = Buffer.from(Bun.zstdCompressSync(new Uint8Array(delta), { level: 19 }));
       if (!restoreRig(data).equals(source)) throw Error("Rig conversion failed");
     }
     const { urls, parts } = partition(name, data);
@@ -45,5 +44,5 @@ export async function resources(dir: string) {
 
 // Use the same inverse as the browser and compare every source byte at build time.
 export function restoreRig(data: Buffer) {
-  return Buffer.from(unpackGeometry(new Uint8Array(gunzipSync(data)).buffer));
+  return Buffer.from(decodeRig(data));
 }

@@ -18,7 +18,7 @@ REVISION=$(git rev-parse HEAD)
 export WORLD_XMU_DATA_DIRECTORY="$OUT/isolated" WORLD_SJTU_DATA_DIRECTORY="$OUT/sjtu"
 bun run build:plan --service "$SERVICE"
 bun --no-env-file test deployment/scripts/tests .agents/skills/world-deploy-services/tests/plan.test.ts
-for suite in city-release activate-zhangzhou receive-zhangzhou release-control receive-release blob-deploy; do
+for suite in city-release activate-zhangzhou receive-zhangzhou release-control receive-release blob-deploy blob-delivery blob-stage; do
   python3 -I -B "deployment/scripts/tests/$suite.test.py"
 done
 bun install --cwd "services/$SERVICE" --frozen-lockfile
@@ -29,6 +29,19 @@ bun --no-env-file deployment/scripts/package-city.ts "$REVISION" "$OUT" "$SERVIC
 ```
 
 The packager installs frozen dependencies and runs the complete root build in a clean workstation clone. Replay the verified archive locally through `City("world-sjtu").unpack`. Compare every client file. Exclude the survey, models, source project, caches and saves. Test the three public routes in Chromium and WebKit. Use the iOS Simulator checks on macOS.
+
+## Open tabs during an upgrade
+
+The SJTU site keeps the preceding generation of hashed scripts, styles and model fragments reachable for tabs that were already open. Before each upgrade, verify the live release link, archive receipt and local replay. Set `$sjtu_prior` in the [SJTU site](../../nginx-routing/nginx/sites-available/world-sjtu.leikunx.com) to the exact verified `/srv/world/releases/world-sjtu/<40-character-live-revision>/dist/client` path. Retain that installed release. The main site always serves the current entry document and API. Only a miss for an immutable asset can use the preceding tree. Never reuse a different campus or an arbitrary release directory.
+
+Before packaging, run this check against the workstation replay of the live version. It needs a local Nginx binary, Node.js and Chrome. Set `NGINX_PATH` if Nginx is outside PATH.
+
+```sh
+export SJTU_PREVIOUS_ROOT="$PREVIOUS_REPLAY/release"
+bun run --cwd services/world-sjtu test:upgrade
+```
+
+The test checks the pinned ID, swaps two local static trees on loopback and compares superseded assets byte for byte, including precompressed responses. It loads another character and starts navigation in the old tab, then reloads to verify the new entry and saved paint. Use the same verified prior directory for the packager's `--previous-service` option. After activation, check an old hashed module and character fragment, a missing asset, the latest entry and a saved choice. Rollback restores the selected release's own Nginx configuration.
 
 ## Activation and recovery
 

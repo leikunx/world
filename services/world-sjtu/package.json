@@ -20,6 +20,9 @@
     "test:ios": "bun source-code/frontend-web-ux/tests/ios/run.ts",
     "test:route": "node source-code/frontend-web-ux/tests/route.mjs",
     "test:footpath": "node source-code/frontend-web-ux/tests/footpath.mjs",
+    "test:journeys": "node source-code/frontend-web-ux/tests/journeys.mjs",
+    "test:visibility": "node source-code/frontend-web-ux/tests/visibility.mjs",
+    "test:upgrade": "node source-code/development-automation/tests/upgrade.mjs",
     "test:performance": "node source-code/frontend-web-ux/tests/performance.mjs",
     "test:background": "node source-code/frontend-web-ux/tests/background.mjs",
     "test:recovery": "node source-code/frontend-web-ux/tests/recovery.mjs",
@@ -38,8 +41,9 @@
   },
   "dependencies": {
     "@libraries/telemetry": "file:../../services-libraries/telemetry",
+    "@libraries/world-performance": "file:../../services-libraries/world-performance",
     "@libraries/xmu-traveler": "file:../../services-libraries/xmu-traveler",
-    "three": "0.187.0",
-    "@libraries/world-performance": "file:../../services-libraries/world-performance"
+    "fzstd": "0.1.1",
+    "three": "0.187.0"
   }
 }

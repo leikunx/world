@@ -8,6 +8,7 @@
         "@libraries/telemetry": "file:../../services-libraries/telemetry",
         "@libraries/world-performance": "file:../../services-libraries/world-performance",
         "@libraries/xmu-traveler": "file:../../services-libraries/xmu-traveler",
+        "fzstd": "0.1.1",
         "three": "0.187.0",
       },
       "devDependencies": {
@@ -162,6 +163,8 @@
     "fflate": ["fflate@0.8.4", "https://ms-feed-25.pkgs.visualstudio.com/1es-public/_packaging/npm-public/npm/registry/fflate/-/fflate-0.8.4.tgz", {}, "sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ=="],
 
     "fsevents": ["fsevents@2.3.3", "https://ms-feed-25.pkgs.visualstudio.com/1es-public/_packaging/npm-public/npm/registry/fsevents/-/fsevents-2.3.3.tgz", { "os": "darwin" }, "sha1-ysZAd4XQNnWipeGlMFxpezR9kNY="],
+
+    "fzstd": ["fzstd@0.1.1", "https://ms-feed-25.pkgs.visualstudio.com/1es-public/_packaging/npm-public/npm/registry/fzstd/-/fzstd-0.1.1.tgz", {}, "sha1-o9op8v/0UHDKkAc/hm2X4MVqSlI="],
 
     "meshoptimizer": ["meshoptimizer@1.1.1", "https://ms-feed-25.pkgs.visualstudio.com/1es-public/_packaging/npm-public/npm/registry/meshoptimizer/-/meshoptimizer-1.1.1.tgz", {}, "sha1-IMfQUNWb3FcxVIFPajfUfYmQjMo="],
 

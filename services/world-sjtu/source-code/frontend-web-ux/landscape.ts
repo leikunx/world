@@ -26,6 +26,8 @@ const score = (id: string) => (id === "overview.bin" ? 0 : id.startsWith("area-"
 const gateDistance = (p: XY) => near(p, { x: -360.988, y: -571.699 });
 export function landscape(view: Display, problem: (msg: string) => void) {
   const { scene, material, shade } = view;
+  let maskFor: ((block: Block) => Int16Array | undefined) | undefined;
+  Object.assign(material.defaultAttributeValues, { streetProp: [0, 0, 0] });
   const loaded = new Map<string, Group>();
   const busy = new Map<string, Promise<void>>();
   const failed = new Map<string, number>();
@@ -93,12 +95,17 @@ export function landscape(view: Display, problem: (msg: string) => void) {
       if (!needed()) return;
       const meshes = decode(buf).map((block) => {
         const m = new T.Mesh(geometry(block), material);
+        const mask = maskFor?.(block);
+        if (mask) m.geometry.setAttribute("streetProp", new T.BufferAttribute(mask, 3));
         m.userData.key = block.key;
         m.name = id;
         m.castShadow = true;
         m.receiveShadow = true;
         total += m.userData.bytes =
-          block.index.byteLength + block.position.byteLength + block.color.byteLength;
+          block.index.byteLength +
+          block.position.byteLength +
+          block.color.byteLength +
+          (mask?.byteLength ?? 0);
         scene.add(m);
         return m;
       });
@@ -269,6 +276,10 @@ export function landscape(view: Display, problem: (msg: string) => void) {
     );
   }
   return {
+    // The atlas never imports the walker's collision or occlusion catalogue.
+    setOccluders(provider: (block: Block) => Int16Array | undefined) {
+      maskFor = provider;
+    },
     first,
     refine,
     load,
@@ -299,6 +310,7 @@ function planting(view: Display, problem: (msg: string) => void) {
   const { scene, material, shade } = view;
   let active = false,
     init: Promise<void> | undefined;
+  let layoutState = "idle";
   let prior: XY | undefined,
     radius = 0,
     bearing = 0;
@@ -310,6 +322,17 @@ function planting(view: Display, problem: (msg: string) => void) {
   scene.add(root);
   function make(g: SetOfProps, b: Block) {
     const m = new T.InstancedMesh(geometry(b), material, g.poses.length);
+    // The two horizontal half-extents in the model catalogue are shared
+    // by all instances of this prototype, including the coarse canopy.
+    const extent = props[g.name as keyof typeof props][1];
+    const crown =
+      /^(tree_|course_camphor)/.test(g.name) && Array.isArray(extent)
+        ? Math.max(extent[0], extent[1])
+        : 0;
+    m.geometry.setAttribute(
+      "crownRadius2",
+      new T.InstancedBufferAttribute(new Float32Array([crown * crown]), 1, false, g.poses.length),
+    );
     m.count = 0;
     m.name = g.name;
     m.castShadow = true;
@@ -441,10 +464,16 @@ function planting(view: Display, problem: (msg: string) => void) {
     radius = width;
     bearing = yaw;
     if (!init) {
-      init = begin().catch(() => {
-        init = undefined;
-        problem("树木和街道设施下载中断");
-      });
+      layoutState = "loading";
+      init = begin()
+        .then(() => {
+          layoutState = "ready";
+        })
+        .catch(() => {
+          layoutState = "failed";
+          init = undefined;
+          problem("树木和街道设施下载中断");
+        });
     } else refresh();
   }
   return {
@@ -453,10 +482,24 @@ function planting(view: Display, problem: (msg: string) => void) {
     get enabled() {
       return active;
     },
-    status: () => ({
-      instances: groups.reduce((a, g) => a + (g.full?.count ?? 0) + (g.low?.count ?? 0), 0),
-      pending: pending.size,
-      unavailable: [...bad],
-    }),
+    status: () => {
+      // The layout must finish before individual prop requests can start.
+      // Count the initial jobs too, even when there are no detailed props at
+      // the current zoom. Whitebox mode needs neither props nor the light map.
+      const lighting = !view.u.white.value;
+      const unavailable: (string | number)[] = active ? [...bad] : [];
+      let waiting = active ? pending.size : 0;
+      if (active && layoutState === "loading") waiting++;
+      if (active && layoutState === "failed") unavailable.push("planting");
+      if (lighting && view.lightState === "loading") waiting++;
+      if (lighting && view.lightState === "failed") unavailable.push("light");
+      return {
+        instances: active
+          ? groups.reduce((a, g) => a + (g.full?.count ?? 0) + (g.low?.count ?? 0), 0)
+          : 0,
+        pending: waiting,
+        unavailable,
+      };
+    },
   };
 }

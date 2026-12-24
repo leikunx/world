@@ -26,6 +26,19 @@ export async function build() {
   const { entries, files } = await resources(resolve(root, "models"));
   const urls = Object.fromEntries(entries.map((e) => [e.name, e.urls.map((u) => "/" + u)]));
   const favicon = await readFile(resolve(root, "source-code/frontend-web-ux/public/favicon.svg"));
+  const notice = async (path: string) =>
+    (await readFile(resolve(root, "node_modules", path), "utf8")).trim();
+  const licenses = [
+    await notice("three/LICENSE"),
+    (await notice("vite/LICENSE.md")).split("# Licenses of bundled dependencies")[0].trim(),
+    await notice("fzstd/LICENSE"),
+  ];
+  for (const [index, credit] of [
+    "three.js authors",
+    "Vite contributors",
+    "Arjun Barrett",
+  ].entries())
+    if (!licenses[index].includes(credit)) throw Error("Review the bundled license for " + credit);
   await vite({
     root: resolve(root, "source-code/frontend-web-ux"),
     configFile: false,
@@ -35,7 +48,10 @@ export async function build() {
       dedupe: ["three"],
       alias: [{ find: /^three$/, replacement: resolve(root, "node_modules/three/src/Three.js") }],
     },
-    define: { SJTU_ASSETS: JSON.stringify(urls) },
+    define: {
+      SJTU_ASSETS: JSON.stringify(urls),
+      SJTU_LICENSES: JSON.stringify(licenses.join("\n\n")),
+    },
     plugins: [
       {
         name: "minhang-entry",
