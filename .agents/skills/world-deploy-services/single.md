@@ -1,11 +1,6 @@
----
-name: deploy-world-service
-description: Package, transfer, activate, verify, resume or roll back one World service and its domains. Use for one owner or a single step in a coordinated release. Covers SSH, Azure Blob and interrupted transfers.
----
-
 # Deploy one World service
 
-Resolve the requested name or hostname in the [inventory](../../../nginx-routing/production.json). Match a `frontends` entry to its owning `service`. Multiple routes on one owner use one package. For two or more named owners or an explicit request for every service, start with [`$deploy-world-all-services`](../deploy-world-all-services/SKILL.md). When the coordinator hands back one owner, [continue here](#coordinated-handoff) without restarting scope selection.
+Resolve the requested name or hostname in the [inventory](../../../nginx-routing/production.json). Match a `frontends` entry to its owning `service`. Multiple routes on one owner use one package. For two or more named owners or an explicit request for every service, start with [multi-service procedure](multiple.md). When the coordinator hands back one owner, [continue here](#coordinated-handoff) without restarting scope selection.
 
 This skill owns the per-site procedure. Read [AGENTS.md](../../../AGENTS.md), the [runbook](../../../nginx-routing/README.md) and the selected site's guide at the reviewed revision. Work from the repository root on the workstation. Resolve domains, dependencies, data path and a compatible rollback target.
 
@@ -128,4 +123,4 @@ If activation fails, verify the automatic rollback of both links and configurati
 
 ## Evolution Contract
 
-Keep task outcomes and proposed improvements in private goal state, separate from validated guidance. Change this skill only after a later run proves an objective improvement or establishes a stable safety or operational requirement. Record the trigger, exact change, evidence, scope and rollback condition in the task log and [evolution log](references/evolution-log.md). Validate changed instructions, links and executable behavior before relying on them in a later run. Skill updates never expand deployment authority.
+Keep task outcomes and proposed improvements in private goal state, separate from validated guidance. Change this skill only after a later run proves an objective improvement or establishes a stable safety or operational requirement. Record the trigger, exact change, evidence, scope and rollback condition in the task log and [evolution log](references/single-history.md). Validate changed instructions, links and executable behavior before relying on them in a later run. Skill updates never expand deployment authority.

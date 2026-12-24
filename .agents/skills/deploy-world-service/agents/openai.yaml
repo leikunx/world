@@ -1,6 +1,0 @@
-interface:
-  display_name: "Deploy one World service"
-  short_description: "Package, verify, deploy or recover one World service"
-  default_prompt: "Use $deploy-world-service to check the named World service, prepare its reviewed package and verify the requested release."
-policy:
-  allow_implicit_invocation: true

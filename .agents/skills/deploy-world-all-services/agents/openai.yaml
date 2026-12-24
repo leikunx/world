@@ -1,6 +1,0 @@
-interface:
-  display_name: "Coordinate World service releases"
-  short_description: "Build once and verify a named group or every World service"
-  default_prompt: "Use $deploy-world-all-services to plan a coordinated release for the services I named. Show the selected sites and any blockers before activation."
-policy:
-  allow_implicit_invocation: true

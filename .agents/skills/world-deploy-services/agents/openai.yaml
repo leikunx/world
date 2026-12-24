@@ -1,6 +1,6 @@
 interface:
   display_name: "world-deploy-services · 世界服务部署"
-  short_description: "Choose the deployment workflow for the requested sites"
+  short_description: "单站发布、多站协调、状态核验和回滚，按实际服务所有者确定范围"
   default_prompt: "Use $world-deploy-services to identify the right World release procedure for the sites I named."
 policy:
   allow_implicit_invocation: false

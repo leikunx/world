@@ -3,7 +3,7 @@
 ## Verified HTTPS staging for Zhangzhou
 
 - **Trigger** — Serialized VM commands add a full control operation for every small part. The upload requirement is 10 MiB within 10 seconds, including integrity verification.
-- **Change** — [Fast HTTPS staging](../../deploy-world-service/SKILL.md#fast-https-staging) uses a single control operation and four bounded HTTPS streams. Require at least five successful timed transfers, full receipts, private staging, restored Nginx configuration and separate activation checks. Keep Azure control time and transfer time distinct.
+- **Change** — [Fast HTTPS staging](../single.md#fast-https-staging) uses a single control operation and four bounded HTTPS streams. Require at least five successful timed transfers, full receipts, private staging, restored Nginx configuration and separate activation checks. Keep Azure control time and transfer time distinct.
 - **Evidence** — Two independent runs on the intended host with different random fixtures passed the per-transfer limit and restored the original route. [Local checks](../../../../deployment/scripts/tests/fast-upload.test.py) cover real TLS, rejection of incomplete or slow transfers, configuration restoration and compatibility with the existing receiver. Store individual results in private goal records.
 - **Scope** — Only approved Zhangzhou upgrades of at most 16 MiB on the existing listener. Other service procedures and release authorizations stay unchanged.
 - **Rollback condition** — Suspend this path on a timing, identity, integrity, health or cleanup failure. Reconcile the stage and original site using the [recovery guide](../../../../deployment/docs/fast-upload.md#check-cleanup-and-recover). Require a successful new benchmark before reuse. Apply the standard service procedure if compatible with the required timing and scope.
@@ -11,7 +11,7 @@
 ## Shared service uploads and Suzhou verification
 
 - **Trigger** — The regular uploader would have needed 107 Azure Run Commands for the Suzhou archive. A change to another service advanced main while the first complete archive waited for activation.
-- **Change** — [Fast HTTPS staging](../../deploy-world-service/SKILL.md#fast-https-staging) now maps six services to their existing receivers. Choose a verified delta when practical. Check available upload bandwidth, wait for the shared VM slot and use the same stream count for both independent five-trial groups and the archive. Report the wait, setup, transfer, cleanup, activation and public checks separately. Reconcile the journal, live receipt and staged digest [when main advances](../../../../deployment/docs/fast-upload.md#when-main-advances). Monitor both guest readings and the full Azure CPU window.
+- **Change** — [Fast HTTPS staging](../single.md#fast-https-staging) now maps six services to their existing receivers. Choose a verified delta when practical. Check available upload bandwidth, wait for the shared VM slot and use the same stream count for both independent five-trial groups and the archive. Report the wait, setup, transfer, cleanup, activation and public checks separately. Reconcile the journal, live receipt and staged digest [when main advances](../../../../deployment/docs/fast-upload.md#when-main-advances). Monitor both guest readings and the full Azure CPU window.
 - **Evidence** — The first Suzhou run with four streams timed out on its second trial. After cleanup and approval, two independent groups with eight streams passed all ten 10 MiB trials. The mean was 4.641 s and the slowest took 9.675 s.
   - The first upload verified 14,006,365 bytes in 2.949 s (45.144 s including Azure setup and postflight). The check against GitHub main stopped activation before dispatch. We reconciled and retired all 107 staged parts. A new local build matched all 794 client files but had different release metadata and a new archive digest.
   - With explicit replacement approval and unchanged qualification conditions, the second upload verified 14,006,457 bytes in 3.426 s (47.397 s including Azure setup and postflight). The highest guest CPU reading during that upload was 16.82%. Across 127 complete minutes, the highest Azure CPU reading was 37.24%. The peak during the switch was 11.46%.
@@ -22,10 +22,14 @@
 ## Preserve earlier checklist links
 
 - **Trigger** — Existing site guides still link to the original checklist after the single-site and coordinated workflows split.
-- **Change and scope** — Route the legacy invocation by the number of distinct requested owners. Keep release mechanics with [one service](../../deploy-world-service/SKILL.md) and ordering with [the coordinator](../../deploy-world-all-services/SKILL.md).
-- **Evidence** — [Scope tests](../../deploy-world-all-services/tests/plan.test.ts) cover a secondary hostname, a named pair and the whole inventory.
+- **Change and scope** — Route the legacy invocation by the number of distinct requested owners. Keep release mechanics with [one service](../single.md) and ordering with [the coordinator](../multiple.md).
+- **Evidence** — [Scope tests](../tests/plan.test.ts) cover a secondary hostname, a named pair and the whole inventory.
 - **Rollback condition** — If a destination moves, repair and validate the references before reusing the route. Never infer permission for a broader deployment.
 
 ## 世界服务统一入口
 
 按仓库约定统一使用 `world-` 前缀，更新 world-deploy-services 的入口、提示和引用。按 AGENTS.md 从地点证据开始，性能优化后复测，发布权限不变。复核目录名、元数据、调用路径和相对链接。若入口无法发现，成组回退命名和引用并重测。
+
+## 仓库规范细化
+
+按统一命名约定合并单站和多站流程。保留各自的历史、范围与授权边界，迁移离线计划与测试。复查链接和计划测试。若分流规则或路径失效，成组回退入口、手册和调用路径。

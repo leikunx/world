@@ -1,6 +1,6 @@
 # Package a coordinated selection on the workstation
 
-Use the coordinator's original [`SCOPE` and `PLAN`](../../deploy-world-all-services/SKILL.md#resolve-the-requested-scope) in Bash. Keep one verified baseline per owner. Populate `PENDING` with exactly the canonical names that still need new archives, in order. Stop here if none do. The following example is for a two-city release.
+Use the coordinator's original [`SCOPE` and `PLAN`](../multiple.md#resolve-the-requested-scope) in Bash. Keep one verified baseline per owner. Populate `PENDING` with exactly the canonical names that still need new archives, in order. Stop here if none do. The following example is for a two-city release.
 
 ```bash
 PENDING=(world-suzhou world-changsha)
@@ -28,7 +28,7 @@ bun --no-env-file -e '
   import assert from "node:assert/strict";
   import { lstatSync, realpathSync } from "node:fs";
   import { join } from "node:path";
-  import { checkPackages } from "./.agents/skills/deploy-world-all-services/scripts/plan.ts";
+  import { checkPackages } from "./.agents/skills/world-deploy-services/scripts/plan.ts";
   const { SELECTION, REVISION: revision, OUT: out } = process.env;
   const allowed = JSON.parse(SELECTION).targets.map(s => s.name);
   const args = process.argv.slice(1);
@@ -76,4 +76,4 @@ for name in "${PENDING[@]}"; do
 done
 ```
 
-A nonzero exit invalidates this batch for handoff. Keep logs and reconcile artifacts before retrying. Replay each archive through its own local receiver, compare the reconstructed files against the build, check the 100,000-byte limit and test affected routes, saved state and old tabs. Return one verified archive and digest per pending owner to [the coordinator](../../deploy-world-all-services/SKILL.md#prepare-one-revision). This step grants no permission to upload or activate.
+A nonzero exit invalidates this batch for handoff. Keep logs and reconcile artifacts before retrying. Replay each archive through its own local receiver, compare the reconstructed files against the build, check the 100,000-byte limit and test affected routes, saved state and old tabs. Return one verified archive and digest per pending owner to [the coordinator](../multiple.md#prepare-one-revision). This step grants no permission to upload or activate.
