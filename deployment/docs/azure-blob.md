@@ -6,7 +6,23 @@ Keep builds, dependencies, compression, packaging and archive replay on the work
 
 ## Verify SSH access
 
-Use the reviewed OpenSSH alias `vm-world-leikunx` and a host key verified through an independent administrative channel. Store the pin in `~/.ssh/vm-world-leikunx.known_hosts`. Configure `HostKeyAlias vm-world-leikunx`, `IdentitiesOnly yes`, `StrictHostKeyChecking yes` and `ForwardAgent no`. Use a private `~/.ssh` directory. [The SSH helper](../scripts/world-ssh.py) shares a connection for 90 seconds and accepts only this alias. Verify the VM, key, user and non-interactive sudo before any change.
+Use the reviewed OpenSSH alias `vm-world-leikunx` and a host key verified through an independent administrative channel. Store the pin in `~/.ssh/vm-world-leikunx.known_hosts`. Set the following options on that alias in `~/.ssh/config` so manual checks use the same pin as the release tools. Keep the approved host address, user and identity in that alias.
+
+```sshconfig
+Host vm-world-leikunx
+    HostKeyAlias vm-world-leikunx
+    UserKnownHostsFile ~/.ssh/vm-world-leikunx.known_hosts
+    GlobalKnownHostsFile /dev/null
+    StrictHostKeyChecking yes
+    UpdateHostKeys no
+    IdentitiesOnly yes
+    BatchMode yes
+    ForwardAgent no
+    ForwardX11 no
+    ClearAllForwardings yes
+```
+
+Use `ssh -G vm-world-leikunx` to verify the effective settings before connecting. Use a private `~/.ssh` directory. [The SSH helper](../scripts/world-ssh.py) shares a connection for 90 seconds and accepts only this alias. Verify the VM, key, user and non-interactive sudo before any change.
 
 Restrict inbound TCP 22 to the approved builder's /32 address on the World NIC. Check the actual egress to this host, especially with a VPN. Resolve an unexpected rule, changed key or failed handshake with the administrator. Keep password login disabled and never widen access or issue a guest command through Azure CLI.
 

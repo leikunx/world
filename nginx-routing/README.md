@@ -18,7 +18,7 @@ The [city release guide](../deployment/docs/cities.md) covers [Suzhou](https://w
 
 [Walk](https://world-suzhou-nju.leikunx.com/) · [White model](https://world-suzhou-nju.leikunx.com/sky_view) · [Sandbox](https://world-suzhou-nju.leikunx.com/sky_view?mode=sandbox)
 
-The [campus site](nginx/sites-available/world-suzhou-nju.leikunx.com) serves a shared HTML entry, hashed modules and compressed model streams. Only `/api/` reaches the [Bun unit](systemd/world-suzhou-nju.service) at `127.0.0.1:3034`. Follow the [NJU Suzhou release guide](../deployment/docs/suzhou-nju.md) for this site's own DNS, certificate, SSH transfer and rollback. The city of Suzhou runs separately.
+The [campus site](nginx/sites-available/world-suzhou-nju.leikunx.com) serves a shared HTML entry, hashed modules and compressed model streams. Only `/api/` reaches the [Bun unit](systemd/world-suzhou-nju.service) at `127.0.0.1:3034`. Follow the [NJU Suzhou release guide](../deployment/docs/suzhou-nju.md) for this site's own DNS, certificate, Blob delivery and rollback over SSH. The city of Suzhou runs separately.
 
 ## Xiamen University Malaysia
 
@@ -75,7 +75,9 @@ After an interruption, reconcile [the private status, receipt and links](../depl
 For a deliberate rollback to an installed compatible release, set `ACTIVE` and `PREVIOUS` to their full Git IDs on the host via pinned SSH and run the following.
 
 ```sh
-sudo bash "/srv/world/releases/world-xmu/.deploy/$ACTIVE/activate-release.sh" "$PREVIOUS" "$ACTIVE"
+sudo -n systemd-run --quiet --wait --pipe --collect -p CPUQuota=3% -p Nice=19 \
+  -p IOSchedulingClass=idle -- /bin/bash \
+  "/srv/world/releases/world-xmu/.deploy/$ACTIVE/activate-release.sh" "$PREVIOUS" "$ACTIVE"
 ```
 
 The databases `game.sqlite` and `issues.sqlite` in `/var/lib/world-xmu` use WAL. See [feedback maintenance](../services/world-xmu/not-code/feedback.md). Use the SQLite backup API for a consistent backup. Never replace a production database with development data.

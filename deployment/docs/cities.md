@@ -83,5 +83,7 @@ Inspect the private operation journal, public version, VM links and stage after 
 For an authorized rollback between compatible installed releases, use the exact full active and previous IDs under the same low-priority quota through pinned SSH. Check both receipts first. Validate `CITY` against the [inventory](../../nginx-routing/production.json) and its service guide, then run the following on the VM and repeat the public checks.
 
 ```sh
-bash "/srv/world/releases/$CITY/.deploy/$ACTIVE/activate-$CITY.sh" "$PREVIOUS" "$ACTIVE"
+sudo -n systemd-run --quiet --wait --pipe --collect -p CPUQuota=10% -p Nice=19 \
+  -p IOSchedulingClass=idle -- /bin/bash \
+  "/srv/world/releases/$CITY/.deploy/$ACTIVE/activate-$CITY.sh" "$PREVIOUS" "$ACTIVE"
 ```

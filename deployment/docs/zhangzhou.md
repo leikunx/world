@@ -133,10 +133,10 @@ Expect service `world-xmu-zhangzhou`, status `ok` and campus `377509`. Verify HT
 - Check [private status and recovery](azure-blob.md#status-cleanup-and-recovery), installed receipt, links, service and Siming versions after an interruption. Never replay an uncertain or live activation.
 - On failure after switching, `ROLLBACK_OK none` restores the first-install challenge site and removes the newly installed link, unit and hook. On upgrades, `ROLLBACK_OK <previous-id>` restores the prior release and controls. Verify the restored service. For `ROLLBACK_FAILED`, preserve the reported backup directory and inspect `journalctl -u world-xmu-zhangzhou`, `nginx -t` and the current link before further changes.
 
-For an authorized rollback, verify the full Git IDs of the active and previously installed compatible Zhangzhou releases against their links and manifests. Set `ACTIVE` and `PREVIOUS` in pinned SSH and run as root. The script acquires the deployment lock itself.
+For an authorized rollback, verify the full Git IDs of the active and previously installed compatible Zhangzhou releases against their links and manifests. Set `ACTIVE` and `PREVIOUS` in the pinned SSH session and use non-interactive sudo. The script acquires the deployment lock itself.
 
 ```sh
-systemd-run --quiet --wait --pipe --collect -p CPUQuota=10% -p Nice=19 \
+sudo -n systemd-run --quiet --wait --pipe --collect -p CPUQuota=10% -p Nice=19 \
   -p IOSchedulingClass=idle -- /bin/bash \
   "/srv/world/releases/world-xmu-zhangzhou/.deploy/$ACTIVE/activate-zhangzhou.sh" \
   "$PREVIOUS" "$ACTIVE"

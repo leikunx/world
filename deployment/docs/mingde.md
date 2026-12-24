@@ -58,7 +58,7 @@ After interruption check the journal, CURRENT, RECEIPT and the live version befo
 For a deliberate rollback, verify both installed release IDs and stored hashes. Set ACTIVE and PREVIOUS to the full installed IDs, then use the same pinned SSH connection and non-interactive sudo.
 
 ```sh
-systemd-run --quiet --wait --pipe --collect -p CPUQuota=10% -p Nice=19 \
+sudo -n systemd-run --quiet --wait --pipe --collect -p CPUQuota=10% -p Nice=19 \
   -p IOSchedulingClass=idle -- /bin/bash \
   "/srv/world/releases/world-changsha-mingde/.deploy/$ACTIVE/activate-mingde.sh" \
   "$PREVIOUS" "$ACTIVE"
