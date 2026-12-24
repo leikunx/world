@@ -29,7 +29,7 @@
 ## 建模来源与选型
 
 1. [Sculta 白模程序](../models/landmarks/white/)用地图局部坐标定义楼翼和屋顶。编译时在节点变换后核对各楼翼的局部尺寸与楼顶标高，检查实体水密性、边界、绕序和体积。
-2. 每栋使用一张即梦 Seedream 5.5 生成的立面参考图，均为 2268 × 972。风雨球馆的单张含四个角度。参考图仅用于设计，优先按校方地图与[实景照片](../data/survey/photographs.json)修正楼翼、门厅、屋顶和配色。[逐栋说明](../source-code/blender/references.json)保留图像摘要、机位偏角与取舍。原图、生成图和缓存留在工程外。
+2. 按校方地图与[实景照片](../data/survey/photographs.json)修正楼翼、门厅、屋顶和配色。[逐栋说明](../source-code/blender/references.json)保留参考图摘要、机位偏角与取舍。新增建筑按 [$world-create-blender-model](../../../.agents/skills/world-create-blender-model/SKILL.md) 制作。
 3. 两名使用同一模型的新上下文作者，分别用 Blender 和 Sculta 从相同的 17 张照片、两张校图裁片和同一份说明独立建造图书馆主楼与水上咖啡厅。每位最多 35 分钟，面数自定。按 20 对同视角图像匿名打分，轮廓与相似度、有效细节、整体美感、立体可信度依次占 30、30、20、20 分。评分封存后揭晓，Blender 的两栋得分为 87、91，Sculta 为 90、78。两栋等权，依此选用 Blender 制作本批精细模型。一次盲评样本有限，无法确定训练语料或通用优劣。
 4. Sculta 导出的 GLB 可以通过 Blender 的 glTF 导入器使用 Cycles。用两份相同设计、相同几何和统一材质的独立基准测试时，两个建模器导出的模型经同一相机和灯光渲染，平均像素通道绝对差均小于 0.03/255。此项只检验互操作性。浏览器使用 Three.js，Cycles 负责离线预览。
 

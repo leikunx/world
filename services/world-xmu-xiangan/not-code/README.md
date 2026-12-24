@@ -73,4 +73,4 @@ blender -b --factory-startup --python-exit-code 1 -P source-code/development-aut
 
 检查版按米制转换为 Blender 东、北、上坐标，保留独立集合、图书馆窗组实例和七个检查相机。它从校园 GLB 与运行时几何生成，原始 campus.blend 保持独立。工程内嵌南门牌匾、砖墙和浅色立面三张贴图，包含南门灯柱及核心区简化树冠。水面、树叶和地面材质尚未完全同步。楼高、植被与部分岸线均为估计。浏览器与 Blender 修改不会自动双向同步。
 
-[八处建筑研究模型与正交三视图](landmark-studies.md)保留为独立的 Blender 源工程。漫游、白模和沙盘使用由这两份工程导出的建筑和南门广场。可从[南门广场全景](https://world-xmu-xiangan.leikunx.com/sky_view?mode=sandsandbox&place=south-plaza)查看两侧水池、台阶和中轴线，或[步行到陈嘉庚铜像前](https://world-xmu-xiangan.leikunx.com/?place=statue)。
+[八处建筑研究模型](landmark-studies.md)保留为独立的 Blender 源工程。漫游、白模和沙盘使用由这两份工程导出的建筑和南门广场。可从[南门广场全景](https://world-xmu-xiangan.leikunx.com/sky_view?mode=sandsandbox&place=south-plaza)查看两侧水池、台阶和中轴线，或[步行到陈嘉庚铜像前](https://world-xmu-xiangan.leikunx.com/?place=statue)。

@@ -48,7 +48,7 @@ Sculta 在图书馆上得分更高，Blender 在水上咖啡厅上领先，且�
 依据地标辨识度、建筑形制和校园分布，选出了[图书馆](https://world-xmu-zhangzhou.leikunx.com/sky-view?mode=sandbox&building=library)、[水上音乐广场与咖啡厅](https://world-xmu-zhangzhou.leikunx.com/sky-view?mode=sandbox&building=music)等 [15 组重点建筑](landmarks.md)。在沙盘选楼后切换白模和彩色沙盘，可以从同一机位比较楼体、屋顶和立面。
 
 1. 从校园地图提取楼翼轮廓，制作 [Sculta 白模](../models/landmarks/white/)，核对楼位、尺度和屋顶标高。
-2. 用即梦 Seedream 5.5 为每组生成一张建筑参考图，以三视图为主，风雨球馆的一张图包含四个角度。共使用授权的 60 积分，未充值或上传实拍照片。建模时按校图和实景照片修正[生成参考图中的偏差](../source-code/blender/references.json)。
+2. 建模时按校图和实景照片核对[各楼结构与取舍](../source-code/blender/references.json)。该批使用即梦 60 积分，未充值或上传实拍照片。
 3. 在 [Blender](../source-code/blender/driver.py) 中制作精模，用 Cycles 检查造型，再将模型[压缩拆包](../source-code/blender/pack.ts)，接入[按需加载与释放](../source-code/frontend-web-ux/src/landmark-stream.ts)。
 
 | 交付指标              |      结果 |

@@ -7,7 +7,7 @@ description: Create a playable world-* service, rebuild a campus or city with Ci
 
 ## Run `$world-setup-project-env` first
 
-Read and follow [`$world-setup-project-env`](../world-setup-project-env/SKILL.md) in the adjacent skill directory. Confirm that Bun works before running `bun run build:plan`. For a new service with no dependencies, check the repository root first. Once you declare real dependencies, install them inside the service and check again by package name. For an existing service, check its package directly. Before modeling, verify Sculta or Blender with the [modeling setup guide](../world-setup-project-env/references/modeling.md). You can run an existing webpage without installing Blender.
+Read and follow [`$world-setup-project-env`](../world-setup-project-env/SKILL.md) in the adjacent skill directory. Confirm that Bun works before running `bun run build:plan`. For a new service with no dependencies, check the repository root first. Once you declare real dependencies, install them inside the service and check again by package name. For an existing service, check its package directly. Before modeling, verify Blender and any existing project tools with the [modeling setup guide](../world-setup-project-env/references/modeling.md). You can run an existing webpage without installing Blender.
 
 新建世界的第一项交付是 [地点测试数据集](../world-build-test-dataset/SKILL.md)。完成环境检查和下方 Astra 必读步骤后，先清点原始资料，按地点与机位确定验收依据，再选首条路线并建模。已有服务检查受影响地点。实现或优化后按 [验收与精修](../world-verify-and-refine/SKILL.md) 复测。
 
@@ -15,7 +15,7 @@ Identify the service, the player action, the visible problem, and what the user 
 
 ## Read the bundled City Sandbox Astra before creating a service or rebuilding a scene
 
-**Before choosing a site, planning a route, or modeling, read all 16 files in the bundled [City Sandbox Astra 1.3.0](references/city-sandbox-astra/workflow.md).** This English edition is based on [56ddeb5](https://github.com/KyrieAI-Lab/city-sandbox-astra/tree/56ddeb5357e42bec987b14a0d05d30a372f8accc). It works offline without a separate Astra install. To share the full workflow, place `world-create-service/`, `world-build-test-dataset/`, `world-verify-and-refine/`, `world-optimize-performance/` and `world-setup-project-env/` side by side in the target project's `.agents/skills/` directory. Start a new session there and use `$world-create-service`. For performance, save, or release work alone, go straight from the environment check to the relevant guide below.
+**Before choosing a site, planning a route, or modeling, read all 16 files in the bundled [City Sandbox Astra 1.3.0](references/city-sandbox-astra/workflow.md).** This English edition is based on [56ddeb5](https://github.com/KyrieAI-Lab/city-sandbox-astra/tree/56ddeb5357e42bec987b14a0d05d30a372f8accc). It works offline without a separate Astra install. To share the full workflow, place `world-create-service/`, `world-create-blender-model/`, `world-build-test-dataset/`, `world-verify-and-refine/`, `world-optimize-performance/` and `world-setup-project-env/` side by side in the target project's `.agents/skills/` directory. Start a new session there and use `$world-create-service`. For performance, save, or release work alone, go straight from the environment check to the relevant guide below.
 
 Run the five commands in order from this skill's directory and read the full output of each. The script only displays files. Open any file directly if output is cut short. Without Bun, read the README, workflow, license, interface file, five topic guides, and seven scripts under `references/city-sandbox-astra/`. In that snapshot, `$S` refers to its `scripts/` directory. The original `SKILL.md` is named `workflow.md` here. The `--check` option verifies integrity only. You still need to read the files.
 
@@ -29,12 +29,12 @@ bun scripts/read-astra.ts 5
 
 Apply these methods to the web with the [route checks](references/scene.md). Record sources for outlines, ground elevations, building heights, and facades separately. Verify control points and an independent distance. First make a rotatable whitebox overview. Check proportions, courtyards, and roads on the target device. Then try a route with a landmark, an ordinary building, and the ground between them. Inspect close views, rear faces, ground contact, and motion before expanding. Report verified facts, estimates, and gaps separately.
 
-New services use [offline Sculta with local MCP](references/sculta.md) by default and pass GLBs to Three.js. Preserve the original project files of existing services. The bundled installation, model selection, and film examples explain how upstream uses Astra. For a web task, run the relevant steps and verify gameplay in a browser. For an oblique map, start with the [site survey](../world-build-test-dataset/references/survey.md). Use [height and camera calibration](references/reconstruction.md) to place buildings, then [verify the grid and walking views](../world-verify-and-refine/references/grid.md).
+For buildings, follow [$world-create-blender-model](../world-create-blender-model/SKILL.md) from the Blender whitebox through the Jimeng Seedream 5.5 five-view sheet to the detailed Blender model and GLB. Use [offline Sculta](references/sculta.md) for whiteboxing only when Blender exceeds the workstation’s capacity. Preserve existing source projects. The bundled installation, model selection, and film examples explain how upstream uses Astra. For a web task, run the relevant steps and verify gameplay in a browser. For an oblique map, start with the [site survey](../world-build-test-dataset/references/survey.md). Use [height and camera calibration](references/reconstruction.md) to place buildings, then [verify the grid and walking views](../world-verify-and-refine/references/grid.md).
 
 
 ## 统一 Three.js 世界架构
 
-所有 3D 世界以 Three.js 为主渲染引擎。未经用户明确批准不得另建原生 WebGL 引擎。默认从 Blender 或 Sculta 导出 GLB，保留原始工程。以 world-xmu 为最低功能与品质基线，逐项对照漫游、白模、沙盘、人物动画、第一与第三人称、步行跑步骑行驾驶、碰撞地形、天空光照阴影、触控、存档、加载与设备分级。记录差异与未验证项。
+所有 3D 世界以 Three.js 为主渲染引擎。未经用户明确批准不得另建原生 WebGL 引擎。建筑从 Blender 导出 GLB，保留原始工程和已有服务的重建流程。以 world-xmu 为最低功能与品质基线，逐项对照漫游、白模、沙盘、人物动画、第一与第三人称、步行跑步骑行驾驶、碰撞地形、天空光照阴影、触控、存档、加载与设备分级。记录差异与未验证项。
 
 先记录厦大版本、路线截图、操作和性能，再由第二个消费者推动提取 services-libraries 下的 @libraries 包。两校分别安装依赖，保留独立坐标、资产和存档。通过 Playwright Extension 做浏览器测试和网页检索，按 world-verify-and-refine 和 world-optimize-performance 复测两校。功能、画质或性能退化时回退对应提取，证据不足不得宣称对齐。
 

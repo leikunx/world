@@ -154,7 +154,7 @@ def drawings(scene):
         key=entry['id']
         file=ai/(key+'.png')
         assert sha(file)==checks[key]['original']
-        assert hashlib.sha256(entry['prompt'].encode()).hexdigest()==checks[key]['prompt']
+        assert sha(ASSETS/f'seedream-{key}.webp')==checks[key]['web']
         root=anchors[entry['lots'][0]]
         sheet=bpy.data.objects.new(entry['name']+' · AI推演',None)
         sheet.empty_display_type='IMAGE'

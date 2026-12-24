@@ -39,8 +39,8 @@
     "artifacts/rebuild/astra/enu.geojson": "eccddbf9577888857e5ec2be628ac3dc5579056a40176bf833a60e742c9ea181",
     "artifacts/rebuild/astra/blocks.json": "a778f35ee31e7aae02fc22c86e2d96806a45f9e0a9066b0d976378d4fed3738d",
     "artifacts/rebuild/astra/review.json": "6b86bcaa8e32ef53edaf2083e19724de72a45d823361f38e6a6590d9884e8c36",
-    "real-world/sources.json": "9ccdeb86ab9a996f9edee6b383442cf3e382b13afacc3f09de3162a2573c5e0e",
-    "data/survey/landmarks.json": "76e6765e214184e2a4c84b22d96778a7c4dfbb662cbfe7cae9375fe965b1e374"
+    "real-world/sources.json": "ba82b849736abc67a0ec1bf941b69c22a8e3ec8207b09034611243d7972ed95c",
+    "data/survey/landmarks.json": "d9a74403bd192c58e1dacc6006678a3ba286607172520a3ab7c7e7a1666d06e5"
   },
   "screening": {
     "blocks_sha256": "eccddbf9577888857e5ec2be628ac3dc5579056a40176bf833a60e742c9ea181",

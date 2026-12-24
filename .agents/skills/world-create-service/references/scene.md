@@ -29,7 +29,7 @@ For three facade views, specify whether the set is front, side, and rear or fron
 
 ## Use the bundled tools for web checks
 
-Read the scripts in `references/city-sandbox-astra/scripts/` and choose by input. Only Python geodata processing needs Shapely 2.1+ and GEOS 3.10+. Blender scripts use Blender's Python. For a Sculta web project, check the source, GLB, and browser directly. Conversion to Blender is optional.
+Read the scripts in `references/city-sandbox-astra/scripts/` and choose by input. Only Python geodata processing needs Shapely 2.1+ and GEOS 3.10+. Blender scripts use Blender's Python. For an existing Sculta asset, check the source, GLB, and browser directly. For a new building, use [$world-create-blender-model](../../world-create-blender-model/SKILL.md).
 
 | Astra tool | Web check |
 | --- | --- |
@@ -42,7 +42,7 @@ Read the scripts in `references/city-sandbox-astra/scripts/` and choose by input
 ## Expand from one street to the playable area
 
 - Follow the [landmark and neighborhood guide](city-sandbox-astra/references/modeling.md). Check each landmark's outline, openings, and main axis. Use building purpose, frontage, and direction to plan nearby bays, entrances, and roofs. Check side walls, backs, and ground contact on ordinary buildings a player can approach. Use fixed seeds for plants and material variations. Place detailed models at surveyed anchors. Remove only the covered parts of placeholders at that site. Update support surfaces and collisions at the same time.
-- New services use [Sculta GLB export](sculta.md) by default. For existing Blender projects, run the [native scene check](city-sandbox-astra/scripts/scene_audit.py) for dependencies first. Keep editable sources or rebuild scripts. Reopen the project and load the result in Three.js. Compare units, orientation, entrances, roofs, materials, and support height by ID. For an open courtyard, cast rays down to confirm a hit on the roof and clear sky above the center. Web playtests need no Blender session or film.
+- Check the GLB against the editable Blender master. For existing Blender projects, run the [native scene check](city-sandbox-astra/scripts/scene_audit.py) for dependencies first. Keep editable sources or rebuild scripts. Reopen the project and load the result in Three.js. Compare units, orientation, entrances, roofs, materials, and support height by ID. For an open courtyard, cast rays down to confirm a hit on the roof and clear sky above the center. Web playtests need no Blender session or film.
 - On the target device at its real aspect ratio, approach buildings, turn, and cross area boundaries quickly. Record position, direction, field of view, and quality. Compare continuous views along the same route before and after. Fix obstructions, flicker, sudden detail changes, and late collisions before expanding. Follow the [loading and performance checks](performance.md) to load detail by area. Test access with prefetch off. For free exploration, check side streets, rooftops, and shorelines off the main route block by block. For close views everywhere, finish coverage cell by cell.
 - For moving objects, use a fixed camera to check world travel, local movement, and contact separately. Replay at normal speed from the player view. Track whether a planted foot slides before it lifts, wheels turn and follow slopes, and a boat's wake fades along its previous path after a turn. Camera movement or translation of a whole group alone cannot demonstrate these motions.
 

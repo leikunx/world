@@ -9,17 +9,25 @@ def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def main():
     out=ROOT/'artifacts/rebuild/astra'
     sources=json.loads((D/'landmarks.json').read_bytes())
-    items=[]
-    for i,info in enumerate(sources):
-        key=info['id']
+    index_path=D/'seedream/index.json'
+    batch=json.loads(index_path.read_bytes())
+    items=batch['images']
+    if [row['id'] for row in sources] != [row['id'] for row in items]:
+        raise ValueError('Survey and archived image IDs differ')
+    for item in items:
+        key=item['id']
         path=D/f'seedream/{key}.png'
+        if sha(path)!=item['original']:
+            raise ValueError(f'Changed archived original: {path}')
         dest=A/f'seedream-{key}.webp'
         with Image.open(path) as image:
             image.load()
-            if image.format!='PNG' or image.width<1500 or abs(image.width/image.height-21/9)>.05:raise ValueError(path)
+            if image.format!='PNG' or list(image.size)!=item['dimensions']:
+                raise ValueError(path)
             image.convert("RGB").save(dest,quality=93,method=5)
-            items.append(dict(id=key,dimensions=image.size,original=sha(path),web=sha(dest),prompt=hashlib.sha256(info["prompt"].encode()).hexdigest()))
-    (D/'seedream/index.json').write_text(json.dumps(dict(provider='即梦 AI',model='Seedream 5.5',generated='2026-12-21',setting='21:9 1.5K',source='text only, data/survey/landmarks.json',images=items),indent=2,ensure_ascii=False)+'\n')
+            item['web']=sha(dest)
+    # Keep original provenance and prompt digests when rebuilding derived images.
+    index_path.write_text(json.dumps(batch,indent=2,ensure_ascii=False)+'\n')
     for n in range(0,len(items),5):
         sheet=Image.new("RGB",(1620,5*363),"#f0f3f0")
         draw=ImageDraw.Draw(sheet)

@@ -1,10 +1,10 @@
 # Reconstruct a site from an oblique map and ground photos
 
-Start with the [survey grid](../../world-build-test-dataset/references/survey.md). Use [Sculta](sculta.md) for offline modeling where applicable.
+Start with the [survey grid](../../world-build-test-dataset/references/survey.md). Use [$world-create-blender-model](../../world-create-blender-model/SKILL.md) to turn the verified footprint and elevations into a building.
 
 1. Find perpendicular field markings, campus axes, and roof ridges in the same group of buildings. Undo the compression from the oblique view and check for right angles. Use several widely spaced control points and record the remaining errors. Illustrated tile coordinates are separate from longitude and latitude.
 2. Project ridges and eaves back into the scene at their known heights. Placing the building base at the roof pixel shifts it along the line of sight. Measure volumes, floor heights, and openings before building roofs and railings. Use photos to check materials, column counts, obstructions, and setbacks. Record the direction of each photo and which faces remain unseen.
-3. Sculta uses Z-up internally. Its GLB output is already Y-up. Use `scene: true` to export all parts. Load the file and check names, dimensions, and materials. If parts share an origin in the library, check contact and gaps after placing them.
+3. If hardware limitations require a [Sculta](sculta.md) whitebox, it uses Z-up internally. Its GLB output is already Y-up. Use `scene: true` to export all parts. Load the file and check names, dimensions, and materials. If parts share an origin in the library, check contact and gaps after placing them.
 4. Use one coordinate system for photo viewpoints, foundations, collisions, support heights, and map travel. Walk from an entrance to a landmark and back. Inspect the side and rear views too. Test turning and touch controls on a phone. Even when the distant view matches, inspect lighting, materials, and motion up close.
 
 ## Undo the oblique projection

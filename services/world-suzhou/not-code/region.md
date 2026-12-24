@@ -25,14 +25,14 @@
 1. `extract.py` 校验江苏 PBF，提取分区、道路、桥、轨道、绿地、用地、建筑和水系。`astra_inputs.py --city suzhou` 输出具有原始 OSM ID 的米制 GeoJSON、独立控制点和上下文区域。这里使用 [KyrieAI-Lab/city-sandbox-astra](https://github.com/KyrieAI-Lab/city-sandbox-astra/tree/56ddeb5357e42bec987b14a0d05d30a372f8accc) 的实际脚本，保留原始数据和修改记录。
 2. 上游 `context_audit.py` 标注需要复核的地块。`astra_review.py` 按规则记录决定并保留地标位置。上游 `prepare_blocks.py` 和 `build_blocks.py` 生成含 36,486 个普通建筑的 Blender 白模。重新打开工程后，`astra_readback.py` 按厘米核对屋顶节点，检查高度、地面和 39 个保留 ID。
 3. `whitebox.ts` 交给 Sculta 0.4.7 按地理分块建实体，计入 39 个供比对的占位轮廓。1,014 批输出保留本机可编辑的 `.sculta` 和 GLB。检查绕序、密闭性、孔洞和体积，读回世界坐标后生成 `city.json`。`pack.py` 从读回结果生成客户端使用的地图源数据。
-4. 用即梦 Seedream 5.5 生成地标三视图参考，东方之门修订图另加自绘结构图约束，人工对照设计资料和建成照片。将可采信的分格、色阶和构件写入 `components.ts`、`orient.ts` 及对应的前端几何代码。地图和实景优先。`data/survey/elevations.json` 记录提示和视图类型，`gate_guide.py` 重建东方之门修订稿使用的结构底图。复核照片、生成图与账号记录不随网站分发，下面的本机复算不会调用图像服务。
-5. `detail.ts` 以严格模式执行 Sculta，检查实体和 GLB 回读数据，保留毫米整数坐标、索引和颜色。`plates.ts` 可离线从游戏几何导出白模与精模三视图，`native.ts` 和 `assemble.py` 将地形、水系、道路、桥梁、植物、推定体块和地标组装到白模的副本。`proof.py` 重新打开 Blender 工程核验机位和东方之门剖面。原始工程保留可编辑对象，网页以分块几何、实例和着色器绘制。
+4. 按设计资料、地图和建成照片核对分格、色阶和构件，将结果写入 `components.ts`、`orient.ts` 及对应的前端几何代码。新地标遵循 [$world-create-blender-model](../../../.agents/skills/world-create-blender-model/SKILL.md) 的白模、即梦五视图和 Blender 精建流程。下面的本机复算不调用图像服务。
+5. `detail.ts` 以严格模式执行 Sculta，检查实体和 GLB 回读数据，保留毫米整数坐标、索引和颜色。`native.ts` 和 `assemble.py` 将地形、水系、道路、桥梁、植物、推定体块和地标组装到白模的副本。`proof.py` 重新打开 Blender 工程核验机位和东方之门剖面。原始工程保留可编辑对象，网页以分块几何、实例和着色器绘制。
 
 ## 建筑校核
 
 | 组团                                                  | 保留的形态和判断                                                                                                                                                                                                       |
 | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [金鸡湖四处](east.md)                                 | 东方之门东、西、南三向沿同一份模型投影。西侧前景是独立的苏州中心。国际金融中心按湖侧切面补竖肋，文化艺术中心保留中庭和独立玻璃厅，圆融天幕按道路避让支柱。                                                             |
+| [金鸡湖四处](east.md)                                 | 东方之门西侧前景是独立的苏州中心。国际金融中心按湖侧切面补竖肋，文化艺术中心保留中庭和独立玻璃厅，圆融天幕按道路避让支柱。                                                                                             |
 | [北站、西馆与虎丘塔](north.md)                        | 站房按实景保留斜撑，舍弃生成图中的方窗。西馆保留十个独立体块。虎丘塔依七层八角的轮廓收分和倾斜。                                                                                                                       |
 | [木渎与吴江四处](south.md)                            | 严家花园保留五进院落，苏州湾飘带按两条轨迹扭转，退思园保留池岸和廊桥，慈云寺塔为六面五级。                                                                                                                             |
 | [北寺塔](https://www.openstreetmap.org/way/206076447) | 参照[报恩寺塔](<https://zh.wikipedia.org/zh-cn/报恩寺塔_(苏州市)>)和[Beisi Pagoda](https://en.wikipedia.org/wiki/Beisi_Pagoda)，取约 76 米、九层八角，按红色回廊和浅色拱门补窗棂及檐口。                               |
@@ -99,8 +99,6 @@ done
 bun "$R/components.ts" "$WORK/kits"
 bun "$R/orient.ts" "$WORK/gate"
 bun test source-code/sculta/tests/landmark-parts.test.ts source-code/frontend-web-ux/tests/{east,gate-views,north,south,region}.test.ts
-nice -n 16 bun "$R/plates.ts" "$WORK/white-plates" --whitebox
-nice -n 16 bun "$R/plates.ts" "$WORK/plates"
 N="$WORK/native"
 nice -n 17 bun "$R/native.ts" "$N"
 nice -n 17 "$BLENDER" -b --factory-startup --disable-autoexec "$D/suzhou-whitebox.blend" \
@@ -115,4 +113,4 @@ cmp "$WORK/check/gate.json" "$WORK/check-photo/gate.json"
 
 `blocks.suz` 按 Morton 顺序记录 1,200 个边长 2,048 米的网格。每条记录先写小端的 16 位编号和 32 位字节数。道路和水体在网格边界裁切，桥面保留原跨度上的距离。建筑由质心所在格持有，坐标通常按 0.25 米量化。可能损坏庭院拓扑的多边形改用毫米。`overview.suz` 存低精度二维地图。构建根据视距和位置产生带内容哈希的分片，在客户端按需读取，原始地图文件与工程均不进入网页。
 
-工程共有 21 台相机。查看 `$WORK/check/gate.json`、四张正交图和 `$WORK/check-photo` 下的两张航拍机位渲染图，可核对重开后的几何。门洞宽度按 55、90、150、200 和 220 米五个高度从两个方向取样。[东方之门校核方法](east.md)区分了尖杆、玻璃屋顶、主拱、连廊和左右不对称的前景。`plates.json` 列出各视图顺序、比例和三角面数。东方之门南向视图仅保留轴线两侧 98 米范围，避免旁边独立塔楼遮挡。其他地标采用正面、侧面和俯视。游戏中的画面为实时透视或鸟瞰，光照与离线检查图不同。
+工程共有 21 台相机。查看 `$WORK/check/gate.json`、四张正交图和 `$WORK/check-photo` 下的两张航拍机位渲染图，可核对重开后的几何。门洞宽度按 55、90、150、200 和 220 米五个高度从两个方向取样。[东方之门校核方法](east.md)区分了尖杆、玻璃屋顶、主拱、连廊和左右不对称的前景。游戏中的画面为实时透视或鸟瞰，光照与离线检查图不同。

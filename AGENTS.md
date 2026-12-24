@@ -27,6 +27,6 @@ These rules apply to every service.
 
 ## 统一 Three.js 世界架构
 
-所有 3D 世界以 Three.js 为主渲染引擎。未经用户明确批准不得另建原生 WebGL 引擎。默认从 Blender 或 Sculta 导出 GLB，保留原始工程。以 world-xmu 为最低功能与品质基线，逐项对照漫游、白模、沙盘、人物动画、第一与第三人称、步行跑步骑行驾驶、碰撞地形、天空光照阴影、触控、存档、加载与设备分级。记录差异与未验证项。
+所有 3D 世界以 Three.js 为主渲染引擎。未经用户明确批准不得另建原生 WebGL 引擎。建筑建模按 [$world-create-blender-model](.agents/skills/world-create-blender-model/SKILL.md) 执行。默认用 Blender 建白模，只有机器性能确实不足时才用 Sculta 制作白模。再用即梦 Seedream 5.5 生成五视图，回到 Blender 精建，核对同一模型的五向正交投影并导出 GLB。保留原始工程。以 world-xmu 为最低功能与品质基线，逐项对照漫游、白模、沙盘、人物动画、第一与第三人称、步行跑步骑行驾驶、碰撞地形、天空光照阴影、触控、存档、加载与设备分级。记录差异与未验证项。
 
 先记录厦大版本、路线截图、操作和性能，再由第二个消费者推动提取 services-libraries 下的 @libraries 包。两校分别安装依赖，保留独立坐标、资产和存档。通过 Playwright Extension 做浏览器测试和网页检索，按 world-verify-and-refine 和 world-optimize-performance 复测两校。功能、画质或性能退化时回退对应提取，证据不足不得宣称对齐。

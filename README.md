@@ -18,7 +18,7 @@ Use [`$world-create-service`](.agents/skills/world-create-service/SKILL.md) to s
 
 For the Xiang’an campus, invoke [`$handoff-world-xmu-xiangan`](.agents/skills/handoff-world-xmu-xiangan/SKILL.md) to work from campus sources through Blender and browser verification. The guide covers building a separate service alongside World XMU.
 
-For model work, follow [Blender setup for Windows and macOS](.agents/skills/world-setup-project-env/references/blender.md).
+For building models, use [$world-create-blender-model](.agents/skills/world-create-blender-model/SKILL.md). Start with a Blender whitebox, generate a five-view reference sheet in Jimeng Seedream 5.5, then refine and verify the model in Blender. Use Sculta for the whitebox only if hardware limits prevent working in Blender. See [Blender setup for Windows and macOS](.agents/skills/world-setup-project-env/references/blender.md).
 
 Use Bun 1.4.2. Each service owns its dependencies and lockfile. Run the following from the repository root.
 
@@ -88,7 +88,7 @@ bun install --cwd services/world-changsha-mingde --frozen-lockfile
 bun run --cwd services/world-changsha-mingde dev
 ```
 
-Open the [walk](http://127.0.0.1:5304/), [campus massing](http://127.0.0.1:5304/sky-view), [full sandbox](http://127.0.0.1:5304/sky-view?mode=sandbox), [neighbourhood](http://127.0.0.1:5304/sky-view?mode=sandbox&view=district), [Sculta massing model](http://127.0.0.1:5304/white.html) or [three-view drawings](http://127.0.0.1:5304/?sheet=clock&source=sculta). Run `bun run --cwd services/world-changsha-mingde models:zip` to rebuild the [editable campus and landmark models](services/world-changsha-mingde/not-code/sculta.md). The [release guide](deployment/docs/mingde.md) covers the dedicated site and API on port 3028.
+Open the [walk](http://127.0.0.1:5304/), [campus massing](http://127.0.0.1:5304/sky-view), [full sandbox](http://127.0.0.1:5304/sky-view?mode=sandbox), [neighbourhood](http://127.0.0.1:5304/sky-view?mode=sandbox&view=district) or [Sculta massing model](http://127.0.0.1:5304/white.html). Run `bun run --cwd services/world-changsha-mingde models:zip` to rebuild the [editable campus and landmark models](services/world-changsha-mingde/not-code/sculta.md). The [release guide](deployment/docs/mingde.md) covers the dedicated site and API on port 3028.
 
 ### Suzhou and Changsha
 
