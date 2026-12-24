@@ -24,3 +24,21 @@ test("规划路线引用可用、沿途设施提级、只提供登记图像",asy
   expect((await fetch(new URL("package.json",server.url))).status).toBe(404);
  }finally{server.stop(true)}
 });
+
+test("地点清单、相机和本地管理页引用相符",async()=>{
+  const {places,report}=snapshot();
+  expect(report.错误).toEqual([]);
+  expect(report.未登记原件).toEqual([]);
+  expect(places.length).toBeGreaterThan(0);
+  expect(places.every(p=>p.images.length>=p.视角 && p.视角>=3)).toBe(true);
+  const server=serve(0);
+  try {
+    for(const p of [places[0],places.at(-1)]){
+      const res=await fetch(new URL(p.images[0].url,server.url));
+      expect(res.status).toBe(200);
+      expect(res.headers.get("Content-Type")).toStartWith("image/webp");
+      await res.arrayBuffer();
+    }
+    expect((await fetch(new URL("place/001/9999",server.url))).status).toBe(404);
+  }finally{server.stop(true)}
+});

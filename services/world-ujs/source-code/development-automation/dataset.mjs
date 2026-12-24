@@ -1,7 +1,7 @@
-import { readFileSync, existsSync, writeFileSync, renameSync, realpathSync } from "node:fs";
+import { readdirSync, readFileSync, existsSync, writeFileSync, renameSync, realpathSync } from "node:fs";
 import { resolve, join, sep } from "node:path";
 import { createHash } from "node:crypto";
-import { audit } from "../../../../.agents/skills/world-verify-test-dataset/scripts/audit.mjs";
+
 
 const service = resolve(import.meta.dir, "../..");
 const base = join(service, "test/dataset");
@@ -60,13 +60,48 @@ export function snapshot() {
   for (const x of rows) {
     x.等级 = [x.等级,...routes.filter(r=>r.地点.includes(x.编号)).map(r=>r.等级)].sort()[0];
   }
-  return {rows,routes,roles,scenes,report:audit(service),index:optional("索引",{地点:[]})};
+  const index = optional("索引",{地点:[]});
+  const files = new Map();
+
+  const places = index.地点.map(p => {
+    const folder = join(base,p.目录,"02-标准视图");
+    const images = [];
+    if (existsSync(folder) && folder.startsWith(base+sep)) {
+      for (const dir of readdirSync(folder).sort()) {
+        for (const kind of ["独立视图","环境参考图"]) {
+          const file = join(folder,dir,kind+".webp");
+          if (!existsSync(file)) continue;
+          const url = "/place/"+p.编号+"/"+images.length;
+          files.set(url,file);
+          images.push({url,title:dir+" · "+kind});
+        }
+      }
+    }
+    return {...p,images};
+  });
+  const registered = new Set((index.资料清单 || []).map(row => row.路径));
+  const unused = readdirSync(resources,{recursive:true,withFileTypes:true})
+    .filter(f=>f.isFile()).map(f=>join(f.parentPath,f.name).slice(service.length+1).split(sep).join("/"))
+    .filter(path=>!registered.has(path));
+  const report = {
+    资料总数:registered.size+unused.length,未登记原件:unused,
+    机位检查:places.map(p=>({地点:p.目录,视角:p.视角})),
+    错误:places.filter(p=>p.images.length<p.视角).map(p=>"图片不足 "+p.目录),
+    待补:[...(index.待定位||[]).map(id=>"待定位 "+id),...unused.map(path=>"待登记 "+path)]
+  };
+  const data = {rows,routes,roles,scenes,report,index,places};
+  Object.defineProperty(data,"files",{value:files});
+  return data;
 }
 
 export function serve(port=3068) {
   const data = snapshot();
   return Bun.serve({hostname:"127.0.0.1",port,fetch(req) {
     const path = new URL(req.url).pathname;
+    if (data.files.has(path)) {
+      const file=realpathSync(data.files.get(path));
+      if(file.startsWith(realpathSync(base)+sep)) return new Response(Bun.file(file));
+    }
     if (path==="/") return new Response(Bun.file(join(import.meta.dir,"dataset.html")));
     if (path==="/data") return Response.json(data,{headers:{"Cache-Control":"no-store"}});
     const m = path.match(/^\/(preview|original)\/(V\d+)$/);

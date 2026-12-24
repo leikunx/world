@@ -24,20 +24,47 @@ a{display:inline-block;text-decoration:none}#map{aspect-ratio:1.5;background-col
 <header><div><p>WORLD UJS　 /　学府路校区</p><h1>校园数据集 · 资料复核</h1></div><button id="export">导出补证清单</button></header>
 <main>
 <div id="stats"></div>
+<section id="gallery" hidden>
+<div class="row"><h2>地点参考图</h2><select aria-label="正式地点" id="place"></select><select aria-label="参考机位" id="view"></select></div>
+<p class="muted" id="caption"></p>
+<a id="full" target="_blank" rel="noopener" style="display:block;padding:0;border:0"><img id="reference" style="max-height:52vh;margin:0"></a>
+</section>
 <nav><input type="search" id="search" aria-label="搜索地点" placeholder="搜索地点或特征"><select id="role" aria-label="用户角色"><option value="">全部角色</option></select><select id="route" aria-label="路线"><option value="">全部路线</option></select><select id="level" aria-label="优先级"><option value="">全部优先级</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select><button id="reset">重置筛选</button></nav>
 <div class="grid">
 <aside><h2 id="count">机位线索</h2><div id="list"></div></aside>
 <article id="detail"></article>
 <article><h2>取景中心分布</h2><p class="muted">预览局部坐标 · 未配准地理位置</p><div id="map"></div><div id="routeInfo"></div></article>
 </div>
-<section><h2>正式地点与资料缺口</h2><div id="audit"></div></section>
+<section><h2>正式地点与资料缺口（清单预览，完整检查请运行审查脚本）</h2><div id="audit"></div></section>
 </main>
 <script type="module">
 const $=id=>document.getElementById(id);
 function add(parent,tag,text,cls){
  const el=document.createElement(tag);el.textContent=text??"";if(cls)el.className=cls;parent.append(el);return el
 }
-const {rows,routes,scenes,roles,report,index}=await fetch("/data").then(r=>r.json());
+const {rows,routes,scenes,roles,report,index,places}=await fetch("/data").then(r=>r.json());
+if(places.length){
+ $("gallery").hidden=false;
+ places.forEach((p,i)=>$("place").add(new Option(p.目录,i)));
+ function view(){
+  const p=places[$("place").selectedIndex],image=p.images[$("view").selectedIndex];
+  $("caption").textContent=[p.优先级,p.状态,"C 级模型",p.images.length+" 张参考图","点击图片查看原尺寸"].join(" · ");
+  $("full").hidden=!image;
+  if(image){
+   $("full").href=image.url;
+   $("reference").src=image.url;
+   $("reference").alt=p.名称+" "+image.title;
+  }
+ }
+ function place(){
+  $("view").replaceChildren();
+  places[$("place").selectedIndex].images.forEach((item,i)=>$("view").add(new Option(item.title,i)));
+  view();
+ }
+ $("place").onchange=place;
+ $("view").onchange=view;
+ place();
+}
 const byId=id=>rows.find(x=>x.编号===id);
 for(const [title,val] of Object.entries({"正式地点":index.地点.length,"候选机位":rows.length,"日常场景":scenes.length,"候选路线":routes.length,"原始文件":report.资料总数})){
  const cell=add($("stats"),"div",title);add(cell,"b",val)
