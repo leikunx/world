@@ -1,8 +1,8 @@
 import * as T from "three";
 import { canopy, flowers } from "./plants";
 import { Campus, roof, post } from "./campus";
-import { road, tunnelYaw, tunnelZ, terrainHeight, tunnelFloor } from "./relief";
-import { segments } from "./terrain";
+import { tunnelYaw, tunnelZ, tunnelFloor } from "./relief";
+import { lingyunTunnel } from "./lingyun-bore";
 import { noise } from "./noise";
 const spring = 1.24;
 // The vault and portal structures are part of the Blender master.
@@ -300,33 +300,6 @@ function* portalSkin(c: Campus, west: boolean) {
   c.box(4.08, 6.35, 2.9, 2.1, 0.064, 0.07, "#c2c4bb", 0, -0.24);
   c.box(3.1, 6.6, 2.9, 0.49, 0.12, 0.27, "#c6cfcf", 0, -0.22);
 }
-function portal(c: Campus, x: number, z: number, a: number, name: string) {
-  c.place(x, z, a);
-  for (const s of [-1, 1]) {
-    c.support(s * 5.28, 2.69, 0, 2.43, 5.7, 2.83, "#aba091");
-    c.support(s * 5.26, 0.52, 0.12, 2.76, 1.04, 3.02, "#786e64");
-    c.support(s * 4.16, 1.63, 0.13, 0.27, 3.26, 3, "#ebdeca");
-    c.solid(s * 5.28, 0, 2.43, 2.83, 5.6);
-  }
-  for (let j = -9; j <= 9; j++) {
-    const angle = (j * Math.PI) / 24;
-    c.box(
-      Math.sin(angle) * 4.32,
-      2.66 + Math.cos(angle) * 2.21,
-      0,
-      0.65,
-      0.57,
-      2.76,
-      "#e6dbc7",
-      0,
-      -angle * 0.5,
-    );
-  }
-  c.box(0, 5.77, 0, 13.11, 1.59, 3.16, "#b9ac9e");
-  c.box(0, 6.66, 0, 13.54, 0.24, 3.41, "#d9d2c4");
-  c.sign(name, 0, 5.78, 1.603, 5.4, 1.07, "#d6c9b4", "#942c1e");
-  c.place();
-}
 function* furong(c: Campus) {
   const start = -198.4,
     end = 805.4;
@@ -348,41 +321,7 @@ function* furong(c: Campus) {
 export function* passages(c: Campus) {
   yield* furong(c);
   portalBuilding(c);
-  c.lot = c.scene.userData.recordLot ? "凌云隧道" : "";
-  const path = road(152575078);
-  segments(path, (x, z, length, a) => {
-    c.place(x, z, a);
-    const pieces = Math.ceil(length / 4);
-    for (let j = 0; j < pieces; j++) {
-      const offset = ((j + 0.5) * length) / pieces - length / 2;
-      for (const s of [-1, 1]) {
-        c.box(offset, 1.97, 4.43 * s, length / pieces + 0.71, 4.59, 0.61, "#998f7f");
-        c.solid(offset, 4.43 * s, length / pieces + 0.3, 0.58, 4.45);
-        c.box(
-          offset,
-          4.36,
-          3.69 * s,
-          length / pieces + 0.81,
-          0.34,
-          2.15,
-          "#afa794",
-          0,
-          0,
-          s * 0.64,
-        );
-      }
-      c.box(offset, 5, 0, length / pieces + 0.76, 0.46, 6.46, "#aaa093");
-      if (j % 3 === 0) c.box(offset, 4.71, 0, 2.14, 0.15, 0.33, "#fff7ca");
-    }
-    c.place();
-  });
-  for (const i of [0, path.length - 1]) {
-    const [x, z] = path[i]!,
-      [x2, z2] = path[i === 0 ? 1 : i - 1]!;
-    c.base = terrainHeight(x, z);
-    portal(c, x, z, Math.atan2(x - x2, z - z2), "凌 云 隧 道");
-    c.base = undefined;
-  }
+  lingyunTunnel(c);
 }
 
 // The newer OSM footprint 560033609 straddles the west portal. Its slab

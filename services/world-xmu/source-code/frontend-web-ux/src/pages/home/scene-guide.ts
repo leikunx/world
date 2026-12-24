@@ -11,6 +11,7 @@ import { yanwuScene } from "./yanwu-plan";
 import { fieldTour } from "./field-trip";
 import { inscriptionTours } from "./inscription-tours";
 import { fieldTours } from "./field-tours";
+import { lingyunTour } from "./lingyun-tour";
 import { sportScenes } from "./sport-scenes";
 import { kindergartenScene } from "./kindergarten";
 import { factoryScene } from "./jiannan-water";
@@ -79,6 +80,7 @@ const groups = [
       climbingScene,
       factoryScene,
       muralTour,
+      lingyunTour,
     ],
   },
 ] as const;

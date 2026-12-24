@@ -1,0 +1,44 @@
+{
+  "入口": "/?scene=lingyun-tunnel",
+  "操作": "逐次按下一幅，实测取景矩阵、截图、资源与错误。按交互表从指定机位进入步行，复查通行和返回。",
+  "限时秒": 90,
+  "就绪": [
+    "buildings",
+    "materials",
+    "lingyunLining"
+  ],
+  "回放": "source-code/frontend-web-ux/tests/reality/guided.mjs",
+  "动作": [
+    "上层步道",
+    "校车扫掠",
+    "飞行与存档"
+  ],
+  "断言": [
+    "lingyun-tunnel-01-01",
+    "lingyun-tunnel-01-02",
+    "lingyun-tunnel-01-03",
+    "lingyun-tunnel-02-01",
+    "lingyun-tunnel-02-02",
+    "lingyun-tunnel-03-01",
+    "lingyun-tunnel-03-02",
+    "lingyun-tunnel-04-01",
+    "lingyun-tunnel-04-02",
+    "lingyun-tunnel-05-01",
+    "lingyun-tunnel-06-01",
+    "lingyun-tunnel-06-02",
+    "lingyun-tunnel-07-01",
+    "lingyun-tunnel-07-02",
+    "lingyun-tunnel-08-01",
+    "lingyun-tunnel-08-02",
+    "lingyun-tunnel-09-01",
+    "lingyun-tunnel-09-02",
+    "lingyun-tunnel-10-01",
+    "lingyun-tunnel-10-02"
+  ],
+  "判据": "两版在同设备和同取景下复核。相机位置、朝向和垂直视野容差 0.001。画面和证据按部位判读，机位校验通过只证明可比。",
+  "自动检查": [
+    "source-code/frontend-web-ux/tests/lingyun.test.ts",
+    "source-code/frontend-web-ux/tests/lingyun.e2e.ts",
+    "source-code/frontend-web-ux/tests/release-lingyun.mjs"
+  ]
+}

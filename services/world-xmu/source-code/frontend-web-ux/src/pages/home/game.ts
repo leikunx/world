@@ -34,6 +34,7 @@ import {
   reservoir,
   spawn,
   underBridge,
+  underLingyun,
   waterHeight,
   type Outline,
 } from "./geography";
@@ -700,7 +701,11 @@ export class Game {
 
   toggleFlight() {
     if (this.driving) return "请先下车再腾云";
-    if (this.underground) return "请走出隧道再腾云";
+    if (
+      this.underground ||
+      (!this.flying && !this.onRoof && underLingyun(this.player.x, this.player.z))
+    )
+      return "请走出隧道再腾云";
     if (this.footSupport?.floor) {
       const { x, z } = this.player;
       const dining = this.areas.some((a) => a.name.endsWith("餐厅") && inside(a.outline, x, z));

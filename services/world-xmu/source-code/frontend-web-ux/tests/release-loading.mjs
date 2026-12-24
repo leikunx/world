@@ -6,6 +6,7 @@ import { arrivalChecks } from "./release-travel.mjs";
 import { walkingChecks } from "./release-walking.mjs";
 import { landmarkChecks } from "./release-landmarks.mjs";
 import { muralChecks } from "./release-murals.mjs";
+import { liningChecks } from "./release-lingyun.mjs";
 import { monumentChecks } from "./release-monuments.mjs";
 import { campusPauseTests } from "./campus-pause.mjs";
 import { priorityChecks } from "./release-priority.mjs";
@@ -1290,6 +1291,7 @@ try {
     directAerial,
     ...landmarkChecks(origin, playable, modelCount),
     ...muralChecks(origin),
+    ...liningChecks(origin),
     ...monumentChecks(origin, playable, modelCount),
     pairedDock,
     retiredDock,

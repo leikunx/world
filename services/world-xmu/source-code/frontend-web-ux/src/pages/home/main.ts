@@ -848,6 +848,37 @@ async function start(
   let retryForest = 0;
   let gallery: ReturnType<typeof import("./furong-art").muralGallery> | undefined;
   let retryGallery = 0;
+  let liningReady = false,
+    liningChanged = false,
+    retryLining = 0;
+  function visitLingyun(now: number) {
+    const { x, y, z } = camera.position;
+    if (
+      !liningReady &&
+      now >= retryLining &&
+      y > 28 &&
+      y < 120 &&
+      (x - 190) ** 2 + (z - Math.max(-165.5, Math.min(-58, z))) ** 2 < 85 ** 2 &&
+      navigator.onLine &&
+      canvas.dataset.buildings === "ready"
+    ) {
+      retryLining = Infinity;
+      canvas.dataset.lingyunLining = "loading";
+      void import("./lingyun-finish")
+        .then(({ finishLining }) => {
+          finishLining(scene);
+          liningReady = liningChanged = true;
+          canvas.dataset.lingyunLining = "ready";
+        })
+        .catch(() => {
+          canvas.dataset.lingyunLining = "fallback";
+          retryLining = performance.now() + 10000;
+        });
+    }
+    const changed = liningChanged;
+    liningChanged = false;
+    return changed;
+  }
   function showMurals(photo: boolean, now: number) {
     const { x, y, z } = camera.position;
     if (
@@ -947,8 +978,10 @@ async function start(
     // Update avatar visibility with this frame's chase clearance.
     updateActors(game, elapsed, photo);
     if (buses && !rider?.active && !filming && delta > 0) buses.move(delta);
+    const liningChange = visitLingyun(now);
     const muralChange = showMurals(photo, now);
     const still =
+      !liningChange &&
       !muralChange &&
       !refresh &&
       (canRest(settled && !active(), photo, canvas.height) || (settled && rider?.waiting));

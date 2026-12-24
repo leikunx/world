@@ -18,7 +18,48 @@ type Survey = {
 // Imported from the saved Blender meshes. Streets keep their calibrated
 // grades, bridge widths and cut points to preserve routes and existing saves.
 const northFork: Pair = [-113.9, -679.22];
+// The northern and central stretches of Lingyun have a through view;
+// the change of bearing is concentrated near the southern mouth.
+// Keep the source survey intact, and share both tie-ins with all users.
+const upperPassage: Outline = [
+  [179.62, -165.5],
+  [185.67, -140.5],
+  [189.72, -121.7],
+  [194.83, -98],
+  [198.89, -79],
+  [199.65, -71.8],
+  [199.59, -66.2],
+  [199.19, -62.4],
+  [198.18, -58],
+];
+export function underLingyun(x: number, z: number) {
+  if (x < 173 || x > 206 || z < -168 || z > -56) return false;
+  function beyond([u, v]: Pair, [a, b]: Pair) {
+    // Include the short stone return projecting beyond each end.
+    return (x - u) * (u - a) + (z - v) * (v - b) > 0.54 * Math.hypot(u - a, v - b);
+  }
+  if (
+    beyond(upperPassage[0]!, upperPassage[1]!) ||
+    beyond(upperPassage.at(-1)!, upperPassage.at(-2)!)
+  )
+    return false;
+  return upperPassage.some(
+    (p, i) => i > 0 && distanceToSegment(x, z, upperPassage[i - 1]!, p) < 4.68,
+  );
+}
 function campusRoad(id: number, points: Outline): Outline {
+  if (id === 152575078) return upperPassage;
+  if (id === 127162282)
+    return [upperPassage.at(-1)!, [194.9, -49.0], [188.85, -39.2], ...points.slice(1)];
+  if (id === 152575077)
+    return [
+      ...points.slice(0, -2),
+      [167.13, -194.9],
+      [172.48, -185.1],
+      [176.33, -176.2],
+      [178.07, -171.2],
+      upperPassage[0]!,
+    ];
   // The original straight chord runs over both front steps on the
   // south side. Follow the two observed frontages and keep the junctions.
   if (id === 425103819)

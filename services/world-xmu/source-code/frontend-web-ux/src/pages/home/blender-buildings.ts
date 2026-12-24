@@ -52,6 +52,7 @@ export async function loadBuildings(
     world.traverse((child) => {
       if (child instanceof T.InstancedMesh && child.userData.roofs)
         roofs.index(child, child.userData.roofs);
+      else if (child instanceof T.Mesh && child.userData.roofSurface) roofs.indexSurface(child);
     });
   const materials = new Map<string, T.MeshLambertMaterial | T.MeshPhongMaterial>();
   let count = 0;
@@ -123,6 +124,32 @@ export function roofMap() {
   const key = (u: number, v: number) => u * 8192 + v;
   const bounds = new T.Box3();
   const mat = new T.Matrix4();
+  function clearance({ min, max }: T.Box3) {
+    for (let u = Math.floor((min.x - 0.6) / 2); u <= Math.floor((max.x + 0.6) / 2); u++)
+      for (let v = Math.floor((min.z - 0.6) / 2); v <= Math.floor((max.z + 0.6) / 2); v++) {
+        const cell = key(u, v);
+        if ((grid.get(cell) ?? 0) < max.y) grid.set(cell, max.y);
+      }
+  }
+  // A long curved hillside needs a local flight height, not one box
+  // over the entire bend. Foot support raycasts the actual upper skin.
+  function indexSurface(mesh: T.Mesh) {
+    const geo = mesh.geometry;
+    if (!geo.boundingBox) geo.computeBoundingBox();
+    mesh.updateWorldMatrix(true, false);
+    surfaces.add(mesh, 0, bounds.copy(geo.boundingBox!).applyMatrix4(mesh.matrixWorld));
+    const pos = geo.getAttribute("position");
+    const index = geo.index;
+    const p = new T.Vector3();
+    for (let i = 0; i < (index?.count ?? pos.count); i += 3) {
+      bounds.makeEmpty();
+      for (let k = i; k < i + 3; k++)
+        bounds.expandByPoint(
+          p.fromBufferAttribute(pos, index ? index.getX(k) : k).applyMatrix4(mesh.matrixWorld),
+        );
+      clearance(bounds);
+    }
+  }
   function index(mesh: T.InstancedMesh, selected?: readonly number[]) {
     const { kind, finish } = mesh.userData;
     if (finish === "vault") return;
@@ -150,11 +177,7 @@ export function roofMap() {
       if (post) surfaces.addPost(bounds);
       if (footprint || max.y < 4 || (!post && (max.x - min.x < 0.58 || max.z - min.z < 0.58)))
         continue;
-      for (let u = Math.floor((min.x - 0.6) / 2); u <= Math.floor((max.x + 0.6) / 2); u++)
-        for (let v = Math.floor((min.z - 0.6) / 2); v <= Math.floor((max.z + 0.6) / 2); v++) {
-          const cell = key(u, v);
-          if ((grid.get(cell) ?? 0) < max.y) grid.set(cell, max.y);
-        }
+      clearance(bounds);
     }
     if (batch && mesh.count) {
       staticBounds(mesh, batch);
@@ -164,6 +187,7 @@ export function roofMap() {
   }
   return {
     index,
+    indexSurface,
     surfaces,
     updateDetail: windows.update,
     height: (x: number, z: number) => grid.get(key(Math.floor(x / 2), Math.floor(z / 2))) ?? 0,
