@@ -1,6 +1,6 @@
 import * as T from "three";
 import type { Campus } from "./campus";
-import { span, map } from "./geography";
+import { lanes, laneWidth, yanwu } from "./track-plan";
 import { studyLight } from "./light-study";
 import { terrainHeight } from "./relief";
 
@@ -69,20 +69,21 @@ export function floodlights(c: Campus, plazaLevel: number) {
     true,
   );
 
-  const { x, z } = span(map.fields.find(([id]) => id === 1485989280)![1]);
-  c.place(x, z, 1.12);
+  const { x, z, radius: r, length, angle } = yanwu;
+  const edgeZ = r + lanes * laneWidth;
+  c.place(x, z, -angle);
   for (const a of [-49, 49]) {
-    for (const s of [-1, 1]) lamp(a, 38.56 * s, 19.11, 12.4, white);
+    for (const s of [-1, 1]) lamp(a, (43.85 - 0.154) * s, 19.11, 12.4, white);
   }
   const turf = new T.Color("#9ceb67"),
     lane = new T.Color("#328adc");
-  apron(terrainHeight(x, z) + 0.046, -80, -39, 160, 78, 1.66, (u, v) => {
-    const radius = Math.hypot(Math.max(0, Math.abs(u) - 41), v);
+  apron(terrainHeight(x, z) + 0.079, -86, -44, 172, 88, 1.66, (u, v) => {
+    const radius = Math.hypot(Math.max(0, Math.abs(u) - length), v);
     const dx = Math.abs(u) - 30,
       dz = Math.abs(v) - 23;
     const power = 0.14 + 0.148 * Math.exp(-(dx * dx + dz * dz) / 380);
-    const edge = 1 - T.MathUtils.smoothstep(radius, 36, 38.5);
-    return [radius < 31 ? turf : lane, power * edge];
+    const edge = 1 - T.MathUtils.smoothstep(radius, edgeZ - 2.5, edgeZ);
+    return [radius < r ? turf : lane, power * edge];
   });
 
   const g = new T.BufferGeometry();

@@ -6,6 +6,7 @@ import { alignHousing } from "../../frontend-web-ux/src/campus/housing";
 import { Campus } from "../../frontend-web-ux/src/pages/home/campus";
 import { apartmentCourts } from "../../frontend-web-ux/src/pages/home/apartment-courts";
 import { sandboxWalls } from "../../frontend-web-ux/src/campus/walls";
+import { yanwu } from "../../frontend-web-ux/src/pages/home/track-plan";
 import { wallGround } from "../wall-ground";
 import { splitCampus } from "../split-campus";
 import { startingGround } from "../starting-ground";
@@ -130,11 +131,22 @@ test("both sandbox streams replace four eight-storey wings and join East 25 unde
   const second = await read(unpackSiming(district));
   const moved = alignHousing(source.scene);
   expect(moved).toBe(12864 - 1991);
+  const oldGrandstand = [
+    [340, 45, 1],
+    [381, 20, 15],
+    [646, 0, 1],
+    [714, 0, 15],
+  ] as const;
+  for (const [idx, start, count] of oldGrandstand) {
+    const part = [...first.nodes, ...second.nodes].find((n) => n.userData.surveyGroup === idx)!;
+    expect(part.userData.redrawn).toEqual([start, count]);
+    expect(source.nodes[idx]!.count).toBe(part.instanceMatrix.count - count);
+  }
   expect(
     source.nodes.reduce((count, node) => count + node.instanceMatrix.count - node.count, 0),
     // The earlier solid hall and the rectangular student centre must also
     // disappear from both streams before the shared replacement is drawn.
-  ).toBe(1991 + 609 + 204 + 2243 + 303);
+  ).toBe(1991 + 609 + 204 + 2243 + 303 + 32);
   expect(alignHousing(first.scene.add(second.scene), true)).toBe(moved);
   for (const node of [...first.nodes, ...second.nodes]) {
     const original = source.nodes[node.userData.surveyGroup]!;
@@ -155,8 +167,13 @@ test("both sandbox streams replace four eight-storey wings and join East 25 unde
   for (const node of source.nodes) sandbox.index(node);
   expectOldWingsGone(sandbox);
   for (const x of [642, 662, 681]) expect(sandbox.surfaces.height(x, 188)).toBeUndefined();
+  const centre = yanwu.point(0, 52.45);
+  expect(sandbox.surfaces.height(centre.x, centre.z)).toBeUndefined();
   const { homes } = sandboxWalls(new T.MeshLambertMaterial(), wallGround());
   for (const mesh of homes) sandbox.index(mesh);
+  const wing = yanwu.point(12, 52.45);
+  const crest = sandbox.surfaces.height(centre.x, centre.z)!;
+  expect(crest).toBeGreaterThan(sandbox.surfaces.height(wing.x, wing.z)! + 0.8);
   const shared = sandbox.surfaces.height(642, 188)!;
   expect(shared).toBeGreaterThan(20);
   for (const x of [632, 653, 661, 663, 670, 681])

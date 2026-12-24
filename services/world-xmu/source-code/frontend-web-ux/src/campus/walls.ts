@@ -1,3 +1,4 @@
+import { fieldStand, standOrigin } from "../pages/home/field-stand";
 import { sandboxHalls } from "../pages/home/hall-shell";
 import { stoneCourses } from "../pages/home/jiannan-seating";
 import { hall } from "../pages/home/shangxian";
@@ -124,6 +125,9 @@ export function sandboxWalls(material: Material, data: Ground = __WALL_GROUND__)
   xiliWing(pen, height);
   apartmentCourts(pen, height);
   sandboxHalls(pen);
+  pen.place(standOrigin.x, standOrigin.z, standOrigin.yaw);
+  pen.base = height(standOrigin.x, standOrigin.z);
+  fieldStand(pen);
   pen.place(hall.x, hall.z, hall.yaw);
   pen.base = 0;
   stoneCourses(pen);

@@ -1,7 +1,10 @@
 import { fengtingCourt } from "./fengting-court";
 import { xiliStreet } from "./xili-street";
 import { residentialAreas } from "./residence-areas";
-import { tracks, lanes, laneWidth } from "./track-plan";
+import { playFields } from "./running-tracks";
+import { yanwu } from "./track-plan";
+import { walks } from "./walk-surfaces";
+import { fieldStand } from "./field-stand";
 import { walkway } from "./bridge-walkways";
 import { BridgeDecks } from "./bridge-decks";
 import { crossesRoad } from "./paving";
@@ -116,61 +119,6 @@ export function elevatedRoad(
     c.place();
   });
   c.base = undefined;
-}
-function track(c: Campus, field: (typeof tracks)[number]) {
-  const { x, z, angle, north, radius, length: off } = field;
-  c.place(x, z, -angle);
-  const rubber = north ? "#2071a9" : "#b74934";
-  for (let j = 0; j < lanes; j++) {
-    const r = radius + j * laneWidth;
-    for (const side of [-1, 1]) {
-      c.box(0, 0.013, side * (r + 0.56), off * 2, 0.024, 1.19, rubber);
-      c.box(0, 0.029, side * r, off * 2, 0.008, 0.091, "#efddbc");
-      for (let k = 0; k < 32; k++) {
-        const a = ((k + 0.5) * Math.PI) / 32 - Math.PI * 0.5;
-        if (c.high)
-          c.box(
-            (off + r * Math.cos(a)) * side,
-            0.031,
-            Math.sin(a) * r,
-            0.085,
-            0.009,
-            r * 0.099,
-            "#f8ece2",
-            -a * side,
-          );
-        c.box(
-          (off + (r + 0.56) * Math.cos(a)) * side,
-          0.013,
-          Math.sin(a) * (r + 0.56),
-          1.21,
-          0.025,
-          (r + 0.56) * 0.099,
-          rubber,
-          -a * side,
-        );
-      }
-    }
-  }
-  pitch(c, north);
-  c.place();
-}
-function pitch(c: Campus, north: boolean) {
-  if (north) {
-    c.box(0, 0.006, 0, 82, 0.009, 62, "#6eae39");
-    for (let j = -6; j <= 6; j++)
-      c.box(j * 6.12, 0.024, 0, 6.14, 0.012, 61.8, j % 2 ? "#45774a" : "#759741");
-    c.box(0, 0.048, 0, 0.12, 0.022, 61.8, "#eeeece");
-    for (const s of [-1, 1]) c.box(0, 0.048, 30.5 * s, 80, 0.022, 0.12, "#eeeece");
-  } else {
-    for (const i of [-1, 1]) {
-      c.box(i * 51, 0.052, 0, 0.122, 0.04, 63, "#f5f7ea");
-      c.box(0, 0.052, i * 31.5, 102, 0.04, 0.122, "#f5f7ea");
-      for (const s of [-1, 1]) c.add(post, i * 51, 1.24, s * 3.7, 0.067, 2.46, 0.067, "#fffdeb");
-      c.box(i * 51, 2.46, 0, 0.126, 0.126, 7.52, "#fffdeb");
-    }
-    c.box(0, 0.052, 0, 0.129, 0.04, 63, "#f5f7ea");
-  }
 }
 function greenery(c: Campus) {
   // Preserve saved route vegetation positions after the terrain migration.
@@ -294,7 +242,7 @@ export function* worldSections(
     yanwuApproaches(scene, game.bridges);
     baichengPortals(scene);
   }
-  for (const field of tracks) track(c, field);
+  if (!scene.userData.recordLot) playFields(c);
   promenade(c);
   yield;
   greenery(c);
@@ -375,23 +323,31 @@ export function* worldSections(
 }
 
 function landscaping(c: Campus) {
-  // Windbreak and a low roof over the seating on the east side of Yanwu Field.
-  c.lot = "演武场看台";
-  c.place(-974.7, -92.8, 1.12);
-  c.box(0, 2.2, 44, 42, 4.4, 7, "#d4b69c");
-  c.add(disk, 0, 4.98, 44, 23, 1.4, 5.6, "#43515b");
-  for (let j = -7; j <= 7; j++) {
-    c.add(post, j * 2.94, 2.5, 40, 0.19, 5, 0.19, "#e9e5d2");
-    c.box(j * 2.94, 2.53, 40.45, 2.35, 2.21, 0.16, "#3f5c61");
-  }
+  c.place(yanwu.x, yanwu.z, -yanwu.angle);
+  const datum = c.base;
+  c.lot = c.scene.userData.recordLot ? "演武场看台" : "";
+  c.base = terrainHeight(yanwu.x, yanwu.z);
+  if (c.scene.userData.recordLot) fieldStand(c);
+  c.base = datum;
   c.lot = "";
   for (const s of [-1, 1])
     for (let i = 0; i < 20; i++) {
       const x = i * 6.4 - 61;
       const z = s * (51 + Math.sin(i) * 3);
       const at = c.project(x, z);
-      if (!c.game.solid(at.x, at.z, 1.4)) c.tree(x, z, i % 5 === 0, 1.54);
+      if (c.game.solid(at.x, at.z, 1.4)) continue;
+      if (z > 0 && Math.abs(x) < 46) {
+        // Preserve the planting sequence on unrelated roads and courtyards.
+        for (let j = 0; j < (i % 5 === 0 ? 25 : 1); j++) c.rnd();
+        continue;
+      }
+      c.tree(x, z, i % 5 === 0, 1.54);
     }
+  if (!c.scene.userData.recordLot) {
+    c.base = terrainHeight(yanwu.x, yanwu.z);
+    fieldStand(c, (u, v, w, d, h) => walks(c).landing(c, u, v, w, d, c.base! + h));
+    c.base = datum;
+  }
   c.place();
   for (let i = 0; i < 34; i++) {
     const x = -704 + i * 3.03,

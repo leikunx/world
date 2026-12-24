@@ -5,8 +5,11 @@ import { map, span } from "./geography";
 function oval(id: number, north: boolean) {
   const { x, z } = span(map.fields.find(([way]) => way === id)![1]);
   const angle = north ? -1.12 : 0.19;
-  const length = north ? 41 : 55;
-  const radius = north ? 31 : 34;
+  // The final bend at Shangxian clears the curved foot of the west bank.
+  // At Yanwu the corner flags must remain on the inside of the blue track.
+  const length = north ? 42.6 : 48.7;
+  const radius = north ? 35.4 : 34;
+  const pitch = north ? { length: 105, width: 66 } : { length: 104, width: 63 };
   const cos = Math.cos(angle),
     sin = Math.sin(angle);
   return {
@@ -14,6 +17,8 @@ function oval(id: number, north: boolean) {
     z,
     north,
     angle,
+    id,
+    pitch,
     length,
     radius,
     point(forward: number, lateral: number) {
@@ -33,4 +38,29 @@ function oval(id: number, north: boolean) {
 export const lanes = 6,
   laneWidth = 1.16;
 export const shangxian = oval(1485932619, false);
-export const tracks = [shangxian, oval(1485989280, true)];
+export const yanwu = oval(1485989280, true);
+export const tracks = [shangxian, yanwu];
+
+// The long edge of the sand apron follows the western bank.
+export const barsStart = shangxian.point(-121, 8);
+export const barsYaw = Math.atan2(0.6, 0.8) - shangxian.angle;
+export function barsPoint(u: number, v: number) {
+  return {
+    x: barsStart.x + u * Math.cos(barsYaw) + v * Math.sin(barsYaw),
+    z: barsStart.z - u * Math.sin(barsYaw) + v * Math.cos(barsYaw),
+  };
+}
+// Inside the two trapezoids of the exercise apron. The green strip beyond
+// the sand is softer than the stone steps but distinct from loose sand.
+export function exerciseSurface(x: number, z: number) {
+  const dx = x - barsStart.x,
+    dz = z - barsStart.z;
+  if (Math.abs(dx) > 51 || Math.abs(dz) > 35) return;
+  const u = dx * Math.cos(barsYaw) - dz * Math.sin(barsYaw),
+    v = dx * Math.sin(barsYaw) + dz * Math.cos(barsYaw);
+  if (u < -1 || u > 47) return;
+  const bank = u < 13 ? -1.8 - (1.66 * (u + 1)) / 14 : -3.46 - (1.78 * (u - 13)) / 34;
+  if (v < bank) return;
+  if (v <= 8.9 - (12.86 * Math.max(0, u - 30.5)) / 16.5) return "sand";
+  if (v <= 10.15 - (13.19 * Math.max(0, u - 30.48)) / 16.68) return "track";
+}

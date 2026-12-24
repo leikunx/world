@@ -1,0 +1,39 @@
+{
+  "入口": "/?scene=yanwu-track",
+  "操作": "逐次按下一幅，实测取景矩阵、截图、资源与错误。按交互表从指定机位进入步行，复查通行和返回。",
+  "限时秒": 90,
+  "就绪": [
+    "buildings",
+    "materials"
+  ],
+  "回放": "source-code/frontend-web-ux/tests/reality/guided.mjs",
+  "动作": [
+    "YW01",
+    "YW02"
+  ],
+  "断言": [
+    "yanwu-track-01-01",
+    "yanwu-track-01-02",
+    "yanwu-track-02-01",
+    "yanwu-track-02-02",
+    "yanwu-track-02-03",
+    "yanwu-track-03-01",
+    "yanwu-track-03-02",
+    "yanwu-track-04-01",
+    "yanwu-track-04-02",
+    "yanwu-track-05-01",
+    "yanwu-track-05-02",
+    "yanwu-track-06-01",
+    "yanwu-track-06-02"
+  ],
+  "判据": "两版在同设备和同取景下复核。相机位置、朝向和垂直视野容差 0.001。画面和证据按部位判读，机位校验通过只证明可比。",
+  "自动检查": [
+    "source-code/frontend-web-ux/tests/field-equipment.test.ts",
+    "source-code/frontend-web-ux/tests/field-equipment.e2e.ts"
+  ],
+  "补充设备": [
+    "390 × 844 触控",
+    "844 × 390 触控"
+  ],
+  "兼容性": "低画质须保留全部杆件、框架和球网，允许减少网线和砂粒密度。"
+}

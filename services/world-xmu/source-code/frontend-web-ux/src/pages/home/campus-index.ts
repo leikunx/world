@@ -44,6 +44,8 @@ export type Place = Point & {
 // Keep the map's own names, IDs and coordinates intact.
 const localNames: Record<string, string[]> = {
   ...Object.fromEntries(sportScenes.map((p) => [p.site, p.aliases])),
+  b389702: ["上弦场单杠", "上弦场双杠", "上弦场球门", "上弦场器械区", "肋木", "攀爬梯"],
+  b385228: ["演武场球门", "演武场看台", "演武场跑道"],
   b382415: ["科艺中心", "恩明楼"],
   b389962: ["芙蓉小吃城"],
   b390034: teachingAliases,

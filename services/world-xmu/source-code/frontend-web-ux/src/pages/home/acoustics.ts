@@ -1,4 +1,4 @@
-import { tracks } from "./track-plan";
+import { tracks, exerciseSurface } from "./track-plan";
 import type { Game, Point } from "./game";
 import { distanceToSegment, inside, map } from "./geography";
 import { surfaceHeight } from "./paving";
@@ -31,6 +31,8 @@ export function footing(game: Game) {
     const ground = track.ground(x, z);
     if (ground) return ground;
   }
+  const apron = exerciseSurface(x, z);
+  if (apron) return apron;
   const surface = surfaceHeight(x, z);
   if (surface === -0.04 && map.sand.some((ring) => inside(ring, x, z))) return "sand";
   if (surface === -0.062) return "grass";

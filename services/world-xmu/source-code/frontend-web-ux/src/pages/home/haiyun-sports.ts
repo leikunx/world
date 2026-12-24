@@ -1,3 +1,4 @@
+import { drawGoal } from "./football-goal";
 import { type Campus, post, round } from "./campus";
 import { ballScreen, netCourt, courtLight } from "./net-courts";
 import { sportsPoint, sportsAxis } from "./haiyun-sports-grade";
@@ -241,15 +242,9 @@ export function haiyunSports(c: Campus) {
       line(mx, mz + s * (41 - depth), width, 0.131);
       for (const k of [-1, 1]) line(mx + (k * width) / 2, mz + s * (41 - depth / 2), 0.13, depth);
     }
-    for (const k of [-1, 1]) {
-      c.support(mx + k * 3.62, 1.25, mz + s * 41, 0.087, 2.5, 0.087, chalk, 0, post);
-      c.solid(mx + k * 3.62, mz + s * 41, 0.21, 0.21, 2.52);
-      c.box(mx + k * 3.62, 1.23, mz + s * 41.8, 0.089, 2.95, 0.089, chalk, 0, 0, -s * 0.56);
-    }
-    c.box(mx, 2.47, mz + s * 41, 7.42, 0.14, 0.14, chalk);
-    for (let i = 0; i < 5; i++)
-      c.box(mx, i * 0.48 + 0.28, mz + s * (42.46 - i * 0.278), 7.27, 0.018, 0.028, "#d8dad4");
-    c.solid(mx, mz + s * 41.83, 7.25, 1.61, 2.49);
+    c.place(...sportsPoint(mx, mz + s * 41), sportsAxis + (s < 0 ? Math.PI : 0));
+    drawGoal(c, 7.32, 2.44, 1.67);
+    reset();
     if (s === -1) for (let j = 0; j <= 6; j++) line(mx + s * (24.6 + 1.285 * j), 297, 0.12, 24.8);
   }
   line(mx, mz, 44.97, 0.147);

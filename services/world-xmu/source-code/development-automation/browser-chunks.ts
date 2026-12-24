@@ -185,7 +185,7 @@ export function moduleGroup(id: string) {
   )
     return "actors";
   if (
-    /^(net-courts|haiyun-sports|districts|living|living-kit|luxun|academic|library-forecourt|dining|furong-walks)\.ts$/.test(
+    /^(net-courts|haiyun-sports|football-goal|districts|living|living-kit|luxun|academic|library-forecourt|dining|furong-walks)\.ts$/.test(
       file,
     )
   )
@@ -217,7 +217,12 @@ export function moduleGroup(id: string) {
   if (/^(dusk|postcard|nature)-/.test(file) && !file.endsWith("-scenes.ts")) return "gardens";
   // The campus buildings and sports grounds are drawn together. Share
   // one existing district chunk and keep room for new scenery.
-  if (/^(athletic-grounds|yanwu-basket|sports-halls|golf)\.ts$/.test(file)) return "colleges";
+  if (
+    /^(athletic-grounds|yanwu-basket|sports-halls|golf|field-exercise|running-tracks)\.ts$/.test(
+      file,
+    )
+  )
+    return "colleges";
   if (
     /^(college-.+|architecture|fengyu|historic|songen|jiannan|ziqin|frontage)\.ts$/.test(file) &&
     file !== "college-scenes.ts"

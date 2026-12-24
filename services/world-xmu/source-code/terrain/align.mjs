@@ -317,6 +317,7 @@ const newWings = new Map(
 // Both viewers now draw the meshed doorways and angled student centre.
 newWings.set("OSM 560033573", 0);
 newWings.set("OSM 154987228", 0);
+newWings.set("演武场看台", 0);
 newWings.set("海滨周边住宅 · E01", 0);
 newWings.set("海韵周边 · W01", 0);
 const seats = {};

@@ -1,3 +1,5 @@
+import { yanwu } from "../src/pages/home/track-plan";
+import { fieldStand } from "../src/pages/home/field-stand";
 import { rows, schools } from "../src/pages/home/public-places";
 import { shoppingRow } from "../src/pages/home/furong-shops";
 import { teachingHall } from "../src/pages/home/teaching-halls";
@@ -63,7 +65,11 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   const east25 = new Campus(new T.Scene(), new Game());
   terraceHouse(east25, terrainHeight);
   expect([...east25.bins.values()].flat().filter((item) => item.rooftop)).toHaveLength(15);
-  for (const source of [centre, hall, restored, east25, centreWing]) {
+  const grandstand = new Campus(new T.Scene(), new Game());
+  grandstand.place(yanwu.x, yanwu.z, -yanwu.angle);
+  grandstand.base = terrainHeight(yanwu.x, yanwu.z);
+  fieldStand(grandstand);
+  for (const source of [centre, hall, restored, east25, centreWing, grandstand]) {
     for (const [geometry, items] of source.bins) {
       const selected = items.filter((item) => item.rooftop);
       if (!selected.length) continue;
@@ -85,9 +91,12 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   // All 303 old Ziqin parts belong to the superseded south-facing block.
   // Check its new oblique entrance canopy before testing every surveyed lot.
   const oldZiqin = 303;
+  const oldStand = 32; // box, disk and fifteen pairs of supports and windows
+  const crest = yanwu.point(0, 52.45);
+  expect(roofs.surfaces.height(crest.x, crest.z)).toBeGreaterThan(grandstand.base + 6);
   expect(roofs.surfaces.height(-479, -139)).toBeGreaterThan(25);
   expect(count).toBe(
-    189819 - oldZiqin - (529 + 385 + 354 + 297 + 283 + 50) - oldWings - terraceHalves,
+    189819 - oldZiqin - oldStand - (529 + 385 + 354 + 297 + 283 + 50) - oldWings - terraceHalves,
   );
   expect(replacements).toBe(403);
   scene.traverse((node) => {

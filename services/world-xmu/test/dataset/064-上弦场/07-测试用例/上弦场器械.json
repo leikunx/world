@@ -1,0 +1,48 @@
+{
+  "入口": "/?scene=shangxian-bars",
+  "操作": "逐次按下一幅，实测取景矩阵、截图、资源与错误。按交互表从指定机位进入步行，复查通行和返回。",
+  "限时秒": 90,
+  "就绪": [
+    "buildings",
+    "materials"
+  ],
+  "回放": "source-code/frontend-web-ux/tests/reality/guided.mjs",
+  "动作": [
+    "SX01",
+    "SX02"
+  ],
+  "断言": [
+    "shangxian-bars-01-01",
+    "shangxian-bars-01-02",
+    "shangxian-bars-02-01",
+    "shangxian-bars-02-02",
+    "shangxian-bars-03-01",
+    "shangxian-bars-03-02",
+    "shangxian-bars-04-01",
+    "shangxian-bars-04-02",
+    "shangxian-bars-05-01",
+    "shangxian-bars-05-02",
+    "shangxian-bars-06-01",
+    "shangxian-bars-06-02",
+    "shangxian-bars-07-01",
+    "shangxian-bars-07-02",
+    "shangxian-bars-08-01",
+    "shangxian-bars-08-02",
+    "shangxian-bars-09-01",
+    "shangxian-bars-09-02",
+    "shangxian-bars-10-01",
+    "shangxian-bars-10-02",
+    "shangxian-bars-11-01",
+    "shangxian-bars-11-02"
+  ],
+  "判据": "两版在同设备和同取景下复核。相机位置、朝向和垂直视野容差 0.001。画面和证据按部位判读，机位校验通过只证明可比。",
+  "自动检查": [
+    "source-code/frontend-web-ux/tests/field-equipment.test.ts",
+    "source-code/frontend-web-ux/tests/field-equipment.e2e.ts"
+  ],
+  "补充设备": [
+    "390 × 844 触控",
+    "844 × 390 触控"
+  ],
+  "兼容性": "低画质须保留全部杆件、框架和球网，允许减少网线和砂粒密度。"
+}

@@ -1,5 +1,5 @@
 import { type Campus, post } from "./campus";
-import { map, span } from "./geography";
+import { laneWidth, shangxian } from "./track-plan";
 import { Paving } from "./postcard-paving";
 import { terrainHeight } from "./relief";
 import { fieldLevel } from "./heightmap";
@@ -65,39 +65,27 @@ function seatInlays(c: Campus) {
   }
 }
 
-// The lane numbers sit on the home straight below the stands. Paint the
-// strokes directly on the oval, keeping the same pitch as scenery.track.
+// The running surface already owns all lane lines on desktop and mobile.
+// Add the painted numerals just before the home straight finish.
 function finishLine(c: Campus) {
-  const outline = map.fields.find(([id]) => id === 1485932619);
-  if (!outline) return;
-  const { x, z } = span(outline[1]);
+  const { x, z, angle, length, radius } = shangxian;
   c.base = terrainHeight(x, z);
-  c.place(x, z, -0.19);
+  c.place(x, z, -angle);
+  const number = length - 0.99;
   const p = new Paving(),
     white = "#f5efe2";
   const line = (x0: number, x1: number, z0: number, z1: number) =>
     p.slab(x0, x1, z0, z1, 0.044, white);
-  // Close the outside lane. The mobile track omits the individual box
-  // markings on the bends, so draw those curves in the same indexed mesh.
-  for (const side of [-1, 1]) {
-    const start = side < 0 ? Math.PI : 0;
-    line(-55, 55, side * 40.91, side * 40.99);
-    for (let i = c.high ? 6 : 0; i <= 6; i++) {
-      const r = 34 + i * 1.16;
-      p.ring(side * 55, 0, r - 0.07, r + 0.018, 0.039, white, start, start + Math.PI);
-    }
-  }
-  line(52.03, 52.12, -40.96, -34);
   const strokes = ["bc", "abged", "abgcd", "fgbc", "afgcd", "afgecd"];
   for (const [i, digit] of strokes.entries()) {
-    const z = -34.58 - i * 1.16;
+    const z = -radius - (i + 0.5) * laneWidth;
     for (const [name, offset] of [
       ["a", 0.47],
       ["g", 0],
       ["d", -0.47],
     ] as const) {
       if (digit.includes(name))
-        line(51.08 + offset - 0.054, 51.08 + offset + 0.054, z - 0.251, z + 0.251);
+        line(number + offset - 0.054, number + offset + 0.054, z - 0.251, z + 0.251);
     }
     for (const [name, u, v] of [
       ["b", 1, 1],
@@ -105,7 +93,7 @@ function finishLine(c: Campus) {
       ["e", -1, -1],
       ["f", 1, -1],
     ] as const) {
-      if (digit.includes(name)) line(51.08, 51.08 + u * 0.515, z + v * 0.15, z + v * 0.258);
+      if (digit.includes(name)) line(number, number + u * 0.515, z + v * 0.15, z + v * 0.258);
     }
   }
   p.finish(c);

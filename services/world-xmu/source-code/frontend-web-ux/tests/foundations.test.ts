@@ -136,7 +136,14 @@ test("all footprint shells and every scheduled footing meet the grass without mo
   // Retired footings of OSM 154987228 in the original unfiltered model,
   // counted by source group. The new two-wing foundation is checked separately.
   const ziqinFootings = 8 + 6 + 4 + 7; // 233, 345, 392, 654
-  expect(adjusted).toBe(beforeHousing - 127 + 211 - 12 - 2 + lane + additional - ziqinFootings);
+  // Retire only the fifteen original supports in group 381 and the single
+  // block in group 646. A curved public stand replaces the former window wall.
+  expect(survey.redrawn["381"]).toEqual([20, 15]);
+  expect(survey.redrawn["646"]).toEqual([0, 1]);
+  const originalStand = 15 + 1;
+  expect(adjusted).toBe(
+    beforeHousing - 127 + 211 - 12 - 2 + lane + additional - ziqinFootings - originalStand,
+  );
   expect(shells + rows.length + schools.length).toBe(204);
   expect(topError).toBeLessThan(0.00005);
   expect(worst).toBeLessThan(0);

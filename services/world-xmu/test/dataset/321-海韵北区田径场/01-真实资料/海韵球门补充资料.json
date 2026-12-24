@@ -1,0 +1,15 @@
+[
+  {
+    "编号": "平面",
+    "等级": "D",
+    "来源": "https://www.openstreetmap.org/way/1486219855",
+    "授权": "© OpenStreetMap contributors, ODbL",
+    "适用": "仅判断球场方向。球门用标准场地标称尺寸，球网、支撑和实际线距待实测。"
+  },
+  {
+    "编号": "模型",
+    "等级": "C",
+    "路径": "source-code/frontend-web-ux/src/pages/home/haiyun-sports.ts",
+    "适用": "游戏回归和相互位置核查，不能证明现实数量或几何。"
+  }
+]
