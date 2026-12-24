@@ -24,7 +24,7 @@ Host vm-world-leikunx
 
 Use `ssh -G vm-world-leikunx` to verify the effective settings before connecting. Use a private `~/.ssh` directory. [The SSH helper](../scripts/world-ssh.py) shares a connection for 90 seconds and accepts only this alias. Verify the VM, key, user and non-interactive sudo before any change.
 
-Restrict inbound TCP 22 to the approved builder's /32 address on the World NIC. Check the actual egress to this host, especially with a VPN. Resolve an unexpected rule, changed key or failed handshake with the administrator. Keep password login disabled and never widen access or issue a guest command through Azure CLI.
+The approved World VM policy allows inbound TCP 22 from all IPv4 addresses (`0.0.0.0/0`). Builders can change networks without editing the security group. Keep SSH public-key authentication mandatory and password and keyboard-interactive login disabled. Check the host key and approved login identity on every connection. Investigate host key changes or failed handshakes before proceeding. Network rule changes require separate authorization. Never issue a guest command through Azure CLI.
 
 ```bash
 ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o HostKeyAlias=vm-world-leikunx \
@@ -38,7 +38,7 @@ python3 -I -B deployment/scripts/manage-blob-worker.py status
 
 Use a clean workstation checkout with Python 3.10 or newer, OpenSSH, Bun 1.4.2 and Azure CLI. Follow the [release workflow](../../.agents/skills/world-deploy-services/SKILL.md) and [runbook](../../nginx-routing/README.md). Prefer the application and toolchain in the same reviewed checkout. If they differ, pass `--release-checkout "$RELEASE_ROOT"` to the release commands. Both trees must be clean and agree on the site. Use the verified application revision for packaging.
 
-Confirm the selected subscription, VM and approved builder restriction. Use Azure CLI for resource metadata, permissions, Entra tokens, Blob access and CPU metrics. Storage must match the VM's actual region. Keep `OUT` set to the external directory holding verified archives.
+Confirm the selected subscription, VM and SSH identity. Use Azure CLI for resource metadata, permissions, Entra tokens, Blob access and CPU metrics. Storage must match the VM's actual region. Keep `OUT` set to the external directory holding verified archives.
 
 ```bash
 set -euo pipefail

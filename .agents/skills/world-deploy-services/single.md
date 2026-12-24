@@ -31,7 +31,7 @@ Use [SSH and regional Blob Storage](#same-region-blob-delivery) for every regist
 
 ## Establish the release
 
-**Use direct SSH for World VM commands.** Verify the pinned host key of `vm-world-leikunx` and the restricted builder address. Reuse the connection for status, logs, delivery signals, staging, activation and rollback. Keep the host release lock. Use Azure CLI for resource management, identity, storage and metrics. If SSH fails, recheck host identity and the allowed source address before resuming. Do not widen access.
+**Use direct SSH for World VM commands.** Verify the pinned host key of `vm-world-leikunx` and authenticate with the approved SSH key. The [SSH policy](../../../deployment/docs/azure-blob.md#verify-ssh-access) permits all IPv4 sources (`0.0.0.0/0`). Reuse the connection for status, logs, delivery signals, staging, activation and rollback. Keep the host release lock. Use Azure CLI for resource management, identity, storage and metrics. If SSH fails, check reachability, host identity and the approved login before resuming. Leave network rules unchanged during releases.
 
 - Match the requested scope and existing publication approval. Track GitHub publication and production activation separately. Preserve unrelated edits in a separate checkout. Integrate concurrent main changes and check the diff against the live commit.
 - Pin the full Git IDs for the candidate, origin/main and public API. If main or production moves, reconcile the change and repeat affected checks before continuing. If the requested version is already active, verify it and skip activation. For a first install, check the host, links, DNS, port and certificate using the site guide. A failed HTTP request cannot prove absence. Never force-push. Skill selection alone grants no release permission.
@@ -76,7 +76,7 @@ Follow [the Azure Blob guide](../../../deployment/docs/azure-blob.md) for a veri
 
 ## Promote through SSH
 
-Verify the intended subscription and VM with `az account show` and `az vm show`. Check the current release link, deployment receipt, health, available space and load over SSH. The VM's release lock still protects the live switch. Do not change other processes or expose management ports to the internet. Never print credentials or put private data in a command payload.
+Verify the intended subscription and VM with `az account show` and `az vm show`. Check the current release link, deployment receipt, health, available space and load over SSH. The VM's release lock still protects the live switch. Leave other processes and network rules unchanged. Never print credentials or put private data in a command payload.
 
 Measure VM CPU and public health before upload, during transfer, just before activation and after promotion. From the workstation, query `az monitor metrics list --resource "$VM_ID" --metric "Percentage CPU" --interval PT1M --aggregation Average Maximum` with the verified VM resource ID. Check UTC timestamps and gaps through the latest full sample. Pause writes on stale or missing measurements, degraded health or CPU at 70% or higher. The guest also samples live CPU. Siming staging additionally requires three consecutive recent minutes below 8% average and 14% maximum, with its latest sample less than six minutes old.
 

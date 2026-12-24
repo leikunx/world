@@ -25,3 +25,10 @@ Earlier Zhangzhou and Suzhou trials qualified temporary HTTPS uploads. Those mea
 - [The single-service procedure](../single.md#same-region-blob-delivery) and [shared build](shared-build.md) use one planner and one coordinator. Every activation retains service-specific receiver, quota, checks and rollback.
 - [Scope tests](../tests/plan.test.ts), [offline coordinator tests](../../../../deployment/scripts/tests/blob-deploy.test.py) and [stage checks](../../../../deployment/scripts/tests/blob-stage.test.py) cover inventory agreement, interrupted commands and digest binding. Qualify a new worker separately on the intended network.
 - If the worker, plan, receipt or host identity differs, stop the rollout. Use verified installed releases for authorized rollback. Restore a compatible worker only with infrastructure approval.
+
+## SSH source policy
+
+- **Trigger** — The owner confirmed that the World VM accepts SSH from all IPv4 addresses. The earlier single-address check blocked authorized builders on other networks.
+- **Change and scope** — Follow the [SSH access policy](../../../../deployment/docs/azure-blob.md#verify-ssh-access) for both release paths. Verify the host pin and SSH key, and leave network rules unchanged.
+- **Evidence** — The effective inbound rule and the key-only SSH configuration matched the policy. A pinned connection verified the host and release identity.
+- **Rollback condition** — If the owner changes the source policy, update the shared guidance and verify access again. Stop on an identity mismatch.

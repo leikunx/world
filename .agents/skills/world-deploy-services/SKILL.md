@@ -12,7 +12,7 @@ Resolve the requested service names and hostnames against the [inventory](../../
 - For one owner, follow [single-service procedure](single.md). It owns packaging, SSH and Blob transfer, verification, activation and recovery.
 - For two or more named owners or an explicit request for every service, follow [multi-service procedure](multiple.md). It coordinates one revision, a shared build and serial checks.
 
-Preserve the requested action. An unspecified scope never means every service. Use pinned SSH for World VM commands. Keep GitHub publication and production activation separately authorized.
+Preserve the requested action. An unspecified scope never means every service. Use [pinned, key-only SSH](../../../deployment/docs/azure-blob.md#verify-ssh-access) for World VM commands. The approved source range is all IPv4 addresses. Leave network rules unchanged during deployments. Keep GitHub publication and production activation separately authorized.
 
 ## Evolution Contract
 

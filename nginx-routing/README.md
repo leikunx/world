@@ -1,6 +1,6 @@
 # World releases
 
-Every service uses [one delivery procedure](../deployment/docs/azure-blob.md). Use pinned SSH to `vm-world-leikunx` from the restricted builder address for VM commands. Use private, same-region Azure Blob Storage for archive bytes. Keep Git publication, infrastructure changes and activation separately authorized.
+Every service uses [one delivery procedure](../deployment/docs/azure-blob.md). Use [pinned, key-only SSH](../deployment/docs/azure-blob.md#verify-ssh-access) to `vm-world-leikunx` for VM commands. The approved SSH policy allows all IPv4 sources. Use private, same-region Azure Blob Storage for archive bytes. Keep Git publication, infrastructure changes and activation separately authorized.
 
 ## Jiangsu University
 
