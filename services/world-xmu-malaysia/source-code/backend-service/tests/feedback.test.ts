@@ -8,7 +8,13 @@ import { createApp } from "../index";
 
 const data = await mkdtemp(resolve(tmpdir(), "xmum-reports-"));
 const app = await createApp(undefined, undefined, data);
-afterAll(() => rm(data, { recursive: true, force: true }));
+let closeReopened: (() => void) | undefined;
+afterAll(async () => {
+  closeReopened?.();
+  app.close();
+  Bun.gc(true);
+  await rm(data, { recursive: true, force: true });
+});
 const origin = "https://world-xmu-malaysia.leikunx.com";
 const path = "/api/submit_issue";
 const sample = () => ({
@@ -74,6 +80,7 @@ test("reports survive reopen with a stable receipt without exposing fields, save
   const result = await received.json();
   expect(result).toEqual({ issue: { id: expect.any(Number) } });
   const reopened = await createApp(undefined, undefined, data);
+  closeReopened = reopened.close;
   // As received from the TLS proxy over the local HTTP socket.
   const replay = await reopened(
     new Request(origin.replace("https:", "http:") + path, {

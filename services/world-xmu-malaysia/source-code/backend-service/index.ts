@@ -113,7 +113,7 @@ function inbox(directory: string, commit: string) {
     "INSERT INTO feedback(receipt,digest,category,message,name,scene,revision) VALUES (?,?,?,?,?,?,?)",
   );
   const attach = db.prepare("INSERT INTO feedback_images VALUES (?,?,?)");
-  return (report: NonNullable<Awaited<ReturnType<typeof readReport>>>) => {
+  const save = (report: NonNullable<Awaited<ReturnType<typeof readReport>>>) => {
     const { receipt, digest, category, message, name, scene, pictures } = report;
     const previous = prior.get(receipt);
     if (previous)
@@ -133,6 +133,7 @@ function inbox(directory: string, commit: string) {
       throw error;
     }
   };
+  return Object.assign(save, { close: () => db.close() });
 }
 
 // Production only routes /api/ here. Local previews can serve the exact built assets too.
@@ -140,7 +141,7 @@ export async function createApp(root?: string, versionFile?: string, directory?:
   const release = await version(versionFile);
   let store: ReturnType<typeof inbox> | undefined;
   let receiving = false;
-  return async (request: Request): Promise<Response> => {
+  const handle = async (request: Request): Promise<Response> => {
     const url = new URL(request.url);
     if (url.pathname === "/api/submit_issue") {
       if (request.method !== "POST")
@@ -241,6 +242,7 @@ export async function createApp(root?: string, versionFile?: string, directory?:
     }
     return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-cache" } });
   };
+  return Object.assign(handle, { close: () => { store?.close(); store = undefined; } });
 }
 
 export async function startBackend(apiOnly = false) {
