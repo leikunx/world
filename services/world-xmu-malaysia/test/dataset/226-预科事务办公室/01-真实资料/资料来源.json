@@ -1,0 +1,27 @@
+[
+  {
+    "编号": "目录-accommodation",
+    "等级": "B",
+    "路径": "not-code/resources/校方补充资料/网页摘记.json",
+    "标题": "Accommodation Services | Xiamen University Malaysia",
+    "出处": "https://www.xmu.edu.my/campus-life/accommodation-services",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:23:43.736Z",
+    "版本": "5855997e240412c977742290141adb8c91fbe35c6259958cbbcd2b9acb1446be"
+  },
+  {
+    "编号": "位姿估计",
+    "等级": "D",
+    "路径": "test/dataset/坐标系统.json",
+    "标题": "取景与局部估计",
+    "出处": "test/dataset/全景配准.json",
+    "授权": "项目内部估计，仅辅助复拍。",
+    "采集日期": "2026-12-24",
+    "版本": "0d777ab27865618345d691c0e250c09e70fc048ac13f168261021d835170c7a8"
+  },
+  {
+    "编号": "待补",
+    "等级": "E",
+    "说明": "没有可直接核实该属性的资料，保留验收位。"
+  }
+]

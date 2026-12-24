@@ -1,0 +1,247 @@
+[
+  {
+    "编号": "VT007",
+    "等级": "A",
+    "路径": "not-code/resources/校方全景/本机原图/007.webp",
+    "标题": "Main Entrance",
+    "出处": "https://vt.xmu.edu.my/?scene=65a4a9a13fa7961f2f3ff6d2",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:07:32.115Z",
+    "版本": "4629f78929555afc5d053c0e8d32363f24943df91b3e0cb39287644f7f43267a",
+    "原图": "https://vt.xmu.edu.my/static/media/pano/preview/4000x_ab1MUpPH3eZkhpMqwW2L.webp",
+    "目录": "not-code/resources/校方全景/场景目录.json",
+    "拍摄时间": null,
+    "宽高": [
+      4000,
+      2000
+    ],
+    "方向": "见对应机位。未标定资料只作属性复核。",
+    "适用起止": [
+      null,
+      null
+    ],
+    "替代版本": null,
+    "最后核对日期": "2026-12-24"
+  },
+  {
+    "编号": "VT006",
+    "等级": "A",
+    "路径": "not-code/resources/校方全景/本机原图/006.webp",
+    "标题": "A Building Scenery View",
+    "出处": "https://vt.xmu.edu.my/?scene=65e0372894b6424e5115d3a3",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:07:33.473Z",
+    "版本": "e8d655908b30e967467347b99c55ee1c704e75ee2c594773fb161493fd99b5ff",
+    "原图": "https://vt.xmu.edu.my/static/media/pano/preview/4000x_LMv1xDxY6IJMklHEiowC.webp",
+    "目录": "not-code/resources/校方全景/场景目录.json",
+    "拍摄时间": null,
+    "宽高": [
+      4000,
+      2000
+    ],
+    "方向": "见对应机位。未标定资料只作属性复核。",
+    "适用起止": [
+      null,
+      null
+    ],
+    "替代版本": null,
+    "最后核对日期": "2026-12-24"
+  },
+  {
+    "编号": "A3图1",
+    "等级": "B",
+    "路径": "not-code/resources/校方补充资料/本机原图/A3图1.jpg",
+    "标题": "图书馆分层示意图 1F",
+    "出处": "https://linc.xmu.edu.my/library-floor-plan/",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:24:30.059Z",
+    "版本": "db925915ccdf6e48bbc8488e3a4176f34a7c7a514fb9ec5d38e706f3b1012dc8",
+    "原图": "https://linc.xmu.edu.my/wp-content/uploads/2023/05/floor-plan-1f.jpg",
+    "目录": "not-code/resources/校方补充资料/图片目录.json",
+    "拍摄时间": null,
+    "宽高": [
+      1920,
+      1080
+    ],
+    "方向": "见对应机位。未标定资料只作属性复核。",
+    "适用起止": [
+      null,
+      null
+    ],
+    "替代版本": null,
+    "最后核对日期": "2026-12-24"
+  },
+  {
+    "编号": "目录-hall",
+    "等级": "B",
+    "路径": "not-code/resources/校方补充资料/网页摘记.json",
+    "标题": "The People Great Hall | LINC",
+    "出处": "https://linc.xmu.edu.my/people-great-hall/",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:25:38.309Z",
+    "版本": "5855997e240412c977742290141adb8c91fbe35c6259958cbbcd2b9acb1446be"
+  },
+  {
+    "编号": "目录-linc",
+    "等级": "B",
+    "路径": "not-code/resources/校方补充资料/网页摘记.json",
+    "标题": "Library Floor Directory | LINC",
+    "出处": "https://linc.xmu.edu.my/library-floor-plan/",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:24:09.251Z",
+    "版本": "5855997e240412c977742290141adb8c91fbe35c6259958cbbcd2b9acb1446be"
+  },
+  {
+    "编号": "手册0",
+    "等级": "B",
+    "路径": "not-code/resources/校方补充资料/学生手册.json",
+    "标题": "学生手册",
+    "出处": "https://www.xmu.edu.my/sites/default/files/2026-12/SFS%20Student%20Handbook%202026%20_December%202026_.pdf",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:30:06.387Z",
+    "版本": "3695bba26ec8f19831054afb579060957f2e08d07fcebe9c79d3064e48248a20",
+    "文档摘要": "e7bacc2bf7fd878b4391814aeb61fd41de5881cf556fa1b281e7f7a41e389ab4",
+    "页码": [
+      "35",
+      "46",
+      "53"
+    ]
+  },
+  {
+    "编号": "全景说明",
+    "等级": "B",
+    "路径": "not-code/resources/校方全景/导览关系.json",
+    "标题": "校方全景导览文字与空间标记",
+    "出处": "https://vt.xmu.edu.my/",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24",
+    "版本": "1c944aa09536661ead3663b9002ca8b6d9647744f98ba94146019ee3becef9df"
+  },
+  {
+    "编号": "位姿估计",
+    "等级": "D",
+    "路径": "test/dataset/坐标系统.json",
+    "标题": "取景与局部估计",
+    "出处": "test/dataset/全景配准.json",
+    "授权": "项目内部估计，仅辅助复拍。",
+    "采集日期": "2026-12-24",
+    "版本": "0d777ab27865618345d691c0e250c09e70fc048ac13f168261021d835170c7a8"
+  },
+  {
+    "编号": "待补",
+    "等级": "E",
+    "说明": "没有可直接核实该属性的资料，保留验收位。"
+  },
+  {
+    "编号": "C0",
+    "等级": "C",
+    "路径": "not-code/resources/模型参考/038/C0.webp",
+    "标题": "模型门前",
+    "出处": "not-code/resources/模型参考/生成记录.json",
+    "授权": "本仓库已有模型在本项目内回归使用，材质署名见 data/survey/materials.json。",
+    "采集日期": "2026-12-24T14:45:59.605Z",
+    "版本": "7dabf4be5af3ec9b1992044721737b67fdfcc01c9fb7b6ae784c919748de06e1",
+    "工程": "models/campus.sculta",
+    "集合": "漫游原模型与环境",
+    "帧": 0,
+    "渲染设置": "见生成记录与相机参数"
+  },
+  {
+    "编号": "C1",
+    "等级": "C",
+    "路径": "not-code/resources/模型参考/038/C1.webp",
+    "标题": "模型面向东廊",
+    "出处": "not-code/resources/模型参考/生成记录.json",
+    "授权": "本仓库已有模型在本项目内回归使用，材质署名见 data/survey/materials.json。",
+    "采集日期": "2026-12-24T14:45:59.605Z",
+    "版本": "0573ab4364335b85b160e1af926bdb2575ad78f765b0974cb852fa4b5b8c7f4b",
+    "工程": "models/campus.sculta",
+    "集合": "漫游原模型与环境",
+    "帧": 0,
+    "渲染设置": "见生成记录与相机参数"
+  },
+  {
+    "编号": "C2",
+    "等级": "C",
+    "路径": "not-code/resources/模型参考/038/C2.webp",
+    "标题": "模型回望门外",
+    "出处": "not-code/resources/模型参考/生成记录.json",
+    "授权": "本仓库已有模型在本项目内回归使用，材质署名见 data/survey/materials.json。",
+    "采集日期": "2026-12-24T14:45:59.605Z",
+    "版本": "b6905e6437f5501cc088edc53984cb5ddf7cdaf2bb37178ab47e0f29c59fe610",
+    "工程": "models/campus.sculta",
+    "集合": "漫游原模型与环境",
+    "帧": 0,
+    "渲染设置": "见生成记录与相机参数"
+  },
+  {
+    "编号": "C3",
+    "等级": "C",
+    "路径": "not-code/resources/模型参考/038/C3.webp",
+    "标题": "模型斜看前台",
+    "出处": "not-code/resources/模型参考/生成记录.json",
+    "授权": "本仓库已有模型在本项目内回归使用，材质署名见 data/survey/materials.json。",
+    "采集日期": "2026-12-24T14:45:59.605Z",
+    "版本": "177f58d2dd9b18efe7155a9e67b5cbed5781b9e0fcb95afa6d208d20051b95dd",
+    "工程": "models/campus.sculta",
+    "集合": "漫游原模型与环境",
+    "帧": 0,
+    "渲染设置": "见生成记录与相机参数"
+  },
+  {
+    "编号": "C4",
+    "等级": "C",
+    "路径": "not-code/resources/模型参考/038/C4.webp",
+    "标题": "模型终端与隔断",
+    "出处": "not-code/resources/模型参考/生成记录.json",
+    "授权": "本仓库已有模型在本项目内回归使用，材质署名见 data/survey/materials.json。",
+    "采集日期": "2026-12-24T14:45:59.605Z",
+    "版本": "2e1f5b59b58ef92b0566593987a1c59a7ff8caf1cbb7b1a74fe625068085724d",
+    "工程": "models/campus.sculta",
+    "集合": "漫游原模型与环境",
+    "帧": 0,
+    "渲染设置": "见生成记录与相机参数"
+  },
+  {
+    "编号": "C5",
+    "等级": "C",
+    "路径": "not-code/resources/模型参考/038/C5.webp",
+    "标题": "模型灯槽仰视",
+    "出处": "not-code/resources/模型参考/生成记录.json",
+    "授权": "本仓库已有模型在本项目内回归使用，材质署名见 data/survey/materials.json。",
+    "采集日期": "2026-12-24T14:45:59.605Z",
+    "版本": "320dd304dfc750ffb2685f266e956a86f582e94599d7b22a9f031d9fa3becd20",
+    "工程": "models/campus.sculta",
+    "集合": "漫游原模型与环境",
+    "帧": 0,
+    "渲染设置": "见生成记录与相机参数"
+  },
+  {
+    "编号": "C6",
+    "等级": "C",
+    "路径": "not-code/resources/模型参考/038/C6.webp",
+    "标题": "模型廊口圆柱",
+    "出处": "not-code/resources/模型参考/生成记录.json",
+    "授权": "本仓库已有模型在本项目内回归使用，材质署名见 data/survey/materials.json。",
+    "采集日期": "2026-12-24T14:45:59.605Z",
+    "版本": "faa070951d66b708eb884c3c3cdcdab2693bb5cd543ee2ae5a4f9cae797eb443",
+    "工程": "models/campus.sculta",
+    "集合": "漫游原模型与环境",
+    "帧": 0,
+    "渲染设置": "见生成记录与相机参数"
+  },
+  {
+    "编号": "C7",
+    "等级": "C",
+    "路径": "not-code/resources/模型参考/038/C7.webp",
+    "标题": "模型立柱向外",
+    "出处": "not-code/resources/模型参考/生成记录.json",
+    "授权": "本仓库已有模型在本项目内回归使用，材质署名见 data/survey/materials.json。",
+    "采集日期": "2026-12-24T14:45:59.605Z",
+    "版本": "e6ef9b3a9980ef508c62dbff1790830187c93e622160308930ba1941f2b91ec9",
+    "工程": "models/campus.sculta",
+    "集合": "漫游原模型与环境",
+    "帧": 0,
+    "渲染设置": "见生成记录与相机参数"
+  }
+]

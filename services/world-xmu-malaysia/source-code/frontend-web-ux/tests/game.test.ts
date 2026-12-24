@@ -79,7 +79,7 @@ test("fixed 19× survey, projection, roof and ground elevations round-trip", () 
 });
 test("all official names and codes resolve to safe, unique map destinations", () => {
   expect(inventory).toHaveLength(25);
-  expect(new Set(places.map((p) => p.code)).size).toBe(30);
+  expect(new Set(places.map((p) => p.code)).size).toBe(33);
   for (const p of places) {
     expect(world.walk(p.spawn.x, p.spawn.z)).toBe(true);
     for (const term of [p.code.toLowerCase(), p.name, p.en]) {

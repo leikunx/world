@@ -360,7 +360,7 @@ test.describe("touch directory", () => {
   });
 });
 
-test("map pan, wheel zoom, search by alias and verified arrival at all 30 destinations", async ({
+test("map pan, wheel zoom, search by alias and verified arrival at all campus destinations", async ({
   page,
 }) => {
   await ready(page, "/sky-view");

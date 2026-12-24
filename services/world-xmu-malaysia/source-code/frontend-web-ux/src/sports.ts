@@ -22,6 +22,8 @@ import {
   track,
   stand,
   courts,
+  smallGoal,
+  highNet,
 } from "./districts";
 import { offset, type Point, type Pose, type XYZ } from "./survey";
 
@@ -685,16 +687,69 @@ function basketball(m: Model, f: Pose, x: number, side: number, d: number) {
   m.frame(f);
 }
 
+// VT152 has two pairs of low, white goal frames on the western apron.
+function futsalGoal(m: Model, x: number, end: number, side: number) {
+  const { post, height, depth, top, tube } = smallGoal;
+  const z = side * end;
+  const rear = z + side * depth;
+  const neck = z + side * top;
+  m.beam([x - post, height, z], [x + post, height, z], tube, cream);
+  m.beam([x - post, 0.04, rear], [x + post, 0.04, rear], 0.048, cream);
+  for (const sign of [-1, 1]) {
+    const u = x + post * sign;
+    m.column(u, height / 2, z, tube, height, cream, F.Steel, "pole");
+    m.beam([u, height, z], [u, height, neck], 0.044, ivory);
+    m.beam([u, height, neck], [u, 0.04, rear], 0.044, ivory);
+    m.beam([u, 0.04, rear], [u, 0.04, z], 0.044, ivory);
+  }
+  m.tier(2);
+  for (let j = 1; j < 20; j++) {
+    const u = x + post * (j / 10 - 1);
+    m.beam([u, 0.04, rear], [u, height, neck], 0.012, ivory, F.Wood, "masonry");
+    m.box(u, height, (z + neck) * 0.5, 0.012, 0.012, top, ivory);
+  }
+  for (let j = 1; j <= 13; j++) {
+    const y = (height * j) / 13;
+    const v = rear + ((neck - rear) * j) / 13;
+    m.box(x, y, v, post * 2, 0.012, 0.012, ivory);
+    for (const sign of [-1, 1])
+      m.box(x + post * sign, y, (z + v) / 2, 0.012, 0.012, Math.abs(z - v), ivory);
+  }
+  m.tier(0);
+}
+
+function volleyballNet(m: Model, x: number, width: number) {
+  const { post, top, bottom } = highNet;
+  const blue: Paint = [0x627e98, 0x9cb8ce];
+  for (const sign of [-1, 1]) {
+    const pole = x + (sign * width) / 2;
+    m.column(pole, post / 2, 0, 0.091, post, blue, F.Steel, "pole");
+    m.column(pole, 0.085, 0, 0.16, 0.17, zinc, F.Steel, "pole");
+    m.column(pole, post, 0, 0.095, 0.04, ivory, F.Steel, "pole");
+  }
+  m.box(x, top, 0, width, 0.062, 0.027, cream);
+  m.box(x, bottom, 0, width, 0.035, 0.023, lattice);
+  m.tier(2);
+  for (let i = 1; i < 9; i++)
+    m.box(x, bottom + ((top - bottom) * i) / 9, 0, width, 0.012, 0.012, lattice);
+  for (let i = 1; i < 90; i++)
+    m.box(x + width * (i / 90 - 0.5), 0.5 * (bottom + top), 0, 0.012, top - bottom, 0.012, lattice);
+  m.tier(0);
+}
 function courtside(m: Model) {
   for (const f of courts) {
     const w = f.width / 2,
       d = f.depth / 2;
     m.frame(f);
-    for (const x of f.centers) {
-      if (f.basketball) {
+    for (const { x, sport } of f.lanes) {
+      if (sport === "futsal") {
+        for (const side of [-1, 1]) futsalGoal(m, x, f.laneDepth / 2, side);
+      } else if (sport === "volleyball") {
+        volleyballNet(m, x, f.netWidth);
+      } else if (sport === "basketball") {
         for (const side of [-1, 1]) basketball(m, f, x, side, d);
       } else {
-        const width = f.spacing * 0.69;
+        const width = f.netWidth;
         for (const side of [-1, 1])
           m.column(x + (side * width) / 2, 0.53, 0, 0.076, 1.06, zinc, F.Steel, "pole");
         // Low centre strap pulls the white headband down between the posts.

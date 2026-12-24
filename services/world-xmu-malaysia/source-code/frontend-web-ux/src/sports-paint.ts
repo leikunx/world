@@ -19,15 +19,27 @@ export const pitchPaint = `
 // Tour 150 shows green at centre, dark paint behind each basket and
 // patches of exposed concrete in the free throw lanes.
 export const courtPaint = `
- vec3 courtFinish(vec2 point,vec2 span,vec2 limits,bool hoops,float scuff,float stain){
-   CourtLines lines=courtLines(point,span,limits,hoops,.056,.056);
+ vec3 courtFinish(vec2 point,vec2 span,vec2 limits,int sport,float scuff,float stain){
+   CourtLines lines=courtLines(point,span,limits,sport,.056,.056);
    float wear=.095,paint=0.;
-   if(hoops){
+   if(sport==BASKETBALL){
      paint=1.-smoothstep(-1.65,1.64,lines.arc+scuff);
      float post=1.-smoothstep(-.51,1.43,lines.post+scuff);
      wear+=.245*paint+.596*post;
    }
    vec3 base=mix(vec3(.25,.238,.287),vec3(.349,.386,.372),lines.area*(1.-paint));
+   if(sport==VOLLEYBALL || sport==TENNIS){
+     // Scattered blue remnants survive at the margins in VT149 and VT151.
+     float edge=abs(point.x)-limits.x;
+     float remnant=smoothstep(.14,.38,scuff+.26*stain+.13*cos(point.y*1.13));
+     float blueEdge=smoothstep(-.4,.25,edge)*remnant;
+     base=mix(vec3(.423,.411,.427)+.038*lines.area,vec3(.29,.429,.539),blueEdge);
+     wear+=.26;
+   }else if(sport==FUTSAL){
+     float exposed=smoothstep(.05,.48,.19+scuff+.48*stain);
+     base=mix(vec3(.267,.354,.302),vec3(.396,.383,.402),exposed);
+     wear+=.19;
+   }
    float abrasion=smoothstep(.17,1.12,wear+.79*scuff+.39*stain)*(.76+.21*lines.key);
    base=mix(base,vec3(.692,.63,.658),abrasion);
    return mix(base,vec3(.927,.91,.87),lines.ink*(1.-.65*abrasion));

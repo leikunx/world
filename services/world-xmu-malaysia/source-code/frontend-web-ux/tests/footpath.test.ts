@@ -89,6 +89,18 @@ test("the indoor compass measures every turn to the sill and aims through the op
   expect(hallExit({ x: 0, z: foyer.door })).toBeUndefined();
 });
 
+test("a rider beside the first volleyball post can turn back without circling the court", async () => {
+  // A saved contact after the rider has swung through the west entrance.
+  const start = { x: 307.657, z: -60.976 };
+  const end = findPlace("volley")!.spawn;
+  expect(canFollow(nav, start, end, 0.46)).toBe(false);
+  const line = await footpath(nav, start, end, undefined, true);
+  expect(line).toBeDefined();
+  expect(lengthOf(line!)).toBeLessThan(distance(start, end) + 6);
+  for (let i = 1; i < line!.length; i++)
+    expect(canFollow(nav, line![i - 1]!, line![i]!, 0.46)).toBe(true);
+});
+
 test("a valid start beside a gate bollard retains room for the first turn", async () => {
   for (const bike of [false, true]) {
     const line = await footpath(nav, gate.spawn, findPlace("D6")!.spawn, undefined, bike);

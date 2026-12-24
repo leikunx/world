@@ -47,7 +47,7 @@ for (const touch of [false, true]) {
         page,
       }) => {
         const pitch = await inspect(page, mode, track);
-        const court = await inspect(page, mode, courts[0]!);
+        const court = await inspect(page, mode, courts[2]);
         let centre = 0,
           hoops = 0;
         for (let i = 0; i < 72; i++) {
@@ -73,6 +73,24 @@ for (const touch of [false, true]) {
             if (sprint(0.1 + x - 0.05 * z, -0.1 + 0.0045 * x + z - 35.5, 0, 0.366)) points++;
           }
           expect.soft(points, `lane boundary ${i + 1}`).toBeGreaterThanOrEqual(24);
+        }
+        const volleyball = await inspect(page, mode, courts[3]);
+        for (const side of [-1, 1]) {
+          let attack = 0;
+          for (let x = -3.8; x < 3.81; x += 0.2) if (volleyball(x, side * 3, 0, 0.24)) attack++;
+          expect.soft(attack, `volleyball attack stripe ${side}`).toBeGreaterThanOrEqual(36);
+        }
+        const futsal = await inspect(page, mode, courts[0]);
+        for (const side of [-1, 1]) {
+          let area = 0;
+          for (let j = -16; j <= 16; j++) {
+            const a = (j * Math.PI) / 42;
+            const x = Math.sin(a),
+              z = -side * Math.cos(a);
+            if (futsal(3.82 * x, (side * courts[0].laneDepth) / 2 + 3.82 * z, x * 0.2, z * 0.2))
+              area++;
+          }
+          expect.soft(area, `futsal goal arc ${side}`).toBeGreaterThanOrEqual(30);
         }
         const net = courts[1]!;
         const sideline = await inspect(page, mode, net);

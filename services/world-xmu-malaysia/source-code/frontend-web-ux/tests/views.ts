@@ -10,7 +10,7 @@ import { courts, track } from "../src/districts";
 // across the middle of the sprint straight, accounting for its shear.
 const markings = {
   field: { ...track, y: 21 },
-  court: { ...courts[0]!, y: 4.4 },
+  court: { ...courts[2], y: 4.4 },
   track: {
     ...local(track, 0.1 - 0.05 * 35.635, 35.635 - 0.1),
     y: 5.6,
@@ -163,6 +163,12 @@ async function study() {
     const entry = scene.getObjectByName("A3 public foyer");
     return {
       camera,
+      viewMatrix: walk.matrixWorldInverse.toArray(),
+      projection: walk.projectionMatrix.toArray(),
+      clipping: [walk.near, walk.far],
+      dimensions: [width, height],
+      groundReady: game.groundReady,
+      sculpture: game.statueState,
       layer,
       minAlpha,
       samples: gl.getParameter(gl.SAMPLES),

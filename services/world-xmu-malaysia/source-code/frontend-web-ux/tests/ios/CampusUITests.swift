@@ -143,6 +143,74 @@ final class CampusUITests: XCTestCase {
         let search = web.searchFields["查找地点或楼号"].firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 8))
         search.tap()
+        // Safari exposes the aria-haspopup=dialog trigger as AX Other.
+        let floorGuide = web.descendants(matching: .any)["楼层导览"].firstMatch
+        XCTAssertTrue(floorGuide.waitForExistence(timeout: 12))
+        XCTAssertTrue(floorGuide.isHittable)
+        floorGuide.tap()
+        button("室内漫游").tap()
+        let visitSearch = web.searchFields["搜索可漫游地点"].firstMatch
+        XCTAssertTrue(visitSearch.waitForExistence(timeout: 12))
+        visitSearch.tap()
+        visitSearch.typeText("072")
+        let study = button("进入静音自习室")
+        XCTAssertTrue(study.isHittable)
+        study.tap()
+        XCTAssertTrue(button("回到起点").isHittable)
+        func viewSample() throws -> [UInt8] {
+            let pixels = try sample(XCTUnwrap(web.screenshot().image.cgImage))
+            // Crop both mobile browser toolbars, room header and touch pad.
+            return Array(pixels[(side * 4 * 11)..<(side * 4 * 21)])
+        }
+        func difference(_ a: [UInt8], _ b: [UInt8]) -> Int {
+            zip(a, b).reduce(0) { $0 + abs(Int($1.0) - Int($1.1)) } / a.count
+        }
+        let initialRoom = try viewSample()
+        shot("00c1 Reading room from desk")
+        from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
+        let rotatedRoom = try viewSample()
+        XCTAssertGreaterThan(difference(initialRoom, rotatedRoom), 4)
+        rotate(landscape: true)
+        // Safari's native surface can rotate before WebKit has laid out the
+        // room. Require the actual header at opposite ends of the new width.
+        let leaveRoom = button("退出室内漫游")
+        let resetRoom = button("回到起点")
+        let roomResized = NSPredicate { _, _ in
+            leaveRoom.isHittable && resetRoom.isHittable &&
+                resetRoom.frame.minX - leaveRoom.frame.maxX > web.frame.width * 0.5
+        }
+        let header = XCTNSPredicateExpectation(predicate: roomResized, object: web)
+        XCTAssertEqual(XCTWaiter.wait(for: [header], timeout: 12), .completed)
+        XCTAssertTrue(leaveRoom.isHittable)
+        shot("00c2 Reading room landscape")
+        rotate(landscape: false)
+        XCTAssertTrue(button("回到起点").isHittable)
+        let beforeRoomReload = try viewSample()
+        reload.tap()
+        XCTAssertTrue(web.buttons["退出室内漫游"].firstMatch.waitForExistence(timeout: 30))
+        XCTAssertTrue(button("回到起点").isHittable)
+        let afterRoomReload = try viewSample()
+        XCTAssertLessThan(difference(beforeRoomReload, afterRoomReload),
+                          difference(initialRoom, afterRoomReload))
+        shot("00c3 Reading room reopened")
+        button("退出室内漫游").tap()
+        XCTAssertTrue(visitSearch.waitForExistence(timeout: 8))
+        button("楼层导览").tap()
+        let indoorSearch = web.searchFields["搜索室内地点"].firstMatch
+        XCTAssertTrue(indoorSearch.waitForExistence(timeout: 12))
+        indoorSearch.tap()
+        indoorSearch.typeText("G11")
+        let clinic = web.switches.matching(NSPredicate(format: "label CONTAINS %@", "医务室")).firstMatch
+        XCTAssertTrue(clinic.waitForExistence(timeout: 10))
+        XCTAssertTrue(clinic.isHittable)
+        clinic.tap()
+        text("B1-G11")
+        XCTAssertTrue(button("步行至楼前").isHittable)
+        shot("00c0 Clinic floor and campus directions")
+        button("查看楼宇").tap()
+        text("学生活动中心")
+        button("关闭地点详情").tap()
+        search.tap()
         toggle("街区", false).tap()
         XCTAssertTrue(button("查看北1 · 橄榄住宅区详情").isHittable)
         toggle("建筑", false).tap()
@@ -219,7 +287,11 @@ final class CampusUITests: XCTestCase {
             XCTAssertLessThanOrEqual(doneEditing.frame.maxY, keyboard.frame.minY + 2)
         }
         shot("01e Feedback above keyboard")
-        if doneEditing.exists { doneEditing.tap() }
+        if doneEditing.exists {
+            doneEditing.tap()
+            // Wait for dismissal in this orientation before rotating the keyboard as well.
+            XCTAssertTrue(keyboard.waitForNonExistence(timeout: 8))
+        }
         rotate(landscape: false)
         XCTAssertTrue(button("提交反馈").isEnabled)
         button("关闭").tap()
@@ -278,7 +350,14 @@ final class CampusUITests: XCTestCase {
         rotate(landscape: true)
         defer { XCUIDevice.shared.orientation = .portrait }
         XCTAssertTrue(button("切换到白天").isHittable)
-        button("骑行或下车").tap()
+        let cycle = button("骑行或下车")
+        XCTAssertTrue(cycle.isHittable)
+        let bikeFrame = cycle.frame
+        XCTAssertTrue(web.frame.contains(bikeFrame))
+        shot("05d Landscape before mounting")
+        // Portrait and landscape controls must not be moving under the touch.
+        XCTAssertEqual(cycle.frame, bikeFrame)
+        cycle.tap()
         text("骑行中 · 再按一次下车")
         shot("06 Landscape")
         button("切换到第三人称").tap()

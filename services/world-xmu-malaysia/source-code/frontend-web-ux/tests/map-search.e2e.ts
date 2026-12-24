@@ -63,3 +63,23 @@ test("Tab leaves mobile search and exposes the model, share and return controls"
   await page.keyboard.press("Escape");
   await expect(page.locator("body")).toHaveAttribute("data-panel", "walk", { timeout: 32000 });
 });
+
+test("B1 opens the student activity centre, B still finds the exchange centre", async ({
+  page,
+}) => {
+  await page.goto("/sky-view?mode=sandbox&prefetch=0");
+  const body = page.locator("body");
+  await expect(body).toHaveAttribute("data-ready", "yes", { timeout: 32000 });
+  const query = page.getByRole("searchbox");
+  await query.fill("B");
+  await expect(page.locator("#results [data-place]").first()).toHaveAttribute("data-place", "B");
+  await query.fill("Ｂ-１");
+  await expect(page.locator("#results [data-place]").first()).toHaveAttribute(
+    "data-place",
+    "activity",
+  );
+  await expect(page.locator("#results [data-place=B]")).toHaveCount(0);
+  await query.press("Enter");
+  await expect(body).toHaveAttribute("data-panel", "walk");
+  await expect(body).toHaveAttribute("data-place", "activity");
+});

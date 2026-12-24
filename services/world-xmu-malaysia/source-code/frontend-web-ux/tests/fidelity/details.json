@@ -1,0 +1,45 @@
+[
+  { "key": "D6-doors", "code": "D6", "stand": 15.45 },
+  { "key": "D6-side", "code": "D6", "stand": 21.45, "orbit": -12, "pitch": 0 },
+  { "key": "LY3-doors", "code": "LY3", "stand": 21.4 },
+  { "key": "LY3-side", "code": "LY3", "stand": 27.4, "orbit": -12, "pitch": 0 },
+  {
+    "key": "D6-arrow",
+    "code": "D6",
+    "stand": 33.46,
+    "altitude": 3.85,
+    "pitch": -1.5707963267948966,
+    "hfov": 64
+  },
+  {
+    "key": "D6-arrow-surface",
+    "code": "D6",
+    "stand": 33.46,
+    "altitude": 3.85,
+    "pitch": -1.5707963267948966,
+    "hfov": 64,
+    "layer": 1
+  },
+  { "key": "D6-drive", "code": "D6", "stand": 38.78, "pitch": -0.192, "hfov": 76 },
+  { "key": "D6-gallery", "code": "D6", "stand": 34, "altitude": 13.1, "pitch": 0.024, "hfov": 88 },
+  {
+    "key": "island-rail",
+    "eye": { "x": -65.89, "y": 1.92, "z": -231.856, "yaw": 0.0009, "pitch": -0.46 },
+    "hfov": 79
+  },
+  {
+    "key": "island-rail-out",
+    "eye": { "x": -65.89, "y": 0.54, "z": -238.62, "yaw": 3.1425, "pitch": 0.055 },
+    "hfov": 86
+  },
+  {
+    "key": "hall",
+    "eye": { "x": 0, "y": 1.69, "z": -5.1, "yaw": 0, "pitch": 0.02, "door": 1 },
+    "hfov": 104
+  },
+  {
+    "key": "hall-entrance",
+    "eye": { "x": 0, "y": 1.69, "z": 2, "yaw": 0, "pitch": 0.02, "door": 1 },
+    "hfov": 116
+  }
+]

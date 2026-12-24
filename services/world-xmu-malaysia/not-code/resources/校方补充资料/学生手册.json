@@ -1,0 +1,56 @@
+{
+  "采集工具": "隔离 Playwright 补查校方手册页，PDFKit 按页复核",
+  "说明": "厦门大学马来西亚分校公开手册，按 PDF 页码记事实，未取得再分发授权。",
+  "手册": [
+    {
+      "编号": "手册0",
+      "来源": "https://www.xmu.edu.my/campus-life/student-handbook",
+      "网址": "https://www.xmu.edu.my/sites/default/files/2026-12/SFS%20Student%20Handbook%202026%20_December%202026_.pdf",
+      "SHA256": "e7bacc2bf7fd878b4391814aeb61fd41de5881cf556fa1b281e7f7a41e389ab4",
+      "字节": 1644176,
+      "采集时间": "2026-12-24T14:30:06.387Z",
+      "页码与摘记": {
+        "35": "图书馆位于 A3，1 至 3 层为学习区。1 层有创客、机器人、放映和培训空间。",
+        "46": "课外活动办公室记作 B1#B103。",
+        "53": "办公室信息表再次写为 B1#B103。"
+      },
+      "用途": "房号复核"
+    },
+    {
+      "编号": "手册1",
+      "来源": "https://www.xmu.edu.my/campus-life/student-handbook",
+      "网址": "https://www.xmu.edu.my/sites/default/files/2025-07/International-Student-Handbook%28March-2025%29.pdf",
+      "SHA256": "04e3ee218e3a3241d951878d11376e784720a0e4baa680b4948c8e432b3303df",
+      "字节": 332192,
+      "采集时间": "2026-12-24T14:30:06.580Z",
+      "页码与摘记": null,
+      "用途": "检索校内通行、楼层线索，未据此计分"
+    },
+    {
+      "编号": "手册2",
+      "来源": "https://www.xmu.edu.my/campus-life/student-handbook",
+      "网址": "https://www.xmu.edu.my/sites/default/files/2026-02/MBA%20Student%20Handbook%202026.pdf",
+      "SHA256": "65ac35501f343e6128ad8bb41c2a1dec130b3d1eef1df7acf0b18d9aa598a549",
+      "字节": 5129815,
+      "采集时间": "2026-12-24T14:30:07.445Z",
+      "页码与摘记": {
+        "28": "MBA 中心，A2-427。",
+        "31": "财务处，A3-7-11。",
+        "40": "课外活动办公室记作 B1-103。",
+        "61": "英语学习空间，B1-G03。",
+        "80": "校内医务室，B1-G11。"
+      },
+      "用途": "房号复核"
+    },
+    {
+      "编号": "手册3",
+      "来源": "https://www.xmu.edu.my/campus-life/student-handbook",
+      "网址": "https://www.xmu.edu.my/sites/default/files/2026-01/Postgraduate%20Student%20Handbook%202026.pdf",
+      "SHA256": "92a1855cac8763105bb47817cf0e90e3b1659ef11a19b1938522a259589fcbc7",
+      "字节": 859549,
+      "采集时间": "2026-12-24T14:30:07.699Z",
+      "页码与摘记": null,
+      "用途": "检索校内通行、楼层线索，未据此计分"
+    }
+  ]
+}

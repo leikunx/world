@@ -1,0 +1,61 @@
+[
+  {
+    "编号": "A3图1",
+    "等级": "B",
+    "路径": "not-code/resources/校方补充资料/本机原图/A3图1.jpg",
+    "标题": "图书馆分层示意图 1F",
+    "出处": "https://linc.xmu.edu.my/library-floor-plan/",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:24:30.059Z",
+    "版本": "db925915ccdf6e48bbc8488e3a4176f34a7c7a514fb9ec5d38e706f3b1012dc8",
+    "原图": "https://linc.xmu.edu.my/wp-content/uploads/2023/05/floor-plan-1f.jpg",
+    "目录": "not-code/resources/校方补充资料/图片目录.json",
+    "拍摄时间": null,
+    "宽高": [
+      1920,
+      1080
+    ],
+    "方向": "见对应机位。未标定资料只作属性复核。",
+    "适用起止": [
+      null,
+      null
+    ],
+    "替代版本": null,
+    "最后核对日期": "2026-12-24"
+  },
+  {
+    "编号": "目录-linc",
+    "等级": "B",
+    "路径": "not-code/resources/校方补充资料/网页摘记.json",
+    "标题": "Library Floor Directory | LINC",
+    "出处": "https://linc.xmu.edu.my/library-floor-plan/",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:24:09.251Z",
+    "版本": "5855997e240412c977742290141adb8c91fbe35c6259958cbbcd2b9acb1446be"
+  },
+  {
+    "编号": "目录-accommodation",
+    "等级": "B",
+    "路径": "not-code/resources/校方补充资料/网页摘记.json",
+    "标题": "Accommodation Services | Xiamen University Malaysia",
+    "出处": "https://www.xmu.edu.my/campus-life/accommodation-services",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:23:43.736Z",
+    "版本": "5855997e240412c977742290141adb8c91fbe35c6259958cbbcd2b9acb1446be"
+  },
+  {
+    "编号": "位姿估计",
+    "等级": "D",
+    "路径": "test/dataset/坐标系统.json",
+    "标题": "取景与局部估计",
+    "出处": "test/dataset/全景配准.json",
+    "授权": "项目内部估计，仅辅助复拍。",
+    "采集日期": "2026-12-24",
+    "版本": "0d777ab27865618345d691c0e250c09e70fc048ac13f168261021d835170c7a8"
+  },
+  {
+    "编号": "待补",
+    "等级": "E",
+    "说明": "没有可直接核实该属性的资料，保留验收位。"
+  }
+]

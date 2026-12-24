@@ -1,0 +1,301 @@
+// Run against a privately served copy of the actual built game. Read back
+// the matrices submitted to WebGL, never the layout's requested camera.
+import assert from "node:assert/strict";
+import { join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chromium } from "@playwright/test";
+import { serveSnapshot } from "./server.mjs";
+import { fileHash } from "./verify-journeys.mjs";
+import contract from "./contract.json" with { type: "json" };
+import { decode, closePose } from "./room-trace.mjs";
+const root = fileURLToPath(new URL("../../../../", import.meta.url));
+const [out, folder, list, ...ids] = process.argv.slice(2);
+assert(out && folder && list && relative(root, resolve(out)).startsWith(".."));
+const dist = resolve(folder);
+const tasks = JSON.parse(readFileSync(list, "utf8")).filter(
+  (t) => !ids.length || ids.includes(t.id),
+);
+assert(tasks.length && (!ids.length || ids.length === tasks.length));
+const write = (name, x) => writeFileSync(join(out, name), JSON.stringify(x) + "\n", { flag: "wx" });
+mkdirSync(out);
+const { server, origin } = await serveSnapshot(dist);
+const viewport = { width: 960, height: 540 };
+const html = fileHash(join(dist, "index.html")),
+  map = fileHash(join(dist, "sandbox.html"));
+const delta = (d) => Math.atan2(Math.sin(d), Math.cos(d));
+const distance = (s, [x, z]) => Math.hypot(s.x - x, s.z - z);
+const results = [];
+let browser;
+function observe() {
+  const known = new WeakMap();
+  const programs = new WeakMap();
+  const data = { frames: 0, offscreenDraws: 0 };
+  window.observedScene = data;
+  const gl = WebGL2RenderingContext.prototype;
+  const locate = gl.getUniformLocation,
+    upload = gl.uniformMatrix4fv;
+  gl.getUniformLocation = function (program, name) {
+    const location = locate.call(this, program, name);
+    if (
+      location &&
+      this.canvas.closest?.("#inside") &&
+      (name === "viewMatrix" || name === "projectionMatrix")
+    ) {
+      if (!programs.has(program)) programs.set(program, {});
+      known.set(location, { name, uniforms: programs.get(program) });
+    }
+    return location;
+  };
+  gl.uniformMatrix4fv = function (location, transpose, array, ...rest) {
+    const tracked = known.get(location);
+    if (tracked) {
+      const mat = Array.from(array).slice(rest[0] || 0, (rest[0] || 0) + 16);
+      if (transpose) throw new Error("Unexpected transpose");
+      tracked.uniforms[tracked.name] = mat;
+    }
+    return upload.call(this, location, transpose, array, ...rest);
+  };
+  // The main program can reuse its camera without another uniform upload.
+  // Sample the room geometry at the on-screen draw, after any mirror passes.
+  for (const key of ["drawElementsInstanced", "drawArraysInstanced"]) {
+    const draw = gl[key];
+    gl[key] = function (...args) {
+      const camera = programs.get(this.getParameter(this.CURRENT_PROGRAM));
+      if (camera?.viewMatrix && camera.projectionMatrix) {
+        if (this.getParameter(this.DRAW_FRAMEBUFFER_BINDING) === null) {
+          data.viewMatrix = camera.viewMatrix;
+          data.projectionMatrix = camera.projectionMatrix;
+          data.size = [this.drawingBufferWidth, this.drawingBufferHeight];
+          data.dpr = window.devicePixelRatio;
+          data.frames++;
+        } else data.offscreenDraws++;
+      }
+      return draw.apply(this, args);
+    };
+  }
+}
+async function run(task) {
+  const { id, stations, eyeHeight } = task;
+  const page = await browser.newPage({ viewport, deviceScaleFactor: 1, serviceWorkers: "block" });
+  const errors = [],
+    shots = [],
+    trace = [],
+    inputs = [],
+    legs = [];
+  const trial = { id, task, errors, shots, trace, inputs, legs };
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text().slice(0, 600));
+  });
+  page.on("requestfailed", (r) => errors.push(r.url()));
+  page.on("response", (r) => {
+    if (r.status() >= 400 || new URL(r.url()).origin !== origin) errors.push(r.url());
+  });
+  await page.addInitScript(observe);
+  await page.clock.install({ time: new Date("2026-12-24T06:00:00Z") });
+  const ready = async () => {
+    await page.waitForSelector('#inside[data-room="' + id + '"][data-ready=yes] canvas', {
+      timeout: 45000,
+    });
+    assert.equal(await page.locator("#inside-title").textContent(), task.name);
+    assert.equal(await page.evaluate(() => location.hash), "#room=" + id);
+  };
+  const read = async () => page.evaluate(() => window.observedScene);
+  let ms = 0,
+    pos,
+    phase = "reference",
+    hud;
+  async function show(showHud) {
+    if (showHud && hud) {
+      await hud.evaluate((e) => e.remove());
+      hud = undefined;
+    }
+    if (!showHud && !hud)
+      hud = await page.addStyleTag({
+        content: "#inside > :not(canvas){visibility:hidden!important}",
+      });
+  }
+  async function tick(step = 96) {
+    await page.clock.fastForward(step);
+    ms += step;
+    const data = await read();
+    pos = decode(data.viewMatrix, eyeHeight);
+    trace.push([ms, phase, data.viewMatrix]);
+    return pos;
+  }
+  async function snap(label) {
+    const key = id + "-" + label;
+    const file = join(out, key + ".png");
+    await page.screenshot({ path: file, timeout: 30000 });
+    shots.push({ key, sha256: fileHash(file), ms, measurement: await read() });
+  }
+  async function turnTo(yaw, pitch = pos.pitch) {
+    const dx = -delta(yaw - pos.yaw) / 0.0045,
+      dy = -(pitch - pos.pitch) / 0.0045;
+    if (Math.abs(dx) < 0.58 && Math.abs(dy) < 0.58) return;
+    const n = Math.ceil(Math.max(Math.abs(dx) / 680, Math.abs(dy) / 280));
+    for (let i = 0; i < n; i++) {
+      const x = 480 - dx / (2 * n),
+        y = 270 - dy / (2 * n);
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx / n, y + dy / n);
+      await page.mouse.up();
+      inputs.push([ms, "drag", dx / n, dy / n]);
+      await tick();
+    }
+    assert(
+      Math.abs(delta(pos.yaw - yaw)) < 0.012 && Math.abs(pos.pitch - pitch) < 0.012,
+      "Turn failed",
+    );
+  }
+  async function segment(to, stop) {
+    const from = pos,
+      begin = trace.length - 1;
+    const far = distance(pos, to);
+    let still = 0;
+    assert(far > 0.025);
+    await turnTo(Math.atan2(pos.x - to[0], pos.z - to[1]), -0.17);
+    await page.keyboard.down("w");
+    inputs.push([ms, "down", "w"]);
+    for (let count = 0; count < Math.ceil(far / 0.17) + 12; count++) {
+      const before = pos;
+      const left = distance(pos, to);
+      if (!stop && left < 0.025) break;
+      await tick(stop ? 96 : Math.max(16, Math.min(96, Math.round((1000 * left) / 1.85))));
+      if (Math.hypot(pos.x - before.x, pos.z - before.z) < 0.0001) still++;
+      else still = 0;
+      if (still >= 3) break;
+    }
+    await page.keyboard.up("w");
+    inputs.push([ms, "up", "w"]);
+    await tick();
+    const error = distance(pos, to);
+    const goal = stop ? still >= 3 && error > 0.14 && error < 1.1 : error < 0.075;
+    legs.push({ phase, begin, end: trace.length - 1, to, stop, error, still });
+    assert(goal, JSON.stringify({ id, phase, from, to, pos, stop, error, still }));
+  }
+  try {
+    await page.goto(origin + "/sky-view?prefetch=0#room=" + id, { waitUntil: "domcontentloaded" });
+    await ready();
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(new Date(now + 5500));
+    await tick();
+    await snap("ui");
+    for (const [i, s] of stations.entries()) {
+      if (i) {
+        await show(true);
+        const bb = await page.locator(".inside-next").boundingBox();
+        await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2);
+        await tick();
+      }
+      await show(false);
+      assert(closePose(pos, s, 0.0001), JSON.stringify({ id, pos, s }));
+      await snap(s.photo);
+      if (!i) {
+        for (const [side, name] of [
+          [1, "right"],
+          [2, "back"],
+          [3, "left"],
+        ]) {
+          await turnTo(s.yaw - (side * Math.PI) / 2, -Math.PI / 20);
+          await snap(name);
+        }
+      }
+    }
+    await page.keyboard.press("r");
+    await tick();
+    const initial = stations[0];
+    assert(closePose(pos, initial, 0.0001));
+    phase = "start";
+    await tick();
+    await snap(phase);
+    trial.start = trace.length - 1;
+    for (const [i, [name, ...points]] of task.walk.entries()) {
+      phase = "out-" + i;
+      const checkpoints = [];
+      for (const [j, pt] of points.entries()) {
+        checkpoints.unshift([pos.x, pos.z]);
+        await segment(pt, j === points.length - 1);
+      }
+      await turnTo(pos.yaw, -0.62);
+      await snap(phase);
+      phase = "back-" + i;
+      const first = checkpoints[0];
+      await turnTo(Math.atan2(pos.x - first[0], pos.z - first[1]), -0.103);
+      await snap(phase);
+      for (const p of checkpoints) await segment(p, false);
+      assert(distance(pos, [initial.x, initial.z]) < 0.08, name);
+    }
+    phase = "end";
+    await turnTo(initial.yaw + 0.31, -0.157);
+    await tick();
+    trial.end = trace.length - 1;
+    await snap("end");
+    const saved = await page.evaluate(
+      (k) => JSON.parse(sessionStorage.getItem(k)),
+      "world-xmu-malaysia.v1.room." + id,
+    );
+    assert(saved && closePose(pos, saved, 0.0001), "Save failed");
+    trial.saved = saved;
+    const previous = pos;
+    await page.reload({ waitUntil: "domcontentloaded", timeout: 45000 });
+    await ready();
+    hud = undefined;
+    await show(false);
+    phase = "reload";
+    await tick();
+    await snap("reload");
+    assert(closePose(previous, pos, 0.0001), "Reload changed pose");
+    assert.equal(shots.at(-2).sha256, shots.at(-1).sha256, "Reload changed pixels");
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem("world-xmu-malaysia.v1.position")),
+      null,
+    );
+    await show(true);
+    await page.keyboard.press("Escape");
+    await tickAfterClose();
+    await page.locator("#inside").waitFor({ state: "detached", timeout: 2600 });
+    assert(await page.locator("#campus-floors").isVisible());
+    assert.equal(await page.evaluate(() => location.hash), "");
+    assert.deepEqual(errors, []);
+    trial.ok = true;
+    console.log(id, task.name, shots.length, "frames", legs.length, "legs", ms, "ms");
+    async function tickAfterClose() {
+      await page.clock.fastForward(128);
+    }
+  } catch (error) {
+    await page.screenshot({ path: join(out, id + "-failed.png") }).catch(() => {});
+    errors.push(error.message);
+    console.error(id, errors);
+  } finally {
+    await page.close();
+    write("walk-" + id + ".json", trial);
+    results.push({ id, sha256: fileHash(join(out, "walk-" + id + ".json")), ok: !!trial.ok });
+  }
+}
+try {
+  browser = await chromium.launch({
+    channel: "chrome",
+    args: ["--enable-gpu", "--ignore-gpu-blocklist"],
+  });
+  for (const t of tasks) await run(t);
+  write("rooms.json", {
+    time: new Date().toISOString(),
+    browser: browser.version(),
+    viewport,
+    dataset: contract.sha256,
+    html,
+    map,
+    results,
+  });
+  assert(
+    results.every((x) => x.ok),
+    "Check room traces",
+  );
+} finally {
+  await browser?.close();
+  server.closeAllConnections();
+  server.close();
+}

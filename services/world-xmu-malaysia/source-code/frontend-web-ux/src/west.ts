@@ -19,7 +19,11 @@ import {
   exchange,
   exchangePorch,
   exchangeTerrace as terrace,
-  concertFins,
+  concertPiers,
+  concertFront,
+  concertDoor,
+  concertCornice,
+  concertPots,
   promenade,
 } from "./districts";
 import { offset, along, distance, local, type Pose, type XYZ } from "./survey";
@@ -489,12 +493,129 @@ function auditorium(m: Model) {
   }
   m.frame(concert);
   for (let i = -7; i <= 7; i++) m.box(i * 2.7, 17.68, -1, 0.081, 0.12, 24.9, marble);
-  for (const f of concertFins) {
-    m.frame(f);
-    m.box(0, 7.6, 2.6, 2.96, 15.2, 0.91, marble, F.Granite);
-    m.box(0, 16.44, 2.6, 3.03, 4.55, 1.22, ivory);
-    m.box(0, 18.96, 2.6, 3.04, 0.39, 1.71, 0xf0efec);
+  auditoriumEntrance(m);
+}
+
+// VT175 shows a short glazed end behind the double-height colonnade.
+// Widths and curvature are estimates from the uncalibrated school panorama.
+function auditoriumEntrance(m: Model) {
+  const { roof, soffit, transom } = concertFront;
+  const buff: Paint = [0xe2d9cf, 0xc8c1bd],
+    cream: Paint = [0xeee4d9, 0xe4dedb];
+  const blue: Paint = [0x213a48, 0x4d6576];
+  const shadow: Paint = [0x796f62, 0x918481];
+  m.frame(concertDoor);
+  // Glazing stops at the centred pair of doors. The lobby remains a separate
+  // interior until floor levels and the indoor path are independently known.
+  m.box(0, soffit / 2, 0.118, 24.32, soffit, 0.223, blue, F.Glass);
+  m.box(0, (transom + soffit) / 2, 0.239, 6.85, soffit - transom, 0.17, cream, F.Plaster);
+  for (const sign of [-1, 1]) {
+    for (const y of [3.62, transom]) {
+      m.box(sign * 7.85, y, 0.256, 8.87, 0.59, 0.104, ivory);
+      m.box(sign * 7.85, y + 0.31, 0.316, 8.87, 0.052, 0.13, edge, F.Steel);
+    }
+    for (const x of [1.18, 2.32, 3.43])
+      m.box(sign * x, transom / 2, 0.272, 0.079, transom, 0.103, frames, F.Steel);
+    m.box(sign * 2.39, 1.82, 0.264, 2.09, 3.65, 0.045, blue, F.Glass);
+    m.box(sign * 0.56, 1.58, 0.268, 1.075, 3.12, 0.061, pane, F.Glass);
+    m.box(sign * 0.132, 1.39, 0.38, 0.029, 0.68, 0.06, ivory, F.Steel);
+    for (const y of [1.09, 1.69]) m.box(sign * 0.132, y, 0.338, 0.028, 0.03, 0.13, edge, F.Steel);
+    for (const x of [6.18, 9.53]) {
+      m.box(sign * x, soffit / 2, 0.269, 0.064, soffit, 0.073, frames, F.Steel);
+      for (const y of [1.84, 5.65, 9.8, 11.91, 14.02])
+        m.box(sign * x, y, 0.272, 2.41, 0.057, 0.09, frames, F.Steel);
+    }
   }
+  m.box(0, 3.92, 0.26, 0.055, 7.75, 0.128, frames, F.Steel);
+  for (const h of [0.12, 2.23, 3.28, 5.52, 7.39, transom])
+    m.box(0, h, 0.285, 6.88, 0.087, 0.107, frames, F.Steel);
+  // Box profiles run into the vertical joints of the framing piers.
+  for (const pillar of concertPiers) {
+    m.frame(pillar);
+    const { width: w, depth: d, round } = pillar;
+    const course = (y: number, extra: number, h: number, c: Paint) => {
+      if (round) m.column(0, y, 0, w + extra, h, c, F.Granite, "drum");
+      else m.box(0, y, 0, w + extra, h, d + extra, c, F.Granite);
+    };
+    course(soffit / 2, 0, soffit, buff);
+    course(0.13, 0.22, 0.26, edge);
+    course(0.29, 0.135, 0.067, cream);
+    course(0.36, 0.065, 0.08, buff);
+    course(soffit - 0.19, 0.18, 0.27, marble);
+    course(soffit - 0.34, 0.074, 0.063, ivory);
+    course(soffit - 0.04, 0.37, 0.145, cream);
+    m.tier(2);
+    if (!round) {
+      for (const side of [-1, 1]) {
+        m.box(
+          side * (w * 0.5 - 0.048),
+          soffit / 2,
+          d * 0.5 + 0.01,
+          0.022,
+          soffit - 0.7,
+          0.021,
+          cream,
+        );
+      }
+    }
+  }
+  for (const { x, depth, edge: face, width } of concertCornice) {
+    m.frame(concertDoor);
+    m.box(
+      x,
+      (roof + soffit) / 2,
+      depth / 2 - 0.15,
+      1.071,
+      roof - soffit,
+      depth + 0.14,
+      buff,
+      F.Granite,
+    );
+    m.frame(face);
+    m.box(0, (roof + soffit) / 2, -0.13, width + 0.012, roof - soffit, 0.32, buff, F.Granite);
+    m.box(0, roof - 0.52, 0.137, width + 0.014, 0.069, 0.29, shadow, F.Slate);
+    m.box(0, roof - 0.43, 0.188, width + 0.015, 0.121, 0.45, cream);
+    m.box(0, roof - 0.26, 0.225, width + 0.02, 0.202, 0.52, edge);
+    m.box(0, roof - 0.087, 0.345, width + 0.026, 0.15, 0.84, marble);
+    m.box(0, roof + 0.023, 0.412, width + 0.029, 0.08, 0.94, cream);
+    m.box(0, soffit + 0.044, 0.068, width + 0.012, 0.12, 0.146, marble);
+  }
+  m.frame(concertDoor);
+  for (const x of [-1.26, 0, 1.26]) {
+    m.column(x, 7.24, 0.957, 0.018, 0.92, frames, F.Steel, "pole");
+    for (const y of [6.46, 6.92]) m.column(x, y, 0.957, 0.53, 0.053, frames, F.Steel, "drum");
+    m.column(x, 6.68, 0.957, 0.3, 0.38, ivory, F.Light);
+    for (const dx of [-0.211, 0, 0.211])
+      m.box(x + dx, 6.69, 1.155, 0.031, 0.5, 0.03, frames, F.Steel);
+  }
+  for (const p of concertPots) {
+    m.frame(p);
+    m.tier(1);
+    const h = p.tall ? 0.46 : 0.325,
+      r = p.tall ? 0.23 : 0.19;
+    const clay = p.tall ? (p.seed > 6 ? 0x344452 : 0x324434) : 0xa05740;
+    m.column(0, h * 0.5, 0, r * 1.77, h, clay, F.Plaster);
+    m.column(0, h - 0.033, 0, r * 2, 0.074, clay, F.Granite);
+    m.column(0, h, 0, r * 1.7, 0.018, 0x49382c, F.Earth);
+    m.column(0, h + 0.13, 0, 0.046, 0.29, 0x544526, F.Bark);
+    m.tier(2);
+    for (let k = 0; k < 16; k++) {
+      const a = k * 2.4 + p.seed,
+        L = (p.height - h) * (0.71 + 0.285 * Math.sin(k * 0.84 + p.seed));
+      const radius = (p.tall ? 0.204 : 0.245) * (0.86 + 0.22 * Math.cos(k));
+      const b: XYZ = [radius * Math.cos(a), h + L, radius * Math.sin(a)];
+      m.beam(
+        [0, h + 0.027, 0],
+        b,
+        p.tall ? 0.143 : 0.071,
+        k % 3 === 2 ? 0x647840 : 0x384f27,
+        F.Palm,
+        "pole",
+        p.tall ? 0.16 : 0.038,
+      );
+    }
+  }
+  m.frame();
 }
 
 // Two different profiles in the campus drawing: a broad flared skirt

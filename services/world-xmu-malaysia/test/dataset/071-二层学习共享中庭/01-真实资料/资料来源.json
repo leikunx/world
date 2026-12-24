@@ -1,0 +1,157 @@
+[
+  {
+    "编号": "VT020",
+    "等级": "A",
+    "路径": "not-code/resources/校方全景/本机原图/020.webp",
+    "标题": "Learning Commons 2F (North)",
+    "出处": "https://vt.xmu.edu.my/?scene=65a0ea497075a5ac2563ce61",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:08:20.268Z",
+    "版本": "d71c8ebf080f2f8f8ac26bde91a1b498ab2edfe7a6a00a0d82673cfac1fb3390",
+    "原图": "https://vt.xmu.edu.my/static/media/pano/preview/4000x_CVs22aTde84Oa1jRkcBo.webp",
+    "目录": "not-code/resources/校方全景/场景目录.json",
+    "拍摄时间": null,
+    "宽高": [
+      4000,
+      2000
+    ],
+    "方向": "见对应机位。未标定资料只作属性复核。",
+    "适用起止": [
+      null,
+      null
+    ],
+    "替代版本": null,
+    "最后核对日期": "2026-12-24"
+  },
+  {
+    "编号": "VT021",
+    "等级": "A",
+    "路径": "not-code/resources/校方全景/本机原图/021.webp",
+    "标题": "Learning Commons 2F (East)",
+    "出处": "https://vt.xmu.edu.my/?scene=65a0ea4a3fa79685cf3fe751",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:08:21.147Z",
+    "版本": "e420b4c18639f1c22a72319f6e830a0ccdcbe887bcf37286be8b71e6280f0ea5",
+    "原图": "https://vt.xmu.edu.my/static/media/pano/preview/4000x_5jHyhLiu3zfSGqvW1dVY.webp",
+    "目录": "not-code/resources/校方全景/场景目录.json",
+    "拍摄时间": null,
+    "宽高": [
+      4000,
+      2000
+    ],
+    "方向": "见对应机位。未标定资料只作属性复核。",
+    "适用起止": [
+      null,
+      null
+    ],
+    "替代版本": null,
+    "最后核对日期": "2026-12-24"
+  },
+  {
+    "编号": "VT022",
+    "等级": "A",
+    "路径": "not-code/resources/校方全景/本机原图/022.webp",
+    "标题": "Learning Commons 2F (West)",
+    "出处": "https://vt.xmu.edu.my/?scene=65a4a9a17075a533c863dc60",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:08:21.245Z",
+    "版本": "f429de319198dd06bd08e10c0e16dae83e8c1f73d267c82817997ea2326f1bbd",
+    "原图": "https://vt.xmu.edu.my/static/media/pano/preview/4000x_waqacK9g0us1imOrm6gn.webp",
+    "目录": "not-code/resources/校方全景/场景目录.json",
+    "拍摄时间": null,
+    "宽高": [
+      4000,
+      2000
+    ],
+    "方向": "见对应机位。未标定资料只作属性复核。",
+    "适用起止": [
+      null,
+      null
+    ],
+    "替代版本": null,
+    "最后核对日期": "2026-12-24"
+  },
+  {
+    "编号": "VT023",
+    "等级": "A",
+    "路径": "not-code/resources/校方全景/本机原图/023.webp",
+    "标题": "Learning Commons 2F (South)",
+    "出处": "https://vt.xmu.edu.my/?scene=65a4a9a13fa796d4c43ff6d0",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:08:22.068Z",
+    "版本": "8b921d394a4b4c940c6f261764283202cc49a6309edf5a2a92adce65ef15c2b8",
+    "原图": "https://vt.xmu.edu.my/static/media/pano/preview/4000x_aHFBp6XxKXLHRnciE7vI.webp",
+    "目录": "not-code/resources/校方全景/场景目录.json",
+    "拍摄时间": null,
+    "宽高": [
+      4000,
+      2000
+    ],
+    "方向": "见对应机位。未标定资料只作属性复核。",
+    "适用起止": [
+      null,
+      null
+    ],
+    "替代版本": null,
+    "最后核对日期": "2026-12-24"
+  },
+  {
+    "编号": "A3图2",
+    "等级": "B",
+    "路径": "not-code/resources/校方补充资料/本机原图/A3图2.jpg",
+    "标题": "图书馆分层示意图 2F",
+    "出处": "https://linc.xmu.edu.my/library-floor-plan/",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:24:31.107Z",
+    "版本": "3fd0f27b1ba4f64a16f3cf3b210a8882074883acb0ce20bb3d8eb32a094e59ec",
+    "原图": "https://linc.xmu.edu.my/wp-content/uploads/2023/05/floor-plan-2f-1.jpg",
+    "目录": "not-code/resources/校方补充资料/图片目录.json",
+    "拍摄时间": null,
+    "宽高": [
+      1920,
+      1080
+    ],
+    "方向": "见对应机位。未标定资料只作属性复核。",
+    "适用起止": [
+      null,
+      null
+    ],
+    "替代版本": null,
+    "最后核对日期": "2026-12-24"
+  },
+  {
+    "编号": "目录-linc",
+    "等级": "B",
+    "路径": "not-code/resources/校方补充资料/网页摘记.json",
+    "标题": "Library Floor Directory | LINC",
+    "出处": "https://linc.xmu.edu.my/library-floor-plan/",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:24:09.251Z",
+    "版本": "5855997e240412c977742290141adb8c91fbe35c6259958cbbcd2b9acb1446be"
+  },
+  {
+    "编号": "全景说明",
+    "等级": "B",
+    "路径": "not-code/resources/校方全景/导览关系.json",
+    "标题": "校方全景导览文字与空间标记",
+    "出处": "https://vt.xmu.edu.my/",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24",
+    "版本": "1c944aa09536661ead3663b9002ca8b6d9647744f98ba94146019ee3becef9df"
+  },
+  {
+    "编号": "位姿估计",
+    "等级": "D",
+    "路径": "test/dataset/坐标系统.json",
+    "标题": "取景与局部估计",
+    "出处": "test/dataset/全景配准.json",
+    "授权": "项目内部估计，仅辅助复拍。",
+    "采集日期": "2026-12-24",
+    "版本": "0d777ab27865618345d691c0e250c09e70fc048ac13f168261021d835170c7a8"
+  },
+  {
+    "编号": "待补",
+    "等级": "E",
+    "说明": "没有可直接核实该属性的资料，保留验收位。"
+  }
+]

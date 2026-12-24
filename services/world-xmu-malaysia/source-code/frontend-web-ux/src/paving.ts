@@ -485,13 +485,13 @@ function games(p: Surface) {
       p.rect(0, 0, w, d, "#273972");
       if (p.close) return;
       const { laneWidth, laneDepth } = f;
-      for (const x of f.centers) {
-        p.rect(x, 0, laneWidth, laneDepth, f.basketball ? "#407d72" : "#417970");
+      for (const { x, sport } of f.lanes) {
+        p.rect(x, 0, laneWidth, laneDepth, sport === "basketball" ? "#407d72" : "#417970");
         const line = "#d7d9d1";
         for (const side of [-1, 1]) {
           p.rect(x + (side * laneWidth) / 2, 0, 0.125, laneDepth, line);
           p.rect(x, (side * laneDepth) / 2, laneWidth, 0.125, line);
-          if (f.basketball) {
+          if (sport === "basketball") {
             const end = laneDepth / 2,
               foul = end - 5.18,
               half = 1.74;
@@ -510,16 +510,28 @@ function games(p: Surface) {
             p.c.strokeStyle = line;
             p.c.lineWidth = 0.087;
             p.c.stroke();
+          } else if (sport === "futsal") {
+            p.c.beginPath();
+            const angle = side > 0 ? Math.PI : 0;
+            p.c.arc(x, side * laneDepth * 0.5, 3.82, angle, angle + Math.PI);
+            p.c.strokeStyle = line;
+            p.c.lineWidth = 0.097;
+            p.c.stroke();
+          } else if (sport === "volleyball") {
+            p.rect(x, side * 3, laneWidth, 0.113, line);
           } else {
             p.rect(x + side * laneWidth * 0.374, 0, 0.12, laneDepth, line);
             p.rect(x, side * laneDepth * 0.273, laneWidth * 0.75, 0.132, line);
           }
         }
         p.rect(x, 0, laneWidth, 0.122, line);
-        if (f.basketball) {
+        if (sport === "basketball") {
           p.circle(pose(x, 0), 1.51, "#273972");
           p.circle(pose(x, 0), 1.51, line, 0.097);
-        } else p.rect(x, 0, 0.13, laneDepth * 0.55, line);
+        } else if (sport === "futsal") {
+          p.circle(pose(x, 0), 1.51, line, 0.097);
+          p.circle(pose(x, 0), 0.115, line);
+        } else if (sport === "tennis") p.rect(x, 0, 0.13, laneDepth * 0.55, line);
       }
     });
 }

@@ -216,12 +216,12 @@ export const walkSurface = {
     ${plazaFinish}
     if(sportsGround(uv)){
       vec2 centre,bounds,span;
-      bool hoops;
-      if(uv.y< -8.&&courtAt(uv,screen,centre,span,bounds,hoops)){
+      int sport;
+      if(uv.y< -8.&&courtAt(uv,screen,centre,span,bounds,sport)){
         float grit=(asphalt.b-.5)+.68*(stone.b-.5);
         float scuff=.56*(noise(uv*1.23)-.5)+.34*(noise(uv*3.58)-.5)+.29*(dt-.5);
         scuff+=top*(.21*(noise(uv*11.5)-.5)+grit);
-        base=courtFinish(centre,span,bounds,hoops,scuff,stain);
+        base=courtFinish(centre,span,bounds,sport,scuff,stain);
         base*=(.32+.68*contact)*(1.+.32*grit+.47*stain+.18*scuff);
         n=relief(normalize(vNormal),asphalt,.55);
         green=0.;
