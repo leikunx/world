@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import { expect } from "@playwright/test";
 
-const painting = /^\/assets\/materials\/mural-\d{3}(-far)?-[0-9a-f]{16}\.part$/;
+const painting =
+  /^\/assets\/materials\/mural-(?:\d{3}(?:-far)?|strip-\d{2}-far)-[0-9a-f]{16}\.part$/;
 const transfers = (requests) => requests.filter((url) => painting.test(url));
 const full = (requests) => transfers(requests).filter((url) => !url.includes("-far-"));
 
@@ -77,5 +78,26 @@ export function muralChecks(origin) {
       if (visit === 1) await page.goto("about:blank");
     }
   }
-  return [chooseOfflineMural, returnToMurals];
+  async function alongTheWalls(page, requests) {
+    await page.addInitScript(constrained);
+    await page.goto(view);
+    const world = page.locator("#world");
+    await expect(world).toHaveAttribute("data-mural-number", "69", { timeout: 60000 });
+    const picker = page.locator("#muralPicker");
+    const first = requests.length;
+    await picker.selectOption("100");
+    await expect(page.locator("#sceneName")).toHaveText("往海韵园");
+    await expect(world).not.toHaveAttribute("data-mural-number", /\d/);
+    await expect(world).toHaveAttribute("data-murals", "ready", { timeout: 30000 });
+    const fresh = transfers(requests.slice(first));
+    const pages = fresh.filter((p) => p.includes("mural-strip-"));
+    assert(pages.length >= 1 && pages.length <= 4, JSON.stringify(fresh));
+    assert(new Set(pages).size === pages.length);
+    assert(full(fresh).length <= 5);
+    const last = requests.length;
+    await picker.selectOption("0");
+    await expect(world).toHaveAttribute("data-mural-number", "69", { timeout: 30000 });
+    assert(!transfers(requests.slice(last)).some((path) => path.includes("mural-069-")));
+  }
+  return [chooseOfflineMural, returnToMurals, alongTheWalls];
 }

@@ -15,7 +15,8 @@ import { dragonBoat, murals, muralImage } from "../src/pages/home/mural-catalog"
 import { muralSurface } from "../src/pages/home/furong-art";
 import { muralFocus, muralTour } from "../src/pages/home/mural-tour";
 import { inPassage, tunnelFloor, tunnelYaw } from "../src/pages/home/relief";
-import { muralCache } from "../src/pages/home/mural-loader";
+import { studies, wallBands } from "../src/pages/home/mural-bands";
+import { muralCache, stripImage } from "../src/pages/home/mural-loader";
 
 test("one hundred individual native wall works with unique artwork and smaller distance textures", async () => {
   expect(murals).toHaveLength(100);
@@ -43,7 +44,7 @@ test("no overlapping panels, inverted UVs, floating corners or backs turned to t
     let end = 0;
     const normal = new Vector3(-side * Math.sin(tunnelYaw), 0, -side * Math.cos(tunnelYaw));
     const right = new Vector3(-side * Math.cos(tunnelYaw), 0, side * Math.sin(tunnelYaw));
-    for (const art of murals.filter((m) => m.side === side)) {
+    for (const { art } of wallBands.filter(({ art }) => art.side === side)) {
       expect(art.station - art.width / 2 - end).toBeGreaterThan(0.2);
       end = art.station + art.width / 2;
       expect(end).toBeLessThan(boreLength);
@@ -179,7 +180,77 @@ test("the folding gate sits on the left after the first paintings, with a clear 
     found++;
   }
   expect(found).toBe(1);
-  for (const m of murals) {
+  for (const { art: m } of wallBands) {
     expect(Math.abs(m.station - 30) - m.width / 2).toBeGreaterThan(2.11);
   }
+});
+
+test("walking reuses the right study in every distance tile, without counting extra panels as tour views", async () => {
+  const root = new URL("../../../test/dataset/287-芙蓉隧道（西口与内部）/", import.meta.url);
+  const { 画面: records, 远景: pages } = await Bun.file(
+    new URL("03-建筑结构/沿线画面.json", root),
+  ).json();
+  const { 来源: sources } = await Bun.file(new URL("01-真实资料/沿线图源.json", root)).json();
+  expect(studies).toHaveLength(132);
+  expect(records).toHaveLength(studies.length);
+  expect(wallBands).toHaveLength(murals.length + studies.length);
+  const used = new Set<number>();
+  async function check(path: string, digest: string) {
+    const bytes = await Bun.file(new URL("../public" + path, import.meta.url)).bytes();
+    expect(bytes.length).toBeLessThan(100000);
+    expect(new Bun.CryptoHasher("sha256").update(bytes).digest("hex")).toBe(digest);
+  }
+  for (const [i, row] of studies.entries()) {
+    const info = records[i];
+    expect(info.编号).toBe(row.number);
+    expect(info.画面).toBe(row.title);
+    expect(info.游戏里程米).toBe(row.station * row.side);
+    expect(info.宽高比).toBeCloseTo(row.width / row.height, 4);
+    expect(sources[info.来源].页面).toMatch(/^https?:/);
+    expect(info.图像).toMatch(/^https?:/);
+    expect(info.原图摘要).toMatch(/^[a-f0-9]{64}$/);
+    expect(info.原图四角千分位).toHaveLength(8);
+    await check(muralImage(row.number, true), info.近景摘要);
+  }
+  expect(pages).toHaveLength(Math.ceil(wallBands.length / 16));
+  for (const [i, page] of pages.entries()) {
+    const path = stripImage(i);
+    expect(path.endsWith("/" + page.文件)).toBeTrue();
+    await check(path, page.摘要);
+    for (const [j, number] of page.格序.entries()) {
+      const b = wallBands[16 * i + j]!;
+      expect(b.art.number).toBe(number);
+      expect(b.strip).toBe(i);
+      used.add(number);
+      const [u, v, w, h] = b.offset;
+      expect(Math.floor((u + w / 2) * 4) + 4 * Math.floor((1 - v - h / 2) * 4)).toBe(j);
+      expect(w * 896).toBe(216);
+      expect(h * 448).toBe(104);
+    }
+  }
+  expect(used.size).toBe(wallBands.length);
+});
+
+test("distance pages have a separate budget and load at most four requests at once", async () => {
+  const freed: number[] = [];
+  const pending = Array.from({ length: 8 }, (_, strip) => ({ strip }));
+  let loads = 0;
+  const cache = muralCache(
+    (im) => im.width,
+    (id) => freed.push(id),
+    () => {},
+    async () => ({ width: ++loads }) as HTMLImageElement,
+  );
+  cache.schedule(pending);
+  expect(loads).toBe(4);
+  await Bun.sleep(0);
+  cache.schedule(pending);
+  await Bun.sleep(0);
+  expect(cache.schedule(pending)).toBe("ready");
+  expect(freed).toHaveLength(0);
+  cache.schedule([{ number: 1, full: true }]);
+  await Bun.sleep(0);
+  expect(freed).toHaveLength(2);
+  expect(cache.get({ strip: 7 })).toBe(8);
+  expect(cache.get({ number: 1, full: true })).toBe(9);
 });

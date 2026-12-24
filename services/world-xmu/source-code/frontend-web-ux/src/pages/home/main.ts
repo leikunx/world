@@ -882,8 +882,8 @@ async function start(
   function showMurals(photo: boolean, now: number) {
     const { x, y, z } = camera.position;
     if (
-      x < -208 ||
-      x > 815 ||
+      x < -228 ||
+      x > 835 ||
       y > tunnelFloor + 4.75 ||
       y < tunnelFloor ||
       Math.abs(z - tunnelZ(x)) > 4.15 ||

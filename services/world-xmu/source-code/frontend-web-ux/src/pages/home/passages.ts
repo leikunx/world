@@ -44,15 +44,15 @@ function shell(c: Campus, length: number, pitch: number) {
  // Slab joints, chipped centre marking and darkened shoulders.
  float side=abs(fract(x*.207)-.5);
  float joint=1.-smoothstep(.001,.003+fwidth(x)*.27,side);
- col=vec3(.34,.32,.278)*(.80+.17*light+grit*1.65);
+ col=vec3(.132,.129,.124)*(.82+.125*light+grit*1.83);
  col*=1.-.43*smoothstep(2.5,3.6,across);
  float ink=1.-smoothstep(.04,.065+fwidth(v.z)*.45,across+n(q*.14)*.009);
- col=mix(col,mix(vec3(.77,.67,.27),vec3(.74,.73,.69),step(.55,fract(x*.14))),ink*(.76+grit*2.));
+ col=mix(col,mix(vec3(.66,.555,.226),vec3(.71,.69,.65),step(.55,fract(x*.14))),ink*(.76+grit*2.));
  col*=1.-.4*joint*(1.-smoothstep(.02,.6,fwidth(x)));
  }else if(h<2.37){
  // Exposed plaster between individual works. Each work is attached
  // to the facets of the vault and streamed separately in furong-art.
- float damp=1.-smoothstep(.08,.75,h+grit*1.4);
+ float damp=1.-smoothstep(.10,.83,h+grit*1.5+n(vec2(x*.047,h*.012))*.23);
  float repair=smoothstep(.05,.1,abs(fract((x+v.z*.37)/6.8)-.5));
  col=mix(vec3(.63,.62,.56),vec3(.68,.657,.60),repair);
  col*=(.76+.135*light+grit)*(.82+.18*h/2.37)*(1.-.5*damp);
@@ -61,7 +61,7 @@ function shell(c: Campus, length: number, pitch: number) {
  float glow=exp(-phase*phase*26.);
  float shadow=smoothstep(.43,.84,across);
  float falloff=smoothstep(2.35,4.6,h);
- col=vec3(.65,.709,.74)*(.52+grit+falloff*(.065+.32*glow));
+ col=vec3(.58,.692,.8)*(.54+grit+falloff*(.065+.32*glow));
  col*=.50+.50*shadow;
  col+=vec3(.18,.23,.29)*glow*exp(-1.82*(across-1.12)*(across-1.12));
  }
@@ -128,21 +128,28 @@ function* portalSkin(c: Campus, west: boolean) {
   p.scale(scale, scale);
   p.translate(width / 2, height);
   const grad = p.createLinearGradient(0, -height, 0, 0);
-  grad.addColorStop(0, west ? "#d4c5b5" : "#86975b");
-  grad.addColorStop(0.58, west ? "#edddca" : "#899549");
-  grad.addColorStop(1, west ? "#bcaa9a" : "#657341");
+  grad.addColorStop(0, west ? "#bab8ae" : "#86975b");
+  grad.addColorStop(0.58, west ? "#d7d3ca" : "#899549");
+  grad.addColorStop(1, west ? "#acaaa1" : "#657341");
   p.fillStyle = grad;
   p.fillRect(-width / 2, -height, width, height);
   let seed = 1;
   const r = () => ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   if (west) {
-    for (let i = 0; i < 47; i++) {
-      const x = (r() - 0.5) * width;
-      const stain = p.createLinearGradient(x, -height, x, -height + r() * 9);
-      stain.addColorStop(0, "rgba(75,52,27,0.17)");
-      stain.addColorStop(1, "rgba(75,52,27,0)");
-      p.fillStyle = stain;
-      p.fillRect(x, -height, 0.025 + r() * 0.2, height);
+    // Runoff below the joints in the cap. Dark narrow streaks inside
+    // broad grey washes, including the pair above the left springing.
+    for (const x0 of [-5.64, -3.92, -3.18, -1.98, -0.2, 1.17, 2.8, 3.6, 5.4]) {
+      const long = x0 === -3.18 || x0 === -3.92 || x0 === 2.8;
+      for (let i = 0; i < 31; i++) {
+        const x = x0 + (r() + r() - 1) * 0.52;
+        const d = (long ? 4.9 : 2.38) * (0.27 + 0.92 * r());
+        const stain = p.createLinearGradient(x, -height, x, -height + d);
+        stain.addColorStop(0, "rgba(55,44,30,.275)");
+        stain.addColorStop(0.45, "rgba(54,43,29,.122)");
+        stain.addColorStop(1, "rgba(75,55,31,0)");
+        p.fillStyle = stain;
+        p.fillRect(x, -height, 0.011 + r() * 0.113, d);
+      }
     }
     for (let j = 0; j < 90; j++) {
       if (j % 12 === 0) yield;
@@ -166,14 +173,14 @@ function* portalSkin(c: Campus, west: boolean) {
         p.stroke();
         x = X;
         y = Y;
-        if (j % 4 !== 1) {
+        if (j % 3 === 0) {
           for (let l = 0; l < 4; l++) {
             p.fillStyle = ["#385424", "#638031", "#294420", "#82a14c"][Math.floor(r() * 4)]!;
             p.beginPath();
             p.ellipse(
               x + r() * 0.2 - 0.1,
               y + r() * 0.25 - 0.12,
-              0.027 + r() * 0.025,
+              0.016 + r() * 0.023,
               0.021,
               r() * 4,
               0,
@@ -211,7 +218,7 @@ function* portalSkin(c: Campus, west: boolean) {
   const finishes = c.scene.userData.tunnelFinishes;
   const end = west ? "west" : "east";
   finishes[end + "-portal"] = new T.MeshLambertMaterial({ map, emissive: 0x17140e });
-  finishes[end + "-trim"] = new T.MeshLambertMaterial({ color: west ? "#ac5d42" : "#f0eada" });
+  finishes[end + "-trim"] = new T.MeshLambertMaterial({ color: west ? "#bb6953" : "#f0eada" });
   for (let j = 0; j < 4; j++) {
     const x = (j - 1.5) * 0.87;
     c.sign(
@@ -236,7 +243,7 @@ function* portalSkin(c: Campus, west: boolean) {
     // Scrub on either side hides the cut between the road and the hillside.
     c.box(8.3 * s, 1.37, 0.03, 4.42, 2.92, 1.68, "#806c57");
     for (let j = 0; j < 14; j++) {
-      const dx = s * (6.13 + r() * 4.3),
+      const dx = s * ((west ? 6.95 : 6.13) + r() * 4.3),
         dy = 0.77 + r() * 4.64;
       c.add(
         canopy,
@@ -264,7 +271,7 @@ function* portalSkin(c: Campus, west: boolean) {
       const x = Math.sin(i * 2.011) * 3.88;
       const y = spring + Math.sqrt(1 - (x / 4.36) ** 2) * 4.2 - r() * 0.37;
       if (Math.abs(x) < 1.55) continue;
-      c.add(canopy, x, y, z + 0.19, 0.37 + r() * 0.38, 0.21 + r() * 0.4, 1, "#344e23", i * 2.43);
+      c.add(canopy, x, y, z + 0.19, 0.22 + r() * 0.21, 0.12 + r() * 0.2, 1, "#344e23", i * 2.43);
     }
   } else {
     // Narrow red walkway, low iron fence and the gatehouse behind the shoulder.

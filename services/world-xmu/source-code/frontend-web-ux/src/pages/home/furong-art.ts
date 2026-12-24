@@ -1,5 +1,6 @@
 import { tunnelFittings } from "./tunnel-fittings";
 import * as T from "three";
+import { wallBands } from "./mural-bands";
 import { murals, type Mural } from "./mural-catalog";
 import { boreLength, boreStation, muralY, ribHeight, wallPoint } from "./mural-space";
 import { muralCache, type Demand } from "./mural-loader";
@@ -37,6 +38,8 @@ function plane(art: Mural) {
     uniforms: {
       pigment: { value: null as T.Texture | null },
       grain: { value: noise },
+      crop: { value: new T.Vector4(0, 0, 1, 1) },
+      axis: { value: new T.Vector3(-198.4, -116.9, boreLength) },
       band: { value: new T.Vector3(art.station, -art.side * art.width, boreLength / 186) },
     },
     vertexShader: `
@@ -51,6 +54,8 @@ function plane(art: Mural) {
       uniform sampler2D pigment;
       uniform sampler2D grain;
       uniform vec3 band;
+      uniform vec4 crop;
+      uniform vec3 axis;
       varying vec2 st;
       varying vec3 world;
       void main() {
@@ -61,7 +66,7 @@ function plane(art: Mural) {
         float patina = texture2D(grain, q * .018).r - .5;
         float wash = smoothstep(.0,.21,st.y+patina*.08);
         float wear = .019 + .018*sand + .014*patina;
-        vec3 ink = texture2D(pigment,st).rgb;
+        vec3 ink=texture2D(pigment,st*crop.zw+crop.xy).rgb;
         vec3 lime = vec3(.65,.628,.572)*(.80+.14*light+.13*sand+.085*patina);
         float exposed = smoothstep(.53,.86,min(ink.r,min(ink.g,ink.b)));
         vec3 paint = mix(ink,vec3(.60,.55,.47),wear);
@@ -72,8 +77,15 @@ function plane(art: Mural) {
         float border = smoothstep(.0,.009,min(edge.x+patina*.003,edge.y+sand*.009));
         paint = mix(lime*(.72+.28*wash),paint,(1.-exposed*.89)*border);
         float d = distance(world,cameraPosition);
-        vec3 farWall = vec3(.57,.55,.48) * (.76 + .135*light);
-        paint = mix(paint,farWall,smoothstep(34.,58.,d));
+        // Keep the distance cues in step with the plaster of the
+        // surrounding vault, including the transition at each mouth.
+        float along = dot(cameraPosition.xz-axis.xy,vec2(1003.8,-69.4))/axis.z;
+        float exterior = smoothstep(-2.,5.,max(-along,along-axis.z));
+        float end = min(x,axis.z-x);
+        paint *= .98+.54*(1.-smoothstep(0.,8.,end));
+        paint=mix(paint,vec3(.14,.155,.16),smoothstep(36.,180.,d)*.68);
+        paint=mix(paint,vec3(.25,.25,.23),smoothstep(78.,114.,d));
+        paint *= (1.-.88*exterior*smoothstep(-1.,6.,end))*(1.-.47*exterior);
         gl_FragColor=vec4(paint,1.);
         #include <colorspace_fragment>
       }`,
@@ -137,10 +149,12 @@ export function muralGallery(scene: T.Scene, canvas: HTMLCanvasElement) {
     }
     let neighbour: Demand | undefined;
     let near = Infinity;
-    for (const art of murals) {
+    const detail: Demand[] = [];
+    const distance = new Map<number, number>();
+    for (const { art, strip, offset } of wallBands) {
       const number = art.number;
       const gap = Math.abs(art.station - at);
-      if (gap > 57) continue;
+      if (gap > 116 + art.width * 0.5) continue;
       const selected = number === target;
       let panel = panels.get(number);
       if (!panel) {
@@ -148,22 +162,40 @@ export function muralGallery(scene: T.Scene, canvas: HTMLCanvasElement) {
         panels.set(number, panel);
         group.add(panel);
       }
-      const point = panel.geometry.boundingBox!;
-      const visible = selected || frustum.intersectsBox(point);
-      const request = { number, full: selected || (!target && gap < 6.5) };
-      if (visible) {
-        const map = cache.get({ number, full: true }) ?? cache.get({ number, full: false });
-        if (map) {
-          panel.material.uniforms.pigment!.value = map;
-          panel.visible = true;
+      const close = { number, full: true };
+      if (!selected && !frustum.intersectsBox(panel.geometry.boundingBox!)) {
+        if (!photo && gap < near && gap < 10 && !cache.get(close)) {
+          near = gap;
+          neighbour = close;
         }
-        if (selected) focus.unshift(request);
-        else if (!map || request.full) focus.push(request);
-      } else if (!photo && gap < near && gap < 13 && !cache.get(request)) {
-        near = gap;
-        neighbour = request;
+        continue;
       }
+      // On a direct jump use the tiny standalone thumbnails for the
+      // neighbouring gallery frames. Do not request the rest of that road.
+      const thumb = { number, full: false };
+      const single = target !== 0 && number <= murals.length;
+      const high = selected || (!target && gap < 6.5);
+      const large = cache.get(close);
+      const small = large || (single ? cache.get(thumb) : undefined);
+      const pixels = small || cache.get({ strip });
+      if (pixels) {
+        const uniforms = panel.material.uniforms;
+        uniforms.pigment!.value = pixels;
+        const crop = uniforms.crop!.value as T.Vector4;
+        if (small) crop.set(0, 0, 1, 1);
+        else crop.set(...offset);
+        panel.visible = true;
+      }
+      if (selected) focus.unshift(close);
+      else if (high) detail.push(close);
+      else if (!large && single && !pixels) focus.push(thumb);
+      else if (!large && !single)
+        distance.set(strip, Math.min(gap, distance.get(strip) ?? Infinity));
     }
+    // Required detail first, then visible pages in order of proximity.
+    // Bound the number of decoded pages even on the full kilometre view.
+    focus.push(...detail);
+    for (const [strip] of Array.from(distance).sort((a, b) => a[1] - b[1])) focus.push({ strip });
     if (target) {
       const next = murals[target];
       if (next && Math.abs(at - next.station) < 20) neighbour = { number: next.number, full: true };

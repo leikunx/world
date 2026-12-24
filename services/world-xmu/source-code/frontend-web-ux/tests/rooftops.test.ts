@@ -1,3 +1,4 @@
+import { haiyunPortal } from "../src/pages/home/furong-portal";
 import { baichengWings } from "../src/pages/home/gate-courts";
 import { yanwu } from "../src/pages/home/track-plan";
 import { fieldStand } from "../src/pages/home/field-stand";
@@ -16,7 +17,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { isSaveData } from "../../backend-service/save";
 import { Game, distance } from "../src/pages/home/game";
 import { inside, map, span } from "../src/pages/home/geography";
-import { terrainHeight } from "../src/pages/home/relief";
+import { terrainHeight, tunnelFloor, tunnelYaw, tunnelZ } from "../src/pages/home/relief";
 import { terraceHouse } from "../src/pages/home/terrace-house";
 import { roofMap } from "../src/pages/home/blender-buildings";
 
@@ -73,7 +74,22 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   const seaGate = new Campus(new T.Scene(), new Game());
   seaGate.place(-283.3, 155, 0.113);
   baichengWings(seaGate);
-  for (const source of [centre, hall, restored, east25, centreWing, grandstand, seaGate]) {
+  const eastPortal = new Campus(new T.Scene(), new Game());
+  eastPortal.base = tunnelFloor;
+  eastPortal.place(805.4, tunnelZ(805.4), tunnelYaw + Math.PI / 2);
+  haiyunPortal(eastPortal);
+  expect(eastPortal.rooftop).toBeFalse();
+  expect([...eastPortal.bins.values()].flat().filter((item) => item.rooftop)).toHaveLength(3);
+  for (const source of [
+    centre,
+    hall,
+    restored,
+    east25,
+    centreWing,
+    grandstand,
+    seaGate,
+    eastPortal,
+  ]) {
     for (const [geometry, items] of source.bins) {
       const selected = items.filter((item) => item.rooftop);
       if (!selected.length) continue;
@@ -96,6 +112,17 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   // Check its new oblique entrance canopy before testing every surveyed lot.
   const oldZiqin = 303;
   const oldStand = 32; // box, disk and fifteen pairs of supports and windows
+  // Six rumble strips, six pairs of stubs and caps, two posts and two
+  // roof halves are replaced in the game. Check all three new pitches.
+  const oldTunnelParts = 6 + 6 * 2 + 2 + 2;
+  for (const [x, z, y] of [
+    [0.57 - 1.96, 6.57, 2.694 + 0.0305 / Math.cos(0.134)],
+    [0.57 + 1.96, 6.57, 2.694 + 0.0305 / Math.cos(0.134)],
+    [-4.48, 6, 2.24 + 0.053 / Math.cos(0.15)],
+  ] as const) {
+    const p = eastPortal.project(x, z);
+    expect(roofs.surfaces.height(p.x, p.z)).toBeCloseTo(tunnelFloor + y, 3);
+  }
   const oldMuseumTrunks = 2; // group 380, instances 86 and 89
   const oldGateDetails = 14 + 6 + 14 + 16 + 6 + 8; // Baicheng wings, glazing, Qunxian trees and trim
   for (const side of [-1, 1]) {
@@ -114,6 +141,7 @@ test("parachutes land and relaunch on every modeled building footprint in the re
       oldStand -
       oldGateDetails -
       oldMuseumTrunks -
+      oldTunnelParts -
       (529 + 385 + 354 + 297 + 283 + 50) -
       oldWings -
       terraceHalves,

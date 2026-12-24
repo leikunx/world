@@ -34,7 +34,9 @@ export async function muralBitmap(
   }
 }
 
-export type Demand = { number: number; full: boolean };
+export type Demand = { number: number; full: boolean } | { strip: number };
+export const stripImage = (index: number) =>
+  "/assets/materials/mural-strip-" + String(index).padStart(2, "0") + "-far.webp";
 
 type Task = { controller: AbortController; warm?: ReturnType<typeof warmPause> };
 export function muralCache<T>(
@@ -62,7 +64,8 @@ export function muralCache<T>(
         invalidate();
       });
   }
-  const key = ({ number, full }: Demand) => muralImage(number, full);
+  const key = (request: Demand) =>
+    "strip" in request ? stripImage(request.strip) : muralImage(request.number, request.full);
   function get(request: Demand) {
     const path = key(request);
     const item = cache.get(path);
@@ -106,9 +109,14 @@ export function muralCache<T>(
 
     // Do not keep a kilometre of decoded images and mipmaps on the GPU.
     let large = 0,
-      small = 0;
+      small = 0,
+      strips = 0;
     for (const [path, item] of Array.from(cache).reverse()) {
-      const evict = path.endsWith("-far.webp") ? ++small > 28 : ++large > 6;
+      const evict = path.includes("/mural-strip-")
+        ? ++strips > 6
+        : path.endsWith("-far.webp")
+          ? ++small > 12
+          : ++large > 6;
       if (evict && !required.has(path)) {
         release(item);
         cache.delete(path);

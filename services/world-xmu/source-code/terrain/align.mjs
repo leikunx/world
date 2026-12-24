@@ -137,6 +137,7 @@ if (roofLots.size !== roofIds.size) throw Error("Unknown roof lot");
 let aprons = 0;
 let hallInstances = 0;
 let dananFittings = 0;
+let oldPortalParts = 0;
 let baichengWings = 0;
 let baichengMullions = 0;
 let qunxianTrees = 0;
@@ -151,6 +152,17 @@ const shops = new Map(
 );
 const teaching = new Set(schools.map((s) => "OSM " + s.lot));
 function offset(name, x, z, localHeight) {
+  // Keep both solid portals and the gatehouse in the Blender master.
+  // Replace the old six stripes and the floating east shelter/stubs
+  // with the collision-bearing fittings in furong-portal.ts.
+  if (name === "芙蓉隧道") {
+    const angle = Math.atan2(69.4, 1003.8);
+    const out = (x - 805.4) * Math.cos(angle) - (z + 186.3) * Math.sin(angle);
+    if ((x < -198 && Math.abs(localHeight - 0.029) < 0.001) || Math.abs(out - 7.325) < 0.03) {
+      oldPortalParts++;
+      return null;
+    }
+  }
   // Only the two stems beside the museum in group 380. Their crowns
   // and kerbs are regenerated together outside the opening in historic.ts.
   if (name === "群贤楼群 · 156122784") {
@@ -435,6 +447,7 @@ if (qunxianLines !== 8) throw Error("Unexpected Qunxian right lintel");
 if (museumTrunks !== 2) throw Error("Unexpected Jimei palm count");
 if (baichengMullions !== 16 || qunxianTrees !== 6) throw Error("Unexpected gate garden count");
 if (baichengWings !== 34) throw Error("Unexpected Baicheng wing count");
+if (oldPortalParts !== 22) throw Error("Unexpected Furong fittings " + oldPortalParts);
 if (dananFittings + 1 !== manifest.entries["OSM 560033648"].parts)
   throw Error("Unexpected Danan kindergarten shell or fittings");
 if (hallInstances + 13 !== manifest.entries["OSM 152570634"].parts)

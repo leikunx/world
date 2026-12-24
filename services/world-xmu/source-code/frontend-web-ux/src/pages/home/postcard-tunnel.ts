@@ -1,3 +1,4 @@
+import { diningPortal, haiyunPortal } from "./furong-portal";
 import * as T from "three";
 import { type Campus, post, round } from "./campus";
 import { canopy } from "./plants";
@@ -35,8 +36,8 @@ function ivy(c: Campus) {
         x + 0.33 * (c.rnd() - 0.5),
         y,
         1.085 + 0.058 * c.rnd(),
-        0.66 + 0.52 * c.rnd(),
-        0.65 + 0.41 * c.rnd(),
+        (x < 1.5 ? 0.21 : 0.52) * (0.66 + 0.52 * c.rnd()),
+        (x < 1.5 ? 0.25 : 0.77) * (0.65 + 0.41 * c.rnd()),
         1,
         colors[(j + k * 3) % colors.length]!,
         (c.rnd() - 0.5) * 0.53,
@@ -53,7 +54,10 @@ function ivy(c: Campus) {
       y = 9.436;
     const n = 4 + Math.floor((9.4 - bottom) * 1.94);
     for (let i = 1; i <= n; i++) {
-      const u = x0 + 0.29 * Math.sin(i * 1.38 + j),
+      const u =
+          x0 +
+          0.207 * Math.sin(i * (0.511 + 0.25 * Math.cos(j * 2.7)) + j) +
+          0.067 * Math.cos(i * 2.71 + j * 3.2),
         v = 9.43 - ((9.43 - bottom) * i) / n;
       const z = 1.184 + 0.046 * Math.sin(j * 1.6);
       c.add(
@@ -61,16 +65,16 @@ function ivy(c: Campus) {
         (x + u) / 2,
         (y + v) / 2,
         z,
-        0.014,
-        Math.hypot(u - x, v - y) + 0.014,
-        0.014,
+        0.0075,
+        Math.hypot(u - x, v - y) + 0.013,
+        0.0075,
         "#584931",
         0,
         Math.atan2(x - u, v - y),
       );
       for (let k = 0; k < (c.high ? 4 : 1); k++) {
         const t = c.rnd(),
-          r = 0.064 + 0.078 * c.rnd();
+          r = 0.011 + 0.029 * c.rnd();
         c.add(
           ivyLeaf,
           x + t * (u - x),
@@ -88,16 +92,58 @@ function ivy(c: Campus) {
       y = v;
     }
   }
+  // Individual shoots curl around the lower lip, not through the
+  // usable headroom. Height follows the actual ellipse in tunnel.py.
+  for (let j = 0; j < 29; j++) {
+    const a = 1.04 * Math.sin(j * 2.39);
+    const span = 0.284 + 0.62 * (0.5 + 0.5 * Math.cos(j * 3.12 + 1.76));
+    let x = 4.19 * Math.sin(a),
+      y = 1.24 + 3.68 * Math.cos(a);
+    for (let i = 1; i <= 6; i++) {
+      const u = x + 0.084 * Math.sin(j * 0.74 + 1.3 * i) + 0.045 * Math.sin(j * 5.29);
+      const v = y - span / 6;
+      const z = 1.154 + 0.076 * Math.cos(j * 2.81) + 0.018 * i;
+      c.add(
+        post,
+        (x + u) / 2,
+        (y + v) / 2,
+        z,
+        0.01,
+        Math.hypot(u - x, v - y) + 0.018,
+        0.01,
+        "#553926",
+        0,
+        Math.atan2(x - u, v - y),
+      );
+      if ((j + i) % 4 !== 2) {
+        const r = 0.042 + 0.013 * Math.sin(i * 8.2 + j);
+        c.add(
+          ivyLeaf,
+          u + 0.024 * Math.sin(i * 6),
+          v,
+          z + 0.011,
+          r,
+          r * 1.45,
+          r,
+          colors[(j + i) % 5]!,
+          Math.sin(i + j) * 0.54,
+          Math.cos(i * 2.1) * 0.92,
+        );
+      }
+      x = u;
+      y = v;
+    }
+  }
   // Keep foliage clear of the four gold letters and the usable opening.
   for (let j = -34; j <= 34; j++) {
     const a = j * 0.034,
       x = 4.43 * Math.sin(a),
       y = 1.24 + 3.645 * Math.cos(a);
-    const r = 0.28 + 0.33 * c.rnd();
+    const r = 0.1 + 0.19 * c.rnd();
     c.add(canopy, x, y, 1.211, r * 1.54, r, 1, colors[Math.abs(j) % 5]!, 0, -a, 0.183);
     const n = c.high ? 7 : 3;
     for (let k = 0; k < n; k++) {
-      const s = 0.061 + 0.053 * c.rnd();
+      const s = 0.038 + 0.038 * c.rnd();
       c.add(
         ivyLeaf,
         x + (c.rnd() - 0.5) * 0.31,
@@ -115,19 +161,7 @@ function ivy(c: Campus) {
 }
 
 function crossing(c: Campus) {
-  // Amber studs on the six rumble strips at the mouth.
-  for (let i = 0; i < 6; i++)
-    for (let j = -13; j <= 13; j++) {
-      c.box(
-        0.279 * j,
-        0.048,
-        1.39 + i * 0.54,
-        0.152,
-        0.032,
-        0.211,
-        (i + j) % 2 ? "#edb345" : "#e49328",
-      );
-    }
+  diningPortal(c);
   // Blue pedestrian lane board on the lamp standard beside the portal.
   const x = 4.93,
     z = 2.998;
@@ -180,6 +214,8 @@ export function tunnelGarden(c: Campus) {
   c.place(-198.4, tunnelZ(-198.4), tunnelYaw - Math.PI / 2);
   ivy(c);
   crossing(c);
+  c.place(805.4, tunnelZ(805.4), tunnelYaw + Math.PI / 2);
+  haiyunPortal(c);
   // West face of the existing building above the portal, between floors.
   c.place(-189.15, -121.95, 0.195 - Math.PI / 2);
   c.sign("后 勤 服 务 综 合 楼", 2.37, 10.153, 7.512, 6.81, 0.934, "transparent", "#ac8347");

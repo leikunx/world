@@ -205,7 +205,8 @@ export function moduleGroup(id: string) {
     return "interiors";
   // Collision and portal geometry travel with the district. The lining
   // shader and the mural gallery stay behind separate proximity imports.
-  if (file === "passages.ts" || file === "lingyun-bore.ts") return "tunnels";
+  if (file === "passages.ts" || file === "lingyun-bore.ts" || file === "furong-portal.ts")
+    return "tunnels";
   // Only the assembled district builds entrances and dining interiors.
   // Haiyun's relocated dining halls share the support index with the other
   // dining rooms. Keep these together and leave room in the east chunk.
