@@ -1,3 +1,4 @@
+import { pavilion, summitHeight } from "./hills";
 import { siteOf, type Site } from "./landmark-sites";
 import * as T from "three";
 import { monument } from "./monument";
@@ -209,7 +210,12 @@ function campusSigns() {
   library.position.set(0, 7.56, 3.986);
   const book = medallion();
   const labels = new Map<Site, T.Mesh[]>();
-  signs.add(bronze, library, book);
+  // The photograph is read right to left by a player ascending the steps.
+  const inscription = lettering("善 至 於 止", 2.73, "#e0ad59");
+  const front = local(pavilion, 0, 3.601);
+  inscription.rotation.y = pavilion.yaw;
+  inscription.position.set(front.x, summitHeight + 3.617, front.z);
+  signs.add(bronze, library, book, inscription);
   const numeral = texture(192, 192, (c) => {
     c.fillStyle = "#faf9ee";
     c.fillRect(0, 0, 192, 192);
@@ -231,6 +237,7 @@ function campusSigns() {
   for (const w of wings) {
     if (
       w.id === "music" ||
+      w.id === "golf" ||
       named.has(w.name) ||
       ["library", "court", "rear", "utility", "kiosk", "teaching", "research"].includes(w.kind)
     )

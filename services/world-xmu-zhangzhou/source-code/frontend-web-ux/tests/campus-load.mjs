@@ -19,9 +19,9 @@ async function firstZoom(phone) {
     await page.goto(new URL("/sky-view?mode=sandbox", base).href, { waitUntil: "commit" });
     await page.waitForFunction(
       () =>
-        document.querySelector("#scene").dataset.model === "sandbox" &&
+        document.querySelector("#scene")?.dataset.model === "sandbox" &&
         document.querySelector("#color").getAttribute("aria-pressed") === "true" &&
-        document.body.dataset.ready === "true",
+        document.body?.dataset.ready === "true",
     );
     const point = await page.evaluate(() => {
       const plus = document.querySelector('[data-action="zoomIn"]');

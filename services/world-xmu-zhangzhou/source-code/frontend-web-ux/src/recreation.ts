@@ -1,209 +1,157 @@
+import { stands } from "./sports-sites";
+import { blocks } from "./sport-model";
+import terraces from "../../../data/survey/stands.json";
 import * as T from "three";
 import { Pieces, Finish as F, type Kit, white, trim } from "./kit";
-import { pitches, courts, pools, floodlights } from "./sports-sites";
+import { local, type Pose } from "./survey";
+import {
+  pitches,
+  courts,
+  pools,
+  floodlights,
+  strips,
+  lampsByCourts,
+  diamond,
+  archery,
+} from "./sports-sites";
+import { paintSurface, type Stamp, type Linework } from "./court-lines";
 
 const sides = [-1, 1] as const;
 const steel = 0x7c8c90,
   scarlet = 0xb3312a;
-type Stamp = {
-  x: number;
-  y: number;
-  z: number;
-  w: number;
-  h: number;
-  yaw?: number;
-  pitch?: number;
-};
-
-function paintSurface(
-  root: T.Group,
-  items: Stamp[],
-  kind: "tennis" | "basketball" | "rope" | "net",
-) {
-  const ground = kind === "tennis" || kind === "basketball";
-  const canvas = document.createElement("canvas");
-  const w = ground ? 1536 : 512,
-    h = ground ? 768 : 256;
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
-  const court = kind === "tennis";
-  ctx.strokeStyle = "#f5f0db";
-  if (ground) {
-    ctx.fillStyle = court ? "#387f73" : "#9d453d";
-    ctx.fillRect(0, 0, w, h);
-    ctx.translate(w / 2, h / 2);
-    ctx.scale(w / 32, h / 16);
-    ctx.lineWidth = 0.082;
-    const length = court ? 11.885 : 14,
-      side = court ? 5.485 : 7.5;
-    if (court) {
-      ctx.fillStyle = "#477c9a";
-      ctx.fillRect(-length, -side, 2 * length, 2 * side);
-      ctx.strokeRect(-length, -4.115, length * 2, 8.23);
-      ctx.strokeRect(-6.4, -4.115, 12.8, 8.23);
-      ctx.beginPath();
-      ctx.moveTo(-6.4, 0);
-      ctx.lineTo(6.4, 0);
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = "#466e63";
-      ctx.fillRect(-length, -side, 2 * length, 2 * side);
-      for (const s of sides) {
-        ctx.fillStyle = "#a04438";
-        ctx.fillRect(s * length, -2.45, -s * 5.8, 4.9);
-        ctx.strokeRect(s * length, -2.45, -s * 5.8, 4.9);
-        ctx.beginPath();
-        ctx.arc(s * (length - 5.8), 0, 1.8, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(-length, -side, length * 2, side * 2);
-        ctx.clip();
-        ctx.beginPath();
-        ctx.arc(s * (length - 1.575), 0, 6.75, 0, 2 * Math.PI);
-        ctx.stroke();
-        ctx.restore();
-      }
-      ctx.beginPath();
-      ctx.arc(0, 0, 1.8, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.strokeRect(-length, -side, length * 2, side * 2);
-    ctx.beginPath();
-    ctx.moveTo(0, -side);
-    ctx.lineTo(0, side);
-    ctx.stroke();
-  } else {
-    ctx.lineWidth = 2.6;
-    ctx.strokeStyle = kind === "rope" ? "#cad4c6" : "#f9fbec";
-    for (let x = 0; x <= w; x += kind === "rope" ? 5 : 10) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, h);
-      ctx.stroke();
-    }
-    for (let y = 0; y <= h; y += kind === "rope" ? 18 : 14) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
-      ctx.stroke();
-    }
-  }
-  const map = new T.CanvasTexture(canvas);
-  map.colorSpace = T.SRGBColorSpace;
-  map.anisotropy = 4;
-  const material = new T.MeshLambertMaterial({
-    map,
-    side: ground ? T.FrontSide : T.DoubleSide,
-    transparent: !ground,
-    depthWrite: ground,
-    alphaTest: ground ? 0 : 0.085,
-  });
-  const mesh = new T.InstancedMesh(new T.PlaneGeometry(), material, items.length);
-  const t = new T.Object3D();
-  items.forEach((s, i) => {
-    t.position.set(s.x, s.y, s.z);
-    t.scale.set(s.w, s.h, 1);
-    t.rotation.set(s.pitch ?? 0, s.yaw ?? 0, 0, "YXZ");
-    t.updateMatrix();
-    mesh.setMatrixAt(i, t.matrix);
-  });
-  mesh.name = kind;
-  mesh.receiveShadow = true;
-  root.add(mesh);
-}
-
 export function recreation(kit: Kit, material: T.Material) {
-  const b = new Pieces();
-  const root = new T.Group();
-  const net: Stamp[] = [],
-    tennis: Stamp[] = [],
-    basketball: Stamp[] = [],
-    rope: Stamp[] = [];
-  for (const p of pitches)
-    for (const side of sides) {
-      const x = p.x + p.half * side;
+  const b = new Pieces(),
+    root = new T.Group();
+  const stamps = new Map<Linework, Stamp[]>();
+  function sheet(
+    kind: Linework,
+    p: Pose,
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    yaw = 0,
+    pitch = 0,
+  ) {
+    let list = stamps.get(kind);
+    if (!list) stamps.set(kind, (list = []));
+    list.push({ ...local(p, x, z), y, w, h, yaw: p.yaw + yaw, pitch });
+  }
+  function goals(p: Pose, half: number, r: number, high: number, d: number) {
+    b.frame(p);
+    for (const s of sides) {
+      const x = s * half;
       for (const k of sides) {
-        b.post(x, 1.23, p.z + k * 3.66, 0.127, 2.46, white);
-        b.post(x + 2 * side, 1.18, p.z + k * 3.66, 0.066, 2.36, steel);
-        b.box(x + side, 0.046, p.z + k * 3.66, 2.14, 0.091, 0.084, white, F.Steel);
+        b.post(x, high / 2, r * k, 0.12, high, white);
+        b.post(x + s * d, high * 0.46, r * k, 0.066, high * 0.92, steel);
+        b.box(x + s * d * 0.5, 0.046, k * r, d + 0.1, 0.091, 0.084, white, F.Steel);
         b.box(
-          x + side,
-          2.384,
-          p.z + k * 3.66,
-          2.04,
+          x + s * d * 0.5,
+          high * 0.955,
+          k * r,
+          d + 0.05,
           0.064,
           0.054,
           white,
           F.Steel,
           0,
           0,
-          -side * 0.06,
+          (-s * 0.09 * high) / d,
         );
-        net.push({ x: x + side, y: 1.19, z: p.z + k * 3.66, w: 2, h: 2.38 });
+        sheet("net", p, x + s * d * 0.5, 0.47 * high, r * k, d, 0.94 * high);
       }
-      b.put("post", x, 2.44, p.z, 0.122, 7.46, 0.122, white, F.Steel, 0, Math.PI / 2);
-      net.push({ x: x + side * 2, y: 1.17, z: p.z, w: 7.34, h: 2.34, yaw: Math.PI / 2 });
-      net.push({ x: x + side, y: 2.371, z: p.z, w: 2, h: 7.34, pitch: -Math.PI / 2 });
+      b.put("post", x, high, 0, 0.122, r * 2 + 0.12, 0.122, white, F.Steel, 0, Math.PI / 2);
+      sheet("net", p, x + s * d, 0.46 * high, 0, r * 2, 0.92 * high, Math.PI / 2);
+      sheet("net", p, x + s * d * 0.5, 0.955 * high, 0, d, r * 2, 0, -Math.PI / 2);
+    }
+  }
+  for (const p of pitches) {
+    goals(p, p.half, 3.66, 2.44, 2);
+    for (const s of sides)
       for (const k of sides) {
-        const z = p.z + k * p.width * 0.5;
+        const x = p.half * s,
+          z = p.width * 0.5 * k;
         b.post(x, 0.8, z, 0.054, 1.6, white);
         b.box(x + 0.205, 1.39, z, 0.42, 0.32, 0.037, k > 0 ? 0xd63b1d : 0xf5bc28, F.Paint, 0.35);
       }
-    }
-  for (const { x, z, side } of floodlights) {
-    b.put("plinth", x, 0.39, z, 0.63, 0.78, 0.63, trim, F.Stone);
-    b.put("cone", x, 8.33, z, 0.39, 16, 0.39, steel, F.Steel);
-    for (const dz of [-1, 1]) b.box(x, 16.48 + dz * 0.46, z, 3.42, 0.08, 0.13, steel, F.Steel);
-    for (let i = -2; i <= 2; i++)
-      for (const row of [-1, 1]) {
-        b.box(
-          x + i * 0.68,
-          16.48 + row * 0.44,
-          z,
-          0.64,
-          0.79,
-          0.38,
-          0x334443,
-          F.Steel,
-          side > 0 ? Math.PI : 0,
-          0.4,
-        );
-        b.box(
-          x + i * 0.68,
-          16.4 + row * 0.44,
-          z - side * 0.19,
-          0.57,
-          0.66,
-          0.035,
-          0xd2decd,
-          F.Lamp,
-          side > 0 ? Math.PI : 0,
-          0.4,
-        );
+  }
+  for (const p of floodlights) {
+    const side = p.side;
+    b.frame(p);
+    b.put("plinth", 0, 0.39, 0, 0.63, 0.78, 0.63, trim, F.Stone);
+    b.put("cone", 0, 8.33, 0, 0.39, 16, 0.39, steel, F.Steel);
+    for (const s of sides) {
+      const y = 16.48 + s * 0.44;
+      b.box(0, y, 0, 3.42, 0.08, 0.13, steel, F.Steel);
+      for (let i = -2; i <= 2; i++) {
+        const turn = side > 0 ? Math.PI : 0;
+        b.box(i * 0.68, y, 0, 0.64, 0.79, 0.38, 0x334443, F.Steel, turn, 0.4);
+        b.box(i * 0.68, y - 0.08, -side * 0.19, 0.57, 0.66, 0.035, 0xd2decd, F.Lamp, turn, 0.4);
       }
+    }
   }
   for (const c of courts) {
-    const { x, z } = c;
-    if (c.tennis) {
-      tennis.push({ x, y: 0.019, z, w: 32, h: 16, pitch: -Math.PI / 2 });
-      rope.push({ x, y: 0.51, z, w: 12.7, h: 0.97, yaw: Math.PI / 2 });
-      for (const k of sides) b.post(x, 0.58, z + k * 6.35, 0.13, 1.16, 0x184c44);
-      b.box(x, 0.99, z, 0.069, 0.065, 12.68, white);
-    } else {
-      basketball.push({ x, y: 0.02, z, w: 32, h: 16, pitch: -Math.PI / 2, yaw: Math.PI / 2 });
-      for (const side of sides) {
-        const edge = z + side * 14.64;
-        b.box(x, 1.57, edge, 0.28, 3.14, 0.31, 0x217365, F.Steel);
-        b.box(x, 3.12, edge - side * 0.95, 0.21, 0.26, 2.12, steel, F.Steel);
-        b.box(x, 3.444, edge - side * 1.9, 1.83, 1.09, 0.12, 0xd9e3d6, F.Steel);
-        b.box(x, 3.12, edge - side * 1.98, 0.73, 0.37, 0.036, scarlet);
-        b.box(x, 3.13, edge - side * 2.02, 0.64, 0.27, 0.02, white);
-        b.put("ring", x, 3.051, edge - side * 2.23, 0.49, 0.059, 0.49, 0xdc4824, F.Steel);
-      }
+    b.frame(c);
+    sheet(
+      c.kind === "basket" && c.x < 0 ? "south" : c.kind,
+      c,
+      0,
+      0.018,
+      0,
+      c.length,
+      c.width,
+      0,
+      -Math.PI / 2,
+    );
+    if (c.kind === "futsal") goals(c, 12.5, 1.5, 2, 1);
+    if (c.kind === "tennis" || c.kind === "volley") {
+      const v = c.kind === "volley",
+        r = v ? 5.35 : 6.35,
+        top = v ? 2.38 : 0.99;
+      sheet("rope", c, 0, top - 0.48, 0, 2 * r, 0.96, Math.PI / 2);
+      for (const s of sides) b.post(0, (top + 0.17) / 2, s * r, 0.13, top + 0.17, 0x184c44);
+      b.box(0, top, 0, 0.069, 0.068, 2 * r, white);
+      if (v) b.box(0, top - 0.945, 0, 0.044, 0.05, 2 * r, white);
     }
+    if (c.kind === "basket")
+      for (const s of sides) {
+        b.box(s * 14.64, 1.57, 0, 0.31, 3.14, 0.28, 0x217365, F.Steel);
+        b.box(s * 13.69, 3.12, 0, 2.12, 0.26, 0.21, steel, F.Steel);
+        b.box(s * 12.74, 3.444, 0, 0.12, 1.09, 1.83, 0xd9e3d6, F.Steel);
+        b.box(s * 12.66, 3.12, 0, 0.036, 0.37, 0.73, scarlet);
+        b.box(s * 12.62, 3.13, 0, 0.02, 0.27, 0.64, white);
+        b.put("ring", s * 12.41, 3.051, 0, 0.49, 0.059, 0.49, 0xdc4824, F.Steel);
+      }
   }
+  for (const s of strips) {
+    b.frame(s);
+    const n = Math.ceil(s.length / (s.rail ? 1.8 : 3.8)),
+      w = s.length / n;
+    for (let i = 0; i <= n; i++)
+      b.post(w * (i - n / 2), s.height / 2, 0, 0.099, s.height, 0x2c554c);
+    for (const y of [s.height, s.rail ? 0.5 : 0.09])
+      b.box(0, y, 0, s.length, 0.079, 0.082, 0x356052, F.Steel);
+    if (!s.rail)
+      for (let i = 0; i < n; i++)
+        sheet("mesh", s, w * (i + 0.5 - n / 2), s.height / 2, 0, w, s.height - 0.07);
+  }
+  b.frame();
+  for (const { x, z } of lampsByCourts) {
+    b.post(x, 4.13, z, 0.19, 8.26, steel);
+    b.box(x, 8.26, z, 1.42, 0.62, 0.24, 0x203e43, F.Steel);
+    b.box(x, 8.22, z, 1.33, 0.5, 0.27, 0xffe9c1, F.Lamp);
+  }
+  const { x: home, z: line, base } = diamond;
+  for (const i of [0, 1])
+    for (const j of [0, 1]) {
+      const side = i + j === 0 ? 0.51 : 0.41;
+      b.box(home - i * base, 0.044, line - j * base, side, 0.089, side, white, F.Paint);
+    }
+  b.box(home - 13, 0.041, line - 13, 0.61, 0.082, 0.15, white, F.Paint, Math.PI / 4);
+  // The plan only resolves the separate safety enclosure. No target count
+  // or open access to the range is inferred from the diagram.
+  b.box(archery.x, 1.72, archery.z - archery.d / 2, archery.w, 3.44, 0.08, 0x356558, F.Paint);
   for (const { x, z } of pools) {
     for (const side of sides) {
       b.box(x, 0.062, z + side * 10, 49.4, 0.16, 0.76, white, F.Stone);
@@ -232,15 +180,29 @@ export function recreation(kit: Kit, material: T.Material) {
         );
       }
   }
+  for (const [index, p] of stands.entries()) {
+    blocks(b, p, index === 0 ? terraces.north : terraces.south);
+    b.frame(p);
+    const back = p.rows * 0.82 - 0.34;
+    const high = p.rows * 0.34;
+    for (const y of [0.47, 1.01]) {
+      b.box(0, high + y, -back, p.length, 0.055, 0.058, steel, F.Steel);
+      for (const side of sides)
+        b.box((side * p.length) / 2, high + y, -back / 2, 0.052, 0.058, back, steel, F.Steel);
+    }
+    for (let x = -p.length / 2; x <= p.length / 2; x += 2.5)
+      b.post(x, high + 0.5, -back, 0.084, 1.06, steel);
+    for (const side of sides)
+      for (let j = 0; j < p.rows; j++) {
+        const base = (j + 1) * 0.34;
+        const h = high + 1.04 - base;
+        b.post((side * p.length) / 2, base + h * 0.5, -0.82 * j, 0.079, h, steel);
+      }
+  }
+  b.frame();
   const built = b.build(kit, material);
   root.add(built.root);
-  for (const [items, kind] of [
-    [net, "net"],
-    [rope, "rope"],
-    [tennis, "tennis"],
-    [basketball, "basketball"],
-  ] as const)
-    paintSurface(root, items, kind);
+  for (const [kind, items] of stamps) paintSurface(root, items, kind);
   root.name = "运动场与球场";
   return root;
 }

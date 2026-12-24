@@ -52,7 +52,9 @@ export function engineChunks(): GetManualChunk {
             sum + Buffer.byteLength(estimate.transformSync(getModuleInfo(key)?.code ?? "")) + 65,
           0,
         );
-        if (weight > 0 && weight + cost > 81500) {
+        // This estimate precedes Rollup's export pruning and minification.
+        // The strict emitted-byte check runs for every client file in parts.ts.
+        if (weight > 0 && weight + cost > 100_000) {
           weight = 0;
           n++;
         }
@@ -60,8 +62,23 @@ export function engineChunks(): GetManualChunk {
         weight += cost;
       }
     }
-    if (id.endsWith("/GLTFLoader.js") || id.endsWith("/BufferGeometryUtils.js"))
+    // All routes read the same geometry kit. Its tiny block list and
+    // the loader's skeleton helper would otherwise each take a request.
+    if (
+      id.endsWith("/GLTFLoader.js") ||
+      id.endsWith("/BufferGeometryUtils.js") ||
+      id.endsWith("/SkeletonUtils.js") ||
+      (id.startsWith("\0zz-parts:") && id.endsWith("/architecture.glb?url&chunks"))
+    )
       return "geometry-reader";
+    // The model transforms are data-only leaves. Keeping all their consumers
+    // in the same chunk as the values they read at module initialization
+    // prevents campus -> tennis -> campus and navigation -> moon -> navigation.
+    // The stands remain lazy with the sports scene.
+    if (/\/data\/survey\/(range|summit|tennis-hall|cui-gazebo|north-entrance)\.json$/.test(id))
+      return "exterior";
+    if (/frontend-web-ux\/src\/(hills|sport-model|tennis)\.ts$/.test(id)) return "campus";
+    if (/frontend-web-ux\/src\/(moon|yulan|cui|north-quarter)\.ts$/.test(id)) return "navigation";
     if (
       id.match(
         /frontend-web-ux\/src\/(library|architecture|beds|colleges|music|landmarks|gym|reading-room|north-hall|threshold|residences|kit|survey|districts|resources|runs|finishes)\.ts$/,

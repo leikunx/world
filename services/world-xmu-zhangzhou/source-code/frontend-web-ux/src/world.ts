@@ -66,39 +66,39 @@ export async function createWorld(
         throw error;
       }));
   }
-  // Load the requested walking route in parallel with the shared kit.
-  // Neither campus entrance needs the walking modules or their textures.
-  function walkAssets() {
-    return Promise.all([
-      import("./walk"),
-      small ? undefined : import("./contact"),
-      resources.read(relief),
-      light.prepare(false),
-    ]);
-  }
   const shared = loading.then(([kit, land]) => {
     const structure = solids(light.uniforms);
     const buildings = architecture().build(kit, structure);
     scene.add(buildings.root);
     return { kit, land, structure, buildings, trees: plantings(land, seed) };
   });
-  const [{ kit, land, structure, buildings, trees }, initial] = await Promise.all([
-    shared,
-    startWalking ? walkAssets() : undefined,
-  ]);
   let walk: ReturnType<(typeof import("./walk"))["buildWalk"]> | undefined;
   let windows: ReturnType<(typeof import("./contact"))["reflectionPass"]> | undefined;
   let contact: ReturnType<(typeof import("./contact"))["contactPass"]> | undefined;
   let starting: Promise<void> | undefined;
   function prepareWalk() {
-    return (starting ??= (initial ? Promise.resolve(initial) : walkAssets())
-      .then(([{ buildWalk }, effects, terrain]) => {
-        if (effects) {
-          contact = effects.contactPass(renderer);
-          if (renderer.extensions.has("EXT_color_buffer_float"))
-            windows = effects.reflectionPass(renderer, light.uniforms);
-        }
-        walk = buildWalk(scene, land, trees, light.uniforms, small, kit, structure, terrain);
+    if (starting) return starting;
+    // On a cold walk we can build geometry while the last preview images
+    // are decoding. Wait for both before drawing the first frame. When the
+    // map is open, keep it untouched if a foreground texture fails to load.
+    const heights = resources.read(relief);
+    const textures = light.prepare(false);
+    const geometry = Promise.all([
+      import("./walk"),
+      small ? undefined : import("./contact"),
+      heights,
+      shared,
+      startWalking ? undefined : textures,
+    ]).then(([{ buildWalk }, effects, terrain, { land, trees, kit, structure }]) => {
+      if (effects) {
+        contact = effects.contactPass(renderer);
+        if (renderer.extensions.has("EXT_color_buffer_float"))
+          windows = effects.reflectionPass(renderer, light.uniforms);
+      }
+      walk = buildWalk(scene, land, trees, light.uniforms, small, kit, structure, terrain);
+    });
+    return (starting = Promise.all([geometry, textures])
+      .then(() => {
         light.refresh();
         invalidate();
       })
@@ -107,6 +107,10 @@ export async function createWorld(
         throw error;
       }));
   }
+  const [{ kit, land, structure, buildings, trees }] = await Promise.all([
+    shared,
+    startWalking ? prepareWalk() : undefined,
+  ]);
   let refining = false;
   function nearby() {
     if (canPrefetch() && walk && !refining) {

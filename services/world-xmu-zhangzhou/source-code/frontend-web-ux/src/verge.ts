@@ -1,3 +1,4 @@
+import { keepOpen } from "./hills";
 import * as T from "three";
 import type { Light } from "./daylight";
 import { Land, Surface } from "./land";
@@ -70,6 +71,7 @@ export function grassPatch(
       const type = land.at(u, v);
       if (type !== Surface.Grass && type !== Surface.Forest) continue;
       if ((Math.abs(u) < 37 && v > 0 && v < 157) || land.water(u, v)) continue;
+      if (v < -540 && keepOpen(u, v)) continue; // Mown fairway.
       const h = land.ground(u, v);
       const slope = Math.abs(land.ground(u + 0.22, v) - h) + Math.abs(land.ground(u, v + 0.22) - h);
       if (slope > 0.065) continue;

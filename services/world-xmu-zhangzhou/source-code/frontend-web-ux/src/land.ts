@@ -1,3 +1,6 @@
+import { cuiDeck } from "./cui";
+import { hillTrail, shoulder, rangeFloor, fairway } from "./hills";
+import { standLevel } from "./sports-sites";
 import { crossingLevel } from "./crossings";
 import { readRuns } from "./runs";
 import {
@@ -114,6 +117,15 @@ export class Land {
           kind !== Surface.Path
         )
           continue;
+        // The two upper branches are paths laid directly on the mountain.
+        if (
+          kind === Surface.Path &&
+          xMin + i * resolution >= -580 &&
+          xMin + i * resolution <= -296 &&
+          zMin + j * resolution >= -159 &&
+          zMin + j * resolution <= -31
+        )
+          continue;
         const p = (j >> 3) * stride + (i >> 3);
         values[p] = values[p + 1] = values[p + stride] = values[p + stride + 1] = 0;
       }
@@ -159,6 +171,9 @@ export class Land {
       for (let i = 0; i <= across; i++) {
         const x = xMin + i * unit,
           z = zMin + j * unit;
+        const k = j * stride + i;
+        if (x < 75 && z < -540) values[k] = fairway(x, z, values[k]!);
+        if (x < -240 && z > -175 && z < -26) values[k] = shoulder(x, z, values[k]!);
         if (Math.abs(x - theatre.x) > 115 || Math.abs(z - theatre.z) > 115) continue;
         const p = toLocal(theatre, { x, z });
         const r = Math.hypot(p.x, p.z);
@@ -172,7 +187,7 @@ export class Land {
       }
   }
   ground(x: number, z: number) {
-    const deck = crossingLevel(x, z);
+    const deck = crossingLevel(x, z) ?? cuiDeck(x, z);
     if (deck !== undefined) return deck;
     const u = (x - xMin) / unit,
       v = (z - zMin) / unit;
@@ -197,7 +212,9 @@ export class Land {
   water(x: number, z: number) {
     const code = this.at(x, z);
     return (
-      (code === Surface.Water && crossingLevel(x, z) === undefined) ||
+      (code === Surface.Water &&
+        crossingLevel(x, z) === undefined &&
+        cuiDeck(x, z) === undefined) ||
       code === Surface.Swimming ||
       (inside(x, z, pool, 0.56) && !inside(x, z, poolDeck))
     );
@@ -208,7 +225,8 @@ export class Land {
   elevation(x: number, z: number) {
     if (inside(x, z, poolDeck)) return 0.64;
     if (Math.abs(x) > 7.22 && Math.abs(x) < 26 && z > 143.77 && z < 156.21) return 0.168;
-    return plaza(x, z) || this.ground(x, z);
+    const terrace = hillTrail(x, z) ?? rangeFloor(x, z);
+    return terrace ?? (plaza(x, z) || standLevel(x, z) || this.ground(x, z));
   }
 }
 

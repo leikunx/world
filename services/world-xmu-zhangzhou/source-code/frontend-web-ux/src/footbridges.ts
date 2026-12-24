@@ -1,3 +1,4 @@
+import { moonFrame } from "./moon";
 import { crossings, deckHeight } from "./crossings";
 import { Finish as F, type Pieces } from "./kit";
 
@@ -7,10 +8,11 @@ export function footbridges(b: Pieces) {
   for (const p of crossings) {
     const { length, width, bays, timber } = p;
     const span = length / bays;
-    const material = timber ? F.Timber : F.Stone;
-    const rail = timber ? 0x643924 : 0xb1a694;
-    const cap = timber ? 0x8e5133 : 0xd0c4ae;
-    const beam = timber ? 0x4d3325 : 0x756d62;
+    const metal = p.shape === "cable";
+    const material = metal ? F.Steel : timber ? F.Timber : F.Stone;
+    const rail = metal ? 0x7c939e : timber ? 0x643924 : 0xb1a694;
+    const cap = metal ? 0x344750 : timber ? 0x8e5133 : 0xd0c4ae;
+    const beam = metal ? 0x546574 : timber ? 0x4d3325 : 0x756d62;
     const slab = timber ? 0.09 : 0.21;
     b.frame(p);
     for (let i = 0; i <= bays; i++) {
@@ -59,7 +61,11 @@ export function footbridges(b: Pieces) {
           a,
         );
       }
-      bar(0, -slab / 2, slab, width, timber ? 0x946548 : 0xb3a89c);
+      bar(0, -slab / 2, slab, width, timber ? 0x946548 : 0xb3a89c, timber ? F.Timber : F.Stone);
+      if (p.shape === "road") {
+        bar(0, 0.003, 0.009, 7.4, 0x60626a, F.Stone);
+        for (const side of [-1, 1]) bar(side * 3.86, 0.035, 0.074, 0.31, 0xaaa6a0, F.Stone);
+      }
       for (const side of [-1, 1]) {
         const z = side * (width / 2 - 0.16);
         bar(z * 0.8, -slab - 0.095, 0.216, 0.19, beam);
@@ -67,7 +73,10 @@ export function footbridges(b: Pieces) {
         bar(z, 1.024, 0.108, 0.133, cap);
         b.tier(1);
         bar(z, 0.212, 0.076, 0.09, rail);
-        if (timber) bar(z, 0.61, 0.062, 0.078, rail);
+        if (metal) {
+          for (let j = 1; j <= 3; j++) bar(z, 0.211 + j * 0.2, 0.032, 0.04, rail);
+          b.box(cx, cy + 0.61, z, 0.053, 0.86, 0.043, rail, F.Steel);
+        } else if (timber) bar(z, 0.61, 0.062, 0.078, rail);
         else
           for (let k = 1; k < 8; k++) {
             const f = k / 8;
@@ -106,5 +115,6 @@ export function footbridges(b: Pieces) {
       }
     }
   }
+  moonFrame(b);
   b.frame();
 }

@@ -1,3 +1,8 @@
+import { bicycleParking } from "./cycle-parking";
+import { yulanEdge } from "./yulan";
+import { nanqiang } from "./nanqiang";
+import { waterside } from "./waterside";
+import { summitTrail } from "./summit";
 import { footbridges } from "./footbridges";
 import { Pieces, Finish as F, stone, trim } from "./kit";
 import { islands, lamps, seats } from "./site-plan";
@@ -6,6 +11,27 @@ const iron = 0x423d37;
 export function promenades() {
   const b = new Pieces();
   footbridges(b);
+  summitTrail(b);
+  waterside(b);
+  nanqiang(b);
+  bicycleParking(b);
+  b.frame();
+  for (const [i, p] of yulanEdge.entries()) {
+    const q = yulanEdge[(i + 1) % yulanEdge.length]!;
+    const dx = q.x - p.x,
+      dz = q.z - p.z;
+    b.box(
+      (p.x + q.x) * 0.5,
+      0.041,
+      (p.z + q.z) * 0.5,
+      Math.hypot(dx, dz) + 0.032,
+      0.082,
+      0.28,
+      0xbfb6a9,
+      F.Stone,
+      Math.atan2(-dz, dx),
+    );
+  }
   for (const p of islands) {
     b.frame(p, 1);
     b.box(0, p.h / 2, 0, p.w, p.h, p.d, 0xbca994, F.Stone);

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import buildings from "../../../data/survey/landmarks.json";
-import photos from "../../../data/survey/photographs.json";
+import photos from "../../../not-code/resources/校园风光/照片索引.json";
 import { wings } from "../src/survey";
 
 test("each landmark ties back to distinct mapped wings and real campus photo references", () => {

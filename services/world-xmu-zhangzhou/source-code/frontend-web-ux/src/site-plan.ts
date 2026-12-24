@@ -1,4 +1,5 @@
-import { local, wings, type Pose } from "./survey";
+import { courtSeats } from "./north-quarter";
+import { noise, local, wings, type Pose } from "./survey";
 
 // Estimated landscape islands on the flat campus courts. Keep the
 // retaining edges, roots, seats and navigable gaps in the same frame.
@@ -11,7 +12,7 @@ type Garden = Pose & {
   size: number;
 };
 export const islands: Garden[] = [];
-export const seats: Pose[] = [];
+export const seats: Pose[] = [...courtSeats];
 export const lamps: Pose[] = [];
 function strip(
   p: Pose,
@@ -39,7 +40,9 @@ const across = Math.PI / 2;
 for (const s of [-1, 1]) {
   // Short palm rows and light-green hedges wrap the open colonnade in photo 22.
   for (const k of [-1, 1]) {
-    strip(gym, k * 23.7, s * 31.28, 32.42, 2.88, "palm", 5, 3.72);
+    // Centre the hedge inside the line of columns, leaving the perimeter
+    // walk between the garden edge and the sports road.
+    strip(gym, k * 23.86, s * 27.99, 27.27, 1.44, "palm", 4, 3.72);
     light(gym, k * 6.03, s * 31.83);
   }
   strip(gym, s * 46.24, s * 20.05, 10.34, 3.42, "laurel", 2, 5.24, across);
@@ -65,11 +68,10 @@ for (const s of [-1, 1]) {
   bench(union, 10.63 * s, -22.63, -s * across);
   light(union, 12.99 * s, -16.63);
 }
-strip(science, 9.4, -39.52, 13.52, 2.62, "topiary", 3, 2.19, 0.24);
-strip(science, -12.02, -37.63, 13.47, 2.17, "palm", 3, 5.61, -0.09);
-bench(science, -6.59, -34.61, -0.09);
-light(science, -4.61, -36.54);
-light(science, 16.47, -40.79);
+// Benches face the lawn from the tree-lined outer arcade.
+bench(science, -8, -42, 0.42);
+light(science, -12, -42);
+light(science, 22, -21);
 strip(quarters, -7.38, -16.28, 9.28, 2.51, "laurel", 2, 4.92, 0.66);
 strip(quarters, 11.41, -16.41, 8.52, 2.43, "topiary", 3, 2.09, -0.81);
 bench(quarters, -6.71, -14.36, 0.66);
@@ -81,7 +83,30 @@ light(faculty, 10.92, -6.13);
 
 // Keep both cross passages and the ends clear of the shaded garden beds.
 for (const side of [-1, 1]) {
-  const cloister = { x: side * 51, z: -8.48, yaw: 0 };
-  strip(cloister, 0, -6.82, 11.78, 2.42, "laurel", 2, 5.47);
-  strip(cloister, 0, 7.62, 10.54, 2.56, "bay", 2, 5.83);
+  const cloister = { x: side * 52.7, z: -8.48, yaw: 0 };
+  strip(cloister, 0, -6.82, 8.52, 2.42, "laurel", 2, 5.47);
+  strip(cloister, 0, 7.62, 8.16, 2.56, "bay", 2, 5.83);
 }
+
+// 003 / 057 / 058. The lake-facing door, its central approach and
+// the lateral lanes remain free. The two banks of cycles alternate with
+// individual tree wells. All dimensions are estimated from J03-19 and M.
+const parked: { x: number; z: number; yaw: number; count: number }[] = [];
+for (const side of [-1, 1]) {
+  for (const x of [13.7, 22.85, 32.06])
+    parked.push({ x: side * x, z: -101.8, yaw: side * 0.183, count: 8 });
+  for (const x of [18.2, 27.43]) {
+    strip({ x: side * x, z: -102.64, yaw: 0 }, 0, 0, 1.78, 1.84, "bay", 1, 7.32, 0, 0.092);
+  }
+  for (const x of [24, 40])
+    strip({ x: side * x, z: -135.69, yaw: 0 }, 0, 0, 10.93, 4.77, "bay", 2, 8.73, 0, 0.13);
+}
+
+const variation = noise(1903);
+export const bicycles = parked.flatMap((row) =>
+  Array.from({ length: row.count }, (_, i) => ({
+    x: row.x + (i - (row.count - 1) / 2) * 0.87,
+    z: row.z + variation() * 0.23 - 0.115,
+    yaw: row.yaw + (variation() - 0.5) * 0.24,
+  })).filter(() => variation() > 0.085),
+);

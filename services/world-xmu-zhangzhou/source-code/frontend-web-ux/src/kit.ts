@@ -6,6 +6,11 @@ import { panelCount } from "./finishes";
 import { type Pose, local, wings } from "./survey";
 
 export type Part =
+  | "rock"
+  | "tyre"
+  | "inlay"
+  | "hexbase"
+  | "hexroof"
   | "block"
   | "slab"
   | "post"
@@ -62,6 +67,40 @@ export async function readKit(): Promise<Kit> {
     }
     kit.set(child.name as Part, g);
   });
+  // A six-sided pedestal and roof share the phase of the Z-up white
+  // model. District instances use full outer dimensions.
+  for (const name of ["hexbase", "hexroof"] as const) {
+    const g = new T.CylinderGeometry(name === "hexbase" ? 0.5 : 0.024, 0.5, 1, 6);
+    g.scale(2 / Math.sqrt(3), 1, 1);
+    kit.set(name, g);
+  }
+  // A cambered kerb would add a false step across Nanqiang square.
+  const inlay = new T.RingGeometry(0.491, 0.5, 96);
+  inlay.rotateX(-Math.PI / 2);
+  kit.set("inlay", inlay);
+  const tyre = new T.TorusGeometry(0.464, 0.036, 5, 20);
+  tyre.rotateY(Math.PI / 2);
+  kit.set("tyre", tyre);
+  const rock = new T.IcosahedronGeometry(0.5, 2);
+  const positions = rock.getAttribute("position");
+  for (let i = 0; i < positions.count; i++) {
+    const x = positions.getX(i),
+      y = positions.getY(i),
+      z = positions.getZ(i);
+    const irregular =
+      1 + 0.078 * Math.sin(11 * x + 8 * z + 6 * y) + 0.039 * Math.cos(23 * z - 10 * x);
+    positions.setXYZ(
+      i,
+      x * irregular + 0.16 * y,
+      Math.max(-0.414, Math.min(0.387, y * irregular)),
+      z * irregular,
+    );
+  }
+  rock.computeBoundingBox();
+  const size = rock.boundingBox!.getSize(new T.Vector3());
+  rock.center().scale(1 / size.x, 1 / size.y, 1 / size.z);
+  rock.computeVertexNormals();
+  kit.set("rock", rock);
   return kit;
 }
 export const stone = 0xdad9d1,

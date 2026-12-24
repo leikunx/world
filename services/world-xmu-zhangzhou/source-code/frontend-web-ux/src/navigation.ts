@@ -1,5 +1,9 @@
+import { northSolids } from "./north-quarter";
+import { cuiSolids } from "./cui";
+import { hillSolids } from "./hills";
+import { moonColliders } from "./moon";
 import { crossings, deckHeight } from "./crossings";
-import { islands, lamps, seats } from "./site-plan";
+import { islands, lamps, seats, bicycles } from "./site-plan";
 import { beds } from "./beds";
 import { sportsColliders } from "./sports-sites";
 import { inside, Land, Surface } from "./land";
@@ -94,6 +98,10 @@ export class Navigation {
         }
     };
     sportsColliders(add);
+    hillSolids(add);
+    moonColliders(add);
+    cuiSolids(add);
+    northSolids(add);
     for (const p of crossings) {
       const span = p.length / p.bays;
       for (let i = 0; i < p.bays; i++) {
@@ -105,6 +113,7 @@ export class Navigation {
         }
       }
     }
+    for (const r of bicycles) add(r.x, r.z, 0.59, 1.65, 1.2, 0, r.yaw);
     for (const p of islands) add(p.x, p.z, p.w + 0.055, p.d + 0.055, p.h + 0.61, 0, p.yaw);
     for (const p of seats) add(p.x, p.z, 1.9, 0.68, 0.91, 0, p.yaw);
     for (const p of lamps) add(p.x, p.z, 0.315, 0.315, 4.51);
@@ -112,6 +121,7 @@ export class Navigation {
     for (const wing of wings) {
       const tower = stairTower(wing);
       if (tower) add(tower.x, tower.z, tower.w + 1, tower.d + 1, tower.h + 1.6, 0, tower.yaw);
+      if (wing.id === "golf") continue;
       if (wing.id === "music") {
         add(wing.x, wing.z, wing.w + 1.1, 22.8, 15.53, 0, wing.yaw);
         continue;
@@ -136,8 +146,41 @@ export class Navigation {
         add(q.x, q.z, 11.1, 13.23, wing.h + 5.2, 0, wing.yaw);
       }
       if (wing.kind === "rear") add(wing.x, wing.z - 10.03, 65.2, 1.36, 18.2);
+      if (wing.id === "tennis-hall") {
+        const apron = local(wing, 0, wing.d / 2 + 1.1);
+        for (const sign of [-1, 1]) add(apron.x, apron.z + 7.4 * sign, 2.69, 7.65, 5.41, 5.11);
+        add(wing.x, wing.z, 44.35, 43.35, 16.88, 16.29, wing.yaw);
+      }
       if (wing.kind === "gym") {
-        add(wing.x, wing.z, wing.w + 10, wing.d + 7, 18.58, 0, wing.yaw);
+        // Match the masonry and the 13 free-standing posts on each side.
+        // The former roof-sized prism also blocked the open colonnade.
+        add(wing.x, wing.z, wing.w, wing.d + 0.52, 13.94, 0, wing.yaw);
+        const bay = (wing.w - 4.18) / 12;
+        for (const s of [-1, 1]) {
+          for (let i = -6; i <= 6; i++) {
+            const pier = local(wing, i * bay, s * (wing.d / 2 + 2.94));
+            add(pier.x, pier.z, 0.85, 0.85, 0.46, 0, wing.yaw);
+            add(
+              pier.x,
+              pier.z,
+              0.63,
+              0.63,
+              16.2 + 1.54 * Math.sin(i * bay * 0.076),
+              0.46,
+              wing.yaw,
+            );
+            const frame = local(wing, i * bay, s * (wing.d / 2 + 0.9));
+            add(frame.x, frame.z, 0.59, 0.61, 12.2, 0, wing.yaw);
+          }
+          for (const x of [-8.39, 7.85]) {
+            const pier = local(wing, s * (wing.w / 2 + 3.71), -s * x);
+            add(pier.x, pier.z, 0.88, 0.69, 5.84, 0, wing.yaw);
+          }
+          const landing = local(wing, s * (wing.w / 2 + 2.44), 0);
+          add(landing.x, landing.z, 5.1, 23, 7.46, 5.68, wing.yaw);
+          const stair = local(wing, s * (wing.w / 2 + 2.89), -s * 18.26);
+          add(stair.x, stair.z, 4.18, 13.32, 7.35, 0, wing.yaw);
+        }
         add(wing.x, wing.z, wing.w + 7.5, wing.d + 11.95, 18.58, 13.3, wing.yaw);
         continue;
       }

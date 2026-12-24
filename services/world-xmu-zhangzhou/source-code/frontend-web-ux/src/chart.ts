@@ -1,3 +1,4 @@
+import { stadiumFrame } from "./borders";
 import { readFinishes } from "./finishes";
 import finishesUrl from "./assets/finishes.bin?url&chunks";
 import { resources } from "./resources";
@@ -63,6 +64,7 @@ export async function chartGround(uniforms: Light, panels: number) {
     float stripe(float a,float width,float pixel){
       return (1.-smoothstep(max(.0,width-.5*pixel),width+.5*pixel,abs(a)))*min(1.,width*2./pixel);
     }
+    ${stadiumFrame}
     void main(){
       vec2 uv=(site+vec2(1536.,1152.))/vec2(3072.,1536.);
       vec4 land=texture2D(cover,uv);
@@ -91,9 +93,9 @@ export async function chartGround(uniforms: Light, panels: number) {
       }
       // Lanes in the same local frame as the walkable running tracks.
       bool north=p.x>0.;
-      vec2 field=p-(north?vec2(724.,-219.):vec2(-564.,79.));
-      float radius=length(vec2(max(0.,abs(field.x)-(north?42.:34.)),field.y));
-      float lane=radius-(north?33.:22.);
+      vec2 field=trackCoords(p,north);
+      float radius=trackRadius(field,north);
+      float lane=laneOffset(field,north,radius);
       float px=max(fwidth(radius),.01);
       if(lane>-.33 && lane<10.2 && land.r>land.g+.21){
         float line=abs(fract(lane/1.22+.5)-.5)*1.22;

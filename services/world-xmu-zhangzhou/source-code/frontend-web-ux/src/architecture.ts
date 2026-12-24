@@ -1,3 +1,6 @@
+import { rangeBlocks } from "./hills";
+import { blocks } from "./sport-model";
+import { tennisHall } from "./tennis";
 import { details, dais } from "./beds";
 import { college } from "./colleges";
 import { readingRoom, stairHall, libraryRear } from "./reading-room";
@@ -223,6 +226,8 @@ function roof(b: Pieces, p: Wing) {
   }
 }
 export function buildWing(b: Pieces, p: Wing) {
+  if (p.id === "golf") return blocks(b, p, rangeBlocks);
+  if (p.id === "tennis-hall") return tennisHall(b, p);
   if (special(b, p) || college(b, p)) return;
   if (p.kind === "rear") {
     readingRoom(b, p);

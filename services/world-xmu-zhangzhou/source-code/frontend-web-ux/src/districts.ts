@@ -233,5 +233,7 @@ export function districts(add: typeof wing) {
   run(sports, "gym", "风雨球馆", "gym", 51.6, 13.6, 5.87, 3, [[735, 138, 731, 310]]);
   run(sports, "swimming", "游泳馆", "pool", 12.8, 7.4, 2.2, 2, [[796, 139, 946, 133]]);
   add("music", "水上音乐广场", "arts", -217, -534, 38.6, 19.2, 2.1, 12.8, 1, 0.46);
-  add("golf", "高尔夫球练习场", "stadium", 33, -658, 84, 11.2, 6.95, 0.85, 2, -1.21);
+  add("golf", "高尔夫球练习场", "stadium", 35, -658, 84.5, 11.6, 5.65, 0.115, 1, -1.415);
+  // 082. Main doors face the forecourt towards Nanqiao Road.
+  add("tennis-hall", "网球馆", "stadium", 428, -227, 40, 39, 16.86, 1.49, 1, -Math.PI / 2);
 }
