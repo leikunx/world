@@ -10,7 +10,7 @@ from shapely.geometry import Polygon
 import shapely
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPTS = ROOT / ".agents/skills/city-sandbox-astra/scripts"
+SCRIPTS = ROOT / "../../.agents/skills/city-sandbox-astra/scripts"
 OUT = ROOT / "artifacts/rebuild/astra"
 SOURCE = ROOT / "data/osm"
 sys.path.insert(0,str(SCRIPTS))

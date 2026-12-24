@@ -2,7 +2,7 @@
   "input_sha256": {
     "models/hero.blend": "d4c526d8f80985c57965886c45b1bb4f6a802c3b85d7e527b94905408d97340b",
     "source-code/frontend-web-ux/public/assets/hero.glb": "af467dc49231233e628f7b0120e1b439ab6aa88ccafe2931f93545d95265bd27",
-    ".agents/skills/city-sandbox-astra/scripts/motion_audit.py": "8f185c3b0b4433284115d75f2b7baaeb3177a99d05865fa00a5661fd00f553da"
+    "../../.agents/skills/city-sandbox-astra/scripts/motion_audit.py": "8f185c3b0b4433284115d75f2b7baaeb3177a99d05865fa00a5661fd00f553da"
   },
   "active_on_load": "Idle",
   "runtime_clips": [

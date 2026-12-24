@@ -20,7 +20,7 @@ description: Create a playable world-* service in this repository or diagnose sl
 
 打通第一段可玩路线后，分别在漫游、`/sky-view` 白模和 `/sky-view?mode=sandbox` 彩色沙盘测量首帧、首次操作、停稳与恢复。人物可切换时，先验证第一视角不必请求人物模型，再检查第三视角的动作和视角恢复。加入精细楼群后还要在高清贴图到达时保持移动，核对最慢一帧与纹理上传的先后。
 
-思明是可运行的范例。新地点沿用方法，独立核实地名、比例、路线、车型和美术。首次安装见 [setup-project](../../../services/world-xmu/.agents/skills/setup-project/SKILL.md)，翔安另有[校区交接](../../../services/world-xmu/.agents/skills/handoff-world-xmu-xiangan/SKILL.md)。
+思明是可运行的范例。新地点沿用方法，独立核实地名、比例、路线、车型和美术。首次安装见 [setup-project](../setup-project/SKILL.md)，翔安另有[校区交接](../handoff-world-xmu-xiangan/SKILL.md)。
 
 逐个复现问题，记录每项改动的效果。保存一行交接记录 `提交与场景 | 设备和网络 | 动作 | 前后数据 | 证据路径 | 尚未验证项和下一步`。只重测改动和共享依赖影响的部分。发布前在工作站运行 `bun run build:dev`，Azure VM 上不检出源码、不安装依赖、不构建或压缩。发布按当前授权执行。
 
