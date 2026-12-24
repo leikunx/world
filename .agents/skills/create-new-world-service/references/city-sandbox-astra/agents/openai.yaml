@@ -1,0 +1,6 @@
+interface:
+  display_name: "City Sandbox Astra for Blender"
+  short_description: "Build editable cities and FPV films with GPT-6.3Astra"
+  default_prompt: "Use $city-sandbox-astra to give me a ready-to-copy FPV video prompt for Lujiazui in Shanghai. Show me what to change for another city."
+policy:
+  allow_implicit_invocation: true
