@@ -174,13 +174,20 @@ class Transfer(unittest.TestCase):
                              (self.d.sha, NEW, tx.VM))
         return [entry["state"] for entry in entries]
 
-    def test_nju_api_pin_matches_only_the_public_world_main_commit(self):
+    def test_nju_and_mingde_api_pins_require_the_exact_public_main_commit(self):
+        for service, option in [("world-suzhou-nju", "WORLD_NJU_GITHUB_API"),
+                                (tx.MINGDE, "WORLD_MINGDE_GITHUB_API")]:
+            with self.subTest(service=service), patch.dict(os.environ, {option: "1"}, clear=True):
+                self.check_main_api_pin(service)
+
+    def check_main_api_pin(self, service):
         base = "https://api.github.com/repos/leikunx/world/git/"
         target = {"type": "commit", "sha": NEW, "url": base + "commits/" + NEW}
         pin = {"ref": "refs/heads/main", "url": base + "refs/heads/main", "object": target}
-        with patch.dict(os.environ, WORLD_NJU_GITHUB_API="1"), patch.object(tx, "local") as read, \
+        with patch.object(tx, "local") as read, \
                 patch.object(tx, "live", side_effect=[SIMING, OLD]) as live:
             for changed in [
+                None, {},
                 dict(pin, ref="refs/heads/test"),
                 dict(pin, url=base.replace("leikunx", "another") + "refs/heads/main"),
                 dict(pin, object=dict(target, type="tag")),
@@ -189,23 +196,30 @@ class Transfer(unittest.TestCase):
             ]:
                 read.side_effect = [NEW, "", json.dumps(changed)]
                 with self.assertRaisesRegex(ValueError, "GitHub main"):
-                    tx.check_pins(NEW, OLD, SIMING, "world-suzhou-nju")
+                    tx.check_pins(NEW, OLD, SIMING, service)
             read.side_effect = [NEW, "", subprocess.TimeoutExpired("curl", 15)]
             with self.assertRaises(subprocess.TimeoutExpired):
-                tx.check_pins(NEW, OLD, SIMING, "world-suzhou-nju")
+                tx.check_pins(NEW, OLD, SIMING, service)
             live.assert_not_called()
             read.side_effect = [NEW, "", json.dumps(pin)]
-            tx.check_pins(NEW, OLD, SIMING, "world-suzhou-nju")
+            tx.check_pins(NEW, OLD, SIMING, service)
             request = read.call_args.args
             self.assertEqual(request[:2], ("curl", "-qfsS"))
             self.assertIn("Cache-Control: no-cache", request)
             self.assertTrue(request[-1].startswith(base + "ref/heads/main?check="))
-            self.assertEqual([c.args for c in live.call_args_list], [("world-xmu",), ("world-suzhou-nju",)])
+            self.assertEqual([c.args for c in live.call_args_list], [("world-xmu",), (service,)])
 
-    def test_git_remains_default_and_the_api_option_is_nju_only(self):
-        for service, api in [("world-suzhou-nju", ""), ("world-suzhou", "1"), (tx.SERVICE, "1")]:
-            with patch.dict(os.environ, WORLD_NJU_GITHUB_API=api), patch.object(tx, "local") as read, \
-                    patch.object(tx, "live", return_value=SIMING):
+    def test_git_is_default_and_api_options_are_scoped_to_their_service(self):
+        for service, flags in [
+            ("world-suzhou-nju", {}),
+            (tx.MINGDE, {}),
+            ("world-suzhou-nju", {"WORLD_MINGDE_GITHUB_API": "1"}),
+            (tx.MINGDE, {"WORLD_NJU_GITHUB_API": "1"}),
+            ("world-suzhou", {"WORLD_NJU_GITHUB_API": "1"}),
+            (tx.SERVICE, {"WORLD_NJU_GITHUB_API": "1", "WORLD_MINGDE_GITHUB_API": "1"}),
+        ]:
+            with self.subTest(service=service, flags=flags), patch.dict(os.environ, flags, clear=True), \
+                    patch.object(tx, "local") as read, patch.object(tx, "live", return_value=SIMING):
                 read.side_effect = [NEW, "", NEW + "\trefs/heads/main"]
                 tx.check_pins(NEW, "none", SIMING, service)
                 self.assertEqual(read.call_args.args[:2], ("git", "ls-remote"))
