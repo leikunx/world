@@ -1,26 +1,23 @@
+import { assemble } from "./assembly";
+import { plantCampus } from "./extension";
 import { addCampusSwitch } from "@libraries/xmu-campus-switch";
 import { startTelemetry } from "@libraries/telemetry";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { benches as seatLocations } from "./obstacles";
-import { stadium } from "./stadium";
-import { library } from "./library";
 import { bronzeBase } from "./study-plaza";
-import { entrance } from "./entrance";
 import { modelBytes, campusTextures } from "./resources";
-import { courts } from "./courts";
-import { linJican } from "./lin-jican";
-import { eastBank, lakeside } from "./lakeside";
-import { gradeCampus } from "./terrain";
+import { prefetch } from "./model-parts";
+import { assetPaths } from "./model-bytes";
+import { surveyModels } from "./landmark-models";
 import { elevation } from "./elevation";
-import { extendCampus, plantCampus } from "./extension";
 import { nearPlane, farPlane } from "./camera-depth";
 import { SceneFrames } from "./scene-frames";
 import { route, findPlace, type Place, type Point } from "./places";
 import { byId, initUI, toast, closeSheet } from "./ui";
 
 export type MapMode = "whitebox" | "sandbox";
-export type Action = "resume" | "start" | "walk" | "fly" | "guide" | "race" | "shuttle";
+export type Action = "resume" | "start" | "walk" | "fly" | "guide" | "race" | "shuttle" | "inside";
 export type World = {
   model: T.Group;
   camera: T.PerspectiveCamera;
@@ -28,6 +25,8 @@ export type World = {
   canvas: HTMLCanvasElement;
   frames: SceneFrames;
   setTime: (dusk: boolean) => void;
+  setRoom: (scene?: T.Scene) => void;
+  dome: () => Promise<T.Group>;
   openMap: (mode: MapMode, place?: Place) => void;
   play: (action: Action, place?: Place) => void;
   route: () => { start: Point; via: Point[] } | undefined;
@@ -107,33 +106,27 @@ async function init() {
       object.castShadow = object.receiveShadow = true;
     }
   });
-  linJican(model);
-  eastBank(model);
-  const displayContours = gradeCampus(model);
-  stadium(model);
-  courts(model);
-  lakeside(model);
-  extendCampus(model);
-  const joinery = new T.Scene(),
-    trees = new T.Scene(),
-    fixtures = new T.Scene();
-  // Keep the geometry and camera in one WebGL context across transitions.
-  const windows = await library(model, joinery, null);
+  const { stage, displayContours, joinery, trees, fixtures, windows, monument } =
+    await assemble(model);
   let windowLoad: Promise<void> | undefined;
-  const monument = entrance(fixtures, model);
-  // The source tree proxies are replaced in the colored scene. Hide them
-  // before the first whitebox too, so toggling modes is reversible.
-  model.traverse((mesh) => {
-    if (!(mesh instanceof T.Mesh) || Array.isArray(mesh.material)) return;
-    if (
-      ["679751", "407b63", "91b55b", "347361"].includes(mesh.material.name) ||
-      (mesh.name.startsWith("Roads") && mesh.material.name === "73583e")
-    ) {
-      mesh.visible = false;
-      mesh.userData.visualProxy = true;
-    }
-  });
   scene.add(model, joinery, trees, fixtures);
+  let terrainDetail: ReturnType<typeof import("./land-cover").forestFloor> | undefined;
+  let landmarks: ReturnType<typeof import("./landmark-details").landmarkDetails> | undefined;
+  let surveying: ReturnType<typeof import("./survey-buildings").surveyBuildings> | undefined;
+  let mirror: ReturnType<typeof import("./lake-view").lakeView> | undefined;
+  let landmarkLoad: Promise<void> | undefined,
+    surveyLoad: Promise<void> | undefined,
+    lakeLoad: Promise<void> | undefined;
+  function loadSurvey() {
+    return (surveyLoad ??= import("./survey-buildings").then((m) => {
+      surveying = m.surveyBuildings(scene, model, refresh);
+      refresh();
+    }));
+  }
+  function refresh() {
+    lightDirty = true;
+    frames.request();
+  }
   const original = new Map<T.Mesh, T.Mesh["material"]>();
   const clay = new Map<number, T.MeshStandardMaterial>();
   // Snapshot the source palette before finish() can replace materials.
@@ -220,7 +213,15 @@ async function init() {
     scene.add(facades);
     grove(trees, model);
     plantCampus(trees);
-    await finish(model, textures.loader);
+    const bark = await finish(model, textures.loader);
+    const { forestFloor } = await import("./land-cover");
+    terrainDetail = forestFloor(model);
+    trees.traverse((o) => {
+      if (o.name !== "CampusBark" || !(o instanceof T.Mesh) || !bark) return;
+      o.material = bark;
+      const uv = o.geometry.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * 3);
+    });
     sky = new Sky();
     sky.scale.setScalar(2500);
     sky.material.fragmentShader = sky.material.fragmentShader.replace(
@@ -271,8 +272,17 @@ async function init() {
     lightDirty = true;
     frames.request();
   }
+  let room: T.Scene | undefined;
+  let warmDome = false;
   function draw() {
     if (document.body.dataset.busy) return;
+    if (near && room) {
+      camera.near = 0.05;
+      camera.far = 200;
+      camera.updateProjectionMatrix();
+      renderer.render(room, camera);
+      return;
+    }
     const close = near || !!atlas?.close();
     const gate =
       !white &&
@@ -335,8 +345,29 @@ async function init() {
     } else if (compact) sun.position.copy(sunOffset);
     if (!white || relief) displayContours(relief && !near);
     if (white && !relief) atlas?.restoreLand();
+    const focus = !near && close ? atlas?.selected() : undefined;
+    const selection = focus?.key;
+    const libraryStudy = !!document.body.dataset.atrium || (white && selection === "383086");
+    const courtyardStudy = white && selection === "383091";
+    const domeCandidate = !white && selection === "383086" && !libraryStudy;
+    // Only warm the two dome pieces after explicit exterior textures settle.
+    if (
+      domeCandidate &&
+      !warmDome &&
+      document.body.dataset.detail === "ready" &&
+      document.body.dataset.ready
+    ) {
+      warmDome = true;
+      prefetch(
+        assetPaths()[surveyModels[0]],
+        () => !near && !white && atlas?.selected() === focus && !document.body.dataset.atrium,
+      );
+    } else if (!domeCandidate) warmDome = false;
     joinery.visible =
-      !white && close && Math.hypot(camera.position.x + 67, camera.position.z - 89) < 485;
+      !white &&
+      close &&
+      !libraryStudy &&
+      Math.hypot(camera.position.x + 67, camera.position.z - 89) < 485;
     if (joinery.visible)
       windowLoad ??= windows()
         .then(frames.request)
@@ -348,6 +379,41 @@ async function init() {
       sky.visible = !white;
       sky.position.copy(camera.position);
     }
+    // Only nearby, visible buildings receive their close-up meshes. A second
+    // pass when a download completes reconciles quick map and mode changes.
+    const { x, y, z } = camera.position;
+    const nearWater =
+      !white && close && y < 44 && y > 13.65 && x > -270 && x < 365 && z < 28 && z > -495;
+    if (nearWater)
+      lakeLoad ??= import("./lake-view")
+        .then(async ({ lakeView, timberMaterial }) => {
+          if (renderer.extensions.has("EXT_color_buffer_float")) mirror = lakeView(model, sun);
+          refresh();
+          await timberMaterial(model, compact);
+          refresh();
+        })
+        .catch(() => toast("湖面细节未加载"));
+    mirror?.(nearWater);
+    if ((libraryStudy || courtyardStudy) && !surveyLoad)
+      loadSurvey().catch(() => toast("建筑白模细节未加载"));
+    if (!white && close) {
+      landmarkLoad ??= import("./landmark-details")
+        .then((m) => {
+          landmarks = m.landmarkDetails(scene);
+          refresh();
+        })
+        .catch(() => toast("地标细节未加载"));
+      terrainDetail?.(camera.position)
+        .then((loaded) => {
+          if (loaded) frames.request();
+        })
+        .catch(() => toast("林地纹理未加载"));
+    }
+    camera.updateMatrixWorld();
+    stage(camera, refresh, !white && close);
+    if (white) landmarks?.(camera, refresh, false);
+    surveying?.update(libraryStudy, courtyardStudy, white);
+    if (!white) landmarks?.(camera, refresh, close, focus, atlas?.framingScale());
     renderer.render(scene, camera);
     if (near) actor?.afterFrame();
     else atlas?.afterFrame();
@@ -373,6 +439,14 @@ async function init() {
     canvas,
     frames,
     setTime,
+    dome: async () => {
+      await loadSurvey();
+      return surveying!.dome();
+    },
+    setRoom: (next) => {
+      room = next;
+      refresh();
+    },
     openMap: (mode, place) => {
       navigate("/sky_view" + (mode === "sandbox" ? "?mode=sandsandbox" : ""));
       void transition(mode, place);

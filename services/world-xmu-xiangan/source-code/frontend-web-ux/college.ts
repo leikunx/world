@@ -14,7 +14,7 @@ export const colleges = {
   Building5: { id: 384269, width: 80, depth: 140 },
   Huang: { id: 384268, width: 143, depth: 56 },
   Zhou: { id: 383094, width: 136, depth: 82 },
-  Engineering: { id: -3, width: 109, depth: 64 },
+  Engineering: { id: -3, width: 100, depth: 50 },
 } as const;
 export type College = keyof typeof colleges;
 
@@ -118,6 +118,12 @@ export function college(
     }
   }
   batch.finish();
+  if (name === "Engineering") {
+    // Ten floors, 49.25 m per the completion survey. Scale the full assembly,
+    // including its instanced windows, about the foundation plane.
+    const roof = new T.Box3().setFromObject(group).max.y - group.position.y;
+    group.scale.y = (49.25 - (group.position.y - elevation(site.x, site.z))) / roof;
+  }
   model.add(group);
   if (inspect) {
     group.updateMatrix();

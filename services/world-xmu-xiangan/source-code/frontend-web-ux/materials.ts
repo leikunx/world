@@ -18,6 +18,7 @@ export async function finish(
   model: T.Group,
   loader: { loadAsync(path: string): Promise<T.Texture | null> } = new T.TextureLoader(),
 ) {
+  let bark: T.MeshStandardMaterial | undefined;
   await Promise.all(
     types.map(async ([name, size, colors]) => {
       const [map, normalMap] = await Promise.all(
@@ -39,6 +40,7 @@ export async function finish(
         normalScale: new T.Vector2(0.65, 0.65),
       });
       material.name = name;
+      if (name === "bark_brown_02") bark = material;
       if (name === "granite_tile") material.color.setScalar(3.15);
       if (name === "white_plaster_02") material.color.setScalar(1.55);
       if (name === "clay_roof_tiles") material.color.setHex(0xffded1);
@@ -108,4 +110,5 @@ export async function finish(
       o.material.roughness = 0.25;
     }
   });
+  return bark;
 }

@@ -1,4 +1,4 @@
-﻿import { test, expect } from "bun:test";
+import { test, expect } from "bun:test";
 import sites from "../sites.json";
 import roads from "../roads.json";
 import { inPond, northPond } from "../lakeside";
@@ -49,15 +49,17 @@ test("campus source IDs and building clearance", () => {
       }
   }
 });
-const wings=buildings.flatMap(t=>furongReturn(t)??[]);
-test("Furong returns clear neighbouring halls",()=>{
+const wings = buildings.flatMap((t) => furongReturn(t) ?? []);
+test("Furong returns clear neighbouring halls", () => {
   expect(wings.length).toBe(2);
-  for(const t of wings)for(const u of buildings)
-    if(t.id!==u.id)expect(separated(t,u)||separated(u,t),t.name+" / "+u.name).toBe(true);
+  for (const t of wings)
+    for (const u of buildings)
+      if (t.id !== u.id)
+        expect(separated(t, u) || separated(u, t), t.name + " / " + u.name).toBe(true);
 });
 test("expanded roads leave clearance around new building envelopes", () => {
-  const envelopes=buildings.concat(wings);
-  expect(roads.length).toBe(17);
+  const envelopes = buildings.concat(wings);
+  expect(roads.length).toBe(19);
   for (const { points, width } of roads)
     for (let i = 1; i < points.length; i++) {
       const [a, b] = points[i - 1],
@@ -101,6 +103,58 @@ test("every extension has geometry and the north yard keeps its three separate b
   expect(heights.get(-2)).toBeCloseTo(4.4);
   expect(heights.get(384275)).toBeCloseTo(21.6);
   const sample = surface(model);
+  const hall = elevation(471, -446);
+  const dining = elevation(527, -514);
+  expect(dining - hall).toBeCloseTo(4.2);
+  for (let z = -475.8; z < -459; z += 0.25) {
+    expect(sample(493, z)! - hall).toBeCloseTo(8.4);
+    expect(sample(493, z)! - dining).toBeCloseTo(4.2);
+  }
+  let prior = sample(478, -466)!;
+  for (let x = 478; x < 494; x += 0.2) {
+    const h = sample(x, -466)!;
+    expect(Math.abs(h - prior), String(x)).toBeLessThan(0.23);
+    prior = h;
+  }
+  const route = [
+    [655, -407],
+    [421, -406],
+    [416, -407],
+    [416, -458],
+    [420, -470],
+    [431, -482],
+    [452, -503],
+    [469, -501],
+    [495, -501],
+    [485, -501],
+    [469, -490],
+    [469, -466],
+    [493, -466],
+    [493, -481.7],
+    [493, -459.3],
+  ];
+  let lastHeight = sample(655, -407)!;
+  for (let k = 1; k < route.length; k++) {
+    const [a, b] = route[k - 1],
+      [c, d] = route[k];
+    const n = Math.ceil(Math.hypot(c - a, d - b) * 2);
+    for (let i = 1; i <= n; i++) {
+      const x = a + ((c - a) * i) / n,
+        z = b + ((d - b) * i) / n;
+      const h = sample(x, z) ?? elevation(x, z);
+      expect(Math.abs(h - lastHeight), [x, z, h, lastHeight].join(",")).toBeLessThan(0.5);
+      lastHeight = h;
+    }
+  }
+  expect(elevation(416, -478) - elevation(655, -407)).toBeGreaterThan(4);
+  expect(sample(490, -499)! - dining).toBeCloseTo(4.2);
+  const astroBase = elevation(-466, -104);
+  expect(sample(-464, -105)! - astroBase).toBeCloseTo(15.5, 2);
+  expect(sample(-474, -101)! - astroBase).toBeCloseTo(12.7, 2);
+  for (let i = 0; i < 6; i++)
+    expect(sample(-464, -93.125 - i * 0.35)! - astroBase).toBeCloseTo((i + 1) / 6, 2);
+  for (let i = 0; i < 7; i++)
+    expect(sample(-459 + i, -95.12)! - astroBase).toBeCloseTo(0.55 + 0.118 * (3 - i), 2);
   const pool = sites.find((t) => t.id === 383143)!;
   const waterBase = elevation(pool.x, pool.z);
   for (const v of [-46, 28]) {
@@ -110,6 +164,22 @@ test("every extension has geometry and the north yard keeps its three separate b
   }
   // The opening between the two roof spans exposes the shared foundation.
   expect(sample(pool.x + 24, pool.z - 22.5)! - waterBase).toBeCloseTo(0.06);
+  const canopy = model.getObjectByName("PoolEntranceCanopy")!;
+  expect(canopy.position.x).toBe(pool.x - 10);
+  expect(canopy.userData.visualProxy).toBe(true);
+  for (const [v, rise] of [
+    [72, 0.45],
+    [72.75, 0.3],
+    [73.25, 0.15],
+  ]) {
+    expect(sample(pool.x - 10, pool.z + v)! - waterBase).toBeCloseTo(rise, 2);
+  }
+  for (let z = -488; z <= -473; z += 0.25) {
+    const y = sample(pool.x - 10, z)!;
+    expect(y).not.toBeNull();
+    expect(Math.abs(y - elevation(pool.x - 10, z))).toBeLessThan(0.15);
+    expect(Math.abs(y - sample(pool.x - 10, z + 0.25)!)).toBeLessThan(0.1);
+  }
   for (let z = -490; z <= -468; z += 0.5) {
     const h = sample(pool.x, z);
     expect(h).not.toBeNull();
@@ -117,7 +187,7 @@ test("every extension has geometry and the north yard keeps its three separate b
   }
   expect(model.getObjectByName("Golf_c54d4b:roof")?.userData.visualProxy).toBe(true);
   for (let i = 0; i < 22; i++) {
-    const a = -0.93 + 1.02 * (i + 0.5) / 22;
+    const a = -0.93 + (1.02 * (i + 0.5)) / 22;
     const x = -369 + 97 * (Math.sin(a) - Math.sin(-0.93));
     const z = -791 + 97 * (Math.cos(a) - Math.cos(-0.93));
     expect(sample(x, z)! - elevation(x, z)).toBeCloseTo(0.33, 2);
@@ -166,5 +236,7 @@ test("Siyuan roof and western annexes stay inside the cleared footprint", async 
     },
   );
   expect(heights.has(16)).toBe(true);
-  expect(heights.has(11)).toBe(true);
+  // Flat annex parapets and the raised central service enclosure.
+  expect(heights.has(10)).toBe(true);
+  expect(heights.has(18)).toBe(true);
 });

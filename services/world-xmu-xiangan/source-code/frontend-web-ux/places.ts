@@ -60,7 +60,14 @@ export const options: Place[] = [...sites]
   .map((site, i, all) => {
     const suffix =
       all[i - 1]?.id === site.id ? "（南）" : all[i + 1]?.id === site.id ? "（北）" : "";
-    const name = (site.id === 383144 ? "爱秋体育馆（综合体育馆）" : site.name) + suffix;
+    const name =
+      (site.id === 383107
+        ? "一期综合楼"
+        : site.id === 383146
+          ? "映雪1（学生社区服务站）"
+          : site.id === 383144
+            ? "爱秋体育馆（综合体育馆）"
+            : site.name) + suffix;
     const category =
       site.kind === "hall"
         ? "宿舍"
@@ -120,7 +127,7 @@ for (const [name, aliases, distance, offset, pitch] of [
 ] as const) {
   const p = options.find((o) => o.name.startsWith(name))!;
   const a = p.angle ?? 0;
-  p.aliases = aliases;
+  p.aliases = name === "新工科大楼" ? aliases + " 新工科研发大楼" : aliases;
   // Keep the entrance beside the walker in the chase camera.
   p.landing = {
     x: p.x + Math.sin(a) * distance + offset * Math.cos(a),
@@ -142,10 +149,21 @@ southPlaza.framing = { yaw: -0.15, pitch: 0.08 };
 const memorial = special("statue", "陈嘉庚铜像", -60.5, 210, 5, 5, "铜像 jiageng");
 memorial.landing = { x: -56, z: 221 };
 memorial.framing = { yaw: -0.22, pitch: 0.195 };
+// Keep these extra approaches out of the existing stamp and trial sequence.
+export const scenicWalks = [
+  special("boardwalk", "湖畔漫步", 220, -98.75, 54, 15, "湖畔 木栈道 boardwalk"),
+  special("woods", "中部林间步道", -350, -370, 24, 30, "林间步道"),
+  special("nanan", "南安宿舍步行", 486, -603, 45, 30, "南安"),
+  special("north-quay", "德旺湖滨步行", -78, -20, 30, 25, "北广场"),
+  special("west-shade", "西区林荫道", -481, -292, 25, 40, "林荫道"),
+];
+for (const [i, p] of scenicWalks.entries())
+  p.framing = { yaw: [-2.08, 1.38, -1.57, 0, 0][i], pitch: i === 0 ? -0.16 : -0.08 };
 export const places = [
   ...landmarks,
   southPlaza,
   memorial,
+  ...scenicWalks,
   ...options.filter((s) => !landmarks.includes(s)),
 ];
 export function findPlace(raw: string | null) {

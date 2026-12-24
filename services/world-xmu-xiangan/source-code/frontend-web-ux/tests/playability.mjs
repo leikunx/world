@@ -13,8 +13,13 @@ const browser = await chromium.launch({
   args: ["--enable-unsafe-swiftshader"],
 });
 const page = await browser.newPage({
+  extraHTTPHeaders: { DNT: "1" },
   viewport: { width: 1120, height: 680 },
   deviceScaleFactor: 1,
+});
+// Keep automated checks out of the site's page-view counts.
+await page.addInitScript(() => {
+  Object.defineProperty(navigator, "doNotTrack", { value: "1" });
 });
 page.setDefaultTimeout(22000);
 const errors = [],

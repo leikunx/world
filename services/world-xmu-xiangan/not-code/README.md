@@ -16,9 +16,15 @@ bun run dev
 
 工作站构建保留原模型和贴图，按内容哈希输出小于 100,000 字节的分块。浏览器拼接并解压校区 GLB，先用低分辨率贴图显示全景，靠近地面后加载精细贴图。触屏和小屏设备省略法线贴图和实时阴影。使用 `?prefetch=0` 可关闭空闲预取。运行 `bun run test:e2e` 验证沙盘、漫游和本地存档。在安装了 Xcode 和 iOS 26 或更新运行时的 Mac 上，运行 `bun run test:ios` 可在临时 iPhone 模拟器中验证 Safari。默认访问本机预览，设置 `XIANGAN_IOS_PUBLIC=1` 可对翔安线上站点执行同一套只读验证。
 
+## 校园近景与楼层
+
+打开[沙盘](https://world-xmu-xiangan.leikunx.com/campus?mode=sandbox)，在下方“快捷机位”选择八闽园入口、芙蓉湖木栈道、竞丰广场或爱秋馆正门。也可以直接[在湖边步行](https://world-xmu-xiangan.leikunx.com/?place=boardwalk)。[德旺图书馆](https://world-xmu-xiangan.leikunx.com/campus?mode=sandbox&place=library)可仰看穹顶。图书馆和[爱秋体育馆](https://world-xmu-xiangan.leikunx.com/campus?mode=sandbox&place=gym)都有楼层导览和室内步行。详见[操作](play.md)、[建模记录](campus-survey.md)与[建模方法](building-workflow.md)。
+
+本机预览构建结果后，在服务目录另开终端运行 `bun run test:campus`。设置 `BROWSER_CHANNEL=webkit` 可复测竖屏触控。测试覆盖白模与沙盘切换、室内外操作、桥面起降、存档恢复和分块请求。浏览器先显示校区原有模型。进入近景后，按需加载立面、穹顶、室内及湖岸细节。网络和标签页状态允许时，沙盘在空闲时预取南门材质，选择图书馆外景后预取穹顶。
+
 ## 全校扩建
 
-地点目录按中文名和楼号排列。点“查地点”可以检索 137 个目录地点和 7 个额外地标。选中后可换机位、指路、飞到附近或在此步行。新增区域与来源限制见[全校测绘记录](campus-survey.md)。地图的“图层”可打开等高距 5 米的地形着色。地图和漫游均显示估算地面海拔。
+地点目录按中文名和楼号排列。点“查地点”可以检索 137 个目录地点和 12 个额外地点。选中后可换机位、指路、飞到附近或在此步行。新增区域与来源限制见[全校测绘记录](campus-survey.md)。地图的“图层”可打开等高距 5 米的地形着色。地图和漫游均显示估算地面海拔。
 
 新构件默认使用 Sculta 0.4.7。将 models/bench.jsonl 复制到工作站临时目录，在该目录执行以下命令后检查四个部件及 GLB，再将确认过的文件放回 models。无需安装建模工具即可运行服务。
 

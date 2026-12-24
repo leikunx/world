@@ -4,11 +4,13 @@ import { elevation } from "./elevation";
 import { overviewScale } from "./camera-depth";
 import { TourClock } from "./tour-clock";
 import { createTourView } from "./tour-view";
+import { entrance as baminEntrance } from "./bamin";
 import { districts } from "./extension";
 import {
   options,
   landmarks,
   places,
+  scenicWalks,
   searchPlaces,
   inside,
   nearest,
@@ -29,6 +31,7 @@ import {
   keyTarget,
   openSheet,
   share,
+  toast,
   write,
 } from "./ui";
 import type { World, MapMode } from "./campus";
@@ -54,9 +57,99 @@ for (const [name, x, z] of districts)
   views.push([
     name,
     view(x, z, 10),
-    name === "西南山地" ? new T.Vector3(268, 83, 136) : new T.Vector3(60, 235, 230),
+    name === "八闽园"
+      ? new T.Vector3(45, 890, 263)
+      : name === "西南山地"
+        ? new T.Vector3(268, 83, 136)
+        : new T.Vector3(60, 235, 230),
   ]);
+views.push([
+  "八闽园入口",
+  new T.Vector3(baminEntrance[0], elevation(...baminEntrance) + 3, baminEntrance[1]),
+  new T.Vector3(-13, 2.3, 11.5),
+]);
+views.push([
+  "爱秋馆正门",
+  new T.Vector3(-142, elevation(-142, -570) + 10, -517),
+  new T.Vector3(-17, 8, 75),
+]);
+views.push([
+  "爱秋馆曲檐",
+  new T.Vector3(-142, elevation(-142, -570) + 10, -570),
+  new T.Vector3(-134, 42, 85),
+]);
+views.push([
+  "学生活动中心",
+  new T.Vector3(358, elevation(358, -311) + 8, -311),
+  new T.Vector3(-102, 30, 34),
+]);
+views.push([
+  "林积灿楼屋面",
+  new T.Vector3(358, elevation(358, -311) + 7, -311),
+  new T.Vector3(-72, 87, 97),
+]);
+views.push([
+  "游泳馆正门",
+  new T.Vector3(-10, elevation(0, -562) + 8, -492),
+  new T.Vector3(0, -3, 28),
+]);
+views.push([
+  "游泳馆屋盖",
+  new T.Vector3(0, elevation(0, -562) + 8, -562),
+  new T.Vector3(100, 74, 151),
+]);
+views.push(["群贤北路桥", new T.Vector3(183, 15, -500), new T.Vector3(15, 8, 72)]);
+views.push(["北侧水口", new T.Vector3(147, 16, -660), new T.Vector3(-5, 25, -45)]);
+views.push(["广场北桥", new T.Vector3(214, 15, -301), new T.Vector3(6, 7, -65)]);
+views.push(["坤銮楼庭院", new T.Vector3(69, 24, 82), new T.Vector3(-73, 93, 106)]);
+views.push(["德旺湖滨广场", new T.Vector3(-78, 15, -30), new T.Vector3(-19, 40, -62)]);
+views.push(["教学楼间广场", new T.Vector3(123, 15, 76), new T.Vector3(7, 31, -72)]);
+views.push(["芙蓉湖木栈道", new T.Vector3(242, 15, -112), new T.Vector3(-29, 11, 24)]);
+views.push(["芙蓉湖桥", new T.Vector3(50, 15, -92), new T.Vector3(-72, 6, 5)]);
+views.push(["竞丰前广场", new T.Vector3(493, 26, -509), new T.Vector3(-45, 10, 1)]);
+views.push(["竞丰与一期综合楼", new T.Vector3(490, 24, -478), new T.Vector3(-113, 86, 52)]);
+views.push(["竞丰二楼连通处", new T.Vector3(494, 26, -467), new T.Vector3(-28, 17, -6)]);
+views.push(["芙蓉上坡", new T.Vector3(418, 20, -447), new T.Vector3(-35, 36, 75)]);
+views.push([
+  "厦大天文台",
+  new T.Vector3(-466, elevation(-466, -104) + 7, -104),
+  new T.Vector3(2, 3, 39),
+]);
+views.push(["丰庭路口", new T.Vector3(-952, 27, -239), new T.Vector3(-38, 91, 91)]);
+views.push(["南强西路弯道", new T.Vector3(-946, 29, -427), new T.Vector3(-99, 90, 55)]);
+views.push([
+  "芙蓉上坡路",
+  new T.Vector3(416, elevation(416, -441) + 1, -441),
+  new T.Vector3(-12, 10, 36),
+]);
+views.push([
+  "教学区人行道",
+  new T.Vector3(1, elevation(1, 125) + 1, 125),
+  new T.Vector3(13, 7, 23),
+]);
+views.push([
+  "宿舍区小径",
+  new T.Vector3(-765, elevation(-765, -350) + 1, -350),
+  new T.Vector3(-42, 52, 65),
+]);
+views.push([
+  "东门路口",
+  new T.Vector3(701, elevation(701, -158) + 1, -158),
+  new T.Vector3(-48, 37, 19),
+]);
+views.push(["二期田径场", new T.Vector3(-933, 27, -349), new T.Vector3(-142, 147, 0)]);
+views.push(["二期篮球场", new T.Vector3(-901, 32, -470), new T.Vector3(-46, 77, 59)]);
+views.push(["网球与排球场", new T.Vector3(514, 17, -351), new T.Vector3(-69, 121, 105)]);
+views.push(["二期场地高差", new T.Vector3(-919, 30, -441), new T.Vector3(-40, 16, 39)]);
+const venues = new Map([
+  [landmarks[2], "德旺图书馆"],
+  [landmarks[12], "爱秋体育馆"],
+]);
 const shortName = (name: string) => name.split("（")[0];
+
+function framingScale(aspect: number) {
+  return Math.max(1, 0.71 / aspect);
+}
 
 export function atlas(world: World) {
   const { camera, canvas, frames, model } = world;
@@ -101,6 +194,50 @@ export function atlas(world: World) {
   const update = () => {
     controls.update();
     frames.request();
+  };
+  const priorEye = new T.Vector3(),
+    priorTarget = new T.Vector3();
+  function domeLens() {
+    camera.fov = Math.max(62, (2 * Math.atan(0.56 / camera.aspect) * 180) / Math.PI);
+    camera.updateProjectionMatrix();
+  }
+  function leaveDome() {
+    if (!document.body.dataset.atrium) return;
+    delete document.body.dataset.atrium;
+    controls.maxPolarAngle = 1.47;
+    camera.fov = 44;
+    camera.updateProjectionMatrix();
+    camera.position.copy(priorEye);
+    target.copy(priorTarget);
+    el("outer").hidden = true;
+    update();
+  }
+  el("outer").onclick = leaveDome;
+  el("atrium").onclick = async () => {
+    const source = el("atrium");
+    source.disabled = true;
+    let building: T.Group;
+    try {
+      building = await world.dome();
+    } catch {
+      toast("穹顶加载失败，请刷新重试");
+      return;
+    } finally {
+      source.disabled = false;
+    }
+    if (!active || selected !== landmarks[2]) return;
+    priorEye.copy(camera.position);
+    priorTarget.copy(target);
+    document.body.dataset.atrium = "true";
+    el("outer").hidden = false;
+    controls.maxPolarAngle = Math.PI;
+    target.copy(building.position);
+    target.y += 41;
+    camera.position.copy(building.position);
+    camera.position.y += 7;
+    camera.position.z += 0.01;
+    domeLens();
+    update();
   };
   const fit = () => {
     target.copy(views[0][1]);
@@ -160,17 +297,24 @@ export function atlas(world: World) {
     frames.request();
   }
   views.forEach(([name], i) => button(nav, name, () => focus(i)));
+  for (const [p, name] of venues) button(nav, "进入" + name, () => world.play("inside", p));
+  for (const p of scenicWalks) button(nav, p.name, () => world.play("walk", p));
+  el("enterVenue").onclick = () => {
+    if (selected && venues.has(selected)) world.play("inside", selected);
+  };
   function select(p: Place, position = true) {
     stopTour(false);
     if (position) automatic = false;
     selected = p;
+    el("enterVenue").hidden = !venues.has(p);
+    el("atrium").hidden = p !== landmarks[2];
     mark(-1);
     const i = options.indexOf(p);
     picker.value = i < 0 ? "" : String(i);
     const h = elevation(p.x, p.z);
     if (position) {
       target.set(p.x, h + (p.category === "校门与风景" ? 2 : 12), p.z);
-      const radius = Math.max(58, p.w, p.d) * Math.max(1, 0.71 / camera.aspect);
+      const radius = Math.max(58, p.w, p.d) * framingScale(camera.aspect);
       const phi = (angle * Math.PI) / 2 + 0.22 + (p.angle ?? 0);
       camera.position
         .set(Math.sin(phi) * radius * 1.24, radius * 0.76, Math.cos(phi) * radius * 1.24)
@@ -427,6 +571,7 @@ export function atlas(world: World) {
   }
   function afterFrame() {
     if (!active || touring !== "idle") return;
+    if (document.body.dataset.atrium) return;
     trail();
     const azimuth = controls.getAzimuthalAngle();
     el("north").style.transform = "rotate(" + azimuth + "rad)";
@@ -516,6 +661,7 @@ export function atlas(world: World) {
     tap = undefined;
     if (
       !active ||
+      document.body.dataset.atrium ||
       touring !== "idle" ||
       !start ||
       e.pointerId !== start.pointerId ||
@@ -608,6 +754,13 @@ export function atlas(world: World) {
     // A cached scene can finish switching between window listeners on one
     // keydown. Never claim M or Escape again in the newly active scene.
     if (e.defaultPrevented || !active || keyTarget(e)) return;
+    if (document.body.dataset.atrium) {
+      if (e.code === "Escape") {
+        e.preventDefault();
+        leaveDome();
+      }
+      return;
+    }
     const arrows: Record<string, number[]> = {
       ArrowUp: [0, -1],
       KeyW: [0, -1],
@@ -719,6 +872,7 @@ export function atlas(world: World) {
     },
     stop() {
       if (!active) return;
+      leaveDome();
       stopTour();
       center.copy(target);
       eye.copy(camera.position);
@@ -732,8 +886,11 @@ export function atlas(world: World) {
       interacting = false;
       el("atlas").hidden = true;
     },
+    selected: () => selected,
+    framingScale: () => framingScale(camera.aspect),
     resize() {
-      if (active && automatic) fit();
+      if (active && document.body.dataset.atrium) domeLens();
+      else if (active && automatic) fit();
     },
     restoreLand() {
       terrain.material = land;

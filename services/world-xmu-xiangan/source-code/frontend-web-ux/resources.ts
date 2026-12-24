@@ -1,37 +1,12 @@
+import { allowPrefetch } from "./model-parts";
 import { Texture } from "three";
-declare const XA_ASSETS: Record<string, string[]>;
-const assets = XA_ASSETS;
-
-export async function modelBytes(
-  name: "campus.glb" | "bench.glb" | "egret.glb" | "lanyu.glb" | "jiageng.glb",
-) {
-  const parts = await Promise.all(
-    assets[name].map(async (url) => {
-      const response = await fetch(url);
-      if (!response.ok) throw Error("Cannot load " + url);
-      return response.arrayBuffer();
-    }),
-  );
-  if (name === "bench.glb") return parts[0];
-  return new Response(
-    new Blob(parts).stream().pipeThrough(new DecompressionStream("gzip")),
-  ).arrayBuffer();
-}
+import { assetPaths } from "./model-bytes";
+export { modelBytes } from "./model-bytes";
+const assets = assetPaths();
 
 type Connection = EventTarget & { saveData?: boolean; effectiveType?: string; downlink?: number };
 const connection = (navigator as Navigator & { connection?: Connection }).connection;
 const disabled = new URLSearchParams(location.search).get("prefetch") === "0";
-function canPrefetch() {
-  return (
-    !disabled &&
-    !document.hidden &&
-    navigator.onLine &&
-    !connection?.saveData &&
-    !["slow-2g", "2g", "3g"].includes(connection?.effectiveType ?? "") &&
-    (connection?.downlink ?? 10) >= 1.5
-  );
-}
-
 function image(url: string, priority: "low" | "high") {
   const img = new Image();
   img.decoding = "async";
@@ -111,9 +86,9 @@ export function campusTextures(compact: boolean) {
       if (stopWarming === stop) stopWarming = undefined;
     };
     const resume = async () => {
-      if (busy || stopWarming !== stop || !canPrefetch()) return;
+      if (busy || stopWarming !== stop || !allowPrefetch()) return;
       busy = true;
-      while (stopWarming === stop && !explicit && queue.length && canPrefetch()) {
+      while (stopWarming === stop && !explicit && queue.length && allowPrefetch()) {
         const name = queue.shift()!;
         try {
           await request(name, "low");

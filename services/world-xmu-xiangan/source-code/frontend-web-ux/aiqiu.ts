@@ -81,59 +81,61 @@ export function aiqiu(x: number, z: number, add: (g: T.BufferGeometry, color: st
       box(0, side * (44.5 + i * 0.34), 21, 0.35, 0, h, "bcb4a6");
       for (const v of [-22, 22]) box(side * (42.5 + i * 0.34), v, 0.35, 12, 0, h, "bcb4a6");
     }
-    box(0, side * 37.7, 72, 0.42, 16.5, 0.85, "dad9dc");
+    box(0, side * 38.2, 72.4, 1.4, 16.5, 1.12, "dad9dc");
     box(side * 35.8, 0, 0.42, 75.4, 16.5, 0.85, "dad9dc");
   }
-  // Longitudinal vault, with two folded panels above the south elevation.
+  // Recessed ventilation band and louvred triangular gable on the entrance side.
+  box(0, 36.35, 67, 0.35, 13.55, 2.95, "39444a");
+  for (let i = 0; i < 7; i++) box(0, 36.62, 67, 0.3, 13.6 + i * 0.43, 0.11, "b7b7b4");
+  for (let i = -8; i <= 8; i++) box(i * 4, 36.83, 0.26, 0.35, 13.5, 3.1, "e9e2d2");
   const crown = (u: number, v: number) =>
-    17.3 + (1 - (u / 36) ** 2) * (7 + 4 * Math.max(0, v / 38));
-  const vertices: number[] = [],
-    indices: number[] = [],
-    uv: number[] = [];
-  for (let j = 0; j <= 24; j++)
-    for (let i = 0; i <= 36; i++) {
-      const u = i * 2 - 36,
-        v = ((j - 12) * 38) / 12;
-      vertices.push(x + u, crown(u, v), z + v);
-      uv.push(i / 3, j / 3);
-      const k = j * 37 + i;
-      if (i && j) indices.push(k - 38, k - 1, k, k - 38, k, k - 37);
-    }
-  const roof = new T.BufferGeometry();
-  roof.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
-  roof.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
-  roof.setIndex(indices);
-  roof.computeVertexNormals();
-  add(roof, "abadb5");
-  // Raised triangular clerestory narrows into the crown toward the north.
-  const light = new T.BufferGeometry();
-  const strip: number[] = [],
-    faces: number[] = [],
-    tex: number[] = [];
-  for (let j = 0; j <= 18; j++) {
-    const v = -18 + (56 * j) / 18;
-    const half = 0.25 + (12 * j) / 18;
-    for (const sign of [-1, 0, 1]) {
-      const u = sign * half;
-      strip.push(x + u, crown(u, v) + 0.24 + ((sign === 0 ? 1.4 : 0) * j) / 18, z + v);
-      tex.push((sign + 1) / 2, j / 18);
-    }
-    if (j) for (const k of [j * 3, j * 3 + 1]) faces.push(k - 3, k, k + 1, k - 3, k + 1, k - 2);
-  }
-  light.setAttribute("position", new T.Float32BufferAttribute(strip, 3));
-  light.setAttribute("uv", new T.Float32BufferAttribute(tex, 2));
-  light.setIndex(faces);
-  light.computeVertexNormals();
-  add(light, "c4c6d0");
-  for (let i = -35; i <= 35; i += 2) {
-    for (const side of [-1, 1])
-      box(i, 37.4 * side, 2, 0.4, 16.65, crown(i, 38 * side) - 16.65, "989ba4");
-    const rise = crown(i, 38) - crown(i, 0);
-    add(
-      new T.BoxGeometry(0.075, 0.12, Math.hypot(38, rise))
-        .rotateX(-Math.atan2(rise, 38))
-        .translate(x + i, crown(i, 19) + 0.04, z + 19),
-      "c2c3cb",
+    20.35 + 2.75 * Math.sin((-v * Math.PI) / 76) + 1.25 * (1 - (u / 36) ** 2);
+  function panel(rows: number[][][], color: string) {
+    const g = new T.BufferGeometry(),
+      w = rows[0].length;
+    const points = rows.flat(),
+      idx: number[] = [];
+    for (let i = 0; i < points.length - w; i++)
+      if (i % w !== w - 1) idx.push(i, i + w, i + w + 1, i, i + w + 1, i + 1);
+    g.setAttribute("position", new T.Float32BufferAttribute(points.flat(), 3));
+    g.setAttribute(
+      "uv",
+      new T.Float32BufferAttribute(
+        points.flatMap(([a, b, c]) => [a / 5, (c + b) / 5]),
+        2,
+      ),
     );
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    add(g.translate(x, 0, z), color);
   }
+  const xs = Array.from({ length: 37 }, (_, i) => 2 * i - 36);
+  const zs = Array.from({ length: 39 }, (_, i) => 2 * i - 38);
+  panel(
+    zs.map((v) => xs.map((u) => [u, crown(u, v), v])),
+    "abadb5",
+  );
+  for (const side of [-1, 1]) {
+    const v = side * 38;
+    panel(
+      [0, 1].map((k) => xs.map((u) => [-side * u, k ? crown(u, v) : 16.65, v])),
+      "969ba1",
+    );
+    for (let j = 0; j < 38; j++) {
+      const h = crown(36, zs[j] + 1);
+      box(side * 35.8, zs[j] + 1, 0.4, 2, 16.65, h - 16.65, "566169");
+      box(side * 36, zs[j] + 1, 0.36, 2.02, h - 0.22, 0.43, "e4e2dc");
+    }
+  }
+  const fold = zs.slice(10).map((v) =>
+    [-1, 0, 1].map((sign) => {
+      const u = sign * (v + 18.1) * 0.46;
+      return [u, crown(u, v) + 0.15 + ((1 - Math.abs(sign)) * 6.4 * (v + 18)) / 56, v];
+    }),
+  );
+  panel(fold, "c4c6d0");
+  panel(
+    [fold.at(-1)!.map(([u, y]) => [u, y, 38.05]), fold.at(-1)!.map(([u]) => [u, 17.6, 38.05])],
+    "39444a",
+  );
 }
