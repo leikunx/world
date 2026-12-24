@@ -64,6 +64,11 @@ export function nextModel(x: number, z: number, dock: Dock, sites: readonly Monu
 // leaves the canvas lettering or roof trim intact until the next approach.
 export function landmarkVisits(scene: Scene, canvas: HTMLCanvasElement, camera: PerspectiveCamera) {
   const pending = new Set([
+    { name: "danan-plaque", centers: [[-745.8, -510]], range: 69, radius: 3.2, height: 11.13 },
+    { name: "qunxian-plaque", centers: [[-1160.8, -308.2]], range: 75, radius: 4.5, height: 7.075 },
+    { name: "baicheng-plaque", centers: [[-283.3, 155]], range: 71, radius: 4.6, height: 12.66 },
+    { name: "south-plaque", centers: [[-1088.73, -14.99]], range: 69, radius: 3.1, height: 1.24 },
+    { name: "luxun-plaque", centers: [[-924.85, -225.28]], range: 64, radius: 3.5, height: 5.29 },
     { name: "library-letters", centers: [[library.x, library.z]], range: 82, radius: 12 },
     { name: "jiannan-letters", centers: [[hall.x, hall.z]], range: 135, radius: 35 },
     {
@@ -111,7 +116,11 @@ export function landmarkVisits(scene: Scene, canvas: HTMLCanvasElement, camera: 
     let approach: string | undefined;
     let nearest = Infinity;
     for (const site of pending) {
-      const { name, range, radius } = site;
+      const { name, radius } = site;
+      // A walker can read the matching painted outline from across the
+      // forecourt. Load the raised letters for an actual close approach,
+      // or for an explicit photographic zoom of the same facade.
+      const range = !inFrame && name.endsWith("-plaque") ? 18 : site.range;
       let distance = Infinity;
       let visible = false;
       for (const [sx, sz] of site.centers) {

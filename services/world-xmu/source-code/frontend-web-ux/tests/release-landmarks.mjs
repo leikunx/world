@@ -3,7 +3,8 @@ import { expect } from "@playwright/test";
 import { modelParts } from "./release-parts.mjs";
 
 export function landmarkChecks(origin, playable, modelCount) {
-  const names = ["library-letters", "jiannan-letters", "haiyun-gables"];
+  const plaques = ["danan", "qunxian", "south", "baicheng", "luxun"].map((id) => id + "-plaque");
+  const names = ["library-letters", "jiannan-letters", "haiyun-gables", ...plaques];
   const files = names.flatMap(modelParts);
   const transfers = (requests) => requests.filter((path) => files.includes(path));
   const ready = (page, name) => page.locator("#world[data-" + name + '="ready"]').waitFor();
@@ -12,6 +13,7 @@ export function landmarkChecks(origin, playable, modelCount) {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, "connection", { value: { saveData: true } });
     });
+    await page.addInitScript(() => performance.setResourceTimingBufferSize(2048));
     await page.goto(origin.href);
     await playable(page);
     await page.locator("#pause").tap();
@@ -20,11 +22,24 @@ export function landmarkChecks(origin, playable, modelCount) {
     assert.deepEqual(transfers(requests), []);
     assert.ok(!requests.some((file) => file.includes("/landmark-models-")));
     const choose = (id) => page.locator("#placeStudy").selectOption("scene-" + id);
-    for (const [index, scene] of ["library", "jiannan", "haiyun-gables"].entries()) {
+    for (const [index, scene] of ["library", "jiannan", "haiyun-gables", ...plaques].entries()) {
       await choose(scene);
       await ready(page, names[index]);
       assert.deepEqual(transfers(requests), names.slice(0, index + 1).flatMap(modelParts));
     }
+    // Every plaque is opt-in under Data Saver. Revisit from another
+    // district and move the lens without fetching a second model.
+    await choose(plaques[0]);
+    await page.locator("#nextView").tap();
+    await expect(page.locator("#caption")).toContainText("2 / 4");
+    const after = await page.evaluate((paths) => {
+      const mark = performance.getEntriesByName("xmu-playable")[0];
+      return paths.every((path) => {
+        const timings = performance.getEntriesByName(new URL(path, location.href).href);
+        return timings.length === 1 && timings[0].startTime >= mark.startTime;
+      });
+    }, files);
+    assert.ok(after, "Each selected relief must follow the first playable frame");
     await choose("library");
     await page.locator("#visitSite").tap();
     await expect(page.locator("#viewfinder")).toBeHidden();

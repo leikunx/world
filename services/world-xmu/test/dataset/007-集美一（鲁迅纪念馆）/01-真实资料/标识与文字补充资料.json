@@ -1,0 +1,59 @@
+[
+  {
+    "编号": "题字底片",
+    "等级": "A",
+    "来源": "https://www.sina.cn/news/detail/4429150359853106.html",
+    "题名": "鲁迅纪念馆门楣 · 实拍151原图",
+    "适用": "鲁迅纪念馆正面字形和相对字距。公开建筑题字的独立轮廓记录。仅用原照片核对字形和比例，不分发照片。",
+    "核验日": "2026-12-25",
+    "拍摄日期": null,
+    "授权": "仅内部比对，不分发原图。",
+    "图像": [
+      {
+        "编号": "题字底片原片",
+        "来源": "https://wx2.sinaimg.cn/large/c2b2031fly1g83lx9t0afj21900u07jd.jpg",
+        "摘要": "6acd65b2018770a993852bb5495033df5601b62898ed4dc8e18f55fcf5880d35",
+        "像素": [
+          1620,
+          1080
+        ]
+      }
+    ]
+  },
+  {
+    "编号": "正面校照",
+    "等级": "A",
+    "来源": "https://www.xmu.edu.cn/info/1012/1133.htm",
+    "题名": "鲁迅纪念馆-厦门大学",
+    "适用": "校方正面立面、树池和拱内可见台阶，拍摄日期未见。",
+    "核验日": "2026-12-25",
+    "拍摄日期": null,
+    "授权": "仅内部比对，不分发原图。",
+    "图像": [
+      {
+        "编号": "正面校照原片",
+        "来源": "https://www.xmu.edu.cn/virtual_attach_file.vsb?afc=rMz7IZn7VRM4U4L5RTkLlWVnlr7L8CCYL7nkLRnkMRvaUmU0gihFp2hmCIa0L1hVL1y8Mky4LRlaM8lsLz9aLm-PU4vZnmNZMzUsM7nVoznFM8lbL7M7nmnFM8W2M47Jqjfjo4OeosAx6ShXptQ0g47aLz-0Lz74LYbw62Q8c&tid=1012&nid=1133&e=.jpg",
+        "摘要": "353e77d01aeb3d7862e3ae0d3d3e2b731b079675ab9570c322cdf08e33223748",
+        "像素": [
+          800,
+          500
+        ]
+      }
+    ]
+  },
+  {
+    "编号": "浮雕",
+    "等级": "C",
+    "路径": "source-code/frontend-web-ux/public/assets/luxun-plaque.glb",
+    "摘要": "d77d22fdbc6a9e194dc7a00434d480f84962ceaccc66a89ca08874c6fadba588",
+    "轮廓": "data/survey/inscriptions/Luxun.json",
+    "轮廓摘要": "d40bc281860dfc8d78f4631690af7bbc87d08db4ecffdefe637b576093f4472f",
+    "适用": "核对同一组矢量轮廓、孔洞和网格。模型坐标不可证明现实位置。"
+  },
+  {
+    "编号": "尺度",
+    "等级": "D",
+    "来源": "本处实拍透视估计",
+    "适用": "推算相对尺寸和进深，待测绘。"
+  }
+]

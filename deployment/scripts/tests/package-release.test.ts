@@ -46,6 +46,13 @@ const modelNames = [
   "qunxian-carvings",
   "songen-bays",
   "furong-arcade",
+  "jiannan-hall",
+  "ziqin-centre",
+  "danan-plaque",
+  "qunxian-plaque",
+  "baicheng-plaque",
+  "south-plaque",
+  "luxun-plaque",
 ];
 const osm = "assets/osm-siming.json";
 const localMap = "assets/siming-20261221.json";

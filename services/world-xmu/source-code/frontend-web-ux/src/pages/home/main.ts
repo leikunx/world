@@ -986,7 +986,7 @@ async function start(
     // Station collisions belong to the district. Keep explicit bus map
     // visits available even when the connection cannot spare background work.
     if (buses) {
-      if (!still) buses.update(camera, rider?.hiddenBus);
+      if (!still) buses.update(camera, rider?.hiddenBus, photo && !filming);
     } else if (
       playable &&
       !loading &&

@@ -9,6 +9,7 @@ import { housingScene } from "./haiyun-housing";
 import { lawCourts } from "./law-courts-plan";
 import { yanwuScene } from "./yanwu-plan";
 import { fieldTour } from "./field-trip";
+import { inscriptionTours } from "./inscription-tours";
 import { fieldTours } from "./field-tours";
 import { sportScenes } from "./sport-scenes";
 import { kindergartenScene } from "./kindergarten";
@@ -59,6 +60,7 @@ const groups = [
       kindergartenScene,
       ...sportScenes,
       ...fieldTours,
+      ...inscriptionTours,
       fieldTour,
       yanwuScene,
       lawCourts,

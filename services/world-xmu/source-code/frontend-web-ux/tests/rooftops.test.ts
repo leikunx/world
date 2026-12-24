@@ -1,3 +1,4 @@
+import { baichengWings } from "../src/pages/home/gate-courts";
 import { yanwu } from "../src/pages/home/track-plan";
 import { fieldStand } from "../src/pages/home/field-stand";
 import { rows, schools } from "../src/pages/home/public-places";
@@ -69,7 +70,10 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   grandstand.place(yanwu.x, yanwu.z, -yanwu.angle);
   grandstand.base = terrainHeight(yanwu.x, yanwu.z);
   fieldStand(grandstand);
-  for (const source of [centre, hall, restored, east25, centreWing, grandstand]) {
+  const seaGate = new Campus(new T.Scene(), new Game());
+  seaGate.place(-283.3, 155, 0.113);
+  baichengWings(seaGate);
+  for (const source of [centre, hall, restored, east25, centreWing, grandstand, seaGate]) {
     for (const [geometry, items] of source.bins) {
       const selected = items.filter((item) => item.rooftop);
       if (!selected.length) continue;
@@ -92,11 +96,27 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   // Check its new oblique entrance canopy before testing every surveyed lot.
   const oldZiqin = 303;
   const oldStand = 32; // box, disk and fifteen pairs of supports and windows
+  const oldMuseumTrunks = 2; // group 380, instances 86 and 89
+  const oldGateDetails = 14 + 6 + 14 + 16 + 6 + 8; // Baicheng wings, glazing, Qunxian trees and trim
+  for (const side of [-1, 1]) {
+    const roof = seaGate.project(side * 13.74, 0);
+    const balcony = seaGate.project(side * 8.96, 0);
+    const base = terrainHeight(seaGate.ox, seaGate.oz);
+    expect(roofs.surfaces.height(roof.x, roof.z)).toBeCloseTo(base + 9.66, 3);
+    expect(roofs.surfaces.height(balcony.x, balcony.z)).toBeCloseTo(base + 4.48, 3);
+  }
   const crest = yanwu.point(0, 52.45);
   expect(roofs.surfaces.height(crest.x, crest.z)).toBeGreaterThan(grandstand.base + 6);
   expect(roofs.surfaces.height(-479, -139)).toBeGreaterThan(25);
   expect(count).toBe(
-    189819 - oldZiqin - oldStand - (529 + 385 + 354 + 297 + 283 + 50) - oldWings - terraceHalves,
+    189819 -
+      oldZiqin -
+      oldStand -
+      oldGateDetails -
+      oldMuseumTrunks -
+      (529 + 385 + 354 + 297 + 283 + 50) -
+      oldWings -
+      terraceHalves,
   );
   expect(replacements).toBe(403);
   scene.traverse((node) => {

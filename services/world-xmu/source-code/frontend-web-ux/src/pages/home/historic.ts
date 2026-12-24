@@ -1,7 +1,9 @@
+import Luxun from "../../../../../data/survey/inscriptions/Luxun.json" with { type: "json" };
 import * as T from "three";
+import { terrainHeight } from "./relief";
 import { Campus, post, disk } from "./campus";
 import { arcade, hipRoof, granite, sill } from "./living-kit";
-import { flowers, canopy, leaf } from "./plants";
+import { flowers, canopy, leaf, fineLeaf } from "./plants";
 
 // One front on the original 156122784 footprint. The western and eastern
 // classroom wings are linked by narrow bridges, inset from the arcade.
@@ -28,6 +30,27 @@ function shutters(c: Campus, x: number, y: number, z: number, w: number, h: numb
 
 function palm(c: Campus, x: number, z: number, h: number) {
   c.add(post, x, h / 2, z, 0.177, h, 0.177, "#6d5542");
+  if (x > 51 && x < 68) {
+    // The two palms beside the museum have an upright green centre,
+    // spreading middle leaves and a fringe draped over the kerb.
+    for (let j = 0; j < 39; j++) {
+      const tier = Math.floor(j / 13);
+      c.add(
+        c.high ? fineLeaf : leaf,
+        x,
+        h - tier * 0.093,
+        z,
+        0.77 - 0.055 * tier,
+        0.93,
+        (tier === 1 ? 0.57 : 0.48) + 0.049 * Math.cos(x + j),
+        ["#729143", "#486e2c", "#4e7233", "#86a04b", "#39581c"][j % 5]!,
+        x + j * 2.4,
+        0,
+        -0.59 + tier * 0.65 + 0.11 * Math.cos(j * 1.7),
+      );
+    }
+    return;
+  }
   for (let j = 0; j < 17; j++) {
     c.add(
       leaf,
@@ -82,7 +105,7 @@ function arcadeWing(
       c.box(x, y - 1.39, back, 2.14, 0.16, 0.41, sill);
       c.box(x, y, back - 0.093, 0.092, 2.76, 0.11, ashlar);
     }
-    if (Math.abs(x - 57.6) > 3.5) palm(c, x + 0.51, front + 3.02, 4.74 + 0.57 * Math.cos(x));
+    if (Math.abs(x - 57.6) > 5.8) palm(c, x + 0.51, front + 3.02, 4.74 + 0.57 * Math.cos(x));
   }
   for (let k = 0; k <= bays; k++) {
     const x = from + k * pitch;
@@ -256,11 +279,91 @@ function founder(c: Campus) {
   }
 }
 
+// The official frontal photo places both palms outside the width of
+// the plaque. Recess the narrow crowns so the raking view (149) stays clear.
+function palmBasin(c: Campus, x: number, z: number, r: number, h: number) {
+  const { base, lot } = c;
+  if (!c.scene.userData.recordLot) c.lot = "";
+  const at = c.project(x, z);
+  c.base = terrainHeight(at.x, at.z);
+  palm(c, x, z, h);
+  for (let i = 0; i < 15; i++)
+    c.add(disk, x, 0.35 + i * 0.238, z, 0.203 - i * 0.002, 0.064, 0.203 - i * 0.002, "#614930");
+  c.add(disk, x, 0.061, z, r, 0.124, r, "#49552d");
+  for (let k = 0; k < 30; k++) {
+    const yaw = (k * Math.PI) / 15;
+    c.box(
+      x + r * Math.sin(yaw),
+      0.104,
+      z + r * Math.cos(yaw),
+      0.203 * r,
+      0.212,
+      0.162,
+      k % 3 ? "#a49883" : "#b3a894",
+      yaw,
+    );
+  }
+  c.solid(x, z, 0.41, 0.41, 4.5, true);
+  c.lot = lot;
+  c.base = base;
+}
+
+// Only the part seen through the entrance in photos 148, 149 and
+// the university's museum profile. The old backdrop is 2.4 m deep.
+// End the steps under the lintel, without adding a walkable floor.
+function museumRecess(c: Campus, x: number) {
+  const { lot, base } = c;
+  const face = c.project(x, 0);
+  c.base = terrainHeight(face.x, face.z);
+  if (!c.scene.userData.recordLot) c.lot = "";
+  for (const side of [-1, 1]) {
+    c.box(x + side * 1.61, 4.603, 0.301, 0.4, 0.089, 0.19, "#292b30");
+    c.box(x + side * 1.215, 1.86, -2.22, 0.162, 3.32, 0.68, "#60291f");
+    c.box(x + side * 1.09, 3.765, -2.19, 0.088, 0.63, 0.1, "#452720");
+    // Red ceiling beams above the two sides of the white column.
+    c.box(x + side * 1.33, 9.91, 0.01, 0.13, 0.21, 1.24, "#712d21");
+  }
+  c.box(x, 3.44, -2.16, 2.55, 0.14, 0.19, "#412c26");
+  c.box(x, 3.779, -2.34, 2.34, 0.54, 0.05, "#777976");
+  for (let i = -3; i <= 3; i++) {
+    const u = x + i * 0.298;
+    c.box(u, 3.778, -2.27, 0.027, 0.55, 0.045, "#352e29");
+    if (i < 3)
+      for (const s of [-1, 1])
+        c.box(u + 0.149, 3.772, -2.26, 0.024, 0.565, 0.037, "#453832", 0, s * 0.446);
+  }
+  for (let i = 0; i < 8; i++) {
+    const y = 0.283 + i * 0.177,
+      z = -0.99 - i * 0.211;
+    c.box(x - 0.528, y, z, 1.044, 0.179, 0.213, "#847466");
+    c.box(x - 0.528, y + 0.091, z + 0.013, 1.065, 0.034, 0.228, "#a89a87");
+    c.box(x - 0.023, y + 0.527, z, 0.039, 0.914, 0.045, "#41322c");
+  }
+  c.box(x - 0.022, 1.86, -1.732, 0.071, 0.077, 2.22, "#502e24", 0, 0, 0.698);
+  c.box(x + 0.57, 1.434, -2.637, 0.73, 2.47, 0.107, "#2c2421");
+  c.box(x + 0.57, 2.123, -2.565, 0.21, 0.135, 0.021, "#84766a");
+  // Small glazing bars and glazed upper leaves, behind the open gallery.
+  for (let bay = 0; bay <= 2; bay++) {
+    const u = x + (bay * (108.8 - 55.67)) / 13;
+    for (const side of [-1, 1]) {
+      const pane = u + side * 0.526;
+      c.box(pane, 7.83, -2.213, 0.741, 1.83, 0.049, "#25333b");
+      c.box(pane, 7.83, -2.179, 0.052, 1.85, 0.044, timber);
+      for (const y of [7.54, 8.13]) c.box(pane, y, -2.176, 0.762, 0.047, 0.052, timber);
+    }
+  }
+  // Existing wall and collision at the opening remain unchanged.
+  c.base = base;
+  c.lot = lot;
+}
+
 function museum(c: Campus) {
   const x = 57.72;
   c.box(x, 5.29, 0.146, 5.63, 1.44, 0.32, "#292a27");
-  c.sign("鲁 迅 纪 念 馆", x, 5.29, 0.317, 5.62, 1.43, "#292a27", "#ddc286");
-  palm(c, 53.68, 2.49, 4.23);
+  c.sign("鲁迅纪念馆", x, 5.29, 0.318, 5.57, 1.395, "transparent", "#efd280", 0, "Luxun", Luxun);
+  museumRecess(c, x);
+  palmBasin(c, 52.23, 2.46, 2.08, 4.68);
+  palmBasin(c, 63.26, 2.71, 2.14, 5.05);
   for (const s of [-1, 1]) {
     c.sign(
       s < 0 ? "集美楼" : "鲁迅纪念馆",

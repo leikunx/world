@@ -7,11 +7,57 @@ import bpy
 from mathutils import Vector
 
 from shore import Batch, finish
+from landmarks.inscriptions import PLACARDS, outline
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
+
+# The archival plan predates the projection surveys. Its camera rig and
+# reference grade stay untouched. Only reconstruct these five title fields
+# when reading that plan. New schedules supply their actual anchor positions.
+def split_placards(signs):
+    legacy = {
+        "Danan": ("大南校门", -745.8, -510, -1.972, 0, .994, 11.13, "#ffca4c"),
+        "Qunxian": ("群贤校门", -1160.8, -308.2, -2.026, 0, 1.718, 7.075, "#f0d176"),
+        "Baicheng": ("白城校门", -283.3, 155, .113, 0, 2.048, 12.66, "#e9d6a1"),
+        "South": ("厦大南门", -1083.5, -26.1, -.44, 0, 12.274, 1.239, "#e5bd5e"),
+        "Luxun": ("群贤楼群 · 156122784", -977, -250, -.437, 57.72, .318, 5.29, "#efd280"),
+    }
+    current = [row for row in signs if row.get("outline")]
+    if current:
+        if sorted(row["outline"] for row in current) != sorted(PLACARDS):
+            raise ValueError("Incomplete measured sign schedule")
+        return current, [row for row in signs if not row.get("outline")]
+
+    lots = {v[0] for v in legacy.values()}
+    rest = [row for row in signs if row["lot"] not in lots
+            or row["text"] not in ("厦门大学", "厦門大學", "鲁迅纪念馆")]
+    for name, (lot, x, z, yaw, u, v, h, tint) in legacy.items():
+        current.append(dict(lot=lot, outline=name, fg=tint, yaw=yaw, y=h,
+                            x=x+u*math.cos(yaw)+v*math.sin(yaw),
+                            z=z-u*math.sin(yaw)+v*math.cos(yaw)))
+    return current, rest
+
+
+def add_placards(folder, rows):
+    for row in rows:
+        name = row["outline"]
+        w, h, d = PLACARDS[name]
+        if (row.get("w",w), row.get("h",h)) != (w,h):
+            raise ValueError("Incorrect field dimensions " + name)
+        obj = outline(name,w,h,d)
+        folder.objects.link(obj)
+        bpy.context.scene.collection.objects.unlink(obj)
+        obj.name = row["lot"] + " · " + name
+        obj.location = (row["x"], -row["z"], row["y"])
+        obj.rotation_euler.z = row["yaw"]
+        rgb = tuple((int(row["fg"][k:k+2],16)/255.)**2.2 for k in (1,3,5))
+        obj.data.materials.append(finish("题字 · " + row["fg"], rgb, .38))
+
 def build(folder, signs):
+    placards, signs = split_placards(signs)
+    add_placards(folder, placards)
     font = bpy.data.fonts.load(str(ROOT/'models/fonts/MaShanZheng.ttf'))
     rng = random.Random(151338217)
     for name, color in {
@@ -139,4 +185,4 @@ def build(folder, signs):
         bpy.data.objects.remove(glyph,do_unlink=True)
         bpy.data.curves.remove(curve)
     bpy.data.fonts.remove(font)
-    return {"tunnel":8, "haiyun":start-8, "campus":len(glyphs)-start}
+    return {"tunnel":8, "haiyun":start-8, "campus":len(glyphs)-start, "measured":len(placards)}

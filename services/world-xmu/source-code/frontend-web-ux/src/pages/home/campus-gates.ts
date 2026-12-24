@@ -1,3 +1,4 @@
+import South from "../../../../../data/survey/inscriptions/South.json" with { type: "json" };
 import { Campus, disk, ridge, roof } from "./campus";
 import { gates, gatePoint, type Gate } from "./gates";
 import { terrainHeight } from "./relief";
@@ -135,7 +136,7 @@ function south(c: Campus, g: Gate) {
   ] as const)
     c.add(disk, 0, y, 11.6, r, h, r * 0.56, col);
   c.box(0, 1.204, 11.6, 7.45, 1.39, 1.32, charcoal);
-  c.sign("厦 门 大 学", 0, 1.216, 12.274, 6.23, 1.012, "transparent", "#e3c086");
+  c.sign("厦門大學", 0, 1.239, 12.274, 5.22, 0.775, "transparent", "#e5bd5e", 0, "South", South);
   c.solid(0, 11.6, 7.5, 2.62, 1.93);
   for (let j = 0; j < 20; j++) {
     const a = (j * Math.PI) / 10,

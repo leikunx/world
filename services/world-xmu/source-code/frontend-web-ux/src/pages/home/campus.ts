@@ -1,6 +1,6 @@
 import { distantShapes } from "./detail-shapes";
 import { footingLevel } from "./foundation";
-import { signMaterial } from "./signs";
+import { signMaterial, type SignOutline } from "./signs";
 import { staticBounds, appendBatch, batchBounds, type Batches } from "./static-batches";
 import { terrainHeight } from "./relief";
 import { masonry } from "./atmosphere";
@@ -189,6 +189,7 @@ export class Campus {
     fg: string,
     angle = 0,
     name = "",
+    field?: SignOutline,
   ) {
     const material = signMaterial(
       text,
@@ -197,6 +198,7 @@ export class Campus {
       bg,
       fg,
       this.finishKey === "arts" && !this.scene.userData.recordLot,
+      field,
     );
     const mesh = new T.Mesh(new T.PlaneGeometry(w, h), material);
     const at = this.project(x, z);

@@ -141,8 +141,23 @@ test("all footprint shells and every scheduled footing meet the grass without mo
   expect(survey.redrawn["381"]).toEqual([20, 15]);
   expect(survey.redrawn["646"]).toEqual([0, 1]);
   const originalStand = 15 + 1;
+  // In the old gate model, only the glazing bars (238) and the lower
+  // blocks (693) had extended bases. Keep the rest of the group pinned.
+  const oldGateSupports = 16 + 6;
+  const oldMuseumSupports = 2; // the two relocated palm trunks in group 380
+  expect(survey.shifts[693]).toEqual([6, null]);
   expect(adjusted).toBe(
-    beforeHousing - 127 + 211 - 12 - 2 + lane + additional - ziqinFootings - originalStand,
+    beforeHousing -
+      127 +
+      211 -
+      12 -
+      2 +
+      lane +
+      additional -
+      ziqinFootings -
+      originalStand -
+      oldGateSupports -
+      oldMuseumSupports,
   );
   expect(shells + rows.length + schools.length).toBe(204);
   expect(topError).toBeLessThan(0.00005);

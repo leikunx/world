@@ -186,7 +186,7 @@ export async function transit(
       },
     };
   }
-  function update(camera: T.Camera, inside?: Bus) {
+  function update(camera: T.Camera, inside?: Bus, photograph = false) {
     atStop?.();
     coaches.count = wheels.count = 0;
     const eye = camera.position;
@@ -195,6 +195,10 @@ export async function transit(
       const { track, scale, pose } = bus;
       const dist = (pose.x - eye.x) ** 2 + (pose.z - eye.z) ** 2;
       if (dist > range * range) continue;
+      // A fixed photographic lens cannot yield to a crossing coach. Do
+      // not render the inside surface of its glazing into the photograph.
+      // The fleet still advances and all other vehicles remain visible.
+      if (photograph && dist < 64 && coachGap(bus, eye.x, eye.y, eye.z, 0.32, true) < 0) continue;
       const s = bus.previous + (bus.s - bus.previous) * fleet.fraction;
       const p = coachPose(track, s, scale);
       const front = sample(track, s + 2.808 * scale),

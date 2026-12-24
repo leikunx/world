@@ -42,7 +42,9 @@ REQUIRED = {
 MODEL_NAMES = {"campus-site", "campus-overview", "siming-gate", "siming-detail",
                "hero", "egret", "changfeng", "campus-white", "watersports", "transit", "luxun", "chen-jiageng",
                "library-letters", "jiannan-letters", "haiyun-gables",
-               "jiannan-eaves", "qunxian-carvings", "songen-bays", "furong-arcade"}
+               "jiannan-eaves", "qunxian-carvings", "songen-bays", "furong-arcade",
+               "jiannan-hall", "ziqin-centre", "danan-plaque", "qunxian-plaque",
+               "baicheng-plaque", "south-plaque", "luxun-plaque"}
 MODEL = re.compile(r"assets/([\w-]+)-([a-f0-9]{16})\.bin", re.ASCII)
 IMAGE = re.compile(r"assets/(?:materials/)?([\w-]+)-([a-f0-9]{16})\.part", re.ASCII)
 STATIC = re.compile(

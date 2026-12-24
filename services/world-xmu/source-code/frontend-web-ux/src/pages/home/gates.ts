@@ -152,7 +152,7 @@ export const gates: Gate[] = [
     note: "沿凌云后山道路的 OSM 闸门。可能对应报道中的五老峰（虎山路）后门，归属和对应关系待核。",
   },
 ];
-export function gatePoint(gate: Gate, u: number, v: number) {
+export function gatePoint(gate: Pick<Gate, "x" | "z" | "yaw">, u: number, v: number) {
   const c = Math.cos(gate.yaw),
     s = Math.sin(gate.yaw);
   return { x: gate.x + c * u + s * v, z: gate.z - s * u + c * v };

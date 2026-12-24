@@ -1,3 +1,4 @@
+import Danan from "../../../../../data/survey/inscriptions/Danan.json" with { type: "json" };
 import * as T from "three";
 import { terrainHeight } from "./relief";
 import { gateStone } from "./gate-stone";
@@ -114,17 +115,7 @@ function pediment(c: Campus, dir: number) {
   }
   c.box(0, 11.1, dir * 0.843, 6.16, 1.6, 0.14, "#b09f91");
   if (dir > 0)
-    c.sign(
-      "厦 门 大 学",
-      0,
-      11.13,
-      dir * 1.005,
-      4.77,
-      1.01,
-      "#00000000",
-      brass,
-      dir > 0 ? 0 : Math.PI,
-    );
+    c.sign("厦门大学", 0, 11.13, 0.994, 4.98, 1.16, "transparent", brass, 0, "Danan", Danan);
 }
 function columns(c: Campus) {
   for (const s of [-1, 1]) {

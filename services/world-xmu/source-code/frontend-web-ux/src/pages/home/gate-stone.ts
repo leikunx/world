@@ -1,5 +1,6 @@
 import * as T from "three";
 import { Campus } from "./campus";
+import { terrainHeight } from "./relief";
 import { noise } from "./noise";
 import { studyLight } from "./light-study";
 
@@ -37,14 +38,17 @@ export function gateFinish(kind: number) {
     shader.uniforms.grain = { value: noise };
     shader.uniforms.gate = { value: new T.Vector4(x, z, Math.cos(axis), Math.sin(axis)) };
     shader.uniforms.style = { value: kind };
+    // Floodlights are mounted at the foot of each gate. World Y includes
+    // the cliff above Baicheng Beach and the slope at the temple.
+    shader.uniforms.gateBase = { value: terrainHeight(x, z) };
     shader.vertexShader =
-      "uniform vec4 gate; varying vec3 localGate;\n" +
+      "uniform vec4 gate; uniform float gateBase; varying vec3 localGate;\n" +
       shader.vertexShader.replace(
         "#include <project_vertex>",
         `
       vec3 w=(instanceMatrix*vec4(transformed,1.)).xyz;
       vec2 d=w.xz-gate.xy;
-      localGate=vec3(dot(d,vec2(gate.z,-gate.w)),w.y,dot(d,gate.wz));
+      localGate=vec3(dot(d,vec2(gate.z,-gate.w)),w.y-gateBase,dot(d,gate.wz));
       #include <project_vertex>
     `,
       );
@@ -80,11 +84,17 @@ export function gateFinish(kind: number) {
         float spread=.54+.115*q.y;
         float dist=min(abs(side-5.),abs(side-14.2));
         flood=(.11+1.4*exp(-pow(dist/spread,2.)))*exp(-q.y*.14);
-        flood+=.43*exp(-abs(q.y-11.3)*1.2)*step(side,4.1);
-        flood+=.75*exp(-abs(q.y-5.66)*1.2)*step(7.,side);
+        float vault=11.46-.088*side*side;
+        flood+=1.15*exp(-abs(q.y-vault)*1.07)*step(side,4.1);
+        flood+=.36*exp(-abs(side-3.8)*1.8)*step(q.y,10.5);
+        flood+=.96*exp(-abs(q.y-3.42)*1.82)*step(6.32,side);
+        flood+=1.4*exp(-abs(q.y-8.97)*1.3)*step(11.,side);
       }else if(style>.5){
         float beam=exp(-abs(7.-q.y)*.38);
         flood=.14+.86*beam+.33*exp(-abs(7.5-side)*2.)*exp(-.1*q.y);
+        float canopy=exp(-abs(q.y-5.13)*3.)*(1.-smoothstep(5.35,6.83,side));
+        totalEmissiveRadiance+=diffuseColor.rgb*nightWeight*ashlar*(
+          vec3(1.22,1.44,1.7)*canopy+vec3(.38,.53,.65)*(1.-smoothstep(4.,6.75,side))*(1.-smoothstep(4.93,6.1,q.y))*exp(-.19*abs(q.z)));
       }else{
         flood=.14+.62*exp(-abs(4.8-side)*1.2)+.18*exp(-abs(q.y-11.));
       }

@@ -1,4 +1,7 @@
+import Baicheng from "../../../../../data/survey/inscriptions/Baicheng.json" with { type: "json" };
+import Qunxian from "../../../../../data/survey/inscriptions/Qunxian.json" with { type: "json" };
 import * as T from "three";
+import { baichengWings, qunxianCourt } from "./gate-courts";
 import { gateStone } from "./gate-stone";
 import { canopy, flowers } from "./plants";
 import { Campus, post, round } from "./campus";
@@ -11,6 +14,7 @@ export function entrances(c: Campus, onlyDanan = false) {
   gateStone(c, westernGate, -1160.8, -308.2, -2.026, 1);
   c.place(-1160.8, -308.2, -2.026);
   for (const s of [-1, 1]) porters(c, s);
+  qunxianCourt(c);
   c.lot = "白城校门";
   gateStone(c, baichengGate, -283.3, 155, 0.113, 2);
   c.place();
@@ -39,6 +43,7 @@ function westernGate(c: Campus) {
     c.box(13 * side, 5.61, 1.03, 1.04, 3.62, 3.35, granite);
     // Routed relief follows the splay at the ends of the beam.
     for (let j = 0; j < 11; j++) {
+      if (side > 0 && j >= 5) break; // twin curves take over on the right
       const x = 3.6 + j * 0.87,
         z = 1.737 + Math.max(x - 7.08, 0) * 0.151;
       const y = 6.54 + Math.max(x - 6, 0) * 0.23;
@@ -71,8 +76,7 @@ function westernGate(c: Campus) {
   c.box(0, 5.49, 1.5, 11.62, 0.12, 0.29, "#a29585");
   for (let j = -3; j <= 3; j++) c.box(j * 1.51, 5.17, 0.8, 0.39, 0.058, 0.34, "#fff9e1");
   c.box(0, 5.04, -1.48, 11.3, 0.49, 0.84, "#726055");
-  c.sign("厦 门 大 学", 0, 6.98, 1.767, 5.39, 1.23, "transparent", "#63452d");
-  c.sign("厦 门 大 学", -0.039, 7.04, 1.785, 5.39, 1.23, "transparent", "#f0d176");
+  c.sign("厦门大学", 0, 7.075, 1.718, 5.74, 1.26, "transparent", "#f0d176", 0, "Qunxian", Qunxian);
   c.place();
 }
 
@@ -91,29 +95,34 @@ function porters(c: Campus, s: number) {
     c.add(post, x, 0.24, z, 0.32, 0.51, 0.32, "#a84828");
     for (let j = 0; j < 3; j++) c.add(flowers, x, 0.86, z, 1.28, 1.13, 1, "#ffebdf", j * 1.05 + i);
   }
+  const previous = c.lot;
+  if (!c.scene.userData.recordLot) c.lot = "";
   for (let j = 0; j < 3; j++) {
     const x = s * (10.37 + j * 0.97),
       z = 12.5 + j * 1.56;
-    c.add(post, x, 2.45, z, 0.16, 4.91, 0.16, "#5b4636");
+    c.add(post, x, 0.27, z, 0.53, 0.54, 0.53, "#9e5531");
+    c.add(post, x, 1.12, z, 0.084, 1.82, 0.084, "#5b4636");
+    c.solid(x, z, 0.82, 0.82, 1.35, true);
     for (let k = 0; k < 13; k++) {
-      const px = x + Math.cos(k * 2.4) * (1.42 - k * 0.084),
-        pz = z + Math.sin(k * 2.4);
+      const px = x + Math.cos(k * 2.4) * (0.82 - k * 0.055),
+        pz = z + 0.61 * Math.sin(k * 2.4);
       for (let i = 0; i < 3; i++)
         c.add(
-          canopy,
+          k % 3 ? flowers : canopy,
           px,
-          2.27 + k * 0.342,
+          1.48 + k * 0.135,
           pz,
-          3.35,
-          2.48,
-          1,
-          k % 2 ? "#6d885f" : "#849c65",
+          1.02,
+          0.91,
+          0.78,
+          k % 3 ? "#eb568f" : "#69814d",
           i * 1.05 + k,
           0.14,
           0.46,
         );
     }
   }
+  c.lot = previous;
 }
 
 function baichengGate(c: Campus) {
@@ -146,32 +155,28 @@ function baichengGate(c: Campus) {
     for (let k = 0; k < 15; k++) c.box(5 * s, k * 0.72, 2.013, 2.61, 0.026, 0.023, "#706556");
     for (let k = 0; k < 6; k++)
       c.add(round, s * 3.69, 2.67, -1.72 + 0.676 * k, 0.224, 0.294, 0.235, "#b5201a");
-    c.box(s * 11.23, 2.81, 0, 10, 5.66, 3.94, stone);
-    c.box(s * 11.23, 5.69, 0, 10.24, 0.18, 4.31, "#fff4e3");
-    c.solid(s * 11.23, 0, 10, 4, 6);
-    for (let k = 0; k < 7; k++)
-      c.box(s * (7.46 + k * 1.27), 1.63, 2.1, 1.07, 3.25, 0.32, "#37535e");
   }
+  baichengWings(c);
   for (const side of [-1, 1]) {
     for (const d of [-1, 1]) {
       c.box(5 * side, 5.08, d * 1.93, 2.85, 0.3, 0.62, "#e9dfcb");
-      c.box(14.3 * side, 3.22, d * 2.25, 2.07, 6.45, 0.93, stone);
-      c.box(14.3 * side, 6.49, d * 2.27, 2.34, 0.23, 1.25, "#fffbef");
-      c.box(14.3 * side, 6.09, d * 2.3, 1.98, 0.15, 0.91, "#998673");
-      c.box(14.32 * side, 3.39, d * 2.73, 1.42, 4.92, 0.124, "#c3b9ad");
     }
     c.add(post, 0, 14.77, side * 2.04, 0.13, 0.95, 0.13, "#554942");
-    c.sign(
-      "厦 门 大 学",
-      0,
-      12.64,
-      side * 2.046,
-      4.41,
-      0.86,
-      "transparent",
-      "#63513b",
-      side === 1 ? 0 : Math.PI,
-    );
+    // 133,134 show the bridge side. The interior lintel is plain in 135.
+    if (side === 1)
+      c.sign(
+        "厦門大學",
+        0,
+        12.66,
+        2.048,
+        5.5,
+        0.693,
+        "transparent",
+        "#e9d6a1",
+        0,
+        "Baicheng",
+        Baicheng,
+      );
   }
   lantern(c, 11.39, 0.95);
   for (let j = -6; j <= 6; j++) {

@@ -139,6 +139,12 @@ export function moduleGroup(id: string) {
   if (id.endsWith("/shared/background-model.ts")) return "mooring";
   if (id.endsWith("/data/survey/east-neighbors/footprints.json")) return "east";
 
+  // The starting arch has its own measured strokes. Keep inscriptions
+  // used only by the district off the critical path to the first frame.
+  if (id.endsWith("/data/survey/inscriptions/Danan.json")) return "gate-inscription";
+  if (id.includes("/data/survey/inscriptions/") && id.endsWith(".json"))
+    return "district-inscriptions";
+
   const file = id.split("/pages/home/")[1];
   if (!file) return;
   // Both the orbit viewer and the streamed district register reduced

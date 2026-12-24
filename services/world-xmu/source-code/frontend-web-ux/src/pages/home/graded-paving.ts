@@ -230,7 +230,7 @@ export class GradedPaving {
     this.colors.push(Math.round(this.color.r), Math.round(this.color.g), Math.round(this.color.b));
   }
 
-  finish() {
+  finish(stone = pathFinish) {
     if (!this.vertices.length) return;
     const geometry = new T.BufferGeometry();
     geometry.setAttribute("position", new T.Float32BufferAttribute(this.vertices, 3));
@@ -241,7 +241,7 @@ export class GradedPaving {
       while (this.course.length < (this.vertices.length / 3) * 4) this.course.push(0, 0, 0, 0);
       geometry.setAttribute("survey", new T.Float32BufferAttribute(this.course, 4));
     }
-    const mesh = new T.Mesh(geometry, this.course ? pathFinish : finish);
+    const mesh = new T.Mesh(geometry, this.course ? stone : finish);
     mesh.receiveShadow = mesh.userData.ground = true;
     this.c.scene.add(mesh);
   }

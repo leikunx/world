@@ -32,7 +32,9 @@ sha = lambda data: hashlib.sha256(data).hexdigest()
 MODELS = ("campus-site", "campus-overview", "siming-gate", "siming-detail", "hero", "egret",
           "changfeng", "campus-white", "watersports", "transit", "luxun", "chen-jiageng",
           "library-letters", "jiannan-letters", "haiyun-gables",
-          "jiannan-eaves", "qunxian-carvings", "songen-bays", "furong-arcade")
+          "jiannan-eaves", "qunxian-carvings", "songen-bays", "furong-arcade",
+          "jiannan-hall", "ziqin-centre", "danan-plaque", "qunxian-plaque",
+          "baicheng-plaque", "south-plaque", "luxun-plaque")
 OSM = "assets/osm-siming.json"
 LOCAL_MAP = "assets/siming-20261221.json"
 IMAGES = ("assets/photo", "assets/materials/atlas-v1")

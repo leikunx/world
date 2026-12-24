@@ -1,0 +1,43 @@
+{
+  "入口": "/?scene=baicheng-plaque",
+  "操作": "逐次按下一幅，实测取景矩阵、截图、资源与错误。按交互表从指定机位进入步行，复查通行和返回。",
+  "限时秒": 90,
+  "就绪": [
+    "buildings",
+    "materials",
+    "baichengPlaque"
+  ],
+  "回放": "source-code/frontend-web-ux/tests/reality/guided.mjs",
+  "动作": [
+    "左侧门",
+    "右侧门"
+  ],
+  "断言": [
+    "baicheng-plaque-01-01",
+    "baicheng-plaque-02-01",
+    "baicheng-plaque-02-02",
+    "baicheng-plaque-02-03",
+    "baicheng-plaque-02-04",
+    "baicheng-plaque-02-05",
+    "baicheng-plaque-03-01",
+    "baicheng-plaque-03-02",
+    "baicheng-plaque-04-01",
+    "baicheng-plaque-05-01",
+    "baicheng-plaque-05-02",
+    "baicheng-plaque-06-01",
+    "baicheng-plaque-06-02",
+    "baicheng-plaque-07-01",
+    "baicheng-plaque-07-02"
+  ],
+  "判据": "两版在同设备和同取景下复核。相机位置、朝向和垂直视野容差 0.001。画面和证据按部位判读，机位校验通过只证明可比。",
+  "自动检查": [
+    "source-code/frontend-web-ux/tests/inscriptions.test.ts",
+    "source-code/frontend-web-ux/tests/inscriptions.e2e.ts",
+    "source-code/frontend-web-ux/tests/release-landmarks.mjs"
+  ],
+  "补充设备": [
+    "390 × 844 触控",
+    "844 × 390 触控"
+  ],
+  "专项判据": "第 2 幅逐字检查原文、字形、行距和材质，分别判读。初访和下载失败也须保留对应轮廓。实拍与模型分别判定。"
+}

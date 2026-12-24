@@ -29,6 +29,7 @@ const vite = await createServer({
         resolve("source-code/frontend-web-ux"),
         resolve("source-code/blender/master-relief.ts"),
         resolve("data/survey/terrain"),
+        resolve("data/survey/inscriptions"),
         resolve("data/osm/white-layout.json"),
         resolve("data/survey/east-neighbors/footprints.json"),
         resolve("data/survey/haiyun-neighbors/footprints.json"),
@@ -97,10 +98,11 @@ try {
     const { gates } = await import(home + "gates.ts");
     const lettering = [];
     const original = Campus.prototype.sign;
-    Campus.prototype.sign = function (text, x, y, z, w, h, bg, fg, yaw = 0) {
+    Campus.prototype.sign = function (text, x, y, z, w, h, bg, fg, yaw = 0, name = "", field) {
       const p = this.project(x, z);
       if (
-        (gates.some((g) => g.name === this.lot) ||
+        (field ||
+          gates.some((g) => g.name === this.lot) ||
           this.lot.startsWith("艺术学院") ||
           this.lot.startsWith("厦门软件园") ||
           this.lot.startsWith("大南校门公交")) &&
@@ -109,6 +111,7 @@ try {
       ) {
         lettering.push({
           lot: this.lot,
+          ...(field ? { outline: name } : {}),
           text: text.replaceAll(" ", ""),
           x: p.x,
           z: p.z,
@@ -119,7 +122,7 @@ try {
           fg,
         });
       }
-      original.call(this, text, x, y, z, w, h, bg, fg, yaw);
+      original.call(this, text, x, y, z, w, h, bg, fg, yaw, name, field);
     };
     buildWorld(scene, new Game(), true);
     Campus.prototype.sign = original;

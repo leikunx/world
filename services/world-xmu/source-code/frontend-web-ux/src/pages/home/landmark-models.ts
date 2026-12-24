@@ -12,9 +12,23 @@ function mesh(root: T.Object3D, name: string): T.Mesh {
 
 // Resolve every anchor before changing the displayed group. The relief is
 // already in metres, with the rear of each extrusion at the local sign plane.
-export function installLetters(scene: T.Scene, model: T.Group, names: string[], color: number) {
+export function installLetters(
+  scene: T.Scene,
+  model: T.Group,
+  names: string[],
+  color: number,
+  reflected = 0,
+) {
   const signs = names.map((name) => [mesh(scene, name), mesh(model, name)] as const);
-  const metal = new T.MeshPhongMaterial({ color, flatShading: true, shininess: 32 });
+  // Gold set into stone also catches the ambient light of the plaza.
+  // Otherwise the west-facing inscriptions turn almost black at dusk.
+  const metal = new T.MeshPhongMaterial({
+    color,
+    flatShading: true,
+    shininess: 32,
+    emissive: color,
+    emissiveIntensity: reflected,
+  });
   for (const [sign, relief] of signs) {
     sign.geometry.dispose();
     if (sign.material instanceof T.MeshBasicMaterial) disposeSign(sign.material);
@@ -56,7 +70,13 @@ export function residenceGables(model: T.Group) {
 
 export async function installLandmark(scene: T.Scene, name: string, bytes: ArrayBuffer) {
   const { scene: model } = await new GLTFLoader().parseAsync(bytes, "");
-  if (name === "library-letters") installLetters(scene, model, ["Library", "English"], 0x794427);
+  if (name.endsWith("-plaque")) {
+    const label = name[0]!.toUpperCase() + name.slice(1, -7);
+    const brass = label === "Baicheng" ? 0xbc9655 : label === "Luxun" ? 0xe2bc72 : 0xf1c466;
+    const light = label === "Danan" ? 0.61 : label === "Qunxian" ? 0.35 : 0.11;
+    installLetters(scene, model, [label], brass, light);
+  } else if (name === "library-letters")
+    installLetters(scene, model, ["Library", "English"], 0x794427);
   else if (name === "jiannan-letters")
     installLetters(scene, model, ["Hall", "Field", "FieldEast", "FieldWest"], 0xefcb74);
   else {

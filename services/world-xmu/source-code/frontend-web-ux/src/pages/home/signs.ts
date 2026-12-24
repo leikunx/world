@@ -4,6 +4,37 @@ let brush: Promise<FontFace> | undefined;
 const placeholder = new T.Texture();
 placeholder.colorSpace = T.SRGBColorSpace;
 
+// Coordinates come from the same rectified, measured rings used by
+// Blender. The first visit, a failed transfer and a close-up must all
+// keep the right hand, line breaks, counters and signature.
+export type SignOutline = { size: number[]; rings: number[][][] };
+function tracedMap(field: SignOutline, width: number, bg: string, fg: string) {
+  const [w, h] = field.size as [number, number];
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = Math.max(1, Math.round((width * h) / w));
+  const ctx = canvas.getContext("2d")!;
+  ctx.scale(width / w, canvas.height / h);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+  ctx.beginPath();
+  for (const ring of field.rings) {
+    for (const [i, point] of ring.entries()) {
+      const [x, y] = point as [number, number];
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  }
+  ctx.shadowColor = "#382007";
+  ctx.shadowOffsetX = width * 0.001;
+  ctx.shadowOffsetY = width * 0.005;
+  ctx.fillStyle = fg;
+  ctx.fill("evenodd");
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  return map;
+}
 function lettering(
   text: string,
   aspect: number,
@@ -80,6 +111,7 @@ export function signMaterial(
   bg: string,
   fg: string,
   arts: boolean,
+  field?: SignOutline,
 ) {
   // Keep the shader variant stable at compile time. A sign outside the
   // view never needs a canvas or a GPU texture.
@@ -94,7 +126,9 @@ export function signMaterial(
       material.map!.dispose();
     }
     unpainted.delete(material);
-    material.map = lettering(text, h / w, bg, fg, arts && full, full ? 512 : 128);
+    material.map = field
+      ? tracedMap(field, full ? 1024 : 256, bg, fg)
+      : lettering(text, h / w, bg, fg, arts && full, full ? 512 : 128);
     if (full) material.onBeforeRender = T.Material.prototype.onBeforeRender;
   }
   unpainted.set(material, paint);

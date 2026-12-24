@@ -137,6 +137,11 @@ if (roofLots.size !== roofIds.size) throw Error("Unknown roof lot");
 let aprons = 0;
 let hallInstances = 0;
 let dananFittings = 0;
+let baichengWings = 0;
+let baichengMullions = 0;
+let qunxianTrees = 0;
+let qunxianLines = 0;
+let museumTrunks = 0;
 const coastalLots = new Map(
   plan.coastalHousing.map((_, i) => ["海滨东区教工住宅 · " + (i + 1), 0]),
 );
@@ -146,6 +151,55 @@ const shops = new Map(
 );
 const teaching = new Set(schools.map((s) => "OSM " + s.lot));
 function offset(name, x, z, localHeight) {
+  // Only the two stems beside the museum in group 380. Their crowns
+  // and kerbs are regenerated together outside the opening in historic.ts.
+  if (name === "群贤楼群 · 156122784") {
+    const u = (x + 977) * Math.cos(-0.437) - (z + 250) * Math.sin(-0.437);
+    const v = (x + 977) * Math.sin(-0.437) + (z + 250) * Math.cos(-0.437);
+    if (
+      Math.hypot(u - 53.68, v - 2.49, localHeight - 2.115) < 0.002 ||
+      Math.hypot(u - 62.31, v - 2.76, localHeight - 2.516) < 0.002
+    ) {
+      museumTrunks++;
+      return null;
+    }
+  }
+  // 136 and 134 show passageways between the central piers and two
+  // lantern pavilions. Keep the arch intact, retire both glazed solids,
+  // including the older window trim. Rebuild in gate-courts.ts.
+  if (name === "白城校门") {
+    const u = (x + 283.3) * Math.cos(0.113) - (z - 155) * Math.sin(0.113);
+    if (Math.abs(u) > 6.31) {
+      baichengWings++;
+      return null;
+    }
+  }
+  // The 16 vertical mullions of the old glass facade were exported
+  // with the garden group. Its central stone courses stay in place.
+  if (name === "三家村及校门附属" && Math.abs(localHeight - 2.52) < 0.01) {
+    const u = (x + 283.3) * Math.cos(0.113) - (z - 155) * Math.sin(0.113);
+    const v = (x + 283.3) * Math.sin(0.113) + (z - 155) * Math.cos(0.113);
+    if (Math.abs(u) > 6.31 && Math.abs(u) < 16 && Math.abs(v - 2.13) < 0.01) {
+      baichengMullions++;
+      return null;
+    }
+  }
+  // There are low flowering tubs in front of the Qunxian pavilions in
+  // 128 and 132. Their replacement uses shorter stems on the sloping court.
+  if (name === "群贤校门" && Math.abs(localHeight - 2.45) < 0.01) {
+    qunxianTrees++;
+    return null;
+  }
+  // 132 shows a pair of nested arcs on the right. Do not run the
+  // mirrored angular line of the west wing through them.
+  if (name === "群贤校门" && localHeight > 6) {
+    const u = (x + 1160.8) * Math.cos(-2.026) - (z + 308.2) * Math.sin(-2.026);
+    const v = (x + 1160.8) * Math.sin(-2.026) + (z + 308.2) * Math.cos(-2.026);
+    if (u > 7.6 && v > 1.6) {
+      qunxianLines++;
+      return null;
+    }
+  }
   // Five street bays in the Haiyun classroom block. Keep the turret,
   // rear and side elevations, roof, and the window rows above the cut.
   if (name === "海韵教学实验楼 · 5") {
@@ -377,6 +431,10 @@ for (const [name, roof] of roofLots)
 for (const [name, removed] of coastalLots)
   if (!removed || removed !== manifest.entries[name].parts)
     throw Error("Unexpected residential group " + name);
+if (qunxianLines !== 8) throw Error("Unexpected Qunxian right lintel");
+if (museumTrunks !== 2) throw Error("Unexpected Jimei palm count");
+if (baichengMullions !== 16 || qunxianTrees !== 6) throw Error("Unexpected gate garden count");
+if (baichengWings !== 34) throw Error("Unexpected Baicheng wing count");
 if (dananFittings + 1 !== manifest.entries["OSM 560033648"].parts)
   throw Error("Unexpected Danan kindergarten shell or fittings");
 if (hallInstances + 13 !== manifest.entries["OSM 152570634"].parts)

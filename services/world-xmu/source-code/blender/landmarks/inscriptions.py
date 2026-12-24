@@ -1,4 +1,4 @@
-"""Extrude measured, right-to-left inscription outlines. No font lookup.
+"""Extrude measured outlines with their photographed reading order. No font lookup.
 
 The local point (0,0) is the top left of the rectified inscription plane.
 Source identifiers and trace limits are documented with the corresponding
@@ -63,9 +63,28 @@ def create_jiannan():
     ]
 
 
+# Dimensions are the whole rectified field, including inter-character gaps,
+# not four identical em squares. Each plate has a separate sight line.
+PLACARDS = {
+    "Danan": (4.98, 1.16, 0.058),
+    "Qunxian": (5.74, 1.26, 0.095),
+    "South": (5.22, 0.775, 0.056),
+    "Baicheng": (5.5, 0.693, 0.042),
+    "Luxun": (5.57, 1.395, 0.043),
+}
+
+
 def save_jiannan(folder):
-    objects = create_jiannan()
-    path = folder / "jiannan-letters.glb"
+    return export_objects(folder / "jiannan-letters.glb", create_jiannan())
+
+
+def save_placards(folder):
+    for key, dimensions in PLACARDS.items():
+        objects = [outline(key, *dimensions)]
+        export_objects(folder / (key.lower() + "-plaque.glb"), objects)
+
+
+def export_objects(path, objects):
     bpy.ops.object.select_all(action="DESELECT")
     for obj in objects:
         obj.select_set(True)
@@ -92,4 +111,7 @@ if __name__ == "__main__":
     target = Path(sys.argv[sys.argv.index("--") + 1])
     target.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    save_jiannan(target)
+    if "--placards" in sys.argv:
+        save_placards(target)
+    else:
+        save_jiannan(target)
