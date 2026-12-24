@@ -147,14 +147,14 @@ function rotor(parts: Parts) {
   parts.add(cylinder(112, 37, 43, 32), 0x383e45);
 }
 
-function rim() {
+function rim(dark: boolean) {
   const parts = new Parts();
   parts.pieces.push(
     lathe([
       [-115, 277, graphite],
       [116, 278, graphite],
-      [122, 275, alloy],
-      [123, 267, 0xe2e7e9],
+      [122, 275, dark ? 0x366ec3 : alloy],
+      [123, 267, dark ? 0x2284f4 : 0xe2e7e9],
       [118, 261, 0x646d75],
       [111, 258, graphite],
       [106, 258, 0x9098a0],
@@ -201,17 +201,23 @@ function rim() {
     1,
     1,
   );
-  parts.add(face.applyMatrix4(rake), alloy, 5);
+  parts.add(face.applyMatrix4(rake), dark ? 0x626973 : alloy, 5);
   parts.add(cylinder(74, 76, 41, 32), graphite);
   parts.add(cylinder(31, 99, 8), alloy);
   parts.add(cylinder(26, 104, 5), shadow);
-  parts.add(
-    cylinder(10, 101, 12, 6)
-      .translate(0, 54, 0)
-      .rotateX(Math.PI / 5),
-    0x969fa8,
-    5,
-  );
+  if (dark) {
+    // The GT3 uses a single centre lock in place of the five lug nuts.
+    parts.add(cylinder(43, 106, 12, 12), 0x494f55);
+    parts.add(cylinder(28, 113, 3), shadow);
+    parts.add(cylinder(14, 115, 2), alloy);
+  } else
+    parts.add(
+      cylinder(10, 101, 12, 6)
+        .translate(0, 54, 0)
+        .rotateX(Math.PI / 5),
+      0x969fa8,
+      5,
+    );
   return parts.merge();
 }
 
@@ -259,7 +265,38 @@ function caliper() {
   return parts.merge();
 }
 
-export function createSportWheels(car: T.Group) {
+type Axle = { z: number; offset: number; radius: number; width: number };
+export type WheelSet = { front: Axle; rear: Axle; centreLock: boolean };
+const electricWheels: WheelSet = {
+  front: { z: -1.42, offset: 0.866, radius: 0.37, width: 0.254 },
+  rear: { z: 1.4, offset: 0.866, radius: 0.37, width: 0.282 },
+  centreLock: false,
+};
+
+// Bake the four contact patches and a soft underbody into the existing
+// ground decal. Positions are in metres, with the front axle towards -Z.
+export function tireShadows(ctx: CanvasRenderingContext2D, wheels = electricWheels) {
+  ctx.fillStyle = "#070b151e";
+  for (let i = 0; i < 12; i++) {
+    const x = 0.68 + i * 0.043,
+      z = 1.99 + i * 0.054;
+    ctx.beginPath();
+    ctx.roundRect(-x, -z, x * 2, z * 2, 0.26 + i * 0.022);
+    ctx.fill();
+  }
+  for (const { z, offset, width } of [wheels.front, wheels.rear]) {
+    for (const side of [-1, 1]) {
+      const x = side * offset;
+      const patch = ctx.createRadialGradient(x, z, width * 0.24, x, z, width * 1.36);
+      patch.addColorStop(0, "#030408e0");
+      patch.addColorStop(1, "#04060d00");
+      ctx.fillStyle = patch;
+      ctx.fillRect(x - 0.45, z - 0.45, 0.9, 0.9);
+    }
+  }
+}
+
+export function createSportWheels(car: T.Group, wheels: WheelSet = electricWheels) {
   function batch(name: string, geometry: T.BufferGeometry, specular: number, shininess: number) {
     const mat = new T.MeshPhongMaterial({ vertexColors: true, specular, shininess });
     const mesh = new T.InstancedMesh(geometry.scale(0.001, 0.001, 0.001), mat, 4);
@@ -272,7 +309,7 @@ export function createSportWheels(car: T.Group) {
     return mesh;
   }
   const tires = batch("Sport tires", tire(), 0x121214, 12);
-  const rims = batch("Sport rims and rotors", rim(), 0x9cabb6, 74);
+  const rims = batch("Sport rims and rotors", rim(wheels.centreLock), 0x9cabb6, 74);
   const brakes = batch("Sport calipers", caliper(), 0x6b6654, 38);
   tires.castShadow = rims.castShadow = true;
   const mount = new T.Object3D();
@@ -284,9 +321,11 @@ export function createSportWheels(car: T.Group) {
       const front = i < 2;
       const side = i % 2 ? 1 : -1;
       const yaw = (side < 0 ? Math.PI : 0) - (front ? steer * 0.43 : 0);
-      mount.position.set(side * 0.866, 0.37, front ? -1.42 : 1.4);
-      mount.scale.x = front ? 1 : 282 / 254;
-      mount.rotation.set(-rotation * side, yaw, 0, "YXZ");
+      const { z, offset, radius, width } = front ? wheels.front : wheels.rear;
+      mount.position.set(side * offset, radius, z);
+      mount.scale.set(width / 0.254, radius / 0.37, radius / 0.37);
+      // Input measures road travel in radians of the original 370 mm tyre.
+      mount.rotation.set(-rotation * side * (0.37 / radius), yaw, 0, "YXZ");
       mount.updateMatrix();
       tires.setMatrixAt(i, mount.matrix);
       rims.setMatrixAt(i, mount.matrix);

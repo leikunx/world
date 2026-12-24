@@ -24,7 +24,7 @@ export class Panels {
   }
 
   // Project the outline along the dominant normal for concave trim pieces.
-  face(path: Point[]) {
+  face(path: Point[], outward?: Point) {
     const v = path.map((p) => new T.Vector3(...p));
     const normal = new T.Vector3();
     for (let i = 0; i < v.length; i++)
@@ -34,20 +34,27 @@ export class Panels {
     const contour = path.map((p) => new T.Vector2(p[(drop + 1) % 3]!, p[(drop + 2) % 3]!));
     const start = this.positions.length / 3;
     for (const p of path) this.positions.push(...p);
+    // Earcut always returns positive projected winding. The two caps of
+    // an extrusion need opposite normals even when their outlines match.
+    const flip = outward && outward[drop]! < 0;
     for (const tri of T.ShapeUtils.triangulateShape(contour, []))
-      for (const i of tri) this.indices.push(start + i);
+      for (const i of flip ? tri.reverse() : tri) this.indices.push(start + i);
+    return outward && normal.dot(new T.Vector3(...outward)) > 0;
   }
 
   solid(path: Point[], offset: Point) {
     const far = path.map(([x, y, z]): Point => [x + offset[0], y + offset[1], z + offset[2]]);
-    this.face(path);
-    this.face(far);
+    this.face(path, [-offset[0], -offset[1], -offset[2]]);
+    const reverse = this.face(far, offset);
     for (let i = 0; i < path.length; i++) {
       const j = (i + 1) % path.length;
-      this.grid([
-        [path[i]!, path[j]!],
-        [far[i]!, far[j]!],
-      ]);
+      this.grid(
+        [
+          [path[i]!, path[j]!],
+          [far[i]!, far[j]!],
+        ],
+        reverse,
+      );
     }
   }
 

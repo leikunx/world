@@ -35,7 +35,9 @@ import { connectSaves, type localSave } from "./persistence";
 import * as T from "three";
 import { Game, type Point } from "./game";
 import { streamCampus, needsDistrict } from "./stream-campus";
-import { actors } from "./actors";
+import { actors, sportsCar } from "./actors";
+import { nearbyCar } from "./cars";
+import { defaultCarModel } from "../../../../backend-service/save";
 import { pedestrians } from "./pedestrians";
 import { controls } from "./hud";
 import { playFrames } from "./frame-loop";
@@ -160,7 +162,7 @@ function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt: numbe
   // tangent would put it hundreds of metres away.
   const orbit = game.flying && Math.abs(pitch) > 0.85 ? 1 : air;
   const horizontal = lerp(1, Math.cos(pitch), orbit);
-  const vertical = lerp(Math.tan(pitch), Math.sin(pitch), orbit);
+  let vertical = lerp(Math.tan(pitch), Math.sin(pitch), orbit);
   // Leave both boots and the next tread above the bottom controls.
   chase.bridge = damp(chase.bridge, game.onBridge ? 1 : 0, 7, dt);
   const groundDistance = game.driving
@@ -183,22 +185,25 @@ function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt: numbe
       const halfView = camera.aspect * Math.tan(T.MathUtils.degToRad(fov / 2));
       dist = Math.max(dist, (3.18 * canopy) / halfView + 0.65);
     }
-    // Keep the pedestrian and the nearby car in frame on a narrow phone.
-    // Fade back to a centred view when turning away or leaving the car.
-    if (!game.driving && !game.biking && !game.boating && !game.firstPerson) {
-      const dx = game.car.x - x,
-        dz = game.car.z - z;
-      const amount =
-        (1 - T.MathUtils.smoothstep(camera.aspect, 0.46, 0.75)) *
-        (1 - T.MathUtils.smoothstep(Math.hypot(dx, dz), 4.95, 7.5)) *
-        T.MathUtils.smoothstep(dx * fx + dz * fz, 0, 2.8) *
-        (1 - air);
-      const shift =
-        T.MathUtils.clamp((dz * fx - dx * fz) * 0.53, -1, 1) * amount * (mech ? 0.55 : 1);
-      x -= fz * shift;
-      z += fx * shift;
-      dist += 0.93 * amount;
-    }
+  }
+  // Frame the parked car beside the walker without hiding a wheel behind
+  // the avatar. Blend out when turning away or moving past the car.
+  if (onFoot && !support && !game.framingArrival) {
+    const dx = game.car.x - x,
+      dz = game.car.z - z;
+    const amount =
+      (1 - T.MathUtils.smoothstep(Math.hypot(dx, dz), 4.95, 7.5)) *
+      T.MathUtils.smoothstep(dx * fx + dz * fz, 0, 2.8) *
+      (1 - air);
+    const wideScreen = T.MathUtils.smoothstep(camera.aspect, 0.46, 1.1);
+    // With wide blades, keep the parked car visible without cropping the
+    // outer wing on portrait screens.
+    const shoulderRoom = mech ? lerp(0.55, 0.72, wideScreen) : lerp(1, 0.72, wideScreen);
+    const shift = T.MathUtils.clamp((dz * fx - dx * fz) * 0.53, -1, 1) * amount * shoulderRoom;
+    x -= fz * shift;
+    z += fx * shift;
+    dist += lerp(0.93, 0.52, wideScreen) * amount;
+    vertical -= 0.05 * wideScreen * amount;
   }
   // At the plaza look over the right shoulder. Move both the target and
   // the collision ray so a passing shuttle can shorten the boom without
@@ -447,6 +452,8 @@ async function start(
   // retired or unavailable model through the same recovery UI as the gate.
   const initialDock = needsDockModel() ? loadDock() : undefined;
   const tourLink = directView();
+  const car = sportsCar(scene, canvas);
+  const initialCar = !tourLink && !record.state && car.prepare(defaultCarModel);
   let trials: import("./trials").Trials | undefined;
   let rider: import("./passenger").Passenger | undefined;
   const playerModel = protagonist(scene, characterForSave(record.state), record.state?.outfit);
@@ -456,10 +463,12 @@ async function start(
       const { x, z } = state.approachPoint ?? state.player;
       // Only the initial save is hidden behind a tour. A later import
       // always needs the saved surface before it replaces the player.
-      const hidden = tourLink && state === record.state && !state.rooftop;
+      const hidden = tourLink && state === record.state;
+      const selection = !hidden && nearbyCar(state);
       await Promise.all([
         needsDistrict(state) ? campus.ready() : buildings,
-        !hidden && needsDeck(x, z, 5) && loadDock(),
+        (!hidden || state.rooftop) && needsDeck(x, z, 5) && loadDock(),
+        selection && car.prepare(selection),
         state !== record.state &&
           playerModel.then((player) =>
             player.prepareCharacter(characterForSave(state), state.outfit),
@@ -480,9 +489,15 @@ async function start(
   const sun = lighting(scene);
   if (tier === "mobile") sun.shadow.mapSize.set(768, 768);
   const adapt = resolution(renderer, camera, tier);
-  const [, student, autosave] = await Promise.all([buildings, playerModel, saves, initialDock]);
+  const [, student, autosave] = await Promise.all([
+    buildings,
+    playerModel,
+    saves,
+    initialDock,
+    initialCar,
+  ]);
   if (record.state && !tourLink) await student.prepare(game, "resume");
-  const updateActors = actors(scene, student, renderer, camera);
+  const updateActors = actors(scene, student, car.update, renderer, camera);
   let skyMode = -1;
   const walk = pedestrians(scene, game, tier !== "high"),
     petals = drifting(scene);
@@ -503,6 +518,7 @@ async function start(
       game,
       prepareArrival,
       () => campus.ready(),
+      car.prepare,
       student.prepareCharacter,
     ),
     sound = audio((message) => input.notify(message));

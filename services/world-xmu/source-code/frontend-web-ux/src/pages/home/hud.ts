@@ -5,7 +5,7 @@ import { gameTitle } from "../../shared/site";
 import { artsWalk, artsCourt } from "./arts-plan";
 import { dockOrigin, dockHeading } from "./training-dock";
 import { gatePoint, gates } from "./gates";
-import { orbitLimit, type Character } from "../../../../backend-service/save";
+import { orbitLimit, type CarModel, type Character } from "../../../../backend-service/save";
 import { west, east } from "./relief";
 import { completeGrid } from "./heightmap";
 import { Game, distance, stampRadius, stops, type Point, type WalkTarget } from "./game";
@@ -21,6 +21,7 @@ import {
   type PrepareArrival,
 } from "./atlas";
 import { characters, cycleSkin, otherCharacter, skinName, swatch, type Wardrobe } from "./outfits";
+import { cars } from "./cars";
 const el = (id: string) => document.getElementById(id)!;
 function text(id: string, value: string) {
   const node = el(id);
@@ -42,7 +43,7 @@ function drawMap(g: Game, full: boolean, route?: WalkingGuide, compact = false) 
   });
   if (!g.driving) {
     circle(g.car.x, g.car.z, 11, "#fff");
-    circle(g.car.x, g.car.z, 8, "#ec352a");
+    circle(g.car.x, g.car.z, 8, cars[g.carModel].color);
   }
   ctx.save();
   ctx.translate(x(g.subject.x), z(g.subject.z));
@@ -77,6 +78,7 @@ export class Input {
     readonly g: Game,
     readonly prepareArrival: PrepareArrival,
     private readonly district: () => Promise<unknown>,
+    private readonly prepareCar: (model: CarModel) => Promise<void>,
     private readonly prepareCharacter: (name: Character, outfit: number) => Promise<void>,
   ) {}
   menu = el("menu") as HTMLDialogElement;
@@ -314,7 +316,16 @@ export class Input {
           : "第一人称";
       if (view.textContent !== label) view.textContent = label;
     }
-    el("enter").toggleAttribute("hidden", !mode && !this.g.canEnter);
+    const beside = !mode && this.g.canEnter;
+    el("enter").toggleAttribute("hidden", !mode && !beside);
+    const choice = el("changeCar");
+    choice.toggleAttribute("hidden", !beside || !!this.trials?.active || !!this.ride?.active);
+    const model = this.g.carModel;
+    if (choice.dataset.model !== model) {
+      choice.dataset.model = model;
+      text("carName", cars[model].label);
+      choice.title = "换成" + cars[cars[model].next].label + " (X)";
+    }
     // Slice an outstanding search over animation frames. Updating the rest of
     // the map at its normal rate keeps the HUD cheap while following a route.
     if (
@@ -438,6 +449,7 @@ export class Input {
       mode,
       this.g.car.x,
       this.g.car.z,
+      this.g.carModel,
       completeGrid,
       ...this.g.visited,
     ].join("/");
@@ -448,10 +460,45 @@ export class Input {
     if (!el("compact").hidden) drawMap(this.g, true, route, true);
   }
   interact = () => {
+    // A map jump can put a walker beside a car that was out of range.
+    // Do not start driving until its body has actually joined the scene.
+    if (!this.g.driving && this.g.canEnter && this.world.dataset.carModel !== this.g.carModel) {
+      this.notify(
+        this.world.dataset.carModel === "error" ? "跑车加载失败，请刷新重试" : "跑车加载中，请稍候",
+      );
+      return;
+    }
     const msg = this.g.interact();
     if (msg) this.notify(msg);
     else if (el("notice").textContent === "请先刹车停稳") el("notice").hidden = true;
     this.refresh(performance.now() / 1000);
+  };
+  private changeCar = async () => {
+    const button = el("changeCar") as HTMLButtonElement;
+    const available = () =>
+      !this.g.driving &&
+      this.g.canEnter &&
+      !this.ride?.active &&
+      !this.trials?.active &&
+      !document.querySelector("dialog[open]") &&
+      el("viewfinder").hidden;
+    if (button.disabled || !available()) return;
+    const model = cars[this.g.carModel].next;
+    const location = this.g.relocations;
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    try {
+      await this.prepareCar(model);
+      // A slow download must not replace a car already on the road.
+      if (!available() || this.g.relocations !== location) return;
+      this.g.carModel = model;
+      this.refresh(performance.now() / 1000);
+    } catch {
+      this.notify("换车失败，已保留原车，请刷新重试");
+    } finally {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+    }
   };
   private releaseStick() {
     this.pointer = -1;
@@ -665,11 +712,11 @@ export class Input {
       }),
     );
     el("instructions").textContent = this.mobile
-      ? "左手推住摇杆，右手滑动环顾，点摩托或靠近红车点上车。开车时左手转向，右手可在油门和刹车间滑动。摇杆回中，刹停再下车。点腾云起飞，骑摩托时展开飞翼。空中可切换飞行方式和视角。右手在上升和下降之间滑动，松开双手悬停。点降落后用摇杆调整落点，松手自动降落，落地前可点复飞。近水自动上艇，水面也可腾云。"
+      ? "左手推住摇杆，右手滑动环顾，点摩托或靠近跑车点上车，车旁可点换车。开车时左手转向，右手可在油门和刹车间滑动。摇杆回中，刹停再下车。点腾云起飞，骑摩托时展开飞翼。空中可切换飞行方式和视角。右手在上升和下降之间滑动，松开双手悬停。点降落后用摇杆调整落点，松手自动降落，落地前可点复飞。近水自动上艇，水面也可腾云。"
       : (this.canLock
           ? "单击画面锁定鼠标，移动鼠标环顾。按 Esc 释放，再按一次暂停。"
           : "Esc 暂停。") +
-        "拖动环顾，C 回正。WASD 移动，Shift 加速，M 小地图。F 腾云，再按 F 降落。WASD 或方向键调整落点，松手自动降落，落地前可按 F 复飞。B 骑摩托，空中切换飞翼和个人飞行。空格上升，Q 下降，V 切换人称。入水自动上艇。E 上下车，空格刹车。";
+        "拖动环顾，C 回正。WASD 移动，Shift 加速，M 小地图。F 腾云，再按 F 降落。WASD 或方向键调整落点，松手自动降落，落地前可按 F 复飞。B 骑摩托，空中切换飞翼和个人飞行。空格上升，Q 下降，V 切换人称。入水自动上艇。在车旁按 X 换车，E 上下车，空格刹车。";
     this.refreshOptions();
     this.menu.showModal();
     afterPlayable(() => {
@@ -852,6 +899,7 @@ export class Input {
     };
     el("center").onclick = () => this.g.recenter();
     el("enter").onclick = this.interact;
+    el("changeCar").onclick = this.changeCar;
     const flight = () => {
       const notice = this.g.toggleFlight();
       this.notify(this.mobile && this.g.falling ? notice + " · 摇杆调整落点" : notice);
@@ -895,6 +943,7 @@ export class Input {
         return;
       if (e.code === "KeyP" && !this.trials?.active) return el("albumOpen").click();
       if (e.code === "KeyG") return el("target").click();
+      if (e.code === "KeyX") return void this.changeCar();
       if (e.code === "KeyB") return bike();
       if (e.code === "KeyH") return void character();
       if (e.code === "KeyT") return outfit();
@@ -1114,9 +1163,10 @@ export function controls(
   game: Game,
   prepareArrival: PrepareArrival,
   district: () => Promise<unknown>,
+  prepareCar: (model: CarModel) => Promise<void>,
   prepareCharacter: (name: Character, outfit: number) => Promise<void>,
 ) {
-  const input = new Input(game, prepareArrival, district, prepareCharacter);
+  const input = new Input(game, prepareArrival, district, prepareCar, prepareCharacter);
   return {
     input,
     advance: input.listen(),

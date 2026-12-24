@@ -3,7 +3,12 @@ import { daylight, surroundings } from "./daylight";
 import * as T from "three";
 import type { Game } from "./game";
 
-export function contact(root: T.Group, width: number, length: number) {
+export function contact(
+  root: T.Group,
+  width: number,
+  length: number,
+  imprint?: (ctx: CanvasRenderingContext2D) => void,
+) {
   const map = document.createElement("canvas");
   map.width = map.height = 96;
   const ctx = map.getContext("2d")!;
@@ -13,6 +18,11 @@ export function contact(root: T.Group, width: number, length: number) {
   g.addColorStop(1, "#10162b00");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 96, 96);
+  if (imprint) {
+    ctx.translate(48, 48);
+    ctx.scale(96 / width, 96 / length);
+    imprint(ctx);
+  }
   const mesh = new T.Mesh(
     new T.PlaneGeometry(width, length),
     new T.MeshBasicMaterial({

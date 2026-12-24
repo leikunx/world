@@ -38,7 +38,12 @@ import {
   type Outline,
 } from "./geography";
 import { stops, bounds } from "../../../../backend-service/landmarks";
-import { flightCeiling, type SaveData } from "../../../../backend-service/save";
+import {
+  defaultCarModel,
+  flightCeiling,
+  type CarModel,
+  type SaveData,
+} from "../../../../backend-service/save";
 export { stops };
 export type Point = { x: number; z: number };
 export type WalkTarget = Point & { name: string; entrance?: Point; pitch?: number };
@@ -101,6 +106,7 @@ export class Game {
   }
   player = { ...spawn.player };
   car = { ...spawn.car };
+  carModel: CarModel = defaultCarModel;
   driving = false;
   biking = false;
   boosted = false;
@@ -1190,7 +1196,7 @@ export class Game {
     if (this.flying) return "请先降落再上车";
     if (this.boating) return "请先靠岸再上车";
     if (!this.driving) {
-      if (!this.canEnter) return "先靠近红色汽车";
+      if (!this.canEnter) return "请先靠近跑车";
       this.driving = true;
     } else {
       if (Math.abs(this.speed) > 1) return "请先刹车停稳";
@@ -1286,6 +1292,7 @@ export class Game {
     const target = Math.min(flightCeiling, this.launchTarget);
     return {
       version: 1,
+      carModel: this.carModel,
       ...(this.character === "changfeng" ? { character: this.character } : {}),
       ...(this.mechSkin ? { mechSkin: this.mechSkin } : {}),
       ...(this.outfit !== egret ? { outfit: this.outfit } : {}),
@@ -1344,6 +1351,7 @@ export class Game {
   }
   restore(saved: SaveData) {
     this.reset();
+    this.carModel = saved.carModel ?? defaultCarModel;
     this.character = characterForSave(saved);
     this.mechSkin = saved.mechSkin ?? 0;
     this.outfit = saved.outfit ?? egret;

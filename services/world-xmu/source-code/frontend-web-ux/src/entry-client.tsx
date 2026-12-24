@@ -2,6 +2,7 @@ import { prepareModules } from "./shared/warm";
 import { detectTier } from "./shared/quality";
 import { canonicalPath } from "./shared/site";
 import { characterForSave, wearsArmor } from "./pages/home/outfits";
+import { nearbyCar } from "./pages/home/cars";
 import { localSave } from "./pages/home/persistence";
 import { warmModels, directView } from "./pages/home/model-transfer";
 
@@ -16,6 +17,9 @@ if (canonicalPath(location.pathname)) {
     prepareModules("guide", "auto");
     if (new URLSearchParams(location.search).get("place") === "思明鸟瞰")
       prepareModules("bird", "auto");
+  } else {
+    const selection = nearbyCar(record.state);
+    if (selection) prepareModules(selection, "auto");
   }
   if (detectTier() === "high") void import("./pages/home/desktop").catch(() => {});
   void import("./App")

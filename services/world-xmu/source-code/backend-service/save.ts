@@ -6,10 +6,13 @@ export const flightCeiling = 650;
 export const orbitLimit = 1.56;
 export const fallLimit = 76;
 export type Character = "lanyu" | "changfeng";
+export type CarModel = "gt3" | "electric";
+export const defaultCarModel: CarModel = "gt3";
 export interface SaveData {
   version: 1;
   player: Pose;
   car: Pose;
+  carModel?: CarModel;
   driving: boolean;
   boating?: boolean;
   biking?: boolean;
@@ -67,6 +70,7 @@ export function isSaveData(input: unknown): input is SaveData {
     s.version === 1 &&
     pose(s.player) &&
     pose(s.car) &&
+    (s.carModel === undefined || s.carModel === "gt3" || s.carModel === "electric") &&
     typeof s.driving === "boolean" &&
     (s.biking === undefined ||
       (typeof s.biking === "boolean" && (!s.biking || (!s.boating && !s.driving)))) &&

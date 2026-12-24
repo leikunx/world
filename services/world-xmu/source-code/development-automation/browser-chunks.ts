@@ -118,7 +118,7 @@ export function moduleGroup(id: string) {
   // Save validation and landmark bounds are also used by the game.
   if (
     /\/backend-service\/(save|landmarks)\.ts$/.test(id) ||
-    /\/pages\/home\/(persistence|outfits)\.ts$/.test(id)
+    /\/pages\/home\/(persistence|outfits|cars)\.ts$/.test(id)
   )
     return "save";
   if (id.endsWith("/geometries/RoundedBoxGeometry.js")) return "actors";
@@ -167,11 +167,15 @@ export function moduleGroup(id: string) {
     return "pedestrians";
   // The motorcycle chassis has to be available before the district arrives.
   if (file === "bike-chassis.ts") return "actors";
+  // Each car imports the shared hardware. A tour or distant save needs neither.
+  if (/^sport-(panels|plate|wheels)\.ts$/.test(file)) return "car-parts";
+  if (file === "gt3.ts" || file === "gt3-body.ts") return "gt3";
+  if (file === "vehicle.ts" || file === "sport-trim.ts") return "electric-coupe";
   // The opening minimap uses the shoreline path. Walking and driving also
-  // need the stair profiles before the district meshes arrive. Only the
-  // car parts belong here. Sports cameras read the full grid on first use.
+  // need the stair profiles before the district meshes arrive.
+  // Sports cameras read the full grid on first use.
   if (
-    /^(game|obstacle-grid|college-steps|nanguang-plan|hillside-steps|fengyu-plan|kindergarten-steps|library-steps|reservoir-path|reservoir-loop|actors|hero|sport-(panels|plate|trim|wheels)|vehicle|details)\.ts$/.test(
+    /^(game|obstacle-grid|college-steps|nanguang-plan|hillside-steps|fengyu-plan|kindergarten-steps|library-steps|reservoir-path|reservoir-loop|actors|hero|details)\.ts$/.test(
       file,
     )
   )

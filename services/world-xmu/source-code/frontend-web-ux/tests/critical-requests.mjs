@@ -46,11 +46,17 @@ export async function watchStartup(cdp, tier) {
     if (campus)
       assert.ok(
         !early.some((file) =>
-          /\/(App|actors|egret|changfeng|hero|gates|siming-gate|desktop|save|outfits)-/.test(file),
+          /\/(App|actors|egret|changfeng|hero|gates|siming-gate|desktop|save|outfits|gt3|car-parts|electric-coupe)-/.test(
+            file,
+          ),
         ),
       );
     else {
       assert.ok(!early.some((file) => /\/(campus|reference-views)-/.test(file)));
+      const cars = early.filter((file) => /\/(gt3|car-parts|electric-coupe)-/.test(file));
+      assert.equal(cars.length, 2, "Only one car and its common parts on the opening frame");
+      assert.ok(cars.some((file) => file.includes("/gt3-")));
+      assert.ok(cars.some((file) => file.includes("/car-parts-")));
       assert.equal(
         early.some((file) => /\/desktop-/.test(file)),
         tier === "desktop",

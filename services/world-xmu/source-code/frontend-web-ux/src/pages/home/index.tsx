@@ -124,6 +124,22 @@ export function Home() {
         <Header />
         <CompactMap />
         <output id="notice" hidden></output>
+        <button id="changeCar" hidden aria-keyshortcuts="X">
+          <svg viewBox="0 0 64 24" aria-hidden="true">
+            <path
+              d="M2 17 4 13 10 10 18 9 28 3 37 3 50 9 59 10 62 16 61 18H56A6 6 0 0 0 44 18H20A6 6 0 0 0 8 18H2Z"
+              fill="currentColor"
+              strokeWidth="1"
+            />
+            <path d="M21 9 29 4.5H33V9ZM35 4.5H37L46 9H35Z" fill="#122738" stroke="none" />
+            <circle cx="14" cy="18" r="3.8" />
+            <circle cx="50" cy="18" r="3.8" />
+          </svg>
+          <strong id="carName" aria-live="polite" />
+          <span>
+            <kbd>X</kbd>换车
+          </span>
+        </button>
         <div id="vehicle" hidden>
           <b id="speed">0</b> km/h
         </div>
