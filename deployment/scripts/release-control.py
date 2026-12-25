@@ -281,7 +281,7 @@ def dispatch(delivery, journal, operation, body, markers):
 def healthy(spec, checkout=ROOT):
     service = spec["service"]
     check_pins(spec["revision"], spec["previous"], spec["siming"], service, checkout=checkout)
-    local("curl", "-qfsS", "--max-time", "8", "-o", "/dev/null",
+    local("curl", "-qfsS", "--max-time", "8", "-o", os.devnull,
           "https://world-issues.leikunx.com/api/issues?limit=1")
     (XMU["cpu"] if service == SIMING else cpu)()
 

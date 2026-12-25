@@ -28,6 +28,52 @@ A = TX["A"]
 SERVICE = "world-xmu-zhangzhou"
 
 
+# The Linux worker remains unchanged. Emulate its POSIX file operations only
+# in the Windows test process, using real disk space, reads and writes.
+if os.name == "nt":
+    class WindowsDisk:
+        def __init__(self):
+            self.lock = threading.Lock()
+
+        def __getattr__(self, name):
+            return getattr(os, name)
+
+        def statvfs(self, root):
+            return SimpleNamespace(f_bavail=shutil.disk_usage(root).free, f_frsize=1)
+
+        def pread(self, fd, size, offset):
+            with self.lock:
+                os.lseek(fd, offset, os.SEEK_SET)
+                return os.read(fd, size)
+
+        def pwrite(self, fd, data, offset):
+            with self.lock:
+                os.lseek(fd, offset, os.SEEK_SET)
+                return os.write(fd, data)
+
+        def replace(self, source, target):
+            import win32file
+            win32file.MoveFileEx(str(source), str(target), 0x1 | 0x8)  # replace, write through
+
+        # Windows MoveFileEx above includes the directory durability step.
+        O_DIRECTORY = 0x10000000
+
+        def open(self, path, flags):
+            if flags & self.O_DIRECTORY:
+                return Path(path).stat()
+            return os.open(path, flags)
+
+        def fsync(self, fd):
+            if not isinstance(fd, os.stat_result):
+                os.fsync(fd)
+
+        def close(self, fd):
+            if not isinstance(fd, os.stat_result):
+                os.close(fd)
+
+    RX["pull"].__globals__["os"] = WindowsDisk()
+
+
 class Fake:
     def __init__(self):
         self.files = {}
@@ -73,6 +119,25 @@ def worker(store, root, module=TX):
     @contextmanager
     def local(account):
         assert account == store.account
+        if os.name == "nt":
+            # Windows select accepts only sockets. Feed the worker the same
+            # wire frames directly. The Linux relay is covered by live probes.
+            with ExitStack() as cleanup:
+                client, peer = (cleanup.enter_context(s) for s in socket.socketpair())
+                pool = cleanup.enter_context(ThreadPoolExecutor(4))
+                tasks = cleanup.enter_context(ThreadPoolExecutor(1))
+                guest = tasks.submit(RX["serve"], store, pool, root, lambda: True, peer)
+                class Writer:
+                    def write(self, data):
+                        client.sendall(data)
+                    def flush(self):
+                        pass
+                    def close(self):
+                        client.shutdown(socket.SHUT_WR)
+                with client.makefile("rb") as rx:
+                    yield Writer(), rx
+                guest.result(timeout=3)
+            return
         tx_read, tx_write = os.pipe()
         rx_read, rx_write = os.pipe()
         with ExitStack() as cleanup:
@@ -196,6 +261,9 @@ class Protocol(unittest.TestCase):
                     self.fail("overlapping publishers")
             with TX["transfer_slot"]():
                 pass
+            if os.name == "nt":
+                self.assertEqual(list(Path(folder).iterdir()), [])  # kernel event, no lock file
+                return
             next(Path(folder).iterdir()).chmod(0o644)
             with self.assertRaisesRegex(ValueError, "Unsafe"), TX["transfer_slot"]():
                 self.fail("unprotected lock")
