@@ -6,6 +6,7 @@ import { CSM } from "three/addons/csm/CSM.js";
 import { screenPass } from "./screen-pass";
 import { surfaceMaps } from "./surface-maps";
 import { grass } from "./grass";
+import { visitShaders } from "./visit-shaders";
 
 function shadows(
   scene: T.Scene,
@@ -91,6 +92,7 @@ export function desktop(
     scene.userData.loadDistrictShaders = () => loadDistrictShaders(scene, camera, renderer, target);
   } else grass(scene);
   const { csm, detail } = shadows(scene, camera, sun, renderer);
+  scene.userData.prepareVisit = visitShaders(scene, camera, renderer, target);
   // Near shadows follow the player every frame. Reuse the two larger
   // maps briefly on a steady view. Turns, teleports, new meshes and sun
   // changes refresh all three immediately, at their original resolution.

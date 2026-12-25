@@ -87,6 +87,7 @@ export async function installLandmark(scene: T.Scene, name: string, bytes: Array
           ? residenceGables(model)
           : (await import("./siming-details")).simingDetails(model, name);
     scene.userData.lightAddedMeshes?.(detail);
+    if (name === "furong-arcade") await scene.userData.prepareVisit?.(detail);
     scene.add(detail);
   }
 }

@@ -21,14 +21,17 @@ export async function loadWaterTraining(world: T.Scene, campus: ReturnType<typeo
   ]);
   scene.position.y = lakeLevel + 0.018 - mooring.blenderLake;
   scene.updateMatrixWorld(true);
+  const shelters: T.Mesh[] = [];
   scene.traverse((node) => {
     if (!(node instanceof T.Mesh)) return;
     node.castShadow = node.receiveShadow = true;
-    const box = new T.Box3().setFromObject(node);
     // Keep the umbrella and racks out of the roof index.
-    if (node.name.includes("折檐船屋")) surfaces.add(node, 0, box);
+    if (node.name.includes("折檐船屋")) shelters.push(node);
   });
   world.userData.lightAddedMeshes?.(scene);
+  if (world.userData.prepareVisit) await world.userData.prepareVisit(scene);
+  // Make the shelter and its collision surfaces available in the same frame.
+  for (const roof of shelters) surfaces.add(roof, 0, new T.Box3().setFromObject(roof));
   world.add(scene);
 }
 
