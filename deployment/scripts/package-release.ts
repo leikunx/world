@@ -300,6 +300,12 @@ export function releaseVersion(commitId: string, epoch: number) {
   return Buffer.from(JSON.stringify(metadata) + "\n");
 }
 
+// Match receive-release.py. The full archive adds SHA256SUMS. For deltas
+// REUSE replaces at least one file and is counted during reconstruction.
+export function checkSimingFileCount(files: number) {
+  assert(files + 1 <= 2048, "Siming release exceeds 2,047 files");
+}
+
 // The CLI always installs and builds from a fresh checkout. This boundary also
 // lets the offline tests exercise the actual byte checks with tiny fixtures.
 export function releaseContents(directory: string, commitId: string, epoch: number) {
@@ -330,6 +336,7 @@ export function releaseContents(directory: string, commitId: string, epoch: numb
     contents.set("deploy/" + name.split("/").pop(), () => bytes);
   }
   addClient(contents, service);
+  checkSimingFileCount(contents.size);
   return contents;
 }
 

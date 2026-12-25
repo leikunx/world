@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { brotliCompressSync, gzipSync } from "node:zlib";
 import { packGeometry } from "../../../services/world-xmu/source-code/frontend-web-ux/src/shared/geometry-transfer";
 import { requireLocalBuild } from "../local-build";
-import { checkRevision, releaseContents } from "../package-release";
+import { checkRevision, checkSimingFileCount, releaseContents } from "../package-release";
 import { writeArchive } from "../release-archive";
 
 const commit = "6".repeat(40);
@@ -276,6 +276,12 @@ test("release output is deterministic, checksummed and contains only the static 
   expect(sums).toBe(manifest);
   await expect(writeArchive(contents(), epoch, join(root, "a"), commit)).rejects.toThrow();
   expect(readFileSync(a.archive).equals(bytes)).toBe(true);
+});
+
+test("Siming reserves an entry for the manifest or reuse list in a split release", () => {
+  expect(() => checkSimingFileCount(1029)).not.toThrow();
+  expect(() => checkSimingFileCount(2047)).not.toThrow();
+  expect(() => checkSimingFileCount(2048)).toThrow("exceeds 2,047 files");
 });
 
 test("requires one transit manifest and restores the packed bus kit byte-for-byte", () => {

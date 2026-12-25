@@ -228,6 +228,33 @@ class Parsing(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Unsafe reused asset"):
                     rx.unpack(io.BytesIO(blob), stage, NEW, old)
 
+    def test_split_siming_file_budget_applies_to_full_and_reconstructed_releases(self):
+        files = payload()
+        names = [rx.CLIENT + f"assets/tile-{i:04}.webp" for i in range(2047 - len(files))]
+        files.update(dict.fromkeys(names, b"tile"))
+        self.assertEqual(len(self.unpack(archive(files))), 2047)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            old = root / OLD
+            chosen = names[:3]
+            for name in chosen:
+                previous = old / name[len("release/"):]
+                previous.parent.mkdir(parents=True, exist_ok=True)
+                previous.write_bytes(files[name])
+            def restore(items, target):
+                stage = root / target
+                stage.mkdir()
+                return rx.unpack(io.BytesIO(archive(items, reuse=chosen)), stage, NEW, old)
+            self.assertEqual(len(restore(files, "complete")), 2047)
+            more = {**files, rx.CLIENT + "assets/overflow.webp": b"extra"}
+            with self.assertRaisesRegex(ValueError, "Invalid REUSE list"):
+                restore(more, "overflow")
+            with self.assertRaisesRegex(ValueError, "Unexpected"):
+                self.unpack(archive(more))
+            with self.assertRaisesRegex(ValueError, "Unexpected"):
+                rx.unpack(io.BytesIO(archive(files)), root / "other", NEW,
+                          accepts=lambda path: rx.allowed(path))
+
     def test_reuse_restores_independent_files_and_canonical_checksums(self):
         files = payload()
         chosen = sorted(k for k in files if k.startswith(rx.CLIENT + "assets/"))

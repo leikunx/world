@@ -78,6 +78,12 @@ def allowed(name):
             or IMAGE.fullmatch(relative) is not None)
 
 
+def entry_limit(accepts):
+    # Siming now ships over 1,024 files including split assets and both
+    # encodings. Sites using their own allowlist retain the previous budget.
+    return 2048 if accepts is allowed else 1024
+
+
 def size_limit(name):
     if not name.startswith(CLIENT):
         return MIB
@@ -174,7 +180,7 @@ def restore_assets(stage, old, digests, total, checks, accepts=allowed):
     require(old is not None, "Delta needs the current release")
     subset = (stage / REUSE).read_bytes()
     names = subset.decode("ascii").splitlines()
-    require(0 < len(names) <= 1024 - len(digests)
+    require(0 < len(names) <= entry_limit(accepts) - len(digests)
             and names == sorted(set(names))
             and subset == ("\n".join(names) + "\n").encode("ascii")
             and manifest({REUSE: digests[REUSE]}) in checks,
@@ -210,6 +216,7 @@ def unpack(archive, stage, revision, old=None, *, accepts=allowed, check=validat
     digests = {}
     total = 0
     epoch = None
+    limit = entry_limit(accepts)
     with gzip.GzipFile(fileobj=archive, mode="rb") as stream:
         while True:
             header = stream.read(BLOCK)
@@ -222,7 +229,7 @@ def unpack(archive, stage, revision, old=None, *, accepts=allowed, check=validat
                     and header[156:157] == b"0", "Expected a regular ustar member")
             member = tarfile.TarInfo.frombuf(header, "ascii", "strict")
             name = member.name
-            require(accepts(name) and name not in digests and len(digests) < 1024,
+            require(accepts(name) and name not in digests and len(digests) < limit,
                     "Unexpected or duplicate entry: " + name)
             require(header[:100] == name.encode("ascii").ljust(100, b"\0")
                     and not any(header[157:257]) and not any(header[345:500])
