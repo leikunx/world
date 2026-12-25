@@ -82,3 +82,29 @@ test("所有公开资料双向登记，五条路线的分段方向、端点和�
   expect(r.沿途待核.every(x=>x.等级<=r.等级)).toBe(true);
  }
 });
+
+test("到达补测保留初版 96 个分段路点顺序，实走延伸至外门和实际停车带",()=>{
+ const before=dataset("步行复测"),after=dataset("室外到达复测");
+ expect(after.终点半径).toBe(before.终点半径);
+ const original=dataset("路线");
+ expect(after.路线.map(r=>r.编号)).toEqual(original.map(r=>r.编号));
+ const points=r=>r.分段.flatMap(s=>s.路点.slice(1));
+ for(const [i,route] of after.路线.entries()){
+  const parts=route.分段;
+  expect(parts.map(s=>s.起点).concat(parts.at(-1).终点)).toEqual(original[i].地点);
+  expect(parts[0].路点[0]).toEqual(before.路线[i].分段[0].路点[0]);
+  for(const [j,s] of parts.entries()){
+   if(j)expect(s.路点[0]).toEqual(parts[j-1].路点.at(-1));
+   expect(s.终点).toBe(original[i].地点[j+1]);
+  }
+  for(const id of original[i].地点)expect(after.观察点[id]).toHaveLength(3);
+  const expected=points(before.路线[i]);
+  let cursor=0;
+  for(const [x,y] of points(route)){
+   const p=expected[cursor];
+   if(p&&x===p[0]&&y===p[1])cursor++;
+  }
+  expect(cursor).toBe(expected.length);
+ }
+ expect(before.路线.flatMap(points)).toHaveLength(96);
+});

@@ -43,7 +43,8 @@ for(const row of index.地点){
   const [x,y,z]=location.位置;
   const [w,d,h]=box.包围尺寸;
   let [a,b]=({ "001":[308,-510],"003":[-452,-581],"002":[-397,-253],"004":[-424,-480],
-    "005":[350,-761],"006":[337,-653] } as Record<string,number[]>)[row.编号]??[x,y-d/2-9];
+    "005":[350,-761],"006":[337,-653],
+    "015":[249,-488],"034":[49,-465] } as Record<string,number[]>)[row.编号]??[x,y-d/2-9];
   find:for(let r=0;r<180;r++)for(let i=0;i<24;i++){
     const angle=i*Math.PI/12,xx=Math.round(a+r*Math.cos(angle)),yy=Math.round(b+r*Math.sin(angle));
     if([0,1,-1].every(n=>height(xx+n,yy)&&height(xx,yy+n))){a=xx;b=yy;break find}
@@ -97,7 +98,14 @@ const hero=await parts("hero",await Bun.file("models/hero.glb").bytes());
 const skyImage=await asset("sky",await Bun.file(source+"/sky.webp").bytes(),"webp");
 const views=await parts("views",Buffer.from(JSON.stringify(viewpoints)));
 const water=await parts("water",gunzipSync(await Bun.file("models/water.bin.gz").bytes()));
-const map={format:"UJS2",records,ranges,water,views,skyImage,hero,terrain:await parts("hill",new Uint8Array(landGrid.buffer)),places,tiles,overview:await parts("base",encodeMesh(overview,coords,colors,exact)),surface:await parts("land",ground)};
+const stairs:number[][]=await Bun.file("models/stairs.json").json();
+let lastEnd=0;
+for(const [begin,end] of stairs){
+  if(!Number.isInteger(begin)||!Number.isInteger(end)||begin<lastEnd||end<=begin||
+     end>ground.length||ground.subarray(begin,end).includes(0))throw Error("Invalid exterior stair grid");
+  lastEnd=end;
+}
+const map={format:"UJS2",records,stairs,ranges,water,views,skyImage,hero,terrain:await parts("hill",new Uint8Array(landGrid.buffer)),places,tiles,overview:await parts("base",encodeMesh(overview,coords,colors,exact)),surface:await parts("land",ground)};
 const bundle=await Bun.build({entrypoints:[source+"/world.js"],target:"browser",minify:true});
 if(!bundle.success)throw new AggregateError(bundle.logs);
 const modules=await parts("engine",new Uint8Array(await bundle.outputs[0].arrayBuffer()));

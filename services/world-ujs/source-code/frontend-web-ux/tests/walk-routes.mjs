@@ -10,7 +10,9 @@ if(!runPath)throw Error("Pass Playwright manifest, client root, new run folder a
 const {chromium}=createRequire(resolve(playwright))("playwright");
 const client=resolve(buildPath), out=resolve(runPath);
 const read=file=>JSON.parse(readFileSync(file,"utf8"));
-const plan=read(resolve(import.meta.dir,"../../../test/dataset/步行复测.json"));
+const useEntrances=ids[0]!=="--legacy";
+if(!useEntrances||ids[0]==="--entrances")ids.shift();
+const plan=read(resolve(import.meta.dir,"../../../test/dataset/",useEntrances?"室外到达复测.json":"步行复测.json"));
 const routes=plan.路线.filter(r=>!ids.length||ids.includes(r.编号));
 if(!routes.length||ids.some(x=>!routes.some(r=>r.编号===x)))throw Error("Unknown route");
 if(existsSync(out))throw Error("New run folder required");
@@ -35,6 +37,18 @@ async function walk(route){
  page.on("response",r=>{if(r.status()>=400)errors.push(r.url()+" "+r.status())});
  const pose=()=>page.evaluate(()=>JSON.parse(document.getElementById("scene").dataset.pose));
  async function record(name){
+  const look=plan.观察点?.[name.split("-").at(-1)];
+  if(look){
+   const [a,b,z,yaw,pitch]=await pose();
+   const angle=Math.atan2(look[0]-a,look[1]-b)-yaw;
+   const delta=Math.atan2(Math.sin(angle),Math.cos(angle));
+   const up=Math.atan2(look[2]-z,Math.hypot(look[0]-a,look[1]-b));
+   await page.mouse.move(640,360);
+   await page.mouse.down();
+   await page.mouse.move(640+Math.round(delta/.006),360+Math.round((pitch-up)/.005));
+   await page.mouse.up();
+   await page.waitForLoadState("networkidle");
+  }
   await page.waitForTimeout(250);
   const state=await page.evaluate(()=>({
    visited:JSON.parse(localStorage.getItem("world-ujs.visits.v1")||"[]"),
@@ -43,6 +57,12 @@ async function walk(route){
    lost:document.getElementById("scene").getContext("webgl2").isContextLost()
   }));
   if(state.visible!=="visible"||state.lost)throw Error("Rendering interrupted");
+  if(look){
+   const [a,b,z,yaw,pitch]=state.pose;
+   const expected=Math.atan2(look[0]-a,look[1]-b);
+   if(Math.cos(yaw-expected)<.999||Math.abs(pitch-Math.atan2(look[2]-z,Math.hypot(look[0]-a,look[1]-b)))>.01)
+    throw Error("Missed sightline "+name);
+  }
   const bytes=await page.screenshot({path:join(out,rid+"-"+name+".png")});
   checkpoints.push({name,...state,hash:new Bun.CryptoHasher("sha256").update(bytes).digest("hex")});
  }

@@ -5,6 +5,7 @@ from pathlib import Path
 from PIL import Image
 src = Path(sys.argv[1])
 from refine import load
+from entrances import bake_steps
 mesh,objects,_=load(src)
 points=mesh['p']
 N=1800
@@ -108,12 +109,14 @@ if np.any(water&built):
     raise ValueError("Pavement conflicts with water")
 ground[built]=np.maximum(ground[built],pavement[built])
 roads[built]=True
+steps=bake_steps(src,ground,water,wall)
 out=np.clip(np.round(ground*10)+30,1,254).astype('u1')
 out[(ground< -5)|(water&~roads)|wall]=0
 # Compress into a portable byte grid for the Bun build.
 import gzip
 dest=Path(sys.argv[2]) if len(sys.argv)>2 else Path(__file__).resolve().parents[2]/'models'
 dest.mkdir(exist_ok=True)
+(dest/'stairs.json').write_text(json.dumps(steps,separators=(',', ':'))+'\n',encoding='utf8',newline='\n')
 water_bytes=np.where(water&~roads&~wall,np.clip(np.round(water_z*10)+30,1,254),0).astype('u1')
 (dest/'water.bin.gz').write_bytes(gzip.compress(water_bytes.tobytes(),mtime=0))
 print('water',np.count_nonzero(water_bytes))

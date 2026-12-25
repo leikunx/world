@@ -169,7 +169,7 @@ async function main(){
  const params=new URLSearchParams(location.search);
  const walk=location.pathname==="/";
  document.body.classList.toggle("walk",walk);
- const {format,water,views,skyImage,hero,places,overview,surface,tiles,terrain,ranges}=await (await get(document.querySelector("[data-config]").dataset.config)).json();
+ const {format,water,views,skyImage,hero,places,overview,surface,stairs,tiles,terrain,ranges}=await (await get(document.querySelector("[data-config]").dataset.config)).json();
  const [base,land,hill,lake]=await Promise.all([unpack(overview).then(upload),walk?unpack(surface):null,unpack(terrain),walk?unpack(water):null]);
  // Keep a single overview draw. Suppress coarse faces as each complete
  // detail tile arrives, and bring them back on eviction or distant views.
@@ -223,6 +223,9 @@ async function main(){
  let white=!walk&&(params.get("mode")==="whitebox"||params.get("mode")==="white"||(!location.pathname.startsWith("/campus")&&params.get("mode")!=="sandbox"));
  let returning=false,journey=[],x,y,z,yaw,pitch,width,tags=walk?params.get("labels")==="on":params.get("labels")!=="off",guide=false,leg=0,selected=false;
  const isWater=(x,y)=>walk&&!!lake[(Math.round(y)+850)*1800+Math.round(x)+900];
+ const steps=new Set();
+ if(walk)for(const [start,end] of stairs)for(let i=start;i<end;i++)steps.add(i);
+ const onFootOnly=(x,y)=>steps.has((Math.round(y)+850)*1800+Math.round(x)+900);
  const ground=(x,y)=>{
   const i=Math.round(x)+900,j=Math.round(y)+850;
   if(!walk||i<0||i>=1800||j<0||j>=1800)return null;
@@ -250,6 +253,8 @@ async function main(){
   if(walk){
    x=p[8];y=p[9];z=ground(x,y)+1.7;
    yaw=Math.atan2(p[2]-x,p[3]-y);pitch=clamp(Math.atan2(p[4]-z,Math.hypot(p[2]-x,p[3]-y)),-.1,.42);
+   if(p[0]==="015"){yaw=.14;pitch=.035}
+   if(p[0]==="034"){yaw=Math.atan2(31,27);pitch=.14}
    if(p[0]==="006"){yaw=Math.atan2(-6.18,45.66);pitch=.035}
    if(p[0]==="003"){yaw=.10;pitch=.055;if(third&&ground(-435,-563)!==null){x=-435;y=-563;z=ground(x,y)+1.7;yaw=-.08;pitch=.13}}
   }else{
@@ -268,7 +273,7 @@ async function main(){
    const s=JSON.parse(localStorage.getItem(saveKey));
    if(s&&[s.x,s.y,s.yaw,s.pitch].every(Number.isFinite)&&ground(s.x,s.y)!==null){
     if(!params.has("view"))third=s.third!==false;outfit=styles[s.outfit]?s.outfit:0;ride=[1,2].includes(s.ride)?s.ride:0;
-    x=s.x;y=s.y;yaw=s.yaw;pitch=s.pitch;z=ground(x,y)+1.7;place=byId(s.id)||place;
+    x=s.x;y=s.y;yaw=s.yaw;pitch=s.pitch;z=ground(x,y)+1.7;if(ride&&overSteps(ride,x,y))ride=0;place=byId(s.id)||place;
    }
   }catch{}
  }
@@ -633,13 +638,14 @@ async function main(){
  $("go").textContent=walk?"校园总览":"进入漫游";
  function project(p){
   const {r,u,h,w}=basis;
+  const target=p[0]==="015"?[247,-460,4]:p[0]==="034"?[49,-465,4]:[p[2],p[3],p[4]+p[7]/2+3];
   if(walk){
-   const pt=new T.Vector3(p[2],p[3],p[4]+p[7]/2+3).applyMatrix4(camera.matrixWorldInverse);
+   const pt=new T.Vector3(...target).applyMatrix4(camera.matrixWorldInverse);
    const depth=-pt.z;
    pt.applyMatrix4(camera.projectionMatrix);
    return [innerWidth*(1+pt.x)/2,innerHeight*(1-pt.y)/2,depth];
   }
-  const v=[p[2]-x,p[3]-y,p[4]+p[7]/2+3-z];
+  const v=[target[0]-x,target[1]-y,target[2]-z];
   const dot=a=>a.reduce((s,c,i)=>s+c*v[i],0);
   const d=1;
   return [innerWidth*(1+dot(r)*w/d)/2,innerHeight*(1-dot(u)*h/d)/2,d];
@@ -652,7 +658,7 @@ async function main(){
   const used=[];
   for(const p of [place,...places]){
    if(used.length>=6)break;
-   if(walk&&(Number(p[0])>100||Math.hypot(x-p[2],y-p[3])>150||p[0]==="015"))continue;
+   if(walk&&(Number(p[0])>100||Math.hypot(x-p[2],y-p[3])>150))continue;
    if(!walk&&width>850&&Number(p[0])>20)continue;
    const [a,b,d]=project(p);
    if(d<1||a<60||a>innerWidth-60||b<125||b>innerHeight-135||used.some(([x,y])=>Math.abs(a-x)<137&&Math.abs(b-y)<45))continue;
@@ -681,7 +687,22 @@ async function main(){
   $("help").close();airborne=landing=false;guide=false;
   [x,y,z,yaw]=parked;pitch=.06;ride=2;third=true;change();
  };
- $("drive").onclick=()=>{if(airborne)return;
+ function overSteps(mode,x,y){
+  if(onFootOnly(x,y))return true;
+  const s=Math.sin(yaw),c=Math.cos(yaw);
+  // Wheel hubs are 0.78 ahead and 0.77 behind the bike origin.
+  if(mode===1)return onFootOnly(x+.78*s,y+.78*c)||onFootOnly(x-.77*s,y-.77*c);
+  if(mode===2)for(const lateral of [-.88,0,.88])for(const length of [-1.7,1.7]){
+   if(onFootOnly(x+lateral*c+length*s,y-lateral*s+length*c))return true;
+  }
+  return false;
+ }
+ function mayBoard(mode){
+  if(airborne)return false;
+  if(overSteps(mode,x,y)){note("台阶和门廊仅限步行，请回到路面再上车");return false}
+  return true;
+ }
+ $("drive").onclick=()=>{if(ride!==2&&!mayBoard(2))return;
   if(ride===2){parked=[x,y,z,yaw];$("parked").disabled=false}
   sound(220);ride=ride===2?0:2;third=true;guide=false;pitch=.06;
   if(ride)note("校内限速 "+campusKmh+" km/h · 行人优先");
@@ -689,6 +710,7 @@ async function main(){
  $("camera").hidden=$("vehicle").hidden=!walk;
  $("camera").onclick=()=>{third=!third;pitch=third?.04:0;change()};
  $("vehicle").onclick=()=>{
+  if(!airborne&&ride!==1&&!mayBoard(1))return;
   ride=ride===1?0:1;third=true;guide=false;pitch=.04;
   if(ride)note("校内限速 "+campusKmh+" km/h · 学生禁止骑行摩托车",3400);
   change();
@@ -742,9 +764,13 @@ async function main(){
    speed=vehicleSpeed(ride,!!race,dy<0,keys.has(" "))*dt;
   }else speed/=Math.max(1,Math.hypot(dx,dy));
   const vx=(dx*Math.cos(yaw)+dy*Math.sin(yaw))*speed,vy=(dy*Math.cos(yaw)-dx*Math.sin(yaw))*speed;
-  for(const [a,b] of [[x+vx,y+vy],[x+vx,y],[x,y+vy]]){
+  // Avoid sliding along a closed door, a handrail or the side of a
+  // staircase when the forward motion is blocked. Explicit turns still work.
+  if(ride&&overSteps(ride,x+vx,y+vy))return;
+  const direct=onFootOnly(x,y)||onFootOnly(x+vx,y+vy);
+  for(const [a,b] of direct?[[x+vx,y+vy]]:[[x+vx,y+vy],[x+vx,y],[x,y+vy]]){
    const g=ground(a,b);
-   if(ride&&isWater(a,b))continue;
+   if(ride&&(isWater(a,b)||((a!==x+vx||b!==y+vy)&&overSteps(ride,a,b))))continue;
    if(ride===2&&[-1,1].some(i=>[-1,1].some(j=>{
     const px=i*.88,py=j*1.7;
     const floor=ground(a+px*Math.cos(yaw)+py*Math.sin(yaw),b-px*Math.sin(yaw)+py*Math.cos(yaw));

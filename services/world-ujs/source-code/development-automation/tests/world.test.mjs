@@ -48,6 +48,31 @@ test("校园分片哈希、体积和全部地点落脚空间", async () => {
   const bridge=atlas.places.find(([id])=>id==="006");
   expect(bridge.slice(8,10)).toEqual([337,-653]);
   expect(grid[at(333,-626)]).toBe(39);
+  const stops=Object.fromEntries(atlas.places.map(p=>[p[0],p.slice(8,10)]));
+  expect(stops["015"]).toEqual([249,-488]);
+  expect(stops["034"]).toEqual([49,-465]);
+  const steps=new Set();
+  for(const [a,b] of atlas.stairs)for(let i=a;i<b;i++)steps.add(i);
+  const entrances=await Bun.file(resolve(dir,"../../../test/dataset/室外楼梯复测.json")).json();
+  for(const lane of entrances.通道){
+    const [x,y]=lane.起步;
+    const pos=t=>at(x+Math.sin(lane.朝向)*t, Math.round(y+Math.cos(lane.朝向)*t));
+    let prev=grid[pos(0)];
+    for(let k=1;k<=Math.ceil(10*lane.平台下限);k++){
+      const j=pos(k/10);
+      expect(grid[j]).toBeGreaterThan(0);
+      expect(lake[j]).toBe(0);
+      expect(Math.abs(grid[j]-prev)).toBeLessThan(7);
+      if(k>70)expect(steps.has(j)).toBe(true);
+      prev=grid[j];
+    }
+    expect(Math.abs((prev-30)/10-lane.平台高度)).toBeLessThan(entrances.允许误差);
+    expect(grid[pos(lane.闭门上限+.5)]).toBe(0);
+  }
+  // The raised central relief of the auditorium and stair rails are solid.
+  for(const [x,y] of [[104,-79],[301,-465],[319,-465],[-402,-230],[-390,-232]]){
+    expect(grid[at(x,y)],x+","+y).toBe(0);
+  }
   const views=JSON.parse(gunzipSync(Buffer.concat(await Promise.all(atlas.views.map(n=>file(n).bytes())))).toString());
   for(const [id] of atlas.places)expect(views[id].length).toBeGreaterThanOrEqual(3);
   expect(grid.length).toBe(1800 ** 2);
