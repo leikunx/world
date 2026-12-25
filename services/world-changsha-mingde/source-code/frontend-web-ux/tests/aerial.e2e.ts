@@ -186,3 +186,38 @@ test("overhead orbit preserves horizontal drag and zoom keeps a bounded metre ba
   expect(resized).toMatchObject({ overlaps: 0, fits: true });
   expect(resized.count).toBeGreaterThan(0);
 });
+
+test("map pins only become interactive with the frame that positions them", async ({ page }) => {
+  await page.goto("/?prefetch=0");
+  const world = page.locator("#world");
+  await expect(world).toHaveAttribute("data-mode", "walk", { timeout: 20000 });
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 844, height: 390 },
+  ]) {
+    await page.setViewportSize(viewport);
+    // Inspect the first visible set synchronously, before a later frame
+    // can hide a stack of buttons that were still at the origin.
+    await page.evaluate(() => {
+      const layer = document.querySelector<HTMLElement>("#markers")!;
+      const observer = new MutationObserver(() => {
+        const pins = [...layer.querySelectorAll("button")].filter((pin) => pin.offsetWidth);
+        if (!pins.length) return;
+        observer.disconnect();
+        const ready =
+          document.querySelector<HTMLElement>("#world")!.dataset.mode === "bird" &&
+          pins.every((pin) => !!pin.style.left && !!pin.style.top);
+        layer.dataset.firstLayout = ready ? "placed" : "early";
+      });
+      delete layer.dataset.firstLayout;
+      observer.observe(document.body, { subtree: true, attributes: true, childList: true });
+    });
+    await page.locator("#bird").click();
+    await expect(world).toHaveAttribute("data-mode", "bird");
+    const layer = page.locator("#markers");
+    expect(await layer.getAttribute("data-first-layout")).toBe("placed");
+    expect((await layout(page)).overlaps).toBe(0);
+    await page.locator("#back").click();
+    await expect(world).toHaveAttribute("data-mode", "walk");
+  }
+});

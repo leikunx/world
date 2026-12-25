@@ -30,23 +30,32 @@ export function campus(
   const exterior = new T.Group();
   const trees = new T.Group(),
     perimeter = new T.Group();
+  const roadside = new T.Group();
+  trees.add(roadside);
   scene.add(trees, perimeter);
   const baseShadow = new T.Group();
   scene.add(exterior, baseShadow);
   let district: import("./district/streets").Streets | undefined;
   let pendingDistrict: Promise<void> | undefined;
-  async function surroundings() {
+  async function surroundings(interleave?: () => Promise<number>) {
     if (district) return;
     if (!pendingDistrict)
       pendingDistrict = import("./district/streets")
-        .then(({ streets }) => {
-          district = streets(
+        .then(async ({ streets }) => {
+          district = await streets(
             lib.geometry.get("block")!,
             false,
             low,
             true,
             lib.geometry.get("curl"),
             lib.materials.plaza,
+            {
+              sprig: lib.geometry.get("sprig")!,
+              leaves: lib.materials.leaves,
+              bark: lib.materials.bark,
+              shadow: lib.materials.shadow,
+            },
+            interleave,
           );
           scene.add(district.root);
           setStreets(district.streetMap);
@@ -100,6 +109,7 @@ export function campus(
     scene.add(joins.build("风雨长廊"));
     for (const area of ["east", "north", "west", "south"] as const)
       trees.add(grove(new Builder(lib, low), area));
+    roadside.add(grove(new Builder(lib, low), "roadside"));
     if (!modelOnly) {
       const street = new Builder(lib, low);
       avenues(street);
@@ -137,7 +147,7 @@ export function campus(
           import("./bronze"),
           lib.load(zone),
         ]);
-        relief.patina(lib.materials.bronze, low);
+        relief.patina(lib.materials.bronze, low, lib.materials.wallCast, lib.materials.wallStone);
         const pond = mod.buildLake(b, renderer, scene, refresh);
         await renderer.compileAsync(pond.root, camera, scene);
         lake = pond.tick;
@@ -181,22 +191,22 @@ export function campus(
   }
   // The glass doors open onto the upper flight. The running track and
   // outdoor courts sit outside that approach, even at the same longitude.
-  const interiorAt = (x: number, z: number) =>
+  const interiorAt = (x: number, z: number, yaw?: number) =>
     courtFloor(x, z) !== undefined ||
     (z >= upperStart && z < gym.door && Math.abs(x - gym.x) < gym.half)
       ? ("gym" as const)
-      : nearbyHall(x, z);
+      : nearbyHall(x, z, yaw);
   let besideTablets: ((x: number, z: number) => boolean) | undefined;
   let scoreboard: ((makes: number, attempts: number) => void) | undefined;
   const hallLoads = new Map<NonNullable<ReturnType<typeof interiorAt>>, Promise<void>>();
   const noHall = Promise.resolve();
-  function nearHall(x: number, z: number) {
+  function nearHall(x: number, z: number, yaw?: number) {
     if (modelOnly) return false;
-    const target = interiorAt(x, z);
+    const target = interiorAt(x, z, yaw);
     return target !== undefined && !hallLoads.has(target);
   }
-  function ensureHall(x: number, z: number): Promise<void> {
-    const target = !modelOnly && interiorAt(x, z);
+  function ensureHall(x: number, z: number, yaw?: number): Promise<void> {
+    const target = !modelOnly && interiorAt(x, z, yaw);
     if (!target) return noHall;
     const running = hallLoads.get(target);
     if (running) return running;
@@ -218,11 +228,15 @@ export function campus(
           const [{ plazaRoom }, room] = await Promise.all([
             import("./hall-plaza"),
             p.lobby < 0 ? import("./sizhen") : import("./library-room"),
+            p.photoHall && import("./shuren-cast").then(({ installCast }) => installCast(b.root)),
           ]);
           const face = p.z + (p.lobby * p.depth) / 2;
           const f = facade(b, p.x, face, p.lobby > 0 ? 0 : Math.PI);
           plazaRoom(f, p, low);
-          if ("installTablets" in room) besideTablets = room.installTablets(f, p, low);
+          if ("installTablets" in room)
+            besideTablets = p.photoHall
+              ? room.furnishShuren(b, room.tablets)
+              : room.installTablets(f, p, low);
           else room.readingRoom(f, p, low);
         }
       }
@@ -266,16 +280,20 @@ export function campus(
       })
       .finally(() => (loadingTeam = undefined)));
   }
-  const required = (x: number, z: number, flying: boolean, altitude = 0) => {
+  const required = (x: number, z: number, flying: boolean, altitude = 0, yaw?: number) => {
     if (flying) {
       if (altitude < 12 && courtFloor(x, z) !== undefined)
         return Promise.all([all(), surroundings(), ensureHall(x, z), practice()]);
       return Promise.all([all(), surroundings()]);
     }
     if (bySouth(x, z)) return Promise.all([load("west"), surroundings()]);
-    if (!onSite(x, z)) return surroundings();
+    if (!onSite(x, z))
+      return x < -95 && x > -218 && z > -170 && z < 74
+        ? Promise.all([load("west"), surroundings()])
+        : surroundings();
+    if (x < -128 || (x < -90 && z > 20)) return Promise.all([load("west"), surroundings()]);
     const zone = needed(x, z);
-    const local = Promise.all([zone ? load(zone) : noHall, ensureHall(x, z)]);
+    const local = Promise.all([zone ? load(zone) : noHall, ensureHall(x, z, yaw)]);
     if (nearCourt(x, z)) return Promise.all([local, practice()]);
     if (nearSchool(x, z)) return Promise.all([local, fitSchool()]);
     return nearDining(x, z) ? Promise.all([local, furnish()]) : local;
@@ -320,12 +338,14 @@ export function campus(
       table.position.set(-3, -7, -2);
       baseShadow.add(table);
     }
+    roadside.visible = !value;
     exterior.visible = !value && !district;
     if (district) district.root.visible = !value;
     baseShadow.visible = value;
   }
   return {
     trees,
+    roadside,
     surroundings,
     hasDistrict: () => !!district,
     nearDining,

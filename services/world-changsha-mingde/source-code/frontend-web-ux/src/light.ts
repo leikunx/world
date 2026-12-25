@@ -101,6 +101,7 @@ export function lighting(scene: T.Scene, low: boolean) {
   scene.fog = fog;
   function set(dusk: boolean) {
     lit = dusk;
+    scene.userData.dusk = dusk;
     dome.material.map = dusk ? (sunset ??= skydome(true)) : day;
     sky.color.setHex(dusk ? 0xc7c5eb : 0xeef6ff);
     sky.groundColor.setHex(dusk ? 0xb47769 : 0xe2dae1);
@@ -108,6 +109,7 @@ export function lighting(scene: T.Scene, low: boolean) {
     sun.color.setHex(dusk ? 0xffb077 : 0xffedcd);
     sun.intensity = dusk ? 2.17 : 2.76;
     fill.intensity = dusk ? 0.23 : 0.36;
+    fog.density = 0.0026;
     fog.color.setHex(dusk ? 0xf6b38a : 0xdae7ef);
     lastX = Infinity;
   }
@@ -136,5 +138,29 @@ export function lighting(scene: T.Scene, low: boolean) {
     return true;
   }
   set(false);
-  return { set, shadows };
+  // Oblique study only. The lit rear of the stand and the tree-pit shadows
+  // indicate side light from the west. The capture time is not known.
+  function afternoon() {
+    sun.position.set(-325, 388, 33);
+    sun.intensity = 3.12;
+    sun.color.setHex(0xfff6e7);
+    sky.intensity = 1.43;
+    sky.groundColor.setHex(0xd2d9e2);
+    fog.density = 0.00063;
+    sun.shadow.needsUpdate = true;
+  }
+  // Diffuse winter daylight for the filmed exercise area. This preset is
+  // confined to the dated study. The walking scene uses the visitor's time.
+  function winterLight() {
+    sun.position.copy(sun.target.position).add(new T.Vector3(-74, 235, -182));
+    sun.intensity = 1.24;
+    sun.color.setHex(0xfffdf9);
+    sky.intensity = 2.42;
+    sky.groundColor.setHex(0xe8eeef);
+    fill.intensity = 0.84;
+    fog.color.setHex(0xeff5fa);
+    fog.density = 0.0107;
+    sun.shadow.needsUpdate = true;
+  }
+  return { set, shadows, afternoon, winterLight };
 }

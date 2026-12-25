@@ -7,6 +7,7 @@ export const onSite = (x: number, z: number) =>
   (x >= 149 && x < 180 && z > -54 && z < -14) || inside(x, z, boundary);
 
 export type StreetMap = {
+  additionalStem?(x: number, z: number, altitude: number): boolean;
   clear(x: number, z: number, altitude: number): boolean;
   here(x: number, z: number): Place;
   paint(ctx: CanvasRenderingContext2D): void;

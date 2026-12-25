@@ -1,8 +1,10 @@
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { editionQuery } from "./edition";
 import { loadMassing } from "./white-model";
 
 const el = (id: string) => document.getElementById(id)!;
+el("enter-campus").setAttribute("href", "/?place=gate" + editionQuery);
 const save = el("save") as HTMLButtonElement;
 const r = new T.WebGLRenderer({ antialias: true });
 const canvas = r.domElement;

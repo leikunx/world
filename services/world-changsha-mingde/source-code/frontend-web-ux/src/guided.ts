@@ -1,6 +1,6 @@
 import { acrossGallery, exitRoute } from "./school-route";
 import { type State, footstep, initial, nearest } from "./navigation";
-import { type Place, type Point, places, rad } from "./site";
+import { type Place, type Point, type TourLook, places, rad } from "./site";
 import { itinerary } from "./path";
 import { turn } from "./controls";
 
@@ -16,11 +16,24 @@ export function guided(
   let resting = 0;
   let stopIndex = 0,
     lookTime = 0;
-  let look: readonly [number, number, string] | undefined;
+  const hold = 2.4;
+  let look: TourLook | undefined;
+
+  // Preserve the eye position. Widen just enough for the inscription, then
+  // ease back to the regular lens while the walker is still standing still.
+  function fieldOfView(normal: number, aspect: number, reduced: boolean) {
+    const width = look?.[3];
+    if (!width || lookTime <= 0) return normal;
+    const fit = (2 * Math.atan(Math.tan((width * rad) / 2) / aspect)) / rad;
+    if (fit <= normal) return normal;
+    const arrive = stopIndex === 0 ? 1 : (hold - lookTime) / 0.55;
+    const t = reduced ? 1 : Math.min(1, arrive, lookTime / 0.85);
+    return normal + (Math.min(118, fit) - normal) * t * t * (3 - 2 * t);
+  }
   function showStop() {
     look = target.looks?.get(stopIndex);
     if (!look) return;
-    lookTime = 2.4;
+    lookTime = hold;
     toast(look[2]);
   }
   let leaving = 0;
@@ -165,5 +178,5 @@ export function guided(
     if (step === 1) arrived();
     return true;
   }
-  return plan() ? { frame, destination: () => target, waypoint } : undefined;
+  return plan() ? { frame, destination: () => target, waypoint, fieldOfView } : undefined;
 }

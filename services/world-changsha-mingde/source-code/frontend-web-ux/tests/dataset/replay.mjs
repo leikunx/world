@@ -1,6 +1,7 @@
 // Local real-time route test. The frame is the unchanged built game, launched
 // from its public deep link. The parent can observe the DOM but never moves
 // the player, sets the camera, changes the clock, or supplies a waypoint.
+import { edition, editionQuery } from "../../src/edition";
 import { createApp } from "../../../backend-service/index.ts";
 import { routes, simulate, itinerary } from "./routes.mjs";
 import { reviewDirectory } from "../../../sculta/tests/compare-dataset.mjs";
@@ -8,6 +9,26 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { clientDigest, digest } from "./client-digest.mjs";
+
+function restoredAtArrival(end, resume) {
+  if (!end || end[7] !== "walk" || resume?.type !== "reload" || resume.mode !== "walk")
+    return false;
+  const url = new URL(resume.url, "http://localhost");
+  if (
+    url.pathname !== "/" ||
+    (url.searchParams.get("edition") ?? "") !== edition ||
+    [...url.searchParams.keys()].some((key) => !["view", "prefetch", "edition"].includes(key))
+  )
+    return false;
+  const [x, z, altitude] = resume.position;
+  return (
+    altitude === 0 &&
+    Math.hypot(x - end[1], z - end[2]) <= 0.01 &&
+    resume.level === end[4] &&
+    Math.abs(resume.rise - end[5]) <= 0.04 &&
+    Math.abs(resume.surface + resume.rise - end[6] - end[5]) <= 0.04
+  );
+}
 
 export function judge(route, reverse, live) {
   const { path, levels } = itinerary(route, reverse);
@@ -73,6 +94,7 @@ export function judge(route, reverse, live) {
     id,
     pass,
     space: pass && maxRise <= 0.04,
+    restored: restoredAtArrival(samples.at(-1), live.resume),
     stations,
     maxMove,
     maxDrift,
@@ -119,7 +141,8 @@ async function browserRun(queue) {
         job.route +
         "&reverse=" +
         Number(job.reverse) +
-        "&time=day&view=first&prefetch=0";
+        "&time=day&view=first&prefetch=0" +
+        job.editionQuery;
     });
     const doc = frame.contentDocument;
     windowRef = frame.contentWindow;
@@ -168,6 +191,30 @@ async function browserRun(queue) {
         .map((e) => [new URL(e.name).pathname, e.transferSize, e.duration]),
       agent: navigator.userAgent,
     };
+    // Reload the address left by the game. Supplying a place or a route here
+    // would hide a bad save. Keep the reload out of the walking stopwatch.
+    if (active && samples.at(-1)?.[7] === "walk") {
+      const reloadStart = performance.now();
+      windowRef.location.reload();
+      while (performance.now() - reloadStart < 18000) {
+        await sleepFrame();
+        const next = frame.contentDocument;
+        if (!next || next === doc || next.getElementById("boot")) continue;
+        const d = next.getElementById("world")?.dataset;
+        if (!d?.position || !d.mode) continue;
+        live.resume = {
+          type: windowRef.performance.getEntriesByType("navigation")[0]?.type,
+          url: next.location.pathname + next.location.search,
+          position: d.position.split(",").map(Number),
+          mode: d.mode,
+          level: +d.level,
+          rise: +d.rise,
+          surface: +d.surface,
+          ms: Math.round(performance.now() - reloadStart),
+        };
+        break;
+      }
+    }
     const res = await fetch("/review/result/" + job.id, {
       method: "POST",
       body: JSON.stringify(live),
@@ -196,6 +243,7 @@ async function run() {
         id: route.编号 + (reverse ? "-back" : "-out"),
         name: route.名称,
         route: route.编号,
+        editionQuery,
         reverse,
         timeout: route.超时秒,
       })),
@@ -231,11 +279,12 @@ async function run() {
           headers: { "Content-Type": "text/javascript;charset=utf-8", "Cache-Control": "no-store" },
         });
       if (u.pathname === "/review/finished" && req.method === "POST" && !remaining.size) {
-        const passed = results.filter((r) => r.pass && r.space).length;
+        const passed = results.filter((r) => r.pass && r.space && r.restored).length;
         console.log("COMPLETE", passed, "/", queue.length);
         writeFileSync(
           join(dir, "replay.json"),
-          JSON.stringify({ hash, build, results, failures }, null, 2) + "\n",
+          JSON.stringify({ hash, build, edition: edition || "photo", results, failures }, null, 2) +
+            "\n",
         );
         setTimeout(() => {
           server.stop(true);
@@ -264,6 +313,7 @@ async function run() {
             result.maxMove,
             result.stations.length,
             JSON.stringify(result.errors),
+            result.restored ? "restored" : "reload failed",
           );
           results.push(result);
           writeFileSync(join(dir, job.id + ".json"), JSON.stringify(result, null, 2) + "\n");

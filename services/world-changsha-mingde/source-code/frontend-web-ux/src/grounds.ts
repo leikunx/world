@@ -1,4 +1,5 @@
 import { boxJunction, gateZ, zebraZ } from "./box-junction";
+import { laterBend, beforeStand, originalPlan } from "./edition";
 import { aroundField } from "./field-plan";
 import { perimeter, versePath, isVerseSection } from "./fixtures";
 import { verticalPanel } from "./landmark-signs";
@@ -85,6 +86,90 @@ export function walls(b: Builder) {
   // The low wall follows the campus perimeter except across each gate.
   for (const [p, q] of perimeter) {
     if (isVerseSection(p, q)) continue;
+    if (
+      !originalPlan &&
+      !beforeStand &&
+      p[0] < -165 &&
+      q[0] < -165 &&
+      Math.abs(q[1] - p[1]) > 100
+    ) {
+      // The west elevation is visible through the setback below the
+      // trees in T. Low plinth and open infill follow the same boundary.
+      b.path(0xb29e85, p, q, 0.46, 0.37, 0.42, "stone");
+      b.path(0xd7cec0, p, q, 0.49, 0.43, 0.077);
+      for (const y of [0.51, 1.55, 1.72]) b.path(0x44575a, p, q, 0.067, y, 0.055);
+      const n = Math.round(Math.hypot(p[0] - q[0], p[1] - q[1]) / 2.76);
+      for (let i = 0; i <= n; i++) {
+        const k = i / n;
+        const x = p[0] + (q[0] - p[0]) * k,
+          z = p[1] + (q[1] - p[1]) * k;
+        b.box(0x676c68, x, 0.39, z, 0.123, 1.43, 0.125);
+        if (i === n) break;
+        const divisions = b.low ? 7 : 12;
+        for (let j = 1; j < divisions; j++) {
+          const r = (i + j / divisions) / n;
+          b.box(
+            0x455456,
+            p[0] + (q[0] - p[0]) * r,
+            0.434,
+            p[1] + (q[1] - p[1]) * r,
+            0.039,
+            1.25,
+            0.035,
+          );
+        }
+      }
+      continue;
+    }
+    if (beforeStand && p[0] < -90 && q[0] < -90 && Math.min(p[1], q[1]) > 9) {
+      // Alternating brick piers and open iron bays behind the exercise
+      // seats in the 2012 footage. Keep the same surveyed boundary.
+      const dx = q[0] - p[0],
+        dz = q[1] - p[1];
+      const count = Math.ceil(Math.hypot(dx, dz) / 4.2),
+        yaw = -Math.atan2(dz, dx);
+      b.path(0x857d6b, p, q, 0.41, 0.26, 0.29, "stone");
+      for (const y of [0.36, 1.56, 1.69]) b.path(0x353e3e, p, q, 0.062, y, 0.052);
+      for (let i = 0; i < count; i++) {
+        const x = p[0] + (dx * i) / count,
+          z = p[1] + (dz * i) / count;
+        b.box(0xaf674b, x, 0, z, 0.52, 2.09, 0.53, yaw, "brick");
+        for (const y of [1.83, 2.08]) b.box(0xe2d4bb, x, y, z, 0.57, 0.063, 0.58, yaw);
+        const n = b.low ? 11 : 21;
+        for (let j = 1; j < n; j++) {
+          b.box(
+            0x373b3b,
+            x + (dx * j) / (count * n),
+            0.249,
+            z + (dz * j) / (count * n),
+            0.037,
+            1.53,
+            0.037,
+            yaw,
+          );
+        }
+      }
+      continue;
+    }
+    // The later aerial shows a light wall with inset sheets between red
+    // brick piers behind the four round beds and along the new south wing.
+    if (laterBend && p[0] < -90 && q[0] < -90 && Math.min(p[1], q[1]) > 9) {
+      const dx = q[0] - p[0],
+        dz = q[1] - p[1];
+      const yaw = -Math.atan2(dz, dx);
+      const count = Math.round(Math.hypot(dx, dz) / 4.45);
+      b.path(0xada49a, p, q, 0.51, 0.44, 0.54, "stone");
+      b.path(0xefece4, p, q, 0.25, 1.77, 1.34);
+      b.path(0xd5cbbb, p, q, 0.34, 1.87, 0.115);
+      for (let i = 0; i <= count; i++) {
+        if (i === count && q[0] > -170) continue;
+        const x = p[0] + (dx * i) / count,
+          z = p[1] + (dz * i) / count;
+        b.box(0xc47560, x, -0.06, z, 0.52, 2.025, 0.58, yaw, "brick");
+        b.box(0xd4c2aa, x, 1.965, z, 0.62, 0.07, 0.67, yaw, "stone");
+      }
+      continue;
+    }
     b.path(0xbb8066, p, q, 0.5, 1.9, 2, "brick");
     b.path(0xe1d6c3, p, q, 0.68, 2, 0.15);
   }

@@ -1,5 +1,7 @@
+import { editionQuery } from "../edition";
 import { extent } from "../district/extent";
 import { inField, pitchY } from "../field-plan";
+import { base, wings } from "../south-bend";
 import { el } from "./shell";
 import * as T from "three";
 import { inside, type Point, type Footprint } from "../site";
@@ -26,21 +28,23 @@ function footprint(l: Landmark): Footprint {
   return l.outline ?? rect([x, z, 0], 3.25, 3.25);
 }
 const point = ([x, z]: Point, h: number) => new T.Vector3(x, h, z);
-function volume(l: Landmark, p: Footprint, h: number, angle = 0) {
+function volume(l: Landmark, p: Footprint, h: number, angle = 0, bottomY = 0) {
   const top = p.map((v) => point(v, h)),
-    bottom = p.map((v) => point(v, 0));
+    bottom = p.map((v) => point(v, bottomY));
   return { l, p, h, top, bottom, angle };
 }
 // Ray-test the footprint roofs and side walls, including the indentations
 // between the classroom wings. Never enumerate thousands of window instances.
-const solids = catalog.map((l) =>
-  volume(
-    l,
-    footprint(l),
-    l.hit?.[2] ??
-      l.height ??
-      (l.category === "校门" ? l.place.pin[1] : l.place.id === "walk" ? 5 : 0.25),
-  ),
+const solids = catalog.flatMap((l) =>
+  l.place.id === "track-annex"
+    ? wings.map(({ frame, w, d, height }) => volume(l, rect(frame, w, d), height, 0, base))
+    : volume(
+        l,
+        footprint(l),
+        l.hit?.[2] ??
+          l.height ??
+          (l.category === "校门" ? l.place.pin[1] : l.place.id === "walk" ? 5 : 0.25),
+      ),
 );
 // Both gate guardians share a directory entry. Picking the opposite plinth
 // opens its own camera and preserves that side when entering the walk.
@@ -68,7 +72,12 @@ export function picker(canvas: HTMLCanvasElement, camera: T.OrthographicCamera) 
   // pitch. Their pins can focus the place, but a tap on clear paving
   // still belongs to the free landing tool. Keep the old area picks.
   const selectable = solids.filter(({ l }) =>
-    l.hit ? l.hit[2] > 0.3 : l.outline || l.place.id === "garden" || l.place.id === "walk",
+    l.hit
+      ? l.hit[2] > 0.3
+      : l.outline ||
+        l.place.id === "garden" ||
+        l.place.id === "walk" ||
+        l.place.id === "track-annex",
   );
   function at(x: number, y: number) {
     const r = cast(x, y);
@@ -102,7 +111,7 @@ export function picker(canvas: HTMLCanvasElement, camera: T.OrthographicCamera) 
   }
   // Selection is a lightweight line over the documented outline, never a
   // mutation to a shared material or a tint applied to the whole campus.
-  const line = new T.Line(
+  const line = new T.LineSegments(
     new T.BufferGeometry(),
     new T.LineBasicMaterial({
       color: 0xb44127,
@@ -121,9 +130,13 @@ export function picker(canvas: HTMLCanvasElement, camera: T.OrthographicCamera) 
     active = l;
     line.visible = !!l && l.area !== "周边街区";
     if (!l || !line.visible) return;
-    const found = solids.find((s) => s.l === l)!;
+    // Separate the stepped roofs. Do not draw a diagonal across the open yard.
+    const roofs = solids.filter((s) => s.l === l && s.angle === 0);
+    const points = (l.place.id === "track-annex" ? roofs : roofs.slice(0, 1)).flatMap(({ top }) =>
+      top.slice(1).flatMap((end, i) => [top[i]!, end]),
+    );
     line.geometry.dispose();
-    line.geometry = new T.BufferGeometry().setFromPoints(found.top);
+    line.geometry = new T.BufferGeometry().setFromPoints(points);
   }
   // Unproject against the rendered ground. The playing field has its own
   // datum. Wall/roof clearance belongs to the walk route's collision index.
@@ -168,8 +181,8 @@ export function groundPicker(canvas: HTMLCanvasElement, pick: ReturnType<typeof 
     if (last !== point) {
       last = point;
       if (point) {
-        land.href = "/?land=" + point;
-        fly.href = "/?fly=" + point;
+        land.href = "/?land=" + point + editionQuery;
+        fly.href = "/?fly=" + point + editionQuery;
       } else {
         land.removeAttribute("href");
         fly.removeAttribute("href");

@@ -1,3 +1,5 @@
+import { originalPlan } from "./edition";
+import { ceiling, opening, shurenGround } from "./shuren-plan";
 import { doorHalf, pathLevel, sideDoors, wallRuns } from "./covered-plan";
 import { dormBays, residence, residenceCeiling, residenceStorey } from "./dorm-plan";
 import { connections, residenceLinks } from "./fixtures";
@@ -88,7 +90,10 @@ function plan(wing: Wing) {
   const right = x + width / 2;
   const end = right;
   const top = n * (dorm ? residenceStorey : 3.65) + 3.4;
-  const furniture = lobby ? plazaFittings(width, depth, lobby === 1) : [];
+  const photoHall = lobby < 0 && !originalPlan;
+  const furniture = lobby
+    ? plazaFittings(width, depth, lobby === 1).filter((t) => !photoHall || Math.abs(t.u) > 12)
+    : [];
   return {
     x,
     z,
@@ -98,6 +103,7 @@ function plan(wing: Wing) {
     dorm,
     home,
     furniture,
+    photoHall,
     clock,
     lobby,
     sides,
@@ -132,6 +138,7 @@ export function addGallerySolids(wing: Wing, solid: Solid) {
   if (lobby) {
     const p = porchPlan;
     const face = z + (lobby * d) / 2;
+    const photo = facadePlan(wing).photoHall;
     const annex = lobby === 1 ? 4 * pitch : 0;
     solid(x, face - lobby * (d - 0.46), w + 0.34, 1.12, p.soffit);
     for (const dir of [-1, 1]) {
@@ -145,6 +152,11 @@ export function addGallerySolids(wing: Wing, solid: Solid) {
           solid(door.x + 0.56, door.z + sign * doorHalf, 1.14, 0.19, p.soffit);
       }
       const outer = w / 2 + 0.17;
+      if (photo) {
+        solid(x + (dir * (outer + opening)) / 2, face + 0.36, outer - opening, 1.04, ceiling);
+        solid(x + (dir * (outer + 12)) / 2, z, outer - 12, d, ceiling, p.soffit);
+        continue;
+      }
       solid(x + (dir * (outer + p.half)) / 2, face - lobby * 0.39, outer - p.half, 1.07, p.soffit);
       solid(x + (dir * (p.half + p.clear)) / 2, face, p.half - p.clear, 0.24, p.soffit);
       solid(x + dir * (p.clear + 0.05), face - lobby * 0.64, 0.12, 1.35, 2.86);
@@ -166,14 +178,15 @@ export function addGallerySolids(wing: Wing, solid: Solid) {
         a.d,
         a.kind === "bench" ? 0.84 : a.kind === "reading" ? 1.36 : p.soffit,
       );
-    for (const v of [0, p.recess])
-      solid(x, face - lobby * v, p.clear * 2, 0.16, p.soffit, p.floor + 2.3);
+    if (!photo)
+      for (const v of [0, p.recess])
+        solid(x, face - lobby * v, p.clear * 2, 0.16, p.soffit, p.floor + 2.3);
     for (const [center, width, height] of [
       [x - annex / 2, w - annex, top],
       [x + (w - annex) / 2, annex, top - 3.65],
     ] as const) {
       if (!width) continue;
-      solid(center, z, width + 0.34, d + 0.39, height, p.soffit);
+      solid(center, z, width + 0.34, d + 0.39, height, photo ? ceiling : p.soffit);
       solid(center, z, width + 1.4, d + 1.6, height, height - 4);
     }
     return true;
@@ -214,6 +227,13 @@ export function addGallerySolids(wing: Wing, solid: Solid) {
 export function galleryFloor(x: number, z: number) {
   for (const p of plans.values()) {
     if (x < p.left || x > p.right || Math.abs(z - p.z) > p.depth / 2 + 4) continue;
+    if (p.photoHall) {
+      if (z <= p.z + p.depth / 2) {
+        const level = shurenGround(x, z);
+        if (level !== undefined) return level;
+      }
+      continue;
+    }
     if (p.lobby && Math.abs(z - p.z) <= p.depth / 2) return porchPlan.floor;
     if (p.lobby && Math.abs(x - p.x) <= porchPlan.width / 2) {
       const v = (z - p.z) * p.lobby - p.depth / 2;

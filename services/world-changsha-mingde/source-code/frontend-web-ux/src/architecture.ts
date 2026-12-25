@@ -1,3 +1,5 @@
+import { ceiling, opening, rearBays } from "./shuren-plan";
+import { shurenCanopy } from "./shuren-shell";
 import { coveredWalk } from "./covered-walk";
 import { doorHalf, sideDoors } from "./covered-plan";
 import { artFoyer, artRoom } from "./hall-art";
@@ -106,7 +108,7 @@ export function classroom(b: Builder, wing: Wing, index: number) {
   const g = seeded(100 + index * 97);
   const library = name === "图书馆",
     decorated = library || name === "四箴堂";
-  const { bays, home } = facadePlan(wing);
+  const { bays, home, photoHall } = facadePlan(wing);
   const span = w / bays;
   const annex = library ? span * 4 : 0;
   const step = w / 2 - annex;
@@ -250,12 +252,22 @@ export function classroom(b: Builder, wing: Wing, index: number) {
       if (!visible(index, x + t * side, z + side * (d / 2 + 0.3))) continue;
       const hue = [0x9cb5bf, 0x899ba8, 0xb3c4bb, 0x788c99, 0x9fadb0];
       const recess = -0.38;
-      const lobby = facing && Math.abs(t) - span / 2 < porchPlan.half;
-      const base = lobby ? porchPlan.soffit : bottom;
+      const centre =
+        photoHall && (Math.abs(t) < span * 1.25 || (!facing && t > 0 && t < span * 2.25));
+      const half = centre ? opening : porchPlan.half;
+      const lobby = facing && Math.abs(t) - span / 2 < half;
+      const base = centre ? ceiling : lobby ? porchPlan.soffit : bottom;
       const lower = t * side > step;
       const bayHeight = lower ? eastHeight : h;
       const post = t - span / 2 + 0.14;
-      const start = dining || art ? bottom : facing && Math.abs(post) < 3 ? 4.5 : 0;
+      const start =
+        photoHall && Math.abs(post) < 4.48
+          ? ceiling
+          : dining || art
+            ? bottom
+            : facing && Math.abs(post) < 3
+              ? 4.5
+              : 0;
       f("block", brick, t, base, recess - 0.17, span, bayHeight - base, 0.34, "brick");
       f(
         "block",
@@ -271,12 +283,34 @@ export function classroom(b: Builder, wing: Wing, index: number) {
         const y = floor * fh + 0.34;
         const ww = span - 0.74;
         const glass = hue[Math.floor(g() * hue.length)]!;
+        if (centre && floor === 1) continue;
+        if (centre && !facing && floor === 0) {
+          // A tall open light well ends the east side of the inner arcade.
+          const gap = t > 0;
+          f("block", 0xefe4d3, t, 0, -0.29, span, gap ? 2.3 : ceiling, 0.56, "stone");
+          if (gap) {
+            f("block", frame, t, 2.28, 0.012, span, 0.09, 0.15);
+            for (const q of [-1, 0, 1])
+              f("block", frame, t + q * (span / 2 - 0.05), 2.32, 0.01, 0.058, ceiling - 2.32, 0.08);
+          }
+          continue;
+        }
         if (lobby && floor === 0) {
           // Close just the sides of the bay. The glass leaves sit in the void.
-          const remnant = Math.abs(t) + span / 2 - porchPlan.half;
+          const remnant = Math.abs(t) + span / 2 - half;
           if (remnant > 0) {
-            const u = Math.sign(t) * (porchPlan.half + remnant / 2);
-            f("block", 0xa9937f, u, 0, -0.14, remnant, porchPlan.soffit, 0.83, "stone");
+            const u = Math.sign(t) * (half + remnant / 2);
+            f(
+              "block",
+              0xa9937f,
+              u,
+              0,
+              -0.14,
+              remnant,
+              centre ? ceiling : porchPlan.soffit,
+              0.83,
+              "stone",
+            );
             if (remnant > 1.3) {
               f("block", frame, u, 0.56, 0.29, remnant - 0.33, 2.67, 0.122);
               f("block", 0x718991, u, 0.69, 0.367, remnant - 0.52, 2.38, 0.071, "glass");
@@ -311,6 +345,22 @@ export function classroom(b: Builder, wing: Wing, index: number) {
     f("block", porcelain, w / 2 - 0.13, 0, 0.04, 0.38, side === 1 ? eastHeight : h, 0.61);
     for (let k = 1; k < n; k++) {
       const offset = k === n - 1 ? annex : 0;
+      if (photoHall && k === 1) {
+        for (const sign of [-1, 1]) {
+          const inset = !facing && sign > 0 ? span * rearBays : span;
+          f(
+            "block",
+            0xb9a897,
+            sign * (w / 2 + inset) * 0.5,
+            k * fh + 0.2,
+            -0.08,
+            w / 2 - inset,
+            0.16,
+            0.66,
+          );
+        }
+        continue;
+      }
       f(
         "block",
         decorated ? 0xb9a897 : 0xecd3b9,
@@ -323,7 +373,8 @@ export function classroom(b: Builder, wing: Wing, index: number) {
       );
     }
     if (facing) {
-      porch(b, f, name);
+      if (photoHall) shurenCanopy(b);
+      else porch(b, f, name);
       // Recessed drainpipes at the edge of the terminal piers.
       for (const e of [-1, 1]) {
         const u = e * (w / 2 - 0.73);

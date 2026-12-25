@@ -1,5 +1,5 @@
 import { type Builder } from "./kit";
-import { lionPlinth, offset } from "./fixtures";
+import { lionPlinth, offset, type Frame } from "./fixtures";
 
 // Adapted from world-xmu, postcard-baicheng.ts, guardian(c.high = false).
 // These measurements are centre and radius, in the original gate frame.
@@ -8,9 +8,19 @@ const phi = (1 + Math.sqrt(5)) / 2;
 const diameter = (2 * phi) / Math.hypot(phi, 1);
 export function guardian(b: Builder, side: number) {
   const { frame, scale, base } = lionPlinth(side);
-  const granite = 0xb0a593,
-    stone = 0xc8bfad,
-    pale = 0xdbd2be;
+  carving(b, frame, scale, base, true);
+}
+
+// Y13, 548–560s. Set the paws on the coping. The ground-level
+// guardian includes its pedestal, but the bridge posts already have one.
+export function railLion(b: Builder, frame: Frame, top: number) {
+  const scale = 0.155;
+  carving(b, frame, scale, top - 0.99 * scale, false);
+}
+function carving(b: Builder, frame: Frame, scale: number, base: number, plinth: boolean) {
+  const granite = plinth ? 0xb0a593 : 0xcac8c2,
+    stone = plinth ? 0xc8bfad : 0xd8d7cf,
+    pale = plinth ? 0xdbd2be : 0xedece7;
   function place(
     shape: "block" | "lionFacet",
     x: number,
@@ -55,11 +65,13 @@ export function guardian(b: Builder, side: number) {
 
   // Keep the Baicheng stepped plinth and its inset. Raise only the table
   // surface enough to seat both haunches and both paws on the low poly mesh.
-  place("block", 0, 0.16, 0, 1.13, 0.34, 1.25, granite);
-  place("block", 0, 0.58, 0, 0.99, 0.62, 1.09, stone);
-  place("block", 0, 0.916, 0, 1.14, 0.182, 1.26, pale);
-  place("block", 0, 0.557, 0.551, 0.73, 0.36, 0.019, 0xaca591);
-  place("block", 0, 0.56, 0.566, 0.62, 0.275, 0.018, stone);
+  if (plinth) {
+    place("block", 0, 0.16, 0, 1.13, 0.34, 1.25, granite);
+    place("block", 0, 0.58, 0, 0.99, 0.62, 1.09, stone);
+    place("block", 0, 0.916, 0, 1.14, 0.182, 1.26, pale);
+    place("block", 0, 0.557, 0.551, 0.73, 0.36, 0.019, 0xaca591);
+    place("block", 0, 0.56, 0.566, 0.62, 0.275, 0.018, stone);
+  }
 
   cut(0, 1.49, -0.032, 0.39, 0.59, 0.384, stone, 0, 0.29);
   cut(0, 1.74, 0.064, 0.471, 0.246, 0.402, pale);

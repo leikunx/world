@@ -1,3 +1,4 @@
+import { editionQuery } from "../edition";
 import { diningLevels, boundary, inside, pond, survey, theta, type Footprint } from "../site";
 import { buildings, type Landmark } from "./catalog";
 import measurements from "../../../../data/survey/field-measurements.json";
@@ -219,7 +220,7 @@ export function inspectBuilding(
       const wing = choices.length > 0 && guide.entries.length > 1;
       for (const [caption, query] of guide.entries) {
         const a = document.createElement("a");
-        a.href = "/?place=" + query + (level === 1 ? "" : "&floor=" + level);
+        a.href = "/?place=" + query + (level === 1 ? "" : "&floor=" + level) + editionQuery;
         a.textContent = caption + (wing ? "楼梯" : "") + " ↗";
         if (choices.length)
           a.setAttribute(

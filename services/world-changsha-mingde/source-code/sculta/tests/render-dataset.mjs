@@ -6,6 +6,7 @@ import { mkdirSync, existsSync, readdirSync, readFileSync, writeFileSync, rmSync
 import { gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import sharp from "sharp";
+import { inspectWalkingViews } from "./walk-coverage.mjs";
 
 const root = resolve(import.meta.dir, "../../..");
 const base = join(root, "test/dataset");
@@ -26,7 +27,7 @@ const within = (p, d) => {
 };
 if ((!within(allowed, dir) && !within(resolve(root, "../../.codex/goals"), dir)) || existsSync(dir))
   throw Error("Use a new private directory under not-code/runtime/ or the workspace goal folder");
-const names = json(join(base, "索引.json")).地点;
+const names = json(join(root, "test/模型索引.json")).地点;
 const pending = new Set();
 const places = names
   .filter((p) => !matches || matches.includes(p.编号))
@@ -77,7 +78,10 @@ if (input === "cad") {
     }
   }
 }
-const result = { input, sources, frames: {} };
+const edition = input === "cad" ? "cad" : (process.env.MINGDE_EDITION ?? "photo");
+if (!["cad", "plan", "photo"].includes(edition)) throw Error("Unknown edition");
+const start = "/review/start" + (edition === "plan" ? "?edition=plan" : "");
+const result = { input, edition, sources, frames: {} };
 const head =
   "<!doctype html><meta charset=utf-8><title>明德中学 · 多机位复测</title>" +
   '<link rel="icon" href="data:,"><style>body{background:#eeeae4;color:#332a21;font:18px system-ui}canvas{display:block;max-height:82vh;max-width:94vw;margin:auto}</style>' +
@@ -134,7 +138,7 @@ server.middlewares.use(async (req, res, next) => {
       res.end(content);
     };
     if (req.method === "GET") {
-      if (url === "/review/start") return send(head, "text/html;charset=utf-8");
+      if (url === start) return send(head, "text/html;charset=utf-8");
       if (url === "/review/requests")
         return send(JSON.stringify({ input, places }), "application/json");
       if (data.has(url)) return send(data.get(url), "model/gltf-binary");
@@ -147,15 +151,22 @@ server.middlewares.use(async (req, res, next) => {
       return;
     }
     if (url === "/review/complete") {
-      result.summary = JSON.parse((await body(req, 2048)).toString());
-      if (pending.size || result.summary.n !== count)
+      result.summary = JSON.parse((await body(req, 65536)).toString());
+      let rejected = [];
+      if (input === "walk") {
+        const specs = new Map(places.flatMap((p) => p.机位.map((v) => [p.编号 + "-" + v.id, v])));
+        const checked = inspectWalkingViews(specs, result.frames, result.summary);
+        if (checked.absent.length) throw Error("Missing frames: " + checked.absent);
+        rejected = checked.rejected;
+      } else if (pending.size || result.summary.n !== count)
         throw Error("Missing frames: " + [...pending]);
       writeFileSync(join(dir, "capture.json"), JSON.stringify(result, null, 2) + "\n", {
         flag: "wx",
       });
-      console.log("COMPLETE", JSON.stringify(result.summary));
-      send("ok");
-      setTimeout(() => finish(0), 350);
+      if (rejected.length) console.error("REJECTED", JSON.stringify(rejected));
+      else console.log("COMPLETE", JSON.stringify(result.summary));
+      send(rejected.length ? "rejected" : "ok");
+      setTimeout(() => finish(rejected.length ? 1 : 0), 350);
       return;
     }
     const id = url.match(/^\/review\/frame\/(\d{3,}-\d\d)$/)?.[1];
@@ -184,6 +195,6 @@ server.middlewares.use(async (req, res, next) => {
   }
 });
 await server.listen();
-console.log("READY", origin + "/review/start", input, places.length, count);
+console.log("READY", origin + start, input, places.length, count);
 process.once("SIGTERM", () => finish(1));
 process.once("SIGINT", () => finish(1));

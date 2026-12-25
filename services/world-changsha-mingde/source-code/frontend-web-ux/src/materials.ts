@@ -1,22 +1,65 @@
+import { originalPlan } from "./edition";
 import * as T from "three";
 import { seeded } from "./site";
 import { pavements } from "./pavement";
 export { configurePaving } from "./pavement";
 type Pen = CanvasRenderingContext2D;
-export function paint(
-  width: number,
-  height: number,
-  draw: (ctx: Pen, w: number, h: number) => void,
-) {
+type Painter = (ctx: Pen, w: number, h: number) => void;
+
+function texture(width: number, height: number) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext("2d")!;
-  draw(ctx, width, height);
   const t = new T.CanvasTexture(canvas);
   t.colorSpace = T.SRGBColorSpace;
   t.anisotropy = 4;
   return t;
+}
+export function paint(width: number, height: number, draw: Painter) {
+  const map = texture(width, height);
+  draw(map.image.getContext("2d")!, width, height);
+  return map;
+}
+
+// Opaque faces can cast shadows without reading their colours. Reserve
+// the final map for shader compilation and paint it once, before it is
+// sampled. Keep alpha-tested foliage and editable signs on the eager path.
+const pending = new WeakMap<T.Material, () => void>();
+function onFirstDraw<M extends T.Material>(mat: M, map: T.CanvasTexture, draw: Painter) {
+  const original = mat.onBeforeRender;
+  const finish = () => {
+    const canvas = map.image;
+    draw(canvas.getContext("2d")!, canvas.width, canvas.height);
+    map.needsUpdate = true;
+    mat.onBeforeRender = original;
+    pending.delete(mat);
+  };
+  pending.set(mat, finish);
+  mat.onBeforeRender = finish;
+  return mat;
+}
+// CAD plates sample the paint on the CPU without a WebGL draw call.
+export function preparePaint(material: T.Material) {
+  pending.get(material)?.();
+}
+// Paint only visible opaque surfaces while the GPU links the first
+// programs. A later turn can still prepare a missing material on demand.
+export function paintVisible(scene: T.Scene, camera: T.Camera) {
+  const frustum = new T.Frustum();
+  camera.updateMatrixWorld();
+  scene.updateMatrixWorld();
+  frustum.setFromProjectionMatrix(
+    new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+  );
+  scene.traverseVisible((node) => {
+    if (!(node instanceof T.Mesh) || Array.isArray(node.material)) return;
+    const draw = pending.get(node.material);
+    if (draw && frustum.intersectsObject(node)) draw();
+  });
+}
+export function label(width: number, height: number, draw: Painter, lit = true) {
+  const map = texture(width, height);
+  return onFirstDraw(decal(map, lit), map, draw);
 }
 export function decal(map: T.Texture, lit = true) {
   const mat = lit ? new T.MeshLambertMaterial({ map }) : new T.MeshBasicMaterial({ map });
@@ -30,38 +73,47 @@ export function inscription(
   size = 182,
   style = "STKaiti, Kaiti SC, KaiTi, STSong, serif",
 ) {
-  return decal(
-    paint(Math.max(256, words.length * size), 256, (ctx, w, h) => {
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, w, h);
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.font = "bold " + Math.min(size * 0.88, 212) + "px " + style;
-      ctx.shadowColor = "#140d08a0";
-      ctx.shadowOffsetY = 3;
-      ctx.shadowBlur = 5;
-      ctx.fillStyle = fg;
-      const a = Array.from(words);
-      for (let i = 0; i < a.length; i++) ctx.fillText(a[i]!, (w * (i + 0.5)) / a.length, h * 0.53);
-    }),
-  );
+  return label(Math.max(256, words.length * size), 256, (ctx, w, h) => {
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "bold " + Math.min(size * 0.88, 212) + "px " + style;
+    ctx.shadowColor = "#140d08a0";
+    ctx.shadowOffsetY = 3;
+    ctx.shadowBlur = 5;
+    ctx.fillStyle = fg;
+    const a = Array.from(words);
+    for (let i = 0; i < a.length; i++) ctx.fillText(a[i]!, (w * (i + 0.5)) / a.length, h * 0.53);
+  });
 }
-function grain(ctx: Pen, w: number, h: number, rnd: () => number, amount: number) {
+// The same seeded variation belongs to all three channels. Keep alpha
+// intact and let ImageData clamp each result, including the highlights.
+export function grain(ctx: Pen, w: number, h: number, rnd: () => number, amount: number) {
   const pixels = ctx.getImageData(0, 0, w, h);
-  for (let i = 0; i < pixels.data.length; i += 4) {
+  const data = pixels.data;
+  for (let i = 0; i < data.length; i += 4) {
     const d = (rnd() - 0.5) * amount;
-    for (let j = i; j < i + 3; j++) pixels.data[j] = pixels.data[j]! + d;
+    data[i] = data[i]! + d;
+    data[i + 1] = data[i + 1]! + d;
+    data[i + 2] = data[i + 2]! + d;
   }
   ctx.putImageData(pixels, 0, 0);
 }
-function tiled(name: string, metres: number, draw: (c: Pen, r: () => number) => void, amount = 22) {
+export function tiled(
+  name: string,
+  metres: number,
+  draw: (c: Pen, r: () => number) => void,
+  amount = 22,
+) {
   const rnd = seeded(23001 + name.length);
-  const map = paint(256, 256, (ctx, w, h) => {
+  const map = texture(256, 256);
+  const tile: Painter = (ctx, w, h) => {
     ctx.fillStyle = "#f6f6f6";
     ctx.fillRect(0, 0, w, h);
     draw(ctx, rnd);
     grain(ctx, w, h, rnd, amount);
-  });
+  };
   map.wrapS = map.wrapT = T.RepeatWrapping;
   const mat = new T.MeshLambertMaterial({ map });
   mat.name = name;
@@ -90,7 +142,7 @@ function tiled(name: string, metres: number, draw: (c: Pen, r: () => number) => 
   `,
       );
   };
-  return mat;
+  return onFirstDraw(mat, map, tile);
 }
 function paving(rows: number, cols: number, stagger: boolean, base = 222, variation = 29) {
   return (ctx: Pen, r: () => number) => {
@@ -143,6 +195,9 @@ export function surfaces() {
   plain.name = "plain";
   const bronze = new T.MeshLambertMaterial();
   bronze.name = "bronze";
+  // The heavy engraving maps arrive with the lake, after the wall is solid.
+  const wallCast = new T.MeshLambertMaterial({ name: "wallCast" });
+  const wallStone = new T.MeshLambertMaterial({ name: "wallStone" });
   const glass = new T.MeshPhongMaterial({
     map: paint(128, 256, (ctx, w, h) => {
       const grad = ctx.createLinearGradient(0, 0, 0, h);
@@ -193,39 +248,51 @@ export function surfaces() {
     true,
   );
   const leaves = new T.MeshLambertMaterial({
-    map: paint(256, 256, (p, w, h) => {
-      const r = seeded(8168);
-      p.translate(w * 0.5, h * 0.5);
-      for (let branch = 0; branch < 54; branch++) {
-        p.save();
-        p.rotate(r() * Math.PI * 2);
-        const len = 38 + r() * 74;
-        p.strokeStyle = "#6e754d";
-        p.lineWidth = 1.7;
-        p.beginPath();
-        p.moveTo(0, 0);
-        p.quadraticCurveTo(10, 30, 0, len);
-        p.stroke();
-        for (let j = 0; j < 12; j++) {
-          p.save();
-          p.translate((r() - 0.5) * 23, len * (0.32 + r() * 0.66));
-          p.rotate((j % 2 ? 1 : -1) * (0.55 + r() * 1.7));
-          const value = 129 + r() * 118;
-          p.fillStyle = "rgb(" + value + "," + (value + 9) + "," + value * 0.85 + ")";
-          p.beginPath();
-          p.ellipse(0, 0, 3 + r() * 3, 8 + r() * 9, 0, 0, Math.PI * 2);
-          p.fill();
-          p.restore();
-        }
-        p.restore();
-      }
-    }),
+    map: originalPlan
+      ? paint(256, 256, (p, w, h) => {
+          const r = seeded(8168);
+          p.translate(w * 0.5, h * 0.5);
+          for (let branch = 0; branch < 54; branch++) {
+            p.save();
+            p.rotate(r() * Math.PI * 2);
+            const len = 38 + r() * 74;
+            p.strokeStyle = "#6e754d";
+            p.lineWidth = 1.7;
+            p.beginPath();
+            p.moveTo(0, 0);
+            p.quadraticCurveTo(10, 30, 0, len);
+            p.stroke();
+            for (let j = 0; j < 12; j++) {
+              p.save();
+              p.translate((r() - 0.5) * 23, len * (0.32 + r() * 0.66));
+              p.rotate((j % 2 ? 1 : -1) * (0.55 + r() * 1.7));
+              const value = 129 + r() * 118;
+              p.fillStyle = "rgb(" + value + "," + (value + 9) + "," + value * 0.85 + ")";
+              p.beginPath();
+              p.ellipse(0, 0, 3 + r() * 3, 8 + r() * 9, 0, 0, Math.PI * 2);
+              p.fill();
+              p.restore();
+            }
+            p.restore();
+          }
+        })
+      : paint(512, 512, foliage),
     alphaTest: 0.35,
     side: T.DoubleSide,
   });
   leaves.name = "leaves";
   leaves.forceSinglePass = true;
   leaves.emissive.setHex(0x131a06);
+  if (!originalPlan) {
+    // A little light passes through the blade. Keep the back-lit sprays
+    // from cutting sharp bright lines through a shaded crown.
+    leaves.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        "outgoingLight = mix(outgoingLight,diffuseColor.rgb * .6,.235);\n#include <opaque_fragment>",
+      );
+    };
+  }
   const shadow = new T.MeshBasicMaterial({
     map: paint(64, 64, (ctx, w, h) => {
       const grad = ctx.createRadialGradient(w / 2, h / 2, 1, w / 2, h / 2, w / 2);
@@ -248,6 +315,8 @@ export function surfaces() {
   lantern.name = "lantern";
   return {
     bronze,
+    wallCast,
+    wallStone,
     plain,
     glass,
     clear,
@@ -322,3 +391,56 @@ export function surfaces() {
   };
 }
 export type Finish = keyof ReturnType<typeof surfaces>;
+
+// A spray is a bundle of arched twigs, with alternating, folded leaves.
+// Coarser mip levels retain the masses and gaps between the tips. Up
+// close, the two halves of a blade meet along a lighter central vein.
+function foliage(p: Pen, w: number, h: number) {
+  const rnd = seeded(8168);
+  p.translate(w / 2, h / 2);
+  const side = new Path2D();
+  side.moveTo(0, 0);
+  side.bezierCurveTo(-1.22, -0.24, -0.87, -0.72, 0, -1);
+  side.quadraticCurveTo(-0.05, -0.5, 0, 0);
+  const fold = new Path2D();
+  fold.moveTo(0, 0);
+  fold.bezierCurveTo(1.19, -0.26, 0.93, -0.53, 0, -1);
+  fold.quadraticCurveTo(-0.05, -0.5, 0, 0);
+  const colour = (v: number) =>
+    "rgb(" + Math.round(v * 0.968) + "," + Math.round(v) + "," + Math.round(v * 0.894) + ")";
+  for (let twig = 0; twig < 76; twig++) {
+    p.save();
+    p.rotate(twig * 2.399963 + rnd() * 0.36);
+    const length = 64 + 141 * Math.sqrt(rnd());
+    const bend = (rnd() - 0.5) * 46;
+    const light = 0.84 + 0.24 * rnd();
+    p.strokeStyle = "#87835b";
+    p.lineWidth = 1.6;
+    p.beginPath();
+    p.moveTo(0, 0);
+    p.quadraticCurveTo(bend, -length * 0.47, 0, -length);
+    p.stroke();
+    for (let n = 0; n < 18; n++) {
+      const v = 0.14 + (n + rnd() * 0.4) * 0.05;
+      const face = n % 2 === 0 ? -1 : 1;
+      p.save();
+      p.translate(2 * bend * v * (1 - v), -v * length);
+      p.rotate(face * (0.54 + 0.76 * rnd()) + (bend * (1 - 2 * v)) / length);
+      const span = 23 + rnd() * 20;
+      p.scale(6 + rnd() * 7, span);
+      const tone = light * (125 + v * 48 + 75 * rnd());
+      p.fillStyle = colour(tone);
+      p.fill(side);
+      p.fillStyle = colour(tone * (0.72 + 0.33 * rnd()));
+      p.fill(fold);
+      p.lineWidth = 0.071;
+      p.strokeStyle = "#e6edbb9e";
+      p.beginPath();
+      p.moveTo(0, 0.04);
+      p.quadraticCurveTo(-0.046, -0.54, 0, -0.94);
+      p.stroke();
+      p.restore();
+    }
+    p.restore();
+  }
+}

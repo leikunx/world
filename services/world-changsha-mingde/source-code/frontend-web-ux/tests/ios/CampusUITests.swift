@@ -3,6 +3,9 @@ import UIKit
 
 /// Runs against the local built campus on a disposable iPhone.
 final class CampusUITests: XCTestCase {
+    // run.ts substitutes the ephemeral QA server in the temporary copy.
+    private let origin = "http://127.0.0.1:5334"
+
     @MainActor private func shot(_ name: String) {
         let file = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         file.name = name
@@ -10,10 +13,23 @@ final class CampusUITests: XCTestCase {
         add(file)
     }
 
+    // A pending keyboard animation in Safari can survive a test, making
+    // XCTest wait a minute after every tap. Restart before changing the
+    // orientation so we can still observe short stops on the next walk.
+    // Tabs and website data stay on the same disposable phone.
+    @MainActor private func safari() -> XCUIApplication {
+        let app = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        app.launch()
+        XCUIDevice.shared.orientation = .portrait
+        return app
+    }
+
     @MainActor func testSafari() throws {
         continueAfterFailure = false
-        let app = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        app.activate()
+        let app = safari()
+        // Open after XCTest has activated Safari. A fresh device can finish
+        // booting before Launch Services is ready for simctl openurl.
+        XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: origin + "/?place=gate&prefetch=0")))
         let web = app.webViews.firstMatch
         func button(_ name: String) -> XCUIElement {
             // Safari exposes aria-pressed buttons as switches in the native tree.
@@ -249,11 +265,11 @@ final class CampusUITests: XCTestCase {
         shot("Aligned white model")
         button("全校鸟瞰").tap()
         button("全景沙盘").tap()
-        containsText("252 个取景机位")
+        containsText("255 个取景机位")
         button("植被").tap()
         button("围墙").tap()
-        button("79 处地点").tap()
-        containsText("79 处地点 · 1 组宿舍楼 · 4 处近景")
+        button("80 处地点").tap()
+        containsText("80 处地点 · 1 组宿舍楼 · 4 处近景")
         let search = web.descendants(matching: .any).matching(
             NSPredicate(format: "elementType == %d OR elementType == %d",
                         XCUIElement.ElementType.searchField.rawValue, XCUIElement.ElementType.textField.rawValue)
@@ -346,10 +362,10 @@ final class CampusUITests: XCTestCase {
         }
         sandbox.tap()
         containsText("书香路东门")
-        // Both numbered landmarks have a five-view study. Returning from
+        // These numbered landmarks have a five-view study. Returning from
         // the study preserves the chosen place and the three walk-in views.
-        for (number, name) in [("007", "院士墙"), ("010", "楚辞亭")] {
-            choosePlace("79 处地点", query: number, name: name)
+        for (number, name) in [("007", "院士墙"), ("010", "楚辞亭"), ("080", "田径场南弯道附楼")] {
+            choosePlace("80 处地点", query: number, name: name)
             button("五视图").tap()
             containsText(name + " · 五视图")
             XCTAssertTrue(button("保存此图").wait(for: \.isHittable, toEqual: true, timeout: 15))
@@ -363,7 +379,7 @@ final class CampusUITests: XCTestCase {
             button("取消选择").tap()
         }
         // The two dining rooms and the road junction also contain "dining".
-        choosePlace("79 处地点", query: "dining", name: "膳食堂", matches: 4)
+        choosePlace("80 处地点", query: "dining", name: "膳食堂", matches: 4)
         let student = web.links["学生食堂"].firstMatch
         let staff = web.links["教师食堂"].firstMatch
         XCTAssertTrue(student.wait(for: \.isHittable, toEqual: true, timeout: 10))
@@ -402,11 +418,7 @@ final class CampusUITests: XCTestCase {
 
     @MainActor func testTeachingWing() throws {
         continueAfterFailure = false
-        XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        app.activate()
-        // run.ts substitutes the ephemeral QA server in the temporary copy.
-        let origin = "http://127.0.0.1:5334"
+        let app = safari()
         let web = app.webViews.firstMatch
         let map = web.buttons["校园地图"].firstMatch
 
@@ -563,5 +575,131 @@ final class CampusUITests: XCTestCase {
         XCTAssertTrue(web.staticTexts["胡元倓与明德校训"].firstMatch.waitForExistence(timeout: 8))
         pressControl("返回展廊")
         XCTAssertTrue(web.buttons["读木刻"].firstMatch.wait(for: \.isHittable, toEqual: true, timeout: 8))
+    }
+
+    @MainActor func testTrackAndFlight() throws {
+        continueAfterFailure = false
+        let app = safari()
+        let web = app.webViews.firstMatch
+        func open(_ path: String) throws {
+            XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: origin + path)))
+            XCTAssertTrue(web.waitForExistence(timeout: 25))
+        }
+        func control(_ label: String) -> XCUIElement {
+            // Safari gives toggle buttons a native switch role. The label
+            // must change after a tap, regardless of the current role.
+            let item = web.descendants(matching: .any)[label].firstMatch
+            if !item.wait(for: \.isHittable, toEqual: true, timeout: 25) {
+                shot("Unavailable · " + label)
+                print(web.debugDescription.prefix(6200))
+                XCTFail("Expected an interactive control: " + label)
+            }
+            return item
+        }
+        func hasText(_ part: String) {
+            let match = web.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
+            XCTAssertTrue(match.waitForExistence(timeout: 25), part)
+        }
+
+        try open("/?study=track&prefetch=0")
+        control("标出 65 个树冠").tap()
+        hasText("放大后可逐棵查看")
+        control("放大细看").tap()
+        let restore = control("还原全景")
+        shot("Aerial · enlarged crowns")
+        restore.tap()
+        control("隐藏树冠标注").tap()
+        control("2012 西直道").tap()
+        hasText("2012 年 8 月")
+        control("标出 17 个树冠").tap()
+        hasText("放大后可逐棵查看")
+        shot("Early west straight")
+        control("早期南弯道").tap()
+        hasText("2016 年 3 月")
+        shot("South bend and stand")
+        control("单双杠").tap()
+        hasText("现状仍待核实")
+        control("双杠近景").tap()
+        hasText("西南角 · 双杠近景")
+        shot("Exercise area · parallel bars")
+        control("2012 校庆镜头").tap()
+        hasText("西南角 · 校庆镜头")
+        hasText("三级台阶")
+        shot("2012 · fitness terrace")
+        control("湖畔").tap()
+        hasText("小字仅作示意")
+        control("院士摇篮").tap()
+        hasText("湖畔 · 院士摇篮")
+        shot("Academy stone · vertical inscription")
+        control("铜浮雕").tap()
+        hasText("湖畔 · 铜浮雕")
+        shot("Bronze reliefs · low plinth")
+        try open("/?study=lake&spot=north-rail&prefetch=0")
+        hasText("湖畔 · 北栏题字")
+        control("放大细看").tap()
+        let rail = control("还原全景")
+        shot("Taibai railing · magnified")
+        rail.tap()
+        control("林带").tap()
+        hasText("林带 · 太白桥北望")
+        control("北池俯瞰").tap()
+        hasText("林带 · 北池俯瞰")
+        shot("North pond · east bank and street")
+        control("明德树人").tap()
+        hasText("登上八级台阶")
+        control("门廊全景").tap()
+        hasText("2019 年的合影")
+        shot("Covered entry")
+        control("报道机位").tap()
+        hasText("登上八级台阶")
+        shot("Eight steps")
+        let walk = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "走进画面")).firstMatch
+        XCTAssertTrue(walk.waitForExistence(timeout: 12))
+        if !walk.isHittable { web.swipeUp() }
+        XCTAssertTrue(walk.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        walk.tap()
+        XCTAssertTrue(control("校园地图").exists)
+        hasText("明德树人")
+        shot("Entrance from the photograph")
+
+        try open("/?place=gate&view=third&prefetch=0")
+        hasText("东门")
+        control("自由飞行").tap()
+        let land = control("降落")
+        XCTAssertTrue(control("下降").exists)
+        shot("Flight over the gate")
+        land.tap()
+        XCTAssertTrue(control("自由飞行").exists)
+        XCTAssertTrue(web.descendants(matching: .any)["下降"].firstMatch.waitForNonExistence(timeout: 10))
+        shot("Landing at the gate")
+    }
+
+    @MainActor func testWalkAfterReading() throws {
+        continueAfterFailure = false
+        let app = safari()
+        let web = app.webViews.firstMatch
+        let url = try XCTUnwrap(URL(string: origin + "/?route=R12&view=first&prefetch=0"))
+        XCUIDevice.shared.system.open(url)
+        // Enter from the plaza in the real guide. The activity should pause
+        // this leg, even without pressing the separate pause button first.
+        let read = web.buttons["读木刻"].firstMatch
+        XCTAssertTrue(read.wait(for: \.isHittable, toEqual: true, timeout: 28))
+        read.tap()
+        XCTAssertTrue(web.staticTexts["蔡元培题跋节选"].firstMatch.waitForExistence(timeout: 12))
+        for (name, title) in [("四箴", "龙璋《坚苦真诚四箴》节选"), ("校训", "胡元倓与明德校训")] {
+            web.descendants(matching: .any)[name].firstMatch.tap()
+            XCTAssertTrue(web.staticTexts[title].firstMatch.waitForExistence(timeout: 8))
+        }
+        web.buttons["返回展廊"].firstMatch.tap()
+        let resume = web.buttons["继续漫游"].firstMatch
+        XCTAssertTrue(resume.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        XCTAssertTrue(web.staticTexts["乐诚堂南院"].firstMatch.waitForExistence(timeout: 6))
+        shot("Reading stop on the south courtyard walk")
+        resume.tap()
+        XCTAssertTrue(web.buttons["暂停漫游"].firstMatch.waitForExistence(timeout: 6))
+        XCTAssertTrue(web.buttons["自动漫游"].firstMatch.waitForExistence(timeout: 44))
+        XCTAssertTrue(web.staticTexts["乐诚堂南院"].firstMatch.waitForExistence(timeout: 6))
+        XCTAssertFalse(read.exists)
+        shot("South courtyard after leaving the west gallery")
     }
 }

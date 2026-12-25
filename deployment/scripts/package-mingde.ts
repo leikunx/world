@@ -37,6 +37,7 @@ const originals = [
   "mingde.glb",
   "sports.glb",
   "lakeside.glb",
+  "gallery-cast.glb",
   "changfeng.glb",
   "egret.glb",
   "lanyu.glb",
@@ -155,6 +156,25 @@ function clientFiles(service: string, contents: Contents) {
     "Wrong campus sources",
   );
   for (const entry of manifest) {
+    if (entry.source === "gallery-cast.glb") {
+      // The gallery is loaded on approach. The study page and the loader
+      // must refer to the very same numbered pieces, in export order.
+      const plan = /const photos = (\{[^<]+?\});/.exec(html);
+      assert(plan, "Missing gallery preload plan");
+      const cast: string[] = JSON.parse(plan[1]!).cast;
+      assert.deepEqual(
+        cast.filter((path) => path.endsWith(".bin")),
+        entry.files,
+        "Incorrect gallery part order",
+      );
+      assert(
+        entry.files.length >= 2 &&
+          entry.files.every(
+            (file, i) => file.startsWith("assets/gallery-cast-" + i + "-") && file.endsWith(".bin"),
+          ),
+        "Incorrect gallery part order",
+      );
+    }
     const payload = Buffer.concat(
       entry.files.map((file) => {
         assert(parts.delete(file), "Missing or duplicate part: " + file);
@@ -162,6 +182,15 @@ function clientFiles(service: string, contents: Contents) {
       }),
     );
     const raw = read(service, "source-code/frontend-web-ux/src/assets/" + entry.source);
+    if (entry.source === "gallery-cast.glb") {
+      assert(
+        raw.length >= 12 &&
+          raw.toString("ascii", 0, 4) === "glTF" &&
+          raw.readUInt32LE(4) === 2 &&
+          raw.readUInt32LE(8) === raw.length,
+        "Incorrect gallery GLB header",
+      );
+    }
     // The service also checks the browser decoder. Here recover the original
     // export independently with Bun's native implementation on the workstation.
     let recovered = payload;

@@ -1,3 +1,5 @@
+import { ceiling, opening } from "./shuren-plan";
+import { shurenDeck } from "./shuren-shell";
 import { doorHalf, sideDoors, wallRuns } from "./covered-plan";
 import { openLeaves } from "./hall-doors";
 import { residenceCeiling, residenceStorey, type Residence } from "./dorm-plan";
@@ -147,26 +149,47 @@ export function gallerySide(
 }
 
 export function porchCore(b: Builder, wing: Wing, h: number, color: number, bottom: number) {
-  const { x, z, width: w, depth: d, lobby: s } = facadePlan(wing);
+  const { x, z, width: w, depth: d, lobby: s, photoHall } = facadePlan(wing);
   const f = facade(b, x, z + (s * d) / 2, s === 1 ? 0 : pi);
   const v = -p.recess;
-  f("block", color, 0, p.soffit + 0.21, -d / 2, w - 0.72, h - p.soffit - 0.21, d - 0.94, "brick");
+  if (photoHall) {
+    shurenDeck(b);
+    f("block", color, 0, ceiling + 0.205, -d / 2, w - 0.72, h - ceiling - 0.205, d - 0.94, "brick");
+    for (const sign of [-1, 1]) {
+      const span = w / 2 - 12;
+      f(
+        "block",
+        color,
+        sign * (12 + span / 2),
+        p.soffit + 0.22,
+        -d / 2,
+        span - 0.07,
+        ceiling - p.soffit,
+        d - 0.94,
+        "brick",
+      );
+      f("block", trim, sign * (12 + span / 2), p.soffit, -d / 2, span - 0.08, 0.235, d + 0.04);
+    }
+  } else
+    f("block", color, 0, p.soffit + 0.21, -d / 2, w - 0.72, h - p.soffit - 0.21, d - 0.94, "brick");
   for (const sign of [-1, 1]) {
-    const edge = w / 2 - p.half;
-    f("block", 0x988e80, sign * (p.half + edge / 2), 0, -0.4, edge, bottom, 1.01, "stone");
+    const half = photoHall ? opening : p.half;
+    const edge = w / 2 - half;
+    f("block", 0x988e80, sign * (half + edge / 2), 0, -0.4, edge, bottom, 1.01, "stone");
     if (sign * s > 0)
       f("block", 0x988e80, sign * (w / 2 - 0.18), 0, -d / 2, 0.54, bottom, d, "stone");
-    f(
-      "block",
-      0x818d90,
-      (sign * (p.half + p.clear)) / 2,
-      p.floor,
-      v,
-      p.half - p.clear,
-      p.soffit - p.floor,
-      0.18,
-      "glass",
-    );
+    if (!photoHall)
+      f(
+        "block",
+        0x818d90,
+        (sign * (p.half + p.clear)) / 2,
+        p.floor,
+        v,
+        p.half - p.clear,
+        p.soffit - p.floor,
+        0.18,
+        "glass",
+      );
   }
   const door = s === 1 ? sideDoors.library : sideDoors.sizhen;
   for (const [a, end] of wallRuns(z - d / 2, z + d / 2, door.z)) {
@@ -179,6 +202,7 @@ export function porchCore(b: Builder, wing: Wing, h: number, color: number, bott
   west("block", 0xb7a17c, 0, 0.235, 1.02, 3.34, 0.009, 0.06);
   f("block", 0x988e80, 0, 0, -d + 0.21, w, bottom, 0.64, "stone");
   f("block", 0xe4d1b5, 0, 0.02, -d * 0.5, w, p.floor - 0.02, d, "paving");
+  if (photoHall) return;
   f("block", trim, 0, p.soffit, -d / 2, w - 0.2, 0.24, d + 0.04);
   f("block", 0xffeccf, 0, p.soffit - 0.05, -1.2, 0.78, 0.055, 0.35, "lantern");
   openLeaves(f, 0, p.floor, v, p.clear, p.soffit);

@@ -38,6 +38,14 @@ export function pathWidth(kind: string) {
   if (kind === "footway" || kind === "service") return 3.1;
   return 0;
 }
+// Tour orientation in degrees. The last value is the minimum horizontal angle
+// needed to keep a nearby sign in the frame on a narrow screen.
+export type TourLook = readonly [
+  heading: number,
+  pitch: number,
+  caption: string,
+  horizontalFov?: number,
+];
 export interface Place {
   id: string;
   name: string;
@@ -51,7 +59,7 @@ export interface Place {
   sheet?: string;
   trail?: readonly Point[];
   // Indexed by the route's ordered control points, including the start.
-  looks?: ReadonlyMap<number, readonly [heading: number, pitch: number, caption: string]>;
+  looks?: ReadonlyMap<number, TourLook>;
   zone?: Zone;
 }
 export const places: Place[] = [

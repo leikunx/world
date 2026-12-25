@@ -6,6 +6,17 @@ import { Vector4, type MeshLambertMaterial } from "three";
 import { paint } from "./materials";
 import { memorialWall } from "./fixtures";
 import { seeded } from "./site";
+import { originalPlan } from "./edition";
+import {
+  bay,
+  bustLift,
+  bustScale,
+  panelWidth,
+  plaqueBottom,
+  wallLength,
+  wallMargin,
+} from "./wall-plan";
+import { panelAtlas, titleStone } from "./wall-engraving";
 
 type Pen = CanvasRenderingContext2D;
 const cut = "#625b55",
@@ -161,7 +172,12 @@ function carving(c: Pen, index: number) {
   }
 }
 
-export function patina(mat: MeshLambertMaterial, low: boolean) {
+export function patina(
+  mat: MeshLambertMaterial,
+  low: boolean,
+  cast: MeshLambertMaterial,
+  title: MeshLambertMaterial,
+) {
   if (mat.map) return;
   const unit = low ? 132 : 252;
   mat.map = paint(unit * 6, unit * 3, (c, w, h) => {
@@ -185,25 +201,45 @@ export function patina(mat: MeshLambertMaterial, low: boolean) {
   });
   mat.color.setScalar(2.04);
   const [[x1, z1], [x0, z0]] = memorialWall;
-  const len = Math.hypot(x1 - x0, z1 - z0);
-  const wall = new Vector4(x0, z0, (x1 - x0) / len, (z1 - z0) / len);
+  const wall = new Vector4(x0, z0, (x1 - x0) / wallLength, (z1 - z0) / wallLength);
+  // One set of wall coordinates for all the separate cast components.
+  project(mat, wall, 3, 1.4 * bustScale, 1.4 * bustScale, bustLift + 2.225 * bustScale);
+  if (originalPlan) return;
+  cast.map = panelAtlas(low);
+  cast.color.setScalar(3.9);
+  project(cast, wall, 1, panelWidth, 1.92, plaqueBottom + 1.92);
+  title.map = titleStone(low);
+  title.needsUpdate = true;
+}
+
+function project(
+  mat: MeshLambertMaterial,
+  wall: Vector4,
+  rows: number,
+  width: number,
+  height: number,
+  top: number,
+) {
+  const tileLayout = new Vector4(width, height, top, rows);
   mat.customProgramCacheKey = () => "mingde-relief";
   mat.onBeforeCompile = (program) => {
     program.uniforms.wall = { value: wall };
-    program.uniforms.bay = { value: (len - 3.46) / 18 };
+    program.uniforms.bay = { value: bay };
+    program.uniforms.margin = { value: wallMargin };
+    program.uniforms.tileLayout = { value: tileLayout };
     program.vertexShader =
-      "uniform vec4 wall;\nuniform float bay;\n" +
+      "uniform vec4 wall, tileLayout;\nuniform float bay, margin;\n" +
       program.vertexShader.replace(
         "#include <uv_vertex>",
         `
       #include <uv_vertex>
       #ifdef USE_INSTANCING
         vec3 p=(instanceMatrix*vec4(position,1.)).xyz;
-        float along=dot(p.xz-wall.xy,wall.zw)-.21;
+        float along=dot(p.xz-wall.xy,wall.zw)-margin;
         float idx=clamp(floor(along/bay),0.,17.);
-        vec2 tile=vec2(mod(idx,6.),floor(idx/6.));
-        vec2 uvLocal=vec2((along-(idx+.5)*bay)/1.4+.5,(2.225-p.y)/1.4);
-        vMapUv=(tile+clamp(uvLocal,.008,.992))/vec2(6.,3.);
+        vec2 tile=vec2(mod(idx,6.),mod(floor(idx/6.),tileLayout.w));
+        vec2 uvLocal=vec2((along-(idx+.5)*bay)/tileLayout.x+.5,(tileLayout.z-p.y)/tileLayout.y);
+        vMapUv=(tile+clamp(uvLocal,.008,.992))/vec2(6.,tileLayout.w);
         vMapUv.y=1.-vMapUv.y;
       #endif`,
       );

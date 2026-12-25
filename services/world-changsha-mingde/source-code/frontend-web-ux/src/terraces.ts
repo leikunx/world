@@ -1,3 +1,4 @@
+import { originalPlan } from "./edition";
 import {
   basin,
   deckTop,
@@ -33,7 +34,7 @@ export function terraces(b: Builder) {
     d = Math.max(...zs) - v;
   b.add(
     "fieldBase",
-    0xc58071,
+    originalPlan ? 0xc58071 : 0x317e66,
     u + w / 2,
     -drop - 0.01,
     v + d / 2,

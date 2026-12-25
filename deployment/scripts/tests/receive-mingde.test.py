@@ -52,7 +52,9 @@ def payload(revision=FIRST, github=""):
 
     def add(stem, data, extension):
         tag = base64.urlsafe_b64encode(hashlib.sha256(data).digest())[:8].decode()
-        files[CLIENT + f"assets/{stem}-{tag}.{extension}"] = data
+        name = f"assets/{stem}-{tag}.{extension}"
+        files[CLIENT + name] = data
+        return name
 
     for stem in ("architecture", "mingde", "lakeside", "sports"):
         add(stem, b"glTF\x02\x00\x00\x00" + (12 + len(stem)).to_bytes(4, "little") + stem.encode(), "glb")
@@ -60,6 +62,10 @@ def payload(revision=FIRST, github=""):
         data = b"glTF\x02\x00\x00\x00" + (96_008).to_bytes(4, "little") + name.encode().ljust(95_996, b"0")
         add(name + "-0", data[:96_000], "bin")
         add(name + "-1", data[96_000:], "bin")
+    gallery = b"glTF\x02\x00\x00\x00" + (288_012).to_bytes(4, "little")
+    gallery = gallery.ljust(96_000, b"0") + b"1" * 96_000 + b"2" * 96_000 + b"3" * 12
+    cast = [add(f"gallery-cast-{i}", gallery[i * 96_000:(i + 1) * 96_000], "bin") for i in range(4)]
+    files[CLIENT + "index.html"] += b"<script>const photos = " + json.dumps({"cast": cast}).encode() + b";</script>"
     frame = b"\x28\xb5\x2f\xfd\xa0" + (1_959_000).to_bytes(4, "little")
     add("changfeng-0", frame.ljust(96_000, b"0"), "bin")
     add("changfeng-1", b"1" * 75_317, "bin")
@@ -198,6 +204,33 @@ class Receiver(unittest.TestCase):
                 self.deliver(archive(files))
             self.assertFalse((self.releases / FIRST).exists())
 
+    def test_gallery_checks_order_digest_and_declared_length_before_install(self):
+        for error in ("order", "content", "length", "header"):
+            files = payload()
+            parts = sorted(k for k in files if "/gallery-cast-" in k and k.endswith(".bin"))
+            page = CLIENT + "index.html"
+            if error == "order":
+                a, b = [k.removeprefix(CLIENT).encode() for k in parts[1:3]]
+                files[page] = files[page].replace(a, b"tmp").replace(b, a).replace(b"tmp", b)
+                reason = "gallery part order"
+            elif error == "content":
+                files[parts[2]] = files[parts[1]]
+                reason = "Incorrect resource part"
+            else:
+                old = parts[0]
+                data = bytearray(files[old])
+                data[8 if error == "length" else 4] ^= 1
+                tag = base64.urlsafe_b64encode(hashlib.sha256(data).digest())[:8].decode()
+                new = CLIENT + "assets/gallery-cast-0-" + tag + ".bin"
+                files[old] = bytes(data)
+                for suffix in ("", ".br", ".gz"):
+                    files[new + suffix] = files.pop(old + suffix)
+                files[page] = files[page].replace(old.removeprefix(CLIENT).encode(), new.removeprefix(CLIENT).encode())
+                reason = "gallery GLB"
+            with self.subTest(error=error), self.assertRaisesRegex(ValueError, reason):
+                self.deliver(archive(files))
+            self.assertFalse((self.releases / FIRST).exists())
+
     def test_rejects_mismatched_assembled_character_size(self):
         files = payload()
         path = next(k for k in files if "egret-1-" in k and k.endswith(".bin"))
@@ -221,7 +254,8 @@ class Receiver(unittest.TestCase):
             with self.subTest(missing=field), self.assertRaisesRegex(ValueError, "map data"):
                 self.deliver(archive({**source, key: json.dumps(survey).encode()}))
         for stem in ("mingde", "architecture", "clock-1", "ortho-library-0", "ortho-gate-1", "egret-1", "lanyu-0",
-                     "egret-lite-1", "lanyu-lite-0", "changfeng-0", "changfeng-1"):
+                     "egret-lite-1", "lanyu-lite-0", "changfeng-0", "changfeng-1",
+                     "gallery-cast-1", "gallery-cast"):
             files = {k: v for k, v in payload().items() if not k.startswith(CLIENT + "assets/" + stem + "-")}
             with self.subTest(stem=stem), self.assertRaisesRegex(ValueError, "Incomplete"):
                 self.deliver(archive(files))

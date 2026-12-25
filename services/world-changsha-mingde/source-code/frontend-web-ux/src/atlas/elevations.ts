@@ -30,6 +30,7 @@ function buildings(l: Landmark): Parcel[] {
       return [["弼时艺术馆西厅"], ["弼时艺术馆东厅"], [arcade, id]];
     case "gym":
     case "podium":
+    case "track-annex":
       return [[sports, id]];
     case "south":
       return [["南门 · 灰瓦檐与四字校牌"], [arcade, id]];

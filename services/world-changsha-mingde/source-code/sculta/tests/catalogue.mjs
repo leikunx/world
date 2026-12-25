@@ -14,7 +14,7 @@ const json = (...p) => JSON.parse(read(...p));
 // Files acquired after the freeze form a second, complete inventory.
 // Check both inventories without re-sealing any test image or changing a score.
 function verifySupplement(index, version) {
-  const folder = join(root, "not-code/补充资料");
+  const folder = join(root, "not-code/resources/补录");
   const catalogue = JSON.parse(readFileSync(join(folder, "清单.json"), "utf8"));
   assert.equal(catalogue.基准, version.版本);
   assert.equal(catalogue.根摘要, version.根摘要);
@@ -41,7 +41,7 @@ function designs() {
     digests = new Set();
   for (const [folder, n, count] of [
     [join(root, "data/survey/seedream"), 3, 4],
-    [join(root, "not-code/补充资料/即梦五视图"), 5, 10],
+    [join(root, "not-code/resources/补录/即梦五视图"), 5, 10],
   ]) {
     const { images, model } = JSON.parse(readFileSync(join(folder, "index.json"), "utf8"));
     assert.equal(images.length, count);
@@ -67,7 +67,7 @@ function designs() {
 
 export function extractIndex() {
   const { places, version } = readContract();
-  const index = json("索引.json");
+  const index = json("../模型索引.json");
   const routes = json("路线.json");
   const users = json("用户角色.json");
   const actions = json("日常场景.json");

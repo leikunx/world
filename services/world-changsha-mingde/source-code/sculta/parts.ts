@@ -2,6 +2,7 @@
 // A material on a browser-only label provides the paint behind the lettering.
 import * as T from "three";
 import type { Builder } from "../frontend-web-ux/src/kit";
+import { preparePaint } from "../frontend-web-ux/src/materials";
 import type { Component } from "./assemblies";
 
 export function solidParts(builder: Pick<Builder, "items">, frame: T.Matrix4, zone?: string) {
@@ -14,6 +15,7 @@ export function solidParts(builder: Pick<Builder, "items">, frame: T.Matrix4, zo
       (mat instanceof T.MeshLambertMaterial || mat instanceof T.MeshBasicMaterial) &&
       mat.map
     ) {
+      preparePaint(mat);
       const image = mat.map.image as HTMLCanvasElement;
       const [r, g, b] = image.getContext("2d")!.getImageData(1, 1, 1, 1).data;
       background = new T.Color()

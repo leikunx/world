@@ -78,22 +78,47 @@
     display: none;
   }
 }
-@media (max-width: 780px) {
+/* In a single row of travel controls, clear the first button (bike). */
+@media (pointer: fine) and (min-width: 781px) and (max-width: 1440px) and (min-height: 491px) {
   #south-door {
-    bottom: calc(var(--b) + 144px);
-    min-height: 55px;
+    left: calc(50% - 80px);
   }
 }
-@media (max-height: 490px) {
+@media (max-width: 780px), (pointer: coarse), (max-height: 490px) {
   #south-door {
-    bottom: calc(var(--b) + 10px);
+    bottom: calc(var(--b) + 155px);
+    min-height: 55px;
+  }
+  /* In landscape the space between the stick and travel controls is free.
+     Keep the gate switch below the inscription and above the sandbox link. */
+  @media (min-width: 480px) and (orientation: landscape) {
+    #south-door {
+      bottom: calc(var(--b) + 39px);
+    }
+  }
+}
+@media (max-height: 490px), (max-width: 340px) {
+  #south-door {
     min-height: 50px;
     padding: 6px 10px;
     gap: 9px;
   }
 }
-@media (max-height: 490px) and (max-width: 530px) {
+@media (max-width: 340px) and (orientation: portrait) {
   #south-door {
-    bottom: calc(var(--b) + 120px);
+    bottom: calc(var(--b) + 146px);
+  }
+}
+@media (orientation: landscape) and (min-width: 480px) and (max-width: 700px) {
+  #south-door {
+    left: calc(50% - 42px + (var(--l) - var(--r)) / 2);
+  }
+}
+@media (orientation: landscape) and (max-width: 550px) {
+  #south-door {
+    gap: 6px;
+  }
+  #south-door kbd {
+    display: none;
   }
 }

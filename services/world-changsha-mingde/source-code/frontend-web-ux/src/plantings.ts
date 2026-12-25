@@ -1,4 +1,8 @@
-import { inField } from "./field-plan";
+import { equipment, deckLevel } from "./exercise-deck";
+import { beforeStand, earlyBend, edition, originalPlan } from "./edition";
+import { rows, belts, streetSide, type Plot } from "./sports-canopy";
+import { offset, track } from "./fixtures";
+import { pitchY, inField } from "./field-plan";
 import { links, walks } from "./covered-plan";
 import { gap, seeded, wings, inside, pond, pathWidth, survey } from "./site";
 export type Tree = {
@@ -9,7 +13,37 @@ export type Tree = {
   seed: number;
   tone: number;
   y: number;
+  plot?: Plot;
+  number?: number;
+  retained?: boolean;
+  exerciseBed?: boolean;
+  bank?: boolean;
+  northGarden?: boolean;
 };
+
+// 006, 078. MV at 91 s shows thin jointed stems behind a low stone edge.
+// Their positions are inferred, keeping the cross paths and the porch clear.
+export const bambooBeds = edition
+  ? []
+  : [
+      { x: 65.02, z: -112.55, width: 1.04, depth: 8.4, height: 4.75 },
+      { x: 64.91, z: -94.19, width: 1.22, depth: 12.6, height: 5.24 },
+    ];
+
+// The August 2025 overhead view constrains the connected canopy, not
+// individual stems. Stagger the crowns along the two sides of 470178253.
+const garden: [number, number, number, number][] = [
+  [42.15, -124.45, 8.87, 3.18],
+  [44.02, -116.14, 10.41, 4.34],
+  [52.27, -114.72, 10.72, 4.53],
+  [56.95, -110.51, 8.54, 3.23],
+  [49.61, -108.02, 11.34, 4.93],
+  [55.39, -103.14, 9.85, 4.17],
+  [47.31, -101.32, 9.73, 4.11],
+  [42.01, -97.08, 10.65, 4.31],
+  [51.83, -96.53, 9.98, 4.26],
+  [31.37, -97.26, 8.95, 3.85],
+];
 export const beds = [
   [-1, -1],
   [-1, 1],
@@ -109,4 +143,162 @@ function plantings() {
     );
   });
 }
-export const trees = plantings();
+// Stable by row and index, independent of the detail tier or the district.
+const plantMap = { ...rows, ...belts };
+const traced: Tree[] = (Object.keys(plantMap) as (keyof typeof plantMap)[]).flatMap((plot) =>
+  plantMap[plot].map(([x, z, h, r], i) => {
+    const seed = (plot.charCodeAt(0) * 101 + (plot.charCodeAt(1) || 0)) * 101 + i;
+    const tone = seeded(seed * 739)();
+    const y = plot === "SW" ? 0.47 : plot === "E" ? 0.155 : streetSide(plot) ? 0.085 : 0.06;
+    return { plot, number: i + 1, x, z, h, r, y, seed, tone };
+  }),
+);
+// The long avenues are visible in fragments or overlap the classroom
+// gardens. Retain existing stems where the photo only constrains a belt.
+// Keep the seed stream intact outside the replacement plots.
+function beltAt(x: number, z: number): Plot | undefined {
+  if (z < -153 && x >= -86 && x < -29) return "N";
+  if (z > 20 && z < 26 && x > 74 && x < 119) return "NE";
+  if (z < -130 && z > -147 && x > -14 && x < 3) return "I";
+  if (x > -14 && x < 3 && z >= -125 && z < 5) {
+    return z < -60 ? "A" : z < -29 ? "Q" : "C";
+  }
+}
+// Two rows on the early grass, in survey order from the west.
+// These replace the four corner beds and post-construction street edge.
+// Dimensions are estimates. Do not reuse a later satellite image as a count.
+const historic: Tree[] = [];
+if (earlyBend) {
+  for (const [plot, samples] of [
+    [
+      "bend",
+      [
+        [-152.13, 21.38, 5.34, 2.21],
+        [-143.43, 19.9, 5.46, 2.13],
+        [-136.28, 21.43, 5.23, 2.42],
+        [-130.38, 22.63, 6.16, 2.54],
+        [-124.2, 23.77, 5.85, 2.03],
+        [-118.4, 25.3, 5.44, 1.98],
+        [-112.25, 26.9, 5.38, 2.09],
+        [-103.97, 25.73, 5.48, 2.34],
+        [-97.75, 23.82, 5.03, 2.28],
+        [-92.1, 22.63, 5.17, 2.1],
+      ],
+    ],
+    [
+      "verge",
+      [
+        [-128.63, 31.38, 4.33, 1.76],
+        [-122, 34.13, 4.25, 1.67],
+        [-116, 37.13, 4.59, 1.88],
+        [-109.88, 39.75, 4.24, 1.71],
+        [-103.83, 43.6, 4.94, 1.98],
+        [-99.05, 47.48, 4.13, 1.54],
+        [-91.88, 49.13, 4.23, 1.61],
+      ],
+    ],
+  ] as const)
+    for (const [i, [x, z, h, r]] of samples.entries()) {
+      const seed = 20120818 + historic.length;
+      historic.push({
+        plot,
+        x,
+        z,
+        y: 0.056,
+        h,
+        r,
+        seed,
+        tone: seeded(seed * 919)(),
+        number: i + 1,
+      });
+    }
+}
+// In the 2012 photograph there is a planted strip where the western
+// seats will later be. Individual stems in that strip cannot be counted.
+// Local field coordinates anchor the roots on the lowered surface and
+// leave a clear lane between the trees and the eight running lanes.
+if (beforeStand) {
+  // These two trunks come from the ground view, not a new count of
+  // independently identified crowns in the overhead image.
+  for (const [i, [x, z]] of equipment.beds.entries())
+    historic.push({
+      x,
+      z,
+      y: deckLevel + 0.336,
+      h: i ? 4.94 : 4.62,
+      r: i ? 2.12 : 2.46,
+      seed: 120765 + i,
+      tone: 0.21,
+      exerciseBed: true,
+    });
+  const r = seeded(3026);
+  const groups = [
+    [-70, -53, 4],
+    [-47, -25, 5],
+    [-19, 1, 4],
+    [7, 34, 6],
+    [43, 73, 6],
+  ] as const;
+  let number = 0;
+  for (const [a, b, n] of groups) {
+    for (let i = 0; i < n; i++) {
+      const v = a + ((b - a) * i) / (n - 1) + r() * 0.94;
+      const [x, z] = offset(track, -53.5 + 1.43 * r(), v);
+      const h = 4.6 + r() * 2.3;
+      historic.push({
+        plot: "straight",
+        number: ++number,
+        x,
+        z,
+        y: pitchY,
+        h,
+        r: h * (0.332 + r() * 0.079),
+        seed: 201208180 + number,
+        tone: r(),
+      });
+    }
+  }
+}
+function landscape() {
+  const existing = plantings();
+  if (originalPlan) return existing;
+  const unique = existing.filter(({ x, z }) => {
+    if (x < -165 || (x < -86 && z < -153) || (x < -49 && x > -62 && z > -130 && z < 2))
+      return false;
+    // The northern grove stops at the end of the basketball courts.
+    // Keep the two garden pockets and the paved foreground between them.
+    if (x > -14 && x < 3 && z > -58 && z < 5) {
+      if (x < 0 || (z > -37 && z < -14) || z < -53 || z > 0) return false;
+    }
+    if (x < -89 && z > 12 && z < 53) return false;
+    return true;
+  });
+  for (const t of unique) {
+    const plot = beltAt(t.x, t.z);
+    if (plot) ((t.plot = plot), (t.retained = true));
+  }
+  // A gap between the Chengde footpath and the north pool. The aerial
+  // constrains the canopy edge (F4), not the exact stem location or count.
+  unique.push({
+    x: 137.7,
+    z: -129.2,
+    h: 5.68,
+    r: 1.36,
+    y: 0.06,
+    seed: 91820,
+    tone: seeded(38)(),
+    bank: true,
+  });
+  if (!edition) {
+    garden.forEach(([x, z, h, r], i) => {
+      const seed = 78011 + i;
+      unique.push({ x, z, h, r, seed, y: 0.04, tone: seeded(seed * 239)(), northGarden: true });
+    });
+  }
+  return earlyBend
+    ? [...unique, ...traced.filter((t) => t.plot !== "SW" && t.plot !== "S"), ...historic]
+    : [...unique, ...traced];
+}
+export const trees = landscape();
+export const photoTrees = trees.filter((t) => t.plot);
+export const streetTrees = photoTrees.filter((t) => streetSide(t.plot!));

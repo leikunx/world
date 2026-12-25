@@ -1,4 +1,7 @@
-import { links, linkPiers, walks, walkPost } from "./covered-plan";
+import { deckSteps, deckLevel, equipment } from "./exercise-deck";
+import { singles, parallel, mats, rubberTop } from "./exercise-plan";
+import { beforeStand, originalPlan } from "./edition";
+import { links, linkPiers, walks, walkPost, westOpening } from "./covered-plan";
 import {
   arbor,
   forecourtStones,
@@ -37,7 +40,8 @@ import {
 // One placement list for the interactive map and the standalone Sculta scene.
 import survey from "../../../data/survey/grounds.json" with { type: "json" };
 import { boundary, c, inside, pathWidth, s, theta } from "./site";
-import { trees } from "./plantings";
+import { southVolumes } from "./south-bend";
+import { bambooBeds, trees } from "./plantings";
 
 type Point = { x: number; y: number; z: number };
 export type Bounds = { min: Point; max: Point };
@@ -67,6 +71,7 @@ export function placeWhite(bounds: Record<string, Bounds>, put: Place) {
     const base = ["470178157", "470178179", "470178173"].includes(id) ? -drop : 0;
     // Keep only the stand's plinth under the stepped seating and stairs.
     if (id === "470178173") {
+      if (beforeStand) continue;
       put(key, 0xe7e5dc, 0, base, 0, 1, rostrum.start / bounds[key]!.max.y);
       continue;
     }
@@ -210,6 +215,25 @@ export function placeWhite(bounds: Record<string, Bounds>, put: Place) {
       for (const side of [-1, 1])
         if (walkPost(step > 0, side, i)) block(x + side * half, 2, z + i * step, 0.56, 4, 0.56);
   }
+  if (westOpening) {
+    const { x, z, span, sill } = westOpening;
+    block(x, 4, z, 0.54, 0.61, span, 0xe7e5de);
+    block(sill.x, sill.height / 2, sill.z, sill.width, sill.height, sill.length, 0xe8e7de);
+  }
+  for (const { x, z, width, depth, height } of bambooBeds) {
+    block(x, 0.18, z, width, 0.36, depth, 0xe3dece);
+    const clumps = Math.floor(depth / 0.77);
+    for (let i = 0; i < clumps; i++)
+      block(
+        x,
+        height / 2,
+        z + ((i + 0.5) / clumps - 0.5) * (depth - 0.36),
+        width * 0.46,
+        height * (0.87 + 0.13 * Math.cos(3 * i)),
+        0.52,
+        0xb4c1af,
+      );
+  }
   for (const [l, r, n, s] of links)
     block((l + r) / 2, 3.73, (n + s) / 2, r - l, 0.41, s - n, 0xe7e5de);
   for (const [x, z] of linkPiers) block(x, 1.8, z, 0.55, 3.6, 0.55);
@@ -268,6 +292,80 @@ export function placeWhite(bounds: Record<string, Bounds>, put: Place) {
         court(x, z + 12.8 * side, 3.59, 1.82, 1.06, 0.14);
       }
     }
+  southVolumes((x, z, w, d, hi, lo, a) => block(x, (hi + lo) / 2, z, w, hi - lo, d, 0xeae7df, a));
+  if (!originalPlan) {
+    const post = (x: number, z: number, base: number, h: number, d = 0.14) => {
+      block(x, base + h / 2, z, d, h, d, 0x9b9d98);
+    };
+    for (const [x, z, w, d] of mats) block(x, rubberTop / 2, z, w, rubberTop, d, 0xabc7b5);
+    singles.posts.forEach((x, i) =>
+      post(x, singles.z, rubberTop, singles.heights[i === 2 ? 1 : 0] + 0.14),
+    );
+    singles.heights.forEach((h, i) =>
+      block(
+        (singles.posts[i]! + singles.posts[i + 1]!) / 2,
+        h + rubberTop,
+        singles.z,
+        2.01,
+        0.082,
+        0.082,
+        0x93948e,
+      ),
+    );
+    if (beforeStand) {
+      for (const step of deckSteps)
+        block(step.x, step.top / 2, step.z, step.w, step.top, step.d, 0xe6e4db);
+      const {
+        pivot: [x, z],
+        high,
+        seat,
+        height,
+        ends,
+        rails,
+        railTop,
+        beds,
+      } = equipment;
+      post(x, z, deckLevel, height, 0.21);
+      for (const k of [-1, 1]) {
+        block(x + k * seat, deckLevel + 0.45, z, 0.48, 0.14, 0.46);
+        post(x + k * 0.46, z, deckLevel + 0.43, height - 0.43, 0.09);
+      }
+      block(x, deckLevel + height, z, 1.06, 0.15, 0.36);
+      for (const [i, [u, v, h]] of high.entries()) {
+        post(u, v, deckLevel, h);
+        if (i === 0) continue;
+        const [a, b, t] = high[i - 1]!;
+        block(
+          (a + u) / 2,
+          deckLevel + Math.min(h, t) - 0.108,
+          (b + v) / 2,
+          Math.hypot(a - u, b - v),
+          0.08,
+          0.08,
+          0x93948e,
+          -Math.atan2(b - v, a - u),
+        );
+      }
+      for (const v of rails) {
+        for (const u of ends) post(u, v, deckLevel, railTop);
+        block(
+          (ends[0] + ends[1]) / 2,
+          deckLevel + railTop,
+          v,
+          ends[0] - ends[1],
+          0.1,
+          0.1,
+          0x93948e,
+        );
+      }
+      for (const [u, v, r] of beds) post(u, v, deckLevel, 0.33, 2 * r);
+    } else
+      for (const u of parallel.rails) {
+        for (const dir of [-1, 1])
+          post(u, parallel.z + dir * parallel.support, rubberTop, parallel.height);
+        block(u, rubberTop + parallel.height, parallel.z, 0.09, 0.09, 2 * parallel.half, 0x93948e);
+      }
+  }
   const stadium = framed(track);
   const field = (u: number, v: number, w: number, d: number, a = 0) =>
     stadium(u, v, 0.235 - drop, w, 0.05, d, a, 0xf4f4ee);
@@ -290,28 +388,30 @@ export function placeWhite(bounds: Record<string, Bounds>, put: Place) {
     const a = i * angle;
     field(Math.sin(a) * 9.15, Math.cos(a) * 9.15, 2 * 9.15 * Math.tan(angle / 2), 0.44, a);
   }
-  const r = rostrum;
-  const mid = (r.inner + r.front) / 2,
-    span = r.front - r.inner;
-  stadium((r.inner + r.rear) / 2, 0, deck / 2 - drop, r.inner - r.rear, deck, r.edge * 2);
-  for (const side of [-1, 1]) {
-    stadium(mid, (side * (r.edge + landing)) / 2, deck / 2 - drop, span, deck, r.edge - landing);
-    for (const step of standSteps)
-      stadium(mid, side * step.v, step.y / 2 - drop, span, step.y, r.run);
-    for (let i = 0; i < 12; i++) {
-      const h = 2.86 + 0.286 * i;
-      stadium(
-        -47.42 - i * 0.95,
-        (side * (75.5 + r.edge)) / 2,
-        h / 2 - drop,
-        0.95,
-        h,
-        75.5 - r.edge,
-      );
+  if (!beforeStand) {
+    const r = rostrum;
+    const mid = (r.inner + r.front) / 2,
+      span = r.front - r.inner;
+    stadium((r.inner + r.rear) / 2, 0, deck / 2 - drop, r.inner - r.rear, deck, r.edge * 2);
+    for (const side of [-1, 1]) {
+      stadium(mid, (side * (r.edge + landing)) / 2, deck / 2 - drop, span, deck, r.edge - landing);
+      for (const step of standSteps)
+        stadium(mid, side * step.v, step.y / 2 - drop, span, step.y, r.run);
+      for (let i = 0; i < 12; i++) {
+        const h = 2.86 + 0.286 * i;
+        stadium(
+          -47.42 - i * 0.95,
+          (side * (75.5 + r.edge)) / 2,
+          h / 2 - drop,
+          0.95,
+          h,
+          75.5 - r.edge,
+        );
+      }
     }
+    for (let i = -2; i <= 2; i++) stadium(-57.8, i * 7.6, 6 - drop, 0.62, 12, 0.64);
+    stadium(-52.3, 0, 12.25 - drop, 16, 0.6, 36);
   }
-  for (let i = -2; i <= 2; i++) stadium(-57.8, i * 7.6, 6 - drop, 0.62, 12, 0.64);
-  stadium(-52.3, 0, 12.25 - drop, 16, 0.6, 36);
   eachEdge(([x, z], [u, v], kind) => {
     if (kind !== "rim") return;
     stadium(
@@ -342,8 +442,9 @@ export function placeWhite(bounds: Record<string, Bounds>, put: Place) {
     if (!inside(x, z, boundary)) continue;
     const u = c * x - s * z,
       v = s * x + c * z;
-    const stem = y + h * 0.65;
-    put("disc", 0xa9a99d, u, stem / 2, v, h * 0.056, stem, h * 0.056);
+    const base = Math.min(0, y);
+    const stem = y - base + h * 0.65;
+    put("disc", 0xa9a99d, u, base + stem / 2, v, h * 0.056, stem, h * 0.056);
     put("crown", 0xb4c1af, u, y + h * 0.655, v, 2 * r, h * 0.69, 2 * r);
   }
 }

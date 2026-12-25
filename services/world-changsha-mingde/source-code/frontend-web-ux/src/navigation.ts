@@ -1,3 +1,8 @@
+import { shurenSolids } from "./shuren-plan";
+import { southVolumes } from "./south-bend";
+import { beforeStand, edition, originalPlan, landscapeRevision } from "./edition";
+import { stepSurface } from "./exercise-deck";
+import { exerciseSolids, exerciseSurface } from "./exercise-plan";
 import { displaced } from "./saved-terrain";
 import { hallSolids, hallSurface, rostrumSolids, rostrumSurface } from "./hall-plan";
 import { courtColumns, courtRows, drop, sportSurface, terraceSolids } from "./field-plan";
@@ -43,7 +48,8 @@ import { gym, gymGround, gymSolids, returnToAisle } from "./gym-plan";
 import { southDoor } from "./south-door";
 import { addGallerySolids, galleryFloor, linkSection } from "./gallery-plan";
 import { walks, walkBench, walkPost, links, linkPiers, newShelter } from "./covered-plan";
-import { trees, beds, yards } from "./plantings";
+import { planterRadius } from "./sports-canopy";
+import { trees, beds, yards, bambooBeds } from "./plantings";
 import { inside, pond, places, east, rad, wings, type Place } from "./site";
 import { onSite, streetMap } from "./district/extent";
 export type State = {
@@ -164,7 +170,7 @@ for (const sign of [-1, 1]) {
   solid(post.x, post.z, post.width, post.depth, post.top);
   for (const x of [3.5, 6.4]) {
     solid(107 + x * sign, -71.55, 0.86, 0.86, 4.52);
-    solid(110 + x * sign, -0.96, 0.86, 0.86, 4.52);
+    if (originalPlan) solid(110 + x * sign, -0.96, 0.86, 0.86, 4.52);
   }
 }
 for (const { frame, width, height, bottom, depth } of forecourtStones)
@@ -176,7 +182,7 @@ solid(76.2, -34, 16.35, 14.77, 27.4, 22.08);
 solid(136.9, -84, 4.81, 14.96, 12.1, 7.07);
 solid(142.95, 10.2, 2.89, 9.93, 11.95, 3.46);
 solid(107, -72.6, 15.69, 4.95, 6.25, 4.37);
-solid(110, -0.06, 15.69, 4.95, 6.25, 4.37);
+if (originalPlan) solid(110, -0.06, 15.69, 4.95, 6.25, 4.37);
 solid(155, -34, 7, 21, 11.1, 6.1);
 solid(155.24, -34, 0.3, 8.24, 6.1, 4.57);
 solid(99, -34, 3.3, 5.33, 2.51);
@@ -248,7 +254,28 @@ for (const wall of [...perimeter, memorialWall]) {
   );
 }
 lakeSolids(solid);
-for (const { x, z, h } of trees) solid(x, z, h * 0.053, h * 0.053, h * 0.77);
+const additions: Solid[] = [];
+// Only a newly occupied footprint can displace a valid earlier save.
+const landscapeChanges = new Map<Solid, number>();
+southVolumes((...p) => additions.push(solid(...p)));
+if (!originalPlan) shurenSolids((...p) => additions.push(solid(...p)));
+if (!originalPlan) exerciseSolids((...params) => additions.push(solid(...params)));
+for (const { x, z, width, depth, height } of bambooBeds) {
+  const bed = solid(x, z, width, depth, height);
+  additions.push(bed);
+  landscapeChanges.set(bed, 4);
+}
+for (const { x, z, h, y, plot, bank, number, northGarden } of trees) {
+  const stem = solid(x, z, h * 0.053, h * 0.053, h * 0.77 + (plot ? y : 0), Math.min(0, y));
+  if (plot || bank || northGarden) additions.push(stem);
+  if (bank) landscapeChanges.set(stem, 2);
+  if (plot === "A" && number === 9) landscapeChanges.set(stem, 3);
+  if (northGarden) landscapeChanges.set(stem, 4);
+  if (plot === "SW") {
+    for (let i = 0; i < 4; i++)
+      additions.push(solid(x, z, 2 * planterRadius, 0.58, 0.5, 0, (i * Math.PI) / 4));
+  }
+}
 // Angled display above the planting outside the library.
 solid(93.5, -52.4, 5.6, 6.35, 5.2, 1.46);
 for (const { x, z, direction } of beds) {
@@ -286,6 +313,10 @@ export function surface(x: number, z: number) {
   // so the feet also follow the lower connecting stone at the last bay.
   if (x >= 64.675 && x <= 76.045 && Math.abs(z + 34) >= 12.2 && Math.abs(z + 34) <= 38.2)
     return 0.15;
+  if (!originalPlan && x < -128 && z > 20) {
+    const pad = exerciseSurface(x, z);
+    if (pad !== undefined) return pad;
+  }
   const stand = rostrumSurface(x, z);
   if (stand !== undefined) return stand - drop;
   const level =
@@ -316,7 +347,7 @@ function free(x: number, z: number, altitude = 0, flying = false) {
   if (!onSite(x, z)) {
     const map = streetMap();
     if (!map || !map.clear(x, z, altitude)) return false;
-    if (Math.abs(x) > 197 || Math.abs(z) > 193) return true;
+    if (x < -208 || x > 197 || Math.abs(z) > 193) return true;
   }
   if (altitude > 32) return true;
   if (southDoor.blocks(x, z, altitude)) return false;
@@ -501,7 +532,33 @@ function underOldCeiling(x: number, z: number, altitude: number, layout = 1) {
   }
 }
 
-export const saveKey = "world-changsha-mingde.walk.v1";
+// Earlier layouts could save a valid position where a tree, planter, or
+// piece of exercise equipment now stands. Only move such a pose when the
+// new object itself covers it. Retain facing, travel mode and all stamps.
+function clearAddition(x: number, z: number, altitude: number, landscape = 0) {
+  const feet = altitude ? airBase + altitude : surface(x, z);
+  if (
+    (landscape > 0 || !streetMap()?.additionalStem?.(x, z, altitude)) &&
+    !additions.some((b) => {
+      if (landscape >= (landscapeChanges.get(b) ?? 1)) return false;
+      if (feet >= b.hi || feet + 1.8 <= b.lo) return false;
+      const dx = x - b.x,
+        dz = z - b.z;
+      return Math.abs(dx * b.c - dz * b.s) < b.rx && Math.abs(dx * b.s + dz * b.c) < b.rz;
+    })
+  )
+    return;
+  for (let radius = 0.2; radius <= 3; radius += 0.2) {
+    for (let j = 0; j < 16; j++) {
+      const u = x + Math.cos((j * Math.PI) / 8) * radius;
+      const v = z + Math.sin((j * Math.PI) / 8) * radius;
+      if (onSite(x, z) !== onSite(u, v) || Math.abs(surface(u, v) - surface(x, z)) > 0.2) continue;
+      if (allowed(u, v, altitude)) return { x: u, z: v, altitude };
+    }
+  }
+}
+
+export const saveKey = "world-changsha-mingde." + (edition ? edition + "." : "") + "walk.v1";
 export function readSave(raw: string | null): State | undefined {
   if (!raw) return;
   try {
@@ -529,7 +586,20 @@ export function readSave(raw: string | null): State | undefined {
     const valid = d.flying ? allowed(d.x, d.z, d.altitude) : canStand(d.x, d.z, rise);
     let pose = valid ? { x: d.x, z: d.z, altitude: d.altitude } : undefined;
     if (!pose && !rise) {
-      if (d.flying && [undefined, 2, 3, 4].includes(d.layout))
+      // The 2012 edition predates the film evidence. An earlier visitor may
+      // have saved in the footprint of the raised exercise platform.
+      const oldDeck =
+        beforeStand && d.landscape === 1 && d.layout === 6 && stepSurface(d.x, d.z) !== undefined;
+      if (oldDeck || (d.landscape === undefined && [undefined, 2, 3, 4, 5, 6].includes(d.layout)))
+        pose = clearAddition(d.x, d.z, d.altitude);
+      else if (
+        d.layout === 6 &&
+        Number.isInteger(d.landscape) &&
+        d.landscape > 0 &&
+        d.landscape < landscapeRevision
+      )
+        pose = clearAddition(d.x, d.z, d.altitude, d.landscape);
+      if (!pose && d.flying && [undefined, 2, 3, 4].includes(d.layout))
         pose = underOldCeiling(d.x, d.z, d.altitude, d.layout);
       if (!pose && [undefined, 2, 3, 4, 5].includes(d.layout)) {
         const feet = d.flying ? airBase + d.altitude : surface(d.x, d.z);

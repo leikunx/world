@@ -1,8 +1,11 @@
+import { trackFrontage } from "./track-frontage";
+import { beforeStand, earlyBend, originalPlan } from "./edition";
+import { exercise } from "./exercise";
 import { gymRoom } from "./gym-room";
 import { standDeck } from "./hall-stand";
 import { rostrum } from "./hall-plan";
 import { terraces } from "./terraces";
-import { drop } from "./field-plan";
+import { deckTop, drop } from "./field-plan";
 import { gymEntry } from "./gym-entry";
 import { track } from "./fixtures";
 import { basketballCourts as courts } from "./basketball-court";
@@ -20,7 +23,7 @@ function stadiumSurface(low: boolean) {
     paint(92 * scale, 174 * scale, (p, w, h) => {
       p.translate(w / 2, h / 2);
       p.scale(scale, scale);
-      p.fillStyle = "#c65e44";
+      p.fillStyle = originalPlan ? "#c65e44" : "#c54240";
       p.fillRect(-46, -87, 92, 174);
       function outline(r: number) {
         p.beginPath();
@@ -33,7 +36,7 @@ function stadiumSurface(low: boolean) {
         const r = 35.65 + j * 1.22;
         outline(r);
         if (!j) {
-          p.fillStyle = "#58947d";
+          p.fillStyle = originalPlan ? "#58947d" : "#b13735";
           p.fill();
         }
         p.lineWidth = j === 0 ? 0.16 : 0.076;
@@ -51,8 +54,47 @@ function stadiumSurface(low: boolean) {
         p.restore();
       }
       for (let j = 0; j < 16; j++) {
-        p.fillStyle = j % 2 ? "#6b9859" : "#82a560";
+        p.fillStyle = originalPlan
+          ? j % 2
+            ? "#6b9859"
+            : "#82a560"
+          : j % 2
+            ? "#377724"
+            : "#56932e";
         p.fillRect(-35, -54.2 + j * 6.775, 70, 6.8);
+      }
+      if (!originalPlan) {
+        // Infield blades, pale sideline and run-up markings visible at each bend.
+        for (const sign of [-1, 1]) {
+          p.save();
+          p.scale(1, sign);
+          p.fillStyle = "#518735";
+          p.fillRect(-35, 53.9, 70, 1.8);
+          p.fillStyle = "#fcf7ee";
+          p.fillRect(-31.2, 56.7, 7, 2.7);
+          for (let i = 0; i < 4; i++) p.fillRect(-19.42, 56.55 + 1.06 * i, 39, 0.08);
+          p.fillRect(-18, 56.55, 0.1, 3.24);
+          p.fillRect(14.4, 56.55, 0.1, 3.24);
+          p.restore();
+        }
+      }
+      if (!originalPlan) {
+        // W and T both show a worn triangular grass patch just inside lane one.
+        p.fillStyle = "#786439";
+        p.beginPath();
+        p.moveTo(-21.9, 61.8);
+        p.lineTo(-4.4, 61.8);
+        p.lineTo(-4.4, 74.5);
+        p.closePath();
+        p.fill();
+        const clump = seeded(478);
+        for (let i = 0; i < 1300; i++) {
+          const dx = clump(),
+            dz = clump();
+          if (dz > dx) continue;
+          p.fillStyle = clump() > 0.27 ? "#576939" : "#986042";
+          p.fillRect(-21.8 + 17.25 * dx, 61.9 + 12.2 * dz, 0.23, 0.22);
+        }
       }
       p.lineWidth = 0.123;
       p.strokeStyle = "#f6f6dc";
@@ -116,6 +158,17 @@ function stands(b: Builder) {
       f("block", 0xffb635, sign * 33 + 0.22, 1.36, side * 52, 0.41, 0.28, 0.04);
     }
   }
+  if (beforeStand) {
+    // The pre-construction strip lies inside the retaining wall.
+    // The trunks are placed with the trees in both detail tiers.
+    f("block", 0x789257, -54.2, deckTop - 0.02, 0, 14.4, 0.023, 153.6, "grass");
+    f("block", 0x829570, -48.4, deckTop - 0.016, 0, 3.1, 0.021, 153.6, "path");
+    f("block", 0xacae8c, -49.89, deckTop + 0.005, 0, 0.13, 0.012, 153.66);
+    f("block", 0x627845, -59.84, deckTop + 0.004, 0, 3.02, 0.006, 153.61, "grass");
+  } else westStand(b, f);
+  floodlights(f);
+}
+function westStand(b: Builder, f: ReturnType<typeof facade>) {
   const standEnd = b.beginFeature("podium");
   const seat = [0x7c9ab6, 0x7c9ab6, 0x85a9bf, 0xefdcb7, 0xededdd];
   for (const side of [-1, 1]) {
@@ -161,6 +214,8 @@ function stands(b: Builder) {
   f("block", white, -44.5, 11.89, 0, 0.33, 0.45, 36);
   f("block", white, -59.4, 5.46, 0, 0.31, 1.37, 152);
   standEnd();
+}
+function floodlights(f: ReturnType<typeof facade>) {
   for (const sign of [-1, 1]) {
     for (const x of [-46.5, 46.5]) {
       const z = x > 0 && sign > 0 ? 44 : sign * 57;
@@ -231,6 +286,7 @@ export function arena(b: Builder) {
 }
 export function sportsLayout(b: Builder) {
   b.atLevel(-drop, stands);
+  if (!originalPlan && !beforeStand) trackFrontage(b);
   terraces(b);
   courts(b);
   const arenaEnd = b.beginFeature("gym");
@@ -240,6 +296,24 @@ export function sportsLayout(b: Builder) {
 // Southwest of the pitch, outside the athletics track. The map
 // establishes a play area but not a specific competitive sport.
 export function playYard(b: Builder) {
+  if (!originalPlan) {
+    exercise(b);
+    // Keep the early rows on grass. The later angular building has a
+    // pale apron open to the public passage along its south side.
+    b.add(
+      "southYard",
+      earlyBend ? 0x739967 : 0xede9da,
+      -112.6,
+      0.008,
+      37.76,
+      49.2,
+      0.05,
+      34.8,
+      0,
+      earlyBend ? "grass" : "paving",
+    );
+    return;
+  }
   const f = facade(b, -114, 34, 0);
   for (let i = 0; i < 8; i++) {
     const width = 43 - 3.25 * i;

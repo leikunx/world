@@ -1,3 +1,4 @@
+import { beforeStand, earlyBend, originalPlan, edition, editionQuery } from "./edition";
 import type { State } from "./navigation";
 import { classAt, schools, walkingWing } from "./school-plan";
 import { defaultClass, floorNumber, floorRooms, visitSchool, wingIds } from "./school-walk";
@@ -14,6 +15,9 @@ import {
   book,
   plaza,
   playground,
+  bars,
+  shuren,
+  ringTrees,
   lions,
   mottoStone,
   historyStone,
@@ -50,11 +54,13 @@ const groups: [string, [Place, string][]][] = [
   [
     "运动区",
     [
+      [bars, originalPlan ? "初版场地" : "校友记忆 · 现状待核"],
+      [ringTrees, originalPlan ? "原有树列" : earlyBend ? "南弯道两排树" : "沿墙四座树池"],
       [courtside, "参与投篮"],
       [platform, "上下台阶"],
       [hall("gym"), "北门及馆内"],
       [indoorCourt, "馆内投篮"],
-      [hall("rostrum"), "两侧楼梯"],
+      [hall("rostrum"), beforeStand ? "2012 年西直道" : "两侧楼梯"],
     ],
   ],
   [
@@ -72,6 +78,7 @@ const groups: [string, [Place, string][]][] = [
     "东广场和艺术馆",
     [
       [hall("library"), "5 层 · 首层阅览区"],
+      [shuren, originalPlan ? "初版入口" : "登八级台阶"],
       [hall("sizhen"), "约 5 层 · 展廊"],
       [hall("arts"), "约 4 层 · 东西两厅"],
     ],
@@ -82,6 +89,7 @@ export function directory(
   go: (p: Place, walk: boolean) => void,
   canWalk: boolean,
   st: State,
+  route?: string | null,
 ) {
   root.innerHTML =
     '<section><h3>教学楼</h3><div class="visit-rows"><select id="visit-wing" aria-label="教学楼翼"></select><select id="visit-floor" aria-label="选择楼层"></select><select id="visit-topic" aria-label="选择本层课题"></select><button id="visit-stairs">楼梯口</button><button id="visit-room">进教室</button></div><p id="level-note"></p></section>';
@@ -113,11 +121,31 @@ export function directory(
     box.textContent = "正在展开路线…";
     walks.append(box);
     try {
-      const { trails } = await import("./trails");
+      const { routesFor } = await import("./trails");
+      const label = document.createElement("label");
+      label.append("场景版本");
+      const period = document.createElement("select");
+      period.setAttribute("aria-label", "选择路线版本");
+      for (const [value, name] of [
+        ["", "航拍复原 · 南弯树池"],
+        ["2012", "2012 · 西侧树带与健身台"],
+        ["memory", "2016 · 看台与南弯树列"],
+        ["plan", "初版模型 · 原始布局"],
+      ] as const)
+        period.add(new Option(name, value));
+      period.value = edition;
+      label.append(period);
+      let trails: ReturnType<typeof routesFor>;
       const select = document.createElement("select");
       select.setAttribute("aria-label", "选择校园路线");
-      for (const trip of trails) select.add(new Option(trip.id + " · " + trip.title, trip.id));
-      select.value = "R20";
+      function fill(id: string) {
+        trails = routesFor(period.value);
+        select.replaceChildren(
+          ...trails.map((trip) => new Option(trip.id + " · " + trip.title, trip.id)),
+        );
+        select.value = trails.some((t) => t.id === id) ? id : "R20";
+      }
+      fill(route ?? "R20");
       const forward = document.createElement("a");
       const reverse = document.createElement("a");
       forward.textContent = "从起点出发";
@@ -128,18 +156,38 @@ export function directory(
         const stops = [...new Set(trip.stops.map((s) => s[3].split(" · ")[0]))];
         const highlights = stops.filter((s) => s && !trip.ends.includes(s));
         description.textContent = [trip.ends[0], ...highlights, trip.ends[1]].join(" → ");
-        forward.href = "/?route=" + trip.id + "&view=first";
-        reverse.href = forward.href + "&reverse=1";
+        const query = period.value ? "&edition=" + period.value : "";
+        const path = "/?route=" + trip.id + "&view=first" + query;
+        forward.href = path;
+        reverse.href = path + "&reverse=1";
+      };
+      period.onchange = () => {
+        fill(select.value);
+        update();
       };
       select.onchange = update;
       update();
-      box.replaceChildren(select, forward, reverse, description);
+      const hint = document.createElement("small");
+      hint.textContent = "年份仅对应运动场。各版本分别保存进度。";
+      box.replaceChildren(label, select, forward, reverse, description, hint);
     } catch {
       box.textContent = "载入失败，收起后再试。";
       loading = false;
     }
   };
-  root.prepend(walks);
+  const compare = document.createElement("section");
+  compare.className = "visit-compare";
+  compare.innerHTML = `<h3>校园对照</h3><div>
+    <a href="/?study=track">田径场航拍</a>
+    <a href="/?study=bars${editionQuery}">西南单双杠</a>
+    <a href="/?study=bars&spot=film&edition=2012">2012 校庆镜头</a>
+    <a href="/?study=track&edition=2012">2012 年西侧树带</a>
+    <a href="/?study=track&edition=memory">早期南弯道</a>
+    <a href="/?study=shuren${editionQuery}">明德树人</a>
+    <a href="/?study=lake${editionQuery}">院士墙与湖畔</a>
+    <a href="/?study=grove${editionQuery}">北池与书香路林带</a>
+  </div><p>切换版本看同一地点的变化，点「走进画面」即可到达。</p>`;
+  root.prepend(walks, compare);
   const building = root.querySelector<HTMLSelectElement>("#visit-wing")!;
   const floor = root.querySelector<HTMLSelectElement>("#visit-floor")!;
   schools.forEach((wing, i) => building.add(new Option(wing.name, wingIds[i])));

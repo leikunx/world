@@ -1,4 +1,5 @@
 import { residenceLinks } from "./fixtures";
+import { edition } from "./edition";
 import type { Point } from "./site";
 
 // OSM ways 470178188 and 470178185. Keep the two original rows of bays.
@@ -8,10 +9,26 @@ export const walks = [
   { x: 58, z: 20, step: 5.9, half: 1.7, bays: 9 },
 ] as const;
 
+// 006-detail.blend, MD-XZ-1. The last bend of 470178252 meets the west
+// eaves at an angle. Carry the eighth crossbeam on the adjacent piers.
+// Only the current campus uses this estimated section.
+const north = walks[0];
+export const westOpening = edition
+  ? undefined
+  : {
+      bay: 8,
+      x: north.x - north.half,
+      z: north.z + 8 * north.step,
+      span: -2 * north.step,
+      sill: { x: 66.47, z: -120.34, width: 0.55, length: 3.55, height: 0.11 },
+    };
+
 // A hall roof or the adjacent building carries the lintel at each open junction.
 // At the east side of bay 8, the crossbeam spans the start of footway 470178231.
 export const walkPost = (south: boolean, side: number, i: number) =>
-  !(south && (i === 0 || i === 9 || i === 2 || (side > 0 && ((i >= 4 && i <= 6) || i === 8))));
+  south
+    ? !(i === 0 || i === 9 || i === 2 || (side > 0 && ((i >= 4 && i <= 6) || i === 8)))
+    : !(side < 0 && i === westOpening?.bay);
 export const walkBench = (south: boolean, side: number, i: number) =>
   i % 3 !== 2 &&
   walkPost(south, side, i) &&
@@ -104,6 +121,9 @@ export function pathLevel(x: number, z: number) {
       Math.abs(z - w.z - (w.step * w.bays) / 2) <= (Math.abs(w.step) * w.bays) / 2 + 0.5
     )
       return 0.13;
+  const sill = westOpening?.sill;
+  if (sill && Math.abs(x - sill.x) <= sill.width / 2 && Math.abs(z - sill.z) <= sill.length / 2)
+    return sill.height;
   for (const [l, r, n, s] of links) if (x >= l && x <= r && z >= n && z <= s) return linkLevel;
 }
 

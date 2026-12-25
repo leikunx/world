@@ -6,19 +6,34 @@
 
 新存档从[东门](https://world-changsha-mingde.leikunx.com/?place=gate&view=third)出发，默认角色为 **长风机甲 · 霜刃**。点右上角涂装名或按 K 切到曜金、潮汐。按 X 或点衣服按钮轮换长风、蓝羽和白鹭。按 F 起飞，Shift 加速时可以看到双侧翼尖轨迹。已有存档会保留角色、视角和探索进度。[模型与控制说明](play.md#人物与路线)列出了与厦大思明的差别。
 
+## 从一张照片走进校园
+
+按 M 打开校园地图，进入「楼栋导览」里的「校园对照」。选择机位，点「放大细看」核对细节，或点「走进画面」在同一地点继续走。高空机位会落在附近的地面。原始报道和影像可从画面下方打开。
+
+| 地点                                                                  | 可以看什么                                                                                                                                                                                                                                                                                                              |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [明德树人](https://world-changsha-mingde.leikunx.com/?study=shuren)   | 依照 2018 年报道首图，从右向左读四块方牌。走上八级台阶，左看向阳走廊，右看高窗。到[木刻和铜像](https://world-changsha-mingde.leikunx.com/?study=shuren&spot=wood)前按 J 读释文，再从[展廊向西看](https://world-changsha-mingde.leikunx.com/?study=shuren&spot=west-gallery)。结合校庆影像和室内陈设，推定这里是四箴堂。 |
+| [西南角单双杠](https://world-changsha-mingde.leikunx.com/?study=bars) | 在靠近体育馆、南门的一端，从单杠和双杠间走过。切到 [2012 年校庆镜头](https://world-changsha-mingde.leikunx.com/?study=bars&edition=2012&spot=film)，可对照短片 1 分 05 秒处的彩色器材、树池和台阶。位置参考校友回忆，排列和尺寸为估算，今天是否仍在原处有待核实。                                                       |
+| [田径场航拍](https://world-changsha-mingde.leikunx.com/?study=track)  | 选择树冠标记，查看对应的林下落脚点。比较 [2012 年西侧树带](https://world-changsha-mingde.leikunx.com/?study=track&edition=2012&spot=straight)、[2016 年南弯树列](https://world-changsha-mingde.leikunx.com/?study=track&edition=memory&spot=bend)和航拍里的四座树池。航拍可辨的 65 个树冠单独定位，重叠林带只估算范围。 |
+| [院士墙与湖畔](https://world-changsha-mingde.leikunx.com/?study=lake) | 参照 2013 年校庆影像，从铜浮雕走到「院士摇篮」题石，沿[太白桥](https://world-changsha-mingde.leikunx.com/?study=lake&spot=bridge)找栏板题字和小坐狮，再到[楚辞亭](https://world-changsha-mingde.leikunx.com/?study=lake&spot=pavilion)看飞檐和花格。                                                                    |
+
+「校园路线」可选择版本、路线和方向。例如从南门出发，比较[航拍复原](https://world-changsha-mingde.leikunx.com/?route=R16&view=first)、[2012 年](https://world-changsha-mingde.leikunx.com/?route=R16&view=first&edition=2012)、[2016 年](https://world-changsha-mingde.leikunx.com/?route=R16&view=first&edition=memory)与[初版模型](https://world-changsha-mingde.leikunx.com/?route=R16&view=first&edition=plan)。年份只对应运动场局部。初版模型保留封存时的布局，供复测 [MD-CAD-3](../test/dataset/版本.json)。默认版另按[照片和历史影像](../test/实景增补/复核清单.json)修订。各版分别保存位置和探索进度。
+
 ## 书香路地点与图志
 
-本地资料随仓库保存。可直接打开[离线校园图志](校园图志.html)，搜索名称、别名或三位编号。左栏可以切换到五视图或人眼视角，也可沿 24 条路线浏览。点「开始漫游」或旁边的沙盘链接可在新标签页打开线上游戏。对齐的正交机位会带上当前方向。每张路线卡可选择「去程」或「返程」。图志依赖同一份工作区的 [572 张模型参考图](../test/dataset/索引.json)。照片版权、年代和能证明的特征见[公开资料登记](resources/书香路公开资料.json)。[验收记录](场景验收.md)把模型差异、通行和可见实景特征分开列出。
+[现状基线报告](验收/现状基线/README.md)逐项对照最新可辨实景。现状目录包含 080 号[田径场南弯道附楼](https://world-changsha-mingde.leikunx.com/sky-view?mode=sandbox&place=080&elevation=front)。临街面为正面，三个落地点都在校园内。楼名是位置描述，用途待核。旧地图只标了附近的活动场，旧版沙盘和模型图志不含此楼。
+
+本地资料随仓库保存。可直接打开[离线校园图志](校园图志.html)，搜索名称、别名或三位编号。左栏可以切换到五视图或人眼视角，也可沿 24 条路线浏览。点「开始漫游」或旁边的沙盘链接可在新标签页打开线上游戏。对齐的正交机位会带上当前方向。每张路线卡可选择「去程」或「返程」。图志依赖同一份工作区的 [572 张模型参考图](../test/模型索引.json)。照片版权、年代和能证明的特征见[公开资料登记](resources/书香路公开资料.json)。[验收记录](场景验收.md)把模型差异、通行和可见实景特征分开列出。
 
 - [东门石狮](https://world-changsha-mingde.leikunx.com/?place=gate-lions&view=first)沿用厦大白城的低模。点选南侧石狮，或切换到第三机位。沿中轴向乐诚堂走，途中可以搜索「校训石」「明德方兴」「止于至善」。[选型和前坪旧照](东门与前坪.md)记录了原型、移植调整和待核方位。
 - 打开[院士墙](https://world-changsha-mingde.leikunx.com/?place=academicians&view=first)看题石，或从[楚辞亭](https://world-changsha-mingde.leikunx.com/?place=chuci&view=first)面向亭额，走进亭子后从东北侧出亭。在沙盘搜索「院士摇篮」或「007」也可以找到墙，搜索「湖心亭」或「010」可找到亭。墙上人物和排列仅作示意，亭联参考旧址记载，现址题字仍有待核字句。
 - 在漫游中按 M，打开「楼栋导览」中的「校园路线」。选 [R20 读书与观墙](https://world-changsha-mingde.leikunx.com/?route=R20&view=first)，从前坪书雕出发，看图书馆、院士墙和楚辞亭，走到太白桥。按 G 暂停或继续。也可[反向出发](https://world-changsha-mingde.leikunx.com/?route=R20&reverse=1&view=first)。
-- 23 组建筑、楼翼和地标以及[院士墙](https://world-changsha-mingde.leikunx.com/sky-view?mode=sandbox&place=007&elevation=front)可点「五视图」。院士墙的侧面在沙盘上是正投影，图志还保留能看清浮雕的两张斜视图。例如[乐诚堂](https://world-changsha-mingde.leikunx.com/sky-view?mode=sandbox&place=003&elevation=front)、[弼时艺术馆](https://world-changsha-mingde.leikunx.com/sky-view?mode=sandbox&place=023&elevation=left)、[楚辞亭](https://world-changsha-mingde.leikunx.com/sky-view?mode=sandbox&place=010&elevation=top)。正面朝向主入口或主要观察面，左右以面向建筑的观察者为准。俯视图下方是正面。用方向键切换，点图放大，可保存当前投影。加载的是游戏场景中的构件。测试图不打进客户端。
-- 79 个编号表示资料可以区分且能在模型中定位的观察地点，包括建筑、门厅、景物和通道。部分名称为模型描述。另有 [31 组待核线索](../test/dataset/候选地点.json)，例如校史馆和黄兴铜像，未计入已定位地点。亲访时以校方实际开放范围为准。
+- 24 组建筑、楼翼和地标以及[院士墙](https://world-changsha-mingde.leikunx.com/sky-view?mode=sandbox&place=007&elevation=front)可点「五视图」。院士墙的侧面在沙盘上是正投影，图志还保留能看清浮雕的两张斜视图。例如[乐诚堂](https://world-changsha-mingde.leikunx.com/sky-view?mode=sandbox&place=003&elevation=front)、[弼时艺术馆](https://world-changsha-mingde.leikunx.com/sky-view?mode=sandbox&place=023&elevation=left)、[楚辞亭](https://world-changsha-mingde.leikunx.com/sky-view?mode=sandbox&place=010&elevation=top)。正面朝向主入口或主要观察面，左右以面向建筑的观察者为准。俯视图下方是正面。用方向键切换，点图放大，可保存当前投影。加载的是游戏场景中的构件。测试图不打进客户端。
+- 80 个编号表示资料可以区分且能在模型中定位的观察地点，包括建筑、门厅、景物和通道。部分名称为模型描述。另有 [32 组待核线索](../test/dataset/索引.json)，例如校史馆和黄兴铜像，未计入已定位地点。亲访时以校方实际开放范围为准。
 
-测试集封存后，另用[补充资料清单](补充资料/清单.json)逐件核对用途、关联地点和文件摘要。[成德楼考室公告](teaching-stairs.md#有哪些楼层记录)能确认六楼有两间备用考室，具体楼翼和楼梯仍待核实。
+测试集封存后，另用[补充资料清单](resources/补录/清单.json)逐件核对用途、关联地点和文件摘要。[成德楼考室公告](teaching-stairs.md#有哪些楼层记录)能确认六楼有两间备用考室，具体楼翼和楼梯仍待核实。
 
-[即梦建筑图板](补充资料/即梦五视图/README.md)收录十处新建筑的前、后、左、右、顶视图。[从楚辞亭开始对照](校园图志.html#010-design)，可在设计图和五向投影之间切换。即梦图稿仅作 D 级参考，逐图列明错位和缺项，独立于已封存的测试集。
+[即梦建筑图板](resources/补录/即梦五视图/README.md)收录十处新建筑的前、后、左、右、顶视图。[从楚辞亭开始对照](校园图志.html#010-design)，可在设计图和五向投影之间切换。即梦图稿仅作 D 级参考，逐图列明错位和缺项，独立于已封存的测试集。
 
 ## 试走新路线
 
@@ -26,7 +41,7 @@
 - 从太白桥出发，穿过楚辞亭到成德楼南翼，可选[走两段石阶](https://world-changsha-mingde.leikunx.com/?place=lake-walk)或[经临湖坡道](https://world-changsha-mingde.leikunx.com/?place=lake-ramp)。地图中的「屈子湖」提供两条路线，按 G 可暂停。
 - [图书馆阅览区](hall-access.md#黄兴图书馆首层)、[成德楼外廊与坡道](chengde.md)、[太白桥和楚辞亭](lake.md)都有校方照片和漫游动线说明。图书馆一楼学术报告厅与五楼明德讲堂为两个不同场所。
 - [从教室沿风雨长廊去食堂](https://world-changsha-mingde.leikunx.com/?place=covered-walk)。从成德楼一层出发，穿过乐诚堂的底层，绕过宿舍，在学生食堂的生日角停下。按 G 或点「暂停」可以停留，再按一次继续。用摇杆或方向键移动就能接手。想走支廊，可以从西侧门进入图书馆和四箴堂。
-- 走进[四箴堂一楼](https://world-changsha-mingde.leikunx.com/?place=hall-sizhen&view=first)，按 J 或点「读木刻」，可读校训释义、蔡元培的题跋和龙璋的四箴。左右键切换，Esc 或 J 返回展廊。
+- 沿[木刻与南院](https://world-changsha-mingde.leikunx.com/?route=R12&view=first)进入四箴堂，按 J 或点「读木刻」。左右键切换蔡元培的题跋、龙璋的四箴和校训释义。按 Esc 或 J 返回展廊，再按 G 或点「继续」，从西门走到乐诚堂南院。也可以[直接到四箴堂一楼](https://world-changsha-mingde.leikunx.com/?place=hall-sizhen&view=first)。
 - 沿[学生宿舍北楼](https://world-changsha-mingde.leikunx.com/?place=hall-dorm-north)的门厅进入公共走道。三栋宿舍和教师公寓分别设有首层通道。场馆和公寓楼层的资料与可进入范围见[楼栋说明](hall-access.md)。教学区的折返楼梯为场景推定，详细依据见[楼层记录](teaching-stairs.md)。
 - 在[篮球场](https://world-changsha-mingde.leikunx.com/?place=basketball)按 J 参与投篮，或从[田径场](https://world-changsha-mingde.leikunx.com/?place=terrace)沿石阶上到馆前平台，再从[怀求体育馆北门](https://world-changsha-mingde.leikunx.com/?place=hall-gym)进馆。也可以直接到[馆内投篮](https://world-changsha-mingde.leikunx.com/?place=gym-court&view=first)，看场边记分屏更新。按 Y 还可以参加东门计时跑。详见[篮球场](basketball.md)、[运动区高差](terrain.md)和[游玩对照](play.md)。
 
@@ -61,7 +76,7 @@
 
 [校园白模](http://localhost:5304/sky-view)可以点选 12 个建筑轮廓、查看来源和高度，再切换彩色沙盘对照。两种模型共用机位。拖动旋转，右键或按住 Shift 拖动平移，手机用双指平移或缩放。用上方的复制按钮分享视角，或下载当前鸟瞰图。沙盘操作不会写入步行存档。
 
-- 点「79 处地点」搜索校内地点、编号或别名。79 个编号地点、一个宿舍楼群汇总项、四处近景共 84 个入口，每处有三个机位，共 252 个。原有 10 个打卡点保留。校门索引可在东、南两门间切换。按 1 回全校，2 俯视，3 看湖，4 看周边，N 朝北。
+- 点「80 处地点」搜索校内地点、编号或别名。80 个编号地点、一个宿舍楼群汇总项、四处近景共 85 个入口，每处有三个机位，共 255 个。原有 10 个打卡点保留。校门索引可在东、南两门间切换。按 1 回全校，2 俯视，3 看湖，4 看周边，N 朝北。
 - 从[乐诚堂外廊](http://localhost:5304/?place=gallery)往东走到钟楼下，转向南院。[外廊与门厅](corridors.md)记录了通路、实拍依据和推定范围。
 - 点[周边街区](http://localhost:5304/sky-view?mode=sandbox&view=district)再选「周边地点」，可查找 10 条街道、[小区与楼栋](neighbourhoods.md)及[豹子岭生鲜超市](market.md)并落地。东门视角会一同载入校园和街区。单看校内时，点「周边街区」或把镜头移出校园才会载入街区。地面也可从东门或南门出校，在校外点「返回东门」回校。路网及部分楼座有地图依据，缺少资料的楼群只示意街区体量。
 - [南门](http://localhost:5304/?gate=south)的[双向电动铁帘](south-door.md)可用门柱开关、操作按钮或 E 键开合。站在门轨上会触发防夹。

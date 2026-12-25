@@ -278,7 +278,7 @@
       td:last-child {
         font-weight: 600;
       }
-      td.fail {
+      .fail {
         color: var(--accent);
       }
       aside .row {
@@ -399,6 +399,7 @@
             分数依据固定光照下的模型投影。基准与游戏共享部分建模来源，不能据此推算实景还原度。
           </p>
           <p class="dim" id="note"></p>
+          <p class="fail" id="ground" hidden></p>
           <div class="row">
             <a class="button" id="visit" target="_blank" rel="noopener noreferrer">进入漫游 ↗</a>
             <a id="route" target="_blank" rel="noopener noreferrer">重走路线 ↗</a>
@@ -412,20 +413,27 @@
     </script>
     <script>
       const $ = (id) => document.getElementById(id);
-      const { sites, scenes, version, threshold, sha } = JSON.parse($("info").textContent);
+      const { sites, scenes, edition, missing, version, threshold, sha } = JSON.parse(
+        $("info").textContent,
+      );
       const app = "https://world-changsha-mingde.leikunx.com/";
+      const layout = edition === "plan" ? "&edition=plan" : "";
       const percent = (v) => (v * 100).toFixed(2) + "%";
       const metric = (n, x) => n + " " + x;
       const frames = sites.flatMap((p) => p.views);
       const hasBefore = !!frames[0].before;
       const missed = frames.filter((v) => v.before && !v.before.pass).length;
+      const failed = frames.filter((v) => !v.current.pass).length;
       $("scope").textContent =
+        (layout ? "初版模型　" : "航拍复原　") +
         sites.length +
         " 个地点　" +
         frames.length +
         " 张投影　" +
         frames.filter((v) => v.eye).length +
-        " 张人眼视图";
+        " 张人眼视图" +
+        (missing.length ? "　仅供排查，缺少人眼机位 " + missing.join("、") : "");
+      if (missing.length) $("scope").classList.add("fail");
       $("description").textContent =
         "模型对照通过 " +
         scenes.filter((s) => s.pass).length +
@@ -442,6 +450,8 @@
       $("signature").textContent = version + "　" + sha.slice(0, 12) + "　·　1920 × 1080";
       $("signature").title = sha;
       $("scene").add(new Option("全部地点", ""));
+      if (failed) $("scene").add(new Option("仅看现版未通过的 " + failed + " 个机位", "failed"));
+      if (missing.length) $("scene").add(new Option("仅看缺少人眼画面的机位", "missing"));
       if (missed) $("scene").add(new Option("仅看修改前未通过的 " + missed + " 个机位", "old"));
       for (const s of scenes) $("scene").add(new Option(metric(s.id, s.action), s.id));
       let site,
@@ -450,8 +460,12 @@
         pool = sites,
         mode = hasBefore ? "before" : "ref";
       $("before").hidden = !hasBefore;
-      const visible = (p) =>
-        $("scene").value === "old" ? p.views.filter((v) => !v.before.pass) : p.views;
+      const visible = (p) => {
+        if ($("scene").value === "missing") return p.views.filter((v) => missing.includes(v.id));
+        if ($("scene").value === "old") return p.views.filter((v) => !v.before.pass);
+        if ($("scene").value === "failed") return p.views.filter((v) => !v.current.pass);
+        return p.views;
+      };
       const url = (hash) => "views/" + hash + ".webp";
       const split = () => $("canvas").style.setProperty("--cut", $("split").value + "%");
       $("split").oninput = split;
@@ -464,7 +478,7 @@
         $("warning").hidden = true;
         document.title = site.name + " · " + view.name + " · 校园对照";
         $("title").textContent = site.id + "　" + site.name;
-        $("visit").href = app + "?place=" + site.id + "&view=first";
+        $("visit").href = app + "?place=" + site.id + "&view=first" + layout;
         $("sceneInfo").hidden = $("route").hidden = !scene;
         if (scene) {
           $("sceneInfo").textContent =
@@ -475,7 +489,12 @@
             percent(scene.value) +
             (scene.pass ? "，通过" : "，有机位未过");
           $("route").href =
-            app + "?route=" + scene.route + "&view=first" + (scene.reverse ? "&reverse=1" : "");
+            app +
+            "?route=" +
+            scene.route +
+            "&view=first" +
+            layout +
+            (scene.reverse ? "&reverse=1" : "");
         }
         for (const id of ["ref", "before", "eye"])
           $(id).setAttribute("aria-pressed", String(id === mode));
@@ -528,6 +547,16 @@
         $("note").textContent = eye
           ? "上表仍是同一机位的模型分数。实玩保留材质、文字和环境光。"
           : "每项分数均与固定基准比较。背景不参与计分。";
+        const gap = view.rejection;
+        $("ground").hidden = !missing.includes(view.id);
+        $("ground").textContent = gap
+          ? "人眼站位未通过。" +
+            (gap.stand ? "" : "此处无法站立。") +
+            "按游戏地面计算的视点高度与基准相差 " +
+            (gap.delta > 0 ? "+" : "") +
+            gap.delta.toFixed(3) +
+            " 米，容差为 0.04 米。"
+          : "此机位缺少人眼画面，未验证。";
         $("views").replaceChildren();
         for (const v of choices) {
           const btn = document.createElement("button");

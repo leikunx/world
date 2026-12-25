@@ -164,8 +164,26 @@
   background: #f9cd7a;
   color: #28241a;
 }
-.visit-trails p {
+.visit-trails label,
+.visit-trails p,
+.visit-trails small {
   grid-column: 1/-1;
+}
+.visit-trails label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: #254637;
+  font-weight: 600;
+}
+.visit-trails small {
+  color: #645c4b;
+  font-size: 12px;
+}
+#building-list .visit-trails p {
+  margin: 0;
 }
 @media (max-width: 510px) {
   .visit-trails div {
@@ -174,4 +192,24 @@
   .visit-trails select {
     grid-column: 1/-1;
   }
+}
+.visit-compare div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.visit-compare a {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  background: #e1eadf;
+  color: #214438;
+  padding: 0 12px;
+  text-decoration: none;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.visit-compare a:is(:hover, :focus-visible) {
+  background: #f9cd7a;
 }

@@ -1,3 +1,4 @@
+import { beforeStand } from "../edition";
 import { localStops } from "./local-stops";
 import { findPlace, line, rad, needed, type Place, type Point, type Footprint } from "../site";
 import { neighbourhoods } from "../district/neighbourhoods";
@@ -232,15 +233,17 @@ export const catalog: Landmark[] = [
   record(
     extra(
       "podium",
-      "主席台",
+      beforeStand ? "西直道树带" : "主席台",
       -129,
       -61,
-      [-158, 12.7, -65],
-      "这里是田径场西侧看台，蓝灰色雨篷正对足球场。",
+      [-158, beforeStand ? 1.42 : 12.7, -65],
+      beforeStand
+        ? "2012 年的西直道还有一线绿带，2016 年这里已能看见蓝顶看台。"
+        : "这里是田径场西侧看台，蓝灰色雨篷正对足球场。",
     ),
     "运动区",
-    "场馆",
-    173,
+    beforeStand ? "园景" : "场馆",
+    beforeStand ? 0 : 173,
     100,
     "运动会 观众席 看台",
     [-136.5, -44.8],
@@ -478,13 +481,15 @@ export const topics = [
   },
   {
     id: "sports",
-    name: "运动场与看台",
+    name: beforeStand ? "运动场与西侧树带" : "运动场与看台",
     place: "track",
     target: [-89, 4, -47],
     yaw: -0.45,
     pitch: 1.03,
     span: 240,
-    description: "西侧是田径场和主席台，篮球场与体育馆分布在跑道东南侧。",
+    description: beforeStand
+      ? "西侧可见田径场和直道树带，东侧是篮球场与体育馆。"
+      : "西侧是田径场和主席台，篮球场与体育馆分布在跑道东南侧。",
   },
   {
     id: "south",
@@ -563,7 +568,8 @@ const labels: Record<number, string> = {
   67: "临水连廊 成德楼连廊",
   68: "艺术馆侧路",
   69: "图书馆西门",
-  70: "四箴堂西门",
+  70: "四箴堂西门 明德树人",
+  80: "田径场南侧附楼 南弯道附楼",
 };
 const aliases = (l: Landmark) => l.aliases ?? labels[l.no ?? 0] ?? "";
 const locationId = (l: Landmark) => (l.no ? String(l.no).padStart(3, "0") : undefined);

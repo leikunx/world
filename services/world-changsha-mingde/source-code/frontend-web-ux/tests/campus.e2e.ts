@@ -87,7 +87,7 @@ test("default massing and colored campus keep the same camera, state, north and 
   await expect(world(page)).toHaveAttribute("data-model", "sandbox");
   await expect(page).toHaveURL(/mode=sandbox/);
   expect(await pose(page)).toBe(enlarged);
-  await expect(page.locator("#count")).toContainText("252 个取景机位");
+  await expect(page.locator("#count")).toContainText("255 个取景机位");
   await page.keyboard.press("Home");
   await expect.poll(() => pose(page)).toBe(start);
   const box = (await world(page).boundingBox())!;
@@ -181,18 +181,60 @@ test("ray picking on a real building, keyboard actions, share and aerial export"
   await expect(page.locator("#sky-pad")).toBeVisible();
 });
 
+test("080 locates the three annex wings as one site, with five distinct rendered elevations", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await visit(page, "/sky-view?mode=sandbox&place=080&elevation=front", "sandbox");
+  await expect(page.locator("#study-heading")).toHaveText("田径场南弯道附楼 · 五视图");
+  const screen = page.locator("#study-body canvas");
+  const views = new Set<string>();
+  for (const side of ["正面", "背面", "左侧", "右侧", "俯视"]) {
+    await page.locator(".study-tabs").getByRole("button", { name: side }).click();
+    await expect(screen).toHaveAttribute("aria-label", "田径场南弯道附楼 · " + side);
+    const render = await screen.evaluate((canvas: HTMLCanvasElement) => {
+      const tile = document.createElement("canvas");
+      tile.width = 96;
+      tile.height = 54;
+      const ctx = tile.getContext("2d")!;
+      ctx.drawImage(canvas, 0, 0, 96, 54);
+      const pixels = ctx.getImageData(0, 0, 96, 54).data;
+      let body = 0;
+      for (let i = 0; i < pixels.length; i += 4)
+        if (pixels[i + 3] === 255 && Math.abs(pixels[i]! - pixels[0]!) > 20) body++;
+      return { body, signature: tile.toDataURL() };
+    });
+    expect(render.body, side).toBeGreaterThan(250);
+    views.add(render.signature);
+  }
+  expect(views.size).toBe(5);
+  await page.locator("#close-study").click();
+  await expect(page.locator("#name")).toHaveText("田径场南弯道附楼");
+  await expect(page.locator("#source")).toBeHidden();
+  await verifyLayout(page);
+  await page.locator("#enter").click();
+  await expect(page.locator("#boot")).toHaveCount(0, { timeout: 15000 });
+  await expect(world(page)).toHaveAttribute("data-mode", "walk");
+  const before = await world(page).getAttribute("data-position");
+  await page.keyboard.down("w");
+  await expect.poll(() => world(page).getAttribute("data-position")).not.toBe(before);
+  await page.keyboard.up("w");
+  expect(errors).toEqual([]);
+});
+
 test("directory filters, alias search, gate cycling and all camera links", async ({ page }) => {
   await visit(page);
   await page.keyboard.press("/");
   const entries = page.locator("#scenes button");
-  await expect(entries).toHaveCount(84);
+  await expect(entries).toHaveCount(85);
   await page.locator("#area").selectOption("南区");
   await page.locator("#category").selectOption("生活");
   await expect(entries).toHaveCount(10);
   await page.locator("#search").fill("不存在的地名");
   await expect(entries).toHaveCount(0);
   await page.locator("#results button").click();
-  await expect(entries).toHaveCount(84);
+  await expect(entries).toHaveCount(85);
   await page.locator("#search").fill("钟楼");
   await page.locator("#search").press("Enter");
   await expect(world(page)).toHaveAttribute("data-model", "sandbox");
@@ -397,30 +439,51 @@ test("the two gate lions are selectable on their own bases and retain the chosen
 test("forecourt lettering is painted in reading order and the three historic rocks have separate links", async ({
   page,
 }) => {
+  type Glyph = [string, number, number];
+  type Instrumented = Window & { strokes?: Record<string, Glyph[]> };
   await page.addInitScript(() => {
+    const strokes: Record<string, Glyph[]> = {};
+    (window as Instrumented).strokes = strokes;
     const proto = CanvasRenderingContext2D.prototype;
     const orig = proto.fillText;
     proto.fillText = function (...args: Parameters<typeof orig>) {
       const ink = String(this.fillStyle);
       if (["#c72d2b", "#bc3449", "#393634"].includes(ink) && this.font.includes("Kaiti"))
-        document.documentElement.dataset.inks =
-          (document.documentElement.dataset.inks ?? "") + args[0];
+        (strokes[ink] ??= []).push([args[0], args[1], args[2]]);
       return orig.apply(this, args);
     };
   });
   await visit(page, "/sky-view?mode=sandbox&prefetch=0&place=motto-stone", "sandbox");
-  await expect
-    .poll(() => page.locator("html").getAttribute("data-inks"))
-    .toContain("堅苦真誠時務雖倒而明德方興止於至善");
-  for (const [alias, id] of [
-    ["校训题石", "motto-stone"],
-    ["明德方兴", "history-stone"],
-    ["止於至善", "virtue-stone"],
+  const read = (ink: string) =>
+    page.evaluate((key) => (window as Instrumented).strokes?.[key] ?? [], ink);
+  expect((await read("#c72d2b")).map(([ch]) => ch).join("")).toBe("堅苦真誠");
+  // Each face is painted on first sight. Verify the actual layout of its
+  // characters when visiting that stone, including the two vertical columns.
+  for (const [alias, id, ink, text] of [
+    ["校训题石", "motto-stone", "#c72d2b", "堅苦真誠"],
+    ["明德方兴", "history-stone", "#bc3449", "時務雖倒而明德方興"],
+    ["止於至善", "virtue-stone", "#393634", "止於至善"],
   ] as const) {
     await page.keyboard.press("/");
     await page.locator("#search").fill(alias);
     await page.locator("#search").press("Enter");
     await expect(world(page)).toHaveAttribute("data-place", id);
+    await expect.poll(async () => (await read(ink)).map(([ch]) => ch).join("")).toBe(text);
+    const glyphs = await read(ink);
+    for (let i = 1; i < glyphs.length; i++) {
+      const [, x, y] = glyphs[i]!;
+      const [, previousX, previousY] = glyphs[i - 1]!;
+      if (id !== "history-stone") {
+        expect(x).toBeLessThan(previousX);
+        expect(y).toBe(previousY);
+      } else if (i === 4) {
+        expect(x).toBeLessThan(previousX);
+        expect(y).toBeLessThan(previousY);
+      } else {
+        expect(x).toBe(previousX);
+        expect(y).toBeGreaterThan(previousY);
+      }
+    }
     for (let i = 1; i <= 3; i++) {
       const addr = new URL(await page.locator("#enter").evaluate((e: HTMLAnchorElement) => e.href));
       expect(addr.searchParams.get("place")).toBe(id);

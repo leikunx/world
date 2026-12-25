@@ -1,3 +1,6 @@
+import { originalPlan } from "./edition";
+import { railLion } from "./east-lions";
+import { decal, paint } from "./materials";
 import { bridge } from "./fixtures";
 import { type Builder, type KitName, type Material } from "./kit";
 import {
@@ -84,9 +87,44 @@ function masonry(b: Builder) {
   }
 }
 
+// The name is read from the walkway. Keep it recessed in the stone
+// with a shadow on the upper lip and a lit lower edge. The exact
+// pair of bays and side-to-side symmetry are estimates.
+function bridgeName(): Material {
+  if (typeof document === "undefined") return "stone";
+  return decal(
+    paint(704, 216, (ctx, w, h) => {
+      ctx.fillStyle = "#bfbdba";
+      ctx.fillRect(0, 0, w, h);
+      const rnd = seeded(557);
+      for (let i = 0; i < 16500; i++) {
+        ctx.fillStyle = rnd() > 0.55 ? "#493c3024" : "#fffefe5c";
+        ctx.fillRect(rnd() * w, rnd() * h, rnd() * 3 + 0.6, rnd() * 2 + 0.6);
+      }
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = 'bold 137px "Kaiti SC",STKaiti,KaiTi,STSong,serif';
+      for (const [offset, ink] of [
+        [4, "#e7e3da"],
+        [-3, "#666766"],
+        [0, "#929393"],
+      ] as const) {
+        ctx.strokeStyle = ctx.fillStyle = ink;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(9, 9 + offset, w - 18, h - 18, 37);
+        ctx.stroke();
+        for (const [i, word] of Array.from("太白桥").entries()) {
+          ctx.fillText(word, w * (0.24 + 0.26 * i), h * 0.527 + offset);
+        }
+      }
+    }),
+  );
+}
 export function crossing(b: Builder) {
   masonry(b);
-  for (const { x, y, length, roll } of deck) {
+  const title = originalPlan ? undefined : bridgeName();
+  for (const [index, { x, y, length, roll }] of deck.entries()) {
     function course(
       shape: KitName,
       color: number,
@@ -111,6 +149,24 @@ export function crossing(b: Builder) {
       if (b.low) b.add("column", limestone, x, y + 0.77, v, 0.115, 0.19, 0.115);
       else b.add("pier", limestone, x, y + 0.77, v, 0.142, 0.19, 0.139);
       course("coping", limestone, v, 0.946, 0.115, 0.222);
+      if (title && index === (bridgeBays - 1 + side) / 2) {
+        const yaw = side === -1 ? 0 : Math.PI;
+        b.add(
+          "block",
+          title === "stone" ? carved : 0xffffff,
+          x,
+          y + 0.2,
+          v - side * 0.075,
+          length - 0.35,
+          0.483,
+          0.04,
+          yaw,
+          title,
+          0,
+          -roll * side,
+        );
+        continue;
+      }
       // Low relief spans both faces of the inset, so the flower remains
       // visible from the walk and from the opposite shore.
       function petal(u: number, base: number, w: number, h: number, angle: number, depth: number) {
@@ -150,7 +206,8 @@ export function crossing(b: Builder) {
       b.add("pillar", carved, x, y - 0.042, v, 0.239, 1.126, railDepth, 0, "stone");
       if (!b.low) b.add("rail", limestone, x, y + 0.179, v, 0.144, 0.797, 0.259);
       b.add("coping", limestone, x, y + 1.053, v, 0.27, 0.091, 0.27, 0, "stone");
-      b.add("lotus", limestone, x, y + 1.132, v, 0.228, 0.272, 0.228, 0, "stone");
+      if (!originalPlan) railLion(b, [x, v, side === -1 ? 0 : Math.PI], y + 1.144);
+      else b.add("lotus", limestone, x, y + 1.132, v, 0.228, 0.272, 0.228, 0, "stone");
     }
   }
 }

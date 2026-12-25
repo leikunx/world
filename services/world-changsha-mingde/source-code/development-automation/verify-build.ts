@@ -57,6 +57,34 @@ function verifyWalkPreloads(html: string, files: Set<string>, assets: Asset[]) {
   }
 }
 
+function verifyStudyPreloads(html: string, files: Set<string>, assets: Asset[]) {
+  const json = html.match(/<script id="sky-preload">[^<]*?const photos = (\{[^<]+?\});/)?.[1];
+  ok(json, "Missing study preloads");
+  const { base, field, lake, foyer, cast } = JSON.parse(json) as Record<string, string[]>;
+  ok(base && field && lake && foyer && cast);
+  const expectLayers = (layers: string[][], models: string[]) => {
+    const route = [...base, ...layers.flat()];
+    strictEqual(route.length, new Set(route).size, "Duplicate study dependency");
+    for (const file of route) {
+      ok(files.has(file), "Missing study dependency " + file);
+      ok(
+        !/^assets\/(game|scene|hud|walkers|load-actor|load-changfeng|player|atlas|massing-layer|sandbox-layer)-/.test(
+          file,
+        ),
+        "Unrelated study dependency " + file,
+      );
+    }
+    const required = ["architecture", ...models].flatMap(
+      (model) => assets.find((item) => item.source === model + ".glb")!.files,
+    );
+    deepStrictEqual(route.filter((file) => /\.(bin|glb)$/.test(file)).sort(), required.sort());
+  };
+  expectLayers([field], ["sports"]);
+  expectLayers([lake], ["lakeside"]);
+  expectLayers([foyer], []);
+  expectLayers([foyer, cast], ["gallery-cast"]);
+}
+
 function verifySkyPreloads(html: string, files: Set<string>, assets: Asset[]) {
   const json = html.match(/<script id="sky-preload">[^<]*?const plan = (\{[^<]+?\});/)?.[1];
   ok(json, "Missing conditional sky preloads");
@@ -185,6 +213,7 @@ export async function verifyBuild(directory = client, assets = resolve(web, "src
       ok(html.includes('href="' + site + '/"'));
       ok(!html.includes("/assets/white-"));
       verifyWalkPreloads(html, files, list);
+      verifyStudyPreloads(html, files, list);
       verifySkyPreloads(html, files, list);
     } else ok(!html.includes("/assets/walk-") && !html.includes("sky-preload"));
     ok(

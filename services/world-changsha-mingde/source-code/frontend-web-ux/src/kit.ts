@@ -1,3 +1,4 @@
+import { originalPlan } from "./edition";
 import * as T from "three";
 import { scultaSolids } from "./sculta-solids";
 import { type Pack, downloads } from "./download";
@@ -7,6 +8,7 @@ import lakeside from "./assets/lakeside.glb?url&kit";
 import type { Zone } from "./site";
 import { surfaces, type Finish } from "./materials";
 export type KitName =
+  | "castPanel"
   | "lionFacet"
   | "mottoRock"
   | "historyRock"
@@ -39,6 +41,9 @@ export type KitName =
   | "pier"
   | "stone"
   | "lotusLeaf"
+  | "exercisePad"
+  | "exerciseStrip"
+  | "southYard"
   | "hoop"
   | "oculus"
   | "oculusPane"
@@ -109,12 +114,27 @@ export class Library {
             for (let i = 0; i < (geo.index?.count ?? p.count); i += 3) {
               const face = [i, i + 1, i + 2].map((j) => (geo.index ? geo.index.getX(j) : j));
               if (!face.every((j) => p.getZ(j) > 0.49)) continue;
-              for (const j of face) {
-                const x = p.getX(j),
-                  y = p.getY(j);
+              // Bend the tip of each spray with a shallow central fold.
+              // The four exposed edges give four triangles. The diagonal
+              // shared by both source triangles must not create more faces.
+              const outer = (x: number, y: number) => {
                 corners.push(x, y, 0);
                 coords.push(x + 0.5, y + 0.5);
                 normals.push(x, Math.max(y, 0.18), 0.52);
+              };
+              if (originalPlan) {
+                for (const j of face) outer(p.getX(j), p.getY(j));
+                continue;
+              }
+              for (let k = 0; k < 3; k++) {
+                const a = face[k]!,
+                  c = face[(k + 1) % 3]!;
+                if (p.getX(a) !== p.getX(c) && p.getY(a) !== p.getY(c)) continue;
+                outer(p.getX(a), p.getY(a));
+                outer(p.getX(c), p.getY(c));
+                corners.push(0, 0, 0.91);
+                coords.push(0.5, 0.5);
+                normals.push(0, 0.46, 0.68);
               }
             }
             const leaf = new T.BufferGeometry();

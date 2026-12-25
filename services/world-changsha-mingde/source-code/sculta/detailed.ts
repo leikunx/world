@@ -12,7 +12,7 @@ import { lakeside, waterLevel } from "../frontend-web-ux/src/lake";
 import { sportsLayout, playYard } from "../frontend-web-ux/src/sports";
 import { boundary, inside, pond, theta, wings } from "../frontend-web-ux/src/site";
 import { trees } from "../frontend-web-ux/src/plantings";
-import { canopyColors } from "../frontend-web-ux/src/grove";
+import { canopyColor } from "../frontend-web-ux/src/grove";
 import type { Component } from "./assemblies";
 import { solidParts } from "./parts";
 import { furnish } from "../frontend-web-ux/src/school-furniture";
@@ -24,7 +24,7 @@ import { gymEquipment } from "../frontend-web-ux/src/gym-equipment";
 import { exhibit } from "../frontend-web-ux/src/hall-exhibit";
 import { readingRoom } from "../frontend-web-ux/src/library-room";
 import { plazaRoom } from "../frontend-web-ux/src/hall-plaza";
-import { installTablets } from "../frontend-web-ux/src/sizhen";
+import { installTablets, furnishShuren, tablets } from "../frontend-web-ux/src/sizhen";
 import { facadePlan } from "../frontend-web-ux/src/gallery-plan";
 
 const north = new T.Matrix4().makeRotationY(-theta);
@@ -109,7 +109,8 @@ export function hallFittings() {
       collect(zone, (b) => {
         const f = facade(b, p.x, p.z + (p.lobby * p.depth) / 2, p.lobby > 0 ? 0 : Math.PI);
         plazaRoom(f, p, false);
-        if (p.lobby < 0) installTablets(f, p, false);
+        if (p.photoHall) furnishShuren(b, tablets);
+        else if (p.lobby < 0) installTablets(f, p, false);
         else readingRoom(f, p, false);
       });
     }
@@ -165,9 +166,10 @@ export function detailedCampus() {
   });
   // Do not turn the thousands of transparent leaf cards into solid rectangles.
   // Use the same planting plan, with the white model's closed crown profile.
-  for (const { x, z, y, h, r, tone } of trees) {
+  for (const t of trees) {
+    const { x, z, y, h, r } = t;
     if (!inside(x, z, boundary)) continue;
-    const crown = canopyColors[Math.floor(tone * canopyColors.length)]!;
+    const crown = canopyColor(t);
     for (const [shape, finish, tint, width, height, base] of [
       ["branch", "bark", 0x604934, h * 0.056, h * 0.65, y],
       ["crown", "leaves", crown, 2 * r, h * 0.69, y + h * 0.31],

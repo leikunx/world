@@ -1,3 +1,5 @@
+import { paintVisible } from "./materials";
+import { flightPath, type AirPose } from "./flight-transition";
 import { traveler } from "./traveler";
 import { turnRide } from "./footing";
 import * as T from "three";
@@ -13,6 +15,15 @@ import { control } from "./controls";
 import { hud, el } from "./hud";
 import { groundHeight } from "./terrain";
 import { bySouth, southDoor } from "./south-door";
+
+// Both the open east gate and the gap beyond the north pond look
+// straight out onto Shuxiang Road. Looking west keeps the smaller scene.
+function facesStreet({ x, z, yaw }: State) {
+  return (
+    (x > 150 && Math.sin(yaw) > 0.16) ||
+    (x >= 122 && x <= 150 && z >= -132 && z <= -96 && Math.cos(yaw) > 0.58)
+  );
+}
 
 export async function startWalk(
   st: State,
@@ -108,9 +119,18 @@ export async function startWalk(
   }
   let launchLink =
     !!notice || ["place", "gate", "time", "land", "fly", "route"].some((key) => params.has(key));
-  const journal = progress(st, requested, params.has("time"), () => {
-    invalidate();
-  });
+  let flight: ReturnType<typeof flightPath> | undefined;
+  let airPose: AirPose | undefined;
+  let onLanding: (() => void) | undefined;
+  const journal = progress(
+    st,
+    requested,
+    params.has("time"),
+    () => {
+      invalidate();
+    },
+    () => flight?.target,
+  );
   let bird: ReturnType<typeof import("./aerial").aerial> | undefined;
   let dialogs: ReturnType<typeof import("./panels").panels> | undefined;
   const site = campus(scene, renderer, camera, low, () => {
@@ -137,6 +157,7 @@ export async function startWalk(
             showBird = false;
             setRoute();
           }
+          clearFlight();
           jump(st, east);
           ui.arrive(east);
           avatar.walk();
@@ -198,6 +219,7 @@ export async function startWalk(
     url.pathname = "/";
     for (const k of [
       "place",
+      "spot",
       "floor",
       "route",
       "reverse",
@@ -263,7 +285,13 @@ export async function startWalk(
     gateHint?.();
 
     shadows = site.rooms(st.x, st.z, st.rise, !showBird && !st.flying, st.dusk) || shadows;
-    easing = avatar.compose(now, showBird, photo);
+    easing = avatar.compose(
+      now,
+      showBird,
+      photo ? "photo" : "live",
+      airPose,
+      (auto ?? held)?.fieldOfView,
+    );
     const view = showBird && bird ? bird.update() : camera;
     site.overview(showBird);
     if (light.shadows(st.x, st.z, showBird || st.altitude > 39, shadows, showBird))
@@ -397,7 +425,10 @@ export async function startWalk(
       const commit = await prepare();
       if (pending !== finish) return;
       commit();
-      ui.sync(showBird, auto?.destination(), held?.destination(), (auto ?? held)?.waypoint());
+      // The next frame lays out the map pins. Keep them out of the hit
+      // area until that frame, including when re-entering after a resize.
+      if (!showBird)
+        ui.sync(false, auto?.destination(), held?.destination(), (auto ?? held)?.waypoint());
     } catch (e) {
       if (pending === finish) issue(e);
     } finally {
@@ -407,17 +438,22 @@ export async function startWalk(
   async function prepareWalk(p?: Place) {
     const mod = await import("./guided");
     return () => {
-      if (st.flying && !landOrFly(st)) {
-        ui.toast("请先飞到空旷处降落");
-        return;
-      }
+      const guide = () => {
+        held = undefined;
+        avatar.walk();
+        auto = mod.guided(st, p, ui.toast, ui.arrive);
+        if (auto && !p?.looks?.has(0))
+          ui.toast("前往" + auto.destination().name + " · 手动移动可退出");
+      };
+      const next = { ...st };
+      if (st.flying && !landOrFly(next)) return ui.toast("请先飞到空旷处降落");
       showBird = false;
       setRoute();
-      held = undefined;
-      avatar.walk();
-      auto = mod.guided(st, p, ui.toast, ui.arrive);
-      if (auto && !p?.looks?.has(0))
-        ui.toast("前往" + auto.destination().name + " · 手动移动可退出");
+      if (st.flying) beginFlight(next, guide);
+      else {
+        clearFlight();
+        guide();
+      }
     };
   }
   function travel(p: Place, walk = false) {
@@ -425,11 +461,12 @@ export async function startWalk(
       if (walk) return prepareWalk(p);
       // The activity belongs to the last painted room until the destination renders.
       act.hidden = true;
-      await site.required(p.x, p.z, false);
+      await site.required(p.x, p.z, false, 0, T.MathUtils.degToRad(p.heading));
       return () => {
         showBird = false;
         stop();
         race?.update(false, false);
+        clearFlight();
         jump(st, p);
         ui.arrive(p);
         avatar.walk();
@@ -456,6 +493,7 @@ export async function startWalk(
       const mod = await import("./panels");
       return () => {
         dialogs ??= mod.panels(st, {
+          route: walkTo?.trail ? params.get("route") : null,
           snap,
           challenge: startRace,
           exit: (p, walk) => {
@@ -490,26 +528,31 @@ export async function startWalk(
     }
     void change(() => prepareWalk());
   };
+  function clearFlight() {
+    flight = airPose = onLanding = undefined;
+  }
+  function beginFlight(next: State, then?: () => void) {
+    flight = flightPath(st, next, airPose);
+    onLanding = then;
+    airPose = flight.advance(0);
+    avatar.depart();
+    stop();
+    moved();
+    ui.toast(next.flying ? (low ? "点击箭头升降" : "E 上升 · Q 下降 · F 降落") : "正在降落");
+  }
   el("flight").onclick = () => {
-    if (showBird) return;
+    if (showBird || (flight && !flight.up && st.flying)) return;
     void change(async () => {
       const next = { ...st };
       if (!landOrFly(next)) return () => ui.toast("上方或脚下有遮挡，请移到空旷处");
       if (next.flying) await Promise.all([site.all(), site.surroundings()]);
-      return () => {
-        st.flying = next.flying;
-        st.altitude = next.altitude;
-        st.pitch = next.pitch;
-        avatar.walk();
-        stop();
-        moved();
-        ui.toast(st.flying ? (low ? "点击箭头升降" : "E 上升 · Q 下降 · F 降落") : "已回到地面");
-      };
+      else await avatar.prepareLanding();
+      return () => beginFlight(next);
     });
   };
   for (const mode of ["bike", "car"] as const)
     el(mode).onclick = () => {
-      if (showBird || paused || pending) return;
+      if (showBird || paused || pending || flight) return;
       stop();
       void change(() => avatar.board(mode));
     };
@@ -523,11 +566,16 @@ export async function startWalk(
     if (!showBird && !paused && !pending) avatar.skin();
   };
   el("leap").onclick = () => {
-    if (!showBird && !paused && !pending && !auto) avatar.jump();
+    if (!showBird && !paused && !pending && !auto && !flight) avatar.jump();
   };
   act.onclick = () => {
     if (act.hidden || pending || paused || showBird) return;
-    stop();
+    // Reading or taking a shot keeps the current leg. Resume only on G or a tap.
+    if (auto) {
+      held = auto;
+      auto = undefined;
+      invalidate();
+    }
     const room = site.activeRoom();
     if (room || (!st.flying && site.byTablets(st.x, st.z))) {
       void change(async () => {
@@ -583,8 +631,8 @@ export async function startWalk(
   let loadingDining = false;
   let loadingStreet = false;
   function streaming(now: number) {
-    if (st.altitude < 6 && site.nearHall(st.x, st.z) && now - failedAt > 2500)
-      void site.ensureHall(st.x, st.z).catch((error) => {
+    if (st.altitude < 6 && site.nearHall(st.x, st.z, st.yaw) && now - failedAt > 2500)
+      void site.ensureHall(st.x, st.z, st.yaw).catch((error) => {
         failedAt = performance.now();
         issue(error);
       });
@@ -650,11 +698,15 @@ export async function startWalk(
       !loadingStreet &&
       !site.hasDistrict() &&
       now - failedAt > 2500 &&
-      (st.x > 174 || bySouth(st.x, st.z) || (st.x > 150 && Math.sin(st.yaw) > 0.16))
+      (st.x < -127 ||
+        (st.x < -90 && st.z > 20) ||
+        st.x > 174 ||
+        bySouth(st.x, st.z) ||
+        facesStreet(st))
     ) {
       loadingStreet = true;
       void site
-        .surroundings()
+        .surroundings(() => new Promise<number>((done) => requestAnimationFrame(done)))
         .catch((error) => {
           failedAt = performance.now();
           issue(error);
@@ -683,7 +735,22 @@ export async function startWalk(
     const dt = lastTick ? Math.max(0, Math.min(0.1, (now - lastTick) * 0.001)) : 1 / 60;
     lastTick = now;
     let moving = false;
-    if (auto) {
+    if (flight && !showBird) {
+      let climb = 0;
+      input.frame(dt, (v) => {
+        climb = v;
+      });
+      const airborne = st.flying;
+      airPose = flight.advance(dt, climb);
+      moving = dirty = true;
+      if (airborne && !st.flying) ui.toast("已回到地面");
+      if (flight.done) {
+        const then = onLanding;
+        clearFlight();
+        then?.();
+      }
+      moved();
+    } else if (auto) {
       if (bySouth(st.x, st.z)) southDoor.open();
       if (!auto.frame(dt)) stop();
       dirty = true;
@@ -767,9 +834,12 @@ export async function startWalk(
   } else {
     await Promise.all([
       avatar.prepareActor(),
-      base.then(async () => {
-        await site.required(st.x, st.z, st.flying, st.altitude);
-      }),
+      base.then(() =>
+        Promise.all([
+          site.required(st.x, st.z, st.flying, st.altitude, st.yaw),
+          !st.flying && facesStreet(st) ? site.surroundings() : undefined,
+        ]),
+      ),
       !st.flying && bySouth(st.x, st.z) ? gateControls() : undefined,
     ]);
     ui.hint(false);
@@ -777,7 +847,14 @@ export async function startWalk(
   if (params.has("clean")) document.body.classList.add("clean");
   lightingMode();
   site.rooms(st.x, st.z, st.rise, !showBird && !st.flying, st.dusk);
-  await renderer.compileAsync(scene, camera);
+  // Let the first view rasterise while WebGL links its shaders. Compose
+  // again at presentation time for the current pose and viewport.
+  const compiled = renderer.compileAsync(scene, camera);
+  if (!showBird) {
+    avatar.compose(performance.now(), false, "prepare");
+    paintVisible(scene, camera);
+  }
+  await compiled;
   ui.sync(showBird);
   if (!showBird && explore(st)) journal.stamp();
   const first = performance.now();

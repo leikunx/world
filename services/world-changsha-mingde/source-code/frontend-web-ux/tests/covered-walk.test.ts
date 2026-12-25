@@ -4,7 +4,7 @@ import { allowed, initial, landOrFly, move, readSave, surface } from "../src/nav
 import { departure, lunch } from "../src/covered-tour";
 import { sideDoors, linkPiers } from "../src/covered-plan";
 import { guided } from "../src/guided";
-import { type Point } from "../src/site";
+import { line, type Point } from "../src/site";
 import { interior } from "../src/school-walk";
 
 const main: Point[] = [[departure.x, departure.z], ...lunch.trail!, [lunch.x, lunch.z]];
@@ -85,8 +85,49 @@ const branches: Record<string, Point[]> = {
   ],
 };
 
-test("walk every sheltered leg both ways, with continuous steps, roof clearance and reloads", () => {
-  for (const [name, route] of Object.entries({ 成德楼至食堂: main, ...branches })) {
+test("the west portal clears the paved width but keeps both supports and the east pier solid", () => {
+  // The crossing joins the north arcade on a slant. Check the whole usable
+  // width at the mouth, including the previous failed approach at Z = -119.
+  const a = line(470178252).at(-2)!;
+  const b = line(470178252).at(-1)!;
+  const slope = (b[1] - a[1]) / (b[0] - a[0]);
+  for (let i = 0; i <= 40; i++) {
+    const x = b[0] - i * 0.1;
+    const z = b[1] - i * 0.1 * slope;
+    for (const dz of [-1.2, -0.6, 0, 0.6, 1.2]) {
+      expect(allowed(x, z + dz), String([x, z + dz])).toBeTrue();
+    }
+  }
+  for (const [x, z] of [
+    [67, -113.5],
+    [67, -124.3],
+    [70.6, -118.9],
+  ] as const)
+    expect(allowed(x, z)).toBeFalse();
+  expect(allowed(67, -118.9, 3)).toBeFalse();
+  expect(allowed(67, -118.9, 1.5)).toBeTrue();
+});
+
+test("the open paths across the north grove lead into the covered walk in either direction", () => {
+  walkLegs(
+    {
+      教学北路与长廊交点: [
+        [-4, -119],
+        [5, -119],
+        [32, -119],
+        [47, -119],
+        [68.78, -119],
+        [68.78, -111],
+      ],
+      教学北路折线: line(470178252),
+      达材楼前小路: line(470178253),
+    },
+    false,
+  );
+});
+
+function walkLegs(routes: Record<string, Point[]>, sheltered: boolean) {
+  for (const [name, route] of Object.entries(routes)) {
     const st = { ...initial(), x: route[0]![0], z: route[0]![1] };
     for (const [x, z] of [...route.slice(1), ...route.slice(0, -1).reverse()]) {
       const from: Point = [st.x, st.z];
@@ -97,7 +138,7 @@ test("walk every sheltered leg both ways, with continuous steps, roof clearance 
       for (let i = 0; i < n; i++) {
         const y = surface(st.x, st.z);
         move(st, d / (5.2 * n), 1, 0, 0);
-        if (Math.abs(surface(st.x, st.z) - y) > 0.22 || landOrFly({ ...st }))
+        if (Math.abs(surface(st.x, st.z) - y) > 0.22 || (sheltered && landOrFly({ ...st })))
           throw new Error(name + " step or roof at " + [st.x, st.z]);
       }
       expect(st.x, name).toBeCloseTo(x, 4);
@@ -105,6 +146,10 @@ test("walk every sheltered leg both ways, with continuous steps, roof clearance 
       expect(readSave(JSON.stringify({ v: 1, layout: 3, ...st }))).toEqual(st);
     }
   }
+}
+
+test("walk every sheltered leg both ways, with continuous steps, roof clearance and reloads", () => {
+  walkLegs({ 成德楼至食堂: main, ...branches }, true);
   for (const [x, z] of linkPiers) expect(allowed(x, z)).toBeFalse();
   for (const { x, z } of Object.values(sideDoors)) {
     for (const side of [-1, 1]) {

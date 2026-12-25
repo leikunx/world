@@ -45,12 +45,12 @@ function boxes(b: Builder) {
     };
   });
 }
-function probe(items: ReturnType<typeof boxes>, x: number, z: number) {
+function probe(items: ReturnType<typeof boxes>, x: number, z: number, high = false) {
   const column = items.filter((b) => Math.abs(b.x - x) < b.w && Math.abs(b.z - z) < b.d);
-  const ground = Math.max(...column.filter((b) => b.top < 0.6).map((b) => b.top));
+  const ground = Math.max(...column.filter((b) => b.top < (high ? 1.6 : 0.6)).map((b) => b.top));
   expect(ground).toBeCloseTo(surface(x, z), 4);
   expect(column.some((b) => b.base < ground + 1.8 && b.top > ground + 0.02)).toBeFalse();
-  expect(column.some((b) => b.base > ground + 2 && b.base < 4)).toBeTrue();
+  expect(column.some((b) => b.base > ground + 2 && b.base < (high ? 6 : 4))).toBeTrue();
 }
 
 test("ground galleries have a slab, a clear lane, accessible bays and blocking piers in both detail levels", () => {
@@ -97,7 +97,7 @@ test("ground galleries have a slab, a clear lane, accessible bays and blocking p
   }
 });
 
-test("open outer and inner leaves lead past full-height side screens into the main galleries", () => {
+test("the open photo portico and the glazed entrance leaves lead into their respective galleries", () => {
   for (const w of wings) {
     const p = facadePlan(w);
     if (!p.lobby) continue;
@@ -106,6 +106,21 @@ test("open outer and inner leaves lead past full-height side screens into the ma
     const b = assembly(false);
     porchCore(b, w, 15, 0xb06b43, 0.48);
     const items = boxes(b);
+    if (p.photoHall) {
+      for (let i = 0; i < 8; i++) {
+        const d = -2.19 + 0.33 * i + 0.11;
+        expect(surface(x, d)).toBeCloseTo(0.095 + 0.166 * (i + 1), 5);
+      }
+      for (const v of [0.22, 0.81, 1.82, 2.58, 2.91, 3.2, 5.6, 8.4, 12.5]) {
+        probe(items, x, z + v, true);
+        expect(landOrFly({ ...initial(), x, z: z + v })).toBeFalse();
+      }
+      expect(clear([x, z - 4.6], [x, z + 11])).toBeTrue();
+      expect(allowed(105.24, 3.41)).toBeFalse();
+      expect(allowed(x, 14.8)).toBeFalse();
+      expect(allowed(x, z, 1)).toBeFalse();
+      continue;
+    }
     const stepHeights = [3.72, 3.4, 2, -0.6, -1.8].map((v) => surface(x, z + s * v));
     for (const [i, height] of [0.15, 0.25, 0.35, 0.35, 0.35].entries())
       expect(stepHeights[i]).toBeCloseTo(height);

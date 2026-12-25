@@ -1,3 +1,4 @@
+import { editionQuery, returnToCampus, whiteModelURL } from "../edition";
 import { buildings, campusCount, catalog, topics } from "./catalog";
 export const el = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -41,7 +42,7 @@ export function shell(canvas: HTMLCanvasElement) {
     <header>
       <h1><img src="/favicon.svg" alt="" width="38" height="38"><span>长沙市明德中学<small>书香路校区 · 校园沙盘</small></span></h1>
       <nav aria-label="模型"><button id="color" aria-pressed="false">全景沙盘</button><button id="white" aria-pressed="false">建筑白模</button></nav>
-      <div class="utilities">${round("share", "link", "复制当前视角链接")}${round("capture", "camera", "保存鸟瞰图")}${round("help", "help", "操作说明")}<a href="/" id="return">返回漫游 ${icon("arrow")}</a></div>
+      <div class="utilities">${round("share", "link", "复制当前视角链接")}${round("capture", "camera", "保存鸟瞰图")}${round("help", "help", "操作说明")}<a href="${returnToCampus}" id="return">返回漫游 ${icon("arrow")}</a></div>
     </header>
     <div id="stage">
       <div id="markers" role="group" aria-label="校园地点"></div>
@@ -66,7 +67,7 @@ export function shell(canvas: HTMLCanvasElement) {
           ${round("close", "close", "取消选择")}</div>
         <p id="note"></p><p id="source"></p>
         <div id="angles"><button id="previous" aria-label="上一机位">‹</button><span id="angle"></span><select id="gateAngle" aria-label="校门机位" hidden><option value="0">机位 1</option><option value="1">机位 2</option><option value="2">机位 3</option></select><button id="next" aria-label="下一机位">›</button><button id="elevations" aria-haspopup="dialog" hidden>五视图</button></div>
-        <div id="actions"><button id="focus" title="聚焦建筑">${icon("focus")}聚焦</button><button id="sheet" aria-haspopup="dialog">三视图</button><a id="gallery" hidden href="/?place=gallery">走廊</a><a id="classroom" hidden href="/?place=classroom">教室</a><a id="hallDoor" hidden></a><a id="middleDorm" hidden href="/?place=hall-dorm-middle">中楼</a><a id="southDorm" hidden href="/?place=hall-dorm-south">南楼</a><a id="studentDining" href="/?place=student-dining" hidden>学生食堂</a><a id="staffDining" href="/?place=staff-dining" hidden>教师食堂</a><a id="enter">进入漫游 ${icon("arrow")}</a></div>
+        <div id="actions"><button id="focus" title="聚焦建筑">${icon("focus")}聚焦</button><button id="sheet" aria-haspopup="dialog">三视图</button><a id="gallery" hidden href="/?place=gallery${editionQuery}">走廊</a><a id="classroom" hidden href="/?place=classroom${editionQuery}">教室</a><a id="hallDoor" hidden></a><a id="middleDorm" hidden href="/?place=hall-dorm-middle${editionQuery}">中楼</a><a id="southDorm" hidden href="/?place=hall-dorm-south${editionQuery}">南楼</a><a id="studentDining" href="/?place=student-dining${editionQuery}" hidden>学生食堂</a><a id="staffDining" href="/?place=staff-dining${editionQuery}" hidden>教师食堂</a><a id="enter">进入漫游 ${icon("arrow")}</a></div>
       </section>
       <div id="groundPicker" hidden>
         <i id="landingPin" aria-hidden="true"></i>
@@ -106,7 +107,7 @@ export function shell(canvas: HTMLCanvasElement) {
         <dt>周边</dt><dd>点「周边街区」或缩小沙盘，选择路名后可落地漫游。点「全校鸟瞰」回校。可搜索周边小区、楼号、街道和超市。</dd>
         <dt>资料</dt><dd>Sculta 模型依据地图轮廓制作。校外参考 Che 等的 3D-GloBFP、Wu 等的 CNBH，地面参考 GEDTM30。楼高、地坪为估算，立面含艺术复原。</dd>
       </dl>
-      <div class="row"><a href="/white.html">独立白模与高清导出 ↗</a><button id="hide-ui">隐藏操作</button></div>
+      <div class="row"><a href="${whiteModelURL}">独立白模与高清导出 ↗</a><button id="hide-ui">隐藏操作</button></div>
     </dialog>`;
   document.body.append(mount);
   canvas.tabIndex = 0;

@@ -1,3 +1,4 @@
+import { editionQuery, whiteModelURL } from "./edition";
 import { visitSchool } from "./school-walk";
 import { icon } from "./icons";
 import { places, type Place } from "./site";
@@ -6,6 +7,7 @@ import { drawPlan } from "./plan";
 import { el } from "./hud";
 import { onSite } from "./district/extent";
 interface Actions {
+  route?: string | null;
   exit: (p?: Place, walk?: boolean) => void;
   challenge?: () => void;
   snap?: () => { url: string; name: string };
@@ -83,7 +85,7 @@ export function panels(st: State, actions: Actions) {
       "MINGDE　 /　已到访 " + st.visited.length + " · " + places.length,
       '<div class="spread"><div id="drawing"><div class="north">↑ 北</div></div><section><div class="stations">' +
         stations +
-        '</div><div id="choice"></div></section></div><aside><a href="/sky-view?mode=sandbox">全景沙盘 ↗</a> · <a href="/sky-view?mode=sandbox&view=district">周边街区 ↗</a> · <a href="/?gate=south">南门 ↗</a> · <a href="/?place=student-dining">学生食堂 ↗</a> · <a href="/?place=staff-dining">教师食堂 ↗</a> · <a href="/?place=market">豹子岭生鲜超市 ↗</a> · <a href="/?place=gallery">乐诚堂外廊 ↗</a> · <a href="/sky-view?mode=whitebox">建筑白模 ↗</a> · <a href="/white.html">白模鸟瞰 ↗</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · <a href="/map-data.json" download>地图数据</a> · 校园示意，仅供漫游</aside>',
+        `</div><div id="choice"></div></section></div><aside><a href="/sky-view?mode=sandbox${editionQuery}">全景沙盘 ↗</a> · <a href="/sky-view?mode=sandbox&view=district${editionQuery}">周边街区 ↗</a> · <a href="/?gate=south${editionQuery}">南门 ↗</a> · <a href="/?place=student-dining${editionQuery}">学生食堂 ↗</a> · <a href="/?place=staff-dining${editionQuery}">教师食堂 ↗</a> · <a href="/?place=market${editionQuery}">豹子岭生鲜超市 ↗</a> · <a href="/?place=gallery${editionQuery}">乐诚堂外廊 ↗</a> · <a href="/sky-view?mode=whitebox${editionQuery}">建筑白模 ↗</a> · <a href="${whiteModelURL}">白模鸟瞰 ↗</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · <a href="/map-data.json" download>地图数据</a> · 校园示意，仅供漫游</aside>`,
     );
     const directory = document.createElement("button");
     directory.id = "buildings";
@@ -99,7 +101,7 @@ export function panels(st: State, actions: Actions) {
       const list = el("building-list");
       el("return-map-list").onclick = () => map(select);
       void import("./visit")
-        .then(({ directory }) => directory(list, close, onSite(st.x, st.z), st))
+        .then(({ directory }) => directory(list, close, onSite(st.x, st.z), st, actions.route))
         .catch(() => {
           list.textContent = "未能载入楼栋，请返回地图重试。";
         });
@@ -138,11 +140,11 @@ export function panels(st: State, actions: Actions) {
         (p.id === "clock" || p.id === "garden"
           ? '<div class="school-links"><button id="passage">穿连廊</button><button id="stairs">走楼梯</button><button id="classroom">进教室</button></div>'
           : p.id === "walk"
-            ? '<div class="school-links"><a href="/?place=academicians">院士墙</a><a href="/?place=covered-walk">从教室沿长廊走到食堂 →</a></div>'
+            ? `<div class="school-links"><a href="/?place=academicians${editionQuery}">院士墙</a><a href="/?place=covered-walk${editionQuery}">从教室沿长廊走到食堂 →</a></div>`
             : p.id === "lake"
-              ? '<div class="school-links"><a href="/?place=chuci">楚辞亭</a><a href="/?place=lake-walk">过桥走石阶</a><a href="/?place=lake-ramp">过桥走坡道</a></div>'
+              ? `<div class="school-links"><a href="/?place=chuci${editionQuery}">楚辞亭</a><a href="/?place=lake-walk${editionQuery}">过桥走石阶</a><a href="/?place=lake-ramp${editionQuery}">过桥走坡道</a></div>`
               : p.id === "gate"
-                ? '<div class="school-links"><a href="/?place=book">前坪书雕</a><a href="/?route=R20">书雕、院士墙与楚辞亭 →</a></div>'
+                ? `<div class="school-links"><a href="/?place=book${editionQuery}">前坪书雕</a><a href="/?route=R20${editionQuery}">书雕、院士墙与楚辞亭 →</a></div>`
                 : p.id === "track" || p.id === "gym"
                   ? '<div class="school-links"><button id="visit-court">篮球场</button><button id="visit-terrace">高台石阶</button></div>'
                   : "") +
@@ -336,8 +338,8 @@ export function panels(st: State, actions: Actions) {
          <button id="pause-home">${icon("home")}回到东门</button>
          <button id="challenge">${icon("timer")}东门计时跑</button>
          <button id="postcards">${icon("cards")}明信片</button>
-         <a href="/sky-view?mode=sandbox">${icon("explore")}全景沙盘 ↗</a>
-         <a href="/sky-view?mode=whitebox">${icon("sheet")}建筑白模 ↗</a>
+         <a href="/sky-view?mode=sandbox${editionQuery}">${icon("explore")}全景沙盘 ↗</a>
+         <a href="/sky-view?mode=whitebox${editionQuery}">${icon("sheet")}建筑白模 ↗</a>
        </div>
        <div class="actions"><button id="resume" class="primary">${icon("play")}继续漫游</button></div>`,
     );
@@ -367,13 +369,13 @@ export function panels(st: State, actions: Actions) {
    <dt>角色与皮肤</dt><dd>X 或衣服按钮切换长风机甲、蓝羽和白鹭。按 K 或点涂装名，在霜刃、曜金、潮汐之间切换。角色与涂装会分别保存。</dd>
    <dt>骑行与驾驶</dt><dd>平地上 B 骑行、E 驾驶，再按一次下车。A / D 转向，W / S 前进或倒车。南门附近 E 操作铁帘。</dd>
    <dt>课堂与球场</dt><dd>按 J 查看教室板书或四箴堂木刻，用左右键切换。在室外球场或怀求体育馆靠近红队，按 J 投篮。</dd>
-   <dt>自动漫游</dt><dd>在地图中打开「楼栋导览」可选校园路线及方向。按 G 暂停或继续，手动移动结束路线。</dd>
+   <dt>自动漫游</dt><dd>在地图中打开「楼栋导览」可选校园路线及方向。按 G 暂停或继续。读完板书、木刻或投篮后，按 G 接着走。手动移动结束路线。</dd>
    <dt>飞行与鸟瞰</dt><dd>F 起降，E / Q 升降。R 鸟瞰。拖动旋转，点标注落地，点指南针复位。</dd>
    <dt>东门计时跑</dt><dd>从暂停菜单进入，或按 Y。回到东门，沿提示依次跑过各个打卡点。</dd>
    <dt>地图与留影</dt><dd>M 地图　L 光线　P 拍照　H 隐藏界面　Esc 返回</dd>
   </dl>
   <p class="fine">进度仅存在本机。校内地面海拔为遥感估计，楼高、部分外观及绿化为推定。<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors · ODbL</a></p>
-  <div class="actions"><button id="home">${icon("home")}回到东门</button><button id="sheets">${icon("sheet")}三视图</button><a class="primary" href="/white.html">白模鸟瞰 ↗</a></div>`,
+  <div class="actions"><button id="home">${icon("home")}回到东门</button><button id="sheets">${icon("sheet")}三视图</button><a class="primary" href="${whiteModelURL}">白模鸟瞰 ↗</a></div>`,
     );
     el("home").onclick = () => close(places[0]!);
     el("sheets").onclick = () => album(nearest(st).sheet ? nearest(st) : places[0]!);

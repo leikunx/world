@@ -9,22 +9,30 @@ import { compareFrames, cameraError } from "./view-metrics.mjs";
 
 const root = resolve(import.meta.dir, "../../..");
 const base = join(root, "test/dataset");
+const frozenIndex = join(root, "test/模型索引.json");
 const json = (path) => JSON.parse(readFileSync(path, "utf8"));
 const sha = (file) => createHash("sha256").update(file).digest("hex");
 function verify(dir) {
   const lock = json(join(dir, "版本.json"));
+  // The original catalogue and the field survey share the same place IDs.
+  // Check every byte of the old tree under its original relative name.
+  assert.equal(lock.根摘要, "34aa35cdc27c222d5e36a92cdf5d989295a2be6153bb929b0c8164e953c02f5e");
   const entries = [];
+  const modelFolders = new Set(json(frozenIndex).地点.map((row) => row.目录));
   function walk(path) {
     for (const item of readdirSync(join(dir, path), { withFileTypes: true })) {
       const name = path + item.name;
+      // Newly surveyed places and current-period records have a separate
+      // complete lock, verified in dataset/reality-contract.mjs.
+      if (path === "" && item.isDirectory() && !modelFolders.has(name)) continue;
       if (item.isDirectory()) walk(name + "/");
-      else if (name !== "版本.json") entries.push(name);
+      else if (name !== "版本.json" && !/^现状.*\.json$/.test(item.name)) entries.push(name);
     }
   }
   walk("");
   const files = entries
     .sort()
-    .map((p) => sha(readFileSync(join(dir, p))) + "  " + p + "\n")
+    .map((p) => sha(readFileSync(p === "索引.json" ? frozenIndex : join(dir, p))) + "  " + p + "\n")
     .join("");
   assert.equal(entries.length, lock.文件数);
   assert.equal(sha(files), lock.根摘要, "Dataset was modified");
@@ -32,7 +40,7 @@ function verify(dir) {
 }
 export function readContract() {
   const version = verify(base),
-    catalog = json(join(base, "索引.json"));
+    catalog = json(frozenIndex);
   assert.equal(catalog.版本, version.版本);
   for (const ref of catalog.资料清单)
     assert.equal(sha(readFileSync(join(root, ref.路径))), ref.SHA256, ref.路径);
@@ -80,6 +88,21 @@ export function reviewDirectory(dir) {
 }
 const avg = (vs) => vs.reduce((a, b) => a + b, 0) / vs.length;
 const save = (path, value) => writeFileSync(path, JSON.stringify(value, null, 2) + "\n");
+// All campus layouts share a client digest. Tie the scores to the actual
+// capture and assertions as well, even if two runs used the same output path.
+export function readProjections(path, expectedEdition) {
+  const results = json(join(path, "projections.json"));
+  const manifest = readFileSync(join(path, "capture.json"));
+  const capture = JSON.parse(manifest);
+  assert.equal(capture.input, "game");
+  assert(["photo", "plan"].includes(capture.edition), "Unknown projection edition");
+  assert.equal(results.edition, capture.edition, "Different projection edition");
+  if (expectedEdition) assert.equal(results.edition, expectedEdition, "Wrong projection edition");
+  assert.equal(results.captureHash, sha(manifest), "Scores belong to another capture");
+  const data = readFileSync(join(path, "view-assertions.json"));
+  assert.equal(results.assertionsHash, sha(data), "Scores and assertions disagree");
+  return { results, capture, assertions: JSON.parse(data) };
+}
 async function raw(file, hash, width, height) {
   const bytes = readFileSync(file);
   assert.equal(sha(bytes), hash, file);
@@ -93,8 +116,10 @@ async function raw(file, hash, width, height) {
 async function compare(path) {
   const { places, rules, exercises, version, checks } = readContract();
   const index = new Map(checks.map((r) => [r.地点 + "-" + r.编号, r]));
-  const capture = json(join(path, "capture.json"));
+  const manifest = readFileSync(join(path, "capture.json"));
+  const capture = JSON.parse(manifest);
   assert.equal(capture.input, "game");
+  assert(["plan", "photo"].includes(capture.edition), "Unknown projection edition");
   const folder = join(path, "differences");
   mkdirSync(folder, { recursive: true });
   const results = {},
@@ -171,8 +196,17 @@ async function compare(path) {
       review: list.filter((p) => !p.pass).map((p) => p.name),
     };
   });
-  save(join(path, "projections.json"), { version, results, scenarios, details });
-  save(join(path, "view-assertions.json"), checks);
+  const assertions = JSON.stringify(checks, null, 2) + "\n";
+  writeFileSync(join(path, "view-assertions.json"), assertions);
+  save(join(path, "projections.json"), {
+    version,
+    edition: capture.edition,
+    captureHash: sha(manifest),
+    assertionsHash: sha(assertions),
+    results,
+    scenarios,
+    details,
+  });
   console.log({
     target: rules.最低相似度,
     frames: Object.keys(details).length,

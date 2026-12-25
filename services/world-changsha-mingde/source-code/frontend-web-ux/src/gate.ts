@@ -1,6 +1,6 @@
 import { guardian } from "./east-lions";
 import { type Builder, facade, pi, type Facade } from "./kit";
-import { inscription, paint, decal } from "./materials";
+import { inscription, label } from "./materials";
 const ivory = 0xfaf1df,
   tile = 0x646871,
   claret = 0x803632,
@@ -114,8 +114,10 @@ export function entrance(b: Builder) {
   }
   f("block", 0x312a29, 0, 4.57, 0.24, 8.24, 0.89, 0.19);
   for (const side of [-1, 1]) {
-    const display = decal(
-      paint(1024, 96, (ctx, w, h) => {
+    const display = label(
+      1024,
+      96,
+      (ctx, w, h) => {
         ctx.fillStyle = side === 1 ? "#201e22" : "#251f22";
         ctx.fillRect(0, 0, w, h);
         ctx.font = "bold 72px sans-serif";
@@ -130,7 +132,7 @@ export function entrance(b: Builder) {
         ctx.fillStyle = "#12090745";
         for (let j = 4; j < h; j += 4) ctx.fillRect(0, j, w, 1);
         for (let i = 4; i < w; i += 4) ctx.fillRect(i, 0, 1, h);
-      }),
+      },
       false,
     );
     f(
@@ -158,19 +160,17 @@ export function entrance(b: Builder) {
     0.492,
     2.841,
     0.036,
-    decal(
-      paint(156, 900, (ctx, w) => {
-        ctx.fillStyle = "#342824";
-        ctx.fillRect(0, 0, w, 900);
-        ctx.fillStyle = "#f7d698";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.font = "bold 71px STKaiti, KaiTi, STSong, serif";
-        for (const [i, char] of [..."长沙市"].entries()) ctx.fillText(char, w / 2, 82 + i * 81);
-        ctx.font = "bold 122px STKaiti, KaiTi, STSong, serif";
-        for (const [i, char] of [..."明德中学"].entries()) ctx.fillText(char, w / 2, 392 + i * 136);
-      }),
-    ),
+    label(156, 900, (ctx, w) => {
+      ctx.fillStyle = "#342824";
+      ctx.fillRect(0, 0, w, 900);
+      ctx.fillStyle = "#f7d698";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "bold 71px STKaiti, KaiTi, STSong, serif";
+      for (const [i, char] of [..."长沙市"].entries()) ctx.fillText(char, w / 2, 82 + i * 81);
+      ctx.font = "bold 122px STKaiti, KaiTi, STSong, serif";
+      for (const [i, char] of [..."明德中学"].entries()) ctx.fillText(char, w / 2, 392 + i * 136);
+    }),
   );
   f("block", 0x773426, 3.16, 6.361, 2.54, 0.465, 1.066, 0.117);
   f("block", 0xd8ad64, 3.16, 6.445, 2.604, 0.168, 0.16, 0.018);

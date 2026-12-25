@@ -1,4 +1,5 @@
-import { inside, line, gap, findPlace, type Place } from "./site";
+import { beforeStand, earlyBend, originalPlan } from "./edition";
+import { inside, boundary, line, gap, findPlace, type Place } from "./site";
 import { arbor, bridge, memorialWall, versePath, forecourtStones, lionPlinth } from "./fixtures";
 
 // These are close-up viewpoints. They share the existing stamp route
@@ -46,6 +47,50 @@ export const poem: Place = {
   pin: [165.04, 2.2, 83.85],
   note: "沿宿舍东侧的围墙走，题板朝校园一侧。墙线取自地图，所选古诗文为场景示意。",
 };
+export const bars: Place = {
+  id: "bars",
+  name: "西南单双杠",
+  x: -145,
+  z: 29,
+  heading: 12,
+  pitch: -4,
+  pin: [-144.27, 1.8, 23.1],
+  zone: "west",
+  note: originalPlan
+    ? "初版活动场中没有器材。打开校园对照，查看校友记忆中的单双杠。"
+    : beforeStand
+      ? "沿西直道向南，校友记忆中的单双杠在弯道与围墙之间。2012 年校庆短片拍到紫色杆架与黄色健身器，位置及尺寸为推定。"
+      : "校友记忆，现状待核。沿西看台向南，在弯道和围墙之间。紫色杆架参考 2012 年校庆短片，器材的位置与尺寸为推定。",
+};
+export const shuren: Place = {
+  id: "shuren",
+  name: "明德树人",
+  x: 110,
+  z: -6.95,
+  heading: 180,
+  pitch: 5,
+  pin: [110, 3.99, -1],
+  note: originalPlan
+    ? "初版沙盘的四箴堂入口。打开校园对照，查看按照片还原的门楣和展廊。"
+    : "从右往左读「明德树人」。入口据多处图文推定为四箴堂。登上八级台阶，走近木刻，按 J 或点「读木刻」。",
+};
+export const ringTrees: Place = {
+  id: "tree-beds",
+  name: earlyBend ? "南弯道树列" : originalPlan ? "南弯道树带" : "南弯道树池",
+  x: -145,
+  z: 19,
+  heading: earlyBend ? 109 : -105,
+  pitch: -3,
+  pin: earlyBend ? [-136.28, 3, 21.43] : [-159.65, 3, 25.14],
+  zone: "west",
+  note: earlyBend
+    ? beforeStand
+      ? "2012 年影像中的西直道尚无蓝顶看台。两列树从南弯道向体育馆延伸，西直道树带按轮廓估算。"
+      : "2012 和 2016 年的影像中，一排树沿着南弯道，另一排斜向体育馆。西侧看台按 2016 年状态呈现。"
+    : originalPlan
+      ? "初版沙盘在西南角沿墙种了高树。"
+      : "沿弧形围墙看四座浅色树池。背后是田径场南弯道，树位按航拍轮廓估算。",
+};
 export const playground: Place = {
   id: "playground",
   name: "西南活动场",
@@ -55,7 +100,11 @@ export const playground: Place = {
   pitch: -9,
   pin: [-114, 0.6, 34],
   zone: "west",
-  note: "北侧隔着栏杆是田径场，往东可到体育馆。铺面和地面标线为推定。",
+  note: originalPlan
+    ? "北侧隔着栏杆是田径场，往东可到体育馆。铺面和地面标线为推定。"
+    : earlyBend
+      ? "南弯道早期布局，树列和开敞场地来自 2012 年影像，单双杠按校友回忆布置。"
+      : "南弯道后来出现沿街建筑。外轮廓依据航拍，首层架空便于通行，实际布局待核。",
 };
 export const book: Place = {
   id: "book",
@@ -156,6 +205,9 @@ export const culturalStops = [
   plaza,
   poem,
   playground,
+  bars,
+  shuren,
+  ringTrees,
   ...stoneStops,
   lions,
 ];
@@ -190,5 +242,13 @@ export function culturalPlaceAt(x: number, z: number) {
     versePath.some((a, i) => i > 0 && gap(x, z, a, versePath[i - 1]!) < 9)
   )
     return poem;
+  // Return from the atlas restores coordinates, without the walk-in link.
+  // Keep the named viewpoint on the apron distinct from the bars behind it.
+  if (Math.hypot(x - ringTrees.x, z - ringTrees.z) < 1.05) return ringTrees;
+  if (!originalPlan) {
+    if (x > -150 && x < -132 && z > 20 && z < 32) return bars;
+    if (x < -150 && z > 14 && z < 33 && inside(x, z, boundary)) return ringTrees;
+    if (Math.abs(x - 110) < 4.7 && z > -7.68 && z < 1.12) return shuren;
+  }
   if (x < -91 && z > 23 && z < 60 && inside(x, z, yard)) return playground;
 }

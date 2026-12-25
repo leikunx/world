@@ -1,3 +1,4 @@
+import { beforeStand, edition, editionQuery } from "../edition";
 import "./atlas.css";
 import * as T from "three";
 import { onSite } from "../district/extent";
@@ -226,6 +227,7 @@ export async function openCampus() {
         if (value !== null) u.searchParams.set(key, value);
       }
     const query = u.searchParams;
+    if (edition) query.set("edition", edition);
     if (model === "sandbox")
       query.set("mode", underscore && params.get("mode") !== "sandbox" ? "sandsandbox" : "sandbox");
     if (district) {
@@ -369,16 +371,22 @@ export async function openCampus() {
       chengde: ["lake-ramp", "湖畔坡道"],
       library: ["hall-library", "门厅"],
       sizhen: ["hall-sizhen", "门厅"],
+      playground: ["bars", "单双杠"],
+      "hall-sizhen": ["shuren", "明德树人"],
       arts: ["hall-arts", "入口"],
       gym: ["hall-gym", "北阶"],
-      podium: ["hall-rostrum", "上看台"],
+      podium: ["hall-rostrum", beforeStand ? "走到树带" : "上看台"],
       staff: ["hall-faculty", "门厅"],
       dorm: ["hall-dorm-north", "北楼"],
     };
     const door = topic ? undefined : entrances[id];
     hall.hidden = !door;
     if (door) {
-      hall.href = "/?place=" + door[0];
+      hall.href =
+        "/?place=" +
+        door[0] +
+        (["bars", "shuren"].includes(door[0]) ? "&view=first" : "") +
+        editionQuery;
       hall.textContent = door[1];
     }
     el("middleDorm").hidden = el("southDorm").hidden = !!topic || id !== "dorm";
@@ -391,6 +399,7 @@ export async function openCampus() {
     // selected interior angle explicitly instead of falling back outside.
     if (angle || (l.no && l.no >= 30)) link.searchParams.set("angle", String(angle + 1));
     if (closeUp) link.searchParams.set("view", "first");
+    if (edition) link.searchParams.set("edition", edition);
     enter.href = link.href;
   }
   function size() {
@@ -447,6 +456,7 @@ export async function openCampus() {
     layout();
     map?.(district, current.streets?.streetMap);
     current.trees.forEach((n) => (n.visible = active("trees")));
+    if (current.roadside) current.roadside.visible = !!current.streets && surroundings();
     if (current.walls) current.walls.visible = active("perimeter");
     if (shadows) {
       renderer.shadowMap.needsUpdate = true;
@@ -525,9 +535,11 @@ export async function openCampus() {
       if (current === layer && surroundings()) inform("正在载入周边街区…", undefined, true);
     }, 300);
     regionJob = import("../district/streets")
-      .then(({ streets }) => {
+      .then(async ({ streets }) => {
         if (!surroundings() || layer !== current) return;
-        layer.streets = streets(layer.slab, model === "white", compact);
+        const area = await streets(layer.slab, model === "white", compact);
+        if (layer !== current || !surroundings()) return;
+        layer.streets = area;
         layer.scene.add(layer.streets.root);
         if (!retry) inform();
         refresh();

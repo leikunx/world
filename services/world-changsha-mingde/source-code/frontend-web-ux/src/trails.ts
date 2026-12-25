@@ -1,9 +1,10 @@
+import { beforeStand } from "./edition";
 // Player itineraries in local metres. Follow clearances at doors, corners
 // and stair half-landings in both directions. Loaded only by a tour request.
-import { needed, type Place, type Point } from "./site";
+import { needed, type Place, type Point, type TourLook } from "./site";
 import { storey } from "./school-plan";
 
-type Stop = readonly [point: number, heading: number, pitch: number, caption: string];
+type Stop = readonly [point: number, ...TourLook];
 type Walk = {
   id: string;
   title: string;
@@ -13,6 +14,29 @@ type Walk = {
   stops: readonly Stop[];
   upstairs?: boolean;
 };
+// A visitor can preview another period before leaving this walk.
+// The endpoint and the halfway sightline change together in 2012.
+function trackWalk(wooded: boolean): Walk {
+  return {
+    id: "R08",
+    title: wooded ? "跑道与西侧树带" : "跑道与看台",
+    ends: ["国际部", wooded ? "西直道树带" : "主席台"],
+    bearings: [0, 9, 90, -5],
+    path: [
+      [-36, -124],
+      [-42, -127],
+      [-58.6, -126.59],
+      [-63.29864, -126.77773],
+      [-66, -110],
+      [-106.6, -64.2],
+      [-154.46974, -66.16376],
+    ],
+    stops: [
+      [2, -93, -8, "田径场北阶"],
+      [5, -90, 5, wooded ? "足球场 · 西直道树带" : "足球场 · 西侧主席台"],
+    ],
+  };
+}
 export const trails: readonly Walk[] = [
   {
     id: "R01",
@@ -64,7 +88,7 @@ export const trails: readonly Walk[] = [
     id: "R03",
     title: "借阅与校史",
     ends: ["黄兴图书馆", "院士墙"],
-    bearings: [0, 3, 0, -3],
+    bearings: [0, 32, 0, -3],
     path: [
       [107, -67],
       [107, -80.5],
@@ -78,6 +102,7 @@ export const trails: readonly Walk[] = [
       [87, -101.6],
     ],
     stops: [
+      [0, 0, 32, "黄兴图书馆 · 正门", 74],
       [1, 0, 0, "阅览区 · 楼层索引"],
       [4, 90, 1, "西门支廊"],
       [9, 6, -3, "院士墙 · 向右看题石"],
@@ -135,7 +160,7 @@ export const trails: readonly Walk[] = [
     id: "R06",
     title: "雨天午餐",
     ends: ["成德楼教室", "学生生日角"],
-    bearings: [0, 0, 88, -12],
+    bearings: [152, -4, 88, -12],
     path: [
       [85.62167, -145],
       [85.62167, -147.5],
@@ -169,6 +194,7 @@ export const trails: readonly Walk[] = [
       [48.36, 91.16],
     ],
     stops: [
+      [0, 152, -4, "成德楼北翼 · 教室"],
       [5, 180, 1, "风雨长廊 · 北段"],
       [21, 0, 1, "风雨长廊 · 南段"],
       [26, 180, 10, "学生食堂"],
@@ -191,29 +217,11 @@ export const trails: readonly Walk[] = [
       [38, -53.9],
     ],
     stops: [
-      [2, 0, 16, "达材楼"],
-      [3, 180, 16, "乐诚堂北翼"],
+      [2, 31, 5, "达材楼"],
+      [3, -170, 2, "乐诚堂北翼"],
     ],
   },
-  {
-    id: "R08",
-    title: "跑道与看台",
-    ends: ["国际部", "主席台"],
-    bearings: [0, 9, 90, -5],
-    path: [
-      [-36, -124],
-      [-42, -127],
-      [-58.6, -126.59],
-      [-63.29864, -126.77773],
-      [-66, -110],
-      [-106.6, -64.2],
-      [-154.46974, -66.16376],
-    ],
-    stops: [
-      [2, -93, -8, "田径场北阶"],
-      [5, -90, 5, "足球场 · 西侧主席台"],
-    ],
-  },
+  trackWalk(beforeStand),
   {
     id: "R09",
     title: "球馆训练",
@@ -242,7 +250,7 @@ export const trails: readonly Walk[] = [
     id: "R10",
     title: "艺术馆双厅",
     ends: ["南门", "艺术馆东厅"],
-    bearings: [-140, 8, -178, 1],
+    bearings: [-139, 26, -178, 1],
     path: [
       [-20, 103],
       [-11, 63],
@@ -255,6 +263,7 @@ export const trails: readonly Walk[] = [
       [32.25, 58.5],
     ],
     stops: [
+      [0, -139, 26, "南门 · 明德中学", 56],
       [3, -140, 8, "弼时艺术馆 · 弧形入口"],
       [6, -94, 1, "西厅"],
     ],
@@ -301,7 +310,7 @@ export const trails: readonly Walk[] = [
     id: "R12",
     title: "木刻与南院",
     ends: ["四箴堂", "乐诚堂南院"],
-    bearings: [180, 6, -90, 0],
+    bearings: [180, 25, -90, 0],
     path: [
       [110, -5.7],
       [110, 7.6],
@@ -317,6 +326,7 @@ export const trails: readonly Walk[] = [
       [37, -13.5],
     ],
     stops: [
+      [0, 180, 25, "四箴堂 · 明德树人", 74],
       [1, 180, 0, "四箴堂 · 木刻展廊"],
       [6, 90, 1, "西门支廊"],
     ],
@@ -343,7 +353,7 @@ export const trails: readonly Walk[] = [
     id: "R14",
     title: "宿舍两庭",
     ends: ["宿舍南楼", "宿舍北楼"],
-    bearings: [-90, 1, 90, 0],
+    bearings: [-90, 1, -90, 1],
     path: [
       [83.98824, 119.68],
       [84, 111.3],
@@ -389,7 +399,7 @@ export const trails: readonly Walk[] = [
     id: "R16",
     title: "西南活动区",
     ends: ["南门", "体育馆南侧"],
-    bearings: [-142, 9, 0, 20],
+    bearings: [-139, 26, 104, 2],
     path: [
       [-20, 103],
       [-42, 75],
@@ -403,15 +413,16 @@ export const trails: readonly Walk[] = [
       [-47, 66],
     ],
     stops: [
+      [0, -139, 26, "南门 · 明德中学", 56],
       [1, -35, 0, "南门林荫道"],
-      [5, 6, -6, "西南活动场"],
+      [5, -32, -2, "西南活动场"],
     ],
   },
   {
     id: "R17",
     title: "东门至北排",
     ends: ["东门内", "达材楼北面"],
-    bearings: [-90, 6, 180, 23],
+    bearings: [-90, 6, -108, 2],
     path: [
       [151, -34],
       [148, -70],
@@ -425,14 +436,14 @@ export const trails: readonly Walk[] = [
     stops: [
       [2, -90, 2, "太白桥东岸"],
       [3, -90, 0, "屈子湖"],
-      [6, 180, 21, "成德楼北翼"],
+      [6, -123, 5, "成德楼北翼"],
     ],
   },
   {
     id: "R18",
     title: "湖畔教学走廊",
     ends: ["院士墙", "成德楼"],
-    bearings: [0, -3, 90, 7],
+    bearings: [0, -3, 180, 2],
     path: [
       [87, -101.6],
       [101.8, -101.6],
@@ -453,7 +464,7 @@ export const trails: readonly Walk[] = [
       [0, 0, -3, "院士墙"],
       [1, 0, -6, "题石 · 院士摇篮"],
       [2, 0, 10, "楚辞亭"],
-      [9, 90, 2, "成德楼南翼"],
+      [9, 108, 2, "成德楼南翼"],
     ],
   },
   {
@@ -477,7 +488,7 @@ export const trails: readonly Walk[] = [
       [57.45, 51.1],
     ],
     stops: [
-      [4, 0, 17, "乐诚堂中翼"],
+      [4, 3, 3, "乐诚堂中翼"],
       [10, 180, 11, "弼时艺术馆北面"],
     ],
   },
@@ -534,8 +545,8 @@ export const trails: readonly Walk[] = [
       [42.23, -102.22],
     ],
     stops: [
-      [1, 0, 18, "国际部"],
-      [7, 0, 16, "达材楼"],
+      [1, 52, 4, "国际部"],
+      [7, 31, 5, "达材楼"],
     ],
   },
   {
@@ -556,15 +567,15 @@ export const trails: readonly Walk[] = [
       [-61.57156, -2.00208],
     ],
     stops: [
-      [1, 180, 12, "体育馆北侧步道"],
-      [5, 180, 21, "体育馆正门"],
+      [1, 81, 1, "体育馆北侧步道"],
+      [5, 180, -2, "体育馆正门"],
     ],
   },
   {
     id: "R23",
     title: "宿舍东路",
     ends: ["诗墙", "宿舍北庭"],
-    bearings: [114, -3, 0, 10],
+    bearings: [114, -3, 90, 2],
     path: [
       [159, 84],
       [153.32, 85.28],
@@ -581,7 +592,7 @@ export const trails: readonly Walk[] = [
     id: "R24",
     title: "公寓散步",
     ends: ["公寓南侧路", "教师公寓门厅"],
-    bearings: [0, 12, 0, 0],
+    bearings: [-80, 4, 0, 0],
     path: [
       [52.32, 153.64],
       [46, 154],
@@ -594,10 +605,16 @@ export const trails: readonly Walk[] = [
     ],
     stops: [
       [1, 54, 12, "教师公寓西侧"],
-      [5, 180, 15, "公寓前路"],
+      [5, -150, 3, "公寓前路"],
     ],
   },
 ];
+export function routesFor(period: string) {
+  const wooded = period === "2012";
+  return wooded === beforeStand
+    ? trails
+    : trails.map((w) => (w.id === "R08" ? trackWalk(wooded) : w));
+}
 export function trailTrip(id: string, reverse: boolean) {
   const trip = trails.find((t) => t.id === id);
   if (!trip) return;
@@ -622,11 +639,6 @@ export function trailTrip(id: string, reverse: boolean) {
     dest = point(reverse ? 0 : 1);
   const points = trip.path.slice(1, -1);
   dest.trail = reverse ? points.reverse() : points;
-  dest.looks = new Map(
-    trip.stops.map(([at, heading, pitch, caption]) => [
-      reverse ? last - at : at,
-      [heading, pitch, caption] as const,
-    ]),
-  );
+  dest.looks = new Map(trip.stops.map(([at, ...look]) => [reverse ? last - at : at, look]));
   return { start, dest };
 }

@@ -47,7 +47,7 @@ def validate_resources(stage, digests):
     # The workstation already checked source reconstruction and compression.
     # Reuse the receiver's hashes and read only GLB, Zstandard and RIFF headers.
     models = MODELS.copy()
-    chunks = {name: {} for name in DRAWINGS | CHARACTERS | {"changfeng"}}
+    chunks = {name: {} for name in DRAWINGS | CHARACTERS | {"changfeng", "gallery-cast"}}
     for name in digests:
         if not name.startswith(CLIENT + "assets/"):
             continue
@@ -84,6 +84,17 @@ def validate_resources(stage, digests):
             # must be one frame declaring the size of the original Blender GLB.
             require(len(parts) == 2 and header[:9] == b"\x28\xb5\x2f\xfd\xa0" + (1_959_000).to_bytes(4, "little"),
                     "Incorrect Changfeng Zstandard frame")
+        elif item == "gallery-cast":
+            require(header == b"glTF\x02\x00\x00\x00" + size.to_bytes(4, "little"),
+                    "Incorrect gallery GLB header or length")
+            html = (stage / CLIENT / "index.html").read_text(encoding="utf-8")
+            plan = re.search(r"const photos = (\{[^<]+?\});", html)
+            require(plan, "Missing gallery preload plan")
+            cast = json.loads(plan.group(1)).get("cast")
+            require(isinstance(cast, list) and all(isinstance(ref, str) for ref in cast)
+                    and [ref for ref in cast if ref.endswith(".bin")] ==
+                    ["assets/" + parts[i][0].name for i in range(len(parts))],
+                    "Incorrect gallery part order")
         elif item in CHARACTERS:
             require(header == b"glTF\x02\x00\x00\x00" + size.to_bytes(4, "little"),
                     "Incorrect character GLB length: " + item)

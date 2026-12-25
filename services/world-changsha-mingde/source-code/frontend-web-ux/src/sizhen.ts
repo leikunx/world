@@ -133,3 +133,5 @@ export function installTablets(
     z >= hall.z - hall.depth / 2 + porchPlan.recess + 0.5 &&
     z <= hall.z + hall.depth / 2 - 1;
 }
+
+export { furnishShuren } from "./shuren-interior";

@@ -1,4 +1,5 @@
 import * as T from "three";
+import type { AirPose } from "./flight-transition";
 import type { Journey } from "@libraries/xmu-traveler/journey";
 import { airBase, cameraBlocked, type State } from "./navigation";
 import { canLeap, feet, fits, hangTime, heading, leapAt, type Ride } from "./footing";
@@ -153,6 +154,19 @@ export function traveler(
     }
     refresh();
   }
+  let chute: ReturnType<typeof import("@libraries/xmu-traveler/canopy").parachute> | undefined;
+  async function prepareLanding() {
+    if (suit === "changfeng" || view !== "third" || chute) return;
+    try {
+      await load("parachute", async () => {
+        chute = (await import("@libraries/xmu-traveler/canopy")).parachute();
+        scene.add(chute.root);
+      });
+    } catch {
+      // A missing visual effect must not strand the pilot.
+      toast("伞翼未载入，使用喷气背包降落");
+    }
+  }
   function resetCamera() {
     lastX = st.x;
     lastZ = st.z;
@@ -254,7 +268,15 @@ export function traveler(
     if (bike) bike.root.visible = false;
     if (cart) cart.root.visible = false;
   }
-  function compose(now: number, bird: boolean, photo = false) {
+  function compose(
+    now: number,
+    bird: boolean,
+    pass: "prepare" | "live" | "photo",
+    transfer?: AirPose,
+    tourFov?: (normal: number, aspect: number, reduced: boolean) => number,
+  ) {
+    const photo = pass === "photo";
+    if (chute) chute.root.visible = false;
     hide();
     if (bird) {
       previous = 0;
@@ -272,7 +294,11 @@ export function traveler(
       fly = st.flying;
     // Keep the current rig visible during an explicit costume change.
     const actor = actors.get(suit) ?? visibleActor;
-    const height = (fly ? airBase : feet(st)) + st.altitude + bounce;
+    const height = transfer?.height ?? (fly ? airBase : feet(st)) + st.altitude + bounce;
+    const blend = transfer?.blend ?? Number(fly);
+    const opening = transfer?.canopy ?? 0;
+    if (opening > 0 && !chute && view === "third" && suit !== "changfeng") void prepareLanding();
+    const canopy = chute && actor && actor.id !== "changfeng" ? opening : 0;
     const dx = st.x - lastX,
       dz = st.z - lastZ;
     const length = Math.hypot(dx, dz);
@@ -306,12 +332,24 @@ export function traveler(
       const mech = !drive && actor?.id === "changfeng";
       const halfView =
         camera.aspect * Math.tan(T.MathUtils.degToRad(camera.aspect < 0.84 ? 37 : 27.5));
+      const footReach = mech ? 4.6 : 4.25;
       const reach = Math.max(
-        drive ? 6.65 : cycle ? 4.9 : fly ? 5.8 : mech ? 4.6 : 4.25,
+        drive ? 6.65 : cycle ? 4.9 : footReach + (5.8 - footReach) * blend,
+        canopy * Math.min(11, 2.82 / halfView + 1.6),
         mech ? Math.min(9, 1.94 / halfView + 1.06) : 0,
       );
-      const tilt = T.MathUtils.clamp(st.pitch - (drive ? 0.235 : fly ? 0.035 : 0.158), -1.35, 0.75);
-      pivot.set(st.x, height + (drive ? 1.48 : cycle ? 1.41 : 1.46), st.z);
+      const tilt = T.MathUtils.clamp(
+        st.pitch - (drive ? 0.235 : 0.158 - 0.123 * blend),
+        -1.35,
+        0.75,
+      );
+      pivot.set(
+        st.x,
+        height +
+          (drive ? 1.48 : cycle ? 1.41 : 1.46 + canopy * 0.64) -
+          (reduce.matches ? 0 : (transfer?.compression ?? 0) * 0.085),
+        st.z,
+      );
       direction.set(
         -Math.sin(st.yaw) * Math.cos(tilt),
         -Math.sin(tilt),
@@ -358,12 +396,17 @@ export function traveler(
         st.z + seat * Math.sin(st.yaw),
       );
     }
-    const fov = camera.aspect < 0.84 ? (third ? 74 : 78) : third ? 55 : 57;
+    const normal = camera.aspect < 0.84 ? (third ? 74 : 78) : third ? 55 : 57;
+    const fov =
+      tourFov && !third && !photo ? tourFov(normal, camera.aspect, reduce.matches) : normal;
     if (camera.fov !== fov) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
     camera.rotation.set(pitch, -st.yaw, 0, "YXZ");
+    // The compile pass only needs the real opening frustum. Publishing
+    // the rig here would start its detail download before the first frame.
+    if (pass === "prepare") return false;
     let animation = "";
     if (!photo && (third || ride)) {
       Object.assign(motion, {
@@ -372,6 +415,9 @@ export function traveler(
         altitude: st.altitude,
         heading: angle,
         inAir: fly || !!leap,
+        canopy,
+        glideRight: 0,
+        glideForward: 0,
         boosted: fly && speed > 22,
         dusk: st.dusk,
         speed,
@@ -382,7 +428,14 @@ export function traveler(
       });
       if (third && actor && !drive) {
         actor.root.visible = true;
+        if (actor.id === "changfeng") actor.approach(transfer);
         animation = actor.update(motion, clock);
+        if (canopy > 0 && chute) {
+          chute.root.visible = true;
+          chute.root.position.copy(actor.root.position);
+          chute.root.quaternion.copy(actor.root.quaternion);
+          chute.update(actor.straps, canopy, 0, 0, transfer?.flare ?? 0, clock, reduce.matches);
+        }
         easing ||= actor.settling;
       }
       if (cycle && bike) {
@@ -402,6 +455,15 @@ export function traveler(
       data.skin = data.actor === "changfeng" ? skins[mechSkin]! : "none";
       data.camera = third ? "third" : "first";
       data.animation = animation;
+      data.flightPhase = transfer?.phase ?? (fly ? "cruise" : "ground");
+      data.airframe = chute?.root.visible
+        ? "parachute"
+        : third && actor?.id === "changfeng" && (fly || transfer)
+          ? "thrust"
+          : "none";
+      data.footHeight = height.toFixed(4);
+      data.canopy = (chute?.root.visible ? canopy : 0).toFixed(3);
+      data.compression = (transfer?.compression ?? 0).toFixed(3);
       data.jump = bounce.toFixed(3);
       data.transport = ride ?? (fly ? "fly" : "walk");
       data.boom = third ? radius.toFixed(2) : "0";
@@ -413,6 +475,13 @@ export function traveler(
   return {
     compose,
     prepareActor,
+    prepareLanding,
+    depart() {
+      ride = undefined;
+      leap = 0;
+      sync();
+      void prepareActor();
+    },
     walk,
     board,
     switchView,

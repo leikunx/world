@@ -1,3 +1,4 @@
+import { rearBays } from "./shuren-plan";
 import { porchPlan as p, type facadePlan } from "./gallery-plan";
 import { sideDoors, wallRuns } from "./covered-plan";
 import type { Facade } from "./kit";
@@ -87,8 +88,25 @@ export function plazaRoom(f: Facade, plan: ReturnType<typeof facadePlan>, low: b
     }
     f("block", 0x918878, side * 2.55, y + 0.001, -plan.depth / 2, 0.084, 0.003, plan.depth - 1.6);
   }
-  f("block", 0xf2eade, 0, y, -plan.depth + 0.62, plan.width - 0.83, p.soffit - y, 0.22);
+  if (plan.photoHall) {
+    for (const sign of [-1, 1]) {
+      // Leave the inner lining open behind the glazed east bays.
+      const start = sign < 0 ? plan.pitch * rearBays : 4.52;
+      const width = (plan.width - 0.83) / 2 - start;
+      f(
+        "block",
+        0xf2eade,
+        sign * (start + width / 2),
+        y,
+        -plan.depth + 0.62,
+        width,
+        p.soffit - y,
+        0.22,
+      );
+    }
+  } else f("block", 0xf2eade, 0, y, -plan.depth + 0.62, plan.width - 0.83, p.soffit - y, 0.22);
   for (let i = -4; i <= 4; i++) {
+    if (plan.photoHall && Math.abs(i) < 3) continue;
     f("block", 0xddc8aa, i * 5.7, p.soffit - 0.12, -plan.depth / 2, 0.31, 0.136, plan.depth - 1.02);
     for (const v of [5.72, plan.depth - 4.4]) {
       if (plan.lobby > 0) {

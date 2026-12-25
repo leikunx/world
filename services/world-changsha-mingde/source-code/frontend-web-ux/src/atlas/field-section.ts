@@ -1,3 +1,4 @@
+import { editionQuery } from "../edition";
 import { drop, riseCount } from "../field-plan";
 import { gym, threshold } from "../gym-plan";
 import evidence from "../../../../data/survey/field-measurements.json";
@@ -91,7 +92,9 @@ export function section(canvas: HTMLCanvasElement, report: HTMLElement, notes: H
   report.innerHTML =
     "<strong>跑道比馆前平台低约 " +
     drop.toFixed(1) +
-    ' 米</strong><span>按照片估算，馆前另有两段台阶。<a href="/?place=terrace">去跑道看石阶 ↗</a></span>';
+    ' 米</strong><span>按照片估算，馆前另有两段台阶。<a href="/?place=terrace' +
+    editionQuery +
+    '">去跑道看石阶 ↗</a></span>';
   notes.innerHTML =
     "GEDTM30 地面样本中位数为田径场 " +
     lower.toFixed(1) +

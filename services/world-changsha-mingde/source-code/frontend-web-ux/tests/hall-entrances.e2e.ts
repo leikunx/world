@@ -92,6 +92,44 @@ test("the plaza hall and exhibition load their own furnishings only on approach"
   await cross(page, "s", 1, 41.9, -1);
 });
 
+test("the public view of 四箴堂 looks through the portico on first paint and after a turn", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  const cases: string[] = [];
+  page.on("request", (r) => {
+    const path = new URL(r.url()).pathname;
+    if (/\/gallery-cast-.*\.bin$/.test(path)) cases.push(path);
+  });
+  await page.goto("/?place=005&view=first&prefetch=0");
+  await ready(page);
+  expect(cases.length).toBeGreaterThan(0);
+  expect(new Set(cases).size).toBe(cases.length);
+  const expected = [...cases].sort();
+  expect(await furniture(page)).toEqual(["hall-plaza"]);
+  await expect(page.getByRole("button", { name: "读木刻" })).not.toBeVisible();
+  cases.length = 0;
+  await page.goto("/?land=111,-22,0&view=first&prefetch=0");
+  await ready(page);
+  const world = page.locator("#world");
+  const start = "111.00,-22.00,0.00";
+  await expect(world).toHaveAttribute("data-position", start);
+  expect(await furniture(page)).toEqual([]);
+  expect(cases).toEqual([]);
+  await page.keyboard.down("ArrowRight");
+  try {
+    await page.waitForFunction(
+      () =>
+        Math.cos(Number(document.querySelector<HTMLElement>("#world")!.dataset.heading)) < -0.99,
+    );
+  } finally {
+    await page.keyboard.up("ArrowRight");
+  }
+  await expect.poll(() => cases.slice().sort()).toEqual(expected);
+  await expect(world).toHaveAttribute("data-position", start);
+  await expect.poll(() => furniture(page)).toEqual(["hall-plaza"]);
+});
+
 test("the gym and both levels of the stand can be reached on foot", async ({ page }) => {
   test.setTimeout(56000);
   await page.goto("/?prefetch=0&place=hall-gym");

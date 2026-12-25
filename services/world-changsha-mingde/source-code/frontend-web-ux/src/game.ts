@@ -61,11 +61,12 @@ export async function run() {
     visitSchool(key, Number(params.get("floor")), params.get("wing"), Number(params.get("room"))) ??
     findPlace(key);
   let arrival: { place: Place; area: string } | undefined;
+  const spot = params.get("spot");
   const landmark = culturalStops.find((p) => p.id === key || p.name === key);
   if (landmark && !params.has("angle")) {
-    requested = landmark;
+    requested = spot ? (await import("./photo-spots")).arrivalAt(landmark, spot) : landmark;
     arrival = {
-      place: landmark,
+      place: requested,
       area:
         landmark.zone === "north"
           ? "湖畔"
@@ -75,6 +76,12 @@ export async function run() {
               ? "生活区"
               : "东广场",
     };
+  } else if (spot && requested && (key === "lake" || key === "gate") && !params.has("angle")) {
+    const point = (await import("./photo-spots")).arrivalAt(requested, spot);
+    if (point !== requested) {
+      requested = point;
+      arrival = { place: point, area: key === "gate" ? "书香路" : "屈子湖" };
+    }
   }
   if (key === "basketball" && !params.has("angle"))
     requested = (await import("./field-plan")).courtside;
@@ -156,7 +163,7 @@ export async function run() {
       }
       const url = new URL(location.href);
       url.pathname = "/";
-      for (const key of ["place", "floor", "wing", "room", "view", "time"])
+      for (const key of ["place", "spot", "floor", "wing", "room", "view", "time"])
         url.searchParams.delete(key);
       history.replaceState(null, "", url);
     }

@@ -9,3 +9,9 @@ canopy = extrude2d([(-0.5,-0.5),(0.2,0.21),(0.5,0.32),(0.5,0.50),(0,0.36),(-0.5,
 truss = box(1,1,1) | cut(box(0.36,1.2,0.69,at=(-0.23,0,0))) | cut(box(0.36,1.2,0.69,at=(0.23,0,0)))
 # The two arcs share a straight of 82 m. Vertex positions retain the track tangent.
 oval = extrude2d([(46*cos(i*pi/32),41+46*sin(i*pi/32)) for i in range(33)] + [(46*cos(pi+i*pi/32),-41+46*sin(pi+i*pi/32)) for i in range(33)],-0.5,0.5)
+# Southwest exercise surface between the sloping wall, track rim and yard.
+exercisePad = extrude2d([(-172.2,-11.7),(-160.9,-28.4),(-147.2,-35.6),(-125.7,-44.3),(-125.7,-22.4),(-139.0,-18.96)],-0.05,0)
+# K23, T: lighter crescent beyond the tight bend. Dimensions inferred.
+exerciseStrip = extrude2d([(-169.2,-13.0),(-160.6,-28.2),(-147.1,-35.1),(-140.2,-37.8),(-133.4,-32.7),(-133.8,-26.1),(-137.3,-22.2),(-143.2,-19.3),(-151.3,-17.4),(-162.9,-15.3)],-0.05,0)
+# W: open grass to the gym. T: the same edge under the new wing.
+southYard = extrude2d([(-137.2,-20.36),(-137.2,-39.2),(-97.4,-55.16),(-88.0,-55.16),(-88.0,-20.36),(-110.3,-26.48)],-0.05,0)

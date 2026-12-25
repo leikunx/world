@@ -12,10 +12,13 @@ export async function sandbox(
   const site = campus(scene, renderer, camera, compact, refresh, true);
   await site.base();
   site.overview(true);
+  // Start linking before the street and student layers finish loading.
+  renderer.compile(scene, camera);
   return {
     scene,
     slab: site.slab(),
     trees: [site.trees],
+    roadside: site.roadside,
     walls: site.perimeter,
     refine: site.load,
     ready: site.present,

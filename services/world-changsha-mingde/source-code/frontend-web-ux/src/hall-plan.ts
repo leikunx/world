@@ -1,3 +1,4 @@
+import { beforeStand, originalPlan } from "./edition";
 import { rostrum as r, deck, landing, standSteps } from "./field-plan";
 import { sideDoors } from "./covered-plan";
 import { wings, type Wing } from "./site";
@@ -23,7 +24,7 @@ function local([a, b, yaw]: Frame, x: number, z: number) {
 }
 
 export function rostrumSurface(x: number, z: number) {
-  if (x > -147 || x < -173) return;
+  if (beforeStand || x > -147 || x < -173) return;
   const { u, v } = local(track, x, z);
   const t = Math.abs(v);
   if (u > r.front || u < r.rear || t > r.edge) return;
@@ -32,6 +33,7 @@ export function rostrumSurface(x: number, z: number) {
   return r.start + Math.min(r.count, 1 + Math.floor((t - r.foot) / r.run)) * r.rise;
 }
 export function rostrumSolids(solid: HallSolid) {
+  if (beforeStand) return;
   const put = (u: number, v: number, w: number, d: number, hi: number, lo = 0) => {
     const [x, z] = offset(track, u, v);
     solid(x, z, w, d, hi, lo, track[2]);
@@ -186,7 +188,7 @@ export function hallSolids(solid: HallSolid) {
 // Limit the margin to the entrance side so that walking across the main
 // square or visiting the dining rooms does not fetch these interiors.
 const publicBlocks = wings.filter((w) => w[6] === "dorm" || w[6] === "wing");
-export function nearbyHall(x: number, z: number): Wing | "art" | undefined {
+export function nearbyHall(x: number, z: number, yaw?: number): Wing | "art" | undefined {
   if (x < -2 || x > 161 || z < -95 || z > 151) return;
   if (z > 31 && z < 77 && x < 53) return "art";
   if (z > 21 && z < 38) return;
@@ -202,7 +204,19 @@ export function nearbyHall(x: number, z: number): Wing | "art" | undefined {
       // The aisle is already visible from the short side gallery. Keep
       // the longer north–south colonnade outside its loading zone.
       if (Math.abs(x - side.x) < 8.5 && Math.abs(z - side.z) < 2.25) return w;
-      if (Math.abs(x - u) < 9 && dz < 8 && (name === "图书馆" ? z > v : z < v)) return w;
+      if (Math.abs(x - u) >= 9) continue;
+      if (name === "图书馆") {
+        if (z > v && dz < 8) return w;
+      } else if (z < v) {
+        // The wide photo is 10.8 m out. Farther back, the opening still
+        // frames the exhibit at the 005 stop, but not when crossing the
+        // square facing the clock tower. The original model has a door.
+        if (dz < 11.5) return w;
+        if (!originalPlan && yaw !== undefined && dz <= 25) {
+          const toward = Math.sin(yaw) * (u - x) - Math.cos(yaw) * dz;
+          if (toward > Math.cos(Math.PI / 6) * Math.hypot(u - x, dz)) return w;
+        }
+      }
     } else if (dx <= 0 && dz <= 6 && z < v) return w;
   }
 }

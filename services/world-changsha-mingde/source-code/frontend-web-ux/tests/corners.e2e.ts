@@ -178,3 +178,44 @@ test.describe("phone corners", () => {
     await expect(door).toHaveAttribute("data-phase", "open", { timeout: 9000 });
   });
 });
+
+for (const touch of [true, false]) {
+  test.describe("south gate on " + (touch ? "touch screens" : "short laptops"), () => {
+    test.use({ hasTouch: touch, isMobile: touch });
+    test("the open gate control clears the motto and all travel buttons", async ({ page }) => {
+      await page.goto("/?route=R10&view=first&prefetch=0");
+      const world = page.locator("#world");
+      await expect(world).toHaveAttribute("data-mode", "guided", { timeout: 20000 });
+      await page.keyboard.press("g");
+      await expect(world).toHaveAttribute("data-mode", "walk");
+      const gate = page.locator("#south-door");
+      await expect(gate).toBeVisible();
+      const screens: [number, number][] = touch
+        ? [
+            [320, 568],
+            [360, 600],
+            [480, 320],
+            [667, 375],
+            [844, 390],
+            [1024, 620],
+          ]
+        : [
+            [1024, 768],
+            [1366, 768],
+            [960, 540],
+          ];
+      for (const [width, height] of screens) {
+        await page.setViewportSize({ width, height });
+        await expect(world).toHaveCSS("width", width + "px");
+        await unobstructed(page);
+        const box = (await gate.boundingBox())!;
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        // In the first-person approach the signboard extends down to ~60% of a wide screen.
+        if (width > height) expect(box.y).toBeGreaterThan(height * 0.64);
+      }
+      if (touch) await gate.tap();
+      else await gate.click();
+      await expect(gate).toHaveAttribute("data-phase", "closed", { timeout: 8500 });
+    });
+  });
+}

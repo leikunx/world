@@ -2,6 +2,7 @@ import { test, expect } from "bun:test";
 import { routes, simulate } from "./routes.mjs";
 import { judge } from "./replay.mjs";
 import { trails, trailTrip } from "../../src/trails";
+import { edition, editionQuery } from "../../src/edition";
 
 test("each advertised walk has exactly the registered sequence and reversible stops", () => {
   expect(trails.map((t) => t.id)).toEqual(routes.map((r) => r.编号));
@@ -73,4 +74,38 @@ test("replay rejects a jump from start to finish, non-walking modes and invalid 
   expect(() => run([b, a])).toThrow("time");
   expect(() => run([a.with(7, "fly")])).toThrow("travel");
   expect(() => run([a.with(1, NaN)])).toThrow("telemetry");
+});
+
+test("the destination must survive a real reload on the same floor without a launch override", () => {
+  const r = routes[1];
+  const [x, z] = r.终点;
+  const [height, rise] = r.标高与楼层偏移米.at(-1);
+  const end = [18000, x, z, 0, 2, rise, height - rise, "walk", "classroom", "west"];
+  const check = (resume) =>
+    judge(r, false, { samples: [end], ms: 18000, visible: true, errors: [], resume }).restored;
+  const here = {
+    type: "reload",
+    url: "/?view=first&prefetch=0" + editionQuery,
+    mode: "walk",
+    position: [x, z, 0],
+    level: 2,
+    rise,
+    surface: height - rise,
+  };
+  expect(check(here)).toBe(true);
+  expect(check(undefined)).toBe(false);
+  for (const invalid of [
+    { type: "navigate" },
+    { url: "/?place=031" },
+    { url: "/?route=R02" },
+    { url: "/?land=1,2,0" },
+    { url: "/?edition=" + (edition === "memory" ? "2012" : "memory") },
+    { mode: "guided" },
+    { position: [x + 2, z, 0] },
+    { position: [x, z, 1] },
+    { level: 1 },
+    { rise: 0 },
+    { surface: height - rise + 0.7 },
+  ])
+    expect(check({ ...here, ...invalid })).toBe(false);
 });

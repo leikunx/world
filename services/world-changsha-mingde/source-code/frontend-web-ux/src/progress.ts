@@ -1,3 +1,4 @@
+import { landscapeRevision } from "./edition";
 import { readSave, saveKey, type State } from "./navigation";
 
 export function combinedVisits(current: State, other: State) {
@@ -19,7 +20,13 @@ export function combine(
     visited: combinedVisits(current, latest),
   };
 }
-export function progress(current: State, requested: boolean, time: boolean, refresh: () => void) {
+export function progress(
+  current: State,
+  requested: boolean,
+  time: boolean,
+  refresh: () => void,
+  destination?: () => State | undefined,
+) {
   let pose = requested,
     light = time,
     visits = false,
@@ -36,12 +43,21 @@ export function progress(current: State, requested: boolean, time: boolean, refr
     timer = undefined;
     try {
       const latest = readSave(localStorage.getItem(saveKey));
-      const result = combine(current, latest, pose, light);
+      // An intermediate foot height can be below the campus flight datum.
+      // A reload during an approach resumes at the checked endpoint.
+      const target = destination?.();
+      const saved = target
+        ? { ...current, flying: target.flying, altitude: target.altitude }
+        : current;
+      const result = combine(saved, latest, pose, light);
       if (result.visited.length > current.visited.length) {
         current.visited = result.visited;
         refresh();
       }
-      localStorage.setItem(saveKey, JSON.stringify({ v: 1, layout: 6, ...result }));
+      localStorage.setItem(
+        saveKey,
+        JSON.stringify({ v: 1, layout: 6, landscape: landscapeRevision, ...result }),
+      );
     } catch {
       // Private browsing and storage quotas should not interrupt a walk.
     }

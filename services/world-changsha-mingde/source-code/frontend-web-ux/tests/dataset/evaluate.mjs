@@ -1,17 +1,29 @@
 // Final evidence join. Every registered check starts unverified. A client
 // run has to supply raw telemetry for each direction, not just a pass flag.
 // Human readings must cite a saved capture and observations on this build.
+import { edition } from "../../src/edition";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync } from "node:fs";
 import { join, resolve, relative, isAbsolute } from "node:path";
 import { gunzipSync } from "node:zlib";
-import { readContract, reviewDirectory } from "../../../sculta/tests/compare-dataset.mjs";
+import {
+  readContract,
+  readProjections,
+  reviewDirectory,
+} from "../../../sculta/tests/compare-dataset.mjs";
 import { clientDigest, digest } from "./client-digest.mjs";
 import { routes } from "./routes.mjs";
 import { judge } from "./replay.mjs";
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
 const output = (path, data) => writeFileSync(path, JSON.stringify(data, null, 2) + "\n");
 const composite = (r) => r.地点 + "-" + r.编号;
+const layout = edition || "photo";
+export function readForm(file, client) {
+  const form = read(file);
+  assert.equal(form.edition, layout, "Wrong observation edition");
+  assert.equal(form.build, client, "Observation form was made for a different build");
+  return form.rows;
+}
 const uniqueMap = (rows, id) => {
   const map = new Map(rows.map((r) => [id(r), r]));
   assert.equal(map.size, rows.length, "Duplicate result");
@@ -56,6 +68,7 @@ export function humanRecords(observations, c, folder) {
 }
 export function gatherWalking(liveDir, client) {
   const logged = read(join(liveDir, "replay.json"));
+  assert.equal(logged.edition, layout, "Wrong campus edition");
   assert.equal(logged.build, client, "Route test was run on a different build");
   const report = uniqueMap(logged.results, (x) => x.id);
   const runs = new Map();
@@ -71,6 +84,7 @@ export function gatherWalking(liveDir, client) {
       if (record) {
         assert.equal(record.pass, pass, id);
         assert.equal(record.space, space, id);
+        if (record.restored !== undefined) assert.equal(record.restored, result.restored, id);
         assert.equal(record.frames, frames, id);
         assert.deepEqual(stations, record.stations, id);
       } else assert(!pass, id);
@@ -155,6 +169,7 @@ export function summarize(c, images, checks, runs, form) {
       completed &&
       !!route?.space &&
       !!route?.pass &&
+      !!route?.restored &&
       manual.status === "通过" &&
       value.pass &&
       Number.isFinite(value.value) &&
@@ -178,6 +193,7 @@ export function summarize(c, images, checks, runs, form) {
     passedPlaces: Object.values(images.results).filter((x) => x.pass).length,
     routes: runs.size,
     passedRoutes: [...runs.values()].filter((r) => r.pass && r.space).length,
+    restoredRoutes: [...runs.values()].filter((r) => r.restored).length,
     segments: [...runs.values()].flatMap((r) => r.legs).filter((s) => s.confirmed).length,
     expectedSegments: 2 * routes.reduce((n, r) => n + r.路段.length, 0),
     checks: checks.length,
@@ -203,28 +219,27 @@ if (import.meta.main) {
   if (!imagePath && !routePath) {
     assert(!existsSync(form), "Do not overwrite observations");
     mkdirSync(dir, { recursive: true });
-    writeFileSync(form, JSON.stringify({ build, rows: register(contract) }, null, 2) + "\n", {
-      flag: "wx",
-    });
+    writeFileSync(
+      form,
+      JSON.stringify({ build, edition: layout, rows: register(contract) }, null, 2) + "\n",
+      {
+        flag: "wx",
+      },
+    );
     console.log("Review form", form, build);
   } else {
     const images = reviewDirectory(imagePath),
       live = reviewDirectory(routePath);
-    const { rows, build: recorded } = read(form);
-    assert.equal(recorded, build, "Observation form was made for a different build");
+    const rows = readForm(form, build);
+    const { results, assertions } = readProjections(images, layout);
     const human = humanRecords(rows, contract, dir);
     const { runs, errors } = gatherWalking(live, build);
-    const checks = fillChecks(contract, read(join(images, "view-assertions.json")), runs, human);
-    const { overview, scenarios } = summarize(
-      contract,
-      read(join(images, "projections.json")),
-      checks,
-      runs,
-      human,
-    );
+    const checks = fillChecks(contract, assertions, runs, human);
+    const { overview, scenarios } = summarize(contract, results, checks, runs, human);
     output(join(dir, "results.json"), checks);
     output(join(dir, "summary.json"), {
       version: contract.version,
+      edition: layout,
       build,
       overview,
       scenarios,
@@ -240,6 +255,7 @@ if (import.meta.main) {
       overview.matched !== overview.expected ||
       overview.passedPlaces !== overview.places ||
       overview.passedRoutes !== 2 * routes.length ||
+      overview.restoredRoutes !== 2 * routes.length ||
       overview.segments !== overview.expectedSegments
     )
       process.exitCode = 1;

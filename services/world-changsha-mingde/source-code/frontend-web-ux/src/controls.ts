@@ -323,7 +323,7 @@ export function control(canvas: HTMLCanvasElement, st: State, h: Handlers) {
         };
   }
   const diff = (a: string, b: string) => Number(down.has(a)) - Number(down.has(b));
-  function frame(dt: number) {
+  function frame(dt: number, transfer?: (climb: number) => void) {
     const modifiers = Number(down.has("ShiftLeft")) + Number(down.has("ShiftRight"));
     if (down.size === modifiers && !push && !side) return false;
     const bird = h.bird();
@@ -340,6 +340,11 @@ export function control(canvas: HTMLCanvasElement, st: State, h: Handlers) {
       const { x, z, altitude, yaw: previousYaw, pitch: previousPitch } = st;
 
       st.pitch = clamp(st.pitch + pitch * dt * 1.19, -1.43, 1.42);
+      if (transfer) {
+        if (yaw) st.yaw = turn(st.yaw + yaw * dt * 1.8);
+        transfer(diff("KeyE", "KeyQ"));
+        return true;
+      }
       stride(
         st,
         h.ride(),

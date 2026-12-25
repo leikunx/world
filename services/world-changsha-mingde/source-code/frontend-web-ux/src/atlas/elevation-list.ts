@@ -1,3 +1,4 @@
+import { beforeStand, laterBend } from "../edition";
 // The primary elevation is the main entry (for the stand, the field
 // side). Angles in the local survey frame, measured from positive Z.
 import { artsEntry, memorialWall, southGate, track } from "../fixtures";
@@ -15,7 +16,8 @@ export const fronts = new Map<string, number>([
   ["chengde", east],
   ["dacai", 0],
   ["international", 0],
-  ["podium", east + track[2]],
+  ...(beforeStand ? [] : [["podium", east + track[2]] as const]),
+  ...(laterBend ? [["track-annex", (-17 * Math.PI) / 180] as const] : []),
   ["gym", north],
   ["arts", artsEntry[2]],
   ["south", southGate[2]],

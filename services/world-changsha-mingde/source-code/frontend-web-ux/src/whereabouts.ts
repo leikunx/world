@@ -1,3 +1,4 @@
+import { beforeStand } from "./edition";
 // A stamp is a destination, not a catchment area. At the far edges of
 // campus the nearest of the original ten pins can be another building
 // or even the lake. Use the public walkways and surveyed frontage first.
@@ -36,7 +37,7 @@ function road(way: number, spot: Place, width: number) {
 const northSteps = mark("north-steps", "田径场北阶", -58.6, -126.59, -90);
 const southSteps = mark("south-steps", "田径场南双梯", -61.57, -2, -90);
 const forecourt = mark("forecourt", "馆前平台", -57.4, -1.8, 180);
-const stand = mark("podium", "主席台", -157, -66, -90);
+const stand = mark("podium", beforeStand ? "西直道树带" : "主席台", -157, -66, -90);
 const trackStation = places.find((p) => p.id === "track")!;
 const southLane = mark("south-path", "南门林荫步道", -45, 74, -65);
 const sciencePath = mark("north-path", "教学区北路", 30, -119, 90);
@@ -174,7 +175,7 @@ const districts = new Map<string, string>();
 for (const [area, stops] of [
   [
     "东广场",
-    "gate plaza book gate-lions motto-stone history-stone virtue-stone sizhen hall-sizhen sizhen-link east-road south-road",
+    "gate plaza book gate-lions motto-stone history-stone virtue-stone sizhen hall-sizhen shuren sizhen-link east-road south-road",
   ],
   [
     "湖畔",
@@ -186,7 +187,7 @@ for (const [area, stops] of [
   ],
   [
     "运动区",
-    "track podium north-steps south-steps gym hall-gym basketball football gym-court terrace forecourt arena-north inside-stand playground",
+    "track podium north-steps south-steps gym hall-gym basketball football gym-court terrace forecourt arena-north inside-stand playground bars tree-beds",
   ],
   ["南区", "south south-path dining dining-crossing walk-south arts-path"],
   [

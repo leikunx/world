@@ -6,7 +6,7 @@ import { scultaSolids } from "../src/sculta-solids";
 const read = (name: string) =>
   Bun.file(new URL("../src/assets/" + name + ".glb", import.meta.url)).arrayBuffer();
 
-for (const name of ["mingde", "architecture", "sports", "lakeside"]) {
+for (const name of ["mingde", "architecture", "sports", "lakeside", "gallery-cast"]) {
   test(
     name + " static kit matches the glTF loader for every named solid and triangle",
     async () => {
@@ -21,11 +21,12 @@ for (const name of ["mingde", "architecture", "sports", "lakeside"]) {
         expect(Object.keys(shape.attributes).sort()).toEqual(
           Object.keys(reference.attributes).sort(),
         );
-        for (const a of ["position", "normal"]) {
+        for (const a of Object.keys(reference.attributes)) {
           const expected = reference.getAttribute(a);
           const actual = shape.getAttribute(a);
           expect(actual.array.buffer).toBe(bytes);
           expect(actual.itemSize).toEqual(expected.itemSize);
+          expect(actual.normalized).toEqual(expected.normalized);
           expect(actual.array).toEqual(expected.array);
         }
         expect(shape.index!.array).toEqual(reference.index.array);

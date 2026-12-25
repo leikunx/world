@@ -8,6 +8,7 @@ export interface Layer {
   entry?: ReturnType<typeof import("./entry").entry>;
   streets?: import("../district/streets").Streets;
   trees: T.Object3D[];
+  roadside?: T.Object3D;
   walls?: T.Object3D;
   refine?: (zone: Zone) => Promise<void>;
   warm?: (zone: Zone) => void;

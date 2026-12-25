@@ -250,7 +250,8 @@ capture()
   .then(async (summary) => {
     const done = await fetch("/review/complete", { method: "POST", body: JSON.stringify(summary) });
     if (!done.ok) throw Error(await done.text());
-    document.body.dataset.done = "true";
+    if ((await done.text()) === "rejected") document.body.dataset.failed = "true";
+    else document.body.dataset.done = "true";
   })
   .catch(async (e) => {
     document.body.dataset.failed = "true";

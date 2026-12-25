@@ -1,6 +1,7 @@
 // Walkable entrances and secondary places. Numbered places also have an
 // atlas pin, but do not create additional building footprints or stamps.
 import type { Category, District, Landmark } from "./catalog";
+import { laterBend } from "../edition";
 import { forecourtStones, lionPlinth } from "../fixtures";
 import {
   academicians,
@@ -178,7 +179,7 @@ export const localStops: Landmark[] = [
     "园景",
     playground,
     63,
-    "活动区 西南活动区 运动场南侧",
+    "活动区 西南活动区 运动场南侧 单双杠 单杠 双杠 树池",
     [-115, 33],
     [-93, 39],
     [42, 17, 0.14],
@@ -1231,3 +1232,27 @@ export const localStops: Landmark[] = [
     [0.1, -139.31],
   ),
 ];
+
+// The map's 470178184 records the yard (047), not this newer building.
+if (laterBend)
+  localStops.push(
+    stop(
+      80,
+      "运动区",
+      "场馆",
+      [
+        "track-annex",
+        "田径场南弯道附楼",
+        -110,
+        18,
+        -165,
+        16,
+        [-114.65, 7.33, 35.58],
+        "沿跑道看南弯道外的附楼，西端高、东面宽。五视图以临街侧为正面。楼名和用途待核。",
+      ],
+      63,
+      "场边建筑 豹子岭路",
+      [-137, 23],
+      [-87, 38],
+    ),
+  );

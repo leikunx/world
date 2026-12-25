@@ -1,3 +1,4 @@
+import { xinlian } from "./xinlian";
 import { boxJunction, gateZ, zebraZ } from "../box-junction";
 import { aroundField } from "../field-plan";
 import * as T from "three";
@@ -6,21 +7,31 @@ import { paint } from "../materials";
 import { exterior } from "./facade";
 import { addMarket } from "./market";
 import { addNeighbourhoodSigns } from "./signs";
+import { originalPlan } from "../edition";
+import { alongAvenue, streetCrown } from "./street-canopy";
 import { lots, blocks, plants, spans, left, top, right, bottom, streetMap } from "./plan";
 
 // Planar cutouts use the measured rings. Repeated solid pieces (kerbs,
 // parapets, setbacks, planting, bridge decks) reuse the active Sculta kit.
-export function streets(
+export async function streets(
   slab: T.BufferGeometry,
   white: boolean,
   low: boolean,
   walk = false,
   sprout?: T.BufferGeometry,
   plaza?: T.Material,
+  foliage?: { sprig: T.BufferGeometry; leaves: T.Material; bark: T.Material; shadow: T.Material },
+  interleave?: () => Promise<number>,
 ) {
+  // A turn at the east gate can be the first view of the street. Give
+  // the current scene a frame between heavy batches and attach the
+  // complete district and its collision map together. Initial routes
+  // that already depend on the district build without these pauses.
+  if (interleave) await interleave();
   const root = new T.Group(),
     vegetation = new T.Group();
   root.name = "明德周边 · 城市街区";
+  vegetation.name = "街区植被";
   root.add(vegetation);
   const random = seeded(584);
   const tone = (warm: number, chalk: number) => (white ? chalk : warm);
@@ -55,6 +66,7 @@ export function streets(
     group = root,
     shade = false,
     material: T.Material = finish,
+    tilt = 0,
   ) {
     const key = geo.uuid + group.id + Number(shade) + ":" + material.id;
     let batch = parts.get(key);
@@ -63,7 +75,7 @@ export function streets(
       parts.set(key, batch);
     }
     transform.position.set(x, y + h * 0.5, z);
-    transform.rotation.set(0, a, 0);
+    transform.rotation.set(tilt, a, 0, "YXZ");
     transform.scale.set(w, h, d);
     transform.updateMatrix();
     batch.colors.push(new T.Color(tint));
@@ -144,6 +156,7 @@ export function streets(
   });
   const roofs = [0xbca896, 0xa1abae, 0xb39d8b, 0xb3b4a9, 0x939eaa];
   const palettes = [0xf4e7d7, 0xf0eee8, 0xd4d9df, 0xf3dfcf, 0xe8ddc6];
+  if (interleave) await interleave();
   for (const b of blocks) {
     const { ring, h, x, z, w, d, angle } = b;
     const tint = tone(palettes[Math.floor(random() * palettes.length)]!, 0xedece6);
@@ -225,6 +238,7 @@ export function streets(
       }
     }
   }
+  if (interleave) await interleave();
   for (const { a, b, x, z, length, angle, road, supports } of spans) {
     if (length < 0.1) continue;
     const { width: w, kind, raised } = road;
@@ -304,6 +318,7 @@ export function streets(
       }
     }
   }
+  xinlian(box, white, walk || !low);
   // Both entrance paths and the painted crossing join the measured streets.
   // In walkthrough mode the east gate apron in grounds.ts reaches x=159.5.
   // Meet it at the same level without overlapping it in high flight.
@@ -312,8 +327,121 @@ export function streets(
   box(-28, -0.06, 112, 8, 0.155, 10, -0.704, tone(0xe0d4bd, 0xf8f6ed));
   for (let j = -11; j <= 11; j++)
     box(186.7 + j * 1.19, 0.087, zebraZ, 0.62, 0.017, 5.7, 0, 0xf7f6ed);
-  for (const { x, z, h } of plants) {
-    box(x, -0.06, z, 0.35, h * 0.65, 0.35, 0, tone(0x715f4c, 0xb3aea4), unit, vegetation);
+  const bark = tone(0x715f4c, 0xb3aea4);
+  const branch =
+    foliage && !originalPlan ? new T.CylinderGeometry(0.23, 0.51, 1, 6, 1, true) : undefined;
+  const contact = branch ? new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2) : undefined;
+  if (interleave) await interleave();
+  for (const { x, z, h, group } of plants) {
+    const detailed = !originalPlan && (!!group || alongAvenue(x, z));
+    if (detailed && branch && foliage && contact) {
+      box(x, -0.1, z, 0.38, h * 0.58 + 0.1, 0.38, 0, bark, branch, vegetation, true, foliage.bark);
+      box(x, -0.105, z, 0.58, 0.62, 0.58, 0, 0x524433, branch, vegetation, true, foliage.bark);
+      // A small contact shadow anchors the roots beyond the sun shadow map.
+      const shadeWidth = Math.min(h * 0.55, 5.5);
+      box(
+        x,
+        x < -160 ? 0.103 : 0.039,
+        z,
+        shadeWidth,
+        0.003,
+        shadeWidth,
+        0,
+        0xffffff,
+        contact,
+        vegetation,
+        false,
+        foliage.shadow,
+      );
+    } else {
+      box(x, -0.06, z, 0.35, h * 0.65, 0.35, 0, bark, unit, vegetation);
+    }
+    if (detailed) {
+      const tint =
+        group === "F1"
+          ? [0x132920, 0x1b3024, 0x1c3025, 0x1b322a]
+          : group === "F10"
+            ? [0x193527, 0x233528, 0x1c372d, 0x2d4031]
+            : [0x263f31, 0x364e37, 0x294632, 0x3c583e];
+      // Do not shift the random stream of neighbouring rows.
+      if (!group) {
+        random();
+        random();
+      }
+      const crown = streetCrown(x, z, h, group, blocks);
+      for (const [i, { angle, cx: u, cz: v, y, dy, w, fork, size, sprays }] of crown.entries()) {
+        const color = tone(tint[i % 4]!, 0x9bae9c);
+        if (!foliage || !branch) {
+          // White model and district atlas have no leaf material.
+          box(u, y, v, w, dy, w * 0.96, angle, color, leaf, vegetation);
+          continue;
+        }
+        const dx = u - x,
+          dz = v - z,
+          rise = y + dy * 0.41 - fork;
+        const length = Math.hypot(dx, dz, rise);
+        const diameter = Math.min(0.136, h * 0.014);
+        // Each limb starts inside the live trunk and ends at a leaf cluster.
+        // box() accepts the unrotated foot of the instance.
+        box(
+          (x + u) * 0.5,
+          fork + (rise - length) * 0.5,
+          (z + v) * 0.5,
+          diameter,
+          length,
+          diameter,
+          Math.atan2(dx, dz),
+          bark,
+          branch,
+          vegetation,
+          true,
+          foliage.bark,
+          Math.atan2(Math.hypot(dx, dz), rise),
+        );
+        const innerTint = new T.Color(color).multiplyScalar(1.28).getHex();
+        for (let j = 0; j < 2; j++) {
+          const breadth = size * (0.576 + j * 0.027);
+          box(
+            u,
+            y + dy * 0.43 - breadth * 0.5,
+            v,
+            breadth,
+            breadth * 0.96,
+            0.38,
+            angle + j * 2.02,
+            innerTint,
+            foliage.sprig,
+            vegetation,
+            true,
+            foliage.leaves,
+            j === 0 ? 0.92 : 0.45,
+          );
+        }
+        const hue = new T.Color(color)
+          .multiplyScalar((1.49 + i * 0.117) * (x < -84 ? 1.65 : 1))
+          .getHex();
+        for (let j = 0; j < (low ? 2 : 4); j++) {
+          const a = angle + j * 1.91;
+          const spread = sprays[j]!;
+          box(
+            u + Math.cos(a) * w * 0.215,
+            y + (dy - spread) * 0.52,
+            v + Math.sin(a) * w * 0.215,
+            spread,
+            spread,
+            1,
+            a,
+            hue,
+            foliage.sprig,
+            vegetation,
+            true,
+            foliage.leaves,
+            j === 0 || j === 2 ? -1.09 : -0.46,
+          );
+        }
+      }
+      continue;
+    }
     box(
       x,
       h * 0.33,
@@ -327,6 +455,7 @@ export function streets(
       vegetation,
     );
   }
+  if (interleave) await interleave();
   for (const [mat, faces] of surfaces) {
     const geometry = new T.BufferGeometry();
     geometry.setAttribute("position", new T.Float32BufferAttribute(faces.pos, 3));
@@ -349,6 +478,7 @@ export function streets(
     parent.add(mesh);
   }
   if (walk) {
+    if (interleave) await interleave();
     addNeighbourhoodSigns(root, unit, low);
     // Sign positions are interpretive, road names come from the map.
     const seen = new Map<string, Point[]>();
@@ -383,4 +513,4 @@ export function streets(
   }
   return { root, vegetation, streetMap };
 }
-export type Streets = ReturnType<typeof streets>;
+export type Streets = Awaited<ReturnType<typeof streets>>;

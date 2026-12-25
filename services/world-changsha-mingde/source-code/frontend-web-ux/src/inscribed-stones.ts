@@ -1,8 +1,7 @@
-import { MeshLambertMaterial } from "three";
 import { forecourtStones, offset, type ForecourtStone } from "./fixtures";
 import { shrub } from "./grove";
 import type { Builder } from "./kit";
-import { paint } from "./materials";
+import { grain, label } from "./materials";
 import { seeded } from "./site";
 
 // The brushwork is a transcription. Do not generate seals or signatures.
@@ -13,7 +12,7 @@ function surface(stone: ForecourtStone, compact: boolean) {
   const w = compact ? 384 : 768,
     h = Math.round((w * stone.height) / stone.width);
   const random = seeded(Math.round(stone.width * 1467));
-  const map = paint(w, h, (ctx) => {
+  const mat = label(w, h, (ctx) => {
     ctx.fillStyle = "#f6f2ed";
     ctx.fillRect(0, 0, w, h);
     // Broad warm and cool mineral inclusions, then short weathering marks.
@@ -37,13 +36,7 @@ function surface(stone: ForecourtStone, compact: boolean) {
       ctx.lineTo(x + random() * 3, y - random() * (pale ? 6 : 3));
       ctx.stroke();
     }
-    const image = ctx.getImageData(0, 0, w, h),
-      values = image.data;
-    for (let i = 0; i < values.length; i += 4) {
-      const grain = (random() - 0.5) * (pale ? 49 : 34);
-      for (let j = i; j < i + 3; j++) values[j] = values[j]! + grain;
-    }
-    ctx.putImageData(image, 0, 0);
+    grain(ctx, w, h, random, pale ? 49 : 34);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const ink = pale ? "#c72d2b" : tall ? "#bc3449" : "#393634";
@@ -71,7 +64,6 @@ function surface(stone: ForecourtStone, compact: boolean) {
       );
     }
   });
-  const mat = new MeshLambertMaterial({ map });
   mat.name = "stone";
   return mat;
 }

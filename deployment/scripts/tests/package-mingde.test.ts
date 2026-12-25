@@ -77,6 +77,7 @@ function fixture() {
     "mingde.glb",
     "sports.glb",
     "lakeside.glb",
+    "gallery-cast.glb",
     "changfeng.glb",
     "egret.glb",
     "lanyu.glb",
@@ -88,8 +89,9 @@ function fixture() {
     ]),
   ].map((source) => {
     const mech = source === "changfeng.glb";
-    const raw = mech ? Buffer.alloc(1_959_000) : Buffer.from(source);
-    if (mech) {
+    const cast = source === "gallery-cast.glb";
+    const raw = mech ? Buffer.alloc(1_959_000) : cast ? Buffer.alloc(288_012) : Buffer.from(source);
+    if (mech || cast) {
       const json = JSON.stringify({ asset: { version: "2.0" }, meshes: [] });
       raw.write("glTF");
       raw.writeUInt32LE(2, 4);
@@ -97,13 +99,30 @@ function fixture() {
       raw.writeUInt32LE(json.length, 12);
       raw.write("JSON" + json, 16);
     }
+    if (cast) {
+      raw.fill(1, 96_000, 192_000);
+      raw.fill(2, 192_000, 288_000);
+    }
     const bytes = mech ? Buffer.from(Bun.zstdCompressSync(raw)) : raw;
     const sha256 = createHash("sha256").update(raw).digest("base64url");
-    const tag = createHash("sha256").update(bytes).digest("base64url").slice(0, 8);
-    const file = "assets/" + source.split(".")[0] + "-" + tag + ".bin";
-    packed(client + file, bytes);
+    const files: string[] = [];
+    for (let i = 0; i < bytes.length; i += 96_000) {
+      const part = bytes.subarray(i, i + 96_000);
+      const tag = createHash("sha256").update(part).digest("base64url").slice(0, 8);
+      const stem = source.split(".")[0] + (cast ? "-" + files.length : "");
+      const file = "assets/" + stem + "-" + tag + ".bin";
+      packed(client + file, part);
+      files.push(file);
+    }
+    if (cast) {
+      const page = readFileSync(join(folder, client + "index.html"), "utf8");
+      put(
+        client + "index.html",
+        page + "<script>const photos = " + JSON.stringify({ cast: files }) + ";</script>",
+      );
+    }
     put(service + "/source-code/frontend-web-ux/src/assets/" + source, raw);
-    return { source, files: [file], sha256, length: raw.length };
+    return { source, files, sha256, length: raw.length };
   });
   put(service + "/dist/parts.json", JSON.stringify(records));
   return { folder, put, packed, collect: () => mingdeContents(folder, revision, epoch) };
@@ -112,9 +131,9 @@ function fixture() {
 test("Mingde release contains only its game, API and activation controls, supports delta archives", async () => {
   const { folder, collect } = fixture();
   const entries = collect();
-  // 22 route, script, style and activation files plus one fixture part
-  // per campus source, in its original, Brotli and gzip representations.
-  expect(entries.size).toBe(22 + 17 * 3);
+  // 17 single parts and four pieces of the gallery GLB, each with two sidecars.
+  expect(entries.size).toBe(22 + (17 + 4) * 3);
+  expect([...entries.keys()].filter((f) => f.includes("/gallery-cast-"))).toHaveLength(12);
   for (const suit of ["egret", "lanyu"])
     expect([...entries.keys()].filter((path) => path.includes("/" + suit + "-lite-"))).toHaveLength(
       3,
@@ -144,6 +163,37 @@ test("Mingde release contains only its game, API and activation controls, suppor
     name,
   );
   expect(readFileSync(delta.archive).length).toBeLessThan(readFileSync(full.archive).length);
+});
+
+test("Mingde verifies the ordered gallery pack against the page and the Blender export", () => {
+  const { folder, put, collect, packed } = fixture();
+  const manifest = service + "/dist/parts.json";
+  const records = JSON.parse(readFileSync(join(folder, manifest), "utf8"));
+  const entry = records.find((row: { source: string }) => row.source === "gallery-cast.glb");
+  const [first, second, third, last] = entry.files;
+  const page = readFileSync(join(folder, client + "index.html"), "utf8");
+  put(client + "index.html", page.replace(second, third));
+  expect(collect).toThrow(/gallery part order/);
+  put(client + "index.html", page);
+  for (const files of [
+    [first, third, second, last],
+    [first, second, last],
+    [first, second, second, last],
+  ]) {
+    put(
+      manifest,
+      JSON.stringify(records.map((row: unknown) => (row === entry ? { ...entry, files } : row))),
+    );
+    expect(collect).toThrow(/gallery part order|duplicate part/);
+  }
+  put(manifest, JSON.stringify(records));
+  const original = service + "/source-code/frontend-web-ux/src/assets/gallery-cast.glb";
+  const raw = readFileSync(join(folder, original));
+  raw[100_000] ^= 1;
+  put(original, raw);
+  expect(collect).toThrow("Resource mismatch: gallery-cast.glb");
+  packed(client + second, raw.subarray(96_000, 192_000));
+  expect(collect).toThrow(/Invalid resource part/);
 });
 
 test("Mingde rejects private files, linked API, stale modules, sidecars, origin and inventory", () => {

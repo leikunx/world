@@ -48,7 +48,7 @@ const source = await Bun.file(join(import.meta.dir, "CampusUITests.swift")).text
 const service = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: await createApp(client) });
 let device = "";
 try {
-  // Give the copied XCTest the same loopback origin as the gate smoke test.
+  // Each test opens its own start URL on this ephemeral server.
   // Only an Xcode run started by hand uses the default QA port.
   await Bun.write(
     join(work, "CampusUITests.swift"),
@@ -66,17 +66,6 @@ try {
   );
   console.log("Disposable iPhone", device, runtime);
   await run(["simctl", "bootstatus", device, "-b"]);
-  // Give Launch Services time to register Safari on a newly booted device.
-  await run(["simctl", "launch", device, "com.apple.mobilesafari"]);
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      await run(["simctl", "openurl", device, service.url.href + "?place=gate&prefetch=0"]);
-      break;
-    } catch (error) {
-      if (attempt === 2) throw error;
-      await run(["simctl", "bootstatus", device]);
-    }
-  }
   await run([
     "xcodebuild",
     "-scheme",

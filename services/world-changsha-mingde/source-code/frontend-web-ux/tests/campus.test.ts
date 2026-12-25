@@ -31,7 +31,7 @@ describe("Mingde two-model campus", () => {
     for (const place of places) expect(locate(place.id)?.place).toBe(place);
     for (const topic of topics) expect(locate(topic.place)).toBeDefined();
   });
-  test("all 252 ground and indoor choices are legal, let visitors step away and retain the ten stamp route", () => {
+  test("all 255 ground and indoor choices are legal, let visitors step away and retain the ten stamp route", () => {
     expect(places.length).toBe(10);
     let total = 0;
     for (const l of catalog) {
@@ -54,11 +54,11 @@ describe("Mingde two-model campus", () => {
       });
       expect(poses.size).toBe(3);
     }
-    expect(total).toBe(252);
-    expect(catalog.filter((l) => !l.detail)).toHaveLength(80);
+    expect(total).toBe(255);
+    expect(catalog.filter((l) => !l.detail)).toHaveLength(81);
     expect(catalog.filter((l) => l.detail && l.no === undefined)).toHaveLength(4);
     expect(catalog.flatMap((l) => (l.no ? [l.no] : [])).sort((a, b) => a - b)).toEqual(
-      Array.from({ length: 79 }, (_, i) => i + 1),
+      Array.from({ length: 80 }, (_, i) => i + 1),
     );
   });
   test("numbers, full names and local aliases take visitors to the intended spot", async () => {

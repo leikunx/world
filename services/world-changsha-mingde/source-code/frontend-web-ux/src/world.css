@@ -1105,9 +1105,6 @@ body.review {
   #target {
     max-width: 11em;
   }
-  #overlay:has(#south-door:not([hidden])) #south-door {
-    bottom: calc(var(--b) + 155px);
-  }
   .bird #overlay footer {
     bottom: var(--b);
   }
@@ -1230,9 +1227,6 @@ body.review {
     top: calc(var(--t) + var(--button) + 9px);
     max-width: 42vw;
   }
-  #overlay:has(#south-door:not([hidden])) #south-door {
-    bottom: calc(var(--b) + 45px);
-  }
   .menu-grid {
     grid-template-columns: repeat(3, 1fr);
   }
@@ -1251,20 +1245,30 @@ body.review {
   .travel {
     grid-template-columns: repeat(2, 62px);
   }
-  #target {
-    max-width: 8em;
+  .brand {
+    align-items: flex-start;
+  }
+  #place {
+    white-space: nowrap;
+    display: block;
+    font-size: clamp(12px, 2.5vw, 14px);
+  }
+  #map {
+    padding-inline: 5px;
+    font-size: 9px;
+  }
+  .details {
+    margin: 2px 0 3px;
+  }
+  #district:has(+ #terrain:not(:empty)) {
+    display: none;
+  }
+  #terrain::before {
+    content: "";
   }
   #sandbox {
     gap: 3px;
     padding: 0 7px;
-  }
-  #overlay:has(#south-door:not([hidden])) #south-door {
-    bottom: calc(var(--b) + 104px);
-  }
-}
-@media (min-width: 781px) and (max-width: 1000px) and (pointer: fine) and (min-height: 491px) {
-  #overlay:has(#south-door:not([hidden])) #south-door {
-    bottom: calc(var(--b) + 119px);
   }
 }
 @media (max-width: 780px), (pointer: coarse) {
@@ -1719,6 +1723,23 @@ body.locked #overlay:after {
     transform: none;
   }
 }
+/* Keep the pilot's feet visible when the ground controls return on touchdown. */
+@media (min-width: 781px) and (max-width: 1299px) and (pointer: fine) and (min-height: 491px) {
+  .travel {
+    gap: 5px;
+  }
+  .travel button {
+    padding-inline: clamp(5px, 3vw - 20px, 15px);
+    font-size: 14px;
+    gap: 4px;
+  }
+  .travel kbd {
+    padding-inline: 3px;
+  }
+  .travel svg {
+    display: none;
+  }
+}
 @media (max-width: 780px), (pointer: coarse), (max-height: 490px) {
   #person {
     position: absolute;
@@ -1748,9 +1769,6 @@ body.locked #overlay:after {
   }
   .bird #person {
     display: none;
-  }
-  #overlay:has(#south-door:not([hidden])) #south-door {
-    bottom: calc(var(--b) + 155px);
   }
 }
 @media (max-width: 429px) {
@@ -1796,9 +1814,6 @@ body.locked #overlay:after {
   #activity:not([hidden]) {
     bottom: calc(var(--b) + 104px);
   }
-  #overlay:has(#south-door:not([hidden])) #south-door {
-    bottom: calc(var(--b) + 106px);
-  }
 }
 @media (max-height: 550px) and (orientation: landscape) and (max-width: 700px) {
   .travel {
@@ -1818,6 +1833,25 @@ body.locked #overlay:after {
     left: calc(var(--l) + 98px);
     translate: 0 0;
     gap: 4px;
+    /* Leave 169px for the three travel buttons and 8px between the two groups. */
+    max-width: calc(100vw - var(--l) - var(--r) - 98px - 169px - 8px);
+  }
+  #sandbox {
+    min-width: 0;
+  }
+  #sandbox svg,
+  #sandbox b {
+    flex-shrink: 0;
+  }
+  #overlay #ribbon {
+    right: var(--r);
+    left: auto;
+    max-width: min(46vw, 380px);
+    transform: translateY(-4px);
+    padding: 5px 9px;
+  }
+  #overlay #ribbon.show {
+    transform: none;
   }
   #target {
     max-width: 7em;

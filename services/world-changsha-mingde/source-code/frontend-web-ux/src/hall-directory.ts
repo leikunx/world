@@ -1,3 +1,4 @@
+import { beforeStand } from "./edition";
 import { offset, track, artsEntry } from "./fixtures";
 import { gym } from "./gym-plan";
 import { rostrum } from "./hall-plan";
@@ -85,10 +86,12 @@ export const hallEntrances: Place[] = [
   ),
   entry(
     "rostrum",
-    "主席台双梯",
+    beforeStand ? "西直道树带" : "主席台双梯",
     offset(track, (rostrum.front + rostrum.inner) / 2, 0),
     track[2] * (-180 / Math.PI),
-    "沿跑道西侧的台阶上看台，在平台左转可走进主席台。",
+    beforeStand
+      ? "面向北边沿西直道走，左手是早期的树带。2016 年影像中这里已建有看台。"
+      : "沿跑道西侧的台阶上看台，在平台左转可走进主席台。",
     "west",
   ),
 ];

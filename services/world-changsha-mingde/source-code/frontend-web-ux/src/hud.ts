@@ -1,3 +1,4 @@
+import { beforeStand, earlyBend, originalPlan, editionQuery, whiteModelURL } from "./edition";
 import { nearbyHall, rostrumSurface } from "./hall-plan";
 import { courtFloor, gym } from "./gym-plan";
 import { interior, indoorTarget } from "./school-walk";
@@ -118,7 +119,7 @@ export function hud(
   </footer>
   <div class="aerial">
     ${tool("back", "walk", "返回地面", "R", "返回地面")}
-    <a href="/white.html">白模</a><button id="labels">标注</button>
+    <a href="${whiteModelURL}">白模</a><button id="labels">标注</button>
   </div>
   `;
   const wait = document.createElement("div");
@@ -219,7 +220,7 @@ export function hud(
       el("place").title = el("place").textContent!;
       el("place").classList.toggle("long-name", !bird && title.length >= 6);
       (el("sandbox") as HTMLAnchorElement).href =
-        "/sky-view?mode=sandbox" + (outside && !bird ? "&view=district" : "");
+        "/sky-view?mode=sandbox" + editionQuery + (outside && !bird ? "&view=district" : "");
       el("district").textContent = bird
         ? "校园鸟瞰"
         : outside
@@ -236,6 +237,13 @@ export function hud(
                     st.z,
                     current === arrival?.place ? arrival.area : undefined,
                   ));
+      if (originalPlan) el("district").textContent = "初版沙盘";
+      else if (current.id === "bars" && !auto && !held && !bird && !st.flying)
+        el("district").textContent = "校友记忆 · 现状待核";
+      else if (beforeStand && st.x < -142 && st.x > -172 && st.z > -145 && st.z < 10)
+        el("district").textContent = "西直道 · 2012 年影像";
+      else if (earlyBend && st.x < -63 && st.z > -1 && st.z < 61)
+        el("district").textContent = "南弯道 · 早期影像";
       el("district").title = el("district").textContent!;
       el("sky").innerHTML = icon(st.dusk ? "dusk" : "sun");
       el("sky").setAttribute("aria-pressed", String(st.dusk));

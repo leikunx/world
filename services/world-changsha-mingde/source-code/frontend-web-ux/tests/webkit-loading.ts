@@ -51,14 +51,19 @@ async function check(context: BrowserContext, path: string, models: string[], re
     if (models.includes("egret") || models.includes("changfeng")) {
       await page.waitForSelector('#world[data-detail="full"]', { state: "attached" });
     }
-    const mode = await view.getAttribute(path.startsWith("/sky") ? "data-model" : "data-camera");
-    const wanted = path.startsWith("/sky")
-      ? models.includes("sports")
-        ? "sandbox"
-        : "white"
-      : models.includes("egret") || models.includes("changfeng")
-        ? "third"
-        : "first";
+    const study = new URL(path, host.url).searchParams.get("study");
+    const mode = await view.getAttribute(
+      study ? "data-study" : path.startsWith("/sky") ? "data-model" : "data-camera",
+    );
+    const wanted =
+      study ??
+      (path.startsWith("/sky")
+        ? models.includes("sports")
+          ? "sandbox"
+          : "white"
+        : models.includes("egret") || models.includes("changfeng")
+          ? "third"
+          : "first");
     deepStrictEqual(mode, wanted);
     deepStrictEqual(errors, []);
     const binaries = sent.filter((file) => /\.(bin|glb)$/.test(file)).sort();
@@ -126,6 +131,13 @@ const settings = {
 const routes = new Map([
   ["/sky-view?prefetch=0", ["mingde"]],
   ["/sky_view?mode=sandsandbox&prefetch=0", ["architecture", "sports"]],
+  ["/?study=shuren&prefetch=0", ["architecture", "gallery-cast"]],
+  ["/?study=shuren&edition=plan&prefetch=0", ["architecture"]],
+  ["/?study=track&prefetch=0", ["architecture", "sports", "lakeside"]],
+  ["/?study=bars&prefetch=0", ["architecture", "sports"]],
+  ["/?study=lake&prefetch=0", ["architecture", "lakeside"]],
+  ["/?study=grove&spot=pond-top&prefetch=0", ["architecture", "lakeside"]],
+  ["/?study=grove&spot=east-wall&prefetch=0", ["architecture"]],
   ["/?view=first&prefetch=0", ["architecture"]],
   ["/?view=third&prefetch=0", ["architecture", "changfeng"]],
   ["/?place=gate&view=third&prefetch=0", ["architecture", "egret-lite", "egret"]],

@@ -1,5 +1,7 @@
 // Exercise the same guide that the visitor can pause and resume. Independently
 // resample every frozen leg at <= 8 cm as a guard against a skipped corner.
+import { originalPlan } from "../../src/edition";
+import section from "../../../../test/实景增补/S32-通行断面.json";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { canStand, footstep, initial, surface } from "../../src/navigation.ts";
@@ -14,6 +16,15 @@ const y = (s) => surface(s.x, s.z) + s.rise;
 export function itinerary(route, reverse) {
   const path = [...route.路点],
     levels = [...route.标高与楼层偏移米];
+  // The field survey has eight entrance steps. The three-step model
+  // keeps every original datum. The two elevations are locked independently.
+  if (!originalPlan && route.编号 === section.路线) {
+    for (const [x, z, level] of section.实景版路点) {
+      const i = path.findIndex(([a, b]) => x === a && z === b);
+      if (i < 0 || levels[i][0] !== 0.35) throw Error("Original gallery changed");
+      levels[i] = [level, levels[i][1]];
+    }
+  }
   if (reverse) {
     path.reverse();
     levels.reverse();

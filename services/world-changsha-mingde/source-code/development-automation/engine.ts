@@ -74,6 +74,9 @@ export function engineChunks(): GetManualChunk {
         /^geometries\/(Tube|Torus)Geometry\.js$/.test(part))
     )
       return;
+    // Both the walk and the coloured model draw the raised portico. Keep
+    // it independently cacheable, leaving the exhibition in the interior load.
+    if (/\/frontend-web-ux\/src\/shuren-(shell|finish)\.ts$/.test(id)) return "portico";
     if (id.endsWith("/data/survey/urban-height.json")) return "urban-height";
     return assigned.get(id);
   };

@@ -1,3 +1,4 @@
+import { eastWallSpot, studyKeys } from "../frontend-web-ux/src/study-keys";
 import type { OutputBundle } from "rollup";
 import type { Asset } from "./parts";
 
@@ -50,6 +51,17 @@ export function skyPreload(bundle: OutputBundle, assets: Asset[]) {
     dining: assetsFor(scene, ["dining-places"]),
     field: assetsFor(scene, ["field-plan"]),
   };
+  // Photo studies share the campus and its lighting, but have no actor,
+  // walk controls, saved outfit or HUD. Load only the area known at entry.
+  // A raised camera may add the far side of campus through site.required.
+  const photo = dependencies("photo-walk");
+  const studies = {
+    base: assetsFor(entry, ["photo-walk"], ["architecture"]),
+    field: assetsFor(photo, ["sports", "south-door-model"], ["sports"]),
+    lake: assetsFor(photo, ["lake", "bronze"], ["lakeside"]),
+    foyer: assetsFor(photo, ["hall-plaza", "sizhen"]),
+    cast: assetsFor(photo, ["shuren-cast"], ["gallery-cast"]),
+  };
   const plan = {
     shared: [...shared].filter((name) => !entry.has(name)),
     entry: layer(["atlas/entry"], []),
@@ -69,7 +81,8 @@ export function skyPreload(bundle: OutputBundle, assets: Asset[]) {
       if (
         !walking.person.includes(item.fileName) ||
         !walking.changfeng.includes(item.fileName) ||
-        Object.values(plan).flat().includes(item.fileName)
+        Object.values(plan).flat().includes(item.fileName) ||
+        Object.values(studies).flat().includes(item.fileName)
       )
         throw Error("Character code on a static route: " + item.fileName);
     }
@@ -104,6 +117,20 @@ export function skyPreload(bundle: OutputBundle, assets: Asset[]) {
     }
     const query = new URLSearchParams(location.search);
     if (path === "/" || path === "/index.html") {
+      const subject = query.get("study");
+      if (${JSON.stringify(studyKeys)}.includes(subject)) {
+        const photos = ${JSON.stringify(studies)};
+        const files = photos.base.slice();
+        if (subject === "shuren") {
+          files.push(...photos.foyer);
+          if (query.get("edition") !== "plan") files.push(...photos.cast);
+        } else if (subject === "grove") {
+          if (query.get("spot") !== ${JSON.stringify(eastWallSpot)}) files.push(...photos.lake);
+        } else if (subject === "lake") files.push(...photos.lake);
+        else files.push(...photos.field);
+        load(files);
+        return;
+      }
       const walk = ${JSON.stringify(walking)};
       const files = walk.game.slice();
       if (!query.has("sheet")) {

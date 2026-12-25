@@ -1,3 +1,7 @@
+import { streetObjects } from "./xinlian";
+import { originalPlan } from "../edition";
+import { farTrees, type Belt } from "./tree-belts";
+import { streetTrees } from "../plantings";
 import { gateZ, zebraZ } from "../box-junction";
 import data from "../../../../data/survey/district.json";
 import { boundary, gap, inside, seeded, type Footprint, type Point, type Place } from "../site";
@@ -55,7 +59,7 @@ type Hull = {
   low: number;
 };
 export const blocks: Block[] = [];
-export const plants: { x: number; z: number; h: number }[] = [];
+export const plants: { x: number; z: number; h: number; group?: Belt }[] = [];
 const zones = new Map<number, Hull[]>();
 const bucket = (a: number) => Math.floor(a / 48);
 const key = (x: number, z: number) => x * 100 + z;
@@ -191,20 +195,30 @@ export const spans = roads.flatMap((road) =>
     return { a, b, road, x, z, length, angle, supports };
   }),
 );
-const distanceToLane = (x: number, z: number, u: number) => {
-  for (const { a, b, road } of spans) {
-    const margin = u + road.width / 2;
-    if (
-      x < Math.min(a[0], b[0]) - margin ||
-      x > Math.max(a[0], b[0]) + margin ||
-      z < Math.min(a[1], b[1]) - margin ||
-      z > Math.max(a[1], b[1]) + margin
-    )
-      continue;
-    if (gap(x, z, a, b) < margin) return true;
-  }
+// Reserve the widest setback when assigning segments to the same 48 m
+// grid used for building collisions. Keep the exact segment test for the
+// narrower tree and building clearances, including beyond a road end.
+const clusterSetback = 7;
+const lanes = new Map<number, typeof spans>();
+for (const span of spans) {
+  const { a, b, road } = span;
+  const pad = road.width / 2 + clusterSetback;
+  const east = bucket(Math.max(a[0], b[0]) + pad);
+  const south = bucket(Math.max(a[1], b[1]) + pad);
+  for (let i = bucket(Math.min(a[0], b[0]) - pad); i <= east; i++)
+    for (let j = bucket(Math.min(a[1], b[1]) - pad); j <= south; j++) {
+      const k = key(i, j);
+      const group = lanes.get(k);
+      if (group) group.push(span);
+      else lanes.set(k, [span]);
+    }
+}
+export function nearLane(x: number, z: number, clearance: 0.9 | 3 | typeof clusterSetback) {
+  const group = lanes.get(key(bucket(x), bucket(z)));
+  if (!group) return false;
+  for (const { a, b, road } of group) if (gap(x, z, a, b) < clearance + road.width / 2) return true;
   return false;
-};
+}
 // A parcel without mapped buildings receives low-detail context only.
 // Keep its open space, reserve the actual roads and separate towers.
 for (const lot of lots) {
@@ -241,7 +255,7 @@ for (const lot of lots) {
             !inside(a, b, lot.p) ||
             inside(a, b, boundary) ||
             blocked(a, b, 0) ||
-            distanceToLane(a, b, 3) ||
+            nearLane(a, b, 3) ||
             green.some((g) => inside(a, b, g.p)),
         )
       )
@@ -270,13 +284,28 @@ function plant(x: number, z: number, h: number) {
     z > bottom - 5 ||
     blocked(x, z, 0) ||
     touches(x, z, boundary, 3) ||
-    distanceToLane(x, z, 0.9)
+    nearLane(x, z, 0.9)
   )
     return;
   // Keep both the gate and its crossing clear, including the median.
   // Do it before indexing trunks so the walk and the view agree.
   if (x > 150 && x < 220 && z > gateZ - 9 && z < zebraZ + 4) return;
   if (Math.hypot(x + 29, z - 114) < 13) return;
+  // The oblique records both sidewalks here. Keep the procedural streets
+  // from planting an extra row (and invisible collision boxes) between them.
+  // The two map ways for Xinlian Rd bound the carriageways. The
+  // photographed centre divider is unplanted along the west stand.
+  const divider = -184.25 - 0.052 * z;
+  if (!originalPlan && x < -160 && x > -181 && z > 22 && z < 53) return;
+  if (!originalPlan && z > -158 && z < 27 && Math.abs(x - divider) < 4.1) return;
+  if (
+    x < -87 &&
+    x > -218 &&
+    z > -154 &&
+    z < 80 &&
+    streetTrees.some((t) => Math.hypot(t.x - x, t.z - z) < t.r + 4.6)
+  )
+    return;
   plants.push({ x, z, h });
   index(rectangle(x, z, 0.42, 0.42, 0), h * 0.68);
 }
@@ -294,10 +323,33 @@ for (const { a, b, road, length } of spans) {
 for (let i = 0; i < 1250; i++) {
   const x = left + rnd() * (right - left),
     z = top + rnd() * (bottom - top);
-  if (distanceToLane(x, z, 7) || green.some((o) => o.kind === "water" && inside(x, z, o.p)))
+  if (nearLane(x, z, clusterSetback) || green.some((o) => o.kind === "water" && inside(x, z, o.p)))
     continue;
   const cluster = green.some((o) => inside(x, z, o.p)) || !lots.some((o) => inside(x, z, o.p));
   for (let k = 0; k < (cluster ? 4 : 1); k++) plant(x + rnd() * 14, z + rnd() * 12, 4 + rnd() * 7);
+}
+// Preserve the original street-tree stream. These stems stand on unused
+// parcels and verges only, never in the entrance or on a crossing.
+for (const tree of farTrees) {
+  plants.push(tree);
+  index(rectangle(tree.x, tree.z, 0.42, 0.42, 0), tree.h * 0.68);
+}
+const roadside: Hull[] = [];
+streetObjects((x, z, w, d, low, high) => {
+  const ring = rectangle(x, z, w, d, 0);
+  index(ring, high, low);
+  roadside.push({ ...bound(ring), ring, low, high });
+});
+function additionalStem(x: number, z: number, altitude: number) {
+  if (
+    roadside.some(
+      (o) => altitude <= o.high && altitude + 1.93 >= o.low && touches(x, z, o.ring, 0.34),
+    )
+  )
+    return true;
+  return farTrees.some(
+    (t) => Math.abs(t.x - x) < 0.55 && Math.abs(t.z - z) < 0.55 && altitude <= t.h * 0.68,
+  );
 }
 const badges = roads
   .filter((r) => r.name && !r.raised && r.kind !== "rail")
@@ -355,4 +407,4 @@ export function paint(ctx: CanvasRenderingContext2D) {
     ctx.fill();
   }
 }
-export const streetMap = { here, clear, paint };
+export const streetMap = { here, clear, paint, additionalStem };

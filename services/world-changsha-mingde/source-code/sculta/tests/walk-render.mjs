@@ -30,6 +30,7 @@ export async function textured(places, view, arrayOf) {
   field.dusk(false);
   let n = 0;
   const queue = [];
+  const rejected = [];
   for (const p of places)
     for (const spec of p.机位) {
       const id = p.编号 + "-" + spec.id;
@@ -40,13 +41,16 @@ export async function textured(places, view, arrayOf) {
       const [w, h] = spec.分辨率;
       if (renderer.domElement.width !== w || renderer.domElement.height !== h)
         renderer.setSize(w, h, false);
-      await field.required(x, z, false);
+      const yaw = Math.atan2(spec.目标[0] - x, z - spec.目标[2]);
+      await field.required(x, z, false, 0, yaw);
       const stand = canStand(x, z, raise);
-      const diff = Math.abs(surface(x, z) + raise + spec.眼高 - y);
-      if (!stand || !(diff <= 0.04))
-        throw Error(
-          "Invalid standing camera " + JSON.stringify({ id, x, y, z, raise, diff, stand }),
-        );
+      const ground = surface(x, z);
+      const diff = Math.abs(ground + raise + spec.眼高 - y);
+      if (!Number.isFinite(diff)) throw Error("Invalid ground measurement " + id);
+      if (!stand || diff > 0.04) {
+        rejected.push({ id, stand, surface: ground });
+        continue;
+      }
       field.rooms(x, z, raise, true, false);
       field.overview(false);
       if (lights.shadows(x, z, false, true, false)) renderer.shadowMap.needsUpdate = true;
@@ -86,5 +90,9 @@ export async function textured(places, view, arrayOf) {
   await Promise.all(queue);
   renderer.dispose();
   status.textContent = "已拍摄日间材质 " + n + " 个机位";
+  if (rejected.length) {
+    status.textContent += "，站位未通过 " + rejected.map((r) => r.id).join("、");
+    return { n, rejected };
+  }
   return { n, pass: "walk" };
 }

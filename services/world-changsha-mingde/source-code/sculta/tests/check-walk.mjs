@@ -2,6 +2,7 @@
 // The camera, standing area and loaded zones are measured independently.
 import { readContract, reviewDirectory } from "./compare-dataset.mjs";
 import { cameraError } from "./view-metrics.mjs";
+import { inspectWalkingViews } from "./walk-coverage.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
@@ -10,15 +11,17 @@ import sharp from "sharp";
 const json = (path) => JSON.parse(readFileSync(path, "utf8"));
 const dir = reviewDirectory(process.argv[2]);
 const { places, rules } = readContract();
-const { input, frames, summary } = json(join(dir, "capture.json"));
+const manifest = readFileSync(join(dir, "capture.json"));
+const { input, edition, frames, summary } = JSON.parse(manifest);
 assert.equal(input, "walk");
-let expected = 0;
+assert(["plan", "photo"].includes(edition), "Unknown walking edition");
+const specs = new Map();
 const measured = [];
 for (const p of places)
   for (const v of p.views) {
     const spec = json(join(v.dir, "相机参数.json"));
     if (spec.投影 !== "透视") continue;
-    expected++;
+    specs.set(v.id, spec);
     if (!frames[v.id]) continue;
     const meta = frames[v.id];
     const raw = readFileSync(join(dir, v.id + ".webp"));
@@ -41,17 +44,22 @@ for (const p of places)
     assert.deepEqual(meta.zones, ["north", "west"]);
     measured.push({ id: v.id, name: p.name, view: v.name, error, eye: meta.eyeError });
   }
+const { rejected, absent } = inspectWalkingViews(specs, frames, summary);
 assert.equal(measured.length, summary.n);
 assert.equal(new Set(Object.values(frames).map((v) => v.sha256)).size, measured.length);
 const value = {
+  edition,
+  captureHash: createHash("sha256").update(manifest).digest("hex"),
   measured: measured.length,
-  expected,
-  maxPixel: Math.max(...measured.map((r) => r.error.pixel)),
-  maxEye: Math.max(...measured.map((r) => r.eye)),
+  expected: specs.size,
+  rejected,
+  absent,
+  maxPixel: measured.length ? Math.max(...measured.map((r) => r.error.pixel)) : null,
+  maxEye: measured.length ? Math.max(...measured.map((r) => r.eye)) : null,
 };
 console.log(value);
 writeFileSync(
   join(dir, "alignment.json"),
   JSON.stringify({ ...value, results: measured }, null, 2) + "\n",
 );
-if (process.argv[3] !== "--subset") assert.equal(measured.length, expected);
+if (rejected.length || (absent.length && process.argv[3] !== "--subset")) process.exitCode = 1;

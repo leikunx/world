@@ -1,4 +1,12 @@
-import { links, linkPiers, walks, walkPost, linkLevel, residencePaths } from "./covered-plan";
+import {
+  links,
+  linkPiers,
+  walks,
+  walkPost,
+  linkLevel,
+  residencePaths,
+  westOpening,
+} from "./covered-plan";
 import type { Builder } from "./kit";
 
 const ivory = 0xf7eedc,
@@ -32,6 +40,27 @@ export function coveredWalk(b: Builder) {
     b.box(0xffe4ba, x, 3.97, middle, 4.75, 0.36, length + 0.85);
     b.add("gable", 0x666565, x, 4.32, middle, length + 1.23, 0.93, 5.27, Math.PI * 0.5, "roof");
     b.box(0xc5b8a4, x, -0.02, middle, 4.17, 0.15, length + 1, 0, "flagstone");
+  }
+  if (westOpening) {
+    // Keep the girder and its bearing plates within the existing overhead
+    // collision volume (3.69 m and up). Floor and benches use the same plan.
+    const { x, z, span, sill } = westOpening;
+    b.box(0xe1d3be, x, 3.7, z, 0.42, 0.61, span);
+    b.box(ivory, x, 3.692, z, 0.54, 0.074, span + 0.01);
+    b.box(0xc2ad95, x - 0.514, 3.928, z, 0.11, 0.161, span + 0.53);
+    for (const side of [-1, 1])
+      b.box(ivory, x, 3.699, z + side * (span / 2 - 0.21), 0.64, 0.18, 0.98);
+    b.box(
+      0xc5b8a4,
+      sill.x,
+      0.012,
+      sill.z,
+      sill.width,
+      sill.height - 0.012,
+      sill.length,
+      0,
+      "flagstone",
+    );
   }
   for (const path of residencePaths)
     b.box(
