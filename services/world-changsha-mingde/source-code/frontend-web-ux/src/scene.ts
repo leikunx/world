@@ -74,9 +74,16 @@ export async function startWalk(
   function scheduleScene() {
     rest();
     if (showBird || document.hidden || suspended || lost || paused || pending) return;
+    // Only the visible, powered rig needs a low-rate idle animation.
+    // Keep the existing shared timer and let real input wake the next frame.
+    const hover = avatar.hovering;
     const walking = passers && performance.now() < walkUntil;
-    if (!courtPlaying && (reduce.matches || !(teams || site.roomMotion() || walking))) return;
-    ambient = window.setTimeout(() => invalidate(), teams ? (low ? 56 : 40) : low ? 100 : 82);
+    if (!courtPlaying && (reduce.matches || !(hover || teams || site.roomMotion() || walking)))
+      return;
+    ambient = window.setTimeout(
+      () => invalidate(),
+      teams || hover ? (low ? 56 : 40) : low ? 100 : 82,
+    );
   }
   reduce.addEventListener("change", () => invalidate());
   let lastTick = 0,
@@ -280,7 +287,7 @@ export async function startWalk(
         issue(error);
       }));
   }
-  function paint(now: number, ratio = fullRatio, photo = false) {
+  function paint(now: number, ratio = fullRatio, photo = false, step?: number) {
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
     gateHint?.();
 
@@ -291,6 +298,8 @@ export async function startWalk(
       photo ? "photo" : "live",
       airPose,
       (auto ?? held)?.fieldOfView,
+      st.flying ? input.axes(!!airPose) : undefined,
+      step,
     );
     const view = showBird && bird ? bird.update() : camera;
     site.overview(showBird);
@@ -780,7 +789,7 @@ export async function startWalk(
     // Water animates with the scene, but it cannot keep a still view awake.
     const active = moving || !!auto || (!showBird && southDoor.active);
     const ratio = active || gesture !== undefined ? movingRatio : fullRatio;
-    if (dirty || easing || renderer.getPixelRatio() !== ratio) paint(now, ratio);
+    if (dirty || easing || renderer.getPixelRatio() !== ratio) paint(now, ratio, false, dt);
     updateRace();
     journal.flush(now);
     if (active || easing) {

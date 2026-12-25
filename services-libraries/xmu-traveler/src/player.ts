@@ -189,22 +189,36 @@ export async function playerModel(bytes: ArrayBuffer, thrusters?: Thrusters) {
   return {
     root,
     equipment,
+    get bank() {
+      return root.rotation.z + (equipment ? mount.rotation.z : 0);
+    },
     straps: limbs.filter((l) => l.arm),
     settling: false,
     update(j: Journey, time: number) {
       const riding = j.mode === "bike";
       const dt = Math.min(0.12, Math.max(0, time - last));
       // Keep articulated wings deployed across one-frame stops at roof edges.
-      glide = equipment && j.mode === "fly" ? (j.speed > 3 ? 0.14 : Math.max(0, glide - dt)) : 0;
-      const pose = riding
-        ? "Bike"
-        : j.inAir
-          ? !j.canopy && (j.speed > 3 || glide > 0)
-            ? "Glide"
-            : "Hover"
-          : j.speed > 0.18
-            ? "Run"
-            : "Idle";
+      const flight = equipment && j.mode === "fly" ? j.flight : undefined;
+      // The same thumbstick deflection must deploy the wings in each
+      // world, even when the smaller map has a lower cruise speed.
+      const gliding = flight ? flight.throttle > 3 / 86 : j.speed > 3;
+      glide =
+        equipment && j.mode === "fly" && !flight?.falling
+          ? gliding
+            ? 0.14
+            : Math.max(0, glide - dt)
+          : 0;
+      const pose = flight?.falling
+        ? "Drop"
+        : riding
+          ? "Bike"
+          : j.inAir
+            ? !j.canopy && (gliding || glide > 0)
+              ? "Glide"
+              : "Hover"
+            : j.speed > 0.18
+              ? "Run"
+              : "Idle";
       const action = clips.get(pose)!;
       last = time;
       if (cycling || hanging) {
@@ -213,7 +227,8 @@ export async function playerModel(bytes: ArrayBuffer, thrusters?: Thrusters) {
       }
       hanging = !riding && !!j.canopy;
       if (action !== previous) {
-        const fade = previous && !riding && !cycling ? 0.15 : 0;
+        const airborne = flight || previous?.getClip().name === "Drop";
+        const fade = previous && !riding && !cycling ? (airborne ? 0.18 : 0.15) : 0;
         if (!fade) mixer.stopAllAction();
         else previous!.fadeOut(fade);
         action.reset().play();
@@ -221,7 +236,7 @@ export async function playerModel(bytes: ArrayBuffer, thrusters?: Thrusters) {
         until = time + fade;
         previous = action;
       }
-      this.settling = time < until || (glide > 0 && j.speed <= 3);
+      this.settling = time < until || (glide > 0 && !gliding);
       cycling = riding;
       // Footfall phase follows distance travelled. Acceleration and coasting
       // never restart the run cycle at the same foot.
@@ -263,7 +278,7 @@ export async function playerModel(bytes: ArrayBuffer, thrusters?: Thrusters) {
         chest.rotateY(steering(j) * 0.65);
         for (const l of limbs) l.solve(j);
       } else {
-        hero.position.set(0, j.inAir ? 0.026 : pose === "Run" ? 0.035 : 0.008, 0);
+        hero.position.set(0, flight ? 0 : j.inAir ? 0.026 : pose === "Run" ? 0.035 : 0.008, 0);
         if (hanging) {
           // Calculate both hand anchors in the same local frame as the wing.
           root.position.set(0, 0, 0);
@@ -273,7 +288,24 @@ export async function playerModel(bytes: ArrayBuffer, thrusters?: Thrusters) {
       }
       root.position.set(j.eye.x, j.feet, j.eye.z);
       root.rotation.set(0, riding ? -j.eye.yaw : -j.heading, riding ? lean(j) : 0, "YXZ");
+      if (flight) {
+        // Siming rotates the whole rig about the hips before banking the jet
+        // mount. The optical axis and eye coordinates stay independent.
+        const tilt = flight.tilt,
+          roll = -0.26 * (j.glideRight ?? 0),
+          yaw = j.heading;
+        const forward = 0.96 * Math.sin(tilt) * Math.cos(roll),
+          side = 0.96 * Math.sin(roll);
+        root.rotation.set(tilt, -yaw, roll, "YXZ");
+        root.position.x += Math.sin(yaw) * forward + Math.cos(yaw) * side;
+        root.position.z += -Math.cos(yaw) * forward + Math.sin(yaw) * side;
+        root.position.y +=
+          0.022 +
+          0.04 * Math.sin(2 * time) * Math.min(1, flight.clearance) +
+          0.96 * (1 - Math.cos(tilt) * Math.cos(roll));
+      }
       equipment?.update(j, time, dt);
+      if (flight) this.settling ||= Math.abs(mount.rotation.z) > 0.0005;
       return pose;
     },
   };

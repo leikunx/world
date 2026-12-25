@@ -11,6 +11,9 @@ export type Journey = {
   canopy?: number;
   boosted?: boolean;
   dusk?: boolean;
+  // Optional powered rig. Steering and clearance are resolved by the host's
+  // flight controller, independently of the chase camera and ground vehicles.
+  flight?: { tilt: number; falling: boolean; clearance: number; throttle: number };
   glideRight?: number;
   glideForward?: number;
   travelled: number;

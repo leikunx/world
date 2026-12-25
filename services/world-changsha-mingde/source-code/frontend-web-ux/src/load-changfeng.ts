@@ -13,21 +13,7 @@ export async function loadChangfeng() {
     // The Vite development URL serves the original GLB.
     const model = typeof pack === "string" ? payload : decodeChangfeng(new Uint8Array(payload));
     let pose: AirPose | undefined;
-    // The jet pulse follows vertical braking without substituting a false
-    // running speed into the horizontal glide animation.
-    const actor = await playerModel(model, (hero, mount) => {
-      const kit = changfeng(hero, mount);
-      return {
-        finish: kit.finish,
-        update(j, t, dt) {
-          kit.update(
-            pose?.thrust ? { ...j, speed: Math.max(j.speed, pose.thrust * 27) } : j,
-            t,
-            dt,
-          );
-        },
-      };
-    });
+    const actor = await playerModel(model, changfeng);
     const landing = jetLanding(actor.root);
     const animate = actor.update.bind(actor);
     return Object.assign(actor, {
@@ -38,7 +24,9 @@ export async function loadChangfeng() {
       update(...args: Parameters<typeof animate>) {
         landing.restore();
         const action = animate(...args);
-        landing.apply(pose);
+        // In the air Siming's three GLB clips own every bone. Compression
+        // begins only after contact, when the jets have powered down.
+        if (pose?.phase === "touchdown") landing.apply(pose.compression);
         return action;
       },
       detailed: () => true,

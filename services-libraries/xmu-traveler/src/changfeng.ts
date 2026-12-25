@@ -293,24 +293,33 @@ export function changfeng(hero: T.Group, group: T.Group) {
       for (const { mat } of plates.values()) mat.envMapIntensity = lighting;
     }
     const flying = g.mode === "fly";
+    const flight = flying ? g.flight : undefined;
+    const powered = flying && !flight?.falling;
+    const yaw = flight ? g.heading : g.eye.yaw;
     const resumed = last < 0 || t - last > 0.16;
     // Clearing a roof can briefly arrest forward travel. The gas jet
     // decays over several frames, even when velocity falls to zero.
-    speed = flying
+    speed = powered
       ? Math.max(
-          T.MathUtils.smoothstep(g.speed, 0, 35.15),
+          flight
+            ? T.MathUtils.smoothstep(flight.throttle, 0, 1)
+            : T.MathUtils.smoothstep(g.speed, 0, 35.15),
           resumed ? 0 : speed * Math.exp(-14 * dt),
         )
       : 0;
-    const turn = resumed ? 0 : Math.sin(g.eye.yaw - lastYaw) / Math.max(dt, 0.001);
-    lastYaw = g.eye.yaw;
+    const turn = resumed ? 0 : Math.sin(yaw - lastYaw) / Math.max(dt, 0.001);
+    lastYaw = yaw;
     last = t;
-    const roll = flying ? T.MathUtils.clamp(-turn * 0.11, -0.57, 0.57) : 0;
+    const roll = powered ? T.MathUtils.clamp(-turn * 0.11, -0.57, 0.57) : 0;
     bank = !flying || resumed ? 0 : T.MathUtils.damp(bank, roll, 7, dt);
     group.rotation.z = bank;
     group.position.set(0.96 * Math.sin(bank), 0.96 * (1 - Math.cos(bank)), 0);
 
-    const target = flying ? 0.52 + 0.48 * speed : 0;
+    const target = flight?.falling
+      ? 0.22 + 0.21 * (1 - T.MathUtils.smoothstep(flight.clearance, 0, 3))
+      : flying
+        ? 0.52 + 0.48 * speed
+        : 0;
     thrust = resumed ? target : T.MathUtils.damp(thrust, target, 14, dt);
     const lit = flying;
     core.emissiveIntensity = 0.92 + thrust * 1.75;
@@ -319,7 +328,7 @@ export function changfeng(hero: T.Group, group: T.Group) {
     flare.opacity = 0.62 + thrust * 0.38;
     // Short secondary impulse on acceleration, then only a narrow core.
     // The sockets hang off the shins rather than the main thruster pivots.
-    const boosted = lit && !!g.boosted;
+    const boosted = powered && !!g.boosted;
     if (boosted && !previousBoost) ignition = t;
     previousBoost = boosted;
     const power = boosted

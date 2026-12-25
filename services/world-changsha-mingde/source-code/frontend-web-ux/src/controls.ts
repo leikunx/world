@@ -323,6 +323,14 @@ export function control(canvas: HTMLCanvasElement, st: State, h: Handlers) {
         };
   }
   const diff = (a: string, b: string) => Number(down.has(a)) - Number(down.has(b));
+  function axes(transfer = false) {
+    return {
+      lift: transfer ? 0 : diff("KeyE", "KeyQ"),
+      forward: push + diff("KeyW", "KeyS"),
+      right: side + diff("KeyD", "KeyA"),
+      boost: sprint || down.has("ShiftLeft") || down.has("ShiftRight"),
+    };
+  }
   function frame(dt: number, transfer?: (climb: number) => void) {
     const modifiers = Number(down.has("ShiftLeft")) + Number(down.has("ShiftRight"));
     if (down.size === modifiers && !push && !side) return false;
@@ -345,16 +353,8 @@ export function control(canvas: HTMLCanvasElement, st: State, h: Handlers) {
         transfer(diff("KeyE", "KeyQ"));
         return true;
       }
-      stride(
-        st,
-        h.ride(),
-        dt,
-        push + diff("KeyW", "KeyS"),
-        side + diff("KeyD", "KeyA"),
-        diff("KeyE", "KeyQ"),
-        sprint || down.has("ShiftLeft") || down.has("ShiftRight"),
-        yaw,
-      );
+      const { forward, right, boost, lift } = axes();
+      stride(st, h.ride(), dt, forward, right, lift, boost, yaw);
       return (
         x !== st.x ||
         z !== st.z ||
@@ -364,5 +364,5 @@ export function control(canvas: HTMLCanvasElement, st: State, h: Handlers) {
       );
     }
   }
-  return { frame, reset };
+  return { frame, reset, axes };
 }

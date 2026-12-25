@@ -12,7 +12,6 @@ export type AirPose = {
   canopy: number;
   flare: number;
   compression: number;
-  thrust: number;
 };
 
 // Only enter after landOrFly has checked the column. Keep a fixed horizontal
@@ -61,7 +60,6 @@ export function flightPath(st: State, target: State, initial?: AirPose) {
     const compression = up
       ? ramp(0, 0.105, u) * (1 - ramp(0.105, 0.235, u))
       : ramp(-0.065, 0.105, time) * (1 - ramp(0.105, settle, time));
-    const thrust = up ? ramp(0.04, 0.24, u) * (1 - ramp(0.48, 0.89, u)) : flare;
     done = elapsed >= duration + settle - 1e-8;
     return {
       phase: up ? "launch" : time < 0 ? "descent" : "touchdown",
@@ -70,7 +68,6 @@ export function flightPath(st: State, target: State, initial?: AirPose) {
       canopy,
       flare,
       compression,
-      thrust,
     };
   }
   return {

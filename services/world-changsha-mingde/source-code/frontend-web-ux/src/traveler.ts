@@ -1,7 +1,8 @@
 import * as T from "three";
 import type { AirPose } from "./flight-transition";
 import type { Journey } from "@libraries/xmu-traveler/journey";
-import { airBase, cameraBlocked, type State } from "./navigation";
+import { flightAttitude, type FlightAxes } from "./mech-flight";
+import { airBase, cameraBlocked, surface, type State } from "./navigation";
 import { canLeap, feet, fits, hangTime, heading, leapAt, type Ride } from "./footing";
 import { bySouth, southSide, southAcross } from "./south-door";
 import { el } from "./hud";
@@ -59,6 +60,7 @@ export function traveler(
   const actors = new Map<Suit, Actor>(),
     jobs = new Map<string, Promise<void>>();
   let bike: Bike | undefined, cart: Cart | undefined, ride: Ride | undefined;
+  const pilot = flightAttitude();
   let radius = Infinity,
     travelled = 0,
     spin = 0,
@@ -168,6 +170,7 @@ export function traveler(
     }
   }
   function resetCamera() {
+    pilot.reset();
     lastX = st.x;
     lastZ = st.z;
     angle = lastYaw = st.yaw;
@@ -274,6 +277,8 @@ export function traveler(
     pass: "prepare" | "live" | "photo",
     transfer?: AirPose,
     tourFov?: (normal: number, aspect: number, reduced: boolean) => number,
+    axes?: FlightAxes,
+    step?: number,
   ) {
     const photo = pass === "photo";
     if (chute) chute.root.visible = false;
@@ -284,9 +289,21 @@ export function traveler(
       display();
       return false;
     }
-    const dt = previous ? Math.max(0.001, Math.min(0.1, (now - previous) / 1000)) : 1 / 60;
+    // After an idle hover, wall time since the previous paint includes the
+    // entire pause. Use the same step that actually moved the pilot.
+    const dt =
+      st.flying && step !== undefined
+        ? Math.max(0.001, step)
+        : previous
+          ? Math.max(0.001, Math.min(0.1, (now - previous) / 1000))
+          : 1 / 60;
+    // At rest the ambient timer paints less often. Keep the mixer in real
+    // time without integrating skipped input when the pilot starts moving.
+    clock +=
+      st.flying && !transfer && previous && !axes?.lift && !axes?.right && !axes?.forward
+        ? T.MathUtils.clamp((now - previous) / 1000, 0, 0.1)
+        : dt;
     previous = now;
-    clock += dt;
     if (leap && ((now - leap) / 1000 >= hangTime || !canLeap(st))) leap = 0;
     const bounce = leap ? leapAt((now - leap) / 1000) : 0;
     const drive = ride === "car",
@@ -309,11 +326,18 @@ export function traveler(
     lastX = st.x;
     lastZ = st.z;
     lastYaw = st.yaw;
-    if (ride || fly || length > 4) angle = st.yaw;
+    const powered = fly && !ride && (actor?.id ?? suit) === "changfeng";
+    if (powered) {
+      const falling = transfer?.phase === "descent";
+      const clearance = falling ? Math.max(0, height - surface(st.x, st.z)) : Infinity;
+      if (pass === "live")
+        angle = pilot.advance(dt, angle, st.yaw, height, speed, axes, falling, clearance);
+    } else if (ride || fly || length > 4) angle = st.yaw;
     else if (input) {
       const diff = heading(Math.atan2(dx, -dz) - angle);
       angle = heading(angle + T.MathUtils.clamp(diff, -dt * 15, dt * 15));
     }
+    if (!powered) pilot.reset(height);
     travelled += distance;
     spin -= distance * Math.sign(dx * Math.sin(st.yaw) - dz * Math.cos(st.yaw));
     let easing = false,
@@ -416,9 +440,10 @@ export function traveler(
         heading: angle,
         inAir: fly || !!leap,
         canopy,
-        glideRight: 0,
-        glideForward: 0,
-        boosted: fly && speed > 22,
+        flight: powered ? pilot.attitude : undefined,
+        glideRight: powered ? pilot.right : 0,
+        glideForward: powered ? pilot.forward : 0,
+        boosted: powered ? pilot.boosted : fly && speed > 22,
         dusk: st.dusk,
         speed,
         travelled,
@@ -436,7 +461,7 @@ export function traveler(
           chute.root.quaternion.copy(actor.root.quaternion);
           chute.update(actor.straps, canopy, 0, 0, transfer?.flare ?? 0, clock, reduce.matches);
         }
-        easing ||= actor.settling;
+        easing ||= actor.settling || (powered && pilot.settling);
       }
       if (cycle && bike) {
         bike.root.visible = true;
@@ -456,6 +481,15 @@ export function traveler(
       data.camera = third ? "third" : "first";
       data.animation = animation;
       data.flightPhase = transfer?.phase ?? (fly ? "cruise" : "ground");
+      if (powered && third && actor?.id === "changfeng") {
+        data.pilotYaw = (-actor.root.rotation.y).toFixed(5);
+        data.pilotTilt = actor.root.rotation.x.toFixed(5);
+        data.pilotBank = actor.bank.toFixed(5);
+      } else if (data.pilotYaw !== undefined) {
+        delete data.pilotYaw;
+        delete data.pilotTilt;
+        delete data.pilotBank;
+      }
       data.airframe = chute?.root.visible
         ? "parachute"
         : third && actor?.id === "changfeng" && (fly || transfer)
@@ -489,6 +523,9 @@ export function traveler(
     skin,
     jump,
     resetCamera,
+    get hovering() {
+      return st.flying && visibleActor?.id === "changfeng" && visibleActor.root.visible;
+    },
     get ride() {
       return ride;
     },
