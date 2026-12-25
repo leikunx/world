@@ -52,6 +52,11 @@ export function labels(lens: Lens, pick: (l: Landmark) => void) {
   }
   function draw(visible: boolean, active?: Landmark, district = false, arrival = false, angle = 0) {
     const boxes = blocks.slice();
+    // A fractional translation lets the compositor resample all six arrival
+    // labels differently as street and campus layers finish loading. Anchor
+    // the text to device pixels, keeping the world projection at full precision.
+    const scale = window.devicePixelRatio || 1;
+    const snap = (px: number) => Math.round(px * scale) / scale;
     const far = district && lens.pose.span > 670;
     const base = pins;
     const ordered = active
@@ -120,7 +125,7 @@ export function labels(lens: Lens, pick: (l: Landmark) => void) {
             });
           }
           boxes.push(b);
-          btn.style.transform = "translate3d(" + left.toFixed(1) + "px," + top.toFixed(1) + "px,0)";
+          btn.style.transform = "translate3d(" + snap(left) + "px," + snap(top) + "px,0)";
         }
       }
       if (selected) btn.setAttribute("aria-current", "true");
