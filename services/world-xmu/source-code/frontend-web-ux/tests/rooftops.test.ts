@@ -1,3 +1,4 @@
+import { drawSails } from "../src/pages/home/sail-profile";
 import { furongHouses } from "../src/pages/home/furong-plan";
 import { furongHouse } from "../src/pages/home/furong-houses";
 import {
@@ -105,7 +106,13 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   });
   // Three pavilions per block and 3, 3, 2, 1 lower segments per side.
   expect([...waterside.bins.values()].flat().filter((p) => p.rooftop)).toHaveLength(30);
+  // Each tower now has a closed, tapered shell. Only the glass can
+  // support the pilot. Index both actual surfaces alongside the GLB.
+  const twinTowers = new Campus(new T.Scene(), new Game());
+  drawSails(twinTowers, terrainHeight);
+  expect([...twinTowers.bins.values()].flat().filter((p) => p.rooftop)).toHaveLength(2);
   for (const source of [
+    twinTowers,
     waterside,
     gatehouse,
     centre,
@@ -174,8 +181,12 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   // 73 parts are superseded. Group 273, instance 194 is the large
   // entrance apron which the old grading already omitted.
   const oldGatehouse = 44 - 1 + 2 + 5 + 3 + 19;
+  // In the original master each of 66 courses has a disk, a band
+  // and an upright. split-campus.test.ts checks membership by group.
+  const oldTowerParts = 2 * 66 * 3;
   expect(count).toBe(
     189819 -
+      oldTowerParts -
       oldZiqin -
       oldStand -
       oldGateDetails -
@@ -196,6 +207,29 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   const g = new Game();
   g.roofHeight = roofs.height;
   g.roofSurface = roofs.surfaces.height;
+  // The highest part of each roof is offset toward the northwest.
+  // A parachute must land on the crown, survive a reload and take off.
+  // The flat foundation follows the terrain at the original lot centre.
+  for (const [x, z, h, baseX, baseZ] of [
+    [-1610, -105.6, 261, -1587.65, -87],
+    [-1717.25, -213.55, 300, -1696.55, -204.55],
+  ] as const) {
+    expect(g.roofSurface(x, z, true)).toBeCloseTo(h + terrainHeight(baseX, baseZ), 3);
+    const tip = g.roofSurface(x, z)!;
+    airborne(g, x, z, tip + 15);
+    g.toggleFlight();
+    advance(g, 600);
+    expect(g.onRoof).toBeTrue();
+    expect(g.height).toBeCloseTo(tip, 3);
+    const saved = g.snapshot();
+    expect(isSaveData(saved)).toBeTrue();
+    g.restore(saved);
+    expect(g.onRoof).toBeTrue();
+    expect(g.height).toBeCloseTo(tip, 3);
+    g.toggleFlight();
+    advance(g, 180);
+    expect(g.height).toBeGreaterThan(tip + 12);
+  }
   // Check both round caps and both sides of the new entry, including
   // the replacement rooftop batches submitted to the real flight grid.
   for (const [i, [x, z, yaw, width]] of furongHouses.entries()) {
