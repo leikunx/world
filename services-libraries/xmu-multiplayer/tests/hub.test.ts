@@ -154,8 +154,22 @@ test("20 sockets per campus share a pressure guard but only see, search and chat
         }
       }
     }
+    // A busy second below 60% must still deliver chat in every room.
+    t.hub.campus.guard.adjust(59.99);
+    await Promise.all(rooms.flat().map((p) => p.wait("total", (m) => m.hz === 1)));
+    await Bun.sleep(1250);
+    for (const [sender, receiver] of rooms) {
+      sender!.send({ type: "chat", text: "湖边见", to: [receiver!.profile.id] });
+      const msg = await receiver!.wait("chat", (m) => m.text === "湖边见");
+      expect(msg.from).toEqual(sender!.profile);
+    }
+    for (const p of rooms.flat()) {
+      expect(p.frames.filter((m) => m.type === "hello")).toHaveLength(1);
+      expect(p.frames.some((m) => m.type === "total" && m.hz === 0)).toBe(false);
+      p.frames.length = 0; // Only a fresh 1 Hz frame can prove recovery below.
+    }
     // Pause the shared VM clock once. No client is forced to redo the handshake.
-    t.hub.campus.guard.adjust(52);
+    t.hub.campus.guard.adjust(60);
     await Promise.all(
       rooms.flat().map((p) => p.wait("total", (m) => m.hz === 0 && m.count === 20)),
     );

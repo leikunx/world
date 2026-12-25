@@ -10,16 +10,26 @@ export function cpuTimes(stat: string) {
   return { total, busy: total - fields[3]! - fields[4]! };
 }
 export type ClockSample = ReturnType<typeof cpuTimes>;
-const levels = [5, 3, 2, 1, 0] as const;
+// Whole-VM load, independent of the companion process's systemd CPU quota.
+// Keep chat active and sync positions at least once per second below the 60% limit.
+const levels = [
+  { from: 0, hz: 5 },
+  { from: 30, hz: 3 },
+  { from: 40, hz: 2 },
+  { from: 50, hz: 1 },
+  { from: 60, hz: 0 },
+] as const;
+const recoveryMargin = 4; // Percentage points below the current threshold.
+const recoverySamples = 8;
 export class Guard {
   private previous: ClockSample;
   private held = 0;
   private level = 0;
   get hz() {
-    return levels[this.level]!;
+    return levels[this.level]!.hz;
   }
   get admit() {
-    return this.level < 3;
+    return this.hz > 1;
   }
   sample(next: ClockSample) {
     const before = this.previous;
@@ -31,12 +41,13 @@ export class Guard {
     return this.adjust(elapsed > 0 && busy >= 0 ? (100 * busy) / elapsed : 100);
   }
   adjust(cpu: number) {
-    const target = cpu >= 28 ? 4 : cpu >= 25 ? 3 : cpu >= 20 ? 2 : cpu >= 15 ? 1 : 0;
+    let target = 0;
+    while (target + 1 < levels.length && cpu >= levels[target + 1]!.from) target++;
     if (target >= this.level) {
       this.level = target;
       this.held = 0;
-    } else if (cpu < [0, 13, 18, 23, 26][this.level]!) {
-      if (++this.held >= 8) {
+    } else if (cpu < levels[this.level]!.from - recoveryMargin) {
+      if (++this.held >= recoverySamples) {
         this.level--;
         this.held = 0;
       }

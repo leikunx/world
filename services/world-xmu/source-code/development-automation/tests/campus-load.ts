@@ -27,7 +27,7 @@ if (process.env.XMU_SAMPLE_CHILD === "1") {
     sample: () => {
       total += 100;
       if (room?.active.size === actors)
-        busy += ceiling === 1 ? 26 : ceiling === 2 ? 21 : ceiling === 3 ? 16 : 0;
+        busy += ceiling === 1 ? 51 : ceiling === 2 ? 41 : ceiling === 3 ? 31 : 0;
       return { busy, total };
     },
   });
@@ -58,7 +58,8 @@ if (process.env.XMU_SAMPLE_CHILD === "1") {
   const directory = mkdtempSync(join(tmpdir(), "siming-load-"));
   const rates: number[] = [],
     rss: number[] = [];
-  let received = 0,
+  let observedHz = 0,
+    received = 0,
     bytes = 0,
     max = 0,
     min = Infinity,
@@ -89,6 +90,7 @@ if (process.env.XMU_SAMPLE_CHILD === "1") {
       ipc(m) {
         if (m.origin) return ready(m.origin);
         if (m.players === actors) {
+          observedHz = m.hz;
           rates.push(m.cpu);
           rss.push(m.rss);
         }
@@ -256,6 +258,7 @@ if (process.env.XMU_SAMPLE_CHILD === "1") {
         JSON.stringify({
           actors,
           ceiling,
+          observedHz,
           connected,
           who,
           total,
@@ -270,6 +273,7 @@ if (process.env.XMU_SAMPLE_CHILD === "1") {
           peakRSS: Math.max(...rss),
         }),
     );
+    assert.equal(observedHz, Math.min(ceiling, actors >= 300 ? 2 : actors >= 100 ? 3 : 5));
     assert.equal(connected, actors);
     assert.equal(total, actors);
     assert.equal(who, actors);

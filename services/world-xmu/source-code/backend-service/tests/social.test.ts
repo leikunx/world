@@ -148,11 +148,12 @@ test("CPU policy uses guest-wide busy seconds, drops immediately and recovers sl
   expect(cpuTimes("cpu  2 1 4 83 5 2 2 1 2 3\ncpu0 55")).toEqual({ total: 100, busy: 12 });
   expect(cpuTimes("garbage")).toBeUndefined();
   g.sample({ total: 100, busy: 10 });
-  expect(g.sample({ total: 200, busy: 25 })).toBe(3);
-  expect(g.adjust(20)).toBe(2);
-  expect(g.adjust(25)).toBe(1);
+  expect(g.sample({ total: 200, busy: 25 })).toBe(5);
+  expect(g.sample({ total: 300, busy: 55 })).toBe(3);
+  expect(g.adjust(40)).toBe(2);
+  expect(g.adjust(50)).toBe(1);
   expect(g.admit).toBe(false);
-  expect(g.adjust(28)).toBe(0);
+  expect(g.adjust(60)).toBe(0);
   for (let i = 0; i < 7; i++) expect(g.adjust(1)).toBe(0);
   expect(g.adjust(1)).toBe(1);
   for (let i = 0; i < 24; i++) g.adjust(1);
@@ -263,7 +264,7 @@ test("only present consenting players share one group ID at countdown end; no wr
     expect(b.last("picture").mark.together).toBe(true);
     expect(d.last("picture")).toBeUndefined();
     expect(p.store.report(gate, now + 110000).total).toBe(2);
-    c.guard.adjust(28);
+    c.guard.adjust(60);
     c.tick(now + 111000);
     expect(b.closed).toEqual([4013]);
   } finally {
@@ -324,11 +325,13 @@ test("loopback API requires the configured Origin, protects the session, isolate
     const cookie = ok.headers.get("set-cookie")!;
     for (const item of ["HttpOnly", "Secure", "SameSite=Strict", "Path=/api/campus/"])
       expect(cookie).toContain(item);
-    campus.guard.adjust(27);
+    campus.guard.adjust(28);
+    expect((await fetch(url, { method: "POST", headers: { origin } })).status).toBe(200);
+    campus.guard.adjust(50);
     const shed = await fetch(url, { method: "POST", headers: { origin } });
     expect(shed.status).toBe(503);
     expect(shed.headers.get("retry-after")).toBe("8");
-    campus.guard.adjust(28);
+    campus.guard.adjust(60);
     const paused = await fetch(url, { method: "POST", headers: { origin } });
     expect(paused.status).toBe(503);
     expect(paused.headers.get("retry-after")).toBe("16");
@@ -351,7 +354,7 @@ test("busy rooms reserve capacity, then follow the stricter guest CPU limit", ()
     }
     c.tick(now + 200);
     expect(guests[0]!.last("total").hz).toBe(2);
-    c.guard.adjust(25);
+    c.guard.adjust(50);
     c.tick(now + 300);
     expect(guests[0]!.last("total").hz).toBe(1);
     for (let i = 0; i < 24; i++) c.guard.adjust(1);
@@ -401,7 +404,7 @@ test("a 20-player room parks during a busy second without a reconnect storm, the
     c.tick(now);
     expect(me.last("peers").actors[0]?.id).toBe(players[1]!.who.id);
     expect(me.last("peers").actors).toHaveLength(10);
-    c.guard.adjust(51);
+    c.guard.adjust(61);
     c.tick(now + 1000);
     expect(c.guard.admit).toBe(false);
     for (const a of players) {
@@ -431,7 +434,7 @@ test("a 20-player room parks during a busy second without a reconnect storm, the
     c.tick(now + 10000);
     expect(me.last("steps").updates[0]?.[1]).toBe(pose.x + 1);
     expect(c.active.size).toBe(20);
-    c.guard.adjust(40);
+    c.guard.adjust(60);
     c.tick(now + 11000);
     c.tick(now + 55999);
     expect(me.closed).toHaveLength(0);
