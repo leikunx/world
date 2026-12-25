@@ -461,6 +461,19 @@ export const towers = (
   length: n === 1 ? 23.6 : 18.96,
   width: 11.18,
 }));
+
+// 019 VT002/003/166 and 024 VT003. Local estimates of the two
+// courtyard rows and the younger trees beside the rear parking lane.
+// Keep gaps at the east wing, the dining walk and the road crossing.
+export const residenceRows = {
+  west: [-331.4, -326.1, -320.9, -315.4, -310.5, -305.55, -300.65].map((z) => ({ x: -94, z })),
+  east: [-331.3, -325.8, -310.55, -304.15].map((z) => ({ x: -53.7, z })),
+  rear: [21, 26.8, 32.4, 38.1, 43.8, 49.45, 54.82, 60.6, 66.1, 70.96].map((x) => ({
+    x,
+    z: -390.71 + 0.129 * x,
+  })),
+};
+
 // The roof peak is the location mark on the aerial survey. Keep the
 // flight envelope and the four modelled slopes on the same datum.
 export function lingyunRoof(t: (typeof towers)[number]) {

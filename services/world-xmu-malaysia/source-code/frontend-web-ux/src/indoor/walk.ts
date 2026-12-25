@@ -78,7 +78,7 @@ export function explore(info: RoomInfo, room: Layout) {
   try {
     view = roomView(canvas, room);
     view.resize();
-    view.draw(pose);
+    view.draw(pose, room.walkingEyeHeight);
   } catch (e) {
     dialog.close();
     dialog.remove();
@@ -123,7 +123,7 @@ export function explore(info: RoomInfo, room: Layout) {
       if (!tripod) needsSave = true;
     }
     if (dirty) {
-      view.draw(tripod ?? pose);
+      view.draw(tripod ?? pose, tripod ? room.eyeHeight : room.walkingEyeHeight);
       dirty = false;
     }
     if (spin || lift || moved || (!dt && (side || forward))) pending = requestAnimationFrame(frame);

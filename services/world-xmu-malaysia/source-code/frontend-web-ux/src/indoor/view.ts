@@ -249,8 +249,8 @@ export function roomView(canvas: HTMLCanvasElement, scene: Layout) {
     );
     camera.updateProjectionMatrix();
   }
-  function draw(eye: Location) {
-    camera.position.set(eye.x, eye.floor + scene.eyeHeight, eye.z);
+  function draw(eye: Location, height = scene.eyeHeight) {
+    camera.position.set(eye.x, eye.floor + height, eye.z);
     camera.rotation.set(eye.pitch, eye.yaw, 0, "YXZ");
     if (mirror) {
       let plane = 0;

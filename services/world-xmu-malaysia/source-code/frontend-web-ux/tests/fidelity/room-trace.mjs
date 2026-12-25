@@ -56,11 +56,20 @@ function checkAt(p, { stops, levels }) {
 export function checkTrace(run) {
   const { trace, legs, inputs, start, end, task, saved } = run;
   const base = task.walkStart ?? task.stations[0];
+  const standing = task.walkingEyeHeight ?? task.eyeHeight;
+  if (task.walkingEyeHeight !== undefined) {
+    assert(task.walkStart && task.stations.length && ["190", "191"].includes(task.id));
+    assert.equal(standing, 1.63);
+    assert.equal(task.eyeHeight, task.id === "190" ? 1.37 : 1.225);
+    assert(trace.slice(start).every((row) => row[1] !== "reference"));
+  }
   if (task.walkStart) {
     const ui = run.shots.find((s) => s.key === task.id + "-ui");
-    assert(ui && closePose(decode(ui.measurement.viewMatrix, task.eyeHeight), base, 0.0001));
+    assert(ui && closePose(decode(ui.measurement.viewMatrix, standing), base, 0.0001));
   }
-  const samples = trace.map((row) => decode(row[2], task.eyeHeight));
+  const samples = trace.map((row) =>
+    decode(row[2], row[1] === "reference" ? task.eyeHeight : standing),
+  );
   assert(run.ok && !run.errors.length && task.id === run.id);
   assert(
     start > 0 &&

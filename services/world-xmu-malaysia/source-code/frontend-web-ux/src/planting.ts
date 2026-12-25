@@ -22,6 +22,7 @@ import {
 } from "./survey";
 import { drivePalms, inDrive } from "./forecourt";
 import {
+  residenceRows,
   ring,
   boulevard,
   campusWays,
@@ -1221,6 +1222,86 @@ export function plantSchedule(plan: ArrayBuffer) {
     const q = inverse(stand, tree);
     if (q.x > -57 && q.x < -42 && q.z > -5 && q.z < 1)
       Object.assign(tree, local(stand, q.x, q.z + 5.13));
+  }
+  // 043 · VT001, 002 and 004 show a tree belt behind a low shoreline.
+  // Keep the large canopies but move the palms inland along the bank
+  // normal, leaving the lower strip clear in both walking directions.
+  for (const p of selected) {
+    const { x, z } = p;
+    if (x < 103 || x > 155 || z < -102 || z > -78 || shoreDistance(x, z) > 6.1) continue;
+    if (p.type === "palm") {
+      const inland = {
+        x: x + 3.5 * (shoreDistance(x + 0.5, z) - shoreDistance(x - 0.5, z)),
+        z: z + 3.5 * (shoreDistance(x, z + 0.5) - shoreDistance(x, z - 0.5)),
+      };
+      if (lawn(inland)) Object.assign(p, inland, { y: land(inland.x, inland.z) });
+    } else if (p.type === "bush") {
+      p.size = 0.52 + Math.min(0.46, p.size * 0.098);
+      p.width = Math.min(p.width, 1.25 + 0.24 * p.width);
+    }
+  }
+
+  // 004, 044, 045 · Independent planting at the rail returns. VT002
+  // and VT004 show paired masses on the dorm side, with gaps between
+  // lower shrubs and the water. Keep the path axis clear at both ends.
+  for (const [x, z, height, width, tone] of [
+    [-21.05, -3.89, 5.86, 3.12, 1.02],
+    [-22.3, 4.98, 5.14, 2.81, 0.89],
+    [-18.25, 8.24, 4.79, 3.19, 0.79],
+    [18.8, -4.28, 5.13, 2.96, 0.84],
+    [22.17, -4.86, 6.39, 3.18, 1.08],
+    [24.21, -8.38, 7.93, 4.28, 0.82],
+    [28.43, -6.01, 6.42, 3.38, 0.86],
+    [20.63, 5.37, 4.05, 2.48, 1.02],
+    [25.14, 7.28, 5.38, 2.72, 0.76],
+    [24.6, 10.89, 6.35, 3.7, 0.82],
+    [28.17, 12.02, 6.84, 3.54, 0.91],
+  ] as const)
+    gardenPlant(local(bridge, x, z), "rain", height, width, tone);
+
+  for (const [x, z] of [
+    [-19.25, -5.9],
+    [-16.2, 4.65],
+    [16.95, -4.25],
+    [18.4, 4.5],
+    [19.8, 6.8],
+    [22.45, 11.55],
+    [18.04, -9.52],
+  ] as const) {
+    for (let i = 0; i < 4; i++) {
+      const p = local(bridge, x + 1.2 * (trim() - 0.5), z + 1.64 * (trim() - 0.5));
+      if (shoreDistance(p.x, p.z) > 0.88)
+        gardenPlant(p, "bush", 0.65 + trim() * 1.11, 1.18 + trim() * 0.57, 0.82 + trim() * 0.24);
+    }
+  }
+  // 047, VT174 · Top of the bank beyond the drain. Stop short of the
+  // two crossing paths. Use a separate stream to keep the garden stable.
+  const clipping = random(174);
+  spacing(
+    [
+      { x: -43.31, z: -278.48 },
+      { x: -47.45, z: -277.85 },
+      { x: -51.6, z: -276.82 },
+      { x: -54.94, z: -276.11 },
+    ],
+    0.55,
+    (p) => {
+      gardenPlant(p, "hedge", 0.895 + 0.17 * clipping(), 0.84, 1.05 + 0.2 * clipping());
+    },
+  );
+
+  // Tree wells and trunks share the same centres on both ground tiles.
+  const dorm = random(24166);
+  for (const row of [residenceRows.west, residenceRows.east, residenceRows.rear]) {
+    const young = row === residenceRows.rear;
+    for (const p of row)
+      gardenPlant(
+        p,
+        young ? "median" : "rain",
+        (young ? 6.56 : 6.18) + 1.13 * dorm(),
+        (young ? 2.61 : 2.54) + 0.48 * dorm(),
+        0.92 + 0.27 * dorm(),
+      );
   }
   const obstacles: Trunk[] = selected
     .filter((p) => (p.type === "hedge" && p.size > 0.45) || (p.size > 3.1 && p.type !== "bush"))

@@ -177,5 +177,7 @@ function room827(id: string) {
   return r;
 }
 export function baixinBoard(id: string) {
-  return id === "190" ? room824(id) : room827(id);
+  const room = id === "190" ? room824(id) : room827(id);
+  room.walkingEyeHeight = 1.63;
+  return room;
 }

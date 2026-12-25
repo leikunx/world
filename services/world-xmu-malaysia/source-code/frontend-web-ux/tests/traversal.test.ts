@@ -42,6 +42,40 @@ test("location names match the occupied frontage and each camera stop", () => {
     }
 });
 
+test("walking under a Lingyun canopy keeps the number on the nearest wing", () => {
+  // The camera for the opposite residence is behind the visitor, in
+  // this courtyard. Its view should not act as a second building.
+  for (const [code, points] of [
+    [
+      "LY8",
+      [
+        [75.22, -361.82],
+        [68.29, -361.82],
+        [62.61, -361.82],
+      ],
+    ],
+    [
+      "LY9",
+      [
+        [95.33, -357.1],
+        [102.22, -356.01],
+        [107.45, -355.19],
+      ],
+    ],
+  ] as const) {
+    for (const [x, z] of points) {
+      expect(nav.walk(x, z)).toBe(true);
+      expect(nearby({ x, z }).code).toBe(code);
+    }
+  }
+  for (const place of places) {
+    if (place.code.startsWith("LY") || /^D[1-5]$/.test(place.code)) {
+      const { x, z } = place.spawn;
+      expect(nearby({ x: x + 0.5, z: z + 0.25 })).toBe(place);
+    }
+  }
+});
+
 test("every map destination has a clear takeoff and landing at the arrival point", () => {
   const input = idle();
   const blocked: string[] = [];

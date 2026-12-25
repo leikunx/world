@@ -104,7 +104,7 @@ async function run(task) {
   const read = async () => page.evaluate(() => window.observedScene);
   let ms = 0,
     pos,
-    phase = "reference",
+    phase = task.walkingEyeHeight ? "arrival" : "reference",
     hud;
   async function show(showHud) {
     if (showHud && hud) {
@@ -120,7 +120,10 @@ async function run(task) {
     await page.clock.fastForward(step);
     ms += step;
     const data = await read();
-    pos = decode(data.viewMatrix, eyeHeight);
+    pos = decode(
+      data.viewMatrix,
+      phase === "reference" ? eyeHeight : (task.walkingEyeHeight ?? eyeHeight),
+    );
     trace.push([ms, phase, data.viewMatrix]);
     return pos;
   }
@@ -186,6 +189,7 @@ async function run(task) {
     if (task.walkStart) {
       assert(closePose(pos, task.walkStart, 0.0001));
       if (stations.length) {
+        phase = "reference";
         const btn = page.locator(".inside-camera");
         const box = await btn.boundingBox();
         await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
@@ -254,6 +258,7 @@ async function run(task) {
       await snap("above");
     }
     await page.keyboard.press("r");
+    if (task.walkingEyeHeight) phase = "reset";
     await tick();
     const initial = task.walkStart ?? stations[0];
     if (task.walkStart && stations.length)

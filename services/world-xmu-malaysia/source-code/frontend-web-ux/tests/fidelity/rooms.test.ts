@@ -203,6 +203,9 @@ test("the table lens and the accessible walking start remain independent", async
   for (const id of ["190", "191"]) {
     const room = await interiors.find((x) => x.id === id)!.load(id);
     const entry = spawn(room);
+    expect(room.eyeHeight).toBe(id === "190" ? 1.37 : 1.225);
+    expect(room.walkingEyeHeight).toBe(1.63);
+    expect(room.walkingEyeHeight! - room.eyeHeight).toBeGreaterThan(0.2);
     expect(entry).toEqual(room.walkStart!);
     const lens = room.stations[0]!;
     expect(Math.hypot(lens.x - entry.x, lens.z - entry.z)).toBeGreaterThan(4);
