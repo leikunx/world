@@ -95,6 +95,7 @@ bun run test:e2e bird-view.e2e.ts east-slope.e2e.ts golf.e2e.ts
 
 ## 曾厝垵学生公寓教学楼
 
+- [双圆塔与南廊](residence-walls.md#海韵教学楼和两处街门)的 039、258 两幅实拍对应教学楼正面。曾厝垵北路上的公寓大门和靠隧道的西门各有独立入口。
 - [教学楼](https://world-xmu.leikunx.com/?scene=zengcuoan-teaching)有南廊、正门、西翼俯视和分馆入口四个视角。循南廊门牌的箭头向西，沿小径到圆厅南面可进[阅览室](https://world-xmu.leikunx.com/?place=海韵学生公寓图书馆)。搜「海韵学生公寓分馆」或「原信息工程分馆」也可以找到此楼。到门口按右上角反馈，附带地点会区分教学楼和分馆。
 - 2026 年 12 月 22 日 UTC 对照[校图 390034](https://map.xmu.edu.cn/#/detail/fireBound/390034)和[厦大图书馆分馆介绍](https://library.xmu.edu.cn/gybg/hyxsgyfg/fgjj.htm)。图书馆明确说明该分馆位于此楼，介绍中的 2001 年是分馆建馆年份。World Imagery 可辨认略向东北延伸的长屋面、西端较宽的楼翼和南侧圆弧。影像拍摄时间、真实层数、入口位置、铺装和高程未实测。将已有圆形阅览室放在西翼，南廊、立面和绿化为游戏估计。
 - 以游戏坐标计，将原阅览室向东移 200 米、向北移 167 米，门窗、家具、标牌、屋面、碰撞和室内机位同步移动，保留 Blender 原始记录。原游戏道路 `-203` 改从教学楼西北绕过，分馆入口步道接到 [OSM 127162237](https://www.openstreetmap.org/way/127162237)。
@@ -126,7 +127,7 @@ bun run test:e2e bird-view.e2e.ts east-slope.e2e.ts golf.e2e.ts
 
 ## 海韵北区住宅与学生公寓
 
-- [海韵北区住宅](https://world-xmu.leikunx.com/?scene=haiyun-housing)从北区门、楼间、坡地和空中看住宅。旧名称「海韵北区教工住宅」和五个机位编号继续可用。这里靠近芙蓉隧道东口，[北区地块](https://www.openstreetmap.org/way/1587393253)有五座住宅模型，路对面的二期另有一座，均为代表性模型。
+- [海韵北区住宅](https://world-xmu.leikunx.com/?scene=haiyun-housing)从北区门、楼间、坡地和空中看住宅。旧名称「海韵北区教工住宅」和五个机位编号继续可用。这里靠近芙蓉隧道东口，[北区地块](https://www.openstreetmap.org/way/1587393253)及路对面二期原有六座住宅模型，另按航片补入七座。楼号、退距和层高见[北区住宅](residence-walls.md#海韵北区门与沿坡住宅)。
 - [学生公寓 1 号楼](https://world-xmu.leikunx.com/?place=思明鸟瞰&site=haiyun-1)位于东北侧的[学生公寓地块](https://www.openstreetmap.org/way/1587334090)。可按楼号检索至 18 号，楼前可步行。屋面、连廊、外墙与资料精度见[住宅与围墙](residence-walls.md)。
 - [通行检查](../source-code/frontend-web-ux/tests/haiyun-housing.e2e.ts)沿公寓内的四段道路逐半米检查两条车道，测试双向行驶。街口步道衔接曾厝垵北路和院内车道。楼基、门前台地与道路一同拟合，再按[坡段规则](small-slopes.md)取样。
 

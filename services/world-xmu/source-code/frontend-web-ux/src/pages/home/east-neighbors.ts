@@ -1,3 +1,5 @@
+import { coastalRows } from "./coastal-row-plan";
+import { coastalRow } from "./coastal-rows";
 import { terraceHouse } from "./terrace-house";
 import { walks } from "./walk-surfaces";
 import { approach, gradeAt } from "./campus-approaches";
@@ -207,6 +209,7 @@ function roofline(c: Campus, b: House, p: Plan) {
 }
 
 export function eastNeighbors(c: Campus) {
+  const repainted = new Map(coastalRows.map((row) => [row.id, row]));
   for (const b of survey.buildings) {
     if (b.id === "E01" && !c.scene.userData.recordLot) {
       terraceHouse(c, terrainHeight, (lip, front, width, top) => {
@@ -221,6 +224,8 @@ export function eastNeighbors(c: Campus) {
     c.base = p.floor;
     c.solid(0, 0, p.w, p.d, p.h + p.rise + 0.4);
     if (!c.scene.userData.recordLot) {
+      const row = repainted.get(b.id);
+      if (row) coastalRow(c, terrainHeight, row);
       // These six rear bays face the next wall across an impassable gap.
       // Fit a side porch to the alley instead of building into the neighbour.
       const side = ["R05", "R06", "R11", "R12", "R18", "R23"].includes(b.id);

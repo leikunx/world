@@ -4,6 +4,7 @@ import survey from "../../../data/survey/terrain/ground.json" with { type: "json
 import { terrainTiles } from "../src/pages/home/grades";
 import { levelScienceSquare } from "../src/pages/home/science-plan";
 import { levelLingyunApron } from "../src/pages/home/lingyun-apron";
+import { levelFurongGarden } from "../src/pages/home/furong-grade";
 import { levelFurongCourt } from "../src/pages/home/furong-court";
 import { levelGallery } from "../src/pages/home/golf-grade";
 import { levelHaiyunSports } from "../src/pages/home/haiyun-sports-grade";
@@ -61,6 +62,7 @@ test("gameplay uses the same grid after leveling the sports fields, entrance squ
   levelHaiyunSports(graded, grid);
   expect(graded.some((height, k) => gridHeights[k] !== height)).toBe(true);
   levelFurongCourt(graded, grid);
+  levelFurongGarden(graded, grid);
   levelScienceSquare(graded, grid);
   expect(graded.some((height, k) => gridHeights[k] !== height)).toBe(true);
   levelLingyunApron(graded, grid);

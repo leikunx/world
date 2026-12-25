@@ -14,15 +14,24 @@ export function addressOf(address, revision) {
 export async function checkRevision(site, revision, page) {
   if (site.hostname !== "world-xmu.leikunx.com") return;
   if (page) {
+    // A long tunnel crossing can outlive an idle HTTPS connection. Retry
+    // ONLY a timed-out version read. Never retry a mismatch, a response
+    // with an error status, or any part of an actual walk.
     const id = await page.evaluate(async () => {
-      const response = await fetch("/api/version", {
-        cache: "no-store",
-        credentials: "omit",
-        redirect: "error",
-        signal: AbortSignal.timeout(20000),
-      });
-      if (!response.ok) throw Error("Version check HTTP " + response.status);
-      return (await response.json()).commitId;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          const response = await fetch("/api/version", {
+            cache: "no-store",
+            credentials: "omit",
+            redirect: "error",
+            signal: AbortSignal.timeout(20000),
+          });
+          if (!response.ok) throw Error("Version check HTTP " + response.status);
+          return (await response.json()).commitId;
+        } catch (error) {
+          if (attempt || error?.name !== "TimeoutError") throw error;
+        }
+      }
     });
     assert.equal(id, revision);
     return;
@@ -51,7 +60,11 @@ export async function checkRevision(site, revision, page) {
 
 export function observe(input) {
   const seed = typeof input === "number" ? input : input.seed;
-  // Only the local measurement profile is seeded. No scene, player or input state is assigned.
+  // Use the player's single-person setting in the isolated, empty browser.
+  // Camera tests must not join a public group or record other visitors.
+  if (window === window.top && /^https?:$/.test(location.protocol))
+    localStorage.setItem("siming.campus.v1", JSON.stringify({ enabled: false }));
+  // No scene, save, position or movement input is assigned.
   Object.defineProperty(navigator, "doNotTrack", { value: "1" });
   let n = seed;
   Math.random = () => (n = (Math.imul(n, 1664525) + 1013904223) >>> 0) / 4294967296;

@@ -642,6 +642,37 @@ def ledger(directory):
     return read(path) if path.is_file() else []
 
 
+def supplements(directory):
+    """Only show local inspection sheets that the author explicitly registered."""
+    path = directory / "专项报告.json"
+    if not path.is_file():
+        return ""
+    entries = read(path)
+    if not entries:
+        return ""
+    cards = []
+    for item in entries:
+        name = item["文件"]
+        dest = directory / name
+        require(
+            bool(re.fullmatch(r"[^/\\:?#%]+-[a-f0-9]{8,12}\.html", name))
+            and dest.is_file()
+            and not dest.is_symlink()
+            and digest(dest) == item["摘要"],
+            "Unverified inspection sheet",
+        )
+        cards.append(
+            f'<a class="row" href="{e(name)}"><small>{e(item["范围"])}</small>'
+            f"<h3>{e(item['标题'])}　↗</h3><p>{e(item['说明'])}</p></a>"
+        )
+    return (
+        '<section id="inspections"><h2>专项实拍对照</h2>'
+        "<p>逐张查看参考图、游戏画面和仍待确认的细节。专项采用各自标注的测试版本，单独验收，不计入上方档位。</p>"
+        + "".join(cards)
+        + "</section>"
+    )
+
+
 def refresh_index(directory, history):
     cards = []
     achieved = []
@@ -662,6 +693,7 @@ def refresh_index(directory, history):
 <p class="intro">思明实景复测与四校区功能更新</p></div></header>
 <main><section><h2>思明评分进度</h2>{rail(achieved)}<p>深绿为线上基线或已发布的分数档位。单独的功能更新不影响评分进度。</p></section>
 <section><h2>按时间查看</h2>{"".join(reversed(cards))}</section>
+{supplements(directory)}
 <footer>每份报告可以单独打开。保留这一目录中的其他 HTML，可在离线状态下逐版查看。</footer></main>"""
     write_text(directory / "index.html", page("版本记录", items))
     write_text(

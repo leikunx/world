@@ -9,7 +9,7 @@ Start the game with `bun run dev` from `services/world-xmu`. These links use the
 | [Jiannan Hall](http://127.0.0.1:5298/?scene=jiannan&angle=4)            | Use the next angle for the inscription at Shangxian Field.                                                                                 |
 | [Haiyun residences](http://127.0.0.1:5298/?scene=haiyun-gables&angle=2) | Compare the round louvered vents on the two widths of roof.                                                                                |
 
-## What comes from the film
+## Film and site references
 
 The film was made in a separate scene, `XMU-FPV.blend`. The game still uses its graded Siming campus and its own lighting, traffic and pedestrians. It can build and run using the three small [GLB files](../source-code/frontend-web-ux/public/assets/) without Blender or the local film package.
 
@@ -17,7 +17,9 @@ The film was made in a separate scene, `XMU-FPV.blend`. The game still uses its 
 | --------------------- | ------------------------------- | ----------------------------------------------------------------- |
 | `library-letters.glb` | 图书馆 and LIBRARY              | Two extruded lettering meshes anchored at the library sign planes |
 | `jiannan-letters.glb` | 建南大会堂 and 上弦场           | Two bronze-backed inscriptions on the existing entrance and dais  |
-| `haiyun-gables.glb`   | End walls of residences 2 and 5 | Two instanced meshes cover twelve ends on residences 2 through 7  |
+| `haiyun-gables.glb`   | [Haiyun stepped gables](海韵楼院.md) | Two instanced meshes cover twelve ends on residences 2 through 7  |
+
+The roof ends follow the circular grilles and raised coping seen in photograph 044. The old film provides the lot sizes. The two widths share one profile and retain independent anchors.
 
 The film used [Ma Shan Zheng](../models/fonts/OFL.txt) for the Chinese lettering. The exporter simplifies the front outlines, closes the caps and retains the depth in metres. The game loads each file after the first playable frame as the camera approaches. Data Saver and slow connections skip advance loading. A failed download leaves the existing text or roof trim visible and can retry on a later visit.
 

@@ -1,3 +1,5 @@
+import { coastalRows } from "./coastal-row-plan";
+import { coastalRow } from "./coastal-rows";
 import { neighborSteps } from "./housing-steps";
 import { footing } from "./graded-paving";
 import survey from "../../../../../data/survey/haiyun-neighbors/footprints.json" with { type: "json" };
@@ -130,7 +132,12 @@ export function haiyunNeighbors(c: Campus) {
     c.lot = "海韵周边 · " + b.id;
     c.base = terrainHeight(b.x, b.z) + 0.12;
     const { width: w, depth: d } = b;
-    if (b.form === "court" || b.form === "cloister") {
+    const row = !c.scene.userData.recordLot && coastalRows.find((item) => item.id === "Y" + b.id);
+    if (row) {
+      c.place(b.x, b.z, b.yaw);
+      c.solid(0, 0, w, d, b.floors * 3.18 + 2.6);
+      coastalRow(c, terrainHeight, row);
+    } else if (b.form === "court" || b.form === "cloister") {
       // Leave a real light well, including in the collision geometry.
       const band = Math.min(12, d * 0.282);
       for (const side of [-1, 1]) {

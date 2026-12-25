@@ -1,3 +1,5 @@
+import { courtPaving } from "./reservoir-court";
+import { reservoirGrove } from "./reservoir-grove";
 import type { Matrix4 } from "three";
 import { distanceToSegment, inside, reservoir } from "./geography";
 import { damWalk, upperWalk, onLakeWalk, raised } from "./reservoir-loop";
@@ -178,10 +180,13 @@ function boardwalkGarden(c: Campus) {
   c.place();
   // Shade around the two forecourts. Keep the sightline to the dam clear.
   for (const s of [-1, 1]) {
-    c.tree(-101 + 6.48 * s, -331.36, false, 1.64);
+    const edge = -101 + 8.9 * s;
+    const first = c.game.obstacles.length;
+    c.tree(edge, -331.36, false, 1.64);
+    c.markMovedObstacles(first);
     c.tree(-99 + 5.28 * s, -352.46, false, 1.63);
     for (let j = 0; j < 6; j++) {
-      const x = -101 + 6.48 * s,
+      const x = edge,
         z = -331.36;
       c.base = terrainHeight(x, z);
       const a = j * 1.047;
@@ -277,6 +282,8 @@ export function reservoirGarden(c: Campus) {
   boardwalkGarden(c);
   lakeGardens(c);
   reservoirShore(c);
+  courtPaving(c);
+  reservoirGrove(c);
 }
 
 // A crown can overhang the path even with its trunk outside the planting

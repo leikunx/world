@@ -690,17 +690,6 @@ form button {
   object-fit: contain;
   margin: 12px 0;
 }
-.references {
-  display: flex;
-  gap: 4px;
-  margin: 9px 0;
-}
-.references button {
-  font-size: 13px;
-  padding: 4px 8px;
-  height: auto;
-  min-height: 36px;
-}
 #directory[open],
 #gateDirectory[open] {
   display: flex;

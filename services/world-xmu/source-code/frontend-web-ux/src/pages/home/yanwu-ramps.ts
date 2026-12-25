@@ -1,3 +1,4 @@
+import type { BridgeIllumination } from "./bridge-illumination";
 import type { BridgeDecks } from "./bridge-decks";
 import * as T from "three";
 import { road, terrainHeight } from "./relief";
@@ -70,7 +71,7 @@ export function yanwuProfile(key: YanwuRamp) {
 
 // Author the deck, kerbs and route from the same 3D centre line. Existing
 // horizontal viaducts remain the high through lanes at both crossings.
-export function yanwuApproaches(scene: T.Scene, decks?: BridgeDecks) {
+export function yanwuApproaches(scene: T.Scene, decks?: BridgeDecks, works?: BridgeIllumination) {
   const xyz: number[] = [],
     rgb: number[] = [],
     indices: number[] = [];
@@ -137,10 +138,22 @@ export function yanwuApproaches(scene: T.Scene, decks?: BridgeDecks) {
       );
       strip(-edge, 0, edge, 0, 0);
       strip(edge, -1.23, -edge, -1.23, 1);
+      if (works && !atGrade)
+        works.soffit(
+          vertex(i - 1, -edge, -1.25),
+          vertex(i - 1, edge, -1.25),
+          vertex(i, -edge, -1.25),
+          vertex(i, edge, -1.25),
+        );
       for (const sign of [-1, 1]) {
         strip(edge * sign, 0, edge * sign, -1.23, 1);
         if (atGrade || (merge && sign < 0)) continue;
         strip((edge - 0.5) * sign, 0.012, (edge - 0.37) * sign, 0.012, sign < 0 ? 3 : 4);
+        works?.edge(
+          vertex(i - 1, (edge + 0.03) * sign, 0),
+          vertex(i, (edge + 0.03) * sign, 0),
+          "ramp",
+        );
         strip(rail * sign, 0, rail * sign, 0.69, 1);
         strip(edge * sign, 0, edge * sign, 0.69, 1);
         strip(rail * sign, 0.69, edge * sign, 0.69, 2);
@@ -149,18 +162,20 @@ export function yanwuApproaches(scene: T.Scene, decks?: BridgeDecks) {
       if (pier <= 0 && y > 6.3 && y - terrainHeight(x, z) > 2 && !merge) {
         // Do not put a column of the upper return loop in a lower lane.
         if (key === "fromYanwu" && x > -1491 && z > 135) continue;
-        for (let j = 0; j < 10; j++) {
-          const v = (k: number, y: number): Vertex => [
-            x + Math.sin((k * Math.PI) / 5),
-            y,
-            z + Math.cos((k * Math.PI) / 5),
-          ];
-          const n = xyz.length / 3,
-            { r, g, b } = colors[1]!;
-          xyz.push(...v(j, -0.4), ...v(j + 1, -0.4), ...v(j, y - 1.18), ...v(j + 1, y - 1.18));
-          for (let k = 0; k < 4; k++) rgb.push(r, g, b);
-          indices.push(n, n + 1, n + 2, n + 2, n + 1, n + 3);
-        }
+        if (works) works.pier(x, z, y - 1.21, "ramp");
+        else
+          for (let j = 0; j < 10; j++) {
+            const v = (k: number, y: number): Vertex => [
+              x + Math.sin((k * Math.PI) / 5),
+              y,
+              z + Math.cos((k * Math.PI) / 5),
+            ];
+            const n = xyz.length / 3,
+              { r, g, b } = colors[1]!;
+            xyz.push(...v(j, -0.4), ...v(j + 1, -0.4), ...v(j, y - 1.18), ...v(j + 1, y - 1.18));
+            for (let k = 0; k < 4; k++) rgb.push(r, g, b);
+            indices.push(n, n + 1, n + 2, n + 2, n + 1, n + 3);
+          }
         pier = 32;
       }
     }
