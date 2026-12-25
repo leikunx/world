@@ -9,6 +9,43 @@ const a=[-142592,11117,-21], b=[55598,-77559,2106], c=[99,1522,-302];
 const xyz=new Int32Array([...a,...b,...c,...a,...c,...b]);
 const rgb=new Uint8Array([46,97,12,214,55,255]);
 
+test("三江楼主轴的六块铺装按现场顺序铺设，拼缝和嵌边不会挡路", async () => {
+  const root = resolve(import.meta.dir, "../../../models/refinements/001");
+  const detail = JSON.parse(await readFile(resolve(root, "001.json"), "utf8"));
+  const bytes = gunzipSync(await readFile(resolve(root, "001.bin.gz")));
+  const [ax, ay] = detail.anchor;
+  const c = Math.cos(detail.yaw), s = Math.sin(detail.yaw);
+  const squares: { north: number, part: string }[] = [];
+  for (const id of ["001-08", "001-11"]) {
+    const part = detail.parts.find((p: {name: string}) => p.name.startsWith(id + " "));
+    expect([part.slot, part.collision]).toEqual([230, "none"]);
+    for (let i = 0; i < part.count; i++) {
+      const offset = part.start * 39 + 36 * i;
+      const triangle = Array.from({length: 3}, (_, v) => {
+        const x = bytes.readFloatLE(offset + 12*v) - ax;
+        const y = bytes.readFloatLE(offset + 12*v + 4) - ay;
+        return [c*x + s*y, c*y - s*x];
+      });
+      const [[x, y], [u, v], [a, b]] = triangle;
+      expect((u-x)*(b-y) - (a-x)*(v-y)).toBeGreaterThan(0);
+      const ys = triangle.map(p => p[1]);
+      const lo = Math.min(...ys), hi = Math.max(...ys);
+      if (hi - lo > 5) squares.push({north: (lo + hi) / 2, part: id});
+    }
+  }
+  // Each large square has two faces. Compare their centres to the six
+  // independently recorded GIS rows, using the two ends of the driveway.
+  squares.sort((a, b) => b.north - a.north);
+  expect(squares).toHaveLength(12);
+  const rows = [399, 448, 497, 546, 596, 645];
+  const order = ["001-11", "001-08", "001-08", "001-11", "001-08", "001-11"];
+  for (const [i, square] of squares.entries()) {
+    const row = Math.floor(i / 2);
+    expect(square.part).toBe(order[row]);
+    expect((-40.9 - square.north) / 40.6).toBeCloseTo((rows[row] - 370) / 306, 4);
+  }
+});
+
 test("有符号三字节增量、重复顶点和分面颜色不随三角面重排错位",()=>{
   const encoded=encodeMesh([1,0,1],xyz,rgb);
   expect(encoded.readUInt32LE(8)).toBe(3);

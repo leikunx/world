@@ -138,11 +138,33 @@ def axis(m):
         for side in (-1,1):
             center=8.28*side
             slab(y,y+2.9,center-.16,center+.16,"736d65",inlay,.025)
-    for y in (-75.9,-59.7,-49.9):
-        slab(y-3.75,y+3.75,-3.75,3.75,"49494c",inlay,.037)
-        for xx in (-1.62,1.62):
-            for yy in (y-1.62,y+1.62):
-                slab(yy-1.10,yy+1.10,xx-1.10,xx+1.10,"dad4c9",inlay,.068)
+    # At 230 map-camera altitude the paved apron spans rows 370..676.
+    # Measure along that strip. The square width is 40 pixels. Register
+    # the endpoints to the two existing joints, leaving the walk intact.
+    mosaic = m.part("001-11 浅色花砖与拼缝", 230)
+    scale = (81.5 - 40.9) / (676 - 370)
+    half = 20 * scale
+    for row in (399, 448, 497, 546, 596, 645):
+        y = -40.9 - (row - 370) * scale
+        if row in (448, 497, 596):
+            slab(y-half, y+half, -half, half, "443f41", inlay, .034)
+            for xx in (-half*.5, half*.5):
+                for yy in (-half*.5, half*.5):
+                    # Four pale square stones with dark joints at the cross.
+                    a = half*.268
+                    slab(y+yy-a, y+yy+a, xx-a, xx+a, "e3daca", inlay, .053)
+            slab(y-.111, y+.111, -.111, .111, "b9b1a0", mosaic, .054)
+        else:
+            # The lighter panels are fine-grained stonework, not a fourth
+            # dark square. Mortar and block colours are daylight estimates.
+            slab(y-half, y+half, -half, half, "887e76", mosaic, .034)
+            pitch = 2*(half-.1)/10
+            for i in range(10):
+                for j in range(10):
+                    a, b = -half+.1+i*pitch, y-half+.1+j*pitch
+                    tint = ("dad1c5","b7ada2","c6bbb0","cfc4b9")[(i+j+2*(i*j%3))%4]
+                    slab(b+.026, b+pitch-.026, a+.026, a+pitch-.026,
+                         tint, mosaic, .051)
     # Grass verges reach the head of the approach. They meet the edges
     # of the walk on either side without filling the transverse path.
     for side in (-1,1):

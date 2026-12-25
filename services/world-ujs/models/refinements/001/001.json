@@ -2,9 +2,9 @@
   "version": 1,
   "id": "001",
   "white": "ec5501a3f5aedee7aa64752c27ab9997e70e92aba9219276dd5ccd5726055de8",
-  "source": "b618b83b51248523d6dc02c7e19c687e7e74cf018bee4a120534a27000797b29",
-  "glb": "9c8cb985b1d641d0c8cd241db9bf9766d2ed14ea1e3b2d8392cd2aaf78665424",
-  "stream": "6e149296f2d4cf93c0a498c3216a106d653c76968394da9a716cd1c327529dfe",
+  "source": "ed1a8c4b0612cbab9bdb0c966632715c75491ae6aedf90209b4affabcbe668fa",
+  "glb": "1938b30a46299f9f702d7802aa7e4ba992f6f4f01393aef4f8411ac79e7fc774",
+  "stream": "a9623635f4c818318101929ae6c83061eddcedb7a2ad8667dc6ddf47bb1c2706",
   "frame": [
     311.35,
     -481.2,
@@ -275,13 +275,32 @@
         [
           331.24664,
           -508.87202,
-          0.4146
+          0.38429
+        ]
+      ]
+    },
+    {
+      "name": "001-11 浅色花砖与拼缝",
+      "start": 9540,
+      "count": 612,
+      "slot": 230,
+      "collision": "none",
+      "bounds": [
+        [
+          315.07264,
+          -548.6838,
+          0.344
+        ],
+        [
+          325.29253,
+          -510.56145,
+          0.40108
         ]
       ]
     },
     {
       "name": "001-09 前场与进楼路两侧乔木干枝",
-      "start": 9540,
+      "start": 10152,
       "count": 2304,
       "slot": 176,
       "collision": "post",
@@ -300,7 +319,7 @@
     },
     {
       "name": "001-10 东侧树丛与沿道成熟冠层",
-      "start": 11844,
+      "start": 12456,
       "count": 14592,
       "slot": 176,
       "collision": "none",
