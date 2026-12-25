@@ -1,5 +1,6 @@
 import * as T from "three";
 import { leaf, fineLeaf, frond } from "./plants";
+import { staticBounds, batchBounds } from "./static-batches";
 import { distantShapes } from "./detail-shapes";
 
 // Build a separate render batch for the distant view. A landing or a
@@ -47,6 +48,16 @@ function distantBatch(mesh: T.InstancedMesh, shape: T.BufferGeometry) {
   proxy.scale.copy(mesh.scale);
   proxy.castShadow = mesh.castShadow;
   proxy.receiveShadow = mesh.receiveShadow;
+  // A proxy can occupy a much smaller area than the original row of
+  // buildings. Derive its own box from the retained instances, including
+  // any offset in its simplified geometry. Local meshes keep their transform.
+  if (proxy.count && !mesh.matrixWorldAutoUpdate && mesh.boundingBox) {
+    if (!shape.boundingBox) shape.computeBoundingBox();
+    staticBounds(
+      proxy,
+      batchBounds(shape.boundingBox!, proxy.instanceMatrix.array as Float32Array),
+    );
+  }
   proxy.visible = false;
   return proxy;
 }
@@ -72,7 +83,7 @@ export function distanceDetail() {
       far: T.BufferGeometry;
       cast: boolean;
       proxy?: T.InstancedMesh;
-      bounds: T.Sphere;
+      bounds: T.Sphere | T.Box3;
     }
   >();
   const proxies = new WeakSet<T.InstancedMesh>();
@@ -109,7 +120,12 @@ export function distanceDetail() {
       far: small ?? shape,
       proxy,
       cast: mesh.castShadow,
-      bounds: mesh.boundingSphere!.clone().applyMatrix4(mesh.matrixWorld),
+      // Measure to the closest edge of long, flat blocks. Their enclosing
+      // sphere can reach the camera across a street or several courtyards.
+      bounds:
+        !mesh.matrixWorldAutoUpdate && mesh.boundingBox
+          ? mesh.boundingBox
+          : mesh.boundingSphere!.clone().applyMatrix4(mesh.matrixWorld),
     });
   }
   function update(camera: T.PerspectiveCamera, height: number) {

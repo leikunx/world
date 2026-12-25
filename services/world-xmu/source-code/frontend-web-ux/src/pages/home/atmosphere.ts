@@ -1,4 +1,5 @@
 import { beachLimits, oceanSurface, seaLevel, tideTime } from "./beach-profile";
+import sails from "../../../../../data/survey/landmark-shells/sails.json" with { type: "json" };
 import { studyLight } from "./light-study";
 import { daylight, streamSky, surroundings } from "./daylight";
 import { lakeBirds } from "./swans";
@@ -57,7 +58,11 @@ void main(){
  dusk+=vec3(1.,.61,.24)*(.95*pow(glare,28.)+4.*smoothstep(.9997,.99991,glare));
  col=mix(col,dusk,amberWeight);
  col=mix(col,vec3(.67,.699,.733)+.25*(field-.4),cloudWeight);
- col=mix(col,mix(vec3(.04,.075,.168),vec3(.003,.009,.036),smoothstep(-.005,.37,up))*(.64+.71*field),nightWeight);
+ vec3 horizon=mix(vec3(.039,.075,.166),vec3(.003,.009,.036),smoothstep(-.005,.37,up));
+ float feather=smoothstep(.0,.12,up);
+ horizon*=1.+.71*(field-.5)*feather;
+ horizon=mix(vec3(.014,.023,.048),horizon,smoothstep(-.1,.06,dir.y));
+ col=mix(col,horizon,nightWeight);
 ` +
   output;
 const ripples =
@@ -70,7 +75,30 @@ uniform vec4 siteExtent;
 uniform vec2 beachLimits;
 varying vec2 coast;
 uniform sampler2D mirror;
+uniform sampler2D bridgeMap;
+// Limit the footprint of displaced lookups. Using the derivative of
+// the high-frequency noise here would smear each column over its span.
+vec4 bridgeAt(vec2 p){
+ return textureLod(bridgeMap,(p+vec2(1920.,320.))/vec2(1664.,704.),0.);
+}
 uniform mat4 mirrorView;
+uniform vec3 towerA,towerB;
+// Angular reflection lobe of the two landmark crowns. A flat mirror
+// would concentrate a 300 m tower into a few pixels at the horizon.
+// The wind roughens the water, pulling the brightest parts into streaks.
+float towerGlow(vec3 tower,vec2 p,vec2 side,float slope,float grain,float jitter) {
+ vec2 delta=tower.xy-p;
+ float tangent=dot(side,delta);
+ float toward=dot(delta,vec2(-side.y,side.x));
+ float l=length(delta);
+ float height=l*slope;
+ float spread=20.+.035*l;
+ float dist=abs(tangent+spread*jitter)/spread;
+ float crest=smoothstep(.12,.83,height/tower.z)*(1.-smoothstep(.93,1.29,height/tower.z));
+ float beam=1.-smoothstep(.01,1.7,dist);
+ return beam*beam*(.08+.94*crest+.08*smoothstep(15.,127.,height))*
+   smoothstep(0.,.66,grain)*smoothstep(.03,.24,toward/max(1.,l));
+}
 
 void main(){
  vec2 p=pos.xz;
@@ -128,6 +156,48 @@ void main(){
  rim=mix(rim,vec3(.68,.71,.74),cloudWeight);
  col=mix(col,rim,haze);
  col=mix(col,col*.079+vec3(.004,.009,.027)+vec3(.002,.005,.025)*haze,nightWeight);
+ // Intersect the reflected point with each horizontal line of fixtures.
+ // The same waves that turn sky reflections into strips break up the lights.
+ if(!inland && nightWeight>.001 && p.y<1070.){
+   vec2 ray=(p-cameraPosition.xz)/max(.52,cameraPosition.y-pos.y);
+   vec2 across=vec2(-dir.z,dir.x);
+   float rough=clamp(length(ray)*.13,.14,1.);
+   float skew=(f-.5)*1.79+(g-.5)*1.11+.11*wave;
+   float rake=(g-f)*1.26+.64*(patchiness-.5)+.11*wave;
+   float spread=mix(clamp(.95+rake,.48,1.63),1.,heightFade);
+   vec2 bend=ray*mix(1.,spread,rough);
+   vec2 scatter=across*skew*mix(1.,5.,rough);
+   vec4 wash=bridgeAt(p+scatter*.24);
+   vec4 rail=bridgeAt(p+bend*14.8+scatter);
+   vec4 pier=bridgeAt(p+bend*(10.89+skew*1.6)+scatter*.72);
+   vec4 deck=bridgeAt(p+bend*4.43+scatter*.42);
+   float gloss=.022+.978*pow(1.-clamp(dir.y,0.,1.),5.);
+   float pillar=bridgeAt(p+ray*(1.34+skew*.63)+scatter*.29).g;
+   pillar+=bridgeAt(p+ray*(3.6+rake*3.1)+scatter*.4).g;
+   pillar+=bridgeAt(p+ray*(7.2+skew*4.35)+scatter*.6).g;
+   float shine=rail.r*.27+deck.b*.22+pier.g*.94+pillar*.52;
+   float glint=smoothstep(.45,.704,f*.58+g*.42);
+   float shadow=0.;
+   if(heightFade<.9) {
+     vec2 foot=p+scatter*.21;
+     for(int j=0;j<5;j++){
+       float depth=(float(j)+.3)*.27;
+       shadow=max(shadow,bridgeAt(foot+ray*depth).g);
+     }
+   }
+   if(p.x< -510. && dir.y<.88) {
+     vec2 side=across/max(.001,length(across));
+     float slope=max(.001,dir.y)/max(.01,length(dir.xz));
+     float normal=max(.001,slope+.16*skew+.018*wave);
+     float light=towerGlow(towerA,p,side,normal,glint,skew)+towerGlow(towerB,p,side,normal,glint,rake);
+     col+=nightWeight*light*vec3(.59,.51,.455)*(.11+.36*gloss)*(1.-haze);
+   }
+   float flicker=.048+.23*g+1.84*glint;
+   vec3 flood=wash.a*mix(vec3(.016,.037,.039),vec3(.034,.165,.148),heightFade);
+   vec3 streak=vec3(.73,1.,.94)*(shine+.035*(pier.a+rail.a+deck.a))*flicker*(.22+.52*gloss);
+   col*=1.-.78*shadow*(1.-heightFade);
+   col+=nightWeight*(1.-haze)*((flood*(.37+1.26*g)+streak)*(1.-.89*shadow));
+ }
 ` +
   output;
 
@@ -135,7 +205,10 @@ function water(scene: T.Scene, inland: boolean, target: T.WebGLRenderTarget, vie
   const shape = inland ? surface(furong, furongIslands) : oceanSurface();
   const mat = new T.ShaderMaterial({
     vertexShader,
-    fragmentShader: ripples.replace("vec4(col,1.)", "vec4(col,.49)"),
+    fragmentShader: ripples.replace(
+      "vec4(col,1.)",
+      inland ? "vec4(col,.49)" : "vec4(col,mix(.49,.93,nightWeight))",
+    ),
     uniforms: {
       ...uniforms,
       ...overviewShade,
@@ -145,10 +218,21 @@ function water(scene: T.Scene, inland: boolean, target: T.WebGLRenderTarget, vie
       inland: { value: inland },
       beachLimits: { value: beachLimits },
       mirror: { value: inland ? target.texture : null },
+      bridgeMap: { value: null as T.DataTexture | null },
+      towerA: { value: new T.Vector3(sails[0]!.x, sails[0]!.z, sails[0]!.h) },
+      towerB: { value: new T.Vector3(sails[1]!.x, sails[1]!.z, sails[1]!.h) },
       mirrorView: { value: view },
     },
   });
   const mesh = new T.Mesh(shape, mat);
+  // The opening and the rest of campus may be assembled in different scenes.
+  // Resolve the atlas on the actual draw scene when the district has arrived.
+  if (!inland)
+    mesh.onBeforeRender = (_, current) => {
+      if (studyLight.nightWeight.value <= 0 || mat.uniforms.bridgeMap!.value) return;
+      const bridge = current.children.find((c) => c.userData.bridgeLamps);
+      if (bridge) mat.uniforms.bridgeMap!.value = bridge.userData.bridgeLamps();
+    };
   mesh.position.y = inland ? furongLevel + 0.013 : seaLevel;
   scene.add(mesh);
   return mesh;

@@ -1,11 +1,12 @@
 """Offline checks use no network, player data, or browser profile."""
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
 
 from contours import compare, reference_files
-from evaluate import DATA, LEVELS, dataset, levels_reached, read, summarize
+from evaluate import DATA, LEVELS, dataset, digest, levels_reached, read, summarize
 from PIL import Image, ImageDraw
 from projection import distance_to_area
 from report import ledger, refresh_index
@@ -84,6 +85,43 @@ class ScoringTests(unittest.TestCase):
             self.assertEqual(compare(first, first)["f1"], 1)
             self.assertEqual(compare(first, other)["f1"], 0)
             self.assertEqual(compare(base / "blank.png", base / "blank.png")["f1"], 0)
+
+
+class InspectionIndexTests(unittest.TestCase):
+    def test_offline_supplements_are_separate_from_release_gates(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            photo = root / "建南与自钦-81d6335e.html"
+            photo.write_text("同机位对照", encoding="utf-8")
+            entry = {
+                "文件": photo.name,
+                "标题": "门厅 & 楼座",
+                "范围": "本地专项",
+                "摘要": digest(photo),
+                "说明": "不改动分数",
+            }
+            listing = root / "专项报告.json"
+            listing.write_text(json.dumps([entry]), encoding="utf-8")
+            refresh_index(root, [])
+            page = (root / "index.html").read_text(encoding="utf-8")
+            self.assertIn('href="' + photo.name + '"', page)
+            self.assertIn("门厅 &amp; 楼座", page)
+            self.assertEqual(ledger(root), [])
+            for name in [
+                "../" + photo.name,
+                "file:///" + photo.name,
+                "bad%2f-12345678.html",
+            ]:
+                listing.write_text(
+                    json.dumps([{**entry, "文件": name}]), encoding="utf-8"
+                )
+                with self.assertRaises(ValueError):
+                    refresh_index(root, [])
+            listing.write_text(json.dumps([entry]), encoding="utf-8")
+            photo.write_text("更换图片", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                refresh_index(root, [])
+            self.assertEqual((root / "index.html").read_text(encoding="utf-8"), page)
 
 
 class EvidenceTests(unittest.TestCase):

@@ -60,6 +60,29 @@ def check(folder):
     top = mask(folder / "a/top.png")
     assert top[:65, :96].any() and not top[:65, 128:].any()
 
+    # Check the pixels, too. A label in JSON or a filename alone is not a caption.
+    page = (folder / "a/views.html").read_text(encoding="utf-8")
+    expected = dict(front="正面图", back="背面图", left="左侧图", right="右侧图", top="俯视图")
+    bands = set()
+    for name, label in expected.items():
+        record = frame["views"][name]
+        assert record["label"] == label and record["labelled"] == f"labelled/{name}.png"
+        assert f'<a href="labelled/{name}.png"><img src="{name}.png" alt="{label}"></a><figcaption>{label}</figcaption>' in page
+        fh = record["caption_height"]
+        png = bpy.data.images.load(str(folder / "a" / record["labelled"]), check_existing=False)
+        try:
+            assert tuple(png.size) == (256, 256 + fh)
+            rgba = np.empty(256 * (256 + fh) * 4, dtype=np.float32)
+            png.pixels.foreach_get(rgba)
+            ink = rgba.reshape(-1, 256, 4)[:fh, :, :3].mean(axis=2) < .6
+            y, x = np.where(ink)
+            assert len(x) > 24 and min(y) > 0 and max(y) < fh - 1
+            assert abs((int(x.min()) + int(x.max())) / 2 - 128) < 4
+            bands.add(ink.tobytes())
+        finally:
+            bpy.data.images.remove(png)
+    assert len(bands) == 5, "Missing glyphs or repeated label"
+
     other = render(folder / "b", "--frame", str(folder / "a/views.json"))
     assert other == frame
     frame["ortho_scale"] /= 2

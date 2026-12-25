@@ -6,7 +6,7 @@ import { map } from "../frontend-web-ux/src/pages/home/geography.ts";
 import { gates } from "../frontend-web-ux/src/pages/home/gates.ts";
 import { gatePaths } from "../frontend-web-ux/src/pages/home/gate-paving.ts";
 import {
-  apartmentHall,
+  westCourt,
   diningCourts,
   apartmentNumbers,
   shortWings,
@@ -49,7 +49,7 @@ console.log(
     west,
     shores: [damWalk, upperWalk],
     plan: {
-      apartmentHall,
+      westCourt,
       diningCourts,
       apartmentNumbers,
       shortWings,

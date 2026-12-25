@@ -1,6 +1,9 @@
 // Siming b390034. Roofs visible in the aerial reference run slightly north
 // of east. The reading room occupies the rounded end of the west wing.
 export const teachingSite = [1117, -304, Math.PI / 26] as const;
+// Offset of the passage between the drums, measured from the classroom stair axis.
+export const archAxis = 9.3;
+export const archStart = 18;
 export const branch = { x: 1084, z: -282 };
 export const referenceBranch = { x: 884, z: -115 };
 export const teachingAliases = [
@@ -16,6 +19,9 @@ const [x, z, a] = teachingSite,
 export function teachingPoint(u: number, v: number) {
   return { x: x + u * c + v * s, z: z - u * s + v * c };
 }
+// The forecourt is a fork. The library is west of the drums. The
+// through-arch on the right goes to the teaching stairs.
+export const teachingCourt = teachingPoint(1.85, 19.5);
 export function nearTeaching(x0: number, z0: number) {
   if (
     (Math.abs(x0 - 1067) < 24 && Math.abs(z0 + 355) < 20) ||

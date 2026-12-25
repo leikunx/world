@@ -240,6 +240,8 @@ function pagoda(c: Campus, x: number, z: number, h: number) {
   );
   c.place();
 }
+// Original schedule retained only for re-export of the campus master.
+// The walk and colour sandbox draw the two mapped perimeters in sail-profile.
 const sail = new T.CylinderGeometry(1, 1, 1, 24);
 function towers(c: Campus, x: number, z: number, h: number) {
   c.place(x, z, 1.17);

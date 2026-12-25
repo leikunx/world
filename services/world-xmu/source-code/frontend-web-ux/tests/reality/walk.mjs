@@ -170,7 +170,9 @@ async function leg(route, back, from, to) {
     frames,
   };
   write(name, { ...summary, trace, after });
-  console.log(name, label, result, beginError, endError, summary.seconds);
+  // The game may announce arrival at a different entrance. Keep its
+  // message separate from the independent start/end tolerance verdict.
+  console.log(name, label, pass ? "通过" : "未通过", result, beginError, endError, summary.seconds);
   return summary;
 }
 try {

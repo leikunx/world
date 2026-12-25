@@ -581,6 +581,8 @@ export const residenceLines: ResidenceEdge[] = [
       [666.1, 219.17],
       [667.9, 219.5],
       [671.3, 219.68],
+      [682.04, 219.67],
+      [692.36, 219.85],
     ],
   ],
   [streetBank, "bank", [[993, -302], [1003, -304.6], bankTurn]],
@@ -1332,6 +1334,26 @@ export const residenceLines: ResidenceEdge[] = [
   ],
   ["丰庭西院", "gate", [ft(-37, 30.82), ft(-36.91, 25.51)]],
   ["丰庭三号东栏", "iron", [ft(29.89, 79.2), ft(39.47, 79.28)]],
+  // Opposing, discontinuous lawn edges in street views 056 and 057. The
+  // lane is at x=660.7. Both returns end before the cross streets.
+  [
+    "海滨东区二十三号东坪",
+    "rock",
+    [
+      [654.48, 232.84],
+      [654.63, 241.4],
+      [654.68, 248.27],
+    ],
+  ],
+  [
+    "海滨东区二十九号西坪",
+    "rock",
+    [
+      [667.25, 249.1],
+      [667.13, 240.04],
+      [667.12, 232.32],
+    ],
+  ],
 ];
 
 // The public street and the village beyond it lie east of the apartment

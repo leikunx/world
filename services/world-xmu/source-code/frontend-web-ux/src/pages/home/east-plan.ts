@@ -1,3 +1,5 @@
+import { archAxis, teachingPoint, teachingSite } from "./zengcuoan-plan";
+
 // Dimensions and orientation are local estimates from the campus illustration,
 // ground views and mapped access road, not a cadastral survey. East is +x.
 export type Block = [number, number, number, number, number]; // centre x/z, heading, width, depth
@@ -143,19 +145,25 @@ export const diningCourts = [
 ] as const;
 
 // Campus polygon 392915 and the tree-lined bend on way 127162568.
-// The two cylindrical stairwells from the old entrance model belong to
-// a façade, not the street fence. Its court position remains approximate.
+// The street entrance, the western gate and the teaching block are
+// separate landmarks. The two street entrances retain their own axes.
 export const apartmentGate = { x: 1181, z: -368, yaw: 1.84 };
 export const masterHall = { x: 1111, z: -138, yaw: -0.82 };
-// The tree-lined teaching court faces the lane from the tunnel. Keep
-// the paired stair façade behind the rail and separate from the street gate.
+// The western entrance looks over the tree-lined road from the tunnel.
 export const westGate = { x: 1110.2, z: -229.6, yaw: -0.754 };
 export const westMaster = { x: 856, z: -197, yaw: 0.65 - Math.PI / 2 };
-export const apartmentHall = {
+// The relief pad and the unmodified archive's transform still describe
+// the old forecourt. Keep this fixed when placing the replacement frontage.
+export const westCourt = {
   x: westGate.x - 13.3 * Math.sin(westGate.yaw),
   z: westGate.z - 13.3 * Math.cos(westGate.yaw),
   yaw: westGate.yaw,
 };
+
+// Two projecting cylinders at the south edge of the long orange roof,
+// east of the rounded library. Keep the teaching rooms and both arms
+// of the ground-floor colonnade accessible behind the arch.
+export const apartmentHall = { ...teachingPoint(archAxis, 14.1), yaw: teachingSite[2] };
 
 // The teaching precinct is west of way 127162296. Crosswalk, gate and
 // foyer run east to west, approximately 7.6 degrees south of east looking out.

@@ -25,7 +25,6 @@ export function liningChecks(origin) {
         await page.goto(new URL("/?scene=shangxian-bars", origin).href);
         await expect(world).toHaveAttribute("data-buildings", "ready", { timeout: 60000 });
         assert.equal(lining(requests).length, visit - 1);
-        const loaded = page.waitForResponse((r) => r.url().includes("/lingyun-finish-"));
         const picker = page.locator("#placeStudy");
         if (visit === 1) await page.context().setOffline(true);
         try {
@@ -48,8 +47,12 @@ export function liningChecks(origin) {
             .filter((e) => e.name.includes("/lingyun-finish-"))
             .map((e) => [e.transferSize, e.encodedBodySize]),
         );
-        const body = await (await loaded).body();
+        assert.equal(events.length, visit);
         const { requestId, response } = events.at(-1);
+        // Chrome can expose a revalidated module as 304 or 200. Playwright
+        // rejects body() for all 3xx, even when Chrome used the cached source.
+        const data = await cdp.send("Network.getResponseBody", { requestId });
+        const body = Buffer.from(data.body, data.base64Encoded ? "base64" : "utf8");
         const status = codes.get(requestId);
         const summary = { visit, sizes, status, bytes: body.length, cache: response.fromDiskCache };
         console.log("Lingyun module", summary);

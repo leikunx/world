@@ -1,6 +1,6 @@
 // b382472 is a label near the building centre. On site, the main steps
 // bisect the two street wings at the southeast corner. Distances are in m.
-const wing = { x: -490.4, z: -151.1, yaw: 0.252 };
+export const wing = { x: -490.4, z: -151.1, yaw: 0.252 };
 const u = 10.1,
   v = 7.3;
 export const plaza = {

@@ -15,7 +15,16 @@ export function furongArcades(c: Campus, hall: number) {
   // Follow the recessed façade and the central projecting gatehouse.
   // A solid ring at the edge of the roof would seal both galleries.
   c.solid(0, -1.18, w, d - 2.36, 11.95);
-  c.solid(0, f - 0.875, 11, 2.97, 15.69);
+  c.solid(0, f - 0.875, 11, 2.99, hall === 2 || hall === 3 ? 15.69 : 12.19);
+  c.solid(0, f + 0.85, 4.37, 0.54, 3.84);
+  if (hall === 2) {
+    const { ox, oz, axis } = c;
+    const end = c.project(-half, 0);
+    c.place(end.x, end.z, axis - Math.PI / 2);
+    c.solid(0, 0.28, 2.32, 0.58, 3.82);
+    approach(c, 0, 0.4, 1.46, 2.41, base + 0.45, 2, "#ad9e88");
+    c.place(ox, oz, axis);
+  }
   const skin = new Finishes();
   const name = "芙蓉" + hall + "号楼 · 连廊";
   const ring = (u: number, v: number): [number, number] => {
@@ -29,7 +38,7 @@ export function furongArcades(c: Campus, hall: number) {
     outline: [ring(-half, -f), ring(half, -f), ring(half, f + 4.69), ring(-half, f + 4.69)],
   });
   for (const side of [-1, 1]) {
-    c.solid(side * (half - 5.51), f - 1, 11.02, 2.4, 12.36);
+    c.solid(side * (half - 5.51), f - 1, 11.02, 2.48, hall === 2 || hall === 3 ? 16.08 : 12.19);
     const a = side * 5.5,
       b = side * (half - 11);
     const l = Math.min(a, b),

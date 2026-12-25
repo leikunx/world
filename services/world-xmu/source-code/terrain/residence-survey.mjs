@@ -436,9 +436,20 @@ export function survey() {
       ),
     );
   }
-  const streets = [...residenceLines, ...arcadeRails()].map(([name, kind, path], i) =>
-    line("C" + (i + 1), name, kind, frontage(name, kind), path),
-  );
+  // C146–C169 were assigned to the cloister before the two eastern
+  // lawn edges were verified. Retain those IDs in every exported directory
+  // without changing the runtime order used for picking and collisions.
+  const original = 145;
+  const garden = arcadeRails();
+  const streets = [...residenceLines, ...garden].map(([name, kind, path], i) => {
+    const number =
+      i < original
+        ? i + 1
+        : i < residenceLines.length
+          ? i + 1 + garden.length
+          : i - residenceLines.length + original + 1;
+    return line("C" + number, name, kind, frontage(name, kind), path);
+  });
   const sources = new Map(perimeterLines.map(({ name, source }) => [name, source]));
   const finishes = {
     drive: "灰白门架与伸缩栏",
@@ -472,6 +483,8 @@ export function survey() {
     cut: "灰石挡墙",
     pale: "石座浅色护栏",
     bank: "斜砌挡墙与护栏",
+    track: "条石座黑色环饰尖顶铁栏",
+    climber: "覆藤绿网与花篱",
     red: "红砖座铁栏",
     coast: "高石座铁栏",
     dark: "深色铁栏",
@@ -480,6 +493,8 @@ export function survey() {
   };
   // A street elevation constrains the finish, not the survey endpoints.
   const streetViews = {
+    track: "全景 076、077 可见跑道外的条石座和黑色尖顶铁栏，两排环饰",
+    climber: "全景 078、079 可辨沿路的绿网和开花灌木，网与跑道铁栏的分界未测",
     drive: "2021 年 12 月曾厝垵西里沿街门架、灰石柱、白色伸缩栏，门架深度按比例估绘",
     fan: "2021 年 12 月曾厝垵西里斜砌石块与黑色弧纹铁栏，转角以人行道和临街柱列校准",
     fanLow: "2017 年 4 月北二路石座较低，弧纹铁栏沿行道树延伸，在红砖台阶及铺地前回折",
