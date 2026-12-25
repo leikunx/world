@@ -217,6 +217,20 @@
       margin: 0;
       overflow-wrap: anywhere;
     }
+    .directions {
+      padding: 5px 19px 13px;
+      color: #136359;
+    }
+    .directions summary {cursor: pointer; font-weight: 600;}
+    .directions figure {margin: 14px 0; text-align: center;}
+    .directions svg {
+      display: block;
+      overflow: hidden;
+      width: 100%;
+      height: auto;
+      max-height: 56vh;
+    }
+    .directions figcaption {padding: 6px 0 12px; color: #174b4a; font-size: 15px;}
     .original {
       position: absolute;
       right: 0;
@@ -318,7 +332,7 @@
       <div>
         <div class="brand">厦大漫游　／　思明校区　·　建筑资料</div>
         <h1>即梦原图库</h1>
-        <p>每张图保留生成标识和原始文件。图板用于建模对照，不计入实景评分。</p>
+        <p>五视图每幅下方标明观察方向。展开“逐幅查看方位”可对照原件，棕色图注提示疑点。原图保留生成标识，图板不计入实景评分。</p>
       </div>
       <div class="meta">
         <strong>{{count}} 张　{{size}}</strong>{{model}}　·　{{dimensions}} PNG
@@ -344,7 +358,7 @@
       </div>
     </div>
   </main>
-  <dialog aria-label="原图预览">
+  <dialog aria-label="图板预览">
     <img alt="" />
     <nav>
       <span></span>
@@ -398,7 +412,7 @@
       pic.src = photo.src;
       pic.alt = photo.alt;
       dlg.querySelector("span").textContent = at + 1 + " / " + list.length + "　" + photo.alt;
-      dlg.querySelector("a").href = pic.src;
+      dlg.querySelector("a").href = list[at].querySelector(".original").href;
       if (!dlg.open) dlg.showModal();
     }
     cards.forEach(
