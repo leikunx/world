@@ -1,11 +1,14 @@
 """Render a static Blender collection from five orthographic directions, without saving the blend."""
 import argparse
+import html
 import json
 import math
 from pathlib import Path
 import sys
 
+import blf
 import bpy
+import imbuf
 import numpy as np
 from mathutils import Matrix, Vector
 
@@ -18,6 +21,76 @@ VIEWS = {
     "right": (1, 0, 0),
     "top": (0, 0, 1),
 }
+
+
+LABELS = dict(front="正面图", back="背面图", left="左侧图", right="右侧图", top="俯视图")
+
+
+def caption(path, dest, text, font):
+    """Append a dedicated caption strip, keeping the alpha mask and scale of the raw PNG."""
+    image = bpy.data.images.load(str(path), check_existing=False)
+    width, height = image.size
+    points = max(12, round(width * .028))
+    footer = points * 2
+    result = bpy.data.images.new("Labelled view", width, height + footer, alpha=True)
+    try:
+        pixels = np.ones((height + footer, width, 4), dtype=np.float32)
+        image.pixels.foreach_get(pixels[footer:].ravel())
+        # Composite onto white to keep the ink legible in dark-mode viewers.
+        body = pixels[footer:]
+        body[:, :, :3] = body[:, :, :3] * body[:, :, 3:] + (1 - body[:, :, 3:])
+        body[:, :, 3] = 1
+        result.pixels.foreach_set(pixels.ravel())
+        result.file_format = "PNG"
+        result.save(filepath=str(dest))
+    finally:
+        bpy.data.images.remove(result)
+        bpy.data.images.remove(image)
+    buffer = imbuf.load(str(dest))
+    try:
+        blf.size(font, points)
+        w, h = blf.dimensions(font, text)
+        if not 0 < w < width or not 0 < h < footer:
+            raise ValueError(f"Invalid caption size for {text}")
+        with blf.bind_imbuf(font, buffer):
+            blf.color(font, .11, .20, .26, 1)
+            blf.position(font, round((width - w) / 2), round(footer * .34), 0)
+            blf.draw_buffer(font, text)
+        imbuf.write(buffer, filepath=str(dest))
+    finally:
+        buffer.free()
+    return footer
+
+
+def reading_copy(out, report):
+    fonts = Path(bpy.utils.system_resource("DATAFILES", path="fonts"))
+    font = blf.load(str(fonts / "Noto Sans CJK Regular.woff2"))
+    if font < 0:
+        raise RuntimeError("Blender CJK font unavailable")
+    cards = []
+    try:
+        for name, view in report["views"].items():
+            label = LABELS[name]
+            file = f"labelled/{name}.png"
+            footer = caption(out / f"{name}.png", out / file, label, font)
+            view.update(label=label, labelled=file, caption_height=footer)
+            cards.append(f'<figure><a href="{file}"><img src="{name}.png" alt="{label}"></a>'
+                         f'<figcaption>{label}</figcaption></figure>')
+    finally:
+        blf.unload(str(fonts / "Noto Sans CJK Regular.woff2"))
+    title = html.escape(report["collection"])
+    page = f"""<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title} · 五视图</title>
+<style>
+body{{margin:3vw;background:#f1f5f5;color:#163339;font:16px/1.6 system-ui,sans-serif}}
+h1{{font-size:1.25rem}}main{{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(21rem,100%),1fr))}}
+figure{{margin:0;background:white;border-radius:.6rem;overflow:hidden}}
+img{{display:block;width:100%}}figcaption{{padding:.6rem;text-align:center;font-size:.95rem}}
+</style>
+<h1>{title}</h1><p>面向正面区分左右。俯视图下方为正面。点击各图查看带方位标注的大图。</p>
+<main>{''.join(cards)}</main></html>"""
+    (out / "views.html").write_text(page, encoding="utf-8")
 
 
 def arguments():
@@ -144,6 +217,8 @@ def main():
             raise RuntimeError(f"Failed to render {name}")
         check_image(render.filepath, size)
         report["views"][name] = dict(position=list(rig.location), up=list(up))
+    (args.out / "labelled").mkdir()
+    reading_copy(args.out, report)
     (args.out / "views.json").write_text(
         json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8"
     )
