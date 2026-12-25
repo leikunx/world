@@ -4,7 +4,13 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { network, sample } from "../src/pages/home/transit-path";
 import { lines, platforms } from "../src/pages/home/transit-lines";
 import { beside, platformBase, waitingPoint } from "../src/pages/home/transit-platform";
-import { Fleet, overlaps, coachPose, destination } from "../src/pages/home/transit-fleet";
+import {
+  Fleet,
+  overlaps,
+  coachPose,
+  playerBody,
+  destination,
+} from "../src/pages/home/transit-fleet";
 import { terrainHeight } from "../src/pages/home/relief";
 import { baichengApproaches } from "../src/pages/home/baicheng-ramps";
 import { yanwuApproaches } from "../src/pages/home/yanwu-ramps";
@@ -207,3 +213,26 @@ test("多车错开发车、停车、避让并完成往返，离场车辆也有�
         for (const c of r.calls) expect(served.has(r.line.number + "/" + c.id)).toBe(true);
       }
 }, 150000);
+
+test("a turning coach honours the walking radius at both bumper corners", () => {
+  const coach = { x: 0, z: 0, y: 12, dx: 1, dz: 0, half: 3.65, width: 0.92 };
+  for (const side of [-1, 1])
+    for (const face of [-1, 1]) {
+      const p = playerBody(
+        {
+          x: face * (coach.half + 0.33),
+          z: side * (coach.width + 0.33),
+          yaw: Math.atan2(face, -side),
+        },
+        12,
+        false,
+      );
+      // The rotated square alone leaves an uncovered corner.
+      const body = { ...p, footRadius: undefined };
+      expect(overlaps(coach, body, 0.02)).toBe(false);
+      expect(overlaps(coach, p)).toBe(true);
+      expect(overlaps(p, coach)).toBe(true);
+      expect(overlaps(coach, { ...p, y: 16 })).toBe(false);
+      expect(overlaps(coach, { ...p, x: p.x + face * 0.5 })).toBe(false);
+    }
+});

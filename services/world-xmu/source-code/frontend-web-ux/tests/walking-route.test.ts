@@ -150,3 +150,28 @@ test("R02 · a face-to-face coach and walker can pass without walking through th
   expect(blocked).toBe(true);
   expect(distance(g.player, end)).toBeLessThan(1.31);
 });
+
+test("yield to passing traffic without rerouting through a closed shoulder", () => {
+  const g = new Game();
+  const start = { x: -269.9, z: 181.8 },
+    end = { x: -238, z: 203 };
+  expect(g.walkTo(start, 0)).toBe(true);
+  const guide = new WalkingGuide(g, end);
+  settle(guide);
+  guide.toggleFollow();
+  const aim = guide.aim;
+  const remaining = guide.remaining;
+  // A wall of traffic leaves no clear first leg in any direction.
+  g.busAt = (x, z, r) => Math.hypot(x - start.x, z - start.z) + r > 1.4;
+  for (let i = 0; i < 100; i++) {
+    expect(guide.steer(0, 1, 1 / 60, false)).toEqual({ x: 0, y: 0 });
+    if (i % 5 === 0) guide.update();
+  }
+  expect(guide.aim).toBe(aim);
+  expect(guide.remaining).toBe(remaining);
+  expect(guide.following).toBe(true);
+  g.busAt = () => false;
+  const dir = guide.steer(0, 0.5, 1 / 60, false)!;
+  expect(Math.hypot(dir.x, dir.y)).toBeCloseTo(0.5, 8);
+  guide.dispose();
+});

@@ -330,6 +330,20 @@ function* findPath(
   return shortest ? trace(start, shortest, target) : undefined;
 }
 
+// Allow through traffic to clear before looking for a way around a stopped coach.
+const yieldSeconds = 0.55;
+function coachAhead(g: Game, p: Point, aim: Point, gap: number) {
+  if (!g.busAt) return false;
+  const dx = (aim.x - p.x) / gap,
+    dz = (aim.z - p.z) / gap;
+  const along = Math.min(2.6, gap);
+  return (
+    g.busAt(p.x + dx * along, p.z + dz * along, 0.56, 0) ||
+    g.busAt(p.x + (dx * along) / 2, p.z + (dz * along) / 2, 0.5, 0) ||
+    g.busAt(p.x + dx * 0.32, p.z + dz * 0.32, 0.39, 0)
+  );
+}
+
 export class WalkingGuide {
   following = false;
   private marks?: WalkingMarks;
@@ -361,7 +375,7 @@ export class WalkingGuide {
     this.obstacleCount = this.g.obstacles.length;
     this.checked = undefined;
     this.retry = undefined;
-    this.trafficWait = 0;
+    this.trafficWait = yieldSeconds;
     this.search = walkingRoute(this.g, this.id);
   }
   get state() {
@@ -411,44 +425,54 @@ export class WalkingGuide {
   }
   // A yielding coach can wait indefinitely for someone walking straight
   // towards it. Only change the local leg on forward input. Rejoin an
-  // existing point on the road after checking all three legs against live
+  // existing point on the road after checking every leg against live
   // traffic, walls, water and steps. Wait if neither shoulder is clear.
-  private trafficWait = 0;
+  private trafficWait = yieldSeconds;
   private passCoach(aim: Point, gap: number, dt: number) {
     const { g } = this;
     const p = g.subject;
     if (!g.busAt || g.underground || gap < 0.5) return true;
-    const dx = (aim.x - p.x) / gap,
-      dz = (aim.z - p.z) / gap;
-    const along = Math.min(2.6, gap);
-    if (
-      !g.busAt(p.x + dx * along, p.z + dz * along, 0.56, 0) &&
-      !g.busAt(p.x + (dx * along) / 2, p.z + (dz * along) / 2, 0.5, 0)
-    )
+    if (!coachAhead(g, p, aim, gap)) {
+      this.trafficWait = yieldSeconds;
       return true;
+    }
     this.trafficWait -= dt;
     if (this.trafficWait > 0) return false;
     this.trafficWait = 0.3;
-    for (const width of [2.35, -2.35, 3.75, -3.75, 5.25, -5.25]) {
-      const x = p.x - dz * width,
-        z = p.z + dx * width;
-      const side = { x, z };
-      if (!walkClear(g, p, side, true)) continue;
-      for (let i = this.index; i < Math.min(this.line.length, this.index + 5); i++) {
-        const end = this.line[i]!;
-        const run = (end.x - p.x) * dx + (end.z - p.z) * dz;
-        if (end.floor || run > 32) break;
-        if (run < 4 || !walkClear(this.plan, p, end, true) || g.busAt(end.x, end.z, 0.72, 0))
-          continue;
-        // Avoid cutting the far corner of the vehicle when returning.
-        const far = { x: x + dx * (run - 0.5), z: z + dz * (run - 0.5) };
-        if (!walkClear(g, side, far) || !walkClear(g, far, end)) continue;
-        this.line.splice(this.index, i - this.index, side, far);
-        this.from = { ...p };
-        this.measure();
-        this.dirty = true;
-        this.trafficWait = 0;
-        return true;
+    // A short-lived obstruction may simply cross the road. If the
+    // coach yields, align the bypass with the route beyond the bend,
+    // not the blocked point that may now be under its front wheels.
+    for (let i = this.index; i < Math.min(this.line.length, this.index + 6); i++) {
+      const end = this.line[i]!;
+      const run = distance(p, end);
+      if (end.floor || run > 32) break;
+      if (run < 4 || g.busAt(end.x, end.z, 0.72, 0) || !walkClear(this.plan, p, end, true))
+        continue;
+      const u = (end.x - p.x) / run,
+        v = (end.z - p.z) / run;
+      // At the front bumper an immediate sideways step can graze
+      // the coach. Also test stepping diagonally away before passing.
+      for (const width of [2.35, -2.35, 3.75, -3.75, 5.25, -5.25]) {
+        for (const back of [0, Math.abs(width) * 0.58]) {
+          const x = -v * width - u * back,
+            z = u * width - v * back;
+          const side = { x: p.x + x, z: p.z + z };
+          // The chosen first step must also pass the next steering
+          // tick's probes or we would repeatedly plan the same turn.
+          if (coachAhead(g, p, side, Math.hypot(x, z)) || !walkClear(g, p, side, true)) continue;
+          const turns = [side];
+          if (!walkClear(g, side, end)) {
+            const far = { x: end.x + x, z: end.z + z };
+            if (!walkClear(g, side, far) || !walkClear(g, far, end)) continue;
+            turns.push(far);
+          }
+          this.line.splice(this.index, i - this.index, ...turns);
+          this.from = { ...p };
+          this.measure();
+          this.dirty = true;
+          this.trafficWait = yieldSeconds;
+          return true;
+        }
       }
     }
     return false;
