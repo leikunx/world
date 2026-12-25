@@ -8,6 +8,10 @@
 - Keep user saves, keys, environment files, virtual environments, local goal history and transient captures out of Git. Do not replace source models, reference media or map data with build output.
 - Use commit titles of the form `<type> [<machine>]: [<scope>] [<areas>] <summary>`. Use the configured ClawNet name where available, otherwise the local machine name. Service scopes use the form `services.world-xmu`.
 
+## Playwright Extension 标签页管理
+
+使用 Playwright Extension（playwright-extension）访问网页时，逐页收集并保存所需信息。确认该页没有待获取的内容、未完成的下载或后续操作后，立即关闭本次任务打开的标签页，避免标签页堆积和持续占用内存。任务结束前再检查一次，只清理本任务的标签页，保留用户原有和其他任务正在使用的页面。
+
 ## 世界服务的核心流程
 
 1. **先建测试数据集**。新建世界先用 [$world-build-test-dataset](.agents/skills/world-build-test-dataset/SKILL.md) 清点服务的 `not-code/resources/` 等证据，在 `services/<name>/test/dataset/` 下按 `001-三江楼/02-标准视图/01-正面/` 组织中文地点与视角。这里只放测试数据，可执行测试仍在所属区域的 `tests/`。尽可能覆盖所有可区分的地点，不设数量上下限。每处至少三个不同视角，优选五个或更多，按类型选取。缺证据时登记待补项，不能重复计数。按[地点规范](.agents/skills/world-build-test-dataset/references/place.md)组织真实资料、标准视图、建筑结构、周边环境、交互场景、验收标准和测试用例。逐属性区分 S 实测、A 实拍、B 官方资料、C 模型、D 估算、E 未知，保留来源和使用许可。
