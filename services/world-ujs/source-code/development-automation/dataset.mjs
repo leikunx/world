@@ -63,7 +63,7 @@ export function snapshot() {
   const index = optional("索引",{地点:[]});
   const files = new Map();
   const sourceByPath = new Map((index.资料清单||[]).map(row=>[row.路径,row]));
-  const reports=["558e9c8a","a96503c1","e6f93e46","8dae3989","5b174dfd"].map(id=>{
+  const reports=["558e9c8a","a96503c1","e6f93e46","8dae3989","5b174dfd","4008d8d9"].map(id=>{
     const dir=join(service,"not-code/验收",id);
     const report=name=>JSON.parse(readFileSync(join(dir,name+".json"),"utf8"));
     const {版本,约定,现实样本,实拍子集,登记证据,地点}=report("汇总");
