@@ -111,6 +111,28 @@ const staffSites: [number, number, number][] = [
   [1013, -254, 0.18],
 ];
 export const staffPlan: Block[] = masterStaff.map(([, , , w, d], i) => [...staffSites[i]!, w, d]);
+// Independent blocks visible on World Imagery 18/112708–11/217075–78.
+// N01–06 are the six existing Blender batches. Never renumber those,
+// or assign street numbers from the roof positions. Additional rows
+// follow the terraced drives. Heights are estimates, not surveyed floors.
+export const terraceTowers: Block[] = [
+  [894, -370, 0.16, 32, 15],
+  [849, -285, 0.2, 45, 16],
+  [858, -239, 0.489, 51, 16],
+  [1025, -203.5, 0.158, 59, 16],
+  [1090, -175, 0.255, 44, 15],
+  [1047, -143, 0.24, 28, 16],
+  [808, -417, 0.22, 13, 14],
+];
+export const northHousing = [...staffPlan, ...terraceTowers];
+export function secondPhase(index: number) {
+  return index === 5 || (index >= 9 && index <= 11);
+}
+export function northFloors(index: number) {
+  return index < staffPlan.length
+    ? 13 + (index % 3)
+    : [16, 17, 17, 22, 22, 22, 15][index - staffPlan.length]!;
+}
 export const northGate = { x: 902, z: -249.5, yaw: 0.645 };
 export const northMaster = { x: 1167.5, z: -415.1, yaw: 0.53 };
 // University areas 390040 and 390043. The archives contain exterior

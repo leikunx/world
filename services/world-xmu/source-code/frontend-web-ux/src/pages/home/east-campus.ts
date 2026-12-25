@@ -1,3 +1,4 @@
+import { northTowers } from "./north-towers";
 import { apartmentCourts } from "./apartment-courts";
 import { haiyunRooms } from "./teaching-halls";
 import { labSteps, westLab } from "./housing-steps";
@@ -411,6 +412,7 @@ export function* eastCampus(c: Campus) {
   staffPlan.forEach((b, i) => staff(c, b, i));
   if (!c.scene.userData.recordLot) {
     apartmentCourts(c, terrainHeight);
+    northTowers(c, terrainHeight);
     shortWings.forEach(([x, z, t, , d], i) => {
       c.place(x, z, t);
       c.base = terrainHeight(x, z);

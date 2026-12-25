@@ -2,7 +2,12 @@ import { expect, test } from "bun:test";
 import { Scene } from "three";
 import { Game } from "../src/pages/home/game";
 import { Campus, cube } from "../src/pages/home/campus";
-import { diningPortal, gateCabinets, haiyunPortal } from "../src/pages/home/furong-portal";
+import {
+  diningPortal,
+  gateCabinets,
+  haiyunPortal,
+  canopyStation,
+} from "../src/pages/home/furong-portal";
 import { tunnelFloor, tunnelYaw, tunnelZ } from "../src/pages/home/relief";
 
 function approach(east: boolean) {
@@ -30,9 +35,9 @@ test("each west rumble strip has alternate dark and amber pads", () => {
 test("cabinets, awning and folding frame are solid, leaving a continuous lane", () => {
   const { c, game } = approach(true);
   const shifts = game.obstacles.filter((b) => b.newFootprint);
-  expect(shifts.length).toBe(gateCabinets.length + 3);
+  expect(shifts.length).toBe(gateCabinets.length + 5);
   for (const x of gateCabinets) {
-    const target = c.project(x, 6.57);
+    const target = c.project(x, canopyStation);
     expect(shifts.some((b) => b.x === target.x && b.z === target.z)).toBeTrue();
   }
   // Teleport resolves an obstructed point by searching for nearby ground.

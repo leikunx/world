@@ -4,7 +4,7 @@ import {
   academics,
   apartmentWings,
   apartmentNumbers,
-  staffPlan,
+  northHousing,
   type Block,
 } from "../src/pages/home/east-plan";
 import registry from "../src/pages/home/reference-views.json" with { type: "json" };
@@ -37,7 +37,7 @@ test("Haiyun picks identify each estimated block without altering white-model ID
   }
   for (const [plan, title, place] of [
     [apartmentWings, "海韵学生公寓", "海韵学生住宿楼群"],
-    [staffPlan, "海韵北区教工住宅", "海韵北区教工住宅"],
+    [northHousing, "海韵北区教工住宅", "海韵北区教工住宅"],
     [academics, "海韵园教学实验楼", "海韵园一期教学与实验楼群"],
   ] as const) {
     for (const [i, block] of plan.entries()) {

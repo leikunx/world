@@ -4,7 +4,7 @@ import { galleries } from "./east-plan";
 import { hillsideLots } from "./hillside-lots";
 import { haibinRowLots } from "./haibin-rows";
 import { haibinLots } from "./haibin-lots";
-import { academics, apartmentWings, staffPlan, blockOutline } from "./east-plan";
+import { academics, apartmentWings, northHousing, blockOutline } from "./east-plan";
 import { map, distanceToSegment } from "./geography";
 import { grid, gridHeights } from "./heightmap";
 import { grade, surveySlopes, uphill, type Slope } from "./slope-survey";
@@ -17,7 +17,7 @@ const areas = [...new Set(hills.map((r) => r.area))];
 const lots = [
   ...apartmentWings,
   ...galleries.map(({ lot }) => lot),
-  ...staffPlan,
+  ...northHousing,
   ...haibinLots,
   ...haibinRowLots,
   ...Object.values(hillsideLots),

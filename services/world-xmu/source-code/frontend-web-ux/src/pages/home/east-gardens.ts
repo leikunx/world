@@ -16,6 +16,8 @@ import {
   isHaiyun2015,
   pavedCourts,
   staffPlan,
+  northHousing,
+  northGate,
 } from "./east-plan";
 import { distanceToSegment, type Outline } from "./geography";
 import { crossesRoad } from "./paving";
@@ -344,7 +346,7 @@ function courts(c: Campus) {
       while (from < to && !clear(from, v, 1.94)) from += 0.5;
       while (to > from && !clear(to, v, 1.94)) to -= 0.5;
       if (to - from > 2) {
-        paths.box((from + to) / 2, 0.005, v, to - from, 0.065, 3.25, clay);
+        paths.box((from + to) / 2, 0.005, v, to - from, 0.065, 3.25, clay, true);
         paths.box((from + to) / 2, 0.047, v - 1.57 * s, to - from, 0.067, 0.15, paving);
       }
       for (const side of sides) {
@@ -359,8 +361,72 @@ function courts(c: Campus) {
       light(c, s * (w / 2 + 3.38), -3.8, s);
     }
   }
+  if (!c.scene.userData.recordLot) northGardens(c, paths);
   c.place();
   paths.finish();
+}
+
+// Step each bed and entrance off the sloping path. Use the same centres
+// as the apartment survey, but keep planting clear of both driving lanes.
+function northGardens(c: Campus, paths: GradedPaving) {
+  const { seed, base, lot } = c;
+  const first = c.game.obstacles.length;
+  c.seed = 391890;
+  c.base = undefined;
+  c.lot = "";
+  function palms(u: number, v: number, k: number) {
+    if (!free(c, u, v, 0.55)) return;
+    c.tree(u, v, true, k);
+  }
+  function clipped(u: number, v: number, w: number) {
+    if (!free(c, u, v, 0.4) || !free(c, u - w / 2, v, 0.3) || !free(c, u + w / 2, v, 0.3)) return;
+    bed(c, paths, u, v, w);
+    for (const s of sides) {
+      const x = u + s * w * 0.3;
+      for (const t of [0, 1.57]) c.add(canopy, x, 0.93, v, 1.92, 1.65, 1, "#4d7938", t);
+    }
+  }
+  northHousing.forEach(([x, z, yaw, w, d], i) => {
+    c.place(x, z, yaw);
+    const front = d / 2;
+    if (i >= staffPlan.length) {
+      // A closed lift lobby on the downhill side with individual thresholds.
+      // Carry the plinth up to local grade where the hillside is steep.
+      const step = c.project(0, front + 0.55);
+      c.base = terrainHeight(step.x, step.z);
+      c.support(0, 1.58, front + 0.26, 4.62, 3.3, 0.71, "#ba9677");
+      c.box(0, 1.36, front + 0.63, 3.59, 2.7, 0.09, "#344854");
+      c.box(0, 3, front + 1.04, 5.15, 0.21, 2.42, "#e6dcc9");
+      for (const u of [0, -0.99, 0.99]) c.box(u, 1.35, front + 0.7, 0.08, 2.7, 0.051, "#a38c74");
+      c.solid(0, front + 0.34, 4.62, 0.69, 3.2, true);
+      c.base = undefined;
+      paths.box(0, 0.02, front + 2.06, 4.74, 0.094, 3.96, "#cbb5a0", true);
+    }
+    for (const s of sides) {
+      const u = s * Math.min(w * 0.24, 7.2);
+      if (i >= staffPlan.length) clipped(s * w * 0.284, front + 2.67, Math.min(w * 0.29, 8.7));
+      palms(u, front + 4.34, 0.98);
+      if (w > 26) palms(s * w * 0.384, front + 4.4, 0.76);
+    }
+    for (const s of sides) {
+      const u = s * (w / 2 + 2.51);
+      if (free(c, u, 0, 1.8)) c.tree(u, 0, false, 1.79);
+      clipped(u, front * 0.6, 3.2);
+    }
+  });
+  c.place(northGate.x, northGate.z, northGate.yaw);
+  for (const s of sides) {
+    for (const j of [0, 1, 2, 3]) {
+      const u = s * (8.76 + 0.58 * j),
+        v = -6.05 - 6.58 * j;
+      palms(u, v, 0.93 + 0.13 * (j % 2));
+      clipped(u, v - 1.8, 4.43);
+    }
+  }
+  c.seed = seed;
+  c.base = base;
+  c.lot = lot;
+  c.markMovedObstacles(first);
 }
 
 function seaside(c: Campus) {

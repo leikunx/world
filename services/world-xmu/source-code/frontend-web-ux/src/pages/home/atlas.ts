@@ -5,7 +5,7 @@ import { haibinLots } from "./haibin-lots";
 import { completeGrid } from "./heightmap";
 import { waterSportsCenter } from "../../../../backend-service/landmarks";
 import { dockHeading, dockOrigin } from "./training-dock";
-import { apartmentWings, staffPlan, academics, blockOutline, eastPaths } from "./east-plan";
+import { apartmentWings, northHousing, academics, blockOutline, eastPaths } from "./east-plan";
 import { artsApproach } from "./haibin-plan";
 import { reservoirLink } from "./reservoir-loop";
 import { terrainHeight, grid, tunnelYaw, tunnelZ } from "./relief";
@@ -167,7 +167,7 @@ function drawBase(c: CanvasRenderingContext2D, areas: Game["areas"], walls: Outl
   for (const b of [
     ...apartmentWings,
     ...galleries.map(({ lot }) => lot),
-    ...staffPlan,
+    ...northHousing,
     ...haibinLots,
     ...haibinRowLots,
     ...Object.values(hillsideLots),

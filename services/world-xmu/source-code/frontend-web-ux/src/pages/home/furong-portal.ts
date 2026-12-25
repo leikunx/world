@@ -45,9 +45,15 @@ export function diningPortal(c: Campus) {
 // house and a separate folding shelter over the pedestrian gates.
 // The number of cabinets, their spacing and the open lane are estimates.
 export const gateCabinets = [-2.82, -1.9, -0.98, 2.16, 3.1, 4.04] as const;
+// Match the canopy in the two opposite views without filling the
+// sightline to the ridge. The fold-out roof projects about a metre
+// past the cabinets. Neither side can occlude the top of the arch.
+export const canopyStation = 7.15;
+export const canopyPitch = 0.082;
+export const canopyHeight = 2.39;
 export function haiyunPortal(c: Campus) {
   const savedRoof = c.rooftop;
-  const z = 6.57;
+  const z = canopyStation;
   for (const x of gateCabinets) {
     c.solid(x, z, 0.24, 1.34, 1.1, true);
     c.box(x, 0.15, z, 0.23, 0.28, 1.34, "#4e5558");
@@ -68,42 +74,52 @@ export function haiyunPortal(c: Campus) {
   }
   for (const side of [-1, 1]) {
     const x = 0.57 + 3.84 * side;
-    c.solid(x, z, 0.082, 3.55, 2.5, true);
-    for (let i = 0; i < 6; i++) {
-      const s = z + (i - 2.5) * 0.7;
-      c.add(post, x, 1.25, s, 0.031, 2.5, 0.041, "#535962");
+    c.solid(x, z, 0.082, 2.4, 2.3, true);
+    for (let i = 0; i < 5; i++) {
+      const s = z + (i - 2) * 0.58;
+      c.add(post, x, 1.112, s, 0.031, 2.224, 0.041, "#535962");
       c.box(x, 0.092, s, 0.127, 0.175, 0.125, "#3d434c");
-      if (i !== 5)
+      if (i !== 4)
         for (const sign of [-1, 1])
-          c.box(x, 1.74, s + 0.35, 0.035, 0.039, 1.42, "#73767a", 0, 0, sign * 1.07);
+          c.box(x, 1.55, s + 0.29, 0.035, 0.039, 1.24, "#73767a", 0, 0, sign * 1.084);
     }
-    c.box(x, 2.406, z, 0.102, 0.15, 3.88, "#774041");
+    c.box(x, 2.19, z, 0.102, 0.15, 2.53, "#774041");
     const span = 0.57 + 1.96 * side;
     c.rooftop = true;
-    c.box(span, 2.694, z, 3.972, 0.061, 3.89, "#884847", 0, -side * 0.134);
+    c.box(span, canopyHeight, z, 3.972, 0.061, 2.55, "#884847", 0, -side * canopyPitch);
     c.rooftop = savedRoof;
     for (const direction of [-1, 1]) {
-      const edge = z + direction * 1.936;
-      c.box(span, 2.62, edge, 3.972, 0.209, 0.045, "#8f4641", 0, -side * 0.134);
+      const edge = z + direction * 1.269;
       c.box(
         span,
-        2.542,
+        canopyHeight - 0.074,
+        edge,
+        3.972,
+        0.209,
+        0.045,
+        "#8f4641",
+        0,
+        -side * canopyPitch,
+      );
+      c.box(
+        span,
+        canopyHeight - 0.152,
         edge + direction * 0.027,
         3.972,
         0.029,
         0.019,
         "#bc7470",
         0,
-        -side * 0.134,
+        -side * canopyPitch,
       );
-      c.box(span, 2.369, edge - direction * 0.13, 3.977, 0.047, 0.045, "#6d6661");
+      c.box(span, 2.17, edge - direction * 0.13, 3.977, 0.047, 0.045, "#6d6661");
       for (let j = 0; j < 6; j++) {
         const shift = (j + 0.5) * 0.634,
-          height = 0.56 - shift * 0.133;
+          height = 0.365 - shift * Math.tan(canopyPitch);
         if (height > 0.03)
           c.box(
             0.57 + side * shift,
-            2.369 + height * 0.5,
+            2.17 + height * 0.5,
             edge - direction * 0.13,
             0.031,
             height,
@@ -129,6 +145,23 @@ export function haiyunPortal(c: Campus) {
     for (let j = 0; j < 4; j++)
       c.box(kiosk + side * 0.489, 1.38 + j * 0.161, 6.43, 0.034, 0.023, 0.018, "#626e77");
   }
+  // The lamp, already part of the Blender portal, has a flared shoe.
+  // Keep one pole here and give that pole a physical base.
+  c.add(post, 4.93, 0.29, 2.9, 0.113, 0.58, 0.113, "#b4b5ab");
+  c.solid(4.93, 2.9, 0.23, 0.23, 6.66, true);
+  // The transverse pads in the reverse view are inside the shelter.
+  for (let j = 0; j < 3; j++) {
+    for (let i = -12; i <= 12; i++)
+      c.box(i * 0.243, 0.041, 2.54 + j * 0.75, 0.206, 0.026, 0.154, "#d5924b");
+  }
+  // East-6 also shows a light, movable rail perpendicular to the black
+  // uphill fence. Place it behind the outer support, out of the lane.
+  const rail = 4.73;
+  c.add(post, rail, 0.62, 3.07, 0.026, 1.18, 0.026, "#e2ddd6");
+  c.box(rail, 0.183, 2.185, 0.056, 0.046, 1.85, "#c7c0b3");
+  c.box(rail, 1.207, 2.185, 0.056, 0.048, 1.85, "#e7decb");
+  for (let j = 0; j <= 8; j++) c.box(rail, 0.69, 1.26 + j * 0.221, 0.027, 1.03, 0.035, "#ded6c9");
+  c.solid(rail, 2.185, 0.09, 1.85, 1.24, true);
   // Trees on the hillside start behind the diamond-patterned face.
   for (let j = 0; j < 25; j++) {
     const x = (j - 12) * 1.73;

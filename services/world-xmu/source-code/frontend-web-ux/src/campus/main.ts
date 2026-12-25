@@ -16,6 +16,8 @@ import {
   apartmentWings,
   shortFloors,
   residencePlan,
+  northHousing,
+  northFloors,
   staffPlan,
   type Block,
 } from "../pages/home/east-plan";
@@ -74,7 +76,7 @@ function haiyunLots() {
         ? 7 * 3.22 + 0.28
         : (i < 10 ? 6 : 8) * 3.22 + (i < 7 ? 2.5 : 1),
   );
-  add("haiyun-staff", "海韵北区教工住宅", staffPlan, (i) => (13 + (i % 3)) * 3.1 + 1);
+  add("haiyun-staff", "海韵北区教工住宅", northHousing, (i) => northFloors(i) * 3.1 + 1);
   add("haiyun-teaching", "海韵园教学实验楼", academics, (i) => (i === 5 ? 24 : i === 0 ? 29 : 27));
   return { lots, outline };
 }

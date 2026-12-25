@@ -27,10 +27,10 @@ test("the offline GIS contains every housing key and exactly the radar's open wa
       .sort(),
   ).toEqual(records.map((p) => p.key).sort());
   expect(homes.filter((f) => f.id.startsWith("S"))).toHaveLength(32);
-  expect(homes.filter((f) => f.id.startsWith("N"))).toHaveLength(6);
+  expect(homes.filter((f) => f.id.startsWith("N"))).toHaveLength(13);
   const dorms = homes.filter((f) => f.id.startsWith("D"));
   expect(dorms.map((f) => f.id)).toEqual(["D01", "D02", "D03"]);
-  expect(homes).toHaveLength(237);
+  expect(homes).toHaveLength(244);
   expect(homes.filter((f) => f.id.startsWith("S08")).map((f) => f.properties.reference)).toEqual(
     Array(2).fill("https://zchqc.xmu.edu.cn/info/1482/198892.htm"),
   );
@@ -78,12 +78,13 @@ test("a reference to a court or street does not establish a wall around an indiv
     expect(wallRefs === "").toBe(wallScope === "待核");
     for (const ref of wallRefs.split(",").filter(Boolean)) expect(walls.has(ref)).toBe(true);
   }
-  expect(counts).toEqual({ 楼旁: 52, 花栏: 4, 片区: 129, 园区: 38, 院落: 8, 待核: 6 });
+  expect(counts).toEqual({ 楼旁: 52, 花栏: 4, 片区: 129, 园区: 45, 院落: 8, 待核: 6 });
   const refs = (name) => homes.find((f) => f.properties.name === name).properties.wallRefs;
-  for (let n = 1; n <= 6; n++) {
-    const ids = refs("海韵北区住宅 · N0" + n).split(",");
-    const inside = n === 6 ? /^海韵二期/ : /^海韵北区住宅$/;
-    expect(ids.length).toBe(n === 6 ? 42 : 19);
+  for (let n = 1; n <= 13; n++) {
+    const ids = refs("海韵北区住宅 · N" + String(n).padStart(2, "0")).split(",");
+    const south = [6, 10, 11, 12].includes(n);
+    const inside = south ? /^海韵二期/ : /^海韵北区住宅$/;
+    expect(ids.length).toBe(south ? 42 : 19);
     for (const id of ids) expect(walls.get(id).name).toMatch(inside);
   }
   for (const [id, finish, route] of [
@@ -295,7 +296,7 @@ test("every probe belongs to its own footprint and a playable destination", () =
   const polygons = features.filter((f) => f.geometry.type === "Polygon");
   const roofs = polygons.filter((f) => f.properties.kind === "housing");
   const links = polygons.filter((f) => f.properties.kind === "gallery");
-  expect(roofs).toHaveLength(233);
+  expect(roofs).toHaveLength(240);
   expect(links).toHaveLength(15);
   const rooms = new Map(campusPlaces.filter((p) => p.kind === "居住").map((p) => [p.key, p]));
   expect(rooms.size).toBe(218);

@@ -15,7 +15,8 @@ import {
   blockOutline,
   galleries,
   isHaiyun2015,
-  staffPlan,
+  northHousing,
+  secondPhase,
 } from "../frontend-web-ux/src/pages/home/east-plan.ts";
 import { perimeterLines } from "../frontend-web-ux/src/pages/home/perimeter-lines.ts";
 import { perimeterFinish } from "../frontend-web-ux/src/pages/home/perimeter-plan.ts";
@@ -393,13 +394,13 @@ export function survey() {
   });
   for (const { home, lot } of apartments.sort((a, b) => a.home.id.localeCompare(b.home.id)))
     register(home, home.id, "公寓楼排估绘", blockOutline(lot));
-  staffPlan.forEach((lot, i) => {
+  northHousing.forEach((lot, i) => {
     const key = "N" + String(i + 1).padStart(2, "0");
     register(
       point(
         key,
         "海韵北区住宅 · " + key,
-        i === 5
+        secondPhase(i)
           ? "航片屋脊与 OSM 127162237 以南住宅区 · 模型序号"
           : "航片屋脊与 OSM 1587393253 · 模型序号",
         lot[0],

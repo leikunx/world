@@ -1,4 +1,9 @@
-import { haiyunPortal } from "../src/pages/home/furong-portal";
+import {
+  haiyunPortal,
+  canopyHeight,
+  canopyPitch,
+  canopyStation,
+} from "../src/pages/home/furong-portal";
 import { baichengWings } from "../src/pages/home/gate-courts";
 import { yanwu } from "../src/pages/home/track-plan";
 import { fieldStand } from "../src/pages/home/field-stand";
@@ -116,8 +121,8 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   // roof halves are replaced in the game. Check all three new pitches.
   const oldTunnelParts = 6 + 6 * 2 + 2 + 2;
   for (const [x, z, y] of [
-    [0.57 - 1.96, 6.57, 2.694 + 0.0305 / Math.cos(0.134)],
-    [0.57 + 1.96, 6.57, 2.694 + 0.0305 / Math.cos(0.134)],
+    [0.57 - 1.96, canopyStation, canopyHeight + 0.0305 / Math.cos(canopyPitch)],
+    [0.57 + 1.96, canopyStation, canopyHeight + 0.0305 / Math.cos(canopyPitch)],
     [-4.48, 6, 2.24 + 0.053 / Math.cos(0.15)],
   ] as const) {
     const p = eastPortal.project(x, z);

@@ -1,3 +1,5 @@
+import { northApron } from "./north-apron";
+import HaiyunNorth from "../../../../../data/survey/inscriptions/HaiyunNorth.json" with { type: "json" };
 import South from "../../../../../data/survey/inscriptions/South.json" with { type: "json" };
 import { Campus, disk, ridge, roof } from "./campus";
 import { gates, gatePoint, type Gate } from "./gates";
@@ -233,7 +235,21 @@ function otherGate(c: Campus, g: Gate) {
         pier(c, s * 6.22, 3.24, 0.57);
         fence(c, s * 10.56, 3.3, 2.61);
       }
-      c.sign("入 口", 6.22, 2.16, 0.32, 0.55, 0.33, "#a6382b", pale);
+      // The panel faces the street. Set its right edge inside the stone
+      // post, just clear of the projecting corner of the guardhouse.
+      c.sign(
+        "入口",
+        6.178,
+        1.872,
+        0.362,
+        0.446,
+        0.616,
+        "#b4612d",
+        "#fff9ee",
+        0,
+        "HaiyunNorth",
+        HaiyunNorth,
+      );
       wroughtIron(c, g, 3.48, 3.56, 1.22);
       for (let j = -2; j <= 2; j++)
         for (const s of sides)
@@ -263,7 +279,10 @@ export function campusGates(c: Campus) {
     c.base = terrainHeight(gate.x, gate.z);
     const start = c.game.obstacles.length;
     otherGate(c, gate);
-    if (gate.id === "north") c.markMovedObstacles(start);
+    if (gate.id === "north") {
+      if (!c.scene.userData.recordLot) northApron(c);
+      c.markMovedObstacles(start);
+    }
   }
   c.base = old;
   c.place();

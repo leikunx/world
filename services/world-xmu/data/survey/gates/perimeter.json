@@ -39,10 +39,10 @@
     "residentialRuns": 145,
     "residentialLengthM": 3734.933,
     "gardenRuns": 24,
-    "eastPlanSHA256": "ff39f35b3181f53dffb7d4b84c541a4e736158b61f5a82b57b290598dac7b1a2",
+    "eastPlanSHA256": "e8bff6c042a85648f1acdda86af8281436531d349c6a0951172f31ddb9d2acd7",
     "residenceRoofsSHA256": "2532e7b1a14060b8c501a55d162602ccd6eb531ec7ee204ede365ec476ddc678",
     "apartmentArea": "OSM 1587334090，北侧接运动场 1587334089，东侧临曾厝垵北路 127162568",
-    "northHousingArea": "OSM 1587393253，曾厝垵北二路 127162237 及南侧二期",
+    "northHousingArea": "OSM 1587393253、曾厝垵北二路 127162237 及南侧二期。2026-12-25 核对住宅 N01 至 N13，补录东口背后七组屋脊。楼高与临街退距估绘。",
     "perimeterChains": 14,
     "gardenLengthM": 264.8
   },
