@@ -9,6 +9,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { sets } from "@libraries/world-actors/appearance";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import * as T from "three";
+import {campusKmh,vehicleSpeed} from "./traffic.js";
 import {detectTier,contextOptions,renderRatio} from "@libraries/world-performance";
 const {contact}=shadowFactory({CanvasTexture: T.CanvasTexture,Group: T.Group,Mesh: T.Mesh,MeshBasicMaterial: T.MeshBasicMaterial,PlaneGeometry: T.PlaneGeometry});
 const tier=detectTier();
@@ -655,11 +656,15 @@ async function main(){
  };
  $("drive").onclick=()=>{if(airborne)return;
   if(ride===2){parked=[x,y,z,yaw];$("parked").disabled=false}
-  sound(220);ride=ride===2?0:2;third=true;guide=false;pitch=.06;change()};
+  sound(220);ride=ride===2?0:2;third=true;guide=false;pitch=.06;
+  if(ride)note("校内限速 "+campusKmh+" km/h · 行人优先");
+  change()};
  $("camera").hidden=$("vehicle").hidden=!walk;
  $("camera").onclick=()=>{third=!third;pitch=third?.04:0;change()};
  $("vehicle").onclick=()=>{
-  ride=ride===1?0:1;third=true;guide=false;pitch=.04;change();
+  ride=ride===1?0:1;third=true;guide=false;pitch=.04;
+  if(ride)note("校内限速 "+campusKmh+" km/h · 学生禁止骑行摩托车",3400);
+  change();
  };
  $("flight").hidden=$("menuGrid").hidden=!walk;
  $("flight").onclick=()=>{
@@ -707,7 +712,7 @@ async function main(){
   else if(ride){
    if(dx){yaw+=dx*dt*(ride===2?1.35:1.95)*(dy<0?-1:1);change()}
    dx=0;
-   speed=(keys.has(" ")?0:ride===2?12:7)*dt*(dy<0?.45:1);
+   speed=vehicleSpeed(ride,!!race,dy<0,keys.has(" "))*dt;
   }else speed/=Math.max(1,Math.hypot(dx,dy));
   const vx=(dx*Math.cos(yaw)+dy*Math.sin(yaw))*speed,vy=(dy*Math.cos(yaw)-dx*Math.sin(yaw))*speed;
   for(const [a,b] of [[x+vx,y+vy],[x+vx,y],[x,y+vy]]){
