@@ -166,7 +166,7 @@ def main():
     print(json.dumps({"region": region, "action": args.action, "expectedReply": marker}), flush=True)
     with tempfile.TemporaryDirectory(prefix="world-blob-install-") as folder:
         path = Path(folder) / "control.sh"
-        path.write_text(body, encoding="ascii")
+        path.write_text(body, encoding="ascii", newline="\n")
         def check_host():
             if args.action != "status":
                 CONTROL["health"]("world-xmu")

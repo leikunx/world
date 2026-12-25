@@ -59,10 +59,9 @@ with os.fdopen(os.open(r["LOCK"], flags, 0o600), "r+b") as lock:
 
 
 def private_rows(path):
-    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as f:
+    with os.fdopen(SEND["A"]["CONTROL"]["journal_fd"](path, "read"), "rb") as f:
         st = os.fstat(f.fileno())
-        require(stat.S_ISREG(st.st_mode) and st.st_nlink == 1 and st.st_uid == os.getuid()
-                and stat.S_IMODE(st.st_mode) == 0o600 and st.st_size <= 16384, "Unsafe cache journal")
+        require(st.st_size <= 16384, "Unsafe cache journal")
         return [json.loads(line) for line in f]
 
 
@@ -145,7 +144,7 @@ def import_cached(args, *, planned=None):
     journal = SEND["Journal"](args.journal, checkout)
     with tempfile.TemporaryDirectory(prefix="world-blob-") as folder:
         script = Path(folder) / "import.sh"
-        script.write_text(program, encoding="ascii")
+        script.write_text(program, encoding="ascii", newline="\n")
         journal.write("in_flight", cacheId=cache_id, **spec)
         try:
             result = CONTROL["COMMON"]["remote"](script)

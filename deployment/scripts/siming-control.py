@@ -185,7 +185,7 @@ def cpu():
     group = os.environ["AZURE_RESOURCE_GROUP"]
     resource = f"/subscriptions/{sub}/resourceGroups/{group}/providers/Microsoft.Compute/virtualMachines/{VM}"
     rows = json.loads(local(
-        "az", "monitor", "metrics", "list", "--resource", resource, "--metric", "Percentage CPU",
+        *TX["azure_cli"](), "monitor", "metrics", "list", "--resource", resource, "--metric", "Percentage CPU",
         "--interval", "PT1M", "--aggregation", "Average", "Maximum", "--offset", "12m",
         "--query", "value[0].timeseries[0].data", "-o", "json"))
     samples = [r for r in rows if r.get("average") is not None and r.get("maximum") is not None][-3:]
@@ -203,11 +203,7 @@ def record(path, release, operation, state):
              "revision": release.revision, "expected": release.expected, "digest": release.sha,
              "operation": operation, "state": state}
     entry["transport"] = "ssh"
-    flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW | os.O_NONBLOCK
-    with os.fdopen(os.open(path, flags, 0o600), "ab", buffering=0) as log:
-        info = os.fstat(log.fileno())
-        require(stat.S_ISREG(info.st_mode) and info.st_uid == os.geteuid() and
-                stat.S_IMODE(info.st_mode) == 0o600 and info.st_nlink == 1, "Private journal required")
+    with os.fdopen(TX["journal_fd"](path, "append"), "ab", buffering=0) as log:
         line = (json.dumps(entry) + "\n").encode()
         require(log.write(line) == len(line), "Incomplete journal write")
         os.fsync(log.fileno())
@@ -217,7 +213,7 @@ def dispatch(release, journal, operation, body, markers):
     require(len(body) < 180000 and (markers or operation == "status"), "Unbounded request")
     with tempfile.TemporaryDirectory(prefix="xmu-transfer-") as work:
         script = Path(work) / "request.sh"
-        script.write_text(body, encoding="ascii")
+        script.write_text(body, encoding="ascii", newline="\n")
         record(journal, release, operation, "in_flight")
         print("Dispatch", operation, flush=True)
         try:

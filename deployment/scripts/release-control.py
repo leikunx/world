@@ -92,7 +92,7 @@ def cpu():
     group = os.environ["AZURE_RESOURCE_GROUP"]
     vm = f"/subscriptions/{sub}/resourceGroups/{group}/providers/Microsoft.Compute/virtualMachines/{VM}"
     points = json.loads(local(
-        "az", "monitor", "metrics", "list", "--resource", vm, "--metric", "Percentage CPU",
+        *COMMON["azure_cli"](), "monitor", "metrics", "list", "--resource", vm, "--metric", "Percentage CPU",
         "--interval", "PT1M", "--aggregation", "Average", "Maximum", "--offset", "12m",
         "--query", "value[0].timeseries[0].data", "--only-show-errors", "-o", "json"))
     latest = next((p for p in reversed(points) if p.get("maximum") is not None), None)
@@ -245,13 +245,8 @@ def dispatch(delivery, journal, operation, body, markers):
                  "service": delivery.service, "revision": delivery.revision, "expected": delivery.expected,
                  "transport": "ssh", "siming": delivery.siming,
                  "operation": operation, "digest": delivery.sha, "state": state}
-        flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW | os.O_NONBLOCK
-        fd = os.open(journal, flags, 0o600)
+        fd = COMMON["journal_fd"](journal, "append")
         try:
-            info = os.fstat(fd)
-            require(stat.S_ISREG(info.st_mode) and info.st_uid == os.geteuid() and
-                    stat.S_IMODE(info.st_mode) == 0o600 and info.st_nlink == 1,
-                    "Use a private regular operation log owned by this user")
             line = (json.dumps(entry) + "\n").encode("utf-8")
             require(os.write(fd, line) == len(line), "Incomplete operation log")
             os.fsync(fd)
@@ -260,7 +255,7 @@ def dispatch(delivery, journal, operation, body, markers):
 
     with tempfile.TemporaryDirectory(prefix="zz-release-") as work:
         file = Path(work) / "delivery.sh"
-        file.write_text(body, encoding="ascii")
+        file.write_text(body, encoding="ascii", newline="\n")
         print("Dispatching", operation, flush=True)
         record("in_flight")
         try:

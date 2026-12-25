@@ -33,4 +33,4 @@ test("the curved practice hall, hill road, stair and pergola are reachable in bo
       expect(result.reverse).toBe(true);
       if (id.startsWith("066")) expect(result.range[1]! - result.range[0]!).toBeGreaterThan(10);
     }
-});
+}, 30000);

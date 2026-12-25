@@ -1,7 +1,8 @@
 """Pinned SSH control for World. Release bytes travel through Blob Storage."""
 from contextlib import contextmanager
-import fcntl
 import os
+if os.name != "nt":
+    import fcntl
 from pathlib import Path
 import signal
 import stat
@@ -34,8 +35,99 @@ fi
 """
 
 
+def journal_fd(path, mode):
+    """Open an exclusive new, append-only or read-only private journal."""
+    flags = {"new": os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+             "append": os.O_WRONLY | os.O_CREAT | os.O_APPEND,
+             "read": os.O_RDONLY}[mode]
+    if os.name != "nt":
+        fd = os.open(path, flags | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    else:
+        import msvcrt
+        import win32file as wf
+        import win32security as sec
+        import win32api
+        import win32con as c
+        token = sec.OpenProcessToken(win32api.GetCurrentProcess(), c.TOKEN_QUERY)
+        user = sec.GetTokenInformation(token, sec.TokenUser)[0]
+        acl = sec.ACL()
+        acl.AddAccessAllowedAce(sec.ACL_REVISION, c.GENERIC_ALL, user)
+        sa = sec.SECURITY_ATTRIBUTES()
+        sa.SECURITY_DESCRIPTOR.SetSecurityDescriptorDacl(True, acl, False)
+        sa.SECURITY_DESCRIPTOR.SetSecurityDescriptorControl(0x1000, 0x1000)
+        access = c.GENERIC_READ if mode == "read" else c.GENERIC_WRITE
+        disposition = {"new": c.CREATE_NEW, "append": c.OPEN_ALWAYS, "read": c.OPEN_EXISTING}
+        h = wf.CreateFile(str(path), access | c.READ_CONTROL, c.FILE_SHARE_READ, sa,
+                          disposition[mode], 0x00200000, None)
+        sd = sec.GetSecurityInfo(h, sec.SE_FILE_OBJECT,
+                                 sec.OWNER_SECURITY_INFORMATION | sec.DACL_SECURITY_INFORMATION)
+        dacl = sd.GetSecurityDescriptorDacl()
+        if (sd.GetSecurityDescriptorOwner() != user or dacl is None or
+                dacl.GetAceCount() != 1 or dacl.GetAce(0)[2] != user or
+                wf.GetFileInformationByHandle(h)[0] & c.FILE_ATTRIBUTE_REPARSE_POINT):
+            raise ValueError("Unsafe Windows journal permissions")
+        fd = msvcrt.open_osfhandle(h.Detach(), os.O_BINARY | (flags & (os.O_WRONLY | os.O_APPEND)))
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or (
+                os.name != "nt" and (info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o600)):
+            raise ValueError("Unsafe journal")
+        return fd
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def azure_cli():
+    if os.name != "nt":
+        return ["az"]
+    # Invoke the official CLI interpreter directly, avoiding cmd.exe quoting.
+    python = Path(os.environ["ProgramFiles"]) / "Microsoft SDKs/Azure/CLI2/python.exe"
+    return [str(python), "-IBm", "azure.cli"]
+
+
+@contextmanager
+def windows_slot(suffix, wait=0):
+    """A named kernel event exists only while the owning process holds its handle."""
+    import ctypes
+    from ctypes import wintypes
+    import time
+
+    if not 0 <= wait <= 900:
+        raise ValueError("Invalid setup wait")
+    api = ctypes.WinDLL("kernel32", use_last_error=True)
+    create = api.CreateEventW
+    create.argtypes = (wintypes.LPVOID, wintypes.BOOL, wintypes.BOOL, wintypes.LPCWSTR)
+    create.restype = wintypes.HANDLE
+    close = api.CloseHandle
+    close.argtypes = (wintypes.HANDLE,)
+    deadline = time.monotonic() + wait
+    while True:
+        ctypes.set_last_error(0)
+        handle = create(None, True, False, "Global\\World-" + VM + suffix)
+        error = ctypes.get_last_error()
+        if not handle:
+            raise ctypes.WinError(error)
+        if error != 183:  # ERROR_ALREADY_EXISTS
+            break
+        close(handle)
+        if not wait:
+            raise RuntimeError("World VM command busy. Recheck its result first.")
+        if time.monotonic() >= deadline:
+            raise TimeoutError("Timed out before contacting the VM")
+        time.sleep(0.1)
+    try:
+        yield
+    finally:
+        close(handle)
+
+
 @contextmanager
 def command_slot(*, setup_wait=0):
+    if os.name == "nt":
+        with windows_slot("-command", setup_wait):
+            yield
+        return
     # Serialize infrastructure changes across workstation checkouts.
     path = Path(tempfile.gettempdir()) / f"world-{os.getuid()}-{VM}.lock"
     flags = os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK
@@ -75,8 +167,8 @@ def ssh_command(command):
             "-o", f"UserKnownHostsFile=~/.ssh/{VM}.known_hosts", "-o", "GlobalKnownHostsFile=/dev/null",
             "-o", "ForwardAgent=no", "-o", "ForwardX11=no", "-o", "ClearAllForwardings=yes",
             "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=10", "-o", "ServerAliveCountMax=3",
-            "-o", "ControlMaster=auto", "-o", "ControlPersist=90s",
-            "-o", "ControlPath=~/.ssh/world-%C", VM, command]
+            *([] if os.name == "nt" else ["-o", "ControlMaster=auto", "-o", "ControlPersist=90s",
+            "-o", "ControlPath=~/.ssh/world-%C"]), VM, command]
 
 
 def remote(script, *, before=None):

@@ -163,3 +163,14 @@ Inspect with `python3 -I -B deployment/scripts/manage-blob-worker.py status`. On
 The dynamic worker listens only on a private Unix socket in `/run/world-blob`. It accepts the local SSH relay from the verified installation. No cloud polling or public worker port is needed. The unit excludes application directories and Nginx, checks guest CPU and uses idle scheduling with a 96 MiB memory limit. Its sustained budget is 3% of one core with a maximum of 200 ms per one-second scheduling period for short bursts. The existing staging limits stay at 3% for Siming and 10% for other receivers.
 
 An authorized operator can stop the service over SSH with `sudo -n systemctl disable --now world-blob-pull.service`. Keep cached objects, application links and databases intact. Removing storage, roles or the VM identity is a separate operation.
+
+## Windows workstation
+
+Use Git for Windows with Bash on PATH, Windows OpenSSH and the standard Azure CLI
+installation. Use a private virtual environment with Python 3.10+ and install
+`pywin32==312` there for owner-only journal ACLs. Run the Python commands
+with that environment's interpreter. Use a clean Git checkout with
+`core.autocrlf=false` so archive contents match committed Linux files.
+Run `python -IB deployment/scripts/tests/workstation.test.py` before delivery.
+Windows uses named kernel events for workstation exclusion and a single SSH
+process per pipeline without ControlMaster. The VM still uses flock.

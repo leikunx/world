@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Install a verified, workstation-built Zhangzhou release without touching other sites."""
 import base64
-import fcntl
 import importlib.util
 import json
 import os
@@ -102,6 +101,7 @@ def receive(path, checksum, revision, expected, *, service=SERVICE, extract=unpa
     fd = os.open(LOCK, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
     with os.fdopen(fd, "r+b"):
         core.trusted(LOCK)
+        import fcntl
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         core.trusted(current.parent, directory=True)
         core.trusted(releases.parent, directory=True)

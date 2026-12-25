@@ -3,9 +3,10 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import contextmanager
 from datetime import datetime, timezone
-import fcntl
 import json
 import os
+if os.name != "nt":
+    import fcntl
 from pathlib import Path
 import runpy
 import secrets
@@ -34,6 +35,10 @@ PUT_INTERRUPTED = P["DISCONNECT"] + (TimeoutError,)
 @contextmanager
 def transfer_slot():
     """Fail fast on overlapping cache jobs without blocking SSH commands or other sites."""
+    if os.name == "nt":
+        with A["CONTROL"]["windows_slot"]("-blob"):
+            yield
+        return
     path = Path(tempfile.gettempdir()) / f"world-{os.getuid()}-{A['VM']}-blob.lock"
     flags = os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK
     with os.fdopen(os.open(path, flags, 0o600), "r+b") as lock:
@@ -51,7 +56,7 @@ class Journal:
     def __init__(self, path, checkout):
         require(all(not path.resolve().is_relative_to(tree) for tree in (ROOT, checkout)),
                 "Keep journals outside the source tree")
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        fd = A["CONTROL"]["journal_fd"](path, "new")
         self.file = os.fdopen(fd, "w")
 
     def write(self, state, **fields):
@@ -136,7 +141,7 @@ echo '{marker}'
 """
     with tempfile.TemporaryDirectory(prefix="world-ssh-check-") as folder:
         path = Path(folder) / "verify.sh"
-        path.write_text(body, encoding="ascii")
+        path.write_text(body, encoding="ascii", newline="\n")
         require(A["CONTROL"]["remote"](path).splitlines() == [marker],
                 "Reconcile SSH access and the installed cache version before uploading")
     return version

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Receive one reviewed, locally built world-xmu artifact on the production host."""
 
-import fcntl
 import gzip
 import hashlib
 import json
@@ -190,7 +189,8 @@ def restore_assets(stage, old, digests, total, checks, accepts=allowed):
         trusted(previous)
         path = stage / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        fd = os.open(previous, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        fd = os.open(previous, os.O_RDONLY | (os.O_BINARY if os.name == "nt" else
+                                               os.O_NOFOLLOW | os.O_NONBLOCK))
         with os.fdopen(fd, "rb") as source, path.open("xb") as output:
             info = os.fstat(fd)
             total += info.st_size
@@ -255,6 +255,12 @@ def unpack(archive, stage, revision, old=None, *, accepts=allowed, check=validat
 def trusted(path, directory=False):
     info = path.lstat()
     kind = stat.S_ISDIR if directory else stat.S_ISREG
+    if os.name == "nt":
+        # Offline replay only. Privileged guest installation requires Unix.
+        require(kind(info.st_mode) and path.resolve() == path and
+                not info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT,
+                "Unsafe release path: " + str(path))
+        return
     require(kind(info.st_mode) and info.st_uid == os.geteuid() and not info.st_mode & 0o022
             and path.resolve() == path, "Unsafe release path: " + str(path))
 
@@ -334,6 +340,7 @@ def receive(path, checksum, revision, expected):
     fd = os.open(LOCK, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
     with os.fdopen(fd, "r+b"):
         trusted(LOCK)
+        import fcntl
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         trusted(releases, directory=True)
         trusted(current.parent, directory=True)

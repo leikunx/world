@@ -1,6 +1,5 @@
 """Offline Zhangzhou receiver tests. Only a temporary fake installation is used."""
 import base64
-import fcntl
 import hashlib
 import importlib.util
 import io
@@ -122,6 +121,7 @@ class Receiver(unittest.TestCase):
     def test_fails_closed_without_touching_live_service(self):
         blob = archive(payload())
         with rx.LOCK.open("wb") as lock:
+            import fcntl
             fcntl.flock(lock, fcntl.LOCK_EX)
             with self.assertRaises(BlockingIOError):
                 self.deliver(blob)

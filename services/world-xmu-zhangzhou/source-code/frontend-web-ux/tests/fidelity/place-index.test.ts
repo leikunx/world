@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { service } from "./dataset";
 
 const directory = join(service, "not-code/现实复核");
@@ -48,7 +48,7 @@ test("every place links to its paired results and each missing point has a reaso
     return [count("+"), count("x"), count("?"), count("-")] as const;
   };
   for (const { 编号: id, 目录: folder } of index) {
-    const path = join("../../test/dataset", folder, "README.md");
+    const path = posix.join("../../test/dataset", folder, "README.md");
     expect(content(path).includes("现实复核/README.md#zz-" + id + ")")).toBe(true);
     const cells = byId.get(id)!;
     expect(cells[0]).toContain("[" + folder + "](" + path + ")");

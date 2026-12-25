@@ -32,7 +32,7 @@ def az(*args):
             "Set the reviewed Azure subscription ID and World resource group")
     # Microsoft Graph uses the current CLI user, not a subscription selector.
     scope = [] if args[0] in ("ad", "account") else ["--subscription", sub]
-    cmd = ["az", *args, *scope, "--only-show-errors", "-o", "json"]
+    cmd = [*CONTROL["azure_cli"](), *args, *scope, "--only-show-errors", "-o", "json"]
     result = subprocess.run(cmd, stdout=subprocess.PIPE, timeout=240)
     require(result.returncode == 0, "Azure CLI failed: " + " ".join(args[:3]))
     return json.loads(result.stdout or b"null")

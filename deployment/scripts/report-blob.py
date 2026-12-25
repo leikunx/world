@@ -14,10 +14,9 @@ require = P["require"]
 
 
 def read(path):
-    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+    with os.fdopen(runpy.run_path(str(Path(__file__).with_name("world-ssh.py")))["journal_fd"](path, "read"), "rb") as stream:
         st = os.fstat(stream.fileno())
-        require(stat.S_ISREG(st.st_mode) and st.st_nlink == 1 and st.st_uid == os.getuid()
-                and stat.S_IMODE(st.st_mode) == 0o600 and st.st_size <= 65536, "Unsafe journal")
+        require(st.st_size <= 65536, "Unsafe journal")
         return [json.loads(line) for line in stream]
 
 
