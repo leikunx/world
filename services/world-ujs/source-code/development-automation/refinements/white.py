@@ -23,6 +23,10 @@ for entry in plan:
         # The site plan groups trees separately. These six original meshes
         # contain only the plum garden. Keep their trunks as planting anchors.
         names.extend('简模 · 梅树' + str(i) for i in range(6))
+    if id == '017':
+        # Keep the complete two source groups to check the offsets of the
+        # seven library willows. Hide trees on the other waterways.
+        names.extend('简模 · 垂柳' + str(i) for i in range(2))
     for name in names:
         o=scene.objects[name]
         m=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
@@ -54,6 +58,10 @@ for id, parts in selected.items():
         mesh.materials.clear()
         o=bpy.data.objects.new(name,mesh)
         s.collection.objects.link(o)
+        if id == '017' and name.startswith('简模 · 垂柳'):
+            o.hide_render = True
+            o.hide_set(True, view_layer=s.view_layers[0])
+            continue
         points=np.empty(len(mesh.vertices)*3,dtype='f')
         mesh.vertices.foreach_get('co',points)
         points=points.reshape(-1,3)

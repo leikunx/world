@@ -160,3 +160,32 @@ test("图书馆两侧檐下保持连续净空，两端柱、落地窗和门厅�
     expect(land[at(sign*11,-15)]).toBe(0);
   }
 });
+
+test("图书馆岸边七株柳树和花丛留出林间通道，岸外是水面",async()=>{
+  const service=resolve(import.meta.dir,"../../..");
+  const dir=resolve(service,"dist/client/assets");
+  const file=(n:string)=>readFile(resolve(dir,n));
+  const cfg=(await readdir(dir)).find(n=>n.startsWith("atlas-"))!;
+  const atlas=JSON.parse((await file(cfg)).toString());
+  const decode=async(names:string[])=>gunzipSync(Buffer.concat(await Promise.all(names.map(file))));
+  const land=await decode(atlas.surface),water=await decode(atlas.water);
+  const plan=JSON.parse(await readFile(resolve(service,"test/dataset/图书馆水岸复测.json"),"utf8"));
+  const at=(x:number,y:number)=>(Math.round(y)+850)*1800+Math.round(x)+900;
+  expect(plan.树基).toHaveLength(7);
+  for(const [x,y] of [...plan.树基,...plan.灌丛]){
+    expect(land[at(x,y)]).toBe(0);
+    expect(water[at(x,y)]).toBe(0);
+  }
+  for(const {起步:[x,y],终点:[a,b],阻挡,水域} of plan.通道){
+    const length=Math.hypot(a-x,b-y);
+    for(let k=0;k<length;k++){
+      const i=at(x+k*(a-x)/length,y+k*(b-y)/length);
+      const boating=!!水域 && x+k>=水域[0] && x+k<=水域[1];
+      expect(land[i]===0).toBe(boating);
+      expect(water[i]>0).toBe(boating);
+    }
+    expect(land[at(a,b)]===0).toBe(阻挡 || !!水域);
+  }
+  const [a,b]=plan.通道[2].终点;
+  expect(water[at(a,b)]).toBeGreaterThan(0);
+});

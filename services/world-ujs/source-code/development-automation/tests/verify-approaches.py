@@ -156,6 +156,62 @@ def library_walk(folder, atlas, client):
     return results
 
 
+def shore_walk(folder, atlas, client):
+    """Check the saved shoreline traces against the exact shipped grids."""
+    plan = read(base/"图书馆水岸复测.json")
+    assets = client/"assets"
+    cfg = read(assets/atlas)
+    def grid(key):
+        return gzip.decompress(b"".join((assets/f).read_bytes() for f in cfg[key]))
+    land, water = grid("surface"), grid("water")
+    def at(x,y):
+        return (math.floor(y+.5)+850)*1800+math.floor(x+.5)+900
+    for point in plan["树基"]+plan["灌丛"]:
+        require(not land[at(*point)] and not water[at(*point)], "Unblocked tree or hedge")
+    results = []
+    for rec,lane in zip(read(folder/"summary.json"),plan["通道"],strict=True):
+        name = lane["名称"]
+        require(rec["name"]==name and rec["config"]==atlas and rec["pass"] and not rec["errors"],name)
+        start, end = lane["起步"], lane["终点"]
+        tol = plan["允许偏差"]
+        frames = read(folder/(name+".json"))
+        require(len(frames)==rec["samples"] and len(frames)>2, name)
+        labels = ("start","end","return")
+        for stop,key,where in zip(rec["stops"],labels,(start,end,start),strict=True):
+            require(stop["id"]==key and math.dist(stop["pose"][:2],where)<=tol,key)
+        require(math.dist(frames[0][1:3],start)<=tol and math.dist(frames[-1][1:3],start)<=tol and
+                min(math.dist(f[1:3],end) for f in frames)<=tol,name+" endpoints")
+        direction = math.radians(lane["朝向"])
+        states, pause, longest = [], 0, 0
+        previous = frames[0]
+        for f in frames:
+            x,y,z = f[1:4]
+            j = at(x,y)
+            afloat = "水域" in lane and lane["水域"][0]<=math.floor(x+.5)<=lane["水域"][1]
+            h = water[j] if afloat else land[j]
+            status = "驾艇" if afloat else "步行"
+            require(f[-2:]==[status,"visible"] and h and not (land[j] if afloat else water[j])
+                    and abs(z-1.7-(h-30)/10)<.00001,name+" surface")
+            if not states or states[-1]!=status:
+                states.append(status)
+            dx = math.dist(previous[1:3], f[1:3])
+            bound = .701 if previous[-2]=="驾艇" else .401
+            require(dx<=bound and abs((y-start[1])*math.sin(direction)
+                     -(x-start[0])*math.cos(direction))<tol,name+" discontinuity")
+            if "树心" in lane:
+                require(math.dist(f[1:3],lane["树心"])>lane["半径"],name+" trunk")
+            pause = pause+1 if dx==0 and math.dist(f[1:3],end)<tol else 0
+            longest = max(pause,longest)
+            previous = f
+        require(states==(["步行","驾艇","步行"] if "水域" in lane else ["步行"]),name+" boat")
+        if lane["阻挡"]:
+            require(longest>32,name+" stop")
+        results.append(dict(记录=rec,状态顺序=states,端点最长静止帧=longest,
+                       轨迹摘要=digest(folder/(name+".json")),
+                       画面摘要={k:digest(folder/(name+"-"+k+".png")) for k in labels}))
+    return results
+
+
 def verify(root, tag, timings):
     folder = lambda kind: root / (kind+"-"+tag)
     client = manifest(folder("candidate"))
@@ -236,6 +292,8 @@ def verify(root, tag, timings):
         extra["梅园圆台"] = terrace(folder("plum"),atlas,folder("candidate"))
     if "002" in decoded.get("refinements", {}):
         extra["图书馆檐下"] = library_walk(folder("library"),atlas,folder("candidate"))
+    if "017" in decoded.get("refinements", {}):
+        extra["图书馆水岸"] = shore_walk(folder("shore"),atlas,folder("candidate"))
     return dict(版本=summary["版本"],约定=summary["约定"],资产图谱=atlas,客户端文件数=len(size),
         客户端字节=sum(size),最大文件字节=max(size),三角面=decoded["triangles"],复测机位=len(photos),
         路线复核=details,楼梯=stairs,通道=lanes,浏览器=pairs[0]["browser"],性能=performance(pairs, client, atlas),

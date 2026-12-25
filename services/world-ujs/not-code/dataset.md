@@ -131,3 +131,11 @@ python "$tools/precision.py" $tmp "$tmp/precision"
 ```powershell
 bun "$web/library-canopy.mjs" $pw "$run/candidate-$tag" "$run/library-$tag"
 ```
+
+### 图书馆水岸
+
+按[水岸复测](../test/dataset/图书馆水岸复测.json)在同一构建上完成林间直行、柳树前停步和开放岸线往返，均使用单独存档。预试对开放岸线的预期与已有自动驾艇规则冲突，保留原试验及失败记录。检查脚下网格、树干净距、驾艇状态切换、运动连续性和往返终点。用 `verify-approaches.py` 复读逐帧轨迹。三条模型路线单独报告，现实样本分母仍为 109。
+
+```powershell
+bun "$web/library-shore.mjs" $pw "$run/candidate-$tag" "$run/shore-$tag"
+```

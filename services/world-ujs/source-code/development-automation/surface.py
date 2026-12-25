@@ -56,7 +56,7 @@ for index,obj in enumerate(lane_objects+objects):
         front=-(tri[:,:,0]+389)*s+(tri[:,:,1]+193)*c
         tri=tri[(tri[:,:,2].min(1)<29)|(front.min(1)>-31.32)|(front.max(1)>0)]
     if role=="stem":
-        # The 011 lower stem mesh contains only the white bases. Their
+        # The 011 and 017 lower stem meshes contain only white bases. Their
         # elevations vary across the hillside, so one global minimum would
         # silently discard most of them. Each capped cylinder has five sides
         # and sixteen triangles. Only the footing touches the walking grid.
@@ -65,8 +65,23 @@ for index,obj in enumerate(lane_objects+objects):
             raise ValueError("Recheck stem base geometry")
         for tree in units:
             foot=tree[tree[:,2]<tree[:,2].min()+.15]
-            x,y=np.rint(foot[:,:2].mean(0)).astype(int)
-            stems[y+850,x+900]=True
+            if name.startswith("017-"):
+                # The centre of a willow can sit almost on a cell boundary.
+                # Cover all cells intersected by its actual trunk footprint.
+                base=np.unique(foot[:,:2],axis=0)
+                if len(base)!=5:
+                    raise ValueError("Recheck willow base")
+                center=base.mean(0)
+                radius=np.linalg.norm(base-center,axis=1).max()
+                cx,cy=np.rint(center).astype(int)
+                for x in range(cx-1,cx+2):
+                    for y in range(cy-1,cy+2):
+                        gap=np.maximum(np.abs([x,y]-center)-.5,0)
+                        if np.linalg.norm(gap)<=radius:
+                            stems[y+850,x+900]=True
+            else:
+                x,y=np.rint(foot[:,:2].mean(0)).astype(int)
+                stems[y+850,x+900]=True
         continue
     if role=="post":
         # Thin poles are normally missed by centre sampling. Do not block
