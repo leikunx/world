@@ -17,16 +17,26 @@ final class CampusUITests: XCTestCase {
     // XCTest wait a minute after every tap. Restart before changing the
     // orientation so we can still observe short stops on the next walk.
     // Tabs and website data stay on the same disposable phone.
-    @MainActor private func safari() -> XCUIApplication {
+    @MainActor private func safari() throws -> XCUIApplication {
         let app = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         app.launch()
         XCUIDevice.shared.orientation = .portrait
+        // run.ts supplies a separate loopback origin. Check the newly
+        // launched Safari, not a previous process or a restored tab.
+        let probeOrigin = ""
+        if !probeOrigin.isEmpty {
+            let nonce = UUID().uuidString
+            let probe = try XCTUnwrap(URL(string: probeOrigin + "/" + nonce))
+            XCUIDevice.shared.system.open(probe)
+            let ready = app.webViews.firstMatch.staticTexts["Ready \(nonce)"].firstMatch
+            XCTAssertTrue(ready.waitForExistence(timeout: 90), "Safari could not render the startup page")
+        }
         return app
     }
 
     @MainActor func testSafari() throws {
         continueAfterFailure = false
-        let app = safari()
+        let app = try safari()
         // Open after XCTest has activated Safari. A fresh device can finish
         // booting before Launch Services is ready for simctl openurl.
         XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: origin + "/?place=gate&prefetch=0")))
@@ -418,7 +428,7 @@ final class CampusUITests: XCTestCase {
 
     @MainActor func testTeachingWing() throws {
         continueAfterFailure = false
-        let app = safari()
+        let app = try safari()
         let web = app.webViews.firstMatch
         let map = web.buttons["校园地图"].firstMatch
 
@@ -579,7 +589,7 @@ final class CampusUITests: XCTestCase {
 
     @MainActor func testTrackAndFlight() throws {
         continueAfterFailure = false
-        let app = safari()
+        let app = try safari()
         let web = app.webViews.firstMatch
         func open(_ path: String) throws {
             XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: origin + path)))
@@ -676,7 +686,7 @@ final class CampusUITests: XCTestCase {
 
     @MainActor func testWalkAfterReading() throws {
         continueAfterFailure = false
-        let app = safari()
+        let app = try safari()
         let web = app.webViews.firstMatch
         let url = try XCTUnwrap(URL(string: origin + "/?route=R12&view=first&prefetch=0"))
         XCUIDevice.shared.system.open(url)
