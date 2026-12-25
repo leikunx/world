@@ -23,6 +23,8 @@ import { isSaveData } from "../../backend-service/save";
 import { Game, distance } from "../src/pages/home/game";
 import { inside, map, span } from "../src/pages/home/geography";
 import { terrainHeight, tunnelFloor, tunnelYaw, tunnelZ } from "../src/pages/home/relief";
+import { coastalRows } from "../src/pages/home/coastal-row-plan";
+import { coastalRow } from "../src/pages/home/coastal-rows";
 import { terraceHouse } from "../src/pages/home/terrace-house";
 import { roofMap } from "../src/pages/home/blender-buildings";
 
@@ -72,6 +74,8 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   const east25 = new Campus(new T.Scene(), new Game());
   terraceHouse(east25, terrainHeight);
   expect([...east25.bins.values()].flat().filter((item) => item.rooftop)).toHaveLength(15);
+  const ribbon = new Campus(new T.Scene(), new Game());
+  for (const row of coastalRows) coastalRow(ribbon, terrainHeight, row);
   const grandstand = new Campus(new T.Scene(), new Game());
   grandstand.place(yanwu.x, yanwu.z, -yanwu.angle);
   grandstand.base = terrainHeight(yanwu.x, yanwu.z);
@@ -90,6 +94,7 @@ test("parachutes land and relaunch on every modeled building footprint in the re
     hall,
     restored,
     east25,
+    ribbon,
     centreWing,
     grandstand,
     seaGate,
@@ -113,6 +118,14 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   const oldWings = 518 + 491 * 3 - 20;
   // The E01 and W01 halves of East 25 are superseded by one runtime roof.
   const terraceHalves = 609 + 204;
+  // Membership diff of the 28 complete N, A, E and YW blocks. Include
+  // replacement roof surfaces in both landing and relaunch tests.
+  const formerHaibin = 13424;
+  for (const {
+    lot: [x, z],
+  } of coastalRows) {
+    expect(roofs.surfaces.height(x, z)).toBeGreaterThan(terrainHeight(x, z) + 13);
+  }
   // All 303 old Ziqin parts belong to the superseded south-facing block.
   // Check its new oblique entrance canopy before testing every surveyed lot.
   const oldZiqin = 303;
@@ -149,7 +162,8 @@ test("parachutes land and relaunch on every modeled building footprint in the re
       oldTunnelParts -
       (529 + 385 + 354 + 297 + 283 + 50) -
       oldWings -
-      terraceHalves,
+      terraceHalves -
+      formerHaibin,
   );
   expect(replacements).toBe(403);
   scene.traverse((node) => {

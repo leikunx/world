@@ -392,6 +392,9 @@ function bankHeight(name: string, east: number, south: number, uphill: number) {
   if (name === "芙蓉六舍后坡") return Math.min(2.62, 1.46 + uphill);
   if (name === "芙蓉十三舍西坡") return Math.min(3.2, 1.43 + 1.28 * uphill);
   if (name === "海滨东区六号西坡") return Math.min(2.05, 1.45 + (south - 234) * 0.044);
+  if (name === "海滨东区二十三号东坪") return 0.68 + 0.012 * (south - 240);
+  if (name === "海滨东区二十九号西坪") return 0.44 + 0.007 * (south - 240);
+  if (name === "海滨东区三十号") return Math.min(2.31, 1.19 + Math.max(0, east - 668) * 0.061);
   if (name === "海滨东区七号西坡") return Math.min(2.52, 1.14 + (south - 205) * 0.081);
   if (name === "海滨东区二号南坡") return Math.min(3.2, 1.96 + uphill);
   if (name === "海滨东区五号南坡")
@@ -432,6 +435,7 @@ export function residenceWalls(
     const woodland = name === "海滨北段";
     const stairBank = name === "海滨东区三号南坡" || name === "海滨东区九号南坡";
     const eastBank = name.startsWith("海滨东区") || woodland;
+    const lawn = name === "海滨东区二十三号东坪" || name === "海滨东区二十九号西坪";
     const slots = name === "海滨东区六号西坡" || name === "海滨东区七号西坡";
     const court = name.startsWith("凌云一舍");
     const mesh = court || (eastBank && (kind === "bank" || kind === "ledge"));
@@ -630,7 +634,7 @@ export function residenceWalls(
           const rows = Math.max(1, Math.round((h - foot) / 1.08));
           const height = (h - foot) / rows;
           const colors =
-            woodland || stairBank
+            woodland || stairBank || lawn
               ? ["#807960", "#726a54", "#90856b", "#908170"]
               : ["#a8a08d", "#a5937a", "#b9aa92", "#a8a08d"];
           for (let j = 0; j < rows; j++) {
@@ -654,11 +658,15 @@ export function residenceWalls(
             // This line runs west. Put the vines on the road face.
             drape(c, a, w, h + 0.059, -1, 0.365, true);
             if (Math.sin(east * 0.24) > 0) drape(c, a, w, h * 0.57, -1, 0.356);
+            // On the north side of 17 the wire is visible between patches
+            // of new growth. Keep the posts and the road under the bank clear.
+            if (east > 495 && east < 564 && Math.cos(east * 0.39) > 0.2)
+              drape(c, a, w, h + 0.83, -1, 0.061, true);
           } else if (
             stairBank ||
             name === "海滨东区八号南坡" ||
             name === "海滨东区二十五号" ||
-            (name === "海滨东区十三号东坡" && east > 470)
+            (name === "海滨东区十三号东坡" && east > 457)
           ) {
             drape(c, a, w, h + 0.075, 1, 0.365, true);
             if (h > 1.41) drape(c, a, w, h * 0.6, 1, 0.352, true);
@@ -739,7 +747,21 @@ export function residenceWalls(
         }
         if (name === "凌云北路上坡挡墙" && i <= 4) drape(c, a, w, h + 0.08, -1, 0.36);
         if (lowerBank && east < 121) drape(c, a, w, h + 0.08, -1, 0.361, true);
-        c.box(mid, h + 0.026, 0, w + 0.016, 0.108, depth + 0.095, cap);
+        if (lawn) {
+          // Light transverse stones on the low garden edge. Leave the
+          // stepped joints visible at eye height along the slope.
+          const count = Math.ceil(w / 0.271);
+          for (let k = 0; k < count; k++)
+            c.box(
+              a + ((k + 0.5) * w) / count,
+              h + 0.026,
+              0,
+              w / count - 0.012,
+              0.11,
+              depth + 0.085,
+              k % 3 ? "#b4a688" : "#9f9076",
+            );
+        } else c.box(mid, h + 0.026, 0, w + 0.016, 0.108, depth + 0.095, cap);
         if (kind === "iron" || (ornate && bank)) {
           if (ornate) c.add(trim, mid, h + 0.036, 0, w, 1, 1, brass);
           c.add(pickets, mid, h + 0.064, 0, w, 1.58, 1, iron);

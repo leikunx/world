@@ -3,6 +3,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { fileURLToPath } from "node:url";
 import { alignHousing } from "../../frontend-web-ux/src/campus/housing";
+import { coastalRows } from "../../frontend-web-ux/src/pages/home/coastal-row-plan";
 import { Campus } from "../../frontend-web-ux/src/pages/home/campus";
 import { apartmentCourts } from "../../frontend-web-ux/src/pages/home/apartment-courts";
 import { sandboxWalls } from "../../frontend-web-ux/src/campus/walls";
@@ -124,7 +125,7 @@ test("gate and district preserve the complete graded GLB, including relocated ro
   }
 }, 15000);
 
-test("both sandbox streams replace four eight-storey wings and join East 25 under one roof", async () => {
+test("both sandbox streams replace the wings, East 25 and the 28 tiled residential blocks", async () => {
   const source = await read(await Bun.file(file).arrayBuffer());
   const { gate, district } = await splitCampus(file);
   const first = await read(unpackSiming(gate));
@@ -142,11 +143,16 @@ test("both sandbox streams replace four eight-storey wings and join East 25 unde
     expect(part.userData.redrawn).toEqual([start, count]);
     expect(source.nodes[idx]!.count).toBe(part.instanceMatrix.count - count);
   }
+  // The independent source manifest puts 12,404 instances in the 23
+  // Haibin lots and 1,020 in Haiyun W02–06. Check that both sets vanish
+  // completely before drawing a single shared replacement at every site.
+  const earlierRows = 12404 + 1020;
+  expect(coastalRows).toHaveLength(28);
   expect(
     source.nodes.reduce((count, node) => count + node.instanceMatrix.count - node.count, 0),
     // The earlier solid hall and the rectangular student centre must also
     // disappear from both streams before the shared replacement is drawn.
-  ).toBe(1991 + 609 + 204 + 2243 + 303 + 32);
+  ).toBe(1991 + 609 + 204 + 2243 + 303 + 32 + earlierRows);
   expect(alignHousing(first.scene.add(second.scene), true)).toBe(moved);
   for (const node of [...first.nodes, ...second.nodes]) {
     const original = source.nodes[node.userData.surveyGroup]!;
@@ -169,8 +175,21 @@ test("both sandbox streams replace four eight-storey wings and join East 25 unde
   for (const x of [642, 662, 681]) expect(sandbox.surfaces.height(x, 188)).toBeUndefined();
   const centre = yanwu.point(0, 52.45);
   expect(sandbox.surfaces.height(centre.x, centre.z)).toBeUndefined();
+  for (const {
+    id,
+    lot: [x, z],
+  } of coastalRows) {
+    expect(sandbox.surfaces.height(x, z), "superseded roof " + id).toBeUndefined();
+  }
   const { homes } = sandboxWalls(new T.MeshLambertMaterial(), wallGround());
   for (const mesh of homes) sandbox.index(mesh);
+  for (const {
+    id,
+    lot: [x, z],
+    floors,
+  } of coastalRows) {
+    expect(sandbox.surfaces.height(x, z), "tiled roof " + id).toBeGreaterThan(floors * 3);
+  }
   const wing = yanwu.point(12, 52.45);
   const crest = sandbox.surfaces.height(centre.x, centre.z)!;
   expect(crest).toBeGreaterThan(sandbox.surfaces.height(wing.x, wing.z)! + 0.8);

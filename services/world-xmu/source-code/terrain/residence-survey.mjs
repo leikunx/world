@@ -436,9 +436,20 @@ export function survey() {
       ),
     );
   }
-  const streets = [...residenceLines, ...arcadeRails()].map(([name, kind, path], i) =>
-    line("C" + (i + 1), name, kind, frontage(name, kind), path),
-  );
+  // C146–C169 were assigned to the cloister before the two eastern
+  // lawn edges were verified. Retain those IDs in every exported directory
+  // without changing the runtime order used for picking and collisions.
+  const original = 145;
+  const garden = arcadeRails();
+  const streets = [...residenceLines, ...garden].map(([name, kind, path], i) => {
+    const number =
+      i < original
+        ? i + 1
+        : i < residenceLines.length
+          ? i + 1 + garden.length
+          : i - residenceLines.length + original + 1;
+    return line("C" + number, name, kind, frontage(name, kind), path);
+  });
   const sources = new Map(perimeterLines.map(({ name, source }) => [name, source]));
   const finishes = {
     drive: "灰白门架与伸缩栏",

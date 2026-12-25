@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
 import { Ray, Scene, Vector3 } from "three";
+import { coastalRow } from "../src/pages/home/coastal-rows";
+import { coastalRows } from "../src/pages/home/coastal-row-plan";
 import { terraceGarden } from "../src/pages/home/east-terrace-garden";
 import { canopy } from "../src/pages/home/plants";
 import { terrainHeight } from "../src/pages/home/relief";
@@ -182,5 +184,44 @@ test("东区 25 号楼前的绿篱避开到达镜头与人物之间的视线", (
       );
     });
     expect(blocked).toBe(false);
+  }
+});
+
+test("东区 23 和 29 号的草坪随街道下坡，石砌边缘不封住两端的转弯", () => {
+  for (const high of [true, false]) {
+    const c = new Campus(new Scene(), new Game(), high);
+    perimeter(c);
+    terraceGarden(c);
+    for (const [edge, lawn] of [
+      [654.61, 653.74],
+      [667.16, 670.83],
+    ] as const) {
+      for (let z = 233.5; z < 248; z += 0.25) {
+        expect(c.game.solid(edge, z, 0.34)).toBe(true);
+        expect(c.game.walks?.sample(lawn, z)?.y).toBeGreaterThan(terrainHeight(lawn, z) + 0.19);
+      }
+      for (const z of [229, 251.9]) expect(c.game.solid(edge, z, 0.45)).toBe(false);
+      const at = (z: number) => c.game.walks!.sample(lawn, z)!.y;
+      expect(at(233.6) - at(248)).toBeGreaterThan(0.65);
+      for (let z = 233.5; z < 248; z += 0.1)
+        expect(Math.abs(at(z) - at(z + 0.1))).toBeLessThan(0.015);
+    }
+    for (let z = 202.6; z < 278.4; z += 0.4) {
+      expect(c.game.solid(660.7, z, 4)).toBe(false);
+      expect(c.game.walks?.sample(660.7, z)).toBeUndefined();
+    }
+  }
+});
+
+test("每排阳台保留玻璃、遮阳篷和开放栏板，包括海韵测区的五排 YW 楼", () => {
+  expect(coastalRows.filter((row) => row.id.startsWith("YW"))).toHaveLength(5);
+  for (const row of coastalRows) {
+    const c = new Campus(new Scene(), new Game());
+    coastalRow(c, terrainHeight, row);
+    const colors = new Set([...c.bins.values()].flat().map((part) => part.color.getHexString()));
+    expect(colors.has("ffffff"), row.id + " missing material").toBe(false);
+    expect(colors.has("58798a"), row.id + " awning").toBe(true);
+    expect(colors.has("48565c"), row.id + " glazing").toBe(true);
+    expect(colors.has("554e4c"), row.id + " balustrade").toBe(true);
   }
 });

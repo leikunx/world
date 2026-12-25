@@ -66,8 +66,15 @@ function clear(c: Campus, x: number, z: number, radius = 1.45) {
 
 // Smooth grey royal palms with a swollen base, a green crownshaft and
 // hanging leaflets. The existing frond geometry receives the campus wind.
-export function palm(c: Campus, x: number, z: number, h: number, whitewash = false) {
-  if (!clear(c, x, z)) return;
+export function palm(
+  c: Campus,
+  x: number,
+  z: number,
+  h: number,
+  whitewash = false,
+  clearance = 1.45,
+) {
+  if (!clear(c, x, z, Math.max(0.38, clearance))) return;
   c.solid(x, z, 0.52, 0.52, h);
   c.add(
     post,

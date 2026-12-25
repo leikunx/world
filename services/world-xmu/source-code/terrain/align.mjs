@@ -1,3 +1,4 @@
+import { coastalRows } from "../frontend-web-ux/src/pages/home/coastal-row-plan.ts";
 import { rows, schools } from "../frontend-web-ux/src/pages/home/public-places.ts";
 import { science, southStair } from "../frontend-web-ux/src/pages/home/science-plan.ts";
 import { entranceSurvey } from "./entrance-survey.mjs";
@@ -384,6 +385,9 @@ const newWings = new Map(
 newWings.set("OSM 560033573", 0);
 newWings.set("OSM 154987228", 0);
 newWings.set("演武场看台", 0);
+// The paler tiled rows share one revised facade and roof in both views.
+for (const { id } of coastalRows)
+  newWings.set(id.startsWith("Y") ? "海韵周边 · " + id.slice(1) : "海滨周边住宅 · " + id, 0);
 newWings.set("海滨周边住宅 · E01", 0);
 newWings.set("海韵周边 · W01", 0);
 const seats = {};

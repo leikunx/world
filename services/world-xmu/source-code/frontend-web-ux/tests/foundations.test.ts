@@ -144,6 +144,7 @@ test("all footprint shells and every scheduled footing meet the grass without mo
   // In the old gate model, only the glazing bars (238) and the lower
   // blocks (693) had extended bases. Keep the rest of the group pinned.
   const oldGateSupports = 16 + 6;
+  const oldHaibinSupports = 243; // 28 stepped blocks, indexed by the original room groups
   const oldMuseumSupports = 2; // the two relocated palm trunks in group 380
   expect(survey.shifts[693]).toEqual([6, null]);
   expect(adjusted).toBe(
@@ -157,7 +158,8 @@ test("all footprint shells and every scheduled footing meet the grass without mo
       ziqinFootings -
       originalStand -
       oldGateSupports -
-      oldMuseumSupports,
+      oldMuseumSupports -
+      oldHaibinSupports,
   );
   expect(shells + rows.length + schools.length).toBe(204);
   expect(topError).toBeLessThan(0.00005);

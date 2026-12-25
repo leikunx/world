@@ -1,3 +1,5 @@
+import { coastalRows } from "../pages/home/coastal-row-plan";
+import { coastalRow } from "../pages/home/coastal-rows";
 import { northTowers } from "../pages/home/north-towers";
 import { fieldStand, standOrigin } from "../pages/home/field-stand";
 import { sandboxHalls } from "../pages/home/hall-shell";
@@ -123,6 +125,7 @@ export function sandboxWalls(material: Material, data: Ground = __WALL_GROUND__)
   // Buildings must remain visible when the viewer hides the wall layer.
   hillsideHomes(pen, height);
   terraceHouse(pen, height);
+  for (const row of coastalRows) coastalRow(pen, height, row);
   xiliWing(pen, height);
   apartmentCourts(pen, height);
   northTowers(pen, height);
