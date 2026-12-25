@@ -77,6 +77,10 @@ test("精模来源摘要与客户端清单一致，校门两侧保留可通行�
     expect(glb.readUInt32LE(8)).toBe(glb.length);
     const tree=JSON.parse(glb.toString("utf8",20,20+glb.readUInt32LE(12)));
     expect(tree.meshes.length).toBe(meta.parts.length);
+    for (const [suffix, digest] of [["-detail.blend",meta.source],[".glb",meta.glb],[".bin.gz",meta.stream]]) {
+      const bytes=await readFile(path+suffix);
+      expect(new Bun.CryptoHasher("sha256").update(bytes).digest("hex")).toBe(digest);
+    }
   }
   const decode=async(names:string[])=>gunzipSync(Buffer.concat(await Promise.all(names.map(file))));
   const land=await decode(atlas.surface),lake=await decode(atlas.water);
@@ -100,5 +104,31 @@ test("精模来源摘要与客户端清单一致，校门两侧保留可通行�
     const j=at(349+a*c-b*s,-743+a*s+b*c);
     expect(land[j]).toBe(0);
     expect(lake[j]).toBe(0);
+  }
+});
+
+test("梅园步道接到临溪圆台，禁止从南沿踏入溪面",async()=>{
+  const service=resolve(import.meta.dir,"../../..");
+  const dir=resolve(service,"dist/client/assets");
+  const file=(n:string)=>readFile(resolve(dir,n));
+  const name=(await readdir(dir)).find(n=>n.startsWith("atlas-"))!;
+  const atlas=JSON.parse((await file(name)).toString());
+  const decode=async(names:string[])=>gunzipSync(Buffer.concat(await Promise.all(names.map(file))));
+  const land=await decode(atlas.surface),water=await decode(atlas.water);
+  const plan=JSON.parse(await readFile(resolve(service,"test/dataset/梅园圆台复测.json"),"utf8"));
+  const [x,start]=plan.起点,[,center]=plan.终点;
+  const row=(y:number)=>(y+850)*1800+x+900;
+  const edge=Math.ceil(plan.边缘范围[0]+.5);
+  for(let y=start;y>=edge;y--){
+    const i=row(y);
+    expect(land[i]).toBeGreaterThan(0);
+    expect(water[i]).toBe(0);
+    if(y<start) expect(Math.abs(land[i]-land[row(y+1)])).toBeLessThan(7);
+  }
+  expect(land[row(center)]).toBe(111);
+  expect(land[row(edge-1)]).toBe(0);
+  for(let dx=-2;dx<=2;dx++){
+    expect(land[row(center)+dx]).toBe(land[row(center)]);
+    expect(land[row(edge-1)+dx]).toBe(0);
   }
 });

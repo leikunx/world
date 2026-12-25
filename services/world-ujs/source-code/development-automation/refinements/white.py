@@ -18,11 +18,16 @@ for entry in plan:
     id=str(entry['id']).zfill(3)
     if id not in args[1:]:continue
     parts=[]
-    for item in entry['objects']:
-        o=scene.objects[item['name']]
+    names = [item['name'] for item in entry['objects']]
+    if id == '011':
+        # The site plan groups trees separately. These six original meshes
+        # contain only the plum garden. Keep their trunks as planting anchors.
+        names.extend('简模 · 梅树' + str(i) for i in range(6))
+    for name in names:
+        o=scene.objects[name]
         m=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
         m.transform(o.matrix_world)
-        parts.append((item['name'],m))
+        parts.append((name,m))
     selected[id]=parts
 bpy.ops.object.select_all(action='SELECT')
 for obj in list(bpy.data.objects):bpy.data.objects.remove(obj,do_unlink=True)

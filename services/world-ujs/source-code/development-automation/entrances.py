@@ -1,4 +1,4 @@
-"""Exterior-only stairs. Keep the original surveyed Blender faces immutable.
+"""Exterior-only stairs. Keep the original Blender faces immutable.
 
 Sampling the highest surface at each XY above the terrain would select
 the canopy or the roof. Take the upward tread faces from the reviewed
@@ -48,6 +48,8 @@ def bake_steps(source: Path, ground, water, wall):
         if pid=="001":
             extent = (d>=0)&(d<9.95)&(side<=9.5)
             clear = (side<8.32)&(d<9.25)
+            # Two forward freestanding piers project from the new portico.
+            clear &= (d<7.54)|(np.abs(side-3.63)>.85)
             clear &= (d<8.65)|((np.abs(side-1.76)>.6)&(np.abs(side-5.29)>.6))
         elif pid=="002":
             extent = (d>=0)&(d<23.7)&(side<=half[step]+.12)

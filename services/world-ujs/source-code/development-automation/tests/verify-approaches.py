@@ -2,6 +2,7 @@
 Outputs inspectable evidence, never production approval. No browser or user saves in the report.
 """
 from collections import Counter
+import gzip
 import hashlib
 import json
 import math
@@ -78,6 +79,42 @@ def performance(rows, client, atlas):
     return result
 
 
+def terrace(folder, atlas, client):
+    """Replay stored inputs against the walkable height and water in this build."""
+    result = read(folder/"summary.json")
+    require(result["pass"] and result["config"] == atlas and not result["errors"], "Terrace build")
+    frames = read(folder/"frames.json")
+    require(len(frames) == result["sampleCount"] and len(frames)>1, "Terrace frame count")
+    plan = read(base/"梅园圆台复测.json")
+    stops = result["stops"]
+    names = ["start","junction","terrace","edge","return-junction","return"]
+    require([s["name"] for s in stops] == names, "Terrace stops")
+    for s,k in zip(stops, ("起点","中点","终点",None,"中点","起点"), strict=True):
+        require((folder/(s["name"]+".png")).is_file(), s["name"])
+        if k:
+            require(math.dist(s["pose"][:2], plan[k]) <= plan["允许偏差"], k)
+    low,high = plan["边缘范围"]
+    require(low <= min(f[2] for f in frames) <= high, "Terrace bank")
+    require(low <= stops[3]["pose"][1] <= high, "Terrace edge")
+    require(math.dist(frames[0][1:3], plan["起点"]) <= plan["允许偏差"] and
+            math.dist(frames[-1][1:3], plan["起点"]) <= plan["允许偏差"], "Terrace return")
+    assets = client/"assets"
+    cfg = read(assets/atlas)
+    def grid(key):
+        return gzip.decompress(b"".join((assets/f).read_bytes() for f in cfg[key]))
+    land,water = grid("surface"),grid("water")
+    for frame in frames:
+        x,y,z = frame[1:4]
+        status = frame[-1]
+        j = (math.floor(y+.5)+850)*1800+math.floor(x+.5)+900
+        require(status == "步行" and land[j] and not water[j] and
+                abs(z-1.7-(land[j]-30)/10) < .00001, "Terrace footing")
+    require(max(math.dist(a[1:3],b[1:3]) for a,b in zip(frames,frames[1:])) <= .401,
+            "Terrace discontinuity")
+    return dict(记录=result,轨迹摘要=digest(folder/"frames.json"),
+                画面摘要={name:digest(folder/(name+".png")) for name in names})
+
+
 def verify(root, tag, timings):
     folder = lambda kind: root / (kind+"-"+tag)
     client = manifest(folder("candidate"))
@@ -134,6 +171,9 @@ def verify(root, tag, timings):
         for r in records:
             require(r["pass"] and not r["errors"] and r["sampleCount"]>0, r["name"])
             require(r["south"] and r["north"],r["name"])
+            if "011" in decoded.get("refinements", {}):
+                require(r.get("config")==atlas, "Wrong crossing build")
+            require(len(read(path/(r["name"]+".json")))==r["sampleCount"], r["name"])
         lanes[place]=records
     pairs = []
     for name in timings:
@@ -150,10 +190,13 @@ def verify(root, tag, timings):
             ext["white"]["mode"]!=ext["color"]["mode"] and ext["init"]["pose"]!=ext["movement"]["pose"]
             and ext["revisit"]["hits"]>0 and ext["init"]["config"]==atlas, "Extension")
     size = [p.stat().st_size for p in folder("candidate").rglob("*") if p.is_file()]
+    extra = {}
+    if "011" in decoded.get("refinements", {}):
+        extra["梅园圆台"] = terrace(folder("plum"),atlas,folder("candidate"))
     return dict(版本=summary["版本"],约定=summary["约定"],资产图谱=atlas,客户端文件数=len(size),
         客户端字节=sum(size),最大文件字节=max(size),三角面=decoded["triangles"],复测机位=len(photos),
         路线复核=details,楼梯=stairs,通道=lanes,浏览器=pairs[0]["browser"],性能=performance(pairs, client, atlas),
-        后台={k:v for k,v in bg.items() if k not in ("url","changes")},扩展实玩=ext,客户端摘要=client)
+        后台={k:v for k,v in bg.items() if k not in ("url","changes")},扩展实玩=ext,客户端摘要=client,**extra)
 
 
 if __name__ == "__main__":

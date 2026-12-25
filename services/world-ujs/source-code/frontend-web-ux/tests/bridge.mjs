@@ -36,6 +36,7 @@ try{
    await page.waitForSelector("canvas[data-ready]");
    await page.waitForLoadState("networkidle");
    const cfg=await page.evaluate(()=>document.querySelector("[data-config]").dataset.config);
+   row.config=cfg.split("/").at(-1);
    const file=n=>readFileSync(join(client,"assets",n));
    const atlas=JSON.parse(file(cfg.split("/").at(-1)));
    const decode=names=>gunzipSync(Buffer.concat(names.map(file)));

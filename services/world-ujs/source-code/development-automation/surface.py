@@ -18,6 +18,8 @@ wall=np.zeros_like(water)
 # obstacles against the ground. Keep ordinary road cuts elsewhere unchanged.
 deck=np.full_like(ground,-100.)
 pavement=np.full_like(ground,-100.)
+terrace=np.full_like(ground,-100.)
+stems=np.zeros_like(water)
 def over_bridge(x,y):
     # 006, Yudai River. Bridge rail endpoints in blend-v1 are (319,-605) to
     # (325,-650) and (341,-602) to (347,-648). Include the two approach ramps.
@@ -35,6 +37,19 @@ for index,obj in enumerate(lane_objects+objects):
     road=name.startswith(('路网','慢行','一号门','三江楼','图书馆','二号门','梅园','三山楼与讲堂群'))
     if name.startswith(('简模','边界','字标','标识')): continue
     tri=points[obj['start']:obj['start']+obj['count']].reshape(-1,3,3)
+    if role=="stem":
+        # The 011 lower stem mesh contains only the white bases. Their
+        # elevations vary across the hillside, so one global minimum would
+        # silently discard most of them. Each capped cylinder has five sides
+        # and sixteen triangles. Only the footing touches the walking grid.
+        units=tri.reshape(-1,16*3,3)
+        if np.any(np.ptp(units[:,:,2],axis=1)>1.82):
+            raise ValueError("Recheck stem base geometry")
+        for tree in units:
+            foot=tree[tree[:,2]<tree[:,2].min()+.15]
+            x,y=np.rint(foot[:,:2].mean(0)).astype(int)
+            stems[y+850,x+900]=True
+        continue
     if role=="post":
         # Thin poles are normally missed by centre sampling. Do not block
         # players under lamp arms which are well above the ground.
@@ -43,7 +58,7 @@ for index,obj in enumerate(lane_objects+objects):
         x,y=np.rint(base[:,:2]).astype(int).T
         wall[y+850,x+900]=True
         continue
-    if role=="pave":
+    if role in ("pave", "terrace"):
         n=np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0])
         tri=tri[n[:,2]>.93*np.linalg.norm(n,axis=1)]
     if elevated:
@@ -78,6 +93,8 @@ for index,obj in enumerate(lane_objects+objects):
                 np.maximum.at(deck,(y[valid],x[valid]),z[valid])
             elif role=="pave":
                 np.maximum.at(pavement,(y,x),z)
+            elif role=="terrace":
+                np.maximum.at(terrace,(y,x),z)
             elif role=="wall":
                 wall[y,x]=True
             elif terrain:
@@ -109,6 +126,23 @@ if np.any(water&built):
     raise ValueError("Pavement conflicts with water")
 ground[built]=np.maximum(ground[built],pavement[built])
 roads[built]=True
+# The creek in the plum garden lies above the underlying terrain.
+# Only the modeled approach faces and the new terrace carry pedestrians.
+# Keep the planted islands, adjacent creek and the lip outside the walk.
+active=terrace>-5
+if active.any():
+    if np.any((water|stems)&active):
+        raise ValueError("Terrace overlaps a tree or a water cell")
+    y,x=np.where(active)
+    if np.any(np.hypot(x-900+324.16,y-850-265.65)>4.84):
+        raise ValueError("Terrace outside the original landing")
+    # Leave a dry margin along the southern drop. At the north end,
+    # connect the last row of the circle to the four-unit-wide approach.
+    inner=active.copy()
+    inner[y,x]=(np.hypot(x-900+324.16,y-850-265.65)<4.42)|((y-850>=266)&(abs(x-900+324)<=2))
+    wall[inner]=False
+    ground[inner]=terrace[inner]
+wall[stems]=True
 steps=bake_steps(src,ground,water,wall)
 out=np.clip(np.round(ground*10)+30,1,254).astype('u1')
 out[(ground< -5)|(water&~roads)|wall]=0
