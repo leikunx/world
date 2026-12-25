@@ -1,4 +1,4 @@
-import { teachingPoint, teachingSite } from "./zengcuoan-plan";
+import { archAxis, teachingPoint, teachingSite } from "./zengcuoan-plan";
 
 // Dimensions and orientation are local estimates from the campus illustration,
 // ground views and mapped access road, not a cadastral survey. East is +x.
@@ -163,7 +163,7 @@ export const westCourt = {
 // Two projecting cylinders at the south edge of the long orange roof,
 // east of the rounded library. Keep the teaching rooms and both arms
 // of the ground-floor colonnade accessible behind the arch.
-export const apartmentHall = { ...teachingPoint(9.3, 14.1), yaw: teachingSite[2] };
+export const apartmentHall = { ...teachingPoint(archAxis, 14.1), yaw: teachingSite[2] };
 
 // The teaching precinct is west of way 127162296. Crosswalk, gate and
 // foyer run east to west, approximately 7.6 degrees south of east looking out.

@@ -1,3 +1,5 @@
+import { furongHouses } from "../src/pages/home/furong-plan";
+import { furongHouse } from "../src/pages/home/furong-houses";
 import {
   haiyunPortal,
   canopyHeight,
@@ -95,7 +97,16 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   twinPortal(gatehouse, terrainHeight);
   // Central slab, two roofs, four balcony slabs and two caps.
   expect([...gatehouse.bins.values()].flat().filter((p) => p.rooftop)).toHaveLength(9);
+  const waterside = new Campus(new T.Scene(), new Game());
+  furongHouses.forEach(([x, z], i) => {
+    waterside.base = terrainHeight(x, z);
+    furongHouse(waterside, i + 1);
+    expect(waterside.rooftop).toBeFalse();
+  });
+  // Three pavilions per block and 3, 3, 2, 1 lower segments per side.
+  expect([...waterside.bins.values()].flat().filter((p) => p.rooftop)).toHaveLength(30);
   for (const source of [
+    waterside,
     gatehouse,
     centre,
     hall,
@@ -175,6 +186,7 @@ test("parachutes land and relaunch on every modeled building footprint in the re
       terraceHalves -
       formerHaibin -
       oldGatehouse -
+      (1384 + 1478 + 1196 + 1195) -
       6 * (1 + 4),
   );
   expect(replacements).toBe(403);
@@ -186,6 +198,28 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   g.roofSurface = roofs.surfaces.height;
   // Check both round caps and both sides of the new entry, including
   // the replacement rooftop batches submitted to the real flight grid.
+  for (const [i, [x, z, yaw, width]] of furongHouses.entries()) {
+    const base = terrainHeight(x, z);
+    const offset = width / 2 - 5.5;
+    for (const u of [-offset, 0, offset]) {
+      const east = x + Math.cos(yaw) * u,
+        south = z - Math.sin(yaw) * u;
+      const h = g.roofSurface!(east, south);
+      if (h === undefined) throw Error("Missing pavilion " + i + " " + u);
+      expect(h).toBeGreaterThan(base + (i === 1 || i === 2 ? 18 : i === 3 ? 13 : 15));
+      expect(h).toBeLessThan(base + 20);
+      airborne(g, east, south, h + 14);
+      g.toggleFlight();
+      advance(g, 600);
+      expect(g.onRoof).toBeTrue();
+      expect(g.height).toBeCloseTo(h, 3);
+      g.restore(g.snapshot());
+      expect(g.onRoof).toBeTrue();
+      g.toggleFlight();
+      advance(g, 180);
+      expect(g.height).toBeGreaterThan(h + 12);
+    }
+  }
   const gateBase = terrainHeight(apartmentHall.x, apartmentHall.z);
   for (const [u, v, h] of [
     [0, -7, 20.605],

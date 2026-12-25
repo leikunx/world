@@ -1,3 +1,4 @@
+import { onFurongPlaza, firstWalk } from "./furong-plan";
 import { fengtingCourt } from "./fengting-court";
 import { xiliStreet } from "./xili-street";
 import { residentialAreas } from "./residence-areas";
@@ -201,6 +202,8 @@ export function* worldSections(
   const c = Campus.forWorld(scene, game, high);
   if (!scene.userData.recordLot) {
     c.clearPlanting = (x, z) =>
+      onFurongPlaza(x, z) ||
+      firstWalk(x, z, 0) ||
       onCourt(x, z) ||
       onLakeWalk(x, z) ||
       onRange(x, z) ||

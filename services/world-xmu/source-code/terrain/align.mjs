@@ -1,3 +1,4 @@
+import { hallLots } from "../frontend-web-ux/src/pages/home/furong-plan.ts";
 import { coastalRows } from "../frontend-web-ux/src/pages/home/coastal-row-plan.ts";
 import { rows, schools } from "../frontend-web-ux/src/pages/home/public-places.ts";
 import { science, southStair } from "../frontend-web-ux/src/pages/home/science-plan.ts";
@@ -391,6 +392,9 @@ newWings.set("OSM 560033573", 0);
 newWings.set("OSM 154987228", 0);
 newWings.set("演武场看台", 0);
 newWings.set("学生公寓主入口", 0);
+// Refitted pavilions and arcades replace every instance on the four lots.
+// Their roofs and supports use the same schedule as the white models.
+for (const id of hallLots) newWings.set("OSM " + id, 0);
 // The paler tiled rows share one revised facade and roof in both views.
 for (const { id } of coastalRows)
   newWings.set(id.startsWith("Y") ? "海韵周边 · " + id.slice(1) : "海滨周边住宅 · " + id, 0);

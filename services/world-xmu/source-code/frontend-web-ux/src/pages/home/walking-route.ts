@@ -2,6 +2,7 @@ import { travelTarget } from "./atlas";
 import type { Scene } from "three";
 import { exitPath, traceSteps, type WalkPoint } from "./walking-exit";
 import { WalkingMarks } from "./walking-marks";
+import { archAxis, archStart, teachingPoint } from "./zengcuoan-plan";
 import { eastPaths } from "./east-plan";
 import { Game, angleDiff, clamp, distance, stampRadius, stops, type Point } from "./game";
 import { map, distanceToSegment, type Outline } from "./geography";
@@ -69,6 +70,17 @@ class Roads {
         const p = dockPoint(u!, z!);
         return [p.x, p.z];
       }),
+    );
+    // The 2 m outdoor search grid cannot resolve the narrow turn from
+    // the classroom stair through the offset arch. Check each leg with
+    // the same collision clearance as public roads.
+    this.trace(
+      -304,
+      [
+        teachingPoint(0, 10.12),
+        teachingPoint(archAxis, 10.12),
+        teachingPoint(archAxis, archStart),
+      ].map(({ x, z }) => [x, z]),
     );
     eastPaths.forEach((path, i) => this.trace(-400 - i, path));
   }

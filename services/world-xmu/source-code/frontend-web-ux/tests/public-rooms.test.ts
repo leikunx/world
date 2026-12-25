@@ -8,6 +8,8 @@ import { arcadeBays, furongHouses, gardenGates } from "../src/pages/home/furong-
 import { Game, distance } from "../src/pages/home/game";
 import { inside } from "../src/pages/home/geography";
 import { furongResidences } from "../src/pages/home/postcard-furong";
+import { twinPortal } from "../src/pages/home/apartment-portal";
+import { apartmentWalk } from "../src/pages/home/apartment-walk";
 import { zengcuoanTeaching } from "../src/pages/home/zengcuoan-teaching";
 import { haiyunRooms } from "../src/pages/home/teaching-halls";
 import { terrainHeight } from "../src/pages/home/relief";
@@ -15,6 +17,7 @@ import {
   along,
   rows,
   allSchools,
+  lessonEntrance,
   schools,
   apartments,
   type Front,
@@ -31,6 +34,8 @@ function district(high: boolean) {
   c.base = undefined;
   furongResidences(c);
   zengcuoanTeaching(c);
+  twinPortal(c, terrainHeight);
+  apartmentWalk(c);
   haiyunRooms(c, terrainHeight(908, 429));
   return g;
 }
@@ -45,8 +50,7 @@ function visit(g: Game, frame: Front, key?: string) {
       ? walkStart(campusPlaces.find((s) => s.key === key)!)
       : { ...p, yaw: -frame.yaw };
     expect(distance(p, site)).toBeLessThan(0.001);
-    if (frame === apartments) expect(Math.cos(site.yaw + frame.yaw)).toBeGreaterThan(0.99);
-    else expect(Math.cos(site.yaw + frame.yaw)).toBeCloseTo(1, 5);
+    expect(Math.cos(site.yaw + frame.yaw)).toBeCloseTo(1, 5);
     g.reset();
     expect(g.walkTo(site, site.yaw)).toBe(true);
     expect(distance(p, g.player)).toBeLessThan(0.001);
@@ -253,13 +257,32 @@ for (const high of [false, true]) {
       }
     },
   );
+  test(tier + " · the former straight approach stops at the west drum", () => {
+    const { start, pos } = visit(g, apartments);
+    const p = start(1.85, 13.3);
+    const end = pos(0, -1.72);
+    g.view = Math.atan2(end.x - p.x, p.z - end.z);
+    for (let i = 0; i < 240; i++) g.tick(1 / 60, 0, 1, false, false);
+    expect(distance(p, g.player)).toBeLessThan(6);
+    expect(distance(p, g.player)).toBeGreaterThan(1);
+    const drum = pos(-1.4, 7.9);
+    expect(g.solid(drum.x, drum.z, 0.34)).toBe(true);
+    expect(lessonEntrance(apartments.key)?.access.hint).toContain("向左");
+  });
   for (const s of allSchools) {
     const n = s.width >= 43 ? 2 : 1;
     const aisle = 2 + (s.width / 2 - 2.22) / (2 * n);
-    const offset = s === apartments ? 1.85 : 0;
+    const offset = s === apartments ? 9.3 : 0;
+    const approach = (go: ReturnType<typeof visit>["go"]) => {
+      if (s === apartments) {
+        go(9.3, 4.2);
+        go(0, 4.2);
+      }
+    };
     test(tier + " · " + s.title + " · both floors, each room and the landing", () => {
       const { start, go, resume } = visit(g, s, s.key);
       start(offset, s.approach);
+      approach(go);
       go(0, -1.72);
       for (const v of [1.6, 0.35, -1.2, -3.5, -3.75, -6.5, -9.55]) {
         const [x, z] = along(s, 0, v);
@@ -301,12 +324,17 @@ for (const high of [false, true]) {
         }
         go(0, -1.72);
       }
-      go(0, s.approach);
+      if (s === apartments) {
+        go(0, 4.2);
+        go(9.3, 4.2);
+      }
+      go(offset, s.approach);
       expect(g.footSupport).toBeUndefined();
     });
     test(tier + " · " + s.title + " · guide exits the upstairs classroom by the stairs", () => {
       const { start, go, resume } = visit(g, s, s.key);
       const home = start(offset, s.approach);
+      approach(go);
       go(0, -11.13);
       go(aisle, -11.13);
       go(aisle, -5.57);

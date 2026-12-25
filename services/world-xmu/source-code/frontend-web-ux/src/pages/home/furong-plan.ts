@@ -58,3 +58,37 @@ export function arcadeVisit(key: string) {
     aliases: [name + "连廊", name + "号楼连廊", "芙蓉楼群底部连廊", "芙蓉楼群拱廊"],
   };
 }
+
+// The two rows of palms follow the straight section of OSM 300460812.
+// Reserve the same opening in the high-altitude procedurally planted canopy.
+export function palmAxis(v: number) {
+  return (0.5 * (55.8 - v)) / 43.1;
+}
+const [originX, originZ, bearing] = furongHouses[0],
+  co = Math.cos(bearing),
+  si = Math.sin(bearing);
+export function firstWalk(x: number, z: number, radius: number) {
+  if (x < -622 || x > -542 || z < -174 || z > -91) return false;
+  const dx = x - originX,
+    dz = z - originZ;
+  const u = dx * co - dz * si,
+    v = dx * si + dz * co;
+  if (v < 15 || v > 66) return false;
+  // The two ranks stand in an open strip of lawn, bordered by tall
+  // broadleaf trees. Keep the lawn visible down to the fork (091).
+  const lawn = v < 24 ? 3.85 : Math.min(10.4, 3.85 + (v - 24) * 0.54);
+  return Math.abs(u - palmAxis(v)) < lawn + radius;
+}
+
+// Keep random roadside trees off the paved fourth-hall plaza. The two
+// planted beds next to the arcade have their own surveyed trees.
+const [fourthX, fourthZ, fourthYaw] = furongHouses[3],
+  cq = Math.cos(fourthYaw),
+  sq = Math.sin(fourthYaw);
+export function onFurongPlaza(x: number, z: number, r = 0) {
+  const dx = x - fourthX,
+    dz = z - fourthZ;
+  const u = dx * cq - dz * sq,
+    v = dx * sq + dz * cq;
+  return v > 11 - r && v < 34.9 + r && Math.abs(u) < Math.min(24, 6.71 + 1.53 * (v - 11)) + r;
+}

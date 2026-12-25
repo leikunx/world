@@ -1,6 +1,9 @@
 // Siming b390034. Roofs visible in the aerial reference run slightly north
 // of east. The reading room occupies the rounded end of the west wing.
 export const teachingSite = [1117, -304, Math.PI / 26] as const;
+// Offset of the passage between the drums, measured from the classroom stair axis.
+export const archAxis = 9.3;
+export const archStart = 18;
 export const branch = { x: 1084, z: -282 };
 export const referenceBranch = { x: 884, z: -115 };
 export const teachingAliases = [

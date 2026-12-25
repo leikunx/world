@@ -154,13 +154,13 @@ test("the awnings, lamps and cycle stands keep both through routes and the grey 
     }
   c.place(apartmentHall.x, apartmentHall.z, apartmentHall.yaw);
   // Keep the marked branch-library walk free of the bike stands.
-  const start = teachingPoint(1.85, 19.5);
-  for (let i = 0; i <= 140; i++) {
-    const t = i / 140,
-      x = start.x + t * (1102 - start.x),
-      z = start.z + t * (-270 - start.z);
-    expect(c.game.solid(x, z, 0.46), [x, z].join(",")).toBeFalse();
-  }
+  for (const start of [teachingPoint(1.85, 19.5), teachingPoint(9.3, 18)])
+    for (let i = 0; i <= 140; i++) {
+      const t = i / 140,
+        x = start.x + t * (1102 - start.x),
+        z = start.z + t * (-270 - start.z);
+      expect(c.game.solid(x, z, 0.46), [x, z].join(",")).toBeFalse();
+    }
   const rack = c.project(-11.5, 12.78);
   expect(c.game.solid(rack.x, rack.z, 0.24)).toBeTrue();
 });

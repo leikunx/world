@@ -175,12 +175,16 @@ test("both sandbox streams replace the wings, East 25 and the 28 tiled residenti
   // Haibin lots and 1,020 in Haiyun W02–06. Check that both sets vanish
   // completely before drawing a single shared replacement at every site.
   const earlierRows = 12404 + 1020;
+  // Manifest parts for OSM 154987227, 154987221, 156166982 and 154987217.
+  const fourFurongHalls = 1384 + 1478 + 1196 + 1195;
   expect(coastalRows).toHaveLength(28);
   expect(
     source.nodes.reduce((count, node) => count + node.instanceMatrix.count - node.count, 0),
     // The earlier solid hall and the rectangular student centre must also
     // disappear from both streams before the shared replacement is drawn.
-  ).toBe(1991 + 609 + 204 + 2243 + 303 + 32 + earlierRows + portal + oldRoofParts);
+  ).toBe(
+    1991 + 609 + 204 + 2243 + 303 + 32 + earlierRows + portal + oldRoofParts + fourFurongHalls,
+  );
   expect(alignHousing(first.scene.add(second.scene), true)).toBe(moved);
   for (const node of [...first.nodes, ...second.nodes]) {
     const original = source.nodes[node.userData.surveyGroup]!;

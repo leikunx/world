@@ -11,7 +11,14 @@ import type { GuidedScene } from "./scene-guide";
 import { shadeTree, hedge } from "./postcard-garden";
 import { blockOutline } from "./east-plan";
 import { GradedPaving } from "./graded-paving";
-import { branch, teachingSite, teachingPoint as local, teachingAliases } from "./zengcuoan-plan";
+import {
+  archAxis,
+  archStart,
+  branch,
+  teachingSite,
+  teachingPoint as local,
+  teachingAliases,
+} from "./zengcuoan-plan";
 export { teachingSite };
 const [east, south, yaw] = teachingSite;
 const entry = local(0, 6.45);
@@ -49,7 +56,7 @@ export const teachingScene: GuidedScene = {
   note: "从双圆塔下进南廊，向左上台阶进教学楼。沿廊向西、绕到圆厅南面可进分馆。楼址据校图，室内为游戏还原。",
   views: [
     view(28, 6.8, 61, -3, 5.6, 1, 46),
-    view(1.85, 1.72, 19.5, 0, 3.12, 7.1, 43, 3),
+    view(archAxis, 1.72, archStart, archAxis, 2.02, 9.5, 52, 3),
     view(-36, 59, 75, -6, 4.6, 3.3, 45, 1),
     view(-30, 1.8, 41, -36, 2.7, 26.8, 49),
   ],
@@ -146,16 +153,18 @@ function ends(c: Campus) {
 function gallery(c: Campus) {
   // The paving and foot collisions use the same terrain. Keep the shaded
   // space between the façade and the columns open along its entire length.
+  // Leave a 1.56 m cross passage between the plinths and tower wall.
+  const pierZ = 8.98;
   pave(c, 0, 8.32, 44.8, 4.04, "#b9ae9c");
   for (const side of [-1, 1]) {
     for (let j = 0; j <= 5; j++) {
       const x = side * (3.79 + j * 3.68);
-      const at = c.project(x, 9.2);
+      const at = c.project(x, pierZ);
       const low = terrainHeight(at.x, at.z) - c.base! - 0.14;
-      c.add(post, x, (low + 4.07) / 2, 9.2, 0.274, 4.07 - low, 0.274, cream);
-      c.box(x, 3.91, 9.2, 0.76, 0.31, 0.76, cream);
-      plinth(c, x, 9.2, 0.72, 0.72, 0.46, ash);
-      c.solid(x, 9.2, 0.72, 0.72, 4.4);
+      c.add(post, x, (low + 4.07) / 2, pierZ, 0.274, 4.07 - low, 0.274, cream);
+      c.box(x, 3.91, pierZ, 0.76, 0.31, 0.76, cream);
+      plinth(c, x, pierZ, 0.72, 0.72, 0.46, ash);
+      c.solid(x, pierZ, 0.72, 0.72, 4.4);
     }
   }
   c.box(0, 3.6, 6.32, 7.72, 1, 0.25, shadow);

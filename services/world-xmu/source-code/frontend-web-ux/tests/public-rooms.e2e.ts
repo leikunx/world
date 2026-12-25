@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { allSchools, galleryEntry, rows, type Front } from "../src/pages/home/public-places";
+import {
+  allSchools,
+  apartments,
+  galleryEntry,
+  rows,
+  type Front,
+} from "../src/pages/home/public-places";
 import { furongHouses, gardenGates } from "../src/pages/home/furong-plan";
 import { campusPlaces, walkStart } from "../src/pages/home/campus-index";
 import { stored } from "./local-progress";
@@ -36,7 +42,9 @@ function survey() {
   for (const school of allSchools) {
     const count = school.width >= 43 ? 2 : 1;
     const w = (school.width / 2 - 2.22) / count;
-    const path: Stop[] = [[0, -1.72, 1]];
+    const path: Stop[] = [];
+    if (school === apartments) path.push([9.3, 4.2], [0, 4.2]);
+    path.push([0, -1.72, 1]);
     for (const level of [1, 2] as const) {
       const u = 2 + w / 2;
       if (level === 2) path.push([0, -11.1, 2], [u, -11.1, 2], [u, -1.72, 2]);
@@ -48,7 +56,8 @@ function survey() {
       if (level === 2) path.push([u, -1.72, 2], [u, -11.1, 2], [0, -11.1, 2]);
       path.push([0, -1.72, 1]);
     }
-    path.push([0, school.approach]);
+    if (school === apartments) path.push([0, 4.2], [9.3, 4.2], [9.3, school.approach]);
+    else path.push([0, school.approach]);
     visits.push({ name: school.title, frame: school, start: at(school.key), path });
   }
   for (const [i, [x, z, yaw, w, d]] of furongHouses.entries()) {
@@ -187,6 +196,25 @@ for (const tier of ["mobile", "high"] as const) {
         await expect(page.locator("#bike")).toBeVisible();
       }
     });
+    test("the teaching entrance faces the arch, turn left to reach the stairs", async ({
+      page,
+    }) => {
+      await page.goto(map + "&site=" + apartments.key + "&quality=" + tier);
+      await expect(page.locator("#birdAlias")).toContainText("拱门");
+      if (touch) await page.tap("#birdWalk");
+      else await page.click("#birdWalk");
+      await expect(page.locator("#world")).toHaveAttribute("data-buildings", "ready", {
+        timeout: 50000,
+      });
+      const move = await walkControls(page, apartments, touch);
+      await move("w", 3.8);
+      await move("a", 0);
+      await move("w", -1.68);
+      await expect(page.locator("#destination")).toContainText("中间上楼");
+      await move("w", -11.15);
+      expect(await page.evaluate(() => window.game.footSupport?.floor)).toBe(2);
+    });
+
     test("walk into class, change camera without releasing movement, reload upstairs and descend", async ({
       page,
     }) => {

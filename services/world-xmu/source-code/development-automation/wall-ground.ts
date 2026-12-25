@@ -1,4 +1,5 @@
 import { grid, terrainHeight } from "../blender/master-relief";
+import { furongHouses } from "../frontend-web-ux/src/pages/home/furong-plan";
 import { coastalRows } from "../frontend-web-ux/src/pages/home/coastal-row-plan";
 import { eastTwentyFive } from "../frontend-web-ux/src/pages/home/east-plan";
 import {
@@ -86,6 +87,7 @@ export function wallGround() {
     center: [cx, cz],
   } of guoguangFronts)
     strip(cx, cz, cx, cz);
+  for (const [x, z] of furongHouses) strip(x, z, x, z);
   strip(...lingyunTen.center, ...lingyunTen.center);
   const spans: number[][] = [];
   for (let i = 0; i < samples.length; ) {
