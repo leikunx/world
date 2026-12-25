@@ -47,7 +47,7 @@ async function unpack(names,priority){
  }else data.push(...await Promise.all(names.map(async n=>(await get(n,priority)).arrayBuffer())));
  return new Uint8Array(await new Response(new Blob(data).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
 }
-function createPlayer(){
+function createPlayer(prepare){
  const root=new T.Group(),body=new T.Group(),bike=new T.Group(),car=new T.Group();
  root.add(body,bike,car);
  const navy=0x355074,dark=0x202632,skin=0xf2bf98;
@@ -84,6 +84,7 @@ function createPlayer(){
  let avatar,mixer,actions,current,animTime=0,settleUntil=0;
  root.install=async bytes=>{
   const asset=await new GLTFLoader().parseAsync(bytes.buffer,"");
+  await prepare(asset.scene);
   avatar=asset.scene;
   avatar.rotation.set(Math.PI/2,Math.PI,0);
   avatar.traverse(node=>{
@@ -195,7 +196,13 @@ export async function main(config,initial,land,hill,lake){
  const hills=makeMesh(terrain.pos,terrain.colors);
  hills.geometry.setIndex(new T.BufferAttribute(terrain.indices,1));
  const outline=new T.Box3Helper(new T.Box3(),0xff8522);scene.add(outline);
- const player=createPlayer();player.userData.wake=wake;scene.add(player);
+ // Keep the controls responsive and the current player model visible
+ // while the driver links the new materials against the actual fog and lights.
+ async function prepare(object){
+  if(renderer.extensions.has("KHR_parallel_shader_compile"))
+   await renderer.compileAsync(object,camera,scene);
+ }
+ const player=createPlayer(prepare);player.userData.wake=wake;scene.add(player);
  let requested=false;
  let third=params.get("view")!=="first",ride=0,stride=0,outfit=0;
  const styles=["海盐橙","极光蓝","落日红"];
