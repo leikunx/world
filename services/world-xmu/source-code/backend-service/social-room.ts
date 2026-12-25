@@ -1,6 +1,10 @@
 import {
   boardNames,
+  chatInterval,
+  chatLimit,
+  cleanChat,
   cleanName,
+  maxVisible,
   pageSize,
   tag,
   validList,
@@ -34,6 +38,7 @@ export class Campus {
   private lastRate = 5;
   private lastTotal = -1;
   private nextPrune = 0;
+  private pauseDeadline = 0;
   constructor(readonly db: SocialStore) {}
   get active() {
     return this.street.players;
@@ -46,6 +51,7 @@ export class Campus {
   }
   arrive(g: Guest, now: number) {
     if (!this.guard.admit || this.active.size >= 600) return g.close(4013, "Busy");
+    if (!this.active.size) this.pauseDeadline = 0;
     if (!this.street.add(g)) return g.close(4002, "Another tab is playing");
     g.tell({
       type: "hello",
@@ -165,6 +171,25 @@ export class Campus {
     }
     this.end(e, "");
   }
+  private chat(g: Guest, message: Extract<Up, { type: "chat" }>, now: number) {
+    const reject = (text: string) => g.tell({ type: "chatError", text });
+    if (g.chat !== "open") return reject("请先开启聊天");
+    if (now - g.lastChat < chatInterval) return reject("发得有点快，请稍后再发");
+    const text = cleanChat(message.text);
+    if (!text) return reject("请输入 1–" + chatLimit + " 个字");
+    if (!Array.isArray(message.to) || message.to.length > maxVisible)
+      return reject("请重新选择同伴");
+    g.lastChat = now;
+    // An audience change can remove a reader but must never add a new
+    // recipient to a message already composed for a different group.
+    const line = { type: "chat" as const, text, at: now, from: tag(g.me) };
+    const wire = JSON.stringify(line);
+    let sent = 0;
+    for (const p of this.street.audience(g))
+      if (message.to.includes(p.id) && p.output(wire)) sent++;
+    if (!sent) return reject("没有同伴收到，等对方上线后再试");
+    g.tell({ ...line, sent });
+  }
   message(g: Guest, body: string, now: number) {
     if (this.active.get(g.id) !== g || !this.guard.hz) return;
     if (now >= g.nextQuota) {
@@ -189,10 +214,14 @@ export class Campus {
     switch (m.type) {
       case "choose":
         if (validList(m.list)) {
+          g.canPause = m.pause === true;
+          this.street.chatMode(g, m.chat === "open" || m.chat === "ready" ? m.chat : undefined);
           g.choose(m.list);
           this.street.refresh(g);
         }
         break;
+      case "chat":
+        return this.chat(g, m, now);
       case "list": {
         if (
           typeof m.q !== "string" ||
@@ -275,18 +304,35 @@ export class Campus {
   tick(now: number) {
     const hz = this.hz;
     if (!hz) {
-      for (const e of this.events.values()) this.end(e, "联机暂时休息");
-      for (const g of this.active.values()) g.close(4013, "Cooling down");
+      // A single busy second should not force the whole campus through TLS,
+      // session lookup and another copy of every passport. Pause once, then
+      // leave the sockets idle. Older clients still use staggered reconnects.
+      if (!this.pauseDeadline) {
+        this.pauseDeadline = now + 45000;
+        this.lastRate = 0;
+        for (const e of this.events.values()) this.end(e, "联机暂时休息");
+        const frame = JSON.stringify({ type: "total", count: this.active.size, hz: 0 });
+        for (const g of this.active.values()) {
+          if (!g.canPause || !g.output(frame)) g.close(4013, "Cooling down");
+        }
+      } else if (now >= this.pauseDeadline) {
+        this.pauseDeadline = Infinity;
+        for (const g of this.active.values()) g.close(4013, "Cooling down");
+      }
       return;
     }
-    this.street.flush(now);
+    const resuming = this.lastRate === 0;
+    this.pauseDeadline = 0;
     if (this.lastRate !== hz || (this.lastTotal !== this.active.size && now >= this.nextTotal)) {
       const frame = JSON.stringify({ type: "total", count: this.active.size, hz });
-      for (const g of this.active.values()) g.output(frame);
+      for (const g of this.active.values()) {
+        if (!g.output(frame) && resuming) g.close(4013, "Slow connection");
+      }
       this.nextTotal = now + 800;
       this.lastRate = hz;
       this.lastTotal = this.active.size;
     }
+    this.street.flush(now);
     for (const e of this.events.values()) if (now >= e.by) this.finish(e, now);
     if (now >= this.nextPrune) {
       this.nextPrune = now + 60000;

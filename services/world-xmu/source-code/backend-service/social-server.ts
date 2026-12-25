@@ -56,7 +56,13 @@ export function startCampus(options: {
         });
       const origin = options.origin ?? "http://" + req.headers.get("host");
       if (req.headers.get("origin") !== origin) return reply({ error: "origin" }, 403);
-      if (!campus.guard.admit || campus.active.size >= 600) return reply({ error: "busy" }, 503);
+      if (!campus.guard.admit || campus.active.size >= 600) {
+        // Admission resumes at 2 Hz. Each recovery step takes eight quiet
+        // seconds. A room at capacity has no predictable recovery time.
+        const delay = campus.active.size >= 600 ? 30 : campus.hz === 0 ? 16 : 8;
+        headers.set("Retry-After", String(delay));
+        return reply({ error: "busy" }, 503);
+      }
       const cookie =
         new Bun.CookieMap(req.headers.get("cookie") ?? "").get(cookieName) ?? undefined;
       if (path === livePath + "session" && req.method === "POST") {

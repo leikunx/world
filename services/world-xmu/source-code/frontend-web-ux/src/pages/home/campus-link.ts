@@ -2,6 +2,7 @@ import {
   livePath,
   publicId,
   maxVisible,
+  type ChatLine,
   type Down,
   type Motion,
   type Peer,
@@ -60,12 +61,20 @@ export class CampusLink {
   friends: Person[] = [];
   hidden: Person[] = [];
   peers: Peer[] = [];
+  readonly messages: ChatLine[] = [];
+  audience: string[] = [];
+  audienceReady = false;
+  unread = 0;
+  muted = false;
+  private chatting = false;
   count = 0;
   connected = false;
   enabled = true;
   inviter = "";
   status = "正在连接";
   private socket?: WebSocket;
+  private held?: Peer[];
+  private choicesChanged = false;
   private backoff = 1000;
   private nextMove = 0;
   private previous = "";
@@ -82,6 +91,7 @@ export class CampusLink {
       this.hidden = restore(data.hidden, 100);
       this.me = restore([data.me], 1)[0];
       this.enabled = data.enabled !== false;
+      this.muted = data.muted === true;
     } catch {
       /* Private browsing still has in-memory preferences. */
     }
@@ -109,6 +119,7 @@ export class CampusLink {
           friends: this.friends,
           hidden: this.hidden,
           enabled: this.enabled,
+          muted: this.muted,
         }),
       );
       sessionStorage.setItem(invitation, this.inviter);
@@ -118,6 +129,31 @@ export class CampusLink {
   }
   get selected() {
     return priorities(this.me?.id ?? "", this.inviter, this.friends, this.hidden);
+  }
+  get paused() {
+    return this.held !== undefined;
+  }
+  private syncChoices() {
+    this.choicesChanged = !this.send({
+      type: "choose",
+      list: this.selected,
+      pause: true,
+      chat: this.muted ? undefined : this.chatting ? "open" : "ready",
+    });
+  }
+  chatWindow(open: boolean) {
+    this.chatting = open;
+    this.unread = 0;
+    this.audience = [];
+    this.audienceReady = false;
+    this.syncChoices();
+  }
+  mute() {
+    this.muted = !this.muted;
+    this.audience = [];
+    this.audienceReady = false;
+    this.store();
+    this.syncChoices();
   }
   get time() {
     return Date.now() + this.skew;
@@ -153,6 +189,9 @@ export class CampusLink {
   }
   toggle() {
     this.enabled = !this.enabled;
+    if (!this.enabled) {
+      this.messages.length = this.unread = 0;
+    }
     this.store();
     if (this.enabled) this.reconnect();
     else this.disconnect();
@@ -162,6 +201,9 @@ export class CampusLink {
     clearTimeout(this.retry);
     this.socket?.close(1000);
     this.socket = undefined;
+    this.held = undefined;
+    this.audience = [];
+    this.audienceReady = false;
     this.connected = false;
     this.peers = [];
     this.count = 0;
@@ -196,7 +238,11 @@ export class CampusLink {
         signal: AbortSignal.timeout(8000),
       });
       if (ticket !== this.round) return;
-      if (!session.ok) return this.again(ticket, session.status === 503 ? 30000 : 0);
+      if (!session.ok) {
+        const seconds = Number(session.headers.get("Retry-After"));
+        const wait = seconds >= 8 && seconds <= 30 ? seconds * 1000 : 30000;
+        return this.again(ticket, session.status === 503 ? wait : 0);
+      }
       url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
       const socket = (this.socket = new WebSocket(new URL("live", url)));
       this.retry = window.setTimeout(() => this.again(ticket), 12000);
@@ -212,15 +258,49 @@ export class CampusLink {
             this.hz = msg.hz;
             this.backoff = 1000;
             this.skew = msg.now - Date.now();
+            if (this.me && this.me.id !== msg.me.id) this.messages.length = this.unread = 0;
             this.me = msg.me;
             if (this.inviter === this.me.id) this.inviter = "";
             this.store();
-            this.send({ type: "choose", list: this.selected });
+            this.syncChoices();
             this.nextMove = 0;
             break;
           case "total":
             this.count = msg.count;
             this.hz = msg.hz;
+            if (!this.hz && !this.paused) {
+              // Keep rigs in place, visibly paused. Restore the original
+              // ordered slot table before the first movement delta.
+              this.held = this.peers;
+              this.peers = this.peers.map((peer) => ({ ...peer, speed: 0 }));
+              this.audience = [];
+              this.audienceReady = false;
+              this.connected = false;
+              return this.watch("联机暂停，稍后自动恢复");
+            }
+            if (this.hz && this.held) {
+              this.peers = this.held;
+              this.held = undefined;
+              this.connected = true;
+              this.nextMove = performance.now() + Math.random() * 500;
+              // An open request can cross the pause notification in flight.
+              // Confirm the current recipients before re-enabling Send.
+              if (this.choicesChanged || this.chatting) this.syncChoices();
+              this.watch("在线");
+              return this.change({ type: "peers", actors: this.peers });
+            }
+            break;
+          case "audience":
+            if (this.chatting && !this.muted) {
+              this.audience = msg.ids;
+              this.audienceReady = true;
+            }
+            break;
+          case "chat":
+            if (this.muted || this.hidden.some((p) => p.id === msg.from.id)) return;
+            this.messages.push(msg);
+            if (this.messages.length > 40) this.messages.shift();
+            if (!this.chatting && !msg.sent) this.unread = Math.min(40, this.unread + 1);
             break;
           case "name":
             this.me = msg.me;
@@ -276,6 +356,6 @@ export class CampusLink {
     this.hidden = drop(this.hidden);
     if (action === "hide") this.hidden = [{ id: p.id, name: p.name }, ...this.hidden].slice(0, 100);
     this.store();
-    this.send({ type: "choose", list: this.selected });
+    this.syncChoices();
   }
 }

@@ -3,6 +3,7 @@ import {
   motion,
   tag,
   type Down,
+  type ChatState,
   type Motion,
   type Peer,
   type Person,
@@ -13,11 +14,16 @@ export type Send = (frame: string) => boolean;
 export class Guest {
   pose?: Motion;
   cell?: number;
+  seat = 0;
   wire = "";
   revision = 0;
   neighbours: Guest[] = [];
   hidden = new Set<string>();
   pins: string[] = [];
+  canPause = false;
+  chat?: ChatState;
+  audience?: string;
+  lastChat = -Infinity;
   delivered: { who: Guest; revision: number; style: number }[] = [];
   style = 0;
   path = "";
@@ -82,6 +88,9 @@ const same = (a: Motion, b: Motion) =>
 
 export class Street {
   readonly players = new Map<string, Guest>();
+  private seats?: Guest[];
+  private watching = new Set<Guest>();
+  private audienceChanged = false;
   private buckets = new Map<number, Set<Guest>>();
   private picks = 0;
   private pending = false;
@@ -97,6 +106,9 @@ export class Street {
     if (this.players.get(g.id) !== g) return;
     this.unplace(g);
     this.players.delete(g.id);
+    this.seats = undefined;
+    this.watching.delete(g);
+    this.audienceChanged = true;
     g.neighbours = [];
     g.delivered = [];
     this.version++;
@@ -105,6 +117,7 @@ export class Street {
   add(g: Guest) {
     if (this.players.has(g.id)) return false;
     this.players.set(g.id, g);
+    this.seats = undefined;
     return true;
   }
   move(g: Guest, pose: Motion) {
@@ -136,9 +149,30 @@ export class Street {
       if (who?.pose) picked.push(who);
       if (picked.length === maxVisible) return picked;
     }
-    const slots = maxVisible - picked.length;
-    if (!slots || !g.pose) return picked;
+    if (!g.pose) return picked;
     const { x, y, z } = g.pose;
+    // At a shared spawn point, insertion order would show everyone the same
+    // ten avatars, leaving later arrivals unable to chat with anyone. Give
+    // coincident players symmetric neighbours in a ring before breaking any
+    // remaining ties by distance. Rebuild the order only on joins and leaves.
+    if (this.players.size > maxVisible) {
+      if (!this.seats) {
+        this.seats = Array.from(this.players.values());
+        this.seats.forEach((p, i) => (p.seat = i));
+      }
+      const seats = this.seats;
+      for (let i = 1; i <= maxVisible / 2; i++) {
+        for (const offset of [i, -i]) {
+          const other = seats[(g.seat + offset + seats.length) % seats.length]!;
+          const p = other.pose;
+          if (p?.x !== x || p.y !== y || p.z !== z) continue;
+          if (g.hidden.has(other.id) || picked.includes(other)) continue;
+          picked.push(other);
+          if (picked.length === maxVisible) return picked;
+        }
+      }
+    }
+    const slots = maxVisible - picked.length;
     // Keep a bounded top ten, even when hundreds arrive at the gate together.
     const distance: number[] = [];
     const nearest: Guest[] = [];
@@ -162,6 +196,31 @@ export class Street {
         }
       }
     return picked.concat(nearest);
+  }
+  chatMode(g: Guest, mode?: ChatState) {
+    if (mode === g.chat && mode !== "open") return;
+    g.chat = mode;
+    g.audience = undefined;
+    if (mode === "open") this.watching.add(g);
+    else this.watching.delete(g);
+    this.audienceChanged = this.pending = true;
+  }
+  // Only mutually visible, unmuted players can exchange text. Both scans
+  // are bounded by the ten slots already sent to each player.
+  audience(g: Guest) {
+    const recipients: Guest[] = [];
+    if (g.chat !== "open") return recipients;
+    for (const { who } of g.delivered) {
+      if (
+        who.chat &&
+        this.players.get(who.id) === who &&
+        !g.hidden.has(who.id) &&
+        !who.hidden.has(g.id) &&
+        who.delivered.some((slot) => slot.who === g)
+      )
+        recipients.push(who);
+    }
+    return recipients;
   }
   refresh(g: Guest) {
     g.nextPick = 0;
@@ -208,6 +267,7 @@ export class Street {
           g.neighbours = g.neighbours.filter((p) => this.players.get(p.id) === p);
         const body = g.neighbours.map((p) => p.full()).join(",");
         if (g.output('{"type":"peers","actors":[' + body + "]}")) {
+          this.audienceChanged = true;
           g.delivered = g.neighbours.map((who) => ({
             who,
             revision: who.revision,
@@ -218,6 +278,16 @@ export class Street {
         if (g.output('{"type":"steps","updates":[' + changes + "]}")) {
           for (const sent of g.delivered) sent.revision = sent.who.revision;
         } else this.pending = true;
+      }
+    }
+    if (this.audienceChanged) {
+      this.audienceChanged = false;
+      for (const g of this.watching) {
+        const ids = this.audience(g).map((p) => p.id);
+        const key = ids.join(",");
+        if (key === g.audience) continue;
+        if (g.output(JSON.stringify({ type: "audience", ids }))) g.audience = key;
+        else this.pending = this.audienceChanged = true;
       }
     }
   }

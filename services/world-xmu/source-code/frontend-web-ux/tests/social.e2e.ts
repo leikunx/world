@@ -247,3 +247,216 @@ test("passport search, safe teleport and return preserve one public mark per pla
   await expect(page.getByRole("progressbar")).toHaveJSProperty("value", 1);
   expect(trace.errors).toEqual([]);
 });
+
+test("mutual chat works with touch and Chinese input while movement keys stay in the text field", async ({
+  browser,
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(70000);
+  const guest = await browser.newPage({
+    baseURL,
+    isMobile: true,
+    hasTouch: true,
+    viewport: { width: 390, height: 844 },
+  });
+  const a = history(page),
+    b = history(guest);
+  const input = (p: Page) => p.getByLabel("聊天内容");
+  const log = (p: Page) => p.getByRole("log", { name: "聊天消息" });
+  const note = "芙蓉湖见！🌿 <b>好呀</b>";
+  // Force a fast reply before the server has confirmed who can read it.
+  let hold = true;
+  const queue: (() => void)[] = [];
+  await guest.routeWebSocket("**/api/campus/live", (ws) => {
+    const server = ws.connectToServer();
+    server.onMessage((data) => {
+      if (hold && (queue.length || JSON.parse(String(data)).type === "audience"))
+        queue.push(() => ws.send(data));
+      else ws.send(data);
+    });
+  });
+  try {
+    await start(page);
+    await start(guest);
+    await expect(page.locator(".friend-tag")).toHaveCount(1);
+    await expect(guest.locator(".friend-tag")).toHaveCount(1);
+    await page.keyboard.press("Enter");
+    await expect(input(page)).toBeFocused();
+    await expect(page.locator(".cc-people")).toContainText("发给 1 人");
+    const id = a.received.find((m) => m.type === "hello")!.me.id;
+    const before = a.sent.filter((m) => m.type === "move").length;
+    await page.keyboard.type("wasd fth me");
+    await expect(input(page)).toHaveValue("wasd fth me");
+    await input(page).fill(note);
+    await input(page).dispatchEvent("compositionstart");
+    await page.keyboard.press("Enter");
+    expect(a.sent.filter((m) => m.type === "chat")).toHaveLength(0);
+    await input(page).dispatchEvent("compositionend");
+    await page.keyboard.press("Enter");
+    await expect(log(page)).toContainText("已发给 1 人");
+    await expect(input(page)).toHaveValue("");
+    expect(a.sent.filter((m) => m.type === "move")).toHaveLength(before);
+    await expect(guest.locator("#chatOpen b")).toHaveText("1");
+    await guest.locator("#chatOpen").tap();
+    await expect(guest.locator("#chatOpen b")).toBeHidden();
+    await expect(log(guest)).toContainText(note);
+    await expect(log(guest).locator("b")).toHaveCount(0);
+    await expect(log(guest)).toContainText(id.slice(-4));
+    await input(guest).fill("字".repeat(121));
+    await expect(button(guest, "发送")).toBeDisabled();
+    await input(guest).fill("我在湖边等你 🏝️");
+    await expect(guest.locator(".cc-people")).toContainText("正在确认接收人");
+    await expect(button(guest, "发送")).toBeDisabled();
+    await expect.poll(() => queue.length).toBeGreaterThan(0);
+    hold = false;
+    for (const deliver of queue.splice(0)) deliver();
+    await expect(guest.locator(".cc-people")).toContainText("发给 1 人");
+    await button(guest, "发送").tap();
+    await expect(log(page)).toContainText("我在湖边等你 🏝️");
+    await expect(input(guest)).toHaveValue("");
+    await button(guest, "静音").tap();
+    await expect(input(guest)).toBeDisabled();
+    await expect(page.locator(".cc-people")).toContainText("暂无互相可见");
+    await input(page).fill("这句留作草稿");
+    await expect(button(page, "发送")).toBeDisabled();
+    await button(guest, "恢复聊天").tap();
+    await expect(page.locator(".cc-people")).toContainText("请选择接收人");
+    await expect(button(page, "发送")).toBeDisabled();
+    await page.locator(".cc-include").click();
+    await expect(button(page, "发送")).toBeEnabled();
+    await page.context().setOffline(true);
+    await expect(input(page)).toBeDisabled();
+    await expect(input(page)).toHaveValue("这句留作草稿");
+    await page.context().setOffline(false);
+    await expect(button(page, "发送")).toBeEnabled({ timeout: 20000 });
+    expect(a.sent.filter((m) => m.type === "chat")).toHaveLength(1);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#campusChat")).toBeHidden();
+    await button(guest, "关闭聊天").tap();
+    await guest.locator("#onlineOpen").tap();
+    await button(guest, "隐藏").first().tap();
+    await close(guest);
+    await page.locator("#chatOpen").click();
+    await expect(page.locator(".cc-people")).toContainText("暂无互相可见");
+    await expect(button(page, "发送")).toBeDisabled();
+    await expect(log(page)).toContainText(note);
+    for (const p of [page, guest]) {
+      const saved = await p.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
+      expect(saved).not.toContain("芙蓉湖见");
+      expect(saved).not.toContain("我在湖边等你");
+    }
+    await page.reload();
+    await page.locator("#chatOpen").click({ timeout: 20000 });
+    await expect(log(page)).not.toContainText(note);
+    expect(a.errors).toEqual([]);
+    expect(b.errors).toEqual([]);
+  } finally {
+    await guest.close();
+  }
+});
+
+test("a newcomer cannot receive an in-progress draft unless the writer explicitly includes them", async ({
+  browser,
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(100000);
+  const first = await browser.newPage({ baseURL });
+  const late = await browser.newPage({ baseURL });
+  const trace = history(late);
+  try {
+    await start(page);
+    await start(first);
+    await page.locator("#chatOpen").click();
+    const field = page.getByLabel("聊天内容");
+    const group = page.locator(".cc-people");
+    const include = page.locator(".cc-include");
+    await expect(group).toContainText("发给 1 人");
+    await field.fill("在湖边等你");
+    await start(late);
+    await expect(include).toBeVisible();
+    await expect(group).toContainText("发给 1 人");
+    await button(page, "发送").click();
+    await expect(first.locator("#chatOpen b")).toHaveText("1");
+    await expect(group).toContainText("发给 2 人");
+    await expect(include).toBeHidden();
+    await expect(late.locator("#chatOpen b")).toBeHidden();
+    await late.locator("#chatOpen").click();
+    await button(late, "静音").click();
+    await expect(group).toContainText("发给 1 人");
+    await field.fill("一起去拍合影吧");
+    await button(late, "恢复聊天").click();
+    await include.click();
+    await expect(group).toContainText("发给 2 人");
+    await button(page, "发送").click();
+    await expect(late.getByRole("log")).toContainText("一起去拍合影吧");
+    expect(trace.received.flatMap((m) => (m.type === "chat" ? [m.text] : []))).toEqual([
+      "一起去拍合影吧",
+    ]);
+    expect(trace.errors).toEqual([]);
+    await field.fill("切换到单人时清空草稿");
+    await button(page, "关闭聊天").click();
+    await page.locator("#onlineOpen").click();
+    await button(page, "切换单人").click();
+    await close(page);
+    await page.locator("#chatOpen").click();
+    await expect(field).toHaveValue("");
+    await expect(field).toBeDisabled();
+    await expect(page.locator(".cc-line")).toHaveCount(0);
+  } finally {
+    await first.close();
+    await late.close();
+  }
+});
+
+test("chat fits between the tab strip and keyboard after phone rotation and keeps its draft", async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(60000);
+  const page = await browser.newPage({
+    baseURL,
+    isMobile: true,
+    hasTouch: true,
+    viewport: { width: 402, height: 874 },
+  });
+  try {
+    await start(page);
+    await page.locator("#chatOpen").tap();
+    const input = page.getByLabel("聊天内容");
+    await input.fill("换成横屏，继续输入");
+    await page.setViewportSize({ width: 874, height: 402 });
+    for (const height of [96, 48, 23, 14, 180, 402]) {
+      const covered = await page.evaluate((height) => {
+        const top = height === 402 ? 0 : 110;
+        const view = window.visualViewport!;
+        Object.defineProperties(view, {
+          height: { configurable: true, value: height },
+          offsetTop: { configurable: true, value: top },
+        });
+        view.dispatchEvent(new Event("resize"));
+        const controls =
+          height < 36
+            ? ["input", ".cc-keyhint"]
+            : ["input", ".cc-send", height < 150 ? ".cc-fold" : ".cc-close"];
+        return controls.filter((selector) => {
+          const node = document.querySelector("#campusChat " + selector)!;
+          const box = node.getBoundingClientRect();
+          return (
+            box.top < top ||
+            box.bottom > top + height ||
+            box.width <= 0 ||
+            !node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+          );
+        });
+      }, height);
+      expect(covered, "visible height " + height).toEqual([]);
+      await expect(input).toHaveValue("换成横屏，继续输入");
+    }
+    await button(page, "关闭聊天").tap();
+    await expect(page.locator("#campusChat")).toBeHidden();
+  } finally {
+    await page.close();
+  }
+});

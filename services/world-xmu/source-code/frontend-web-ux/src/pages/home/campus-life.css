@@ -4,7 +4,7 @@
   font-weight: 650;
   font-size: 13px;
 }
-#onlineOpen,
+#onlineDock,
 #stampDock,
 #stampParty,
 #stampLens,
@@ -18,14 +18,47 @@
   border-radius: 25px;
   box-shadow: 0 4px 15px #081e3036;
 }
-#onlineOpen {
+#onlineDock {
   top: var(--top);
   right: calc(var(--right) + 350px);
-  gap: 7px;
   min-height: 44px;
-  padding: 0 15px;
 }
-#onlineOpen svg,
+#onlineDock button {
+  min-height: 42px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 24px;
+  white-space: nowrap;
+}
+#onlineDock button:hover {
+  background: #ffffff16;
+}
+#onlineDock::after {
+  content: "";
+  order: 1;
+  width: 1px;
+  height: 19px;
+  background: #ffffff42;
+}
+#chatOpen {
+  position: relative;
+  order: 2;
+}
+#chatOpen b {
+  position: absolute;
+  right: -3px;
+  top: -5px;
+  border-radius: 14px;
+  padding: 1px 4px;
+  min-width: 19px;
+  line-height: 17px;
+  color: #412b0c;
+  background: var(--gold);
+  font-size: 11px;
+}
+#onlineDock svg,
 #stampDock svg {
   width: 20px;
   height: 20px;
@@ -135,7 +168,7 @@
 #stampParty button:disabled {
   opacity: 0.68;
 }
-#campusLife.framing :is(#stampDock, #onlineOpen) {
+#campusLife.framing :is(#stampDock, #onlineDock) {
   display: none;
 }
 #campusVisitors {
@@ -168,15 +201,27 @@
   border-radius: 50%;
   margin-right: 6px;
 }
-@media (max-width: 920px), (max-height: 530px) {
-  #onlineOpen {
+#hud.sync-paused .friend-tag::before {
+  background: var(--gold);
+}
+#hud.sync-paused .friend-tag::after {
+  content: " · 同步暂停";
+}
+@media (max-width: 1020px), (max-height: 530px) {
+  #onlineDock {
     right: var(--right);
     top: calc(var(--top) + 106px);
     min-height: 36px;
-    padding: 0 12px;
+  }
+  #onlineDock button {
+    min-height: 36px;
+    padding: 0 10px;
+  }
+  #chatOpen span {
+    display: none;
   }
   #stampDock {
-    top: calc(var(--top) + 111px);
+    top: calc(var(--top) + max(111px, 15vmin + 26px));
   }
   #stampDock button {
     padding: 0 10px;
@@ -196,7 +241,7 @@
   #stampDock {
     top: calc(var(--top) + 112px);
   }
-  #onlineOpen {
+  #onlineDock {
     top: calc(var(--top) + 110px);
     min-height: 40px;
   }
@@ -212,7 +257,7 @@
 }
 @media (max-height: 500px) {
   #stampDock,
-  #onlineOpen {
+  #onlineDock {
     top: calc(var(--top) + 98px);
   }
   #stampParty {
@@ -228,7 +273,18 @@
   }
   #stampNow {
     /* Leave room for a three-digit count, even on a 320px display. */
-    max-width: min(45vw, calc(100vw - var(--left) - var(--right) - 162px));
+    max-width: min(45vw, calc(100vw - var(--left) - var(--right) - 201px));
+  }
+}
+@media (max-width: 360px) {
+  #onlineOpen svg {
+    display: none;
+  }
+  #onlineDock button {
+    padding: 0 9px;
+  }
+  #stampNow {
+    max-width: calc(100vw - var(--left) - var(--right) - 170px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

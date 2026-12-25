@@ -1,5 +1,9 @@
 // Same-origin messages. Public IDs are never used as credentials.
 export const maxVisible = 10;
+export const chatLimit = 120;
+export const chatInterval = 1200;
+export type ChatState = "ready" | "open";
+export type ChatLine = { type: "chat"; from: Person; text: string; at: number; sent?: number };
 export const pageSize = 12;
 export const livePath = "/api/campus/";
 export const publicId = /^[0-9A-F]{10}$/;
@@ -45,7 +49,8 @@ export type Invitation = {
 export type SceneShot = { token: string; site: string; people: Peer[]; at: number };
 export type Up =
   | { type: "move"; pose: Motion }
-  | { type: "choose"; list: Selected }
+  | { type: "choose"; list: Selected; pause?: boolean; chat?: ChatState }
+  | { type: "chat"; text: string; to: string[] }
   | { type: "list"; q: string; offset: number }
   | { type: "rename"; name: string }
   | { type: "stamp" | "visit" | "info" | "invite"; site: string }
@@ -55,6 +60,9 @@ export type Up =
 // WebSocket delivery is ordered and reconnects always begin with a snapshot.
 export type Step = [slot: number, x: number, y: number, z: number, yaw: number, speed: number];
 export type Down =
+  | ChatLine
+  | { type: "audience"; ids: string[] }
+  | { type: "chatError"; text: string }
   | { type: "hello"; me: Person; count: number; hz: number; now: number; marks: Mark[] }
   | { type: "total"; count: number; hz: number }
   | { type: "peers"; actors: Peer[] }
@@ -69,6 +77,15 @@ export type Down =
   | { type: "end"; token: string; text: string }
   | { type: "timer"; shot: SceneShot }
   | { type: "picture"; shot: SceneShot; mark: Mark };
+export function cleanChat(value: unknown) {
+  if (typeof value !== "string" || value.length > chatLimit * 2) return;
+  const text = value
+    .normalize("NFC")
+    .replace(/[\p{Cc}\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu, " ")
+    .replace(/\s+/gu, " ")
+    .trim();
+  if (/[\p{L}\p{N}\p{P}\p{S}]/u.test(text) && Array.from(text).length <= chatLimit) return text;
+}
 export function cleanName(value: unknown) {
   if (typeof value !== "string") return;
   const name = value.normalize("NFC").trim().replace(/ +/g, " ");

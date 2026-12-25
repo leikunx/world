@@ -344,6 +344,9 @@ elif command.name == "nginx":
     if fail("nginx"):
         sys.exit(1)
 elif command.name == "systemctl":
+    if args[0] == "show":
+        assert args[1:4] == ["-p", "NeedDaemonReload", "--value"]
+        print("yes" if (base / "needs-reload").exists() else "no")
     if args[0] == "reload" and fail("reload"):
         sys.exit(1)
     if args[0] == "restart":
@@ -497,6 +500,38 @@ class Host(unittest.TestCase):
         self.receive()
         self.assertEqual(self.current.resolve(), self.releases / NEW)
         self.assertEqual(self.prior.readlink(), self.releases / OLD)
+
+    def matching_controls(self):
+        controls = self.releases / ".deploy" / OLD
+        controls.mkdir(parents=True)
+        for name, path in rx.CONFIG.items():
+            path.write_text("new")
+            (controls / name).write_text("new")
+        social = "world-xmu-social.service"
+        (self.base / "etc/systemd/system" / social).write_text("new")
+        (controls / social).write_text("new")
+        (controls / "archive.sha256").write_text(sha(b"previous") + "\n")
+
+    def test_same_controls_reuse_workers_with_all_health_checks(self):
+        self.matching_controls()
+        self.receive()
+        events = (self.base / "events").read_text().splitlines()
+        self.assertIn("systemctl restart world-xmu", events)
+        self.assertIn("nginx -t", events)
+        self.assertNotIn("systemctl daemon-reload", events)
+        self.assertNotIn("systemctl reload nginx", events)
+        self.assertTrue(any(e.endswith("3037/api/campus/health") for e in events))
+        self.assertGreaterEqual(sum(e.endswith("leikunx.com/api/campus/health") for e in events), 2)
+        self.assertEqual(self.current.readlink(), self.releases / NEW)
+        self.assertEqual(self.prior.readlink(), self.releases / OLD)
+
+    def test_pending_unit_change_forces_reload_even_with_matching_files(self):
+        self.matching_controls()
+        (self.base / "needs-reload").touch()
+        self.receive()
+        events = (self.base / "events").read_text().splitlines()
+        self.assertIn("systemctl daemon-reload", events)
+        self.assertIn("systemctl reload nginx", events)
 
     def test_rollback_to_installed_static_release_without_packed_models(self):
         # Existing controls and checksums must remain valid across the change in asset layout.

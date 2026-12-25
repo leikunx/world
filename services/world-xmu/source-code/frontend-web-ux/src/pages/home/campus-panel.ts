@@ -207,7 +207,8 @@ export class CampusPanel {
     const total = el("b", connected ? this.link.count + " 人在线" : status, "cp-total");
     const toggle = button(enabled ? "切换单人" : "加入联机", () => this.link.toggle());
     const header = group("cp-inline", total, toggle);
-    if (!connected && enabled) header.append(button("重新连接", () => void this.link.reconnect()));
+    if (!connected && enabled && !this.link.paused)
+      header.append(button("重新连接", () => void this.link.reconnect()));
     this.body.append(header);
     if (me && connected) {
       const name = input("玩家昵称", "输入昵称", 28);

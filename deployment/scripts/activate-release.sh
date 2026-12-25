@@ -243,10 +243,30 @@ cp -p "$unit" "$work/unit.before"
 cp -p "$hook" "$work/hook.before"
 if [[ -f $companion ]]; then cp -p "$companion" "$work/social.before"; fi
 
+# An application-only upgrade does not need to wake every systemd unit
+# or replace the shared Nginx workers. Require the installed controls, old
+# release and new release to agree. A rollback always takes the full path.
+unchanged_control() {
+  local before=$releases/.deploy/$expected/$1
+  [[ -s $before && -s $controls/$1 && -f $2 && ! -L $2 ]] &&
+    cmp -s "$before" "$2" && cmp -s "$controls/$1" "$2"
+}
+reload=1
+if (( $# == 3 )) && [[ -s $releases/.deploy/$expected/archive.sha256 ]] &&
+  unchanged_control "$host" "$site" &&
+  unchanged_control "$name.service" "$unit" &&
+  unchanged_control "$social" "$companion" &&
+  unchanged_control reload-certificate.sh "$hook" &&
+  [[ $(systemctl show -p NeedDaemonReload --value "$name.service") == no ]] &&
+  [[ $(systemctl show -p NeedDaemonReload --value "$social") == no ]]; then
+  reload=0
+fi
 changed=1
-install -m 0644 "$controls/$host" "$site"
-install -m 0644 "$controls/$name.service" "$unit"
-install -m 0755 "$controls/reload-certificate.sh" "$hook"
+if (( reload )); then
+  install -m 0644 "$controls/$host" "$site"
+  install -m 0644 "$controls/$name.service" "$unit"
+  install -m 0755 "$controls/reload-certificate.sh" "$hook"
+fi
 nginx -t
 # An open game can request its first feedback bundle after promotion.
 # Never keep serving a deliberately rolled-back version.
@@ -256,10 +276,14 @@ else
   rm -f -- "$prior"
 fi
 point_to "$target"
-sync_companion "$controls/$social"
-systemctl daemon-reload
+if (( reload )); then
+  sync_companion "$controls/$social"
+  systemctl daemon-reload
+else
+  echo "Unchanged Siming controls, restarting only the application"
+fi
 systemctl restart "$name"
-systemctl reload nginx
+if (( reload )); then systemctl reload nginx; fi
 wait_for check_backend "$revision"
 wait_for check_site "$revision"
 changed=0
