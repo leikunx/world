@@ -9,7 +9,7 @@ import {
   nearby,
 } from "./nearby";
 import { canWarm, onWarmChange, prepareModules } from "../../shared/warm";
-import { startTelemetry } from "../../shared/telemetry";
+import { startTelemetry as connectTelemetry } from "../../shared/telemetry";
 import { needsDockModel, directView, MissingTransfer, modelBytes } from "./model-transfer";
 import { dockCameraBlocked, dockOrigin } from "./training-dock";
 import { protagonist } from "./hero";
@@ -329,17 +329,33 @@ function contextEvents(
   renderer: T.WebGLRenderer,
   frame: Parameters<typeof playFrames>[0],
   filming: () => boolean,
+  moving: () => boolean,
   pause: () => void,
 ) {
   const gl = renderer.getContext();
   let away = false;
+  let running = false;
+  let runningSince = 0;
+  let wasMoving = false;
+  let clock: ReturnType<typeof import("./playtime").playtime> | undefined;
+  function wake(event: Event) {
+    if (event.isTrusted) clock?.input();
+    loop.wake();
+  }
   const loop = playFrames((...args) => {
     if (document.hidden || gl.isContextLost()) {
-      loop.play(false);
+      play(false);
       return false;
     }
     try {
-      return frame(...args);
+      const active = frame(...args);
+      // Automatic travel can start or end without a key event. Reset the
+      // inactivity deadline only on that transition, never on each frame.
+      if (clock && moving() !== wasMoving) {
+        wasMoving = !wasMoving;
+        clock.input();
+      }
+      return active;
     } catch (error) {
       // WebKit can lose the context mid-draw before dispatching the event.
       // createShader then returns null. Surface genuine rendering errors.
@@ -347,9 +363,15 @@ function contextEvents(
       return false;
     }
   });
+  function play(enabled: boolean) {
+    if (enabled && !running) runningSince = performance.now();
+    running = enabled;
+    loop.play(enabled);
+    clock?.sync(enabled, away || document.hidden);
+  }
   function sync() {
     const paused = !!document.querySelector("dialog[open]") && !filming();
-    loop.play(!away && !document.hidden && !gl.isContextLost() && !paused);
+    play(!away && !document.hidden && !gl.isContextLost() && !paused);
     if (paused) pause();
   }
   // All dialogs pause the game except the album's live camera. Its
@@ -362,7 +384,7 @@ function contextEvents(
   document.addEventListener("visibilitychange", sync);
   window.addEventListener("pagehide", () => {
     away = true;
-    loop.play(false);
+    play(false);
   });
   window.addEventListener("pageshow", () => {
     away = false;
@@ -379,11 +401,11 @@ function contextEvents(
     "pointerup",
     "pointercancel",
   ])
-    window.addEventListener(type, loop.wake, { capture: true, passive: true });
+    window.addEventListener(type, wake, { capture: true, passive: true });
   window.addEventListener(
     "pointermove",
     (event) => {
-      if (event.buttons || document.pointerLockElement === canvas) loop.wake();
+      if (event.buttons || document.pointerLockElement === canvas) wake(event);
     },
     true,
   );
@@ -400,7 +422,7 @@ function contextEvents(
   }).observe(canvas, { attributes: true, attributeOldValue: true });
   canvas.addEventListener("textureloaded", loop.invalidate);
   canvas.addEventListener("webglcontextlost", () => {
-    loop.play(false);
+    play(false);
     status.hidden = false;
     if (!status.querySelector("button")) status.textContent = "正在恢复画面…";
   });
@@ -409,6 +431,17 @@ function contextEvents(
     sync();
   });
   sync();
+  return () => {
+    const report = connectTelemetry();
+    if (!report) return;
+    const playableAt = performance.now();
+    void import("./playtime")
+      .then(({ playtime }) => {
+        clock = playtime(report, moving, Math.max(playableAt, runningSince));
+        clock.sync(running, away || document.hidden);
+      })
+      .catch(() => {});
+  };
 }
 async function start(
   context: WebGL2RenderingContext,
@@ -922,16 +955,10 @@ async function start(
   let returningFromTour = tourLink && !!record.state;
   let photo = false;
   const canRest = standby(camera, game, tier === "high");
+  const traveling = () => !!(rider?.active && !rider.waiting) || input.steering || game.inMotion;
   const active = () =>
     !!album?.shooting ||
-    (!photo &&
-      !!(
-        trials?.timing ||
-        (rider?.active && !rider.waiting) ||
-        input.steering ||
-        game.inMotion ||
-        input.navigation?.state === "planning"
-      ));
+    (!photo && !!(trials?.timing || traveling() || input.navigation?.state === "planning"));
   function frame(now: number, dt: number, settled: boolean, inputDt: number, refresh: boolean) {
     const t = now / 1000;
     const filming = album?.shooting;
@@ -1142,13 +1169,14 @@ async function start(
         });
     }
   }
-  contextEvents(
+  const startTelemetry = contextEvents(
     renderer,
     (...args) => {
       frame(...args);
       return active();
     },
     () => !!album?.shooting,
+    traveling,
     () => {
       sound(game, true);
       autosave(performance.now() / 1000, true);

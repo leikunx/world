@@ -221,6 +221,7 @@ async function start() {
     gates.find((gate) => gate.id === params.get("gate")) ??
     topics.find((entry) => entry.id === params.get("topic"));
   let wantColor = sandbox(entry, !!initialView);
+  let trackMode: ReturnType<typeof startTelemetry>;
   let isOverview = false;
   let manual = false;
   let restoring = true;
@@ -951,6 +952,7 @@ async function start() {
     // wake so even a rapid switch back keeps the right downloads paused.
     if (wantColor !== showColor) {
       wantColor = showColor;
+      if (sky) trackMode?.(showColor ? "sandbox" : "whitebox");
       for (const resume of paused) resume();
       paused.clear();
     }
@@ -1037,7 +1039,7 @@ async function start() {
   await yieldForInput();
   performance.mark("xmu-campus-interactive");
   void refine(wantColor);
-  startTelemetry();
+  trackMode = startTelemetry(wantColor ? "sandbox" : "whitebox");
 
   // The directory also works without model projections.
   try {
