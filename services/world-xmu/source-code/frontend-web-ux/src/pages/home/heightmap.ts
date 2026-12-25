@@ -1,9 +1,4 @@
-import { levelLingyunApron } from "./lingyun-apron";
-import { levelScienceSquare } from "./science-plan";
-import { levelFurongGarden } from "./furong-grade";
-import { levelFurongCourt } from "./furong-court";
-import { levelHaiyunSports } from "./haiyun-sports-grade";
-import { levelGallery } from "./golf-grade";
+import { levelFields } from "./field-grades";
 import survey from "./initial-survey";
 import { groundDeltas, type SurveyGrid } from "./ground-transfer";
 
@@ -37,21 +32,14 @@ export function unpack(cm: string, predictor?: string | null) {
 export const gridHeights = unpack(survey.cm, (survey as SurveyGrid).predictor);
 
 export let completeGrid = !import.meta.env?.PROD;
-function levelFields() {
-  levelFurongCourt(gridHeights, grid);
-  levelFurongGarden(gridHeights, grid);
-  levelLingyunApron(gridHeights, grid);
-  levelScienceSquare(gridHeights, grid);
-  levelGallery(gridHeights, grid);
-  levelHaiyunSports(gridHeights, grid);
-}
-if (completeGrid) levelFields();
+if (!import.meta.env?.PROD) levelFields(gridHeights, grid);
 export async function loadGround() {
   if (completeGrid) return;
-  const { default: full }: { default: SurveyGrid } = await import(
-    "../../../../../data/survey/terrain/ground.json"
-  );
-  gridHeights.set(unpack(full.cm, full.predictor));
-  levelFields();
+  const [{ default: full }, grades] = await Promise.all([
+    import("../../../../../data/survey/terrain/ground.json"),
+    import("./field-grades"),
+  ]);
+  gridHeights.set(unpack(full.cm, (full as SurveyGrid).predictor));
+  grades.levelFields(gridHeights, grid);
   completeGrid = true;
 }

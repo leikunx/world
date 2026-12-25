@@ -152,9 +152,14 @@ export function moduleGroup(id: string) {
   // Both the orbit viewer and the streamed district register reduced
   // meshes. Do not pull the entire playable gateway into the wall layer.
   if (
-    ["east-plan.ts", "gates.ts", "mooring.json", "detail-shapes.ts", "furong-plan.ts"].includes(
-      file,
-    )
+    [
+      "east-plan.ts",
+      "zengcuoan-plan.ts",
+      "gates.ts",
+      "mooring.json",
+      "detail-shapes.ts",
+      "furong-plan.ts",
+    ].includes(file)
   )
     return "mooring";
   if (/^(model|siming|hero)-transfer\.ts$/.test(file)) return "launch";
@@ -172,7 +177,7 @@ export function moduleGroup(id: string) {
   // The entrance uses the whole crowd simulation and its visibility checks.
   // The graduation portrait reuses the same face and limb geometry.
   if (
-    /^(pedestrians|pedestrian-(shapes|gait)|crowd(-contact)?|walking-routes|standby)\.ts$/.test(
+    /^(pedestrians|pedestrian-(shapes|gait)|crowd(-contact)?|walking-routes|hulishan-line|standby)\.ts$/.test(
       file,
     )
   )
@@ -198,6 +203,14 @@ export function moduleGroup(id: string) {
     )
   )
     return "gardens";
+  // Load the field adjustments as one request with the full height grid.
+  // The science square also locates the opening stairways.
+  if (
+    /^(field-grades|furong-grade|furong-court|haiyun-sports-grade|golf-grade|lingyun-apron)\.ts$/.test(
+      file,
+    )
+  )
+    return "field-grades";
   // The district builds the shore as a unit. Its boughs and reeds both
   // use the garden geometry helpers, so keep the dependency one-way.
   if (/^reservoir-(garden|shore|grove|court)\.ts$/.test(file)) return "reservoir-bank";

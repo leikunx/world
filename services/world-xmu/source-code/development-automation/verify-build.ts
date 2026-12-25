@@ -83,7 +83,7 @@ for (const prefix of ["App", "three"])
 assert.equal(new Set(preloads).size, preloads.length, "Duplicate module preloads");
 assert(
   !preloads.some((file) =>
-    /^(district-shaders|ground|terrain\d+|slope-map|viewpoints|scenery|seafront|gardens|reservoir-bank|colleges|east|haibin-residences|kindergarten|danan-kindergarten|jiannan-seating|desktop|scene-guide|bird-view|aerial-forest|images|model-worker|monuments|landmark-models|furong-plan|siming-details|moto|surf|flight-kit|transit|changfeng)-/.test(
+    /^(district-shaders|field-grades|hall-shell|ground|terrain\d+|slope-map|viewpoints|scenery|seafront|gardens|reservoir-bank|colleges|east|haibin-residences|kindergarten|danan-kindergarten|jiannan-seating|desktop|scene-guide|bird-view|aerial-forest|images|model-worker|monuments|landmark-models|furong-plan|siming-details|moto|surf|flight-kit|transit|changfeng)-/.test(
       file,
     ),
   ),
