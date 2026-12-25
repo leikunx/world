@@ -120,15 +120,22 @@ export function landmarkVisits(scene: Scene, canvas: HTMLCanvasElement, camera: 
       // A walker can read the matching painted outline from across the
       // forecourt. Load the raised letters for an actual close approach,
       // or for an explicit photographic zoom of the same facade.
-      const range = !inFrame && name.endsWith("-plaque") ? 18 : site.range;
+      const plaque = name.endsWith("-plaque");
+      const range = !inFrame && plaque ? 18 : site.range;
       let distance = Infinity;
       let visible = false;
       for (const [sx, sz] of site.centers) {
         const d = Math.hypot(sx - x, sz - z);
         if (d > range || !detailInRange(camera, name, sx, sz)) continue;
+        // Aerial visits report the point on the ground. A small plaque may
+        // be in the frustum and still hundreds of metres below the camera.
+        const y = inFrame ? terrainHeight(sx, sz) + (site.height ?? 14) : 0;
+        if (plaque && inFrame) {
+          const eye = camera.position;
+          if (Math.hypot(eye.x - sx, eye.y - y, eye.z - sz) > range * camera.zoom) continue;
+        }
         distance = Math.min(distance, d);
-        if (!inFrame || inFrame(sx, terrainHeight(sx, sz) + (site.height ?? 14), sz, radius))
-          visible = true;
+        if (!inFrame || inFrame(sx, y, sz, radius)) visible = true;
       }
       if (distance > range) failed.delete(name);
       if (!visible || failed.has(name)) continue;

@@ -1,5 +1,5 @@
 import { test, expect, spyOn } from "bun:test";
-import { PerspectiveCamera, Scene } from "three";
+import { Mesh, PerspectiveCamera, Scene } from "three";
 import { Game } from "../src/pages/home/game";
 import { landmarkVisits, monumentSites, nearby, nextModel } from "../src/pages/home/nearby";
 import { furongHouses } from "../src/pages/home/furong-plan";
@@ -39,6 +39,46 @@ test("a metered aerial focus skips the arcade until a street visit and adjacent 
     }
     expect(load.mock.calls).toEqual([["furong-arcade.glb"]]);
     expect(scene.getObjectByName("furong-arcade")?.children.length).toBe(3);
+  } finally {
+    load.mockRestore();
+    browser.restore();
+  }
+});
+
+test("the museum inscription loads once at reading distance, never from a high aerial target", async () => {
+  const bytes = await Bun.file(
+    new URL("../public/assets/luxun-plaque.glb", import.meta.url),
+  ).arrayBuffer();
+  const browser = warmBrowser();
+  const load = spyOn(transfer, "modelBytes").mockResolvedValue(bytes);
+  try {
+    browser.saveData(true);
+    const camera = new PerspectiveCamera();
+    const scene = new Scene();
+    const sign = new Mesh();
+    sign.name = "Luxun";
+    scene.add(sign);
+    const installed = Promise.withResolvers<void>();
+    const canvas = {
+      setAttribute(key: string, value: string) {
+        if (key !== "data-luxun-plaque") return;
+        if (value === "ready") installed.resolve();
+        if (value === "error") installed.reject(new Error("Museum relief installation failed"));
+      },
+    } as HTMLCanvasElement;
+    const visit = landmarkVisits(scene, canvas, camera);
+    camera.position.set(-752, 230, -71);
+    visit(-986, -230, () => true);
+    visit(-925, -225, () => true);
+    expect(load).not.toHaveBeenCalled();
+    camera.position.set(-930.63, 7.44, -212.89);
+    visit(-925, -225, () => false);
+    expect(load).not.toHaveBeenCalled();
+    const facingMuseum = (x: number) => Math.abs(x + 925) < 1;
+    visit(-925, -225, facingMuseum);
+    await installed.promise;
+    visit(-925, -225, facingMuseum);
+    expect(load.mock.calls).toEqual([["luxun-plaque.glb"]]);
   } finally {
     load.mockRestore();
     browser.restore();
