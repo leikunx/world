@@ -1,6 +1,8 @@
 # World UJS
 
-[本地数据集管理页与候选地点登记](dataset.md) · [原版验收](验收/558e9c8a/README.md) · [70 分档验收](验收/a96503c1/README.md) · [80 分档验收](验收/e6f93e46/README.md) · [实景建模记录](建模/README.md)
+[数据集与复测](dataset.md) · [实景建模记录](建模/README.md) · [最新验收 91 分档](验收/2b0d59a5/README.md)
+
+历次固定样本报告包括[原版](验收/558e9c8a/README.md)、[70 分档](验收/a96503c1/README.md)、[80 分档](验收/e6f93e46/README.md)、[85 分档](验收/8dae3989/README.md)、[87 分档](验收/5b174dfd/README.md)和[90 分档](验收/4008d8d9/README.md)。分数只覆盖已登记的现实断言，全校现实还原率仍未知。
 
 Run `bun run --cwd services/world-ujs dev` with Bun 1.4.2 and open http://127.0.0.1:3035/.
 Restart after frontend edits. Use `bun run --cwd services/world-ujs build:dev` to build and test.
@@ -68,5 +70,5 @@ It depicts the Xuefu Road campus in Zhenjiang. Some dimensions and road position
 Road references include OpenFreeMap © OpenMapTiles © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL).
 The [resources folder](resources/) contains the complete 江苏大学_轻量精修版 source package, including the Blender projects and recording. Open [快速预览.html](resources/快速预览.html) locally with viewer-data alongside it. The build excludes these originals from dist/client.
 
-The planned hostname is world-ujs.leikunx.com. Nginx serves dist/client and forwards API requests to port 3035.
+The playable campus runs at [world-ujs.leikunx.com](https://world-ujs.leikunx.com/). Nginx serves dist/client and forwards API requests to port 3035.
 Production requires BACKEND_VERSION_FILE. No release is implied by the inventory entry.
