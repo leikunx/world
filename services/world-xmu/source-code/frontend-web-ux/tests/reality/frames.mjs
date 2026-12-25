@@ -51,7 +51,11 @@ export async function checkRevision(site, revision, page) {
 
 export function observe(input) {
   const seed = typeof input === "number" ? input : input.seed;
-  // Only the local measurement profile is seeded. No scene, player or input state is assigned.
+  // Use the player's single-person setting in the isolated, empty browser.
+  // Camera tests must not join a public group or record other visitors.
+  if (window === window.top && /^https?:$/.test(location.protocol))
+    localStorage.setItem("siming.campus.v1", JSON.stringify({ enabled: false }));
+  // No scene, save, position or movement input is assigned.
   Object.defineProperty(navigator, "doNotTrack", { value: "1" });
   let n = seed;
   Math.random = () => (n = (Math.imul(n, 1664525) + 1013904223) >>> 0) / 4294967296;
