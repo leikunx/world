@@ -1,11 +1,11 @@
 import { xiliWall, xiliFlights } from "./xili-front";
 import { shoreHouse, shoreEntry } from "./haibin-street";
 import { drape, clippedHedge } from "./wall-vines";
-import { terraceSteps } from "./haibin-terraces";
+import { greenMesh, terraceSteps } from "./haibin-terraces";
 import { apartmentGate } from "./east-plan";
 import { distantShapes } from "./detail-shapes";
 import { residenceWalls, ashlar, diagonal } from "./residence-walls";
-import { BoxGeometry, ConeGeometry, TorusGeometry } from "three";
+import { BoxGeometry, ConeGeometry, IcosahedronGeometry, TorusGeometry } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Campus } from "./campus";
 import { perimeterFinish, type WallRun } from "./perimeter-plan";
@@ -55,6 +55,33 @@ const spearheads = mergeGeometries(
 );
 distantShapes.set(spearheads, new BoxGeometry(1, 0.054, 0.044));
 
+// The track rail has rings below the top course, recurved tips, and
+// a second row of rings at knee height. Keep both sides see-through.
+const trackPanel = mergeGeometries([
+  wrought,
+  ...Array.from({ length: 14 }, (_, i) =>
+    new TorusGeometry(0.032, 0.0046, 4, 9).scale(1, 3.22, 3.4).translate((i - 6.5) / 15, 0.478, 0),
+  ),
+  ...Array.from({ length: 15 }, (_, i) =>
+    new ConeGeometry(0.0125, 0.169, 4)
+      .scale(1, 1, 3.25)
+      .rotateX(-0.29)
+      .translate((i - 7) / 15, 0.737, -0.018),
+  ),
+]);
+distantShapes.set(trackPanel, distantShapes.get(rails)!);
+const bracts = mergeGeometries(
+  Array.from({ length: 11 }, (_, i) => {
+    const a = i * 2.4;
+    return new IcosahedronGeometry(0.035 + i * 0.0025, 0).translate(
+      0.052 * i * Math.cos(a),
+      0.16 * Math.sin(a * 1.58),
+      0.051 * Math.cos(a * 4.1),
+    );
+  }),
+);
+distantShapes.set(bracts, new IcosahedronGeometry(0.14, 0));
+
 // Sill above grade, masonry color and support type. Finishes are shared
 // between the inspection model and the playable geometry.
 const sections = {
@@ -71,6 +98,8 @@ const sections = {
   street: [0.25, "#a9aaa3", "slim"],
   dark: [0.36, "#888b86", "slim"],
   light: [0.66, "#baac96", "pier"],
+  track: [0.63, "#918875", "slim"],
+  climber: [0.14, "#777b6f", "slim"],
   red: [0.66, "#ae6551", "pier"],
   coast: [1.26, "#978975", "pier"],
   stadium: [0.33, "#b9b4a5", "recess"],
@@ -158,6 +187,7 @@ export function drawWalls(c: WallPen, runs: WallRun[], terrainHeight: Elevation,
     const [baseSill, stone, post] = sections[finish];
     const changed = finish === "street" || revised;
     const blocks =
+      finish === "track" ||
       post === "solid" ||
       post === "square" ||
       finish === "foot" ||
@@ -258,20 +288,49 @@ export function drawWalls(c: WallPen, runs: WallRun[], terrainHeight: Elevation,
       if (finish === "grove" || finish === "cutbank")
         clippedHedge(c, a, width, sill + 0.052, 0.645);
       const bottom = sill + 0.065;
-      c.add(
-        post === "recess"
-          ? pointed
-          : finish === "wrought" || post === "square" || finish === "foot"
-            ? wrought
-            : rails,
-        mid,
-        (bottom + crown) / 2,
-        0,
-        width,
-        (crown - bottom) / 1.37,
-        1,
-        metal,
-      );
+      if (finish === "climber") {
+        c.add(greenMesh, mid, bottom - 0.085, 0, width, (crown - bottom) / 1.02, 1, "#2f5640");
+        // The street is to local +Z. Leave changing gaps between the
+        // flowering shrubs so one can see the green wire behind them.
+        const phase = Math.sin(mid * 1.68 + x);
+        if (phase > -0.86) {
+          clippedHedge(c, a, width, sill + 0.12, 1.28 + phase * 0.24);
+          for (const side of [-1, 1])
+            drape(c, a, width, crown - 0.03 + phase * 0.21, side, 0.195, true);
+          if (phase > 0.12)
+            for (const side of [-1, 1]) {
+              for (const offset of [-0.21, 0.08, 0.32])
+                c.add(
+                  bracts,
+                  mid + width * offset,
+                  crown - 0.14 + phase * offset,
+                  side * 0.322,
+                  1,
+                  1,
+                  1,
+                  offset < 0 ? "#b43771" : "#d44891",
+                  side * 0.17,
+                  offset,
+                );
+            }
+        }
+      } else
+        c.add(
+          finish === "track"
+            ? trackPanel
+            : post === "recess"
+              ? pointed
+              : finish === "wrought" || post === "square" || finish === "foot"
+                ? wrought
+                : rails,
+          mid,
+          (bottom + crown) / 2,
+          0,
+          width,
+          (crown - bottom) / 1.37,
+          1,
+          metal,
+        );
       if (post === "square" || finish === "foot")
         c.add(spearheads, mid, 2.15, 0, width, 1, 1, "#be9248");
       for (const u of first ? [a, b] : [b]) {
@@ -349,7 +408,7 @@ function apartmentEntrance(c: WallPen, ground: Elevation) {
   const white = "#eeeae1",
     stone = "#c8bdab",
     steel = "#39464a",
-    glass = "#4e6972";
+    glass = "#315e53";
   function at(u: number, v = 0) {
     const p = c.project(u, v);
     return ground(p.x, p.z);
@@ -386,7 +445,7 @@ function apartmentEntrance(c: WallPen, ground: Elevation) {
     c.box(u + s * 2, 2.36, v, 0.078, 0.068, 3.96, white);
   }
   c.box(u, 2.78, v, 4.22, 0.32, 4.08, white);
-  c.box(u, 3.02, v + 0.18, 4.81, 0.185, 4.84, steel);
+  c.box(u, 3.02, v + 0.18, 4.81, 0.185, 4.84, white);
   // Only the flat, load-bearing roof is a landing. Rails, posts and
   // folding gates must never produce an invisible floor in the lane.
   const previous = c.rooftop;

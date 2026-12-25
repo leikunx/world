@@ -1,4 +1,4 @@
-"""Build explicitly labelled derivatives from the saved Jimeng generation batch."""
+"""Compare saved concept art against model projections on offline review sheets only."""
 import json,hashlib
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
@@ -19,15 +19,11 @@ def main():
         path=D/f'seedream/{key}.png'
         if sha(path)!=item['original']:
             raise ValueError(f'Changed archived original: {path}')
-        dest=A/f'seedream-{key}.webp'
         with Image.open(path) as image:
             image.load()
             if image.format!='PNG' or list(image.size)!=item['dimensions']:
                 raise ValueError(path)
-            image.convert("RGB").save(dest,quality=93,method=5)
-            item['web']=sha(dest)
-    # Keep original provenance and prompt digests when rebuilding derived images.
-    index_path.write_text(json.dumps(batch,indent=2,ensure_ascii=False)+'\n')
+    out.mkdir(parents=True,exist_ok=True)
     for n in range(0,len(items),5):
         sheet=Image.new("RGB",(1620,5*363),"#f0f3f0")
         draw=ImageDraw.Draw(sheet)

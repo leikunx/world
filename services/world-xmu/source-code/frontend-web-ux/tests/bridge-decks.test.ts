@@ -1,5 +1,8 @@
 import { expect, test } from "bun:test";
 import * as T from "three";
+import { hulishan, shoreRows } from "../src/pages/home/hulishan";
+import { beachPromenade, strandWay } from "../src/pages/home/hulishan-line";
+import { beachSection } from "../src/pages/home/seaside-sections";
 import { isSaveData } from "../../backend-service/save";
 import { BaichengWalk } from "../src/pages/home/baicheng-walk";
 import { baichengApproaches, rampSections } from "../src/pages/home/baicheng-ramps";
@@ -28,6 +31,7 @@ for (const [id, w, raised, path] of map.roads) {
 }
 baichengApproaches(scene, decks);
 yanwuApproaches(scene, decks);
+hulishan(campus);
 
 const pt = ([x, z]: Pair) => ({ x, z });
 function extra(p: Point, q: Point) {
@@ -348,4 +352,43 @@ test("both sides of a bend have a solid visible floor at the exact landing level
       }
     }
   }
+});
+
+test("the headland deck follows the rocky shore and leaves the main beach open", () => {
+  expect(beachPromenade.slice(0, -4)).toEqual(road(strandWay).slice(5));
+  const rows = shoreRows();
+  expect(rows.at(-1)!.s).toBeGreaterThan(320);
+  expect(rows.at(-1)!.s).toBeLessThan(330);
+  const mesh = scene.getObjectByName("白城 · 胡里山栈道") as T.Mesh<T.BufferGeometry>;
+  const ray = new T.Raycaster();
+  let top = 0;
+  for (const row of rows) {
+    const [x, y, z] = row.at(0);
+    expect(z).toBeGreaterThan(430);
+    expect(z).toBeLessThan(712);
+    expect(decks.sample(x, z, undefined, strandWay)?.y).toBeCloseTo(y, 5);
+    top = Math.max(top, y);
+    for (const offset of [-1.56, 0, 1.56]) {
+      const [u, v, w] = row.at(offset);
+      expect(v).toBeGreaterThan(terrainHeight(u, w) - 0.02);
+      expect(decks.sample(u, w, undefined, strandWay)?.y).toBeCloseTo(v, 4);
+    }
+    if (row.s > 5 && row.s < 320) {
+      const [u, , w] = row.at(2.08);
+      expect(decks.sample(u, w, undefined, strandWay)).toBeUndefined();
+    }
+  }
+  for (let i = 1; i < rows.length; i++) {
+    const a = rows[i - 1]!.at(0),
+      b = rows[i]!.at(0);
+    const x = (a[0] + b[0]) / 2,
+      z = (a[2] + b[2]) / 2;
+    ray.set(new T.Vector3(x, 12, z), new T.Vector3(0, -1, 0));
+    const y = ray.intersectObject(mesh, false)[0]!.point.y;
+    expect(decks.sample(x, z, undefined, strandWay)?.y).toBeCloseTo(y, 4);
+  }
+  expect(top).toBeCloseTo(beachSection.level, 3);
+  expect(decks.sample(-279, 274, undefined, strandWay)).toBeUndefined();
+  expect(decks.sample(-322, 253, undefined, strandWay)).toBeUndefined();
+  walk(beachPromenade.map(pt), true);
 });

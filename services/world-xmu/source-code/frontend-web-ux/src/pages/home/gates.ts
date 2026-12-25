@@ -117,7 +117,7 @@ export const gates: Gate[] = [
     ...apartmentGate,
     width: 19,
     height: 3.6,
-    note: "沿曾厝垵北路弯道进入学生公寓。门线参考校图与街景，门房尺寸和院内双塔门厅位置为估算。",
+    note: "沿曾厝垵北路弯道进入学生公寓。门线参考校图与街景，门房尺寸为估算。双圆塔在教学楼南面。",
   },
   {
     id: "apartments-west",

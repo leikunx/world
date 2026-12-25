@@ -35,7 +35,7 @@ test("campus inspection preserves the view and identifies real OSM buildings", a
   await expect(page.locator("#height")).toContainText("13 m");
   await expect(page.locator("#source")).toHaveText("OpenStreetMap");
   await page.locator("#sheet").click();
-  await expect(page.getByRole("dialog")).toContainText("Blender 正交三视图");
+  await expect(page.getByRole("dialog")).toContainText("Blender 正交投影");
   await expect
     .poll(() => page.locator("#picture").evaluate((img) => (img as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0);

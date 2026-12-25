@@ -185,32 +185,31 @@ test.describe("touch scene directory", () => {
   });
 });
 
-test("landmark projections and labelled AI references switch on desktop", async ({
+test("landmark sheets load only the selected Blender projection and release it on close", async ({
   page,
 }, info) => {
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(request.url()));
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/campus.html");
   await page.locator("#places").selectOption("songen");
+  expect(requests.some((url) => url.includes("/projection-"))).toBe(false);
   await page.locator("#sheet").click();
   const image = page.locator("#picture");
   await expect(image).toBeVisible();
   await expect(image).toHaveAttribute("src", "/assets/projection-songen.webp");
-  await page.locator("#seedream").click();
-  await expect(image).toHaveAttribute("src", "/assets/seedream-songen.webp");
-  await expect.poll(() => image.evaluate((img) => (img as HTMLImageElement).complete)).toBe(true);
-  const loaded = await image.evaluate((img) => (img as HTMLImageElement).naturalWidth > 0);
-  if (loaded) {
-    await expect(image).toBeVisible();
-    await expect(page.locator("#caption")).toContainText("即梦 AI 生成，仅供造型辅助参考");
-  } else {
-    await expect(image).toBeHidden();
-    await expect(page.locator("#caption")).toContainText("暂未提供");
-  }
+  expect(await image.evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await expect(page.locator("#caption")).toContainText("沙盘模型");
+  await expect(page.locator("#seedream")).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("reference-desktop.png") });
-  await page.locator("#blender").click();
-  await expect(image).toHaveAttribute("src", "/assets/projection-songen.webp");
-  await expect(image).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(image).not.toHaveAttribute("src");
+  await page.locator("#sheet").click();
+  await expect(image).toBeVisible();
+  await expect(image).toHaveAttribute("src", "/assets/projection-songen.webp");
+  await page.getByRole("button", { name: "关闭图纸" }).click();
+  await expect(image).not.toHaveAttribute("src");
+  expect(requests.filter((url) => /seedream|jimeng|not-code|data\/survey/i.test(url))).toEqual([]);
   await page.locator("#browse").click();
   await page.getByRole("searchbox").fill("海韵");
   const results = page.locator("#scenes").getByRole("button");

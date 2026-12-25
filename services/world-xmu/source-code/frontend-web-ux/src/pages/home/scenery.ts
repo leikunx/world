@@ -1,8 +1,13 @@
+import { woodedBank } from "./hulishan-bank";
+import { BridgeIllumination } from "./bridge-illumination";
+import { yanwuSection } from "./seaside-sections";
+import { onFurongPlaza, firstWalk } from "./furong-plan";
 import { fengtingCourt } from "./fengting-court";
 import { xiliStreet } from "./xili-street";
 import { residentialAreas } from "./residence-areas";
 import { playFields } from "./running-tracks";
 import { yanwu } from "./track-plan";
+import { besideYanwu, yanwuPalms } from "./yanwu-planting";
 import { walks } from "./walk-surfaces";
 import { fieldStand } from "./field-stand";
 import { walkway } from "./bridge-walkways";
@@ -11,7 +16,7 @@ import { crossesRoad } from "./paving";
 import { deckCenter, yanwuApproaches, yanwuRamp } from "./yanwu-ramps";
 import { baichengPortals } from "./baicheng-portals";
 import { baichengRamp, baichengApproaches, openRampRail } from "./baicheng-ramps";
-import { CoastalAsphalt } from "./road-surfaces";
+import { CoastalAsphalt, deckCuts } from "./road-surfaces";
 import { onStudentPlaza } from "./ziqin-frame";
 import { hallForecourt } from "./fengyu-plan";
 import { haiyunSports } from "./haiyun-sports";
@@ -67,7 +72,7 @@ import { canopy } from "./plants";
 import { hills } from "./horizon";
 import * as T from "three";
 import { buildings, nanputuo } from "./architecture";
-import { Campus, post, round, ridge, disk, type FoliageMaterials } from "./campus";
+import { Campus, post, round, disk, type FoliageMaterials } from "./campus";
 import { entrances } from "./entrances";
 import { coastalDeck, map, distanceToSegment, type Outline } from "./geography";
 import type { Game } from "./game";
@@ -80,12 +85,14 @@ export function elevatedRoad(
   w: number,
   path: Outline,
   asphalt?: CoastalAsphalt,
+  works?: BridgeIllumination,
 ) {
   if (asphalt && (baichengRamp(id) || yanwuRamp(id))) return;
   const points = coastalDeck(id, path);
-  if (c.game.bridges && w < 3) return walkway(c, id, w, points);
+  if (c.game.bridges && w < 3) return walkway(c, id, w, points, works);
   const deck = deckCenter(id);
   const surface = asphalt?.add(id, w, points, deck);
+  const marine = surface !== undefined ? works : undefined;
   if (c.game.bridges && surface === undefined) walkway(c, id, w, points);
   c.game.bridges?.flat(
     id,
@@ -95,13 +102,28 @@ export function elevatedRoad(
     surface === undefined ? "高架桥" : "演武大桥",
   );
   c.base = 0;
+  const cuts = marine ? deckCuts(points) : [];
+  let index = 0;
   segments(points, (x, z, len, a) => {
     c.place(x, z, a);
-    c.box(0, deck, 0, len + 2, 1.36, w, "#bbbdb6");
-    for (const s of [-1, 1])
-      if (!openRampRail(asphalt ? id : 0, s, x))
-        c.box(0, deck + 0.83, s * w * 0.5, len + 1, 0.51, 0.31, "#ece3d4");
-    for (let i = 0; i < len; i += 35) {
+    const top = deck + yanwuSection.thickness / 2;
+    if (marine) {
+      const next = cuts[index + 1]!.at;
+      const at = cuts[index]!.at;
+      marine.girder(at, next, w / 2, top);
+      for (const sign of [-1, 1]) {
+        if (openRampRail(id, sign, x)) continue;
+        const side = sign * (w / 2 - 0.045);
+        marine.edge(at(side, top), next(side, top), "main");
+      }
+      index++;
+    } else {
+      c.box(0, deck, 0, len + 2, 1.36, w, "#bbbdb6");
+      for (const s of [-1, 1])
+        if (!openRampRail(asphalt ? id : 0, s, x))
+          c.box(0, deck + 0.83, s * w * 0.5, len + 1, 0.51, 0.31, "#ece3d4");
+    }
+    for (let i = 0; i < len; i += yanwuSection.spacing) {
       const support = c.project(i - len / 2, 0);
       if (
         Math.abs(support.x + 283) < 18 ||
@@ -112,7 +134,14 @@ export function elevatedRoad(
       // and the path that runs underneath the taller span.
       const entrance = Math.abs(support.x + 259.2) < 0.2 && Math.abs(support.z - 177.6) < 0.2;
       const offset = entrance ? Math.sign(Math.cos(a)) * 2.31 : 0;
-      c.add(post, i - len / 2, deck * 0.5, offset, 1.1, deck, 1.1, "#bfbeb2");
+      if (marine) {
+        const foot = c.project(i - len / 2, offset);
+        marine.pier(foot.x, foot.z, deck - yanwuSection.thickness / 2, "main");
+        if (!openRampRail(id, 1, x)) {
+          const pole = c.project(i - len / 2, w * 0.49);
+          marine.mast(pole.x, top, pole.z, -1.32 * Math.sin(a), -1.32 * Math.cos(a));
+        }
+      } else c.add(post, i - len / 2, deck * 0.5, offset, 1.1, deck, 1.1, "#bfbeb2");
       if (entrance)
         c.solid(i - len / 2, offset, 2.12, 2.12, deck - terrainHeight(support.x, support.z));
     }
@@ -150,7 +179,10 @@ function greenery(c: Campus) {
     const byTrack =
       Math.abs((x + 975) * 0.436 - (z + 93) * 0.9) < 85 &&
       Math.abs((x + 975) * 0.9 + (z + 93) * 0.436) < 47;
-    c.tree(byTrack ? x + 118 : x, z, false, 1.27 + c.rnd() * 0.83);
+    const px = byTrack ? x + 118 : x;
+    const scale = 1.27 + c.rnd() * 0.83;
+    // Keep the understorey low in the surveyed strip beside the courts.
+    c.tree(px, z, false, besideYanwu(px, z) ? 0.64 : scale);
   }
 }
 function promenade(c: Campus) {
@@ -201,6 +233,8 @@ export function* worldSections(
   const c = Campus.forWorld(scene, game, high);
   if (!scene.userData.recordLot) {
     c.clearPlanting = (x, z) =>
+      onFurongPlaza(x, z) ||
+      firstWalk(x, z, 0) ||
       onCourt(x, z) ||
       onLakeWalk(x, z) ||
       onRange(x, z) ||
@@ -221,6 +255,7 @@ export function* worldSections(
       ? undefined
       : new CoastalAsphalt();
   if (asphalt) game.bridges = new BridgeDecks();
+  const works = asphalt ? new BridgeIllumination() : undefined;
   buildings(c);
   yield;
   sportsHalls(c);
@@ -234,12 +269,13 @@ export function* worldSections(
   c.lot = "";
   for (const [id, w, elevated, path] of map.roads)
     if (id === 308027982) baichengBridge(c);
-    else if (elevated) elevatedRoad(c, id, w, path, asphalt);
+    else if (elevated) elevatedRoad(c, id, w, path, asphalt, works);
     else if (!graded.has(id) && id !== 151338217) street(c, id, w, path);
   asphalt?.finish(scene);
   if (asphalt) {
-    baichengApproaches(scene, game.bridges);
-    yanwuApproaches(scene, game.bridges);
+    baichengApproaches(scene, game.bridges, works);
+    yanwuApproaches(scene, game.bridges, works);
+    works?.finish(scene);
     baichengPortals(scene);
   }
   if (!scene.userData.recordLot) playFields(c);
@@ -336,7 +372,7 @@ function landscaping(c: Campus) {
       const z = s * (51 + Math.sin(i) * 3);
       const at = c.project(x, z);
       if (c.game.solid(at.x, at.z, 1.4)) continue;
-      if (z > 0 && Math.abs(x) < 46) {
+      if (z < 0 || Math.abs(x) < 46) {
         // Preserve the planting sequence on unrelated roads and courtyards.
         for (let j = 0; j < (i % 5 === 0 ? 25 : 1); j++) c.rnd();
         continue;
@@ -344,6 +380,7 @@ function landscaping(c: Campus) {
       c.tree(x, z, i % 5 === 0, 1.54);
     }
   if (!c.scene.userData.recordLot) {
+    yanwuPalms(c);
     c.base = terrainHeight(yanwu.x, yanwu.z);
     fieldStand(c, (u, v, w, d, h) => walks(c).landing(c, u, v, w, d, c.base! + h));
     c.base = datum;
@@ -398,22 +435,7 @@ function waterfront(c: Campus) {
   shoreline(c);
 }
 function shoreline(c: Campus) {
-  for (let i = 0; i < 90; i++) {
-    // The wooded fort sits beyond the bus yard. Leave its apron at
-    // street level, including the full radius of the foreground hills.
-    const z = 443 + i * 1.66;
-    const x = 42 + 0.13 * (z - 361) + c.rnd() * 46;
-    const y = (17 + 22 * Math.sin(i * 0.036)) * Math.min(1, (z - 443) * 0.023);
-    c.add(ridge, x, y * 0.26, z, 26, 1 + y * 0.72, 28, "#485636", i);
-    c.add(canopy, x - 16, y * 0.83, z, 36, 24, 1, "#65704b", i);
-  }
-  // The coast curves away towards Hulishan, with granite boulders on the waterline.
-  for (let i = 0; i < 92; i++) {
-    const z = 428 + i * 1.6,
-      x = 67 + c.rnd() * 52;
-    c.add(ridge, x, -5, z, 12, 6 + c.rnd() * 12, 13, "#4e6335", i);
-    c.add(canopy, x, 6, z, 28, 18 + c.rnd() * 15, 1, "#819763", i);
-  }
+  woodedBank(c);
   for (let j = 0; j < 33; j++)
     c.add(
       round,

@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+  />
+  <title>思明建筑原图库 · 厦大漫游</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f4f2ec;
+      color: #172d2c;
+      font:
+        15px/1.65 -apple-system,
+        BlinkMacSystemFont,
+        "PingFang SC",
+        "Noto Sans SC",
+        sans-serif;
+    }
+    a {
+      color: #136359;
+      text-underline-offset: 4px;
+    }
+    button,
+    input {
+      font: inherit;
+      color: inherit;
+    }
+    button,
+    summary {
+      cursor: pointer;
+    }
+    button {
+      border: 1px solid #c3ccc5;
+      padding: 5px 14px;
+      border-radius: 100px;
+      background: transparent;
+      white-space: nowrap;
+    }
+    button:hover,
+    button[aria-pressed="true"] {
+      color: white;
+      background: #17564e;
+      border-color: #17564e;
+    }
+    input {
+      background: #fff;
+      border: 1px solid #b8c6c0;
+      border-radius: 9px;
+      padding: 9px 15px;
+      width: min(310px, 100%);
+    }
+    :focus-visible {
+      outline: 3px solid #ba6929;
+      outline-offset: 4px;
+    }
+    main,
+    .inner {
+      width: min(1500px, 93%);
+      margin: auto;
+    }
+    header {
+      background: #103f3e;
+      color: #f6f1e6;
+      padding: 30px 0 29px;
+      border-top: 5px solid #da9554;
+    }
+    .brand {
+      color: #dfc191;
+      letter-spacing: 0.19em;
+      font-size: 13px;
+    }
+    h1 {
+      font-size: clamp(28px, 4.5vw, 46px);
+      font-weight: 550;
+      line-height: 1.2;
+      letter-spacing: 0.045em;
+      margin: 0.34em 0 0.29em;
+    }
+    header p {
+      color: #d3e2d9;
+      margin: 0;
+      font-size: 14px;
+    }
+    .head,
+    .search,
+    .caption,
+    dialog nav,
+    .end {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    .meta {
+      font-size: 14px;
+      color: #d0e3db;
+      font-variant-numeric: tabular-nums;
+    }
+    .meta strong {
+      display: block;
+      font-size: 28px;
+      color: white;
+      font-weight: 550;
+    }
+    .search {
+      margin: 20px 0 13px;
+    }
+    .search nav {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .count,
+    .end {
+      font-size: 13px;
+      color: #536a64;
+    }
+    .count {
+      margin: 4px 0 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 423px), 1fr));
+      gap: 20px;
+      align-items: start;
+    }
+    article {
+      background: #fff;
+      border: 1px solid #e1e3dc;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 9px #1c443307;
+      max-width: 820px;
+    }
+    article[hidden] {
+      display: none;
+    }
+    .open {
+      display: block;
+      padding: 7px;
+      cursor: zoom-in;
+      border-bottom: 1px solid #eceee9;
+    }
+    img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+    .caption {
+      padding: 15px 19px 0;
+      color: #6a7e75;
+      font-size: 12px;
+    }
+    .caption small {
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: #876243;
+    }
+    h2 {
+      font:
+        600 20px/1.45 -apple-system,
+        BlinkMacSystemFont,
+        "PingFang SC",
+        sans-serif;
+      margin: 4px 19px 7px;
+    }
+    h2 b {
+      display: inline-block;
+      font-size: 14px;
+      color: #51716b;
+      font-weight: 450;
+      padding-left: 10px;
+    }
+    article p {
+      font-size: 14px;
+      color: #4d615b;
+      margin: 0 19px 17px;
+    }
+    footer {
+      position: relative;
+      margin: 0 19px;
+      border-top: 1px solid #e6e9e4;
+      padding: 12px 0;
+      color: #135b54;
+      font-size: 14px;
+    }
+    summary {
+      width: fit-content;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      color: #293d38;
+      background: #f4f6f3;
+      padding: 13px;
+      border-radius: 6px;
+      font: inherit;
+      line-height: 1.7;
+    }
+    dl {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      color: #50645e;
+      font-size: 13px;
+      gap: 6px 10px;
+      margin: 0 0 6px;
+    }
+    dd {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    .original {
+      position: absolute;
+      right: 0;
+      top: 12px;
+      text-decoration: none;
+      font-weight: 550;
+    }
+    .end {
+      margin: 26px 0 40px;
+      padding-top: 18px;
+      border-top: 1px solid #c6d1ca;
+    }
+    .end p {
+      margin: 0;
+      max-width: 850px;
+    }
+    .end a {
+      margin-right: 14px;
+    }
+    dialog {
+      border: none;
+      padding: 0;
+      border-radius: 12px;
+      width: 96vw;
+      max-width: 2270px;
+      background: #fafaf8;
+      color: inherit;
+    }
+    dialog::backdrop {
+      background: #071c1cea;
+    }
+    dialog img {
+      width: 100%;
+      height: auto;
+      max-height: 78vh;
+      object-fit: contain;
+    }
+    dialog nav {
+      padding: 12px 15px;
+      border-top: 1px solid #e1e4e1;
+    }
+    dialog nav div {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+    }
+    dialog button {
+      padding: 5px 12px;
+    }
+    body:has(dialog[open]) {
+      overflow: hidden;
+    }
+    #empty {
+      padding: 55px 0 100px;
+      text-align: center;
+    }
+    #empty button {
+      margin: 10px;
+    }
+    #empty[hidden] {
+      display: none;
+    }
+    @media (max-width: 720px) {
+      header {
+        padding: 22px 0;
+      }
+      .meta strong {
+        font-size: 18px;
+        display: inline;
+        margin-right: 10px;
+      }
+      .search input {
+        width: 100%;
+      }
+      button {
+        padding: 5px 10px;
+        font-size: 14px;
+      }
+      .caption {
+        padding-top: 12px;
+      }
+      h2 b {
+        display: block;
+        padding: 0;
+        margin: 2px 0 0;
+      }
+      dialog nav div {
+        width: 100%;
+        justify-content: space-between;
+      }
+      dialog nav {
+        padding: 10px;
+        font-size: 13px;
+      }
+    }
+  </style>
+  <header>
+    <div class="inner head">
+      <div>
+        <div class="brand">厦大漫游　／　思明校区　·　建筑资料</div>
+        <h1>即梦原图库</h1>
+        <p>每张图保留生成标识和原始文件。图板用于建模对照，不计入实景评分。</p>
+      </div>
+      <div class="meta">
+        <strong>49 张　115.0 MB</strong>Seedream 5.5　·　2268 × 972 PNG
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="search">
+      <nav aria-label="按系列筛选">
+        <button aria-pressed="true" data-cat="">全部 <small>49</small></button><button aria-pressed="false" data-cat="白城海岸">白城海岸 <small>6</small></button><button aria-pressed="false" data-cat="芙蓉楼群">芙蓉楼群 <small>6</small></button><button aria-pressed="false" data-cat="海韵楼院">海韵楼院 <small>11</small></button><button aria-pressed="false" data-cat="建南与自钦">建南与自钦 <small>11</small></button><button aria-pressed="false" data-cat="早期地标">早期地标 <small>15</small></button>
+      </nav>
+      <input type="search" placeholder="搜索建筑、编号、细节或提示词" aria-label="检索原图" />
+    </div>
+    <div class="count" aria-live="polite">
+      共 <span id="matched">49</span> 张　·　点击图片放大，左右键切换，Esc 退出
+    </div>
+    <section class="grid"><article data-group="白城海岸" id="J34">
+<a href="%E5%8E%9F%E5%9B%BE/05-%E7%99%BD%E5%9F%8E%E6%B5%B7%E5%B2%B8/J34-sails.png" class="open" title="放大查看 世茂双子塔 · 双帆夜景与冠部灯带"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/05-%E7%99%BD%E5%9F%8E%E6%B5%B7%E5%B2%B8/J34-sails.png" alt="世茂双子塔 · 双帆夜景与冠部灯带" loading="lazy"></a>
+<div class="caption"><small>白城海岸　/　J34</small><span>2026-12-25</span></div>
+<h2>世茂双子塔<b>双帆夜景与冠部灯带</b></h2><p>实拍 186 可辨塔冠弧线和水平白光，深蓝玻璃上暖窗稀疏。图中两楼收尖方向不一，俯视带透视、基座关系矛盾。位置与朝向由原始轮廓和多面照片交叉核对。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门世茂海峡大厦双帆夜景，双塔作为一组建筑的五向正投影建模图。仅一张横长白底图，横向并列五栏，同一尺度，第一栏正面、第二背面、第三左侧、第四右侧、最后一栏完整垂直俯视。每栏都同时画两座完整的细长弧面玻璃塔。正视从海面向北，左塔高300米在后，右塔约261米在前，两个基座东西相差109米、南北错开118米，背立面左右相反。左侧看时高楼在左，右侧看时高楼在右。俯视高塔左上、低塔右下，长椭圆裙楼互不接触，两塔俯视长轴都指向右上。两楼同向收帆，塔底宽约65米，竖直光滑，一边直立，另一边从中段向上收成斜切的弧形窄帆顶，不加尖顶与天线。深海蓝弧面幕墙，浅银细竖梃和横向层缝，稀疏暖灯，塔冠有八道白色水平发光细环逐层缩短，边缘细亮线沿弧面通向楼顶。底部四层低矮横向玻璃裙房。恰好五幅正交图，白色背景，五格间隔，所有塔冠和基脚留白完整，不画海水、道路、其他楼、文字或尺寸标注，不要透视、轴测或斜视。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/05-白城海岸/J34-sails.png · 2,010,613 字节</dd><dt>SHA-256</dt><dd><code>3414286407c2bfad87aef3eede8595dfe05e412e489200550d97c2e9372e8306</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/05-%E7%99%BD%E5%9F%8E%E6%B5%B7%E5%B2%B8/J34-sails.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="白城海岸" id="J33">
+<a href="%E5%8E%9F%E5%9B%BE/05-%E7%99%BD%E5%9F%8E%E6%B5%B7%E5%B2%B8/J33-strand.png" class="open" title="放大查看 胡里山栈道 · 端面净空修订"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/05-%E7%99%BD%E5%9F%8E%E6%B5%B7%E5%B2%B8/J33-strand.png" alt="胡里山栈道 · 端面净空修订" loading="lazy"></a>
+<div class="caption"><small>白城海岸　/　J33</small><span>2026-12-25</span></div>
+<h2>胡里山栈道<b>端面净空修订</b></h2><p>纵向开口、浅色压顶和竖栏可用。两端短栏及悬挑腋角无证据，未照搬。另在 Blender 重开模型检查两端通道。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>胡里山海滨浅色高架人行道的端面通行净空校正，厦门白城。横长白底建筑制图、精确五视图，单独画一个宽4.44米、长23.2米、高6.74米的空人行桥段，两条栏杆平行且都沿长边。外观是浅灰暖白混凝土薄板与米色细竖栅栏，方柱小石帽。正立面与背立面在上排，均为二根圆柱从地线托起水平薄板，顶上十个小栏片。下排前两格必须是沿长轴向前看和向后看的两个短边端面，端面只画一个大写英文字母T形的白色桥墩支撑托板，板上两端各一根1.1米细矮柱，柱间是完全留白的人行出入口，绝不能画一整排栅栏堵住断面，不要长边重复。下排最后一格是完整垂直俯视，水平瘦长矩形，长宽比例5.2比1，地面用米灰石材长砖错缝排列。五张大小同尺度、纯正投影无透视，不裁切，不加阴影、海水、礁石、环境、人物、树木、文字和标记。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/05-白城海岸/J33-strand.png · 1,146,021 字节</dd><dt>SHA-256</dt><dd><code>4e48e31c9234c2bd2bca0b7307c74f9bce4c028210c6f830961f20e0a1b3ba21</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/05-%E7%99%BD%E5%9F%8E%E6%B5%B7%E5%B2%B8/J33-strand.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="白城海岸" id="J32">
+<a href="%E5%8E%9F%E5%9B%BE/05-%E7%99%BD%E5%9F%8E%E6%B5%B7%E5%B2%B8/J32-strand.png" class="open" title="放大查看 胡里山栈道 · 礁岸双墩与浅色边梁"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/05-%E7%99%BD%E5%9F%8E%E6%B5%B7%E5%B2%B8/J32-strand.png" alt="胡里山栈道 · 礁岸双墩与浅色边梁" loading="lazy"></a>
+<div class="caption"><small>白城海岸　/　J32</small><span>2026-12-25</span></div>
+<h2>胡里山栈道<b>礁岸双墩与浅色边梁</b></h2><p>双墩、暖白边梁与压顶能对应岸边照片。两端仍错误封闭，俯视纵向缩短。修订稿为 J33。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门白城沙滩东端胡里山礁岸的白色海滨栈道，更正浅色梁与双墩。海岸工程五视图正投影制图，米白底，一张超宽彩色设计图。仅画同一段架空步道，长度23.2米、宽4.44米，面层到岩基约6.7米。通长暖白色薄板梁厚0.45米，无蓝色边。底下两根竖直的浅色圆柱，直径0.66米，分别位于长度的四分之一、四分之三处，纵向间隔11.6米，在步道横向中轴上。侧视时柱子重叠只见一根，两个长立面都能看见两根墩。两长边各高1.09米的浅米白石质通透栏杆，十跨方柱细柱帽，每跨十根细竖杆，两端开口能走人，没有端栏。桥面横铺浅灰米色地砖。上排正面和背面，下排左侧、右侧与完整俯视，俯视只能看到地板与两条纵边，桥墩在下面彻底遮住。五向同尺度，无透视无轴测不倾斜，白色间隔，保留端部和底边，真实材质。不画文字、标题、标注、人物、海水、环境或其它建筑。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/05-白城海岸/J32-strand.png · 2,767,707 字节</dd><dt>SHA-256</dt><dd><code>0fe21e397ad0a83bc92d72c6afb20198698758a157e48d4f20d771f6ae54e818</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/05-%E7%99%BD%E5%9F%8E%E6%B5%B7%E5%B2%B8/J32-strand.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="白城海岸" id="J31">
+<a href="%E5%8E%9F%E5%9B%BE/05-%E7%99%BD%E5%9F%8E%E6%B5%B7%E5%B2%B8/J31-lookout.png" class="open" title="放大查看 演武大桥 · 下层观景步道"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/05-%E7%99%BD%E5%9F%8E%E6%B5%B7%E5%B2%B8/J31-lookout.png" alt="演武大桥 · 下层观景步道" loading="lazy"></a>
+<div class="caption"><small>白城海岸　/　J31</small><span>2026-12-25</span></div>
+<h2>演武大桥<b>下层观景步道</b></h2><p>水平栏杆、潮位分色与端部通行关系可供对照。桥墩数与纵长比例有误，按实际岸线及桥跨白模定位。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>演武大桥观景平台下层人行步道剖面校正，厦门大学思明校区西南海面方向。制作一张写实的桥梁五视图正投影图板，纯白底、21比9超宽幅。只展现同一个独立桥段，长32米，宽2.4米，桥面标高4.48米，薄混凝土侧梁板厚0.32米，白色圆形直墩直径0.96米，两根单墩在桥面中线下相距21米，墩底深灰潮痕。左右端面各只看见一根墩在中央。上部两边不锈钢细扶手和四道通透银灰金属横杆，间隔方柱，屋外浅灰石铺面，外沿一根细白线状灯带。只在两长边有扶手，两头断面全部开放通行，绝无任何横向围挡。顶面为极窄长条，梁下桥墩完全遮住，桥墩不超出板底宽度。上排朝海正立面和背立面，下一排依次放左端立面、右端立面、完整垂直俯视，全部同尺度、同一时刻。自然柔和光照，不画汽车、路标、车道、周边主桥、人物、水面、场景，不加尺寸线、编号或文字。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/05-白城海岸/J31-lookout.png · 899,465 字节</dd><dt>SHA-256</dt><dd><code>d59987c0de0bf1a7206471d0ce6c6bb4f45bf7455b29e126050a51cdcd8c52ba</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/05-%E7%99%BD%E5%9F%8E%E6%B5%B7%E5%B2%B8/J31-lookout.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="白城海岸" id="J30">
+<a href="%E5%8E%9F%E5%9B%BE/05-%E7%99%BD%E5%9F%8E%E6%B5%B7%E5%B2%B8/J30-strand.png" class="open" title="放大查看 白城海岸 · 蓝梁栈道初稿"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/05-%E7%99%BD%E5%9F%8E%E6%B5%B7%E5%B2%B8/J30-strand.png" alt="白城海岸 · 蓝梁栈道初稿" loading="lazy"></a>
+<div class="caption"><small>白城海岸　/　J30</small><span>2026-12-25</span></div>
+<h2>白城海岸<b>蓝梁栈道初稿</b></h2><p>保留两根圆柱和栏杆的分层关系。实拍显示礁岸为浅色梁，主沙滩并无这条架空通道。图中两端封栏、俯视比例和颜色弃用。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦大白城沙滩蓝梁白栏木栈道标准段五向视图，海边建筑构件美术设定，一张纯白底21比9横向正交图纸，正投影正面、背面、左端面、右端面、垂直俯视各一张，全都展示同一模型、同一比例和同一颜色。上排前后，下排两端和俯视。截取长度23.2米，宽4.44米的水平直道，浅灰色横铺地板，双边均是一道高1.1米的白色烤漆护栏。栏杆中层白横杆，底部白色水平压脚，细密竖向白栅条，之间透空，每隔约2.3米一根更粗的方柱，圆形或方形浅色小柱帽。栈道外侧下缘有一条连续深钴蓝色金属边梁，高约0.4米。两根独立圆形支墩在桥下均匀布置，每根高约2.8米，间距11.6米，灰白色表面，柱脚略暗。只展示这一段主体，柔和日光，真实材质。不要桁架、绳索、斜撑、台阶、人、遮阳伞、沙滩、海浪、标号、文字、场景图或透视效果。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/05-白城海岸/J30-strand.png · 1,831,027 字节</dd><dt>SHA-256</dt><dd><code>d259f87be0c0b6a97fc9042b38faa2f3ca87397970bea8326d9450cd9be3469f</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/05-%E7%99%BD%E5%9F%8E%E6%B5%B7%E5%B2%B8/J30-strand.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="白城海岸" id="J28">
+<a href="%E5%8E%9F%E5%9B%BE/05-%E7%99%BD%E5%9F%8E%E6%B5%B7%E5%B2%B8/J28-yanwu.png" class="open" title="放大查看 演武大桥 · 主桥喇叭形墩与梁肩"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/05-%E7%99%BD%E5%9F%8E%E6%B5%B7%E5%B2%B8/J28-yanwu.png" alt="演武大桥 · 主桥喇叭形墩与梁肩" loading="lazy"></a>
+<div class="caption"><small>白城海岸　/　J28</small><span>2026-12-25</span></div>
+<h2>演武大桥<b>主桥喇叭形墩与梁肩</b></h2><p>可对照梁肩收边、墩顶外扩曲线。俯视中桥墩穿到铺装上方。桥面连续性按主梁截面校核。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦大思明校区演武大桥白色喇叭口圆墩主梁分段五视图。桥梁建筑模型正投影设计板，米白色纯底，21比9横向，直线段47米长、10米宽，以此为唯一原型，上排朝海正立面、背立面，下排左端立面、右端立面、顶面垂直俯视，五个投影视角正交、无透视、尺度一致，互不重复。只画一幅双车道薄箱梁，由两根独立竖直的圆柱桥墩支承，墩间35米，两端各挑出6米。路面高约15米，梁下保留净空。墩身等径约2.2米，顶端最后2.8米如白瓷花瓶喇叭口向外连续圆滑放大到4.8米，贴住梁底。墩身下端有深灰色潮痕，喇叭肩部有小巧的白光上照灯，浅灰色梁沿上部有一道细长连续中性白条灯。护栏为通透的白色立柱加横杆。顶视见深灰沥青、白色虚线及两侧栏杆。材料分缝细腻，柔光真实，不画水面、岸线、建筑、汽车、人物、桥塔、斜拉索、桥拱或文字。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/05-白城海岸/J28-yanwu.png · 2,017,227 字节</dd><dt>SHA-256</dt><dd><code>584cd820310651b885fded9b4683d2cb1321f49fd4f89cfe03581019f1f8146b</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/05-%E7%99%BD%E5%9F%8E%E6%B5%B7%E5%B2%B8/J28-yanwu.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="芙蓉楼群" id="J27">
+<a href="%E5%8E%9F%E5%9B%BE/04-%E8%8A%99%E8%93%89%E6%A5%BC%E7%BE%A4/J27-fr2.png" class="open" title="放大查看 芙蓉第二楼 · 绿釉栏杆的一跨"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/04-%E8%8A%99%E8%93%89%E6%A5%BC%E7%BE%A4/J27-fr2.png" alt="芙蓉第二楼 · 绿釉栏杆的一跨" loading="lazy"></a>
+<div class="caption"><small>芙蓉楼群　/　J27</small><span>2026-12-25</span></div>
+<h2>芙蓉第二楼<b>绿釉栏杆的一跨</b></h2><p>图板把上下两层拼在一起，俯视也画出七根瓶柱。保留作纠错样本，瓶柱间距和数量回查实拍。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>芙蓉宿舍连廊的一跨绿釉栏杆校核，厦大思明校区第二楼局部五视图。独立横幅米白底，正投影，正面、背面、左面、右面、完全垂直俯视分别横向排开，各视图外轮廓对齐，等比例，无透视。只展示三米九宽、九十厘米高的近景栏杆局部。顶底各一条暖白花岗岩水平压条，压条之间一排正好七根独立深青绿色花瓶形陶瓷栏杆柱，柱面微微反光，下端有小圈足，腰部鼓起，顶端收口并做双环。各柱之间必须透空，背面不砌矮墙。两端暗红砖墩，各有一条白色石线脚。严格七根，柱距约半米，顶底边水平，侧视不能增加任何一排柱子。图中不得出现整栋楼、庭院、植物、窗户、地面、人物、文字或标注。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/04-芙蓉楼群/J27-fr2.png · 2,899,085 字节</dd><dt>SHA-256</dt><dd><code>393c91cf97e16814b3066abf5283a25130bf4fa549ca5b724c3cd122ba229008</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/04-%E8%8A%99%E8%93%89%E6%A5%BC%E7%BE%A4/J27-fr2.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="芙蓉楼群" id="J26">
+<a href="%E5%8E%9F%E5%9B%BE/04-%E8%8A%99%E8%93%89%E6%A5%BC%E7%BE%A4/J26-fr3.png" class="open" title="放大查看 芙蓉第三楼 · 第三楼拱廊和中央露台"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/04-%E8%8A%99%E8%93%89%E6%A5%BC%E7%BE%A4/J26-fr3.png" alt="芙蓉第三楼 · 第三楼拱廊和中央露台" loading="lazy"></a>
+<div class="caption"><small>芙蓉楼群　/　J26</small><span>2026-12-25</span></div>
+<h2>芙蓉第三楼<b>第三楼拱廊和中央露台</b></h2><p>可参考凉台上木构与栏板交接、门楼两侧拱廊退入的位置。正背面层数不同，两翼廊跨不一致，侧窗和顶视屋脊也未对齐。以院图 03 和游戏柱网核定可见部分，背面窗位保留估计。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>白底五视图，芙蓉第三楼九开间红砖拱廊与青瓦顶，厦门大学思明校区，闽南嘉庚风格大学宿舍楼第三栋。宽幅单页，左侧上中下三条图严格对齐，依次是正面、背面、屋顶垂直俯视，右端小格依次是左侧面、右侧面。严格正投影，同一栋楼彩色立面，白色背景，日光。主体长101.2米、深14.1米，整座楼完整留白，不得裁切。中轴高起四层宽11米的中央门楼，正中第一层深色铁艺拱门，上面两层白框直窗，最上层是开敞凉台，五根红砖柱，绿色釉面矮栏杆。正面左右两侧各一段34米三层长廊，底下两层平梁，最高第三层九个连续的砖石双色半圆拱，廊上两段略错落的灰褐陶瓦坡屋面，各长17米。左右尽头都为宽11米的四层端楼，正面红砖每层三白窗，上层窗比下层略小。左右窄端山墙单列窗，浅灰石砌，不加侧门。三个独立青绿琉璃瓦歇山顶与上翘浅色脊。细长的背面平铺红砖窗格。屋顶俯视整根长条，正立面在下方。避免透视角度、鸟瞰、剖面图、额外楼层及背景。禁止树、场地、描边框、注释文字、水印以外的标志。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/04-芙蓉楼群/J26-fr3.png · 3,064,125 字节</dd><dt>SHA-256</dt><dd><code>d39d9735ad869339a2487d305758e02f2709082e0a5bc20147097bea8fee48ad</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/04-%E8%8A%99%E8%93%89%E6%A5%BC%E7%BE%A4/J26-fr3.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="芙蓉楼群" id="J25">
+<a href="%E5%8E%9F%E5%9B%BE/04-%E8%8A%99%E8%93%89%E6%A5%BC%E7%BE%A4/J25-fr2.png" class="open" title="放大查看 芙蓉第二楼 · 第二楼北端的石墙侧门"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/04-%E8%8A%99%E8%93%89%E6%A5%BC%E7%BE%A4/J25-fr2.png" alt="芙蓉第二楼 · 第二楼北端的石墙侧门" loading="lazy"></a>
+<div class="caption"><small>芙蓉楼群　/　J25</small><span>2026-12-25</span></div>
+<h2>芙蓉第二楼<b>第二楼北端的石墙侧门</b></h2><p>借用灰石砌体、红砖券和橙色山面相接的层次。图板把两端都画上拱门，四层端楼降成三层。按院图 02 和实拍 087 只在北端开一樘小拱门。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦大第二宿舍北端楼石山墙小拱门与红砖正面的相邻侧面校核。一张21比9白底建筑专业正投影五视图，自然砖石陶瓦色。上半页三行长带分别是正面、背面、完整垂直屋顶俯视，俯视中正面朝下。右边小格单列左端面和右端面。五向同一栋楼，同一比例分组，不得换造型、透视、增建塔楼、剖开、画装饰场景、树木、人物、文字、数字、尺寸、牌匾字。只需要呈现其最左侧一座四层方形端楼。宽11米深13.6米檐高16米。正立面全部为红砖，有竖向交错白色花岗岩隅石，四层每层三窗，下层窗长、上两层窗高逐层减小。左侧面为清一色浅灰花岗岩条石，四层只有两窗一门，一层中央一扇窄黑拱形铁门带红砖边框，门外两个浅台阶。二楼和三楼中央各一小白窗，四楼无窗，整面三条赭色横腰线。绿色屋顶为歇山式，正面瓦顶上方还有一个橙色窄三角小山花，四角向上翘起带细金属尖。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/04-芙蓉楼群/J25-fr2.png · 2,955,231 字节</dd><dt>SHA-256</dt><dd><code>6b77900ce61c6a9fad7786c4353d0dbaa030fca4fcfcc0c283537cbf43b50e68</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/04-%E8%8A%99%E8%93%89%E6%A5%BC%E7%BE%A4/J25-fr2.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="芙蓉楼群" id="J16">
+<a href="%E5%8E%9F%E5%9B%BE/04-%E8%8A%99%E8%93%89%E6%A5%BC%E7%BE%A4/J16-fr4.png" class="open" title="放大查看 芙蓉第四楼 · 第四楼的阶状山花"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/04-%E8%8A%99%E8%93%89%E6%A5%BC%E7%BE%A4/J16-fr4.png" alt="芙蓉第四楼 · 第四楼的阶状山花" loading="lazy"></a>
+<div class="caption"><small>芙蓉楼群　/　J16</small><span>2026-12-25</span></div>
+<h2>芙蓉第四楼<b>第四楼的阶状山花</b></h2><p>核对阶状外边线。山花内填成大片红砖，每侧只画七跨。按院图 04、13 改为浅石墙、红砖压顶，翼廊按地块估为九跨。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学思明校区芙蓉第四楼，淡黄石墙与赭红阶梯山花。一张超宽白底彩色写实建筑五视图，单独表现这一栋，不要第二栋。传统正投影制图，左侧占宽约75%，上中下三条狭长横图分别是正面、背面、垂直屋顶俯视。长宽比务必准确，三条左右端点对齐，俯视中正面朝下。右侧窄栏上下两格单独画左侧面、右侧面，均为窄端山墙，禁止斜视、透视和轴测，楼顶俯视不得剖开。五格的楼层、窗列、屋脊、门扇状态完全一致。长100.2米，进深15.5米，只有三层，高约12米，中轴入口略凸出，正面中央11米宽墙头为左右对称的阶梯形山花，左右各两段内凹弧形压顶逐层抬高，中间小三角顶尖高约15米。石墙上方是窄红砖压顶，空白矩形题名框。轴线一层有宽4.4米的红砖扁圆拱正门及左右两窗，二楼三窗，三楼三窗。两翼各九开间，长外廊顶层为红砖浅石交错拱券，青绿栏杆。两端同为窄三层台阶式山花。以浅灰米黄花岗石为主，通长低矮的红陶瓦双坡屋顶，禁止绿顶和中式翘檐。背面为石墙窗列。光照柔和，砖石、玻璃和瓦片细节清楚。整座楼从基座到脊尖留白完整。只允许“正面、背面、左侧、右侧、俯视”五个小标签，楼牌留白，无尺寸线、注释、人物、车、场地、植物、院墙、额外视图或渲染透视小图。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/04-芙蓉楼群/J16-fr4.png · 3,042,254 字节</dd><dt>SHA-256</dt><dd><code>aa9a355eaa41e8a8a282248fce8ab3dc247fe93a5d00f36f4548582c1aeae97d</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/04-%E8%8A%99%E8%93%89%E6%A5%BC%E7%BE%A4/J16-fr4.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="芙蓉楼群" id="J14">
+<a href="%E5%8E%9F%E5%9B%BE/04-%E8%8A%99%E8%93%89%E6%A5%BC%E7%BE%A4/J14-fr2.png" class="open" title="放大查看 芙蓉第二楼 · 第二楼的中央露台"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/04-%E8%8A%99%E8%93%89%E6%A5%BC%E7%BE%A4/J14-fr2.png" alt="芙蓉第二楼 · 第二楼的中央露台" loading="lazy"></a>
+<div class="caption"><small>芙蓉楼群　/　J14</small><span>2026-12-25</span></div>
+<h2>芙蓉第二楼<b>第二楼的中央露台</b></h2><p>保留两端和中央的高度差。图板将石材和砖墙调换，柱子数量偏多。按院图 02、14 和实拍 089 调整开口、角石与窗列。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学思明校区芙蓉第二楼，四层端楼和高起的中央开敞凉台。一张超宽白底彩色写实建筑五视图，单独表现这一栋，不要第二栋。传统正投影制图，左侧占宽约75%，上中下三条狭长横图分别是正面、背面、垂直屋顶俯视。长宽比务必准确，三条左右端点对齐，俯视中正面朝下。右侧窄栏上下两格单独画左侧面、右侧面，均为窄端山墙，禁止斜视、透视和轴测，楼顶俯视不得剖开。五格的楼层、窗列、屋脊、门扇状态完全一致。通长127.4米，宽13.6米，呈细长横向一字。下部三层红砖长廊，左右各十二个开间。两端是宽11米、高16米的四层小方塔，每层正面三扇白窗，侧面浅灰石墙，中央一列小窗。正中门楼一层有黑铁花拱门，二、三层红砖窗墙，第四层为通风敞开的柱廊，围以青绿色瓶状矮栏杆。正中高起的闽南歇山顶与两端塔顶相近高度，整楼三处屋顶高起，之间由较低的绿色琉璃瓦双坡屋面相连，屋脊尖端微微起翘。背为竖向对齐的平窗，严禁庭院、城堡、额外塔楼。光照柔和，砖石、玻璃和瓦片细节清楚。整座楼从基座到脊尖留白完整。只允许“正面、背面、左侧、右侧、俯视”五个小标签，楼牌留白，无尺寸线、注释、人物、车、场地、植物、院墙、额外视图或渲染透视小图。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/04-芙蓉楼群/J14-fr2.png · 2,829,301 字节</dd><dt>SHA-256</dt><dd><code>fd30c1a63848e009f5d4414ca5c75944dc5bdd87eb602218ba4cb145ec843b07</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/04-%E8%8A%99%E8%93%89%E6%A5%BC%E7%BE%A4/J14-fr2.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="芙蓉楼群" id="J13">
+<a href="%E5%8E%9F%E5%9B%BE/04-%E8%8A%99%E8%93%89%E6%A5%BC%E7%BE%A4/J13-fr1.png" class="open" title="放大查看 芙蓉第一楼 · 第一楼的三处青瓦挑檐"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/04-%E8%8A%99%E8%93%89%E6%A5%BC%E7%BE%A4/J13-fr1.png" alt="芙蓉第一楼 · 第一楼的三处青瓦挑檐" loading="lazy"></a>
+<div class="caption"><small>芙蓉楼群　/　J13</small><span>2026-12-25</span></div>
+<h2>芙蓉第一楼<b>第一楼的三处青瓦挑檐</b></h2><p>两端青绿色屋面与较低的灰黄瓦面分开。每翼画成九跨，部分侧面多加拱门。按院图 01 核对屋面分段，廊跨依现有地块和构件间距估为十一跨。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学思明校区芙蓉第一楼，红砖绿瓦长条学生宿舍。一张超宽白底彩色写实建筑五视图，单独表现这一栋，不要第二栋。传统正投影制图，左侧占宽约75%，上中下三条狭长横图分别是正面、背面、垂直屋顶俯视。长宽比务必准确，三条左右端点对齐，俯视中正面朝下。右侧窄栏上下两格单独画左侧面、右侧面，均为窄端山墙，禁止斜视、透视和轴测，楼顶俯视不得剖开。五格的楼层、窗列、屋脊、门扇状态完全一致。长117.6米，深12.6米，整体正好三层，檐高约12.2米。平面一条直线横向展开，中央、左右两端三个宽11米的砖石楼段稍微前凸，两翼各约42.3米，连续11开间深廊，三层拱券，二楼绿色透雕栏杆。中央有一樘深色铁花拱门，楼上每层三列白框窗。端楼每层三列窗，侧面每层一扇窄窗。三处凸楼均为独立青绿歇山顶，白色上扬燕尾脊，两翼每侧三段较低的坡瓦顶分节逐步下降，脊线沿长轴。背面为整排素红砖窗墙，无敞廊。红砖精致，四角花岗岩隅石。光照柔和，砖石、玻璃和瓦片细节清楚。整座楼从基座到脊尖留白完整。只允许“正面、背面、左侧、右侧、俯视”五个小标签，楼牌留白，无尺寸线、注释、人物、车、场地、植物、院墙、额外视图或渲染透视小图。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/04-芙蓉楼群/J13-fr1.png · 2,886,895 字节</dd><dt>SHA-256</dt><dd><code>d24a49a0361e60955218c4b4d09c0179d00f59f9dbbf1f865788d152c15c305f</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/04-%E8%8A%99%E8%93%89%E6%A5%BC%E7%BE%A4/J13-fr1.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="海韵楼院" id="J12">
+<a href="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J12-portal.png" class="open" title="放大查看 曾厝垵教学楼南门厅 · 拱圈与过梁"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J12-portal.png" alt="曾厝垵教学楼南门厅 · 拱圈与过梁" loading="lazy"></a>
+<div class="caption"><small>海韵楼院　/　J12</small><span>2026-12-25</span></div>
+<h2>曾厝垵教学楼南门厅<b>拱圈与过梁</b></h2><p>正面可对照白色圆拱、水平过梁和廊后绿窗。背面把通道封死，俯视为斜视，标注尺寸不一致。按 258 保留矩形通道与上廊。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦大学生公寓教学楼中央拱门节点复核。仅取红色外廊下方的拱圈、门框、穿堂和门内横廊这一组构件。一张纯白底正交投影彩色五视图。上排正面、背面，下排左右侧面、屋面垂直俯视，正面朝下。五图同一实体。正面为白色半圆拱圈，两根素白方形直腿高度4.9米、宽0.63米，圆拱内半径3.68米、外半径4.31米。拱圈略凸出白墙，绝对不要传统欧式装饰。白拱的后方是一道白色水平矩形过梁，下面是宽4.8米高3.55米的矩形敞开通道，通道无门扇，能看穿后方。入口上面有一层凹入的廊道，廊背深绿玻璃格窗，前方白色栏板和三道灰铁栏，首层和二层之间过梁水平。通过拱圈可看到窗与栏杆。背面是横向连通的内廊，不得重复向外的拱。左右侧面清楚展示拱框向外凸出与上层栏杆退进。写实质感但不能有透视。无大楼、无地景、无文字、无植物、无人、无塔、无标注。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/03-海韵楼院/J12-portal.png · 1,775,789 字节</dd><dt>SHA-256</dt><dd><code>ec02b1fe3231e87db4cd9a127abd6a5453d51125ab55431586e011463b0ef50d</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J12-portal.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="海韵楼院" id="J11">
+<a href="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J11-court17.png" class="open" title="放大查看 海韵17号院 · 阳台与百叶"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J11-court17.png" alt="海韵17号院 · 阳台与百叶" loading="lazy"></a>
+<div class="caption"><small>海韵楼院　/　J11</small><span>2026-12-25</span></div>
+<h2>海韵17号院<b>阳台与百叶</b></h2><p>对照 043 增加门窗交接处的竖梃、横梃、浅色窗下墙和深灰百叶。侧视和俯视有透视，百叶数量、门扇分隔仍属估值。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>海韵公寓白色阳台模数单元，设计复核五视图。只画一层的两间阳台和一条百叶竖井，作为能重复拼接的单个预制模块。横向总长7.2米，外框白色，进深1.96米，层高3.22米。从正面看，从左到右是两格相同白框阳台、最右一条深灰蓝竖直百叶带，百叶带宽1.4米，三十道密排水平金属百叶。阳台前沿黑色细铁方管栏杆高1.1米，栏杆有细密竖杆和顶端两道水平管，每间后面留约1.9米的阳台空间，墙上有白铝框的窄门和相连的窗，玻璃透着浅灰绿。左端墙内侧一块窄豆绿色隔断。立柱白灰抹灰、方白色梁和薄白灰楼板，简洁现代。背面是米白的室内侧外墙，左右端立面体现隔板位置、栏杆、竖井和门窗进深。俯视移开上部一片楼板，正面在下。二维精细正交建筑构造图，白色背景，彩色写实质感。上排正面、背面，下排左侧、右侧、俯视。不能有第二层，不要邻楼、空调、人物、环境、文字、斜视、尺寸标注和透视。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/03-海韵楼院/J11-court17.png · 2,161,965 字节</dd><dt>SHA-256</dt><dd><code>7d0c2a151408a7ae47d88e3427e704bbc6b67ffffc803937bf57da8ce665c76c</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J11-court17.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="海韵楼院" id="J10">
+<a href="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J10-court16.png" class="open" title="放大查看 海韵16号院 · 外廊栏杆与吊架"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J10-court16.png" alt="海韵16号院 · 外廊栏杆与吊架" loading="lazy"></a>
+<div class="caption"><small>海韵楼院　/　J10</small><span>2026-12-25</span></div>
+<h2>海韵16号院<b>外廊栏杆与吊架</b></h2><p>参考柱脚、柱腹、压顶的层次。图上把廊道尽头封住，门后重复一条栏杆。实拍 046 的栏杆只沿临空一侧，走廊两端贯通。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学海韵宿舍白色外廊局部建模细节图。只画一段走廊开间，长2.92米，宽1.96米，高3.22米。纯白底精细彩色正交投影，真实日光，单体五视图。上排正面、背面，下排左侧、右侧、俯视，五幅同一模型。正面为临院长边，栏杆横穿整个开间。白色栏杆上实下空，总高1.2米，底座白，底座和栏板间一排13根白色花瓶状小立柱，底下叠两级方座，柱身下部鼓肚，上半段收细，颈部有凸环和扁方柱头。整条薄灰色石压顶。两端白色方柱，后面隔着过道是白墙与一扇老式米白单扇宿舍门，门顶带四格横向深绿透气窗，旁边深灰色小电表箱。灰白方砖地面带灰色过门石，墙根有灰色踢脚线。顶板下方沿走廊横向布置两根银灰明装管道和一条扁铁皮线槽，短角铁吊架固定。左端侧视时右手是白栏杆，左手为门，右侧反过来。俯视揭去顶板，看清石压顶、吊架、管线和门槛的平面位置。走廊两头始终贯通。不要画整栋宿舍，不要透视、斜视、尺寸、文字、树、家具或人物。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/03-海韵楼院/J10-court16.png · 2,420,804 字节</dd><dt>SHA-256</dt><dd><code>1207de261e9c46579b4bd40fb94333ae5a9896c7c52b83e98ab96fd0a4f122cb</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J10-court16.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="海韵楼院" id="J09">
+<a href="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J09-court16.png" class="open" title="放大查看 海韵16号院 · 十六号院修订"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J09-court16.png" alt="海韵16号院 · 十六号院修订" loading="lazy"></a>
+<div class="caption"><small>海韵楼院　/　J09</small><span>2026-12-25</span></div>
+<h2>海韵16号院<b>十六号院修订</b></h2><p>实心屋顶和天井方向已纠正，南翼向左错出。正面仍少一层，门洞和顶层百叶以独立证据与实测通道校核。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学思明校区，十六号院中间通道及屋面正投影校核图，一张专业建筑五视图。上排两个正投影，正面与背面。下排左侧与右侧两个正投影。最右列单画完整屋面总图，严格从正上方垂直向下看纯屋顶，屋面是不透明淡灰色实心板，除边缘一圈白女儿墙外一片空白，不允许平面户型图、房间、剖切、透视、外立面。整个屋面轮廓是一个横长的中空汉字「口」，下横梁表示南楼，宽53米，进深16米，相比北楼偏左约3米；上横梁北楼长55米，进深16米；中间10.25米露天天井留白。连接两楼的横桥靠两端略向内缩进，左窄右宽，左4.2米、右6.4米。
+正面背面完全平视，首层为灰色石材墙脚加格栅阳台，上面五层开敞白色阳台，顶层为实心深灰薄栏板的一层。1+5+1总共七层，建筑高23米，不加底座。黑色金属细栏，白色墙框分隔出有进深的方格，七列窄灰蓝竖百叶，豆绿色小隔断。左右两张端立面中间为六层白色架空连廊，连廊落地层中间一条贯通出口，两侧白色方孔矮墙。五个方向同一个庭院。写实彩色，均匀日光、白底。仅标正面、背面、左侧、右侧、俯视，禁止额外尺寸、数字、人物、地景、绿化、围墙、外楼梯。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/03-海韵楼院/J09-court16.png · 2,022,264 字节</dd><dt>SHA-256</dt><dd><code>36a77a876012dd5d63c79f98993eb0bc13dcb0ce3d2fe811a44606bcca1bfa69</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J09-court16.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="海韵楼院" id="J08">
+<a href="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J08-court17.png" class="open" title="放大查看 海韵17号院 · 十七号院修订"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J08-court17.png" alt="海韵17号院 · 十七号院修订" loading="lazy"></a>
+<div class="caption"><small>海韵楼院　/　J08</small><span>2026-12-25</span></div>
+<h2>海韵17号院<b>十七号院修订</b></h2><p>天井和两条连桥的关系清楚，正背面却被分解成多重阶梯。两翼按模型保持七层，不增加屋顶套间。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>海韵十七号院七层阳台校核稿。现代大学生宿舍，单个天井院落的专业正投影彩色建筑图，全图五格，上排正面、背面，下排左侧、右侧，右侧三分之一整列留完整俯视屋面。单色白底无环境，平行正交，屋顶俯视不显示墙面。
+正背面每栋为横向长条，两栋首层有深灰墙面和铁栅栏，二、三、四、五、六层皆有白色方格状阳台，最顶第七层深灰栏板。每层七条窄百叶带隔开白色阳台组，每两开间之间有一列百叶。黑色细铁栏，与绿色长方形阳台隔板交错出现，米白底，阳台内部有深灰色门窗。左右两边的侧面，各只见两块大白方墙立在两旁，中间六层悬空的白色廊桥横向贯通，方柱与铁栏杆，廊桥下方留出首层约三米净高的走道，通透。
+俯视是两条东西走向的54米长、16米宽的浅灰实心屋顶板，净距约14米。俯视正面在下，下面一条楼比上面一条楼向右伸出约三米。左右两个连接桥靠近端头，左边4米宽桥退进10米，右边6米宽桥退进4米，中间不加盖，天井贯通，屋面不可切开成室内图。两条长翼加两桥围合成一个完整的中空庭院。禁止外景、轴测或标注数据。图下只标正面、背面、左侧、右侧、俯视。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/03-海韵楼院/J08-court17.png · 2,376,316 字节</dd><dt>SHA-256</dt><dd><code>c3447e8bec7494058429d5fd950f36f02431a4c3f4164db27a7e1fe5fbedb8ed</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J08-court17.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="海韵楼院" id="J07">
+<a href="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J07-gable.png" class="open" title="放大查看 海韵旧楼北翼 · 老楼折线山墙修订"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J07-gable.png" alt="海韵旧楼北翼 · 老楼折线山墙修订" loading="lazy"></a>
+<div class="caption"><small>海韵楼院　/　J07</small><span>2026-12-25</span></div>
+<h2>海韵旧楼北翼<b>老楼折线山墙修订</b></h2><p>把 044 放大后复查阶状压顶、圆孔内的竖杆和贯通长脊。图板正面出现二十开间，背面失层，圆窗放大，均不据此定尺寸。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>海韵公寓旧楼山墙第二稿，重点是旧厦门大学的红瓦顶山墙。仅一栋宿舍。高精度彩色正投影五视图，仅五格。左栏自上至下各画一幅窄山墙左侧、右侧，右栏从上到下画正面、背面、俯视屋顶。无透视，白底。侧面山墙的外轮廓为尖顶折线，不要弧形的山尖，中央尖角两边各往下折出两级台阶后连接短短的向上抬起的灰石收边，中心一个带粗灰色圆石窗套、内有黑色铁竖栏的圆孔。白墙面平整，窗孔下方大片留白。完整的红色双坡瓦屋面，只有一条水平长屋脊贯通两端山墙，两端无分叉、无垂脊、无横向分隔。俯视完整矩形，其上只看见这两面连续的红瓦和一条居中的横直屋脊，不能看到立面。正面朝下。
+楼长58米宽16米，六层，底层一个玻璃门和小平雨篷，二至五层共四层白色矩形深阳台，六楼一整排16个圆拱，有灰色拱边和白色薄方柱，灰色薄实心栏板。背立面同层高，黑灰窗和小空调，阳台有进深。保持五张为同一栋宿舍同一比例，各图留白，下面只标正面、背面、左侧、右侧、俯视。无鸟瞰、斜视、配楼、家具、树木、人物或尺寸。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/03-海韵楼院/J07-gable.png · 2,622,346 字节</dd><dt>SHA-256</dt><dd><code>ae20880510399ff649b583d7eeec727106a9f25d39384d8417ed9d06effb630b</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J07-gable.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="海韵楼院" id="J05">
+<a href="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J05-portal.png" class="open" title="放大查看 曾厝垵教学楼南门厅 · 双塔修订"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J05-portal.png" alt="曾厝垵教学楼南门厅 · 双塔修订" loading="lazy"></a>
+<div class="caption"><small>海韵楼院　/　J05</small><span>2026-12-25</span></div>
+<h2>曾厝垵教学楼南门厅<b>双塔修订</b></h2><p>取消了塔帽。对照 258 核准长竖窗、中央凹槽、平过梁与两条红色栏板。左右两张重复同一侧，右上框架漏画，文字回到实拍 039 手描。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>曾厝垵学生公寓教学楼南入口纠正稿。按正交设计图表现厦大真实的白色教学楼门厅局部。左上正面、右上背面、左下左侧、下排中右侧、右下屋顶俯视，5 幅彩色平行投影，极简白底。
+正面像一对竖直的白色纸筒立在方形楼两侧。重点：光裸的纯白光滑正圆柱，自地面到顶直径不变，顶部完全平齐截断，与墙一体，绝无顶盖、帽子、檐、天线、亭子、多余装饰。两根直径 5.2 米高 23 米的圆柱中心相距 21.4 米，前方各有一条狭窄的深绿色长竖窗，窗仅在高度的上三分之一段。中楼是五层的白色方形块，最高层顶上只有铁架和六个褐色金属字厦大学生公寓。顶层一列四扇小方形深绿窗。顶层下方巨大的纵向矩形槽内缩一米，槽内两道红色横栏板和内廊，外侧光洁白墙，两层通高的窄圆拱圈立在凹槽前，拱内是一道水平白梁，梁下居中一个4.8米宽镂空穿堂。最外两翼仅四层，白柱隔出红色腰带的外廊，右翼廊顶有一组白色镂空方梁。背面不设拱、不设塔。左右侧投影只有一根圆柱可见。俯视屋面无透视、正面向下，两个白色圆形向正面突出。纯平屋顶。无人物、树、邻楼、环境和标尺。图下只注正面、背面、左侧、右侧、俯视。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/03-海韵楼院/J05-portal.png · 2,009,623 字节</dd><dt>SHA-256</dt><dd><code>c2e39111c4b62457242c3842c1bdc47df2f8204eb923ecd34d8e13fd65a81f0f</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J05-portal.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="海韵楼院" id="J04">
+<a href="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J04-court17.png" class="open" title="放大查看 海韵17号院 · 十七号院初稿"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J04-court17.png" alt="海韵17号院 · 十七号院初稿" loading="lazy"></a>
+<div class="caption"><small>海韵楼院　/　J04</small><span>2026-12-25</span></div>
+<h2>海韵17号院<b>十七号院初稿</b></h2><p>采用侧面架空穿堂与方孔墙的空间关系。前后只有六层，桥宽、错位和绿色端墙均回查原资料。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学思明校区海韵17号院双翼宿舍。正投影五视图建筑制图。左部四宫格，左上正面、右上背面、左下左侧、右下右侧，右部一整列占总宽三分之一，单独绘制完整屋顶垂直俯视，竖直向下不能看见外立面。仅标正面、背面、左侧、右侧、俯视。只画这一处建筑。
+平面为镂空长方形，前后两排平行的七层白色公寓以左右两条窄桥连接。楼高22.9米，楼深各16米。两排公寓之间净空约13.8米，狭长露天天井。主立面朝前，正面在俯视的底边，前楼长54米，前栋相对后楼向右错出3米。后楼长54米。两条连桥都在楼端内侧。左端桥窄4.2米，离左楼端退进较多，右端桥宽6.4米，离右楼端较近。平屋顶，中央天井无顶，不可把连廊变成第三排宿舍。正背面都是大面积白框七层矩形阳台，黑色金属栏杆和灰色百叶通风井，局部豆绿侧墙，窗框灰白。左右侧视表现两堵白色平端墙之间的六层开敞连桥，连桥首层架空作穿堂，中间大开口，两旁有白色方孔花格墙。内廊灰白栏板，细金属扶手。纯白底、柔光、写实彩色建筑渲染，体现阳台深度、水平遮阳百叶。五格为同一实体同一比例。不画透视图、斜视图、展开图、尺寸、楼号、环境、人物、树木、车辆和邻楼，保留全部屋面与墙脚。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/03-海韵楼院/J04-court17.png · 2,135,734 字节</dd><dt>SHA-256</dt><dd><code>2f2b4fe2df69eb4f1af01a23564f7c1f8cd3a57376624c2295cec7b67ac9a1e0</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J04-court17.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="海韵楼院" id="J03">
+<a href="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J03-gable.png" class="open" title="放大查看 海韵旧楼北翼 · 老楼山墙"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J03-gable.png" alt="海韵旧楼北翼 · 老楼山墙" loading="lazy"></a>
+<div class="caption"><small>海韵楼院　/　J03</small><span>2026-12-25</span></div>
+<h2>海韵旧楼北翼<b>老楼山墙</b></h2><p>一排拱券和圆窗位置能辨认，只有四层立面，山尖过圆，俯视带透视并加了短脊。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学思明校区海韵学生公寓老楼圆窗山墙和顶层拱廊。仅画一栋六层长条宿舍的建筑建模五视图。上排正立面、背立面，下排左立面、右立面、完整屋顶俯视。每幅下只标正面、背面、左侧、右侧、俯视。
+正面朝南，长58米，楼深16米，六层外檐高19.32米，屋脊约22米。立面浅米白色，灰色底座，红陶瓦长双坡顶，脊线与长立面平行，屋面从长脊向正背面倾斜，两端以对称的闽南曲线封火山墙收边。正面顶楼整层是一行连续十六个窄而高的浅色圆拱，两拱之间是白色薄方柱，拱下为开敞外廊，深灰色竖栏。以下各层是矩形外廊和浅色矮栏板，凹入的深色门窗，正中玻璃门上有小平雨篷。背面以相同节奏的方形外廊和少量空调外机为主。左侧、右侧是窄山墙，层层小方窗，重点表现屋顶红瓦之上的白色曲线山花，两端肩头各向上卷起一小段，灰色线脚勾边，山花正中仅一个深色圆形通风孔，白灰厚圆窗套。不要套成欧式钟楼，不要亭子、立体塔或老虎窗。
+正交俯视正面朝下，平行屋脊和檐口，一栋，五幅状态完全对应。纯白底，写实精细彩色建筑图，均匀日光，材质接缝与线脚清楚，屋脊、底边和出檐都要完整。禁止斜视、透视、轴测、题字、尺寸标注、人物、环境、树木、车辆和配楼。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/03-海韵楼院/J03-gable.png · 2,885,264 字节</dd><dt>SHA-256</dt><dd><code>63b05eda6055d1bf4b1ca845721461a44c26518d46e6c7c4a5406d2bec9e9c8b</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J03-gable.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="海韵楼院" id="J02">
+<a href="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J02-court16.png" class="open" title="放大查看 海韵16号院 · 十六号院初稿"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J02-court16.png" alt="海韵16号院 · 十六号院初稿" loading="lazy"></a>
+<div class="caption"><small>海韵楼院　/　J02</small><span>2026-12-25</span></div>
+<h2>海韵16号院<b>十六号院初稿</b></h2><p>白框开间与灰色竖带有参考价值。俯视误画了室内平面，正面增加了一层，连廊收口不能用。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学思明校区海韵16号院，两栋七层白色学生公寓连为一个院落。只画这个对象的一张建模五视图。左侧三分之二分四格，左上正面，右上背面，左下左侧，右下右侧。最右整列跨两行单画完整垂直俯视图。恰好五格，只标正面、背面、左侧、右侧、俯视。
+前后两栋平行东西长楼，中间是露天窄长天井，左右两头各有一条多层横向连廊，连廊在首层全部架空，人在天井中从左往右能直通楼外。天井上空完全敞开。前栋宽53米，后栋55米，各进深16米，两楼净距10.25米，总高22.9米，层高3.22米。俯视必须准确，前栋在下，相比后栋向左错开约3米，左连廊宽4.2米、右连廊宽6.4米，连接两翼而且均向内缩进。两楼平屋顶无亭子、坡瓦和高塔，白色细女儿墙。
+正面和背面均为七层，每层白梁白柱组成有进深的方形阳台矩阵，黑色细铁栏，每两间阳台夹窄灰蓝百叶竖带，一共七条通风竖带。少量浅绿色阳台侧板，乳白墙，白窗框，首层有深灰墙裙和竖栏。两端山墙白色少开孔，左右侧视中间的连接廊分别是六层通透栏杆、白色方柱，下方留空，两旁的矮墙开方形透气孔。均匀柔和日光，写实彩色建筑制图，白底，同一栋楼、层高、开间和材质。严格二维正投影，不能斜视透视轴测。不要文字标题、鸟瞰、尺寸、环境、人物、车辆、植被。各图留完整底边和屋檐。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/03-海韵楼院/J02-court16.png · 2,261,210 字节</dd><dt>SHA-256</dt><dd><code>18935bd42aeb4a779fe1559034f0792e8d42481ce09db299d8f7d78467703952</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J02-court16.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="海韵楼院" id="J01">
+<a href="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J01-portal.png" class="open" title="放大查看 曾厝垵教学楼南门厅 · 双塔和楼翼"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J01-portal.png" alt="曾厝垵教学楼南门厅 · 双塔和楼翼" loading="lazy"></a>
+<div class="caption"><small>海韵楼院　/　J01</small><span>2026-12-25</span></div>
+<h2>曾厝垵教学楼南门厅<b>双塔和楼翼</b></h2><p>圆塔与四扇顶窗的相对次序可供核对。高出的圆形塔帽、加层、坡顶和斜视屋面不采用。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学思明校区 · 曾厝垵学生公寓教学楼南门厅。只绘制这个双圆柱楼梯塔门厅单元的五视图，白底建筑彩色正投影。上排画正立面、背立面，下排画左立面、右立面、完整屋顶垂直俯视。五幅互不交叠，下方只标正面、背面、左侧、右侧、俯视。
+正面南向宽39米，进深16米。中央五层约20.6米，两翼四层约16.4米。正面两座全白光滑的圆柱形楼梯塔从地面直达23米，塔心相距21.4米，直径5.2米，塔顶平圆盘。各塔正前方只在上部开一扇窄而高的竖长深绿窗，窗下留完整白墙。中央屋顶薄金属支架上横排六个单独的深铜色手写字“厦大学生公寓”。其下顶层仅一排四扇独立方形绿玻璃窗。二至四层是一个纵向贯通的大凹槽，红陶色栏板和细横栏退后，底层净宽4.8米的矩形通道敞开，前面立白色薄半圆拱框跨两层，有拱框也有里面的平过梁。
+两翼白色方柱、开敞外廊、深绿色窗和红色腰带。仅面向正门的右翼屋顶多一组白色镂空矩形梁架。背面是与教学楼相接的平直剖接面，中间保留通道，不重复正面。两端侧视要表现前方圆柱和退后的平屋顶，左视时圆柱在图右。俯视正面朝下，两圆塔朝下突出，右侧梁架只在右边。严格正交，同一栋建筑同一比例。均匀日光，写实精细材料接缝，留出檐口和基脚，无透视、无轴测、无尺寸、人物、树木、车辆、邻楼及地景。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/03-海韵楼院/J01-portal.png · 2,288,407 字节</dd><dt>SHA-256</dt><dd><code>92bb4cfc84e1bba43a27ffcf36a1f797a63b0f59ddcb817ec3b7d0002c4bf203</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/03-%E6%B5%B7%E9%9F%B5%E6%A5%BC%E9%99%A2/J01-portal.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="建南与自钦" id="A-z04">
+<a href="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/048-%E8%87%AA%E9%92%A6%E6%A5%BC-z04-%E5%85%A5%E5%8F%A3%E9%94%99%E8%A7%92.png" class="open" title="放大查看 自钦楼 · 入口错角"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/048-%E8%87%AA%E9%92%A6%E6%A5%BC-z04-%E5%85%A5%E5%8F%A3%E9%94%99%E8%A7%92.png" alt="自钦楼 · 入口错角" loading="lazy"></a>
+<div class="caption"><small>建南与自钦　/　A-z04</small><span>2026-12-25</span></div>
+<h2>自钦楼<b>入口错角</b></h2><p>右侧单圆窗、双柱、竖向题字和高低弧墙关系较好。俯视仍有透视，后立面复制前厅，台阶和雨篷分界有误。按 084、085 与屋面影像定位置、比例及字形。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学自钦楼，学生活动中心。只画转角入口这一组构件的精细建模五视图，正面为两条翼楼夹角的平分线方向。左上正面、右上背面、左下左侧、右下右侧，最右整栏俯视完整弧形顶板。前方在下，严格正交平行图，五个完整图案，纯白底。正面左右不对称。中央为深灰蓝玻璃圆厅，三层，一楼深色玻璃入口门及浅灰石材弧形挑檐，二三层墨色密竖梃曲面玻璃，中间一道浅色实腰带。玻璃圆厅前有两根相距十米的浅米色圆柱，银灰柱脚，柱高十七米。最高处是一片悬空的很薄很轻的四分之一圆环形浅灰平板雨篷，柱间看得到天空，平板延伸向左边长楼翼。面向入口的右侧紧接一座通高的橙红砖弧墙，横向细砖缝，弧墙靠上只有一个小圆窗，右侧再接浅色石柱墙，竖排三字“自钦楼”在石墙上方。左侧靠近门口只有一层红砖矮弧墙和水平狭窗，其后接浅色墙垛。六级灰色椭圆台阶。禁止对称复制圆窗和字样，不要其他文字，拒绝透视、轴测、行人、树木、道路和尺寸标注。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/02-建南与自钦/048-自钦楼-z04-入口错角.png · 2,614,791 字节</dd><dt>SHA-256</dt><dd><code>9b48f958f7198971872bb4d2fa74da80c7c284511f434954536cbd722aecedfd</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/048-%E8%87%AA%E9%92%A6%E6%A5%BC-z04-%E5%85%A5%E5%8F%A3%E9%94%99%E8%A7%92.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="建南与自钦" id="A-z03">
+<a href="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/048-%E8%87%AA%E9%92%A6%E6%A5%BC-z03-%E9%95%BF%E8%A1%97%E7%BF%BC.png" class="open" title="放大查看 自钦楼 · 长街翼"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/048-%E8%87%AA%E9%92%A6%E6%A5%BC-z03-%E9%95%BF%E8%A1%97%E7%BF%BC.png" alt="自钦楼 · 长街翼" loading="lazy"></a>
+<div class="caption"><small>建南与自钦　/　A-z03</small><span>2026-12-25</span></div>
+<h2>自钦楼<b>长街翼</b></h2><p>参考长挑檐、浅色墙垛和红色窗间墙。顶视呈斜视、弧板折弯、低墙被虚构成拱券。实拍 085 是浅色圆柱与低墙横窗。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学自钦楼，沿街长翼和转角薄顶板的校正版。正交建筑建模五视图，左边三分之二为四幅立面，上排正面、背面，下排左侧、右侧。最右三分之一是准确垂直俯视屋顶。
+把这栋三层现代红砖建筑的南侧长街立面定义为此次正面。左端孤立一根圆柱，右端转弯。正面从左到右，高挑的孤立细圆柱、向下收的方形通高石垛、大玻璃方窗、方石垛、窗、方石垛、窗、方石垛、凹进的两开间外廊和一段红砖圆角矮墙、标志性弧形玻璃门厅。红砖矮墙仅底层一层高，顶部一排长窄气窗。米黄色石垛通高并竖向凸出，分隔每一层矩形窗，深灰色玻璃。最重要的是浅米色高挑的薄顶板像一条飘带，距离三层楼顶还有开敞空隙，从最左的孤柱一直水平盖到最右的弧形门厅后向后弯折，伸出的一角用两根圆柱支撑。
+右侧短立面左端露出门厅、一个小圆窗的红砖弧墙、紧贴其右向上伸出竖刻自钦楼三字的浅色石垛，后接一排石肋和三层窗。左侧是没有主入口的朴素侧墙。背面是沿扇形小剧场的弧墙。俯视正面在图下方，建筑长边沿画面下侧横向展开，短翼在右端转直角往上伸，正门切角在右下，左上为小剧场白膜弧顶，居中圆天窗，最下方薄长挑板在右下角圆滑转弯。
+五格同一比例，写实精细砖石，均匀日光白底，四立面平行投影，顶视无立面，禁止轴测和透视。只标正面、背面、左侧、右侧、俯视，禁止标尺寸。不要人车树和外部环境。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/02-建南与自钦/048-自钦楼-z03-长街翼.png · 2,531,936 字节</dd><dt>SHA-256</dt><dd><code>823761af8fee28c2ec2c0c3f9b50c608af1bcafe0cb3181c1727d61755f4cdde</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/048-%E8%87%AA%E9%92%A6%E6%A5%BC-z03-%E9%95%BF%E8%A1%97%E7%BF%BC.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="建南与自钦" id="A-z02">
+<a href="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/048-%E8%87%AA%E9%92%A6%E6%A5%BC-z02-%E5%B9%B3%E9%9D%A2%E8%B0%83%E6%95%B4.png" class="open" title="放大查看 自钦楼 · 平面调整"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/048-%E8%87%AA%E9%92%A6%E6%A5%BC-z02-%E5%B9%B3%E9%9D%A2%E8%B0%83%E6%95%B4.png" alt="自钦楼 · 平面调整" loading="lazy"></a>
+<div class="caption"><small>建南与自钦　/　A-z02</small><span>2026-12-25</span></div>
+<h2>自钦楼<b>平面调整</b></h2><p>虽有正交俯视，但屋顶实墙把前场堵住，翼楼角度和开口与影像不符。取实拍 084 的双柱尺度关系，转角位置按白模。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学自钦楼。严格正交五视图纠错版。画面最右三分之一必须是屋面平面图，总平图式的垂直向下九十度二维投影，只能看见屋顶完全看不见任何窗、柱子侧面或墙立面。屋顶形状像一个粗钝的V字，开口朝上，左上长臂32米、右上短臂18米呈九十度夹角，下端为圆角。在左上翼边缘有一条窄白色平行薄长板，向下延伸经过圆角转弯即终止。中心圆形天窗与长板分离。背后两翼之间覆盖白色扇形膜顶。
+其余四幅是正交彩色建筑立面图，上排正面、背面，下排左侧、右侧。三层学生中心，红砖与米黄花岗石平屋顶。正面面对东南转角玻璃半圆厅，前方弧形台阶、两根米色高圆柱、柱顶薄白色大挑板比三层屋顶高一层，中间露出一块蓝天留白。大厅的二三层是一整幅蓝灰深色曲面玻璃幕墙，竖框间距紧密。左手低矮红砖圆弧矮墙有横窗带。右手高红砖圆弧墙上仅一个小圆窗，最右侧浅米石墙垛顶端竖写自钦楼，题字较小。左侧是沿街长翼，入口应在右端，左端高顶挑板下是独立通高圆柱。右侧短翼，入口在左端，向右五道窄竖肋，三排矩窗。后面没有主入口。
+同一个建筑，比例准确，纯白背景，写实石材砖缝均匀日光。五幅边界完整，图下只标正面、背面、左侧、右侧、俯视。禁止轴测图、透视、鸟瞰照片、标题、人物、树木、环境。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/02-建南与自钦/048-自钦楼-z02-平面调整.png · 2,157,876 字节</dd><dt>SHA-256</dt><dd><code>c6ba6596d130f41cf0357bbc35c97150158c117f8059a2c80132a04b045d7cc8</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/048-%E8%87%AA%E9%92%A6%E6%A5%BC-z02-%E5%B9%B3%E9%9D%A2%E8%B0%83%E6%95%B4.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="建南与自钦" id="A-z01">
+<a href="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/048-%E8%87%AA%E9%92%A6%E6%A5%BC-z01-%E8%BD%AC%E8%A7%92%E4%B8%BB%E6%A5%BC.png" class="open" title="放大查看 自钦楼 · 转角主楼"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/048-%E8%87%AA%E9%92%A6%E6%A5%BC-z01-%E8%BD%AC%E8%A7%92%E4%B8%BB%E6%A5%BC.png" alt="自钦楼 · 转角主楼" loading="lazy"></a>
+<div class="caption"><small>建南与自钦　/　A-z01</small><span>2026-12-25</span></div>
+<h2>自钦楼<b>转角主楼</b></h2><p>弧玻璃与左右翼材料分区可参考。俯视是斜视，门前曲板过短，双圆窗错误。实拍 084 只支持右侧可见圆窗。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学思明校区自钦楼，学生活动中心，仅这一座现代大学建筑的建模五视图。白底精细彩色建筑竣工正投影，左侧约三分之二分四格，左上主正立面，右上背立面，左下左立面，右下右立面。右侧整列跨两行画完整的垂直俯视图。只标正面、背面、左侧、右侧、俯视。
+这是建在十字路口西北角的三层红砖与浅米色石材建筑，错角而不对称，入口开在两条垂直街道相交的东南转角。正面取面向广场的斜切转角，建筑展宽约50米高18米。玻璃门外有几级弧形浅灰台阶、一层薄金属雨篷，二三层为一体的凸出弧形蓝灰玻璃圆厅，有密集黑色竖框及浅石色腰线。门前两根通高细圆石柱支撑一片极薄、弧形伸出的浅色大顶板。左手是一段红砖矮圆弧体连着长街翼。右手红砖高弧墙只有一扇小圆窗，右端窄高米色方墙上竖排三字自钦楼。
+俯视屋面要点是转角朝下，两翼分别向左上与右上呈直角展开，左边的长翼约32米，右边短翼约18米，背后扇形小剧场有白色张拉膜。顶板从左翼上方一直转弯挑到转角门厅，顶上另有扁圆天窗。长翼沿路的一端有孤立圆柱，外墙是竖向石垛和三层深色窗间红砖带。短翼有并列的石肋和排窗。背面没有主门。
+五格同一比例，保持左右不对称，严格二维平行投影，不能用透视或三维斜视代替。均匀日光，轮廓完整，留白隔开。不要树、道路、人物、车辆、标题、邻楼、图例或尺寸。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/02-建南与自钦/048-自钦楼-z01-转角主楼.png · 2,289,987 字节</dd><dt>SHA-256</dt><dd><code>60c34928f1df32e886ca3f8ab1c0d60070780aae5e441fed692cc9f1c1c7d052</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/048-%E8%87%AA%E9%92%A6%E6%A5%BC-z01-%E8%BD%AC%E8%A7%92%E4%B8%BB%E6%A5%BC.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="建南与自钦" id="A-j07">
+<a href="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/020-%E5%BB%BA%E5%8D%97%E5%A4%A7%E4%BC%9A%E5%A0%82-j07-%E6%9C%A8%E6%A4%85.png" class="open" title="放大查看 建南大会堂 · 木椅"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/020-%E5%BB%BA%E5%8D%97%E5%A4%A7%E4%BC%9A%E5%A0%82-j07-%E6%9C%A8%E6%A4%85.png" alt="建南大会堂 · 木椅" loading="lazy"></a>
+<div class="caption"><small>建南与自钦　/　A-j07</small><span>2026-12-25</span></div>
+<h2>建南大会堂<b>木椅</b></h2><p>前后靠背木条数量不一，多出单椅、俯视只见一席。仅按 jn5-3/002 实拍确认的深棕木框、竖条、上沿白色编号细建，椅宽、支脚及木条数为估算。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学建南大会堂老式礼堂木座椅局部五视图，只画相邻相连的两张固定木椅，空椅状态。两椅对称，座宽各约45厘米，靠背顶离地91厘米，通体深红棕色有光泽的旧木材。两个椅背并排，厚实的木框，圆润的上横梁中间微微拱起。每个框内竖着七根有缝的细深棕木板条，缝隙贯穿，可看到白底。椅背朝向后排观众的一面，上横梁背后正中用小白色阿拉伯数字分别写26、24，前面无字。侧面能看到短木扶手和平直的平放座板、轻微向后倾斜的椅背。左上为正对坐垫的正面图，右上为两个靠背的背面图，左下和右下是互为镜像的左右侧，最右一栏独立画垂直向下的完整俯视图，坐垫朝下。恰好五个严格正交视图，均匀日光写实彩色产品建模图纸，纯白底，不带建筑背景和人物，不要软包，不要现代电影座椅，不要尺寸线，不要透视和斜视。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/02-建南与自钦/020-建南大会堂-j07-木椅.png · 2,261,016 字节</dd><dt>SHA-256</dt><dd><code>8dd5cf409ce9d6e0e7903db44f8754f4b2fb9f6fc617799950990c23df1c5b34</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/020-%E5%BB%BA%E5%8D%97%E5%A4%A7%E4%BC%9A%E5%A0%82-j07-%E6%9C%A8%E6%A4%85.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="建南与自钦" id="A-j06">
+<a href="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/020-%E5%BB%BA%E5%8D%97%E5%A4%A7%E4%BC%9A%E5%A0%82-j06-%E4%BE%A7%E5%A2%99%E4%B8%89%E9%97%A8.png" class="open" title="放大查看 建南大会堂 · 侧墙三门"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/020-%E5%BB%BA%E5%8D%97%E5%A4%A7%E4%BC%9A%E5%A0%82-j06-%E4%BE%A7%E5%A2%99%E4%B8%89%E9%97%A8.png" alt="建南大会堂 · 侧墙三门" loading="lazy"></a>
+<div class="caption"><small>建南与自钦　/　A-j06</small><span>2026-12-25</span></div>
+<h2>建南大会堂<b>侧墙三门</b></h2><p>仅用三组双扇门与各自平台的关系。图中尺寸线有误，坡差、门扇开启方向和窗列不可采作测绘。侧面门槛标高及间距回查图 016。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学建南大会堂侧廊局部校正。把观众厅一侧的长墙作为单一对象，三组双扇门沿坡逐级下降。白底、彩色、正交五视图，左侧三分之二由上到下是外墙立面、反向室内面、垂直俯视，右侧两格画左端剖面和右端剖面，五幅完整。外墙宽37.6米，高约11米，前楼端在左，舞台端在右。外墙下部两层浅米色花岗岩。自左边起第5.55米、17.25米、28.95米三处双开矩形木门，门洞上方短过梁、浅石门框，每个门口有三米多宽的石平台和几级短石阶，分别接到斜坡。门扇都是打开的，门间有成列窄矩形红木格窗，上层连续窗列，上方檐下有一条横向石线脚。长墙上部是完整厚重的橙红瓦斜坡大屋面，脊线保持水平，门槛依次下降。室内有浅米墙、浅色圆柱及二层连续挑台的栏板，门与外墙一一对应。只画这一段纵墙，禁止拱门、门柱廊、额外的门和台阶、大门楼、文字、尺寸、人物、树木、车辆、透视和轴测。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/02-建南与自钦/020-建南大会堂-j06-侧墙三门.png · 2,896,794 字节</dd><dt>SHA-256</dt><dd><code>9f6560b82927892e44d2506ec8d0b7e54371f8305a77a8c29da8a18e3eca2e21</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/020-%E5%BB%BA%E5%8D%97%E5%A4%A7%E4%BC%9A%E5%A0%82-j06-%E4%BE%A7%E5%A2%99%E4%B8%89%E9%97%A8.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="建南与自钦" id="A-j05">
+<a href="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/020-%E5%BB%BA%E5%8D%97%E5%A4%A7%E4%BC%9A%E5%A0%82-j05-%E8%A7%82%E4%BC%97%E5%8E%85%E7%BA%A0%E9%94%99.png" class="open" title="放大查看 建南大会堂 · 观众厅纠错"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/020-%E5%BB%BA%E5%8D%97%E5%A4%A7%E4%BC%9A%E5%A0%82-j05-%E8%A7%82%E4%BC%97%E5%8E%85%E7%BA%A0%E9%94%99.png" alt="建南大会堂 · 观众厅纠错" loading="lazy"></a>
+<div class="caption"><small>建南与自钦　/　A-j05</small><span>2026-12-25</span></div>
+<h2>建南大会堂<b>观众厅纠错</b></h2><p>仍只画三座区，纵剖同向，绘制的侧翼座椅缺乏依据。依据一楼座次表保留中央、两侧三条纵向通路及外区横道，二楼另查。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学建南大会堂观众厅，核对木座区的改正版五视图。一张白底室内正交建筑剖立面设定图。右侧整列只画一层座位平面图，严格垂直视角无屋顶无楼座遮挡，舞台在上。下半厅整齐横向直排深棕色木座椅，中央留一条笔直通道正通舞台，左右各一条平行纵通道，一共四个座位区。纵深长50排，两侧的座区在三分之一及三分之二位置各有一道横通道，近舞台的外区逐排收窄。座椅是镂空竖木条椅背，椅背上沿白色小编号。 左上画从舞台端看后方楼座的正交立面。底部观众席向后缓慢上升，二层楼座迎面是象牙白圆弧过渡连续栏板，后方正中有放映机房。右上画相反方向正对舞台，台口两侧短直梯，黑色空舞台与暗红幕布。左下和右下为两个方向的纵剖面。两侧各五米宽的侧廊以浅色细圆柱支承，柱列上连二楼挑台与顶梁，柱跨三十米。奶油色吊顶间深色笔直平行灯槽和点光源。 五幅二维同尺度彩色剖面，材料写实，不能有透视消失点。不要观众、文字、标题、尺寸和活动装饰。禁止把主走道画成座位，禁止三座区，无影院软包椅。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/02-建南与自钦/020-建南大会堂-j05-观众厅纠错.png · 3,388,938 字节</dd><dt>SHA-256</dt><dd><code>60cf42c81936c8465d7e5e6a16a4811a1106b286689f59d8a2d38bf26f0ac39d</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/020-%E5%BB%BA%E5%8D%97%E5%A4%A7%E4%BC%9A%E5%A0%82-j05-%E8%A7%82%E4%BC%97%E5%8E%85%E7%BA%A0%E9%94%99.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="建南与自钦" id="A-j04">
+<a href="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/020-%E5%BB%BA%E5%8D%97%E5%A4%A7%E4%BC%9A%E5%A0%82-j04-%E8%A7%82%E4%BC%97%E5%8E%85.png" class="open" title="放大查看 建南大会堂 · 观众厅"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/020-%E5%BB%BA%E5%8D%97%E5%A4%A7%E4%BC%9A%E5%A0%82-j04-%E8%A7%82%E4%BC%97%E5%8E%85.png" alt="建南大会堂 · 观众厅" loading="lazy"></a>
+<div class="caption"><small>建南与自钦　/　A-j04</small><span>2026-12-25</span></div>
+<h2>建南大会堂<b>观众厅</b></h2><p>可参考奶油色楼座、深色幕腿和灯槽。纵剖存在消失点，平面把中央通道画成座位。按 2014 座次表与 jn5-3 实拍建模。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学建南大会堂内部观众厅，彩色建筑建模校核图板，只画这个会堂内部的五个严格正交投影。左侧占三分之二分四格，左上从观众席看舞台的舞台正立面，右上从舞台看观众席的反立面，左下左侧纵剖面、右下右侧纵剖面。最右跨两行一格是掀掉屋顶垂直向下的平面俯视，舞台在图上边，入口在图下边。 内厅宽四十米，长五十余米，中央三十米无遮挡，两排高白圆柱均位于距两侧墙五米处，承托两翼及后方相连的二楼白色连续弧角栏板。下层地坪后高前低缓坡，一楼五十排棕色木椅，四个座区、三条纵向通道，朝宽大舞台，舞台两边都有小台阶。靠近舞台的前九排从前到后逐渐加宽。二楼后区挑台十四排、两翼窄挑台。墙面奶油色，吊顶浅色长矩形板、几条深色长灯槽和均匀白点灯。舞台木地板、大台口、两侧暗红幕腿，黑色空台，后幕无字。 白底，正交剖立面，写实色彩，五格严格同一尺度，清晰分开。不要透视图、人物、横幅、演出字样、红色软包椅、大型屏幕、尺寸和任何建筑外观。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/02-建南与自钦/020-建南大会堂-j04-观众厅.png · 2,963,169 字节</dd><dt>SHA-256</dt><dd><code>30d0237efe4822d2ed88a8b27faa87a6987a18bc1ee550460af72652503955f4</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/020-%E5%BB%BA%E5%8D%97%E5%A4%A7%E4%BC%9A%E5%A0%82-j04-%E8%A7%82%E4%BC%97%E5%8E%85.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="建南与自钦" id="A-j03">
+<a href="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/020-%E5%BB%BA%E5%8D%97%E5%A4%A7%E4%BC%9A%E5%A0%82-j03-%E5%8D%97%E9%97%A8%E5%BB%8A.png" class="open" title="放大查看 建南大会堂 · 南门廊"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/020-%E5%BB%BA%E5%8D%97%E5%A4%A7%E4%BC%9A%E5%A0%82-j03-%E5%8D%97%E9%97%A8%E5%BB%8A.png" alt="建南大会堂 · 南门廊" loading="lazy"></a>
+<div class="caption"><small>建南与自钦　/　A-j03</small><span>2026-12-25</span></div>
+<h2>建南大会堂<b>南门廊</b></h2><p>四柱和门窗交替关系可用。两端花窗少了四向凸角，俯视有立面，侧图不严格正交。按 015 补石花窗并独立放样。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学建南大会堂南门厅局部。只画门廊这一件建筑构件的五视图设定稿。正面、背面在上排，左侧、右侧、垂直俯视在下排。廊宽19米、高8.6米、进深4米，正面敞空，顶为厚平直石梁，底为五加三级宽石阶。正好四根细长爱奥尼浅色花岗岩圆柱，柱下方形须弥座，柱头涡卷。四柱间距依次为3.84米、5.12米、3.84米。整面墙从左至右只有五个开间，小拱门、矩形红窗、宽拱门、矩形红窗、小拱门。柱子就在相邻开间的分界线上，门都敞开，扇形亮子，门眉拱券。五个开间上方各有一扇小石花窗，自左至右外轮廓为四方凸出的圆花窗、竖长切角八边形窗、正圆窗、竖长切角八边形窗、四方凸出的圆花窗。背面无柱，三门两窗同轴。只画这一小段门廊。五图同尺度，俯视正面向下，白底均匀日光精细建筑正交绘制。禁止额外立柱、主体高楼、庑殿顶、文字尺寸、人物、环境、轴测、斜视和透视。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/02-建南与自钦/020-建南大会堂-j03-南门廊.png · 2,563,435 字节</dd><dt>SHA-256</dt><dd><code>0a3f9b6fec1d6ade641b3ac7f820ea081363c73afb99d4b90af50e7f3b463e6e</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/020-%E5%BB%BA%E5%8D%97%E5%A4%A7%E4%BC%9A%E5%A0%82-j03-%E5%8D%97%E9%97%A8%E5%BB%8A.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="建南与自钦" id="A-j02">
+<a href="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/020-%E5%BB%BA%E5%8D%97%E5%A4%A7%E4%BC%9A%E5%A0%82-j02-%E4%B8%89%E9%97%A8%E5%9B%9B%E6%9F%B1.png" class="open" title="放大查看 建南大会堂 · 三门四柱"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/020-%E5%BB%BA%E5%8D%97%E5%A4%A7%E4%BC%9A%E5%A0%82-j02-%E4%B8%89%E9%97%A8%E5%9B%9B%E6%9F%B1.png" alt="建南大会堂 · 三门四柱" loading="lazy"></a>
+<div class="caption"><small>建南与自钦　/　A-j02</small><span>2026-12-25</span></div>
+<h2>建南大会堂<b>三门四柱</b></h2><p>正面三拱两窗与四柱、长墙三门，比首版更接近图 015、016。楼座门窗、转角山花及后部开间失配。钟楼与侧翼按实拍 01、03、05。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学建南大会堂，四柱三门纠正版。仅画一座建筑的一张横向彩色建模图板。五个平行正投影精确对齐。左上主正面、右上背面，左下左侧、右下右侧，最右单独整列垂直向下俯视完整屋面，前门在下，五幅均不截断。
+南正面是浅米色花岗石嘉庚式四层门楼，石基宽41米，侧翼后退。重点是中央通高石廊，横梁是平直的厚长石檐，正好四根独立爱奥尼圆柱，三开间，两边是方墙而非附加柱。廊内后墙在四根柱的正中只有一个高拱形黑门洞。左、右开间各一扇深红木矩窗，窗台离地1.5米。再在第一根柱子左侧和第四根柱子右侧各留一扇较小的拱门。总计拱门三个，不能变为五个；圆柱四根，不能变为六根。拱门、矩窗上面有五个石花窗。门廊以上七扇长方红窗，最高正中一处宽敞的石栏阳台，阳台两边各两扇红窗。顶为绿筒瓦中高侧低的三层翘檐歇山顶，赭红三角山花。
+后面接长橙红坡瓦厅，长度68米，末端平屋顶石翼，背面没有前廊。纵向两侧各三个彼此独立间隔的小门，矩形双开，高度沿斜坡逐级降低。左侧图门楼靠右，右侧图门楼靠左。完整顶视图建南最高绿瓦屋脊左右水平，后厅橙瓦长脊从下到上，南门廊无瓦。
+细致写实的建筑竣工立面彩绘，白纸底，标正面、背面、左侧、右侧、俯视。拒绝透视、斜视、大标题、环境、人物、树、活动装饰与车辆。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/02-建南与自钦/020-建南大会堂-j02-三门四柱.png · 2,900,929 字节</dd><dt>SHA-256</dt><dd><code>c9adbfad6b367d3b45ec622073f5871f48a6035abe898f521fb1cb5a25b86a79</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/020-%E5%BB%BA%E5%8D%97%E5%A4%A7%E4%BC%9A%E5%A0%82-j02-%E4%B8%89%E9%97%A8%E5%9B%9B%E6%9F%B1.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="建南与自钦" id="A-j01">
+<a href="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/020-%E5%BB%BA%E5%8D%97%E5%A4%A7%E4%BC%9A%E5%A0%82-j01-%E6%95%B4%E4%BD%93.png" class="open" title="放大查看 建南大会堂 · 整体"><img width="2268" height="972" src="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/020-%E5%BB%BA%E5%8D%97%E5%A4%A7%E4%BC%9A%E5%A0%82-j01-%E6%95%B4%E4%BD%93.png" alt="建南大会堂 · 整体" loading="lazy"></a>
+<div class="caption"><small>建南与自钦　/　A-j01</small><span>2026-12-25</span></div>
+<h2>建南大会堂<b>整体</b></h2><p>可参考青瓦门楼与橙瓦大会堂的体量关系。立面出现五道门及错误窗序。三拱两窗按校方图 015，尺寸按白模。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学思明校区，建南大会堂。仅画同一栋建筑的一张建模五视图。白底精细写实的彩色正交建筑图，左侧约七成分四格，左上南正面、右上背面、左下左侧、右下右侧。最右整列跨两行画完整屋顶俯视，南入口在画面下方。只标正面、背面、左侧、右侧、俯视。
+闽南嘉庚式石砌大礼堂。前面为宽约41米的四层石门楼，左右有退后的较低窄翼，使最宽处约51米。全楼进深约68米，前楼最高约24米。浅米色花岗岩横砌，深红色窄长木窗。正中最高一层是通透的钟楼敞廊和石栏杆，蓝绿色梁架，三档从中到两边逐级降低的碧绿琉璃瓦歇山屋面，红砖山花，檐角曲线飞扬。门楼后部是约40米宽的长方形观众厅，整片低缓橙红坡瓦屋顶，舞台尽端有低平顶石翼。
+南正面中央挑出两层通高的门廊，恰好四根细长的爱奥尼圆石柱，方形柱础，门前白石宽台阶。门廊后墙明确依次是小拱门、柱子、矩形窗、柱子、中央大拱门、柱子、矩形窗、柱子、小拱门。三门都敞开、上有扇形气窗。上方五个独立石花窗。背面没有大门廊。左右纵立面各有三处逐渐向舞台降低的双扇小门和短石阶，左侧图门楼在右端，右侧图门楼在左端。
+五图同一比例，齐全且互不重叠，严格直投影，无透视、无斜视、无轴测。建筑轮廓与檐角完整，均匀日光。不要环境、看台、人物、植物、车辆、旗帜、图例、标题、尺寸或说明。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>原图/02-建南与自钦/020-建南大会堂-j01-整体.png · 2,956,681 字节</dd><dt>SHA-256</dt><dd><code>0b154e052f5a59ae26d79ecc179fae146149eedbbc8980ae9f94945f852348d5</code></dd></dl></details><a class="original" href="%E5%8E%9F%E5%9B%BE/02-%E5%BB%BA%E5%8D%97%E4%B8%8E%E8%87%AA%E9%92%A6/020-%E5%BB%BA%E5%8D%97%E5%A4%A7%E4%BC%9A%E5%A0%82-j01-%E6%95%B4%E4%BD%93.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="早期地标" id="S-pool">
+<a href="../../../data/survey/seedream/pool.png" class="open" title="放大查看 王清明游泳馆 · 历史造型图"><img width="2268" height="972" src="../../../data/survey/seedream/pool.png" alt="王清明游泳馆 · 历史造型图" loading="lazy"></a>
+<div class="caption"><small>早期地标　/　S-pool</small><span>2026-12-21</span></div>
+<h2>王清明游泳馆<b>历史造型图</b></h2><p>保存原始生成输入和图板，现行建模规范见仓库技能。 02、01看入口，03俯视核对露天池，04看圆筒及钢架。索锚点及膜面形状为推测。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学王清明游泳馆，只画这个单体。横幅从左到右依次为正面、右侧、背面，三幅严格正交平行投影，同尺度，共地平基线，楼层与檐口对齐，各图留白分隔，完整不裁切。正对玻璃入口，红砖竖肋与高窄窗，灰白门框内嵌玻璃门。端部红砖圆筒和白色上翘弧梁，后侧钢桁架托起浅色索膜看台顶，细索连接高杆，露天池区不封顶。未见的侧背部仅延续已知结构和材质，保守推定，不复制正门。写实建筑立面，漫射日光，纯浅灰背景，无遮挡，无文字、标注、水印、人车、树木、邻楼和欧式装饰，禁透视与轴测。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>../../../data/survey/seedream/pool.png · 2,260,628 字节</dd><dt>SHA-256</dt><dd><code>3152a5cd43cc05af6ae03ffccf36c710968df9254fad484d392ad70ee147b00a</code></dd></dl></details><a class="original" href="../../../data/survey/seedream/pool.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="早期地标" id="S-mingpei">
+<a href="../../../data/survey/seedream/mingpei.png" class="open" title="放大查看 明培体育馆 · 历史造型图"><img width="2268" height="972" src="../../../data/survey/seedream/mingpei.png" alt="明培体育馆 · 历史造型图" loading="lazy"></a>
+<div class="caption"><small>早期地标　/　S-mingpei</small><span>2026-12-21</span></div>
+<h2>明培体育馆<b>历史造型图</b></h2><p>保存原始生成输入和图板，现行建模规范见仓库技能。 03定双阶，02取无字面，04、01看悬挑。端墙开窗及无字面朝向待核。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学明培体育馆，只画这个单体。横幅从左到右依次为正面、右侧、背面，三幅严格正交平行投影，同尺度，共地平基线，楼层与檐口对齐，各图留白分隔，完整不裁切。正对双红阶梯，白色混凝土横长体块，红色低坡顶，深暗连续高窗，悬挑台下等距斜肋，两侧红阶通往入口。背面保留斜撑、架空通廊与下层玻璃。未见的侧背部仅延续已知结构和材质，保守推定，不复制正门。写实建筑立面，漫射日光，纯浅灰背景，无遮挡，无文字、标注、水印、人车、树木、邻楼和欧式装饰，禁透视与轴测。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>../../../data/survey/seedream/mingpei.png · 1,914,422 字节</dd><dt>SHA-256</dt><dd><code>974cb6e8ff2c922096ac4aba9754eca0e59c30d034082c6113f7611e85049a96</code></dd></dl></details><a class="original" href="../../../data/survey/seedream/mingpei.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="早期地标" id="S-ziqin">
+<a href="../../../data/survey/seedream/ziqin.png" class="open" title="放大查看 自钦楼 · 历史造型图"><img width="2268" height="972" src="../../../data/survey/seedream/ziqin.png" alt="自钦楼 · 历史造型图" loading="lazy"></a>
+<div class="caption"><small>早期地标　/　S-ziqin</small><span>2026-12-21</span></div>
+<h2>自钦楼<b>历史造型图</b></h2><p>保存原始生成输入和图板，现行建模规范见仓库技能。 01看入口，02看侧墙，03看砖面弧度。背墙及出挑量待核。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学自钦楼，只画这个单体。横幅从左到右依次为正面、右侧、背面，三幅严格正交平行投影，同尺度，共地平基线，楼层与檐口对齐，各图留白分隔，完整不裁切。以玻璃圆厅为正面，蓝灰竖梃玻璃弧面后退，高圆柱托起弧形薄顶板，右侧接红砖弧墙带小圆窗，灰石收边。长边保留高柱、红砖窗间墙和深色矩形窗。未见的侧背部仅延续已知结构和材质，保守推定，不复制正门。写实建筑立面，漫射日光，纯浅灰背景，无遮挡，无文字、标注、水印、人车、树木、邻楼和欧式装饰，禁透视与轴测。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>../../../data/survey/seedream/ziqin.png · 1,915,562 字节</dd><dt>SHA-256</dt><dd><code>7808b2125e2f89b55051be03d7307974c1dcf7f3e844edfb150e5e08572c2353</code></dd></dl></details><a class="original" href="../../../data/survey/seedream/ziqin.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="早期地标" id="S-science">
+<a href="../../../data/survey/seedream/science.png" class="open" title="放大查看 科学艺术中心 · 历史造型图"><img width="2268" height="972" src="../../../data/survey/seedream/science.png" alt="科学艺术中心 · 历史造型图" loading="lazy"></a>
+<div class="caption"><small>早期地标　/　S-science</small><span>2026-12-21</span></div>
+<h2>科学艺术中心<b>历史造型图</b></h2><p>保存原始生成输入和图板，现行建模规范见仓库技能。 04、01定入口，02看绿顶，03隔湖看长侧屋面。后部入口不可见。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学科学艺术中心，只画这个单体。横幅从左到右依次为正面、右侧、背面，三幅严格正交平行投影，同尺度，共地平基线，楼层与檐口对齐，各图留白分隔，完整不裁切。正对石阶，白色通长薄挑檐带弧形端头，灰色细长柱廊后为玻璃幕墙，中轴尖三角山墙露格架。绿色曲面屋顶起翘，浅色肋条沿坡排布，长侧有高窗，灰石基座。未见的侧背部仅延续已知结构和材质，保守推定，不复制正门。写实建筑立面，漫射日光，纯浅灰背景，无遮挡，无文字、标注、水印、人车、树木、邻楼和欧式装饰，禁透视与轴测。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>../../../data/survey/seedream/science.png · 2,054,715 字节</dd><dt>SHA-256</dt><dd><code>da28b66f600fadb97d3d17182ab17997ecbb71d2681374876479f9d868e33341</code></dd></dl></details><a class="original" href="../../../data/survey/seedream/science.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="早期地标" id="S-haiyun-staff">
+<a href="../../../data/survey/seedream/haiyun-staff.png" class="open" title="放大查看 海韵北区教工住宅代表楼 · 历史造型图"><img width="2268" height="972" src="../../../data/survey/seedream/haiyun-staff.png" alt="海韵北区教工住宅代表楼 · 历史造型图" loading="lazy"></a>
+<div class="caption"><small>早期地标　/　S-haiyun-staff</small><span>2026-12-21</span></div>
+<h2>海韵北区教工住宅代表楼<b>历史造型图</b></h2><p>保存原始生成输入和图板，现行建模规范见仓库技能。 02看阳台，03看比例，01看端墙。前三机位朝向第4组，可能含邻栋，仅推断同型楼材质，背面、层数与楼号未确认。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学海韵北区教工住宅代表楼，只画这个单体。横幅从左到右依次为正面、右侧、背面，三幅严格正交平行投影，同尺度，共地平基线，楼层与檐口对齐，各图留白分隔，完整不裁切。阳台长边为正面，高层住宅，下部深棕面砖，上层浅黄褐墙。转角外挑阳台层叠，浅色板边与深色横栏，宽窗带。端墙大面实墙，窄竖窗靠边。未见的侧背部仅延续已知结构和材质，保守推定，不复制正门。写实建筑立面，漫射日光，纯浅灰背景，无遮挡，无文字、标注、水印、人车、树木、邻楼和欧式装饰，禁透视与轴测。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>../../../data/survey/seedream/haiyun-staff.png · 2,353,478 字节</dd><dt>SHA-256</dt><dd><code>cf5312773483e025196e1ed30aba2db539bba5afdc3e5edcaac13e32e4cd679b</code></dd></dl></details><a class="original" href="../../../data/survey/seedream/haiyun-staff.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="早期地标" id="S-haiyun-student">
+<a href="../../../data/survey/seedream/haiyun-student.png" class="open" title="放大查看 海韵学生公寓方格阳台楼 · 历史造型图"><img width="2268" height="972" src="../../../data/survey/seedream/haiyun-student.png" alt="海韵学生公寓方格阳台楼 · 历史造型图" loading="lazy"></a>
+<div class="caption"><small>早期地标　/　S-haiyun-student</small><span>2026-12-21</span></div>
+<h2>海韵学生公寓方格阳台楼<b>历史造型图</b></h2><p>保存原始生成输入和图板，现行建模规范见仓库技能。 01看长边，03看基座，02只取近侧，04看廊内。按机位配第1组，楼牌、层数及屋面待核。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学海韵学生公寓方格阳台楼，只画这个单体。横幅从左到右依次为正面、右侧、背面，三幅严格正交平行投影，同尺度，共地平基线，楼层与檐口对齐，各图留白分隔，完整不裁切。正对长边，白色梁柱形成方格，阳台内退，灰金属栏杆、淡绿栏板与深色窗交替。灰面砖基座设玻璃门、宽台阶和金属扶手。后侧示意带管线的外廊。排除红瓦拱窗邻楼。未见的侧背部仅延续已知结构和材质，保守推定，不复制正门。写实建筑立面，漫射日光，纯浅灰背景，无遮挡，无文字、标注、水印、人车、树木、邻楼和欧式装饰，禁透视与轴测。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>../../../data/survey/seedream/haiyun-student.png · 2,276,120 字节</dd><dt>SHA-256</dt><dd><code>bc23d91c96d4ca093edcc29c559c4a0859e91fe607f300dc8440ddf5cd777779</code></dd></dl></details><a class="original" href="../../../data/survey/seedream/haiyun-student.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="早期地标" id="S-haiyun-teaching">
+<a href="../../../data/survey/seedream/haiyun-teaching.png" class="open" title="放大查看 海韵园一期教学楼题字楼翼 · 历史造型图"><img width="2268" height="972" src="../../../data/survey/seedream/haiyun-teaching.png" alt="海韵园一期教学楼题字楼翼 · 历史造型图" loading="lazy"></a>
+<div class="caption"><small>早期地标　/　S-haiyun-teaching</small><span>2026-12-21</span></div>
+<h2>海韵园一期教学楼题字楼翼<b>历史造型图</b></h2><p>保存原始生成输入和图板，现行建模规范见仓库技能。 02锁定题字山墙，04、03看单坡和窗带，01历史航拍只核布局。代码中n=1对应第2组，OSM451482426是第1组。后端待核。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学海韵园一期教学楼题字楼翼，只画这个单体。横幅从左到右依次为正面、右侧、背面，三幅严格正交平行投影，同尺度，共地平基线，楼层与檐口对齐，各图留白分隔，完整不裁切。临街窄端为正面，白色宽边框包红砖中央实墙，竖窗带与蓝灰玻璃分格，浅色匾额留白。长边红砖竖墩与窗交替，单坡橙瓦顶，高侧玻璃采光带，保持坡向。未见的侧背部仅延续已知结构和材质，保守推定，不复制正门。写实建筑立面，漫射日光，纯浅灰背景，无遮挡，无文字、标注、水印、人车、树木、邻楼和欧式装饰，禁透视与轴测。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>../../../data/survey/seedream/haiyun-teaching.png · 2,495,249 字节</dd><dt>SHA-256</dt><dd><code>0465594c5ba9ea71b2a5dec64aa1bc1f3c796637e57d6964bed3b8d9a278a1c5</code></dd></dl></details><a class="original" href="../../../data/survey/seedream/haiyun-teaching.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="早期地标" id="S-law">
+<a href="../../../data/survey/seedream/law.png" class="open" title="放大查看 法学院旧楼 · 历史造型图"><img width="2268" height="972" src="../../../data/survey/seedream/law.png" alt="法学院旧楼 · 历史造型图" loading="lazy"></a>
+<div class="caption"><small>早期地标　/　S-law</small><span>2026-12-21</span></div>
+<h2>法学院旧楼<b>历史造型图</b></h2><p>保存原始生成输入和图板，现行建模规范见仓库技能。 01看门厅，02看深檐和两端墙。03至05为同组扩建楼，已排除。背面缺图。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学法学院旧楼，只画这个单体。横幅从左到右依次为正面、右侧、背面，三幅严格正交平行投影，同尺度，共地平基线，楼层与檐口对齐，各图留白分隔，完整不裁切。正对宽台阶，白色通高门框，深挑平顶下有格栅，内凹浅粉墙和青绿色弧顶玻璃。左端竖向实体高于顶板，右端方形实墙，侧面接规则横列窗。排除扩建楼白竖肋。未见的侧背部仅延续已知结构和材质，保守推定，不复制正门。写实建筑立面，漫射日光，纯浅灰背景，无遮挡，无文字、标注、水印、人车、树木、邻楼和欧式装饰，禁透视与轴测。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>../../../data/survey/seedream/law.png · 2,007,294 字节</dd><dt>SHA-256</dt><dd><code>9e8d2d4ede17af1604aa85fc28e4d1dd001955ed57183c20da3f11201083bf5c</code></dd></dl></details><a class="original" href="../../../data/survey/seedream/law.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="早期地标" id="S-art">
+<a href="../../../data/survey/seedream/art.png" class="open" title="放大查看 艺术学院主入口 · 历史造型图"><img width="2268" height="972" src="../../../data/survey/seedream/art.png" alt="艺术学院主入口 · 历史造型图" loading="lazy"></a>
+<div class="caption"><small>早期地标　/　S-art</small><span>2026-12-21</span></div>
+<h2>艺术学院主入口<b>历史造型图</b></h2><p>保存原始生成输入和图板，现行建模规范见仓库技能。 01看入口，02、04看转折及台阶，03仅核连廊接口。曲率与后墙为推测。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学艺术学院主入口，只画这个单体。横幅从左到右依次为正面、右侧、背面，三幅严格正交平行投影，同尺度，共地平基线，楼层与檐口对齐，各图留白分隔，完整不裁切。正对白色署名曲墙，顶部错落，左侧细长竖窗，下方深蓝横向玻璃带，薄白挑檐转弯，圆柱支撑凹入入口。侧面保留平台高差、外阶与连廊接头，平屋顶。未见的侧背部仅延续已知结构和材质，保守推定，不复制正门。写实建筑立面，漫射日光，纯浅灰背景，无遮挡，无文字、标注、水印、人车、树木、邻楼和欧式装饰，禁透视与轴测。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>../../../data/survey/seedream/art.png · 1,879,091 字节</dd><dt>SHA-256</dt><dd><code>481bf584d46f9f76490b74811b8d664b376236c34ecda0011f8b4da90fd9ac37</code></dd></dl></details><a class="original" href="../../../data/survey/seedream/art.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="早期地标" id="S-furong">
+<a href="../../../data/survey/seedream/furong.png" class="open" title="放大查看 芙蓉隧道西口 · 历史造型图"><img width="2268" height="972" src="../../../data/survey/seedream/furong.png" alt="芙蓉隧道西口 · 历史造型图" loading="lazy"></a>
+<div class="caption"><small>早期地标　/　S-furong</small><span>2026-12-21</span></div>
+<h2>芙蓉隧道西口<b>历史造型图</b></h2><p>保存原始生成输入和图板，现行建模规范见仓库技能。 03、01看西口拱脚，02看挡墙，04看洞顶。背面为建模截断面，厚度待核。排除上盖和东口。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学芙蓉隧道西口，只画这个单体。横幅从左到右依次为正面、右侧、背面，三幅严格正交平行投影，同尺度，共地平基线，楼层与檐口对齐，各图留白分隔，完整不裁切。仅画主校区洞门及短拱筒。正视单孔近半圆大拱，红褐石拱圈突出暖灰挡墙，拱脚落于窄路缘，灰白内壁，顶部沿轴列灯槽。右侧展示墙厚，背面为贯通拱筒断口，内壁留白。未见的侧背部仅延续已知结构和材质，保守推定，不复制正门。写实建筑立面，漫射日光，纯浅灰背景，无遮挡，无文字、标注、水印、人车、树木、邻楼和欧式装饰，禁透视与轴测。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>../../../data/survey/seedream/furong.png · 2,610,919 字节</dd><dt>SHA-256</dt><dd><code>f8869c81af3666b8a3e74fd3dcedb80e8dda970e94ed898b058a0c63ab7e3457</code></dd></dl></details><a class="original" href="../../../data/survey/seedream/furong.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="早期地标" id="S-library">
+<a href="../../../data/survey/seedream/library.png" class="open" title="放大查看 思明校区图书馆总馆 · 历史造型图"><img width="2268" height="972" src="../../../data/survey/seedream/library.png" alt="思明校区图书馆总馆 · 历史造型图" loading="lazy"></a>
+<div class="caption"><small>早期地标　/　S-library</small><span>2026-12-21</span></div>
+<h2>思明校区图书馆总馆<b>历史造型图</b></h2><p>保存原始生成输入和图板，现行建模规范见仓库技能。 03见全貌，02看左塔檐底，01看右塔和主拱。后翼缺图。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学思明校区图书馆总馆，只画这个单体。横幅从左到右依次为正面、右侧、背面，三幅严格正交平行投影，同尺度，共地平基线，楼层与檐口对齐，各图留白分隔，完整不裁切。正对宽石阶，红砖中段两层，浅色石框高拱跨层，拱上低三角山花，两侧底层各三小拱，上层矩形窗。两端浅米色方塔高出中段，灰石下层嵌大拱窗，宽挑檐露托架。未见的侧背部仅延续已知结构和材质，保守推定，不复制正门。写实建筑立面，漫射日光，纯浅灰背景，无遮挡，无文字、标注、水印、人车、树木、邻楼和欧式装饰，禁透视与轴测。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>../../../data/survey/seedream/library.png · 2,297,921 字节</dd><dt>SHA-256</dt><dd><code>498b59fa456b9ec4e94106d187e50c06ecde9bd1aa13bc753208eb84cd4fe193</code></dd></dl></details><a class="original" href="../../../data/survey/seedream/library.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="早期地标" id="S-danan">
+<a href="../../../data/survey/seedream/danan.png" class="open" title="放大查看 大南校门 · 历史造型图"><img width="2268" height="972" src="../../../data/survey/seedream/danan.png" alt="大南校门 · 历史造型图" loading="lazy"></a>
+<div class="caption"><small>早期地标　/　S-danan</small><span>2026-12-21</span></div>
+<h2>大南校门<b>历史造型图</b></h2><p>保存原始生成输入和图板，现行建模规范见仓库技能。 01、03给出三拱尺度，02显示柱对与压顶，04、05补反向轮廓。门墩深度由斜照估计。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学大南校门，只画这个单体。横幅从左到右依次为正面、右侧、背面，三幅严格正交平行投影，同尺度，共地平基线，楼层与檐口对齐，各图留白分隔，完整不裁切。以街道为正面，粉灰花岗石三联拱，中央高宽，两侧低窄，中拱两侧各一对浅色圆柱，端头单柱，深灰柱础。中央阶梯山墙收向浅尖顶，题字处留白。右侧表现门墩厚度，背面三孔贯通。未见的侧背部仅延续已知结构和材质，保守推定，不复制正门。写实建筑立面，漫射日光，纯浅灰背景，无遮挡，无文字、标注、水印、人车、树木、邻楼和欧式装饰，禁透视与轴测。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>../../../data/survey/seedream/danan.png · 1,967,643 字节</dd><dt>SHA-256</dt><dd><code>dffb81b057145900203d6b2500a458496431792036b5e57bc24b35e894768655</code></dd></dl></details><a class="original" href="../../../data/survey/seedream/danan.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="早期地标" id="S-jiannan">
+<a href="../../../data/survey/seedream/jiannan.png" class="open" title="放大查看 建南大会堂 · 历史造型图"><img width="2268" height="972" src="../../../data/survey/seedream/jiannan.png" alt="建南大会堂 · 历史造型图" loading="lazy"></a>
+<div class="caption"><small>早期地标　/　S-jiannan</small><span>2026-12-21</span></div>
+<h2>建南大会堂<b>历史造型图</b></h2><p>保存原始生成输入和图板，现行建模规范见仓库技能。 01定对称轴，03看后部屋顶，02、05核对柱脚与侧山花。后门待核，排除看台。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学建南大会堂，只画这个单体。横幅从左到右依次为正面、右侧、背面，三幅严格正交平行投影，同尺度，共地平基线，楼层与檐口对齐，各图留白分隔，完整不裁切。正面朝上弦场，浅米色石墙，高圆柱廊下设深色拱门和圆窗，上层深凹玻璃窗带，两翼朱红窗。中高侧低，灰绿瓦叠檐两端翘起，侧见橙红山花和后部橙瓦长坡屋面。未见的侧背部仅延续已知结构和材质，保守推定，不复制正门。写实建筑立面，漫射日光，纯浅灰背景，无遮挡，无文字、标注、水印、人车、树木、邻楼和欧式装饰，禁透视与轴测。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>../../../data/survey/seedream/jiannan.png · 2,071,155 字节</dd><dt>SHA-256</dt><dd><code>7187c12eeb59bae7d20a4f648ece23f0cbb86e280bb148dca89b3df4530c713c</code></dd></dl></details><a class="original" href="../../../data/survey/seedream/jiannan.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="早期地标" id="S-songen">
+<a href="../../../data/survey/seedream/songen.png" class="open" title="放大查看 颂恩楼 · 历史造型图"><img width="2268" height="972" src="../../../data/survey/seedream/songen.png" alt="颂恩楼 · 历史造型图" loading="lazy"></a>
+<div class="caption"><small>早期地标　/　S-songen</small><span>2026-12-21</span></div>
+<h2>颂恩楼<b>历史造型图</b></h2><p>保存原始生成输入和图板，现行建模规范见仓库技能。 01、05定全高与门廊，03看主窗，02辨转角，04看塔冠。背面下部待核。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学颂恩楼，只画这个单体。横幅从左到右依次为正面、右侧、背面，三幅严格正交平行投影，同尺度，共地平基线，楼层与檐口对齐，各图留白分隔，完整不裁切。以广场入口为正面，主塔高瘦、浅灰石墙，中部密排青灰竖窗格，小方窗沿边列布。底层红褐门框包绿色玻璃弧棚，塔冠退台，中央大半圆窗，橙瓦四坡顶。只留两侧拱廊接口。未见的侧背部仅延续已知结构和材质，保守推定，不复制正门。写实建筑立面，漫射日光，纯浅灰背景，无遮挡，无文字、标注、水印、人车、树木、邻楼和欧式装饰，禁透视与轴测。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>../../../data/survey/seedream/songen.png · 1,999,415 字节</dd><dt>SHA-256</dt><dd><code>7c28c1736c14ddc4c718dc79862098918dbfc61c5823c5c385d8c91de2f4a195</code></dd></dl></details><a class="original" href="../../../data/survey/seedream/songen.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article>
+<article data-group="早期地标" id="S-qunxian">
+<a href="../../../data/survey/seedream/qunxian.png" class="open" title="放大查看 群贤楼主楼 · 历史造型图"><img width="2268" height="972" src="../../../data/survey/seedream/qunxian.png" alt="群贤楼主楼 · 历史造型图" loading="lazy"></a>
+<div class="caption"><small>早期地标　/　S-qunxian</small><span>2026-12-21</span></div>
+<h2>群贤楼主楼<b>历史造型图</b></h2><p>保存原始生成输入和图板，现行建模规范见仓库技能。 01定比例，03、04看山花和连廊，02、05补屋脊与石缝。只取中楼，后墙开窗待核。</p>
+<footer><details><summary>提示词与文件信息</summary>
+<pre>厦门大学群贤楼主楼，只画这个单体。横幅从左到右依次为正面、右侧、背面，三幅严格正交平行投影，同尺度，共地平基线，楼层与檐口对齐，各图留白分隔，完整不裁切。以广场一侧为正面，浅灰条石墙，中央三层略前凸，首层三座圆拱，上部朱红窗扇，两侧圆窗。双层翘角屋檐、红色山花、灰绿瓦，低矮双翼以柱廊衔接。未见的侧背部仅延续已知结构和材质，保守推定，不复制正门。写实建筑立面，漫射日光，纯浅灰背景，无遮挡，无文字、标注、水印、人车、树木、邻楼和欧式装饰，禁透视与轴测。</pre>
+<dl><dt>画幅</dt><dd>Seedream 5.5 · 2268 × 972</dd><dt>原件</dt><dd>../../../data/survey/seedream/qunxian.png · 2,111,156 字节</dd><dt>SHA-256</dt><dd><code>a5064c5fcce4fbcbf56f055ae768c4fe63e3e276afb820cd73145e08227ddbfc</code></dd></dl></details><a class="original" href="../../../data/survey/seedream/qunxian.png" target="_blank" rel="noopener">打开原图 ↗</a></footer></article></section>
+    <div id="empty" hidden>没有匹配的图板。<button id="reset">清除筛选</button></div>
+    <div class="end">
+      <p>下列编号因同时生成任务受限，平台未出图，未列入原图数。J06、J15、J17、J18、J19、J20、J21、J22、J23、J24、J29、J35、J36。</p>
+      <div>
+        <a href="index.json">图板清单</a><a href="SHA256SUMS">校验清单</a><a href="#">回到顶部 ↑</a>
+      </div>
+    </div>
+  </main>
+  <dialog aria-label="原图预览">
+    <img alt="" />
+    <nav>
+      <span></span>
+      <div>
+        <button id="prev">上一张</button><button id="next">下一张</button
+        ><a target="_blank" rel="noopener">打开原图 ↗</a><button id="close">关闭</button>
+      </div>
+    </nav>
+  </dialog>
+  <script>
+    const pick = (s) => document.querySelector(s),
+      search = pick("input"),
+      dlg = pick("dialog");
+    const tabs = [...document.querySelectorAll("[data-cat]")],
+      cards = [...document.querySelectorAll("article")];
+    let group = "",
+      list = cards,
+      at = 0;
+    dlg.addEventListener("close", () => dlg.querySelector("img").removeAttribute("src"));
+    function filter() {
+      const q = search.value.trim().toLowerCase();
+      list = cards.filter((c) => {
+        c.hidden = !!(
+          (group && c.dataset.group !== group) ||
+          !c.textContent.toLowerCase().includes(q)
+        );
+        return !c.hidden;
+      });
+      pick("#matched").textContent = list.length;
+      pick("#empty").hidden = !!list.length;
+      tabs.forEach((b) => b.setAttribute("aria-pressed", String(group === b.dataset.cat)));
+    }
+    tabs.forEach(
+      (b) =>
+        (b.onclick = () => {
+          group = b.dataset.cat;
+          filter();
+        }),
+    );
+    search.oninput = filter;
+    pick("#reset").onclick = () => {
+      group = "";
+      search.value = "";
+      filter();
+      search.focus();
+    };
+    function show(i) {
+      at = (i + list.length) % list.length;
+      const photo = list[at].querySelector("img");
+      const pic = dlg.querySelector("img");
+      pic.src = photo.src;
+      pic.alt = photo.alt;
+      dlg.querySelector("span").textContent = at + 1 + " / " + list.length + "　" + photo.alt;
+      dlg.querySelector("a").href = pic.src;
+      if (!dlg.open) dlg.showModal();
+    }
+    cards.forEach(
+      (c) =>
+        (c.querySelector(".open").onclick = (e) => {
+          if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !dlg.showModal) return;
+          e.preventDefault();
+          show(list.indexOf(c));
+        }),
+    );
+    pick("#close").onclick = () => dlg.close();
+    pick("#prev").onclick = () => show(at - 1);
+    pick("#next").onclick = () => show(at + 1);
+    dlg.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") show(at - 1);
+      if (e.key === "ArrowRight") show(at + 1);
+    });
+    dlg.onclick = (e) => {
+      if (e.target === dlg) dlg.close();
+    };
+    filter();
+  </script>
+</html>

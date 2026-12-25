@@ -1,3 +1,4 @@
+import { coastalVerges } from "./coastal-verges";
 import type { Campus } from "./campus";
 import { GradedPaving } from "./graded-paving";
 import { hedge, palm, shadeTree } from "./postcard-garden";
@@ -153,6 +154,7 @@ export function terraceGarden(c: Campus) {
       hedge(c, east, v, 0, length / bays, 0.49, "#799340");
     }
   }
+  coastalVerges(c);
   c.markMovedObstacles(start);
   c.place(ox, oz, axis);
   c.lot = lot;

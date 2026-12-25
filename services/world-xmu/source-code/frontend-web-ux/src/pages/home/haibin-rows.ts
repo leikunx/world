@@ -52,6 +52,7 @@ const rows: [string, ...Block][] = [
   ["D03", 210, 130.7, 0.038, 47, 12.1], // 海滨新区3 · D03
 ];
 const registry = new Map(rows.map(([key, ...block]) => [key, block]));
+export const haibinRoofByKey: ReadonlyMap<string, Block> = registry;
 export const haibinRowLots = [...registry.values()];
 
 // Campus polygons overlap at 51 A/B (same source ID) and east 01 north/03.

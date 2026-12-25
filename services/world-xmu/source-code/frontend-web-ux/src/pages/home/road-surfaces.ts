@@ -37,6 +37,28 @@ function asphalt() {
   return map;
 }
 
+// The surface, white edge rails and bottom bevels share cut planes,
+// including through corners where square-ended boxes overlap in plan.
+export function deckCuts(line: Outline) {
+  const normals = line.slice(1).map(([x, z], i) => {
+    const dx = x - line[i]![0],
+      dz = z - line[i]![1],
+      length = Math.hypot(dx, dz);
+    return { x: -dz / length, z: dx / length, length };
+  });
+  return line.map(([x, z], k) => {
+    const a = normals[Math.max(0, k - 1)]!,
+      b = normals[Math.min(k, normals.length - 1)]!;
+    const denom = 1 + a.x * b.x + a.z * b.z;
+    const nx = (a.x + b.x) / denom,
+      nz = (a.z + b.z) / denom;
+    return {
+      run: k ? a.length : 0,
+      at: (side: number, y: number): [number, number, number] => [x + nx * side, y, z + nz * side],
+    };
+  });
+}
+
 // A single two-triangle strip per span, with shared mitred joints and
 // continuous dash spacing along each carriageway. No collision or shadows
 // are cast by this thin wearing surface.
@@ -51,20 +73,11 @@ export class CoastalAsphalt {
     const off = id === 1551188289 ? 0.5 : 0;
     const start = this.xyz.length / 3;
     let s = 0;
-    const normals = line.slice(1).map(([x, z], i) => {
-      const dx = x - line[i]![0],
-        dz = z - line[i]![1];
-      const length = Math.hypot(dx, dz);
-      return { x: -dz / length, z: dx / length, length };
-    });
-    for (let k = 0; k < line.length; k++) {
-      const [x, z] = line[k]!;
-      const a = normals[Math.max(0, k - 1)]!,
-        b = normals[Math.min(k, normals.length - 1)]!;
-      const scale = r / (1 + a.x * b.x + a.z * b.z);
-      if (k) s += a.length;
+    const cuts = deckCuts(line);
+    for (const [k, cut] of cuts.entries()) {
+      s += cut.run;
       for (const side of [-1, 1]) {
-        this.xyz.push(x + (a.x + b.x) * scale * side, top, z + (a.z + b.z) * scale * side);
+        this.xyz.push(...cut.at(side * r, top));
         this.uv.push(off + (side < 0 ? 0.003 : 0.497), s / 9);
       }
       if (!k) continue;

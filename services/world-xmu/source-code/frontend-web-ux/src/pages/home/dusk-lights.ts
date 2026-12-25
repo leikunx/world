@@ -1,7 +1,8 @@
+import { map, span } from "./geography";
 import { floodlights } from "./dusk-floodlights";
 import * as T from "three";
 import { type Campus, post, disk } from "./campus";
-import { map, span } from "./geography";
+import { between, crownStart, sailCourses, sailRing, sails as towers } from "./sail-profile";
 import { studyLight } from "./light-study";
 import { branch } from "./postcard-garden";
 import { terrainHeight } from "./relief";
@@ -57,54 +58,56 @@ class Glazing {
   }
 }
 
-// The exported towers use 66 stacked 24-sided ellipses. Interpolate along
-// their actual chords so the coloured bands sit immediately outside the
-// glass, even where the cross section narrows rapidly below the crown.
+// The bright horizontal bands follow the actual inclined crown. Below
+// them, separate illuminated rooms leave the blue facade visible at night.
 function sails(c: Campus) {
   const windows = new Glazing(c);
-  for (const [id, height, p] of map.buildings) {
-    if (id !== 564921671 && id !== 564921672) continue;
-    const { x, z } = span(p);
-    c.place(x, z, 1.17);
-    c.base = terrainHeight(x, z);
-    const storey = height / 66;
-    for (let i = 5; i < 66; i++) {
-      const r = 37 * Math.sqrt(1 - (i / 66) ** 4);
-      const edge = (j: number): Point => [
-        37 - r + (r + 0.135) * Math.sin((j * Math.PI) / 12),
-        storey * i,
-        28.135 * Math.cos((j * Math.PI) / 12),
-      ];
-      for (let j = 0; j < 24; j++) {
-        const a = edge(j),
-          b = edge(j + 1);
-        const at = (t: number, h: number): Point => [
-          a[0] * (1 - t) + b[0] * t,
-          a[1] + h,
-          a[2] * (1 - t) + b[2] * t,
-        ];
-        // Oblique bands of turquoise on one sail and deep blue on the
-        // other. Warm, irregularly occupied rooms break the continuous run.
-        const phase = ((j + 0.116 * i) * Math.PI) / 6;
-        const teal = Math.max(0, Math.cos(phase));
-        const glint = c.rnd();
-        const tint = new T.Color("#19347c")
-          .lerp(new T.Color(id === 564921671 ? "#3ededa" : "#5451e9"), teal * teal)
-          .multiplyScalar(0.68 + 0.54 * glint);
-        const occupied = glint > 0.966;
-        if (occupied) tint.set("#ffd998");
-        if ((i + j * 2) % 29 === 1) tint.set("#54a9d4");
-        const left = occupied ? 0.21 : 0.029,
-          right = occupied ? 0.65 : 0.968;
-        const sill = occupied ? 0.77 : 0.24;
-        windows.quad(
-          at(left, sill),
-          at(right, sill),
-          at(right, storey - sill),
-          at(left, storey - sill),
-          tint,
-        );
+  const rim = new T.Color("#fff9ea").multiplyScalar(1.85);
+  const pale = new T.Color("#bae3ff"),
+    warm = new T.Color("#ffd399"),
+    cool = new T.Color("#cee6fb");
+  const glass = new T.Color("#0b2046");
+  for (const tower of towers) {
+    c.place(tower.x, tower.z);
+    c.base = terrainHeight(tower.x, tower.z);
+    let low = sailRing(tower, 5, 0.19);
+    for (let i = 5; i < sailCourses; i++) {
+      const hi = sailRing(tower, i + 1, 0.19);
+      // Preserve the random sequence for neighbouring landmark lights.
+      const samples = Array.from({ length: 24 }, () => c.rnd());
+      for (let j = 0; j < low.length; j++) {
+        const k = (j + 1) % low.length;
+        const a = low[j]!,
+          b = low[k]!,
+          u = hi[j]!,
+          v = hi[k]!;
+        const at = (x: number, y: number) => between(between(a, b, x), between(u, v, x), y);
+        const pane = (l: number, r: number, d: number, t: number, color: T.Color) => {
+          windows.quad(at(l, d), at(r, d), at(r, t), at(l, t), color);
+        };
+        const value = samples[j]!;
+        if (i >= crownStart) {
+          pane(0, 1, 0, 0.59, glass);
+          pane(0, 1, 0.59, 1, rim);
+        } else {
+          const belt = i === 24 || i === 42;
+          const occupied = value > (belt ? 0.5 : 0.931);
+          if (occupied) pane(0.24, 0.67, 0.2, 0.7, value > 0.94 || belt ? warm : cool);
+          else pane(0.038, 0.994, 0.06, 0.94, glass);
+          if (belt || i % 11 === 0) pane(0, 1, 0.93, 1, belt ? warm : pale);
+        }
+        // A full-height seam near each of the three corners is visible
+        // from the stadium, the sea and the opposite shore.
+        if (
+          j === (tower.id === 564921672 ? 3 : 1) ||
+          j === Math.round(low.length / 3) ||
+          j === Math.round((low.length * 2) / 3)
+        ) {
+          const width = Math.min(0.84, 1.21 / Math.hypot(a[0] - b[0], a[2] - b[2]));
+          pane(0, width, 0, 1, pale);
+        }
       }
+      low = hi;
     }
   }
   windows.finish();

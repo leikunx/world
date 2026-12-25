@@ -679,3 +679,51 @@ test("海韵教工住宅二期从转角台阶上门廊，读档后沿原路回�
   await stride("s");
   expect((await pose()).level).toBeNull();
 });
+
+test("海滨东区从坡巷转进楼前再回来，两边的草坪边墙分别挡住行人", async ({ page }, info) => {
+  const player = { x: 660.7, z: 245, yaw: 0 };
+  await seedSave(page, { ...new Game().snapshot(), player, view: 0, pitch: -0.04 });
+  await page.goto("/?quality=balanced");
+  await expect(page.locator("#world")).toHaveAttribute("data-buildings", "ready", {
+    timeout: 30000,
+  });
+  await expect(page.locator("#hud")).toBeVisible();
+  await page.waitForFunction(() => !!window.game);
+  const z = () => page.evaluate(() => window.game.player.z);
+  await page.keyboard.down("w");
+  try {
+    await expect.poll(z, { timeout: 9000 }).toBeLessThan(229);
+  } finally {
+    await page.keyboard.up("w");
+  }
+  await page.waitForFunction(() => window.game.speed === 0);
+  await page.screenshot({ path: info.outputPath("east-lane.jpg") });
+  const walk = await page.evaluate(() => {
+    const g = window.game;
+    const advance = (yaw: number, distance: number) => {
+      const p = g.player;
+      p.yaw = yaw;
+      g.view = yaw;
+      const start = { ...p };
+      for (let i = 0; i < 720; i++) {
+        g.tick(1 / 60, 0, 1, true, false);
+        if (Math.hypot(p.x - start.x, p.z - start.z) >= distance) break;
+      }
+      for (let i = 0; i < 70; i++) g.tick(1 / 60, 0, 0, false, false);
+      return { ...p };
+    };
+    const turn = advance(-Math.PI / 2, 16);
+    const back = advance(Math.PI / 2, 660.7 - g.player.x);
+    const south = advance(Math.PI, 240.8 - g.player.z);
+    const left = advance(-Math.PI / 2, 12);
+    const right = advance(Math.PI / 2, 18);
+    return { turn, back, south, left, right };
+  });
+  expect(walk.turn.x).toBeLessThan(646);
+  expect(walk.back.x).toBeGreaterThan(659);
+  expect(walk.south.z).toBeGreaterThan(240);
+  expect(walk.left.x).toBeGreaterThan(654.8);
+  expect(walk.left.x).toBeLessThan(655.6);
+  expect(walk.right.x).toBeGreaterThan(666.1);
+  expect(walk.right.x).toBeLessThan(667);
+});

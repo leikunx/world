@@ -1,6 +1,7 @@
 import { approach, scienceStairs } from "./campus-approaches";
 import { furongArcades } from "./furong-arcades";
-import { arcadeBays, furongHouses } from "./furong-plan";
+import { furongHouses } from "./furong-plan";
+import { furongHouse } from "./furong-houses";
 import * as T from "three";
 import { Campus, roof, post } from "./campus";
 import { hipRoof, granite, brick, sill, pane, arcade, windowBay } from "./living-kit";
@@ -124,92 +125,14 @@ function libraryReturns(c: Campus) {
 const garland = new T.SphereGeometry(1, 10, 8);
 const oculus = new T.CylinderGeometry(1, 1, 1, 32).rotateX(Math.PI / 2);
 export function furongHalls(c: Campus, number: number) {
-  const [x, z, a, w, d] = furongHouses[number - 1]!;
-  c.place(x, z, a);
-  const fourth = number === 4;
-  const face = fourth ? "#b9ac91" : brick;
-  const cap = fourth ? "#b35c3e" : "#4b6657";
-  const front = d / 2;
-  const { count, bay } = arcadeBays(w);
-  c.box(0, 5.97, -1.27, w, 11.94, d - 2.54, face);
-  hipRoof(c, 0, 12.04, 0, w + 1.3, d + 0.54, 2.51, cap);
-  for (const s of [-1, 1]) {
-    const cx = s * (w / 2 - 5.51);
-    c.box(cx, 6.18, 0.035, 11.02, 12.36, d, face);
-    hipRoof(c, cx, 12.47, 0, 13.08, d + 1.62, 2.72, cap);
-    for (let j = 0; j < 3; j++) {
-      for (let k = -1; k <= 1; k++)
-        windowBay(c, cx + k * 3, 2.44 + 3.87 * j, front + 0.09, 1.4, 2.19);
-      c.box(cx, 0.58 + j * 3.87, front + 0.12, 11.08, 0.19, 0.41, granite);
-      for (let k = -1; k <= 1; k++) {
-        const tz = k * 3.48;
-        c.box((s * w) / 2, 2.45 + j * 3.87, tz, 0.21, 2.11, 1.47, pane);
-        c.box((s * w) / 2, 1.38 + j * 3.87, tz, 0.35, 0.15, 1.72, sill);
-      }
-    }
-    for (const dir of [-1, 1]) {
-      for (let j = 0; j < 17; j++) {
-        c.box(
-          cx + dir * 5.22,
-          0.44 + j * 0.693,
-          front + 0.11,
-          j % 2 ? 0.5 : 0.69,
-          0.39,
-          0.22,
-          granite,
-        );
-      }
-    }
-    for (let i = 0; i < count; i++) {
-      const bx = s * (5.5 + bay * (i + 0.5));
-      c.box(bx, 6.02, front - 2.46, bay * 0.59, 11.51, 0.13, "#4a3c30");
-      c.box(bx + (s * bay) / 2, 6, front - 0.26, 0.53, 12, 0.59, face);
-      arcade(c, bx, 8.1, front - 0.24, bay, 3.71, face, false, 0.68);
-      for (let j = 0; j < 3; j++) {
-        const y = 0.41 + j * 3.89;
-        c.box(bx, y, front - 1.39, bay, 0.21, 3.03, granite);
-        if (j === 0) continue;
-        c.box(bx, y + 1, front - 0.22, bay, 0.147, 0.34, sill);
-        for (let t = 1; t < 8; t++) {
-          const bx2 = bx + bay * (t / 8 - 0.5);
-          c.box(bx2, y + 0.52, front - 0.22, 0.126, 0.88, 0.132, "#376855");
-          if (c.high) c.box(bx2, y + 0.56, front - 0.22, 0.23, 0.31, 0.23, "#477c5b");
-        }
-      }
-      for (let j = 0; j < 3; j++) {
-        c.box(bx, 2.36 + j * 3.85, -front, 1.45, 2.11, 0.19, pane);
-        c.box(bx, 1.27 + j * 3.85, -front, 1.74, 0.165, 0.32, sill);
-      }
-    }
-  }
-  c.box(0, 7.85, 0, 11, 15.7, d + 0.19, face);
-  for (const s of [-1, 1]) c.box(s * 5.28, 7.77, front + 0.08, 0.42, 15.5, 0.33, granite);
-  for (const level of [6.28, 10.12, 13.72])
-    for (const k of [-1, 0, 1]) windowBay(c, k * 3.09, level, front + 0.16, 1.57, 2.14);
-  arcade(c, 0, 0, front + 0.78, 4.58, 4.72, face, true, 0.69);
-  if (!c.scene.userData.recordLot) {
-    const lot = c.lot;
-    c.lot = "";
-    furongArcades(c, number);
-    approach(c, 0, front + 0.86, front + 2.59, 3.54, c.base! + 0.22, 2, granite);
-    c.lot = lot;
-  }
-  if (fourth) {
-    for (let i = 0; i < 6; i++)
-      c.box(0, 15.99 + i * 0.54, front - 0.26, 11 - i * 1.83, 0.555, 0.75, face);
-    for (const s of [-1, 1])
-      c.box(2.71 * s, 17.32, front + 0.09, 6.38, 0.34, 0.54, brick, 0, -s * 0.532);
-  } else hipRoof(c, 0, 15.69, 0, 13.73, d + 1.9, 2.8, cap);
-  c.sign(
-    "芙 蓉 第 " + ["一", "二", "三", "四"][number - 1],
-    0,
-    4.79,
-    front + 1.02,
-    3.52,
-    0.69,
-    "#534631",
-    "#f9dfad",
-  );
+  const front = furongHouses[number - 1]![4] / 2;
+  furongHouse(c, number);
+  if (c.scene.userData.recordLot) return;
+  const lot = c.lot;
+  c.lot = "";
+  furongArcades(c, number);
+  approach(c, 0, front + 0.86, front + 2.59, 3.54, c.base! + 0.22, 2, granite);
+  c.lot = lot;
 }
 
 // The science and art centre has one continuous concave roof. Its ridge runs

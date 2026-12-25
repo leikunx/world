@@ -1,4 +1,7 @@
+import sails from "../../data/survey/landmark-shells/sails.json" with { type: "json" };
 import { grid, terrainHeight } from "../blender/master-relief";
+import { furongHouses } from "../frontend-web-ux/src/pages/home/furong-plan";
+import { coastalRows } from "../frontend-web-ux/src/pages/home/coastal-row-plan";
 import { eastTwentyFive } from "../frontend-web-ux/src/pages/home/east-plan";
 import {
   guoguangFronts,
@@ -33,6 +36,7 @@ export function wallGround() {
         }
     }
   }
+  for (const { x, z } of sails) strip(x, z, x, z);
   for (const run of clippedRuns()) {
     const { x, z, length, yaw } = run;
     const finish = perimeterFinish(run);
@@ -62,7 +66,11 @@ export function wallGround() {
   for (const { x, z, landing, run, count } of terraceFlights)
     strip(x, z, x, z + landing + run * count);
   // Sample the entire edge of each supplemental house, including uphill steps.
-  for (const [cx, cz, yaw, width, depth] of [...Object.values(hillsideLots), eastTwentyFive]) {
+  for (const [cx, cz, yaw, width, depth] of [
+    ...Object.values(hillsideLots),
+    eastTwentyFive,
+    ...coastalRows.map((row) => row.lot),
+  ]) {
     const c = Math.cos(yaw),
       s = Math.sin(yaw);
     const point = (u: number, v: number): [number, number] => [
@@ -81,6 +89,7 @@ export function wallGround() {
     center: [cx, cz],
   } of guoguangFronts)
     strip(cx, cz, cx, cz);
+  for (const [x, z] of furongHouses) strip(x, z, x, z);
   strip(...lingyunTen.center, ...lingyunTen.center);
   const spans: number[][] = [];
   for (let i = 0; i < samples.length; ) {

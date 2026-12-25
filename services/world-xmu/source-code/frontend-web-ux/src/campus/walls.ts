@@ -1,3 +1,8 @@
+import { drawSails } from "../pages/home/sail-profile";
+import { furongHouse } from "../pages/home/furong-houses";
+import { furongHouses } from "../pages/home/furong-plan";
+import { coastalRows } from "../pages/home/coastal-row-plan";
+import { coastalRow } from "../pages/home/coastal-rows";
 import { northTowers } from "../pages/home/north-towers";
 import { fieldStand, standOrigin } from "../pages/home/field-stand";
 import { sandboxHalls } from "../pages/home/hall-shell";
@@ -123,9 +128,17 @@ export function sandboxWalls(material: Material, data: Ground = __WALL_GROUND__)
   // Buildings must remain visible when the viewer hides the wall layer.
   hillsideHomes(pen, height);
   terraceHouse(pen, height);
+  for (const row of coastalRows) coastalRow(pen, height, row);
   xiliWing(pen, height);
   apartmentCourts(pen, height);
   northTowers(pen, height);
+  drawSails(pen, height);
+  furongHouses.forEach(([x, z], i) => {
+    pen.base = height(x, z);
+    furongHouse(pen, i + 1);
+  });
+  pen.place();
+  pen.base = 0;
   sandboxHalls(pen);
   pen.place(standOrigin.x, standOrigin.z, standOrigin.yaw);
   pen.base = height(standOrigin.x, standOrigin.z);
