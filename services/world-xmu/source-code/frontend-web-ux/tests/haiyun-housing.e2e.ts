@@ -85,3 +85,39 @@ for (const mobile of [false, true]) {
     });
   });
 }
+
+test("海韵门内红砖步道旁的灰色道路上不种树，步行可以来回穿行", async ({ page }) => {
+  await page.goto("/?scene=haiyun-courts&quality=high");
+  await expect(page.locator("#world")).toHaveAttribute("data-buildings", "ready");
+  await page.locator("#visitSite").click();
+  await expect(page.locator("#hud")).toBeVisible();
+  const result = await page.evaluate(() => {
+    const g = window.game,
+      c = Math.cos(-0.046),
+      s = Math.sin(-0.046);
+    const point = (u: number, v: number) => ({
+      x: 1167.48 + c * u + s * v,
+      z: -367 - s * u + c * v,
+    });
+    for (let v = -12.9; v < 19; v += 0.32)
+      for (let u = -3; u <= 3; u += 0.32) {
+        const { x, z } = point(u, v);
+        if (g.solid(x, z, 0.49)) throw Error("Drive obstruction " + [x, z]);
+      }
+    const start = point(0, 18);
+    if (!g.walkTo(start, 0)) throw Error("Cannot start inside Haiyun");
+    const errors = [];
+    for (const v of [-12.9, 18]) {
+      const end = point(0, v);
+      for (let step = 0; step < 900; step++) {
+        const dx = end.x - g.player.x,
+          dz = end.z - g.player.z;
+        if (Math.hypot(dx, dz) < 0.12) break;
+        g.tick(1 / 60, dx, -dz, false, false);
+      }
+      errors.push(Math.hypot(end.x - g.player.x, end.z - g.player.z));
+    }
+    return errors;
+  });
+  expect(Math.max(...result)).toBeLessThan(0.15);
+});

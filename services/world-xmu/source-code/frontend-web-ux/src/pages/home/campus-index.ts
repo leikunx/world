@@ -33,6 +33,9 @@ export type Place = Point & {
   walk: number[];
   // Face an entrance when the official pin is over another part of the complex.
   look?: number[];
+  // A shared outdoor junction may serve several buildings. The direct
+  // walking start can still face a specific entrance or accessible ramp.
+  junction?: { stop: Point; direct: string; route: string };
   pitch?: number;
   aliases?: string[];
   access?: { label: string; hint: string };

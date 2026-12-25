@@ -23,6 +23,8 @@ for (const touch of [false, true])
       ["shangxian-bars", 2, "肋木"],
       ["shangxian-bars", 9, "看台前的训练门"],
       ["yanwu-track", 3, "看台台阶"],
+      ["yanwu-track", 7, "树梢上的双子塔"],
+      ["yanwu-track", 8, "沿弯道望颂恩楼"],
       ["haiyun-goals", 1, "西北端球门"],
     ] as const)
       test(step + " · walk from the photo and return", async ({ page }, info) => {
@@ -60,14 +62,15 @@ for (const touch of [false, true])
         const start = await state();
         expect(Math.hypot(x - start.x, z - start.z)).toBeLessThan(0.12);
         const move = await walkControls(page, frame, touch);
-        const stair = slug === "yanwu-track",
+        const bend = slug === "yanwu-track" && idx >= 7,
+          stair = step === "看台台阶",
           bars = step === "肋木";
-        const deep = stair ? 12.5 : bars ? range - 1.6 : range + 0.65;
+        const deep = bend ? 6 : stair ? 12.5 : bars ? range - 1.6 : range + 0.65;
         const near = bars
           ? barsPoint(3.16, -0.59)
           : slug === "haiyun-goals"
             ? { x: sportsPoint(42.23, 206.96)[0], z: sportsPoint(42.23, 206.96)[1] }
-            : stair
+            : stair || bend
               ? yanwu.point(0, 52.45)
               : shangxian.point(-26, -32.93);
         const check = await page.evaluate(
@@ -81,7 +84,10 @@ for (const touch of [false, true])
         await move("w", -deep);
         const arrived = await state();
         if (stair) expect(arrived.y).toBeCloseTo(7.24, 2);
-        else if (!bars)
+        else if (bend) {
+          expect(Math.hypot(x - arrived.x, z - arrived.z)).toBeGreaterThan(5.5);
+          expect(yanwu.ground(arrived.x, arrived.z)).toBe("track");
+        } else if (!bars)
           expect(Math.hypot(x - arrived.x, z - arrived.z)).toBeGreaterThan(range + 0.08);
         await page.screenshot({ path: info.outputPath("arrived.jpg"), quality: 91 });
         await move("s", 0);

@@ -1,9 +1,9 @@
 import * as T from "three";
-import { furongHouses, gardenRail } from "./furong-plan";
+import { furongHouses, gardenRail, palmAxis } from "./furong-plan";
 import { type Campus, disk, post, round } from "./campus";
-import { windowBay } from "./living-kit";
 import { canopy } from "./plants";
 import { branch, hedge, palm, shadeTree } from "./postcard-garden";
+import { GradedPaving } from "./graded-paving";
 import { Paving } from "./postcard-paving";
 import { terrainHeight } from "./relief";
 
@@ -38,35 +38,10 @@ function lantern(c: Campus, x: number, z: number) {
     c.add(post, x + j * 0.056, 2.46, z, 0.021, 0.34 + 0.12 * Math.cos(j), 0.021, "#ed4824");
 }
 
-// The recessed grille fits inside living-kit.arcade. Preserve the original
-// entrance, nameplate and building collision surface behind it.
+// The masonry and grille are shared with Blender. Seasonal lanterns and
+// the planted forecourt are separate from the walkable stair treads.
 function entrance(c: Campus, hall: number, f: number) {
-  const z = f + 0.548;
-  const stone = hall === 4 ? "#994933" : "#d9c5ab";
-  for (const s of [-1, 1]) {
-    const x = s * 3.69;
-    windowBay(c, x, 2.37, f + 0.213, 1.37, 2.22, stone);
-    if (c.high)
-      for (let j = -3; j <= 3; j++) c.box(x + j * 0.158, 2.39, f + 0.34, 0.023, 2.03, 0.031, iron);
-    if (hall !== 3) lantern(c, s * 2.86, f + 1.23);
-    for (let j = 0; j < 19; j++)
-      c.box(s * 5.19, 0.63 + j * 0.795, f + 0.244, j % 2 ? 0.46 : 0.63, 0.36, 0.126, stone);
-  }
-  for (const y of [4.14, 8.17, 12.1]) c.box(0, y, f + 0.2, 10.98, 0.15, 0.25, stone);
-  for (let i = -10; i <= 10; i++) {
-    const x = i * 0.199;
-    const h = 2.915 + 1.473 * Math.sqrt(1 - (x / 2.081) ** 2);
-    c.box(x, h / 2 + 0.1, z, i % 5 ? 0.03 : 0.077, h - 0.2, 0.054, iron);
-    if (c.high) c.add(round, x, h - 0.16, z + 0.043, 0.047, 0.109, 0.055, gilt);
-  }
-  for (const y of [0.37, 1.55, 2.93]) c.box(0, y, z, 4.13, 0.084, 0.094, iron);
-  for (const x of [-1.5, -0.5, 0.5, 1.5])
-    for (const y of [0.97, 2.23]) {
-      for (const s of [-1, 1]) {
-        c.box(x + s * 0.103, y + 0.127, z + 0.045, 0.042, 0.34, 0.047, gilt, 0, s * 0.67);
-        c.box(x + s * 0.103, y - 0.127, z + 0.045, 0.042, 0.34, 0.047, gilt, 0, -s * 0.67);
-      }
-    }
+  if (hall !== 3) for (const s of [-1, 1]) lantern(c, s * 2.86, f + 1.39);
   if (hall === 4) {
     c.support(0, 0.023, f + 0.16, 4.09, 0.21, 2.691, "#9f9487", 0, disk);
     c.support(0, 0.161, f + 0.16, 3.85, 0.136, 2.33, "#c8c0b4", 0, disk);
@@ -135,23 +110,6 @@ function arcadeGarden(c: Campus, hall: number, s: number, length: number, f: num
     pitch = length / count;
   for (let i = 0; i < count; i++) {
     const bx = s * (5.5 + (i + 0.5) * pitch);
-    // Pale voussoirs on the red arches, red on the fourth hall's stone.
-    const r = pitch * 0.468,
-      sy = 11.81 - pitch * 0.34 * 1.12;
-    for (let k = 1; k < 12; k += 2) {
-      const a = (Math.PI * k) / 12;
-      c.box(
-        bx + Math.cos(a) * r,
-        sy + 0.68 * r * Math.sin(a),
-        f - 0.039,
-        0.184,
-        0.282,
-        0.105,
-        hall === 4 ? "#b25438" : "#e2caaa",
-        0,
-        Math.atan2(0.68 * Math.cos(a), -Math.sin(a)),
-      );
-    }
     if (hall !== 1 && hall !== 2) continue;
     if ((i + hall + s) % 3 !== 0) continue;
     const y = i % 2 ? 7.45 : 11.12;
@@ -201,14 +159,30 @@ function bicycles(c: Campus, s: number, f: number) {
   }
 }
 
+// The street-facing lamps and bicycle stands are on different lines.
+// No permanent obstacles are inferred from the temporary traffic cones.
+function forecourtLights(c: Campus) {
+  for (const x of [-13.23, -1.39, 11.7]) {
+    const z = 19.8;
+    c.solid(x, z, 0.29, 0.29, 5.3);
+    c.add(post, x, 2.735, z, 0.084, 5.47, 0.084, "#34332e");
+    c.add(post, x, 0.42, z, 0.152, 0.91, 0.152, "#403f3d");
+    for (const s of [-1, 1]) {
+      branch(c, x, 4.99, z, s * 0.439, 0.331, 0, 0.045, iron);
+      c.add(round, x + s * 0.441, 5.347, z, 0.186, 0.069, 0.173, iron);
+      c.add(round, x + s * 0.441, 5.279, z, 0.162, 0.047, 0.167, "#eee3c5");
+    }
+  }
+}
+
 function courtyard(c: Campus, hall: number, f: number) {
   const p = new Paving();
   // The first two entrances touch the lane. The garden-side entrances
   // instead have a continuous paved path between the two rows of trees.
   const street = hall <= 2;
-  const half = street ? (hall === 1 ? 42 : 56) : 39;
+  const half = street ? (hall === 1 ? 58.8 : 63.7) : hall === 3 ? 50.6 : 39;
   const step = c.high ? 0.91 : 1.76;
-  const across = street ? 10.8 : 4.91;
+  const across = street ? 1.1 : 4.91;
   const uCount = Math.ceil((half * 2) / step),
     vCount = Math.ceil(across / step);
   const lane = (x: number) => (hall === 1 ? 12.66 + 0.00939 * x : 12.706 - 0.01838 * x);
@@ -222,48 +196,117 @@ function courtyard(c: Campus, hall: number, f: number) {
         b = a + across / vCount - 0.017;
       const color =
         colors[Math.floor(241 * Math.abs(Math.sin(2.4 * i + j * 7.51))) % colors.length]!;
-      p.quad(
-        [u, 0.047, start(u) + a],
-        [u, 0.047, start(u) + b],
-        [v, 0.047, start(v) + b],
-        [v, 0.047, start(v) + a],
-        color,
-      );
+      for (const edge of street ? [0, 9.7] : [0])
+        p.quad(
+          [u, 0.047, start(u) + a + edge],
+          [u, 0.047, start(u) + b + edge],
+          [v, 0.047, start(v) + b + edge],
+          [v, 0.047, start(v) + a + edge],
+          color,
+        );
     }
   }
-  if (street) {
-    for (let i = -half + 1; i < half - 2; i += 6) {
-      p.quad(
-        [i, 0.054, lane(i) - 0.048],
-        [i, 0.054, lane(i) + 0.048],
-        [i + 2.59, 0.054, lane(i + 2.59) + 0.048],
-        [i + 2.59, 0.054, lane(i + 2.59) - 0.048],
-        "#e9c468",
+  if (hall === 2) {
+    // Way 167145465. The line is on the building side of the lane in
+    // the corner photograph, and along the opposite kerb in view 03.
+    // Keep the grey carriageway distinct from the tiled walks. Slice
+    // paint and pavement against the same survey triangles on the bend.
+    const streetSurface = new GradedPaving(c);
+    function strip(left: number, right: number, h: number, shade: string) {
+      const at = (x: number, v: number): [number, number] => {
+        const t = c.project(x, lane(x) + v);
+        return [t.x, t.z];
+      };
+      streetSurface.quad(
+        [at(-half, left), at(-half, right), at(half, right), at(half, left)],
+        h,
+        0.014,
+        shade,
       );
     }
-  } else {
-    const far = hall === 3 ? 32.53 : 35.1;
-    for (let j = 0; j < 23; j++) {
-      const a = f + 5.02 + (j * (far - f - 5.02)) / 23,
-        b = a + (far - f - 5.02) / 23 - 0.018;
-      for (let i = -3; i < 3; i++)
-        p.slab(i * 0.913, (i + 1) * 0.913 - 0.018, a, b, 0.046, colors[(i + 3 + j) % 5]!);
+    strip(-4.34, 4.34, 0.032, "#8c8e89");
+    for (const side of [-1, 1]) {
+      const v = side * 4.12;
+      strip(v - 0.083, v + 0.083, 0.046, "#ffce3e");
     }
+    streetSurface.finish();
+    // Flagstones return along the stone end wall to the side steps.
+    for (let k = 0; k < 4; k++)
+      for (let n = -7; n < 9; n++)
+        p.slab(-half - k - 1, -half - k - 0.015, n, n + 0.982, 0.059, colors[(n + 10 + k) % 5]!);
+  } else if (hall === 3) {
+    // Stone treads separated by grass in the 2007 garden photograph.
+    for (let j = 0; j < 32; j++) {
+      const v = f + 5.06 + j * 0.64;
+      p.slab(-0.98, 0.98, v, v + 0.506, 0.043, "#dedbc6");
+      for (const u of [-1.32, 1.06]) p.slab(u, u + 0.26, v, v + 0.634, 0.036, "#b8ac98");
+    }
+  } else if (hall === 4) {
+    for (let j = 0; j < 23; j++) {
+      const a = f + 5.02 + (j * (35.1 - f - 5.02)) / 23,
+        b = a + (35.1 - f - 5.02) / 23 - 0.018;
+      const span = Math.min(29, 9 + j * 2);
+      for (let i = -span; i < span; i++)
+        p.slab(i * 0.913, (i + 1) * 0.913 - 0.018, a, b, 0.046, colors[(i + 30 + j) % 5]!);
+    }
+    forecourtLights(c);
   }
   p.finish(c);
   for (const s of [-1, 1]) {
     if (hall === 1) {
       for (let i = 0; i < 5; i++) shadeTree(c, s * (7 + i * 7.82), 19.86, 1.47);
+      // Last straight of OSM 300460812, from the fork to the frontage.
+      for (let i = 0; i < 9; i++) {
+        const z = 20.92 + i * 4.14;
+        palm(c, palmAxis(z) + s * 2.55, z, 12.8 + Math.sin(i * 5.2 + s) * 0.48);
+      }
+    } else if (hall === 2) {
+      // Fill the gaps in the 14 m survey row, keeping the crowns high
+      // and the two existing tree lines clear of one another.
+      for (const x of s < 0 ? [-50.4, -36.4, -22.4, -8.4] : [5.6, 19.6, 33.6, 41.5, 56.2]) {
+        const z = lane(x) + 6.84;
+        const at = c.project(x, z);
+        if (c.game.solid(at.x, at.z, 1.18)) continue;
+        c.solid(x, z, 0.27, 0.27, 5.9);
+        c.add(post, x, 2.648, z, 0.128, 5.41, 0.128, "#655443");
+        c.add(post, x, 0.54, z, 0.134, 1.19, 0.134, "#d8d2b9");
+        for (let j = 0; j < 4; j++) {
+          const a = j * 1.57 + x * 0.42;
+          const u = 1.19 * Math.sin(a),
+            v = 0.76 * Math.cos(a);
+          branch(c, x, 3.08, z, u, 2.44, v, 0.066, "#57483a");
+          for (let k = 0; k < 2; k++)
+            c.add(
+              canopy,
+              x + u,
+              5.949 + 0.61 * (j % 2),
+              z + v,
+              3.154,
+              2.28,
+              1,
+              k ? "#78934d" : "#5c793f",
+              a + k * 1.49,
+              0.184,
+            );
+        }
+      }
     } else if (hall === 3) {
       for (let i = 0; i < 4; i++) {
         const x = s * (5.88 + 7.62 * i);
         palm(c, x, 13.95, 11.03 + 1.94 * Math.sin(i * 7 + s));
-        shadeTree(c, x + 1.91 * s, 16.18, 1.46);
+        palm(c, x + 3.34 * s, 13.84, 11.79 + 1.04 * Math.sin(i * 3 + s));
+        if (i > 0) shadeTree(c, x + 1.91 * s, 16.18, 1.31);
       }
       hedge(c, s * 3.12, 13.79, s * 34, 0.31, 0.87, "#a3ab3b");
+      // The 2007 garden photograph shows clusters rising from low beds.
+      for (const [i, z] of [16.26, 18.53, 20.91].entries()) {
+        const x = s * (5.87 + Math.sin(2.13 * i + s));
+        palm(c, x, z, 10.47 + 1.62 * Math.cos(i * 2.49 + s), false, 0.8);
+        hedge(c, x - 0.91, z, 1.82, 0, 0.43, "#a6b845");
+      }
     } else if (hall === 4) {
       bicycles(c, s, f);
-      for (let i = 0; i < 4; i++) shadeTree(c, s * (8.73 + 7.34 * i), 14.33, 1.74);
+      for (let i = 0; i < 4; i++) shadeTree(c, s * (8.73 + 7.34 * i), 14.33, i === 0 ? 1.13 : 1.61);
       hedge(c, s * 8.36, 13.73, s * 28.9, 0, 0.68, "#b0b74c");
     }
   }
@@ -276,6 +319,15 @@ export function furongResidences(c: Campus) {
     c.base = terrainHeight(x, z);
     const hall = i + 1;
     entrance(c, hall, depth / 2);
+    if (hall === 3) {
+      // The garden falls away from the western plinth. Expose the
+      // foundation here instead of raising the footpath to the sill.
+      const x = -width / 2;
+      for (const v of [-4.69, 0, 4.69])
+        c.support(x - 0.088, 0.105, v, 0.146, 0.84, 4.73, "#a28f78");
+      for (let j = 0; j < 4; j++)
+        c.support(x + 1.375 + j * 2.75, 0.13, depth / 2 + 0.302, 2.751, 0.75, 0.186, "#ae9e84");
+    }
     for (const s of [-1, 1]) arcadeGarden(c, hall, s, (width - 33) / 2, depth / 2);
     c.base = undefined;
     courtyard(c, hall, depth / 2);

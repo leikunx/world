@@ -1,4 +1,10 @@
-import { teachingAliases, teachingPoint } from "./zengcuoan-plan";
+import {
+  archAxis,
+  archStart,
+  teachingCourt,
+  teachingAliases,
+  teachingPoint,
+} from "./zengcuoan-plan";
 
 // The local +v axis points out into the street. These frames use the ends
 // of the actual street edge in white-layout.json. A map pin locates a shop,
@@ -257,7 +263,7 @@ export const schools: (School & { lot: number })[] = [
 ];
 
 // Recess the classrooms behind the existing 12 south colonnade piers.
-// The original guide view stands 1.85 m to the right of this axis.
+// Arrivals face through the arch, clear of both towers and the bike stands.
 export const apartments: School = {
   ...teachingPoint(0, 6.2),
   yaw: Math.PI / 26,
@@ -268,7 +274,7 @@ export const apartments: School = {
   depth: 13.4,
   floor: 21.21,
   rise: 3.68,
-  approach: 13.3,
+  approach: archStart - 6.2,
   color: "#ac533d",
   course: "大学物理",
 };
@@ -297,13 +303,20 @@ export const allSchools = [...schools, apartments, haiyun];
 export function lessonEntrance(key: string) {
   const s = allSchools.find((row) => row.key === key);
   if (!s) return;
+  const u = s === apartments ? archAxis : 0;
   return {
-    walk: along(s, s === apartments ? 1.85 : 0, s.approach),
-    look: along(s, 0, -4),
+    walk: along(s, u, s.approach),
+    look: along(s, u, -4),
+    ...(s === apartments
+      ? { junction: { stop: teachingCourt, direct: "从拱门步行", route: "导航到楼前" } }
+      : {}),
     pitch: -0.043,
     access: {
       label: "两层教室",
-      hint: "沿连廊左右走可进教室。正对楼梯上二楼，在平台转向两侧。室内为游戏还原。",
+      hint:
+        s === apartments
+          ? "楼前广场往西到分馆。进教室请穿过双塔拱门，沿柱廊向左上中央台阶。室内为游戏还原。"
+          : "沿连廊左右走可进教室。正对楼梯上二楼，在平台转向两侧。室内为游戏还原。",
     },
     aliases: [
       ...(s === apartments ? teachingAliases : []),

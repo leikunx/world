@@ -1,3 +1,5 @@
+import { furongHouse } from "../src/pages/home/furong-houses";
+import { terrainHeight as arcadeGround } from "../src/pages/home/relief";
 import { expect, test } from "bun:test";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -87,19 +89,26 @@ for (const [name, parts] of Object.entries(families)) {
 }
 
 test("all 896 celadon sleeves align with the graded Siming balcony posts", async () => {
-  const base = await model("siming");
-  gradeBuildings(base);
-  base.updateMatrixWorld();
-  const m = new T.Matrix4();
-  const p = new T.Vector3(),
+  // The archived master lots are suppressed. Capture actual transformed
+  // posts on the current terrain before the near-field kit is loaded.
+  const campus = new Campus(new T.Scene(), new Game(), true);
+  const m = new T.Matrix4(),
+    p = new T.Vector3(),
     q = new T.Quaternion(),
     size = new T.Vector3();
   const centers: T.Vector3[] = [];
-  base.traverse((o) => {
-    if (!(o instanceof T.InstancedMesh)) return;
-    for (let i = 0; i < o.count; i++) {
-      o.getMatrixAt(i, m);
-      m.premultiply(o.matrixWorld).decompose(p, q, size);
+  for (const [i, [x, z, yaw]] of [
+    [-570.5, -90.6, Math.PI + 0.19],
+    [-467.6, -251.4, -1.391],
+    [-529.9, -389.1, -0.372],
+  ].entries()) {
+    campus.place(x!, z!, yaw!);
+    campus.base = arcadeGround(x!, z!);
+    furongHouse(campus, i + 1);
+  }
+  for (const parts of campus.bins.values()) {
+    for (const { matrix } of parts) {
+      matrix.decompose(p, q, size);
       if (
         Math.abs(size.x - 0.126) < 0.001 &&
         Math.abs(size.y - 0.88) < 0.001 &&
@@ -107,7 +116,8 @@ test("all 896 celadon sleeves align with the graded Siming balcony posts", async
       )
         centers.push(p.clone());
     }
-  });
+  }
+  expect(centers).toHaveLength(896);
   const group = simingDetails(await model("furong-arcade"), "furong-arcade");
   group.updateMatrixWorld();
   let matched = 0;
@@ -119,12 +129,13 @@ test("all 896 celadon sleeves align with the graded Siming balcony posts", async
         .applyMatrix4(m)
         .applyMatrix4(o.matrixWorld);
       const hit = centers.findIndex((pt) => pt.distanceToSquared(p) < 0.002 ** 2);
-      if (hit < 0) throw Error("Missing original post at " + p.toArray());
+      if (hit < 0) throw Error("Missing current post at " + p.toArray());
       centers.splice(hit, 1);
       matched++;
     }
   });
   expect(matched).toBe(896);
+  expect(centers).toHaveLength(0);
 });
 
 test("Jiannan tile ends touch the fascia on both sides of the recessed gallery", async () => {

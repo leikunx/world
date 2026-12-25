@@ -216,6 +216,10 @@ async function savedMech(page, requests) {
   await playable(page);
   await expect(world).toHaveAttribute("data-hero", "Changfeng");
   suitRequests(requests, "changfeng");
+  const preloaded = await page
+    .locator('link[rel="modulepreload"]')
+    .evaluateAll((links) => links.map((link) => new URL(link.href).pathname));
+  assert.equal(preloaded.filter((path) => module.test(path)).length, 1);
   assert.deepEqual(
     await page
       .locator('link[rel="preload"][as="fetch"]')
@@ -763,7 +767,7 @@ async function travelPreparation(page, requests) {
   });
   assert.ok(
     !early.some((path) =>
-      /\/(siming-detail|ground|terrain\d+|scenery|districts|east|gardens|colleges|model-worker)-/.test(
+      /\/(siming-detail|ground|terrain\d+|scenery|districts|east|seafront|gardens|reservoir-bank|colleges|model-worker)-/.test(
         path,
       ),
     ),
@@ -853,14 +857,15 @@ async function referenceImages(page, requests) {
   const projection = await image.getAttribute("src");
   assert.ok(projection.startsWith("blob:"));
   assert.ok(await image.evaluate((i) => i.complete && i.naturalWidth > 0));
-  await page.locator("#seedream").click();
-  await expect.poll(() => image.getAttribute("src")).not.toBe(projection);
+  assert.ok(requests.some((url) => /\/projection-songen-[a-f0-9]{16}\.part$/.test(url)));
+  assert.equal(await page.locator("#seedream").count(), 0);
+  await page.keyboard.press("Escape");
+  await expect.poll(() => image.getAttribute("src")).toBeNull();
+  await page.locator("#sheet").click();
   await image.waitFor();
+  assert.notEqual(await image.getAttribute("src"), projection);
   assert.ok(await image.evaluate((i) => i.complete && i.naturalWidth > 0));
-  assert.ok(requests.some((url) => /\/seedream-songen-[a-f0-9]{16}\.part$/.test(url)));
-  await page.locator("#blender").click();
-  await image.waitFor();
-  assert.ok(await image.evaluate((i) => i.complete && i.naturalWidth > 0));
+  assert.ok(!requests.some((url) => /seedream|jimeng|not-code|data\/survey/i.test(url)));
   await page.keyboard.press("Escape");
   await expect.poll(() => image.getAttribute("src")).toBeNull();
 }

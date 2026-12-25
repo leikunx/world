@@ -4,6 +4,10 @@ import * as T from "three";
 // and shadow passes. A sphere enclosing a long, flat city block intersects
 // cameras far outside that block. Keep the box for tighter culling.
 export function staticBounds(mesh: T.InstancedMesh, bounds: T.Box3) {
+  // These meshes store the final transform on each instance. Both the
+  // staging scene and the live scene have identity transforms.
+  mesh.matrixAutoUpdate = false;
+  mesh.matrixWorldAutoUpdate = false;
   mesh.boundingBox = bounds;
   mesh.boundingSphere = bounds.getBoundingSphere(new T.Sphere());
   mesh.intersectsFrustum = (frustum) => frustum.intersectsBox(bounds);

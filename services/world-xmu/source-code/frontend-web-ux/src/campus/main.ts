@@ -557,9 +557,7 @@ async function start() {
     el("summary").hidden = !!(mesh || landmark || selection);
     el("detail").hidden = !mesh && !landmark && !selection;
     el("sheet").hidden = !landmark;
-    el("sheetLabel").textContent = estimate
-      ? "楼群代表建筑 · 三视图与参考图"
-      : "正交三视图 · 即梦 AI 参考";
+    el("sheetLabel").textContent = estimate ? "楼群代表建筑 · 模型投影" : "查看模型正交投影";
     el("attributes").hidden = !mesh || !!estimate;
     el("estimate").hidden = !estimate;
     el("angles").hidden = !item && !activeGate;
@@ -752,40 +750,34 @@ async function start() {
   dialog.addEventListener("close", () => {
     if (!dialog.open) clearReference();
   });
-  async function showReference(ai: boolean) {
+  async function showProjection() {
     if (!landmark) return;
     clearReference();
     sheet = new AbortController();
     const { signal } = sheet;
-    const path = "/assets/" + (ai ? "seedream-" : "projection-") + landmark.id + ".webp";
-    el("title").textContent = landmark.name;
-    el("blender").setAttribute("aria-pressed", String(!ai));
-    el("seedream").setAttribute("aria-pressed", String(ai));
-    el("caption").textContent = ai
-      ? "即梦 AI 生成，仅供造型辅助参考，尺寸与细节未经实测核验。"
-      : "由现有 Blender 模型正交投影生成。";
-    picture.alt = landmark.name + (ai ? "的即梦 AI 生成参考图" : "的模型正交三视图");
+    const path = "/assets/projection-" + landmark.id + ".webp";
+    el("title").textContent = landmark.name + " · Blender 正交投影";
+    el("caption").textContent = "正在加载图纸…";
+    picture.alt = landmark.name + "的模型正交投影";
     try {
       const { referenceUrl } = await import("../shared/images");
       const url = await referenceUrl(path, signal);
       if (signal.aborted) return;
       picture.src = url;
       await picture.decode();
-      if (!signal.aborted) picture.hidden = false;
+      if (signal.aborted) return;
+      picture.hidden = false;
+      el("caption").textContent = "由沙盘模型生成，供核对建筑轮廓与比例。";
     } catch {
       if (signal.aborted) return;
       clearReference();
-      el("caption").textContent = ai
-        ? "该建筑暂未提供即梦 AI 生成图。"
-        : "该建筑的 Blender 图纸暂不可用。";
+      el("caption").textContent = "该建筑的 Blender 图纸暂不可用。";
     }
   }
   el("sheet").onclick = () => {
-    void showReference(false);
+    void showProjection();
     dialog.showModal();
   };
-  el("seedream").onclick = () => void showReference(true);
-  el("blender").onclick = () => void showReference(false);
   places.onchange = () => {
     const item = landmarks.find((entry) => entry.id === places.value);
     if (!item) {

@@ -116,3 +116,62 @@ test("a tunnel start exits at a portal, never through a path over the tunnel", (
   }
   expect(walkingRoute(g, stops.length).next().value).toBeUndefined();
 });
+
+// A coach can yield to the walker indefinitely while the walker is
+// following a map segment straight at its windscreen. Keep the live
+// collision solid; the static road graph cannot know where it will stop.
+test("R02 · a face-to-face coach and walker can pass without walking through the bus", () => {
+  const g = new Game();
+  const start = { x: -269.9, z: 181.8 };
+  const end = { x: -238, z: 203 };
+  const yaw = Math.atan2(21.2, 31.9);
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw);
+  const u = (x: number, z: number) => (x - start.x) * c + (z - start.z) * s;
+  const v = (x: number, z: number) => (z - start.z) * c - (x - start.x) * s;
+  expect(g.walkTo(start, 0)).toBe(true);
+  let blocked = false;
+  g.busAt = (x, z, r) => {
+    const hit = u(x, z) > 12 - r && u(x, z) < 23 + r && Math.abs(v(x, z)) < 1.18 + r;
+    if (hit) blocked = true;
+    return hit;
+  };
+  const guide = new WalkingGuide(g, end);
+  for (let i = 0; i < 3000 && guide.state === "planning"; i++) guide.update();
+  expect(guide.state).toBe("ready");
+  guide.toggleFollow();
+  for (let i = 0; i < 1400 && distance(g.player, end) > 1.3; i++) {
+    if (i % 5 === 0) guide.update();
+    if (guide.state === "planning") continue;
+    const dir = guide.steer(0, 1, 1 / 60, false);
+    g.tick(1 / 60, dir?.x ?? 0, dir?.y ?? 1, true, false);
+    if (g.busAt(g.player.x, g.player.z, 0.339, 0)) throw Error("Entered the coach");
+  }
+  expect(blocked).toBe(true);
+  expect(distance(g.player, end)).toBeLessThan(1.31);
+});
+
+test("yield to passing traffic without rerouting through a closed shoulder", () => {
+  const g = new Game();
+  const start = { x: -269.9, z: 181.8 },
+    end = { x: -238, z: 203 };
+  expect(g.walkTo(start, 0)).toBe(true);
+  const guide = new WalkingGuide(g, end);
+  settle(guide);
+  guide.toggleFollow();
+  const aim = guide.aim;
+  const remaining = guide.remaining;
+  // A wall of traffic leaves no clear first leg in any direction.
+  g.busAt = (x, z, r) => Math.hypot(x - start.x, z - start.z) + r > 1.4;
+  for (let i = 0; i < 100; i++) {
+    expect(guide.steer(0, 1, 1 / 60, false)).toEqual({ x: 0, y: 0 });
+    if (i % 5 === 0) guide.update();
+  }
+  expect(guide.aim).toBe(aim);
+  expect(guide.remaining).toBe(remaining);
+  expect(guide.following).toBe(true);
+  g.busAt = () => false;
+  const dir = guide.steer(0, 0.5, 1 / 60, false)!;
+  expect(Math.hypot(dir.x, dir.y)).toBeCloseTo(0.5, 8);
+  guide.dispose();
+});

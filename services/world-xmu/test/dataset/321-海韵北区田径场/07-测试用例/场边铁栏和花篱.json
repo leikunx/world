@@ -1,0 +1,31 @@
+{
+  "入口": "/?scene=haiyun-rail",
+  "操作": "逐次按下一幅，实测取景矩阵、截图、资源与错误。按交互表从指定机位进入步行，复查通行和返回。",
+  "限时秒": 90,
+  "就绪": [
+    "buildings",
+    "materials"
+  ],
+  "回放": "source-code/frontend-web-ux/tests/reality/guided.mjs",
+  "动作": [
+    "栏内外"
+  ],
+  "断言": [
+    "haiyun-rail-01-01",
+    "haiyun-rail-01-02",
+    "haiyun-rail-02-01",
+    "haiyun-rail-02-02",
+    "haiyun-rail-03-01",
+    "haiyun-rail-03-02",
+    "haiyun-rail-04-01",
+    "haiyun-rail-04-02",
+    "haiyun-rail-05-01",
+    "haiyun-rail-05-02"
+  ],
+  "判据": "两版在同设备和同取景下复核。相机位置、朝向和垂直视野容差 0.001。画面和证据按部位判读，机位校验通过只证明可比。",
+  "自动检查": [
+    "source-code/frontend-web-ux/tests/haiyun-streets.test.ts",
+    "source-code/frontend-web-ux/tests/haiyun-housing.e2e.ts",
+    "source-code/terrain/tests/residence-survey.test.mjs"
+  ]
+}

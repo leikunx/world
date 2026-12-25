@@ -57,3 +57,11 @@ test("R07 · the north bank path connects Siyuan Valley and the training pontoon
     expect(high).toBeLessThan(0.25);
   }
 });
+
+test("R07 · both directions reject a wet shortcut through the edge of the gangway", () => {
+  const game = lake();
+  const corner = { x: 82.382, z: -340.542 },
+    apron = { x: 84.751, z: -345.281 };
+  expect(walkClear(game, corner, apron, true)).toBe(false);
+  expect(walkClear(game, apron, corner, true)).toBe(false);
+});

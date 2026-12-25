@@ -10,6 +10,14 @@ function oval(id: number, north: boolean) {
   const length = north ? 42.6 : 48.7;
   const radius = north ? 35.4 : 34;
   const pitch = north ? { length: 105, width: 66 } : { length: 104, width: 63 };
+  // The rectangular grass backing and the narrow green extension on the
+  // straights meet the rubber along different edges near each corner flag.
+  const turf = {
+    halfLength: pitch.length / 2 + 0.75,
+    halfWidth: pitch.width / 2 + 0.55,
+    straight: radius - 0.23,
+  };
+  const outerStrip = north ? 1.26 : 0;
   const cos = Math.cos(angle),
     sin = Math.sin(angle);
   return {
@@ -19,6 +27,8 @@ function oval(id: number, north: boolean) {
     angle,
     id,
     pitch,
+    turf,
+    outerStrip,
     length,
     radius,
     point(forward: number, lateral: number) {
@@ -30,8 +40,15 @@ function oval(id: number, north: boolean) {
       const along = Math.abs(u * cos + v * sin);
       const across = v * cos - u * sin;
       const r = Math.hypot(Math.max(0, along - length), across);
-      if (r < radius) return "grass";
-      if (r <= radius + lanes * laneWidth) return "track";
+      if (r < radius) {
+        if (north) {
+          const insidePitch = along <= turf.halfLength && Math.abs(across) <= turf.halfWidth;
+          const alongSide = along <= length && Math.abs(across) <= turf.straight;
+          if (!insidePitch && !alongSide) return "track";
+        }
+        return "grass";
+      }
+      if (r <= radius + lanes * laneWidth + outerStrip) return "track";
     },
   };
 }

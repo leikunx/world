@@ -1,4 +1,4 @@
-import type { Block } from "./east-plan";
+import { residencePlan, type Block } from "./east-plan";
 import type { Campus } from "./campus";
 import { approach, entranceArea, gradeAt } from "./campus-approaches";
 import { walks } from "./walk-surfaces";
@@ -29,6 +29,53 @@ function sill(
   return y;
 }
 
+// The 2019 ground-level view shows a wide stone flight flanked by
+// steel balusters. A six-rise fit is used on the level 6 courtyard.
+// The photograph does not establish a room number or a measured height.
+function glazedLanding(c: Campus) {
+  const deck = walks(c);
+  const base = c.base!,
+    top = base + 0.9;
+  const lip = 0.94,
+    front = 3.28,
+    width = 4.34;
+  const metal = "#bcc5c1";
+  c.support(0, 0.45, lip / 2, width, 0.9, lip, "#8f887d");
+  c.box(0, 0.869, lip / 2, width + 0.05, 0.062, lip + 0.016, "#d2cec1");
+  deck.landing(c, 0, lip / 2, width, lip, top);
+  approach(c, 0, lip, front, width, top, 6, "#bdb6a8", (v, h, run, t) => {
+    for (const side of [-1, 1]) {
+      const u = side * 2.07;
+      c.box(u, h + 0.431, v, 0.052, 0.86, 0.052, metal);
+      c.box(u, h + 0.03, v, 0.109, 0.06, 0.109, "#7b8683");
+      const y = 0.9 * (1 - t);
+      deck.wall(c, u, v, 0.066, run + 0.004, base + h - 0.035, base + y + 1.03);
+    }
+  });
+  for (const side of [-1, 1]) {
+    const u = 2.07 * side;
+    for (const v of [0.17, lip]) c.box(u, 1.34, v, 0.055, 0.88, 0.055, metal);
+    for (const h of [0.37, 0.89]) {
+      c.box(u, h + 0.9, (lip + 0.17) / 2, 0.061, 0.061, lip - 0.12, metal);
+      c.box(
+        u,
+        h + 0.45,
+        (lip + front) / 2,
+        0.063,
+        0.063,
+        Math.hypot(0.9, front - lip) + 0.046,
+        metal,
+        0,
+        0,
+        Math.atan2(0.9, front - lip),
+      );
+    }
+    c.box(u, 0.5, front, 0.062, 0.82, 0.062, metal);
+    deck.wall(c, u, (lip + 0.17) / 2, 0.072, lip - 0.08, top, top + 0.96);
+  }
+  return 0.9;
+}
+
 export function dormSteps(c: Campus, x: number, z: number, yaw: number, d: number) {
   const { lot, base, axis, ox, oz } = c;
   // The sheltered doorway stands proud of the dormitory wall. Retain the
@@ -39,7 +86,11 @@ export function dormSteps(c: Campus, x: number, z: number, yaw: number, d: numbe
   const v = d / 2;
   const door = c.project(0, v + 0.96);
   c.place(door.x, door.z, yaw);
-  const y = sill(c, 0, 0.76, 3.71, 4.34, c.base + 0.165, 2);
+  const [entryX, entryZ] = residencePlan[0]!;
+  const y =
+    x === entryX && z === entryZ
+      ? glazedLanding(c)
+      : sill(c, 0, 0.76, 3.71, 4.34, c.base + 0.165, 2);
   c.solid(0, -0.03, 4.41, 0.31, 3.1);
   c.box(0, y + 0.038, 0.19, 4.32, 0.076, 0.26, "#827267");
   c.lot = lot;

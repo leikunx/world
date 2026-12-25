@@ -1,3 +1,5 @@
+import HaiyunHall from "../../../../../data/survey/inscriptions/HaiyunHall.json" with { type: "json" };
+import { apartmentLettering } from "./apartment-portal";
 import { northTowers } from "./north-towers";
 import { apartmentCourts } from "./apartment-courts";
 import { haiyunRooms } from "./teaching-halls";
@@ -20,6 +22,7 @@ import {
   academics,
   teachingGate,
   apartmentHall,
+  westCourt,
   apartmentNumbers,
   westGate,
   apartmentWings,
@@ -55,36 +58,42 @@ function garden(c: Campus, x: number, z: number, w: number, d: number) {
 function entrance(c: Campus) {
   c.lot = "学生公寓主入口";
   // Tall paired stair drums with a square window band above the entry.
+  // Retain the original dimensional schedule for master export only.
+  // The twin-stair entry in apartmentCourts owns the new mesh and solids.
+  if (c.scene.userData.recordLot) {
+    c.place(westCourt.x, westCourt.z, westCourt.yaw);
+    c.box(0, 9.25, -7, 4.8, 9.5, 14, white);
+    c.box(0, 0.028, -7, 4.8, 0.056, 14, concrete);
+    for (const s of [-1, 1]) {
+      c.box(s * 10.95, 7, -7, 17.1, 14, 14, white);
+      c.solid(s * 10.95, -7, 17.1, 14, 14, true);
+      c.box(s * 3.975, 3, 0.3, 3.15, 5.91, 0.6, glazing);
+      c.box(s * 2.43, 2.28, 0.61, 0.11, 4.56, 0.12, steel);
+      for (let j = 0; j < 3; j++)
+        c.box(s * 1.18, 4.47, -2.2 - j * 4.69, 0.37, 0.074, 1.25, "#fbefd5");
+    }
+    for (const s of [-1, 1]) {
+      c.add(disk, 10.7 * s, 8.1, 0, 3.05, 16.2, 3.05, white);
+      c.box(10.7 * s, 8.15, 3, 1.06, 9, 0.18, "#365256");
+      c.solid(10.7 * s, 0, 5.9, 6, 16, true);
+      for (let i = 0; i < 4; i++) c.box(10.7 * s, 4.4 + 2.23 * i, 3.13, 1.06, 0.08, 0.12, steel);
+      for (const x of [2, 5, 15, 17.8])
+        for (let j = x === 2 ? 1 : 0; j < 3; j++)
+          c.box(x * s, 3.1 + j * 3.91, 0.06, 1.5, 2.01, 0.21, glazing);
+    }
+    c.box(0, 5.23, 0.3, 4.8, 1.46, 0.6, glazing);
+    c.box(0, 6.2, 1.1, 12.3, 0.54, 3.03, concrete);
+    for (let j = -3; j <= 3; j++) {
+      const top = Math.abs(j) < 2;
+      c.box(j * 1.52, top ? 5.23 : 3, 0.64, 0.11, top ? 1.46 : 6, 0.08, white);
+    }
+
+    for (let i = -7; i <= 7; i++) c.box(i, 14.8, -0.2, 0.044, 1.8, 0.07, steel);
+    c.box(0, 0.01, 10, 47, 0.05, 20, "#bdb7ae");
+  }
   c.place(apartmentHall.x, apartmentHall.z, apartmentHall.yaw);
-  // A real passage with a soffit, separate jambs and a clear 4.8 m lane.
-  c.box(0, 9.25, -7, 4.8, 9.5, 14, white);
-  c.box(0, 0.028, -7, 4.8, 0.056, 14, concrete);
-  for (const s of [-1, 1]) {
-    c.box(s * 10.95, 7, -7, 17.1, 14, 14, white);
-    c.solid(s * 10.95, -7, 17.1, 14, 14, true);
-    c.box(s * 3.975, 3, 0.3, 3.15, 5.91, 0.6, glazing);
-    c.box(s * 2.43, 2.28, 0.61, 0.11, 4.56, 0.12, steel);
-    for (let j = 0; j < 3; j++)
-      c.box(s * 1.18, 4.47, -2.2 - j * 4.69, 0.37, 0.074, 1.25, "#fbefd5");
-  }
-  for (const s of [-1, 1]) {
-    c.add(disk, 10.7 * s, 8.1, 0, 3.05, 16.2, 3.05, white);
-    c.box(10.7 * s, 8.15, 3, 1.06, 9, 0.18, "#365256");
-    c.solid(10.7 * s, 0, 5.9, 6, 16, true);
-    for (let i = 0; i < 4; i++) c.box(10.7 * s, 4.4 + 2.23 * i, 3.13, 1.06, 0.08, 0.12, steel);
-    for (const x of [2, 5, 15, 17.8])
-      for (let j = x === 2 ? 1 : 0; j < 3; j++)
-        c.box(x * s, 3.1 + j * 3.91, 0.06, 1.5, 2.01, 0.21, glazing);
-  }
-  c.box(0, 5.23, 0.3, 4.8, 1.46, 0.6, glazing);
-  c.box(0, 6.2, 1.1, 12.3, 0.54, 3.03, concrete);
-  for (let j = -3; j <= 3; j++) {
-    const top = Math.abs(j) < 2;
-    c.box(j * 1.52, top ? 5.23 : 3, 0.64, 0.11, top ? 1.46 : 6, 0.08, white);
-  }
-  c.sign("厦 大 学 生 公 寓", 0, 15.06, 0, 15, 1.85, "transparent", "#c9a667");
-  for (let i = -7; i <= 7; i++) c.box(i, 14.8, -0.2, 0.044, 1.8, 0.07, steel);
-  c.box(0, 0.01, 10, 47, 0.05, 20, "#bdb7ae");
+  const { y, z, w, h } = apartmentLettering;
+  c.sign(HaiyunHall.reading, 0, y, z, w, h, "transparent", "#ae7042", 0, "HaiyunHall", HaiyunHall);
   c.lot = "学生公寓西门";
   c.place(westGate.x, westGate.z, westGate.yaw + Math.PI);
   for (const s of [-1, 1]) {
@@ -97,7 +106,7 @@ function entrance(c: Campus) {
   c.place();
 }
 
-function residence(c: Campus, plan: Block, n: number) {
+export function residence(c: Campus, plan: Block, n: number) {
   c.lot = "海韵学生住宿 · " + n;
   const [x, z, r, w, d] = plan;
   const floors = n > 10 ? 8 : 6,
@@ -173,10 +182,10 @@ function residence(c: Campus, plan: Block, n: number) {
   c.sign(
     "海韵 " + apartmentNumbers[n - 1],
     0,
-    3.03,
-    d * 0.5 + 1.35,
+    n === 1 ? 3.61 : 3.03,
+    d * 0.5 + (n === 1 ? 2.612 : 1.35),
     3.21,
-    0.76,
+    n === 1 ? 0.51 : 0.76,
     "#485e55",
     "#fffcec",
   );

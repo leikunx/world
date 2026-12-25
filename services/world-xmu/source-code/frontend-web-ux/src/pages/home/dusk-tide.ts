@@ -65,8 +65,10 @@ export function tideLine(c: Campus) {
       float fleck=texture2D(grain,tide.xy*.173).r;
       float grit=texture2D(grain,tide.xy*.034).r;
       float edge=tide.y + .53*sin(tide.x*.26)+.23*sin(tide.x*.73)+1.89*ripple;
-      float wet=1.-smoothstep(3.2,7.2,edge);
-      vec3 sand=mix(vec3(.61,.451,.282), vec3(.315,.222,.155),wet);
+      float wet=1.-smoothstep(4.5,10.5,edge);
+      float line=1.-smoothstep(.06,.21,abs(edge-4.9-.4*grit));
+      vec3 sand=mix(vec3(.618,.484,.311), vec3(.185,.132,.09),wet);
+      sand*=1.-.085*line;
       diffuseColor.rgb=sand*(.55+.27*ripple+.29*grit+.34*fleck);
       diffuseColor.a=(1.-smoothstep(8.,15.,tide.z+edge-tide.y))*smoothstep(-1.48,-1.29,tide.y);
       `,
@@ -75,7 +77,7 @@ export function tideLine(c: Campus) {
           "#include <opaque_fragment>",
           `
       float grazing = pow(1. - clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
-      outgoingLight+=wet*grazing*vec3(.19,.234,.264)*(.53+.47*grit)*length(outgoingLight);
+      outgoingLight+=wet*grazing*vec3(.175,.235,.291)*(.56+.44*grit)*length(outgoingLight);
       float runup=.52+.36*sin(time*1.48+tide.x*.105)+.18*sin(tide.x*.37+time);
       float swash=tide.y-runup-.88*(ripple-.5)-.34*(grit-.5);
       float foam=1.-smoothstep(-.12,.18,swash);

@@ -32,7 +32,7 @@ export async function watchStartup(cdp, tier) {
       "Initial models before " + mark,
     );
     const optional =
-      /\/(?:campus-life|campus-panel|campus-chat|stamp-locations|postcards|live-actors|feedback|issues|issue-types|district-shaders|site-transfer|model-worker|ground|terrain\d+|siming-detail|scenery|building-access|gardens|colleges|east|haibin-residences|kindergarten|danan-kindergarten|jiannan-seating|slope-map|scene-guide|viewpoints|bird-view|aerial-forest|transit|watersports|monuments|luxun|chen-jiageng|moto|surf|flight-kit|egret|images|campus-site|campus-white)-|\/materials\/|\.part$/;
+      /\/(?:campus-life|campus-panel|campus-chat|stamp-locations|postcards|live-actors|feedback|issues|issue-types|district-shaders|site-transfer|model-worker|ground|terrain\d+|siming-detail|scenery|building-access|seafront|gardens|reservoir-bank|colleges|east|haibin-residences|kindergarten|danan-kindergarten|jiannan-seating|slope-map|scene-guide|viewpoints|bird-view|aerial-forest|transit|watersports|monuments|luxun|chen-jiageng|moto|surf|flight-kit|egret|images|campus-site|campus-white)-|\/materials\/|\.part$/;
     assert.deepEqual(
       early.filter((file) => optional.test(file)),
       [],
@@ -52,6 +52,11 @@ export async function watchStartup(cdp, tier) {
         ),
       );
     else {
+      assert.deepEqual(
+        early.filter((file) => /\/(field-grades|hall-shell)-/.test(file)),
+        [],
+        "District elevations and hall meshes requested before play",
+      );
       assert.ok(!early.some((file) => /\/(campus|reference-views)-/.test(file)));
       const cars = early.filter((file) => /\/(gt3|car-parts|electric-coupe)-/.test(file));
       assert.equal(cars.length, 2, "Only one car and its common parts on the opening frame");

@@ -2,13 +2,14 @@ import { travelTarget } from "./atlas";
 import type { Scene } from "three";
 import { exitPath, traceSteps, type WalkPoint } from "./walking-exit";
 import { WalkingMarks } from "./walking-marks";
+import { archAxis, archStart, teachingCourt, teachingPoint } from "./zengcuoan-plan";
 import { eastPaths } from "./east-plan";
 import { Game, angleDiff, clamp, distance, stampRadius, stops, type Point } from "./game";
 import { map, distanceToSegment, type Outline } from "./geography";
 import { artsApproach } from "./haibin-plan";
 import { inPassage, terrainHeight, tunnelZ } from "./relief";
 import { reservoirGuide } from "./reservoir-loop";
-import { dockPoint } from "./training-dock";
+import { dockPoint, dryGangway, nearBoatYard } from "./training-dock";
 import mooring from "./mooring.json" with { type: "json" };
 
 // A tunnel is an edge between two portals. None of the roads on the
@@ -70,6 +71,18 @@ class Roads {
         return [p.x, p.z];
       }),
     );
+    // The 2 m outdoor search grid cannot resolve the narrow turn from
+    // the classroom stair through the offset arch. Check each leg with
+    // the same collision clearance as public roads.
+    this.trace(
+      -304,
+      [
+        teachingPoint(0, 10.12),
+        teachingPoint(archAxis, 10.12),
+        teachingPoint(archAxis, archStart),
+        teachingCourt,
+      ].map(({ x, z }) => [x, z]),
+    );
     eastPaths.forEach((path, i) => this.trace(-400 - i, path));
   }
   around(p: Point, range: number) {
@@ -110,6 +123,7 @@ export function walkClear(plan: Game, from: WalkPoint, to: WalkPoint, starting =
     const step = traceSteps(plan, from, to, starting);
     return step !== null && (step?.floor ?? 0) === (to.floor ?? 0);
   }
+  if (!dryGangway(from, to)) return false;
   const length = distance(from, to);
   const pieces = divisions(length);
   const steps = pieces * Math.max(1, Math.ceil(length / pieces / 0.58));
@@ -316,6 +330,20 @@ function* findPath(
   return shortest ? trace(start, shortest, target) : undefined;
 }
 
+// Allow through traffic to clear before looking for a way around a stopped coach.
+const yieldSeconds = 0.55;
+function coachAhead(g: Game, p: Point, aim: Point, gap: number) {
+  if (!g.busAt) return false;
+  const dx = (aim.x - p.x) / gap,
+    dz = (aim.z - p.z) / gap;
+  const along = Math.min(2.6, gap);
+  return (
+    g.busAt(p.x + dx * along, p.z + dz * along, 0.56, 0) ||
+    g.busAt(p.x + (dx * along) / 2, p.z + (dz * along) / 2, 0.5, 0) ||
+    g.busAt(p.x + dx * 0.32, p.z + dz * 0.32, 0.39, 0)
+  );
+}
+
 export class WalkingGuide {
   following = false;
   private marks?: WalkingMarks;
@@ -347,6 +375,7 @@ export class WalkingGuide {
     this.obstacleCount = this.g.obstacles.length;
     this.checked = undefined;
     this.retry = undefined;
+    this.trafficWait = yieldSeconds;
     this.search = walkingRoute(this.g, this.id);
   }
   get state() {
@@ -379,8 +408,74 @@ export class WalkingGuide {
       !!next &&
       !this.g.underground &&
       distance(p, next) < 900 &&
-      !!(this.plan.walks?.nearby(p.x, p.z) || this.plan.walks?.nearby(next.x, next.z))
+      !!(
+        nearBoatYard(p.x, p.z, 2) ||
+        this.plan.walks?.nearby(p.x, p.z) ||
+        this.plan.walks?.nearby(next.x, next.z)
+      )
     );
+  }
+  private measure() {
+    this.lengths = [];
+    let d = 0;
+    for (let i = this.line.length - 1; i >= 0; i--) {
+      this.lengths[i] = d;
+      if (i > 0) d += distance(this.line[i]!, this.line[i - 1]!);
+    }
+  }
+  // A yielding coach can wait indefinitely for someone walking straight
+  // towards it. Only change the local leg on forward input. Rejoin an
+  // existing point on the road after checking every leg against live
+  // traffic, walls, water and steps. Wait if neither shoulder is clear.
+  private trafficWait = yieldSeconds;
+  private passCoach(aim: Point, gap: number, dt: number) {
+    const { g } = this;
+    const p = g.subject;
+    if (!g.busAt || g.underground || gap < 0.5) return true;
+    if (!coachAhead(g, p, aim, gap)) {
+      this.trafficWait = yieldSeconds;
+      return true;
+    }
+    this.trafficWait -= dt;
+    if (this.trafficWait > 0) return false;
+    this.trafficWait = 0.3;
+    // A short-lived obstruction may simply cross the road. If the
+    // coach yields, align the bypass with the route beyond the bend,
+    // not the blocked point that may now be under its front wheels.
+    for (let i = this.index; i < Math.min(this.line.length, this.index + 6); i++) {
+      const end = this.line[i]!;
+      const run = distance(p, end);
+      if (end.floor || run > 32) break;
+      if (run < 4 || g.busAt(end.x, end.z, 0.72, 0) || !walkClear(this.plan, p, end, true))
+        continue;
+      const u = (end.x - p.x) / run,
+        v = (end.z - p.z) / run;
+      // At the front bumper an immediate sideways step can graze
+      // the coach. Also test stepping diagonally away before passing.
+      for (const width of [2.35, -2.35, 3.75, -3.75, 5.25, -5.25]) {
+        for (const back of [0, Math.abs(width) * 0.58]) {
+          const x = -v * width - u * back,
+            z = u * width - v * back;
+          const side = { x: p.x + x, z: p.z + z };
+          // The chosen first step must also pass the next steering
+          // tick's probes or we would repeatedly plan the same turn.
+          if (coachAhead(g, p, side, Math.hypot(x, z)) || !walkClear(g, p, side, true)) continue;
+          const turns = [side];
+          if (!walkClear(g, side, end)) {
+            const far = { x: end.x + x, z: end.z + z };
+            if (!walkClear(g, side, far) || !walkClear(g, far, end)) continue;
+            turns.push(far);
+          }
+          this.line.splice(this.index, i - this.index, ...turns);
+          this.from = { ...p };
+          this.measure();
+          this.dirty = true;
+          this.trafficWait = yieldSeconds;
+          return true;
+        }
+      }
+    }
+    return false;
   }
   // Only steer an existing forward input. Never increase thumb travel.
   // Looking around or steering by hand takes over.
@@ -397,6 +492,7 @@ export class WalkingGuide {
     const corner = gap < 0.52 && this.preciseTurn(g.subject);
     if (!onStairs && !corner && gap < 0.5) return;
     if (gap < 0.018) return { x: 0, y: 0 };
+    if (!onStairs && !this.passCoach(this.aim, gap, dt)) return { x: 0, y: 0 };
     const heading = this.bearing(this.aim);
     if (!steady) {
       const delta = angleDiff(heading, g.view);
@@ -425,12 +521,7 @@ export class WalkingGuide {
         if (next.done) {
           this.search = undefined;
           this.line = next.value ?? [];
-          this.lengths = [];
-          let d = 0;
-          for (let i = this.line.length - 1; i >= 0; i--) {
-            this.lengths[i] = d;
-            if (i > 0) d += distance(this.line[i]!, this.line[i - 1]!);
-          }
+          this.measure();
           if (!this.line.length) {
             this.following = false;
             this.retry = { ...p };
@@ -462,19 +553,20 @@ export class WalkingGuide {
     // The next few nodes can be collinear samples from one road. Look ahead
     // only through clear ground. A sharp bend at a stair must remain visible.
     const old = this.index;
+    const clearance = this.following && this.g.busAt ? this.g : this.plan;
     const next = this.line[this.index + 1];
     const gap = distance(p, this.aim);
     if (
       next &&
       gap < 1.6 &&
       ((gap < (this.preciseTurn(p) ? 0.018 : 0.52) && !support && !this.aim.floor) ||
-        walkClear(this.plan, p, next, true))
+        walkClear(clearance, p, next, true))
     )
       this.index++;
     if (this.g.underground) return;
     for (let i = Math.min(this.index + 5, this.line.length - 1); i > this.index; i--) {
       const to = this.line[i]!;
-      if (distance(p, to) < 22 && walkClear(this.plan, p, to, true)) {
+      if (distance(p, to) < 22 && walkClear(clearance, p, to, true)) {
         this.index = i;
         break;
       }

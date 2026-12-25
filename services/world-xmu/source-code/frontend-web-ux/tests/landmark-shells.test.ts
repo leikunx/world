@@ -3,7 +3,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { hallDetails } from "../src/pages/home/hall-details";
 import { auditorium, studentCentre } from "../src/pages/home/hall-shell";
-import { plaza } from "../src/pages/home/ziqin-frame";
+import { plaza, wing } from "../src/pages/home/ziqin-frame";
 
 const audit = new URL("../../../not-code/建模/建南与自钦/", import.meta.url);
 const read = (path: string) => Bun.file(new URL(path, audit)).json();
@@ -55,6 +55,7 @@ for (const [site, name, plan] of [
     expect(root.position.toArray()).toEqual([x, y, z]);
     expect(root.rotation.y).toBe(yaw);
     if (name === "ziqin-centre") {
+      expect([wing.x, wing.z, wing.yaw]).toEqual([x, z, yaw]);
       const door = root.localToWorld(new T.Vector3(10.1, 0, 7.3));
       expect(door.x).toBeCloseTo(plaza.x, 4);
       expect(door.z).toBeCloseTo(plaza.z, 4);

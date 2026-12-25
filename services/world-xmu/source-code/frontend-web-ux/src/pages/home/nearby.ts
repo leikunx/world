@@ -4,7 +4,7 @@ import { chenCenter } from "./chen-plaza";
 import type { Camera, PerspectiveCamera, Scene } from "three";
 import { detailInRange } from "./siming-range";
 import { library } from "./library-steps";
-import { studentCentre } from "./hall-shell";
+import { wing as ziqin } from "./ziqin-frame";
 import { hall } from "./shangxian";
 import { terrainHeight } from "./relief";
 import { edgeDistance, furong, lakeLevel, reservoir, map } from "./geography";
@@ -90,7 +90,7 @@ export function landmarkVisits(scene: Scene, canvas: HTMLCanvasElement, camera: 
     },
     {
       name: "ziqin-centre",
-      centers: [[studentCentre.frame[0]!, studentCentre.frame[1]!]],
+      centers: [[ziqin.x, ziqin.z]],
       range: 94,
       radius: 34,
       height: 13,
