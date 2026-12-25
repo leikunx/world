@@ -291,6 +291,107 @@ function stage(m: Model) {
     m.face([0, 4.32, 5.16], point((i * end) / 11), point(((i + 1) * end) / 11), concrete);
 }
 
+// VT173. The playing surface is on the lake side above the cafe. The
+// open stage and its service doors below remain physically independent.
+function pianoGallery(m: Model) {
+  m.frame(island);
+  const deck = 4.36;
+  const stain: Paint = [0x382e29, 0x5b4943];
+  m.box(0, deck - 0.132, 3.416, 15.94, 0.198, 3.693, concrete);
+  m.box(0, deck - 0.018, 3.397, 15.948, 0.068, 3.557, timber, F.Wood);
+  m.box(0, deck + 0.624, 1.624, 15.93, 1.248, 0.184, ivory);
+  m.tier(1);
+  m.box(0, deck + 1.271, 1.624, 15.95, 0.064, 0.286, edge);
+  m.box(0, deck + 0.693, 2.137, 1.941, 1.386, 0.728, stain, F.Wood);
+  m.box(0, deck + 1.401, 2.137, 1.983, 0.067, 0.794, frames, F.Wood);
+  m.box(0, deck + 0.91, 2.6, 1.856, 0.097, 0.245, ivory);
+  m.box(0, deck + 0.274, 2.967, 1.018, 0.548, 0.395, frames, F.Wood);
+  m.tier(2);
+  for (let j = 0; j < 31; j++)
+    m.box((j - 15) * 0.057, deck + 0.991, 2.562, 0.032, 0.068, 0.102, frames);
+  for (const side of [-1, 1]) {
+    for (const [u, v] of [
+      [2.283, 3.922],
+      [5.039, 3.969],
+      [4.621, 6.752],
+    ] as const) {
+      const x = side * u;
+      m.tier(1);
+      m.column(x, deck + 0.751, v, 1.057, 0.069, timber, F.Wood, "drum");
+      m.column(x, deck + 0.361, v, 0.097, 0.728, frames, F.Steel, "pole");
+      m.tier(2);
+      m.column(x, deck + 0.043, v, 0.519, 0.066, frames, F.Steel, "drum");
+      for (let j = 0; j < 4; j++) {
+        const a = (j * pi) / 2 + 0.229,
+          cs = Math.cos(a),
+          sn = Math.sin(a);
+        const cx = x + 0.881 * sn,
+          cz = v + 0.881 * cs;
+        m.box(cx, deck + 0.448, cz, 0.482, 0.063, 0.464, stain, F.Wood, a);
+        m.box(
+          cx + 0.221 * sn,
+          deck + 0.735,
+          cz + 0.221 * cs,
+          0.486,
+          0.264,
+          0.046,
+          frames,
+          F.Steel,
+          a,
+        );
+        for (const sign of [-1, 1]) {
+          const tx = cx + sign * 0.191 * cs,
+            tz = cz - sign * 0.191 * sn;
+          m.box(
+            tx + 0.191 * sn,
+            deck + 0.429,
+            tz + 0.191 * cs,
+            0.043,
+            0.858,
+            0.044,
+            frames,
+            F.Steel,
+            a,
+          );
+          m.box(
+            tx - 0.183 * sn,
+            deck + 0.227,
+            tz - 0.183 * cs,
+            0.039,
+            0.454,
+            0.039,
+            frames,
+            F.Steel,
+            a,
+          );
+        }
+      }
+    }
+    // The sloping dark-framed returns flank the table groups.
+    m.tier(1);
+    const x = 7.246 * side;
+    for (let j = 0; j < 5; j++) {
+      const z = 3.013 + j * 1.032,
+        h = 0.947 + j * 0.423;
+      m.box(x, deck + h * 0.5, z, 0.068, h, 1.047, pane, F.Glass);
+      m.box(x, deck + h * 0.5, z + 0.516, 0.094, h, 0.072, frames, F.Steel);
+      m.beam(
+        [x, deck + h - 0.211, z - 0.516],
+        [x, deck + h + 0.211, z + 0.516],
+        0.083,
+        frames,
+        F.Steel,
+        "masonry",
+      );
+    }
+  }
+  for (let j = 0; j <= 11; j++) {
+    const x = (j - 5.5) * 1.332;
+    m.box(x, 4.201, 3.316, 0.074, 0.12, 3.464, ivory);
+  }
+  m.tier(0);
+}
+
 function canopy(m: Model) {
   // The fabric stops above the spring points, exposing the red steel
   // fans. Parallel inner rails carry the small downlights under the sail.
@@ -457,6 +558,15 @@ function terrace(m: Model) {
         i % 4 === 0 ? 0x874d40 : 0x985848,
         F.Brick,
       );
+      // VT224. A matched pair lights the sides of every other central
+      // tread. The side flights in the panorama have wider intervals.
+      if (i % (a === 0 ? 2 : 3) === 0) {
+        m.tier(1);
+        for (const side of [-1, 1]) {
+          m.column(side * 0.621, y + 0.006, -r, 0.205, 0.016, frames, F.Steel, "drum");
+          m.column(side * 0.621, y + 0.018, -r, 0.155, 0.018, lamp, F.Light, "drum");
+        }
+      }
       m.tier(2);
       m.box(0, y - 0.04, -r + depth / 2, 1.568, 0.082, 0.072, [0xa47764, 0xad7255], F.Granite);
       m.tier(0);
@@ -470,6 +580,7 @@ export function waterfront(m: Model) {
   m.site("island");
   platform(m);
   stage(m);
+  pianoGallery(m);
   canopy(m);
   terrace(m);
 }

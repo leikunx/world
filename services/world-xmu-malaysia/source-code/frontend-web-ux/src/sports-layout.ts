@@ -76,7 +76,7 @@ export const pitchLayout = `
 const sportId: Record<CourtSport, number> = { basketball: 0, tennis: 1, volleyball: 2, futsal: 3 };
 export const courtLayout = `
  const int BASKETBALL=0,TENNIS=1,VOLLEYBALL=2,FUTSAL=3;
- bool courtAt(vec2 uv,mat2 screen,out vec2 point,out vec2 span,out vec2 limits,out int sport){
+ bool courtAt(vec2 uv,mat2 screen,out vec2 point,out vec2 span,out vec2 limits,out int sport,out float bankOffset){
    vec2 p;
    mat2 turn;
    ${courts
@@ -85,6 +85,7 @@ export const courtLayout = `
    turn=${turn(f.yaw)};
    p=turn*(uv-vec2(${f.x},${f.z}));
    if(all(lessThan(abs(p),vec2(${f.width / 2},${f.depth / 2})))){
+     bankOffset=p.x;
      float lane=clamp(round(p.x/${f.spacing}),-1.,1.);
      p.x-=lane*${f.spacing};
      point=p;

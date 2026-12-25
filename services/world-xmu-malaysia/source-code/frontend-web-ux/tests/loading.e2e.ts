@@ -34,7 +34,7 @@ async function expectDetail(page: Page) {
   expect((await names(page)).some((k) => /^cladding-/.test(k))).toBe(true);
 }
 const ground =
-  /^(?:sky-|tarmac-|pavers-|ambient-|rain-|shade-trees-|turf-|foyer-|canteen-|reflections-|memorial-|waterfront-detail-)/;
+  /^(?:sky-|tarmac-|pavers-|ambient-|rain-|shade-trees-|turf-|foyer-|canteen-|reflections-|memorial-|gate-detail-|waterfront-detail-)/;
 const optional = /^(?:album|footpath|bicycle|moving-parts|traveller|feedback)-/;
 const bronze = /^casting-.*\.(?:glb|bin)$/;
 const ready = (page: Page) =>
@@ -112,7 +112,7 @@ test("cold walk, immutable repeat, map on demand and save-aware restart without 
         bronze.test(k) ||
         detailedFiles.has(k) ||
         optional.test(k) ||
-        /^(foyer|memorial)-/.test(k),
+        /^(foyer|memorial|gate-detail)-/.test(k),
     ),
   ).toEqual([]);
   for (let visit = 0; visit < 2; visit++) {
@@ -142,6 +142,7 @@ test("glass and deck lights load at the lake, stay out of the atlas and reuse th
   await ready(page);
   await afterStartup(page);
   expect(await shore()).toEqual([]);
+  expect((await names(page)).filter((k) => /^gate-detail-.*\.js$/.test(k))).toHaveLength(1);
   for (const code of ["bridge", "island"]) {
     await page.keyboard.press("m");
     await waitMap(page);

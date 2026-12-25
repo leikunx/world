@@ -35,7 +35,9 @@ import { offset, along, distance, local, type Pose, type XYZ } from "./survey";
 const cream: Paint = [0xf7f4e9, 0xd3d1d6];
 const oxide: Paint = [0x8d3022, 0x9c312b];
 const slate: Paint = [0x67625a, 0x565461];
-const warmTile: Paint = [0xa85739, 0x59785d];
+// VT000 and VT175: weathered brown, less saturated than the teaching
+// roofs. Keep the independent green finish of the campus illustration.
+const warmTile: Paint = [0x704942, 0x59785d];
 const greenTile: Paint = [0x4a554d, 0x405d46];
 const bays = 3,
   deck = terrace.height;

@@ -29,7 +29,16 @@ test("VT011 and VT015 see the same glazed entrance and the same furnishings in t
     ).toBe(true);
   }
   expect(office.pieces.some((p) => p.text === "IT OFFICE")).toBe(true);
-  expect(printing.pieces.filter((p) => p.finish === "lime")).toHaveLength(6);
+  // The six lime desk dividers now share this floor with the single
+  // small square lime door on the open shelf in the makerspace.
+  const green = printing.pieces.filter((p) => p.finish === "lime");
+  expect(green.filter((p) => p.w === 2.269 && p.h === 0.365 && p.x > 8 && p.x < 15)).toHaveLength(
+    6,
+  );
+  expect(green.filter((p) => p.w === 0.448 && p.h === 0.416 && p.x < -24 && p.z > 36)).toHaveLength(
+    1,
+  );
+  expect(green).toHaveLength(7);
   for (let v = 0.132; v <= 12.05; v += 0.05) {
     const p = project(3.64, v);
     expect(accessible(printing, p.x, p.z)).toEqual(0);

@@ -12,10 +12,12 @@ import { decode, closePose } from "./room-trace.mjs";
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 // Several places can share a view. Photograph it once at the registered
 // station, before taking a step. Rotations never count as new stations.
-const history = JSON.parse(readFileSync(join(root, "test/dataset/补证沿革.json"), "utf8"));
-assert.equal(history.版本, contract.version);
+const histories = contract.history.map((name) =>
+  JSON.parse(readFileSync(join(root, "test/dataset", name), "utf8")),
+);
+assert.equal(histories.at(-1).版本, contract.version);
 const extraViews = new Map();
-for (const location of Object.values(history.补证)) {
+for (const location of histories.flatMap((r) => Object.values(r.补证))) {
   for (const [name, v] of Object.entries(location.取景)) {
     if (extraViews.has(name)) {
       const { 相机: prior, ...first } = extraViews.get(name);
@@ -89,7 +91,65 @@ function observe() {
     };
   }
 }
-async function run(task) {
+// A dated photograph has its own lens centre. Reproduce it by loading a
+// valid room pose through the game's normal save restoration in a fresh
+// test context. Never use this optical check to infer access or passage.
+// The ordinary walk finishes first, including pixel-identical reload.
+async function photograph(task, key, view) {
+  const { id } = task;
+  const pose = view.定点实拍.站位;
+  assert(view.场景 === id && key.startsWith(id + "-"));
+  assert(/^[0-9]{3}-[a-z0-9-]+$/.test(key));
+  const page = await browser.newPage({ viewport, deviceScaleFactor: 1, serviceWorkers: "block" });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text().slice(0, 400));
+  });
+  page.on("requestfailed", (r) => errors.push(r.url()));
+  page.on("response", (r) => {
+    if (r.status() >= 400 || new URL(r.url()).origin !== origin) errors.push(r.url());
+  });
+  try {
+    await page.addInitScript(observe);
+    await page.addInitScript(
+      ({ id, pose, site }) => {
+        if (location.origin === site && location.hash === "#room=" + id)
+          sessionStorage.setItem(
+            "world-xmu-malaysia.v1.room." + id,
+            JSON.stringify({ id, ...pose }),
+          );
+      },
+      { id, pose, site: origin },
+    );
+    await page.clock.install({ time: new Date("2026-12-24T06:00:00Z") });
+    await page.goto(origin + "/sky-view?prefetch=0#room=" + id, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector('#inside[data-room="' + id + '"][data-ready=yes] canvas', {
+      timeout: 45000,
+    });
+    assert.equal(await page.locator("#inside-title").textContent(), task.name);
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(new Date(now + 5500));
+    await page.addStyleTag({ content: "#inside > :not(canvas){visibility:hidden!important}" });
+    await page.clock.fastForward(96);
+    const measurement = await page.evaluate(() => window.observedScene);
+    const height = task.walkingEyeHeight ?? task.eyeHeight;
+    const actual = decode(measurement.viewMatrix, height);
+    assert(closePose(actual, pose, 0.0001), JSON.stringify({ key, pose, actual }));
+    assert.deepEqual(measurement.size, [viewport.width, viewport.height]);
+    assert(measurement.frames > 0 && measurement.dpr === 1);
+    const path = join(out, key + ".png");
+    await page.screenshot({ path, timeout: 30000 });
+    assert.deepEqual(errors, []);
+    return { key, id, photo: view.实拍, height, measurement, sha256: fileHash(path) };
+  } finally {
+    await page.close();
+  }
+}
+
+async function run(task, route = "") {
+  assert(!route || /^[a-z]+$/.test(route));
+  const prefix = route ? task.id + "-" + route : task.id;
   const { id, stations, eyeHeight } = task;
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1, serviceWorkers: "block" });
   const errors = [],
@@ -142,7 +202,7 @@ async function run(task) {
     return pos;
   }
   async function snap(label) {
-    const key = id + "-" + label;
+    const key = prefix + "-" + label;
     const file = join(out, key + ".png");
     await page.screenshot({ path: file, timeout: 30000 });
     shots.push({ key, sha256: fileHash(file), ms, measurement: await read() });
@@ -211,7 +271,11 @@ async function run(task) {
         assert.equal(await btn.getAttribute("aria-pressed"), "true");
       }
     }
-    const viewpoints = stations.length ? stations : [{ ...task.walkStart, photo: "local" }];
+    const viewpoints = route
+      ? [stations[0]]
+      : stations.length
+        ? stations
+        : [{ ...task.walkStart, photo: "local" }];
     for (const [i, s] of viewpoints.entries()) {
       if (i) {
         await show(true);
@@ -222,6 +286,7 @@ async function run(task) {
       await show(false);
       assert(closePose(pos, s, 0.0001), JSON.stringify({ id, pos, s }));
       await snap(s.photo);
+      if (route) continue;
       // Fixed spot checks of features outside the original frame.
       if (s.photo === "VT189") {
         await turnTo(-1.864, -0.197);
@@ -288,10 +353,34 @@ async function run(task) {
         await snap("oculus");
       }
       for (const [name, view] of extraViews) {
-        if (id !== view.场景 || view.实拍 !== s.photo) continue;
+        if (view.定点实拍 || id !== view.场景 || view.实拍 !== s.photo) continue;
         const yaw = s.yaw + ((view.原取景[0] - view.方位) * Math.PI) / 180;
         await turnTo(yaw, (-view.俯角 * Math.PI) / 180);
         await snap(name.slice(id.length + 1));
+      }
+      // Same optical centre as the original shot. The light recess
+      // and the wall-mounted unit are partly above the horizon crop.
+      if (s.photo === "VT179" || s.photo === "VT217") {
+        await turnTo(s.yaw, s.photo === "VT179" ? 0.596 : 0.243);
+        await snap("frieze");
+      }
+      if (s.photo === "VT217") {
+        await turnTo(s.yaw + 0.81, 0.49);
+        await snap("window-unit");
+      }
+      if (s.photo === "VT201") {
+        // Inspect the cylindrical piers on the two returns of the lobby.
+        for (const [name, angle] of [
+          ["pier-left", -117],
+          ["pier-right", 114],
+        ]) {
+          await turnTo(s.yaw + ((30.57 - angle) * Math.PI) / 180, -0.05);
+          await snap(name);
+        }
+      }
+      if (s.photo === "VT213") {
+        await turnTo(s.yaw + (110 * Math.PI) / 180, Math.PI / 180);
+        await snap("records");
       }
       if (s.photo === "VT020") {
         await turnTo(s.yaw + Math.PI / 2, 0.614);
@@ -336,8 +425,29 @@ async function run(task) {
           await turnTo(Math.atan2(pos.x - x, pos.z - z), -0.19);
           await snap("approach-" + i);
         }
+        if (
+          ((id === "061" && i === 5) ||
+            (id === "064" && (i === 2 || i === 3 || i === 5)) ||
+            (id === "065" && i === 2) ||
+            (id === "088" && i >= 3) ||
+            (id === "090" && i >= 2)) &&
+          j === points.length - 2
+        ) {
+          const [x, z] = points[j + 1];
+          await turnTo(Math.atan2(pos.x - x, pos.z - z), -0.085);
+          await snap("approach-" + i);
+        }
         if ((id === "083" || id === "084") && i === 3 && j === 0) {
           await turnTo(Math.atan2(pos.x - points[1][0], pos.z - points[1][1]), -0.116);
+          await snap("approach-" + i);
+        }
+        if (route && j === points.length - 2) {
+          const [x, z] = points[j + 1];
+          await turnTo(Math.atan2(pos.x - x, pos.z - z), -0.061);
+          await snap("approach-" + i);
+        }
+        if (id === "196" && name === "经长凳外侧走近档案办公室门牌再返回" && j === 1) {
+          await turnTo(Math.PI / 2, 0.077);
           await snap("approach-" + i);
         }
         if (id === "151" && i >= 4 && j === points.length - 2) {
@@ -399,21 +509,39 @@ async function run(task) {
       await page.clock.fastForward(128);
     }
   } catch (error) {
-    await page.screenshot({ path: join(out, id + "-failed.png") }).catch(() => {});
+    await page.screenshot({ path: join(out, prefix + "-failed.png") }).catch(() => {});
     errors.push(error.message);
     console.error(id, errors);
   } finally {
     await page.close();
-    write("walk-" + id + ".json", trial);
-    results.push({ id, sha256: fileHash(join(out, "walk-" + id + ".json")), ok: !!trial.ok });
+    write("walk-" + prefix + ".json", trial);
   }
+  return { id, sha256: fileHash(join(out, "walk-" + prefix + ".json")), ok: !!trial.ok };
 }
 try {
   browser = await chromium.launch({
     channel: "chrome",
     args: ["--enable-gpu", "--ignore-gpu-blocklist"],
   });
-  for (const t of tasks) await run(t);
+  for (const t of tasks) {
+    const result = await run(t);
+    if (t.excursions && result.ok) {
+      result.excursions = {};
+      for (const [tag, walk] of Object.entries(t.excursions)) {
+        const trip = await run({ ...t, walk }, tag);
+        result.excursions[tag] = trip.sha256;
+        if (!trip.ok) result.ok = false;
+      }
+    }
+    if (result.ok) {
+      for (const [key, view] of extraViews) {
+        if (!view.定点实拍 || view.场景 !== t.id) continue;
+        const shot = await photograph(t, key, view);
+        (result.stills ??= []).push(shot);
+      }
+    }
+    results.push(result);
+  }
   write("rooms.json", {
     time: new Date().toISOString(),
     browser: browser.version(),

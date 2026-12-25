@@ -34,38 +34,57 @@ function menus(r: Layout, x: number, z: number, w: number, h: number, kind: numb
   });
 }
 function display(r: Layout) {
-  // Hollow, two-sided shelving between the tables and the public corridor.
-  r.at(0.502, 1.154, Q, () => {
-    r.barrier(0, 0, 5.621, 0.428, 0, false, 1.822);
-    r.box("slat", 0, 0.041, 0, 5.637, 0.082, 0.427);
-    range(4, 0.573, (y) => r.box("birch", 0, y + 0.947, 0, 5.62, 0.043, 0.414));
-    range(8, 0.788, (u) => r.box("birch", u, 0.95, 0, 0.033, 1.716, 0.412));
-    for (let row = 0; row < 3; row++)
-      range(7, 0.788, (u, j) => {
-        const side = (j + row) % 2 ? 1 : -1;
-        const y = 0.114 + row * 0.573;
-        if ((j * 3 + row) % 7 === 2) return;
-        if ((j + row) % 4 === 3) {
-          r.oval("ivory", u, y + 0.155, 0, 0.253, 0.326, 0.236);
-          r.round("ivory", u, y + 0.32, 0, 0.131, 0.081);
-          return;
+  // VT201 faces the clearance along the black marble. VT187 sees the
+  // reverse of the same seven bays. Generate each upright only once.
+  // The walking surface stays level. An inset ribbon of brass follows
+  // the left turn from the stone floor into the reading area.
+  for (let j = 1; j < 7; j++) {
+    const a = 0.104 * j;
+    r.at(0.1 - 2.84 * (1 - Math.cos(a)), -2.129 - 2.84 * Math.sin(a), 0.104 * j, () => {
+      r.box("bronzeOak", 0, 0.014, 0, 0.135, 0.018, 0.333);
+      r.box("warm", -0.018, 0.025, 0, 0.079, 0.008, 0.332);
+    });
+  }
+  range(7, 0.684, (u, j) => {
+    const yaw = Math.atan(-0.059 * u);
+    const width = 0.684 / Math.cos(yaw);
+    r.at(0.569 - 0.0295 * u * u, 0.279 + u, yaw, () => {
+      r.box("warm", -0.303, 0.021, 0, 0.124, 0.019, width + 0.038);
+      r.box("bronzeOak", -0.229, 0.04, 0, 0.039, 0.054, width + 0.013);
+      r.box("slat", 0, 0.041, 0, 0.447, 0.082, width + 0.012);
+      r.barrier(0, 0, 0.429, width + 0.017, 0, false, 1.708);
+      r.at(0, 0, Q, () => {
+        range(4, 0.532, (y) => r.box("birch", 0, y + 0.883, 0, width + 0.012, 0.043, 0.419));
+        r.box("birch", 0.5 * width, 0.886, 0, 0.037, 1.596, 0.414);
+        if (j === 6) r.box("birch", -0.5 * width, 0.886, 0, 0.037, 1.596, 0.414);
+        for (let row = 0; row < 3; row++) {
+          const u = 0;
+          const side = (j + row) % 2 ? 1 : -1;
+          const y = 0.114 + row * 0.532;
+          if ((j * 3 + row) % 7 === 2) continue;
+          if ((j + row) % 4 === 3) {
+            r.oval("ivory", u, y + 0.155, 0, 0.253, 0.326, 0.236);
+            r.round("ivory", u, y + 0.32, 0, 0.131, 0.081);
+            continue;
+          }
+          range(4, 0.074, (v, k) =>
+            r.box(
+              ["ivory", "slat", "denim", "scarlet", "maple"][(j + k + row) % 5]!,
+              u + v + 0.156 * side,
+              y + 0.173,
+              0,
+              0.067,
+              0.345,
+              0.204,
+              0,
+              0,
+              k === 0 ? 0.095 : 0,
+            ),
+          );
+          r.box("printBlue", u - 0.147 * side, y + 0.144, 0, 0.249, 0.281, 0.051, 0, -0.135 * side);
         }
-        range(4, 0.074, (v, k) =>
-          r.box(
-            ["ivory", "slat", "denim", "scarlet", "maple"][(j + k + row) % 5]!,
-            u + v + 0.156 * side,
-            y + 0.173,
-            0,
-            0.067,
-            0.345,
-            0.204,
-            0,
-            0,
-            k === 0 ? 0.095 : 0,
-          ),
-        );
-        r.box("printBlue", u - 0.147 * side, y + 0.144, 0, 0.249, 0.281, 0.051, 0, -0.135 * side);
       });
+    });
   });
 }
 function coffeeKiosk(r: Layout) {
@@ -90,8 +109,9 @@ function coffeeKiosk(r: Layout) {
       }
     });
   });
+  r.box("warm", 0, 2.872, 1.073, 4.439, 0.517, 0.022);
   // Plain type identifies the kiosk. No logo, prices or fictitious offers.
-  r.sign("COTTI  COFFEE", 0, 2.872, 1.088, 4.412, 0.442, 0, "#a6694c");
+  r.sign("COTTI  COFFEE", 0, 2.872, 1.088, 4.412, 0.442, 0, "#bd7757");
   for (const x of [-2.41, -0.538, 2.512]) r.solid("steel", x, 0.581, -2.048, 0.82, 1.162, 0.688);
   shelf(r, 0, -2.92, 5.722, 2.315, 8, 5, "bronzeOak");
   range(12, 0.412, (x) => r.round("ivory", x, 1.069, -2.946, 0.166, 0.24));
@@ -108,8 +128,13 @@ function seats(r: Layout, x: number, z: number) {
   for (const a of [0, Q, H, -Q]) r.at(x, z, a, () => cafeChair(r, 0, -0.807, 0));
 }
 export function coffee(id: string) {
-  const r = chamber(id, 20, 14, 3.76, "smokingMarble", ["front"]);
+  const r = chamber(id, 20, 14, 3.76, "smokingMarble", ["front", "right"]);
   edge(r, "front", (w) => curtainWindow(r, w));
+  edge(r, "right", () => {
+    r.at(-2.577, 0, 0, () => curtainWindow(r, 8.846));
+    r.at(2.622, 0, 0, () => r.solid("travertine", 0, 1.88, 0, 1.823, 3.76, 0.123));
+    r.at(5.257, 0, 0, () => curtainWindow(r, 3.486));
+  });
   r.at(-5.144, -3.37, 0, () => coffeeKiosk(r));
   // A thin timber floor strip runs to the front windows past the display.
   r.floor("parquet", 5.113, 0, 9.764, 13.99, 0.014);
@@ -118,23 +143,56 @@ export function coffee(id: string) {
   r.solid("travertine", -5.186, 1.88, -6.716, 7.732, 3.76, 0.13);
   r.solid("travertine", -8.725, 1.88, -5.312, 1.113, 3.76, 2.691);
   r.solid("travertine", -1.581, 1.88, -5.312, 1.113, 3.76, 2.691);
-  for (const x of [-7.438, -4.618]) {
-    r.pillar("travertine", x, 5.677, 1.019);
-    r.round("slat", x, 0.085, 5.677, 1.035, 0.158);
+  // The two large round piers in VT201 bracket the view back across
+  // the marble lobby. The square stone jambs belong to the kiosk itself.
+  for (const [x, z, dia] of [
+    [-8.455, 4.895, 1.746],
+    [-0.597, 4.174, 1.568],
+  ] as const) {
+    r.pillar("travertine", x, z, dia);
+    r.round("slat", x, 0.069, z, dia + 0.046, 0.137);
+    r.round("bronzeOak", x, 0.143, z, dia + 0.054, 0.022);
   }
   r.box("day", -6.132, 1.624, 6.952, 6.891, 3.243, 0.062);
   range(7, 1.1, (u) => r.box("iron", u - 6.132, 1.652, 6.88, 0.059, 3.304, 0.112));
   r.barrier(-6.132, 6.873, 6.869, 0.114);
   for (const h of [0.294, 1.946, 2.517, 3.22]) r.box("iron", -6.132, h, 6.874, 6.864, 0.057, 0.078);
-  range(5, 1.13, (u) => r.box("warm", u + 2.86, 3.615, -5.398, 0.073, 0.028, 1.075));
-  fins(r, 5.164, 0, 9.559, 13.982);
+
+  fins(r, 5.164, 0, 13.982, 9.559, Q);
   downlights(r, 5.136, 0, 4, 6, 2.431, 2.257, 0.13);
   downlights(r, -4.79, 0.88, 4, 5, 2.338, 2.719);
   r.solid("travertine", 5.461, 1.88, -6.501, 1.671, 3.76, 0.871);
+  for (const x of [5.049, 5.893]) {
+    r.round("black", x, 3.605, -5.935, 0.139, 0.081);
+    r.round("warm", x, 3.563, -5.935, 0.115, 0.016);
+  }
+  // Round tables near the first curtain, without closing the cross aisle.
+  seats(r, 2.463, -5.819);
   r.solid("travertine", 0.567, 1.88, -6.201, 1.167, 3.76, 1.279);
-  r.pillar("travertine", -0.597, 5.825, 1.568);
-  shelf(r, 9.721, 3.128, 7.429, 3.135, 10, 6, "birch", false, -Q);
-  shelf(r, 2.02, 6.726, 3.188, 2.716, 5, 5, "ash", false, H);
+
+  // VT187 looks across the oak floor at the two bays of sheers, with
+  // a lit pier in between. The high shelves turn onto the rear wall.
+  r.solid("travertine", 9.484, 1.88, 2.622, 0.865, 3.76, 1.822);
+  for (const z of [2.103, 3.141]) {
+    r.round("black", 8.918, 3.593, z, 0.112, 0.063);
+    r.round("warm", 8.918, 3.556, z, 0.101, 0.019);
+  }
+  shelf(r, 9.721, 5.898, 1.791, 3.135, 3, 6, "birch", false, -Q);
+  shelf(r, 6.326, 6.726, 6.129, 3.135, 9, 6, "birch", false, H);
+  // Warm pin lights in the ceiling, with round diffuser rings on the
+  // pale side of the timber soffit. Keep clear of the top of the sign.
+  for (const x of [-7.822, -4.728, -1.634])
+    for (const z of [-0.917, 1.956, 4.829]) {
+      r.round("chrome", x, 3.735, z, 0.274, 0.028);
+      r.round("base", x, 3.714, z, 0.232, 0.017);
+      r.round("putty", x, 3.701, z, 0.166, 0.019);
+    }
+  range(18, 0.283, (u) => {
+    r.at(-0.38 - 0.355 * u * u, 1.04 + u, Math.atan(-0.71 * u), () => {
+      r.box("warm", 0, 3.701, 0, 0.062, 0.054, 0.285 * Math.sqrt(1 + 0.71 * 0.71 * u * u));
+    });
+  });
+  shelf(r, 1.793, 6.726, 2.921, 2.716, 5, 5, "ash", false, H);
   for (const x of [2.481, 5.536]) for (const z of [-3.624, 0.133, 3.839]) seats(r, x, z);
   for (const x of [7.171, 9.238]) {
     armchair(r, x, -5.942, 0, "peach");
@@ -144,7 +202,11 @@ export function coffee(id: string) {
     table(r, 8.09, z, 0.793, "bronzeOak", 0.513);
     for (const s of [-1, 1]) armchair(r, 8.09, z + 0.973 * s, s < 0 ? 0 : H, "curtain");
   }
-  if (id === "177") r.station("VT187", 3.988, -1.595, rad(-9), rad(-4), 0.014);
-  else r.station("VT201", -4.35, 0.904, rad(-32));
+  if (id === "177") {
+    // Keep the visitor in the original through aisle. The panorama sits
+    // by the open display rather than in the gap between tables.
+    r.entry(3.988, -1.595, rad(-9), rad(-4), 0.014);
+    r.station("VT187", 1.775, 4.998, rad(-90), rad(-4), 0.014);
+  } else r.station("VT201", -4.35, 0.904, rad(-32));
   return r;
 }

@@ -1,11 +1,14 @@
 // Details visible on foot around the Tan Kah Kee statue and A3. The raised
 // characters follow the granite face. They have no camera-facing behaviour.
 import * as T from "three";
+import basin from "./gate-basin.json" with { type: "json" };
 import { hallLetters } from "./inscription";
 import { flowerLevels } from "./shade-trees";
 import { BotanicalMesh, point } from "./botany";
 import { common, type Light } from "./light";
 import { random, rise, statue, plinth as pedestal, nameStone, flags } from "./survey";
+
+export const campusTitle = "XIAMEN UNIVERSITY MALAYSIA";
 
 // Shallow chamfer on the three stones of each row. All instances are
 // planted below the split-level datum, including the first step at the toe.
@@ -106,9 +109,27 @@ function nameplates(light: Light) {
   ctx.fillText("T A N   K A H   K E E", 512, 393);
   ctx.font = "35px Georgia,serif";
   ctx.fillText("1874    –    1961", 512, 461);
-  characters("厦门大学马来西亚分校", 93, 598, 77);
-  ctx.font = "600 47px Georgia,serif";
-  ctx.fillText("XIAMEN UNIVERSITY MALAYSIA", 512, 694, 958);
+  // The gate faces the road. A single thin serif row sits above the
+  // cast Chinese inscription. Normalise the cap height before tracking.
+  ctx.save();
+  ctx.font = '124px "Times New Roman", "Baskerville", serif';
+  ctx.textBaseline = "alphabetic";
+  const box = ctx.measureText("M");
+  const advance = (letter: string) => ctx.measureText(letter).width + (letter === " " ? 43 : 0);
+  const lettersWidth = Array.from(campusTitle).reduce((w, c) => w + advance(c), 0);
+  const space = 9;
+  ctx.translate(512, 640);
+  ctx.scale(
+    954 / (lettersWidth + space * (campusTitle.length - 1)),
+    174 / box.actualBoundingBoxAscent,
+  );
+  ctx.textAlign = "left";
+  let pen = -(lettersWidth + space * (campusTitle.length - 1)) / 2;
+  for (const letter of campusTitle) {
+    ctx.fillText(letter, pen, box.actualBoundingBoxAscent / 2);
+    pen += advance(letter) + space;
+  }
+  ctx.restore();
   const letters = new T.CanvasTexture(canvas);
   letters.anisotropy = 4;
   light.uniforms.uLettering.value = letters;
@@ -138,6 +159,11 @@ function nameplates(light: Light) {
      vec3 pigment=tc.y>.33333?vec3(.691,.608,.473):vec3(.835,.698,.422);
      float shade=shadow(p,n);
      vec3 rgb=finishLight(pigment,p,n,.9,shade,.67,.022);
+     if (tc.y<.33333&&(uLayer==0||uLayer==7)) {
+       vec3 lamp=vec3(abs(p.x)-2.14,p.y+${rise}-.4,p.z-${nameStone.z + 1.35});
+       vec3 warm=vec3(1.,.58,.26)*(.69*uNight/(.54+dot(lamp,lamp)));
+       rgb=sqrt(rgb*rgb+warm*pigment);
+     }
      gl_FragColor=vec4(rgb,1.);
     }`,
   });
@@ -151,6 +177,7 @@ function nameplates(light: Light) {
     return mesh;
   }
   return [
+    canvas,
     hall,
     plate(
       1.57,
@@ -160,7 +187,7 @@ function nameplates(light: Light) {
       1,
       "Tan Kah Kee inscription",
     ),
-    plate(5.84, 1.135, 1.17 - rise, nameStone.z + 0.436, 0, "Campus name"),
+    plate(5.58, 0.337, 1.081 - rise, nameStone.z + basin.depth / 2 + 0.004, 0, "Campus name"),
   ] as const;
 }
 
@@ -307,7 +334,7 @@ function bank(shader: T.Material, small: boolean) {
 }
 
 export function memorial(light: Light, small: boolean, plantShader: T.Material) {
-  const [hall, plinth, sign] = nameplates(light);
+  const [paper, hall, plinth, sign] = nameplates(light);
   const steps = flagstones(light);
   const lawn = bank(plantShader, small);
   const total = lawn.count;
@@ -315,6 +342,7 @@ export function memorial(light: Light, small: boolean, plantShader: T.Material) 
   group.add(hall, plinth, sign, lawn, steps);
   return {
     group,
+    paper,
     update(eye: T.Vector3, map: boolean) {
       group.visible = !map;
       if (map) return;

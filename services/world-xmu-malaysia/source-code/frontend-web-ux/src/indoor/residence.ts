@@ -1,6 +1,6 @@
 import { washer } from "./washers";
 import { Layout, range, quarterTurn as Q, halfTurn as H, rad } from "./layout";
-import { room, wall, windowWall, glass, ceiling, edge } from "./room";
+import { room, wall, windowWall, ceiling, edge } from "./room";
 import { chair, lowCupboard } from "./furniture";
 import { leafDoor } from "./elements";
 
@@ -140,29 +140,102 @@ function washroom(r: Layout, d: boolean) {
   r.at(0, -3.104, 0, () => ceiling(r, 3.631, 2.392, 2.71, "plain"));
   for (const s of [-1, 1]) {
     r.at(s * 1.815, -3.104, -s * Q, () => {
-      if (s === -1) {
-        const opening = d ? 0.904 : 1.234;
+      if (s === -1 && d) {
+        const opening = 1.432;
         const pier = 2.392 - opening;
-        r.at(pier / 2, 0, 0, () => windowWall(r, opening, 2.71, 1.008));
+        r.at(pier / 2, 0, 0, () => {
+          r.solid("porcelain", 0, 0.478, 0, opening, 0.956, 0.099);
+          r.solid("glass", 0, 1.693, 0, opening, 1.49, 0.028);
+          r.solid("linen", 0, 2.567, 0, opening, 0.281, 0.112);
+          r.box("day", 0, 1.656, -0.416, 3.15, 2.694, 0.044);
+          // The two dark leaves and the narrow bright break continue
+          // into the mirror, independently of the LY window.
+          for (const x of [-0.342, 0.342]) {
+            r.box("frost", x, 1.685, -0.018, 0.545, 1.328, 0.018);
+            for (const edge of [-0.296, 0.296])
+              r.box("iron", x + edge, 1.693, 0.032, 0.049, 1.416, 0.094);
+            for (const y of [1.012, 2.37]) r.box("iron", x, y, 0.042, 0.639, 0.065, 0.106);
+          }
+          r.box("brick", 0, 1.671, -0.246, 0.284, 2.627, 0.074);
+          for (const y of [1.122, 1.402, 1.682, 1.962, 2.242])
+            r.box("steel", 0, y, -0.148, 1.534, 0.029, 0.031);
+          r.box("base", 0, 2.414, 0.013, 1.421, 0.046, 0.042);
+        });
         r.at(-opening / 2, 0, 0, () => wall(r, pier, "porcelain", 2.71));
-        r.box("putty", pier / 2, 1.007, 0.117, opening, 0.046, 0.235);
+        r.box("putty", pier / 2, 0.958, 0.047, opening, 0.042, 0.161);
       } else wall(r, 2.392, "porcelain", 2.71);
     });
     r.solid("porcelain", s * 1.172, 1.356, -1.906, 1.286, 2.712, 0.122);
     r.box("iron", s * 0.549, 1.137, -1.902, 0.056, 2.274, 0.157);
   }
   r.solid("putty", 0, 2.494, -1.904, 1.065, 0.451, 0.128);
-  r.at(0, -4.3, 0, () => wall(r, 3.631, "porcelain", 2.71));
+  if (d) r.at(0, -4.3, 0, () => wall(r, 3.631, "porcelain", 2.71));
+  else {
+    // VT159 shows the narrow window straight through the passage.
+    // VT160 puts a black basin and mirror beside it, opposite the door.
+    r.at(1.052, -4.3, 0, () => wall(r, 1.526, "porcelain", 2.71));
+    r.solid("chalk", -0.763, 0.491, -4.332, 2.108, 0.982, 0.102);
+    r.solid("glass", -0.763, 1.763, -4.3, 2.108, 1.585, 0.022);
+    r.solid("linen", -0.763, 2.628, -4.3, 2.116, 0.164, 0.09);
+    r.box("ivory", -0.762, 1.014, -4.24, 2.107, 0.067, 0.181);
+    for (const x of [-1.785, -1.08, -0.4, 0.266])
+      r.box("charcoal", x, 1.803, -4.259, 0.059, 1.534, 0.087);
+    for (const y of [1.066, 2.527]) r.box("charcoal", -0.762, y, -4.26, 2.113, 0.061, 0.088);
+    for (const z of [-4.513, -4.483]) r.box("steel", -0.763, 1.237, z, 2.097, 0.049, 0.046);
+    r.box("chalk", -0.759, 2.425, -4.195, 2.078, 0.182, 0.064);
+    r.box("silver", 0.18, 1.86, -4.136, 0.009, 0.979, 0.011);
+    r.round("base", 0.18, 1.372, -4.136, 0.035, 0.079);
+    r.box("linen", -0.092, 2.513, -1.991, 0.947, 0.276, 0.162);
+    r.box("steel", -0.092, 2.441, -2.075, 0.744, 0.051, 0.027);
+    r.box("day", -0.751, 2.347, -7.854, 16.207, 7.82, 0.038);
+    // Only a red roofline and window rhythm are distinguishable in
+    // the distance. No assignment to a particular residence is made.
+    // A low background plane closes the view when looking down from the
+    // sill. These estimates have no walkable support or campus coordinates.
+    const ground = -0.663;
+    r.box("putty", -0.751, ground - 0.055, -6.101, 16.205, 0.11, 3.59);
+    r.box("leaf", -0.751, ground + 0.013, -5.878, 16.198, 0.03, 0.476);
+    r.box("putty", -0.751, ground + 0.018, -5.643, 16.193, 0.041, 0.048);
+    for (const x of [-2.756, -1.31, 0.356, 1.837]) {
+      const top = 1.438 + 0.061 * Math.cos(3 * x);
+      r.box("linen", x, (top + ground - 0.01) / 2, -6.876, 1.239, top - ground + 0.01, 0.622);
+      r.box("base", x, ground + 0.081, -6.549, 1.243, 0.162, 0.041);
+      r.box("brick", x, top, -6.876, 1.41, 0.122, 0.75);
+      range(3, 0.303, (u) =>
+        range(7, 0.237, (y) => r.box("slate", x + u, top - 0.922 + y, -6.552, 0.117, 0.109, 0.023)),
+      );
+    }
+  }
   r.solid("porcelain", 0.351, 1.351, -3.926, 0.104, 2.702, 0.741);
   r.solid("porcelain", 0.351, 1.351, -2.117, 0.104, 2.702, 0.421);
   r.solid("porcelain", 0.351, 2.478, -2.924, 0.114, 0.452, 1.264);
   for (const v of [-3.561, -2.344]) r.box("iron", 0.351, 1.154, v, 0.146, 2.308, 0.066);
   r.solid("ivory", 0.914, 1.138, -2.341, 1.112, 2.276, 0.058);
   r.round("chrome", 1.373, 1.065, -2.381, 0.087, 0.076, Q);
-  if (!d) glass(r, 1.464, -3.261, 0.699, 2.263);
-  basin(r, -0.615, -3.973, 1.578);
+  // The room in VT160 is a shared wet area. A second glass divider
+  // between shower and WC is not visible in the complete panorama.
+  if (d) {
+    basin(r, -0.791, -3.973, 1.933);
+    r.box("porcelain", -0.794, 0.926, -4.191, 1.941, 0.084, 0.036);
+    r.box("silver", -1.018, 0.724, -4.131, 0.139, 0.023, 0.178);
+  } else r.at(-1.512, -3.315, Q, () => basin(r, 0, 0, 1.626));
   cubicle(r, 1.11, -3.927, 0);
   shower(r, 1.787, -2.796, -Q);
+  if (!d) {
+    // The cupboard end and wall return rise above the polished counter.
+    r.box("chalk", -1.532, 0.813, -2.493, 0.562, 1.626, 0.047);
+    r.barrier(-1.532, -2.493, 0.562, 0.047, 0, false, 1.626);
+    r.box("ivory", -1.749, 1.446, -2.547, 0.042, 0.148, 0.129);
+    r.box("steel", 1.473, 0.002, -2.598, 0.123, 0.008, 0.123);
+    for (const offset of [-0.036, 0, 0.036])
+      r.box("charcoal", 1.473 + offset, 0.006, -2.598, 0.008, 0.002, 0.08);
+    // Rack visible above the WC on the end wall.
+    for (const side of [-1, 1])
+      r.round("silver", 1.108 + side * 0.372, 1.828, -4.148, 0.027, 0.307, Q);
+    for (const dz of [0, 0.089, 0.178, 0.267])
+      r.round("chrome", 1.108, 1.829, -4.279 + dz, 0.022, 0.798, 0, Q);
+    return;
+  }
   // Rack seen on the window side. Leave the space below it clear.
   for (const dz of [-0.15, 0.15]) r.round("silver", -1.469, 1.921, -2.745 + dz, 0.017, 0.539, 0, Q);
   for (const t of [-1, 1]) r.box("chrome", -1.45, 1.918, -2.745 + t * 0.164, 0.625, 0.018, 0.025);

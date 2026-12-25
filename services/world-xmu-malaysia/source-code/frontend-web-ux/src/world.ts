@@ -21,6 +21,7 @@ import {
   px,
   distance,
   statue,
+  nameStone,
   nearEntrance,
   type Point,
 } from "./survey";
@@ -215,6 +216,22 @@ export async function createWorld(
         redraw();
       }));
   }
+  let gateLoad: Promise<void> | undefined;
+  let gateDetail: ReturnType<typeof import("./gate-detail").gateDetail> | undefined;
+  let gateRetry = 0;
+  function approachGate(eye: Eye) {
+    if (gateDetail || Math.hypot(distance(eye, nameStone), eye.y) > 70) return;
+    return (gateLoad ??= Promise.all([approach(eye), import("./gate-detail")])
+      .then(([, module]) => {
+        gateDetail = module.gateDetail(light, small, decoration!.paper);
+        exterior.add(gateDetail.group);
+        dirtyShadow = true;
+        redraw();
+      })
+      .finally(() => {
+        gateLoad = undefined;
+      }));
+  }
   let shore: ReturnType<typeof import("./waterfront-detail").waterfrontDetail> | undefined;
   let shoreLoad: Promise<void> | undefined;
   const range = waterfrontRanges(small);
@@ -246,6 +263,10 @@ export async function createWorld(
         retryAfter = performance.now() + 10000;
       });
     void approachWater(eye);
+    if (!gateDetail && !gateLoad && performance.now() >= gateRetry)
+      void approachGate(eye)?.catch(() => {
+        gateRetry = performance.now() + 10000;
+      });
     portals?.approach(eye);
     const next =
       eye.y > 70
@@ -317,6 +338,7 @@ export async function createWorld(
       atEdge(eye) ? prepareRegion(eye) : undefined,
       approachWater(eye),
       approach(eye),
+      approachGate(eye),
       light.materials.prepare(false),
       near(eye) ? installSculpture(false) : undefined,
       nearEntrance(eye) ? prepareHall() : undefined,
@@ -518,6 +540,7 @@ export async function createWorld(
     light.uniforms.uNight.value = dusk;
     light.sky.visible = !view;
     decoration?.update(cam.position, !!view);
+    gateDetail?.update(cam.position, !!view);
     hall?.reset();
     buildings.update(cam.position, small, !!view);
     plants.update(cam.position, !!view);

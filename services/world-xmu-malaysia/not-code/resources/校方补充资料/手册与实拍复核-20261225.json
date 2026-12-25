@@ -1,0 +1,178 @@
+{
+  "复核工具": "Playwright Extension 1.66.0",
+  "范围": "从校方学生手册栏目逐一下载五本公开手册。本机核验 PDF 完整性并核对页码，页码按 PDF 首页起算。手册原稿和原图不随项目发布。目录信息与实拍分级，不以文字推断室内。",
+  "手册": [
+    {
+      "编号": "手册0",
+      "来源": "https://www.xmu.edu.my/campus-life/student-handbook",
+      "网址": "https://www.xmu.edu.my/sites/default/files/2026-12/SFS%20Student%20Handbook%202026%20_December%202026_.pdf",
+      "字节": 1644176,
+      "SHA256": "e7bacc2bf7fd878b4391814aeb61fd41de5881cf556fa1b281e7f7a41e389ab4",
+      "复核日期": "2026-12-25T08:58:38.003Z"
+    },
+    {
+      "编号": "手册1",
+      "来源": "https://www.xmu.edu.my/campus-life/student-handbook",
+      "网址": "https://www.xmu.edu.my/sites/default/files/2025-07/International-Student-Handbook%28March-2025%29.pdf",
+      "字节": 332192,
+      "SHA256": "04e3ee218e3a3241d951878d11376e784720a0e4baa680b4948c8e432b3303df",
+      "复核日期": "2026-12-25T08:58:44.890Z"
+    },
+    {
+      "编号": "手册2",
+      "来源": "https://www.xmu.edu.my/campus-life/student-handbook",
+      "网址": "https://www.xmu.edu.my/sites/default/files/2026-02/MBA%20Student%20Handbook%202026.pdf",
+      "字节": 5129815,
+      "SHA256": "65ac35501f343e6128ad8bb41c2a1dec130b3d1eef1df7acf0b18d9aa598a549",
+      "复核日期": "2026-12-25T08:58:24.098Z"
+    },
+    {
+      "编号": "手册3",
+      "来源": "https://www.xmu.edu.my/campus-life/student-handbook",
+      "网址": "https://www.xmu.edu.my/sites/default/files/2026-01/Postgraduate%20Student%20Handbook%202026.pdf",
+      "字节": 859549,
+      "SHA256": "92a1855cac8763105bb47817cf0e90e3b1659ef11a19b1938522a259589fcbc7",
+      "复核日期": "2026-12-25T08:58:31.155Z"
+    },
+    {
+      "编号": "本科手册2026",
+      "来源": "https://www.xmu.edu.my/campus-life/student-handbook",
+      "网址": "https://www.xmu.edu.my/sites/default/files/2025-10/Xmum%20Student%20Book%202026%20%282%29.pdf",
+      "字节": 45931773,
+      "SHA256": "15e77ce6105d54cb359818a3dcfb87fa610b18e1d62f3a529cae7f75d1a0679b",
+      "复核日期": "2026-12-25T08:47:47.947Z"
+    }
+  ],
+  "摘记": [
+    {
+      "来源": "手册0",
+      "页码": "46、53",
+      "关联地点": "223",
+      "核对": "课外活动部门门牌写作 B1#B103。与 MBA 手册存在差异，门牌未核。"
+    },
+    {
+      "来源": "手册2",
+      "页码": "40、48",
+      "关联地点": "223",
+      "核对": "课外活动部门 B1-103 和 B1 # 103。保留冲突，待现场铭牌。"
+    },
+    {
+      "来源": "手册2",
+      "页码": "61",
+      "关联地点": "216",
+      "核对": "英语学习角为 B1#G03。"
+    },
+    {
+      "来源": "手册0",
+      "页码": "65、84、85",
+      "关联地点": "216",
+      "核对": "B1#G03 英语角的玻璃隔断、沙发、圆桌和地毯。第 85 页左上为咨询室，另列。"
+    },
+    {
+      "来源": "手册0",
+      "页码": "76、82",
+      "关联地点": "219",
+      "核对": "B1#G11 的 PluxHealth Clinic 外有立牌，玻璃门位于凹廊尽头。"
+    },
+    {
+      "来源": "本科手册2026",
+      "页码": "25、31、33、56、64、71",
+      "关联地点": "212、204、194、216、217、219",
+      "核对": "办公室及医务室的房号和楼层复核，不增机位。第 71 页提到泳池救生员，不能证明救生员室的位置。"
+    },
+    {
+      "来源": "本科手册2026",
+      "页码": "73",
+      "关联地点": "031",
+      "核对": "左下照片可见校名石、浅色水池边、喷水、铁门和门房。仅供补查，不作同机位得分。"
+    },
+    {
+      "来源": "手册0",
+      "页码": "80、83",
+      "关联地点": "031、052、053",
+      "核对": "正面石刻与球场俯瞰图。年代待核，蓝色边带与全景的磨损情况分开记录。"
+    },
+    {
+      "来源": "手册2",
+      "页码": "24、31",
+      "关联地点": "014、015、016、017",
+      "核对": "两侧山墙、平直檐口、门口方柱和铺地。未确定前阶数量及高差。"
+    }
+  ],
+  "实拍": [
+    {
+      "编号": "LINC-Cinema",
+      "等级": "A",
+      "路径": "not-code/resources/校方补充资料/本机原图/LINC-Cinema.png",
+      "标题": "图书馆小型影院后排",
+      "出处": "https://linc.xmu.edu.my/mini-3d-cinema/",
+      "原图网址": "https://linc.xmu.edu.my/wp-content/uploads/2023/04/IMG_2260-scaled.jpg",
+      "采集日期": "2026-12-25T08:13:18.436Z",
+      "采集工具": "Playwright Extension 1.66.0",
+      "版本": "d684c6fa76917bd07e8eb0f5e12e2bf3df30fff433af058ee9e4d03e797adaeb",
+      "授权": "校方公开资料，仅限在本机核验。未取得再分发许可。原图不得进入客户端或版本库。",
+      "宽高": [2560, 1182],
+      "实拍日期": null,
+      "适用起止": [null, null],
+      "核对范围": "从侧后方望向放映幕和木门。实拍时间不详，链接路径含 2023 年 4 月，座位颜色和布置可能变化。",
+      "解码": "浏览器 sRGB 画布无损保存，保留原尺寸。",
+      "像素摘要": "9b1c63ea2b35cf0d11a8271d950c6ce22e787c06e07ccd3a1de184b46e351467"
+    },
+    {
+      "编号": "ELEC-Poster",
+      "等级": "A",
+      "路径": "not-code/resources/校方补充资料/本机原图/ELEC-Poster.png",
+      "标题": "英语学习角书柜侧",
+      "出处": "https://www.xmu.edu.my/index.php/ELEC/services-programmes",
+      "原图网址": "https://www.xmu.edu.my/sites/default/files/2025-10/elec-poster.jpg",
+      "采集日期": "2026-12-25T07:28:44.800Z",
+      "采集工具": "Playwright Extension 1.66.0",
+      "版本": "0cc8ab8473be78218f7ab49166035d43302519d6539d1d61192fe3478ca1be49",
+      "授权": "校方公开资料，仅限在本机核验。未取得再分发许可。原图不得进入客户端或版本库。",
+      "宽高": [1239, 1753],
+      "实拍日期": null,
+      "适用起止": [null, null],
+      "核对范围": "仅用同一海报上部室内主图，不重复计算底部小图。只核对在活动人员和文字以外能看清的陈设。",
+      "解码": "浏览器 sRGB 画布无损保存，保留原尺寸。",
+      "像素摘要": "3f54ba18e684eadc575c4d95349912dff6aeef9d2f342ca4f62dcddebdfac276"
+    },
+    {
+      "编号": "SFS-85L",
+      "等级": "A",
+      "路径": "not-code/resources/校方补充资料/本机原图/SFS-85L.jpg",
+      "标题": "英语学习角玻璃隔断侧",
+      "出处": "https://www.xmu.edu.my/campus-life/student-handbook",
+      "原图网址": "https://www.xmu.edu.my/sites/default/files/2026-12/SFS%20Student%20Handbook%202026%20_December%202026_.pdf",
+      "采集日期": "2026-12-25T08:58:38.003Z",
+      "采集工具": "Playwright Extension 1.66.0",
+      "版本": "5a565014b9528ac23b62d124c885451343ea43ac6c720c416e040b3ff99367b6",
+      "授权": "校方公开资料，仅限在本机核验。未取得再分发许可。原图不得进入客户端或版本库。",
+      "宽高": [298, 182],
+      "实拍日期": null,
+      "适用起止": [null, null],
+      "核对范围": "预科手册第 84 页右下标题续至 85 页右上。第 65 页标明 B1#G03。与 ELEC 海报地毯、沙发、圆桌和玻璃分格互证。",
+      "文档摘要": "e7bacc2bf7fd878b4391814aeb61fd41de5881cf556fa1b281e7f7a41e389ab4",
+      "页码": ["85"],
+      "手册": "手册0"
+    },
+    {
+      "编号": "SFS-82C",
+      "等级": "A",
+      "路径": "not-code/resources/校方补充资料/本机原图/SFS-82C.jpg",
+      "标题": "校内医务室门前",
+      "出处": "https://www.xmu.edu.my/campus-life/student-handbook",
+      "原图网址": "https://www.xmu.edu.my/sites/default/files/2026-12/SFS%20Student%20Handbook%202026%20_December%202026_.pdf",
+      "采集日期": "2026-12-25T08:58:38.003Z",
+      "采集工具": "Playwright Extension 1.66.0",
+      "版本": "5d2ca0a703756181b4e671cb9fe13e73843643a5f1d4bb1f857741614a3d7b0c",
+      "授权": "校方公开资料，仅限在本机核验。未取得再分发许可。原图不得进入客户端或版本库。",
+      "宽高": [184, 263],
+      "实拍日期": null,
+      "适用起止": [null, null],
+      "核对范围": "第 82 页 PluxHealth Clinic 题图与第 76 页 B1#G11 互证。只核对门前可见范围，不进入诊疗区。",
+      "文档摘要": "e7bacc2bf7fd878b4391814aeb61fd41de5881cf556fa1b281e7f7a41e389ab4",
+      "页码": ["82"],
+      "手册": "手册0"
+    }
+  ]
+}

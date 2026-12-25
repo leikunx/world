@@ -137,6 +137,22 @@ export const evening = `
     vec3 delta=vec3(abs(stage.x)-11.4,p.y-.5,stage.y*.31);
     glow+=pool*warm*base*(4.6/(3.1+dot(delta,delta))+.093*max(0.,-n.y));
   }
+  // Recessed guide lights on the radial stair (VT224). Use the closest
+  // light in the two rows, without adding a draw or a row of point lights.
+  if(stage.y< -19.6&&stage.y> -34.4&&abs(stage.x)<1.48){
+    const float depth=(33.84-19.935)/26.;
+    float k=clamp(floor(.5+(-stage.y-19.935-.5*depth)/(2.*depth)),0.,12.);
+    vec2 uv=vec2(abs(stage.x)-.621,stage.y+19.935+(.5+2.*k)*depth);
+    float d=dot(uv,uv);
+    glow+=warm*(base*1.52+.056)*max(0.,n.y)*(.022/(.009+d))*(1.-smoothstep(.09,.39,d));
+  }
+  if(radius<12.64 && p.y<14.16){
+    float facade=smoothstep(3.65,5.25,p.y);
+    float ceiling=max(0.,-n.y);
+    float spill=1.-smoothstep(9.8,12.64,radius);
+    float area=exp(-.026*stage.x*stage.x);
+    glow+=warm*base*spill*(ceiling*facade*.81+area*(.35+.24*max(0.,n.y)));
+  }
   // Warm pools below the arcades also fall onto the paving.
   if(p.y>-.5&&p.z>-65.&&p.z<33.&&abs(p.x)<169.){
    vec2 xy=abs(p.xz-vec2(0.,-30.9));

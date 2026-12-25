@@ -1029,6 +1029,10 @@ export function dining(m: Model) {
   m.place("drum", 0, 15.39, 0, 43.32, 0.47, 32.43, ivory, F.Plaster);
   // The dining room can be seen through the outer screen. Repeat
   // structural bays at the recessed counter and on the upper loggia.
+  // Keep the asymmetric service roof in survey coordinates. The open
+  // galleries below face towards the avenue between the dormitories.
+  const galleryFrame = offset(d6Entrance, 0, 0, -right);
+  m.frame(galleryFrame);
   for (let i = -5; i <= 5; i++) {
     const a = (i * Math.PI) / 14,
       dx = Math.cos(a),
@@ -1036,16 +1040,10 @@ export function dining(m: Model) {
     m.box(13.54 * dx, 7.74, 12.6 * dz, 0.38, 4.98, 0.33, marble, F.Granite, -a);
     m.box(14.19 * dx, 13.11, 10.71 * dz, 0.33, 4.15, 0.34, porcelain, F.Plaster, -a);
   }
+  m.frame(d6);
   m.place("drum", 0, 15.872, 0, 44.72, 0.608, 33.49, porcelain, F.Granite);
   m.place("drum", 0, 16.32, 0, 44.03, 0.314, 33.01, concrete, F.Slate);
-  m.box(-2.21, 17.48, 0, 20.35, 0.53, 50.94, ivory, F.Granite);
-  m.box(-2.21, 17.81, 0, 19.87, 0.18, 50.48, concrete, F.Slate);
-  for (const s of [-1, 1]) {
-    for (const x of [-10.6, 6.91])
-      for (const z of [15.1, 17.25, 19.4, 21.55, 23.7]) {
-        m.column(x, 14.16, z * s, 0.39, 6.18, ivory, F.Plaster);
-      }
-  }
+  diningRoof(m);
   m.frame(d6Entrance);
   // The open bay in the middle of the upper terrace spans two of the
   // column intervals. A deep lintel carries the edge of the curved roof.
@@ -1116,7 +1114,7 @@ export function dining(m: Model) {
     m.place(part, 0, y + 0.065, 0, f.w + 0.036, 0.16, f.d + 0.036, marble, F.Granite);
     m.place(part, 0, 10.03, 0, f.w + 0.036, 0.29, f.d + 0.036, white);
   }
-  m.frame(d6);
+  m.frame(galleryFrame);
   for (let i = 0; i < 72; i++) {
     const pitch = Math.PI / 36;
     const a = i * pitch,
@@ -1201,27 +1199,53 @@ export function dining(m: Model) {
     m.box(band.x, 5.52, band.z, band.span + 0.007, 0.076, 0.144, marble, F.Steel, band.yaw);
     m.tier(0);
   }
-  // Flat service roof, twin brick housings with louvres, and the central
-  // glazed strip visible between them on the illustrated campus plan.
-  m.box(-7.65, 18.72, 0, 13.46, 4.62, 39, wall);
-  m.box(-7.65, 21.12, 0, 14.14, 0.33, 40.28, zinc, F.Slate);
-  for (let i = -5; i <= 5; i++) m.box(-7.65, 21.319, i * 3.68, 14.16, 0.087, 0.056, edge);
-  for (const s of [-1, 1]) m.box(-7.65 + s * 7.04, 21.42, 0, 0.14, 0.5, 40.29, ivory);
-  for (let j = -4; j <= 4; j++) m.box(j * 1.49 - 7.65, 21.3, 0, 0.057, 0.061, 40.23, edge);
-  m.box(1.39, 18.21, 0, 4.89, 3.58, 6.74, wall);
-  m.box(8.38, 16.59, 0, 8.94, 0.38, 8.62, [0x3e667a, 0x355367], F.Glass);
-  for (let i = -2; i <= 2; i++) m.box(8.38, 16.82, i * 1.9, 9.1, 0.09, 0.07, zinc, F.Steel);
-  m.box(8.38, 16.82, 0, 0.073, 0.09, 8.94, zinc, F.Steel);
+}
+
+// VT002/004/162. The stepped service roofs and daylight strip are
+// behind the thin, ribbed cross canopy. Keep their frame on the survey
+// datum when switching from the higher gallery to the student entrance.
+export function diningRoof(m: Model) {
+  m.box(-2.21, 17.48, 0, 20.35, 0.53, 50.94, ivory, F.Granite);
+  m.box(-2.21, 17.81, 0, 19.87, 0.18, 50.48, [0x716d69, 0x888480], F.Slate);
   for (const s of [-1, 1]) {
-    const z = s * 6.89;
-    m.box(10.01, 17.25, z, 13.34, 1.62, 5.87, brick, F.Brick);
-    m.box(10.01, 18.17, z, 13.69, 0.26, 6.14, concrete, F.Slate);
-    for (const t of [-1, 1]) m.box(10.01 + t * 6.79, 18.33, z, 0.14, 0.27, 6.04, porcelain);
-    for (const t of [-1, 1]) m.box(10.01, 18.33, z + t * 3.01, 13.46, 0.27, 0.14, porcelain);
-    for (let i = 0; i < 4; i++) {
-      m.box(11.72, 16.75 + i * 0.36, z + s * 2.96, 8.51, 0.182, 0.136, zinc, F.Steel);
-      m.box(16.74, 16.75 + i * 0.36, z, 0.162, 0.182, 3.82, zinc, F.Steel);
+    for (const x of [-10.6, 6.91])
+      for (const z of [15.1, 17.25, 19.4, 21.55, 23.7]) {
+        m.column(x, 14.16, z * s, 0.39, 6.18, ivory, F.Plaster);
+      }
+  }
+  const curb: Paint = [0xc6beb3, 0xb9b6b1];
+  for (const s of [-1, 1]) {
+    m.box(-2.21 + s * 10.045, 17.925, 0, 0.24, 0.463, 50.92, curb, F.Granite);
+    m.box(-2.21, 17.925, s * 25.338, 19.88, 0.463, 0.25, curb, F.Granite);
+  }
+  // Eleven bays across the outer slab, with a deeper transverse rib.
+  for (let j = 1; j < 11; j++)
+    m.box(-2.21, 17.987, -25.24 + (j * 50.48) / 11, 19.88, 0.19, 0.164, curb, F.Granite);
+  m.box(-2.21, 17.99, 0, 19.88, 0.216, 0.132, curb, F.Granite);
+  m.box(-2.21, 17.988, 0, 0.198, 0.213, 50.48, curb, F.Granite);
+  m.box(11.84, 17.34, 0, 7.56, 1.73, 8.5, [0x3e5862, 0x355367], F.Glass);
+  for (let i = -3; i <= 3; i++) m.box(11.84, 18.23, i * 1.06, 7.59, 0.122, 0.094, zinc, F.Steel);
+  for (let i = -2; i <= 2; i++)
+    m.box(11.84 + i * 1.72, 18.237, 0, 0.076, 0.12, 8.52, zinc, F.Steel);
+  for (const side of [-1, 1]) {
+    const z = side * 8.36;
+    m.box(11.84, 18.885, z, 7.66, 4.93, 8.14, brick, F.Brick);
+    m.box(11.84, 21.42, z, 7.95, 0.22, 8.43, [0x817c76, 0x716e71], F.Slate);
+    for (const sign of [-1, 1]) {
+      m.box(11.84 + sign * 3.886, 21.565, z, 0.176, 0.277, 8.4, porcelain);
+      m.box(11.84, 21.565, z + sign * 4.119, 7.62, 0.277, 0.182, porcelain);
     }
+    // Corner returns and two pale bands are visible from the lake.
+    for (const sign of [-1, 1]) {
+      m.box(8.016, 19.618, z + sign * 3.931, 0.324, 3.53, 0.301, porcelain);
+      m.box(15.664, 18.932, z + sign * 3.926, 0.22, 4.84, 0.311, porcelain);
+      m.box(11.84, 19.24, z + sign * 4.07, 7.68, 0.294, 0.104, ivory);
+    }
+    for (const y of [19.24, 21.205]) m.box(7.994, y, z, 0.229, 0.294, 8.08, porcelain);
+    m.box(7.984, 18.49, z, 0.136, 1.218, 4.77, side < 0 ? porcelain : cavity);
+    m.tier(1);
+    for (let i = 0; i < 5; i++) m.box(7.88, 18.02 + i * 0.236, z, 0.138, 0.109, 4.7, zinc, F.Steel);
+    m.tier(0);
   }
 }
 

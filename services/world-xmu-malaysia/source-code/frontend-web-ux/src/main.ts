@@ -179,8 +179,10 @@ async function main() {
       dress: (p) => import("./companions").then((mod) => mod.dress(p, game.material, game.small)),
       notice: hud.notify,
       onDialog(open) {
-        controls.clear();
-        onlineDialog = open;
+        // The native close event is queued after the dialog stops taking
+        // input. Preserve any new movement key pressed in that gap.
+        if (open) controls.clear();
+        onlineDialog = open || !!document.querySelector("#campusChat[open], #campusPanel[open]");
         frames.wake();
       },
       travel(p) {

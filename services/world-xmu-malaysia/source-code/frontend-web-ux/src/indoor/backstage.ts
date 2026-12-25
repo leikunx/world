@@ -1,6 +1,6 @@
 import { Layout, range, quarterTurn as Q, halfTurn as H, rad } from "./layout";
 import { edge, room, wall, ceiling, glass } from "./room";
-import { leafDoor, drapes } from "./elements";
+import { leafDoor } from "./elements";
 
 const dark = "#312a29",
   teal = "#37555d";
@@ -40,9 +40,81 @@ function screen(r: Layout) {
   r.box("screen", 0, 1.738, 0.211, 2.062, 1.186, 0.033);
   r.box("silver", 0, 1.129, 0.205, 0.126, 0.016, 0.009);
 }
+// The drapes at VT180 do not continue over the side door. At the
+// opening the visitor can see the strip, mullions and exterior pier.
+function sidePassage(r: Layout, w: number) {
+  const z = r.depth * 0.5;
+  const end = -2.277;
+  const width = w * 0.5 - end;
+  glass(r, 0, z, w, r.height, 0, false, "black");
+  range(42, width / 42, (x, j) => {
+    r.box(
+      "#505063",
+      x + end + width * 0.5,
+      1.832,
+      z - 0.149 + (j % 2) * 0.042,
+      width / 42 + 0.059,
+      3.631,
+      0.09,
+      j % 2 ? -0.29 : 0.29,
+    );
+  });
+  r.box("steel", end + width * 0.5, 3.614, z - 0.122, width + 0.224, 0.095, 0.128);
+  r.box("polishedTile", -3.29, -0.058, z + 2.534, 18.102, 0.113, 5.071);
+  r.box("chalk", -3.29, 3.842, z + 2.544, 18.102, 0.276, 5.116);
+  for (const u of [-10.818, -7.621, -4.423, -1.225, 1.972, 5.17])
+    r.box("graphite", u, 0.004, z + 2.515, 0.192, 0.007, 5.033);
+  r.box("graphite", -3.29, 0.004, z + 4.408, 18.052, 0.01, 0.128);
+  for (const u of [-12.296, 5.688]) r.box("marble", u, 1.896, z + 2.504, 0.098, 3.793, 5.246);
+  r.box("glass", -3.29, 1.83, z + 5.074, 18.076, 3.695, 0.017);
+  range(15, 1.278, (x) => r.box("black", x - 3.29, 1.853, z + 5.065, 0.077, 3.707, 0.101));
+  for (const y of [0.076, 2.431, 3.356]) r.box("black", -3.29, y, z + 5.062, 18.142, 0.072, 0.106);
+  r.box("marble", -3.29, -0.064, z + 6.263, 18.21, 0.119, 2.498);
+  for (const x of [-8.473, -4.72, -0.847, 3.026]) {
+    r.round("chalk", x, 1.928, z + 6.541, 0.717, 3.854);
+    r.box("marble", x, 0.353, z + 6.541, 1.02, 0.709, 1.02);
+  }
+  r.box("sprout", -7, -0.127, z + 10.713, 26, 0.19, 6.533);
+  r.box("day", -9, 4.27, z + 13.221, 32, 8.742, 0.113);
+  r.box("oak", -11.64, 1.917, z + 4.288, 0.802, 3.835, 0.939);
+  r.box("marble", -11.64, 0.332, z + 4.288, 0.829, 0.664, 0.956);
+  r.box("black", -2.29, 1.249, z - 0.056, 0.065, 2.509, 0.053);
+  r.round("chrome", -2.348, 1.126, z - 0.107, 0.03, 0.668);
+}
+function camber(r: Layout) {
+  const w = r.width,
+    depth = r.depth;
+  r.floor("plumCarpet", 0, 0, w, depth);
+  // The front soffit follows the teal panel wall. Raise the outer
+  // ceiling above the lip to leave the warm inner arc in view.
+  range(25, w / 25, (x) => {
+    const y = r.height - 0.032 * x * x;
+    const slope = Math.atan(-0.064 * x);
+    const span = w / 25 / Math.cos(slope) + 0.014;
+    r.box("ivory", x, y + 0.061, 0, span, 0.122, depth + 0.01, 0, 0, slope);
+    for (const t of [-1, 1]) {
+      const edge = depth * 0.5;
+      r.box("putty", x, y - 0.201, t * (edge - 0.478), span, 0.412, 0.96, 0, 0, slope);
+      r.box("warm", x, y - 0.212, t * (edge - 1.012), span, 0.163, 0.075, 0, 0, slope);
+      r.box("ivory", x, y - 0.39, t * (edge - 0.484), span, 0.068, 0.987, 0, 0, slope);
+    }
+  });
+  for (const side of [-1, 1]) {
+    for (const x of [0, -2.71, 2.71]) {
+      const h = r.height - 0.032 * x * x;
+      r.round("iron", x, h - 0.437, side * (depth / 2 - 0.507), 0.144, 0.048);
+      r.round("lamp", x, h - 0.458, side * (depth / 2 - 0.507), 0.092, 0.036);
+    }
+    const x = side * 3.512,
+      y = r.height - 0.032 * x * x;
+    r.box("vent", x, y - 0.133, 0, 0.79, 0.065, 0.79);
+    for (let j = 0; j < 7; j++) r.box("silver", x, y - 0.183, (j - 3) * 0.094, 0.714, 0.044, 0.039);
+  }
+}
+
 function media() {
   const r = new Layout("170", 9.748, 5.662, 3.579, 1.411);
-  cove(r);
+  camber(r);
   edge(r, "front", (w) => acoustic(r, w));
   edge(r, "left", (w) => {
     acoustic(r, w);
@@ -79,10 +151,7 @@ function greenRoom() {
   const r = new Layout("171", 8.277, 6.364, 3.71, 1.369);
   cove(r);
   edge(r, "front", (w) => acoustic(r, w));
-  edge(r, "back", (w) => {
-    glass(r, 0, 0, w);
-    drapes(r, 1.04, 0.19, w - 0.916, r.height);
-  });
+  sidePassage(r, r.width);
   edge(r, "left", (w) => {
     wall(r, w);
     screen(r);
@@ -90,7 +159,7 @@ function greenRoom() {
   });
   edge(r, "right", (w) => wall(r, w));
   range(5, 1.033, (x) => leatherSeat(r, x - 0.382, -2.552, 0));
-  range(4, 1.031, (x) => leatherSeat(r, x - 0.292, 2.293, H));
+  range(4, 1.031, (x) => leatherSeat(r, x + 0.303, 2.293, H));
   range(3, 1.072, (z) => leatherSeat(r, 3.466, z, -Q));
   for (const s of [-1, 1]) {
     r.solid("merbau", s * 1.729, 0.273, 0.011, 0.736, 0.545, 0.594);

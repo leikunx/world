@@ -14,8 +14,9 @@ const indexViews = (live) => {
 };
 
 // The room walk, instruments and captured frames are verified by verifyRooms.
-// Additional shots have to come from the same physical panorama station,
-// recorded before the walk starts. They have a separate evidence ledger.
+// Reverse turns from a panorama are recorded before the walk. Ordinary
+// photographs use independently registered save poses in a fresh page.
+// Their evidence cannot be substituted for any part of the walking trace.
 export function collectSupplement(base, live, html, browser, rooms, register, ratings) {
   const folder = join(base, "rooms");
   const book = read(join(folder, "rooms.json"));
@@ -30,10 +31,36 @@ export function collectSupplement(base, live, html, browser, rooms, register, ra
   const pairs = read(file);
   for (const pair of pairs) {
     const key = pair.key;
-    const { 场景: id, 实拍: photo, 方位: yaw, 俯角: pitch, 原取景: origin } = views.get(key);
+    const {
+      场景: id,
+      实拍: photo,
+      方位: yaw,
+      俯角: pitch,
+      原取景: origin,
+      定点实拍: still,
+    } = views.get(key);
     assert(byRoom.has(id) && views.delete(key), key);
     if (!traces.has(id)) traces.set(id, read(join(folder, "walk-" + id + ".json")));
     const run = traces.get(id);
+    if (still) {
+      const images = book.results.find((t) => t.id === id).stills;
+      const found = images.filter((s) => s.key === key);
+      assert.equal(found.length, 1, key);
+      const f = found[0];
+      assert(
+        f.id === id &&
+          f.photo === photo &&
+          f.height === (run.task.walkingEyeHeight ?? run.task.eyeHeight),
+        key,
+      );
+      assert.deepEqual(f.measurement.size, [960, 540]);
+      assert(f.measurement.dpr === 1 && f.measurement.frames > 0 && f.height === pair.height, key);
+      assert(closePose(decode(f.measurement.viewMatrix, f.height), still.站位, 0.0001), key);
+      assert.equal(pair.image, f.sha256, key);
+      assert.equal(pair.image, fileHash(join(folder, key + ".png")), key);
+      register(key, pair.image);
+      continue;
+    }
     const f = run.shots.find((s) => s.key === key);
     const source = run.task.stations.find((s) => s.photo === photo);
     assert(f && source && f.ms < run.trace[run.start][0], key);
@@ -47,6 +74,13 @@ export function collectSupplement(base, live, html, browser, rooms, register, ra
     assert.equal(pair.image, f.sha256, key);
     assert.equal(pair.image, fileHash(join(folder, key + ".png")), key);
   }
+  for (const row of book.results)
+    for (const f of row.stills ?? []) {
+      assert(
+        pairs.some((p) => p.still && p.key === f.key && p.room === row.id && p.image === f.sha256),
+        f.key,
+      );
+    }
   for (const [k, v] of views) assert(!byRoom.has(v.场景), k + " missing frame");
   return { dataset: book.dataset, html, browser, pairs, ratings };
 }
@@ -62,16 +96,33 @@ function verificationIndex(run, live) {
   for (const p of data.pairs) {
     const v = views.get(p.key);
     const room = run.rooms.find((t) => t.id === p.room);
-    const station = room?.cameras.find((f) => f.key === p.room + "-" + p.photo);
-    assert(v && room && station && !matched.has(p.key), p.key);
+    assert(v && room && !matched.has(p.key), p.key);
     assert(p.room === v.场景 && p.photo === v.实拍 && p.source === v.原图SHA256, p.key);
-    assert(p.image && p.image === run.evidence[p.key] && p.source === station.source, p.key);
-    assert(station.image === run.evidence[station.key], p.key);
+    assert(p.image && p.image === run.evidence[p.key], p.key);
     assert(p.centreErrorPx >= 0 && p.centreErrorPx < 0.02 && Number.isFinite(p.MAE), p.key);
     assert.deepEqual(p.angles, [v.方位, v.俯角]);
+    let reference;
+    if (v.定点实拍) {
+      assert.deepEqual(p.still, v.定点实拍, p.key);
+      const { x, z, yaw, floor } = v.定点实拍.站位;
+      assert(p.height > 1 && p.height < 2 && run.evidence["walk-" + p.room], p.key);
+      const c = Math.cos(yaw),
+        s = Math.sin(yaw);
+      reference = [
+        [c, 0, s, x],
+        [0, 1, 0, floor + p.height],
+        [-s, 0, c, z],
+        [0, 0, 0, 1],
+      ];
+    } else {
+      const station = room.cameras.find((f) => f.key === p.room + "-" + p.photo);
+      assert(!p.still && station && station.source === p.source, p.key);
+      assert(station.image === run.evidence[station.key], p.key);
+      reference = station.transform;
+    }
     for (let i = 0; i < 4; i++)
       for (let j = 0; j < 4; j++) {
-        const diff = p.transform[i][j] - station.transform[i][j];
+        const diff = p.transform[i][j] - reference[i][j];
         assert(Math.abs(diff) < 1e-6, p.key + " unregistered station");
       }
     matched.add(p.key);
@@ -83,7 +134,7 @@ function verificationIndex(run, live) {
   return matched;
 }
 
-export function supplementalObservations(run, live) {
+export function supplementalObservations(run, live, requests = live.supplement) {
   if (!run.supplement) {
     // A pre-interior baseline has no such captures. A replay which has
     // recorded these rooms must still include their matched comparisons.
@@ -99,7 +150,10 @@ export function supplementalObservations(run, live) {
   const matched = verificationIndex(run, live);
   const output = [];
   const ratings = run.supplement.ratings;
-  for (const [id, item] of Object.entries(live.supplement)) {
+  // A comparison with a published build can request only the new
+  // observations. The full camera inventory for its rooms is still required.
+  for (const [id, item] of Object.entries(requests)) {
+    assert.equal(item, live.supplement[id], id);
     const location = ratings[id];
     if (!location) {
       assert(
@@ -123,7 +177,9 @@ export function supplementalObservations(run, live) {
         const trips = check.实走 || status === "通过" ? linkedWalks(check) : [];
         for (const trip of trips) {
           const { 场景: room, 碰撞: names, 行走画面: samples } = trip;
-          const walk = run.rooms.find((s) => s.id === room)?.walk;
+          const visit = run.rooms.find((s) => s.id === room);
+          const walk = trip.支线 ? visit?.excursions?.[trip.支线] : visit?.walk;
+          const prefix = trip.支线 ? room + "-" + trip.支线 : room;
           assert(
             walk &&
               names.length &&
@@ -139,36 +195,34 @@ export function supplementalObservations(run, live) {
             id + key,
           );
           assert(
-            walk.evidence && walk.evidence === run.evidence["walk-" + room] && walk.samples,
+            walk.evidence && walk.evidence === run.evidence["walk-" + prefix] && walk.samples,
             id + key,
           );
           assert(samples.length === names.length && new Set(names).size === names.length, id + key);
           for (const [i, k] of samples.entries()) {
             const sample = walk.samples[k];
-            const match = k.match(/^(\d{3})-(out|approach)-(\d+)$/);
+            assert(k.startsWith(prefix + "-"), k);
+            const match = k.slice(prefix.length + 1).match(/^(out|approach)-(\d+)$/);
             assert(
-              match &&
-                match[1] === room &&
-                sample?.name === names[i] &&
-                sample.image === run.evidence[k],
+              match && sample?.name === names[i] && sample.image === run.evidence[k],
               id + key,
             );
-            const hit = walk.collisions[Number(match[3])];
+            const hit = walk.collisions[Number(match[2])];
             assert(
               hit?.name === sample.name && sample.ms >= 0 && Number.isFinite(hit.ms),
               id + key,
             );
-            if (match[2] === "out")
+            if (match[1] === "out")
               assert(sample.ms >= hit.ms && sample.ms - hit.ms <= 120, id + key);
             else
               assert(
                 sample.ms <= hit.ms &&
-                  sample.ms >= (walk.collisions[Number(match[3]) - 1]?.ms ?? 0),
+                  sample.ms >= (walk.collisions[Number(match[2]) - 1]?.ms ?? 0),
                 id + key,
               );
             proof.add(k);
           }
-          proof.add("walk-" + room);
+          proof.add("walk-" + prefix);
         }
         assert(
           [...proof].every((t) => run.evidence[t]),
@@ -194,6 +248,6 @@ export function supplementalObservations(run, live) {
       );
     }
   }
-  assert(Object.keys(ratings).every((k) => live.supplement[k]));
+  assert(Object.keys(ratings).every((k) => requests[k]));
   return output;
 }

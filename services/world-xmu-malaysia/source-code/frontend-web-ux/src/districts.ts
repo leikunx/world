@@ -1021,7 +1021,7 @@ export const diningBays = Array.from({ length: 88 }, (_, i) => {
   const theta = (i * Math.PI) / 44;
   return offset(d6, 38.24 * Math.sin(theta), 38.24 * Math.cos(theta), theta);
 });
-for (const index of [38, 39, 41, 44, 49, 52, 56, 58, 60, 63, 66, 69, 73, 76]) {
+for (const index of [38, 39, 41, 44, 49, 52, 56, 58, 60, 63, 71, 69, 73, 76]) {
   const slot = diningBays[index]!;
   if (hostels.every((b) => distance(slot, b.base) > 29)) parked.push(slot);
 }

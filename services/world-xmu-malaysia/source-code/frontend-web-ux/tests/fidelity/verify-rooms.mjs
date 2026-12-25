@@ -6,6 +6,71 @@ import { fileHash } from "./verify-journeys.mjs";
 import { decode, closePose, checkTrace } from "./room-trace.mjs";
 
 const read = (p) => JSON.parse(readFileSync(p, "utf8"));
+// Each branch starts in its own game session and must return and reload
+// within the same limits as the main trip. A route name is part of every
+// frame and trace id so that neighbouring doors cannot share evidence.
+function verifyTrip(folder, task, run, digest, register, trips, route = "") {
+  const prefix = route ? task.id + "-" + route : task.id;
+  assert.equal(run.id, task.id);
+  assert.deepEqual(run.task, task, prefix);
+  const walk = checkTrace(run);
+  register("walk-" + prefix, digest);
+  const shots = new Map();
+  for (const f of run.shots) {
+    assert(f.key.startsWith(prefix + "-") && /^[a-zA-Z0-9-]+$/.test(f.key));
+    assert(!shots.has(f.key), f.key);
+    assert.deepEqual(f.measurement.size, [960, 540]);
+    assert.equal(f.measurement.dpr, 1);
+    assert.equal(fileHash(join(folder, f.key + ".png")), f.sha256, f.key);
+    register(f.key, f.sha256);
+    shots.set(f.key, f);
+  }
+  const required = [
+    "ui",
+    "start",
+    "end",
+    "reload",
+    ...(route ? [task.stations[0].photo] : ["right", "back", "left"]),
+    ...task.walk.flatMap((_, i) => ["out-" + i, "back-" + i]),
+  ];
+  for (const tag of required) assert(shots.has(prefix + "-" + tag), prefix + "-" + tag);
+  assert.equal(shots.get(prefix + "-reload").sha256, shots.get(prefix + "-end").sha256);
+  const height = task.walkingEyeHeight ?? task.eyeHeight;
+  function at(shot, row) {
+    assert(row && row[0] === shot.ms, shot.key);
+    assert(
+      closePose(decode(shot.measurement.viewMatrix, height), decode(row[2], height), 0.0001),
+      shot.key,
+    );
+  }
+  for (const [tag, index] of [
+    ["start", run.start],
+    ["end", run.end],
+    ["reload", run.end + 1],
+  ]) {
+    at(shots.get(prefix + "-" + tag), run.trace[index]);
+  }
+  const frames = new Set(trips.filter((t) => (t.支线 ?? "") === route).flatMap((t) => t.行走画面));
+  if (route || frames.size) {
+    walk.evidence = digest;
+    walk.samples = {};
+    for (const key of frames) {
+      const shot = shots.get(key);
+      // A prior game may predate one or more supplemental approaches.
+      if (!shot) continue;
+      assert(key.startsWith(prefix + "-"), key);
+      const match = key.slice(prefix.length + 1).match(/^(out|approach)-(\d+)$/);
+      assert(match, key);
+      const i = Number(match[2]);
+      const record = run.trace.find((row) => row[0] === shot.ms);
+      assert(record && record[1] === "out-" + i, key);
+      at(shot, record);
+      walk.samples[key] = { name: task.walk[i][0], ms: shot.ms, image: shot.sha256 };
+    }
+  }
+  return { walk, shots };
+}
+
 export function verifyRooms(base, live, html, browser, register, reviews, ratings) {
   const folder = join(base, "rooms");
   const book = read(join(folder, "rooms.json"));
@@ -22,72 +87,45 @@ export function verifyRooms(base, live, html, browser, register, reviews, rating
   register("rooms.json", fileHash(join(folder, "rooms.json")));
   register("local.json", fileHash(measurement));
   const output = [];
-  for (const { id, sha256, ok } of book.results) {
+  for (const { id, sha256, ok, excursions = {} } of book.results) {
     const place = live.index.地点.find((p) => p.编号 === id);
     const path = join(folder, "walk-" + id + ".json");
-    assert(ok && place?.类型 === "局部" && !reviews[id], id);
+    // The public directory and an independently modelled visit to the
+    // same facility have different evidence. Never replace a floor test.
+    const shared = place?.类型 === "导向" && live.supplement?.[id]?.门前或室内实走;
+    assert(
+      ok &&
+        (shared
+          ? reviews[id]?.依据.includes("guide-" + id)
+          : place?.类型 === "局部" && !reviews[id]),
+      id,
+    );
     assert.equal(fileHash(path), sha256, id);
     const run = read(path);
     const task = run.task;
     assert.equal(id, run.id);
     assert.equal(place.目录, id + "-" + task.name);
-    const walk = checkTrace(run);
-    register("walk-" + id, sha256);
-    const shots = new Map();
-    for (const f of run.shots) {
-      assert(f.key.startsWith(id + "-") && /^[a-zA-Z0-9-]+$/.test(f.key));
-      assert.deepEqual(f.measurement.size, [960, 540]);
-      assert.equal(f.measurement.dpr, 1);
-      assert.equal(fileHash(join(folder, f.key + ".png")), f.sha256, f.key);
-      register(f.key, f.sha256);
-      shots.set(f.key, f);
-    }
-    for (const tag of [
-      "ui",
-      "right",
-      "back",
-      "left",
-      "start",
-      "end",
-      "reload",
-      ...task.walk.map((_, i) => "out-" + i),
-    ])
-      assert(shots.has(id + "-" + tag), id + "-" + tag);
-    assert.equal(shots.get(id + "-reload").sha256, shots.get(id + "-end").sha256);
-    if (live.supplement) {
-      // Match an action's frame to the measured phase, pose and timestamp of
-      // the same trip. A still image from another stop cannot stand in for it.
-      const checks = Object.values(live.supplement).flatMap((s) => Object.values(s.待补转实证));
-      const frames = new Set(
-        checks
-          .flatMap(linkedWalks)
-          .filter((t) => t.场景 === id)
-          .flatMap((t) => t.行走画面),
-      );
-      if (frames.size) {
-        walk.evidence = sha256;
-        walk.samples = {};
-        for (const key of frames) {
-          const shot = shots.get(key);
-          // Earlier builds may predate an extra approach or an entire trip.
-          if (!shot) continue;
-          const match = key.match(/^\d{3}-(out|approach)-(\d+)$/);
-          assert(match, key);
-          const i = Number(match[2]);
-          const record = run.trace.find((row) => row[0] === shot.ms);
-          assert(record && record[1] === "out-" + i, key);
-          const height = task.walkingEyeHeight ?? task.eyeHeight;
-          assert(
-            closePose(
-              decode(shot.measurement.viewMatrix, height),
-              decode(record[2], height),
-              0.0001,
-            ),
-            key,
-          );
-          walk.samples[key] = { name: task.walk[i][0], ms: shot.ms, image: shot.sha256 };
-        }
+    const trips = Object.values(live.supplement ?? {})
+      .flatMap((s) => Object.values(s.待补转实证))
+      .flatMap(linkedWalks)
+      .filter((t) => t.场景 === id);
+    const { walk, shots } = verifyTrip(folder, task, run, sha256, register, trips);
+    const branches = {};
+    assert.deepEqual(Object.keys(excursions).sort(), Object.keys(task.excursions ?? {}).sort(), id);
+    for (const [route, digest] of Object.entries(excursions)) {
+      assert(/^[a-z]+$/.test(route), route);
+      const path = join(folder, "walk-" + id + "-" + route + ".json");
+      assert.equal(fileHash(path), digest, route);
+      const expected = { ...task, walk: task.excursions[route] };
+      const branch = verifyTrip(folder, expected, read(path), digest, register, trips, route);
+      for (const tag of ["start", task.stations[0].photo]) {
+        assert.equal(
+          branch.shots.get(id + "-" + route + "-" + tag).sha256,
+          shots.get(id + "-" + tag).sha256,
+          tag,
+        );
       }
+      branches[route] = branch.walk;
     }
     const cameras = [];
     for (const s of task.stations) {
@@ -100,6 +138,17 @@ export function verifyRooms(base, live, html, browser, register, reviews, rating
       assert(live.index.资料清单.some((f) => f.SHA256 === pair.source && f.地点.includes(id)));
       pairs.delete(key);
       cameras.push(pair);
+    }
+    output.push({
+      id,
+      cameras,
+      walk,
+      ...(Object.keys(branches).length ? { excursions: branches } : {}),
+    });
+    if (shared) {
+      assert.deepEqual(ratings[id], { 同验导向: "guide-" + id });
+      reviews[id].依据.push(...shots.keys(), "walk-" + id);
+      continue;
     }
     const [flags, note] = ratings[id];
     const items = live.cases.filter(
@@ -123,7 +172,6 @@ export function verifyRooms(base, live, html, browser, register, reviews, rating
       review[status].push(s.编号);
     }
     reviews[id] = review;
-    output.push({ id, cameras, walk });
   }
   assert.equal(pairs.size, 0);
   return output;

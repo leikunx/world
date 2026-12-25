@@ -8,9 +8,31 @@ function recliner(r: Layout, f: string) {
   r.box("black", 0, 0.092, 0, 0.725, 0.18, 0.739);
   r.box(f, 0, 0.282, 0, 0.739, 0.271, 0.781);
   r.oval(f, 0, 0.43, -0.072, 0.719, 0.173, 0.717);
-  r.box(f, 0, 0.763, 0.308, 0.835, 0.826, 0.174, 0, 0.118);
-  r.oval(f, 0, 1.102, 0.332, 0.896, 0.219, 0.205);
-  r.oval(f, 0, 1.078, 0.214, 0.641, 0.219, 0.154);
+  // Narrow seams turn up along the curved arms. The back and pad
+  // share one recline so the cushion never projects through the rear.
+  r.box(f, 0, 0.697, 0.316, 0.828, 0.831, 0.166, 0, 0.098);
+  r.oval(f, 0, 0.79, 0.314, 0.855, 0.756, 0.221, 0, 0.098);
+  // The top edge sweeps up at the sides. Use overlapping tangents
+  // along that arc, so the thin piping spans each joint continuously.
+  const lip = (x: number) => {
+    const bend = (x / 0.409) ** 2;
+    return { x, y: 1.132 + 0.073 * bend, z: 0.365 - 0.063 * bend };
+  };
+  const steps = 12;
+  for (let k = 0; k < steps; k++) {
+    const a = lip(0.818 * (k / steps - 0.5)),
+      b = lip(0.818 * ((k + 1) / steps - 0.5));
+    const x = (a.x + b.x) / 2,
+      y = (a.y + b.y) / 2,
+      z = (a.z + b.z) / 2;
+    const horizontal = Math.hypot(b.x - a.x, b.z - a.z);
+    const width = Math.hypot(horizontal, b.y - a.y);
+    const yaw = Math.atan2(a.z - b.z, b.x - a.x);
+    const slope = Math.atan2(b.y - a.y, horizontal);
+    r.box(f, x, y - 0.075, z - 0.013, width + 0.037, 0.145, 0.139, yaw, 0.098, slope);
+    r.oval(f, x, y - 0.002, z - 0.008, width + 0.113, 0.041, 0.149, yaw, 0.098, slope);
+  }
+  r.oval(f, 0, 0.987, 0.219, 0.688, 0.188, 0.103);
   for (const s of [-1, 1]) {
     r.box(f, s * 0.365, 0.421, -0.02, 0.153, 0.592, 0.819);
     r.oval(f, s * 0.365, 0.703, -0.032, 0.155, 0.103, 0.826);
@@ -38,20 +60,37 @@ function cinema() {
   r.box("black", 0, 2.598, 4.499, 3.516, 0.996, 0.089);
   r.box("screen", 0, 2.596, 4.43, 3.32, 0.854, 0.067);
   projector(r, 0, 3.98, 0, 3.279);
+  // LINC-Cinema shows a clear cross aisle behind the fourth row
+  // and silver nosings at the two side stairs. The rear landing and
+  // the VT016 camera still refer to the same four floor elevations.
+  const pitch = 1.157;
+  const seats = [
+    ["#eb5329", "scarlet", "citron", "scarlet"],
+    ["scarlet", "#e95025", "scarlet", "citron"],
+    ["citron", "scarlet", "#eb5329", "#d72f37"],
+    ["#e95025", "citron", "citron", "#eb5329"],
+  ];
   for (let i = 0; i < 4; i++) {
-    const z = -0.986 + i * 1.391,
+    const z = -1.126 + i * pitch,
       level = i * 0.201;
+    const front = z - pitch / 2;
     if (i) {
-      r.floor("carpet", 0, z, r.width, 1.391, level);
-      r.box("charcoal", 0, level / 2, z - 0.671, r.width, level - 0.012, 0.048);
-      r.box("silver", 0, level + 0.002, z - 0.66, r.width, 0.006, 0.033);
+      r.floor("carpet", 0, z, r.width, pitch, level);
+      r.box("charcoal", 0, level / 2, front + 0.025, r.width, level - 0.012, 0.049);
+      r.box("silver", 0, level + 0.002, front + 0.022, r.width, 0.008, 0.035);
+      for (const sign of [-1, 1]) {
+        r.box("silver", sign * 3.361, level + 0.004, front + 0.107, 1.943, 0.012, 0.024);
+        r.box("lamp", sign * 3.361, level + 0.005, front + 0.051, 1.943, 0.009, 0.014);
+        r.box("steel", sign * 2.385, level + 0.005, front + 0.074, 0.021, 0.014, 0.105);
+      }
     }
-    for (const [j, x] of [-2.47, -0.95, 0.95, 2.47].entries()) {
-      const f = ["scarlet", "citron", "scarlet", "brick", "citron"][(i * 3 + j) % 5]!;
-      r.at(x, z, 0, () => recliner(r, f), level);
-    }
+    for (const [j, x] of [-2.026, -0.908, 0.908, 2.026].entries())
+      r.at(x, z, 0, () => recliner(r, seats[i]![j]!), level);
   }
-  r.floor("carpet", 0, 4.219, r.width, 0.721, 0.603);
+  const after = -1.126 + 3.5 * pitch;
+  r.floor("carpet", 0, (after + r.depth / 2) / 2, r.width, r.depth / 2 - after, 0.603);
+  r.box("silver", 0, 0.607, after, r.width, 0.008, 0.028);
+  for (const x of [-2.651, -1.325, 0, 1.325, 2.651]) r.round("lamp", x, 3.808, 3.593, 0.092, 0.014);
   r.station("VT016", 0, 1.439, Q + rad(1), rad(-4), 0.402);
   return r;
 }

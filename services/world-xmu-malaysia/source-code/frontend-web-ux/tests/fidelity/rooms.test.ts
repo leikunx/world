@@ -1,11 +1,31 @@
 import { expect, test } from "bun:test";
 import { interiors } from "../../src/indoor/catalogue";
 import { Layout, rad, type Obstacle } from "../../src/indoor/layout";
-import { advance, accessible, restorePose, spawn, turn } from "../../src/indoor/motion";
+import { advance, accessible, entryPose, restorePose, spawn, turn } from "../../src/indoor/motion";
 import { finishes } from "../../src/indoor/finishes";
 import { trips } from "./room-plans";
 import { join } from "node:path";
 const dataset = join(import.meta.dir, "../../../../test/dataset");
+
+test("portrait arrival frames the desk without moving the VT024 camera or a saved visitor", async () => {
+  const room = await interiors.find((place) => place.id === "072")!.load("072");
+  const v = spawn(room);
+  const h = entryPose(room, 0, 960, 540);
+  expect(h).toEqual(v);
+  const p = entryPose(room, 0, 390, 844);
+  expect(p.yaw).toBeLessThan(-0.55);
+  expect(p.pitch).toBeLessThan(-0.24);
+  expect({ ...p, yaw: v.yaw, pitch: v.pitch }).toEqual(v);
+  expect(spawn(room)).toEqual(v);
+  const saved = { ...p, id: "072", yaw: 2.27, pitch: 0.176 };
+  expect(restorePose(room, JSON.stringify(saved))).toEqual({
+    ...p,
+    yaw: saved.yaw,
+    pitch: saved.pitch,
+  });
+  const other = await interiors.find((place) => place.id === "073")!.load("073");
+  expect(entryPose(other, 0, 390, 844)).toEqual(spawn(other));
+});
 
 function clearance(o: Obstacle, x: number, z: number) {
   const a = x - o.x,
@@ -63,10 +83,24 @@ test("an independent room has its real source identity, physical support, a test
   expect(new Set(interiors.map((i) => i.id)).size).toBe(interiors.length);
   expect(interiors.map((i) => i.id).sort()).toEqual(Object.keys(trips).sort());
   const index = await Bun.file(join(dataset, "索引.json")).json();
+  const extra = new Set<string>();
+  const contract = await Bun.file(join(import.meta.dir, "contract.json")).json();
+  for (const path of contract.history) {
+    const changes = await Bun.file(join(dataset, path)).json();
+    for (const [key, item] of Object.entries(changes.补证)) {
+      if ((item as { 门前或室内实走?: boolean }).门前或室内实走) extra.add(key);
+    }
+  }
+  expect([...extra].sort()).toEqual(
+    interiors
+      .filter((i) => extra.has(i.id))
+      .map((i) => i.id)
+      .sort(),
+  );
   for (const place of interiors) {
     const r = await place.load(place.id);
     const record = index.地点.find((p: { 编号: string }) => p.编号 === place.id);
-    expect(record.类型).toBe("局部");
+    expect(record.类型).toBe(extra.has(place.id) ? "导向" : "局部");
     expect(record.目录).toBe(place.id + "-" + place.name);
     expect(r.id).toBe(place.id);
     expect(r.pieces.length).toBeGreaterThan(0);
@@ -95,7 +129,11 @@ test("an independent room has its real source identity, physical support, a test
       const p = spawn(r);
       expect(accessible(r, p.x, p.z, p.floor)).toBe(p.floor);
       expect(restorePose(r, JSON.stringify({ id: r.id, ...p }))).toEqual(p);
-      expect(r.stations.length).toBeLessThanOrEqual(1);
+      // The linked bedroom pair retains a separate walk-in position.
+      if (r.id === "201") {
+        expect(r.stations.map((s) => s.photo)).toEqual(["VT218", "VT219"]);
+        for (const s of r.stations) expect(accessible(r, s.x, s.z, s.floor)).toBe(s.floor);
+      } else expect(r.stations.length).toBeLessThanOrEqual(1);
     }
     for (const i of r.stations.keys()) {
       const origin = spawn(r, i);
@@ -171,13 +209,15 @@ test("opposing mirrors share one plane per bank and cannot reflect the wrong sid
     const planes = new Map<string, number>();
     for (const panel of walls) {
       const facing = panel.finish === "mirrorWall" ? 1 : -1;
-      const z = panel.z + facing * panel.d * 0.5;
-      expect(Math.cos(panel.yaw), id).toBeCloseTo(facing, 5);
+      const axis = id === "158" ? "x" : "z";
+      const plane = panel[axis] + facing * panel.d * 0.5;
+      expect(axis === "x" ? Math.sin(panel.yaw) : Math.cos(panel.yaw), id).toBeCloseTo(facing, 5);
+      if (axis === "x") expect(panel.yaw).toBe(Math.PI / 2);
       expect(panel.pitch, id).toBe(0);
       expect(panel.roll, id).toBe(0);
-      expect(planes.get(panel.finish) ?? z, id).toBeCloseTo(z, 5);
-      planes.set(panel.finish, z);
-      for (const pose of r.stations) expect(facing * (pose.z - z), id).toBeGreaterThan(0);
+      expect(planes.get(panel.finish) ?? plane, id).toBeCloseTo(plane, 5);
+      planes.set(panel.finish, plane);
+      for (const pose of r.stations) expect(facing * (pose[axis] - plane), id).toBeGreaterThan(0);
     }
     expect(planes.size, id).toBe(id === "172" ? 2 : 1);
   }

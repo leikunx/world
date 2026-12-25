@@ -17,7 +17,7 @@ const arrowTip = local(d6Entrance, -1.18, 33.4);
 const arrowPavers = `
     // Sum and difference follow the two diagonals of the square grid.
     float paleBlock(vec2 t){
-      float u=-t.x-t.y,v=abs(t.x-t.y);
+      float u=t.x+t.y,v=abs(t.x-t.y);
       bool head=v<=7.&&(u==v||(v<=5.&&u==v+2.));
       bool stem=u>=0.&&u<=19.&&v<=1.;
       return (head||stem)?1.:0.;
@@ -119,7 +119,7 @@ export const walkSurface = {
     vec3 path=c*vec3(.912,.938,.951)*(.35+1.27*rough.b+stain*.22);
     path*=1.+clarity*((grain(floor(paver))-.5)*.167-gaps*.211);
     // Tours 166/174 and 162 show diagonal square clay bricks on the dining
-    // walks. The curved kerb follows raisedBorder. D6 faces 135 degrees.
+    // walks. The curved kerb follows raisedBorder. D6 opens onto the dormitory approach.
     vec2 terrace=${localFrame(ly3)};
     float offset=terrace.x-5.16;
     float kerb=52.12+.00675*offset*offset-terrace.y;
@@ -224,11 +224,12 @@ export const walkSurface = {
     if(sportsGround(uv)){
       vec2 centre,bounds,span;
       int sport;
-      if(uv.y< -8.&&courtAt(uv,screen,centre,span,bounds,sport)){
+      float bankOffset;
+      if(uv.y< -8.&&courtAt(uv,screen,centre,span,bounds,sport,bankOffset)){
         float grit=(asphalt.b-.5)+.68*(stone.b-.5);
         float scuff=.56*(noise(uv*1.23)-.5)+.34*(noise(uv*3.58)-.5)+.29*(dt-.5);
         scuff+=top*(.21*(noise(uv*11.5)-.5)+grit);
-        base=courtFinish(centre,span,bounds,sport,scuff,stain);
+        base=courtFinish(centre,span,bounds,sport,scuff,stain,bankOffset);
         base*=(.32+.68*contact)*(1.+.32*grit+.47*stain+.18*scuff);
         n=relief(normalize(vNormal),asphalt,.55);
         green=0.;

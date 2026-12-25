@@ -5,7 +5,10 @@ import { restore } from "./replay.mjs";
 import { revisionFor, attachRevision } from "./revisions.mjs";
 import { supplementalObservations } from "./verify-supplement.mjs";
 const json = (path) => JSON.parse(readFileSync(new URL("../../../../" + path, import.meta.url)));
-const campus = loadCampus({ verifyMedia: false });
+const campus = loadCampus({
+  verifyMedia: false,
+  dataset: "c735162569120b6b32bba8dacc16f2ffb0b765659657d1e712552a317fd2ba1b",
+});
 const record = json("test/dataset/补证沿革.json");
 const archived = json("not-code/验收/线上-475258f24cea/观测.json");
 

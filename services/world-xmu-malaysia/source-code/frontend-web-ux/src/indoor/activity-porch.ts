@@ -101,7 +101,11 @@ export function activityPorch(id: string) {
     r.barrier(0, s * 12.6, 18.33, 0.047);
     r.solid("clayBrick", 6.947, 1.943, s * 8.493, 1.244, 3.886, 1.329);
     r.box("ivory", 6.947, 0.467, s * 8.493, 1.264, 0.934, 1.35);
-    leafDoor(r, -9.078, s * 6.609, Q, "putty", 1.26);
+    // In VT213 the left-hand door has three rows of lettering. The
+    // other leaf is unmarked. A visible sign does not establish access.
+    const door = s === 1 ? 6.203 : -6.609;
+    leafDoor(r, -9.078, door, Q, "putty", s === 1 ? 1.067 : 1.26);
+    if (s === 1) r.sign("FILE &\nRECORDS\nOFFICE", -9.037, 1.573, door, 0.844, 0.723, Q, "silver");
   }
   r.barrier(9.164, 0, 0.032, 25.2);
   trees(r);

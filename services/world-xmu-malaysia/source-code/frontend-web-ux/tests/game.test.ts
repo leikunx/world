@@ -480,7 +480,9 @@ test("both dining halls share the rendered approach and a clear path to the door
 test("spectators can use all four stairways and return, with the canopy and goal nets solid", async () => {
   const { aisles, stand, terrace, track, pitch } = await import("../src/athletics");
   const nav = navigation();
-  for (const x of [...aisles, 0, 12]) {
+  // VT154: the middle is a solid wall, tested from track level in
+  // fidelity/stand.test.ts. Climb a seating bay on each side as well.
+  for (const x of [...aisles, -12, 12]) {
     const p = new Explorer(nav, true);
     p.travel({ ...local(stand, x, -9), yaw: stand.yaw + Math.PI, pitch: 0 });
     for (let i = 0; i < terrace.rows; i++) {

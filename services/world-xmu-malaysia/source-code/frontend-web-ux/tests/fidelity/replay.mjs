@@ -40,7 +40,15 @@ export function restore(run, live) {
   const observations = supplementalObservations(run, live);
   for (const o of observations) {
     const key = o.地点 + "/" + o.编号;
-    assert(keys.get(key)?.补证版本 === live.contract.version && !seen.has(key), key);
+    const spec = keys.get(key);
+    assert(spec?.补证版本 && !seen.has(key), key);
+    assert(live.supplement[o.地点]?.待补转实证[o.编号], key);
+    const expected = live.added && !live.added[o.地点] ? live.previous : live;
+    assert.equal(
+      expected.cases.find((s) => s.地点 === o.地点 && s.编号 === o.编号)?.补证版本,
+      spec.补证版本,
+      key,
+    );
     seen.add(key);
   }
   for (const m of run.measurements) {

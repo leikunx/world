@@ -1,7 +1,7 @@
-import { range, rad, quarterTurn as Q, halfTurn as H } from "./layout";
+import { type Layout, range, rad, quarterTurn as Q, halfTurn as H } from "./layout";
 import { chair, desk, monitor } from "./furniture";
 import { board, lectern, portableBoard } from "./teaching";
-import { glass, pull } from "./room";
+import { glass, pull, windowWall } from "./room";
 import {
   border,
   cart,
@@ -40,16 +40,53 @@ function fluid() {
   return r;
 }
 
+// VT080: conventional paired windows next to the desk, then floor-to-ceiling
+// glass after the projecting pier. The glass is a closed boundary.
+function laboratorySide(r: Layout, span: number) {
+  const split = 1.792;
+  const run = span / 2 + split;
+  const step = run / 3;
+  r.at(split - run / 2, 0, 0, () =>
+    range(3, step, (u) => {
+      r.at(u, 0, 0, () => {
+        const width = 1.576;
+        windowWall(r, width, r.height, 0.362, false);
+        for (const side of [-1, 1]) {
+          const filler = (step - width) * 0.5;
+          r.solid(
+            "chalk",
+            (side * (step + width)) / 4,
+            r.height / 2,
+            -0.04,
+            filler,
+            r.height,
+            0.086,
+          );
+          r.box("iron", side * 0.752, 1.876, 0.026, 0.09, 3.114, 0.1);
+        }
+        range(4, 0.133, (dy) => r.box("iron", 0, 3.106 + dy, 0.042, width, 0.04, 0.068));
+        r.box("iron", 0, 2.801, 0.024, width, 0.114, 0.074);
+      });
+    }),
+  );
+  const pane = span - run;
+  r.at(split + pane / 2, 0, 0, () => {
+    windowWall(r, pane, r.height, 0.044);
+    glass(r, 0, 0.123, pane);
+    for (const s of [-1, 1]) pull(r, -pane / 4 + s * 0.071, 0.123);
+    r.box("iron", 0, 2.376, 0.159, pane, 0.119, 0.089);
+  });
+}
 function glassBay() {
-  const r = studio("110", 10.744, 13.866, { left: 0, front: 0, back: 3 });
+  const r = studio("110", 10.744, 13.866, { left: laboratorySide, front: 0, back: 3 });
   exitDoor(r, "right", -3.764, 0.839, true);
   glass(r, -1.144, -6.821, 2.212, 2.624);
   pull(r, -1.22, -6.778);
   pull(r, -1.067, -6.778);
   r.box("iron", -1.144, 2.599, -6.813, 2.263, 0.082, 0.138);
   for (const [x, z, a] of [
-    [-0.21, 2.573, Q],
-    [0.027, 0.819, Q],
+    [0.035, 2.075, Q],
+    [0.027, 0.252, Q],
     [2.479, -5.966, 0],
     [0.708, -5.977, 0],
     [-3.067, 5.893, H],
@@ -59,6 +96,25 @@ function glassBay() {
   }
   r.solid("chalk", -5.112, 1.793, -1.792, 0.472, 3.586, 0.579);
   metalTable(r, -4.795, 1.831, 2.322, Q, true);
+  r.at(-4.795, 1.831, Q, () => monitor(r, -0.486, -0.143));
+  // Window-side cupboard and the small shared desk beside the central
+  // frames. All fittings are visual only. Keep the west aisle clear.
+  // A separate framed rack flanks the window on its other side.
+  cart(r, -4.713, 3.95, Q, "silver", 2.219, true);
+  border(r, -4.713, 3.95, 1.457, 1.038, Q);
+  r.solid("steel", -4.738, 1.117, -0.075, 0.986, 2.234, 1.229);
+  r.box("charcoal", -4.226, 1.163, -0.075, 0.043, 2.048, 1.091);
+  for (const z of [-0.612, -0.069, 0.466]) r.box("silver", -4.19, 1.152, z, 0.032, 2.077, 0.038);
+  for (const y of [0.165, 0.842, 1.463, 2.177])
+    r.box("steel", -4.19, y, -0.075, 0.035, 0.033, 1.099);
+  metalTable(r, 1.175, 1.586, 1.421, 0, false);
+  for (const offset of [-0.346, 0.346]) monitor(r, 1.175 + offset, 1.481);
+  chair(r, 1.354, 2.248, -0.193, "black", "steel");
+  // A recessed dark frame lies behind the original glazed doorway.
+  for (const x of [-4.919, -3.207, -2.294, 0.021, 1.739, 3.462, 5.107]) {
+    r.box("iron", x, 1.719, -6.743, 0.084, 3.431, 0.129);
+  }
+  r.box("iron", 0, 2.859, -6.736, 10.685, 0.113, 0.127);
   metalTable(r, -1.083, -3.766, 2.366, 0, false, "black", 2);
   metalTable(r, -0.093, 6.338, 2.685, H, true);
   cornerCounter(r, 4.925, 0.781, 3.971, -Q);

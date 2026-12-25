@@ -54,6 +54,54 @@
     "版本": "0d777ab27865618345d691c0e250c09e70fc048ac13f168261021d835170c7a8"
   },
   {
+    "编号": "VT115",
+    "等级": "A",
+    "路径": "not-code/resources/校方全景/本机原图/115.webp",
+    "标题": "(TCM) Clinical Skills Learning Centre",
+    "出处": "https://vt.xmu.edu.my/?scene=663c9890fb11a62239947bd2",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:09:07.330Z",
+    "版本": "9644bb7fc4bc0868dc3b6c65d4bac8f6cfcd9b0e78daec75cb341e9fef3b72f1",
+    "原图": "https://vt.xmu.edu.my/static/media/pano/preview/4000x_2TK0FtQcDqDQj14KFGYs.webp",
+    "目录": "not-code/resources/校方全景/场景目录.json",
+    "拍摄时间": null,
+    "宽高": [
+      4000,
+      2000
+    ],
+    "方向": "见对应机位。未标定资料只作属性复核。",
+    "适用起止": [
+      null,
+      null
+    ],
+    "替代版本": null,
+    "最后核对日期": "2026-12-24"
+  },
+  {
+    "编号": "VT117",
+    "等级": "A",
+    "路径": "not-code/resources/校方全景/本机原图/117.webp",
+    "标题": "(TCM) Herbs Display Area",
+    "出处": "https://vt.xmu.edu.my/?scene=663c98900667146d9be6201e",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:09:08.568Z",
+    "版本": "12a18ced8d8e9c535d67d89d8dd9e1c47e30338fd6b82f99b136ca384203c24b",
+    "原图": "https://vt.xmu.edu.my/static/media/pano/preview/4000x_BxQKHFlsUCQznnWAeCMW.webp",
+    "目录": "not-code/resources/校方全景/场景目录.json",
+    "拍摄时间": null,
+    "宽高": [
+      4000,
+      2000
+    ],
+    "方向": "见对应机位。未标定资料只作属性复核。",
+    "适用起止": [
+      null,
+      null
+    ],
+    "替代版本": null,
+    "最后核对日期": "2026-12-24"
+  },
+  {
     "编号": "待补",
     "等级": "E",
     "说明": "没有可直接核实该属性的资料，保留验收位。"

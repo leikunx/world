@@ -46,10 +46,14 @@ export class Layout {
   // Seated panorama stations can be lower than standing eye level.
   // A separate walking height never changes the floor or tripod transform.
   walkingEyeHeight?: number;
+  portraitArrival?: Pick<Position, "yaw" | "pitch">;
   walkStart?: Position & { floor: number };
   entry(x: number, z: number, yaw = 0, pitch = rad(-4), floor = 0) {
     this.walkStart = { ...this.point(x, z), yaw: this.angle + yaw, pitch, floor: this.oy + floor };
   }
+  // Optional walkable starts on opposite sides of verified physical
+  // boundaries. They never stand in for a surveyed panorama or a route.
+  alternateEntries?: (Position & { name: string; floor: number })[];
   readonly levels: Level[] = [];
   private ox = 0;
   private oy = 0;

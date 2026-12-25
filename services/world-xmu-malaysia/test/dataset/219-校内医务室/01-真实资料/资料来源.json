@@ -38,6 +38,33 @@
     "版本": "0d777ab27865618345d691c0e250c09e70fc048ac13f168261021d835170c7a8"
   },
   {
+    "编号": "SFS-82C",
+    "等级": "A",
+    "路径": "not-code/resources/校方补充资料/本机原图/SFS-82C.jpg",
+    "标题": "校内医务室门前",
+    "出处": "https://www.xmu.edu.my/campus-life/student-handbook",
+    "原图网址": "https://www.xmu.edu.my/sites/default/files/2026-12/SFS%20Student%20Handbook%202026%20_December%202026_.pdf",
+    "采集日期": "2026-12-25T08:58:38.003Z",
+    "采集工具": "Playwright Extension 1.66.0",
+    "版本": "5d2ca0a703756181b4e671cb9fe13e73843643a5f1d4bb1f857741614a3d7b0c",
+    "授权": "校方公开资料，仅限在本机核验。未取得再分发许可。原图不得进入客户端或版本库。",
+    "宽高": [
+      184,
+      263
+    ],
+    "实拍日期": null,
+    "适用起止": [
+      null,
+      null
+    ],
+    "核对范围": "第 82 页 PluxHealth Clinic 题图与第 76 页 B1#G11 互证。只核对门前可见范围，不进入诊疗区。",
+    "文档摘要": "e7bacc2bf7fd878b4391814aeb61fd41de5881cf556fa1b281e7f7a41e389ab4",
+    "页码": [
+      "82"
+    ],
+    "手册": "手册0"
+  },
+  {
     "编号": "待补",
     "等级": "E",
     "说明": "没有可直接核实该属性的资料，保留验收位。"

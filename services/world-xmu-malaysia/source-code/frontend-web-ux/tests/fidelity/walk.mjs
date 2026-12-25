@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { serveSnapshot } from "./server.mjs";
+import { serveWalkSnapshot } from "./server.mjs";
 import { activities } from "./activities.mjs";
 import contract from "./contract.json" with { type: "json" };
 
@@ -24,7 +24,7 @@ assert(selected.length && (!only.length || selected.length === only.length));
 const hash = (b) => createHash("sha256").update(b).digest("hex");
 const html = hash(await readFile(join(dist, "index.html")));
 await mkdir(dir);
-const { server, origin } = await serveSnapshot(dist);
+const { server, origin } = await serveWalkSnapshot(dist);
 const angular = (d) => Math.atan2(Math.sin(d), Math.cos(d));
 const length = (p, [x, z]) => Math.hypot(p.x - x, p.z - z);
 const viewport = { width: 1024, height: 600 };
@@ -272,7 +272,7 @@ try {
   if (reports.some((r) => !r.continuous)) process.exitCode = 1;
 } finally {
   await browser?.close();
-  server.close();
+  await server.close();
 }
 async function tickMap(page) {
   for (let i = 0; i < 12; i++) {

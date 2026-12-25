@@ -2,7 +2,7 @@
 // reuse independently recorded results only after revisions.mjs reconstructs
 // the old contract. Supplemental comparisons live in a separate file.
 import assert from "node:assert/strict";
-import { linkedWalks } from "./revisions.mjs";
+import { linkedWalks, revisionFor } from "./revisions.mjs";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -15,6 +15,14 @@ import { collectSupplement, supplementalObservations } from "./verify-supplement
 
 const root = fileURLToPath(new URL("../../../../not-code/验收/", import.meta.url));
 const archives = {
+  paired80: [
+    "11-公共空间与室内补证/80档同条件补测.json",
+    "4c8cb14a886e93041ec381ef4b840c6bb7f25b70b6aad81ddbb5adf314f196b8",
+  ],
+  production80: [
+    "线上-c035c711826f/观测.json",
+    "dda52b946e39b63f0c20852136daa29e05764f416326e7fb31ed6525b64c69a6",
+  ],
   paired: [
     "10-图书馆与泳池补证/75档同条件补测.json",
     "ed56eb3662f1707bb3170a4cc6eda80ca9300642c082620ec96a96f87a7329c0",
@@ -32,22 +40,45 @@ const archives = {
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
 const hash = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 function pinnedArchive(key) {
+  assert(Object.hasOwn(archives, key), `缺少已核对的对照档案 ${key}`);
   const [source, digest] = archives[key];
   const path = join(root, source);
   assert.equal(fileHash(path), digest, source);
   return read(path);
 }
-export function archivedProof() {
-  return pinnedArchive("paired");
+const known = new Map([
+  ["XMUM-20261225.1", { source: "prior", pair: "paired" }],
+  ["XMUM-20261225.2", { source: "production80", pair: "paired80" }],
+]);
+function archive(live) {
+  const row = known.get(live.contract.version);
+  assert(row, "该补证版尚无配对原版");
+  return row;
 }
+export function archivedProof(live) {
+  return pinnedArchive(archive(live).pair);
+}
+const requests = (live) => live.added ?? live.supplement;
+
 const identity = (row) => row.地点 + "/" + row.编号;
 function roomsFor(live) {
   const set = new Set();
-  for (const item of Object.values(live.supplement)) {
+  for (const item of Object.values(requests(live))) {
     for (const view of Object.values(item.取景)) set.add(view.场景);
     for (const check of Object.values(item.待补转实证)) {
       for (const trip of linkedWalks(check)) set.add(trip.场景);
     }
+  }
+  // The original archived inventory is complete. A door added to the
+  // game for the first time has no previous 3D room. Its guide is still
+  // retested, and its new physical checks must all remain unverified.
+  const prior = pinnedArchive(archive(live).source);
+  for (const location of live.previous.index.地点) {
+    if (!set.has(location.编号)) continue;
+    if (prior.rooms.some((r) => r.id === location.编号)) continue;
+    assert(location.类型 === "导向" && live.added[location.编号].门前或室内实走);
+    assert(prior.floors.some((r) => r.id === location.编号));
+    set.delete(location.编号);
   }
   return [...set].sort();
 }
@@ -78,23 +109,34 @@ function validateClient(folder, prior) {
 // extra stops on the tripod add a constant time offset before walking.
 function matchWalk(current, original) {
   const { collisions, samples, evidence, ...data } = current;
-  const { collisions: before, ...measurements } = original;
+  const {
+    collisions: before,
+    samples: priorSamples,
+    evidence: priorEvidence,
+    ...measurements
+  } = original;
   assert.deepEqual(data, measurements);
   assert.equal(before.length, collisions.length);
   const shift = collisions[0].ms - before[0].ms;
   assert(shift >= 0 && Number.isSafeInteger(shift));
+  for (const [key, old] of Object.entries(priorSamples ?? {})) {
+    const current = samples?.[key];
+    assert(current && evidence && priorEvidence, key);
+    assert.deepEqual({ ...current, ms: current.ms - shift }, old, key);
+  }
   for (const [i, hit] of collisions.entries()) {
     assert.deepEqual({ ...hit, ms: hit.ms - shift }, before[i]);
   }
 }
 
 function verifyPrior(proof, prior, live) {
-  assert.equal(proof.source, archives.prior[1]);
+  assert.equal(proof.source, archives[archive(live).source][1]);
   assert(Number.isFinite(Date.parse(proof.time)));
   for (const name of ["rooms.json", "local.json", "supplement.json"])
     assert(proof.evidence[name], name);
   for (const [key, digest] of Object.entries(proof.evidence))
     assert(/^[0-9a-f]{64}$/.test(digest), key);
+  assert.equal(prior.dataset, live.previous.contract.sha256);
   assert.equal(proof.version, prior.version);
   assert.equal(proof.html, prior.html);
   assert.equal(proof.client, prior.deployment.客户端文件摘要);
@@ -103,11 +145,19 @@ function verifyPrior(proof, prior, live) {
   assert.deepEqual(proof.rooms.map((s) => s.id).sort(), roomsFor(live));
   assert.deepEqual(
     Object.keys(proof.supplement.ratings).sort(),
-    Object.keys(live.supplement).sort(),
+    Object.keys(requests(live)).sort(),
   );
   let compared = 0;
   for (const room of proof.rooms) {
     const old = prior.rooms.find((s) => s.id === room.id);
+    assert.deepEqual(room.excursions, old.excursions);
+    if (room.walk.evidence) assert.equal(room.walk.evidence, proof.evidence["walk-" + room.id]);
+    for (const p of prior.supplement?.pairs ?? []) {
+      if (p.room !== room.id) continue;
+      const repeated = proof.supplement.pairs.find((v) => v.key === p.key);
+      assert(repeated, p.key);
+      assert.deepEqual(JSON.parse(JSON.stringify(repeated)), p, p.key);
+    }
     // The stored JSON has no distinct signed zero for sin(0).
     assert.deepEqual(JSON.parse(JSON.stringify(room.cameras)), old.cameras, room.id);
     matchWalk(room.walk, old.walk);
@@ -123,7 +173,7 @@ function verifyPrior(proof, prior, live) {
 }
 
 export function collectPrior(folder, live, ratings) {
-  const prior = pinnedArchive("prior");
+  const prior = pinnedArchive(archive(live).source);
   const client = validateClient(folder, prior);
   const evidence = {},
     reviews = {},
@@ -160,7 +210,7 @@ export function collectPrior(folder, live, ratings) {
     ratings,
   );
   const proof = {
-    source: archives.prior[1],
+    source: archives[archive(live).source][1],
     version: prior.version,
     html: prior.html,
     client,
@@ -176,19 +226,31 @@ export function collectPrior(folder, live, ratings) {
 }
 
 export function comparePrior(live, proof) {
-  const prior = pinnedArchive("prior");
+  const prior = pinnedArchive(archive(live).source);
   const original = restore(prior, live.previous).observations;
   const before = summarize(live.previous.cases, original).summary;
   assert.equal(before.已证实分, prior.deployment.已证实分);
   const identical = verifyPrior(proof, prior, live);
+  const reviews = structuredClone(prior.reviews);
+  for (const [id, item] of Object.entries(requests(live))) {
+    // Some guide entries also have a physical cross-check. Preserve the
+    // historical guide record and link only the newly observed same-build shots.
+    if (item.原空间加验 && !reviews[id].未验证.includes("空间-1")) {
+      for (const key of item.原空间加验) {
+        assert(proof.evidence[key], key);
+        if (!reviews[id].依据.includes(key)) reviews[id].依据.push(key);
+      }
+    }
+  }
   const extra = supplementalObservations(
-    { ...proof, reviews: prior.reviews, floors: prior.floors },
+    { ...proof, reviews, floors: prior.floors },
     live,
+    requests(live),
   );
   assert.deepEqual(
     extra.map(identity).sort(),
     live.cases
-      .filter((s) => s.补证版本)
+      .filter((s) => s.补证版本 === live.contract.version)
       .map(identity)
       .sort(),
   );
@@ -203,22 +265,24 @@ export function comparePrior(live, proof) {
     });
     byKey.set(key, amendments.at(-1).复核);
   }
-  // Both changes apply symmetrically. VT020 faces the new-books display,
-  // whereas the original text calls it the circulation counter.
-  correct(
-    "071/视图-VT020",
-    "通过",
-    "未验证",
-    "VT020 原取景画面右侧是新书展柜。与原断言所指服务台不一致，保留原断言待核。",
-    ["071-VT020", "071-new-books", "071-circulation"],
-  );
-  correct(
-    "071/环境-1",
-    "未验证",
-    "通过",
-    "在原球心抬头补测，明亮线灯沿木纹顶面延伸至圆形开口周围。",
-    ["071-VT020", "071-ceiling"],
-  );
+  if (live.contract.version === "XMUM-20261225.1") {
+    // Both changes apply symmetrically. VT020 faces the new-books display,
+    // whereas the original text calls it the circulation counter.
+    correct(
+      "071/视图-VT020",
+      "通过",
+      "未验证",
+      "VT020 原取景画面右侧是新书展柜。与原断言所指服务台不一致，保留原断言待核。",
+      ["071-VT020", "071-new-books", "071-circulation"],
+    );
+    correct(
+      "071/环境-1",
+      "未验证",
+      "通过",
+      "在原球心抬头补测，明亮线灯沿木纹顶面延伸至圆形开口周围。",
+      ["071-VT020", "071-ceiling"],
+    );
+  }
   for (const row of extra) {
     assert(!byKey.has(identity(row)), identity(row));
     byKey.set(identity(row), row);
@@ -229,7 +293,7 @@ export function comparePrior(live, proof) {
   assert.equal(first.html, corrected.html);
   const historical = [first, corrected].map((run) => {
     assert(!run.rooms && !run.floors);
-    const original = restore(run, live.previous).observations;
+    const original = restore(run, revisionFor(live, run.dataset)).observations;
     assert(!original.some((o) => extra.some((s) => identity(s) === identity(o))));
     const before = summarize(live.previous.cases, original).summary;
     const after = summarize(live.cases, original).summary;
@@ -237,5 +301,13 @@ export function comparePrior(live, proof) {
     return after;
   });
   const result = summarize(live.cases, [...byKey.values()]);
-  return { historical, before, identical, amendments, extra, result };
+  return {
+    historical,
+    before,
+    identical,
+    amendments,
+    extra,
+    result,
+    released: prior.deployment.实际上线档,
+  };
 }

@@ -57,7 +57,8 @@ export function turn(p: Position, yaw: number, pitch: number) {
   p.pitch = clamp(p.pitch + pitch, -1.46, 1.46);
 }
 export function spawn(scene: Layout, index = 0): Location {
-  const start = (index === 0 ? scene.walkStart : undefined) ?? scene.stations[index];
+  const start =
+    (index === 0 ? scene.walkStart : scene.alternateEntries?.[index - 1]) ?? scene.stations[index];
   if (!start) throw Error("Missing room station " + scene.id);
   const { x, z, pitch, yaw } = start;
   const floor = accessible(scene, x, z, start.floor);
@@ -66,6 +67,15 @@ export function spawn(scene: Layout, index = 0): Location {
   turn(p, 0, 0);
   return p;
 }
+// A portrait display cuts off the sides of the desktop view. Keep the
+// surveyed sight line and the visitor's saved bearing independent.
+export function entryPose(scene: Layout, index: number, width: number, height: number): Location {
+  const pose = spawn(scene, index);
+  if (index === 0 && width > 0 && width < height && scene.portraitArrival)
+    Object.assign(pose, scene.portraitArrival);
+  return pose;
+}
+
 export function advance(
   scene: Layout,
   p: Location,
@@ -92,6 +102,30 @@ export function advance(
   };
   for (let i = 0; i < parts; i++) {
     if (take(p.x + dx, p.z + dz)) continue;
+    // At a circular footing the two world axes aren't tangents. Trying
+    // them independently can drag a walker around a post even on a
+    // nearly radial approach, or leave a grazing approach stuck.
+    const strike = scene.stops.find(
+      (b) =>
+        b.round &&
+        b.bottom < p.floor + 1.79 &&
+        b.top > p.floor + 0.03 &&
+        Math.hypot(p.x + dx - b.x, p.z + dz - b.z) < b.w / 2 + radius - skin,
+    );
+    if (strike) {
+      const u = p.x - strike.x,
+        v = p.z - strike.z;
+      const distance = Math.hypot(u, v);
+      if (distance < skin) break;
+      const tx = -v / distance,
+        tz = u / distance;
+      const slide = dx * tx + dz * tz;
+      // A push within 35° of the normal should hold at the footing.
+      // Recheck support and every other obstacle even when sliding.
+      if (Math.abs(slide) <= Math.hypot(dx, dz) * Math.sin((35 * Math.PI) / 180)) break;
+      if (!take(p.x + tx * slide, p.z + tz * slide)) break;
+      continue;
+    }
     if (Math.abs(dx) > 0.05 * Math.abs(dz)) take(p.x + dx, p.z);
     if (Math.abs(dz) > 0.05 * Math.abs(dx)) take(p.x, p.z + dz);
   }

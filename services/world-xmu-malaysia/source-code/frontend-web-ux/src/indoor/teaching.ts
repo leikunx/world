@@ -82,22 +82,40 @@ export function stage(
 }
 
 // Long banks of folding seats with shared metal runners and backrests.
-export function bench(r: Layout, x: number, z: number, n: number, tint = "birch") {
+export function bench(r: Layout, x: number, z: number, n: number, tint = "birch", slatted = false) {
   r.at(x, z, 0, () => {
     const step = 0.572,
       w = n * step;
     r.barrier(0, 0, w, 0.798, 0, false, 0.979);
-    r.box(tint, 0, 0.749, -0.247, w, 0.045, 0.381);
+    if (!slatted) r.box(tint, 0, 0.749, -0.247, w, 0.045, 0.381);
     r.box("steel", 0, 0.41, 0.101, w - 0.038, 0.078, 0.081);
     range(n, step, (u, i) => {
       r.box(tint, u, 0.452, 0.124, step - 0.026, 0.045, 0.336);
       r.box(tint, u, 0.727, 0.334, step - 0.031, 0.376, 0.036, 0, 0.112);
       r.box("silver", u, 0.913, 0.354, step, 0.033, 0.05);
+      if (slatted) {
+        // The front writing panel folds down around its side pivots.
+        r.box(tint, u, 0.469, -0.181, step - 0.038, 0.356, 0.036, 0, 0.081);
+        r.box("silver", u, 0.652, -0.167, step - 0.031, 0.024, 0.051);
+        r.round("steel", u - 0.265, 0.557, -0.167, 0.082, 0.054, 0, Math.PI / 2);
+        r.box("silver", u - 0.26, 0.634, -0.108, 0.041, 0.051, 0.158, 0, -0.188);
+        // VT074 shows a full wood panel at the back. The opposite side
+        // has a narrow wood strip above four silver slats and a jointed arm.
+        range(4, 0.061, (dy) => {
+          r.box("silver", u, 0.672 + dy, 0.299 + dy * 0.112, 0.505, 0.046, 0.033, 0, 0.112);
+        });
+        r.box("oak", u, 0.842, 0.312, 0.508, 0.096, 0.023, 0, 0.112);
+        r.box("steel", u - 0.261, 0.635, 0.108, 0.048, 0.038, 0.359);
+        r.box("silver", u - 0.261, 0.661, 0.118, 0.051, 0.018, 0.383);
+        r.box("silver", u - 0.261, 0.561, 0.046, 0.041, 0.184, 0.042, 0, -0.25);
+        r.round("silver", u - 0.262, 0.54, 0.251, 0.089, 0.059, 0, Math.PI / 2);
+      }
       r.box("steel", u - step / 2 + 0.017, 0.625, 0.325, 0.034, 0.613, 0.058, 0, 0.112);
       if (i % 2 === 0 || i === n - 1) {
         r.box("steel", u, 0.024, 0.036, 0.081, 0.048, 0.614);
         r.box("steel", u, 0.257, 0.038, 0.065, 0.454, 0.092, 0, 0.146);
-        r.box("steel", u, 0.561, -0.107, 0.052, 0.408, 0.047, 0, -0.853);
+        if (slatted) r.box("steel", u, 0.453, -0.077, 0.052, 0.284, 0.047, 0, -0.828);
+        else r.box("steel", u, 0.561, -0.107, 0.052, 0.408, 0.047, 0, -0.853);
       }
     });
     r.box("steel", w / 2 - 0.011, 0.625, 0.325, 0.031, 0.613, 0.057, 0, 0.112);
