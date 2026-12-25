@@ -1,3 +1,4 @@
+import { catalogModule } from "./stamp-catalog";
 import { saveKey } from "../frontend-web-ux/src/pages/home/persistence";
 import { tabIcon } from "./tab-icon";
 import { startingGround } from "./starting-ground";
@@ -11,6 +12,8 @@ import { prepareModels } from "./models";
 import { configFile, output, root } from "./config";
 
 const client = resolve(output, "client");
+const passport = catalogModule();
+await Bun.write(resolve(output, "social-table.ts"), passport);
 const web = resolve(root, "source-code/frontend-web-ux");
 const models = await prepareModels(web);
 const images = await prepareImages(web);
@@ -33,6 +36,7 @@ await build({
       name: "opening-terrain",
       enforce: "pre",
       load(id) {
+        if (id.endsWith("/backend-service/social-table.ts")) return passport;
         if (id.endsWith("/pages/home/initial-survey.ts"))
           return "export default " + JSON.stringify(startingGround());
       },

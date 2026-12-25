@@ -4,6 +4,8 @@
 
 World hosts independently built 3D experiences. Its first service, [World XMU](services/world-xmu/README.md), lets you walk, drive, fly and explore Xiamen University's Siming campus and the nearby coast.
 
+Open **在线** to invite friends, search by nickname or player ID, or pin up to ten companions. Tap a gold stamp near a building or teleport there to collect it. **护照** shows personal routes, group photos and the five rankings. [How live play and local postcards work](services/world-xmu/not-code/live-campus.md).
+
 Start at the [water training base in 情人谷](https://world-xmu.leikunx.com/?place=情人谷水上训练基地&angle=1) or [view the cove from above](https://world-xmu.leikunx.com/sky-view?mode=sandbox&topic=watersports). Both views default to high quality on computers and lower rendering resolution on phones and tablets.
 
 Open the [Siming whitebox](https://world-xmu.leikunx.com/sky-view) or the [full-color sandbox](https://world-xmu.leikunx.com/sky-view?mode=sandbox). Use the corner controls to find places, share a viewpoint, save a photo, pan and zoom. The [explicit whitebox link](https://world-xmu.leikunx.com/sky-view?mode=whitebox) opens the same view as the default. Existing `/campus` links still work.
@@ -143,6 +145,8 @@ bun run --cwd services/world-changsha dev # http://127.0.0.1:5306/
 | `bun run --cwd services/world-xmu test:e2e` | Run the project browser tests using Chrome and a temporary database |
 
 The [local feedback board](http://127.0.0.1:5298/issues.html) and game use the same API. See [feedback storage and endpoints](services/world-xmu/not-code/feedback.md).
+
+In production, Siming uses port 3022 for saves, feedback and versions. The [live campus companion](nginx-routing/systemd/world-xmu-social.service) listens on loopback port 3037 for `/api/campus/` and WebSocket upgrades. It has its own CPU and memory limits and stores `campus.sqlite` in `/var/lib/world-xmu-social`. One Siming release controls both processes.
 
 Both development and preview start their own API process. Production Nginx serves static files and forwards only `/api/` to Bun. All release builds and model compression run on a workstation. The [release runbook](nginx-routing/README.md) uses [pinned SSH and same-region Azure Blob Storage](deployment/docs/azure-blob.md) for all services. Plan offline with `deployment/scripts/deploy-blob.py`. Publishing source, updating the worker and activating an application require separate authorization.
 

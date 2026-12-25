@@ -1,0 +1,411 @@
+import type * as T from "three";
+import type { Input } from "./hud";
+import type {
+  Down,
+  Invitation,
+  Mark,
+  Peer,
+  SceneShot,
+} from "../../../../backend-service/social-protocol";
+import {
+  around,
+  byKey,
+  legacySites,
+  siteById,
+  type Site,
+} from "../../../../backend-service/social-sites";
+import { CampusLink, locationOf } from "./campus-link";
+import { StampBook } from "./stamp-book";
+import type { Visitors } from "./live-actors";
+import type { CampusPanel, Page } from "./campus-panel";
+import type { Portrait } from "./postcards";
+import "./campus-life.css";
+
+const el = (id: string) => document.getElementById(id)!;
+const unlock = (name: string) => "你已成功打卡" + name;
+const visits = new Map<string, number>();
+export class CampusLife {
+  readonly book = new StampBook();
+  readonly link = new CampusLink((msg) => this.receive(msg));
+  readonly hud = document.createElement("div");
+  readonly offer = document.createElement("div");
+  private panel?: CampusPanel;
+  private visitors?: Visitors;
+  private loading = false;
+  private checkAt = 0;
+  private lastLocation = "";
+  private lastPrompt = "";
+  private nearby: Site[] = [];
+  private primary?: Site;
+  private holdUntil = 0;
+  private invitation?: Invitation;
+  private timer?: number;
+  private countdown?: SceneShot;
+  private portrait?: Portrait;
+  private groupPhoto = false;
+  private lens?: Site;
+  private toast?: number;
+  private waiting = new Map<string, number>();
+  private blocked = false;
+  constructor(
+    readonly input: Input,
+    private scene: T.Scene,
+    private camera: T.PerspectiveCamera,
+    private cue: (notes: number[]) => void,
+  ) {
+    this.hud.id = "campusLife";
+    this.hud.innerHTML = `
+   <button id="onlineOpen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 7m2 2q4 1 4 6"/></svg><span>联机</span></button>
+   <div id="stampDock">
+   <button id="passportOpen" title="打卡护照" aria-label="打卡护照" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="10" r="4"/><path d="M8 10h8M9 17h6"/></svg><span>护照</span></button>
+   <button id="stampNow" hidden><span aria-hidden="true">✦</span><b></b></button>
+   </div>
+   <div id="stampSuccess" role="status" hidden></div>
+   <div id="stampLens" hidden><button id="exitLens">退出</button><span>拖动画面取景</span><button id="snapCard">拍明信片</button></div>`;
+    this.offer.id = "stampParty";
+    this.offer.hidden = true;
+    this.hud.append(this.offer);
+    el("hud").append(this.hud);
+    el("onlineOpen").onclick = () => this.open("friends");
+    el("passportOpen").onclick = () => this.open("book");
+    el("stampNow").onclick = () => {
+      if (!this.primary) return;
+      if (this.stamped(this.primary)) this.open("site", this.primary);
+      else this.stamp(this.primary);
+    };
+    el("exitLens").onclick = () => this.framePhoto();
+    el("snapCard").onclick = () => {
+      if (!this.lens) return;
+      const place = this.lens;
+      const me = this.link.me ?? { id: "", name: "厦园旅人" };
+      const peer = { ...me, ...locationOf(this.input.g) };
+      this.framePhoto();
+      void this.picture({ site: place.key, token: "", people: [peer], at: Date.now() });
+    };
+    input.g.rewardFinish = this.book.color === 3 && this.book.marks.size >= 3 ? 3 : 0;
+    this.link.start();
+  }
+  get closeBy() {
+    return this.nearby;
+  }
+  get taking() {
+    return !!this.portrait;
+  }
+  get posingTogether() {
+    return this.taking && this.groupPhoto;
+  }
+  private stamped(site: Site) {
+    const mark = this.book.marks.get(site.key);
+    return !!mark && (!this.link.connected || mark.online);
+  }
+  framePhoto(site?: Site) {
+    this.lens = site;
+    el("stampLens").hidden = !site;
+    this.hud.classList.toggle("framing", !!site);
+    if (site) this.panel?.close();
+  }
+  open(page: Page, site?: Site) {
+    this.input.releaseMouse();
+    this.input.clearInput();
+    void import("./campus-panel")
+      .then(({ CampusPanel }) => {
+        this.panel ??= new CampusPanel(this);
+        this.panel.show(page, site);
+      })
+      .catch(() => this.say("护照暂时打不开，请稍后重试"));
+  }
+  travel(p: Site | Peer) {
+    const spot = "walkX" in p;
+    const x = spot ? p.walkX : p.x,
+      z = spot ? p.walkZ : p.z;
+    const yaw = spot ? Math.atan2(p.x - x, z - p.z) : p.yaw;
+    const target = { x, z, yaw };
+    const request = this.panel?.pageId;
+    this.input.prepareArrival(target, () => {
+      if (!this.panel?.isOpen || this.panel.pageId !== request) return;
+      if (!this.input.g.walkTo(target, yaw, -0.1)) return this.say("附近没有安全落点");
+      this.input.g.stampArrival = spot ? p.key : -1;
+      this.panel.close();
+      this.input.finishTravel("已抵达 · " + p.name, -1, p.name);
+    });
+  }
+  say(message: string) {
+    if (this.panel?.isOpen) return this.panel.notice(message);
+    const toast = el("stampSuccess");
+    toast.textContent = message;
+    toast.hidden = false;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+      toast.animate([{ opacity: 0, scale: 1.35 }, { opacity: 1, scale: 0.95 }, { scale: 1 }], {
+        duration: 320,
+      });
+    clearTimeout(this.toast);
+    this.toast = window.setTimeout(() => (toast.hidden = true), 3200);
+  }
+  private players(actors: Peer[]) {
+    if (this.visitors) return this.visitors.update(actors);
+    if (!actors.length || this.loading) return;
+    this.loading = true;
+    void import("./live-actors")
+      .then(({ Visitors }) => {
+        this.visitors = new Visitors(this.scene, this.camera);
+        this.visitors.update(this.link.peers);
+      })
+      .catch(() => this.say("伙伴模型暂时无法载入"))
+      .finally(() => (this.loading = false));
+  }
+  private receive(msg: Down | { type: "status" }) {
+    switch (msg.type) {
+      case "status":
+      case "hello":
+      case "total": {
+        const button = el("onlineOpen");
+        button.querySelector("span")!.textContent = this.link.connected
+          ? this.link.count + " 在线"
+          : this.link.enabled
+            ? "联机"
+            : "单人";
+        button.setAttribute(
+          "aria-label",
+          this.link.connected
+            ? this.link.count + " 在线 · 玩家与好友"
+            : this.link.status + " · 玩家与好友",
+        );
+        button.classList.toggle("connected", this.link.connected);
+        button.title = this.link.status + " · 玩家与好友";
+        if (msg.type === "hello") {
+          this.book.merge(msg.marks);
+          this.lastLocation = "";
+          visits.clear();
+          this.link.move(this.input.g, performance.now(), true);
+          if (this.link.inviter) {
+            this.say(
+              this.link.hidden.some((p) => p.id === this.link.inviter)
+                ? "邀请人已被你隐藏，可在玩家列表中恢复"
+                : "已优先显示邀请人，点击在线人数可找 TA",
+            );
+          }
+        } else if (msg.type === "status" && !this.link.connected) {
+          this.players([]);
+          this.endParty();
+          for (const site of this.waiting.keys()) this.local(site);
+        }
+        break;
+      }
+      case "peers":
+      case "steps":
+        this.players(this.link.peers);
+        break;
+      case "name":
+        this.say("昵称已更新，旧印章保留原名");
+        break;
+      case "note":
+        this.say(msg.text);
+        break;
+      case "mark":
+        this.record(msg.mark, true);
+        break;
+      case "offer":
+        this.offerGroup(msg.invite);
+        break;
+      case "end":
+        if (msg.token === this.invitation?.token) {
+          this.endParty();
+          if (msg.text) this.say(msg.text);
+        }
+        break;
+      case "timer":
+        this.countdown = msg.shot;
+        this.panel?.close();
+        this.presentParty();
+        void import("./postcards").then((m) => m.prepare(msg.shot)).catch(() => {});
+        break;
+      case "picture":
+        this.record(msg.mark, true);
+        void this.picture(msg.shot);
+        break;
+    }
+    this.panel?.update(msg);
+  }
+  private async picture(shot: SceneShot) {
+    try {
+      const { compose } = await import("./postcards");
+      const portrait = await compose(
+        shot,
+        (_card, saved) => {
+          this.say(saved ? "明信片已存入本机相册" : "本机空间不足，请直接下载照片");
+          this.open("album");
+        },
+        () => this.say("照片未保存，打卡进度已保留"),
+      );
+      // Keep the solo shot faithful to the viewfinder. A group uses the
+      // separate lineup in place of the regular player and parked car.
+      this.groupPhoto = shot.people.length > 1;
+      this.portrait = portrait;
+    } catch {
+      this.say("照片未保存，可在这里重新拍摄");
+    }
+  }
+  capture(renderer: T.WebGLRenderer) {
+    const current = this.portrait;
+    if (!current) return;
+    this.portrait = undefined;
+    current(renderer);
+    // Restore the regular view after the one-frame group composition.
+    renderer.domElement.dispatchEvent(new Event("textureloaded"));
+  }
+  private endParty() {
+    this.invitation = undefined;
+    this.countdown = undefined;
+    clearInterval(this.timer);
+    this.offer.hidden = true;
+    this.offer.replaceChildren();
+  }
+  invite(s: Site) {
+    this.link.move(this.input.g, performance.now(), true);
+    this.link.send({ type: "invite", site: s.key });
+  }
+  private offerGroup(e: Invitation) {
+    if (
+      this.blocked ||
+      document.hidden ||
+      this.lens ||
+      document.querySelector("dialog[open]:not(#campusPanel)")
+    ) {
+      this.link.send({ type: "decline", token: e.token });
+      return;
+    }
+    if (!this.invitation) {
+      this.panel?.close();
+      this.timer = window.setInterval(() => this.partyClock(), 250);
+    }
+    this.invitation = e;
+    this.presentParty();
+  }
+  private partyClock() {
+    const s = this.countdown ?? this.invitation;
+    if (!s) return;
+    const secs = Math.ceil((("at" in s ? s.at : s.by) - this.link.time) / 1000);
+    const text = secs > 0 ? secs + "" : this.countdown ? "留影中" : "结束";
+    const value = this.offer.querySelector("strong");
+    if (value && value.textContent !== text) value.textContent = text;
+  }
+  private presentParty() {
+    const e = this.invitation;
+    if (!e) return;
+    this.offer.hidden = false;
+    this.offer.replaceChildren();
+    const host = e.host.id === this.link.me?.id,
+      joined = e.people.some((p) => p.id === this.link.me?.id);
+    const title = document.createElement("b");
+    title.textContent =
+      (this.countdown ? "准备合影" : host ? "邀请同行者" : e.host.name + " 邀你合影") +
+      " · " +
+      byKey.get(e.site)!.name;
+    const note = document.createElement("small");
+    note.textContent = joined
+      ? e.people.map((p) => p.name).join("、")
+      : "同意后将一起打卡，照片与昵称保存在参与者本机";
+    this.offer.append(title, note, document.createElement("strong"));
+    const action = (text: string, type: "cancel" | "join" | "decline" | "shoot") => {
+      const b = document.createElement("button");
+      b.textContent = text;
+      b.onclick = () => this.link.send({ type, token: e.token });
+      this.offer.append(b);
+      return b;
+    };
+    action(host ? "取消合影" : joined ? "退出" : "婉拒", host ? "cancel" : "decline");
+    if (!this.countdown) {
+      if (host)
+        action(e.people.length < 2 ? "等待加入" : "开始合影", "shoot").disabled =
+          e.people.length < 2;
+      else if (!joined) action("加入合影", "join");
+    }
+    this.partyClock();
+  }
+  stamp(site: Site) {
+    if (this.waiting.has(site.key)) return;
+    const g = this.input.g;
+    if (!around({ x: g.subject.x, z: g.subject.z, y: g.height }).some((m) => m.site === site)) {
+      this.say("离得有点远，靠近后再打卡");
+      return;
+    }
+    this.primary = site;
+    this.holdUntil = performance.now() + 4500;
+    this.link.move(g, performance.now(), true);
+    if (this.link.send({ type: "stamp", site: site.key })) {
+      this.waiting.set(
+        site.key,
+        window.setTimeout(() => this.local(site.key), 5500),
+      );
+    } else this.local(site.key);
+  }
+  private local(site: string) {
+    this.record({ site, at: Date.now(), together: false }, false);
+  }
+  private record(mark: Mark, online: boolean) {
+    clearTimeout(this.waiting.get(mark.site));
+    this.waiting.delete(mark.site);
+    this.book.add(mark, online);
+    this.book.save();
+    this.cue([523, 659, 784, 1047]);
+    this.say(
+      unlock(byKey.get(mark.site)!.name) +
+        (this.book.stored ? (online ? "" : " · 仅本机") : " · 仅本次"),
+    );
+    this.lastLocation = "";
+  }
+  private check(now: number) {
+    const g = this.input.g;
+    const arrival = g.stampArrival;
+    if (now < this.checkAt && arrival === undefined) return;
+    this.checkAt = now + 200;
+    const { x, z } = g.subject,
+      y = g.height;
+    const location = Math.round(x * 4) + "," + Math.round(y * 4) + "," + Math.round(z * 4);
+    if (location !== this.lastLocation || arrival !== undefined) {
+      this.nearby = around({ x, y, z }).map((m) => m.site);
+      this.lastLocation = location;
+      if (arrival !== undefined) {
+        g.stampArrival = undefined;
+        const target =
+          typeof arrival === "string" ? siteById(arrival) : byKey.get(legacySites[arrival]!);
+        const found = target ?? this.nearby[0];
+        if (found) this.stamp(found);
+      }
+    }
+    if (!this.primary || !this.nearby.includes(this.primary) || now >= this.holdUntil) {
+      this.primary = this.nearby.find((s) => !this.stamped(s)) ?? this.nearby[0];
+    }
+    const site = this.primary;
+    const prompt = site ? (this.stamped(site) ? "已打卡 · " : "打卡 · ") + site.name : "";
+    if (prompt !== this.lastPrompt) {
+      const tap = el("stampNow");
+      tap.hidden = !site;
+      tap.querySelector("b")!.textContent = prompt;
+      tap.classList.toggle("done", !!site && this.stamped(site));
+      this.lastPrompt = prompt;
+    }
+    // Count a visit once on the device, independent of the stamp button.
+    const nearest = this.nearby[0];
+    if (nearest && this.link.connected && now - (visits.get(nearest.key) ?? -Infinity) > 60000) {
+      this.link.move(g, now, true);
+      if (this.link.send({ type: "visit", site: nearest.key })) visits.set(nearest.key, now);
+    }
+  }
+  frame(now: number, hide: boolean) {
+    const g = this.input.g;
+    if (this.book.color && !g.rewardFinish) {
+      this.book.color = 0;
+      this.book.save();
+    }
+    this.blocked = hide;
+    const invisible = hide || !el("compact").hidden;
+    if (this.hud.hidden !== invisible) this.hud.hidden = invisible;
+    if (!hide) {
+      this.link.move(g, now);
+      this.check(now);
+    }
+    const changed = this.visitors?.frame(now, hide || this.taking || !!this.lens, g.subject);
+    return !!changed || this.taking;
+  }
+}

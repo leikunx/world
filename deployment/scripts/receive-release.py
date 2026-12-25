@@ -33,9 +33,11 @@ OSM = "assets/osm-siming.json"
 LOCAL_MAP = "assets/siming-20261221.json"
 REQUIRED = {
     "release/package.json", "release/version.json",
-    *("deploy/" + key for key in [*CONFIG, SCRIPT]),
+    *("deploy/" + key for key in [*CONFIG, "world-xmu-social.service", SCRIPT]),
     *("release/source-code/backend-service/" + name + ".ts"
-      for name in ("app", "index", "landmarks", "save", "store", "version", "issue-types", "issue-images", "issues")),
+      for name in ("app", "index", "landmarks", "save", "store", "version", "issue-types", "issue-images", "issues",
+                   "social-presence", "social-pressure", "social-protocol", "social-room", "social-server",
+                   "social-sites", "social-store", "social-table")),
     *(CLIENT + key for key in ("index.html", "404.html", "campus.html", "issues.html", "robots.txt",
                                "sitemap.xml", "favicon.svg", OSM + ".gz", LOCAL_MAP)),
 }

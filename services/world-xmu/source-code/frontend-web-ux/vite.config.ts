@@ -1,3 +1,4 @@
+import { catalogModule } from "../development-automation/stamp-catalog";
 import { wallGround } from "../development-automation/wall-ground";
 import { browserChunks, moduleGroup } from "../development-automation/browser-chunks";
 import { readFileSync } from "node:fs";
@@ -30,8 +31,17 @@ export default defineConfig({
     __WALL_GROUND__: JSON.stringify(wallGround()),
     __CAMPUS_GATE_HEIGHTS__: JSON.stringify(gateBases()),
   },
+  optimizeDeps: { include: ["three/addons/utils/SkeletonUtils.js"] },
   plugins: [
     browserChunks(),
+    {
+      name: "siming-passport",
+      apply: "serve",
+      enforce: "pre",
+      load(id) {
+        if (id.endsWith("/backend-service/social-table.ts")) return catalogModule();
+      },
+    },
     {
       name: "entry-failure",
       apply: "build",
@@ -158,7 +168,16 @@ export default defineConfig({
     port,
     strictPort: true,
     hmr: { port },
-    proxy: { "/api": { target: "http://127.0.0.1:" + (process.env.PORT ?? 3022) } },
+    proxy: {
+      "/api/campus/": {
+        target:
+          "http://127.0.0.1:" +
+          Number(process.env.WORLD_XMU_LIVE_PORT ?? Number(process.env.PORT ?? 3022) + 10000),
+        ws: true,
+        changeOrigin: false,
+      },
+      "/api": { target: "http://127.0.0.1:" + (process.env.PORT ?? 3022) },
+    },
   },
   build: {
     outDir: fileURLToPath(new URL("../../dist/client", import.meta.url)),

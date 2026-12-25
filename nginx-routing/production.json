@@ -17,6 +17,12 @@
       "hostname": "world-xmu.leikunx.com",
       "port": 3022,
       "unit": "world-xmu.service",
+      "social": {
+        "unit": "world-xmu-social.service",
+        "port": 3037,
+        "health": "/api/campus/health",
+        "data": "/var/lib/world-xmu-social"
+      },
       "originVariable": "WORLD_XMU_ORIGIN",
       "health": "/api/health",
       "data": "/var/lib/world-xmu"

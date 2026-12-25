@@ -422,6 +422,7 @@ export function openSlopes(game: Game, arrived: (message: string) => void) {
       help.textContent = "附近没有安全落点，请选择其他路段。";
       return;
     }
+    game.stampArrival = -1;
     panel.close();
     arrived(distance(game.subject, foot) > 1 ? "已移至路段附近的安全位置" : "沿前方道路探索高差");
   };

@@ -19,11 +19,20 @@ const backend = [
   "save",
   "issue-types",
   "issue-images",
+  "social-protocol",
+  "social-presence",
+  "social-pressure",
+  "social-room",
+  "social-server",
+  "social-sites",
+  "social-store",
+  "social-table",
   "issues",
 ];
 const deploy = [
   "nginx-routing/nginx/sites-available/world-xmu.leikunx.com",
   "nginx-routing/systemd/world-xmu.service",
+  "nginx-routing/systemd/world-xmu-social.service",
   "deployment/scripts/activate-release.sh",
   "deployment/scripts/reload-certificate.sh",
 ];
@@ -305,7 +314,8 @@ export function releaseContents(directory: string, commitId: string, epoch: numb
   const parser = new Bun.Transpiler({ loader: "ts" });
   for (const name of backend) {
     const path = "source-code/backend-service/" + name + ".ts";
-    const bytes = read(service, path);
+    // The shared table is generated on the workstation, never from a scene on the VM.
+    const bytes = read(service, name === "social-table" ? "dist/social-table.ts" : path);
     for (const { path: dep } of parser.scanImports(bytes))
       assert(
         dep === "bun:sqlite" ||

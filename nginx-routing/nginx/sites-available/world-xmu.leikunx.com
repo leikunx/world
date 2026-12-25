@@ -44,6 +44,14 @@ map "$request_method:$uri" $xmu_issue_reader {
 limit_req_zone $xmu_issue_writer zone=xmu_issue_create:1m rate=6r/m;
 limit_req_zone $xmu_issue_reader zone=xmu_issue_read:1m rate=8r/s;
 
+# A reconnect costs one same-origin session request and one upgrade.
+# Allow shared campus networks to reconnect without an unbounded queue.
+limit_req_zone $binary_remote_addr zone=xmu_campus:1m rate=10r/s;
+map $http_upgrade $xmu_socket {
+    default close;
+    websocket upgrade;
+}
+
 # Relay just the three anonymous Analytics endpoints. Keep the game API,
 # visitor cookies and URL parameters out of the cross-site request.
 map "$request_method:$uri" $xmu_metrics_method {
@@ -121,6 +129,21 @@ server {
         proxy_set_header Authorization "";
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_intercept_errors off;
+    }
+    location ^~ /api/campus/ {
+        proxy_pass http://127.0.0.1:3037;
+        limit_req zone=xmu_campus burst=50 nodelay;
+        limit_req_status 429;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $xmu_socket;
+        proxy_set_header Authorization "";
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_read_timeout 90s;
+        proxy_send_timeout 15s;
+        access_log off;
     }
     location ^~ /api/ {
         proxy_pass http://127.0.0.1:3022;

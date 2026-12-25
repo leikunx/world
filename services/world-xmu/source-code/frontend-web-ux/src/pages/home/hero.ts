@@ -156,7 +156,7 @@ function armView(mesh: T.SkinnedMesh) {
     geometry.setIndex(seated ? arms : index);
   };
 }
-async function loadSuit(armor: boolean, character?: Character) {
+export async function loadSuit(armor: boolean, character?: Character) {
   return new GLTFLoader().parseAsync(await modelBytes(heroFile(armor, character)), "/assets/");
 }
 
@@ -376,7 +376,8 @@ async function loadCharacter(scene: T.Scene, character: Character, outfit: numbe
       for (const update of arms) update(seatedView);
       cockpitVisible = seatedView;
     }
-    mech.finish(g.mechSkin);
+    mech.finish(g.rewardFinish || g.mechSkin);
+    if (g.rewardFinish) return "木棉红";
     return mechSkins[g.mechSkin]!;
   }
   function move(g: Game, t: number, dt: number) {

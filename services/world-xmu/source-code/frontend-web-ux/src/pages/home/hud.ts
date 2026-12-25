@@ -570,6 +570,7 @@ export class Input {
           ? this.g.walkTo(chenWalk, chenWalk.yaw, chenWalk.pitch)
           : this.g.teleport(point[0], point[1], point[2]);
       if (arrived) {
+        this.g.stampArrival = -1;
         el("endView").click();
         const site = entry?.chapters?.[angle]?.name ?? entry?.name ?? name;
         const tips: Record<string, string> = {
@@ -620,6 +621,7 @@ export class Input {
         return;
       }
       if (this.g.teleport(gatePoint(gate, 0, 4), -gate.yaw)) {
+        this.g.stampArrival = -1;
         el("endView").click();
         this.finishTravel(
           gate.id === "baicheng" ? "出校门左转，沿红色台阶上白城天桥" : gate.name + " · 步行出发",
@@ -634,6 +636,7 @@ export class Input {
       this.prepareArrival({ ...dockOrigin, yaw: dockHeading }, () => {
         if (el("viewfinder").hidden || el("visitDock").hidden) return;
         if (this.g.teleport(dockOrigin, dockHeading, 0.35)) {
+          this.g.stampArrival = 19;
           el("endView").click();
           this.finishTravel("思源谷水上训练基地 · 向前下水，按 F 腾云");
         }
@@ -646,8 +649,10 @@ export class Input {
       el(name).onclick = () => {
         const [x, z] = path[0]!,
           [tx, tz] = path[name === "law" ? 2 : 1]!;
-        if (this.g.teleport({ x, z }, Math.atan2(tx - x, z - tz)))
+        if (this.g.teleport({ x, z }, Math.atan2(tx - x, z - tz))) {
+          this.g.stampArrival = -1;
           this.finishTravel("沿橙色路线前往情人谷", 13);
+        }
       };
     }
     for (const name of ["compact", "atlas"]) {
@@ -880,7 +885,7 @@ export class Input {
       this.g.reset();
       this.arrival = undefined;
       this.menu.close();
-      this.notify("已返回校门 · 保留打卡记录");
+      this.notify("已返回校门 · 保留探索记录");
     };
     addCampusSwitch(document.querySelector("#hud .tools")!, "siming", {
       onToggle: (open) => {
@@ -1162,8 +1167,8 @@ export class Input {
         } else if (i !== -1)
           this.notify(
             this.g.visited.size === stops.length
-              ? `全部打卡完成 · ${gameTitle}`
-              : "已打卡 · " + stops[i]!.name,
+              ? `地标探索完成 · ${gameTitle}`
+              : "已到访 · " + stops[i]!.name,
           );
         dt -= step;
       }

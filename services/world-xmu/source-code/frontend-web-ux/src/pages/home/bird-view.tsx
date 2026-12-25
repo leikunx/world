@@ -355,6 +355,7 @@ export function birdView(
         el("birdKind").textContent = "附近没有安全落点，可以改用方向指引";
         return;
       }
+      if (walk) game.stampArrival = place.key;
       close();
       const entrance =
         place.access && place.look ? { x: place.look[0]!, z: place.look[1]! } : undefined;

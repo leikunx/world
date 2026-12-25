@@ -2,6 +2,10 @@
 
 Explore the Siming campus and nearby Xiamen waterfront on foot or by car. The 20 stops include Danan, Qunxian and Baicheng gates, Furong Lake, Song’en Tower, Jiannan Hall, Shangxian Field, Yanwu Field, Qunxian Complex, Sanjia Village, Nanputuo Temple, Baicheng Beach, the Shimao towers, Siyuan Valley, the College of Arts, the School of Law, Furong Tunnel, the student apartments, Haiyun Campus and the Water Sports Center. The scene is an original interpretation of the site with approximate elevations, building heights, façades, vegetation, traffic and interiors. It is unsuitable for real-world navigation.
 
+## 厦园同行
+
+点击 **在线** 查找玩家、固定好友或分享邀请链接。打开 **护照**，从附近的建筑开始收集印章。通过地图传送会直接打卡。一起到达后，邀请伙伴同意合影，再按下 **开始合影**。照片只保存在参与者自己的设备上。详见[联机、打卡和运行说明](live-campus.md)。
+
 ## Walk through the Furong galleries
 
 Open **鸟瞰 · 查楼** and search for **校内的银行**, **生活超市** or **可进入的教室**. Choose **在此步行** to start at the entrance. Walk under the colonnade, through the open doors or up the central stairs. Press **V** or tap **第一人称** inside. The [campus rooms guide](campus-rooms.md) lists the three on-campus banks, two groceries and four teaching wings, with route details and reconstruction limits.

@@ -91,7 +91,21 @@ test("production keeps static and anonymous telemetry traffic outside the Bun AP
     join(root, "nginx-routing/nginx/sites-available", service!.hostname),
   ).text();
   expect(config).toContain("root " + service!.staticRoot + ";");
-  expect(config.match(/proxy_pass http:\/\/127\.0\.0\.1:/g)).toHaveLength(4);
+  expect(config.match(/proxy_pass http:\/\/127\.0\.0\.1:/g)).toHaveLength(5);
+  const live = buildPlan("world-xmu")[0]!;
+  if (!("social" in live)) throw Error("Missing live campus companion");
+  expect(buildPlan().some((s) => s.port === live.social.port)).toBe(false);
+  const social = await Bun.file(join(root, "nginx-routing/systemd", live.social.unit)).text();
+  expect(social).toContain("Environment=PORT=" + live.social.port);
+  expect(social).toContain("Environment=WORLD_XMU_DATA_DIRECTORY=" + live.social.data);
+  expect(social).toContain("CPUQuota=10%");
+  expect(social).toContain("MemoryMax=160M");
+  expect(social).toContain("PartOf=world-xmu.service");
+  expect(config).toContain(
+    "location ^~ /api/campus/ {\n        proxy_pass http://127.0.0.1:" + live.social.port + ";",
+  );
+  expect(config).toContain("proxy_set_header Upgrade $http_upgrade;");
+  expect(config).toContain("proxy_set_header Connection $xmu_socket;");
   expect(config).toMatch(/location \^~ \/api\/ \{\s+proxy_pass http:\/\/127\.0\.0\.1:3022;/);
   expect(config).toContain('"POST:https://world-xmu.leikunx.com" 1;');
   expect(config).toContain("proxy_pass https://analytics.leikunx.com;");

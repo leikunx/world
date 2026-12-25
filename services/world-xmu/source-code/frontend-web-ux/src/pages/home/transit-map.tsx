@@ -213,6 +213,7 @@ export function openTransit(
     for (const sign of [1, -1]) {
       const { point, yaw } = waitingPoint(selected, sign);
       if (!game.walkTo(point, yaw)) continue;
+      game.stampArrival = -1;
       panel.close();
       const station = platforms[selected.id][0];
       arrived("已步行到 " + station, -1, station.endsWith("站") ? station : station + "站");

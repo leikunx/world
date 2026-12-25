@@ -113,6 +113,8 @@ export class Game {
   boosted = false;
   character: Character = defaultCharacter;
   mechSkin = 0;
+  // Passport rewards never change the legacy save format.
+  rewardFinish = 0;
   outfit: number = egret;
   daylight = 0;
   toggleBike(steering = false) {
@@ -230,6 +232,9 @@ export class Game {
   pitch = 0.025;
   manualView = 0;
   relocations = 0;
+  // Filled only by an actual successful map arrival, not a hover or trial.
+  stampArrival?: string | number;
+
   private arrivalView:
     | boolean
     | (Point & { yaw: number })

@@ -23,6 +23,14 @@ target=$releases/$revision
 previous=$releases/$expected
 controls=$releases/.deploy/$revision
 unit=$etc/systemd/system/$name.service
+social=$name-social.service
+companion=$etc/systemd/system/$social
+[[ ! -L $companion ]]
+if [[ -e $companion ]]; then
+  # A process outside the previous release is not ours to replace.
+  [[ -f $companion && -s $releases/.deploy/$expected/$social ]]
+  cmp "$companion" "$releases/.deploy/$expected/$social"
+fi
 site=$etc/nginx/sites-available/$host
 hook=$etc/letsencrypt/renewal-hooks/deploy/$name
 cert=$etc/letsencrypt/live/$host/fullchain.pem
@@ -100,8 +108,22 @@ if health != {"service":"world-xmu", "status":"ok"} or live != expected or live[
 PY
 }
 
+check_campus() {
+  [[ -f $releases/.deploy/$2/$social ]] || return 0
+  fetch "$1/api/campus/health" "$work/social" || return 1
+  python3 -I -B - "$work/social" "$2" <<'PY'
+import json, sys
+from pathlib import Path
+data = json.loads(Path(sys.argv[1]).read_bytes())
+if (data.get("service") != "world-xmu-social" or data.get("status") != "ok"
+        or data.get("commitId") != sys.argv[2]):
+    sys.exit("Wrong live campus revision")
+PY
+}
+
 check_backend() {
   check_api "http://127.0.0.1:3022" "$1" || return 1
+  check_campus "http://127.0.0.1:3037" "$1" || return 1
   if [[ -f $releases/.deploy/$1/archive.sha256 ]]; then
     # The last release before the migration also served pages from Bun.
     fetch "http://127.0.0.1:3022/" "$work/root" 404 || return 1
@@ -116,6 +138,7 @@ check_site() {
     fetch "https://$host/index.html?$query" "$work/redirect" "308https://$host/?$query" || return 1
   fi
   check_api "https://$host" "$1" || return 1
+  check_campus "https://$host" "$1" || return 1
   fetch "https://$host/" "$work/home" && cmp "$work/home" "$web/index.html" || return 1
   fetch "https://$host/$campus" "$work/campus" && cmp "$work/campus" "$web/campus.html" || return 1
   # Older releases have no sky-view entry and must still pass rollback checks.
@@ -162,6 +185,19 @@ wait_for() {
   return 1
 }
 
+# The main service wants the companion. PartOf keeps their restarts in
+# the same transaction. A pre-multiplayer target has no companion unit.
+sync_companion() {
+  if [[ -f $1 ]]; then
+    install -m 0644 "$1" "$companion" || return 1
+  elif [[ -f $companion ]]; then
+    if systemctl is-active --quiet "$social"; then
+      systemctl stop "$social" || return 1
+    fi
+    rm -f -- "$companion" || return 1
+  fi
+}
+
 cleanup() {
   local code=$? failed=0
   trap - EXIT
@@ -172,6 +208,7 @@ cleanup() {
     cp -p "$work/site.before" "$site" || failed=1
     cp -p "$work/unit.before" "$unit" || failed=1
     cp -p "$work/hook.before" "$hook" || failed=1
+    sync_companion "$work/social.before" || failed=1
     if [[ -n $saved_prior ]]; then
       point_to "$saved_prior" "$prior" || failed=1
     else
@@ -204,6 +241,7 @@ ln -s "$controls" "$work/deploy"
 cp -p "$site" "$work/site.before"
 cp -p "$unit" "$work/unit.before"
 cp -p "$hook" "$work/hook.before"
+if [[ -f $companion ]]; then cp -p "$companion" "$work/social.before"; fi
 
 changed=1
 install -m 0644 "$controls/$host" "$site"
@@ -218,6 +256,7 @@ else
   rm -f -- "$prior"
 fi
 point_to "$target"
+sync_companion "$controls/$social"
 systemctl daemon-reload
 systemctl restart "$name"
 systemctl reload nginx

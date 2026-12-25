@@ -1,0 +1,30 @@
+[Unit]
+Description=World XMU live campus and stamp book
+After=network.target
+PartOf=world-xmu.service
+
+[Service]
+Type=simple
+DynamicUser=yes
+User=world-xmu-social
+StateDirectory=world-xmu-social
+StateDirectoryMode=0750
+WorkingDirectory=/srv/world/services/world-xmu
+Environment=NODE_ENV=production
+Environment=PORT=3037
+Environment=WORLD_XMU_DATA_DIRECTORY=/var/lib/world-xmu-social
+Environment=BACKEND_VERSION_FILE=/srv/world/services/world-xmu/version.json
+ExecStart=/usr/local/bin/bun --no-env-file --no-install --smol source-code/backend-service/social-server.ts
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=8
+CPUQuota=10%
+CPUQuotaPeriodSec=100ms
+MemoryHigh=112M
+MemoryMax=160M
+Nice=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+UMask=0077

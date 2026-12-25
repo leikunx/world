@@ -117,6 +117,8 @@ class Parsing(unittest.TestCase):
         files = payload()
         board = rx.CLIENT + "issues.html"
         for entry in (board, "release/source-code/backend-service/issues.ts",
+                      "deploy/world-xmu-social.service", "release/source-code/backend-service/social-server.ts",
+                      "release/source-code/backend-service/social-table.ts",
                       "release/source-code/backend-service/issue-images.ts",
                       "release/source-code/backend-service/issue-types.ts"):
             broken = files.copy()
@@ -356,6 +358,9 @@ elif command.name == "curl":
     code = 200
     if url.endswith("/api/health"):
         body = b'{"service":"world-xmu","status":"ok"}'
+    elif url.endswith("/api/campus/health"):
+        revision = "stale" if fail("campus") else current.name
+        body = json.dumps(dict(service="world-xmu-social", status="ok", commitId=revision)).encode()
     elif url.endswith("/api/version"):
         body = (current / "version.json").read_bytes() if not fail("version") else b'{}'
     elif url == "https://world-issues.leikunx.com/":
@@ -461,6 +466,7 @@ class Host(unittest.TestCase):
         self.assertEqual((self.base / "running").read_text(), OLD)
         for name, path in rx.CONFIG.items():
             self.assertEqual(path.read_text(), "old " + name)
+        self.assertFalse((self.base / "etc/systemd/system/world-xmu-social.service").exists())
         self.assertEqual((self.base / "save.sqlite").read_bytes(), b"saved game")
         self.assertEqual((self.base / "proof").read_bytes(), b"x" * 40)
 
@@ -470,6 +476,9 @@ class Host(unittest.TestCase):
         self.receive()
         self.assertFalse(lag.exists())
         requests = (self.base / "events").read_text().splitlines()
+        self.assertEqual((self.base / "etc/systemd/system/world-xmu-social.service").read_text(), "new")
+        for origin in ("http://127.0.0.1:3037", "https://world-xmu.leikunx.com"):
+            self.assertTrue(any(line.endswith(origin + "/api/campus/health") for line in requests))
         for suffix in ("", "?mode=whitebox", "?mode=sandbox"):
             self.assertTrue(any(line.endswith("/sky-view" + suffix) for line in requests))
         self.assertEqual(self.current.resolve(), self.releases / NEW)
@@ -526,7 +535,7 @@ class Host(unittest.TestCase):
     def test_failed_switches_restore_service_link_and_all_configs(self):
         older = self.releases / ("c" * 40)
         older.mkdir()
-        for point in ("nginx", "restart", "reload", "version", "static", "sky", "board", "issues", "redirect", "http-proof", "https-proof"):
+        for point in ("nginx", "restart", "reload", "version", "campus", "static", "sky", "board", "issues", "redirect", "http-proof", "https-proof"):
             with self.subTest(point=point):
                 if point == "reload":
                     self.prior.symlink_to(older)

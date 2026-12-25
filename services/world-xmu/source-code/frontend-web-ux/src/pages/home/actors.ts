@@ -8,7 +8,7 @@ import { nearbyCar } from "./cars";
 import * as T from "three";
 import type { Game } from "./game";
 
-async function assemble(model: CarModel) {
+export async function assemble(model: CarModel) {
   const [{ coachwork, wheels }, { createSportWheels, tireShadows }, { addPlates }] =
     await Promise.all([
       model === "gt3"

@@ -124,6 +124,7 @@ export function travelTo(g: Game, point: Point, id: number) {
   const { x, z, yaw, pitch } = travelTarget(g, point, id);
   if (!g.teleport({ x, z }, yaw, pitch)) return;
   if (point === g.car) return "已回到车旁";
+  g.stampArrival = id;
   if (distance({ x, z }, g.subject) > 0.1) return "已移至附近的安全位置";
   return approaches[id] ? "已抵达 · " + stops[id]!.name : "已移至所选位置";
 }
@@ -219,7 +220,7 @@ function drawBase(c: CanvasRenderingContext2D, areas: Game["areas"], walls: Outl
 let base: HTMLCanvasElement;
 let fullSurvey = false;
 let mappedAreas: Game["areas"] | undefined;
-function cachedMap({ areas, walls }: Game) {
+export function cachedMap({ areas, walls }: Game) {
   // The first radar can be drawn before the rest of the terrain arrives.
   if (!base || completeGrid !== fullSurvey || mappedAreas !== areas) {
     mappedAreas = areas;
@@ -335,6 +336,6 @@ export function guide(
             ) +
             "\u00a0m" +
             (state === "ready" ? (active ? "  ·  跟随中" : "  ·  跟随") : "")
-          : "✓ 全部打卡完成");
+          : "✓ 地标探索完成");
   if (destination.textContent !== copy) destination.textContent = copy;
 }

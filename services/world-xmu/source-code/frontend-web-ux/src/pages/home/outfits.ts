@@ -20,6 +20,7 @@ export function wearsArmor(outfit: number = egret) {
 }
 
 export function skinName(player: Wardrobe) {
+  if (player.character === "changfeng" && player.rewardFinish) return "木棉红";
   return player.character === "changfeng" ? mechSkins[player.mechSkin]! : outfits[player.outfit]!;
 }
 
@@ -27,15 +28,25 @@ export function otherCharacter(current: Character): Character {
   return current === "lanyu" ? "changfeng" : "lanyu";
 }
 
-export type Wardrobe = { character: Character; outfit: number; mechSkin: number };
+export type Wardrobe = {
+  character: Character;
+  outfit: number;
+  mechSkin: number;
+  rewardFinish?: number;
+};
 
 export function cycleSkin(player: Wardrobe) {
+  if (player.character === "changfeng" && player.rewardFinish) {
+    player.rewardFinish = 0;
+    return;
+  }
   if (player.character === "changfeng") player.mechSkin = (player.mechSkin + 1) % mechSkins.length;
   else player.outfit = (player.outfit + 1) % outfits.length;
 }
 
 // Match each wardrobe's primary paint, undersuit and accent in the menu.
 export function swatch(player: Wardrobe) {
+  if (player.character === "changfeng" && player.rewardFinish) return "#aa2326, #ffc28b, #7deadc";
   return player.character === "changfeng"
     ? ["#f4f6fc, #202940, #e52c3f", "#303447, #ffcd76, #ff6c25", "#2466ac, #d1ffff, #4ff6e1"][
         player.mechSkin

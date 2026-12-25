@@ -716,6 +716,7 @@ async function start(
       if (visit === generation) arrive();
     });
   }
+  let social: import("./campus-life").CampusLife | undefined;
   let playable = false;
   let deferred = campus.staged;
   // On a constrained connection leave a stationary player at the gate.
@@ -976,11 +977,13 @@ async function start(
       trials?.draw(t);
     } else skyMode = -1;
     // Update avatar visibility with this frame's chase clearance.
-    updateActors(game, elapsed, photo);
+    const friendsChanged = social?.frame(now, !!(photo || trials?.active || rider?.active));
+    updateActors(game, elapsed, photo || !!social?.posingTogether);
     if (buses && !rider?.active && !filming && delta > 0) buses.move(delta);
     const liningChange = visitLingyun(now);
     const muralChange = showMurals(photo, now);
     const still =
+      !friendsChanged &&
       !liningChange &&
       !muralChange &&
       !refresh &&
@@ -1038,6 +1041,7 @@ async function start(
       draw(() => sky(elapsed, camera, renderer));
       if (filming) album!.capture();
       else if (photo) photograph?.capture();
+      else social?.capture(renderer);
     }
     if (first) {
       first = false;
@@ -1047,6 +1051,11 @@ async function start(
         background();
         streamFinishes();
         startTelemetry();
+        void import("./campus-life")
+          .then(({ CampusLife }) => {
+            social = new CampusLife(input, scene, camera, sound.cue);
+          })
+          .catch(() => input.notify("联机与打卡模块暂不可用，仍可漫游"));
         const params = new URLSearchParams(location.search);
         const requested = params.get("challenge");
         if (!tourLink && !document.querySelector("dialog[open]")) {

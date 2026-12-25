@@ -1,6 +1,7 @@
 [Unit]
 Description=World XMU health, version, save and feedback API
 After=network.target
+Wants=world-xmu-social.service
 
 [Service]
 Type=simple

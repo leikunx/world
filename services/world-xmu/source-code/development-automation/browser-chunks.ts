@@ -112,6 +112,8 @@ function threeChunk(file: string) {
 export function moduleGroup(id: string) {
   if (/\/world-actors\/(boat|canopy)\.ts$/.test(id)) return "gates";
   if (id.endsWith("/world-actors/drive.ts")) return "streets";
+  // Large, immutable campus coordinates can be cached across UI changes.
+  if (id.endsWith("/backend-service/social-table.ts")) return "stamp-locations";
   if (id.endsWith("/world-actors/trials.ts")) return "trials";
   if (id.includes("/world-actors/")) return "actors";
   if (id.startsWith(strip)) return "terrain" + id.slice(strip.length);
@@ -176,7 +178,7 @@ export function moduleGroup(id: string) {
   )
     return "pedestrians";
   // The motorcycle chassis has to be available before the district arrives.
-  if (file === "bike-chassis.ts") return "actors";
+  if (file === "frame-loop.ts" || file === "bike-chassis.ts") return "actors";
   // Each car imports the shared hardware. A tour or distant save needs neither.
   if (/^sport-(panels|plate|wheels)\.ts$/.test(file)) return "car-parts";
   if (file === "gt3.ts" || file === "gt3-body.ts") return "gt3";

@@ -1,0 +1,377 @@
+import { expect, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { Database } from "bun:sqlite";
+import { Guest, Street } from "../social-presence";
+import { Campus } from "../social-room";
+import { Guard, cpuTimes } from "../social-pressure";
+import { socialStore } from "../social-store";
+import {
+  validList,
+  validMotion,
+  cleanName,
+  type Down,
+  type Motion,
+  type Up,
+} from "../social-protocol";
+import { byKey, legacySites } from "../social-sites";
+import { startCampus } from "../social-server";
+const now = 1798100000000,
+  day = 86400000;
+const gate = legacySites[0]!,
+  lake = legacySites[1]!;
+const point = byKey.get(gate)!;
+const pose: Motion = {
+  x: point.walkX,
+  z: point.walkZ,
+  y: 4,
+  yaw: 0,
+  speed: 0,
+  skin: 0,
+  avatar: "changfeng",
+  mode: "foot",
+  electric: false,
+};
+const id = (i: number) => i.toString(16).padStart(10, "0").toUpperCase();
+function player(i: number, name = "访客" + i) {
+  const events: Down[] = [],
+    closed: number[] = [];
+  const who = new Guest(
+    { id: id(i), name },
+    (frame) => {
+      events.push(JSON.parse(frame));
+      return true;
+    },
+    (code) => closed.push(code),
+  );
+  function last<T extends Down["type"]>(type: T) {
+    return events.filter((e) => e.type === type).at(-1) as Extract<Down, { type: T }>;
+  }
+  return { who, last, closed, events };
+}
+const temp = () => mkdtempSync(join(tmpdir(), "campus-test-"));
+function pool() {
+  const path = temp();
+  const store = socialStore(path);
+  const campus = new Campus(store);
+  const join = (i: number) => {
+    const p = player(i);
+    const { me } = store.session(undefined);
+    Object.assign(p.who.me, me);
+    campus.arrive(p.who, now);
+    const send = (m: Up, t = now) => campus.message(p.who, JSON.stringify(m), t);
+    send({ type: "move", pose });
+    return { ...p, send };
+  };
+  return {
+    path,
+    campus,
+    join,
+    store,
+    close() {
+      store.close();
+      rmSync(path, { recursive: true, force: true });
+    },
+  };
+}
+
+test("fifteen visitors all see their distant host; pins outrank neighbours, hidden and departed players free their slots", () => {
+  const street = new Street();
+  const users = Array.from({ length: 17 }, (_, i) => player(i));
+  for (const [i, p] of users.entries()) {
+    street.add(p.who);
+    street.move(p.who, { ...pose, x: i < 2 ? 900 : pose.x + i / 10 });
+  }
+  for (const p of users.slice(2)) {
+    p.who.choose({ pins: [id(1)], hidden: [], inviter: id(0) });
+    const list = street.pick(p.who);
+    expect(list.length).toBe(10);
+    expect(list[0]!.id).toBe(id(0));
+    expect(list[1]!.id).toBe(id(1));
+    expect(list).not.toContain(p.who);
+  }
+  const user = users[2]!.who;
+  const pins = users.slice(3, 13).map((p) => p.who.id);
+  user.choose({ pins, inviter: id(0), hidden: [] });
+  expect(street.pick(user).map((p) => p.id)).toEqual([id(0), ...pins.slice(0, 9)]);
+  street.remove(users[0]!.who);
+  expect(street.pick(user).map((p) => p.id)).toEqual(pins);
+  user.choose({ pins: [id(1)], hidden: [id(1), id(3)] });
+  expect(street.pick(user).map((p) => p.id)).not.toContain(id(3));
+  expect(street.pick(user)[0]!.id).toBe(id(4));
+});
+test("only moving slots repeat, backpressure retries and a returning identity gets a fresh snapshot", () => {
+  const street = new Street();
+  const a = player(0),
+    b = player(1);
+  const frames: Down[] = [];
+  let slow = true;
+  const c = new Guest(
+    { id: id(2), name: "测试" },
+    (f) => {
+      if (slow) return false;
+      frames.push(JSON.parse(f));
+      return true;
+    },
+    () => {},
+  );
+  for (const p of [a.who, b.who, c]) {
+    street.add(p);
+    street.move(p, pose);
+  }
+  street.flush(now);
+  expect(frames.length).toBe(0);
+  slow = false;
+  street.flush(now + 200);
+  expect(frames[0]?.type).toBe("peers");
+  const count = a.events.length;
+  street.flush(now + 2000);
+  expect(a.events.length).toBe(count);
+  street.move(b.who, { ...pose, x: pose.x + 0.2 });
+  street.flush(now + 2200);
+  expect(a.last("steps").updates).toEqual([[0, pose.x + 0.2, pose.y, pose.z, 0, 0]]);
+  street.move(b.who, { ...pose, mode: "car", electric: true });
+  street.flush(now + 2400);
+  expect(a.last("peers").actors[0]?.mode).toBe("car");
+  street.remove(b.who);
+  const replacement = player(1, "重返");
+  street.add(replacement.who);
+  street.move(replacement.who, pose);
+  street.flush(now + 2600);
+  street.flush(now + 4600);
+  expect(a.last("peers").actors.map((p) => p.name)).toContain("重返");
+});
+test("CPU policy uses guest-wide busy seconds, drops immediately and recovers slowly", () => {
+  const g = new Guard();
+  expect(cpuTimes("cpu  2 1 4 83 5 2 2 1 2 3\ncpu0 55")).toEqual({ total: 100, busy: 12 });
+  expect(cpuTimes("garbage")).toBeUndefined();
+  g.sample({ total: 100, busy: 10 });
+  expect(g.sample({ total: 200, busy: 25 })).toBe(3);
+  expect(g.adjust(20)).toBe(2);
+  expect(g.adjust(25)).toBe(1);
+  expect(g.admit).toBe(false);
+  expect(g.adjust(28)).toBe(0);
+  for (let i = 0; i < 7; i++) expect(g.adjust(1)).toBe(0);
+  expect(g.adjust(1)).toBe(1);
+  for (let i = 0; i < 24; i++) g.adjust(1);
+  expect(g.hz).toBe(5);
+  expect(g.sample(undefined)).toBe(0);
+});
+test("stable nickname snapshots, exact unique counts, rolling windows, top ten and the five cached boards", () => {
+  const p = pool(),
+    d = p.store;
+  try {
+    const a = d.session(undefined),
+      old = { ...a.me };
+    expect(d.identify(old.id)).toBeNull();
+    expect(d.session(a.key).me).toEqual(old);
+    d.visit(old.id, gate, now);
+    d.visit(old.id, gate, now + 1000);
+    expect(d.report(gate, now + 1100)).toEqual({ site: gate, total: 0, recent: 1, latest: [] });
+    expect(d.stamp([old], gate, now + 2000)[0]!.first).toBe(true);
+    d.rename(old.id, "新名字");
+    const changed = d.identify(a.key)!;
+    expect(d.stamp([changed], gate, now + 3000)[0]!.first).toBe(false);
+    expect(d.report(gate, now + 3001).latest[0]!.name).toBe(old.name);
+    expect(d.board("all", now + 3001)[0]).toEqual({ key: old.id, name: old.name, score: 1 });
+    expect(d.board("week", now + 3001)[0]!.name).toBe(old.name);
+    const people = Array.from({ length: 11 }, () => d.session(undefined).me);
+    people.forEach((who, i) => d.stamp([who], gate, now + i + 4000));
+    const report = d.report(gate, now + 10000);
+    expect(report.total).toBe(12);
+    expect(report.recent).toBe(12);
+    expect(report.latest.length).toBe(10);
+    expect(report.latest[0]!.name).toBe(people[10]!.name);
+    d.stamp([changed, people[0]!], gate, now + 12000, "first-party");
+    d.stamp([changed, people[0]!], gate, now + 13000, "another-party");
+    d.stamp([changed], lake, now + 16000);
+    d.rename(old.id, "第二个名字");
+    expect(d.marks(old.id).find((m) => m.site === gate)).toEqual({
+      site: gate,
+      at: now + 2000,
+      together: true,
+    });
+    expect(d.board("all", now + 60000)[0]).toEqual({ key: old.id, name: "新名字", score: 2 });
+    expect(d.board("week", now + 60000)[0]?.score).toBe(2);
+    expect(d.board("team", now + 60000).find((m) => m.key === old.id)).toEqual({
+      key: old.id,
+      name: "新名字",
+      score: 1,
+    });
+    expect(d.board("places", now + 60000)[0]?.score).toBe(12);
+    expect(d.board("today", now + 60000)[0]?.score).toBe(12);
+    expect(d.report(gate, now + day + 20000).recent).toBe(0);
+    expect(d.board("today", now + day + 20000)).toEqual([]);
+    expect(d.board("week", now + 7 * day + 20000)).toEqual([]);
+    d.prune(now + day * 8);
+    expect(d.report(gate, now + 8 * day).total).toBe(12);
+    const read = new Database(join(p.path, "campus.sqlite"), { readonly: true });
+    try {
+      expect(
+        read
+          .query("SELECT teamId,COUNT(*) AS n FROM stamps WHERE teamId IS NOT NULL GROUP BY teamId")
+          .all(),
+      ).toEqual([{ teamId: "first-party", n: 2 }]);
+      expect(read.query("SELECT * FROM visits").all()).toEqual([]);
+    } finally {
+      read.close();
+    }
+  } finally {
+    p.close();
+  }
+});
+test("only present consenting players share one group ID at countdown end; no writes on cancel, expiry or departure", () => {
+  const p = pool(),
+    c = p.campus;
+  try {
+    const a = p.join(1),
+      b = p.join(2),
+      d = p.join(3);
+    const request = (t: number) => {
+      a.send({ type: "invite", site: gate }, now + t);
+      return b.last("offer").invite.token;
+    };
+    let token = request(1);
+    a.send({ type: "shoot", token }, now + 2);
+    expect(a.last("timer")).toBeUndefined();
+    b.send({ type: "join", token }, now + 3);
+    a.send({ type: "cancel", token }, now + 4);
+    c.tick(now + 41000);
+    expect(p.store.report(gate, now + 41000).total).toBe(0);
+    token = request(42000);
+    c.tick(now + 82001);
+    expect(b.last("end").text).toContain("过期");
+    token = request(83000);
+    b.send({ type: "join", token }, now + 84000);
+    a.send({ type: "shoot", token }, now + 85000);
+    b.send({ type: "move", pose: { ...pose, x: 800 } }, now + 85500);
+    c.tick(now + 88001);
+    expect(a.last("end").text).toContain("离开");
+    expect(p.store.marks(a.who.id)).toEqual([]);
+    b.send({ type: "move", pose }, now + 100000);
+    token = request(106000);
+    b.send({ type: "join", token }, now + 106001);
+    a.send({ type: "shoot", token }, now + 106002);
+    expect(a.last("timer").shot.at).toBe(now + 109002);
+    expect(d.last("timer")).toBeUndefined();
+    c.tick(now + 109001);
+    expect(a.last("picture")).toBeUndefined();
+    c.tick(now + 109002);
+    expect(a.last("picture").shot.token).toBe(b.last("picture").shot.token);
+    expect(b.last("picture").mark.together).toBe(true);
+    expect(d.last("picture")).toBeUndefined();
+    expect(p.store.report(gate, now + 110000).total).toBe(2);
+    c.guard.adjust(28);
+    c.tick(now + 111000);
+    expect(b.closed).toEqual([4013]);
+  } finally {
+    p.close();
+  }
+});
+test("player directory is paged and searchable; duplicate tabs, bad motion and remote stamps cannot change the room", () => {
+  const p = pool();
+  try {
+    const a = p.join(1),
+      b = p.join(2);
+    for (let i = 0; i < 15; i++) p.join(i + 3);
+    a.send({ type: "list", q: "", offset: 12 });
+    expect(a.last("players").people).toHaveLength(4);
+    b.send({ type: "rename", name: "同行伙伴" });
+    a.send({ type: "list", q: "同行伙伴", offset: 0 });
+    expect(a.last("players").people.map((p) => p.id)).toEqual([b.who.id]);
+    a.send({ type: "list", q: b.who.id.toLowerCase(), offset: 0 });
+    expect(a.last("players").total).toBe(1);
+    const clone = player(2);
+    clone.who.me.id = a.who.id;
+    p.campus.arrive(clone.who, now);
+    p.campus.leave(clone.who);
+    expect(clone.closed).toEqual([4002]);
+    expect(p.campus.active.get(a.who.id)).toBe(a.who);
+    a.send({ type: "stamp", site: lake });
+    expect(a.last("mark")).toBeUndefined();
+    expect(validMotion({ ...pose, y: NaN })).toBe(false);
+    expect(validMotion({ ...pose, x: Infinity })).toBe(false);
+    expect(validList({ pins: Array.from({ length: 11 }, (_, i) => id(i)), hidden: [] })).toBe(
+      false,
+    );
+    expect(cleanName(" <hi> ")).toBeUndefined();
+    expect(cleanName("  蓝羽  星  ")).toBe("蓝羽 星");
+    for (let i = 0; i < 30; i++) a.send({ type: "move", pose });
+    expect(a.closed).toContain(4008);
+  } finally {
+    p.close();
+  }
+});
+test("loopback API requires the configured Origin, protects the session, isolates state and sheds work on overload", async () => {
+  const directory = temp(),
+    origin = "https://world-xmu.leikunx.com";
+  let sample = 100;
+  const { server, campus, stop } = startCampus({
+    directory,
+    port: 0,
+    origin,
+    sample: () => ({ total: (sample += 100), busy: 0 }),
+  });
+  const url = new URL("/api/campus/session", server.url);
+  try {
+    const blocked = await fetch(url, { method: "POST" });
+    expect(blocked.status).toBe(403);
+    const ok = await fetch(url, { method: "POST", headers: { origin } });
+    expect(ok.status).toBe(200);
+    expect(Object.keys((await ok.json()) as object).sort()).toEqual(["id", "name"]);
+    const cookie = ok.headers.get("set-cookie")!;
+    for (const item of ["HttpOnly", "Secure", "SameSite=Strict", "Path=/api/campus/"])
+      expect(cookie).toContain(item);
+    campus.guard.adjust(27);
+    const shed = await fetch(url, { method: "POST", headers: { origin } });
+    expect(shed.status).toBe(503);
+    const health = await fetch(new URL("/api/campus/health", url));
+    expect(health.status).toBe(200);
+  } finally {
+    await stop();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("busy rooms reserve capacity, then follow the stricter guest CPU limit", () => {
+  const p = pool();
+  try {
+    const c = p.campus;
+    const guests = Array.from({ length: 300 }, (_, i) => player(i));
+    for (const [index, g] of guests.entries()) {
+      c.arrive(g.who, now);
+      expect(g.last("hello").hz).toBe(index < 99 ? 5 : index < 299 ? 3 : 2);
+    }
+    c.tick(now + 200);
+    expect(guests[0]!.last("total").hz).toBe(2);
+    c.guard.adjust(25);
+    c.tick(now + 300);
+    expect(guests[0]!.last("total").hz).toBe(1);
+    for (let i = 0; i < 24; i++) c.guard.adjust(1);
+    expect(c.hz).toBe(2);
+    c.leave(guests.at(-1)!.who);
+    expect(c.hz).toBe(3);
+  } finally {
+    p.close();
+  }
+});
+
+test("a busy entrance sends one stamp receipt per arrival and only computes details on request", () => {
+  const p = pool();
+  try {
+    const a = p.join(1),
+      b = p.join(2);
+    b.send({ type: "visit", site: gate });
+    a.send({ type: "stamp", site: gate });
+    expect(a.last("mark").first).toBe(true);
+    expect(a.last("stats")).toBeUndefined();
+    a.send({ type: "info", site: gate });
+    expect(a.last("stats").report).toMatchObject({ site: gate, total: 1, recent: 2, here: 2 });
+    expect(a.last("stats").report.latest).toHaveLength(1);
+    expect(a.last("stats").report.latest[0]!.name).toBe(a.who.me.name);
+    expect(b.last("stats")).toBeUndefined();
+  } finally {
+    p.close();
+  }
+});

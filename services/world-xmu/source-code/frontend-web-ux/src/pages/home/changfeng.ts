@@ -1,40 +1,7 @@
 import * as T from "three";
 import type { Game } from "./game";
 
-// The reference finish lives in the GLB. Only the painted panels, the silk
-// and the optics change. Keep bare metal, panel gaps and flex joints intact.
-const finishes: Record<string, number>[] = [
-  {},
-  {
-    Pearl: 0x303447,
-    Mist: 0x485068,
-    Ivory: 0xffdfa3,
-    Gilt: 0xffbd49,
-    Edge: 0xffcd76,
-    Slate: 0x261f32,
-    Inlet: 0x632817,
-    Ink: 0x140f22,
-    Ion: 0xffa632,
-    Core: 0xfff4b9,
-    Silk: 0xff6c25,
-    Lacquer: 0xa02628,
-  },
-  {
-    Pearl: 0x2466ac,
-    Mist: 0x273e86,
-    Ivory: 0xd1ffff,
-    Gilt: 0x69f8dd,
-    Edge: 0x86edff,
-    Slate: 0x175478,
-    Inlet: 0x0b5463,
-    Ink: 0x101d46,
-    Ion: 0x20ffd2,
-    Core: 0xe4fff6,
-    Silk: 0x4ff6e1,
-    Lacquer: 0x0a939f,
-  },
-];
-
+import { finishes } from "./mech-colors";
 // The campus uses a diffuse hemisphere. Give the brushed steel and clear
 // lacquer their own soft sky, horizon and shadowed ground for reflections.
 // One small texture is filtered once by Three and shared by all panels.

@@ -1,0 +1,238 @@
+#campusLife {
+  --glass: #102f42ed;
+  --mint: #a4f7de;
+  font-weight: 650;
+  font-size: 13px;
+}
+#onlineOpen,
+#stampDock,
+#stampParty,
+#stampLens,
+#stampSuccess {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  background: var(--glass);
+  color: white;
+  border: 1px solid #e0f8ff55;
+  border-radius: 25px;
+  box-shadow: 0 4px 15px #081e3036;
+}
+#onlineOpen {
+  top: var(--top);
+  right: calc(var(--right) + 350px);
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 15px;
+}
+#onlineOpen svg,
+#stampDock svg {
+  width: 20px;
+  height: 20px;
+}
+#onlineOpen.connected svg {
+  color: var(--mint);
+}
+#stampDock {
+  left: var(--left);
+  top: calc(var(--top) + clamp(80px, 15vmin, 150px) + 26px);
+}
+#stampDock button,
+#stampParty button,
+#stampLens button {
+  padding: 0 13px;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
+}
+#passportOpen svg {
+  color: #fff2c6;
+}
+#stampNow {
+  background: var(--gold);
+  color: #412b0c;
+  max-width: min(220px, 50vw);
+}
+#stampNow span {
+  font-size: 18px;
+}
+#stampNow b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#stampNow.done {
+  background: #caf4e6;
+  color: #103a38;
+}
+#stampNow:not(.done) span {
+  animation: seal-glint 1.6s 3;
+}
+@keyframes seal-glint {
+  50% {
+    transform: scale(1.28) rotate(90deg);
+    color: #ac441b;
+  }
+}
+#stampParty,
+#stampSuccess,
+#stampLens {
+  top: calc(var(--top) + 132px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 9px;
+  max-width: 90vw;
+  gap: 7px;
+  z-index: 4;
+}
+#stampSuccess {
+  top: 32%;
+  background: #fff5d8;
+  color: #82331d;
+  width: max-content;
+  padding: 12px 18px;
+  border: 3px double #af643a;
+  box-shadow: 0 4px 16px #401d0e2b;
+}
+#stampParty {
+  width: min(390px, 90vw);
+  justify-content: center;
+  text-align: center;
+  flex-wrap: wrap;
+  border-radius: 18px;
+  padding: 14px;
+  pointer-events: auto;
+}
+#stampParty b,
+#stampParty small {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+#stampParty small {
+  font-size: 12px;
+  color: #d3e9f4;
+}
+#stampParty strong {
+  color: var(--gold);
+  font-size: 21px;
+}
+#stampLens {
+  width: max-content;
+  top: calc(var(--top) + 100px);
+}
+#stampParty button,
+#stampLens button {
+  background: #2c5065;
+}
+#stampParty button:last-child:not(:disabled),
+#snapCard {
+  background: var(--mint);
+  color: #143942;
+}
+#stampParty button:disabled {
+  opacity: 0.68;
+}
+#campusLife.framing :is(#stampDock, #onlineOpen) {
+  display: none;
+}
+#campusVisitors {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.friend-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 4px 10px;
+  border-radius: 16px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #123241db;
+  color: #fff;
+  white-space: nowrap;
+  box-shadow: 0 1px 6px #09233033;
+}
+.friend-tag::before {
+  content: "";
+  display: inline-block;
+  vertical-align: 2px;
+  width: 6px;
+  height: 6px;
+  background: #67efc8;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+@media (max-width: 920px), (max-height: 530px) {
+  #onlineOpen {
+    right: var(--right);
+    top: calc(var(--top) + 106px);
+    min-height: 36px;
+    padding: 0 12px;
+  }
+  #stampDock {
+    top: calc(var(--top) + 111px);
+  }
+  #stampDock button {
+    padding: 0 10px;
+    min-height: 36px;
+  }
+  #stampNow {
+    max-width: min(170px, 48vw);
+  }
+  #stampSuccess {
+    top: 48%;
+  }
+  #stampLens {
+    top: calc(var(--top) + 95px);
+  }
+}
+@media (max-width: 519px) and (min-height: 640px) {
+  #stampDock {
+    top: calc(var(--top) + 112px);
+  }
+  #onlineOpen {
+    top: calc(var(--top) + 110px);
+    min-height: 40px;
+  }
+  #stampDock button {
+    min-height: 40px;
+  }
+  #stampSuccess {
+    top: 25%;
+  }
+  #stampParty {
+    top: calc(var(--top) + 160px);
+  }
+}
+@media (max-height: 500px) {
+  #stampDock,
+  #onlineOpen {
+    top: calc(var(--top) + 98px);
+  }
+  #stampParty {
+    top: 25%;
+  }
+  #stampLens {
+    top: var(--top);
+  }
+}
+@media (max-width: 420px), (max-height: 500px) {
+  #passportOpen span {
+    display: none;
+  }
+  #stampNow {
+    /* Leave room for a three-digit count, even on a 320px display. */
+    max-width: min(45vw, calc(100vw - var(--left) - var(--right) - 162px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #stampNow:not(.done) span {
+    animation: none;
+  }
+}

@@ -1,10 +1,10 @@
 // Local static preview. Production uses Nginx and never starts Vite.
 import { preview } from "vite";
-import { startBackend } from "../backend-service";
+import { startPreviewAPIs } from "./social-preview";
 import { configFile, output } from "./config";
 import { resolve } from "node:path";
 
-const stop = await startBackend();
+const stop = await startPreviewAPIs();
 try {
   const server = await preview({
     configFile,
@@ -78,6 +78,13 @@ try {
       strictPort: true,
       // Preserve the browser's same-origin Host for feedback, as in dev and Nginx.
       proxy: {
+        "/api/campus/": {
+          target:
+            "http://127.0.0.1:" +
+            Number(process.env.WORLD_XMU_LIVE_PORT ?? Number(process.env.PORT ?? 3022) + 10000),
+          ws: true,
+          changeOrigin: false,
+        },
         "/api": { target: "http://127.0.0.1:" + (process.env.PORT ?? 3022), changeOrigin: false },
       },
     },
