@@ -189,3 +189,37 @@ test("图书馆岸边七株柳树和花丛留出林间通道，岸外是水面",
   const [a,b]=plan.通道[2].终点;
   expect(water[at(a,b)]).toBeGreaterThan(0);
 });
+
+test("讲堂群题字保留每个原始三角面，只替换材质并沿弧墙增加投影", async () => {
+  const root = resolve(import.meta.dir, "../../../models");
+  const file = (name: string) => readFile(resolve(root, name));
+  const geometry = JSON.parse((await file("campus-geometry.json")).toString());
+  const original = gunzipSync(await file("campus-details.bin.gz"));
+  const id = "refinements/008/008";
+  const detail = JSON.parse((await file(id + ".json")).toString());
+  const data = gunzipSync(await file(id + ".bin.gz"));
+  // The exporter batches triangles by material. Compare all coordinates,
+  // winding and multiplicities after sorting by the original float bytes.
+  function faces(bytes: Buffer, start: number, count: number) {
+    return Array.from({length: count}, (_, i) =>
+      bytes.toString("hex", start + 36*i, start + 36*(i+1))).sort();
+  }
+  expect(detail.cut.map((part: {slot: number}) => part.slot)).toEqual([259, 260, 261]);
+  for (const {slot, name, start, count} of detail.cut) {
+    const source = geometry.groups[slot];
+    expect([name, start, count]).toEqual([source.name, 0, source.count]);
+    const parts = detail.parts.filter((part: {slot: number}) => part.slot === slot);
+    expect(parts).toHaveLength(1);
+    const [part] = parts;
+    expect(part.count).toBe(count);
+    expect(part.collision).toBe("none");
+    const offset = part.start * 39;
+    expect(faces(data, offset, count)).toEqual(
+      faces(original, geometry.triangles * 6 + source.floatStart * 4, count));
+    const rgb = data.subarray(offset + 36*count, offset + 39*count);
+    const colors = Array.from({length: count}, (_, i) => rgb.readUIntBE(i*3, 3));
+    expect(new Set(colors).size).toBeGreaterThan(1);
+  }
+  const shadow = detail.parts.find((part: {name: string}) => part.name.startsWith("008-07 "));
+  expect([shadow.slot, shadow.collision, shadow.count]).toEqual([254, "none", 981]);
+});

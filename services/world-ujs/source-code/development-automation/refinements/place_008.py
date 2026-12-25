@@ -2,6 +2,7 @@
 实拍005. Retain the source metal characters. Neither image is calibrated.
 """
 from math import pi, sin, cos, atan2, hypot
+import numpy as np
 
 ANCHOR = (80.7, -438.1)
 YAW = pi/4
@@ -51,6 +52,44 @@ def curved_skin(m):
         for j in range(22):
             seam.block(x,y-.025,.26+j*.49,1.47,.044,.018,"a8a195",angle)
         seam.block(x,y-.043,.26,.018,.042,10.77,"a29c96",angle)
+
+    return np.array(line).T
+
+
+def bronze_letters(m, facade):
+    # Both 实拍005 and 风光09 show metallic faces with darker returns.
+    # Keep the original strokes, bevels and the tangent of each character.
+    # The light is an estimate. The cap shadow sits on the curved stone
+    # surface, behind the letters, with a small offset to prevent z-fighting.
+    wall_x, wall_y = facade
+    shade = m.part("008-07 弧墙上的题名投影", 254)
+    for slot, char, count in ((259, "讲", 264), (260, "堂", 313), (261, "群", 404)):
+        tri = m.original_triangles(slot)
+        normal = np.cross(tri[:, 1]-tri[:, 0], tri[:, 2]-tri[:, 0])
+        normal /= np.linalg.norm(normal, axis=1)[:, None]
+        front = normal[:, 1] < -.95
+        if front.sum() != count or not np.all(np.isfinite(normal)):
+            raise ValueError(("Check lecture lettering", slot))
+        # Dark bronze side walls, a fine highlight on the upper bevel
+        # and a warmer gold face. Preserve metallic contrast in shade.
+        part = m.part(f"008-{slot} 题名{char}金属面与包边", slot)
+        rgb = np.full(len(tri), "513736")
+        bevel = (normal[:, 1] < -.35) & ~front
+        rgb[bevel] = "815441"
+        rgb[bevel & (normal[:, 2] > .24)] = "e3bc80"
+        rgb[front] = "bf8b4e"
+        indices = np.arange(tri.size//3).reshape(-1, 3)
+        part.mesh(tri.reshape(-1, 3).tolist(), indices.tolist(), rgb.tolist())
+        cap = tri[front].copy()
+        depth = np.interp(cap[:, :, 0], wall_x, wall_y)-cap[:, :, 1]
+        if depth.min() < .23 or depth.max() > .29:
+            raise ValueError(("Check wall clearance", slot))
+        cap[:, :, 0] += .24*depth
+        cap[:, :, 2] -= .48*depth
+        cap[:, :, 1] = np.interp(cap[:, :, 0], wall_x, wall_y)-.043
+        for points in cap:
+            shade.mesh(points.tolist(), [(0, 1, 2)], "76635b")
+        m.replace(slot)
 
 
 def lamps(m):
@@ -105,6 +144,7 @@ def planting(m):
 
 
 def detail(m):
-    curved_skin(m)
+    facade = curved_skin(m)
+    bronze_letters(m, facade)
     lamps(m)
     planting(m)
