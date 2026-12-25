@@ -1,0 +1,274 @@
+{
+  "资料": "江苏大学英文网校园活动与设施实拍",
+  "等级": "A",
+  "核实方式": "用 Playwright Extension 访问英文主页下的 Resources 与 Campus life，逐图读取原始响应并人工核对建筑特征。仅取环境，未提取人物信息。",
+  "采集日期": "2026-12-26",
+  "授权": "公开浏览。原图、图层和瓦片的复制、上传与再分发授权未确认。仅记录检索信息、事实及自拟核验说明。",
+  "用途": "核对图书馆入口、石板拼缝和广场灯具。体育馆照片与体育部原图疑似同源。未定位场馆、住宿与餐饮另列。",
+  "时效": "2023 至 2025 年图书馆广场活动，日期为报道发布时间。响应时间不代表拍摄日期。临时布置不可当成永久设施。",
+  "归属": "图书馆依据校方地点说明、玻璃门厅和竖向馆名核对。未具备独立识别依据的条目保留空地点。",
+  "去重": "同向活动照片只补充局部细节，海报、合影和室内照片不增加室外视角数。未修改初版 109 条验收断言。",
+  "照片": [
+    {
+      "编号": "英网01",
+      "地点": [
+        "020"
+      ],
+      "视角": "隔水侧面",
+      "观察": "有树枝遮挡的高位檐口、独立圆盘灯、折线状岸石和短阶。对照体育实拍01，疑为同一照片的窄幅裁切，不新增角度。",
+      "网页": "https://eng.ujs.edu.cn/Resources/Sports_Facilities.htm",
+      "标题": "Sports Facilities-Home--Jiangsu University",
+      "页面日期": null,
+      "页面响应SHA256": "44a8d51af5b91825178f2cdf481d3d312f92cd21bce6930d6e7fdd8a900e0327",
+      "图片": "https://eng.ujs.edu.cn/__local/6/89/6B/EC56853D794B9F08D3AD00B6C64_48759CF9_F400.jpg",
+      "SHA256": "4c6bf68c3267ded875f479d6d04e40bb18041eeb4c678bb69d5cfb671ad0fde2",
+      "字节": 62464,
+      "像素": [
+        550,
+        309
+      ],
+      "响应修改时间": "Mon, 14 Sep 2020 15:39:10 GMT",
+      "拍摄日期": null
+    },
+    {
+      "编号": "英网02",
+      "地点": [],
+      "视角": "室内看台",
+      "观察": "可见绿黄蓝色座席及屋架，无法确定具体场馆和方位。只作室内线索。",
+      "网页": "https://eng.ujs.edu.cn/Resources/Sports_Facilities.htm",
+      "标题": "Sports Facilities-Home--Jiangsu University",
+      "页面日期": null,
+      "页面响应SHA256": "44a8d51af5b91825178f2cdf481d3d312f92cd21bce6930d6e7fdd8a900e0327",
+      "图片": "https://eng.ujs.edu.cn/__local/4/3B/3B/7DD0F478529608BBFC87B3FA736_B3132CE3_14736.jpg",
+      "SHA256": "68190d8dd41aa7041d750b8092e7638ea573c4201cdebe159f800c73e195c10e",
+      "字节": 83766,
+      "像素": [
+        640,
+        427
+      ],
+      "响应修改时间": "Mon, 14 Sep 2020 13:21:25 GMT",
+      "拍摄日期": null
+    },
+    {
+      "编号": "英网03",
+      "地点": [],
+      "视角": "宿舍组团",
+      "观察": "折线楼身、蓝色连续窗带与屋顶矩形构架。楼号与是否在本校区待核。",
+      "网页": "https://eng.ujs.edu.cn/Resources/Dormitory.htm",
+      "标题": "Dormitory-Home--Jiangsu University",
+      "页面日期": null,
+      "页面响应SHA256": "1c52b3813b7ee3edca2adcd400656e60ddad1d64f9a2fee5e18d3bde606bc47a",
+      "图片": "https://eng.ujs.edu.cn/__local/3/29/43/6221BCF32FAC699B5B253D05157_3690B6BA_AFD0D.png",
+      "SHA256": "f987169dcf641aa2e997852ff87d3c7a57f3ee43ddd1ab417722c6d3083af2b8",
+      "字节": 720141,
+      "像素": [
+        800,
+        358
+      ],
+      "响应修改时间": "Thu, 23 Nov 2023 08:08:19 GMT",
+      "拍摄日期": null
+    },
+    {
+      "编号": "英网04",
+      "地点": [],
+      "视角": "餐厅室内",
+      "观察": "长出餐台和上挂菜单牌，场地待定位。不计室外。",
+      "网页": "https://eng.ujs.edu.cn/Resources/Food___Dining.htm",
+      "标题": "Food & Dining-Home--Jiangsu University",
+      "页面日期": null,
+      "页面响应SHA256": "8aa5c3e62670c587b9c2dc58f6c92659b6a12f41f085704e9b87c4bc3619fe7e",
+      "图片": "https://eng.ujs.edu.cn/__local/0/B6/1F/7BD32E32EC776EFC75F2B779923_810450CE_F8D9B.png",
+      "SHA256": "576fde5a5e21c3acb1823bcfe06c805575639c56f83e688f6479d2c57dd24f37",
+      "字节": 1019291,
+      "像素": [
+        800,
+        450
+      ],
+      "响应修改时间": "Thu, 23 Nov 2023 08:19:45 GMT",
+      "拍摄日期": null
+    },
+    {
+      "编号": "英网05",
+      "地点": [],
+      "视角": "餐厅室内",
+      "观察": "木色格栅吊顶，沿柱侧有桌椅。餐厅名称待核。",
+      "网页": "https://eng.ujs.edu.cn/Resources/Food___Dining.htm",
+      "标题": "Food & Dining-Home--Jiangsu University",
+      "页面日期": null,
+      "页面响应SHA256": "8aa5c3e62670c587b9c2dc58f6c92659b6a12f41f085704e9b87c4bc3619fe7e",
+      "图片": "https://eng.ujs.edu.cn/__local/C/19/4F/804BF72E51C2F6634FBB504ED45_BA533950_FC24F.png",
+      "SHA256": "6c25f3a88d575fa22a70780c89667009a1c0af62dc595bd1ac888455a526ae65",
+      "字节": 1032783,
+      "像素": [
+        800,
+        600
+      ],
+      "响应修改时间": "Thu, 23 Nov 2023 08:20:03 GMT",
+      "拍摄日期": null
+    },
+    {
+      "编号": "英网06",
+      "地点": [],
+      "视角": "餐厅室内",
+      "观察": "黄灯与弧形吊顶，木色隔断，场地待核。",
+      "网页": "https://eng.ujs.edu.cn/Resources/Food___Dining.htm",
+      "标题": "Food & Dining-Home--Jiangsu University",
+      "页面日期": null,
+      "页面响应SHA256": "8aa5c3e62670c587b9c2dc58f6c92659b6a12f41f085704e9b87c4bc3619fe7e",
+      "图片": "https://eng.ujs.edu.cn/__local/3/BD/F9/E248183607AEE6350DBC7D90B34_9BAE0334_D0082.png",
+      "SHA256": "29f4ea9c9c9ae520b09f97a49ff81a06a1bfa66972f597bcea88074da726aac7",
+      "字节": 852098,
+      "像素": [
+        800,
+        450
+      ],
+      "响应修改时间": "Thu, 23 Nov 2023 08:20:19 GMT",
+      "拍摄日期": null
+    },
+    {
+      "编号": "英网07",
+      "地点": [
+        "002"
+      ],
+      "视角": "马拉松集合区偏左仰看",
+      "观察": "大幅玻璃窗前为密集竖梃，门厅玻璃内退，上方横跨通透的挑檐。成排白色多头灯。活动人群遮挡下部。",
+      "网页": "https://eng.ujs.edu.cn/info/1475/11488.htm",
+      "标题": "2024 The Most Beautiful Campus Marathon held at Jiangsu University-Home--Jiangsu University",
+      "页面日期": "2024-04-17",
+      "页面响应SHA256": "988ca68b2b03917f697011b8efe895ad44c46cae81b74d3187e5371fe621b222",
+      "图片": "https://eng.ujs.edu.cn/__local/C/5D/41/A8C8B0A75C969F6D6882D459755_E32B8E8E_56FE7.jpg",
+      "SHA256": "98cce6e1dde6570b8b1eac0216c5f2de230085f022b1de84a07008b75f9c20ec",
+      "字节": 356327,
+      "像素": [
+        1500,
+        984
+      ],
+      "响应修改时间": "Sat, 13 Apr 2024 14:28:15 GMT",
+      "拍摄日期": null
+    },
+    {
+      "编号": "英网08",
+      "地点": [],
+      "视角": "运动会跑道",
+      "观察": "红褐色直跑道相邻看台，背后树列与浅色楼。运动会为 2015 年，报道为 2017 年，不据此指认具体场地。",
+      "网页": "https://eng.ujs.edu.cn/info/1475/9938.htm",
+      "标题": "JSU Sports Meeting 2015-Home--Jiangsu University",
+      "页面日期": "2017-03-24",
+      "页面响应SHA256": "05190f4cb92afc89a49859aec6de79e665aacef6a93aa8a779004d6431e8296a",
+      "图片": "https://eng.ujs.edu.cn/__local/D/5F/C2/FDAD56540C45861E94CFB2BBD78_9A167DE9_1A109.jpg?e=.jpg",
+      "SHA256": "12c5b3d146ec92c05db710c056e502a022a45cd6579eb1dc9585a506f642d0d4",
+      "字节": 106761,
+      "像素": [
+        448,
+        299
+      ],
+      "响应修改时间": "Mon, 14 Sep 2020 22:25:01 GMT",
+      "拍摄日期": null
+    },
+    {
+      "编号": "英网09",
+      "地点": [
+        "002"
+      ],
+      "视角": "广场正视入口",
+      "观察": "前景浅石铺装被暗色直条分开，正中为多跨高玻璃，右侧为灰色分块面。舞台遮住门扇。",
+      "网页": "https://eng.ujs.edu.cn/info/1475/12128.htm",
+      "标题": "The 15th Int’l Culture Festival Opens-Home--Jiangsu University",
+      "页面日期": "2025-04-25",
+      "页面响应SHA256": "a8adb42fbe87e08e010ad11bfaf7ddf0a718be67e2ea7334554fcd62be785324",
+      "图片": "https://eng.ujs.edu.cn/__local/1/4F/1A/729570C3DE8E5FB031DEA2975AF_83440815_96BBD.png",
+      "SHA256": "9a9b6a0af96967c15b0942d0ea7040f3988c27ac98996d822a8994543fbbf4c0",
+      "字节": 617405,
+      "像素": [
+        554,
+        278
+      ],
+      "响应修改时间": "Tue, 27 May 2025 02:37:13 GMT",
+      "拍摄日期": null
+    },
+    {
+      "编号": "英网10",
+      "地点": [
+        "002"
+      ],
+      "视角": "广场正视入口",
+      "观察": "距舞台较远可见浅色矩形地砖和深色带，左翼玻璃窗逐层分格，右侧墙与左侧围出入口。与 2025 年视线接近，不另计独立角度。",
+      "网页": "https://eng.ujs.edu.cn/info/1475/11538.htm",
+      "标题": "14th International Culture Festival-Home--Jiangsu University",
+      "页面日期": "2024-04-25",
+      "页面响应SHA256": "868e49bd8cb211f997b07b48c0abf5beb963767e5a0afe7d2dd015f48efea1bd",
+      "图片": "https://eng.ujs.edu.cn/__local/F/83/55/1F670AA46694983F1A0AD6E8D5B_2888CA01_639A4.jpg",
+      "SHA256": "5daa16a90003efab898aaf390bae80ffca086489c56670f79e773aea60b0ae0b",
+      "字节": 407972,
+      "像素": [
+        2048,
+        1024
+      ],
+      "响应修改时间": "Wed, 24 Apr 2024 00:54:55 GMT",
+      "拍摄日期": null
+    },
+    {
+      "编号": "英网11",
+      "地点": [
+        "002"
+      ],
+      "视角": "广场仰看馆名下部",
+      "观察": "灰色墙面长方石板深浅交错，两行凸起金字与印章，近玻璃一侧竖列窄窗，门厅上部通透格栅可见。题名上部出框，不能确认书法全貌。",
+      "网页": "https://eng.ujs.edu.cn/info/1475/11538.htm",
+      "标题": "14th International Culture Festival-Home--Jiangsu University",
+      "页面日期": "2024-04-25",
+      "页面响应SHA256": "868e49bd8cb211f997b07b48c0abf5beb963767e5a0afe7d2dd015f48efea1bd",
+      "图片": "https://eng.ujs.edu.cn/__local/0/6B/52/B18E2C0A39E21C1E44B4CDFAC91_14F05D30_782C6.jpg",
+      "SHA256": "958f88c6210f82ee0bfce84922e8154ec1fda07693b0a06ff326ce0d0b21229f",
+      "字节": 492230,
+      "像素": [
+        2000,
+        1254
+      ],
+      "响应修改时间": "Mon, 22 Apr 2024 08:40:08 GMT",
+      "拍摄日期": null
+    },
+    {
+      "编号": "英网12",
+      "地点": [
+        "002"
+      ],
+      "视角": "广场正中向门厅",
+      "观察": "左侧玻璃墙在折角处呈弧形，右侧面板相邻错缝，门下部被舞台遮挡。与后两年活动机位近似。",
+      "网页": "https://eng.ujs.edu.cn/info/1475/9818.htm",
+      "标题": "13th International Culture Festival of JSU Kicks Off-Home--Jiangsu University",
+      "页面日期": "2023-05-12",
+      "页面响应SHA256": "5be36737cd439d524a31792284e4cff1e3d600b44a0a5b44ae6b4ad8d485fd57",
+      "图片": "https://eng.ujs.edu.cn/__local/2/02/7C/F40EA183D615FE7ECAC66768B66_9B2C3BC7_53093.jpeg",
+      "SHA256": "544dc245d7d34388115f4b2236ed7d0786fac7916d24590a2c448bbf2b43d269",
+      "字节": 340115,
+      "像素": [
+        1500,
+        1000
+      ],
+      "响应修改时间": "Mon, 03 Jul 2023 11:53:59 GMT",
+      "拍摄日期": null
+    },
+    {
+      "编号": "英网13",
+      "地点": [
+        "002"
+      ],
+      "视角": "左翼窗墙转角",
+      "观察": "玻璃外墙深色竖梃按层重复，转角有横向分层，门厅上缘为钢格。地面及门口有人群遮挡。",
+      "网页": "https://eng.ujs.edu.cn/info/1475/9818.htm",
+      "标题": "13th International Culture Festival of JSU Kicks Off-Home--Jiangsu University",
+      "页面日期": "2023-05-12",
+      "页面响应SHA256": "5be36737cd439d524a31792284e4cff1e3d600b44a0a5b44ae6b4ad8d485fd57",
+      "图片": "https://eng.ujs.edu.cn/__local/E/67/6E/0345299B8EA83CD20C01BDD3BB6_3830FD9A_56F98.jpeg",
+      "SHA256": "4e03f1e498f764ab9bdb9d7a02814766da8f2e3be00a2820abf68ebbe8e8f482",
+      "字节": 356248,
+      "像素": [
+        1500,
+        1000
+      ],
+      "响应修改时间": "Mon, 03 Jul 2023 11:27:23 GMT",
+      "拍摄日期": null
+    }
+  ]
+}
