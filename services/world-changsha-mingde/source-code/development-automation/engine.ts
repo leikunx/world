@@ -8,6 +8,9 @@ export function engineChunks(): GetManualChunk {
   const assigned = new Map<string, string>();
   let initialized = false;
   return (id, { getModuleInfo, getModuleIds }) => {
+    // The two foyer assemblies share the activation boundary of campus.
+    // Keep them separate from both the common planner and the white model.
+    if (/\/frontend-web-ux\/src\/(arts-square|hall-art)\.ts$/.test(id)) return "arts-hall";
     if (!initialized) {
       initialized = true;
       const ids = [...getModuleIds()]

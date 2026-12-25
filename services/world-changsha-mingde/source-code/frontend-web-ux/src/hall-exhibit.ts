@@ -1,3 +1,5 @@
+import { edition } from "./edition";
+import { artDoors } from "./arts-square-plan";
 import { facade, pi, type Builder } from "./kit";
 import { artFloor as y, artCeiling as ceiling, artExhibits, artWest, artEast } from "./hall-plan";
 
@@ -9,10 +11,26 @@ export function exhibit(b: Builder, west: boolean) {
   const length = west ? w : d;
   for (const side of [-1, 1]) {
     const v = side * ((west ? d : w) / 2 - 0.433);
-    f("block", cream, 0, y, v, length - 0.64, ceiling - y, 0.172);
-    f("block", dark, 0, y, v - side * 0.087, length - 0.54, 0.161, 0.132);
+    // Continue both the wall lining and the skirting on either side of
+    // the public doors. Keep individual picture rails outside their jambs.
+    const gap =
+      !edition && side === (west ? 1 : -1)
+        ? west
+          ? artDoors.west - x
+          : z - artDoors.east
+        : undefined;
+    const span = length / 2 - 0.32;
+    const runs =
+      gap === undefined
+        ? [[-span, span] as const]
+        : [[-span, gap - 1.65] as const, [gap + 1.65, span] as const];
+    for (const [l, r] of runs) {
+      f("block", cream, (l + r) / 2, y, v, r - l, ceiling - y, 0.172);
+      f("block", dark, (l + r) / 2, y, v - side * 0.087, r - l, 0.161, 0.132);
+    }
     for (let i = -2; i <= 2; i++) {
       const u = i * length * 0.183;
+      if (gap !== undefined && Math.abs(u - gap) < 2.95) continue;
       f("block", dark, u, y + 0.69, v - side * 0.116, 2.53, 1.75, 0.128);
       f("block", 0xf2e6cd, u, y + 0.76, v - side * 0.202, 2.38, 1.61, 0.061);
       f("block", 0x8da7aa, u, y + 0.85, v - side * 0.249, 2.17, 1.42, 0.042);

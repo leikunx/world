@@ -1,4 +1,5 @@
-import { beforeStand } from "./edition";
+import { artFront } from "./arts-square-plan";
+import { edition, beforeStand } from "./edition";
 import { offset, track, artsEntry } from "./fixtures";
 import { gym } from "./gym-plan";
 import { rostrum } from "./hall-plan";
@@ -19,7 +20,7 @@ function entry(
     x,
     z,
     heading,
-    pitch: id === "arts" ? 8 : id === "gym" ? 14 : 0,
+    pitch: id === "arts" || id === "arts-front" ? 8 : id === "gym" ? 14 : 0,
     pin: [x + Math.sin(angle) * 5, 2.7, z - Math.cos(angle) * 5],
     note,
     zone,
@@ -58,8 +59,21 @@ export const hallEntrances: Place[] = [
     "弼时艺术馆",
     offset(artsEntry, 0, 11.9),
     (-artsEntry[2] * 180) / Math.PI,
-    "登上六级弧形台阶，穿过玻璃门。门厅通往西厅和东厅。",
+    edition
+      ? "登上六级弧形台阶，穿过玻璃门。门厅通往西厅和东厅。"
+      : "教学通道一侧的入口。经西厅向南可到广场弧形门厅。",
   ),
+  ...(edition
+    ? []
+    : [
+        entry(
+          "arts-front",
+          "弼时艺术馆 · 广场正门",
+          offset(artFront, 0, 11.9),
+          45,
+          "从南门广场踏上六级弧形石阶。左侧坡道与玻璃正门同层，进门可到东西两厅。",
+        ),
+      ]),
   entry(
     "dorm-north",
     "学生宿舍北楼",

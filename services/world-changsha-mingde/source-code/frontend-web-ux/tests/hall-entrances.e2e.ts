@@ -196,3 +196,27 @@ test.describe("compact gallery", () => {
     await hold(true);
   });
 });
+
+test("023 enter from the south gate square on the arc axis, then walk back to level ground", async ({
+  page,
+}) => {
+  test.setTimeout(65000);
+  await page.goto("/?prefetch=0&place=hall-arts-front&view=first");
+  await ready(page);
+  const w = page.locator("#world");
+  await expect.poll(() => furniture(page)).toEqual(["hall-exhibit"]);
+  await expect(w).toHaveAttribute("data-surface", "0.095");
+  const start = (await w.getAttribute("data-position"))!.split(",").map(Number);
+  expect(start[0]).toBeCloseTo(9.617, 1);
+  expect(start[1]).toBeCloseTo(72.083, 1);
+  await cross(page, "w", 0, 20.74, 1);
+  await expect(w).toHaveAttribute("data-surface", "0.935");
+  await page.keyboard.press("f");
+  await expect(w).toHaveAttribute("data-mode", "walk");
+  await page.goto("/?prefetch=0");
+  await ready(page);
+  await expect(w).toHaveAttribute("data-surface", "0.935");
+  await cross(page, "s", 0, 13.19, -1);
+  await expect(w).toHaveAttribute("data-surface", "0.095");
+  expect(await page.pageErrors()).toEqual([]);
+});

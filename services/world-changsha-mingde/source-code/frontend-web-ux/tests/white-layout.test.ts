@@ -36,7 +36,12 @@ test("white massing matches the walk's campus trees, including diameters and hei
       if (name === "crown") {
         expect(m.w).toBeCloseTo(2 * t.r, 6);
         expect(m.y + m.h / 2).toBeCloseTo(t.h + t.y, 6);
-      } else expect(m.y - m.h / 2).toBeCloseTo(0, 6);
+      } else {
+        // The southwest tree beds sit 32 cm above the track, not on the upper court.
+        const grade = t.plot === "SW" ? 0.155 - 3 + 0.32 : 0;
+        expect(m.y - m.h / 2).toBeCloseTo(grade, 6);
+        expect(m.y + m.h / 2).toBeCloseTo(t.y + t.h * 0.65, 6);
+      }
     });
   }
 });

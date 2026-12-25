@@ -1,5 +1,7 @@
+import { laterBend } from "./edition";
+import { recessedEdges, apronBack, apronEnd, apronRise } from "./apron";
 import { offset, track } from "./fixtures";
-import { inside, type Point, type Place } from "./site";
+import { boundary, inside, type Point, type Place } from "./site";
 
 // Track coordinates in metres. Keep the running lanes level. The court and the
 // forecourt stay on the upper terrace. See not-code/terrain.md for the evidence.
@@ -30,6 +32,21 @@ export function inField(x: number, z: number) {
   return x < -53 && x > -174 && z >= -158 && z <= 28 && inside(x, z, basin);
 }
 
+// The field polygon is used to check tree clearance. The adjacent public
+// apron is a separate space. Cut the two as one floor, without an interior wall.
+// Preserve the former ground level in undated comparison layouts.
+export const apronFill: Point[] = [apronEnd, ...apronBack, basin[9]!, basin[8]!];
+export const excavation = [...basin.slice(0, 8), ...apronFill.slice(0, -1)];
+const retaining = laterBend
+  ? [...rim.slice(0, 8), ...apronFill.slice(0, -2).map(([x, z]) => fieldCoords(x, z)), rim[9]!]
+  : rim;
+export const lowerGround = (x: number, z: number) =>
+  laterBend && x >= -173 && x <= -123 && z >= 11 && z <= 41 && inside(x, z, apronFill);
+export function pitchSurface(x: number, z: number) {
+  if (lowerGround(x, z)) return pitchY + apronRise(x, z);
+  if (inField(x, z)) return pitchY + (laterBend ? apronRise(x, z) : 0);
+}
+
 // Break the district slabs around the sunken pitch. Keep each cut a little
 // inside the outer perimeter so the Sculta ground conceals all the seams.
 export function aroundField(
@@ -42,26 +59,42 @@ export function aroundField(
   function band(l: number, r: number, a: number, b: number) {
     rect((l + r) / 2, (a + b) / 2, r - l, b - a);
   }
-  const low = Math.floor(Math.min(...basin.map((p) => p[1]))) - 1,
-    high = Math.ceil(Math.max(...basin.map((p) => p[1]))) + 1;
+  const cut = laterBend ? excavation : basin;
+  const low = Math.floor(Math.min(...cut.map((p) => p[1]))) - 1,
+    high = Math.ceil(Math.max(...cut.map((p) => p[1]))) + 1;
   band(left, right, top, low);
   band(left, right, high, bottom);
-  for (let z = low; z < high; z += 4) {
-    const end = Math.min(high, z + 4);
+  function tile(z: number, end: number) {
     const across: number[] = [];
-    basin.forEach(([x1, z1], i) => {
-      const [x2, z2] = basin[(i + 1) % basin.length]!;
+    cut.forEach(([x1, z1], i) => {
+      const [x2, z2] = cut[(i + 1) % cut.length]!;
       if (z1 >= z - 0.02 && z1 <= end + 0.02) across.push(x1);
       for (const v of [z, end])
         if (z1 > v !== z2 > v) across.push(x1 + ((x2 - x1) * (v - z1)) / (z2 - z1));
     });
     if (!across.length) {
       band(left, right, z, end);
-      continue;
+      return;
     }
-    band(left, Math.min(...across) - 0.08, z, end);
-    band(Math.max(...across) + 0.08, right, z, end);
+    const west = Math.min(...across) - 0.08,
+      east = Math.max(...across) + 0.08;
+    // Subdivide only at the diagonal boundary. A coarse four-metre band
+    // there leaves triangular gaps visible from the street.
+    if (
+      laterBend &&
+      end > 10 &&
+      end - z > 0.04 &&
+      (!inside(west, end, boundary) || !inside(east, end, boundary))
+    ) {
+      const middle = (z + end) / 2;
+      tile(z, middle);
+      tile(middle, end);
+      return;
+    }
+    band(left, west, z, end);
+    band(east, right, z, end);
   }
+  for (let z = low; z < high; z += 4) tile(z, Math.min(high, z + 4));
 }
 
 // The two long stairs on the south side share a landing, with a window
@@ -120,7 +153,8 @@ export function stairs(f: Flight) {
   return a;
 }
 export function sportSurface(x: number, z: number) {
-  if (x > -52 || x < -174 || z < -158 || z > 28) return;
+  if (x > -52 || x < -174 || z < -158 || z > 41) return;
+  if (lowerGround(x, z)) return pitchY + apronRise(x, z);
   const [u, v] = fieldCoords(x, z);
   if (u >= stairOuter && u < 54 && Math.abs(v) < 69) return deckTop;
   if (!inside(u, v, rim)) return;
@@ -140,13 +174,19 @@ export function sportSurface(x: number, z: number) {
         : Math.floor((dist - f.rest) / f.tread);
     return deckTop - stepHeight * index;
   }
-  return pitchY;
+  return pitchY + (laterBend ? apronRise(x, z) : 0);
 }
 
-export type Edge = (a: Point, b: Point, kind: "rim" | "side" | "landing") => void;
+export type Edge = (a: Point, b: Point, kind: "rim" | "side" | "landing" | "behindWall") => void;
 export function eachEdge(put: Edge) {
-  rim.forEach((p, i) => {
-    const next = rim[(i + 1) % rim.length]!;
+  retaining.forEach((p, i) => {
+    const next = retaining[(i + 1) % retaining.length]!;
+    // The retaining line in this corner lies inside the solid portal walls.
+    // Keep the level boundary solid but omit the railing through the door.
+    if (laterBend && i >= 9 && i < 9 + recessedEdges) {
+      put(p, next, "behindWall");
+      return;
+    }
     if (i !== 4) {
       put(p, next, "rim");
       return;

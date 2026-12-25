@@ -1,3 +1,6 @@
+import { laterBend } from "./edition";
+import { middleCourt } from "./west-court-plan";
+import { middleEnd } from "./middle-wing";
 import type { Builder } from "./kit";
 import { gallery as g } from "./gallery-plan";
 import {
@@ -189,6 +192,10 @@ function partitions(b: Builder, p: School) {
     z = (front + back) / 2;
   for (let i = 0; i <= sections.length; i++) {
     const x = sections[i]?.a ?? p.right;
+    if (i === 0 && laterBend && p.name === middleCourt) {
+      middleEnd(b, p);
+      continue;
+    }
     const exterior = i === 0 || i === sections.length;
     const lakeWall = p === chengSouth && i === sections.length;
     const prev = sections[i - 1],

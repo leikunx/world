@@ -1,3 +1,4 @@
+import { portal } from "./annex-portal";
 import type { Builder } from "./kit";
 import { facade } from "./kit";
 import { track } from "./fixtures";
@@ -111,18 +112,20 @@ export function trackFrontage(b: Builder) {
 function southBlock(b: Builder) {
   supports((x, z, w, d, hi, lo, yaw) => {
     b.box(ash, x, lo, z, w, hi - lo, d, yaw, "stone");
-    b.box(0xafa49a, x, 0, z, w + 0.024, 0.67, d + 0.024, yaw);
+    b.box(0xafa49a, x, lo, z, w + 0.024, 0.67, d + 0.024, yaw);
   });
   for (const [index, { frame, w, d, height, bays }] of wings.entries()) {
     const f = facade(b, frame[0], frame[1], frame[2]);
-    const tall = index === 0,
-      levels = tall ? 3 : 2;
+    if (index === 0) {
+      portal(f, b.low);
+      continue;
+    }
+    const levels = 2;
     const course = (height - base) / levels;
-    f("block", tall ? brick : 0xe1ded7, 0, base, 0, w, height - base, d, tall ? "brick" : "stone");
+    f("block", 0xe1ded7, 0, base, 0, w, height - base, d, "stone");
     f("block", brow, 0, base - 0.019, 0, w + 0.21, 0.28, d + 0.21);
-    // 080 · 俯25. The tower has a dark weathered flat roof and a light parapet.
-    // The lower service decks are paler. Equipment positions are approximate.
-    const deck = tall ? 0x817765 : index === 1 ? 0xa29a8c : 0xb9b4a8;
+    // 080 · 俯25. Equipment positions are approximate.
+    const deck = index === 1 ? 0xa29a8c : 0xb9b4a8;
     f("block", deck, 0, height + index * 0.01, 0, w + 0.24, 0.137, d + 0.24);
     for (const sign of [-1, 1]) {
       f("block", ash, 0, height + 0.13, sign * d * 0.5, w + 0.184, 0.424, 0.19);
@@ -130,14 +133,10 @@ function southBlock(b: Builder) {
       const face = sign * (d * 0.5 + 0.034);
       for (let j = 0; j < levels; j++) {
         const y = base + j * course;
-        if (!tall) f("block", 0xb9b9b6, 0, y + 0.376, face, w, 0.106, 0.175);
+        f("block", 0xb9b9b6, 0, y + 0.376, face, w, 0.106, 0.175);
         for (let i = 0; i < bays; i++) {
           const u = ((i + 0.5 - bays / 2) * w) / bays;
-          if (tall && i === 0) {
-            f("block", ash, u, y, face, w / bays, course, 0.176);
-            continue;
-          }
-          const ww = (w / bays) * (tall ? 0.56 : 0.684);
+          const ww = (w / bays) * 0.684;
           f("block", shadow, u, y + 1.044, face, ww, 1.481, 0.108);
           f("block", pane, u, y + 1.103, face + sign * 0.052, ww - 0.088, 1.32, 0.053, "glass");
           f("block", brow, u, y + 0.946, face, ww + 0.192, 0.094, 0.21);
@@ -146,26 +145,15 @@ function southBlock(b: Builder) {
         }
       }
     }
-    if (tall) {
-      f("block", ash, -w / 2, base, 0, 0.255, height - base, d);
-      for (let j = 0; j < levels; j++) {
-        const y = base + j * course;
-        f("block", brow, -w * 0.5, y + 0.17, 0, 0.524, 0.112, d);
-        f("block", pane, -w * 0.5 - 0.118, y + 1.02, -1.56, 0.082, 1.44, 4.626, "glass");
-        for (let i = -2; i <= 2; i++)
-          f("block", ash, -w * 0.5 - 0.2, y + 1, -1.56 + i * 1.127, 0.049, 1.46, 0.05);
-      }
-    } else {
-      // Keep the centre of the roof clear. A pair of lines crosses the decks,
-      // with a cluster of units on the street side, not a second full row.
-      const y = height + 0.137 + index * 0.01;
-      for (const side of [-1, 1]) f("block", 0x807a72, side * 2.15, y, 0, 0.15, 0.12, d - 0.54);
-      f("block", 0xcac4bb, 0, y, d * 0.19, w - 0.33, 0.139, 0.18);
-      for (let i = -1; i <= 1; i++) {
-        const u = i * 3.69;
-        f("block", 0xe2ded4, u, y, d * 0.29, 1.51, 0.74, 1.13);
-        f("column", 0x696865, u, y + 0.735, d * 0.29, 0.82, 0.037, 0.82);
-      }
+    // Keep the centre of the roof clear. A pair of lines crosses the decks,
+    // with a cluster of units on the street side, not a second full row.
+    const y = height + 0.137 + index * 0.01;
+    for (const side of [-1, 1]) f("block", 0x807a72, side * 2.15, y, 0, 0.15, 0.12, d - 0.54);
+    f("block", 0xcac4bb, 0, y, d * 0.19, w - 0.33, 0.139, 0.18);
+    for (let i = -1; i <= 1; i++) {
+      const u = i * 3.69;
+      f("block", 0xe2ded4, u, y, d * 0.29, 1.51, 0.74, 1.13);
+      f("column", 0x696865, u, y + 0.735, d * 0.29, 0.82, 0.037, 0.82);
     }
   }
 }

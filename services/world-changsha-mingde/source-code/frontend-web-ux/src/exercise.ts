@@ -1,12 +1,12 @@
 import type { Builder } from "./kit";
 import { fitnessDeck, violet, aqua } from "./fitness";
-import { beforeStand, earlyBend } from "./edition";
+import { beforeStand, earlyBend, laterBend } from "./edition";
 import { mats, parallel as p, singles as s, rubberTop } from "./exercise-plan";
 
-const enamel = violet,
-  collar = 0x493f6c,
+const enamel = laterBend ? 0x34413e : violet,
+  collar = laterBend ? 0x59645c : 0x493f6c,
   metal = 0xbac3c5,
-  cap = 0xe6d49b;
+  cap = laterBend ? 0xadb0a1 : 0xe6d49b;
 
 function upright(b: Builder, x: number, z: number, h: number) {
   const tube = (y: number, height: number, width: number, tint: number) =>
@@ -25,20 +25,20 @@ function upright(b: Builder, x: number, z: number, h: number) {
 export function exercise(b: Builder) {
   // One open grassy area in W, then a pale strip against the darker
   // apron in T and K23. The mats and later equipment are estimates.
-  b.add(
-    "exercisePad",
-    earlyBend ? 0x739967 : 0x166e5d,
-    -148.95,
-    0.014,
-    28,
-    46.5,
-    0.052,
-    32.6,
-    0,
-    earlyBend ? "grass" : "path",
-  );
-  if (!earlyBend)
-    b.add("exerciseStrip", 0x409660, -151.3, 0.058, 25.4, 35.8, 0.017, 24.8, 0, "path");
+  if (!laterBend)
+    b.add(
+      "exercisePad",
+      earlyBend ? 0x739967 : 0x166e5d,
+      -148.95,
+      0.014,
+      28,
+      46.5,
+      0.052,
+      32.6,
+      0,
+      earlyBend ? "grass" : "path",
+    );
+
   for (const [x, z, w, d] of mats) {
     b.box(0x314748, x, 0.061, z, w, 0.025, d);
     b.box(0x418c84, x, 0.084, z, w - 0.074, rubberTop - 0.084, d - 0.074);
@@ -68,10 +68,16 @@ export function exercise(b: Builder) {
     const y = rubberTop + height;
     const left = s.posts[i]!,
       right = s.posts[i + 1]!;
-    b.beam("column", aqua, [left, y, s.z], [right, y, s.z], 0.042);
+    b.beam("column", laterBend ? 0x69736a : aqua, [left, y, s.z], [right, y, s.z], 0.042);
     for (const dx of [-0.31, 0.31]) {
       const x = (left + right) / 2 + dx;
-      b.beam("column", 0x399698, [x - 0.16, y, s.z], [x + 0.16, y, s.z], 0.044);
+      b.beam(
+        "column",
+        laterBend ? 0x374741 : 0x399698,
+        [x - 0.16, y, s.z],
+        [x + 0.16, y, s.z],
+        0.044,
+      );
     }
   }
   if (beforeStand) return fitnessDeck(b);
@@ -84,8 +90,8 @@ export function exercise(b: Builder) {
       b.add("column", cap, x, y - 0.31, z, 0.139, 0.069, 0.139);
       b.beam("column", collar, [x, y - 0.043, z - 0.068], [x, y - 0.043, z + 0.068], 0.091);
       const end = p.z + side * p.half;
-      b.beam("column", 0x493f6c, [x, y, end - 0.04 * side], [x, y, end + 0.006 * side], 0.065);
+      b.beam("column", collar, [x, y, end - 0.04 * side], [x, y, end + 0.006 * side], 0.065);
     }
-    b.beam("column", violet, [x, y, p.z - p.half], [x, y, p.z + p.half], 0.058, 0.068);
+    b.beam("column", enamel, [x, y, p.z - p.half], [x, y, p.z + p.half], 0.058, 0.068);
   }
 }

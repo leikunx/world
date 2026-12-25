@@ -8,6 +8,7 @@ import { spotsFor, retainSpot } from "./photo-spots";
 import { findPlace } from "./site";
 import {
   beforeStand,
+  laterBend,
   edition,
   earlyBend,
   originalPlan,
@@ -69,6 +70,8 @@ function groveNote(spot: string) {
   }
 }
 function fieldNote(high: boolean) {
+  if (!high && laterBend)
+    return "2025 年运动会影像里，两道深色台沿顺着弯道延伸。前排是深色立杆，后排有两组浅色顶架。单双杠按校友记忆布置，分组和高度的现状仍待核实。";
   if (!high)
     return beforeStand
       ? "校庆短片 1 分 05 秒处可见紫色立柱、青色横杆、黄色双人健身器和三级台阶。西南角的位置依据校友记忆，排列与尺寸为推定，现状仍待核实。"
@@ -92,7 +95,13 @@ function credits(key: string, wide: boolean) {
       );
     items.push([anniversary, "2013 年校庆影像"]);
   } else {
-    if (key === "bars" && !originalPlan) items.push([exerciseFilm, "2012 年校庆短片 · 1 分 05 秒"]);
+    if (key === "bars" && laterBend)
+      items.push([
+        "https://www.bilibili.com/video/BV1BQCQBDEqF/?t=87",
+        "2025 年运动会 · 1 分 27 秒",
+      ]);
+    else if (key === "bars" && !originalPlan)
+      items.push([exerciseFilm, "2012 年校庆短片 · 1 分 05 秒"]);
     if (key === "track" && !earlyBend) {
       items.push([
         "https://www.tx1993.com/news/5ecf180c67f74/p-the_second_sports_meeting_and_the_32nd_track_and_field_games_of_mingde_middle_school_ended_perfectly_on_the_track_of_tongxin.html",

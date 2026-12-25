@@ -99,7 +99,11 @@ function roundTrip(points: Point[]) {
   }
 }
 test("all approach links have an outdoor route, a valid save and on-demand interiors", () => {
-  expect(new Set(hallEntrances.map((p) => p.id)).size).toBe(9);
+  const entries = new Set(hallEntrances.map((p) => p.id));
+  expect(entries.size).toBe(10);
+  expect(entries.size).toBe(hallEntrances.length);
+  expect(entries.has("hall-arts-front")).toBeTrue();
+  expect(entries.has("hall-arts")).toBeTrue();
   for (const p of hallEntrances) {
     expect(allowed(p.x, p.z), p.id).toBeTrue();
     expect(path([east.x, east.z], [p.x, p.z])?.at(-1), p.id).toEqual([p.x, p.z]);

@@ -4,7 +4,7 @@ const view = process.argv[2];
 assert(["memory", "photo", "plan"].includes(view));
 globalThis.location = new URL("http://localhost/?edition=" + view);
 const { photoTrees } = await import("../src/plantings");
-const { allowed, saveKey } = await import("../src/navigation");
+const { allowed, saveKey, move, initial } = await import("../src/navigation");
 const { inside, boundary } = await import("../src/site");
 const { inField } = await import("../src/field-plan");
 const { southVolumes } = await import("../src/south-bend");
@@ -20,6 +20,11 @@ assert.deepEqual(
   [view === "plan", view === "memory", view === "photo"],
 );
 assert.equal(saveKey, "world-changsha-mingde." + (laterBend ? "" : view + ".") + "walk.v1");
+if (view === "memory") {
+  const player = { ...initial(), x: -140, z: 30, yaw: 0 };
+  for (let j = 0; j < 175; j++) move(player, 1 / 60, 1, 0, 0);
+  assert(player.z > 18.7 && player.z < 20, "The old terrace rail must still block the edge");
+}
 const parts = [];
 southVolumes((...box) => parts.push(box));
 const group = (id) => photoTrees.filter((t) => t.plot === id);

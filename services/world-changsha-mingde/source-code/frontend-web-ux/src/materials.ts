@@ -165,9 +165,10 @@ function paving(rows: number, cols: number, stagger: boolean, base = 222, variat
 // A pane is a single thin, closed Sculta solid. The outward faces are
 // sufficient from either side. Depth writing would hide the far window.
 // Use the same sky/ground split as the hemisphere light without a cube pass.
-function reflections(mat: T.MeshPhongMaterial, inside: boolean) {
+function reflections(mat: T.MeshPhongMaterial, inside: boolean, smoked = false) {
   mat.name = "glass";
-  mat.customProgramCacheKey = () => (inside ? "mingde-casement" : "mingde-glass");
+  mat.customProgramCacheKey = () =>
+    smoked ? "mingde-arts-glass" : inside ? "mingde-casement" : "mingde-glass";
   mat.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <opaque_fragment>",
@@ -182,7 +183,20 @@ function reflections(mat: T.MeshPhongMaterial, inside: boolean) {
       sky = mix(sky, mix(vec3(0.91,0.53,0.25),vec3(0.15,0.17,0.29),clamp(1.65*reflected.y,0.,1.)), sunset);
       vec3 glow = mix(vec3(.12,.155,.14),sky,horizon);
       outgoingLight=mix(outgoingLight,glow,${inside ? "0.36+0.53*rim" : "0.08+0.45*rim"});
-      ${inside ? "diffuseColor.a = 0.13 + 0.13*horizon + 0.59*rim;" : ""}
+      ${
+        smoked
+          ? `
+         // The lower curtain wall reflects pale paving and the shaded
+         // edge of the opposite canopy. The room remains visible inside.
+         vec3 lawn = mix(vec3(.21,.195,.157),vec3(.052,.071,.045),smoothstep(-.25,-.03,reflected.y));
+         vec3 outdoors = mix(lawn,sky*.57,horizon);
+         outgoingLight = mix(outgoingLight*.312,outdoors,.23+.51*rim);
+         diffuseColor.a = .48+.135*horizon+.32*rim;
+      `
+          : inside
+            ? "diffuseColor.a = 0.13 + 0.13*horizon + 0.59*rim;"
+            : ""
+      }
       #include <opaque_fragment>
     `,
     );
@@ -320,6 +334,17 @@ export function surfaces() {
     plain,
     glass,
     clear,
+    foyerPane: reflections(
+      new T.MeshPhongMaterial({
+        specular: 0xa3b1b6,
+        shininess: 78,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.59,
+      }),
+      true,
+      true,
+    ),
     mark,
     leaves,
     shadow,

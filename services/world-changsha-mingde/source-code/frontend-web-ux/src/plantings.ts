@@ -1,3 +1,5 @@
+import { squareTrees, artsVerge, topSoil } from "./arts-square-plan";
+import { stepRise } from "./apron";
 import { equipment, deckLevel } from "./exercise-deck";
 import { beforeStand, earlyBend, edition, originalPlan } from "./edition";
 import { rows, belts, streetSide, type Plot } from "./sports-canopy";
@@ -20,6 +22,7 @@ export type Tree = {
   bank?: boolean;
   northGarden?: boolean;
   willow?: boolean;
+  arts?: boolean;
 };
 
 // Both lake photographs show two crowns by the gable and one farther
@@ -169,7 +172,14 @@ const traced: Tree[] = (Object.keys(plantMap) as (keyof typeof plantMap)[]).flat
   plantMap[plot].map(([x, z, h, r], i) => {
     const seed = (plot.charCodeAt(0) * 101 + (plot.charCodeAt(1) || 0)) * 101 + i;
     const tone = seeded(seed * 739)();
-    const y = plot === "SW" ? 0.47 : plot === "E" ? 0.155 : streetSide(plot) ? 0.085 : 0.06;
+    const y =
+      plot === "SW"
+        ? pitchY + 2 * stepRise + 0.39
+        : plot === "E"
+          ? 0.155
+          : streetSide(plot)
+            ? 0.085
+            : 0.06;
     return { plot, number: i + 1, x, z, h, r, y, seed, tone };
   }),
 );
@@ -291,6 +301,9 @@ function landscape() {
       if (x < 0 || (z > -37 && z < -14) || z < -53 || z > 0) return false;
     }
     if (x < -89 && z > 12 && z < 53) return false;
+    // The procedural row previously ran straight through the tiled
+    // apron. The two separate stone pits follow the entrance photo.
+    if (!edition && x > 4 && x < 5.5 && z > 62 && z < 77) return false;
     return true;
   });
   for (const t of unique) {
@@ -311,6 +324,16 @@ function landscape() {
   });
   if (!edition) {
     unique.push(...willows);
+    [...squareTrees, ...artsVerge].forEach((p, i) => {
+      const seed = 23071 + i;
+      unique.push({
+        ...p,
+        seed,
+        arts: true,
+        y: i < squareTrees.length ? topSoil : 0.04,
+        tone: seeded(seed * 239)() * 0.71,
+      });
+    });
     garden.forEach(([x, z, h, r], i) => {
       const seed = 78011 + i;
       unique.push({ x, z, h, r, seed, y: 0.04, tone: seeded(seed * 239)(), northGarden: true });

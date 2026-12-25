@@ -1,3 +1,4 @@
+import { endHardware, floodlights, floodHeads } from "./court-hardware";
 import { courtColumns, courtRows } from "./field-plan";
 import * as T from "three";
 import { basketball, offset, type Frame } from "./fixtures";
@@ -237,38 +238,121 @@ export function basketballCourts(b: Builder) {
   };
   f("block", 0xb75b45, 0, -0.01, 0, 37.5, 0.111, 129.1);
   fence(b);
+  for (const { x, z, height } of floodlights) {
+    f("coping", 0xb6b8b1, x, 0.09, z, 0.4, 0.24, 0.4);
+    f("column", 0xf9fbf7, x, 0.28, z, 0.185, height - 0.28, 0.185);
+    for (const [side, down, arm] of floodHeads) {
+      const at = z + side * arm;
+      b.beam(
+        "block",
+        0xe3ebe9,
+        point(x, height - down - 0.08, z),
+        point(x, height - down, at),
+        0.074,
+      );
+      const [cx, cz] = offset(basketball, x, at);
+      // Mount the grey metal case behind glass pitched down into the court.
+      const tilt = 0.43;
+      const yaw = basketball[2] - pi / 2;
+      const lamp = (colour: number, d: number, w: number, h: number, depth: number) => {
+        b.add(
+          "block",
+          colour,
+          cx + Math.sin(yaw) * Math.cos(tilt) * d,
+          height - down - h / 2 - Math.sin(tilt) * d,
+          cz + Math.cos(yaw) * Math.cos(tilt) * d,
+          w,
+          h,
+          depth,
+          yaw,
+          "plain",
+          tilt,
+        );
+      };
+      lamp(0x425458, 0.07, 0.43, 0.34, 0.13);
+      lamp(0xd4dfda, 0.143, 0.355, 0.26, 0.018);
+      if (!b.low)
+        for (const line of [-1, 0, 1]) {
+          const [lx, lz] = offset(basketball, x - 0.139, at + line * 0.093);
+          b.add(
+            "block",
+            0xf4f4dd,
+            lx,
+            height - down - 0.16,
+            lz,
+            0.031,
+            0.17,
+            0.011,
+            yaw,
+            "plain",
+            tilt,
+          );
+        }
+    }
+  }
   for (const x of courtColumns)
     for (const z of courtRows) {
       f("panel", 0xffffff, x, 0.099, z, apron, courtTop - 0.099, length, court);
       for (const side of [-1, 1]) {
-        const post = z + side * 15.2;
-        const glass = z + side * 12.8;
+        const { foot: post, glass, depth, shared, buildBase, reach } = endHardware(z, side);
         const basket = z + side * rim;
         const active = x === practice.x && basket === practice.z;
-        // Keep the padded base and uprights inside the existing obstacles.
-        f("coping", 0x485452, x, 0.122, post, 1.26, 0.18, 1.52);
-        f("coping", steel, x, 0.3, post, 1.18, 0.31, 1.45);
-        f("pillar", steel, x, 0.4, post, 0.23, 3.04, 0.19);
-        f("coping", 0x1d5b56, x, 0.57, post, 0.37, 1.35, 0.38);
-        f(
-          "block",
-          white,
-          x,
-          0.68,
-          post - side * 0.2,
-          0.325,
-          1.1,
-          0.019,
-          padding,
-          side === 1 ? pi : 0,
-        );
-        f("block", steel, x, 3.38, post - side * 1.18, 0.156, 0.16, 2.43);
-        b.beam("block", steel, point(x, 2.38, post), point(x, 3.4, post - side * 1.41), 0.106);
+        // The counterweight is a single casting. Keep both arms and
+        // both sets of stays, including the back of the practice board.
+        if (buildBase) {
+          f("coping", 0x485452, x, 0.122, post, 1.26, 0.18, depth);
+          f("coping", steel, x, 0.3, post, 1.18, 0.31, depth - 0.07);
+          if (!shared) {
+            f("pillar", steel, x, 0.4, post, 0.23, 3.04, 0.19);
+            f("coping", 0x1d5b56, x, 0.57, post, 0.37, 1.35, 0.38);
+          } else {
+            f("coping", 0x1d5b56, x, 0.51, post, 0.46, 0.54, 0.59);
+            for (const edge of [-1, 1]) {
+              b.beam(
+                "block",
+                0x87bda3,
+                point(x + 0.15 * edge, 0.61, post - 0.72),
+                point(x + 0.15 * edge, 2.58, post + 0.56),
+                0.035,
+              );
+              b.beam(
+                "block",
+                0x87bda3,
+                point(x + 0.15 * edge, 0.61, post + 0.72),
+                point(x + 0.15 * edge, 2.58, post - 0.56),
+                0.035,
+              );
+            }
+          }
+        }
+        const along = (length: number, h: number) => point(x, h, post - side * length);
+        const colour = shared ? 0x288c65 : steel;
+        if (shared) {
+          b.beam("block", colour, along(0.16, 0.62), along(0.56, 2.68), 0.229, 0.225);
+          b.beam("block", colour, along(0.56, 2.62), along(1.61, 3.46), 0.17, 0.18);
+          b.beam("block", colour, along(1.55, 3.46), along(reach - 0.015, 3.46), 0.16, 0.15);
+          b.beam("block", 0x256649, along(0.18, 0.62), along(0.52, 2.29), 0.31, 0.295);
+        } else {
+          f("block", steel, x, 3.38, post - side * 1.18, 0.156, 0.16, 2.43);
+          b.beam("block", steel, along(0, 2.38), along(1.41, 3.4), 0.106);
+          f(
+            "block",
+            white,
+            x,
+            0.68,
+            post - side * 0.2,
+            0.325,
+            1.1,
+            0.019,
+            padding,
+            side === 1 ? pi : 0,
+          );
+        }
         for (const a of [-1, 1]) {
           b.beam(
             "block",
-            steel,
-            point(x, 3.46, post - side * 1.22),
+            colour,
+            along(shared ? 1.56 : 1.22, 3.46),
             point(x + a * 0.79, 3.84, glass + side * 0.075),
             0.061,
           );

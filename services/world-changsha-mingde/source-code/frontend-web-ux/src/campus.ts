@@ -1,3 +1,4 @@
+import { westCourt } from "./west-court";
 import { nearbyHall } from "./hall-plan";
 import { courtFloor, gym, upperStart } from "./gym-plan";
 import { facadePlan } from "./gallery-plan";
@@ -80,6 +81,7 @@ export function campus(
     ]);
     const b = new Builder(lib, low);
     grounds(b);
+    westCourt(b);
     if (modelOnly) {
       const wall = new Builder(lib, low);
       walls(wall);

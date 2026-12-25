@@ -1,11 +1,21 @@
+import { masts, plinth, planters, middleCourt, onCourtKerb, kerbTop } from "./west-court-plan";
+import { endHardware, floodlights } from "./court-hardware";
 import { shurenSolids } from "./shuren-plan";
 import { southVolumes } from "./south-bend";
-import { beforeStand, edition, originalPlan, landscapeRevision } from "./edition";
+import { beforeStand, edition, laterBend, originalPlan, landscapeRevision } from "./edition";
 import { stepSurface } from "./exercise-deck";
 import { exerciseSolids, exerciseSurface } from "./exercise-plan";
 import { displaced } from "./saved-terrain";
 import { hallSolids, hallSurface, rostrumSolids, rostrumSurface } from "./hall-plan";
-import { courtColumns, courtRows, drop, sportSurface, terraceSolids } from "./field-plan";
+import { stepRise } from "./apron";
+import {
+  courtColumns,
+  courtRows,
+  drop,
+  sportSurface,
+  terraceSolids,
+  lowerGround,
+} from "./field-plan";
 import {
   bridge,
   basketball,
@@ -49,6 +59,8 @@ import { southDoor } from "./south-door";
 import { addGallerySolids, galleryFloor, linkSection } from "./gallery-plan";
 import { walks, walkBench, walkPost, links, linkPiers, newShelter } from "./covered-plan";
 import { planterRadius } from "./sports-canopy";
+import { artCorner, artRadius, squareSolids } from "./arts-square-plan";
+import { artFloor, artCeiling } from "./hall-plan";
 import { trees, beds, yards, bambooBeds, lakeBeds, lakeWarning } from "./plantings";
 import { inside, pond, places, east, rad, wings, type Place } from "./site";
 import { onSite, streetMap } from "./district/extent";
@@ -91,8 +103,8 @@ const cell = 12;
 const grid = new Map<number, Solid[]>();
 const key = (i: number, j: number) => (i + 40) * 128 + j + 40;
 const bucket = (x: number) => Math.floor(x / cell);
-function solid(x: number, z: number, w: number, d: number, hi: number, lo = 0, yaw = 0) {
-  const b = {
+function volume(x: number, z: number, w: number, d: number, hi: number, lo = 0, yaw = 0) {
+  return {
     x,
     z,
     rx: w / 2 + 0.31,
@@ -102,6 +114,17 @@ function solid(x: number, z: number, w: number, d: number, hi: number, lo = 0, y
     c: Math.cos(yaw),
     s: Math.sin(yaw),
   };
+}
+function intersects(b: Solid, x: number, z: number, feet: number) {
+  return (
+    feet < b.hi &&
+    feet + 1.8 > b.lo &&
+    Math.abs((x - b.x) * b.c - (z - b.z) * b.s) < b.rx &&
+    Math.abs((x - b.x) * b.s + (z - b.z) * b.c) < b.rz
+  );
+}
+function solid(x: number, z: number, w: number, d: number, hi: number, lo = 0, yaw = 0) {
+  const b = volume(x, z, w, d, hi, lo, yaw);
   const ex = Math.abs(b.c) * b.rx + Math.abs(b.s) * b.rz;
   const ez = Math.abs(b.c) * b.rz + Math.abs(b.s) * b.rx;
   obstacles.push(b);
@@ -116,7 +139,7 @@ function solid(x: number, z: number, w: number, d: number, hi: number, lo = 0, y
 function placed(origin: Frame, base = 0) {
   return (u: number, v: number, width: number, depth: number, top: number, bottom = 0) => {
     const [x, z] = offset(origin, u, v);
-    solid(x, z, width, depth, top + base, bottom + base, origin[2]);
+    return solid(x, z, width, depth, top + base, bottom + base, origin[2]);
   };
 }
 // Keep references to the new axis-aligned volumes so the saved-flight
@@ -207,8 +230,14 @@ gate(-2.2, 0, 20.09, 1.76, 6.94, 5.06);
 gate(0, 0, 9.55, 2.09, 5.09, 4.32);
 gate(0, 1.45, 12.2, 1.42, 6.55, 5.1);
 for (const i of [-1.5, -0.5, 0.5, 1.5]) gate(i * 2.62, -0.2, 1.04, 0.68, 8.64, 6.9);
-hallSolids(solid);
-terraceSolids(solid);
+// Queue the two changed frontages until the save migration table exists.
+const newArts: Solid[] = [];
+hallSolids(solid, (...p) => newArts.push(solid(...p)));
+const newRim: Solid[] = [];
+terraceSolids((...args) => {
+  const wall = solid(...args);
+  if (laterBend && wall.x < -120 && wall.z > 10) newRim.push(wall);
+});
 // Normalize the lowered kit once. A player passing over the retaining
 // wall stays at the same world altitude even while the support surface
 // changes beneath them. The rim itself already uses world coordinates.
@@ -257,9 +286,31 @@ lakeSolids(solid);
 const additions: Solid[] = [];
 // Only a newly occupied footprint can displace a valid earlier save.
 const landscapeChanges = new Map<Solid, number>();
-southVolumes((...p) => additions.push(solid(...p)));
+southVolumes(
+  (...p) => additions.push(solid(...p)),
+  (...p) => fieldAddition(solid(...p)),
+);
 if (!originalPlan) shurenSolids((...p) => additions.push(solid(...p)));
-if (!originalPlan) exerciseSolids((...params) => additions.push(solid(...params)));
+function fieldAddition(box: Solid) {
+  additions.push(box);
+  if (laterBend) landscapeChanges.set(box, 6);
+}
+// Only *previously free* positions qualify. An unversioned save inside
+// one of the permanent wings cannot use the front to bypass its walls.
+if (!edition) newArts.forEach(fieldAddition);
+squareSolids((...p) => fieldAddition(solid(...p)), artCeiling, artFloor);
+if (masts.length) {
+  fieldAddition(solid(plinth.x, plinth.z, plinth.w, plinth.d, plinth.y));
+  for (const pole of masts) fieldAddition(solid(pole.x, pole.z, 0.15, 0.15, pole.height));
+  for (const bed of planters) fieldAddition(solid(bed.x, bed.z, bed.w, bed.d, 0.78));
+  const gable = schoolOf(wings.find((w) => w[0] === middleCourt)!);
+  const center = (gable.face + gable.rear) / 2;
+  fieldAddition(solid(gable.left - 0.415, center, 0.355, 13.32, 4.86, 3.72));
+  for (const dz of [-6.73, -0.3, 2.02, 6.73])
+    fieldAddition(solid(gable.left - 0.115, center + dz, 0.4, 0.4, 18.57));
+}
+newRim.forEach(fieldAddition);
+if (!originalPlan) exerciseSolids((...params) => fieldAddition(solid(...params)));
 for (const { x, z, width, depth, height } of bambooBeds) {
   const bed = solid(x, z, width, depth, height);
   additions.push(bed);
@@ -276,16 +327,18 @@ if (lakeBeds.length) {
   const { x, z, yaw } = lakeWarning;
   lakeAddition(solid(x, z, 1.03, 0.105, 1.47, 0.78, yaw));
 }
-for (const { x, z, h, y, plot, bank, number, northGarden, willow } of trees) {
+for (const { x, z, h, y, plot, bank, number, northGarden, willow, arts } of trees) {
   const stem = solid(x, z, h * 0.053, h * 0.053, h * 0.77 + (plot ? y : 0), Math.min(0, y));
   if (plot || bank || northGarden) additions.push(stem);
+  if (laterBend && plot === "Q" && number !== undefined) landscapeChanges.set(stem, 6);
   if (bank) landscapeChanges.set(stem, 2);
   if (plot === "A" && number === 9) landscapeChanges.set(stem, 3);
   if (northGarden) landscapeChanges.set(stem, 4);
   if (willow) lakeAddition(stem);
+  if (arts) fieldAddition(stem);
   if (plot === "SW") {
     for (let i = 0; i < 4; i++)
-      additions.push(solid(x, z, 2 * planterRadius, 0.58, 0.5, 0, (i * Math.PI) / 4));
+      additions.push(solid(x, z, 2 * planterRadius, 0.58, y + 0.03, y - 0.47, (i * Math.PI) / 4));
   }
 }
 // Angled display above the planting outside the library.
@@ -306,11 +359,19 @@ court(-18.48, 0, 0.08, 119, 3.9);
 for (const u of courtColumns)
   for (const center of courtRows)
     for (const sign of [-1, 1]) {
-      const z = center + sign * 15.2;
-      court(u, z, 1.26, 1.52, 3.54);
-      court(u, z - sign * 1.11, 0.14, 2.42, 3.54, 3.38);
-      court(u, z - sign * 2.45, 1.82, 0.76, 4.21, 2.7);
+      const { foot, glass, depth, shared, buildBase, reach } = endHardware(center, sign);
+      if (buildBase) court(u, foot, 1.26, depth, shared ? 2.7 : 3.54);
+      if (shared) {
+        fieldAddition(court(u, foot - sign * 0.99, 0.22, 1.32, 3.55, 2.47));
+        fieldAddition(court(u, (foot + glass) / 2 - sign * 0.77, 0.17, reach - 1.47, 3.56, 3.36));
+      } else court(u, foot - sign * 1.11, 0.14, 2.42, 3.54, 3.38);
+      court(u, glass - sign * 0.05, 1.82, 0.76, 4.21, 2.7);
     }
+for (const { x, z, height } of floodlights) {
+  const [u, v] = offset(basketball, x, z);
+  fieldAddition(solid(u, v, 0.4, 0.4, height, 0, basketball[2]));
+  fieldAddition(solid(u - 0.04, v, 0.44, 2.12, height, height - 1.14, basketball[2]));
+}
 // Painted steps, bridge and floor sampling use the same metre grid as the renderers.
 export { bridge };
 export function surface(x: number, z: number) {
@@ -337,6 +398,7 @@ export function surface(x: number, z: number) {
   if (yards.some((v) => Math.abs(z - v) > 2.9 && Math.abs(z - v) < 10.38) && x > 7.3 && x < 52.7)
     return 0.265;
   if (x >= 85 && x < 146 && z >= -63 && z < -5) return 0.15;
+  if (onCourtKerb(x, z)) return kerbTop;
   return 0.095;
 }
 // Airspace and the ground-level guide have no implicit way through a stairwell.
@@ -368,12 +430,7 @@ function free(x: number, z: number, altitude = 0, flying = false) {
   const feet = altitude + (flying ? airBase : ground);
   if (flying && feet < ground) return false;
   for (const b of grid.get(key(bucket(x), bucket(z))) ?? []) {
-    if (feet >= b.hi || feet + 1.8 <= b.lo) continue;
-    if (
-      Math.abs((x - b.x) * b.c - (z - b.z) * b.s) < b.rx &&
-      Math.abs((x - b.x) * b.s + (z - b.z) * b.c) < b.rz
-    )
-      return false;
+    if (intersects(b, x, z, feet)) return false;
   }
   return true;
 }
@@ -553,10 +610,8 @@ function clearAddition(x: number, z: number, altitude: number, landscape = 0) {
     (landscape > 0 || !streetMap()?.additionalStem?.(x, z, altitude)) &&
     !additions.some((b) => {
       if (landscape >= (landscapeChanges.get(b) ?? 1)) return false;
-      if (feet >= b.hi || feet + 1.8 <= b.lo) return false;
-      const dx = x - b.x,
-        dz = z - b.z;
-      return Math.abs(dx * b.c - dz * b.s) < b.rx && Math.abs(dx * b.s + dz * b.c) < b.rz;
+      if (!landscape && newArts.includes(b)) return false;
+      return intersects(b, x, z, feet);
     })
   )
     return;
@@ -564,9 +619,73 @@ function clearAddition(x: number, z: number, altitude: number, landscape = 0) {
     for (let j = 0; j < 16; j++) {
       const u = x + Math.cos((j * Math.PI) / 8) * radius;
       const v = z + Math.sin((j * Math.PI) / 8) * radius;
-      if (onSite(x, z) !== onSite(u, v) || Math.abs(surface(u, v) - surface(x, z)) > 0.2) continue;
+      if (onSite(x, z) !== onSite(u, v)) continue;
+      // The gap along the inside of the new retaining wall is narrower
+      // than a capsule. Its nearest usable spot may be both steps up.
+      // Never hop over the wall to the adjoining street.
+      const tolerance = lowerGround(x, z) && lowerGround(u, v) ? 2 * stepRise + 1e-6 : 0.2;
+      if (Math.abs(surface(u, v) - surface(x, z)) > tolerance) continue;
       if (allowed(u, v, altitude)) return { x: u, z: v, altitude };
     }
+  }
+}
+
+// The old southeast corner was a solid wall. Its footprint overlaps the
+// new foyer, and some locations on the teaching side were already indoors.
+// Test the old hall and floor before considering any relocation. Build this
+// private, unregistered list only for a displaced save near the museum.
+let earlierHall: Solid[] | undefined;
+function blockedInEarlierHall(x: number, z: number, altitude: number) {
+  if (edition || x < -1 || x > 54 || z < 30 || z > 81) return false;
+  const floor = hallSurface(x, z, true) ?? 0.095;
+  const feet = altitude ? airBase + altitude : floor;
+  if (feet < floor) return true;
+  if (!earlierHall) {
+    const boxes: Solid[] = [];
+    const put = (...params: Parameters<typeof volume>) => boxes.push(volume(...params));
+    hallSolids(put, put, true);
+    earlierHall = boxes;
+  }
+  return earlierHall.some((b) => intersects(b, x, z, feet));
+}
+
+// The new public foyer lifts the floor by 0.84 m. A low flight used to
+// clear bare ground here, and some flights now hit a roof. Restrict the
+// correction to previous layouts of this corner. Prefer the same X/Z.
+function previousFoyer(x: number, z: number, altitude: number) {
+  if (edition || !altitude) return;
+  if (x > artCorner.x || z < artCorner.z) {
+    // The two level shoulders of the straightened east return raise
+    // only a few old stair treads. No change outside this stair envelope.
+    if (
+      x >= 29.75 &&
+      x < 44.35 &&
+      z >= 37.15 &&
+      z < 53.25 &&
+      altitude + airBase < surface(x, z) &&
+      allowed(x, z, 1)
+    )
+      return { x, z, altitude: 1 };
+    return;
+  }
+  if (x < 7.64 || z > 72.22) return;
+  if (artRadius(x, z) > 19.12 && !(x >= 7.64 && x <= 10.22 && z <= 63.94)) return;
+  const lower = Math.max(1, surface(x, z) - airBase + 0.05);
+  const below = artCeiling - airBase - 1.84,
+    above = 9.24 - airBase + 0.05;
+  const choices = [lower, below, above].sort(
+    (a, b) => Math.abs(altitude - a) - Math.abs(altitude - b),
+  );
+  for (const h of choices) {
+    if (Math.abs(altitude - h) > 4.12) continue;
+    if (allowed(x, z, h)) return { x, z, altitude: h };
+    for (let distance = 0.2; distance <= 2.01; distance += 0.2)
+      for (let n = 0; n < 16; n++) {
+        const a = (n * Math.PI) / 8,
+          u = x + Math.cos(a) * distance,
+          v = z + Math.sin(a) * distance;
+        if (allowed(u, v, h)) return { x: u, z: v, altitude: h };
+      }
   }
 }
 
@@ -598,6 +717,7 @@ export function readSave(raw: string | null): State | undefined {
     const valid = d.flying ? allowed(d.x, d.z, d.altitude) : canStand(d.x, d.z, rise);
     let pose = valid ? { x: d.x, z: d.z, altitude: d.altitude } : undefined;
     if (!pose && !rise) {
+      if (d.layout === 6 && blockedInEarlierHall(d.x, d.z, d.altitude)) return;
       // The 2012 edition predates the film evidence. An earlier visitor may
       // have saved in the footprint of the raised exercise platform.
       const oldDeck =
@@ -611,6 +731,15 @@ export function readSave(raw: string | null): State | undefined {
         d.landscape < landscapeRevision
       )
         pose = clearAddition(d.x, d.z, d.altitude, d.landscape);
+      if (
+        !pose &&
+        d.flying &&
+        d.layout === 6 &&
+        Number.isInteger(d.landscape) &&
+        d.landscape > 0 &&
+        d.landscape < landscapeRevision
+      )
+        pose = previousFoyer(d.x, d.z, d.altitude);
       if (!pose && d.flying && [undefined, 2, 3, 4].includes(d.layout))
         pose = underOldCeiling(d.x, d.z, d.altitude, d.layout);
       if (!pose && [undefined, 2, 3, 4, 5].includes(d.layout)) {

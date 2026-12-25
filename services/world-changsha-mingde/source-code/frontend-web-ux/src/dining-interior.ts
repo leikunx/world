@@ -1,5 +1,6 @@
 import { facade, type Builder, type Facade } from "./kit";
 import { birthdayTable, birthdayRoom } from "./birthday";
+import { counterSteel, servingGlass, studentLights } from "./dining-lights";
 import { decal, paint } from "./materials";
 import { diningDisplays, displayWidth } from "./dining-displays";
 import {
@@ -15,8 +16,68 @@ const steel = 0x828988,
   oak = 0x8a5535,
   jade = 0x32776e;
 
-// One painted fascia per hall, including each window number. The stations
-// have a physical serving ledge, opening and overhead rail behind the sign.
+// The photographed group runs left to right. Only the two visible
+// numbers are known. Its offset within the longer serving line is estimated.
+export function studentWindow(index: number) {
+  switch (index) {
+    case 0:
+      return { title: "餐具领取" };
+    case 1:
+      return { title: "半份菜窗口" };
+    case 2:
+      return { title: "免辣窗口", number: 14 };
+    case 3:
+      return { title: "低油低盐窗口", number: 13 };
+    case 6:
+      return { title: "餐具回收" };
+    default:
+      return { title: "大众套餐" };
+  }
+}
+
+function windowLabel(ctx: CanvasRenderingContext2D, center: number, index: number) {
+  const { title, number } = studentWindow(index);
+  if (number !== undefined) {
+    ctx.fillStyle = "#43a827";
+    ctx.beginPath();
+    ctx.arc(center, 24, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "24px sans-serif";
+    ctx.fillText(String(number), center, 25);
+  }
+  ctx.fillStyle = "#233b9a";
+  ctx.fillRect(center - 62, 48, 124, 40);
+  ctx.fillStyle = "#fffefa";
+  ctx.fillRect(center - 62, 52, 124, 32);
+  ctx.fillStyle = "#1c1d26";
+  ctx.font = "bold 19px sans-serif";
+  ctx.fillText(title, center, 69, 117);
+}
+
+// A shallow shelf behind the glazing. Leave the lower part of every
+// bay open. Nested dishes sit to either side of the opaque ticket.
+function dishes(f: Facade, u: number, front: number, step: number, low: boolean) {
+  const z = front - 0.79;
+  f("block", 0x798b94, u, 2.1, z, step - 0.19, 0.065, 0.74);
+  f("block", 0xdde3df, u, 2.139, z + 0.375, step - 0.19, 0.029, 0.018);
+  for (const side of [-1, 1]) {
+    const cx = u + side * 1.36;
+    f("block", steel, u + side * 1.75, 1.985, z, 0.038, 1.42, 0.052);
+    const n = low ? 3 : 5;
+    const spacing = 0.33 / n;
+    for (let i = 0; i < n; i++) {
+      const y = 2.165 + spacing * i;
+      f("column", 0xd2d9d0, cx, y, z, 0.43, spacing, 0.43);
+      f("column", 0xfffbe6, cx, y + spacing - 0.033, z, 0.55, 0.033, 0.55);
+    }
+    if (!low) {
+      f("column", 0xf8f0db, cx, 2.495, z, 0.32, 0.149, 0.32);
+      f("column", 0xfffbf1, cx, 2.644, z, 0.4, 0.041, 0.4);
+    }
+  }
+}
+
 function serving(f: Facade, room: DiningRoom, low: boolean) {
   const { half, stations } = room;
   const student = room.title === "学生食堂";
@@ -25,7 +86,7 @@ function serving(f: Facade, room: DiningRoom, low: boolean) {
   const step = width / stations,
     trim = student ? steel : jade,
     fascia = student ? 2.03 : 2.69;
-  // Preserve the canvas budget while fitting a two-tier sign above the student windows.
+  // One cutout texture for the row of signs. Glass stays visible between them.
   const cell = student ? 256 : 320;
   f("block", 0x898e83, 0, floor, front - 1.67, width, top - floor, 0.15, "stone");
   f(
@@ -39,60 +100,47 @@ function serving(f: Facade, room: DiningRoom, low: boolean) {
     1.5,
     student ? "stone" : "plain",
   );
-  f("block", student ? 0xc3cdce : 0xf9f1dc, 0, floor + 0.87, front - 0.79, width, 0.11, 1.58);
+  const pane = student && !low ? servingGlass() : "clear";
+  const finish = student ? counterSteel() : "plain";
+  f(
+    "block",
+    student ? 0xc3cdce : 0xf9f1dc,
+    0,
+    floor + 0.87,
+    front - 0.79,
+    width,
+    0.11,
+    1.58,
+    finish,
+  );
   f("block", trim, 0, 0.37, front - 0.1, width, 0.11, 0.04);
   // End the soffit at the back wall's inner face. Overlapping their
   // coplanar upper faces causes the two finishes to flicker from above.
-  f("block", 0xf1ddbb, 0, 2.64, front - 0.85, width, top - 2.64, 1.49);
-  f("block", 0xffecc3, 0, 2.59, front - 0.44, width, 0.08, 0.24, "lantern");
-  f("block", trim, 0, fascia, front - 0.1, width, 3.57 - fascia, 0.12);
+  const soffit = student ? 3.57 : 2.64;
+  f("block", 0xf1ddbb, 0, soffit, front - 0.85, width, top - soffit, 1.49);
+  f("block", 0xffecc3, 0, soffit - 0.05, front - 0.44, width, 0.08, 0.24, "lantern");
+  if (student) {
+    f("block", 0x748487, 0, floor + 0.885, front - 0.003, width, 0.085, 0.014, finish);
+    f("block", 0xf0f3ef, 0, floor + 0.956, front, width, 0.02, 0.02);
+    for (const y of [fascia, 3.5]) {
+      f("block", 0x728385, 0, y, front - 0.088, width, 0.07, 0.138, finish);
+      f("block", 0xe3ece9, 0, y + 0.019, front - 0.016, width, 0.024, 0.012);
+    }
+  } else f("block", trim, 0, fascia, front - 0.1, width, 3.57 - fascia, 0.12);
   if (typeof document !== "undefined") {
     const banner = decal(
-      paint(stations * cell, student ? 80 : 64, (ctx, w, h) => {
+      paint(stations * cell, student ? 96 : 64, (ctx, w, h) => {
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillStyle = "#215b51";
-        if (student) {
-          // Frosted glass, with the green queue disc and blue-edged white panel
-          // seen at Mingde. The numbering and central placement are illustrative.
-          const pane = ctx.createLinearGradient(0, 0, 0, h);
-          pane.addColorStop(0, "#a5b3b7");
-          pane.addColorStop(0.42, "#d3dcd9");
-          pane.addColorStop(1, "#aeb9b9");
-          ctx.fillStyle = pane;
+        if (!student) {
+          ctx.fillStyle = "#215b51";
+          ctx.fillRect(0, 0, w, h);
         }
-        ctx.fillRect(0, 0, w, h);
         for (let i = 0; i < stations; i++) {
           const u = i * cell;
           const name = i === 0 ? "餐具领取" : i === stations - 1 ? "餐具回收" : "取 餐";
           if (student) {
-            const center = u + cell / 2;
-            ctx.fillStyle = "#737e81";
-            ctx.fillRect(u, 0, 4, h);
-            ctx.fillStyle = "#ffffff55";
-            ctx.fillRect(u + 4, 0, 3, h);
-            ctx.fillStyle = "#298836";
-            ctx.beginPath();
-            ctx.arc(center, 17, 15, 0, 2 * Math.PI);
-            ctx.fill();
-            ctx.fillStyle = "#ffffff";
-            ctx.font = "bold 17px sans-serif";
-            ctx.fillText(String(i + 1), center, 18);
-            ctx.fillStyle = "#263e91";
-            ctx.fillRect(center - 81, 35, 162, 41);
-            ctx.fillStyle = "#fffefa";
-            ctx.fillRect(center - 81, 39, 162, 33);
-            ctx.fillStyle = "#212333";
-            ctx.font = "bold 23px sans-serif";
-            ctx.fillText(
-              i === Math.floor(stations / 2)
-                ? "低油低盐窗口"
-                : i > 0 && i < stations - 1
-                  ? "大众套餐"
-                  : name,
-              center,
-              57,
-            );
+            windowLabel(ctx, u + cell / 2, i);
             continue;
           }
           ctx.fillStyle = "#ffdfa1";
@@ -106,6 +154,7 @@ function serving(f: Facade, room: DiningRoom, low: boolean) {
       }),
       false,
     );
+    if (student) banner.alphaTest = 0.45;
     f(
       "block",
       0xffffff,
@@ -121,6 +170,22 @@ function serving(f: Facade, room: DiningRoom, low: boolean) {
   for (let j = 0; j <= stations; j++) {
     const x = -width / 2 + step * j;
     f("block", student ? 0xb2bec2 : 0xe2d8ba, x, 1.19, front - 0.89, 0.18, 1.46, 1.51);
+    if (student) {
+      f("block", 0x718487, x, 1.19, front - 0.096, 0.108, 2.31, 0.14, finish);
+      f("block", 0xe8edeb, x, 1.19, front - 0.021, 0.046, 2.31, 0.014);
+      if (j < stations)
+        f(
+          "block",
+          0xbce5ed,
+          x + step / 2,
+          fascia + 0.07,
+          front - 0.095,
+          step - 0.108,
+          3.43 - fascia,
+          0.033,
+          pane,
+        );
+    }
     if (j === stations) continue;
     const u = x + step / 2;
     // Plate stacks and the two return bins occupy opposite ends of the line.
@@ -142,6 +207,7 @@ function serving(f: Facade, room: DiningRoom, low: boolean) {
       }
       continue;
     }
+    if (student) dishes(f, u, front, step, low);
     f("block", steel, u, 1.9, front - 1.21, step - 0.19, 0.086, 0.72);
     for (const s of [-1, 1]) {
       // Stainless food pans are inset into a raised surround.
@@ -162,7 +228,7 @@ function serving(f: Facade, room: DiningRoom, low: boolean) {
       }
       if (!low) {
         if (s === -1) f("block", 0x44484a, cx, 1.325, front - 0.7, 0.23, 0.046, 0.067);
-        f("column", 0xfff3dd, cx, 1.986, front - 1.25, 0.34, 0.19, 0.34);
+        if (!student) f("column", 0xfff3dd, cx, 1.986, front - 1.25, 0.34, 0.19, 0.34);
       }
     }
     f("block", 0x344743, x + 0.55, 1.19, front - 0.17, 0.36, 0.24, 0.23);
@@ -280,6 +346,7 @@ export function diningInterior(b: Builder) {
     const student = room.title === "学生食堂";
     const { half, depth, tableWidth: w, tableDepth: d } = room;
     serving(f, room, b.low);
+    const light = student ? studentLights(f) : undefined;
     if (student) {
       diningDisplays(b, room);
       birthdayRoom(b);
@@ -306,10 +373,8 @@ export function diningInterior(b: Builder) {
             else teaTable(f, x, v, w, b.low);
             if ((i + j + (side === 1 ? 1 : 0)) % (b.low ? 5 : 3) === 0) tray(f, x, v);
           }
-          if (student) {
-            f("block", 0xb6b3aa, x, top - 0.16, v, 1.65, 0.16, 0.43);
-            f("block", 0xfff9db, x, top - 0.17, v, 1.56, 0.023, 0.36, "lantern");
-          } else {
+          if (light) light(x, v);
+          else {
             f("column", oak, x, 3.15, v, 0.035, top - 3.15, 0.035);
             f("branch", 0xa76a41, x, 2.86, v, 0.63, 0.34, 0.63);
             f("column", 0xffe2ae, x, 2.83, v, 0.51, 0.041, 0.51, "lantern");

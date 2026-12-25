@@ -1,10 +1,12 @@
+import { treads, hardCourt, upperYard } from "../frontend-web-ux/src/apron";
+import type { Point } from "../frontend-web-ux/src/site";
 // Reproducible Sculta source export, independent of the browser. All units in metres.
 import { loadSculta } from "sculta-3d";
 import { NodeIO } from "@gltf-transform/core";
 import { rename, rm } from "node:fs/promises";
 import { resolve } from "node:path";
 import survey from "../../data/survey/grounds.json";
-import { basin, drop, gym } from "../frontend-web-ux/src/field-plan";
+import { excavation, apronFill, drop, gym } from "../frontend-web-ux/src/field-plan";
 import { residenceLinks } from "../frontend-web-ux/src/fixtures";
 import { linkSection } from "../frontend-web-ux/src/gallery-plan";
 import { c, s, line } from "../frontend-web-ux/src/site";
@@ -12,8 +14,8 @@ import { heights as height } from "../frontend-web-ux/src/massing";
 const root = resolve(import.meta.dir, "../..");
 // Both solid bases have a closed bottom below the track. The smaller
 // white kit keeps the unrotated map frame, unlike the walkable assembly.
-function fieldRing(north: boolean) {
-  const ring = basin
+function fieldRing(north: boolean, points: Point[] = excavation) {
+  const ring = points
     .map(([u, v]) => {
       const [x, z] = north ? [c * u - s * v, s * u + c * v] : [u, v];
       return "(" + x!.toFixed(4) + "," + (-z!).toFixed(4) + ")";
@@ -23,6 +25,21 @@ function fieldRing(north: boolean) {
 }
 function fieldCut(north: boolean) {
   return " | cut(extrude2d([" + fieldRing(north) + "],-" + drop + ",0.3))";
+}
+const apronParts = { apronFill, stepLip: treads[0]!, stepDeck: treads[1]!, hardCourt, upperYard };
+function apronKit(north: boolean) {
+  return Object.entries(apronParts).map(
+    ([id, ring]) => id + " = extrude2d([" + fieldRing(north, ring) + "],-1,0)",
+  );
+}
+export function sportKit(kit: string) {
+  const start = kit.split("# 047 ")[0]!.trimEnd();
+  return (
+    start +
+    "\n# 047 and 080: shared treads and apron. See apron.ts.\n" +
+    apronKit(false).join("\n") +
+    "\n"
+  );
 }
 export function terrainKit(kit: string) {
   const apron = "fieldBase = extrude2d([" + fieldRing(false) + "],-0.16,0)";
@@ -69,6 +86,7 @@ export function massing() {
     "# Mingde High School. OSM footprints, east, north, up. Estimated heights.",
     'units("m")',
     "slab = box(1,1,1)",
+    ...apronKit(true),
     "disc = cyl(0.5,1,segs=32)",
     "crown = revolve([(0.12,-0.5),(0.43,-0.31),(0.5,0),(0.38,0.35),(0.15,0.5)],segs=10)",
   ];
@@ -158,6 +176,8 @@ if (import.meta.main) {
     await Bun.write(source("mingde"), massing());
     const f = source("architecture");
     await Bun.write(f, terrainKit(await Bun.file(f).text()));
+    const west = source("sports");
+    await Bun.write(west, sportKit(await Bun.file(west).text()));
   }
   for (const key of libraries) {
     const { bytes, count } = await compile(key);

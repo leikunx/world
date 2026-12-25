@@ -1,3 +1,5 @@
+import { edition } from "./edition";
+import { artDoors } from "./arts-square-plan";
 import { artsEntry, offset } from "./fixtures";
 import { facade, pi, type Builder, type Material } from "./kit";
 import { inscription } from "./materials";
@@ -28,6 +30,13 @@ export function artRoom(b: Builder, west: boolean) {
     const { x, z, w, d } = wall;
     b.box(brick, x, 0, z, w, ceiling, d, 0, "brick");
     b.box(0xb9aa94, x, 0, z, w + 0.075, y - 0.045, d + 0.075, 0, "stone");
+  }
+  if (!edition) {
+    const opening = west
+      ? facade(b, artDoors.west, 52.66, 0)
+      : facade(b, 29.04, artDoors.east, -pi / 2);
+    for (const s of [-1, 1]) opening("block", dark, s * artOpening, y, 0, 0.114, 2.59, 0.444);
+    opening("block", dark, 0, y + 2.59, 0, 2 * artOpening + 0.18, ceiling - y - 2.59, 0.446);
   }
   const door = west ? facade(b, 29.56, turn, pi / 2) : facade(b, turn, 53.44, pi);
   for (const s of [-1, 1]) door("block", dark, s * artOpening, y, 0, 0.114, 2.59, 0.44);
@@ -90,28 +99,44 @@ export function artFoyer(
     curvature(edge) - last.back,
     "brick",
   );
-  openLeaves(f, 0, y, 0, g.half, ceiling);
-  // Red enamel on the transom appears in the architect's completed
-  // foyer photo. Keep the glass above and the door clearance below it.
-  f("block", 0xb52f25, 0, y + 2.335, 0.104, 2 * g.half + 0.23, 0.355, 0.034);
-  f("block", 0x82291d, 0, y + 2.316, 0.105, 2 * g.half + 0.23, 0.023, 0.048);
-  for (const [j, text] of [..."弼时艺术馆"].entries()) {
-    const u = (j - 2) * 1.13,
-      v = curvature(u) + 0.4,
-      angle = Math.asin(u / g.radius);
-    f("block", dark, u, 5.39, v, 0.73, 0.85, 0.32, "brick", angle);
+  if (!edition) {
+    const end = arcBays.at(-1)!;
     f(
       "block",
-      0xffffff,
-      u + Math.sin(angle) * 0.179,
-      5.42,
-      v + Math.cos(angle) * 0.179,
-      0.69,
-      0.78,
-      0.067,
-      plaque(text),
-      angle,
+      brick,
+      g.span,
+      0,
+      (end.back + curvature(g.span)) / 2,
+      0.28,
+      8.9,
+      curvature(g.span) - end.back,
+      "brick",
     );
+  }
+  openLeaves(f, 0, y, 0, g.half, ceiling);
+  // Older comparison editions placed the title on the northeast side.
+  // Current R10 uses this opening as a secondary teaching-side entrance.
+  if (edition) {
+    f("block", 0xb52f25, 0, y + 2.335, 0.104, 2 * g.half + 0.23, 0.355, 0.034);
+    f("block", 0x82291d, 0, y + 2.316, 0.105, 2 * g.half + 0.23, 0.023, 0.048);
+    for (const [j, text] of [..."弼时艺术馆"].entries()) {
+      const u = (j - 2) * 1.13,
+        v = curvature(u) + 0.4,
+        angle = Math.asin(u / g.radius);
+      f("block", dark, u, 5.39, v, 0.73, 0.85, 0.32, "brick", angle);
+      f(
+        "block",
+        0xffffff,
+        u + Math.sin(angle) * 0.179,
+        5.42,
+        v + Math.cos(angle) * 0.179,
+        0.69,
+        0.78,
+        0.067,
+        plaque(text),
+        angle,
+      );
+    }
   }
   const { start, end, mid, w } = ramp;
   const point = (u: number, h: number, v: number) => {
