@@ -12,7 +12,7 @@ import { eastNeighbors } from "../src/pages/home/east-neighbors";
 import { haibinRowLots } from "../src/pages/home/haibin-rows";
 import { fixtures } from "./siming-coverage";
 import { Game } from "../src/pages/home/game";
-import { Campus } from "../src/pages/home/campus";
+import { Campus, disk } from "../src/pages/home/campus";
 import { perimeter } from "../src/pages/home/perimeter";
 import { haibinHomes } from "../src/pages/home/haibin-lots";
 import { blockOutline } from "../src/pages/home/east-plan";
@@ -223,5 +223,26 @@ test("每排阳台保留玻璃、遮阳篷和开放栏板，包括海韵测区�
     expect(colors.has("58798a"), row.id + " awning").toBe(true);
     expect(colors.has("48565c"), row.id + " glazing").toBe(true);
     expect(colors.has("554e4c"), row.id + " balustrade").toBe(true);
+  }
+});
+
+test("东区坡巷回望时，来路在凸面镜正面，立柱不挡路口", () => {
+  // Baidu 059 faces ENE along the drive with the bend in the foreground.
+  const eye = new Vector3(485.6, terrainHeight(485.6, 228.7) + 1.88, 228.7);
+  for (const high of [false, true]) {
+    const c = new Campus(new Scene(), new Game(), high);
+    terraceGarden(c);
+    const [mirror] = c.bins.get(disk)!.filter((part) => part.color.getHexString() === "8c9c9b");
+    const at = new Vector3().setFromMatrixPosition(mirror!.matrix);
+    const ray = at.clone().sub(eye).normalize();
+    const normal = new Vector3(0, 1, 0).transformDirection(mirror!.matrix);
+    expect(ray.x).toBeGreaterThan(0.6);
+    expect(ray.z).toBeLessThan(-0.38);
+    expect(normal.dot(ray)).toBeLessThan(-0.92);
+    expect(c.game.solid(at.x, at.z, 0.34)).toBe(true);
+    for (let x = 477; x <= 505; x += 0.25) expect(c.game.solid(x, 228.7, 1.8)).toBe(false);
+    // Staggered intersection. The southern cross street runs west of East 16.
+    for (let z = 214; z <= 228.7; z += 0.25) expect(c.game.solid(487, z, 1.8)).toBe(false);
+    for (let z = 228.7; z <= 240; z += 0.25) expect(c.game.solid(478, z, 1.8)).toBe(false);
   }
 });

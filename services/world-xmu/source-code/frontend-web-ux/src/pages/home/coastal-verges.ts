@@ -186,14 +186,29 @@ export function coastalVerges(c: Campus) {
   ] as const) {
     hedge(c, x, z, w, d, k, "#6c8436");
   }
-  // Convex traffic mirror at the lower corner of East 13. Keep its single
-  // post behind the vehicle line. A shallow metal disk reads at a distance.
-  const x = 483.25,
-    z = 223.03;
+  // Looking ENE from 058–059, the mirror is ahead on the north side
+  // of the lane, just before the west gable of East 17. The reflecting
+  // face tilts down toward the approach, clear of the crossing.
+  const x = 493.55,
+    z = 223.84;
+  const yaw = -1.01,
+    pitch = 1.671;
   c.base = terrainHeight(x, z);
   c.solid(x, z, 0.117, 0.117, 2.72);
   c.add(post, x, 1.26, z, 0.063, 2.6, 0.063, "#abb2ae");
-  c.add(disk, x, 2.64, z, 0.493, 0.097, 0.493, "#b1462d", 2.54, 0, 1.5);
-  c.add(disk, x + 0.035, 2.642, z - 0.05, 0.441, 0.069, 0.441, "#8c9c9b", 2.54, 0, 1.5);
+  c.add(disk, x, 2.64, z, 0.493, 0.097, 0.493, "#b1462d", yaw, 0, pitch);
+  c.add(
+    disk,
+    x + Math.sin(yaw) * 0.064,
+    2.634,
+    z + Math.cos(yaw) * 0.064,
+    0.441,
+    0.069,
+    0.441,
+    "#8c9c9b",
+    yaw,
+    0,
+    pitch,
+  );
   c.base = undefined;
 }
