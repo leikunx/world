@@ -34,7 +34,13 @@ class WorldSSH(unittest.TestCase):
                             self.fail("Concurrent VM setup")
                     raise InterruptedError
             with other["command_slot"]():
-                self.assertEqual(len(list(Path(directory).glob("*.lock"))), 1)
+                # Windows uses a named kernel event. Exercise exclusion again
+                # after ownership changes, including the interrupted caller.
+                with self.assertRaisesRegex(RuntimeError, "command busy"):
+                    with control["command_slot"]():
+                        self.fail("Interrupted caller acquired the new owner's lock")
+                files = list(Path(directory).glob("*.lock"))
+                self.assertEqual(len(files), 0 if os.name == "nt" else 1)
 
     def test_guest_cpu_guard_stops_at_seventy_percent_or_without_a_fresh_sample(self):
         # Use synthetic /proc/stat deltas for the actual guest shell guard.

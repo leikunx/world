@@ -2,6 +2,7 @@
 from contextlib import ExitStack, redirect_stderr, redirect_stdout
 import io
 import json
+import os
 from pathlib import Path
 import runpy
 import subprocess
@@ -13,6 +14,15 @@ from unittest.mock import Mock, patch
 
 DIR = Path(__file__).resolve().parents[1]
 M = runpy.run_path(str(DIR / "deploy-blob.py"))
+
+
+def prior_log(path, states, fields):
+    # Create genuine private journals on both ACL and POSIX filesystems.
+    path.unlink(missing_ok=True)
+    fd = M["TX"]["A"]["CONTROL"]["journal_fd"](path, "new")
+    with os.fdopen(fd, "wb") as stream:
+        for state in states:
+            stream.write((json.dumps(dict(fields, state=state)) + "\n").encode("ascii"))
 
 
 class Deployment(unittest.TestCase):
@@ -118,8 +128,10 @@ class Deployment(unittest.TestCase):
             else:
                 M["publish"](args, native, spec)
             journal = args.logs / "release.jsonl"
-            self.assertEqual(journal.stat().st_mode & 0o777, 0o600)
-            states = [json.loads(line)["state"] for line in journal.read_text().splitlines()]
+            if os.name != "nt":
+                self.assertEqual(journal.stat().st_mode & 0o777, 0o600)
+            # The reader checks owner and ACL on Windows, mode and uid on POSIX.
+            states = [row["state"] for row in M["STAGE"]["private_rows"](journal)]
             self.assertEqual(states[-1], "reconcile" if fail else "active")
             if "activate" in actions:
                 owner = prior if resume else args.logs
@@ -136,9 +148,7 @@ class Deployment(unittest.TestCase):
 
     def prior_journals(self, folder, spec, cache_id="id"):
         def write(name, states, **extra):
-            path = folder / name
-            path.write_text("".join(json.dumps(dict(spec, **extra, state=s)) + "\n" for s in states))
-            path.chmod(0o600)
+            prior_log(folder / name, states, dict(spec, **extra))
         write("release.jsonl", ["started", "cached", "reconcile"])
         write("import.jsonl", ["in_flight", "uncertain"], cacheId=cache_id)
 
@@ -161,8 +171,7 @@ class Deployment(unittest.TestCase):
             journal = path.with_name("release.jsonl")
             self.prior_journals(path.parent, spec)
             def attempt(states, **changes):
-                journal.write_text("".join(json.dumps(dict(spec, **changes, state=x)) + "\n" for x in states))
-                journal.chmod(0o600)
+                prior_log(journal, states, dict(spec, **changes))
                 return M["resume_stage"](path, spec, tx["ROOT"])
             self.assertEqual(attempt(["started", "cached", "reconcile"]), "id")
             tx["verify_worker"].assert_called_once_with("account")
