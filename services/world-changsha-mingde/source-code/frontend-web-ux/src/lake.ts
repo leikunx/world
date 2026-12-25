@@ -1,9 +1,10 @@
 import { bank } from "./bank";
+import { lakeGarden, lakeTrees } from "./lake-willows";
 import { crossing } from "./lake-bridge";
 import { pavilion } from "./lake-pavilion";
 import * as T from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
-import { type Builder, pi } from "./kit";
+import { Builder, pi } from "./kit";
 import { pond, inside } from "./site";
 
 export const waterLevel = 0.052;
@@ -247,6 +248,7 @@ export function lakeside(b: Builder) {
   pavilion(b);
   pavilionEnd();
   shore(b);
+  lakeGarden(b);
 }
 
 export function buildLake(
@@ -258,6 +260,10 @@ export function buildLake(
   lakeside(b);
   const { pool, tick } = water(b, renderer, scene, refresh);
   const root = b.build("屈子湖与太白桥");
+  const grove = new Builder(b.lib, b.low);
+  lakeTrees(grove);
+  const trees = grove.build("湖岸垂柳");
+  root.add(trees);
   root.add(pool);
-  return { root, tick };
+  return { root, tick, trees };
 }

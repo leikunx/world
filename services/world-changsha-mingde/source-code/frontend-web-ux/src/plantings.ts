@@ -19,7 +19,27 @@ export type Tree = {
   exerciseBed?: boolean;
   bank?: boolean;
   northGarden?: boolean;
+  willow?: boolean;
 };
+
+// Both lake photographs show two crowns by the gable and one farther
+// along the Chengde wing. The dry stem sites and heights are estimates.
+export const willows: Tree[] = edition
+  ? []
+  : [
+      { x: 114.72, z: -117.2, h: 7.85, r: 2.44 },
+      { x: 115.44, z: -122.61, h: 7.32, r: 2.13 },
+      { x: 130.44, z: -130.62, h: 8.46, r: 2.82 },
+    ].map((site, i) => ({ ...site, y: 0.05, seed: 82061 + i, tone: 0.37, willow: true }));
+export const lakeBeds = edition
+  ? []
+  : [
+      { x: 138.38, z: -106.76, width: 1.22, depth: 4.96, height: 0.58, yaw: -0.16 },
+      { x: 139.86, z: -111.69, width: 1.16, depth: 5.45, height: 0.63, yaw: -0.39 },
+    ];
+// 晚26 shows both rows of the blue warning clear of the first stone lion.
+// Place it in the hedge, facing the east approach. Offset inferred in metres.
+export const lakeWarning = { x: 138.73, z: -107.99, yaw: 1.02 };
 
 // 006, 078. MV at 91 s shows thin jointed stems behind a low stone edge.
 // Their positions are inferred, keeping the cross paths and the porch clear.
@@ -290,6 +310,7 @@ function landscape() {
     bank: true,
   });
   if (!edition) {
+    unique.push(...willows);
     garden.forEach(([x, z, h, r], i) => {
       const seed = 78011 + i;
       unique.push({ x, z, h, r, seed, y: 0.04, tone: seeded(seed * 239)(), northGarden: true });

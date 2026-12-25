@@ -1,5 +1,6 @@
-import { originalPlan } from "./edition";
+import { edition, originalPlan } from "./edition";
 import { railLion } from "./east-lions";
+import { carvedSlab, endFlower } from "./bridge-relief";
 import { decal, paint } from "./materials";
 import { bridge } from "./fixtures";
 import { type Builder, type KitName, type Material } from "./kit";
@@ -124,6 +125,7 @@ function bridgeName(): Material {
 export function crossing(b: Builder) {
   masonry(b);
   const title = originalPlan ? undefined : bridgeName();
+  const relief = edition ? undefined : [carvedSlab(0, b.low), carvedSlab(1, b.low)];
   for (const [index, { x, y, length, roll }] of deck.entries()) {
     function course(
       shape: KitName,
@@ -137,9 +139,15 @@ export function crossing(b: Builder) {
     ) {
       b.add(shape, color, x, y + base, v, w, h, depth, 0, finish, 0, roll);
     }
-    course("block", 0x696c6b, z, -0.118, 0.118, 3.14, length + 0.008, "paving");
+    if (edition) course("block", 0x696c6b, z, -0.118, 0.118, 3.14, length + 0.008, "paving");
+    else course("block", 0x82817f, z, -0.118, 0.118, 3.14, length + 0.008, "asphalt");
     for (const side of [-1, 1]) {
       const v = z + side * railOffset;
+      if (!edition) {
+        // Align the paint and stone shoulders with the pitch of each bay.
+        course("block", 0xf8f5e9, z + side * 1.17, -0.005, 0.012, 0.073, length + 0.005, "plain");
+        course("block", 0xbdbcb6, z + side * 1.52, -0.05, 0.093, 0.49, length + 0.006, "paving");
+      }
       course("block", carved, z + side * 1.81, -0.124, 0.125, 0.51);
       course("coping", limestone, v, 0, 0.17, 0.3);
       course("block", 0xc2c1bc, v, 0.15, 0.58, 0.112, length - 0.21, "plain");
@@ -165,6 +173,14 @@ export function crossing(b: Builder) {
           0,
           -roll * side,
         );
+        continue;
+      }
+      if (relief) {
+        course("block", 0xffffff, v, 0.202, 0.48, 0.148, length - 0.328, relief[index % 2]!);
+        if (index === bridgeBays - 1) {
+          const offset = 0.48;
+          endFlower(b, x + offset, y + 0.44 + offset * Math.sin(roll), v, side, roll);
+        }
         continue;
       }
       // Low relief spans both faces of the inset, so the flower remains

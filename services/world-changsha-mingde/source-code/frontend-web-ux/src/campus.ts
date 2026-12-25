@@ -150,6 +150,8 @@ export function campus(
         relief.patina(lib.materials.bronze, low, lib.materials.wallCast, lib.materials.wallStone);
         const pond = mod.buildLake(b, renderer, scene, refresh);
         await renderer.compileAsync(pond.root, camera, scene);
+        // Move the compiled crowns into the sandbox's vegetation layer.
+        trees.add(pond.trees);
         lake = pond.tick;
         scene.add(pond.root);
       }

@@ -35,7 +35,10 @@ test("Y13 adds dated evidence and accessible observation points without replacin
 
 test("both bridge rails face the pedestrian and leave the path clear at both quality levels", () => {
   const materials = Object.fromEntries(
-    ["plain", "paving", "stone", "roof"].map((name) => [name, new MeshBasicMaterial({ name })]),
+    ["plain", "paving", "asphalt", "stone", "roof"].map((name) => [
+      name,
+      new MeshBasicMaterial({ name }),
+    ]),
   );
   for (const compact of [false, true]) {
     const b = new Builder({ materials } as unknown as Library, compact);

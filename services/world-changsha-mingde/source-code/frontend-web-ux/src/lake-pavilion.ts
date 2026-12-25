@@ -1,4 +1,5 @@
 import { Euler, Matrix4, Vector3 } from "three";
+import { edition } from "./edition";
 import { arbor, offset, type Frame } from "./fixtures";
 import { type Builder, facade } from "./kit";
 import { inscription } from "./materials";
@@ -242,7 +243,11 @@ export function pavilion(b: Builder) {
     const panel =
       typeof document === "undefined"
         ? "plain"
-        : verticalPanel([side > 0 ? "十步之内芳草" : "六经以外文章"], "#8a3729", "#92d48d");
+        : verticalPanel(
+            [side > 0 ? "十步之内芳草" : "六经以外文章"],
+            "#8a3729",
+            edition ? "#92d48d" : "#58dac5",
+          );
     front("block", 0xffffff, u, 1.125, 2.826, 0.246, 1.898, 0.042, panel);
     for (const y of [1.09, 3.041]) front("column", 0xb28255, u, y, 2.67, 0.33, 0.028, 0.33);
   }

@@ -393,6 +393,8 @@ export function grove(
   zone: "roadside" | "outside" | "north" | "west" | "south" | "east",
 ) {
   for (const t of trees) {
+    // The weeping crowns share the lazy lakeside batch.
+    if (t.willow) continue;
     const area =
       t.plot && streetSide(t.plot)
         ? "roadside"

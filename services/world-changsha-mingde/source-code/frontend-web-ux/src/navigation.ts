@@ -49,7 +49,7 @@ import { southDoor } from "./south-door";
 import { addGallerySolids, galleryFloor, linkSection } from "./gallery-plan";
 import { walks, walkBench, walkPost, links, linkPiers, newShelter } from "./covered-plan";
 import { planterRadius } from "./sports-canopy";
-import { trees, beds, yards, bambooBeds } from "./plantings";
+import { trees, beds, yards, bambooBeds, lakeBeds, lakeWarning } from "./plantings";
 import { inside, pond, places, east, rad, wings, type Place } from "./site";
 import { onSite, streetMap } from "./district/extent";
 export type State = {
@@ -265,12 +265,24 @@ for (const { x, z, width, depth, height } of bambooBeds) {
   additions.push(bed);
   landscapeChanges.set(bed, 4);
 }
-for (const { x, z, h, y, plot, bank, number, northGarden } of trees) {
+function lakeAddition(box: Solid) {
+  additions.push(box);
+  landscapeChanges.set(box, 5);
+}
+for (const { x, z, width, depth, height, yaw } of lakeBeds) {
+  lakeAddition(solid(x, z, width, depth, height, 0, yaw));
+}
+if (lakeBeds.length) {
+  const { x, z, yaw } = lakeWarning;
+  lakeAddition(solid(x, z, 1.03, 0.105, 1.47, 0.78, yaw));
+}
+for (const { x, z, h, y, plot, bank, number, northGarden, willow } of trees) {
   const stem = solid(x, z, h * 0.053, h * 0.053, h * 0.77 + (plot ? y : 0), Math.min(0, y));
   if (plot || bank || northGarden) additions.push(stem);
   if (bank) landscapeChanges.set(stem, 2);
   if (plot === "A" && number === 9) landscapeChanges.set(stem, 3);
   if (northGarden) landscapeChanges.set(stem, 4);
+  if (willow) lakeAddition(stem);
   if (plot === "SW") {
     for (let i = 0; i < 4; i++)
       additions.push(solid(x, z, 2 * planterRadius, 0.58, 0.5, 0, (i * Math.PI) / 4));

@@ -53,7 +53,10 @@ const base = await kit("architecture");
 const all = new Map([...base, ...(await kit("lakeside"))]);
 function model(low: boolean, preview = false) {
   const materials = Object.fromEntries(
-    ["plain", "paving", "stone", "roof"].map((name) => [name, new MeshBasicMaterial({ name })]),
+    ["plain", "paving", "asphalt", "stone", "roof"].map((name) => [
+      name,
+      new MeshBasicMaterial({ name }),
+    ]),
   );
   const b = new Builder({ geometry: preview ? base : all, materials } as unknown as Library, low);
   if (preview) return distantLake(b);
