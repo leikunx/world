@@ -46,7 +46,7 @@ export const teachingScene: GuidedScene = {
   fitPortrait: true,
   area: "海韵学生公寓",
   building: "教学楼 · 海韵学生公寓分馆",
-  note: "上南廊中间的台阶进教学楼。沿廊向西、绕到圆厅南面可进分馆。楼址据校图，室内为游戏还原。",
+  note: "从双圆塔下进南廊，向左上台阶进教学楼。沿廊向西、绕到圆厅南面可进分馆。楼址据校图，室内为游戏还原。",
   views: [
     view(28, 6.8, 61, -3, 5.6, 1, 46),
     view(1.85, 1.72, 19.5, 0, 3.12, 7.1, 43, 3),
@@ -209,10 +209,10 @@ function court(c: Campus) {
   // and the most substantial canopy sits east of the entrance court.
   for (const [x, z, s] of [
     [-16, 15, 0.99],
-    [21, 19, 1.22],
-    [34, 15, 1.15],
-    [41, 27, 1.38],
-    [28, 33, 1.14],
+    [35, 17, 1.22],
+    [39, 21, 1.15],
+    [36, 27, 1.38],
+    [31, 33, 1.14],
     [-46, 36, 1.12],
     [-30, -18, 1.29],
     [-15, -18, 1.13],
@@ -220,11 +220,10 @@ function court(c: Campus) {
     [21, -18, 1.1],
   ] as const)
     shadeTree(c, x, z, s);
-  for (const side of [-1, 1]) {
-    hedge(c, side * 10.32, 11.52, 0, 10.55, 0.79);
-    hedge(c, side * 11.19, 11.37, side * 7.46, 0, 0.66, "#789a53");
-  }
-  hedge(c, 25, 8.48, 18.55, 0, 0.87);
+  // The split hedge in front of the drums is built with the forecourt.
+  hedge(c, -12.41, 13.52, 0, 8.55, 0.79);
+  hedge(c, -13.19, 11.37, -7.46, 0, 0.66, "#789a53");
+  hedge(c, 31, 8.48, 12.55, 0, 0.87);
 }
 
 export function zengcuoanTeaching(c: Campus) {

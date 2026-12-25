@@ -40,8 +40,7 @@ for (const [label, source, target] of [
     place(label + " · " + (i + 1), a, b, x, z, yaw - angle);
   });
 }
-const { masterHall, apartmentHall, northGate, northMaster, diningCourts, westGate, westMaster } =
-  plan;
+const { masterHall, westCourt, northGate, northMaster, diningCourts, westGate, westMaster } = plan;
 place(
   "学生公寓西门",
   westMaster.x,
@@ -63,9 +62,9 @@ place(
   "学生公寓主入口",
   masterHall.x,
   masterHall.z,
-  apartmentHall.x,
-  apartmentHall.z,
-  apartmentHall.yaw - masterHall.yaw,
+  westCourt.x,
+  westCourt.z,
+  westCourt.yaw - masterHall.yaw,
 );
 function lot(name, x, z) {
   const [dx, dz] = offsets.get(name) ?? [0, 0];
@@ -78,7 +77,7 @@ for (const [id, , poly] of map.buildings) {
 }
 for (const { name, x, z, id } of gates) {
   // The master combines the twin stairs and their apron as one lot.
-  if (id === "apartments") lot(name, apartmentHall.x, apartmentHall.z);
+  if (id === "apartments") lot(name, westCourt.x, westCourt.z);
   else lot(name, x, z);
 }
 for (const [label, group] of [
@@ -337,8 +336,8 @@ function offset(name, x, z, localHeight) {
   if (
     name === "学生公寓主入口" &&
     Math.hypot(
-      x - apartmentHall.x - 10 * Math.sin(apartmentHall.yaw),
-      z - apartmentHall.z - 10 * Math.cos(apartmentHall.yaw),
+      x - westCourt.x - 10 * Math.sin(westCourt.yaw),
+      z - westCourt.z - 10 * Math.cos(westCourt.yaw),
     ) < 0.05
   )
     return null;
@@ -374,6 +373,12 @@ const housing = {};
 // The sandbox uses the historical ground elevations, so it cannot blindly
 // replay all the omissions in the walk. Only cut lots rebuilt in both views.
 const redrawn = {};
+// Keep the original ceiling and window rows. Each of the six historic
+// wings in 044 replaces only the hip and four straight verges. The same
+// omissions apply in the sandbox and the walking view.
+const gables = new Map(
+  plan.gableWings.map((wing) => ["海韵学生住宿 · " + (plan.residencePlan.indexOf(wing) + 1), 0]),
+);
 const newWings = new Map(
   plan.residencePlan.flatMap((_, i) =>
     plan.isHaiyun2015(plan.apartmentNumbers[i]) ? [["海韵学生住宿 · " + (i + 1), 0]] : [],
@@ -385,6 +390,7 @@ const newWings = new Map(
 newWings.set("OSM 560033573", 0);
 newWings.set("OSM 154987228", 0);
 newWings.set("演武场看台", 0);
+newWings.set("学生公寓主入口", 0);
 // The paler tiled rows share one revised facade and roof in both views.
 for (const { id } of coastalRows)
   newWings.set(id.startsWith("Y") ? "海韵周边 · " + id.slice(1) : "海滨周边住宅 · " + id, 0);
@@ -406,9 +412,11 @@ const shifts = groups.map((group, index) => {
   const runs = [];
   let previous;
   for (const [j, [name, [x, y, z]]] of group.entries()) {
-    const redraw = newWings.has(name);
+    const roofEnd = gables.has(name) && (Math.abs(y - 20.7) < 0.001 || Math.abs(y - 20.62) < 0.001);
+    const redraw = newWings.has(name) || roofEnd;
     if (redraw) {
-      newWings.set(name, newWings.get(name) + 1);
+      const counts = roofEnd ? gables : newWings;
+      counts.set(name, counts.get(name) + 1);
       const cuts = (redrawn[index] ??= []);
       if (cuts.length && cuts.at(-2) + cuts.at(-1) === j) cuts[cuts.length - 1]++;
       else cuts.push(j, 1);
@@ -456,6 +464,8 @@ if (dananFittings + 1 !== manifest.entries["OSM 560033648"].parts)
   throw Error("Unexpected Danan kindergarten shell or fittings");
 if (hallInstances + 13 !== manifest.entries["OSM 152570634"].parts)
   throw Error("Unexpected Fengyu Hall shell or fittings");
+for (const [name, removed] of gables)
+  if (removed !== 5) throw Error("Unexpected Haiyun roof " + name);
 for (const [name, removed] of newWings)
   if (!removed || removed !== manifest.entries[name].parts)
     throw Error("Incomplete housing replacement " + name);

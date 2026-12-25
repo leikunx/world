@@ -12,6 +12,7 @@ import { fieldTour } from "./field-trip";
 import { inscriptionTours } from "./inscription-tours";
 import { fieldTours } from "./field-tours";
 import { coastalTour } from "./coastal-tour";
+import { haiyunLanes, haiyunRails } from "./haiyun-tour";
 import { lingyunTour } from "./lingyun-tour";
 import { sportScenes } from "./sport-scenes";
 import { kindergartenScene } from "./kindergarten";
@@ -83,6 +84,8 @@ const groups = [
       muralTour,
       lingyunTour,
       coastalTour,
+      haiyunLanes,
+      haiyunRails,
     ],
   },
 ] as const;

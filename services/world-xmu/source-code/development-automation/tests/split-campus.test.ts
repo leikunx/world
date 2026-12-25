@@ -18,6 +18,7 @@ import { roofMap } from "../../frontend-web-ux/src/pages/home/blender-buildings"
 import {
   apartmentNumbers,
   blockOutline,
+  gableWings,
   residencePlan,
   staffPlan,
 } from "../../frontend-web-ux/src/pages/home/east-plan";
@@ -89,6 +90,11 @@ test("gate and district preserve the complete graded GLB, including relocated ro
   }
   expect(seen.size).toBe(full.nodes.length);
   expectOldWingsGone(roofs);
+  // 044: no hipped ridge inside the new gable or at its ends. The
+  // existing concrete slab at the sixth-storey ceiling is retained.
+  expect(gableWings).toHaveLength(6);
+  for (const [x, z] of gableWings)
+    expect(roofs.surfaces.height(x, z)! - terrainHeight(x, z)).toBeCloseTo(19.77, 2);
   const game = new Game();
   const extra = new Campus(new T.Scene(), game);
   apartmentCourts(extra, terrainHeight);
@@ -101,6 +107,24 @@ test("gate and district preserve the complete graded GLB, including relocated ro
   }
   for (const [x, z] of rebuilt)
     expect(roofs.surfaces.height(x, z)! - terrainHeight(x, z)).toBeCloseTo(7 * 3.22 + 0.27, 2);
+  // The ridge has constant height between both firewalls. Check both
+  // slopes far from the centre, on both sizes of dorm and both bearings.
+  for (const [x, z, a, w, d] of gableWings) {
+    const top = (u: number, v: number) =>
+      roofs.surfaces.height(
+        x + Math.cos(a) * u + Math.sin(a) * v,
+        z - Math.sin(a) * u + Math.cos(a) * v,
+      )! - terrainHeight(x, z);
+    for (const u of [0, w / 2 - 1, 1 - w / 2]) {
+      expect(top(u, 0)).toBeCloseTo(22.19, 2);
+      for (const sign of [-1, 1]) {
+        const shoulder = top(u, (sign * d) / 4);
+        expect(shoulder).toBeGreaterThan(20.8);
+        expect(shoulder).toBeLessThan(21.3);
+        expect(top(u, sign * (d / 2 - 0.25))).toBeLessThan(20.3);
+      }
+    }
+  }
   game.roofHeight = roofs.height;
   game.roofSurface = roofs.surfaces.height;
   // A translation alone can leave the centre covered but the corners empty.
@@ -131,7 +155,11 @@ test("both sandbox streams replace the wings, East 25 and the 28 tiled residenti
   const first = await read(unpackSiming(gate));
   const second = await read(unpackSiming(district));
   const moved = alignHousing(source.scene);
-  expect(moved).toBe(12864 - 1991);
+  // All 73 source parts of the twin-stair hall are replaced in both
+  // streams. The neighbouring gate on the street keeps its own placement.
+  const portal = 73;
+  const oldRoofParts = 6 * (1 + 4);
+  expect(moved).toBe(12864 - 1991 - portal - oldRoofParts);
   const oldGrandstand = [
     [340, 45, 1],
     [381, 20, 15],
@@ -152,7 +180,7 @@ test("both sandbox streams replace the wings, East 25 and the 28 tiled residenti
     source.nodes.reduce((count, node) => count + node.instanceMatrix.count - node.count, 0),
     // The earlier solid hall and the rectangular student centre must also
     // disappear from both streams before the shared replacement is drawn.
-  ).toBe(1991 + 609 + 204 + 2243 + 303 + 32 + earlierRows);
+  ).toBe(1991 + 609 + 204 + 2243 + 303 + 32 + earlierRows + portal + oldRoofParts);
   expect(alignHousing(first.scene.add(second.scene), true)).toBe(moved);
   for (const node of [...first.nodes, ...second.nodes]) {
     const original = source.nodes[node.userData.surveyGroup]!;

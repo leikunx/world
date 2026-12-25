@@ -1,3 +1,4 @@
+import { apartmentWalk } from "./apartment-walk";
 import { dormSteps } from "./housing-steps";
 import { walks } from "./walk-surfaces";
 import { approach, gradeAt } from "./campus-approaches";
@@ -7,7 +8,7 @@ import { Campus, post, disk } from "./campus";
 import {
   academics,
   teachingGate,
-  apartmentHall,
+  westCourt,
   apartmentGate,
   coastalHousing,
   eastPaths,
@@ -240,8 +241,8 @@ function studentForecourt(c: Campus) {
     if (free(c, u, v, 1.06)) c.tree(u, v, false, 1.65 + (i % 3) * 0.13);
   }
   for (const [u, v] of [
-    [8.4, -7.7],
-    [12.7, -12.4],
+    [11.98, -3.58],
+    [15.6, -20.96],
     [-11.69, -12.7],
     [-12.52, -22.7],
     [-20, -18.11],
@@ -487,16 +488,19 @@ export function eastGardens(c: Campus) {
     const lab = new GradedPaving(c);
     lab.box(0, 0.01, 12, 38, 0.05, 25, "#c2b8a8");
     lab.finish();
-    c.place(apartmentHall.x, apartmentHall.z, apartmentHall.yaw);
+    c.place(westCourt.x, westCourt.z, westCourt.yaw);
     const gate = new GradedPaving(c);
-    gate.box(0, 0.03, 10, 47, 0.05, 20, "#bdb7ae");
+    gate.box(0, 0.03, 7.8, 16.4, 0.05, 13.8, "#bdb7ae");
     gate.finish();
   }
   promenade(c);
   const start = c.game.obstacles.length;
   dormitoryGate(c);
   courts(c);
-  if (!c.scene.userData.recordLot) studentForecourt(c);
+  if (!c.scene.userData.recordLot) {
+    studentForecourt(c);
+    apartmentWalk(c);
+  }
   c.markMovedObstacles(start);
   if (c.scene.userData.recordLot) seaside(c);
   else {

@@ -12,6 +12,8 @@ import { teachingHall } from "../src/pages/home/teaching-halls";
 import { span } from "../src/pages/home/geography";
 import { Game } from "../src/pages/home/game";
 import { terraceHouse } from "../src/pages/home/terrace-house";
+import { twinPortal } from "../src/pages/home/apartment-portal";
+import { apartmentHall } from "../src/pages/home/east-plan";
 import { portalBuilding } from "../src/pages/home/passages";
 
 // Independent dense samples on the exported footprints. Neither the reference
@@ -147,6 +149,9 @@ test("all footprint shells and every scheduled footing meet the grass without mo
   const oldHaibinSupports = 243; // 28 stepped blocks, indexed by the original room groups
   const oldMuseumSupports = 2; // the two relocated palm trunks in group 380
   expect(survey.shifts[693]).toEqual([6, null]);
+  // Original GLB groups 273 (151, 152, 156, 172, 173, 177, 178),
+  // 357 (0, 1) and 685 (3–6). Check the replacement piers below.
+  const oldGatehouseSupports = 7 + 2 + 4;
   expect(adjusted).toBe(
     beforeHousing -
       127 +
@@ -159,7 +164,8 @@ test("all footprint shells and every scheduled footing meet the grass without mo
       originalStand -
       oldGateSupports -
       oldMuseumSupports -
-      oldHaibinSupports,
+      oldHaibinSupports -
+      oldGatehouseSupports,
   );
   expect(shells + rows.length + schools.length).toBe(204);
   expect(topError).toBeLessThan(0.00005);
@@ -262,4 +268,23 @@ test("East 25 has one grounded plinth and three stair roofs on the shared slab",
   expect(mid![12] - west![12]).toBeCloseTo(19.4, 1);
   expect(east![12] - mid![12]).toBeCloseTo(19.4, 1);
   expect(east![13]).toBe(west![13]);
+});
+
+test("Haiyun gatehouse returns, piers, corner columns and round stairs extend to the slope", () => {
+  const c = new Campus(new T.Scene(), new Game(), true);
+  twinPortal(c, terrainHeight);
+  const ground = terrainHeight(apartmentHall.x, apartmentHall.z);
+  let checked = 0;
+  for (const [geometry, items] of c.bins) {
+    geometry.computeBoundingBox();
+    const box = geometry.boundingBox!;
+    for (const { matrix } of items) {
+      const e = matrix.elements;
+      if (e[5]! < 3.9 || e[13]! + e[5]! * box.min.y > ground + 0.005) continue;
+      const gap = clearance(corners(matrix, box), e[13]! + e[5]! * box.min.y);
+      expect(gap, [e[12], e[14]].join("/")).toBeLessThan(0);
+      checked++;
+    }
+  }
+  expect(checked).toBe(20);
 });

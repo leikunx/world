@@ -388,9 +388,9 @@ def platforms():
         v = d / 2 + 2
         entry = box(x + v * math.sin(a), z + v * math.cos(a), a, 4, 4)
         yield box(*lot).union(entry).buffer(4.5), level
-    # The inner stair towers and the street entrance have separate pads.
-    # The twin wings extend 14 m behind the front elevation.
-    hall = PLAN["apartmentHall"]
+    # Preserve the grading of the pedestrian forecourt behind the
+    # west gate. The twin stairs stand on the teaching building terrace.
+    hall = PLAN["westCourt"]
     a = hall["yaw"]
     yield box(hall["x"] - 7 * math.sin(a), hall["z"] - 7 * math.cos(a), a, 46, 24), 18.5
     for g in SITES["gates"]:
