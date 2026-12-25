@@ -1,16 +1,14 @@
 import { type Campus, post, round } from "./campus";
 import { type Pair, type Outline } from "./geography";
 import { GradedPaving } from "./graded-paving";
-import { road, terrainHeight } from "./relief";
+import { huandaoWest, huandaoEast, road, terrainHeight } from "./relief";
 import { canopy, flowers } from "./plants";
 import { deckCuts } from "./road-surfaces";
 
 // Looking east from the footbridge, the apparently straight median runs
 // between *two* independent ways. The centre separation changes on the bend.
 // Use their combined breakpoints to keep stripes out of the planting strip.
-const westbound = 1329802045,
-  eastbound = 1329802046;
-const lanes = [road(westbound).slice().reverse(), road(eastbound)];
+const lanes = [road(huandaoWest).slice().reverse(), road(huandaoEast)];
 function point(line: Outline, x: number) {
   const i = line.findIndex(([u]) => u >= x);
   if (i >= 0 && line[i]![0] === x) return line[i]![1];
@@ -19,8 +17,7 @@ function point(line: Outline, x: number) {
     [u, v] = line[i]!;
   return b + ((v - b) * (x - a)) / (u - a);
 }
-export const seasideLanes = (id: number, x: number) =>
-  (id === westbound || id === eastbound) && x > -264 && x < 144;
+
 export function divider() {
   const bends = lanes.flatMap((line) => line.map((p) => p[0])).filter((x) => x > -273 && x < 128);
   const xs = [-273, ...new Set(bends.sort((a, b) => a - b)), 128];

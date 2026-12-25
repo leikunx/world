@@ -1,10 +1,9 @@
 import { lawBank, lawLip } from "./law-bank";
 import { paintRoadMarkings } from "./road-markings";
 import { bankGeometry, cutBank } from "./kindergarten-ground";
-import { seasideLanes } from "./huandao-verge";
 import * as T from "three";
 import { grid, gridHeights, steppedPaths } from "./heightmap";
-import { tunnelZ } from "./relief";
+import { tunnelZ, seasideLanes } from "./relief";
 import { map, isYanwuCourt, type Outline } from "./geography";
 import { paving as roads, isFootpath } from "./paving";
 

@@ -83,7 +83,7 @@ for (const prefix of ["App", "three"])
 assert.equal(new Set(preloads).size, preloads.length, "Duplicate module preloads");
 assert(
   !preloads.some((file) =>
-    /^(district-shaders|ground|terrain\d+|slope-map|viewpoints|scenery|gardens|colleges|east|haibin-residences|kindergarten|danan-kindergarten|jiannan-seating|desktop|scene-guide|bird-view|aerial-forest|images|model-worker|monuments|landmark-models|furong-plan|siming-details|moto|surf|flight-kit|transit|changfeng)-/.test(
+    /^(district-shaders|ground|terrain\d+|slope-map|viewpoints|scenery|seafront|gardens|colleges|east|haibin-residences|kindergarten|danan-kindergarten|jiannan-seating|desktop|scene-guide|bird-view|aerial-forest|images|model-worker|monuments|landmark-models|furong-plan|siming-details|moto|surf|flight-kit|transit|changfeng)-/.test(
       file,
     ),
   ),
@@ -110,7 +110,7 @@ for (const page of [html, campus]) {
 assert(await Bun.file(resolve(client, "favicon.ico")).exists(), "Missing legacy icon fallback");
 assert.doesNotMatch(
   campus,
-  /\/assets\/(?:App|gates|actors|paving|streets|ground|scenery|slope-map)-[\w-]+\.js/,
+  /\/assets\/(?:App|gates|actors|paving|streets|ground|scenery|seafront|slope-map)-[\w-]+\.js/,
   "Keep character animation, gate geometry and the driving map out of the viewer",
 );
 for (const file of new Bun.Glob("assets/*.js").scanSync(client)) {

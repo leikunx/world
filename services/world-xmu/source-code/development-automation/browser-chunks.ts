@@ -203,6 +203,14 @@ export function moduleGroup(id: string) {
     )
   )
     return "interiors";
+  // Only the streamed district constructs the waterfront. Keep the short
+  // path used by early pedestrians and the shared tower shells independent.
+  if (
+    /^(bridge-illumination|huandao-verge|hulishan|hulishan-bank|road-surfaces|sea-horizon|seaside-sections)\.ts$/.test(
+      file,
+    )
+  )
+    return "seafront";
   // Collision and portal geometry travel with the district. The lining
   // shader and the mural gallery stay behind separate proximity imports.
   if (file === "passages.ts" || file === "lingyun-bore.ts" || file === "furong-portal.ts")

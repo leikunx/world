@@ -5,13 +5,13 @@ import { distantShore } from "./sea-horizon";
 import * as T from "three";
 import { Campus, disk, post, roof, round, ridge } from "./campus";
 import { canopy } from "./plants";
-import { terrainHeight } from "./relief";
+import { terrainHeight, seasideLanes } from "./relief";
 import { waterLevels } from "./heightmap";
 import { span, map, distanceToSegment } from "./geography";
 import { segments } from "./terrain";
 import { inGateApproach } from "./gate-clearance";
 import { GradedPaving } from "./graded-paving";
-import { huandaoVerge, seasideLanes } from "./huandao-verge";
+import { huandaoVerge } from "./huandao-verge";
 
 // Additional scenery outside the campus. These background elements are purely
 // visual and do not alter the saved routes or collision layer.
