@@ -84,6 +84,8 @@ bun "$tests/reality-report.mjs" (git rev-parse HEAD) "$run/real.json" "$run/deco
 
 仅在工作区与被测试的提交一致时使用 HEAD。否则先核查真实构建版本和资产摘要。报告不自动授予发布资格。新增证据时先归档旧清单和报告，重新测量原版与候选版。
 
+[80 分档验收](验收/e6f93e46/README.md)列出了本档的对照提交、实走与冷暖启动结果。
+
 ### [70 分档验收](验收/a96503c1/README.md)的复测目录
 
 `tests/verify-approaches.py` 接收一次运行的根目录、候选代号、一个或多个配对性能目录名。以代号 f 为例，上述命令的解码、截图、实走、报告分别使用 `model-f`、`game-f`、`trips-f`、`report-f`，同一客户端目录为 `candidate-f`，对照客户端为 `baseline`。在根目录用独立存档运行以下检查。背景测试需要工作站上的本机游戏地址和 Edge 可执行文件。使用 Playwright Extension 从二号门第一人称起步按 W，再在白模切换颜色和复访。将初始、移动、白模、沙盘、复访及异常按 `通行与性能.json` 中的扩展记录结构保存为 `extension-f.json`。
