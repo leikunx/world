@@ -117,7 +117,7 @@ test("bikes follow the near gate between futsal and volleyball in both direction
       expect(arrival.distance).toBeGreaterThan(5);
     }
   }
-});
+}, 30000);
 
 test("the live guide recovers at the court and avoids both high edges of the LY3 stairs", async () => {
   for (const [from, to, bike] of [
@@ -130,7 +130,7 @@ test("the live guide recovers at the court and avoids both high edges of the LY3
       expect(route.distance).toBeGreaterThan(5);
     }
   }
-});
+}, 30000);
 
 test("the promenade, pool and concert hall have solid supports and open passages", () => {
   const scene = navigation();

@@ -1,7 +1,7 @@
 """Publish a reviewed World package and notify the VM cache. Never activates a service."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 import json
 import os
@@ -81,7 +81,12 @@ class Publisher(P["Storage"]):
 
     def connection(self, api):
         conn = super().connection(api)
-        conn.timeout = 2.75
+        # Windows can spend several seconds in a single TLS write. The
+        # end-to-end receipt deadlines are checked separately.
+        conn.timeout = 8 if os.name == 'nt' else 2.75
+        if os.name == "nt" and conn.sock is None:
+            conn.connect()
+            conn.sock.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, CHUNK)
         if conn.sock is not None:
             conn.sock.settimeout(conn.timeout)
         return conn
@@ -98,6 +103,14 @@ class Publisher(P["Storage"]):
             require(headers.get("x-ms-meta-worldattempt") == self.owner,
                     "Probe does not belong to this publisher run")
         return code, headers, data
+
+    def delete_probe(self, name, etag):
+        # Conditional deletion is idempotent even if the first reply was lost.
+        try:
+            super().delete_probe(name, etag)
+        except PUT_INTERRUPTED:
+            self.close()
+            super().delete_probe(name, etag)
 
     def put(self, name, data, *, unique=False):
         try:
@@ -153,10 +166,14 @@ def channel(account):
     # socket. No job fields, credentials or archive data appear in argv.
     version = runpy.run_path(str(HERE / "manage-blob-worker.py"))["bundle"](account)[0]
     command = A["CONTROL"]["ssh_command"](
-        'test "$(hostname -s)" = vm-world-leikunx && exec sudo -n /usr/bin/python3 -I -B '
+        'test "$(hostname -s)" = vm-world-leikunx && echo WORLD_CHANNEL_READY && '
+        'exec sudo -n /usr/bin/python3 -I -B '
         f'/opt/world-blob/{version}/blob-submit.py')
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
         try:
+            # Never queue signals in a pipe behind an unfinished SSH handshake.
+            # This time counts toward totalSeconds, before any signal is sent.
+            require(proc.stdout.readline(64) == b"WORLD_CHANNEL_READY\n", "SSH channel unavailable")
             yield proc.stdin, proc.stdout
             require(proc.wait(timeout=8) == 0, "SSH submitter did not confirm clean exit")
         finally:
@@ -200,7 +217,20 @@ def read_replies(source, job):
     return row, replies
 
 
-def transfer(store, job, data, streams, style, *, report=None):
+def guest_clock():
+    """Anchor freshness to the authenticated VM without changing either system clock."""
+    for _ in range(3):
+        start = time.monotonic_ns()
+        stamp = subprocess.check_output(A["CONTROL"]["ssh_command"]("date +%s%N"), timeout=12).strip()
+        end = time.monotonic_ns()
+        require(stamp.isdigit() and abs(int(stamp) - time.time_ns()) < 30_000_000_000,
+                "Check workstation and VM clocks")
+        if end - start < 5_000_000_000:
+            return int(stamp) - (start + end) // 2
+    raise TimeoutError("No precise VM clock sample")
+
+
+def transfer(store, job, data, streams, style, *, report=None, pool=None):
     """Signal the plan at startup, then send only committed indexes and a final seal."""
     m = P["validate"](job)
     registered(m["service"])
@@ -227,7 +257,9 @@ def transfer(store, job, data, streams, style, *, report=None):
         return index, len(part) if new else 0
 
     def trigger():
-        job["sentMs"] = time.time_ns() // 1_000_000
+        offset = getattr(store, "clock_offset_ns", None)
+        stamp = time.time_ns() if offset is None else time.monotonic_ns() + offset
+        job["sentMs"] = stamp // 1_000_000
         sent = time.monotonic()
         tx.write(P["encode"](job) + b"\n")
         tx.flush()
@@ -239,12 +271,14 @@ def transfer(store, job, data, streams, style, *, report=None):
         started = time.monotonic()
         # Start the SSH session in parallel with DNS, TLS and the first PUTs.
         # The reader runs concurrently so first-write evidence has a client timestamp.
-        with ThreadPoolExecutor(max_workers=1) as reader, ThreadPoolExecutor(max_workers=streams) as workers:
-            tasks = [workers.submit(put, i) for i in range(count)]
+        uploads = nullcontext(pool) if pool is not None else ThreadPoolExecutor(max_workers=streams)
+        with ThreadPoolExecutor(max_workers=1) as reader, uploads as workers:
+            tasks = [workers.submit(put, i) for i in range(count)] if style == "ready" else []
             with channel(store.account) as (tx, rx):
                 replies = reader.submit(read_replies, rx, job)
                 if style == "pipeline":
                     sent = trigger()
+                    tasks = [workers.submit(put, i) for i in range(count)]
                 for finished in as_completed(tasks):
                     index, uploaded = finished.result()
                     size += uploaded
@@ -289,8 +323,9 @@ def transfer(store, job, data, streams, style, *, report=None):
         return item
     finally:
         if probe:
-            with ThreadPoolExecutor(max_workers=4) as pool:
-                cleanup = [pool.submit(store.delete_probe, name, etag) for name, etag in created.items()]
+            cleanup_pool = nullcontext(pool) if pool is not None else ThreadPoolExecutor(max_workers=4)
+            with cleanup_pool as cleaner:
+                cleanup = [cleaner.submit(store.delete_probe, name, etag) for name, etag in created.items()]
                 for task in cleanup:
                     task.result()
 
@@ -372,6 +407,8 @@ def run(args, probe, release, *, planned=None):
             spec, data = review(args.service, *release, checkout)
             require(planned is None or spec == planned, "Package changed after the local plan")
         version, store = check.result(), publisher.result()
+    if os.name == "nt" and isinstance(store, Publisher):
+        store.clock_offset_ns = guest_clock()
     journal = Journal(args.journal, checkout)
     pins = {} if probe else {name: spec[name] for name in ("previous", "siming", "site")}
     journal.write("started", mode=args.mode, style=args.style, service=args.service, trials=trials,
@@ -390,13 +427,14 @@ def run(args, probe, release, *, planned=None):
             final_cpu = checks.submit(CONTROL["cpu"])
 
     try:
-        with ThreadPoolExecutor(max_workers=1) as checks:
+        # Keep the thread-local TLS sessions alive across parts, cleanup and trials.
+        with ThreadPoolExecutor(max_workers=1) as checks, ThreadPoolExecutor(max_workers=args.streams) as pool:
             for _ in range(trials):
                 if probe:
                     data = os.urandom(P["PROBE"])
                 job = new_job(args.mode, args.service, revision, data)
                 journal.write("sending", id=job["id"], sha256=job["manifest"]["sha256"], bytes=len(data))
-                result = transfer(store, job, data, args.streams, args.style, report=record)
+                result = transfer(store, job, data, args.streams, args.style, report=record, pool=pool)
                 store.close()
                 results.append(result)
             if probe:

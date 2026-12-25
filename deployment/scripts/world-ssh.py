@@ -112,6 +112,8 @@ def windows_slot(suffix, wait=0):
             break
         close(handle)
         if not wait:
+            if suffix == "-blob":
+                raise RuntimeError("A World cache transfer is active. Recheck its result first.")
             raise RuntimeError("World VM command busy. Recheck its result first.")
         if time.monotonic() >= deadline:
             raise TimeoutError("Timed out before contacting the VM")

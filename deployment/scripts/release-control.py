@@ -300,7 +300,7 @@ def reviewed_site(target, checkout=ROOT):
     site = (checkout / "nginx-routing/nginx/sites-available" / target.host).read_bytes()
     require(site.count(b"    location ^~ /api/ {") == 1 and
             ("server_name " + target.host + ";").encode() in site and
-            f'root {RX["LINKS"]}/{target.name}/dist/client;'.encode() in site and
+            f'root {RX["LINKS"].as_posix()}/{target.name}/dist/client;'.encode() in site and
             f'proxy_pass http://127.0.0.1:{port};'.encode() in site,
             "Check this service's HTTPS site before use")
     return digest(site)
@@ -312,7 +312,7 @@ def check_checkout(checkout, target):
     for path in {ROOT, checkout}:
         git = ("git", "-C", str(path))
         require(not path.is_relative_to("/srv/world") and
-                local(*git, "rev-parse", "--show-toplevel") == str(path) and
+                Path(local(*git, "rev-parse", "--show-toplevel")) == path and
                 not local(*git, "status", "--porcelain", "--untracked-files=all"),
                 "Use clean workstation checkouts for the tool and release")
     site = reviewed_site(target)
