@@ -33,3 +33,45 @@ python "$tools/catalog.py" $tmp
 bun .agents/skills/world-build-test-dataset/scripts/check.mjs services/world-ujs/test/dataset
 bun .agents/skills/world-verify-test-dataset/scripts/audit.mjs services/world-ujs
 ```
+
+## 学府路校区实景复测
+
+[原版报告](验收/558e9c8a/README.md)记录现实样本和 C 级模型结果。[评分约定](../test/dataset/评分约定.json)定义口径。管理页中的地点选择器显示基线分项、实拍与校方资料、失败原因和未验证项。导出的补证清单按地点列出缺口。
+
+原有 62 份资料均有用途。按[索引](../test/dataset/索引.json)的分类查询工程、录屏、原图、缩略图、预览代码和说明。保留原包相对路径，避免破坏预览依赖和历史摘要。新增资料集中在[校方公开资料](resources/校方公开资料/)。仅保留授权范围内的来源、检索信息、摘要和事实。实拍、卫星底图与 GIS 三维模型有不同证据等级。未获再分发许可的原图及临时抓屏不入库。
+
+[校图候选](../test/dataset/校方地图候选.json)单独保留未确认的 53 条线索，同名或共址需人工核对。2021 年图例及体育部的设施清单还包含待核名称。两份配准试算均不得直接用于定位。核验来源时按地点目录内的资料来源编号查阅各条目，检查适用日期、方向和遮挡。即梦生成图只辅助建模。
+
+### 复现
+
+在仓库根目录准备已构建的服务和上文抽取的临时目录，指定安装了 Playwright 及 Edge 的工作站。Python 3.10 或更新版本需安装 Pillow、NumPy、SciPy。Bun 的入口传入已安装 Playwright 的包清单路径。每次新建独立目录，将用户存档与实测文件隔离。
+
+```powershell
+$service = "services/world-ujs"
+$dev = "$service/source-code/development-automation"
+$tests = "$dev/tests"
+$web = "$service/source-code/frontend-web-ux/tests"
+$pw = "services/world-xmu/package.json"
+$client = "$service/dist/client"
+$run = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+New-Item -ItemType Directory -Path $run
+$env:WORLD_UJS_DATA_DIRECTORY = "$run/saves"
+$env:WORLD_XMU_DATA_DIRECTORY = "$run/xmu"
+python "$tests/verify-dataset.py"
+python "$tests/decode-release.py" $tmp $client "$run/decoded"
+bun "$dev/dataset-tools/render.mjs" "$run/decoded" $pw
+python "$tests/measure-release.py" "$run/decoded"
+python "$tests/measure-layout.py" "$run/decoded"
+bun "$web/reference-captures.mjs" $pw $client "$run/photos"
+bun "$web/walk-routes.mjs" $pw $client "$run/trips"
+bun "$web/traffic.mjs" $pw $client "$run/traffic"
+```
+
+按[实拍断言](../test/dataset/断言清单.json)人工对照原图与游戏的同名机位。填入 `状态`、`实测`，未验证项附上 `理由`。保留全部预期。合并照片结果、`decoded/spatial.json`、`traffic/traffic.json` 为 UTF-8 的 `real.json` 数组。交通脚本遇到超限会返回失败，查看记录后区分已测失败与采集异常。实走检查只接收已指定路线，按键前进而不写入玩家姿态。报告工具会拒绝更改过预期或重复的记录，并保留缺测项。
+
+```powershell
+bun .agents/skills/world-verify-and-refine/scripts/score.mjs "$run/real.json"
+bun "$tests/reality-report.mjs" (git rev-parse HEAD) "$run/real.json" "$run/decoded/model.json" "$run/trips/results.json" "$run/report"
+```
+
+仅在工作区与被测试的提交一致时使用 HEAD。否则先核查真实构建版本和资产摘要。报告不自动授予发布资格。新增证据时先归档旧清单和报告，重新测量原版与候选版。

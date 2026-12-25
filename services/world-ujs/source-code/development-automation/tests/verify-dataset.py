@@ -11,7 +11,13 @@ def read(path):
 
 def check(record):
     file = service / record["路径"]
-    assert hashlib.sha256(file.read_bytes()).hexdigest() == record["摘要"], file
+    data = file.read_bytes()
+    # Two original text digests predate Git's LF normalization. Reconstruct the
+    # exact recorded CRLF bytes only for the registered text sources.
+    if record["路径"] in ("not-code/resources/打开说明.txt", "not-code/resources/快速预览.html"):
+        if b"\r" not in data and record["字节"] != len(data):
+            data = data.replace(b"\n", b"\r\n")
+    assert hashlib.sha256(data).hexdigest() == record["摘要"], file
     if file.is_relative_to(base):
         with Image.open(file) as image:
             image.load()

@@ -1,0 +1,84 @@
+import { test,expect } from "bun:test";
+import { snapshot } from "../dataset.mjs";
+import { aggregate,band,reconcile,report } from "./reality-report.mjs";
+import { readFileSync } from "node:fs";
+import { join,resolve } from "node:path";
+const root=resolve(import.meta.dir,"../../..");
+const folder=join(root,"test/dataset");
+const read=(...paths)=>JSON.parse(readFileSync(join(...paths),"utf8"));
+const dataset=name=>read(folder,name+".json");
+const baseline=name=>read(root,"not-code/验收/558e9c8a",name+".json");
+
+test("档位使用未舍入值，没有 75 分档",()=>{
+ for(const [x,y] of [[null,null],[59.99999,null],[60,60],[73,70],[75,70],[85,85],[87,87],[90,90],
+  [98.99999,98],[99.099999,99],[99.1,99.1],[99.89999,99.8],[99.9,99.9],[100,99.9]])expect(band(x)).toBe(y);
+});
+
+test("留在分母的漏测和重复、篡改、遗漏证据",()=>{
+ const cases=dataset("断言清单").slice(0,2);
+ const passed={...cases[0],状态:"通过",实测:"测试样本"};
+ const result=aggregate(reconcile(cases,[passed]));
+ expect(result.执行覆盖率).toBe(50);
+ expect(result.样本分).toBe(null);
+ for(const bad of [[passed,passed],[{...passed,等级:"C"}],[{...passed,实测:null}],[{...passed,阈值:"任意"}]]){
+  expect(()=>reconcile(cases,bad)).toThrow();
+ }
+});
+
+test("历史测评与冻结的全量断言一致，未测完不得用局部分放行",()=>{
+ const old=baseline("汇总"),real=baseline("现实明细"),model=baseline("模型明细");
+ const r=report(real,model,[],old.版本);
+ expect(r.地点).toEqual(old.地点);
+ expect(r.现实样本).toEqual(old.现实样本);
+ expect(r.模型).toEqual(old.模型);
+ expect(r.模型.样本分).toBe(null);
+ expect(r.全校现实分).toBe(null);
+ expect(r.发布档).toBe(null);
+ expect(Object.keys(dataset("复测机位").routes).sort()).toEqual(Object.keys(baseline("机位记录").机位).sort());
+ const saved=baseline("机位记录").机位;
+ for(const item of real.filter(r=>r.等级==="A")){
+  expect(saved[item.机位].摘要).toMatch(/^[a-f0-9]{64}$/);
+ }
+ const {places,baseline:summary,report:issues}=snapshot();
+ expect(places.filter(x=>x.sources.some(r=>r.等级==="A"))).toHaveLength(summary.登记证据.A);
+ expect(issues.补证明细).toHaveLength(places.length);
+ expect(places.find(p=>p.编号==="004").failures.length).toBeGreaterThanOrEqual(2);
+});
+
+test("所有公开资料双向登记，五条路线的分段方向、端点和优先级一致",()=>{
+ const index=dataset("索引");
+ const places=new Map(index.地点.map(p=>[p.编号,p.目录]));
+ const registry=new Map(index.资料清单.map(v=>[v.路径,v]));
+ const actual=new Map();
+ for(const [pid,path] of places){
+  const list=read(folder,path,"01-真实资料/资料来源.json");
+  expect(new Set(list.map(x=>x.编号)).size).toBe(list.length);
+  for(const r of list.filter(r=>r.路径?.includes("校方公开资料/"))){
+   const entry=registry.get(r.路径);
+   expect(entry.摘要).toBe(r.摘要);
+   expect(entry.等级).toBe(r.等级);
+   if(!actual.has(r.路径))actual.set(r.路径,[]);
+   actual.get(r.路径).push(pid);
+  }
+ }
+ for(const r of registry.values()){
+  expect(r.分类).toBeTruthy();
+  if(!r.路径.includes("校方公开资料/"))continue;
+  expect(actual.get(r.路径)?.sort()).toEqual(r.地点);
+  const bytes=readFileSync(join(root,r.路径));
+  expect(bytes.length).toBe(r.字节);
+  expect(new Bun.CryptoHasher("sha256").update(bytes).digest("hex")).toBe(r.摘要);
+ }
+ const plan=dataset("步行复测");
+ const routes=dataset("路线");
+ expect(plan.路线.length).toBe(routes.length);
+ for(const r of routes){
+  const path=plan.路线.find(p=>r.编号===p.编号).分段;
+  expect(path.map(s=>s.起点).concat(path.at(-1).终点)).toEqual(r.地点);
+  for(const [i,v] of path.entries()){
+   expect(v.终点).toBe(r.地点[i+1]);
+   if(i)expect(v.路点[0]).toEqual(path[i-1].路点.at(-1));
+  }
+  expect(r.沿途待核.every(x=>x.等级<=r.等级)).toBe(true);
+ }
+});

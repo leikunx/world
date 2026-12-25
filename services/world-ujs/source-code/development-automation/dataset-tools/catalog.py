@@ -13,7 +13,7 @@ res=service/'not-code/resources'
 def read(p): return json.loads(p.read_text(encoding='utf8'))
 def write(path,data):
     path.parent.mkdir(parents=True,exist_ok=True)
-    path.write_text((data if isinstance(data,str) else json.dumps(data,ensure_ascii=False,indent=2))+'\n',encoding='utf8')
+    path.write_text((data if isinstance(data,str) else json.dumps(data,ensure_ascii=False,indent=2))+'\n',encoding='utf8',newline='\n')
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def vec(v):return [round(x,5) for x in v]
 def key(i):return f'{i:03}'
@@ -33,11 +33,24 @@ coord=read(base/'坐标系统.json')
 write(out/'坐标系统.json',dict(版本='blend-v1',原点='轻量浏览工程原点',轴向='右手 XYZ，Z 向上；南北等方向按模型 +Y 为北的局部约定，未核实真北',
  单位='Blender 单位，米制比例待实测',地理配准状态='未配准，不输出经纬度',游戏建议变换=['X','Z','-Y'],游戏逆变换=['X','-Z','Y'],
  预览坐标=coord.get('预览坐标',coord),独立入口='仅限各自立面工程取景，禁止参与校园距离计算'))
+# Staging a new model pass must not discard public observations, licence
+# metadata or prior references. Require explicit registration of changed files.
+index=read(base/'索引.json')
+registered={r['路径']:r for r in index['资料清单']}
+folders={r['编号']:base/r['目录'] for r in index['地点']}
 inventory={}
 for f in sorted(res.rglob('*')):
     if not f.is_file():continue
     k=link(f)
-    inventory[k]=dict(路径=k,摘要=sha(f),字节=f.stat().st_size,地点=[],授权='仓库已有资料，外部分发许可待核实',拍摄日期=None,最后核实日期=None,适用起止=[None,None],替代版本=None)
+    row=registered[k]
+    data=f.read_bytes()
+    if k in ('not-code/resources/打开说明.txt','not-code/resources/快速预览.html') and b'\r' not in data and len(data)!=row['字节']:
+        data=data.replace(b'\n',b'\r\n')
+    if len(data)!=row['字节'] or hashlib.sha256(data).hexdigest()!=row['摘要']:
+        raise ValueError(f'原件发生变化，请先登记版本和受影响的机位 {k}')
+    inventory[k]=row.copy()
+if registered.keys()!=inventory.keys():
+    raise ValueError(registered.keys()-inventory.keys())
 def assign(file,ids,use):
     row=inventory[link(file)]
     row['地点']=list(map(key,ids))
@@ -80,6 +93,13 @@ for p in plan:
         对象=[o['name'] for o in objs],授权=inventory[src]['授权'],渲染='Blender 5.3.1 静态几何，面法线与材质漫反射色，WebGL2 正交投影，非照片')]
     related=[k for k,v in inventory.items() if id in v['地点'] and k.endswith('.jpg')]
     for j,k in enumerate(related):evidence.append(dict(编号=f'上下文{j+1}',等级='C',路径=k,说明=inventory[k]['用途']))
+    original=folders.get(id)
+    if original:
+        for item in read(original/'01-真实资料/资料来源.json'):
+            if item['编号']=='模型' or item['编号'].startswith('上下文'):continue
+            if item.get('摘要') and item['摘要']!=inventory[item['路径']]['摘要']:
+                raise ValueError(item['编号'])
+            evidence.append(item)
     write(folder/'01-真实资料/资料来源.json',evidence)
     write(folder/'03-建筑结构/模型几何.json',dict(来源='模型',等级='C',下界=vec(p['low']),上界=vec(p['high']),包围尺寸=vec(p['size']),三角面=sum(o['count'] for o in objs)//3,观察项=features,现实尺寸=None))
     write(folder/'04-周边环境/相邻地点.json',dict(依据='模型中心平面距离，不代表路径可达' if not local else '待定位，不能推算相邻建筑',
@@ -117,5 +137,10 @@ for p in plan:
     write(folder/'06-验收标准/空间精度.json',[dict(编号=id+'-尺寸',来源='模型',等级='C',维度='空间',预期='统一至源模型坐标后对比三轴包围尺寸',基准=vec(p['size']),单位='模型单位',容差=0.01,依据='用于检测导出缩放误差，不代表测绘精度')])
     write(folder/'07-测试用例/多视角检查.json',dict(场景=id+'-巡检',用例=cases,空间断言=id+'-尺寸',失败证据=['实测图','相机矩阵','边界差值']))
     write(folder/'README.md','\n\n'.join(markdown+['## 待补证','实拍、地理配准、材质细节、玩家通行与碰撞均待核实。模型渲染只用于几何回归。']))
-write(out/'索引.json',dict(版本=1,地点=entries,资料清单=list(inventory.values()),待定位=['301','302','303','304'],重复项=['同一机位的高清、预览和缩略图合并','同名精修和轻量模型合并'],排除项=['合并树冠、窗面、标识字及全校地形不单列地点','跨校路网和步道按路线复核，待细分路段']))
+if set(folders)!={r['编号'] for r in entries}:
+    raise ValueError('地点清单变化，须单独复核新增和删除项')
+for source in base.glob('*.json'):
+    if source.name not in ('索引.json','路线.json','坐标系统.json'):
+        shutil.copyfile(source,out/source.name)
+write(out/'索引.json',dict(index,地点=entries,资料清单=[inventory[k] for k in registered]))
 print(len(entries),sum(x['视角'] for x in entries))
