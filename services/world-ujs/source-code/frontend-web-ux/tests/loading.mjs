@@ -37,6 +37,29 @@ async function measure(round,mode,index) {
   const touch=mode==="touch",walk=mode!=="overview"&&mode!=="sandbox";
   const viewport=touch?{width:390,height:820}:{width:1280,height:720};
   const p=await browser.newPage({viewport,hasTouch:touch,deviceScaleFactor:1});
+  // Track the page's own clock separately from Playwright's round trips.
+  await p.addInitScript(({walk,touch})=>{
+    const t=window.ujsStartup={};
+    let origin;
+    const observer=new MutationObserver(()=>{
+      const el=document.querySelector("#scene[data-ready][data-pose]");
+      if(!el)return;
+      const pos=JSON.parse(el.dataset.pose);
+      t.ready??=performance.now();
+      if(!origin)return;
+      if(walk?Math.hypot(pos[0]-origin[0],pos[1]-origin[1])>.02:pos[5]<origin[5]){
+        t.changed=performance.now();
+        t.response=t.changed-t.input;
+        observer.disconnect();
+      }
+    });
+    observer.observe(document,{subtree:true,attributes:true,attributeFilter:["data-ready","data-pose"]});
+    window.addEventListener(walk?(touch?"pointerdown":"keydown"):"wheel",e=>{
+      if(!e.isTrusted||origin||!t.ready)return;
+      t.input=performance.now();
+      origin=JSON.parse(document.querySelector("#scene").dataset.pose);
+    },{capture:true,passive:true});
+  },{walk,touch});
   const cdp=await p.context().newCDPSession(p);
   const r={round,mode,index,viewport,browser:browser.version(),pass:false,errors:[]};
   records.push(r);
@@ -69,6 +92,7 @@ async function measure(round,mode,index) {
     r.cold=await stats(p);
     await change(r.cold.pose);
     r.first=await stats(p);
+    r.coldTiming=await p.evaluate(()=>window.ujsStartup);
     await p.waitForLoadState("networkidle");
     await p.waitForTimeout(500);
     r.ready=await stats(p);
@@ -128,6 +152,11 @@ async function measure(round,mode,index) {
     r.refetched=r.repeat.downloads.filter(([name,n])=>n>0&&seen.has(name));
     assert.deepEqual(r.refetched,[]);
     assert(r.repeat.cached>0);
+    await change(r.repeat.pose);
+    r.warmTiming=await p.evaluate(()=>window.ujsStartup);
+    for(const t of [r.coldTiming,r.warmTiming]){
+      assert(t.ready>0&&t.input>=t.ready&&t.changed>=t.input,"Missing navigation, input or updated pose");
+    }
     for(const s of [r.cold,r.ready,r.idle,r.second,r.repeat]){
       assert.equal(s.visibility,"visible");assert(!s.lost);
     }

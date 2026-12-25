@@ -109,14 +109,31 @@ const map={format:"UJS2",records,stairs,ranges,water,views,skyImage,hero,terrain
 const bundle=await Bun.build({entrypoints:[source+"/world.js"],target:"browser",minify:true});
 if(!bundle.success)throw new AggregateError(bundle.logs);
 const modules=await parts("engine",new Uint8Array(await bundle.outputs[0].arrayBuffer()));
-const boot=`const blobs=await Promise.all(${JSON.stringify(modules)}.map(async name=>{
- const r=await fetch('/assets/'+name);
- if(!r.ok)throw Error(name);
- return r.arrayBuffer();
-}));
-const code=await new Response(new Blob(blobs).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
-try{await import(url)}finally{URL.revokeObjectURL(url)}`;
+// The loader and the engine share the same promises. Static maps never
+// request the walking surface, water mask, sky or the player at startup.
+const boot=`const get=async name=>{
+ const response=await fetch('/assets/'+name,{priority:'high'});
+ if(!response.ok)throw Error(name);
+ return response;
+};
+const expand=async names=>{
+ const parts=await Promise.all(names.map(async name=>(await get(name)).arrayBuffer()));
+ const stream=new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'));
+ return new Uint8Array(await new Response(stream).arrayBuffer());
+};
+const walk=location.pathname==='/';
+const initial=get(document.querySelector('[data-config]').dataset.config).then(async response=>{
+ const config=await response.json();
+ const layers=await Promise.all([expand(config.overview),walk?expand(config.surface):null,
+                               expand(config.terrain),walk?expand(config.water):null]);
+ return [config,...layers];
+});
+const module=expand(${JSON.stringify(modules)}).then(async code=>{
+ const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+ try{return await import(url)}finally{URL.revokeObjectURL(url)}
+});
+const [app,assets]=await Promise.all([module,initial]);
+await app.main(...assets);`;
 const script=await asset("world",Buffer.from(" (async()=>{"+boot+"})().catch(e=>{document.getElementById('notice').textContent='加载失败，请刷新重试';console.error(e)})"),"js");
 const config=await asset("atlas",Buffer.from(JSON.stringify(map)));
 const html=(await Bun.file(source+"/index.html").text()).replaceAll("@image",image).replace("@script",script).replace("@config",config);

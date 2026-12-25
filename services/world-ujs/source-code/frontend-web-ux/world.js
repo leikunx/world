@@ -10,6 +10,7 @@ import { sets } from "@libraries/world-actors/appearance";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import * as T from "three";
 import {decodeMesh} from "./mesh";
+import {terrainMesh} from "./terrain";
 import {campusKmh,vehicleSpeed} from "./traffic.js";
 import {detectTier,contextOptions,renderRatio} from "@libraries/world-performance";
 const {contact}=shadowFactory({CanvasTexture: T.CanvasTexture,Group: T.Group,Mesh: T.Mesh,MeshBasicMaterial: T.MeshBasicMaterial,PlaneGeometry: T.PlaneGeometry});
@@ -21,17 +22,6 @@ const whiteMaterial=new T.MeshStandardMaterial({color:0xeeeae1,flatShading:true,
 const sun=new T.DirectionalLight(0xffffff,2.1);
 sun.position.set(-30,-45,70);
 const ambient=new T.HemisphereLight(0xffffff,0xc9d8f0,2.35);ambient.position.set(0,0,1);scene.add(sun,ambient);
-function geometry(bytes){
- const count=bytes.length/10;
- const pos=new Float32Array(count*3),colors=new Uint8Array(count*3),v=new Int16Array(bytes.buffer);
- for(let i=0;i<count;i++){
-  for(let j=0;j<3;j++){
-   pos[3*i+j]=v[5*i+j]/(j===2?252:30);
-   colors[3*i+j]=bytes[10*i+6+j];
-  }
- }
- return makeMesh(pos,colors);
-}
 function makeMesh(pos,colors){
  const g=new T.BufferGeometry();
  g.setAttribute("position",new T.BufferAttribute(pos,3));
@@ -163,14 +153,15 @@ function upload(a){
  const {pos,colors}=decodeMesh(a);
  return makeMesh(pos,colors);
 }
-async function main(){
+export async function main(config,initial,land,hill,lake){
  const renderer=new T.WebGLRenderer({canvas,...contextOptions(tier)});
  renderer.outputColorSpace=T.LinearSRGBColorSpace;
  const params=new URLSearchParams(location.search);
  const walk=location.pathname==="/";
  document.body.classList.toggle("walk",walk);
- const {format,water,views,skyImage,hero,places,overview,surface,stairs,tiles,terrain,ranges}=await (await get(document.querySelector("[data-config]").dataset.config)).json();
- const [base,land,hill,lake]=await Promise.all([unpack(overview).then(upload),walk?unpack(surface):null,unpack(terrain),walk?unpack(water):null]);
+ const {format,views,skyImage,hero,places,stairs,tiles,ranges}=config;
+ const base=upload(initial);
+ initial=null;
  // Keep a single overview draw. Suppress coarse faces as each complete
  // detail tile arrives, and bring them back on eviction or distant views.
  const spans=Object.entries(ranges);
@@ -200,19 +191,9 @@ async function main(){
   base.geometry.setDrawRange(0,count);
   baseIndex.needsUpdate=true;
  }
- const grid=new Int16Array(hill.buffer),tri=[];
- for(let i=0;i<grid.length-181;i++){
-  if(i%180===179)continue;
-  for(const ids of [[i,i+1,i+180],[i+1,i+181,i+180]]){
-   if(ids.some(j=>grid[j]===-32000))continue;
-   for(const j of ids)tri.push((j%180-90)*300,(Math.floor(j/180)-85)*300,grid[j]-240);
-  }
- }
- const bytes=new Uint8Array(tri.length/3*10),shorts=new Int16Array(bytes.buffer);
- for(let i=0;i<tri.length/3;i++){
-   shorts.set(tri.slice(i*3,i*3+3),i*5);bytes.set([132,157,94],i*10+6);
- }
- const hills=geometry(bytes);
+ const terrain=terrainMesh(new Int16Array(hill.buffer));
+ const hills=makeMesh(terrain.pos,terrain.colors);
+ hills.geometry.setIndex(new T.BufferAttribute(terrain.indices,1));
  const outline=new T.Box3Helper(new T.Box3(),0xff8522);scene.add(outline);
  const player=createPlayer();player.userData.wake=wake;scene.add(player);
  let requested=false;
@@ -968,4 +949,3 @@ async function main(){
  document.onvisibilitychange=()=>{last=performance.now();if(document.hidden)window.onblur();else{previous="";wake()}};
  note("",0);wake();
 }
-main().catch(e=>{console.error(e);note("加载失败，请刷新重试 · "+e.message,0)});
