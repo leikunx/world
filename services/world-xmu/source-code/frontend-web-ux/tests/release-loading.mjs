@@ -216,6 +216,10 @@ async function savedMech(page, requests) {
   await playable(page);
   await expect(world).toHaveAttribute("data-hero", "Changfeng");
   suitRequests(requests, "changfeng");
+  const preloaded = await page
+    .locator('link[rel="modulepreload"]')
+    .evaluateAll((links) => links.map((link) => new URL(link.href).pathname));
+  assert.equal(preloaded.filter((path) => module.test(path)).length, 1);
   assert.deepEqual(
     await page
       .locator('link[rel="preload"][as="fetch"]')

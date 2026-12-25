@@ -11,7 +11,10 @@ if (canonicalPath(location.pathname)) {
   // Use one validated snapshot for both the request and the game. A save
   // from another tab during startup must not trigger a second outfit load.
   const record = localSave();
-  warmModels(wearsArmor(record.state?.outfit), characterForSave(record.state));
+  const character = characterForSave(record.state);
+  warmModels(wearsArmor(record.state?.outfit), character);
+  // Start the selected rig with its model. Legacy saves still load only Lanyu.
+  if (character === "changfeng") prepareModules("changfeng", "auto");
   if (directView()) {
     prepareModules("district", "auto");
     prepareModules("guide", "auto");

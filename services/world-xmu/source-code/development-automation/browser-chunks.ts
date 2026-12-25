@@ -164,6 +164,8 @@ export function moduleGroup(id: string) {
     return "mooring";
   if (/^(model|siming|hero)-transfer\.ts$/.test(file)) return "launch";
   // Both camera and chassis motion run with the streets loaded from the first frame.
+  // The first radar and the proximity checks both use these coordinates.
+  if (/^(ziqin-frame|chen-plaza)\.ts$/.test(file)) return "streets";
   if (/^(map-survey|outline-transfer|chase-motion|drive-motion)\.ts$/.test(file)) return "streets";
   if (
     /^(draw-scene|gate-clearance|road-markings|gate-gardens|foundation|building-grades|relief|kindergarten-bank|kindergarten-ground|terrain|grades|noise|beach-profile|swans|atmosphere|campus|static-batches|plants|gate-stone|signs)\.ts$/.test(
@@ -177,7 +179,7 @@ export function moduleGroup(id: string) {
   // The entrance uses the whole crowd simulation and its visibility checks.
   // The graduation portrait reuses the same face and limb geometry.
   if (
-    /^(pedestrians|pedestrian-(shapes|gait)|crowd(-contact)?|walking-routes|hulishan-line|standby)\.ts$/.test(
+    /^(pedestrians|pedestrian-(shapes|gait)|crowd(-contact)?|walking-routes|hulishan-line|still-framing|standby)\.ts$/.test(
       file,
     )
   )
