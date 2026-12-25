@@ -32,7 +32,8 @@ test("Malaysia serves the walk and map statically and forwards its API and anony
   expect(site).toContain("add_header Cache-Control $malaysia_cache;");
   expect(site).toContain("add_header Vary $malaysia_vary;");
   expect(site).toContain("location ^~ /api/");
-  expect(site.match(/proxy_pass /g)).toHaveLength(3);
+  expect(site.match(/proxy_pass /g)).toHaveLength(4);
+  expect(site.match(/proxy_pass http:\/\/127\.0\.0\.1:3037;/g)).toHaveLength(1);
   expect(site.match(/proxy_pass http:\/\/127\.0\.0\.1:3026;/g)).toHaveLength(2);
   expect(site).toContain("client_max_body_size 8k;");
   const submit = site.match(/location = \/api\/submit_issue \{([^}]+)\}/)?.[1];

@@ -26,7 +26,7 @@ import { haibinRowLots } from "../frontend-web-ux/src/pages/home/haibin-rows";
 import east from "../../data/survey/east-neighbors/footprints.json" with { type: "json" };
 import coast from "../../data/survey/haiyun-neighbors/footprints.json" with { type: "json" };
 import coverage from "../../data/survey/xmu-map/coverage.json" with { type: "json" };
-import type { SiteRow } from "../backend-service/social-protocol";
+import type { SiteRow } from "@libraries/xmu-multiplayer/protocol";
 
 const round = (x: number) => Math.round(x * 10) / 10;
 const links = [

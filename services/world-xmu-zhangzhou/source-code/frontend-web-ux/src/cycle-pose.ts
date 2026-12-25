@@ -1,5 +1,7 @@
 import { Vector3 } from "three";
-import type { Journey } from "./journey";
+import type { Journey as LocalJourney } from "./journey";
+import type { RiderMotion } from "@libraries/xmu-multiplayer/actors";
+type Journey = LocalJourney | RiderMotion;
 
 export function steering(j: Journey) {
   return -j.bikeSteer * (0.43 - 0.28 * Math.min(1, j.speed / 13));

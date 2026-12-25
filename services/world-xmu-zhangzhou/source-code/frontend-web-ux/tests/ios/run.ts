@@ -4,6 +4,7 @@ import { cp, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createApp } from "../../../backend-service/index";
+import { previewCampus } from "@libraries/xmu-multiplayer/preview";
 
 if (process.platform !== "darwin") throw Error("This test needs Xcode and iOS Simulator on macOS.");
 const client = resolve(import.meta.dir, "../../../../dist/client");
@@ -70,7 +71,8 @@ let signal: () => void;
 const arrival = new Promise<void>((resolve) => {
   signal = resolve;
 });
-const service = Bun.serve({
+const service = previewCampus("zhangzhou", {
+  data: env.WORLD_XMU_ZHANGZHOU_DATA_DIRECTORY,
   hostname: "127.0.0.1",
   port: 0,
   async fetch(req) {
@@ -111,7 +113,7 @@ try {
     await run(["simctl", "launch", device, "com.apple.mobilesafari"]);
     if (attempt > 1) await Promise.race([arrival, Bun.sleep(2000)]);
     if (opened) break;
-    await run(["simctl", "openurl", device, service.url.href + "sky-view"]);
+    await run(["simctl", "openurl", device, service.server.url.href + "sky-view"]);
     await Promise.race([arrival, Bun.sleep(8000 * attempt)]);
   }
   if (!opened) throw Error("No request for the local campus from the test iPhone");
@@ -132,7 +134,7 @@ try {
     "test",
   ]);
 } finally {
-  await service.stop(true);
+  await service.stop();
   if (device) {
     await run(["simctl", "shutdown", device]).catch(() => {});
     await run(["simctl", "delete", device]);

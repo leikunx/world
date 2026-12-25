@@ -3,6 +3,22 @@ import { batch } from "./moving-parts";
 import { clamp, type XYZ } from "./survey";
 import type { Explorer } from "./player";
 import type { bicycle } from "./bicycle";
+type Figure = Pick<
+  Explorer,
+  | "ride"
+  | "speed"
+  | "moved"
+  | "canShoot"
+  | "steady"
+  | "x"
+  | "z"
+  | "yaw"
+  | "feet"
+  | "lateralSpeed"
+  | "forwardSpeed"
+  | "pitch"
+  | "height"
+>;
 
 export { FollowCamera } from "./follow";
 
@@ -232,7 +248,7 @@ export function traveller(material: T.Material, small: boolean) {
       shoulder = new T.Vector3(),
       hand = new T.Vector3();
     return (
-      actor: Explorer,
+      actor: Figure,
       cycle: ReturnType<typeof bicycle> | undefined,
       phase: number,
       stride: number,
@@ -267,7 +283,7 @@ export function traveller(material: T.Material, small: boolean) {
       elbow(shoulder, hand);
     };
   });
-  function update(actor: Explorer, cycle?: ReturnType<typeof bicycle>) {
+  function update(actor: Figure, cycle?: ReturnType<typeof bicycle>) {
     const flying = actor.ride === "fly";
     const stride = clamp(actor.speed / 3, 0, 1);
     const phase = actor.moved * 2.85;

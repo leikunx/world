@@ -1,0 +1,11 @@
+# 厦园同行
+
+思明、翔安、漳州和马来西亚分校共用协议、连接管理、同伴选择、姓名标签、动作插值和文字聊天。地图、落脚点检查、人物装扮、车辆和存档归各校区。思明另提供打卡地点与合影逻辑。
+
+- 浏览器在进入可玩画面后加载 `online`。传入当前场景、相机、位置采样、人物装配、移动到同伴附近和唤醒渲染的回调。思明将同一套 `client`、`controls`、`directory`、`chat` 和 `actors` 接到护照界面。单独打开地图时无需联机。其他玩家靠近后才加载人物，打开面板时才下载对应的界面。
+- 服务器从受信的虚拟主机和匹配的浏览器来源选择房间。四区各自保存身份，角色位置、可见名单、消息和附近玩家索引只留在内存。只有互相可见且都启用聊天的同伴才能交换消息，接收人最多十位。没有跨校区广播。
+- 四个校区在生产共用思明发布的一个进程、一个整机 CPU 采样器和一组限额。没有玩家的房间停止更新。部署时先验证思明，再切换依赖它的客户端。参见[发布手册](../../nginx-routing/README.md#siming-and-the-issue-board)和[操作说明](../../services/world-xmu/not-code/live-campus.md)。
+
+在各服务目录运行 `bun install --frozen-lockfile`。设置独立的 `WORLD_XMU_DATA_DIRECTORY`，运行 `bun run dev` 或构建后运行 `bun run preview`。工作站的每个预览只启动对应的房间。仓库根目录运行 `bun test services-libraries/xmu-multiplayer/tests` 可验证四个虚拟主机、同校聊天、跨校隔离与高负载暂停恢复。
+
+构建完成后，在翔安、漳州或马来西亚的服务目录执行 `bun run test:companions`。它使用一次性的本地数据目录、独立的 Chrome 桌面和手机会话验证邀请链接、按昵称和 ID 搜索、固定与隐藏、移动同步、前往好友身边、双向文字聊天、单人切换与重连。思明的 `source-code/frontend-web-ux/tests/social.e2e.ts` 同时覆盖打卡和合影。自动化消息只发往本机。

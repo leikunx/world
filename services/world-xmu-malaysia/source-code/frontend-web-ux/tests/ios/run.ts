@@ -4,6 +4,7 @@ import { cp, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createApp } from "../../../backend-service/index";
+import { previewCampus } from "@libraries/xmu-multiplayer/preview";
 import { checkBoot, openCampus, startupTimeout } from "./boot";
 
 if (process.platform !== "darwin") throw Error("This test needs Xcode and iOS Simulator on macOS.");
@@ -69,7 +70,7 @@ if (!runtime || !installed.some((r) => r.identifier === runtime))
 console.log("iOS test artifacts", work);
 await cp(join(import.meta.dir, "QA.xcodeproj"), join(work, "QA.xcodeproj"), { recursive: true });
 await cp(join(import.meta.dir, "CampusUITests.swift"), join(work, "CampusUITests.swift"));
-const serve = await createApp(client);
+const serve = await createApp(client, undefined, env.WORLD_XMU_MALAYSIA_DATA_DIRECTORY);
 let visits = 0,
   reloads = 0;
 const maps = new Set<string>();
@@ -77,7 +78,8 @@ let connected!: () => void;
 const opened = new Promise<void>((resolve) => {
   connected = resolve;
 });
-const service = Bun.serve({
+const service = previewCampus("malaysia", {
+  data: env.WORLD_XMU_MALAYSIA_DATA_DIRECTORY,
   hostname: "127.0.0.1",
   port: 0,
   fetch(request) {
@@ -96,7 +98,7 @@ const service = Bun.serve({
     return serve(request);
   },
 });
-console.log("Test service", service.url.origin);
+console.log("Test service", service.server.url.origin);
 let device = "";
 try {
   device = await run(
@@ -114,7 +116,7 @@ try {
   await openCampus(
     (operation) =>
       operation === "openurl"
-        ? run(["simctl", "openurl", device, service.url.href + "sky-view?prefetch=0"])
+        ? run(["simctl", "openurl", device, service.server.url.href + "sky-view?prefetch=0"])
         : run(["simctl", "launch", device, "com.apple.mobilesafari"]),
     async (ms) => {
       await Promise.race([opened, Bun.sleep(ms)]);
@@ -141,7 +143,7 @@ try {
   for (const mode of ["default", "sandbox", "whitebox"])
     if (!maps.has(mode)) throw Error("Missing Safari sky-view visit for " + mode);
 } finally {
-  await service.stop(true);
+  await service.stop();
   if (device) {
     await run(["simctl", "shutdown", device]).catch(() => {});
     await run(["simctl", "delete", device]);

@@ -7,6 +7,7 @@
       "dependencies": {
         "@libraries/telemetry": "file:../../services-libraries/telemetry",
         "@libraries/xmu-campus-switch": "file:../../services-libraries/xmu-campus-switch",
+        "@libraries/xmu-multiplayer": "file:../../services-libraries/xmu-multiplayer",
         "@libraries/xmu-traveler": "file:../../services-libraries/xmu-traveler",
         "three": "0.187.0",
       },
@@ -135,6 +136,8 @@
     "@libraries/telemetry": ["@libraries/telemetry@file:../../services-libraries/telemetry", {}],
 
     "@libraries/xmu-campus-switch": ["@libraries/xmu-campus-switch@file:../../services-libraries/xmu-campus-switch", {}],
+
+    "@libraries/xmu-multiplayer": ["@libraries/xmu-multiplayer@file:../../services-libraries/xmu-multiplayer", { "peerDependencies": { "three": "0.187.0" } }],
 
     "@libraries/xmu-traveler": ["@libraries/xmu-traveler@file:../../services-libraries/xmu-traveler", { "peerDependencies": { "three": "0.187.0" } }],
 

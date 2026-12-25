@@ -16,7 +16,7 @@ let server;
 let browser;
 let origin = process.env.XIANGAN_BASE_URL;
 async function local() {
-  const child = spawn("bun", ["--no-env-file", "source-code/backend-service/index.ts"], {
+  const child = spawn("bun", ["--no-env-file", "source-code/development-automation/preview.ts"], {
     env: {
       ...process.env,
       HOST: "127.0.0.1",

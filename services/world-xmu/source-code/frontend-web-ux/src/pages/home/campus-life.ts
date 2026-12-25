@@ -1,12 +1,7 @@
+import { onlineControls } from "@libraries/xmu-multiplayer/controls";
 import type * as T from "three";
 import type { Input } from "./hud";
-import type {
-  Down,
-  Invitation,
-  Mark,
-  Peer,
-  SceneShot,
-} from "../../../../backend-service/social-protocol";
+import type { Down, Invitation, Mark, Peer, SceneShot } from "@libraries/xmu-multiplayer/protocol";
 import {
   around,
   byKey,
@@ -18,7 +13,7 @@ import { CampusLink, locationOf } from "./campus-link";
 import { StampBook } from "./stamp-book";
 import type { Visitors } from "./live-actors";
 import type { CampusPanel, Page } from "./campus-panel";
-import type { CampusChat } from "./campus-chat";
+import type { CampusChat } from "@libraries/xmu-multiplayer/chat";
 import type { Portrait } from "./postcards";
 import "./campus-life.css";
 
@@ -57,10 +52,7 @@ export class CampusLife {
   ) {
     this.hud.id = "campusLife";
     this.hud.innerHTML = `
-   <div id="onlineDock">
-   <button id="onlineOpen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 7m2 2q4 1 4 6"/></svg><span>联机</span></button>
-   <button id="chatOpen" aria-haspopup="dialog" aria-label="同行聊天" title="同行聊天 · Enter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 18 3 21l1.2-5.1A7.5 7.5 0 0 1 2 10.6C2 6 6.2 3 12 3s10 3.3 10 8-4.1 8-10 8a14 14 0 0 1-4-1Z"/><path d="M7.5 11h.1m4.4 0h.1m4.4 0h.1" stroke-width="2.7" stroke-linecap="round"/></svg><span>聊天</span><b hidden></b></button>
-   </div>
+   ${onlineControls}
    <div id="stampDock">
    <button id="passportOpen" title="打卡护照" aria-label="打卡护照" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="10" r="4"/><path d="M8 10h8M9 17h6"/></svg><span>护照</span></button>
    <button id="stampNow" hidden><span aria-hidden="true">✦</span><b></b></button>
@@ -116,7 +108,7 @@ export class CampusLife {
   private openChat() {
     this.input.releaseMouse();
     this.input.clearInput();
-    void import("./campus-chat")
+    void import("@libraries/xmu-multiplayer/chat")
       .then(({ CampusChat }) => {
         if (document.querySelector("dialog[open]") || this.hud.hidden || this.lens) return;
         this.chat ??= new CampusChat(this.link);

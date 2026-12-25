@@ -118,6 +118,7 @@ class Parsing(unittest.TestCase):
         board = rx.CLIENT + "issues.html"
         for entry in (board, "release/source-code/backend-service/issues.ts",
                       "deploy/world-xmu-social.service", "release/source-code/backend-service/social-server.ts",
+                      "release/source-code/backend-service/social-hub.ts",
                       "release/source-code/backend-service/social-table.ts",
                       "release/source-code/backend-service/issue-images.ts",
                       "release/source-code/backend-service/issue-types.ts"):

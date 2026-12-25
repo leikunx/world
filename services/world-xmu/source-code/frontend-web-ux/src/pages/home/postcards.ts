@@ -1,5 +1,5 @@
 import type { WebGLRenderer } from "three";
-import type { SceneShot } from "../../../../backend-service/social-protocol";
+import type { SceneShot } from "@libraries/xmu-multiplayer/protocol";
 import { byKey } from "../../../../backend-service/social-sites";
 import { stampDate } from "./stamp-book";
 

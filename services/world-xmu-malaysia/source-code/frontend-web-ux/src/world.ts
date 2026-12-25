@@ -422,6 +422,7 @@ export async function createWorld(
     model.group.visible = false;
     third = { camera: new FollowCamera(), model };
   }
+  let beforeDraw: ((hide: boolean) => void) | undefined;
   let lastSetup = -Infinity;
   function render(
     eye: Eye,
@@ -561,6 +562,7 @@ export async function createWorld(
     }
     if (third && follow?.visible && actor && layer === 0 && (!rider || bike))
       third.model.update(actor, rider ? bike : undefined);
+    if (!waterOnly) beforeDraw?.(!!view || !actor);
     const camera = view ? "map" : third?.model.group.visible ? "third" : "first";
     if (canvas.dataset.camera !== camera) canvas.dataset.camera = camera;
     draw(cam, dusk);
@@ -581,6 +583,10 @@ export async function createWorld(
   }
   if (initial === "survey") await installSculpture(false);
   return {
+    material,
+    beforeDraw(fn: (hide: boolean) => void) {
+      beforeDraw = fn;
+    },
     obstacles: plants.obstacles,
     region,
     loadRegion,

@@ -2,7 +2,7 @@ import { Database } from "bun:sqlite";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { byKey } from "./social-sites";
+import type { Motion } from "./social-protocol";
 import type { BoardKey, Mark, Person, Score, SiteReport } from "./social-protocol";
 
 const day = 86400000;
@@ -11,7 +11,12 @@ const nicknames = ["白鹭", "木棉", "海风", "鼓浪", "芙蓉", "落霞", "
 type Stored = { site: string; at: number; teamAt: number | null };
 const unpack = (s: Stored): Mark => ({ site: s.site, at: s.at, together: s.teamAt !== null });
 
-export function socialStore(directory: string) {
+// A campus without a catalogue participates in presence and chat only.
+export type StampSites = {
+  name(key: string): string | undefined;
+  near(key: string, point: Motion): boolean;
+};
+export function socialStore(directory: string, sites?: StampSites) {
   mkdirSync(directory, { recursive: true });
   const db = new Database(join(directory, "campus.sqlite"), { create: true, strict: true });
   db.run("PRAGMA journal_mode=WAL");
@@ -88,7 +93,7 @@ export function socialStore(directory: string) {
   const boards = new Map<BoardKey, { at: number; rows: Score[] }>();
   const stats = new Map<string, { at: number; data: Omit<SiteReport, "here"> }>();
   const stamp = db.transaction((players: Person[], site: string, now: number, group?: string) => {
-    if (!byKey.has(site)) throw Error("Unknown site");
+    if (!sites?.name(site)) throw Error("Unknown site");
     return players.map(({ id, name }) => {
       visit.run(site, id, now);
       const first = record.run(site, id, now, name, now).changes;
@@ -101,6 +106,7 @@ export function socialStore(directory: string) {
     });
   });
   return {
+    sites,
     session(cookie: string | undefined) {
       const existing = cookie?.length === 48 ? find.get(digest(cookie)) : null;
       if (existing) return { me: existing };
@@ -150,7 +156,7 @@ export function socialStore(directory: string) {
             ? rankings.today.all(now - day)
             : rankings[k].all();
       if (k === "today" || k === "places")
-        for (const r of rows) r.name = byKey.get(r.key)?.name ?? "旧景点";
+        for (const r of rows) r.name = sites?.name(r.key) ?? "旧景点";
       boards.set(k, { at: now, rows });
       return rows;
     },

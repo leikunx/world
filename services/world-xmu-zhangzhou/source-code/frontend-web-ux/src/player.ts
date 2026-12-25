@@ -1,7 +1,9 @@
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { grip, lean, pedal, steering } from "./cycle-pose";
-import type { Journey } from "./journey";
+import type { Journey as LocalJourney } from "./journey";
+import type { RiderMotion } from "@libraries/xmu-multiplayer/actors";
+type Journey = LocalJourney | RiderMotion;
 
 function contact() {
   const g = new T.CircleGeometry(1, 28);

@@ -1,10 +1,4 @@
-import {
-  chatInterval,
-  chatLimit,
-  cleanChat,
-  type ChatLine,
-  type Down,
-} from "../../../../backend-service/social-protocol";
+import { chatInterval, chatLimit, cleanChat, type ChatLine, type Down } from "./social-protocol";
 import type { CampusLink } from "./campus-link";
 import "./campus-chat.css";
 
@@ -27,14 +21,17 @@ export class CampusChat {
   private deadline?: number;
   private next = 0;
 
-  constructor(private link: CampusLink) {
+  constructor(
+    private link: CampusLink,
+    campusLabel = "XIAMEN · SIMING",
+  ) {
     this.identity = link.me?.id;
     const d = this.dialog;
     d.id = "campusChat";
     d.setAttribute("aria-label", "同行聊天");
     // Player text and names are always inserted as plain text below.
     d.innerHTML = `
-      <div class="cc-bar"><div><strong>同行聊天</strong><small>XIAMEN · SIMING</small></div>
+      <div class="cc-bar"><div><strong>同行聊天</strong><small></small></div>
         <button type="button" class="cc-mute">静音</button>
         <button type="button" class="cc-close" aria-label="关闭聊天">×</button>
       </div>
@@ -49,6 +46,7 @@ export class CampusChat {
         <button type="button" class="cc-fold" aria-label="收起键盘">收起</button>
         <button type="button" class="cc-send">发送</button>
       </div>`;
+    d.querySelector(".cc-bar small")!.textContent = campusLabel;
     this.field = d.querySelector("input")!;
     this.field.maxLength = chatLimit * 2;
     this.send = d.querySelector(".cc-send")!;

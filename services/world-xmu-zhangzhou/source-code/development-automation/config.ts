@@ -15,6 +15,7 @@ export const options: InlineConfig = {
   envFile: false,
   appType: "mpa",
   resolve: {
+    preserveSymlinks: true,
     alias: [{ find: /^three$/, replacement: resolve(root, "node_modules/three/src/Three.js") }],
   },
   plugins: [
@@ -45,6 +46,6 @@ export const options: InlineConfig = {
     port: Number(process.env.VITE_PORT ?? 5300),
     strictPort: true,
     fs: { allow: [root] },
-    proxy: { "/api/": "http://127.0.0.1:" + (process.env.PORT ?? 3024) },
+    proxy: { "/api/": { target: "http://127.0.0.1:" + (process.env.PORT ?? 3024), ws: true } },
   },
 };

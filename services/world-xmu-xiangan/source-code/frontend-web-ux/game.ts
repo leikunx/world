@@ -1,7 +1,9 @@
+import { mountCampus } from "@libraries/xmu-multiplayer/mount";
 import * as T from "three";
 import { setupPlay, type Motion } from "./play";
 import {
   approach,
+  inside,
   bearing,
   distance,
   landmarks,
@@ -101,11 +103,51 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
           clear();
           el("intro").hidden = true;
         }
+        separateRoom = !!room;
+        multiplayer();
         world.setRoom(room);
       },
     },
   );
   const person = traveler(world, control, opening);
+  let motion: Motion | undefined;
+  let separateRoom = false;
+  const online = mountCampus((pose) => {
+    return {
+      campus: "xiangan",
+      host: el("play"),
+      scene: world.scene,
+      camera,
+      read: () => {
+        const p = control.pose();
+        const feet = motion
+          ? motion.eye - (p.mode === "car" ? 1.55 : p.mode === "bike" ? 1.68 : 1.9)
+          : elevation(p.x, p.z);
+        return pose(p, feet, motion?.heading ?? p.yaw, motion?.speed ?? 0, p.mode, person.suit);
+      },
+      invalidate: control.redraw,
+      dress: (p) => import("./companions").then((mod) => mod.dress(p)),
+      notice: toast,
+      onDialog: (open) => window.dispatchEvent(new Event(open ? "xa-pause" : "xa-resume")),
+      travel(peer) {
+        for (const r of [3, 1.5, 0, 6, 9, 15])
+          for (let i = 0; i < 8; i++) {
+            const yaw = peer.yaw + (i * Math.PI) / 4;
+            const x = peer.x - Math.sin(yaw) * r,
+              z = peer.z + Math.cos(yaw) * r;
+            if (!inside(x, z) || !control.walkable(x, z)) continue;
+            clear();
+            control.enter({ x, z, yaw, mode: "walk" }, true);
+            toast("已抵达 " + peer.name + " 附近");
+            return;
+          }
+        toast("同伴附近没有安全的落脚点");
+      },
+    };
+  }, toast);
+  function multiplayer() {
+    online.show(active && !separateRoom);
+  }
   const body = document.body.dataset;
   const progressText = () => write(el("count"), data.stamps.length + " / " + landmarks.length);
   function save() {
@@ -309,6 +351,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
   }
   function frame(f: Motion) {
     const p = f.pose;
+    motion = f;
     const transient = person.update(f);
     if (!ready || body.view !== el("view").dataset.current) {
       setTravelText();
@@ -355,7 +398,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
           ? shuttle[ride + 1].name
           : short(closest);
     radarDraw(p, path, point, name, assist);
-    return transient;
+    return online.frame(performance.now()) || transient;
   }
   function afterFrame() {
     const point = guidePoint(),
@@ -635,6 +678,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
         if (cmd === "shuttle") startShuttle();
       }
       control.redraw();
+      multiplayer();
       if (progress++ > 0 || place) el("intro").hidden = true;
       else window.setTimeout(() => (el("intro").hidden = true), 5200);
     },
@@ -647,6 +691,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
       clear();
       control();
       person.stop();
+      multiplayer();
     },
     route() {
       return parked && { start: parked.pose, via: parked.path };

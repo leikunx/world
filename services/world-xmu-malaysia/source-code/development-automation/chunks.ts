@@ -59,6 +59,9 @@ export function chunks(): GetManualChunk {
       for (const key of engine) visit(key);
     }
     if (/\/(GLTFLoader|BufferGeometryUtils)\.js$/.test(id)) return "gltf";
+    // Player movement depends only on the survey. Keep it out of the
+    // entry chunk as UI integrations grow.
+    if (id.endsWith("/frontend-web-ux/src/player.ts")) return "movement";
     // The link directory is part of the survey. Keep the ten actual meshes
     // and the drawing library out of this startup chunk.
     if (id.endsWith("/data/sepang/directory.json")) return "survey";

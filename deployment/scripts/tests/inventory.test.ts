@@ -78,7 +78,7 @@ test(name + " serves campus aliases and assets directly and proxies only API and
   expect(site).toContain("max-age=31536000, immutable");
   expect(site).toContain("add_header Content-Encoding $" + prefix + "_encoding;");
   expect(site).toContain("add_header Vary $" + prefix + "_vary;");
-  expect(site.match(/proxy_pass\s/g)).toHaveLength(2);
+  expect(site.match(/proxy_pass\s/g)).toHaveLength(name === "world-xmu-xiangan" ? 3 : 2);
   expect(site).toContain("location ^~ /api/ {\n        proxy_pass http://127.0.0.1:" + port + ";");
   const unit = await Bun.file(join(root, "nginx-routing/systemd", service!.unit)).text();
   expect(unit).toMatch(/^Environment=NODE_ENV=production$/m);
@@ -310,4 +310,31 @@ test("pages and icons negotiate sidecars and only content-addressed model URLs a
     "hero-01234567.bin",
   ])
     expect(cached(name)).toBe(false);
+});
+
+test("only the four XMU game hosts route same-origin live play to one capped process", async () => {
+  const [owner] = buildPlan("world-xmu");
+  if (!owner || !("social" in owner)) throw Error("Missing shared campus service");
+  const { campuses, port } = owner.social;
+  expect(Object.values(campuses).sort()).toEqual(["malaysia", "siming", "xiangan", "zhangzhou"]);
+  for (const service of buildPlan()) {
+    const config = await Bun.file(
+      join(root, "nginx-routing/nginx/sites-available", service.hostname),
+    ).text();
+    const targets = config.split("proxy_pass http://127.0.0.1:" + port + ";").length - 1;
+    if (!Object.hasOwn(campuses, service.name)) {
+      expect(targets).toBe(0);
+      continue;
+    }
+    expect(targets).toBe(1);
+    const block = config.match(/location \^~ \/api\/campus\/ \{([^}]+)\}/)?.[1] ?? "";
+    expect(block).toContain("proxy_pass http://127.0.0.1:" + port + ";");
+    expect(block).toContain("proxy_set_header Host $host;");
+    expect(block).toContain("proxy_set_header Upgrade $http_upgrade;");
+    expect(block).toContain("proxy_read_timeout 90s;");
+    expect(block).toContain("limit_req zone=");
+    expect(block).toContain("access_log off;");
+    expect(block).not.toContain("proxy_set_header Cookie");
+    expect(block).not.toContain("proxy_set_header Origin");
+  }
 });

@@ -10,6 +10,14 @@ import { buildPlan, root } from "./inventory";
 import { requireLocalBuild } from "./local-build";
 import { writeArchive, type Contents, type ReleaseName } from "./release-archive";
 
+const shared = new Set([
+  "social-hub",
+  "social-protocol",
+  "social-presence",
+  "social-pressure",
+  "social-room",
+  "social-store",
+]);
 const backend = [
   "app",
   "index",
@@ -19,13 +27,9 @@ const backend = [
   "save",
   "issue-types",
   "issue-images",
-  "social-protocol",
-  "social-presence",
-  "social-pressure",
-  "social-room",
+  ...shared,
   "social-server",
   "social-sites",
-  "social-store",
   "social-table",
   "issues",
 ];
@@ -318,10 +322,14 @@ export function releaseContents(directory: string, commitId: string, epoch: numb
   assert(JSON.parse(pkg.toString()).name === "world-xmu", "Invalid package");
   contents.set("release/package.json", () => pkg);
   const parser = new Bun.Transpiler({ loader: "ts" });
+  // Flatten only the reviewed relative-import modules into the same release
+  // as the Siming adapter. No node_modules or workspace paths on the host.
   for (const name of backend) {
     const path = "source-code/backend-service/" + name + ".ts";
     // The shared table is generated on the workstation, never from a scene on the VM.
-    const bytes = read(service, name === "social-table" ? "dist/social-table.ts" : path);
+    const bytes = shared.has(name)
+      ? read(base, "services-libraries/xmu-multiplayer/src/" + name + ".ts")
+      : read(service, name === "social-table" ? "dist/social-table.ts" : path);
     for (const { path: dep } of parser.scanImports(bytes))
       assert(
         dep === "bun:sqlite" ||

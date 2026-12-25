@@ -1,0 +1,264 @@
+#campusPanel {
+  --teal: #126152;
+  --ink: #163d3b;
+  --faint: #55716f;
+  --edge-line: #ceded5;
+  width: min(94vw, 610px);
+  max-width: 94vw;
+  height: min(86dvh, 734px);
+  padding: 0;
+  color: var(--ink);
+  border: 0;
+  border-radius: 22px;
+  background: #fffef7;
+  overflow: hidden;
+  box-shadow: 0 18px 80px #081d2896;
+}
+#campusPanel[open] {
+  display: flex;
+  flex-direction: column;
+}
+#campusPanel::backdrop {
+  background: #0d1e2c85;
+}
+#campusPanel .cp-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #124842;
+  color: white;
+  padding: 16px 22px 8px;
+}
+#campusPanel .cp-title strong {
+  letter-spacing: 0.12em;
+  font-size: 21px;
+}
+#campusPanel .cp-title span {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: #c2e4cd;
+}
+#campusPanel :is(button, a, select, input) {
+  min-height: 38px;
+  border: 0;
+  font: inherit;
+  font-size: 14px;
+  border-radius: 11px;
+  padding: 9px 13px;
+  line-height: 1.3;
+  color: var(--teal);
+  background: #e5f1e9;
+  font-weight: 650;
+  text-decoration: none;
+  flex-shrink: 0;
+  touch-action: manipulation;
+}
+#campusPanel .cp-close {
+  padding: 0;
+  width: 38px;
+  font-size: 25px;
+  background: #ffffff17;
+  color: #fff;
+  margin-left: auto;
+  border-radius: 50%;
+}
+#campusPanel :is(input, select) {
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--ink);
+  border: 1px solid #b6cfc5;
+  font-size: 16px;
+  font-weight: 500;
+  user-select: text;
+  -webkit-user-select: text;
+  background: #fff;
+}
+#campusPanel nav {
+  padding: 6px 16px 14px;
+  display: flex;
+  gap: 3px;
+  background: #124842;
+}
+#campusPanel nav button {
+  background: transparent;
+  color: #dbede8;
+  flex: 1;
+  white-space: nowrap;
+  padding: 8px 3px;
+}
+#campusPanel :is(button.primary, button[aria-pressed="true"]) {
+  background: var(--teal);
+  color: white;
+}
+#campusPanel nav button[aria-pressed="true"],
+#campusPanel .pinned {
+  background: #ffdc95;
+  color: #5c3813;
+}
+#campusPanel button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+#campusPanel button:not(:disabled):hover {
+  filter: brightness(0.95);
+}
+#campusPanel section {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px 24px 36px;
+  flex: 1;
+}
+#campusPanel :is(.cp-inline, .cp-row) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  justify-content: space-between;
+}
+#campusPanel :is(.cp-row, .cp-card) {
+  padding: 10px 0;
+  margin: 0;
+  border-bottom: 1px solid var(--edge-line);
+}
+#campusPanel
+  .cp-row
+  > :is(b, button:first-of-type:not(:first-child):nth-child(2):not(:last-child)) {
+  overflow-wrap: anywhere;
+}
+#campusPanel :is(.cp-id, input) {
+  user-select: text;
+  -webkit-user-select: text;
+}
+#campusPanel .cp-id {
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  font-size: 14px;
+}
+#campusPanel :is(.cp-inline, .cp-row) > .cp-label {
+  flex: 1;
+}
+#campusPanel .cp-label {
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#campusPanel b {
+  font-size: 15px;
+  line-height: 1.45;
+}
+#campusPanel small {
+  color: var(--faint);
+  font-size: 12px;
+  display: block;
+  line-height: 1.5;
+  font-weight: 500;
+}
+#campusPanel .cp-info {
+  line-height: 1.65;
+  font-size: 13px;
+  color: var(--faint);
+  margin: 10px 0 15px;
+}
+#campusPanel .cp-empty {
+  margin: 20px 0;
+  color: var(--faint);
+  font-size: 14px;
+}
+#campusPanel h3 {
+  font-size: 16px;
+  margin: 22px 0 9px;
+  letter-spacing: 0.04em;
+}
+#campusPanel output {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 18px;
+  padding: 11px 18px;
+  border-radius: 14px;
+  background: #143734;
+  color: #fff;
+  width: max-content;
+  max-width: 94%;
+  font-size: 14px;
+  pointer-events: none;
+}
+@media (max-width: 550px), (max-height: 535px) {
+  #campusPanel {
+    height: 94dvh;
+  }
+  #campusPanel section {
+    padding: 8px 14px 26px;
+  }
+  #campusPanel .cp-title {
+    padding: 9px 14px 2px;
+  }
+  #campusPanel .cp-title strong {
+    font-size: 18px;
+  }
+  #campusPanel :is(button, a, select, input) {
+    padding: 8px;
+    min-height: 41px;
+  }
+  #campusPanel nav {
+    padding: 4px 10px 10px;
+  }
+  #campusPanel .cp-inline {
+    flex-wrap: wrap;
+  }
+  #campusPanel .cp-id {
+    font-size: 13px;
+  }
+  #campusPanel .cp-row {
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  #campusPanel .cp-row .cp-label {
+    min-width: 86px;
+  }
+  #campusPanel .cp-row b {
+    font-size: 14px;
+  }
+}
+@media (max-height: 500px) {
+  #campusPanel .cp-title strong,
+  #campusPanel .cp-title span {
+    display: none;
+  }
+  #campusPanel .cp-title {
+    position: absolute;
+    right: 6px;
+    top: 5px;
+    padding: 0;
+  }
+  #campusPanel nav {
+    padding: 5px 55px 5px 6px;
+  }
+}
+#campusPanel.cp-standalone {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  text-align: left;
+  max-height: 94dvh;
+}
+#campusPanel.cp-standalone .cp-title {
+  position: static;
+  padding: 10px 16px;
+}
+#campusPanel.cp-standalone .cp-title strong {
+  display: block;
+}
+#campusPanel.cp-standalone section {
+  position: static;
+  min-height: 0;
+}
+#campusPanel.cp-standalone button {
+  width: auto;
+  height: auto;
+  box-shadow: none;
+}
+#campusPanel.cp-standalone .cp-close {
+  width: 38px;
+}

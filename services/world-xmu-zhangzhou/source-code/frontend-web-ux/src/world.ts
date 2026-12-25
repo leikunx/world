@@ -290,6 +290,7 @@ export async function createWorld(
     resolution(false);
     perspective.aspect = w / h;
   }
+  let beforeDraw: (() => void) | undefined;
   function draw(
     frame: View,
     time: number,
@@ -319,6 +320,7 @@ export async function createWorld(
       perspective.fov = frame.fov;
       perspective.updateProjectionMatrix();
       camera = perspective;
+      beforeDraw?.();
     }
     light.uniforms.inspectLayer.value =
       layer === "base"
@@ -428,6 +430,9 @@ export async function createWorld(
     structures: buildings.root,
     landmarks,
     perspective,
+    beforeDraw(fn: () => void) {
+      beforeDraw = fn;
+    },
     resize,
     draw,
     land,

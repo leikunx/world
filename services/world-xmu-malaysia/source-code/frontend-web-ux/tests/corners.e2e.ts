@@ -11,6 +11,14 @@ test.beforeEach(async ({ page, baseURL }) => {
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("request", (r) => {
     const u = new URL(r.url());
+    // Joining the local room sends no payload. Every other write, including
+    // feedback drafts and any cross-origin request, must still fail the test.
+    if (
+      r.method() === "POST" &&
+      u.href === baseURL + "/api/campus/session" &&
+      r.postDataBuffer() === null
+    )
+      return;
     if (r.method() !== "GET" || (u.origin !== baseURL && !["data:", "blob:"].includes(u.protocol)))
       errors.push(r.method() + " " + u.pathname);
   });

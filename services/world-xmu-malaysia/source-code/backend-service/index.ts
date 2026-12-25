@@ -22,7 +22,7 @@ export async function version(file?: string) {
 
 // This campus receives private reports. Never expose report text, attachments
 // or the retry receipt via a read route, and keep the data out of the release.
-const submissionLimit = 1024 * 1024;
+export const submissionLimit = 1024 * 1024;
 const imageLimit = 256 * 1024;
 const categories = new Set(["scene", "controls", "performance", "idea", "other"]);
 const fields = new Set(["message", "name", "receipt", "scene", "category"]);

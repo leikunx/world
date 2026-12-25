@@ -14,7 +14,6 @@ import {
   type Up,
 } from "./social-protocol";
 import { Guest, Street } from "./social-presence";
-import { byKey, metres, stampRange } from "./social-sites";
 import { Guard } from "./social-pressure";
 import type { SocialStore } from "./social-store";
 
@@ -27,11 +26,10 @@ type Gathering = {
   guests: Set<Guest>;
   shot?: SceneShot;
 };
-const radius = stampRange + 3;
+export const roomLimit = 600;
 
 export class Campus {
   readonly street = new Street();
-  readonly guard = new Guard();
   private events = new Map<string, Gathering>();
   private membership = new Map<Guest, Gathering>();
   private nextTotal = 0;
@@ -39,24 +37,31 @@ export class Campus {
   private lastTotal = -1;
   private nextPrune = 0;
   private pauseDeadline = 0;
-  constructor(readonly db: SocialStore) {}
+  constructor(
+    readonly db: SocialStore,
+    readonly guard = new Guard(),
+    private population?: () => number,
+  ) {}
+  private get users() {
+    return this.population?.() ?? this.active.size;
+  }
   get active() {
     return this.street.players;
   }
   // Keep headroom for TLS and the rest of the VM even before a busy second
   // has been observed. The CPU guard can always lower either ceiling.
   get hz() {
-    const users = this.active.size;
+    const users = this.users;
     return Math.min(this.guard.hz, users >= 300 ? 2 : users >= 100 ? 3 : 5);
   }
   arrive(g: Guest, now: number) {
-    if (!this.guard.admit || this.active.size >= 600) return g.close(4013, "Busy");
+    if (!this.guard.admit || this.users >= roomLimit) return g.close(4013, "Busy");
     if (!this.active.size) this.pauseDeadline = 0;
     if (!this.street.add(g)) return g.close(4002, "Another tab is playing");
     g.tell({
       type: "hello",
       me: g.me,
-      marks: this.db.marks(g.id),
+      marks: this.db.sites ? this.db.marks(g.id) : [],
       count: this.active.size,
       hz: this.hz,
       now,
@@ -68,8 +73,7 @@ export class Campus {
     if (event) this.depart(g, event);
   }
   private near(g: Guest, k: string) {
-    const site = byKey.get(k);
-    return !!(site && g.pose && metres(site, g.pose) <= radius);
+    return !!(g.pose && this.db.sites?.near(k, g.pose));
   }
   private report(g: Guest, k: string, now: number) {
     const data = this.db.report(k, now);
@@ -263,7 +267,7 @@ export class Campus {
         break;
       }
       case "rank":
-        if (typeof m.board === "string" && Object.hasOwn(boardNames, m.board))
+        if (this.db.sites && typeof m.board === "string" && Object.hasOwn(boardNames, m.board))
           g.tell({
             type: "ranking",
             board: m.board,
@@ -274,7 +278,7 @@ export class Campus {
       case "visit":
       case "invite":
       case "info": {
-        if (typeof m.site !== "string" || !byKey.has(m.site)) return;
+        if (typeof m.site !== "string" || !this.db.sites?.name(m.site)) return;
         if (m.type !== "info" && !this.near(g, m.site)) return g.note("靠近一点再试试");
         if (m.type === "visit") {
           if (now - (g.sightings.get(m.site) ?? -Infinity) >= 60000) {
@@ -334,7 +338,7 @@ export class Campus {
     }
     this.street.flush(now);
     for (const e of this.events.values()) if (now >= e.by) this.finish(e, now);
-    if (now >= this.nextPrune) {
+    if (this.db.sites && now >= this.nextPrune) {
       this.nextPrune = now + 60000;
       this.db.prune(now);
     }

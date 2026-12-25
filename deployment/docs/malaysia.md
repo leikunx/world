@@ -2,6 +2,8 @@
 
 The [walk](https://world-xmu-malaysia.leikunx.com/), [whitebox](https://world-xmu-malaysia.leikunx.com/sky-view) and [sandbox](https://world-xmu-malaysia.leikunx.com/sky-view?mode=sandbox) use three distinct HTML files in the same build. Nginx serves static files from the [inventory](../../nginx-routing/production.json) and passes only `/api/` to Bun on `127.0.0.1:3026`. Saves stay in the browser. Keep the site's certificate, hook, proof files and state directory separate from the other campuses.
 
+The more specific `/api/campus/` prefix uses the [shared companion](../../nginx-routing/README.md#siming-and-the-issue-board) on loopback port 3037. Before enabling a new room, deploy its server support with Siming. Run `bun run test:companions` from this service after building. After a switch, verify that `/api/campus/health` returns `campus: malaysia` and the active **Siming** revision. Check the online list, invitation and chat controls with isolated profiles. Exchange test messages only between your own isolated profiles. Keep feedback submissions local.
+
 ## Prepare and deliver
 
 Follow the [city release procedure](cities.md) on the workstation, including its target, load, cohost, transfer, verification and recovery checks. Set `CITY=world-xmu-malaysia` before resolving the active version. The dedicated hostname is `world-xmu-malaysia.leikunx.com`. A first install requires [DNS, webroot and TLS preparation](zhangzhou.md#prepare-a-first-installation) for that exact hostname and port 3026. Set `EXPECTED=none` only after checking the unit, release link, ports and host configuration. Keep the temporary HTTP challenge site until activation succeeds.

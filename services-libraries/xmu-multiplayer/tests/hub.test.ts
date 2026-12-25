@@ -1,0 +1,168 @@
+import { expect, test } from "bun:test";
+import { mkdtempSync, rmSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { startHub, type CampusId } from "../src/social-hub";
+import type { Down, Motion, Person, Up } from "../src/social-protocol";
+
+const campuses: CampusId[] = ["siming", "xiangan", "zhangzhou", "malaysia"];
+const domain = (id: CampusId) => "world-xmu" + (id === "siming" ? "" : "-" + id) + ".leikunx.com";
+const pose: Motion = {
+  x: 3,
+  z: 5,
+  y: 1,
+  yaw: 0,
+  speed: 0,
+  mode: "foot",
+  avatar: "lanyu",
+  skin: 3,
+  electric: false,
+};
+
+function server() {
+  const directory = mkdtempSync(join(tmpdir(), "xmu-multiplayer-"));
+  const hub = startHub({
+    port: 0,
+    directory,
+    production: true,
+    sample: () => ({ total: performance.now(), busy: 0 }),
+  });
+  const endpoint = hub.server.url.origin + "/api/campus/";
+  const sockets: WebSocket[] = [];
+  function request(id: CampusId, path = "session", cookie = "") {
+    const host = domain(id);
+    return fetch(endpoint + path, {
+      method: path === "session" ? "POST" : "GET",
+      headers: { host, origin: "https://" + host, cookie },
+    });
+  }
+  async function player(id: CampusId) {
+    const host = domain(id);
+    const session = await request(id);
+    expect(session.status).toBe(200);
+    const profile: Person = await session.json();
+    const cookie = session.headers.get("set-cookie")!.split(";")[0]!;
+    const frames: Down[] = [];
+    const socket = new WebSocket(endpoint.replace(/^http/, "ws") + "live", {
+      headers: { host, origin: "https://" + host, cookie },
+    });
+    sockets.push(socket);
+    const wait = async <T extends Down["type"]>(
+      kind: T,
+      test: (msg: Extract<Down, { type: T }>) => boolean = () => true,
+    ) => {
+      const deadline = performance.now() + 4000;
+      do {
+        const msg = frames.find((m) => m.type === kind && test(m as Extract<Down, { type: T }>));
+        if (msg) return msg as Extract<Down, { type: T }>;
+        if (socket.readyState === 3) throw Error(id + ": closed before " + kind);
+        await Bun.sleep(20);
+      } while (performance.now() < deadline);
+      throw Error(id + ": no " + kind + " in " + frames.map((f) => f.type).join());
+    };
+    socket.onmessage = ({ data }) => frames.push(JSON.parse(data));
+    function send(m: Up) {
+      socket.send(JSON.stringify(m));
+    }
+    const hello = await wait("hello");
+    expect(hello.me).toEqual(profile);
+    send({ type: "choose", list: { pins: [], hidden: [] }, chat: "open", pause: true });
+    send({ type: "move", pose });
+    return { profile, frames, socket, wait, send };
+  }
+  async function close() {
+    for (const ws of sockets) ws.close();
+    await hub.stop();
+    rmSync(directory, { recursive: true, force: true });
+  }
+  return { hub, request, directory, player, endpoint, close };
+}
+
+test("four virtual hosts share one process and keep identities, cookies and saves separate", async () => {
+  const t = server();
+  try {
+    for (const id of campuses) {
+      const health = await t.request(id, "health");
+      expect(await health.json()).toMatchObject({
+        campus: id,
+        status: "ok",
+        service: "world-xmu-social",
+      });
+      const a = await t.request(id);
+      expect(a.status).toBe(200);
+      expect(a.headers.get("cache-control")).toBe("no-store");
+      const header = a.headers.get("set-cookie")!;
+      expect(header).toContain(id + "_traveler=");
+      expect(header).toContain("HttpOnly; SameSite=Strict; Secure");
+      expect(header).not.toContain("Domain=");
+      const cookie = header.split(";")[0]!;
+      const me: Person = await a.json();
+      const again = await t.request(id, "session", cookie);
+      expect(await again.json()).toEqual(me);
+      const other = await t.request(id === "xiangan" ? "malaysia" : "xiangan", "session", cookie);
+      expect((await other.json()).id).not.toBe(me.id);
+      expect(existsSync(join(t.directory, id === "siming" ? "" : id, "campus.sqlite"))).toBe(true);
+    }
+    for (const [host, origin] of [
+      ["localhost", "http://localhost"],
+      [domain("xiangan"), "https://" + domain("siming")],
+    ]) {
+      const res = await fetch(t.endpoint + "session", {
+        method: "POST",
+        headers: { host, origin },
+      });
+      expect(res.status).toBe(403);
+    }
+  } finally {
+    await t.close();
+  }
+});
+
+test("20 sockets per campus share a pressure guard but only see, search and chat in their own room", async () => {
+  const t = server();
+  try {
+    const rooms = await Promise.all(
+      campuses.map((id) => Promise.all(Array.from({ length: 20 }, () => t.player(id)))),
+    );
+    for (const group of rooms) {
+      const ids = group.map((p) => p.profile.id);
+      const [first, second] = group;
+      for (const [index, g] of group.entries()) {
+        g.send({
+          type: "choose",
+          list: { pins: [ids[index ^ 1]!], hidden: [] },
+          chat: "open",
+          pause: true,
+        });
+        g.send({ type: "list", q: "", offset: 0 });
+      }
+      const players = await first!.wait("players");
+      expect(players.total).toBe(19);
+      expect(players.people.every((p) => ids.includes(p.id))).toBe(true);
+      await first!.wait("audience", (m) => m.ids.includes(second!.profile.id));
+      first!.send({ type: "chat", text: "一起去图书馆吗？", to: [second!.profile.id] });
+      expect((await first!.wait("chat")).sent).toBe(1);
+      expect((await second!.wait("chat")).from).toEqual(first!.profile);
+      for (const g of group) {
+        await g.wait("peers", (m) => m.actors.length === 10);
+        for (const frame of g.frames) {
+          if (frame.type === "peers")
+            expect(frame.actors.every((p) => ids.includes(p.id))).toBe(true);
+          if (frame.type === "audience")
+            expect(frame.ids.every((id) => ids.includes(id))).toBe(true);
+          if (frame.type === "chat") expect([first, second]).toContain(g);
+        }
+      }
+    }
+    // Pause the shared VM clock once. No client is forced to redo the handshake.
+    t.hub.campus.guard.adjust(52);
+    await Promise.all(
+      rooms.flat().map((p) => p.wait("total", (m) => m.hz === 0 && m.count === 20)),
+    );
+    for (let i = 0; i < 8; i++) t.hub.campus.guard.adjust(0);
+    await Promise.all(rooms.flat().map((p) => p.wait("total", (m) => m.hz === 1)));
+    for (const p of rooms.flat()) expect(p.socket.readyState).toBe(1);
+  } finally {
+    await t.close();
+  }
+}, 20000);

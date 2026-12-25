@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
-import type { Down, Up } from "../../backend-service/social-protocol";
-import { boardNames } from "../../backend-service/social-protocol";
+import type { Down, Up } from "@libraries/xmu-multiplayer/protocol";
+import { boardNames } from "@libraries/xmu-multiplayer/protocol";
 const button = (p: Page, name: string) => p.getByRole("button", { name, exact: true });
 const close = (p: Page) => button(p, "关闭厦园同行").click();
 function history(p: Page) {

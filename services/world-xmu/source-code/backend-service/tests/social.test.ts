@@ -3,10 +3,10 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { Database } from "bun:sqlite";
-import { Guest, Street } from "../social-presence";
-import { Campus } from "../social-room";
-import { Guard, cpuTimes } from "../social-pressure";
-import { socialStore } from "../social-store";
+import { Guest, Street } from "@libraries/xmu-multiplayer/presence";
+import { Campus } from "@libraries/xmu-multiplayer/room";
+import { Guard, cpuTimes } from "@libraries/xmu-multiplayer/pressure";
+import { socialStore } from "@libraries/xmu-multiplayer/store";
 import {
   validList,
   validMotion,
@@ -15,9 +15,9 @@ import {
   type Down,
   type Motion,
   type Up,
-} from "../social-protocol";
+} from "@libraries/xmu-multiplayer/protocol";
 import { byKey, legacySites } from "../social-sites";
-import { startCampus } from "../social-server";
+import { startCampus, simingSites } from "../social-server";
 const now = 1798100000000,
   day = 86400000;
 const gate = legacySites[0]!,
@@ -54,7 +54,7 @@ function player(i: number, name = "访客" + i) {
 const temp = () => mkdtempSync(join(tmpdir(), "campus-test-"));
 function pool() {
   const path = temp();
-  const store = socialStore(path);
+  const store = socialStore(path, simingSites);
   const campus = new Campus(store);
   const join = (i: number) => {
     const p = player(i);

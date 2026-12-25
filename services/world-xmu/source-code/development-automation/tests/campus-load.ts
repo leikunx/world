@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import assert from "node:assert/strict";
 import { startCampus } from "../../backend-service/social-server";
-import type { Down, Motion } from "../../backend-service/social-protocol";
+import type { Down, Motion } from "@libraries/xmu-multiplayer/protocol";
 import { legacySites } from "../../backend-service/social-sites";
 const second = 1000;
 const actors = Number(process.argv[2] ?? 20);
