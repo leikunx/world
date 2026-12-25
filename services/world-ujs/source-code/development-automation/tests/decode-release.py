@@ -164,7 +164,19 @@ def main():
     require(expected == set(views) == {str(p["id"]).zfill(3) for p in plan}, "Missing places")
     require(len(plan) == len(expected), "Duplicate place")
     source = np.memmap(args.source / "campus.bin", dtype=VERTEX, mode="r")
+    if atlas.get("records"):
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from refine import load
+        source, _, objects = load(args.source, atlas["records"])
+        for record in plan:
+            for o in record["objects"]:
+                o.update(objects[o["name"]])
     output, duplicated = decode_release(assets, atlas, source)
+    if atlas.get("format") == "UJS2":
+        delta = np.abs(source["p"] - output["p"]).max(0)
+        require(np.all(delta <= [0.00245,0.00245,0.00203]), f"Position error {delta}")
+        require(np.array_equal(source["c"],output["c"]), "Material color mismatch")
     sizes = {}
     for record in plan:
         pid = str(record["id"]).zfill(3)
@@ -179,7 +191,8 @@ def main():
     out.mkdir(parents=True, exist_ok=False)
     output.tofile(out / "campus.bin")
     summary = {"atlas": atlas_file.name, "triangles": len(output) // 3, "duplicates": duplicated,
-               "views": sum(len(v) for v in views.values()), "sizes": sizes}
+               "views": sum(len(v) for v in views.values()), "sizes": sizes,
+               "refinements": atlas.get("records", {})}
     for name, value in (("plan", plan), ("decoded", summary)):
         (out / (name + ".json")).write_text(json.dumps(value, ensure_ascii=False), encoding="utf8")
     print(atlas_file.name, len(plan), "places", summary["views"], "views", summary["triangles"], "faces")

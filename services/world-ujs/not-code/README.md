@@ -1,6 +1,6 @@
 # World UJS
 
-[本地数据集管理页与候选地点登记](dataset.md) · [线上原版现实样本与模型验收](验收/558e9c8a/README.md)
+[本地数据集管理页与候选地点登记](dataset.md) · [线上原版现实样本与模型验收](验收/558e9c8a/README.md) · [实景建模记录](建模/README.md)
 
 Run `bun run --cwd services/world-ujs dev` with Bun 1.4.2 and open http://127.0.0.1:3035/.
 Restart after frontend edits. Use `bun run --cwd services/world-ujs build:dev` to build and test.

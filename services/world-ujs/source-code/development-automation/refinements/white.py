@@ -1,0 +1,80 @@
+from pathlib import Path
+import json, sys
+import bpy
+import numpy as np
+from mathutils import Vector
+from math import radians
+from mathutils import Matrix
+args=sys.argv[sys.argv.index('--')+1:]
+root=Path(args[0]).resolve()
+source=Path('services/world-ujs/not-code/resources/江苏大学_轻量浏览.blend').resolve()
+plan=json.loads((root/'geometry/plan.json').read_text(encoding='utf8'))
+bpy.ops.wm.open_mainfile(filepath=str(source),load_ui=False,use_scripts=False)
+bpy.context.preferences.filepaths.save_version=0
+# Extract exact geometry in model space from the original Blender engineering file.
+scene=bpy.context.scene
+selected={}
+for entry in plan:
+    id=str(entry['id']).zfill(3)
+    if id not in args[1:]:continue
+    parts=[]
+    for item in entry['objects']:
+        o=scene.objects[item['name']]
+        m=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        m.transform(o.matrix_world)
+        parts.append((item['name'],m))
+    selected[id]=parts
+bpy.ops.object.select_all(action='SELECT')
+for obj in list(bpy.data.objects):bpy.data.objects.remove(obj,do_unlink=True)
+for c in list(bpy.data.collections):bpy.data.collections.remove(c)
+for id, parts in selected.items():
+    s=bpy.data.scenes.new(id+'-白模')
+    s.unit_settings.system='NONE'
+    s.render.engine='BLENDER_WORKBENCH'
+    s.render.resolution_x=1100
+    s.render.resolution_y=900
+    s.render.resolution_percentage=100
+    s.render.film_transparent=True
+    s.render.image_settings.file_format='PNG'
+    s.display.render_aa='8'
+    s.display.shading.light='STUDIO'
+    s.display.shading.color_type='SINGLE'
+    s.display.shading.single_color=(0.91,0.91,0.91)
+    s.display.shading.show_cavity=True
+    s.display.shading.cavity_type='BOTH'
+    s.display.shading.show_specular_highlight=False
+    s.view_settings.view_transform='Standard'
+    bounds=[]
+    for name, mesh in parts:
+        mesh.materials.clear()
+        o=bpy.data.objects.new(name,mesh)
+        s.collection.objects.link(o)
+        points=np.empty(len(mesh.vertices)*3,dtype='f')
+        mesh.vertices.foreach_get('co',points)
+        points=points.reshape(-1,3)
+        bounds.append(points.min(axis=0))
+        bounds.append(points.max(axis=0))
+    lo=np.min(bounds,axis=0)
+    hi=np.max(bounds,axis=0)
+    center=Vector((lo+hi)*.5)
+    extent=max(hi-lo)
+    cams=[]
+    for title,direction in (('front',(0,-1,0)),('rear',(0,1,0)),('left',(-1,0,0)),('right',(1,0,0)),('top',(0,0,1))):
+        data=bpy.data.cameras.new(id+'-'+title)
+        data.type='ORTHO'
+        data.ortho_scale=float(extent)*1.32
+        data.clip_end=2000
+        cam=bpy.data.objects.new(data.name,data)
+        s.collection.objects.link(cam)
+        cam.location=center+Vector(direction)*float(extent)*3
+        if title!='top':cam.rotation_euler=(-Vector(direction)).to_track_quat('-Z','Y').to_euler()
+        cams.append(cam)
+    s.camera=cams[0]
+    folder=root/'white'/id
+    folder.mkdir(parents=True,exist_ok=True)
+    bpy.data.libraries.write(str(folder/(id+'.blend')),{s},fake_user=True,compress=True)
+    print('SAVED',id,lo,hi,flush=True)
+    for cam in cams:
+        s.camera=cam
+        s.render.filepath=str(folder/(cam.name+'.png'))
+        bpy.ops.render.render(write_still=True,scene=s.name)

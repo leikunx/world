@@ -4,8 +4,9 @@ import numpy as np
 from pathlib import Path
 from PIL import Image
 src = Path(sys.argv[1])
-objects=json.loads((src/'campus.json').read_bytes())
-points=np.memmap(src/'campus.bin',dtype='f',mode='r').reshape(-1,4)[:,:3]
+from refine import load
+mesh,objects,_=load(src)
+points=mesh['p']
 N=1800
 ground=np.full((N,N),-100.,dtype='f')
 water=np.zeros_like(ground,dtype=bool)
@@ -15,6 +16,7 @@ wall=np.zeros_like(water)
 # Rasterize the elevated roadway before testing the parapet or any other
 # obstacles against the ground. Keep ordinary road cuts elsewhere unchanged.
 deck=np.full_like(ground,-100.)
+pavement=np.full_like(ground,-100.)
 def over_bridge(x,y):
     # 006, Yudai River. Bridge rail endpoints in blend-v1 are (319,-605) to
     # (325,-650) and (341,-602) to (347,-648). Include the two approach ramps.
@@ -24,11 +26,25 @@ lane_objects=[o for o in objects if o['name'].startswith(('路网 |','慢行 | �
 for index,obj in enumerate(lane_objects+objects):
     elevated=index<len(lane_objects)
     name=obj['name']
+    role=obj.get("role")
+    if role=="none":
+        continue
     terrain=name.startswith('地形')
     lake='水面与浅滩' in name
     road=name.startswith(('路网','慢行','一号门','三江楼','图书馆','二号门','梅园','三山楼与讲堂群'))
     if name.startswith(('简模','边界','字标','标识')): continue
     tri=points[obj['start']:obj['start']+obj['count']].reshape(-1,3,3)
+    if role=="post":
+        # Thin poles are normally missed by centre sampling. Do not block
+        # players under lamp arms which are well above the ground.
+        base=tri.reshape(-1,3)
+        base=base[base[:,2]<=base[:,2].min()+.4]
+        x,y=np.rint(base[:,:2]).astype(int).T
+        wall[y+850,x+900]=True
+        continue
+    if role=="pave":
+        n=np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0])
+        tri=tri[n[:,2]>.93*np.linalg.norm(n,axis=1)]
     if elevated:
         # Only nearly horizontal upward-facing pavement can be a walking surface.
         normal=np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0])
@@ -59,6 +75,10 @@ for index,obj in enumerate(lane_objects+objects):
             if elevated:
                 valid=over_bridge(x-900,y-850)
                 np.maximum.at(deck,(y[valid],x[valid]),z[valid])
+            elif role=="pave":
+                np.maximum.at(pavement,(y,x),z)
+            elif role=="wall":
+                wall[y,x]=True
             elif terrain:
                 np.maximum.at(ground,(y,x),z)
                 valid=deck[y,x]>-5
@@ -83,6 +103,11 @@ for p,q in [((319.27,-604.82),(325.45,-650.48)),((340.95,-601.88),(347.12,-647.5
     for dx in [-.36,.36]:
         xx,yy=np.rint(xy+[dx,0]).astype(int).T
         wall[yy+850,xx+900]=True
+built=pavement>-5
+if np.any(water&built):
+    raise ValueError("Pavement conflicts with water")
+ground[built]=np.maximum(ground[built],pavement[built])
+roads[built]=True
 out=np.clip(np.round(ground*10)+30,1,254).astype('u1')
 out[(ground< -5)|(water&~roads)|wall]=0
 # Compress into a portable byte grid for the Bun build.

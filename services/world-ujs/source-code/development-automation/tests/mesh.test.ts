@@ -57,3 +57,48 @@ test("概览按地块连续覆盖，加载细节后可逐块排除重复面",asy
   const overview=gunzipSync(Buffer.concat(await Promise.all(atlas.overview.map(file))));
   expect(decodeMesh(overview).pos.length).toBe(9*counts.reduce((a,b)=>a+b,0));
 });
+
+test("精模来源摘要与客户端清单一致，校门两侧保留可通行路面",async()=>{
+  const service=resolve(import.meta.dir,"../../..");
+  const base=resolve(service,"models/refinements");
+  const dir=resolve(service,"dist/client/assets");
+  const file=(n:string)=>readFile(resolve(dir,n));
+  const name=(await readdir(dir)).find(n=>n.startsWith("atlas-"))!;
+  const atlas=JSON.parse((await file(name)).toString());
+  const ids=JSON.parse(await readFile(resolve(base,"active.json"),"utf8"));
+  expect(Object.keys(atlas.records).sort()).toEqual([...ids].sort());
+  for(const id of ids){
+    const path=resolve(base,id,id);
+    const meta=JSON.parse(await readFile(path+".json","utf8"));
+    expect(meta.stream).toBe(atlas.records[id]);
+    expect(meta.parts.every((part:{count:number})=>part.count>0)).toBe(true);
+    const glb=await readFile(path+".glb");
+    expect(glb.toString("utf8",0,4)).toBe("glTF");
+    expect(glb.readUInt32LE(8)).toBe(glb.length);
+    const tree=JSON.parse(glb.toString("utf8",20,20+glb.readUInt32LE(12)));
+    expect(tree.meshes.length).toBe(meta.parts.length);
+  }
+  const decode=async(names:string[])=>gunzipSync(Buffer.concat(await Promise.all(names.map(file))));
+  const land=await decode(atlas.surface),lake=await decode(atlas.water);
+  const at=(x:number,y:number)=>(Math.round(y)+850)*1800+Math.round(x)+900;
+  const check=JSON.parse(await readFile(resolve(service,"test/dataset/二号门复测.json"),"utf8"));
+  for(const lane of check.通道){
+    const [x,y]=lane.南端,[a,b]=lane.北端;
+    for(const d of [-1,0,1]){
+      let h=land[at(x+d,y)];
+      for(let j=0;j<=160;j++){
+        const i=at(x+d+(a-x)*j/160,y+(b-y)*j/160);
+        expect(land[i]).toBeGreaterThan(0);
+        expect(lake[i]).toBe(0);
+        expect(Math.abs(h-land[i])).toBeLessThan(7);
+        h=land[i];
+      }
+    }
+  }
+  const c=Math.cos(Math.atan(.135)),s=Math.sin(Math.atan(.135));
+  for(const [a,b] of [[-15.35,.38],[13,1.5],[-22,-4.2],[4.18,2.1],[-4.18,2.1]]){
+    const j=at(349+a*c-b*s,-743+a*s+b*c);
+    expect(land[j]).toBe(0);
+    expect(lake[j]).toBe(0);
+  }
+});
