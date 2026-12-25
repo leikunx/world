@@ -100,9 +100,17 @@ export function corridors() {
     ]),
     // The terminal has waiting buses. Follow the open aisle between the
     // marked bays, then return to the northbound lane via the actual exit.
-    danIn: [...danan(true), at(-773, -524.6), at(-764, -522.2), at(-757, -519.7), at(-752, -519.7)],
+    // Enter on the station side of the plaza. The old turn ran over the
+    // pedestrian landing, so a turning bus and walker could wait forever.
+    danIn: [
+      ...danan(true),
+      at(-773, -524.6),
+      at(-764, -525.2),
+      at(-756, -525.2),
+      at(-748.8, -525.7),
+    ],
     terminal: lane([
-      [-746, -532],
+      [-745, -531],
       [-741.3, -545.3],
       [-741.8, -549.5],
       [-748.6, -552.4],
