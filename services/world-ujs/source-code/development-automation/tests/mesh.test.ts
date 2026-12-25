@@ -132,3 +132,31 @@ test("梅园步道接到临溪圆台，禁止从南沿踏入溪面",async()=>{
     expect(land[row(edge-1)+dx]).toBe(0);
   }
 });
+
+test("图书馆两侧檐下保持连续净空，两端柱、落地窗和门厅后侧不能穿越", async () => {
+  const service = resolve(import.meta.dir, "../../..");
+  const dir = resolve(service, "dist/client/assets");
+  const file = (n:string) => readFile(resolve(dir,n));
+  const cfg = (await readdir(dir)).find(n=>n.startsWith("atlas-"))!;
+  const atlas = JSON.parse((await file(cfg)).toString());
+  const decode = async (names:string[]) => gunzipSync(Buffer.concat(await Promise.all(names.map(file))));
+  const land = await decode(atlas.surface), water = await decode(atlas.water);
+  const plan = JSON.parse(await readFile(resolve(service,"test/dataset/图书馆檐下复测.json"), "utf8"));
+  const angle = plan.旋转角度*Math.PI/180;
+  const [x0,y0] = plan.原点, c = Math.cos(angle), s = Math.sin(angle);
+  const at = (x:number,y:number) =>
+    (Math.round(y0+s*x+c*y)+850)*1800+Math.round(x0+c*x-s*y)+900;
+  for (const {起步:[x,y],终点:[end]} of plan.通道) {
+    const sign = Math.sign(end-x);
+    for (let i=0;i<=132;i++) {
+      for (const dy of [-.45,0,.45]) {
+        const index = at(x+i*sign/4,y+dy);
+        expect(land[index]).toBe(30+Math.round(plan.预期高度*10));
+        expect(water[index]).toBe(0);
+      }
+      expect(land[at(x+i*sign/4,-29.1)]).toBe(0);
+    }
+    expect(land[at(sign*59.8,y)]).toBe(0);
+    expect(land[at(sign*11,-15)]).toBe(0);
+  }
+});

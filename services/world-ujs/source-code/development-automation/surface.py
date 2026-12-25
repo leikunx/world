@@ -37,6 +37,24 @@ for index,obj in enumerate(lane_objects+objects):
     road=name.startswith(('路网','慢行','一号门','三江楼','图书馆','二号门','梅园','三山楼与讲堂群'))
     if name.startswith(('简模','边界','字标','标识')): continue
     tri=points[obj['start']:obj['start']+obj['count']].reshape(-1,3,3)
+    library_frame=name=='图书馆 | 大门框、架空檐廊与屋顶天窗'
+    if library_frame:
+        # Reserve the window piers, the narrow infill alongside the stairs
+        # and the end posts even where a vertical face falls between samples.
+        # The old solid fascia used to cover their footprint from above.
+        iy,ix=np.mgrid[-243:-205,-461:-328]
+        c,s=math.cos(math.radians(-10)),math.sin(math.radians(-10))
+        offset=np.abs((ix+389)*c+(iy+193)*s+.373)
+        depth=-(ix+389)*s+(iy+193)*c
+        edge=(depth>=-35.58)&(depth< -29.95)&(offset<61.4)
+        clear=(offset>20.8)&(offset<57.15)&(depth< -31.32)
+        wall[iy+850,ix+900] |= edge & ~clear
+    if library_frame or name=='图书馆 | 门廊格顶、扶手与广场导向带':
+        # Ignore only the high steelwork over the open part of each wing.
+        # Retain the back and side screens along the remaining elevations.
+        c,s=math.cos(math.radians(-10)),math.sin(math.radians(-10))
+        front=-(tri[:,:,0]+389)*s+(tri[:,:,1]+193)*c
+        tri=tri[(tri[:,:,2].min(1)<29)|(front.min(1)>-31.32)|(front.max(1)>0)]
     if role=="stem":
         # The 011 lower stem mesh contains only the white bases. Their
         # elevations vary across the hillside, so one global minimum would

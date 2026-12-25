@@ -115,6 +115,47 @@ def terrace(folder, atlas, client):
                 画面摘要={name:digest(folder/(name+".png")) for name in names})
 
 
+def library_walk(folder, atlas, client):
+    """Check both ends, every footfall and the return from each library wing."""
+    plan = read(base/"图书馆檐下复测.json")
+    angle = math.radians(plan["旋转角度"])
+    c, s = math.cos(angle), math.sin(angle)
+    x0, y0 = plan["原点"]
+    def world(point):
+        x,y = point
+        return x0+x*c-y*s, y0+x*s+y*c
+    assets = client/"assets"
+    cfg = read(assets/atlas)
+    def grid(key):
+        return gzip.decompress(b"".join((assets/f).read_bytes() for f in cfg[key]))
+    land, water = grid("surface"), grid("water")
+    results = []
+    for rec,lane in zip(read(folder/"summary.json"),plan["通道"], strict=True):
+        name = lane["名称"]
+        require(rec["name"] == name and rec["config"] == atlas and rec["pass"] and not rec["errors"], name)
+        frames = read(folder/(name+".json"))
+        require(len(frames)==rec["samples"] and len(frames)>2, name)
+        start, end = map(world,(lane["起步"],lane["终点"]))
+        tolerance = plan["允许偏差"]
+        checkpoints = ("start","end","return")
+        targets = (start,end,start)
+        for sample, key, target in zip(rec["stops"],checkpoints,targets,strict=True):
+            require(sample["id"]==key and math.dist(sample["pose"][:2],target)<=tolerance, key)
+        require(math.dist(frames[0][1:3],start)<=tolerance and
+                math.dist(frames[-1][1:3],start)<=tolerance and
+                min(math.dist(f[1:3],end) for f in frames)<=tolerance, name+" endpoints")
+        require(max(math.dist(a[1:3],b[1:3]) for a,b in zip(frames,frames[1:]))<=.401, name+" jump")
+        for f in frames:
+            x,y,z = f[1:4]
+            j = (math.floor(y+.5)+850)*1800+math.floor(x+.5)+900
+            require(f[-2:]==["步行","visible"] and land[j] and not water[j] and
+                    abs(z-1.7-plan["预期高度"])<.01 and abs(z-1.7-(land[j]-30)/10)<.00001 and
+                    abs((y-start[1])*c-(x-start[0])*s)<tolerance, name+" footing")
+        results.append(dict(记录=rec,轨迹摘要=digest(folder/(name+".json")),
+            画面摘要={k:digest(folder/(name+"-"+k+".png")) for k in checkpoints}))
+    return results
+
+
 def verify(root, tag, timings):
     folder = lambda kind: root / (kind+"-"+tag)
     client = manifest(folder("candidate"))
@@ -193,6 +234,8 @@ def verify(root, tag, timings):
     extra = {}
     if "011" in decoded.get("refinements", {}):
         extra["梅园圆台"] = terrace(folder("plum"),atlas,folder("candidate"))
+    if "002" in decoded.get("refinements", {}):
+        extra["图书馆檐下"] = library_walk(folder("library"),atlas,folder("candidate"))
     return dict(版本=summary["版本"],约定=summary["约定"],资产图谱=atlas,客户端文件数=len(size),
         客户端字节=sum(size),最大文件字节=max(size),三角面=decoded["triangles"],复测机位=len(photos),
         路线复核=details,楼梯=stairs,通道=lanes,浏览器=pairs[0]["browser"],性能=performance(pairs, client, atlas),
