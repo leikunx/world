@@ -7,6 +7,7 @@ import { xiliStreet } from "./xili-street";
 import { residentialAreas } from "./residence-areas";
 import { playFields } from "./running-tracks";
 import { yanwu } from "./track-plan";
+import { besideYanwu, yanwuPalms } from "./yanwu-planting";
 import { walks } from "./walk-surfaces";
 import { fieldStand } from "./field-stand";
 import { walkway } from "./bridge-walkways";
@@ -178,7 +179,10 @@ function greenery(c: Campus) {
     const byTrack =
       Math.abs((x + 975) * 0.436 - (z + 93) * 0.9) < 85 &&
       Math.abs((x + 975) * 0.9 + (z + 93) * 0.436) < 47;
-    c.tree(byTrack ? x + 118 : x, z, false, 1.27 + c.rnd() * 0.83);
+    const px = byTrack ? x + 118 : x;
+    const scale = 1.27 + c.rnd() * 0.83;
+    // Keep the understorey low in the surveyed strip beside the courts.
+    c.tree(px, z, false, besideYanwu(px, z) ? 0.64 : scale);
   }
 }
 function promenade(c: Campus) {
@@ -368,7 +372,7 @@ function landscaping(c: Campus) {
       const z = s * (51 + Math.sin(i) * 3);
       const at = c.project(x, z);
       if (c.game.solid(at.x, at.z, 1.4)) continue;
-      if (z > 0 && Math.abs(x) < 46) {
+      if (z < 0 || Math.abs(x) < 46) {
         // Preserve the planting sequence on unrelated roads and courtyards.
         for (let j = 0; j < (i % 5 === 0 ? 25 : 1); j++) c.rnd();
         continue;
@@ -376,6 +380,7 @@ function landscaping(c: Campus) {
       c.tree(x, z, i % 5 === 0, 1.54);
     }
   if (!c.scene.userData.recordLot) {
+    yanwuPalms(c);
     c.base = terrainHeight(yanwu.x, yanwu.z);
     fieldStand(c, (u, v, w, d, h) => walks(c).landing(c, u, v, w, d, c.base! + h));
     c.base = datum;

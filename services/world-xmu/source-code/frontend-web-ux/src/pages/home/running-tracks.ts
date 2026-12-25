@@ -46,12 +46,15 @@ function oval(p: Paving, f: Field) {
   perimeter(r - (north ? 2.31 : 2.37), r + 0.02, 0.021, edge);
   if (north) {
     for (const side of [-1, 1]) {
-      // Only the end aprons stay green in the striped track photograph.
-      p.slab(-half, half, side * (r - 2.42), side * (r - 0.23), 0.023, "#497f46");
+      // The turquoise run-off fills the ends between the goals and the
+      // bends (144 and 147). The grass rectangle overlaps the inner edge.
+      const start = side === 1 ? 0 : Math.PI;
+      p.ring(side * half, 0, 0, r - 2.12, 0.018, edge, start, start + Math.PI);
+      p.slab(-half, half, side * (r - 2.42), side * f.turf.straight, 0.023, "#497f46");
     }
   }
   perimeter(r - 0.015, outside, 0.027, rubber);
-  if (north) perimeter(outside - 0.015, outside + 1.26, 0.02, edge);
+  if (north) perimeter(outside - 0.015, outside + f.outerStrip, 0.02, edge);
   for (let j = 0; j <= lanes; j++) {
     const line = r + j * laneWidth;
     perimeter(line - 0.046, line + 0.046, 0.042, chalk);
@@ -71,7 +74,8 @@ function pitch(p: Paving, f: Field) {
     d = f.pitch.width / 2;
   const line = (x: number, z: number, sx: number, sz: number) =>
     p.slab(x - sx / 2, x + sx / 2, z - sz / 2, z + sz / 2, 0.068, chalk);
-  p.slab(-w - 0.75, w + 0.75, -d - 0.55, d + 0.55, 0.031, "#457f41");
+  const { halfLength, halfWidth } = f.turf;
+  p.slab(-halfLength, halfLength, -halfWidth, halfWidth, 0.031, "#457f41");
   for (let j = 0; j < 16; j++)
     p.slab(-w + (j * w) / 8, -w + ((j + 1) * w) / 8, -d, d, 0.039, j % 2 ? "#48813e" : "#679745");
   for (const s of [-1, 1]) {
