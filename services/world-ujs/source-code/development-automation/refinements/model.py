@@ -164,6 +164,35 @@ class Place:
             raise ValueError(group)
         self.cuts.append(dict(slot=slot, name=group["name"], start=start, count=count))
 
+    def original_triangles(self, slot):
+        o = self.original[META["groups"][slot]["name"]]
+        m = o.data
+        m.calc_loop_triangles()
+        indices = np.empty(len(m.loop_triangles)*3,"i4")
+        m.loop_triangles.foreach_get("vertices",indices)
+        verts = np.empty(len(m.vertices)*3,"f4")
+        m.vertices.foreach_get("co",verts)
+        matrix = np.array(o.matrix_world,dtype="f8")
+        world = verts.reshape(-1,3)@matrix[:3,:3].T+matrix[:3,3]
+        relative = (world-np.array([*self.anchor,0.]))@np.array(Matrix.Rotation(self.yaw,3,'Z'))
+        tris = relative[indices].reshape(-1,3,3)
+        if len(tris) != META["groups"][slot]["count"]:
+            raise ValueError(o.name+" triangle count")
+        return tris
+
+    def retain(self, slot, mask):
+        # Keep the unmodified context in the editable file and in the
+        # original, byte-preserving runtime range. Only export new parts.
+        name = META["groups"][slot]["name"]
+        o = self.original[name]
+        local = self.original_triangles(slot)[mask].reshape(-1,3)
+        m = bpy.data.meshes.new(name+"-保留")
+        m.from_pydata(local.tolist(), [], np.arange(len(local)).reshape(-1,3).tolist())
+        m.update()
+        o.data = m
+        o.location = (*self.anchor,0)
+        o.rotation_euler.z = self.yaw
+
     def replace(self, slot):
         name = META["groups"][slot]["name"]
         bpy.data.objects.remove(self.original.pop(name),do_unlink=True)
