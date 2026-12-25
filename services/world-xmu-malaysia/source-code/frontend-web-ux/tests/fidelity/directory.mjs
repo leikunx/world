@@ -4,7 +4,7 @@ import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { resolve, relative, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { serveSnapshot } from "./server.mjs";
+import { serveWalkSnapshot } from "./server.mjs";
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const [out, folder] = process.argv.slice(2);
 assert(out && folder && relative(root, resolve(out)).startsWith(".."));
@@ -12,7 +12,7 @@ await mkdir(out);
 const dist = resolve(folder);
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 const html = hash(await readFile(join(dist, "index.html")));
-const { server, origin } = await serveSnapshot(dist);
+const { server, origin } = await serveWalkSnapshot(dist);
 let browser;
 try {
   browser = await chromium.launch({
@@ -67,5 +67,5 @@ try {
   if (!results.every((r) => r.matched) || errors.length) process.exitCode = 1;
 } finally {
   await browser?.close();
-  server.close();
+  await server.close();
 }

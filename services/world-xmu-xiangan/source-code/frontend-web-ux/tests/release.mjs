@@ -1,5 +1,6 @@
 // Use a fresh browser context for each journey. Public checks never write to the API.
 import assert from "node:assert/strict";
+import { beforeUnload, checkJourneyHud, watchRequests } from "./journey-hud.mjs";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
@@ -16,7 +17,7 @@ let server;
 let browser;
 let origin = process.env.XIANGAN_BASE_URL;
 async function local() {
-  const child = spawn("bun", ["--no-env-file", "source-code/backend-service/index.ts"], {
+  const child = spawn("bun", ["--no-env-file", "source-code/development-automation/preview.ts"], {
     env: {
       ...process.env,
       HOST: "127.0.0.1",
@@ -73,6 +74,7 @@ async function open(path, mobile = false, network) {
     Object.defineProperty(navigator, "doNotTrack", { value: "1" });
   });
   page.setDefaultTimeout(30000);
+  watchRequests(page);
   page.on("pageerror", (e) => failures.push(e.message));
   page.on("requestfailed", (r) => failures.push([r.url(), r.failure()?.errorText]));
   page.on("response", (r) => {
@@ -205,6 +207,7 @@ try {
   const moved = await save(page);
   assert.equal(moved.mode, "walk");
   await shot(page, "walk");
+  await beforeUnload(page);
   await page.reload();
   await ready(page);
   await page.waitForSelector('body[data-camera="first"][data-mode="walk"]');
@@ -271,6 +274,7 @@ try {
   assert(airborne.yaw > 0 && airborne.mode === "fly");
   await page.click("#map");
   await page.waitForSelector('body[data-scene="sandbox"]');
+  await beforeUnload(page);
   await page.goto(new URL("/sky_view", origin).href);
   await ready(page);
   await page.waitForSelector('body[data-scene="whitebox"]');
@@ -317,6 +321,7 @@ try {
     JSON.stringify({ cold, close, white, repeat }, null, 2),
   );
   console.log("Desktop", results.desktop);
+  await beforeUnload(page);
   await page.context().close();
 
   const study = await open("/sky_view?place=statue&prefetch=0");
@@ -345,6 +350,7 @@ try {
     parts,
   );
   await shot(study, "memorial");
+  await beforeUnload(study);
   await study.goto(new URL("/?place=engineering&prefetch=0", origin).href);
   await ready(study);
   await study.waitForSelector('body[data-detail="ready"]');
@@ -352,6 +358,7 @@ try {
   assert.equal((await resources(study)).filter(bronze).length, 0);
   await shot(study, "engineering");
   results.landmarks = { bronzeParts: parts.length, engineering: await save(study) };
+  await beforeUnload(study);
   await study.context().close();
 
   const phone = await open("/", true);
@@ -430,6 +437,24 @@ try {
     ground: await phone.innerText("#altimeter"),
     textures: mobile.filter(detail).length,
   };
+  await phone.tap("#progress");
+  await phone.getByRole("button", { name: "南门计时", exact: true }).tap();
+  for (const [width, height] of [
+    [844, 390],
+    [568, 320],
+    [320, 568],
+    [390, 844],
+  ]) {
+    await phone.setViewportSize({ width, height });
+    await checkJourneyHud(phone);
+  }
+  await shot(phone, "mobile-online-race");
+  await phone.tap("#cancelTask");
+  await phone.locator("#task").waitFor({ state: "hidden" });
+  await phone.tap("#chatOpen");
+  await phone.getByLabel("聊天内容").waitFor();
+  await phone.tap(".cc-close");
+  await beforeUnload(phone);
   await phone.context().close();
   const warm = await open("/campus?mode=sandbox", false, {
     downlink: 10,
@@ -453,6 +478,7 @@ try {
   const loaded = await resources(warm);
   for (const r of idle) assert.equal(loaded.filter((other) => other.path === r.path).length, 1);
   results.prefetch = idle;
+  await beforeUnload(warm);
   await warm.context().close();
   for (const network of [
     { saveData: true, effectiveType: "4g", downlink: 10 },
@@ -499,6 +525,7 @@ try {
     localStorage.setItem(k, JSON.stringify({ x: 50, z: -95, yaw: 0, mode: "walk" }));
     localStorage.setItem("xiangan:view", '"first"');
   }, key);
+  await beforeUnload(recovery);
   await recovery.reload();
   await ready(recovery);
   await recovery.waitForSelector('body[data-camera="first"][data-detail="ready"]');
@@ -513,6 +540,7 @@ try {
   assert.deepEqual(await save(recovery), { x: 50, z: -95, yaw: 0, mode: "walk" });
   await shot(recovery, "bridge");
   results.recovery = { repaired, distant: await save(recovery) };
+  await beforeUnload(recovery);
   await recovery.goto(new URL("/?place=east&view=first", origin).href);
   await ready(recovery);
   await recovery.waitForSelector('body[data-detail="ready"]');
@@ -521,6 +549,7 @@ try {
       /\/(joinery|foyer|bench|jiageng|promenade|egret|lanyu)-/.test(r.path),
     ),
   );
+  await beforeUnload(recovery);
   await recovery.context().close();
   assert.deepEqual(failures, []);
   console.log("PASS", JSON.stringify(results));

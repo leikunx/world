@@ -2,6 +2,7 @@
 // crown in each numbered row. In the overlapping patches, the boundary is
 // observable but the underlying trunk count, height and species are estimates.
 // Each record gives x, z, height and crown radius in metres (MD-XZ-1).
+import { laterBend } from "./edition";
 export const rows = {
   // 西南角四座树池
   SW: [
@@ -136,10 +137,17 @@ export const belts = {
     [20.6, -113.9, 10.9, 3.97],
   ],
   // 小庭院的树影集中在两端，球场一侧留出开敞的铺地。
-  Q: [
-    [-10.73, -38.89, 6.87, 2.45],
-    [-10.88, -33.85, 5.48, 2.01],
-  ],
+  // 全景 and 俯25 show paving opposite the flag plinth. Q is an
+  // overlapping patch, so retain the crowns at the two ends of the gap.
+  Q: laterBend
+    ? ([
+        [-10.34, -44.7, 6.87, 2.45],
+        [-11.13, -21.37, 5.48, 2.01],
+      ] as const)
+    : ([
+        [-10.73, -38.89, 6.87, 2.45],
+        [-10.88, -33.85, 5.48, 2.01],
+      ] as const),
   C: [
     [-11.36, -5.34, 6.35, 2.58],
     [-11.94, 0.92, 6.28, 2.34],

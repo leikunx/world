@@ -108,6 +108,12 @@ def make(code):
              walking=True)
         for m in room["members"] if m.get("walkStart")
     ]
+    for member in room["members"]:
+        for n, entry in enumerate(member.get("alternateEntries", []), start=1):
+            label = "入口-" + member["id"] + "-" + str(n) + "-" + entry["name"]
+            room_cameras.append(dict(entry, photo=label, walking=True))
+    assert len({cam["photo"] for cam in room_cameras}) == len(room_cameras)
+
     def lens(stand):
         # A seated source photo must keep its surveyed view. The player
         # entering the room may be standing at a different eye height.
@@ -137,6 +143,7 @@ def make(code):
     for stand in room_cameras:
         key = "步行眼高米" if stand.get("walking") else "取景眼高米"
         assert abs(saved[key] - lens(stand)) < .0001
+    assert sum(p.type == "CAMERA" for p in s.objects) == len(room_cameras)
     count = sum(p.type == 'MESH' for p in s.objects)
     assert count == len(room['pieces'])
     for stand in room_cameras:
@@ -156,6 +163,14 @@ def make(code):
     # The floor remains editable in the source. Excluding just the supporting
     # slabs from the projection reveals the clear route in the cutaway view.
     for i,p in enumerate(room["pieces"]):
+        # Save all objects above, then crop only the orthographic study.
+        # Trees and exterior silhouettes must not set the scale of the room.
+        if ((code == "158" and p["z"] < -4.6)
+                or (code == "219" and (abs(p["x"]) > 4 or p["z"] > 4.5 or p["w"] > 8))
+                or (code == "211" and (abs(p["x"]) > 6.65 or p["z"] < -13.5
+                    or p["z"] > 8.2 or p["w"] > 13 or p["y"] > 3.39
+                    or (p["y"] < 0 and p["h"] < .2)))):
+            bpy.data.objects[f"{code}-{i:04d}-{p['finish']}"].hide_render = True
         # The lake and distant tree/building silhouettes are editable in
         # the file but would reduce the deck to a speck on the room sheet.
         if code in {"165", "166", "167"} and (

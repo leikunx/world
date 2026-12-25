@@ -1,5 +1,6 @@
 // Positions and rotations shared by the Sculta assemblies and the walk.
 // A facade faces local +Z. Angles are rotations around the vertical Y axis.
+import { edition } from "./edition";
 import { boundary, line, type Point } from "./site";
 
 export type Frame = readonly [x: number, z: number, yaw: number];
@@ -93,7 +94,8 @@ export const residenceLinks = [
 
 export const connections = [
   ...residenceLinks,
-  [21.6, 55, 13, 11, 11],
+  // The southwest corner belongs to the curved two-level entrance.
+  ...(edition ? [[21.6, 55, 13, 11, 11] as const] : []),
   [61.6, -63.2, 7.4, 10.2, 19.1],
   [60.5, -5.6, 9.4, 10.2, 19.1],
 ] as const;

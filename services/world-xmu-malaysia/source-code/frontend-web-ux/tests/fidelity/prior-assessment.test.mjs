@@ -2,8 +2,11 @@ import { expect, test } from "bun:test";
 import { loadCampus } from "./score.mjs";
 import { archivedProof, comparePrior } from "./prior-assessment.mjs";
 
-const campus = loadCampus({ verifyMedia: false });
-const proof = archivedProof();
+const campus = loadCampus({
+  verifyMedia: false,
+  dataset: "c735162569120b6b32bba8dacc16f2ffb0b765659657d1e712552a317fd2ba1b",
+});
+const proof = archivedProof(campus);
 
 test("the paired 75 run preserves historical scores and counts only newly visible evidence", () => {
   const { historical, before, identical, extra, amendments, result } = comparePrior(campus, proof);
@@ -44,4 +47,32 @@ test("a different client, missing room, substituted photograph or shifted walk i
     change(altered);
     expect(() => comparePrior(campus, altered)).toThrow();
   }
+});
+
+test("the 80-point client and its supplemental views retain the original 2,001 cases", () => {
+  const updated = loadCampus({
+    verifyMedia: false,
+    dataset: "28a99c60f72bd1e008d5fad9e91e5544539ee1f39fe94bf9f9813f279be799b9",
+  });
+  const prior = archivedProof(updated);
+  const { historical, before, identical, extra, amendments, result, released } = comparePrior(
+    updated,
+    prior,
+  );
+  expect(released).toBe(80);
+  expect(historical.map((s) => s.现实.通过)).toEqual([525, 526]);
+  expect(before.已证实分).toBeCloseTo(29108 / 363, 11);
+  expect(identical).toBe(627);
+  expect(extra).toHaveLength(82);
+  expect(extra.filter((row) => row.状态 === "通过")).toHaveLength(8);
+  expect(amendments).toEqual([]);
+  expect(result.summary.已证实分).toBeCloseTo(29213 / 363, 11);
+  expect(result.summary.现实).toMatchObject({ 适用: 2001, 通过: 1590, 失败: 81, 未验证: 330 });
+  expect(result.summary.正式综合分).toBeNull();
+  expect(result.rows.filter((s) => s.等级 === "E")).toHaveLength(248);
+  expect(() => comparePrior(updated, proof)).toThrow();
+  expect(() => comparePrior(campus, prior)).toThrow();
+  const changed = structuredClone(prior);
+  changed.rooms[0].walk.collisions[0].ms++;
+  expect(() => comparePrior(updated, changed)).toThrow();
 });

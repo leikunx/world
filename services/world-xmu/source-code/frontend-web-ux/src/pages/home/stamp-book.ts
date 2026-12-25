@@ -1,4 +1,4 @@
-import type { Mark } from "../../../../backend-service/social-protocol";
+import type { Mark } from "@libraries/xmu-multiplayer/protocol";
 import { legacySites, byKey, sites, type Site } from "../../../../backend-service/social-sites";
 
 const key = "siming.passport.v1";

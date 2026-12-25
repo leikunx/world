@@ -1,6 +1,8 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import type { Journey } from "./journey";
+import type { Journey as LocalJourney } from "./journey";
+import type { RiderMotion } from "@libraries/xmu-multiplayer/actors";
+type Journey = LocalJourney | RiderMotion;
 import { lean, pedal, steering } from "./cycle-pose";
 
 // Frame dimensions in metres. Forward is local -Z, and the two tyre

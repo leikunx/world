@@ -4,6 +4,7 @@ import { cp, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createApp } from "../../../backend-service/index";
+import { previewCampus } from "@libraries/xmu-multiplayer/preview";
 
 if (process.platform !== "darwin") throw Error("This test needs Xcode and iOS Simulator on macOS.");
 const client = resolve(import.meta.dir, "../../../../dist/client");
@@ -88,7 +89,8 @@ const opened = new Promise<void>((resolve) => {
 });
 const service = publicTest
   ? undefined
-  : Bun.serve({
+  : previewCampus("xiangan", {
+      data: env.WORLD_XMU_XIANGAN_DATA_DIRECTORY,
       hostname: "127.0.0.1",
       port: 0,
       fetch(request) {
@@ -100,7 +102,7 @@ const service = publicTest
         return serve(request);
       },
     });
-const url = new URL("/sky_view", service?.url ?? "https://world-xmu-xiangan.leikunx.com");
+const url = new URL("/sky_view", service?.server.url ?? "https://world-xmu-xiangan.leikunx.com");
 console.log("Test service", url.href);
 let device = "";
 try {
@@ -141,7 +143,7 @@ try {
   ]);
   if (!publicTest && visits < 2) throw Error("Safari must reload the campus after moving.");
 } finally {
-  await service?.stop(true);
+  await service?.stop();
   if (device) {
     await run(["simctl", "shutdown", device]).catch(() => {});
     await run(["simctl", "delete", device]);

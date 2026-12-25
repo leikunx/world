@@ -3,20 +3,21 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { Database } from "bun:sqlite";
-import { Guest, Street } from "../social-presence";
-import { Campus } from "../social-room";
-import { Guard, cpuTimes } from "../social-pressure";
-import { socialStore } from "../social-store";
+import { Guest, Street } from "@libraries/xmu-multiplayer/presence";
+import { Campus } from "@libraries/xmu-multiplayer/room";
+import { Guard, cpuTimes } from "@libraries/xmu-multiplayer/pressure";
+import { socialStore } from "@libraries/xmu-multiplayer/store";
 import {
   validList,
   validMotion,
   cleanName,
+  cleanChat,
   type Down,
   type Motion,
   type Up,
-} from "../social-protocol";
+} from "@libraries/xmu-multiplayer/protocol";
 import { byKey, legacySites } from "../social-sites";
-import { startCampus } from "../social-server";
+import { startCampus, simingSites } from "../social-server";
 const now = 1798100000000,
   day = 86400000;
 const gate = legacySites[0]!,
@@ -53,7 +54,7 @@ function player(i: number, name = "访客" + i) {
 const temp = () => mkdtempSync(join(tmpdir(), "campus-test-"));
 function pool() {
   const path = temp();
-  const store = socialStore(path);
+  const store = socialStore(path, simingSites);
   const campus = new Campus(store);
   const join = (i: number) => {
     const p = player(i);
@@ -147,11 +148,12 @@ test("CPU policy uses guest-wide busy seconds, drops immediately and recovers sl
   expect(cpuTimes("cpu  2 1 4 83 5 2 2 1 2 3\ncpu0 55")).toEqual({ total: 100, busy: 12 });
   expect(cpuTimes("garbage")).toBeUndefined();
   g.sample({ total: 100, busy: 10 });
-  expect(g.sample({ total: 200, busy: 25 })).toBe(3);
-  expect(g.adjust(20)).toBe(2);
-  expect(g.adjust(25)).toBe(1);
+  expect(g.sample({ total: 200, busy: 25 })).toBe(5);
+  expect(g.sample({ total: 300, busy: 55 })).toBe(3);
+  expect(g.adjust(40)).toBe(2);
+  expect(g.adjust(50)).toBe(1);
   expect(g.admit).toBe(false);
-  expect(g.adjust(28)).toBe(0);
+  expect(g.adjust(60)).toBe(0);
   for (let i = 0; i < 7; i++) expect(g.adjust(1)).toBe(0);
   expect(g.adjust(1)).toBe(1);
   for (let i = 0; i < 24; i++) g.adjust(1);
@@ -262,7 +264,7 @@ test("only present consenting players share one group ID at countdown end; no wr
     expect(b.last("picture").mark.together).toBe(true);
     expect(d.last("picture")).toBeUndefined();
     expect(p.store.report(gate, now + 110000).total).toBe(2);
-    c.guard.adjust(28);
+    c.guard.adjust(60);
     c.tick(now + 111000);
     expect(b.closed).toEqual([4013]);
   } finally {
@@ -323,9 +325,16 @@ test("loopback API requires the configured Origin, protects the session, isolate
     const cookie = ok.headers.get("set-cookie")!;
     for (const item of ["HttpOnly", "Secure", "SameSite=Strict", "Path=/api/campus/"])
       expect(cookie).toContain(item);
-    campus.guard.adjust(27);
+    campus.guard.adjust(28);
+    expect((await fetch(url, { method: "POST", headers: { origin } })).status).toBe(200);
+    campus.guard.adjust(50);
     const shed = await fetch(url, { method: "POST", headers: { origin } });
     expect(shed.status).toBe(503);
+    expect(shed.headers.get("retry-after")).toBe("8");
+    campus.guard.adjust(60);
+    const paused = await fetch(url, { method: "POST", headers: { origin } });
+    expect(paused.status).toBe(503);
+    expect(paused.headers.get("retry-after")).toBe("16");
     const health = await fetch(new URL("/api/campus/health", url));
     expect(health.status).toBe(200);
   } finally {
@@ -345,7 +354,7 @@ test("busy rooms reserve capacity, then follow the stricter guest CPU limit", ()
     }
     c.tick(now + 200);
     expect(guests[0]!.last("total").hz).toBe(2);
-    c.guard.adjust(25);
+    c.guard.adjust(50);
     c.tick(now + 300);
     expect(guests[0]!.last("total").hz).toBe(1);
     for (let i = 0; i < 24; i++) c.guard.adjust(1);
@@ -371,6 +380,169 @@ test("a busy entrance sends one stamp receipt per arrival and only computes deta
     expect(a.last("stats").report.latest).toHaveLength(1);
     expect(a.last("stats").report.latest[0]!.name).toBe(a.who.me.name);
     expect(b.last("stats")).toBeUndefined();
+  } finally {
+    p.close();
+  }
+});
+
+test("a 20-player room parks during a busy second without a reconnect storm, then resumes on the original slots", () => {
+  const p = pool(),
+    c = p.campus;
+  try {
+    const players = Array.from({ length: 20 }, (_, i) => p.join(i));
+    for (const a of players)
+      a.send({ type: "choose", list: { pins: [], hidden: [] }, pause: true, chat: "ready" });
+    const me = players[0]!;
+    // Twenty avatars share the same coordinate. Pin the mover so taking
+    // one step away cannot displace them from the nearest ten.
+    me.send({
+      type: "choose",
+      list: { pins: [players[1]!.who.id], hidden: [] },
+      pause: true,
+      chat: "ready",
+    });
+    c.tick(now);
+    expect(me.last("peers").actors[0]?.id).toBe(players[1]!.who.id);
+    expect(me.last("peers").actors).toHaveLength(10);
+    c.guard.adjust(61);
+    c.tick(now + 1000);
+    expect(c.guard.admit).toBe(false);
+    for (const a of players) {
+      expect(a.last("total").hz).toBe(0);
+      expect(a.closed).toHaveLength(0);
+    }
+    const count = me.events.length;
+    const newcomer = player(55);
+    c.arrive(newcomer.who, now + 1200);
+    expect(newcomer.closed).toEqual([4013]);
+    me.send({ type: "stamp", site: gate }, now + 1300);
+    me.send({ type: "rank", board: "all" }, now + 1600);
+    for (let i = 1; i <= 7; i++) {
+      c.guard.adjust(2);
+      c.tick(now + 1000 + i * 1000);
+    }
+    expect(me.events).toHaveLength(count);
+    expect(p.store.marks(me.who.id)).toEqual([]);
+    c.guard.adjust(2);
+    c.tick(now + 9000);
+    for (const a of players) {
+      expect(a.last("total")).toMatchObject({ count: 20, hz: 1 });
+      expect(a.closed).toHaveLength(0);
+      expect(a.events.filter((m) => m.type === "hello")).toHaveLength(1);
+    }
+    players[1]!.send({ type: "move", pose: { ...pose, x: pose.x + 1 } }, now + 9400);
+    c.tick(now + 10000);
+    expect(me.last("steps").updates[0]?.[1]).toBe(pose.x + 1);
+    expect(c.active.size).toBe(20);
+    c.guard.adjust(60);
+    c.tick(now + 11000);
+    c.tick(now + 55999);
+    expect(me.closed).toHaveLength(0);
+    c.tick(now + 56000);
+    c.tick(now + 57000);
+    expect(me.closed).toEqual([4013]);
+  } finally {
+    p.close();
+  }
+});
+
+test("chat audience is mutual and bounded, never includes a newly visible player without consent, and follows hiding, mute and departure", () => {
+  const p = pool(),
+    c = p.campus;
+  try {
+    const a = p.join(0),
+      b = p.join(1),
+      stranger = p.join(2);
+    const choose = (
+      player: typeof a,
+      chat?: "ready" | "open",
+      hidden: string[] = [],
+      pins: string[] = [],
+    ) => player.send({ type: "choose", list: { pins, hidden }, pause: true, chat });
+    choose(a, "open");
+    choose(b, "ready");
+    c.tick(now);
+    expect(a.last("audience").ids).toEqual([b.who.id]);
+    expect(b.last("audience")).toBeUndefined();
+    const tell = (to: string[], delta: number, text = "相约  芙蓉湖 🌿") =>
+      a.send({ type: "chat", to, text }, now + delta);
+    tell([b.who.id, stranger.who.id], 10);
+    expect(a.last("chat").sent).toBe(1);
+    expect(b.last("chat")).toEqual({
+      type: "chat",
+      text: "相约 芙蓉湖 🌿",
+      from: a.who.me,
+      at: now + 10,
+    });
+    expect(stranger.last("chat")).toBeUndefined();
+    tell([b.who.id], 20);
+    expect(a.last("chatError").text).toContain("快");
+    choose(stranger, "ready");
+    c.tick(now + 300);
+    expect(a.last("audience").ids).toHaveLength(2);
+    tell([b.who.id], 1500);
+    expect(stranger.last("chat")).toBeUndefined();
+    choose(b, "ready", [a.who.id]);
+    tell([b.who.id], 3000);
+    expect(a.last("chatError").text).toContain("没有同伴");
+    c.tick(now + 3100);
+    expect(a.last("audience").ids).toEqual([stranger.who.id]);
+    choose(stranger);
+    c.tick(now + 3500);
+    expect(a.last("audience").ids).toEqual([]);
+    choose(b, "ready");
+    c.tick(now + 3700);
+    expect(a.last("audience").ids).toEqual([b.who.id]);
+    b.send({ type: "move", pose: { ...pose, x: 800 } }, now + 4000);
+    choose(a, "open", [], [b.who.id]);
+    c.tick(now + 4100);
+    expect(a.last("audience").ids).toEqual([]);
+    choose(b, "ready", [], [a.who.id]);
+    c.tick(now + 4200);
+    expect(a.last("audience").ids).toEqual([b.who.id]);
+    c.leave(b.who);
+    c.tick(now + 4400);
+    expect(a.last("audience").ids).toEqual([]);
+    expect(p.store.marks(a.who.id)).toEqual([]);
+    expect(b.events.filter((m) => m.type === "chat")).toHaveLength(2);
+    expect(cleanChat("  🌴\n凤凰花\t开  ")).toBe("🌴 凤凰花 开");
+    expect(cleanChat("    \u200b\u0000")).toBeUndefined();
+    expect(cleanChat("🎓".repeat(120))).toBe("🎓".repeat(120));
+    expect(cleanChat("字".repeat(121))).toBeUndefined();
+    expect(cleanChat(["hi"])).toBeUndefined();
+  } finally {
+    p.close();
+  }
+});
+
+test("twenty chatters can exchange messages with at most ten peers and idle ticks do not rerun delivery", () => {
+  const p = pool(),
+    c = p.campus;
+  try {
+    const players = Array.from({ length: 20 }, (_, i) => p.join(i));
+    for (const a of players)
+      a.send({ type: "choose", list: { pins: [], hidden: [] }, chat: "open" });
+    c.tick(now);
+    const a = players[0]!,
+      ids = a.last("audience").ids;
+    for (const peer of players) {
+      expect(peer.last("audience").ids).toHaveLength(10);
+      expect(peer.last("audience").ids).not.toContain(peer.who.id);
+    }
+    a.send({ type: "chat", text: "欢迎", to: ids });
+    expect(a.last("chat").sent).toBe(10);
+    expect(players.slice(1).filter((x) => x.last("chat"))).toHaveLength(10);
+    a.send({ type: "chat", text: "在吗", to: players.map((x) => x.who.id) }, now + 2000);
+    expect(a.last("chatError").text).toContain("重新选择");
+    const counts = players.map((p) => p.events.length);
+    for (let t = 1; t <= 40; t++) c.tick(now + 2000 + t * 200);
+    expect(players.map((p) => p.events.length)).toEqual(counts);
+    c.leave(a.who);
+    c.tick(now + 11000);
+    for (const peer of players.slice(1)) {
+      expect(peer.last("audience").ids).toHaveLength(10);
+      expect(peer.last("audience").ids).not.toContain(a.who.id);
+    }
   } finally {
     p.close();
   }

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { allowed, initial, landOrFly, move, readSave, surface } from "../src/navigation";
 import { equipment, deckLevel } from "../src/exercise-deck";
-import { beforeStand, originalPlan } from "../src/edition";
+import { beforeStand, originalPlan, laterBend } from "../src/edition";
 import { singles, parallel, rubberTop } from "../src/exercise-plan";
 import { inField } from "../src/field-plan";
 import { bars } from "../src/cultural-stops";
@@ -62,8 +62,7 @@ if (!originalPlan) {
     expect(landOrFly({ ...st })).toBeTrue();
     for (const dir of [1, -1]) {
       st.x = -140;
-      // Start on the exercise side of the field rail. The rail itself
-      // stops a walker from stepping directly off the raised terrace.
+      // The same aisle terminates at the historic rail or the two low steps seen in 跑25.
       st.z = dir === 1 ? 20 : 30;
       st.yaw = dir === 1 ? Math.PI : 0;
       for (let i = 0; i < 115; i++) {
@@ -74,8 +73,13 @@ if (!originalPlan) {
       expect(st.z).toBeCloseTo(dir === 1 ? 29.96667 : 20.03333, 2);
       if (dir < 0) {
         for (let j = 0; j < 60; j++) move(st, 1 / 60, 1, 0, 0);
-        expect(st.z).toBeGreaterThan(18.7);
-        expect(st.z).toBeLessThan(20.0);
+        if (laterBend) {
+          expect(st.z).toBeCloseTo(14.83333, 4);
+          expect(surface(st.x, st.z)).toBeCloseTo(-2.845, 5);
+        } else {
+          expect(st.z).toBeGreaterThan(18.7);
+          expect(st.z).toBeLessThan(20.0);
+        }
       }
     }
   });

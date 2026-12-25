@@ -1,5 +1,6 @@
-import { beforeStand, laterBend } from "../edition";
-// The primary elevation is the main entry (for the stand, the field
+import { artFront } from "../arts-square-plan";
+import { beforeStand, laterBend, edition } from "../edition";
+// Archived elevations. The primary elevation is the main entry (for the stand, the field
 // side). Angles in the local survey frame, measured from positive Z.
 import { artsEntry, memorialWall, southGate, track } from "../fixtures";
 
@@ -33,3 +34,9 @@ export const fronts = new Map<string, number>([
   ["chengde-north-wing", north],
   ["chengde-south-wing", north],
 ]);
+
+// The archived five-view set for 023 faces the teaching entrance. Keep it
+// reproducible, but show the southwest entrance in the current campus.
+export function elevationYaw(id: string) {
+  return id === "arts" && !edition ? artFront[2] : fronts.get(id);
+}

@@ -46,7 +46,7 @@ export function studio(
   id: string,
   w: number,
   d: number,
-  windows: Partial<Record<Side, number>>,
+  windows: Partial<Record<Side, number | ((r: Layout, span: number) => void)>>,
   floor = "sandResin",
   height = 3.569,
   style: Parameters<typeof soffit>[4] = "strip",
@@ -57,7 +57,8 @@ export function studio(
   for (const s of ["front", "right", "left", "back"] as const) {
     edge(r, s, (span) => {
       const count = windows[s];
-      if (count === undefined) wall(r, span);
+      if (typeof count === "function") count(r, span);
+      else if (count === undefined) wall(r, span);
       else if (!count) windowWall(r, span, height, 0.046);
       else {
         const module = span / count;

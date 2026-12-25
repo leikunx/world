@@ -53,6 +53,16 @@ final class CampusUITests: XCTestCase {
         start.tap()
         let forward = button("前进")
         checkCampusSwitch()
+        // Keep the race exit accessible with both multiplayer buttons present.
+        _ = button("同行聊天")
+        let progress = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "探索进度")).firstMatch
+        XCTAssertTrue(progress.waitForExistence(timeout: 10))
+        progress.tap()
+        button("南门计时").tap()
+        let endRoute = button("结束路线")
+        shot("01b Race with live controls")
+        endRoute.tap()
+        XCTAssertTrue(endRoute.waitForNonExistence(timeout: 5))
         forward.press(forDuration: 1.1)
         shot("02 South gate")
         button("第一视角 V").tap()
@@ -78,6 +88,17 @@ final class CampusUITests: XCTestCase {
         button("继续上次").tap()
         _ = button("降落 F")
         shot("05 Resumed flight")
+        // Exercise the chat sheet after a full page reload. Closing it must
+        // dismiss the keyboard and leave the resumed flight controls usable.
+        button("同行聊天").tap()
+        let composer = web.textFields.firstMatch
+        XCTAssertTrue(composer.waitForExistence(timeout: 8))
+        let closeChat = button("关闭聊天")
+        shot("06 Chat after reload")
+        closeChat.tap()
+        XCTAssertTrue(closeChat.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(safari.keyboards.firstMatch.waitForNonExistence(timeout: 8))
+        _ = button("降落 F")
         button("沙盘 Esc").tap()
         _ = button("从南门出发")
     }

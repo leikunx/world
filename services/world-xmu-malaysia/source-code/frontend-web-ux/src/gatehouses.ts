@@ -1,3 +1,4 @@
+import basin from "./gate-basin.json" with { type: "json" };
 import { Model, Finish as F, concrete, edge, ivory, marble, zinc, type Paint } from "./kit";
 import { medianEnds, nose, kerbReturns } from "./perimeter";
 import { checkpoint, gate, nameStone, rise, type Point, type XYZ } from "./survey";
@@ -222,26 +223,77 @@ export function gatehouses(m: Model) {
   m.tier(1);
   for (const line of [nose, ...kerbReturns]) kerb(m, line);
   for (const { line } of medianEnds) kerb(m, line, true);
+  entranceBasin(m);
+}
+
+// 031. The slab and the stone ring are visible on both maps. A dark
+// inset stays under the animated water in the walk view.
+function entranceBasin(m: Model) {
   m.frame(nameStone);
-  m.place("drum", 0, y(0.144), 0, 8.92, 0.319, 5.68, [0x998775, 0x897563], F.Granite);
-  m.place("drum", 0, y(0.295), 0, 8.41, 0.091, 5.2, [0x506933, 0x597267], F.Turf);
-  m.place("kerb", 0, y(0.449), 0, 6.38, 0.261, 1.284, lead, F.Granite);
-  m.place("cap", 0, y(1.155), 0, 6.24, 1.21, 0.86, [0x585251, 0x666b69], F.Granite);
-  m.place("kerb", 0, y(1.788), 0, 6.32, 0.106, 0.963, edge, F.Granite);
-  m.tier(1);
-  for (let i = 0; i < 56; i++) {
-    const a = (i * Math.PI) / 28;
-    m.box(
-      4.26 * Math.sin(a),
-      y(0.318),
-      2.695 * Math.cos(a),
-      i % 2 ? 0.56 : 0.46,
-      0.042,
-      0.32,
-      marble,
+  const {
+    radiusX: rx,
+    radiusZ: rz,
+    waterX: wx,
+    waterZ: wz,
+    water,
+    lip,
+    width,
+    depth,
+    height,
+  } = basin;
+  m.place("drum", 0, y(0.066), 0, rx * 2, 0.178, rz * 2, [0x967b60, 0x897563], F.Granite);
+  m.place(
+    "drum",
+    0,
+    y((water + 0.148) / 2),
+    0,
+    wx * 2,
+    water - 0.176,
+    wz * 2,
+    [0x413e39, 0x5c7879],
+    F.HonedStone,
+  );
+  m.box(
+    0,
+    y((height + 0.153) / 2),
+    0,
+    width,
+    height - 0.153,
+    depth,
+    [0x616368, 0x686e74],
+    F.HonedStone,
+  );
+  const rim: Paint = [0xa78159, 0xab8d73],
+    shade: Paint = [0x59402f, 0x796354];
+  const point = (j: number, x: number, z: number, h: number): XYZ => {
+    const a = (j * Math.PI) / 24;
+    return [x * Math.sin(a), y(h), z * Math.cos(a)];
+  };
+  // Give the inner edge a small nosing and a dark reveal. Joins are
+  // radial so neither the camera at the road nor the overhead sees gaps.
+  for (let i = 0; i < 48; i++) {
+    const a = i + 0.008,
+      b = i + 0.992;
+    const inner = (j: number) => point(j, wx, wz, lip - 0.016);
+    const crown = (j: number) => point(j, wx + 0.016, wz + 0.016, lip);
+    const shoulder = (j: number) => point(j, rx - 0.013, rz - 0.013, lip);
+    const outer = (j: number) => point(j, rx, rz, lip - 0.017);
+    const base = (j: number) => point(j, rx, rz, 0.117);
+    const wall = (j: number) => point(j, wx - 0.018, wz - 0.018, 0.147);
+    m.quad(
+      crown(a),
+      shoulder(a),
+      shoulder(b),
+      crown(b),
+      i % 3 === 0 ? [0x9b7653, 0xac907a] : rim,
       F.Granite,
-      Math.atan2(2.695 * Math.sin(a), 4.26 * Math.cos(a)),
     );
+    m.quad(outer(a), outer(b), shoulder(b), shoulder(a), rim, F.Granite);
+    m.quad(base(a), base(b), outer(b), outer(a), rim, F.Granite);
+    m.quad(inner(a), crown(a), crown(b), inner(b), rim, F.Granite);
+    m.quad(inner(a), inner(b), wall(b), wall(a), shade, F.Granite);
+    m.quad(crown(b), shoulder(b), shoulder(b + 0.016), crown(b + 0.016), shade, F.Granite);
+    m.quad(base(b), base(b + 0.016), outer(b + 0.016), outer(b), shade, F.Granite);
   }
   m.tier(0);
 }

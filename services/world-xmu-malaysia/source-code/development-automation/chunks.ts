@@ -17,7 +17,7 @@ export function chunks(): GetManualChunk {
             (k) =>
               k.includes("/node_modules/three/src/") &&
               !cycleParts.test(k) &&
-              // Only the memorial needs the polygon triangulator.
+              // Let the lettering and Sepang share the lazy polygon triangulator.
               !/\/extras\/(ShapeUtils|Earcut|lib\/earcut)\.js$/.test(k) &&
               graph.getModuleInfo(k)?.isIncluded,
           )
@@ -59,9 +59,15 @@ export function chunks(): GetManualChunk {
       for (const key of engine) visit(key);
     }
     if (/\/(GLTFLoader|BufferGeometryUtils)\.js$/.test(id)) return "gltf";
+    // Player movement depends only on the survey. Keep it out of the
+    // entry chunk as UI integrations grow.
+    if (id.endsWith("/frontend-web-ux/src/player.ts")) return "movement";
     // The link directory is part of the survey. Keep the ten actual meshes
     // and the drawing library out of this startup chunk.
     if (id.endsWith("/data/sepang/directory.json")) return "survey";
+    // Collision bins use only the survey and are also needed by the
+    // first walk. Keep them with the same terrain and gate dimensions.
+    if (/\/frontend-web-ux\/src\/(navigation\.ts|gate-basin\.json)$/.test(id)) return "survey";
     // The pitch and hill evaluate poses at module load. Keep the complete
     // terrain dependency chain together even when a new lazy route shares it.
     if (

@@ -42,7 +42,7 @@ function reach(st: State, goal: Place, floor = 1) {
   return metres;
 }
 
-test("the building guide walks to all fourteen hall, dining and sports destinations", () => {
+test("the building guide walks to all hall, dining and sports destinations", () => {
   for (const p of [...hallEntrances, studentHall, facultyHall, courtside, indoorCourt, platform])
     reach(initial(), p);
 }, 15000);

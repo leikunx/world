@@ -1,5 +1,6 @@
+import { apron } from "./apron-model";
 import { trackFrontage } from "./track-frontage";
-import { beforeStand, earlyBend, originalPlan } from "./edition";
+import { beforeStand, earlyBend, laterBend, originalPlan } from "./edition";
 import { exercise } from "./exercise";
 import { gymRoom } from "./gym-room";
 import { standDeck } from "./hall-stand";
@@ -296,8 +297,10 @@ export function sportsLayout(b: Builder) {
 // Southwest of the pitch, outside the athletics track. The map
 // establishes a play area but not a specific competitive sport.
 export function playYard(b: Builder) {
+  apron(b);
   if (!originalPlan) {
     exercise(b);
+    if (laterBend) return;
     // Keep the early rows on grass. The later angular building has a
     // pale apron open to the public passage along its south side.
     b.add(

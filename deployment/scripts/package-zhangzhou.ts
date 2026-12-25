@@ -63,11 +63,30 @@ function clientFiles(service: string, contents: Contents) {
       assert(files.has(target), "Missing client module: " + target);
       reachable.add(target);
     }
+    // Vite puts lazy styles in an indexed preload table, not in scanImports.
+    // Only follow styles used by a preload call in a reachable JS module.
+    const source = code.toString();
+    const table = /^const __vite__mapDeps=.*?m\.f=(\[[^\]]+\])/.exec(source);
+    if (table) {
+      const paths: string[] = JSON.parse(table[1]!);
+      for (const [, indices] of source.matchAll(/\b__vite__mapDeps\(\[([0-9,]+)\]\)/g)) {
+        for (const index of indices!.split(",")) {
+          const target = paths[Number(index)];
+          assert(
+            typeof target === "string" && asset.test(target),
+            "Invalid client preload: " + index,
+          );
+          if (!target.endsWith(".css")) continue;
+          assert(files.has(target), "Missing lazy stylesheet: " + target);
+          reachable.add(target);
+        }
+      }
+    }
     // Vite emits module workers as static URL constructors, outside scanImports.
     // Follow only the landmark worker from an already reachable module.
     const worker =
       /\bnew Worker\(new URL\(["']\/(assets\/landmark-worker-[\w-]{8}\.js)["'],\s*import\.meta\.url\)/g;
-    for (const [, target] of code.toString().matchAll(worker)) {
+    for (const [, target] of source.matchAll(worker)) {
       assert(files.has(target!), "Missing client worker: " + target);
       reachable.add(target!);
     }

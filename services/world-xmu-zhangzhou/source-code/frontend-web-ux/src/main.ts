@@ -1,3 +1,4 @@
+import { mountCampus } from "@libraries/xmu-multiplayer/mount";
 import { galleryAt, galleryLevel } from "./gallery-links";
 import { nearCanteen } from "./survey";
 import { nearCourts } from "./foothill-sites";
@@ -182,6 +183,42 @@ async function start() {
       invalidate();
     },
   );
+  let onlineDialog = false,
+    onlineMoving = false,
+    postcardFrame = false;
+  const online = mountCampus((pose) => {
+    query.delete("meet");
+    return {
+      campus: "zhangzhou",
+      host: game,
+      scene: world.scene,
+      camera: world.perspective,
+      read: () =>
+        pose(j.eye, j.feet, j.mode === "bike" ? j.eye.yaw : j.heading, j.speed, j.mode, suit),
+      invalidate,
+      dress: (p) => import("./companions").then((mod) => mod.dress(p)),
+      notice: tell,
+      onDialog(open) {
+        input.reset();
+        onlineDialog = open;
+        invalidate();
+      },
+      travel(p) {
+        const target = { x: p.x - 3 * Math.sin(p.yaw), z: p.z + 3 * Math.cos(p.yaw) };
+        if (!j.moveTo(target, p.yaw)) return;
+        follow.reset();
+        save();
+        tell("已抵达 " + p.name + " 附近");
+        invalidate();
+      },
+    };
+  }, tell);
+  function multiplayer() {
+    online.show(!map.active);
+  }
+  world.beforeDraw(() => {
+    onlineMoving = online.frame(performance.now(), postcardFrame);
+  });
   let choosingCampus = false;
   const onToggle = (open: boolean) => {
     choosingCampus = open;
@@ -324,6 +361,7 @@ async function start() {
       const wide = 1 - Math.min(1, distance(eye, origin) / 14);
       eye.fov = Math.min(96, fov + portrait * (46 + 36 * wide));
     }
+    postcardFrame = postcard;
     world.draw(eye, elapsed, lighting, "scene", moving, loop.rate);
     eye.fov = fov;
   }
@@ -390,6 +428,7 @@ async function start() {
       clearTimeout(toastTimer);
       toast.hidden = true;
       map.enter();
+      multiplayer();
       if (from === "nearby") map.select(byPlace(closest.id));
       draw();
       if (from === "discover") map.directory(true);
@@ -422,6 +461,7 @@ async function start() {
   function back() {
     input.reset();
     map.leave();
+    multiplayer();
     if (viewpoint === "third" && !player) void preparePlayer();
     prefetch();
     world.refresh();
@@ -792,7 +832,7 @@ async function start() {
   }
   tip.textContent = touch ? "左侧摇杆移动　滑动画面环顾" : "拖动环顾　·　单击画面锁定鼠标";
   function tick(now: number): boolean {
-    if (opening || choosingCampus || help.open || skyHelp.open || postcard.open) {
+    if (opening || choosingCampus || onlineDialog || help.open || skyHelp.open || postcard.open) {
       stopClock?.(now);
       prev = balance = 0;
       if (changed) hud(now);
@@ -828,7 +868,7 @@ async function start() {
         follow.settling ||
         !!(player?.root.visible && player.settling);
       // Route planning and the stopwatch can run without submitting a new 3D frame.
-      if (dirty || physics || active || wasMoving || diff) {
+      if (dirty || physics || active || wasMoving || diff || onlineMoving) {
         elapsed += delta;
         // Both rates need one final still frame to publish deferred detail.
         wasMoving = active;
@@ -839,7 +879,7 @@ async function start() {
         }
       }
       dirty = false;
-      active ||= follow.settling || !!(player?.root.visible && player.settling);
+      active ||= onlineMoving || follow.settling || !!(player?.root.visible && player.settling);
     }
     hud(now);
     const awake = active || !!guide?.pending || (map.active && map.dirty);
@@ -867,6 +907,7 @@ async function start() {
     prefetch();
   } else if (query.get("drawing") === "1") openDrawing();
   ready = true;
+  multiplayer();
   setTimeout(
     () => {
       tip.style.opacity = "0";

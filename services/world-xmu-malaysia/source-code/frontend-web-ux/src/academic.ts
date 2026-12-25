@@ -1,3 +1,4 @@
+import porch from "./teaching-porch.json" with { type: "json" };
 import {
   Model,
   Finish as F,
@@ -814,37 +815,60 @@ function sweptRoof(m: Model, base: Pose, w: number, d: number, y: number) {
     }
 }
 
-// A centre opening and four wider segmental heads to either side. The
-// portico jambs keep the survey's 2.41 m axes, including on the returns.
-function wingArcade(m: Model, w: number, ownsCorners: boolean) {
-  const run = w / 2 - 0.58 - 2.41,
-    pitch = run / 4;
+// VT000 and the 22-second campus view in the 2023 university film
+// show a continuous level beam above the rectangular lawn-facing bays.
+// Keep the side and rear profiles distinct pending evidence from those faces.
+export function wingArcade(m: Model, w: number, ownsCorners: boolean, lawn = false) {
+  const { jamb, bays, corner, beam, sill } = porch;
+  const pitch = (w / 2 - corner - jamb) / bays;
+  if (lawn) {
+    m.box(
+      0,
+      (beam.bottom + beam.top) / 2,
+      (beam.front + beam.back) / 2,
+      w,
+      beam.top - beam.bottom,
+      beam.front - beam.back,
+      limestone,
+      F.Granite,
+    );
+    m.tier(1);
+    m.box(0, beam.bottom + 0.046, beam.front + 0.007, w, 0.092, 0.055, edge, F.Granite);
+    m.box(0, 4.68, beam.front + 0.023, w + 0.12, 0.095, 0.148, marble, F.Granite);
+    m.tier(0);
+  }
   m.box(0, 4.92, -1.08, w + (ownsCorners ? 0.43 : -4.75), 0.42, 2.59, limestone, F.Granite);
   for (const s of [-1, 1]) {
-    m.place("kerb", s * 2.41, 2.54, 0.74, 0.81, 5.08, 2.43, marble, F.Granite);
-    if (ownsCorners) m.box(s * (w / 2 - 0.58), 2.36, -0.58, 1.16, 4.72, 1.16, marble, F.Granite);
-    for (let j = 0; j < 4; j++) {
-      const x = s * (2.41 + j * pitch);
+    m.place("kerb", s * jamb, 2.54, 0.74, 0.81, 5.08, 2.43, marble, F.Granite);
+    if (ownsCorners) m.box(s * (w / 2 - corner), 2.36, -0.58, 1.16, 4.72, 1.16, marble, F.Granite);
+    for (let j = 0; j < bays; j++) {
+      const x = s * (jamb + j * pitch);
       m.box(x, 2.36, -0.54, 0.95, 4.72, 1.07, marble, F.Granite);
       m.tier(2);
       m.box(x, 0.24, -0.537, 1.08, 0.48, 1.25, edge, F.Granite);
       m.tier(0);
-      m.place(
-        "lintel",
-        x + (s * pitch) / 2,
-        4.09,
-        -0.515,
-        pitch - 0.5,
-        1.26,
-        1.04,
-        marble,
-        F.Granite,
-      );
+      if (lawn) {
+        m.tier(1);
+        // The projecting cap wraps each pier just below the beam.
+        m.box(x, beam.bottom - 0.078, -0.513, 1.12, 0.166, 1.244, limestone, F.Granite);
+        m.tier(0);
+      } else
+        m.place(
+          "lintel",
+          x + (s * pitch) / 2,
+          4.09,
+          -0.515,
+          pitch - 0.5,
+          1.26,
+          1.04,
+          marble,
+          F.Granite,
+        );
     }
   }
-  for (let j = -4; j <= 4; j++) {
-    const x = j ? Math.sign(j) * (2.41 + (Math.abs(j) - 0.5) * pitch) : 0,
-      span = j ? pitch : 4.82;
+  for (let j = -bays; j <= bays; j++) {
+    const x = j ? Math.sign(j) * (jamb + (Math.abs(j) - 0.5) * pitch) : 0,
+      span = j ? pitch : 2 * jamb;
     m.box(x, 2.36, -1.43, span, 4.72, 0.12, j ? [0x3f4b4c, 0x344352] : sheltered, F.RecessedGlass);
     m.tier(1);
     m.box(x, 2.69, -1.28, span - 0.65, 0.122, 0.2, darkFrame, F.Steel);
@@ -855,7 +879,23 @@ function wingArcade(m: Model, w: number, ownsCorners: boolean) {
     else {
       // A low threshold under the two central glazed leaves. The handles
       // turn back to the steel stiles and the fixed sidelights stop above.
-      m.box(0, 0.054, -0.88, 3.84, 0.108, 1.12, edge, F.Granite);
+      if (lawn) {
+        // Continue the original low stone sill to the public side of
+        // the door. Its section is estimated. The long apron stays flat.
+        m.tier(0);
+        m.box(
+          0,
+          sill.top / 2,
+          (sill.front + sill.back) / 2,
+          sill.width,
+          sill.top,
+          sill.front - sill.back,
+          edge,
+          F.Granite,
+        );
+        m.tier(2);
+        m.box(0, 0.046, sill.front + 0.003, sill.width - 0.04, 0.056, 0.012, limestone, F.Granite);
+      } else m.box(0, 0.054, -0.88, 3.84, 0.108, 1.12, edge, F.Granite);
       m.box(0, 0.204, -1.206, 1.89, 0.191, 0.097, frames, F.Steel);
       for (const k of [-1, 1]) {
         m.box(k * 0.128, 1.27, -1.061, 0.047, 0.81, 0.05, edge, F.Steel);
@@ -869,8 +909,8 @@ function wingArcade(m: Model, w: number, ownsCorners: boolean) {
   m.box(0, 5.15, 0.67, 6.12, 0.71, 2.65, marble, F.Granite);
   m.tier(2);
   for (const s of [-1, 1]) {
-    m.box(s * 2.41, 0.21, 0.76, 0.94, 0.42, 2.56, edge, F.Granite);
-    m.box(s * 2.41, 4.68, 0.76, 0.96, 0.26, 2.56, limestone, F.Granite);
+    m.box(s * jamb, 0.21, 0.76, 0.94, 0.42, 2.56, edge, F.Granite);
+    m.box(s * jamb, 4.68, 0.76, 0.96, 0.26, 2.56, limestone, F.Granite);
     m.box(s * 0.96, 4.775, 1.18, 0.43, 0.06, 0.25, frames, F.Steel);
     m.box(s * 0.96, 4.741, 1.18, 0.32, 0.023, 0.19, 0xfff6dc, F.Light);
   }
@@ -1035,7 +1075,7 @@ export function teachingHalls(m: Model) {
       const ownsCorners = side % 2 === 0,
         w = ownsCorners ? width : d;
       m.frame(f);
-      wingArcade(m, w, ownsCorners);
+      wingArcade(m, w, ownsCorners, side === 0);
       wingWindows(m, w, ownsCorners);
       stairArch(m);
       wingGable(m, w);

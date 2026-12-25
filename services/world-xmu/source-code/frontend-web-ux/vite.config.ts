@@ -27,6 +27,7 @@ const port = Number(process.env.VITE_PORT ?? process.env.WORLD_XMU_VITE_PORT ?? 
 export default defineConfig({
   root: fileURLToPath(new URL(".", import.meta.url)),
   clearScreen: false,
+  resolve: { preserveSymlinks: true },
   define: {
     __WALL_GROUND__: JSON.stringify(wallGround()),
     __CAMPUS_GATE_HEIGHTS__: JSON.stringify(gateBases()),

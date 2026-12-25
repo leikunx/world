@@ -1,3 +1,4 @@
+import basin from "./gate-basin.json" with { type: "json" };
 import { passageRoof, rearWall, roomFace, roomRoof, serviceRooms, westPassage } from "./grandstand";
 import { gateCars, railSpans } from "./forecourt";
 import { arms, islands, lampHeight, lampReach, medianLights } from "./perimeter";
@@ -15,7 +16,7 @@ import {
   nameStone,
   stairReturn,
 } from "./survey";
-import { pitch, terrace, aisles, passage, basket, hallBay } from "./athletics";
+import { pitch, terrace, dais, daisHeight, aisles, passage, basket, hallBay } from "./athletics";
 import {
   d6Inner,
   d6Columns,
@@ -166,12 +167,15 @@ export function navigation(trees: Tree[] = [], region: Extension = {}) {
     );
   }
   block(statue, 6.94, 6.94, 5.7);
-  // Horizontal strips follow the oval kerb without blocking its corners.
-  for (let i = -5; i <= 5; i++) {
-    const d = 0.51,
-      hw = 4.46 * Math.sqrt(1 - ((Math.max(0, Math.abs(i) - 0.5) * d) / 2.84) ** 2);
-    block(offset(nameStone, 0, i * d), hw * 2, d, -rise + (Math.abs(i) < 2 ? 1.84 : 0.4));
+  // Keep the low rim separate from the narrower, taller slab. Flying
+  // over the water must not hit an invisible extension of the stone.
+  const slice = (2 * basin.radiusZ) / 23;
+  for (let i = -11; i <= 11; i++) {
+    const edge = Math.max(0, Math.abs(i) - 0.5) * slice;
+    const w = 2 * basin.radiusX * Math.sqrt(1 - (edge / basin.radiusZ) ** 2);
+    block(offset(nameStone, 0, i * slice), w, slice, basin.lip - rise);
   }
+  block(nameStone, basin.width, basin.depth + 0.08, basin.height - rise);
   const { house, base, depth, port, leaf, reach, post, wallEnd } = checkpoint;
   for (const s of [-1, 1]) {
     block(offset(gate, s * house, 0), base, depth, -rise + 4.63);
@@ -308,9 +312,13 @@ export function navigation(trees: Tree[] = [], region: Extension = {}) {
     bar(cornerFence[i - 1]!, cornerFence[i]!, 0.308, 2.245);
   for (let i = 0; i < 24; i++) {
     const a = (i * Math.PI) / 12;
-    block(offset(d6, 7.56 * Math.sin(a), 7.04 * Math.cos(a), a), 4.15, 15.11, 21.96);
-    block(offset(d6, 14 * Math.sin(a), 13.02 * Math.cos(a), a), 8.39, 28.84, 21.96, 4.8);
+    block(offset(d6, 7.56 * Math.sin(a), 7.04 * Math.cos(a), a), 4.15, 15.11, 16.52);
+    block(offset(d6, 14 * Math.sin(a), 13.02 * Math.cos(a), a), 8.39, 28.84, 16.52, 4.8);
   }
+  // D6 roof: low canopy, skylight, two risers.
+  block(offset(d6, -2.21, 0), 20.35, 50.94, 18.17, 17.21);
+  block(offset(d6, 11.84, 0), 7.59, 8.52, 18.31, 16.47);
+  for (const sign of [-1, 1]) block(offset(d6, 11.84, sign * 8.36), 8.02, 8.43, 21.71, 16.42);
   // Leave the ground-floor recess open between the two stair towers.
   const {
     front,
@@ -481,9 +489,17 @@ export function navigation(trees: Tree[] = [], region: Extension = {}) {
       2 * Math.max(...ends.map((end) => Math.abs(end[key]))) + 0.16;
     block(f, extent("x"), extent("z"), passageRoof + 0.13, passageRoof - 0.39);
   }
+  // The raised center is reached across the rear landing. Keep the
+  // visiting player below the guard only on the track side of the wall.
+  block(
+    offset(stand, 0, terrace.front + dais.lip / 2),
+    dais.half * 2,
+    dais.lip,
+    daisHeight + dais.rail + 0.027,
+  );
+  block(offset(stand, dais.bin, terrace.front - 0.24), 0.56, 0.55, 1.13);
   for (const side of [-1, 1]) {
     block(offset(stand, side * terrace.half, -2), 0.26, 8.2, 3.6);
-    block(offset(stand, side * 7.52, terrace.front - 0.24), 0.56, 0.55, 1.13);
     block(offset(track, side * (pitch.half + 1.37), 0), 0.92, pitch.post * 2, 2.47);
     block(offset(track, side * (pitch.half + 0.31), 0), 0.76, pitch.post * 2, 2.58, 2.41);
     for (const x of aisles)

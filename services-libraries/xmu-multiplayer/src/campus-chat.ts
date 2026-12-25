@@ -1,0 +1,284 @@
+import { chatInterval, chatLimit, cleanChat, type ChatLine, type Down } from "./social-protocol";
+import type { CampusLink } from "./campus-link";
+import "./campus-chat.css";
+
+export class CampusChat {
+  private dialog = document.createElement("dialog");
+  private field: HTMLInputElement;
+  private send: HTMLButtonElement;
+  private mute: HTMLButtonElement;
+  private people: HTMLElement;
+  private include: HTMLButtonElement;
+  private draftReaders?: string[];
+  private confirming = false;
+  private readers: string[] = [];
+  private identity?: string;
+  private feedback: HTMLElement;
+  private log: HTMLElement;
+  private chars: HTMLElement;
+  private composing = false;
+  private pending = "";
+  private deadline?: number;
+  private next = 0;
+
+  constructor(
+    private link: CampusLink,
+    campusLabel = "XIAMEN · SIMING",
+  ) {
+    this.identity = link.me?.id;
+    const d = this.dialog;
+    d.id = "campusChat";
+    d.setAttribute("aria-label", "同行聊天");
+    // Player text and names are always inserted as plain text below.
+    d.innerHTML = `
+      <div class="cc-bar"><div><strong>同行聊天</strong><small></small></div>
+        <button type="button" class="cc-mute">静音</button>
+        <button type="button" class="cc-close" aria-label="关闭聊天">×</button>
+      </div>
+      <div class="cc-audience"><span class="cc-people"></span>
+        <button type="button" class="cc-include" hidden></button>
+      </div>
+      <div class="cc-log" role="log" aria-label="聊天消息" aria-live="polite"></div>
+      <div class="cc-state"><span role="status"></span><small></small></div>
+      <div class="cc-compose">
+        <input type="text" aria-label="聊天内容" placeholder="和同伴说句话…" autocomplete="off" enterkeyhint="send" spellcheck="false">
+        <span class="cc-keyhint"></span>
+        <button type="button" class="cc-fold" aria-label="收起键盘">收起</button>
+        <button type="button" class="cc-send">发送</button>
+      </div>`;
+    d.querySelector(".cc-bar small")!.textContent = campusLabel;
+    this.field = d.querySelector("input")!;
+    this.field.maxLength = chatLimit * 2;
+    this.send = d.querySelector(".cc-send")!;
+    this.mute = d.querySelector(".cc-mute")!;
+    this.people = d.querySelector(".cc-people")!;
+    this.include = d.querySelector(".cc-include")!;
+    this.feedback = d.querySelector('[role="status"]')!;
+    this.chars = d.querySelector(".cc-state small")!;
+    this.log = d.querySelector(".cc-log")!;
+    d.querySelector<HTMLButtonElement>(".cc-close")!.onclick = () => d.close();
+    d.querySelector<HTMLButtonElement>(".cc-fold")!.onclick = () => this.field.blur();
+    d.addEventListener("close", () => {
+      if (d.open) return;
+      this.link.chatWindow(false);
+      this.log.replaceChildren();
+      window.visualViewport?.removeEventListener("resize", this.fit);
+      window.visualViewport?.removeEventListener("scroll", this.fit);
+    });
+    this.mute.onclick = () => {
+      this.link.mute();
+      this.feedback.textContent = "";
+      this.sync();
+    };
+    this.include.onclick = () => {
+      this.draftReaders = undefined;
+      this.sync();
+      this.field.focus({ preventScroll: true });
+    };
+    this.field.oninput = () => {
+      this.feedback.textContent = "";
+      if (!this.field.value || !this.draftReaders) this.recipients();
+      this.ready();
+    };
+    this.field.addEventListener("compositionstart", () => (this.composing = true));
+    this.field.addEventListener("compositionend", () => {
+      this.composing = false;
+      this.ready();
+    });
+    this.field.onkeydown = (e) => {
+      if (e.key !== "Enter" || e.isComposing || this.composing || e.keyCode === 229) return;
+      e.preventDefault();
+      if (!e.repeat) this.submit();
+    };
+    this.send.onclick = () => this.submit();
+    document.body.append(d);
+  }
+  // Keep the composer above iOS Safari's keyboard, including after rotation.
+  private fit = () => {
+    const v = window.visualViewport;
+    const height = v?.height ?? innerHeight;
+    const follow = this.nearBottom();
+    this.dialog.classList.toggle("cc-short", height < 260);
+    this.dialog.classList.toggle("cc-strip", height < 150);
+    this.dialog.classList.toggle("cc-inline", height < 82);
+    this.dialog.classList.toggle("cc-keys", height < 36);
+    this.dialog.style.setProperty("--cc-height", height + "px");
+    this.dialog.style.setProperty("--cc-top", (v?.offsetTop ?? 0) + "px");
+    this.dialog.scrollTop = 0;
+    if (follow) this.log.scrollTop = this.log.scrollHeight;
+  };
+  private nearBottom() {
+    return (
+      !this.log.clientHeight ||
+      this.log.scrollHeight - this.log.scrollTop - this.log.clientHeight < 50
+    );
+  }
+  show() {
+    this.link.chatWindow(true);
+    this.feedback.textContent = "";
+    this.composing = false;
+    this.dialog.showModal();
+    this.fit();
+    window.visualViewport?.addEventListener("resize", this.fit);
+    window.visualViewport?.addEventListener("scroll", this.fit);
+    this.sync();
+    if (!this.field.disabled) this.field.focus({ preventScroll: true });
+  }
+  private ready() {
+    const n = Array.from(this.field.value).length;
+    this.chars.textContent = n + " / " + chatLimit;
+    this.chars.classList.toggle("cc-over", n > chatLimit);
+    this.send.disabled =
+      !!this.pending ||
+      this.field.disabled ||
+      this.composing ||
+      n > chatLimit ||
+      !this.readers.length ||
+      !cleanChat(this.field.value) ||
+      performance.now() < this.next;
+    this.dialog.querySelector(".cc-keyhint")!.textContent =
+      this.feedback.textContent ||
+      (n > chatLimit
+        ? "最多 " + chatLimit + " 字"
+        : !this.readers.length
+          ? "暂无接收人"
+          : "用键盘发送 ↑");
+  }
+  private recipients() {
+    const { connected, muted, status, peers, audience } = this.link;
+    // Someone walking into view mid-sentence cannot silently join a draft.
+    // The server checks the selected IDs again at the instant of forwarding.
+    if (!this.field.value) {
+      this.draftReaders = undefined;
+      this.confirming = false;
+    } else if (!this.draftReaders) {
+      // A quick reply can start before the first audience comes back. Only
+      // consider peers already in view, then narrow to confirmed readers.
+      this.confirming = !this.link.audienceReady;
+      this.draftReaders = this.confirming ? peers.map((p) => p.id) : audience.slice();
+    }
+    this.readers = audience.filter((id) => !this.draftReaders || this.draftReaders.includes(id));
+    if (this.confirming && this.link.audienceReady) {
+      this.draftReaders = this.readers;
+      this.confirming = false;
+    }
+    const added = audience.length - this.readers.length;
+    this.include.hidden = !added || !connected || muted;
+    this.include.textContent = "加入新同伴 (" + added + ")";
+    const names = this.readers.map((id) => peers.find((p) => p.id === id)?.name ?? id.slice(-4));
+    this.people.textContent = !connected
+      ? status
+      : muted
+        ? "已静音，不再收发消息"
+        : !this.link.audienceReady
+          ? "正在确认接收人…"
+          : names.length
+            ? "发给 " + names.length + " 人 · " + names.join("、")
+            : added
+              ? this.draftReaders?.length
+                ? "原同伴已离开"
+                : "请选择接收人"
+              : "暂无互相可见的同伴";
+    this.people.title = this.people.textContent;
+  }
+  private sync() {
+    const { connected, muted, audience, messages } = this.link;
+    this.mute.textContent = muted ? "恢复聊天" : "静音";
+    this.mute.setAttribute("aria-pressed", String(muted));
+    this.field.disabled = !connected || muted;
+    this.recipients();
+    if (!messages.length) {
+      this.log.replaceChildren();
+      const empty = document.createElement("div");
+      empty.className = "cc-empty";
+      const title = document.createElement("strong");
+      title.textContent = !connected
+        ? this.link.paused
+          ? "等同步恢复后再聊"
+          : "联机后可以聊天"
+        : muted
+          ? "聊天已静音"
+          : !this.link.audienceReady
+            ? "正在寻找同伴…"
+            : audience.length
+              ? "和同行者打个招呼吧"
+              : "等同伴来一起聊天";
+      const help = document.createElement("span");
+      help.textContent = !connected
+        ? !this.link.enabled
+          ? "关闭聊天，点「单人」再选「加入联机」。"
+          : "草稿会保留，恢复后请自己点发送。"
+        : !muted && !audience.length
+          ? "靠近彼此，或在玩家列表中互相固定。"
+          : "只有互相可见的同伴会收到消息。";
+      empty.append(title, help);
+      this.log.append(empty);
+    } else if (!this.log.querySelector(".cc-line")) {
+      this.log.replaceChildren();
+      for (const m of messages) this.append(m);
+      this.log.scrollTop = this.log.scrollHeight;
+    }
+    this.ready();
+  }
+  private append(m: ChatLine) {
+    const line = document.createElement("div");
+    line.className = "cc-line" + (m.sent ? " cc-me" : "");
+    const author = document.createElement("small"),
+      bubble = document.createElement("span");
+    const time = new Date(m.at).toTimeString().slice(0, 5);
+    author.textContent = m.sent
+      ? "我 · 已发给 " + m.sent + " 人　" + time
+      : m.from.name + " · " + m.from.id.slice(-4) + "　" + time;
+    bubble.textContent = m.text;
+    line.append(author, bubble);
+    this.log.querySelector(".cc-empty")?.remove();
+    this.log.append(line);
+    if (this.log.childElementCount > 40) this.log.firstElementChild?.remove();
+  }
+  private done(error = "") {
+    clearTimeout(this.deadline);
+    if (!error && this.pending && this.field.value === this.pending) {
+      this.field.value = "";
+      this.recipients();
+      if (this.dialog.classList.contains("cc-strip")) this.field.blur();
+    }
+    this.pending = "";
+    this.feedback.textContent = error;
+    this.ready();
+  }
+  private submit() {
+    if (this.send.disabled || this.composing) return;
+    const text = cleanChat(this.field.value);
+    if (!text) return;
+    if (!this.link.send({ type: "chat", text, to: this.readers })) {
+      this.feedback.textContent = "暂时无法发送，内容已保留";
+      return;
+    }
+    this.pending = this.field.value;
+    this.next = performance.now() + chatInterval;
+    this.feedback.textContent = "发送中…";
+    this.deadline = window.setTimeout(() => this.done("发送状态未知，请查看消息"), 8000);
+    window.setTimeout(() => this.ready(), chatInterval + 30);
+    this.ready();
+    this.field.focus({ preventScroll: true });
+  }
+  update(m: Down | { type: "status" }) {
+    if ((m.type === "hello" && this.identity && m.me.id !== this.identity) || !this.link.enabled) {
+      this.field.value = "";
+      this.draftReaders = undefined;
+      this.log.replaceChildren();
+      this.done();
+    }
+    if (m.type === "hello") this.identity = m.me.id;
+    if (m.type === "chat" && m.sent && m.text === cleanChat(this.pending)) this.done();
+    if (m.type === "chatError") this.done(m.text);
+    if (m.type === "status" && !this.link.connected && this.pending)
+      this.done("联机中断，内容已保留");
+    if (!this.dialog.open) return;
+    if (m.type === "chat") {
+      const bottom = this.nearBottom();
+      this.append(m);
+      if (m.sent || bottom) this.log.scrollTop = this.log.scrollHeight;
+    } else if (["hello", "status", "audience", "peers"].includes(m.type)) this.sync();
+  }
+}

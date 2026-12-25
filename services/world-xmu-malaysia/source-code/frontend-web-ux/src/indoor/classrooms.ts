@@ -136,15 +136,16 @@ function fixed() {
   room(r, "marble", "grid", ["right"]);
   edge(r, "right", (w) => {
     wall(r, w);
-    range(5, 2.259, (u) => {
+    range(4, 2.468, (u) => {
       r.box("iron", u, 1.973, 0.043, 1.326, 1.542, 0.085);
       r.box("day", u, 1.973, 0.095, 1.184, 1.413, 0.036);
       r.box("iron", u, 1.777, 0.123, 1.216, 0.061, 0.034);
-      pleats(r, u, 0.233, 1.656, "curtain", 0, true, 2.989);
+      pleats(r, u, 0.233, 1.656, "#a49180", 0, true, 2.989);
+      r.box("walnut", u, 0.916, 0.243, 0.467, 0.079, 0.171);
     });
   });
   range(6, 1.206, (z) => {
-    for (const s of [-1, 1]) bench(r, s * 2.361, 1.211 + z, 6, "walnut");
+    for (const s of [-1, 1]) bench(r, s * 2.361, 1.211 + z, 6, "walnut", true);
   });
   sideExit(r, -1, -4.726);
   r.solid("chalk", -5.051, r.height / 2, -1.772, 0.447, r.height, 0.474);
@@ -267,15 +268,27 @@ function tutorial() {
   for (const x of [-2.524, 2.524])
     for (const z of [-1.23, 2.481]) {
       r.at(x, z, 0, () => {
-        r.barrier(0, 0, 1.854, 1.676, 0, false, 0.769);
-        for (const s of [-1, 1])
-          for (const t of [-1, 1]) {
-            const col = s === 1 ? (t === 1 ? "moss" : "peach") : t === 1 ? "sun" : "azure";
-            r.box(col, 0.411 * s, 0.74, 0.366 * t, 0.813, 0.048, 0.721);
-            r.round("iron", 0.688 * s, 0.365, 0.591 * t, 0.036, 0.724);
-            chair(r, s * 0.411, t * 1.061, t === 1 ? 0 : H, "graphite", "iron");
-          }
-        for (const s of [-1, 1]) chair(r, s * 1.17, 0, s * Q, "graphite", "iron");
+        // Six independent wedge desks form a single rounded island.
+        // The sector strips share a common edge and stop at the circular rim.
+        const radius = 0.867;
+        r.barrier(0, 0, 2 * radius, 2 * radius, 0, true, 0.766);
+        const colors = ["#a9ced4", "#e6b9c9", "#b9d475", "#efca5f", "#b7bdc6", "#ca9390"];
+        for (const [k, finish] of colors.entries()) {
+          r.at(0, 0, ((k + 0.5) * H) / 3, () => {
+            const step = radius / 17;
+            for (let l = 0; l < 17; l++) {
+              const v = (l + 0.5) * step;
+              const half = Math.min(v / Math.sqrt(3), Math.sqrt(radius * radius - v * v));
+              r.box(finish, 0, 0.741, v, 2 * half - 0.003, 0.043, step + 0.0001);
+            }
+            for (const x of [-0.266, 0.266]) {
+              r.box("steel", x, 0.36, 0.633, 0.034, 0.719, 0.037);
+              r.round("iron", x, 0.016, 0.633, 0.052, 0.032);
+            }
+            r.box("steel", 0, 0.36, 0.117, 0.034, 0.719, 0.037);
+            chair(r, 0, 1.17, 0, "graphite", "iron");
+          });
+        }
       });
     }
   r.solid("chalk", 4.938, 1.741, -0.204, 0.746, 3.482, 0.709);

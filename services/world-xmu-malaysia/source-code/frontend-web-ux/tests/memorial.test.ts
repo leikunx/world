@@ -49,7 +49,13 @@ for (const small of [false, true])
     const beds = plants.root.children.filter(
       (m): m is T.InstancedMesh => m instanceof T.InstancedMesh && m.name.startsWith("flower/"),
     );
-    expect(beds.reduce((total, bed) => total + bed.count, 0)).toBe(107);
+    // The earlier total included 17 flower instances on the water at 031.
+    // Keep every flower outside that oval, including the 67 at the plinth.
+    const rendered = beds.reduce((total, bed) => total + bed.count, 0);
+    expect(rendered).toBe(90);
+    expect(
+      beds.filter((bed) => bed.name !== "flower/plinth").reduce((n, bed) => n + bed.count, 0),
+    ).toBe(23);
     // The memorial module and the walking trees can arrive in either order.
     if (small) plants.dressBed(flowers);
     plants.prepare(shade);

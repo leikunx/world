@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { brotliCompressSync, gzipSync } from "node:zlib";
 import { packGeometry } from "../../../services/world-xmu/source-code/frontend-web-ux/src/shared/geometry-transfer";
 import { requireLocalBuild } from "../local-build";
-import { checkRevision, releaseContents } from "../package-release";
+import { checkRevision, checkSimingFileCount, releaseContents } from "../package-release";
 import { writeArchive } from "../release-archive";
 
 const commit = "6".repeat(40);
@@ -116,6 +116,7 @@ function fixture() {
     "landmarks",
     "issue-types",
     "issue-images",
+    "social-hub",
     "social-protocol",
     "social-presence",
     "social-pressure",
@@ -126,7 +127,21 @@ function fixture() {
     "social-table",
     "issues",
   ])
-    put(runtime + key + ".ts", "export {}");
+    put(
+      ([
+        "social-hub",
+        "social-protocol",
+        "social-presence",
+        "social-pressure",
+        "social-room",
+        "social-store",
+      ].includes(key)
+        ? "services-libraries/xmu-multiplayer/src/"
+        : runtime) +
+        key +
+        ".ts",
+      "export {}",
+    );
   put("deployment/scripts/activate-release.sh", "#!/bin/bash\n");
   put("deployment/scripts/reload-certificate.sh", "#!/bin/bash\n");
   put("nginx-routing/nginx/sites-available/world-xmu.leikunx.com", "server {}");
@@ -217,6 +232,20 @@ function fixture() {
   };
 }
 
+test("only reviewed shared campus modules are collected for Bun without workspace dependencies", () => {
+  const { put, contents } = fixture();
+  put(runtime + "social-hub.ts", 'export * from "@libraries/xmu-multiplayer/hub";');
+  put(
+    "services-libraries/xmu-multiplayer/src/social-hub.ts",
+    'import { Campus } from "./social-room";',
+  );
+  expect(
+    contents().get("release/source-code/backend-service/social-hub.ts")!().toString(),
+  ).toContain("./social-room");
+  put("services-libraries/xmu-multiplayer/src/social-hub.ts", 'import "./unshipped";');
+  expect(contents).toThrow("Unexpected API dependency");
+});
+
 test("release output is deterministic, checksummed and contains only the static client, API and deploy files", async () => {
   const { root, contents } = fixture();
   const a = await writeArchive(contents(), epoch, join(root, "a"), commit);
@@ -230,7 +259,7 @@ test("release output is deterministic, checksummed and contains only the static 
   const files = await new Bun.Archive(bytes).files();
   const sums = await files.get("SHA256SUMS")!.text();
   files.delete("SHA256SUMS");
-  expect(files.size).toBe(54 + modelNames.length);
+  expect(files.size).toBe(55 + modelNames.length);
   expect(files.has("deploy/world-xmu-social.service")).toBe(true);
   expect(await files.get("release/source-code/backend-service/social-table.ts")!.text()).toBe(
     "export const table={rows:[]};",
@@ -244,6 +273,7 @@ test("release output is deterministic, checksummed and contains only the static 
     "social-pressure",
     "social-sites",
     "social-presence",
+    "social-hub",
     "social-protocol",
     "social-store",
   ])
@@ -258,7 +288,7 @@ test("release output is deterministic, checksummed and contains only the static 
     expect(files.has("release/dist/client/" + original)).toBe(false);
   for (const path of files.keys())
     expect(path).not.toMatch(/\.glb$|\.(?:part|bin)\.(?:gz|br)$|\/(?:models|images)\.json$/);
-  expect([...files.keys()].filter((path) => path.endsWith(".ts"))).toHaveLength(17);
+  expect([...files.keys()].filter((path) => path.endsWith(".ts"))).toHaveLength(18);
   expect(files.has("release/source-code/backend-service/pages.ts")).toBe(false);
   expect(await files.get("release/version.json")!.json()).toEqual({
     version: commit.slice(0, 12),
@@ -276,6 +306,12 @@ test("release output is deterministic, checksummed and contains only the static 
   expect(sums).toBe(manifest);
   await expect(writeArchive(contents(), epoch, join(root, "a"), commit)).rejects.toThrow();
   expect(readFileSync(a.archive).equals(bytes)).toBe(true);
+});
+
+test("Siming reserves an entry for the manifest or reuse list in a split release", () => {
+  expect(() => checkSimingFileCount(1029)).not.toThrow();
+  expect(() => checkSimingFileCount(2047)).not.toThrow();
+  expect(() => checkSimingFileCount(2048)).toThrow("exceeds 2,047 files");
 });
 
 test("requires one transit manifest and restores the packed bus kit byte-for-byte", () => {

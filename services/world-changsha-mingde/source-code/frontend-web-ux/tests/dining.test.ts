@@ -4,7 +4,7 @@ import { classroom } from "../src/architecture";
 import { birthdayTable } from "../src/birthday";
 import { birthdayView } from "../src/dining-places";
 import { birthday, birthdaySeat } from "../src/dining-plan";
-import { diningInterior } from "../src/dining-interior";
+import { diningInterior, studentWindow } from "../src/dining-interior";
 import { diningDisplays, displayWidth } from "../src/dining-displays";
 import { counterFront, diningFloor, diningCeiling, diningRooms } from "../src/dining-plan";
 import { offset } from "../src/fixtures";
@@ -314,5 +314,71 @@ test("older flights below the original fourth-storey eaves resume outside the ne
     expect(readSave(JSON.stringify({ v: 1, layout: 5, ...st }))).toBeUndefined();
     expect(readSave(JSON.stringify({ v: 1, layout: 2, ...st, x: 40, z: 110 }))).toBeUndefined();
     expect(readSave(JSON.stringify({ v: 1, layout: 2, ...st, altitude: 15.5 }))).toBeUndefined();
+  }
+});
+
+test("the three photographed student signs stay in order with only the two legible numbers", () => {
+  const labels = Array.from({ length: diningRooms[0].stations }, (_, i) => studentWindow(i));
+  expect(labels.slice(1, 4)).toEqual([
+    { title: "半份菜窗口" },
+    { title: "免辣窗口", number: 14 },
+    { title: "低油低盐窗口", number: 13 },
+  ]);
+  expect(labels.flatMap((label) => (label.number === undefined ? [] : [label.number]))).toEqual([
+    14, 13,
+  ]);
+});
+
+test("window glass clears the serving ledge, dishes sit behind it and only the north hall reflects its lamps", () => {
+  const room = diningRooms[0],
+    face = room.frame[1] - counterFront(room);
+  for (const low of [false, true]) {
+    const b = builder(low);
+    diningInterior(b);
+    const batches = [...b.items.values()];
+    const boxes = (finish: string, shape: string) =>
+      batches
+        .filter((g) => g.mat.name === finish && g.shape === shape)
+        .flatMap((g) => g.matrices.map((m) => unit.clone().applyMatrix4(m)));
+    const panes = boxes(low ? "clear" : "glass", "block").filter(
+      (q) => q.min.z > face && q.max.z < face + 0.2,
+    );
+    expect(panes).toHaveLength(room.stations);
+    const metal = boxes("brushed steel", "block").find(
+      (b) => b.max.x - b.min.x > 26 && b.min.y < 1.1,
+    )!;
+    const stacks = boxes("plain", "column").filter(
+      (q) => q.min.y > 2.16 && q.min.z > face && q.max.z < face + 1.23,
+    );
+    for (const [i, pane] of panes.entries()) {
+      expect(pane.min.y - metal.max.y).toBeGreaterThan(0.8);
+      expect(pane.max.y).toBeCloseTo(3.5);
+      expect(pane.max.z - pane.min.z).toBeLessThan(0.05);
+      if (i === 0 || i === panes.length - 1) continue;
+      const dishes = stacks.filter((q) => q.min.x > pane.min.x && q.max.x < pane.max.x);
+      expect(dishes.length).toBeGreaterThanOrEqual(12);
+      expect(dishes.every((q) => q.min.z > pane.max.z && q.max.y < pane.max.y)).toBeTrue();
+    }
+    const patches = batches.filter((g) => g.mat.name === "mark" && g.shape === "panel");
+    expect(patches).toHaveLength(1);
+    expect(patches[0]!.mat.transparent).toBeTrue();
+    expect(patches[0]!.mat.depthWrite).toBeFalse();
+    const ceilingLights = boxes("lantern", "block").filter(
+      (q) => q.min.y > diningCeiling - 0.2 && q.min.z < face,
+    );
+    const reflected = boxes("mark", "panel");
+    expect(ceilingLights).toHaveLength(2 * room.rows.length * room.columns.length);
+    expect(reflected).toHaveLength(ceilingLights.length);
+    for (const q of reflected) {
+      const p = q.getCenter(new Vector3());
+      expect(q.min.y).toBeGreaterThan(diningFloor);
+      expect(q.max.y).toBeLessThan(diningFloor + 0.006);
+      expect(
+        ceilingLights.filter((box) => {
+          const c = box.getCenter(new Vector3());
+          return Math.hypot(c.x - p.x, c.z - p.z) < 1e-4;
+        }),
+      ).toHaveLength(1);
+    }
   }
 });

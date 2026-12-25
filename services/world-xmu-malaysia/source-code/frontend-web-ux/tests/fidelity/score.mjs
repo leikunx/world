@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, resolve, relative, isAbsolute } from "node:path";
-import { attachRevision, revisionFor } from "./revisions.mjs";
+import { attachHistory, revisionFor } from "./revisions.mjs";
 import contract from "./contract.json" with { type: "json" };
 
 const service = fileURLToPath(new URL("../../../../", import.meta.url));
@@ -51,7 +51,14 @@ export function loadCampus({ verifyMedia = true, dataset = contract.sha256 } = {
   const index = read(join(root, "索引.json"));
   const rules = read(join(root, "计分规则.json"));
   const routes = read(join(root, "路线.json"));
-  const history = read(join(root, "补证沿革.json"));
+  const records = contract.history.map((path) => read(inside(root, path)));
+  const sources = new Map();
+  for (const record of records) {
+    for (const id of Object.keys(record.补证)) {
+      assert(!sources.has(id), id);
+      sources.set(id, record);
+    }
+  }
   assert.equal(index.版本, contract.version);
   assert.equal(rules.版本, contract.version);
   assert.deepEqual(rules.部署档, thresholds);
@@ -84,7 +91,10 @@ export function loadCampus({ verifyMedia = true, dataset = contract.sha256 } = {
     const linked = referenced.map((v) => "02-标准视图/" + v + "/验收标准.json");
     assert.deepEqual(book.交叉复核 ?? [], linked);
     if (referenced.length) {
-      assert.equal(book.版本, contract.version);
+      const history = sources.get(where);
+      assert(history, where);
+      assert.equal(book.版本, history.版本);
+      assert.equal(book.补证依据, "test/dataset/" + contract.history[records.indexOf(history)]);
       const notes = history.补证[where];
       const recorded = new Set();
       const old = new Set(
@@ -169,7 +179,7 @@ export function loadCampus({ verifyMedia = true, dataset = contract.sha256 } = {
       for (const item of s.设施验收) assert(item.等级 <= route.优先级);
     });
   }
-  return revisionFor(attachRevision({ index, cases, routes, contract, rules }, history), dataset);
+  return revisionFor(attachHistory({ index, cases, routes, contract, rules }, records), dataset);
 }
 
 // Reduce every fraction before comparing tenths. No rounded display value can trigger a release.

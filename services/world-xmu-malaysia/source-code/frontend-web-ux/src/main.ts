@@ -1,3 +1,4 @@
+import { mountCampus } from "@libraries/xmu-multiplayer/mount";
 import { addCampusSwitch } from "@libraries/xmu-campus-switch";
 import { startTelemetry } from "@libraries/telemetry";
 import { Guide } from "./guide";
@@ -161,6 +162,46 @@ async function main() {
     change,
     pause: save,
     wake: frames.wake,
+  });
+  let onlineDialog = false,
+    onlineMoving = false;
+  const online = mountCampus((pose) => {
+    return {
+      campus: "malaysia",
+      host: element("field"),
+      scene: game.scene,
+      camera: game.walk,
+      read: () => pose(player, player.feet, -player.yaw, player.speed, player.ride),
+      invalidate: () => {
+        redraw = true;
+        frames.wake();
+      },
+      dress: (p) => import("./companions").then((mod) => mod.dress(p, game.material, game.small)),
+      notice: hud.notify,
+      onDialog(open) {
+        // The native close event is queued after the dialog stops taking
+        // input. Preserve any new movement key pressed in that gap.
+        if (open) controls.clear();
+        onlineDialog = open || !!document.querySelector("#campusChat[open], #campusPanel[open]");
+        frames.wake();
+      },
+      travel(p) {
+        const q = nearestFooting(nav, {
+          x: p.x - Math.sin(p.yaw) * 3,
+          z: p.z + Math.cos(p.yaw) * 3,
+        });
+        if (!q) return hud.notify("同伴附近没有安全的落脚点");
+        show("walk", { point: { ...q, yaw: -p.yaw, pitch: 0.06 } });
+        hud.notify("已抵达 " + p.name + " 附近");
+        frames.wake();
+      },
+    };
+  }, hud.notify);
+  function multiplayer() {
+    online.show(!clean && hud.panel === "walk");
+  }
+  game.beforeDraw((hide) => {
+    onlineMoving = online.frame(performance.now(), hide);
   });
   let choosingCampus = false;
   function campusToggle(open: boolean) {
@@ -378,6 +419,7 @@ async function main() {
     const oldScene = scene;
     if (panel === "walk" || panel === "map") scene = panel;
     hud.view(panel, scene === "map" && scene === oldScene, feedback);
+    multiplayer();
     if (panel === "walk") atlas.area = "campus";
     if (panel === "walk" && streaming) game.stream(player.eye, true);
     atlas.dirty = true;
@@ -648,7 +690,7 @@ async function main() {
     publish("remaining", guide.path?.remaining.toFixed(1) ?? "");
   }
   function loop(t: number, dt: number, waterOnly: boolean): "active" | "water" | "still" {
-    if (choosingCampus) return "still";
+    if (choosingCampus || onlineDialog) return "still";
     // Only an uninterrupted ripple interval reaches here. An input, model
     // swap, resize or preference change wakes the full update below.
     if (waterOnly) {
@@ -698,7 +740,7 @@ async function main() {
         dusk,
         walking ? player : undefined,
       );
-      if (walking && hud.panel === "walk" && game.following) active = true;
+      if (walking && hud.panel === "walk" && (game.following || onlineMoving)) active = true;
       if (map) atlas.layout();
       redraw = false;
     }
@@ -718,6 +760,7 @@ async function main() {
   document.body.dataset.ready = "yes";
   if (mapPage) performance.mark("campus-interactive");
   performance.mark("xmum-playable");
+  multiplayer();
   startTelemetry("world-xmu-malaysia", ["/", "/sky-view"]);
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {

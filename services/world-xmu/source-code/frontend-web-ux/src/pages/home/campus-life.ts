@@ -1,12 +1,7 @@
+import { onlineControls } from "@libraries/xmu-multiplayer/controls";
 import type * as T from "three";
 import type { Input } from "./hud";
-import type {
-  Down,
-  Invitation,
-  Mark,
-  Peer,
-  SceneShot,
-} from "../../../../backend-service/social-protocol";
+import type { Down, Invitation, Mark, Peer, SceneShot } from "@libraries/xmu-multiplayer/protocol";
 import {
   around,
   byKey,
@@ -18,6 +13,7 @@ import { CampusLink, locationOf } from "./campus-link";
 import { StampBook } from "./stamp-book";
 import type { Visitors } from "./live-actors";
 import type { CampusPanel, Page } from "./campus-panel";
+import type { CampusChat } from "@libraries/xmu-multiplayer/chat";
 import type { Portrait } from "./postcards";
 import "./campus-life.css";
 
@@ -30,6 +26,7 @@ export class CampusLife {
   readonly hud = document.createElement("div");
   readonly offer = document.createElement("div");
   private panel?: CampusPanel;
+  private chat?: CampusChat;
   private visitors?: Visitors;
   private loading = false;
   private checkAt = 0;
@@ -55,7 +52,7 @@ export class CampusLife {
   ) {
     this.hud.id = "campusLife";
     this.hud.innerHTML = `
-   <button id="onlineOpen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 7m2 2q4 1 4 6"/></svg><span>联机</span></button>
+   ${onlineControls}
    <div id="stampDock">
    <button id="passportOpen" title="打卡护照" aria-label="打卡护照" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="10" r="4"/><path d="M8 10h8M9 17h6"/></svg><span>护照</span></button>
    <button id="stampNow" hidden><span aria-hidden="true">✦</span><b></b></button>
@@ -67,6 +64,26 @@ export class CampusLife {
     this.hud.append(this.offer);
     el("hud").append(this.hud);
     el("onlineOpen").onclick = () => this.open("friends");
+    el("chatOpen").onclick = () => this.openChat();
+    window.addEventListener("keydown", (event) => {
+      if (
+        event.key !== "Enter" ||
+        event.isComposing ||
+        event.repeat ||
+        event.defaultPrevented ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        this.hud.hidden ||
+        this.lens ||
+        document.querySelector("dialog[open]") ||
+        (event.target instanceof HTMLElement &&
+          event.target.closest("input, textarea, select, button, a, [contenteditable]"))
+      )
+        return;
+      event.preventDefault();
+      this.openChat();
+    });
     el("passportOpen").onclick = () => this.open("book");
     el("stampNow").onclick = () => {
       if (!this.primary) return;
@@ -87,6 +104,26 @@ export class CampusLife {
   }
   get closeBy() {
     return this.nearby;
+  }
+  private openChat() {
+    this.input.releaseMouse();
+    this.input.clearInput();
+    void import("@libraries/xmu-multiplayer/chat")
+      .then(({ CampusChat }) => {
+        if (document.querySelector("dialog[open]") || this.hud.hidden || this.lens) return;
+        this.chat ??= new CampusChat(this.link);
+        this.chat.show();
+        this.unread();
+      })
+      .catch(() => this.say("聊天暂时无法打开，请稍后重试"));
+  }
+  private unread() {
+    const count = this.link.unread;
+    const button = el("chatOpen");
+    const badge = button.querySelector("b")!;
+    badge.hidden = !count;
+    badge.textContent = count > 9 ? "9+" : String(count);
+    button.setAttribute("aria-label", count ? "同行聊天，" + count + " 条未读" : "同行聊天");
   }
   get taking() {
     return !!this.portrait;
@@ -154,6 +191,8 @@ export class CampusLife {
       .finally(() => (this.loading = false));
   }
   private receive(msg: Down | { type: "status" }) {
+    if (msg.type === "chat" || msg.type === "hello" || msg.type === "status") this.unread();
+    this.chat?.update(msg);
     switch (msg.type) {
       case "status":
       case "hello":
@@ -161,9 +200,11 @@ export class CampusLife {
         const button = el("onlineOpen");
         button.querySelector("span")!.textContent = this.link.connected
           ? this.link.count + " 在线"
-          : this.link.enabled
-            ? "联机"
-            : "单人";
+          : this.link.paused
+            ? "联机暂缓"
+            : this.link.enabled
+              ? "联机"
+              : "单人";
         button.setAttribute(
           "aria-label",
           this.link.connected
@@ -171,6 +212,7 @@ export class CampusLife {
             : this.link.status + " · 玩家与好友",
         );
         button.classList.toggle("connected", this.link.connected);
+        el("hud").classList.toggle("sync-paused", this.link.paused);
         button.title = this.link.status + " · 玩家与好友";
         if (msg.type === "hello") {
           this.book.merge(msg.marks);
@@ -185,7 +227,7 @@ export class CampusLife {
             );
           }
         } else if (msg.type === "status" && !this.link.connected) {
-          this.players([]);
+          this.players(this.link.peers);
           this.endParty();
           for (const site of this.waiting.keys()) this.local(site);
         }

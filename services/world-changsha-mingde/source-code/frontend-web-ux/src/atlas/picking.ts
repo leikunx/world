@@ -1,6 +1,6 @@
 import { editionQuery } from "../edition";
 import { extent } from "../district/extent";
-import { inField, pitchY } from "../field-plan";
+import { pitchSurface } from "../field-plan";
 import { base, wings } from "../south-bend";
 import { el } from "./shell";
 import * as T from "three";
@@ -143,7 +143,8 @@ export function picker(canvas: HTMLCanvasElement, camera: T.OrthographicCamera) 
   function ground(x: number, y: number) {
     const r = cast(x, y);
     r.at(-r.origin.y / r.direction.y, v);
-    if (inField(v.x, v.z)) r.at((pitchY - r.origin.y) / r.direction.y, v);
+    const floor = pitchSurface(v.x, v.z);
+    if (floor !== undefined) r.at((floor - r.origin.y) / r.direction.y, v);
     if (v.x < extent.left || v.x > extent.right || v.z < extent.top || v.z > extent.bottom) return;
     // Camera yaw describes the eye around the target. The walk camera's
     // yaw is the forward bearing, including at a vertical plan view.

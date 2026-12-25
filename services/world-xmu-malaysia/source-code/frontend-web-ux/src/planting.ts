@@ -15,8 +15,7 @@ import {
   random,
   blocks,
   library,
-  nameStone,
-  rise,
+  d6Entrance,
   type UV,
   type Point,
 } from "./survey";
@@ -1140,24 +1139,6 @@ export function plantSchedule(plan: ArrayBuffer) {
       rotation: clipped() * 6.28,
     });
   }
-  // Keep the oval entrance bed independent of the seed sequence used
-  // for the forest and the two halls, including on compact displays.
-  const bed = random(13137);
-  for (let i = 0; i < 50; i++) {
-    const t = (i * Math.PI) / 25,
-      x = 3.51 * Math.sin(t),
-      z = 1.79 * Math.cos(t);
-    selected.push({
-      x,
-      z: nameStone.z + z,
-      y: -rise + 0.313,
-      type: i % 3 ? "bush" : "flower",
-      size: 0.36 + 0.21 * bed(),
-      width: 0.48 + 0.27 * bed(),
-      tone: 0.86 + 0.23 * bed(),
-      rotation: 6.28 * bed(),
-    });
-  }
   const trim = random(166);
   function gardenPlant(p: Point, type: PlantType, size: number, width: number, tone: number) {
     selected.push({
@@ -1215,6 +1196,43 @@ export function plantSchedule(plan: ArrayBuffer) {
     // parked cars. Keep the original trunk and collision dimensions.
     if (i === 2 || i === 9) selected.at(-1)!.parkingShade = true;
   }
+  // 056. In VT004 the trees behind the parking spaces stop on
+  // either side of the brick avenue. The low island starts beyond
+  // the crossing (VT162). Preserve all unrelated random samples.
+  for (let i = selected.length - 1; i >= 0; i--) {
+    const tree = selected[i]!;
+    if (
+      tree.type !== "rain" ||
+      tree.y > 2 ||
+      Math.abs(tree.x - 230) > 23 ||
+      Math.abs(tree.z + 246) > 23
+    )
+      continue;
+    const q = inverse(d6Entrance, tree);
+    if (q.z > 38 && q.z < 56 && Math.abs(q.x) < 15) selected.splice(i, 1);
+  }
+  const shade = random(162);
+  for (const [x, z] of [
+    [-16.3, 39.83],
+    [-23.62, 37.6],
+    [-27.49, 34.44],
+    [-11.53, 54.36],
+    [13.2, 43.04],
+    [19.55, 40.06],
+    [26.9, 35.4],
+    [10.02, 53.47],
+  ] as const) {
+    const p = local(d6Entrance, x, z);
+    selected.push({
+      ...p,
+      y: land(p.x, p.z),
+      type: "rain",
+      size: 6.7 + shade() * 2.25,
+      width: 3.4 + shade() * 1.13,
+      rotation: shade() * Math.PI * 2,
+      tone: 0.84 + shade() * 0.21,
+    });
+  }
   // The two shade trees along the covered approach stand on the lawn
   // beyond its outer eave. Preserve the planting sequence around the track.
   for (const tree of selected) {
@@ -1222,6 +1240,29 @@ export function plantSchedule(plan: ArrayBuffer) {
     const q = inverse(stand, tree);
     if (q.x > -57 && q.x < -42 && q.z > -5 && q.z < 1)
       Object.assign(tree, local(stand, q.x, q.z + 5.13));
+  }
+  // 011 · VT175. Grass between the music hall forecourt and the three
+  // palms. The taller planting starts beyond the lawn, near the bend.
+  // Trim after sampling so the adjoining beds keep their own spacing.
+  for (let i = selected.length - 1; i >= 0; i--) {
+    const plant = selected[i]!;
+    if (plant.x < -233 || plant.x > -201 || plant.z < -14 || plant.z > 19) continue;
+    const [u, v] = project(plant.x, plant.z);
+    if (u < 1100 || u >= 1220 || v < 1468 || v > 1492) continue;
+    if (plant.type === "bush") selected.splice(i, 1);
+    else if (plant.type === "rain") {
+      plant.size *= 0.54;
+      plant.width *= 0.55;
+    }
+  }
+  // 051 · VT154/156: a high green canopy extends beyond both ends.
+  // Retain the planted verge and the gaps at the covered return and drive.
+  for (const tree of selected) {
+    if (tree.type !== "rain") continue;
+    const { x, z } = inverse(stand, tree);
+    if (z < 7 || z > 30 || Math.abs(x) < 25 || Math.abs(x) > 54) continue;
+    tree.size = 16.03 + 3.21 * Math.cos(x * 0.79) ** 2;
+    tree.width = 7.65 + 1.72 * Math.sin(x * 0.4) ** 2;
   }
   // 043 · VT001, 002 and 004 show a tree belt behind a low shoreline.
   // Keep the large canopies but move the palms inland along the bank

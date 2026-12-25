@@ -1,5 +1,6 @@
+import { prayerLanding, startingDeck } from "./pool-landing";
 import { Layout, range, quarterTurn as Q, rad } from "./layout";
-import { glass } from "./room";
+import { poolWindows } from "./pool-gallery";
 import { leafDoor } from "./elements";
 import { vaultedRoof } from "./sports-roof";
 
@@ -44,15 +45,22 @@ vec3 waterColour(vec3 eye){
 }
 function highSeat(r: Layout, x: number, z: number, yaw: number) {
   r.at(x, z, yaw, () => {
-    r.barrier(0, 0, 1.08, 1.4, 0, false, 2.25);
+    r.barrier(0, 0, 1.08, 1.602, 0, false, 2.25);
     for (const s of [-1, 1]) {
       for (const t of [-1, 1])
         r.box("ivory", s * 0.47, 0.98, t * 0.473, 0.072, 2.064, 0.077, 0, -0.286 * t);
+      // VT142 looks across the side braces. Their span tapers with
+      // the legs, distinct from the steps on the water-facing side.
+      for (const y of [0.245, 0.615, 0.985, 1.355]) {
+        const span = 2 * (0.473 + (0.98 - y) * Math.tan(0.286));
+        r.box("ivory", s * 0.471, y, 0, 0.086, 0.077, span);
+      }
+      for (const t of [-1, 1]) r.box("ivory", s * 0.47, 0.036, t * 0.746, 0.132, 0.072, 0.131);
       r.box("ivory", s * 0.47, 1.99, 0, 0.065, 0.076, 1.05);
       r.box("ivory", s * 0.47, 1.862, 0.425, 0.062, 0.354, 0.062);
     }
     for (let i = 0; i < 6; i++)
-      r.box("ivory", 0, 0.197 + 0.279 * i, 0.719 - 0.078 * i, 1.025, 0.064, 0.146);
+      r.box("ivory", 0, 0.197 + 0.279 * i, 0.707 - 0.082 * i, 1.025, 0.064, 0.146);
     r.box("ivory", 0, 1.73, 0, 1.02, 0.101, 0.96);
     r.box("ivory", 0, 2.003, -0.429, 1.013, 0.556, 0.091, 0, -0.16);
   });
@@ -64,7 +72,7 @@ function ropes(r: Layout) {
     range(200, 0.25, (z) => {
       const f = Math.abs(z) > 20 ? "redCloth" : colour;
       r.round(f, x, 0.012, z, 0.102, 0.201, Q);
-      r.round(f, x, 0.012, z + 0.103, 0.114, 0.021, Q);
+      r.round(Math.abs(z) > 20 ? "putty" : f, x, 0.012, z + 0.103, 0.114, 0.035, Q);
     });
   });
   range(8, 2.5, (x, i) => {
@@ -73,11 +81,39 @@ function ropes(r: Layout) {
     r.box("ivory", x, 0.355, 25.393, 0.454, 0.607, 0.445);
     r.box("steel", x, 0.653, 25.335, 0.676, 0.075, 0.659, 0, -0.065);
     r.box("slate", x, 0.698, 25.335, 0.667, 0.018, 0.657, 0, -0.065);
-    r.sign(String(i + 1), x, 0.384, 25.621, 0.391, 0.442, 0, "ivory");
+    // VT142: towards the Prayer Room the first legible side number
+    // is 6. On the other side of the same viewpoint it is 3, then 2.
+    const number = String(8 - i);
+    r.sign(number, x, 0.379, 25.621, 0.399, 0.502, 0, "laneNumber");
+    for (const side of [-1, 1]) {
+      r.round("chrome", x + side * 0.205, 0.337, 25.052, 0.029, 0.385);
+      r.round("chrome", x + side * 0.205, 0.482, 25.171, 0.029, 0.249, Q);
+    }
+    r.round("chrome", x, 0.162, 25.052, 0.032, 0.51, 0, Q);
     for (const s of [-1, 1])
-      r.sign(String(i + 1), x + s * 0.228, 0.364, 25.391, 0.399, 0.439, s * Q, "ivory");
+      r.sign(number, x + s * 0.228, 0.364, 25.391, 0.407, 0.529, s * Q, "laneNumber");
   });
 }
+function poolTable(r: Layout, centre: number) {
+  r.at(centre, -4.556, 0, () => {
+    // A timber A-frame carries the planks on both sides, leaving
+    // the slots and the space below the seating open to view.
+    r.barrier(0, 0, 1.432, 0.791, 0, false, 0.777);
+    range(5, 0.161, (z) => r.box("walnut", 0, 0.751, z, 1.432, 0.052, 0.147));
+    for (const s of [-1, 1]) {
+      r.barrier(0, s * 0.818, 1.585, 0.323, 0, false, 0.414);
+      for (const t of [-1, 1]) {
+        r.box("oak", 0, 0.389, s * 0.818 + t * 0.083, 1.585, 0.05, 0.155);
+        r.box("oak", s * 0.523, 0.367, t * 0.371, 0.082, 0.804, 0.08, 0, -0.493 * t);
+        r.round("steel", s * 0.568, 0.307, t * 0.405, 0.037, 0.022, 0, Q);
+      }
+      r.box("walnut", s * 0.523, 0.663, 0, 0.089, 0.124, 0.746);
+      r.box("oak", s * 0.523, 0.313, 0, 0.091, 0.103, 1.844);
+    }
+    r.box("walnut", 0, 0.605, 0, 1.074, 0.101, 0.089);
+  });
+}
+
 function sideGallery(r: Layout, side: number) {
   r.at(10 * side, 0, -side * Q, () => {
     r.box("chalk", 0, 3.824, -4.62, 50.35, 0.226, 7.83);
@@ -87,21 +123,6 @@ function sideGallery(r: Layout, side: number) {
       r.pillar("chalk", x, -2.55, 0.509, 3.958);
       r.box("merbau", x, 5.023, -1.048, 0.183, 1.39, 0.215);
       r.box("base", x, 3.602, -4.37, 0.284, 0.335, 7.19);
-    });
-    range(4, 6.25, (x) => {
-      const u = x - side * 12.5;
-      glass(r, u, -6.899, 6.25, 3.69);
-      r.box("day", u, 1.83, -10.817, 8.15, 5.168, 0.077);
-      r.box("denim", u, 1.643, -9.337, 6.25, 3.298, 0.03);
-      range(5, 1.09, (v) => {
-        r.box("far", u + v, 1.833, -9.29, 0.996, 2.914, 0.043);
-        r.box("sprout", u + v, 0.672, -9.24, 1.043, 0.632, 0.047);
-      });
-      range(4, 1.339, (v) => {
-        r.box("iron", u + v, 0.531, -8.25, 0.527, 1.062, 0.121, 0, 0.24);
-        r.box("graphite", u + v, 0.166, -7.92, 0.66, 0.265, 1.318);
-        r.box("moss", u + v, 1.756, -7.104, 0.312, 3.51, 0.134);
-      });
     });
     const outer = side * 12.5;
     if (side > 0) {
@@ -116,13 +137,8 @@ function sideGallery(r: Layout, side: number) {
         const x = outer + u;
         r.pillar("ivory", x, -6.85, 0.547, 3.81);
         if (i === 0) return;
-        r.solid("walnut", x - 1.276, 0.389, -4.556, 1.432, 0.777, 0.791);
-        for (const s of [-1, 1])
-          r.solid("oak", x - 1.276, 0.208, -4.556 + s * 0.818, 1.585, 0.414, 0.323);
+        poolTable(r, x - 1.276);
       });
-    } else {
-      r.solid("chalk", outer, 1.859, -6.967, 25, 3.718, 0.156);
-      range(22, 1.027, (u) => r.solid("steel", outer + u, 0.494, -6.554, 0.976, 0.984, 0.47));
     }
     r.barrier(0, -7.025, 50, 0.096);
   });
@@ -139,24 +155,20 @@ export function swimmingPool(id: string) {
     r.floor("deck", 0, s * 28, 34, 6);
     r.box("putty", s * 10.098, 0.002, 0, 0.196, 0.005, 50);
     r.box("ochre", s * 10.639, 0.002, 0, 0.294, 0.005, 50);
-    r.box("base", 0, 0.002, s * 25.114, 20, 0.005, 0.228);
+    r.box("putty", 0, 0.002, s * 25.12, 20, 0.005, 0.24);
     r.box("ochre", 0, 0.002, s * 25.72, 21.5, 0.005, 0.283);
     sideGallery(r, s);
-    highSeat(r, s * 13.491, s * 6.84, -s * Q);
+    // Looking down the lanes from VT142, the chairs are at about
+    // +3 and -49 degrees. Each sits between, not behind, the piers.
+    if (s === 1) highSeat(r, 13.24, -4.22, -Q);
+    else highSeat(r, -13.203, 1.246, Q);
   }
+  poolWindows(r);
   ropes(r);
   vaultedRoof(r, 22.1, 50.21, 5.53, 1.823, 8, "merbau", false);
   poolEntrance(r);
-  r.solid("earth", 0, 0.34, 30.896, 34, 0.68, 0.224);
-  r.box("leaf", 0, 0.922, 30.968, 34, 0.583, 0.631);
-  r.box("day", 0, 2.51, 36, 53, 13, 0.04);
-  range(6, 6.9, (x, i) => {
-    const y = 2.26 + 0.24 * (i % 3);
-    r.box("ivory", x, y * 0.5, 34, 6.7, y, 0.179);
-    for (const s of [-1, 1])
-      r.box("terracotta", x + s * 1.69, y + 0.657, 34, 3.759, 0.163, 1.42, 0, 0, -s * 0.39);
-    range(5, 1.23, (u) => r.box("far", x + u, y - 0.491, 33.87, 0.632, 0.842, 0.044));
-  });
+  prayerLanding(r);
+  startingDeck(r);
   r.station("VT141", -0.521, -25.871, rad(-85));
   r.station("VT142", -0.039, 25.549, rad(-21));
   return r;

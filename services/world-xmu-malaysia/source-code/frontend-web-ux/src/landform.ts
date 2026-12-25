@@ -1,6 +1,8 @@
+import porch from "./teaching-porch.json" with { type: "json" };
 import { sepangGrade } from "./sepang-grade";
 import { standFloor } from "./athletics";
 import {
+  blocks,
   diningFloor,
   distance,
   ground,
@@ -281,6 +283,11 @@ export function islandFloor(q: Point, margin = 0) {
   const { inner, outer, angle, height } = islandPromenade;
   if (r >= inner + margin && r < outer && -p.z > r * Math.cos(angle)) return height;
 }
+const { sill } = porch;
+const sillRadius = Math.hypot(sill.width / 2, Math.max(-sill.back, sill.front));
+const firstSill = Math.min(...blocks.map((b) => b.front.z)) - sillRadius;
+const lastSill = Math.max(...blocks.map((b) => b.front.z)) + sillRadius;
+
 export function support(x: number, z: number) {
   const steps = stairFloor(x, z);
   if (steps !== undefined) return steps;
@@ -288,6 +295,15 @@ export function support(x: number, z: number) {
   if (deck !== undefined) return deck;
   const stage = islandFloor({ x, z });
   if (stage !== undefined) return stage;
+  // The porch stone stops at the glass. Check the four shallow
+  // thresholds in their own frames, independent of the wide A3 steps.
+  if (z >= firstSill && z <= lastSill) {
+    for (const { front } of blocks) {
+      if (Math.abs(x - front.x) > sillRadius || Math.abs(z - front.z) > sillRadius) continue;
+      const q = inverse(front, { x, z });
+      if (Math.abs(q.x) <= sill.width / 2 && q.z >= sill.back && q.z <= sill.front) return sill.top;
+    }
+  }
   const terrace = standFloor({ x, z });
   if (terrace) return terrace;
   const dining = diningFloor({ x, z });

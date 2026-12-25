@@ -1,7 +1,7 @@
 // VT198 to VT200. Separate banquet service, large private table, and
 // smaller round-table room. All cutlery and lighting are geometric.
 import { Layout, quarterTurn as Q, halfTurn as H, range, rad } from "./layout";
-import { armchair, chamber, coffers, downlights, gather, curtainWindow } from "./exchange";
+import { chamber, coffers, downlights, gather, curtainWindow } from "./exchange";
 import { edge } from "./room";
 import { leafDoor, bands } from "./elements";
 import { lounge } from "./furniture";
@@ -89,12 +89,51 @@ function banquet(id: string) {
   return r;
 }
 
-function crockery(r: Layout, n: number, d: number, light: boolean) {
+// VT200. A low curved shell wraps the cushion without the wooden arms
+// used in the public lounges. Four tapered dark legs sit below the upholstery.
+function diningSeat(r: Layout, z: number) {
+  r.at(0, z, H, () => {
+    r.barrier(0, 0, 0.615, 0.683, 0, false, 1.01);
+    for (const side of [-1, 1]) {
+      for (const end of [-1, 1]) {
+        r.box(
+          "slat",
+          side * 0.216,
+          0.212,
+          end * 0.211,
+          0.043,
+          0.43,
+          0.043,
+          0,
+          0.073 * end,
+          -0.064 * side,
+        );
+      }
+      r.oval("eggshell", side * 0.251, 0.519, -0.059, 0.091, 0.135, 0.61, 0, -0.227);
+      r.oval("eggshell", side * 0.224, 0.708, -0.224, 0.132, 0.475, 0.141, 0, -0.188);
+    }
+    r.box("slat", 0, 0.407, 0, 0.514, 0.073, 0.523);
+    r.box("cream", 0, 0.459, 0.018, 0.52, 0.105, 0.554);
+    r.oval("eggshell", 0, 0.498, 0.028, 0.542, 0.059, 0.568);
+    r.box("eggshell", 0, 0.738, -0.255, 0.506, 0.536, 0.101, 0, -0.172);
+    r.oval("eggshell", 0, 1.0, -0.302, 0.517, 0.064, 0.105);
+  });
+}
+
+function crockery(r: Layout, d: number, light: boolean) {
   // Each place is tangent to the rim. The larger dark table has a lazy Susan.
-  range(n, (2 * H) / n, (a) => {
+  // The pair nearest the camera is pulled closer together than the
+  // chairs at the sides. The spacing is estimated, not surveyed.
+  const angles = light
+    ? [-161, -119, -69, -15, 15, 69, 119, 161].map(rad)
+    : Array.from({ length: 16 }, (_, i) => (i - 7.5) * (H / 8));
+  for (const a of angles) {
     r.at(0, 0, a, () => {
       r.at(0, d - 0.249, 0, () => {
-        r.box(light ? "scarlet" : "eggshell", 0, 0.796, 0, 0.523, 0.006, 0.339);
+        // The red rectangle is a small card at the edge of each pale mat.
+        // A stone rim remains exposed between adjacent settings.
+        r.box(light ? "linen" : "eggshell", 0, 0.796, 0, 0.523, 0.006, 0.339);
+        if (light) r.box("scarlet", -0.209, 0.801, 0.075, 0.087, 0.004, 0.166);
         r.round("brass", 0, 0.805, 0, 0.32, 0.015);
         r.round("linen", 0, 0.823, 0, 0.305, 0.023);
         r.round("travertine", 0, 0.835, 0, 0.237, 0.006);
@@ -104,7 +143,7 @@ function crockery(r: Layout, n: number, d: number, light: boolean) {
         r.round("linen", 0.133, 0.875, -0.124, 0.08, 0.145);
         range(2, 0.02, (u) => r.box("slat", 0.208 + u, 0.813, 0.014, 0.012, 0.012, 0.245));
       });
-      if (light) armchair(r, 0, d + 0.327, H, "eggshell", 0.615, "cream", 1.011);
+      if (light) diningSeat(r, d + 0.327);
       else {
         r.at(0, d + 0.324, H, () => {
           r.barrier(0, 0, 0.6, 0.59, 0, false, 1.017);
@@ -120,9 +159,9 @@ function crockery(r: Layout, n: number, d: number, light: boolean) {
         });
       }
     });
-  });
+  }
   r.round(light ? "slat" : "brass", 0, 0.829, 0, light ? 0.289 : 0.546, 0.055);
-  const tray = light ? 1.08 : 2.997;
+  const tray = light ? 1.29 : 2.997;
   r.round(light ? "marble" : "bronzeOak", 0, 0.852, 0, tray, 0.035);
   r.round("glass", 0, 0.881, 0, tray, 0.019);
   if (!light) {
@@ -204,7 +243,7 @@ function privateDining(id: string) {
     r.barrier(0, 0, d * 2, d * 2, 0, true, 0.78);
     r.round(small ? "eggshell" : "slat", 0, 0.372, 0, small ? 0.872 : 2.074, 0.744);
     r.round(small ? "marble" : "bronzeOak", 0, 0.75, 0, d * 2, 0.086);
-    crockery(r, small ? 9 : 16, d, small);
+    crockery(r, d, small);
     chandelier(r, small);
     if (small) {
       bands(r, "chalk", 0, 3.302, 0, 1.943, 0.236, 0.221);
@@ -225,6 +264,10 @@ function privateDining(id: string) {
   if (small) {
     for (const s of [-1, 1]) {
       r.solid("eggshell", s * (x - 0.088), 1.63, -0.147, 0.159, 3.26, 3.654);
+      for (const end of [-1, 1]) {
+        r.box("warm", s * (x - 0.142), 1.679, end * 1.848 - 0.147, 0.048, 3.154, 0.046);
+        r.box("bronzeOak", s * (x - 0.092), 1.646, end * 1.923 - 0.147, 0.193, 3.292, 0.104);
+      }
       range(5, 0.726, (v) =>
         r.box("travertine", s * (x - 0.176), 1.578, v - 0.148, 0.019, 3.139, 0.007),
       );

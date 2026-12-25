@@ -2,7 +2,7 @@
 // next. These are sample bays. Their widths and relative offsets are estimates.
 import { Layout, range, quarterTurn as Q, halfTurn as H } from "./layout";
 import { downlights, stoneShader } from "./exchange";
-import { chair, desk, lounge, lowCupboard } from "./furniture";
+import { chair, lounge, lowCupboard } from "./furniture";
 import { leafDoor } from "./elements";
 import { kitchen } from "./flat-kitchen";
 import { pullHandle } from "./pantry";
@@ -90,9 +90,19 @@ function sample(r: Layout, x: number, side: number, down: boolean) {
   r.box("brass", night, 0.134, -2.395, 0.113, 0.019, 0.016);
   for (const u of [-0.107, 0.107]) r.box("birch", night + u, 0.349, -2.409, 0.024, 0.192, 0.033);
   worktop(r, x - side * 1.181, -0.552, side * Q);
-  r.solid("merbau", x - side * 1.099, 0.485, 0.627, 0.839, 0.962, 0.44);
-  for (const s of [-1, 1])
-    r.box("walnut", x - side * 1.097 + s * 0.193, 0.481, 0.388, 0.371, 0.842, 0.032);
+  // The short locker faces the foot of the bed, between the desk and
+  // the open leaf. Keep the door swing and the full passage clear.
+  const locker = side > 0 ? -1.491 : 3.262;
+  r.solid("merbau", locker, 0.554, 0.627, 0.839, 1.038, 0.44);
+  r.box("walnut", locker, 0.945, 0.388, 0.803, 0.217, 0.032);
+  r.box("oak", locker, 1.094, 0.627, 0.869, 0.042, 0.469);
+  for (const s of [-1, 1]) {
+    r.box("walnut", locker + s * 0.203, 0.453, 0.388, 0.395, 0.741, 0.032);
+    r.box("brass", locker + s * 0.045, 0.596, 0.349, 0.019, 0.139, 0.024);
+    r.box("brass", locker + s * 0.225, 0.962, 0.349, 0.132, 0.014, 0.026);
+    for (const x of [locker + s * 0.045, locker + s * 0.358])
+      r.box("steel", x, 0.042, 0.411, 0.039, 0.084, 0.035);
+  }
   r.box("warm", x, 2.716, -0.571, 0.135, 0.041, 1.36);
   r.box("silver", x, 2.75, -0.571, 0.165, 0.026, 1.384);
 }
@@ -141,17 +151,38 @@ export function landing(id: string) {
     r.round("iron", -0.369, 0.906, 0.094, 0.104, 0.057, Q);
     r.box("putty", -0.632, 1.304, 0.028, 0.198, 0.087, 0.013);
   });
-  leafDoor(r, 0.405, 3.025, H, "base", 1.062);
+  // Facing the door from the living space, the handle is on the left.
+  r.solid("base", 0.405, 1.105, 3.025, 1.062, 2.21, 0.072);
+  for (const x of [-0.126, 0.936]) r.box("putty", x, 1.119, 3.002, 0.059, 2.24, 0.127);
+  r.box("putty", 0.405, 2.24, 3.002, 1.122, 0.077, 0.129);
+  r.box("steel", 0.832, 1.012, 2.976, 0.061, 0.229, 0.023);
+  r.box("chrome", 0.769, 1.03, 2.943, 0.173, 0.028, 0.043);
+  r.round("iron", 0.835, 0.868, 2.96, 0.059, 0.041, Q);
+  r.box("steel", 0.13, 2.083, 2.956, 0.316, 0.082, 0.059);
+  r.box("iron", 0.308, 2.129, 2.852, 0.358, 0.034, 0.039, 0.49);
+  r.box("steel", 0.59, 2.149, 2.858, 0.281, 0.027, 0.039, -0.47);
+  r.box("base", 0.419, 1.99, 2.973, 0.514, 0.031, 0.024);
+  for (let n = 0; n < 5; n++) r.box("silver", 0.213 + n * 0.108, 1.953, 2.957, 0.018, 0.065, 0.018);
   openFrame(r, 0.12, 0.968, false);
   openFrame(r, 2.145, 0.968, true);
   sample(r, -0.392, 1, false);
   sample(r, 2.829, -1, true);
-  desk(r, 4.968, 2.658, 2.171, 0.764, "maple");
-  r.box("ivory", 4.968, 0.766, 2.658, 2.187, 0.022, 0.785);
+  // The pale top and the deeper timber apron are both visible from VT217.
+  r.at(4.968, 2.658, 0, () => {
+    r.barrier(0, 0, 2.171, 0.764, 0, false, 0.777);
+    r.box("maple", 0, 0.745, 0, 2.171, 0.043, 0.764);
+    r.box("ivory", 0, 0.772, 0, 2.187, 0.018, 0.785);
+    for (const side of [-1, 1]) {
+      r.box("maple", 0, 0.673, side * 0.335, 2.064, 0.101, 0.042);
+      r.box("oak", side * 0.997, 0.673, 0, 0.052, 0.102, 0.677);
+      for (const end of [-1, 1])
+        r.box("oak", side * 0.995, 0.364, end * 0.319, 0.075, 0.728, 0.069);
+    }
+  });
   for (const x of [4.342, 5.478]) chair(r, x, 2.158, H, "cream", "oak");
   for (const s of [-1, 1]) chair(r, 4.968 + s * 1.391, 2.661, s * Q, "cream", "oak");
   downlights(r, 3.879, 2.091, 5, 1, 1.847, 1);
-  for (const x of [0.385, 3.925, 6.736]) {
+  for (const x of [0.943, 3.925, 5.644]) {
     r.box("putty", x, 0.427, 1.041, 0.197, 0.109, 0.018);
     for (const s of [-1, 1]) r.box("base", x + 0.047 * s, 0.427, 1.055, 0.073, 0.065, 0.014);
   }
@@ -159,9 +190,18 @@ export function landing(id: string) {
   openFrame(r, 6.491, 0.968, true);
   r.at(6.503, -1.423, -Q, () => sitting(r));
   r.at(10.247, 1.218, -Q, () => kitchen(r));
-  if (id === "199") r.station("VT216", 1.824, 2.026, 0.694);
+  if (id === "199") {
+    // The panorama takes in both door jambs from near the entry wall.
+    // Keep the player one step forward to leave space for the return walk.
+    r.entry(1.824, 2.026, 0.694);
+    r.station("VT216", 1.875, 2.615, 0.5945);
+  }
   if (id === "201") {
-    r.station("VT218", -0.152, -0.384, Q - 0.118);
+    // The desk is on the right of the bed in VT218, on its left
+    // in VT219. Returning to the entrance keeps the previous walking
+    // origin in the left bay. The photographic viewpoints are separate.
+    r.entry(-0.152, -0.384, Q - 0.118);
+    r.station("VT218", 2.663, -0.384, -Q + 0.118);
     r.station("VT219", 0.236, -0.339);
   }
   return r;
@@ -184,6 +224,7 @@ function sitting(r: Layout) {
   r.box("walnut", -0.278, 0.487, -1.687, 2.061, 0.021, 0.602);
   r.solid("ivory", -1.947, 1.38, -1.861, 0.879, 2.76, 0.435);
   r.box("linen", 0.252, 2.539, -1.926, 3.861, 0.442, 0.294);
+  r.box("base", 2.275, 0.049, -1.014, 0.065, 0.098, 1.623);
   r.box("putty", 2.309, 1.246, -0.875, 0.061, 0.119, 0.226);
   r.box("lamp", 0, 2.707, 0, 1.187, 0.031, 0.146);
   if (r.id === "200") r.station("VT217", -0.936, -0.628, 0.931);

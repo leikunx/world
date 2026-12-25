@@ -77,7 +77,9 @@ function pc() {
 }
 function partitioned() {
   const r = studio("124", 10.83, 12.105, { back: 4 }, "porcelainWhite");
-  range(4, r.width / 4, (x) => pleats(r, x, 5.851, 1.937, "tanCurtain", H));
+  range(4, r.width / 4, (x) => {
+    for (const side of [-1, 1]) pleats(r, x + side * 0.587, 5.851, 1.044, "#d0c6b9", H);
+  });
   for (const s of [-1, 1]) {
     exitDoor(r, s > 0 ? "right" : "left", s * -3.966);
     r.solid("chalk", 5.143 * s, 1.776, -2.814, 0.562, 3.552, 0.651);
@@ -102,6 +104,18 @@ function partitioned() {
       allInOne(r, 0.047, -0.091);
       chair(r, 0, 0.747, 0, "graphite", "chrome", true);
     });
+  // The low dividers return towards the window, where a second pair
+  // of workstations is visible above them. Do not close the teaching aisle.
+  r.solid("base", 2.091, 0.556, 1.419, 1.243, 1.112, 0.053);
+  r.box("silver", 2.091, 1.121, 1.419, 1.258, 0.026, 0.058);
+  for (const x of [0.653, 2.021]) {
+    desk(r, x, 4.269, 1.365, 0.73, "birch", H, true);
+    allInOne(r, x, 4.36, H);
+    r.box("silver", x, 0.877, 4.328, 0.549, 0.05, 0.026);
+    chair(r, x, 3.606, H, "mesh", "chrome", true);
+    r.solid("base", x, 0.592, 4.659, 1.369, 1.184, 0.049);
+    r.box("silver", x, 1.188, 4.659, 1.369, 0.023, 0.062);
+  }
   board(r, -0.287, -5.991, 3.978, 1.45, 1.734);
   r.box("putty", -0.278, 2.945, -5.939, 4.47, 0.157, 0.231);
   r.box("iron", -0.278, 2.865, -5.867, 4.318, 0.032, 0.062);

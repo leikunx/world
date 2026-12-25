@@ -1,3 +1,8 @@
+import { artSquare, artReturn } from "./arts-square";
+import { edition as comparisonEdition, laterBend } from "./edition";
+import { middleCourt } from "./west-court-plan";
+import { schoolOf } from "./school-plan";
+import { splitGable } from "./middle-wing";
 import { ceiling, opening, rearBays } from "./shuren-plan";
 import { shurenCanopy } from "./shuren-shell";
 import { coveredWalk } from "./covered-walk";
@@ -116,7 +121,22 @@ export function classroom(b: Builder, wing: Wing, index: number) {
   const rise = Math.max(1.2, Math.min(2.3, d * 0.129));
   if (kind === "class") {
     teachingWing(b, wing);
-    pitchedRoof(b, x, z, w, d, h, rise, brick);
+    if (laterBend && name === middleCourt) {
+      const p = schoolOf(wing);
+      const inset = 2.37;
+      pitchedRoof(
+        b,
+        x + inset / 2,
+        (p.face + p.rear) / 2,
+        w - inset,
+        p.rear - p.face,
+        h,
+        1.2,
+        brick,
+        false,
+      );
+      splitGable(b, p);
+    } else pitchedRoof(b, x, z, w, d, h, rise, brick);
     return;
   }
   const dining = name === "膳食堂";
@@ -163,11 +183,16 @@ export function classroom(b: Builder, wing: Wing, index: number) {
   if (art) {
     b.box(0xc5c1b8, x, h - 0.28, z, w + 0.29, 0.69, d + 0.37, 0, "stone");
     b.box(0xf2e6d3, x, h + 0.39, z, w + 0.54, 0.16, d + 0.59);
+    if (!comparisonEdition) b.box(0x736c5e, x, h + 0.546, z, w - 0.32, 0.013, d - 0.28, 0, "roof");
   } else pitchedRoof(b, x - annex / 2, z, w - annex, d, h, rise, decorated ? porcelain : brick);
   if (library)
     pitchedRoof(b, x + step + annex / 2, z, annex, d, eastHeight, rise, porcelain, false);
   for (const side of [-1, 1]) {
     const f = facade(b, x + side * w * 0.5, z, side * pi * 0.5);
+    if (art && !comparisonEdition && name === "弼时艺术馆东厅" && side === -1) {
+      artReturn(b, false);
+      continue;
+    }
     const sideDoor =
       decorated && side < 0 ? (library ? sideDoors.library : sideDoors.sizhen) : undefined;
     const sill = sideDoor ? porchPlan.soffit : bottom;
@@ -243,6 +268,10 @@ export function classroom(b: Builder, wing: Wing, index: number) {
     const f = facade(b, x, z + (side * d) / 2, side === 1 ? 0 : pi);
     if (dorm) {
       gallerySide(b, wing, side, brick, g);
+      continue;
+    }
+    if (art && !comparisonEdition && name === "弼时艺术馆西厅" && side === 1) {
+      artReturn(b, true);
       continue;
     }
     const facing = decorated && (library ? side === 1 : side === -1);
@@ -534,9 +563,9 @@ export function joinWings(b: Builder) {
 export function artsAndSouth(b: Builder) {
   const foyerEnd = b.beginFeature("arts");
   artFoyer(b);
+  if (!comparisonEdition) artSquare(b);
   foyerEnd();
-  // Keep the original north arcade and paving. The two galleries now
-  // share the round front at the bend rather than a second painted door.
+  // Preserve the original northern arcade beside the teaching walk.
   const plaza = facade(b, 13, 37, pi);
   plaza("block", 0xe3d7be, 0, 0.02, 1.3, 35, 0.116, 8, "paving");
   const arcadeEnd = b.beginFeature("arts");

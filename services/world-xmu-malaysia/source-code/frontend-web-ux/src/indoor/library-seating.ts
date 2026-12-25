@@ -15,7 +15,7 @@ export function sharedTables(r: Layout, s: number, t: number) {
         if (!near && q === -t && i < 2) return;
         // A short, slightly swept shell with a perforated upper half.
         // The edge of the grey bench remains visible over this row.
-        r.at(x + s * u, z + q * (near ? 0.753 : 0.584), q === 1 ? 0 : H, () => {
+        r.at(x + s * u, z + q * (near ? 0.753 : q === t ? 0.451 : 0.584), q === 1 ? 0 : H, () => {
           r.barrier(0, 0.011, 0.457, 0.442, 0, false, 0.798);
           r.box("ivory", 0, 0.432, 0, 0.448, 0.045, 0.4);
           for (const a of [-1, 1]) {

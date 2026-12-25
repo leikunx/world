@@ -1,10 +1,12 @@
-import { beforeStand } from "./edition";
+import { pitchY } from "./field-plan";
+import { shafts, frameLegs, beams, stepRise } from "./apron";
+import { beforeStand, laterBend } from "./edition";
 import { deckSolids, stepSurface } from "./exercise-deck";
 // Recalled at the south end of the west stand. Locations within the open
 // patch, the finish and the heights are reconstruction estimates in metres.
 export const singles = {
   posts: [-146.28, -144.27, -142.26],
-  z: 23.1,
+  z: laterBend ? 25.08 : 23.1,
   heights: [2.39, 1.89],
 } as const;
 export const parallel = {
@@ -14,12 +16,12 @@ export const parallel = {
   half: 1.67,
   height: 1.3,
 } as const;
-export const rubberTop = 0.098;
+export const rubberTop = laterBend ? pitchY + 2 * stepRise : 0.098;
 const pads = [
   [-144.27, singles.z, 5.97, 3.84],
   [-136.94, parallel.z, 2.82, 4.64],
 ] as const;
-export const mats = beforeStand ? [pads[0]] : pads;
+export const mats = laterBend ? [] : beforeStand ? [pads[0]] : pads;
 export function exerciseSurface(x: number, z: number) {
   if (beforeStand && x > -140 && z >= 26) return stepSurface(x, z);
   if (x < -148 || x > -134 || z < 20 || z > 30) return;
@@ -39,8 +41,29 @@ export function exerciseSolids(
 ) {
   const s = singles,
     p = parallel;
+  if (laterBend) {
+    for (const [x, z, h] of [...shafts, ...frameLegs])
+      solid(x, z, 0.15, 0.15, rubberTop + h + 0.03, rubberTop);
+    for (const [x, z, a, b, h] of beams)
+      solid(
+        (x + a) / 2,
+        (z + b) / 2,
+        Math.hypot(a - x, b - z),
+        0.1,
+        rubberTop + h + 0.05,
+        rubberTop + h - 0.05,
+        -Math.atan2(b - z, a - x),
+      );
+  }
   s.posts.forEach((x, i) =>
-    solid(x, s.z, 0.158, 0.158, rubberTop + s.heights[i === 2 ? 1 : 0] + 0.165),
+    solid(
+      x,
+      s.z,
+      0.158,
+      0.158,
+      rubberTop + s.heights[i === 2 ? 1 : 0] + 0.165,
+      Math.min(0, rubberTop),
+    ),
   );
   s.heights.forEach((h, i) =>
     solid(
@@ -55,7 +78,7 @@ export function exerciseSolids(
   if (beforeStand) return deckSolids(solid);
   for (const x of p.rails) {
     for (const side of [-1, 1])
-      solid(x, p.z + side * p.support, 0.147, 0.147, rubberTop + p.height);
+      solid(x, p.z + side * p.support, 0.147, 0.147, rubberTop + p.height, Math.min(0, rubberTop));
     solid(x, p.z, 0.061, 2 * p.half, rubberTop + p.height + 0.036, rubberTop + p.height - 0.037);
   }
 }

@@ -27,6 +27,7 @@
     "@libraries/world-actors": "file:../../services-libraries/world-actors",
     "@libraries/world-performance": "file:../../services-libraries/world-performance",
     "@libraries/xmu-campus-switch": "file:../../services-libraries/xmu-campus-switch",
+    "@libraries/xmu-multiplayer": "file:../../services-libraries/xmu-multiplayer",
     "fzstd": "0.1.1",
     "three": "0.187.0"
   },

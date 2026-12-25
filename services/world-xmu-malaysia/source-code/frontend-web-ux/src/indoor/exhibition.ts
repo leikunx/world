@@ -1,8 +1,8 @@
 import { galleryPrints } from "./gallery-prints";
 import { opening, well } from "./lightwell";
 import { Layout, range, quarterTurn as Q, halfTurn as H, rad } from "./layout";
-import { wall, edge, windowWall, ceiling, glass } from "./room";
-import { lounge, desk, monitor, chair, plant, table } from "./furniture";
+import { wall, windowWall, ceiling, glass } from "./room";
+import { lounge, desk, chair, plant, table } from "./furniture";
 import { bands, leafDoor } from "./elements";
 
 // Keep both studies on the same drawing. The relative registration between
@@ -108,7 +108,15 @@ export function gallery(id: string) {
   const r = new Layout(id, 29.16, 31.848, pitch, 1.414);
   r.galleryShader = galleryPrints;
   r.floor("tile", 0, 0, r.width, r.depth);
-  edge(r, "front", (w) => windowWall(r, w, pitch, 0.201));
+  // From VT010 the monitor row sits behind the gallery opening.
+  // The dark slatted ceiling and two white uprights frame the passage.
+  const side = (r.width - 14.5) / 2;
+  for (const sign of [-1, 1]) {
+    r.at(sign * (7.25 + side / 2), -15.924, 0, () => wall(r, side));
+    r.solid("chalk", sign * 7.337, pitch / 2, -15.754, 0.243, pitch, 0.433);
+    r.box("charcoal", sign * 7.192, pitch / 2, -15.744, 0.048, pitch, 0.393);
+  }
+  r.box("chalk", 0, 3.864, -15.899, 14.5, 0.706, 0.206);
   // VT008 looks toward the paired entrance columns. Leave the two
   // sides open, to the printers on one side and the tea counter opposite.
   // Vestibule seen from VT010. The two walls of glass enclose
@@ -166,11 +174,6 @@ export function gallery(id: string) {
       lounge(r, 5.8, -10.228, 2.993, "linenGrey", 0, false);
       lounge(r, -8.89, -10.229, 2.993, "linenGrey", 0, false);
       table(r, -8.164, -10.417, 0.862, "ivory", 0.727);
-      desk(r, -4.689, -13.728, 5.641, 0.727, "ivory", H, true);
-      range(4, 1.222, (u) => {
-        monitor(r, -4.689 + u, -13.728, H);
-        chair(r, -4.689 + u, -14.443, H, "putty");
-      });
     }
   }
   flight(r, 1);

@@ -156,6 +156,7 @@ class Activation(unittest.TestCase):
         self.page = "sky-view" if malaysia else "map" if "city" in self.identity else "campus"
         (base / "health").write_text(json.dumps(dict(self.identity, service=self.name, status="ok")))
         self.current = base / "root/services" / self.name
+        self.prior = self.current.with_name(self.name + "-previous")
         self.releases = base / "root/releases" / self.name
         self.unit = base / "etc/systemd/system" / (self.name + ".service")
         self.site = base / "etc/nginx/sites-available" / self.host
@@ -261,9 +262,36 @@ class Activation(unittest.TestCase):
             self.run_script(SECOND, FIRST, fd=lock.fileno())
             self.assertFalse((self.base / "lag").exists())
             self.assert_state(SECOND)
+            if self.name.startswith("world-xmu-"):
+                self.assertEqual(self.prior.readlink(), self.releases / FIRST)
+            else:
+                self.assertFalse(self.prior.is_symlink())
         self.run_script(FIRST, SECOND)
         self.assert_state(FIRST)
+        self.assertFalse(self.prior.is_symlink())
         self.assertTrue((self.releases / SECOND).is_dir())
+
+    def test_previous_campus_client_stays_local_and_survives_failed_promotion(self):
+        if not self.name.startswith("world-xmu-"):
+            return
+        self.run_script(FIRST, "none")
+        with self.lock.open("w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            for path in (self.base / "outside", self.releases / "invalid"):
+                self.prior.symlink_to(path)
+                self.run_script(SECOND, FIRST, fail=True, fd=lock.fileno())
+                self.assertEqual(self.prior.readlink(), path)
+                self.prior.unlink()
+            self.prior.write_text("not a link")
+            self.run_script(SECOND, FIRST, fail=True, fd=lock.fileno())
+            self.assertEqual(self.prior.read_text(), "not a link")
+            self.prior.unlink()
+            self.run_script(SECOND, FIRST, "reload", fail=True, fd=lock.fileno())
+            self.assertFalse(self.prior.is_symlink())
+            self.prior.symlink_to(self.releases / SECOND)
+            self.run_script(SECOND, FIRST, "reload", fail=True, fd=lock.fileno())
+            self.assertEqual(self.prior.readlink(), self.releases / SECOND)
+            self.assert_state(FIRST)
 
     def test_first_failure_restores_gate_and_removes_only_new_controls(self):
         for fault in ("restart", "nginx", "reload", "campus", "stale"):

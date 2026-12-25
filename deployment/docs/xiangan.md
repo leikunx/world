@@ -4,6 +4,8 @@
 
 Use the [deployment checklist](../../.agents/skills/world-deploy-services/SKILL.md) and the [city release guide](cities.md). Select only `world-xmu-xiangan` with its own archive and the shared city receiver. The three [playable routes](../../services/world-xmu-xiangan/not-code/play.md) share a WebGL context. Movement, view, progress and postcards live in browser storage.
 
+The more specific `/api/campus/` prefix uses the [shared companion](../../nginx-routing/README.md#siming-and-the-issue-board) on loopback port 3037. Before enabling a new room, deploy its server support with Siming. Run `bun run test:companions` from this service after building. After a switch, verify that `/api/campus/health` returns `campus: xiangan` and the active **Siming** revision. Check the online list, invitation and chat controls with isolated profiles. Exchange test messages only between your own isolated profiles. Keep feedback submissions local.
+
 ## Prepare and build
 
 Pin GitHub main, the live Siming version and the current Xiang’an version. Check VM identity, metrics, guest load, free space, existing releases and cohost health as in [the Azure preflight](zhangzhou.md#confirm-the-target). Pause writes on degraded health, missing or stale metrics, or CPU at 70% or higher. On a verified first installation only, use [the HTTP challenge procedure](zhangzhou.md#prepare-a-first-installation) for `world-xmu-xiangan.leikunx.com` and port 3023. Verify the scoped A record, challenge bytes, certificate and renewal timer. Keep the 404 gate until activation.

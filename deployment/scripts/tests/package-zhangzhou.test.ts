@@ -148,3 +148,25 @@ test("Zhangzhou rejects private files, linked API, stale modules, sidecars, orig
   put("nginx-routing/production.json", '{"services":{}}');
   expect(collect).toThrow(/inventory/);
 });
+
+test("Zhangzhou only includes lazy styles used by reachable Vite preloads", () => {
+  const { packed, collect } = fixture();
+  const css = "assets/campus-chat-12345678.css";
+  const lazy = (indices: string) =>
+    'const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/atlas-12345678.js","' +
+    css +
+    '"])))=>i.map(i=>d[i]);\npreload(()=>import("./atlas-12345678.js"),__vite__mapDeps([' +
+    indices +
+    "]));";
+  packed(index, lazy("0,1"));
+  expect(collect).toThrow(/Missing lazy stylesheet/);
+  packed(client + css, ".chat { display: grid }");
+  expect(collect().has("release/dist/client/" + css)).toBe(true);
+  packed(index, lazy("0"));
+  expect(collect).toThrow(/Unreferenced/);
+  packed(index, lazy("0,2"));
+  expect(collect).toThrow(/Invalid client preload/);
+  packed(index, lazy("0,1"));
+  packed(client + "assets/extra-abcdefgh.css", ".extra {}");
+  expect(collect).toThrow(/Unreferenced/);
+});

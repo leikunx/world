@@ -1,3 +1,5 @@
+import { resourceWing } from "./innovation";
+import { append, type Wing } from "./wings";
 import { gallery } from "./exhibition";
 import { Layout, range, quarterTurn as Q, halfTurn as H, rad } from "./layout";
 import { room, edge, glass, wall, windowWall, ceiling } from "./room";
@@ -231,31 +233,6 @@ function tea() {
   return r;
 }
 
-// Registration in the atrium frame, in estimated metres. No site survey
-// is implied. Each entrance keeps its existing local camera and save frame.
-type Wing = { layout: Layout; x: number; z: number; yaw: number };
-
-function append(base: Wing, other: Wing) {
-  const r = base.layout;
-  const dx = other.x - base.x,
-    dz = other.z - base.z;
-  const c = Math.cos(base.yaw),
-    s = Math.sin(base.yaw);
-  const turn = other.yaw - base.yaw;
-  r.at(c * dx - s * dz, s * dx + c * dz, turn, () => {
-    for (const p of other.layout.pieces) {
-      const piece = r.piece(p.form, p.finish, p.x, p.y, p.z, p.w, p.h, p.d, p.yaw, p.pitch, p.roll);
-      if (p.text) piece.text = p.text;
-    }
-    for (const obstacle of other.layout.stops) {
-      const { x, z, w, d, yaw, round, top, bottom } = obstacle;
-      r.barrier(x, z, w, d, yaw, round, top, bottom);
-    }
-    for (const surface of other.layout.levels)
-      r.levels.push({ ...surface, ...r.point(surface.x, surface.z), yaw: surface.yaw + turn });
-  });
-}
-
 export function innovationHall(id: string) {
   const hall = gallery(id === "063" ? "063" : "061"),
     printerHall = printing(),
@@ -268,6 +245,7 @@ export function innovationHall(id: string) {
   const station = printerHall.stations[0]!;
   const wings: Wing[] = [
     { layout: hall, x: 0, z: 0, yaw: 0 },
+    resourceWing(["065", "070"].includes(id) ? id : "064"),
     {
       layout: printerHall,
       x: x - c * station.x - s * station.z,

@@ -89,6 +89,8 @@ export function carrel(id: string) {
     r.station("VT026", 0.075, 0.943, rad(-1.9));
   } else {
     const side = mirror ? -1 : 1;
+    // A tall viewport otherwise frames just the plaster above the cubbies.
+    if (!mirror) r.portraitArrival = { yaw: rad(-41), pitch: rad(-21) };
     edge(r, mirror ? "right" : "left", (w) => panel(r, w, "veneer", true, 0.79));
     shelf(r, -side * 0.326, -D + 0.193, r.width - 0.68, 0.764, 3, 2, "oak", false, 0, 0.374);
     r.box("ash", -side * 0.321, 0.779, -D + 0.21, r.width - 0.66, 0.043, 0.428);

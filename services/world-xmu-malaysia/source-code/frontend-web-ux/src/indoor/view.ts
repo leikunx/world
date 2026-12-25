@@ -22,21 +22,35 @@ function nameplate(p: Piece, limit: number) {
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
   const { width: w, height: h } = canvas;
   ctx.fillStyle = "#" + grade(p.finish)[0].toString(16).padStart(6, "0");
-  ctx.fillRect(0, 0, w, h);
+  const blue = p.finish === "blueLetters";
+  const etched = p.finish === "frost" || blue;
+  if (!etched) ctx.fillRect(0, 0, w, h);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = ["ivory", "chalk", "sage", "maple", "silver"].includes(p.finish)
     ? "#234749"
     : "#fafaf1";
+  const lane = p.finish === "laneNumber";
+  if (lane) ctx.fillStyle = "#1a4faa";
+  if (blue) {
+    ctx.shadowBlur = h * 0.068;
+    ctx.shadowColor = "#c7ebff";
+    ctx.fillStyle = "#10288d";
+  }
   const rows = p.text!.split("\n");
   for (const [i, line] of rows.entries()) {
-    ctx.font = "600 " + Math.round((h * 0.57) / rows.length) + "px system-ui, sans-serif";
+    ctx.font =
+      "600 " + Math.round((h * (lane ? 0.945 : 0.57)) / rows.length) + "px system-ui, sans-serif";
     ctx.fillText(line, w * 0.5, ((i + 0.52) * h) / rows.length, w * 0.91);
   }
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;
-  const mesh = new T.Mesh(new T.PlaneGeometry(p.w, p.h), new T.MeshBasicMaterial({ map }));
+  const style = etched
+    ? { map, transparent: true, depthWrite: false, opacity: blue ? 1 : 0.83, side: T.DoubleSide }
+    : { map };
+  const mesh = new T.Mesh(new T.PlaneGeometry(p.w, p.h), new T.MeshBasicMaterial(style));
+  if (etched) mesh.renderOrder = 2;
   mesh.position.set(p.x, p.y, p.z);
   mesh.rotation.set(p.pitch, p.yaw, p.roll, "YXZ");
   return mesh;
@@ -79,10 +93,12 @@ export function roomView(canvas: HTMLCanvasElement, scene: Layout) {
   room.background = new T.Color(0xe1ebed);
   const camera = new T.PerspectiveCamera(75, 1, 0.085, 2500);
   camera.rotation.order = "YXZ";
-  // Mirror walls face +Z. A second, reduced floor reflection is only
+  // A single mirror faces +Z or +X. A second, reduced floor reflection is only
   // needed in the desktop dance studio. No recursive mirrors or idle draws.
   const vertical = scene.pieces.find((p) => p.finish === "mirrorWall");
-  const wallZ = vertical ? vertical.z + vertical.d / 2 : undefined;
+  const sideWall = vertical?.yaw === Math.PI / 2;
+  const wallX = sideWall ? vertical.x + vertical.d / 2 : undefined;
+  const wallZ = vertical && !sideWall ? vertical.z + vertical.d / 2 : undefined;
   const back = scene.pieces.find((p) => p.finish === "mirrorRear");
   const backZ = back ? back.z - back.d / 2 : undefined;
   const rearMirror =
@@ -104,6 +120,10 @@ export function roomView(canvas: HTMLCanvasElement, scene: Layout) {
       )
       .map((p) => p.y + p.h * 0.5),
   );
+  // Water under an elevated deck can be below this room’s local origin.
+  // Never reflect the lake in the plane of the deck itself.
+  const water = scene.waterShader && scene.pieces.find((p) => p.finish === "laneWater");
+  const surface = water ? water.y + water.h * 0.5 : 0;
   const mirror =
     (polished.size && !small) || vertical || scene.waterShader
       ? new T.WebGLRenderTarget(1, 1, { depthBuffer: true, stencilBuffer: false })
@@ -144,6 +164,7 @@ export function roomView(canvas: HTMLCanvasElement, scene: Layout) {
     defines: {
       ...(mirror ? { POLISHED_FLOOR: 1 } : {}),
       ...(vertical ? { MIRROR_WALL: 1 } : {}),
+      ...(sideWall ? { SIDE_MIRROR: 1 } : {}),
       ...(rearMirror ? { TWIN_MIRRORS: 1 } : {}),
       ...(danceFloor ? { DANCE_FLOOR: 1 } : {}),
       ...(scene.waterShader ? { LANES: 1 } : {}),
@@ -255,10 +276,15 @@ export function roomView(canvas: HTMLCanvasElement, scene: Layout) {
     camera.position.set(eye.x, eye.floor + height, eye.z);
     camera.rotation.set(eye.pitch, eye.yaw, 0, "YXZ");
     if (mirror) {
-      let plane = 0;
+      let plane = surface;
       for (const h of polished) if (h <= eye.floor + 0.002) plane = Math.max(h, plane);
-      uniforms.uFloor.value = wallZ ?? plane;
-      if (wallZ !== undefined) {
+      uniforms.uFloor.value = wallX ?? wallZ ?? plane;
+      if (wallX !== undefined) {
+        // Reflection in the room's left wall negates X and the yaw.
+        // The shader clips behind that same plane before compositing.
+        reflected.position.set(2 * wallX - eye.x, camera.position.y, eye.z);
+        reflected.rotation.set(eye.pitch, -eye.yaw, 0, "YXZ");
+      } else if (wallZ !== undefined) {
         reflected.position.set(eye.x, camera.position.y, 2 * wallZ - eye.z);
         reflected.rotation.set(eye.pitch, Math.PI - eye.yaw, 0, "YXZ");
       } else {

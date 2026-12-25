@@ -6,7 +6,7 @@
   "packageManager": "bun@1.4.2",
   "scripts": {
     "dev": "bun source-code/development-automation/dev.ts",
-    "start": "bun --smol source-code/backend-service/index.ts",
+    "start": "bun --smol source-code/development-automation/preview.ts",
     "check": "tsc --noEmit && prettier --check source-code package.json tsconfig.json not-code",
     "format": "prettier --write source-code package.json tsconfig.json not-code",
     "build": "bun run models && bun source-code/development-automation/build.ts",
@@ -15,15 +15,18 @@
     "test:views": "node source-code/frontend-web-ux/tests/views.mjs",
     "test:trips": "bun source-code/frontend-web-ux/tests/trips.ts",
     "test:ios": "bun source-code/frontend-web-ux/tests/ios/run.ts",
+    "test:companions": "node ../../services-libraries/xmu-multiplayer/tests/companions.mjs",
     "test:e2e": "playwright test --config source-code/development-automation/playwright.config.ts",
     "models": "bun source-code/sculta/compile.ts",
     "test:mcp": "bun source-code/sculta/tests/mcp.ts",
     "test:grid": "bun source-code/frontend-web-ux/tests/grid.ts",
-    "test:review": "bun source-code/frontend-web-ux/tests/review.ts"
+    "test:review": "bun source-code/frontend-web-ux/tests/review.ts",
+    "preview": "bun run start"
   },
   "dependencies": {
     "@libraries/telemetry": "file:../../services-libraries/telemetry",
     "@libraries/xmu-campus-switch": "file:../../services-libraries/xmu-campus-switch",
+    "@libraries/xmu-multiplayer": "file:../../services-libraries/xmu-multiplayer",
     "three": "0.187.0"
   },
   "devDependencies": {

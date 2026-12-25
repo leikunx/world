@@ -1,3 +1,4 @@
+import { stand, terrace, dais, daisHeight } from "./athletics";
 import {
   arc,
   clamp,
@@ -126,6 +127,33 @@ function besideSeating(p: SavedPosition) {
       z = wall.head - clearance - 0.01;
   }
   return { ...p, z, feet: Math.max(p.feet, support(p.x, z)) };
+}
+
+// Recover visits to the former seating steps. Only accept positions on
+// their old tread or a legal flight above it. The lowest step now meets
+// the railing so an old position there must move clear of the edge.
+function besideDais(p: SavedPosition) {
+  const { x, z } = inverse(stand, p);
+  const { front, step, rows, rise } = terrace;
+  const r = p.ride === "fly" ? 0.48 : p.ride === "bike" ? 0.46 : 0.34;
+  if (z < front - 1.1 || z > front + rows * step) return p;
+  // The bin at the inner edge moved to the outside of the staircase.
+  if (
+    Math.abs(x - dais.bin) < 0.28 + r &&
+    Math.abs(z - front + 0.24) < 0.275 + r &&
+    p.feet >= -0.08 &&
+    p.feet < 1.14
+  ) {
+    if (p.ride === "fly" || p.feet <= 0.08) return { ...p, ...local(stand, x, front - 1.07) };
+    return p;
+  }
+  if (Math.abs(x) > dais.half - r || z < front - r) return p;
+  const former = z < front ? 0 : 2 * Math.ceil((1 + Math.floor((z - front) / step)) / 2) * rise;
+  if (p.feet < former - 0.08 || (p.ride !== "fly" && p.feet > former + 0.08)) return p;
+  if (p.ride === "fly" && p.feet > 4.14) return p;
+  if (z < front + dais.lip + r)
+    return { ...p, ...local(stand, x, front - r - 0.08), feet: p.ride === "fly" ? p.feet : 0 };
+  return { ...p, feet: Math.max(p.feet, daisHeight) };
 }
 
 // The original stage used a wide centre aisle across the channel.
@@ -367,7 +395,7 @@ export class Explorer {
         ? q.feet <= limit && this.nav.air(q.x, q.z, q.feet)
         : this.nav.walk(q.x, q.z, q.ride === "bike" ? 0.46 : 0.34);
     if (!available(p)) {
-      p = besideSeating(p);
+      p = besideDais(besideSeating(p));
       p = besideParking(besideIsland(p), this.nav);
       if (!available(p)) return false;
     }

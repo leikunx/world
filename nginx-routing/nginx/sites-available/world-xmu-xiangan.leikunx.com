@@ -1,3 +1,11 @@
+# A reconnect costs one same-origin session request and one upgrade.
+# Allow shared campus networks to reconnect without an unbounded queue.
+limit_req_zone $binary_remote_addr zone=xmu_xiangan_campus:1m rate=10r/s;
+map $http_upgrade $xmu_xiangan_socket {
+    default close;
+    websocket upgrade;
+}
+
 # The workstation supplies precompressed files. Stock Nginx does not need
 # a Brotli module, a JavaScript runtime or an on-request compressor here.
 map $http_accept_encoding $xiangan_suffix {
@@ -75,6 +83,21 @@ server {
     add_header Content-Encoding $xiangan_encoding;
     add_header Content-Disposition $xiangan_disposition;
 
+    location ^~ /api/campus/ {
+        proxy_pass http://127.0.0.1:3037;
+        limit_req zone=xmu_xiangan_campus burst=50 nodelay;
+        limit_req_status 429;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $xmu_xiangan_socket;
+        proxy_set_header Authorization "";
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_read_timeout 90s;
+        proxy_send_timeout 15s;
+        access_log off;
+    }
     location ^~ /api/ {
         proxy_pass http://127.0.0.1:3023;
         proxy_http_version 1.1;
@@ -125,9 +148,23 @@ server {
     location ~ ^/assets/[\w.-]+\.js$ {
         types { }
         default_type application/javascript;
+        try_files $uri$xiangan_suffix $uri @prior_js;
+    }
+    location @prior_js {
+        if ($uri !~ "^/assets/[A-Za-z0-9_-]+-[A-Za-z0-9_-]{8}\.js$") { return 404; }
+        root /srv/world/services/world-xmu-xiangan-previous/dist/client;
+        types { }
+        default_type application/javascript;
         try_files $uri$xiangan_suffix $uri =404;
     }
     location ~ ^/assets/[\w.-]+\.css$ {
+        types { }
+        default_type text/css;
+        try_files $uri$xiangan_suffix $uri @prior_css;
+    }
+    location @prior_css {
+        if ($uri !~ "^/assets/[A-Za-z0-9_-]+-[A-Za-z0-9_-]{8}\.css$") { return 404; }
+        root /srv/world/services/world-xmu-xiangan-previous/dist/client;
         types { }
         default_type text/css;
         try_files $uri$xiangan_suffix $uri =404;

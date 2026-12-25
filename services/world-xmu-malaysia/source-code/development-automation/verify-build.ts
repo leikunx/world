@@ -125,6 +125,7 @@ const deferred = [
   "map-finishes",
   "map-tools",
   "memorial",
+  "gate-detail",
   "reflections",
   "shade-trees",
   "turf",
@@ -178,6 +179,8 @@ for (const name of names) {
       assert(name.startsWith("reflections-"), "Walking material shader in " + name);
     if (/vec3 wave\(vec2 d|Lake reflection/.test(text))
       assert(name.startsWith("reflections-"), "Lake reflection in " + name);
+    if (/vec3 basinWave\(|031 jets|uniform sampler2D slabMask/.test(text))
+      assert(name.startsWith("gate-detail-"), "Gate fountain in " + name);
     if (/TubeGeometry|TorusGeometry|CatmullRomCurve3/.test(text))
       assert(name.startsWith("bicycle-"), "Bicycle geometry in " + name);
     assert(

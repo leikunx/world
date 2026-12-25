@@ -1,6 +1,9 @@
+import { masts, plinth, planters } from "./west-court-plan";
+import { endHardware, floodlights, floodHeads } from "./court-hardware";
+import { shafts, frameLegs, beams, stepRise } from "./apron";
 import { deckSteps, deckLevel, equipment } from "./exercise-deck";
 import { singles, parallel, mats, rubberTop } from "./exercise-plan";
-import { beforeStand, originalPlan } from "./edition";
+import { beforeStand, laterBend, originalPlan } from "./edition";
 import { links, linkPiers, walks, walkPost, westOpening } from "./covered-plan";
 import {
   arbor,
@@ -36,6 +39,7 @@ import {
   stairInner,
   stairHalf,
   deckTop,
+  pitchY,
 } from "./field-plan";
 // One placement list for the interactive map and the standalone Sculta scene.
 import survey from "../../../data/survey/grounds.json" with { type: "json" };
@@ -287,12 +291,60 @@ export function placeWhite(bounds: Record<string, Bounds>, put: Place) {
         court(x + 7.5 * side, z, 0.201, 0.22, 0.052, 27.78);
         court(x, z + 14 * side, 0.201, 15.22, 0.052, 0.22);
         court(x, z + 11.1 * side, 0.205, 4.9, 0.064, 5.58, 0, 0xd2b8a5);
-        court(x, z + 15.2 * side, 1.77, 0.32, 3.32, 0.32);
-        court(x, z + 14 * side, 3.39, 0.19, 0.2, 2.4);
-        court(x, z + 12.8 * side, 3.59, 1.82, 1.06, 0.14);
+        const { foot, glass, reach, shared, depth, buildBase } = endHardware(z, side);
+        if (buildBase) court(x, foot, 0.375, 1.26, 0.51, depth, 0, 0x889d8e);
+        if (shared) {
+          court(x, foot - side * 0.26, 1.25, 0.26, 1.36, 0.24);
+          court(x, foot - side * 0.48, 2.12, 0.23, 1.18, 0.23);
+          court(x, foot - side * 0.81, 2.91, 0.185, 0.66, 0.71);
+        } else court(x, foot, 1.77, 0.32, 3.32, 0.32);
+        const from = shared ? 1.05 : 0;
+        court(x, (foot + glass - side * from) / 2, 3.39, 0.19, 0.2, reach - from);
+        court(x, glass, 3.59, 1.82, 1.06, 0.14);
       }
     }
+  if (masts.length) {
+    block(plinth.x, plinth.y / 2, plinth.z, plinth.w, plinth.y, plinth.d);
+    for (const { x, z, w, d } of planters) block(x, 0.38, z, w, 0.76, d, 0xd6ded7);
+    for (const { x, z, height } of masts) block(x, height / 2, z, 0.14, height, 0.14, 0xb6bab8);
+  }
+  for (const { x, z, height } of floodlights) {
+    court(x, z, height / 2, 0.2, height, 0.2);
+    for (const [side, down, arm] of floodHeads) {
+      court(x, z + (side * arm) / 2, height - down, 0.09, 0.09, arm);
+      court(x - 0.11, z + side * arm, height - down, 0.21, 0.38, 0.46, 0, 0x656f70);
+    }
+  }
   southVolumes((x, z, w, d, hi, lo, a) => block(x, (hi + lo) / 2, z, w, hi - lo, d, 0xeae7df, a));
+  // These solids retain their measured XY positions in the north-up kit.
+  put(
+    "apronFill",
+    laterBend ? 0x88b5a6 : 0xd1d1c6,
+    0,
+    laterBend ? pitchY : 0,
+    0,
+    1,
+    laterBend ? 0.16 : 3,
+  );
+  if (laterBend) {
+    put("upperYard", 0xe0ddd0, 0, 0.058, 0, 1, 0.055);
+    put("hardCourt", 0xd1d1c6, 0, pitchY + 0.012, 0, 1, 0.032);
+    put("stepLip", 0x577e70, 0, pitchY + stepRise, 0, 1, stepRise);
+    put("stepDeck", 0x9eb9a6, 0, rubberTop, 0, 1, stepRise);
+    for (const [x, z, h] of [...shafts, ...frameLegs])
+      block(x, rubberTop + h / 2, z, 0.13, h, 0.13, 0x68706a);
+    for (const [x, z, a, b, h] of beams)
+      block(
+        (x + a) / 2,
+        rubberTop + h,
+        (z + b) / 2,
+        Math.hypot(x - a, z - b),
+        0.1,
+        0.1,
+        0xd7d3b8,
+        -Math.atan2(b - z, a - x),
+      );
+  }
   if (!originalPlan) {
     const post = (x: number, z: number, base: number, h: number, d = 0.14) => {
       block(x, base + h / 2, z, d, h, d, 0x9b9d98);
@@ -438,11 +490,11 @@ export function placeWhite(bounds: Record<string, Bounds>, put: Place) {
       stadium(p.u, p.v, (p.y - drop) / 2, f.width, p.y + drop, p.len, f.dx ? Math.PI / 2 : 0);
   // Rotate the walk's exact planting positions back to north-up. The
   // detached white model ends at the boundary, without the street trees.
-  for (const { x, z, y, h, r } of trees) {
+  for (const { x, z, y, h, r, plot } of trees) {
     if (!inside(x, z, boundary)) continue;
     const u = c * x - s * z,
       v = s * x + c * z;
-    const base = Math.min(0, y);
+    const base = plot === "SW" ? rubberTop : Math.min(0, y);
     const stem = y - base + h * 0.65;
     put("disc", 0xa9a99d, u, base + stem / 2, v, h * 0.056, stem, h * 0.056);
     put("crown", 0xb4c1af, u, y + h * 0.655, v, 2 * r, h * 0.69, 2 * r);

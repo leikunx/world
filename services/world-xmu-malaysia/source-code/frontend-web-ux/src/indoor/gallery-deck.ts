@@ -80,9 +80,11 @@ function platform(r: Layout) {
       r.solid("navy", x, upper * 0.5, mid + z, 0.192, upper, 0.188);
       r.box("navy", x, 0.067, mid + z, 0.352, 0.134, 0.361);
     });
-    range(5, 2.423, (z) => {
+    // Parallel display silhouettes read as a group from the deck,
+    // with exposed blue floor and a clear lengthwise path between banks.
+    range(7, 1.605, (z) => {
       const bx = centre + s * 2.264,
-        bz = mid + z;
+        bz = 3.32 + z;
       r.at(
         bx,
         bz,
@@ -106,6 +108,29 @@ function platform(r: Layout) {
             r.round("chrome", 0.342 * s, 1.119, -0.738, 0.051, 2.238);
           }
           r.round("silver", 0, 2.206, -0.738, 0.051, 0.689, 0, Q);
+          for (const sign of [-1, 1]) {
+            r.round("iron", 0, 1.236, sign * 0.826, 0.426, 0.092, Q);
+            for (let n = 0; n < 8; n++) {
+              const angle = (n * Math.PI) / 4;
+              r.round(
+                "charcoal",
+                0.206 * Math.cos(angle),
+                1.236 + 0.206 * Math.sin(angle),
+                sign * 0.887,
+                0.037,
+                0.061,
+                Q,
+              );
+            }
+            r.box("steel", sign * 0.227, 0.032, 0, 0.097, 0.064, 1.458);
+          }
+          // Fixed, non-operational markers and guide colours only.
+          r.box("steel", -0.101, 1.682, -0.584, 0.283, 0.074, 0.175);
+          r.box("silver", 0, 1.601, -0.639, 0.042, 0.229, 0.264);
+          r.round("cabinetBlue", -0.175, 1.682, -0.632, 0.228, 0.039, Q);
+          r.round("silver", -0.175, 1.682, -0.659, 0.128, 0.015, Q);
+          r.round("steel", 0, 1.616, -0.512, 0.078, 0.418);
+          r.box("ivory", 0.047, 1.61, -0.76, 0.177, 0.158, 0.017);
           r.barrier(0, 0, 0.853, 2.145, 0, false, 2.224);
         },
         upper,

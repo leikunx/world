@@ -1,0 +1,317 @@
+#campusChat {
+  --cc-gap: clamp(8px, 2.5vw, 16px);
+  position: fixed;
+  inset: calc(var(--cc-top, 0px) + var(--cc-height, 100dvh) / 2) 0 auto;
+  transform: translateY(-50%);
+  margin: 0 auto;
+  width: min(94vw, 430px);
+  height: min(490px, calc(var(--cc-height, 100dvh) - 24px));
+  max-height: 94dvh;
+  padding: 0;
+  background: #fffef6;
+  color: #1c423e;
+  border: 0;
+  border-radius: 20px;
+  box-shadow: 0 16px 64px #091b2c80;
+  overflow: hidden;
+  font:
+    14px/1.5 -apple-system,
+    BlinkMacSystemFont,
+    "PingFang SC",
+    sans-serif;
+}
+#campusChat[open] {
+  display: flex;
+  flex-direction: column;
+}
+#campusChat::backdrop {
+  background: #09253761;
+}
+#campusChat :is(button, input) {
+  font: inherit;
+  touch-action: manipulation;
+  border-radius: 14px;
+  min-height: 40px;
+  padding: 0 13px;
+}
+#campusChat button {
+  font-weight: 650;
+}
+#campusChat .cc-bar,
+.cc-compose,
+.cc-state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px var(--cc-gap);
+}
+.cc-bar {
+  color: #fff;
+  background: #104943;
+}
+.cc-bar strong {
+  display: block;
+  font-size: 19px;
+  letter-spacing: 1.5px;
+}
+.cc-bar small {
+  font-size: 10px;
+  color: #b9e1d6;
+  letter-spacing: 1.6px;
+}
+.cc-bar button {
+  background: #ffffff19;
+}
+.cc-bar .cc-mute {
+  margin-left: auto;
+}
+#campusChat .cc-close {
+  font-size: 24px;
+  line-height: 1;
+  padding: 0;
+  width: 40px;
+  border-radius: 50%;
+}
+.cc-audience {
+  display: flex;
+  align-items: center;
+  padding-inline: var(--cc-gap);
+  gap: 6px;
+  flex: none;
+  background: #e6f2e8;
+}
+.cc-people {
+  padding-block: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #2b645d;
+  overflow: auto;
+  white-space: nowrap;
+  flex: 1;
+  touch-action: pan-x;
+}
+#campusChat .cc-include {
+  color: #104943;
+  text-decoration: underline;
+  font-size: 13px;
+  padding: 0 4px;
+  min-height: 34px;
+  flex: none;
+}
+.cc-log {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--cc-gap);
+  touch-action: pan-y;
+  background: linear-gradient(#f7f8ef, #fffef6);
+  scrollbar-width: thin;
+}
+.cc-empty {
+  min-height: 100%;
+  display: grid;
+  align-content: center;
+  text-align: center;
+  gap: 8px;
+  color: #55716e;
+  font-size: 13px;
+  padding: 12px;
+}
+.cc-empty strong {
+  font-size: 17px;
+  color: #194b43;
+}
+.cc-line {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 14px 0;
+}
+.cc-line small {
+  font-size: 12px;
+  color: #536e69;
+  overflow-wrap: anywhere;
+}
+.cc-line span {
+  color: #173e39;
+  background: #e7efe9;
+  border-radius: 3px 16px 16px;
+  padding: 9px 14px;
+  max-width: 88%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: 16px;
+  user-select: text;
+  -webkit-user-select: text;
+  unicode-bidi: plaintext;
+}
+.cc-me {
+  align-items: flex-end;
+}
+.cc-me span {
+  color: #fff;
+  background: #146659;
+  border-radius: 16px 3px 16px 16px;
+}
+.cc-state {
+  justify-content: space-between;
+  gap: 5px;
+  color: #50665e;
+  font-size: 12px;
+  padding-top: 9px;
+  padding-bottom: 5px;
+}
+.cc-state span:empty::before {
+  content: "仅保留本页最近 40 条，刷新后清空";
+}
+.cc-state span:not(:empty),
+.cc-state .cc-over {
+  color: #a33e1b;
+}
+.cc-state small {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.cc-compose {
+  padding-top: 3px;
+}
+.cc-fold,
+.cc-keyhint {
+  display: none;
+}
+#campusChat input {
+  flex: 1;
+  min-width: 0;
+  background: white;
+  border: 1px solid #afc6be;
+  color: #133939;
+  user-select: text;
+  -webkit-user-select: text;
+  font-size: 16px;
+  min-height: 44px;
+}
+#campusChat :is(input, button):focus-visible {
+  outline: 2px solid #db9c25;
+  outline-offset: 2px;
+}
+#campusChat .cc-send {
+  background: #ffce66;
+  color: #483009;
+  min-height: 44px;
+  min-width: 66px;
+}
+#campusChat .cc-send:disabled {
+  background: #e6ece6;
+  color: #58716c;
+  cursor: default;
+}
+@media (max-height: 510px) {
+  #campusChat .cc-bar,
+  .cc-compose {
+    padding-block: 5px;
+  }
+  .cc-state {
+    padding-block: 1px;
+  }
+  .cc-bar small {
+    display: none;
+  }
+  .cc-people {
+    padding-block: 3px;
+  }
+}
+/* Mobile keyboards shrink the visual viewport independently of media queries. */
+#campusChat.cc-short {
+  height: calc(var(--cc-height) - 4px);
+  border-radius: 12px;
+}
+#campusChat.cc-short :is(.cc-bar, .cc-compose, .cc-people) {
+  padding-block: 2px;
+}
+#campusChat.cc-short .cc-bar button {
+  min-height: 32px;
+}
+#campusChat.cc-short .cc-bar small,
+#campusChat.cc-short .cc-state:has(span:empty):not(:has(.cc-over)) {
+  display: none;
+}
+#campusChat.cc-short .cc-state {
+  padding-block: 0;
+}
+#campusChat.cc-short .cc-line {
+  margin: 5px 0;
+}
+#campusChat.cc-short .cc-line span {
+  padding-block: 4px;
+}
+/* Safari can leave a single line between its tab and keyboard toolbars. */
+#campusChat.cc-strip {
+  width: min(730px, calc(100vw - var(--left) - var(--right)));
+  max-width: none;
+  inset-block: var(--cc-top) auto;
+  transform: none;
+  height: var(--cc-height);
+  max-height: none;
+  -webkit-text-size-adjust: 100%;
+}
+#campusChat.cc-strip .cc-bar,
+#campusChat.cc-strip .cc-log {
+  display: none;
+}
+#campusChat.cc-strip .cc-compose {
+  flex: 1;
+  padding-inline: 6px;
+  gap: 6px;
+}
+#campusChat.cc-strip .cc-fold {
+  display: block;
+  color: #104943;
+}
+#campusChat.cc-inline {
+  flex-direction: row;
+  align-items: center;
+  height: clamp(14px, var(--cc-height), 48px);
+  border-radius: 5px;
+}
+#campusChat.cc-inline .cc-audience {
+  padding-inline: 6px;
+  width: min(29%, 190px);
+  height: 100%;
+}
+#campusChat.cc-inline .cc-people {
+  padding-block: 0;
+  line-height: 1;
+  font-size: 12px;
+}
+#campusChat.cc-inline .cc-state {
+  display: none;
+}
+#campusChat.cc-inline .cc-compose {
+  padding-block: 0;
+  min-width: 0;
+  height: 100%;
+}
+#campusChat.cc-inline :is(input, button) {
+  min-height: 0;
+  height: 100%;
+  padding: 0 7px;
+  font-size: clamp(12px, var(--cc-height) - 2px, 16px);
+  line-height: 1;
+  border: 0;
+  outline-offset: -1px;
+  border-radius: 4px;
+}
+/* At this height the keyboard accessory covers the tap targets. The
+   software keyboard has its own Send key and its own Done button. */
+#campusChat.cc-keys :is(.cc-send, .cc-include, .cc-fold) {
+  display: none;
+}
+#campusChat.cc-keys .cc-keyhint {
+  display: block;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  color: #104943;
+}

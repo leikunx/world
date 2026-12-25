@@ -40,11 +40,12 @@ export function canopyColor(t: Tree) {
 // Continuous pale stone coping and smaller soil disc leave a legible rim
 // from above. The roots and leaf shadows sit on the correct surface.
 function treeBed(b: Builder, { x, z, y }: Tree) {
-  const d = 2 * planterRadius;
-  b.add("column", 0x9b9784, x, 0.048, z, d, 0.12, d, 0, "stone");
-  b.add("column", 0xdad5bd, x, 0.15, z, d - 0.11, 0.24, d - 0.11, 0, "stone");
-  b.add("column", 0xeee7d4, x, 0.38, z, d, 0.082, d, 0, "stone");
-  b.add("column", 0x534331, x, 0.46, z, d - 0.43, y - 0.46, d - 0.43);
+  const d = 2 * planterRadius,
+    floor = y - 0.47;
+  b.add("column", 0x9b9784, x, floor + 0.048, z, d, 0.12, d, 0, "stone");
+  b.add("column", 0xdad5bd, x, floor + 0.15, z, d - 0.11, 0.24, d - 0.11, 0, "stone");
+  b.add("column", 0xeee7d4, x, floor + 0.38, z, d, 0.082, d, 0, "stone");
+  b.add("column", 0x534331, x, floor + 0.46, z, d - 0.43, 0.01, d - 0.43);
   for (let i = 0; i < 6; i++) {
     const a = (i * pi) / 3;
     shrub(b, x + 0.68 * Math.cos(a), y, z + 0.68 * Math.sin(a), 0.18, 0.17, 0x526a30);
@@ -168,7 +169,7 @@ export function tree(b: Builder, t: Tree) {
     "panel",
     0xffffff,
     x,
-    (pruned ? 0.089 : t.exerciseBed ? y - 0.336 : y) + 0.012,
+    (pruned ? y - 0.381 : t.exerciseBed ? y - 0.336 : y) + 0.012,
     z,
     r * 2.38,
     0.006,

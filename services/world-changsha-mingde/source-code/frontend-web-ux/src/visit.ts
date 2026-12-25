@@ -80,7 +80,8 @@ const groups: [string, [Place, string][]][] = [
       [hall("library"), "5 层 · 首层阅览区"],
       [shuren, originalPlan ? "初版入口" : "登八级台阶"],
       [hall("sizhen"), "约 5 层 · 展廊"],
-      [hall("arts"), "约 4 层 · 东西两厅"],
+      ...(edition ? [] : [[hall("arts-front"), "南门广场 · 弧形正门"] as [Place, string]]),
+      [hall("arts"), edition ? "约 4 层 · 东西两厅" : "教学通道 · 东西两厅"],
     ],
   ],
 ];

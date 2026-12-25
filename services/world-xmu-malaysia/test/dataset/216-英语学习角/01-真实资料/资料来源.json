@@ -38,6 +38,57 @@
     "版本": "0d777ab27865618345d691c0e250c09e70fc048ac13f168261021d835170c7a8"
   },
   {
+    "编号": "ELEC-Poster",
+    "等级": "A",
+    "路径": "not-code/resources/校方补充资料/本机原图/ELEC-Poster.png",
+    "标题": "英语学习角书柜侧",
+    "出处": "https://www.xmu.edu.my/index.php/ELEC/services-programmes",
+    "原图网址": "https://www.xmu.edu.my/sites/default/files/2025-10/elec-poster.jpg",
+    "采集日期": "2026-12-25T07:28:44.800Z",
+    "采集工具": "Playwright Extension 1.66.0",
+    "版本": "0cc8ab8473be78218f7ab49166035d43302519d6539d1d61192fe3478ca1be49",
+    "授权": "校方公开资料，仅限在本机核验。未取得再分发许可。原图不得进入客户端或版本库。",
+    "宽高": [
+      1239,
+      1753
+    ],
+    "实拍日期": null,
+    "适用起止": [
+      null,
+      null
+    ],
+    "核对范围": "仅用同一海报上部室内主图，不重复计算底部小图。只核对在活动人员和文字以外能看清的陈设。",
+    "解码": "浏览器 sRGB 画布无损保存，保留原尺寸。",
+    "像素摘要": "3f54ba18e684eadc575c4d95349912dff6aeef9d2f342ca4f62dcddebdfac276"
+  },
+  {
+    "编号": "SFS-85L",
+    "等级": "A",
+    "路径": "not-code/resources/校方补充资料/本机原图/SFS-85L.jpg",
+    "标题": "英语学习角玻璃隔断侧",
+    "出处": "https://www.xmu.edu.my/campus-life/student-handbook",
+    "原图网址": "https://www.xmu.edu.my/sites/default/files/2026-12/SFS%20Student%20Handbook%202026%20_December%202026_.pdf",
+    "采集日期": "2026-12-25T08:58:38.003Z",
+    "采集工具": "Playwright Extension 1.66.0",
+    "版本": "5a565014b9528ac23b62d124c885451343ea43ac6c720c416e040b3ff99367b6",
+    "授权": "校方公开资料，仅限在本机核验。未取得再分发许可。原图不得进入客户端或版本库。",
+    "宽高": [
+      298,
+      182
+    ],
+    "实拍日期": null,
+    "适用起止": [
+      null,
+      null
+    ],
+    "核对范围": "预科手册第 84 页右下标题续至 85 页右上。第 65 页标明 B1#G03。与 ELEC 海报地毯、沙发、圆桌和玻璃分格互证。",
+    "文档摘要": "e7bacc2bf7fd878b4391814aeb61fd41de5881cf556fa1b281e7f7a41e389ab4",
+    "页码": [
+      "85"
+    ],
+    "手册": "手册0"
+  },
+  {
     "编号": "待补",
     "等级": "E",
     "说明": "没有可直接核实该属性的资料，保留验收位。"

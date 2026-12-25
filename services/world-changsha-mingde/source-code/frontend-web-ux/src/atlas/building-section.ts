@@ -1,3 +1,4 @@
+import { edition as comparisonEdition } from "../edition";
 import { editionQuery } from "../edition";
 import { diningLevels, boundary, inside, pond, survey, theta, type Footprint } from "../site";
 import { buildings, type Landmark } from "./catalog";
@@ -61,7 +62,12 @@ export const floorGuides: Record<string, FloorGuide> = {
     storeys: 4,
     opened: 1,
     note: "设计资料列四层。弧形石阶和侧坡通向同一门厅，连通东西两厅。",
-    entries: [["艺术馆入口", "hall-arts"]],
+    entries: comparisonEdition
+      ? [["艺术馆入口", "hall-arts"]]
+      : [
+          ["广场正门", "hall-arts-front"],
+          ["教学侧入口", "hall-arts"],
+        ],
   },
   gym: {
     storeys: 0,

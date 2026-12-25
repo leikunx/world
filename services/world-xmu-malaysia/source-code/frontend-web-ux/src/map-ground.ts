@@ -59,7 +59,8 @@ export const mapSurface = {
  vec4 mapSport(vec2 uv,mat2 screen,bool white){
    vec2 centre,span,limits;
    int sport;
-   if(uv.y< -8.&&courtAt(uv,screen,centre,span,limits,sport)){
+   float bankOffset;
+   if(uv.y< -8.&&courtAt(uv,screen,centre,span,limits,sport,bankOffset)){
      bool hoops=sport==BASKETBALL;
      CourtLines lines=courtLines(centre,span,limits,sport,hoops?.09:.125,.125);
      vec3 apron=white?vec3(.535,.593,.597):vec3(.153,.224,.447);

@@ -38,14 +38,62 @@ def pose_test(m, estimate, floor_to_lens, pose):
     return matrix(info, pose), t.tolist()
 
 
+def still_frame(key, view, photo, shot, actual, out):
+    """Compare only the recorded photograph's field. Keep the uncut game
+    frame for context. No ambiguity about regions outside a printed crop."""
+    pose = view['相机']
+    registration = view['定点实拍']
+    check(shot['key'] == key and shot['id'] == view['场景'] and
+          shot['photo'] == view['实拍'] and digest(photo) == view['原图SHA256'] and
+          digest(actual) == shot['sha256'] and registration == pose['局部配准'], key)
+    position = dict(**registration['站位'], photo=view['实拍'])
+    e, t = pose_test(shot['measurement'], position, shot['height'], pose)
+    source = Image.open(photo).convert('RGB')
+    check(list(source.size) == pose['原始宽高'], key)
+    if registration['取图像素'] is not None:
+        x0, y0, x1, y1 = registration['取图像素']
+        check(0 <= x0 < x1 <= source.width and 0 <= y0 < y1 <= source.height, key)
+        source = source.crop((x0, y0, x1, y1))
+    game = Image.open(actual)
+    check(game.size == (960, 540) and game.convert("RGBA").getextrema()[-1] == (255,255), key)
+    game = game.convert('RGB')
+    check(np.asarray(game).std() > 3, key)
+    # Project the game onto the intact photographed rectangle. The optional
+    # roll is fixed from the real horizon before either build is replayed.
+    angle = np.deg2rad(registration['地平线倾角估计度'])
+    extent = 960 * np.tan(np.deg2rad(registration['水平视野估计度']/2)) / np.tan(np.deg2rad(56))
+    w, h = source.size
+    scale = extent / w
+    c, s = np.cos(angle)*scale, np.sin(angle)*scale
+    matrix = (c,s,480 - (w*c+h*s)/2, -s,c,270 - (h*c-w*s)/2)
+    for u in (-w/2, w/2):
+        for v in (-h/2, h/2):
+            check(abs(c*u + s*v) <= 480 and abs(c*v - s*u) <= 270,key+" fov")
+    field = game.transform((w,h), Image.Transform.AFFINE, matrix, Image.Resampling.BICUBIC)
+    pair = Image.new('RGB', (1920,540), '#112230')
+    for j, im in enumerate([source,field]):
+        thumb = im.copy()
+        thumb.thumbnail((960,540),Image.Resampling.LANCZOS)
+        pair.paste(thumb,(960*j+(960-thumb.width)//2,(540-thumb.height)//2))
+    pair.save(out / (key+'-pair.png'))
+    diff = ImageChops.difference(source, field)
+    diff.thumbnail((480,480),Image.Resampling.LANCZOS)
+    diff.save(out / (key+'-diff.png'))
+    return dict(key=key, room=view['场景'], photo=view['实拍'], image=shot['sha256'],
+                centreErrorPx=e, MAE=float(np.asarray(diff).mean()), transform=t,
+                angles=pose['取景方向'], source=digest(photo), still=registration, height=shot['height'])
+
+
 def examine(folder, out):
     check(not out.resolve().is_relative_to(ROOT), 'Use private output outside service')
     out.mkdir()
     results = []
     supplementary = []
-    links = read(DATA / '补证沿革.json')['补证']
+    contract = read(Path(__file__).with_name('contract.json'))
+    records = [read(DATA / path) for path in contract['history']]
+    check(records[-1]['版本'] == contract['version'], 'Dataset version')
     extra_views = {}
-    for location in links.values():
+    for location in (p for r in records for p in r['补证'].values()):
         for k, view in location['取景'].items():
             if k in extra_views:
                 for field in ('实拍', '场景', '方位', '俯角', '原图SHA256', '原取景'):
@@ -62,6 +110,15 @@ def examine(folder, out):
         place = index[name]
         base = DATA / place['目录']
         sources = {r['编号']: r for r in read(base / '01-真实资料/资料来源.json')}
+        stills = {shot['key']: shot for shot in summary.get('stills', [])}
+        expected = {key for key, v in extra_views.items()
+                    if '定点实拍' in v and v['场景'] == name}
+        check(set(stills) == expected and len(expected) == len(summary.get('stills', [])), name)
+        for key, shot in stills.items():
+            v = extra_views[key]
+            photo = ROOT / sources[v['实拍']]['路径']
+            check(shot['height'] == plan.get('walkingEyeHeight', plan['eyeHeight']), key)
+            supplementary.append(still_frame(key, v, photo, shot, folder / (key + '.png'), out))
         captures = {s['key']: s for s in run['shots']}
         declared = {v['photo']: v for v in plan['stations']}
         tasks = []

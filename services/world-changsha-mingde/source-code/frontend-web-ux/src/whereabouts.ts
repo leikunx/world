@@ -194,7 +194,7 @@ for (const [area, stops] of [
     "生活区",
     "poem dorm dorm-north dorm-middle dorm-south dorm-east staff staff-south staff-north residence-north residence-south link-north link-south hall-dorm-north hall-dorm-middle hall-dorm-south hall-staff",
   ],
-  ["艺术区", "arts hall-arts arts-east arts-west"],
+  ["艺术区", "arts hall-arts hall-arts-front arts-east arts-west"],
 ] as const) {
   for (const id of stops.split(" ")) districts.set(id, area);
 }

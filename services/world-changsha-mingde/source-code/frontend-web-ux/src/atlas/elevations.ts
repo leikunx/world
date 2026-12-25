@@ -3,7 +3,8 @@
 import * as T from "three";
 import type { FeatureRange } from "../kit";
 import type { Landmark } from "./catalog";
-import { fronts } from "./elevation-list";
+import { elevationYaw } from "./elevation-list";
+import { laterBend } from "../edition";
 import { el } from "./shell";
 
 const names = ["正面", "背面", "左侧", "右侧", "俯视"];
@@ -26,6 +27,8 @@ function buildings(l: Landmark): Parcel[] {
       return [["乐诚堂北翼"], ["乐诚堂中翼"], ["乐诚堂南翼"], [forecourt, id], [arcade, id]];
     case "chengde":
       return [["成德楼北翼"], ["成德楼南翼"], [arcade, id]];
+    case "middle-wing":
+      return laterBend ? [[l.place.name], [forecourt, id]] : [[l.place.name]];
     case "arts":
       return [["弼时艺术馆西厅"], ["弼时艺术馆东厅"], [arcade, id]];
     case "gym":
@@ -175,7 +178,7 @@ export function showViews(
   dialog: HTMLDialogElement,
   start: string | null,
 ) {
-  const front = fronts.get(site.place.id);
+  const front = elevationYaw(site.place.id);
   if (front === undefined) throw Error("该地点没有正立面");
   const reference = isolate(scene, site);
   const sheet = el("study-body");

@@ -1,6 +1,6 @@
 import type { RoomInfo } from "./catalogue";
 import type { Layout } from "./layout";
-import { advance, restorePose, spawn, turn } from "./motion";
+import { advance, entryPose, restorePose, turn } from "./motion";
 import { roomView } from "./view";
 import { panelStyles } from "../hud";
 import css from "./walk.css?inline";
@@ -11,6 +11,20 @@ export function explore(info: RoomInfo, room: Layout) {
   if (document.getElementById("inside")) return;
   const back = location.hash.startsWith("#room=") ? "" : location.hash;
   const key = "world-xmu-malaysia.v1.room." + room.id;
+  const cameraNames: Record<string, string> = {
+    "090": "医学书架视角",
+    "094": "圆桌视角",
+    "096": "咨询台视角",
+    "097": "架间视角",
+    "135": "诊桌视角",
+    "167": "临湖视角",
+    "177": "休息吧视角",
+    "199": "前厅视角",
+    "201": "一号卧室",
+  };
+  const alternate = room.alternateEntries;
+  const count = alternate?.length ? alternate.length + 1 : room.stations.length;
+  const viewName = cameraNames[room.id] ?? "桌面视角";
   const dialog = document.createElement("dialog");
   dialog.id = "inside";
   dialog.setAttribute("aria-labelledby", "inside-title");
@@ -21,8 +35,8 @@ export function explore(info: RoomInfo, room: Layout) {
     <button type="button" class="inside-leave" aria-label="退出室内漫游" autofocus>‹<span>返回</span></button>
     <div><small>${info.section}　/　局部</small><h2 id="inside-title">${info.name}</h2></div>
     <button type="button" class="inside-reset" title="回到起点（R）">回到起点</button>
-    ${room.walkStart && room.stations.length ? '<button type="button" class="inside-camera" aria-pressed="false">桌面视角</button>' : ""}
-    ${room.stations.length > 1 ? '<button type="button" class="inside-next" title="切换参考位置">换视角</button>' : ""}
+    ${room.walkStart && room.stations.length ? '<button type="button" class="inside-camera" aria-pressed="false"></button>' : ""}
+    ${alternate?.length ? '<button type="button" class="inside-next" title="切换步行起点">换位置</button>' : count > 1 ? '<button type="button" class="inside-next" title="切换参考位置">换视角</button>' : ""}
   </header>
   <div class="inside-note" role="status"></div>
   <div class="inside-move" role="group" aria-label="移动摇杆"><span></span></div>
@@ -35,7 +49,9 @@ export function explore(info: RoomInfo, room: Layout) {
   const note = one(".inside-note");
   let seen = 0;
   const poseButton = one<HTMLButtonElement>(".inside-camera");
-  let pose = spawn(room);
+  if (poseButton) poseButton.textContent = viewName;
+  const arrival = (index: number) => entryPose(room, index, window.innerWidth, window.innerHeight);
+  let pose = arrival(0);
   // Optical viewpoint only. Never replace the walking position or commit
   // a tripod position to sessionStorage, even when the tab loses focus.
   let tripod: typeof pose | undefined;
@@ -47,7 +63,7 @@ export function explore(info: RoomInfo, room: Layout) {
     if (restored) {
       pose = restored;
       const index = JSON.parse(state!).station;
-      if (Number.isInteger(index) && room.stations[index]) seen = index;
+      if (Number.isInteger(index) && index >= 0 && index < count) seen = index;
     }
   } catch {
     allowSave = false;
@@ -133,9 +149,9 @@ export function explore(info: RoomInfo, room: Layout) {
     if (!poseButton) return;
     tripod = enabled ? { ...room.stations[0]! } : undefined;
     poseButton.setAttribute("aria-pressed", String(enabled));
-    poseButton.textContent = enabled ? "返回步行" : "桌面视角";
+    poseButton.textContent = enabled ? "返回步行" : viewName;
     dirty = true;
-    tell(enabled ? "从桌面机位观察。拖动可环视，移动会回到原来的步行位置。" : "已回到步行位置");
+    tell(enabled ? viewName + "。拖动可环视，移动会回到原来的步行位置。" : "已回到步行位置");
   }
   if (poseButton)
     poseButton.onclick = () => {
@@ -145,19 +161,32 @@ export function explore(info: RoomInfo, room: Layout) {
     };
   function reset(index: number) {
     if (tripod) setTripod(false);
-    pose = spawn(room, index);
+    pose = arrival(index);
     seen = index;
     dirty = needsSave = true;
     redraw();
     tell(
-      room.stations.length > 1
-        ? "观察位置 " + (seen + 1) + " / " + room.stations.length
-        : info.note,
+      alternate?.length
+        ? index === 0
+          ? info.note
+          : "已切换到" + alternate[index - 1]!.name + "，这里与店内隔着玻璃。"
+        : count > 1
+          ? "观察位置 " + (seen + 1) + " / " + room.stations.length
+          : info.note,
     );
   }
   one(".inside-reset").onclick = () => reset(0);
   const next = one(".inside-next");
-  if (next) next.onclick = () => reset((seen + 1) % room.stations.length);
+  if (next)
+    next.onclick = () => {
+      const index = ((tripod ? 0 : seen) + 1) % count;
+      if (index === 0 && poseButton) {
+        // Look into the other bay without dropping the saved position.
+        setTripod(true);
+        tell("观察位置 1 / " + room.stations.length);
+        redraw();
+      } else reset(index);
+    };
   one(".inside-leave").onclick = () => dialog.close();
   // Safari can return focus to the body when a control is hidden. While
   // the modal is topmost the campus must not see indoor movement or Escape.

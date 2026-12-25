@@ -1,3 +1,4 @@
+import plan from "./stand-plan.json" with { type: "json" };
 import { DEG, inverse, offset, pose, type Point } from "./survey";
 
 // Local dimensions in metres. The university drawing has slightly skewed
@@ -17,9 +18,8 @@ export const pitchChart = {
   spot: 0.21,
 } as const;
 export const stand = offset(track, -4.6, 57.26);
-export const terrace = { front: -6.08, step: 0.413, rise: 0.168, rows: 16, half: 34.65 };
-export const aisles = [-21.12, -8.4, 8.4, 21.12];
-export const passage = 1.55;
+export const { terrace, aisles, passage, dais } = plan;
+export const daisHeight = terrace.rise * terrace.rows;
 
 // Metres in from the fence. The glass projects over the baseline and
 // the centre of the ring sits 0.38 m in front of the backboard.
@@ -34,6 +34,8 @@ export function standFloor(p: Point) {
   const { x, z } = inverse(stand, p);
   const { half, front, step, rows, rise } = terrace;
   if (Math.abs(x) > half || z < front || z > 1.97) return 0;
+  // VT154 shows a continuous plinth between the inner stairways.
+  if (Math.abs(x) <= dais.half) return daisHeight;
   const course = Math.min(rows, 1 + Math.floor((z - front) / step));
   const stairs = aisles.some((a) => Math.abs(a - x) < passage / 2);
   return (stairs ? course : 2 * Math.ceil(course / 2)) * rise;

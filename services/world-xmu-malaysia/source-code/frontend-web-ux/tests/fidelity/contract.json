@@ -1,7 +1,8 @@
 {
-  "version": "XMUM-20261225.1",
+  "version": "XMUM-20261225.2",
   "places": 242,
   "reality": 2001,
   "model": 211,
-  "sha256": "c735162569120b6b32bba8dacc16f2ffb0b765659657d1e712552a317fd2ba1b"
+  "sha256": "28a99c60f72bd1e008d5fad9e91e5544539ee1f39fe94bf9f9813f279be799b9",
+  "history": ["补证沿革.json", "补证沿革-02.json"]
 }

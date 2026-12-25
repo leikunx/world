@@ -1,0 +1,7 @@
+{
+  "sill": { "width": 3.84, "top": 0.108, "front": 0.97, "back": -1.32 },
+  "beam": { "bottom": 4.22, "top": 4.73, "front": 0.09, "back": -1.19 },
+  "jamb": 2.41,
+  "bays": 4,
+  "corner": 0.58
+}

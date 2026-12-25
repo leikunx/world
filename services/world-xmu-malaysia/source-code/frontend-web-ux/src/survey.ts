@@ -334,9 +334,10 @@ export const lySteps = Array.from({ length: 12 }, (_, i) => {
 export const lyLanding = lySteps[lySteps.length - 1]!.height;
 export const lyBeds = [-1, 1].map((sign) => offset(ly3, sign * 19.45, 31.66));
 export const d6 = surveyed(3397, 1633, 45, 13.5);
-// The glazed entry is on the long axis of the ellipse. The pair of red
-// roof structures in panorama 162 faces the drive on this side.
-export const d6Entrance = offset(d6, 0, 0, Math.PI / 2);
+// VT004 places the long shaded approach between D3 and D4. VT162
+// looks across the loop from that approach, with shelter on the left
+// and right. The twin service housings face the car park behind D6.
+export const d6Entrance = offset(d6, 0, 0, -Math.PI / 2);
 
 export const d6Apron = { inlay: 26.54, radius: 29.6, lip: 0.16, height: 0.115, sides: 80 };
 

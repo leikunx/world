@@ -6,12 +6,13 @@
   "packageManager": "bun@1.4.2",
   "scripts": {
     "dev": "bun source-code/development-automation/dev.ts",
-    "start": "bun --smol source-code/backend-service/index.ts",
+    "start": "bun --smol source-code/development-automation/preview.ts",
     "check": "tsc --noEmit && prettier --check source-code package.json tsconfig.json not-code",
     "format": "prettier --write source-code package.json tsconfig.json not-code",
     "build": "bun source-code/development-automation/build.ts",
     "build:dev": "bun run check && bun run build && bun run test && bun source-code/development-automation/verify-build.ts",
     "test": "bun test source-code",
+    "test:companions": "node ../../services-libraries/xmu-multiplayer/tests/companions.mjs",
     "test:e2e": "playwright test --config source-code/development-automation/playwright.config.ts",
     "test:ios": "bun source-code/frontend-web-ux/tests/ios/run.ts",
     "survey:panels": "node source-code/sculta/panels.mjs",
@@ -29,11 +30,13 @@
     "fidelity:models": "node source-code/frontend-web-ux/tests/fidelity/model-views.mjs",
     "fidelity:replay": "bun source-code/frontend-web-ux/tests/fidelity/replay.ts",
     "fidelity:receipts": "bun source-code/frontend-web-ux/tests/fidelity/receipts.ts",
-    "fidelity:report": "bun source-code/frontend-web-ux/tests/fidelity/assessment.ts"
+    "fidelity:report": "bun source-code/frontend-web-ux/tests/fidelity/assessment.ts",
+    "preview": "bun run start"
   },
   "dependencies": {
     "@libraries/telemetry": "file:../../services-libraries/telemetry",
     "@libraries/xmu-campus-switch": "file:../../services-libraries/xmu-campus-switch",
+    "@libraries/xmu-multiplayer": "file:../../services-libraries/xmu-multiplayer",
     "meshoptimizer": "1.1.1",
     "three": "0.187.0"
   },

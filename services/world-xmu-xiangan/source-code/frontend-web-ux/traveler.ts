@@ -13,7 +13,7 @@ type Cart = ReturnType<typeof import("./cart").campusCart>;
 type Room = ReturnType<typeof import("./foyer").readingRoom>;
 type Suit = "egret" | "lanyu";
 type View = "first" | "third";
-async function loadPlayer(id: Suit) {
+export async function loadPlayer(id: Suit) {
   const [module, bytes] = await Promise.all([
     import("@libraries/xmu-traveler/player"),
     modelBytes(id === "egret" ? "egret.glb" : "lanyu.glb"),

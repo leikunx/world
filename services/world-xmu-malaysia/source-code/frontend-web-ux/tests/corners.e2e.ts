@@ -11,6 +11,14 @@ test.beforeEach(async ({ page, baseURL }) => {
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("request", (r) => {
     const u = new URL(r.url());
+    // Joining the local room sends no payload. Every other write, including
+    // feedback drafts and any cross-origin request, must still fail the test.
+    if (
+      r.method() === "POST" &&
+      u.href === baseURL + "/api/campus/session" &&
+      r.postDataBuffer() === null
+    )
+      return;
     if (r.method() !== "GET" || (u.origin !== baseURL && !["data:", "blob:"].includes(u.protocol)))
       errors.push(r.method() + " " + u.pathname);
   });
@@ -343,4 +351,38 @@ test.describe("four corners on touch", () => {
     await page.waitForTimeout(240);
     expect(await pose(page)).toEqual(rest);
   });
+});
+
+test("closing a campus dialog preserves the next walking key, even before its close event", async ({
+  page,
+}) => {
+  await start(page, "/?place=gate&prefetch=0");
+  await expect(page.locator("#onlineOpen.connected")).toBeVisible();
+  for (const [button, dialog, close] of [
+    ["#chatOpen", "#campusChat", ".cc-close"],
+    ["#onlineOpen", "#campusPanel", ".cp-close"],
+  ] as const) {
+    await page.locator(button).click();
+    const modal = page.locator(dialog);
+    await expect(modal).toBeVisible();
+    const before = await value(page, "z");
+    // A key pressed while the dialog owns focus must not start the walk.
+    await page.keyboard.press("w");
+    expect(await value(page, "z")).toBe(before);
+    // HTMLDialogElement queues "close" for a later task. Reproduce the
+    // keydown in the gap without relying on the host's animation rate.
+    await modal.evaluate((el, selector) => {
+      el.querySelector<HTMLButtonElement>(selector)!.click();
+      if (el.hasAttribute("open")) throw Error("Dialog is still open");
+      document.body.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "w", code: "KeyW", bubbles: true, cancelable: true }),
+      );
+    }, close);
+    try {
+      await expect(modal).toBeHidden();
+      await expect.poll(() => value(page, "z"), { timeout: 4000 }).toBeLessThan(before - 0.6);
+    } finally {
+      await page.keyboard.up("w");
+    }
+  }
 });

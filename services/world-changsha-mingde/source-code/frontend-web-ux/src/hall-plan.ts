@@ -1,4 +1,5 @@
-import { beforeStand, originalPlan } from "./edition";
+import { artDoors, squareSurface } from "./arts-square-plan";
+import { beforeStand, originalPlan, edition } from "./edition";
 import { rostrum as r, deck, landing, standSteps } from "./field-plan";
 import { sideDoors } from "./covered-plan";
 import { wings, type Wing } from "./site";
@@ -50,8 +51,9 @@ export function rostrumSolids(solid: HallSolid) {
   for (let i = -2; i <= 2; i++) put(-57.8, i * 7.6, 0.62, 0.64, 11.2);
 }
 
-// CMIE's portfolio shows six shallow risers, a swept glass front and a
-// left-hand ramp. The radius, rise and interior door spans are estimates.
+// The southwest entrance and the estimated access on the northeast
+// diagonal share the same floor. Preserve the old R10 route and both
+// indoor links. Widths, rises and indoor fittings are provisional.
 export const artFloor = 0.935,
   artCeiling = 4.04;
 export const artWest = { x: 15, z: 45, w: 29.5, d: 15.7, turn: 49.3 };
@@ -68,7 +70,12 @@ export const foyer = {
 };
 export const ramp = { start: -17.1, end: -8.2, mid: 1.83, w: 1.76, back: -0.97 };
 export const rampFront = ramp.mid + ramp.w / 2;
-export const curvature = (u: number) => Math.sqrt(foyer.radius ** 2 - u * u) - foyer.radius + 0.082;
+// The northeast chamfer on way 470178181 is straight. Keep the curved
+// predecessor only in saved comparison editions.
+export const curvature = (u: number, earlier = !!edition) =>
+  earlier
+    ? Math.sqrt(foyer.radius ** 2 - u * u) - foyer.radius + 0.082
+    : -0.78 * Math.max(0, Math.abs(u) - foyer.span * 0.75);
 export const artSteps = Array.from({ length: foyer.count }, (_, i) => ({
   edge: foyer.landing + i * foyer.run,
   y: artFloor - i * foyer.rise,
@@ -78,24 +85,26 @@ const c = Math.cos(artsEntry[2]),
   s = Math.sin(artsEntry[2]);
 const corner = (u: number) =>
   Math.max((29.75 - artsEntry[0] - c * u) / s, (53.25 - artsEntry[1] + s * u) / c);
-export const arcBays = Array.from({ length: 16 }, (_, i) => {
-  const u = ((i - 7.5) * span) / 8,
-    a = u - span / 16,
-    b = u + span / 16;
-  const m = curvature(a),
-    n = curvature(b);
-  const back = Math.min(corner(a), corner(b)) - 0.09;
-  return {
-    i,
-    u,
-    v: (m + n) / 2,
-    w: Math.hypot(m - n, b - a),
-    yaw: Math.atan2(m - n, b - a),
-    back,
-    glass: Math.abs(u) > foyer.half,
-  };
-});
-export function hallSurface(x: number, z: number) {
+const bays = (earlier: boolean) =>
+  Array.from({ length: 16 }, (_, i) => {
+    const u = ((i - 7.5) * span) / 8,
+      a = u - span / 16,
+      b = u + span / 16;
+    const m = curvature(a, earlier),
+      n = curvature(b, earlier);
+    const back = Math.min(corner(a), corner(b)) - 0.09;
+    return {
+      i,
+      u,
+      v: (m + n) / 2,
+      w: Math.hypot(m - n, b - a),
+      yaw: Math.atan2(m - n, b - a),
+      back,
+      glass: Math.abs(u) > foyer.half,
+    };
+  });
+export const arcBays = bays(!!edition);
+export function hallSurface(x: number, z: number, earlier = !!edition) {
   if (x < -10) return courtFloor(x, z);
   if (z < 31 || z > 81 || x < -5 || x > 53) return;
   if (
@@ -105,17 +114,21 @@ export function hallSurface(x: number, z: number) {
     return artFloor;
   if (x >= -4.5 && x <= 30.5 && z >= 31.7 && z < 37.15) return 0.136;
   const { u, v } = local(artsEntry, x, z);
+  const lobby = earlier
+    ? undefined
+    : squareSurface(x, z, artFloor, foyer.landing, foyer.run, foyer.count, foyer.rise);
+  if (lobby !== undefined) return lobby;
   if (u >= ramp.start && u <= ramp.end && Math.abs(v - ramp.mid) <= ramp.w / 2) {
     return 0.095 + ((artFloor - 0.095) * (u - ramp.start)) / (ramp.end - ramp.start);
   }
   if (u >= ramp.end && u <= -span && v >= ramp.back && v <= rampFront) return artFloor;
   if (Math.abs(u) > span || v < corner(u) - 0.12) return;
-  const distance = v - curvature(u);
+  const distance = v - curvature(u, earlier);
   for (const step of artSteps) if (distance <= step.edge) return step.y;
 }
 
 type ArtWall = { x: number; z: number; w: number; d: number };
-export function artWalls(west: boolean) {
+export function artWalls(west: boolean, earlier = !!edition) {
   const room = west ? artWest : artEast;
   const { x, z, w, d, turn } = room;
   const left = x - w / 2,
@@ -141,6 +154,23 @@ export function artWalls(west: boolean) {
     ] as const)
       walls.push({ x: (a + b) / 2, z: front + 0.19, w: b - a, d: 0.38 });
   }
+  if (!earlier) {
+    if (west) {
+      walls.splice(1, 1);
+      for (const [a, b] of [
+        [left, artDoors.west - artOpening],
+        [artDoors.west + artOpening, right],
+      ] as const)
+        walls.push({ x: (a + b) / 2, z: back - 0.19, w: b - a, d: 0.38 });
+    } else {
+      walls.shift();
+      for (const [a, b] of [
+        [front, artDoors.east - artOpening],
+        [artDoors.east + artOpening, back],
+      ] as const)
+        walls.push({ x: left + 0.19, z: (a + b) / 2, w: 0.38, d: b - a });
+    }
+  }
   return walls;
 }
 export const artExhibits = (west: boolean) =>
@@ -148,7 +178,7 @@ export const artExhibits = (west: boolean) =>
     ? [6, 14.75, 23.5].map((x) => ({ x, z: 43.32, w: 4.41, d: 0.82 }))
     : [59.45, 68.52].map((z) => ({ x: 37.38, z, w: 0.82, d: 4.41 }));
 
-export function hallSolids(solid: HallSolid) {
+export function hallSolids(solid: HallSolid, newFront: HallSolid = solid, earlier = !!edition) {
   const put = (u: number, v: number, w: number, d: number, hi: number, lo = 0, angle = 0) => {
     const [x, z] = offset(artsEntry, u, v);
     solid(x, z, w, d, hi, lo, artsEntry[2] + angle);
@@ -156,12 +186,20 @@ export function hallSolids(solid: HallSolid) {
   for (const west of [false, true]) {
     const { x, z, w, d } = west ? artWest : artEast;
     solid(x, z, w + 0.34, d + 0.39, 15.48, artCeiling);
-    for (const a of [...artWalls(west), ...artExhibits(west)])
+    for (const a of [...artWalls(west, earlier), ...artExhibits(west)])
       solid(a.x, a.z, a.w, a.d, artCeiling);
   }
-  for (const a of arcBays) {
-    put(a.u, (a.v + a.back) / 2, span / 8, a.v - a.back + 0.3, 9.24, artCeiling);
-    if (a.glass) put(a.u, a.v, a.w, 0.14, artCeiling, 0, a.yaw);
+  if (!earlier) {
+    solid(artDoors.west, 52.66, 2 * artOpening, 0.41, artCeiling, artFloor + 2.59);
+    solid(29.04, artDoors.east, 0.41, 2 * artOpening, artCeiling, artFloor + 2.59);
+  }
+  const changed = (u: number, v: number, w: number, d: number, hi: number, lo = 0, angle = 0) => {
+    const [x, z] = offset(artsEntry, u, v);
+    newFront(x, z, w, d, hi, lo, artsEntry[2] + angle);
+  };
+  for (const a of earlier === !!edition ? arcBays : bays(earlier)) {
+    changed(a.u, (a.v + a.back) / 2, span / 8, a.v - a.back + 0.3, 9.24, artCeiling);
+    if (a.glass) changed(a.u, a.v, a.w, 0.14, artCeiling, 0, a.yaw);
   }
   put(0, 0, 2 * foyer.half, 0.26, artCeiling, artFloor + 2.31);
   for (const sign of [-1, 1]) {
@@ -180,8 +218,22 @@ export function hallSolids(solid: HallSolid) {
   put(ramp.end, -0.01, 0.085, 1.9, 2.05);
   put(-span, (rampFront + 0.54) / 2, 0.085, rampFront - 0.54, 2.05);
   const edge = -span;
-  put(edge, (curvature(edge) + corner(edge)) / 2, 0.28, curvature(edge) - corner(edge), artCeiling);
-  put(span, curvature(span) + 0.72, 0.14, 1.77, 2.05);
+  changed(
+    edge,
+    (curvature(edge, earlier) + corner(edge)) / 2,
+    0.28,
+    curvature(edge, earlier) - corner(edge),
+    artCeiling,
+  );
+  if (!earlier)
+    changed(
+      span,
+      (corner(span) + curvature(span, earlier)) / 2,
+      0.28,
+      curvature(span, earlier) - corner(span),
+      artCeiling,
+    );
+  changed(span, curvature(span, earlier) + 0.72, 0.14, 1.77, 2.05);
 }
 
 // The wings of the exhibition share an entrance and load as one visit.

@@ -1,6 +1,7 @@
 import { Layout, range, quarterTurn as Q, halfTurn as H, rad } from "./layout";
 import { edge, room, glass } from "./room";
 import { pleats, brightWindows, pinLights, glazedDoor } from "./teaching";
+import { poolFromCardio } from "./pool-gallery";
 import { leafDoor } from "./elements";
 
 function ceilingLamps(r: Layout) {
@@ -140,6 +141,24 @@ function cardioMachine(r: Layout, x: number, z: number, yaw: number, bike: boole
     r.round("redCloth", 0, 1.297, -0.466, 0.064, 0.021, Q - 0.516);
   });
 }
+// In VT144 the door separates a high stepper from the treadmills.
+// These machines are visible through the glazing from VT141 as well.
+function stepper(r: Layout, x: number, z: number) {
+  r.at(x, z, Q, () => {
+    r.barrier(0, 0, 0.991, 1.923, 0, false, 2.044);
+    for (const side of [-1, 1]) {
+      r.box("graphite", side * 0.408, 0.744, 0, 0.154, 1.21, 1.548, 0, -0.51);
+      r.round("black", side * 0.408, 0.516, 0.396, 0.439, 0.191, 0, Q);
+      r.box("iron", side * 0.403, 1.254, 0.249, 0.057, 1.266, 0.068, 0, -0.194);
+      r.box("rubber", side * 0.403, 1.777, -0.139, 0.069, 0.066, 1.023, 0, 0.15);
+    }
+    r.box("iron", 0, 1.44, -0.773, 0.136, 1.423, 0.128);
+    r.box("graphite", 0, 2.082, -0.758, 0.576, 0.386, 0.121, 0, -0.31);
+    r.box("screen", 0, 2.095, -0.687, 0.473, 0.256, 0.031, 0, -0.31);
+    for (let k = 0; k < 5; k++)
+      r.box("rubber", 0, 0.339 + k * 0.193, 0.601 - k * 0.251, 0.721, 0.173, 0.268);
+  });
+}
 function cardio() {
   const r = new Layout("153", 10.8, 21, 3.611, 1.417);
   r.floor("polishedTile", 0, 0, 10.8, 21);
@@ -148,15 +167,18 @@ function cardio() {
   ceilingLamps(r);
   mirror(r);
   for (const s of [-1, 1]) {
-    edge(r, s > 0 ? "right" : "left", (w) => brightWindows(r, w, 6, true));
-    for (const z of s > 0 ? [-5.914, 1.623, 8.327] : [-4.961, 1.623, 8.327])
+    if (s > 0) edge(r, "right", (w) => brightWindows(r, w, 6, true));
+    for (const z of s > 0 ? [-5.914, 1.623, 8.327] : [-5.03, 1.623, 8.327])
       r.solid("chalk", 4.866 * s, 1.8, z, 0.84, 3.6, 0.614);
-    for (const z of [-8.784, -7.42, -4.625, -3.176, -1.727, -0.278, 2.824, 4.158, 5.492, 6.826])
-      if (s > 0 || z !== -7.42) cardioMachine(r, s * 3.606, z, s * Q, s < 0);
+    for (const z of [-8.784, -7.42, -4.625, -3.176, -1.727, -0.278, 2.824, 4.158, 5.492, 6.826]) {
+      if (s < 0 && z === -7.42) continue;
+      if (s < 0 && z === -8.784) stepper(r, -3.61, z);
+      else cardioMachine(r, s * 3.606, z, -s * Q, s < 0 && z > 0);
+    }
   }
   edge(r, "back", (w) => brightWindows(r, w, 4, true));
   // The entrance and curtain meet a glazed side screen.
-  glazedDoor(r, -5.173, -6.614, Q, 2.419);
+  poolFromCardio(r);
   padded(r, -0.842, -8.603, 0);
   padded(r, 0.734, -8.603, 0);
   r.station("VT144", 0.046, -5.983, rad(6));

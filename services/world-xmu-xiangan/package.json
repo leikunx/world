@@ -11,11 +11,12 @@
     "dev": "bun --hot source-code/development-automation/dev.ts",
     "build": "bun source-code/development-automation/build.ts",
     "preview": "bun run start",
-    "start": "bun --smol source-code/backend-service/index.ts",
+    "start": "bun --smol source-code/development-automation/preview.ts",
     "check": "tsc -p tsconfig.json && bun build source-code/backend-service/index.ts --target=bun --no-bundle --outdir=dist/check",
     "test": "bun test source-code",
     "build:dev": "bun run check && bun run build && bun run test && bun source-code/development-automation/verify-build.ts",
     "format": "prettier --write source-code",
+    "test:companions": "node ../../services-libraries/xmu-multiplayer/tests/companions.mjs",
     "test:e2e": "node source-code/frontend-web-ux/tests/release.mjs",
     "test:campus": "node source-code/frontend-web-ux/tests/campus-details.mjs",
     "test:play": "node source-code/frontend-web-ux/tests/playability.mjs",
@@ -35,6 +36,7 @@
   "dependencies": {
     "@libraries/telemetry": "file:../../services-libraries/telemetry",
     "@libraries/xmu-campus-switch": "file:../../services-libraries/xmu-campus-switch",
+    "@libraries/xmu-multiplayer": "file:../../services-libraries/xmu-multiplayer",
     "@libraries/xmu-traveler": "file:../../services-libraries/xmu-traveler",
     "three": "0.187.0"
   }

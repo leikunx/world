@@ -4,6 +4,8 @@
 
 Zhangzhou shares the World VM with Siming and the issue board. Nginx serves `dist/client` and proxies only `/api/` to Bun on `127.0.0.1:3024`. Leave Siming on port 3022 and preserve both existing sites, all domain proofs, user data and certificates. Keep builds, Git, dependencies, asset processing and packaging on the workstation. Use pinned SSH for VM steps and [regional Azure Blob](azure-blob.md) for private packages.
 
+The more specific `/api/campus/` prefix uses the [shared companion](../../nginx-routing/README.md#siming-and-the-issue-board) on loopback port 3037. Before enabling a new room, deploy its server support with Siming. Run `bun run test:companions` from this service after building. After a switch, verify that `/api/campus/health` returns `campus: zhangzhou` and the active **Siming** revision. Check the online list, invitation and chat controls with isolated profiles. Exchange test messages only between your own isolated profiles. Keep feedback submissions local.
+
 ## Confirm the target
 
 Run workstation commands in Bash from the reviewed checkout root. Verify the signed-in Azure account and subscription before selecting the existing VM.

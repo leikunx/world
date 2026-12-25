@@ -1,6 +1,6 @@
 import { originalPlan } from "./edition";
 import {
-  basin,
+  excavation as basin,
   deckTop,
   drop,
   eachEdge,

@@ -7,7 +7,44 @@ import { basin, fridge, pullHandle } from "./pantry";
 import { table, chair } from "./furniture";
 import { glass } from "./room";
 
-function stoveRun(r: Layout, x: number, z: number, span: number, yaw: number) {
+function lingyunSink(r: Layout, x: number) {
+  r.at(x, 0, 0, () => {
+    // One rim set into the black counter, with a single bent chrome tap.
+    r.box("iron", 0, 0.901, 0, 0.643, 0.018, 0.413);
+    r.box("graphite", 0, 0.913, 0, 0.599, 0.009, 0.369);
+    for (const side of [-1, 1]) {
+      r.box("silver", side * 0.329, 0.914, 0, 0.044, 0.048, 0.43);
+      r.box("silver", 0, 0.914, side * 0.215, 0.704, 0.048, 0.044);
+    }
+    r.round("chrome", 0.176, 1.062, -0.215, 0.039, 0.314);
+    for (let k = 0; k < 10; k++) {
+      const a = ((k + 0.5) * H) / 10;
+      r.round(
+        "chrome",
+        0.176,
+        1.219 + 0.112 * Math.sin(a),
+        -0.103 - 0.112 * Math.cos(a),
+        0.039,
+        0.04,
+        a,
+      );
+    }
+    r.round("chrome", 0.176, 1.202, 0.009, 0.044, 0.056);
+    r.box("silver", 0.119, 1.041, -0.215, 0.139, 0.028, 0.034);
+    for (const u of [-0.205, -0.102]) {
+      r.round(u < -0.15 ? "mint" : "azure", u, 0.998, -0.234, 0.071, 0.198);
+      r.round("chalk", u, 1.106, -0.234, 0.031, 0.021);
+    }
+  });
+}
+function stoveRun(
+  r: Layout,
+  x: number,
+  z: number,
+  span: number,
+  yaw: number,
+  basinType: "furong" | "lingyun",
+) {
   r.at(x, z, yaw, () => {
     const count = Math.round(span / 0.483);
     const w = span / count;
@@ -15,7 +52,7 @@ function stoveRun(r: Layout, x: number, z: number, span: number, yaw: number) {
     r.box("graphite", 0, 0.87, 0, span + 0.039, 0.044, 0.717);
     r.box("iron", 0, 0.962, -0.298, span, 0.143, 0.036);
     range(count, w, (u, i) => {
-      const f = yaw ? "oak" : "base";
+      const f = basinType === "furong" ? "oak" : "#dec9a3";
       const n = i === Math.floor(count * 0.36) ? 3 : 1;
       range(n, 0.739 / n, (v) => {
         r.box(f, u, 0.444 + v, 0.33, w - 0.008, 0.739 / n - 0.009, 0.031);
@@ -35,7 +72,9 @@ function stoveRun(r: Layout, x: number, z: number, span: number, yaw: number) {
     r.box("ivory", left + 0.562, 1.234, -0.307, 0.236, 0.127, 0.054);
     for (const s of [-1, 1])
       r.box("black", left + 0.562 + s * 0.059, 1.232, -0.279, 0.063, 0.061, 0.026);
-    basin(r, span * 0.5 - 0.622, 0, 0.896);
+    const sinkX = span * 0.5 - 0.622;
+    if (basinType === "lingyun") lingyunSink(r, sinkX);
+    else basin(r, sinkX, 0, 0.896);
   });
 }
 function stool(r: Layout, x: number, z: number, f: string) {
@@ -113,7 +152,7 @@ function furong(id: string) {
   r.box("day", -1.341, 1.721, -5.61, 1.667, 2.223, 0.023);
   range(4, 0.448, (u) => r.box("base", u - 1.338, 1.716, -5.581, 0.036, 2.238, 0.041));
   leafDoor(r, 1.928, -5.554, 0, "base", 0.927);
-  stoveRun(r, -2.061, 0.524, 3.642, Q);
+  stoveRun(r, -2.061, 0.524, 3.642, Q, "furong");
   bistro(r, 1.437, -0.628, Math.PI * 0.54, 4);
   r.at(1.977, 3.429, -Q, () => {
     fridge(r, 0, 0, 0.887, "#48464b");
@@ -152,8 +191,8 @@ function lingyun(id: string) {
   }
   r.sign("6", 3.502, 1.821, 2.568, 0.258, 0.373, 0, "slat");
   fridge(r, -3.505, -2.714, 0.934);
-  stoveRun(r, 2.502, -2.777, 3.166, 0);
-  waterBoiler(r, 4.462, 1.953, -Q);
+  stoveRun(r, 2.502, -2.777, 3.166, 0, "lingyun");
+  waterBoiler(r, 4.462, -1.903, -Q);
   r.box("linen", -0.717, 1.533, -3.081, 2.829, 3.064, 0.163);
   r.box("black", -0.717, 1.566, -2.984, 1.984, 1.419, 0.083);
   for (const s of [-1, 1]) {

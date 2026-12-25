@@ -118,6 +118,7 @@ class Parsing(unittest.TestCase):
         board = rx.CLIENT + "issues.html"
         for entry in (board, "release/source-code/backend-service/issues.ts",
                       "deploy/world-xmu-social.service", "release/source-code/backend-service/social-server.ts",
+                      "release/source-code/backend-service/social-hub.ts",
                       "release/source-code/backend-service/social-table.ts",
                       "release/source-code/backend-service/issue-images.ts",
                       "release/source-code/backend-service/issue-types.ts"):
@@ -227,6 +228,33 @@ class Parsing(unittest.TestCase):
                 blob = archive(files, reuse=[rx.CLIENT + path])
                 with self.assertRaisesRegex(ValueError, "Unsafe reused asset"):
                     rx.unpack(io.BytesIO(blob), stage, NEW, old)
+
+    def test_split_siming_file_budget_applies_to_full_and_reconstructed_releases(self):
+        files = payload()
+        names = [rx.CLIENT + f"assets/tile-{i:04}.webp" for i in range(2047 - len(files))]
+        files.update(dict.fromkeys(names, b"tile"))
+        self.assertEqual(len(self.unpack(archive(files))), 2047)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            old = root / OLD
+            chosen = names[:3]
+            for name in chosen:
+                previous = old / name[len("release/"):]
+                previous.parent.mkdir(parents=True, exist_ok=True)
+                previous.write_bytes(files[name])
+            def restore(items, target):
+                stage = root / target
+                stage.mkdir()
+                return rx.unpack(io.BytesIO(archive(items, reuse=chosen)), stage, NEW, old)
+            self.assertEqual(len(restore(files, "complete")), 2047)
+            more = {**files, rx.CLIENT + "assets/overflow.webp": b"extra"}
+            with self.assertRaisesRegex(ValueError, "Invalid REUSE list"):
+                restore(more, "overflow")
+            with self.assertRaisesRegex(ValueError, "Unexpected"):
+                self.unpack(archive(more))
+            with self.assertRaisesRegex(ValueError, "Unexpected"):
+                rx.unpack(io.BytesIO(archive(files)), root / "other", NEW,
+                          accepts=lambda path: rx.allowed(path))
 
     def test_reuse_restores_independent_files_and_canonical_checksums(self):
         files = payload()
@@ -344,6 +372,9 @@ elif command.name == "nginx":
     if fail("nginx"):
         sys.exit(1)
 elif command.name == "systemctl":
+    if args[0] == "show":
+        assert args[1:4] == ["-p", "NeedDaemonReload", "--value"]
+        print("yes" if (base / "needs-reload").exists() else "no")
     if args[0] == "reload" and fail("reload"):
         sys.exit(1)
     if args[0] == "restart":
@@ -497,6 +528,38 @@ class Host(unittest.TestCase):
         self.receive()
         self.assertEqual(self.current.resolve(), self.releases / NEW)
         self.assertEqual(self.prior.readlink(), self.releases / OLD)
+
+    def matching_controls(self):
+        controls = self.releases / ".deploy" / OLD
+        controls.mkdir(parents=True)
+        for name, path in rx.CONFIG.items():
+            path.write_text("new")
+            (controls / name).write_text("new")
+        social = "world-xmu-social.service"
+        (self.base / "etc/systemd/system" / social).write_text("new")
+        (controls / social).write_text("new")
+        (controls / "archive.sha256").write_text(sha(b"previous") + "\n")
+
+    def test_same_controls_reuse_workers_with_all_health_checks(self):
+        self.matching_controls()
+        self.receive()
+        events = (self.base / "events").read_text().splitlines()
+        self.assertIn("systemctl restart world-xmu", events)
+        self.assertIn("nginx -t", events)
+        self.assertNotIn("systemctl daemon-reload", events)
+        self.assertNotIn("systemctl reload nginx", events)
+        self.assertTrue(any(e.endswith("3037/api/campus/health") for e in events))
+        self.assertGreaterEqual(sum(e.endswith("leikunx.com/api/campus/health") for e in events), 2)
+        self.assertEqual(self.current.readlink(), self.releases / NEW)
+        self.assertEqual(self.prior.readlink(), self.releases / OLD)
+
+    def test_pending_unit_change_forces_reload_even_with_matching_files(self):
+        self.matching_controls()
+        (self.base / "needs-reload").touch()
+        self.receive()
+        events = (self.base / "events").read_text().splitlines()
+        self.assertIn("systemctl daemon-reload", events)
+        self.assertIn("systemctl reload nginx", events)
 
     def test_rollback_to_installed_static_release_without_packed_models(self):
         # Existing controls and checksums must remain valid across the change in asset layout.

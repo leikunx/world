@@ -1,0 +1,31 @@
+{
+  "name": "@libraries/xmu-multiplayer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./protocol": "./src/social-protocol.ts",
+    "./presence": "./src/social-presence.ts",
+    "./pressure": "./src/social-pressure.ts",
+    "./room": "./src/social-room.ts",
+    "./store": "./src/social-store.ts",
+    "./hub": "./src/social-hub.ts",
+    "./client": "./src/campus-link.ts",
+    "./chat": "./src/campus-chat.ts",
+    "./directory": "./src/directory.ts",
+    "./mount": "./src/mount.ts",
+    "./online": "./src/online.ts",
+    "./actors": "./src/actors.ts",
+    "./preview": "./src/preview.ts",
+    "./controls": "./src/controls.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "bun test tests"
+  },
+  "peerDependencies": {
+    "three": "0.187.0"
+  }
+}

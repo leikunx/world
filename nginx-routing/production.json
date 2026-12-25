@@ -21,7 +21,13 @@
         "unit": "world-xmu-social.service",
         "port": 3037,
         "health": "/api/campus/health",
-        "data": "/var/lib/world-xmu-social"
+        "data": "/var/lib/world-xmu-social",
+        "campuses": {
+          "world-xmu": "siming",
+          "world-xmu-xiangan": "xiangan",
+          "world-xmu-zhangzhou": "zhangzhou",
+          "world-xmu-malaysia": "malaysia"
+        }
       },
       "originVariable": "WORLD_XMU_ORIGIN",
       "health": "/api/health",

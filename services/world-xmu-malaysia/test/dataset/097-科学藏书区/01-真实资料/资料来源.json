@@ -78,6 +78,54 @@
     "版本": "0d777ab27865618345d691c0e250c09e70fc048ac13f168261021d835170c7a8"
   },
   {
+    "编号": "VT059",
+    "等级": "A",
+    "路径": "not-code/resources/校方全景/本机原图/059.webp",
+    "标题": "Info Counter",
+    "出处": "https://vt.xmu.edu.my/?scene=65b858227a9a19779ff552af",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:08:37.788Z",
+    "版本": "10cdeced5365bb2384a079c3345771fc5ed238e471586547cdfdcf7c0ed602d6",
+    "原图": "https://vt.xmu.edu.my/static/media/pano/preview/4000x_AIuOHVktwOk6UIIzGyuv.webp",
+    "目录": "not-code/resources/校方全景/场景目录.json",
+    "拍摄时间": null,
+    "宽高": [
+      4000,
+      2000
+    ],
+    "方向": "见对应机位。未标定资料只作属性复核。",
+    "适用起止": [
+      null,
+      null
+    ],
+    "替代版本": null,
+    "最后核对日期": "2026-12-24"
+  },
+  {
+    "编号": "VT062",
+    "等级": "A",
+    "路径": "not-code/resources/校方全景/本机原图/062.webp",
+    "标题": "Learning Commons 3F (North East)",
+    "出处": "https://vt.xmu.edu.my/?scene=65b858227a9a1981e4f552b0",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:08:39.356Z",
+    "版本": "bdbd058c468b9bee57e5ad04d5ea99a8770bc56ca5e84a1c86a0a4dceb1db2a2",
+    "原图": "https://vt.xmu.edu.my/static/media/pano/preview/4000x_aJn2X8MFH8sLpAkSVfUC.webp",
+    "目录": "not-code/resources/校方全景/场景目录.json",
+    "拍摄时间": null,
+    "宽高": [
+      4000,
+      2000
+    ],
+    "方向": "见对应机位。未标定资料只作属性复核。",
+    "适用起止": [
+      null,
+      null
+    ],
+    "替代版本": null,
+    "最后核对日期": "2026-12-24"
+  },
+  {
     "编号": "待补",
     "等级": "E",
     "说明": "没有可直接核实该属性的资料，保留验收位。"

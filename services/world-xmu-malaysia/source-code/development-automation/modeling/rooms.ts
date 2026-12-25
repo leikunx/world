@@ -19,6 +19,7 @@ type Member = {
   section: string;
   stations: Stand[];
   walkStart?: Layout["walkStart"];
+  alternateEntries?: Layout["alternateEntries"];
 };
 const masters = new Map<string, { room: Layout; members: Member[] }>();
 for (const id of ids) {
@@ -28,13 +29,30 @@ for (const id of ids) {
   assert.equal(item.id, world.id);
   assert(world.stations.length || world.walkStart);
   if (world.walkStart) spawn(world);
+  if (world.alternateEntries) {
+    assert(world.walkStart && world.stations.length === 0, "Use distinct local entry indices");
+    for (const index of world.alternateEntries.keys()) spawn(world, index + 1);
+  }
   for (const i of world.stations.keys()) spawn(world, i);
-  const { stations, walkStart, id: code, ...geometry } = world;
+  // Orientation chosen for a narrow display only affects the user interface.
+  const {
+    stations,
+    walkStart,
+    alternateEntries,
+    portraitArrival: _arrival,
+    id: code,
+    ...geometry
+  } = world;
   const hash = createHash("sha256").update(JSON.stringify(geometry)).digest("hex");
   if (!masters.has(hash)) masters.set(hash, { room: world, members: [] });
-  masters
-    .get(hash)!
-    .members.push({ id: code, name: item.name, section: item.section, stations, walkStart });
+  masters.get(hash)!.members.push({
+    id: code,
+    name: item.name,
+    section: item.section,
+    stations,
+    walkStart,
+    alternateEntries,
+  });
   console.log(
     item.id,
     item.name,

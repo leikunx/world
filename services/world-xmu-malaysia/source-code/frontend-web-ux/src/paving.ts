@@ -30,6 +30,7 @@ import {
   gate,
   nameStone,
   flags,
+  d6Entrance,
 } from "./survey";
 import { island, islandAccess, islandPromenade, spline } from "./landform";
 import {
@@ -847,6 +848,29 @@ function paint(p: Surface, beds?: Planting) {
     ],
     paved,
   );
+  // The planted strip separates the music hall plaza from the exchange
+  // drive (VT175). Retain the original survey raster for tree placement.
+  if (!beds) {
+    const verge: UV[] = [
+      [1089, 1460],
+      [1131, 1449],
+      [1190, 1448],
+      [1226, 1450],
+      [1212, 1494],
+      [1158, 1490],
+      [1106, 1483],
+    ];
+    p.poly(verge, "#567721");
+    p.line(
+      [
+        [1106, 1483],
+        [1158, 1490],
+        [1212, 1494],
+      ],
+      "#dfd9bd",
+      0.23,
+    );
+  }
   p.line(
     [
       [1157, 1661],
@@ -1375,6 +1399,40 @@ function paint(p: Surface, beds?: Planting) {
   );
   p.circle(d6, 38.24, "#8d8e7e", 5.1);
   for (const bay of diningBays) p.frame(bay, () => p.rect(1.36, 0, 0.155, 5.06, white));
+  // 056, VT004/162. The broad approach crosses the parking ring.
+  // Retain the underlying vegetation survey for the rest of campus.
+  if (!beds)
+    p.frame(d6Entrance, () => {
+      p.rect(0, 41.73, 13.44, 13.75, white);
+      p.rect(0, 41.73, 13.16, 14.04, clay);
+      for (const side of [-1, 1]) {
+        const path = [
+          { x: side * 3.86, z: 47.25 },
+          { x: side * 4.72, z: 55.3 },
+          { x: side * 4.7, z: 71.52 },
+        ];
+        p.path(path, white, 5.25);
+        p.path(path, clay, 4.97);
+      }
+      p.path(
+        [
+          { x: -5.7, z: 44.3 },
+          { x: -15.27, z: 49.8 },
+          { x: -19.75, z: 55.8 },
+        ],
+        clay,
+        3.14,
+      );
+      p.path(
+        [
+          { x: 5.7, z: 44.3 },
+          { x: 14.94, z: 51.5 },
+          { x: 17.3, z: 56.1 },
+        ],
+        clay,
+        3.14,
+      );
+    });
   p.circle(d6, 32.78, lane, 6.21);
   p.circle(d6, 29.7, paved);
   eastParking(p);

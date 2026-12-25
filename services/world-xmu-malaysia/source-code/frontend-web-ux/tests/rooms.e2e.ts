@@ -185,6 +185,8 @@ test.describe("touch and orientation", () => {
     await restart.tap();
     await expect.poll(() => position(page)).toBeTruthy();
     const start = await position(page);
+    expect(start.yaw).toBeLessThan(-0.55);
+    expect(start.pitch).toBeLessThan(-0.24);
     const session = await page.context().newCDPSession(page);
     async function swipe(x: number, y: number, dx: number, dy: number) {
       await session.send("Input.dispatchTouchEvent", {

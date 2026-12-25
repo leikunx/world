@@ -321,21 +321,51 @@ function transverse(r: Layout, t: number) {
       const w = 2.342;
       stack(r, px, t * (24.486 - w / 2), w, 2.162, t === 1 ? 0 : H, false, "", i + 10, true);
     });
-    r.box("chalk", s * 11.511, 2.838, t * 24.541, 16.515, 1.375, 0.173);
+    // From the shared tables the three longer banks reach the line of
+    // the meeting-room glass (VT034, 036, 038). VT032 ends further in.
+    // The number of hidden aisles and their spacing remain estimates.
+    // The western return leaves the glass leaf visible from VT035.
+    const byDoor = s === 1 && t === 1;
+    const extension = byDoor ? 1.361 : s === 1 || t === -1 ? 1.566 : 0;
+    if (extension) {
+      stack(
+        r,
+        s * (19.605 + extension),
+        t * (byDoor ? 23.832 : 23.315),
+        byDoor ? 1.308 : 2.342,
+        2.162,
+        t === 1 ? 0 : H,
+        false,
+        "",
+        18,
+        true,
+      );
+    }
+    r.box(
+      "chalk",
+      s * (11.511 + extension / 2),
+      2.838,
+      t * 24.541,
+      16.515 + extension,
+      1.375,
+      0.173,
+    );
     r.box("chalk", s * 12.16, 5.392, t * 21.269, 17.814, 3.913, 0.197);
     r.solid("chalk", s * 9.794, 1.775, t * 22.774, 0.291, 3.55, 3.663);
     // The double line of shelving labels sits under a pair of air
     // grilles and further back than the shelf end. The north class
     // range is indistinct, so leave it off both ends.
-    r.box("chalk", s * 19.422, 2.87, t * 22.756, 0.735, 1.383, 3.611);
-    r.at(s * 19.797, t * 23.591, s * Q, () => {
+    const returnFace = byDoor ? 20.954 : 19.797 + extension;
+    r.box("chalk", s * (returnFace - 0.375), 2.87, t * 22.756, 0.735, 1.383, 3.611);
+    r.at(s * returnFace, t * 23.591, s * Q, () => {
       const label =
         t > 0
           ? "WESTERN BOOKS\n西文图书"
           : s < 0
             ? "CHINESE BOOKS (CLASS A-K)\n中文图书A-K类"
             : "WESTERN BOOKS (CLASS K)\n西文图书K类";
-      r.sign(label, 0, 2.459, 0, 1.642, 0.335, 0, "chalk");
+      if (byDoor) r.sign(label, -0.489, 2.318, 0, 0.904, 0.204, 0, "chalk");
+      else r.sign(label, 0, 2.459, 0, 1.642, 0.335, 0, "chalk");
       for (const v of [-0.461, 0.461]) {
         r.box("steel", v, 2.817, 0, 0.744, 0.126, 0.023);
         range(4, 0.028, (dy) => r.box("iron", v, 2.817 + dy, 0.014, 0.723, 0.012, 0.013));

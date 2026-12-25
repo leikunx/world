@@ -89,8 +89,8 @@ export function assessRoutes(live, run, review) {
 }
 
 export function evaluate(live, run, review, html, checksPassed = false) {
-  const proof = archivedProof();
-  const { historical, before, identical, result: paired } = comparePrior(live, proof);
+  const proof = archivedProof(live);
+  const { historical, before, identical, released, result: paired } = comparePrior(live, proof);
   assert.equal(html, run.html);
   assert.equal(run.browser, proof.browser);
   assert.equal(run.dataset, proof.dataset);
@@ -98,7 +98,10 @@ export function evaluate(live, run, review, html, checksPassed = false) {
   assert.equal(result.summary.地点数, live.contract.places);
   assert.equal(result.summary.现实.适用, live.contract.reality);
   assert.equal(result.summary.模型.适用, live.contract.model);
-  assert.equal(run.rooms.length, live.index.地点.filter((p) => p.类型 === "局部").length);
+  const visits = live.index.地点.filter(
+    (p) => p.类型 === "局部" || live.supplement?.[p.编号]?.门前或室内实走,
+  );
+  assert.deepEqual(run.rooms.map((r) => r.id).sort(), visits.map((p) => p.编号).sort());
   assert.equal(new Set(run.rooms.map((v) => v.id)).size, run.rooms.length);
   assert.equal(
     new Set(run.floors.map((v) => v.id)).size,
@@ -119,7 +122,7 @@ export function evaluate(live, run, review, html, checksPassed = false) {
     baseline: historical.at(-1).分数有理数,
     published: before.分数有理数,
     paired: paired.summary.分数有理数,
-    released: 75,
+    released,
     current: result.summary.分数有理数,
     newClient: html !== proof.html && gained.length > 0,
     corePassed: routes.通过,
@@ -142,8 +145,9 @@ export function evaluate(live, run, review, html, checksPassed = false) {
 if (import.meta.main) {
   const [file, review, client] = process.argv.slice(2),
     read = (p) => JSON.parse(readFileSync(p, "utf8"));
-  const live = loadCampus({ verifyMedia: false });
+  const run = read(file);
+  const live = loadCampus({ verifyMedia: false, dataset: run.dataset });
   // This command reports eligibility. Activation requires separate test,
   // packaging, authorization and production health evidence.
-  console.log(JSON.stringify(evaluate(live, read(file), read(review), fileHash(client)), null, 2));
+  console.log(JSON.stringify(evaluate(live, run, read(review), fileHash(client)), null, 2));
 }

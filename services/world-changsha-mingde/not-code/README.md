@@ -21,6 +21,8 @@
 
 ## 书香路地点与图志
 
+[75 分档报告](验收/75分档/README.md)记录艺术馆、操场和食堂修订后的 **75.71 分**。从[艺术馆前坪](https://world-changsha-mingde.leikunx.com/?place=hall-arts-front&view=first)看朝西南的弧形门厅，沿台阶或坡道入馆。可按[三段路线](验收/75分档/复核.md)实走，参照[本档逐项差异](验收/75分档/逐项差异.md)和[70 分档上线记录](验收/70分档/上线.md)复查。
+
 [70 分档报告](验收/70分档/README.md)记录屈子湖畔修订后的 71.08 分。可在[桥头](https://world-changsha-mingde.leikunx.com/?place=lake&view=first)查看路面、石栏、警示牌与垂柳。对照[上一档上线记录](验收/60分档/上线.md)和[全部 464 项差异](验收/70分档/逐项差异.md)，可查每处改动、证据和待核项。[评分约定](现状评分.md)说明如何计权。
 
 [现状基线报告](验收/现状基线/README.md)逐项对照最新可辨实景。现状目录包含 080 号[田径场南弯道附楼](https://world-changsha-mingde.leikunx.com/sky-view?mode=sandbox&place=080&elevation=front)。临街面为正面，三个落地点都在校园内。楼名是位置描述，用途待核。旧地图只标了附近的活动场，旧版沙盘和模型图志不含此楼。

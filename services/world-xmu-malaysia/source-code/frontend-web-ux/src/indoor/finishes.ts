@@ -5,6 +5,8 @@ export const finishes: Record<string, [number, number]> = {
   base: [0xc9c2b5, 0],
   putty: [0xdbd6cc, 0],
   ivory: [0xfdf9f0, 0],
+  blueLetters: [0x182e85, 0],
+  laneNumber: [0xf5f5ed, 0],
   oak: [0xb7845b, 1],
   veneer: [0xb57e53, 12],
   ash: [0xce9367, 1],
@@ -108,7 +110,7 @@ export const finishes: Record<string, [number, number]> = {
   marineEnamel: [0x76bfc2, 5],
   laneWater: [0x2080ae, 25],
   mirrorWall: [0xd0dcdd, 26],
-  deck: [0x684834, 24],
+  deck: [0x514947, 24],
   trainingMat: [0x302f30, 27],
   clayBrick: [0xb16249, 28],
   perforatedIvory: [0xe7e3df, 29],
@@ -235,7 +237,8 @@ vec3 paint(int f,vec3 n){
   }else if(f==1 || f==10 || f==12 || f==24){
     vec2 q=(f==12 || span.y>span.x?uv.yx:uv.xy);
     if(f==10 || f==24){
-      q=f==24?vP.zx:vP.xz;
+      // Wet boards follow the pool perimeter, turning on the end decks.
+      q=f==24 && abs(vP.z)<25.?vP.zx:vP.xz;
       float row=floor(q.y/.146);
       q.x+=mod(row*.677,1.78);
       float board=floor(q.x/1.78);
@@ -244,7 +247,7 @@ vec3 paint(int f,vec3 n){
       // across each cut and vary only at the joints between actual planks.
       offset=vec2(row*.042+board*.075,row*.193+board*.113);
       base*=.945+.12*fract(board*.321+row*.713);
-      if(f==24)base*=.75+.48*fract(board*.183+row*.509);
+      if(f==24)base*=.87+.24*fract(board*.183+row*.509);
     }
     q+=offset;
     float bend=.0018*sin(5.*q.x+24.*q.y)+.0028*grain(q*vec2(.009,.047));
@@ -339,6 +342,8 @@ void main(){
     if(uMirrorPass && (uTimberPass ? vP.y<.009 : vP.z<uFloor+.009))discard;
   #elif defined(TWIN_MIRRORS)
     if(uMirrorPass && (uRearPass?vP.z>uRearZ-.009:vP.z<uFloor+.009))discard;
+  #elif defined(SIDE_MIRROR)
+    if(uMirrorPass && vP.x<uFloor+.009)discard;
   #elif defined(MIRROR_WALL)
     if(uMirrorPass && vP.z<uFloor+.009)discard;
   #elif defined(POLISHED_FLOOR)

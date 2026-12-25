@@ -1,4 +1,4 @@
-import { beforeStand, earlyBend, originalPlan } from "./edition";
+import { beforeStand, earlyBend, originalPlan, laterBend } from "./edition";
 import { inside, boundary, line, gap, findPlace, type Place } from "./site";
 import { arbor, bridge, memorialWall, versePath, forecourtStones, lionPlinth } from "./fixtures";
 
@@ -54,13 +54,15 @@ export const bars: Place = {
   z: 29,
   heading: 12,
   pitch: -4,
-  pin: [-144.27, 1.8, 23.1],
+  pin: laterBend ? [-144.27, -0.35, 25.08] : [-144.27, 1.8, 23.1],
   zone: "west",
   note: originalPlan
     ? "初版活动场中没有器材。打开校园对照，查看校友记忆中的单双杠。"
     : beforeStand
       ? "沿西直道向南，校友记忆中的单双杠在弯道与围墙之间。2012 年校庆短片拍到紫色杆架与黄色健身器，位置及尺寸为推定。"
-      : "校友记忆，现状待核。沿西看台向南，在弯道和围墙之间。紫色杆架参考 2012 年校庆短片，器材的位置与尺寸为推定。",
+      : laterBend
+        ? "从器械平台走下两级台阶，就到西看台南端的跑道。运动会影像可见弧形平台、深色立杆和两组浅色顶架。单双杠的位置按校友记忆估算。"
+        : "校友记忆，现状待核。沿西看台向南，在弯道和围墙之间。紫色杆架参考 2012 年校庆短片，器材的位置与尺寸为推定。",
 };
 export const shuren: Place = {
   id: "shuren",

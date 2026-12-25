@@ -1,5 +1,5 @@
 import { passageRoof, rearWall, roomFace, roomRoof, serviceRooms, westPassage } from "./grandstand";
-import { pitch, terrace, aisles, passage, basket, gallery, hallBay } from "./athletics";
+import { pitch, terrace, dais, aisles, passage, basket, gallery, hallBay } from "./athletics";
 import {
   Model,
   Finish as F,
@@ -363,11 +363,17 @@ function coveredReturn(m: Model) {
 
 // The terrace has four aisles. Their half-height steps and the shallow
 // seating courses meet at a level cross-walk below the back gallery.
-function grandstand(m: Model) {
+export function grandstand(m: Model) {
   m.frame(stand);
   const { front, step, rise, rows, half } = terrace;
   const level = rise * rows,
     end = front + step * rows;
+  // Pale threshold paving separates the stair feet from the red track.
+  m.box(0, 0.002, front - 0.795, half * 2, 0.026, 1.59, marble, F.Granite);
+  m.tier(2);
+  for (let k = -2; k <= 2; k++)
+    m.box(k * 0.49, 0.017, front - 1.378, 0.477, 0.008, 0.306, edge, F.Steel);
+  m.tier(0);
   const chalk: Paint = [0xfff8ea, 0xf0efee];
   const seat: Paint = [0xbcb2ae, 0xacaaa9];
   const fascia: Paint = [0x852e29, 0x9d2e24];
@@ -377,22 +383,51 @@ function grandstand(m: Model) {
       b = bays[bay + 1]!,
       stairs = bay % 2 === 1,
       stride = stairs ? 1 : 2;
-    // The white central section follows the rows so spectators can still
-    // walk up it. Its outer edges meet the two inner aisle walls.
-    const center = a < 0 && b > 0;
+    // The central bay is raised all the way to the retaining wall.
+    // The two inner stairways meet a level gallery behind the guard.
+    if (a < 0 && b > 0) {
+      const { half: radius, curb, rail, lip } = dais;
+      const w = radius * 2;
+      m.box(0, level / 2, (front + end) / 2, w, level, end - front, chalk, F.Plaster);
+      m.box(0, level + curb / 2, front + lip / 2, w, curb, lip, chalk, F.Plaster);
+      m.box(
+        0,
+        level + curb + 0.019,
+        front + lip / 2,
+        w + 0.048,
+        0.038,
+        lip + 0.045,
+        ivory,
+        F.Granite,
+      );
+      m.box(0, 0.068, front - 0.025, w, 0.136, 0.053, ivory, F.Granite);
+      const guard = front + lip / 2;
+      m.box(0, level + rail, guard, w + 0.039, 0.054, 0.054, frames, F.Steel);
+      m.box(0, level + curb + 0.095, guard, w, 0.028, 0.034, frames, F.Steel);
+      for (let j = -8; j <= 8; j++) {
+        const x = (j * w) / 16;
+        m.box(x, level + (curb + rail) / 2, guard, 0.043, rail - curb, 0.049, frames, F.Steel);
+        if (j === 8) continue;
+        m.tier(2);
+        for (let t = 1; t < 6; t++)
+          m.box(
+            x + (t * w) / 96,
+            level + (curb + rail + 0.09) / 2,
+            guard,
+            0.019,
+            rail - curb - 0.09,
+            0.019,
+            frames,
+            F.Steel,
+          );
+        m.tier(0);
+      }
+      continue;
+    }
     for (let i = stride; i <= rows; i += stride) {
       const z = front + (i - stride / 2) * step,
         h = i * rise;
-      m.box(
-        (a + b) / 2,
-        h / 2,
-        z,
-        b - a,
-        h,
-        step * stride,
-        center ? chalk : stairs ? marble : seat,
-        center ? F.Plaster : F.Granite,
-      );
+      m.box((a + b) / 2, h / 2, z, b - a, h, step * stride, stairs ? marble : seat, F.Granite);
       m.tier(2);
       m.box(
         (a + b) / 2,
@@ -401,7 +436,7 @@ function grandstand(m: Model) {
         b - a,
         0.048,
         0.038,
-        center ? chalk : stairs ? ivory : edge,
+        stairs ? ivory : edge,
         F.Granite,
       );
       m.tier(0);
@@ -473,11 +508,14 @@ function grandstand(m: Model) {
   for (const side of [-1, 1]) {
     m.box(half * side, level * 0.5, front + 0.5 * (step * rows), 0.19, level, step * rows, marble);
     m.box(half * side, level + 0.39, 0.88, 0.25, 0.8, 2.63, marble);
-    const blue: Paint = [0x26588b, 0x374456];
-    m.box(side * 7.52, 0.442, front - 0.24, 0.47, 0.884, 0.47, blue, F.Steel);
-    m.box(side * 7.52, 0.948, front - 0.24, 0.49, 0.174, 0.481, frames, F.Steel);
-    m.box(side * 7.52, 1.066, front - 0.24, 0.56, 0.119, 0.55, blue, F.Steel);
-    m.box(side * 7.52, 0.847, front - 0.24, 0.512, 0.042, 0.52, zinc, F.Steel);
+  }
+  {
+    // Only the nearer blue bin on the spectator's right is visible in VT154 and 155.
+    const blue: Paint = [0x167bc6, 0x374456];
+    m.box(dais.bin, 0.442, front - 0.24, 0.47, 0.884, 0.47, blue, F.Steel);
+    m.box(dais.bin, 0.948, front - 0.24, 0.49, 0.174, 0.481, frames, F.Steel);
+    m.box(dais.bin, 1.066, front - 0.24, 0.56, 0.119, 0.55, blue, F.Steel);
+    m.box(dais.bin, 0.847, front - 0.24, 0.512, 0.042, 0.52, zinc, F.Steel);
   }
   // The leading eave projects beyond the first riser. A folded sheet
   // with soffit and end closures runs back from the red ridge.
@@ -522,12 +560,24 @@ function grandstand(m: Model) {
     const nose = roof(u, 0, 0.129),
       ridge = roof(u, 1, 0.13);
     const knee: XYZ = [x, 6.277 + 0.98 * u * u, -2.56];
-    m.beam(joint, knee, 0.247, steel, F.Steel, "masonry");
-    m.beam(knee, nose, 0.182, steel, F.Steel, "masonry");
-    m.beam(knee, ridge, 0.133, fascia);
-    m.beam(joint, ridge, 0.229, cream);
-    m.beam(joint, roof(u, 2, 0.125), 0.216, edge);
-    if (Math.abs(i) >= 4) m.beam([x, 5.38, 3.01], knee, 0.19, cream);
+    // VT154 and the 46 s side view of the university film show a pair of
+    // dark diagonal webs rising to the struts on either side of each pier.
+    const truss: Paint = [0x532622, 0x592728];
+    const cap: XYZ = [x, 7.58, 1.5];
+    m.beam(joint, knee, 0.247, truss, F.Steel, "masonry");
+    m.beam(knee, nose, 0.182, truss, F.Steel, "masonry");
+    m.beam(knee, ridge, 0.133, truss);
+    m.beam(joint, ridge, 0.229, truss);
+    m.beam(joint, roof(u, 2, 0.125), 0.216, truss);
+    m.box(x, 7.72, 1.49, 1.61, 0.135, 1.46, edge, F.Granite);
+    for (const sign of [-1, 1]) {
+      const head = roof((x + sign * 1.46) / 35.32, 1, 0.16);
+      const toe: XYZ = [x + sign * 0.391, cap[1], cap[2]];
+      m.beam(toe, head, 0.127, truss, F.Steel, "masonry");
+      m.beam(toe, roof((x + sign * 0.32) / 35.32, 1, 0.16), 0.123, truss, F.Steel, "masonry");
+      m.beam(head, knee, 0.109, truss, F.Steel, "masonry");
+    }
+    if (Math.abs(i) >= 4) m.beam([x, 5.38, 3.01], knee, 0.19, truss);
   }
 }
 
