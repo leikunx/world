@@ -50,7 +50,7 @@ const fmt=x=>x==null?"待核":x.toFixed(2);
 const baselineName=baseline.版本.slice(0,8);
 const real=baseline.现实样本,photos=baseline.实拍子集;
 $("scoreTitle").textContent="基线 "+baselineName+" · 现实样本 "+fmt(real.样本分)+" 分";
-$("coverage").textContent=`现实样本覆盖 ${real.地点} / ${places.length} 处，通过 ${real.通过} / ${real.适用} 项。实拍子集覆盖 ${photos.地点} 处，得分 ${fmt(photos.样本分)}。校方资料关联 ${baseline.登记证据.B} 处。`;
+$("coverage").textContent=`现实样本覆盖 ${real.地点} / ${places.length} 处，通过 ${real.通过} / ${real.适用} 项。实拍子集覆盖 ${photos.地点} 处，得分 ${fmt(photos.样本分)}。当前实拍关联 ${report.登记证据.A} 处，校方资料关联 ${report.登记证据.B} 处。新增资料须复测后计分。`;
 if(places.length){
  $("gallery").hidden=false;
  places.forEach((p,i)=>$("place").add(new Option(p.目录,i)));
@@ -70,7 +70,7 @@ if(places.length){
   box.replaceChildren();
   const measured=p.baseline?.现实;
   add(box,"p",["基线 "+baselineName,"现实样本 "+fmt(measured?.综合分),"模型 "+fmt(p.baseline?.模型.综合分),
-   ...(p.baseline?.待核??["无基线记录"])].join(" · "));
+   ...p.gaps].join(" · "));
   if(measured?.适用){
    add(box,"p",["结构","材质","环境","交互","空间"].map(k=>k+" "+fmt(measured[k])).join("　"),"muted");
   }

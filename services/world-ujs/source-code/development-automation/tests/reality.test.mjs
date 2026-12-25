@@ -28,7 +28,17 @@ test("留在分母的漏测和重复、篡改、遗漏证据",()=>{
 test("历史测评与冻结的全量断言一致，未测完不得用局部分放行",()=>{
  const old=baseline("汇总"),real=baseline("现实明细"),model=baseline("模型明细");
  const r=report(real,model,[],old.版本);
- expect(r.地点).toEqual(old.地点);
+ // The evidence inventory grows independently of the frozen release.
+ expect(old.登记证据).toEqual({S:0,A:12,B:68,C:197});
+ const frozen=readFileSync(join(root,"not-code/验收/558e9c8a/汇总.json"),"utf8").replaceAll("\r\n","\n");
+ expect(new Bun.CryptoHasher("sha256").update(frozen).digest("hex"))
+  .toBe("a3b3642778062f079ae334beba3317a933fbc630e20a348f62040956ed3fb6dd");
+ const scores=({证据,待核,...rest})=>rest;
+ expect(r.地点.map(scores)).toEqual(old.地点.map(scores));
+ for(const [i,p] of old.地点.entries()){
+  for(const k of p.证据)expect(r.地点[i].证据).toContain(k);
+  for(const gap of r.地点[i].待核)expect(p.待核).toContain(gap);
+ }
  expect(r.现实样本).toEqual(old.现实样本);
  expect(r.模型).toEqual(old.模型);
  expect(r.模型.样本分).toBe(null);
@@ -40,7 +50,12 @@ test("历史测评与冻结的全量断言一致，未测完不得用局部分�
   expect(saved[item.机位].摘要).toMatch(/^[a-f0-9]{64}$/);
  }
  const {places,baseline:summary,report:issues}=snapshot();
- expect(places.filter(x=>x.sources.some(r=>r.等级==="A"))).toHaveLength(summary.登记证据.A);
+ expect(summary.登记证据).toEqual(old.登记证据);
+ expect(issues.登记证据).toEqual(r.登记证据);
+ expect(places.filter(x=>x.sources.some(r=>r.等级==="A"))).toHaveLength(r.登记证据.A);
+ expect(issues.补证明细.map(p=>p.待核)).toEqual(r.地点.map(p=>p.待核));
+ expect(places.find(x=>x.编号==="012").baseline.待核).toContain("待补实拍");
+ expect(issues.补证明细.find(x=>x.编号==="012").待核).not.toContain("待补实拍");
  expect(issues.补证明细).toHaveLength(places.length);
  expect(places.find(p=>p.编号==="004").failures.length).toBeGreaterThanOrEqual(2);
 });

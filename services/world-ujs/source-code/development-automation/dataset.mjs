@@ -84,7 +84,10 @@ export function snapshot() {
     }
     const sources=JSON.parse(readFileSync(join(base,p.目录,"01-真实资料/资料来源.json"),"utf8"))
       .filter(x=>x.等级!=="C").map(r=>({...r,分类:sourceByPath.get(r.路径)?.分类}));
-    return {...p,images,sources,baseline:byId.get(p.编号),
+    const original=byId.get(p.编号);
+    const requirements={"待补实拍":"A","待补校方资料":"B","待实测尺寸与坐标":"S"};
+    const gaps=(original?.待核??["无基线记录"]).filter(g=>!sources.some(r=>r.等级===requirements[g]));
+    return {...p,images,sources,gaps,baseline:original,
       failures:failures.filter(r=>r.地点===p.编号).map(r=>[r.编号,r.预期,r.实测])};
   });
   const registered = new Set((index.资料清单 || []).map(row => row.路径));
@@ -97,7 +100,9 @@ export function snapshot() {
     错误:places.filter(p=>p.images.length<p.视角).map(p=>"图片不足 "+p.目录),
     待补:[...(index.待定位||[]).map(id=>"待定位 "+id),...unused.map(path=>"待登记 "+path)]
   };
-  report.补证明细=places.map(p=>({编号:p.编号,名称:p.名称,待核:p.baseline?.待核??["无基线记录"]}));
+  report.补证明细=places.map(p=>({编号:p.编号,名称:p.名称,待核:p.gaps}));
+  report.登记证据=Object.fromEntries(["S","A","B","C"].map(k=>[k,
+    places.filter(p=>k==="C"?p.images.length>0:p.sources.some(r=>r.等级===k)).length]));
   const {版本,现实样本,实拍子集,登记证据}=baseline;
   const data = {rows,routes,roles,scenes,report,index,places,baseline:{版本,现实样本,实拍子集,登记证据}};
   Object.defineProperty(data,"files",{value:files});
