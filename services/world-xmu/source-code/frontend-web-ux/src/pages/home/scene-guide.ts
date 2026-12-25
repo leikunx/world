@@ -1,3 +1,4 @@
+import { seafrontTour } from "./seafront-tour";
 import { furongTour } from "./furong-tour";
 export { stairStarts } from "./stair-starts";
 import { studentTour } from "./student-tour";
@@ -88,6 +89,7 @@ const groups = [
       furongTour,
       haiyunLanes,
       haiyunRails,
+      seafrontTour,
     ],
   },
 ] as const;

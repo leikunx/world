@@ -40,3 +40,27 @@ Contains modified Copernicus Sentinel data (2025–2026). © [OpenStreetMap cont
 弯道取自 [OpenStreetMap 308027982](https://www.openstreetmap.org/way/308027982)，结合[白城天桥实景照片](http://www.fj.chinanews.com.cn/news/2023/2023-09-30/533758.html)和原有白城参考图辨认斜拉索与栏杆。游戏把中心线末端延伸到沙滩步道。两端各 72 个踏面、约 57 米的全长及桥顶 15.3 米的游戏标高均为适配场景的设计值，实际级数和高程仍待实测。
 
 [可行走表面](../source-code/frontend-web-ux/src/pages/home/baicheng-walk.ts)、踏面、栏杆与离线坡度表共用沿曲线的距离和高度变化。坡度表记录连续梁面，行人脚下逐级取高。车辆从环岛路穿过时仍按路面取高。沙盘的 [Blender 脚本](../source-code/blender/baicheng.py)使用沙盘自己的相对高程。[双向测试](../source-code/frontend-web-ux/tests/baicheng-walk.e2e.ts)从实际校门入口出发，途经桥顶存档点，返回时再核对下方两幅车道的净空。
+
+## 白城东端到演武大桥
+
+在导览里选「白城栈道与演武大桥」。前六个机位沿沙滩向东到胡里山，后五个转到演武大桥观景步道。选择「在此步行」时，高处和海面上的机位分别落回两段步道入口。桌面、竖屏都要检查护栏遮挡、桥面接缝和存档恢复。
+
+[礁岸与桥下步道专项](../test/dataset/341-白城沙滩/README.md#礁岸与桥下步道专项)记录 11 个机位、29 条判据及资料来源。和首测实拍 179–195 分列。参照[向史公哲曰在 2026 年 2 月 3 日拍摄的远景](https://commons.wikimedia.org/wiki/File:从厦大远眺白城海滩.jpg)（[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)）、[岸侧近照](https://mbd.baidu.com/newspage/data/dtlandingsuper?nid=dt_4273687730906790003)、[海上视角](https://www.huitu.com/photo/show/20260107/131909392226.html)和 [OSM 步道](https://www.openstreetmap.org/way/1444709497)，宽沙滩上保留开放沙面，步道在东端山脚转为架空。实拍 180 的蓝色边梁与这几张照片有出入，位置与拍摄年代仍待确认。保留原判据，现场可核的礁岸段按浅色边梁和白栏建模。
+
+| 路段 | 复核重点 | 仍需现场核对 |
+| --- | --- | --- |
+| 胡里山 | 浅色梁、白色竖栏、转弯处双墩、挡墙外的礁石。栈道两端接坡，行走和地面共用折线与横坡。 | 南端通往地图外，游戏中增设短折返段。梁高、墩距与栏距为估计。 |
+| 环岛南路 | 依 1329802045 和 1329802046 的相对位置布置隔离带、白色车道标线、直行箭头及临海弯灯。 | 绿化种类、灯距、坡面及色温。 |
+| 世茂双子塔 | 按 564921671、564921672 分开取两栋塔的轮廓。蓝灰幕墙的弧度和朝西北收尖的塔顶在行走、沙盘和夜景中相互核对。 | 玻璃层线代表幕墙分格，不能据此推算楼层。亮窗、灯带的密度及西北角曲率为估计。 |
+| 演武大桥 | 主桥与下层步道各有独立梁、栏和灯带。墩肩从圆柱向上展开，桥下能看到水面反射。 | 夜景只对比亮暗位置。墩间距、真实照度和水位会影响实景观感。 |
+
+[模型清单](建模/白城海岸/index.json)列出 3 个桥梁标准跨和 1 组双塔。白模和精模用同一取景输出正面、背面、左、右和俯视。Blender 工程保存在服务的 `models/` 下，完整 GLB 和原始五向投影保留在本地 `not-code/runtime/思明建模/白城海岸/`。游戏从同一套截面、塔楼轮廓和道路生成实例。即梦 5.5 提供的 6 张构件图只供比较，三次并发受限的提交未出图。生成图里的封口栏杆、错误塔尖方向与压扁的平面均舍弃。
+
+在服务目录执行以下检查。第一项从源代码重新计算几何清单并逐一核对工程、投影和 Blender 射线记录。第二项在独立存档中从导览进入栈道，实测双向步行和重载。
+
+```sh
+bun test source-code/development-automation/tests/seafront-models.test.ts source-code/frontend-web-ux/tests/{seafront,bridge-decks}.test.ts
+bun run test:e2e baicheng-shore.e2e.ts
+```
+
+[远岸生成脚本](../source-code/terrain/sea_horizon.py)读取[地形说明](terrain.md)中的两幅 Skadi 高程格网，计算远岸对海平线的仰角。远景轮廓只用于渲染，未改变岸边物理高度、沙滩宽度或水线。

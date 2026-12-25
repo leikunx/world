@@ -1,14 +1,15 @@
-import { beachPromenade } from "./baicheng-coast";
+import { beachPromenade } from "./hulishan-line";
 import { distanceToSegment } from "./geography";
 import { tunnelYaw, tunnelZ } from "./relief";
 
-// The visual deck is not a wall for players. Keep visitors on the sand
+// The deck is above the rocks. Keep visitors on the open beach
 // outside its rails and supports, even if a bicycle makes them step aside.
 export function besidePromenade(x: number, z: number, margin: number) {
   for (let i = 1; i < beachPromenade.length; i++) {
     const a = beachPromenade[i - 1]!,
       b = beachPromenade[i]!;
-    if (x < a[0] - margin - 2.3 || x > b[0] + margin + 2.3) continue;
+    if (x < Math.min(a[0], b[0]) - margin - 2.3 || x > Math.max(a[0], b[0]) + margin + 2.3)
+      continue;
     if (distanceToSegment(x, z, a, b) < 2.3 + margin) return true;
   }
   return false;

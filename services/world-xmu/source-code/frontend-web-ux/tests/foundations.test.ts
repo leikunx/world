@@ -156,6 +156,11 @@ test("all footprint shells and every scheduled footing meet the grass without mo
   // after applying the historic grading omissions. Check the four new
   // galleries against actual ground samples in furong-houses.test.ts.
   const furongSupports = 82 + 54 + 42 + 7 + 4 + 4;
+  // Only the bottom disks of the two towers had 20 cm extensions,
+  // group 483 instances 0 and 132. Verify their new continuous bases.
+  const legacyDisks = 2;
+  expect(survey.redrawn["483"]).toEqual([0, 254]);
+  expect("483" in survey.bases).toBe(false);
   expect(adjusted).toBe(
     beforeHousing -
       127 +
@@ -170,7 +175,8 @@ test("all footprint shells and every scheduled footing meet the grass without mo
       oldMuseumSupports -
       oldHaibinSupports -
       oldGatehouseSupports -
-      furongSupports,
+      furongSupports -
+      legacyDisks,
   );
   expect(shells + rows.length + schools.length).toBe(204);
   expect(topError).toBeLessThan(0.00005);

@@ -1,3 +1,4 @@
+import sails from "../../data/survey/landmark-shells/sails.json" with { type: "json" };
 import { grid, terrainHeight } from "../blender/master-relief";
 import { furongHouses } from "../frontend-web-ux/src/pages/home/furong-plan";
 import { coastalRows } from "../frontend-web-ux/src/pages/home/coastal-row-plan";
@@ -35,6 +36,7 @@ export function wallGround() {
         }
     }
   }
+  for (const { x, z } of sails) strip(x, z, x, z);
   for (const run of clippedRuns()) {
     const { x, z, length, yaw } = run;
     const finish = perimeterFinish(run);

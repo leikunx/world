@@ -389,6 +389,10 @@ const newWings = new Map(
 // across two independent footprint surveys. Keep the master GLB unchanged.
 // Both viewers now draw the meshed doorways and angled student centre.
 newWings.set("OSM 560033573", 0);
+// Each Shimao lot replaces two stacks of 66 disks and one stack of
+// 66 mullions. The podium 564921673 retains its original placement.
+newWings.set("OSM 564921671", 0);
+newWings.set("OSM 564921672", 0);
 newWings.set("OSM 154987228", 0);
 newWings.set("演武场看台", 0);
 newWings.set("学生公寓主入口", 0);
@@ -472,7 +476,7 @@ for (const [name, removed] of gables)
   if (removed !== 5) throw Error("Unexpected Haiyun roof " + name);
 for (const [name, removed] of newWings)
   if (!removed || removed !== manifest.entries[name].parts)
-    throw Error("Incomplete housing replacement " + name);
+    throw Error("Incomplete lot replacement " + name);
 console.log("Terrain aprons", aprons);
 const count = groups.reduce((n, b) => n + b.length, 0);
 if (shifts.length !== manifest.drawGroups || count !== manifest.instances)

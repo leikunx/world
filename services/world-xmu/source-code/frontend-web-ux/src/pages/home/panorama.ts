@@ -1,17 +1,17 @@
-import { beachPromenade } from "./baicheng-coast";
-import { deckCenter, yanwuRamp, lookout } from "./yanwu-ramps";
-import { baichengRamp, openRampRail } from "./baicheng-ramps";
+import { drawSails } from "./sail-profile";
+import { hulishan } from "./hulishan";
+import { distantShore } from "./sea-horizon";
+
 import * as T from "three";
 import { Campus, disk, post, roof, round, ridge } from "./campus";
 import { canopy } from "./plants";
 import { terrainHeight } from "./relief";
 import { waterLevels } from "./heightmap";
-import { studyLight } from "./light-study";
 import { span, map, distanceToSegment } from "./geography";
 import { segments } from "./terrain";
 import { inGateApproach } from "./gate-clearance";
 import { GradedPaving } from "./graded-paving";
-import { markedLane } from "./kindergarten-bank";
+import { huandaoVerge, seasideLanes } from "./huandao-verge";
 
 // Additional scenery outside the campus. These background elements are purely
 // visual and do not alter the saved routes or collision layer.
@@ -21,6 +21,8 @@ export function panorama(c: Campus) {
   sanctuary(c);
   c.base = 0;
   mountain(c);
+  if (c.game.bridges) distantShore(c.scene);
+  hulishan(c);
   waterfront(c);
   skyline(c);
   c.base = undefined;
@@ -208,86 +210,6 @@ function mountain(c: Campus) {
   }
 }
 function waterfront(c: Campus) {
-  // Glow uses the same time-of-day uniform as the sky. Batch all bridge strips.
-  const lights: T.Matrix4[] = [];
-  function strip(x: number, y: number, z: number, w: number, h: number, d: number) {
-    const p = c.project(x, z);
-    lights.push(
-      new T.Matrix4()
-        .makeRotationY(c.axis)
-        .scale(new T.Vector3(w, h, d))
-        .setPosition(p.x, y, p.z),
-    );
-  }
-  const cap = new T.CylinderGeometry(1, 0.34, 1, 12);
-  const ramps = !c.scene.userData.recordLot && typeof HTMLCanvasElement !== "undefined";
-  for (const [id, w, raised, p] of map.roads) {
-    if (ramps && (baichengRamp(id) || yanwuRamp(id))) continue;
-    if (
-      !raised ||
-      lookout(id) ||
-      id === 152446094 ||
-      id === 152446096 ||
-      p[0]![0] > -350 ||
-      p[0]![1] < -300
-    )
-      continue;
-    const y = deckCenter(id);
-    segments(p, (x, z, len, a) => {
-      c.place(x, z, a);
-      for (const s of [-1, 1]) {
-        if (ramps && openRampRail(id, s, x)) continue;
-        const edge = s * (w * 0.5 + 0.2);
-        strip(0, y + 0.49, edge, len + 0.85, 0.28, 0.15);
-        c.box(0, y + 1.59, edge, len + 0.76, 0.105, 0.115, "#eaeee9");
-        for (let i = 0; i < len; i += 4.35)
-          c.box(i - len / 2, y + 1.19, edge, 0.105, 0.86, 0.115, "#e3ebe8");
-      }
-      for (let i = 0; i < len; i += 35) {
-        const u = i - len / 2;
-        c.add(cap, u, y - 1.78, 0, w * 0.36, 2.23, w * 0.36, "#c9cbbf");
-        c.add(post, u, 0.4, 0, 1.33, 1.42, 1.33, "#68675e");
-        strip(u, y - 2.9, 0, 2.23, 0.34, 2.23);
-        if (w < 5 || (ramps && openRampRail(id, 1, x))) continue;
-        c.add(post, u, y + 3.24, w * 0.47, 0.079, 5.42, 0.079, "#cbd3d2");
-        strip(u, y + 5.98, w * 0.47 - 0.55, 0.46, 0.21, 1.51);
-      }
-    });
-  }
-  segments(beachPromenade, (x, z, len, a) => {
-    c.place(x, z, a);
-    c.box(0, 0.73, 0, len + 0.83, 0.55, 4.44, "#849ab8");
-    for (const s of [-1, 1]) {
-      for (const y of [1.19, 1.82, 2.07])
-        c.box(0, y, 2.15 * s, len + 0.74, 0.082, 0.105, "#e0e7df");
-      for (let j = 0; j < len; j += 0.49) {
-        const u = j - len / 2;
-        c.box(u, 1.5, 2.15 * s, 0.052, 1.06, 0.052, "#d1dad8");
-        if (s === 1) c.box(u, 1.005, 0, 0.021, 0.012, 4.43, "#635345");
-      }
-      for (let j = 0; j < len; j += 5.8) {
-        c.add(post, j - len / 2, 0.18, 1.45 * s, 0.29, 0.74, 0.29, "#bcb8aa");
-        c.box(j - len / 2, 1.6, 2.15 * s, 0.118, 1.27, 0.118, "#f0f2e5");
-      }
-    }
-    for (let j = 4; j < len; j += 26) {
-      c.add(post, j - len / 2, 3.08, -2, 0.095, 4.21, 0.095, "#55575a");
-      c.add(round, j - len / 2, 5.27, -2, 0.26, 0.33, 0.26, "#fff1cb");
-    }
-  });
-  const material = new T.MeshLambertMaterial({ color: "#d9ede7" });
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.nightWeight = studyLight.nightWeight;
-    shader.fragmentShader =
-      "uniform float nightWeight;\n" +
-      shader.fragmentShader.replace(
-        "#include <emissivemap_fragment>",
-        "totalEmissiveRadiance += nightWeight * vec3(2.15,4.6,4.3);",
-      );
-  };
-  const lightsMesh = new T.InstancedMesh(new T.BoxGeometry(), material, lights.length);
-  lights.forEach((m, i) => lightsMesh.setMatrixAt(i, m));
-  c.scene.add(lightsMesh);
   const paint = new GradedPaving(c);
   for (const [id, w, , p] of map.roads) {
     if (id !== 1329802045 && id !== 1329802046) continue;
@@ -323,18 +245,13 @@ function waterfront(c: Campus) {
           }
         c.base = 0;
       }
-      if (markedLane(id, x)) {
-        // The divided road below the kindergarten has three lanes each way.
-        for (const side of [-1, 1])
-          for (let i = 2.5; i < len - 1.5; i += 8)
-            paint.box(i - len / 2, -0.01, (side * w) / 6, 3, 0.013, 0.15, "#f3eee2");
-        return;
-      }
+      if (seasideLanes(id, x)) return;
       for (let j = -1; j <= 1; j++)
         for (let i = 0; i < len - 3; i += 7)
           c.box(i - len / 2, 0.018, j * 3, 2.75, 0.013, 0.125, "#f3eee2");
     });
   }
+  if (c.game.bridges) huandaoVerge(c, paint);
   paint.finish();
   c.place();
 }
@@ -347,31 +264,14 @@ function skyline(c: Campus) {
     c.support(x, h * 0.46, z, 36, h * 1.08, 34, i % 3 ? "#bbbbaf" : "#829397");
     for (let k = 8; k < h; k += 6) c.box(x, k, z, 36.7, 2.6, 34.7, "#466678");
   }
-  for (const [id, h, p] of map.buildings) {
+  for (const [id, , p] of map.buildings) {
     if (id !== 564921671 && id !== 564921672) continue;
     const { x, z } = span(p);
     c.place(x, z, 1.17);
     c.base = terrainHeight(x, z);
     c.support(0, 6.8, 0, 52, 13.6, 39, "#a4a8a4", 0, disk);
     for (let j = 0; j < 4; j++) c.add(disk, 0, 3 + j * 3.58, 0, 52.35, 1.48, 39.4, "#4a6f89");
-    // Tapering steel ribs follow each elliptical floor of the curtain wall.
-    for (let i = 0; i < 66; i++) {
-      const f = i / 66,
-        r = 37 * Math.sqrt(1 - f ** 4);
-      for (let j = 0; j < 30; j++) {
-        const a = (j * Math.PI) / 15;
-        c.box(
-          37 - r + (r + 0.25) * Math.cos(a),
-          (h * (i + 0.5)) / 66,
-          28.25 * Math.sin(a),
-          0.31,
-          h / 66 + 0.04,
-          0.35,
-          j % 5 ? "#6391aa" : "#dfedf4",
-        );
-      }
-      if (i > 58) c.add(disk, 37 - r, (h * (i + 0.5)) / 66, 0, r + 0.3, 0.78, 28.4, "#eeeadd");
-    }
     c.place();
   }
+  if (!c.scene.userData.recordLot) drawSails(c, terrainHeight);
 }

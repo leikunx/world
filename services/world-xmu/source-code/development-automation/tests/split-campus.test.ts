@@ -177,13 +177,37 @@ test("both sandbox streams replace the wings, East 25 and the 28 tiled residenti
   const earlierRows = 12404 + 1020;
   // Manifest parts for OSM 154987227, 154987221, 156166982 and 154987217.
   const fourFurongHalls = 1384 + 1478 + 1196 + 1195;
+  // Independent master membership. Two courses of 66 disks and 66
+  // uprights per tower. The lower connecting block is a separate OSM lot.
+  const oldTowers = [
+    [209, 1901, 66],
+    [210, 0, 66],
+    [482, 0, 10],
+    [483, 0, 254],
+  ] as const;
+  for (const [idx, start, count] of oldTowers) {
+    const part = [...first.nodes, ...second.nodes].find((n) => n.userData.surveyGroup === idx)!;
+    expect(part.userData.redrawn).toEqual([start, count]);
+    expect(source.nodes[idx]!.count).toBe(part.instanceMatrix.count - count);
+  }
+  const sailParts = 2 * 3 * 66;
   expect(coastalRows).toHaveLength(28);
   expect(
     source.nodes.reduce((count, node) => count + node.instanceMatrix.count - node.count, 0),
     // The earlier solid hall and the rectangular student centre must also
     // disappear from both streams before the shared replacement is drawn.
   ).toBe(
-    1991 + 609 + 204 + 2243 + 303 + 32 + earlierRows + portal + oldRoofParts + fourFurongHalls,
+    1991 +
+      609 +
+      204 +
+      2243 +
+      303 +
+      32 +
+      earlierRows +
+      portal +
+      oldRoofParts +
+      fourFurongHalls +
+      sailParts,
   );
   expect(alignHousing(first.scene.add(second.scene), true)).toBe(moved);
   for (const node of [...first.nodes, ...second.nodes]) {
@@ -215,6 +239,14 @@ test("both sandbox streams replace the wings, East 25 and the 28 tiled residenti
   }
   const { homes } = sandboxWalls(new T.MeshLambertMaterial(), wallGround());
   for (const mesh of homes) sandbox.index(mesh);
+  for (const [x, z, y] of [
+    [-1611.5, -106.9, 261],
+    [-1718.6, -214.1, 300],
+  ] as const) {
+    // Probe inside each little crown. A residual cylinder would be metres
+    // away at this elevation and a lowered cap would miss this ray.
+    expect(sandbox.surfaces.height(x + 0.37, z + 0.6)).toBeCloseTo(y, 2);
+  }
   for (const {
     id,
     lot: [x, z],

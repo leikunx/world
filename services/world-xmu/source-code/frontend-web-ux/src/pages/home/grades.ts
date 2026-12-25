@@ -1,7 +1,7 @@
 import { lawBank, lawLip } from "./law-bank";
 import { paintRoadMarkings } from "./road-markings";
 import { bankGeometry, cutBank } from "./kindergarten-ground";
-import { markedLane } from "./kindergarten-bank";
+import { seasideLanes } from "./huandao-verge";
 import * as T from "three";
 import { grid, gridHeights, steppedPaths } from "./heightmap";
 import { tunnelZ } from "./relief";
@@ -25,7 +25,8 @@ export function groundMap(high: boolean, markDrives = true) {
     ctx.beginPath();
     for (let i = 0; i < points.length; i++) {
       const [a, b] = points[i]!;
-      if (centerline && i && markedLane(centerline, (points[i - 1]![0] + a) / 2)) ctx.moveTo(a, b);
+      if (centerline && i && seasideLanes(centerline, (points[i - 1]![0] + a) / 2))
+        ctx.moveTo(a, b);
       else ctx.lineTo(a, b);
     }
   }

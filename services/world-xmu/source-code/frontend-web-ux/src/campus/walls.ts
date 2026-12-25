@@ -1,3 +1,4 @@
+import { drawSails } from "../pages/home/sail-profile";
 import { furongHouse } from "../pages/home/furong-houses";
 import { furongHouses } from "../pages/home/furong-plan";
 import { coastalRows } from "../pages/home/coastal-row-plan";
@@ -131,6 +132,7 @@ export function sandboxWalls(material: Material, data: Ground = __WALL_GROUND__)
   xiliWing(pen, height);
   apartmentCourts(pen, height);
   northTowers(pen, height);
+  drawSails(pen, height);
   furongHouses.forEach(([x, z], i) => {
     pen.base = height(x, z);
     furongHouse(pen, i + 1);
