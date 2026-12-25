@@ -29,6 +29,25 @@ test("校园分片哈希、体积和全部地点落脚空间", async () => {
   expect(lake[pier]).toBe(0);
   expect(lake[pier+1800]).toBeGreaterThan(0);
   expect(grid[pier+1800]).toBe(0);
+  // Yudai River (006). Exercise both directions, the ramps, the crown, and
+  // both parapets. A traversable spawn alone used to miss a blocked deck.
+  const at=(x,y)=>(y+850)*1800+Math.round(x)+900;
+  for(const offset of [-8,0,8]){
+    let last;
+    for(let y=-676;y<=-576;y++){
+      const pos=at(333.2-.135*(y+626)+offset,y);
+      expect(grid[pos]).toBeGreaterThan(0);
+      expect(lake[pos]).toBe(0);
+      if(last!==undefined)expect(Math.abs(grid[pos]-last)).toBeLessThanOrEqual(2);
+      last=grid[pos];
+    }
+  }
+  for(const [a,b,c,d] of [[319.27,-604.82,325.45,-650.48],[340.95,-601.88,347.12,-647.55]]){
+    for(let y=Math.ceil(d);y<=Math.floor(b);y++)expect(grid[at(a+(c-a)*(y-b)/(d-b),y)]).toBe(0);
+  }
+  const bridge=atlas.places.find(([id])=>id==="006");
+  expect(bridge.slice(8,10)).toEqual([337,-653]);
+  expect(grid[at(333,-626)]).toBe(39);
   const views=JSON.parse(gunzipSync(Buffer.concat(await Promise.all(atlas.views.map(n=>file(n).bytes())))).toString());
   for(const [id] of atlas.places)expect(views[id].length).toBeGreaterThanOrEqual(3);
   expect(grid.length).toBe(1800 ** 2);

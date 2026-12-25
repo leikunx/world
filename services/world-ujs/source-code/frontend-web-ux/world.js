@@ -222,6 +222,7 @@ async function main(){
   if(walk){
    x=p[8];y=p[9];z=ground(x,y)+1.7;
    yaw=Math.atan2(p[2]-x,p[3]-y);pitch=clamp(Math.atan2(p[4]-z,Math.hypot(p[2]-x,p[3]-y)),-.1,.42);
+   if(p[0]==="006"){yaw=Math.atan2(-6.18,45.66);pitch=.035}
    if(p[0]==="003"){yaw=.10;pitch=.055;if(third&&ground(-435,-563)!==null){x=-435;y=-563;z=ground(x,y)+1.7;yaw=-.08;pitch=.13}}
   }else{
    [x,y,z]=p.slice(2,5);width=Math.max(80,Math.max(p[5],p[6],p[7])*2.5);yaw=0;pitch=-.78;

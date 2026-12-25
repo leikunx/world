@@ -40,7 +40,8 @@ for(const row of index.地点){
   const box=await Bun.file(folder+"03-建筑结构/模型几何.json").json();
   const [x,y,z]=location.位置;
   const [w,d,h]=box.包围尺寸;
-  let [a,b]=({ "001":[308,-510],"003":[-452,-581],"002":[-397,-253],"004":[-424,-480] } as Record<string,number[]>)[row.编号]??[x,y-d/2-9];
+  let [a,b]=({ "001":[308,-510],"003":[-452,-581],"002":[-397,-253],"004":[-424,-480],
+    "006":[337,-653] } as Record<string,number[]>)[row.编号]??[x,y-d/2-9];
   find:for(let r=0;r<180;r++)for(let i=0;i<24;i++){
     const angle=i*Math.PI/12,xx=Math.round(a+r*Math.cos(angle)),yy=Math.round(b+r*Math.sin(angle));
     if([0,1,-1].every(n=>height(xx+n,yy)&&height(xx,yy+n))){a=xx;b=yy;break find}

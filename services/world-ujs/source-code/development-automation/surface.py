@@ -12,13 +12,29 @@ water=np.zeros_like(ground,dtype=bool)
 water_z=ground.copy()
 roads=np.zeros_like(water)
 wall=np.zeros_like(water)
-for obj in objects:
+# Rasterize the elevated roadway before testing the parapet or any other
+# obstacles against the ground. Keep ordinary road cuts elsewhere unchanged.
+deck=np.full_like(ground,-100.)
+def over_bridge(x,y):
+    # 006, Yudai River. Bridge rail endpoints in blend-v1 are (319,-605) to
+    # (325,-650) and (341,-602) to (347,-648). Include the two approach ramps.
+    return (y>=-681)&(y<=-571)&(np.abs(x-333.2+.135*(y+626))<=10.5)
+
+lane_objects=[o for o in objects if o['name'].startswith(('路网 |','慢行 | 石板步道'))]
+for index,obj in enumerate(lane_objects+objects):
+    elevated=index<len(lane_objects)
     name=obj['name']
     terrain=name.startswith('地形')
     lake='水面与浅滩' in name
     road=name.startswith(('路网','慢行','一号门','三江楼','图书馆','二号门','梅园','三山楼与讲堂群'))
     if name.startswith(('简模','边界','字标','标识')): continue
     tri=points[obj['start']:obj['start']+obj['count']].reshape(-1,3,3)
+    if elevated:
+        # Only nearly horizontal upward-facing pavement can be a walking surface.
+        normal=np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0])
+        zone=tri.mean(axis=1)
+        tri=tri[(normal[:,2]>.98*np.linalg.norm(normal,axis=1))&
+                (np.abs(zone[:,0]-333)<35)&(np.abs(zone[:,1]+626)<85)]
     # Rasterize triangles in batches, using bounding-box area buckets.
     lo=np.ceil(tri.min(1)[:,:2]).astype(int)
     dims=np.floor(tri.max(1)[:,:2]).astype(int)-lo+1
@@ -40,7 +56,14 @@ for obj in objects:
                 mask=(s>=0)&(t>=0)&(s+t<=1)&(x>=-900)&(x<900)&(y>=-850)&(y<950)
             y,x=y[mask]+850,x[mask]+900
             z=a[2,mask]+s[mask]*u[2,mask]+t[mask]*v[2,mask]
-            if terrain: np.maximum.at(ground,(y,x),z)
+            if elevated:
+                valid=over_bridge(x-900,y-850)
+                np.maximum.at(deck,(y[valid],x[valid]),z[valid])
+            elif terrain:
+                np.maximum.at(ground,(y,x),z)
+                valid=deck[y,x]>-5
+                np.maximum.at(ground,(y[valid],x[valid]),deck[y[valid],x[valid]])
+                roads[y[valid],x[valid]]=True
             elif lake:
                 water[y,x]=True
                 np.maximum.at(water_z,(y,x),z)
@@ -52,11 +75,19 @@ for obj in objects:
                     np.maximum.at(ground,(y[ok],x[ok]),z[ok])
                 tall=(delta>.7)&(delta<100)
                 wall[y[tall],x[tall]]=True
+# A thin diagonal parapet may pass between integer sampling points. Cover
+# all grid cells intersected by its centerline as well as the rasterized faces.
+# Endpoints are the centers of the two end sections in the source mesh.
+for p,q in [((319.27,-604.82),(325.45,-650.48)),((340.95,-601.88),(347.12,-647.55))]:
+    xy=np.linspace(p,q,200)
+    for dx in [-.36,.36]:
+        xx,yy=np.rint(xy+[dx,0]).astype(int).T
+        wall[yy+850,xx+900]=True
 out=np.clip(np.round(ground*10)+30,1,254).astype('u1')
 out[(ground< -5)|(water&~roads)|wall]=0
 # Compress into a portable byte grid for the Bun build.
 import gzip
-dest=Path(__file__).resolve().parents[2]/'models'
+dest=Path(sys.argv[2]) if len(sys.argv)>2 else Path(__file__).resolve().parents[2]/'models'
 dest.mkdir(exist_ok=True)
 water_bytes=np.where(water&~roads&~wall,np.clip(np.round(water_z*10)+30,1,254),0).astype('u1')
 (dest/'water.bin.gz').write_bytes(gzip.compress(water_bytes.tobytes(),mtime=0))
