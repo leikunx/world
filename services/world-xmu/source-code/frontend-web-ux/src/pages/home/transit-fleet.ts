@@ -11,6 +11,7 @@ export type Body = {
   dz: number;
   half: number;
   width: number;
+  footRadius?: number;
 };
 export function carBody(x: number, z: number, yaw: number): Body {
   return {
@@ -60,6 +61,32 @@ export function coachPose(track: Route, s: number, scale: number): Body {
   };
 }
 
+export function playerBody(
+  p: { x: number; z: number; yaw: number },
+  y: number,
+  biking: boolean,
+): Body {
+  return {
+    x: p.x,
+    z: p.z,
+    y,
+    dx: Math.sin(p.yaw),
+    dz: -Math.cos(p.yaw),
+    width: 0.32,
+    half: biking ? 1.15 : 0.32,
+    footRadius: 0.34,
+  };
+}
+
+// Walking collision expands both coach axes by the foot radius. A
+// rotated body alone can miss that margin at a turning bumper.
+function atFeet(coach: Body, x: number, z: number, margin: number) {
+  return (
+    Math.abs(x * coach.dx + z * coach.dz) < coach.half + margin &&
+    Math.abs(z * coach.dx - x * coach.dz) < coach.width + margin
+  );
+}
+
 // Four separating axes distinguish traffic on adjacent lanes, corners and
 // parallel decks, where bounding circles would bring both lanes to a halt.
 export function overlaps(a: Body, b: Body, pad = 0) {
@@ -71,6 +98,11 @@ export function overlaps(a: Body, b: Body, pad = 0) {
     Math.abs(z) > a.half + b.half + 1 + pad
   )
     return false;
+  if (
+    (b.footRadius && atFeet(a, x, z, b.footRadius + pad)) ||
+    (a.footRadius && atFeet(b, x, z, a.footRadius + pad))
+  )
+    return true;
   const dot = Math.abs(a.dx * b.dx + a.dz * b.dz),
     cross = Math.abs(a.dx * b.dz - a.dz * b.dx);
   return (

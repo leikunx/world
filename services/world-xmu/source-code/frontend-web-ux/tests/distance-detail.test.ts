@@ -269,3 +269,48 @@ test("fully culled masonry stays out of the draw list and returns with its colou
     expect(actual.getHex()).toEqual(tint.getHex());
   }
 });
+
+test("an oblique row uses the closest facade and the distant proxy keeps its own bounds", async () => {
+  const { staticBounds } = await import("../src/pages/home/static-batches");
+  const scene = new T.Scene();
+  const camera = new T.PerspectiveCamera(60, 1, 0.2, 2200);
+  const detail = distanceDetail();
+  const sash = new T.BoxGeometry(4, 6, 0.5);
+  const rail = new T.BoxGeometry(4, 0.3, 0.3).translate(0, 2, 0);
+  distantShapes.set(sash, rail);
+  const mesh = new T.InstancedMesh(sash, new T.MeshLambertMaterial(), 2);
+  for (const i of [0, 1])
+    mesh.setMatrixAt(i, new T.Matrix4().makeTranslation(i ? 80 : -80, 5, -305));
+  mesh.computeBoundingBox();
+  staticBounds(mesh, mesh.boundingBox!);
+  scene.add(mesh);
+  scene.updateMatrixWorld(true);
+  detail.add(mesh);
+  detail.update(camera, 900);
+  const proxy = scene.children[1] as T.InstancedMesh;
+  expect(proxy.visible).toBe(true);
+  expect(proxy.geometry).toBe(rail);
+  expect(proxy.boundingBox!.min.y).toBeCloseTo(6.85, 4);
+  expect(proxy.boundingBox!.max.y).toBeCloseTo(7.15, 4);
+  expect(proxy.boundingBox!.containsPoint(new T.Vector3(80, 7, -305))).toBe(true);
+  expect(mesh.visible).toBe(false);
+  scene.remove(mesh);
+  detail.update(camera, 900);
+  expect(proxy.parent).toBeNull();
+  expect(mesh.visible).toBe(true);
+  scene.add(mesh);
+  detail.update(camera, 900);
+  expect(proxy.parent).toBe(scene);
+  expect(proxy.visible).toBe(true);
+  camera.zoom = 4;
+  camera.updateProjectionMatrix();
+  detail.update(camera, 900);
+  expect(mesh.visible).toBe(true);
+  expect(proxy.visible).toBe(false);
+  camera.zoom = 1;
+  camera.updateProjectionMatrix();
+  camera.position.set(-79, 3, -298);
+  detail.update(camera, 900);
+  expect(mesh.visible).toBe(true);
+  expect(mesh.geometry).toBe(sash);
+});

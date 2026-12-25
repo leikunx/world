@@ -5,7 +5,15 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { modelBytes } from "./model-transfer";
 import { type Game } from "./game";
 import { terrainHeight } from "./relief";
-import { carBody, Fleet, destination, coachPose, type Bus, type Body } from "./transit-fleet";
+import {
+  carBody,
+  playerBody,
+  Fleet,
+  destination,
+  coachPose,
+  type Bus,
+  type Body,
+} from "./transit-fleet";
 import { transitNetwork, sample, type Kerb } from "./transit-path";
 import { type Outline } from "./geography";
 import { beside, furniture, platformBase } from "./transit-platform";
@@ -22,15 +30,7 @@ function actors(game: Game): Body[] {
     !game.boating &&
     !game.onRoof
   ) {
-    const p = game.player;
-    bodies.push({
-      ...p,
-      dx: Math.sin(p.yaw),
-      dz: -Math.cos(p.yaw),
-      width: 0.32,
-      half: game.biking ? 1.15 : 0.32,
-      y: game.trafficHeight,
-    });
+    bodies.push(playerBody(game.player, game.trafficHeight, game.biking));
   }
   return bodies;
 }

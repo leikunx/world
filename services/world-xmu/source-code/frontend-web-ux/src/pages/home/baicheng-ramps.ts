@@ -1,3 +1,4 @@
+import type { BridgeIllumination } from "./bridge-illumination";
 import type { BridgeDecks } from "./bridge-decks";
 import { yanwuOpening } from "./yanwu-ramps";
 import * as T from "three";
@@ -113,7 +114,11 @@ export function rampVertex(row: Section, t: number, dy = 0): Point {
   return [x, y + dy, z];
 }
 
-export function baichengApproaches(scene: T.Scene, decks?: BridgeDecks) {
+export function baichengApproaches(
+  scene: T.Scene,
+  decks?: BridgeDecks,
+  works?: BridgeIllumination,
+) {
   const vertices: number[] = [],
     colors: number[] = [],
     indices: number[] = [];
@@ -172,9 +177,11 @@ export function baichengApproaches(scene: T.Scene, decks?: BridgeDecks) {
         face(at(x), at(z), bt(z), bt(x), bands[j]!, fadeA, fadeB);
       }
       face(at(0, -1.22), bt(0, -1.22), bt(1, -1.22), at(1, -1.22), base);
+      if (a.end > 25) works?.soffit(at(0, -1.242), at(1, -1.242), bt(0, -1.242), bt(1, -1.242));
       for (const side of [0, 1]) {
         face(at(side), bt(side), bt(side, -1.22), at(side, -1.22), stone);
         if ((!side && !split) || a.end < 6 || s < 5) continue;
+        if (a.end > 20) works?.edge(at(side), bt(side), "ramp");
         const inset = side ? 1 - 0.034 : 0.034;
         const ha = 0.46 * smooth(a.end / 14),
           hb = 0.46 * smooth(b.end / 14);
@@ -197,24 +204,26 @@ export function baichengApproaches(scene: T.Scene, decks?: BridgeDecks) {
         y,
         a.z + Math.cos(angle) * r,
       ];
-      for (let j = 0; j < 10; j++) {
-        const u = (j * Math.PI) / 5,
-          v = ((j + 1) * Math.PI) / 5;
-        face(
-          post(u, floor, 0.74),
-          post(v, floor, 0.74),
-          post(v, a.h - 2.06, 0.74),
-          post(u, a.h - 2.06, 0.74),
-          stone,
-        );
-        face(
-          post(u, a.h - 2.06, 0.74),
-          post(v, a.h - 2.06, 0.74),
-          post(v, a.h - 1.22, 1.88),
-          post(u, a.h - 1.22, 1.88),
-          base,
-        );
-      }
+      if (works) works.pier(a.x, a.z, a.h - 1.18, "ramp", floor);
+      else
+        for (let j = 0; j < 10; j++) {
+          const u = (j * Math.PI) / 5,
+            v = ((j + 1) * Math.PI) / 5;
+          face(
+            post(u, floor, 0.74),
+            post(v, floor, 0.74),
+            post(v, a.h - 2.06, 0.74),
+            post(u, a.h - 2.06, 0.74),
+            stone,
+          );
+          face(
+            post(u, a.h - 2.06, 0.74),
+            post(v, a.h - 2.06, 0.74),
+            post(v, a.h - 1.22, 1.88),
+            post(u, a.h - 1.22, 1.88),
+            base,
+          );
+        }
       pier = s + 31;
     }
   }

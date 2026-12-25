@@ -34,7 +34,7 @@
 | 建南 | [白模](../models/020-建南大会堂/jiannan-white.blend) · [精模](../models/020-建南大会堂/jiannan-detail.blend) | [白模](建模/建南与自钦/020-建南大会堂/white/) · [精模](建模/建南与自钦/020-建南大会堂/detail/) | [GLB](../source-code/frontend-web-ux/public/assets/jiannan-hall.glb) |
 | 自钦 | [白模](../models/048-自钦楼/ziqin-white.blend) · [精模](../models/048-自钦楼/ziqin-detail.blend) | [白模](建模/建南与自钦/048-自钦楼/white/) · [精模](建模/建南与自钦/048-自钦楼/detail/) | [GLB](../source-code/frontend-web-ux/public/assets/ziqin-centre.glb) |
 
-[即梦核对表](建模/建南与自钦/index.json)记录 11 张五视图的提示词、校验和和取舍。均为 D 级设计参考。原画和完整 GLB 存在制作者本机的 `not-code/runtime/思明建模`。两套正交图有相同的相机和取景尺寸，供检查白模与精模相对变化，不能代替实拍。
+[即梦核对表](建模/建南与自钦/index.json)记录 11 张五视图的提示词、校验和和取舍。均为 D 级设计参考。[原图](建模/即梦原图/index.html)随工程归档。完整 GLB 存在制作者本机的 `not-code/runtime/思明建模`。两套正交图有相同的相机和取景尺寸，供检查白模与精模相对变化，不能代替实拍。
 
 在服务目录设定 BLENDER、OUT、SITE、REV 和独立的 WORLD_XMU_DATA_DIRECTORY。OUT 指向空的临时目录，REV 用完整 Git 提交号。以下以会堂为例，另一栋将键名替换为 ziqin，集合改为 048-自钦楼，偏航角为 45 度。正交图采用同一比例，俯视正面朝下。
 

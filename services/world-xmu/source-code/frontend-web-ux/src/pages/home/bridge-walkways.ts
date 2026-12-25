@@ -1,3 +1,4 @@
+import type { BridgeIllumination } from "./bridge-illumination";
 import * as T from "three";
 import type { Campus } from "./campus";
 import { road, terrainHeight } from "./relief";
@@ -7,7 +8,13 @@ import type { Outline } from "./geography";
 // A constant viaduct elevation left the short garden bridges hanging five
 // metres above the path and the hillside walk buried in the terrain. Keep
 // the surveyed lines. Only the open ends of high spans descend to grade.
-export function walkway(c: Campus, id: number, width: number, path: Outline) {
+export function walkway(
+  c: Campus,
+  id: number,
+  width: number,
+  path: Outline,
+  works?: BridgeIllumination,
+) {
   const approach = width >= 3,
     w = approach ? 2.4 : width;
   const decks = c.game.bridges!;
@@ -163,6 +170,12 @@ export function walkway(c: Campus, id: number, width: number, path: Outline) {
                 ? path[1]
                 : undefined;
           if (junction && Math.hypot(px - junction[0], pz - junction[1]) < 3.5) continue;
+          if (view)
+            works?.edge(
+              at(a, y, sign * (w / 2 + 0.023)),
+              at(b, top, sign * (w / 2 + 0.023)),
+              "walk",
+            );
           slab(side - 0.075, side + 0.075, 0.26, 0.26, kerb);
           slab(side - 0.055, side + 0.055, 0.9925, 0.085, metal);
           const [sx, , sz] = at(mid, h, side);
@@ -172,7 +185,8 @@ export function walkway(c: Campus, id: number, width: number, path: Outline) {
         if (station + mid >= pier && h - terrainHeight(px, pz) > 1) {
           c.place(px, pz, Math.atan2(-tz, tx));
           const base = terrainHeight(px, pz) - 0.35;
-          c.box(0, (base + h) / 2 - 0.09, 0, 0.58, h - base - 0.18, 0.81, "#b7b9b4");
+          if (view && works) works.pier(px, pz, h - 0.308, "walk", base);
+          else c.box(0, (base + h) / 2 - 0.09, 0, 0.58, h - base - 0.18, 0.81, "#b7b9b4");
           pier = station + mid + 21;
         }
       }

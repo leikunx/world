@@ -9,7 +9,6 @@ from pathlib import Path
 
 import bmesh
 import bpy
-from mathutils import Vector
 from mathutils.geometry import intersect_point_line
 
 
@@ -95,26 +94,6 @@ def part(name, mesh):
     return obj
 
 
-def gable(number, width):
-    # Both ends are identical. Instances face the two outward normals in game.
-    source = bpy.data.objects[f"海韵学生住宿 · 山墙 {number:02}"]
-    mesh = source.data.copy()
-    bm = bmesh.new()
-    bm.from_mesh(mesh)
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.x < 0], context="VERTS")
-    bm.to_mesh(mesh)
-    bm.free()
-    for v in mesh.vertices:
-        v.co -= Vector((width / 2, 0, 19.32))
-    colors = mesh.color_attributes.new(name="Tint", type="BYTE_COLOR", domain="CORNER")
-    for poly in mesh.polygons:
-        rgba = source.material_slots[poly.material_index].material.diffuse_color
-        for j in poly.loop_indices:
-            colors.data[j].color = rgba
-    mesh.materials.clear()
-    return part(f"Gable{width}", mesh)
-
-
 def save(folder, slug, objects, color=False):
     bpy.ops.object.select_all(action="DESELECT")
     for obj in objects:
@@ -131,14 +110,24 @@ def save(folder, slug, objects, color=False):
 
 out = Path(sys.argv[sys.argv.index("--") + 1])
 out.mkdir(exist_ok=True, parents=True)
-save(out, "haiyun-gables", [gable(2, 58), gable(5, 55)], True)
 save(out, "library-letters", [
     inscription("Library", "图 书 馆"), inscription("English", "L I B R A R Y"),
 ])
+# Use the same empty-scene label as the independent Blender exports.
+bpy.context.scene.name = "Scene"
+# The two original straight gables in the film have been superseded
+# by the stepped parapets recorded in photograph 044.
+sys.dont_write_bytecode = True
+directory = Path(__file__).resolve().parent
+sys.path[:0] = [str(directory / "haiyun"), str(directory / "landmarks")]
+from gables import firewall
+
+save(out, "haiyun-gables", [
+    firewall(depth, compact=True).build(bpy.context.scene.collection, label, {}, False)
+    for depth, label in [(16, "Gable58"), (15, "Gable55")]
+], True)
 # Jiannan and the field have independent tracings from the present
 # building. Do not overwrite those faces with the film's generic font.
-sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parent / "landmarks"))
 from inscriptions import save_jiannan
 
 save_jiannan(out)

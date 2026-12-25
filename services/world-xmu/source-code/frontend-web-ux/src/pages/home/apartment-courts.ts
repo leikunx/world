@@ -1,3 +1,5 @@
+import { upperArcade } from "./apartment-details";
+import { twinPortal } from "./apartment-portal";
 import { haiyunBalconies } from "./apartment-balconies";
 import {
   haiyun2015Height,
@@ -21,6 +23,7 @@ const lime = "#f2ecdc",
 export function apartmentCourts(c: WallPen, heightAt: Elevation) {
   const { lot, rooftop, base, ox, oz, axis } = c;
   c.lot = "";
+  twinPortal(c, heightAt);
   // The archived green balconies are continuous across the ground floor.
   // Put the recessed door at the new landing and support the number plates
   // on the existing lintels on the other wings.
@@ -29,7 +32,59 @@ export function apartmentCourts(c: WallPen, heightAt: Elevation) {
     c.place(x, z, yaw);
     c.base = heightAt(x, z);
     const v = depth / 2;
-    c.box(0, 3.03, v + 1.1, 3.32, 0.84, 0.46, "#374642");
+    // The exposed gable at the turn by No. 8 is the estimate nearest
+    // the shop and lane. Do not infer this glazing on every dormitory.
+    if (i >= 1 && i <= 6) upperArcade(c, width, depth);
+    if (apartmentNumbers[i] === 8) {
+      const u = -width / 2;
+      c.box(u - 0.225, 1.71, 0, 0.24, 3.48, depth + 0.17, "#8f948f");
+      for (let row = 0; row < 8; row++)
+        c.box(u - 0.364, 0.22 + row * 0.433, 0, 0.045, 0.033, depth + 0.21, "#737770");
+      for (const offset of [-0.14, 5.46]) {
+        c.box(u - 0.396, 11.05, offset, 0.28, 15.63, 2.71, "#939a8f");
+        c.box(u - 0.556, 11.1, offset, 0.093, 15.41, 2.17, "#328361");
+        for (const dz of [-1.12, 0, 1.12])
+          c.box(u - 0.624, 11.08, offset + dz, 0.101, 15.58, 0.067, "#bcc1ac");
+        for (let j = 0; j < 10; j++)
+          c.box(
+            u - 0.625,
+            3.71 + 1.61 * j,
+            offset,
+            0.088,
+            j % 2 === 0 ? 0.139 : 0.057,
+            2.25,
+            j % 2 ? "#b4bbb2" : "#58655e",
+          );
+      }
+      // Shopfront and wall-mounted condensers at the gable in 041.
+      c.box(u - 0.467, 1.466, 1.23, 0.166, 2.71, 7.5, "#2c4946");
+      for (let j = -3; j <= 3; j++)
+        c.box(u - 0.57, 1.487, 1.23 + 1.22 * j, 0.086, 2.77, 0.067, "#a6a295");
+      c.box(u - 0.64, 2.88, 1.23, 0.48, 0.39, 7.61, "#845448");
+      c.box(u - 0.76, 2.588, 1.23, 0.31, 0.119, 7.55, "#fde8b8");
+      for (const v of [-5.23, -3.19, 2.32]) {
+        for (let floor = 1; floor < 6; floor++) {
+          const y = floor * 3.22 + 0.96;
+          c.box(u - 0.479, y, v, 0.45, 0.642, 0.96, "#c8c8bb");
+          for (const side of [-1, 1])
+            c.box(u - 0.501, y - 0.33, v + side * 0.33, 0.56, 0.082, 0.066, iron);
+          c.box(u - 0.708, y, v, 0.04, 0.39, 0.65, "#888c86");
+          for (let i = 0; i < 4; i++)
+            c.box(u - 0.742, y - 0.15 + i * 0.098, v, 0.039, 0.019, 0.68, "#bcc0b9");
+        }
+        c.box(u - 0.443, 10.6, v + 0.459, 0.062, 15.33, 0.065, "#a1a69d");
+      }
+      c.solid(u - 0.42, 0, 0.73, depth, 19.3, true);
+    }
+    c.box(
+      0,
+      i === 0 ? 3.61 : 3.03,
+      v + (i === 0 ? 2.53 : 1.1),
+      3.32,
+      i === 0 ? 0.55 : 0.84,
+      i === 0 ? 0.14 : 0.46,
+      "#374642",
+    );
     if (isHaiyun2015(apartmentNumbers[i]!)) {
       c.solid(0, 0, width, depth, haiyun2015Height, true);
       // The white gridded balcony face looks away from the inner arcade.
@@ -38,15 +93,20 @@ export function apartmentCourts(c: WallPen, heightAt: Elevation) {
       return;
     }
     if (i !== 0) return;
-    c.box(0, 1.51, v + 0.76, 4.46, 3.01, 0.45, "#ced0c4");
-    c.box(0, 1.44, v + 1.019, 3.98, 2.64, 0.11, "#2d4750");
-    c.box(0, 3.44, v + 1.25, 5.32, 0.18, 2.03, lime);
-    c.box(0, 3.55, v + 1.25, 5.4, 0.064, 2.12, "#828d89");
+    // The raised sill and both rail returns share the centre of the
+    // walkable landing. Recess smoked glass behind the metal door frames.
+    c.box(0, 1.72, v + 0.61, 5.4, 3.48, 0.76, "#7a8282");
+    c.box(0, 2.1, v + 1.014, 4.44, 2.46, 0.106, "#233c42");
+    c.box(0, 3.43, v + 1.52, 5.58, 0.17, 2.11, "#aaa99e");
+    c.box(0, 3.539, v + 1.52, 5.64, 0.075, 2.18, "#d7d6cb");
     for (const s of [-1, 1]) {
-      for (const u of [0.025, 1.16, 2]) c.box(s * u, 1.4, v + 1.11, 0.071, 2.4, 0.091, "#7d9390");
-      c.box(s * 0.129, 1.35, v + 1.212, 0.042, 0.67, 0.088, "#c3b193");
-      c.box(s * 1.55, 1.43, v + 1.103, 0.66, 0.046, 0.066, "#b7bcc0");
-      c.box(s * 1.95, 3.31, v + 1.86, 0.33, 0.07, 0.14, "#fff4d7");
+      for (const u of [0.023, 1.16, 2.22])
+        c.box(s * u, 2.14, v + 1.079, 0.056, 2.43, 0.067, "#b5beb8");
+      c.box(s * 0.13, 1.94, v + 1.135, 0.033, 0.68, 0.062, "#dbd2bc");
+      c.box(s * 1.1, 2.977, v + 1.077, 2.2, 0.042, 0.063, "#c1c7c0");
+      c.box(s * 1.65, 1.89, v + 1.083, 0.93, 0.064, 0.056, "#bcc0ba");
+      for (const y of [0.41, 0.86, 1.32, 1.78, 2.24, 2.7, 3.16])
+        c.box(2.477 * s, y, v + 1.008, 0.443, 0.025, 0.048, "#51575d");
     }
   });
   shortWings.forEach(([x, z, t, w, d], i) => {

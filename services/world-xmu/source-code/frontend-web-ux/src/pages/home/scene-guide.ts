@@ -1,3 +1,5 @@
+import { seafrontTour } from "./seafront-tour";
+import { furongTour } from "./furong-tour";
 export { stairStarts } from "./stair-starts";
 import { studentTour } from "./student-tour";
 import { auditoriumTour } from "./auditorium-tour";
@@ -11,6 +13,8 @@ import { yanwuScene } from "./yanwu-plan";
 import { fieldTour } from "./field-trip";
 import { inscriptionTours } from "./inscription-tours";
 import { fieldTours } from "./field-tours";
+import { coastalTour } from "./coastal-tour";
+import { haiyunLanes, haiyunRails } from "./haiyun-tour";
 import { lingyunTour } from "./lingyun-tour";
 import { sportScenes } from "./sport-scenes";
 import { kindergartenScene } from "./kindergarten";
@@ -81,6 +85,11 @@ const groups = [
       factoryScene,
       muralTour,
       lingyunTour,
+      coastalTour,
+      furongTour,
+      haiyunLanes,
+      haiyunRails,
+      seafrontTour,
     ],
   },
 ] as const;

@@ -9,7 +9,9 @@
   "回放": "source-code/frontend-web-ux/tests/reality/guided.mjs",
   "动作": [
     "YW01",
-    "YW02"
+    "YW02",
+    "YW03",
+    "YW04"
   ],
   "断言": [
     "yanwu-track-01-01",
@@ -24,12 +26,17 @@
     "yanwu-track-05-01",
     "yanwu-track-05-02",
     "yanwu-track-06-01",
-    "yanwu-track-06-02"
+    "yanwu-track-06-02",
+    "yanwu-track-07-01",
+    "yanwu-track-07-02",
+    "yanwu-track-08-01",
+    "yanwu-track-08-02"
   ],
   "判据": "两版在同设备和同取景下复核。相机位置、朝向和垂直视野容差 0.001。画面和证据按部位判读，机位校验通过只证明可比。",
   "自动检查": [
     "source-code/frontend-web-ux/tests/field-equipment.test.ts",
-    "source-code/frontend-web-ux/tests/field-equipment.e2e.ts"
+    "source-code/frontend-web-ux/tests/field-equipment.e2e.ts",
+    "source-code/frontend-web-ux/tests/yanwu-planting.test.ts"
   ],
   "补充设备": [
     "390 × 844 触控",

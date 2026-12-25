@@ -1,0 +1,55 @@
+{
+  "入口": "/?scene=haibin-east",
+  "操作": "逐次按下一幅，实测取景矩阵、截图、资源与错误。按交互表从指定机位进入步行，复查通行和返回。",
+  "限时秒": 90,
+  "就绪": [
+    "buildings",
+    "materials"
+  ],
+  "回放": "source-code/frontend-web-ux/tests/reality/guided.mjs",
+  "动作": [
+    "街角",
+    "山路",
+    "楼顶"
+  ],
+  "断言": [
+    "haibin-east-01-01",
+    "haibin-east-01-02",
+    "haibin-east-01-03",
+    "haibin-east-02-01",
+    "haibin-east-02-02",
+    "haibin-east-02-03",
+    "haibin-east-03-01",
+    "haibin-east-03-02",
+    "haibin-east-04-01",
+    "haibin-east-04-02",
+    "haibin-east-05-01",
+    "haibin-east-05-02",
+    "haibin-east-06-01",
+    "haibin-east-06-02",
+    "haibin-east-07-01",
+    "haibin-east-07-02",
+    "haibin-east-08-01",
+    "haibin-east-08-02",
+    "haibin-east-09-01",
+    "haibin-east-09-02",
+    "haibin-east-10-01",
+    "haibin-east-10-02",
+    "haibin-east-11-01",
+    "haibin-east-11-02",
+    "haibin-east-12-01",
+    "haibin-east-12-02",
+    "haibin-east-13-01",
+    "haibin-east-13-02",
+    "haibin-east-14-01",
+    "haibin-east-14-02",
+    "haibin-east-14-03"
+  ],
+  "判据": "两版在同设备和同取景下复核。相机位置、朝向和垂直视野容差 0.001。画面和证据按部位判读，机位校验通过只证明可比。",
+  "自动检查": [
+    "source-code/frontend-web-ux/tests/haibin-rows.test.ts",
+    "source-code/frontend-web-ux/tests/residence-walls.e2e.ts",
+    "source-code/frontend-web-ux/tests/rooftops.test.ts",
+    "source-code/terrain/tests/residence-survey.test.mjs"
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "入口": "/?scene=furong-arcades",
+  "操作": "逐次按下一幅，实测取景矩阵、截图、资源与错误。按交互表从指定机位进入步行，复查通行和返回。",
+  "限时秒": 90,
+  "就绪": [
+    "buildings",
+    "materials"
+  ],
+  "回放": "source-code/frontend-web-ux/tests/reality/guided.mjs",
+  "动作": [
+    "01",
+    "02",
+    "03",
+    "04"
+  ],
+  "断言": [
+    "furong-arcades-01-01",
+    "furong-arcades-01-02",
+    "furong-arcades-02-01",
+    "furong-arcades-02-02",
+    "furong-arcades-03-01",
+    "furong-arcades-03-02",
+    "furong-arcades-04-01",
+    "furong-arcades-04-02",
+    "furong-arcades-04-03",
+    "furong-arcades-05-01",
+    "furong-arcades-05-02",
+    "furong-arcades-05-03",
+    "furong-arcades-06-01",
+    "furong-arcades-06-02",
+    "furong-arcades-06-03",
+    "furong-arcades-07-01",
+    "furong-arcades-07-02",
+    "furong-arcades-08-01",
+    "furong-arcades-08-02",
+    "furong-arcades-09-01",
+    "furong-arcades-09-02",
+    "furong-arcades-10-01",
+    "furong-arcades-10-02",
+    "furong-arcades-11-01",
+    "furong-arcades-11-02",
+    "furong-arcades-12-01",
+    "furong-arcades-12-02",
+    "furong-arcades-13-01",
+    "furong-arcades-13-02",
+    "furong-arcades-13-03"
+  ],
+  "判据": "两版在同设备和同取景下复核。相机位置、朝向和垂直视野容差 0.001。画面和证据按部位判读，机位校验通过只证明可比。",
+  "自动检查": [
+    "source-code/frontend-web-ux/tests/furong-houses.test.ts",
+    "source-code/frontend-web-ux/tests/furong-houses.e2e.ts",
+    "source-code/frontend-web-ux/tests/public-rooms.test.ts",
+    "source-code/frontend-web-ux/tests/public-rooms.e2e.ts",
+    "source-code/frontend-web-ux/tests/rooftops.test.ts",
+    "source-code/frontend-web-ux/tests/siming-details.e2e.ts",
+    "source-code/blender/furong/rays.py"
+  ]
+}
