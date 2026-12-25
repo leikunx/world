@@ -2,7 +2,7 @@
 // Nothing in this module is imported by the runtime or the client build.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { resolve, dirname, join, relative } from "node:path";
+import { resolve, dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { digest } from "./client-digest.mjs";
 
@@ -34,7 +34,7 @@ function verifyInventory(index, lock) {
       else {
         assert(e.isFile(), f);
         if (dir === path && ["现状版本.json", "索引.json"].includes(e.name)) continue;
-        guard.push(relative(root, f));
+        guard.push(relative(root, f).split(sep).join("/"));
       }
     }
   };
