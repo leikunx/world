@@ -44,6 +44,7 @@ export class CampusLink {
   inviter = "";
   status = "正在连接";
   private socket?: WebSocket;
+  private joining = false;
   private held?: Peer[];
   private choicesChanged = false;
   private backoff = 1000;
@@ -179,6 +180,7 @@ export class CampusLink {
   disconnect() {
     this.cancelMove();
     this.round++;
+    this.joining = false;
     clearTimeout(this.retry);
     this.socket?.close(1000);
     this.socket = undefined;
@@ -207,8 +209,9 @@ export class CampusLink {
       this.disconnect();
       return;
     }
+    if (this.joining || this.socket) return;
     clearTimeout(this.retry);
-    if (this.socket) return;
+    this.joining = true;
     const ticket = ++this.round;
     try {
       const url = new URL(livePath, location.origin);
@@ -216,12 +219,17 @@ export class CampusLink {
         method: "POST",
         credentials: "same-origin",
         cache: "no-store",
-        signal: AbortSignal.timeout(8000),
+        // The cookie travels in the headers. The socket sends our profile in
+        // hello, so the session need not queue another body behind map assets.
+        headers: { Prefer: "return=minimal" },
+        priority: "high",
+        signal: AbortSignal.timeout(20000),
       });
-      // Consume the response before upgrading. Otherwise the fetch timeout
-      // can abort an unread response body after the socket is already open.
-      await session.arrayBuffer();
+      // Older releases send JSON. Drain it without delaying the upgrade or
+      // retrying a successful session if only that unused body times out.
+      if (session.body) void session.arrayBuffer().catch(() => {});
       if (ticket !== this.round) return;
+      this.joining = false;
       if (!session.ok) {
         const seconds = Number(session.headers.get("Retry-After"));
         const wait = seconds >= 8 && seconds <= 30 ? seconds * 1000 : 30000;

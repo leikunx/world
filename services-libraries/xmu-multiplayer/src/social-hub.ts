@@ -129,6 +129,10 @@ export function startHub(options: HubOptions) {
               "; Max-Age=31536000; HttpOnly; SameSite=Strict" +
               (secure ? "; Secure" : ""),
           );
+        if (req.headers.get("prefer") === "return=minimal") {
+          headers.set("Preference-Applied", "return=minimal");
+          return new Response(null, { status: 204, headers });
+        }
         return reply(me);
       }
       if (path === livePath + "live" && req.method === "GET") {

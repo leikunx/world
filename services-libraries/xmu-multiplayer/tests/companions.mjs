@@ -52,10 +52,17 @@ try {
       viewport: phone ? { width: 375, height: 812 } : { width: 1024, height: 600 },
     });
     page.setDefaultTimeout(35000);
-    const frames = [];
+    const frames = [],
+      sessions = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("response", (r) => {
       if (r.status() >= 400) errors.push([r.url(), r.status()]);
+      if (r.url().endsWith("/api/campus/session"))
+        sessions.push([
+          r.request().headers().prefer,
+          r.status(),
+          r.headers()["preference-applied"],
+        ]);
     });
     page.on("websocket", (ws) => {
       if (ws.url().endsWith("/api/campus/live"))
@@ -63,6 +70,7 @@ try {
     });
     await page.goto(path);
     await wait(page.locator("#onlineOpen.connected")).toBeVisible();
+    assert.deepEqual(sessions, [["return=minimal", 204, "return=minimal"]]);
     return { page, frames };
   }
   const { page: host } = await open(false, "/?prefetch=0");

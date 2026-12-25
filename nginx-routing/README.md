@@ -56,6 +56,8 @@ The board uses a separate TLS virtual host in the same site file, with its own c
 
 The game loads the feedback form on demand. During promotion, `/srv/world/services/world-xmu-previous` points to the outgoing release. When an open tab asks for a missing, content-hashed JavaScript or CSS file, Nginx checks that one release for the same filename. Keep both linked releases installed. HTML, models and API requests always use the active version. A failed promotion restores both links. An explicit rollback clears the extra link so a withdrawn version stops serving files.
 
+Xiang’an, Zhangzhou and Malaysia also keep one previous client at `/srv/world/services/<service>-previous`. During a normal upgrade the installer points it at the outgoing release before switching the live link. A failed switch restores both links. Manual rollback clears this fallback. Only a missing hashed JS or CSS path can fall back. Verify one such path against the prior client after an upgrade, along with a missing file that must still return 404. Retain the referenced release while the link is active.
+
 ## Xiamen University Xiang’an
 
 [Walk through Xiang’an](https://world-xmu-xiangan.leikunx.com/), [inspect the white model](https://world-xmu-xiangan.leikunx.com/sky_view) or [open the full-color sandbox](https://world-xmu-xiangan.leikunx.com/sky_view?mode=sandsandbox). The [Xiang’an site](nginx/sites-available/world-xmu-xiangan.leikunx.com) serves one client with route-specific modules. Existing `/sky-view` and `/campus?mode=sandbox` links remain available. Only `/api/` reaches the [Bun service](systemd/world-xmu-xiangan.service) on `127.0.0.1:3023`. Follow the [Xiang’an release guide](../deployment/docs/xiangan.md).

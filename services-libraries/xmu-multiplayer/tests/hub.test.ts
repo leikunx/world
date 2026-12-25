@@ -118,6 +118,48 @@ test("four virtual hosts share one process and keep identities, cookies and save
   }
 });
 
+test("minimal joins set the same cookie without a body, preserve old clients and respect load shedding", async () => {
+  const t = server();
+  try {
+    const join = (id: CampusId, cookie = "") =>
+      fetch(t.endpoint + "session", {
+        method: "POST",
+        headers: {
+          host: domain(id),
+          origin: "https://" + domain(id),
+          prefer: "return=minimal",
+          cookie,
+        },
+      });
+    for (const id of campuses) {
+      const first = await join(id);
+      expect(first.status).toBe(204);
+      expect(first.headers.get("cache-control")).toBe("no-store");
+      expect(first.headers.get("preference-applied")).toBe("return=minimal");
+      expect(await first.text()).toBe("");
+      const header = first.headers.get("set-cookie")!;
+      expect(header).toContain(id + "_traveler=");
+      expect(header).toContain("Path=/api/campus/");
+      expect(header).toContain("HttpOnly; SameSite=Strict; Secure");
+      const cookie = header.split(";")[0]!;
+      const legacy = await t.request(id, "session", cookie);
+      expect(legacy.status).toBe(200);
+      const person = await legacy.json();
+      const again = await join(id, cookie);
+      expect(again.status).toBe(204);
+      expect(again.headers.get("set-cookie")).toBeNull();
+      expect(await (await t.request(id, "session", cookie)).json()).toEqual(person);
+    }
+    t.hub.campus.guard.adjust(60);
+    const busy = await join("xiangan");
+    expect(busy.status).toBe(503);
+    expect(busy.headers.get("retry-after")).toBe("16");
+    expect(busy.headers.get("set-cookie")).toBeNull();
+  } finally {
+    await t.close();
+  }
+});
+
 test("20 sockets per campus share a pressure guard but only see, search and chat in their own room", async () => {
   const t = server();
   try {

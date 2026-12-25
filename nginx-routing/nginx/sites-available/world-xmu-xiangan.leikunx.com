@@ -148,9 +148,23 @@ server {
     location ~ ^/assets/[\w.-]+\.js$ {
         types { }
         default_type application/javascript;
+        try_files $uri$xiangan_suffix $uri @prior_js;
+    }
+    location @prior_js {
+        if ($uri !~ "^/assets/[A-Za-z0-9_-]+-[A-Za-z0-9_-]{8}\.js$") { return 404; }
+        root /srv/world/services/world-xmu-xiangan-previous/dist/client;
+        types { }
+        default_type application/javascript;
         try_files $uri$xiangan_suffix $uri =404;
     }
     location ~ ^/assets/[\w.-]+\.css$ {
+        types { }
+        default_type text/css;
+        try_files $uri$xiangan_suffix $uri @prior_css;
+    }
+    location @prior_css {
+        if ($uri !~ "^/assets/[A-Za-z0-9_-]+-[A-Za-z0-9_-]{8}\.css$") { return 404; }
+        root /srv/world/services/world-xmu-xiangan-previous/dist/client;
         types { }
         default_type text/css;
         try_files $uri$xiangan_suffix $uri =404;

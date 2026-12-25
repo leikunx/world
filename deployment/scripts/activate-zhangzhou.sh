@@ -91,12 +91,29 @@ else
   if (( $# == 3 )); then systemctl is-active --quiet "$name"; fi
 fi
 
+# Only the three satellite campuses serve the previous build's hashed
+# scripts and styles. Keep that link under the same release lock.
+prior=
+saved_prior=
+case "$name" in
+  world-xmu-zhangzhou|world-xmu-xiangan|world-xmu-malaysia)
+    prior=$current-previous
+    if [[ -L $prior ]]; then
+      saved_prior=$(readlink "$prior")
+      [[ $expected != none && ${saved_prior%/*} == "$releases" && ${saved_prior##*/} =~ ^[0-9a-f]{40}$ ]] ||
+        reject "Unexpected previous site link."
+    elif [[ -e $prior ]]; then
+      reject "Expected a symbolic link for the previous site."
+    fi
+    ;;
+esac
+
 work=$(mktemp -d "$root/services/.activate-$name-XXXXXXXX")
 changed=0
 prepared=0
 routed=0
 point_to() {
-  ln -sfn "$1" "$work/link" && mv -Tf "$work/link" "$current"
+  ln -sfn "$1" "$work/link" && mv -Tf "$work/link" "${2:-$current}"
 }
 
 fetch() {
@@ -222,6 +239,13 @@ cleanup() {
   if (( changed )); then
     echo "Activation failed, restoring $expected" >&2
     cp -p "$work/site.before" "$site" || failed=1
+    if [[ -n $prior ]]; then
+      if [[ -n $saved_prior ]]; then
+        point_to "$saved_prior" "$prior" || failed=1
+      else
+        rm -f -- "$prior" || failed=1
+      fi
+    fi
     if [[ $expected == none ]]; then
       if (( prepared )); then
         systemctl stop "$name" || failed=1
@@ -266,6 +290,14 @@ fi
 changed=1
 install -m 0644 "$controls/$name.service" "$unit"
 install -m 0755 "$controls/$hook_file" "$hook"
+if [[ -n $prior ]]; then
+  if [[ $expected != none && $# == 3 ]]; then
+    point_to "$releases/$expected" "$prior"
+  else
+    # A manual rollback must not continue serving the withdrawn build.
+    rm -f -- "$prior"
+  fi
+fi
 point_to "$target"
 systemctl daemon-reload
 if [[ $expected == none ]]; then
