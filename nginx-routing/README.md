@@ -10,7 +10,7 @@ Analytics discovers service names from the primary owners in [production.json](p
 2. Copy the three self-contained `/_telemetry/` routes, cache exclusion and method and origin maps from [Suzhou](nginx/sites-available/world-suzhou.leikunx.com). Use the new site's hostname and unique map variables. Send `X-Telemetry-Host $host` on the relay for compatibility with older clients. Keep the same-origin guard for browser writes, TLS verification and header stripping. Never forward player credentials or query strings to Analytics.
 3. Run `bun test deployment/scripts/tests/telemetry.test.ts` and test the actual site configuration against a local collector. Check cold and repeat visits, one event per pathname change, query and fragment removal, Do Not Track and blocked requests. After publication verify the site's row on the [private dashboard](https://analytics.leikunx.com/?timeRange=7d) after Azure ingestion. Never post synthetic visits to production.
 
-Siming keeps its original loader. Its feedback board has no collector. Jiangsu University is registered for zero traffic only. Its configuration below describes a future installation.
+Siming keeps its original loader. Its feedback board has no collector. Jiangsu University serves the playable campus without a telemetry relay. The zero count in Analytics does not indicate availability.
 
 ## Jiangsu University
 

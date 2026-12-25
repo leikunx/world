@@ -17,7 +17,7 @@ for (const service of buildPlan()) {
   test(service.name + " keeps page views independent of API, assets and saves", async () => {
     const site = await read(service.hostname);
     if (service.name === "world-ujs") {
-      // Registered for zero traffic. The static overview has no production deployment.
+      // The live UJS campus has no telemetry collector or relay.
       expect(site).not.toContain("_telemetry");
       return;
     }

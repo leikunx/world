@@ -14,7 +14,7 @@ Open the [Siming whitebox](https://world-xmu.leikunx.com/sky-view) or the [full-
 
 ## Traffic reports
 
-[Analytics](https://analytics.leikunx.com/?timeRange=7d) lists primary services in the [World inventory](nginx-routing/production.json), including zero-traffic rows. Instrumented sites report anonymous page views after the scene or map is ready. Jiangsu University (`world-ujs`) is listed for planning and has no live site. The read-only issue board is a secondary frontend with no tracking script.
+[Analytics](https://analytics.leikunx.com/?timeRange=7d) lists primary services in the [World inventory](nginx-routing/production.json), including zero-traffic rows. Instrumented sites report anonymous page views after the scene or map is ready. The [Jiangsu University campus](https://world-ujs.leikunx.com/) is live. It has no page-view collector, so its analytics row does not measure visits. The read-only issue board is a secondary frontend with no tracking script.
 
 The shared Analytics client sends the pathname without the query or fragment. It uses a 90-day anonymous browser cookie across `leikunx.com` sites, respects Do Not Track and skips local previews. Game saves stay separate. See [how to connect a new service](nginx-routing/README.md#page-view-collection).
 
