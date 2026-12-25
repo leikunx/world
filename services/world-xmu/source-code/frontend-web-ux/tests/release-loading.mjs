@@ -763,7 +763,7 @@ async function travelPreparation(page, requests) {
   });
   assert.ok(
     !early.some((path) =>
-      /\/(siming-detail|ground|terrain\d+|scenery|districts|east|gardens|colleges|model-worker)-/.test(
+      /\/(siming-detail|ground|terrain\d+|scenery|districts|east|seafront|gardens|reservoir-bank|colleges|model-worker)-/.test(
         path,
       ),
     ),

@@ -198,7 +198,9 @@ export function moduleGroup(id: string) {
     )
   )
     return "gardens";
-  if (/^reservoir-(garden|shore)\.ts$/.test(file)) return "gardens";
+  // The district builds the shore as a unit. Its boughs and reeds both
+  // use the garden geometry helpers, so keep the dependency one-way.
+  if (/^reservoir-(garden|shore|grove|court)\.ts$/.test(file)) return "reservoir-bank";
   if (
     /^(furong-shops|furong-arcades|interior-finish|shop-interiors|classroom|teaching-halls)\.ts$/.test(
       file,
