@@ -9,6 +9,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { sets } from "@libraries/world-actors/appearance";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import * as T from "three";
+import {decodeMesh} from "./mesh";
 import {campusKmh,vehicleSpeed} from "./traffic.js";
 import {detectTier,contextOptions,renderRatio} from "@libraries/world-performance";
 const {contact}=shadowFactory({CanvasTexture: T.CanvasTexture,Group: T.Group,Mesh: T.Mesh,MeshBasicMaterial: T.MeshBasicMaterial,PlaneGeometry: T.PlaneGeometry});
@@ -29,6 +30,9 @@ function geometry(bytes){
    colors[3*i+j]=bytes[10*i+6+j];
   }
  }
+ return makeMesh(pos,colors);
+}
+function makeMesh(pos,colors){
  const g=new T.BufferGeometry();
  g.setAttribute("position",new T.BufferAttribute(pos,3));
  g.setAttribute("color",new T.BufferAttribute(colors,3,true));
@@ -156,14 +160,8 @@ function createPlayer(){
  return root;
 }
 function upload(a){
- const n=a.length/21;if(!Number.isInteger(n))throw Error("mesh");
- const b=new Uint8Array(n*30),v=new Int16Array(b.buffer);
- for(let i=0;i<n;i++)for(let k=0;k<3;k++){
-  const o=2*k*n+i,val=a[o]+256*a[o+n];
-  v[15*i+k]=val;v[15*i+5+k]=val+a[o+6*n]+256*a[o+7*n];v[15*i+10+k]=val+a[o+12*n]+256*a[o+13*n];
-  b[30*i+6+k]=b[30*i+16+k]=b[30*i+26+k]=a[(18+k)*n+i];
- }
- return geometry(b);
+ const {pos,colors}=decodeMesh(a);
+ return makeMesh(pos,colors);
 }
 async function main(){
  const renderer=new T.WebGLRenderer({canvas,...contextOptions(tier)});
@@ -171,8 +169,37 @@ async function main(){
  const params=new URLSearchParams(location.search);
  const walk=location.pathname==="/";
  document.body.classList.toggle("walk",walk);
- const {water,views,skyImage,hero,places,overview,surface,tiles,terrain}=await (await get(document.querySelector("[data-config]").dataset.config)).json();
+ const {format,water,views,skyImage,hero,places,overview,surface,tiles,terrain,ranges}=await (await get(document.querySelector("[data-config]").dataset.config)).json();
  const [base,land,hill,lake]=await Promise.all([unpack(overview).then(upload),walk?unpack(surface):null,unpack(terrain),walk?unpack(water):null]);
+ // Keep a single overview draw. Suppress coarse faces as each complete
+ // detail tile arrives, and bring them back on eviction or distant views.
+ const spans=Object.entries(ranges);
+ if(format!=="UJS2"||spans.length!==Object.keys(tiles).length||
+    spans.some(([key,n])=>!Object.hasOwn(tiles,key)||!Number.isSafeInteger(n)||n<0)||
+    spans.reduce((sum,[,n])=>sum+n*3,0)!==base.geometry.attributes.position.count)
+   throw Error("Invalid overview ranges");
+ const baseIndex=new T.BufferAttribute(new Uint32Array(base.geometry.attributes.position.count),1);
+ baseIndex.setUsage(T.DynamicDrawUsage);
+ base.geometry.setIndex(baseIndex);
+ let overviewState;
+ function syncOverview(){
+  const active=[];
+  for(const [key,m] of cache){
+   m.visible=(walk||width<=850)&&distance(key)<(walk?285:450);
+   if(m.visible)active.push(key);
+  }
+  const state=active.join("/");
+  if(state===overviewState)return;
+  overviewState=state;
+  let first=0,count=0;
+  for(const [key,n] of spans){
+   const end=first+3*n;
+   if(!cache.get(key)?.visible)for(let i=first;i<end;i++)baseIndex.array[count++]=i;
+   first=end;
+  }
+  base.geometry.setDrawRange(0,count);
+  baseIndex.needsUpdate=true;
+ }
  const grid=new Int16Array(hill.buffer),tri=[];
  for(let i=0;i<grid.length-181;i++){
   if(i%180===179)continue;
@@ -789,7 +816,7 @@ async function main(){
   scene.overrideMaterial=white?whiteMaterial:null;
   outline.visible=!walk&&selected&&!white;
   if(outline.visible)outline.box.setFromCenterAndSize(new T.Vector3(...place.slice(2,5)),new T.Vector3(...place.slice(5,8)));
-  for(const [key,m] of cache)m.visible=(walk||width<=850)&&distance(key)<(walk?285:450);
+  syncOverview();
   if(dome){dome.position.copy(cam.position);dome.visible=hour===0}
   renderer.render(scene,cam);
   loadSky();

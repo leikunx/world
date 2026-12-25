@@ -1,3 +1,4 @@
+import { sourceGeometry, encodeMesh } from "./mesh";
 import { mkdir, rm, readdir } from "node:fs/promises";
 import { gzipSync, gunzipSync } from "node:zlib";
 const source = "source-code/frontend-web-ux";
@@ -55,7 +56,8 @@ const bytes=gunzipSync(Buffer.from(encoded,"base64"));
 const n=levels.reduce((a:number,b:number)=>a+b,0);
 if(bytes.length!==21*n)throw Error("mesh");
 const landGrid=new Int16Array(180*180).fill(-32000);
-const bins=new Map<string,number[]>(), coarse:number[]=[];
+const {xyz:coords,colors,exact}=await sourceGeometry(bytes,n);
+const bins=new Map<string,number[]>(),coarse=new Uint8Array(n);
 const v=new Int16Array(9);
 const signed=(x:number)=>x<<16>>16;
 for(let j=0;j<n;j++){
@@ -76,20 +78,21 @@ for(let j=0;j<n;j++){
   const a=(v[3]-v[0])/30,b=(v[4]-v[1])/30,c=(v[5]-v[2])/252;
   const d=(v[6]-v[0])/30,e=(v[7]-v[1])/30,f=(v[8]-v[2])/252;
   const area=Math.hypot(b*f-c*e,c*d-a*f,a*e-b*d);
-  if(area>22 || Math.max(Math.abs(a),Math.abs(b),Math.abs(d),Math.abs(e))>65) coarse.push(j);
-}
-async function mesh(ids:number[],key:string){
-  const raw=Buffer.alloc(ids.length*21);
-  for(let k=0;k<21;k++)for(let i=0;i<ids.length;i++)raw[k*ids.length+i]=bytes[k*n+ids[i]];
-  return parts(key,raw);
+  if(area>22 || Math.max(Math.abs(a),Math.abs(b),Math.abs(d),Math.abs(e))>65)coarse[j]=1;
 }
 const tiles:Record<string,string[]>={};
-for(const [key,ids] of bins)tiles[key]=await mesh(ids,"tile");
+const overview:number[]=[],ranges:Record<string,number>={};
+for(const [key,ids] of bins){
+  tiles[key]=await parts("tile",encodeMesh(ids,coords,colors,exact));
+  const start=overview.length;
+  for(const id of ids)if(coarse[id])overview.push(id);
+  ranges[key]=overview.length-start;
+}
 const hero=await parts("hero",await Bun.file("models/hero.glb").bytes());
 const skyImage=await asset("sky",await Bun.file(source+"/sky.webp").bytes(),"webp");
 const views=await parts("views",Buffer.from(JSON.stringify(viewpoints)));
 const water=await parts("water",gunzipSync(await Bun.file("models/water.bin.gz").bytes()));
-const map={water,views,skyImage,hero,terrain:await parts("hill",new Uint8Array(landGrid.buffer)),places,tiles,overview:await mesh(coarse,"base"),surface:await parts("land",ground)};
+const map={format:"UJS2",ranges,water,views,skyImage,hero,terrain:await parts("hill",new Uint8Array(landGrid.buffer)),places,tiles,overview:await parts("base",encodeMesh(overview,coords,colors,exact)),surface:await parts("land",ground)};
 const bundle=await Bun.build({entrypoints:[source+"/world.js"],target:"browser",minify:true});
 if(!bundle.success)throw new AggregateError(bundle.logs);
 const modules=await parts("engine",new Uint8Array(await bundle.outputs[0].arrayBuffer()));
@@ -106,4 +109,4 @@ const config=await asset("atlas",Buffer.from(JSON.stringify(map)));
 const html=(await Bun.file(source+"/index.html").text()).replaceAll("@image",image).replace("@script",script).replace("@config",config);
 if(Buffer.byteLength(html)>=100000)throw Error("HTML");
 await Bun.write(output+"/index.html",html);
-console.log(places.length,"places",n,"triangles",coarse.length,"overview",bins.size,"tiles");
+console.log(places.length,"places",n,"triangles",overview.length,"overview",bins.size,"tiles");

@@ -51,11 +51,62 @@ def keys(v):
     return v.reshape(-1, 9).view("V18").reshape(-1)
 
 
+def planes24(data, width):
+    a, b, c = data.reshape(3, width).astype("i4")
+    return a | b << 8 | c << 16
+
+
+def decode_fine(data):
+    require(data[:4] == b"UJS2", "Incorrect mesh header")
+    faces, unique, exact = map(int, np.frombuffer(data, "<u4", 3, 4))
+    n = 3 * faces
+    require(0 < unique+exact <= n <= 0xffffff and
+            len(data) == 16 + 4*n + 9*unique + 12*exact, "Bad counts")
+    raw = np.frombuffer(data, "u1", offset=16)
+    back = planes24(raw[:3*n], n)
+    signs = back == 0xffffff
+    new = back == 0
+    links = np.arange(n) - np.where(signs, 0, back)
+    require(np.min(links) >= 0 and np.count_nonzero(new) == unique and
+            np.count_nonzero(signs) == exact, "Bad links")
+    while np.any(links != links[links]):
+        links = links[links]
+    values = raw[3*n:3*n+9*unique].reshape(3, 3, unique)
+    deltas = np.array([planes24(axis, unique) for axis in values]).T
+    deltas[deltas >= (1 << 23)] -= 1 << 24
+    points = np.empty((n, 3), dtype="<f4")
+    points[new] = np.cumsum(deltas, axis=0) / [210, 210, 252]
+    points[signs] = raw[3*n+9*unique:-n].view("<f4").reshape(-1, 3)
+    require(np.all(np.isfinite(points[signs | new])), "Invalid vertex")
+    xyz = points[links].reshape(-1, 3, 3)
+    require(np.max(np.abs(xyz)*SCALE) < 32768, "XYZ out of range")
+    return xyz, raw[-n:].reshape(3, -1).T.copy()
+
+
 def decode_release(assets, atlas, source):
     expected = np.rint(source["p"].reshape(-1, 3, 3) * SCALE).astype("<i2")
-    positions, colors = [], []
+    fine = atlas.get("format") == "UJS2"
+    positions, colors, detailed = [], [], []
+    if fine:
+        require(list(atlas["ranges"]) == list(atlas["tiles"]), "Overview keys differ")
+        overview, shared = decode_fine(unpack(assets, atlas["overview"]))
+        offset = 0
     for tile, chunks in atlas["tiles"].items():
-        xyz, rgb = decode(unpack(assets, chunks))
+        data = unpack(assets, chunks)
+        if fine:
+            pos, rgb = decode_fine(data)
+            xyz = np.rint(pos * SCALE).astype("<i2")
+            detailed.append(pos)
+            u, v = ((xyz[:, i].astype("i4") - xyz[:, 0]) / SCALE for i in (1, 2))
+            area = np.linalg.norm(np.cross(u, v), axis=1)
+            long = np.max(np.abs(np.stack([u[:, :2], v[:, :2]])), axis=(0, 2)) > 65
+            coarse = (area > 22) | long
+            end = offset + atlas["ranges"][tile]
+            require(np.array_equal(overview[offset:end], pos[coarse]) and
+                    np.array_equal(shared[offset:end], rgb[coarse]), "Bad overview " + tile)
+            offset = end
+        else:
+            xyz, rgb = decode(data)
         key = np.array(list(map(int, tile.split(","))))
         actual = xyz[:, :, :2].sum(axis=1) // (30 * 3 * 150)
         require(np.all(actual == key), f"Unexpected triangle in tile {tile}")
@@ -69,7 +120,10 @@ def decode_release(assets, atlas, source):
     mapping = np.empty_like(a)
     mapping[a] = b
     output = np.empty_like(source, subok=False)
-    output["p"] = points[mapping].reshape(-1, 3) / SCALE
+    if fine:
+        require(offset == len(overview), "Trailing overview faces")
+        points = np.concatenate(detailed)
+    output["p"] = points[mapping].reshape(-1, 3) / (1 if fine else SCALE)
     output["c"][:, :3] = np.repeat(rgb[mapping], 3, axis=0)
     output["c"][:, 3] = 255
     return output, len(a) - 1 - int(np.count_nonzero(before[a[1:]] != before[a[:-1]]))

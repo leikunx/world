@@ -1,0 +1,59 @@
+import { test, expect } from "bun:test";
+import { readFile, readdir } from "node:fs/promises";
+import { gunzipSync } from "node:zlib";
+import { resolve } from "node:path";
+import { encodeMesh } from "../mesh";
+import { decodeMesh, xyScale, zScale } from "../../frontend-web-ux/mesh";
+
+const a=[-142592,11117,-21], b=[55598,-77559,2106], c=[99,1522,-302];
+const xyz=new Int32Array([...a,...b,...c,...a,...c,...b]);
+const rgb=new Uint8Array([46,97,12,214,55,255]);
+
+test("有符号三字节增量、重复顶点和分面颜色不随三角面重排错位",()=>{
+  const encoded=encodeMesh([1,0,1],xyz,rgb);
+  expect(encoded.readUInt32LE(8)).toBe(3);
+  const padded=Buffer.concat([Buffer.alloc(13),encoded]);
+  const {pos,colors}=decodeMesh(padded.subarray(13));
+  expect(Array.from(pos,(p,i)=>Math.round(p*(i%3===2?zScale:xyScale))))
+    .toEqual([...a,...c,...b,...a,...b,...c,...a,...c,...b]);
+  expect([...colors]).toEqual([1,0,1].flatMap(i=>[0,1,2].flatMap(()=>[rgb[i],rgb[i+2],rgb[i+4]])));
+});
+
+test("无效计数、索引、偏移、超界坐标均拒绝",()=>{
+  const encoded=encodeMesh([0,1],xyz,rgb);
+  for(const size of [0,11,encoded.length-1])expect(()=>decodeMesh(encoded.subarray(0,size))).toThrow();
+  for(const [at,value] of [[0,9],[4,255],[8,7],[12,1],[16,1],[19,0],[17,1]]){
+    const bad=Buffer.from(encoded);
+    bad[at]=value;
+    expect(()=>decodeMesh(bad)).toThrow();
+  }
+  for(const id of [-1,2,0.4,NaN])expect(()=>encodeMesh([id],xyz,rgb)).toThrow();
+  const out=xyz.slice();
+  out[0]=8388608;
+  expect(()=>encodeMesh([0],out,rgb)).toThrow();
+  out[0]=-8388608;
+  expect(()=>encodeMesh([0],out,rgb)).toThrow();
+});
+
+test("纤细题字原始浮点位置逐位保留，与常规顶点分开索引",()=>{
+  const glyph=new Float32Array([.0001,2,3,.0002,2,3,.0001,2,3]);
+  const bytes=encodeMesh([0,0],xyz,rgb,new Map([[0,glyph]]));
+  expect(bytes.readUInt32LE(12)).toBe(2);
+  expect(bytes.readUInt32LE(8)).toBe(0);
+  expect([...decodeMesh(bytes).pos]).toEqual([...glyph,...glyph]);
+  bytes.writeFloatLE(NaN,16+6*3);
+  expect(()=>decodeMesh(bytes)).toThrow();
+});
+
+test("概览按地块连续覆盖，加载细节后可逐块排除重复面",async()=>{
+  const root=resolve(import.meta.dir,"../../../dist/client/assets");
+  const file=(n:string)=>readFile(resolve(root,n));
+  const name=(await readdir(root)).find(n=>n.startsWith("atlas-"))!;
+  const atlas=JSON.parse((await file(name)).toString());
+  expect(atlas.format).toBe("UJS2");
+  expect(Object.keys(atlas.ranges)).toEqual(Object.keys(atlas.tiles));
+  const counts=Object.values(atlas.ranges) as number[];
+  expect(counts.every(n=>Number.isSafeInteger(n)&&n>=0)).toBe(true);
+  const overview=gunzipSync(Buffer.concat(await Promise.all(atlas.overview.map(file))));
+  expect(decodeMesh(overview).pos.length).toBe(9*counts.reduce((a,b)=>a+b,0));
+});
