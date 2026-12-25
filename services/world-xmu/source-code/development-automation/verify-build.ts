@@ -28,6 +28,8 @@ for (const match of board.matchAll(/(?:src|href)="\/(assets\/[^"]+)"/g)) {
 }
 assert.doesNotMatch(board, /\/assets\/(?:launch|App|three|save|feedback)-/);
 const campus = await read("campus.html");
+const offlineOnly = /seedream|jimeng|即梦原图|not-code\/|data\/survey\/seedream/i;
+assert.doesNotMatch(campus, offlineOnly);
 for (const page of [html, campus])
   assert.doesNotMatch(page, /\/assets\/(?:issues|issue-types|feedback)-/);
 
@@ -113,6 +115,7 @@ assert.doesNotMatch(
 );
 for (const file of new Bun.Glob("assets/*.js").scanSync(client)) {
   const source = await read(file);
+  assert.doesNotMatch(source, offlineOnly, "Offline modeling reference in " + file);
   for (const ref of source.matchAll(/["'](?:\.\/|\/assets\/|assets\/)([\w-]+\.(?:js|css))["']/g)) {
     assert(await Bun.file(resolve(client, "assets", ref[1]!)).exists(), "Missing module " + ref[1]);
   }
@@ -203,6 +206,7 @@ assert(nearbyBytes < 4_000_000, "Nearby model cache exceeds 4 MB");
 let files = 0,
   largest = 0;
 for (const file of new Bun.Glob("**/*").scanSync({ cwd: client, onlyFiles: true, dot: true })) {
+  assert.doesNotMatch(file, offlineOnly);
   const bytes = Bun.file(resolve(client, file)).size;
   assert(bytes > 0 && bytes < 100_000, file + " is " + bytes + " bytes");
   if (/\.(bin|part)$/.test(file))

@@ -853,14 +853,15 @@ async function referenceImages(page, requests) {
   const projection = await image.getAttribute("src");
   assert.ok(projection.startsWith("blob:"));
   assert.ok(await image.evaluate((i) => i.complete && i.naturalWidth > 0));
-  await page.locator("#seedream").click();
-  await expect.poll(() => image.getAttribute("src")).not.toBe(projection);
+  assert.ok(requests.some((url) => /\/projection-songen-[a-f0-9]{16}\.part$/.test(url)));
+  assert.equal(await page.locator("#seedream").count(), 0);
+  await page.keyboard.press("Escape");
+  await expect.poll(() => image.getAttribute("src")).toBeNull();
+  await page.locator("#sheet").click();
   await image.waitFor();
+  assert.notEqual(await image.getAttribute("src"), projection);
   assert.ok(await image.evaluate((i) => i.complete && i.naturalWidth > 0));
-  assert.ok(requests.some((url) => /\/seedream-songen-[a-f0-9]{16}\.part$/.test(url)));
-  await page.locator("#blender").click();
-  await image.waitFor();
-  assert.ok(await image.evaluate((i) => i.complete && i.naturalWidth > 0));
+  assert.ok(!requests.some((url) => /seedream|jimeng|not-code|data\/survey/i.test(url)));
   await page.keyboard.press("Escape");
   await expect.poll(() => image.getAttribute("src")).toBeNull();
 }
