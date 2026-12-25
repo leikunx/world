@@ -90,7 +90,9 @@ def planting(m):
     crown = m.part("008-06 林下步道树冠",253)
     # School GIS obliques 008-0 and 008-3 show trees between the lecture
     # complex and 三山楼, leaving the arched façade open to the east.
-    for i,(x,y,h) in enumerate(((-17.9,-2.8,8.2),(-23.55,-.4,9.9),(-29.8,-1.1,8.6))):
+    # Stay on the west half of the paved area. From the R3 arrival and
+    # the default player position, the arched opening must remain visible.
+    for i,(x,y,h) in enumerate(((-27.5,6.3,8.2),(-23.55,-.4,9.9),(-29.8,-1.1,8.6))):
         trunk.beam((x,y,.01),(x,y,h*.91),.21,"5b5349")
         for j in range(8):
             a=j*2.4+i
