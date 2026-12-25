@@ -1,0 +1,122 @@
+[
+  {
+    "编号": "XQFG-0",
+    "名称": "翔安校区主楼群",
+    "等级": "A",
+    "路径": "test/dataset/001-德旺图书馆/01-真实资料/照片/南面航拍.png",
+    "来源": "https://xaxq.xmu.edu.cn/xqgk/xqfg.htm",
+    "原件链接": "https://xaxq.xmu.edu.cn/virtual_attach_file.vsb?afc=5M4lCaM7CbnmTkMQzMVnRMkMmlanzMq7L8l8L7lDUNMVMzC0gihFp2hmCIa0U1yaL1hfnkhfMmQkolWfMz62o7V2MRUiMNC4MNCYLlC4M4QFL8C8L4CDUzrFLznRnzvZgjfJQ4Oeo4xZC5APgDTJQty0gzL0gzLJqdpnx&oid=1701703785&e=.png",
+    "采集日期": "2026-12-24",
+    "sha256": "356bf15dfbc22a796578947caec2db252942e4d5d3bd609a929536ae19084b51",
+    "分辨率": [
+      2048,
+      1152
+    ],
+    "授权": "仅本地研究比对，未确认再分发许可，原图不入库"
+  },
+  {
+    "编号": "XQFG-1",
+    "名称": "德旺图书馆",
+    "等级": "A",
+    "路径": "test/dataset/001-德旺图书馆/01-真实资料/照片/中庭仰视.png",
+    "来源": "https://xaxq.xmu.edu.cn/xqgk/xqfg.htm",
+    "原件链接": "https://xaxq.xmu.edu.cn/virtual_attach_file.vsb?afc=5nlWCRL4TfUNVRLQzlYozLaM7CbM7Wq7U8rVnl-8L7lYLml0gihFp2hmCIa0MYyYLSh2L1yinRM7MNVVLl7sL4Nsoz9PL7-8MzvPMRNanRVFolQ7nl-snlWFLzM2MmM7gjfJQ4Oeo4xZC5APgDTJQty0gzL0gzLJqdpnx&oid=1701703785&e=.png",
+    "采集日期": "2026-12-24",
+    "sha256": "fa31e61b2231eba695a7e972cc281728ff1cc0dd4f458046bbd07675b0391814",
+    "分辨率": [
+      2048,
+      1152
+    ],
+    "授权": "仅本地研究比对，未确认再分发许可，原图不入库"
+  },
+  {
+    "编号": "MAP-XA02", "像素摘要":"dd2ff71076cc9f2f48e3f5dd2043975e37ed9470a97d52193ef00415b89c04ee",
+    "等级": "B",
+    "路径": "test/dataset/001-德旺图书馆/01-真实资料/地图/翔安19级.png",
+    "来源": "https://map.xmu.edu.cn/#/home?campus=377508",
+    "采集日期": "2026-12-24",
+    "授权": "仅本地比对，未确认再分发许可",
+    "瓦片": [
+      {
+        "id": "19-435195-251266",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435195&y=251266&z=19",
+        "sha256": "79ec694ba7c783a1485ff9f391f46bf4068ab215b0b13e0b5125b9a8e0758621"
+      },
+      {
+        "id": "19-435196-251266",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435196&y=251266&z=19",
+        "sha256": "9e907c016da1e1ce901255caf889e8438b93661f4a8842bc627cad1908c06ba9"
+      },
+      {
+        "id": "19-435197-251266",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435197&y=251266&z=19",
+        "sha256": "02909cc93c90b75aabb9d57bb3883621c33cea27285213031a8e97307aeaa6e2"
+      },
+      {
+        "id": "19-435198-251266",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435198&y=251266&z=19",
+        "sha256": "399779d174cd69a845604e91c0359561daae1347c0876c0ed04c9ff519cd636b"
+      },
+      {
+        "id": "19-435195-251267",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435195&y=251267&z=19",
+        "sha256": "3adb9cad8222c39fa72ab85fa954790a0005ca8d589e28fb3a0f9b2b1b3f959a"
+      },
+      {
+        "id": "19-435196-251267",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435196&y=251267&z=19",
+        "sha256": "af9eb4e879a8389aa74c53aabb2d1afb156f194edf8b624c903ab8aed28c1ab4"
+      },
+      {
+        "id": "19-435197-251267",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435197&y=251267&z=19",
+        "sha256": "1fc6b6afd3bc8806f132adff213d4bbcaa937dc653850346db3b51c5d7abb78c"
+      },
+      {
+        "id": "19-435198-251267",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435198&y=251267&z=19",
+        "sha256": "4fd7863ef8e5bb14c79231ee2f8514e25c6a028efb13505cd87381f337b72693"
+      },
+      {
+        "id": "19-435195-251268",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435195&y=251268&z=19",
+        "sha256": "14a21a4cde0a0441af8f6d7e6631c7ccf42c017319e151cbcf94a3c323944728"
+      },
+      {
+        "id": "19-435196-251268",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435196&y=251268&z=19",
+        "sha256": "0bded9dd31157ddc57f565615c7a1d2cc2d77ec399aef641bd86af4689b4180c"
+      },
+      {
+        "id": "19-435197-251268",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435197&y=251268&z=19",
+        "sha256": "ae53e048b7a036b55d752e13e63e53d854e4d2181ce92b4fb28509bf95ad409d"
+      },
+      {
+        "id": "19-435198-251268",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435198&y=251268&z=19",
+        "sha256": "a3f911d08e4d27c5d5e2a3215af430b504bb9f210a2389c27ebc63fd89371dd8"
+      },
+      {
+        "id": "19-435195-251269",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435195&y=251269&z=19",
+        "sha256": "cd75f25206ea9bad29553cedaac458cdf21e1a8c68feb1c80120f567d06440c2"
+      },
+      {
+        "id": "19-435196-251269",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435196&y=251269&z=19",
+        "sha256": "4b71987d34bba42ba4f59e2fe28feddc84f7e76749b254660ec01b6ea6f38460"
+      },
+      {
+        "id": "19-435197-251269",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435197&y=251269&z=19",
+        "sha256": "d0192ab398cb77c2c2eeb9c00247a24595d7ccc58b2379c686ffae435659a724"
+      },
+      {
+        "id": "19-435198-251269",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435198&y=251269&z=19",
+        "sha256": "13700d8bd0e9bbf3583d4ab275138772da0d669443b3aed4517f89e1c386ed54"
+      }
+    ]
+  }
+]

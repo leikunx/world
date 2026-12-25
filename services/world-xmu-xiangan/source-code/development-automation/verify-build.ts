@@ -1,3 +1,5 @@
+import {landmarkFiles} from "../frontend-web-ux/landmark-files";
+import { packDewang } from "./dewang-instances";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
@@ -53,7 +55,20 @@ try {
   const js = await get(script);
   assert.match(js.headers.get("content-type") ?? "", /javascript/);
   assert.match(js.headers.get("cache-control") ?? "", /immutable/);
-  const entry = await js.text();
+  let entry = await js.text();
+  // Follow the actual module graph, including the shared asset manifest.
+  const seen = new Set([script]);
+  const visit = async (source: string) => {
+    for (const [, name] of source.matchAll(/(?:from\s*|import\s*\(?\s*)["'](?:\.\/|\/assets\/)([\w.-]+\.js)["']/g)) {
+      const url = "/assets/" + name;
+      if (seen.has(url)) continue;
+      seen.add(url);
+      const child = await (await get(url)).text();
+      entry += "\n" + child;
+      await visit(child);
+    }
+  };
+  await visit(entry);
   for (const path of [
     "/",
     "/sky_view",
@@ -91,7 +106,7 @@ try {
     starts.map((m) => m[1]),
     manifest.find((r) => r.name === "campus.glb")!.urls,
   );
-  const required = new Set(["campus.glb", "bench.glb", "egret.glb", "lanyu.glb", "jiageng.glb"]);
+  const required = new Set(["campus.glb", "bench.glb", "egret.glb", "lanyu.glb", "jiageng.glb", "music-petal.glb", "petal-v2.glb", "Dewang-v4-white.glb", "Kunluan-white.glb", ...Object.values(landmarkFiles).flat()]);
   for (const source of await readdir("models/materials")) {
     if (!source.endsWith("_1k.jpg")) continue;
     const name = source.replace("_1k.jpg", ".webp");
@@ -119,7 +134,8 @@ try {
       continue;
     }
     const glb = item.name === "bench.glb" ? buffer : gunzipSync(buffer);
-    assert(glb.equals(await readFile("models/" + item.name)), "Model mismatch " + key);
+    const original = await readFile("models/" + item.name);
+    assert(glb.equals(item.name === "Dewang-v4-detail.glb" ? packDewang(original) : original), "Model mismatch " + key);
     const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(glb).buffer, "");
     assert(scene.children.length);
     if (item.name === "jiageng.glb") {

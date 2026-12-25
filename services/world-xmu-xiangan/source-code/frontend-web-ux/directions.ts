@@ -1,16 +1,27 @@
-import { distance, inside, type Point, type Ground } from "./places";
+﻿import { distance, inside, type Point, type Ground } from "./places";
 import { walkway } from "./walkways";
 import { elevation } from "./elevation";
 
 // Consult the same indexed mesh as walking. Keep the expensive search out
 // of free roam, yield to input, and re-check shortcuts at footstep spacing.
-export async function plan(start: Point, goal: Point, ground: Ground, stillCurrent: () => boolean) {
+export async function plan(
+  start: Point,
+  goal: Point,
+  ground: Ground,
+  stillCurrent: () => boolean,
+  raisedWalk?: (x: number, z: number) => boolean,
+) {
   const heights = new Map<string, number | null>();
   const floor = (p: Point) => {
     const k = p.x + "," + p.z;
     if (!heights.has(k)) {
       const h = inside(p.x, p.z) ? ground(p.x, p.z) : null;
-      heights.set(k, h != null && Math.abs(h - elevation(p.x, p.z)) < 1.65 ? h : null);
+      heights.set(
+        k,
+        h != null && (Math.abs(h - elevation(p.x, p.z)) < 1.65 || raisedWalk?.(p.x, p.z))
+          ? h
+          : null,
+      );
     }
     return heights.get(k)!;
   };

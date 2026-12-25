@@ -35,7 +35,9 @@ export function studyWindows(model: T.Group) {
   const matrix = new T.Matrix4(),
     scale = new T.Vector3();
   for (const [key, lines] of Object.entries(rows)) {
-    const parent = model.getObjectByName(key)!;
+    // These restored facades include their own glazing and canopies.
+    const parent = model.getObjectByName(key);
+    if (!parent?.userData.studyBays) continue;
     const count = lines.reduce((n, line) => n + line[5] * (line.length - 7), 0);
     const mesh = new T.InstancedMesh(geometry, material, count);
     mesh.name = key + "_Bays";

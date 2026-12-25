@@ -5,12 +5,14 @@ import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import sharp from "sharp";
+sharp.cache(false);
+sharp.concurrency(1);
 const base = process.env.XIANGAN_BASE_URL || "http://127.0.0.1:3023";
 const out = process.env.XIANGAN_TEST_OUTPUT || (await mkdtemp(join(tmpdir(), "xiang-play-")));
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({
-  channel: process.env.BROWSER_CHANNEL || "chrome",
-  args: ["--enable-unsafe-swiftshader"],
+  channel: process.env.XIANGAN_HEADLESS_SHELL === "1" ? undefined : process.env.BROWSER_CHANNEL || "chrome",
+  args: ["--enable-unsafe-swiftshader", "--js-flags=--optimize-for-size"],
 });
 const page = await browser.newPage({
   viewport: { width: 1120, height: 680 },
@@ -118,6 +120,7 @@ try {
   await click("whitebox");
   await scene("whitebox");
   await download(() => click("aerial"), "white-again");
+  {
   const photo = async (name) =>
     sharp(join(out, name + ".jpg"))
       .raw()
@@ -128,6 +131,7 @@ try {
   const change = first.reduce((sum, v, i) => sum + Math.abs(v - again[i]), 0) / first.length;
   console.log("Whitebox mean channel change", change);
   assert(change < 0.12, "Returning to the same white model should preserve all road materials");
+  }
   await page.locator("#markers button:visible").filter({ hasText: "图书馆" }).first().click();
   await wait("#card");
   assert.match(await page.innerText("#cardName"), /德旺/);
@@ -340,6 +344,25 @@ try {
   await wait('body[data-mode="fly"]');
   assert(!(await state()).journey);
   assert.equal((await data("xiangan:progress-v1")).best, null);
+  // The first keyup flushes the current position. The second binding must
+  // continue moving, including after a real browser key repeat.
+  await page.keyboard.down("ArrowUp");
+  await page.keyboard.down("w");
+  await page.keyboard.up("ArrowUp");
+  const released = await pose();
+  await page.keyboard.down("w");
+  await page.waitForFunction(({x,z})=>{
+    const saved=JSON.parse(localStorage.getItem("xmu-xiangan:route:v1"));
+    return saved.mode==="fly" && Math.hypot(saved.x-x,saved.z-z)>1;
+  },released);
+  await page.keyboard.up("w");
+  const stopped = await pose();
+  await page.waitForTimeout(200);
+  assert.deepEqual(await pose(),stopped);
+  await page.reload();
+  await scene("game");
+  await wait('body[data-mode="fly"]');
+  assert.deepEqual(await pose(),stopped);
   await press("j");
   await button("南门计时");
   await wait('body[data-journey="race"]');

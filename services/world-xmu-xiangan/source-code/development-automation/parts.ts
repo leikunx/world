@@ -1,8 +1,10 @@
+import {landmarkFiles} from "../frontend-web-ux/landmark-files";
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 import { resolve } from "node:path";
 import sharp from "sharp";
+import { packDewang } from "./dewang-instances";
 
 export const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("base64url");
 export type Resource = { name: string; hash: string; preview: boolean; urls: string[] };
@@ -32,8 +34,9 @@ export async function resources(models: string) {
     entries.push(entry);
     for (const [path, data] of parts) files.set(path, data);
   }
-  for (const source of ["campus.glb", "egret.glb", "lanyu.glb", "jiageng.glb"]) {
-    const bytes = gzipSync(await readFile(resolve(models, source)), { level: 9 });
+  for (const source of ["campus.glb", "egret.glb", "lanyu.glb", "jiageng.glb", "music-petal.glb", "petal-v2.glb", "Dewang-v4-white.glb", "Kunluan-white.glb", ...Object.values(landmarkFiles).flat()]) {
+    const raw = await readFile(resolve(models, source));
+    const bytes = gzipSync(source === "Dewang-v4-detail.glb" ? packDewang(raw) : raw, { level: 9 });
     bytes[9] = 3;
     add(source, bytes);
   }

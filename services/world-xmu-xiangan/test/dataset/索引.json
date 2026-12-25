@@ -1,0 +1,577 @@
+{
+  "版本": 1,
+  "地点": [
+    {
+      "编号": "001",
+      "目录": "001-德旺图书馆",
+      "别名": [
+        "XA02"
+      ],
+      "状态": "三机位已登记，实拍对齐和还原待验"
+    },
+    {
+      "编号": "002",
+      "目录": "002-八闽园",
+      "状态": "一处实拍、一处地图、一处模型，侧面实证待补"
+    },
+    {
+      "编号": "003",
+      "目录": "003-爱秋体育馆",
+      "别名": [
+        "综合体育馆",
+        "383144",
+        "gym"
+      ],
+      "状态": "一处实拍、一处地图、一处模型，地面实拍待补"
+    },
+    {
+      "编号": "004",
+      "目录": "004-佘明培游泳馆",
+      "别名": [
+        "383143",
+        "pool"
+      ],
+      "状态": "一处实拍、一处地图、一处模型，侧面与背面实拍待补"
+    },
+    {
+      "编号": "005",
+      "目录": "005-物理天文台",
+      "状态": "三处实拍，机位待标定"
+    }
+  ],
+  "资料清单": [
+    {
+      "编号": "XQFG-0",
+      "名称": "翔安校区主楼群",
+      "等级": "A",
+      "路径": "test/dataset/001-德旺图书馆/01-真实资料/照片/南面航拍.png",
+      "来源": "https://xaxq.xmu.edu.cn/xqgk/xqfg.htm",
+      "原件链接": "https://xaxq.xmu.edu.cn/virtual_attach_file.vsb?afc=5M4lCaM7CbnmTkMQzMVnRMkMmlanzMq7L8l8L7lDUNMVMzC0gihFp2hmCIa0U1yaL1hfnkhfMmQkolWfMz62o7V2MRUiMNC4MNCYLlC4M4QFL8C8L4CDUzrFLznRnzvZgjfJQ4Oeo4xZC5APgDTJQty0gzL0gzLJqdpnx&oid=1701703785&e=.png",
+      "采集日期": "2026-12-24",
+      "sha256": "356bf15dfbc22a796578947caec2db252942e4d5d3bd609a929536ae19084b51",
+      "分辨率": [
+        2048,
+        1152
+      ],
+      "授权": "仅本地研究比对，未确认再分发许可，原图不入库",
+      "关联地点": [
+        "001"
+      ]
+    },
+    {
+      "编号": "XQFG-1",
+      "名称": "德旺图书馆",
+      "等级": "A",
+      "路径": "test/dataset/001-德旺图书馆/01-真实资料/照片/中庭仰视.png",
+      "来源": "https://xaxq.xmu.edu.cn/xqgk/xqfg.htm",
+      "原件链接": "https://xaxq.xmu.edu.cn/virtual_attach_file.vsb?afc=5nlWCRL4TfUNVRLQzlYozLaM7CbM7Wq7U8rVnl-8L7lYLml0gihFp2hmCIa0MYyYLSh2L1yinRM7MNVVLl7sL4Nsoz9PL7-8MzvPMRNanRVFolQ7nl-snlWFLzM2MmM7gjfJQ4Oeo4xZC5APgDTJQty0gzL0gzLJqdpnx&oid=1701703785&e=.png",
+      "采集日期": "2026-12-24",
+      "sha256": "fa31e61b2231eba695a7e972cc281728ff1cc0dd4f458046bbd07675b0391814",
+      "分辨率": [
+        2048,
+        1152
+      ],
+      "授权": "仅本地研究比对，未确认再分发许可，原图不入库",
+      "关联地点": [
+        "001"
+      ]
+    },
+    {
+      "编号": "XQFG-2",
+      "名称": "俊海浩韵学生广场",
+      "等级": "A",
+      "路径": "not-code/resources/XQFG-2/湖畔航拍.png",
+      "来源": "https://xaxq.xmu.edu.cn/xqgk/xqfg.htm",
+      "原件链接": "https://xaxq.xmu.edu.cn/virtual_attach_file.vsb?afc=5MRGCYU4fkUm-bUQNVfnz-8ozCDnNUqZnNn2UmCZM7-boz70gihFp2hmCIa0LkyDLSy4UYhkL4nVM4fknNrVUln2L7lDUmffMm62oRLPL7nFU8L4UmC8MzWFLzr7M4VfgjfJQ4Oeo4xZC5APgDTJQty0gzL0gzLJqdpnx&oid=1701703785&e=.png",
+      "采集日期": "2026-12-24",
+      "sha256": "c4edc0af98e25de7c5f439c087fd4bddd48aeece8230213055ddf72244691b3b",
+      "分辨率": [
+        2048,
+        1152
+      ],
+      "授权": "仅本地研究比对，未确认再分发许可，原图不入库",
+      "关联地点": [],
+      "可见特征": [
+        "红色弧形棚架",
+        "滨水平台",
+        "草坪交叉步道",
+        "棕榈"
+      ],
+      "待核实": "MusicStage 模型中心 (151,-173) 及花坛尺寸为估算，待补地面入口与临水侧实拍并校准坐标",
+      "地图核对": {
+        "网格": "19-435202-251268",
+        "来源": "https://map.xmu.edu.cn/map?lyrs=last&x=435202&y=251268&z=19",
+        "等级": "B",
+        "sha256": "5a904ffc29c791a6be27e9fc456774c4f72cf38768010e2ab58a1f63f7589763",
+        "观察": "红色三瓣棚架、临水平台、弧形阶梯和后方矩形花坛",
+        "授权": "仅本地研究比对"
+      }
+    },
+    {
+      "编号": "XQFG-3",
+      "名称": "学生活动中心",
+      "等级": "A",
+      "路径": null,
+      "来源": "https://xaxq.xmu.edu.cn/xqgk/xqfg.htm",
+      "原件链接": "https://xaxq.xmu.edu.cn/virtual_attach_file.vsb?afc=5LRTCVL4C8LRrVLQRfRLzQ7ozviLRMqkL8nfUz7an7Q2Uml0gihFp2hmCIa0oShfLShkUSh7U4TRoR-8M7CPMzV2LmL8LRQfM8CiUmfkU4QFLzv4LNVkolrFLzNiUNl4gjfJQ4Oeo4xZC5APgDTJQty0gzL0gzLJqdpnx&oid=1701703785&e=.png",
+      "采集日期": "2026-12-24",
+      "sha256": "77edf89ca98fc6f60eaae6b7f92b1bbd1cca54769da3731b981d225cfdb78ad7",
+      "分辨率": [
+        2048,
+        1365
+      ],
+      "授权": "仅本地研究比对，未确认再分发许可，原图不入库",
+      "关联地点": []
+    },
+    {
+      "编号": "XQFG-4",
+      "名称": "八闽园",
+      "等级": "A",
+      "路径": "test/dataset/002-八闽园/01-真实资料/入口正面.png",
+      "来源": "https://xaxq.xmu.edu.cn/xqgk/xqfg.htm",
+      "原件链接": "https://xaxq.xmu.edu.cn/virtual_attach_file.vsb?afc=5U49CZnmLaLRrRLQzlsnzlZnR-ZLzMqfoRLYMRCso7UbLm90gihFp2hmCIa0MSyZoSyZLSyYLz62M8lYMmUaL7-ZUmUZLmG4MzM2UmvbolWFMRlaLRWVMNrFLz9bLzV7gjfJQ4Oeo4xZC5APgDTJQty0gzL0gzLJqdpnx&oid=1701703785&e=.png",
+      "采集日期": "2026-12-24",
+      "sha256": "91463a091a8fb8aee339b71333eede00fdc6d5b17e3e3b3ccb332a36c327445c",
+      "分辨率": [
+        2048,
+        1152
+      ],
+      "授权": "仅本地研究比对，未确认再分发许可，原图不入库",
+      "关联地点": [
+        "002"
+      ]
+    },
+    {
+      "编号": "XQFG-5",
+      "名称": "爱秋体育馆",
+      "等级": "A",
+      "路径": "test/dataset/003-爱秋体育馆/01-真实资料/西南航拍.png",
+      "来源": "https://xaxq.xmu.edu.cn/xqgk/xqfg.htm",
+      "原件链接": "https://xaxq.xmu.edu.cn/virtual_attach_file.vsb?afc=5UlQC7UmN8L87YUQ4viLN-sMz9inlLqaUmV2MzLiU8C8M7U0gihFp2hmCIa0MSyZLShRokybn7r2nNL8MzL4M4L4L4f2nzV2U8LiM4vaUmnFL7UDMRliUzQFLzARo7M2gjfJQ4Oeo4xZC5APgDTJQty0gzL0gzLJqdpnx&oid=1701703785&e=.png",
+      "采集日期": "2026-12-24",
+      "sha256": "edd5ed159b944fee74d3cc075d91316218f038e78371dae993c355006e1c4107",
+      "分辨率": [
+        2048,
+        1365
+      ],
+      "授权": "仅本地研究比对，未确认再分发许可，原图不入库",
+      "关联地点": [
+        "003"
+      ]
+    },
+    {
+      "编号": "XQFG-6",
+      "名称": "佘明培游泳馆",
+      "等级": "A",
+      "路径": "test/dataset/004-佘明培游泳馆/01-真实资料/正面.jpg",
+      "来源": "https://xaxq.xmu.edu.cn/xqgk/xqfg.htm",
+      "原件链接": "https://xaxq.xmu.edu.cn/virtual_attach_file.vsb?afc=5nzLCbLlCsLNCsnQR62UmVVnz78U4Vq2n7LDU8QVnmCio7U0gihFp2hmCIa0LYybLkyDU1y4M4vaM4GinlLanl7PoRVVL7WkUNnRL4rfMzWFoz7ZUmQkMmMFolMkM47Jqjfjo4OeosAA_d70qIbtpYyxLYyxLYbw62p8c&oid=1701703785&e=.jpg",
+      "采集日期": "2026-12-24",
+      "sha256": "9fab67a71e2a1cd7e63e7c606906f5432c82d635938027416fe53f5ba5e2b631",
+      "分辨率": [
+        1920,
+        1080
+      ],
+      "授权": "仅本地研究比对，未确认再分发许可，原图不入库",
+      "关联地点": []
+    },
+    {
+      "编号": "XQFG-7",
+      "名称": "一期田径运动场",
+      "等级": "A",
+      "路径": null,
+      "来源": "https://xaxq.xmu.edu.cn/xqgk/xqfg.htm",
+      "原件链接": "https://xaxq.xmu.edu.cn/virtual_attach_file.vsb?afc=5nRMCRnl-bLzvbLQNLYnzf2nN7DU4Uq8U4C4U4f7ozTRnRU0gihFp2hmCIa0LYyPMSyan1yPoRUYLlUsL4LiUmTkLzlPMNrVUml4nln2MRnFozLan7n7MlrFLmlYnR9Jv2bjo4OeosAA_d70qIbtpYyxLYyxLYbw62p8c&oid=1701703785&e=.png",
+      "采集日期": "2026-12-24",
+      "sha256": "8a3072fd26fe1d2590a6c1b00d171bb8252a505534d8b896566005af721c7890",
+      "分辨率": [
+        870,
+        489
+      ],
+      "授权": "仅本地研究比对，未确认再分发许可，原图不入库",
+      "关联地点": []
+    },
+    {
+      "编号": "XQFG-8",
+      "名称": "二期田径运动场",
+      "等级": "A",
+      "路径": null,
+      "来源": "https://xaxq.xmu.edu.cn/xqgk/xqfg.htm",
+      "原件链接": "https://xaxq.xmu.edu.cn/virtual_attach_file.vsb?afc=5MmUC4nR6RUmV2MQRlYnzNaL4UPMzNq4nlCiolrfUm-inz90gihFp2hmCIa0n1yiLYyDUYh7U4LYnz-bn7nVolrRMzCDMlLYU4VRnNn2MRMFo7rVUmv4UNrFMmQ2nl-Jv2bjo4OeosAA_d70qIbtpYyxLYyxLYbw62p8c&oid=1701703785&e=.png",
+      "采集日期": "2026-12-24",
+      "sha256": "03214729f6641b90bafaa6925570ffdc7f947a983060610d3ba1ce3d0545f4e6",
+      "分辨率": [
+        1114,
+        626
+      ],
+      "授权": "仅本地研究比对，未确认再分发许可，原图不入库",
+      "关联地点": []
+    },
+    {
+      "编号": "XQFG-9",
+      "名称": "高尔夫练习场",
+      "等级": "A",
+      "路径": null,
+      "来源": "https://xaxq.xmu.edu.cn/xqgk/xqfg.htm",
+      "原件链接": "https://xaxq.xmu.edu.cn/virtual_attach_file.vsb?afc=5LmTC7LzUPnRvZMQlVkM8LYUz9sMzGqYolnRU4lZUl-8U490gihFp2hmCIa0n1yaM1yPMky4nRL4M4NPUmWfUl7aoRn2ozWkoR6VLmGsMzWFMmUiLlLao7MFMmG8L7UJqjfjo4OeosAA_d70qIbtpYyxLYyxLYbw62p8c&oid=1701703785&e=.jpg",
+      "采集日期": "2026-12-24",
+      "sha256": "460443a32e0efc67138b95471336348f3229e94d229213e79c5fec5202c00c25",
+      "分辨率": [
+        640,
+        426
+      ],
+      "授权": "仅本地研究比对，未确认再分发许可，原图不入库",
+      "关联地点": []
+    },
+    {
+      "编号": "XQFG-10",
+      "名称": "教工餐厅（翔安校区芙蓉餐厅）",
+      "等级": "A",
+      "路径": null,
+      "来源": "https://xaxq.xmu.edu.cn/xqgk/xqfg.htm",
+      "原件链接": "https://xaxq.xmu.edu.cn/virtual_attach_file.vsb?afc=5MRUCDoRGPUNlPMQRT7MR-PoRQRL8QqfL7nfMR-8MlMVLzG0gihFp2hmCIa0nkhRLYy8L1h7L4CbLNnkMm-PMN-iMNVfMzn7LNWfLzCaM7WFnz6RL8LiM4QFM8VVnlLJqjfjo4OeosAA_d70qIbtpYyxLYyxLYbw62p8c&oid=1701703785&e=.jpg",
+      "采集日期": "2026-12-24",
+      "sha256": "1f06b2d8edace2987ed37c25d85707f8d5d91e1ea9f5ddcfe761da5259956e10",
+      "分辨率": [
+        800,
+        533
+      ],
+      "授权": "仅本地研究比对，未确认再分发许可，原图不入库",
+      "关联地点": []
+    },
+    {
+      "编号": "XQFG-11",
+      "名称": "竞丰餐厅（一期餐厅）",
+      "等级": "A",
+      "路径": null,
+      "来源": "https://xaxq.xmu.edu.cn/xqgk/xqfg.htm",
+      "原件链接": "https://xaxq.xmu.edu.cn/virtual_attach_file.vsb?afc=5U4nCRMRLDoRCanQzAknzTVU8W2U4Gq8nzAkn7LaUNWfMzv0gihFp2hmCIa0LkhkL1h2MkyYMRARUzCbM4L4nmv4nRU4L4LiL4-4ol-YL4AFM7nfM87YM8QFo7rVUm9Jqjfjo4OeosAA_d70qIbtpYyxLYyxLYbw62p8c&oid=1701703785&e=.jpg",
+      "采集日期": "2026-12-24",
+      "sha256": "973f7f80202a46c9e3127e06a639d6d46c260932920c62a10d735b35ebe48626",
+      "分辨率": [
+        800,
+        529
+      ],
+      "授权": "仅本地研究比对，未确认再分发许可，原图不入库",
+      "关联地点": []
+    },
+    {
+      "编号": "MAP-XA02",
+      "等级": "B",
+      "路径": "test/dataset/001-德旺图书馆/01-真实资料/地图/翔安19级.png",
+      "来源": "https://map.xmu.edu.cn/#/home?campus=377508",
+      "采集日期": "2026-12-24",
+      "授权": "仅本地比对，未确认再分发许可",
+      "瓦片": [
+        {
+          "id": "19-435195-251266",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435195&y=251266&z=19",
+          "sha256": "79ec694ba7c783a1485ff9f391f46bf4068ab215b0b13e0b5125b9a8e0758621"
+        },
+        {
+          "id": "19-435196-251266",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435196&y=251266&z=19",
+          "sha256": "9e907c016da1e1ce901255caf889e8438b93661f4a8842bc627cad1908c06ba9"
+        },
+        {
+          "id": "19-435197-251266",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435197&y=251266&z=19",
+          "sha256": "02909cc93c90b75aabb9d57bb3883621c33cea27285213031a8e97307aeaa6e2"
+        },
+        {
+          "id": "19-435198-251266",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435198&y=251266&z=19",
+          "sha256": "399779d174cd69a845604e91c0359561daae1347c0876c0ed04c9ff519cd636b"
+        },
+        {
+          "id": "19-435195-251267",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435195&y=251267&z=19",
+          "sha256": "3adb9cad8222c39fa72ab85fa954790a0005ca8d589e28fb3a0f9b2b1b3f959a"
+        },
+        {
+          "id": "19-435196-251267",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435196&y=251267&z=19",
+          "sha256": "af9eb4e879a8389aa74c53aabb2d1afb156f194edf8b624c903ab8aed28c1ab4"
+        },
+        {
+          "id": "19-435197-251267",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435197&y=251267&z=19",
+          "sha256": "1fc6b6afd3bc8806f132adff213d4bbcaa937dc653850346db3b51c5d7abb78c"
+        },
+        {
+          "id": "19-435198-251267",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435198&y=251267&z=19",
+          "sha256": "4fd7863ef8e5bb14c79231ee2f8514e25c6a028efb13505cd87381f337b72693"
+        },
+        {
+          "id": "19-435195-251268",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435195&y=251268&z=19",
+          "sha256": "14a21a4cde0a0441af8f6d7e6631c7ccf42c017319e151cbcf94a3c323944728"
+        },
+        {
+          "id": "19-435196-251268",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435196&y=251268&z=19",
+          "sha256": "0bded9dd31157ddc57f565615c7a1d2cc2d77ec399aef641bd86af4689b4180c"
+        },
+        {
+          "id": "19-435197-251268",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435197&y=251268&z=19",
+          "sha256": "ae53e048b7a036b55d752e13e63e53d854e4d2181ce92b4fb28509bf95ad409d"
+        },
+        {
+          "id": "19-435198-251268",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435198&y=251268&z=19",
+          "sha256": "a3f911d08e4d27c5d5e2a3215af430b504bb9f210a2389c27ebc63fd89371dd8"
+        },
+        {
+          "id": "19-435195-251269",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435195&y=251269&z=19",
+          "sha256": "cd75f25206ea9bad29553cedaac458cdf21e1a8c68feb1c80120f567d06440c2"
+        },
+        {
+          "id": "19-435196-251269",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435196&y=251269&z=19",
+          "sha256": "4b71987d34bba42ba4f59e2fe28feddc84f7e76749b254660ec01b6ea6f38460"
+        },
+        {
+          "id": "19-435197-251269",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435197&y=251269&z=19",
+          "sha256": "d0192ab398cb77c2c2eeb9c00247a24595d7ccc58b2379c686ffae435659a724"
+        },
+        {
+          "id": "19-435198-251269",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435198&y=251269&z=19",
+          "sha256": "13700d8bd0e9bbf3583d4ab275138772da0d669443b3aed4517f89e1c386ed54"
+        }
+      ],
+      "关联地点": [
+        "001"
+      ]
+    },
+    {
+      "编号": "BM-Z19",
+      "等级": "B",
+      "名称": "八闽园东堤",
+      "来源": "https://map.xmu.edu.cn/#/home?campus=377508",
+      "授权": "仅本地研究比对，未确认再分发许可，原图不入库",
+      "关联地点": [
+        "002"
+      ],
+      "格网": [
+        {
+          "id": "19-435208-251261",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435208&y=251261&z=19",
+          "sha256": "6405db441cc2889ce21429412a31cba4075ce6979bd3d3b361fe9533aad0d1a3"
+        },
+        {
+          "id": "19-435209-251261",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435209&y=251261&z=19",
+          "sha256": "a99537e2a32f064b32e4404e917729110783d70a0482516b099e9393ae4db4bb"
+        },
+        {
+          "id": "19-435210-251261",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435210&y=251261&z=19",
+          "sha256": "461fba82097bf959a577de913d22f5d53303746903f9b438b85ac4d995a3df94"
+        },
+        {
+          "id": "19-435211-251261",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435211&y=251261&z=19",
+          "sha256": "ce334ace02be774418c00dfbbd5b251ebc0706d8a43f1236f8047abe95058ab9"
+        },
+        {
+          "id": "19-435208-251262",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435208&y=251262&z=19",
+          "sha256": "d7d476cbfab8be36cef9ad1ea8a1ac971bf5095dbf1f3ec11dc7b829d1517684"
+        },
+        {
+          "id": "19-435209-251262",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435209&y=251262&z=19",
+          "sha256": "955f726c22ea2265a3bdd41b568c1e190cc819d299f27da4fd45accd09f4aaee"
+        },
+        {
+          "id": "19-435210-251262",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435210&y=251262&z=19",
+          "sha256": "6014f12d29f195c2340cfa1d8601789690d2b01efc3480ec39cdc9882a4f9d37"
+        },
+        {
+          "id": "19-435211-251262",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435211&y=251262&z=19",
+          "sha256": "19a93b8e28b7dc5b20817e2d1de2eb0bfc10ebec31f5b91a810b68b2cc1b9747"
+        },
+        {
+          "id": "19-435208-251263",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435208&y=251263&z=19",
+          "sha256": "93dac1144c6035bfb080872ebe13bb097c27b83a7f9b7e51304fee137ab60aa1"
+        },
+        {
+          "id": "19-435209-251263",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435209&y=251263&z=19",
+          "sha256": "f6cc69ccde9c15102cc01e9b91445e35456e15a1b87dcc828bf9a2585a83e442"
+        },
+        {
+          "id": "19-435210-251263",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435210&y=251263&z=19",
+          "sha256": "89b60d4eae24c34d2d4c5f4a5a8a3f781b7248b450440323594a57d39c2aad52"
+        },
+        {
+          "id": "19-435211-251263",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435211&y=251263&z=19",
+          "sha256": "6789694c3d261c29f9f9c1e2520af8f2f25e0f7dc2160874b51b34137fdde2c3"
+        },
+        {
+          "id": "19-435208-251264",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435208&y=251264&z=19",
+          "sha256": "1a7cd4a69953054b20d3347234789229344491460aaefec691a61b06d7e330b7"
+        },
+        {
+          "id": "19-435209-251264",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435209&y=251264&z=19",
+          "sha256": "e7264479852ac7162a49f553c001c3f63b5f0b9a58fb0ba4a37e516bfa24ccea"
+        },
+        {
+          "id": "19-435210-251264",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435210&y=251264&z=19",
+          "sha256": "c8e57c3b57d7adef4683238e1e913c389869972b083e55f5e5a2a5c8d74ef5ec"
+        },
+        {
+          "id": "19-435211-251264",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435211&y=251264&z=19",
+          "sha256": "0241a4d3149f09fbe2e9580034d18129c2a20c3dfc632f08763197c3c1cb1b3f"
+        }
+      ],
+      "路径": "test/dataset/002-八闽园/01-真实资料/东堤俯视.png",
+      "sha256": "47e9393848c3535a8622891cc1896ecca21fe9ef93af65f23b33a37eea46ccd6"
+    },
+    {
+      "编号": "BM-C35",
+      "等级": "C",
+      "名称": "入口斜视模型回归",
+      "来源": "bamin-views.mjs entrance Rev35 2026-12-24",
+      "授权": "本地回归",
+      "关联地点": [
+        "002"
+      ],
+      "路径": "test/dataset/002-八闽园/01-真实资料/模型斜视.png",
+      "sha256": "d668332f2e48dc3e81b754d9543cb8453fc8650357dd391fa5b422a3393fa8f4"
+    },
+    {
+      "编号": "AQ-Z19",
+      "等级": "B",
+      "名称": "爱秋体育馆南广场",
+      "来源": "https://map.xmu.edu.cn/#/home?campus=377508",
+      "授权": "仅本地研究比对，未确认再分发许可，原图不入库",
+      "格网": [
+        {
+          "id": "19-435201-251264",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435201&y=251264&z=19",
+          "sha256": "cecce0c2a76559206159f0ea72b08ac3947a8e691ffa2eb86312db4ed2cdf8c0"
+        },
+        {
+          "id": "19-435202-251264",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435202&y=251264&z=19",
+          "sha256": "cb9a299a551f6060b6c7004db62bbeea81b28e4ee55fe90f24ea468f975eef8d"
+        },
+        {
+          "id": "19-435203-251264",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435203&y=251264&z=19",
+          "sha256": "4f0a550ce44846e177f36f7ea93be8a0db93f5d1ee4a43e7c34a62827286e0d8"
+        },
+        {
+          "id": "19-435201-251265",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435201&y=251265&z=19",
+          "sha256": "ce3d55d0e4c59399bf5a0a7add96a6cef35addef3d24be7c48c8ab0f4f01423f"
+        },
+        {
+          "id": "19-435202-251265",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435202&y=251265&z=19",
+          "sha256": "f61d66ff4876cd16175c827675526e5c8f478d3269a754f5fc2bcaf71337c52f"
+        },
+        {
+          "id": "19-435203-251265",
+          "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435203&y=251265&z=19",
+          "sha256": "b67839c6e253a81cac351eb82f118abada3e85538fb7837ea1668999edbbdeb9"
+        }
+      ],
+      "路径": "test/dataset/003-爱秋体育馆/01-真实资料/广场俯视.png",
+      "sha256": "b797f08a5d10990c71711d4109c8a3bd0a26a2309dcc1a7900bdf6b2b84667cf",
+      "关联地点": [
+        "003"
+      ]
+    },
+    {
+      "编号": "AQ-C55",
+      "等级": "C",
+      "名称": "爱秋体育馆台阶模型回归",
+      "来源": "aiqiu-walk.mjs Rev55 stairs.png",
+      "授权": "本地回归",
+      "路径": "test/dataset/003-爱秋体育馆/01-真实资料/台阶模型.png",
+      "sha256": "c9beaec8d661005bee96169f04351b02634427908696b6b1fd6307af11ce4ff4",
+      "关联地点": [
+        "003"
+      ]
+    },
+    {
+      "编号": "OBS-0",
+      "名称": "01-正面全景",
+      "等级": "A",
+      "路径": "test/dataset/005-物理天文台/01-真实资料/01-正面全景.jpg",
+      "来源": "https://astro.xmu.edu.cn/XMUObservatory.htm",
+      "原件链接": "https://astro.xmu.edu.cn/virtual_attach_file.vsb?afc=VLm72PM8-sM4f7MdmMfnm-PUlW7LlW-7L7LaL4vsUNCPLRl0gihFp2hmCIa0LSybUSy8n1h2n7lZMNLaMlLsLRCbnlUaMN-YLl7aUmNinlWFU4fRLRUZoznFMm7DLmNJqjfjo4OeoDV46dW054-aLm70qIbtpYyPLz98g47bMm-igtA8pUWcc&oid=1747104959&tid=1184&nid=19625&e=.jpg",
+      "sha256": "c01874dd0ca0cab9076bb2649c2065120c2152bf47b6bf44e6e07e2610e86c46",
+      "分辨率": [
+        2048,
+        1536
+      ],
+      "采集日期": "2026-12-25",
+      "授权": "仅本地核对，未确认再分发许可，不入库不发布",
+      "关联地点": [
+        "005"
+      ]
+    },
+    {
+      "编号": "OBS-3",
+      "名称": "02-入口斜视",
+      "等级": "A",
+      "路径": "test/dataset/005-物理天文台/01-真实资料/02-入口斜视.jpg",
+      "来源": "https://astro.xmu.edu.cn/info/1050/3665.htm",
+      "原件链接": "https://astro.xmu.edu.cn/virtual_attach_file.vsb?afc=ZLmCbYL4UYUmCioER9DL4UiLNW2M8leDMmWfL8UYM8rVnRL0gihFp2hmCIa0L1ysokhfLYysn7nVLzfRMmf2o7-PM47iMmNanz9inRUDMzTFoR6RUNUaozWFMzr2LRvJqjfjo4OeoDV46dW054-aLm70qIbtpYyPLRlag4LDMmlJqdynx&oid=1747104959&tid=1050&nid=3665&e=.jpg",
+      "sha256": "77c890c4d315a7b06261fddcea75796ff562bff32fa3542fb45a37d0d2945a87",
+      "分辨率": [
+        2048,
+        1365
+      ],
+      "采集日期": "2026-12-25",
+      "授权": "仅本地核对，未确认再分发许可，不入库不发布",
+      "关联地点": [
+        "005"
+      ]
+    },
+    {
+      "编号": "OBS-4",
+      "名称": "03-门边近景",
+      "等级": "A",
+      "路径": "test/dataset/005-物理天文台/01-真实资料/03-门边近景.jpg",
+      "来源": "https://astro.xmu.edu.cn/info/1050/3665.htm",
+      "原件链接": "https://astro.xmu.edu.cn/virtual_attach_file.vsb?afc=ZnmfbkM7-8UNWfLER94LN-DUmWRnmrefozvZMzLbMzC4nRL0gihFp2hmCIa0U1ysoShRnSy4LN-DL46fLzvYn7L8Mz-ZL8rRMlCPnRW2nmrFUzLPLzU8UzfFL4r7M8UJqjfjo4OeoDV46dW054-aLm70qIbtpYyPLRlag4LDMmlJqdynx&oid=1747104959&tid=1050&nid=3665&e=.jpg",
+      "sha256": "f5184f7a2bcca838826becb072c1aa43a18f08baa1019ede5b2828e50f926776",
+      "分辨率": [
+        2048,
+        1365
+      ],
+      "采集日期": "2026-12-25",
+      "授权": "仅本地核对，未确认再分发许可，不入库不发布",
+      "关联地点": [
+        "005"
+      ]
+    }
+  ],
+  "待定位": [
+    "俊海浩韵学生广场",
+    "学生活动中心",
+    "一期田径运动场",
+    "二期田径运动场",
+    "高尔夫练习场",
+    "教工餐厅（翔安校区芙蓉餐厅）",
+    "竞丰餐厅（一期餐厅）"
+  ]
+}

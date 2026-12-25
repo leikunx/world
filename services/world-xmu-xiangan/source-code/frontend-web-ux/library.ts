@@ -1,3 +1,4 @@
+import { atriumBase, libraryLanding } from "./library-levels";
 import { college } from "./college";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -84,7 +85,7 @@ export async function library(model: T.Group, scene: T.Scene, baySource?: string
       roof.computeVertexNormals();
       roof.translate(x, top + 0.46, z);
       put("ab482f", roof);
-      box(x, z, ridge + 0.45, slope + 0.45, top + h + 0.45, 0.25, "e7ad83");
+      box(x, z, ridge + 0.45, slope + 0.45, top + h + 0.45, 0.32, "fff5e8");
       for (const side of [-1, 1])
         for (const edge of [-1, 1]) {
           const start = new T.Vector3(x + side * a, top + 0.52, z + edge * b),
@@ -92,8 +93,8 @@ export async function library(model: T.Group, scene: T.Scene, baySource?: string
           const v = end.clone().sub(start),
             mid = start.clone().lerp(end, 0.5);
           put(
-            "f2d1ab",
-            new T.CylinderGeometry(0.14, 0.14, v.length(), 8)
+            "fff5e8",
+            new T.CylinderGeometry(0.19, 0.19, v.length(), 8)
               .applyQuaternion(
                 new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize()),
               )
@@ -132,13 +133,12 @@ export async function library(model: T.Group, scene: T.Scene, baySource?: string
     for (let i = -5; i <= 5; i++) box(side * 33, i * 3.7, 4.8, 0.12, 0.16, 0.04, "e8dfcf");
     for (let i = 0; i < 5; i++) box(side * 31.6, 48.1, 1.1, 0.8, 1.2 + i * 6.4, 6.4, "e8dfcf");
   }
-  box(0, 0, 42, 46, 0, 0.08, "789254");
-  put("d2c6ae", new T.CylinderGeometry(11.6, 11.6, 0.34, 48).translate(0, 0.2, 0));
-  put("65a9bd", new T.CylinderGeometry(10.9, 10.9, 0.1, 48).translate(0, 0.39, 0));
+  box(0, 0, 42, 46, 0, 0.44, "d1c4aa");
+  put("eae4d6", new T.CylinderGeometry(14.45,14.45,atriumBase,64,1,true).translate(0,atriumBase/2,0),canopy);
   box(0, 48.5, 16, 1.1, 6.6, 26.6, "e8dfcf");
   for (const side of [-1, 1]) box(side * 5.05, 48.5, 5.9, 1.1, 1.2, 5.4, "e8dfcf");
   box(0, 48.5, 4.2, 1.1, 4.68, 1.92, "e8dfcf");
-  box(0, 48, 15, 3, 0, 1.24, "ccc7b9");
+  box(0, 48, 15, 3, 0, libraryLanding, "ccc7b9");
   // Semicircular fanlight over the central glazed screen.
   box(0, 49.14, 10, 0.22, 10, 12, "405e69");
   put("405e69", new T.CircleGeometry(5, 48, 0, Math.PI).translate(0, 22, 49.25));
@@ -199,14 +199,14 @@ export async function library(model: T.Group, scene: T.Scene, baySource?: string
     // The inner pair straddles two lower treads. Embed the plinth down to grade.
     put("eae4d6", new T.CylinderGeometry(0.54, 0.61, 0.23, 24).translate(x, 1.355, z));
     if (Math.abs(i) === 2)
-      put("eae4d6", new T.CylinderGeometry(0.61, 0.61, 1.24, 24).translate(x, 0.62, z));
+      put("eae4d6", new T.CylinderGeometry(0.61, 0.61, libraryLanding, 24).translate(x, libraryLanding/2, z));
   }
-  box(0, 51.4, 25, 4.6, 0, 1.24, "ccc7b9");
+  box(0, 51.4, 25, 4.6, 0, libraryLanding, "ccc7b9");
   // Return the landing around the side arcades, leaving the centre flight clear.
   for (const side of [-1, 1]) {
-    box(side * 22.75, 51.4, 20.5, 5.8, 0, 1.24, "ccc7b9");
+    box(side * 22.75, 51.4, 20.5, 5.8, 0, libraryLanding, "ccc7b9");
     for (let i = 0; i < 8; i++)
-      box(side * 25, 54.6 + i * 0.6, 17, 0.61, 0, 1.24 - i * 0.15, "ccc7b9");
+      box(side * 25, 54.6 + i * 0.6, 17, 0.61, 0, libraryLanding - i * 0.15, "ccc7b9");
   }
   for (const y of [1.32, 4.7, 6.96]) box(0, 49.36, 15, 0.18, y, 0.12, "acb1ab");
   for (let j = -4; j < 4; j++) {
@@ -219,7 +219,7 @@ export async function library(model: T.Group, scene: T.Scene, baySource?: string
   for (const side of [-1, 1]) box(side * 4.625, 49, 5.75, 0.35, 1.2, 3.48, "37515b");
   for (let i = -4; i <= 4; i++) if (i !== 0) box(i * 1.75, 49.27, 0.13, 0.19, 1.2, 6, "c1b59e");
   for (let i = 0; i < 8; i++)
-    box(0, 54 + i * 0.64, 26 + i * 0.85, 0.65, 0, 1.24 - i * 0.15, "ccc7b9");
+    box(0, 54 + i * 0.64, 26 + i * 0.85, 0.65, 0, libraryLanding - i * 0.15, "ccc7b9");
   for (let i = -2; i <= 2; i++) {
     put(
       "d2dbdc",
@@ -244,6 +244,27 @@ export async function library(model: T.Group, scene: T.Scene, baySource?: string
       mesh.castShadow = mesh.receiveShadow = true;
       root.add(mesh);
     }
+  // Retain the V4 silhouette in the overview and until the detailed roof is ready.
+  const cap = new T.Mesh(
+    new T.SphereGeometry(1, 32, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+    new T.MeshStandardMaterial({ color: 0x81b6d0, roughness: 0.24, side: T.DoubleSide }),
+  );
+  cap.name = "XA02_AtriumCap";
+  cap.position.y = atriumBase;
+  cap.scale.set(14.45, 3.5135, 14.45);
+  cap.userData.visualProxy = true;
+  root.add(cap);
+  // One quad per Sculta glass pane keeps the facade legible at atlas scale.
+  const panes = new T.InstancedMesh(
+    new T.PlaneGeometry(2.34, 2.62).translate(0, 1.59, -.07),
+    new T.MeshStandardMaterial({ color: 0x526975, roughness: .4 }),
+    matrices.length,
+  );
+  panes.name = "XA02_OverviewGlass";
+  panes.userData.visualProxy = true;
+  panes.receiveShadow = true;
+  matrices.forEach((matrix,i)=>panes.setMatrixAt(i,matrix));
+  root.add(panes);
   const bounds = new T.Box3().setFromObject(root);
   if (bounds.min.x < -132 || bounds.max.x > -8 || bounds.min.z < 22 || bounds.max.z > 156)
     throw Error("XA02 footprint mismatch");
@@ -253,8 +274,9 @@ export async function library(model: T.Group, scene: T.Scene, baySource?: string
   model.add(root);
   model.updateMatrixWorld(true);
   const load = async () => {
-    const { assembleWindows } = await import("./joinery");
+    const [{ assembleWindows }, { dome }] = await Promise.all([import("./joinery"), import("./dome")]);
     await assembleWindows(detail, matrices, baySource ?? undefined);
+    detail.add(dome(atriumBase));
     scene.add(detail);
   };
   // The workstation audits request complete assemblies immediately.

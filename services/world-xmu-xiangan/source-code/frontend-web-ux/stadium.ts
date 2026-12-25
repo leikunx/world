@@ -55,7 +55,7 @@ export function stadium(model: T.Group) {
     g.translate((left + right) / 2, 0.125, (north + south) / 2);
     paths.push(drape(g));
   }
-  pave(414.5, 565, -298, -278);
+  pave(423, 565, -298, -278);
   pave(565, 608, -297, -283);
   pave(565, 576, -403, -297);
   pave(565, 576, -283, -165);
@@ -136,6 +136,14 @@ export function stadium(model: T.Group) {
       top = 0.52 + i * 0.42;
     const color = i === 7 ? stone : i % 2 ? "367eba" : "498fce";
     block(color, radius, 0, 0.91, 84, 0, top);
+    // Red centre seats and radial aisles visible in the phase-one track photo.
+    if (i < 7) {
+      block("ae4036", radius, 0, 0.9, 20, top, 0.055);
+      for (const aisle of [-34, -18, -10, 10, 18, 34]) {
+        block("c44c40", radius, aisle, 0.9, 1.1, top, 0.07);
+        block("c44c40", radius - 0.456, aisle, 0.04, 1.1, top - 0.42, 0.46);
+      }
+    }
     for (const side of [-1, 1]) {
       block(color, -radius, side * 25, 0.91, 34, 0, top);
       for (let j = 0; j < 72; j++) {
@@ -188,8 +196,34 @@ export function stadium(model: T.Group) {
       const arch = new T.RingGeometry(radius === 3.2 ? 0 : 3.2, radius, 32, 1, 0, Math.PI);
       add(color, arch.rotateY(Math.PI / 2).translate(66.24, 7.05, v));
     }
-    block("95b5bd", 61, v, 10, 13, 14, 0.3);
-    for (let k = -3; k <= 3; k++) block(stone, 61, v + k * 2, 12, 0.72, 14.32, 0.7);
+    block("334854", 59.92, v, 0.2, 10, 5, 6.2);
+    for (let j = -2; j <= 2; j++) block(stone, 59.74, v + j * 2, 0.22, 0.18, 5, 6.2);
+  }
+  block("95b5bd", 63, 0, 6, 64, 14, 0.32);
+  // Cantilevered canopy. Keep overhead members out of the walkable height field.
+  const steel = "d3dbdf";
+  function member(a: number[], b: number[], width = 0.14) {
+    const start = new T.Vector3(...a), end = new T.Vector3(...b);
+    const axis = end.clone().sub(start);
+    const g = new T.BoxGeometry(width, axis.length() + 0.05, width);
+    g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), axis.normalize()));
+    add(steel, g.translate(...start.lerp(end, 0.5).toArray()));
+  }
+  add(steel, new T.BoxGeometry(13.2, 0.26, 64).rotateZ(-Math.atan(0.08)).translate(53.5, 14.84, 0));
+  // A single fascia at the field-facing edge. No matching rear canopy.
+  block(steel,47,0,0.24,64.2,14.78,0.72);
+  for (let j = 0; j <= 8; j++) {
+    const v = j * 8 - 32;
+    member([47, 15.2, v], [60, 14.16, v], 0.23);
+    for (let k = 0; k < 8; k++) {
+      const joint = (i: number) => [47 + 13 * i / 8, i % 2 ? 14.8 - 3.1 * i / 8 : 15.2 - 1.04 * i / 8, v];
+      member(joint(k), joint(k + 1));
+    }
+    if (j < 8) {
+      member([60, 11.7, v], [60, 11.7, v + 8]);
+      member([47, 14.8, v], [47, 14.8, v + 8]);
+      member([47, 14.8, v], [60, 11.7, v + 8]);
+    }
   }
   for (const [color, parts] of sections) {
     const m = new T.Mesh(
@@ -197,6 +231,7 @@ export function stadium(model: T.Group) {
       new T.MeshStandardMaterial({ color: "#" + color, roughness: 0.78 }),
     );
     m.name = "XA13_Terrace_" + color;
+    if (color === steel) m.userData.visualProxy = true;
     m.receiveShadow = m.castShadow = true;
     model.add(m);
   }

@@ -1,0 +1,21 @@
+import {test,expect} from "bun:test";
+import {Box3,InstancedMesh,Raycaster,Vector3} from "three";
+import {interior} from "../interior";
+test("library atrium opens to all 262 Sculta components above the upper floor",()=>{
+ const room=interior("library");
+ room.scene.updateMatrixWorld(true);
+ const roof=room.scene.getObjectByName("DewangAtrium")!;
+ let count=0;
+ roof.traverse(t=>{if(t instanceof InstancedMesh)count+=t.count});
+ expect(count).toBe(262);
+ const bounds=new Box3().setFromObject(roof);
+ expect(bounds.min.y).toBeCloseTo(room.rise*6,2);
+ expect(bounds.max.y).toBeGreaterThan(room.rise*6+3);
+ const hits=new Raycaster(new Vector3(2,room.rise*5+.5,1),new Vector3(0,1,0)).intersectObject(room.scene);
+ expect(hits[0].object.parent?.name).toBe("AtriumInnerTruss");
+ expect(hits[1].object.parent?.parent===roof).toBe(true);
+ expect(hits[1].point.y).toBeGreaterThan(hits[0].point.y);
+ const aperture=new Raycaster(new Vector3(0,room.rise*5+.5,6),new Vector3(0,1,0)).intersectObject(room.scene);
+ expect(aperture[0].object.parent?.parent===roof).toBe(true);
+ expect(interior("arena").scene.getObjectByName("DewangAtrium")).toBeUndefined();
+});

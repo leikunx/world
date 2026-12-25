@@ -61,13 +61,22 @@ if (import.meta.main) {
     (r: any) => r.bound.points[0].x > 118.28 && r.bound.points[0].x < 118.34,
   );
   const masks = new Map<(typeof sites)[number], Mask>();
+  // Separate horizontal geometry from the vertical displacement of an oblique view.
+  const footprints = new Map<(typeof sites)[number], Mask>();
   function collect(site: (typeof sites)[number], g: BufferGeometry) {
     if (site.id < 0) return; // Supplemental sites have no bound API polygon.
     if (!masks.has(site)) masks.set(site, new Set());
+    if (!footprints.has(site)) footprints.set(site, new Set());
     const p = g.attributes.position;
     const points = Array.from({ length: p.count }, (_, i) =>
       project(p.getX(i), p.getZ(i), p.getY(i)),
     );
+    const flat = Array.from({ length: p.count }, (_, i) => project(p.getX(i), p.getZ(i)));
+    for (let i = 0; i < (g.index?.count ?? p.count); i += 3)
+      fill(
+        [0, 1, 2].map((j) => flat[g.index?.getX(i + j) ?? i + j]),
+        footprints.get(site)!,
+      );
     for (let i = 0; i < (g.index?.count ?? p.count); i += 3)
       fill(
         [0, 1, 2].map((j) => points[g.index?.getX(i + j) ?? i + j]),
@@ -113,6 +122,8 @@ if (import.meta.main) {
       iou: overlap(mask, target),
       areaRatio: mask.size / target.size,
       offset: centerOffset(mask, target),
+      horizontalOffset: centerOffset(footprints.get(site)!, target),
+      horizontalIoU: overlap(footprints.get(site)!, target),
     };
   }).sort((a, b) => a.iou - b.iou);
   const rows = all.filter((t) => t.kind !== "existing");

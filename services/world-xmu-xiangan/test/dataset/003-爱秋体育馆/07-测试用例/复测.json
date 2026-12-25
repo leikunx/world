@@ -1,0 +1,7 @@
+{
+  "导航": "source-code/development-automation/tests/aiqiu-walk.mjs",
+  "结构": "source-code/frontend-web-ux/tests/aiqiu.test.ts",
+  "动作": "AQ-W",
+  "失败记录": "另存入口、平台截图及相机轨迹",
+  "地图": "grid.browser.cjs 和 score-grid.ts"
+}

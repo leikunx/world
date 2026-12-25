@@ -1,37 +1,48 @@
-import * as T from "three";
+﻿import * as T from "three";
 export function surface(model) {
   model.updateMatrixWorld(true);
   // Index static triangles in XZ cells. Share the original vertex buffers and
   // preserve mesh and triangle order for equal-height intersections.
-  const size = 32;
-  const ready = new Map<string, T.Mesh[]>();
-  const sources: { mesh: T.Mesh; bounds: T.Box3; groups?: Map<string, number[]> }[] = [];
+  const size = 12;
+  // Keep signed cells distinct on both sides of the campus origin.
+  const key = (u:number,v:number) => Math.abs(v)<32768 && Math.abs(u)<32768
+    ? u*65536+v : u+","+v;
+  type Cells = Map<number|string, number[]>;
+  const ready = new Map<number|string, T.Mesh[]>();
+  const sources: { mesh: T.Mesh; bounds: T.Box3; groups?: Cells }[] = [];
   model.traverse((mesh) => {
     if (!mesh.isMesh || mesh.userData.visualProxy) return;
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     const bounds = mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
     sources.push({ mesh, bounds: bounds.expandByScalar(1e-6) });
   });
-  const point = new T.Vector3();
-  const box = new T.Box3();
   function partition(mesh: T.Mesh) {
     const { index, attributes } = mesh.geometry;
-    const count = index?.count ?? attributes.position.count;
-    const groups = new Map<string, number[]>();
+    const p = attributes.position;
+    const count = index?.count ?? p.count;
+    const groups: Cells = new Map();
+    const m = mesh.matrixWorld.elements;
+    const triangle = [0,0,0];
     for (let i = 0; i < count; i += 3) {
-      box.makeEmpty();
+      let xmin=Infinity, xmax=-Infinity, zmin=Infinity, zmax=-Infinity;
       for (let j = i; j < i + 3; j++) {
         const vertex = index ? index.getX(j) : j;
-        point.fromBufferAttribute(attributes.position, vertex).applyMatrix4(mesh.matrixWorld);
-        box.expandByPoint(point);
+        triangle[j-i]=vertex;
+        const x=p.getX(vertex), y=p.getY(vertex), z=p.getZ(vertex);
+        // Object transforms are affine. The vertical coordinate is unused here.
+        const wx=m[0]*x+m[4]*y+m[8]*z+m[12];
+        const wz=m[2]*x+m[6]*y+m[10]*z+m[14];
+        xmin=Math.min(xmin,wx); xmax=Math.max(xmax,wx);
+        zmin=Math.min(zmin,wz); zmax=Math.max(zmax,wz);
       }
-      box.expandByScalar(1e-6);
-      for (let u = Math.floor(box.min.x / size); u <= Math.floor(box.max.x / size); u++) {
-        for (let v = Math.floor(box.min.z / size); v <= Math.floor(box.max.z / size); v++) {
-          const id = u + "," + v;
-          if (!groups.has(id)) groups.set(id, []);
-          const indices = groups.get(id)!;
-          for (let j = i; j < i + 3; j++) indices.push(index ? index.getX(j) : j);
+      const endX=Math.floor((xmax+1e-6)/size),endZ=Math.floor((zmax+1e-6)/size);
+      const a=triangle[0], b=triangle[1], c=triangle[2];
+      for (let u=Math.floor((xmin-1e-6)/size);u<=endX;u++) {
+        for (let v=Math.floor((zmin-1e-6)/size);v<=endZ;v++) {
+          const id = key(u,v);
+          const indices = groups.get(id);
+          if(indices) indices.push(a,b,c);
+          else groups.set(id,[a,b,c]);
         }
       }
     }
@@ -39,7 +50,7 @@ export function surface(model) {
   }
   // Only partition a mesh when a visited cell overlaps its world bounds.
   function candidatesFor(u: number, v: number) {
-    const id = u + "," + v;
+    const id = key(u,v);
     const cached = ready.get(id);
     if (cached) return cached;
     const meshes: T.Mesh[] = [];
@@ -76,14 +87,28 @@ export function surface(model) {
   }
   const ray = new T.Raycaster();
   ray.ray.direction.set(0, -1, 0);
-  const floor = (x: number, z: number) => {
-    ray.ray.origin.set(x, 140, z);
+  const floorHit = (x: number, z: number, ceiling = 140) => {
+    ray.ray.origin.set(x, ceiling, z);
     const candidates = candidatesFor(Math.floor(x / size), Math.floor(z / size));
     if (!candidates.length) return null;
-    const hit = ray
+    return ray
       .intersectObjects<T.Mesh<T.BufferGeometry, T.Material>>(candidates, false)
       // Painted center lines are raised for visibility in the GLB, not physical steps.
       .find((o) => !o.object.name.startsWith("EastLintel") && o.object.material.name !== "fff9db");
+  };
+  // Bound the extra ray to the 96 m lawn and adjoining stage stairs.
+  const stage = model.getObjectByName("MusicStage")?.position;
+  function bridgeWalk(x:number,z:number) {
+    const name=floorHit(x,z)?.object.name;
+    return !!name && /^Bridge(Deck|Joint)/.test(name);
+  }
+  function stageWalk(x:number,z:number) {
+    if (!stage || Math.abs(x-stage.x)>48 || z>stage.z || z<stage.z-99) return false;
+    const name = floorHit(x,z)?.object.name;
+    return name === "MusicLawn" || name === "MusicLawnWalks" || name === "MusicPaths";
+  }
+  const floor = (x: number, z: number, ceiling = 140) => {
+    const hit = floorHit(x,z,ceiling);
     if (
       !hit ||
       hit.object.name.startsWith("GateMarker") ||
@@ -136,5 +161,21 @@ export function surface(model) {
     }
     return limit;
   }
-  return Object.assign(floor, { clearance });
+  // Walk the full stair width under the pool eave, keeping shoulder clearance
+  // around both 1.25 m plinths at x = +/-3.6 and the outer jambs.
+  // Stop before the closed door and leave the roof visible to flight rays.
+  function walkFloor(x:number,z:number){
+    const lateral = Math.abs(x);
+    const nearPier = Math.abs(lateral - 3.6) < 1.05 && z < -490.2;
+    // The front drip edge reaches -488.215. Start the low ray before it.
+    if(lateral <= 8.6 && !nearPier && z>=-491.05 && z<=-488.1){
+      const base=model.userData.elevation?.(x,z);
+      if(base!=null)return floor(x,z,base+2);
+    }
+    return floor(x,z);
+  }
+  return Object.assign(floor, { clearance, walkFloor, stageWalk, bridgeWalk });
 }
+
+
+

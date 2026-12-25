@@ -95,6 +95,7 @@ export function college(
   const site = sites.find((s) => s.id === id)!;
   const group = new T.Group();
   group.name = name;
+  group.userData.studyBays = true;
   group.position.set(
     site.x,
     elevation(site.x, site.z) + (site.kind === "academic" ? 0.06 : 0),

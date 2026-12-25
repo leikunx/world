@@ -3,10 +3,12 @@ import type { Point } from "./places";
 
 const c = Math.cos(0.075),
   s = Math.sin(0.075);
-export const foyerFloor = elevation(-67, 89) + 1.24;
-// Coordinates relative to the survey anchor on the axis, one metre outside the doors.
+// V4 landing_350_1 is 4.47 m above the library datum.
+export const foyerFloor = elevation(-67, 89) + 4.47;
+// At z=138.25 the closed-door boundary sits on the V4 top landing.
+export const hallAnchorZ = 138.25;
 export function hallPoint(x: number, z: number) {
-  return { x: (x + 67) * c - (z - 139) * s, z: 50 + (x + 67) * s + (z - 139) * c };
+  return { x: (x + 67) * c - (z - hallAnchorZ) * s, z: 50 + (x + 67) * s + (z - hallAnchorZ) * c };
 }
 export function atDoor(p: Point) {
   if (Math.abs(p.z - 139) > 12 || Math.abs(p.x + 67) > 10) return false;

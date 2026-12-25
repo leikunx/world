@@ -1,5 +1,6 @@
+import { interior } from "../interior";
 import { test, expect } from "bun:test";
-import { Group, Scene, Vector3 } from "three";
+import { Group, Scene, Vector3, InstancedMesh, Matrix4 } from "three";
 import { library } from "../library";
 import { surface } from "../play";
 import { elevation } from "../elevation";
@@ -8,9 +9,31 @@ test("XA02 steps reach the doors below the balcony while piers block walking", a
   const bay = await Bun.file(
     new URL("../../../models/library-bay.glb", import.meta.url),
   ).arrayBuffer();
-  await library(model, new Scene(), Buffer.from(bay).toString("base64"));
+  const details = new Scene();
+  await library(model, details, Buffer.from(bay).toString("base64"));
+  const cap = model.getObjectByName("XA02_AtriumCap")!;
+  const dome = details.getObjectByName("DewangAtrium")!;
+  expect(cap.userData.visualProxy).toBe(true);
+  expect(cap.getWorldPosition(new Vector3()).distanceTo(dome.getWorldPosition(new Vector3()))).toBeLessThan(0.001);
+  const panes = model.getObjectByName("XA02_OverviewGlass") as InstancedMesh;
+  const glass = details.getObjectByName("glass") as InstancedMesh;
+  expect(panes.count).toBe(glass.count);
+  expect(panes.userData.visualProxy).toBe(true);
+  const center = (mesh:InstancedMesh,index:number)=>{
+    const transform = new Matrix4();
+    mesh.getMatrixAt(index,transform);
+    mesh.geometry.computeBoundingBox();
+    return mesh.geometry.boundingBox!.getCenter(new Vector3()).applyMatrix4(transform);
+  };
+  for(let i=0;i<glass.count;i+=13)
+    expect(center(glass,i).distanceTo(center(panes,i))).toBeLessThan(.001);
   const sample = surface(model);
   const base = elevation(-67, 89);
+  const room = interior("library");
+  const inside = room.scene.getObjectByName("DewangAtrium")!;
+  const landing = sample(-67, 143)!;
+  expect(dome.getWorldPosition(new Vector3()).y - landing)
+    .toBeCloseTo(inside.position.y - room.rise, 4);
   for (let i = 0; i < 8; i++)
     expect(sample(-67, 143 + i * 0.64)! - base).toBeCloseTo(1.24 - i * 0.15);
   for (let i = 0; i <= 16; i++) expect(sample(-67, 139 + i * 0.25)! - base).toBeCloseTo(1.24);

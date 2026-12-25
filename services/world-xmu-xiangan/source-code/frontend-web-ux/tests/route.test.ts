@@ -1,5 +1,5 @@
 import { Mesh, Raycaster, Vector3 } from "three";
-import { expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { surface } from "../play";
 const data = await Bun.file(new URL("../../../models/campus.glb", import.meta.url)).arrayBuffer();
@@ -108,7 +108,7 @@ test("bridge rails block landing while both sides of the deck remain open", () =
   }
 });
 
-test("indexed surface agrees with full campus rays at cell seams and route obstacles", () => {
+describe("indexed surface agrees with full campus rays", () => {
   const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0));
   function compare(x: number, z: number) {
     ray.ray.origin.set(x, 140, z);
@@ -136,8 +136,20 @@ test("indexed surface agrees with full campus rays at cell seams and route obsta
     }
     expect(sample(x, z), "at " + [x, z]).toBe(expected);
   }
-  for (let x = -320; x <= 768; x += 32) for (let z = -416; z <= 416; z += 32) compare(x, z);
-  for (let i = 0; i < 300; i++) compare(-50 + i * 1.8, 350 - i * 2);
-  for (const x of [-97, -66.5, -50, -34, -15]) compare(x, 310);
-  for (const x of [42.5, 44, 50, 56, 57.5]) compare(x, -95);
+  for (const start of [-320, 0, 320, 640]) {
+    test("original seam transects from x=" + start, () => {
+      for (let x = start; x < start + 320 && x <= 768; x += 32)
+        for (let z = -416; z <= 416; z += 32) compare(x, z);
+    });
+  }
+  test("12m cell seams across the south approach", () => {
+    for (let z = 0; z <= 360; z += 12)
+      for (const x of [-60, -48, -36])
+        for (const delta of [-0.001, 0, 0.001]) compare(x + delta, z);
+  });
+  test("route obstacles", () => {
+    for (let i = 0; i < 300; i++) compare(-50 + i * 1.8, 350 - i * 2);
+    for (const x of [-97, -66.5, -50, -34, -15]) compare(x, 310);
+    for (const x of [42.5, 44, 50, 56, 57.5]) compare(x, -95);
+  });
 });

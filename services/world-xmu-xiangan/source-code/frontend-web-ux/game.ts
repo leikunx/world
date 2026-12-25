@@ -1,4 +1,4 @@
-import * as T from "three";
+﻿import * as T from "three";
 import { setupPlay, type Motion } from "./play";
 import {
   approach,
@@ -213,7 +213,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
     control.redraw();
     try {
       const { plan } = await import("./directions");
-      const steps = await plan(origin, target, control.ground, () => active && job === ticket);
+      const steps = await plan(origin, target, control.walkingGround, () => active && job === ticket, control.raisedWalk);
       if (ticket !== job || !active) return;
       path = steps;
       task((steps.length ? "步行指引" : "直线方向") + " · " + short(place));
@@ -439,6 +439,17 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
     const row = add(sheet, "div", "", "row");
     button(row, "南门计时", () => world.play("race"), "solid");
     button(row, "乘观光车", () => world.play("shuttle"));
+    const venues = add(sheet, "div", "", "row");
+    for (const [id, name] of [["library","德旺馆内漫游"],["arena","爱秋馆内漫游"]] as const) {
+      button(venues, name, async () => {
+        try {
+          const { visit } = await import("./visit");
+          if (venues.isConnected) visit(id);
+        } catch {
+          toast("室内场景加载失败，请重试");
+        }
+      });
+    }
     button(row, "相册", () => {
       closeSheet();
       void photos(true);
@@ -644,3 +655,4 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
     afterFrame,
   };
 }
+

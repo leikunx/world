@@ -1,3 +1,4 @@
+import { palmRows } from "./axis-palms";
 import { beds } from "./obstacles";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -32,13 +33,9 @@ export function promenade() {
     part(new T.BoxGeometry(1.88, 0.37, len - 0.32).translate(x, y + 0.64, z), 0x456837);
   }
   for (const side of [-1, 1]) {
-    for (const z of [336, 327, 318, 300, 289, 276, 265, 225, 211]) {
-      const x =
-        -50 +
-        Math.min(z - 301, 0) * 0.14 +
-        side * (z > 330 ? 13.5 : z > 322 ? 19.5 : z > 312 ? 23.75 : 14.4);
-      const h = 6.2 + random() * 1.9,
-        y = elevation(x, z) + 0.32;
+    for (let i=0;i<9;i++) random(); // Keep the existing flower-bed seed sequence.
+    for (const {x,y,z,h} of palmRows[side < 0 ? 0 : 1]) {
+
       palms.push([x, y + h, z]);
       part(new T.CylinderGeometry(0.154, 0.265, h, 9).translate(x, y + h / 2, z), 0x94765c);
       part(new T.CylinderGeometry(0.23, 0.174, 1.4, 9).translate(x, y + h - 0.35, z), 0x85954d);
@@ -91,29 +88,55 @@ export function promenade() {
   parts.forEach((p) => p.dispose());
   batch.castShadow = batch.receiveShadow = true;
   group.add(batch);
-  const leaves = new T.IcosahedronGeometry(1, 0);
+  const leaves = new T.IcosahedronGeometry(1, 1);
+  const positions = leaves.getAttribute("position");
+  const tint = new T.BufferAttribute(new Float32Array(positions.count * 3), 3);
+  for (let i = 0; i < positions.count; i++) {
+    const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i);
+    const jitter = Math.sin(x * 37 + y * 23 + z * 61);
+    const light = 0.55 + y * 0.35 + jitter * 0.09;
+    tint.setXYZ(i, light, light, light);
+    positions.setXYZ(i, x * (1 + jitter * .09), y + jitter * .08, z * (1 + jitter * .08));
+  }
+  leaves.setAttribute("color", tint);
+  const petals: number[] = [];
+  for (let i = 0; i < 5; i++) {
+    const angle = i * Math.PI * .4;
+    const rim = (offset: number, r: number, h: number) =>
+      [Math.cos(angle + offset) * r, h, Math.sin(angle + offset) * r];
+    const a = rim(-.58,.68,.24), b = rim(.58,.68,.24), c = rim(0,1,.36);
+    petals.push(0,0,0,...b,...a,...a,...b,...c);
+  }
+  const blossom = new T.BufferGeometry();
+  blossom.setAttribute("position", new T.Float32BufferAttribute(petals,3));
+  blossom.computeVertexNormals();
+  const flowers = new T.InstancedMesh(blossom,
+    new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.8}),bedCenters.length*90);
+  let flowerCount = 0;
   const bushes = new T.InstancedMesh(
     leaves,
-    new T.MeshStandardMaterial({ roughness: 1 }),
-    bedCenters.length * 160,
+    new T.MeshStandardMaterial({ roughness: 1, vertexColors: true }),
+    bedCenters.length * 70,
   );
   const obj = new T.Object3D();
   let count = 0;
   for (const [x, y, z, len] of bedCenters)
     for (let i = 0; i < 160; i++) {
       const bloom = i > 69;
-      const r = bloom ? 0.077 + random() * 0.115 : 0.25 + random() * 0.28;
+      const r = bloom ? 0.045 + random() * 0.059 : 0.25 + random() * 0.28;
       obj.position.set(
         x + (random() - 0.5) * 1.73,
-        y + (bloom ? 1.04 : 0.81) + random() * 0.2,
+        y + (bloom ? 1.19 : 0.81) + random() * 0.2,
         z + (random() - 0.5) * (len - 0.6),
       );
       obj.rotation.set(random(), random() * 6, random());
       obj.scale.set(r * 1.25, r, r * 1.4);
       obj.updateMatrix();
-      bushes.setMatrixAt(count, obj.matrix);
-      bushes.setColorAt(
-        count++,
+      const target = bloom ? flowers : bushes;
+      const slot = bloom ? flowerCount++ : count++;
+      target.setMatrixAt(slot, obj.matrix);
+      target.setColorAt(
+        slot,
         new T.Color(
           (bloom
             ? [0xb92750, 0xf05b75, 0xff8398, 0xfaabc2]
@@ -121,8 +144,60 @@ export function promenade() {
         ),
       );
     }
+  // Shared outer leaves break up the silhouette without one draw call per plant.
+  const blades: number[] = [], shades: number[] = [];
+  for (let i = 0; i < 144; i++) {
+    const y = (i + .5) / 93 - .55;
+    const phi = i * 2.399963;
+    const r = Math.sqrt(1 - y * y);
+    const n = new T.Vector3(r*Math.cos(phi), y, r*Math.sin(phi));
+    const side = new T.Vector3(-Math.sin(phi), 0, Math.cos(phi));
+    const up = new T.Vector3().crossVectors(side, n);
+    const base = n.clone().multiplyScalar(.96 + .065 * Math.sin(i*17)).addScaledVector(up,-.16);
+    const tip = base.clone().addScaledVector(n,.13).addScaledVector(up,.36).addScaledVector(side,.11*Math.sin(i*13));
+    const middle = base.clone().lerp(tip,.52);
+    const ridge = middle.clone().addScaledVector(n,.04);
+    const light = .66 + y*.32 + .14*Math.sin(i*41);
+    for (const sign of [-1,1]) {
+      const edge = middle.clone().addScaledVector(side,sign*.125);
+      for (const p of [base,edge,ridge,ridge,edge,tip]) {
+        blades.push(p.x,p.y,p.z);
+        const v = light * (p===base ? .47 : p===ridge ? 1.25 : .96);
+        shades.push(v*.91,v,v*.82);
+      }
+    }
+  }
+  const bladeGeometry = new T.BufferGeometry();
+  bladeGeometry.setAttribute("position",new T.Float32BufferAttribute(blades,3));
+  bladeGeometry.setAttribute("color",new T.Float32BufferAttribute(shades,3));
+  bladeGeometry.computeVertexNormals();
+  const leafMaterial = new T.MeshStandardMaterial({
+    vertexColors:true,side:T.DoubleSide,roughness:.83,
+  });
+  const matrix = new T.Matrix4(), color = new T.Color();
+  for (const [bed,[x,y,z]] of bedCenters.entries()) {
+    const foliage = new T.InstancedMesh(bladeGeometry,leafMaterial,70);
+    foliage.name = "SouthGateLeafClusters";
+    const offset = new T.Vector3(x,y,z);
+    for(let i=0;i<70;i++){
+      bushes.getMatrixAt(70*bed+i,matrix);
+      matrix.elements[12]-=x;
+      matrix.elements[13]-=y;
+      matrix.elements[14]-=z;
+      foliage.setMatrixAt(i,matrix);
+      bushes.getColorAt(70*bed+i,color);
+      foliage.setColorAt(i,color);
+    }
+    foliage.receiveShadow = true;
+    const detail = new T.LOD();
+    detail.position.copy(offset);
+    detail.addLevel(foliage,0);
+    detail.addLevel(new T.Group(),30,.12);
+    group.add(detail);
+  }
   bushes.receiveShadow = true;
-  group.add(bushes);
+  flowers.receiveShadow = true;
+  group.add(bushes,flowers);
   const vertices: number[] = [];
   // Each leaf follows a curved midrib with tapered, slightly drooping pinnae.
   const ridge = (u: number, w: number) => [

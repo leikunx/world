@@ -1,0 +1,60 @@
+[
+  {
+    "编号": "XQFG-6",
+    "名称": "佘明培游泳馆",
+    "等级": "A",
+    "路径": "test/dataset/004-佘明培游泳馆/01-真实资料/正面.jpg",
+    "来源": "https://xaxq.xmu.edu.cn/xqgk/xqfg.htm",
+    "原件链接": "https://xaxq.xmu.edu.cn/virtual_attach_file.vsb?afc=5nzLCbLlCsLNCsnQR62UmVVnz78U4Vq2n7LDU8QVnmCio7U0gihFp2hmCIa0LYybLkyDU1y4M4vaM4GinlLanl7PoRVVL7WkUNnRL4rfMzWFoz7ZUmQkMmMFolMkM47Jqjfjo4OeosAA_d70qIbtpYyxLYyxLYbw62p8c&oid=1701703785&e=.jpg",
+    "采集日期": "2026-12-24",
+    "sha256": "9fab67a71e2a1cd7e63e7c606906f5432c82d635938027416fe53f5ba5e2b631",
+    "分辨率": [
+      1920,
+      1080
+    ],
+    "授权": "仅本地研究比对，未确认再分发许可，原图不入库",
+    "关联地点": []
+  },
+  {
+    "编号": "YY-Z19",
+    "等级": "B",
+    "来源": "https://map.xmu.edu.cn/#/home?campus=377508",
+    "路径": "test/dataset/004-佘明培游泳馆/01-真实资料/屋顶.png",
+    "瓦片": [
+      {
+        "文件": "435203-251264.png",
+        "sha256": "4f0a550ce44846e177f36f7ea93be8a0db93f5d1ee4a43e7c34a62827286e0d8"
+      },
+      {
+        "文件": "435204-251264.png",
+        "sha256": "bb511ac8d85e2dca806bec46bc5e3b9310dfb8e7436e2e4ab205dcca8d967b95"
+      },
+      {
+        "文件": "435205-251264.png",
+        "sha256": "8857d834665c066a8a40ae1eddf05f1247181c3d91b1940a73c95d4caee4abbb"
+      },
+      {
+        "文件": "435203-251265.png",
+        "sha256": "b67839c6e253a81cac351eb82f118abada3e85538fb7837ea1668999edbbdeb9"
+      },
+      {
+        "文件": "435204-251265.png",
+        "sha256": "a4e1008d0ba5ac485fa4eb0035e49afa3e8fbd716a5f1dcf19c13144be694c23"
+      },
+      {
+        "文件": "435205-251265.png",
+        "sha256": "fd6891f985d3979a22e6195995b568fd323134ff979ee039f008c37ae7ad35be"
+      }
+    ],
+    "sha256": "8ceba5184c145ca4807001751041385fe437aa3523062047ea623cc57fb0b609",
+    "授权": "仅本地测试，未确认再分发许可"
+  },
+  {
+    "编号": "YY-C80",
+    "等级": "C",
+    "来源": "walk80/crossing.png",
+    "路径": "test/dataset/004-佘明培游泳馆/01-真实资料/路口斜视.png",
+    "sha256": "9978e08f3de23539fa783c3ceae715ed7def00739e740136baba368551382524",
+    "授权": "仅本地测试，未确认再分发许可"
+  }
+]

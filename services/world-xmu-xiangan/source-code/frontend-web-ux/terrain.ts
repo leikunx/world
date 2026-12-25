@@ -1,3 +1,5 @@
+import {dewangSquare} from "./dewang-square";
+import {buildBanks,bridgeModel,crossings} from "./waterways";
 import { hillPaths } from "./hill";
 import { southAxis } from "./south-axis";
 import * as T from "three";
@@ -5,39 +7,8 @@ import { TessellateModifier } from "three/addons/modifiers/TessellateModifier.js
 import { elevation } from "./elevation";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-// Centre lines for the library frontage and the three college avenues.
-export const collegeRoads = [
-  [
-    [-345, 282],
-    [-225, 227],
-    [-131, 178],
-    [-67, 158],
-    [1, 158],
-    [114, 166],
-    [228, 175],
-    [260, 150],
-  ],
-  [
-    [1, 158],
-    [0, -10],
-  ],
-  [
-    [114, 166],
-    [130, -3],
-  ],
-  [
-    [228, 175],
-    [243, 2],
-  ],
-  [
-    [-345, 282],
-    [-394, 278],
-  ],
-  [
-    [-225, 227],
-    [-145, 270],
-  ],
-];
+import { collegeRoads, streets, vergeHeight } from "./streets";
+export { collegeRoads };
 // Project each estimated doorway axis onto its adjoining road centreline.
 const approaches = [
   { x: -67, z: 147, angle: 0, width: 32, path: 0, segment: 3 },
@@ -45,7 +16,7 @@ const approaches = [
   { x: -174.69, z: 181.58, angle: 0.36, width: 12, path: 0, segment: 1, steps: true },
   { x: 27.23, z: 77.6, angle: -Math.PI / 2 - 0.105, width: 10, path: 1, segment: 0 },
   { x: 132.25, z: 86.28, angle: -Math.PI / 2 - 0.105, width: 9, path: 2, segment: 0 },
-  { x: 62.29, z: 145.65, angle: -0.105, width: 11, path: 0, segment: 4 },
+  { x: 61.93, z: 149.13, angle: -0.105, width: 11, path: 0, segment: 4 },
   { x: 170.29, z: 154.65, angle: -0.105, width: 11, path: 0, segment: 5 },
 ].map((a) => {
   const [p, q] = collegeRoads[a.path].slice(a.segment, a.segment + 2);
@@ -151,73 +122,6 @@ function routeCollegeRoads(mesh: T.Mesh) {
     }
     g.setIndex(keep);
   }
-  const layer = ["Roads", "Roads001", "Roads002"].indexOf(mesh.name);
-  if (layer < 0) return;
-  const g = mesh.geometry,
-    p = g.attributes.position;
-  // The source contains 22 independent rectangular segments per layer.
-  if (p.count !== 528 || g.index?.count !== 792) throw Error("Review changed GLB road layout");
-  const keep: number[] = [];
-  for (let i = 0; i < g.index.count; i += 3) {
-    const segment = Math.floor(g.index.getX(i) / 24);
-    if ([0, 1, 2, 3, 10, 11, 12].includes(segment)) continue;
-    keep.push(g.index.getX(i), g.index.getX(i + 1), g.index.getX(i + 2));
-  }
-  g.setIndex(keep);
-  const pieces: T.BufferGeometry[] = [];
-  for (const path of collegeRoads)
-    for (let i = 1; i < path.length; i++) {
-      const [x, z] = path[i - 1],
-        [u, v] = path[i];
-      const length = Math.hypot(u - x, v - z);
-      if (layer === 2) {
-        const angle = Math.atan2(u - x, v - z);
-        for (let t = 5; t < length - 2; t += 9) {
-          const px = x + t * Math.sin(angle),
-            pz = z + t * Math.cos(angle);
-          if (
-            approaches.some(
-              (a) =>
-                Math.hypot(
-                  px - a.x - a.road * Math.sin(a.angle),
-                  pz - a.z - a.road * Math.cos(a.angle),
-                ) < 5,
-            )
-          )
-            continue;
-          if (collegeRoads.some((line) => line.some(([a, b]) => Math.hypot(px - a, pz - b) < 8)))
-            continue;
-          pieces.push(
-            new T.BoxGeometry(0.16, 0.025, 3.6, 1, 1, 4).rotateY(angle).translate(px, 0.57, pz),
-          );
-        }
-        continue;
-      }
-      const width = [14, 10][layer];
-      const y = [0.315, 0.475][layer];
-      pieces.push(
-        new T.BoxGeometry(width, 0.15, length + 1, 5, 1, Math.ceil(length / 2))
-          .rotateY(Math.atan2(u - x, v - z))
-          .translate((x + u) / 2, y, (z + v) / 2),
-      );
-      // Cover the outside wedge where the western approach changes bearing.
-      if (x === -345 && z === 282 && u > x)
-        pieces.push(new T.BoxGeometry(width, 0.15, width, 7, 1, 7).translate(x, y + 0.01, z));
-    }
-  const replacement = new T.Mesh(drape(mergeGeometries(pieces)), mesh.material);
-  // Match the lower extension road at the west junction by gradually
-  // reducing the height of all three layers over the last 30 metres.
-  const vertices = replacement.geometry.attributes.position;
-  for (let i = 0; i < vertices.count; i++) {
-    const blend = T.MathUtils.clamp((-vertices.getX(i) - 360) / 30, 0, 1);
-    vertices.setY(i, vertices.getY(i) - blend * [0.24, 0.33, 0.33][layer]);
-  }
-  replacement.geometry.computeVertexNormals();
-  replacement.geometry.computeBoundingBox();
-  replacement.geometry.computeBoundingSphere();
-  replacement.name = "College" + mesh.name;
-  replacement.receiveShadow = true;
-  mesh.parent!.add(replacement);
 }
 
 export function drape(g: T.BufferGeometry) {
@@ -234,6 +138,12 @@ export function gradeCampus(model: T.Group) {
   const subdivide = new TessellateModifier(9, 13);
   for (const mesh of [...model.children] as T.Mesh[]) {
     if (!mesh.isMesh) continue;
+    if(mesh.name.startsWith("BridgeRail")){ model.remove(mesh); continue; }
+    if (/^(Roads|XA05_East_roads|XA15_South_One)(001|002)?$/.test(mesh.name)) {
+      model.remove(mesh);
+      continue;
+    }
+    if(mesh.name==="XA15_South_One004")mesh.userData.visualProxy=true;
     routeCollegeRoads(mesh);
     if (mesh.name.startsWith("XA06_Lin_Jican_")) {
       mesh.position.y += elevation(358, -311);
@@ -255,7 +165,7 @@ export function gradeCampus(model: T.Group) {
       bounds.max.y < 2 &&
       Math.max(bounds.max.x - bounds.min.x, bounds.max.z - bounds.min.z) > 32
     ) {
-      mesh.geometry = drape((mesh.name === "Roads003" ? plaza : subdivide).modify(g));
+      mesh.geometry = drape((["Roads003","Roads005"].includes(mesh.name) ? plaza : subdivide).modify(g));
       g.dispose();
     } else if (/^(Roads|XA05|XA16)/.test(mesh.name) && bounds.max.x - bounds.min.x > 200) {
       drape(g);
@@ -263,13 +173,30 @@ export function gradeCampus(model: T.Group) {
       mesh.position.y += elevation(c.x, c.z);
     }
   }
+  const square=model.getObjectByName("Roads005") as T.Mesh;
+  if(square){
+    const p=square.geometry.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const weight=T.MathUtils.clamp((Math.abs(p.getZ(i)+198.5)-7)/3,0,1);
+      p.setY(i,p.getY(i)-.55*(1-weight));
+    }
+    square.geometry.computeVertexNormals();
+  }
   southAxis(model);
+  streets(model,false,approaches.map(a=>[a.x+a.road*Math.sin(a.angle),a.z+a.road*Math.cos(a.angle)]));
   collegePaving(model);
   hillPaths(model);
-  const geometry = new T.PlaneGeometry(2070, 1820, 414, 364)
+  const geometry = new T.PlaneGeometry(2070, 1920, 414, 384)
     .rotateX(-Math.PI / 2)
-    .translate(-210, -0.08, -385);
+    .translate(-210, -0.08, -335);
   drape(geometry);
+  const land=geometry.attributes.position;
+  for(let i=0;i<land.count;i++)
+    land.setY(i,vergeHeight(land.getX(i),land.getZ(i),land.getY(i)));
+  geometry.computeVertexNormals();
+  buildBanks(model,geometry);
+  dewangSquare(model);
+  for(const b of crossings.slice(0,2))bridgeModel(model,b);
   const terrain = new T.Mesh(
     geometry,
     new T.MeshStandardMaterial({ color: 0xbfd593, roughness: 1 }),

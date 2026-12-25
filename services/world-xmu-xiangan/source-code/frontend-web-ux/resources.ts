@@ -1,9 +1,11 @@
+import type {landmarkFiles} from "./landmark-files";
 import { Texture } from "three";
-declare const XA_ASSETS: Record<string, string[]>;
-const assets = XA_ASSETS;
+import { decodeDetail } from "./texture-retry";
+import { sceneAssets } from "./scene-texture";
+const assets = sceneAssets();
 
 export async function modelBytes(
-  name: "campus.glb" | "bench.glb" | "egret.glb" | "lanyu.glb" | "jiageng.glb",
+  name: "campus.glb" | "bench.glb" | "egret.glb" | "lanyu.glb" | "jiageng.glb" | "music-petal.glb" | "petal-v2.glb" | "Dewang-v4-white.glb" | "Kunluan-white.glb" | (typeof landmarkFiles)[keyof typeof landmarkFiles][number],
 ) {
   const parts = await Promise.all(
     assets[name].map(async (url) => {
@@ -56,7 +58,7 @@ export function campusTextures(compact: boolean) {
     // Only colored scenes use the eight tiny day textures. Start them with
     // the terrain parse and keep the image itself for loadAsync to decode.
     for (const [key, urls] of Object.entries(assets)) {
-      if (key.startsWith("preview/")) previews.set(key.slice(8), image(urls[0], "high"));
+      if (key.startsWith("preview/") && !key.includes("wood_table_001")) previews.set(key.slice(8), image(urls[0], "high"));
     }
   }
   const loader = {
@@ -98,7 +100,7 @@ export function campusTextures(compact: boolean) {
     if (disabled || explicit || stopWarming) return;
     // Only warm the two most likely south-gate materials. Pause between loads.
     const queue = ["granite_tile_diff.webp", "leafy_grass_diff.webp"].filter(
-      (n) => maps.has(n) && !pending.has(n),
+      (n) => maps.has(n) && !pending.has(n) && !ready.has(n),
     );
     if (!queue.length) return;
     let busy = false;
@@ -133,19 +135,54 @@ export function campusTextures(compact: boolean) {
     else setTimeout(resume, 250);
   }
   let work: Promise<void> | undefined;
+  let generation = 0;
+  function pause() {
+    stopWarming?.();
+    generation++;
+    work = undefined;
+    explicit = false;
+    window.removeEventListener("online", resumeDetails);
+    document.removeEventListener("visibilitychange", resumeDetails);
+  }
+  const available = () => !document.hidden && navigator.onLine;
+  function resumeDetails() {
+    if (!available()) return;
+    window.removeEventListener("online", resumeDetails);
+    document.removeEventListener("visibilitychange", resumeDetails);
+    work = undefined;
+    void detail(redraw);
+  }
+  let redraw: () => void;
   function detail(draw: () => void) {
+    redraw = draw;
     if (work) return work;
     explicit = true;
     stopWarming?.();
+    if (ready.size === maps.size) return;
+    const current = generation;
     const queue = [...maps.keys()]
       .filter((n) => !ready.has(n))
       .sort((a, b) => Number(a.endsWith("_nor_gl.webp")) - Number(b.endsWith("_nor_gl.webp")));
     if (!queue.length) return;
+    // A tab can become visible again while another worker is still decoding.
+    // Remember interrupted items independently of the final browser state.
+    let interrupted = false;
+    function canContinue() {
+      if (current !== generation) return false;
+      if (available()) return true;
+      interrupted = true;
+      return false;
+    }
     async function next() {
-      while (queue.length) {
+      while (queue.length && canContinue()) {
         const name = queue.shift()!;
         try {
-          const img = await request(name, "high");
+          const img = await decodeDetail(
+            () => request(name, "high"),
+            canContinue,
+          );
+          // A newer layer can reuse the pending decode without uploading twice.
+          if (current !== generation) return;
           const texture = maps.get(name)!;
           // A WebGL texture allocated for the preview cannot grow in place.
           // Free its immutable storage before uploading the full image.
@@ -160,10 +197,19 @@ export function campusTextures(compact: boolean) {
       }
     }
     work = Promise.all(Array.from({ length: 4 }, next)).then(() => {
+      if (current !== generation) return;
       document.body.dataset.detail = ready.size === maps.size ? "ready" : "partial";
+      if (ready.size < maps.size && (interrupted || !available())) {
+        window.addEventListener("online", resumeDetails);
+        document.addEventListener("visibilitychange", resumeDetails);
+        if (available()) {
+          resumeDetails();
+          return work;
+        }
+      }
       draw();
     });
     return work;
   }
-  return { loader, previewsForColor, prefetch, detail, pause: () => stopWarming?.() };
+  return { loader, previewsForColor, prefetch, detail, pause };
 }

@@ -1,8 +1,19 @@
+import {reserved} from "./land-cover";
+import {streets,onStreet,pathHeight} from "./streets";
+import {crossings,bridgeModel,westPool,lakeLevel} from "./waterways";
+import jingfeng from "./jingfeng.json";
+import {collegeParts} from "./college-parts";
+import {engineering} from "./bamin";
+﻿import {poolBrickMap,poolBrickUV} from "./pool-brick";
+import { baminGarden, gardenTrees, inGardenWater, onGardenPath } from "./bamin";
+import { phaseTwo } from "./phase-two";
 import { trails } from "./hill";
 import { college } from "./college";
 import { siyuan } from "./siyuan";
+import {circle} from "./siyuan-layout";
+import { plazaStone } from "./plaza-stone";
 import { aiqiu } from "./aiqiu";
-import { natatorium } from "./natatorium";
+import { natatorium, isPoolGlass, poolGlassMaterial, poolGlazing } from "./natatorium";
 import { golfRange } from "./golf";
 import { drape, nearCollegeRoad } from "./terrain";
 import { pondGeometry, inPond } from "./lakeside";
@@ -35,7 +46,7 @@ export function furongReturn(site:(typeof sites)[number]){
 }
 
 // UVs represent bays and floors. Keep windows at a consistent human scale.
-export function facade(brick: boolean) {
+export function facade(brick: boolean, boxue=false) {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
   canvas.height = 256;
@@ -62,6 +73,25 @@ export function facade(brick: boolean) {
   rect(17, 198, 220, 7, "#00000050");
   rect(0, 236, 256, 20, "#fff5e2");
   rect(0, 0, 256, 14, "#00000033");
+  if(boxue){
+    // Paired narrow window openings on cool grey tiled walls (z19 435200/251261).
+    rect(0,0,256,256,"#b9b8b6");
+    for(let i=0;i<256;i+=12){
+      rect(i,0,1,256,"#77757540");
+      rect(0,i,256,1,"#ffffff36");
+    }
+    for(const x of [24,141]){
+      rect(x-5,43,96,145,"#dedbd8");
+      rect(x,48,86,136,"#303539");
+      rect(x+6,56,74,121,"#47575d");
+      rect(x+9,60,30,112,"#607077");
+      rect(x+40,54,4,124,"#a4a6a5");
+      rect(x+5,90,76,4,"#a4a6a5");
+      rect(x-7,187,100,7,"#8a8785");
+      rect(x-7,183,100,5,"#efece9");
+    }
+    rect(0,0,256,9,"#00000030");
+  }
   const tex = new T.CanvasTexture(canvas);
   tex.wrapS = tex.wrapT = T.RepeatWrapping;
   tex.colorSpace = T.SRGBColorSpace;
@@ -75,7 +105,10 @@ export function extendCampus(
 ) {
   let active: (typeof sites)[number] | undefined;
   const plaster = makeFacade(false),
+    boxueWall = makeFacade(false,true),
     brick = makeFacade(true);
+  const yingxueWall=boxueWall.clone();
+  yingxueWall.color.setRGB(1.42,1.45,1.52);
   const batches = new Map<string, { material: T.Material; parts: T.BufferGeometry[] }>();
   let pad: number | undefined;
   let turn: {x:number;z:number;angle:number}|undefined;
@@ -104,7 +137,7 @@ export function extendCampus(
     d: number,
     y: number,
     h: number,
-    color: string,
+    color: string | T.Material,
     roof = false,
     angle = 0,
   ) {
@@ -135,20 +168,42 @@ export function extendCampus(
     const h = floors * 3.6;
     const g = new T.BoxGeometry(w, h, d),
       uv = g.attributes.uv;
-    for (let i = 0; i < uv.count; i++)
-      uv.setXY(i, uv.getX(i) * Math.max(1, Math.round((i < 8 ? d : w) / 3.4)), uv.getY(i) * floors);
-    put(g.translate(x, h / 2, z), red ? brick : plaster, true);
+    const tallDorm=floors===12 && active?.name.startsWith("映雪");
+    const boxue=active?.name.startsWith("博学") || tallDorm;
+    // The dorm texture already contains two openings. The long facade
+    // has about sixteen openings across 61 m in the z19 oblique view.
+    for (let i = 0; i < uv.count; i++){
+      const span=i<8?d:w;
+      uv.setXY(i,uv.getX(i)*Math.max(1,Math.round(span/(boxue?7.6:3.4))),uv.getY(i)*floors);
+    }
+    // Two metres wall-to-wall at the paired dorm ends. Keep the long
+    // eaves on the facades but use a shallow verge over these passages.
+    const paired=active && ["博学4","博学5","映雪5","映雪6"].includes(active.name);
+    put(g.translate(x, h / 2, z), tallDorm ? yingxueWall : boxue ? boxueWall : red ? brick : plaster, true);
     box(x, z, w + 0.7, d + 0.7, 0, 0.72, "a79887", true);
-    box(x, z, w + 1.8, d + 1.8, h, 0.6, "f3e7cf", true);
+    box(x, z, w + (paired ? .56 : 1.8), d + 1.8, h, 0.6, "f3e7cf", true);
     if (floors >= 5) {
       for (let floor = 1; floor < floors; floor++) {
-        box(x, z, w + 0.7, d + 0.7, floor * 3.6 - 0.18, 0.22, "e9e2d2", true);
+        if(!boxue) box(x, z, w + 0.7, d + 0.7, floor * 3.6 - 0.18, 0.22, "e9e2d2", true);
       }
       for (const side of [-1, 1]) {
-        box(x + side * (w / 2 - 0.45), z, 0.94, d + 0.8, 0, h, "f4efe6", true);
+        box(x + side * (w / 2 - 0.45), z, 0.94, d + 0.8, 0, h, boxue?"c9c6c4":"f4efe6", true);
+        if(boxue){
+          // z19 435199–435201 / 251260–251262: narrow openings along
+          // the rear edge of the gable, with a broad uninterrupted wall.
+          const face=x+side*(w/2+.02),rear=z-d/2+1.65;
+          for(let level=0;level<floors;level++){
+            const base=level*3.6+1.12;
+            box(face+side*.035,rear,.08,1.18,base,1.45,"46545a",true);
+            box(face+side*.09,rear,.11,1.36,base-.1,.12,"eeeae4",true);
+            box(face+side*.082,rear,.04,1.18,base+1,.065,"b4b1ad",true);
+          }
+          for(const edge of [-1,1])
+            box(face+side*.035,z+edge*(d/2+.13),.13,.17,0,h,"eeeae4",true);
+        }
         box(x + side * 2.6, z + d / 2 + 0.64, 0.38, 1.25, 0, 3.2, "cac5ba", true);
       }
-      if (w > 24)
+      if (w > 24 && !boxue)
         for (const side of [-1, 1]) {
           const tx = x + side * w * 0.29;
           box(tx, z + d / 2 + 0.15, 3.1, 1.2, 0, h + 0.5, "e5d9c4", true);
@@ -202,12 +257,32 @@ export function extendCampus(
         end.computeVertexNormals();
         put(end.translate(x + (sign * w) / 2, h + 0.6, z), "f3e7cf", true);
         put(
-          new T.BoxGeometry(w + 1, 0.28, slope)
+          new T.BoxGeometry(w + (paired ? .5 : 1), 0.28, slope)
             .rotateX(sign * pitch)
             .translate(x, h + 2.25, z + (sign * (d / 2 + 0.6)) / 2),
-          "b45031",
+          boxue ? "d06043" : "b45031",
           true,
         );
+        if(boxue){
+          for(const side of [-1,1]){
+            const u=x+side*w*.30;
+            box(u,z+sign*(d/2+.23),4.3,.88,0,h+.55,"b4b1ad",true);
+            for(let j=0;j<floors;j++){
+              box(u,z+sign*(d/2+.69),2.45,.11,j*3.6+.72,2.05,"46545a",true);
+              const frame=z+sign*(d/2+.77);
+              for(const offset of [-.41,.41])
+                box(u+offset,frame,.07,.095,j*3.6+.72,2.05,"b4b1ad",true);
+              box(u,frame,2.45,.095,j*3.6+2.15,.075,"b4b1ad",true);
+              box(u,frame,2.73,.33,j*3.6+.61,.12,"eeeae4",true);
+            }
+            const pediment=new T.CylinderGeometry(1,1,.18,3,1,false,0).rotateX(-Math.PI/2)
+              .scale(2.94,1.02,1).translate(u,h+1.13,z+sign*(d/2+.73));
+            put(pediment,"bab4ae",true);
+            for(const direction of [-1,1])
+              put(new T.BoxGeometry(3.04,.21,6.8).rotateZ(-direction*.49)
+                .translate(u+direction*1.32,h+1.51,z+sign*(d/2-2.28)),"c45438",true);
+          }
+        }
         for (let i = 0; i < panels; i++) {
           const px = x + (i - (panels - 1) / 2) * 3;
           put(
@@ -221,12 +296,12 @@ export function extendCampus(
             new T.BoxGeometry(2.78, 0.1, 3.32)
               .rotateX(sign * pitch)
               .translate(px, panelY+.38, z + sign * 2.1),
-            glass ? "7caac0" : "666572",
+            boxue ? "87bad8" : glass ? "7caac0" : "666572",
             true,
           );
         }
       }
-      box(x, z, w + 1.2, 0.46, h + 3.9, 0.25, "993d28", true);
+      box(x, z, w + (paired ? .54 : 1.2), 0.46, h + 3.9, 0.25, boxue ? "e7d5c1" : "993d28", true);
     } else {
       const cap = new T.CylinderGeometry(0.48, 0.71, 3.6, 4, 1, false, Math.PI / 4);
       cap.scale(w + 2, 1, d + 2).translate(x, h + 2.4, z);
@@ -248,19 +323,85 @@ export function extendCampus(
     if (kind === "existing" || kind === "park") continue;
     active = site;
     pad = elevation(x, z);
-    box(x, z, w + 4, d + 4, -0.08, 0.14, "d1c4aa");
-    if (id === 384269 || id === 384268 || id === -3) {
-      college(model, id === 384269 ? "Building5" : id === 384268 ? "Huang" : "Engineering", inspect);
+    if (id === 383107 || id === 383108) {
+      pad = elevation(471,-446);
+      for(const [name,cx,cz,b,width,depth,h,color,angle] of jingfeng as [string,number,number,number,number,number,number,string,number][]){
+        if (["North","East","Dining"].includes(name) !== (id===383108)) continue;
+        box(cx,cz,width,depth,b,h,color,true,angle);
+      }
       continue;
     }
+    box(x, z, w + 4, d + 4, -0.08, 0.14, "d1c4aa");
+    if (id === 384285) {
+      box(x,z,28,16,0,1,"aaa8a2",true);
+      box(x,z,27.6,15.6,1,8,"faf7eb",true);
+      box(x,z,28.4,16.4,9,.4,"faf7eb",true);
+      for (const [dx,dz,r,h] of [[2,-1,4,11.5],[-8,3,1.5,11.2]]) {
+        put(new T.CylinderGeometry(.95*r,.95*r,h-9.4,48).translate(x+dx,(9.4+h)/2,z+dz),"faf7eb",true);
+        put(new T.SphereGeometry(r,64,32).translate(x+dx,h,z+dz),"c9c7c1",true);
+      }
+      for(let i=0;i<6;i++)
+        box(x+2,z+10.875-i*.35,8,.35,0,(i+1)/6,"aaa8a2");
+      box(x+2,z+8.45,8,.9,0,1,"aaa8a2");
+      put(new T.BoxGeometry(8.06,.1,1.7).rotateZ(-Math.atan(.118)).translate(x+10,.5,z+8.88),"aaa8a2");
+      pad = undefined;
+      box(x+14,z+12,4,8,-.05,.16,"d1c4aa");
+      box(x+20,z+15,16,3,-.05,.16,"d1c4aa");
+      box(x+27,z+7,3,18,-.05,.16,"d1c4aa");
+      continue;
+    }
+    if(id===-3){engineering(x,z,(g,c)=>put(g,c,true));continue;}
+    if (id === 384269) {
+      const { parts, awning } = collegeParts("Building5", 0);
+      for (const [color, geometries] of parts)
+        for (const geometry of geometries)
+          put(geometry.scale(w / 79, 1, d / 137).translate(x, 0, z), color, true);
+      awning.scale.set(w / 79, 1, d / 137);
+      awning.position.set(x, pad, z);
+      awning.rotation.y = site.angle!;
+      model.add(awning);
+      continue;
+    }
+    if (id === 384268) { college(model,"Huang",inspect); continue; }
     if (id === 383143) {
-      natatorium(x,z,(g,c)=>put(g,c,true));
+      const brick = new T.MeshStandardMaterial({name:"PoolBrick",roughness:.92});
+      const glazing = poolGlassMaterial();
+      natatorium(x,z,(g,c)=>{
+        if(isPoolGlass(c)){
+          put(poolGlazing(g,c),glazing,true);
+          return;
+        }
+        if(c==="ad5746" || c==="8e4137")put(poolBrickUV(g),brick,true);
+        else put(g,c,true);
+      });
       continue;
     }
     if (id === 383144) {
       aiqiu(x, z, (g, c) =>
         put(g.translate(-x, 0, -z).scale(1.36, 1, 1.3).translate(x, 0, z), c, true),
       );
+      // XQFG-5 and z19 435201–435203/251264–251265. Keep both
+      // approaches to the side doors open between the planted strips.
+      for(const side of [-1,1]){
+        for(const [offset,depth,width] of [[65,12,19],[76,6,37]]){
+          const cx=x+side*(offset===65?49:42);
+          box(cx,z+offset,width,depth,-.35,.53,"847950");
+          for(const edge of [-1,1])
+            box(cx,z+offset+edge*depth/2,width+.3,.2,.06,.21,"c6bfae");
+          const count=width>20?6:3;
+          for(let j=0;j<count;j++){
+            const u=cx+side*(j-(count-1)/2)*6.2,v=z+offset+Math.sin(j*5)*.75;
+            const height=4.5+Math.sin(j*2+side)*.68;
+            put(new T.CylinderGeometry(.105,.21,height,7).translate(u,height/2+.14,v),"74543b");
+            for(let k=0;k<11;k++){
+              const a=k*2.4+j,r=1.95*Math.sqrt(k/10);
+              put(new T.SphereGeometry(1,7,5).scale(1.37,1.25,1.45)
+                .translate(u+r*Math.cos(a),height+1.1-r*.61+.3*Math.sin(3*k),v+r*Math.sin(a)),
+                k<4?"668735":k%2?"466827":"385a26");
+            }
+          }
+        }
+      }
       continue;
     }
     if (name.startsWith("至善")) {
@@ -388,21 +529,49 @@ export function extendCampus(
     }
     if (name === "思源餐厅") {
       siyuan(x, z, (geometry, color) => put(geometry, color, true));
+      // map2409: crescent planting south of the dining hall. Leave the
+      // eastern approach clear where it meets the main pedestrian axis.
+      for(let i=-16;i<=16;i++){
+        const angle=i*.058;
+        const arc=(radius:number)=>[x+4-radius*Math.sin(angle),z+66-radius*Math.cos(angle)] as const;
+        box(...arc(30),1.88,6.1,.024,.066,"cbb8a4",false,angle);
+        box(...arc(18.8),1.26,4.4,.022,.064,"cbb8a4",false,angle);
+        box(...arc(24),1.48,6,.06,.12,"777853",false,angle);
+        for(const r of [21,27])
+          box(...arc(r),1.66,.23,.06,.22,"b7ab96",false,angle);
+        for(const r of [22,26]){
+          const [u,v]=arc(r);
+          put(new T.IcosahedronGeometry(.93,1).scale(1,.65,1)
+            .translate(u,.56+.06*Math.cos(i*7),v),r===22?"598231":"78923d");
+        }
+        if(i%3===0){
+          const [u,v]=arc(24);
+          put(new T.CylinderGeometry(.09,.18,2.65,7).translate(u,1.48,v),"725540");
+          for(let j=0;j<5;j++){
+            const a=j*2.4+i;
+            put(new T.IcosahedronGeometry(1.29,1).scale(1,.92,1)
+              .translate(u+Math.sin(a),3.05+j*.27,v+Math.cos(a)),j<3?"416b30":"70913a");
+          }
+        }
+      }
       continue;
     }
     if (kind === "hall") {
       const furong = name.startsWith("芙蓉");
+      // z19 435199–435201/251260–251262 shows roughly twelve rows
+      // of windows on the four taller Yingxue blocks. Height is estimated.
+      const tallDorm=/^映雪[3-6]$/.test(name);
       wing(
         x,
         z,
         w,
         d,
-        furong && !site.angle ? 7 : 6,
+        tallDorm ? 12 : furong && !site.angle ? 7 : 6,
         furong || id % 8 === 0,
         name.startsWith("笃行"),
       );
-      if (name.startsWith("映雪")) {
-        // Recessed glazed stairs and paired balcony stacks on the six residential blocks.
+      if (name.startsWith("映雪") && !tallDorm) {
+        // Recessed glazed stairs and paired balcony stacks on the low blocks.
         for (const side of [-1,1]) {
           const face=z+side*d/2;
           for (let floor=1;floor<6;floor++) {
@@ -468,7 +637,43 @@ export function extendCampus(
       }
       continue;
     }
-    if (/体育馆|游泳馆|仓库|车库|幼儿园|餐厅/.test(name)) {
+    // 377508 z19, 435186-189 / 251265-267. Estimated wings within the
+    // existing site envelopes. Keep the courts open down to ground level.
+    if (id === 390495 || id === 384263) {
+      const nursery = id === 390495;
+      const blocks = nursery
+        ? [[0,-19,40,12],[-14,0,12,26],[0,19,40,12]]
+        : [[-41,33,34,16],[0,34,42,14],[42,33,32,16],
+           [15,13,16,23],[-49,-21,16,37],[9,-32,54,15]];
+      for (const [dx,dz,width,depth] of blocks) {
+        const cx = x + dx, cz = z + dz;
+        const cross = depth > width;
+        if (cross) turn = {x:cx,z:cz,angle:Math.PI/2};
+        const span = Math.max(width,depth), short = Math.min(width,depth);
+        const floors = nursery || dz > 0 ? 3 : 4;
+        wing(cx,cz,span,short,floors,false);
+        for (let floor = 1; floor < floors; floor++)
+          box(cx,cz,span+.48,short+.48,floor*3.6-.16,.22,"f3e7cf",true);
+        if (!nursery && (dx === -41 || dx === 9)) {
+          const row = Math.floor(span*.56/3);
+          for (let i=0; i<row; i++) {
+            const px = cx + (i-(row-1)/2)*3, base = floors*3.6+4.42;
+            box(px,cz,3,3.4,base,.14,"f4efe6",true);
+            box(px,cz,2.8,3.2,base+.14,.09,"7caac0",true);
+          }
+        }
+        turn = undefined;
+      }
+      if (nursery) {
+        box(x+5,z,25,23,-.08,.24,"539692");
+        for (const side of [-1,1]) {
+          box(x+5,z+side*9,21,.12,.16,.02,"ecebe1");
+          box(x+5+side*10.5,z,.12,18,.16,.02,"ecebe1");
+        }
+      }
+      continue;
+    }
+    if (/体育馆|游泳馆|仓库|车库|餐厅/.test(name)) {
       wing(x, z, w, d, /仓库|车库/.test(name) ? 1 : 3, false);
     } else if (name.startsWith("椭圆楼")) {
       put(
@@ -494,34 +699,89 @@ export function extendCampus(
   }
   active = undefined;
   pad = undefined;
-  function road(points: number[][], width = 11) {
-    for (let i = 1; i < points.length; i++) {
-      const [a, b] = points[i - 1],
-        [c, e] = points[i],
-        len = Math.hypot(c - a, e - b),
-        angle = Math.atan2(c - a, e - b);
-      const x = (a + c) / 2,
-        z = (b + e) / 2;
-      box(x, z, width + 4, len + 3, -0.08, 0.23, "d8d3c7", false, angle);
-      box(x, z, width, len + 1, 0.15, 0.07, "737978", false, angle);
-      for (let t = 5; t < len; t += 10)
-        box(
-          a + ((c - a) * t) / len,
-          b + ((e - b) * t) / len,
-          0.16,
-          4,
-          0.22,
-          0.035,
-          "fff9db",
-          false,
-          angle,
-        );
+  streets(model,true);
+  {
+  // Short pedestrian links to the track and upper courts.
+  for (const [x,z,w,d] of [[-990,-350,13,5],[-874,-350,16,8],[-874,-471,13,4],[-933,-252,5,15]])
+    box(x,z,w,d,-.08,.22,"d8d3c7");
+
+  // Forecourt runs diagonally from Furong to the north side of Jingfeng.
+  forecourt(478,-531,10,57,-Math.PI/4);
+  function forecourt(x:number,z:number,w:number,d:number,angle=0){
+    put(new T.PlaneGeometry(w,d,Math.ceil(w),Math.ceil(d)).rotateX(-Math.PI/2)
+      .rotateY(angle).translate(x,.105,z),"d5c7ae");
+  }
+  forecourt(445,-478,6,46,-Math.PI/4);
+  forecourt(483,-521,23,26);
+  forecourt(492,-515,6,2);
+  forecourt(464,-510,15,6);
+  const plaza = new T.PlaneGeometry(1,1,22,24).rotateX(-Math.PI/2);
+  const vertices=plaza.attributes.position;
+  for (let i=0;i<vertices.count;i++){
+    const u=vertices.getX(i)+.5, v=vertices.getZ(i)+.5;
+    const left=461-14*v;
+    vertices.setXYZ(i,left+(489-left)*u,.095,-508+45*v);
+  }
+  put(plaza,"d5c7ae");
+  // Red joint bands across the square; leave the colonnade unobstructed.
+  for(let i=0;i<=5;i++){
+    box(462+i*5,-495, .36,25,.108,.018,"ac7264");
+    box(474.5,-507.5+i*5,25,.36,.108,.018,"ac7264");
+  }
+  box(493,-502,8,27,-.08,.18,"d5c7ae");
+  box(523,-549,56,18,-.09,.22,"d9c9b6");
+  box(481,-429,46,13,-.09,.22,"d9c9b6");
+  box(477,-417,5,20,-.09,.22,"d9c9b6");
+  }
+  for (const {x,z,width,angle} of sportsCrossings) {
+    const count=Math.round(width/.8);
+    for(let i=0;i<count;i++){
+      const offset=(i+.5)*width/count-width/2;
+      box(x+offset*Math.cos(angle),z-offset*Math.sin(angle),.39,3.2,.235,.025,"f5f4e9",false,angle);
     }
   }
-
-  for (const { points, width } of roads) road(points, width);
-  box(0,-480,15,25,-0.08,0.23,"d8d3c7");
-  box(-142,-484,29,33,-0.08,0.23,"d8d3c7");
+  const ring=(inner:number,outer:number,y:number,color:string)=>{
+    put(new T.RingGeometry(inner,outer,64,5).rotateX(-Math.PI/2)
+      .translate(circle.x,y,circle.z),color);
+  };
+  ring(6.6,18.6,.14,"d8d3c7");
+  ring(circle.radius-circle.width/2,circle.radius+circle.width/2,.24,"737978");
+  ring(6.45,7,.28,"b7ab96");
+  ring(0,6.45,.26,"647836");
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6;
+    put(new T.IcosahedronGeometry(1.43,1).scale(1,.57,1)
+      .translate(circle.x+4.8*Math.cos(a),.68,circle.z+4.8*Math.sin(a)),"568139");
+  }
+  // Blend the 23 cm road edge into the pool approach over four metres, starting below the triangulated terrain.
+  const approach = new T.PlaneGeometry(32, 16, 64, 32).rotateX(-Math.PI/2).translate(0,0,-459);
+  const vertices = approach.attributes.position;
+  for(let i=0;i<vertices.count;i++){
+    const z = vertices.getZ(i);
+    const profile = Math.min(.222, (-459-z)*.09-.12, .08+(z+466)*.075);
+    // Slope the outer shoulders back below the original terrain.
+    const shoulder = Math.max(0, Math.abs(vertices.getX(i))-8.5);
+    const x=vertices.getX(i), h=elevation(x,z);
+    const roadY = pathHeight(x,z,h+Math.max(-.08,profile)-shoulder*.105);
+    const offset=T.MathUtils.lerp(h-.08,roadY,T.MathUtils.smoothstep(-z,451,460));
+    vertices.setY(i,offset-h-Math.max(0,Math.abs(x)-13)*.2);
+  }
+  put(approach,"d8d3c7");
+  box(0,-480,19,25,-0.08,0.23,"d8d3c7");
+  // Joint lines across the main stair landing and the paved plaza.
+  box(-142,-485,44,28,-.08,.21,"a29e9c");
+  const stone = plazaStone();
+  const slabs = ["d4d5d8","d1d2d4","d9d8d7"].map(color => new T.MeshStandardMaterial({color:"#"+color,map:stone,roughness:0.91}));
+  for(let i=-5;i<=5;i++)
+    for(let j=0;j<7;j++)
+      box(-142+i*4,-497+j*4,3.94,3.94,.125,.035,
+        slabs[(i+5+2*j)%3]);
+  // z19 435202/251264: cross paths between the two planted strips.
+  for(const side of [-1,1]){
+    box(-142+side*41,-498,38,2,-.12,.25,"c3c4c6");
+    box(-142+side*41,-489,38,4,-.12,.25,"c6c7ca");
+    box(-142+side*30,-505,16,12,-.12,.25,"c6c7ca");
+  }
   for (const v of [-598.6,-541.4])
     box(-60,v,22,16,-0.08,0.23,"d8d3c7");
   box(-55,-535,6,136,-0.08,0.25,"d8d3c7");
@@ -545,74 +805,26 @@ export function extendCampus(
         angle,
       );
   }
-  for (const [x, z, w, d, color] of [
-    [-899, -471, 48, 53, "47897c"],
-  ] as const)
-    box(x, z, w, d, -0.08, 0.2, color);
-  function trackBand(inner: number, outer: number, color: string) {
-    for (const side of [-1, 1]) {
-      box(-933 + (side * (inner + outer)) / 2, -349, outer - inner, 82, -0.08, 0.24, color);
-      put(
-        new T.RingGeometry(inner, outer, 96, 1, side < 0 ? 0 : Math.PI, Math.PI)
-          .rotateX(-Math.PI / 2)
-          .translate(-933, 0.16, -349 + side * 41),
-        color,
-      );
-    }
-  }
-  for (let i = 0; i <= 8; i++) {
-    const r = 49 - i * 1.18;
-    trackBand(r - 0.15, r, "fff9db");
-    if (i < 8) trackBand(r - 1.18, r - 0.15, "b95f47");
-  }
-  trackBand(0, 39.41, "6caa66");
-  for (let i = 0; i < 10; i++)
-    box(-933, -398.5 + 11 * i, 66, 11, 0.16, 0.05, i % 2 ? "70a860" : "689f59");
-  function circle(x: number, z: number, r: number, y: number) {
-    put(new T.RingGeometry(r - 0.14, r, 48).rotateX(-Math.PI / 2).translate(x, y, z), "fff9db");
-  }
-  circle(-933, -349, 9.15, 0.235);
-  for (const sign of [-1, 1]) {
-    const end = -349 + sign * 55;
-    for (const side of [-1, 1]) {
-      box(-933 + side * 20, end - sign * 8, 0.18, 16, 0.22, 0.04, "fff9db");
-      box(-933 + side * 3.65, end, 0.17, 0.17, 0.21, 2.44, "f7f5ed");
-    }
-    box(-933, end - sign * 16, 40, 0.18, 0.22, 0.04, "fff9db");
-    box(-933, end, 7.46, 0.17, 2.65, 0.17, "f7f5ed");
-  }
-  for (const x of [-909, -889]) {
-    box(x, -471, 15, 28, 0.12, 0.04, "b56a54");
-    circle(x, -471, 1.8, 0.19);
-    for (const z of [-485, -471, -457]) box(x, z, 15, 0.12, 0.16, 0.02, "fff9db");
-    for (const side of [-1, 1]) {
-      box(x + 7.5 * side, -471, 0.12, 28, 0.16, 0.02, "fff9db");
-      box(x, -471 + side * 15, 0.15, 0.15, 0.12, 3.3, "35574d");
-      box(x, -471 + side * 14, 1.8, 0.14, 2.9, 1.05, "f7f5ed");
-      put(
-        new T.TorusGeometry(0.23, 0.025, 6, 24)
-          .rotateX(Math.PI / 2)
-          .translate(x, 3.05, -471 + side * 13.67),
-        "d85b25",
-      );
-    }
-  }
-  for (const z of [-404, -349, -294]) box(-933, z, 67, 0.25, 0.22, 0.04, "fff9db");
-  for (const x of [-966, -900]) box(x, -349, 0.25, 110, 0.22, 0.04, "fff9db");
-  pad = elevation(102, -581);
-  put(pondGeometry().translate(0, 0.055, 0), "51baba");
+  phaseTwo(model);
+  for(const b of crossings.slice(2))bridgeModel(model,b);
+  pad = lakeLevel-.055;
+  if(!model.getObjectByName("XA03_Lake")?.userData.connected)put(pondGeometry().translate(0, 0.055, 0), "51baba");
   pad = undefined;
-  for (const [x, z, w, d] of [
-    [-24, -922, 52, 176],
-    [10, -1110, 36, 118],
-
-    [-392, -932, 30, 49],
-  ]) {
-    put(new T.CylinderGeometry(1, 1, 0.13, 48).scale(w, 1, d).translate(x, -0.01, z), "51baba");
-  }
+  pad = 20.1;
+  put(new T.ShapeGeometry(new T.Shape(westPool.map(([x,z])=>new T.Vector2(x,-z)))).rotateX(-Math.PI/2),"51baba");
+  pad = undefined;
+  baminGarden(model);
   for (const [key, { material, parts }] of batches) {
     const mesh = new T.Mesh(mergeGeometries(parts), material);
     mesh.name = key;
+    if(material instanceof T.MeshStandardMaterial && material.name==="PoolBrick"){
+      mesh.onBeforeRender=()=>{
+        if(mesh.material===material && !material.map){
+          material.map=poolBrickMap();
+          material.needsUpdate=true;
+        }
+      };
+    }
     mesh.castShadow = key.startsWith("Building");
     mesh.receiveShadow = true;
     model.add(mesh);
@@ -622,12 +834,34 @@ export function extendCampus(
 }
 
 // Keep visual foliage out of the traversable surface mesh.
-export function plantCampus(scene: T.Scene) {
+// z19 435203–435204 / 251265–251266. Snap the three crossings to
+// the rendered road axes, including the existing GLB avenue offset.
+export const sportsCrossings = [
+  {x:9,z:-472+255*5/298,angle:Math.atan2(298,5),width:6},
+  {x:97,z:-467-45*28/88,angle:Math.atan2(88,-28),width:6},
+  {x:62.5,z:-459,angle:Math.PI,width:10},
+];
+function nearCrossing(x:number,z:number,padding:number){
+  return sportsCrossings.some(c=>{
+    const dx=x-c.x,dz=z-c.z,s=Math.sin(c.angle),k=Math.cos(c.angle);
+    return Math.abs(dx*s+dz*k)<1.6+padding && Math.abs(dx*k-dz*s)<c.width/2+padding;
+  });
+}
+
+export function plantCampus(scene: T.Scene, avenues = roads, foliage?: T.Material) {
   let seed = 377508;
+  // Mix centimetre coordinates independently of which candidates survive.
+  function treeSeed(x:number,z:number){
+    return (Math.imul(Math.round(x*100),73856093) ^ Math.imul(Math.round(z*100),19349663)) >>> 0;
+  }
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const trees: number[][] = [];
-  function tree(x: number, z: number) {
-    if (x > -355 && z > -435 && x < 780 && z < 435) return;
+  function tree(x: number, z: number, aerospace = false) {
+    // The planted beds and plaza occupy the strip beyond the gym footprint.
+    if(Math.abs(x+142)<64 && z>=-498 && z<-487)return;
+    if(nearCrossing(x,z,5))return;
+    if(Math.hypot(x-circle.x,z-circle.z)<20)return;
+    if (!aerospace && x > -355 && z > -435 && x < 780 && z < 435) return;
     if (x > 350 && x < 438 && z > -546 && z < -463) return;
     if (
       sites.some(
@@ -637,38 +871,43 @@ export function plantCampus(scene: T.Scene) {
     )
       return;
     if (
-      (x + 24) ** 2 / 52 ** 2 + (z + 922) ** 2 / 176 ** 2 < 1.2 ||
-      (x - 10) ** 2 / 36 ** 2 + (z + 1110) ** 2 / 118 ** 2 < 1.2 ||
+      inGardenWater(x,z) || (z < -640 && onGardenPath(x,z,2)) ||
       inPond(x, z) ||
       (x + 392) ** 2 / 30 ** 2 + (z + 932) ** 2 / 49 ** 2 < 1.2
     )
       return;
-    for (const { points, width } of roads)
+    for (const { points, width } of avenues)
       for (let i = 1; i < points.length; i++) {
         const [a, b] = points[i - 1],
           [c, e] = points[i],
           u = c - a,
           v = e - b;
         const t = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v)));
-        if (Math.hypot(x - a - u * t, z - b - v * t) < width / 2 + 2.4) return;
+        if (Math.hypot(x - a - u * t, z - b - v * t) < width / 2 + 2.4) {
+          return;
+        }
       }
     const wooded = x < -814 && x > -1140 && z > -74 && z < 445;
     if (wooded && trails.some((path) => path.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 18)))
       return;
-    const height = (wooded ? 7 : 5) + random() * 6;
+    const height = (wooded ? 7 : 5) + treeSeed(x,z) / 4294967296 * 6;
     const sportsWalk =
-      (z > -504 && z < -462 && (Math.abs(x) < 10 || Math.abs(x + 142) < 17)) ||
+      (z >= -462 && z <= -445 && Math.abs(x) < 12) ||
+      (z > -504 && z < -462 && (Math.abs(x) < 10 || Math.abs(x + 142) < 25)) ||
       (x > -61 && x < -49 && z > -607 && z < -463) ||
       (x > -74 && x < -46 && (Math.abs(z + 598.6) < 10 || Math.abs(z + 541.4) < 10));
-    if (!sportsWalk && !nearCollegeRoad(x, z)) trees.push([x, z, height]);
+    const sportsJunction = x > -25 && x < 145 && z > -550 && z < -435;
+    if (!sportsWalk && !nearCollegeRoad(x, z)) trees.push([x, z, height, aerospace ? 1 : sportsJunction ? 2 : 0]);
   }
-  for (const { points, width } of roads)
+  for (const { points, width } of avenues)
     for (let i = 1; i < points.length; i++) {
       const [a, b] = points[i - 1],
         [c, e] = points[i],
         u = c - a,
         v = e - b,
         L = Math.hypot(u, v);
+      // The open causeway has shoreline vegetation, no regular avenue.
+      if(points[0][0]===171 && points[0][1]===-770)continue;
       for (let j = 6; j < L; j += 12)
         for (const side of [-1, 1]) {
           const offset = side * (width / 2 + 4);
@@ -694,39 +933,119 @@ export function plantCampus(scene: T.Scene) {
     tree(185 + random() * 254, -704 + random() * 226);
     tree(-236 + random() * 190, -651 + random() * 165);
   }
+  for (const [x,z] of gardenTrees()) tree(x,z);
+  // Official z19 435200–435203 / 251265–251267, north and east
+  // of Aerospace. Leave the south frontage and east avenue clear.
+  for(let i=0;i<23;i++) for(let j=0;j<23;j++){
+    const x=-167+8*i+2.2*Math.sin(13*i+7*j);
+    const z=-427+8*j+2.2*Math.cos(11*j-3*i);
+    if(z>-333 && x<-32) continue;
+    if(Math.abs(x+53)<6 || Math.abs(z+355)<5) continue;
+    if(treeSeed(x,z)%10<3) continue;
+    tree(x,z,true);
+  }
+  // z19 435201–435203 / 251265–251267: irregular groups west of
+  // the avenue. Keep sight lines open at the Student Plaza junction.
+  for (let j=0;j<26;j++) {
+    const z=-426+8*j;
+    for (let i=0;i<6;i++) {
+      const x=17+7*i+1.6*Math.sin(3*i+11*j);
+      const v=z+1.8*Math.cos(i*13+j);
+      if(Math.abs(v+355)<6 || Math.abs(v+290)<7) continue;
+      if(Math.hypot(x-26,v+393)<16 || Math.hypot(x-39,v+262)<11) continue;
+      if(i!==5 && treeSeed(x,v)%10<3) continue;
+      tree(x,v,true);
+    }
+  }
+  for(let j=0;j<3;j++) for(let i=0;i<6;i++){
+    const x=-26+7*i+1.5*Math.cos(j+9*i);
+    const z=-243+8*j+1.4*Math.sin(2*i+7*j);
+    if(treeSeed(x,z)%5) tree(x,z,true);
+  }
   const trunks = new T.InstancedMesh(
     new T.CylinderGeometry(0.13, 0.28, 1, 6),
     new T.MeshStandardMaterial({ color: 0x76533a }),
     trees.length,
   );
+  const groveTrees = foliage ? trees.filter(t => t[3]) : [];
+  let crownIndex=0;
   const crowns = new T.InstancedMesh(
     new T.IcosahedronGeometry(1, 1),
     new T.MeshStandardMaterial({ roughness: 1 }),
-    trees.length * 3,
+    (trees.length-groveTrees.length) * 3,
   );
   const obj = new T.Object3D();
-  trees.forEach(([x, z, h], i) => {
+  trees.forEach(([x, z, h, leafy], i) => {
+    // Isolate canopy colours from additions elsewhere on campus.
+    seed = treeSeed(x,z);
     const ground = elevation(x, z);
     obj.position.set(x, ground + h * 0.32 - 0.1, z);
     obj.scale.set(1, h * 0.65, 1);
     obj.rotation.set(0, 0, 0);
     obj.updateMatrix();
     trunks.setMatrixAt(i, obj.matrix);
+    if(leafy && foliage) return;
+    const spread = 0.17;
     for (let j = 0; j < 3; j++) {
       obj.position.set(
-        x + Math.sin(j * 2.1) * h * 0.17,
+        x + Math.sin(j * 2.1) * h * spread,
         ground + h * (0.65 + 0.08 * j),
-        z + Math.cos(j * 2.1) * h * 0.17,
+        z + Math.cos(j * 2.1) * h * spread,
       );
       obj.rotation.y = random() * 6;
-      obj.scale.set(h * 0.23, h * 0.27, h * 0.23);
+      const radius = h * (leafy ? 0.39 : 0.23);
+      obj.scale.set(radius, h * (leafy ? 0.32 : 0.27), radius);
       obj.updateMatrix();
-      crowns.setMatrixAt(i * 3 + j, obj.matrix);
+      crowns.setMatrixAt(crownIndex, obj.matrix);
       crowns.setColorAt(
-        i * 3 + j,
-        new T.Color().setHSL(0.22 + random() * 0.13, 0.35 + random() * 0.2, 0.16 + random() * 0.14),
+        crownIndex++,
+        leafy
+          ? new T.Color().setHSL(0.24 + random() * 0.075, 0.53 + random() * 0.19, 0.038 + random() * 0.055)
+          : new T.Color().setHSL(0.22 + random() * 0.13, 0.35 + random() * 0.2, 0.16 + random() * 0.14),
       );
     }
   });
   scene.add(trunks, crowns);
+  if (foliage) {
+
+    if (!groveTrees.length) return;
+    const leaves = new T.InstancedMesh(new T.PlaneGeometry(), foliage, groveTrees.length*4);
+    leaves.name = "SportsGroveFoliage";
+    const branches=new T.InstancedMesh(new T.CylinderGeometry(.032,.1,1,6),trunks.material,groveTrees.length*3);
+    branches.name="SportsGroveBranches";
+    const up=new T.Vector3(0,1,0),axis=new T.Vector3();
+    groveTrees.forEach(([x,z,h],i)=>{
+      const yaw = treeSeed(x,z) / 4294967296 * Math.PI;
+      const base = elevation(x,z);
+      for(let j=0;j<3;j++){
+        const a=yaw*2+j*2.094;
+        const rise=h*(.24+.03*j);
+        axis.set(Math.sin(a)*h*.21,rise,Math.cos(a)*h*.21);
+        obj.position.set(x+axis.x/2,base+h*(.40+.035*j)+rise/2,z+axis.z/2);
+        obj.scale.set(1,axis.length(),1);
+        obj.quaternion.setFromUnitVectors(up,axis.normalize());
+        obj.updateMatrix();
+        branches.setMatrixAt(i*3+j,obj.matrix);
+      }
+      for(let j=0;j<4;j++){
+        obj.position.set(x,base+h*(j===3 ? .96 : .72),z);
+        obj.rotation.set(j===3 ? -Math.PI/2 : .18, yaw+j*Math.PI/3, 0, "YXZ");
+        obj.scale.set(h*1.48,h*(j===3 ? 1.42 : 1.12),1);
+        obj.updateMatrix();
+        leaves.setMatrixAt(i*4+j,obj.matrix);
+        const shade=.62+.19*Math.sin(yaw*7+j);
+        leaves.setColorAt(i*4+j,new T.Color(shade,shade,shade*.85));
+      }
+    });
+    leaves.castShadow=true;
+    branches.castShadow=true;
+    scene.add(leaves,branches);
+  }
 }
+
+
+
+
+
+
+

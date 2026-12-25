@@ -1,6 +1,7 @@
 import { byId, write } from "./ui";
 import { distance, bearing, formatDistance, options, type Point, type Pose } from "./places";
 import roads from "./roads.json";
+import {circle,circleRoute} from "./siyuan-layout";
 import { collegeRoads } from "./terrain";
 import { northPond, shoreRoute } from "./lakeside";
 
@@ -98,6 +99,7 @@ export function radar() {
     12,
   );
   for (const r of roads) path(r.points, r.width);
+  path(circleRoute,circle.width);
   for (const r of collegeRoads) path(r, 10);
   path(shoreRoute, 4);
   for (const p of options) {

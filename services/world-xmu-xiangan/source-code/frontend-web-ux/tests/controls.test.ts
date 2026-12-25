@@ -417,3 +417,40 @@ test("turning and flight skip terrain queries until a landing is requested", () 
     expect(queries).toBe(2);
   });
 });
+
+test("direction aliases survive either release order and stop across pagehide", () => {
+  for (const [letter, arrow] of [
+    ["KeyW", "ArrowUp"], ["KeyS", "ArrowDown"],
+    ["KeyA", "ArrowLeft"], ["KeyD", "ArrowRight"],
+  ]) {
+    for (const [first, last] of [[letter, arrow], [arrow, letter]]) {
+      for (const mode of ["walk","fly"]) withControls(({ win, exit, saved, pending, tick, resume, load }) => {
+        load(mode);
+        const key = (type: string, code: string, repeat = false) =>
+          win.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { code, repeat }));
+        key("keydown", first);
+        key("keydown", last);
+        key("keyup", first);
+        key("keydown", last, true);
+        const before = exit.snapshot();
+        tick();
+        const pos = exit.snapshot();
+        const delta = letter === "KeyA" ? before.yaw - pos.yaw :
+          letter === "KeyD" ? pos.yaw - before.yaw :
+          letter === "KeyW" ? before.z - pos.z : pos.z - before.z;
+        expect(delta).toBeGreaterThan(.05);
+        win.dispatchEvent(new Event("pagehide"));
+        expect(saved()).toMatchObject({ x: pos.x, z: pos.z, yaw: pos.yaw });
+        expect(pending()).toBe(false);
+        win.dispatchEvent(new Event("pageshow"));
+        exit.redraw();
+        tick();
+        expect(exit.snapshot()).toEqual(pos);
+        key("keyup", last);
+        exit();
+        resume.onclick();
+        expect(exit.snapshot()).toEqual(pos);
+      });
+    }
+  }
+});

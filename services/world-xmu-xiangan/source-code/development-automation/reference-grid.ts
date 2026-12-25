@@ -14,7 +14,9 @@ export const expanded = [
     };
   }),
 ];
-export function summary(scores: Record<string, number>, threshold = 0.9, tiles = grid) {
+export function summary(scores: Record<string, number>, threshold = 0.9, tiles = expanded) {
+  if (!Number.isFinite(threshold) || threshold < 0.9 || threshold > 1)
+    throw new RangeError("Campus acceptance requires a threshold between 0.90 and 1");
   if (!(threshold > 0 && threshold <= 1)) throw Error("Invalid threshold");
   let passed = 0,
     missing = 0;

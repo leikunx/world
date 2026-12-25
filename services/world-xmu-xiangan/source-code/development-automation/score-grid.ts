@@ -50,3 +50,5 @@ await Bun.write(
   output,
   JSON.stringify({ ...results, buildings, missingReferences, missingRenders, scores }, null, 2),
 );
+// Always keep the report for diagnosis, even when the acceptance gate fails.
+if (process.argv.includes("--strict") && results.passed !== results.total) process.exitCode = 1;

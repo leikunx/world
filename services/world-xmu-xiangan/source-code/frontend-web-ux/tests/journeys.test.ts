@@ -1,5 +1,5 @@
-import { describe, expect, test } from "bun:test";
-import { BoxGeometry, Mesh, MeshBasicMaterial, Vector3 } from "three";
+﻿import { describe, expect, test } from "bun:test";
+import { Group, BoxGeometry, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
 import { Run, seconds, isProgress, shuttle, gates } from "../journeys";
 import {
   approach,
@@ -18,7 +18,12 @@ import { hallFloor, foyerFloor, indoors } from "../entrance-floor";
 import { elevation } from "../elevation";
 import { gameGround } from "./ground";
 import { studyWindows } from "../study-windows";
-import { colleges } from "../college";
+import { libraryPalms } from "../axis-palms";
+import { libraryBeds } from "../obstacles";
+import { pedestrianFloor } from "../visitors";
+import { landmarkDetails } from "../landmark-details";
+import { Box3, InstancedMesh, Matrix4, PerspectiveCamera } from "three";
+import { college, colleges } from "../college";
 
 import { beds, benches } from "../obstacles";
 import { footpaths } from "../footpaths";
@@ -51,7 +56,7 @@ test("distinct identifiers, English aliases and searchable Chinese landmarks", (
 test("no roof or water spawns at any selectable site, all stamp destinations reachable", () => {
   const walkable = (x: number, z: number) => {
     const h = ground(x, z);
-    return h != null && Math.abs(h - elevation(x, z)) < 1.6;
+    return h != null && (Math.abs(h - elevation(x, z)) < 1.6 || raw.bridgeWalk(x,z));
   };
   expect(places.length).toBeGreaterThanOrEqual(141);
   for (const p of places) {
@@ -61,8 +66,112 @@ test("no roof or water spawns at any selectable site, all stamp destinations rea
     if (landmarks.includes(p)) expect(to, p.name).toEqual(p.landing);
   }
 }, 20000);
+test("first-person arrivals frame the loaded landmark geometry at 4:3 and 16:9", async () => {
+  const details = new Group();
+  const load = landmarkDetails(details, name =>
+    Bun.file(new URL("../../../models/" + name, import.meta.url)).arrayBuffer());
+  for (const [key, name] of [["383107","jingfeng"], ["383108","jingfeng"],
+    ["384285","observatory"], ["activity","lin"]]) {
+    const place = findPlace(key)!;
+    const {x,z} = place.landing!, {yaw,pitch} = place.framing!;
+    for (const aspect of [4/3,16/9]) {
+      const camera = new PerspectiveCamera(70,aspect,.1,4000);
+      camera.position.set(x,ground(x,z)! + 1.9,z);
+      camera.rotation.set(pitch,-yaw,0,"YXZ");
+      camera.updateMatrixWorld();
+      const restore = (await load.prepareGrid(camera, []))();
+      details.updateMatrixWorld(true);
+      const bounds = new Box3(), point = new Vector3();
+      details.getObjectByName(name+"Details")!.traverse(o => {
+        if (!(o instanceof Mesh)) return;
+        const positions = o.geometry.attributes.position;
+        const world = new Matrix4();
+        for (let j = 0; j < (o instanceof InstancedMesh ? o.count : 1); j++) {
+          if (o instanceof InstancedMesh) {
+            o.getMatrixAt(j, world);
+            world.premultiply(o.matrixWorld);
+          } else world.copy(o.matrixWorld);
+          for (let i = 0; i < positions.count; i++) {
+            point.fromBufferAttribute(positions,i).applyMatrix4(world);
+            // The combined export spans both sides of the plaza.
+            if (key === "383107" && point.z < -470 || key === "383108" && point.z >= -470) continue;
+            bounds.expandByPoint(point.project(camera));
+          }
+        }
+      });
+      restore();
+      expect(bounds.isEmpty()).toBe(false);
+      expect(new Box3(new Vector3(-.96,-.96,-1),new Vector3(.96,.96,1)).containsBox(bounds),key).toBe(true);
+      const center = bounds.getCenter(point);
+      expect(Math.hypot(center.x,center.y)).toBeLessThan(.09);
+    }
+  }
+});
+test("east campus and observatory arrivals face the facade with a walkable foreground", () => {
+  for (const [key, material, setback] of [
+    ["383107", "Buildingeadac4", 35],
+    ["383108", "Buildingeadac4", 35],
+    ["384285", "Buildingfaf7eb", 25],
+  ] as const) {
+    const site = findPlace(key)!;
+    const {x,z} = site.landing!;
+    const {yaw,pitch} = site.framing!;
+    const dx = Math.sin(yaw), dz = -Math.cos(yaw);
+    let previous = ground(x,z)!;
+    const sight = new Raycaster(new Vector3(x,previous+1.9,z),
+      new Vector3(dx, Math.tan(pitch), dz).normalize(), 0, 55);
+    const hit = sight.intersectObject(model,true).find(h => !h.object.userData.visualProxy)!;
+    expect(hit.object.name).toBe(material);
+    expect(hit.distance).toBeGreaterThan(setback);
+    for (let d = .25; d <= setback - 6; d += .25) {
+      const h = ground(x + dx*d, z + dz*d);
+      expect(h).not.toBeNull();
+      expect(Math.abs(h! - previous)).toBeLessThan(1.1);
+      previous = h!;
+    }
+  }
+});
+test("Dewang planter bases meet the actual stairs and stop walkers", () => {
+  const group = libraryPalms(model.getObjectByName("XA02_Dewang")!);
+  const bed = group.children[2] as import("three").InstancedMesh;
+  expect(bed.count).toBe(6);
+  libraryBeds.forEach(({x,z}, i) => {
+    const y = bed.instanceMatrix.array[i * 16 + 13];
+    const centre = group.localToWorld(new Vector3(x, y, z));
+    expect(ground(centre.x, centre.z)).toBeNull();
+    for (const dz of [-1.29, 1.29]) {
+      const point = group.localToWorld(new Vector3(x, y, z + dz));
+      const stair = raw(point.x, point.z)!;
+      expect(stair).toBeGreaterThan(point.y - .7);
+      expect(stair).toBeLessThan(point.y + .7);
+    }
+  });
+});
+test("Dewang V4 central stairs rise continuously to the south landing", () => {
+  for (const x of [-69, -67, -65]) {
+    let last = ground(x, 149);
+    const start = last;
+    for (let i = 1; i <= 120; i++) {
+      const h = ground(x, 149 - i / 10);
+      if (last == null || h == null) throw Error("Blocked library stair at " + [x, i]);
+      expect(h - last).toBeGreaterThanOrEqual(-.001);
+      expect(h - last).toBeLessThan(.18);
+      last = h;
+    }
+    expect(last! - start!).toBeGreaterThan(3.8);
+  }
+});
+test("merged campus uses Sculta V4, original studies and graded lake banks", () => {
+  expect(model.getObjectByName("XA02_Dewang")?.userData.version).toBe("Sculta V4");
+  for (const name of ["Wenxuan", "Kunluan", "Xuewu", "GradedBanks", "FurongBoardwalk", "Zhou", "Huang"])
+    expect(model.getObjectByName(name), name).toBeDefined();
+  const bays = studyWindows(model);
+  for (const name of ["Zhou", "Huang"]) expect(bays.getObjectByName(name + "_Bays")).toBeDefined();
+});
 test("the seven studies have distinct plots, walkable arrivals and matching facade instances", () => {
-  const facades = studyWindows(model);
+  const studies = new Group();
+  for (const key of Object.keys(colleges) as (keyof typeof colleges)[]) college(studies, key);
+  const facades = studyWindows(studies);
   const ids = new Set<string>();
   let total = 0;
   for (const [name, alias] of [
@@ -77,7 +186,7 @@ test("the seven studies have distinct plots, walkable arrivals and matching faca
     const place = findPlace(alias)!;
     expect(place.key).toBe(String(colleges[name].id));
     ids.add(place.key);
-    const site = model.getObjectByName(name)!;
+    const site = studies.getObjectByName(name)!;
     expect(site.position.x).toBe(place.x);
     expect(site.position.z).toBe(place.z);
     const windows = facades.getObjectByName(name + "_Bays") as import("three").InstancedMesh;
@@ -96,7 +205,7 @@ test("the seven studies have distinct plots, walkable arrivals and matching faca
     expect(
       approach(p, (x, z) => {
         const h = ground(x, z);
-        return h !== null && Math.abs(h - elevation(x, z)) < 1.6;
+        return h !== null && (Math.abs(h - elevation(x, z)) < 1.6 || raw.bridgeWalk(x,z));
       }),
       p.name,
     ).toBe(p.landing);
@@ -172,7 +281,25 @@ test("shortcut segments avoid an impassable strip", async () => {
   expect(points.length).toBeGreaterThan(1);
   expect(points.at(-1)).toEqual(end);
 });
+test("the V4 exterior wall and slab leave the reading room aisle clear", () => {
+  const shell = model.getObjectByName("XA02_Dewang")!;
+  for (const x of [-68, -67, -66]) {
+    for (const height of [.22, 1.7, 2.3]) {
+      const ray = new Raycaster(new Vector3(x, foyerFloor + height, 138), new Vector3(0, 0, -1), 0, 12.5);
+      expect(ray.intersectObject(shell, true).map(hit => hit.object.name)).toEqual([]);
+    }
+  }
+});
 test("the glass door must be open to reach the foyer; furniture blocks walking", () => {
+  // A closed door must stop the approach on the landing, not down the stairs.
+  const landing = ground(-67, 138.15);
+  expect(landing).not.toBeNull();
+  expect(Math.abs(landing! - foyerFloor)).toBeLessThan(.3);
+  for (let i = 0; i <= 110; i++) {
+    const z = 138.15 - i / 10;
+    const floor = hallFloor(-67, z, true);
+    expect(floor === undefined ? ground(-67, z) : floor).toBeCloseTo(foyerFloor, 0);
+  }
   expect(hallFloor(-67, 138, false)).toBeNull();
   expect(hallFloor(-67, 138, true)).toBe(foyerFloor);
   expect(indoors({ x: -67, z: 131 })).toBe(true);
@@ -251,6 +378,13 @@ test("gates and furniture block the walker without removing the pavement", () =>
   expect(ground(-66.5, 310)).toBeNull();
   expect(ground(-67, 89)).toBeNull();
 });
+test("visitors stay on the lake arch in both near and distant views", () => {
+  for (const camera of [{x:50,z:-90}, {x:-67,z:166}]) {
+    const floor = pedestrianFloor(camera, ground, raw.bridgeWalk);
+    for (const x of [46.56,47.44,52.56,53.44])
+      for (let z=-118; z<=-43; z++) expect(floor(x,z)).toBeCloseTo(raw(x,z)!, 4);
+  }
+});
 test("both lanes and turnarounds stay on dry, walkable campus surfaces", () => {
   for (const { x, z, u, v, length } of footpaths)
     for (const offset of [-0.64, 0, 0.64]) {
@@ -261,7 +395,7 @@ test("both lanes and turnarounds stay on dry, walkable campus surfaces", () => {
         const h = ground(a, b);
         if (
           h == null ||
-          Math.abs(h - elevation(a, b)) > 1.6 ||
+          (Math.abs(h - elevation(a, b)) > 1.6 && !raw.bridgeWalk(a,b)) ||
           prev == null ||
           Math.abs(prev - h) > 0.56
         )
@@ -270,3 +404,4 @@ test("both lanes and turnarounds stay on dry, walkable campus surfaces", () => {
       }
     }
 }, 20000);
+

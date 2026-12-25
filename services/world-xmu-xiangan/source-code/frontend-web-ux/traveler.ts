@@ -210,7 +210,7 @@ export function traveler(
     const pedestrians = !f.interior && (!fly || (p.height ?? 84) < 45) && nearPath(p, 125);
     if (pedestrians && !crowd && document.body.dataset.ready) {
       load("visitors", async () => {
-        crowd = (await import("./visitors")).visitors(scene, camera, control.ground);
+        crowd = (await import("./visitors")).visitors(scene, camera, control.walkingGround, control.raisedWalk);
       });
     }
     if (pedestrians && crowd) crowd.update(f.dt, p);

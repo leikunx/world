@@ -1,8 +1,11 @@
+import {college} from "../college";
+import {musicStage} from "../music-stage";
+import {landCover} from "../land-cover";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { gradeCampus } from "../terrain";
 import { extendCampus } from "../extension";
-import { library } from "../library";
+import { library } from "../library-v4";
 import { entrance } from "../entrance";
 import { lakeside, eastBank } from "../lakeside";
 import { linJican } from "../lin-jican";
@@ -20,21 +23,23 @@ export async function gameGround() {
   stadium(model);
   courts(model);
   lakeside(model);
+  musicStage(model);
   extendCampus(model, () => new T.MeshStandardMaterial());
   const scene = new T.Scene();
   await library(
     model,
     scene,
-    Buffer.from(
-      await Bun.file(new URL("../../../models/library-bay.glb", import.meta.url)).arrayBuffer(),
-    ).toString("base64"),
+    await Bun.file(new URL("../../../models/Dewang-v4-white.glb", import.meta.url)).arrayBuffer(),
+    await Bun.file(new URL("../../../models/Kunluan-white.glb", import.meta.url)).arrayBuffer(),
   );
+  college(model,"Zhou");
+  landCover(model);
   entrance(scene, model, null);
   model.traverse((m: T.Mesh) => {
     if (
       m.isMesh &&
-      ["73583e", "679751", "407b63", "91b55b", "347361"].includes(m.material.name) &&
-      m.name.startsWith("Roads")
+      (["679751", "407b63", "91b55b", "347361"].includes(m.material.name) ||
+      (m.material.name === "73583e" && m.name.startsWith("Roads")))
     )
       m.userData.visualProxy = true;
   });
@@ -42,3 +47,4 @@ export async function gameGround() {
     pool = model.getObjectByName("XA02_Dewang")!.position;
   return { model, raw, ground: (x: number, z: number) => (fixture(x, z, pool) ? null : raw(x, z)) };
 }
+

@@ -1,0 +1,126 @@
+[
+  {
+    "编号": "XQFG-4",
+    "名称": "八闽园",
+    "等级": "A",
+    "路径": "test/dataset/002-八闽园/01-真实资料/入口正面.png",
+    "来源": "https://xaxq.xmu.edu.cn/xqgk/xqfg.htm",
+    "原件链接": "https://xaxq.xmu.edu.cn/virtual_attach_file.vsb?afc=5U49CZnmLaLRrRLQzlsnzlZnR-ZLzMqfoRLYMRCso7UbLm90gihFp2hmCIa0MSyZoSyZLSyYLz62M8lYMmUaL7-ZUmUZLmG4MzM2UmvbolWFMRlaLRWVMNrFLz9bLzV7gjfJQ4Oeo4xZC5APgDTJQty0gzL0gzLJqdpnx&oid=1701703785&e=.png",
+    "采集日期": "2026-12-24",
+    "sha256": "91463a091a8fb8aee339b71333eede00fdc6d5b17e3e3b3ccb332a36c327445c",
+    "分辨率": [
+      2048,
+      1152
+    ],
+    "授权": "仅本地研究比对，未确认再分发许可，原图不入库",
+    "关联地点": [
+      "002"
+    ]
+  },
+  {
+    "编号": "BM-Z19",
+    "等级": "B",
+    "名称": "八闽园东堤",
+    "来源": "https://map.xmu.edu.cn/#/home?campus=377508",
+    "授权": "仅本地研究比对，未确认再分发许可，原图不入库",
+    "关联地点": [
+      "002"
+    ],
+    "格网": [
+      {
+        "id": "19-435208-251261",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435208&y=251261&z=19",
+        "sha256": "6405db441cc2889ce21429412a31cba4075ce6979bd3d3b361fe9533aad0d1a3"
+      },
+      {
+        "id": "19-435209-251261",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435209&y=251261&z=19",
+        "sha256": "a99537e2a32f064b32e4404e917729110783d70a0482516b099e9393ae4db4bb"
+      },
+      {
+        "id": "19-435210-251261",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435210&y=251261&z=19",
+        "sha256": "461fba82097bf959a577de913d22f5d53303746903f9b438b85ac4d995a3df94"
+      },
+      {
+        "id": "19-435211-251261",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435211&y=251261&z=19",
+        "sha256": "ce334ace02be774418c00dfbbd5b251ebc0706d8a43f1236f8047abe95058ab9"
+      },
+      {
+        "id": "19-435208-251262",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435208&y=251262&z=19",
+        "sha256": "d7d476cbfab8be36cef9ad1ea8a1ac971bf5095dbf1f3ec11dc7b829d1517684"
+      },
+      {
+        "id": "19-435209-251262",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435209&y=251262&z=19",
+        "sha256": "955f726c22ea2265a3bdd41b568c1e190cc819d299f27da4fd45accd09f4aaee"
+      },
+      {
+        "id": "19-435210-251262",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435210&y=251262&z=19",
+        "sha256": "6014f12d29f195c2340cfa1d8601789690d2b01efc3480ec39cdc9882a4f9d37"
+      },
+      {
+        "id": "19-435211-251262",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435211&y=251262&z=19",
+        "sha256": "19a93b8e28b7dc5b20817e2d1de2eb0bfc10ebec31f5b91a810b68b2cc1b9747"
+      },
+      {
+        "id": "19-435208-251263",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435208&y=251263&z=19",
+        "sha256": "93dac1144c6035bfb080872ebe13bb097c27b83a7f9b7e51304fee137ab60aa1"
+      },
+      {
+        "id": "19-435209-251263",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435209&y=251263&z=19",
+        "sha256": "f6cc69ccde9c15102cc01e9b91445e35456e15a1b87dcc828bf9a2585a83e442"
+      },
+      {
+        "id": "19-435210-251263",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435210&y=251263&z=19",
+        "sha256": "89b60d4eae24c34d2d4c5f4a5a8a3f781b7248b450440323594a57d39c2aad52"
+      },
+      {
+        "id": "19-435211-251263",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435211&y=251263&z=19",
+        "sha256": "6789694c3d261c29f9f9c1e2520af8f2f25e0f7dc2160874b51b34137fdde2c3"
+      },
+      {
+        "id": "19-435208-251264",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435208&y=251264&z=19",
+        "sha256": "1a7cd4a69953054b20d3347234789229344491460aaefec691a61b06d7e330b7"
+      },
+      {
+        "id": "19-435209-251264",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435209&y=251264&z=19",
+        "sha256": "e7264479852ac7162a49f553c001c3f63b5f0b9a58fb0ba4a37e516bfa24ccea"
+      },
+      {
+        "id": "19-435210-251264",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435210&y=251264&z=19",
+        "sha256": "c8e57c3b57d7adef4683238e1e913c389869972b083e55f5e5a2a5c8d74ef5ec"
+      },
+      {
+        "id": "19-435211-251264",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435211&y=251264&z=19",
+        "sha256": "0241a4d3149f09fbe2e9580034d18129c2a20c3dfc632f08763197c3c1cb1b3f"
+      }
+    ],
+    "路径": "test/dataset/002-八闽园/01-真实资料/东堤俯视.png",
+    "sha256": "47e9393848c3535a8622891cc1896ecca21fe9ef93af65f23b33a37eea46ccd6"
+  },
+  {
+    "编号": "BM-C35",
+    "等级": "C",
+    "名称": "入口斜视模型回归",
+    "来源": "bamin-views.mjs entrance Rev35 2026-12-24",
+    "授权": "本地回归",
+    "关联地点": [
+      "002"
+    ],
+    "路径": "test/dataset/002-八闽园/01-真实资料/模型斜视.png",
+    "sha256": "d668332f2e48dc3e81b754d9543cb8453fc8650357dd391fa5b422a3393fa8f4"
+  }
+]

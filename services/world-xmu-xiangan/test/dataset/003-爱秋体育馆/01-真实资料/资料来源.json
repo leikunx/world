@@ -1,0 +1,76 @@
+[
+  {
+    "编号": "XQFG-5",
+    "名称": "爱秋体育馆",
+    "等级": "A",
+    "路径": "test/dataset/003-爱秋体育馆/01-真实资料/西南航拍.png",
+    "来源": "https://xaxq.xmu.edu.cn/xqgk/xqfg.htm",
+    "原件链接": "https://xaxq.xmu.edu.cn/virtual_attach_file.vsb?afc=5UlQC7UmN8L87YUQ4viLN-sMz9inlLqaUmV2MzLiU8C8M7U0gihFp2hmCIa0MSyZLShRokybn7r2nNL8MzL4M4L4L4f2nzV2U8LiM4vaUmnFL7UDMRliUzQFLzARo7M2gjfJQ4Oeo4xZC5APgDTJQty0gzL0gzLJqdpnx&oid=1701703785&e=.png",
+    "采集日期": "2026-12-24",
+    "sha256": "edd5ed159b944fee74d3cc075d91316218f038e78371dae993c355006e1c4107",
+    "分辨率": [
+      2048,
+      1365
+    ],
+    "授权": "仅本地研究比对，未确认再分发许可，原图不入库",
+    "关联地点": [
+      "003"
+    ]
+  },
+  {
+    "编号": "AQ-Z19",
+    "等级": "B",
+    "名称": "爱秋体育馆南广场",
+    "来源": "https://map.xmu.edu.cn/#/home?campus=377508",
+    "授权": "仅本地研究比对，未确认再分发许可，原图不入库",
+    "格网": [
+      {
+        "id": "19-435201-251264",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435201&y=251264&z=19",
+        "sha256": "cecce0c2a76559206159f0ea72b08ac3947a8e691ffa2eb86312db4ed2cdf8c0"
+      },
+      {
+        "id": "19-435202-251264",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435202&y=251264&z=19",
+        "sha256": "cb9a299a551f6060b6c7004db62bbeea81b28e4ee55fe90f24ea468f975eef8d"
+      },
+      {
+        "id": "19-435203-251264",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435203&y=251264&z=19",
+        "sha256": "4f0a550ce44846e177f36f7ea93be8a0db93f5d1ee4a43e7c34a62827286e0d8"
+      },
+      {
+        "id": "19-435201-251265",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435201&y=251265&z=19",
+        "sha256": "ce3d55d0e4c59399bf5a0a7add96a6cef35addef3d24be7c48c8ab0f4f01423f"
+      },
+      {
+        "id": "19-435202-251265",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435202&y=251265&z=19",
+        "sha256": "f61d66ff4876cd16175c827675526e5c8f478d3269a754f5fc2bcaf71337c52f"
+      },
+      {
+        "id": "19-435203-251265",
+        "url": "https://map.xmu.edu.cn/map?lyrs=last&x=435203&y=251265&z=19",
+        "sha256": "b67839c6e253a81cac351eb82f118abada3e85538fb7837ea1668999edbbdeb9"
+      }
+    ],
+    "路径": "test/dataset/003-爱秋体育馆/01-真实资料/广场俯视.png",
+    "sha256": "b797f08a5d10990c71711d4109c8a3bd0a26a2309dcc1a7900bdf6b2b84667cf",
+    "关联地点": [
+      "003"
+    ]
+  },
+  {
+    "编号": "AQ-C55",
+    "等级": "C",
+    "名称": "爱秋体育馆台阶模型回归",
+    "来源": "aiqiu-walk.mjs Rev55 stairs.png",
+    "授权": "本地回归",
+    "路径": "test/dataset/003-爱秋体育馆/01-真实资料/台阶模型.png",
+    "sha256": "c9beaec8d661005bee96169f04351b02634427908696b6b1fd6307af11ce4ff4",
+    "关联地点": [
+      "003"
+    ]
+  }
+]

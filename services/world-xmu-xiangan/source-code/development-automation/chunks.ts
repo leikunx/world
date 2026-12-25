@@ -51,7 +51,8 @@ export function chunks(): GetManualChunk {
     }
     if (/\/(GLTFLoader|BufferGeometryUtils)\.js$/.test(id)) return "gltf";
     if (/\/(elevation\.ts|sites\.json|copernicus\.json)$/.test(id)) return "survey";
-    if (/\/(hill|south-axis|terrain|lakeside)\.ts$/.test(id)) return "landscape";
+    if (/\/(hill|south-axis|terrain|lakeside|waterways|streets|crossings|dewang-square)\.ts$/.test(id)) return "landscape";
+    if (/\/(land-cover|college-parts|library-v4)\.ts$/.test(id)) return "campus-details";
     if (id.endsWith("/models/landmarks.json")) return "studies";
     if (/\/(college|study-plaza|aiqiu|siyuan|natatorium|golf|library|entrance)\.ts$/.test(id))
       return "landmarks";

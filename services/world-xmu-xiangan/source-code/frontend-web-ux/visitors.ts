@@ -66,15 +66,23 @@ export function walkers() {
   };
 }
 
-export function visitors(scene: T.Scene, camera: T.PerspectiveCamera, ground: Ground) {
+export function pedestrianFloor(camera: Point, ground: Ground, raisedWalk: (x: number, z: number) => boolean) {
+  return (x: number, z: number) => {
+    const base = elevation(x, z);
+    // Both lake lanes cross the arched deck. Do not switch to the lake
+    // datum when walkers cross the near-detail distance.
+    const crossing = x >= 46 && x <= 54 && z >= -122 && z <= -40;
+    if (!crossing && (camera.x - x) ** 2 + (camera.z - z) ** 2 > 35 ** 2) return base + .35;
+    const h = ground(x, z);
+    return h != null && (Math.abs(h - base) <= 1.6 || raisedWalk(x, z)) ? h : base + .35;
+  };
+}
+
+export function visitors(scene: T.Scene, camera: T.PerspectiveCamera, ground: Ground,
+  raisedWalk: (x: number, z: number) => boolean) {
   const { people, step } = walkers();
   const mobile = matchMedia("(pointer:coarse)").matches;
-  const floor = (x: number, z: number) => {
-    const base = elevation(x, z);
-    if ((camera.position.x - x) ** 2 + (camera.position.z - z) ** 2 > 35 ** 2) return base + 0.35;
-    const h = ground(x, z);
-    return h == null || Math.abs(h - base) > 1.6 ? base + 0.35 : h;
-  };
+  const floor = pedestrianFloor(camera.position, ground, raisedWalk);
   const draw = pedestrians(people.length, floor, mobile);
   draw.root.visible = false;
   scene.add(draw.root);

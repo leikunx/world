@@ -1,4 +1,6 @@
-import sites from "./sites.json";
+﻿import sites from "./sites.json";
+import {diningApproach,diningHall} from "./siyuan-layout";
+import { entrance, entranceYaw } from "./bamin-layout";
 
 export type Point = { x: number; z: number };
 export type Place = Point & {
@@ -20,7 +22,7 @@ export const bearing = (a: Point, b: Point) => Math.atan2(b.x - a.x, a.z - b.z);
 export const inside = (x: number, z: number) => x > -1230 && x < 805 && z > -1280 && z < 510;
 export const modes = { walk: "步行", bike: "骑行", car: "驾驶", fly: "飞行" };
 export type Mode = keyof typeof modes;
-export type Pose = Point & { yaw: number; mode: Mode; height?: number; pitch?: number };
+export type Pose = Point & { yaw: number; mode: Mode; height?: number; pitch?: number; floorY?: number };
 export function getSaved(): Pose | undefined {
   try {
     const s = JSON.parse(localStorage.getItem(saveKey) ?? "null");
@@ -34,6 +36,7 @@ export function getSaved(): Pose | undefined {
       const pose: Pose = { x: s.x, z: s.z, yaw: s.yaw, mode: s.mode };
       if (s.mode === "fly" && Number.isFinite(s.height))
         pose.height = Math.max(8, Math.min(220, s.height));
+      if (s.mode === "walk" && Number.isFinite(s.floorY)) pose.floorY = s.floorY;
       if (Number.isFinite(s.pitch)) pose.pitch = Math.max(-1.42, Math.min(1.22, s.pitch));
       return pose;
     }
@@ -93,12 +96,13 @@ function special(
 export const landmarks: Place[] = [
   special("gate", "南门", -50, 310, 62, 14, "south gate 正门"),
   special("steps", "南门台阶", -67, 187, 34, 25, "axis 中轴"),
-  site("德旺图书馆", -67 + 16 * Math.tan(0.075), 155, "library dewang", { yaw: -0.075, pitch: 0 }),
+  // V4 south forecourt, looking up from the original exterior return point.
+  site("德旺图书馆", -67, 166, "library dewang", { yaw: 0, pitch: 0.32 }),
   special("shore", "湖岸", -25, -4, 22, 20, "lake lakeside"),
   special("bridge", "湖心桥", 50, -95, 16, 65, "bridge"),
   site("航空航天学院", -142, -198, "aerospace", { yaw: 0.54, pitch: 0.28 }),
   site("学生广场", 147, -188, "plaza"),
-  site("林积灿楼", 356, -231, "activity"),
+  site("林积灿楼", 356, -231, "activity", { yaw: .11, pitch: .13 }),
   site("一期运动场", 617, -292, "stadium", { yaw: 1.81, pitch: 0.02 }),
   special("east", "东门", 715, -158, 38, 35, "east gate"),
   site("金泉楼", 330, 6, "jinquan"),
@@ -139,13 +143,32 @@ const southPlaza = special(
 );
 southPlaza.landing = { x: -44, z: 298 };
 southPlaza.framing = { yaw: -0.15, pitch: 0.08 };
+const boardwalk = special("boardwalk", "湖畔漫步", 220, -98.75, 4, 4, "芙蓉湖 木栈道 湖边");
+boardwalk.landing = { x: 220, z: -98.75 };
+boardwalk.framing = { yaw: -2.08, pitch: -0.16 };
+const music = special("music-stage", "湖畔音乐舞台", 151, -173, 46, 46,
+  "俊海浩韵学生广场 俊海浩韵 学生广场 音乐舞台 音乐广场 舞台 露天舞台 music stage musicstage");
+music.landing = { x: 151, z: -205 };
+music.framing = { yaw: Math.PI, pitch: 0.08 };
 const memorial = special("statue", "陈嘉庚铜像", -60.5, 210, 5, 5, "铜像 jiageng");
 memorial.landing = { x: -56, z: 221 };
 memorial.framing = { yaw: -0.22, pitch: 0.195 };
+// The park centroid is far from the signed pedestrian entrance.
+site("八闽园", entrance[0]+8*Math.sin(entranceYaw), entrance[1]+8*Math.cos(entranceYaw),
+  "bamin 八闽园入口", {yaw:-entranceYaw,pitch:.24});
+// Aim at the occupied facade, with enough setback to see the wings and roof.
+site("综合楼", 473, -386, "一期综合楼 综合楼片区", { yaw: -.115, pitch: .09 });
+site("竞丰餐厅", 452, -516, "竞丰 jingfeng", { yaw: 1.75, pitch: .12 });
+site("物理天文台", -466, -67, "天文馆 天文台 observatory", { yaw: 0, pitch: .05 });
+const diningLanding=diningApproach(51);
+site("思源餐厅",diningLanding.x,diningLanding.z,"siyuan 思源餐厅入口",
+  {yaw:-diningHall.yaw,pitch:.24});
 export const places = [
   ...landmarks,
   southPlaza,
   memorial,
+  boardwalk,
+  music,
   ...options.filter((s) => !landmarks.includes(s)),
 ];
 export function findPlace(raw: string | null) {
@@ -205,3 +228,5 @@ export function approach(p: Place, valid: (x: number, z: number) => boolean) {
 export function formatDistance(m: number) {
   return m >= 1000 ? (m / 1000).toFixed(1) + " km" : Math.round(m) + " m";
 }
+
+

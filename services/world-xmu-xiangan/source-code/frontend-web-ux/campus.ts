@@ -1,14 +1,20 @@
+﻿import { libraryPalms, palmOverview } from "./axis-palms";
+import { landmarkDetails } from "./landmark-details";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { benches as seatLocations } from "./obstacles";
 import { stadium } from "./stadium";
-import { library } from "./library";
+import { library } from "./library-v4";
+import {landCover,forestFloor} from "./land-cover";
+import {college} from "./college";
 import { bronzeBase } from "./study-plaza";
-import { entrance } from "./entrance";
+import { entrance, gateLayers } from "./entrance";
 import { modelBytes, campusTextures } from "./resources";
 import { courts } from "./courts";
 import { linJican } from "./lin-jican";
 import { eastBank, lakeside } from "./lakeside";
+import { lightStage, musicStage, stageWhitebox } from "./music-stage";
+
 import { gradeCampus } from "./terrain";
 import { elevation } from "./elevation";
 import { extendCampus, plantCampus } from "./extension";
@@ -45,7 +51,8 @@ async function init() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, compact ? 1.5 : 1.7));
   const scene = new T.Scene();
   scene.background = new T.Color(0xe0efe9);
-  scene.fog = new T.FogExp2(0xe0efe9, 0.000065);
+  const atmosphere = new T.FogExp2(0xe0efe9, 0.000065);
+  scene.fog = atmosphere;
   const camera = new T.PerspectiveCamera(44, 1, 1.9, farPlane);
   const sun = new T.DirectionalLight(0xfff1d9, 3.05),
     hemi = new T.HemisphereLight(0xfffef4, 0xc0cbdc, 1.58);
@@ -59,6 +66,13 @@ async function init() {
   renderer.shadowMap.enabled = !compact;
   renderer.shadowMap.autoUpdate = false;
   const frames = new SceneFrames(draw);
+  // Release the old GPU buffers before a reload builds the next campus.
+  // History-cache entries resume the same renderer on pageshow.
+  window.addEventListener("pagehide", (event) => {
+    if (event.persisted) return;
+    renderer.dispose();
+    renderer.forceContextLoss();
+  });
   const textures = campusTextures(compact);
   const gameFactory = (cmd: Action) => import("./game").then((m) => m.prepareGame(cmd));
   const colorModules = () => {
@@ -102,13 +116,25 @@ async function init() {
   stadium(model);
   courts(model);
   lakeside(model);
+
+  const stage = musicStage(model);
   extendCampus(model);
   const joinery = new T.Scene(),
     trees = new T.Scene(),
     fixtures = new T.Scene();
+  const overviewPalms = palmOverview();
+  trees.add(overviewPalms);
   // Keep the geometry and camera in one WebGL context across transitions.
-  const windows = await library(model, joinery, null);
-  let windowLoad: Promise<void> | undefined;
+  await library(model, joinery);
+  trees.add(libraryPalms(model.getObjectByName("XA02_Dewang")!));
+  college(model,"Zhou");
+  landCover(model);
+  let loadForest: ReturnType<typeof forestFloor> | undefined;
+  let reflect: ((near:boolean)=>void) | undefined;
+  let loadingWater=false;
+  // Permanent signs and lamps use normal frustum culling in every colour view.
+  // Only nearby seating and promenade foliage use the distance switch.
+  const {nearby:gateDetails,update:updateGate} = gateLayers(fixtures);
   const monument = entrance(fixtures, model);
   // The source tree proxies are replaced in the colored scene. Hide them
   // before the first whitebox too, so toggling modes is reversible.
@@ -122,7 +148,13 @@ async function init() {
       mesh.userData.visualProxy = true;
     }
   });
-  scene.add(model, joinery, trees, fixtures);
+  for (const part of [...model.children]) {
+    if (part.name === "DewangBorder" || part.name === "DewangPalms") trees.add(part);
+  }
+  const shells = [model.getObjectByName("Kunluan")];
+  const details = new T.Group();
+  const loadDetails = landmarkDetails(details);
+  scene.add(model, joinery, trees, fixtures, details);
   const original = new Map<T.Mesh, T.Mesh["material"]>();
   const clay = new Map<number, T.MeshStandardMaterial>();
   // Snapshot the source palette before finish() can replace materials.
@@ -136,7 +168,7 @@ async function init() {
       name === "CampusTerrain" || /bfd593|leafy_grass|679751|407b63|91b55b|347361/.test(id);
     const water = id === "51baba" || id === "65a9bd";
     const building =
-      /^(Building|XA0[1246789]|XA1[0126]|Wenxuan|Kunluan|Xuewu|Huang|Zhou|Engineering|GateMarker|SouthAxisMemorial)/.test(
+      /^(Building|XA0[1246789]|XA1[0126]|Wenxuan|Kunluan|Xuewu|Huang|Zhou|Engineering|GateMarker|Music|SouthAxisMemorial)/.test(
         name,
       );
     const color = water
@@ -151,6 +183,7 @@ async function init() {
     palette.set(o, color ?? o.material.color?.getHex() ?? 0xf4f4f0);
   });
   function whitebox(on: boolean) {
+    stageWhitebox(model, on);
     if (!on) {
       for (const [mesh, material] of original) mesh.material = material;
       original.clear();
@@ -200,16 +233,19 @@ async function init() {
       T.MeshStandardMaterial
     >;
     lamps.material.emissiveIntensity = evening ? 7 : 1;
+    lightStage(model,evening);
     lightDirty = true;
     frames.request();
   }
   async function color() {
     const [{ finish, studyWindows }, { grove }, { Sky }] = await colors!;
     facades = studyWindows(model);
+    shells.push(facades.getObjectByName("Kunluan_Bays"),facades.getObjectByName("Kunluan_Fins"));
     scene.add(facades);
-    grove(trees, model);
-    plantCampus(trees);
+    const foliage = grove(trees, model);
+    plantCampus(trees, undefined, foliage);
     await finish(model, textures.loader);
+    loadForest=forestFloor(model);
     sky = new Sky();
     sky.scale.setScalar(2500);
     sky.material.fragmentShader = sky.material.fragmentShader.replace(
@@ -238,7 +274,7 @@ async function init() {
       if (hit) {
         seat.position.copy(hit.point);
         seat.rotation.y = (-side * Math.PI) / 2;
-        fixtures.add(seat);
+        gateDetails.add(seat);
       }
     }
     lightDirty = true;
@@ -260,8 +296,25 @@ async function init() {
     lightDirty = true;
     frames.request();
   }
+  function refreshLighting() {
+    lightDirty = true;
+    frames.request();
+  }
   function draw() {
     if (document.body.dataset.busy) return;
+    details.visible = !white;
+    if (!white) {
+      stage(camera, refreshLighting);
+      camera.updateMatrixWorld();
+      loadDetails(camera, refreshLighting);
+    }
+    const useShell = white || !details.getObjectByName("KunluanDetails")?.visible;
+    for (const part of shells) {
+      if (part && part.visible !== useShell) {
+        part.visible = useShell;
+        lightDirty = true;
+      }
+    }
     const close = near || !!atlas?.close();
     const gate =
       !white &&
@@ -291,21 +344,25 @@ async function init() {
       southLoad ??= import("./promenade")
         .then((module) => {
           south = module.promenade();
-          fixtures.add(south);
+          gateDetails.add(south);
           lightDirty = true;
           frames.request();
         })
         .catch(() => toast("南门花木加载失败"));
-    if (south) south.visible = gate;
+    if (updateGate(white,gate) || trees.visible !== (!white && (near || showTrees)))
+      lightDirty = true;
+
+    overviewPalms.visible = !gate || !south;
     if (!white && close) textures.detail(frames.request);
     if (gate) benches ??= furnishings().catch(() => toast("座椅模型未加载"));
-    const radius = near ? 105 : 1500,
+    // Keep the near shadow texel below 7 cm without increasing GPU memory.
+    const radius = near ? 70 : 1500,
       center = near ? camera.position : middle;
     if (
       !compact &&
       (lightDirty ||
         sun.shadow.camera.right !== radius ||
-        sun.target.position.distanceTo(center) > 38)
+        sun.target.position.distanceTo(center) > (near ? 22 : 38))
     ) {
       sun.target.position.copy(center);
       sun.position.copy(center).addScaledVector(sunOffset, near ? 1 : 3);
@@ -318,21 +375,28 @@ async function init() {
       });
       sun.shadow.camera.updateProjectionMatrix();
       sun.shadow.bias = near ? -0.00006 : -0.00055;
-      sun.shadow.normalBias = near ? 0.07 : 0.6;
+      sun.shadow.normalBias = near ? 0.047 : 0.6;
       renderer.shadowMap.needsUpdate = true;
       lightDirty = false;
     } else if (compact) sun.position.copy(sunOffset);
     if (!white || relief) displayContours(relief && !near);
     if (white && !relief) atlas?.restoreLand();
-    joinery.visible =
-      !white && close && Math.hypot(camera.position.x + 67, camera.position.z - 89) < 485;
-    if (joinery.visible)
-      windowLoad ??= windows()
-        .then(frames.request)
-        .catch(() => toast("图书馆窗组未加载"));
+    const {x,y,z} = camera.position;
+    const closeToLake = !white && y<44 && y>13.65 && x>-270 && x<365 && z<28 && z>-495;
+    if(closeToLake && !loadingWater){
+      loadingWater=true;
+      import("./lake-view").then(async ({ lakeView, timberMaterial }) => {
+        if(renderer.extensions.has("EXT_color_buffer_float")) reflect=lakeView(model,sun);
+        frames.request();
+        await timberMaterial(model);
+        frames.request();
+      }).catch(console.warn);
+    }
+    if(!white && loadForest) loadForest(camera.position).then(changed=>{if(changed)frames.request()}).catch(console.warn);
+    reflect?.(closeToLake);
     if (facades) facades.visible = !white;
     trees.visible = !white && (near || showTrees);
-    fixtures.visible = gate;
+
     if (sky) {
       sky.visible = !white;
       sky.position.copy(camera.position);
@@ -395,6 +459,8 @@ async function init() {
     displayContours(false);
     white = next === "whitebox";
     near = next === "game";
+    // At street level retain foreground contrast and soften the distant skyline.
+    atmosphere.density = near ? 0.00092 : 0.000065;
     relief = false;
     try {
       await prepare(next, cmd);
@@ -453,7 +519,8 @@ async function init() {
     const { capture } = await import("./capture");
     if (!white) await textures.detail(frames.draw);
     Object.assign(window, {
-      captureGrid: capture(renderer, scene, sky ?? new T.Group()),
+      captureGrid: capture(renderer, scene, sky ?? new T.Group(),
+        auditCamera => loadDetails.prepareGrid(auditCamera, shells)),
       xaReview: { camera, scene, renderer, frames, sun, hemi },
     });
   }

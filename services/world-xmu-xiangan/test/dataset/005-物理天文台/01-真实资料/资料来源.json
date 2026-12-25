@@ -1,0 +1,47 @@
+[
+  {
+    "编号": "OBS-0",
+    "名称": "01-正面全景",
+    "等级": "A",
+    "路径": "test/dataset/005-物理天文台/01-真实资料/01-正面全景.jpg",
+    "来源": "https://astro.xmu.edu.cn/XMUObservatory.htm",
+    "原件链接": "https://astro.xmu.edu.cn/virtual_attach_file.vsb?afc=VLm72PM8-sM4f7MdmMfnm-PUlW7LlW-7L7LaL4vsUNCPLRl0gihFp2hmCIa0LSybUSy8n1h2n7lZMNLaMlLsLRCbnlUaMN-YLl7aUmNinlWFU4fRLRUZoznFMm7DLmNJqjfjo4OeoDV46dW054-aLm70qIbtpYyPLz98g47bMm-igtA8pUWcc&oid=1747104959&tid=1184&nid=19625&e=.jpg",
+    "sha256": "c01874dd0ca0cab9076bb2649c2065120c2152bf47b6bf44e6e07e2610e86c46",
+    "分辨率": [
+      2048,
+      1536
+    ],
+    "采集日期": "2026-12-25",
+    "授权": "仅本地核对，未确认再分发许可，不入库不发布"
+  },
+  {
+    "编号": "OBS-3",
+    "名称": "02-入口斜视",
+    "等级": "A",
+    "路径": "test/dataset/005-物理天文台/01-真实资料/02-入口斜视.jpg",
+    "来源": "https://astro.xmu.edu.cn/info/1050/3665.htm",
+    "原件链接": "https://astro.xmu.edu.cn/virtual_attach_file.vsb?afc=ZLmCbYL4UYUmCioER9DL4UiLNW2M8leDMmWfL8UYM8rVnRL0gihFp2hmCIa0L1ysokhfLYysn7nVLzfRMmf2o7-PM47iMmNanz9inRUDMzTFoR6RUNUaozWFMzr2LRvJqjfjo4OeoDV46dW054-aLm70qIbtpYyPLRlag4LDMmlJqdynx&oid=1747104959&tid=1050&nid=3665&e=.jpg",
+    "sha256": "77c890c4d315a7b06261fddcea75796ff562bff32fa3542fb45a37d0d2945a87",
+    "分辨率": [
+      2048,
+      1365
+    ],
+    "采集日期": "2026-12-25",
+    "授权": "仅本地核对，未确认再分发许可，不入库不发布"
+  },
+  {
+    "编号": "OBS-4",
+    "名称": "03-门边近景",
+    "等级": "A",
+    "路径": "test/dataset/005-物理天文台/01-真实资料/03-门边近景.jpg",
+    "来源": "https://astro.xmu.edu.cn/info/1050/3665.htm",
+    "原件链接": "https://astro.xmu.edu.cn/virtual_attach_file.vsb?afc=ZnmfbkM7-8UNWfLER94LN-DUmWRnmrefozvZMzLbMzC4nRL0gihFp2hmCIa0U1ysoShRnSy4LN-DL46fLzvYn7L8Mz-ZL8rRMlCPnRW2nmrFUzLPLzU8UzfFL4r7M8UJqjfjo4OeoDV46dW054-aLm70qIbtpYyPLRlag4LDMmlJqdynx&oid=1747104959&tid=1050&nid=3665&e=.jpg",
+    "sha256": "f5184f7a2bcca838826becb072c1aa43a18f08baa1019ede5b2828e50f926776",
+    "分辨率": [
+      2048,
+      1365
+    ],
+    "采集日期": "2026-12-25",
+    "授权": "仅本地核对，未确认再分发许可，不入库不发布"
+  }
+]

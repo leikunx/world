@@ -1,12 +1,12 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { foyerFloor } from "./entrance-floor";
+import { foyerFloor, hallAnchorZ } from "./entrance-floor";
 const c = Math.cos(0.075),
   s = Math.sin(0.075);
 export function readingRoom() {
   const group = new T.Group();
   group.name = "德旺图书馆 · 门厅";
-  group.position.set(-67 - 50 * s, foyerFloor, 139 - 50 * c);
+  group.position.set(-67 - 50 * s, foyerFloor, hallAnchorZ - 50 * c);
   group.rotation.y = 0.075;
   const doors = [new T.Group(), new T.Group()];
   const batches = new Map<number, T.BufferGeometry[]>();
@@ -21,7 +21,14 @@ export function readingRoom() {
   box(0, -0.025, 42.6, 15, 0.05, 13.3, 0xdac5a6);
   for (let i = -7; i < 8; i++) box(i, 0.004, 42, 0.014, 0.008, 12, 0xac9677);
   for (let i = 36; i < 49; i++) box(0, 0.004, i, 15, 0.008, 0.014, 0xac9677);
-  box(0, 5.3, 42, 15, 0.1, 12, trim);
+  box(0, 5.3, 42.75, 15, 0.1, 13.5, trim);
+  box(0, 2.65, 36, 15, 5.3, .15, trim);
+  box(0, 4.35, 49.42, 15, 1.8, .22, trim);
+  for (const side of [-1, 1]) {
+    box(side * 7.46, 2.65, 42.75, .12, 5.3, 13.5, trim);
+    box(side * 4.65, 1.72, 49.22, 5.7, 3.45, .12, 0x466474);
+    for (const u of [1.8, 3.7, 5.6, 7.45]) box(side * u, 1.72, 49.32, .1, 3.45, .18, trim);
+  }
   box(0, 0.012, 42.8, 3, 0.018, 11.6, 0x305f58);
   for (const side of [-1, 1]) {
     box(side * 1.37, 0.026, 42.8, 0.035, 0.014, 11.6, brass);
@@ -50,9 +57,9 @@ export function readingRoom() {
         }
       }
     }
+    box(side * 3.65, 5.04, 42, 0.06, 0.25, 12, oak);
     for (const z of [38, 42, 46]) {
       box(side * 3.65, 5.17, z, 4.6, 0.14, 0.44, 0xfff0b2);
-      box(side * 3.65, 5.04, z, 0.06, 0.25, 12, oak);
     }
     const door = doors[side === -1 ? 0 : 1];
     const pane = new T.Mesh(

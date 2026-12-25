@@ -1,4 +1,5 @@
-﻿import * as T from "three";
+﻿import { southRoad } from "./south-road";
+import * as T from "three";
 import { studyPlaza } from "./study-plaza";
 import { drape } from "./terrain";
 import { elevation } from "./elevation";
@@ -33,6 +34,61 @@ export function entrance(scene: T.Scene, model: T.Group, map: T.Texture | null =
   approach.name = "SouthEntryPavers";
   approach.receiveShadow = true;
   model.add(approach);
+  // Flare the two shoulders of the paved connection. Outside the gate
+  // opening the grass sits 43 cm below both asphalt surfaces.
+  const shoulders = [];
+  for (const side of [-1, 1]) {
+    const span = 44;
+    const surface = new T.PlaneGeometry(span, 30, 44, 30).rotateX(-Math.PI / 2);
+    const p = surface.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const lateral = span / 2 + side * p.getX(i);
+      const x = -50 + side * (14.5 + lateral);
+      const z = 350 + p.getZ(i);
+      const plazaEdge = 350.568 - ((x + 97.68) * 10.14) / 96.47;
+      const roadEdge =
+        side < 0
+          ? 353.65 - ((x + 51.95) * 65.22) / 300.97
+          : 353.68 - ((x + 52.06) * 55.14) / 400.99;
+      const outside =
+        side < 0 ? -97.68 + (z - 350.568) * 0.105 - x : x + 1.21 - (z - 340.43) * 0.105;
+      const plazaDistance = Math.hypot(Math.max(0, outside), Math.max(0, z - plazaEdge));
+      const distance = Math.min(lateral, plazaDistance, Math.max(0, roadEdge - z));
+      const drop = Math.max(0, distance - 0.3) * 0.12;
+      const fade = Math.max(
+        T.MathUtils.smoothstep(lateral, 40, 44),
+        1 - T.MathUtils.smoothstep(z, 335, 340),
+        T.MathUtils.smoothstep(z, 363, 365),
+      );
+      const y = T.MathUtils.lerp(Math.max(-0.1, 0.368 - drop), -0.1, fade);
+      p.setXYZ(i, x, y, z);
+    }
+    shoulders.push(drape(surface));
+    // Extend the verge beyond the plaza. Bury the inner edge under
+    // the asphalt to avoid a coplanar strip along the carriageway.
+    const endX = side < 0 ? -352.92 : 348.93;
+    const startX = -50 + side * 49;
+    const verge = new T.PlaneGeometry(1, 5, Math.ceil(Math.abs(endX - startX) / 2), 10).rotateX(
+      -Math.PI / 2,
+    );
+    const v = verge.attributes.position;
+    for (let i = 0; i < v.count; i++) {
+      const x = T.MathUtils.lerp(Math.min(startX, endX), Math.max(startX, endX), 0.5 + v.getX(i));
+      const edge =
+        side < 0
+          ? 353.65 - ((x + 51.95) * 65.22) / 300.97
+          : 353.68 - ((x + 52.06) * 55.14) / 400.99;
+      const depth = 2 - v.getZ(i);
+      const y = 0.332 - Math.max(0, depth - 0.2) * 0.115;
+      v.setXYZ(i, x, y, edge - depth);
+    }
+    shoulders.push(drape(verge));
+  }
+  const flares = new T.Mesh(mergeGeometries(shoulders), approach.material);
+  flares.name = "SouthEntryShoulders";
+  flares.receiveShadow = true;
+  model.add(flares);
+  scene.add(southRoad(), southRoad(true));
   const monument = studyPlaza(model);
   for (const side of [-1, 1]) {
     const texture = side === 1 || !map ? map : plaqueTexture("翔安校区");
@@ -74,4 +130,18 @@ export function entrance(scene: T.Scene, model: T.Group, map: T.Texture | null =
   lanterns.name = "Gate_Lanterns";
   scene.add(metal, lanterns);
   return monument;
+}
+
+export function gateLayers(fixtures: T.Scene) {
+  const nearby = new T.Group();
+  nearby.name = "SouthGateNearby";
+  fixtures.add(nearby);
+  function update(white: boolean, close: boolean) {
+    const showNearby = !white && close;
+    const changed = fixtures.visible !== !white || nearby.visible !== showNearby;
+    fixtures.visible = !white;
+    nearby.visible = showNearby;
+    return changed;
+  }
+  return { nearby, update };
 }

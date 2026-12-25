@@ -1,5 +1,8 @@
+﻿import {touchesMedian} from "./south-road";
+import { touchesStage } from "./vehicle-footprint";
 import { fixture } from "./obstacles";
-import { onStairs } from "./south-axis";
+import { pedestrianOnly } from "./south-axis";
+import { poolRoofRise } from "./natatorium";
 import type { SceneFrames } from "./scene-frames";
 import * as T from "three";
 import { surface } from "./ground";
@@ -68,7 +71,7 @@ export function setupPlay(
   // The shallow courtyard pool still has a measured surface for rendering,
   // but its rim is the limit of a walk, ride, or flight landing.
   const pool = model.getObjectByName("XA02_Dewang")?.position;
-  const ground = (x: number, z: number) => (pool && fixture(x, z, pool) ? null : mesh()(x, z));
+  const ground = (x: number, z: number, walking=false) => (pool && fixture(x, z, pool) ? null : walking ? mesh().walkFloor(x,z) : mesh()(x, z));
   const panel = document.querySelector<HTMLElement>("#play")!;
   const meter = document.querySelector<HTMLElement>("#altimeter")!;
   const start = document.querySelector<HTMLButtonElement>("#start")!,
@@ -103,14 +106,15 @@ export function setupPlay(
     else status.textContent = text;
   }
   function pressed(code: string) {
-    if (keys.has(code)) return true;
+    // Physical keys may share a direction and be released in either order.
+    for (const key of keys) if ((bindings[key] ?? key) === code) return true;
     for (const v of pointers.values()) if (v === code) return true;
     return false;
   }
   function save() {
     if (!active || !dirty) return;
     try {
-      localStorage.setItem(key, JSON.stringify({ ...p, pitch }));
+      localStorage.setItem(key, JSON.stringify({ ...p, pitch, floorY: p.mode === "walk" && atPoolEntrance(p) ? groundHeight : undefined }));
       resume.hidden = false;
       dirty = false;
     } catch {
@@ -136,19 +140,26 @@ export function setupPlay(
     if (ui) document.getElementById("stick")!.style.transform = "";
     save();
   }
+  function steer(delta:number) {
+    if (!(touchesMedian(p.x,p.z,p.yaw+delta,p.mode) || touchesStage(p.x,p.z,p.yaw+delta,p.mode))) p.yaw+=delta;
+  }
   function roof(x: number, z: number) {
     const ray = new T.Raycaster(new T.Vector3(x, 140, z), new T.Vector3(0, -1, 0));
     const name = ray.intersectObject(model, true)[0]?.object.name || "";
     return /^(Building|XA02|XA04|XA0[6-9]|XA1[0126]|Xuewu|Wenxuan|Kunluan|Huang|Zhou|Engineering)/.test(name);
   }
-  function canLand(mode: Mode, x: number, z: number, h: number | null) {
+  function canLand(mode: Mode, x: number, z: number, h: number | null, yaw=p.yaw) {
     if (mode === "fly") return true;
-    if ((mode === "car" || mode === "bike") && onStairs(x, z)) return false;
-    return h != null && (h <= base(x, z) + 1.6 || (mode === "walk" && roof(x, z)));
+    if ((touchesMedian(x,z,yaw,mode) || touchesStage(x,z,yaw,mode))) return false;
+    if ((mode === "car" || mode === "bike") && pedestrianOnly(x, z)) return false;
+    return h != null && (h <= base(x, z) + 1.6 || (mode === "walk" && (mesh().stageWalk(x,z) || mesh().bridgeWalk(x,z) || roof(x, z))));
   }
   function walkable(x: number, z: number) {
-    const h = ground(x, z);
-    return h != null && Math.abs(h - base(x, z)) < 1.6;
+    const h = ground(x, z,true);
+    return h != null && (Math.abs(h - base(x, z)) < 1.6 || mesh().stageWalk(x,z) || mesh().bridgeWalk(x,z));
+  }
+  function atPoolEntrance(pos: {x:number; z:number}) {
+    return Math.abs(pos.x) <= 8.6 && pos.z >= -491.6 && pos.z <= -488.1;
   }
   function read() {
     const s = getSaved();
@@ -159,7 +170,22 @@ export function setupPlay(
       model.getObjectByName("XA02_Dewang")
     )
       return s;
-    if (s && canLand(s.mode, s.x, s.z, s.mode === "fly" ? null : ground(s.x, s.z))) return s;
+    // Old entrance saves lack a vertical coordinate. A downcast at a pier
+    // can hit the vault instead of the platform beneath it.
+    if (s && s.mode !== "fly" && atPoolEntrance(s)) {
+      const h = ground(s.x, s.z, true);
+      const savedRoof = s.mode === "walk" && s.floorY != null && h != null &&
+        h > base(s.x,s.z)+10 && (Math.abs(h-s.floorY)<0.5 ||
+          Math.abs(h - s.floorY - poolRoofRise(s.x)) < 0.5);
+      if (!savedRoof) {
+        if (walkable(s.x,s.z)) return { ...s, mode: "walk" as const };
+        if (walkable(s.x,-490)) return { ...s, z: -490, mode: "walk" as const };
+      }
+    }
+    // Older saves may predate vehicle restrictions on pedestrian stairs.
+    if (s && (s.mode === "car" || s.mode === "bike") && (pedestrianOnly(s.x, s.z)||(touchesMedian(s.x,s.z,s.yaw,s.mode) || touchesStage(s.x,s.z,s.yaw,s.mode))) && walkable(s.x, s.z))
+      return { ...s, mode: "walk" as const };
+    if (s && canLand(s.mode, s.x, s.z, s.mode === "fly" ? null : ground(s.x, s.z,s.mode==="walk"),s.yaw)) return s;
   }
   resume.hidden = !read();
   function exit() {
@@ -186,7 +212,7 @@ export function setupPlay(
       alert("请先走到门外的空地");
       return;
     }
-    const height = mode === "fly" ? null : ground(p.x, p.z);
+    const height = mode === "fly" ? null : ground(p.x, p.z,mode==="walk");
     if (!canLand(mode, p.x, p.z, height)) {
       alert(mode === "walk" ? "这里无法降落，请移到楼顶或空地" : "请先移到平坦的陆地上");
       return;
@@ -261,7 +287,7 @@ export function setupPlay(
     if (assist?.target && (throttle > 0 || assist.cruise)) {
       const angle = bearing(p, assist.target),
         delta = Math.atan2(Math.sin(angle - p.yaw), Math.cos(angle - p.yaw));
-      p.yaw += T.MathUtils.clamp(delta, -dt * 3.4, dt * 3.4);
+      steer(T.MathUtils.clamp(delta, -dt * 3.4, dt * 3.4));
       if (Math.abs(delta) > 0.002) dirty = needsDraw = true;
       // Continue a turn even when the first-person camera has no avatar
       // animation. Wait for alignment before taking a tight corner.
@@ -297,7 +323,7 @@ export function setupPlay(
       if ((throttle || assist?.target) && !dt) frames.animate(tick, rate());
       return;
     }
-    p.yaw += (assist?.cruise === undefined ? turn : 0) * dt * (p.mode === "car" ? 1.12 : 1.55);
+    steer((assist?.cruise === undefined ? turn : 0) * dt * (p.mode === "car" ? 1.12 : 1.55));
     if (lift) {
       const prev = p.height ?? 84;
       p.height = T.MathUtils.clamp(prev + lift * dt * 31, 8, 220);
@@ -313,9 +339,15 @@ export function setupPlay(
       const x = p.x + Math.sin(p.yaw) * step,
         z = p.z - Math.cos(p.yaw) * step;
       if (!inside(x, z)) break;
-      if ((p.mode === "car" || p.mode === "bike") && onStairs(x, z)) {
-        if (!stairsWarning) alert("前方是台阶，请下车步行");
+      if ((p.mode === "car" || p.mode === "bike") && (pedestrianOnly(x, z) || touchesStage(x,z,p.yaw,p.mode))) {
+        if (!stairsWarning) alert("前方仅限步行，请下车");
         stairsWarning = true;
+        break;
+      }
+      if(touchesMedian(x,z,p.yaw,p.mode)){
+        if(!stairsWarning)alert("前方是中央绿化带，请从校门前的开口转弯");
+        stairsWarning=true;
+        velocity=0;
         break;
       }
       stairsWarning = false;
@@ -324,7 +356,7 @@ export function setupPlay(
           p.mode === "walk" && h != null && h < foyerFloor + 3 && model.userData.foyer
             ? hallFloor(x, z, doors > 0.96)
             : undefined;
-        const next = entry === undefined ? ground(x, z) : entry;
+        const next = entry === undefined ? ground(x, z,p.mode==="walk") : entry;
         if (next == null || h == null || Math.abs(h - next) > 1.1) break;
         h = next;
       } else if ((p.height ?? 84) < 65 && altitude < (ground(x, z) ?? 0) + 2.4) break;
@@ -421,7 +453,7 @@ export function setupPlay(
     open = interior;
     doors = Number(open);
     jump = vertical = velocity = 0;
-    groundHeight = p.mode === "fly" ? null : interior ? foyerFloor : ground(p.x, p.z);
+    groundHeight = p.mode === "fly" ? null : interior ? foyerFloor : ground(p.x, p.z,p.mode==="walk");
     altitude = cameraHeight(groundHeight);
     camera.fov = 70;
     last = lastSaved = performance.now();
@@ -459,7 +491,7 @@ export function setupPlay(
     if (directions.includes(code)) {
       e.preventDefault();
       if (e.repeat) return;
-      keys.add(code);
+      keys.add(e.code);
       if (code === "Space") leap();
       wake();
     } else if (commands[code] && !e.repeat) {
@@ -469,7 +501,7 @@ export function setupPlay(
     }
   });
   window.addEventListener("keyup", (e) => {
-    if (keys.delete(bindings[e.code] ?? e.code)) {
+    if (keys.delete(e.code)) {
       if (!pressed("KeyW")) arrived = false;
       redraw();
     }
@@ -559,7 +591,7 @@ export function setupPlay(
   }
   function look(x: number, y: number) {
     if (!x && !y) return;
-    p.yaw += x * 0.005;
+    steer(x * 0.005);
     pitch = T.MathUtils.clamp(pitch - y * 0.005, -1.42, 1.22);
     dirty = true;
     ui?.action("manual");
@@ -614,6 +646,8 @@ export function setupPlay(
     resume: () => enter(read() ?? spawn),
     enter,
     walkable,
+    walkingGround: (x:number,z:number)=>ground(x,z,true),
+    raisedWalk: (x:number,z:number)=>mesh().stageWalk(x,z) || mesh().bridgeWalk(x,z),
     ground,
     redraw,
     command,
@@ -627,7 +661,8 @@ export function setupPlay(
     getHeading: () => heading,
     clearance: (start: T.Vector3, end: T.Vector3) => mesh().clearance(start, end),
     face: (angle: number, tilt = 0) => {
-      p.yaw = heading = angle;
+      steer(angle-p.yaw);
+      heading=p.yaw;
       pitch = p.mode === "fly" ? -0.5 : tilt;
       dirty = true;
       redraw();
@@ -651,3 +686,11 @@ export function setupPlay(
     },
   });
 }
+
+
+
+
+
+
+
+

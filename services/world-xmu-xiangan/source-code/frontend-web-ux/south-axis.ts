@@ -1,9 +1,24 @@
-import * as T from "three";
+﻿import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { elevation } from "./elevation";
 
+// Include both timber risers and the performance area, even for saves
+// restored inside the stage. The outer promenade remains accessible.
+export function pedestrianOnly(x: number, z: number) {
+  return onStairs(x, z) || ((x - 151) / 24) ** 2 + ((z + 173) / 19.5) ** 2 <= 1;
+}
+
 export function onStairs(x: number, z: number) {
-  return Math.abs(x + 67) < 17 && z >= 170 && z <= 195;
+  if (Math.abs(x + 67) < 17 && z >= 170 && z <= 195) return true;
+  // Three pool risers, including the edge of the upper landing.
+  if (Math.abs(x) <= 9.2 && z >= -489.45 && z <= -488.64) return true;
+  // MusicStage local coordinates. Keep the two open ends of the
+  // semicircular steps clear for travel along the shoreline.
+  const dx = x - 151, inland = -173 - z;
+  if (Math.abs(dx) <= 2.5 && inland >= 68 && inland <= 72.6) return true;
+  if (inland <= 0 || inland > 26.61 || Math.abs(dx) > 26.61) return false;
+  const radius = Math.hypot(dx, inland);
+  return radius >= 22.59 && radius <= 26.61 && inland >= radius * Math.sin(0.28);
 }
 
 // The original approach paving is draped 0.35 m above the ground.
@@ -51,6 +66,10 @@ export function southAxis(model: T.Group) {
       new T.MeshStandardMaterial({ color, roughness: 0.92 }),
     );
     m.name = name;
+    if (parts === stone) {
+      m.material.name = "d1c4aa";
+      m.castShadow = true;
+    }
     m.receiveShadow = true;
     model.add(m);
     for (const part of parts) part.dispose();
@@ -58,3 +77,4 @@ export function southAxis(model: T.Group) {
   add(stone, "SouthAxisSteps", 0xdacdb6);
   add(edges, "SouthAxisNosing", 0x958875);
 }
+

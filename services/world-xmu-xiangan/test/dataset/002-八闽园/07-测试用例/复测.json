@@ -1,0 +1,11 @@
+{
+  "入口": "source-code/development-automation/tests/bamin-views.mjs",
+  "等待": "detail=ready",
+  "视角": [
+    "01 frontal",
+    "03 entrance"
+  ],
+  "地图": "grid.browser.cjs 后按原始瓦片逐格评分，02仅供诊断",
+  "动作": "BM-W 由 source-code/development-automation/tests/bamin-walk.mjs 验证入口导航、按键步行及存档恢复",
+  "失败记录": "另存截图及轨迹"
+}
