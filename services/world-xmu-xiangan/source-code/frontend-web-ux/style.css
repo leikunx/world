@@ -628,9 +628,18 @@ kbd {
   overflow: hidden;
 }
 #play #cancelTask {
+  flex-shrink: 0;
   width: 32px;
   min-height: 32px;
   background: #ffffff1d;
+}
+/* While a route uses the centre of the top row, keep the live controls
+   beside the camera switch, below the toolbar. */
+@media (min-width: 761px) {
+  #task:not([hidden]) ~ .xmu-online #onlineDock {
+    top: calc(var(--t) + var(--button) + 10px);
+    right: calc(var(--r) + 157px);
+  }
 }
 #course {
   position: absolute;
@@ -904,10 +913,25 @@ dialog::backdrop {
     padding: 12px;
   }
   #task {
-    top: calc(100px + var(--t));
-    max-width: 70vw;
+    top: var(--journey-row);
+    left: var(--l);
+    /* Allow a three-digit count plus the chat button on the right. */
+    max-width: calc(100% - var(--l) - var(--r) - 150px);
+    transform: none;
+    gap: 4px;
+    padding-left: 10px;
+  }
+  #task span {
+    white-space: normal;
+    text-wrap: balance;
+  }
+  body[data-journey] #toast {
+    top: max(24%, calc(var(--t) + 154px));
+    padding: 6px 12px;
+    font-size: 12px;
   }
   #play {
+    --journey-row: calc(var(--t) + 101px);
     --button: 42px;
     --pad: 115px;
   }
@@ -935,6 +959,11 @@ dialog::backdrop {
     font-size: 12px;
   }
 }
+@media (max-width: 760px) {
+  #play #onlineDock {
+    top: calc(var(--journey-row) + 1px);
+  }
+}
 @media (max-width: 620px) {
   #markers button {
     font-size: 10px;
@@ -943,6 +972,7 @@ dialog::backdrop {
     gap: 3px;
   }
   #play {
+    --journey-row: calc(var(--t) + 90px);
     --button: 38px;
     --pad: 106px;
   }
@@ -1071,8 +1101,6 @@ dialog::backdrop {
     bottom: calc(54px + env(safe-area-inset-bottom));
   }
   #task {
-    max-width: 90vw;
-    top: calc(var(--t) + 88px);
     font-size: 12px;
   }
 }
@@ -1129,10 +1157,6 @@ dialog::backdrop {
   }
   #play #map {
     width: 74px;
-  }
-  #task {
-    top: var(--t);
-    max-width: 33vw;
   }
   #play #view {
     min-height: 33px;

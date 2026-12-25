@@ -199,7 +199,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
     if (!run?.active) return;
     const left = seconds - run.elapsed(performance.now());
     if (left <= 0) return finish(false);
-    task("南门计时　" + (run.index + 1) + " / 3　·　" + Math.ceil(left) + " 秒");
+    task("南门计时　" + (run.index + 1) + "/3 · " + Math.ceil(left) + " 秒");
     clock = window.setTimeout(
       schedule,
       Math.min(1000, Math.max(16, (left - Math.ceil(left) + 1) * 1000 + 3)),

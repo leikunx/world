@@ -1,6 +1,7 @@
 // Extended, repeatable journeys in an isolated profile. No server writes.
 import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
+import { beforeUnload, checkJourneyHud, watchRequests } from "./journey-hud.mjs";
 import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -22,6 +23,7 @@ await page.addInitScript(() => {
   Object.defineProperty(navigator, "doNotTrack", { value: "1" });
 });
 page.setDefaultTimeout(22000);
+watchRequests(page);
 const errors = [],
   checks = [];
 page.on("pageerror", (e) => errors.push(e.message));
@@ -184,6 +186,7 @@ try {
   await scene("sandbox");
   await page.goForward();
   await scene("whitebox");
+  await beforeUnload(page);
   await page.goto(angled.href);
   await scene("sandbox");
   await wait("#card");
@@ -258,6 +261,7 @@ try {
   assert.equal(await data("xiangan:rate"), 60);
   await wait('body[data-detail="ready"]');
   await shot("costume");
+  await beforeUnload(page);
   await page.reload();
   await scene("game");
   await wait('body[data-actor="lanyu"]');
@@ -266,6 +270,7 @@ try {
   await button("乘观光车");
   await wait('body[data-journey="shuttle"]');
   await page.waitForFunction(() => document.getElementById("task").textContent.includes("已到站"));
+  await checkJourneyHud(page);
   await shot("shuttle-stop");
   await click("depart");
   await page.waitForFunction(() =>
@@ -286,6 +291,7 @@ try {
   await press("g");
   await hold("w", 1500);
   assert((await pose()).z < 247);
+  await checkJourneyHud(page);
   await shot("route");
   const midway = await pose();
   await press("m");
@@ -321,6 +327,7 @@ try {
   const room = await pose();
   await wait('body[data-detail="ready"]');
   await shot("reading-room");
+  await beforeUnload(page);
   await page.reload();
   await scene("game");
   await wait('body[data-indoor="true"]');
@@ -352,6 +359,7 @@ try {
   await wait("dialog[open]");
   await page.waitForTimeout(1120);
   await button("继续漫游");
+  await checkJourneyHud(page);
   await shot("race-start");
   await page.keyboard.down("Shift");
   await page.keyboard.down("w");
@@ -365,11 +373,15 @@ try {
   await button("再跑一次");
   await wait('body[data-journey="race"]');
   assert.equal((await pose()).z, 350);
+  await checkJourneyHud(page);
   await click("cancelTask");
+  await page.locator("#task").waitFor({ state: "hidden" });
+  await beforeUnload(page);
   await page.reload();
   await scene("game");
   assert.equal((await data("xiangan:progress-v1")).best, best);
   await shot("after-restart");
+  await beforeUnload(page);
   assert.deepEqual(errors, []);
   console.log("PASS", best, checks.length);
 } catch (e) {
