@@ -4,6 +4,7 @@ import { GradedPaving } from "./graded-paving";
 import { huandaoWest, huandaoEast, road, terrainHeight } from "./relief";
 import { canopy, flowers } from "./plants";
 import { deckCuts } from "./road-surfaces";
+import { crossesRoad } from "./paving";
 
 // Looking east from the footbridge, the apparently straight median runs
 // between *two* independent ways. The centre separation changes on the bend.
@@ -58,6 +59,102 @@ function arrows(p: GradedPaving, c: Campus, x: number, z: number, angle: number)
   }
 }
 
+// West of the spiral, the opposing roads split around a triangular
+// island. Only the eastbound lane continues towards the footbridge. The
+// ramp from Yanwu narrows to two lanes and has a separate merge at -318.2.
+function rampPaint(c: Campus, p: GradedPaving) {
+  const path = road(560160679);
+  const cuts = deckCuts(path);
+  for (let i = 1; i < cuts.length; ++i) {
+    const [x, z] = path[i - 1]!;
+    const [u, v] = path[i]!;
+    const yaw = Math.atan2(z - v, u - x);
+    const length = cuts[i]!.run;
+    const start = i === 1 ? 1.5 : 0;
+    const end = i === cuts.length - 1 ? length - 9 : length;
+    c.place(x, z, yaw);
+    for (const edge of [-3.61, 3.61])
+      p.box((start + end) / 2, -0.003, edge, end - start, 0.017, 0.195, milk);
+    for (let j = start + 3; j < end - 1.9; j += 8) p.box(j, -0.003, 0, 3.7, 0.017, 0.195, milk);
+  }
+}
+
+// Photo 190 shows the trunks behind the footbridge, above a low verge.
+// The aerials constrain the two planted strips, not individual trees. Keep
+// both branches of the shore walk and the base of the spiral unobstructed.
+export const windbreak = [
+  [-369, 190],
+  [-362, 192],
+  [-355, 193],
+  [-348, 195],
+  [-341, 197],
+  [-334, 199],
+  [-327, 201],
+  [-320, 203],
+  [-313, 206],
+  [-306, 208],
+  [-299, 210],
+  [-292, 211],
+  [-366, 203],
+  [-359, 206],
+  [-352, 209],
+  [-345, 210],
+  [-338, 213],
+  [-331, 216],
+  [-324, 218],
+  [-317, 220],
+  [-310, 221],
+  [-303, 223],
+  [-296, 227],
+  [-285, 229],
+  [-274, 230],
+] as const;
+function coastalGrove(c: Campus) {
+  c.place();
+  for (const [i, [x, z]] of windbreak.entries()) {
+    if (crossesRoad(x, z, 0, 0.9) || c.game.solid(x, z, 0.82)) continue;
+    c.base = terrainHeight(x, z);
+    const h = 10.9 + 1.15 * Math.sin(i * 2.7) + 1.1 * Math.cos(i * 1.5);
+    const tint = i % 2 ? "#4b6753" : "#395e50";
+    c.solid(x, z, 0.46, 0.46, h);
+    c.support(x, h * 0.45, z, 0.4, h * 0.9, 0.4, "#665950", 0, post);
+    for (let k = 0; k < 6; k++) {
+      const a = i + k * 2.4;
+      const y = h * (0.51 + k * 0.095);
+      const reach = 2.15 - 0.22 * k;
+      const dx = reach * Math.sin(a),
+        dz = reach * Math.cos(a);
+      c.add(
+        post,
+        x + dx / 2,
+        y - 0.96,
+        z + dz / 2,
+        0.127,
+        Math.hypot(reach, 1.92),
+        0.127,
+        "#645549",
+        a,
+        0,
+        Math.atan2(reach, 1.92),
+      );
+      for (let j = 0; j < 3; j++)
+        c.add(
+          canopy,
+          x + dx,
+          y + 0.35 * j,
+          z + dz,
+          3.88 - k * 0.15,
+          5.2 - k * 0.12,
+          1,
+          k === 5 ? "#67805c" : tint,
+          a + j * 1.047,
+          0.24 * Math.sin(a),
+          (j - 1) * 0.23,
+        );
+    }
+  }
+}
+
 export function huandaoVerge(c: Campus, p: GradedPaving) {
   const base = c.base;
   const mid = divider(),
@@ -95,10 +192,12 @@ export function huandaoVerge(c: Campus, p: GradedPaving) {
       if (j % 4 === 0) c.add(flowers, x, y + 0.59, z, 1.22, 0.52, 1, "#c56b56", angle);
     }
   }
+  rampPaint(c, p);
   for (const [lane, line] of lanes.entries()) {
+    const start = lane === 1 ? -310 : -271;
     const path: Outline = [
-      [-271, point(line, -271)],
-      ...line.filter(([x]) => x > -271 && x < 128),
+      [start, point(line, start)],
+      ...line.filter(([x]) => x > start && x < 128),
       [128, point(line, 128)],
     ];
     const cuts = deckCuts(path);
@@ -175,6 +274,7 @@ export function huandaoVerge(c: Campus, p: GradedPaving) {
     c.box(0, 9.61, edge - 2.69, 0.35, 0.21, 1.07, "#c7cdc5");
     c.box(0, 9.495, edge - 2.7, 0.29, 0.036, 0.89, "#fff6cb");
   }
+  coastalGrove(c);
   c.place();
   c.base = base;
 }

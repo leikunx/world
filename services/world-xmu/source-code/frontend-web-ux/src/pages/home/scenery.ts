@@ -188,8 +188,14 @@ function greenery(c: Campus) {
 function promenade(c: Campus) {
   for (const x of [-416, -351, -272, -230, -171, -112, -70]) {
     const z = 244 + (x + 315) * 0.39;
-    c.tree(x, z + 1, true, 1.72);
-    c.tree(x + 17, z + 9, true, 1.44);
+    if (x < -260) {
+      // The western trees are grouped on the landward bank. Keep the
+      // planting order on the remaining shore and inland unchanged.
+      for (let i = 0; i < 50; i++) c.rnd();
+    } else {
+      c.tree(x, z + 1, true, 1.72);
+      c.tree(x + 17, z + 9, true, 1.44);
+    }
     const shadeZ = Math.min(z + 25, beachZ(x, 18));
     c.add(post, x, 1.56, shadeZ, 0.09, 3.12, 0.09, "#be7a4c");
     c.add(disk, x, 2.96, shadeZ, 2.22, 0.34, 2.22, "#e96141");

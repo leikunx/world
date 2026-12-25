@@ -4,7 +4,7 @@ import { expect, test } from "bun:test";
 import * as T from "three";
 import { Campus, round } from "../src/pages/home/campus";
 import { Game } from "../src/pages/home/game";
-import { divider, huandaoVerge } from "../src/pages/home/huandao-verge";
+import { divider, huandaoVerge, windbreak } from "../src/pages/home/huandao-verge";
 import { GradedPaving } from "../src/pages/home/graded-paving";
 import { bridgeLightMap } from "../src/pages/home/bridge-illumination";
 import { deckCuts } from "../src/pages/home/road-surfaces";
@@ -152,4 +152,47 @@ test("mapped sail shells follow both distinct footprints and support the two tip
     for (const edge of edges.values()) expect(edge.sort()).toEqual([-1, 1]);
     metal.dispose();
   }
+});
+
+test("west of Baicheng bridge, the ramp paint, coast path and tree trunks stay separate", () => {
+  const scene = new T.Scene();
+  const c = new Campus(scene, new Game(), true);
+  const paint = new GradedPaving(c);
+  const before = c.seed;
+  huandaoVerge(c, paint);
+  paint.finish();
+  expect(c.seed).toBe(before);
+  expect(c.game.obstacles).toHaveLength(windbreak.length);
+  for (const [x, z] of windbreak) {
+    expect(c.game.solid(x, z, 0.12)).toBe(true);
+    const roads = [560160679, 1329802046, 1319649931, 1178645232, 308027982];
+    for (const id of roads) {
+      const path = road(id);
+      const width = map.roads.find(([key]) => key === id)![1];
+      const clearance =
+        Math.min(...path.slice(1).map((b, i) => distanceToSegment(x, z, path[i]!, b))) - width / 2;
+      expect(clearance, x + " / " + id).toBeGreaterThan(0.87);
+    }
+  }
+  const mesh = scene.children.find((node) => node.userData.ground) as T.Mesh;
+  const vertices = mesh.geometry.getAttribute("position");
+  const west = road(560160679),
+    east = road(1329802046);
+  let ramp = 0,
+    approach = 0;
+  for (let i = 0; i < vertices.count; i++) {
+    const x = vertices.getX(i),
+      z = vertices.getZ(i);
+    if (x >= -275) continue;
+    // Neither set of lines crosses the merge or the shore walk.
+    expect(x < -326 || x > -313).toBe(true);
+    const path = x < -326 ? west : east;
+    const lateral = Math.min(...path.slice(1).map((b, j) => distanceToSegment(x, z, path[j]!, b)));
+    expect(lateral).toBeLessThan(path === west ? 3.82 : 5.72);
+    if (path === west) ramp++;
+    else approach++;
+    expect(Math.abs(vertices.getY(i) - terrainHeight(x, z))).toBeLessThan(0.026);
+  }
+  expect(ramp).toBeGreaterThan(72);
+  expect(approach).toBeGreaterThan(72);
 });
