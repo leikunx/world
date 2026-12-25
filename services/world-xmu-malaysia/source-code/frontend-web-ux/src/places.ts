@@ -312,6 +312,10 @@ for (const p of hostels)
   for (const arm of hostelArms(p.base)) {
     area(p.id, offset(p.base, arm.x, arm.z), arm.w, arm.d);
   }
+// A residence photo stop can be 65 m from its own lobby and in
+// another tower's courtyard. Only use the stop to identify an arrival.
+// Between the towers, compare the wings themselves.
+const residences = new Set([...towers, ...hostels].map(({ id }) => findPlace(id)!));
 const furong = findPlace("D6")!,
   centre = findPlace("B")!;
 export function nearby(q: Point) {
@@ -326,7 +330,7 @@ export function nearby(q: Point) {
   for (const p of destinations) {
     const r = distance(q, p.spawn);
     if (r < 2) return p;
-    consider(p, Math.min(r, distance(q, p.marker)));
+    if (!residences.has(p)) consider(p, Math.min(r, distance(q, p.marker)));
   }
   for (const { place, base, halfWidth, halfDepth } of frontages) {
     const { x, z } = inverse(base, q);

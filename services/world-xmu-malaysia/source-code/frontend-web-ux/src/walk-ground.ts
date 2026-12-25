@@ -125,6 +125,13 @@ export const walkSurface = {
     float kerb=52.12+.00675*offset*offset-terrace.y;
     float lane=smoothstep(35.,38.,terrace.y)*smoothstep(-.8,.0,kerb)
               *(1.-smoothstep(25.,34.,abs(terrace.x-4.)));
+    // Continue the diagonal bond through the west turn beside LY2.
+    // Only the brick mask receives joints. The drain and kerbs keep
+    // their own stone surfaces on the same relief.
+    vec2 west=uv-vec2(-48.,-280.);
+    float taper=1.-smoothstep(12.,17.,abs(west.x));
+    taper*=1.-smoothstep(5.6,7.2,abs(west.y+west.x*.16));
+    lane=max(lane,taper);
     float dropoff=smoothstep(.0,.72,forecourt)*smoothstep(29.7,29.79,circle);
     float closeUp=1.-smoothstep(24.,44.,length(p-cameraPosition));
     float dining=max(lane,dropoff)*closeUp;

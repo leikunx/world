@@ -33,6 +33,10 @@ const timber: Paint = [0x60483e, 0x89756c],
 const pi = Math.PI;
 const boards = [0x775345, 0x895f50, 0x835949, 0x7b5548, 0x926957, 0x865d4f, 0x795344];
 
+// 004, 044, 045 · The weathered boards in VT002/004 read as grey
+// under daylight. Keep the music island's warm timber separate.
+const deck: Paint = [0x48505c, 0x68707a];
+const deckPlanks = [0x4f5661, 0x67717b, 0x59636d, 0x535a64, 0x636b74, 0x59616b, 0x4e5760];
 function footbridge(m: Model) {
   m.frame(bridge);
   const w = bridgeWidth / 2;
@@ -49,7 +53,7 @@ function footbridge(m: Model) {
       len = Math.hypot(yb - ya, step),
       x = (a + b) / 2,
       y = (ya + yb) / 2;
-    m.box(x, y - 0.149, 0, len + 0.018, 0.28, bridgeWidth + 0.21, timber, F.Wood, 0, 0, tilt);
+    m.box(x, y - 0.149, 0, len + 0.018, 0.28, bridgeWidth + 0.21, deck, F.Wood, 0, 0, tilt);
     m.tier(2);
     for (let k = 0; k < 8; k++) {
       const t = (k + 0.5) / 8,
@@ -64,7 +68,7 @@ function footbridge(m: Model) {
           len / 8 - 0.005,
           0.025,
           d - 0.006,
-          boards[(i * 3 + (i >> 3) + s + 1) % boards.length]!,
+          deckPlanks[(i * 3 + (i >> 3) + s + 1) % deckPlanks.length]!,
           F.Wood,
           0,
           0,

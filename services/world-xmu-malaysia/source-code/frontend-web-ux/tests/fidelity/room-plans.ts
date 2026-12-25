@@ -931,6 +931,7 @@ export async function plan(id: string) {
     levels,
     stops,
     eyeHeight,
+    ...(layout.walkingEyeHeight ? { walkingEyeHeight: layout.walkingEyeHeight } : {}),
     walk,
   };
 }

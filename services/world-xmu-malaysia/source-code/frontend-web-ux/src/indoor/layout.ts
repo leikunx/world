@@ -42,6 +42,9 @@ export class Layout {
   readonly stations: Stand[] = [];
   // A camera on top of a table, or an uncalibrated room without a panorama,
   // needs a separate safe place to begin walking.
+  // Seated panorama stations can be lower than standing eye level.
+  // A separate walking height never changes the floor or tripod transform.
+  walkingEyeHeight?: number;
   walkStart?: Position & { floor: number };
   entry(x: number, z: number, yaw = 0, pitch = rad(-4), floor = 0) {
     this.walkStart = { ...this.point(x, z), yaw: this.angle + yaw, pitch, floor: this.oy + floor };

@@ -39,6 +39,7 @@ import {
   courts,
   campusWays,
   hostels,
+  residenceRows,
   towers,
   exchange,
   ly3,
@@ -1510,7 +1511,121 @@ function eastParking(p: Surface) {
   }
 }
 
+// 047 · The restaurant apron narrows before the palm walk at the
+// music island. The ends of the two edges are independent in VT166,
+// VT174 and the overhead view (VT003). Coordinates are local estimates.
+export const islandApproach = [
+  [-37.92, -291.72, -281.43],
+  [-41.7, -291.16, -281.19],
+  [-44.8, -290.12, -280.62],
+  [-47.45, -289.08, -280.08],
+  [-49.8, -287.79, -279.56],
+  [-52.64, -285.92, -278.98],
+  [-55.7, -283.85, -278.18],
+  [-58.4, -281.96, -277.25],
+  [-61.3, -279.99, -275.88],
+  [-63.35, -278.43, -274.62],
+] as const;
+
+function islandKerbs(p: Surface) {
+  const north = islandApproach.map(([x, z]) => ({ x, z }));
+  const south = islandApproach.map(([x, , z]) => ({ x, z }));
+  const edge = south.slice(0, 7);
+  // The grass strip rejoins the terrace and stops at the descending
+  // branch. Preserve the lower paved path beside it.
+  p.path(
+    [
+      ...edge,
+      ...edge
+        .slice()
+        .reverse()
+        .map(({ x, z }) => ({ x, z: z + 3.12 })),
+      borders[0]![0]!,
+      raisedBorder[2]!,
+      raisedBorder[0]!,
+    ],
+    "#627824",
+  );
+  p.path([...north, ...south.slice().reverse()], clay);
+  for (const line of [north.slice(2), edge, south.slice(8)]) p.path(line, "#e8dbc4", 0.16);
+  p.path(
+    [edge[0]!, ...raisedBorder.slice(0, 9).map(({ x, z }) => ({ x, z: z - 0.84 }))],
+    "#e8dbc4",
+    0.16,
+  );
+  const drain = [raisedBorder[0]!, ...edge.slice(1, 4).map(({ x, z }) => ({ x, z: z + 0.86 }))];
+  p.path(drain, "#c0b9aa", 0.54);
+  p.path(drain, "#898478", 0.4);
+  if (!p.close) return;
+  p.c.save();
+  p.c.lineCap = "butt";
+  p.c.setLineDash([0.1, 0.38]);
+  p.path(drain, "#48423e", 0.134);
+  p.c.restore();
+  // Slotted drain and access panel in the grass. The cover is inset
+  // into the brick apron itself, closer to the opposite kerb.
+  p.rect(-51.65, -277.93, 0.57, 1.02, "#bcb5a7");
+  p.rect(-51.65, -277.93, 0.43, 0.88, "#888275");
+  for (let j = -2; j <= 2; j++)
+    for (const side of [-1, 1])
+      p.rect(-51.65 + side * 0.1, -277.93 + j * 0.16, 0.102, 0.08, "#363130");
+  const cover = { x: -54.23, z: -281.6 };
+  p.rect(cover.x, cover.z, 1.07, 1.07, "#d1c5b5");
+  p.circle(cover, 0.397, "#514840");
+  p.circle(cover, 0.293, "#75695e", 0.036);
+}
+
+function residenceWalks(p: Surface) {
+  // VT002 and VT166 show warm paved lanes on either side of LY2.
+  // Stop the beds short of the entries and the crosswalk at the east wing.
+  const court = [
+    { x: -96.8, z: -298.8 },
+    { x: -71.6, z: -328.1 },
+    { x: -55.3, z: -330.6 },
+    { x: -47.26, z: -309.72 },
+    { x: -45.54, z: -297.13 },
+    { x: -52.82, z: -290.85 },
+    { x: -61.4, z: -289.92 },
+    { x: -72.35, z: -289.62 },
+    { x: -82.4, z: -294.66 },
+    { x: -87.6, z: -296.1 },
+  ];
+  p.path(court, "#c28776");
+  p.path(court.slice(5, 9), "#deccb4", 0.19);
+  for (const road of [
+    [
+      { x: -84, z: -347.6 },
+      { x: -97.5, z: -339.8 },
+      { x: -97.5, z: -294.3 },
+      { x: -99, z: -288.8 },
+    ],
+    [
+      { x: -74, z: -347.6 },
+      { x: -51.2, z: -339.8 },
+      { x: -51.2, z: -294.3 },
+      { x: -46.6, z: -293.8 },
+    ],
+  ]) {
+    p.path(road.slice(0, 3), "#d8c6af", 3.86);
+    p.path(road, clay, 3.52);
+  }
+  p.path(residenceRows.west, "#cdc7ab", 2.65);
+  p.path(residenceRows.west, "#517320", 2.36);
+  for (const pos of residenceRows.east) {
+    p.circle(pos, 1.02, "#ded5bd");
+    p.circle(pos, 0.87, "#506d20");
+  }
+  if (p.close)
+    for (const row of Object.values(residenceRows))
+      for (const pos of row) {
+        p.circle(pos, 0.52, "#6b583f");
+        p.circle(pos, 0.36, "#513e2e");
+      }
+}
+
 function paintTrails(p: Surface) {
+  residenceWalks(p);
+  islandKerbs(p);
   // The two gap paths cross the lawns flanking A3. Widen the mouths
   // into the curved promenade, keeping both lines of palms clear.
   for (const side of [-1, 1]) {

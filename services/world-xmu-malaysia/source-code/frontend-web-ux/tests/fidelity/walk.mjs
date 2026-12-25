@@ -78,6 +78,7 @@ try {
           ride,
           panel,
           perspective,
+          location: document.querySelector("#location")?.textContent,
           atDoor: !document.querySelector("#open-door").hidden,
         };
       });
@@ -121,6 +122,16 @@ try {
         await page.mouse.up();
       }
     }
+    async function tiltTo(pitch) {
+      const dy = (position.pitch - pitch) / 0.00272;
+      assert(Math.abs(dy) < 240);
+      await page.mouse.move(512, 300);
+      await page.mouse.down();
+      await page.mouse.move(512, 300 + dy);
+      await page.mouse.up();
+      await tick();
+      assert(Math.abs(position.pitch - pitch) < 0.006);
+    }
     const start = course.停靠点XZ[0];
     try {
       const first = course.路段[0].控制点XZ[1];
@@ -141,6 +152,7 @@ try {
           leg = segment.编号 + (back ? "-back" : "-out");
           const targets = back ? [...segment.控制点XZ].reverse() : segment.控制点XZ;
           const begin = trace.length;
+          if (actions && Math.abs(position.pitch + 0.05) > 0.006) await tiltTo(-0.05);
           let stalled = 0;
           for (const target of targets.slice(1)) {
             const key = segment.key ?? "w";
@@ -167,7 +179,10 @@ try {
                   offset,
                 );
               } else await face(target, offset);
-              await tick(remaining < 1.2 ? 90 : 145);
+              // Capture every tread on the two approaches. The steps on the
+              // central flight are only 46 cm deep.
+              const climbing = course.编号 === "walk-035" || course.编号 === "walk-036";
+              await tick(climbing && !segment.contact ? 48 : remaining < 1.2 ? 90 : 145);
               stalled = length(position, [old.x, old.z]) < 0.015 ? stalled + 1 : 0;
               if (stalled > 30) throw Error("stalled at " + JSON.stringify({ position, target }));
               assert(elapsed - then < course.单向超时秒 * 1000, "route timeout");
@@ -177,6 +192,7 @@ try {
           }
           if (segment.look) {
             await face(segment.look);
+            if (segment.pitch !== undefined) await tiltTo(segment.pitch);
             await tick();
             await tick();
           }
@@ -199,6 +215,11 @@ try {
             );
           } else assert(drift <= 0.45, "stop " + drift + " " + JSON.stringify(position));
           await shot(leg);
+          if (segment.location) {
+            const label = page.locator("#location");
+            assert(await label.isVisible(), leg + " missing location");
+            assert.equal(await label.textContent(), segment.location, leg);
+          }
           steps.push({ leg, begin, end: trace.length - 1, drift, contact: segment.contact });
           console.log(leg, "arrived", drift.toFixed(3), elapsed);
         }

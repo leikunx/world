@@ -65,8 +65,10 @@ function returnWalls(m: Model, sign: number) {
     [x, -rise + 0.017, lower + 0.28],
     [x + gap, -rise + 0.017, lower + 0.28],
     [x + gap, 0.25, head + 0.56],
-    edge,
-    F.Granite,
+    // The long gap is in shadow in VT000. The coping remains light,
+    // including the curled top profile seen from ground level in VT006.
+    [0x342d2e, 0x494347],
+    F.HonedStone,
   );
 }
 

@@ -159,6 +159,36 @@ export function verifyActivity(dir, route, html, contract, browser) {
     const [from, to] = segment.控制点XZ;
     const end = point(trace[step.end]);
     assert(distance(end, [p.x, p.z]) < 0.001 && p.ride === "walk" && p.panel === "walk");
+    if (segment.location) assert.equal(p.location, segment.location, name + " location");
+    if (segment.pitch !== undefined)
+      assert(Math.abs(p.pitch - segment.pitch) < 0.006, name + " eye tilt");
+    // These two trips include a full ascent and descent, independent
+    // of the controller's own floor model. Check order and support on
+    // every tread. Heights are rounded to centimetres by the UI.
+    if ((id === "walk-035" || id === "walk-036") && (i === 1 || i === 2)) {
+      const straight = id === "walk-035";
+      const steps = Array.from(
+        { length: straight ? 20 : 11 },
+        (_, j) =>
+          (straight ? 0.022 : 0.026) - (3.15 * (straight ? j : Math.max(0, 2 * j - 1))) / 20,
+      );
+      const levels = trace.slice(step.begin - 1, step.end + 1).map((t) => t[2]);
+      if (i === 1) levels.reverse();
+      assert(
+        Math.abs(levels[0]) < 0.04 && Math.abs(levels.at(-1) + 3.15) < 0.04,
+        name + " landings",
+      );
+      let cursor = 0;
+      for (const y of steps) {
+        while (cursor < levels.length && Math.abs(levels[cursor] - y) > 0.006) cursor++;
+        assert(cursor < levels.length, name + " missing support " + y);
+        cursor++;
+      }
+      for (let k = 1; k < levels.length; k++) {
+        const drop = levels[k - 1] - levels[k];
+        assert(drop >= -0.035 && drop <= (straight ? 0.17 : 0.33), name + " discontinuous support");
+      }
+    }
     if (segment.look) {
       const a = Math.atan2(end[0] - segment.look[0], end[1] - segment.look[1]);
       assert(Math.cos(p.yaw - a) > 0.999, name + " view direction");
@@ -179,6 +209,7 @@ export function verifyActivity(dir, route, html, contract, browser) {
     actions.push({
       目标: to,
       接触: segment.contact ?? null,
+      ...(segment.location ? { 楼号: p.location } : {}),
       误差或止步距离米: drift,
       轨迹范围: [next, step.end],
       画面: shot.sha256,

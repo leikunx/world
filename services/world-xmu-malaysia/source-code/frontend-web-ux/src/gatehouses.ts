@@ -60,16 +60,23 @@ function pavilion(m: Model, s: number) {
   m.box(x, y(4.087), 0, 10.76, 0.29, 7.44, pale, F.Granite);
   m.box(x, y(4.25), 0, 10.67, 0.067, 7.32, lead, F.Steel);
   m.box(x, y(4.33), 0, 10.51, 0.113, 7.16, ivory, F.Granite);
-  m.box(x, y(4.393), 0, 9.14, 0.036, 5.75, concrete, F.Granite);
+  // VT000 shows a dark inset surrounding two rectangular roof pans.
+  // The narrow pan faces the central gate on both pavilions. Keep the
+  // rim beneath the collision envelope of the original slab.
+  const recess: Paint = [0x473b35, 0x605b56];
+  m.box(x, y(4.398), 0, 9.51, 0.04, 6.25, recess, F.HonedStone);
+  m.box(x + 1.21 * s, y(4.446), 0, 3.99, 0.064, 3.12, [0x938478, 0x948f8d], F.Granite);
+  m.box(x - 2.21 * s, y(4.446), 0, 1.98, 0.064, 3.12, [0x837670, 0x878284], F.Granite);
+  m.box(x - 1.01 * s, y(4.5), 0, 0.22, 0.16, 3.78, pale, F.Granite);
   for (const j of [-1, 1]) {
     m.tier(0);
-    m.box(x + 4.272 * j, y(4.513), 0, 0.31, 0.23, 5.58, pale, F.Granite);
-    m.box(x, y(4.513), 2.635 * j, 8.234, 0.23, 0.31, pale, F.Granite);
+    m.box(x + 3.71 * j, y(4.52), 0, 0.61, 0.216, 4.89, pale, F.Granite);
+    m.box(x, y(4.52), 2.137 * j, 6.83, 0.216, 0.615, pale, F.Granite);
     m.tier(1);
     for (const k of [-1, 1])
       m.box(x + 3.37 * j, y(3.945), k * 1.88, 0.24, 0.036, 0.24, 0xfff4d7, F.Light);
     for (let i = -3; i <= 3; i++)
-      m.box(x + 1.09 * i, y(4.432), j * 2.27, 0.96, 0.064, 0.29, edge, F.Steel);
+      m.box(x + 1.09 * i, y(4.424), j * 2.74, 0.96, 0.024, 0.25, 0x625c56, F.Steel);
   }
 }
 
