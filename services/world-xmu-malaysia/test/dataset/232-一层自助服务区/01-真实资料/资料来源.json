@@ -54,6 +54,78 @@
     "版本": "0d777ab27865618345d691c0e250c09e70fc048ac13f168261021d835170c7a8"
   },
   {
+    "编号": "VT008",
+    "等级": "A",
+    "路径": "not-code/resources/校方全景/本机原图/008.webp",
+    "标题": "Innovation Space 1F (North)",
+    "出处": "https://vt.xmu.edu.my/?scene=659b6f693fa79620f13fc825",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:08:14.656Z",
+    "版本": "84f3a47764f1177c20bce5e3cf7ef9755475b7b27de2557c8ca04e1ddfef9e56",
+    "原图": "https://vt.xmu.edu.my/static/media/pano/preview/4000x_kCJFaX9Ek8zOepGhRKlB.webp",
+    "目录": "not-code/resources/校方全景/场景目录.json",
+    "拍摄时间": null,
+    "宽高": [
+      4000,
+      2000
+    ],
+    "方向": "见对应机位。未标定资料只作属性复核。",
+    "适用起止": [
+      null,
+      null
+    ],
+    "替代版本": null,
+    "最后核对日期": "2026-12-24"
+  },
+  {
+    "编号": "VT012",
+    "等级": "A",
+    "路径": "not-code/resources/校方全景/本机原图/012.webp",
+    "标题": "Work Display Area",
+    "出处": "https://vt.xmu.edu.my/?scene=659cf1923fa79655993fd1b1",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:08:15.941Z",
+    "版本": "996578eed91c970ff21db5fbfa5d159c2ed3e0c87a9f4d945df83d8a7492160d",
+    "原图": "https://vt.xmu.edu.my/static/media/pano/preview/4000x_XLEWP1YNXGhy8KZwSgDs.webp",
+    "目录": "not-code/resources/校方全景/场景目录.json",
+    "拍摄时间": null,
+    "宽高": [
+      4000,
+      2000
+    ],
+    "方向": "见对应机位。未标定资料只作属性复核。",
+    "适用起止": [
+      null,
+      null
+    ],
+    "替代版本": null,
+    "最后核对日期": "2026-12-24"
+  },
+  {
+    "编号": "VT018",
+    "等级": "A",
+    "路径": "not-code/resources/校方全景/本机原图/018.webp",
+    "标题": "Food and Beverage Area",
+    "出处": "https://vt.xmu.edu.my/?scene=659cf1923fa79618d73fd1ae",
+    "授权": "校方公开资料。本机核验，未取得媒体再分发授权。",
+    "采集日期": "2026-12-24T14:08:18.195Z",
+    "版本": "4a624210a548a2639cfe34cda945bdb7c112f289b8720fdf8294149f24ffc5bc",
+    "原图": "https://vt.xmu.edu.my/static/media/pano/preview/4000x_x9TUoEg7GJZG7xn1cwFD.webp",
+    "目录": "not-code/resources/校方全景/场景目录.json",
+    "拍摄时间": null,
+    "宽高": [
+      4000,
+      2000
+    ],
+    "方向": "见对应机位。未标定资料只作属性复核。",
+    "适用起止": [
+      null,
+      null
+    ],
+    "替代版本": null,
+    "最后核对日期": "2026-12-24"
+  },
+  {
     "编号": "待补",
     "等级": "E",
     "说明": "没有可直接核实该属性的资料，保留验收位。"

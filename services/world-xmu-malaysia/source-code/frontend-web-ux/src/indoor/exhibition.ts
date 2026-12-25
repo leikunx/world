@@ -1,6 +1,7 @@
+import { galleryPrints } from "./gallery-prints";
 import { opening, well } from "./lightwell";
 import { Layout, range, quarterTurn as Q, halfTurn as H, rad } from "./layout";
-import { wall, edge, windowWall, ceiling } from "./room";
+import { wall, edge, windowWall, ceiling, glass } from "./room";
 import { lounge, desk, monitor, chair, plant, table } from "./furniture";
 import { bands, leafDoor } from "./elements";
 
@@ -9,7 +10,7 @@ import { bands, leafDoor } from "./elements";
 const pitch = 4.211;
 function hanging(r: Layout, x: number, z: number, yaw: number, i: number) {
   const tint = ["printSun", "printBlue", "printRose", "printSepia", "printNight"][
-    (i * 27 + Math.floor(i / 3)) % 5
+    (i * 3 + Math.floor(i / 5)) % 5
   ]!;
   r.at(x, z, yaw, () => {
     r.barrier(0, 0, 1.391, 0.633, 0, false, 1.827);
@@ -81,6 +82,7 @@ function flight(r: Layout, hand: number) {
     }
     r.at(0, 0, hand === 1 ? 0 : H, () => {
       r.solid("chrome", 5.423, 0.837, 0, 0.681, 1.674, 0.722);
+      r.box("graphite", 5.774, 0.841, 0, 0.018, 1.648, 0.72);
       bands(r, "chrome", 0, 0.112, 0, 6.653, 0.038, 0.044, rad(72), rad(122), 18);
       range(8, 0.113, (v) => {
         const a = v + rad(97);
@@ -104,9 +106,50 @@ function post(r: Layout, x: number, z: number, s: number) {
 
 export function gallery(id: string) {
   const r = new Layout(id, 29.16, 31.848, pitch, 1.414);
+  r.galleryShader = galleryPrints;
   r.floor("tile", 0, 0, r.width, r.depth);
-  for (const s of ["front", "back"] as const) edge(r, s, (w) => windowWall(r, w, pitch, 0.201));
-  for (const s of ["right", "left"] as const) edge(r, s, (w) => wall(r, w));
+  edge(r, "front", (w) => windowWall(r, w, pitch, 0.201));
+  // VT008 looks toward the paired entrance columns. Leave the two
+  // sides open, to the printers on one side and the tea counter opposite.
+  // Vestibule seen from VT010. The two walls of glass enclose
+  // a shallow entrance, with a low red mat between the door pulls.
+  r.at(4.638, 15.924, H, () => {
+    glass(r, 0, 0, 19.884, pitch);
+    r.box("putty", 0, 0.018, -1.648, 19.884, 0.042, 3.297);
+    r.at(0, -1.599, 0, () => ceiling(r, 19.884, 3.183, pitch, "fins"));
+    r.at(0, -3.107, 0, () => windowWall(r, 19.884, pitch, 0.124));
+  });
+  for (const t of [-1, 1]) {
+    r.box("iron", t * 1.265, 1.207, 15.878, 0.052, 2.414, 0.06);
+    r.box("brick", t * 0.643, 0.049, 16.592, 1.287, 0.021, 1.318);
+  }
+  r.box("iron", 0, 2.392, 15.879, 2.578, 0.061, 0.061);
+  r.at(-14.58, -3.723, Q, () => wall(r, 24.402));
+  r.at(14.58, -3.67, -Q, () => wall(r, 24.508));
+  r.pillar("chalk", 5.539, 15.31, 1.264);
+  r.round("ivory", 5.539, 0.078, 15.31, 1.313, 0.156);
+  for (const side of [-1, 1]) {
+    const x = side * 3.242;
+    plant(r, side * 4.433, 14.992, 2.087);
+    desk(r, x, 15.087, 1.375, 0.613, "ivory", H);
+    r.box("chalk", x, 0.42, 14.771, 1.387, 0.81, 0.049);
+    r.round("steel", x, 0.417, 14.743, 0.417, 0.016, Q);
+    r.round("ivory", x, 0.417, 14.731, 0.393, 0.008, Q);
+    r.box("brick", 0.628 * side, 0.009, 15.377, 1.258, 0.017, 0.97);
+    const u = 1.157 * side;
+    r.round("chrome", u, 1.121, 15.804, 0.035, 1.31);
+  }
+  desk(r, 6.617, 14.247, 1.546, 0.638, "birch");
+  chair(r, 6.446, 13.628, H, "graphite", "chrome");
+  plant(r, 7.717, 14.48, 2.364);
+  lounge(r, 10.551, 12.998, 3.799, "linenGrey", 0, false);
+  lounge(r, 11.293, 10.552, 3.126, "linenGrey", 0.157, false);
+  table(r, 9.411, 11.799, 0.675, "ivory", 0.523);
+  leafDoor(r, 14.499, 5.01, -Q, "putty", 1.367, true);
+  r.sign("LIFT", 14.479, 2.658, 5.01, 0.665, 0.221, -Q, "iron");
+  lounge(r, 13.941, 6.889, 2.933, "birch", Q, false);
+  r.box("carpet", 13.922, 0.454, 6.846, 2.986, 0.078, 0.65, Q);
+  r.box("birch", 14.442, 0.675, 6.873, 0.079, 0.732, 3.089);
   opening(r, 6.46, 25.21, 21.011, pitch, false);
   well(r, 6.51, pitch, 11.917);
   for (const s of [-1, 1]) {
@@ -115,18 +158,20 @@ export function gallery(id: string) {
     range(7, 2.829, (z) => r.box("lamp", s * 10.185, pitch - 0.117, z, 6.838, 0.14, 2.434));
     range(3, 2.318, (x) => r.box("lamp", x, pitch - 0.113, s * 8.588, 2.096, 0.126, 3.357));
     post(r, s * 7.119, -4.187, s);
-    r.pillar("chalk", -s * 7.492, 4.619, 1.31);
+    post(r, -s * 7.361, 4.619, -s);
     r.solid("charcoal", s * 8.094, 0.5 * pitch, 4.421, 0.313, pitch, 2.047);
     leafDoor(r, s * 8.29, 4.426, s * Q, "putty", 1.141);
-    plant(r, s * 9.177, s * 5.949, 2.022);
-    lounge(r, -s * 5.8, s * 10.228, 2.993, "linenGrey", 0, false);
-    lounge(r, -s * 8.89, s * 10.229, 2.993, "linenGrey", 0, false);
-    table(r, s * 8.164, s * 10.417, 0.862, "ivory", 0.727);
-    desk(r, s * 4.689, s * 13.728, 5.641, 0.727, "ivory", s === 1 ? 0 : H, true);
-    range(4, 1.222, (u) => {
-      monitor(r, s * 4.689 + u, s * 13.728, s === 1 ? 0 : H);
-      chair(r, s * 4.689 + u, s * 14.443, s === 1 ? 0 : H, "putty");
-    });
+    if (s < 0) {
+      plant(r, -9.177, -5.949, 2.022);
+      lounge(r, 5.8, -10.228, 2.993, "linenGrey", 0, false);
+      lounge(r, -8.89, -10.229, 2.993, "linenGrey", 0, false);
+      table(r, -8.164, -10.417, 0.862, "ivory", 0.727);
+      desk(r, -4.689, -13.728, 5.641, 0.727, "ivory", H, true);
+      range(4, 1.222, (u) => {
+        monitor(r, -4.689 + u, -13.728, H);
+        chair(r, -4.689 + u, -14.443, H, "putty");
+      });
+    }
   }
   flight(r, 1);
   flight(r, -1);
@@ -167,7 +212,11 @@ export function gallery(id: string) {
       const a = s * (Q - t * 0.638);
       hanging(r, 3.684 * Math.sin(a), 3.684 * Math.cos(a), a + H, t === 1 ? 4 : 7);
     }
+    // The inside and the approach each show the fronts of prints in
+    // VT008/009/012. Place the two short rows back-to-back next to the
+    // inclined column. The depth between them is estimated.
     range(2, 1.52, (v, i) => hanging(r, s * (7.34 + v), 2.874, H, i + 9));
+    range(2, 1.486, (v, i) => hanging(r, s * (5.991 + v), 3.634, 0, i + (s > 0 ? 2 : 6)));
     if (s > 0) range(8, 1.558, (v, i) => hanging(r, s * 13.834, v, -s * Q, i + 1));
     else {
       r.at(-12.647, 0, Q, () => {
@@ -176,6 +225,16 @@ export function gallery(id: string) {
             z = 0.842 - 0.464 * n;
           r.floor("chalk", 0, z, 10.684, 0.464, rise);
           r.box("ivory", 0, (rise - 0.092) / 2, z, 10.684, rise - 0.092, 0.461);
+        }
+        for (const t of [-1, 1]) {
+          const u = t * 5.192;
+          r.box("silver", u, 1.588, -0.246, 0.058, 0.053, 2.99, 0, 0.372);
+          for (let j = 0; j < 3; j++) {
+            const rise = 0.181 * (1 + 2 * j);
+            const v = 0.858 - 0.928 * j;
+            r.round("steel", u, rise + 0.482, v, 0.038, 0.966);
+          }
+          r.barrier(u, -0.279, 0.07, 2.779, 0, false, 2.114);
         }
         r.at(0, -1.475, 0, () => range(6, 1.581, (v, i) => hanging(r, v, 0, 0, i + 1)), 1.086);
         range(6, 1.606, (v, i) =>

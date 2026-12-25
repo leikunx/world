@@ -28,6 +28,22 @@ try {
         await page.screenshot({ path: join(process.argv[2], tag + width + ".png") });
     };
     await shot("baseline");
+    if ((await page.locator("#routes thead tr").first().locator("th").count()) === 5) {
+      assert(
+        await page
+          .locator(".eyebrow span")
+          .evaluateAll((spans) =>
+            spans.every((s) => s.offsetHeight <= parseFloat(getComputedStyle(s).lineHeight) + 1),
+          ),
+      );
+      await page.locator('nav a[href="#routes"]').click();
+      assert(
+        await page
+          .locator("#routes .scroll")
+          .evaluateAll((areas) => areas.every((area) => area.scrollWidth <= area.clientWidth + 1)),
+      );
+      await shot("routes");
+    }
     await page.locator('nav a[href="#places"]').click();
     await page.locator("#query").fill("音乐厅");
     const music = page.locator('[data-place="013"]');

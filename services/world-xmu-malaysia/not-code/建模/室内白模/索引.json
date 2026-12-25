@@ -2,11 +2,11 @@
   {
     "主编号": "061",
     "工程": "061-white.blend",
-    "SHA256": "d588f5534bfe0d1202847edc078c6afd6564cbe0e9c73849a8c9a27344697d0b",
-    "几何摘要": "477431724e1c071dc3626ca2eca1ef84c622dd0652edcc772f02302698fd9acc",
-    "网格数": 3337,
-    "碰撞边界": 233,
-    "支撑片": 58,
+    "SHA256": "b4a3f8e9ce7d2e2d3f09dce918ea819c271169a5ffe5f2b5932cde944a708025",
+    "几何摘要": "5c70e08dd07a081285fef1a32e9757e84e500ded64232f845ab8923f0d0da6a7",
+    "网格数": 7558,
+    "碰撞边界": 339,
+    "支撑片": 61,
     "局部眼高米": 1.414,
     "入口": [
       {
@@ -55,21 +55,24 @@
       }
     ],
     "投影摘要": {
-      "front": "3b921c9b6c2ff1f3220af14437b6d120568401dc3005802d248f33fa74e2c751",
-      "back": "50402bca67de05d0a4549d7d43c688051e757270ad2f0e72d5d580b601ad7ada",
-      "left": "71c33ce7bff72d03ab7c6f2a27da22c120562554bef71dc8e6e3720e808288d9",
-      "right": "40024ca3d85ef8a5bb6a0df0c799c85a4a357319a9a746719186fbed5446cac6",
-      "top": "77d14b8b76113af40992123e1ea35de1cfd1d0e241082512396bc0341c7c9ce2"
-    }
+      "front": "0387c3290263b77a0726ccdf94d401b6996a83351cd284a7d8fb7685b739c95e",
+      "back": "ef414a5037d6506ebcbeebd8c61565c165ce67cfeca406aabac766bd6613d144",
+      "left": "1e88673fd194f68deefab05238bafc12ca93ddeb8aee3b70cc0697b7119bc031",
+      "right": "91d71edd40cc6bd06aaba17f63f76264c15bbc4ff4477d2a6dcfc7c450f8ffc9",
+      "top": "618a15e92ccde57fa0227be38aa098bd2073035a12cb7e06e59379ff9ac6a30a"
+    },
+    "参照版本": "XMUM-20261225.1",
+    "清单摘要": "c735162569120b6b32bba8dacc16f2ffb0b765659657d1e712552a317fd2ba1b",
+    "步行眼高米": 1.414
   },
   {
     "主编号": "062",
     "工程": "062-white.blend",
-    "SHA256": "49369f0ae2ebceb762cedb473c9fad7768f59fd591c9373a1ca5f758726a6dcc",
-    "几何摘要": "59c42a8bb9c19c4f6ebc4b6e67377689269b8409704d6030b80a14f61dc46e24",
-    "网格数": 1480,
-    "碰撞边界": 39,
-    "支撑片": 2,
+    "SHA256": "14e5426dd9a55e8c6f6fba1b022b0805fc6605b99c09e006d1fa3136d4d01e31",
+    "几何摘要": "75599bbd9272e103f25ed2fab185147a0e0ef2c6c40c69b515fe9cf3b0b7efd3",
+    "网格数": 7558,
+    "碰撞边界": 339,
+    "支撑片": 61,
     "局部眼高米": 1.36,
     "入口": [
       {
@@ -88,12 +91,15 @@
       }
     ],
     "投影摘要": {
-      "front": "1c6ec78179ba7cb150f7d05018d42fe64609cbc4bc296f449434ab098660f029",
-      "back": "fa50c14fc308cd9abbb630d567712a5b85a02ff512193dc49e6c53a523af3e7b",
-      "left": "6f13dd80f6a78228b8e2aaff1bbdc7118527d8375e045dd45d693b203dc4afb5",
-      "right": "22263239942e28ad438738e03338760f2514c72c4a03952f4e8bddb805d4561b",
-      "top": "394b02ae5a0ea9a07ca7afa64997034b0ac80ceef4e808932dbe30a92a8a9501"
-    }
+      "front": "d12079cf170713f8a5dbf5514bc88d79f28251a144b3336d3587a3113dbebbde",
+      "back": "fbc1c8e9ed0dc23d5dad17688a2024576fc2d4e7cfbe5ad6457a02c8184152b0",
+      "left": "a327bbdbe956fefcd09d95e3559d427d2642716c5f62caf8e2cf880fcb9a03f0",
+      "right": "bf7e9880575761c9b22a6bd7ae69d48f8f17acfaa7d9f9b028c91bebdbc16a16",
+      "top": "13f6d1b2b1fe397af270f99d986c3ac0d3029b3c77ac9e40c0c909e8e576a3e3"
+    },
+    "参照版本": "XMUM-20261225.1",
+    "清单摘要": "c735162569120b6b32bba8dacc16f2ffb0b765659657d1e712552a317fd2ba1b",
+    "步行眼高米": 1.36
   },
   {
     "主编号": "064",
@@ -164,11 +170,11 @@
   {
     "主编号": "066",
     "工程": "066-white.blend",
-    "SHA256": "513f07e60e48b680149fe44b9cf9d3ae3cf15ee4dfefd8e1ab79097269f4d884",
-    "几何摘要": "5561d47e5f05a15f11cb57f9f03b52c2582f3548d2faf582ed2cc6adf5e4df1c",
-    "网格数": 873,
-    "碰撞边界": 30,
-    "支撑片": 1,
+    "SHA256": "580920dfd668af303c3f2098e32cb6922a3e11773101dcd909ba85d107666582",
+    "几何摘要": "574fbbfe3a24279701640edb2fc2e7684e8d398f46a4ffe2239b46e945d5fb66",
+    "网格数": 7558,
+    "碰撞边界": 339,
+    "支撑片": 61,
     "局部眼高米": 1.45,
     "入口": [
       {
@@ -187,12 +193,15 @@
       }
     ],
     "投影摘要": {
-      "front": "750cbd15da9393bce6aace6957be38503a4ae7c67fc97f15feee2077a7bef0b8",
-      "back": "a9b60184971aef4d098fed4e629c6d0a74410b72ef45d04058890c83a445897d",
-      "left": "dbd773abc873e8fc5df3986c4c380d2e80943a8f5b7cc892e297f8b72d178a82",
-      "right": "781fdc7bb691eec5a7f5d388a941ea79042640fdaca173b4f352d874d191d090",
-      "top": "5309a5d4c661323fa4b13ba76a79cbef10e293cba1e99f56abe21ac4fe277050"
-    }
+      "front": "6c2f864eef65f921e6a9c3b7101c8ae11be8f219e8098c288c05a859e3c1725d",
+      "back": "2e13bb1579a52f5c13d0f10cd1784fd47e2b00e1fcfc0964b01ad5500c121178",
+      "left": "32e1c76a27567d7a3aa3f205d30c0bc712597feacbc05d846c855a9a5a1f45ed",
+      "right": "c4f8ae7f05fa94ff9d4cba2c69084260f34136df86da326ad64f4a362acd1588",
+      "top": "957f13cef06125f59f06477bb2ab74a5c6377532beb1bced5949337f3d58bc8e"
+    },
+    "参照版本": "XMUM-20261225.1",
+    "清单摘要": "c735162569120b6b32bba8dacc16f2ffb0b765659657d1e712552a317fd2ba1b",
+    "步行眼高米": 1.45
   },
   {
     "主编号": "067",
@@ -263,11 +272,11 @@
   {
     "主编号": "069",
     "工程": "069-white.blend",
-    "SHA256": "250e4d34d8cd39492d4969a491ca672049c0766c6bfc043755ab32144b7764df",
-    "几何摘要": "92e874138d7ccb68449fc2687bbd6b13780865f5c30882e63d92a881c5b39a12",
-    "网格数": 919,
-    "碰撞边界": 17,
-    "支撑片": 1,
+    "SHA256": "92ad8d3b04acb8560ecb5ff0a20c303ecc73ed32e1fe37c177c674307d996a98",
+    "几何摘要": "57c540d85b5fb6a46d3a229496093af4f6f2b1b2d639e3e54d8cb29a8c75b282",
+    "网格数": 7558,
+    "碰撞边界": 339,
+    "支撑片": 61,
     "局部眼高米": 1.362,
     "入口": [
       {
@@ -286,12 +295,15 @@
       }
     ],
     "投影摘要": {
-      "front": "ea30ff446854aff2489bbdb689ec37fbd47b5b0013321f64d2e59a37b7aa19e6",
-      "back": "3a7291835dde7f6de7e00acf01892198fa19018e03a8162e15b9e73809967ed8",
-      "left": "4ba9faf20e17e8468d2ec38ebca3b483339942b893c98226aee72da80913d6f8",
-      "right": "b754e8af904d51bb6a5309cfb3540ee64199774a1d90b75b1a083b780ca4e5ac",
-      "top": "aade1743f3ef751a2e780ff948ca8e12213fd084bbc2b59afc1a6fccf4630185"
-    }
+      "front": "394b454319267debdd548e5bfd1e4b6f32c53240dd32a5d0734589e6dbaf0b67",
+      "back": "598c1d152a382856fbe5a04a93e0909c35d117ec36f7cb06476afbe8f49c5b53",
+      "left": "d5013ec02b6ecbe12abcb8996584efd67f57fa9da7210b3fca9b05664e655d27",
+      "right": "14015d4838b362ce5eb1b86e8ea4d1b4e225b2f47655f5e62ccefb5d6c966c23",
+      "top": "96adf649ed47e754096cb6097673191bdbb4929531288383ae7b72e4105001ac"
+    },
+    "参照版本": "XMUM-20261225.1",
+    "清单摘要": "c735162569120b6b32bba8dacc16f2ffb0b765659657d1e712552a317fd2ba1b",
+    "步行眼高米": 1.362
   },
   {
     "主编号": "070",
@@ -329,10 +341,10 @@
   {
     "主编号": "071",
     "工程": "071-white.blend",
-    "SHA256": "e44e5a32d52c5c6ca6b2c1d16d5321c6d1aa4f8ca65a93c3995fc65f70cc23b1",
-    "几何摘要": "45b84f90eb20d0772486085e17dbbd0c0165af0d7bb7089c19efe97555928d9e",
-    "网格数": 23505,
-    "碰撞边界": 871,
+    "SHA256": "ab6e458a9bedf0ff101f180eaeed9634856335fb6b4923daafb6ba47cce57f34",
+    "几何摘要": "3978608309cb4d4f6fd3c69b20ee0f4e0bef609837b42cb5bfbaf9e536b10cbb",
+    "网格数": 25096,
+    "碰撞边界": 1050,
     "支撑片": 374,
     "局部眼高米": 1.419,
     "入口": [
@@ -614,12 +626,15 @@
       }
     ],
     "投影摘要": {
-      "front": "88cc031904d616d60c40a7ccdd8a77ae836af6b3eaf099df1d8e4bd22f8d5879",
-      "back": "5904fea41a4dd1ab4ce9f56a79825ed53ab05223d432408fc72d8cebfac92566",
-      "left": "68a4722e138c30d294c0506da21c6ea1bc49e68b8ae8349ff6815591cda5a973",
-      "right": "9ca48d207c5b9abb1cfa48f81274aa2b1bd1d4f2f5e2dccb3289251db9764521",
-      "top": "81dbbc6c86e3366cb4dbcd40ec4f11dca6a68fcc4f3aaffbca9d05d5b2fd2249"
-    }
+      "front": "50bc5cfba4a32bae2757c11153fb4b84f58fd97694e901b43248ebaec8248930",
+      "back": "9f91d59db1b0df1b69b4dcb1983499d648109f9ec57a74c941f91425bbfb71c1",
+      "left": "d813d87e4c80dc4ced5f77a5bd97fcf21fb7dea1b03a0ab5ccb060d0f7f4ec3e",
+      "right": "3d512084926915c91a2975dbe6839f58499bf5e8f92e80168cc33534bddfabf6",
+      "top": "20f90eb0b837a69e1a109a3acddd2c28003fc032d4d5d83ec9f9c006061e0718"
+    },
+    "参照版本": "XMUM-20261225.1",
+    "清单摘要": "c735162569120b6b32bba8dacc16f2ffb0b765659657d1e712552a317fd2ba1b",
+    "步行眼高米": 1.419
   },
   {
     "主编号": "072",
@@ -723,9 +738,9 @@
   {
     "主编号": "088",
     "工程": "088-white.blend",
-    "SHA256": "1a0a65f051ff168ed475b113d93bf7d9df2cdf641f8ae6c2ccfbc47c7c0419c1",
-    "几何摘要": "664ce710a3fc9e366b57b038497b89bc67035e8e2adb2e2e0b50973a0b30f380",
-    "网格数": 13116,
+    "SHA256": "f56724fb72da76d5b7685ea1eb37d1ae5ef0a53253de9ee20013e5d50f07d75f",
+    "几何摘要": "624412938c86841f2dbd4444fcc01f824abfe8ff8e3986823bf9e21058deded1",
+    "网格数": 14161,
     "碰撞边界": 287,
     "支撑片": 276,
     "局部眼高米": 1.383,
@@ -931,7 +946,10 @@
       "left": "a10714845cfeaedcd94e8650236ac96844ebb871bbb43b4c9fcced04bbbaebeb",
       "right": "c0381ece3224d859bd4fae60632da3f515356a24ed6c0689db37b69b5a1a6fcd",
       "top": "547a087837f912d473c14767745c1c97c85330bddd83de673f333594461b0342"
-    }
+    },
+    "参照版本": "XMUM-20261225.1",
+    "清单摘要": "c735162569120b6b32bba8dacc16f2ffb0b765659657d1e712552a317fd2ba1b",
+    "步行眼高米": 1.383
   },
   {
     "主编号": "099",
@@ -2795,10 +2813,10 @@
   {
     "主编号": "151",
     "工程": "151-white.blend",
-    "SHA256": "8e67e801ffefa54b31d36eca592bdd60a532fc211cfe989a0d2af493981e0d30",
-    "几何摘要": "c283cbc97ebd9f976715064016180a210e464724d896a006c09bedb9f6bf363e",
-    "网格数": 4066,
-    "碰撞边界": 94,
+    "SHA256": "244c9b324643c4b3888354741443da7e3e514636559632f3716860399057d6e7",
+    "几何摘要": "1db1fd9f1355088fcf89f0ac07b567571ce34d1d965c12167ce1d4a15baacd2a",
+    "网格数": 4135,
+    "碰撞边界": 98,
     "支撑片": 4,
     "局部眼高米": 1.548,
     "入口": [
@@ -2826,12 +2844,15 @@
       }
     ],
     "投影摘要": {
-      "front": "0c49a4b651c56b6cd9795df26b8cde7df7ef706fcd87bd5f3950406b28b49771",
-      "back": "6099fe8bd3b3caf0656df6bc831206cea295cc8bc23aa5906ccbe29532369739",
-      "left": "8cf05b837499a64544671674c064567859b122b427136e01c306ea5d7962ebb7",
-      "right": "e31cc4b122863b69c1a6c1bddb51e96aae965934a10247a92d0b01e6bf0428fb",
-      "top": "ca198cd7dbb000e94cc41fef8ab2822fba1c21a4bc301423db8ad030f3213688"
-    }
+      "front": "d4b3c0da2151bdbe48d95574394619a4145c8f50319f6bc5a5c0100aab8bb515",
+      "back": "e932fdb2d637c41c0651a9c67b7612f24fba14a1173436370ab30d93abe70060",
+      "left": "104858bfb7b1a66ffa2cf64145c68420d02173f9ff4d8e2f8748872298064741",
+      "right": "d8f066023069d6e353aec4cd31373f5f546fd5ef28eac539eec662010cecc4df",
+      "top": "694ea1a73ad83b84122152754a85fd96618207961227519ea08cb2ff6b9d2d50"
+    },
+    "参照版本": "XMUM-20261225.1",
+    "清单摘要": "c735162569120b6b32bba8dacc16f2ffb0b765659657d1e712552a317fd2ba1b",
+    "步行眼高米": 1.548
   },
   {
     "主编号": "152",
@@ -4105,8 +4126,8 @@
   {
     "主编号": "190",
     "工程": "190-white.blend",
-    "SHA256": "e891c00f0e3d63fbd0b507bf274052d9f8b500e38dfb0ff630ba3d03979705ff",
-    "几何摘要": "d9353f8219f672184eb18a3b47e402973d673984837f29fd0b62496b0294c5aa",
+    "SHA256": "6da25e551c0810bbaa59a7f237720817f276d5cdda2488a9caba36e31b891399",
+    "几何摘要": "3a46ca92c66799fb225ec2399519fdeb36da1ab8b6e3ec725661736362618d7d",
     "网格数": 928,
     "碰撞边界": 51,
     "支撑片": 1,
@@ -4140,13 +4161,16 @@
       "left": "9a9d7f855a8391a3805b7152f08a93b436336679e4be8da8a69f93c10f66a51b",
       "right": "eab243862158d9b135f544e639ca5c708311b19806fa9921c6b5e0e0fd2a6457",
       "top": "aff954ccc39adf3f8121bb52211cb556d54a15407484d0c28c680156212f2e93"
-    }
+    },
+    "参照版本": "XMUM-20261225.1",
+    "清单摘要": "c735162569120b6b32bba8dacc16f2ffb0b765659657d1e712552a317fd2ba1b",
+    "步行眼高米": 1.63
   },
   {
     "主编号": "191",
     "工程": "191-white.blend",
-    "SHA256": "1d167ecb008402245f3ea15aefe486a3297db160e9fb801bff0ebb1c7b0aa963",
-    "几何摘要": "227fca526179676a10cad936f157eb8f4ac0e6976db4d58af22eb291499e5e9e",
+    "SHA256": "6db3882681c2f1ff0225b6579bb04d714ff25d73c7dbfac43031396e985a9fbc",
+    "几何摘要": "96ff1963b04853672c1db9f886c0c94541f4339bc4847999566b05d73a77d66f",
     "网格数": 1592,
     "碰撞边界": 71,
     "支撑片": 1,
@@ -4180,7 +4204,10 @@
       "left": "a925dc9f0dd8fc88b23f880bfaadd0b450a34268ce4a359ce3d90b8e6713b29b",
       "right": "7cce13fd75ccdb72a27881a88c065ddb8e36f56b76783ae23d669f8b0f9bd971",
       "top": "b54d5273e7a31c1da640705bd98d2cfa97077862bff72a211993fac6b14800fc"
-    }
+    },
+    "参照版本": "XMUM-20261225.1",
+    "清单摘要": "c735162569120b6b32bba8dacc16f2ffb0b765659657d1e712552a317fd2ba1b",
+    "步行眼高米": 1.63
   },
   {
     "主编号": "192",

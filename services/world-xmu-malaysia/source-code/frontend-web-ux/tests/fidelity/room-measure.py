@@ -42,6 +42,15 @@ def examine(folder, out):
     check(not out.resolve().is_relative_to(ROOT), 'Use private output outside service')
     out.mkdir()
     results = []
+    supplementary = []
+    links = read(DATA / '补证沿革.json')['补证']
+    extra_views = {}
+    for location in links.values():
+        for k, view in location['取景'].items():
+            if k in extra_views:
+                for field in ('实拍', '场景', '方位', '俯角', '原图SHA256', '原取景'):
+                    check(view[field] == extra_views[k][field], k)
+            extra_views[k] = view
     index = {p['编号']: p for p in read(DATA / '索引.json')['地点']}
     for summary in read(folder / 'rooms.json')['results']:
         name = summary['id']
@@ -55,13 +64,30 @@ def examine(folder, out):
         sources = {r['编号']: r for r in read(base / '01-真实资料/资料来源.json')}
         captures = {s['key']: s for s in run['shots']}
         declared = {v['photo']: v for v in plan['stations']}
+        tasks = []
         for path in place['机位']:
+            if path in place.get('实景补证', []):
+                continue
             pose = read(base / '02-标准视图' / path / '相机参数.json')
             ref = pose['来源']
             if ref not in declared:
                 continue
             key = name + '-' + ref
             config = declared.pop(ref)
+            tasks.append((key, pose, config, False))
+            for k, view in extra_views.items():
+                if view['场景'] != name or view['实拍'] != ref:
+                    continue
+                check(view['原图SHA256'] == sources[ref]['版本'] and
+                      view['原取景'] == pose['全景方向'], k)
+                # Re-express the rotation relative to the parent panorama.
+                # Its position, estimated eye level and original yaw are fixed.
+                turn = np.deg2rad(pose['朝右角度'] - view['方位'])
+                rotated = dict(config, yaw=config['yaw'] + turn,
+                               pitch=-np.deg2rad(view['俯角']))
+                tasks.append((k, view['相机'], rotated, True))
+        for key, pose, config, added in tasks:
+            ref = pose['来源']
             source = sources[ref]
             photo = ROOT / source['路径']
             actual = folder / (key + '.png')
@@ -82,9 +108,17 @@ def examine(folder, out):
             thumb.paste(a, (960, 0))
             thumb.save(out / (key + '-pair.png'))
             diff.save(out / (key + '-diff.png'))
-            results.append(dict(key=key, image=captured['sha256'], source=source['版本'],
-                                centreErrorPx=e, MAE=float(np.asarray(diff).mean()), transform=t))
+            pair = dict(key=key, image=captured['sha256'], source=source['版本'],
+                        centreErrorPx=e, MAE=float(np.asarray(diff).mean()), transform=t)
+            if added:
+                pair.update(photo=ref, room=name, angles=pose['全景方向'])
+                supplementary.append(pair)
+            else:
+                results.append(pair)
         check(not declared, name+' unregistered station')
+    (out / 'supplement.json').write_text(json.dumps(supplementary, indent=2) + '\n')
+    print(len(supplementary), 'supplemental views, max centre error in pixels',
+          max([d['centreErrorPx'] for d in supplementary], default=None))
     (out / 'local.json').write_text(json.dumps(results, indent=2) + '\n')
     print(len(results), 'registered local pairs, max centre error in pixels',
           max([d['centreErrorPx'] for d in results], default=None))

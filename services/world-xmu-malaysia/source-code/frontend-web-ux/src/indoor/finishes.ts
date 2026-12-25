@@ -111,6 +111,7 @@ export const finishes: Record<string, [number, number]> = {
   deck: [0x684834, 24],
   trainingMat: [0x302f30, 27],
   clayBrick: [0xb16249, 28],
+  perforatedIvory: [0xe7e3df, 29],
   acousticPanel: [0xc68549, 29],
   plumCarpet: [0x5a3e50, 30],
   mirrorRear: [0xd0dcdc, 31],
@@ -215,6 +216,7 @@ vec3 paint(int f,vec3 n){
   vec2 span=a.y>.68?vSize.xz:a.x>.68?vSize.zy:vSize.xy;
   vec2 offset=vOrigin.xz*.023;
   vec3 base=vPaint.rgb;
+  /* large gallery prints */
   /* natural surfaces */
   if(f==14){
     // Original miniature exhibition studies. The university's photographs

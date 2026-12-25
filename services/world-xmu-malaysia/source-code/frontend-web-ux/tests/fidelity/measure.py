@@ -109,7 +109,15 @@ def compare(run, destination):
         for folder in p['机位']:
             d = loc / '02-标准视图' / folder
             pose = read(d / '相机参数.json')
-            spec, = read(d / '验收标准.json')
+            tests = read(d / '验收标准.json')
+            if folder in p.get('实景补证', []):
+                # One locally registered image may support several assertions.
+                # room-measure and verify-supplement check those together.
+                check(pose['坐标系'] != p['坐标版本'] and tests and
+                      all(s['判法'] == '关联复核' and s['来源'] == pose['来源']
+                          for s in tests), f'Invalid supplemental view {d}')
+                continue
+            spec, = tests
             code = p['编号']
             key = code + '-' + pose['来源']
             item = {'地点': code, '编号': spec['编号']}

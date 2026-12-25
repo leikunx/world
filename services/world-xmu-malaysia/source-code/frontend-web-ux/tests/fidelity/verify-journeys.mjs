@@ -8,6 +8,23 @@ const read = (path) => JSON.parse(readFileSync(path, "utf8"));
 const distance = ([x, z], [u, v]) => Math.hypot(x - u, z - v);
 const point = (sample) => [sample[1], sample[3]];
 
+// Store the camera's actual arrival bearing. The final control edge
+// matters on a winding path. The shot must correspond to the sample
+// before any later camera turn, panel or reload.
+export function approach(targets, state, sample) {
+  const { x, y, z, yaw, pitch } = state;
+  assert([x, y, z, yaw, pitch].every(Number.isFinite));
+  assert.deepEqual([x, y, z, yaw], sample.slice(1, 5));
+  const [a, b] = targets.slice(-2);
+  assert(distance(a, b) > 0);
+  const delta = yaw - Math.atan2(a[0] - b[0], a[1] - b[1]);
+  return {
+    朝向弧度: yaw,
+    俯仰弧度: pitch,
+    偏角度: (Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta))) * 180) / Math.PI,
+  };
+}
+
 // Check real key input separately from simulated walkability, including order,
 // controls, facing-independent stops, discontinuities, and restored position.
 export function verifyJourneys(dir, route, html, contract, physics) {
@@ -81,6 +98,7 @@ export function verifyJourneys(dir, route, html, contract, physics) {
       assert(Math.abs(distance(pose(shot.state), targets.at(-1)) - p.drift) < 1e-6);
       legs.push({
         方向: name,
+        ...approach(targets, shot.state, trace[p.end]),
         终点误差米: p.drift,
         轨迹范围: [cursor, p.end],
         画面: shot.sha256,

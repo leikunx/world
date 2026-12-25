@@ -10,6 +10,20 @@ import { fileHash } from "./verify-journeys.mjs";
 import contract from "./contract.json" with { type: "json" };
 import { decode, closePose } from "./room-trace.mjs";
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
+// Several places can share a view. Photograph it once at the registered
+// station, before taking a step. Rotations never count as new stations.
+const history = JSON.parse(readFileSync(join(root, "test/dataset/补证沿革.json"), "utf8"));
+assert.equal(history.版本, contract.version);
+const extraViews = new Map();
+for (const location of Object.values(history.补证)) {
+  for (const [name, v] of Object.entries(location.取景)) {
+    if (extraViews.has(name)) {
+      const { 相机: prior, ...first } = extraViews.get(name);
+      const { 相机: current, ...next } = v;
+      assert.deepEqual(first, next, name);
+    } else extraViews.set(name, v);
+  }
+}
 const [out, folder, list, ...ids] = process.argv.slice(2);
 assert(out && folder && list && relative(root, resolve(out)).startsWith(".."));
 const dist = resolve(folder);
@@ -237,25 +251,52 @@ async function run(task) {
           await snap(name);
         }
       }
-    }
-    // On the same tripod, look up for fixtures above the main crop.
-    // These details are not independent camera positions or extra points.
-    const upper = {
-      186: [0, 0.69],
-      187: [0.388, 0.56],
-      191: [0, 0.69],
-      189: [0, 0.71],
-      195: [Math.PI / 2, 0.43],
-      197: [0, 0.61],
-      199: [Math.PI, 0.32],
-      200: [0.78, 0.6],
-      204: [0, 0.34],
-      206: [0, 0.56],
-      208: [0, 0.37],
-    }[id];
-    if (upper) {
-      await turnTo(viewpoints[0].yaw + upper[0], upper[1]);
-      await snap("above");
+      if (i === viewpoints.length - 1) {
+        // On the same tripod, look up for fixtures above the main crop.
+        // These details are not independent camera positions or extra points.
+        const upper = {
+          186: [0, 0.69],
+          187: [0.388, 0.56],
+          191: [0, 0.69],
+          189: [0, 0.71],
+          195: [Math.PI / 2, 0.43],
+          197: [0, 0.61],
+          199: [Math.PI, 0.32],
+          200: [0.78, 0.6],
+          204: [0, 0.34],
+          206: [0, 0.56],
+          208: [0, 0.37],
+        }[id];
+        if (upper) {
+          await turnTo(viewpoints[0].yaw + upper[0], upper[1]);
+          await snap("above");
+        }
+      }
+      // Take supplemental turns after every original shot at this
+      // station. Small drag rounding errors must not alter a replayed
+      // left, right, back or upward inspection of the previous build.
+      if (s.photo === "VT015") {
+        await turnTo(s.yaw - (154 * Math.PI) / 180, (-4 * Math.PI) / 180);
+        await snap("copy-row");
+      }
+      if (s.photo === "VT008" || s.photo === "VT047") {
+        const upper = s.photo === "VT047";
+        await turnTo(
+          s.yaw - (upper ? (78 * Math.PI) / 180 : 0),
+          ((upper ? 50 : 30) * Math.PI) / 180,
+        );
+        await snap("oculus");
+      }
+      for (const [name, view] of extraViews) {
+        if (id !== view.场景 || view.实拍 !== s.photo) continue;
+        const yaw = s.yaw + ((view.原取景[0] - view.方位) * Math.PI) / 180;
+        await turnTo(yaw, (-view.俯角 * Math.PI) / 180);
+        await snap(name.slice(id.length + 1));
+      }
+      if (s.photo === "VT020") {
+        await turnTo(s.yaw + Math.PI / 2, 0.614);
+        await snap("ceiling");
+      }
     }
     await page.keyboard.press("r");
     if (task.walkingEyeHeight) phase = "reset";
@@ -276,12 +317,42 @@ async function run(task) {
         await segment(pt, j === points.length - 1);
         // A person entering the help desk needs to see all queue lanes.
         // Photograph them from the turning point while the player is there.
+        if (id === "071" && i >= 3 && j === 0) {
+          const yaw = [Math.PI, -2.63, 2.32][i - 3];
+          if (yaw !== undefined) {
+            await turnTo(yaw, -0.109);
+            await snap("approach-" + i);
+          }
+        }
+        // At the last turn, look toward the public face of each
+        // cabinet or recessed entrance before the close collision shot.
+        if (
+          ((["079", "080", "081", "082"].includes(id) && i >= 3) ||
+            (id === "085" && i >= 3) ||
+            (id === "086" && i >= 2)) &&
+          j === points.length - 2
+        ) {
+          const [x, z] = points[j + 1];
+          await turnTo(Math.atan2(pos.x - x, pos.z - z), -0.19);
+          await snap("approach-" + i);
+        }
+        if ((id === "083" || id === "084") && i === 3 && j === 0) {
+          await turnTo(Math.atan2(pos.x - points[1][0], pos.z - points[1][1]), -0.116);
+          await snap("approach-" + i);
+        }
+        if (id === "151" && i >= 4 && j === points.length - 2) {
+          await turnTo(0, -0.033);
+          await snap("approach-" + i);
+        }
         if (id === "204" && name === "越过等候区到另一侧窗口" && j === 1) {
           await turnTo(-0.639, -0.057);
           await snap("queue");
         }
       }
-      await turnTo(pos.yaw, -0.62);
+      // Read the request to close the door while stopped at the two
+      // places where its text is visible in the university photographs.
+      if ((id === "080" || id === "081") && i === 3) await turnTo(pos.yaw + 0.213, -0.055);
+      else await turnTo(pos.yaw, -0.62);
       await snap(phase);
       phase = "back-" + i;
       const first = checkpoints[0];

@@ -146,21 +146,7 @@ export function swimmingPool(id: string) {
   }
   ropes(r);
   vaultedRoof(r, 22.1, 50.21, 5.53, 1.823, 8, "merbau", false);
-  r.solid("clayBrick", 0, 1.84, -31.073, 34, 3.68, 0.146);
-  r.box("ivory", 0, 3.695, -27.53, 34, 0.24, 7.11);
-  r.box("chalk", 0, 4.151, -24.779, 34, 0.958, 0.241);
-  range(5, 6.62, (x) => r.solid("chalk", x, 1.832, -30.8, 0.617, 3.664, 0.446));
-  for (const x of [-9.137, -1.451, 4.557, 13.841]) leafDoor(r, x, -30.91, 0, "putty");
-  for (const x of [-5.383, 8.521]) {
-    r.solid("charcoal", x, 1.429, -30.704, 2.753, 2.857, 0.151);
-    glass(r, x, -30.609, 2.754, 2.862);
-  }
-  r.box("blueCloth", 3.472, 0.007, -28.119, 1.436, 0.011, 4.536);
-  for (const x of [-11.85, 2.146, 6.156]) {
-    r.box("walnut", x, 0.42, -30.24, 1.795, 0.091, 0.426);
-    r.barrier(x, -30.24, 1.795, 0.426, 0, false, 0.468);
-    for (const s of [-1, 1]) r.box("iron", x + s * 0.757, 0.195, -30.24, 0.068, 0.39, 0.351);
-  }
+  poolEntrance(r);
   r.solid("earth", 0, 0.34, 30.896, 34, 0.68, 0.224);
   r.box("leaf", 0, 0.922, 30.968, 34, 0.583, 0.631);
   r.box("day", 0, 2.51, 36, 53, 13, 0.04);
@@ -174,4 +160,92 @@ export function swimmingPool(id: string) {
   r.station("VT141", -0.521, -25.871, rad(-85));
   r.station("VT142", -0.039, 25.549, rad(-21));
   return r;
+}
+
+// VT141 shows the poolside entrances. No part beyond either changing
+// threshold or behind the numbered doors has been surveyed.
+function poolEntrance(r: Layout) {
+  const male = -5.02,
+    female = 3.1;
+  const gap = 1.46;
+  const span = (left: number, right: number) =>
+    r.solid("clayBrick", (left + right) / 2, 1.84, -31.073, right - left, 3.68, 0.146);
+  span(-17, male - gap / 2);
+  span(male + gap / 2, female - gap / 2);
+  span(female + gap / 2, 17);
+  r.box("ivory", 0, 3.695, -27.53, 34, 0.24, 7.11);
+  r.box("chalk", 0, 4.151, -24.779, 34, 0.958, 0.241);
+  r.box("tile", 0, 0.001, -29.906, 34, 0.003, 2.18);
+  for (const x of [-13.24, -6.24, 4.29, 12.71])
+    r.solid("chalk", x, 1.832, -30.85, 0.706, 3.664, 0.526);
+  r.pillar("ivory", -1.42, -30.76, 0.538, 3.68);
+
+  for (const [x, side, word] of [
+    [male, 1, "MEN"],
+    [female, -1, "WOMEN"],
+  ] as const) {
+    const a = x + side * (gap / 2 + 0.24);
+    // A return and shaded jambs allow the reveal to read in profile.
+    r.barrier(x, -31.035, gap, 0.07);
+    r.box("charcoal", x, 1.405, -32.925, gap, 2.81, 0.08);
+    r.box("ivory", x, 3.227, -31.068, gap, 0.894, 0.16);
+    r.box("slate", x, 2.779, -31.947, gap, 0.09, 1.913);
+    for (const s of [-1, 1]) {
+      r.box("porcelain", x + s * (gap / 2 + 0.033), 1.379, -31.963, 0.066, 2.758, 1.978);
+      r.box("steel", x + s * (gap / 2 - 0.075), 0.477, -30.955, 0.045, 0.954, 0.062);
+    }
+    for (let i = 0; i < 3; i++)
+      r.box(
+        i === 0 ? "slate" : "iron",
+        x,
+        0.08 + i * 0.081,
+        -31.31 - i * 0.637,
+        gap,
+        0.161 + i * 0.162,
+        0.638,
+      );
+    r.box("blueCloth", x, 0.007, -28.123, 1.085, 0.011, 5.743);
+    r.box("ivory", a, 1.585, -30.984, 0.376, 0.522, 0.027);
+    r.sign(word, a, 1.41, -30.968, 0.347, 0.108, 0, "ivory");
+    const f = side === 1 ? "navy" : "scarlet";
+    r.oval(f, a, 1.755, -30.958, 0.075, 0.075, 0.021);
+    r.box(f, a, 1.652, -30.958, 0.09, 0.106, 0.017);
+    if (side < 0) r.box(f, a, 1.597, -30.958, 0.15, 0.061, 0.017);
+    for (const s of [-1, 1]) {
+      r.box(f, a + s * 0.071, 1.652, -30.958, 0.028, 0.12, 0.017, 0, 0, s * 0.217);
+      r.box(f, a + s * 0.027, 1.542, -30.958, 0.032, 0.118, 0.017);
+    }
+  }
+  for (const [x, no, title] of [
+    [-2.22, "307", "FIRST AID\nROOM"],
+    [-0.56, "306", "SWIMMING\nTRAINING ROOM"],
+  ] as const) {
+    leafDoor(r, x, -30.91, 0, "silver", 1.064);
+    r.box("iron", x, 1.102, -30.869, 0.016, 2.19, 0.008);
+    r.sign(no + "\n" + title, x + 0.211, 1.571, -30.861, 0.513, 0.509, 0, "ivory");
+  }
+  r.box("cobalt", -2.22, 2.394, -30.957, 1.106, 0.181, 0.036);
+  r.box("teal", -2.22, 2.266, -30.957, 1.106, 0.076, 0.036);
+  for (const x of [-9.137, 5.166, 13.841]) leafDoor(r, x, -30.91, 0, "putty");
+  r.sign("NOTICE\nSWIMMING POOL", 1.089, 2.24, -30.977, 1.217, 0.712, 0, "ivory");
+  for (const [i, f] of ["ivory", "azure", "chalk", "peach"].entries()) {
+    const x = -3.69 + i * 0.22;
+    r.box(f, x, 1.715, -30.985, 0.207, 0.358, 0.018);
+    range(4, 0.038, (y) => r.box("slate", x, 1.718 + y, -30.972, 0.143, 0.009, 0.005));
+  }
+  for (const [x, w] of [
+    [-11.85, 1.795],
+    [-7.745, 1.776],
+    [-3.473, 1.136],
+    [2.146, 0.48],
+    [1.108, 0.46],
+    [6.516, 1.786],
+  ] as const) {
+    const stand = x > 0 && x < 3;
+    const y = stand ? 0.689 : 0.416;
+    r.box(stand ? "slate" : "walnut", x, y, -30.24, w, 0.075, 0.426);
+    r.barrier(x, -30.24, w, 0.426, 0, false, y + 0.04);
+    for (const s of [-1, 1])
+      r.box("iron", x + s * (w * 0.5 - 0.076), y / 2, -30.24, 0.046, y, 0.345);
+  }
 }

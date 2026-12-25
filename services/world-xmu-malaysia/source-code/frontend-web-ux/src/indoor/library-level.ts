@@ -2,7 +2,9 @@ import { Layout, halfTurn as H, quarterTurn as Q, rad, range } from "./layout";
 import { bands, leafDoor } from "./elements";
 import { glass, windowWall, ceiling } from "./room";
 import { stack, bookWall } from "./stacks";
-import { chair, desk, lounge } from "./furniture";
+import { meetingBay, sharedTables, studyFront } from "./library-seating";
+import { readingEnd } from "./library-end";
+import { chair, desk } from "./furniture";
 import { study } from "./study";
 
 // In this local frame +X is the west reading corridor, +Z the reserves.
@@ -56,15 +58,42 @@ function grand(r: Layout, s: number) {
   r.floor("tile", (s * (X + x)) / 2, 0, X - x, 42);
   r.at((s * (X + x)) / 2, 0, 0, () => ceiling(r, X - x, 42, high, "plain"));
   r.at(s * X, 0, -s * Q, () => facade(r, 42, high));
-  // A lintel of continuous shelving crosses the central clear span.
-  r.at(s * (x + 0.237), 0, s * Q, () => bookWall(r, 7.836, high - 3.665, 0.443, 8), 3.665);
-  r.box("oak", s * (x + 0.256), 3.613, 0, 0.61, 0.105, 7.877);
+  // VT029 and VT030 both show a light door facing the window, under
+  // the south end of the shelf lintel. The timber return beside the
+  // books faces the passage, at right angles to the light door.
+  const south = -4.463,
+    north = 3.908;
+  r.at(
+    s * (x + 0.237),
+    (north + south) / 2,
+    s * Q,
+    () => bookWall(r, north - south, high - 3.665, 0.443, 8),
+    3.665,
+  );
+  r.box("oak", s * (x + 0.256), 3.613, (north + south) / 2, 0.61, 0.105, north - south);
+  r.at(s * 18.262, -3.793, s * Q, () => {
+    r.solid("chalk", 0, 1.792, -0.138, 1.34, 3.584, 0.271);
+    leafDoor(r, 0, 0.021, 0, "putty", 0.879, true);
+    r.box("oak", s * 0.649, 1.798, -0.066, 0.055, 3.596, 0.313);
+  });
   for (const t of [-1, 1]) {
-    const z = t * 7.34;
-    r.solid("veneer", s * (x - 0.026), high / 2, z, 0.122, high, 6.866);
-    r.at(s * (x + 0.223), z, s * Q, () => bookWall(r, 6.889, high, 0.438, 16));
-    r.solid("veneer", s * 18.234, 1.797, t * 3.902, 0.911, 3.594, 0.22);
-    if (s * t < 0) leafDoor(r, s * 18.596, t * 3.928, -t === 1 ? 0 : H, "base", 1.282, true);
+    const edge = t === 1 ? north : south;
+    const z = (t * 10.784 + edge) / 2;
+    const width = 10.784 - Math.abs(edge);
+    r.solid("veneer", s * (x - 0.026), high / 2, z, 0.122, high, width);
+    r.at(s * (x + 0.223), z, s * Q, () => bookWall(r, width, high, 0.438, 16));
+    if (t === 1) {
+      r.at(s * 18.218, 3.956, H, () => {
+        r.solid("veneer", 0, 1.791, -0.134, 0.888, 3.582, 0.205);
+        r.box("walnut", 0, 1.162, -0.018, 0.838, 2.324, 0.027);
+        for (const u of [-0.423, 0.423]) r.solid("veneer", u, 1.179, 0.114, 0.065, 2.358, 0.322);
+        r.solid("oak", 0, 2.943, 0.108, 0.916, 1.278, 0.322);
+        r.sign("KELUAR", 0, 2.527, 0.278, 0.526, 0.158, 0, "teal");
+      });
+    } else {
+      r.solid("veneer", s * 17.918, 1.794, -3.554, 0.218, 3.588, 0.875);
+      if (s === 1) r.sign("KELUAR", s * 17.942, 2.516, -3.107, 0.414, 0.163, 0, "teal");
+    }
     // 23 risers around a fan of double-height seat blocks.
     const n = 23,
       rise = 4.002 / n,
@@ -145,10 +174,28 @@ function discussion(r: Layout, s: number, t: number) {
   // Four corners differ in doorway, table orientation, openings and end walls.
   r.solid("chalk", s * 17.956, r.height * 0.5, z, 0.196, r.height, 8.722);
   r.solid("chalk", s * 19.592, 4.034, t * 20.898, 3.447, 3.107, 0.206);
-  r.at(s * 19.592, t * 20.949, t > 0 ? 0 : H, () => {
-    glass(r, 0, 0, 3.432, 2.49);
-    r.round("chrome", 0.155, 1.073, 0.079, 0.024, 0.512);
-    for (const u of [-1.486, 1.486]) r.box("chalk", u, 1.256, 0, 0.47, 2.512, 0.164);
+  // On the narrow end of the meeting rooms the full-height black
+  // frame has one wide light and a narrower leaf (VT031, 033, 035, 037).
+  // The opposite shelves stop short of its reveal.
+  r.at(s * 19.972, t * 20.949, t > 0 ? 0 : H, () => {
+    const h = 2.475,
+      w = 2.203,
+      split = s * t * 0.224;
+    r.solid("glass", 0, h / 2, 0, w, h, 0.022);
+    for (const u of [-w / 2, split, w / 2]) r.box("iron", u, h / 2, 0, 0.073, h, 0.092);
+    for (const y of [0.034, h - 0.032]) r.box("iron", 0, y, 0, w, 0.068, 0.096);
+    r.at(split + s * t * 0.074, 0, 0, () => {
+      for (const dir of [-1, 1]) {
+        r.round("chrome", 0, 1.174, dir * 0.084, 0.031, 0.799);
+        for (const y of [0.81, 1.538]) r.box("steel", 0, y, dir * 0.054, 0.028, 0.031, 0.108);
+      }
+    });
+    r.solid("chalk", -s * t * 1.589, 1.25, 0, 0.955, 2.5, 0.214);
+    r.solid("chalk", s * t * 1.231, 1.25, 0, 0.218, 2.5, 0.209);
+    range(11, 0.183, (u, j) => {
+      r.box("frost", u, 1.213, 0.016, 0.134, 0.134, 0.004, 0, 0, H / 4);
+      if (j % 2) r.box("frost", u, 1.401, 0.016, 0.123, 0.123, 0.004, 0, 0, H / 4);
+    });
   });
   r.solid("chalk", s * 21.269, 3.447, z, 0.241, 1.336, 8.722);
   for (let k = 0; k < 3; k++) {
@@ -156,41 +203,21 @@ function discussion(r: Layout, s: number, t: number) {
     r.at(s * 21.261, u, s * Q, () => {
       glass(r, 0, 0, 2.833, 2.816, 0, true);
       r.box("iron", 0.412, 1.16, 0.029, 0.054, 2.317, 0.042);
-      r.round("chrome", 0.479, 1.041, 0.082, 0.025, 0.418);
+      r.round("chrome", 0.493, 1.144, 0.109, 0.037, 0.815);
+      for (const y of [0.795, 1.492]) r.box("steel", 0.493, y, 0.066, 0.032, 0.027, 0.105);
       r.box("chalk", -1.41, 1.441, 0.078, 0.148, 2.881, 0.203);
       if (k === 0 || s * t < 0) r.box("brick", 0.647, 1.766, 0.043, 0.127, 0.204, 0.009);
     });
     if (k < 2) r.solid("chalk", s * 19.588, 1.876, u + t * 1.413, 3.436, 3.751, 0.097);
-    desk(r, s * 19.558, u, 1.478, 0.843, "maple", Q);
-    for (const side of [-1, 1]) chair(r, s * (19.55 + 0.876 * side), u, s * side * Q, "graphite");
+    meetingBay(r, s, t, k, u);
   }
   r.box("slate", s * 21.405, 3.459, z, 0.02, 0.081, 7.324);
   r.box("ivory", s * 21.337, 2.863, z, 0.232, 0.091, 8.634);
-  range(3, 2.752, (v) => readingTable(r, s * (s * t > 0 ? 25.243 : 25.059), z + v - 0.159 * t, Q));
+  for (const q of [-1, 0])
+    readingTable(r, s * (s * t > 0 ? 25.243 : 25.059), z + t * q * 2.752 - 0.159 * t, Q);
+  sharedTables(r, s, t);
   r.solid("chalk", s * 21.398, high / 2, t * 20.968, 0.381, high, 0.429);
-  if (s === 1 && t === 1) {
-    r.at(20.817, 21.268, 0, () => {
-      glass(r, 0, 0, 1.461, 2.37);
-      r.box("iron", 0, 1.181, 0.041, 0.057, 2.364, 0.052);
-      r.box("chrome", 0.157, 1.024, 0.083, 0.029, 0.462, 0.032);
-      r.box("chalk", 0, 2.848, 0, 1.529, 0.919, 0.187);
-    });
-  }
-  // Smaller opening in a deep white end wall.
-  r.at(s * X, t * 24.71, -s * Q, () => {
-    windowWall(r, 7.418, high, 1.171);
-    r.box("chalk", 0, 4.905, 0.028, 7.421, 4.772, 0.178);
-    r.box("iron", 0, 2.498, 0.119, 7.421, 0.067, 0.184);
-  });
-  r.solid("chalk", s * (X - 1.461), high * 0.5, t * (Z - 0.048), 2.924, high, 0.096);
-  r.at(s * 22.915, t * Z, t > 0 ? H : 0, () => {
-    glass(r, 0, 0, 2.647, 2.512);
-    r.box("chalk", 0, 4.898, -0.028, 2.711, 4.828, 0.165);
-  });
-  r.barrier(s * 22.962, t * Z, 2.761, 0.148, 0, false, high);
-  lounge(r, s * 25.471, t * 24.494, 1.993, "linenGrey", s * Q, false);
-  r.round("silver", s * 25.751, 0.389, t * 23.141, 0.368, 0.778);
-  r.barrier(s * 25.751, t * 23.141, 0.368, 0.368, 0, true, 0.782);
+  readingEnd(r, s, t, X, Z, high);
 }
 
 function reserve(r: Layout, s: number) {
@@ -223,6 +250,31 @@ function reserve(r: Layout, s: number) {
     });
   }
   r.box("veneer", s * 3.839, 3.296, 17.677, 0.453, 0.539, 4.989);
+  // The open entrance has a deep, lit timber grille on either
+  // side (VT027, VT028, VT040). Keep its clear central passage.
+  r.at(s * 3.645, 17.663, -s * Q, () => {
+    r.box("warm", 0, 2.998, 0.204, 3.233, 0.102, 0.141);
+    r.box("#e8a260", 0, 3.114, 0.273, 3.288, 0.131, 0.033);
+    r.box("oak", 0, 3.128, 0.134, 3.427, 0.179, 0.267);
+    for (const side of [-1, 1]) {
+      const u = side * 1.294;
+      r.barrier(u, 0, 0.598, 0.292, 0, false, 2.992);
+      for (const dx of [-0.278, 0.0, 0.278])
+        r.box("walnut", u + dx, 1.484, 0.015, 0.051, 2.968, 0.331);
+      for (const y of [0.297, 1.053, 1.851, 2.527]) r.box("oak", u, y, 0.019, 0.607, 0.051, 0.321);
+    }
+  });
+  // The bay visible from the central atrium has open timber dividers.
+  const extent = s > 0 ? 7.815 : 2.123;
+  const count = s > 0 ? 9 : 3;
+  r.at(s * (4.039 + extent / 2), 14.816, 0, () => {
+    range(count, extent / count, (u) => {
+      r.box("veneer", u, 1.719, 0, 0.112, 3.438, 0.323);
+      r.box("warm", u, 2.819, -0.173, 0.079, 0.087, 0.028);
+    });
+    for (const y of [0.258, 1.126, 1.919, 2.663]) r.box("oak", 0, y, 0, extent, 0.05, 0.304);
+    r.barrier(0, 0, extent, 0.322, 0, false, 3.428);
+  });
   // Revealed perimeter of the indirect light trough.
   r.box("chalk", s * 8.441, 3.487, 17.587, 8.913, 0.128, 5.128);
   for (const t of [-1, 1]) {
@@ -254,6 +306,7 @@ function transverse(r: Layout, t: number) {
   r.at(0, (t * (21 + d)) / 2, 0, () => ceiling(r, r.width, 21 - d, r.height, "plain"));
   r.at(0, (t * (Z + 21)) / 2, 0, () => ceiling(r, X * 2, Z - 21, high, "plain"));
   r.at(0, t * Z, t > 0 ? H : 0, () => facade(r, 43.289, high));
+  studyFront(r, t);
   // Desks at the end of the cross aisle.
   r.at(0, t * (Z - 0.582), t > 0 ? H : 0, () => {
     desk(r, 0, 0, 6.981, 0.694, "maple", 0, true);
@@ -265,31 +318,36 @@ function transverse(r: Layout, t: number) {
     // Three aisles end at the tall windows. Keep the two end bays clear.
     range(8, 2.186, (u, i) => {
       const px = x + u;
-      const w = 3.459;
-      stack(r, px, t * 22.757, w, 2.162, t === 1 ? 0 : H, false, "", i + 10, true);
+      const w = 2.342;
+      stack(r, px, t * (24.486 - w / 2), w, 2.162, t === 1 ? 0 : H, false, "", i + 10, true);
     });
-    r.box("chalk", s * 12.16, 2.838, t * 24.541, 17.813, 1.375, 0.173);
+    r.box("chalk", s * 11.511, 2.838, t * 24.541, 16.515, 1.375, 0.173);
     r.box("chalk", s * 12.16, 5.392, t * 21.269, 17.814, 3.913, 0.197);
     r.solid("chalk", s * 9.794, 1.775, t * 22.774, 0.291, 3.55, 3.663);
-    r.solid("chalk", s * 20.439, 1.775, t * 21.247, 0.363, 3.55, 0.418);
-    r.box("chalk", s * 19.984, 2.87, t * 22.756, 0.855, 1.383, 3.611);
-    r.sign(
-      t === 1 || s === 1 ? "WESTERN BOOKS" : "CHINESE BOOKS",
-      s * 20.419,
-      2.623,
-      t * 22.764,
-      2.711,
-      0.339,
-      s * Q,
-      "chalk",
-    );
+    // The double line of shelving labels sits under a pair of air
+    // grilles and further back than the shelf end. The north class
+    // range is indistinct, so leave it off both ends.
+    r.box("chalk", s * 19.422, 2.87, t * 22.756, 0.735, 1.383, 3.611);
+    r.at(s * 19.797, t * 23.591, s * Q, () => {
+      const label =
+        t > 0
+          ? "WESTERN BOOKS\n西文图书"
+          : s < 0
+            ? "CHINESE BOOKS (CLASS A-K)\n中文图书A-K类"
+            : "WESTERN BOOKS (CLASS K)\n西文图书K类";
+      r.sign(label, 0, 2.459, 0, 1.642, 0.335, 0, "chalk");
+      for (const v of [-0.461, 0.461]) {
+        r.box("steel", v, 2.817, 0, 0.744, 0.126, 0.023);
+        range(4, 0.028, (dy) => r.box("iron", v, 2.817 + dy, 0.014, 0.723, 0.012, 0.013));
+      }
+    });
     r.at(x, t * 26.706, 0, () =>
       // The low shelf continues to the end of the south-west row (VT037).
       // The shared desks in front of the discussion rooms remain undivided.
       range(5, 3.252, (u) => readingTable(r, u, 0, 0, true)),
     );
-    r.solid("veneer", s * 3.397, 1.788, t * 20.446, 0.434, 3.576, 1.138);
-    r.box("veneer", s * 3.389, 3.105, t * 18.572, 0.31, 0.925, 4.828);
+    r.solid("veneer", s * 3.397, 1.788, t * 20.378, 0.434, 3.576, 1.138);
+    if (t < 0) r.box("veneer", s * 3.389, 3.105, t * 18.572, 0.31, 0.925, 4.828);
     if (t === 1) reserve(r, s);
     else if (s < 0) study(r);
     else {

@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, resolve, relative, isAbsolute } from "node:path";
+import { attachRevision, revisionFor } from "./revisions.mjs";
 import contract from "./contract.json" with { type: "json" };
 
 const service = fileURLToPath(new URL("../../../../", import.meta.url));
@@ -44,12 +45,13 @@ export function digestTree(base) {
       .join(""),
   );
 }
-export function loadCampus({ verifyMedia = true } = {}) {
+export function loadCampus({ verifyMedia = true, dataset = contract.sha256 } = {}) {
   const root = join(service, "test/dataset");
   assert.equal(digestTree(root), contract.sha256, "测试集已改变。先登记版本与依据并重算基线。");
   const index = read(join(root, "索引.json"));
   const rules = read(join(root, "计分规则.json"));
   const routes = read(join(root, "路线.json"));
+  const history = read(join(root, "补证沿革.json"));
   assert.equal(index.版本, contract.version);
   assert.equal(rules.版本, contract.version);
   assert.deepEqual(rules.部署档, thresholds);
@@ -78,8 +80,59 @@ export function loadCampus({ verifyMedia = true } = {}) {
     const book = read(join(base, "07-测试用例/回归测试.json"));
     assert.equal(book.地点, where);
     assert.deepEqual(book.视角, p.机位);
+    const referenced = p.实景补证 ?? [];
+    const linked = referenced.map((v) => "02-标准视图/" + v + "/验收标准.json");
+    assert.deepEqual(book.交叉复核 ?? [], linked);
+    if (referenced.length) {
+      assert.equal(book.版本, contract.version);
+      const notes = history.补证[where];
+      const recorded = new Set();
+      const old = new Set(
+        p.机位
+          .filter((f) => !referenced.includes(f))
+          .map((f) => read(inside(base, "02-标准视图/" + f + "/相机参数.json")).来源),
+      );
+      const views = new Set();
+      for (const path of linked) {
+        const pose = read(inside(base, path.replace("验收标准", "相机参数")));
+        const feature = read(inside(base, path.replace("验收标准", "特征描述")));
+        const source = lookup.get(pose.来源);
+        assert(source?.等级 === "A" && !old.has(pose.来源) && !views.has(source.编号), path);
+        views.add(source.编号);
+        const tags = feature.取景画面;
+        assert(
+          tags.length &&
+            tags.every(
+              (t) =>
+                notes.取景[t]?.实拍 === source.编号 && notes.取景[t].原图SHA256 === source.版本,
+            ),
+        );
+        assert.deepEqual(notes.取景[tags[0]].相机, pose);
+        const links = read(inside(base, path));
+        assert(links.length, path);
+        for (const row of links) {
+          const check = notes.待补转实证[row.编号];
+          assert(
+            row.判法 === "关联复核" &&
+              row.来源 === source.编号 &&
+              check.预期 === row.预期 &&
+              row.画面.length,
+            path,
+          );
+          assert.deepEqual(
+            row.画面,
+            check.画面.filter((t) => tags.includes(t)),
+          );
+          for (const k of row.画面) recorded.add(row.编号 + "/" + k);
+        }
+      }
+      for (const [id, check] of Object.entries(notes.待补转实证))
+        for (const t of check.画面) assert(recorded.has(id + "/" + t), id);
+    }
     assert.deepEqual(book.断言文件, [
-      ...p.机位.map((v) => "02-标准视图/" + v + "/验收标准.json"),
+      ...p.机位
+        .filter((v) => !referenced.includes(v))
+        .map((v) => "02-标准视图/" + v + "/验收标准.json"),
       "06-验收标准/地点断言.json",
     ]);
     for (const file of book.断言文件) {
@@ -116,7 +169,7 @@ export function loadCampus({ verifyMedia = true } = {}) {
       for (const item of s.设施验收) assert(item.等级 <= route.优先级);
     });
   }
-  return { index, cases, routes, contract, rules };
+  return revisionFor(attachRevision({ index, cases, routes, contract, rules }, history), dataset);
 }
 
 // Reduce every fraction before comparing tenths. No rounded display value can trigger a release.
@@ -289,10 +342,10 @@ export function decision({
 }
 
 if (import.meta.main) {
-  const live = loadCampus();
-  if (process.argv[2]) {
-    const input = read(process.argv[2]);
-    assert.equal(input.dataset, contract.sha256);
+  const input = process.argv[2] ? read(process.argv[2]) : undefined;
+  const live = loadCampus({ dataset: input?.dataset });
+  if (input) {
+    assert.equal(input.dataset, live.contract.sha256);
     assert(input.version?.trim() && input.conditions?.trim());
     const result = summarize(live.cases, input.observations);
     assert.equal(result.summary.地点数, contract.places);

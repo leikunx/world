@@ -7,7 +7,7 @@ import { format } from "prettier";
 import { loadCampus, summarize } from "./score.mjs";
 import { restore } from "./replay.mjs";
 
-const live = loadCampus({ verifyMedia: false });
+import { revisionFor } from "./revisions.mjs";
 const report = process.argv.find((a) => a.startsWith("--run="))?.slice(6) ?? "首测";
 const initial = report === "首测";
 const online = /^线上-[a-f0-9]{12}$/.test(report);
@@ -16,8 +16,12 @@ const folder = join(fileURLToPath(new URL("../../../../not-code/验收/", import
 const read = (file) => readFileSync(join(folder, file), "utf8");
 const snapshot = JSON.parse(read("观测.json"));
 const correction = JSON.parse(read("../01-球场与导向/线上同条件复核.json"));
-assert.equal(snapshot.dataset, correction.dataset);
-const compute = (run) => summarize(live.cases, restore(run, live).observations);
+const campus = loadCampus({ verifyMedia: false });
+const live = revisionFor(campus, snapshot.dataset);
+const compute = (run) => {
+  const branch = revisionFor(campus, run.dataset);
+  return summarize(branch.cases, restore(run, branch).observations);
+};
 const { summary: s, rows, details } = compute(snapshot);
 const revised = compute(correction).summary;
 const n = s.现实;
@@ -50,6 +54,7 @@ const individual = details
     assert.equal(p.编号, d.地点);
     const group = rows.filter((row) => row.地点 === p.编号);
     const label = snapshot.reviews[p.编号]?.说明 ?? "没有可复核的游戏实测记录。";
+    const evidenceNote = (it) => snapshot.supplement?.ratings[p.编号]?.[it.编号]?.[1];
     const ratio = (item) => item.通过 + "/" + item.适用;
     const id = p.编号;
     const issues = group.filter((o) => o.等级 !== "C" && o.状态 === "失败");
@@ -63,12 +68,32 @@ const individual = details
  <tr class="facts" id="facts-${id}" hidden><td colspan="10">
  <p>${escape(label)}</p>
  <p>${p.优先级}　·　${p.类型}　·　模型 ${d.模型.适用 ? ratio(d.模型) : "无"}　·　<a href="../../../test/dataset/${encodeURIComponent(p.目录)}/07-测试用例/回归测试.json">查看用例</a></p>
- <ul>${group.map((it) => `<li><b class="${it.状态 === "失败" ? "warn" : it.状态 === "通过" ? "ok" : ""}">${it.状态}</b>　${escape(it.编号)} · ${it.维度} · ${it.等级} / ${escape(it.来源)}　${escape(it.预期)}</li>`).join("")}</ul></td></tr>`;
+ <ul>${group.map((it) => `<li><b class="${it.状态 === "失败" ? "warn" : it.状态 === "通过" ? "ok" : ""}">${it.状态}</b>　${escape(it.编号)} · ${it.维度} · ${it.等级} / ${escape(it.来源)}　${escape(it.预期)}${evidenceNote(it) ? `<br>实测　${escape(evidenceNote(it))}` : ""}</li>`).join("")}</ul></td></tr>`;
   })
   .join("");
 const scale = 100 / n.适用;
 const pct = (x) => x.toFixed(2) + "%";
-const template = readFileSync(join(import.meta.dir, "baseline.template.html"), "utf8");
+const original = readFileSync(join(import.meta.dir, "baseline.template.html"), "utf8");
+// Keep the archived six-column route tables reproducible. The newer paired
+// report combines the segment and its endpoints, and compares both directions.
+const template = snapshot.supplement
+  ? original
+      .replace(
+        "</body>",
+        `<script>
+      for (const table of document.querySelectorAll("#summary table")) {
+        const fields = [...table.querySelectorAll("thead th")].map(th => th.textContent.trim());
+        for (const row of table.querySelectorAll("tbody tr")) {
+          [...row.cells].forEach((cell,i) => { cell.dataset.field = fields[i]; });
+        }
+      }
+    </script></body>`,
+      )
+      .replace(
+        "</style>",
+        readFileSync(join(import.meta.dir, "paired-report.css"), "utf8") + "</style>",
+      )
+  : original;
 const parts = {
   version: initial || online ? snapshot.version.slice(0, 12) : snapshot.html.slice(0, 16),
   date: initial

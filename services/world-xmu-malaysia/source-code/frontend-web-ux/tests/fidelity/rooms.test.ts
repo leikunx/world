@@ -81,9 +81,13 @@ test("an independent room has its real source identity, physical support, a test
     expect(r.stops.every((b) => b.w > 0 && b.d > 0 && b.top > b.bottom)).toBe(true);
     expect(r.eyeHeight).toBeGreaterThan(1);
     const files = await Promise.all(
-      record.机位.map((f: string) =>
-        Bun.file(join(dataset, record.目录, "02-标准视图", f, "相机参数.json")).json(),
-      ),
+      // Linked reverse shots are taken from the opposite room. The
+      // local camera buttons still cover every original station in order.
+      record.机位
+        .filter((f: string) => !record.实景补证?.includes(f))
+        .map((f: string) =>
+          Bun.file(join(dataset, record.目录, "02-标准视图", f, "相机参数.json")).json(),
+        ),
     );
     expect(r.stations.map((s) => s.photo)).toEqual(files.map((c) => c.来源));
     expect(r.stations.length || r.walkStart).toBeTruthy();

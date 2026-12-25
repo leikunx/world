@@ -11,16 +11,16 @@ function add(section: string, load: RoomInfo["load"], items: [string, string, st
   for (const [id, name, note] of items) interiors.push({ id, name, section, note, load });
 }
 
-add("图书馆 · 一层", async (id) => (await import("./exhibition")).gallery(id), [
-  ["061", "一层创新空间中庭", "从蓝绿色玻璃地面走向展架，抬头可看环形开口。"],
+add("图书馆 · 一层", async (id) => (await import("./innovation-hall")).innovationHall(id), [
+  ["061", "一层创新空间中庭", "从玻璃地面走向展架，沿入口两侧通往打印区或茶歇区。"],
   ["063", "一层作品展示区", "白色弧梯和外墙之间留有观展通道。"],
+  ["062", "信息技术办公室 A3-103", "门侧是方格柜和等候座，工位沿中间过道分布。"],
+  ["066", "打印服务区", "从中庭走向四台终端，转身可见打印机、咨询桌和办公室。"],
+  ["069", "一层茶歇区", "矮柜通向自动售货机旁的休息区。"],
 ]);
 add("图书馆 · 一层", async (id) => (await import("./innovation")).innovation(id), [
-  ["062", "信息技术办公室 A3-103", "门侧是方格柜和等候座，工位沿中间过道分布。"],
   ["064", "数字资源区", "沿玻璃窗看高脚座，柱子另一侧是电脑长桌。"],
   ["065", "创客空间", "蓝色座位与临窗工作台之间有一排开放展柜。"],
-  ["066", "打印服务区", "转过玻璃转角看打印机和长凳。"],
-  ["069", "一层茶歇区", "矮柜通向自动售货机旁的休息区。"],
   ["070", "机器人活动室", "从玻璃隔断旁转向拱窗边的工作台。"],
 ]);
 add("图书馆 · 一层", async (id) => (await import("./screening")).screening(id), [

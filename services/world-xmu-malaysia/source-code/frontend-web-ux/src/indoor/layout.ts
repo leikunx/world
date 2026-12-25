@@ -36,6 +36,7 @@ export class Layout {
   // Optional, supplied alongside the pool layout so dry rooms never load its shader.
   waterShader?: () => string;
   skyShader?: () => string;
+  galleryShader?: () => string;
   stoneShader?: () => string;
   readonly pieces: Piece[] = [];
   readonly stops: Obstacle[] = [];

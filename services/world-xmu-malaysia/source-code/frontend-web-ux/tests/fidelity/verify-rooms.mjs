@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { linkedWalks } from "./revisions.mjs";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileHash } from "./verify-journeys.mjs";
@@ -53,6 +54,41 @@ export function verifyRooms(base, live, html, browser, register, reviews, rating
     ])
       assert(shots.has(id + "-" + tag), id + "-" + tag);
     assert.equal(shots.get(id + "-reload").sha256, shots.get(id + "-end").sha256);
+    if (live.supplement) {
+      // Match an action's frame to the measured phase, pose and timestamp of
+      // the same trip. A still image from another stop cannot stand in for it.
+      const checks = Object.values(live.supplement).flatMap((s) => Object.values(s.待补转实证));
+      const frames = new Set(
+        checks
+          .flatMap(linkedWalks)
+          .filter((t) => t.场景 === id)
+          .flatMap((t) => t.行走画面),
+      );
+      if (frames.size) {
+        walk.evidence = sha256;
+        walk.samples = {};
+        for (const key of frames) {
+          const shot = shots.get(key);
+          // Earlier builds may predate an extra approach or an entire trip.
+          if (!shot) continue;
+          const match = key.match(/^\d{3}-(out|approach)-(\d+)$/);
+          assert(match, key);
+          const i = Number(match[2]);
+          const record = run.trace.find((row) => row[0] === shot.ms);
+          assert(record && record[1] === "out-" + i, key);
+          const height = task.walkingEyeHeight ?? task.eyeHeight;
+          assert(
+            closePose(
+              decode(shot.measurement.viewMatrix, height),
+              decode(record[2], height),
+              0.0001,
+            ),
+            key,
+          );
+          walk.samples[key] = { name: task.walk[i][0], ms: shot.ms, image: shot.sha256 };
+        }
+      }
+    }
     const cameras = [];
     for (const s of task.stations) {
       const key = id + "-" + s.photo;

@@ -52,7 +52,7 @@ export function verifyFloors(folder, live, html, browser, register, reviews, not
   assert.equal(Object.keys(notes).length, known.size);
   for (const [id, r] of outputs) {
     const p = live.index.地点.find((p) => p.编号 === id);
-    const specs = live.cases.filter((s) => s.地点 === id && s.等级 !== "E");
+    const specs = live.cases.filter((s) => s.地点 === id && s.等级 !== "E" && !s.补证版本);
     assert(
       p?.类型 === "导向" &&
         specs.length === 1 &&

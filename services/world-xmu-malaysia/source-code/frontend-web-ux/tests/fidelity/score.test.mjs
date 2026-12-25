@@ -95,10 +95,10 @@ test("all 25 gates use exact ratios, including decimal milestones displayed roun
   }
 });
 test("recompute the archived production score without unlicensed reference pixels", () => {
-  const live = loadCampus({ verifyMedia: false });
   const run = JSON.parse(
     readFileSync(new URL("../../../../not-code/验收/首测/观测.json", import.meta.url)),
   );
+  const live = loadCampus({ verifyMedia: false, dataset: run.dataset });
   const { observations } = restore(run, live);
   const { summary, details } = summarize(live.cases, observations);
   expect(run.version).toBe("e87827ce0e7e3e1a7900f09af0abc2865b90c09d");

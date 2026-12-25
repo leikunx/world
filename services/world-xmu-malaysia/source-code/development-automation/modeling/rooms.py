@@ -12,6 +12,8 @@ from mathutils import Matrix
 
 args = sys.argv[sys.argv.index("--")+1:]
 out = Path(args[0]).resolve()
+contract = Path(__file__).resolve().parents[2] / "frontend-web-ux/tests/fidelity/contract.json"
+survey = json.loads(contract.read_text(encoding="utf-8"))
 yaw = math.pi / 2
 convention = Matrix.Rotation(yaw, 4, 'X')
 five = Path(__file__).resolve().parents[5] / ".agents/skills/world-create-blender-model/scripts/five_views.py"
@@ -83,7 +85,10 @@ def make(code):
     group["坐标"] = "估算 D 级独立局部米制，游戏 (x,y,z) 对应 Blender (x,-z,y)。Z 向上，正向 -Y。"
     group["说明"] = "室内剖视。上盖、外围墙板和玻璃另存于围护组。五向核对只看室内组并暂隐支撑片。"
     group["位置"] = room["section"]
-    group["来源版本"] = "XMUM-20261224.1"
+    group["来源版本"] = survey["version"]
+    group["清单摘要"] = survey["sha256"]
+    group["取景眼高米"] = room["eyeHeight"]
+    group["步行眼高米"] = room.get("walkingEyeHeight", room["eyeHeight"])
     group["碰撞"] = json.dumps(room["stops"], separators=(",",":"))
     group["支撑"] = json.dumps(room["levels"], separators=(",",":"))
     meshes = {key: primitive(key) for key in ["box", "drum", "ball", "panel"]}
@@ -99,9 +104,17 @@ def make(code):
             part["标记"] = p["text"]
     # Keep uncalibrated local entrances distinct from source-linked cameras.
     room_cameras = room["stations"] + [
-        dict(m["walkStart"], photo="入口-" + m["id"])
+        dict(m["walkStart"], photo="入口-" + m["id"],
+             walking=True)
         for m in room["members"] if m.get("walkStart")
     ]
+    def lens(stand):
+        # A seated source photo must keep its surveyed view. The player
+        # entering the room may be standing at a different eye height.
+        if stand.get("walking"):
+            return room.get("walkingEyeHeight", room["eyeHeight"])
+        return room["eyeHeight"]
+
     for stand in room_cameras:
         camera = bpy.data.cameras.new(stand["photo"])
         camera.angle = math.radians(112)
@@ -109,7 +122,7 @@ def make(code):
         camera.clip_end = 2500
         pose = bpy.data.objects.new(stand["photo"],camera)
         shell.objects.link(pose)
-        pose.location = (stand['x'],-stand['z'],stand["floor"]+room['eyeHeight'])
+        pose.location = (stand['x'],-stand['z'],stand["floor"]+lens(stand))
         pose.rotation_euler = (yaw+stand['pitch'],0,stand['yaw'])
         if scene.camera is None:
             scene.camera = pose
@@ -118,6 +131,12 @@ def make(code):
     bpy.ops.wm.open_mainfile(filepath=str(path), load_ui=False, use_scripts=False)
     s = bpy.context.scene
     assert s.unit_settings.scale_length == 1 and s.camera
+    saved = bpy.data.collections[code]
+    assert saved["几何摘要"] == room["hash"]
+    assert saved["来源版本"] == survey["version"] and saved["清单摘要"] == survey["sha256"]
+    for stand in room_cameras:
+        key = "步行眼高米" if stand.get("walking") else "取景眼高米"
+        assert abs(saved[key] - lens(stand)) < .0001
     count = sum(p.type == 'MESH' for p in s.objects)
     assert count == len(room['pieces'])
     for stand in room_cameras:
@@ -125,7 +144,7 @@ def make(code):
         assert cam.type=='CAMERA'
         assert abs(cam.data.angle-math.radians(112))<.0001
         assert abs(cam.location.x-stand["x"])<.0001 and abs(cam.location.y+stand["z"])<.0001
-        assert abs(cam.location.z-room["eyeHeight"]-stand["floor"])<.0001
+        assert abs(cam.location.z-lens(stand)-stand["floor"])<.0001
         assert abs(cam.rotation_euler.z-stand["yaw"])<.0001
         assert abs(cam.rotation_euler.x-yaw-stand["pitch"])<.0001
     for i, p in enumerate(room["pieces"]):

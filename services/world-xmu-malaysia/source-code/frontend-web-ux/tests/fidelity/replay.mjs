@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { loadCampus, summarize, decision } from "./score.mjs";
 import { verifyFloors } from "./verify-floors.mjs";
 import { verifyRooms } from "./verify-rooms.mjs";
+import { collectSupplement, supplementalObservations } from "./verify-supplement.mjs";
 import { activities } from "./activities.mjs";
 import { fileHash, verifyJourneys, verifyActivity } from "./verify-journeys.mjs";
 
@@ -16,9 +17,32 @@ const labels = { 同向图像: "视角", 可见属性: "属性", 往返实玩: "
 export function restore(run, live) {
   assert.equal(run.dataset, live.contract.sha256);
   assert(run.version && run.conditions);
+  if (live.supplement) {
+    const byId = new Map(live.index.地点.map((p) => [p.编号, p.类型]));
+    for (const [id, review] of Object.entries(run.reviews)) {
+      if (byId.get(id) === "导向") {
+        assert(
+          run.floors?.some((r) => r.id === id && r.key === "guide-" + id && r.text.trim()),
+          id,
+        );
+        assert(run.evidence["floors.json"] && run.evidence["guide-" + id], id);
+      }
+      if (byId.get(id) === "局部" && (review.通过.length || review.失败.length)) {
+        assert(run.rooms?.some((r) => r.id === id) && run.evidence["walk-" + id], id);
+      }
+    }
+    for (const r of run.rooms ?? [])
+      assert(run.reviews[r.id] && run.evidence["walk-" + r.id], r.id);
+    for (const r of run.floors ?? []) assert(run.reviews[r.id] && run.evidence[r.key], r.id);
+  }
   const keys = new Map(live.cases.map((row) => [row.地点 + "/" + row.编号, row]));
   const seen = new Set();
-  const observations = [];
+  const observations = supplementalObservations(run, live);
+  for (const o of observations) {
+    const key = o.地点 + "/" + o.编号;
+    assert(keys.get(key)?.补证版本 === live.contract.version && !seen.has(key), key);
+    seen.add(key);
+  }
   for (const m of run.measurements) {
     const [地点, 编号, 实测, 证据] = m;
     const key = 地点 + "/" + 编号,
@@ -68,7 +92,9 @@ export function restore(run, live) {
             }
           }
         }
-        if (run.floors && live.index.地点.find((p) => p.编号 === 地点)?.类型 === "导向") {
+        if (live.index.地点.find((p) => p.编号 === 地点)?.类型 === "导向") {
+          if (状态 !== "未验证" && live.supplement?.[地点]?.原空间加验)
+            assert(run.supplement?.ratings[地点], key);
           assert(s.编号 === "空间-1" && s.等级 === "B" && 依据.includes("guide-" + 地点), key);
           assert(
             run.floors.some((r) => r.id === 地点 && r.key === "guide-" + 地点 && r.text.trim()),
@@ -101,8 +127,9 @@ export function restore(run, live) {
       地点: s.地点,
       编号: s.编号,
       状态: "未验证",
-      说明:
-        p.类型 === "局部"
+      说明: s.补证版本
+        ? "缺同向实景比对或相应步行记录，按原分母保留。"
+        : p.类型 === "局部"
           ? "缺同向游戏镜头或室内可行走证据，不能用外墙和楼名代替。"
           : p.类型 === "导向"
             ? "已有校方地址，未见可验证的游戏内楼层导向。"
@@ -241,6 +268,25 @@ export function collect(base, options, live) {
       if (!review.依据.includes(key)) review.依据.push(key);
     }
   }
+  const supplement = options.supplement
+    ? collectSupplement(
+        base,
+        live,
+        html,
+        capture.browser,
+        rooms,
+        register,
+        input(options.supplement),
+      )
+    : undefined;
+  if (supplement) {
+    for (const [id, item] of Object.entries(live.supplement)) {
+      const review = reviews[id];
+      if (review && item.原空间加验 && !review.未验证.includes("空间-1")) {
+        for (const t of item.原空间加验) if (!review.依据.includes(t)) review.依据.push(t);
+      }
+    }
+  }
   const files = input("grid/results.json");
   const values = input("measure1/measurements.json");
   return {
@@ -264,6 +310,7 @@ export function collect(base, options, live) {
     routes,
     ...(actions.length ? { actions } : {}),
     ...(floors ? { floors } : {}),
+    ...(supplement ? { supplement } : {}),
     ...(rooms ? { rooms } : {}),
     search: search.results,
     measurements,
@@ -274,8 +321,9 @@ export function collect(base, options, live) {
 if (import.meta.main) {
   const [src, output, plan] = process.argv.slice(2);
   assert(src, "Provide a recorded review JSON or a measurement directory plus a plan");
-  const live = loadCampus({ verifyMedia: !!plan });
-  const run = plan ? collect(resolve(src), read(plan), live) : read(src);
+  const archive = plan ? undefined : read(src);
+  const live = loadCampus({ verifyMedia: !!plan, dataset: archive?.dataset });
+  const run = plan ? collect(resolve(src), read(plan), live) : archive;
   const input = restore(run, live);
   const result = summarize(live.cases, input.observations);
   if (output) {

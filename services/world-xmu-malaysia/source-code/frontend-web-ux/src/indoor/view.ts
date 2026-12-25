@@ -133,6 +133,8 @@ export function roomView(canvas: HTMLCanvasElement, scene: Layout) {
   let fragmentShader = fragment;
   if (scene.waterShader)
     fragmentShader = fragmentShader.replace("/* basin */", scene.waterShader());
+  if (scene.galleryShader)
+    fragmentShader = fragmentShader.replace("/* large gallery prints */", scene.galleryShader());
   if (scene.stoneShader)
     fragmentShader = fragmentShader.replace("/* natural surfaces */", scene.stoneShader());
   const program = {
