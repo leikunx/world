@@ -1,4 +1,10 @@
-import { archAxis, archStart, teachingAliases, teachingPoint } from "./zengcuoan-plan";
+import {
+  archAxis,
+  archStart,
+  teachingCourt,
+  teachingAliases,
+  teachingPoint,
+} from "./zengcuoan-plan";
 
 // The local +v axis points out into the street. These frames use the ends
 // of the actual street edge in white-layout.json. A map pin locates a shop,
@@ -301,12 +307,15 @@ export function lessonEntrance(key: string) {
   return {
     walk: along(s, u, s.approach),
     look: along(s, u, -4),
+    ...(s === apartments
+      ? { junction: { stop: teachingCourt, direct: "从拱门步行", route: "导航到楼前" } }
+      : {}),
     pitch: -0.043,
     access: {
       label: "两层教室",
       hint:
         s === apartments
-          ? "穿过双圆塔之间的拱门，沿柱廊向左走到中央台阶。中间上二楼，两侧进教室。室内为游戏还原。"
+          ? "楼前广场往西到分馆。进教室请穿过双塔拱门，沿柱廊向左上中央台阶。室内为游戏还原。"
           : "沿连廊左右走可进教室。正对楼梯上二楼，在平台转向两侧。室内为游戏还原。",
     },
     aliases: [

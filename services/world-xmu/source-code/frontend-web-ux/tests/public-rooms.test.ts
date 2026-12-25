@@ -269,6 +269,26 @@ for (const high of [false, true]) {
     expect(g.solid(drum.x, drum.z, 0.34)).toBe(true);
     expect(lessonEntrance(apartments.key)?.access.hint).toContain("向左");
   });
+  test(tier + " · the library fork is a walkable cross-route to the classroom arch", () => {
+    const { start, go } = visit(g, apartments, apartments.key);
+    const site = campusPlaces.find((p) => p.key === apartments.key)!;
+    const fork = site.junction!.stop;
+    const arch = start(9.3, apartments.approach);
+    expect(distance(arch, fork)).toBeGreaterThan(7);
+    for (let k = 0; k <= 80; k++) {
+      const t = k / 80;
+      expect(
+        g.solid(fork.x + (arch.x - fork.x) * t, fork.z + (arch.z - fork.z) * t, 0.72),
+      ).toBeFalse();
+    }
+    go(1.85, 13.3);
+    expect(distance(g.player, fork)).toBeLessThan(0.1);
+    go(9.3, apartments.approach);
+    go(9.3, 4.2);
+    go(0, 4.2);
+    go(0, -1.72);
+    expect(g.footSupport?.floor).toBe(1);
+  });
   for (const s of allSchools) {
     const n = s.width >= 43 ? 2 : 1;
     const aisle = 2 + (s.width / 2 - 2.22) / (2 * n);

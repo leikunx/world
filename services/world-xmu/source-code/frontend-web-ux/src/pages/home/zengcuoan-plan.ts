@@ -19,6 +19,9 @@ const [x, z, a] = teachingSite,
 export function teachingPoint(u: number, v: number) {
   return { x: x + u * c + v * s, z: z - u * s + v * c };
 }
+// The forecourt is a fork. The library is west of the drums. The
+// through-arch on the right goes to the teaching stairs.
+export const teachingCourt = teachingPoint(1.85, 19.5);
 export function nearTeaching(x0: number, z0: number) {
   if (
     (Math.abs(x0 - 1067) < 24 && Math.abs(z0 + 355) < 20) ||

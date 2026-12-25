@@ -238,7 +238,7 @@ export function birdView(
     if (p.access || approaches[p.name]) frameApproach(p);
     else view.focus(p, p.kind === "校园风光" ? landscapeRange : 330);
     el("birdName").textContent = p.name;
-    const metres = Math.round(distance(game.subject, walkStart(p)));
+    const metres = Math.round(distance(game.subject, p.junction?.stop ?? walkStart(p)));
     el("birdKind").textContent =
       p.kind +
       "  /  " +
@@ -271,10 +271,12 @@ export function birdView(
     el("birdScene").hidden = !p.view;
     el("birdScene").textContent = exhibit && exhibit === p.view ? "展馆取景" : "取景";
     el("birdMuseum").hidden = !exhibit || exhibit === p.view;
-    el("birdWalk").textContent = medical ? "在楼外步行" : "在此步行";
+    el("birdWalk").textContent = medical ? "在楼外步行" : (p.junction?.direct ?? "在此步行");
     if (p.key === eastKey) el("birdWalk").textContent = "在坡顶步行";
     el("birdPoint").hidden = medical;
-    el("birdPoint").textContent = game.walkingOnGround ? "步行导航" : "指引方向";
+    el("birdPoint").textContent = game.walkingOnGround
+      ? (p.junction?.route ?? "步行导航")
+      : "指引方向";
     star("birdStar", stars.has(p.key));
   }
   function find() {
@@ -358,7 +360,14 @@ export function birdView(
       close();
       const entrance =
         place.access && place.look ? { x: place.look[0]!, z: place.look[1]! } : undefined;
-      const point = { x: p.x, z: p.z, name: place.name, entrance, pitch: place.pitch };
+      const stop = walk ? undefined : place.junction?.stop;
+      const point = {
+        x: stop?.x ?? p.x,
+        z: stop?.z ?? p.z,
+        name: place.name,
+        entrance: stop ? p : entrance,
+        pitch: place.pitch,
+      };
       follow(point, walk);
     };
     if (walk) prepareArrival(p, arrive);

@@ -201,6 +201,8 @@ for (const tier of ["mobile", "high"] as const) {
     }) => {
       await page.goto(map + "&site=" + apartments.key + "&quality=" + tier);
       await expect(page.locator("#birdAlias")).toContainText("拱门");
+      await expect(page.locator("#birdWalk")).toHaveText("从拱门步行");
+      await expect(page.locator("#birdPoint")).toHaveText("导航到楼前");
       if (touch) await page.tap("#birdWalk");
       else await page.click("#birdWalk");
       await expect(page.locator("#world")).toHaveAttribute("data-buildings", "ready", {

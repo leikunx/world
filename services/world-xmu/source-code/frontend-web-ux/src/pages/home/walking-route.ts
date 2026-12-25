@@ -2,7 +2,7 @@ import { travelTarget } from "./atlas";
 import type { Scene } from "three";
 import { exitPath, traceSteps, type WalkPoint } from "./walking-exit";
 import { WalkingMarks } from "./walking-marks";
-import { archAxis, archStart, teachingPoint } from "./zengcuoan-plan";
+import { archAxis, archStart, teachingCourt, teachingPoint } from "./zengcuoan-plan";
 import { eastPaths } from "./east-plan";
 import { Game, angleDiff, clamp, distance, stampRadius, stops, type Point } from "./game";
 import { map, distanceToSegment, type Outline } from "./geography";
@@ -80,6 +80,7 @@ class Roads {
         teachingPoint(0, 10.12),
         teachingPoint(archAxis, 10.12),
         teachingPoint(archAxis, archStart),
+        teachingCourt,
       ].map(({ x, z }) => [x, z]),
     );
     eastPaths.forEach((path, i) => this.trace(-400 - i, path));
