@@ -1,3 +1,6 @@
+import { drawSails } from "../src/pages/home/sail-profile";
+import { furongHouses } from "../src/pages/home/furong-plan";
+import { furongHouse } from "../src/pages/home/furong-houses";
 import {
   haiyunPortal,
   canopyHeight,
@@ -23,7 +26,11 @@ import { isSaveData } from "../../backend-service/save";
 import { Game, distance } from "../src/pages/home/game";
 import { inside, map, span } from "../src/pages/home/geography";
 import { terrainHeight, tunnelFloor, tunnelYaw, tunnelZ } from "../src/pages/home/relief";
+import { coastalRows } from "../src/pages/home/coastal-row-plan";
+import { coastalRow } from "../src/pages/home/coastal-rows";
 import { terraceHouse } from "../src/pages/home/terrace-house";
+import { twinPortal } from "../src/pages/home/apartment-portal";
+import { apartmentHall } from "../src/pages/home/east-plan";
 import { roofMap } from "../src/pages/home/blender-buildings";
 
 function advance(g: Game, frames: number, forward = 0) {
@@ -72,6 +79,8 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   const east25 = new Campus(new T.Scene(), new Game());
   terraceHouse(east25, terrainHeight);
   expect([...east25.bins.values()].flat().filter((item) => item.rooftop)).toHaveLength(15);
+  const ribbon = new Campus(new T.Scene(), new Game());
+  for (const row of coastalRows) coastalRow(ribbon, terrainHeight, row);
   const grandstand = new Campus(new T.Scene(), new Game());
   grandstand.place(yanwu.x, yanwu.z, -yanwu.angle);
   grandstand.base = terrainHeight(yanwu.x, yanwu.z);
@@ -85,11 +94,32 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   haiyunPortal(eastPortal);
   expect(eastPortal.rooftop).toBeFalse();
   expect([...eastPortal.bins.values()].flat().filter((item) => item.rooftop)).toHaveLength(3);
+  const gatehouse = new Campus(new T.Scene(), new Game());
+  twinPortal(gatehouse, terrainHeight);
+  // Central slab, two roofs, four balcony slabs and two caps.
+  expect([...gatehouse.bins.values()].flat().filter((p) => p.rooftop)).toHaveLength(9);
+  const waterside = new Campus(new T.Scene(), new Game());
+  furongHouses.forEach(([x, z], i) => {
+    waterside.base = terrainHeight(x, z);
+    furongHouse(waterside, i + 1);
+    expect(waterside.rooftop).toBeFalse();
+  });
+  // Three pavilions per block and 3, 3, 2, 1 lower segments per side.
+  expect([...waterside.bins.values()].flat().filter((p) => p.rooftop)).toHaveLength(30);
+  // Each tower now has a closed, tapered shell. Only the glass can
+  // support the pilot. Index both actual surfaces alongside the GLB.
+  const twinTowers = new Campus(new T.Scene(), new Game());
+  drawSails(twinTowers, terrainHeight);
+  expect([...twinTowers.bins.values()].flat().filter((p) => p.rooftop)).toHaveLength(2);
   for (const source of [
+    twinTowers,
+    waterside,
+    gatehouse,
     centre,
     hall,
     restored,
     east25,
+    ribbon,
     centreWing,
     grandstand,
     seaGate,
@@ -113,6 +143,14 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   const oldWings = 518 + 491 * 3 - 20;
   // The E01 and W01 halves of East 25 are superseded by one runtime roof.
   const terraceHalves = 609 + 204;
+  // Membership diff of the 28 complete N, A, E and YW blocks. Include
+  // replacement roof surfaces in both landing and relaunch tests.
+  const formerHaibin = 13424;
+  for (const {
+    lot: [x, z],
+  } of coastalRows) {
+    expect(roofs.surfaces.height(x, z)).toBeGreaterThan(terrainHeight(x, z) + 13);
+  }
   // All 303 old Ziqin parts belong to the superseded south-facing block.
   // Check its new oblique entrance canopy before testing every surveyed lot.
   const oldZiqin = 303;
@@ -140,8 +178,15 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   const crest = yanwu.point(0, 52.45);
   expect(roofs.surfaces.height(crest.x, crest.z)).toBeGreaterThan(grandstand.base + 6);
   expect(roofs.surfaces.height(-479, -139)).toBeGreaterThan(25);
+  // 73 parts are superseded. Group 273, instance 194 is the large
+  // entrance apron which the old grading already omitted.
+  const oldGatehouse = 44 - 1 + 2 + 5 + 3 + 19;
+  // In the original master each of 66 courses has a disk, a band
+  // and an upright. split-campus.test.ts checks membership by group.
+  const oldTowerParts = 2 * 66 * 3;
   expect(count).toBe(
     189819 -
+      oldTowerParts -
       oldZiqin -
       oldStand -
       oldGateDetails -
@@ -149,7 +194,11 @@ test("parachutes land and relaunch on every modeled building footprint in the re
       oldTunnelParts -
       (529 + 385 + 354 + 297 + 283 + 50) -
       oldWings -
-      terraceHalves,
+      terraceHalves -
+      formerHaibin -
+      oldGatehouse -
+      (1384 + 1478 + 1196 + 1195) -
+      6 * (1 + 4),
   );
   expect(replacements).toBe(403);
   scene.traverse((node) => {
@@ -158,6 +207,74 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   const g = new Game();
   g.roofHeight = roofs.height;
   g.roofSurface = roofs.surfaces.height;
+  // The highest part of each roof is offset toward the northwest.
+  // A parachute must land on the crown, survive a reload and take off.
+  // The flat foundation follows the terrain at the original lot centre.
+  for (const [x, z, h, baseX, baseZ] of [
+    [-1610, -105.6, 261, -1587.65, -87],
+    [-1717.25, -213.55, 300, -1696.55, -204.55],
+  ] as const) {
+    expect(g.roofSurface(x, z, true)).toBeCloseTo(h + terrainHeight(baseX, baseZ), 3);
+    const tip = g.roofSurface(x, z)!;
+    airborne(g, x, z, tip + 15);
+    g.toggleFlight();
+    advance(g, 600);
+    expect(g.onRoof).toBeTrue();
+    expect(g.height).toBeCloseTo(tip, 3);
+    const saved = g.snapshot();
+    expect(isSaveData(saved)).toBeTrue();
+    g.restore(saved);
+    expect(g.onRoof).toBeTrue();
+    expect(g.height).toBeCloseTo(tip, 3);
+    g.toggleFlight();
+    advance(g, 180);
+    expect(g.height).toBeGreaterThan(tip + 12);
+  }
+  // Check both round caps and both sides of the new entry, including
+  // the replacement rooftop batches submitted to the real flight grid.
+  for (const [i, [x, z, yaw, width]] of furongHouses.entries()) {
+    const base = terrainHeight(x, z);
+    const offset = width / 2 - 5.5;
+    for (const u of [-offset, 0, offset]) {
+      const east = x + Math.cos(yaw) * u,
+        south = z - Math.sin(yaw) * u;
+      const h = g.roofSurface!(east, south);
+      if (h === undefined) throw Error("Missing pavilion " + i + " " + u);
+      expect(h).toBeGreaterThan(base + (i === 1 || i === 2 ? 18 : i === 3 ? 13 : 15));
+      expect(h).toBeLessThan(base + 20);
+      airborne(g, east, south, h + 14);
+      g.toggleFlight();
+      advance(g, 600);
+      expect(g.onRoof).toBeTrue();
+      expect(g.height).toBeCloseTo(h, 3);
+      g.restore(g.snapshot());
+      expect(g.onRoof).toBeTrue();
+      g.toggleFlight();
+      advance(g, 180);
+      expect(g.height).toBeGreaterThan(h + 12);
+    }
+  }
+  const gateBase = terrainHeight(apartmentHall.x, apartmentHall.z);
+  for (const [u, v, h] of [
+    [0, -7, 20.605],
+    [-10.7, 0, 23.222],
+    [10.7, 0, 23.222],
+    [-16, -8, 16.375],
+    [16, -8, 16.375],
+  ] as const) {
+    const p = gatehouse.project(u, v);
+    expect(g.roofSurface(p.x, p.z)).toBeCloseTo(gateBase + h, 3);
+    airborne(g, p.x, p.z, gateBase + h + 13);
+    g.toggleFlight();
+    advance(g, 600);
+    expect(g.onRoof).toBe(true);
+    expect(g.height).toBeCloseTo(gateBase + h, 3);
+    g.restore(g.snapshot());
+    expect(g.onRoof).toBe(true);
+    g.toggleFlight();
+    advance(g, 180);
+    expect(g.height).toBeGreaterThan(gateBase + h + 12);
+  }
   // Independent world coordinates on the two pitches. Flying above
   // the western stair must encounter the high end, not a flat GLB lid.
   const west = { x: -731.97, z: -157.25 };

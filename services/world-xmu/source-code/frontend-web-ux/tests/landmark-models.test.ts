@@ -98,3 +98,25 @@ test("both Zstandard size formats restore the exact landmark and reject mismatch
   }
   expect(flags).toEqual(new Set([0x60, 0xa0]));
 });
+
+test("both Haiyun firewalls have stepped coping, a recessed oculus and individual bars", async () => {
+  const model = await read("haiyun-gables");
+  const ray = new T.Raycaster();
+  for (const width of [58, 55]) {
+    const mesh = model.getObjectByName("Gable" + width) as T.Mesh;
+    const face = (y: number, z: number) => {
+      ray.set(new T.Vector3(2, y, z), new T.Vector3(-1, 0, 0));
+      return ray.intersectObject(mesh)[0]?.point.x;
+    };
+    // 044 shows a raised surround, slim vertical rods crossing the
+    // opening, and a shadowed reveal behind them, in that order.
+    expect(face(2.085, 0.942)).toBeGreaterThan(0.4);
+    expect(face(2.085, 0.242)).toBeCloseTo(0.233, 3);
+    expect(face(2.085, 0.12)).toBeCloseTo(0.04, 3);
+    expect(face(4.72, 0)).toBeGreaterThan(0.39);
+    expect(face(3.43, 3.7)).toBeGreaterThan(0.39);
+    expect(face(3.76, 3.7)).toBeUndefined();
+    expect(face(1.63, 6.6)).toBeGreaterThan(0.39);
+    expect(face(2, 6.6)).toBeUndefined();
+  }
+});

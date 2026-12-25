@@ -38,7 +38,7 @@ test("the offline GIS contains every housing key and exactly the radar's open wa
   const game = new Game();
   perimeter(new Campus(new Scene(), game, false));
   const lines = features.filter((f) => f.geometry.type === "LineString");
-  expect(lines).toHaveLength(487);
+  expect(lines).toHaveLength(489);
   expect(lines).toHaveLength(game.walls.length);
   expect(lines.filter((f) => f.properties.kind === "perimeter")).toHaveLength(318);
   for (const [index, wall] of game.walls.entries()) {
@@ -78,7 +78,7 @@ test("a reference to a court or street does not establish a wall around an indiv
     expect(wallRefs === "").toBe(wallScope === "待核");
     for (const ref of wallRefs.split(",").filter(Boolean)) expect(walls.has(ref)).toBe(true);
   }
-  expect(counts).toEqual({ 楼旁: 52, 花栏: 4, 片区: 129, 园区: 45, 院落: 8, 待核: 6 });
+  expect(counts).toEqual({ 楼旁: 54, 花栏: 4, 片区: 127, 园区: 45, 院落: 8, 待核: 6 });
   const refs = (name) => homes.find((f) => f.properties.name === name).properties.wallRefs;
   for (let n = 1; n <= 13; n++) {
     const ids = refs("海韵北区住宅 · N" + String(n).padStart(2, "0")).split(",");
@@ -244,6 +244,8 @@ test("a reference to a court or street does not establish a wall around an indiv
     ["13", "C102", "石砌挡墙"],
     ["17", "C104", "低石墙"],
     ["21", "C103", "低石墙"],
+    ["23", "C170", "草坪低石墙"],
+    ["29", "C171", "草坪低石墙"],
     ["24", "C57", "石砌挡墙"],
     ["25", "C96", "覆藤挡墙"],
     ["30", "C58", "石砌挡墙"],
@@ -251,7 +253,9 @@ test("a reference to a court or street does not establish a wall around an indiv
     expect(refs("海滨东区" + home)).toBe(ref);
     const edge = walls.get(ref);
     expect(edge.finish).toBe(finish);
-    expect(edge.source).toContain(["25", "30"].includes(home) ? "未标日期" : "2017 年 4 月");
+    expect(edge.source).toContain(
+      ["23", "25", "29", "30"].includes(home) ? "未标日期" : "2017 年 4 月",
+    );
   }
   expect(refs("海滨东区01 · 北")).toBe("C100");
   expect(refs("海滨东区01 · 南")).toBe("C56,C99");
@@ -382,7 +386,7 @@ test("the survey note identifies the current model and distinguishes observed an
     "C137",
   ]);
   expect(byBasis("片区街景参照")).toHaveLength(125);
-  expect(byBasis("未标日期街景")).toEqual(["C46", "C58", "C82", "C83", "C96"]);
+  expect(byBasis("未标日期街景")).toEqual(["C46", "C58", "C82", "C83", "C96", "C170", "C171"]);
   expect(byBasis("校图鸟瞰参照")).toEqual(["C53", "C54"]);
   expect(byBasis("局部推断")).toEqual(["C32", "C33", "C34", "C35", "C36"]);
   expect(byBasis("园区外缘估绘")).toHaveLength(exterior.length);

@@ -5,6 +5,14 @@ import { grid, gridHeights as heights, tunnelFloor } from "./heightmap";
 export { grid, lakeLevel, reservoir, tunnelFloor };
 
 export const road = (id: number) => map.roads.find(([n]) => n === id)![3];
+// The entrance paints the map before the district builds the planted divider.
+// Share the bounds without bringing the district geometry into the gate.
+export const huandaoWest = 1329802045,
+  huandaoEast = 1329802046;
+export const seasideLanes = (id: number, x: number) =>
+  id === 560160679 ||
+  (id === huandaoWest && x > -264 && x < 144) ||
+  (id === huandaoEast && x > -318.2 && x < 144);
 export const west = road(127162425).slice(0, -1);
 export const east = [
   ...road(127162412).slice().reverse(),

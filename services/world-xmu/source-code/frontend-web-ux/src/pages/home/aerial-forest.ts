@@ -1,3 +1,4 @@
+import { firstWalk, onFurongPlaza } from "./furong-plan";
 import * as T from "three";
 import type { Game } from "./game";
 import { grid, terrainHeight } from "./relief";
@@ -292,6 +293,9 @@ export function* planting({ data, rgba, width, height }: SiteMaps, high: boolean
       centres[4 * count + 3] = size;
       traits[2 * count] = r() * 0.68 + 0.13 + variation * 0.33 + (wooded ? 0 : 0.07);
       traits[2 * count + 1] = Math.floor(r() * 9);
+      // Consume all random samples before excluding this crown, so a
+      // change at the dormitories never replants the rest of the city.
+      if (firstWalk(x, z, size) || onFurongPlaza(x, z, size * 0.65)) continue;
       count++;
       shadow(x, z, size);
     }

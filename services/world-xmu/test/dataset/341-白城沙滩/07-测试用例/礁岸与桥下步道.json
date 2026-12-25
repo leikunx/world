@@ -1,0 +1,54 @@
+{
+  "入口": "/?scene=baicheng-shore",
+  "操作": "逐次按下一幅，实测取景矩阵、截图、资源与错误。按交互表从指定机位进入步行，复查通行和返回。",
+  "限时秒": 90,
+  "就绪": [
+    "buildings",
+    "materials"
+  ],
+  "回放": "source-code/frontend-web-ux/tests/reality/guided.mjs",
+  "动作": [
+    "01",
+    "02",
+    "03",
+    "04"
+  ],
+  "断言": [
+    "baicheng-shore-01-01",
+    "baicheng-shore-01-02",
+    "baicheng-shore-01-03",
+    "baicheng-shore-02-01",
+    "baicheng-shore-02-02",
+    "baicheng-shore-03-01",
+    "baicheng-shore-03-02",
+    "baicheng-shore-04-01",
+    "baicheng-shore-04-02",
+    "baicheng-shore-04-03",
+    "baicheng-shore-05-01",
+    "baicheng-shore-05-02",
+    "baicheng-shore-06-01",
+    "baicheng-shore-06-02",
+    "baicheng-shore-06-03",
+    "baicheng-shore-07-01",
+    "baicheng-shore-07-02",
+    "baicheng-shore-07-03",
+    "baicheng-shore-08-01",
+    "baicheng-shore-08-02",
+    "baicheng-shore-08-03",
+    "baicheng-shore-09-01",
+    "baicheng-shore-09-02",
+    "baicheng-shore-09-03",
+    "baicheng-shore-10-01",
+    "baicheng-shore-10-02",
+    "baicheng-shore-11-01",
+    "baicheng-shore-11-02",
+    "baicheng-shore-11-03"
+  ],
+  "判据": "两版在同设备和同取景下复核。相机位置、朝向和垂直视野容差 0.001。画面和证据按部位判读，机位校验通过只证明可比。",
+  "自动检查": [
+    "source-code/frontend-web-ux/tests/baicheng-shore.e2e.ts",
+    "source-code/frontend-web-ux/tests/seafront.test.ts",
+    "source-code/frontend-web-ux/tests/bridge-decks.test.ts",
+    "source-code/blender/seafront/check_spans.py"
+  ]
+}

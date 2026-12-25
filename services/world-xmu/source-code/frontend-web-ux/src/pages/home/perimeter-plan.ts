@@ -1,4 +1,5 @@
 import { xiliSteps, xiliFronts, type XiliFront } from "./xili-plan";
+import { sportsLocal } from "./haiyun-sports-grade";
 import { lawLip } from "./law-bank";
 import type { Outline } from "./geography";
 import { streetBank } from "./residence-lines";
@@ -114,6 +115,12 @@ export function perimeterFinish({
     (name === "海韵北区住宅" && z > -0.78 * (x - 902) - 259)
   )
     return "dark";
+  // Viewed from the lane northeast of the track. The exact point where
+  // the iron posts change to a planted wire fence is still an estimate.
+  if (name === "学生公寓与运动场") {
+    const [u, v] = sportsLocal(x, z);
+    if (Math.abs(u - 81) < 1) return v > 175 ? "track" : "climber";
+  }
   if (/海韵教学|学生公寓与运动场/.test(name)) return "red";
   if (name === "海滨与东区南段" && x > 529 && x < 557 && z > 380) return "coast";
   return "light";

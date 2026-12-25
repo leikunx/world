@@ -129,10 +129,20 @@ test("从东侧大门走入学生公寓并原路返回，公交场站和软件�
     return { ...g.player };
   }, stops);
   expect(Math.hypot(end.x - stops[2]!.x, end.z - stops[2]!.z)).toBeLessThan(0.12);
-  // The separate twin-stair hall still has a walkable passage. Exercise
+  // The twin stairs now frame the south colonnade of the school. Exercise
   // it independently of the gate, in both directions.
   const hall = { ...gate, ...apartmentHall };
-  const court = [15, -17, 15].map((v) => gatePoint(hall, 0, v));
+  // Walk under the arch then turn west along the colonnade and back.
+  const court = [
+    [19, 0],
+    [-3.82, 0],
+    [-3.82, -15],
+    [-3.82, -9.3],
+    [-9.52, -9.3],
+    [-3.82, -9.3],
+    [-3.82, 0],
+    [19, 0],
+  ].map(([v, u]) => gatePoint(hall, u!, v!));
   const clear = await page.evaluate((route) => {
     const g = window.game;
     if (!g.walkTo(route[0]!, 0)) return false;
@@ -144,7 +154,10 @@ test("从东侧大门走入学生公寓并原路返回，公交场站和软件�
         if (Math.hypot(dx, dz) < 0.1) break;
         g.tick(1 / 60, dx, -dz, false, false);
       }
-      if (Math.hypot(x - g.player.x, z - g.player.z) > 0.12) return false;
+      if (Math.hypot(x - g.player.x, z - g.player.z) > 0.12)
+        throw Error(
+          "Blocked in the south gallery " + JSON.stringify({ goal: [x, z], at: g.player }),
+        );
     }
     return true;
   }, court);

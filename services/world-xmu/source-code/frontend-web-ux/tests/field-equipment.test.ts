@@ -198,7 +198,7 @@ test("the three new tours use existing sports records, clear arrivals and unique
     expect(searchPlaces(label, "运动")[0]?.key).toBe(["b389702", "b385228", "haiyun-track"][i]);
     const entry = fieldTours[i]!;
     expect(guideEntries.get("scene-" + entry.id)?.entry).toBe(entry);
-    expect(entry.views.length).toBe([11, 6, 3][i]!);
+    expect(entry.views.length).toBe([11, 8, 3][i]!);
     expect(entry.chapters).toHaveLength(entry.views.length);
     for (const angle of entry.views.keys()) {
       const [p] = walkFromScene(entry, angle);

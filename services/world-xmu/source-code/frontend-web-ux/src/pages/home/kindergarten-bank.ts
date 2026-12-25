@@ -16,10 +16,6 @@ export const retainingEdge: Outline = [
 ];
 export const bank: BankCut = { west: -212, east: -108, north: 180, south: 264, edgeZ };
 export { edgeOffset };
-// Two sections of each divided carriageway are in the footbridge view.
-export const markedLane = (id: number, midpointX: number) =>
-  (id === 1329802045 || id === 1329802046) && midpointX > bank.west && midpointX < bank.east;
-
 // Clip along the back of the stone base. An uncut metre grid buries
 // alternate panels on this slope. Keep the previous centre of the
 // earth bank for the transition to the streets on either side.
