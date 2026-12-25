@@ -49,6 +49,7 @@ test("a different client, missing room, substituted photograph or shifted walk i
   }
 });
 
+// This test reads and checks the complete second dataset on disk.
 test("the 80-point client and its supplemental views retain the original 2,001 cases", () => {
   const updated = loadCampus({
     verifyMedia: false,
@@ -75,4 +76,4 @@ test("the 80-point client and its supplemental views retain the original 2,001 c
   const changed = structuredClone(prior);
   changed.rooms[0].walk.collisions[0].ms++;
   expect(() => comparePrior(updated, changed)).toThrow();
-});
+}, 60_000);
