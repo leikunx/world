@@ -66,3 +66,24 @@ test("the district adds both other gates and batches bike wheels with the speed 
   expect(district.bins.get(rim)?.slice(0, 2)).toEqual(opening.bins.get(rim));
   expect(district.bins.get(rim)).toHaveLength(2 + 21 * 5);
 });
+
+test("the parked car drives straight through the open boom without clipping the closed lane", () => {
+  for (const hz of [30, 60, 120]) {
+    const game = new Game();
+    const c = new Campus(new T.Scene(), game);
+    dananGate(c);
+    gateDetails(c);
+    const start = { ...game.car };
+    game.interact();
+    expect(game.driving).toBe(true);
+    for (let i = 0; i < hz * 3; i++) game.tick(1 / hz, 0, 1, false, false);
+    expect(Math.hypot(game.car.x - start.x, game.car.z - start.z)).toBeGreaterThan(25);
+    expect(game.speed).toBeGreaterThan(12);
+    expect(game.car.yaw).toBeCloseTo(start.yaw, 4);
+    c.place(-745.8, -510, -1.972);
+    const closed = c.project(-2.21, 3.18);
+    expect(game.solid(closed.x, closed.z, 1.05)).toBe(true);
+    const open = c.project(1.18, 3.18);
+    expect(game.solid(open.x, open.z, 1.35)).toBe(false);
+  }
+});

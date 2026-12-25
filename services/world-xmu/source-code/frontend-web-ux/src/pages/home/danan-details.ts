@@ -17,17 +17,34 @@ export function gateDetails(c: Campus) {
     c.box(hinge, 1.26, 3.06, 0.52, 0.09, 0.61, "#d2c9b8");
     c.box(hinge, 0.71, 3.35, 0.26, 0.29, 0.03, "#efcc41");
     c.solid(hinge, 3.06, 0.48, 0.56, 1.3, true);
-    for (let j = 0; j < 9; j++)
+    // At spawn the inbound lane is open. The parked car is 1.18 m
+    // off the arch axis. Use the arm's horizontal projection for the
+    // contact strip, keeping the outbound boom down at its full length.
+    const lift = s > 0 ? Math.PI * 0.3 : 0;
+    const stripe = 0.32,
+      bands = 9,
+      span = stripe * Math.cos(lift);
+    for (let j = 0; j < bands; j++)
       c.box(
-        hinge - s * (j + 0.5) * 0.32,
-        1.04,
+        hinge - s * (j + 0.5) * span,
+        1.04 + (j + 0.5) * stripe * Math.sin(lift),
         3.18,
-        0.32,
+        stripe,
         0.125,
         0.12,
         j % 2 ? "#b5362a" : "#f2eddf",
+        0,
+        -s * lift,
       );
-    c.solid(s * 3.19, 3.18, 2.88, 0.12, 1.12, true);
+    const width = bands * span;
+    c.solid(
+      hinge - (s * width) / 2,
+      3.18,
+      width,
+      0.12,
+      1.12 + bands * stripe * Math.sin(lift),
+      true,
+    );
     // Slim horizontal luminaires over the gate lane (SG04/000).
     const u = s * 4.86;
     c.add(post, u, 2.78, -6.95, 0.074, 5.56, 0.074, "#636b6a");
