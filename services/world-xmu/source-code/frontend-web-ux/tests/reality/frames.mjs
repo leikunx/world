@@ -14,15 +14,24 @@ export function addressOf(address, revision) {
 export async function checkRevision(site, revision, page) {
   if (site.hostname !== "world-xmu.leikunx.com") return;
   if (page) {
+    // A long tunnel crossing can outlive an idle HTTPS connection. Retry
+    // ONLY a timed-out version read. Never retry a mismatch, a response
+    // with an error status, or any part of an actual walk.
     const id = await page.evaluate(async () => {
-      const response = await fetch("/api/version", {
-        cache: "no-store",
-        credentials: "omit",
-        redirect: "error",
-        signal: AbortSignal.timeout(20000),
-      });
-      if (!response.ok) throw Error("Version check HTTP " + response.status);
-      return (await response.json()).commitId;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          const response = await fetch("/api/version", {
+            cache: "no-store",
+            credentials: "omit",
+            redirect: "error",
+            signal: AbortSignal.timeout(20000),
+          });
+          if (!response.ok) throw Error("Version check HTTP " + response.status);
+          return (await response.json()).commitId;
+        } catch (error) {
+          if (attempt || error?.name !== "TimeoutError") throw error;
+        }
+      }
     });
     assert.equal(id, revision);
     return;

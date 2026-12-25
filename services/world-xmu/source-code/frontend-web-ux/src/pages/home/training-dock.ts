@@ -22,6 +22,44 @@ function local(x: number, z: number) {
     dz = z - platform.z;
   return { u: c * dx + s * dz, v: s * dx - c * dz };
 }
+// Between the slanted apron and crossbar, water is exposed on both
+// sides of the 1.30 m plank. Uniform route samples can straddle a small
+// wet triangle at either corner. Clip the segment to this open strip, then
+// check its two extremities. A manual step off the pontoon still launches a boat.
+export function dryGangway(a: { x: number; z: number }, b: { x: number; z: number }) {
+  if (
+    Math.min(a.x, b.x) > platform.x + 13 ||
+    Math.max(a.x, b.x) < platform.x - 13 ||
+    Math.min(a.z, b.z) > platform.z + 13 ||
+    Math.max(a.z, b.z) < platform.z - 13
+  )
+    return true;
+  const p = local(a.x, a.z),
+    q = local(b.x, b.z);
+  let from = 0,
+    to = 1;
+  const clip = (start: number, end: number) => {
+    if (start <= 0 && end <= 0) return false;
+    if (start <= 0) from = Math.max(from, start / (start - end));
+    else if (end <= 0) to = Math.min(to, start / (start - end));
+    return from < to;
+  };
+  if (
+    !clip(crossbar[1]! - p.v, crossbar[1]! - q.v) ||
+    !clip(p.v + 5 + 0.085 * p.u, q.v + 5 + 0.085 * q.u)
+  )
+    return true;
+  const u = (t: number) => p.u + (q.u - p.u) * t;
+  const start = u(from),
+    end = u(to);
+  if (Math.min(start, end) > crossbar[2]! || Math.max(start, end) < crossbar[0]!) return true;
+  // Give the guide room to turn. A player already on a plank edge may
+  // always walk inward towards its centre line.
+  const margin = Math.min(0.29, Math.hypot(a.x - b.x, a.z - b.z) * 0.35);
+  const within = (x: number, pad: number) =>
+    x >= bridge[0]! + pad - seam && x <= bridge[2]! - pad + seam;
+  return within(start, from === 0 ? 0 : margin) && within(end, to === 1 ? 0 : margin);
+}
 function inRect(u: number, v: number, bounds: readonly number[]) {
   return (
     u >= bounds[0]! - seam &&
