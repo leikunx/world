@@ -207,14 +207,14 @@ export async function createWorld(
         throw error;
       }));
   }
-  let sports: T.Group | undefined;
+  let sports: ReturnType<(typeof import("./recreation"))["recreation"]> | undefined;
   let loadingSports: Promise<void> | undefined;
   function prepareSports() {
     return (loadingSports ??= import("./recreation")
       .then(({ recreation }) => {
-        sports = recreation(kit, structure);
-        sports.visible = false;
-        scene.add(sports);
+        sports = recreation(kit, structure, light.uniforms);
+        sports.root.visible = false;
+        scene.add(sports.root);
         light.refresh();
         invalidate();
       })
@@ -243,6 +243,19 @@ export async function createWorld(
       })
       .catch((error) => {
         loadingGallery = undefined;
+        throw error;
+      }));
+  }
+  let nightLights: ReturnType<(typeof import("./night-lights"))["illuminate"]> | undefined;
+  let nightRequest: Promise<void> | undefined;
+  function prepareNight() {
+    return (nightRequest ??= import("./night-lights")
+      .then(({ illuminate }) => {
+        nightLights = illuminate(scene, light.uniforms, small);
+        invalidate();
+      })
+      .catch((error) => {
+        nightRequest = undefined;
         throw error;
       }));
   }
@@ -333,6 +346,7 @@ export async function createWorld(
     }
     if (inspect) canvas.dataset.detail = visible?.id ?? "";
     light.update(eye, time, plan ? 0 : dusk, plan);
+    nightLights?.(layer === "scene" && !plan && dusk > 1);
     scene.overrideMaterial = layer === "clay" ? clay : null;
     if (plan) {
       focus.set(eye.x, 0, eye.z);
@@ -383,8 +397,10 @@ export async function createWorld(
       });
     }
     const byField = !plan && nearSports(eye);
-    if (sports) sports.visible = byField;
-    else if (byField && !loadingSports && time > sportsRetry) {
+    if (sports) {
+      sports.root.visible = byField;
+      if (byField) sports.update(eye, small);
+    } else if (byField && !loadingSports && time > sportsRetry) {
       void prepareSports().catch(() => {
         sportsRetry = time + 15;
       });
@@ -415,6 +431,7 @@ export async function createWorld(
     resize,
     draw,
     land,
+    prepareNight,
     prepareEvening: () => light.prepareEvening().then(invalidate),
     prepareMap,
     preparePond,

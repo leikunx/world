@@ -98,7 +98,7 @@ export function reflectionPass(renderer: T.WebGLRenderer, u: Light) {
     const now = u.cloudTime.value;
     if (
       f !== cached ||
-      evening !== u.dusk.value ||
+      evening !== u.dusk.value + u.night.value ||
       previous.distanceToSquared(camera.position) > 0.09 ||
       previousDirection.dot(direction) < 0.9997 ||
       Math.abs(previousLens.elements[0]! - camera.projectionMatrix.elements[0]!) > 0.008 ||
@@ -115,7 +115,7 @@ export function reflectionPass(renderer: T.WebGLRenderer, u: Light) {
       u.facadePlane.value.set(f.nx, f.nz, -f.nx * f.x - f.nz * f.z);
       cached = f;
       stamp = now;
-      evening = u.dusk.value;
+      evening = u.dusk.value + u.night.value;
       previous.copy(camera.position);
       previousDirection.copy(direction);
       previousLens.copy(camera.projectionMatrix);

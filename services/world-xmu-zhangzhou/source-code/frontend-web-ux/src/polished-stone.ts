@@ -1,6 +1,6 @@
 import * as T from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
-import { colonnades } from "./survey";
+import { galleryBase, colonnades } from "./gallery-links";
 import type { Light } from "./daylight";
 
 // Only the nearest gallery contributes a gloss pass. A rough reflection of
@@ -64,12 +64,13 @@ export function galleryFloor(light: Light) {
     plane,
     update(eye: T.Vector3, beauty: boolean) {
       plane.visible = false;
-      if (!beauty || eye.y > 4 || eye.y < 0.15) return;
+      const base = eye.y > galleryBase ? galleryBase : 0;
+      if (!beauty || eye.y > base + 3.53 || eye.y < base + 0.15) return;
       for (const [left, right, z] of colonnades) {
         const d = Math.max(0, Math.abs(eye.z - z) - 1.47, left - eye.x, eye.x - right);
         if (d > 6) continue;
         fade.value = 1 - T.MathUtils.smoothstep(d, 0.6, 6);
-        plane.position.set((left + right) / 2, 0.04, z);
+        plane.position.set((left + right) / 2, base + 0.04, z);
         plane.scale.x = right - left - 0.42;
         plane.visible = true;
         break;

@@ -1,3 +1,5 @@
+import foothills from "../../../data/survey/foothills.json";
+import southern from "../../../data/survey/residential-streets.json";
 import network from "../../../data/survey/avenues.json";
 import { distance, local, type Point, type Pose } from "./survey";
 
@@ -19,7 +21,7 @@ export function centreline(nodes: number[][]) {
   return poly.map(([x, z]) => ({ x: x!, z: z! }));
 }
 export type Street = (typeof network)[keyof typeof network];
-export function alignment(road: Street) {
+export function alignment(road: Pick<Street, "anchors" | "junctions">) {
   const line = centreline(road.anchors);
   const parts: (Pose & { start: number; w: number })[] = [];
   let length = 0;
@@ -61,3 +63,32 @@ export const streetTrees = avenues.flatMap((road) => {
   }
   return trees;
 });
+
+// P 35–41 and ZSH-3150/3440/3740/5710. The tunnel itself has
+// its own concrete deck. Keep new station marks on the approaches,
+// away from the three-way junctions on the campus plan.
+function approach(road: { width: number; anchors: number[][] }, junctions: number[][]) {
+  return { width: road.width, ...alignment({ anchors: road.anchors, junctions }) };
+}
+export const nanguang = approach(southern[1]!, [
+  [-733, -162, 10],
+  [-684, -54, 6.8],
+  [-622, -20, 3.6],
+  [-535, 17, 11],
+  [-482, 141, 12],
+]);
+export const campusExit = approach(foothills.streets.南光路接隧道, [
+  [-733, -162, 11],
+  [-743, -184, 6],
+]);
+export const campusBend = approach(foothills.streets.隧道接自强大道, [
+  [-484, -322, 7],
+  [-411, -312, 11],
+  [-364, -402, 7],
+  [-310, -427, 6],
+]);
+// ZSH-3260, between the last two curves in the hillside cut.
+// The plate faces approaching traffic. Its station is estimated.
+const shoulder = campusBend.at(55, -4.61);
+export const tunnelWarning = { ...shoulder, yaw: shoulder.yaw + Math.PI / 2 };
+export const southStreets = [nanguang, campusExit, campusBend];

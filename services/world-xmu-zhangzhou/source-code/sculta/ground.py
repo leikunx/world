@@ -14,7 +14,7 @@ from waterfront import waterfront
 from foothills import foothills
 from avenues import avenues
 from residential_walks import residential_walks
-from landscape import gardens, additional_banks, hillside, cui_lake, north_quarter, yulan_square
+from landscape import gardens, additional_banks, hillside, cui_lake, north_quarter, yulan_square, dining_footway, fengting_lawn
 from athletics import grounds
 import cv2
 import numpy as np
@@ -193,18 +193,24 @@ path([(38, -273), (56, -279), (80, -287)], 4, 2)
 # The music shell opens onto a fan of seats facing the lake. Connect the
 # western bank footpath to the audience side, around the stage piers.
 stage = next(p for p in footprints if p["id"] == "music")
-ct, st = math.cos(stage["yaw"]), math.sin(stage["yaw"])
+audience = json.loads((Path(__file__).resolve().parents[2] / "data/survey/amphitheatre.json").read_text())
+ct, st = math.cos(audience["heading"]), math.sin(audience["heading"])
 sx, sz = xx - stage["x"], zz - stage["z"]
 side = ct * sx - st * sz
 up = -st * sx - ct * sz
 dist = np.hypot(side, up)
+# The lake promenade curves below seven rows set in the grass, with
+# paving at the foot and along the top. The hill path continues above it.
 land[(dist < 53) & (up > 8)] = 1
-land[(dist < 35) & (up > 8)] = 2
-land[(dist < 56) & (up > 7) & (np.abs(side) < 1.87)] = 13
-land[(dist > 50) & (dist < 53) & (up > 11)] = 2
+land[(dist < 18.95) & (up > 7.8)] = 2
+land[(dist > 50) & (dist < 53) & (up > 11)] = 7
 path([(-244, -587), (-252, -606)], 4, 2)
-path([(-176, -502), (-163, -519), (-184, -541), (-193, -555), (-210, -571), (-239, -578)], 4, 2)
+path([(-176, -502), (-163, -519), (-184, -541), (-193, -555), (-210, -571)], 4, 2)
 path([(-269, -532), (-252, -530), (-234, -535)], 4, 2)
+land[(dist>33.4)&(dist<35.45)&(up>0.435*dist)] = 7
+for sign in (-1,1):
+    land[(np.abs(up*.864-sign*side*.503)<1.16)&(dist>16)&(dist<35.4)&(up>8)] = 13
+land[(up>=audience["start"]) & (up<audience["start"]+audience["count"]*audience["pitch"]) & (np.abs(side)<=audience["half"])] = 13
 # Courtyard paving and river-facing walks. Do not copy glass reflections
 # and map shadows into the ground layer as bits of isolated road.
 land[area(18, 117, -279, -214) & (land != 4)] = 1
@@ -283,12 +289,24 @@ foothills(land, pt, path)
 yulan_square(land, pt, path, garden)
 additional_banks(land, pt, path, spans)
 avenues(land, pt, box, path)
+# J29-03, F45. Water separates the wooden platform from the audience
+# and runs beneath the short railings. Two bridges connect to the shore.
+# The lake edge opens into the two existing inlets at the stage corners.
+ux, uz = np.cos(stage["yaw"]), np.sin(stage["yaw"])
+u, v = sx*ux-sz*uz, sx*uz+sz*ux
+rim = np.hypot(u/22.1, (v-0.25)/14.36)
+land[(rim < 1.25) & (v<5.5)] = 2
+land[(rim < 1.0) | ((v >= 1.8) & (v < 16) & (np.abs(u)<(20.3+v*.3)))] = 4
 # A surveyed outline for collision limits. Pale off-campus paper is not grass.
 land[outside & ~area(-400, 465, 125, 196)] = 0
 # Stabilise long, curved borders at ground level without shrinking the lanes.
-fixed = (land == 3) | (land == 8) | (land == 9) | (land == 10)
+# Preserve the square starting apron at both sprint chutes. A 5x5
+# median rounds off the first/last lanes at the starting end.
+fixed = (land == 3) | (land == 5) | (land == 8) | (land == 9) | (land == 10)
 curved = cv2.medianBlur(land, 5)
 land[~fixed] = curved[~fixed]
+dining_footway(land, pt)
+fengting_lawn(land, pt)
 
 cover = survey(rect, xx, zz, area, big, shapes, land)
 (assets / "cover.bin").write_bytes(encode(cover, 5))

@@ -1,3 +1,4 @@
+import { groundTransport } from "./terrain-rows";
 import { walkPreload } from "./walk-preload";
 import { createHash } from "node:crypto";
 import { basename, dirname, extname, resolve } from "node:path";
@@ -65,7 +66,11 @@ export function partsPlugin(root: string): Plugin[] {
       const original = await readFile(file);
       const preview = query === "url&lite" ? "lite" : query === "url&first" ? "first" : false;
       const name = basename(file);
-      const bytes = preview ? await previewTexture(original, preview, name) : original;
+      const bytes = preview
+        ? await previewTexture(original, preview, name)
+        : name === "land.bin"
+          ? groundTransport(original)
+          : original;
       const items = split(bytes, preview ? name.replace(".webp", "-" + preview + ".webp") : name);
       for (const item of items)
         this.emitFile({ type: "asset", fileName: item.url, source: item.data });

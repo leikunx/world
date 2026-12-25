@@ -14,7 +14,15 @@ function bark(light: Light) {
         vec2 city=instanceMatrix[3].xz;
         bool street=instanceMatrix[3].y<1.8 && length(instanceMatrix[1].xyz)>.57
           && (distance(city,vec2(-735.,-197.))<35. || distance(city,vec2(-591.,-333.))<29.
+            // ZSH-3150, 3440 and 3740. Portal approaches and Nanguang.
+            || (city.x< -718. && city.x> -753. && city.y> -229. && city.y< -143.)
+            || (city.x> -614. && city.x< -352. && city.y< -300. && city.y> -414.)
+            || (city.x> -735. && city.x< -681. && abs(city.y+156.-2.28*(city.x+732.))<25.)
+            || (city.x> -697. && city.x< -489. && abs(city.y+24.-.47*(city.x+630.))<14.5)
+            || (city.y>32. && city.y<135. && abs(city.x+482.+19.*(1.-smoothstep(35.,76.,city.y)))<10.)
+            || (city.x>385. && city.x<665. && city.y< -326. && city.y> -551.)
             || (abs(city.y-140.)<9. && (city.x>72. || city.x< -72.) && city.x<485. && city.x> -482.)
+            || (city.x>=485. && city.x<620. && abs(city.y-(140.-.00266*(city.x-485.)*(city.x-485.)))<11.6)
             || (city.y<140. && city.y> -102. && (abs(city.x+204.)<10. || abs(city.x-195.)<10.
               || abs(city.x-361.)<10. || abs(city.x-620.)<10.)));
         stemHeight=street ? position.y*length(instanceMatrix[1].xyz) : 10.;`,

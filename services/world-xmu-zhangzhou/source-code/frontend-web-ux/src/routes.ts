@@ -1,7 +1,10 @@
+import { islandApproach, isletLevel } from "./islet";
+import { stageLevel } from "./theatre";
+import landings from "../../../data/survey/stage-landings.json";
 import { crossings, crossingLevel } from "./crossings";
 import { Surface, type Land } from "./land";
 import type { Navigation } from "./navigation";
-import { distance, local, firstTread, stairHeight, type Point } from "./survey";
+import { wings, distance, local, firstTread, stairHeight, type Point } from "./survey";
 import type { Journey } from "./journey";
 
 type Step = Point & { y: number };
@@ -114,6 +117,21 @@ function simplify(nav: Navigation, end: Node, target: Step, bike: boolean) {
     i = next;
     if (distance(from, line[i]!) > 0.0001) route.push(line[i]!);
   }
+  // A grid vertex on the inside of an elbow can pass a ray check
+  // yet leave nearly no room to turn. Centre the bend only if both
+  // neighbouring walking segments remain continuous and unobstructed.
+  if (route.some((pt) => isletLevel(pt.x, pt.z) !== undefined)) {
+    for (let i = 1; i < route.length - 1; i++) {
+      for (const elbow of islandApproach.slice(1, 3)) {
+        if (distance(route[i]!, elbow) >= 0.74) continue;
+        const y = crossing(nav, route[i - 1]!, elbow, bike);
+        if (y === null) continue;
+        const at = { ...elbow, y };
+        const next = route[i + 1]!;
+        if (crossing(nav, at, next, bike) === next.y) route[i] = at;
+      }
+    }
+  }
   return route;
 }
 
@@ -124,6 +142,30 @@ const approachId = 100_000_000;
 const approaches = crossings.flatMap((p) =>
   [-1, 1].map((sign) => local(p, sign * (p.length / 2 + 1.22), 0)),
 );
+
+// The island has two right-angle bends. A single bank-to-bank edge
+// would cut both rails. Each offer below still samples every foothold.
+const exits = approaches.map((_, k) => [k ^ 1]);
+function walkway(nodes: Point[]) {
+  const start = approaches.length;
+  for (const [i, p] of nodes.entries()) {
+    const paths = [];
+    if (i > 0) paths.push(start + i - 1);
+    if (i + 1 < nodes.length) paths.push(start + i + 1);
+    approaches.push(p);
+    exits.push(paths);
+  }
+}
+walkway(islandApproach);
+const stage = wings.find((p) => p.id === "music")!;
+walkway([-1, 1].map((d) => local(stage, d * (landings.outer + 0.92), landings.z)));
+function onSpan(p: Point) {
+  return (
+    crossingLevel(p.x, p.z) !== undefined ||
+    isletLevel(p.x, p.z) !== undefined ||
+    stageLevel(p.x, p.z, stage) !== undefined
+  );
+}
 
 // Weighted A* over a world-space lattice. Pause between small batches so the
 // browser can continue drawing the walk and handling a change of destination.
@@ -143,8 +185,8 @@ export function* planRoute(
   queue.push(first);
   const best = new Map<number, number>([[0, 0]]);
   const done = new Set<number>();
-  const startsOnSpan = crossingLevel(start.x, start.z) !== undefined;
-  const endsOnSpan = crossingLevel(target.x, target.z) !== undefined;
+  const startsOnSpan = onSpan(start);
+  const endsOnSpan = onSpan(target);
   function offer(from: Node, id: number, x: number, z: number, length: number) {
     if (done.has(id)) return;
     const cost = from.cost + length * rate(nav.land, x, z);
@@ -177,9 +219,10 @@ export function* planRoute(
       if (y !== null) return simplify(nav, from, { x: target.x, z: target.z, y }, bike);
     }
     if (approach) {
-      const opposite = (from.id - approachId) ^ 1;
-      const exit = approaches[opposite]!;
-      offer(from, approachId + opposite, exit.x, exit.z, distance(from, exit));
+      for (const opposite of exits[from.id - approachId]!) {
+        const exit = approaches[opposite]!;
+        offer(from, approachId + opposite, exit.x, exit.z, distance(from, exit));
+      }
       const a = Math.round((from.x - start.x) / step),
         b = Math.round((from.z - start.z) / step);
       for (let i = a - 1; i <= a + 1; i++)

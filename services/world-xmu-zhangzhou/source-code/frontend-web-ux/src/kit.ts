@@ -1,20 +1,28 @@
+import { marketShapes, marketFall } from "./market";
+import { Finish } from "./finish-kind";
+import { archProfile } from "./gallery-links";
+import { readApproach, type CourtPart } from "./approach-geometry";
 import { profileGeometry } from "./profile-geometry";
 import profiles from "../../../data/survey/residence-profiles.json";
 import { resources } from "./resources";
 import * as T from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { kitMeshes } from "./kit-meshes";
 import url from "./assets/architecture.glb?url&chunks";
 import { panelCount } from "./finishes";
 import { type Pose, local, wings } from "./survey";
 
 export type Part =
+  | keyof typeof marketShapes
+  | CourtPart
   | "aperture"
+  | "spandrel"
   | "fan"
   | "ochrefront"
   | "garden"
   | "pearl"
   | "rock"
   | "tyre"
+  | "arrowhead"
   | "inlay"
   | "hexbase"
   | "hexroof"
@@ -45,18 +53,17 @@ export type Part =
   | "barrel";
 export type Kit = Map<Part, T.BufferGeometry>;
 export async function readKit(): Promise<Kit> {
-  const gltf = await new GLTFLoader().parseAsync(await resources.read(url), "");
   const kit: Kit = new Map();
-  gltf.scene.traverse((child) => {
-    if (!(child instanceof T.Mesh)) return;
-    const g = child.geometry as T.BufferGeometry;
+  // Normalization mutates the buffers. Keep the original response cache intact.
+  const source = await resources.read(url);
+  for (const [name, g] of kitMeshes(source.slice(0))) {
     g.computeBoundingBox();
     const size = g.boundingBox!.getSize(new T.Vector3());
     const center = g.boundingBox!.getCenter(new T.Vector3());
     // All placements use full outer dimensions and the centre of the measured box.
     g.translate(-center.x, -center.y, -center.z);
     g.scale(1 / size.x, 1 / size.y, 1 / size.z);
-    if (child.name === "bay") {
+    if (name === "bay") {
       // Keep the aperture contour from the actual Sculta mesh. Its narrow
       // jambs and the inside face become subpixel on distant elevations.
       const front: number[] = [],
@@ -72,18 +79,29 @@ export async function readKit(): Promise<Kit> {
       g.setIndex([...front, ...inner]);
       g.userData.front = front.length;
     }
-    kit.set(child.name as Part, g);
-  });
+    kit.set(name as Part, g);
+  }
   // Extrude the outlines of the Blender gables on the same local axes.
   // The shared front polygons include the returns at the eaves.
   const profilesByName = {
+    ...marketShapes,
+    spandrel: archProfile,
     ochrefront: profiles["023"].outline,
     garden: profiles["024"].outline,
     pearl: profiles["133"].outline,
     fan: profiles["023"].fan,
   };
   for (const name of Object.keys(profilesByName) as (keyof typeof profilesByName)[]) {
-    kit.set(name, profileGeometry(profilesByName[name]));
+    const g = profileGeometry(profilesByName[name]);
+    if (name === "fascia" || name === "sailtop") {
+      // Blender cap is laid on its side and sheared by the roof drop.
+      const thickness = name === "fascia" ? 0.345 : 0.216;
+      const pos = g.rotateX(Math.PI / 2).getAttribute("position");
+      for (let i = 0; i < pos.count; i++)
+        pos.setY(i, pos.getY(i) - (pos.getZ(i) * marketFall) / thickness);
+      g.computeVertexNormals();
+    }
+    kit.set(name, g);
   }
   // A six-sided pedestal and roof share the phase of the Z-up white
   // model. District instances use full outer dimensions.
@@ -96,6 +114,18 @@ export async function readKit(): Promise<Kit> {
   const inlay = new T.RingGeometry(0.491, 0.5, 96);
   inlay.rotateX(-Math.PI / 2);
   kit.set("inlay", inlay);
+  // Paint in the XZ plane. The point is local +X, so its angle
+  // follows the same station frame as the painted shaft.
+  kit.set(
+    "arrowhead",
+    profileGeometry([
+      [-0.5, -0.5],
+      [0.5, -0.5],
+      [0, 0.5],
+    ])
+      .rotateX(-Math.PI / 2)
+      .rotateY(-Math.PI / 2),
+  );
   const tyre = new T.TorusGeometry(0.464, 0.036, 5, 20);
   tyre.rotateY(Math.PI / 2);
   kit.set("tyre", tyre);
@@ -119,6 +149,7 @@ export async function readKit(): Promise<Kit> {
   rock.center().scale(1 / size.x, 1 / size.y, 1 / size.z);
   rock.computeVertexNormals();
   kit.set("rock", rock);
+  readApproach(kit);
   return kit;
 }
 export const stone = 0xdad9d1,
@@ -129,20 +160,7 @@ export const stone = 0xdad9d1,
   tiles = 0xbd4b27,
   red = 0x85382a,
   glass = 0x34444a;
-export const enum Finish {
-  Masonry,
-  Tile,
-  Glazing,
-  Steel,
-  Stone,
-  Timber,
-  Lamp,
-  Paint,
-  Brick,
-  Ochre,
-  Pilaster,
-  Ashlar,
-}
+export { Finish } from "./finish-kind";
 // Distance tiers use the same silhouettes. Only small trim and fine divisions disappear.
 export type Detail = 0 | 1 | 2;
 type Group = {
@@ -167,10 +185,12 @@ export class Pieces {
   private current: Pose = origin;
   private level: Detail = 0;
   private height = 1;
+  private base = 0;
   stretchHeight(ratio: number) {
     this.height = ratio;
   }
-  frame(pose: Pose = origin, detail: Detail = 0) {
+  frame(pose: Pose = origin, detail: Detail = 0, base = 0) {
+    this.base = base;
     this.current = pose;
     this.level = detail;
   }
@@ -194,7 +214,7 @@ export class Pieces {
     sample = true,
   ) {
     const p = local(this.current, x, z);
-    y *= this.height;
+    y = y * this.height + this.base;
     h *= this.height;
     const tier = this.level;
     const bucket = part === "bay" ? 110 : tier === 0 ? 480 : tier === 1 ? 160 : 96;

@@ -84,31 +84,6 @@ def gable_screen(p, s):
         panel("brick", 0, d - 0.145, -0.275, 0.314, 0.236, 1.22)
 
 
-def common_room(p, faces):
-    group("Court link • tapered glass rotundas")
-    w, d, h = p["w"], p["d"], p["h"]
-    length = w - 13.01
-    block("limestone", 0, 0, h * 0.511, length, d * 0.776, h * 0.95)
-    block("cap", 0, 0, h - 0.172, w * 0.776, d + 0.518, 0.438)
-    for s in (-1, 1):
-        with at(s * (w / 2 - 6.36), 0):
-            curtain_drum(7.418, 10.812, 36, "aqua", -0.941)
-            spindle("alloy", 0, 0, [(10.848, 6.741), (11.451, 5.226), (11.546, 1.213)], 36)
-            for x in seq(-2.87, 2.87, 5):
-                block("stone", x, 0, 12.448, 0.289, 0.351, 3.182)
-        with at(y=-d / 2 * s, my=s):
-            for i in range(4):
-                z = 0.36 + i * 3.347
-                panel("chalk", 0, length - 0.94, -0.294, 1.977, z - 0.24, z + 0.117)
-                curtain(0, length - 0.682, z + 0.087, z + 3.184, 0.861, 12, "green", "nickel", True)
-            for x in seq(-length / 2 + 0.27, length / 2 - 0.27, 5):
-                block("chalk", x, 0.061, h / 2, 0.337, 0.624, h)
-    with at(y=-d / 2):
-        doors(4.346, 2.88, 0.345, 0.239, "aqua")
-        panel("stone", 0, 7.083, -1.66, 1.084, 3.173, 3.424)
-        steps_front(0, 6.277, 0.24, n=2)
-
-
 def research_end(p, q, key):
     x, y, d, a = side_frame(p, q)
     h = p["h"]
@@ -138,34 +113,26 @@ def research_end(p, q, key):
                 steps_front(0, d * 0.441, 0.208, -0.61)
 
 
-def lake_tower(p, key):
-    tech = key == "technology"
-    w, d, h = (9.6, 8.4, 30.5) if tech else (7.3, 8.1, 29.3)
-    x = (p["w"] - d) / 2 + (0.248 if tech else 0.446)
-    y = (-1 if tech else 1) * (p["d"] - w) / 2
-    group("Inclined glass lantern" if tech else "Exposed lift and split pinnacles")
+def lake_tower(p):
+    w, d, h = 7.3, 8.1, 29.3
+    x = (p["w"] - d) / 2 + 0.446
+    y = (p["d"] - w) / 2
+    group("Exposed lift and split pinnacles")
     with at(x, y, rot=pi / 2):
-        if tech:
-            stairs_tower(w, d, h - 4.76, 7, "aqua", slant=4.75)
-            panel("cap", 0, w + 0.91, -d / 2 - 0.692, d / 2 + 0.18, 21.329, 21.635)
-            for k in range(6):
-                z = 2.209 + k * 3.232
-                panel("chalk", -w * 0.399, 0.446, -d / 2 - 0.357, -d / 2 + 0.091, z - 0.812, z + 0.662)
-        else:
-            stairs_tower(w, d, h - 1.707, 7, "aqua", top_open=True)
-            for s in (-1, 1):
-                panel("stone", s * w * 0.49, 0.543, -d / 2 - 0.315, d / 2 + 0.32, 0.073, h + 0.528)
-                col("alloy", s * w * 0.37, -d * 0.385, h - 0.268, h + 1.288, 0.077)
-            for i in range(2):
-                panel(
-                    "chalk",
-                    0,
-                    w + 0.143,
-                    -d * 0.57,
-                    -d * 0.499,
-                    h - 0.346 + i * 0.478,
-                    h - 0.121 + i * 0.478,
-                )
+        stairs_tower(w, d, h - 1.707, 7, "aqua", top_open=True)
+        for s in (-1, 1):
+            panel("stone", s * w * 0.49, 0.543, -d / 2 - 0.315, d / 2 + 0.32, 0.073, h + 0.528)
+            col("alloy", s * w * 0.37, -d * 0.385, h - 0.268, h + 1.288, 0.077)
+        for i in range(2):
+            panel(
+                "chalk",
+                0,
+                w + 0.143,
+                -d * 0.57,
+                -d * 0.499,
+                h - 0.346 + i * 0.478,
+                h - 0.121 + i * 0.478,
+            )
         with at(y=-d / 2):
             doors(3.393, 3.154, -0.371, 0.23, "aqua")
             panel("alloy", 0, 4.712, -1.741, 0.069, 3.427, 3.644)
@@ -176,8 +143,10 @@ def lake_tower(p, key):
 
 def college_wing(p, faces, key):
     id = p["id"]
+    if id == "technology-glass-2":
+        return science_front(p)
     if id == "economics-south-1":
-        return common_room(p, faces)
+        return economics_crossing(p)
     if key == "biochem":
         return lab(p, faces)
     w, d, h, r = p["w"], p["d"], p["h"], p["rise"]
@@ -185,7 +154,7 @@ def college_wing(p, faces, key):
     arts = key == "humanities"
     econ = key == "economics"
     glazed = "glass" in id
-    tower = id in ("technology-glass-2", "humanities-2")
+    tower = id == "humanities-2"
     group("White stringcourses and ventilated office galleries")
     shell(p)
     reserve = None
@@ -246,8 +215,13 @@ def college_wing(p, faces, key):
                                         "stone",
                                     )
                                 panel("terracotta", -span / 2, 0.757, -0.189, 0.831, 0.232, h)
+    if id == "technology-1":
+        open_arcade_return(p)
+    if id == "economics-link-1":
+        high_links()
     if tower:
-        lake_tower(p, key)
+        screen_hall(p)
+        lake_tower(p)
         if arts:
             # Photograph 25: open circulation across the forecourt at the
             # third floor, behind the tall lift. Both lane widths are fixed

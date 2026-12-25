@@ -72,7 +72,10 @@ export function grassPatch(
       if (type !== Surface.Grass && type !== Surface.Forest) continue;
       if ((Math.abs(u) < 37 && v > 0 && v < 157) || land.water(u, v)) continue;
       if (v < -540 && keepOpen(u, v)) continue; // Mown fairway.
-      const h = land.ground(u, v);
+      // An end of a bridge may cover a grass cell. ground() returns the
+      // walking height there, which would plant the tuft on the planks.
+      if (land.deck(u, v) !== undefined) continue;
+      const h = land.terrainHeight(u, v);
       const slope = Math.abs(land.ground(u + 0.22, v) - h) + Math.abs(land.ground(u, v + 0.22) - h);
       if (slope > 0.065) continue;
       const cluster =

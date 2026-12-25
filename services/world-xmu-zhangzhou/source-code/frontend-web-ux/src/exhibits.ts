@@ -1,5 +1,5 @@
 import * as T from "three";
-import { arcadeBays, colonnades } from "./survey";
+import { galleryBase, arcadeBays, colonnades } from "./gallery-links";
 
 // Draw an original two-colour series for the display cases along the arcade.
 // The photographs establish the frame positions, not the missing artwork.
@@ -116,12 +116,12 @@ function print(index: number) {
 export function exhibits() {
   const root = new T.Group();
   const frames: T.Matrix4[][] = [[], [], []];
-  for (const [a, end, z] of colonnades) {
-    for (const [i, bay] of arcadeBays(a, end).entries()) {
+  for (const [a, , z] of colonnades) {
+    for (const [i, bay] of arcadeBays(a).entries()) {
       if (i % 3 !== 1) continue;
       for (const s of [-1, 1]) {
         const m = new T.Matrix4().makeRotationY(s > 0 ? Math.PI : 0);
-        m.setPosition(bay.x, 1.857, z + s * 1.565);
+        m.setPosition(bay.x, galleryBase + 1.857, z + s * 1.565);
         frames[(Math.floor(i / 3) + Number(s > 0)) % 3]!.push(m);
       }
     }

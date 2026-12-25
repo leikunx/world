@@ -1,9 +1,11 @@
+import { court, plazaBands, radiusScale } from "./north-quarter";
+import { groundGeometry } from "./ground-geometry";
 import { athleticGround, borders } from "./borders";
 import type { Plant } from "./plantings";
 import * as T from "three";
 import { water } from "./water";
 import { type Light } from "./daylight";
-import { terrainIndices, across, down, height, width, resolution, Land, xMin, zMin } from "./land";
+import { height, width, type Land } from "./land";
 
 export function terrain(land: Land, uniforms: Light, small: boolean, trees: readonly Plant[]) {
   const { map: edges, patches } = borders(land, trees);
@@ -11,13 +13,7 @@ export function terrain(land: Land, uniforms: Light, small: boolean, trees: read
   site.magFilter = T.NearestFilter;
   site.minFilter = T.NearestFilter;
   site.needsUpdate = true;
-  const plane = new T.PlaneGeometry(width * resolution, height * resolution, across, down);
-  plane.rotateX(-Math.PI / 2);
-  plane.translate(xMin + (width * resolution) / 2, 0, zMin + (height * resolution) / 2);
-  const pos = plane.getAttribute("position");
-  for (let i = 0; i < pos.count; i++) pos.setY(i, land.heights[i]!);
-  plane.computeVertexNormals();
-  plane.setIndex(terrainIndices(land.heights));
+  const plane = groundGeometry(land);
   const mat = new T.MeshStandardMaterial({ roughness: 0.84 });
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms, { site: { value: site }, edges: { value: edges } });
@@ -33,6 +29,8 @@ export function terrain(land: Land, uniforms: Light, small: boolean, trees: read
     shader.fragmentShader =
       `
    varying vec3 turf;
+   uniform float night;
+   uniform sampler2D lamps;
    uniform sampler2D site;
    uniform sampler2D edges;
    uniform sampler2D meadow;
@@ -47,6 +45,18 @@ export function terrain(land: Land, uniforms: Light, small: boolean, trees: read
    }
    float interval(float v,float d,float w){return trace(mod(v+d*.5,d)-d*.5,w);}
    ${athleticGround}
+   // ZSH-3150/3740. Only apply this to the photographed winding
+   // road; keep the gardens, forecourt and parallel hill road distinct.
+   float southApproach(vec2 p){
+     float upper=abs(p.y+24.-.464*(p.x+630.));
+     float bend=abs(p.x+482.+19.*(1.-smoothstep(35.,76.,p.y)));
+     float dorm=abs(p.x+733.-.0137*pow(max(0.,p.y+164.),1.734));
+     float reach=min(max(upper-10.,max(-697.-p.x,p.x+498.)),
+                     min(max(bend-9.,max(35.-p.y,p.y-131.)),max(dorm-12.,max(-165.-p.y,p.y+58.))));
+     float west=max(abs(p.x+742.)-10.,max(-223.-p.y,p.y+162.));
+     float cut=max(abs(p.y+357.)-55.,max(-615.-p.x,p.x+366.));
+     return 1.-smoothstep(-.4,2.6,min(reach,min(cut,west)));
+   }
    vec3 pavingColor(vec2 p){
      float u=texture2D(paving,p*vec2(.265,.265)).r;
      float grain=texture2D(slate,p*.564).r;
@@ -70,7 +80,7 @@ export function terrain(land: Land, uniforms: Light, small: boolean, trees: read
        hue=mix(pale,vec3(.193,.171,.157),edge);
        hue*=1.+(.143*stone-.071)*close-.39*seam;
      }
-     if(abs(p.x)<45. && p.y<169. && p.y>0.){
+     if((abs(p.x)<45. && p.y<169. && p.y>0.)||(abs(p.x)<55. && abs(p.y-140.)<5.1)){
        vec2 cell=mod(p+4.,8.)-4.;
        float band=max(trace(cell.x,.27),trace(cell.y,.26));
        float edge=max(trace(abs(cell.x)-.405,.027),trace(abs(cell.y)-.405,.027));
@@ -79,6 +89,53 @@ export function terrain(land: Land, uniforms: Light, small: boolean, trees: read
        hue=mix(vec3(.614,.587,.548),vec3(.21,.193,.175),max(max(.52*band,.78*edge),.83*border));
        hue*=1.+.045*(stone-.5)*close-.31*joint;
        if(p.y>151.)hue=mix(hue,vec3(.42,.379,.337),.36);
+     }
+     if(p.x< -350. && p.y<134.){
+       // Staggered hexagonal setts along the tree wells. The fine
+       // mortar seam is filtered using the local pixel footprint.
+       vec2 span=vec2(.292,.50576);
+       vec2 a=mod(p,span)-span*.5;
+       vec2 b=mod(p+span*.5,span)-span*.5;
+       vec2 r=abs(dot(a,a)<dot(b,b)?a:b);
+       float hex=max(r.x,dot(r,vec2(.5,.866025)));
+       float grout=trace(hex-.146,.0039);
+       hue=mix(hue,vec3(.367,.342,.332)*(1.+.127*(stone-.5)*close-.39*grout),southApproach(p));
+     }
+     // 071. Follow the change of tangent at the restaurant. A
+     // discoloured shadow in the chart formerly broke this footway.
+     if(p.x>814.&&p.x<844.&&p.y< -149.&&p.y> -192.){
+       float turn=-p.y-166.;
+       float u=p.x-819.65-max(.121*turn,.341*turn);
+       float v=(turn-.3*u);
+       float row=interval(v,.68,.007);
+       float trim=max(interval(v,4.08,.21),trace(u-2.44,.17));
+       float split=smoothstep(2.19,2.26,u);
+       vec3 bands=mix(vec3(.257,.266,.264),vec3(.408,.346,.281),split);
+       float seam=max(row,interval(u,.555,.007));
+       vec3 slabs=mix(bands,vec3(.178,.185,.184),trim)*(1.+.135*(stone-.5)*close-.32*seam);
+       float reach=smoothstep(-17.,-14.,turn)*(1.-smoothstep(21.,26.,turn));
+       hue=mix(hue,slabs,reach*(1.-smoothstep(9.6,10.,u))*smoothstep(-1.6,-.7,u));
+     }
+     // 083, EW77-19 and EW53-04. Flush stone inlays cast no shadow
+     // and never add a bump on either crossing of Nanqiang Square.
+     vec2 diff=p-vec2(${court.x},${court.z});
+     if(abs(diff.x)<34. && abs(diff.y)<29.) {
+       float ring=length(diff*vec2(1.,1./${radiusScale}));
+       float fade=max(.02,.53*fwidth(ring));
+       float field=1.-smoothstep(30.8-fade,30.8+fade,ring);
+       float band=0.;
+       ${plazaBands.map(([lo, hi]) => `band+=smoothstep(${lo}-fade,${lo}+fade,ring)-smoothstep(${hi}-fade,${hi}+fade,ring);`).join("\n")}
+       vec2 tile=vec2(diff.x+.15*mod(floor(diff.y/.154),2.),diff.y);
+       float gap=max(interval(tile.x,.309,.004),interval(tile.y,.154,.004));
+       vec3 stoneColor=mix(vec3(.402,.414,.414),vec3(.139,.137,.151),band);
+       if(ring<6.05) {
+         float line=max(interval(diff.x,.62,.008),interval(diff.y,.62,.008));
+         // Warm central disc in VA1-0497. EW77-19 shows a paler
+         // edge but temporary stalls cover the middle of the paving.
+         stoneColor=mix(vec3(.57,.474,.364),vec3(.403,.347,.292),max(.62*line,trace(ring-5.41,.17)));
+         gap=0.;
+       }
+       hue=mix(hue,stoneColor*(.91+.16*grain+.09*stone*close-.31*gap),field);
      }
      return hue*energy;
    }
@@ -125,11 +182,45 @@ export function terrain(land: Land, uniforms: Light, small: boolean, trees: read
        float joint=.23*max(interval(p.y,4.56,.009),interval(p.x-routeX,3.32,.008));
        float wear=.79+.34*f+.146*(fine-.47)+.091*(macro-.52)-broom-joint;
        road=mix(road,vec3(.342,.321,.295)*wear,concrete);
-       // EW31-20. The gate frontage is warmer than the asphalt through
-       // the hills. Keep the median paint visible in shaded areas.
+       // ZRG-0540/1240/1640. The straight carriageway is warm grey
+       // with fine cross-joints. The central apron is paved in slabs.
        float mainRoad=(1.-smoothstep(3.6,4.4,abs(p.y-140.)))
          *smoothstep(-480.,-446.,p.x)*(1.-smoothstep(464.,488.,p.x));
-       road=mix(road,vec3(.234,.202,.168)*(.58+.77*f+.19*(fine-.46)),mainRoad);
+       float saw=.265*interval(p.x+.009*macro,4.61,.013);
+       float worn=.86+.29*f+.178*(fine-.46)+.152*(macro-.5)-saw;
+       road=mix(road,vec3(.308,.298,.289)*worn,mainRoad);
+       // ZRH-1960. Small rectangular patch by the drain, outside
+       // the transverse bands on the far side of the Nanqiao turn.
+       vec2 delta=abs(p-vec2(367.77,142.36))-vec2(.84,.869);
+       float patchMask=1.-smoothstep(-.019,.027,max(delta.x,delta.y));
+       road=mix(road,vec3(.491,.486,.468)*(.85+.217*f+.148*(fine-.45)),patchMask);
+       // ZCC-1110. Brushed, jointed slabs on Zijin Road, restricted
+       // to the shop and dining approach shown in the footage.
+       if(p.x>390.&&p.x<470.&&p.y< -240.&&p.y> -352.){
+         vec2 at=p-vec2(416.,-278.);
+         float along=dot(at,vec2(.761,-.649));
+         float dist=dot(at,vec2(.649,.761))+.00086*along*along;
+         float lane=1.-smoothstep(5.,8.,abs(dist));
+         float cut=interval(along,4.8,.016);
+         road=mix(road,vec3(.233,.23,.222)*(.85+.215*f+.176*(fine-.5)-.287*cut),lane);
+       }
+       // ZRG-2640. Light concrete repair along the eastbound half
+       // on the approach to the gym. The verge is a separate finish.
+       float sidePatch=(1.-smoothstep(3.16,3.55,abs(p.x-620.)))*smoothstep(-85.,-73.,p.y)
+         *(1.-smoothstep(77.,84.,p.y));
+       float lane=smoothstep(619.98,620.04,p.x);
+       road=mix(road,mix(vec3(.212,.203,.192),vec3(.392,.375,.351),lane)*wear,sidePatch);
+       // ZNR-4300/4340 and ZNQ-4390: grey court-side surface.
+       // ZNR-3280/3460: the bend immediately before the north dining entrance.
+       float sports=(1.-smoothstep(3.6,4.5,abs(p.y+88.)))*smoothstep(367.,392.,p.x)
+            *(1.-smoothstep(624.,636.,p.x));
+       float halls=(1.-smoothstep(24.,37.,abs(p.x-820.)))*(1.-smoothstep(43.,68.,abs(p.y+172.)));
+       road=mix(road,vec3(.281,.272,.257)*(.88+.216*f+.151*(fine-.45)+.11*(macro-.5)),max(sports,halls));
+       // ZSG-3292, ZSH-3740 and ZCC-0105
+       if(p.x< -350. || (p.x>378.&&p.x<685. && p.y< -335. && p.y> -548.)){
+         float cover=p.x<0.?southApproach(p):smoothstep(380.,394.,p.x)*(1.-smoothstep(667.,685.,p.x));
+         road=mix(road,vec3(.328,.306,.275)*(.855+.22*f+.142*(fine-.4)+.162*(macro-.5)),cover);
+       }
        float kerb=1.-smoothstep(.06,.18+aa,abs(tarmac-.45));
        col=mix(col,vec3(.44,.327,.259)*(.46+rock),kerb);
        col=mix(col,road,smoothstep(.45-aa,.45+aa,tarmac));
@@ -185,6 +276,10 @@ export function terrain(land: Land, uniforms: Light, small: boolean, trees: read
      col*=1.-.59*smoothstep(.38,.5,wet);
     }
     col*=1.-.84*coverage.a;
+    if(night>0.){
+      float energy=texture2D(lamps,at).r;
+      totalEmissiveRadiance+=col*night*energy*vec3(.93,.538,.228);
+    }
     diffuseColor.rgb=col;
   `,
         )

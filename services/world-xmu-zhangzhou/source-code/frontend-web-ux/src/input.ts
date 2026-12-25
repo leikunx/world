@@ -4,11 +4,13 @@ import { clamp, Journey } from "./journey";
 
 const shortcut: Record<string, string> = {
   KeyV: "view",
+  KeyE: "gallery",
   KeyB: "ride",
   KeyF: "fly",
   KeyC: "straight",
   KeyP: "photo",
   KeyT: "dusk",
+  KeyL: "night",
   KeyM: "map",
   Escape: "map",
   KeyH: "help",

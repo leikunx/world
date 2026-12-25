@@ -85,7 +85,7 @@ def additional_banks(land, pt, path, spans):
         ([(515,-151),(555,-154),(575,-157),(602,-161)],4.8,2),
         ([(595,-157),(594,-147),(590,-137),(580,-133),(567,-133)],3,2),
         ([(597,-168),(606,-219),(614,-252),(626,-305)],3.4,2),
-        ([(622,-160),(631,-186),(634,-216),(646,-265)],3.8,2),
+        ([(622,-160),(631,-186),(631,-215),(632,-230),(635,-241),(646,-265)],3.8,2),
         ([(620,-162),(680,-162),(720,-162)],5.8,2),
     ]:
         path(pts,width,kind)
@@ -183,7 +183,9 @@ def cui_lake(land, pt, path):
         ([(834,-369),(824,-383),(827,-394)],2.8,2),
         ([(685,-454),(685,-460),(682,-469),(671,-474)],2.8,2),
         ([(645,-287),(642,-278),(635,-256),(632,-236),(621,-194)],3.3,2),
-        ([(790,-244),(816,-245),(845,-248)],3.2,2),
+        # Go around the outside of the 400 m bend to reach the
+        # north end of the stands (VA1-0412), never across the lanes.
+        ([(777,-269),(787,-264),(796,-259),(805,-251),(816,-245),(845,-248)],3.2,2),
         ([(479,-153),(495,-164),(516,-171),(543,-175),(566,-175),
           (588,-173),(600,-167)],2.7,2),
         ([(603,-126),(589,-130),(573,-130),(556,-127),(535,-129),
@@ -270,6 +272,30 @@ def north_quarter(land,pt,path):
         path(pts,2.8,2)
     fill([(521,-248),(526,-255),(534,-251),(533,-242),(526,-240)],2)
     fill([(511,-266),(517,-275),(523,-273),(527,-263),(517,-262)],2)
+
+def fengting_lawn(land, pt):
+    # J23-28. Leave the fork between the two end walls open, with
+    # a tapering verge between the pale walk and the street tree wells.
+    # Plan location from the fork, width and length estimated.
+    bank=np.zeros_like(land)
+    cv2.fillPoly(bank,[np.array([pt(*p) for p in [
+        (559.5,-370.7),(562,-373.1),(568.2,-376.3),(575.6,-380.2),
+        (578.1,-380.0),(580.0,-377.7),(578.1,-375.2),(570.0,-373.2),
+        (564.5,-371.6),(561.7,-370.2)]],dtype=np.int32)],1)
+    land[(bank==1)&(land==2)]=1
+
+
+def dining_footway(land, pt):
+    """Fill only the grass shadow after smoothing the roadway boundary."""
+    # ZNQ-3210, ZNR-3340 and EW77-19. The tree shadows at the
+    # curved crossing conceal a continuous stone footway and two
+    # groups of cycle parking. Preserve both incoming carriageways.
+    walk = np.zeros_like(land)
+    cv2.fillPoly(walk, [np.array([pt(*p) for p in [
+        (816,-148),(816,-166),(825,-191),(845,-190),
+        (845,-163),(833,-150)]],np.int32)], 1)
+    land[(walk == 1) & (land == 1)] = 2
+
 
 def yulan_square(land,pt,path,garden):
     # The diagram casts the roof of the glass tower across the plaza.

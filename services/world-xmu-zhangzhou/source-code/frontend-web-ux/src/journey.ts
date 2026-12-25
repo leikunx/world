@@ -1,3 +1,4 @@
+import { galleryAt, galleryLevel } from "./gallery-links";
 import { section } from "./tunnel";
 import { lakeTrail, trailStart } from "./lake-trail";
 import { circuit, origin, places, placeFor, towerForecourt, type Place } from "./places";
@@ -43,6 +44,14 @@ export class Journey {
   mode: Mode = "walk";
   feet = 0;
   dusk = false;
+  night = false;
+  get timeOfDay() {
+    return this.night ? 2 : Number(this.dusk);
+  }
+  set timeOfDay(value: number) {
+    this.night = value === 2;
+    this.dusk = value === 1 || this.night;
+  }
   sound = false;
   goal: Place | undefined;
   trail: number | undefined;
@@ -93,6 +102,11 @@ export class Journey {
       Math.abs(this.eye.y - this.feet - (riding ? 1.61 : 1.68)) > 0.001
     );
   }
+  // A hidden page saves this exact position. Do not replay momentum or
+  // steering when it returns. Explicit takeoff and landing still resume.
+  stopInputMotion() {
+    this.dx = this.dy = this.dz = this.bikeSteer = 0;
+  }
   get inAir() {
     return this.mode === "fly" || this.mode === "landing";
   }
@@ -100,7 +114,10 @@ export class Journey {
     const { x, z } = this.eye;
     const ground = this.nav.land.elevation(x, z);
     return (
-      this.feet - (section(x, z) ? (this.nav.support(x, z, this.feet, true) ?? ground) : ground)
+      this.feet -
+      (section(x, z) || galleryAt(x, z)
+        ? (this.nav.support(x, z, this.feet, true) ?? ground)
+        : ground)
     );
   }
   look(right: number, up: number) {
@@ -128,6 +145,27 @@ export class Journey {
     this.feet = p.y;
     this.pos = { x: p.x, z: p.z };
     Object.assign(this.eye, { x: p.x, y: p.y + 1.68, z: p.z, yaw, pitch, fov: walkingFov(p) });
+    return true;
+  }
+
+  // An explicit change of viewpoint at a building entrance, not a claim
+  // about an interior stair or lift. The outdoor route never teleports.
+  get galleryExit() {
+    if (this.mode !== "walk" || this.race || this.trail !== undefined) return;
+    const { x, z } = this.eye;
+    const span = galleryAt(x, z);
+    if (!span || Math.min(x - span[0], span[1] - x) > 4.1) return;
+    const at = this.feet === galleryLevel ? this.nav.land.elevation(x, z) : galleryLevel;
+    const y = this.nav.support(x, z, at);
+    if (y !== null && Math.abs(y - at) < 0.01) return y;
+  }
+  changeGallery() {
+    const y = this.galleryExit;
+    if (y === undefined) return false;
+    this.feet = y;
+    this.lastGround = { x: this.eye.x, z: this.eye.z, y };
+    this.eye.y = y + 1.68;
+    this.bob = this.dx = this.dy = this.dz = 0;
     return true;
   }
   beginTrail() {
@@ -248,9 +286,11 @@ export class Journey {
       this.lastGround = { x, z, y: deck };
       this.tell(
         deck > this.nav.land.elevation(x, z) + 0.5
-          ? section(x, z)
-            ? "已抵达山坡"
-            : "屋顶降落"
+          ? galleryAt(x, z)
+            ? "抵达二层连廊"
+            : section(x, z)
+              ? "已抵达山坡"
+              : "屋顶降落"
           : "已着陆",
         true,
       );
@@ -408,12 +448,13 @@ export class Journey {
   serialize() {
     return JSON.stringify({
       v: 1,
-      groundRevision: 2,
+      groundRevision: 3,
       ...this.lastGround,
       yaw: this.eye.yaw,
       pitch: this.eye.pitch,
       mode: this.mode === "bike" ? "bike" : "walk",
       dusk: this.dusk,
+      ...(this.night ? { night: true } : {}),
       sound: this.sound,
       best: this.best,
       stamps: [...this.stamps],
@@ -451,6 +492,7 @@ export class Journey {
       if (this.mode === "bike") this.eye.y = ground + 1.61;
       this.eye.fov = this.mode === "bike" ? 65 : walkingFov(this.eye);
       this.dusk = s.dusk === true;
+      this.night = this.dusk && s.night === true;
       this.sound = s.sound === true;
       this.best = Number.isFinite(s.best) && s.best > 0 ? s.best : 0;
       this.stamps = new Set(

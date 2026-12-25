@@ -36,7 +36,7 @@ export function water(light: Light, small: boolean, edges: T.Texture, patches: T
       if (
         stamp <= now &&
         now - stamp < (small ? 0.18 : 0.095) &&
-        dusk === light.dusk.value &&
+        dusk === light.dusk.value + light.night.value &&
         Math.abs(lens.elements[5]! - camera.projectionMatrix.elements[5]!) < 0.012 &&
         Math.abs(lens.elements[0]! - camera.projectionMatrix.elements[0]!) < 0.012 &&
         from.distanceToSquared(camera.position) < (small ? 0.64 : 0.25) &&
@@ -51,7 +51,7 @@ export function water(light: Light, small: boolean, edges: T.Texture, patches: T
       try {
         renderMirror.call(this, renderer, scene, camera, geometry, material, group);
         stamp = now;
-        dusk = light.dusk.value;
+        dusk = light.dusk.value + light.night.value;
         from.copy(camera.position);
         facing.copy(direction);
         lens.copy(camera.projectionMatrix);
@@ -199,12 +199,16 @@ void main(){
     float across=abs(mod(lane.y,2.5)-1.25);
     float marking=(1.-smoothstep(.092,.164,across))*step(abs(lane.x),21.85);
     marking=max(marking,step(abs(abs(lane.x)-21.85),.18)*step(across,.66));
+    // F16 and EW88-35. This is a break in the submerged tile pattern.
+    // Keep it in the same refracted bottom coordinates as the T marks.
+    float centre=1.-smoothstep(.072,.134,abs(lane.x));
+    marking=max(marking,centre*step(abs(lane.y),9.94));
     bed=mix(vec3(.13,.647,.753),vec3(.018,.082,.104),marking)*(.93+.1*grit-.26*mortar);
     ext=vec3(.79,.126,.084);
     scatter=vec3(.026,.25,.33);
   }
   vec3 through=exp(-ext*path);
-  vec3 body=mix(scatter,bed,through)*mix(vec3(1.),vec3(.49,.41,.51),dusk);
+  vec3 body=mix(scatter,bed,through)*mix(vec3(1.),vec3(.49,.41,.51),dusk)*(1.-night*.83);
   float glint=pow(max(dot(r,sunVector),0.),1900.);
   vec3 c=mix(body,reflection,f)+glint*vec3(1.85,1.49,1.02);
   gl_FragColor=vec4(c,1.);

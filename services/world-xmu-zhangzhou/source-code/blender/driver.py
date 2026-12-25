@@ -513,7 +513,7 @@ def construct(site):
     print("OUTPUT", key, round(time.time() - start, 2), flush=True)
 
 
-for chapter in ("construction", "roofs", "facades", "colleges", "pavilions", "residences", "campus"):
+for chapter in ("construction", "roofs", "facades", "colleges", "lake_facades", "pavilions", "residences", "campus"):
     script(chapter, globals())
 if __name__ == "__main__":
     sites = json.loads((WHITE / "footprints.json").read_text())

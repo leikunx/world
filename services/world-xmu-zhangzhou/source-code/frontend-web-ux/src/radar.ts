@@ -1,3 +1,4 @@
+import { islet, steps } from "./islet";
 import { type Land, resolution, width, height, xMin, zMin } from "./land";
 import { crossings } from "./crossings";
 import { pool, wings, type Point } from "./survey";
@@ -39,6 +40,11 @@ function baseMap(land: Land) {
   block(pool, pool.w, pool.d, 0, "#3694a7");
   for (const w of wings) block(w, w.w, w.d, w.yaw, "#354d55");
   for (const p of crossings) block(p, p.length, p.width, p.yaw, "#ffebc3");
+  for (const p of steps) block(p, p.w, p.d, p.yaw, "#ffebc3");
+  g.fillStyle = "#ffebc3";
+  g.beginPath();
+  g.ellipse(islet.x, islet.z, islet.rx, islet.rz, -islet.yaw, 0, Math.PI * 2);
+  g.fill();
   return { sheet, metres };
 }
 

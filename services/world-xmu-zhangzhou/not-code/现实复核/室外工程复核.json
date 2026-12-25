@@ -1,0 +1,888 @@
+{
+  "版本": "室外工程复核 2026-12-25",
+  "软件": "Blender 4.5.18",
+  "单位": "米，Z 向上。三轴最小值及最大值由场景网格的世界包围盒计算。",
+  "核对": "以 GLB 重新导入空场景。网格对象数、三角面数量与不同材质数量逐组相等。每个工程有正背左右顶 5 面正交投影，像素 1200 × 1200。仅作 C 级一致性记录。",
+  "记录": [
+    {
+      "地点": "006",
+      "阶段": "白模",
+      "网格对象": 142,
+      "三角面": 4712,
+      "材质数": 8,
+      "工程边界_米": [-15.71, -2.529634, 0.0, 15.71, 2.529634, 9.25],
+      "重导入边界_米": [-15.71, -2.529634, 0.0, 15.71, 2.529634, 9.25],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "b39259fc43728c149dc53b14ffb780a0a31de02bb38756a022616b616e147f12",
+        "white.glb": "0719adcc867277e78f39631c49cffb135d2b33a8b4ad99bb3b1485604217cc28",
+        "white-views/back.png": "d90fdfa1569e773cd85e3eebaff743e14dadc559f022ef426c113a2ee39167a8",
+        "white-views/front.png": "b2e8aaa2d65f895557bc56a45238cc182a6f9e13b71e1afb05b85c97b50f5df8",
+        "white-views/left.png": "2811bd9bcacc8735f3394b9bcf53fc2a1dbb27f1575861d02c40b1d6c7988a77",
+        "white-views/right.png": "2811bd9bcacc8735f3394b9bcf53fc2a1dbb27f1575861d02c40b1d6c7988a77",
+        "white-views/top.png": "29279e43c207a0776d1996a62b7eba4c82748a98c59ea761d8ae05091c56ffd1",
+        "white-views/views.json": "d088011ba5f5000d9224616aaa8d28c8b0fe58ebc058c96821880653bc1230f9"
+      }
+    },
+    {
+      "地点": "007",
+      "阶段": "白模",
+      "网格对象": 103,
+      "三角面": 1236,
+      "材质数": 7,
+      "工程边界_米": [-7.9715, -4.169, 0.0, 7.9715, 4.490055, 17.114],
+      "重导入边界_米": [-7.9715, -4.169, 0.0, 7.9715, 4.490055, 17.114],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "f3e0a116f641ca5b0acbf15a04b4e9d809b4c65d11a02081ed5a3825b3a162df",
+        "white.glb": "19e1b3c9d1ad589e2bda70f1ab71fb7f2d53b848196d2b172fd1cb6895fc7b21",
+        "white-views/back.png": "016c74ee1e0f7a7254449e8917debf05213d8a474af80bd172c86907e015fa48",
+        "white-views/front.png": "3313d598c1ccb6efd6b7a4badeb3bbb29e926d86a0df0059d822be0f039c3623",
+        "white-views/left.png": "b930b170bf8303751e670e8f6245ded4c2addc48055d03fd866f87dae49678f1",
+        "white-views/right.png": "cd8b48eb718ee663fc5f04c80e6ba1ab49580c09672e0e570ddf43413699c5df",
+        "white-views/top.png": "6c35a429a8d431407185f56eb60678aa127c7f8623faed784eb0d0cffa5d52f4",
+        "white-views/views.json": "9d7d04335e4f0988bf42ae04806c68507cd6c3b3fbd55e20d89869d4d9ed17ec"
+      }
+    },
+    {
+      "地点": "007",
+      "阶段": "精模",
+      "网格对象": 13,
+      "三角面": 187288,
+      "材质数": 36,
+      "工程边界_米": [-173.711853, -44.743999, 0.0, -127.238152, 59.505405, 21.787439],
+      "重导入边界_米": [-173.711853, -44.743999, 0.0, -127.238152, 59.505405, 21.787439],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "fine.blend": "3af54fb08468c2503d781e0d4f95430460d002f1461cfca7ed0fb4baac487b6a",
+        "fine.glb": "0304cdccef0f158bf1b3aa9326f3c70fda093237966ad885183aded0eb02a323",
+        "fine-views/back.png": "efee0b36e482a2a4ade513758c86bf538f65c297ec01cb2229bc4b148f50fc26",
+        "fine-views/front.png": "6b36abf2c08f613e6cc77f9e0a9c4297795a661905abc8708b0f8424c8d48434",
+        "fine-views/left.png": "c7d4bd5449b6ec8b5f0d3a698cd9d6665c5467cff910d3e35658ef20695426a0",
+        "fine-views/right.png": "00f00c4bf620b167d2cd08c4dc3a5141566681667b657bd09a635a484f0ce457",
+        "fine-views/top.png": "5901ce60c0827ddb970efbf06c2509056454b587caedad0c10b36ed19b838a8f",
+        "fine-views/views.json": "5f25ca5cb273163699c42384a23e02e17e95059d720f6f3300e8b95741b19e2a"
+      }
+    },
+    {
+      "地点": "008",
+      "阶段": "白模",
+      "网格对象": 109,
+      "三角面": 1308,
+      "材质数": 7,
+      "工程边界_米": [-8.226501, -4.169, 0.0, 8.226501, 4.490311, 20.803999],
+      "重导入边界_米": [-8.226501, -4.169, 0.0, 8.226501, 4.490311, 20.803999],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "f76d0cc1667e73cbd44c5b990fd26c6875309658adbacc1655b66678132a7cb5",
+        "white.glb": "60c51b3168bc8dbd80b86b6986c0f8d82aebbf2c06ee57163e33f7d35d521248",
+        "white-views/back.png": "21588dc72416b931bbf40962221bbe1070544249e9bc21a66f7d94534d78e0a0",
+        "white-views/front.png": "8fb74a8e66fa1df40dc5a964c7e5c5d50a78b589255b7b83e07d64260c838629",
+        "white-views/left.png": "494b6ca773fc9b0d14f3ddcc2b3f387ceff570cb76212321eee13dcef1a81473",
+        "white-views/right.png": "948639c2eeb84bdbaf780208cf9c4ff8a09e11a348c942339e01a6ce55d5bec2",
+        "white-views/top.png": "5396dd0769747d17304ebb3a85f59652f6a88afb32e2ea4a39d96042cbfa8841",
+        "white-views/views.json": "535bd9ab928a39754b84286ce58a618a802cb47218eea5d572986ec0726dcdd5"
+      }
+    },
+    {
+      "地点": "011",
+      "阶段": "白模",
+      "网格对象": 5,
+      "三角面": 34928,
+      "材质数": 5,
+      "工程边界_米": [-39.374001, -25.9, -0.01, 39.374001, 0.65, 4.557],
+      "重导入边界_米": [-39.374001, -25.9, -0.01, 39.374001, 0.65, 4.557],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "a8e237cb6614a8987b76ac1ec2f32d37c3f6aab00a7d9ed2a2679c3b6f96fab0",
+        "white.glb": "088c4421fc7788a00f0d04d3292fc7622a301fef38b5d20ec3fa85a365cd4e62",
+        "white-views/back.png": "671d1c1a9650437013f075895ae1ea77baee9fb3dbe6db699317f0279236deb1",
+        "white-views/front.png": "d3688a6d24dc59252d5b580d3312c707df4fe9791b51a63ee18fbe883d4a4c5f",
+        "white-views/left.png": "034e463b7b6d5093c37fa39e386d876a0d4c968cddbf242b6d2d1b5a1a78ec5c",
+        "white-views/right.png": "93c1baf6a6243e162e24c4bb606692baf69e5d1628e60efb0a83b9a61f172c99",
+        "white-views/top.png": "752d519569214db52e03f1f1debc458db9d324cc6167cc7b5a500bee6113f9e4",
+        "white-views/views.json": "5d6ec3ae074eca5d19530d2f80397e7196adc48a5bce7011da92e93238e451a7"
+      }
+    },
+    {
+      "地点": "011",
+      "阶段": "精模",
+      "网格对象": 20,
+      "三角面": 448880,
+      "材质数": 69,
+      "工程边界_米": [-39.374001, -25.906, -0.01, 39.374001, 93.649002, 54.030949],
+      "重导入边界_米": [-39.374001, -25.906, -0.01, 39.374001, 93.649002, 54.030949],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "fine.blend": "e26c5e78d2d4e41c716d9999d33534424b386d0241ba34b06c33d3089d927844",
+        "fine.glb": "31146d0cf54e92e7000c08615013ef16f29c2f1e9dc72049da40878fe2ef9e53",
+        "fine-views/back.png": "5e60fca8312570068252ef49f03a3061eedf50d8c43da23c549065ec30635f96",
+        "fine-views/front.png": "e51fb1bb83f32b5aaf8471a990250424d636f01ef53cf552efb8c5e7f25e76e6",
+        "fine-views/left.png": "4ec8d3c0c1a30f8740189826f791bbbac8242810850a8a4527d1ae16a6f19138",
+        "fine-views/right.png": "f423a02673d936889aa51bc8a5169160c439e21cc9bb4837078b309abc9c9da8",
+        "fine-views/top.png": "a606f7cc241a9e2d845600a2365210b2e53e361f544e818dea14eb3b22d52853",
+        "fine-views/views.json": "449e14bd6a6cd91c67e091dc911a889a6566afa00fb01365a4a05eb2485ceaa0"
+      }
+    },
+    {
+      "地点": "012",
+      "阶段": "白模",
+      "网格对象": 431,
+      "三角面": 5876,
+      "材质数": 10,
+      "工程边界_米": [-9.415, -7.10536, 0.0, 9.415, 17.278, 1.2775],
+      "重导入边界_米": [-9.415, -7.10536, 0.0, 9.415, 17.278, 1.2775],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "2711aeeece87a8473e928fb47f12caa5dd0bb4b2dc250efb493b304f56eeb9e7",
+        "white.glb": "47c47b0d4cee75d0a709b642f8aef604cba32cdc62f7fa82bd10a7d38709c575",
+        "white-views/back.png": "394cb9cacad1108674883c431dee8cb0571b21b786faf5dffe8422a719221a60",
+        "white-views/front.png": "38114d9b4f3b5a8f0f95b54036cdde316ddab1fa6d16e166ff3a429e3bd12952",
+        "white-views/left.png": "f8ee9c91e86f71ab426ea94259b328f0b012610c85cfff2693e71dda9c8da58b",
+        "white-views/right.png": "e3bd0af1386a8dc58cea9772082f37dc6e8acceba1fcf6fbf333629619f3d2a4",
+        "white-views/top.png": "3fc2bfd8bf12c3dd52eb22758e2d629250a0c038c6e1a21c04d334e2b844f81d",
+        "white-views/views.json": "6893a76e113b749989b574c6c1904e83e1c01fa4ed22c5e6da2a0784f5d049dc"
+      }
+    },
+    {
+      "地点": "014",
+      "阶段": "白模",
+      "网格对象": 274,
+      "三角面": 3352,
+      "材质数": 7,
+      "工程边界_米": [-25.709499, -11.92808, 0.0, 25.709499, 11.84, 5.743],
+      "重导入边界_米": [-25.709499, -11.92808, 0.0, 25.709499, 11.84, 5.743],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "ba0c3466bbf0b0ccf715ba67dc28096f8390038ece6f25a2cc7baf50cdf6000f",
+        "white.glb": "da0861bd0709835aaad3510842e233b03ad01299b16886a2da6fc9d844c2f9a4",
+        "white-views/back.png": "0f2450767f30e9a5b19eb2022d5af6ceed1d583a22724fb44f836a023cf3b18e",
+        "white-views/front.png": "adde5f21769f0b74abf25abe60c71b96614d7b7c82bbe23fe9bf20e5a274b6f2",
+        "white-views/left.png": "c40ff48436d7070ca373e8af1c44d53cdb376ab6d96c1d2db359bd7caf59fc47",
+        "white-views/right.png": "9083518c3fa3eb90d92757faa774aaabd44ae6af464d77ec8356684ef40a7233",
+        "white-views/top.png": "025b06e047cd00f05605c59c24b8e949ea15c60da4a9a79cc362d554bb2b01ec",
+        "white-views/views.json": "03c048977f47897f637863694d6bbd6ef3a9ad535b9c9cdc075bb8dab8f93094"
+      }
+    },
+    {
+      "地点": "015",
+      "阶段": "白模",
+      "网格对象": 28,
+      "三角面": 464,
+      "材质数": 6,
+      "工程边界_米": [-67.418144, -83.00045, 0.0, 32.889931, 36.246731, 22.191387],
+      "重导入边界_米": [-67.418137, -83.00045, 0.0, 32.889931, 36.246731, 22.191387],
+      "最大边界偏差_米": 7e-6,
+      "文件SHA256": {
+        "white.blend": "9f1c27cbe955eb9ab57bda0a93f7a654669e6524f53650f722f980f62ac0142d",
+        "white.glb": "bdead81a7cea65327239b8e5bc3573eb4713241609dea09465fd2833d20260df",
+        "white-views/back.png": "24471bd03af832361af9d7c361fd82293071ae829d865adc5ff928a91e893e16",
+        "white-views/front.png": "b14e17c38182321ab08744baa33fbbeb84119e4e5f59206bf4a84c8f852f73be",
+        "white-views/left.png": "4d05141818ce624ea61def6a74f630f244a59cab9f492bad374744cefb3779b0",
+        "white-views/right.png": "0be4c9f1dcefe84a0b8c0ada85b625c0996749eb7cd0eca3ecb1f04b12a9a6fe",
+        "white-views/top.png": "39ca47b91dd6b6efec2734c53eaf397def27ecdc63cc1e9432b4be6f1b849f75",
+        "white-views/views.json": "01e99eeb095aa663c7fbb410b898aad9709dbe40aaf5c6d1495465fdb7049bbc"
+      }
+    },
+    {
+      "地点": "015",
+      "阶段": "精模",
+      "网格对象": 8,
+      "三角面": 177348,
+      "材质数": 34,
+      "工程边界_米": [-281.338501, 112.81041, 0.0, -182.531265, 233.115555, 22.393011],
+      "重导入边界_米": [-281.338501, 112.81041, 0.0, -182.531265, 233.115555, 22.393011],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "fine.blend": "5e34a33c3e13e23f4f4a5bfea0fda64ba856660fe282ecc6bb6bf0d8c6a3deb9",
+        "fine.glb": "195dcb2a79c7d7a87b5baf888500b3ab2dd689e1b9c5c3ba3a1d4de7b9b840c3",
+        "fine-views/back.png": "572a3859cdd964a902a36836c7235a0250e2021515060340ba6a7d023b3999eb",
+        "fine-views/front.png": "df1d93a2e1684e40f8379522de1428a278caf9d65b5a0085015b74c381ccbda6",
+        "fine-views/left.png": "8053bb4e4ed06104ae06000691856a7eeb00f60d33445b3acdd082249a618e69",
+        "fine-views/right.png": "46e2e076cf85750611dca8c8e49045a5f20916315e0c89158b528812c2a90817",
+        "fine-views/top.png": "c48de6cbe98652c286a450a01b24b7e3fc91dd29ba2f6f697918025f4e74f7ca",
+        "fine-views/views.json": "b72702cf42f49bbac3e4d0434fd4a64b440c8a7375782571cf6961088ae7b759"
+      }
+    },
+    {
+      "地点": "016",
+      "阶段": "白模",
+      "网格对象": 49,
+      "三角面": 588,
+      "材质数": 4,
+      "工程边界_米": [-28.953169, -44.870529, 0.0, 75.028694, 48.251617, 30.380001],
+      "重导入边界_米": [-28.953173, -44.870529, 0.0, 75.028694, 48.251617, 30.380001],
+      "最大边界偏差_米": 4e-6,
+      "文件SHA256": {
+        "white.blend": "0955c4a299d902472f5a4a3854d3b5369991f40e8c79d47007726a10326887e7",
+        "white.glb": "a2775c28ab880f4627281422b4f744a6395b0a9b039d6b842ace3d4eb3e0eaed",
+        "white-views/back.png": "63a780b36f9bd96d0334aa04fc8371a8f54792b83669965d6fafafaa2a94eb42",
+        "white-views/front.png": "0d88ca5a7c1734260fc99c1d73ecaa6de3666502314b0da5891cd661cfe4d36b",
+        "white-views/left.png": "df8af8ca8f0d1c0a18fea5df0df28090b28a8db2e579ace132af05d8061b0ad5",
+        "white-views/right.png": "460d1b2f5bab96cc76ddeed59decb020636731c63d37616f182459708875e9f9",
+        "white-views/top.png": "6d61ce39f538014fe4078e2fb610ec91c81008b775f14f576d06c934f0ab37fa",
+        "white-views/views.json": "1c2f9507a3b3d80284ce01eed63701cd03e6097ee830ecfee53f6a9f223e45b2"
+      }
+    },
+    {
+      "地点": "016",
+      "阶段": "精模",
+      "网格对象": 12,
+      "三角面": 188560,
+      "材质数": 31,
+      "工程边界_米": [9.663815, 275.56073, 0.0, 115.018776, 369.175446, 30.622499],
+      "重导入边界_米": [9.663815, 275.56073, 0.0, 115.018776, 369.175446, 30.622499],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "fine.blend": "9b0faba788fc4100c9fa796d328c56d0370728f8f00a32532256055f9cf9dd79",
+        "fine.glb": "4c0c7418a59f0b927b1e2316f4a2b9d04d1e5887ad5082ba80160012ac22084d",
+        "fine-views/back.png": "d6019147ba65f79cb645900e9a701793ff2f33326a7f759280c04d65eb866b23",
+        "fine-views/front.png": "2ae92334503c1ee21c046f9699a7d4566f1f8bc718f497e325ebd369737c91ec",
+        "fine-views/left.png": "c959686ff135c56b85240c96ff9ea5918267d22988715bd4946fb6123d37fb57",
+        "fine-views/right.png": "3428ef32b08eb9598d8aa3da323920f172ea368358ef26fd9809a09b4623d84f",
+        "fine-views/top.png": "9fd3b6ea5e1df495c060326e392db6f6f54000bcda2cf33c1864ca377c51d933",
+        "fine-views/views.json": "72c7971b604c3103976194daa4434698aeef2919b35a2fc854bceec0fba7d974"
+      }
+    },
+    {
+      "地点": "017",
+      "阶段": "白模",
+      "网格对象": 43,
+      "三角面": 1540,
+      "材质数": 6,
+      "工程边界_米": [-34.839108, -49.764, 0.0, 51.720417, 32.045757, 29.299999],
+      "重导入边界_米": [-34.839108, -49.764, 0.0, 51.720417, 32.045757, 29.299999],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "1a687eebbb1a89d4ddb55bc429e6b8e2b7277422d3b4437263779e801c185dec",
+        "white.glb": "9a2f4aecf1db21c0fc1ac7c0ddb8dd200860fde485659bac54f24a5bb31f446d",
+        "white-views/back.png": "c5fd351cfd8167fc4f2417d7eee07b7b645c0073664a1506832d773624248fe2",
+        "white-views/front.png": "bd92314ee25b591f405313080d1543da1c5026302c269d0c8cdfc6c432302559",
+        "white-views/left.png": "9cd0632a94547cd6b61c40d7118723f768d5ae7cd18358e4c73bb4aa3ed086e5",
+        "white-views/right.png": "a90ebb39c258f9cf0d7036675d2406a7cb37f5c11362c30b44731f9baaf7ae13",
+        "white-views/top.png": "76526b7f8e9b702fec83cd472c991f974f6a8fab6ef78c501947c6e24f6b3d97",
+        "white-views/views.json": "1a1755d3492b196e35e02a220b62aa8fae39132b07d5aab15575132fafd0da58"
+      }
+    },
+    {
+      "地点": "017",
+      "阶段": "精模",
+      "网格对象": 12,
+      "三角面": 211644,
+      "材质数": 34,
+      "工程边界_米": [242.087769, 176.186005, 0.0, 330.109436, 258.691315, 30.587999],
+      "重导入边界_米": [242.087769, 176.186005, 0.0, 330.109436, 258.691315, 30.587999],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "fine.blend": "6abd1a1681b2ee31aae4f954296b9b476dff9b934848d64edaec23da786b31ce",
+        "fine.glb": "3247775489063635343633ec85035aa6218706ab44dd46d30fdcd432d928bf77",
+        "fine-views/back.png": "1867d4dbe0761c3d312ed97fe28aa7703533f91e51b7651f63c9ca7594f53bd6",
+        "fine-views/front.png": "2161ad714584d3dde856733eba052f2bd5080040b9f8fe45bcf6a5e30b714ed1",
+        "fine-views/left.png": "74ae66b0ac96b8a9fe997dcf772ac469e134219d6e08a788b1e2f9ea58c7a64d",
+        "fine-views/right.png": "70a71349fa98ea9d979a03887547ce747df154f899ad4350ba38642b0681f66c",
+        "fine-views/top.png": "c10640441f5dc988c30b5e483ccc55445539a83e8fa5801cbe6f15e13103a735",
+        "fine-views/views.json": "1de40a8a8c97cab82037b819fe12a6c7eaef0f49d7fbaa846509e8d5ecd58612"
+      }
+    },
+    {
+      "地点": "018",
+      "阶段": "白模",
+      "网格对象": 32,
+      "三角面": 448,
+      "材质数": 4,
+      "工程边界_米": [-25.366236, -54.599018, 0.0, 69.227119, 50.559174, 22.541527],
+      "重导入边界_米": [-25.366236, -54.599018, 0.0, 69.227119, 50.559174, 22.541527],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "27995ccf21c97318af8df7a27c95c538cb24dfff593b00e6a8ecb0f2d4b3946c",
+        "white.glb": "b99caeb0d5f15962285d9d1998b7d729a7e78117e516d7f8c7cbfc590b86e34e",
+        "white-views/back.png": "44cbc8e46a795c8adb9a77d8e60a95ea65bb62402f5070e6207d8a11d1fef85b",
+        "white-views/front.png": "8e0ec17ee52f376f947be2bed7d8066ca231fa92d1a64b9714e8d65b92e9ae8a",
+        "white-views/left.png": "e8fcabd6df95da56c95916ae72197869ea9bc65c2904a3b9217c620e1b3d46d1",
+        "white-views/right.png": "2876efc93d1fb0aa0f3cade49c3971bd56399d460e5ee298e7cc7f8d4498239f",
+        "white-views/top.png": "00a91b8218840c6e22b10d4fd884bbd6ea73b9d58f0291d0ef1aaa6cd0615643",
+        "white-views/views.json": "b29fb6ab22255b0d04c2488f1c76317fc068b0b6a91fbdac086f79b5951e9958"
+      }
+    },
+    {
+      "地点": "018",
+      "阶段": "精模",
+      "网格对象": 12,
+      "三角面": 158200,
+      "材质数": 34,
+      "工程边界_米": [125.067627, 197.101532, 0.0, 221.363632, 303.621338, 23.004],
+      "重导入边界_米": [125.067627, 197.101532, 0.0, 221.363632, 303.621338, 23.004],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "fine.blend": "5523f0aeb75353a95f9ac916bdc28879ecc8f24290625b9292ea1f8e0f8f54e0",
+        "fine.glb": "b99923167ef09a6c1a1b00bac41933ab166ffdb32671fc76c89d4ce185a4b03d",
+        "fine-views/back.png": "f0f256cffe52b6f6332926f7200b28bca89f616bc3c5dc285c4d6850b982e748",
+        "fine-views/front.png": "bfc51a2092f8a08a4ff20c95b1892b6d97cf12d222f277652da5b0bae0c2c69c",
+        "fine-views/left.png": "0f6f981386261a652066fdeb5726a3088d0c9c9f8e85e3371e1013cf10396829",
+        "fine-views/right.png": "64bf3d32b001a4e482579691ee02bdb77cc32457a10123455e1152a93a48b9d8",
+        "fine-views/top.png": "f38f74174f429b8cbd7f9ae21a0c711cebc5bf54a1745ee30f2efef88adeea16",
+        "fine-views/views.json": "3e72c1cf87fb29e26783b1f30b406f6bb4a04538cf01b52352f9401ccec75ce0"
+      }
+    },
+    {
+      "地点": "022",
+      "阶段": "白模",
+      "网格对象": 148,
+      "三角面": 1776,
+      "材质数": 13,
+      "工程边界_米": [-7.975, -8.6885, 0.0, 7.975, -5.455, 3.8315],
+      "重导入边界_米": [-7.975, -8.6885, 0.0, 7.975, -5.455, 3.8315],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "5d8464fc49e5ec5d10197a756c5adc583fe559280f71ff473c72ec80aa86acca",
+        "white.glb": "2b3bde26b3e78f562765e7da78ddb10971474b92d89a6e3feb539f49548929e6",
+        "white-views/back.png": "6acff5d7f013b36951c2a980d4ed85dad2ebd5ab86bac5c37e6d8ce362969709",
+        "white-views/front.png": "bfc143a6096606e9dd56debb22936e0bc4c702f3c4c0ddac869c75fff1aafa19",
+        "white-views/left.png": "38b26af3d7c91ede6780eaf6735ff5929550e47c6fe4ecf778ac52afd6a0a077",
+        "white-views/right.png": "5816732248b0ead6709e28e3caad0905857a41b5ee3ce4c1c1414c8680b02c91",
+        "white-views/top.png": "7b8ad00cecd79291c6ae30062efe91e9524efb7fe7f1dff5f1167ddbfa634a84",
+        "white-views/views.json": "3895e9d0e1d326c2310da153494d08ee83b19402c80b4ebee9e6d0fde10400f8"
+      }
+    },
+    {
+      "地点": "023",
+      "阶段": "白模",
+      "网格对象": 32,
+      "三角面": 472,
+      "材质数": 5,
+      "工程边界_米": [-5.1455, -0.3665, 0.0, 5.1455, 0.277, 2.867225],
+      "重导入边界_米": [-5.1455, -0.3665, 0.0, 5.1455, 0.277, 2.867225],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "84987823d87daeb6707b4addae0bf285abed1f8fc02f16563ec52726635f9b23",
+        "white.glb": "58215b89900f2b811b9dfbbfc21a447349f3793fc609169df904b61899f4edfb",
+        "white-views/back.png": "2094c16e7f611e553e843ff207e7f80bcb78e026fdd852190e7b4462dbc9d4dd",
+        "white-views/front.png": "e725df418ce1b1b350c3d192fa1afcbbec4ea219e4a0b54d94a1c04f7ceae52e",
+        "white-views/left.png": "b272316a5ac7a41134f6443a90e41426e5c63cfa459677ee31ac33e29f6f6830",
+        "white-views/right.png": "68464879359b75c2c6711b01a12cc5185c93d613c47915a7938cdeb1ff64fab9",
+        "white-views/top.png": "6576e4e233966ea4098d045bdfc359b79d7e8771a8595bc866652904e381c052",
+        "white-views/views.json": "c1f5fb73af4b01926288b4065f106cde649d0a24457d9eab86965e653d4f5714"
+      }
+    },
+    {
+      "地点": "023",
+      "阶段": "精模",
+      "网格对象": 2,
+      "三角面": 80144,
+      "材质数": 27,
+      "工程边界_米": [406.644592, 297.537537, 0.0, 440.395416, 346.002472, 22.787153],
+      "重导入边界_米": [406.644592, 297.537537, 0.0, 440.395416, 346.002472, 22.787153],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "fine.blend": "7309113f331a0a116c330c1888ff7b2fea0b2ec1feb507c0e2cdfe8e798784d1",
+        "fine.glb": "c2bbb22ceb5a7ed770c3f44dbd9d6d0d150ba60fe6d362604f2217edc1d5d785",
+        "fine-views/back.png": "b6da416eefea936d939172573455d5ea193c57569a4be1d1e5d82d0c9257f703",
+        "fine-views/front.png": "44454ac9be6d6c07bae59faeb5a024411f81bd60e6a4d0cdc60d18146956b95d",
+        "fine-views/left.png": "1cf213639ab76d316f2bdddadc571677ad364fdf83f5c010c364bb3d9932118d",
+        "fine-views/right.png": "556c93e187b3900eda3569c72d3797a0e9b477149d49ec50e2562bf950b9da10",
+        "fine-views/top.png": "a5d379bb364219976fcaba5d99a36370a1cfb0fc892038bff41fecc4799e16ae",
+        "fine-views/views.json": "e40291389d2c26acfeb179690a270b50b8e4bad3bf3a6e6788bdc4361dafebfe"
+      }
+    },
+    {
+      "地点": "027",
+      "阶段": "白模",
+      "网格对象": 227,
+      "三角面": 3748,
+      "材质数": 8,
+      "工程边界_米": [-48.001625, -31.700001, 0.0, 48.001625, 31.742531, 18.975],
+      "重导入边界_米": [-48.001625, -31.700001, 0.0, 48.001625, 31.742531, 18.975],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "4b7688a6e4235d3d5dcba6664eb7c5459ecc049f14150fce64f9a269659ab0c5",
+        "white.glb": "9929731efe14589361957810e2541bf5a4031ce9d5942e527f1d92a282a5f3e5",
+        "white-views/back.png": "62786550a945a03196ee4df2664e855058faa89b4edbb146475db8fc97c041d3",
+        "white-views/front.png": "468488bba5dc1d090e6369f7091f5f19d6ab3d60011d523c2eb1ae93de9746c7",
+        "white-views/left.png": "d3409f40b256cd08f0fb29fdae61f5f9213cd19d7d563e2da308c1ea89c3c15e",
+        "white-views/right.png": "9e6e6f3200a79fe9481d94a07478b42799483bde0df0b659ae5424bb2b53777a",
+        "white-views/top.png": "289a965229ef896504fa0159c1580bfc28c96830e0dd9f8e7a45627c6415ee96",
+        "white-views/views.json": "85d8906203d457c821e80e020dca57d81250680accc14d47a111d46d60987ac3"
+      }
+    },
+    {
+      "地点": "027",
+      "阶段": "精模",
+      "网格对象": 3,
+      "三角面": 53212,
+      "材质数": 28,
+      "工程边界_米": [624.220703, -39.898998, 0.0, 689.839294, 56.60973, 19.066],
+      "重导入边界_米": [624.220703, -39.898998, 0.0, 689.839294, 56.60973, 19.066],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "fine.blend": "18ae475a1a93432ed7ea7c06aecf18512103859cb256d0f4f4ad5d2312787bc1",
+        "fine.glb": "16e9d0448b3faa87791913ea5307821d9e830acac69fc291aa07a698cd24138c",
+        "fine-views/back.png": "18da7d2c70dd5bf953eb325a5848cebfb70b270cdea5694ca26e55c990c68db3",
+        "fine-views/front.png": "0731f651564426dbcd2ff0d3303bc0dab44ab83a1786558a78a7b841114cfaba",
+        "fine-views/left.png": "6c5571767f05a9a89831c9633da1ba012c75d1db2dbaa0ea99fd50f6d48ea362",
+        "fine-views/right.png": "75364d310b9e62ee896abf451c478ecf41f923d62df8af8d1b39fd5a712737fa",
+        "fine-views/top.png": "9679ee62efbc51e6d8a99174526b44e952e55997cd689fd2ef7a22322f29dbfb",
+        "fine-views/views.json": "f4aa0ff46103405598622479fc7c71036f588dc6ee272dc1dbb0030a7abd0aab"
+      }
+    },
+    {
+      "地点": "028",
+      "阶段": "白模",
+      "网格对象": 214,
+      "三角面": 2568,
+      "材质数": 11,
+      "工程边界_米": [-37.574989, -8.52, 0.0, 37.574989, 8.52, 8.870048],
+      "重导入边界_米": [-37.574989, -8.52, 0.0, 37.574989, 8.52, 8.870048],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "9b25ecadbf23b5780782641845bf2db002de2e939b3a04aa3340d1f020f5d514",
+        "white.glb": "cf24e3a88488793ff8f9feb2876c5b5751ce0336a3123f8a6468bcccb9697b72",
+        "white-views/back.png": "cbb959d7fa2bdfe6977fe006168bf1ab53d177327d93b301ea4cd8e2056b3913",
+        "white-views/front.png": "ed7264f45789f972a0f1c31bbb5f321ad74fa65cdde300d6669225f9eeb02010",
+        "white-views/left.png": "e1c40599a0d2f653c1178ef4566490f2a291b01d3a2599789c228168afac9643",
+        "white-views/right.png": "e5782c69ab0337127c13c6553462ec23b2f11f27c4c9050e694f7552c81d619a",
+        "white-views/top.png": "afaf563153aec4034432295e66528f022e677fdc1b40e42615a843afd5ca8291",
+        "white-views/views.json": "13fe976a7006a4b0002123d1f08a7fd58a58cf6b9ba016ff1abea5226cc09931"
+      }
+    },
+    {
+      "地点": "029",
+      "阶段": "白模",
+      "网格对象": 68,
+      "三角面": 816,
+      "材质数": 8,
+      "工程边界_米": [-21.469999, -8.485, 0.0, 21.469999, 8.485, 3.4925],
+      "重导入边界_米": [-21.469999, -8.485, 0.0, 21.469999, 8.485, 3.4925],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "7b205baa3f56dd388a53f3df354e81e46b5afb3c69f4827669083fc5074912e6",
+        "white.glb": "e5242e88c90542813e20c803c3afcdc0bfa8247d80f89a4b79afb5f010f8aa43",
+        "white-views/back.png": "19b121ef4da85ea31e399102664898542cf3964400ba04f8e49f47d01de129dd",
+        "white-views/front.png": "01b9e86e5ec780287dd6d68a922ac834da2835ce05a8c67a67bf9c03dbbef47f",
+        "white-views/left.png": "9324c79ba87fda776878174273fd8217797248ff8090006f99b916b739e9fe88",
+        "white-views/right.png": "9aa6558514bb54d48d0a98a5b790067bc54cda27ca99c476d61649e2431d7658",
+        "white-views/top.png": "d5849f427e8a9c1da77b38c0683e91ea8147626d89b198496f37b1ddaf9b0c3f",
+        "white-views/views.json": "4e70d16d0a1c686ce4f091a728ba032e9a2c90c3bd2bba49b80fba1d9feb883b"
+      }
+    },
+    {
+      "地点": "033",
+      "阶段": "白模",
+      "网格对象": 1029,
+      "三角面": 12348,
+      "材质数": 12,
+      "工程边界_米": [-43.687729, -14.160558, 0.0, 43.687729, 6.490382, 5.765],
+      "重导入边界_米": [-43.687729, -14.160558, 0.0, 43.687729, 6.490382, 5.765],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "22a8554a3e0e809851d088684b10c54a6a2f6ff21fc1d5afe302a630cc6b8deb",
+        "white.glb": "a5cc84d74feec012f098023fb39e15211aa6253cd67eb37dfedd55235c42ffb2",
+        "white-views/back.png": "916d1b12f14c2e4983af25f24063a7e50c246262ed8e741d2e935a933c8f91f3",
+        "white-views/front.png": "ee2a3210f27d1541dff21fc210e920707a2c0336b750140cc4a00c127233c2c4",
+        "white-views/left.png": "ec7212646abc5ba89abc4eae6362b50a8547066132276cf067cec8e6a1bc7dea",
+        "white-views/right.png": "1882780dc6185b37235b150ce6f9bc7783e666991b2efd434364cea1b330a3e2",
+        "white-views/top.png": "ac1d686df4a4cac579f121b699da6bd3e3a1ff0466cbff00009a91a2e4cbc583",
+        "white-views/views.json": "4d949bcf32a8b6da52b50ca173f204f0b71b829fa895226c7782cac224e2dd26"
+      }
+    },
+    {
+      "地点": "034",
+      "阶段": "白模",
+      "网格对象": 147,
+      "三角面": 1764,
+      "材质数": 7,
+      "工程边界_米": [-2.248, 10.66, 0.0, 25.985001, 19.132999, 16.363001],
+      "重导入边界_米": [-2.248, 10.66, 0.0, 25.985001, 19.132999, 16.363001],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "e40ec76322328fe03a03ce433d263a9ad8a2f3a46bf30663dd0abb41841735c9",
+        "white.glb": "0c02e4671e03d9368dfed8fd710deee7370e5ebbf0822539db38cc7fa3853bb2",
+        "white-views/back.png": "c67fce83b0c345d33ea14107e627668d5bbfc2ecc51e202bdbfe1efcab8433d8",
+        "white-views/front.png": "39a1e3e7dbbfccd8829b1f14fd7412760c0fc8e9560ee8f942da6a30bdf50b8d",
+        "white-views/left.png": "b6276f3cf3ef2eeb7c27c53c7eef93bed9fa7f1835228f4a9926ec5116f936b9",
+        "white-views/right.png": "27729c34603c914ee9ba1b537377dba12444f90288e1ca4a6c2319232cd5888d",
+        "white-views/top.png": "755ab69db838a6d56e507b03382daa4be1d9776a711169ae50422852b7049e2a",
+        "white-views/views.json": "e4c081a09ba58ca33f095574cae0c5e5c86490c6b5ecfbac12b922be245f2da6"
+      }
+    },
+    {
+      "地点": "034",
+      "阶段": "精模",
+      "网格对象": 7,
+      "三角面": 69616,
+      "材质数": 30,
+      "工程边界_米": [839.379578, 158.046097, 0.0, 915.372986, 252.873764, 20.5515],
+      "重导入边界_米": [839.379578, 158.046097, 0.0, 915.372986, 252.873764, 20.5515],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "fine.blend": "1bed7f1a82088ddd7e3a8a21dc60b6e668ec4e9fa78ae1d531d1aa0e50e6201b",
+        "fine.glb": "c6767d76423fb395593eec15608153141dba31a59fe46cef49084e8912f9981f",
+        "fine-views/back.png": "c05998ef99d2b9763b0a1e1e4c94be1bf51111bb3c5d9d8e373f855669730798",
+        "fine-views/front.png": "6a8279bc34888ec960c5fb69ca2697d4968f552005d93fbe355f8d4ec5bc6146",
+        "fine-views/left.png": "6fa5525dca226472da8d2314f928155cf837e2de99f405468f3c99f0c6ffbe92",
+        "fine-views/right.png": "c72663750abaffde948e9b50fb789c964ceff81a81f436d805860d2ee24bad2e",
+        "fine-views/top.png": "5f75aeccaf7ea1f0f484bf7bc5378baa90eeae6e581d13daa5d55d18397f9e89",
+        "fine-views/views.json": "77605a2d9a75663ea847bd62c9488d2e0946c802fdb43b59c5291df43f6490b8"
+      }
+    },
+    {
+      "地点": "035",
+      "阶段": "白模",
+      "网格对象": 240,
+      "三角面": 4368,
+      "材质数": 19,
+      "工程边界_米": [-25.934999, -14.58, 0.0, 25.934999, 13.060002, 16.18],
+      "重导入边界_米": [-25.934999, -14.58, 0.0, 25.934999, 13.060002, 16.18],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "75cb483cc44a0bf3c2d63e2a3c87ce0acf513b0c62fc2e0f05ba9cebb21439cf",
+        "white.glb": "a60d0eb3688e59e9b2d5afd5c8cab873c1d0d35a3a809289295e052684a86489",
+        "white-views/back.png": "5f1ceda72523ebac6223b9994b6f1aa2f4a69bbf57db8f28bbb8b36afc36e635",
+        "white-views/front.png": "b10f7a01648c65aabf5d0f3a24201476917940e59df362eaf8ba18ff23533292",
+        "white-views/left.png": "a9470c200dfd537c954aff9975033721d0d5b3f58bd93671a8bc2031a9d331e0",
+        "white-views/right.png": "fac45126db15d5b0c1d059c05e2b5ea6bdea8a9b278f00ce42b053cfaf39d828",
+        "white-views/top.png": "f3313aee2e95bc7d99cd5bed953fc03e59a041d9739497dfd8ee8e618300ad15",
+        "white-views/views.json": "f0e8891a3c03992424419b1ab5a5e1df84f4d824ed74fab52d9f0ae6581e8525"
+      }
+    },
+    {
+      "地点": "043",
+      "阶段": "白模",
+      "网格对象": 13,
+      "三角面": 156,
+      "材质数": 6,
+      "工程边界_米": [-1.611, -0.726, 0.0, 1.611, 0.0345, 3.233333],
+      "重导入边界_米": [-1.611, -0.726, 0.0, 1.611, 0.0345, 3.233333],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "06819db1b1e5f444a7e07ede7ad2c6fe91f4a30e440e89c357499a414a35294b",
+        "white.glb": "a412cc4b6995c95c4be1aef0f88b8e1da2229ce328d08ba2d8cfeb09316cf27f",
+        "white-views/back.png": "cc4257f7edb13861fd6d95db061d6383bf956760f35924cd00c47c88611ad333",
+        "white-views/front.png": "4bf7d5efadddb7998c5a0715d4691cfc0865fcf0b3a6d50386e43b05468c58ff",
+        "white-views/left.png": "077421feb047238693c50620367ae04bd17e5fdafc376cfce40300706f344e47",
+        "white-views/right.png": "b8a5a773e8a28ca0427bededb4d9bbd568147f7f5b7046dc4ea50d3728772b86",
+        "white-views/top.png": "ca87c18dcd3515f53c2e2e485f96b19d7d65160329b82b93f791acc77c2b5edb",
+        "white-views/views.json": "647124d798cf024638e20f668c9e243443830238b74136484be2f64ea475979a"
+      }
+    },
+    {
+      "地点": "044",
+      "阶段": "白模",
+      "网格对象": 990,
+      "三角面": 14056,
+      "材质数": 16,
+      "工程边界_米": [-24.290001, -26.5975, 0.0, 21.060141, 21.060141, 17.237],
+      "重导入边界_米": [-24.290001, -26.5975, 0.0, 21.060141, 21.060141, 17.237],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "39ebd0f4830eacb68771d44286927100bc896fd76bfa865ae88907845640cb02",
+        "white.glb": "4f89c7cf93c346512c0870ab141ae4d7ce6d7bc50678ab59b991ff5cc239316a",
+        "white-views/back.png": "6e59f71d616d1629770cbbee1759334d1f962a20fbedf04256350692161847a4",
+        "white-views/front.png": "c4bdd8b233d5eee3b2bcdad8b626949c2f312f0c84b912a42ff0833b52c05430",
+        "white-views/left.png": "ca80541807a6c38a99c49369304072e109b347254d3c43aa6851f934e4a7db32",
+        "white-views/right.png": "9ae7621d7f2e790ba5e11443190ec7013a150fbed9ef9d5c134c9e971be38d2a",
+        "white-views/top.png": "69ecdf0685724630568ff5fe4dd17e590ac365a2768d73b96deed2af6bbf6775",
+        "white-views/views.json": "574293665555e616bee2e66253efa98c0452864d0b3c8d02c575c531c163d2d2"
+      }
+    },
+    {
+      "地点": "083",
+      "阶段": "白模",
+      "网格对象": 58,
+      "三角面": 2872,
+      "材质数": 8,
+      "工程边界_米": [-30.450001, -27.758476, 0.0, 30.450001, 27.2223, 14.73],
+      "重导入边界_米": [-30.450001, -27.758476, 0.0, 30.450001, 27.2223, 14.73],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "9eeb86384594d2aeccca3afc8c7ad2c2d0520c304c0f0a249395e917f8880967",
+        "white.glb": "1261bb34de1ef0edf845174cbee6b4bee5b5999692811a4a1d78f617f094de0b",
+        "white-views/back.png": "8c325eaa917551f33f617c49e051bcf9a9d17e512866706d30a0fdd2435c81d6",
+        "white-views/front.png": "7767254a1ae55641e8b8bce08cd04d00e1e9838f264784ae13cc3bc20f737f94",
+        "white-views/left.png": "6f356cfd5fc6d7d952f5c5e9145e2d94bdacf1924ef112b34c02f10639882770",
+        "white-views/right.png": "b620026412207b0ecbda9a8cc2bc81e938310ef10d7d98b872066fc5a2982d98",
+        "white-views/top.png": "de7703cecc1bb8f41bb6cb1cf1d8dbb8969a6b707372ac71c312fafd9c31d10a",
+        "white-views/views.json": "fbb84f77eaea63f9f852ea3e674a7c71f17c93e0f2c1c79fdf6828ad16a3b914"
+      }
+    },
+    {
+      "地点": "095",
+      "阶段": "白模",
+      "网格对象": 228,
+      "三角面": 2736,
+      "材质数": 6,
+      "工程边界_米": [-31.697384, -35.44796, 0.0, 27.054554, 5.1055, 9.2265],
+      "重导入边界_米": [-31.697384, -35.44796, 0.0, 27.054554, 5.1055, 9.2265],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "70110ee207b1c77bb4b410b2f97595db0f115deba8d1f3f3adc8fa04fbaae4cc",
+        "white.glb": "c47090d80f1374e2441c6982d94a9bbc22e04bf19fd5ad2baf690f4f2213d56e",
+        "white-views/back.png": "652411198b8a6e1d0a383d3761287d6e661c17295025ee5ccb540da1f7d971b9",
+        "white-views/front.png": "36b956d7c07b0d3e773dffba2d8cfe0d684c6fda3d3c0175f245a9a6e56383a7",
+        "white-views/left.png": "1004b0dc45d30cfdc327aab2bb9eea9b76c4bff0ce658e186299574f6a66afa6",
+        "white-views/right.png": "aaa26280d889b9b5baf724f7385a4e8eb14a1da6035a5cebdc135d74e3e03b9f",
+        "white-views/top.png": "647ac447aaeb630977eca8d60fd1e009186f743b73666396546dec8ac4116246",
+        "white-views/views.json": "a253c0eef8c84a5bb3ddeed94cdf1d6103cb886af896e58e75defe843bf5855f"
+      }
+    },
+    {
+      "地点": "097",
+      "阶段": "白模",
+      "网格对象": 94,
+      "三角面": 3008,
+      "材质数": 8,
+      "工程边界_米": [-11.160001, -2.529634, 0.0, 11.160001, 2.529634, 9.25],
+      "重导入边界_米": [-11.160001, -2.529634, 0.0, 11.160001, 2.529634, 9.25],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "7521214ceb77fbd2311121f274a45aa46f1d85cc4ecdb2a441732d98357c558c",
+        "white.glb": "541c36adbe25fa193c6ff5da9b40fb8edc5279036a47b8a00d38fe04f892ec42",
+        "white-views/back.png": "b898a319e6e1fe0e4e2319049500c34fe309ebf78814d1bd4e55e01c750a3941",
+        "white-views/front.png": "0c02e05ac67e2b44c5ec2806bcc33f61a43f5d60a9e76f441d298e340f41caea",
+        "white-views/left.png": "f4340c64c5652ef5d75f579234a373f4b91588ee71c8d373bbccce1cde8e23ab",
+        "white-views/right.png": "f4340c64c5652ef5d75f579234a373f4b91588ee71c8d373bbccce1cde8e23ab",
+        "white-views/top.png": "42a001077d86b5448929a4ffaa3bed4fc05e70be6590fce9a68f5e62d1d0ff0f",
+        "white-views/views.json": "bcfd633aeb9bc0a3e3a40046c1c097e86ee1c85fabe580904f6ebd4f56dc28e6"
+      }
+    },
+    {
+      "地点": "098",
+      "阶段": "白模",
+      "网格对象": 142,
+      "三角面": 4712,
+      "材质数": 8,
+      "工程边界_米": [-15.910001, -2.529634, 0.0, 15.910001, 2.529634, 9.25],
+      "重导入边界_米": [-15.910001, -2.529634, 0.0, 15.910001, 2.529634, 9.25],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "29fed69e747e18580888156e6cbe2bba895f6bf78b0a1b94ec83c8c514efac67",
+        "white.glb": "3d8ce98fedafe0d69dfcf700a297face3bc037bd29c7e9fb0bae95dd47c43537",
+        "white-views/back.png": "9822daeb97d373efcc9d0bac9d747b57bd2cc679365e275c9796dd691731d09d",
+        "white-views/front.png": "39245d3653ea40864914064f5ece65ecd0231e837109895f20562da9db1ce656",
+        "white-views/left.png": "0fb5aa8efaefc5c932ba559ce0073d8e78a32849eb97247ef3b9fc012b6744c4",
+        "white-views/right.png": "5f9e6ca6deaa3a7fa0f406b9922040d8c191d1ad729410d086159d3544ecc8f9",
+        "white-views/top.png": "219d11289ebd4a6e7aec1f2bec8e1f12bf5f0770f103e87d9af2e21c767d5255",
+        "white-views/views.json": "5b455fa4199d710a1f3ae74e19f7c7003a44c94f0e47ec8cbee837a9e452888c"
+      }
+    },
+    {
+      "地点": "099",
+      "阶段": "白模",
+      "网格对象": 126,
+      "三角面": 4144,
+      "材质数": 8,
+      "工程边界_米": [-14.845, -2.529634, 0.0, 14.845, 2.529634, 9.25],
+      "重导入边界_米": [-14.845, -2.529634, 0.0, 14.845, 2.529634, 9.25],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "85ecc529fd3ab85730743ec48284730dc545f06d90f94e68eec84904d14fd4ef",
+        "white.glb": "7d0e23ea6c960fb5d464e0c1a56b27c340fd8f63474a273255ad0b70a0973184",
+        "white-views/back.png": "a30340f5f9da9cfa1f8a676958de625b1868edf5c80d9eac8bccf7b06d94aeb8",
+        "white-views/front.png": "e88d1648da004ec3f93a73d4f49310c879dde0f6aac3497995b5813f64bc5c19",
+        "white-views/left.png": "6d58da03663814e9d1292258aed7ceae4857bde861565cb17c6e61608b7b0940",
+        "white-views/right.png": "adb606c46643f945a96033394c6abca3534bc3db0471428c163dc124e4996288",
+        "white-views/top.png": "c76aaa3a4f8fb8ebfee564f6085a132b3c309750756b73e318abfd6359d6f681",
+        "white-views/views.json": "ee9ecad61ea498d161d7a47cc89bb72da89baf9eaee48c64cc117664f4091fe5"
+      }
+    },
+    {
+      "地点": "107",
+      "阶段": "白模",
+      "网格对象": 3108,
+      "三角面": 37296,
+      "材质数": 6,
+      "工程边界_米": [-27.714422, 14.33187, 0.0, 27.714422, 108.68, 16.809999],
+      "重导入边界_米": [-27.714422, 14.331869, 0.0, 27.714422, 108.68, 16.809999],
+      "最大边界偏差_米": 1e-6,
+      "文件SHA256": {
+        "white.blend": "81cd0dafd3bff8297ce9bcf0eb7cf2673ff1c20e29569e8f85977c5fd1455084",
+        "white.glb": "0f40f804918bc89b4c1b64624ce8840b019cee3c33c170317eb0b0ec33b522f3",
+        "white-views/back.png": "f876aa1483b8fdf1e94210d4b3e3e380f4643b4f4142dc3c058ca85394eb0114",
+        "white-views/front.png": "a8eb3005bdb7ca283b191fed14f0d9f2032819dac70b7ff130d9254bf0a486d3",
+        "white-views/left.png": "0bf41e787636ac065698c36af0e03cacb20fdac9747d05251f5a26af70fffee6",
+        "white-views/right.png": "6c69a09551954c2624fb3ef97372a76553616c2e0ed8ffc9068b4d2e2622e81f",
+        "white-views/top.png": "d4dff32cbfab6f940ddb0572304b37c10f37ed674993e389a72e8cc91e1e24d1",
+        "white-views/views.json": "d99c5154c022fee6a0f75125d91696f719e7c31dcd75b2f83a4be116a499f82e"
+      }
+    },
+    {
+      "地点": "108",
+      "阶段": "白模",
+      "网格对象": 21,
+      "三角面": 252,
+      "材质数": 5,
+      "工程边界_米": [-4.76, -0.695, 0.0, 4.76, 0.695, 2.178],
+      "重导入边界_米": [-4.76, -0.695, 0.0, 4.76, 0.695, 2.178],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "fe41f3646392da369d0a54cd8f5dc29442e6e239555f7235cc3de03e62c81791",
+        "white.glb": "3f2853322d4c2ea9e8a5cb96d0605c01e3bb203ae82915de6716d6cfc33bb5bb",
+        "white-views/back.png": "007f2f0884e794968013436b60752d216743386511050006167c1ace8f1dcc25",
+        "white-views/front.png": "6c6e40152f2f9c25beea73a23ad14cd49edc4695405829c086dd339b1c08765f",
+        "white-views/left.png": "b4dd84a919ed09c16a2ee5c43d60a56707afae8dbf44fae693794f88834f2e10",
+        "white-views/right.png": "22ae1a3cf6436491b25a55a22f489aa4e5f088d1a891d3d9d6480b52f4f1b224",
+        "white-views/top.png": "c45e748bde98f99c17a765ee964899b6b3437a5a8664033d436872ef558b5968",
+        "white-views/views.json": "7719b352543943b852946e7048e61e1ad5403dfb32e37887211eafedde787001"
+      }
+    },
+    {
+      "地点": "108",
+      "阶段": "精模",
+      "网格对象": 21,
+      "三角面": 2880,
+      "材质数": 5,
+      "工程边界_米": [-4.76, -0.695, 0.0, 4.76, 0.695, 2.178529],
+      "重导入边界_米": [-4.76, -0.695, 0.0, 4.76, 0.695, 2.178529],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "fine.blend": "97bda3ca4396ea4d9e3665f90d8315a132f4d7829ca0e6205eaebcff67c387cd",
+        "fine.glb": "b9d3142f3f540c48395600eec61d12bc3f365a0a40453be48e5fe28d62d6f831",
+        "fine-views/back.png": "1af949bc9af57c66f33b4f5258a4f9b30510d5a16a3fe4ede52aac2e245c6c8d",
+        "fine-views/front.png": "7ab005c748fb0d0c6dcf42c02414712280944f1c46a0a3eb40d9dfb0f3877051",
+        "fine-views/left.png": "f0a134545fe15f9a0eb8d41e0a916b3e80b3608fa5534242dbc80e16fa281ffd",
+        "fine-views/right.png": "1fcd7b2456b173a0291683991434fcc6dd5287f374c865164282a5e61e98b295",
+        "fine-views/top.png": "32b7a9ec51f07aafd223a71eb5885c1940fb28040341caa22510592b6861f34a",
+        "fine-views/views.json": "8cf46186f05d96dbc74f989475490f0aaf388882e5cf9b547f6498d30b5b556a"
+      }
+    },
+    {
+      "地点": "109",
+      "阶段": "白模",
+      "网格对象": 21,
+      "三角面": 252,
+      "材质数": 5,
+      "工程边界_米": [-4.76, -0.695, 0.0, 4.76, 0.695, 2.178],
+      "重导入边界_米": [-4.76, -0.695, 0.0, 4.76, 0.695, 2.178],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "970a3881eaf0461a6e3dfbb7ca64f252e5364b2309f3ff852f1a6944ff238cf5",
+        "white.glb": "481aa71818468e96fe90f2403da22cae787a976052439abd9335cfacdfd4aa33",
+        "white-views/back.png": "20edc91df3b3f0019ff6605a980161b0f2c9eb8727355708b8722c046c3717d3",
+        "white-views/front.png": "53e40cafbead8f09dffb529a05c8bf29683d1502419f5de891a51e9967d0ffed",
+        "white-views/left.png": "d80bc33148ae2b256313319f9ee5ccb0ab6f55402f940cf6427ac0648e1b9672",
+        "white-views/right.png": "0b3d43ae8356f36bc291f8c4ca2ef20b3db7ac61b222c9c2313aa5c68cb76ef5",
+        "white-views/top.png": "d8f6dc03f7891d8b8743954f1ac7c84ee01859dfbf0ed6dbd560eafba29aaa81",
+        "white-views/views.json": "04fa3d92531cb247986540266763a571689dbb8cc1b481a400f51fe6557bf320"
+      }
+    },
+    {
+      "地点": "109",
+      "阶段": "精模",
+      "网格对象": 21,
+      "三角面": 1964,
+      "材质数": 5,
+      "工程边界_米": [-4.76, -0.695, 0.0, 4.76, 0.695, 2.173853],
+      "重导入边界_米": [-4.76, -0.695, 0.0, 4.76, 0.695, 2.173853],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "fine.blend": "f9534ac4d8f38b6e18e0273e50acf854e2922c45559c4a7dfb26cdfafa6f553c",
+        "fine.glb": "5ae2b50aed45837e3c1362a424c93c90164b047dab4a4cc64a86a1f89f0961b1",
+        "fine-views/back.png": "c8569f63a2a3114f8bab9dc61aa53d8078b1d233fbc4b6b581e22956fa3fef98",
+        "fine-views/front.png": "0abfaf39cb6539c40f112c9345ca2d642913cf4ab8391f8c49a8dff4dfa9371f",
+        "fine-views/left.png": "f2638ea0bef79b7783ff1f0fb02ca6aeb98f6fbac890bb19494119ba9d3e90a6",
+        "fine-views/right.png": "8fe330f77eb38ffe4d3b4e2841f72225aec66542c033a0131470984c89ee2887",
+        "fine-views/top.png": "4f99e3072b85f795ea98ba4d2b0a7407eba1b4829e6b84568f42d62b2dc3c264",
+        "fine-views/views.json": "5c4c21fe1c79f6c28400d1baa854c650a571881cff1fbfdac6d46275d16958e7"
+      }
+    },
+    {
+      "地点": "130",
+      "阶段": "白模",
+      "网格对象": 38,
+      "三角面": 456,
+      "材质数": 2,
+      "工程边界_米": [-1.01, -0.0755, 0.0, 1.01, 0.0, 0.802],
+      "重导入边界_米": [-1.01, -0.0755, 0.0, 1.01, 0.0, 0.802],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "24e8ef1bb3f6ca0bd7878520431c510b4d5170844a96d0884fd8bfb604f54fa9",
+        "white.glb": "dab0a5639bdde62ee390fc29dd5f4c0dba7af03d7f8dac43d1599c538f5a569c",
+        "white-views/back.png": "432b2abbb7b3739c130416c4a9ab02e7e3e0864087f8b82b33359142653f7d64",
+        "white-views/front.png": "f87b91b8418c1a844a2bc02a96e5f01c5c492385e8ed1a3fb18f69003492e3c1",
+        "white-views/left.png": "83e910f3a8d27dd9f77f99f7d65b5d7fe9b5ff011f559c8321ee2ca2e2dae516",
+        "white-views/right.png": "2cf2348d6bdc40d76fe0ab04f56246e788a423ed547e1c0f9dc27176f5960371",
+        "white-views/top.png": "887b6387ec6adffa0d1064352715b3fd0988c685a7755e5914629c467975b757",
+        "white-views/views.json": "04d4a5e0fc03cda360bc7cf52fbcec2f287df681eaa321c4c3cbb782fbae893e"
+      }
+    },
+    {
+      "地点": "130",
+      "阶段": "精模",
+      "网格对象": 38,
+      "三角面": 456,
+      "材质数": 2,
+      "工程边界_米": [-1.01, -0.0755, 0.0, 1.01, 0.0, 0.802],
+      "重导入边界_米": [-1.01, -0.0755, 0.0, 1.01, 0.0, 0.802],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "fine.blend": "138b8c4d8e02cdd6e0e3aa42e26f952ff5162091d14fdbfbb6a52c034376e31e",
+        "fine.glb": "6855226708023a149a893a03f14f769eb764fb1d8ad8f544b003664ab8fd8247",
+        "fine-views/back.png": "5950d8cd3d1836fb3978b7485a489c06883b98803b12195e69ca61760369e61f",
+        "fine-views/front.png": "2115158d8fdd7904242f1767c366d4f8a0b63299dce02da8aa0e1ca9b91ba7ff",
+        "fine-views/left.png": "269bc2cb844cf485faf6afb40220afc60b15cfe8de47243e49650df4e852452b",
+        "fine-views/right.png": "a1bdd32162d0e8a9b43a804c312e2b7bce907ed1044577ba9bcc849ccd69e3ab",
+        "fine-views/top.png": "ebd632a25a2a2d16dad13c3c58f0f103ca49fd66be3a5662f19df4c54c163d6d",
+        "fine-views/views.json": "63df56abb8ac24a6358c0bd0db61c4e3b18c1338160a38775a69783cdf297709"
+      }
+    },
+    {
+      "地点": "131",
+      "阶段": "白模",
+      "网格对象": 33,
+      "三角面": 396,
+      "材质数": 2,
+      "工程边界_米": [-1.01, -0.0755, 0.0, 1.01, 0.0, 0.802],
+      "重导入边界_米": [-1.01, -0.0755, 0.0, 1.01, 0.0, 0.802],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "fbd575bf95b5e59bbefc3cb076b4f0401840dfde0a87b58b7342a0fa95a4fc86",
+        "white.glb": "9c7174a4a5a673b35902dbd89aa5faf20644e8a38cd67f7ac0cd7fd94b6e36ff",
+        "white-views/back.png": "ae3dd0672f43426c70963ea22fba8681819272f4c72d90325cafb97f2b262229",
+        "white-views/front.png": "277d51cbec5b191459f068d22660b115fa3a3da1e240ca9de124a7cc4795bf26",
+        "white-views/left.png": "b557c1fae3e95ef501b464eb9a7d98fb640e075bc6d010b98834fae2a70a5291",
+        "white-views/right.png": "5360b2a3d8bbf70b25f0514b378cbf8f9e6bc1c12e71ac0f60e03c3db9d98eed",
+        "white-views/top.png": "7edd472b25a15aa1f01f6ce0613d29797d04d5d6105d3d9c3c0ed376c1eeda1c",
+        "white-views/views.json": "d0907cd9d4013e3efbff1a0b8b8363f63f9bf0de3db272757968817630640144"
+      }
+    },
+    {
+      "地点": "131",
+      "阶段": "精模",
+      "网格对象": 33,
+      "三角面": 396,
+      "材质数": 2,
+      "工程边界_米": [-1.01, -0.0755, 0.0, 1.01, 0.0, 0.802],
+      "重导入边界_米": [-1.01, -0.0755, 0.0, 1.01, 0.0, 0.802],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "fine.blend": "ae6a2d843341ae095c7d0b1684d534e93eb6d7b1f4e217dc4d419a6921c73b95",
+        "fine.glb": "68f3c786498e71f583afc7d7ccfd7975c02b2bee32ab1d2465c6e53357d85c7c",
+        "fine-views/back.png": "fc6aab17851c42ab568d1cd26b63559f3ef0ccbe239558d3ae46a32d9c5b5408",
+        "fine-views/front.png": "049cff55614b98bb16a50db5eb5666a8e706f0b556290521615a15c70c6edb07",
+        "fine-views/left.png": "ed97692a0f15c38f3075439d5ef1eac9da07cecbeb6a3a4410b5411d4450dd19",
+        "fine-views/right.png": "275981867855541d5884b3fa59188e97c11b7af01be2354a29306a8716334093",
+        "fine-views/top.png": "c1319f95c924980cbd23456f096fc8b9c4500efc21770db8f3f28e291bfbf764",
+        "fine-views/views.json": "32bd0f06112e2fc8928ca1ac3579c1c5713a651dd349cb607a1e6b8003a8ce5c"
+      }
+    },
+    {
+      "地点": "134",
+      "阶段": "白模",
+      "网格对象": 43,
+      "三角面": 516,
+      "材质数": 6,
+      "工程边界_米": [-1.821, -0.1095, 0.0, 2.116447, 0.27, 3.351],
+      "重导入边界_米": [-1.821, -0.1095, 0.0, 2.116447, 0.27, 3.351],
+      "最大边界偏差_米": 0.0,
+      "文件SHA256": {
+        "white.blend": "f64d47348323fb4999d13d5485a60b32dcdb672b5ab45407f11b584bc54ff7ec",
+        "white.glb": "89dfec0bbe11ce5849feadf81e5e9c7f5c40c644ea86cc52ac03c24b802aa366",
+        "white-views/back.png": "d0e89ace1cc09f969b4d0af542b8cdc7d26fad98f15b561c10e4e6dbdfed7323",
+        "white-views/front.png": "a17e0c70b405fa36289aa881918051ad4e58d4c33f5653fe8a2459f5b32b035e",
+        "white-views/left.png": "895eb01a3759ce0fd12dba0d7139b384952712d3b80aa7ba0e5bffb7e381d63f",
+        "white-views/right.png": "e0d0bef96bc2dabeaebc3c874fbb834b142ef6e978518a96a2dc4fd3a6223e6a",
+        "white-views/top.png": "dd896e35aa9b3073510bc6dca7753037bcaa9f1129290d22017dfccb4ed7e284",
+        "white-views/views.json": "184e34b560535ead4a693c5df65a6578607e666750014dd5c4cc00414bd6dd7f"
+      }
+    }
+  ]
+}

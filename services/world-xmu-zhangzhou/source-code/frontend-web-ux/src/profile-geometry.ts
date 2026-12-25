@@ -1,6 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute } from "three";
 
-// The four counterclockwise Blender profiles have their baseline at
+// The counterclockwise Blender profiles have their baseline at
 // y=-0.5. Every edge is visible from the point just inside its midpoint.
 // This lets us index the two flat caps without loading the general path,
 // curve and bevel machinery on the opening walk.

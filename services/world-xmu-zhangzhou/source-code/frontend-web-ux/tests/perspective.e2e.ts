@@ -11,7 +11,9 @@ test("the player loads for third person only and changing perspective preserves 
       performance
         .getEntriesByType("resource")
         .map((x) => new URL(x.name).pathname)
-        .filter((x) => /\/assets\/(?:traveller|egret|lanyu)-/.test(x)),
+        .filter((x) =>
+          /\/assets\/(?:traveller|egret|lanyu|cycle-pose|actor-runtime|geometry-reader)-/.test(x),
+        ),
     );
   await page.goto("/sky-view?mode=sandbox&inspect&prefetch=0");
   await expect(page.locator("#atlas")).toBeVisible();

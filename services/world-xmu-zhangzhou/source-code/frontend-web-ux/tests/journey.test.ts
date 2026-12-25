@@ -258,6 +258,50 @@ test("bicycle steering pivots, braking reverses wheel motion and rider saves kee
   expect(j.eye.x).toBeLessThan(x);
 });
 
+test("a suspended walk, bicycle or flying input cannot coast through a resumed frame", () => {
+  for (const mode of ["walk", "bike", "fly"] as const) {
+    const j = new Journey(nav);
+    if (mode === "bike") j.ride();
+    if (mode === "fly") j.fly();
+    for (let t = 0; t < 44; t++) j.tick({ ...forward, right: 0.3, up: mode === "fly" ? 1 : 0 });
+    expect(j.speed).toBeGreaterThan(2);
+    const state = () => [j.eye.x, j.feet, j.eye.z, j.eye.yaw, j.wheelAngle, j.travelled];
+    const before = state();
+    const saved = j.serialize();
+    j.stopInputMotion();
+    j.stopInputMotion();
+    expect(j.speed).toBe(0);
+    expect(j.bikeSteer).toBe(0);
+    expect(j.serialize()).toBe(saved);
+    for (let t = 0; t < 150; t++) j.tick(neutral());
+    expect(state()).toEqual(before);
+    expect(j.mode).toBe(mode);
+    j.tick(forward);
+    expect(j.speed).toBeGreaterThan(0);
+  }
+});
+
+test("suspension retains requested takeoff, landing and ordinary braking on keyup", () => {
+  const j = new Journey(nav);
+  j.tick(forward);
+  const initial = j.eye.z;
+  j.tick(neutral());
+  expect(j.eye.z).toBeLessThan(initial);
+  j.fly();
+  j.tick(neutral());
+  j.stopInputMotion();
+  const y = j.feet;
+  for (let t = 0; t < 180; t++) j.tick(neutral());
+  expect(j.feet).toBeGreaterThan(y + 5);
+  j.fly();
+  j.tick(neutral());
+  j.stopInputMotion();
+  expect(j.mode).toBe("landing");
+  for (let t = 0; t < 300; t++) j.tick(neutral());
+  expect(j.mode).toBe("walk");
+  expect(j.feet).toBe(0);
+});
+
 test("idle rendering can sleep after walking, steering, coasting, takeoff and landing", () => {
   const j = new Journey(nav);
   const settle = () => {

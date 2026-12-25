@@ -443,6 +443,15 @@ kbd {
     bottom: calc(var(--bottom) + 48px);
   }
 }
+#game [data-action="gallery"] {
+  position: absolute;
+  right: var(--right);
+  top: calc(var(--top) + var(--tool) + 2 * var(--spacing) + 44px);
+  padding: 8px 14px;
+  min-height: 44px;
+  color: var(--gold);
+  font-size: 14px;
+}
 #perspective {
   position: absolute;
   top: calc(var(--top) + var(--tool) + var(--spacing));

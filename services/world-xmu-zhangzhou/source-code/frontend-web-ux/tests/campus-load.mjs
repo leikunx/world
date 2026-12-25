@@ -11,7 +11,7 @@ const viewer = {
 // Both views share the walking geometry kit and terrain. Heavy fixed-angle artwork,
 // walking scenes and texture assets are only for explicit follow-up actions.
 const optional =
-  /\/(cover|finishes|chart|walk|lotus|recreation|polished-stone|bicycle|contact|exhibits|relief|routes)-|\.webp$/;
+  /\/(cover|finishes|chart|walk|landscape|lotus|recreation|polished-stone|bicycle|contact|exhibits|relief|routes)-|\.webp$/;
 // The reference campus uses a separate DPR 2 run for a first click/tap.
 // Never reuse the already running orbit profile or its cache for this check.
 async function firstZoom(phone) {

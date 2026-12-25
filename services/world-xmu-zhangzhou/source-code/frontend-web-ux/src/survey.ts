@@ -1,3 +1,4 @@
+import { colonnades } from "./gallery-links";
 import { districts } from "./districts";
 // Map pixels are measured from tile 434636,251248 in the official z=19 layer.
 // X runs towards the north sports fields, +Z points out through the main gates.
@@ -193,12 +194,6 @@ for (const [n, x1, x2, back, front, h, floors] of main) {
   );
 }
 
-export const colonnades = [
-  [-127.8, -107.1, 3.1],
-  [-61.3, -31.1, -8.48],
-  [31.1, 60.9, -8.48],
-  [104.45, 132.52, 3.1],
-] as const;
 export function nearArcade(p: Point) {
   return colonnades.some(([a, b, z]) => p.x > a - 31 && p.x < b + 31 && Math.abs(p.z - z) < 35);
 }
@@ -210,27 +205,8 @@ export const poolDeck = { x: -1.6, z: 69.1, w: 13.8, d: 10.5, yaw: 0 };
 export const rad = Math.PI / 180;
 
 export const stairHeight = 3.06,
-  steps = 18,
-  tread = 0.6;
-export const firstTread = 25.9;
-
-export function stairWidth(z: number) {
-  return Math.min(78, 63 + 1.4 * (z - 15));
-}
+  firstTread = 25.9;
 districts(wing);
-
-// The low walls leave cross passages between column pairs. Rendering and
-// navigation consume the same bays, including the break at the main path.
-export function arcadeBays(a: number, end: number) {
-  const count = Math.floor((end - a) / 3.6);
-  const pitch = (end - a) / count;
-  return Array.from({ length: count }, (_, i) => {
-    const x = a + (i + 0.5) * pitch;
-    const center = x + 0.5 * pitch;
-    const closed = i < count - 1 && i % 3 !== 2 && Math.abs(Math.abs(center) - 43) > pitch * 0.64;
-    return { x, center, pitch, closed };
-  });
-}
 
 // Glass stairs rise through the ordinary eave height. Share their bounds
 // with flight clearance, including the projecting edge of the upper cap.

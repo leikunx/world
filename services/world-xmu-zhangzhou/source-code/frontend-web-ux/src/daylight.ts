@@ -45,6 +45,8 @@ export function daylight(renderer: T.WebGLRenderer, scene: T.Scene, small: boole
     branchMap: sample(true, false),
     leafMap: sample(true, false),
     dusk: { value: 0 },
+    night: { value: 0 },
+    lamps: { value: new T.Texture() },
     mapMode: { value: 0 },
     inspectLayer: { value: 0 },
   };
@@ -151,7 +153,7 @@ export function daylight(renderer: T.WebGLRenderer, scene: T.Scene, small: boole
     vec3 rd=normalize(direction);
     vec3 sky=skyLight(rd);
     float sun=pow(max(dot(rd,sunVector),0.),960.);
-    sky+=sun*vec3(.4,.35,.28);
+    sky+=sun*vec3(.4,.35,.28)*(1.-night);
     gl_FragColor=vec4(sky,1.);
     #include <colorspace_fragment>
    }`,
@@ -200,11 +202,14 @@ export function daylight(renderer: T.WebGLRenderer, scene: T.Scene, small: boole
     refresh() {
       lastAngle = -100;
     },
-    update(eye: T.Vector3, t: number, evening: number, map: boolean) {
+    update(eye: T.Vector3, t: number, hour: number, map: boolean) {
+      const evening = Math.min(1, hour),
+        night = Math.max(0, hour - 1);
+      uniforms.night.value = night;
       uniforms.cloudTime.value = t;
       uniforms.dusk.value = evening;
       uniforms.mapMode.value = Number(map);
-      const changed = lastAngle !== evening || map !== lastMap;
+      const changed = lastAngle !== hour || map !== lastMap;
       const dir = uniforms.sunVector.value;
       if (changed) {
         dome.visible = !map;
@@ -216,7 +221,16 @@ export function daylight(renderer: T.WebGLRenderer, scene: T.Scene, small: boole
         hemi.color.setHex(map ? 0xffffff : 0xcaddff).lerp(new T.Color(0xb3c0f5), evening);
         hemi.groundColor.setHex(map ? 0xffffff : 0xf1d7bc).lerp(new T.Color(0xdb9f87), evening);
         dir.set(0.46 - 0.138 * evening, 0.93 - 0.82 * evening, 0.89 + 0.056 * evening).normalize();
-        lastAngle = evening;
+        if (night > 0) {
+          fog.color.lerp(new T.Color(0x343141), night);
+          sun.color.lerp(new T.Color(0x99b7ff), night);
+          hemi.color.lerp(new T.Color(0xb1c5fd), night);
+          hemi.groundColor.lerp(new T.Color(0x998799), night);
+          sun.intensity *= 1 - 0.948 * night;
+          hemi.intensity *= 1 - 0.59 * night;
+          dir.lerp(new T.Vector3(-0.37, 0.79, 0.49).normalize(), night).normalize();
+        }
+        lastAngle = hour;
         lastMap = map;
       }
       if (changed || eye.distanceToSquared(last) > 100) {
@@ -240,6 +254,7 @@ uniform sampler2D sunsetSky;
 uniform float sunsetReady;
 uniform vec3 sunVector;
 uniform float dusk;
+uniform float night;
 uniform float cloudTime;
 vec3 skyLight(vec3 ray) {
  float el=asin(clamp(ray.y,-.99999,.99999));
@@ -262,6 +277,14 @@ vec3 skyLight(vec3 ray) {
    vec3 haze=mix(vec3(.424,.315,.382),vec3(.994,.457,.163),.78*glare+.16);
    evening=mix(haze,clouds,smoothstep(.015,.225,el));
    evening+=vec3(1.,.473,.137)*(.095*glare+.68*pow(sunward,186.)+1.32*pow(sunward,2600.));
+ }
+ if(night>0.){
+   float horizon=exp(-5.2*max(0.,el));
+   vec3 city=mix(vec3(.007,.013,.036),vec3(.136,.067,.041),horizon);
+   vec3 clouds=city*(.39+.71*col.r)+vec3(.016,.009,.018)*col;
+   float disc=1.-smoothstep(.000014,.000024,1.-sunward);
+   clouds+=vec3(.69,.8,1.)*(disc+.029*pow(sunward,210.));
+   evening=mix(evening,clouds,night);
  }
  return mix(col,evening,dusk);
 }
@@ -295,6 +318,7 @@ export function solids(uniforms: Light) {
       faces +
       `
     uniform sampler2D slate;
+    uniform sampler2D lamps;
     uniform sampler2D tileMap;
     uniform float mapMode;
     uniform float inspectLayer;
@@ -357,7 +381,7 @@ export function solids(uniforms: Light) {
     roughnessFactor=.58+surfaceNoise*.26;
    }else if(materialId<5.5){
     diffuseColor.rgb*=occlusion*(1.+surfaceNoise*.37);
-   }else if(materialId<6.5){
+   }else if (materialId<6.5){
     totalEmissiveRadiance=diffuseColor.rgb*(dusk*1.85+.15);
    }else if(materialId<7.5&&mapMode<.5){
     // Matt surfaces pick up colour from the sunlit stone and brick below.
@@ -381,6 +405,10 @@ export function solids(uniforms: Light) {
     float relief=1.-smoothstep(.019,.145,max(px.x,px.y));
     diffuseColor.rgb*=occlusion*(1.+.42*surfaceNoise)*mix(1.,(.91+.18*seed2(floor(q)))*(1.-.73*mortar),relief);
     roughnessFactor=.64+.17*surfaceNoise;
+   }
+   if(night>0. && materialId!=6.){
+     float energy=texture2D(lamps,(landPosition.xz+vec2(1536.,1152.))/vec2(3072.,1536.)).r;
+     totalEmissiveRadiance+=night*diffuseColor.rgb*vec3(1.,.575,.22)*energy*(1.-smoothstep(3.8,13.,landPosition.y));
    }
   `,
         )

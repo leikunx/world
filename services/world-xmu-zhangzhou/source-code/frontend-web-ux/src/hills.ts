@@ -120,6 +120,7 @@ export function hillSolids(add: AddSolid) {
     );
   }
   for (const group of [
+    range.bluecap0,
     range.stucco0,
     range.canopy0,
     range.screen0,

@@ -178,124 +178,269 @@ def office(p, faces):
                     panel("stone", x, 5.456, -0.742, 1.527, z - 0.126, z + 0.183)
 
 
+def hall_emblem(y, base, w, h):
+    """Oval grille at the closed end of the hall, from EW49-15."""
+    outline = [(w * cos(a), y, base + h * sin(a)) for a in seq(0, tau, 52)[:-1]]
+    elev("shade", [(x, z) for x, _, z in outline], y - 0.015, y + 0.015)
+    pipe("limestone", outline, 0.119, 8, True, (0, 1, 0))
+    beam("cream", (0, y - 0.07, base - h), (0, y - 0.07, base + h), 0.115)
+    for side in (-1, 1):
+        # Clip each rib to the oval in the wall plane.
+        for i in range(-5, 5):
+            t = i / 5
+            x = w * sqrt(max(0, 1 - t * t))
+            if x < 0.01:
+                continue
+            beam(
+                "cream",
+                (0, y - 0.07, base + h * (t - 0.17)),
+                (side * x, y - 0.07, base + h * t),
+                0.135,
+            )
+
+
 def gym(p):
+    # 027. The silhouette runs across the short axis. Both renderers
+    # use the stations and section of the retained Blender white model.
+    hall = json.loads((ROOT / "data/survey/sports-hall.json").read_text())
     W, D = p["w"], p["d"]
+    assert abs(W - hall["length"]) < 0.001 and D == hall["width"]
     A, B = W / 2, D / 2
-    group("Hall • continuous slab and red masonry abutments")
-    block("skirt", 0, 0, 0.38, W, D, 0.76)
-    block("graphite", 0, 0, 6.87, W - 3.85, D - 4.153, 12.52)
+    L = hall["span"]
+    deck = hall["profile"]
+
+    def ceiling(z):
+        for (a, h), (b, k) in pairs(deck):
+            if z <= b + 0.0001:
+                return mix(h, k, (z - a) / (b - a))
+        raise ValueError(z)
+
+    group("027 • court walls, aluminium glazing and continuous sunshades")
+    block("skirt", 0, 0, 0.25, W, D, 0.5)
+    block("graphite", 0, 0, 6.94, W - 3.8, D - 5.1, 13.88)
     for s in (-1, 1):
         with at(my=s, y=-B * s):
-            curtain(0, W - 0.137, 0.46, 13.263, 1.782, 55, "slate", "metal", levels=6)
-            for x in seq(-A + 1.068, A - 1.068, 12):
-                panel("graphite", x, 0.254, 0.691, 2.082, 0.24, 13.826)
-            for t in (-1, 1):
-                panel("terracotta", t * (A - 7.026), 14.033, -0.07, 3.169, 0.01, 5.421)
-                for x in seq(1.49, 12.621, 4):
-                    curtain(t * (A - x), 1.318, 2.185, 4.081, -0.193, 2, "navy")
-                for z in (0.362, 2.008, 4.33):
-                    panel("stone", t * (A - 7.027), 14.079, -0.186, 0.255, z - 0.14, z + 0.12)
-            for z in (5.429, 8.712, 12.325):
-                panel("chalk", 0, W + 0.182, -0.738, 2.203, z - 0.212, z + 0.229)
-            for i, (a, b) in enumerate(pairs(seq(-A, A, 12))):
-                x = (a + b) / 2
-                fins(x, b - a - 0.047, 5.977, 11.826, -0.817, 0.754, 0.582, "cream")
-                panel("cap", a, 0.153, -0.463, 0.118, 5.216, 12.67)
-                panel("stone", b - 0.226, 0.274, -0.381, 0.953, 5.372, 12.481)
-            curtain(0, 21.34, 0.318, 5.229, -0.34, 14, "navy", "metal", levels=3)
-            doors(7.421, 3.391, -0.56, 0.277, "slate")
-            panel("chalk", 0, 22.041, -2.973, 1.862, 4.809, 5.353)
-            steps_front(0, 19.659, 0.306, -0.684, n=2)
-            for x in (-9.466, 9.466):
-                col("chalk", x, -2.431, 0, 5.008, 0.248)
-            panel("stone", 0, 24.12, -1.026, 1.872, 0, 0.201)
-            for x in (-21.256, 21.256):
-                panel("terracotta", x, 10.185, -0.176, 2.136, 0.068, 5.236)
-                curtain(x, 7.811, 2.117, 3.637, -0.322, 6, "navy")
-    group("Steps • landing and return stair")
+            for a, b in pairs(hall["stations"]):
+                u = (a + b) / 2
+                width = b - a
+                curtain(
+                    u,
+                    width - 0.29,
+                    0.18,
+                    5.41,
+                    -0.035,
+                    8,
+                    "slate",
+                    "aluminium",
+                    levels=3,
+                )
+                curtain(
+                    u, width - 0.26, 5.53, 12.06, 0.49, 6, "navy", "alloy", levels=2
+                )
+                curtain(
+                    u,
+                    width - 0.3,
+                    12.08,
+                    ceiling(s * B) - 0.83,
+                    0.58,
+                    6,
+                    "smoke",
+                    "metal",
+                    levels=2,
+                )
+                # EW74: high aluminium windows were fitted to the open sides.
+                fins(u, width - 0.41, 5.92, 11.73, -1.13, 0.66, 0.66, "limestone")
+                for x in [u - width * 0.29, u, u + width * 0.29]:
+                    panel("chalk", x, 0.119, -1.14, -0.66, 5.41, 12.18)
+                if abs(u) < 0.01:
+                    doors(7.42, 3.73, -0.157, 0.19, "slate")
+                elif abs(u) > 30:
+                    panel("terracotta", u, width - 0.43, -0.18, 0.07, 0.05, 0.88)
+                for j in range(6):
+                    x = mix(a, b, j / 6)
+                    beam(
+                        "alloy", (x, -1.85, 12.48), (x + width / 6, -1.85, 13.56), 0.074
+                    )
+            for z in (5.54, 8.71, 12.01):
+                panel("chalk", 0, W + 0.17, -1.653, -0.107, z - 0.198, z + 0.198)
+            for x in hall["stations"]:
+                panel("limestone", x, 0.59, -1.205, 0.24, 0.02, 12.31)
+                h = ceiling(s * (B + 0.9)) - 0.54
+                block("chalk", x, -0.9, (h + 12.18) / 2, 0.57, 0.61, h - 12.18)
+                for side in [-1, 1]:
+                    beam(
+                        "chalk",
+                        (x, -0.9, h - 1.38),
+                        (x + side * 0.93, -0.9, h),
+                        0.425,
+                        0.32,
+                    )
+            panel("cap", 0, W + 0.08, -1.918, -1.781, 12.36, 12.49)
+            panel("aluminium", 0, W + 0.08, -1.918, -1.781, 13.48, 13.61)
+            for u in [-A + 1, A - 1]:
+                curtain(u, 2.1, 0.2, 12.1, 0.12, 2, "aqua", "chalk", levels=6)
+    group("027 • entrance walls, landings and returned stair")
     for s in (-1, 1):
         with at(s * A, 0, rot=s * pi / 2):
-            panel("terracotta", 0, D, -0.011, 2.36, 0.12, 6.193)
-            panel("limestone", 0, D - 0.647, 0.175, 3.133, 6.192, 13.421)
-            curtain(0, 17.164, 0.321, 4.812, -0.185, 13, "navy", "metal", levels=2)
-            doors(7.829, 3.071, -0.246, 0.212, "slate")
-            panel("terracotta", 0, 19.597, -3.913, 0.921, 5.786, 6.946)
-            panel("chalk", 0, 19.788, -4.057, 0.457, 6.91, 7.151)
-            curtain(0, 17.923, 6.971, 12.382, 0.017, 13, "slate", "metal", levels=3)
-            for x in (-8.93, 8.93):
-                panel("stone", x, 0.712, -3.78, 0.31, 0.076, 12.685)
+            panel("brick", 0, D, -0.012, 2.12, 0.01, 6.202)
+            doors(13.39, 4.19, -0.19, 0.19, "aqua")
             for sign in (-1, 1):
-                with at(mx=sign):
-                    for z in (1.066, 4.92, 8.92, 12.337):
-                        panel("chalk", 17.669, 16.424, -0.573, 1.59, z - 0.122, z + 0.178)
-                    panel("brick", 18.363, 12.387, -0.132, 0.619, 5.118, 13.551)
-                    for x in seq(14.217, 22.753, 4):
-                        curtain(x, 0.735, 6.416, 12.32, -0.288, 1, "navy", levels=3)
-                    # The double run tracks the short face, outside the central door.
-                    with at(9.527, -2.347, rot=pi / 2):
-                        panel("stone", 0, 3.693, -1.887, 0.42, 0, 6.215)
-                        panel("brick", 0, 3.75, -8.775, -7.264, 0, 3.119)
-                        steps_front(0, 3.218, 3.119, -8.789, run=5.43, n=18)
-                        with at(0, -1.872, 3.115):
-                            steps_front(0, 3.217, 3.1, run=5.427, n=18)
-                        panel("brick", -1.787, 0.284, -7.356, -1.629, 0, 3.275)
-                        panel("stone", 0, 3.654, -7.399, -1.647, 2.876, 3.154)
-    group("Flying eaves • curved deck and round-column bearings")
-    L = A + 3.52
-    R = B + 5.711
-
-    def z(x, y):
-        return 16.201 + 1.457 * sin(0.0687 * x) + 0.74 * x / L + 0.517 * (1 - (y / R) ** 2)
-
-    xs = seq(-L, L, 42)
-    ys = seq(-R, R, 18)
-
-    def wave(height):
-        return [[(x, y, z(x, y) + height) for x in xs] for y in ys]
-
-    sheet("tile", wave(0.216), (0, 0, -0.354), smooth=True)
-    sheet("oyster", wave(-0.109), (0, 0, -0.274), smooth=True)
-    for x in seq(-L, L, 103):
-        bar("roll", [(x, y, z(x, y) + 0.224) for y in ys], 0.101, 0.093)
-    for sign in (-1, 1):
-        end = sign * L
-        bar("chalk", [(end, y, z(end, y) - 0.257) for y in ys], 0.412, 1.273)
-        bar("alloy", [(end, y, z(end, y) + 0.448) for y in ys], 0.469, 0.184)
-        v = sign * R
-        bar("chalk", [(x, v, z(x, v) - 0.248) for x in xs], 0.378, 1.214)
-        bar("alloy", [(x, v, z(x, v) + 0.396) for x in xs], 0.437, 0.136)
-        for v in (sign * (B + 1.76), sign * (B + 4.171)):
-            bar("cap", [(x, v, z(x, v) - 0.501) for x in xs], 0.319, 0.427)
-        y = sign * (B + 1.763)
-        for x in seq(-A + 0.38, A - 0.38, 12):
-            top = z(x, y)
-            spindle(
-                "chalk",
-                x,
-                y,
-                [(0, 0.58), (0.301, 0.58), (0.441, 0.439), (top - 2.32, 0.376), (top - 0.399, 0.886)],
-                16,
-            )
-            for side in (-1, 1):
-                beam(
-                    "chalk",
-                    (x, y, top - 2.561),
-                    (x + side * 1.246, y, z(x + side * 1.246, y) - 0.581),
-                    0.276,
-                    0.319,
+                u = sign * 16.32
+                for level in (1.314, 2.444, 3.574):
+                    panel(
+                        "limestone",
+                        u,
+                        18.43,
+                        -0.081,
+                        -0.003,
+                        level - 0.22,
+                        level + 0.22,
+                    )
+                curtain(
+                    sign * 16.09,
+                    19.32,
+                    6.25,
+                    12.01,
+                    0.26,
+                    7,
+                    "navy",
+                    "limestone",
+                    levels=2,
                 )
-            beam("cap", (x, y, top - 0.787), (x, y - sign * 3.01, top - 0.733), 0.273, 0.697)
-            beam("chalk", (x, y, top - 3.617), (x, y - sign * 2.351, top - 0.737), 0.154, 0.176)
-            beam("metal", (x, y, 12.185), (x, y - sign * 2.718, 12.185), 0.162, 0.152)
-    for x in seq(-A, A, 12):
-        grid_truss(
-            (x, -B - 1.781, z(x, -B - 1.781) - 1.824),
-            (x, B + 1.781, z(x, B + 1.781) - 1.824),
-            0.121,
-            1.391,
-            2.817,
-        )
+                for level in (6.07, 8.71, 12.01):
+                    panel("chalk", u, 19.21, -1.628, 0.08, level - 0.194, level + 0.194)
+                fins(u, 18.92, 6.57, 11.73, -1.13, 0.73, 0.66, "limestone")
+                for x in [8.12, 12.8, 17.55, 22.3, 25.62]:
+                    panel("chalk", sign * x, 0.43, -1.204, 0.39, 6.23, 12.15)
+                height = ceiling(-s * sign * 25.62) - 0.51
+                panel("chalk", sign * 25.62, 0.64, -1.24, -0.58, 12.08, height)
+                for k in [-1, 1]:
+                    beam(
+                        "chalk",
+                        (sign * 25.62, -0.9, height - 1.26),
+                        (sign * 25.62 + k * 0.98, -0.9, height),
+                        0.55,
+                        0.41,
+                    )
+            panel("stone", 0, 22.58, -4.78, 0.93, 5.71, 6.21)
+            for u in [-8.39, 7.85]:
+                panel("terracotta", u, 0.69, -4.15, -3.27, 0, 5.84)
+                panel("stone", u, 0.75, -4.18, -3.24, 4.77, 5.71)
+            if s < 0:
+                panel("chalk", 0, 13.61, -0.82, 1.32, 6.19, 16.96)
+                hall_emblem(-0.86, 11.35, 2.9, 4.23)
+                for side in (-1, 1):
+                    # From the entrance canopy outwards into the end screens.
+                    path = [
+                        (0, -4.68),
+                        (side * 8, -4.68),
+                        (side * 10.2, -4.43),
+                        (side * 14.47, -2.26),
+                        (side * 16.24, -1.91),
+                        (side * 25.5, -1.91),
+                    ]
+                    for level, height, tone in [
+                        (6.24, 1.57, "terracotta"),
+                        (7.065, 0.10, "limestone"),
+                    ]:
+                        bar(tone, [(x, y, level) for x, y in path], 0.43, height)
+                    for u in seq(11.59, 25.09, 8):
+                        depth = min(4.78, 2.14 + max(0, (16.24 - u) * 0.51))
+                        panel("terracotta", u * side, 1.777, -depth, 0.112, 0.01, 5.71)
+                        panel(
+                            "limestone",
+                            u * side,
+                            1.779,
+                            -depth - 0.019,
+                            -depth + 0.025,
+                            3.89,
+                            4.66,
+                        )
+                panel("rust", 0, 15.43, -4.83, -0.1, 4.91, 5.12)
+                for u in seq(-7.4, 7.4, 8):
+                    beam("metal", (u, -1.05, 5.87), (u, -4.46, 5.12), 0.067)
+            else:
+                panel("terracotta", 0.81, 22.67, -4.895, -4.465, 5.46, 7.031)
+                panel("stone", 0.81, 22.79, -4.93, -4.43, 7.03, 7.126)
+                curtain(0.81, 19.8, 6.26, 12.62, 0.44, 12, "slate", "chalk", levels=2)
+                for u in [-8.5, -1.5, 3.55, 10.56]:
+                    panel("chalk", u, 0.426, -3.58, 1.08, 6.24, 12.6)
+                for z in [6.26, 9.46, 12.53]:
+                    panel("chalk", 1.02, 19.51, -3.64, 1.14, z - 0.16, z + 0.16)
+                    if z > 12:
+                        continue
+                    for x in (-5.01, 7.02):
+                        for level in (0.61, 1.04):
+                            panel(
+                                "alloy",
+                                x,
+                                6.84,
+                                -3.65,
+                                -3.54,
+                                z + level,
+                                z + level + 0.083,
+                            )
+                        for u in seq(x - 3.17, x + 3.17, 10):
+                            panel("alloy", u, 0.046, -3.65, -3.54, z + 0.116, z + 1.08)
+                panel("chalk", 1.02, 5.08, -3.65, 0.18, 6.17, 13.21)
+                hall_emblem(-3.704, 10.04, 1.63, 2.72)
+                for i in range(2):
+                    x = 12.12 + i * 6.97
+                    z = 6.21 - i * 3.105
+                    for j in range(18):
+                        a = x + j * 5.44 / 18
+                        h = z - j * 0.1725
+                        box("stone", a, a + 5.44 / 18, -4.7, -1.06, max(0, h - 0.32), h)
+                    # Clip the masonry at the pavement. A square-ended beam
+                    # under the lower stringer would project into the ground.
+                    def ramp(tone,low,high,near,far):
+                        outline=[(x,z+low)]
+                        if z-3.105+low<0:
+                            outline.append((x+5.44*(z+low)/3.105,0.0))
+                        outline.extend([(x+5.44,max(0,z-3.105+low)),(x+5.44,max(.01,z-3.105+high)),(x,z+high)])
+                        elev(tone,outline,near,far)
+                    for y in [-1.11, -4.63]:
+                        ramp("terracotta",-.72,1.054,y-.198,y+.198)
+                        ramp("stone",1.052,1.175,y-.23,y+.23)
+                    ramp("stone",-.607,.013,-4.68,-1.10)
+                panel("stone", 18.325, 1.66, -4.7, -1.08, 2.71, 3.11)
+                for y in [-1.11, -4.63]:
+                    block("terracotta", 18.325, y, 3.275, 1.74, 0.393, 1.86)
+                    block("stone", 18.325, y, 4.235, 1.74, 0.433, 0.117)
+    group("027 • light transverse wave and sloping supports")
+    # Reverse the profile to build a positively wound deck in Blender space.
+    rows = [(-z, h) for z, h in reversed(deck)]
 
+    def grid(dz):
+        return [[(x, y, h + dz) for x in [-L, L]] for y, h in rows]
+
+    sheet("alloy", grid(0.25), (0, 0, -0.51), smooth=True)
+    sheet("oyster", grid(-0.23), (0, 0, -0.16), smooth=True)
+    for x in seq(-L, L, 67):
+        bar("aluminium", [(x, y, h + 0.266) for y, h in rows], 0.061, 0.067)
+    for i, s in enumerate([-1, 1]):
+        path = [(s * L, y, h - 0.34) for y, h in rows]
+        bar("limestone", path, 0.381, 1.37)
+        z = s * 31.51
+        block("limestone", 0, -z, ceiling(z) - 0.34, L * 2 + 0.13, 0.382, 1.37)
+        block("aluminium", 0, -z, ceiling(z) + 0.371, L * 2 + 0.13, 0.449, 0.13)
+        for x in hall["stations"]:
+            shoe = -s * hall["shoe"]
+            crown = -s * hall["crown"]
+            z = hall["tops"][i]
+            spindle("stone", x, shoe, [(0, 0.427), (0.39, 0.427), (0.466, 0.341)], 24)
+            pipe("nickel", [(x, shoe, 0.37), (x, crown, z)], 0.315, 20)
+            for t in [0.12, 0.32, 0.52, 0.72, 0.92]:
+                u, v = mix(shoe, crown, t), mix(0.37, z, t)
+                rod("metal", (x, u, v), (x, u, v + 0.06), 0.331, 20)
+            beam(
+                "alloy",
+                (x, -s * (B + 0.91), 12.381),
+                (x, -s * (hall["shoe"] + 0.82), 12.381),
+                0.221,
+                0.121,
+            )
+            bar("cap", [(x, y, h - 0.65) for y, h in rows if y * s < 0], 0.29, 0.57)
 
 def dining(p, faces):
     if p["kind"] != "hall":
@@ -342,6 +487,20 @@ def dining(p, faces):
             panel("stone", 0, 30.813, -0.496, 0.318, z - 0.204, z + 0.295)
         for x in seq(-14.27, 14.27, 8):
             panel("stone", x, 0.447, -0.383, 0.673, 0.171, 15.51)
+    # 034. Reuse the orthogonal return exported by north_return.py.
+    # The finish IDs are local to this assembly. Sills, drip edges
+    # and an inset lower window rail are added in the fine model.
+    group("Residence court • offset return")
+    return_wing = json.loads((ROOT / "data/survey/north-return.json").read_text())
+    swatches = {"oxide":"terracotta", "aggregate":"skirt", "stone":"stone",
+                "stucco":"chalk", "darkpane":"slate", "trim":"alloy", "steel":"metal"}
+    for name, parts in return_wing["parts"].items():
+        for u, h, v, w, dz, d, yaw, pitch in parts:
+            assert not yaw and not pitch
+            block(swatches[name[:-1]], u, -v, h, w, d, dz)
+            if name[:-1] == "darkpane":
+                block("stone", u, -v+.1, h-dz*.5, w+.1, .29, .138)
+                block("metal", u, -v+.073, h-.784, w, .13, .081)
     group("Crescent dining room • curved ribbons")
     # Each row follows the full-depth cambered façade instead of laying
     # a single flat sheet of windows across the dining hall.

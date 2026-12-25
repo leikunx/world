@@ -70,6 +70,35 @@ test("stationary views sleep, controls wake the game and full detail returns at 
   await page.keyboard.up("w");
 });
 
+test("tab suspension during a walk saves the stop without a step after returning", async ({
+  page,
+}) => {
+  await open(page);
+  const pose = () =>
+    page.locator("#scene").evaluate((c) => JSON.parse(c.dataset.pose!) as number[]);
+  const visibility = (hidden: boolean) =>
+    page.evaluate((h) => {
+      Object.defineProperty(document, "hidden", { configurable: true, value: h });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+  const start = await pose();
+  await page.keyboard.down("w");
+  await expect.poll(async () => start[2]! - (await pose())[2]!).toBeGreaterThan(2);
+  await visibility(true);
+  const suspended = await pose();
+  await still(page);
+  await visibility(false);
+  await page.keyboard.up("w");
+  await page.waitForTimeout(1000);
+  expect(await pose()).toEqual(suspended);
+  await page.reload();
+  await expect(page.locator("body")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  expect((await pose()).slice(0, 3)).toEqual(suspended.slice(0, 3));
+  await page.keyboard.down("w");
+  await expect.poll(async () => suspended[2]! - (await pose())[2]!).toBeGreaterThan(2);
+  await page.keyboard.up("w");
+});
+
 test("visibility pauses flight and clears held input without a catch-up jump", async ({ page }) => {
   await open(page);
   const scene = page.locator("#scene");

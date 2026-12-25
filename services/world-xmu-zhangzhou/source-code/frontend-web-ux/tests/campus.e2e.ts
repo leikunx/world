@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 import { saveKey } from "./browser-save";
-import { wings } from "../src/survey";
 
 const scene = (page: Page) => page.locator("#scene");
 const view = async (page: Page) =>
@@ -270,9 +269,8 @@ test("bad query parameters cannot teleport the player or break the orbit", async
   await expect.poll(async () => (await view(page))[4]).toBeCloseTo(Math.PI / 2, 4);
   await page.locator("#lake").click();
   await expect(page.locator("#selected h2")).toHaveText("湖畔荷塘");
-  await page
-    .locator("#featured")
-    .selectOption("wing-" + wings.find((w) => w.id === "biochem-1")!.id);
+  // Exercise the published option independently of the game's current survey.
+  await page.locator("#featured").selectOption("wing-biochem-1");
   await expect(page.locator("#wing-id")).toHaveText("biochem-1");
   await button(page, "visit").click();
   await expect(page.locator("#game")).toBeVisible();

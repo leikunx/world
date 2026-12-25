@@ -119,10 +119,10 @@ export function serviceBays(p: Wing) {
 // Gables and balconies use the same centres for rendering, flight and contact.
 export const broad = { "023": 10.22, "024": 7.182, "133": 7.238 };
 export function residentialProfile(p: Wing) {
-  if (p.kind !== "dorm" || p.id.startsWith("qinye-")) return;
+  if (p.kind !== "dorm") return;
   const code = p.id.startsWith("nanan-")
     ? null
-    : p.id.startsWith("nanguang-")
+    : p.id.startsWith("nanguang-") || p.id.startsWith("qinye-")
       ? "133"
       : p.id.startsWith("ruogu-")
         ? "024"
@@ -132,6 +132,22 @@ export function residentialProfile(p: Wing) {
   const gables = Array.from({ length: count }, (_, i) => ((i + 0.5 - count / 2) * p.w) / count);
   return { code: code as keyof typeof broad | null, cap, gables };
 }
+// 134. ZSH-5670/5710 and J23-10 show the housing above the
+// retaining wall and a stepped skyline. The offsets are estimates.
+// The registered plan positions and roof shapes stay fixed.
+export function terrace(p: Wing) {
+  switch (p.id) {
+    case "nanguang-b-1":
+      return 2.36;
+    case "nanguang-b-2":
+      return 3.46;
+    case "nanguang-b-3":
+      return 4.49;
+    default:
+      return 0;
+  }
+}
+export const bankFace = 7.553;
 export const dwellings = new Map(wings.map((p) => [p, residentialProfile(p)]));
 
 // Piecewise profile of the clay roof in campus.sculta, from ridge to eave.
@@ -158,7 +174,7 @@ export function dwellingRoof(p: Wing, u: number, v: number) {
     const d = Math.abs(u - x) / (style.cap * 0.862);
     if (d <= 0.5 && v > 1.018 - p.d * 0.006) top = Math.max(top, 0.045 + 2.27 * tile(d));
   }
-  return p.h + top;
+  return terrace(p) + p.h + top;
 }
 
 export function dwellingSolids(p: Wing, add: Add) {

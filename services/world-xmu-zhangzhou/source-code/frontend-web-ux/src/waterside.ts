@@ -1,8 +1,58 @@
+import { islet } from "./islet";
 import { Finish as F, type Pieces } from "./kit";
 import { blocks } from "./sport-model";
 import { boulders, rings, stones, shelter, shelterBlocks, deckLevel } from "./cui";
 
 export function waterside(b: Pieces) {
+  blocks(b, islet, islet.parts);
+  b.frame(islet);
+  b.put("drum", 0, -0.245, 0, 2 * islet.rx, 0.493, 2 * islet.rz, 0x887965, F.Stone);
+  b.tier(1);
+  // The fine joints on the oval apron stop at the border of the
+  // washed-stone path. Two runs of shallow courses face the shore.
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 13; i++) {
+      const x = side * (0.43 + i * 0.65);
+      const limit = (islet.rz - 0.27) * Math.sqrt(1 - (x / (islet.rx - 0.32)) ** 2);
+      const bottom = x < -0.64 && x > -2.08 ? -2.62 : -limit;
+      b.box(x, 0.2207, (limit + bottom) / 2, 0.017, 0.0014, limit - bottom, 0xa4a297, F.Stone);
+    }
+  }
+  for (const [i, v] of islet.walk.entries()) {
+    const [x, z, w, d] = v as [number, number, number, number];
+    const count = Math.round(Math.max(w, d) / 0.189);
+    for (let j = 0; j < count; j++) {
+      const t = (j + 0.5) / count - 0.5;
+      const color = [0x9b7555, 0x9c7f64, 0xad8f6e, 0xa9886a][j % 4]!;
+      b.box(
+        i === 1 ? x + w * t : x,
+        0.222,
+        i === 1 ? z : z + d * t,
+        i === 1 ? w / count - 0.012 : w,
+        0.008,
+        i === 1 ? d : d / count - 0.012,
+        color,
+        F.Timber,
+      );
+    }
+  }
+  for (const rail of islet.rails) {
+    const [x, z, u, v] = rail as [number, number, number, number];
+    const n = Math.ceil(Math.hypot(u - x, v - z) / 1.45);
+    for (let i = 0; i < n * 6; i++) {
+      const t = i / (n * 6),
+        px = x + (u - x) * t,
+        pz = z + (v - z) * t;
+      if (i % 6) {
+        b.tier(2);
+        b.box(px, 0.772, pz, 0.044, 0.736, 0.044, 0x9c7c55, F.Timber);
+      } else {
+        b.tier(1);
+        b.box(px, -0.201, pz, 0.159, 0.42, 0.159, 0x6b5143, F.Timber);
+      }
+    }
+  }
+  b.frame();
   blocks(b, shelter, shelterBlocks, deckLevel - 0.38);
   b.frame(shelter);
   for (let j = 0; j < 25; j++) {

@@ -1,19 +1,12 @@
+import { court, radiusScale, plazaBands } from "../north-quarter";
+import { islet, steps } from "../islet";
+import { groundGeometry } from "../ground-geometry";
 import { aerialSite, siteOf, type Site } from "../landmark-sites";
 import type { LandmarkStream } from "../landmark-stream";
 import { hideOwners } from "../instance-filter";
 import { readMassing } from "../massing";
 import * as T from "three";
-import {
-  across,
-  down,
-  width,
-  height,
-  resolution,
-  xMin,
-  zMin,
-  terrainIndices,
-  type Land,
-} from "../land";
+import { width, height, resolution, xMin, zMin, type Land } from "../land";
 import { crossings } from "../crossings";
 import { wings, pool } from "../survey";
 import type { Plant } from "../plantings";
@@ -38,29 +31,35 @@ function terrain(land: Land) {
   const j0 = Math.floor((pool.z - pool.d / 2 - zMin) / resolution);
   for (let j = j0; j < j0 + pool.d / resolution; j++)
     cells.fill(palette[4]!, j * width + i0, j * width + i0 + Math.round(pool.w / resolution));
+  for (let y = -43; y <= 43; y++)
+    for (let x = -44; x <= 44; x++) {
+      const u = Math.floor((court.x - xMin) / resolution) + x,
+        v = Math.floor((court.z - zMin) / resolution) + y;
+      const r = Math.hypot(
+        xMin + (u + 0.5) * resolution - court.x,
+        (zMin + (v + 0.5) * resolution - court.z) / radiusScale,
+      );
+      if (r < 30.8 && land.data[v * width + u] === 2)
+        cells[v * width + u] =
+          r < 6.05
+            ? 0xffb8cee0
+            : plazaBands.some(([a, b]) => r >= a && r < b)
+              ? 0xff85807d
+              : 0xffc4c3be;
+    }
   const cover = new T.DataTexture(new Uint8Array(cells.buffer), width, height);
   cover.magFilter = T.LinearFilter;
   cover.minFilter = T.LinearMipmapLinearFilter;
   cover.generateMipmaps = true;
   cover.colorSpace = T.SRGBColorSpace;
   cover.needsUpdate = true;
-  const g = new T.PlaneGeometry(width * resolution, height * resolution, across, down);
-  g.rotateX(-Math.PI / 2);
-  g.translate(xMin + (width * resolution) / 2, 0, zMin + (height * resolution) / 2);
-  const pos = g.getAttribute("position");
-  const uv = g.getAttribute("uv");
-  for (let i = 0; i < pos.count; i++) {
-    pos.setY(i, land.heights[i]! - 0.08);
-    uv.setY(i, 1 - uv.getY(i));
-  }
-  g.setIndex(terrainIndices(land.heights));
-  g.computeVertexNormals();
+  const g = groundGeometry(land, true);
   const surface = new T.Mesh(g, new T.MeshLambertMaterial({ map: cover, alphaTest: 0.5 }));
   surface.receiveShadow = true;
   const bridges = new T.InstancedMesh(
     new T.BoxGeometry(),
     new T.MeshLambertMaterial({ color: 0xe3c49f }),
-    crossings.length,
+    crossings.length + steps.length,
   );
   const m = new T.Matrix4();
   crossings.forEach((p, i) => {
@@ -69,7 +68,17 @@ function terrain(land: Land) {
       .setPosition(p.x, 0.23, p.z);
     bridges.setMatrixAt(i, m);
   });
-  surface.add(bridges);
+  for (const [i, part] of steps.entries()) {
+    m.makeRotationY(part.yaw)
+      .scale(new T.Vector3(part.w, 0.25, part.d))
+      .setPosition(part.x, 0.125, part.z);
+    bridges.setMatrixAt(crossings.length + i, m);
+  }
+  const garden = new T.Mesh(new T.CylinderGeometry(1, 1, 0.24, 40), bridges.material);
+  garden.position.set(islet.x, 0.12, islet.z);
+  garden.rotation.y = islet.yaw;
+  garden.scale.set(islet.rx, 1, islet.rz);
+  surface.add(bridges, garden);
   return surface;
 }
 

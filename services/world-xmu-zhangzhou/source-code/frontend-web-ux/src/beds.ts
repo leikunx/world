@@ -1,12 +1,14 @@
-import { monumentZ, colonnades, arcadeBays } from "./survey";
+import { monumentZ } from "./survey";
+import { galleryBase, colonnades, arcadeBays } from "./gallery-links";
 import { Pieces, Finish as F, dark, trim, stone, white } from "./kit";
 
 // Keep the planter volumes with their walk clearances. These spots flank the
 // steps, the central monument and the inside edge of the palm allée.
 export const flowerBanks = [-1, 1].map((s) => ({
-  x: s * 11.08,
+  x: s * 9.04,
   z: 114.9,
-  w: 13.46,
+  w: 9.38,
+  pairs: 15,
   d: 1.25,
   h: 0.39,
 }));
@@ -45,7 +47,7 @@ export function flowerPots() {
 export const beds = ([-1, 1] as const).flatMap((s, i) => [
   flowerBanks[i]!,
   { x: s * 10.1, z: 3.68, w: 8.6, d: 2.01, h: 3.71 },
-  { x: s * 23.56, z: 2.12, w: 15.4, d: 1.85, h: 3.68 },
+  { x: s * 20.67, z: 2.12, w: 9.62, d: 1.85, h: 3.68, pairs: 18 },
   ...Array.from({ length: 5 }, (_, n) => ({
     x: s * 38.68,
     z: 44 + n * 16.84,
@@ -62,7 +64,10 @@ export function details(b: Pieces) {
       b.box(x, 0.095, z, w + 0.14, 0.19, d + 0.14, 0xbebdb5, F.Stone);
       b.box(x, 0.19 + h / 2 - 0.095, z - 0.19, w, h - 0.19, d - 0.38, 0xafaea6, F.Stone);
       b.box(x, h - 0.017, z - 0.19, w + 0.052, 0.034, d - 0.328, 0xd2d1c7, F.Stone);
-      b.box(x, h + 0.002, z - 0.345, w - 0.072, 0.006, 0.46, 0x543a29, F.Stone);
+      // Both independent red bases are visible in EW54-05, EW95-04 and
+      // EW104-04. The potted plants in front vary by event and season.
+      b.box(x, 0.702, z - 0.285, w, 0.624, 0.49, 0xc12321, F.Paint);
+      b.box(x, 1.008, z - 0.285, w + 0.015, 0.023, 0.505, 0xee533a, F.Paint);
       for (let k = -5; k < 6; k++)
         b.box(x + (k * w) / 12, 0.091, z + d / 2 + 0.071, 0.009, 0.169, 0.004, 0x817d79, F.Stone);
       continue;
@@ -90,6 +95,7 @@ export function details(b: Pieces) {
   }
   // Gallery photo 40. A cream ceiling with red brick arches, lanterns,
   // framed notices and small angled wall lamps above the opening level.
+  b.frame(undefined, 1, galleryBase);
   for (const [a, end, z] of colonnades) {
     const half = (a + end) / 2;
     b.box(half, 0.018, z, end - a, 0.036, 3.73, 0xb7a697, F.Stone);
@@ -107,11 +113,11 @@ export function details(b: Pieces) {
         b.box(edge - side * 0.207, 1.16, z + 0.157 * k, 0.113, 0.716, 0.058, 0xb29666, F.Steel);
       b.box(edge - side * 0.18, 3.254, z, 0.25, 0.28, 3.61, 0xffedcb, F.Paint);
     }
-    for (const [i, bay] of arcadeBays(a, end).entries()) {
-      const { x, center, pitch, closed } = bay;
+    for (const [i, bay] of arcadeBays(a).entries()) {
+      const { x, center, pitch } = bay;
       for (const s of [-1, 1]) {
         const edge = z + s * 1.86;
-        if (closed) {
+        if (pitch) {
           b.post(center, 1.978, edge, 0.239, 2.16, 0xede3cb, F.Stone);
           b.post(center, 1.017, edge, 0.275, 0.123, 0xded6c3, F.Stone);
           b.box(center, 2.978, edge, 0.32, 0.124, 0.31, white, F.Stone);
@@ -131,7 +137,7 @@ export function details(b: Pieces) {
           b.box(x, 2.522, edge - s * 0.239, 0.018, 0.593, 0.015, 0x493a30, F.Steel);
         }
       }
-      if (i % 2 === 0) {
+      if (pitch && i % 2 === 0) {
         b.put("ring", center, 2.786, z, 0.732, 0.047, 0.732, accent, F.Steel);
         for (let k = 0; k < 6; k++) {
           const a = (k * Math.PI) / 3;
@@ -146,7 +152,7 @@ export function details(b: Pieces) {
   }
   // Drainage slots and nosings on the broad stair. Smaller contacts are
   // local to the near tier. They do not change the measured envelope.
-  b.tier(2);
+  b.frame(undefined, 2);
   for (const s of [-1, 1]) {
     for (let i = 0; i < 8; i++) {
       const x = s * (1.4 + 1.1 * i);

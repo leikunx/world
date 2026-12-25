@@ -1,4 +1,9 @@
-import { streetTrees } from "./avenues";
+import { end as approachZ, rows as approach, planter } from "./library-approach";
+import { audienceFrame } from "./theatre";
+import { islet } from "./islet";
+import { onSouthField, pitches } from "./sports-sites";
+import { alignment, streetTrees, campusBend, campusExit, tunnelWarning } from "./avenues";
+import southernRoads from "../../../data/survey/residential-streets.json";
 import {
   pedestrianLanes,
   treeWells,
@@ -7,12 +12,13 @@ import {
   gardenGate,
   gardenWall,
 } from "./foothill-sites";
+import { treeWells as squareWells } from "./north-quarter";
 import { portalLights, localToBore, capLevel, section, tunnelPoint } from "./tunnel";
 import { halls } from "./residential-sites";
 import { yulanTrees } from "./yulan";
 import { keepOpen, pavilion } from "./hills";
 import { crossings } from "./crossings";
-import { islands, lamps, seats, roadNames } from "./site-plan";
+import { plantedBeds, lamps, seats, roadNames } from "./site-plan";
 import { beds, flowerBanks } from "./beds";
 import { places } from "./places";
 import type { Species } from "./plants";
@@ -26,6 +32,7 @@ export type Plant = Point & {
   direction: number;
   value: number;
   tone?: number;
+  stakes?: boolean;
   avenue?: { yaw: number };
 };
 export const sizes: Record<Species, number> = {
@@ -47,12 +54,14 @@ export function plantings(land: Land, seed = 517) {
     ...gardenWall.map((p) => ({ ...p, d: 1.2 })),
     ...halls.map((h) => ({ ...local(h, 0, h.d / 2 + 2), yaw: h.yaw, w: h.w + 8, d: h.d + 5 })),
     ...crossings.map((p) => ({ ...p, w: p.length + 9, d: p.width + 3.2 })),
-    ...islands,
+    ...plantedBeds,
+    { ...tunnelWarning, w: 0.829, d: 0.35 },
     ...roadNames.map((p) => ({ ...p, w: 0.69, d: 0.69 })),
     ...seats.map((p) => ({ ...p, w: 1.9, d: 0.68 })),
     ...lamps.map((p) => ({ ...p, w: 0.3, d: 0.3 })),
   ];
   const plants: Plant[] = [];
+  const apronTrees: Plant[] = [];
   function plant(
     species: Species,
     x: number,
@@ -102,14 +111,31 @@ export function plantings(land: Land, seed = 517) {
       const x = s * (21 + i * 9.43);
       plant("palm", x, 154.31 + rng() * 2.84, 8.65 + rng() * 3.5);
       plant("banyan", x + 2.1, 144.08, 7 + rng() * 5.2);
+      if (Math.abs(x + 2.1) > 54) apronTrees.push(plants.at(-1)!);
     }
     for (let n = 0; n < 16; n++) {
       plant("shrub", s * (39 + rng() * 0.8), 42 + n * 5.33, 1.29 + rng() * 0.46, 0.21);
       plant("shrub", s * 51.7, 42 + n * 5.33, 1.6 + rng() * 0.9);
     }
+    // The stepped beds follow the curved approaches, with four bushes
+    // in each round planter. Retain the same 16 seeds on each side.
+    for (let k = 0; k < 6; k++) {
+      const a = approach[k * 3]!,
+        b = approach[k * 3 + 3]!;
+      const x = (a.x + b.x) / 2,
+        z = (approachZ(a) + approachZ(b)) / 2;
+      for (const inset of [1.22, 3.03])
+        plant("shrub", s * (x - inset), z, 0.827, (k + 1) * 0.51 + 0.474);
+    }
     for (let i = 0; i < 4; i++) {
-      const w = s * (16 + i * 4.75);
-      for (let j = 0; j < 4; j++) plant("shrub", w, 16.1 + j * 1.47, 1.5, 3.17);
+      const angle = (i * Math.PI) / 2 + 0.785;
+      plant(
+        "shrub",
+        s * planter[0] + 1.05 * Math.sin(angle),
+        planter[1] + 1.05 * Math.cos(angle),
+        1.065,
+        3.775,
+      );
     }
     for (const q of [0, 1]) {
       plant("topiary", s * (12.26 + q * 6.6), 154.45, 3.4 - q * 0.64, 0.69);
@@ -170,6 +196,9 @@ export function plantings(land: Land, seed = 517) {
             Math.hypot(x + 217, z + 534) < 73))
       )
         continue;
+      // J23-28. This is a row of young, supported saplings.
+      // Do not populate the narrow verge with upland banyans.
+      if (x > 559 && x < 581 && z > -380.5 && z < -369.5) continue;
       // Ruogu has an open garden on the slope. Leave the perimeter
       // forest intact and place its foreground groups below.
       if (x > 883 && x < 940 && z > -483 && z < -412 && z > 0.28 * (x - 882) - 490) continue;
@@ -229,20 +258,20 @@ export function plantings(land: Land, seed = 517) {
   for (const box of beds) {
     const along = box.w > box.d,
       length = Math.max(box.w, box.d);
-    const count = Math.floor(length / 0.842);
+    const count = ("pairs" in box ? box.pairs : undefined) ?? Math.floor(length / 0.842);
     for (let j = 0; j < count; j++) {
       const v = (j + 0.5) / count - 0.5;
       const x = box.x + (along ? v * length : 1.31);
       const z = box.z + (along ? 0.086 * rng() : v * length);
-      if (flowerBanks.includes(box))
-        plant("shrub", x, z - 0.394, 0.417 + rng() * 0.121, box.h - 0.027);
+      if (flowerBanks.some((b) => b === box))
+        plant("shrub", x, z + 0.18, 0.219 + rng() * 0.086, box.h + 0.085);
       else plant("shrub", x, z, 0.762 + rng() * 0.263, box.h - 0.089);
       if (along && box.h > 3) plant("shrub", x, z - 0.61, 1.28 + rng() * 0.34, box.h - 0.04);
     }
   }
   // Dark mulch, staggered hedges and the taller line of shade trees
   // all share one retaining edge. Use a local seed for every island.
-  for (const box of islands) {
+  for (const box of plantedBeds) {
     const seedling = noise(seed ^ Math.round(box.x * 351.13 + box.z * 472.61));
     for (let i = 0; i < box.count; i++) {
       const q = local(box, box.w * ((i + 0.5) / box.count - 0.5), -0.22);
@@ -372,7 +401,7 @@ export function plantings(land: Land, seed = 517) {
     [456, -196, 456, -130, 8.4, 9],
     [456, -246, 456, -210, 8, 9.5],
     [-621, 44, -599, 46, 7, 9],
-    [-586, 48, -566, 49, 6.1, 8],
+    [-587, 46.14, -566, 47.82, 6.1, 6.65],
     [-559, 20, -559, 38, 7.9, 7.7],
     [-620, 3, -602, 4, 7.8, 9],
     [-586, 0, -567, 8, 7, 7.9],
@@ -689,7 +718,14 @@ export function plantings(land: Land, seed = 517) {
       surf !== Surface.Kerb
     )
       continue;
-    if (!clear(x, z, 2.46) || land.ground(x, z) > 0.08 || blocksView(x, z) || close(x, z)) continue;
+    const verge = x > 559 && x < 581 && z > -380.5 && z < -369.5 && surf === Surface.Grass;
+    if (
+      !clear(x, z, 2.46) ||
+      (!verge && land.ground(x, z) > 0.08) ||
+      blocksView(x, z) ||
+      close(x, z)
+    )
+      continue;
     if (x < -756 && onLane(x, z)) continue;
     const scale = 0.875 + 0.226 * streets();
     plant(p.index % 5 === 1 ? "laurel" : p.index % 3 ? "bay" : "banyan", x, z, scale * p.height);
@@ -697,5 +733,280 @@ export function plantings(land: Land, seed = 517) {
     tree.avenue = { yaw: p.yaw };
     register(tree);
   }
-  return plants;
+  // P 35–41, EW86, J23-10. Shade follows the outer bend between
+  // the four housing courts. At the second road the forest comes down
+  // to the opposite shoulder. Keep the stair, court exits and fork clear.
+  // Spacing and species are estimates. Use an independent seed so the
+  // extra branches cannot reshuffle trees beyond this district.
+  const south = noise(seed ^ 31487);
+  for (const [index, road] of southernRoads.entries()) {
+    if (!index) continue;
+    const line = alignment({ anchors: road.anchors, junctions: [] });
+    for (const side of [-1, 1]) {
+      const forest = index === 2 && side < 0;
+      for (let d = 10; d < line.length - 13; d += forest ? 6.63 : 7.31) {
+        const p = line.at(d, side * (road.width / 2 + 3.42 + south() * 0.32));
+        const { x, z } = p;
+        // The walk from the road to the dining terrace is open in
+        // J22-03. Leave room for the path across the fork in court 39.
+        if (
+          (x > -549 && x < -504 && z > -16 && z < 26) ||
+          (x > -700 && x < -681 && z > -63 && z < -48)
+        )
+          continue;
+        const type = land.at(x, z);
+        if (
+          type !== Surface.Grass &&
+          type !== Surface.Forest &&
+          !(index === 1 && side < 0 && type === Surface.Plaza)
+        )
+          continue;
+        if (!clear(x, z, 2.73) || close(x, z) || onSouthField(p, 1.8) || keepOpen(x, z)) continue;
+        if (
+          [-1.22, 0, 1.22].some((t) => {
+            const q = local(p, t, 0);
+            const s = land.at(q.x, q.z);
+            return s === Surface.Path || s === Surface.Asphalt;
+          })
+        )
+          continue;
+        const height = (forest ? 9.64 : 7.32) + south() * 2.54;
+        plant(
+          forest && south() < 0.27 ? "banyan" : south() < 0.38 ? "laurel" : "bay",
+          x,
+          z,
+          height,
+          land.ground(x, z),
+          south,
+        );
+        const trunk = plants.at(-1)!;
+        if (index === 1 && type === Surface.Plaza && trunk.y <= 0.03) trunk.avenue = { yaw: p.yaw };
+        register(trunk);
+        if (type !== Surface.Grass && type !== Surface.Forest) continue;
+        if (forest || south() < 0.58)
+          for (let i = -2; i <= 2; i++) {
+            const q = local(p, i * 0.93, side * (0.93 + south() * 0.73));
+            const code = land.at(q.x, q.z);
+            if ((code === Surface.Grass || code === Surface.Forest) && clear(q.x, q.z, 1.95))
+              plant("shrub", q.x, q.z, 0.657 + south() * 0.622, land.ground(q.x, q.z), south);
+          }
+      }
+    }
+  }
+  // ZSH-3150/3390/3440. The footway is under a double row of
+  // high crowns. Keep the gap behind the portal and the road fork.
+  const shade = noise(seed ^ 43710);
+  for (const line of [campusBend, campusExit]) {
+    // Leave the mouth, paired light standards and the opening to the
+    // steep bank clear. Start the row past the last standard.
+    for (let d = line === campusBend ? 36.41 : 14; d < line.length - 10; d += 7.47)
+      for (const side of [-1, 1]) {
+        const at = line.at(d, side * 5.46);
+        const { x, z } = at;
+        if (
+          line.inJunction(at, 2) ||
+          land.at(x, z) === Surface.Asphalt ||
+          land.water(x, z) ||
+          land.ground(x, z) > 0.14 ||
+          !clear(x, z, 2.66) ||
+          close(x, z) ||
+          blocksView(x, z) ||
+          portalLights.some((p) => Math.hypot(x - p.x, z - p.z) < 3)
+        )
+          continue;
+        plant(
+          shade() > 0.4 ? "bay" : "laurel",
+          x,
+          z,
+          8.02 + shade() * 2.63,
+          land.ground(x, z),
+          shade,
+        );
+        const tree = plants.at(-1)!;
+        tree.avenue = { yaw: at.yaw };
+        register(tree);
+      }
+  }
+  // ZSH-5670 and 5710. At the inside of the bend the wall and
+  // asphalt come within a metre. Use the wider paving at either end.
+  const roadBank = wings.find((w) => w.id === "nanguang-b-1")!;
+  const bankTrees = noise(seed ^ 28414);
+  for (const [u, v] of [
+    [-21.86, 9.92],
+    [-16.5, 8.98],
+    [17.62, 8.87],
+    [22.06, 9.81],
+    [29.07, 10.94],
+  ] as const) {
+    const p = local(roadBank, u, v);
+    if (land.at(p.x, p.z) === Surface.Asphalt || close(p.x, p.z)) continue;
+    plant("laurel", p.x, p.z, 8.8 + bankTrees() * 2.02, land.ground(p.x, p.z), bankTrees);
+    const t = plants.at(-1)!;
+    t.avenue = { yaw: roadBank.yaw };
+    register(t);
+  }
+  // EW15 and J05-14: single canopy, ornamental neighbours, low
+  // planting on the water side. Preserve all existing street seeds.
+  const grove = noise(seed ^ 2984);
+  for (const [u, v, h, s] of [
+    [0.22, 0.35, 6.91, "banyan"],
+    [-6.31, 1.92, 4.93, "bay"],
+    [5.92, -0.94, 2.64, "topiary"],
+  ] as const) {
+    const at = local(islet, u, v);
+    plant(s, at.x, at.z, h, s === "banyan" ? 0.61 : islet.level, grove);
+  }
+  for (const item of islet.shrubs) {
+    const at = local(islet, item[0]!, item[1]!);
+    plant("shrub", at.x, at.z, 0.85 + grove() * 0.49, islet.level, grove);
+    if (grove() > 0.55) plants.at(-1)!.tone = 2;
+  }
+  // F18, J10-04 and the top view at AV2 18 s show a mown
+  // fan. The tree belts on each side narrow to a central path.
+  // Thin after placement to keep all other planting seeds stable.
+  const axis = audienceFrame(wings.find((p) => p.id === "music")!);
+  const thinned = plants.filter((tree) => {
+    if (Math.abs(tree.x - axis.x) > 132 || Math.abs(tree.z - axis.z) > 131) return true;
+    const q = toLocal(axis, tree);
+    const v = -q.z,
+      u = Math.abs(q.x);
+    if (v < 9 || v > 111) return true;
+    const width = Math.max(8, Math.min(v * 1.81 + 6, (95 - v) * 0.72 + 8, 52));
+    return u > width || Math.hypot(u, v) > 112;
+  });
+
+  const group = noise(seed ^ 18754);
+  const rest = plants.length;
+  // J10-04 and F18 put the small foreground groups beside the steps,
+  // clear of the ring path. The exact positions are estimates.
+  for (const [u, v, h] of [
+    [-9.7, 44, 6.2],
+    [-16.55, 40.4, 5.89],
+    [-24, 38, 7.28],
+    [-13, 47, 6.21],
+    [-20, 44, 6.21],
+    [-29, 34, 7.1],
+    [14, 43, 4.79],
+    [21, 39, 6.11],
+    [25, 43, 5.9],
+    [32, 33, 6.46],
+  ] as const) {
+    const q = local(axis, u, -v);
+    plant("bay", q.x, q.z, h, land.ground(q.x, q.z), group);
+    for (let i = 0; i < 3; i++) {
+      const x = q.x + group() * 2 - 1,
+        z = q.z + group() * 2 - 1;
+      plant("shrub", x, z, 0.56 + group() * 0.31, land.ground(x, z), group);
+    }
+  }
+  // J17-04: low groups along the lake bank. Keep the gaps for
+  // foot traffic at each end and plant only on the surveyed lawn.
+  const green = noise(seed ^ 32493);
+  const teaching = wings.find((w) => w.id === "public-2")!;
+  for (const depth of [-42.16, -16.71]) {
+    for (let i = -27; i <= 27; i++) {
+      if (Math.abs(i % 12) < 2) continue;
+      const q = local(teaching, i * 1.249, depth + (green() - 0.5) * 1.31);
+      if (land.at(q.x, q.z) === Surface.Grass)
+        plant("shrub", q.x, q.z, 0.72 + 0.731 * green(), 0, green);
+    }
+  }
+  // J14-02 and J14-04. Leave the centre of the court open to
+  // the bridge. The two groves have separate understorey clusters.
+  const trade = wings.find((w) => w.id === "economics-south-1")!;
+  for (const [x, z] of [
+    [-6, -14.64],
+    [11.41, -16.12],
+    [-5.33, -23.77],
+    [11.3, -25.02],
+    [-14.44, 12.24],
+  ] as const) {
+    const q = local(trade, x, z);
+    if (land.at(q.x, q.z) !== Surface.Grass) continue;
+    plant("bay", q.x, q.z, 5.1 + 2.27 * green(), 0, green);
+    for (let i = 0; i < 9; i++) {
+      const t = local(trade, x + (green() - 0.5) * 4.22, z + (green() - 0.5) * 3.22);
+      if (land.at(t.x, t.z) === Surface.Grass)
+        plant("shrub", t.x, t.z, 0.657 + green() * 0.746, 0, green);
+    }
+  }
+  // EW77-19 and VR4 show the same two clusters. Keep this new
+  // variation independent of the order of all street-tree placements.
+  const nan = noise(seed ^ 43271);
+  for (const well of squareWells) {
+    plant(well.banyan ? "banyan" : "palm", well.x, well.z, well.height, 0.341, nan);
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3,
+        r = well.r * 0.56;
+      plant(
+        "shrub",
+        well.x + Math.sin(a) * r,
+        well.z + Math.cos(a) * r,
+        0.35 + nan() * 0.12,
+        0.338,
+        nan,
+      );
+    }
+  }
+  // J23-28: young broadleaf trees between the short grass bank and
+  // the pale path. The shop lane has a line of trees beside the hall.
+  const courtSeed = noise(seed ^ 113101);
+  const neighbour = wings.find((w) => w.id === "fengting-6")!;
+  for (const [x, z] of [
+    [563, -380],
+    [567, -379.82],
+    [571, -381.7],
+    [583, -383.67],
+    [586, -381.2],
+  ] as const) {
+    if (land.at(x, z) === Surface.Grass)
+      plant("bay", x, z, 4.1 + courtSeed() * 0.85, land.ground(x, z), courtSeed);
+  }
+  for (let i = -3; i <= 3; i++) {
+    const v = local(neighbour, i * 6.3, 20.75);
+    plant("laurel", v.x, v.z, 7.56 + courtSeed() * 1.45, land.ground(v.x, v.z), courtSeed);
+    for (let j = -3; j <= 3; j++) {
+      const q = local(neighbour, i * 6.3 + j * 0.88, 19.56);
+      plant("shrub", q.x, q.z, 0.87 + courtSeed() * 0.085, land.ground(q.x, q.z), courtSeed);
+    }
+  }
+  const saplings = noise(seed ^ 318173);
+  for (const [x, z] of [
+    [562.6, -372.35],
+    [566.2, -374.54],
+    [569.6, -375.85],
+    [573.2, -377.5],
+    [576.98, -379.05],
+  ] as const) {
+    plant("bay", x, z, 3.63 + saplings() * 0.65, land.ground(x, z), saplings);
+    plants.at(-1)!.stakes = true;
+  }
+  // ZRG-1240. The broad paved apron ends at the tree rows. Move
+  // only the outer roots onto the verge, after the street-tree pass
+  // so it cannot reorder any of the remaining seeded placements.
+  for (const tree of apronTrees) {
+    tree.z = 145.59;
+    tree.y = land.ground(tree.x, tree.z);
+    tree.avenue = { yaw: 0 };
+  }
+  return thinned.concat(plants.slice(rest)).filter((p) => {
+    if (p.x > 370 && p.x < 450 && p.z < -272 && p.z > -365) {
+      const v = toLocal(neighbour, p);
+      if (v.x > -40 && v.x < 32 && Math.abs(v.z - 15.9) < 3.4) return false;
+    }
+    // VR3: the foot of the two service paths is open to the avenue.
+    // Thin after placement to preserve the remaining street tree sizes.
+    if (p.avenue && Math.hypot(p.x - 103, p.z + 515) < 3.3) return false;
+    if (p.x > 625 && p.x < 820 && p.z > -280 && p.z < -164) {
+      const n = pitches[0]!,
+        u = p.x - n.x,
+        v = p.z - n.z;
+      if (
+        Math.hypot(Math.max(0, Math.abs(u) - n.cap), v) < n.verge - 0.3 ||
+        (u > -n.cap - 28 && u < -n.cap && v > n.radius - 0.8 && v < n.verge)
+      )
+        return false;
+    }
+    return !onSouthField(p, 1.23);
+  });
 }

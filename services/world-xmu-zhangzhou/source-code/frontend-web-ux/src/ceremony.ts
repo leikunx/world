@@ -1,3 +1,4 @@
+import { tunnelWarning } from "./avenues";
 import { roadNames } from "./site-plan";
 import { halls } from "./residential-sites";
 import { pavilion, summitHeight } from "./hills";
@@ -316,6 +317,69 @@ function campusSigns() {
     face.position.set(s * 5.46, 0.917, 152.025);
     signs.add(face);
   }
+  // Approaching the tunnel, the speed disc shares a post with
+  // the yellow warning triangle. The reverse is bare metal.
+  const plate = new T.Mesh(speed, limit);
+  plate.scale.setScalar(1.98);
+  const pole = local(tunnelWarning, 0, 0.123);
+  plate.position.set(pole.x, 2.246, pole.z);
+  plate.rotation.y = tunnelWarning.yaw;
+  const warning = texture(256, 224, (c) => {
+    c.fillStyle = "#25221c";
+    c.beginPath();
+    c.moveTo(128, 0);
+    c.lineTo(0, 224);
+    c.lineTo(256, 224);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = "#eeb439";
+    c.lineWidth = 12;
+    c.beginPath();
+    c.moveTo(128, 31);
+    c.lineTo(30, 207);
+    c.lineTo(226, 207);
+    c.closePath();
+    c.fillStyle = "#eeb439";
+    c.fill();
+    c.fillStyle = "#28261f";
+    c.beginPath();
+    c.arc(128, 146, 45, Math.PI, 2 * Math.PI);
+    c.lineTo(173, 189);
+    c.lineTo(83, 189);
+    c.closePath();
+    c.fill();
+    c.beginPath();
+    c.arc(128, 148, 28, Math.PI, 2 * Math.PI);
+    c.lineTo(156, 191);
+    c.lineTo(100, 191);
+    c.closePath();
+    c.stroke();
+  });
+  const warningPlate = new T.Mesh(
+    new T.PlaneGeometry(0.814, 0.712),
+    new T.MeshLambertMaterial({ map: warning, alphaTest: 0.48 }),
+  );
+  warningPlate.position.set(pole.x, 2.988, pole.z);
+  warningPlate.rotation.y = tunnelWarning.yaw;
+  const reverse = new T.Mesh(
+    warningPlate.geometry,
+    new T.MeshLambertMaterial({
+      map: texture(64, 56, (c) => {
+        c.fillStyle = "#787774";
+        c.beginPath();
+        c.moveTo(32, 0);
+        c.lineTo(64, 56);
+        c.lineTo(0, 56);
+        c.closePath();
+        c.fill();
+      }),
+      alphaTest: 0.48,
+      side: T.BackSide,
+    }),
+  );
+  reverse.position.copy(warningPlate.position);
+  reverse.rotation.copy(warningPlate.rotation);
+  signs.add(plate, warningPlate, reverse);
   // Lettering on the fascias is wayfinding for the reconstruction.
   const named = new Set<string>();
   for (const h of halls) {
@@ -330,6 +394,77 @@ function campusSigns() {
     signs.add(gold);
     named.add(h.wing.name);
   }
+  // J22-03. Use typeset wayfinding, without reproducing a photograph.
+  const hall = wings.find((w) => w.id === "south-dining-1")!;
+  named.add(hall.name);
+  const nameplate = texture(1536, 96, (c) => {
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillStyle = "#995311";
+    c.font = "bold 61px serif";
+    c.fillText("DINING HALL", 207, 51, 361);
+    c.font = 'bold 63px "Kaiti SC", "Songti SC",serif';
+    c.fillText("厦 门 大 学 漳 州 校 区 学 生 食 堂", 962, 51, 1072);
+  });
+  const diningSign = new T.Mesh(
+    new T.PlaneGeometry(15.891, 1.061),
+    new T.MeshStandardMaterial({
+      map: nameplate,
+      transparent: true,
+      depthWrite: false,
+      roughness: 0.49,
+      metalness: 0.21,
+    }),
+  );
+  diningSign.position.set(hall.x - 2.87, 8.039, hall.z + 23.041);
+  signs.add(diningSign);
+  // EW77-19. On both the near and distant mesh the pale fascia
+  // faces +X in hall space, perpendicular to the long ridge.
+  const northern = wings.find((w) => w.id === "north-dining-1")!;
+  named.add(northern.name);
+  const ink = texture(1024, 112, (c) => {
+    c.fillStyle = "#432d24";
+    c.font = 'bold 74px "Kaiti SC", "Songti SC", serif';
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText("厦 门 大 学 漳 州 校 区 学 生 食 堂", 512, 60, 983);
+  });
+  const northName = new T.Mesh(
+    new T.PlaneGeometry(7.78, 0.899),
+    new T.MeshStandardMaterial({ map: ink, transparent: true, depthWrite: false, roughness: 0.66 }),
+  );
+  northName.rotation.y = northern.yaw + Math.PI / 2;
+  const hangName = (near: boolean) => {
+    const p = local(northern, near ? 44.276 : 44.081, -1.65);
+    northName.position.set(p.x, near ? 6.62 : 6.72, p.z);
+  };
+  hangName(false);
+  signs.add(northName);
+  // EW53-03 shows this inscription above the commercial doors. Tenant
+  // adverts and the temporary race arch are deliberately omitted.
+  const shop = wings.find((w) => w.id === "north-store-1")!;
+  named.add(shop.name);
+  const shopFront = local(shop, 0, 13.345);
+  const plaque = texture(1536, 82, (c) => {
+    c.fillStyle = "#744017";
+    c.font = 'bold 62px "Songti SC",serif';
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText("厦 门 大 学 漳 州 校 区 商 场    SUPERMARKET", 768, 45, 1467);
+  });
+  const market = new T.Mesh(
+    new T.PlaneGeometry(16.21, 0.805),
+    new T.MeshStandardMaterial({
+      map: plaque,
+      transparent: true,
+      depthWrite: false,
+      roughness: 0.49,
+      metalness: 0.2,
+    }),
+  );
+  market.position.set(shopFront.x, 4.619, shopFront.z);
+  market.rotation.y = shop.yaw;
+  signs.add(market);
   for (const w of wings) {
     if (
       w.id === "music" ||
@@ -361,6 +496,7 @@ function campusSigns() {
       if (site) for (const m of labels.get(site) ?? []) m.visible = false;
       // The close-up portico includes a solid bronze relief. Put the name
       // on its metal lip and suppress the distant kit's flat medallion.
+      hangName(site?.id === "north-dining");
       const fine = site?.id === "library";
       book.visible = !fine;
       library.position.set(0, fine ? 9.72 : 7.56, fine ? 0.47 : 3.986);

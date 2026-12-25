@@ -77,7 +77,7 @@ def grounds(land, xx, zz, pt, path, box, sites):
         poly = np.array([pt(c["x"]+co*u+si*v,c["z"]-si*u+co*v)
                          for i,j in [(-1,-1),(1,-1),(1,1),(-1,1)]
                          for u,v in [(i*c["length"]/2,j*c["width"]/2)]],np.int32)
-        surface = {"volley":9, "basket":8, "futsal":6, "tennis":9}[c["kind"]]
+        surface = {"volley":9, "pickleball":9, "basket":8, "futsal":6, "tennis":9}[c["kind"]]
         cv2.fillConvexPoly(land,poly,surface)
     for p in sites["pitches"]:
         co, si = math.cos(p["yaw"]),math.sin(p["yaw"])
@@ -90,10 +90,31 @@ def grounds(land, xx, zz, pt, path, box, sites):
         edge = radius + p["lanes"]*1.22 + .52
         # Sprint straight continues past the tangent in the running direction.
         chute = (v*p["sprint"]>=radius) & (np.abs(v)<edge)
-        chute &= (u*p["sprint"]<p["cap"]) & (u*p["sprint"]>-p["cap"]-27)
+        # Allow half a cell diagonal at the cut end so the final
+        # centres of both outside lanes classify as track.
+        end_pad = .531
+        chute &= (u*p["sprint"]<p["cap"]) & (u*p["sprint"]>-p["cap"]-27-end_pad)
         land[distance<edge+4] = 2
+        if p["x"] < 0:
+            # EW49-02: pale drainage strip, clear standing space behind
+            # the 100 m sprint and a hard apron leading to the stands.
+            apron = (u > -p["cap"]-30.5) & (u < -p["cap"]) & (v > radius-2) & (v < edge+2)
+            land[apron | ((np.abs(u) < 36) & (v > -40) & (v < -edge))] = 2
         land[(distance<edge)|chute] = 5
         land[distance<radius] = 6
+        if p["x"] > 0:
+            # Two grass insets in the red southern apron (VA1-0412).
+            tip = -u - p["half"] - 6.5
+            wedge = (tip>0) & (np.abs(v)>4+.13*tip) & (np.abs(v)<29-1.41*tip)
+            land[(distance < radius) & (np.abs(u)>p["half"]+2.8)] = 5
+            land[(distance < radius) & wedge] = 1
+        if p["x"] < 0:
+            lip = p["half"] + 2.5
+            land[(distance < radius) & (-u > lip)] = 5
+            # The ground photo shows a triangular grass patch in
+            # the red jump apron, not an extension of the football pitch.
+            inset = -u - p["half"] - 7.1
+            land[(distance<radius) & (inset>0) & (np.abs(v)+.84*inset<13)] = 1
     for p in sites["pools"]:
         x,z = p["x"],p["z"]
         box(x-24,x+24,z-10,z+10,10)

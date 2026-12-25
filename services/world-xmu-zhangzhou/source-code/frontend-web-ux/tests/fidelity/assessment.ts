@@ -7,6 +7,8 @@ import {
   archivedViews,
   archivedV2,
   archivedV3,
+  archivedV4,
+  archivedV5,
   editionFor,
   supplementalViews,
 } from "./addendum";
@@ -47,9 +49,20 @@ export function assess(dir = base) {
     historical ||
       archivedV2.has(receipt.revision) ||
       (archivedV3.has(receipt.revision) && edition === "v3") ||
-      edition === "v4",
+      edition === "v4" ||
+      edition === "v5" ||
+      edition === "v5.1",
     "新版本须使用 v4 完整复核",
   );
+  assert(
+    historical || archivedV4.has(receipt.revision) || edition === "v5" || edition === "v5.1",
+    "新版本须使用 v5 完整复核",
+  );
+  assert(
+    historical || archivedV5.has(receipt.revision) || edition === "v5.1",
+    "新版本须使用 v5.1 订正记录",
+  );
+  assert((edition !== "v5" && edition !== "v5.1") || receipt.extra, "v5 须完整补拍");
   assert(edition !== "v4" || receipt.extra, "v4 须完整补拍");
   assert(edition !== "v3" || receipt.extra, "v3 须完整补拍");
   if (receipt.extra) {
@@ -225,8 +238,14 @@ export function markdown(dir = base) {
             (editionFor(report.证据版本!) !== "v2"
               ? "、[第三版记录](../../../test/supplements/v3/证据复核.json)"
               : "") +
-            (editionFor(report.证据版本!) === "v4"
+            (["v4", "v5", "v5.1"].includes(editionFor(report.证据版本!))
               ? "、[第四版记录](../../../test/supplements/v4/证据复核.json)"
+              : "") +
+            (["v5", "v5.1"].includes(editionFor(report.证据版本!))
+              ? "、[第五版记录](../../../test/supplements/v5/证据复核.json)"
+              : "") +
+            (editionFor(report.证据版本!) === "v5.1"
+              ? "、[第五版勘误](../../../test/supplements/v5.1/证据复核.json)"
               : "") +
             "，版本 " +
             report.证据版本 +

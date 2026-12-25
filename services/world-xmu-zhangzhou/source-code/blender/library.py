@@ -170,38 +170,22 @@ for y, f in fronts():
                     flight(14.33, 4.22, -0.74, 5.26, 3.06, 18)
                 metal_rail(4.23, 11.52, -1.41, 1.34)
                 metal_rail(17.14, 22.42, -0.56, 1.34)
-# Projecting plinth, eighteen broad treads and the fan-shaped parterre.
-# Keep each top exactly at the walking altitude used by survey.ts.
+# J04-02, EW54-15 and EW63-20 show curved nosings, intermediate
+# landings and round bushes. Work in ground coordinates, as in the
+# independent 011 white model. The library frame is 1.72 m above grade.
+sys.path.insert(0, str(SRC))
+from approach_parts import build as approach, source as approach_plan
+
+group("01b  Library approach • fan, twin ramps and clipped beds")
+surfacing = dict(stone=grey,salt=mat("Dressed east step","bcb9b3"),
+                 sand=mat("Speckled granite","a8a5a0"),
+                 inlay=mat("Entry guides","877d70"),edge=charcoal,
+                 ramp=stone, stripe=cream, joint=mat("Tread joint","766f69"),
+                 green=mat("Clipped evergreen","556d39"))
 with at(z=-1.72):
-    box(paver, -33, 33, -15.10, 0.80, 0, 3.021)
-    box(flamed, -33, 33, -15.10, 0.80, 3.021, 3.06)
-    for k in range(18):
-        y = -25.9 + 0.6 * k
-        z = (k + 1) * 0.17
-        width = min(78, 63 + 1.4 * (-y - 0.3 - 15))
-        box(grey, -width / 2, width / 2, y, y + 0.618, 0, z - 0.047)
-        box(
-            flamed if k % 2 else paver,
-            -width / 2 - 0.019,
-            width / 2 + 0.019,
-            y - 0.029,
-            y + 0.60,
-            z - 0.059,
-            z,
-        )
-    for sign in sides:
-        with at(mx=sign):
-            box(grey, 33, 38.51, -15.1, -1.14, 0, 2.74)
-            box(wallB, 33, 38.63, -15.19, -1.04, 2.74, 2.88)
-            for x in (16, 20.75, 25.5, 30.25):
-                box(stone, x - 1.63, x + 1.63, -21.48, -14.98, 0, 3.025)
-                box(wall, x - 1.68, x + 1.68, -21.52, -15.04, 3.025, 3.175)
-                box(
-                    mat("Clipped evergreen", "556d39"), x - 1.504, x + 1.504, -21.326, -15.271, 3.175, 3.626
-                )
-            for i in range(6):
-                x = 5.04 + i * 4.70
-                box(grey, x - 0.053, x + 0.053, -15.10, 0.42, 3.06, 3.071)
+    approach(json.loads(approach_plan.read_text()),
+             lambda tone,vertices,faces: add_solid(surfacing[tone],vertices,faces),True)
+group("01c  Rear foundation")
 # Opaque occupied volume behind the deep returns
 box(soffit, -28.65, 28.65, 4.27, D - 4.27, 1.333, 25.85)
 box(soffit, -25.75, 25.75, 4.31, D - 4.31, 25.85, 28.80)

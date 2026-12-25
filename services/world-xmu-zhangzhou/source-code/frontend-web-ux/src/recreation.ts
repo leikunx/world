@@ -1,5 +1,7 @@
+import type { Light } from "./daylight";
 import { stands } from "./sports-sites";
 import { blocks } from "./sport-model";
+import apron from "../../../data/survey/archery-apron.json";
 import terraces from "../../../data/survey/stands.json";
 import * as T from "three";
 import { Pieces, Finish as F, type Kit, white, trim } from "./kit";
@@ -7,6 +9,9 @@ import { local, type Pose } from "./survey";
 import {
   pitches,
   courts,
+  basketFoot,
+  pickle,
+  courtFinish,
   pools,
   floodlights,
   strips,
@@ -19,7 +24,7 @@ import { paintSurface, type Stamp, type Linework } from "./court-lines";
 const sides = [-1, 1] as const;
 const steel = 0x7c8c90,
   scarlet = 0xb3312a;
-export function recreation(kit: Kit, material: T.Material) {
+export function recreation(kit: Kit, material: T.Material, light?: Light) {
   const b = new Pieces(),
     root = new T.Group();
   const stamps = new Map<Linework, Stamp[]>();
@@ -68,6 +73,20 @@ export function recreation(kit: Kit, material: T.Material) {
   }
   for (const p of pitches) {
     goals(p, p.half, 3.66, 2.44, 2);
+    if (p.x < 0) {
+      // Mark the actual start apron only. The inner lane is number one.
+      sheet(
+        "start",
+        p,
+        -p.cap - 25.3,
+        0.015,
+        p.radius + 3 * 1.22,
+        6 * 1.22,
+        1.8,
+        -Math.PI / 2,
+        -Math.PI / 2,
+      );
+    }
     for (const s of sides)
       for (const k of sides) {
         const x = p.half * s,
@@ -93,18 +112,27 @@ export function recreation(kit: Kit, material: T.Material) {
   }
   for (const c of courts) {
     b.frame(c);
-    sheet(
-      c.kind === "basket" && c.x < 0 ? "south" : c.kind,
-      c,
-      0,
-      0.018,
-      0,
-      c.length,
-      c.width,
-      0,
-      -Math.PI / 2,
-    );
+    sheet(courtFinish(c), c, 0, 0.018, 0, c.length, c.width, 0, -Math.PI / 2);
     if (c.kind === "futsal") goals(c, 12.5, 1.5, 2, 1);
+    if (c.kind === "pickleball") {
+      const { post, top } = pickle;
+      sheet("rope", c, 0, top / 2, 0, 2 * post, top - 0.045, Math.PI / 2);
+      for (const side of sides) {
+        b.post(0, (top + 0.12) / 2, side * post, 0.136, top + 0.12, 0x223846);
+        b.box(
+          0,
+          top - 0.026,
+          (side * post) / 2,
+          0.041,
+          0.047,
+          post,
+          white,
+          F.Paint,
+          0,
+          -side * 0.014,
+        );
+      }
+    }
     if (c.kind === "tennis" || c.kind === "volley") {
       const v = c.kind === "volley",
         r = v ? 5.35 : 6.35,
@@ -116,11 +144,45 @@ export function recreation(kit: Kit, material: T.Material) {
     }
     if (c.kind === "basket")
       for (const s of sides) {
-        b.box(s * 14.64, 1.57, 0, 0.31, 3.14, 0.28, 0x217365, F.Steel);
-        b.box(s * 13.69, 3.12, 0, 2.12, 0.26, 0.21, steel, F.Steel);
-        b.box(s * 12.74, 3.444, 0, 0.12, 1.09, 1.83, 0xd9e3d6, F.Steel);
-        b.box(s * 12.66, 3.12, 0, 0.036, 0.37, 0.73, scarlet);
-        b.box(s * 12.62, 3.13, 0, 0.02, 0.27, 0.64, white);
+        // EW49-08 and ZSH-5060 distinguish the six transparent
+        // southern panes from the other sites. Dimensions D.
+        const clear = c.x < 0;
+        const edge = clear ? 0xd1ded7 : 0x31433f;
+        const p = basketFoot,
+          green = 0x18755e;
+        b.box(s * p.x, p.height * 0.5, 0, p.width, p.height, p.depth, green, F.Paint);
+        b.box(s * p.x, 1.57, 0, 0.31, 3.14, 0.28, green, F.Steel);
+        b.box(s * 13.69, 3.12, 0, 2.12, 0.188, 0.184, green, F.Steel);
+        b.box(s * 13.74, 2.613, 0, 1.97, 0.128, 0.143, green, F.Steel, 0, 0, -s * 0.55);
+        b.tier(1);
+        for (const side of sides) {
+          b.box(
+            s * 13.69,
+            3.346,
+            0.204 * side,
+            1.92,
+            0.067,
+            0.071,
+            green,
+            F.Steel,
+            side * s * 0.21,
+            0,
+            -s * 0.269,
+          );
+          b.box(s * p.x, 0.427, side * 0.248, 0.85, 0.059, 0.075, 0x355e52, F.Steel);
+          b.box(s * 12.668, 3.448, side * 0.891, 0.035, 1.105, 0.042, edge, F.Steel);
+          b.box(s * 12.67, 3.444 + side * 0.528, 0, 0.042, 0.036, 1.8, edge, F.Steel);
+        }
+        b.tier(0);
+        if (clear) {
+          sheet("backboard", c, s * 12.697, 3.444, 0, 1.8, 1.08, Math.PI / 2);
+          // Bracket between the pane and the back of the ring.
+          b.box(s * 12.662, 3.058, 0, 0.098, 0.089, 0.145, scarlet, F.Steel);
+        } else {
+          b.box(s * 12.74, 3.444, 0, 0.12, 1.09, 1.83, 0xd9e3d6, F.Steel);
+          b.box(s * 12.66, 3.12, 0, 0.036, 0.37, 0.73, scarlet);
+          b.box(s * 12.62, 3.13, 0, 0.02, 0.27, 0.64, white);
+        }
         b.put("ring", s * 12.41, 3.051, 0, 0.49, 0.059, 0.49, 0xdc4824, F.Steel);
       }
   }
@@ -149,9 +211,7 @@ export function recreation(kit: Kit, material: T.Material) {
       b.box(home - i * base, 0.044, line - j * base, side, 0.089, side, white, F.Paint);
     }
   b.box(home - 13, 0.041, line - 13, 0.61, 0.082, 0.15, white, F.Paint, Math.PI / 4);
-  // The plan only resolves the separate safety enclosure. No target count
-  // or open access to the range is inferred from the diagram.
-  b.box(archery.x, 1.72, archery.z - archery.d / 2, archery.w, 3.44, 0.08, 0x356558, F.Paint);
+  blocks(b, archery, apron);
   for (const { x, z } of pools) {
     for (const side of sides) {
       b.box(x, 0.062, z + side * 10, 49.4, 0.16, 0.76, white, F.Stone);
@@ -159,7 +219,14 @@ export function recreation(kit: Kit, material: T.Material) {
       for (let i = 0; i < 8; i++) {
         const lane = z - 8.75 + i * 2.5;
         b.box(x + side * 24.12, 0.313, lane, 0.51, 0.51, 0.57, 0xced6d4);
-        b.box(x + side * 24.08, 0.62, lane, 0.72, 0.128, 0.62, 0x4686a4, F.Paint);
+        b.box(x + side * 24.08, 0.62, lane, 0.72, 0.128, 0.62, 0x567d69, F.Paint);
+        // EW88-34: horizontal grip on the inside of the block, with
+        // short stand-offs. All three parts stay inside its footprint.
+        b.tier(1);
+        b.box(x + side * 23.804, 0.414, lane, 0.041, 0.044, 0.512, 0x343f42, F.Steel);
+        for (const k of sides)
+          b.box(x + side * 23.819, 0.48, lane + k * 0.22, 0.041, 0.168, 0.041, steel, F.Steel);
+        b.tier(0);
       }
     }
     for (let i = 1; i < 8; i++)
@@ -172,7 +239,7 @@ export function recreation(kit: Kit, material: T.Material) {
           0.087,
           9.54,
           0.087,
-          Math.abs(k) === 2 ? scarlet : i % 2 ? 0xf8d146 : 0x255e98,
+          i === 1 || i === 7 ? 0x198378 : i >= 3 && i <= 5 ? 0xf8d146 : 0x255e98,
           F.Paint,
           0,
           0,
@@ -202,7 +269,7 @@ export function recreation(kit: Kit, material: T.Material) {
   b.frame();
   const built = b.build(kit, material);
   root.add(built.root);
-  for (const [kind, items] of stamps) paintSurface(root, items, kind);
+  for (const [kind, items] of stamps) paintSurface(root, items, kind, light);
   root.name = "运动场与球场";
-  return root;
+  return { root, update: built.update };
 }

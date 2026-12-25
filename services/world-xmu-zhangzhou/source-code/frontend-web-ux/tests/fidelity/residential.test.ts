@@ -264,3 +264,69 @@ test("the inner bend and approaches retain a continuous hard surface on both leg
     }
   }
 }, 30000);
+
+import { terrace, bankFace } from "../../src/residential-sites";
+import { tunnelWarning } from "../../src/avenues";
+import face from "../../../../data/survey/nanguang-bank.json";
+
+test("both sides of the hill warning remain open and the physical post blocks travel", () => {
+  for (const seed of [517, 941, 1321, 9299911]) {
+    const nav = new Navigation(land, plantings(land, seed));
+    const p = tunnelWarning;
+    expect(nav.support(p.x, p.z, 0)).toBeNull();
+    expect(nav.cameraClear(p.x, 1.65, p.z)).toBe(false);
+    for (const side of [-1, 1]) {
+      const q = local(p, side * 1.2, 0);
+      expect(nav.support(q.x, q.z, 0)).toBe(0);
+      const r = local(p, side * 0.24, 0.084);
+      expect(nav.cameraClear(r.x, 2.31, r.z)).toBe(false);
+    }
+  }
+});
+
+test("the first terrace has a solid stone face and raised roofs recover at the same point", async () => {
+  const courts = wings.filter((w) => w.id.startsWith("nanguang-b-")).slice(0, 3);
+  const front = courts[0]!;
+  expect(courts.map(terrace)).toEqual([2.36, 3.46, 4.49]);
+  const cap = face.bankCap0[0]!;
+  expect(cap[1]! + cap[4]! / 2).toBeCloseTo(terrace(front), 3);
+  expect(face.railTube1.length + face.railTube0.length).toEqual(3);
+  expect(Math.abs(13 * face.bankCore0[0]![3]! - front.w)).toBeLessThan(0.02);
+  const nav = new Navigation(land, plantings(land, 517));
+  const player = new Journey(nav);
+  for (const w of courts) {
+    for (const u of [-0.445, 0, 0.445]) {
+      for (const v of [-0.27, 0, 0.27]) {
+        const q = local(w, w.w * u, w.d * v);
+        const now = roofLevel(w, q.x, q.z);
+        const old = JSON.stringify({
+          ...JSON.parse(player.serialize()),
+          ...q,
+          groundRevision: 2,
+          y: now - terrace(w),
+          mode: "walk",
+        });
+        expect(player.restore(old)).toBe(false);
+        expect(await player.restorePosition(old)).toBe(true);
+        expect(player.feet).toBeCloseTo(now, 6);
+        expect(player.eye.x).toBe(q.x);
+        expect(player.eye.z).toBe(q.z);
+        expect(new Journey(nav).restore(player.serialize())).toBe(true);
+      }
+    }
+  }
+  for (let u = -23; u < 23; u += 0.25) {
+    const p = local(front, u, bankFace);
+    expect(nav.support(p.x, p.z, 0)).toBeNull();
+    expect(nav.cameraClear(p.x, 1.34, p.z)).toBe(false);
+    expect(nav.canFly(p.x, p.z, 2.48)).toBe(false);
+  }
+  const near = local(front, 0, bankFace + 1.16);
+  expect(player.moveTo(near, -front.yaw)).toBe(true);
+  for (let i = 0; i < 60; i++) player.tick({ ...neutral(), forward: 1 });
+  const stop = toLocal(front, player.eye);
+  expect(stop.z - bankFace).toBeGreaterThan(0.31);
+  expect(stop.z - bankFace).toBeLessThan(0.61);
+  for (let i = 0; i < 60; i++) player.tick({ ...neutral(), forward: -1 });
+  expect(toLocal(front, player.eye).z - stop.z).toBeGreaterThan(2.32);
+});

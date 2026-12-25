@@ -96,7 +96,13 @@ def avenues(land, pt, box, path):
     path([(7,-437),(25,-445),(38,-444)], 4, 2)
     path([(11,-424),(33,-427),(42,-427)], 3.6, 2)
     path(curve([(10,-402),(48,-399),(86,-397),(112,-399),(133,-402)]),4.9,2)
-    path(curve([(87,-526),(106,-516),(121,-522),(135,-531),(151,-542),(165,-553)]),3.9,2)
+    # 095, VR3 and P. Two parallel branches from the bend, a planted
+    # divider at the far end, a return walk beside the short building.
+    # Keep the pond by the practice fairway across the forest, not here.
+    path(curve([(87,-526),(104,-515),(119,-522),(135,-532),(153,-544),(161,-550)]),5.2,2)
+    path([(103,-515),(114,-518),(130,-528),(155,-545),(160,-549)],4.3,2)
+    path([(104,-515),(117,-508),(125,-513),(147,-530),(151,-534)],3.7,2)
+    path([(147,-530),(150,-535),(148,-541)],3.2,2)
     path([(91,-521),(74,-507),(71,-496),(69,-476),(76,-461),(87,-446),
           (95,-416),(101,-399)],3.4,2)
     path([(6,-513),(15,-531),(38,-561)],3.5,2)
@@ -131,6 +137,17 @@ def avenues(land, pt, box, path):
     path([(511,-354),(491,-410),(467,-450)],5,2)
     path([(532,-360),(514,-414),(496,-468)],4.25,2)
     path([(356,-213),(342,-208),(334,-205)],4,2)
+    # ZCC 109–111 s, ZCB 126–130 s. The lane between 29 and 31 joins
+    # the two parallel streets. The apron in front of the shop is paved.
+    path([(389, -352), (395, -344), (405, -324), (418, -300), (424, -285)], 5.28, 2)
+    path([(394, -333), (402, -317), (414, -295)], 2.8, 1)
+    path([(402, -336), (411, -320), (420, -302)], 2.54, 1)
+    path([(407.5, -324), (414.7, -311)], 4.43, 2)
+    # J23-28. Short lawn above Zijin Road and a fork past the gable.
+    path([(562, -380), (570, -379), (578, -381), (583, -381)], 8.1, 1)
+    path([(558,-369),(563,-374),(570,-378),(578,-384),(588,-388)], 2.34, 2)
+    path([(575,-382),(581,-377),(589,-376)],2.43,2)
+    # The lane meets the through road at grade. Paint the road last.
     carry = land == 3
     for name, v in roads.items():
         if name in ("凌波路教学段", "栖霞路"):
@@ -146,6 +163,9 @@ def avenues(land, pt, box, path):
             if (name in ("凌波路教学段", "栖霞路")) == light:
                 path(curve(v["anchors"]), v["width"], 2 if light else 3)
     box(-55, 55, 136, 144, 3)
+    # ZRG 99–124 s. The axis and both bicycle stands are joined by
+    # a continuous pale stone apron. No asphalt strip through the plaza.
+    box(-54,54,135,145,2)
     box(-6,6,133,149,2)
     for x,z in [(-204,140),(195,140),(361,140)]:
         box(x-7.5,x+7.5,144.7,146.7,2)

@@ -5,6 +5,22 @@ import type { Pose } from "./survey";
 // Instance transforms exported from the re-opened Blender collections.
 // Keep the structural white blocks and colour assignment independent.
 const surfaces: Record<string, [number, F]> = {
+  bankCore: [0x504e49, F.Stone],
+  granite: [0xaba597, F.Stone],
+  warmStone: [0xb6a993, F.Stone],
+  blueStone: [0x929799, F.Stone],
+  bankCap: [0x978e80, F.Stone],
+  railTube: [0xc9c7bf, F.Steel],
+  shutter: [0xa66b49, F.Steel],
+  shutterFold: [0x724934, F.Steel],
+  cinder: [0x949392, F.Ashlar],
+  cyanBand: [0x508d9e, F.Paint],
+  bluecap: [0x7fc9eb, F.Paint],
+  rounddark: [0x30444c, F.Glazing],
+  roundblueglass: [0x183351, F.Glazing],
+  roundtrim: [0xacb6b6, F.Steel],
+  hedge: [0x6a2c2b, F.Paint],
+  aqua: [0x8fbbb7, F.Glazing],
   oxide: [0x9e4034, F.Brick],
   sandbrick: [0xd4af79, F.Ochre],
   darkpane: [0x2d393f, F.Glazing],
@@ -29,6 +45,10 @@ const surfaces: Record<string, [number, F]> = {
   couplet: [0xa70e13, F.Paint],
   soffit: [0xffedcf, F.Paint],
   hexbase: [0xdbcbaa, F.Stone],
+  roundgranite: [0xc9c8c0, F.Stone],
+  aggregate: [0xaca697, F.Ashlar],
+  border: [0x777773, F.Stone],
+  cedar: [0xa28159, F.Timber],
   roundstone: [0xa88b6d, F.Stone],
   hexroof: [0x92302c, F.Tile],
   deck: [0x49bdd6, F.Paint],
@@ -53,6 +73,7 @@ const surfaces: Record<string, [number, F]> = {
   bench: [0xb76c49, F.Paint],
 };
 export function blocks(b: Pieces, p: Pose, data: Record<string, number[][]>, level = 0) {
+  const hall = "roundblueglass0" in data;
   for (const [key, parts] of Object.entries(data)) {
     const shape = key.slice(0, -1);
     const [color, finish] = surfaces[shape]!;
@@ -62,7 +83,9 @@ export function blocks(b: Pieces, p: Pose, data: Record<string, number[][]>, lev
         shape === "fan" || shape === "ochrefront" || shape === "garden" || shape === "pearl"
           ? shape
           : key.startsWith("round")
-            ? "post"
+            ? hall && a[3]! > 3
+              ? "drum"
+              : "post"
             : key.startsWith("hexroof")
               ? "hexroof"
               : key.startsWith("hexbase")
@@ -79,6 +102,7 @@ export function blocks(b: Pieces, p: Pose, data: Record<string, number[][]>, lev
         a[6]!,
         0,
         a[7]!,
+        shape !== "bluecap",
       );
   }
   b.frame();

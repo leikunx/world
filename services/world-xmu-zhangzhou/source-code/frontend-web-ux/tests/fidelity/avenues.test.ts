@@ -3,6 +3,7 @@ import { Land, decode, Surface } from "../../src/land";
 import { Navigation } from "../../src/navigation";
 import { plantings } from "../../src/plantings";
 import { local, wings } from "../../src/survey";
+import southRoads from "../../../../data/survey/residential-streets.json";
 import roads from "../../../../data/survey/avenues.json";
 import { service, type XZ } from "./dataset";
 import { engine } from "./replay";
@@ -199,3 +200,90 @@ test("both parts of 021 meet, the two piers block ground travel and the opening 
     }
   }
 });
+
+// P 35–41, EW86. Exercise the bent alignments independently of the old
+// 086/087 endpoints. Passing these regressions cannot pass either action.
+test("the two southern streets are walkable in both directions between the housing courts", async () => {
+  const run = await engine(service);
+  const streets = southRoads.slice(1);
+  expect(streets).toHaveLength(2);
+  for (const road of streets) {
+    const { samples, path, length } = axis(road.anchors);
+    for (const { seed, trees } of worlds) {
+      const record = run(
+        {
+          编号: road.name,
+          轨迹: path,
+          走廊半宽米: 1.8,
+          到点容差米: 0.41,
+          限时秒: Math.ceil(length / 2),
+        },
+        seed,
+      );
+      const msg = road.name + " " + seed;
+      expect(record.reason, msg).toBe("");
+      expect(record.ok, msg).toBe(true);
+      expect(record.reverse, msg).toBe(true);
+      expect(record.distance, msg).toBeGreaterThan(1.96 * length);
+      expect(Object.keys(record.surface).map(Number), msg).toEqual([Surface.Asphalt]);
+      const tall = trees.filter(
+        (t) => t.height >= 5 && t.x < -291 && t.x > -768 && t.z >= -222 && t.z < 146,
+      );
+      for (const side of [-1, 1]) {
+        const edge = side * (road.width / 2 + 3.6);
+        const checks = samples.filter((_, i) => i % 12 === 0);
+        const hits = checks.filter((p) =>
+          tall.some((t) => {
+            const dx = t.x - (p.x - p.dz * edge),
+              dz = t.z - (p.z + p.dx * edge);
+            return dx * dx + dz * dz < 25;
+          }),
+        );
+        expect(hits.length / checks.length, msg + " " + side).toBeGreaterThan(
+          side < 0 ? 0.68 : 0.57,
+        );
+      }
+    }
+  }
+}, 30000);
+
+// The dormitory segment and both approaches need to meet without an
+// intermediate reset. Follow the continuous route in ZSH-3150…5710.
+// The existing 064, 086 and 088 traces stay separate from this regression.
+test("the long turn from Ziqiang to the tunnel, dining hall and track has an unbroken return", async () => {
+  const run = await engine(service);
+  const { streets } = await import("../../../../data/survey/foothills.json").then((m) => m.default);
+  const path: XZ[] = [];
+  let length = 0;
+  for (const [road, reverse] of [
+    [streets.隧道接自强大道, true],
+    [streets.校区隧道, true],
+    [streets.南光路接隧道, true],
+    [southRoads[1]!, false],
+  ] as const) {
+    const piece = axis(road.anchors);
+    const points = reverse ? piece.path.reverse() : piece.path;
+    if (path.length) expect(points.shift()).toEqual(path.at(-1)!);
+    path.push(...points);
+    length += piece.length;
+  }
+  for (const seed of seeds) {
+    const result = run(
+      {
+        编号: "自强大道经隧道至南区食堂",
+        轨迹: path,
+        限时秒: Math.ceil(length / 2),
+        到点容差米: 0.41,
+        走廊半宽米: 1.8,
+      },
+      seed,
+    );
+    const message = seed + " " + result.segment + " " + result.reason;
+    expect(result.ok, message).toBe(true);
+    expect(result.reverse, message).toBe(true);
+    expect(result.distance, message).toBeGreaterThan(1.96 * length);
+    expect(result.range[1]!, message).toBeLessThan(0.08);
+    expect(result.contacts, message).toBe(0);
+    expect(Object.keys(result.surface).map(Number), message).toEqual([Surface.Asphalt]);
+  }
+}, 30000);

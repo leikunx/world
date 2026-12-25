@@ -1,5 +1,6 @@
+import { putApproach, roundBeds } from "./approach-geometry";
 import { Pieces, Finish as F, white, tiles, stone, dark, red, trim, glass } from "./kit";
-import { gateZ, pool, poolDeck, firstTread, stairHeight, steps, tread, stairWidth } from "./survey";
+import { gateZ, pool, poolDeck } from "./survey";
 
 const limestone = 0xe5e1d8,
   bronze = 0x544238,
@@ -231,32 +232,8 @@ function front(b: Pieces) {
   }
 }
 export function librarySteps(b: Pieces) {
-  // The front is a shallow fan. Slabs overlap *inside* the stair volume only.
-  for (let i = 0; i < steps; i++) {
-    const z = firstTread - i * tread,
-      y = ((i + 1) * stairHeight) / steps;
-    b.box(
-      0,
-      y / 2,
-      z - tread * 0.5,
-      stairWidth(z - tread * 0.5),
-      y,
-      tread + 0.006,
-      i % 2 ? 0xa39b91 : 0xb0a79d,
-      F.Stone,
-    );
-  }
-  b.box(0, stairHeight / 2, 7.23, 66, stairHeight, 15.75, 0xb7afa4, F.Stone);
-  for (const s of signs) {
-    b.box(s * 36, 1.44, 8.31, 5.1, 2.88, 14.2, 0xd0c7af, F.Stone);
-    for (let n = 0; n < 4; n++) {
-      const x = s * (16 + n * 4.75);
-      const z = 18.32;
-      b.put("slab", x, 2.04, z, 3.3, 1.7, 6.32, trim, F.Stone);
-      b.box(x, 2.98, z, 3.42, 0.19, 6.54, white);
-      b.box(x, 3.26, z, 3.21, 0.56, 6.22, 0x516626);
-    }
-  }
+  putApproach(b, F.Stone, F.Paint);
+  roundBeds(b, F.Stone, F.Paint);
 }
 export function library(b: Pieces) {
   b.frame();

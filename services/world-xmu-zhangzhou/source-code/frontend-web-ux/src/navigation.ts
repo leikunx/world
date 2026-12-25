@@ -1,19 +1,44 @@
+import poolStand from "../../../data/survey/swim-gallery.json";
+import hall from "../../../data/survey/sports-hall.json";
+import serviceWing from "../../../data/survey/north-return.json";
+import { shopRoof } from "./market";
+import annex from "../../../data/survey/lab-annex.json";
+import { diningWalls } from "./south-refectory";
+import { gallerySolids, galleryAt, galleryLevel } from "./gallery-links";
+import { approachSolids } from "./library-approach";
+import { courtSolids, courtRoof } from "./teaching-courts";
+import { isletSolids } from "./islet";
+import { stageSolids } from "./theatre";
 import { gardenSolids } from "./foothill-sites";
 import { bore, portalLights, section, tunnelFloor, tunnelSpace } from "./tunnel";
-import { dwellingRoof, dwellingSolids, entranceSolids, trussSolids } from "./residential-sites";
+import {
+  terrace,
+  bankFace,
+  dwellingRoof,
+  dwellingSolids,
+  entranceSolids,
+  trussSolids,
+} from "./residential-sites";
 import { northSolids } from "./north-quarter";
 import { cuiSolids } from "./cui";
 import { hillSolids } from "./hills";
 import { moonColliders } from "./moon";
 import { crossings, deckHeight } from "./crossings";
-import { islands, lamps, seats, bicycles, roadNames } from "./site-plan";
+import { tunnelWarning } from "./avenues";
+import {
+  plantedBeds,
+  lamps,
+  seats,
+  bicycles,
+  roadNames,
+  nanyangScreen,
+  xuerenRail,
+} from "./site-plan";
 import { beds, flowerBanks } from "./beds";
 import { sportsColliders } from "./sports-sites";
 import { inside, Land, Surface } from "./land";
 import {
-  arcadeBays,
   stairTower,
-  colonnades,
   gateZ,
   monumentZ,
   pool,
@@ -27,7 +52,8 @@ import {
 import type { Plant } from "./plantings";
 
 const bucket = 24;
-const radius = 0.36;
+export const playerRadius = 0.36;
+const radius = playerRadius;
 type Solid = {
   x: number;
   z: number;
@@ -38,6 +64,7 @@ type Solid = {
   cos: number;
   sin: number;
   roof?: Wing;
+  displacesPriorGround: boolean;
 };
 function key(x: number, z: number) {
   return Math.floor(x / bucket) + Math.floor(z / bucket) * 512;
@@ -54,9 +81,29 @@ export function roofLevel(w: Wing, x: number, z: number) {
   const at = toLocal(w, { x, z });
   const u = Math.abs(at.x),
     v = Math.abs(at.z);
+  if (w.kind === "pool") {
+    // EW49-23. A spectator gallery rises above the changing rooms.
+    const g = poolStand;
+    if (at.x < g.split) return g.annexTop;
+    const row = Math.min(g.rows - 1, Math.max(0, Math.ceil((g.front - at.z) / g.tread)));
+    return g.base + row * g.rise;
+  }
+  if (w.id === "north-store-1") return shopRoof(u, at.z);
   const court = dwellingRoof(w, u, v);
   if (court !== undefined) return court;
   if (w.kind === "tower") return w.h + 0.324;
+  if (w.id.startsWith("biochem-lab-")) {
+    // The light ridge and both pitched verges project above the roof.
+    if (v <= annex.ridgeDepth / 2) return annex.ridge + annex.ridgeHeight / 2;
+    const edge = u >= w.w / 2 + 0.23;
+    return (
+      annex.base +
+      annex.rise * Math.max(0, 1 - v / annex.half) +
+      (edge
+        ? 0.04 + 0.096 / Math.cos(annex.pitch)
+        : Math.max(0.095, annex.thickness / 2 / Math.cos(annex.pitch)))
+    );
+  }
   if (!w.rise) return w.h + (w.kind === "utility" ? 1.54 : 0.19);
   if (w.kind === "library" || w.kind === "rear" || w.kind === "entry") {
     // Upper envelopes of the stepped roofs, which have no walkable deck.
@@ -81,6 +128,7 @@ export class Navigation {
       low = 0,
       yaw = 0,
       roof?: Wing,
+      displacesPriorGround = false,
     ) => {
       const item = {
         x,
@@ -92,6 +140,7 @@ export class Navigation {
         cos: Math.cos(yaw),
         sin: Math.sin(yaw),
         roof,
+        displacesPriorGround,
       };
       const reach = Math.hypot(w, d) / 2 + 1;
       for (let i = Math.floor((x - reach) / bucket); i <= Math.floor((x + reach) / bucket); i++)
@@ -103,7 +152,17 @@ export class Navigation {
         }
     };
     gardenSolids(add);
+    approachSolids(add);
+    const sign = tunnelWarning;
+    add(sign.x, sign.z, 0.114, 0.114, 3.32, 0, sign.yaw, undefined, true);
+    const disc = local(sign, 0, 0.084);
+    add(disc.x, disc.z, 0.804, 0.069, 3.33, 1.87, sign.yaw, undefined, true);
     for (const p of roadNames) add(p.x, p.z, 0.69, 0.69, 2.8, 0, p.yaw);
+    const screen = nanyangScreen,
+      bar = xuerenRail;
+    add(screen.x, screen.z, screen.w, screen.d, screen.h, 0, screen.yaw, undefined, true);
+    const run = (bar.count - 1) * bar.spacing;
+    add(bar.x + run / 2, bar.z, run + 0.143, 0.143, bar.h, 0, 0, undefined, true);
     for (const p of portalLights) {
       add(p.x, p.z, 0.35, 0.35, 7.41);
       add(p.x, p.z, 1.49, 0.11, 4.8, 2.24, bore.yaw);
@@ -112,6 +171,7 @@ export class Navigation {
     hillSolids(add);
     moonColliders(add);
     cuiSolids(add);
+    isletSolids(add);
     northSolids(add);
     entranceSolids(add);
     for (const p of crossings) {
@@ -125,8 +185,11 @@ export class Navigation {
         }
       }
     }
-    for (const r of bicycles) add(r.x, r.z, 0.59, 1.65, 1.2, 0, r.yaw);
-    for (const p of islands) add(p.x, p.z, p.w + 0.055, p.d + 0.055, p.h + 0.61, 0, p.yaw);
+    for (const r of bicycles) {
+      const dining = r.z < -153 && r.x > 823 && r.x < 832;
+      add(r.x, r.z, 0.59, 1.65, 1.2, 0, r.yaw, undefined, dining);
+    }
+    for (const p of plantedBeds) add(p.x, p.z, p.w + 0.055, p.d + 0.055, p.h + 0.61, 0, p.yaw);
     for (const p of seats) add(p.x, p.z, 1.9, 0.68, 0.91, 0, p.yaw);
     for (const p of lamps) add(p.x, p.z, 0.315, 0.315, 4.51);
     for (const bed of beds)
@@ -135,10 +198,34 @@ export class Navigation {
         bed.z,
         bed.w + 0.14,
         bed.d + 0.14,
-        flowerBanks.includes(bed) ? 0.958 : bed.h + 0.35,
+        flowerBanks.some((b) => b === bed) ? 0.958 : bed.h + 0.35,
       );
+    // The raised words stand behind the front row of seasonal pots.
+    for (const bank of flowerBanks) {
+      add(bank.x, bank.z - 0.285, bank.w, 0.506, 1.021, 0.39);
+      for (let i = 0; i < 6; i++) {
+        const short = bank.x > 0 && i === 2;
+        add(bank.x + (i - 2.5) * 1.417, bank.z - 0.285, 1.08, 0.191, short ? 1.72 : 2.184, 1.014);
+      }
+    }
     for (const wing of wings) {
-      dwellingSolids(wing, add);
+      const level = terrace(wing);
+      if (level > 0) {
+        dwellingSolids(wing, (x, z, w, d, h, base, yaw) =>
+          add(x, z, w, d, h + level, base === 0 ? 0 : base + level, yaw),
+        );
+        if (wing.id === "nanguang-b-1") {
+          const face = local(wing, 0, bankFace - 0.49);
+          add(face.x, face.z, wing.w + 0.57, 1.202, level + 1, 0, wing.yaw, undefined, true);
+        }
+      } else if (wing.id.startsWith("qinye-")) {
+        // A ground save at the new projecting stair bay may need to
+        // move out onto the walk. Other dwellings have not moved.
+        dwellingSolids(wing, (x, z, w, d, h, base, yaw) =>
+          add(x, z, w, d, h, base, yaw, undefined, true),
+        );
+      } else dwellingSolids(wing, add);
+      if (courtSolids(wing, add)) continue;
       const tower = stairTower(wing);
       if (tower) add(tower.x, tower.z, tower.w + 1, tower.d + 1, tower.h + 1.6, 0, tower.yaw);
       if (wing.kind === "tower") {
@@ -149,8 +236,16 @@ export class Navigation {
       if (wing.id === "fengting-6") {
         const front = local(wing, 0, 6.12);
         add(front.x, front.z, 15.45, 1.14, 3.14, 0, wing.yaw);
-        const edge = local(wing, 0, 7.21);
-        add(edge.x, edge.z, 15.9, 2.17, 3.21, 2.72, wing.yaw);
+        // ZCB, 022. The canopy only spans the door and roller shutter.
+        // Preserve a clear passage between the two supports beneath it.
+        const edge = local(wing, 0, 7.343);
+        add(edge.x, edge.z, 6.84, 1.89, 2.96, 2.655, wing.yaw);
+        const panel = local(wing, 0, 6.648);
+        add(panel.x, panel.z, 6.45, 0.272, 3.832, 2.922, wing.yaw);
+        for (const s of [-1, 1]) {
+          const post = local(wing, s * 3.139, 8.079);
+          add(post.x, post.z, 0.087, 0.095, 2.785, 0, wing.yaw, undefined, true);
+        }
       }
       if (wing.id.startsWith("central-dining-")) {
         // The two gables of 021 and the portico above the projecting piers
@@ -168,12 +263,32 @@ export class Navigation {
       }
       if (wing.id === "golf") continue;
       if (wing.id === "music") {
-        add(wing.x, wing.z, wing.w + 1.1, 22.8, 15.53, 0, wing.yaw);
+        stageSolids(wing, add);
         continue;
       }
       if (wing.kind === "dining" || wing.id === "south-hall-1" || wing.id === "activity-3")
         continue;
+      if (wing.id === "north-store-1") {
+        const canopy = local(wing, 0, 12.08);
+        add(canopy.x, canopy.z, 23.87, 2.46, 5.06, 3.94, wing.yaw);
+        // Cover the overhang in the air without blocking the ground
+        // or offering landings on the outer edge of the eave.
+        for (const side of [-1, 1]) {
+          const reach = side > 0 ? 14.6 : 13.06;
+          const edge = local(wing, 0, (side * (reach + 11.25)) / 2);
+          add(edge.x, edge.z, side > 0 ? 22.72 : 18.4, reach - 11.25, 13.89, 12.6, wing.yaw);
+          const ridge = local(wing, side * 25.04, 0);
+          add(ridge.x, ridge.z, 1.82, 3.67, 16.18, 14.39, wing.yaw);
+        }
+      }
       if (wing.id === "north-dining-1") {
+        // Two different setbacks behind the pitched roof, shared with
+        // the actual ground-level masonry. Keep the adjacent walk open.
+        for (const section of serviceWing.sections) {
+          const [a, b, n, f, h] = section as [number, number, number, number, number, number];
+          const p = local(wing, (a + b) / 2, -(n + f + 0.32) / 2);
+          add(p.x, p.z, b - a + 0.25, f - n + 0.32, h + 0.75, 0, wing.yaw);
+        }
         for (const [x, z, w, d, h] of [
           [-20, -2.5, 36, 32, 21.4],
           [12, 3.5, 33, 31.4, 21.4],
@@ -196,26 +311,50 @@ export class Navigation {
         for (const sign of [-1, 1]) add(apron.x, apron.z + 7.4 * sign, 2.69, 7.65, 5.41, 5.11);
         add(wing.x, wing.z, 44.35, 43.35, 16.88, 16.29, wing.yaw);
       }
+      if (wing.kind === "pool") {
+        const g = poolStand;
+        const part = (x: number, z: number, w: number, d: number, bottom: number, top: number) => {
+          const q = local(wing, x, z);
+          add(q.x, q.z, w, d, top, bottom, wing.yaw);
+        };
+        part(g.center, 7.39, 7.28, 2.26, 3.36, 3.68);
+        part(g.annex, -7.39, 7.28, 2.26, 3.36, 3.68);
+        const width = wing.w / 2 - g.split;
+        part(g.center, 6.036, width, 0.08, g.base, g.base + 1.08);
+        for (const side of [-1, 1])
+          part(g.center + side * (width / 2 - 0.11), -0.61, 0.21, 10.53, g.base, 7.02);
+        for (const [u, y, v, w, h, d] of g.parts.sandbrick0) {
+          if (v !== -5.97) continue;
+          part(u!, v, w!, d!, y! - h! / 2, y! + h! / 2 + 0.28);
+        }
+      }
       if (wing.kind === "gym") {
-        // Match the masonry and the 13 free-standing posts on each side.
-        // The former roof-sized prism also blocked the open colonnade.
+        // EW78-05, EW49-15, F22. The inclined columns on the
+        // long edge are in front of the glazing, with a clear central
+        // bay. Keep the shoe, shaft and recessed frame separate.
         add(wing.x, wing.z, wing.w, wing.d + 0.52, 13.94, 0, wing.yaw);
-        const bay = (wing.w - 4.18) / 12;
         for (const s of [-1, 1]) {
-          for (let i = -6; i <= 6; i++) {
-            const pier = local(wing, i * bay, s * (wing.d / 2 + 2.94));
-            add(pier.x, pier.z, 0.85, 0.85, 0.46, 0, wing.yaw);
-            add(
-              pier.x,
-              pier.z,
-              0.63,
-              0.63,
-              16.2 + 1.54 * Math.sin(i * bay * 0.076),
-              0.46,
-              wing.yaw,
-            );
-            const frame = local(wing, i * bay, s * (wing.d / 2 + 0.9));
-            add(frame.x, frame.z, 0.59, 0.61, 12.2, 0, wing.yaw);
+          for (const x of hall.stations) {
+            const shoe = local(wing, x, s * hall.shoe);
+            add(shoe.x, shoe.z, 0.85, 0.85, 0.46, 0, wing.yaw, undefined, true);
+            const h = hall.tops[s < 0 ? 0 : 1]!;
+            for (let j = 0; j < 5; j++) {
+              const band = (hall.crown - hall.shoe) / 5;
+              const shaft = local(wing, x, s * (hall.shoe + (j + 0.5) * band));
+              add(
+                shaft.x,
+                shaft.z,
+                0.63,
+                0.63 + band,
+                0.37 + ((j + 1) * (h - 0.37)) / 5,
+                0.37 + (j * (h - 0.37)) / 5,
+                wing.yaw,
+                undefined,
+                true,
+              );
+            }
+            const frame = local(wing, x, s * (wing.d / 2 + 0.9));
+            add(frame.x, frame.z, 0.59, 0.61, 12.2, 0, wing.yaw, undefined, true);
           }
           for (const x of [-8.39, 7.85]) {
             const pier = local(wing, s * (wing.w / 2 + 3.71), -s * x);
@@ -223,18 +362,57 @@ export class Navigation {
           }
           const landing = local(wing, s * (wing.w / 2 + 2.44), 0);
           add(landing.x, landing.z, 5.1, 23, 7.46, 5.68, wing.yaw);
-          const stair = local(wing, s * (wing.w / 2 + 2.89), -s * 18.26);
-          add(stair.x, stair.z, 4.18, 13.32, 7.35, 0, wing.yaw);
+          if (s > 0) {
+            const stair = local(wing, wing.w / 2 + 2.89, -18.26);
+            add(stair.x, stair.z, 4.18, 13.32, 7.35, 0, wing.yaw);
+          } else {
+            for (const sign of [-1, 1]) {
+              for (const [a, b, d] of [
+                [10.7, 12.56, 4.56],
+                [12.56, 14.28, 3.87],
+                [14.28, 16.24, 3.01],
+                [16.24, 26, 2.2],
+              ] as const) {
+                const wall = local(wing, -wing.w / 2 - d / 2, (sign * (a + b)) / 2);
+                add(wall.x, wall.z, d, b - a, 7.13, 0, wing.yaw, undefined, true);
+              }
+            }
+          }
         }
-        add(wing.x, wing.z, wing.w + 7.5, wing.d + 11.95, 18.58, 13.3, wing.yaw);
+        for (let i = 1; i < hall.profile.length; i++) {
+          const [a, h] = hall.profile[i - 1]!,
+            [b, k] = hall.profile[i]!;
+          const centre = local(wing, 0, (a! + b!) / 2);
+          add(
+            centre.x,
+            centre.z,
+            hall.span * 2 + 0.4,
+            b! - a! + 0.12,
+            Math.max(h!, k!) + 0.46,
+            Math.min(h!, k!) - 1.04,
+            wing.yaw,
+          );
+        }
         continue;
+      }
+      if (wing.id.startsWith("biochem-lab-")) {
+        add(
+          wing.x,
+          wing.z,
+          wing.w + 2 * annex.overhang + 0.04,
+          annex.half * 2 + 0.18,
+          annex.ridge + annex.ridgeHeight / 2,
+          annex.base - 0.23,
+          wing.yaw,
+          wing,
+        );
       }
       add(
         wing.x,
         wing.z,
         wing.w + 0.64,
         wing.d + 0.58,
-        wing.h + wing.rise + 2.4,
+        level + wing.h + wing.rise + 2.4,
         0,
         wing.yaw,
         wing,
@@ -254,9 +432,9 @@ export class Navigation {
         );
       }
     }
-    fan(-516, -15, 0, 21.46, 0, Math.PI * 2, 18.2);
+    diningWalls(add);
     fan(-516, -15, 23, 35.65, -2.41, -0.88, 9.4);
-    add(-513.86, 12.41, 5.9, 5.9, 13.66);
+
     fan(620, -447, 14.55, 25.8, -2.94, -0.2, 15.6);
     fan(621.7, -448.04, 0, 13.4, 0, Math.PI * 2, 14.3);
     add(625, -448, 44, 43, 17, 14.5);
@@ -272,8 +450,6 @@ export class Navigation {
       add(s * 5.22, 151.22, 0.59, 0.25, 5.33);
       for (const q of [0, 1]) add(s * (12.26 + q * 6.6), 154.45, 2.42, 1.61, 0.76);
       for (let i = 0; i < 10; i++) add(s * 32.3, 45 + i * 8.7, 0.87, 0.87, 4.05);
-      for (let i = 0; i < 4; i++) add(s * (16 + i * 4.75), 18.32, 3.48, 6.57, 4.68);
-      add(s * 36, 8.31, 5.11, 14.21, 2.9);
       for (const [x, w, d] of [
         [6.95, 7.9, 2.6],
         [19.06, 6.37, 1.8],
@@ -289,24 +465,27 @@ export class Navigation {
     add(0, monumentZ, 2.45, 2.45, 6.6);
     add(0, monumentZ, 4, 4, 0.795);
     add(0, monumentZ, 3.04, 3.04, 1.157);
-    for (const [a, end, z] of colonnades) {
-      const w = end - a;
-      add((a + end) * 0.5, z, w, 5, 5.18, 2.52);
-      for (const x of [a, end]) add(x, z, 0.46, 3.63, 3.29);
-      for (const bay of arcadeBays(a, end))
-        for (const s of [-1, 1]) {
-          add(bay.x, z + s * 1.86, 0.53, 0.53, 3.6);
-          if (bay.closed) {
-            add(bay.center, z + s * 1.86, bay.pitch, 0.44, 0.97);
-            add(bay.center, z + s * 1.86, 0.26, 0.26, 3.1);
-          }
-        }
-    }
+    gallerySolids(add);
     for (const tree of trees)
       if (tree.height >= 3.3 && tree.species !== "topiary") {
-        const span = Math.min(0.66, 0.043 * tree.height);
-        add(tree.x, tree.z, span, span, tree.y + tree.height * 0.72, tree.y);
+        const span = tree.stakes ? 0.93 : Math.min(0.66, 0.043 * tree.height);
+        add(tree.x, tree.z, span, span, tree.y + tree.height * 0.72, tree.y, 0, undefined, true);
       }
+  }
+  // Only changed footprints (trees, street furniture, shop and hall posts)
+  // may displace a previously saved position on unchanged pavement.
+  displacedAt(x: number, z: number, feet: number) {
+    return (
+      this.cells
+        .get(key(x, z))
+        ?.some(
+          (b) =>
+            b.displacesPriorGround &&
+            b.low <= feet + 1.92 &&
+            b.high > feet + 0.04 &&
+            covers(b, x, z),
+        ) ?? false
+    );
   }
   // A floor is valid if the whole body can stand there. Water, voids,
   // non-walkable eaves and the gap between roof and ground have no support.
@@ -316,8 +495,18 @@ export class Navigation {
     let floor = this.land.elevation(x, z);
     const at = section(x, z);
     if (at) floor = tunnelFloor(at, floor, feet, radius);
+    // An aerial descent cannot target the gallery through its tiled roof.
+    if (feet >= galleryLevel - 0.4 && galleryAt(x, z)) {
+      if (feet >= galleryLevel + 2.52) return null;
+      floor = galleryLevel;
+    }
     let onRoof = false;
     if (feet > 4 && obstacles) {
+      const surface = courtRoof(x, z);
+      if (surface !== undefined && surface <= feet + 0.44 && surface > floor) {
+        onRoof = true;
+        floor = surface;
+      }
       for (const b of obstacles) {
         if (!b.roof || !covers(b, x, z, -0.75)) continue;
         const w = b.roof;

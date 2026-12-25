@@ -1,3 +1,6 @@
+import serviceWing from "../../../data/survey/north-return.json";
+import { refectoryBlocks } from "./south-refectory";
+import { blocks } from "./sport-model";
 import { sportHall } from "./gym";
 import { musicPlaza } from "./music";
 import { northHall } from "./north-hall";
@@ -25,65 +28,6 @@ function arc(
     b.frame({ ...local(center, mid * Math.sin(a), mid * Math.cos(a)), yaw: center.yaw + a });
     emit(w, depth, t, i);
   }
-}
-function refectory(b: Pieces, p: Wing) {
-  b.frame(p);
-  const h = p.h;
-  b.put("drum", 0, h / 2, 0, 39.85, h, 39.85, 0x3d4649, F.Glazing);
-  for (let j = 0; j <= 4; j++) {
-    const y = (h * j) / 4;
-    b.put("ring", 0, y + 0.12, 0, 42.81, 0.31, 42.81, white);
-    if (j !== 4) {
-      b.put("ring", 0, y + 0.55, 0, 40.8, 0.58, 40.8, 0xab6255);
-      b.put("ring", 0, y + 1.13, 0, 40.92, 0.16, 40.92, trim);
-    }
-  }
-  b.put("ring", 0, h + 0.51, 0, 45.8, 0.74, 45.8, white);
-  b.put("drum", 0, h + 0.24, 0, 33.6, 0.19, 33.6, 0x60757a, F.Glazing);
-  b.put("drum", 0, h + 1.31, 0, 20, 0.23, 20, 0xd6dfda, F.Steel);
-  for (let j = 0; j < 5; j++) {
-    const d = 20 + j * 3.58;
-    b.put("ring", 0, h + 1.48 - j * 0.15, 0, d, 0.18, d, 0x56595b, F.Steel);
-    b.put(
-      "drum",
-      0,
-      h + 1.57 - j * 0.15,
-      0,
-      d * 0.992,
-      0.09,
-      d * 0.992,
-      j === 0 ? 0xd5d5d2 : 0x36464d,
-      j === 0 ? F.Masonry : F.Glazing,
-    );
-  }
-  for (let i = 0; i < 28; i++) {
-    const a = (i * Math.PI) / 14;
-    b.box(
-      13.48 * Math.sin(a),
-      h + 1.39,
-      13.48 * Math.cos(a),
-      0.22,
-      0.24,
-      7.85,
-      white,
-      F.Steel,
-      a,
-      0.088,
-    );
-    b.post(Math.sin(a) * 20.5, h * 0.5, Math.cos(a) * 20.5, 0.56, h, stone, F.Stone);
-    if (i % 2 === 0)
-      b.box(Math.sin(a) * 21.12, h * 0.5, Math.cos(a) * 21.12, 0.28, h, 2.49, stone, F.Masonry, a);
-    b.tier(1);
-    for (let j = 1; j < 4; j++) {
-      const t = a + (j * Math.PI) / 56;
-      b.box(Math.sin(t) * 19.98, h * 0.5, Math.cos(t) * 19.98, 0.085, h, 0.15, trim, F.Steel, t);
-    }
-    b.tier(0);
-  }
-  b.put("drum", 0, h + 1.86, 0, 18.26, 0.45, 18.26, 0xdddedd);
-  b.put("drum", 2.14, 6.83, 27.41, 5.84, 13.66, 5.84, 0x354a50, F.Glazing);
-  for (let j = 0; j < 8; j++) b.put("ring", 2.14, 1.7 * j + 0.63, 27.41, 5.9, 0.135, 5.9, trim);
-  b.box(2.14, 7, 23, 0.92, 14, 7.28, white);
 }
 function diningAnnex(b: Pieces) {
   arc(b, { x: -516, z: -15, yaw: 0 }, 23, 35.6, -2.41, -0.88, 23, (w, d) => {
@@ -150,10 +94,11 @@ export function special(b: Pieces, p: Wing) {
   }
   if (p.id === "north-dining-1") {
     northHall(b, p);
+    blocks(b, p, serviceWing.parts);
     return true;
   }
   if (p.kind === "dining") {
-    refectory(b, p);
+    blocks(b, p, refectoryBlocks);
     return true;
   }
   if (p.id === "south-hall-1") {

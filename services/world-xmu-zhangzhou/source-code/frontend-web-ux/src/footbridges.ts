@@ -10,8 +10,8 @@ export function footbridges(b: Pieces) {
     const span = length / bays;
     const metal = p.shape === "cable";
     const material = metal ? F.Steel : timber ? F.Timber : F.Stone;
-    const rail = metal ? 0x7c939e : timber ? 0x643924 : 0xb1a694;
-    const cap = metal ? 0x344750 : timber ? 0x8e5133 : 0xd0c4ae;
+    const rail = metal ? 0x939fa3 : timber ? 0x643924 : 0xb1a694;
+    const cap = metal ? 0xc1c4c3 : timber ? 0x8e5133 : 0xd0c4ae;
     const beam = metal ? 0x546574 : timber ? 0x4d3325 : 0x756d62;
     const slab = timber ? 0.09 : 0.21;
     b.frame(p);
@@ -27,7 +27,7 @@ export function footbridges(b: Pieces) {
           if (s === 1) b.box(x, d + 0.054, 0, w + 0.12, 0.17, width - 0.16, beam, material);
         }
         b.tier(1);
-        const size = timber ? 0.138 : 0.2;
+        const size = metal ? 0.076 : timber ? 0.138 : 0.2;
         b.box(x, h + 0.526, z, size, 1.14, size, rail, material);
         b.box(x, h + 0.13, z, size + 0.084, 0.265, size + 0.084, beam, material);
         b.box(x, h + 1.108, z, size + 0.046, 0.064, size + 0.046, cap, material);
@@ -61,7 +61,16 @@ export function footbridges(b: Pieces) {
           a,
         );
       }
-      bar(0, -slab / 2, slab, width, timber ? 0x946548 : 0xb3a89c, timber ? F.Timber : F.Stone);
+      // ZNR-4000/4070, ZNQ-4050. Cross-laid, dark red boards
+      // end at a narrow pale edge under each rail. Keep the steel
+      // stringers and the deck grade shared with the walking surface.
+      if (metal) {
+        bar(0, -slab / 2 - 0.023, slab - 0.046, width, 0x535555, F.Steel);
+        bar(0, -0.023, 0.046, width - 0.59, 0x835649, F.Timber);
+        for (const side of [-1, 1])
+          bar(side * (width / 2 - 0.1475), -0.022, 0.048, 0.295, 0xbfc1bd, F.Stone);
+      } else
+        bar(0, -slab / 2, slab, width, timber ? 0x946548 : 0xb3a89c, timber ? F.Timber : F.Stone);
       if (p.shape === "road") {
         bar(0, 0.003, 0.009, 7.4, 0x60626a, F.Stone);
         for (const side of [-1, 1]) bar(side * 3.86, 0.035, 0.074, 0.31, 0xaaa6a0, F.Stone);
@@ -69,13 +78,13 @@ export function footbridges(b: Pieces) {
       for (const side of [-1, 1]) {
         const z = side * (width / 2 - 0.16);
         bar(z * 0.8, -slab - 0.095, 0.216, 0.19, beam);
-        bar(z, 0.057, 0.135, 0.22, rail);
-        bar(z, 1.024, 0.108, 0.133, cap);
+        if (!metal) bar(z, 0.057, 0.135, 0.22, rail);
+        bar(z, 1.024, metal ? 0.07 : 0.108, metal ? 0.081 : 0.133, cap);
         b.tier(1);
-        bar(z, 0.212, 0.076, 0.09, rail);
+        bar(z, 0.212, metal ? 0.031 : 0.076, metal ? 0.038 : 0.09, rail);
         if (metal) {
           for (let j = 1; j <= 3; j++) bar(z, 0.211 + j * 0.2, 0.032, 0.04, rail);
-          b.box(cx, cy + 0.61, z, 0.053, 0.86, 0.043, rail, F.Steel);
+          b.box(cx, cy + 0.515, z, 0.044, 1.016, 0.042, rail, F.Steel);
         } else if (timber) bar(z, 0.61, 0.062, 0.078, rail);
         else
           for (let k = 1; k < 8; k++) {
@@ -93,7 +102,7 @@ export function footbridges(b: Pieces) {
           }
         b.tier(0);
       }
-      if (timber) {
+      if (timber || metal) {
         b.tier(2);
         for (let k = 0; k < 13; k++) {
           const t = k / 13;
@@ -103,8 +112,8 @@ export function footbridges(b: Pieces) {
             0,
             0.009,
             0.003,
-            width - 0.39,
-            0x442e22,
+            width - (metal ? 0.59 : 0.39),
+            metal ? 0x312220 : 0x442e22,
             F.Timber,
             0,
             0,

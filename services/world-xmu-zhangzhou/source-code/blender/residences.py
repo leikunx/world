@@ -188,8 +188,11 @@ def residence(p, pink):
                 if j == 0:
                     panel("stone", 0, w + 0.427, -0.309, 0.461, z + floor - 0.324, z + floor - 0.133)
             entry = 0 if not pink else -span
-            with at(entry):
-                entrance_canopy(4.352)
+            # The ground-floor shop occupies this entrance. Keeping the
+            # generic canopy here would put its pillars inside the shutter.
+            if p["id"] != "fengting-6" or s < 0:
+                with at(entry):
+                    entrance_canopy(4.352)
             if pink:
                 x = entry
                 panel("limestone", x, 3.068, -0.561, 0.465, 3.213, h + 1.618)

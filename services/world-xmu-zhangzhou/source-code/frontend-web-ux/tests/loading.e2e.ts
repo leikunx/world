@@ -26,17 +26,39 @@ async function requests(page: Page) {
   );
 }
 const aerial = /^\/assets\/(cover|finishes|chart)-/;
-const walking = /^\/assets\/(walk|relief|paving|leaf|heavens|palm|bark|bough)-/;
+const walking = /^\/assets\/(walk|landscape|relief|paving|leaf|heavens|palm|bark|bough)-/;
 const evening = /^\/assets\/evening-/;
 const fine =
   /^\/assets\/(fine-textures-|heavens-hd-|(?:paving|meadow|palm|bark|granite|tar|tiles)-\d+-)/;
 
+const avatar = /^\/assets\/(traveller|geometry-reader|cycle-pose|actor-runtime|egret|lanyu)-/;
+// A third-person landing explicitly needs a player. Compare request start times
+// with the input-ready mark, independent of when Playwright gets the next frame.
+async function landed(page: Page) {
+  await ready(page);
+  await expect(page.locator("#scene")).toHaveAttribute("data-player", "Idle");
+  const mark = await page.evaluate(() =>
+    performance.getEntriesByName("zhangzhou-interactive").map((e) => e.startTime),
+  );
+  expect(mark).toHaveLength(1);
+  expect(mark[0]).toBeGreaterThan(0);
+  const entries = await requests(page);
+  const actor = entries.filter((r) => avatar.test(r.path));
+  expect(actor.filter((r) => r.start < mark[0]!)).toEqual([]);
+  for (const part of ["traveller", "geometry-reader", "actor-runtime", "cycle-pose"]) {
+    expect(actor.filter((r) => r.path.startsWith("/assets/" + part + "-"))).toHaveLength(1);
+  }
+  expect(actor.some((r) => r.path.startsWith("/assets/egret-"))).toBe(true);
+  expect(actor.some((r) => r.path.startsWith("/assets/lanyu-"))).toBe(false);
+  expect(new Set(actor.map((r) => r.path)).size).toBe(actor.length);
+  return entries;
+}
+
 test("cold walk never requests the atlas, repeat visit reuses hashed assets, M loads the interactive model once and the drawing stays optional", async ({
   page,
 }) => {
-  await page.goto("/?prefetch=0");
-  await ready(page);
-  const cold = await requests(page);
+  await page.goto("/?prefetch=0&inspect");
+  const cold = await landed(page);
   expect(cold.some((r) => walking.test(r.path))).toBe(true);
   expect(cold.some((r) => /\/architecture-0-/.test(r.path))).toBe(true);
   expect(
@@ -51,9 +73,8 @@ test("cold walk never requests the atlas, repeat visit reuses hashed assets, M l
   expect(cold.every((r) => r.raw < 100000)).toBe(true);
   const transfer = cold.reduce((sum, r) => sum + r.bytes, 0);
   expect(transfer).toBeGreaterThan(200000);
-  await page.goto("/?prefetch=0&repeat=1");
-  await ready(page);
-  const repeat = await requests(page);
+  await page.goto("/?prefetch=0&repeat=1&inspect");
+  const repeat = await landed(page);
   const reused = repeat.filter((r) => cold.some((c) => c.path === r.path) && r.bytes === 0);
   console.log(
     "Cold walk",
@@ -99,6 +120,7 @@ test("direct map requests only the shared kit, terrain and interactive model unt
   expect(map.some((r) => r.path.startsWith("/assets/land-"))).toBe(true);
   expect(map.some((r) => r.path.startsWith("/assets/model-"))).toBe(true);
   expect(map.some((r) => walking.test(r.path) || fine.test(r.path))).toBe(false);
+  expect(map.filter((r) => avatar.test(r.path))).toEqual([]);
   expect(map.every((r) => r.raw < 100000)).toBe(true);
   await page.locator("#browse").click();
   await page.locator("#places button").filter({ hasText: "湖畔荷塘" }).click();
@@ -395,12 +417,13 @@ test("walk preload respects compact quality, map aliases and unique first-frame 
     await page.goto("/?prefetch=0&quality=" + quality);
     await ready(page);
     const assets = await requests(page);
-    const first = assets.filter((r) => /-first-|\/(walk|relief|contact)-/.test(r.path));
+    const first = assets.filter((r) => /-first-|\/(walk|landscape|relief|contact)-/.test(r.path));
     expect(first.filter((r) => r.path.includes("-first-"))).toHaveLength(10);
     expect(first.filter((r) => r.path.includes("/contact-"))).toHaveLength(
       quality === "high" ? 1 : 0,
     );
     expect(first.filter((r) => r.path.includes("/walk-"))).toHaveLength(1);
+    expect(first.filter((r) => r.path.includes("/landscape-"))).toHaveLength(1);
     expect(first.filter((r) => r.path.includes("/relief-"))).toHaveLength(1);
     expect(first.length).toBe(new Set(first.map((r) => r.path)).size);
     expect(await page.locator('link[rel="preload"][as="fetch"][href*="-first-"]').count()).toBe(10);

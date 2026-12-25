@@ -22,7 +22,10 @@ def golf():
         bay(k,4.17,.197,'击球垫',1.87,1.94,.046,'mat')
         bay(k,0,5.47,'挑檐',3.77,12.87,.27,'canopy')
         bay(k,0,5.65,'屋面',3.77,12.5,.12,'roof')
-        bay(k,6.39,5.56,'外缘',3.37,.17,.41,'trim')
+        # EW49-13 gives the field-side fascia, including the joint
+        # between each pair of roof segments. The back is not shown.
+        bay(k,6.39,5.56,'朝球道的蓝色收边',3.345,.17,.41,'bluecap')
+        bay(k,6.402,5.345,'滴水沿',3.345,.177,.041,'canopy',1)
         bay(k,-6.39,5.56,'背缘',3.77,.17,.41,'stucco')
         bay(k,3.32,5.27,'条灯',.18,1.57,.13,'bulb',1)
         bay(k,-2.16,5.27,'条灯',.18,1.57,.13,'bulb',1)
@@ -47,6 +50,10 @@ def golf():
             bay(i,v,.64,'隔架脚',.066,.066,.94,'steel',1)
             bay(i,v,.199,'隔架底座',.39,.12,.05,'steel',1)
         bay(i,4.05,1.134,'隔架横管',.066,2.34,.065,'canopy',1)
+        for j in (-1,1):
+            bay(i,4.05+j*1.14,.353,'镀锌脚套',.082,.074,.247,'trim',1)
+            for k in range(4):
+                bay(i,4.05+j*(.24+k*.22),1.079,'帘布扣',.074,.058,.085,'steel',2)
     write("range.json",export("033"))
 
 
@@ -95,5 +102,8 @@ def pavilion():
     write("summit.json",export("065"))
 
 
-golf()
-pavilion()
+selected = sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []
+if not selected or "033" in selected:
+    golf()
+if not selected or "065" in selected:
+    pavilion()

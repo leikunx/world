@@ -1,0 +1,979 @@
+{
+  "版本": "漳州室外-20261225-v5",
+  "冻结版": "漳州室外-20261224-v1",
+  "清单": "8e267d7a7c37fc55a212cc8b6f32eec4badea70a944f8746fd131abf5266f025",
+  "继承": {
+    "版本": "漳州室外-20261225-v4",
+    "摘要": "84d568c67e81542f433601cc5cef77839a618c434604a585cde3e7e1c86ae98a"
+  },
+  "日期": "2026-12-25",
+  "说明": "仅将能定位的实拍与原缺证属性相连，保留 v2 至 v4 顺序。全校分母、原判据、机位、关键路线、动作与权重不变。老片只证明拍摄时外观。遇到翻新、实物材料不明或局部不能代表整体时，留待核查。连续镜头、转载及裁切不重复计独立视角。",
+  "许可": "仅用于项目内核验。原图栏给出含图片或视频的公开页面。图序、时间码、核查帧摘要和署名见 not-code/resources/校园风光/教学生活区和运动设施复核.json。未获画面再分发许可，不附媒体。",
+  "条目": [
+    {
+      "固定项": "011/材质02",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "前缘收口与平台地砖颜色、石材接缝",
+      "处理": "补证",
+      "复核": "从临湖平台、阶前到入口。浅灰踏面，前缘有连续细线和石材分段。平台灰色方砖由黄褐色带分隔，带边有深细缝。只核可见前缘，不按台阶反光推断矿种。",
+      "参照": [
+        {
+          "编号": "ZNM-1553",
+          "sha256": "1386a5cbefebff4dd60edae04442f45e041bf764cc24f7b9bc6d307e076ef8f3",
+          "原图": "https://www.bilibili.com/video/BV1CL411E7oV/"
+        },
+        {
+          "编号": "ZNM-1772",
+          "sha256": "c2a054d67b57a9bda775314bfc2312cf75f4aa05e78dacf15071c1d7cd8fff5f",
+          "原图": "https://www.bilibili.com/video/BV1CL411E7oV/"
+        },
+        {
+          "编号": "ZNM-1991",
+          "sha256": "d9f502e94962a20f993b3d7d76f65f3ec2d36e401d6df9ef8b9075cc55ee65c1",
+          "原图": "https://www.bilibili.com/video/BV1CL411E7oV/"
+        },
+        {
+          "编号": "ZNM-2210",
+          "sha256": "8cccd951b6b3c62c9c899445e36cf40f0be5011d90331a11b28750f8b799da2c",
+          "原图": "https://www.bilibili.com/video/BV1CL411E7oV/"
+        }
+      ]
+    },
+    {
+      "固定项": "022/材质01",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "外墙面层颜色与铺砖方式",
+      "处理": "补证",
+      "复核": "旧片中区便利店一侧，宿舍端部浅灰墙砖分行，门头一侧深浅横缝和砖红竖柱。只核实门面可见范围，不推定如今店名和总开间。",
+      "参照": [
+        {
+          "编号": "ZCC-1090",
+          "sha256": "aea36b495a320362e908551d2c61acaaadba0cb1b9f382ad13d4f159927b5950",
+          "原图": "https://www.bilibili.com/video/BV1xt411A7gk/"
+        },
+        {
+          "编号": "ZCC-1110",
+          "sha256": "7869a623d70fa791657ddc88e6da4337699750cdd7447537443085224afcfd86",
+          "原图": "https://www.bilibili.com/video/BV1xt411A7gk/"
+        },
+        {
+          "编号": "ZCB-1130",
+          "sha256": "0e5ccb348263f00fc428a7b9bd796e121fb48907c87479e1202864193a7d0dc4",
+          "原图": "https://www.bilibili.com/video/BV1xt411A7gk/"
+        },
+        {
+          "编号": "ZCB-1240",
+          "sha256": "ac0d82d15b166fff80e9108b5be06fd1d5dac314d91978d4868c07e81f711083",
+          "原图": "https://www.bilibili.com/video/BV1xt411A7gk/"
+        }
+      ]
+    },
+    {
+      "固定项": "022/材质02",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "门窗材质和招牌底色",
+      "处理": "补证",
+      "复核": "白底青蓝边、薄檐与支杆，深色门面和灰棕色金属卷帘相邻。2019 年可见状态。招牌只核当时底色，未拿历史店招评近期文字。",
+      "参照": [
+        {
+          "编号": "ZCB-1130",
+          "sha256": "0e5ccb348263f00fc428a7b9bd796e121fb48907c87479e1202864193a7d0dc4",
+          "原图": "https://www.bilibili.com/video/BV1xt411A7gk/"
+        },
+        {
+          "编号": "ZCB-1240",
+          "sha256": "ac0d82d15b166fff80e9108b5be06fd1d5dac314d91978d4868c07e81f711083",
+          "原图": "https://www.bilibili.com/video/BV1xt411A7gk/"
+        }
+      ]
+    },
+    {
+      "固定项": "029/材质01",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "现用场地面层主色，不能按示意图上色",
+      "处理": "补证",
+      "复核": "2026 年公开航拍，上栏北场左侧的矩形阵列，绿色场心配连续红色围带。靠餐厅一侧的射艺场单独核对。网高、涂料用材和网柱颜色不清。",
+      "参照": [
+        {
+          "编号": "VA2-0428",
+          "sha256": "847feec75eb1c70dd329077a3d6cad8a07967748df6fa07d14446089cf54383a",
+          "原图": "https://www.bilibili.com/video/BV1xpLa6rE3r/"
+        },
+        {
+          "编号": "VA1-0437",
+          "sha256": "24f056426d74d82e7a1d7b8da4c335534a86c202fc7bff3907b979342d59c164",
+          "原图": "https://www.bilibili.com/video/BV1xpLa6rE3r/"
+        }
+      ]
+    },
+    {
+      "固定项": "030/材质01",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "硬地配色和分场白线",
+      "处理": "补证",
+      "复核": "匹克球外带浅蓝、分场深蓝，篮球区主色绿，边带红，篮下偏蓝，浅色细线。从同次飞行两处朝向核，不拿旧球场照片定新配色。",
+      "参照": [
+        {
+          "编号": "VA2-0428",
+          "sha256": "847feec75eb1c70dd329077a3d6cad8a07967748df6fa07d14446089cf54383a",
+          "原图": "https://www.bilibili.com/video/BV1xpLa6rE3r/"
+        },
+        {
+          "编号": "VA1-0437",
+          "sha256": "24f056426d74d82e7a1d7b8da4c335534a86c202fc7bff3907b979342d59c164",
+          "原图": "https://www.bilibili.com/video/BV1xpLa6rE3r/"
+        }
+      ]
+    },
+    {
+      "固定项": "030/结构02",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "匹克球和篮球场的实际面数与旧图不同，待实景消歧",
+      "处理": "补证",
+      "复核": "北区看台对面，2026 年公开的航拍中三列各五个蓝色小场，一侧有三片带篮架的绿红场。以两条深色分隔网和三组独立圆圈核片数，不能重复计数两帧。另有校方改造与使用公告 EW71、EW105 和 EW106。",
+      "参照": [
+        {
+          "编号": "VA2-0428",
+          "sha256": "847feec75eb1c70dd329077a3d6cad8a07967748df6fa07d14446089cf54383a",
+          "原图": "https://www.bilibili.com/video/BV1xpLa6rE3r/"
+        },
+        {
+          "编号": "VA1-0437",
+          "sha256": "24f056426d74d82e7a1d7b8da4c335534a86c202fc7bff3907b979342d59c164",
+          "原图": "https://www.bilibili.com/video/BV1xpLa6rE3r/"
+        }
+      ]
+    },
+    {
+      "固定项": "031/材质02",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "J23-03 仅见部分场地红色，球架和界线颜色未分区定位",
+      "处理": "补证",
+      "复核": "体育路与小足球场之间，近网塑胶面球场可辨绿色篮架与白线，另一列硬地为成组绿支架和浅线。球架支臂与涂线颜色分项看，不沿用旧图数量。",
+      "参照": [
+        {
+          "编号": "EW50-20",
+          "sha256": "a5d5b6d523adfdabfee57841d7b08fb284b1b85eeccdf18b16db1eff2e85423e",
+          "原图": "https://www.xujc.com/info/64wlryxg.html"
+        },
+        {
+          "编号": "EW75-24",
+          "sha256": "72f11bd596589c41fa078d24df9c6f74000dc4555aee9a5e2d928b15e9a34abd",
+          "原图": "https://www.xujc.com/info/dno8qe2g.html"
+        },
+        {
+          "编号": "VA2-0578",
+          "sha256": "55b7025829d478e09a281d6331aa6b3be334a3a7a3f48142630831afb72171dd",
+          "原图": "https://www.bilibili.com/video/BV1xpLa6rE3r/"
+        },
+        {
+          "编号": "VA2-0594",
+          "sha256": "6c836f2fd7bf73c21c4e80777df01b7b22366ac34ce08893676d8104e86d012b",
+          "原图": "https://www.bilibili.com/video/BV1xpLa6rE3r/"
+        }
+      ]
+    },
+    {
+      "固定项": "032/材质01",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "F13 深色围网和亮色边线未确认校内组别",
+      "处理": "补证",
+      "复核": "由网球馆靠场侧定位同一组露天球场，深色高围网和明亮边线，照片中可见各片的场内外分色。",
+      "参照": [
+        {
+          "编号": "VA2-0394",
+          "sha256": "b2007792d97c90894773a26b5d02e99f98a4236f9fcc05ea09f53cdae7a24900",
+          "原图": "https://www.bilibili.com/video/BV1xpLa6rE3r/"
+        }
+      ]
+    },
+    {
+      "固定项": "032/材质02",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "翻新后场地面层及围网材质",
+      "处理": "补证",
+      "复核": "2026 年公开影像中靠馆两片为浅蓝内、蓝外，余下三对分为蓝色配绿带和深蓝配蓝带两组，竖柱深色、围护为透空细网。限外观，不由公告推定表面材料配方。",
+      "参照": [
+        {
+          "编号": "VA1-0363",
+          "sha256": "877d96d63501bcf692c251282901baf5d199ba17d65bd6530b1e2c50459084e9",
+          "原图": "https://www.bilibili.com/video/BV1xpLa6rE3r/"
+        },
+        {
+          "编号": "VA2-0394",
+          "sha256": "b2007792d97c90894773a26b5d02e99f98a4236f9fcc05ea09f53cdae7a24900",
+          "原图": "https://www.bilibili.com/video/BV1xpLa6rE3r/"
+        }
+      ]
+    },
+    {
+      "固定项": "032/结构02",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "J21-02 五片相邻场地能看见排布方向变化，未确认校内组别",
+      "处理": "补证",
+      "复核": "以五跨网球馆、高围网和八片室外网球场确定位置。靠馆两片与另一边三对转向排列，网球馆和室外场地分开。2025 年竣工新闻 EW73 交叉核对。",
+      "参照": [
+        {
+          "编号": "VA1-0363",
+          "sha256": "877d96d63501bcf692c251282901baf5d199ba17d65bd6530b1e2c50459084e9",
+          "原图": "https://www.bilibili.com/video/BV1xpLa6rE3r/"
+        },
+        {
+          "编号": "VA2-0394",
+          "sha256": "b2007792d97c90894773a26b5d02e99f98a4236f9fcc05ea09f53cdae7a24900",
+          "原图": "https://www.bilibili.com/video/BV1xpLa6rE3r/"
+        }
+      ]
+    },
+    {
+      "固定项": "035/材质01",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "商店外墙瓷砖或墙漆颜色",
+      "处理": "补证",
+      "复核": "广场侧二层为浅暖色横排墙面，砖红腰线与拱间短柱，转角和罩檐偏白。只核颜色和可见砖缝。",
+      "参照": [
+        {
+          "编号": "EW53-03",
+          "sha256": "f301ea0ad38dd23c947e2e94548f4f9aaa207ef6642a88ef7cd93c51eb730b04",
+          "原图": "https://news.xmu.edu.cn/info/1003/462091.htm"
+        },
+        {
+          "编号": "EW77-19",
+          "sha256": "10caf03d0a951098ba0cabfdbc46e74882462a248713917848e945c908a43fd6",
+          "原图": "https://www.xujc.com/info/onv0m0jg.html"
+        },
+        {
+          "编号": "EW55-05",
+          "sha256": "a17d64f21788570fcd0f7efa73475f1f3a8e9aac7df9c811d4f31dd6f4d0031a",
+          "原图": "https://sib.xujc.com/2025/1211/c6622a163477/page.htm"
+        }
+      ]
+    },
+    {
+      "固定项": "035/材质02",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "面向广场的店招、遮阳与橱窗颜色",
+      "处理": "补证",
+      "复核": "临广场门面为深色底牌与浅字、浅色弧形挑檐和深色窗框；广告贴纸遮挡部分不核。保留各年店面差异，不统计节庆横幅与拱门。",
+      "参照": [
+        {
+          "编号": "EW53-03",
+          "sha256": "f301ea0ad38dd23c947e2e94548f4f9aaa207ef6642a88ef7cd93c51eb730b04",
+          "原图": "https://news.xmu.edu.cn/info/1003/462091.htm"
+        },
+        {
+          "编号": "EW55-02",
+          "sha256": "fe76bbcc47fca8815e66b6cb0fff36b00b05155059faec09fc47158b2f08f4a9",
+          "原图": "https://sib.xujc.com/2025/1211/c6622a163477/page.htm"
+        },
+        {
+          "编号": "EW77-19",
+          "sha256": "10caf03d0a951098ba0cabfdbc46e74882462a248713917848e945c908a43fd6",
+          "原图": "https://www.xujc.com/info/onv0m0jg.html"
+        },
+        {
+          "编号": "ZNQ-5340",
+          "sha256": "0daa936dc3cffa8f2b7c15a5ad5bc889f2d224104d21219302a3bd769b971c5a",
+          "原图": "https://www.bilibili.com/video/BV12t411w73n/"
+        }
+      ]
+    },
+    {
+      "固定项": "056/材质02",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "路缘、标线及排水设施的材料和底色",
+      "处理": "补证",
+      "复核": "嘉庚大道北行。浅灰石缘、白色线条、深色格栅与圆盖，在南洋、学人和南侨三条支路处交叉定位。减速条黄黑相间。其余路段不由局部照片外推。",
+      "参照": [
+        {
+          "编号": "ZRG-0540",
+          "sha256": "54d654e6061aedc0fa4d26df072046ef0910ff6838053f3e77d68b05528d0ac6",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        },
+        {
+          "编号": "ZRH-0620",
+          "sha256": "be7e4b9eb71f8cd4c6a1d36660706fae6af0bc4d84430270f7dc1cdf61d17696",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        },
+        {
+          "编号": "ZRH-1510",
+          "sha256": "3659135a7fd71d86aa2ccba453efbe26a7ca629ae7bc828f242686bb72928799",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        },
+        {
+          "编号": "ZRH-1920",
+          "sha256": "be6605f15cc4fcb983cb9fce69d3b0e075a2961df78d23df25c97e114d63e02b",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        },
+        {
+          "编号": "ZRH-1960",
+          "sha256": "cc5f016479894b11bccda36a6ef250898bc9e8c0b5bcdffe9ef3948d4ae82e74",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        },
+        {
+          "编号": "ZRG-2240",
+          "sha256": "ecd4f96d0496e2927e9a171e923f3cadac01e8c6977a97d1ac3cb0188a2815fb",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        }
+      ]
+    },
+    {
+      "固定项": "058/材质02",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "路缘、标线及排水设施的材料和底色",
+      "处理": "补证",
+      "复核": "场馆一侧白色边线和白色中线，浅灰缘石、沿沟深色短箅和成对深色圆盖。近中区球场减速处可见，暗管不核。",
+      "参照": [
+        {
+          "编号": "ZNR-4340",
+          "sha256": "4fafcbd4483cf69091d8bad6335486e60a6967a2040b831bb759afa6beba50a3",
+          "原图": "https://www.bilibili.com/video/BV12t411w73n/"
+        },
+        {
+          "编号": "ZNQ-4390",
+          "sha256": "9fd97c22c638c1471af199580eea5592fa80f660387e81ea3f71b3bde1c2ca3b",
+          "原图": "https://www.bilibili.com/video/BV12t411w73n/"
+        }
+      ]
+    },
+    {
+      "固定项": "064/材质01",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "自强大道面层和实际分色，平面图只证明线形",
+      "处理": "补证",
+      "复核": "隧道北口接自强大道林间段，暖灰色行车面，灰白六角砖步道，蓝灰路缘和白色纵线。丰庭侧也有灰色车行面和白线，山脚条带与步道分开。",
+      "参照": [
+        {
+          "编号": "ZSH-3150",
+          "sha256": "7d3455ca9e76b99c21cbfacdb6212325360c686fd5feda964aaf4bd1ff0bed0f",
+          "原图": "https://www.bilibili.com/video/BV1vM4y157fr/"
+        },
+        {
+          "编号": "ZSG-3292",
+          "sha256": "3f1a5e3c867702a92e18171f6be96e342caa3a91fcdea99fd67dc9c081a14c76",
+          "原图": "https://www.bilibili.com/video/BV1vM4y157fr/"
+        },
+        {
+          "编号": "ZCC-0105",
+          "sha256": "9b3869e1e0ba4e86dd60b6f17178fbd3671a0baf223112b3a695c7a06f7e36d6",
+          "原图": "https://www.bilibili.com/video/BV1xt411A7gk/"
+        },
+        {
+          "编号": "ZCC-0240",
+          "sha256": "665905035cb00c25c5c6ce3501d3fc40a7340111d62c8740a08f82a4949ee0c9",
+          "原图": "https://www.bilibili.com/video/BV1xt411A7gk/"
+        }
+      ]
+    },
+    {
+      "固定项": "064/材质02",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "路缘、标线及排水设施的材料和底色",
+      "处理": "补证",
+      "复核": "坡脚可见石砌边沟和局部蓝灰路牙，中央实线与边线为白色。近丰庭一端为深色横格箅、灰色石缘。须分别核两段，不推断暗管。",
+      "参照": [
+        {
+          "编号": "ZSH-3150",
+          "sha256": "7d3455ca9e76b99c21cbfacdb6212325360c686fd5feda964aaf4bd1ff0bed0f",
+          "原图": "https://www.bilibili.com/video/BV1vM4y157fr/"
+        },
+        {
+          "编号": "ZSH-3260",
+          "sha256": "add0dabf124c1a8fca84f91794a8797e2c9678002a54cf4740e3f6d548a6c091",
+          "原图": "https://www.bilibili.com/video/BV1vM4y157fr/"
+        },
+        {
+          "编号": "ZSG-3292",
+          "sha256": "3f1a5e3c867702a92e18171f6be96e342caa3a91fcdea99fd67dc9c081a14c76",
+          "原图": "https://www.bilibili.com/video/BV1vM4y157fr/"
+        },
+        {
+          "编号": "ZCC-0105",
+          "sha256": "9b3869e1e0ba4e86dd60b6f17178fbd3671a0baf223112b3a695c7a06f7e36d6",
+          "原图": "https://www.bilibili.com/video/BV1xt411A7gk/"
+        },
+        {
+          "编号": "ZCC-0160",
+          "sha256": "5f1046a8f2bfc7ff5dbf1b1f1a35a00755e54d4923bc8d419635ded848d7f79e",
+          "原图": "https://www.bilibili.com/video/BV1xt411A7gk/"
+        }
+      ]
+    },
+    {
+      "固定项": "071/材质01",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "南强路面层和实际分色，平面图只证明线形",
+      "处理": "补证",
+      "复核": "由餐厅可定位近弯道。灰色路面、白色密横条、近街步行区分为灰色和灰褐色两段，窄路缘较深。与较新俯视图一致。不可据此推断北门外。",
+      "参照": [
+        {
+          "编号": "ZNQ-3210",
+          "sha256": "50d05dcfbd878fcce0753618bb59b491ddcf43f3985eb954b6ca9bcf1e734c67",
+          "原图": "https://www.bilibili.com/video/BV12t411w73n/"
+        },
+        {
+          "编号": "ZNR-3280",
+          "sha256": "3820fc0364501a0d1ec4a822b501cd2ef192e7aefec97ce2fb33046e310e6dec",
+          "原图": "https://www.bilibili.com/video/BV12t411w73n/"
+        },
+        {
+          "编号": "ZNR-3340",
+          "sha256": "5922ce873fbcddd1c15cc5372343345361d1a4f343560c85e060c4283759e40f",
+          "原图": "https://www.bilibili.com/video/BV12t411w73n/"
+        },
+        {
+          "编号": "ZNQ-3460",
+          "sha256": "4acd799e0efd53ce7d144f9d31571331bfc861babd0721a7d7e91aeee0745fd7",
+          "原图": "https://www.bilibili.com/video/BV12t411w73n/"
+        },
+        {
+          "编号": "EW77-19",
+          "sha256": "10caf03d0a951098ba0cabfdbc46e74882462a248713917848e945c908a43fd6",
+          "原图": "https://www.xujc.com/info/onv0m0jg.html"
+        }
+      ]
+    },
+    {
+      "固定项": "073/材质01",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "体育路面层和实际分色，平面图只证明线形",
+      "处理": "补证",
+      "复核": "由嘉庚大道左转至体育路，靠棒球场一侧的灰色带较浅，纵缝另一侧偏暗。直至转向风雨球馆前仍能辨别，新铺局部起止范围待测。",
+      "参照": [
+        {
+          "编号": "ZRH-2590",
+          "sha256": "d92030c9d8f6ddf624a02ca28912c16107377cc441105a433f8952d2bdf5156a",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        },
+        {
+          "编号": "ZRG-2640",
+          "sha256": "0ce69b91699c4ccbab88d99d366472367c6cc361f9ae5a4922085783926f6069",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        },
+        {
+          "编号": "ZRH-2710",
+          "sha256": "ac251ce317c4e8a2bc0e569555c727a90c5471facb4ba3cce7d6ccbd705c1530",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        }
+      ]
+    },
+    {
+      "固定项": "073/材质02",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "路缘、标线及排水设施的材料和底色",
+      "处理": "补证",
+      "复核": "浅灰色路缘和深色条箅，路口有白色短线。路身可辨纵向路面色差，未见全段连续漆线。",
+      "参照": [
+        {
+          "编号": "ZRH-2590",
+          "sha256": "d92030c9d8f6ddf624a02ca28912c16107377cc441105a433f8952d2bdf5156a",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        },
+        {
+          "编号": "ZRG-2640",
+          "sha256": "0ce69b91699c4ccbab88d99d366472367c6cc361f9ae5a4922085783926f6069",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        },
+        {
+          "编号": "ZRH-2710",
+          "sha256": "ac251ce317c4e8a2bc0e569555c727a90c5471facb4ba3cce7d6ccbd705c1530",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        }
+      ]
+    },
+    {
+      "固定项": "074/材质01",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "紫荆路面层和实际分色，平面图只证明线形",
+      "处理": "补证",
+      "复核": "由紫荆路路牌、丰庭临路商铺与中区餐厅定位。可见灰色分格硬地、灰白窄边与较深井盖。只登记可定位一段，禁推到其它山路。",
+      "参照": [
+        {
+          "编号": "ZCC-1090",
+          "sha256": "aea36b495a320362e908551d2c61acaaadba0cb1b9f382ad13d4f159927b5950",
+          "原图": "https://www.bilibili.com/video/BV1xt411A7gk/"
+        },
+        {
+          "编号": "ZCC-1110",
+          "sha256": "7869a623d70fa791657ddc88e6da4337699750cdd7447537443085224afcfd86",
+          "原图": "https://www.bilibili.com/video/BV1xt411A7gk/"
+        },
+        {
+          "编号": "ZCC-1355",
+          "sha256": "f288e3850ece613a570e169286a69e682d402be49809017bd6e9168c32c5ec3d",
+          "原图": "https://www.bilibili.com/video/BV1xt411A7gk/"
+        }
+      ]
+    },
+    {
+      "固定项": "078/材质01",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "人造草地或其他铺面现状",
+      "处理": "补证",
+      "复核": "官方记载和实拍中的三片中区小足球场，亮绿色人造草、白线，深绿高网。只核公开影像证实的铺面，不能据此恢复已撤回的单片断言。",
+      "参照": [
+        {
+          "编号": "EW49-03",
+          "sha256": "b772cd34aaecf21262c48a06d6b3f8b7116a0061be1a9652b99a23cfbd22729c",
+          "原图": "https://tyb.xujc.com/2019/0307/c5460a112298/page.htm"
+        },
+        {
+          "编号": "EW49-04",
+          "sha256": "be819e959b3492b220c9c9b3d7cce19596f8194d2d715eb883f2da17cf848b78",
+          "原图": "https://tyb.xujc.com/2019/0307/c5460a112298/page.htm"
+        },
+        {
+          "编号": "EW50-20",
+          "sha256": "a5d5b6d523adfdabfee57841d7b08fb284b1b85eeccdf18b16db1eff2e85423e",
+          "原图": "https://www.xujc.com/info/64wlryxg.html"
+        },
+        {
+          "编号": "EW75-24",
+          "sha256": "72f11bd596589c41fa078d24df9c6f74000dc4555aee9a5e2d928b15e9a34abd",
+          "原图": "https://www.xujc.com/info/dno8qe2g.html"
+        }
+      ]
+    },
+    {
+      "固定项": "079/材质02",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "本垒区、跑垒线与球场围网实色",
+      "处理": "补证",
+      "复核": "球场本垒棕红土、白色细线与深绿网，内场有草，跑垒区域偏土色。以弧形外场和体育路场地辨认，临时装备不核。",
+      "参照": [
+        {
+          "编号": "EW49-11",
+          "sha256": "825654a3c3dce0a4b12db339ba5f73205f892bfacb33c5d1b3a2354badc86154",
+          "原图": "https://tyb.xujc.com/2019/0307/c5460a112298/page.htm"
+        },
+        {
+          "编号": "EW85-24",
+          "sha256": "5563fca540432c405b2739fa44a00df82542ddad50db5677857ca91e1022f7ae",
+          "原图": "https://www.xujc.com/info/84rwmpvn.html"
+        },
+        {
+          "编号": "VA1-0555",
+          "sha256": "b46b5d6ba30733cc46de6ee30fa52ec172c3f590eb0ca30ddeb35513b1bc4dbf",
+          "原图": "https://www.bilibili.com/video/BV1xpLa6rE3r/"
+        }
+      ]
+    },
+    {
+      "固定项": "081/材质01",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "地面材质与主色",
+      "处理": "补证",
+      "复核": "北区射艺场长棚边，三段红绿相间地面紧邻排球场。取 2026 年公布影像中的可见范围，不把绿棚算作场地，不推断分区用途和覆面材料。",
+      "参照": [
+        {
+          "编号": "VA2-0428",
+          "sha256": "847feec75eb1c70dd329077a3d6cad8a07967748df6fa07d14446089cf54383a",
+          "原图": "https://www.bilibili.com/video/BV1xpLa6rE3r/"
+        },
+        {
+          "编号": "VA1-0437",
+          "sha256": "24f056426d74d82e7a1d7b8da4c335534a86c202fc7bff3907b979342d59c164",
+          "原图": "https://www.bilibili.com/video/BV1xpLa6rE3r/"
+        }
+      ]
+    },
+    {
+      "固定项": "083/材质01",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "南强广场地面铺装和分割材料",
+      "处理": "补证",
+      "复核": "由餐厅和弧形超市定位，环状灰白分块硬铺与深色同心带，局部矩形铺砖。节日灯光和雨水仅支持分缝形状，不用于定色。",
+      "参照": [
+        {
+          "编号": "EW53-04",
+          "sha256": "45be2e07abefea5bbb8650bda57efa0f1783537bc3ef34683bac65c078b54c86",
+          "原图": "https://news.xmu.edu.cn/info/1003/462091.htm"
+        },
+        {
+          "编号": "EW56-07",
+          "sha256": "dadcd2414c0509ecfac127e1a49dab546e8fdb116d66776486f471b82d7723e5",
+          "原图": "https://zzxq.xmu.edu.cn/info/1004/53642.htm"
+        },
+        {
+          "编号": "EW56-13",
+          "sha256": "de8405b4ad2b89c9b0a1343f5b9012318a0c7a71f9f88a019089705abeee90ec",
+          "原图": "https://zzxq.xmu.edu.cn/info/1004/53642.htm"
+        },
+        {
+          "编号": "EW77-19",
+          "sha256": "10caf03d0a951098ba0cabfdbc46e74882462a248713917848e945c908a43fd6",
+          "原图": "https://www.xujc.com/info/onv0m0jg.html"
+        },
+        {
+          "编号": "ZNQ-5340",
+          "sha256": "0daa936dc3cffa8f2b7c15a5ad5bc889f2d224104d21219302a3bd769b971c5a",
+          "原图": "https://www.bilibili.com/video/BV12t411w73n/"
+        }
+      ]
+    },
+    {
+      "固定项": "083/材质02",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "中央构件或地景的材料及色彩",
+      "处理": "补证",
+      "复核": "环纹中央为偏浅的灰色硬地，四周可见绿冠和弧边。活动遮阳棚为临时设置，中心有遮挡的部分交叉看航拍。不推断地下结构或固定舞台。",
+      "参照": [
+        {
+          "编号": "EW77-19",
+          "sha256": "10caf03d0a951098ba0cabfdbc46e74882462a248713917848e945c908a43fd6",
+          "原图": "https://www.xujc.com/info/onv0m0jg.html"
+        },
+        {
+          "编号": "VA1-0461",
+          "sha256": "10f1d905bf478adf283b69743e928f847bc5cc2e85289150b772a089a4f13d1c",
+          "原图": "https://www.bilibili.com/video/BV1xpLa6rE3r/"
+        },
+        {
+          "编号": "VA1-0497",
+          "sha256": "22ebd9cd7b8fe2aa02bf3f46cb33774fa27bd648466153947cb9b4325e63f249",
+          "原图": "https://www.bilibili.com/video/BV1xpLa6rE3r/"
+        }
+      ]
+    },
+    {
+      "固定项": "084/材质02",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "篮架、篮板和围栏日间材质颜色",
+      "处理": "补证",
+      "复核": "由邻接的红色跑道、宿舍坡和另一块有围网的场地辨认。绿架、浅色板框和透光篮板，场侧可见深色细网；以日间两角度核对。",
+      "参照": [
+        {
+          "编号": "EW49-08",
+          "sha256": "774cc04b6346b0e2a7ea503683c53b71b53880159c1c95650b3ffaff36a52456",
+          "原图": "https://tyb.xujc.com/2019/0307/c5460a112298/page.htm"
+        },
+        {
+          "编号": "ZSH-5060",
+          "sha256": "10666bb09ffd23d3e8afd85388ced0ae5c0fa264fdf11a7d8c83e5c0ed5c248c",
+          "原图": "https://www.bilibili.com/video/BV1vM4y157fr/"
+        }
+      ]
+    },
+    {
+      "固定项": "086/材质01",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "南光路面层和实际分色，平面图只证明线形",
+      "处理": "补证",
+      "复核": "宿舍间车道暖灰色、宽步带灰色六角砖，白色纵线；餐厅北转弯是较深灰和断续白线，近挡墙的步道独立。",
+      "参照": [
+        {
+          "编号": "ZSH-3740",
+          "sha256": "541dd04c141792c8ee5e6f8548fc0e67d869a5f5bea35ceffadb5a07d824e27c",
+          "原图": "https://www.bilibili.com/video/BV1vM4y157fr/"
+        },
+        {
+          "编号": "ZSG-4867",
+          "sha256": "b9fb4f570022bb6c361376b8800e9735bdcf543eef22ef35e7ffa7f5b09173dd",
+          "原图": "https://www.bilibili.com/video/BV1vM4y157fr/"
+        },
+        {
+          "编号": "ZSH-5670",
+          "sha256": "d3b51b7bd7b0cf968b14df3e42182f24b2ff6296b5a7754dd2dc703328fda9f1",
+          "原图": "https://www.bilibili.com/video/BV1vM4y157fr/"
+        },
+        {
+          "编号": "ZSH-5710",
+          "sha256": "588fccf414321fab7cba1b745a86d8e442b2cf35369b3b4ffd2f4dc4fca06761",
+          "原图": "https://www.bilibili.com/video/BV1vM4y157fr/"
+        }
+      ]
+    },
+    {
+      "固定项": "086/材质02",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "路缘、标线及排水设施的材料和底色",
+      "处理": "补证",
+      "复核": "白色边线、连续中线到弯道处断开，浅灰色缘石、深色圆形盖和边沟开口。以可见盖板颜色和边石为限，不推断地下功能。",
+      "参照": [
+        {
+          "编号": "ZSH-3740",
+          "sha256": "541dd04c141792c8ee5e6f8548fc0e67d869a5f5bea35ceffadb5a07d824e27c",
+          "原图": "https://www.bilibili.com/video/BV1vM4y157fr/"
+        },
+        {
+          "编号": "ZSH-5670",
+          "sha256": "d3b51b7bd7b0cf968b14df3e42182f24b2ff6296b5a7754dd2dc703328fda9f1",
+          "原图": "https://www.bilibili.com/video/BV1vM4y157fr/"
+        },
+        {
+          "编号": "ZSH-5710",
+          "sha256": "588fccf414321fab7cba1b745a86d8e442b2cf35369b3b4ffd2f4dc4fca06761",
+          "原图": "https://www.bilibili.com/video/BV1vM4y157fr/"
+        }
+      ]
+    },
+    {
+      "固定项": "088/材质02",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "路缘、标线及排水设施的材料和底色",
+      "处理": "补证",
+      "复核": "洞内浅色步台和实线，南端为深灰色缘石、白色中边线及连续三道横线，沿边有深色矩形格栅与路中圆盖。范围是洞身和紧接的洞口。",
+      "参照": [
+        {
+          "编号": "ZSH-3330",
+          "sha256": "e893969d17de88e347d1acc0ef50a450b91db500122425459ac620dff6d70047",
+          "原图": "https://www.bilibili.com/video/BV1vM4y157fr/"
+        },
+        {
+          "编号": "ZSH-3390",
+          "sha256": "47709bbc41a3a9c90a4e3f19cf930ba83d97407038c74abaca61a3707ba88042",
+          "原图": "https://www.bilibili.com/video/BV1vM4y157fr/"
+        },
+        {
+          "编号": "ZSH-3440",
+          "sha256": "3acf1ab670b0cc3a0f9717faec63c8b881073fcaf6a968933e43649f9101f7a0",
+          "原图": "https://www.bilibili.com/video/BV1vM4y157fr/"
+        }
+      ]
+    },
+    {
+      "固定项": "104/材质01",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "体育路进口的铺面颜色",
+      "处理": "补证",
+      "复核": "由风雨球馆白色檐架与临街绿带定位，入口灰色，有白色短边线、浅色分格硬地与边石。弯道受树荫影响，不以逐像素绝对明度判色。",
+      "参照": [
+        {
+          "编号": "ZNR-4300",
+          "sha256": "89d3bc043bbaae89dbd110ddb9f7be1f726b716c9c5fcb4fe417bee8e7fc6c9e",
+          "原图": "https://www.bilibili.com/video/BV12t411w73n/"
+        },
+        {
+          "编号": "ZNR-4340",
+          "sha256": "4fafcbd4483cf69091d8bad6335486e60a6967a2040b831bb759afa6beba50a3",
+          "原图": "https://www.bilibili.com/video/BV12t411w73n/"
+        },
+        {
+          "编号": "ZNQ-4390",
+          "sha256": "9fd97c22c638c1471af199580eea5592fa80f660387e81ea3f71b3bde1c2ca3b",
+          "原图": "https://www.bilibili.com/video/BV12t411w73n/"
+        }
+      ]
+    },
+    {
+      "固定项": "116/材质01",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "此处面层与临水侧材料",
+      "处理": "补证",
+      "复核": "由视频从田径场经过球网，穿过银色双肋和深色横撑，通向对岸林地。桥面是红褐色横板，两边为浅灰窄条，扶手银灰色，可见立杆和横杆。2025 年宣传片交叉确认深色板与金属栏杆。跨距和灯具用料不清，结构02、材质02不补。",
+      "参照": [
+        {
+          "编号": "ZNR-4000",
+          "sha256": "a15a5ec7befb0df39a9c57501655673368a2bacfa954c5eea1f64d98cbb31d53",
+          "原图": "https://www.bilibili.com/video/BV12t411w73n/"
+        },
+        {
+          "编号": "ZNQ-4050",
+          "sha256": "9dcc0bb665304cfdc916c00b4ba1e7a23c1737a2000ce13ef59caae4cefd1c6b",
+          "原图": "https://www.bilibili.com/video/BV12t411w73n/"
+        },
+        {
+          "编号": "ZNR-4070",
+          "sha256": "f3c0ad56def1da4cabda2d4765277a8aa0f0697db67b28e21a0ab1d612856a03",
+          "原图": "https://www.bilibili.com/video/BV12t411w73n/"
+        },
+        {
+          "编号": "ZNQ-4180",
+          "sha256": "47cef98f01a6cba43383906592f0321755d75a727b30b0e165954b7f0a93f423",
+          "原图": "https://www.bilibili.com/video/BV12t411w73n/"
+        },
+        {
+          "编号": "ZCE-2270",
+          "sha256": "4a0706c58955be0e1ff93c380b8bdb1dc2b64fe84ec4754b376deb8cfc940459",
+          "原图": "https://www.bilibili.com/video/BV1DYa4z4ELN/"
+        }
+      ]
+    },
+    {
+      "固定项": "118/材质01",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "南侨路进口的铺面颜色",
+      "处理": "补证",
+      "复核": "嘉庚大道接南侨路。支路口路面与主路均灰色，浅色矩形修补在横道旁，树荫与面层分开。",
+      "参照": [
+        {
+          "编号": "ZRH-1890",
+          "sha256": "a1c0f466e144fd9c7730893e458b96ea396978c0406f9915d524a37bdc0fd30b",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        },
+        {
+          "编号": "ZRH-1960",
+          "sha256": "cc5f016479894b11bccda36a6ef250898bc9e8c0b5bcdffe9ef3948d4ae82e74",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        },
+        {
+          "编号": "ZRH-1990",
+          "sha256": "e8381f4fc286e2d914642b1327db9e18edbfcf16f2980436e252e36ebb736bba",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        }
+      ]
+    },
+    {
+      "固定项": "118/材质02",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "横向标志线、路缘和隔离设施颜色",
+      "处理": "补证",
+      "复核": "白色停止线与横道，边石灰白，黄黑短减速带。横道内没有连续隔离墙。",
+      "参照": [
+        {
+          "编号": "ZRH-1890",
+          "sha256": "a1c0f466e144fd9c7730893e458b96ea396978c0406f9915d524a37bdc0fd30b",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        },
+        {
+          "编号": "ZRH-1920",
+          "sha256": "be6605f15cc4fcb983cb9fce69d3b0e075a2961df78d23df25c97e114d63e02b",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        },
+        {
+          "编号": "ZRH-1960",
+          "sha256": "cc5f016479894b11bccda36a6ef250898bc9e8c0b5bcdffe9ef3948d4ae82e74",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        },
+        {
+          "编号": "ZRH-1990",
+          "sha256": "e8381f4fc286e2d914642b1327db9e18edbfcf16f2980436e252e36ebb736bba",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        }
+      ]
+    },
+    {
+      "固定项": "119/材质01",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "学人路进口的铺面颜色",
+      "处理": "补证",
+      "复核": "学人路口左转部分灰色铺面与嘉庚大道连续，树下比日照区深。只核进口。",
+      "参照": [
+        {
+          "编号": "ZRH-1510",
+          "sha256": "3659135a7fd71d86aa2ccba453efbe26a7ca629ae7bc828f242686bb72928799",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        },
+        {
+          "编号": "ZRH-1560",
+          "sha256": "37666abfbca28cd60ddcfbc8b8635fda7524026b79514f89923d5c19d10d0a7c",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        },
+        {
+          "编号": "ZRH-1580",
+          "sha256": "82eb615ba462e2971663fb0a13abef2c11aaa6dfff6a00330fd2e7c4c32f9f10",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        }
+      ]
+    },
+    {
+      "固定项": "119/材质02",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "横向标志线、路缘和隔离设施颜色",
+      "处理": "补证",
+      "复核": "白色停止线与横道，路边浅灰石缘、外侧有树木和浅色短柱。只核近侧。",
+      "参照": [
+        {
+          "编号": "ZRH-1510",
+          "sha256": "3659135a7fd71d86aa2ccba453efbe26a7ca629ae7bc828f242686bb72928799",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        },
+        {
+          "编号": "ZRH-1560",
+          "sha256": "37666abfbca28cd60ddcfbc8b8635fda7524026b79514f89923d5c19d10d0a7c",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        }
+      ]
+    },
+    {
+      "固定项": "120/材质01",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "南洋路进口的铺面颜色",
+      "处理": "补证",
+      "复核": "南洋路口面层灰色，近处可见与嘉庚大道相接的浅灰色带、支路尽端的分块纹。",
+      "参照": [
+        {
+          "编号": "ZRH-0590",
+          "sha256": "eb1e5874f9327afaeb07fe793d4ed1a37d5eea0caec97026d62b5d72ba33aac7",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        },
+        {
+          "编号": "ZRH-0620",
+          "sha256": "be7e4b9eb71f8cd4c6a1d36660706fae6af0bc4d84430270f7dc1cdf61d17696",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        },
+        {
+          "编号": "ZRH-0650",
+          "sha256": "f821617a4d5f669030814056d88cadfab7568b18560193e6e048a2ad6dc4b7a1",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        },
+        {
+          "编号": "ZRH-0680",
+          "sha256": "00fad324c9916d59448d2d64c7c61c3c6ec3152f7addf58ddbf06c912ca6ddc3",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        }
+      ]
+    },
+    {
+      "固定项": "120/材质02",
+      "原来源": "待证",
+      "原等级": "E",
+      "原判据": "横向标志线、路缘和隔离设施颜色",
+      "处理": "补证",
+      "复核": "横道白条和白色横线，路缘偏灰，外侧红褐砖柱下有浅色柱脚，中段没有连续护栏。",
+      "参照": [
+        {
+          "编号": "ZRH-0620",
+          "sha256": "be7e4b9eb71f8cd4c6a1d36660706fae6af0bc4d84430270f7dc1cdf61d17696",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        },
+        {
+          "编号": "ZRH-0650",
+          "sha256": "f821617a4d5f669030814056d88cadfab7568b18560193e6e048a2ad6dc4b7a1",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        },
+        {
+          "编号": "ZRH-0680",
+          "sha256": "00fad324c9916d59448d2d64c7c61c3c6ec3152f7addf58ddbf06c912ca6ddc3",
+          "原图": "https://www.bilibili.com/video/BV1L5XaBmEaL/"
+        }
+      ]
+    }
+  ]
+}

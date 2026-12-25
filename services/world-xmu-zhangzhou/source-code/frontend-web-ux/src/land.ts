@@ -1,3 +1,10 @@
+import { rowsTag, readTerrainRows } from "./terrain-rows";
+import { diningLevel } from "./south-refectory";
+import { plaza } from "./library-approach";
+export { plaza };
+import { courtLevel } from "./teaching-courts";
+import { isletLevel } from "./islet";
+import { stageLevel, audienceGrade, seatingGrass, audienceLevel, audienceFrame } from "./theatre";
 import { terraceLevel, towers } from "./foothill-sites";
 import { entranceLevel } from "./residential-sites";
 import { cuiDeck } from "./cui";
@@ -5,18 +12,7 @@ import { hillTrail, shoulder, rangeFloor, fairway } from "./hills";
 import { standLevel } from "./sports-sites";
 import { crossingLevel } from "./crossings";
 import { readRuns } from "./runs";
-import {
-  firstTread,
-  stairHeight,
-  stairWidth,
-  steps,
-  tread,
-  pool,
-  poolDeck,
-  toLocal,
-  wings,
-  type Point,
-} from "./survey";
+import { pool, poolDeck, toLocal, wings, type Point } from "./survey";
 export const width = 4096,
   height = 2048,
   resolution = 0.75,
@@ -40,6 +36,13 @@ export const enum Surface {
 }
 
 export function decode(data: ArrayBuffer, bits = 4, limit: number = Surface.Kerb) {
+  if (
+    bits === 4 &&
+    limit === Surface.Kerb &&
+    data.byteLength >= 4 &&
+    new DataView(data).getUint32(0, true) === rowsTag
+  )
+    return readTerrainRows(data, width, height);
   return readRuns(data, width * height, bits, limit);
 }
 export const sq = (v: number) => v * v;
@@ -85,26 +88,46 @@ export function inside(
 ) {
   return Math.abs(x - p.x) < p.w / 2 + margin && Math.abs(z - p.z) < p.d / 2 + margin;
 }
-export function plaza(x: number, z: number) {
-  if (z > firstTread || z < -0.65) return 0;
-  if (z < firstTread - steps * tread) return Math.abs(x) <= 33 ? stairHeight : 0;
-  if (
-    Math.abs(x) >
-    stairWidth(firstTread - (Math.floor((firstTread - z) / tread) + 0.5) * tread) * 0.5
-  )
-    return 0;
-  return (Math.min(steps, Math.floor((firstTread - z) / tread) + 1) * stairHeight) / steps;
-}
 // Use the same diagonals as PlaneGeometry on both quality tiers.
 export const across = 512,
   down = 256;
 const unit = (width * resolution) / across;
 const stride = across + 1;
+// The amphitheatre uses a 1.5 m lattice. All inset borders follow
+// the original 6 m edges, including the diagonal at every corner.
+// Raster cells and the outside terrain keep their original alignment.
+const parts = 4;
+export const bank = {
+  x: -264,
+  z: -600,
+  step: unit / parts,
+  columns: 48,
+  rows: 52,
+};
+// J23-28. A 6 m cell covers the fork, the grass slope and the
+// edge of the avenue. Subdivide this small strip to the survey resolution.
+export const forkBank = { x: 552, z: -390, step: resolution, columns: 48, rows: 32 };
+const row = bank.columns + 1;
+const rampWidth = forkBank.columns + 1;
+function interpolate(values: Float32Array, u: number, v: number, n: number) {
+  const i = Math.floor(u),
+    j = Math.floor(v),
+    k = i + j * n;
+  const dx = u - i,
+    dz = v - j;
+  return dx + dz <= 1
+    ? values[k]! * (1 - dx - dz) + values[k + 1]! * dx + values[k + n]! * dz
+    : values[k + n + 1]! * (dx + dz - 1) + values[k + 1]! * (1 - dz) + values[k + n]! * (1 - dx);
+}
 export class Land {
+  readonly terrace = new Float32Array(row * (bank.rows + 1));
+  readonly lawn = new Float32Array(rampWidth * (forkBank.rows + 1));
+  private readonly theatre = wings.find((p) => p.id === "music")!;
   readonly heights = new Float32Array((down + 1) * stride);
   constructor(public readonly data: Uint8Array) {
     if (data.length !== width * height) throw Error("Unexpected campus dimensions");
     const values = this.heights;
+    const roadGrade = new Uint8Array(values.length);
     // Pin travel surfaces and all four corners of every water cell to grade.
     // A small wooded road cannot be hidden by interpolating over its centre.
     for (let j = 0; j <= down; j++)
@@ -135,6 +158,8 @@ export class Land {
           continue;
         const p = (j >> 3) * stride + (i >> 3);
         values[p] = values[p + 1] = values[p + stride] = values[p + stride + 1] = 0;
+        if (kind === Surface.Asphalt)
+          roadGrade[p] = roadGrade[p + 1] = roadGrade[p + stride] = roadGrade[p + stride + 1] = 1;
       }
     for (const w of [...wings, ...towers]) {
       const reach = Math.hypot(w.w, w.d) * 0.5 + 12;
@@ -179,6 +204,20 @@ export class Land {
       [-674, -123, 14, 34, 2.61],
       [-647, -73, 28, 26, 2.46],
       [-605, -63, 15, 24, 2.14],
+      // P 35–39 and J23-10. Wooded foot of Guihua Hill, then lower
+      // grass shoulders in the gaps between the courts. Do not add
+      // these estimates to the flat building pads or either street.
+      [-701, -119, 36, 54, 5.0],
+      [-660, -165, 41, 32, 4.3],
+      [-625, -98, 34, 33, 3.85],
+      [-652, -65, 22, 33, 3.84],
+      [-581, -42, 33, 24, 3.49],
+      [-568, -139, 74, 58, 10.3],
+      [-513, -91, 49, 41, 7.1],
+      [-487, -27, 24, 19, 2.97],
+      [-432, 52, 28, 14, 2.55],
+      [-412, 21, 20, 42, 3.29],
+      [-391, 46, 28, 29, 3.61],
     ] as const) {
       const near = pads.filter(
         (p) =>
@@ -198,6 +237,10 @@ export class Land {
           )
             continue;
           const k = j * stride + i;
+          // A diagonal can cross a road even if the vertex and
+          // each of its immediate samples are on the verge. Keep the
+          // four supports of any road cell flat under the new rises.
+          if (roadGrade[k]) continue;
           let inset = 1;
           for (const u of [-3, 0, 3])
             for (const v of [-3, 0, 3]) {
@@ -229,9 +272,8 @@ export class Land {
             0.5 * copy[k]! +
             0.125 * (copy[k - 1]! + copy[k + 1]! + copy[k - stride]! + copy[k + stride]!);
       }
-    // The audience approaches the outdoor stage from higher ground. The
-    // first 35 metres stay level for the arc of seats and the lakeside walk.
-    const theatre = wings.find((p) => p.id === "music")!;
+    // Grade the grassy seating fan, leaving the flat shore walk at the toe.
+    const theatre = audienceFrame(this.theatre);
     for (let j = 0; j <= down; j++)
       for (let i = 0; i <= across; i++) {
         const x = xMin + i * unit,
@@ -239,33 +281,140 @@ export class Land {
         const k = j * stride + i;
         if (x < 75 && z < -540) values[k] = fairway(x, z, values[k]!);
         if (x < -240 && z > -175 && z < -26) values[k] = shoulder(x, z, values[k]!);
-        if (Math.abs(x - theatre.x) > 115 || Math.abs(z - theatre.z) > 115) continue;
+        if (Math.abs(x - theatre.x) > 137 || Math.abs(z - theatre.z) > 137) continue;
         const p = toLocal(theatre, { x, z });
         const r = Math.hypot(p.x, p.z);
-        if (p.z > -29 || r >= 110) continue;
+        if (p.z > -7 || r >= 137) continue;
         const ramp =
           7.2 *
           smooth((-p.z - 33) / 25) *
           smooth((110 - r) / 46) *
           smooth((62 - Math.abs(p.x)) / 32);
-        values[j * stride + i] = Math.max(values[j * stride + i]!, ramp);
+        // Never lift a corner of the inlet, including the half-cells
+        // shared by a dry path and the water below it.
+        const graded = audienceGrade(p.x, -p.z, Math.max(values[k]!, ramp));
+        if (graded > 0 && r < 75 && -p.z < 30) {
+          let wet = false;
+          for (let u = -8; u < 8 && !wet; u++)
+            for (let v = -8; v < 8; v++)
+              if (data[(j * 8 + v) * width + i * 8 + u] === Surface.Water) {
+                wet = true;
+                break;
+              }
+          values[k] = wet ? 0 : graded;
+        } else values[k] = graded;
       }
+    for (let j = 0; j <= bank.rows; j++)
+      for (let i = 0; i <= bank.columns; i++) {
+        const x = bank.x + i * bank.step,
+          z = bank.z + j * bank.step;
+        const coarse = interpolate(values, (x - xMin) / unit, (z - zMin) / unit, stride);
+        const point = toLocal(theatre, { x, z }),
+          r = Math.hypot(point.x, point.z);
+        // Banks taper back to the original mesh before the boundary seam.
+        const mix =
+          smooth(Math.min(i, j, bank.columns - i, bank.rows - j) / 3) *
+          smooth((1.25 - Math.abs(Math.atan2(point.x, -point.z))) / 0.15) *
+          smooth((62 - r) / 5);
+        const soil = seatingGrass(r);
+        let y = coarse + mix * (soil - coarse);
+        // Pin all triangles that meet the water to lake level.
+        if (mix > 0 && y > 0.00001) {
+          for (let di = -2; di < 2 && y > 0; di++)
+            for (let dj = -2; dj < 2; dj++)
+              if (this.at(x + di * resolution, z + dj * resolution) === Surface.Water) {
+                y = 0;
+                break;
+              }
+        }
+        // The inner arc meets the stage plinth. Keep the plinth flat
+        // all the way across the local stair mesh, including the 1.5 m
+        // triangles that straddle its two front corners.
+        if (r < 26) {
+          const at = toLocal(this.theatre, { x, z });
+          if (
+            Math.abs(at.x) <= this.theatre.w / 2 + 2.02 &&
+            Math.abs(at.z) <= this.theatre.d / 2 + 2.02
+          )
+            y = 0;
+        }
+        this.terrace[i + j * row] = y;
+      }
+    // Starting from the level perimeter, bound each edge of the
+    // estimated bank. Pin all four corners of paving, pavement and
+    // tree wells. This keeps the short ramp out of both walkways.
+    const { x: west, z: north, columns, rows, step } = forkBank;
+    const h = this.lawn;
+    for (let j = 0; j <= rows; j++)
+      for (let i = 0; i <= columns; i++) {
+        const x = west + i * step,
+          z = north + j * step;
+        const k = i + j * rampWidth;
+        const base = interpolate(values, (x - xMin) / unit, (z - zMin) / unit, stride);
+        h[k] = base;
+        if (
+          i === 0 ||
+          j === 0 ||
+          i === columns ||
+          j === rows ||
+          x < 559 ||
+          x > 580.5 ||
+          z < -380.25 ||
+          z > -369.75
+        )
+          continue;
+        if (
+          this.at(x, z) !== Surface.Grass ||
+          this.at(x - step, z) !== Surface.Grass ||
+          this.at(x, z - step) !== Surface.Grass ||
+          this.at(x - step, z - step) !== Surface.Grass
+        )
+          continue;
+        const t = z + 374.4 + (x - 570) * 0.421;
+        if (Math.abs(t) > 3.16) continue;
+        h[k] = Math.max(base, 1.51 * smooth((3.16 - Math.abs(t)) / 2.75));
+      }
+    for (const direction of [1, -1]) {
+      for (let i = direction === 1 ? 0 : h.length - 1; i >= 0 && i < h.length; i += direction) {
+        const x = i % rampWidth;
+        if (!x || x === columns || i < rampWidth || i >= h.length - rampWidth) continue;
+        h[i] = Math.min(
+          h[i]!,
+          Math.min(h[i - direction]!, h[i - direction * rampWidth]!) + step * 0.48,
+        );
+      }
+    }
+  }
+  deck(x: number, z: number) {
+    return crossingLevel(x, z) ?? cuiDeck(x, z) ?? isletLevel(x, z);
   }
   ground(x: number, z: number) {
-    const deck = crossingLevel(x, z) ?? cuiDeck(x, z);
-    if (deck !== undefined) return deck;
+    return this.deck(x, z) ?? this.terrainHeight(x, z);
+  }
+  terrainHeight(x: number, z: number) {
+    if (
+      x >= bank.x &&
+      x < bank.x + bank.step * bank.columns &&
+      z >= bank.z &&
+      z < bank.z + bank.step * bank.rows
+    )
+      return interpolate(this.terrace, (x - bank.x) / bank.step, (z - bank.z) / bank.step, row);
+    if (
+      x >= forkBank.x &&
+      x < forkBank.x + forkBank.step * forkBank.columns &&
+      z >= forkBank.z &&
+      z < forkBank.z + forkBank.step * forkBank.rows
+    )
+      return interpolate(
+        this.lawn,
+        (x - forkBank.x) / forkBank.step,
+        (z - forkBank.z) / forkBank.step,
+        rampWidth,
+      );
     const u = (x - xMin) / unit,
       v = (z - zMin) / unit;
-    const i = Math.floor(u),
-      j = Math.floor(v);
-    if (i < 0 || i >= across || j < 0 || j >= down) return 0;
-    const dx = u - i,
-      dz = v - j,
-      k = i + j * stride,
-      a = this.heights;
-    return dx + dz <= 1
-      ? a[k]! * (1 - dx - dz) + a[k + 1]! * dx + a[k + stride]! * dz
-      : a[k + stride + 1]! * (dx + dz - 1) + a[k + 1]! * (1 - dz) + a[k + stride]! * (1 - dx);
+    if (u < 0 || u >= across || v < 0 || v >= down) return 0;
+    return interpolate(this.heights, u, v, stride);
   }
   at(x: number, z: number): Surface {
     const ix = Math.floor((x - xMin) / resolution),
@@ -278,8 +427,8 @@ export class Land {
     const code = this.at(x, z);
     return (
       (code === Surface.Water &&
-        crossingLevel(x, z) === undefined &&
-        cuiDeck(x, z) === undefined) ||
+        this.deck(x, z) === undefined &&
+        stageLevel(x, z, this.theatre) === undefined) ||
       code === Surface.Swimming ||
       (inside(x, z, pool, 0.56) && !inside(x, z, poolDeck))
     );
@@ -291,7 +440,14 @@ export class Land {
     if (inside(x, z, poolDeck)) return 0.64;
     if (Math.abs(x) > 7.22 && Math.abs(x) < 26 && z > 143.77 && z < 156.21) return 0.168;
     const terrace =
-      terraceLevel(x, z) ?? hillTrail(x, z) ?? rangeFloor(x, z) ?? entranceLevel(x, z);
+      stageLevel(x, z, this.theatre) ??
+      diningLevel(x, z) ??
+      courtLevel(x, z) ??
+      audienceLevel(x, z, this.theatre) ??
+      terraceLevel(x, z) ??
+      hillTrail(x, z) ??
+      rangeFloor(x, z) ??
+      entranceLevel(x, z);
     return terrace ?? (plaza(x, z) || standLevel(x, z) || this.ground(x, z));
   }
 }
@@ -299,11 +455,45 @@ export class Land {
 // Flat courts contain thousands of coplanar grid cells. Keep their perimeter
 // vertices to meet neighbouring tiles without T-junctions. A fan is equivalent
 // on a flat surface. Sloped cells retain the exact walking diagonals.
-export function terrainIndices(heights: Float32Array) {
+export function terrainIndices(heights: Float32Array, detail = false) {
+  function inset(region: typeof bank, offset: number) {
+    const parts = unit / region.step,
+      row = region.columns + 1;
+    const west = (region.x - xMin) / unit,
+      north = (region.z - zMin) / unit;
+    const east = west + region.columns / parts,
+      south = north + region.rows / parts;
+    // Map fine corners on the perimeter back to their coarse neighbours
+    // so normals, ray hits and the height field agree at the join.
+    function fine(x: number, z: number) {
+      if (
+        (!x || !z || x === region.columns || z === region.rows) &&
+        x % parts === 0 &&
+        z % parts === 0
+      )
+        return at(west + x / parts, north + z / parts);
+      return offset + x + row * z;
+    }
+    function join(vertex: number, x: number, z: number, dx: number, dz: number) {
+      for (let t = 0; t < parts; t++) {
+        indices.push(vertex, fine(x, z), fine(x + dx, z + dz));
+        x += dx;
+        z += dz;
+      }
+    }
+    return { west, north, east, south, parts, region, fine, join };
+  }
+  const detailed = detail
+    ? [inset(bank, heights.length), inset(forkBank, heights.length + row * (bank.rows + 1))]
+    : [];
   const indices: number[] = [];
   const at = (x: number, z: number) => x + z * stride;
   function tile(x: number, z: number, size: number) {
-    let planar = true;
+    const near = detailed.find(
+      ({ west, east, north, south }) =>
+        x <= east && x + size >= west && z <= south && z + size >= north,
+    );
+    let planar = !near;
     for (let j = z; planar && j <= z + size; j++) {
       for (let i = x; i <= x + size; i++)
         if (heights[at(i, j)] !== 0) {
@@ -344,7 +534,34 @@ export function terrainIndices(heights: Float32Array) {
         for (let i = 0; i < size; i++) {
           const a = at(x + i, z + j),
             b = a + stride;
-          indices.push(a, b, a + 1, b, b + 1, a + 1);
+          if (!near) {
+            indices.push(a, b, a + 1, b, b + 1, a + 1);
+            continue;
+          }
+          const { west, north, east, south, parts, fine, join, region } = near;
+          const u = x + i,
+            v = z + j;
+          const col = u >= west && u < east,
+            line = v >= north && v < south;
+          const l = (u - west) * parts,
+            t = (v - north) * parts;
+          if (col && line) {
+            for (let q = t; q < t + parts; q++)
+              for (let h = l; h < l + parts; h++) {
+                const nw = fine(h, q),
+                  sw = fine(h, q + 1),
+                  ne = fine(h + 1, q);
+                indices.push(nw, sw, ne, sw, fine(h + 1, q + 1), ne);
+              }
+            continue;
+          }
+          // Split only the triangle that shares an edge with the inset.
+          if (col && v === south) join(b, l + parts, region.rows, -1, 0);
+          else if (line && u === east) join(a + 1, region.columns, t, 0, 1);
+          else indices.push(a, b, a + 1);
+          if (col && v === north - 1) join(a + 1, l, 0, 1, 0);
+          else if (line && u === west - 1) join(b, 0, t + parts, 0, -1);
+          else indices.push(b, b + 1, a + 1);
         }
     }
   }

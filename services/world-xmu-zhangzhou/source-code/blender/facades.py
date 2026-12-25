@@ -127,7 +127,7 @@ def stack(p, width, n, base, style, entry, side):
                 if deep and not ground and not short:
                     if bay_style in ("main-1", "main-4", "classroom", "residence", "brickwork"):
                         panel(
-                            "brick" if bay_style != "classroom" else "stone",
+                            "brick" if bay_style not in ("classroom","main-1") else "stone",
                             0,
                             gap + 0.027,
                             -0.023,
@@ -150,7 +150,7 @@ def stack(p, width, n, base, style, entry, side):
                 if bay_style == "main-4" and 0 < i < p["levels"] - 1:
                     finish = "terracotta"
                 if bay_style == "brickwork" or (opening and ground):
-                    finish = "brick"
+                    finish = "limestone" if bay_style=="main-1" else "brick"
                 if bay_style == "residence":
                     finish = "stone"
                 if style.get("sand") and ground:
@@ -437,10 +437,75 @@ def stairs_tower(w, d, h, count, side="aqua", slant=0, top_open=False):
         block("chalk", 0, 0, h + 0.102, w + 0.891, d + 0.814, 0.209)
 
 
+def south_stair(p):
+    group("Rear stair • concave brickwork and glazed returns")
+    colors = dict(brick="terracotta",stone="stone",aqua=mat("Pale sea glass","8fbbb7",.26,.03),
+                  trim="aluminium",roof="shade",stucco="chalk",darkpane="slate")
+    modules = json.loads((ROOT/"data/survey/south-stairs.json").read_text())["007"]
+    for k, rows in modules.items():
+        for x,y,z,w,h,d,yaw,slope in rows:
+            assert slope==0
+            with at(x,-z,rot=yaw):
+                block(colors[k[:-1]],0,0,y,w,d,h)
+    for s in (-1,1):
+        with at(s*(p["w"]/2-1.152)):
+            for k in range(p["levels"]):
+                z=k*4.1175+.427
+                for x in (-.555,.555):
+                    for i in range(12):
+                        step=i*.301
+                        block("stone",x,(step-1.62)*(1 if x>0 else -1),z+.161*i+(0 if x>0 else 2.057),
+                              1.108,.326,.159)
+                for side in (-1,1):
+                    block("chalk",0,side*2.93,z+2.02*(1+side*.5),2.16,1.76,.184)
+                for j in range(3):
+                    block("nickel",0,4.092,z+(j+1)*.91,2.26,.081,.042)
+                    block("nickel",0,-4.092,z+(j+1)*.91,2.26,.081,.042)
+
+
+def southern_wall(p):
+    # X1-10: on the outer long elevation, the red areas end above
+    # the recessed ground arches. The upper pairs are set in pale stone.
+    group("Upper paired lights • pale long wall")
+    w,d,h=p["w"],p["d"],p["h"]
+    n=24
+    pitch=w/n
+    floor=(h-.2)/p["levels"]
+    outside=p["id"].endswith("-a")
+    with at(0, -d*.5 if outside else d*.5, rot=0 if outside else pi):
+        panel("limestone",0,w-.08,.287,2.29,.17,h-.115)
+        for j in range(n):
+            with at(-w/2+pitch*(j+.5)):
+                for k in range(p["levels"]):
+                    z=.2+k*floor
+                    if k==0:
+                        panel("brick",0,pitch,.061,.492,z,z+floor)
+                        curtain(0,2.92,z+.642,z+3.147,-.152,4,"aqua","chalk",True)
+                        arch("stone",2.95,z+2.574,.657,z+floor,-.21,.263,"limestone",.112)
+                        panel("stone",0,pitch,-.157,.398,z,z+.282)
+                    else:
+                        panel("chalk",0,pitch+.009,.022,.474,z,z+floor)
+                        curtain(0,2.125,z+.882,z+3.152,-.223,2,"aqua","aluminium",True)
+                        panel("limestone",0,.154,-.274,.126,z+.84,z+3.249)
+                        panel("stone",0,2.231,-.329,.065,z+.812,z+.923)
+                        panel("chalk",0,2.22,-.256,.132,z+3.11,z+3.224)
+                for s in (-1,1):
+                    panel("limestone",s*(pitch/2-.176),.365,-.291,.384,.16,h-.083)
+                if j%3==0:
+                    panel("stone",-pitch*.5,.733,-.348,.191,.09,3.71)
+                    panel("stone",-pitch*.5,.544,-.299,.12,3.69,h-.14)
+        panel("stone",0,w,-.298,.46,h-.35,h-.085)
+        panel("limestone",0,w,-.404,.69,floor+.08,floor+.367)
+
+
 def teaching(p, faces, key):
+    if p["id"] == "public-link-1":
+        return lecture_link(p)
     w, d, h, r = p["w"], p["d"], p["h"], p["rise"]
     if p["kind"] == "entry":
         return main_portal(p, key)
+    if key=="main-1" and p["kind"]=="utility":
+        return south_stair(p)
     group("Classroom block • floor plates and screened veranda")
     shell(p)
     if p["kind"] == "utility":
@@ -466,16 +531,27 @@ def teaching(p, faces, key):
         brass=public,
         sand=public,
     )
-    elevation(p, faces, style, exclude=(1, 3))
+    lake = p["id"] == "public-2"
+    if key=="main-1":
+        southern_wall(p)
+        style["solid"]="chalk"
+        elevation(p,faces,style,exclude=(0,1,3) if p["id"].endswith("-a") else (1,2,3))
+    else:
+        elevation(p, faces, style, exclude=(1, 2, 3) if lake else (1, 3))
+    if lake:
+        classroom_lake(p)
     group("Gable ends • stair windows and cheeks")
     for q in (1, 3):
         face = faces[q]
         with at(face["x"], face["y"], rot=face["rot"]):
             if not face["spans"]:
                 continue
+            if p["id"] == "public-1" and q == 1:
+                classroom_end(d, h)
+                continue
             for s in (-1, 1):
                 panel(
-                    "limestone" if public else "terracotta",
+                    "limestone" if public or key=="main-1" else "terracotta",
                     s * d * 0.344,
                     d * 0.32,
                     -0.044,
@@ -498,7 +574,7 @@ def teaching(p, faces, key):
                             "bronze",
                             levels=p["levels"] - 1,
                         )
-                        arch("terracotta", 1.68, h - 1.861, 0.844, h - 0.227, -0.264, 0.051)
+                        arch("stone" if key=="main-1" else "terracotta", 1.68, h - 1.861, 0.844, h - 0.227, -0.264, 0.051)
                 for z in seq(0.21, h, p["levels"]):
                     panel("chalk", s * d * 0.35, d * 0.312, -0.266, 0.088, z - 0.117, z + 0.086)
             if public:
@@ -554,11 +630,11 @@ def teaching(p, faces, key):
                             panel("stone", sign * 0.667, 0.154, -0.116, 0.134, 0.2, 2.988)
     group("Tile courses, monitors and kicked verges")
     if r:
-        gable_roof(w, d, h, r, 0.622, 0.246, oculus=True, skylight=public, tails=key == "main-4")
-        if not public:
+        gable_roof(w, d, h, r, 0.622, 0.246, oculus=True, skylight=public or key=="main-1", tails=key == "main-4")
+        if key=="main-4":
             for s in (-1, 1):
                 with at(my=s):
-                    for x in seq(-w * 0.394, w * 0.394, 5 if key == "main-4" else 3):
+                    for x in seq(-w * 0.394, w * 0.394, 5):
                         dormer(x, d, h, r, 3.126)
     else:
         roof_slab(w, d, h)

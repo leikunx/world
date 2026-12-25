@@ -130,10 +130,13 @@ try {
     );
     const kit = await readKit();
     const mat = new T.MeshLambertMaterial();
+    // Archived builds return the sports group directly. Newer ones
+    // return it with a per-frame updater for the walk.
+    const sports = recreation(kit, mat);
     const groups = [
       architecture().build(kit, mat).root,
       promenades().build(kit, mat).root,
-      recreation(kit, mat),
+      sports.isObject3D ? sports : sports.root,
     ];
     const render = new T.WebGLRenderer({
       alpha: false,

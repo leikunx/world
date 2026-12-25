@@ -1,5 +1,8 @@
+import landing from "../../../data/survey/stage-landings.json";
+import { blocks } from "./sport-model";
 import { Pieces, Finish as F, white, stone, dark, trim } from "./kit";
-import { local, type Wing } from "./survey";
+import type { Wing } from "./survey";
+import { archStations as stations, stageRail, audience, audienceFrame } from "./theatre";
 
 // The proscenium faces uphill (local -Z). Each arch is a hollow Sculta
 // cross-section, scaled to the station used in the canopy loft.
@@ -8,16 +11,9 @@ export function musicPlaza(b: Pieces, p: Wing) {
     rail = 0x9dabb0,
     frame = 0x571e2c;
   b.frame(p);
-  b.put("drum", 0, 0.13, 0.28, 34.8, 1.02, 22, 0x373b42, F.Stone);
-  b.put("drum", 0, 0.69, 0.28, 35.23, 0.14, 22.45, 0x986652, F.Timber);
+  b.put("drum", 0, 0.736, 0, 31.86, 1.472, 23.4, 0x373b42, F.Stone);
+  b.put("drum", 0, landing.deck - 0.07, 0, 32.24, 0.14, 23.68, 0x986652, F.Timber);
   b.put("vault", 0, p.h + p.rise / 2, 0, p.w, p.rise, p.d, red, F.Steel);
-  const stations = [
-    [-0.5, 1, 0.84],
-    [-0.28, 0.998, 0.96],
-    [0, 0.979, 1],
-    [0.32, 0.927, 0.954],
-    [0.5, 0.843, 0.82],
-  ] as const;
   for (const [v, s, h] of stations) {
     b.put(
       "rib",
@@ -32,13 +28,13 @@ export function musicPlaza(b: Pieces, p: Wing) {
     );
   }
   // Closed service volume and a recessed screen below the vault.
-  b.box(0, 3.27, 5.38, 25.6, 5.06, 5.36, 0xd7d1bf);
-  b.box(0, 6.01, 5.4, 25.7, 0.57, 5.64, trim);
-  b.box(0, 4.46, 2.53, 11.63, 7.48, 1.53, stone);
-  b.box(0, 4.78, 1.72, 10.23, 5.82, 0.34, 0x262127, F.Steel);
+  b.box(0, 3.98, 3.65, 26.8, 4.88, 8.82, 0xd7d1bf);
+  b.box(0, 6.13, 3.64, 26.91, 0.57, 8.92, trim);
+  b.box(0, 6.2, -0.86, 11.34, 6.82, 1.49, stone);
+  b.box(0, 6.2, -1.64, 10.58, 6.08, 0.12, 0x262127, F.Steel);
   for (const s of [-1, 1]) {
-    b.box(8.1 * s, 2.41, 2.61, 2.32, 3.4, 0.31, dark);
-    b.box(11.9 * s, 3.79, 0.49, 1.65, 6.1, 4.9, white);
+    b.box(7.55 * s, 2.99, -0.79, 2.36, 2.86, 0.18, dark);
+    b.box(14.41 * s, 4.04, 1.22, 2.56, 4.86, 6.42, white);
     for (const [v, k] of stations) {
       const x = s * k * p.w * 0.5,
         z = p.d * v;
@@ -76,38 +72,57 @@ export function musicPlaza(b: Pieces, p: Wing) {
     b.box(i * 2.4, 6.41, -1.29, 0.27, 0.26, 0.06, i % 2 ? 0xf59b72 : 0xc6ceff, F.Lamp);
   }
   // A balustrade wraps the elliptical stage lip, dipping down to the water.
-  for (let j = -23; j < 23; j++) {
-    const a = (j * Math.PI) / 46,
-      c = ((j + 1) * Math.PI) / 46;
-    const x = 17.44 * Math.sin(a),
-      z = 0.28 - 11.21 * Math.cos(a);
-    const dx = 17.44 * Math.sin(c) - x,
-      dz = 0.28 - 11.21 * Math.cos(c) - z;
-    b.post(x, 1.04, z, 0.055, 0.83, rail);
-    for (const y of [0.9, 1.38])
-      b.box(
-        x + dx / 2,
-        y,
-        z + dz / 2,
-        Math.hypot(dx, dz) + 0.02,
-        0.057,
-        0.05,
-        white,
-        F.Steel,
-        Math.atan2(-dz, dx),
-      );
+  for (const q of stageRail()) {
+    b.post(q.fromX, 1.257, q.fromZ, 0.081, 1.02, rail);
+    for (const y of [1.604, 1.761])
+      b.box(q.x, y, q.z, q.length, 0.057, 0.05, white, F.Steel, q.yaw);
   }
-  b.tier(2);
-  for (let j = 0; j < 7; j++) {
-    const u = j / 7,
-      r = 20.8 + j * 1.88;
+  blocks(b, p, landing.facade);
+  // Kept outside the shell owner. The survey measures exterior walls
+  // and the roof, never the open-air garden and its steps.
+  const owner = b.owner;
+  b.owner = 0;
+  blocks(b, p, landing.parts);
+  const { rows, half, start, pitch, count, rise, divisions, upper, continuation, nosing } =
+    audience;
+  b.frame(audienceFrame(p));
+  for (let j = 0; j < count + continuation; j++) {
+    const z = -(j < count ? start : upper - count * pitch) - (j + 0.5) * pitch,
+      top = (j + 1) * rise,
+      depth = Math.min(top, 0.54);
+    b.tier(0);
+    b.box(0, top - depth / 2, z, 2 * half, depth, pitch, 0x974e3d, F.Brick);
+    b.tier(1);
+    b.box(
+      0,
+      top + 0.004,
+      z - (nosing + 0.004) * 0.5,
+      2 * half,
+      0.008,
+      pitch - nosing - 0.004,
+      j % 3 ? 0xd79565 : 0xd08b5b,
+      F.Stone,
+    );
+    b.box(0, top + 0.004, z + (pitch - nosing) / 2, 2 * half, 0.008, nosing, 0x9d423f, F.Stone);
+    b.tier(2);
+    for (let i = 1; i < 18; i++)
+      b.box(half * (i / 9 - 1), top + 0.009, z, 0.009, 0.002, pitch, 0x69443c, F.Stone);
+    b.box(0, top + 0.009, z - (nosing + 0.004) * 0.5, 2 * half, 0.002, 0.01, 0x794538, F.Stone);
+  }
+  for (const row of rows) {
+    const [r, begin, piece, w, cap] = row as [number, number, number, number, number];
     for (const s of [-1, 1])
-      for (let k = 0; k < 15; k++) {
-        const angle = s * (0.092 + k * 0.069);
-        const at = local(p, r * Math.sin(angle), -r * Math.cos(angle));
-        b.frame({ ...at, yaw: p.yaw - angle }, 2);
-        b.box(0, 0.15 + u * 0.06, 0, 0.067 * r, 0.3, 0.64, 0xcab69a, F.Stone);
-        b.box(0, 0.321 + u * 0.06, 0, 0.068 * r, 0.073, 0.71, 0xe5d9be, F.Stone);
+      for (let k = 0; k < divisions; k++) {
+        const t = s * (begin + (k + 0.5) * piece),
+          x = r * Math.sin(t),
+          z = -r * Math.cos(t);
+        b.tier(1);
+        b.box(x, cap - 0.273, z, w, 0.445, 0.45, 0x867e71, F.Stone, -t);
+        b.box(x, cap - 0.03, z, w + 0.006, 0.06, 0.555, 0xd5cdbc, F.Stone, -t);
+        b.tier(2);
+        b.box(x, cap + 0.002, z, 0.027, 0.004, 0.556, 0x756e61, F.Stone, -t);
       }
   }
+  b.owner = owner;
+  b.frame();
 }

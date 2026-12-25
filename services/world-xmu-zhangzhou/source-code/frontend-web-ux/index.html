@@ -91,6 +91,7 @@
         <button data-action="photo"><kbd>P</kbd> 拍照</button>
         <button data-action="map"><kbd>M</kbd> 地图</button>
       </div>
+      <button class="glass" data-action="gallery" title="在连廊端部切换楼层 (E)" hidden></button>
       <nav id="travel" aria-label="出行操作">
         <button data-action="ride" data-icon="bike" title="骑行或下车 (B)">
           <kbd>B</kbd><span>骑行</span>
@@ -414,7 +415,7 @@
         <dt>出行</dt>
         <dd>B 骑行，A / D 转向，S 刹车或倒车。F 起降，空格上升，Q 下降</dd>
         <dt>校园</dt>
-        <dd>M 地图，T 切换时间，P 拍照，C 回正视角</dd>
+        <dd>M 地图，T 日间与傍晚，L 夜景，P 拍照，C 回正</dd>
       </dl>
       <dl class="mobile">
         <dt>移动</dt>
@@ -434,6 +435,14 @@
         <a href="/sky-view?mode=whitebox">建筑白模 ↗</a>
         <a href="/sky-view?mode=sandbox">全景沙盘 ↗</a>
       </nav>
+      <label class="frame-rate">
+        校园光照
+        <select id="hour">
+          <option value="0">日间</option>
+          <option value="1">傍晚</option>
+          <option value="2">夜间 · 灯光</option>
+        </select>
+      </label>
       <label class="frame-rate">
         人物装束
         <select id="suit">

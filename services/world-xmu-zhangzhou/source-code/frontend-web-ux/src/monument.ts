@@ -1,3 +1,4 @@
+import { plazaLetters } from "./plaza-letters";
 import * as T from "three";
 import { flowerPots } from "./beds";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -259,6 +260,6 @@ function flowers() {
 }
 export function monument() {
   const group = new T.Group();
-  group.add(foundry(), ...flowers());
+  group.add(foundry(), ...flowers(), plazaLetters());
   return group;
 }

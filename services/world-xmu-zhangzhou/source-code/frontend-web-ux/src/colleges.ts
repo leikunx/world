@@ -1,3 +1,4 @@
+import { newCollege } from "./college-massing";
 import { Pieces, Finish as F, trim, white, stone, glass, red } from "./kit";
 import { local, stairTower, type Wing } from "./survey";
 
@@ -81,20 +82,10 @@ function glassGable(b: Pieces, p: Wing) {
   }
 }
 
-function commonRoom(b: Pieces, p: Wing) {
-  for (const s of sides) {
-    b.frame({ ...local(p, s * (p.w * 0.5 - 3.74), 0), yaw: p.yaw });
-    b.put("drum", 0, 5.65, 0, 10.34, 10.6, p.d + 2.9, green, F.Glazing);
-    b.put("cone", 0, 11, 0, 10.64, 0.63, p.d + 3.2, stone, F.Steel);
-    for (let f = 0; f < 5; f++) {
-      b.put("ring", 0, 1.47 + f * 2.15, 0, 10.51, 0.18, p.d + 3.12, trim, F.Steel);
-    }
-  }
-}
-
 // Profiles derived from the public gallery. Engineering has green curtain
 // walls, humanities has deep galleries, labs have a shaded roof terrace.
 export function college(b: Pieces, p: Wing) {
+  if (newCollege(b, p)) return true;
   const lab = p.id.startsWith("biochem-");
   const arts = p.id.startsWith("humanities-");
   const tech = p.id.startsWith("technology-");
@@ -240,7 +231,6 @@ export function college(b: Pieces, p: Wing) {
     );
   }
   if (econ && p.rise) glassGable(b, p);
-  if (p.id === "economics-south-1") commonRoom(b, p);
   const tower = stairTower(p);
   if (tower) glassStair(b, tower, lab, arts);
   return true;

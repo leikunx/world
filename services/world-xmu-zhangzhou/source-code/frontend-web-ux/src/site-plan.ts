@@ -4,6 +4,7 @@ import { noise, local, wings, type Pose } from "./survey";
 // Estimated landscape islands on the flat campus courts. Keep the
 // retaining edges, roots, seats and navigable gaps in the same frame.
 type Garden = Pose & {
+  builtIn?: boolean;
   w: number;
   d: number;
   h: number;
@@ -11,7 +12,7 @@ type Garden = Pose & {
   count: number;
   size: number;
 };
-export const islands: Garden[] = [];
+export const plantedBeds: Garden[] = [];
 export const seats: Pose[] = [...courtSeats];
 export const lamps: Pose[] = [];
 function strip(
@@ -26,7 +27,7 @@ function strip(
   yaw = 0,
   h = 0.21,
 ) {
-  islands.push({ ...local(p, x, z), yaw: p.yaw + yaw, w, d, species, count, size, h });
+  plantedBeds.push({ ...local(p, x, z), yaw: p.yaw + yaw, w, d, species, count, size, h });
 }
 function bench(p: Pose, x: number, z: number, yaw = 0) {
   seats.push({ ...local(p, x, z), yaw: p.yaw + yaw });
@@ -52,18 +53,35 @@ for (const s of [-1, 1]) {
 }
 const humanities = { x: 283, z: -143, yaw: 0.028 },
   science = { x: 84, z: -225, yaw: 0.38 };
-const dining = { x: -524, z: 31, yaw: -0.1 },
+const dining = { x: -520, z: 16, yaw: 0 },
   union = { x: 669, z: -447, yaw: 1.61 };
 const quarters = { x: 868, z: -268, yaw: -0.67 },
   faculty = { x: -1012, z: 13, yaw: 0.3 };
 for (const s of [-1, 1]) {
   strip(humanities, 13.66 * s, -30.5, 13.71, 2.77, "topiary", 4, 2.17);
-  strip(humanities, 12.91 * s, -40.59, 10.43, 2.13, "palm", 2, 6.1);
+  strip(humanities, 14.44 * s, -21.09, 9.37, 1.72, "palm", 2, 4.85);
   bench(humanities, 10.11 * s, -28.31);
   light(humanities, 6.11 * s, -30.59);
-  strip(dining, 11.13 * s, -16.48, 9.42, 2.43, "palm", 2, 4.95, s * 0.17);
-  light(dining, 5.52 * s, -16.36);
-  bench(dining, 9.33 * s, -14.31, s * 0.17);
+  // Open apron in J22-03. The street-side trees frame the returns,
+  // away from the stair, the court access and the tower foundation.
+  if (s < 0) {
+    // The built-in planter is part of 044. Retain just the planting
+    // here, using the top of the coping as the root datum.
+    const hall = wings.find((w) => w.id === "south-dining-1")!;
+    plantedBeds.push({
+      ...local(hall, -16.85, 20.37),
+      w: 8.59,
+      d: 2.84,
+      yaw: 0,
+      species: "topiary",
+      count: 6,
+      h: 1.524,
+      size: 0.82,
+      builtIn: true,
+    });
+  } else strip(dining, 24.16, -5.74, 9.42, 2.43, "palm", 2, 4.95, 0.17);
+  light(dining, 11.92 * s, -1.67);
+  bench(dining, 15.91 * s, s < 0 ? -6.87 : -1.91, s * 0.17);
   strip(union, 12.86 * s, -22.52, 9.59, 2.86, "laurel", 2, 5.96, across);
   bench(union, 10.63 * s, -22.63, -s * across);
   light(union, 12.99 * s, -16.63);
@@ -98,6 +116,13 @@ export const roadNames = [
   { name: "南侨路", x: 365.9, z: 128.7, yaw: 0 },
   { name: "凌波路", x: 346.15, z: -147.6, yaw: Math.PI / 2 },
 ];
+// ZRH-0650 and ZRH-1560, viewed north along Jiageng Avenue.
+// The brick screen by Nanyang Road has no legible title in this
+// view. Keep it separate from the named stone-and-brick signs.
+// The low white barrier starts beyond the crossing at Xueren Road.
+export const nanyangScreen = { x: -198.41, z: 134.62, yaw: 0, w: 0.872, d: 0.811, h: 2.87 };
+export const xuerenRail = { x: 210.25, z: 135.16, count: 6, spacing: 2.36, h: 0.92 };
+
 const parked: { x: number; z: number; yaw: number; count: number }[] = [];
 for (const side of [-1, 1]) {
   for (const x of [13.7, 22.85, 32.06])
@@ -109,6 +134,24 @@ for (const side of [-1, 1]) {
     strip({ x: side * x, z: -135.69, yaw: 0 }, 0, 0, 10.93, 4.77, "bay", 2, 8.73, 0, 0.13);
 }
 
+// A continuous bicycle row is visible alongside Nanqiang Road in EW77.
+// The campus announcement EW82 also names both bordering streets.
+for (const [x, z] of [
+  [819.48, -145],
+  [818, -136.52],
+  [817.3, -126.89],
+  [816.84, -118.52],
+  [816.35, -108.56],
+] as const) {
+  for (let i = 0; i < 3; i++)
+    parked.push({ x: x - i * 0.096, z: z + i * 0.923, yaw: Math.PI / 2, count: 1 });
+}
+// ZNR-3280. Leave the mouth of the walk and the square entrance
+// clear between the two lines. These are parked props, not rentals.
+for (let i = 0; i < 8; i++) {
+  parked.push({ x: 831.16 - i * 0.307, z: -180.45 + i * 0.924, yaw: 1.237, count: 1 });
+  parked.push({ x: 824.77 - i * 0.14, z: -161.4 + i * 0.934, yaw: 1.417, count: 1 });
+}
 const variation = noise(1903);
 export const bicycles = parked.flatMap((row) =>
   Array.from({ length: row.count }, (_, i) => ({
@@ -137,3 +180,7 @@ for (const [x, z, r] of [
   [-7, -392, 2.58],
 ] as const)
   strip({ x, z, yaw: r }, 0, 0, 4.4, 1.76, "topiary", 2, 1.43, 0, 0.138);
+
+// Only the free-standing beds need a second stone surround.
+// Built-in beds share planting and collision placement in survey order.
+export const islands = plantedBeds.filter((p) => !p.builtIn);

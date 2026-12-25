@@ -97,8 +97,10 @@ export async function chartGround(uniforms: Light, panels: number) {
       float radius=trackRadius(field,north);
       float lane=laneOffset(field,north,radius);
       float px=max(fwidth(radius),.01);
-      if(lane>-.33 && lane<10.2 && land.r>land.g+.21){
+      if(lane>-.33 && lane<lanes(north)+.44 && land.r>land.g+.21){
         float line=abs(fract(lane/1.22+.5)-.5)*1.22;
+        float bend=bendOffset(radius,north);
+        if(bend<lanes(north)+.44)line=min(line,abs(fract(bend/1.22+.5)-.5)*1.22);
         color=mix(color,vec3(.995,.946,.903),.91*stripe(line,.096,px)*close);
       }
       vec2 distanceToJoint=abs(fract(p*.5+.5)-.5);

@@ -1,3 +1,4 @@
+import { galleryAt, galleryLevel } from "./gallery-links";
 import { nearCanteen } from "./survey";
 import { nearCourts } from "./foothill-sites";
 import { nearTunnel } from "./tunnel";
@@ -140,8 +141,34 @@ async function start() {
     query.delete("tour");
     updateAddress();
   }
-  if (!directMap && query.get("time") === "dusk") j.dusk = true;
-  lighting = Number(j.dusk);
+  if (!directMap) {
+    const hour = query.get("time");
+    if (hour === "dusk" || hour === "day" || hour === "night")
+      j.timeOfDay = hour === "night" ? 2 : hour === "dusk" ? 1 : 0;
+  }
+  lighting = j.timeOfDay;
+  const hourSelect = el<HTMLSelectElement>("#hour");
+  function changeLight(level: number) {
+    if (map.active) return;
+    if (query.has("time")) {
+      query.delete("time");
+      updateAddress();
+    }
+    j.timeOfDay = level;
+    if (j.night)
+      void world.prepareNight().catch(() => {
+        if (j.night) {
+          changeLight(1);
+          tell("夜景资源暂时不可用，已切换到傍晚");
+        }
+      });
+    else if (j.dusk) void world.prepareEvening();
+    hourSelect.value = String(j.timeOfDay);
+    changed = true;
+    save();
+    invalidate();
+  }
+  hourSelect.addEventListener("change", () => changeLight(Number(hourSelect.value)));
   const input = controls(
     canvas,
     j,
@@ -177,6 +204,7 @@ async function start() {
   window.addEventListener("pageshow", resize);
   function pause() {
     loop.stop();
+    j.stopInputMotion();
     stopClock?.(performance.now());
     prev = balance = motionUntil = 0;
     save();
@@ -280,6 +308,7 @@ async function start() {
       canvas.dataset.player = pose;
       canvas.dataset.suit = pose ? (activeSuit ?? "") : "";
       canvas.dataset.frames = String(++submitted);
+      canvas.dataset.light = String(lighting);
       canvas.dataset.camera = JSON.stringify([eye.x, eye.y, eye.z, eye.yaw, eye.pitch]);
     }
     if (map.active) {
@@ -313,7 +342,7 @@ async function start() {
     await Promise.all([
       world.prepareWalk(),
       j.mode === "bike" && target === j.eye ? prepareBike() : undefined,
-      j.dusk ? world.prepareEvening() : undefined,
+      j.night ? world.prepareNight() : j.dusk ? world.prepareEvening() : undefined,
       distance(target, placeFor("lotus")!) < 232 ? world.preparePond() : undefined,
       nearArcade(target) ? world.prepareGallery() : undefined,
       nearCanteen(target) ? world.prepareCanteen() : undefined,
@@ -522,10 +551,11 @@ async function start() {
         }
         save();
         break;
+      case "night":
+        changeLight(j.night ? 0 : 2);
+        break;
       case "dusk":
-        j.dusk = !j.dusk;
-        if (j.dusk) void world.prepareEvening();
-        save();
+        changeLight(j.dusk ? 0 : 1);
         break;
       case "view":
         if (map.active) return;
@@ -549,6 +579,13 @@ async function start() {
       case "ride":
         j.ride();
         if (j.mode === "bike") void prepareBike();
+        break;
+      case "gallery":
+        if (!map.active && j.changeGallery()) {
+          follow.reset();
+          tell(j.feet === galleryLevel ? "二层连廊 · 可从两端返回地面" : "已回到地面拱道");
+          save();
+        }
         break;
       case "fly":
         j.fly();
@@ -675,14 +712,26 @@ async function start() {
       act("fly").setAttribute("aria-pressed", String(j.inAir));
       act("ride").setAttribute("aria-pressed", String(j.mode === "bike"));
     }
-    if (priorLight !== Number(j.dusk)) {
-      priorLight = Number(j.dusk);
+    if (priorLight !== j.timeOfDay) {
+      priorLight = j.timeOfDay;
+      hourSelect.value = String(priorLight);
       act("dusk").querySelector("i")!.innerHTML = icon(j.dusk ? "sun" : "moon");
       act("dusk").querySelector("span")!.textContent = j.dusk ? "日间" : "傍晚";
       act("dusk").setAttribute("aria-pressed", String(j.dusk));
     }
+    const level = j.galleryExit,
+      linkButton = act("gallery");
+    if (linkButton.hidden !== (level === undefined)) linkButton.hidden = level === undefined;
+    if (level !== undefined) {
+      const label = level === galleryLevel ? "到二层连廊" : "回地面拱道";
+      if (linkButton.textContent !== label) linkButton.textContent = label;
+    }
     const where = el("#location");
-    const name = j.inAir ? "空中 · " + Math.round(j.altitude) + " m" : vicinity(j.eye);
+    const name = j.inAir
+      ? "空中 · " + Math.round(j.altitude) + " m"
+      : j.feet === galleryLevel && galleryAt(j.eye.x, j.eye.z)
+        ? "二层连廊"
+        : vicinity(j.eye);
     if (where.textContent !== name) where.textContent = name;
     const count = j.stamps.size + " / " + places.length;
     const collection = el("#collection");
@@ -769,12 +818,12 @@ async function start() {
         }
         if (j.sound && j.mode === "walk") audio.walk(j.travelled);
       }
-      const diff = Number(j.dusk) - lighting;
+      const diff = j.timeOfDay - lighting;
       if (diff) lighting += Math.sign(diff) * Math.min(Math.abs(diff), delta * 1.55);
       active =
         held ||
         j.inMotion ||
-        lighting !== Number(j.dusk) ||
+        lighting !== j.timeOfDay ||
         now < motionUntil ||
         follow.settling ||
         !!(player?.root.visible && player.settling);

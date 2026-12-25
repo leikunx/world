@@ -1,0 +1,6 @@
+{
+  "lecture": { "axis": 18.32, "radius": 7.88, "top": 19.63 },
+  "science": { "landing": 6.95, "front": 9.3, "width": 11.64, "depth": 4.05, "count": 10, "rise": 0.138, "bay": 6.65 },
+  "hall": { "x": 279.85, "z": -191.76, "yaw": -0.030918, "side": 13.7, "edge": 9.43, "top": 13.36, "canopy": 19.1, "rise": 0.148, "count": 14, "run": 0.406 },
+  "passage": { "width": 4.58, "offset": -1.9, "height": 12.62, "radius": 6.85 }
+}

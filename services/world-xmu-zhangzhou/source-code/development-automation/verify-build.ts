@@ -1,3 +1,4 @@
+import { groundTransport } from "./terrain-rows";
 import { deepStrictEqual, ok, strictEqual } from "node:assert";
 import { readdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -57,7 +58,11 @@ for (const item of list) {
   ok(!records.has(key), "Duplicate source " + key);
   records.add(key);
   const file = await readFile(resolve(original, item.source));
-  const bytes = item.preview ? await previewTexture(file, item.preview, item.source) : file;
+  const bytes = item.preview
+    ? await previewTexture(file, item.preview, item.source)
+    : item.source === "land.bin"
+      ? groundTransport(file)
+      : file;
   const name = item.preview
     ? item.source.replace(".webp", "-" + item.preview + ".webp")
     : item.source;
@@ -76,7 +81,12 @@ for (const item of list) {
   }
   if (!item.preview) sources.delete(item.source);
   const buffer = Uint8Array.from(result).buffer;
-  if (item.source === "land.bin") decode(buffer);
+  if (item.source === "land.bin")
+    deepStrictEqual(
+      decode(buffer),
+      decode(Uint8Array.from(file).buffer),
+      "Every ground label must match the source",
+    );
   if (item.source === "cover.bin") decode(buffer, 5, 31);
   if (item.source === "finishes.bin") unpack(buffer, architecture().panels);
 }

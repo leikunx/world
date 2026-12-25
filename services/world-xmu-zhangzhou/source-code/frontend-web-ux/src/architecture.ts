@@ -1,3 +1,7 @@
+import poolStand from "../../../data/survey/swim-gallery.json";
+import { market } from "./market";
+import annex from "../../../data/survey/lab-annex.json";
+import southStairs from "../../../data/survey/south-stairs.json";
 import { towers } from "./foothill-sites";
 import canteen from "../../../data/survey/canteen.json";
 import prototype from "../../../data/survey/qunxian.json";
@@ -13,7 +17,8 @@ import { apartments } from "./residences";
 import { special } from "./landmarks";
 import { threshold } from "./threshold";
 import { Pieces, Finish as F, glass, white, tiles, stone, red, trim, dark, reveal } from "./kit";
-import { arcadeBays, colonnades, type Wing, local, wings } from "./survey";
+import { galleryBase, lowerLinks, arcadeBays, colonnades } from "./gallery-links";
+import { type Wing, local, wings } from "./survey";
 import { forecourt, gate, library } from "./library";
 
 const sides = [-1, 1] as const;
@@ -132,6 +137,80 @@ function roof(b: Pieces, p: Wing) {
   const { kind, w, d, h, rise: r } = p;
   b.frame(p);
   if (kind === "tower") return towerCrown(b, p);
+  if (p.id.startsWith("biochem-lab-")) {
+    // 095. Keep the roof section from the reopened Blender master.
+    // The illustration predates the red covering in VR3.
+    const { half, base, rise, pitch, slope, thickness, overhang, ridge, ridgeHeight, ridgeDepth } =
+      annex;
+    const length = w + 2 * overhang;
+    b.backing(0, 7.32, 0, w + 0.72, 0.232, 9.62, trim);
+    for (const s of sides) {
+      const z = (s * half) / 2;
+      b.put(
+        "block",
+        0,
+        base + rise / 2,
+        z,
+        slope,
+        thickness,
+        length,
+        0x873a30,
+        F.Tile,
+        Math.PI / 2,
+        0,
+        s * pitch,
+        false,
+      );
+      b.put("block", 0, base, s * half, length + 0.02, 0.189, 0.171, trim, F.Steel, 0, 0, 0, false);
+      for (const end of sides)
+        b.put(
+          "block",
+          end * (w / 2 + 0.321),
+          base + rise / 2 + 0.04,
+          z,
+          slope,
+          0.192,
+          0.179,
+          white,
+          F.Paint,
+          Math.PI / 2,
+          0,
+          s * pitch,
+          false,
+        );
+      b.put(
+        "gable",
+        s * (w / 2 - 0.094),
+        base - 0.1 + rise / 2,
+        0,
+        half * 2,
+        rise,
+        0.227,
+        white,
+        F.Masonry,
+        Math.PI / 2,
+        0,
+        0,
+        false,
+      );
+    }
+    b.put(
+      "block",
+      0,
+      ridge,
+      0,
+      length + 0.035,
+      ridgeHeight,
+      ridgeDepth,
+      white,
+      F.Paint,
+      0,
+      0,
+      0,
+      false,
+    );
+    return;
+  }
   if (!r) {
     b.box(0, h, 0, w + 0.56, 0.38, d + 0.56, 0xbcbbb1);
     for (const s of sides) b.box(0, h + 0.31, s * d * 0.5, w, 0.56, 0.19, white);
@@ -212,8 +291,12 @@ function roof(b: Pieces, p: Wing) {
 }
 export function buildWing(b: Pieces, p: Wing) {
   // Both parts of 021 share a roof line and one Blender origin.
+  if (p.id === "main-1-stair" || p.id === "main-2-stair")
+    return blocks(b, p, southStairs[p.id === "main-1-stair" ? "007" : "008"]);
+  if (p.id === "north-store-1") return market(b, p);
   if (p.id === "central-dining-1") return blocks(b, p, canteen);
   if (p.id === "central-dining-b-1") return;
+  if (p.kind === "pool") return blocks(b, p, poolStand.parts);
   if (p.id === "golf") return blocks(b, p, rangeBlocks);
   if (p.id === "tennis-hall") return tennisHall(b, p);
   if (special(b, p) || college(b, p)) return;
@@ -221,8 +304,10 @@ export function buildWing(b: Pieces, p: Wing) {
     readingRoom(b, p);
     return;
   }
-  if (p.kind === "teaching" && p.id.startsWith("main-")) stairHall(b, p);
-  if (p.kind === "dorm" && !p.id.startsWith("qinye-")) {
+  // X1-10 locates the glazed stair between the southern wings.
+  // The northern pair have their own provisional end towers.
+  if (p.kind === "teaching" && /^main-[45]-/.test(p.id)) stairHall(b, p);
+  if (p.kind === "dorm") {
     residence(b, p);
     hallFront(b, p);
     return;
@@ -246,14 +331,15 @@ export function buildWing(b: Pieces, p: Wing) {
       b.box(x, h + 2.12, -d * 0.38, 3.18, 0.28, 6.31, white);
     }
   }
-  if (p.kind === "utility") {
+  if (p.kind === "utility" && !p.id.startsWith("biochem-lab-")) {
     b.box(0, h * 0.5, 0.1, w * 0.68, h + 1, d + 1, glass, F.Glazing);
     b.put("shell", 0, h + 0.83, 0, w + 1.15, 1.41, d + 0.86, trim, F.Steel);
   }
 }
 
 export function courtyard(b: Pieces) {
-  b.frame();
+  lowerLinks(b);
+  b.frame(undefined, 0, galleryBase);
   for (const [a, end, z] of colonnades) {
     const w = end - a;
     const c = (a + end) * 0.5;
@@ -265,34 +351,35 @@ export function courtyard(b: Pieces) {
       b.box(c, 3.54, z + side * 2.32, w + 0.1, 0.18, 0.23, trim);
       b.box(c, 3.305, z + side * 1.96, w, 0.58, 0.47, white);
       b.box(c, 2.988, z + side * 1.899, w, 0.12, 0.51, 0xffebcd, F.Paint);
-      b.box(c, 0.043, z + side * 1.88, w, 0.09, 0.48, 0x534642, F.Stone);
+      b.box(c, 0.043, z + side * 1.68, w, 0.09, 0.112, 0x534642, F.Stone);
     }
-    b.tier(1);
-    for (const [i, { x, center, pitch, closed }] of arcadeBays(a, end).entries()) {
+    for (const [i, { x, center, pitch }] of arcadeBays(a).entries()) {
       for (const s of sides) {
         const edge = z + s * 1.86;
-        b.box(x, 1.84, edge, 0.45, 3.49, 0.46, 0xfff0d0, F.Paint);
-        b.box(x, 0.632, edge, 0.49, 1.264, 0.48, 0xce663b, F.Brick);
-        b.box(x, 0.18, edge, 0.525, 0.36, 0.51, 0x804436, F.Brick);
-        b.box(x, 1.297, edge, 0.53, 0.076, 0.52, 0x824f38, F.Stone);
-        b.box(x, 3.17, edge, 0.67, 0.14, 0.65, 0xf8ebd5);
-        if (closed) {
-          b.box(center, 0.446, edge, pitch - 0.21, 0.892, 0.29, 0xc35d36, F.Brick);
-          b.box(center, 0.842, edge, pitch - 0.29, 0.12, 0.43, 0x7d7265, F.Stone);
+        b.box(x, 1.84, edge, 0.928, 3.49, 0.46, 0xfff0d0, F.Paint);
+        b.box(x, 0.632, edge, 0.964, 1.264, 0.58, 0xce663b, F.Brick);
+        b.box(x, 0.18, edge, 0.977, 0.36, 0.51, 0x804436, F.Brick);
+        b.box(x, 1.297, edge, 0.978, 0.076, 0.52, 0x824f38, F.Stone);
+        b.box(x, 3.17, edge, 0.99, 0.14, 0.65, 0xf8ebd5);
+        if (pitch) {
+          b.box(center, 0.298, edge + s * 0.043, pitch - 0.21, 1.149, 0.437, 0xc35d36, F.Brick);
+          b.box(center, 0.842, edge + s * 0.039, pitch - 0.29, 0.153, 0.509, 0xc3b9a6, F.Stone);
         }
       }
+      b.tier(1);
       b.put("lunette", x, 3.324, z, 4.33, 0.773, 0.41, 0xffead2, F.Paint, Math.PI / 2);
       b.put("barrel", x, 3.164, z, 3.615, 0.73, 0.405, 0xd55029, F.Brick, Math.PI / 2);
       for (const s of sides) b.box(x, 2.786, z + s * 1.69, 0.437, 0.091, 0.191, 0xa43824, F.Timber);
-      if (i % 2 === 0) {
+      if (pitch && i % 2 === 0) {
         b.post(center, 3.25, z, 0.028, 0.65, dark);
         b.put("drum", center, 2.92, z, 0.39, 0.095, 0.39, 0x46392c, F.Steel);
         b.put("cone", center, 2.76, z, 0.31, 0.28, 0.31, 0xffe8b1, F.Lamp);
         b.post(center, 2.595, z, 0.126, 0.067, 0x483429);
       }
+      b.tier(0);
     }
-    b.tier(0);
   }
+  b.frame();
 }
 export function architecture() {
   const b = new Pieces();

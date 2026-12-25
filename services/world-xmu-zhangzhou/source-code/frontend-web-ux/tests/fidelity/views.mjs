@@ -18,7 +18,7 @@ const { values } = parseArgs({
     sections: { type: "boolean" },
     actions: { type: "boolean" },
     supplement: { type: "boolean" },
-    edition: { type: "string", default: "v4" },
+    edition: { type: "string", default: "v5.1" },
     trails: { type: "string" },
     views: { type: "string", default: "player,east,west,south,north,above" },
   },
@@ -30,12 +30,14 @@ const dataset = join(home, "test/dataset");
 const get = async (path) => JSON.parse(await readFile(join(dataset, path), "utf8"));
 const index = await get("索引.json");
 const wanted = values.sites?.split(",");
-if (!["v2", "v3", "v4"].includes(values.edition)) throw Error("Unknown evidence edition");
+if (!["v2", "v3", "v4", "v5", "v5.1"].includes(values.edition))
+  throw Error("Unknown evidence edition");
 const extra = values.supplement ? await get("../supplements/v2/补充视角.json") : null;
 if (extra)
   for (const [prior, layer] of [
     ["v2", "v3"],
     ["v3", "v4"],
+    ["v4", "v5"],
   ]) {
     if (values.edition === prior) break;
     const changes = await get("../supplements/" + layer + "/补充视角.json");
@@ -170,9 +172,12 @@ try {
     window.frameAt = async (frame) => {
       const w = window.tourWorld;
       let prior;
+      // The archived 75 game draws dusk natively and predates the extra lamp module.
+      if (frame.dusk === 2 && w.prepareNight) await w.prepareNight();
       const t0 = performance.now();
       const canvas = document.querySelector("canvas");
-      const draw = () => window.inspect({ frame, t: 0, dpr: 1, dusk: 0, layer: "scene" });
+      const draw = () =>
+        window.inspect({ frame, t: 0, dpr: 1, dusk: frame.dusk ?? 0, layer: "scene" });
       draw();
       while (w.landmarks.loading || (w.landmarks.wanted && !w.landmarks.current)) {
         if (performance.now() - t0 > 20000) throw Error("等候精细模型超时");
@@ -184,7 +189,14 @@ try {
       prior = w.landmarks.wanted?.id || "";
       if (present !== prior) throw Error("模型切换未结束 " + present + " / " + prior);
       w.info.reset();
-      const res = window.inspect({ frame, capture: true, t: 0, dpr: 1, dusk: 0, layer: "scene" });
+      const res = window.inspect({
+        frame,
+        capture: true,
+        t: 0,
+        dpr: 1,
+        dusk: frame.dusk ?? 0,
+        layer: "scene",
+      });
       return {
         png: res.image.split(",")[1],
         detail: present,
@@ -333,10 +345,11 @@ try {
     }
     if (extra) {
       launch.poses = {};
-      for (const [tag, source, note, from, to] of extra.地点[p.编号]) {
+      for (const [tag, source, note, from, to, light] of extra.地点[p.编号]) {
         if (
           !/^[a-z0-9-]+$/.test(tag) ||
           !source ||
+          (light !== undefined && light !== "夜间") ||
           !note ||
           launch.poses[tag] ||
           from.length !== 3 ||
@@ -352,6 +365,7 @@ try {
           z,
           yaw: Math.atan2(dx, -dz),
           pitch: Math.atan2(dy, Math.hypot(dx, dz)),
+          ...(light === "夜间" ? { dusk: 2 } : {}),
           fov: 60,
         };
       }
