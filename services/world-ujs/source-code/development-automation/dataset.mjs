@@ -63,10 +63,17 @@ export function snapshot() {
   const index = optional("索引",{地点:[]});
   const files = new Map();
   const sourceByPath = new Map((index.资料清单||[]).map(row=>[row.路径,row]));
-  const baselinePath=join(service,"not-code/验收/558e9c8a");
-  const baseline=JSON.parse(readFileSync(join(baselinePath,"汇总.json"),"utf8"));
-  const failures=JSON.parse(readFileSync(join(baselinePath,"现实明细.json"),"utf8")).filter(r=>r.状态==="失败");
-  const byId=new Map(baseline.地点.map(p=>[p.地点,p]));
+  const reports=["558e9c8a","a96503c1"].map(id=>{
+    const dir=join(service,"not-code/验收",id);
+    const report=name=>JSON.parse(readFileSync(join(dir,name+".json"),"utf8"));
+    const {版本,约定,现实样本,实拍子集,登记证据,地点}=report("汇总");
+    if(!版本.startsWith(id))throw Error("报告编号不符 "+id);
+    const issues=report("现实明细").filter(r=>r.状态==="失败");
+    const byId=new Map(地点.map(p=>[p.地点,{...p,failures:issues.filter(r=>r.地点===p.地点)
+      .map(r=>[r.编号,r.预期,r.实测])}]));
+    return {summary:{版本,约定,现实样本,实拍子集,登记证据},byId};
+  });
+  const baseline=reports[0].summary;
 
   const places = index.地点.map(p => {
     const folder = join(base,p.目录,"02-标准视图");
@@ -84,11 +91,11 @@ export function snapshot() {
     }
     const sources=JSON.parse(readFileSync(join(base,p.目录,"01-真实资料/资料来源.json"),"utf8"))
       .filter(x=>x.等级!=="C").map(r=>({...r,分类:sourceByPath.get(r.路径)?.分类}));
-    const original=byId.get(p.编号);
+    const history=reports.map(r=>r.byId.get(p.编号));
+    const original=history[0];
     const requirements={"待补实拍":"A","待补校方资料":"B","待实测尺寸与坐标":"S"};
     const gaps=(original?.待核??["无基线记录"]).filter(g=>!sources.some(r=>r.等级===requirements[g]));
-    return {...p,images,sources,gaps,baseline:original,
-      failures:failures.filter(r=>r.地点===p.编号).map(r=>[r.编号,r.预期,r.实测])};
+    return {...p,images,sources,gaps,history,baseline:original,failures:original.failures};
   });
   const registered = new Set((index.资料清单 || []).map(row => row.路径));
   const unused = readdirSync(resources,{recursive:true,withFileTypes:true})
@@ -103,8 +110,7 @@ export function snapshot() {
   report.补证明细=places.map(p=>({编号:p.编号,名称:p.名称,待核:p.gaps}));
   report.登记证据=Object.fromEntries(["S","A","B","C"].map(k=>[k,
     places.filter(p=>k==="C"?p.images.length>0:p.sources.some(r=>r.等级===k)).length]));
-  const {版本,现实样本,实拍子集,登记证据}=baseline;
-  const data = {rows,routes,roles,scenes,report,index,places,baseline:{版本,现实样本,实拍子集,登记证据}};
+  const data = {rows,routes,roles,scenes,report,index,places,baseline,history:reports.map(r=>r.summary)};
   Object.defineProperty(data,"files",{value:files});
   return data;
 }

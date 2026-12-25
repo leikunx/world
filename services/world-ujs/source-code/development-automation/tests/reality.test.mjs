@@ -123,3 +123,41 @@ test("到达补测保留初版 96 个分段路点顺序，实走延伸至外门�
  }
  expect(before.路线.flatMap(points)).toHaveLength(96);
 });
+
+test("验收报告可复算并与当前历史目录及独立通行记录一致",()=>{
+ const {history,places}=snapshot();
+ const entries=history.map(r=>r.版本.slice(0,8));
+ expect(entries[0]).toBe("558e9c8a");
+ expect(entries).toContain("a96503c1");
+ for(const [i,id] of entries.entries()){
+  const get=name=>read(root,"not-code/验收",id,name+".json");
+  const result=get("汇总"),real=get("现实明细"),model=get("模型明细");
+  expect(history[i].现实样本).toEqual(aggregate(reconcile(dataset("评分约定").现实清单.flatMap(dataset),real)));
+  expect(history[i].实拍子集).toEqual(aggregate(real.filter(v=>v.等级==="A")));
+  expect(result.模型).toEqual(aggregate(model,"模型"));
+  expect(result.全校现实分).toBe(null);
+  expect(result.发布档).toBe(null);
+  expect(places.flatMap(p=>p.history[i].failures)).toHaveLength(real.filter(x=>x.状态==="失败").length);
+  if(i===0)continue;
+  const check=get("通行与性能");
+  expect(check.版本).toBe(result.版本);
+  expect(check.最大文件字节).toBeLessThan(100000);
+  expect(Object.keys(check.客户端摘要)).toHaveLength(check.客户端文件数);
+  expect(check.路线复核.map(x=>x.移动帧)).toEqual(result.路线.map(r=>r.移动帧));
+  expect(result.路线.every(r=>r.双向连续)).toBe(true);
+  expect(check.楼梯).toHaveLength(12);
+  expect(check.通道["005"].concat(check.通道["006"])).toHaveLength(9);
+  expect([...check.楼梯,...Object.values(check.通道).flat()].every(v=>v.pass&&!v.errors.length)).toBe(true);
+  const supplement=get("补照复查");
+  const cases=dataset("优先路线补照");
+  expect(supplement.约定).toBe(cases.版本);
+  expect(supplement.记录.map(r=>r.版本)).toEqual([history[0].版本,result.版本]);
+  for(const [j,obs] of supplement.记录.entries()){
+   const views=(j?get:baseline)("机位记录").机位;
+   const details=reconcile(cases.断言,obs.明细);
+   expect(aggregate(details).通过).toBe(obs.通过);
+   expect(aggregate(details).已测).toBe(cases.断言.length);
+   for(const r of details)expect(r.游戏画面).toBe(views[r.机位].摘要);
+  }
+ }
+});

@@ -82,6 +82,22 @@ bun "$tests/reality-report.mjs" (git rev-parse HEAD) "$run/real.json" "$run/deco
 
 仅在工作区与被测试的提交一致时使用 HEAD。否则先核查真实构建版本和资产摘要。报告不自动授予发布资格。新增证据时先归档旧清单和报告，重新测量原版与候选版。
 
+### [70 分档验收](验收/a96503c1/README.md)的复测目录
+
+`tests/verify-approaches.py` 接收一次运行的根目录、候选代号、一个或多个配对性能目录名。以代号 f 为例，上述命令的解码、截图、实走、报告分别使用 `model-f`、`game-f`、`trips-f`、`report-f`，同一客户端目录为 `candidate-f`，对照客户端为 `baseline`。在根目录用独立存档运行以下检查。背景测试需要工作站上的本机游戏地址和 Edge 可执行文件。使用 Playwright Extension 从二号门第一人称起步按 W，再在白模切换颜色和复访。将初始、移动、白模、沙盘、复访及异常按 `通行与性能.json` 中的扩展记录结构保存为 `extension-f.json`。
+
+```powershell
+bun "$web/stairs.mjs" $pw $client "$run/stairs-f"
+bun "$web/bridge.mjs" $pw $client "$run/lanes-f-005" 005
+bun "$web/bridge.mjs" $pw $client "$run/lanes-f-006" 006
+bun "$web/loading.mjs" $pw "$run/baseline" $client "$run/precise-f" 3
+bun "$web/loading.mjs" $pw "$run/baseline" $client "$run/precise-f2" 6 touch desktop
+bun "$web/background.mjs" $edge "$localUrl/?place=005&view=first&prefetch=off" "$run/lifeF.json"
+python "$tests/verify-approaches.py" $run f precise-f precise-f2
+```
+
+复核脚本比对客户端哈希、图片摘要、到达顺序、移动连续性、上下楼梯和车辆测试、冷热加载及后台恢复，不授权发布。原始截图和运行记录保留在各自工作站。需要人工检查门前近景、地标遮挡和跨年份差异。补充的 [10 条实拍观察](../test/dataset/优先路线补照.json)在独立报告中比较旧版和新版。
+
 ### 玉带河桥通行
 
 按[玉带河桥复测](../test/dataset/玉带河桥复测.json)使用原版场景的南岸临时存档和实际键鼠输入。运行 `bun "$web/bridge.mjs" $pw $client "$run/bridge"`。行人、汽车和摩托车从南端出发，依次记录桥心、北端、返回桥心和南端。此为 C 级游戏通行测试，不能证明现场的车辆许可。

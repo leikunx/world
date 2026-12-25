@@ -1,0 +1,162 @@
+"""Summarize UJS client, approach and browser evidence. Run after reality-report.mjs.
+Outputs inspectable evidence, never production approval. No browser or user saves in the report.
+"""
+from collections import Counter
+import hashlib
+import json
+import math
+from pathlib import Path
+from statistics import median
+import sys
+
+base = Path(__file__).resolve().parents[3] / "test/dataset"
+read = lambda p: json.loads(p.read_bytes())
+digest = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def manifest(client):
+    result = {}
+    for path in sorted(client.rglob("*")):
+        if path.is_file():
+            key = path.relative_to(client).as_posix()
+            require(path.stat().st_size < 100000, key)
+            require(key == "index.html" or key.startswith("assets/"), key)
+            result[key] = digest(path)
+    require("index.html" in result, "Missing HTML")
+    return result
+
+
+def performance(rows, client, atlas):
+    result = []
+    names = ("desktop", "touch", "first", "overview", "sandbox")
+    require({x["mode"] for x in rows} == set(names), "Incomplete mode matrix")
+    require(len({x["browser"] for x in rows}) == 1, "Mixed browser versions")
+    for x in rows:
+        require(x["pass"] and not x["refetched"] and not x["errors"], x["mode"])
+        require(x["idle"]["draws"] == x["before"]["draws"] > 0, "Idle renderer")
+        require(x["second"]["draws"] > x["idle"]["draws"], "No redraw on second input")
+        require(x["repeat"]["cached"] > 0, "No cache hits")
+        for stage in ("cold", "ready", "before", "idle", "second", "repeat"):
+            v = x[stage]
+            require(v["visibility"] == "visible" and not v["lost"], "Invalid renderer")
+            if x["index"]:
+                require(v["config"] == atlas, "Wrong atlas")
+                require(all("assets/"+a in client for a, _ in v["downloads"]), "Wrong client")
+        for stage in ("coldTiming", "warmTiming"):
+            v = x[stage]
+            require(0 < v["ready"] <= v["input"] <= v["changed"], stage)
+        if x["mode"] in names[:3]:
+            require(x["movement"]["length"] > 2 and x["movement"]["frames"] > 18, "Movement")
+    for mode in names:
+        groups = [[x for x in rows if x["mode"] == mode and x["index"] == i] for i in (0, 1)]
+        require(len(groups[0]) == len(groups[1]) >= 3, "Incomplete pairs")
+        for label, group in zip(("原版", "候选"), groups):
+            def value(*keys):
+                def field(x):
+                    for k in keys:
+                        x = x[k]
+                    return x
+                return round(median(map(field, group)), 3)
+            times = {}
+            for kind, field in (("冷", "coldTiming"), ("复访", "warmTiming")):
+                times[kind] = {t:value(field, key) for t, key in (
+                    ("就绪", "ready"), ("首个输入", "input"), ("姿态变化", "changed"), ("响应", "response"))}
+            move = None
+            if mode in names[:3]:
+                move = {k:value("movement", k) for k in ("p50", "p95", "length")}
+                move["最长帧"] = round(max(x["movement"]["max"] for x in group), 3)
+                move["最差轮P95"] = round(max(x["movement"]["p95"] for x in group), 3)
+            result.append(dict(模式=mode,版本=label,轮数=len(group),视口=group[0]["viewport"],
+                启动毫秒=times,移动=move,传输字节=value("ready","bytes"),缓存命中=value("repeat","cached"),
+                静置任务毫秒=value("idleTasksMs"),已用堆字节=value("heap","usedSize"),
+                额外绘制=0,重复下载=0))
+    return result
+
+
+def verify(root, tag, timings):
+    folder = lambda kind: root / (kind+"-"+tag)
+    client = manifest(folder("candidate"))
+    summary = read(folder("report")/"汇总.json")
+    photos = read(folder("game")/"manifest.json")
+    plan = read(base/"复测机位.json")["routes"]
+    decoded = read(folder("model")/"decoded.json")
+    atlas = decoded["atlas"]
+    require(set(plan)==set(photos), "Camera list")
+    for name, scene in photos.items():
+        require(scene["path"] == plan[name] and scene["visibility"]=="visible" and not scene["lost"], name)
+        require(scene["sha256"] == digest(folder("game")/(name+".png")), name)
+        require(atlas in dict(scene["downloads"]), name)
+        require(all("assets/"+a in client for a, _ in scene["downloads"]), name)
+    trips = read(folder("trips")/"results.json")
+    routes = read(base/"室外到达复测.json")["路线"]
+    require([r["route"] for r in trips] == [r["编号"] for r in routes], "Routes")
+    details = []
+    for r, scheduled in zip(trips, routes):
+        rid = r["route"]
+        require(r["config"]==atlas and r["pass"] and not r["errors"], rid)
+        parts = [x["路点"] for x in scheduled["分段"]]
+        sequence = [p for path in parts for p in path[1:]]+[p for path in parts[::-1] for p in path[-2::-1]]
+        require([s["to"] for s in r["traffic"]] == sequence, rid+" waypoints")
+        peak = max(math.dist(s["to"], s["actual"][:2]) for s in r["traffic"])
+        require(peak <= 1.3, rid+" deviation")
+        points = [x["起点"] for x in scheduled["分段"]]+[scheduled["分段"][-1]["终点"]]
+        checks = ["start-"+points[0]]+["out-"+p for p in points[1:]]+["return-"+p for p in points[-2::-1]]
+        require([x["name"] for x in r["checkpoints"]] == checks, rid+" stops")
+        for step in r["checkpoints"]:
+            file = folder("trips")/(rid+"-"+step["name"]+".png")
+            require(step["hash"] == digest(file) and not step["lost"] and step["visible"]=="visible", file)
+            require(step["name"].split("-")[-1] in step["visited"], "Missing trigger "+step["name"])
+        raw = folder("trips")/(rid+"-samples.json")
+        frames = read(raw)
+        distances = [math.dist(a[1:3],b[1:3]) for a,b in zip(frames,frames[1:])]
+        require(max(distances)<=.401 and all(x[-1]=="visible" for x in frames), rid+" travel")
+        require(sum(s[-2] and d>0 for s,d in zip(frames[1:],distances)) == r["frames"], rid+" samples")
+        require(math.isclose(sum(distances),r["length"],abs_tol=.00001), rid+" distance")
+        details.append(dict(路线=rid,双向路点数=len(sequence),最大路点偏差=round(peak,5),
+            最大单帧平移=round(max(distances),6),移动帧=r["frames"],轨迹摘要=digest(raw)))
+    stairs = read(folder("stairs")/"summary.json")
+    names = [v["名称"]+"-"+m for v in read(base/"室外楼梯复测.json")["通道"] for m in ("walk","car","moto")]
+    require(Counter(s["name"] for s in stairs)==Counter(names), "Stair cases")
+    for s in stairs:
+        require(s["pass"] and not s["errors"] and s["config"]==atlas and s["frames"]>0, s["name"])
+        require(len(read(folder("stairs")/(s["name"]+".json")))==s["frames"], s["name"])
+    lanes = {}
+    for place,prefixes in (("005",("west-","east-")), ("006",("",))):
+        path = root/("lanes-"+tag+"-"+place)
+        records = read(path/"summary.json")
+        names = [p+m for p in prefixes for m in ("walk","car","motorcycle")]
+        require(Counter(r["name"] for r in records)==Counter(names), "Crossing cases")
+        for r in records:
+            require(r["pass"] and not r["errors"] and r["sampleCount"]>0, r["name"])
+            require(r["south"] and r["north"],r["name"])
+        lanes[place]=records
+    pairs = []
+    for name in timings:
+        data = read(root/name/"results.json")
+        for i in range(0,len(data),2):
+            a,b=data[i:i+2]
+            require(a["round"]==b["round"] and a["mode"]==b["mode"] and
+                    a["viewport"]==b["viewport"] and {a["index"],b["index"]}=={0,1}, "Unpaired timing")
+        pairs.extend(data)
+    bg = read(root/("life"+tag.upper()+".json"))
+    require(bg["pass"] and bg["end"]["visibility"]=="hidden" and bg["after"]["visibility"]=="visible", "Lifecycle")
+    ext = read(root/("extension-"+tag+".json"))
+    require(not ext["issues"] and ext["white"]["pose"]==ext["color"]["pose"] and
+            ext["white"]["mode"]!=ext["color"]["mode"] and ext["init"]["pose"]!=ext["movement"]["pose"]
+            and ext["revisit"]["hits"]>0 and ext["init"]["config"]==atlas, "Extension")
+    size = [p.stat().st_size for p in folder("candidate").rglob("*") if p.is_file()]
+    return dict(版本=summary["版本"],约定=summary["约定"],资产图谱=atlas,客户端文件数=len(size),
+        客户端字节=sum(size),最大文件字节=max(size),三角面=decoded["triangles"],复测机位=len(photos),
+        路线复核=details,楼梯=stairs,通道=lanes,浏览器=pairs[0]["browser"],性能=performance(pairs, client, atlas),
+        后台={k:v for k,v in bg.items() if k not in ("url","changes")},扩展实玩=ext,客户端摘要=client)
+
+
+if __name__ == "__main__":
+    root, tag, *timings = sys.argv[1:]
+    results = verify(Path(root), tag, timings)
+    print(json.dumps(results, indent=2, ensure_ascii=False))

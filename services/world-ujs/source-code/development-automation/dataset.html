@@ -24,7 +24,8 @@ a{display:inline-block;text-decoration:none}#map{aspect-ratio:1.5;background-col
 <header><div><p>WORLD UJS　 /　学府路校区</p><h1>校园数据集 · 资料复核</h1></div><button id="export">导出补证清单</button></header>
 <main>
 <div id="stats"></div>
-<section><h2 id="scoreTitle">已测样本</h2><p id="coverage"></p>
+<section><div class="row"><h2 id="scoreTitle">已测样本</h2>
+<select id="edition" aria-label="测评版本"></select></div><p id="coverage"></p>
 <p class="muted">仅统计资料直接支持的属性。全校现实分待核。C 级正交图单独检验模型，未验证项没有分数。</p></section>
 <section id="gallery" hidden>
 <div class="row"><h2>地点参考图</h2><select aria-label="正式地点" id="place"></select><select aria-label="参考机位" id="view"></select></div>
@@ -45,12 +46,17 @@ const $=id=>document.getElementById(id);
 function add(parent,tag,text,cls){
  const el=document.createElement(tag);el.textContent=text??"";if(cls)el.className=cls;parent.append(el);return el
 }
-const {rows,routes,scenes,roles,report,index,places,baseline}=await fetch("/data").then(r=>r.json());
+const {rows,routes,scenes,roles,report,index,places,history:editions}=await fetch("/data").then(r=>r.json());
 const fmt=x=>x==null?"待核":x.toFixed(2);
-const baselineName=baseline.版本.slice(0,8);
-const real=baseline.现实样本,photos=baseline.实拍子集;
-$("scoreTitle").textContent="基线 "+baselineName+" · 现实样本 "+fmt(real.样本分)+" 分";
+editions.forEach((entry,i)=>$("edition").add(new Option((i?"测评":"原版")+" · "+entry.版本.slice(0,8),i)));
+$("edition").selectedIndex=editions.length-1;
+function showSummary(){
+const entry=editions[$("edition").selectedIndex];
+const real=entry.现实样本,photos=entry.实拍子集;
+$("scoreTitle").textContent="现实样本 "+fmt(real.样本分)+" 分 · "+entry.约定;
 $("coverage").textContent=`现实样本覆盖 ${real.地点} / ${places.length} 处，通过 ${real.通过} / ${real.适用} 项。实拍子集覆盖 ${photos.地点} 处，得分 ${fmt(photos.样本分)}。当前实拍关联 ${report.登记证据.A} 处，校方资料关联 ${report.登记证据.B} 处。新增资料须复测后计分。`;
+};
+showSummary();
 if(places.length){
  $("gallery").hidden=false;
  places.forEach((p,i)=>$("place").add(new Option(p.目录,i)));
@@ -68,8 +74,9 @@ if(places.length){
   $("view").replaceChildren();
   const p=places[$("place").selectedIndex],box=$("evidence");
   box.replaceChildren();
-  const measured=p.baseline?.现实;
-  add(box,"p",["基线 "+baselineName,"现实样本 "+fmt(measured?.综合分),"模型 "+fmt(p.baseline?.模型.综合分),
+  const version=$("edition").selectedIndex;
+  const selected=p.history[version],measured=selected.现实;
+  add(box,"p",[editions[version].版本.slice(0,8),"现实样本 "+fmt(measured?.综合分),"模型 "+fmt(selected.模型.综合分),
    ...p.gaps].join(" · "));
   if(measured?.适用){
    add(box,"p",["结构","材质","环境","交互","空间"].map(k=>k+" "+fmt(measured[k])).join("　"),"muted");
@@ -79,10 +86,10 @@ if(places.length){
    add(info,"summary","实拍与校方资料（"+p.sources.length+"）");
    for(const s of p.sources)add(info,"p",[s.等级,s.分类,s.编号,s.说明,(s.条目||[]).join("、")].filter(Boolean).join(" · "));
   }
-  if(p.failures.length){
+  if(selected.failures.length){
    const info=add(box,"details");
-   add(info,"summary","现实检查未通过（"+p.failures.length+"）");
-   for(const [id,expected,actual] of p.failures){
+   add(info,"summary","现实检查未通过（"+selected.failures.length+"）");
+   for(const [id,expected,actual] of selected.failures){
     add(info,"h3",id+" · "+expected);
     add(info,"p",typeof actual==="string"?actual:JSON.stringify(actual));
    }
@@ -90,6 +97,7 @@ if(places.length){
   places[$("place").selectedIndex].images.forEach((item,i)=>$("view").add(new Option(item.title,i)));
   view();
  }
+ $("edition").onchange=()=>{showSummary();place()};
  $("place").onchange=place;
  $("view").onchange=view;
  place();

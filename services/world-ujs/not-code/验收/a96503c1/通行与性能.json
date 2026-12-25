@@ -1,0 +1,1398 @@
+{
+  "版本": "a96503c18ad2937d4627e81e82508ee1d5bb356e",
+  "约定": "UJS-20261225.1",
+  "资产图谱": "atlas-195ca530.bin",
+  "客户端文件数": 184,
+  "客户端字节": 10645050,
+  "最大文件字节": 96000,
+  "三角面": 2588117,
+  "复测机位": 64,
+  "路线复核": [
+    {
+      "路线": "R1",
+      "双向路点数": 54,
+      "最大路点偏差": 0.51978,
+      "最大单帧平移": 0.2896,
+      "移动帧": 13949,
+      "轨迹摘要": "c8d410ce9ba93d7d53d4783ef57f68f80e4199ce7d457f6cbed15ec46ceb3bbc"
+    },
+    {
+      "路线": "R2",
+      "双向路点数": 64,
+      "最大路点偏差": 0.51854,
+      "最大单帧平移": 0.2896,
+      "移动帧": 16377,
+      "轨迹摘要": "7274c398a730bc7788d0a4c46b0d5d4fd3cd87f3b99bb12e5340f567f5938229"
+    },
+    {
+      "路线": "R3",
+      "双向路点数": 92,
+      "最大路点偏差": 0.51949,
+      "最大单帧平移": 0.2896,
+      "移动帧": 18160,
+      "轨迹摘要": "cf4208cc336308ae7e1e708df659eea637bd39a11c65b084153db3a6ef8b0441"
+    },
+    {
+      "路线": "R4",
+      "双向路点数": 8,
+      "最大路点偏差": 0.4955,
+      "最大单帧平移": 0.2896,
+      "移动帧": 1339,
+      "轨迹摘要": "acfec3a7fcd54b7549ec9076d3ef1f40372b0fa543767c3633500e45ed39b1ac"
+    },
+    {
+      "路线": "R5",
+      "双向路点数": 44,
+      "最大路点偏差": 0.51674,
+      "最大单帧平移": 0.2896,
+      "移动帧": 8851,
+      "轨迹摘要": "6e669ea5ec818f098bd133602914e2e262fd75bd2ce235efbcda2ebfcbb728d9"
+    }
+  ],
+  "楼梯": [
+    {
+      "name": "001正中-walk",
+      "pass": true,
+      "errors": [],
+      "start": [
+        310.8739,
+        -475.1582,
+        2.1,
+        -0.08726646,
+        0.15,
+        null
+      ],
+      "config": "atlas-195ca530.bin",
+      "mode": "步行",
+      "top": [
+        309.5109933977079,
+        -459.58010578557736,
+        6,
+        -0.08726646,
+        0.15,
+        null
+      ],
+      "progress": 15.637600000000004,
+      "rise": 3.9,
+      "lateral": 8.104628079763643e-14,
+      "back": [
+        310.85591105523156,
+        -474.9525854142673,
+        2.1,
+        -0.08726646,
+        0.15,
+        null
+      ],
+      "frames": 235
+    },
+    {
+      "name": "001正中-car",
+      "pass": true,
+      "errors": [],
+      "start": [
+        310.8739,
+        -475.1582,
+        2.1,
+        -0.08726646,
+        0.15,
+        null
+      ],
+      "config": "atlas-195ca530.bin",
+      "mode": "驾驶",
+      "top": [
+        310.5341136630233,
+        -471.274424280306,
+        2.1,
+        -0.08726646,
+        0.06,
+        null
+      ],
+      "progress": 3.8986111111113564,
+      "rise": 0,
+      "lateral": -2.486344463648038e-13,
+      "frames": 51
+    },
+    {
+      "name": "001正中-moto",
+      "pass": true,
+      "errors": [],
+      "start": [
+        310.8739,
+        -475.1582,
+        2.1,
+        -0.08726646,
+        0.15,
+        null
+      ],
+      "config": "atlas-195ca530.bin",
+      "mode": "骑行",
+      "top": [
+        310.4553103479639,
+        -470.37369824057646,
+        2.1,
+        -0.08726646,
+        0.04,
+        null
+      ],
+      "progress": 4.802777777778069,
+      "rise": 0,
+      "lateral": -2.2976065494617615e-13,
+      "frames": 58
+    },
+    {
+      "name": "002正中-walk",
+      "pass": true,
+      "errors": [],
+      "start": [
+        -397.9869,
+        -241.8188,
+        2.3,
+        0.17453293,
+        0.15,
+        null
+      ],
+      "config": "atlas-195ca530.bin",
+      "mode": "步行",
+      "top": [
+        -393.01681118277736,
+        -213.63202644024494,
+        4.1,
+        0.17453293,
+        0.15,
+        null
+      ],
+      "progress": 28.621599999999802,
+      "rise": 1.7999999999999998,
+      "lateral": -1.6706636074559356e-12,
+      "back": [
+        -397.94758605150616,
+        -241.59583952490703,
+        2.3,
+        0.17453293,
+        0.15,
+        null
+      ],
+      "frames": 420
+    },
+    {
+      "name": "002正中-car",
+      "pass": true,
+      "errors": [],
+      "start": [
+        -397.9869,
+        -241.8188,
+        2.3,
+        0.17453293,
+        0.15,
+        null
+      ],
+      "config": "atlas-195ca530.bin",
+      "mode": "驾驶",
+      "top": [
+        -397.3210074561233,
+        -238.0423358281041,
+        2.2,
+        0.17453293,
+        0.06,
+        null
+      ],
+      "progress": 3.8347222222221156,
+      "rise": -0.09999999999999964,
+      "lateral": -2.4513724383723456e-13,
+      "frames": 50
+    },
+    {
+      "name": "002正中-moto",
+      "pass": true,
+      "errors": [],
+      "start": [
+        -397.9869,
+        -241.8188,
+        2.3,
+        0.17453293,
+        0.15,
+        null
+      ],
+      "config": "atlas-195ca530.bin",
+      "mode": "骑行",
+      "top": [
+        -397.0174849039797,
+        -236.3209739446085,
+        2.2,
+        0.17453293,
+        0.04,
+        null
+      ],
+      "progress": 5.582638888888805,
+      "rise": -0.09999999999999964,
+      "lateral": -4.978240042419202e-13,
+      "frames": 64
+    },
+    {
+      "name": "009左-walk",
+      "pass": true,
+      "errors": [],
+      "start": [
+        93.9356,
+        -71.4674,
+        8.4,
+        1.37881011,
+        0.15,
+        null
+      ],
+      "config": "atlas-195ca530.bin",
+      "mode": "步行",
+      "top": [
+        109.42881816457566,
+        -68.45582347849599,
+        11.7,
+        1.37881011,
+        0.15,
+        null
+      ],
+      "progress": 15.783200000000365,
+      "rise": 3.299999999999999,
+      "lateral": -2.5757174171303632e-14,
+      "back": [
+        94.08480733191085,
+        -71.43839703284067,
+        8.4,
+        1.37881011,
+        0.15,
+        null
+      ],
+      "frames": 236
+    },
+    {
+      "name": "009左-car",
+      "pass": true,
+      "errors": [],
+      "start": [
+        93.9356,
+        -71.4674,
+        8.4,
+        1.37881011,
+        0.15,
+        null
+      ],
+      "config": "atlas-195ca530.bin",
+      "mode": "驾驶",
+      "top": [
+        97.63851587600408,
+        -70.74762607086392,
+        8.2,
+        1.37881011,
+        0.06,
+        null
+      ],
+      "progress": 3.7722222222222124,
+      "rise": -0.20000000000000107,
+      "lateral": -5.562217353372034e-14,
+      "frames": 50
+    },
+    {
+      "name": "009左-moto",
+      "pass": true,
+      "errors": [],
+      "start": [
+        93.9356,
+        -71.4674,
+        8.4,
+        1.37881011,
+        0.15,
+        null
+      ],
+      "config": "atlas-195ca530.bin",
+      "mode": "骑行",
+      "top": [
+        98.63582182714433,
+        -70.5537694327332,
+        8.2,
+        1.37881011,
+        0.04,
+        null
+      ],
+      "progress": 4.788194444444404,
+      "rise": -0.20000000000000107,
+      "lateral": -6.417089082333405e-14,
+      "frames": 58
+    },
+    {
+      "name": "009右-walk",
+      "pass": true,
+      "errors": [],
+      "start": [
+        97.5609,
+        -90.1183,
+        8.2,
+        1.37881011,
+        0.15,
+        null
+      ],
+      "config": "atlas-195ca530.bin",
+      "mode": "步行",
+      "top": [
+        113.48681942711679,
+        -87.02261487373404,
+        11.7,
+        1.37881011,
+        0.15,
+        null
+      ],
+      "progress": 16.224,
+      "rise": 3.5,
+      "lateral": -9.059419880941277e-14,
+      "back": [
+        97.7548695314839,
+        -90.08059614269288,
+        8.2,
+        1.37881011,
+        0.15,
+        null
+      ],
+      "frames": 245
+    },
+    {
+      "name": "009右-car",
+      "pass": true,
+      "errors": [],
+      "start": [
+        97.5609,
+        -90.1183,
+        8.2,
+        1.37881011,
+        0.15,
+        null
+      ],
+      "config": "atlas-195ca530.bin",
+      "mode": "驾驶",
+      "top": [
+        101.66260191935137,
+        -89.32100991686087,
+        8.2,
+        1.37881011,
+        0.06,
+        null
+      ],
+      "progress": 4.178472222222222,
+      "rise": 0,
+      "lateral": -5.1514348342607263e-14,
+      "frames": 55
+    },
+    {
+      "name": "009右-moto",
+      "pass": true,
+      "errors": [],
+      "start": [
+        97.5609,
+        -90.1183,
+        8.2,
+        1.37881011,
+        0.15,
+        null
+      ],
+      "config": "atlas-195ca530.bin",
+      "mode": "骑行",
+      "top": [
+        102.65513607168235,
+        -89.12808082245321,
+        8.2,
+        1.37881011,
+        0.04,
+        null
+      ],
+      "progress": 5.189583333333324,
+      "rise": 0,
+      "lateral": -1.1901590823981678e-13,
+      "frames": 61
+    }
+  ],
+  "通道": {
+    "005": [
+      {
+        "name": "west-walk",
+        "errors": [],
+        "pass": true,
+        "initial": [
+          341.82013,
+          -757.08721,
+          4,
+          -0.13418859540481215,
+          0.035,
+          null
+        ],
+        "north": [
+          336.4530539707381,
+          -717.3310515193841,
+          2.6,
+          -0.13418859540481215,
+          0.035,
+          null
+        ],
+        "south": [
+          341.72503841583494,
+          -757.1047735801933,
+          4,
+          3.009811404595188,
+          0.035,
+          null
+        ],
+        "sampleCount": 565
+      },
+      {
+        "name": "west-car",
+        "errors": [],
+        "pass": true,
+        "initial": [
+          341.82013,
+          -757.08721,
+          4,
+          -0.13418859540481215,
+          0.035,
+          null
+        ],
+        "north": [
+          336.4600398424925,
+          -717.3827987692983,
+          2.6,
+          -0.13418859540481215,
+          0.06,
+          null
+        ],
+        "south": [
+          341.72444103867275,
+          -757.0993101083714,
+          4,
+          3.009811404595188,
+          0.06,
+          null
+        ],
+        "sampleCount": 648
+      },
+      {
+        "name": "west-motorcycle",
+        "errors": [],
+        "pass": true,
+        "initial": [
+          341.82013,
+          -757.08721,
+          4,
+          -0.13418859540481215,
+          0.035,
+          null
+        ],
+        "north": [
+          336.4563235579119,
+          -717.3552707078471,
+          2.6,
+          -0.13418859540481215,
+          0.04,
+          null
+        ],
+        "south": [
+          341.7263822607506,
+          -757.1144642854114,
+          4,
+          3.009811404595188,
+          0.04,
+          null
+        ],
+        "sampleCount": 648
+      },
+      {
+        "name": "east-walk",
+        "errors": [],
+        "pass": true,
+        "initial": [
+          359.65831,
+          -754.67906,
+          4,
+          -0.1341885954048118,
+          0.035,
+          null
+        ],
+        "north": [
+          354.30236498631297,
+          -715.0053535690402,
+          2.2,
+          -0.1341885954048118,
+          0.035,
+          null
+        ],
+        "south": [
+          359.5652039806452,
+          -754.710079102906,
+          4,
+          3.0098114045951885,
+          0.035,
+          null
+        ],
+        "sampleCount": 559
+      },
+      {
+        "name": "east-car",
+        "errors": [],
+        "pass": true,
+        "initial": [
+          359.65831,
+          -754.67906,
+          4,
+          -0.1341885954048118,
+          0.035,
+          null
+        ],
+        "north": [
+          354.29097308756013,
+          -714.9209690494707,
+          2.2,
+          -0.1341885954048118,
+          0.06,
+          null
+        ],
+        "south": [
+          359.57435430607995,
+          -754.7806724144483,
+          4,
+          3.0098114045951885,
+          0.06,
+          null
+        ],
+        "sampleCount": 648
+      },
+      {
+        "name": "east-motorcycle",
+        "errors": [],
+        "pass": true,
+        "initial": [
+          359.65831,
+          -754.67906,
+          4,
+          -0.1341885954048118,
+          0.035,
+          null
+        ],
+        "north": [
+          354.29933472786655,
+          -714.9829071877328,
+          2.2,
+          -0.1341885954048118,
+          0.04,
+          null
+        ],
+        "south": [
+          359.563370923617,
+          -754.6966648339996,
+          4,
+          3.0098114045951885,
+          0.04,
+          null
+        ],
+        "sampleCount": 646
+      }
+    ],
+    "006": [
+      {
+        "name": "walk",
+        "errors": [],
+        "pass": true,
+        "initial": [
+          340,
+          -676,
+          1.9,
+          -0.13418872795242054,
+          0.035,
+          null
+        ],
+        "north": [
+          326.4858635328771,
+          -575.895285428765,
+          1.9,
+          -0.13418872795242054,
+          0.035,
+          null
+        ],
+        "south": [
+          339.76118187297334,
+          -676.0488974411718,
+          1.9,
+          3.0098112720475796,
+          0.035,
+          null
+        ],
+        "sampleCount": 1418
+      },
+      {
+        "name": "car",
+        "errors": [],
+        "pass": true,
+        "initial": [
+          340,
+          -676,
+          1.9,
+          -0.13418872795242054,
+          0.035,
+          null
+        ],
+        "north": [
+          326.4888766993844,
+          -575.9176051805977,
+          1.9,
+          -0.13418872795242054,
+          0.06,
+          null
+        ],
+        "south": [
+          339.7642293495545,
+          -676.0714760401046,
+          1.9,
+          3.0098112720475796,
+          0.06,
+          null
+        ],
+        "sampleCount": 1637
+      },
+      {
+        "name": "motorcycle",
+        "errors": [],
+        "pass": true,
+        "initial": [
+          340,
+          -676,
+          1.9,
+          -0.13418872795242054,
+          0.035,
+          null
+        ],
+        "north": [
+          326.4930575236435,
+          -575.9485742491794,
+          1.9,
+          -0.13418872795242054,
+          0.04,
+          null
+        ],
+        "south": [
+          339.76594641845,
+          -676.0838576825711,
+          1.9,
+          3.0098112720475796,
+          0.04,
+          null
+        ],
+        "sampleCount": 1633
+      }
+    ]
+  },
+  "浏览器": "159.0.4402.55",
+  "性能": [
+    {
+      "模式": "desktop",
+      "版本": "原版",
+      "轮数": 9,
+      "视口": {
+        "width": 1280,
+        "height": 720
+      },
+      "启动毫秒": {
+        "冷": {
+          "就绪": 1364.6,
+          "首个输入": 1389.9,
+          "姿态变化": 1458.9,
+          "响应": 60.6
+        },
+        "复访": {
+          "就绪": 316,
+          "首个输入": 973.1,
+          "姿态变化": 981.1,
+          "响应": 5
+        }
+      },
+      "移动": {
+        "p50": 17.9,
+        "p95": 18.9,
+        "length": 6.659,
+        "最长帧": 28.8,
+        "最差轮P95": 19.9
+      },
+      "传输字节": 1938306,
+      "缓存命中": 30,
+      "静置任务毫秒": 0.519,
+      "已用堆字节": 6801248,
+      "额外绘制": 0,
+      "重复下载": 0
+    },
+    {
+      "模式": "desktop",
+      "版本": "候选",
+      "轮数": 9,
+      "视口": {
+        "width": 1280,
+        "height": 720
+      },
+      "启动毫秒": {
+        "冷": {
+          "就绪": 1341.4,
+          "首个输入": 1500.6,
+          "姿态变化": 1514,
+          "响应": 5.8
+        },
+        "复访": {
+          "就绪": 246.2,
+          "首个输入": 931,
+          "姿态变化": 938.5,
+          "响应": 4.4
+        }
+      },
+      "移动": {
+        "p50": 17.8,
+        "p95": 18.8,
+        "length": 6.646,
+        "最长帧": 25.8,
+        "最差轮P95": 19.4
+      },
+      "传输字节": 1767378,
+      "缓存命中": 27,
+      "静置任务毫秒": 0.54,
+      "已用堆字节": 8395452,
+      "额外绘制": 0,
+      "重复下载": 0
+    },
+    {
+      "模式": "touch",
+      "版本": "原版",
+      "轮数": 9,
+      "视口": {
+        "width": 390,
+        "height": 820
+      },
+      "启动毫秒": {
+        "冷": {
+          "就绪": 1382.2,
+          "首个输入": 1704.6,
+          "姿态变化": 1710.3,
+          "响应": 16.3
+        },
+        "复访": {
+          "就绪": 312.1,
+          "首个输入": 1008.8,
+          "姿态变化": 1029.8,
+          "响应": 20.7
+        }
+      },
+      "移动": {
+        "p50": 17.9,
+        "p95": 19,
+        "length": 6.675,
+        "最长帧": 22.7,
+        "最差轮P95": 19.4
+      },
+      "传输字节": 1938306,
+      "缓存命中": 30,
+      "静置任务毫秒": 0.846,
+      "已用堆字节": 15047448,
+      "额外绘制": 0,
+      "重复下载": 0
+    },
+    {
+      "模式": "touch",
+      "版本": "候选",
+      "轮数": 9,
+      "视口": {
+        "width": 390,
+        "height": 820
+      },
+      "启动毫秒": {
+        "冷": {
+          "就绪": 1389.9,
+          "首个输入": 1765.9,
+          "姿态变化": 1785.5,
+          "响应": 10.2
+        },
+        "复访": {
+          "就绪": 208.8,
+          "首个输入": 942.8,
+          "姿态变化": 963.9,
+          "响应": 20.2
+        }
+      },
+      "移动": {
+        "p50": 17.9,
+        "p95": 18.7,
+        "length": 6.649,
+        "最长帧": 20.4,
+        "最差轮P95": 19.3
+      },
+      "传输字节": 1767378,
+      "缓存命中": 27,
+      "静置任务毫秒": 0.76,
+      "已用堆字节": 10738164,
+      "额外绘制": 0,
+      "重复下载": 0
+    },
+    {
+      "模式": "first",
+      "版本": "原版",
+      "轮数": 3,
+      "视口": {
+        "width": 1280,
+        "height": 720
+      },
+      "启动毫秒": {
+        "冷": {
+          "就绪": 1408.8,
+          "首个输入": 1423.2,
+          "姿态变化": 1501.2,
+          "响应": 75
+        },
+        "复访": {
+          "就绪": 350,
+          "首个输入": 960.9,
+          "姿态变化": 963.2,
+          "响应": 2.3
+        }
+      },
+      "移动": {
+        "p50": 17.9,
+        "p95": 18.3,
+        "length": 6.66,
+        "最长帧": 19.3,
+        "最差轮P95": 18.6
+      },
+      "传输字节": 1601937,
+      "缓存命中": 26,
+      "静置任务毫秒": 0.503,
+      "已用堆字节": 7093620,
+      "额外绘制": 0,
+      "重复下载": 0
+    },
+    {
+      "模式": "first",
+      "版本": "候选",
+      "轮数": 3,
+      "视口": {
+        "width": 1280,
+        "height": 720
+      },
+      "启动毫秒": {
+        "冷": {
+          "就绪": 1294.4,
+          "首个输入": 1321.4,
+          "姿态变化": 1400.9,
+          "响应": 79.5
+        },
+        "复访": {
+          "就绪": 206.7,
+          "首个输入": 841.5,
+          "姿态变化": 844.8,
+          "响应": 3.3
+        }
+      },
+      "移动": {
+        "p50": 17.8,
+        "p95": 18.4,
+        "length": 6.642,
+        "最长帧": 19.7,
+        "最差轮P95": 18.5
+      },
+      "传输字节": 1405373,
+      "缓存命中": 23,
+      "静置任务毫秒": 0.577,
+      "已用堆字节": 5341996,
+      "额外绘制": 0,
+      "重复下载": 0
+    },
+    {
+      "模式": "overview",
+      "版本": "原版",
+      "轮数": 3,
+      "视口": {
+        "width": 1280,
+        "height": 720
+      },
+      "启动毫秒": {
+        "冷": {
+          "就绪": 1375.3,
+          "首个输入": 1413.6,
+          "姿态变化": 1415,
+          "响应": 1.4
+        },
+        "复访": {
+          "就绪": 338.5,
+          "首个输入": 743.9,
+          "姿态变化": 746.7,
+          "响应": 1.9
+        }
+      },
+      "移动": null,
+      "传输字节": 735718,
+      "缓存命中": 12,
+      "静置任务毫秒": 1.592,
+      "已用堆字节": 10733740,
+      "额外绘制": 0,
+      "重复下载": 0
+    },
+    {
+      "模式": "overview",
+      "版本": "候选",
+      "轮数": 3,
+      "视口": {
+        "width": 1280,
+        "height": 720
+      },
+      "启动毫秒": {
+        "冷": {
+          "就绪": 1328.2,
+          "首个输入": 1373.9,
+          "姿态变化": 1375.3,
+          "响应": 1.4
+        },
+        "复访": {
+          "就绪": 198.5,
+          "首个输入": 623.1,
+          "姿态变化": 624.7,
+          "响应": 2.7
+        }
+      },
+      "移动": null,
+      "传输字节": 597621,
+      "缓存命中": 10,
+      "静置任务毫秒": 1.811,
+      "已用堆字节": 4746036,
+      "额外绘制": 0,
+      "重复下载": 0
+    },
+    {
+      "模式": "sandbox",
+      "版本": "原版",
+      "轮数": 3,
+      "视口": {
+        "width": 1280,
+        "height": 720
+      },
+      "启动毫秒": {
+        "冷": {
+          "就绪": 1243.4,
+          "首个输入": 1289,
+          "姿态变化": 1290.2,
+          "响应": 1.3
+        },
+        "复访": {
+          "就绪": 277.5,
+          "首个输入": 684.4,
+          "姿态变化": 687,
+          "响应": 2.6
+        }
+      },
+      "移动": null,
+      "传输字节": 735718,
+      "缓存命中": 12,
+      "静置任务毫秒": 1.891,
+      "已用堆字节": 9612612,
+      "额外绘制": 0,
+      "重复下载": 0
+    },
+    {
+      "模式": "sandbox",
+      "版本": "候选",
+      "轮数": 3,
+      "视口": {
+        "width": 1280,
+        "height": 720
+      },
+      "启动毫秒": {
+        "冷": {
+          "就绪": 1242.9,
+          "首个输入": 1275.2,
+          "姿态变化": 1277.2,
+          "响应": 2
+        },
+        "复访": {
+          "就绪": 222.4,
+          "首个输入": 617,
+          "姿态变化": 619,
+          "响应": 2
+        }
+      },
+      "移动": null,
+      "传输字节": 597621,
+      "缓存命中": 10,
+      "静置任务毫秒": 1.683,
+      "已用堆字节": 4412092,
+      "额外绘制": 0,
+      "重复下载": 0
+    }
+  ],
+  "后台": {
+    "browser": "Edg/159.0.4402.55",
+    "before": {
+      "time": 3340.300000190735,
+      "visibility": "visible",
+      "focus": true,
+      "pose": [
+        350,
+        -761,
+        4,
+        -0.07602548772774931,
+        0.20107199719961844,
+        null
+      ],
+      "requests": 23,
+      "lost": false,
+      "draws": 0
+    },
+    "hidden": {
+      "time": 4335.100000143051,
+      "visibility": "hidden",
+      "focus": false,
+      "pose": [
+        349.83605246247856,
+        -758.8476750992156,
+        4,
+        -0.07602548772774931,
+        0.20107199719961844,
+        null
+      ],
+      "requests": 23,
+      "lost": false,
+      "draws": 192
+    },
+    "end": {
+      "time": 7336.300000190735,
+      "visibility": "hidden",
+      "focus": false,
+      "pose": [
+        349.83605246247856,
+        -758.8476750992156,
+        4,
+        -0.07602548772774931,
+        0.20107199719961844,
+        null
+      ],
+      "requests": 23,
+      "lost": false,
+      "draws": 192
+    },
+    "returned": {
+      "time": 8000.400000095367,
+      "visibility": "visible",
+      "focus": true,
+      "pose": [
+        349.83605246247856,
+        -758.8476750992156,
+        4,
+        -0.07602548772774931,
+        0.20107199719961844,
+        null
+      ],
+      "requests": 23,
+      "lost": false,
+      "draws": 198
+    },
+    "after": {
+      "time": 8945.700000047684,
+      "visibility": "visible",
+      "focus": true,
+      "pose": [
+        349.7036585370819,
+        -757.1095901810037,
+        4,
+        -0.07602548772774931,
+        0.20107199719961844,
+        null
+      ],
+      "requests": 23,
+      "lost": false,
+      "draws": 354
+    },
+    "pass": true
+  },
+  "扩展实玩": {
+    "init": {
+      "pose": [
+        350,
+        -761,
+        4,
+        -0.07602548772774931,
+        0.20107199719961844,
+        null
+      ],
+      "ready": "true",
+      "screen": [
+        2549,
+        1131
+      ],
+      "mode": "沙盘",
+      "config": "atlas-195ca530.bin",
+      "lost": false,
+      "visible": "visible",
+      "hits": 0
+    },
+    "movement": {
+      "pose": [
+        349.82234824203067,
+        -758.6677642852941,
+        4,
+        -0.07602548772774931,
+        0.20107199719961844,
+        null
+      ],
+      "ready": "true",
+      "screen": [
+        2549,
+        1131
+      ],
+      "mode": "沙盘",
+      "config": "atlas-195ca530.bin",
+      "lost": false,
+      "visible": "visible",
+      "hits": 0
+    },
+    "white": {
+      "pose": [
+        -40,
+        60,
+        0,
+        0,
+        -1.08,
+        4123.567639257294
+      ],
+      "ready": "true",
+      "screen": [
+        2549,
+        1131
+      ],
+      "mode": "彩色沙盘",
+      "config": "atlas-195ca530.bin",
+      "lost": false,
+      "visible": "visible",
+      "hits": 10
+    },
+    "color": {
+      "pose": [
+        -40,
+        60,
+        0,
+        0,
+        -1.08,
+        4123.567639257294
+      ],
+      "ready": "true",
+      "screen": [
+        2549,
+        1131
+      ],
+      "mode": "白模",
+      "config": "atlas-195ca530.bin",
+      "lost": false,
+      "visible": "visible",
+      "hits": 10
+    },
+    "revisit": {
+      "pose": [
+        350,
+        -761,
+        4,
+        -0.07602548772774931,
+        0.20107199719961844,
+        null
+      ],
+      "ready": "true",
+      "screen": [
+        2549,
+        1131
+      ],
+      "mode": "沙盘",
+      "config": "atlas-195ca530.bin",
+      "lost": false,
+      "visible": "visible",
+      "hits": 23
+    },
+    "issues": []
+  },
+  "客户端摘要": {
+    "assets/atlas-195ca530.bin": "195ca53039e667ceb29aec3503d1b2862a5ede55d1d5fd00f2f2f7cb9ba0e62c",
+    "assets/base-10df930e.bin": "10df930e066e0d25c87833e564b082e8451539323a0deddbcdce957ae4654849",
+    "assets/base-1f1431df.bin": "1f1431dfc365e40be223c1a487167c325b9e04c4ba0030e821acb9163e48ecae",
+    "assets/base-62e70599.bin": "62e705992dbd10f930ce2efb8afb561629101f8fa31ac007c34f32a0e19f64ac",
+    "assets/base-cdf3d6dc.bin": "cdf3d6dc3f93fbcf95f29f4d7ebbcc294f079ff57d21e448ba49d8ee86abad6e",
+    "assets/campus-3c07befe.webp": "3c07befe18b530c4d0e01f590de3273f5cb2f5e0e19d71eb3231316481533d56",
+    "assets/engine-1c9cd63e.bin": "1c9cd63ec6c1ddb804babd39fab6251c490da743442ff98e9dfd924c02a1d0c0",
+    "assets/engine-684e3b8c.bin": "684e3b8c2cbfa0ed048c543f2201c98a92353abd017742c015e545a7a301d157",
+    "assets/engine-f4c66534.bin": "f4c66534fd3ac89bc07d84e8f823deff4ca31af58f93079d926b3f8e3ce17953",
+    "assets/hero-02239087.bin": "0223908753e240c44801dedfe6aac1328a7d31845115ceac6b059bd10b05a4ea",
+    "assets/hero-461edb17.bin": "461edb178d893089a6eeb68f848c95be688a70572f44c4b6ea3b5221661c331e",
+    "assets/hero-7590d0e7.bin": "7590d0e708f83f01c116643174b199c605f9d5db3ab9bdb2c7f5f9510fe76800",
+    "assets/hero-d2b074f4.bin": "d2b074f45a29cd8c5909d8d332639c84ff7cf71cd8f1b20c8326414f87fa833c",
+    "assets/hill-4d8fcfa8.bin": "4d8fcfa8cd831c36b1c07e65bcdaeda0bb42c4d8380403f4d0439970628a67fb",
+    "assets/land-42edbb88.bin": "42edbb88f0a668da7529e010012bbb91bbbbef23eb0685706f7ea1c0c7fd0a82",
+    "assets/land-a1daabd7.bin": "a1daabd78c95634c0392c69d21afdfa5eb35691a3e77d44010fb9b78cc45bf35",
+    "assets/land-cff1fda3.bin": "cff1fda377640c4473339c1b92aaa2e05dd863b2f09fea3f6080b67baba96ef4",
+    "assets/land-e7afd2c6.bin": "e7afd2c6b59395fcbe294e90a4e30df37cc2111b075c33410c6fa173fc28f41b",
+    "assets/sky-4fed0364.webp": "4fed03640e353da5acded8223a337cc93da80299291d7b95da3ea5647780708e",
+    "assets/tile-0038e9e1.bin": "0038e9e16da08d32f45d5d642937af39b19cef286b161c9a27fab8f77bfacfc5",
+    "assets/tile-01d7b25f.bin": "01d7b25f76a2157ae622a2cd67ffdfa23b15bf9a6f7c60204225e201ee937345",
+    "assets/tile-0214f57d.bin": "0214f57de12dfe162479c412f5c888a3a30477fb139c915bd3d833d02bd8ea6a",
+    "assets/tile-068860c7.bin": "068860c7a49f4f0b3988fd52976f8254abf0ccf16bfdaf6b3a5eb39bc94c111e",
+    "assets/tile-068b05b4.bin": "068b05b408645b5102da0d2422ef6ca599c06b1d02f31fa914b37026b795dcc6",
+    "assets/tile-0af00e9c.bin": "0af00e9c12762dae80fe174115fbbcf37d490228c5e8aece40c7fad9eda8918b",
+    "assets/tile-0bb3e7ea.bin": "0bb3e7ea4dd1c1ff7d28dd4c40323c4632b3fa338f30ea3135b97f2e2b31edc9",
+    "assets/tile-0ff9a5c4.bin": "0ff9a5c448a3d521024f75c00c7647c7d82e4e48454b961c183fea8178f07947",
+    "assets/tile-117a732f.bin": "117a732f0c01f9c45f735413cd58aadce66bb49c0e92741a0d56af4b6b4f303e",
+    "assets/tile-11d6698b.bin": "11d6698bbb8610d9445c487b0d31ff9a00eb389678c9b4d9ad0a4d10052d3bc8",
+    "assets/tile-13f1026f.bin": "13f1026f1653495a441b1f4594910439c6b523c6d340cabce0f81d116772e15c",
+    "assets/tile-144cb7f7.bin": "144cb7f77aef3d8f1bbc6d9ce49d085531db3ac72ee25efe9e668c4e20ebbf0a",
+    "assets/tile-152b0741.bin": "152b0741026b85b1d76b4d396a43233ecbd2356b1fa73ce6c54b83f8d0b15c46",
+    "assets/tile-194f7c2a.bin": "194f7c2a89bcd644c192373af2ebcba6a02e33e9ffa1614def079e07ec054624",
+    "assets/tile-1a7ab6e2.bin": "1a7ab6e2095e09661e27fde250e8eb351b7121a9279bc6364eb7ec5c1bad646c",
+    "assets/tile-1aa58c15.bin": "1aa58c151f2f23934af0386e8a40f141be638e287d8679c55600f147d94171b1",
+    "assets/tile-1c2d96b4.bin": "1c2d96b48cdf37019bb689fef34be473ee541dd161d92ae75be2fb3fee3e7d53",
+    "assets/tile-1cbcd1e4.bin": "1cbcd1e4884f4d41d280da3062cd26c385c8e5dc728e8ef2d93174738d6b0e29",
+    "assets/tile-1fe65183.bin": "1fe65183a12b6616320b35042767e3fe096cc57b1ffe3ab46ca9521f3af67bc7",
+    "assets/tile-21b1f846.bin": "21b1f8463ac5e8a935575c0cb755c99c535475a14cb63451e0e59dc686853136",
+    "assets/tile-223a9d8e.bin": "223a9d8e7c4fb88824000bced4a054a275acaa7186cf9f98764376405e540a7e",
+    "assets/tile-238459be.bin": "238459be1708a920f1c3c1f35ec46b31601cc245e8346a92a84985f0338fb855",
+    "assets/tile-238ae3ac.bin": "238ae3ac624b81f8f09592d675524311558fd6e439e076dcb0073f34accf4325",
+    "assets/tile-23f78224.bin": "23f782249a596f219e014f722f68eb7048cb260397ea1433b24f2387584cee70",
+    "assets/tile-24ce3645.bin": "24ce36451a47df455a4a99fd737ffceae0b3ff7839f0001f254925acc858f856",
+    "assets/tile-27bd4f71.bin": "27bd4f7146e43e35ffca5564337f4cb1361b7d3983707490601039b7fc04a7f0",
+    "assets/tile-2960ed38.bin": "2960ed385c43e375d0eeff44d0516cc4e23b3412916643a5e30b0a049635773f",
+    "assets/tile-29e71a40.bin": "29e71a40c6e44cd6f27ebb8a1f9278437a1010de72fbcac3afa7fe02f8d5ebdc",
+    "assets/tile-2acd4b95.bin": "2acd4b95c7bb74044867312dcc1c394e039f53023a5593bc7d70fafea8cbd2ef",
+    "assets/tile-3163a31a.bin": "3163a31a0370b8a12ca28ebfe94ffaff535b00ac81fded7921c1964fbfae88ae",
+    "assets/tile-349a964e.bin": "349a964e68ae04cf45e319b963ee24e943f4eda4430e845149f87a98dd682fd6",
+    "assets/tile-34cd24f1.bin": "34cd24f1f816d4dd1b0e42950d30efca0665bf559c7a730e914689077ab471c9",
+    "assets/tile-36e262d3.bin": "36e262d31c0bef9c1885b485252e403b80aacc478817336c57f08d2514057837",
+    "assets/tile-3889a0fd.bin": "3889a0fd976665d56787557ccf403ad33a7bdb4f221b7f0c5fbc5aff40bad064",
+    "assets/tile-3cfe8425.bin": "3cfe8425d8c7b604924eb48d159698d6a4eff952c4ac17729de1e34da2714b2e",
+    "assets/tile-3e6e25fc.bin": "3e6e25fcce2b656e800ef269e49ef375959067c3f2ad6ed0d4a6ed898dcd8ac9",
+    "assets/tile-3fe46b43.bin": "3fe46b43d45d5afa26c376c82ebe9cf6afc7ae8e004a237fe54bfdc1a5917449",
+    "assets/tile-40f19ba1.bin": "40f19ba19c587b2ad0706d6482a3bfc105eaec9b49c288f1fd120bf8175780aa",
+    "assets/tile-41252b61.bin": "41252b61cde8e1ae3a09faf2b7cc84d8f45acd99b262d78ff063aab69ae983df",
+    "assets/tile-42210335.bin": "42210335ca9ead33511241b5db714682a83ab2883f456e99d4751c680b19201e",
+    "assets/tile-44f8b44d.bin": "44f8b44d202a8fa0020df6fdd8136015048697fda5cf058d8a10d8e6a2f9a3a2",
+    "assets/tile-4537adfa.bin": "4537adfa594a1b6212338085131bb80a2a0e3770cb3012f4bc76afd5a2dc8468",
+    "assets/tile-456e7e34.bin": "456e7e3414a172a49fdd7481a8e9c83aa7921571686ba569af27d6d048b83d25",
+    "assets/tile-46f19153.bin": "46f191532fc22932d5c7572d2a3af3cfec0ad26cf0cd059b1b963f0fabfb5d1c",
+    "assets/tile-4cdb7c74.bin": "4cdb7c741badcba6298c65877bd2a8177e0621bf6f489fbcf703adc97c101ba1",
+    "assets/tile-4ef972bf.bin": "4ef972bf520159488df010d190b5166ff1871963d9fde421bb643af3a4031268",
+    "assets/tile-50421f99.bin": "50421f99db69f4574586d68dc01b5993a9a0dbf9e47ef8989b9ffd4d563e1b60",
+    "assets/tile-53245646.bin": "5324564601390a5b810124f062fb66954d963b3b8fc18ec6dc0a3403666410db",
+    "assets/tile-53e5edad.bin": "53e5edad6f7e11bee4ebc48a45ed279fa6398311210b5585fff9aa87cf509f19",
+    "assets/tile-55823d8d.bin": "55823d8d110c354e18adb2cc0279ba39a70f68585efa418f5800f07859cc41ba",
+    "assets/tile-559a0e0a.bin": "559a0e0a31d307c56ef5172b34cdc671d6a66e651b9d4360863674a4c211fcd2",
+    "assets/tile-59006414.bin": "59006414f58cff69acff7abdffc6298ad053d483a3102e5b0f30faa9361b9d68",
+    "assets/tile-5beef3c4.bin": "5beef3c412a982aef205def32a9b2a90c294d9e5916aee4436a78e42d3fe5be2",
+    "assets/tile-5d8f9cfc.bin": "5d8f9cfc8eb73b7ba665bac0092afe95212ac865e18f39a88ce8763532924cda",
+    "assets/tile-5f67fb45.bin": "5f67fb457a755b7e74115a472f542ddc3bd304a10b878239d04e5c75fe747e92",
+    "assets/tile-61194381.bin": "61194381041ade76b8b32993349385114bc378083b6259bdfbb81039564a9bbd",
+    "assets/tile-612f6204.bin": "612f62046bb19a234b346afa0c388abbf4fdc513545cdcb9986828cb63201a2f",
+    "assets/tile-621f8d1c.bin": "621f8d1c9f77868f35f359b0aa255ba844b023333517842d9d6ae894a20c891e",
+    "assets/tile-629a8a1d.bin": "629a8a1dd2f44cd74d567ccf7862c86fde0f2499c0ccc64202a45b87a70af047",
+    "assets/tile-65f59a3b.bin": "65f59a3bd29ec79e7e1767fcb3384413317153a1b94415cc4a2e438e93a017de",
+    "assets/tile-66d9ca41.bin": "66d9ca4133b9db284d34160b381691d572fe53cd3fbbada159679ca91d3de750",
+    "assets/tile-6777ccb5.bin": "6777ccb5236e4104ae0ae856d6db8fa5d827099e03b411f97372b67600708ed4",
+    "assets/tile-68f13e7d.bin": "68f13e7dcc78f152724f1124801e0e0a8716bad8d642888ddf2496d3b117770e",
+    "assets/tile-69b17aca.bin": "69b17acaddf741712663589cf82c27c93ca3b0b139cd498044f40082cfa2a265",
+    "assets/tile-6d2a0556.bin": "6d2a0556f13eecd479cc8cd612be9cceed2ff5775e1223a858ae5efa75141c6a",
+    "assets/tile-6d55562c.bin": "6d55562c48694c16dc7ee83aedfb7aa3614e1fd71f7821a12b0e199083afa853",
+    "assets/tile-6dd27250.bin": "6dd27250e418272c5f321e4a7872da74f37d5adcc173155e150df7124da9321e",
+    "assets/tile-6e14821c.bin": "6e14821c7c0e10b9ad8b846cb60108fe6bd7018807c0d1960d3aa3537abed3fc",
+    "assets/tile-6f2d67f5.bin": "6f2d67f550a700a200f4a52ab0bd8944f1a9369c35238b0e15f86a923ad05ddc",
+    "assets/tile-70a73f9c.bin": "70a73f9c1484664b92589b080a7d019c6894ad56585debdd99c696f6f686afcb",
+    "assets/tile-714b9a32.bin": "714b9a32cdac791d69733d3c58b714e34db31669fde7a9702f5ade293ab9975f",
+    "assets/tile-7172904e.bin": "7172904ef023bc434e68046bebc5efdb069441cb036b7fe826756d3255358fc0",
+    "assets/tile-75714b8d.bin": "75714b8d2cea8ba138fe2d61ee35c68603b554891fac1357b3b29dbb9fa2d0ae",
+    "assets/tile-78b3b717.bin": "78b3b717e678d1080891c4dfc8ce72284bc77507453dc94658055f41d78be56b",
+    "assets/tile-7d363eca.bin": "7d363eca81757ac0938f9ecf7ab7b830f9e0b14fe52db6680d401b2a86c5a8de",
+    "assets/tile-7d777499.bin": "7d777499e8485af97c3f1d410858ac445d65a8381c80214b131b17fe18347967",
+    "assets/tile-8139c251.bin": "8139c2510de1a39b04407d2139c4aae610a6476305b46215e79a57f78adae08c",
+    "assets/tile-83ad84c3.bin": "83ad84c3f6b62a1f87795c64836585662fb9f142f4211312358090762f5960ef",
+    "assets/tile-8466131e.bin": "8466131ec212d2628fffe6220cca5cb4b8d339438f9108c929fcfde2900f7652",
+    "assets/tile-848cd7a3.bin": "848cd7a347e3f59aad0249567b7c76e678c6973dd3bd7c9fa46f5b2d1f4b23cc",
+    "assets/tile-852f225a.bin": "852f225aa11b5ade70b90fe1ec535fcf2e02116be996ab539314de6196f07b95",
+    "assets/tile-857911a6.bin": "857911a66a21fce4c44a72a78a019482afa21d820096b2905ef2c0e3c5b29adb",
+    "assets/tile-861277d6.bin": "861277d6286c290ca770c6ec70a1d6aa5ee664c53d48eb667238d9f11778db0b",
+    "assets/tile-87950c95.bin": "87950c9572f355b5e2cf9a600dac6c164969b9a1c52fe871dfabb5d6f947537c",
+    "assets/tile-88c2d0da.bin": "88c2d0da48303e4e45879383ef767f65880052d5e9efbb7c1ca1819d0fa78dc3",
+    "assets/tile-8926754c.bin": "8926754c610bc810e83d992f0faf9ce7a36511783d79b939953650f264aaff53",
+    "assets/tile-8a6ba5c1.bin": "8a6ba5c12eea782b77a7773c20a4e2c3482b791a97dc475fe5184378b40104f0",
+    "assets/tile-8ad8e87a.bin": "8ad8e87afe7d815619a4c856b10f9a0fffbc2071e54830bec4f107f7d6e3223d",
+    "assets/tile-8ae451c1.bin": "8ae451c1406f90033ce045d071214533728d91535b102183121cf08143b518ab",
+    "assets/tile-8d5dc796.bin": "8d5dc796b9dc8a074029e86dd67d114c69f3e9ffb073bfb0496e6428843b3bb1",
+    "assets/tile-8de18e68.bin": "8de18e6846c533ec3efafc274a595040fe28e61bf81389a1fd035fe2b951c21e",
+    "assets/tile-8e21cb13.bin": "8e21cb1378149fcb54ee6ce4fcd8bf910c50f6032ddc0cfbe803852e2626b029",
+    "assets/tile-8e876970.bin": "8e87697086507d0ade94d8f7bc707818a7fe5b9de192ccf0504d41f6847637c0",
+    "assets/tile-8e907a1a.bin": "8e907a1a757d383e36fe8fb940c761905a20d70231c1d06cc7d94bd90243579a",
+    "assets/tile-925e2a6f.bin": "925e2a6ff650a9df6a79e4eaeef3aad03a6a03e7ceb7e32de51c62fe3cef73a5",
+    "assets/tile-93ec054c.bin": "93ec054c11066319a559cfc2b5aa7596c7ae47381b61a32aabb3852e5d362604",
+    "assets/tile-9454b93d.bin": "9454b93dbfb213ba206b872536685e5b5b5f918a59bdaad177c0a03ad7f4f6cf",
+    "assets/tile-99ac43f6.bin": "99ac43f606c328c3ea8138b67a078bde58311643b67ba0d7ae627c2b7d88260e",
+    "assets/tile-9abb4f2e.bin": "9abb4f2e25667c8088e2369fda6ce87b14de23d9080e164ba3130f4565ef8d64",
+    "assets/tile-9ba86fcb.bin": "9ba86fcbaabadcb0cdb25921cb58a047863c6b1e80c87caf01ebdccc5c71353b",
+    "assets/tile-9bfcd4e5.bin": "9bfcd4e56024831ee102b26259d018b88cddb3b7826f92d8776eea7bb44be0bf",
+    "assets/tile-9d89cd10.bin": "9d89cd10a26d44d59ecc7932f928309c5b9315aa4a58d093ad71abbf500cc04f",
+    "assets/tile-9daf605d.bin": "9daf605d0fec774435966fc3f929dde60ecc0a59b679f6b8ac1384aac39b45e8",
+    "assets/tile-9deefe45.bin": "9deefe45e306ac6125522aff749ca24e8d5c0e2545e21872edf7ee3bcee4a872",
+    "assets/tile-9e304e21.bin": "9e304e212ec6171b84395440848a3c553f952e70bcad7c7e2e8cb8a140a9e6c8",
+    "assets/tile-9f9a12c4.bin": "9f9a12c4f0841bc453b3f4a7efe615f7af42eba5ee8eb28aaf1f841f16ed8ee5",
+    "assets/tile-a03cd1b2.bin": "a03cd1b24565938754b755ab9a407e75ce645004ef1fc7a214e00feb5e1dd2ee",
+    "assets/tile-a0bf0971.bin": "a0bf09719580e55315a16d2dde8e339b512395fec83aad5a7a0c498fd62dc522",
+    "assets/tile-a473f843.bin": "a473f843e964ff9039c5de198d5f85b1cf47447038f43e7977e18274fbe1764b",
+    "assets/tile-a48a1a84.bin": "a48a1a845ff28e2f6d51d93a9b3e18a59755b2ded3164b22140fbd2beee60493",
+    "assets/tile-a63485e8.bin": "a63485e8f236d0fa51bc05900d88fbaa1361e53e8c6558b8575ae5b51774347c",
+    "assets/tile-a754b451.bin": "a754b45193b547c447d6e6e17702ee5d9a9da6506d9a4c568939f04be50d664e",
+    "assets/tile-a8a19e54.bin": "a8a19e5481fcbaba48e7ae904ca2fd64385b1adbd32dc27314fae595a26dfe89",
+    "assets/tile-aac59ba5.bin": "aac59ba5d13226ea5be17590fa7564c57e874923e8600765f01885aec744b4cd",
+    "assets/tile-b295fcf1.bin": "b295fcf11e628de617dc3230cf50b1b6c685dbdb4a4051f9214cd24cf3b90053",
+    "assets/tile-b3855ea7.bin": "b3855ea736aa0b58a746df346d6213210f26c5b24f0667fea8fa4a9da714efd6",
+    "assets/tile-b47c76d8.bin": "b47c76d88e1101fa863a9e7ac25fa6dad0562aa6f835badd1b6ecc717ceaace1",
+    "assets/tile-b58190d9.bin": "b58190d9ce79dc13680f2eb0dad002f32d147893fece35b5e702ce2d46476e59",
+    "assets/tile-b59a8ef0.bin": "b59a8ef06d434082dd5c798561b89afa63417ada5ee87ed8e8a55696477d0ed3",
+    "assets/tile-b712e4fc.bin": "b712e4fc9d3a8ca9e270b31f14f028a278313ab91a8fd47603d11408a00435cc",
+    "assets/tile-ba76ceb9.bin": "ba76ceb99a0704e1bf09920075f426fdfa256be35a52ad0ed783bf0e537eebe8",
+    "assets/tile-bb623205.bin": "bb623205230c0a37f40c7f40e46f467edbb143142b42c09359133162cf73f282",
+    "assets/tile-bd683210.bin": "bd68321064bed3e9d09eaa24845a6b823678a7b9db6a0d246f322a2e757dbb2e",
+    "assets/tile-c164ea14.bin": "c164ea1429ae05fd7b3cf8e47cedbd6e58fdc45eb7e48c8d4fa1f2ecb315ccf7",
+    "assets/tile-c5f15ddd.bin": "c5f15dddc4a5f8ae39729d95cab978210cb6d73dab6768f25eb9e75508243a5c",
+    "assets/tile-c7247591.bin": "c72475910d6f4523193e95018bc10879a23f435efe68f1ab39612265db2461bf",
+    "assets/tile-c8f13035.bin": "c8f130353b694b6d15f5412761cb0b773aa4d62cb2d0648afb48a1fb981afce1",
+    "assets/tile-c9c188d9.bin": "c9c188d94d0077ecfa46b6c519056e6d03a5e83b0f22a23951eaa43ed203b9c6",
+    "assets/tile-cf691add.bin": "cf691add624ca1b42de7742c65219a5a3c20c9ed9a9b47d55a718514094674fd",
+    "assets/tile-d1838d4a.bin": "d1838d4ad947d25473bd50b650f0e21c5fd1e8e698f4fa058b4ee18da03e932d",
+    "assets/tile-d1d6eb76.bin": "d1d6eb7689418a99b3c09d89722eee43bb2d40be7cba6c3e330911f1101def09",
+    "assets/tile-d3914c79.bin": "d3914c7966b5b0cdb0ff09e3021992b6fd62d104d8ba18f69d7fe8f680f41e80",
+    "assets/tile-d59d39ad.bin": "d59d39adfd1bf433560c2b576590c6e534fbb8efe6c704fb037717247f4a2104",
+    "assets/tile-d5e33658.bin": "d5e33658d7a92ea58cfd96f39266b61cdede6b3eddfd66e46d53a455348fa24d",
+    "assets/tile-d60f2692.bin": "d60f2692d1309b450e5f5aa8365c3d905e7fb826e29186d8693e2fff50046965",
+    "assets/tile-d7256e7e.bin": "d7256e7e0fd65ee683ae4edcf93a57dec35d40535fed3c9f55ac5ced83582820",
+    "assets/tile-dbf542f5.bin": "dbf542f531050c4aafccb80f15f0e3371ba2509906ced8893fe7638d020b174f",
+    "assets/tile-dc48061b.bin": "dc48061b5b815fdc34750a6f48a555dcffd21d188c4ed6210bba753103b52b12",
+    "assets/tile-dc5f5e1b.bin": "dc5f5e1b78970fd30a2bb0bb6a7b70bf503c8550febdaa5426f1cc6943d56b14",
+    "assets/tile-dc9d3dfc.bin": "dc9d3dfc7e69a8596d6b970673e3f92c856ce4cf35ed4365bb05b12b746e9834",
+    "assets/tile-e044af5c.bin": "e044af5c659f12db36c7ae12c52e2a2a91798f186ea0c04d5d5e546b2faf80b1",
+    "assets/tile-e062c940.bin": "e062c940539542a175f72c8488d32befe8189488d0c60a65beb2118bfc2e754e",
+    "assets/tile-e0b5fd37.bin": "e0b5fd3712fa1f50182b2422cc3e28954a52de8fcf6e55279ab6b3e8cee4d2a3",
+    "assets/tile-e2286641.bin": "e2286641493932f2e763a1bf3d1db71faa5066f80514effd4b48b4fcb12a4944",
+    "assets/tile-e2e3aad1.bin": "e2e3aad1abd92b0aa5c528c8d55df10097092afa77a3847d956fa1155f026c98",
+    "assets/tile-e3071afe.bin": "e3071afed57499211887480fa775ac45258c19353c45ed95a7e921e357b1c900",
+    "assets/tile-e3199f46.bin": "e3199f466abba8dae835562bd04bf678aa246f1e7aaaecc3ac6d5197cc0d9ada",
+    "assets/tile-e3d06f89.bin": "e3d06f89c58dbffb0d68ebcbf22d66a2620d4e1c2c6d9a975b3c97b4a7e93dbf",
+    "assets/tile-e6f16313.bin": "e6f16313f7882c00ed309b2b54b306579076c0bd45706908db033878480c4b87",
+    "assets/tile-e6f8525a.bin": "e6f8525a2844609b7659e53ed49ef2574c4d6258ba053fb7e80183b5973d91e6",
+    "assets/tile-e70807d0.bin": "e70807d0f21d57756e56737d5625186fca26152ea35631d4b835e3cf7f4d010f",
+    "assets/tile-e7aaf8ec.bin": "e7aaf8ec521ed425e54be4733c8c2cf3529670166c972168cb0b74b6621ce599",
+    "assets/tile-e981f7bd.bin": "e981f7bd949912d80c812cd341c32b165fefcdb3c5c18825f6390fd445df7759",
+    "assets/tile-e998671d.bin": "e998671d7e277b541bd8114959b6ed21e3709e4b639d334c1cdf4002b567ffed",
+    "assets/tile-e9ebc4ba.bin": "e9ebc4ba2b9f9cec3762f11b40e4693e68912ba2980b00084a8800d13aad159f",
+    "assets/tile-ecc1a81c.bin": "ecc1a81c73eecded9f2685ee332145fcd6b04529a8d60a974be116b144bbbaf5",
+    "assets/tile-ef186dad.bin": "ef186dad52b5c5d24570b144889954e91d2fa40fcca013479f39c36aa6a020c0",
+    "assets/tile-f07e5018.bin": "f07e50186abf806af349a396e4c4d0fa0d89d08d7e216545c702404efce41a11",
+    "assets/tile-f0dcc57a.bin": "f0dcc57aee818cfeae23468bf7bbbc0104413ceb247d115b739fc16353091e2b",
+    "assets/tile-f274c8b4.bin": "f274c8b42b82a3e3c611f7fc179d5d66544cc9425acab100a289697721114b3f",
+    "assets/tile-f2d1cf1b.bin": "f2d1cf1b921c987532450a19f1a24e3ff306fa1afa6a20944f9bd33846c73e7a",
+    "assets/views-e454df78.bin": "e454df78374be3aaf3258b5d63df535a32ea05c7aaf1177715d8f14eaa4eb83e",
+    "assets/water-acf77819.bin": "acf77819a9ca7e8e3fa924d41682d657cde9069a8246538b6f42c1e5d316c4df",
+    "assets/world-dd49aa8b.js": "dd49aa8b9cd48292a6cd1504c675cf8eec02590690eaf614e0bd12861152ae90",
+    "index.html": "c2de3fc68f2d6fdcdcb0cc7270c4196a7ddee516039f78323f278d18e59e9888"
+  }
+}
