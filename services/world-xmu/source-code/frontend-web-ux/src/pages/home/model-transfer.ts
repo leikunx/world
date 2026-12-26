@@ -141,10 +141,10 @@ export function warmDistrict(background: boolean, schedule?: PartSchedule) {
   if (import.meta.env.PROD) transfer(districtTransfer, background, schedule);
 }
 
-export function warmModels(armor: boolean, character?: Character) {
+export function warmModels(armor: boolean, character?: Character, staged = false) {
   if (needsDockModel()) transfer(dockFile);
-  transfer(campusFile);
   transfer(heroFile(armor, character));
+  transfer(campusFile, staged);
   if (directView()) warmDistrict(false);
 }
 

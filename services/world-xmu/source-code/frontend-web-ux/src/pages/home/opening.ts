@@ -7,14 +7,31 @@ import { gateDetails } from "./danan-details";
 import { ground, walls, segments } from "./terrain";
 import { map, span, spawn, type Outline } from "./geography";
 import { terrainHeight } from "./relief";
-import type { Game, Point } from "./game";
-import { gateRadius } from "./siming-transfer";
+import type { Game } from "./game";
 
-export function nearGate(p: Point) {
-  // Keep the gate playable while the district streams. Its first fitted
-  // porch starts 79 m away. A saved pose there needs the district before
-  // movement, including on a connection that disables speculative loads.
-  return Math.hypot(p.x - spawn.player.x, p.z - spawn.player.z) < gateRadius - 30;
+// Only needed when the avatar beats the gate model. Reuse the dimensions
+// that produce the Blender lots, with the same open arches and bus bays.
+// The ordinary gate already provides signs, trees and all ground collisions.
+export function entranceShell(scratch: Game) {
+  const scene = new T.Scene();
+  const shell = Campus.forWorld(scene, scratch, false);
+  shell.base = 0;
+  const layout = new Campus(new T.Scene(), scratch);
+  layout.lot = "大南校门";
+  layout.scene.userData.recordLot = (
+    _lot: string,
+    _finish: string,
+    shape: T.BufferGeometry,
+    item: T.Object3D,
+    color: string,
+  ) => {
+    const { position: p, rotation: a, scale: s } = item;
+    shell.add(shape, p.x, p.y, p.z, s.x, s.y, s.z, color, a.y, a.z, a.x);
+  };
+  dananGate(layout);
+  dananBus(layout);
+  shell.flush();
+  return scene.children.slice();
 }
 
 export function buildGate(

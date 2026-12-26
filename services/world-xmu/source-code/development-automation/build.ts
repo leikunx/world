@@ -95,15 +95,29 @@ for (const [page, names] of [
   ["campus.html", ["campus-overview"]],
 ] as const) {
   const file = Bun.file(resolve(client, page));
+  let html = (await file.text()).replace(
+    /<link [^>]*href="\/assets\/campus-overview\.glb"[^>]*>/,
+    "",
+  );
   let links = names
     .flatMap((name) => models.paths["/assets/" + name + ".bin"]!.files)
-    .map((href) => '<link rel="preload" as="fetch" href="' + href + '" crossorigin />')
+    .map(
+      (href) =>
+        '<link rel="preload" as="fetch" href="' +
+        href +
+        '" crossorigin' +
+        (page === "index.html" ? ' fetchpriority="low"' : "") +
+        " />",
+    )
     .join("\n    ");
   if (page === "index.html") {
+    // Keep gate detail behind the avatar and opening modules even in
+    // browsers that process preload hints in document order.
+    html = html.replace("</head>", links + "\n  </head>");
     // Only a new visitor always needs the default suit. With a stored game
     // wait for localSave() to validate the selection, including outfit zero.
     const suit = models.paths["/assets/changfeng.bin"]!.files;
-    links += `
+    links = `
     <script>
       try {
         if (localStorage.getItem(${JSON.stringify(saveKey)}) === null) {
@@ -119,10 +133,6 @@ for (const [page, names] of [
       } catch {}
     </script>`;
   }
-  let html = (await file.text()).replace(
-    /<link [^>]*href="\/assets\/campus-overview\.glb"[^>]*>/,
-    "",
-  );
   if (icon) html = html.replace(/<link rel="icon"[^>]*>/, icon);
   await Bun.write(file, html.replace("<head>", "<head>\n    " + links));
 }

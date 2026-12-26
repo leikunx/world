@@ -138,11 +138,15 @@ export default defineConfig({
         // A bus-map visit can skip the guide. Each destination needs its
         // own shared imports, even when a different menu lists them too.
         // Only the aerial view always goes through the guide.
+        // Collect these before districtFiles expands. The full district needs
+        // coastal footprints, whereas a gate visit can draw without them.
+        const extras = later("extras", ["pedestrians", "switcher", "haibin-rows"]);
         const district = later("district", ["ground", "scenery"], districtFiles);
         const guideFiles = new Set(districtFiles);
         // Leave the tiny launcher and its transfer code at the front of
         // the HTTP/1.1 queue. Also start the game CSS before App executes.
         return [
+          extras,
           district,
           later("guide", ["viewpoints", "scene-guide"], guideFiles),
           later("slopes", ["slope-map"]),

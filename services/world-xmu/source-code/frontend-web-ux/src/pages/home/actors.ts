@@ -5,6 +5,8 @@ import { elevation } from "./geography";
 import { surfaceHeight } from "./paving";
 import { contact } from "./details";
 import { nearbyCar } from "./cars";
+import { carPreview } from "./car-preview";
+import { prepareModules } from "../../shared/warm";
 import * as T from "three";
 import type { Game } from "./game";
 
@@ -32,7 +34,7 @@ export async function assemble(model: CarModel) {
 
 // One reserved parking space and one physics pose. Only attach the selected
 // chassis after it is ready. Switching back reuses all GPU resources.
-export function sportsCar(scene: T.Scene, canvas: HTMLCanvasElement) {
+export function sportsCar(scene: T.Scene, canvas: HTMLCanvasElement, initial?: CarModel) {
   type Vehicle = Awaited<ReturnType<typeof assemble>>;
   const ready = new Map<CarModel, Vehicle>();
   const pending = new Map<CarModel, Promise<void>>();
@@ -49,31 +51,42 @@ export function sportsCar(scene: T.Scene, canvas: HTMLCanvasElement) {
     return request;
   }
   let current: Vehicle | undefined;
+  let preview: ReturnType<typeof carPreview> | undefined;
   let previousSpeed = 0;
   let retryAt = 0;
+  function start(model: CarModel, t: number) {
+    // An unrecognized photo link falls back to walking. In that case
+    // the launcher has not yet marked the car imports as optional.
+    prepareModules(model, "low");
+    canvas.dataset.carModel = "loading";
+    void prepare(model).catch(() => {
+      retryAt = t + 15;
+      if (!current || current === preview) canvas.dataset.carModel = "error";
+    });
+  }
+  if (initial) start(initial, 0);
   function update(g: Game, t: number, hide: boolean) {
-    const next = ready.get(g.carModel);
+    let next = ready.get(g.carModel);
+    if (!next && !hide && nearbyCar(g)) {
+      if (t >= retryAt && !pending.has(g.carModel)) start(g.carModel, t);
+      if (g.carModel === initial || g.driving) next = preview ??= carPreview(g.carModel);
+    }
     if (current !== next) {
       current?.car.removeFromParent();
       current = next;
       if (current) {
+        if (current === preview) canvas.dataset.carPreview = g.carModel;
+        else {
+          preview?.dispose();
+          preview = undefined;
+          delete canvas.dataset.carPreview;
+          canvas.dataset.carModel = g.carModel;
+        }
         scene.add(current.car);
         scene.userData.lightAddedMeshes?.(current.car);
       }
-      canvas.dataset.carModel = current ? g.carModel : "loading";
     }
-    if (!current) {
-      // A direct camera tour, or a save far away from the car, did not
-      // require any car body at startup. Prepare it on the way back.
-      if (!hide && nearbyCar(g) && t >= retryAt && !pending.has(g.carModel)) {
-        canvas.dataset.carModel = "loading";
-        void prepare(g.carModel).catch(() => {
-          retryAt = t + 15;
-          canvas.dataset.carModel = "error";
-        });
-      }
-      return;
-    }
+    if (!current) return;
     const { car, body, turnWheels, stopLights } = current;
     car.visible = !hide;
     if (hide) return;

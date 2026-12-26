@@ -81,6 +81,16 @@ for (const prefix of ["App", "three"])
     "Missing startup module " + prefix,
   );
 assert.equal(new Set(preloads).size, preloads.length, "Duplicate module preloads");
+const extras = html.match(/<meta name="xmu-extras" content="([^"]+)"/)?.[1]?.split(" ");
+assert(extras, "Missing opening background downloads");
+for (const prefix of ["pedestrians", "switcher", "haibin-rows"]) {
+  assert(extras.some((path) => path.startsWith("/assets/" + prefix + "-") && path.endsWith(".js")));
+}
+assert(
+  extras.some((path) => path.endsWith(".css")),
+  "Missing switcher styles",
+);
+for (const url of extras) assert(!html.includes('href="' + url + '"'), "Blocking preload " + url);
 assert(
   !preloads.some((file) =>
     /^(district-shaders|field-grades|hall-shell|ground|terrain\d+|slope-map|viewpoints|scenery|seafront|gardens|reservoir-bank|colleges|east|haibin-residences|kindergarten|danan-kindergarten|jiannan-seating|desktop|scene-guide|bird-view|aerial-forest|images|model-worker|monuments|landmark-models|furong-plan|siming-details|moto|surf|flight-kit|transit|changfeng)-/.test(
@@ -183,6 +193,12 @@ for (const name of [
   }
   for (const part of entry.files) {
     assert.equal(html.includes('href="' + part + '"'), name === "siming-gate");
+    if (name === "siming-gate") {
+      const hint = html.indexOf('href="' + part + '"');
+      assert(hint > html.lastIndexOf('<link rel="modulepreload"'), "Queue the gate last");
+      const link = html.slice(html.lastIndexOf("<link ", hint), html.indexOf(">", hint));
+      assert(link.includes('fetchpriority="low"'), "Prioritize the player");
+    }
     if (["hero", "egret", "changfeng"].includes(name))
       assert.equal(html.includes(JSON.stringify(part)), name === "changfeng");
     assert.equal(campus.includes('href="' + part + '"'), name === "campus-overview");

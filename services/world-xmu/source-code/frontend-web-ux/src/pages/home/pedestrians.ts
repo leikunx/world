@@ -90,6 +90,7 @@ export function pedestrians(scene: T.Scene, game: Game, mobile = false) {
     depthWrite: false,
   });
   const occlusion = batch("Footprints", disc, 2, shadowMaterial, false);
+  scene.userData.lightAddedMeshes?.(root);
   const range = new Uint8Array(count);
   const frustum = new T.Frustum(),
     projection = new T.Matrix4(),

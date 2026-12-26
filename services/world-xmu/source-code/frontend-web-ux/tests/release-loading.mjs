@@ -27,7 +27,7 @@ async function isolated(check, desktop = false) {
     hasTouch: !desktop,
     isMobile: !desktop,
   });
-  if (check !== welcomeResources && check !== retryNickname)
+  if (![welcomeResources, delayedOpening, retryNickname].includes(check))
     await page.addInitScript(returningPlayer, false);
   const errors = [],
     requests = [];
@@ -41,13 +41,27 @@ async function isolated(check, desktop = false) {
   }
 }
 
-// A resource is a unique asset used by this opening, not a preload event,
-// retry, or a percentage of elapsed time. Do not disable the HTTP cache.
+// Check the actual request set independently of the preload hints. A full
+// district needs the coast and the permanent buildings. The gate's walking
+// surface does not. A cached or retried resource still counts only once.
+const background = /\/assets\/(switcher|pedestrians|car-parts|gt3|electric-coupe)-/;
+const gateDetails = /\/assets\/(siming-gate|haibin-rows)-/;
+function openingCount(requests, gate) {
+  return new Set(
+    requests.filter(
+      (url) =>
+        url.startsWith("/assets/") && !background.test(url) && !(gate && gateDetails.test(url)),
+    ),
+  ).size;
+}
+
 async function welcomeResources(page, requests) {
   let entrance = 0;
   for (const path of [
     "/?prefetch=0",
     "/?prefetch=0",
+    // An unknown view restores the player. Its car still loads in the background.
+    "/?place=芙蓉湖&prefetch=0",
     "/?place=情人谷水上训练基地&angle=3&prefetch=0",
   ]) {
     requests.length = 0;
@@ -57,7 +71,7 @@ async function welcomeResources(page, requests) {
     await expect(page.locator("#loadMessage")).toHaveText("校园已就绪，请确认昵称", {
       timeout: 30000,
     });
-    const total = new Set(requests.filter((url) => url.startsWith("/assets/"))).size;
+    const total = openingCount(requests, !path.includes("place="));
     assert(total > 3);
     await expect(page.locator("#resourceCount")).toHaveText(`(${total}/${total})`);
     await expect(page.locator("#resourceProgress")).toHaveJSProperty("value", total);
@@ -147,7 +161,7 @@ async function atGate(page, requests) {
   await playable(page);
   const world = page.locator("#world");
   assert.equal(await world.getAttribute("data-buildings"), "gate");
-  assert.equal(await world.getAttribute("data-building-parts"), String(gateParts));
+  await expect(world).toHaveAttribute("data-building-parts", String(gateParts));
   await page.waitForFunction(() => document.querySelector("#world").dataset.buildings === "gate");
   await expect.poll(() => requests.some((path) => detailFile.test(path))).toBe(true);
   suitRequests(requests, "changfeng");
@@ -168,21 +182,134 @@ async function fullCampus(page, requests, attempts) {
 
 // Exercise the original v1 wardrobe on a pre-character visit without
 // downloading Changfeng or preloading a suit before validating storage.
-async function originalPlayer(page) {
-  await page.addInitScript(() => {
-    const key = "world-xmu:save:v1";
-    if (localStorage.getItem(key) !== null) return;
-    const state = {
-      version: 1,
-      player: { x: -762, z: -515, yaw: 1.972 },
-      car: { x: -759.92, z: -514.71, yaw: 1.972 },
-      driving: false,
-      view: 1.972,
-      pitch: 0.025,
-      visited: [],
-    };
-    localStorage.setItem(key, JSON.stringify({ revision: 1, state }));
+async function originalPlayer(page, driving = false, carModel) {
+  await page.addInitScript(
+    ({ driving, carModel }) => {
+      const key = "world-xmu:save:v1";
+      if (localStorage.getItem(key) !== null) return;
+      const state = {
+        version: 1,
+        player: { x: -762, z: -515, yaw: 1.972 },
+        car: { x: -759.92, z: -514.71, yaw: 1.972 },
+        driving,
+        carModel,
+        view: 1.972,
+        pitch: 0.025,
+        visited: [],
+      };
+      localStorage.setItem(key, JSON.stringify({ revision: 1, state }));
+    },
+    { driving, carModel },
+  );
+}
+
+async function delayedOpening(page, requests) {
+  await originalPlayer(page);
+  const avatar = Promise.withResolvers();
+  const details = Promise.withResolvers();
+  const styles = Promise.withResolvers();
+  const field = page.getByLabel("游戏昵称");
+  const world = page.locator("#world");
+  const switcher = page.locator("#xmu-switch-walk");
+  await page.route("**/assets/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.includes("/egret-")) await avatar.promise;
+    else if (path.includes("/switcher-") && path.endsWith(".css")) await styles.promise;
+    else if (background.test(path) || gateDetails.test(path)) await details.promise;
+    await route.continue();
   });
+  try {
+    await page.goto(origin.href, { waitUntil: "commit" });
+    await field.fill("白鹭在校门");
+    const extras = () => requests.filter((path) => background.test(path) || gateDetails.test(path));
+    // Every optional transfer should be underway even with a slow player rig.
+    await expect.poll(() => new Set(extras()).size).toBe(7);
+    const total = openingCount(requests, true);
+    await expect(page.locator("#resourceCount")).toHaveText(`(${total - 1}/${total})`);
+    avatar.resolve();
+    await expect(page.locator("#loadMessage")).toHaveText("校园已就绪，请确认昵称", {
+      timeout: 15000,
+    });
+    await expect(page.locator("#resourceCount")).toHaveText(`(${total}/${total})`);
+    await field.press("Enter");
+    await playable(page);
+    await expect(page.locator("#welcome")).toHaveCount(0);
+    await expect(world).toHaveAttribute("data-hero", "Lanyu");
+    await expect(world).toHaveAttribute("data-gate", "loading");
+    await expect(world).toHaveAttribute("data-car-preview", "gt3");
+    await expect(world).not.toHaveAttribute("data-pedestrians", "ready");
+    await expect(switcher).toHaveCount(0);
+    await page.locator("#flight").tap();
+    await expect(page.locator("#notice")).toContainText("屋顶载入后即可腾云");
+    await expect(world).toHaveAttribute("data-travel", "walk");
+    await page.locator("#enter").tap();
+    await expect(world).toHaveAttribute("data-travel", "car");
+    await page.locator("#pause").tap();
+    const map = () => page.locator("#atlas").evaluate((canvas) => canvas.toDataURL());
+    const before = await map();
+    details.resolve();
+    await expect(world).toHaveAttribute("data-gate", "ready");
+    await expect(world).toHaveAttribute("data-pedestrians", "ready");
+    await expect.poll(async () => (await map()) !== before).toBe(true);
+    await page.locator("#resume").tap();
+    await expect(world).toHaveAttribute("data-car-model", "gt3");
+    await expect(world).not.toHaveAttribute("data-car-preview", "gt3");
+    await expect(world).toHaveAttribute("data-travel", "car");
+    await expect(switcher).toHaveCount(0);
+    styles.resolve();
+    await switcher.tap();
+    await expect(page.locator("#xmu-picker a")).toHaveCount(3);
+    assert.equal(extras().length, 7, "Reuse all in-flight requests");
+  } finally {
+    avatar.resolve();
+    details.resolve();
+    styles.resolve();
+  }
+}
+
+async function delayedReturn(page, requests) {
+  await originalPlayer(page, true, "electric");
+  const release = Promise.withResolvers();
+  await page.route(background, async (route) => {
+    await release.promise;
+    await route.continue();
+  });
+  try {
+    await page.goto(origin.href, { waitUntil: "commit" });
+    await playable(page);
+    const world = page.locator("#world");
+    await expect(world).toHaveAttribute("data-car-preview", "electric");
+    await expect(world).toHaveAttribute("data-travel", "car");
+    await page.keyboard.down("w");
+    await expect
+      .poll(async () => Number(await page.locator("#speed").textContent()))
+      .toBeGreaterThan(0);
+    await page.keyboard.up("w");
+  } finally {
+    release.resolve();
+  }
+  await expect(page.locator("#world")).toHaveAttribute("data-car-model", "electric");
+  assert.equal(requests.filter((p) => p.startsWith("/assets/electric-coupe-")).length, 1);
+  assert(!requests.some((p) => p.startsWith("/assets/gt3-")));
+  await expect(page.locator("#world")).toHaveAttribute("data-travel", "car");
+  await expect(page.locator("#xmu-switch-walk")).toBeVisible();
+}
+
+async function unavailableExtras(page) {
+  await page.route(background, (route) => route.abort());
+  await page.route(gateDetails, (route) => route.fulfill({ status: 404, body: "" }));
+  await page.goto(origin.href, { waitUntil: "commit" });
+  await playable(page);
+  const world = page.locator("#world");
+  await expect(world).toHaveAttribute("data-gate", "error");
+  await expect(world).toHaveAttribute("data-pedestrians", "error");
+  await expect(world).toHaveAttribute("data-car-model", "error");
+  await expect(page.locator("#welcome, #xmu-switch-walk")).toHaveCount(0);
+  await page.locator("#flight").tap();
+  await expect(page.locator("#notice")).toContainText("屋顶载入失败");
+  await expect(world).toHaveAttribute("data-travel", "walk");
+  await page.locator("#enter").tap();
+  await expect(world).toHaveAttribute("data-travel", "car");
 }
 
 async function retiredSuit(page, requests) {
@@ -950,12 +1077,14 @@ async function reconnectAtGate(page) {
   await page.waitForFunction(() => navigator.onLine === false && window.gateCalls.length >= 2);
   // The original backoffs are 250 and 500 ms. No retry should fire offline.
   await page.waitForTimeout(900);
+  await playable(page);
+  await expect(page.locator("#world")).toHaveAttribute("data-gate", "loading");
   assert.equal(
     await page.evaluate(() => window.gateCalls.length),
     1 + modelParts("changfeng").length,
   );
   await page.evaluate(() => window.resumeNetwork());
-  await playable(page);
+  await expect(page.locator("#world")).toHaveAttribute("data-gate", "ready");
   const calls = await page.evaluate(() => window.gateCalls);
   suitRequests(calls, "changfeng");
   modelCount(calls, "siming-gate", 2);
@@ -1339,6 +1468,9 @@ async function workerAfterStartup(page, requests) {
 try {
   for (const check of [
     welcomeResources,
+    delayedOpening,
+    delayedReturn,
+    unavailableExtras,
     retryNickname,
     ...albumChecks(origin, playable, modelCount),
     ...transitChecks(origin, playable, modelCount),

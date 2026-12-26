@@ -1,4 +1,3 @@
-import { addCampusSwitch } from "@libraries/xmu-campus-switch";
 import { touchActions } from "./touch-actions";
 import { afterPlayable } from "./daylight";
 import { canWarm, prepareModules, prepareTravel } from "../../shared/warm";
@@ -14,6 +13,7 @@ import type { WalkingGuide } from "./walking-route";
 import { chenPlaque, chenWalk } from "./chen-plaza";
 import {
   mapContext,
+  loadCoastalMap,
   guide,
   mapSelection,
   previewTravel,
@@ -463,7 +463,12 @@ export class Input {
   interact = () => {
     // A map jump can put a walker beside a car that was out of range.
     // Do not start driving until its body has actually joined the scene.
-    if (!this.g.driving && this.g.canEnter && this.world.dataset.carModel !== this.g.carModel) {
+    if (
+      !this.g.driving &&
+      this.g.canEnter &&
+      this.world.dataset.carModel !== this.g.carModel &&
+      this.world.dataset.carPreview !== this.g.carModel
+    ) {
       this.notify(
         this.world.dataset.carModel === "error" ? "跑车加载失败，请刷新重试" : "跑车加载中，请稍候",
       );
@@ -590,6 +595,13 @@ export class Input {
     };
   }
   bindTravel() {
+    void loadCoastalMap()
+      .then(() => {
+        this.radar = "";
+        if (this.menu.open) drawMap(this.g, true, this.walk?.guide);
+        if (!el("compact").hidden) drawMap(this.g, true, this.walk?.guide, true);
+      })
+      .catch((error) => console.warn("Coastal map unavailable", error));
     // An open menu pauses the HUD, so its atlas misses the next radar redraw.
     this.world.addEventListener(
       "districtready",
@@ -887,14 +899,20 @@ export class Input {
       this.menu.close();
       this.notify("已返回校门 · 保留探索记录");
     };
-    addCampusSwitch(document.querySelector("#hud .tools")!, "siming", {
-      onToggle: (open) => {
-        if (open) {
-          this.releaseMouse();
-          this.clearInput();
-        }
-      },
-    });
+    // Vite waits for this module's CSS before resolving the import. The
+    // toolbar remains usable while both files are in flight.
+    void import("@libraries/xmu-campus-switch")
+      .then(({ addCampusSwitch }) =>
+        addCampusSwitch(document.querySelector("#hud .tools")!, "siming", {
+          onToggle: (open) => {
+            if (open) {
+              this.releaseMouse();
+              this.clearInput();
+            }
+          },
+        }),
+      )
+      .catch((error) => console.warn("Campus switch unavailable", error));
     const feedback = el("feedback") as HTMLDialogElement;
     let ready: Promise<() => void> | undefined;
     el("reportIssue").onclick = async () => {
@@ -916,6 +934,8 @@ export class Input {
     el("enter").onclick = this.interact;
     el("changeCar").onclick = this.changeCar;
     const flight = () => {
+      if (this.world.dataset.gate === "loading") return this.notify("屋顶载入后即可腾云");
+      if (this.world.dataset.gate === "error") return this.notify("屋顶载入失败，请刷新后再腾云");
       const notice = this.g.toggleFlight();
       this.notify(this.mobile && this.g.falling ? notice + " · 摇杆调整落点" : notice);
       this.mapTime = -1;
