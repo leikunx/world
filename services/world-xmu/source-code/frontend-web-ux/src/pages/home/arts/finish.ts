@@ -46,6 +46,9 @@ const fragment = `
  vec2 northUV=vec2(dot(flatUV,vec2(.99885,-.04798)),dot(flatUV,vec2(.04798,.99885)));
  vec2 westUV=vec2(dot(flatUV,vec2(.99865,.05198)),dot(flatUV,vec2(-.05198,.99865)));
  vec2 floorUV=flatUV.y>0.?westUV:northUV;
+ vec2 lecture=northUV-vec2(.1767,-.4368);
+ float height=p.y-22.28;
+ bool inLecture=abs(lecture.x-35.32)<4.49&&abs(lecture.y+25.25)<7.63&&height>-.01&&height<5.59;
  float coarse=artField(uv*2.2);
  float fine=artField(uv*116. + coarse*.33);
  float patina=artField(vec2(uv.x*9.6,uv.y*1.45));
@@ -61,8 +64,8 @@ const fragment = `
  bool lamp=artIs(ink,${rgb("#fff4d1")});
  bool displayFace=artIs(ink,${rgb("#94babc")});
  bool pane=artIs(ink,${rgb("#547688")})||artIs(ink,${rgb("#2c465e")})||artIs(ink,${rgb("#3b545f")})||artIs(ink,${rgb("#324651")});
- bool pad=artIs(ink,${rgb("#88303f")});
- bool folded=artIs(ink,${rgb("#812936")});
+ bool pad=artIs(ink,${rgb("#762638")})||artIs(ink,${rgb("#aa343e")})||artIs(ink,${rgb("#9a3039")});
+ bool folded=artIs(ink,${rgb("#72222f")})||artIs(ink,${rgb("#992a34")});
  bool veneer=artIs(ink,${rgb("#582922")}) || artIs(ink,${rgb("#51291f")});
  float viewCos=clamp(dot(norm,eye),0.,1.);
  if (pad||folded||artIs(ink,${rgb("#8b2930")})) {
@@ -87,22 +90,48 @@ const fragment = `
      diffuseColor.rgb*=.53+.58*occlusion;
      totalEmissiveRadiance+=ink*occlusion*.11;
    }
- } else if(veneer||artIs(ink,${rgb("#c6b99f")})){
+ } else if(veneer||artIs(ink,${rgb("#ada8a1")})){
    float streak=artField(vec2(uv.x*9.,uv.y*167.+.96*coarse));
    diffuseColor.rgb*=.86+.25*streak;
    float strip=smoothstep(.40,.93,reflected.y);
    float gleam=pow(max(dot(reflected,normalize(vec3(.22,.96,-.06))),0.),23.);
-   totalEmissiveRadiance+=vec3(1.,.74,.48)*(.22*strip+.42*gleam+.16*rim)*(veneer?.52:1.);
-   if(!veneer)totalEmissiveRadiance+=vec3(.23,.19,.14)*viewCos;
+   totalEmissiveRadiance+=vec3(1.,.74,.48)*(.22*strip+.42*gleam+.16*rim)*(veneer?.46:.54);
+   if(!veneer)totalEmissiveRadiance+=vec3(.066,.057,.043)*viewCos;
  } else if(artIs(ink,${rgb("#ffe0a8")})){
    totalEmissiveRadiance+=vec3(1.52,.77,.36);
  } else if(artIs(ink,${rgb("#b7344b")})){
    totalEmissiveRadiance+=vec3(.32,.03,.045)*(.77+.26*coarse);
  } else if (lamp) {
    totalEmissiveRadiance+=vec3(1.05,.865,.60);
+ } else if(displayFace&&inLecture&&a.x>3.&&a.y>1.) {
+   // A projected staff, notation and controls in a single plane. Use the
+   // screen's own coordinates so the strokes survive an oblique view.
+   vec2 f=uv/a;
+   vec3 page=mix(vec3(.014,.083,.43),vec3(.021,.29,.84),.5+.5*f.y);
+   float column=floor((f.x+.75)*8.);
+   float bar=(fract((f.x+.75)*8.)-.5)*.125;
+   float noteY=.087*floor(.5+1.8*sin(column*1.57));
+   vec2 tip=vec2(bar,(f.y+.08-noteY)*.45);
+   float head=1.-smoothstep(.013,.02+fwidth(f.x),length(tip*vec2(.86,1.2)));
+   float stem=(1.-smoothstep(.002,.004+fwidth(f.x),abs(tip.x-.015)))*step(.0,tip.y)*step(tip.y,.12);
+   float l=(f.y+.08)/.087;
+   float staff=(1.-smoothstep(.034,.042+fwidth(l),abs(fract(l+.5)-.5)))*step(abs(l),2.34);
+   float note=max(max(head,stem),staff*.56)*step(abs(f.x),.75);
+   page=mix(page,vec3(.63,.87,.97),note);
+   if(f.y>.70) page=vec3(.025,.06,.12);
+   if(f.y>.77||f.y<-.924) page=vec3(.84,.89,.94);
+   if(f.y>.8&&f.y<.92&&f.x<-.39&&fract(13.*f.x)>.39) page=vec3(.21,.43,.55);
+   if(abs(f.x)>.83&&f.y<.70&&f.y>-.925)page*=.41;
+   diffuseColor.rgb*=.018;
+   totalEmissiveRadiance+=page;
  } else if(displayFace) {
    float gradient=smoothstep(-1.,1.,uv.y/max(a.y,.05));
    totalEmissiveRadiance+=mix(vec3(.02,.089,.163),vec3(.14,.39,.52),gradient);
+ } else if(artIs(ink,${rgb("#526061")})){
+   float room=smoothstep(.07,.46,reflected.y);
+   float reflectedLight=exp(-6.*abs(reflected.y-.27))*(.58+.22*coarse);
+   diffuseColor.rgb*=.82;
+   totalEmissiveRadiance+=mix(vec3(.08,.055,.045),vec3(.17,.19,.216),room)*(.21+reflectedLight);
  } else if(pane || artIs(ink,${rgb("#b5d5c7")})) {
    // Faint sky reflection on the opaque panes. Real openings (especially
    // in the café and bridge) retain geometric sight lines to the sea.
@@ -187,6 +216,18 @@ const fragment = `
     }
     diffuseColor.rgb*=1.-min(.74,shadow);
  }
+ if(inLecture) {
+   float front=smoothstep(22.,32.,-lecture.y);
+   float wall=1.-smoothstep(0.,.62,min(4.47-abs(lecture.x-35.32),7.62-abs(lecture.y+25.25)));
+   float wash=exp(-.41*abs(4.74-height))*wall;
+   float white=step(5.28,height)*step(.88,-norm.y);
+   float wood=step(1.39*ink.g,ink.r)*step(.05,ink.g);
+   totalEmissiveRadiance+=ink*vec3(1.,.94,.89)*(.048+.53*white+.25*wash+.19*wood*front);
+   if(height<.03&&norm.y>.94) {
+     float rearmost=-28.62+1.22*clamp(floor(.5+(lecture.y+28.62)/1.22),0.,7.);
+     diffuseColor.rgb*=1.-.54*footprintShade(lecture-vec2(35.28,rearmost),vec2(3.27,.435));
+   }
+ }
  // Bake a strip of bounced light beneath the cove and soft pools from
  // downlights on the acoustic panels without a lamp per seat or fixture.
  vec2 theatre=westUV-vec2(.132,-.452);
@@ -194,16 +235,19 @@ const fragment = `
    float wallGap=min(min(10.05-abs(theatre.x-14.),theatre.y-5.32),32.58-theatre.y);
    float h=p.y-26.12;
    float depth=max(7.12-h,.0);
-   float wallMask=1.-smoothstep(.1,.46,wallGap);
+   float wallMask=1.-smoothstep(.17,.74,wallGap);
    float along=(abs(theatre.x-14.)>9.65?theatre.y:theatre.x);
    float d=abs(fract((along+.28)/2.69)-.5);
-   float glow=exp(-d*d*35./(.3+depth*.89))*exp(-.41*abs(depth-1.32));
-   float cove=exp(-3.3*abs(depth-.04));
-   vec3 amber=vec3(1.,.71,.45);
-   float overhead=.04+.38*wallMask*glow+.58*cove*wallMask;
+   float glow=exp(-d*d*35./(.3+depth*.89))*exp(-.36*abs(depth-1.32));
+   float cove=exp(-2.42*abs(depth-.225));
+   vec3 amber=vec3(1.,.745,.49);
+   float overhead=.04+wallMask*(.39+.61*glow+1.46*cove);
    float boards=step(.93,norm.y)*step(theatre.y,15.3)*(1.-smoothstep(.69,1.71,h));
-   overhead+=boards*(.13+.25*smoothstep(.0,3.,wallGap));
-   totalEmissiveRadiance+=amber*ink*overhead+vec3(.15,.079,.028)*cove*wallMask;
+   overhead+=boards*(.16+.24*smoothstep(.0,3.,wallGap));
+   float ceilingLight=step(6.88,h)*step(.92,-norm.y);
+   float channel=smoothstep(6.922,7.19,h);
+   overhead+=ceilingLight*(.19+.47*channel);
+   totalEmissiveRadiance+=amber*ink*overhead+vec3(.57,.286,.094)*cove*wallMask;
    if(norm.y>.98 && abs(h-.6)<.028 && theatre.y<18.6) {
      // Short-range diffuse occlusion from the raised instruments and
      // fixed two rows of music stands, not additional shadow maps.
@@ -253,7 +297,7 @@ function finish() {
       sampleSurface +
       shader.fragmentShader.replace("#include <emissivemap_fragment>", fragment);
   };
-  mat.customProgramCacheKey = () => "arts-materials-v3";
+  mat.customProgramCacheKey = () => "arts-materials-v4";
   return mat;
 }
 export const artsBox = new BoxGeometry();

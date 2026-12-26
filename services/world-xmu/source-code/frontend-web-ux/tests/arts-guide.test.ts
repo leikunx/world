@@ -11,14 +11,17 @@ const c = new Campus(new Scene(), g, true);
 c.sign = () => {};
 artsBuildings(c);
 
-test("俯视分别从大阶、门后和桥侧步行出发", () => {
+test("俯视和回望分别从大阶、门后、内院短梯和桥侧石台步行出发", () => {
   for (const [overview, walk, y] of [
     [45, 2, 17],
     [46, 40, 22.28],
     [47, 42, 26.12],
+    [50, 48, 28.04],
   ] as const) {
     const from = walkFromScene(artTour, overview - 1);
-    expect(artTour.views[overview - 1]![1]).toBeGreaterThan(y + 20);
+    const height = artTour.views[overview - 1]![1];
+    if (overview === 50) expect(height).toBeCloseTo(35.46, 2);
+    else expect(height).toBeGreaterThan(y + 20);
     expect(from).toEqual(walkFromScene(artTour, walk - 1));
     g.reset();
     expect(g.teleport(...from, artTour.chapters[overview - 1]!.level)).toBe(true);

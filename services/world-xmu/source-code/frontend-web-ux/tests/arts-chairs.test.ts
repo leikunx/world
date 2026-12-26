@@ -55,6 +55,20 @@ test("equal addresses pick the same 1-based chair following the row order", () =
   expect(nearestChair("main", (a.x + b.x) / 2, a.y, (a.z + b.z) / 2)).toBe(a);
 });
 
+test("426 · 空厅收起的坐垫止于扶手附近，露出背垫绗缝与下端支脚", () => {
+  // The photo fixes relative proportions, not the physical hinge dimensions.
+  const closed = cushionPose(false);
+  const half = Math.cos(closed.pitch) * 0.245;
+  expect(closed.y - half).toBeGreaterThan(0.065);
+  expect(closed.y - half).toBeLessThan(0.18);
+  expect(closed.y + half).toBeCloseTo(0.61, 1);
+  expect(closed.y + half).toBeLessThan(0.66);
+  const down = cushionPose(true);
+  expect(down.y).toBeCloseTo(0.433, 5);
+  expect(down.z).toBeCloseTo(0, 5);
+  expect(down.pitch).toBeCloseTo(-Math.PI / 2, 5);
+});
+
 function cushionBatches(scene: Scene) {
   const meshes: InstancedMesh[] = [];
   scene.traverse((node) => {

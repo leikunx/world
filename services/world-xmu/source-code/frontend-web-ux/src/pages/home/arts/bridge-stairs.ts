@@ -73,7 +73,7 @@ function outdoorFlight(
 ) {
   s.at(frame(north, centre, start, returning ? 0 : Math.PI));
   const width = (right - left - inner) / 2;
-  flight(s, 0, 0, width, height, rise, floorID(i), 10, length / 10, -1);
+  flight(s, 0, 0, width, height, rise, floorID(i), 10, length / 10, -1, wall);
   const x = width / 2 - wall / 2;
   // The solid white fascia sits on the outside of both flights. Its toe
   // and cap share a slope, continuing to the end of the landing.

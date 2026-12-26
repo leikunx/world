@@ -287,3 +287,37 @@ test("420 • 桥侧四层外梯的白色侧墙和压顶垂直接平台，首层
     }
   }
 });
+
+test("420-核02 • 每一踏的侧边都止于外墙内，斜面没有重合面", () => {
+  for (let i = 1; i <= 4; i++)
+    for (const side of [-1, 1]) {
+      const x = side < 0 ? -15.47 : -11.73;
+      for (let j = 0; j < 10; j++) {
+        const z = -36 + 0.324 * (j + 0.53);
+        const tread = altitude(i) + 0.192 * (side === -1 ? j + 1 : 20 - j);
+        face(
+          north,
+          tread - 0.047,
+          x,
+          z,
+          side * 0.027,
+          "sloped fascia at " + i + "/" + side + "/" + j,
+        );
+      }
+    }
+});
+
+test("420-核03 • 从下方照向踏步，每一跑都有连续斜底", () => {
+  for (let i = 1; i <= 4; i++)
+    for (const side of [-1, 1]) {
+      const x = side < 0 ? -14.5 : -12.71;
+      for (let j = 0; j < 10; j++)
+        for (const v of [0.04, 0.49, 0.96]) {
+          const z = -36 + 0.324 * (j + v);
+          const plane = altitude(i) + 0.192 * (side === -1 ? j + v : 20 - j - v);
+          const from = plane - 0.45;
+          const hits = meshHits(north, from, x, z, x, z, plane + 0.06);
+          expect(hits[0], "soffit " + i + "/" + side + "/" + j + "/" + v).toBeCloseTo(0.2255, 3);
+        }
+    }
+});

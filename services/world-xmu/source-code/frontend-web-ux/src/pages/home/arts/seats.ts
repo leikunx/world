@@ -77,17 +77,17 @@ function stalls(s: Site, row: (typeof chairRows)[number]) {
   s.block(0, 0.04, width, 0.414, y, y + 1.064);
   for (let i = 0; i <= seats.length; i++) {
     const x = i * pitch - width / 2;
-    s.box(x, 0.043, 0.058, 0.307, y + 0.001, y + 0.039, "#353033");
-    s.c.box(x, y + 0.325, 0.041, 0.043, 0.599, 0.067, "#c6b99f", 0, 0, 0.071);
+    s.box(x, 0.043, 0.05, 0.23, y + 0.001, y + 0.039, "#353033");
+    s.c.box(x, y + 0.325, 0.041, 0.038, 0.599, 0.056, "#ada8a1", 0, 0, 0.071);
     s.c.box(x, y + 0.588, -0.007, 0.059, 0.072, 0.408, "#51291f", 0, 0, -0.036);
   }
   for (const chair of seats) {
     s.at(chair);
-    s.c.add(padded, 0, y + 0.718, 0.123 - seatOffset, 0.489, 0.662, 0.126, "#88303f", 0, 0, 0.107);
+    s.c.add(padded, 0, y + 0.718, 0.123 - seatOffset, 0.489, 0.662, 0.126, "#762638", 0, 0, 0.107);
     s.c.add(padded, 0, y + 0.664, 0.206 - seatOffset, 0.496, 0.694, 0.072, "#582922", 0, 0, 0.107);
-    s.c.add(folding, 0, y + pose.y, pose.z, 0.458, 0.464, 0.152, "#812936", 0, 0, pose.pitch);
-    s.c.box(0, y + 0.899, 0.277 - seatOffset, 0.092, 0.048, 0.009, "#d4bb86", 0, 0, 0.107);
-    s.c.box(0, y + 0.896, 0.283 - seatOffset, 0.044, 0.009, 0.004, "#644b36", 0, 0, 0.107);
+    s.c.add(folding, 0, y + pose.y, pose.z, 0.472, 0.49, 0.139, "#72222f", 0, 0, pose.pitch);
+    s.c.box(0, y + 0.899, 0.277 - seatOffset, 0.07, 0.036, 0.007, "#a48764", 0, 0, 0.107);
+    s.c.box(0, y + 0.896, 0.281 - seatOffset, 0.039, 0.007, 0.004, "#644b36", 0, 0, 0.107);
   }
 }
 
@@ -107,11 +107,21 @@ export function smallHallSeats(s: Site) {
     s.block(0, 0.28, row.seats.length * row.pitch - 0.1, 0.13, y + 0.1, y + 0.982);
     for (const chair of row.seats) {
       s.at(chair);
-      s.box(0, 0.28 - seatOffset, 0.72, 0.13, y + 0.1, y + 0.982, "#a63836");
-      s.c.add(folding, 0, y + pose.y, pose.z, 0.692, 0.543, 0.115, "#993a37", 0, 0, pose.pitch);
-      for (const x of [-0.295, 0.295]) {
-        s.box(x, 0.171, 0.046, 0.125, y + 0.015, y + 0.431, "#674d49");
+      const back = 0.266 - seatOffset;
+      s.c.add(padded, 0, y + 0.66, back, 0.7, 0.647, 0.162, "#aa343e", 0, 0, 0.092);
+      s.c.add(padded, 0, y + 0.644, back + 0.066, 0.675, 0.601, 0.075, "#9a3039", 0, 0, 0.092);
+      s.c.add(folding, 0, y + pose.y, pose.z, 0.676, 0.543, 0.115, "#992a34", 0, 0, pose.pitch);
+      for (const x of [-0.318, 0.318]) {
+        s.box(x, 0.193, 0.054, 0.297, y, y + 0.027, "#413534");
+        s.c.box(x, y + 0.244, 0.23, 0.047, 0.475, 0.086, "#4d4441", 0, 0, 0.17);
       }
+    }
+    // The aisle armrests are at the two outer ends of each row.
+    s.at(row.axes);
+    for (let i = 0; i <= row.seats.length; i++) {
+      const x = (i - row.seats.length / 2) * row.pitch;
+      s.box(x, 0.145, 0.053, 0.115, y, y + 0.607, "#614039");
+      s.c.box(x, y + 0.611, 0.056, 0.065, 0.066, 0.458, "#51291f", 0, 0, -0.052);
     }
   }
   s.at(north);

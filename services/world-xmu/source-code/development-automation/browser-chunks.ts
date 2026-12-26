@@ -149,14 +149,14 @@ export function moduleGroup(id: string) {
 
   const file = id.split("/pages/home/")[1];
   if (!file) return;
-  // The orbit viewer only needs the axes. The furnishings belong to the
-  // full district, with the camera itinerary loaded on demand.
+  // The viewer and guided cameras share the site survey. Neither needs
+  // to import the playable interiors, finishes or seating controls.
   if (file === "arts-passage.ts" || file === "sea-front.ts") return "arts";
-  if (file === "arts/axes.ts") return "arts-plan";
+  if (/^arts\/(axes|terrace-plan|grounds)\.ts$/.test(file)) return "arts-plan";
+  if (file === "arts/arc-stone.ts") return "arts-stone";
   if (file === "arts/tour.ts") return "arts-tour";
   if (/^arts\/(academy|cafe|concert|studio|pianos)\.ts$/.test(file)) return "arts-rooms";
-  if (/^arts\/(auditorium|seats|finish|cheeks|arc-stone|frame)\.ts$/.test(file))
-    return "arts-detail";
+  if (/^arts\/(auditorium|seats|finish|cheeks|frame)\.ts$/.test(file)) return "arts-detail";
   if (/^arts\/(recital|orchestra)\.ts$/.test(file)) return "recital";
   if (file === "arts/chair-plan.ts" || file === "arts/chair-cushion.ts") return "arts-chairs";
   if (file.startsWith("arts/") && file.endsWith(".ts")) return "arts";

@@ -1,15 +1,4 @@
-import {
-  frame,
-  north,
-  level,
-  pitch,
-  Site,
-  floorID,
-  trim,
-  ivory,
-  timber,
-  type Frame,
-} from "./frame";
+import { frame, north, level, pitch, Site, floorID, trim, ivory, type Frame } from "./frame";
 import type { Furnish } from "./school";
 import { smallHallSeats } from "./seats";
 
@@ -134,7 +123,7 @@ function inner(s: Site, detail: Furnish) {
         "#fff8eb",
       );
     if (i !== 1) {
-      s.slab(-7.75, 7.75, -9.24, 0, y, floorID(i), hall ? "#bf956e" : trim);
+      s.slab(-7.75, 7.75, -9.24, 0, y, floorID(i), hall ? "#8b9088" : trim);
       s.zone(
         -7.75,
         7.75,
@@ -162,17 +151,13 @@ function inner(s: Site, detail: Furnish) {
   s.wall(36.82, -25.25, 12.34, 15.46, -0.6, level(0) - 0.1, trim);
   s.at(north, "425 小厅");
   const y = level(0);
-  s.box(35.26, -32.76, 8.91, 0.21, y, y + 7.52, timber);
+  s.box(35.26, -32.76, 8.91, 0.21, y, y + 7.52, "#a76e49");
   // Low, stepped dais and two independent aisles.
-  s.slab(30.95, 39.73, -32.8, -30.33, y + 0.36, 2, "#ca995e", 0.36);
-  s.slab(30.95, 39.73, -30.33, -29.98, y + 0.18, 2, "#be915d", 0.18);
-  s.box(35.24, -32.55, 6.74, 0.2, y + 1.26, y + 4.43, "#262929");
+  s.slab(30.95, 39.73, -32.8, -30.33, y + 0.36, 2, "#d9ab72", 0.36);
+  s.slab(30.95, 39.73, -30.33, -29.98, y + 0.18, 2, "#cd9861", 0.18);
   s.box(35.24, -32.433, 6.37, 0.04, y + 1.42, y + 4.25, "#94babc");
   s.wall(33.27, -31.89, 0.81, 0.61, y + 0.36, y + 1.51, "#793e2c");
   smallHallSeats(s);
-  for (let i = 0; i < 31; i++)
-    for (const side of [-1, 1])
-      s.box(35.26 + side * 4.28, -32.56 + i * 0.27, 0.163, 0.13, y, y + 7.41, "#cea06b");
   s.box(35.26, -25.25, 8.79, 15.28, y + 5.6, y + 5.71, "#eeeada");
 }
 export function campusLinks(s: Site, detail: Furnish) {

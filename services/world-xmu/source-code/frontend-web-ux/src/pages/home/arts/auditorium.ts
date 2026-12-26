@@ -52,7 +52,7 @@ function rakedStalls(s: Site) {
   s.wall(cx, rear + 0.1, half * 2, 0.2, y, top, panel);
   for (const x of [cx - 3.65, cx, cx + 3.65]) {
     s.box(x, rear - 0.046, 3.09, 0.116, upper + 0.49, upper + 2.28, "#67442c");
-    s.box(x, rear - 0.114, 2.86, 0.061, upper + 0.57, upper + 2.18, "#324651");
+    s.box(x, rear - 0.114, 2.86, 0.061, upper + 0.57, upper + 2.18, "#526061");
     s.box(x - 0.413, rear - 0.148, 0.047, 0.025, upper + 0.57, upper + 2.18, "#533d2c");
     s.box(x, rear - 0.11, 3.17, 0.29, upper + 0.43, upper + 0.535, maple);
   }

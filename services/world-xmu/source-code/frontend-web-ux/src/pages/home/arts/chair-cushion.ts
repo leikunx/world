@@ -10,17 +10,19 @@ import {
 import { frame } from "./axes";
 import type { Chair } from "./chair-plan";
 
-const lift = -0.43;
-const hingeHeight = 0.433;
-const hingeDistance = 0.223;
+const lift = -0.122;
+const hingeHeight = 0.355;
+const hingeDistance = 0.0085;
+const bracket = 0.078;
 
-// Local pose around a fixed horizontal hinge. The lowered pad is centered
-// on the chair's public x/z address and places its top at seated height.
+// A short offset bracket folds the pad around a horizontal pivot below
+// its centre. The low closed profile leaves the back stitching visible.
+// When down, the centre stays at the public seat address at 433 mm.
 export function cushionPose(down: boolean) {
   const pitch = down ? -Math.PI / 2 : lift;
   return {
-    y: hingeHeight + hingeDistance * Math.cos(pitch),
-    z: hingeDistance * (1 + Math.sin(pitch)),
+    y: hingeHeight + hingeDistance * Math.cos(pitch) - bracket * Math.sin(pitch),
+    z: hingeDistance * (1 + Math.sin(pitch)) + bracket * Math.cos(pitch),
     pitch,
   };
 }

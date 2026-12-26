@@ -14,16 +14,22 @@ export function flight(
   count = 10,
   run = 0.32,
   railSide = 1,
+  outerWall = 0,
 ) {
   const rise = dy / count,
     top = y + dy;
   const deck = s.floor.flight(s.c, x, front, w, run, count, base + top, rise, f);
   deck.hint = "沿梯上行 · 在平台转身换向";
+  // On the exposed flight both ends of a tread die into masonry. Bury a
+  // few mm in each cheek. The shorter riser tail stays above the soffit.
+  const cx = x - outerWall / 2;
+  const width = outerWall ? w - outerWall + 0.008 : w;
+  const tail = outerWall ? 0.022 : 0.126;
   for (let j = 0; j < count; j++) {
     const z = front - (j + 0.5) * run,
       h = y + (j + 1) * rise;
-    s.box(x, z, w, run, h - rise - 0.126, h, stone);
-    s.box(x, z + run * 0.5, w, 0.045, h - 0.037, h + 0.003, "#c9c9c0");
+    s.box(cx, z, width, run, h - rise - tail, h, stone);
+    s.box(cx, z + run * 0.5, width, 0.045, h - 0.037, h + 0.003, "#c9c9c0");
   }
   const rake = Math.atan2(dy, run * count),
     d = run * count;

@@ -166,6 +166,41 @@ function gateTurn(s: Site) {
   s.zone(-7, 0, -6, 2, high, "艺术广场 · A 楼二层入口", undefined, true);
 }
 
+// A lawn, hedge and one low tree are visible across the reverse view of
+// the bridge. Leave a clear path to both stairs at the top of the short run.
+function rockGarden(s: Site) {
+  const y = rockShelf.y;
+  s.box(-3.42, -31.64, 5.88, 2.04, y - 0.017, y + 0.017, "#75894f");
+  s.box(-3.42, -32.48, 5.92, 0.388, y, y + 0.23, "#aa947e");
+  s.block(-3.42, -32.48, 5.92, 0.388, y, y + 0.604);
+  s.column(-1.172, -31.23, 0.084, y, y + 2.495, "#655342");
+  if (s.c.scene.userData.artSection) return;
+  for (let k = 0; k < 10; k++)
+    s.c.add(
+      canopy,
+      -6.08 + k * 0.594,
+      y + 0.482,
+      -32.446,
+      0.53,
+      0.308,
+      0.453,
+      k % 3 ? "#426737" : "#668549",
+      k,
+    );
+  for (let k = 0; k < 4; k++)
+    s.c.add(
+      canopy,
+      -1.28 + 0.44 * Math.sin(4 * k),
+      y + 2.24 + 0.36 * k,
+      -31.23 + 0.45 * Math.cos(4 * k),
+      1.16,
+      1.12,
+      1.29,
+      k === 2 ? "#6b8b4d" : "#41683d",
+      k,
+    );
+}
+
 function courtyard(s: Site) {
   s.at(north, "418 斜桥");
   // Lower court goes under the bridge, the upper apron and past the rock.
@@ -175,6 +210,7 @@ function courtyard(s: Site) {
   for (const k of [11, 12, 14]) edge(s, courtTop, k);
   for (const k of [1, 2, 6, 7, 8, 9, 10, 11]) edge(s, rockShelf, k, "stone");
   s.at(north, "419 B楼");
+  rockGarden(s);
   s.block(-2.215, -30.19, 14.83, 5.12, plaza - 0.12, rockShelf.y - 0.15);
   s.block(9.415, -22.885, 19.11, 5.41, plaza - 0.12, rockShelf.y - 0.15);
   s.block(17.035, -27.05, 3.87, 2.9, plaza - 0.12, rockShelf.y - 0.15);

@@ -3,23 +3,14 @@ import { frame, level, north, type Site, west } from "./frame";
 import { grand } from "./pianos";
 
 const light = "#fff4d1";
-const screen = "#94babc";
 const charcoal = "#282a2b";
 const darkWood = "#75462f";
-const maple = "#cc9665";
 const brass = "#c0965f";
-const ceiling = "#f1e9da";
+const ceiling = "#efebe3";
 
 function downlight(s: Site, x: number, z: number, underside: number) {
   s.column(x, z, 0.125, underside - 0.025, underside, "#c7c0b6", false);
   s.column(x, z, 0.091, underside - 0.031, underside - 0.023, light, false);
-}
-
-function vent(s: Site, x: number, z: number, underside: number) {
-  s.box(x, z, 0.7, 0.5, underside - 0.026, underside, "#7b817f");
-  for (const offset of [-0.145, 0, 0.145]) {
-    s.box(x, z + offset, 0.63, 0.059, underside - 0.034, underside - 0.024, "#b8b7ae");
-  }
 }
 
 function speaker(s: Site, x: number, z: number, y: number, width: number, height: number) {
@@ -44,72 +35,186 @@ function lectern(s: Site, x: number, z: number, floor: number) {
   s.c.box(x + 0.273, floor + 1.476, z + 0.102, 0.038, 0.074, 0.045, charcoal, 0, 0, -0.69);
 }
 
-function smallHall(s: Site) {
-  s.at(north, "425 小厅");
-  const y = level(0);
+const hallPlaster = "#cec4b5";
+const hallSoffit = "#e9e7e2";
+const ribWood = ["#c88749", "#cf9156", "#bf7d48"] as const;
 
-  // The press photographs show a bright recessed ceiling and a dark surround
-  // framing the screen at the front of the wood-lined lecture room.
-  const underside = y + 5.49;
-  s.box(35.26, -25.24, 8.77, 15.04, underside, y + 5.578, ceiling);
-  for (const x of [31.04, 39.48]) {
-    s.box(x, -25.24, 0.18, 14.99, underside - 0.11, underside, "#ba8350");
+function squareDiffuser(s: Site, x: number, z: number, y: number) {
+  s.box(x, z, 0.43, 0.43, y - 0.012, y + 0.006, "#878b89");
+  for (const [index, width] of [0.371, 0.278, 0.181].entries()) {
+    const face = y - 0.019 - 0.009 * index;
+    s.box(x, z, width, width, face, face + 0.012, index % 2 ? "#9a9e9a" : "#b9bcb7");
+  }
+}
+
+function frontSpots(s: Site, y: number) {
+  const z = -29.65;
+  const x = 35.26;
+  s.box(x, z, 0.21, 0.13, y - 0.032, y + 0.008, charcoal);
+  s.box(x, z, 0.042, 0.037, y - 0.112, y - 0.027, charcoal);
+  s.box(x, z, 0.63, 0.037, y - 0.124, y - 0.092, charcoal);
+  const tilt = 0.47;
+  for (const offset of [-0.236, 0.236]) {
+    s.box(x + offset, z + 0.021, 0.045, 0.057, y - 0.151, y - 0.105, charcoal);
+    s.c.add(post, x + offset, y - 0.197, z - 0.007, 0.068, 0.197, 0.068, charcoal, 0, 0, tilt);
+    s.c.add(post, x + offset, y - 0.283, z - 0.051, 0.052, 0.016, 0.052, light, 0, 0, tilt);
+  }
+}
+
+function smallHallCeiling(s: Site, y: number) {
+  const frontLid = y + 5.565;
+  const audienceLid = y + 5.405;
+  const left = 30.88;
+  const right = 39.76;
+  const start = -29.98;
+  const rear = -17.69;
+  const segments = 16;
+  const step = (right - left) / segments;
+  const edgeAt = (x: number) => -30.24 - 0.54 * ((2 * x - right - left) / (right - left)) ** 2;
+  s.box((left + right) / 2, -25.255, right - left, 15.13, frontLid, y + 5.616, "#eeebe6");
+  s.box(
+    (left + right) / 2,
+    (start + rear) / 2,
+    right - left,
+    rear - start,
+    audienceLid,
+    frontLid + 0.01,
+    hallSoffit,
+  );
+  // Chord faces cover the shallow leading edge of the plaster soffit.
+  // Each thin front face sits just below its backing panel.
+  for (let index = 0; index < segments; index++) {
+    const a = left + step * index;
+    const b = left + step * (index + 1);
+    const centre = (a + b) / 2;
+    const z1 = edgeAt(a);
+    const z2 = edgeAt(b);
+    const edge = (z1 + z2) / 2;
+    s.box(centre, (start + edge) / 2, step, start - edge, audienceLid, frontLid + 0.01, hallSoffit);
     s.box(
-      x + (x < 35 ? 0.114 : -0.114),
-      -25.24,
-      0.042,
-      14.92,
-      underside - 0.041,
-      underside - 0.027,
-      light,
+      centre,
+      edge,
+      Math.hypot(b - a, z2 - z1) - 0.006,
+      0.159,
+      audienceLid - 0.007,
+      frontLid + 0.012,
+      hallSoffit,
+      -Math.atan2(z2 - z1, b - a),
     );
   }
-  for (const z of [-31.77, -29.28, -26.38, -23.58, -20.78, -18.36]) {
-    for (const x of [31.87, 34.15, 36.37, 38.65]) downlight(s, x, z, underside);
-  }
-  for (const z of [-31.78, -26.39]) {
-    for (const x of [32.98, 35.26, 37.54]) vent(s, x, z, underside);
-  }
 
-  s.box(35.24, -32.524, 7.98, 0.172, y + 0.94, y + 4.86, charcoal);
-  s.box(35.24, -32.424, 7.96, 0.04, y + 4.259, y + 4.87, "#303639");
-  s.box(35.24, -32.4, 6.37, 0.013, y + 4.033, y + 4.245, "#4a7292");
-  s.box(35.24, -32.401, 5.55, 0.012, y + 1.735, y + 3.928, "#609ebc");
-  for (let i = 0; i < 5; i++) {
-    s.box(35.46, -32.39, 3.79, 0.01, y + 2.65 + 0.108 * i, y + 2.665 + 0.108 * i, screen);
+  // Recessed rectangular panels and square stepped outlets sit in separate rows.
+  for (const x of [31.83, 33.18, 34.53, 35.88, 37.23, 38.58]) {
+    s.box(x, -32.31, 0.875, 0.472, frontLid - 0.015, frontLid + 0.007, "#a8a9a5");
+    s.box(x, -32.31, 0.826, 0.422, frontLid - 0.022, frontLid - 0.011, "#c7c8c1");
   }
-  for (const [i, h] of [1, 2, 4, 3, 2, 4, 6].entries()) {
-    const x = 34.03 + 0.44 * i;
-    const note = y + 2.649 + h * 0.054;
-    s.c.add(post, x, note, -32.38, 0.063, 0.012, 0.039, "#d1e4ed", 0, 0, Math.PI / 2);
-    s.box(x + 0.055, -32.374, 0.02, 0.01, note + 0.01, note + 0.258, "#d1e4ed");
+  for (const x of [32.5, 33.85, 35.2, 36.55, 37.9, 39.23]) downlight(s, x, -32.3, frontLid);
+  for (const x of [33.02, 35.26, 37.5]) squareDiffuser(s, x, -31.42, frontLid);
+  for (const z of [-29.21, -25.71, -22.26, -18.72]) {
+    for (const x of [31.86, 34.14, 36.38, 38.66]) downlight(s, x, z, audienceLid);
   }
-  for (const x of [31.34, 39.14]) speaker(s, x, -32.307, y + 3.44, 0.318, 0.83);
-  for (const x of [31.19, 39.33]) {
-    for (let j = 0; j < 5; j++) {
-      const inset = Math.abs(j - 2);
+  for (const x of [33.1, 37.42]) squareDiffuser(s, x, -23.58, audienceLid);
+
+  s.box(35.26, -30.04, 1.13, 0.275, audienceLid - 0.031, audienceLid + 0.007, "#a5a7a3");
+  s.box(35.26, -30.04, 1.07, 0.223, audienceLid - 0.043, audienceLid - 0.027, "#c3c4bd");
+  frontSpots(s, audienceLid);
+}
+
+function smallHallTimber(s: Site, y: number) {
+  const lowerEdge = -32.06;
+  const rearEdge = -24.38;
+  const wallTop = y + 5.575;
+  const span = rearEdge - lowerEdge;
+  const metres = span / 31;
+  for (const side of [-1, 1]) {
+    const backingX = side === 1 ? 30.947 : 39.638;
+    const backingWidth = side === 1 ? 0.167 : 0.266;
+    const x = side === 1 ? 31.014 : 39.509;
+    s.box(backingX, (lowerEdge + rearEdge) / 2, backingWidth, span, y + 0.003, wallTop, "#97613d");
+    for (let index = 0; index < 31; index++) {
+      const z = lowerEdge + metres * (index + 0.5);
+      s.box(x, z, 0.099, 0.128, y + 0.002, wallTop - 0.006, ribWood[index % ribWood.length]!);
+    }
+
+    // The timber ribs turn from the side walls into the stage back.
+    const steps = 9;
+    for (let index = 0; index < steps; index++) {
+      const a = (Math.PI * index) / (2 * steps);
+      const b = (Math.PI * (index + 1)) / (2 * steps);
+      const x1 = x + side * 0.303 * (1 - Math.cos(a));
+      const x2 = x + side * 0.303 * (1 - Math.cos(b));
+      const z1 = lowerEdge - 0.6 * Math.sin(a);
+      const z2 = lowerEdge - 0.6 * Math.sin(b);
+      const dx = x2 - x1;
+      const dz = z2 - z1;
+      const length = Math.hypot(dx, dz);
+      const yaw = -Math.atan2(dz, dx);
+      const centre = (x1 + x2) / 2;
+      const z = (z1 + z2) / 2;
+      s.box(centre, z, length - 0.001, 0.089, y + 0.235, wallTop, "#97613d", yaw);
       s.box(
-        x + (j - 2) * 0.107,
-        -32.461 + 0.043 * (2 - inset),
-        0.074,
-        0.213,
-        y + 0.36,
-        y + 5.34,
-        j % 2 ? maple : "#bb8050",
+        centre - (0.043 * side * dz) / length,
+        z + (0.043 * Math.abs(dx)) / length,
+        0.71 * length,
+        0.071,
+        y + 0.248,
+        wallTop - 0.01,
+        ribWood[index % ribWood.length]!,
+        yaw,
       );
     }
   }
-  s.box(35.34, -32.534, 0.145, 0.045, y + 0.536, y + 0.635, "#e3d7bc");
-  s.box(35.34, -30.154, 8.77, 0.032, y + 0.181, y + 0.193, brass);
-  s.box(35.34, -30.355, 8.77, 0.032, y + 0.361, y + 0.374, brass);
-  lectern(s, 33.27, -31.89, y + 0.36);
+}
 
-  for (let row = 0; row < 8; row++) {
-    const z = -28.62 + row * 1.22;
-    for (const x of [32.427, 38.132]) {
-      s.box(x, z + 0.067, 0.062, 0.45, y + 0.586, y + 0.642, darkWood);
-    }
+function smallHallRear(s: Site, y: number) {
+  const baseboard = "#825b43";
+  const head = y + 5.57;
+  s.box(35.32, -17.703, 8.9, 0.03, y + 0.002, head, hallPlaster);
+  s.box(35.32, -17.726, 8.86, 0.022, y + 0.002, y + 0.114, baseboard);
+  s.box(30.867, -21.033, 0.027, 6.694, y + 0.002, head, hallPlaster);
+  s.box(30.887, -21.056, 0.024, 6.632, y + 0.002, y + 0.114, baseboard);
+
+  // The corridor door is at z = -20.44 with a clear opening 1.91 m wide.
+  for (const [start, end] of [
+    [-24.38, -21.403],
+    [-19.476, -17.695],
+  ] as const) {
+    s.box(39.762, (start + end) / 2, 0.026, end - start, y + 0.002, head, hallPlaster);
+    const stop = Math.min(end, -17.739);
+    s.box(39.742, (start + stop) / 2, 0.025, stop - start, y + 0.002, y + 0.114, baseboard);
   }
+  s.box(39.763, -20.4395, 0.028, 1.927, y + 2.602, head, hallPlaster);
+  for (const x of [30.99, 39.548])
+    s.box(x, -24.382, 0.155, 0.041, y + 0.002, head - 0.044, "#9e6842");
+}
+
+function smallHallStepFaces(s: Site, y: number) {
+  // Each thin riser skin follows the original walking slab and tread.
+  for (const [z, low] of [
+    [-29.984, y],
+    [-30.334, y + 0.18],
+  ] as const) {
+    s.box(35.34, z, 8.765, 0.018, low + 0.003, low + 0.178, "#743a2d");
+    s.box(35.34, z + 0.006, 8.757, 0.011, low + 0.154, low + 0.173, "#814331");
+  }
+}
+
+function smallHall(s: Site) {
+  s.at(north, "425 小厅");
+  const y = level(0);
+  smallHallCeiling(s, y);
+  smallHallTimber(s, y);
+  smallHallRear(s, y);
+  smallHallStepFaces(s, y);
+
+  // The active display face belongs to links.ts. The back of this enclosure
+  // meets the timber wall, and its header sits just above the active area.
+  s.box(35.24, -32.57, 7.98, 0.264, y + 0.94, y + 4.86, "#20272b");
+  s.box(35.24, -32.426, 7.96, 0.041, y + 4.259, y + 4.87, "#2b3032");
+  s.box(35.24, -32.432, 7.99, 0.055, y + 4.85, y + 4.879, "#b88452");
+  for (const x of [31.34, 39.14]) speaker(s, x, -32.317, y + 3.44, 0.318, 0.83);
+  s.box(35.34, -32.638, 0.145, 0.045, y + 0.536, y + 0.635, "#e3d7bc");
+  lectern(s, 33.27, -31.89, y + 0.36);
 }
 
 function stageTruss(s: Site, z: number, y: number, count: number, pitch: number) {
@@ -150,10 +255,19 @@ function mainCeiling(s: Site, y: number) {
   const lid = y + 7.2;
   const band = y + 6.927;
   const warmLight = "#ffe0a8";
-  const soffit = "#dbc1a7";
+  const soffit = "#d7cdbd";
   s.box(14, 18.95, 20.1, 27.26, lid, lid + 0.148, ceiling);
   for (const x of [4.675, 23.325]) {
     s.box(x, 18.95, 1.45, 27.26, band, lid + 0.019, soffit);
+    s.box(
+      x + (x < 14 ? -0.562 : 0.562),
+      18.95,
+      0.061,
+      27.19,
+      band - 0.012,
+      band + 0.006,
+      warmLight,
+    );
     for (const z of [7.44, 11.72, 16, 20.28, 24.56, 28.84, 31.58]) {
       downlight(s, x, z, band);
     }
