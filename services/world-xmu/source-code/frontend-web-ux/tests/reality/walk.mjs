@@ -21,7 +21,12 @@ function arcadeStation([x, y, z]) {
     dz = z1 - z0,
     length = Math.hypot(dx, dz);
   const side = Math.abs((x - x0) * dz - (z - z0) * dx) / length;
-  if (side > arcade.通行净宽米 / 2 || y <= 17 || y >= 20.64) return;
+  const h = y - arcade.地面标高米;
+  if (h <= 0 || h >= arcade.通道净高米) return;
+  const [turnX, turnZ] = arcade.东支路折点;
+  // Allow for the following camera and one sample interval at a sprint.
+  if (Math.hypot(x - turnX, z - turnZ) <= 5) return "turn";
+  if (side > arcade.通行净宽米 / 2) return;
   const fraction = ((x - x0) * dx + (z - z0) * dz) / (length * length);
   if (fraction >= 0.24 && fraction <= 0.46) return "studio";
   if (fraction >= 0.62 && fraction <= 0.84) return "lobby";
@@ -108,7 +113,8 @@ async function leg(route, back, from, to) {
   const before = await sample();
   const trace = [before],
     frames = [await shot(name + "-start")];
-  const stations = route.编号 === "R10" ? (back ? ["lobby", "studio"] : ["studio", "lobby"]) : [];
+  const stations =
+    route.编号 === "R10" ? (back ? ["turn", "lobby", "studio"] : ["studio", "lobby", "turn"]) : [];
   const elapsed = () => performance.now() - start;
   const start = performance.now();
   let result = "超时",
