@@ -3,6 +3,8 @@ import { Scene } from "three";
 import { isSaveData } from "../../backend-service/save";
 import { Campus } from "../src/pages/home/campus";
 import { Game, distance } from "../src/pages/home/game";
+import { travelTarget, travelTo } from "../src/pages/home/atlas";
+import freePin from "../../../test/dataset/020-建南大会堂/07-测试用例/地图落点.json";
 import { seatingPlan } from "../src/pages/home/hall-details";
 import { auditorium, studentCentre } from "../src/pages/home/hall-shell";
 import { southHall } from "../src/pages/home/jiannan";
@@ -54,6 +56,22 @@ function building(position: typeof hall = hall) {
   }
   return { game, at, start, walk, resume };
 }
+
+test("020 · picking a roof from the flat map leaves the player outside, a walk can enter", () => {
+  const { game } = building();
+  const point = { x: freePin.选点[0]!, z: freePin.选点[1]! };
+  const target = travelTarget(game, point, -1);
+  const preview = game.teleportLanding(target, target.yaw);
+  expect(travelTo(game, point, -1)).toContain("安全位置");
+  expect(game.player).toEqual(preview);
+  expect(game.footSupport?.floor ?? 0).toBe(0);
+  const displacement = distance(game.player, point);
+  expect(displacement).toBeGreaterThan(freePin.最近距离范围米[0]!);
+  expect(displacement).toBeLessThan(freePin.最近距离范围米[1]!);
+  expect(game.walkTo(point, 0)).toBe(true);
+  expect(distance(game.player, point)).toBeLessThan(0.01);
+  expect(game.walks!.roomAt(point.x, point.z, game.height)?.hint).toContain("一楼观众席");
+});
 
 test("JN01 and JN05 · climb from the track, enter the portico and return from the stage on foot", () => {
   const { game, start, walk, resume } = building();
