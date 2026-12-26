@@ -1,5 +1,5 @@
 interface:
-  display_name: "world-create-blender-model · 建筑五视图与精建"
+  display_name: "world-create-blender-model"
   short_description: "从 Blender 白模和即梦 5.5 五视图到可漫游的建筑精模"
   default_prompt: "用 $world-create-blender-model 为指定地点建立白模，按明德方法制作即梦五视图，再在 Blender 精建并核对五向投影，每幅下方都要有对应的中文方位小字。"
 

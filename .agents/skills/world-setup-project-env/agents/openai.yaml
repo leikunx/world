@@ -1,5 +1,5 @@
 interface:
-  display_name: "Set Up the World Development Environment"
+  display_name: "world-setup-project-env"
   short_description: "Check Bun dependencies, Blender modeling, and GLB export"
   default_prompt: "Use $world-setup-project-env to prepare my World checkout, verify Bun and service dependencies, and check local startup. Include Blender and Sculta for modeling work."
 policy:

@@ -1,5 +1,5 @@
 interface:
-  display_name: "Make Video"
+  display_name: "make-video"
   short_description: "Plan, resume and verify Blender flythroughs and MP4s"
 
 policy:

@@ -1,6 +1,6 @@
 # World XMU project settings
 interface:
-  display_name: "Three.js Gameplay Systems"
+  display_name: "threejs-gameplay-systems"
   short_description: "Design and build playable Three.js systems"
   default_prompt: "Use $threejs-gameplay-systems to design and implement this game's loop, levels, controls, and physics."
 

@@ -1,5 +1,5 @@
 interface:
-  display_name: "world-optimize-performance · 世界性能优化"
+  display_name: "world-optimize-performance"
   short_description: "Reduce high CPU, heat and fan noise on running web pages"
   default_prompt: "Use $world-optimize-performance to diagnose sustained CPU use on this page, reduce idle work and verify the first interaction and background recovery."
 policy:

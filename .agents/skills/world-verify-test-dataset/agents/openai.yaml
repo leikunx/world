@@ -1,5 +1,5 @@
 interface:
-  display_name: "world-verify-test-dataset · 世界测试数据集审查"
+  display_name: "world-verify-test-dataset"
   short_description: "发现遗漏地点和证据缺口，检查索引、机位、空间关系与跨地点路线"
   default_prompt: "用 $world-verify-test-dataset 只读审查指定世界的数据集，列出遗漏候选、证据缺口和可复测范围。"
 policy:
