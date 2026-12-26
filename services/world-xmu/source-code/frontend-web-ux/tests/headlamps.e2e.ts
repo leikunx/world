@@ -1,6 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const projector = /\/headlamps(?:\.ts|-[\w-]+\.js)(?:\?.*)?$/;
+
+// The HUD reports "walk" before the first actor frame. E is accepted once
+// either vehicle body has joined the scene, including the light preview.
+async function waitForCar(page: Page) {
+  await page.locator('#world[data-car-preview="gt3"], #world[data-car-model="gt3"]').waitFor();
+}
 
 for (const mobile of [false, true]) {
   test.describe(mobile ? "phone lights" : "desktop lights", () => {
@@ -26,6 +32,7 @@ for (const mobile of [false, true]) {
       });
       await page.goto("/");
       await expect(world).toHaveAttribute("data-travel", "walk");
+      await waitForCar(page);
       await press("enter", "e");
       await expect(world).toHaveAttribute("data-travel", "car");
       await lamps("off");
@@ -140,6 +147,7 @@ for (const mobile of [false, true]) {
       await page.keyboard.press("n");
       await page.keyboard.press("n");
       await expect(page.locator("#notice")).toBeHidden();
+      await waitForCar(page);
       await page.keyboard.press("e");
       let before: number;
       try {
@@ -163,6 +171,7 @@ test("when the optional headlights cannot load, steering and dismount still work
   await page.route(projector, (route) => route.abort("failed"));
   await page.goto("/");
   await expect(world).toHaveAttribute("data-travel", "walk");
+  await waitForCar(page);
   await page.keyboard.press("n");
   await page.keyboard.press("e");
   await expect(world).toHaveAttribute("data-headlights", "error");
