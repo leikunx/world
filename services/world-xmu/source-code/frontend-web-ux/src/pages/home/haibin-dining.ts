@@ -174,15 +174,18 @@ function diningRoom(c: Campus) {
   c.solid(-6.61, 6.2, 10.42, 1.85, 3.5);
   c.box(-12.25, 2.322, -0.34, 0.21, 2.018, 5.57, "#28282a");
   c.box(-12.134, 2.322, -0.34, 0.039, 1.889, 5.39, "#46587c");
+  // The hall shell includes the fixed bezel. Its illuminated face sits
+  // just in front, above the planters. The broadcast itself is unknown.
+  c.sign("", -12.104, 2.322, -0.34, 5.38, 1.88, "#5278b6", "#fff", Math.PI / 2);
   c.sign(
     "厦门大学   海滨餐厅",
-    -12.104,
-    2.41,
+    -12.087,
+    2.57,
     -0.34,
-    4.431,
-    0.588,
+    4.43,
+    0.59,
     "transparent",
-    "#d9dfec",
+    "#e0efff",
     Math.PI / 2,
   );
   for (const v of [-4.32, 1.594]) {
