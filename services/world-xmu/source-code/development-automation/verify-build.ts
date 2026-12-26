@@ -1,3 +1,4 @@
+import { verifyRecordings } from "./recordings";
 import { landmarkFiles } from "./landmark-files";
 import { unpackSite } from "../frontend-web-ux/src/campus/site-transfer";
 import {
@@ -203,6 +204,7 @@ const nearbyBytes = ["watersports", "chen-jiageng", "luxun", ...landmarkFiles]
   .slice(0, nearbyLimit)
   .reduce((total, size) => total + size, 0);
 assert(nearbyBytes < 4_000_000, "Nearby model cache exceeds 4 MB");
+verifyRecordings(client, referenced);
 let files = 0,
   largest = 0;
 for (const file of new Bun.Glob("**/*").scanSync({ cwd: client, onlyFiles: true, dot: true })) {
@@ -222,5 +224,5 @@ console.log(
   largest,
   "bytes,",
   referenced.size,
-  "model and image parts",
+  "model, image and music parts",
 );

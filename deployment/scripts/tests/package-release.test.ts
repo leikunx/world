@@ -15,6 +15,10 @@ import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { brotliCompressSync, gzipSync } from "node:zlib";
 import { packGeometry } from "../../../services/world-xmu/source-code/frontend-web-ux/src/shared/geometry-transfer";
+import {
+  splitRecording,
+  works,
+} from "../../../services/world-xmu/source-code/development-automation/recordings";
 import { requireLocalBuild } from "../local-build";
 import { checkRevision, checkSimingFileCount, releaseContents } from "../package-release";
 import { writeArchive } from "../release-archive";
@@ -67,6 +71,9 @@ glb.writeUInt32LE(glb.length - 44, 36);
 glb.write("BIN\0", 40);
 const compressed = Bun.zstdCompressSync(glb);
 const largeImage = Buffer.concat([Buffer.alloc(98_000, 1), Buffer.alloc(2_000, 2)]);
+const recordingFrame = Buffer.alloc(384);
+recordingFrame.set([0xff, 0xfb, 0x94, 0x44]);
+const recording = Buffer.concat(Array(201).fill(recordingFrame));
 const originals = ["assets/materials/atlas-v1.webp", "assets/photo.webp"];
 function partPath(stem: string, data: Buffer, extension: string) {
   const id = createHash("sha256").update(data).digest("hex").slice(0, 16);
@@ -178,6 +185,10 @@ function fixture() {
   for (const name of ["sitemap.xml", "robots.txt"]) put(client + name, name);
   for (const name of ["assets/watersports.glb", "assets/campus-site.glb"]) put(source + name, glb);
   put(transitSource, glb);
+  for (const id of works) {
+    put(service + "source-code/frontend-web-ux/recordings/" + id + ".mp3", recording);
+    for (const [file, data] of splitRecording(id, recording).files) put(client + file, data);
+  }
   const models = {
     paths: {} as Record<string, { bytes: number; raw: number; files: string[] }>,
     site: { bytes: 0, raw: 0, files: [] as string[] },
@@ -259,7 +270,7 @@ test("release output is deterministic, checksummed and contains only the static 
   const files = await new Bun.Archive(bytes).files();
   const sums = await files.get("SHA256SUMS")!.text();
   files.delete("SHA256SUMS");
-  expect(files.size).toBe(55 + modelNames.length);
+  expect(files.size).toBe(55 + modelNames.length + 3 * works.length);
   expect(files.has("deploy/world-xmu-social.service")).toBe(true);
   expect(await files.get("release/source-code/backend-service/social-table.ts")!.text()).toBe(
     "export const table={rows:[]};",
@@ -369,6 +380,7 @@ test("rejects private, unexpected or linked output and non-API imports", () => {
     "assets/campus-site.glb",
     "assets/watersports.glb.br",
     "assets/other-0123456789abcdef.part",
+    "assets/rec-beethoven-0123456789abcdef.part",
     "assets/materials/atlas-v1-0123456789abcdef.part.gz",
     "assets/materials/raw.part",
     "assets/osm-siming.json",
@@ -660,4 +672,19 @@ test("allows only the precompressed OSM download and requires valid JSON maps", 
     '<script src="/assets/game-01234567.js"></script><a href="/assets/osm-siming.json.gz">Map</a>',
   );
   expect(contents).toThrow("Broken asset reference");
+});
+
+test("concert parts and playback order must match the reviewed recording", () => {
+  const { root, put, contents } = fixture();
+  const { files, manifest, parts } = splitRecording("beethoven", recording);
+  const first = client + parts[0]!.slice(1);
+  const index = JSON.parse(files.get(manifest)!.toString());
+  index.parts.reverse();
+  put(client + manifest, JSON.stringify(index));
+  expect(contents).toThrow("Incorrect recording part");
+  put(client + manifest, files.get(manifest)!);
+  put(first, Buffer.alloc(384 * 200));
+  expect(contents).toThrow("Incorrect recording part");
+  unlinkSync(join(root, first));
+  expect(contents).toThrow("Missing recording part");
 });

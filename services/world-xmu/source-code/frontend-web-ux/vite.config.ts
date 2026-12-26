@@ -1,3 +1,4 @@
+import { recordings } from "../development-automation/recordings";
 import { catalogModule } from "../development-automation/stamp-catalog";
 import { wallGround } from "../development-automation/wall-ground";
 import { browserChunks, moduleGroup } from "../development-automation/browser-chunks";
@@ -35,6 +36,7 @@ export default defineConfig({
   optimizeDeps: { include: ["three/addons/utils/SkeletonUtils.js"] },
   plugins: [
     browserChunks(),
+    recordings(),
     {
       name: "siming-passport",
       apply: "serve",

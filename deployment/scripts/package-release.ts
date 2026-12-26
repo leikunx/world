@@ -6,6 +6,10 @@ import { delimiter, dirname, join, resolve } from "node:path";
 import { brotliDecompressSync, gunzipSync, zstdDecompressSync } from "node:zlib";
 import { unpackGeometry } from "../../services/world-xmu/source-code/frontend-web-ux/src/shared/geometry-transfer";
 import { landmarkFiles } from "../../services/world-xmu/source-code/development-automation/landmark-files";
+import {
+  splitRecording,
+  works,
+} from "../../services/world-xmu/source-code/development-automation/recordings";
 import { buildPlan, root } from "./inventory";
 import { requireLocalBuild } from "./local-build";
 import { writeArchive, type Contents, type ReleaseName } from "./release-archive";
@@ -183,6 +187,18 @@ function collectParts(service: string, names: Set<string>, originals: Set<string
     const bytes = assemble(name.slice(0, -5), ".part", images["/" + name]!);
     assert(bytes.equals(read(source, name)), "Split image changed: " + name);
     originals.delete(name);
+  }
+  // Derive playlists and variable-size parts from the reviewed recordings.
+  // No arbitrary .part file is admitted by its name alone.
+  for (const id of works) {
+    const original = read(service, "source-code/frontend-web-ux/recordings/" + id + ".mp3");
+    const { files } = splitRecording(id, original);
+    for (const [file, expected] of files) {
+      assert(names.has(file), "Missing recording part: " + file);
+      const data = read(client, file);
+      assert(data.equals(expected), "Incorrect recording part: " + file);
+      parts.set(file, data);
+    }
   }
   return parts;
 }
