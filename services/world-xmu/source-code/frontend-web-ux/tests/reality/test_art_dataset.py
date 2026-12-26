@@ -31,6 +31,23 @@ class ArtEvidenceTests(unittest.TestCase):
         self.assertEqual(set(self.places), {str(n) for n in range(411, 431)})
         self.assertEqual(len({row["定位键"] for row in self.places.values()}), 20)
 
+    def test_travel_list_lands_before_the_first_step(self):
+        folder = self.folders["412"]
+        suite = read(folder / "07-测试用例/前坪落点.json")
+        record = read(folder / suite["依据"])
+        self.assertEqual(suite["版本"], "SIM-20261227.9")
+        self.assertEqual(record["版本"], suite["版本"])
+        self.assertTrue(record["授权"])
+        self.assertEqual(record["地点"], suite["地点"])
+        self.assertTrue((folder / "01-真实资料" / record["资料"][1]["出处"]).is_file())
+        self.assertEqual(suite["验收位"]["地面"], [449.3, 17, 406.4])
+        self.assertEqual(len({c["编号"] for c in suite["判据"]}), 6)
+        for check in suite["判据"]:
+            self.assertEqual(check["来源"], record["资料"][0]["编号"])
+            self.assertEqual(check["等级"], "D")
+            self.assertIn(check["维度"], DIMENSIONS)
+            self.assertTrue(check["动作与预期"])
+
     def test_square_and_roof_sources_keep_uncertain_details_separate(self):
         catalog = read(SERVICE / "not-code/艺术学院/取证.json")["文献"]
         archived = {
