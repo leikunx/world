@@ -8,6 +8,10 @@
 - Keep user saves, keys, environment files, virtual environments, local goal history and transient captures out of Git. Do not replace source models, reference media or map data with build output.
 - Use commit titles of the form `<type> [<machine>]: [<scope>] [<areas>] <summary>`. Use the configured ClawNet name where available, otherwise the local machine name. Service scopes use the form `services.world-xmu`.
 
+## 让用户少重复提醒
+
+主代理每次收到用户输入（包括任务中的追加消息）先按 [`$world-improve-workflow`](.agents/skills/world-improve-workflow/SKILL.md) 静默检查一次。项目 hook 已提醒时合并执行，未启用时仍按此约定。明确、低风险且可复用的改进优先修正脚本、测试或所属技能并验证。仅跨服务约定写入本文件。尊重只读和讨论模式，不固化一次性要求。范围不清或风险较高时先提议。
+
 ## 浏览器操作优先使用 ego-browser
 
 **本项目默认使用 `$plugin-shared:ego-browser`（ego lite）进行网页检索、取证与下载、截图、交互测试和本地 HTML 报告验收。** 开始前运行 `ego-browser skill`，按本机指南通过 `ego-browser nodejs` 操作。即使工具列表没有浏览器 MCP，也先检查 ego 的 CLI。用户明确指定其他工具时遵从用户选择。保留仓库已有的自动化测试和 iOS 模拟器验证。
