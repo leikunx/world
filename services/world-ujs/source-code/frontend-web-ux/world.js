@@ -242,6 +242,7 @@ export async function main(config,initial,land,hill,lake){
    x=p[8];y=p[9];z=ground(x,y)+1.7;
    yaw=Math.atan2(p[2]-x,p[3]-y);pitch=clamp(Math.atan2(p[4]-z,Math.hypot(p[2]-x,p[3]-y)),-.1,.42);
    if(p[0]==="015"){yaw=.14;pitch=.035}
+   if(p[0]==="018"){yaw=Math.atan2(9,15);pitch=.015}
    if(p[0]==="034"){yaw=Math.atan2(31,27);pitch=.14}
    if(p[0]==="006"){yaw=Math.atan2(-6.18,45.66);pitch=.035}
    if(p[0]==="003"){yaw=.10;pitch=.055;if(third&&ground(-435,-563)!==null){x=-435;y=-563;z=ground(x,y)+1.7;yaw=-.08;pitch=.13}}
@@ -428,7 +429,14 @@ export async function main(config,initial,land,hill,lake){
    const dir=new T.Vector3(...target).sub(new T.Vector3(...eye)).normalize();
    yaw=Math.abs(dir.z)>.99999?Math.atan2(up[0],up[1]):Math.atan2(dir.x,dir.y);
    pitch=Math.asin(dir.z);width=height*Math.max(16/9,innerWidth/innerHeight);
-   [x,y,z]=target;selected=true;change();note(place[1]+" · "+title);
+   [x,y,z]=target;
+   // The sports area moved. Keep the original inspection vectors archived
+   // and recenter only the interactive viewer on the new bounding volumes.
+   if(id==="018"||id==="019"){
+    [x,y,z]=place.slice(2,5);
+    width=Math.max(width,Math.hypot(place[5],place[6],place[7])*1.07*Math.max(1,innerWidth/innerHeight));
+   }
+   selected=true;change();note(place[1]+" · "+title);
   }catch{viewData=null;note("机位数据加载失败，请重试")}
  }
  $("previous").onclick=()=>viewpoint(-1);

@@ -40,11 +40,24 @@ for(const row of index.地点){
     return [name,c.位置,c.目标,c.上方向,c.正交高度];
   }));
   const box=await Bun.file(folder+"03-建筑结构/模型几何.json").json();
-  const [x,y,z]=location.位置;
-  const [w,d,h]=box.包围尺寸;
+  // Keep dataset cameras and dimensions intact. Choose the exported footprint
+  // (excluding connecting paths) for the live label, proximity and approach.
+  let [x,y,z]=location.位置;
+  let [w,d,h]=box.包围尺寸;
+  if (row.编号 === "018" || row.编号 === "019") {
+    const meta = await Bun.file("models/refinements/"+row.编号+"/"+row.编号+".json").json();
+    const parts = meta.parts.filter((p: { slot: number }) => p.slot !== 207);
+    const limits = [0, 1, 2].map(axis => {
+      const lo = Math.min(...parts.map((p: {bounds:number[][]}) => p.bounds[0][axis]));
+      const hi = Math.max(...parts.map((p: {bounds:number[][]}) => p.bounds[1][axis]));
+      return [(lo+hi)/2, hi-lo];
+    });
+    [x,y,z] = limits.map(a=>a[0]);
+    [w,d,h] = limits.map(a=>a[1]);
+  }
   let [a,b]=({ "001":[308,-510],"003":[-452,-581],"002":[-397,-253],"004":[-424,-480],
     "005":[350,-761],"006":[337,-653],
-    "015":[249,-488],"034":[49,-465] } as Record<string,number[]>)[row.编号]??[x,y-d/2-9];
+    "015":[249,-488],"018":[-572,340],"019":[-516,336],"034":[49,-465] } as Record<string,number[]>)[row.编号]??[x,y-d/2-9];
   find:for(let r=0;r<180;r++)for(let i=0;i<24;i++){
     const angle=i*Math.PI/12,xx=Math.round(a+r*Math.cos(angle)),yy=Math.round(b+r*Math.sin(angle));
     if([0,1,-1].every(n=>height(xx+n,yy)&&height(xx,yy+n))){a=xx;b=yy;break find}

@@ -10,9 +10,13 @@ if(!runPath)throw Error("Pass Playwright manifest, client root, new run folder a
 const {chromium}=createRequire(resolve(playwright))("playwright");
 const client=resolve(buildPath), out=resolve(runPath);
 const read=file=>JSON.parse(readFileSync(file,"utf8"));
-const useEntrances=ids[0]!=="--legacy";
-if(!useEntrances||ids[0]==="--entrances")ids.shift();
-const plan=read(resolve(import.meta.dir,"../../../test/dataset/",useEntrances?"室外到达复测.json":"步行复测.json"));
+const plans = new Map([
+ ["--entrances","室外到达复测.json"],
+ ["--legacy","步行复测.json"],
+ ["--jingjiang","京江通行复测.json"],
+]);
+const filename=plans.has(ids[0])?plans.get(ids.shift()):plans.get("--entrances");
+const plan=read(resolve(import.meta.dir,"../../../test/dataset/",filename));
 const routes=plan.路线.filter(r=>!ids.length||ids.includes(r.编号));
 if(!routes.length||ids.some(x=>!routes.some(r=>r.编号===x)))throw Error("Unknown route");
 if(existsSync(out))throw Error("New run folder required");

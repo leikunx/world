@@ -260,3 +260,35 @@ test("讲堂群题字保留每个原始三角面，只替换材质并沿弧墙�
   const shadow = detail.parts.find((part: {name: string}) => part.name.startsWith("008-07 "));
   expect([shadow.slot, shadow.collision, shadow.count]).toEqual([254, "none", 981]);
 });
+
+test("京江运动场的双向路点可站立，球门、网面和灯座均能挡住来路", async () => {
+  const service = resolve(import.meta.dir, "../../..");
+  const assets = resolve(service, "dist/client/assets");
+  const file = (name: string) => readFile(resolve(assets, name));
+  const atlas = JSON.parse((await file((await readdir(assets)).find(n => n.startsWith("atlas-"))!)).toString());
+  const grid = async (key: string) => gunzipSync(Buffer.concat(await Promise.all(atlas[key].map(file))));
+  const land = await grid("surface"), water = await grid("water");
+  const at = (x: number, y: number) => (Math.round(y) + 850) * 1800 + Math.round(x) + 900;
+  const plan = async (name: string) => JSON.parse(await readFile(resolve(service, "test/dataset", name+".json"), "utf8"));
+  const journeys = await plan("京江通行复测"), stops = await plan("京江碰撞复测");
+  expect(journeys.路线.map((r: {编号: string}) => r.编号)).toEqual(["J1", "J2", "J3"]);
+  for (const route of journeys.路线) {
+    for (const leg of route.分段) for (const [x,y] of leg.路点) {
+      expect(land[at(x,y)]).toBeGreaterThan(0);
+      expect(water[at(x,y)]).toBe(0);
+    }
+  }
+  expect(new Set(stops.通道.map((r: {名称: string}) => r.名称)).size).toBe(20);
+  for (const {起步:[x,y], 终点:[a,b], 朝向} of stops.通道) {
+    const angle = 朝向 * Math.PI / 180;
+    const distance = Math.hypot(a-x,b-y);
+    expect((a-x)*Math.sin(angle)+(b-y)*Math.cos(angle)).toBeCloseTo(distance, 4);
+    expect(land[at(a,b)]).toBe(0);
+    expect(water[at(a,b)]).toBe(0);
+    for (let step = 0; step < distance - stops.停步上限; step += .25) {
+      const i = at(x+step*Math.sin(angle), y+step*Math.cos(angle));
+      expect(land[i]).toBeGreaterThan(0);
+      expect(water[i]).toBe(0);
+    }
+  }
+});

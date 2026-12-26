@@ -212,6 +212,101 @@ def shore_walk(folder, atlas, client):
     return results
 
 
+def walking_surface(client, atlas):
+    assets = client/"assets"
+    cfg = read(assets/atlas)
+
+    def grid(key):
+        return gzip.decompress(b"".join((assets/f).read_bytes() for f in cfg[key]))
+
+    land, water = grid("surface"), grid("water")
+
+    def check(frame, label):
+        x, y, z = frame[1:4]
+        i, j = math.floor(x+.5)+900, math.floor(y+.5)+850
+        k = j*1800+i
+        require(0 <= i < 1800 and 0 <= k < len(land) and land[k] and not water[k]
+                and abs(z-1.7-(land[k]-30)/10)<.0001 and frame[-1]=="visible", label+" surface")
+
+    return check
+
+
+def verify_routes(folder, filename, atlas, surface):
+    trips = read(folder/"results.json")
+    plan = read(base/filename)
+    routes = plan["路线"]
+    require([r["route"] for r in trips] == [r["编号"] for r in routes], "Routes")
+    details = []
+    for r, scheduled in zip(trips, routes):
+        rid = r["route"]
+        require(r["config"]==atlas and r["pass"] and not r["errors"], rid)
+        parts = [x["路点"] for x in scheduled["分段"]]
+        sequence = [p for path in parts for p in path[1:]]+[p for path in parts[::-1] for p in path[-2::-1]]
+        require([s["to"] for s in r["traffic"]] == sequence, rid+" waypoints")
+        peak = max(math.dist(s["to"], s["actual"][:2]) for s in r["traffic"])
+        require(peak <= min(1.3, plan["终点半径"]), rid+" deviation")
+        points = [x["起点"] for x in scheduled["分段"]]+[scheduled["分段"][-1]["终点"]]
+        checks = ["start-"+points[0]]+["out-"+p for p in points[1:]]+["return-"+p for p in points[-2::-1]]
+        require([x["name"] for x in r["checkpoints"]] == checks, rid+" stops")
+        for step in r["checkpoints"]:
+            file = folder/(rid+"-"+step["name"]+".png")
+            require(step["hash"] == digest(file) and not step["lost"] and step["visible"]=="visible", file)
+            require(step["name"].split("-")[-1] in step["visited"], "Missing trigger "+step["name"])
+        raw = folder/(rid+"-samples.json")
+        frames = read(raw)
+        require(math.dist(frames[0][1:3], parts[0][0]) <= plan["终点半径"] and
+                math.dist(frames[-1][1:3], parts[0][0]) <= plan["终点半径"], rid+" start and end")
+        for frame in frames:
+            surface(frame, rid)
+        require(all(abs(a[3]-b[3])<=.66 for a,b in zip(frames,frames[1:])), rid+" height")
+        distances = [math.dist(a[1:3],b[1:3]) for a,b in zip(frames,frames[1:])]
+        require(max(distances)<=.401 and all(x[-1]=="visible" for x in frames), rid+" travel")
+        require(sum(s[-2] and d>0 for s,d in zip(frames[1:],distances)) == r["frames"], rid+" samples")
+        require(math.isclose(sum(distances),r["length"],abs_tol=.00001), rid+" distance")
+        details.append(dict(路线=rid,双向路点数=len(sequence),最大路点偏差=round(peak,5),
+            最大单帧平移=round(max(distances),6),移动帧=r["frames"],轨迹摘要=digest(raw),
+            距离=round(sum(distances), 5), 停点摘要=[x["hash"] for x in r["checkpoints"]]))
+    return details
+
+
+def verify_obstacles(folder, atlas, surface):
+    plan = read(base/"京江碰撞复测.json")
+    results = []
+    for rec, lane in zip(read(folder/"summary.json"), plan["通道"], strict=True):
+        name = lane["名称"]
+        require(rec["name"]==name and rec["pass"] and not rec["errors"] and rec["config"]==atlas, name)
+        raw = folder/(name+".json")
+        frames = read(raw)
+        require(len(frames)==rec["samples"] and len(frames)>2, name)
+        start, end = lane["起步"], lane["终点"]
+        dx, dy = math.sin(math.radians(lane["朝向"])), math.cos(math.radians(lane["朝向"]))
+        limit, tol = plan["停步上限"], plan["允许偏差"]
+        images = {}
+        for s, key in zip(rec["stops"], ("start","end","return"), strict=True):
+            p = s["pose"][:2]
+            require(s["id"]==key and (math.dist(p,end)<=limit and math.dist(p,start)>1
+                    if key=="end" else math.dist(p,start)<=tol), name+" "+key)
+            images[key] = digest(folder/(name+"-"+key+".png"))
+        stop = rec["stops"][1]["pose"][:2]
+        require(math.dist(frames[0][1:3],start)<=tol and math.dist(frames[-1][1:3],start)<=tol, name)
+        pause = longest = 0
+        previous = frames[0][1:3]
+        for frame in frames:
+            surface(frame, name)
+            x,y = pos = frame[1:3]
+            require(frame[-2]=="步行" and math.dist(pos,previous)<=.401 and
+                    (end[0]-x)*dx+(end[1]-y)*dy > 0 and
+                    abs((y-start[1])*dx-(x-start[0])*dy)<tol, name+" collision")
+            pause = pause+1 if pos==stop else 0
+            longest = max(longest, pause)
+            previous = pos
+        require(longest>=33, name+" stop duration")
+        results.append(dict(名称=name, 采样数=len(frames), 最长停稳帧=longest,
+                            停步坐标=stop, 中线距离=round(math.dist(stop,end),5),
+                            轨迹摘要=digest(raw), 画面摘要=images))
+    return results
+
+
 def verify(root, tag, timings):
     folder = lambda kind: root / (kind+"-"+tag)
     client = manifest(folder("candidate"))
@@ -226,33 +321,8 @@ def verify(root, tag, timings):
         require(scene["sha256"] == digest(folder("game")/(name+".png")), name)
         require(atlas in dict(scene["downloads"]), name)
         require(all("assets/"+a in client for a, _ in scene["downloads"]), name)
-    trips = read(folder("trips")/"results.json")
-    routes = read(base/"室外到达复测.json")["路线"]
-    require([r["route"] for r in trips] == [r["编号"] for r in routes], "Routes")
-    details = []
-    for r, scheduled in zip(trips, routes):
-        rid = r["route"]
-        require(r["config"]==atlas and r["pass"] and not r["errors"], rid)
-        parts = [x["路点"] for x in scheduled["分段"]]
-        sequence = [p for path in parts for p in path[1:]]+[p for path in parts[::-1] for p in path[-2::-1]]
-        require([s["to"] for s in r["traffic"]] == sequence, rid+" waypoints")
-        peak = max(math.dist(s["to"], s["actual"][:2]) for s in r["traffic"])
-        require(peak <= 1.3, rid+" deviation")
-        points = [x["起点"] for x in scheduled["分段"]]+[scheduled["分段"][-1]["终点"]]
-        checks = ["start-"+points[0]]+["out-"+p for p in points[1:]]+["return-"+p for p in points[-2::-1]]
-        require([x["name"] for x in r["checkpoints"]] == checks, rid+" stops")
-        for step in r["checkpoints"]:
-            file = folder("trips")/(rid+"-"+step["name"]+".png")
-            require(step["hash"] == digest(file) and not step["lost"] and step["visible"]=="visible", file)
-            require(step["name"].split("-")[-1] in step["visited"], "Missing trigger "+step["name"])
-        raw = folder("trips")/(rid+"-samples.json")
-        frames = read(raw)
-        distances = [math.dist(a[1:3],b[1:3]) for a,b in zip(frames,frames[1:])]
-        require(max(distances)<=.401 and all(x[-1]=="visible" for x in frames), rid+" travel")
-        require(sum(s[-2] and d>0 for s,d in zip(frames[1:],distances)) == r["frames"], rid+" samples")
-        require(math.isclose(sum(distances),r["length"],abs_tol=.00001), rid+" distance")
-        details.append(dict(路线=rid,双向路点数=len(sequence),最大路点偏差=round(peak,5),
-            最大单帧平移=round(max(distances),6),移动帧=r["frames"],轨迹摘要=digest(raw)))
+    surface = walking_surface(folder("candidate"), atlas)
+    details = verify_routes(folder("trips"), "室外到达复测.json", atlas, surface)
     stairs = read(folder("stairs")/"summary.json")
     names = [v["名称"]+"-"+m for v in read(base/"室外楼梯复测.json")["通道"] for m in ("walk","car","moto")]
     require(Counter(s["name"] for s in stairs)==Counter(names), "Stair cases")
@@ -294,6 +364,9 @@ def verify(root, tag, timings):
         extra["图书馆檐下"] = library_walk(folder("library"),atlas,folder("candidate"))
     if "017" in decoded.get("refinements", {}):
         extra["图书馆水岸"] = shore_walk(folder("shore"),atlas,folder("candidate"))
+    if "018" in decoded.get("refinements", {}):
+        extra["京江通行"] = verify_routes(folder("jj"), "京江通行复测.json", atlas, surface)
+        extra["京江碰撞"] = verify_obstacles(folder("block"), atlas, surface)
     return dict(版本=summary["版本"],约定=summary["约定"],资产图谱=atlas,客户端文件数=len(size),
         客户端字节=sum(size),最大文件字节=max(size),三角面=decoded["triangles"],复测机位=len(photos),
         路线复核=details,楼梯=stairs,通道=lanes,浏览器=pairs[0]["browser"],性能=performance(pairs, client, atlas),

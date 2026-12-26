@@ -65,12 +65,12 @@ for index,obj in enumerate(lane_objects+objects):
             raise ValueError("Recheck stem base geometry")
         for tree in units:
             foot=tree[tree[:,2]<tree[:,2].min()+.15]
-            if name.startswith("017-"):
-                # The centre of a willow can sit almost on a cell boundary.
+            if name.startswith(("017-", "019-")):
+                # A trunk can sit almost on a cell boundary.
                 # Cover all cells intersected by its actual trunk footprint.
                 base=np.unique(foot[:,:2],axis=0)
                 if len(base)!=5:
-                    raise ValueError("Recheck willow base")
+                    raise ValueError("Recheck trunk base")
                 center=base.mean(0)
                 radius=np.linalg.norm(base-center,axis=1).max()
                 cx,cy=np.rint(center).astype(int)
@@ -82,6 +82,24 @@ for index,obj in enumerate(lane_objects+objects):
             else:
                 x,y=np.rint(foot[:,:2].mean(0)).astype(int)
                 stems[y+850,x+900]=True
+        continue
+    if role in ("barrier", "net"):
+        # Project the lowest 22 cm of each Jingjiang frame so an overhead
+        # crossbar never closes the mouth of a goal. The raked back net and
+        # side braces need their whole projection at walking height. Keep the
+        # tennis fence runs separate to retain the two east entrances.
+        cap=tri[:,:,2].min()+.22 if role=="barrier" else math.inf
+        for face in tri:
+            if face[:,2].min()>cap:
+                continue
+            for p, q in zip(face, np.roll(face, 1, axis=0)):
+                if max(p[2],q[2]) > cap:
+                    continue
+                distance=np.linalg.norm(q[:2]-p[:2])
+                samples=np.linspace(p[:2],q[:2],max(2,math.ceil(distance*8)+1))
+                for dx,dy in ((-.06,0),(.06,0),(0,-.06),(0,.06)):
+                    x,y=np.rint(samples+[dx,dy]).astype(int).T
+                    wall[y+850,x+900]=True
         continue
     if role=="post":
         # Thin poles are normally missed by centre sampling. Do not block

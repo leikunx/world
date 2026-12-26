@@ -143,3 +143,14 @@ bun "$web/library-canopy.mjs" $pw "$run/candidate-$tag" "$run/library-$tag"
 ```powershell
 bun "$web/library-shore.mjs" $pw "$run/candidate-$tag" "$run/shore-$tag"
 ```
+
+### 京江运动区
+
+[场地重建依据](建模/README.md#京江田径场与西侧球场)记录底图、三维模型、改造公告和器材的证据边界。[场馆照片](resources/校方公开资料/体育部场馆与预约页补照-20261226.json)中的同源画面不累加视角。对照旧版时，[原有机位](../test/dataset/复测机位.json)中两个地点入口会随场地移动。所有实拍断言保持相同姿态。原模型投影沿用原件坐标和容差。无法提取轮廓时，仅在解码后的全部顶点均超出同一个裁剪平面的情况下判定不匹配，否则仍记未验证。
+
+运行以下命令检查[田径场与球场路线](../test/dataset/京江通行复测.json)和[网面、球门及灯座](../test/dataset/京江碰撞复测.json)。使用新的独立目录。验证脚本复查实际地面、世界坐标、触发点、碰撞前的持续停步、返回与屏幕摘要。测试版和对照版应使用相同预取设置。
+
+```powershell
+bun "$web/walk-routes.mjs" $pw "$run/candidate-$tag" "$run/jj-$tag" --jingjiang
+bun "$web/library-shore.mjs" $pw "$run/candidate-$tag" "$run/block-$tag" --jingjiang
+```
