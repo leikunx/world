@@ -59,6 +59,22 @@ class ArtEvidenceTests(unittest.TestCase):
                 self.assertTrue(row["动作与预期"])
         self.assertGreaterEqual(len(seen), 16)
 
+    def test_overhead_and_reverse_court_sightlines(self):
+        folder = self.folders["414"]
+        suite = read(folder / "07-测试用例/西院俯视.json")
+        evidence = read(folder / suite["依据"])
+        refs = {r["编号"]: r for r in evidence["资料"]}
+        cases = suite["判据"]
+        self.assertEqual(len({r["编号"] for r in cases}), 16)
+        self.assertEqual(set(suite["关联地点"]), {r["地点"] for r in cases})
+        for case in cases:
+            self.assertIn(case["地点"], self.places)
+            self.assertIn(case["等级"], {refs[case["来源"]]["等级"], "D", "E"})
+            self.assertTrue(case["动作与预期"])
+        self.assertEqual(
+            {r["等级"] for r in cases if r["来源"] == "a1-17"}, {"A", "D", "E"}
+        )
+
     def test_concert_hall_photos_and_observations(self):
         folder = self.folders["426"]
         place = read(folder / "地点.json")
