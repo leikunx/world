@@ -1,5 +1,5 @@
 import type { InteriorLevel } from "../../../../backend-service/save";
-import { inside, span, type Outline } from "./geography";
+import { edgeDistance, inside, span, type Outline } from "./geography";
 import { terrainHeight } from "./relief";
 import type { Campus } from "./campus";
 import { stairLine } from "./stair-profile";
@@ -228,16 +228,14 @@ export class WalkSurfaces {
   }
   // Clip an irregular terrace to its exact lip. A bounding rectangle
   // alone can raise walkers on the road beyond a diagonal wall.
-  terrace(outline: Outline, top: number, floor: Floor = 0) {
+  terrace(outline: Outline, top: number, floor: Floor = 0, solidFrom?: number) {
     const { x, z, w, d } = span(outline);
+    const footprint = { x, z, half: w / 2, depth: d / 2, c: 1, s: 0, outline };
+    // A retaining wall encloses fill below the walking plane. Open bridges
+    // and terraces with occupied space underneath only register their deck.
+    if (solidFrom !== undefined) index(this.barriers, { ...footprint, low: solidFrom, high: top });
     index(this.decks, {
-      x,
-      z,
-      half: w / 2,
-      depth: d / 2,
-      c: 1,
-      s: 0,
-      outline,
+      ...footprint,
       top,
       floor,
       run: 0,
@@ -327,8 +325,11 @@ export class WalkSurfaces {
   blocked(x: number, z: number, low: number, high: number, r: number) {
     const rows = at(this.barriers, x, z);
     if (!rows) return false;
-    for (const row of rows)
-      if (row.high > low && row.low < high && covers(row, x, z, r)) return true;
+    for (const row of rows) {
+      if (row.high <= low || row.low >= high) continue;
+      if (covers(row, x, z, r)) return true;
+      if (row.outline && edgeDistance(row.outline, x, z) <= r) return true;
+    }
     return false;
   }
   camera(x: number, z: number, y: number) {

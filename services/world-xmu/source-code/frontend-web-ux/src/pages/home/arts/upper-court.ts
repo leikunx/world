@@ -5,6 +5,7 @@ import { bridgeStairs } from "./bridge-stairs";
 import { lanternGallery } from "./lantern-gallery";
 import { base, frame, north, level, plaza, ivory, stone, trim, steel, type Site } from "./frame";
 import {
+  bridgeFoot,
   courtTop,
   gateLanding,
   gateStairs,
@@ -301,6 +302,7 @@ export function upperCourt(s: Site) {
       b.outline.map((p) => [p.x, p.z]),
       base + b.y,
       b.floor,
+      b === bridgeFoot ? base + b.bottom : undefined,
     );
   gateTurn(s);
   courtyard(s);

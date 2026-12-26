@@ -7,6 +7,7 @@ import { eastPaths } from "./east-plan";
 import { Game, angleDiff, clamp, distance, stampRadius, stops, type Point } from "./game";
 import { map, distanceToSegment, type Outline } from "./geography";
 import { artsApproach } from "./haibin-plan";
+import { artsWalk, entranceView } from "./arts-plan";
 import { inPassage, terrainHeight, tunnelZ } from "./relief";
 import { reservoirGuide } from "./reservoir-loop";
 import { dockPoint, dryGangway, nearBoatYard } from "./training-dock";
@@ -55,6 +56,11 @@ class Roads {
       yield;
     }
     this.trace(artsApproach[0], artsApproach[3]);
+    // Connect the west forecourt to the gate road through the ground-floor arcade.
+    this.trace(
+      -305,
+      [entranceView.point, ...artsWalk].map(({ x, z }) => [x, z]),
+    );
     this.trace(-302, reservoirGuide);
     // Follow the floating gangway onto the apron and turn at the side stairs.
     const bridge = (mooring.bridge[0]! + mooring.bridge[2]!) / 2;

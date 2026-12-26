@@ -1,5 +1,6 @@
 import { Campus, disk } from "./campus";
 import { artsFront } from "./arts-plan";
+import type { Site } from "./arts/frame";
 
 const white = "#f5f4ef",
   frames = "#303f53",
@@ -8,7 +9,7 @@ const white = "#f5f4ef",
 // The road-facing facade has one tall slit at the western corner. The
 // inscription sits on the curved head wall above the four-storey ribbon.
 // Keep this elevation independent of the entrance under the western gallery.
-export function artsSeafront(c: Campus, occupied = false) {
+export function artsSeafront(c: Campus, occupied?: Site) {
   const prior = c.finishKey;
   c.finishKey = "arts";
   c.place(artsFront.x, artsFront.z, artsFront.yaw);
@@ -20,7 +21,7 @@ export function artsSeafront(c: Campus, occupied = false) {
   } else {
     // Inhabited section. The timber floor and bow windows continue to the
     // inside face. The old five-metre backing would hide the entire bay.
-    c.box(0, 4.471, -1.14, 43.1, 8.942, 1.14, white);
+    occupied.wall(0, -1.14, 43.1, 1.14, 0, 8.942, white);
     c.box(0, 14.93, -1.14, 43.1, 4.06, 1.14, white);
   }
   for (let j = 0; j < 34; j++) {
@@ -29,11 +30,12 @@ export function artsSeafront(c: Campus, occupied = false) {
       z = west ? bow(x) : 0.092 * x,
       a = west ? tilt(x) : -0.092;
     const h = west ? 20.3 + 0.041 * (7 - x) - 0.007 * Math.max(0, x - 1) ** 2 : 16.96;
-    if (occupied) c.box(x, 4.53, z - 0.56, 1.305, 9.06, 1.16, glazing, a);
+    if (occupied) occupied.wall(x, z - 0.56, 1.305, 1.16, 0, 9.06, glazing, a);
     else c.box(x, 6.88, z - 0.86, 1.305, 13.76, 1.78, glazing, a);
     for (let i = 0; i < 4; i++) {
       const y = occupied && i === 3 ? 12.75 : i * 3.52;
       c.box(x, y + 0.52, z + 0.13, 1.301, 1.07, 0.54, white, a);
+      if (occupied && i === 0) occupied.block(x, z + 0.13, 1.301, 0.54, -0.015, 1.055, a);
       c.box(x, y + 2.28, z + 0.12, 0.072, 2.51, 0.1, frames, a);
       c.box(x, y + 2.81, z + 0.14, 1.31, 0.074, 0.109, frames, a);
     }
@@ -49,8 +51,10 @@ export function artsSeafront(c: Campus, occupied = false) {
   for (const x of [-20.05, -15.69]) {
     const z = bow(x) + 0.33;
     c.box(x, 10.14, z - 1.24, 2.73, 20.28, 3.37, white, tilt(x));
+    occupied?.block(x, z - 1.24, 2.73, 3.37, 0, 9.06, tilt(x));
   }
   c.box(-17.89, 10.25, 2.26, 1.66, 19.18, 0.24, glazing);
+  occupied?.block(-17.89, 2.26, 1.66, 0.24, 0.66, 9.06);
   for (let j = 0; j < 6; j++) c.box(-17.89, j * 3.53 + 0.57, 2.48, 1.78, 0.59, 0.37, white);
   c.box(-17.89, 20.22, 2.43, 1.9, 1.65, 0.37, white);
   c.box(3.74, 19.38, -1.5, 3.41, 4.18, 3.74, white);

@@ -291,7 +291,7 @@ export function southern(s: Site, furnish: Furnish) {
   s.zone(-2.66, 35, 0.1, 6.86, high, "音乐厅上层 · 向北过桥往 A 楼", undefined, true);
   westGallery(s);
   s.at(west, "416 海侧");
-  artsSeafront(s.c, true);
+  artsSeafront(s.c, s);
   s.at(west, "416 海侧");
   seaStair(s);
 }

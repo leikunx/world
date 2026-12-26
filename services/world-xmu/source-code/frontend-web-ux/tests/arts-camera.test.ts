@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { PerspectiveCamera, Scene } from "three";
 import { artsBuildings } from "../src/pages/home/arts";
+import { frame, north } from "../src/pages/home/arts/axes";
 import { Campus } from "../src/pages/home/campus";
 import { follow, chaseState } from "../src/pages/home/follow-camera";
 import { Game } from "../src/pages/home/game";
@@ -19,6 +20,8 @@ function run(fps: number, reduced: boolean) {
     return {
       z: g.player.z,
       eye: camera.position.y,
+      cx: camera.position.x,
+      cz: camera.position.z,
       height: g.walkCameraHeight(),
       distance: Math.hypot(camera.position.x - g.player.x, camera.position.z - g.player.z),
     };
@@ -71,3 +74,52 @@ for (const fps of [30, 60]) {
     },
   );
 }
+
+test("416 · the sea glazing and its backing stop a pedestrian and the camera below the cafe", () => {
+  const { g, shot } = run(60, true);
+  const floors = g.walks!;
+  for (const [x, z] of [
+    [487.3073, 434.8669],
+    [494.6, 436.83],
+  ] as const) {
+    expect(floors.camera(x, z, 18.65)).toBe(true);
+    expect(floors.blocked(x, z, 17.04, 18.78, 0.34)).toBe(true);
+  }
+  expect(floors.camera(493.8749, 434.4269, 27.5)).toBe(false);
+
+  const at = { x: 495.0927, z: 438.4922 };
+  const normal = (x: number, z: number) =>
+    (x - 494.632) * Math.sin(0.232396) + (z - 436.5459) * Math.cos(0.232396);
+  expect(g.walkTo(at, Math.PI - 0.232396, 0.04)).toBe(true);
+  expect(g.player.x).toBeCloseTo(at.x, 4);
+  for (let i = 0; i < 60; i++) {
+    const { cx, cz } = shot(0);
+    expect(normal(cx, cz)).toBeGreaterThan(0.71);
+  }
+  g.view = -0.232396;
+  for (let i = 0; i < 60; i++) {
+    shot(1);
+    expect(normal(g.player.x, g.player.z)).toBeGreaterThan(0.91);
+  }
+  expect(normal(g.player.x, g.player.z)).toBeLessThan(1.5);
+});
+
+test("418 · the garden plinth is solid only below the lower courtyard and clear of A's recessed steps", () => {
+  const { g } = run(30, false);
+  const walks = g.walks!;
+  for (const [x, z] of [
+    [450.187, 362.021],
+    [446.218, 367.968],
+  ] as const) {
+    expect(walks.camera(x, z, 18.65)).toBe(true);
+    expect(walks.blocked(x, z, 17.04, 18.78, 0.34)).toBe(true);
+    expect(walks.sample(x, z, 2)?.y).toBeCloseTo(22.28, 3);
+  }
+  const p = frame(north, -27.9, -28.4);
+  expect(walks.blocked(p.x, p.z, 22.32, 24.06, 0.34)).toBe(false);
+  expect(g.teleport(p, 0, 0, 2)).toBe(true);
+  expect(g.height).toBeCloseTo(22.28, 3);
+  const steps = frame(north, -5.67, -19.1);
+  expect(walks.sample(steps.x, steps.z, 2)?.y).toBeCloseTo(21.86, 3);
+  expect(walks.blocked(steps.x, steps.z, 21.9, 23.64, 0.34)).toBe(false);
+});
