@@ -31,6 +31,38 @@ class ArtEvidenceTests(unittest.TestCase):
         self.assertEqual(set(self.places), {str(n) for n in range(411, 431)})
         self.assertEqual(len({row["定位键"] for row in self.places.values()}), 20)
 
+    def test_concert_hall_photos_and_observations(self):
+        folder = self.folders["426"]
+        place = read(folder / "地点.json")
+        self.assertIn("演出厅", place["别名"])
+        self.assertEqual(place["别名"], self.places["426"]["别名"])
+        suite = read(folder / "07-测试用例/演出厅.json")
+        evidence = read(folder / suite["依据"])
+        self.assertEqual(evidence["地点"], "426")
+        self.assertEqual(evidence["版本"], suite["版本"])
+        self.assertTrue(evidence["授权"])
+        sources = {ref["编号"]: ref for ref in evidence["资料"]}
+        self.assertEqual(len(sources), len(evidence["资料"]))
+        for ref in sources.values():
+            self.assertTrue(ref["出处"].startswith("https://"))
+            self.assertEqual(ref["文献等级"], "B")
+        self.assertIn("365", sources["落成"]["说明"])
+        self.assertIn("365", sources["厦门日报"]["说明"])
+        photos = [p for ref in sources.values() for p in ref["原片"]]
+        self.assertEqual(len(photos), len({p["摘要"] for p in photos}))
+        for photo in photos:
+            self.assertEqual(photo["等级"], "A")
+            self.assertRegex(photo["摘要"], r"^[0-9a-f]{64}$")
+            self.assertGreater(photo["字节"], 0)
+            self.assertGreater(min(photo["尺寸"]), 300)
+        views = read(folder / suite["取景"])["取景"]
+        self.assertGreaterEqual(len({v["观察位"] for v in views}), 8)
+        self.assertEqual({v["参考组"] for v in views}, {p["视角组"] for p in photos})
+        cases = suite["判据"]
+        self.assertEqual(len({r["编号"] for r in cases}), 12)
+        self.assertEqual({r["维度"] for r in cases}, set(DIMENSIONS))
+        self.assertTrue(all(r["来源"] in sources for r in cases))
+
     def test_sources_and_dated_observations(self):
         inventory = {x["路径"]: x for x in self.additions["资料清单"]}
         documents = read(SERVICE / "not-code/艺术学院/取证.json")["文献"]
