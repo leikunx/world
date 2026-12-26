@@ -156,4 +156,5 @@ export function furongRooms(c: Campus) {
     );
   }
   c.lot = lot;
+  return c.base! + first;
 }

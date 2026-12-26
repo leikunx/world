@@ -1,3 +1,4 @@
+import { aboveWulaoPath } from "./wulao-path";
 import { firstWalk, onFurongPlaza } from "./furong-plan";
 import * as T from "three";
 import type { Game } from "./game";
@@ -295,7 +296,8 @@ export function* planting({ data, rgba, width, height }: SiteMaps, high: boolean
       traits[2 * count + 1] = Math.floor(r() * 9);
       // Consume all random samples before excluding this crown, so a
       // change at the dormitories never replants the rest of the city.
-      if (firstWalk(x, z, size) || onFurongPlaza(x, z, size * 0.65)) continue;
+      if (aboveWulaoPath(x, z, size) || firstWalk(x, z, size) || onFurongPlaza(x, z, size * 0.65))
+        continue;
       count++;
       shadow(x, z, size);
     }

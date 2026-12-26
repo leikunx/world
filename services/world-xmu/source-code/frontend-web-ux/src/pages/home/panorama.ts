@@ -1,9 +1,12 @@
+import { walks } from "./walk-surfaces";
+import { approach } from "./campus-approaches";
+import { wulaoPath } from "./wulao-path";
 import { drawSails } from "./sail-profile";
 import { hulishan } from "./hulishan";
 import { distantShore } from "./sea-horizon";
 
 import * as T from "three";
-import { Campus, disk, post, roof, round, ridge } from "./campus";
+import { Campus, disk, post, roof, round } from "./campus";
 import { canopy } from "./plants";
 import { terrainHeight, seasideLanes } from "./relief";
 import { waterLevels } from "./heightmap";
@@ -13,8 +16,7 @@ import { inGateApproach } from "./gate-clearance";
 import { GradedPaving } from "./graded-paving";
 import { huandaoVerge } from "./huandao-verge";
 
-// Additional scenery outside the campus. These background elements are purely
-// visual and do not alter the saved routes or collision layer.
+// Off-campus scenery. The Wulao trail also registers walkable stonework.
 export function panorama(c: Campus) {
   c.place();
   c.base = 0;
@@ -35,8 +37,8 @@ function tree(c: Campus, x: number, z: number, h: number, palm = false) {
 }
 const spruce = "#35725e",
   stone = "#dfd4bb";
-function pavilion(c: Campus, y: number, r: number) {
-  c.add(roof, 0, y + r * 0.18, 0, r, r * 0.36, r * 0.85, spruce);
+function pavilion(c: Campus, y: number, r: number, tile = spruce) {
+  c.add(roof, 0, y + r * 0.18, 0, r, r * 0.36, r * 0.85, tile);
   c.box(0, y, 0, 2 * r, 0.31, r * 1.7, "#a54f22");
   c.box(0, y + r * 0.37, 0, r * 0.64, 0.44, 0.57, "#efe5b5");
   for (const s of [-1, 1]) {
@@ -111,10 +113,30 @@ function sanctuary(c: Campus) {
     c.place(x, z, -0.37);
     c.base = terrainHeight(x, z);
     const r = Math.max(w, d) * 0.52;
-    pavilion(c, h + 1, r);
+    // The western hall has orange tiles in the view from the south.
+    const tile = id === 164548742 ? "#c7613b" : spruce;
+    pavilion(c, h + 1, r, tile);
     if (id === 164548747 || id === 164548750) {
       c.box(0, h + 5, 0, 1.08 * r, 8, 0.9 * r, "#97432c");
       pavilion(c, h + 9, r * 0.75);
+    }
+  }
+  // A short flight rises from the pond apron to the existing temple
+  // doors. Outside the central aisle, the trees frame the pagodas.
+  c.place(-853, -703, -0.37);
+  c.base = terrainHeight(c.ox, c.oz);
+  approach(c, 0, 10.45, 15.43, 15.6, c.base + 0.51, 5, "#b5b2a7");
+  c.box(0, 0.21, 8.84, 15.6, 0.6, 3.22, "#b5b2a7");
+  walks(c).landing(c, 0, 8.84, 15.6, 3.22, c.base + 0.51);
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < 4; j++) {
+      const u = side * (18.4 + 3.6 * j),
+        v = 19.1 + 0.68 * Math.cos(j * 3.2);
+      const at = c.project(u, v);
+      if (c.game.solid(at.x, at.z, 0.47)) continue;
+      c.base = terrainHeight(at.x, at.z);
+      tree(c, u, v, 4.38 + 0.42 * Math.cos(j * 2.5));
+      c.solid(u, v, 0.38, 0.38, 4.4, true);
     }
   }
   c.place();
@@ -130,7 +152,8 @@ function sanctuary(c: Campus) {
     )
       continue;
     c.base = terrainHeight(x, z);
-    tree(c, x, z, 5 + 8 * c.rnd());
+    const size = 5 + 8 * c.rnd();
+    if (Math.abs(x + 849) > 10 || z > -918) tree(c, x, z, size);
   }
 }
 function mountain(c: Campus) {
@@ -160,7 +183,7 @@ function mountain(c: Campus) {
     const rock = i % 22 === 0,
       r = 3.6 + c.rnd() * 8.4;
     const tint = ["#627d3f", "#375937", "#527235", "#6a853f", "#3f622e"][i % 5]!;
-    c.add(round, x, y, z, r * 1.35, r * 0.97, r, rock ? "#97846d" : tint, i);
+    c.add(round, x, y, z, r * 1.35, r * 0.97, r, rock ? "#b7b4a9" : tint, i);
     if (!rock) {
       for (let j = 0; j < 3; j++)
         c.add(
@@ -178,36 +201,19 @@ function mountain(c: Campus) {
         );
     }
   }
-  for (let i = 0; i < 163; i++) {
-    const x = -849,
-      z = -929 - 0.38 * i,
-      y = height(x, z);
-    c.box(x, y + 0.08, z, 3.35, 0.47, 0.42, "#aca492");
-    if (i % 5 === 0)
-      for (const s of [-1, 1]) {
-        c.add(post, x + s * 1.6, y + 0.6, z, 0.054, 1.19, 0.054, "#715a42");
-        const dy = height(x, z - 1.9) - y;
-        c.box(
-          x + s * 1.6,
-          y + 1.17 + dy * 0.5,
-          z - 0.95,
-          0.095,
-          0.1,
-          Math.hypot(1.9, dy) + 0.08,
-          "#68503b",
-          0,
-          0,
-          Math.atan2(dy, 1.9),
-        );
-      }
-    if (i % 6 === 0) {
-      const side = i % 12 ? 1 : -1;
-      c.base = y;
-      tree(c, x + side * 3.8, z, 5 + c.rnd() * 3.6);
-      c.add(ridge, x - side * 4, y * 0.002, z, 2.55, 1 + c.rnd() * 2, 2.8, "#907f6c", i);
-      c.base = 0;
-    }
+  wulaoPath(c);
+  // Keep shade to the sides of the stair. The 28 tree and offset
+  // samples retain the downstream planting sequence along the coast.
+  for (let i = 0; i < 28; i++) {
+    const side = i % 2 ? 1 : -1;
+    const x = -849 + side * (10.4 + 1.15 * Math.sin(1.76 * i)),
+      z = -929 - 2.28 * i;
+    c.base = height(x, z);
+    const h = 4.08 + c.rnd() * 2.1;
+    const offset = 1.2 + c.rnd() * 1.55;
+    tree(c, x - side * offset, z, h);
   }
+  c.base = 0;
 }
 function waterfront(c: Campus) {
   const paint = new GradedPaving(c);

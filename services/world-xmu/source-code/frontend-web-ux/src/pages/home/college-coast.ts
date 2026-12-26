@@ -66,6 +66,37 @@ function swimming(c: Campus) {
     c.box(s * 4.19, 2.21, 11.92, 1.27, 0.096, 0.12, ivory);
   }
   for (let i = -4; i <= 4; i++) c.box(i * 1.061, 3.75, 11.79, 0.924, 0.495, 0.14, "#5a7885");
+  // 王清明游泳馆/01–02. The tall clerestory is above the gold lettering,
+  // separate from the shorter row over the doors. Leave the lower glass
+  // and handrails clear. Notice text is too small to transcribe.
+  c.box(0, 6.32, 12.18, 10.52, 1.52, 0.15, "#292f38");
+  for (let j = -5; j <= 5; j++) {
+    c.box(j * 0.94, 6.34, 12.276, 0.874, 1.29, 0.072, j % 3 === 1 ? "#415366" : "#384656");
+  }
+  c.box(0, 7.15, 12.37, 10.86, 0.18, 0.76, ivory);
+  for (const s of [-1, 1]) {
+    c.box(s * 5.48, 6.27, 12.23, 0.55, 1.68, 0.36, ivory);
+    // Slim stone returns on the road-facing edges of the brick fins.
+    for (let j = 0; j < 7; j++) {
+      const x = s * (7.78 + j * 2.29);
+      const h = 10.84 + 2.6 * (x / 22) ** 2;
+      c.box(x + s * 0.29, h / 2 + 0.18, 12.19, 0.26, h, 0.102, "#ead8bf");
+    }
+    const u = s * 3.99;
+    c.box(u, 2.2, 12.02, 1.03, 1.41, 0.11, "#bfc6c5");
+    c.sign("", u, 2.2, 12.118, 0.932, 1.3, "#107cb6", "#fff");
+    c.box(u, 2.62, 12.124, 0.81, 0.105, 0.021, "#d9ebeb");
+    for (let j = 0; j < 5; j++)
+      c.box(
+        u - 0.062 * (j % 2),
+        2.43 - j * 0.149,
+        12.124,
+        0.72 - 0.124 * (j % 2),
+        0.034,
+        0.021,
+        "#98cee7",
+      );
+  }
   c.box(0, 0.011, 15.48, 12.49, 0.049, 4.73, "#c0b6aa");
   for (let i = -4; i <= 4; i++) c.box(i * 1.31, 0.041, 15.48, 0.025, 0.012, 4.72, "#a09583");
 }
