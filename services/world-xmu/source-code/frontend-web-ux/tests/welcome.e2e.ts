@@ -21,7 +21,7 @@ test("HTML accepts a name before the first game module and holds it through a mo
     await entry.promise;
     await route.continue();
   });
-  await page.route("**/assets/changfeng.glb", async (route) => {
+  await page.route("**/assets/lanyu.glb", async (route) => {
     if (++attempts === 1) return route.fulfill({ body: "truncated" });
     await model.promise;
     await route.continue();
@@ -64,6 +64,7 @@ test("HTML accepts a name before the first game module and holds it through a mo
   await playable(page);
   await expect(page.locator("#welcome")).toHaveCount(0);
   await expect(page.locator("#hud")).toBeVisible();
+  await expect(page.locator("#world")).toHaveAttribute("data-outfit", "海盐橙");
   await expect.poll(() => currentName(page)).toBe("海风 26");
   expect(attempts).toBe(2);
 });

@@ -13,7 +13,8 @@ import { startTelemetry as connectTelemetry } from "../../shared/telemetry";
 import { needsDockModel, directView, MissingTransfer, modelBytes } from "./model-transfer";
 import { dockOrigin } from "./training-dock";
 import { protagonist } from "./hero";
-import { characterForSave } from "./outfits";
+import { characterForSave, outfitForSave } from "./outfits";
+import { seriesOf } from "../../../../backend-service/characters";
 import { setLight, sunVector } from "./light-study";
 import { streamFinishes } from "./daylight";
 import { loadWaterTraining } from "./blender-buildings";
@@ -227,7 +228,11 @@ async function start(
   const car = sportsCar(scene, canvas, tourLink ? undefined : nearbyCar(record.state));
   let trials: import("./trials").Trials | undefined;
   let rider: import("./passenger").Passenger | undefined;
-  const playerModel = protagonist(scene, characterForSave(record.state), record.state?.outfit);
+  const playerModel = protagonist(
+    scene,
+    characterForSave(record.state),
+    outfitForSave(record.state),
+  );
   const saves = connectSaves(
     game,
     async (state) => {
@@ -242,7 +247,7 @@ async function start(
         selection && car.prepare(selection),
         state !== record.state &&
           playerModel.then((player) =>
-            player.prepareCharacter(characterForSave(state), state.outfit),
+            player.prepareCharacter(characterForSave(state), outfitForSave(state)),
           ),
       ]);
     },
@@ -253,7 +258,7 @@ async function start(
   if (!tourLink) {
     if (record.state?.biking) prepareModules("moto", "low");
     if (record.state?.boating) prepareModules("surf", "low");
-    if (record.state?.flightY !== undefined && record.state.character !== "changfeng")
+    if (record.state?.flightY !== undefined && seriesOf[characterForSave(record.state)] === "jet")
       prepareModules("flight", "low");
   }
   const sky = atmosphere(scene, tier);
@@ -302,7 +307,6 @@ async function start(
       prepareArrival,
       () => campus.ready(),
       car.prepare,
-      student.prepareCharacter,
     ),
     sound = audio((message) => input.notify(message));
   let nextRecital = 0;
@@ -340,7 +344,8 @@ async function start(
       });
   }
   const panel = document.querySelector<HTMLDialogElement>("#trialPanel")!;
-  async function openTrials(link?: string) {
+  type Story = { id: "sword" | "night"; end: (success: boolean, error?: string) => void };
+  async function openTrials(link?: string, story?: Story) {
     if (
       waiting ||
       panel.open ||
@@ -377,14 +382,61 @@ async function start(
         sound.cue,
       );
       input.trials = trials;
-      trials.choose(link);
+      if (story) trials.story(story.id, story.end);
+      else trials.choose(link);
     } catch (error) {
       console.warn(error);
       panel.close();
-      input.notify("挑战暂时无法打开，请检查网络后重试");
+      if (story) story.end(false, "挑战加载失败，请重试");
+      else input.notify("挑战暂时无法打开，请检查网络后重试");
     }
   }
   document.getElementById("trialOpen")!.onclick = () => void openTrials();
+  let journey: import("./wardrobe-flow").View | undefined;
+  const wardrobeOpen = document.getElementById("wardrobeOpen") as HTMLButtonElement;
+  async function dress(reward = false) {
+    if (
+      waiting ||
+      journey ||
+      trials?.active ||
+      rider?.active ||
+      document.querySelector("dialog[open]:not(#menu)")
+    )
+      return;
+    if (!menu.open) input.openMap();
+    const ticket = generation;
+    wardrobeOpen.disabled = true;
+    try {
+      const { wardrobeFlow } = await import("./wardrobe-flow");
+      if (!menu.open || ticket !== generation || document.querySelector("dialog[open]:not(#menu)"))
+        return;
+      wardrobeFlow(
+        {
+          input,
+          scene,
+          camera,
+          prepare: student.prepareCharacter,
+          ready: () => campus.ready(),
+          view: (next) => {
+            journey = next;
+            skyMode = -1;
+          },
+          campus: () => social,
+          story: (id, end) => void openTrials(undefined, { id, end }),
+          save: () => autosave(performance.now() / 1000, true),
+        },
+        reward,
+      );
+    } catch (error) {
+      console.warn("Wardrobe unavailable", error);
+      if (menu.open) hint.textContent = "角色装扮加载失败，请联网重试";
+      else input.notify("角色装扮加载失败，请重试");
+    } finally {
+      wardrobeOpen.disabled = false;
+    }
+  }
+  input.openReward = () => void dress(true);
+  wardrobeOpen.onclick = () => void dress();
   const journal = document.querySelector<HTMLDialogElement>("#album")!;
   let album: import("./album").Album | undefined;
   async function openAlbum() {
@@ -736,6 +788,17 @@ async function start(
   }
   const sites = monumentSites();
   const visitLandmarks = landmarkVisits(scene, canvas, camera);
+  const journeyFocus = new T.Vector3(),
+    projection = new T.Vector3();
+  function journeyInFrame(x: number, y: number, z: number) {
+    projection.set(x, y, z).project(camera);
+    return (
+      Math.abs(projection.x) < 1.15 &&
+      Math.abs(projection.y) < 1.15 &&
+      projection.z < 1 &&
+      projection.z > 0
+    );
+  }
   const { warm, pause } = nearby(sites);
   function monumentStatus(site: Monument, state: "loading" | "ready" | "error") {
     canvas.setAttribute("data-" + site.name, state);
@@ -750,12 +813,14 @@ async function start(
   const canRest = standby(camera, game, tier === "high");
   const traveling = () => !!(rider?.active && !rider.waiting) || input.steering || game.inMotion;
   const active = () =>
+    !!journey ||
     !!album?.shooting ||
     (!photo && !!(trials?.timing || traveling() || input.navigation?.state === "planning"));
   function frame(now: number, dt: number, settled: boolean, inputDt: number, refresh: boolean) {
     const t = now / 1000;
     const filming = album?.shooting;
-    photo = filming || (photograph?.update() ?? false);
+    const lens = journey;
+    photo = !!lens || filming || (photograph?.update() ?? false);
     // Closing a tour (or opening an unknown link) can reveal a saved
     // walker on the pontoon. A tour jump may have moved them elsewhere.
     if (!photo && returningFromTour) {
@@ -785,7 +850,16 @@ async function start(
     const delta = seconds * (filming ? album!.rate : 1);
     elapsed += delta;
     if (filming) album!.compose(elapsed, delta);
-    if (!photo) {
+    if (lens) {
+      lens.compose(elapsed, delta);
+      if (skyMode !== lens.light) {
+        skyMode = lens.light;
+        setLight(scene, sun, skyMode);
+        lightOffset.copy(sunVector).multiplyScalar(67);
+      }
+      camera.getWorldDirection(sun.target.position).multiplyScalar(12).add(camera.position);
+      sun.position.copy(sun.target.position).add(lightOffset);
+    } else if (!photo) {
       if (skyMode !== game.daylight) {
         skyMode = game.daylight;
         setLight(scene, sun, skyMode);
@@ -808,6 +882,7 @@ async function start(
     const liningChange = visitLingyun(now);
     const muralChange = showMurals(photo, now);
     const still =
+      !lens &&
       !friendsChanged &&
       !liningChange &&
       !muralChange &&
@@ -822,7 +897,7 @@ async function start(
         camera,
         canvas.height,
         photo && Number(canvas.dataset.selectedMural) > 0,
-        filming,
+        filming || !!lens,
       );
     }
     if (forest) {
@@ -864,7 +939,8 @@ async function start(
       // Desktop already updates window and canopy geometry together.
       if (canvas.dataset.quality !== "high") campus.updateDetail(camera, canvas.height, photo);
       draw(() => sky(elapsed, camera, renderer));
-      if (filming) album!.capture();
+      if (lens) lens.capture();
+      else if (filming) album!.capture();
       else if (photo) photograph?.capture();
       else social?.capture(renderer);
     }
@@ -904,6 +980,16 @@ async function start(
     // An aerial camera can be hundreds of metres from its focus. A broad
     // overview has no local destination to prepare.
     if (photo) pause();
+    if (lens) {
+      if (journey === lens) {
+        const destination = camera
+          .getWorldDirection(journeyFocus)
+          .multiplyScalar(camera.position.y > 20 ? 225 : 12)
+          .add(camera.position);
+        visitLandmarks(destination.x, destination.z, journeyInFrame);
+      }
+      return;
+    }
     if (filming) return;
     const focus = photo && photograph ? photograph.focus() : camera.position;
     if (!focus) return;
@@ -981,7 +1067,7 @@ async function start(
       frame(...args);
       return active();
     },
-    () => !!album?.shooting,
+    () => !!journey || !!album?.shooting,
     traveling,
     () => {
       sound(game, true);

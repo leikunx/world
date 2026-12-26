@@ -5,7 +5,7 @@ import { gameTitle } from "../../shared/site";
 import { artsWalk, artsCourt, entranceView } from "./arts-plan";
 import { dockOrigin, dockHeading } from "./training-dock";
 import { gatePoint, gates } from "./gates";
-import { orbitLimit, type CarModel, type Character } from "../../../../backend-service/save";
+import { orbitLimit, type CarModel } from "../../../../backend-service/save";
 import { west, east } from "./relief";
 import { completeGrid } from "./heightmap";
 import { Game, distance, stampRadius, stops, type Point, type WalkTarget } from "./game";
@@ -21,7 +21,7 @@ import {
   travelTarget,
   type PrepareArrival,
 } from "./atlas";
-import { characters, cycleSkin, otherCharacter, skinName, swatch, type Wardrobe } from "./outfits";
+import { seriesOf } from "../../../../backend-service/characters";
 import { cars } from "./cars";
 const el = (id: string) => document.getElementById(id)!;
 function text(id: string, value: string) {
@@ -73,6 +73,7 @@ function drawMap(g: Game, full: boolean, route?: WalkingGuide, compact = false) 
 
 type WalkRequest = { guide?: WalkingGuide; failed?: boolean };
 export class Input {
+  openReward?: () => void;
   ride?: import("./passenger").Passenger;
   trials?: import("./trials").Trials;
   constructor(
@@ -80,7 +81,6 @@ export class Input {
     readonly prepareArrival: PrepareArrival,
     private readonly district: () => Promise<unknown>,
     private readonly prepareCar: (model: CarModel) => Promise<void>,
-    private readonly prepareCharacter: (name: Character, outfit: number) => Promise<void>,
   ) {}
   menu = el("menu") as HTMLDialogElement;
   world = el("world");
@@ -217,13 +217,11 @@ export class Input {
       this.g.onRoof,
       this.g.onBridge,
       this.g.approachingRoof,
-      this.g.character === "changfeng",
+      this.g.character,
       room,
       walkView,
       flightBlocked,
-    ]
-      .map(Number)
-      .join("");
+    ].join("|");
     if (state !== this.lastMode) {
       const wasBoat = this.world.dataset.travel === "water";
       this.world.dataset.surface = this.g.onBridge
@@ -276,9 +274,7 @@ export class Input {
       el("bike").hidden = room || mode || boating || falling || this.g.onRoof || this.g.onBridge;
       const bikeAction = flying
         ? biking
-          ? this.g.character === "changfeng"
-            ? "机甲"
-            : "背包"
+          ? this.g.flightName.slice(-2)
           : "飞翼"
         : biking
           ? "下摩托"
@@ -306,7 +302,7 @@ export class Input {
             ? "<kbd>W S</kbd> 油门 / 倒车 <kbd>A D</kbd> 转向 <kbd>空格</kbd> 刹车"
             : boating
               ? "<kbd>W A S D</kbd> 驾艇 <kbd>Shift</kbd> 加速 · 靠岸自动下艇"
-              : "<kbd>W A S D</kbd> 移动 <kbd>Shift</kbd> 加速 <kbd>H</kbd> 角色 <kbd>T</kbd> 皮肤 <kbd>N</kbd> 时段";
+              : "<kbd>W A S D</kbd> 移动 <kbd>Shift</kbd> 加速 <kbd>Esc</kbd> 菜单 <kbd>N</kbd> 时段";
       el("help").innerHTML =
         `<span class="movement">${movement}</span><span id="lookHint">${this.lookHint}</span>` +
         '<span class="mapShortcut"><kbd>M</kbd> 地图</span>';
@@ -419,9 +415,7 @@ export class Input {
           : flying
             ? biking
               ? "飞翼"
-              : this.g.character === "changfeng"
-                ? "长风机甲"
-                : "喷气背包"
+              : this.g.flightName
             : boating
               ? "水上摩托"
               : onFoot ||
@@ -786,14 +780,7 @@ export class Input {
     this.v = -dy / mag;
     this.knob.style.transform = "translate(" + this.h * r + "px," + -this.v * r + "px)";
   };
-  private pendingLook?: Wardrobe;
   refreshOptions() {
-    const look = this.pendingLook ?? this.g;
-    const name = characters[look.character];
-    const next = characters[otherCharacter(look.character)];
-    text("characterName", this.pendingLook ? "取消加载" + name : name + " → " + next);
-    text("skinName", skinName(look));
-    el("swatch").style.background = "linear-gradient(125deg," + swatch(look) + ")";
     el("hour").textContent = "时段 · " + ["晴天", "日落", "夜景", "阴天", "余晖"][this.g.daylight];
   }
   private pressed(...names: string[]) {
@@ -819,65 +806,12 @@ export class Input {
       this.refresh(performance.now() / 1000);
     };
     el("bike").onclick = bike;
-    // Keep the current character playable and saved until the new rig is ready.
-    // A second press cancels the switch. Skin presses during loading belong to
-    // the requested character, including when the connection is slow.
-    const clearSelection = () => {
-      this.pendingLook = undefined;
-      this.refreshOptions();
-    };
-    // An import must supersede any selection still in flight.
-    el("importSave").addEventListener("click", clearSelection);
-    const character = async () => {
-      this.menu.close();
-      if (this.pendingLook) {
-        clearSelection();
-        this.notify("已取消切换 · " + characters[this.g.character]);
-        return;
-      }
-      const next = otherCharacter(this.g.character);
-      const { outfit, mechSkin } = this.g;
-      const request = { character: next, outfit, mechSkin };
-      this.pendingLook = request;
-      this.notify("正在加载" + characters[next] + "…");
-      try {
-        await this.prepareCharacter(next, this.g.outfit);
-        if (this.pendingLook !== request || this.trials?.active || this.ride?.active) return;
-        Object.assign(this.g, request);
-        const hint = this.g.driving
-          ? " · 下车后可见"
-          : next === "changfeng" && !this.g.flying
-            ? this.mobile
-              ? " · 点腾云起飞"
-              : " · 按 F 起飞"
-            : "";
-        this.notify(characters[next] + " · " + skinName(this.g) + hint);
-      } catch {
-        if (this.pendingLook === request)
-          this.notify("角色加载失败，已保留" + characters[this.g.character] + "，请重试");
-      } finally {
-        if (this.pendingLook === request) clearSelection();
-      }
-    };
-    const outfit = () => {
-      this.menu.close();
-      const look = this.pendingLook ?? this.g;
-      cycleSkin(look);
-      this.refreshOptions();
-      this.notify(
-        (this.pendingLook ? "正在加载" + characters[look.character] : "皮肤") +
-          " · " +
-          skinName(look),
-      );
-    };
     const sky = () => {
       this.g.daylight = (this.g.daylight + 1) % 5;
       this.menu.close();
       this.refreshOptions();
       this.notify(el("hour").textContent!);
     };
-    el("character").onclick = character;
-    el("appearance").onclick = outfit;
     el("hour").onclick = sky;
     for (const id of ["tour", "mapButton", "pause"]) el(id).onclick = this.openMap;
     // The HUD can become visible under a stationary pointer before the
@@ -893,7 +827,7 @@ export class Input {
           // A touch pointer enters on contact. Do not queue an imminent
           // vehicle switch behind the district's speculative modules.
           const pressing = event instanceof PointerEvent && event.pointerType === "touch";
-          if (group === "flight" && this.g.character === "changfeng") return;
+          if (group === "flight" && seriesOf[this.g.character] !== "jet") return;
           if (canWarm())
             prepareModules(
               group,
@@ -972,8 +906,6 @@ export class Input {
         }
         if (this.menu.open && !e.repeat && !document.querySelector("dialog[open]:not(#menu)")) {
           if (e.code === "KeyM") this.menu.close();
-          if (e.code === "KeyH") void character();
-          if (e.code === "KeyT") outfit();
         }
         return;
       }
@@ -986,17 +918,11 @@ export class Input {
         else el("trialOpen").click();
         return;
       }
-      if (
-        this.trials?.active &&
-        ["KeyM", "KeyE", "KeyB", "KeyF", "KeyN", "KeyH", "KeyT"].includes(e.code)
-      )
-        return;
+      if (this.trials?.active && ["KeyM", "KeyE", "KeyB", "KeyF", "KeyN"].includes(e.code)) return;
       if (e.code === "KeyP" && !this.trials?.active) return el("albumOpen").click();
       if (e.code === "KeyG") return el("target").click();
       if (e.code === "KeyX") return void this.changeCar();
       if (e.code === "KeyB") return bike();
-      if (e.code === "KeyH") return void character();
-      if (e.code === "KeyT") return outfit();
       if (e.code === "KeyN") return sky();
       if (e.code === "KeyF") return flight();
       if (e.code === "KeyV") return perspective();
@@ -1225,9 +1151,8 @@ export function controls(
   prepareArrival: PrepareArrival,
   district: () => Promise<unknown>,
   prepareCar: (model: CarModel) => Promise<void>,
-  prepareCharacter: (name: Character, outfit: number) => Promise<void>,
 ) {
-  const input = new Input(game, prepareArrival, district, prepareCar, prepareCharacter);
+  const input = new Input(game, prepareArrival, district, prepareCar);
   return {
     input,
     advance: input.listen(),

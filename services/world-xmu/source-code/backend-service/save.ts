@@ -1,3 +1,12 @@
+import {
+  type Character,
+  type Experience,
+  type Styles,
+  isCharacter,
+  validStyles,
+  validProgress,
+} from "./characters";
+export type { Character } from "./characters";
 import { stops, bounds } from "./landmarks";
 
 type Position = { x: number; z: number };
@@ -9,7 +18,6 @@ export const fallGravity = 9.81;
 // Bound the conserved energy so a resumed descent can always be saved again.
 const fallEnergyLimit = 76 ** 2 + 2 * fallGravity * (flightCeiling + 0.15) + 0.01;
 export const fallLimit = Math.sqrt(fallEnergyLimit);
-export type Character = "lanyu" | "changfeng";
 export type CarModel = "gt3" | "electric";
 export const defaultCarModel: CarModel = "gt3";
 // Ground and the entry floor are inferred. Above-grade hints are identifiers,
@@ -30,7 +38,9 @@ export interface SaveData {
   resumeWing?: boolean;
   rooftop?: boolean;
   walkLevel?: InteriorLevel;
-  // Keep both wardrobes when the other character is on screen.
+  // Keep v1 outfit and mechSkin independent of newer characters.
+  styles?: Styles;
+  experiences?: Experience[];
   character?: Character;
   mechSkin?: number;
   outfit?: number;
@@ -109,7 +119,9 @@ export function isSaveData(input: unknown): input is SaveData {
           (s.fallSpeed !== undefined && s.approachPoint !== undefined)))) &&
     (s.resumeWing === undefined ||
       (s.resumeWing === true && !s.biking && s.fallSpeed !== undefined)) &&
-    (s.character === undefined || s.character === "lanyu" || s.character === "changfeng") &&
+    (s.character === undefined || isCharacter(s.character)) &&
+    (s.styles === undefined || validStyles(s.styles)) &&
+    (s.experiences === undefined || validProgress(s.experiences)) &&
     (s.mechSkin === undefined || [0, 1, 2].includes(s.mechSkin)) &&
     (s.outfit === undefined || [0, 1, 2].includes(s.outfit)) &&
     (s.daylight === undefined || [0, 1, 2, 3].includes(s.daylight)) &&

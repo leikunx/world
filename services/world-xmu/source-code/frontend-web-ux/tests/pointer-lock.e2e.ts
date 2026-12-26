@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { Game } from "../src/pages/home/game";
+import { seedSave } from "./local-progress";
 
 const camera = (page: Page) =>
   page.evaluate(() => ({ view: window.game.view, pitch: window.game.pitch }));
@@ -20,6 +22,11 @@ async function lock(page: Page) {
 test("click to look around hands-free, then Escape releases before pausing", async ({
   page,
 }, info) => {
+  await seedSave(page, {
+    ...new Game().snapshot(),
+    character: "changfeng",
+    experiences: ["lake", "field"],
+  });
   await play(page);
   await expect(page.locator("#help")).toContainText("锁定鼠标");
   await lock(page);

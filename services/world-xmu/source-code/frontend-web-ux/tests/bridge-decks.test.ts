@@ -291,7 +291,8 @@ test("an exposed north stair accepts a landing just beyond the edge of the viadu
   frames(g, 600);
   expect(g.onFootbridge).toBe(true);
   expect(g.height).toBeCloseTo(footbridge.deck(x, z)!.y, 3);
-  expect(g.toggleFlight()).toContain("长风双引擎启动");
+  expect(g.character).toBe("lanyu");
+  expect(g.toggleFlight()).toContain("喷气背包启动");
   expect(g.flying).toBe(true);
 });
 

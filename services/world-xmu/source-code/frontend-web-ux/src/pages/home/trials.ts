@@ -6,6 +6,8 @@ import { TrialRun, clockText, medal, personalBest, recordRun, type Timecard } fr
 import { TrialGates } from "./trial-gates";
 import { illustration } from "./trial-art";
 import { TimingBoard } from "./trial-timing";
+import { stories, StoryRun, type StoryId } from "./trial-story";
+import type { StoryEffects } from "./trial-story-effects";
 import "./trials.css";
 
 const closeButton = '<button id="trialClose" aria-label="关闭挑战面板">×</button>';
@@ -61,16 +63,20 @@ export class Trials {
   private resumeTrip?: () => void;
   home?: ReturnType<Game["snapshot"]>;
   private run?: TrialRun;
+  private storySession?: { id: StoryId; end: (success: boolean) => void };
+  private storyRun?: StoryRun;
+  private storyEffects?: StoryEffects;
+  private makeStoryEffects?: typeof import("./trial-story-effects").makeStoryEffects;
   private gates?: TrialGates;
   private readonly board: TimingBoard;
   private best?: Timecard;
   private serial = 0;
   private contacts = 0;
   get active() {
-    return !!this.run;
+    return !!this.run || !!this.storyRun;
   }
   get timing() {
-    return !!this.run?.elapsed;
+    return !!this.run?.elapsed || !!this.storyRun;
   }
 
   constructor(
@@ -98,7 +104,8 @@ export class Trials {
           void this.start();
           break;
         case "trialCancel":
-          this.choose();
+          if (this.storySession) this.leave();
+          else this.choose();
           break;
         case "trialRetry":
           this.retry();
@@ -122,6 +129,9 @@ export class Trials {
       e.preventDefault();
       this.dismiss();
     });
+    panel.addEventListener("close", () => {
+      if (this.storySession && !panel.open && panel.dataset.phase !== "playing") this.leave();
+    });
   }
   private get game() {
     return this.input.g;
@@ -137,8 +147,8 @@ export class Trials {
   }
   private dismiss() {
     const phase = this.panel.dataset.phase;
-    if (phase === "loading") this.choose();
-    else if (phase === "paused") this.resume();
+    if (phase === "paused") this.resume();
+    else if (phase === "loading" && !this.storySession) this.choose();
     else this.leave();
   }
   choose(link?: string, failed = false) {
@@ -162,27 +172,69 @@ export class Trials {
       "#trialStart",
     );
   }
+  story(id: StoryId, end: (success: boolean) => void) {
+    if (this.active || this.storySession) return;
+    this.serial++;
+    this.storySession = { id, end };
+    const story = stories[id];
+    this.panel.dataset.story = id;
+    this.panel.setAttribute("aria-label", story.title);
+    this.show(
+      "story",
+      `<div class="trialTitle"><h2>${story.title}</h2>${closeButton}</div>
+      <div class="trialFeature storyFeature">
+        ${illustration(story.course.id)}
+        <div><small>${story.course.gates.length} 道${story.gate} · 剧情挑战</small>
+        <h3>${story.cast}</h3><p>${story.intro}</p></div>
+      </div>
+      <div class="trialTip">${controls(story.course, this.input.mobile)}</div>
+      <p class="trialRules">不限时。漏过一道门可原路返回。结束后回到原处。</p>
+      <div class="trialActions">${leaveButton}<button class="trialGo" id="trialStart">${story.ready} →</button></div>`,
+      "#trialStart",
+    );
+  }
   private async start() {
     const generation = ++this.serial;
-    const c = this.selected;
+    const story = this.storySession && stories[this.storySession.id];
+    const c = story?.course ?? this.selected;
     this.show(
       "loading",
-      `<div class="trialTitle"><h2>${c.name}</h2></div>
+      `<div class="trialTitle"><h2>${story?.title ?? c.name}</h2></div>
       <div class="trialActions"><span role="status">正在准备路线和装备…</span><button id="trialCancel">取消</button></div>`,
       "#trialCancel",
     );
     try {
-      await this.prepare(c.id);
+      const [, effects] = await Promise.all([
+        this.prepare(c.id),
+        story && !this.makeStoryEffects ? import("./trial-story-effects") : undefined,
+      ]);
       if (this.serial !== generation || !this.panel.open) return;
+      if (effects) this.makeStoryEffects = effects.makeStoryEffects;
       this.home = this.game.snapshot();
       this.resumeTrip = this.game.suspendTrip();
-      this.launch();
+      if (story) this.launchStory(story.id);
+      else this.launch();
     } catch (error) {
       if (this.serial !== generation) return;
       console.warn(error);
       this.release();
-      this.choose(undefined, true);
+      if (story) this.storyFailure(story.id, "路线或装备载入失败，请联网重试。");
+      else this.choose(undefined, true);
     }
+  }
+  private launchStory(id: StoryId) {
+    const story = stories[id];
+    if (!startCourse(this.game, story.course)) {
+      this.release();
+      this.storyFailure(id, "暂时无法到达起点，请重试。");
+      return;
+    }
+    this.gates?.dispose();
+    this.storyEffects?.dispose();
+    this.storyRun = new StoryRun(story);
+    this.gates = new TrialGates(this.scene, this.game, story.course, id);
+    this.storyEffects = this.makeStoryEffects?.(this.scene, id);
+    this.begin(controls(story.course, this.input.mobile));
   }
   private launch() {
     const c = this.selected;
@@ -196,23 +248,43 @@ export class Trials {
     this.best = personalBest(c);
     this.run = new TrialRun(c);
     this.contacts = this.game.crowd?.contacts ?? 0;
+    this.begin(controls(c, this.input.mobile));
+  }
+  private begin(tip: string) {
     this.input.menu.close();
     this.input.mapTime = -1;
     this.input.lastMode = "";
-    this.board.start(this.run, controls(c, this.input.mobile));
+    this.board.start((this.storyRun ?? this.run)!, tip);
     this.cue([523, 784]);
     this.resume();
   }
   private resume() {
     this.input.releaseMouse();
     this.input.clearInput();
-    this.panel.close();
     this.panel.dataset.phase = "playing";
+    this.panel.close();
   }
   retry() {
-    if (this.active) this.launch();
+    if (this.storySession) {
+      if (this.panel.dataset.phase === "loading") return;
+      if (this.storyRun?.finished) this.leave();
+      else if (this.resumeTrip) this.launchStory(this.storySession.id);
+      else void this.start();
+    } else if (this.active) this.launch();
   }
   pause() {
+    if (this.storyRun && !this.panel.open) {
+      const r = this.storyRun;
+      this.show(
+        "paused",
+        `<div class="trialTitle"><h2>${r.story.title} · 已暂停</h2>${closeButton}</div>
+        <div class="trialClock">已通过 ${r.index} / ${r.course.gates.length} 道${r.story.gate}</div>
+        <div class="trialTip">${controls(r.course, this.input.mobile)}</div>
+        <div class="trialActions">${leaveButton}<button id="trialRetry">重新开始</button><button id="trialResume" class="trialGo">继续挑战</button></div>`,
+        "#trialResume",
+      );
+      return;
+    }
     const r = this.run;
     if (!r || this.panel.open) return;
     this.show(
@@ -263,7 +335,59 @@ export class Trials {
       "#trialRetry",
     );
   }
+  private storyFailure(id: StoryId, reason: string) {
+    const title = stories[id].title;
+    this.cue([392, 294]);
+    this.show(
+      "result",
+      `<div class="trialTitle"><h2>${title}</h2>${closeButton}</div>
+      <p class="trialTip" role="alert">${reason}</p>
+      <div class="trialActions">${leaveButton}${retryButton}</div>`,
+      "#trialRetry",
+    );
+  }
+  private stepStory(r: StoryRun, dt: number) {
+    if (this.panel.open) return true;
+    const g = this.game;
+    if (
+      !r.finished &&
+      (g.falling || g.boating || g.driving || (r.story.id === "sword" ? !g.flying : !g.biking))
+    ) {
+      this.storyFailure(r.story.id, "已离开挑战所需的行进方式。可以重试或返回漫游。");
+      return true;
+    }
+    const index = r.index;
+    const missed = r.missed;
+    const finished = r.finished;
+    r.step(dt, g.subject, g.height, g.underground);
+    if (r.index !== index) {
+      let message = `已过第 ${r.index} 道${r.story.gate}`;
+      if (r.story.id === "sword" && r.index === 6) {
+        g.toggleBike();
+        message = "飞剑破风而来 · 踏剑穿过最后一道风门";
+        this.cue([440, 659, 880]);
+      } else if (r.leavingTunnel) {
+        message = "黑羽已过八门 · 沿路驶向隧道出口";
+        this.cue([523, 784]);
+      } else this.cue([659, 988]);
+      this.board.flash(message, false, r.elapsed);
+    } else if (!missed && r.missed) this.cue([330, 220]);
+    if (!finished && r.finished) {
+      if (r.story.id === "night") {
+        g.toggleFlight();
+        if (g.flying && g.biking) g.toggleBike();
+      }
+      this.board.flash(r.story.finale, false, r.elapsed);
+      this.cue([523, 659, 784, 1047]);
+    }
+    if (r.finishedAt !== undefined && r.elapsed - r.finishedAt >= 1.65) {
+      this.leave();
+      return true;
+    }
+    return false;
+  }
   step(dt: number) {
+    if (this.storyRun) return this.stepStory(this.storyRun, dt);
     const r = this.run;
     if (!r) return false;
     const g = this.game;
@@ -292,6 +416,12 @@ export class Trials {
     return false;
   }
   draw(t: number) {
+    if (this.storyRun) {
+      this.gates?.draw(this.storyRun, t);
+      this.storyEffects?.draw(this.storyRun, this.game);
+      this.board.drawStory(this.storyRun, this.game);
+      return;
+    }
     if (!this.run) return;
     this.gates?.draw(this.run, t);
     this.board.draw(this.run, this.game);
@@ -300,6 +430,9 @@ export class Trials {
     this.serial++;
     this.gates?.dispose();
     this.gates = undefined;
+    this.storyEffects?.dispose();
+    this.storyEffects = undefined;
+    this.storyRun = undefined;
     this.run = undefined;
     if (!this.resumeTrip) return;
     this.resumeTrip();
@@ -311,8 +444,16 @@ export class Trials {
     this.input.refresh(performance.now() / 1000);
   }
   private leave() {
+    const session = this.storySession;
+    const success = !!this.storyRun?.finished;
+    this.storySession = undefined;
     this.release();
     this.input.clearInput();
     this.panel.close();
+    if (session) {
+      delete this.panel.dataset.story;
+      this.panel.setAttribute("aria-label", "厦园挑战");
+      session.end(success);
+    }
   }
 }

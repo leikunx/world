@@ -1,5 +1,7 @@
 import { angleDiff, type Game, distance } from "./game";
 import { type TrialRun, type Timecard, maxSeconds } from "./trial-run";
+import type { Checkpoint } from "./trial-courses";
+import type { StoryRun } from "./trial-story";
 
 const el = (id: string) => document.getElementById(id)!;
 function setText(node: HTMLElement, value: string) {
@@ -35,17 +37,20 @@ export class TimingBoard {
     this.splitBoard = el("trialSplit");
     this.progress = el("trialProgress");
   }
-  start(r: TrialRun, tip: string) {
+  start(r: TrialRun | StoryRun, tip: string) {
     this.tip = tip;
     this.until = 0;
     this.splitBoard.hidden = true;
     document.body.dataset.trial = r.course.id;
+    this.time.hidden = "story" in r;
+    if ("story" in r) document.body.dataset.trialStory = r.story.id;
     this.root.hidden = false;
     el("notice").hidden = true;
     el("trialMarks").innerHTML = r.course.gates.map(() => "<i></i>").join("");
   }
   stop() {
     delete document.body.dataset.trial;
+    delete document.body.dataset.trialStory;
     this.root.hidden = true;
   }
   flash(text: string, warn: boolean, t: number) {
@@ -79,11 +84,6 @@ export class TimingBoard {
       return;
     }
     if (run.elapsed >= this.until && !this.splitBoard.hidden) this.splitBoard.hidden = true;
-    const subject = game.subject;
-    const d = distance(target, subject);
-    const yaw = angleDiff(Math.atan2(target.x - subject.x, subject.z - target.z), game.view);
-    const h = (target.altitude ?? game.height) - game.height;
-    const aim = Math.abs(h) > 1 ? `　${h > 0 ? "上升" : "下降"} ${Math.round(Math.abs(h))} m` : "";
     const next = run.parking
       ? "停车区"
       : run.index === run.course.gates.length - 1
@@ -91,8 +91,7 @@ export class TimingBoard {
         : run.course.id === "flight"
           ? "风门"
           : "旗门";
-    this.arrow.style.transform = `rotate(${yaw.toFixed(3)}rad)`;
-    setText(this.goal, `${next} ${Math.round(d)} m${aim}`);
+    const d = this.pointAt(target, game, next);
     let tip = run.elapsed === 0 ? this.tip : "";
     if (run.missed) {
       tip = run.parking
@@ -106,8 +105,46 @@ export class TimingBoard {
     } else if (run.elapsed > maxSeconds - 10)
       tip = "倒计时　" + Math.ceil(maxSeconds - run.elapsed) + " 秒";
     else if (!this.mobile && !tip) tip = "R 重试　·　Esc 暂停";
-    this.advice.toggleAttribute("hidden", !tip);
-    this.advice.classList.toggle("warning", run.missed || run.parking);
-    setText(this.advice, tip);
+    this.hint(tip, run.missed || run.parking);
+  }
+  drawStory(run: StoryRun, game: Game) {
+    const { story, index, course } = run;
+    setText(this.progress, `${story.title}　${index}/${course.gates.length}`);
+    const marks = el("trialMarks").children;
+    for (let i = 0; i < marks.length; i++) marks[i]!.classList.toggle("precise", i < index);
+    const target = run.target;
+    if (!target) {
+      setText(this.goal, "已完成");
+      this.arrow.style.transform = "";
+      this.hint("", false);
+      return;
+    }
+    if (run.elapsed >= this.until) this.splitBoard.hidden = true;
+    this.pointAt(target, game, run.leavingTunnel ? "隧道出口" : story.gate);
+    this.hint(
+      run.missed
+        ? "漏过一道门，沿箭头返回"
+        : run.leavingTunnel
+          ? "沿原路驶出隧道，黑羽在出口等你"
+          : this.mobile && index > 0
+            ? ""
+            : this.tip,
+      run.missed,
+    );
+  }
+  private pointAt(target: Checkpoint, game: Game, label: string) {
+    const subject = game.subject;
+    const d = distance(target, subject);
+    const yaw = angleDiff(Math.atan2(target.x - subject.x, subject.z - target.z), game.view);
+    const h = (target.altitude ?? game.height) - game.height;
+    const aim = Math.abs(h) > 1 ? `　${h > 0 ? "上升" : "下降"} ${Math.round(Math.abs(h))} m` : "";
+    this.arrow.style.transform = `rotate(${yaw.toFixed(3)}rad)`;
+    setText(this.goal, `${label} ${Math.round(d)} m${aim}`);
+    return d;
+  }
+  private hint(text: string, warning: boolean) {
+    this.advice.toggleAttribute("hidden", !text);
+    this.advice.classList.toggle("warning", warning);
+    setText(this.advice, text);
   }
 }

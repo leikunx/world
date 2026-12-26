@@ -6,6 +6,7 @@ import { delimiter, dirname, join, resolve } from "node:path";
 import { brotliDecompressSync, gunzipSync, zstdDecompressSync } from "node:zlib";
 import { readRegion } from "../../services/world-xmu/source-code/frontend-web-ux/src/pages/home/area-frame";
 import { unpackGeometry } from "../../services/world-xmu/source-code/frontend-web-ux/src/shared/geometry-transfer";
+import { characters } from "../../services/world-xmu/source-code/backend-service/characters";
 import { landmarkFiles } from "../../services/world-xmu/source-code/development-automation/landmark-files";
 import {
   splitRecording,
@@ -30,6 +31,7 @@ const backend = [
   "version",
   "landmarks",
   "save",
+  "characters",
   "issue-types",
   "issue-images",
   ...shared,
@@ -55,7 +57,8 @@ const modelNames = [
   "siming-detail",
   "hero",
   "egret",
-  "changfeng",
+  ...Object.keys(characters),
+  "lanyu-lite",
   "campus-white",
   "watersports",
   "transit",
@@ -290,6 +293,7 @@ function addClient(contents: Contents, service: string) {
           /^assets\/(materials\/)?[A-Za-z0-9_-]+\.(ttf|webp)$/.test(name) ||
           name === "assets/arts-inscription-OFL.txt" ||
           name === "assets/projections.json")) ||
+      /^assets\/roster-portraits-[A-Za-z0-9_-]{8}\.webp$/.test(name) ||
       /^assets\/[A-Za-z0-9_-]+-[A-Za-z0-9_-]{8}\.(css|js)$/.test(name);
     assert(
       allowed && names.has(name) && (name === file || packed.test(name)),
@@ -313,6 +317,13 @@ function addClient(contents: Contents, service: string) {
       } else {
         if (publicNames.has(file))
           assert(bytes.equals(read(source, file)), "Public asset changed: " + file);
+        if (file.startsWith("assets/roster-portraits-") && file.endsWith(".webp")) {
+          const atlas = read(
+            service,
+            "source-code/frontend-web-ux/src/pages/home/roster-portraits.webp",
+          );
+          assert(bytes.equals(atlas), "Changed wardrobe portrait atlas");
+        }
         if (file === verification) assert(bytes.length === 40, "Invalid verification file");
       }
       return bytes;

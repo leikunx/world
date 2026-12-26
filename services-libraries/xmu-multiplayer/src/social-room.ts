@@ -41,6 +41,7 @@ export class Campus {
     readonly db: SocialStore,
     readonly guard = new Guard(),
     private population?: () => number,
+    private allowCharacter?: (id: string) => boolean,
   ) {}
   private get users() {
     return this.population?.() ?? this.active.size;
@@ -209,9 +210,11 @@ export class Campus {
     }
     if (!m || typeof m !== "object" || typeof m.type !== "string") return;
     if (m.type === "move") {
-      if (!validMotion(m.pose)) return;
+      const { pose } = m;
+      if (!validMotion(pose, this.allowCharacter)) return;
+      if (!this.allowCharacter && pose.character !== undefined) delete pose.character;
       // The five Hz client also sends one final position before an action.
-      this.street.move(g, m.pose);
+      this.street.move(g, pose);
       return;
     }
     if (++g.actions > 12) return g.note("操作太快，请稍候");

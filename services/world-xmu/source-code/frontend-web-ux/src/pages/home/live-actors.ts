@@ -1,23 +1,24 @@
 import { CampusVisitors, type Costume } from "@libraries/xmu-multiplayer/actors";
 import * as T from "three";
-import { clone } from "three/addons/utils/SkeletonUtils.js";
 import type { Peer } from "@libraries/xmu-multiplayer/protocol";
-import { sets } from "@libraries/world-actors/appearance";
+import { seriesOf, type Character } from "../../../../backend-service/characters";
 import { loadSuit } from "./hero";
 import { assemble } from "./actors";
-import { finishes } from "./mech-colors";
+import { characterOf, costume } from "./live-costume";
+import { egret } from "./outfits";
 import { chassis } from "./bike-chassis";
 import { hull } from "./travel-gear";
+import type { createFlight, FlightController } from "./roster-flight";
 
 type Rig = Awaited<ReturnType<typeof loadSuit>>;
-const bases = new Map<string, Promise<Rig>>();
+const bases = new Map<Character | "egret", Promise<Rig>>();
 const cars = new Map<boolean, ReturnType<typeof assemble>>();
-const paint = new Map<string, T.MeshStandardMaterial>();
 function prototypeFor(p: Peer) {
-  const armor = p.avatar === "lanyu" && p.skin === 3;
-  const id = armor ? "egret" : p.avatar;
+  const character = characterOf(p);
+  const armor = character === "lanyu" && p.skin === egret;
+  const id = armor ? "egret" : character;
   if (!bases.has(id)) {
-    const load = loadSuit(armor, p.avatar);
+    const load = loadSuit(armor, character, "game");
     bases.set(id, load);
     void load.catch(() => bases.delete(id));
   }
@@ -25,66 +26,6 @@ function prototypeFor(p: Peer) {
 }
 export function prepareParty(people: Peer[]) {
   return Promise.all(people.map(prototypeFor));
-}
-// Each person has independent bones and animation timing. Geometry and paint
-// are shared between copies of the same character, including photo poses.
-function costume(asset: Rig, p: Peer) {
-  const model = clone(asset.scene);
-  const mech = p.avatar === "changfeng";
-  model.traverse((o) => {
-    if (!(o instanceof T.SkinnedMesh)) return;
-    const src = o.material as T.MeshStandardMaterial;
-    const color = mech ? finishes[p.skin]?.[src.name.slice(3)] : sets[p.skin]?.[src.name];
-    if (color !== undefined) {
-      const id = src.uuid + ":" + p.skin;
-      if (!paint.has(id)) {
-        const mat = src.clone();
-        mat.color.setHex(color);
-        if (mech && /(Ion|Core)$/.test(src.name)) mat.emissive.copy(mat.color);
-        paint.set(id, mat);
-      }
-      o.material = paint.get(id)!;
-    }
-    o.frustumCulled = false;
-  });
-  const mixer = new T.AnimationMixer(model);
-  let previous: T.AnimationAction | undefined;
-  function animate(p: Peer, dt: number) {
-    const name =
-      p.mode === "flight"
-        ? p.speed > 3
-          ? "Glide"
-          : "Hover"
-        : p.mode === "chute"
-          ? "Drop"
-          : p.mode === "boat"
-            ? "Surf"
-            : p.mode === "bike"
-              ? "Bike"
-              : Math.abs(p.speed) > 0.1
-                ? "Run"
-                : "Idle";
-    const clip = asset.animations.find((c) => c.name === name);
-    if (!clip) return;
-    const action = mixer.clipAction(clip);
-    if (previous !== action) {
-      previous?.fadeOut(0.15);
-      action
-        .reset()
-        .fadeIn(previous ? 0.15 : 0)
-        .play();
-      previous = action;
-    }
-    action.timeScale = name === "Run" ? Math.min(3, Math.abs(p.speed) / 3) : 0.7;
-    mixer.update(dt);
-  }
-  return { model, animate };
-}
-function disposeRig(root: T.Object3D) {
-  root.traverse((o) => {
-    if (o instanceof T.SkinnedMesh) o.skeleton.dispose();
-  });
-  root.removeFromParent();
 }
 const transport = new Map<string, T.Group>();
 function vehicle(mode: "bike" | "boat" | "chute") {
@@ -113,7 +54,7 @@ function vehicle(mode: "bike" | "boat" | "chute") {
   return group.clone();
 }
 
-async function localActor(p: Peer): Promise<Costume> {
+async function localActor(p: Peer, light: (model: T.Group) => void): Promise<Costume> {
   if (p.mode === "car") {
     if (!cars.has(p.electric)) cars.set(p.electric, assemble(p.electric ? "electric" : "gt3"));
     try {
@@ -127,13 +68,67 @@ async function localActor(p: Peer): Promise<Costume> {
   rig.model.rotation.y = Math.PI;
   const model = new T.Group();
   model.add(rig.model);
-  if (p.mode === "bike" || p.mode === "boat" || p.mode === "chute") model.add(vehicle(p.mode));
-  return { model, animate: rig.animate };
+  const character = characterOf(p);
+  const series = seriesOf[character];
+  const hasFlightGear = series !== "jet" && series !== "mech";
+  if (p.mode === "bike" || p.mode === "boat" || (p.mode === "chute" && !hasFlightGear))
+    model.add(vehicle(p.mode));
+  let flight: FlightController | undefined;
+  let factory: typeof createFlight | undefined;
+  let requested = false;
+  let lastAir = -Infinity;
+  return {
+    model,
+    animate(peer, dt, nearby) {
+      rig.animate(peer, dt);
+      if (!hasFlightGear || characterOf(peer) !== character) return;
+      const flying = peer.mode === "flight";
+      const falling = peer.mode === "chute";
+      const now = performance.now() / 1000;
+      if (flying || falling) {
+        lastAir = now;
+        if (nearby && !requested) {
+          requested = true;
+          void import("./roster-flight")
+            .then((module) => (factory = module.createFlight))
+            .catch(() => {});
+        }
+      } else if (flight && now - lastAir >= 0.65) {
+        flight.dispose();
+        flight = undefined;
+        return true;
+      }
+      const begin = nearby && (flying || falling) && !flight ? factory : undefined;
+      if (begin) flight = begin(model, rig.model, character);
+      flight?.update(
+        {
+          flying,
+          falling,
+          biking: peer.mode === "bike",
+          firstPerson: false,
+          closeCamera: false,
+          speed: peer.speed,
+          boosted: false,
+          player: peer,
+        },
+        now,
+        begin ? 0 : dt,
+      );
+      if (begin) light(model);
+      return !!flight;
+    },
+    dispose() {
+      flight?.dispose();
+      rig.dispose();
+    },
+  };
 }
 
 export class Visitors extends CampusVisitors {
   constructor(scene: T.Scene, camera: T.PerspectiveCamera) {
-    super(scene, camera, document.getElementById("hud")!, localActor);
+    super(scene, camera, document.getElementById("hud")!, (peer) =>
+      localActor(peer, (model) => scene.userData.lightAddedMeshes?.(model)),
+    );
   }
 }
 
@@ -172,7 +167,7 @@ export async function lineup(people: Peer[]) {
       renderer.render(stage, cam);
     } finally {
       renderer.autoClear = auto;
-      for (const r of rigs) disposeRig(r.model);
+      for (const r of rigs) r.dispose();
     }
   };
 }

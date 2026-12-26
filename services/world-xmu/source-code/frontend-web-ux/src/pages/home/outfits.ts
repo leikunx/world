@@ -1,60 +1,74 @@
-import type { Character } from "../../../../backend-service/save";
+import { unlocked, type Character, type Styles } from "../../../../backend-service/characters";
+import type { SaveData } from "../../../../backend-service/save";
+export { characters } from "../../../../backend-service/characters";
 
-// Saves made before character selection always used Lanyu, even when
-// the player had never changed the outfit. Only a fresh game starts as Changfeng.
-export const defaultCharacter: Character = "changfeng";
-export function characterForSave(state?: { character?: Character } | null): Character {
-  return state ? (state.character ?? "lanyu") : defaultCharacter;
+export const defaultCharacter: Character = "lanyu";
+type Selection = Pick<SaveData, "character" | "outfit" | "experiences">;
+export function characterForSave(state?: Selection | null): Character {
+  const id = state?.character ?? defaultCharacter;
+  // Old versions auto-equipped Changfeng on a fresh visit. An active
+  // character alone isn't evidence that either flight was watched.
+  return unlocked(id, state?.experiences) ? id : defaultCharacter;
 }
-
-export const characters = { lanyu: "蓝羽", changfeng: "长风机甲" } as const;
-export const mechSkins = ["霜刃", "曜金", "潮汐"] as const;
-
-// Save v1 represents the default by absence. Keep the old explicit numbers,
-// including zero, stable so other browsers can still import older records.
-export const outfits = ["海盐橙", "极光蓝", "落日红", "白鹭机甲"] as const;
 export const egret = 3;
-
+export const defaultOutfit = 0;
+export function outfitForSave(state?: Selection | null) {
+  // Missing outfit on a v1 save meant the Egret suit. Fresh arrivals
+  // see the new pilot. Keep previously chosen paint numbers unchanged.
+  return state ? (state.outfit ?? egret) : defaultOutfit;
+}
 export function wearsArmor(outfit: number = egret) {
   return outfit === egret;
 }
 
-export function skinName(player: Wardrobe) {
-  if (player.character === "changfeng" && player.rewardFinish) return "木棉红";
-  return player.character === "changfeng" ? mechSkins[player.mechSkin]! : outfits[player.outfit]!;
+export const outfits = ["海盐橙", "极光蓝", "落日红", "白鹭机甲"] as const;
+export const mechSkins = ["霜刃", "曜金", "潮汐"] as const;
+const names = {
+  lanyu: outfits,
+  changfeng: [...mechSkins, "木棉红"],
+  qingxian: ["柑风", "青岚", "晚霞"],
+  linling: ["霜翎", "夜刃", "丹鹤"],
+  lingchuan: ["松岚", "泊月", "枫影"],
+  tingxue: ["霜绡", "春水", "暮雪"],
+  yanfei: ["晚绯", "桃暮", "墨瓣"],
+  qitang: ["绮棠", "丹心", "烟绯"],
+  chenzhou: ["银羽", "寒潮", "玄烬"],
+  yelan: ["月鸢", "流霜", "绛夜"],
+  linyu: ["薄荷", "海潮", "橘浪"],
+  zhiqing: ["海盐", "岛晴", "芋霞"],
+} as const satisfies Record<Character, readonly string[]>;
+export function skinNames(character: Character): readonly string[] {
+  return names[character];
 }
-
-export function otherCharacter(current: Character): Character {
-  return current === "lanyu" ? "changfeng" : "lanyu";
-}
-
 export type Wardrobe = {
   character: Character;
   outfit: number;
   mechSkin: number;
   rewardFinish?: number;
+  styles?: Styles;
 };
-
-export function cycleSkin(player: Wardrobe) {
-  if (player.character === "changfeng" && player.rewardFinish) {
-    player.rewardFinish = 0;
-    return;
-  }
-  if (player.character === "changfeng") player.mechSkin = (player.mechSkin + 1) % mechSkins.length;
-  else player.outfit = (player.outfit + 1) % outfits.length;
+export function skinIndex(look: Wardrobe) {
+  if (look.character === "changfeng") return look.rewardFinish || look.mechSkin;
+  if (look.character === "lanyu") return look.outfit;
+  return look.styles?.[look.character] ?? 0;
 }
-
-// Match each wardrobe's primary paint, undersuit and accent in the menu.
-export function swatch(player: Wardrobe) {
-  if (player.character === "changfeng" && player.rewardFinish) return "#aa2326, #ffc28b, #7deadc";
-  return player.character === "changfeng"
-    ? ["#f4f6fc, #202940, #e52c3f", "#303447, #ffcd76, #ff6c25", "#2466ac, #d1ffff, #4ff6e1"][
-        player.mechSkin
-      ]!
-    : [
-        "#ff8a30, #264460, #fff1d7",
-        "#33cddb, #273044, #93f2f5",
-        "#e93d27, #532a37, #ffad3b",
-        "#e5f4fc, #2672ab, #ff9a32",
-      ][player.outfit]!;
+export function skinName(look: Wardrobe) {
+  return skinNames(look.character)[skinIndex(look)]!;
+}
+export function setSkin(look: Wardrobe, index: number) {
+  if (!Number.isInteger(index) || index < 0 || index >= skinNames(look.character).length) return;
+  if (look.character === "changfeng") {
+    look.rewardFinish = index === 3 ? 3 : 0;
+    if (index !== 3) look.mechSkin = index;
+  } else if (look.character === "lanyu") look.outfit = index;
+  else look.styles = { ...look.styles, [look.character]: index };
+}
+export function previewLook(player: Wardrobe, character = player.character): Wardrobe {
+  return {
+    character,
+    outfit: player.outfit,
+    mechSkin: player.mechSkin,
+    rewardFinish: player.rewardFinish ?? 0,
+    styles: { ...player.styles },
+  };
 }

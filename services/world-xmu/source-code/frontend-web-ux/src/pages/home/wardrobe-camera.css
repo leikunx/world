@@ -1,0 +1,230 @@
+#journey[data-wardrobe-camera] {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #fffdf2;
+  overflow: hidden;
+}
+
+#journey[data-wardrobe-camera]::backdrop {
+  background: transparent;
+}
+
+body:has(#journey[open][data-wardrobe-camera]) #hud {
+  visibility: hidden;
+}
+
+#journey[data-wardrobe-camera] button {
+  min-height: 42px;
+  padding: 6px 13px;
+  border: 1px solid #eef9e95c;
+  border-radius: 10px;
+  background: #092e35ed;
+  color: #fcfbf0;
+  cursor: pointer;
+}
+
+#journey[data-wardrobe-camera] button:hover,
+#journey[data-wardrobe-camera] button:focus-visible {
+  border-color: #fffbe8;
+}
+
+#journey[data-wardrobe-camera] .wardrobeCameraPrimary {
+  border-color: #e1f5dc;
+  background: #d5f3de;
+  color: #0a342f;
+  font-weight: 650;
+}
+
+.wardrobeCameraHead {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.wardrobeCameraHead h2 {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #102a35dc;
+  font-size: clamp(14px, 2.6vw, 18px);
+  line-height: 1.3;
+}
+
+.wardrobeCameraHead small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.wardrobeCameraHead button {
+  pointer-events: auto;
+}
+
+.wardrobeCameraAperture,
+.wardrobeCameraFrame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.wardrobeCameraAperture {
+  width: 100%;
+  height: min(100%, var(--camera-aperture));
+  box-shadow: 0 0 0 200vmax #050e13;
+}
+
+.wardrobeCameraProgress {
+  position: absolute;
+  width: min(230px, 60%);
+  height: 6px;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  accent-color: #c9efd7;
+}
+
+.wardrobeCameraPan {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.wardrobeCameraPan:active {
+  cursor: grabbing;
+}
+
+.wardrobeCameraPan:focus-visible {
+  outline: 2px solid #e3f6dd;
+  outline-offset: -2px;
+}
+
+.wardrobeCameraFrame {
+  --frame-color: #fff6d5c2;
+  width: min(90vw, 1080px, max(170px, calc(150dvh - 240px)));
+  aspect-ratio: 3 / 2;
+  box-shadow: 0 0 0 200vmax #081b22ec;
+  outline: 1px solid var(--frame-color);
+  background:
+    linear-gradient(
+      to right,
+      transparent 33%,
+      #fff2 33.2% 33.4%,
+      transparent 33.6% 66.5%,
+      #fff2 66.6% 66.8%,
+      transparent 67%
+    ),
+    linear-gradient(
+      to bottom,
+      transparent 33%,
+      #fff2 33.2% 33.4%,
+      transparent 33.6% 66.5%,
+      #fff2 66.6% 66.8%,
+      transparent 67%
+    );
+}
+
+.wardrobeCameraFrame[data-ready] {
+  --frame-color: #b9f9ce;
+  outline-width: 2px;
+}
+
+.wardrobeCameraFrame canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.wardrobeCameraFooter {
+  position: absolute;
+  right: max(8px, env(safe-area-inset-right));
+  bottom: max(9px, env(safe-area-inset-bottom));
+  left: max(8px, env(safe-area-inset-left));
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.wardrobeCameraMeter {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.wardrobeCameraEditor,
+.wardrobeCameraReview,
+.wardrobeCameraZoom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.wardrobeCameraEditor,
+.wardrobeCameraReview {
+  flex-wrap: wrap;
+  pointer-events: auto;
+}
+
+.wardrobeCameraEditor[hidden],
+.wardrobeCameraReview[hidden] {
+  display: none;
+}
+
+.wardrobeCameraZoom {
+  font-size: 13px;
+}
+
+.wardrobeCameraZoom input {
+  width: clamp(90px, 18vw, 180px);
+  margin: 0;
+  accent-color: #c9efd7;
+}
+
+@media (max-width: 530px) {
+  .wardrobeCameraZoom {
+    order: -1;
+    width: 100%;
+  }
+}
+
+@media (max-height: 470px) {
+  #journey[data-wardrobe-camera] button {
+    min-height: 38px;
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+  .wardrobeCameraFooter {
+    gap: 4px;
+  }
+  .wardrobeCameraMeter {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 530px) and (max-height: 500px) {
+  .wardrobeCameraFrame {
+    width: min(90vw, max(150px, calc(150dvh - 295px)));
+  }
+}

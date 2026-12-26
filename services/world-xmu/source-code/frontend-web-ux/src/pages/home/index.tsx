@@ -29,6 +29,9 @@ function Menu() {
           <button id="trialOpen" aria-haspopup="dialog" title="厦园挑战 (R)">
             厦园挑战
           </button>
+          <button id="wardrobeOpen" aria-haspopup="dialog">
+            角色装扮
+          </button>
           <button id="collegeTour">院系导览</button>
           <button id="sceneTour">厦园风景</button>
           <button id="sportsTour">运动场馆</button>
@@ -39,31 +42,6 @@ function Menu() {
         </button>
       </div>
       <section id="experience" aria-label="漫游选项">
-        <div className="wardrobe">
-          <button id="character" aria-keyshortcuts="H" title="切换角色 (H)">
-            <svg viewBox="0 0 40 40" aria-hidden="true">
-              <path
-                fill="#aee9ff"
-                stroke="none"
-                d="m2 4 12 8 6-5 6 5L38 4l-7 14v10l-11 9-11-9V18Z"
-              />
-              <path fill="#163752" stroke="none" d="M8 12l12 7 12-7-5 12-7 5-7-5Z" />
-              <path fill="#73ffe4" stroke="none" d="m12 18 7 3-1 2-4-1zm16 0-7 3 1 2 4-1z" />
-              <path fill="#f6fcff" stroke="none" d="m20 21 6 6-6 7-6-7Z" />
-            </svg>
-            <span>
-              切换角色 <kbd>H</kbd>
-              <strong id="characterName" />
-            </span>
-          </button>
-          <button id="appearance" aria-keyshortcuts="T" title="切换皮肤 (T)">
-            <i id="swatch" aria-hidden="true" />
-            <span>
-              切换皮肤 <kbd>T</kbd>
-              <strong id="skinName" />
-            </span>
-          </button>
-        </div>
         <button id="hour" title="调整光照 (N)">
           时段
         </button>
@@ -149,6 +127,8 @@ export function Home() {
         </button>
       </main>
       <Menu />
+      <dialog id="wardrobe" aria-label="角色装扮"></dialog>
+      <dialog id="journey" aria-label="解锁体验"></dialog>
       <dialog id="trialPanel" aria-label="厦园挑战">
         <form method="dialog" className="buttons">
           <span role="status">正在打开挑战…</span>

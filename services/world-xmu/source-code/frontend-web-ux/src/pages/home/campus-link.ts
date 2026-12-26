@@ -1,11 +1,13 @@
 import { CampusLink as BaseLink, type Signal } from "@libraries/xmu-multiplayer/client";
 import type { Motion } from "@libraries/xmu-multiplayer/protocol";
 import type { Game } from "./game";
+import { skinIndex } from "./outfits";
 export { priorities } from "@libraries/xmu-multiplayer/client";
 
 const round = (n: number) => Math.round(n * 100) / 100;
 export function locationOf(g: Game): Motion {
   const { x, z, yaw } = g.subject;
+  const avatar = g.character === "changfeng" ? "changfeng" : "lanyu";
   return {
     x: round(x),
     z: round(z),
@@ -24,8 +26,9 @@ export function locationOf(g: Game): Motion {
               ? "flight"
               : "foot",
     electric: g.carModel === "electric",
-    avatar: g.character,
-    skin: g.character === "changfeng" ? g.rewardFinish || g.mechSkin : g.outfit,
+    avatar,
+    ...(g.character === avatar ? {} : { character: g.character }),
+    skin: skinIndex(g),
   };
 }
 export class CampusLink extends BaseLink {

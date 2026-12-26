@@ -391,21 +391,20 @@ export class CampusPanel {
     this.body.append(badges);
     const enabled = this.book.marks.size >= 3;
     const paint = button(
-      this.book.color ? "恢复原涂装" : "穿上木棉红",
+      "预览木棉红",
       () => {
-        this.g.rewardFinish = this.book.color = this.book.color ? 0 : 3;
-        this.book.save();
-        this.campus.input.refreshOptions();
-        this.notice(this.book.color ? "已装备 · 使用长风机甲时可见" : "已恢复原涂装");
-        this.refresh();
+        this.close();
+        this.campus.input.openReward?.();
       },
       "primary",
     );
-    paint.disabled = !enabled;
     this.body.append(
       group(
         "cp-row",
-        label("长风限定 · 木棉红", enabled ? "已解锁" : "集齐 3 枚印章即可解锁"),
+        label(
+          "长风限定 · 木棉红",
+          enabled ? "已集齐印章 · 在角色装扮中使用" : "集齐 3 枚印章即可解锁",
+        ),
         paint,
       ),
     );

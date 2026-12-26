@@ -118,7 +118,10 @@ export async function connectSaves(
         throw Error("invalid");
       await prepare(state);
       if (conflict) return;
-      if (!document.querySelector("#menu[open]") || document.querySelector("#trialPanel[open]")) {
+      if (
+        !document.querySelector("#menu[open]") ||
+        document.querySelector("dialog[open]:not(#menu)")
+      ) {
         status.textContent = "导入已取消，本机进度保持不变。";
         return;
       }
@@ -155,6 +158,8 @@ export async function connectSaves(
     carModel = game.carModel,
     character = game.character,
     outfit = game.outfit,
+    styles = game.styles,
+    steps = game.experiences.length,
     mechSkin = game.mechSkin,
     count = game.visited.size;
   return (time: number, pause = false) => {
@@ -165,6 +170,8 @@ export async function connectSaves(
       carModel === game.carModel &&
       character === game.character &&
       outfit === game.outfit &&
+      styles === game.styles &&
+      steps === game.experiences.length &&
       mechSkin === game.mechSkin &&
       count === game.visited.size &&
       relocations === game.relocations
@@ -176,6 +183,8 @@ export async function connectSaves(
     carModel = game.carModel;
     character = game.character;
     outfit = game.outfit;
+    styles = game.styles;
+    steps = game.experiences.length;
     mechSkin = game.mechSkin;
     count = game.visited.size;
     save();

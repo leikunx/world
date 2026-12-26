@@ -5,7 +5,8 @@ import { DriveMotion } from "./drive-motion";
 import { plazaBikeYaw, savedPlazaView } from "./chen-plaza";
 import type { Crowd } from "./crowd";
 import type { Character } from "../../../../backend-service/save";
-import { characterForSave, defaultCharacter, egret } from "./outfits";
+import { type Experience, type Styles, seriesOf } from "../../../../backend-service/characters";
+import { characterForSave, defaultCharacter, defaultOutfit, egret, outfitForSave } from "./outfits";
 import type { BridgeContact, BridgeDecks } from "./bridge-decks";
 import type { BaichengWalk } from "./baicheng-walk";
 import { nearbyObstacles } from "./obstacle-grid";
@@ -150,7 +151,22 @@ export class Game {
   mechSkin = 0;
   // Passport rewards never change the legacy save format.
   rewardFinish = 0;
-  outfit: number = egret;
+  outfit: number = defaultOutfit;
+  styles: Styles = {};
+  experiences: Experience[] = [];
+  get flightName() {
+    return {
+      jet: "喷气背包",
+      mech: this.character === "changfeng" ? "长风机甲" : "凛翎机甲",
+      sword: "御剑",
+      fox: "折扇",
+      night: "黑翼",
+      sea: "浪板",
+    }[seriesOf[this.character]];
+  }
+  private get launchMessage() {
+    return this.character === "changfeng" ? "长风双引擎启动" : this.flightName + "启动";
+  }
   daylight = 0;
   toggleBike(steering = false) {
     if (this.seated) return "请先起身";
@@ -183,9 +199,7 @@ export class Game {
     return this.flying
       ? this.biking
         ? "飞翼已展开"
-        : this.character === "changfeng"
-          ? "长风双引擎启动"
-          : "已切换喷气背包"
+        : this.launchMessage
       : this.biking
         ? "骑行中 · 腾云展开飞翼"
         : "已收起摩托";
@@ -951,7 +965,7 @@ export class Game {
     this.manualView = 0;
     this.relocations++;
     if (this.biking) return "飞翼已展开 · 松开即可悬停";
-    return (this.character === "changfeng" ? "长风双引擎启动" : "喷气背包启动") + " · 松开即可悬停";
+    return this.launchMessage + " · 松开即可悬停";
   }
 
   private preciseApproach() {
@@ -1456,7 +1470,9 @@ export class Game {
     return {
       version: 1,
       carModel: this.carModel,
-      ...(this.character === "changfeng" ? { character: this.character } : {}),
+      ...(this.character !== "lanyu" ? { character: this.character } : {}),
+      ...(this.experiences.length ? { experiences: [...this.experiences] } : {}),
+      ...(Object.keys(this.styles).length ? { styles: { ...this.styles } } : {}),
       ...(this.mechSkin ? { mechSkin: this.mechSkin } : {}),
       ...(this.outfit !== egret ? { outfit: this.outfit } : {}),
       // Earlier clients can still open a blue-hour save at sunset.
@@ -1565,7 +1581,9 @@ export class Game {
     this.carModel = saved.carModel ?? defaultCarModel;
     this.character = characterForSave(saved);
     this.mechSkin = saved.mechSkin ?? 0;
-    this.outfit = saved.outfit ?? egret;
+    this.outfit = outfitForSave(saved);
+    this.experiences = [...(saved.experiences ?? [])];
+    this.styles = { ...saved.styles };
     this.visited = new Set(saved.visited);
     const deferred = !saved.driving && this.loadedAt && !this.loadedAt(saved.car);
     const car = deferred

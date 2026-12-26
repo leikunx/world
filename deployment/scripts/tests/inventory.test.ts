@@ -266,6 +266,9 @@ test("pages and icons negotiate sidecars and only content-addressed model URLs a
     ([, pattern]) => new RegExp(pattern!),
   );
   const cached = (file: string) => rules.some((rule) => rule.test("/assets/" + file));
+  expect(cached("roster-portraits-zX_78bY0.webp")).toBe(true);
+  expect(cached("roster-portraits.webp")).toBe(false);
+  expect(cached("roster-portraits-zX_78bY0.webp.gz")).toBe(false);
   // Evaluate all immutable rules so a broader match cannot override the
   // model and image restrictions. Packed pieces have no HTTP sidecars.
   expect(rules.length).toBe(map.match(/immutable";/g)?.length ?? 0);
@@ -295,6 +298,18 @@ test("pages and icons negotiate sidecars and only content-addressed model URLs a
     "hero",
     "egret",
     "changfeng",
+    "lanyu",
+    "lanyu-lite",
+    "qingxian",
+    "linling",
+    "lingchuan",
+    "tingxue",
+    "yanfei",
+    "qitang",
+    "chenzhou",
+    "yelan",
+    "linyu",
+    "zhiqing",
     "watersports",
     "transit",
     "luxun",

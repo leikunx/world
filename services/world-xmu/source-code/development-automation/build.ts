@@ -1,4 +1,5 @@
 import { readdirSync } from "node:fs";
+import { openingAvatars } from "./models";
 import { needsDecoder } from "../frontend-web-ux/src/shared/parts";
 import { catalogModule } from "./stamp-catalog";
 import { tabIcon } from "./tab-icon";
@@ -102,14 +103,12 @@ for (const page of ["index.html", "campus.html"]) {
     // The worker is shared by large models, including a dock tour.
     const workers = readdirSync(assets).filter((name) => /^model-worker-[\w-]+\.js$/.test(name));
     if (workers.length !== 1) throw new Error("Expected one model decoder");
-    const hints = ["hero", "egret", "changfeng", "siming-gate", "siming-detail", "watersports"].map(
-      (name) => {
-        const parts = models.paths["/assets/" + name + ".bin"]!;
-        const urls = [...parts.files];
-        if (needsDecoder(parts.raw)) urls.push("/assets/" + workers[0]);
-        return '<meta name="xmu-model-' + name + '" content="' + urls.join(" ") + '">';
-      },
-    );
+    const hints = [...openingAvatars, "siming-gate", "siming-detail", "watersports"].map((name) => {
+      const parts = models.paths["/assets/" + name + ".bin"]!;
+      const urls = [...parts.files];
+      if (needsDecoder(parts.raw)) urls.push("/assets/" + workers[0]);
+      return '<meta name="xmu-model-' + name + '" content="' + urls.join(" ") + '">';
+    });
     html = html.replace("</head>", hints.join("\n    ") + "\n  </head>");
     html = html.replace(
       "</head>",

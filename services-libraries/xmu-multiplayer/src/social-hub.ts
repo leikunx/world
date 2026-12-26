@@ -19,6 +19,7 @@ export type HubOptions = {
   commitId?: string;
   sample?: () => ClockSample;
   sites?: Partial<Record<CampusId, StampSites>>;
+  simingCharacter?: (id: string) => boolean;
   /** Production only admits the four named virtual hosts and matching Origins. */
   production?: boolean;
   /** A workstation preview serves exactly one campus on a loopback port. */
@@ -49,7 +50,12 @@ export function startHub(options: HubOptions) {
     // Preserve the original database, cookies and player IDs in Siming.
     // Other rooms cannot see its people, positions, chat or passport.
     const directory = id === "siming" ? options.directory : join(options.directory, id);
-    const room = new Campus(socialStore(directory, options.sites?.[id]), guard, population);
+    const room = new Campus(
+      socialStore(directory, options.sites?.[id]),
+      guard,
+      population,
+      id === "siming" ? options.simingCharacter : undefined,
+    );
     rooms.set(id, room);
     return room;
   }

@@ -1,6 +1,6 @@
 import { readArea, type AreaIndex } from "../pages/home/opening-area";
 import { localSave } from "../pages/home/persistence";
-import { characterForSave, wearsArmor } from "../pages/home/outfits";
+import { characterForSave, outfitForSave, wearsArmor } from "../pages/home/outfits";
 import {
   directView,
   dockModel,
@@ -21,7 +21,7 @@ export function openingResources(entry: HTMLScriptElement) {
   const record = localSave();
   const state = record.state;
   const character = characterForSave(state);
-  const armor = wearsArmor(state?.outfit);
+  const armor = wearsArmor(outfitForSave(state));
   const tour = directView();
   const groups: Parameters<typeof prepareModules>[0][] = [];
   const meta = (key: string) =>
@@ -70,7 +70,7 @@ export function openingResources(entry: HTMLScriptElement) {
     add(paths);
     return paths.split(" ");
   }
-  const hero = model(heroModel(armor, character));
+  const hero = model(heroModel(armor, character, import.meta.env.PROD));
   for (const file of hero ?? []) begin(file, "high");
   if (character === "changfeng") groups.push("changfeng");
   if (!import.meta.env.PROD) model("siming");

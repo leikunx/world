@@ -1,0 +1,184 @@
+#journey[data-fox-quest] {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #fff8eb;
+}
+
+#journey[data-fox-quest]::backdrop {
+  background: transparent;
+}
+
+#journey .foxView {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+}
+
+#journey .foxView:active {
+  cursor: grabbing;
+}
+
+#journey .foxClue,
+#journey .foxBottom {
+  position: absolute;
+  padding: 13px 17px;
+  border: 1px solid #f8dcbc52;
+  border-radius: 12px;
+  background: #282823e8;
+  box-shadow: 0 8px 32px #2b200a38;
+  pointer-events: none;
+}
+
+#journey .foxClue {
+  top: max(18px, env(safe-area-inset-top));
+  left: max(18px, env(safe-area-inset-left));
+  max-width: min(30rem, calc(100% - 144px));
+}
+
+#journey .foxClue p,
+#journey .foxClue h2,
+#journey .foxBottom p {
+  margin: 0;
+}
+
+#journey .foxClue p {
+  color: #ffbf92;
+  font-size: 12px;
+  letter-spacing: 0.13em;
+}
+
+#journey .foxClue h2 {
+  margin-top: 4px;
+  font:
+    650 clamp(14px, 2.3vw, 21px) / 1.5 "Songti SC",
+    "STSong",
+    "Noto Serif CJK SC",
+    serif;
+}
+
+#journey .foxBottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 50%;
+  width: min(37rem, calc(100% - 32px));
+  transform: translateX(-50%);
+}
+
+#journey .foxBottom p {
+  color: #f7eee1;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+#journey .foxControls {
+  display: flex;
+  gap: 7px;
+  flex: none;
+  pointer-events: auto;
+}
+
+#journey .foxControls button,
+#journey .foxExit {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 5px 9px;
+  border: 1px solid #fad5ab6e;
+  border-radius: 7px;
+  color: #fff6e8;
+  background: #492f2a;
+  font:
+    600 13px/1.4 system-ui,
+    sans-serif;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+
+#journey .foxControls button[aria-label] {
+  font-size: 24px;
+  line-height: 1;
+}
+
+#journey .foxControls button:hover,
+#journey .foxControls button[aria-pressed="true"],
+#journey .foxExit:hover {
+  background: #815039;
+}
+
+#journey .foxExit {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top));
+  right: max(18px, env(safe-area-inset-right));
+}
+
+#journey .foxTarget {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#journey .foxTarget[hidden] {
+  display: none;
+}
+
+#journey .foxTarget:focus-visible {
+  outline: 2px dashed #ffdb9a;
+  outline-offset: 3px;
+}
+
+#journey[data-fox-found] .foxBottom {
+  border-color: #ffc997a6;
+}
+
+@media (max-width: 620px) {
+  #journey .foxClue {
+    top: max(10px, env(safe-area-inset-top));
+    left: max(10px, env(safe-area-inset-left));
+    max-width: calc(100% - 101px);
+    padding: 9px 11px;
+  }
+
+  #journey .foxExit {
+    top: max(10px, env(safe-area-inset-top));
+    right: max(10px, env(safe-area-inset-right));
+  }
+
+  #journey .foxBottom {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+    bottom: max(9px, env(safe-area-inset-bottom));
+    width: calc(100% - 20px);
+    padding: 8px 10px;
+  }
+
+  #journey .foxControls {
+    justify-content: flex-end;
+  }
+
+  #journey .foxControls button {
+    flex: 1;
+  }
+}

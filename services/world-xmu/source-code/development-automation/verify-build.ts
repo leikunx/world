@@ -1,3 +1,4 @@
+import { openingAvatars } from "./models";
 import { bounds } from "../backend-service/landmarks";
 import { verifyRecordings } from "./recordings";
 import { unpackRegion } from "../frontend-web-ux/src/pages/home/vicinity";
@@ -10,13 +11,15 @@ import {
   type AreaIndex,
 } from "../frontend-web-ux/src/pages/home/opening-area";
 import { landmarkFiles } from "./landmark-files";
+import { characters } from "../backend-service/characters";
+import { avatarLod } from "./avatar-lod";
 import { unpackSite } from "../frontend-web-ux/src/campus/site-transfer";
 import {
   partBytes,
   type ModelParts,
   type ResourceParts,
 } from "../frontend-web-ux/src/shared/parts";
-import { nearbyLimit } from "../frontend-web-ux/src/pages/home/model-transfer";
+import { lanyuGameModel, nearbyLimit } from "../frontend-web-ux/src/pages/home/model-transfer";
 import { expandModel } from "../frontend-web-ux/src/shared/expand-model";
 import { mapFile } from "../frontend-web-ux/maps";
 import assert from "node:assert/strict";
@@ -153,6 +156,7 @@ const { paths, site }: { paths: Record<string, ModelParts>; site: ModelParts } =
 ).json();
 const images: Record<string, ResourceParts> = await Bun.file(resolve(output, "images.json")).json();
 const referenced = new Set<string>();
+const avatars = ["hero", "egret", ...Object.keys(characters), lanyuGameModel];
 async function assemble(stem: string, extension: string, entry: ResourceParts) {
   assert(entry && entry.bytes > 0, "No payload for " + stem);
   assert.equal(entry.files.length, Math.ceil(entry.bytes / partBytes));
@@ -193,9 +197,7 @@ for (const [id, part] of Object.entries(areas)) {
   }
 }
 for (const name of [
-  "hero",
-  "egret",
-  "changfeng",
+  ...avatars,
   "siming-gate",
   "siming-detail",
   "transit",
@@ -226,21 +228,26 @@ for (const name of [
       name === "transit"
         ? resolve(source, "../src/pages/home/transit.glb")
         : resolve(source, "." + stem + ".glb");
-    const original = await Bun.file(path).bytes();
+    const original =
+      name === lanyuGameModel
+        ? new Uint8Array(
+            await avatarLod(await Bun.file(resolve(source, "assets/lanyu.glb")).arrayBuffer()),
+          )
+        : await Bun.file(path).bytes();
     assert(Buffer.from(glb).equals(original), "Decoded geometry changed " + stem);
   }
   for (const part of entry.files) {
     // A preload plus a fetch causes double transfers in Safari. The
     // welcome script selects and starts the same files from the index.
     assert(!html.includes('href="' + part + '"'), "Duplicate fetch hint " + part);
-    if (
-      ["hero", "egret", "changfeng", "siming-gate", "siming-detail", "watersports"].includes(name)
-    ) {
+    if ([...openingAvatars, "siming-gate", "siming-detail", "watersports"].includes(name)) {
       const hint = html.match(
         new RegExp('<meta name="xmu-model-' + name + '" content="([^"]*)"'),
       )?.[1];
       assert(hint?.split(" ").includes(part), "Missing opening manifest entry " + part);
     }
+    if (avatars.includes(name) && !openingAvatars.includes(name))
+      assert(!html.includes(part), "Unexpected opening model " + name);
     assert.equal(campus.includes('href="' + part + '"'), name === "campus-overview");
   }
 }

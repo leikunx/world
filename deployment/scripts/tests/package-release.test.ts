@@ -30,6 +30,20 @@ const runtime = service + "source-code/backend-service/";
 const client = service + "dist/client/";
 const source = service + "source-code/frontend-web-ux/public/";
 const transitSource = service + "source-code/frontend-web-ux/src/pages/home/transit.glb";
+const roster = [
+  "lanyu",
+  "lanyu-lite",
+  "qingxian",
+  "linling",
+  "lingchuan",
+  "tingxue",
+  "yanfei",
+  "qitang",
+  "chenzhou",
+  "yelan",
+  "linyu",
+  "zhiqing",
+];
 const modelNames = [
   "campus-site",
   "campus-overview",
@@ -38,6 +52,7 @@ const modelNames = [
   "hero",
   "egret",
   "changfeng",
+  ...roster,
   "campus-white",
   "watersports",
   "transit",
@@ -119,6 +134,7 @@ function fixture() {
     "index",
     "store",
     "save",
+    "characters",
     "version",
     "landmarks",
     "issue-types",
@@ -243,6 +259,18 @@ function fixture() {
   };
 }
 
+test("the hashed wardrobe atlas must be the original, with no modified copy accepted", () => {
+  const { put, contents } = fixture();
+  const path = "assets/roster-portraits-zX_78bY0.webp";
+  put(service + "source-code/frontend-web-ux/src/pages/home/roster-portraits.webp", "original");
+  put(client + path, "original");
+  expect(contents().get("release/dist/client/" + path)!().toString()).toBe("original");
+  put(client + path, "different");
+  expect(() => contents().get("release/dist/client/" + path)!()).toThrow(
+    "Changed wardrobe portrait atlas",
+  );
+});
+
 test("only reviewed shared campus modules are collected for Bun without workspace dependencies", () => {
   const { put, contents } = fixture();
   put(runtime + "social-hub.ts", 'export * from "@libraries/xmu-multiplayer/hub";');
@@ -270,12 +298,13 @@ test("release output is deterministic, checksummed and contains only the static 
   const files = await new Bun.Archive(bytes).files();
   const sums = await files.get("SHA256SUMS")!.text();
   files.delete("SHA256SUMS");
-  expect(files.size).toBe(55 + modelNames.length + 3 * works.length);
+  expect(files.size).toBe(56 + modelNames.length + 3 * works.length);
   expect(files.has("deploy/world-xmu-social.service")).toBe(true);
   expect(await files.get("release/source-code/backend-service/social-table.ts")!.text()).toBe(
     "export const table={rows:[]};",
   );
   for (const module of [
+    "characters",
     "issues",
     "issue-types",
     "issue-images",
@@ -299,7 +328,7 @@ test("release output is deterministic, checksummed and contains only the static 
     expect(files.has("release/dist/client/" + original)).toBe(false);
   for (const path of files.keys())
     expect(path).not.toMatch(/\.glb$|\.(?:part|bin)\.(?:gz|br)$|\/(?:models|images)\.json$/);
-  expect([...files.keys()].filter((path) => path.endsWith(".ts"))).toHaveLength(18);
+  expect([...files.keys()].filter((path) => path.endsWith(".ts"))).toHaveLength(19);
   expect(files.has("release/source-code/backend-service/pages.ts")).toBe(false);
   expect(await files.get("release/version.json")!.json()).toEqual({
     version: commit.slice(0, 12),
@@ -555,7 +584,12 @@ test("requires all model parts and correct names, digests, frame lengths and GLB
   expect(contents).toThrow("Incorrect part size");
   models.site.bytes--;
   // The gate is preloaded. The local save can select any of these rigs.
-  for (const key of ["/assets/hero.bin", "/assets/egret.bin", "/assets/changfeng.bin"]) {
+  for (const key of [
+    "/assets/hero.bin",
+    "/assets/egret.bin",
+    "/assets/changfeng.bin",
+    ...roster.map((id) => "/assets/" + id + ".bin"),
+  ]) {
     const avatar = models.paths[key]!;
     delete models.paths[key];
     manifests();

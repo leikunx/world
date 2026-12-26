@@ -13,7 +13,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { isSaveData } from "../../backend-service/save";
 import { wingTrails } from "../src/pages/home/changfeng";
 import { Game } from "../src/pages/home/game";
-import { cycleSkin, egret, mechSkins, outfits, skinName } from "../src/pages/home/outfits";
+import { setSkin, egret, mechSkins, outfits, skinName } from "../src/pages/home/outfits";
 import { expandModel } from "../src/shared/expand-model";
 import { packChangfeng } from "../../development-automation/changfeng";
 import { geometryAttributes } from "../src/shared/geometry-transfer";
@@ -22,13 +22,16 @@ import { partBytes } from "../src/shared/parts";
 
 test("v1 saves preserve independent character wardrobes, including explicit orange", () => {
   const game = new Game();
-  expect(game.character).toBe("changfeng");
-  expect(skinName(game)).toBe("霜刃");
+  expect(game.character).toBe("lanyu");
+  expect(skinName(game)).toBe("海盐橙");
+  game.experiences = ["field", "lake"];
+  game.character = "changfeng";
   const fresh = game.snapshot();
   expect(fresh.character).toBe("changfeng");
   game.restore(fresh);
   expect(skinName(game)).toBe("霜刃");
   game.character = "lanyu";
+  game.outfit = egret;
   const legacy = game.snapshot();
   expect(legacy.character).toBeUndefined();
   expect(legacy.mechSkin).toBeUndefined();
@@ -50,11 +53,11 @@ test("v1 saves preserve independent character wardrobes, including explicit oran
       expect(next.snapshot()).toEqual(state);
       next.character = "lanyu";
       expect(skinName(next)).toBe(name);
-      cycleSkin(next);
+      setSkin(next, (id + 1) % outfits.length);
       next.restore(next.snapshot());
       expect(next.mechSkin).toBe(skin);
       expect(next.outfit).toBe((id + 1) % outfits.length);
-      cycleSkin(game);
+      setSkin(game, (skin + 1) % mechSkins.length);
     }
     expect(game.mechSkin).toBe(0);
     expect(game.outfit).toBe(id);

@@ -73,7 +73,7 @@ export function arrivalChecks(origin, playable, modelCount, suitRequests) {
       const before = await save(page);
       await expect(world).toHaveAttribute("data-buildings", "gate");
       await expect(world).toHaveAttribute("data-gate", "loading");
-      await expect(world).toHaveAttribute("data-hero", "Changfeng");
+      await expect(world).toHaveAttribute("data-hero", "Lanyu");
       await jump(page, arts);
       await expect(hint).toContainText("正在载入目的地");
       await expect(location).toHaveText(gate);
@@ -103,7 +103,7 @@ export function arrivalChecks(origin, playable, modelCount, suitRequests) {
     }
     await expect(world).toHaveAttribute("data-buildings", "ready", { timeout: 20000 });
     await expect(world).toHaveAttribute("data-building-parts", String(buildingParts));
-    await expect(world).toHaveAttribute("data-hero", "Changfeng");
+    await expect(world).toHaveAttribute("data-hero", "Lanyu");
     await expect(menu).toBeHidden();
     await expect(location).toHaveText(arts);
     await expect
@@ -117,7 +117,7 @@ export function arrivalChecks(origin, playable, modelCount, suitRequests) {
     assert.equal(attempts, 4);
     modelCount(requests, "siming-gate", 1);
     modelCount(requests, "siming-detail", 1);
-    suitRequests(requests, "changfeng");
+    suitRequests(requests, "lanyu-lite");
   }
 
   // A nearby porch can be inside the gate model's bounds yet require the
@@ -396,7 +396,7 @@ export function arrivalChecks(origin, playable, modelCount, suitRequests) {
     await expect(world).toHaveAttribute("data-pose", "Idle");
     await expect(world).toHaveAttribute("data-travel", "walk");
     await expect(world).toHaveAttribute("data-outfit", photo ? "极光蓝" : "落日红");
-    suitRequests(requests, "hero");
+    suitRequests(requests, "lanyu-lite");
     await expect(page.locator("#viewfinder")).toBeHidden();
     await expect(page.locator("#status")).toBeHidden();
     await expect(page.locator("#location")).toHaveText(spot);

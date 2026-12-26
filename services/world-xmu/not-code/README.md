@@ -127,13 +127,13 @@ Open [the preview](http://127.0.0.1:5298/). Vite serves the static client and pr
 
 ## Characters and skins
 
-Choose **切换角色** (H) above the pause map to switch between 蓝羽 and [长风机甲](changfeng.md). Choose **切换皮肤** (T) to change only the active look. Each character remembers its own paint. The original four outfits still belong to 蓝羽. The optional `character` and `mechSkin` fields in the v1 save select the character and the mech finish. A new game starts with 长风机甲 in 霜刃. Existing saves without a character still load 蓝羽. An absent mech finish selects 霜刃. The mech can use its own thrusters for launch, flight and landing without fetching the parachute.
+Choose **角色装扮** between **厦园挑战** and **院系导览**. The two lists select a character and a skin. Drag, spin, zoom or preview a flight even before unlocking a character. Only **使用** equips the preview. Closing returns to the map and keeps your previous look. The [roster guide](wardrobe.md) covers all 12 characters, unlock activities, models and save fields.
+
+A new game starts with 蓝羽 in 海盐橙. 晴弦 is also available immediately. Each other experience unlocks two characters together. Existing saves keep their paint choices. [长风机甲](changfeng.md) and 凛翎 require the two aerial views, including on saves where older clients selected 长风 automatically.
 
 ### White Egret armor
 
-Press T as 蓝羽, or open the pause menu and tap 切换皮肤, to cycle through 白鹭机甲, 海盐橙, 极光蓝 and 落日红. White Egret is 蓝羽’s default. Saves that never recorded an outfit use it too. Explicit choices 0, 1 and 2 still select the three original looks. Choosing 海盐橙 now writes 0. The default continues to use an absent field, so v1 readers can open every new save.
-
-The [preview](../models/egret.png), [editable suit](../models/egret.blend) and [game model](../source-code/frontend-web-ux/public/assets/egret.glb) share the original pilot's rig. The visor, swept ear fins, shoulder shells, mechanical joints, retractable jets and gloves are modeled parts. Both meshes use the same bone order. At startup the browser requests only the selected mesh. The two packed models use separate content hashes, `egret-<hash>.bin` for the armor and `hero-<hash>.bin` for the casual suit. If a model is unavailable the other rig can stand in without changing the saved outfit. The first switch between armor and casual wear loads the other mesh and keeps the active pose, grip points and wing sockets.
+Select 蓝羽 and choose 白鹭机甲 to see the original suit. A v1 save with no outfit field still loads this armor. Explicit values 0, 1 and 2 select 海盐橙, 极光蓝 and 落日红. The [preview](../models/egret.png), [editable suit](../models/egret.blend) and [game model](../source-code/frontend-web-ux/public/assets/egret.glb) share the original pilot’s rig. The new pilot uses a separate rig. The active look loads first. The menu requests the high-detail pilot on demand and reuses the downloaded parts.
 
 To rebuild from [hero.blend](../models/hero.blend), run `blender -b -P source-code/blender/egret.py` with Blender 4.5 LTS from this service directory. Back up edits to the generated armor files first. Check the joint transforms, seven animation clips, geometry and compressed bytes with `bun test source-code/frontend-web-ux/tests/egret.test.ts`. Run `bun run test:e2e wardrobe.e2e.ts` for loading, switching and local saves.
 

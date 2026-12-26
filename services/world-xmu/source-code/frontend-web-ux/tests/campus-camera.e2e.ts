@@ -23,6 +23,13 @@ test("landmarks open registered cameras and save a clean photo without moving th
   const photo = page.getByRole("link", { name: /游戏取景/ });
   for (const id of options) {
     await picker.selectOption(id);
+    if (id === "art") {
+      const tour = page.getByRole("link", { name: /从西院漫游/ });
+      await expect(tour).toBeVisible();
+      await expect(tour).toHaveAttribute("href", "/?college=art");
+      await expect(tour).toHaveAttribute("target", "_blank");
+      continue;
+    }
     await expect(photo).toBeVisible();
     const url = new URL((await photo.getAttribute("href"))!, page.url());
     expect(url.pathname).toBe("/");

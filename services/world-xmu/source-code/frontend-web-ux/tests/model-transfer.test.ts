@@ -1,5 +1,5 @@
 import { warmBrowser } from "./warm-browser";
-import { wearsArmor } from "../src/pages/home/outfits";
+import { characterForSave, characters, outfitForSave, wearsArmor } from "../src/pages/home/outfits";
 import { packHero } from "../../development-automation/hero";
 import { unpackHero } from "../src/pages/home/hero-transfer";
 import { expect, spyOn, test } from "bun:test";
@@ -49,22 +49,51 @@ test("gate and direct visits warm only the selected suit and share it with the p
   try {
     for (const search of ["", "?gate=danan"]) {
       location.search = search;
-      for (const outfit of [undefined, 3, 0, 1, 2]) {
+      for (const [saved, file] of [
+        [undefined, "lanyu.glb"],
+        [{}, "egret.glb"],
+        [{ outfit: 3 }, "egret.glb"],
+        ...[0, 1, 2].map((outfit) => [{ outfit }, "lanyu.glb"] as const),
+      ] as const) {
         reads.length = 0;
         const { warmModels, heroFile, campusFile, modelBytes } = await freshTransfers();
-        const armor = outfit === undefined || outfit === 3;
-        const file = armor ? "egret.glb" : "hero.glb";
-        expect(heroFile(armor)).toBe(file);
-        warmModels(wearsArmor(outfit));
+        const armor = wearsArmor(outfitForSave(saved));
+        expect(heroFile(armor, characterForSave(saved))).toBe(file);
+        warmModels(armor, characterForSave(saved));
         const expected = ["/assets/siming.glb", "/assets/" + file].sort();
         expect(reads.slice().sort()).toEqual(expected);
         await Promise.all([modelBytes(campusFile), modelBytes(file)]);
+        await modelBytes(file);
         expect(reads.slice().sort()).toEqual(expected);
       }
+    }
+    const { heroFile, warmModels, modelBytes } = await freshTransfers();
+    for (const character of Object.keys(characters) as (keyof typeof characters)[]) {
+      if (character === "lanyu") continue;
+      reads.length = 0;
+      const file = character + ".glb";
+      expect(heroFile(true, character)).toBe(file);
+      warmModels(true, character);
+      const first = await modelBytes(file);
+      expect(await modelBytes(file)).toBe(first);
+      expect(reads.filter((url) => url !== "/assets/siming.glb")).toEqual(["/assets/" + file]);
     }
   } finally {
     restoreFetch();
     restoreLocation();
+  }
+});
+
+test("the packed release uses the small Lanyu rig only for the game", async () => {
+  const restore = replaceProperty(globalThis, "__MODEL_PATHS__", {});
+  try {
+    const { heroFile } = await freshTransfers();
+    expect(heroFile(false, "lanyu", "game")).toBe("lanyu-lite.glb");
+    expect(heroFile(false, "lanyu")).toBe("lanyu.glb");
+    expect(heroFile(true, "lanyu", "game")).toBe("egret.glb");
+    expect(heroFile(false, "qingxian", "game")).toBe(heroFile(false, "qingxian"));
+  } finally {
+    restore();
   }
 });
 

@@ -710,14 +710,18 @@ def pose(state,phase):
             hip,knee,ankle=-.38-.19*s,.76,-.36+.14*s
             arm,elbow,out=-.77,-1.07,-.11
         elif air:
-            hip=-.205+.39*s+.038*wave if hover else -.106+.09*wave*s if cruise else -.38+.14*s
-            knee=.37+.08*s+.053*breath if hover else .71+.04*breath if cruise else .77
-            ankle=(.6 if s>0 else -.05) if hover else -.28 if brake else .13
+            if hover:
+                # Near-vertical legs with a small fore-aft offset and loose ankles.
+                hip=-.098+.052*s+.018*wave
+                knee=.175+.023*s+.021*breath
+                ankle=.145+.025*s-hip-knee
+            else:
+                hip=-.106+.09*wave*s if cruise else -.38+.14*s
+                knee=.71+.04*breath if cruise else .77
+                ankle=-.28 if brake else .13
             arm,elbow,out=(.62,-.37,.18) if cruise else (-.24,-.44,.4 if brake else .27)
-        # The frame-383 trailing boot is outside the skirt. Stagger the
-        # legs in a hover, then bring them inboard before taking weight.
-        stance=-.33 if hover and s>0 else -.134 if air else -.17 if bike else -.08 if surf else -.025
-        turn("Thigh",hip,stance,-.115 if hover and s>0 else 0)
+        stance=.008+.004*wave if hover else -.134 if air else -.17 if bike else -.08 if surf else -.025
+        turn("Thigh",hip,stance)
         turn("Shin",knee)
         turn("Boot",ankle,0,.065 if not air else 0)
         turn("UpperArm",arm,-out)
@@ -734,6 +738,9 @@ def pose(state,phase):
              .035 if cruise else -.048 if air else .055)
         turn("Mantle",.86 if bike else .44 if run else .24 if cruise else .14 if surf else .02,
              -.21 if cruise else -.04)
+        # Seat the rear plates just clear of the upper thigh armor in Hover.
+        mantle="Mantle"+q
+        bones[mantle].location=basis[mantle].inverted() @ Vector((0,.009 if hover else 0,0))
         # The waist leads the narrow hem. Delay the outer folds as they flutter.
         for i in range(5):
             swing=sin(phase-.72*i+.7*s)
@@ -752,7 +759,7 @@ for name in ("Run","Bike","Surf","Drop","Glide","Hover","Idle"):
     for frame in range(0,31,1 if name=="Run" else 2):
         pose(name,2*pi*frame/30)
         for b in bones:
-            if b.name==P:
+            if b.name==P or (name=="Hover" and b.name.startswith("Mantle_")):
                 b.keyframe_insert(data_path="location",frame=frame)
             if b.name not in ("Root",K) and not b.name.startswith(("Exhaust","Wake","Hand","Vernier")):
                 b.keyframe_insert(data_path="rotation_quaternion",frame=frame)

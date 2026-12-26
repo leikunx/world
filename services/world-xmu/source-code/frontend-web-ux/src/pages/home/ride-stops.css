@@ -34,7 +34,7 @@ body:has(#viewfinder:not([hidden])) #hail {
   }
   /* Keep an 8px gap to the 105px joystick, even with a two-line announcement. */
   #hud:has(> #hail:not([hidden])) #notice {
-    top: calc(var(--top) + 70px);
+    top: calc(var(--top) + 82px);
     left: calc(var(--left) + 113px);
     max-width: max(52px, calc(50vw - var(--left) - 131px));
     transform: none;
@@ -51,7 +51,6 @@ body:has(#viewfinder:not([hidden])) #hail {
     font-size: 13px;
   }
   #hud:has(> #hail:not([hidden])) #notice {
-    top: calc(var(--top) + 82px);
     padding-inline: 6px;
   }
 }

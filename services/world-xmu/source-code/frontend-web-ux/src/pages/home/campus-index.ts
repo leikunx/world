@@ -66,6 +66,10 @@ function playable(p: Place): Place {
     const { look, point, pitch } = entranceView;
     return {
       ...p,
+      // The surveyed pin is in the open courtyard. Put the playable
+      // building marker on the A wing (417, north frame 4, −11.63).
+      x: 480.5929,
+      z: 374.7467,
       walk: [point.x, point.z],
       look: [look.x, look.z],
       pitch,

@@ -39,9 +39,11 @@ export function openingPoint(state: SaveData | null | undefined, tour: boolean) 
 }
 
 export const dockModel = "watersports";
-export function heroModel(armor: boolean, character: Character = "lanyu") {
-  if (character === "changfeng") return "changfeng";
-  return armor ? "egret" : "hero";
+export const lanyuGameModel = "lanyu-lite";
+export function heroModel(armor: boolean, character: Character = "lanyu", gameLod = false) {
+  if (character !== "lanyu") return character;
+  if (armor) return "egret";
+  return gameLod ? lanyuGameModel : "lanyu";
 }
 // A direct photo or guided tour can begin anywhere on campus. Both the
 // early fetch and the loader must use the same choice of building layers.

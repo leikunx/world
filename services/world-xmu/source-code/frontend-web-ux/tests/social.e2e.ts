@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import type { Down, Up } from "@libraries/xmu-multiplayer/protocol";
 import { boardNames } from "@libraries/xmu-multiplayer/protocol";
+import { Game } from "../src/pages/home/game";
+import { seedSave, stored } from "./local-progress";
 const button = (p: Page, name: string) => p.getByRole("button", { name, exact: true });
 const close = (p: Page) => button(p, "关闭厦园同行").click();
 function history(p: Page) {
@@ -70,7 +72,14 @@ test("invited visitors can find, select, follow and photograph one another witho
       .poll(() => b.received.some((m) => m.type === "steps" && m.updates[0]?.[5]))
       .toBe(true);
     await page.keyboard.up("w");
-    await page.keyboard.press("t");
+    await page.locator("#pause").click();
+    await page.locator("#wardrobeOpen").click();
+    const wardrobe = page.locator("#wardrobe");
+    await wardrobe.locator("button[data-skin='1']").click();
+    await expect(wardrobe).toHaveAttribute("data-state", "ready");
+    await expect(page.locator("#world")).toHaveAttribute("data-outfit", "海盐橙");
+    await wardrobe.locator("#wardrobeUse").click();
+    await expect(page.locator("#world")).toHaveAttribute("data-outfit", "极光蓝");
     await expect
       .poll(() =>
         b.received.some((m) => m.type === "peers" && m.actors.some((actor) => actor.skin === 1)),
@@ -121,15 +130,37 @@ test("stamps persist separately from legacy stops, routes unlock a finish, and s
   page,
 }) => {
   test.setTimeout(70000);
+  await seedSave(page, { ...new Game().snapshot(), experiences: ["lake", "field"] });
   const trace = history(page);
   await start(page);
+  const kapok = button(page, "预览木棉红");
+  await page.locator("#passportOpen").click();
+  await button(page, "路线").click();
+  // The passport can open the fitting room even before the paint is earned.
+  // Only wearing it is gated. Cancelling the preview must keep the pilot.
+  const wardrobe = page.locator("#wardrobe");
+  await kapok.click();
+  await expect(wardrobe).toHaveAttribute("data-state", "ready", { timeout: 15000 });
+  await expect(wardrobe.locator("button[data-skin='3']")).toHaveAttribute("aria-pressed", "true");
+  await expect(wardrobe.locator(".lookConfirm")).toContainText("木棉红需集齐 3 枚护照印章");
+  await expect(wardrobe.locator("#wardrobeUse")).toBeDisabled();
+  await wardrobe.locator("#wardrobeClose").click();
+  await expect(page.locator("#menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#menu")).toBeHidden();
+  await expect(page.locator("#world")).toHaveAttribute("data-outfit", "海盐橙");
   for (const name of ["芙蓉湖", "建南大会堂", "上弦场", "芙蓉湖"]) await jump(page, name);
   await page.locator("#passportOpen").click();
   await expect(page.getByRole("progressbar")).toHaveJSProperty("value", 3);
   await button(page, "路线").click();
-  await button(page, "穿上木棉红").click();
-  await close(page);
+  await expect(kapok).toBeEnabled();
+  await kapok.click();
+  await expect(wardrobe).toHaveAttribute("data-state", "ready");
+  await expect(page.locator("#world")).toHaveAttribute("data-outfit", "海盐橙");
+  await expect(wardrobe.locator("button[data-skin='3']")).toContainText("木棉红");
+  await wardrobe.locator("#wardrobeUse").click();
   await expect(page.locator("#world")).toHaveAttribute("data-outfit", "木棉红");
+  await expect.poll(async () => (await stored(page))?.state?.character).toBe("changfeng");
   await page.reload();
   await expect(page.locator("#onlineOpen.connected")).toBeVisible({ timeout: 15000 });
   await expect(page.locator("#world")).toHaveAttribute("data-outfit", "木棉红");

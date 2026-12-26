@@ -411,6 +411,10 @@ test("大南北巷的高墙和 15 号的矮墙分列巷道两侧，读档后可�
       timeout: 30000,
     });
     await expect(page.locator("#location")).toHaveText("大南住宅区");
+    // The welcome screen still intercepts keys before the first playable frame.
+    await page.waitForFunction(
+      () => window.game && performance.getEntriesByName("xmu-playable").length,
+    );
   };
   await ready();
   const sample = () =>
@@ -427,8 +431,11 @@ test("大南北巷的高墙和 15 号的矮墙分列巷道两侧，读档后可�
       { start, yaw },
     );
   await page.keyboard.down("w");
-  await expect.poll(progress).toBeGreaterThan(7);
-  await page.keyboard.up("w");
+  try {
+    await expect.poll(progress).toBeGreaterThan(7);
+  } finally {
+    await page.keyboard.up("w");
+  }
   await page.locator("#pause").click();
   const middle = await sample();
   await page.locator("#save").click();
@@ -437,8 +444,11 @@ test("大南北巷的高墙和 15 号的矮墙分列巷道两侧，读档后可�
   await ready();
   expect(await sample()).toEqual(middle);
   await page.keyboard.down("w");
-  await expect.poll(progress).toBeGreaterThan(16);
-  await page.keyboard.up("w");
+  try {
+    await expect.poll(progress).toBeGreaterThan(16);
+  } finally {
+    await page.keyboard.up("w");
+  }
   const walls = await page.evaluate(() => {
     const g = window.game;
     return {

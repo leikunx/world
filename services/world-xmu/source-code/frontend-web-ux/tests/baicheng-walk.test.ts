@@ -38,6 +38,8 @@ function coords(p: { x: number; z: number }): [number, number] {
 }
 test("the bridge and Huandao Road can share plan coordinates without sharing a floor", () => {
   const g = start(0.5);
+  g.experiences = ["lake", "field"];
+  g.character = "changfeng";
   const snapshot = g.snapshot();
   expect(isSaveData(snapshot)).toBe(true);
   expect(g.height).toBeCloseTo(15.3, 2);

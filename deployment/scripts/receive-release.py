@@ -34,14 +34,16 @@ REQUIRED = {
     "release/package.json", "release/version.json",
     *("deploy/" + key for key in [*CONFIG, "world-xmu-social.service", SCRIPT]),
     *("release/source-code/backend-service/" + name + ".ts"
-      for name in ("app", "index", "landmarks", "save", "store", "version", "issue-types", "issue-images", "issues",
+      for name in ("app", "index", "landmarks", "save", "characters", "store", "version", "issue-types", "issue-images", "issues",
                    "social-hub", "social-presence", "social-pressure", "social-protocol", "social-room", "social-server",
                    "social-sites", "social-store", "social-table")),
     *(CLIENT + key for key in ("index.html", "404.html", "campus.html", "issues.html", "robots.txt",
                                "sitemap.xml", "favicon.svg", OSM + ".gz", LOCAL_MAP)),
 }
 MODEL_NAMES = {"campus-site", "campus-overview", "siming-gate", "siming-detail",
-               "hero", "egret", "changfeng", "campus-white", "watersports", "transit", "luxun", "chen-jiageng",
+               "hero", "egret", "changfeng", "lanyu", "lanyu-lite", "qingxian", "linling", "lingchuan", "tingxue",
+               "yanfei", "qitang", "chenzhou", "yelan", "linyu", "zhiqing",
+               "campus-white", "watersports", "transit", "luxun", "chen-jiageng",
                "library-letters", "jiannan-letters", "haiyun-gables",
                "jiannan-eaves", "qunxian-carvings", "songen-bays", "furong-arcade",
                "jiannan-hall", "ziqin-centre", "danan-plaque", "qunxian-plaque",

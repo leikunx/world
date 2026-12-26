@@ -2,7 +2,7 @@
 // campus-cold test measures first zoom with both devices at DPR 2.
 import assert from "node:assert/strict";
 import { chromium } from "@playwright/test";
-import { watchStartup } from "./critical-requests.mjs";
+import { avatarModel, watchStartup } from "./critical-requests.mjs";
 const base = new URL(process.argv[2]);
 assert(base.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(base.hostname));
 const cold = [
@@ -122,6 +122,7 @@ for (const phone of [false, true]) {
       });
       const unrelated = requests.filter(
         (path) =>
+          avatarModel.test(path) ||
           /\/(feedback|issues|App|egret|changfeng|hero|transit|watersports|ground|desktop|images)-|\/materials\//.test(
             path,
           ) ||

@@ -4,7 +4,7 @@ import type { Peer } from "./social-protocol";
 /** Model coordinates are local to the carrier at the player's feet. */
 export type Costume = {
   model: T.Object3D;
-  animate?(peer: Peer, seconds: number): void;
+  animate?(peer: Peer, seconds: number, nearby: boolean): boolean | void;
   dispose?(): void;
 };
 export type Dress = (peer: Peer) => Promise<Costume>;
@@ -101,7 +101,7 @@ class Walker {
   }
   private prepare() {
     const p = this.peer;
-    const k = p.mode === "car" ? "car" + p.electric : p.avatar + ":" + p.skin;
+    const k = p.mode === "car" ? "car" + p.electric : (p.character ?? p.avatar) + ":" + p.skin;
     const extra = p.mode === "bike" || p.mode === "boat" || p.mode === "chute" ? p.mode : undefined;
     const next = k + (extra ?? "");
     if (next === this.last || performance.now() < this.retryAt) return;
@@ -174,7 +174,8 @@ class Walker {
     if (!shown) return false;
     const dt = Math.min(0.18, (now - this.lastTick) / 1000);
     this.lastTick = now;
-    if (d < 64) this.prepare();
+    const nearby = d < 64;
+    if (nearby) this.prepare();
     const pos =
       "translate3d(" +
       Math.round((1 + this.point.x) * innerWidth * 0.5) +
@@ -182,8 +183,8 @@ class Walker {
       Math.round((1 - this.point.y) * innerHeight * 0.5) +
       "px,0) translate(-50%,-100%)";
     if (this.label.style.transform !== pos) this.label.style.transform = pos;
-    if (this.detail) this.rig?.animate?.(p, dt);
-    return t < 1;
+    const animating = this.detail && this.rig?.animate?.(p, dt, nearby) === true;
+    return animating || t < 1;
   }
 }
 export class CampusVisitors {

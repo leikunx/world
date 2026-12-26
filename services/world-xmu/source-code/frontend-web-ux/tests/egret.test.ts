@@ -7,8 +7,14 @@ import { Game } from "../src/pages/home/game";
 import { egret, outfits } from "../src/pages/home/outfits";
 import { expandModel } from "../src/shared/expand-model";
 
-test("default armor leaves old numbered selections and explicit orange intact", () => {
+test("fresh pilots wear orange while old saves without a paint number keep Egret", () => {
   const g = new Game();
+  expect(g.outfit).toBe(0);
+  const pilot = g.snapshot();
+  expect(pilot.outfit).toBe(0);
+  const legacy = { ...pilot, outfit: undefined };
+  expect(isSaveData(legacy)).toBe(true);
+  g.restore(legacy);
   expect(g.outfit).toBe(egret);
   expect(outfits[egret]).toBe("白鹭机甲");
   expect(g.snapshot().outfit).toBeUndefined();

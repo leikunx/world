@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 
+export const avatarModel =
+  /^\/assets\/(?:egret|hero|lanyu(?:-lite)?|qingxian|changfeng|linling|lingchuan|tingxue|yanfei|qitang|chenzhou|yelan|linyu|zhiqing)(?:-[a-f0-9]{16})?\.(?:bin|glb)$/;
+
 // Resource Timing reports a request only after its response is available.
 // Include starts from the browser's monotonic clock so a stalled optional
 // transfer cannot slip through the critical-path check.
@@ -28,7 +31,7 @@ export async function watchStartup(cdp, tier) {
     const models = parts.map((file) => file.replace(/^\/assets\/(.+)-[a-f0-9]{16}\.bin$/, "$1"));
     assert.deepEqual(
       [...new Set(models)].sort(),
-      campus ? ["campus-overview"] : ["changfeng", "siming-gate"],
+      campus ? ["campus-overview"] : ["lanyu-lite", "siming-gate"],
       "Initial models before " + mark,
     );
     const optional =
@@ -58,6 +61,7 @@ export async function watchStartup(cdp, tier) {
         "District elevations and hall meshes requested before play",
       );
       assert.ok(!early.some((file) => /\/(campus|reference-views)-/.test(file)));
+      assert.ok(!early.some((file) => /\/changfeng-.*\.js$/.test(file)));
       const cars = early.filter((file) => /\/(gt3|car-parts|electric-coupe)-/.test(file));
       assert.equal(cars.length, 2, "Only one car and its common parts on the opening frame");
       assert.ok(cars.some((file) => file.includes("/gt3-")));

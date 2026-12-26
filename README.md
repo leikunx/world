@@ -39,7 +39,7 @@ bun run dev
 
 Open [the game](http://127.0.0.1:5298/) or [the campus viewer](http://127.0.0.1:5298/sky-view?mode=sandbox) in a WebGL 2 browser. Vite forwards API requests to Bun on port 3022. Click the scene to look around with the mouse. Press **Esc** to release it, then **Esc** again to open the map. Use **WASD** to move, **E** to enter or exit the car and **F** to fly or land. Use **B** to switch between personal flight and the winged motorcycle.
 
-New players start in 长风机甲 with the 霜刃 finish. Open the pause menu and choose **切换角色** (**H**) to switch between 蓝羽 and [长风机甲](services/world-xmu/not-code/changfeng.md). **切换皮肤** (**T**) cycles through the active character’s skins. 蓝羽 lands with a parachute. 长风 uses its twin thrusters to brake.
+Open the pause menu and choose **角色装扮** to preview [12 characters and their skins](services/world-xmu/not-code/wardrobe.md). Start as 蓝羽 or switch to 晴弦. Watch both aerial views to unlock [长风机甲](services/world-xmu/not-code/changfeng.md) and 凛翎. Four more campus experiences each unlock a pair. Choose **使用** to apply the preview.
 
 ### Shanghai Jiao Tong University · 闵行校区
 

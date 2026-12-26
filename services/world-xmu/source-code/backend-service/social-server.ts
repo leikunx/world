@@ -2,6 +2,7 @@ import { captureVersion } from "./version";
 import { resolve } from "node:path";
 import { startHub, type HubOptions, type StampSites } from "./social-hub";
 import { byKey, metres, stampRange } from "./social-sites";
+import { isCharacter } from "./characters";
 
 export const simingSites: StampSites = {
   name: (key) => byKey.get(key)?.name,
@@ -11,7 +12,11 @@ export const simingSites: StampSites = {
   },
 };
 export function startCampus(options: HubOptions) {
-  return startHub({ ...options, sites: { siming: simingSites } });
+  return startHub({
+    ...options,
+    sites: { siming: simingSites },
+    simingCharacter: (id) => id !== "lanyu" && id !== "changfeng" && isCharacter(id),
+  });
 }
 
 if (import.meta.main) {

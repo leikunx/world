@@ -534,3 +534,48 @@ body[data-trial] #vehicle {
     display: none;
   }
 }
+
+#trialPanel[data-story="sword"] {
+  --mint: #98f3ee;
+  background: linear-gradient(140deg, #174b54, #0b293d 80%);
+}
+#trialPanel[data-story="night"] {
+  --mint: #ded1ff;
+  --muted: #c9c2e2;
+  background: linear-gradient(140deg, #352852, #171a34 80%);
+}
+#trialPanel[data-story] .storyFeature {
+  margin-top: 12px;
+}
+body[data-trial-story="night"] .trialMeter {
+  background: #1e1939eb;
+  border-left-color: #bea4ff;
+}
+body[data-trial-story="night"] :is(.trialLine, #trialArrow) {
+  color: #e0ccff;
+}
+body[data-trial-story="night"] #trialMarks i.precise,
+body[data-trial-story="night"] #trialSplit {
+  background: #dcc7ff;
+}
+body[data-trial-story] #trialChrono {
+  display: none;
+}
+body[data-trial-story] :is(#trialSplit, #trialAdvice) {
+  max-width: min(30rem, calc(100vw - var(--left) - var(--right)));
+  text-align: center;
+  white-space: normal;
+  text-wrap: balance;
+}
+body.mobile[data-trial-story] #trialAdvice {
+  bottom: calc(var(--bottom) + 112px);
+}
+@media (max-height: 500px) and (min-width: 400px) {
+  body.mobile[data-trial-story] #trialAdvice {
+    bottom: var(--bottom);
+    max-width: calc(100vw - var(--left) - var(--right) - 273px);
+  }
+  body[data-trial-story] #trialSplit {
+    top: calc(var(--top) + 72px);
+  }
+}

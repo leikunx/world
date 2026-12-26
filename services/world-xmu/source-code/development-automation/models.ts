@@ -1,5 +1,8 @@
 import { openingAreas } from "./opening-areas";
 import { landmarkFiles } from "./landmark-files";
+import { characters } from "../backend-service/characters";
+import { lanyuGameModel } from "../frontend-web-ux/src/pages/home/model-transfer";
+import { avatarLod } from "./avatar-lod";
 import { packHero } from "./hero";
 import { packChangfeng } from "./changfeng";
 import { unpackChangfeng } from "../frontend-web-ux/src/pages/home/changfeng-transfer";
@@ -15,6 +18,13 @@ import {
 } from "../frontend-web-ux/src/pages/home/siming-transfer";
 import { splitCampus } from "./split-campus";
 import { campusOverview } from "./campus-overview";
+
+// The welcome script chooses just one of these models from the validated save.
+// Full-detail Lanyu belongs to the fitting room. The original hero is archival.
+export const openingAvatars = [
+  "egret",
+  ...Object.keys(characters).map((name) => (name === "lanyu" ? lanyuGameModel : name)),
+];
 
 function digest(bytes: Uint8Array) {
   return new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
@@ -61,7 +71,8 @@ export async function prepareModels(web: string) {
   for (const name of [
     "hero",
     "egret",
-    "changfeng",
+    ...Object.keys(characters),
+    lanyuGameModel,
     "transit",
     "watersports",
     "campus-white",
@@ -74,7 +85,7 @@ export async function prepareModels(web: string) {
     const path =
       name === "transit"
         ? resolve(web, "src/pages/home/transit.glb")
-        : resolve(source, name + ".glb");
+        : resolve(source, (name === lanyuGameModel ? "lanyu" : name) + ".glb");
     const data =
       name === "campus-overview"
         ? new Uint8Array(await campusOverview()).buffer
@@ -85,7 +96,12 @@ export async function prepareModels(web: string) {
         ? packedModel(name, data, packHero, unpackHero)
         : name === "changfeng"
           ? packedModel(name, data, packChangfeng, unpackChangfeng)
-          : packedModel(name, data, packGeometry, unpackGeometry),
+          : packedModel(
+              name,
+              name === lanyuGameModel ? await avatarLod(data) : data,
+              packGeometry,
+              unpackGeometry,
+            ),
     );
   }
   const { gate, district } = await splitCampus(resolve(source, "siming.glb"));

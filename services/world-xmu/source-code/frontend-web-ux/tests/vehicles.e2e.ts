@@ -1,13 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { Game } from "../src/pages/home/game";
 import { spawn } from "../src/pages/home/geography";
 import { waitForCar } from "./vehicle-ready";
+import { seedSave } from "./local-progress";
 
-test.beforeEach(async ({ page }) => {
+async function start(page: Page) {
   await page.goto("/");
   await expect(page.locator("#hud")).toBeVisible();
   await expect(page.locator("#save")).toBeEnabled();
   await expect(page.locator("#world")).toHaveAttribute("data-travel", "walk");
-});
+}
 
 test.afterEach(async ({ page }) => {
   expect(await page.pageErrors()).toEqual([]);
@@ -15,6 +17,13 @@ test.afterEach(async ({ page }) => {
 
 test("出生点冲刺、摩托加速与仪表、展开飞翼、换装和时段存读档", async ({ page }, info) => {
   test.setTimeout(60_000);
+  await seedSave(page, {
+    ...new Game().snapshot(),
+    character: "changfeng",
+    outfit: undefined,
+    experiences: ["lake", "field"],
+  });
+  await start(page);
   const k = page.keyboard;
   const world = page.locator("#world");
   expect(await page.evaluate(() => window.game.player)).toEqual(spawn.player);
@@ -33,11 +42,11 @@ test("出生点冲刺、摩托加速与仪表、展开飞翼、换装和时段�
   await expect(world).toHaveAttribute("data-travel", "bike");
   await expect(world).toHaveAttribute("data-pose", "Bike");
   await page.waitForFunction(() => window.game.speed >= 15 && !window.game.boosted);
-  const start = await page.evaluate(() => window.game.player.x);
+  const boostStart = await page.evaluate(() => window.game.player.x);
   await k.down("Shift");
   await page.waitForFunction(
     (x) => window.game.boosted && window.game.speed > 30 && window.game.player.x > x + 10,
-    start,
+    boostStart,
   );
   await expect(page.locator("#speed")).toHaveText(/^1\d\d$/);
   await page.screenshot({ path: info.outputPath("bike.jpg"), quality: 94 });
@@ -60,18 +69,27 @@ test("出生点冲刺、摩托加速与仪表、展开飞翼、换装和时段�
   await page.waitForFunction(() => window.game.height > 62);
   await k.up("Space");
   await expect(world).toHaveAttribute("data-outfit", "霜刃");
-  await k.press("h");
+  const change = async (select: string) => {
+    await page.locator("#pause").click();
+    await page.locator("#wardrobeOpen").click();
+    const wardrobe = page.locator("#wardrobe");
+    await wardrobe.locator(select).click();
+    await expect(wardrobe).toHaveAttribute("data-state", "ready");
+    await wardrobe.locator("#wardrobeUse").click();
+    await expect(wardrobe).toBeHidden();
+  };
+  await change("button[data-character=lanyu]");
   await expect(world).toHaveAttribute("data-outfit", "白鹭机甲");
-  await k.press("t");
+  await change("button[data-skin='0']");
   await expect(world).toHaveAttribute("data-outfit", "海盐橙");
-  await k.press("t");
-  await expect(page.locator("#notice")).toContainText("极光蓝");
+  await change("button[data-skin='1']");
+  await expect(world).toHaveAttribute("data-outfit", "极光蓝");
+  await expect(world).toHaveAttribute("data-travel", "wing");
   await k.press("n");
   await expect(page.locator("#notice")).toContainText("日落");
   await expect(page.locator("#notice")).toBeHidden();
   await page.screenshot({ path: info.outputPath("wing-sunset.jpg"), quality: 94 });
   await k.press("Escape");
-  await expect(page.locator("#appearance")).toContainText("极光蓝");
   await expect(page.locator("#hour")).toContainText("日落");
   const saved = await page.evaluate(() => window.game.snapshot());
   expect(saved).toMatchObject({ biking: true, firstPerson: false, outfit: 1, daylight: 1 });
@@ -117,6 +135,7 @@ test("出生点冲刺、摩托加速与仪表、展开飞翼、换装和时段�
 });
 
 test("白城沙滩与演武海岸旧存档回到陆地，可直接步行", async ({ page }) => {
+  await start(page);
   await page.keyboard.press("Escape");
   await expect(page.locator("#menu")).toBeVisible();
   await expect(page.locator("#menu")).not.toContainText("观光电车");
@@ -146,6 +165,7 @@ test("switch car view with V, save locally and resume with the same parked posit
   page,
 }) => {
   const view = page.locator("#perspective");
+  await start(page);
   await waitForCar(page);
   await page.keyboard.press("e");
   await expect(view).toContainText("车头视角");

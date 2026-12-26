@@ -17,6 +17,8 @@ export type Motion = {
   speed: number;
   mode: Travel;
   avatar: "lanyu" | "changfeng";
+  /** Optional Siming character. The legacy avatar and skin remain renderable. */
+  character?: string;
   skin: number;
   electric: boolean;
 };
@@ -94,7 +96,7 @@ export function cleanName(value: unknown) {
 export function tag(p: Person): Person {
   return { id: p.id, name: p.name };
 }
-export function validMotion(o: Motion) {
+export function validMotion(o: Motion, allowCharacter?: (id: string) => boolean) {
   return (
     o &&
     Number.isFinite(o.x) &&
@@ -113,12 +115,31 @@ export function validMotion(o: Motion) {
     Number.isInteger(o.skin) &&
     o.skin >= 0 &&
     o.skin < 4 &&
+    (allowCharacter === undefined ||
+      o.character === undefined ||
+      (o.avatar === "lanyu" &&
+        o.skin < 3 &&
+        typeof o.character === "string" &&
+        allowCharacter(o.character))) &&
     typeof o.electric === "boolean"
   );
 }
 // Explicitly select fields before forwarding. Unknown client keys are never relayed.
-export function motion({ x, y, z, yaw, speed, mode, avatar, skin, electric }: Motion): Motion {
-  return { x, y, z, yaw, speed, mode, avatar, skin, electric };
+export function motion({
+  x,
+  y,
+  z,
+  yaw,
+  speed,
+  mode,
+  avatar,
+  character,
+  skin,
+  electric,
+}: Motion): Motion {
+  const pose: Motion = { x, y, z, yaw, speed, mode, avatar, skin, electric };
+  if (character !== undefined) pose.character = character;
+  return pose;
 }
 export function validList(list: Selected) {
   const ids = (v: string[], limit: number) =>

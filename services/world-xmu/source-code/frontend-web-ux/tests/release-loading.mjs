@@ -11,6 +11,7 @@ import { liningChecks } from "./release-lingyun.mjs";
 import { monumentChecks } from "./release-monuments.mjs";
 import { campusPauseTests } from "./campus-pause.mjs";
 import { priorityChecks } from "./release-priority.mjs";
+import { avatarModel } from "./critical-requests.mjs";
 import { areaFile, buildingParts, detailFile, gateParts, modelParts } from "./release-parts.mjs";
 import { chromium, expect } from "@playwright/test";
 import assert from "node:assert/strict";
@@ -102,7 +103,7 @@ async function earlyTransfers(page, requests) {
     Object.defineProperty(navigator, "connection", { value: { saveData: true } });
   });
   const expected = [
-    ...modelParts("changfeng").map((file) => [file, "high", "force-cache"]),
+    ...modelParts("lanyu-lite").map((file) => [file, "high", "force-cache"]),
     ...modelParts("siming-gate").map((file) => [file, "low", "force-cache"]),
   ];
   try {
@@ -119,7 +120,7 @@ async function earlyTransfers(page, requests) {
   }
   await playable(page);
   await expect(page.locator("#world")).toHaveAttribute("data-gate", "ready");
-  modelCount(requests, "changfeng", 1);
+  modelCount(requests, "lanyu-lite", 1);
   modelCount(requests, "siming-gate", 1);
   assert.deepEqual(await page.evaluate(() => window.earlyFiles), expected);
 }
@@ -144,6 +145,7 @@ async function gateReturn(page, requests) {
     const state = {
       version: 1,
       character: "changfeng",
+      experiences: ["lake", "field"],
       ...positions,
       view: 1.972,
       pitch: 0.025,
@@ -207,6 +209,7 @@ async function regionalReturn(page, requests) {
   const saved = {
     version: 1,
     character: "changfeng",
+    experiences: ["lake", "field"],
     player: lake,
     car: gate,
     driving: false,
@@ -393,10 +396,22 @@ function modelCount(requests, file, firstAttempts, firstOnly = false) {
 }
 
 function suitRequests(requests, ...suits) {
-  const files = requests.filter((file) =>
-    /^\/assets\/(egret|hero|changfeng)(-.*)?\.(bin|glb)$/.test(file),
-  );
+  const files = requests.filter((file) => avatarModel.test(file));
   assert.deepEqual(files.sort(), suits.flatMap(modelParts).sort(), "Unexpected avatar downloads");
+}
+
+async function previewLook(page, character, skin) {
+  await page.locator("#pause").tap();
+  await page.locator("#wardrobeOpen").tap();
+  const wardrobe = page.locator("#wardrobe");
+  await wardrobe.locator(`button[data-character="${character}"]`).tap();
+  await wardrobe.locator(`button[data-skin="${skin}"]`).tap();
+}
+
+async function chooseLook(page, character, skin) {
+  await previewLook(page, character, skin);
+  await page.locator("#wardrobeUse").tap();
+  await expect(page.locator("#wardrobe")).toBeHidden();
 }
 
 async function atGate(page, requests) {
@@ -412,7 +427,7 @@ async function atGate(page, requests) {
   await expect(world).toHaveAttribute("data-building-parts", String(gateParts));
   await page.waitForFunction(() => document.querySelector("#world").dataset.buildings === "gate");
   await expect.poll(() => requests.some((path) => detailFile.test(path))).toBe(true);
-  suitRequests(requests, "changfeng");
+  suitRequests(requests, "lanyu-lite");
   modelCount(requests, "siming-gate", 1);
   modelCount(requests, "siming-detail", 1, true);
   assert.ok(!requests.some((path) => /luxun|chen-jiageng|watersports|\.glb$/.test(path)));
@@ -422,7 +437,7 @@ async function fullCampus(page, requests, attempts) {
   const world = page.locator('#world[data-buildings="ready"]');
   await world.waitFor();
   assert.equal(await world.getAttribute("data-building-parts"), String(buildingParts));
-  suitRequests(requests, "changfeng");
+  suitRequests(requests, "lanyu-lite");
   modelCount(requests, "siming-gate", 1);
   modelCount(requests, "siming-detail", attempts);
   assert.ok(!requests.some((path) => path.endsWith(".glb")));
@@ -430,9 +445,9 @@ async function fullCampus(page, requests, attempts) {
 
 // Exercise the original v1 wardrobe on a pre-character visit without
 // downloading Changfeng or preloading a suit before validating storage.
-async function originalPlayer(page, driving = false, carModel) {
+async function originalPlayer(page, driving = false, carModel, wardrobe) {
   await page.addInitScript(
-    ({ driving, carModel }) => {
+    ({ driving, carModel, wardrobe }) => {
       const key = "world-xmu:save:v1";
       if (localStorage.getItem(key) !== null) return;
       const state = {
@@ -444,10 +459,11 @@ async function originalPlayer(page, driving = false, carModel) {
         view: 1.972,
         pitch: 0.025,
         visited: [],
+        ...wardrobe,
       };
       localStorage.setItem(key, JSON.stringify({ revision: 1, state }));
     },
-    { driving, carModel },
+    { driving, carModel, wardrobe },
   );
 }
 
@@ -604,7 +620,7 @@ async function recoveredDriver(page, requests) {
   assert.equal(await page.evaluate(() => window.gateReads.length), 4);
   assert.equal(await page.evaluate(() => performance.getEntriesByName("xmu-playable").length), 1);
   assert.equal(requests.filter((file) => file === "/").length, 1);
-  suitRequests(requests, "changfeng");
+  suitRequests(requests, "lanyu-lite");
   modelCount(requests, "siming-detail", 1);
 }
 
@@ -619,6 +635,13 @@ async function retryGateOnTravel(page, requests) {
 }
 
 async function retryGateOnReconnect(page, requests) {
+  // A slow or metered link deliberately parks the district. This scenario
+  // exercises the opposite branch after an unmetered connection returns.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "connection", {
+      value: { effectiveType: "4g", saveData: false },
+    });
+  });
   await exhaustGate(page, "/");
   await expect(page.locator("#world")).toHaveAttribute("data-buildings", "error");
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
@@ -641,16 +664,16 @@ async function retiredSuit(page, requests) {
     const now = performance.now.bind(performance);
     performance.now = () => now() + 16000;
   });
-  for (const name of ["海盐橙", "极光蓝", "落日红", "落日红"]) {
-    await page.locator("#pause").tap();
-    await page.locator("#appearance").tap();
+  for (const [index, name] of ["海盐橙", "极光蓝", "落日红"].entries()) {
+    await chooseLook(page, "lanyu", index);
     await expect(world).toHaveAttribute("data-outfit", name);
   }
+  await previewLook(page, "lanyu", 3);
   await page.evaluate(
     () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
   );
   await expect(world).toHaveAttribute("data-outfit", "落日红");
-  suitRequests(requests, "egret", "hero");
+  suitRequests(requests, "egret", "lanyu-lite", "lanyu");
 }
 
 async function savedWardrobe(page, requests) {
@@ -664,11 +687,10 @@ async function savedWardrobe(page, requests) {
   suitRequests(requests, "egret");
   assert.ok(!requests.some((path) => path.includes("/changfeng-")));
   // Cycle through both rigs twice. Only the first change needs a download.
-  for (const name of ["海盐橙", "极光蓝", "落日红", "白鹭机甲", "海盐橙"]) {
-    await page.locator("#pause").tap();
-    await page.locator("#appearance").tap();
+  for (const [index, name] of ["海盐橙", "极光蓝", "落日红", "白鹭机甲", "海盐橙"].entries()) {
+    await chooseLook(page, "lanyu", index % 4);
     await expect(world).toHaveAttribute("data-outfit", name);
-    suitRequests(requests, "egret", "hero");
+    suitRequests(requests, "egret", "lanyu-lite", "lanyu");
   }
   await page.locator("#pause").tap();
   await page.locator("#save").tap();
@@ -681,11 +703,15 @@ async function savedWardrobe(page, requests) {
   await playable(page);
   await expect(page.locator('link[rel="preload"][as="fetch"]')).toHaveCount(0);
   await expect(world).toHaveAttribute("data-outfit", "海盐橙");
-  suitRequests(requests, "hero");
+  suitRequests(requests, "lanyu-lite");
   modelCount(requests, "siming-gate", 1);
 }
 
 async function savedMech(page, requests) {
+  await originalPlayer(page, false, undefined, {
+    character: "changfeng",
+    experiences: ["lake", "field"],
+  });
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "connection", {
       value: { effectiveType: "4g", saveData: true },
@@ -710,11 +736,11 @@ async function savedMech(page, requests) {
   modelCount(requests, "siming-gate", 1);
   await expect(world).toHaveAttribute("data-outfit", "霜刃");
   const immutable = (await response).headers()["cache-control"]?.includes("immutable");
-  await tap("appearance");
+  await chooseLook(page, "changfeng", 1);
   await expect(world).toHaveAttribute("data-outfit", "曜金");
-  await tap("character");
+  await chooseLook(page, "lanyu", 3);
   await expect(world).toHaveAttribute("data-outfit", "白鹭机甲");
-  await tap("character");
+  await chooseLook(page, "changfeng", 1);
   await expect(world).toHaveAttribute("data-outfit", "曜金");
   await page.locator("#flight").tap();
   await expect(world).toHaveAttribute("data-pose", "Hover");
@@ -738,6 +764,27 @@ async function savedMech(page, requests) {
       assert.equal(size, 0);
     }
   }
+}
+
+async function defaultWardrobe(page, requests) {
+  await page.goto(origin.href);
+  await playable(page);
+  const world = page.locator("#world");
+  await expect(world).toHaveAttribute("data-hero", "Lanyu");
+  await expect(world).toHaveAttribute("data-outfit", "海盐橙");
+  suitRequests(requests, "lanyu-lite");
+  await page.locator("#pause").tap();
+  await page.locator("#wardrobeOpen").tap();
+  await expect
+    .poll(() => requests.filter((url) => modelParts("lanyu").includes(url)).length)
+    .toBe(modelParts("lanyu").length);
+  const wardrobe = page.locator("#wardrobe");
+  await wardrobe.locator('button[data-character="qingxian"]').tap();
+  await wardrobe.locator('button[data-skin="1"]').tap();
+  await page.locator("#wardrobeUse").tap();
+  await expect(world).toHaveAttribute("data-hero", "Qingxian");
+  await expect(world).toHaveAttribute("data-outfit", "青岚");
+  suitRequests(requests, "lanyu-lite", "lanyu", "qingxian");
 }
 
 async function driveAndRestore(page, requests) {
@@ -767,7 +814,7 @@ async function driveAndRestore(page, requests) {
   await page.reload();
   await expect(page.locator("#saveStatus")).toContainText("已读取", { timeout: 30000 });
   await page.locator('#world[data-travel="car"]').waitFor();
-  suitRequests(requests, "changfeng");
+  suitRequests(requests, "lanyu-lite");
 }
 
 async function changedRelease(page, requests) {
@@ -1378,7 +1425,7 @@ async function reconnectAtGate(page) {
     const original = window.fetch;
     window.gateCalls = [];
     window.fetch = (path, options) => {
-      if (/\/(changfeng|egret|hero|siming-gate)-/.test(path)) {
+      if (/\/(lanyu-lite|egret|hero|siming-gate)-/.test(path)) {
         window.gateCalls.push(path);
         if (
           path.includes("/siming-gate-") &&
@@ -1399,12 +1446,12 @@ async function reconnectAtGate(page) {
   await expect(page.locator("#world")).toHaveAttribute("data-gate", "loading");
   assert.equal(
     await page.evaluate(() => window.gateCalls.length),
-    1 + modelParts("changfeng").length,
+    1 + modelParts("lanyu-lite").length,
   );
   await page.evaluate(() => window.resumeNetwork());
   await expect(page.locator("#world")).toHaveAttribute("data-gate", "ready");
   const calls = await page.evaluate(() => window.gateCalls);
-  suitRequests(calls, "changfeng");
+  suitRequests(calls, "lanyu-lite");
   modelCount(calls, "siming-gate", 2);
 }
 
@@ -1455,7 +1502,9 @@ async function earlyDesktopMenu(page, requests) {
   await page.locator("#bike").dispatchEvent("pointerenter");
   await page.locator("#flight").dispatchEvent("focus");
   await expect.poll(() => requests.filter((file) => /\/moto-/.test(file)).length).toBe(1);
-  assert.ok(!requests.some((file) => file.includes("/flight-kit-")));
+  // The default pilot wears a jetpack. A post-entry focus can now warm the
+  // parachute kit. The earlier focus above must never start this transfer.
+  await expect.poll(() => requests.filter((file) => file.includes("/flight-kit-")).length).toBe(1);
   await expect(page.locator("#busMap")).not.toBeVisible();
 }
 
@@ -1826,6 +1875,7 @@ try {
     unavailableEntry,
     savedWardrobe,
     savedMech,
+    defaultWardrobe,
     retiredSuit,
     driveAndRestore,
     changedRelease,

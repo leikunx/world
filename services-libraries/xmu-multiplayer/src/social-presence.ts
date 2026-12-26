@@ -75,16 +75,19 @@ export class Guest {
 }
 const tile = (v: number) => Math.floor(v / 100);
 const address = (x: number, z: number) => x * 1024 + z;
+const sameAppearance = (a: Motion, b: Motion) =>
+  a.mode === b.mode &&
+  a.avatar === b.avatar &&
+  a.character === b.character &&
+  a.skin === b.skin &&
+  a.electric === b.electric;
 const same = (a: Motion, b: Motion) =>
   a.x === b.x &&
   a.y === b.y &&
   a.z === b.z &&
   a.yaw === b.yaw &&
   a.speed === b.speed &&
-  a.mode === b.mode &&
-  a.avatar === b.avatar &&
-  a.skin === b.skin &&
-  a.electric === b.electric;
+  sameAppearance(a, b);
 
 export class Street {
   readonly players = new Map<string, Guest>();
@@ -132,13 +135,7 @@ export class Street {
       g.nextPick = 0;
     }
     g.pose = motion(pose);
-    g.encode(
-      !old ||
-        old.mode !== pose.mode ||
-        old.avatar !== pose.avatar ||
-        old.skin !== pose.skin ||
-        old.electric !== pose.electric,
-    );
+    g.encode(!old || !sameAppearance(old, pose));
     this.version++;
     this.pending = true;
   }

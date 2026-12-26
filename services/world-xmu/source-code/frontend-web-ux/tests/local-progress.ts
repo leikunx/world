@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { Game } from "../src/pages/home/game";
+import { egret } from "../src/pages/home/outfits";
 import type { SaveData, SaveRecord } from "../../backend-service/save";
 import { saveKey } from "../src/pages/home/persistence";
 
@@ -11,7 +12,7 @@ export function stored(page: Page): Promise<SaveRecord | null> {
 export function seedLanyu(page: Page, outfit?: number) {
   const game = new Game();
   game.character = "lanyu";
-  if (outfit !== undefined) game.outfit = outfit;
+  game.outfit = outfit ?? egret;
   return seedSave(page, game.snapshot());
 }
 

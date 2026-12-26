@@ -15,7 +15,8 @@ test("首个可操作画面只下载一次校区和角色，不抢先下载远�
   await page.waitForFunction(() => performance.getEntriesByName("xmu-playable").length === 1);
   await page.locator("#enter").click();
   await expect(page.locator("#vehicle")).toBeVisible();
-  expect(models.sort()).toEqual(["changfeng.glb", "siming.glb"]);
+  await expect(page.locator("#world")).toHaveAttribute("data-outfit", "海盐橙");
+  expect(models.sort()).toEqual(["lanyu.glb", "siming.glb"]);
 });
 
 test("基地直达在校区传输结束前请求浮桥，损坏的角色模型会重试", async ({ page }) => {
@@ -27,7 +28,7 @@ test("基地直达在校区传输结束前请求浮桥，损坏的角色模型�
     await campus.promise;
     await route.continue();
   });
-  await page.route("**/assets/changfeng.glb", (route) => route.fulfill({ body: "incomplete" }), {
+  await page.route("**/assets/lanyu.glb", (route) => route.fulfill({ body: "incomplete" }), {
     times: 1,
   });
   try {
@@ -38,14 +39,9 @@ test("基地直达在校区传输结束前请求浮桥，损坏的角色模型�
   }
   await page.waitForFunction(() => performance.getEntriesByName("xmu-playable").length === 1);
   await expect(page.locator("#world")).toHaveAttribute("data-watersports", "ready");
-  await expect(page.locator("#world")).toHaveAttribute("data-hero", "Changfeng");
+  await expect(page.locator("#world")).toHaveAttribute("data-hero", "Lanyu");
   await page.getByRole("button", { name: "从浮桥出发" }).click();
   await expect(page.locator("#hud")).toBeVisible();
-  expect(models.sort()).toEqual([
-    "changfeng.glb",
-    "changfeng.glb",
-    "siming.glb",
-    "watersports.glb",
-  ]);
+  expect(models.sort()).toEqual(["lanyu.glb", "lanyu.glb", "siming.glb", "watersports.glb"]);
   expect(errors).toEqual([]);
 });

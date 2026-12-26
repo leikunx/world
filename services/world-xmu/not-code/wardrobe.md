@@ -1,0 +1,57 @@
+# 角色装扮
+
+在思明校区点暂停，或按 **Esc** 打开菜单，选择「厦园挑战」与「院系导览」之间的 **角色装扮**。左列选人，右列选皮肤。电脑横屏时，3D 预览位于两列左边，手机竖屏时移至上方。
+
+拖动模型可以转到背面看装备。点「转一圈」会转回起始角度。「近看」对准眉眼，「试飞」展示这名角色的飞行姿态与特效。未解锁的角色和配色也能试穿。点 **使用** 才会穿到身上。关闭、取消体验或下载失败都会保留当前搭配。原先的 H、T 快捷键已移除。
+
+## 六组十二人
+
+| 系列     | 男角色   | 女角色 | 怎么解锁                                                             |
+| -------- | -------- | ------ | -------------------------------------------------------------------- |
+| 喷气飞行 | 蓝羽     | 晴弦   | 开局可用。蓝羽默认穿海盐橙飞行服。                                   |
+| 机甲飞行 | 长风机甲 | 凛翎   | 在「空中观景」看完芙蓉湖与上弦场两段各 6 秒的环绕镜头，顺序不限。    |
+| 御剑仙侠 | 谢凌川   | 沈听雪 | 在「演武试剑」沿演武海岸依次飞过七道风门。                           |
+| 花影灵狐 | 晏绯     | 苏绮棠 | 在「凤凰寻踪」按五条线索找出藏在校园里的小狐狸，点亮五朵凤凰花。     |
+| 月夜黑翼 | 陆沉舟   | 祁夜岚 | 在「隧道追影」骑摩托穿过八道旗门，再驶过隧道出口外的终点。           |
+| 白城逐浪 | 林屿     | 夏知晴 | 在「山海取景」拍下芙蓉湖的天鹅和白城的风筝。可以重拍，两张都要确认。 |
+
+同一系列的男女角色一起解锁。无需先通关其他系列。完成一处观景、找到一只狐狸或确认一张照片时，游戏会记下这一步。重温同一处不会重复计数。已完成的步骤可以在装扮页查看。
+
+芙蓉湖开场从湖上朝颂恩楼与双子塔看，能同时看到湖面倒影。上弦场从空中俯瞰跑道。镜头从画面就绪后开始计时，切到后台会暂停，中途退出不计入完成。观景结束会回到试穿页，原来的漫游位置和视角保持不变。
+
+空中按 **F** 或点「降落」下降。飞行员用背包起飞、开伞落地，机甲使用推进器，另外四组分别有飞剑、折扇、黑翼和风筝浪板。外观与动作会随升降、转向和加速变化，六组共用同一套移动速度、操控与落地判定。骑摩托时起飞仍会展开飞翼。
+
+## 皮肤与存档
+
+每个角色都能独立记住上一次点「使用」确认的皮肤。蓝羽保留「白鹭机甲」这套旧式背包装甲。长风与凛翎是两位独立的机甲角色。长风除三套常规涂装外，还有一套集齐 3 枚护照印章后可选的「木棉红」。印章奖励仍需配合机甲观景解锁。
+
+进度跟随本机存档。没有 `outfit` 字段的旧档沿用蓝羽白鹭装甲。早期版本会自动为新玩家选择长风，旧档保留涂装记录，首次使用长风或凛翎仍需完成两段观景。更换角色时联机外观同步更新，合影保留倒计时开始时的搭配。
+
+## 角色资源
+
+- [角色表与成就条件](../source-code/backend-service/characters.ts)记录角色、系列、体验进度和皮肤字段校验。[皮肤表](../source-code/frontend-web-ux/src/pages/home/outfits.ts)处理新旧档案，[涂装](../source-code/frontend-web-ux/src/pages/home/roster-paint.ts)按主色、辅色和饰边着色。
+- 蓝羽重制与十名新角色各有一份 [Sculta 白模](../models/skyblade/)、一份可编辑的 [Blender 工程](../models/roster/) 和一份带骨骼的 [游戏模型](../source-code/frontend-web-ux/public/assets/)。长风保留[原机甲工程与专用骨骼](changfeng.md)，仅调整悬停时双腿的姿态。
+- 原创角色先用 Sculta 检查比例、连通和落脚点，再参考即梦 Seedream 5.5 的五视图，在 Blender 细化五官、发束、服饰、关节权重及七段动作。参考图留在本地图鉴。工程记录白模和设计图板的 SHA-256，发丝纹理打包在模型中。
+- 进入游戏只请求当前角色。蓝羽首次进入使用保留同一骨架与动作的精简模型，装扮页按需请求完整模型。头像图集随装扮页载入。构建时对模型逐字节验证，再按不超过 98,000 字节分片，原工程和白模不放入客户端。
+
+## 在工作站复验
+
+从 `services/world-xmu` 执行。使用 Bun 1.4.2、Python 3.13 和 Blender 4.5 LTS。生成头像图集另需 Pillow。下列命令将预演输出和存档放在临时目录。用本地对应的即梦图板设置 `BOARD`，即可重建一位角色并写入图板指纹。
+
+```sh
+set -eu
+work=$(mktemp -d)
+export WORLD_XMU_DATA_DIRECTORY="$work/data"
+python3 -B source-code/sculta/skyblade/build.py --lint --check --reports "$work/lint"
+blender --background --factory-startup --python-exit-code 1 \
+  -P source-code/blender/roster/build.py -- lanyu --preview "$work" \
+  --reference "${BOARD:?Set the path to the Lanyu design sheet}" --report "$work/lanyu.json"
+blender --background --factory-startup --python-exit-code 1 \
+  -P source-code/blender/roster/portraits.py -- --out "$work/portraits"
+python3 -B source-code/blender/roster/portraits_atlas.py \
+  --portraits "$work/portraits" --out "$work/roster-portraits.webp"
+bun run build:dev
+bun run test:e2e '/tests/(wardrobe|wardrobe-roster|wardrobe-journeys|trial-story|changfeng)\.e2e\.ts$'
+```
+
+[观景机位](../source-code/frontend-web-ux/src/pages/home/wardrobe-shots.ts)与[观景回归](../source-code/frontend-web-ux/tests/wardrobe-journeys.e2e.ts)一起维护。变更后复核两处起始构图、切后台、退出、进度、换装与恢复视角。联机协议改动还需复测共享的四校在线服务及旧客户端兼容性。

@@ -3,6 +3,7 @@ import { groundLevel, type Game } from "./game";
 import { tunnelFloor } from "./relief";
 import { type Course, line } from "./trial-courses";
 import { cleanWidth, type TrialRun } from "./trial-run";
+import type { StoryId } from "./trial-story";
 
 // Event equipment is one vertex-coloured mesh per gate. Nothing enters
 // the surveyed collision, roof, shadow or map layers.
@@ -11,10 +12,16 @@ const ink = "#0a3944",
   foam = "#fff8df",
   mint = "#47f7d1",
   gold = "#ffb134";
-function marker(width: number, fly: boolean, finish: boolean, parking: boolean) {
+function marker(width: number, fly: boolean, finish: boolean, parking: boolean, story?: StoryId) {
   const positions: number[] = [],
     colors: number[] = [];
-  const accent = finish ? gold : mint;
+  const accent = finish
+    ? gold
+    : story === "night"
+      ? "#c2a7ff"
+      : story === "sword"
+        ? "#7dedee"
+        : mint;
   const paint = new T.Color();
   function patch(tint: string, a: Vertex, b: Vertex, c: Vertex, d: Vertex = c) {
     paint.set(tint);
@@ -184,11 +191,11 @@ export class TrialGates {
   private age = 1;
   private last = 0;
   private previous = 0;
-  constructor(scene: T.Scene, game: Game, c: Course) {
+  constructor(scene: T.Scene, game: Game, c: Course, story?: StoryId) {
     const flying = c.id === "flight";
     this.shapes = [
-      marker(c.width, flying, false, false),
-      marker(c.width, flying, true, c.id === "drive"),
+      marker(c.width, flying, false, false, story),
+      marker(c.width, flying, true, c.id === "drive", story),
     ];
     for (const [i, p] of c.gates.entries()) {
       const n = line(c, i);
@@ -208,7 +215,7 @@ export class TrialGates {
     this.root.name = "厦园挑战";
     scene.add(this.root);
   }
-  draw(run: TrialRun, t: number) {
+  draw(run: Pick<TrialRun, "index">, t: number) {
     const dt = Math.min(0.08, t - this.previous);
     this.previous = t;
     if (this.last !== run.index) {

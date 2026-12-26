@@ -281,15 +281,20 @@ test.describe("water and air equipment on a slow connection", () => {
       await held.promise;
       await route.fulfill({ status: 404 });
     });
-    const { send, tap, up, center, travel, idle } = await hands(page);
+    const { send, point, tap, up, center, travel, idle } = await hands(page);
     const world = page.locator("#world");
+    const ground = await page.evaluate(() => window.game.height);
     const reply = page.waitForResponse(flight);
     try {
       await send("touchStart", center);
       await send("touchMove", up);
       await Promise.all([page.waitForRequest(flight), tap("flight")]);
       await travel("jet");
-      await page.waitForFunction(() => window.game.height > 18);
+      // Leave enough clearance for the canopy to finish opening during the descent.
+      const rise = await point("rise");
+      await send("touchStart", up, rise);
+      await page.waitForFunction((y) => window.game.height > y + 25, ground);
+      await send("touchEnd", rise);
       await tap("flight");
       await travel("drop");
       await expect(world).toHaveAttribute("data-canopy", "landing");

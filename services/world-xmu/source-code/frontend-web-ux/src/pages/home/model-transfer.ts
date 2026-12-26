@@ -1,7 +1,7 @@
 // Keep this entry dependency free of Three and scene data. Model transfers
 // can start while the browser downloads and evaluates the game bundle.
-import { directView, dockModel, heroModel, needsDockModel } from "./opening-route";
-import type { Character } from "../../../../backend-service/save";
+import { directView, dockModel, heroModel, lanyuGameModel, needsDockModel } from "./opening-route";
+import { isCharacter, type Character } from "../../../../backend-service/characters";
 import { readModel } from "../../shared/read-model";
 import { downloadParts, type ModelParts, type PartSchedule } from "../../shared/parts";
 import { canWarm, warmPause } from "../../shared/warm";
@@ -13,8 +13,14 @@ declare const __MODEL_PATHS__: Record<string, ModelParts>;
 export { MissingTransfer };
 export const campusFile = import.meta.env.PROD ? simingTransfer : "siming.glb";
 export const dockFile = dockModel + ".glb";
-export function heroFile(armor: boolean, character?: Character) {
-  return heroModel(armor, character) + ".glb";
+export { lanyuGameModel };
+const catalog = typeof __MODEL_PATHS__ === "undefined" ? undefined : __MODEL_PATHS__;
+export function heroFile(
+  armor: boolean,
+  character: Character = "lanyu",
+  detail: "game" | "full" = "full",
+) {
+  return heroModel(armor, character, detail === "game" && !!catalog) + ".glb";
 }
 export {
   directView,
@@ -25,8 +31,14 @@ export {
 } from "./opening-route";
 
 const pending = new Map<string, Promise<ArrayBuffer>>();
-const catalog = typeof __MODEL_PATHS__ === "undefined" ? undefined : __MODEL_PATHS__;
+// Keep recently selected avatars available to both the wardrobe preview
+// and the player. GLTFLoader parses its own buffer views for each rig.
+const avatarBytes = new Map<string, ArrayBuffer>();
 const key = (file: string) => "/assets/" + file.replace(/\.glb$/, ".bin");
+const isAvatar = (file: string) =>
+  file === "egret.glb" ||
+  file === lanyuGameModel + ".glb" ||
+  (file.endsWith(".glb") && isCharacter(file.slice(0, -4)));
 
 // Keep only compressed bytes for a possible visit. Loading the actual
 // landmark takes over this same request and is the first to start a decoder.
@@ -78,7 +90,7 @@ async function request(file: string, background: boolean, schedule?: PartSchedul
     const warm = prepared.get(file);
     warm?.pause.claim(background ? "low" : "high");
     prepared.delete(file);
-    const avatar = file === heroFile(true) || file === heroFile(false);
+    const avatar = file === "hero.glb" || file === "egret.glb";
     const encoding = siming
       ? "siming"
       : avatar
@@ -100,6 +112,12 @@ async function request(file: string, background: boolean, schedule?: PartSchedul
 }
 
 function transfer(file: string, background = false, schedule?: PartSchedule) {
+  const cached = avatarBytes.get(file);
+  if (cached) {
+    avatarBytes.delete(file);
+    avatarBytes.set(file, cached);
+    return Promise.resolve(cached);
+  }
   let job = pending.get(file);
   if (!job) {
     // The transforms mutate their input. Decode inside the shared job
@@ -118,7 +136,7 @@ export function warmDistrict(background: boolean, schedule?: PartSchedule) {
 
 export function warmModels(armor: boolean, character?: Character, staged = false) {
   if (needsDockModel()) transfer(dockFile);
-  transfer(heroFile(armor, character));
+  transfer(heroFile(armor, character, "game"));
   transfer(campusFile, staged);
   if (directView()) warmDistrict(false);
 }
@@ -126,10 +144,17 @@ export function warmModels(armor: boolean, character?: Character, staged = false
 export async function modelBytes(file: string, background = false, schedule?: PartSchedule) {
   const job = transfer(file, background, schedule);
   try {
-    return await job;
+    const bytes = await job;
+    if (isAvatar(file)) {
+      avatarBytes.set(file, bytes);
+      if (avatarBytes.size > 3) avatarBytes.delete(avatarBytes.keys().next().value!);
+    }
+    return bytes;
+  } catch (error) {
+    if (isAvatar(file) && error instanceof MissingTransfer) retryAt.set(file, Infinity);
+    throw error;
   } finally {
-    // The loader now owns the buffer. Do not retain the complete file after
-    // creating its GPU resources and collision surfaces.
+    // Scene layers are released as soon as the renderer has their buffers.
     if (pending.get(file) === job) pending.delete(file);
   }
 }
