@@ -310,6 +310,64 @@ async function unavailableExtras(page) {
   await expect(world).toHaveAttribute("data-travel", "walk");
   await page.locator("#enter").tap();
   await expect(world).toHaveAttribute("data-travel", "car");
+  await page.locator("#pause").tap();
+  await page.locator("#collegeTour").tap();
+  await expect(page.locator("#mapHint")).toContainText("校园已更新");
+  await expect(page.locator("#mapHint").getByRole("button", { name: "刷新" })).toBeVisible();
+}
+
+// A brief 503 can outlast the two automatic retries while the browser still
+// reports that it is online. Keep the playable surface and retry only the gate.
+async function exhaustGate(page, path) {
+  await page.addInitScript(() => {
+    const original = window.fetch;
+    const hold = Promise.withResolvers();
+    window.failGate = hold.resolve;
+    window.gateAttempts = 0;
+    window.fetch = async (url, options) => {
+      if (String(url).includes("/siming-gate-") && ++window.gateAttempts <= 3) {
+        await hold.promise;
+        return new Response("", { status: 503 });
+      }
+      return original(url, options);
+    };
+  });
+  await page.goto(new URL(path, origin).href, { waitUntil: "commit" });
+  await playable(page);
+  await page.locator("#enter").tap();
+  await page.locator("#vehicle").waitFor();
+  await page.evaluate(() => window.failGate());
+  await expect(page.locator("#world")).toHaveAttribute("data-gate", "error");
+  assert.equal(await page.evaluate(() => window.gateAttempts), 3);
+}
+
+async function recoveredDriver(page, requests) {
+  const world = page.locator("#world");
+  await expect(world).toHaveAttribute("data-gate", "ready", { timeout: 15000 });
+  await expect(world).toHaveAttribute("data-buildings", "ready", { timeout: 15000 });
+  await expect(world).toHaveAttribute("data-travel", "car");
+  assert.equal(await page.evaluate(() => window.gateAttempts), 4);
+  assert.equal(await page.evaluate(() => performance.getEntriesByName("xmu-playable").length), 1);
+  assert.equal(requests.filter((file) => file === "/").length, 1);
+  suitRequests(requests, "changfeng");
+  modelCount(requests, "siming-detail", 1);
+}
+
+async function retryGateOnTravel(page, requests) {
+  await exhaustGate(page, "/?prefetch=0");
+  await page.locator("#pause").tap();
+  await page.locator("#sportsTour").tap();
+  await expect(page.locator("#birdFilter")).toHaveValue("运动", { timeout: 15000 });
+  await page.locator("#birdFold").tap();
+  await page.locator("#birdExit").tap();
+  await recoveredDriver(page, requests);
+}
+
+async function retryGateOnReconnect(page, requests) {
+  await exhaustGate(page, "/");
+  await expect(page.locator("#world")).toHaveAttribute("data-buildings", "error");
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await recoveredDriver(page, requests);
 }
 
 async function retiredSuit(page, requests) {
@@ -1471,6 +1529,8 @@ try {
     delayedOpening,
     delayedReturn,
     unavailableExtras,
+    retryGateOnTravel,
+    retryGateOnReconnect,
     retryNickname,
     ...albumChecks(origin, playable, modelCount),
     ...transitChecks(origin, playable, modelCount),

@@ -89,7 +89,7 @@ export function streamCampus(
   }
   // Install ground and collision surfaces synchronously. Any failure here
   // goes to the welcome screen before the player can move.
-  function startGate() {
+  function prepareGate() {
     const gateScene = new T.Scene();
     // The full survey changes tile heights, but the road paint and
     // its UV footprint are identical through staging and retries.
@@ -105,8 +105,11 @@ export function streamCampus(
     scene.add(...opening.objects);
     scene.userData.streamingGate = true;
     canvas.dataset.buildings = "gate";
-    canvas.dataset.gate = "loading";
-    return loadBuildings(gateScene, simingTransfer, roofs).then((gate) => {
+    // Only the model is retried. Rebuilding the surface would duplicate the
+    // existing obstacles and replace the ground under a moving player.
+    return async function loadGate() {
+      canvas.dataset.gate = "loading";
+      const gate = await loadBuildings(gateScene, simingTransfer, roofs);
       scene.userData.lightAddedMeshes?.(gate.scene);
       if (shell) {
         releaseGate({ objects: shell, roadMap }, "replaced");
@@ -119,7 +122,7 @@ export function streamCampus(
       canvas.dataset.buildingParts = String(gate.count);
       canvas.dataset.gate = "ready";
       return gate;
-    });
+    };
   }
   async function startDistrict() {
     if (import.meta.env.PROD) warmDistrict(false);
@@ -140,14 +143,24 @@ export function streamCampus(
     canvas.dataset.buildings = "ready";
     return campus;
   }
-  const buildings = staged ? startGate() : startDistrict();
+  const load = staged ? prepareGate() : startDistrict;
+  let layer: ReturnType<typeof load> | undefined;
+  function buildings() {
+    if (layer) return layer;
+    const request = (layer = load());
+    if (staged)
+      void request.catch((error) => {
+        // A later trip or reconnect can retry a transient failure. A retired
+        // hash must stay retired until the player refreshes the entire page.
+        if (!(error instanceof MissingTransfer)) layer = undefined;
+        canvas.dataset.gate = "error";
+        console.warn("Gate detail unavailable", error);
+      });
+    return request;
+  }
+  const initial = buildings();
   // Distant saves and tours need the complete collision map before entry.
-  const surface = staged ? Promise.resolve() : buildings;
-  if (staged)
-    void buildings.catch((error) => {
-      canvas.dataset.gate = "error";
-      console.warn("Gate detail unavailable", error);
-    });
+  const surface = staged ? Promise.resolve() : initial;
   let pending: Promise<void> | undefined;
   let required = false;
   let paused: Promise<void> | undefined;
@@ -161,7 +174,7 @@ export function streamCampus(
       }));
   }
   async function complete() {
-    const campus = await buildings;
+    const campus = await buildings();
     if (!opening) return;
     const prepare = scene.userData.loadDistrictShaders?.();
     const stagedScene = new T.Scene();

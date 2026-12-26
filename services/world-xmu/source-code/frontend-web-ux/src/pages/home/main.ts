@@ -469,13 +469,12 @@ async function start(
   const camera = new T.PerspectiveCamera(60, 1, 0.19, 2400);
   const scene = new T.Scene();
   const campus = streamCampus(scene, game, tier === "high", canvas, record.state);
-  const { buildings } = campus;
   let waterTraining: Promise<void> | undefined;
   let retryDock = 0;
   const loadDock = () => {
     if (!waterTraining) {
       canvas.dataset.watersports = "loading";
-      waterTraining = loadWaterTraining(scene, buildings)
+      waterTraining = loadWaterTraining(scene, campus.buildings())
         .then(() => {
           canvas.dataset.watersports = "ready";
         })

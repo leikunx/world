@@ -18,6 +18,13 @@ try {
         if (new URL(r.url()).pathname === "/api/save") saves.push(r.method());
       });
       const world = page.locator("#world");
+      async function landAfterReload() {
+        // The HUD can show a restored flight one frame before the welcome
+        // screen releases the keyboard to the game.
+        await expect(page.locator("#welcome")).toHaveCount(0);
+        await page.keyboard.press("f");
+        await expect(world).toHaveAttribute("data-pose", "Drop");
+      }
       let release = Promise.withResolvers();
       let requests = 0;
       await page.route(detailFile, async (route) => {
@@ -46,8 +53,7 @@ try {
         await page.locator("#save").click();
         await page.reload({ waitUntil: "commit" });
         await expect(world).toHaveAttribute("data-travel", "jet", { timeout: 15000 });
-        await page.keyboard.press("f");
-        await expect(world).toHaveAttribute("data-pose", "Drop");
+        await landAfterReload();
         await expect(world).toHaveAttribute("data-travel", "walk", { timeout: 15000 });
       } else if (scenario === "roof" || scenario === "bridge") {
         const bridge = scenario === "bridge";
@@ -70,8 +76,7 @@ try {
         await expect(page.locator("#flight")).toContainText(bridge ? "桥面降落" : "屋顶降落", {
           timeout: 15000,
         });
-        await page.keyboard.press("f");
-        await expect(world).toHaveAttribute("data-pose", "Drop");
+        await landAfterReload();
         await expect(world).toHaveAttribute("data-surface", scenario, { timeout: 20000 });
         await page.locator("#pause").click();
         await page.locator("#save").click();
