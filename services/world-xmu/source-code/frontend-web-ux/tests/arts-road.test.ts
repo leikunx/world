@@ -5,6 +5,9 @@ import { Game, distance, groundLevel, type Point } from "../src/pages/home/game"
 import { artsApproach, lawSteps } from "../src/pages/home/haibin-plan";
 import { surfaceHeight } from "../src/pages/home/paving";
 import { terrainHeight } from "../src/pages/home/relief";
+import passage from "../../../test/dataset/415-低位题名柱廊和架空车道/07-测试用例/穿院导航.json";
+import { artsWalk } from "../src/pages/home/arts-plan";
+import { walkClear, walkingSurvey } from "../src/pages/home/walking-route";
 import { worldSections } from "../src/pages/home/scenery";
 
 function campus(high: boolean) {
@@ -108,4 +111,20 @@ test.each(["mobile", "high"])("西院引道与法学院前路双向连续步行 
   expect(startHeight - game.height).toBeGreaterThan(7);
   walk(route.slice(0, -1).reverse());
   expect(game.height).toBeCloseTo(startHeight, 2);
+});
+
+test("415 · the flat passage and the east bend form a continuous two-way public path", () => {
+  const game = campus(true);
+  const plan = walkingSurvey(game);
+  const line = [artsArrival, ...artsWalk.slice(0, 5)];
+  for (const [i, anchor] of passage.通道中线.entries()) {
+    expect(line[i + 1]!.x).toBeCloseTo(anchor[0]!, 2);
+    expect(line[i + 1]!.z).toBeCloseTo(anchor[1]!, 2);
+  }
+  const [x, z] = passage.右转后道路;
+  expect(line[4]).toEqual({ x: x!, z: z! });
+  for (let i = 1; i < line.length; i++) {
+    expect(walkClear(plan, line[i - 1]!, line[i]!)).toBe(true);
+    expect(walkClear(plan, line[i]!, line[i - 1]!)).toBe(true);
+  }
 });
