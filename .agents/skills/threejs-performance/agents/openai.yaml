@@ -1,6 +1,6 @@
 # World XMU project settings
 interface:
-  display_name: "Three.js Performance"
+  display_name: "threejs-performance"
   short_description: "Profile rendering cost and fix frame drops"
   default_prompt: "Use $threejs-performance to measure frame time in the campus scene and reduce the largest bottleneck."
 

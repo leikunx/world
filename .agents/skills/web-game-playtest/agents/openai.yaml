@@ -1,6 +1,6 @@
 # World XMU project settings
 interface:
-  display_name: "Browser Game Playtest"
+  display_name: "web-game-playtest"
   short_description: "Verify game input, visible outcomes and replay in a browser"
   default_prompt: "Use $web-game-playtest to play my browser game, check the result and retry, and show me any problems."
 
