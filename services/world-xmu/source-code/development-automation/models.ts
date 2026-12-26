@@ -1,5 +1,7 @@
 import { landmarkFiles } from "./landmark-files";
 import { packHero } from "./hero";
+import { packChangfeng } from "./changfeng";
+import { unpackChangfeng } from "../frontend-web-ux/src/pages/home/changfeng-transfer";
 import { unpackHero } from "../frontend-web-ux/src/pages/home/hero-transfer";
 import { resolve } from "node:path";
 import { decompress } from "fzstd";
@@ -75,7 +77,9 @@ export async function prepareModels(web: string) {
       name,
       name === "hero" || name === "egret"
         ? packedModel(name, data, packHero, unpackHero)
-        : packedModel(name, data, packGeometry, unpackGeometry),
+        : name === "changfeng"
+          ? packedModel(name, data, packChangfeng, unpackChangfeng)
+          : packedModel(name, data, packGeometry, unpackGeometry),
     );
   }
   const { gate, district } = await splitCampus(resolve(source, "siming.glb"));

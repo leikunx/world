@@ -15,7 +15,9 @@ import { wingTrails } from "../src/pages/home/changfeng";
 import { Game } from "../src/pages/home/game";
 import { cycleSkin, egret, mechSkins, outfits, skinName } from "../src/pages/home/outfits";
 import { expandModel } from "../src/shared/expand-model";
-import { packGeometry } from "../src/shared/geometry-transfer";
+import { packChangfeng } from "../../development-automation/changfeng";
+import { geometryAttributes } from "../src/shared/geometry-transfer";
+import { unpackChangfeng } from "../src/pages/home/changfeng-transfer";
 import { partBytes } from "../src/shared/parts";
 
 test("v1 saves preserve independent character wardrobes, including explicit orange", () => {
@@ -69,12 +71,14 @@ test("Changfeng's blades, thrust axes, red tails and all poses survive the web t
   const source = await Bun.file(
     new URL("../public/assets/changfeng.glb", import.meta.url),
   ).arrayBuffer();
-  const frame = Bun.zstdCompressSync(new Uint8Array(packGeometry(source.slice(0))), { level: 19 });
+  const frame = Bun.zstdCompressSync(new Uint8Array(packChangfeng(source.slice(0))), { level: 19 });
   expect(frame.byteLength).toBeLessThanOrEqual(2 * partBytes);
+  // Leave space on the cold path for the entrance, stair and seating controls.
+  expect(frame.byteLength).toBeLessThan(160_000);
   const data = expandModel({
     buffer: new Uint8Array(frame).buffer,
     raw: source.byteLength,
-    encoding: "geometry",
+    encoding: "changfeng",
   });
   expect(Buffer.from(data).equals(Buffer.from(source))).toBe(true);
   const { scene, animations } = await new GLTFLoader().parseAsync(data, "");
@@ -276,4 +280,24 @@ test("wing trails retain thickness while banking and reset after a pause or tele
   expect(extent().length()).toBeLessThan(0.04);
   trail.update(1.02, 0);
   expect(wake.visible).toBe(false);
+});
+
+test("Changfeng normal references are local and validated before expansion", async () => {
+  const source = await Bun.file(
+    new URL("../public/assets/changfeng.glb", import.meta.url),
+  ).arrayBuffer();
+  const packed = packChangfeng(source);
+  let first: number | undefined;
+  geometryAttributes(packed, (data, _stride, name) => {
+    if (name === "NORMAL") first ??= data.byteOffset;
+  });
+  expect(first).toBeDefined();
+  for (const [offset, message] of [
+    [0, "Invalid normal stream"],
+    [4, "Invalid normal reference"],
+  ] as const) {
+    const invalid = packed.slice(0);
+    new DataView(invalid).setUint32(first! + offset, 0xffffffff, true);
+    expect(() => unpackChangfeng(invalid)).toThrow(message);
+  }
 });

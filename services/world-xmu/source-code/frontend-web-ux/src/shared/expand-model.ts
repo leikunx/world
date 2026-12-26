@@ -1,10 +1,11 @@
 import { unpackHero } from "../pages/home/hero-transfer";
+import { unpackChangfeng } from "../pages/home/changfeng-transfer";
 import { decompress } from "fzstd";
 import { maxModelBytes } from "./download";
 import { unpackGeometry } from "./geometry-transfer";
 import { unpackSiming } from "../pages/home/siming-transfer";
 
-export type ModelEncoding = "hero" | "siming" | "geometry" | "site";
+export type ModelEncoding = "hero" | "changfeng" | "siming" | "geometry" | "site";
 export type PackedModel = { buffer: ArrayBuffer; raw: number; encoding: ModelEncoding };
 
 type SiteDecoder = (bytes: ArrayBuffer) => ArrayBuffer;
@@ -52,6 +53,7 @@ export function decodeModel(
   )
     throw Error("模型文件不完整");
   if (encoding === "hero") return unpackHero(bytes);
+  if (encoding === "changfeng") return unpackChangfeng(bytes);
   if (encoding === "site") {
     if (!site) throw Error("缺少地形解码器");
     return site(bytes);

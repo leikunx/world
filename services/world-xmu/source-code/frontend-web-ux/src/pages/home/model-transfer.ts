@@ -106,10 +106,15 @@ async function request(file: string, background: boolean, schedule?: PartSchedul
     const warm = prepared.get(file);
     warm?.pause.claim(background ? "low" : "high");
     prepared.delete(file);
-    // Changfeng uses the general geometry transform. Its hard-surface
-    // blades and articulated ribbons do not use the older ring layout.
     const avatar = file === heroFile(true) || file === heroFile(false);
-    return readModel(parts, siming ? "siming" : avatar ? "hero" : "geometry", {
+    const encoding = siming
+      ? "siming"
+      : avatar
+        ? "hero"
+        : file === "changfeng.glb"
+          ? "changfeng"
+          : "geometry";
+    return readModel(parts, encoding, {
       background,
       offlineFallback,
       ...schedule,

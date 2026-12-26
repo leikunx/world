@@ -172,7 +172,9 @@ for (const name of [
       ? "site"
       : name === "hero" || name === "egret"
         ? "hero"
-        : "geometry";
+        : name === "changfeng"
+          ? "changfeng"
+          : "geometry";
   const glb = expandModel({ buffer, raw: entry.raw, encoding }, unpackSite);
   if (!siming && name !== "campus-overview") {
     const path =

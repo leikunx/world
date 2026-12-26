@@ -173,7 +173,7 @@ export function moduleGroup(id: string) {
     ].includes(file)
   )
     return "mooring";
-  if (/^(model|siming|hero)-transfer\.ts$/.test(file)) return "launch";
+  if (/^(model|siming|hero|changfeng)-transfer\.ts$/.test(file)) return "launch";
   // Both camera and chassis motion run with the streets loaded from the first frame.
   // The first radar and the proximity checks both use these coordinates.
   if (/^(ziqin-frame|chen-plaza)\.ts$/.test(file)) return "streets";
