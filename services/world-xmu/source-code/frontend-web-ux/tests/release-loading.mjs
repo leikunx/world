@@ -96,14 +96,14 @@ async function earlyTransfers(page, requests) {
     window.earlyFiles = [];
     window.fetch = (file, options) => {
       if (typeof file === "string" && file.endsWith(".bin"))
-        window.earlyFiles.push([file, options?.priority]);
+        window.earlyFiles.push([file, options?.priority, options?.cache]);
       return fetchFile(file, options);
     };
     Object.defineProperty(navigator, "connection", { value: { saveData: true } });
   });
   const expected = [
-    ...modelParts("changfeng").map((file) => [file, "high"]),
-    ...modelParts("siming-gate").map((file) => [file, "low"]),
+    ...modelParts("changfeng").map((file) => [file, "high", "force-cache"]),
+    ...modelParts("siming-gate").map((file) => [file, "low", "force-cache"]),
   ];
   try {
     await page.goto(origin.href, { waitUntil: "commit" });
@@ -218,6 +218,13 @@ async function regionalReturn(page, requests) {
     ({ key, saved }) => {
       if (!localStorage.getItem(key))
         localStorage.setItem(key, JSON.stringify({ revision: 4, state: saved }));
+      const fetchFile = window.fetch;
+      window.areaReads = [];
+      window.fetch = (file, options) => {
+        if (typeof file === "string" && file.startsWith("/assets/area-"))
+          window.areaReads.push([file, options?.cache]);
+        return fetchFile(file, options);
+      };
       Object.defineProperty(navigator, "connection", {
         value: { saveData: true, effectiveType: "4g" },
       });
@@ -251,6 +258,10 @@ async function regionalReturn(page, requests) {
       await stableProgress(page, count);
       const parts = requests.filter((path) => areaFile.test(path));
       assert(parts.length > 0 && new Set(parts).size === parts.length);
+      assert.deepEqual(
+        (await page.evaluate(() => window.areaReads)).sort(),
+        parts.map((file) => [file, "force-cache"]).sort(),
+      );
       if (previousParts) assert(parts.every((path) => !previousParts.includes(path)));
       previousParts = parts;
       assert(!requests.some((path) => /\/(siming-detail|ground|scenery|model-worker)-/.test(path)));
@@ -560,11 +571,14 @@ async function exhaustGate(page, path) {
     const original = window.fetch;
     const hold = Promise.withResolvers();
     window.failGate = hold.resolve;
-    window.gateAttempts = 0;
+    window.gateReads = [];
     window.fetch = async (url, options) => {
-      if (String(url).includes("/siming-gate-") && ++window.gateAttempts <= 3) {
-        await hold.promise;
-        return new Response("", { status: 503 });
+      if (String(url).includes("/siming-gate-")) {
+        window.gateReads.push(options?.cache);
+        if (window.gateReads.length <= 3) {
+          await hold.promise;
+          return new Response("", { status: 503 });
+        }
       }
       return original(url, options);
     };
@@ -575,7 +589,11 @@ async function exhaustGate(page, path) {
   await page.locator("#vehicle").waitFor();
   await page.evaluate(() => window.failGate());
   await expect(page.locator("#world")).toHaveAttribute("data-gate", "error");
-  assert.equal(await page.evaluate(() => window.gateAttempts), 3);
+  assert.deepEqual(await page.evaluate(() => window.gateReads), [
+    "force-cache",
+    "reload",
+    "reload",
+  ]);
 }
 
 async function recoveredDriver(page, requests) {
@@ -583,7 +601,7 @@ async function recoveredDriver(page, requests) {
   await expect(world).toHaveAttribute("data-gate", "ready", { timeout: 15000 });
   await expect(world).toHaveAttribute("data-buildings", "ready", { timeout: 15000 });
   await expect(world).toHaveAttribute("data-travel", "car");
-  assert.equal(await page.evaluate(() => window.gateAttempts), 4);
+  assert.equal(await page.evaluate(() => window.gateReads.length), 4);
   assert.equal(await page.evaluate(() => performance.getEntriesByName("xmu-playable").length), 1);
   assert.equal(requests.filter((file) => file === "/").length, 1);
   suitRequests(requests, "changfeng");

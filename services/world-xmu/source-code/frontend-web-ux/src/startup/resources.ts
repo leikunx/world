@@ -47,9 +47,11 @@ export function openingResources(entry: HTMLScriptElement) {
   // length, digest and retry checks. Only the first attempt can claim it.
   const early = new Map<string, { response: Promise<Response>; controller: AbortController }>();
   function begin(file: string, priority: RequestPriority) {
-    if (!/\.(bin|part)$/.test(file) || early.has(file)) return;
+    // WebKit may refetch immutable binaries on reload. Only reuse content-addressed
+    // files here. The normal reader still checks the digest and reloads on retry.
+    if (!/-[a-f0-9]{16}\.(bin|part)$/.test(file) || early.has(file)) return;
     const controller = new AbortController();
-    const response = fetch(file, { priority, signal: controller.signal });
+    const response = fetch(file, { priority, signal: controller.signal, cache: "force-cache" });
     // The module that reads the response may still be downloading.
     void response.catch(() => {});
     early.set(file, { response, controller });
