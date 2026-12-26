@@ -154,7 +154,8 @@ function upload(a){
  const {pos,colors}=decodeMesh(a);
  return makeMesh(pos,colors);
 }
-export async function main(config,initial,land,hill,lake){
+export async function main(config,initial,spawn,hill,lake){
+ const surface=spawn?.land,land=surface?.data;
  const renderer=new T.WebGLRenderer({canvas,...contextOptions(tier)});
  renderer.outputColorSpace=T.LinearSRGBColorSpace;
  const params=new URLSearchParams(location.search);
@@ -166,7 +167,7 @@ export async function main(config,initial,land,hill,lake){
  // Keep a single overview draw. Suppress coarse faces as each complete
  // detail tile arrives, and bring them back on eviction or distant views.
  const spans=Object.entries(ranges);
- if(format!=="UJS3"||spans.length!==Object.keys(tiles).length||
+ if(format!=="UJS4"||spans.length!==Object.keys(tiles).length||
     spans.some(([key,n])=>!Object.hasOwn(tiles,key)||!Number.isSafeInteger(n)||n<0)||
     spans.reduce((sum,[,n])=>sum+n*3,0)!==base.geometry.attributes.position.count)
    throw Error("Invalid overview ranges");
@@ -195,6 +196,11 @@ export async function main(config,initial,land,hill,lake){
  const terrain=terrainMesh(new Int16Array(hill.buffer));
  const hills=makeMesh(terrain.pos,terrain.colors);
  hills.geometry.setIndex(new T.BufferAttribute(terrain.indices,1));
+ for(const [key,mesh] of Object.entries({base,hills})){
+  const bound=config.bounds[key];
+  if(bound.length!==4||!bound.every(Number.isFinite)||bound[3]<=0)throw Error("Invalid scene bounds");
+  mesh.geometry.boundingSphere=new T.Sphere(new T.Vector3().fromArray(bound),bound[3]);
+ }
  const outline=new T.Box3Helper(new T.Box3(),0xff8522);scene.add(outline);
  // Keep the controls responsive and the current player model visible
  // while the driver links the new materials against the actual fog and lights.
@@ -207,7 +213,7 @@ export async function main(config,initial,land,hill,lake){
  let third=params.get("view")!=="first",ride=0,stride=0,outfit=0;
  const styles=["海盐橙","极光蓝","落日红"];
  const saveKey="world-ujs.walk.v1",byId=id=>places.find(p=>p[0]===id);
- let place=byId(params.get("place"))||byId(({south:"003",east:"005"})[params.get("gate")])||places[2];
+ let place=spawn?.target||byId(params.get("place"))||byId(({south:"003",east:"005"})[params.get("gate")])||places[2];
  let white=!walk&&(params.get("mode")==="whitebox"||params.get("mode")==="white"||(!location.pathname.startsWith("/campus")&&params.get("mode")!=="sandbox"));
  let returning=false,journey=[],x,y,z,yaw,pitch,width,tags=walk?params.get("labels")==="on":params.get("labels")!=="off",guide=false,leg=0,selected=false;
  const isWater=(x,y)=>walk&&!!lake[(Math.round(y)+850)*1800+Math.round(x)+900];
@@ -257,15 +263,22 @@ export async function main(config,initial,land,hill,lake){
   if(location.pathname==="/sky_view"&&!params.has("cam")){
    yaw=-.324;pitch=-.27;width=2099.54098;
   }
- }else focus(place);
- if(walk&&!params.has("place")&&!params.has("gate")){
-  try{
-   const s=JSON.parse(localStorage.getItem(saveKey));
-   if(s&&[s.x,s.y,s.yaw,s.pitch].every(Number.isFinite)&&ground(s.x,s.y)!==null){
-    if(!params.has("view"))third=s.third!==false;outfit=styles[s.outfit]?s.outfit:0;ride=[1,2].includes(s.ride)?s.ride:0;
-    x=s.x;y=s.y;yaw=s.yaw;pitch=s.pitch;z=ground(x,y)+1.7;if(ride&&overSteps(ride,x,y))ride=0;place=byId(s.id)||place;
-   }
-  }catch{}
+ }else if(!walk)focus(place);
+ else{
+  const s=spawn.saved;
+  if(s&&ground(s.x,s.y)!==null){
+   if(!params.has("view"))third=s.third!==false;
+   outfit=styles[s.outfit]?s.outfit:0;
+   ride=[1,2].includes(s.ride)?s.ride:0;
+   x=s.x;y=s.y;yaw=s.yaw;pitch=s.pitch;z=ground(x,y)+1.7;
+   if(ride&&overSteps(ride,x,y))ride=0;
+   place=byId(s.id)||place;
+   selected=true;
+  }else{
+   // A saved spot may have become a wall after the campus was rebuilt.
+   if(!surface.ready(place[9]))await surface.prepare(place[9]);
+   focus(place);
+  }
  }
  if(!walk&&params.has("cam")){
   const a=params.get("cam").split(",").map(Number);
@@ -391,12 +404,55 @@ export async function main(config,initial,land,hill,lake){
  function button(parent,title,action){
   const b=document.createElement("button");b.textContent=title;b.onclick=action;parent.append(b);return b;
  }
+ // Keep an explicit jump at the old position until the destination is safe.
+ // A later choice or dismissal supersedes any delayed response.
+ let travelTicket=0,travelPending=false,waitingForFloor=false,floorError=false;
+ function cancelTravel(){
+  travelTicket++;
+  if(travelPending){travelPending=false;note("",0)}
+ }
+ function arriveAt(north,arrive,margin=10,dialog){
+  cancelTravel();
+  const ticket=travelTicket;
+  if(!walk||surface.ready(north,margin)){arrive();return}
+  travelPending=true;
+  note("正在加载目的地地面…",0);
+  surface.prepare(north,margin).then(()=>{
+   if(ticket!==travelTicket||race||(dialog&&!dialog.open))return;
+   travelPending=false;
+   note("",0);
+   arrive();
+  },()=>{
+   if(ticket===travelTicket){travelPending=false;note("目的地地面加载失败，请重新选择")}
+  });
+ }
+ function needFloor(){
+  if(surface.ready(y))return false;
+  if(!waitingForFloor&&!floorError){
+   waitingForFloor=true;
+   const start=y;
+   surface.prepare(y).then(()=>{
+    waitingForFloor=false;
+    wake();
+   },()=>{
+    waitingForFloor=false;
+    if(y===start){floorError=true;note("地面加载失败，请打开说明重试")}
+    else wake();
+   });
+  }
+  return true;
+ }
  function choose(p){
   if(race)return;
   if(selectTarget){
-   destination=p;selectTarget=false;$("picker").close();wake();return;
+   cancelTravel();destination=p;selectTarget=false;$("picker").close();wake();return;
   }
-  guide=false;focus(p);$("picker").close();change();
+  guide=false;
+  arriveAt(p[9],()=>{
+   const picker=$("picker").open;
+   focus(p);$("picker").close();change();
+   if(!picker&&walk)note("已到达 "+p[1]);
+  },10,$("picker").open?$("picker"):null);
  }
  function list(){
   $("list").replaceChildren();
@@ -404,9 +460,13 @@ export async function main(config,initial,land,hill,lake){
    const b=button($("list"),p[1],()=>choose(p));const s=document.createElement("span");s.textContent=(visited.has(p[0])?"已到达 · ":"")+p[0];b.append(s);
   }
  }
- $("choose").onclick=()=>{guide=false;keys.clear();$("query").value="";list();$("picker").showModal()};
+ $("choose").onclick=()=>{cancelTravel();guide=false;keys.clear();$("query").value="";list();$("picker").showModal()};
  for(const [name,filter] of [["全部",null],["院系导览",/学院|教学|实验|研究|三江楼/],["江大风景",/湖|河|桥|园|广场|门/],["运动场馆",/场|体育|游泳/]]){
   button($("categories"),name,()=>{category=filter;$("query").value="";list()});
+ }
+ for(const dlg of [$("picker"),$("trials")]){
+  dlg.addEventListener("cancel",cancelTravel);
+  dlg.querySelector("[data-close]")?.addEventListener("click",cancelTravel);
  }
  $("picker").onclose=()=>{selectTarget=false};
  $("navigate").onclick=()=>{$("help").close();selectTarget=true;$("choose").click()};
@@ -416,7 +476,7 @@ export async function main(config,initial,land,hill,lake){
  };
  $("query").oninput=list;
  $("info").onclick=()=>{
-  guide=false;keys.clear();failed.clear();previous="";wake();
+  cancelTravel();guide=false;keys.clear();failed.clear();floorError=false;previous="";wake();
   $("detail").textContent=place[0]+" · "+place[1]+"　模型包围高度约 "+place[7].toFixed(1)+" 米。C 级模型参考，尚未实测。";
   $("help").showModal();
  };
@@ -472,7 +532,7 @@ export async function main(config,initial,land,hill,lake){
   const r=$("compact").getBoundingClientRect();
   const a=((e.clientX-r.left)*520/r.width-270)/.27,b=(270-(e.clientY-r.top)*520/r.height)/.27;
   const nearest=places.reduce((best,p)=>Math.hypot(p[2]-a,p[3]-b)<Math.hypot(best[2]-a,best[3]-b)?p:best);
-  $("compact").hidden=true;choose(nearest);note("已到达 "+nearest[1]);
+  $("compact").hidden=true;choose(nearest);
  };
 
  function drawCompact(){
@@ -550,10 +610,10 @@ export async function main(config,initial,land,hill,lake){
  }
  $("leave").onclick=exitRace;
  $("trialOpen").onclick=()=>{
-  $("help").close();guide=false;keys.clear();$("courses").replaceChildren();
+  cancelTravel();$("help").close();guide=false;keys.clear();$("courses").replaceChildren();
   for(const c of courses){
    const best=records.personalBest(c);
-   button($("courses"),c.name+"　"+(best?clockText(best.time):"未挑战"),()=>startRace(c));
+   button($("courses"),c.name+"　"+(best?clockText(best.time):"未挑战"),()=>arriveAt(c.origin.z+55,()=>startRace(c),65,$("trials")));
   }
   $("trials").showModal();
  };
@@ -588,7 +648,9 @@ export async function main(config,initial,land,hill,lake){
   try{
    if(file.size>65536)throw Error();
    const data=JSON.parse(await file.text()),s=data.state;
-   if(data.service!=="world-ujs"||data.version!==1||!byId(s.id)||![s.x,s.y,s.yaw,s.pitch].every(Number.isFinite)||Math.abs(s.pitch)>1.36||ground(s.x,s.y)===null||![0,1,2].includes(s.ride)||![0,1,2].includes(s.outfit)||typeof s.third!=="boolean"||!Array.isArray(data.visited)||!data.visited.every(id=>!!byId(id)))throw Error();
+   if(data.service!=="world-ujs"||data.version!==1||!byId(s.id)||![s.x,s.y,s.yaw,s.pitch].every(Number.isFinite)||Math.abs(s.pitch)>1.36||![0,1,2].includes(s.ride)||![0,1,2].includes(s.outfit)||typeof s.third!=="boolean"||!Array.isArray(data.visited)||!data.visited.every(id=>!!byId(id)))throw Error();
+   await surface.prepare(s.y);
+   if(ground(s.x,s.y)===null)throw Error();
    if(!confirm("用导入的漫游位置和探索记录替换当前进度？"))return;
    localStorage.setItem("world-ujs.visits.v1",JSON.stringify(data.visited));
    localStorage.setItem(saveKey,JSON.stringify(s));dirty=false;location.href="/";
@@ -623,7 +685,11 @@ export async function main(config,initial,land,hill,lake){
  $("guide").onclick=()=>{
   if(race||airborne)return;
   if(guide){guide=false;wake();return}
-  returning=Math.hypot(x+397,y+253)<15;
+  const back=Math.hypot(x+397,y+253)<15;
+  arriveAt(back?-253:third?-563:-581,()=>beginTour(back));
+ };
+ function beginTour(back){
+  returning=back;
   journey=third?[...route]:[[-452,-581],...route];
   if(returning)journey.reverse();
   focus(byId(returning?"002":"003"));
@@ -693,12 +759,16 @@ export async function main(config,initial,land,hill,lake){
  $("outfit").onclick=()=>{outfit=(outfit+1)%styles.length;third=true;ride=0;note(styles[outfit]);change()};
  $("drive").hidden=!walk;
  $("pier").onclick=()=>{
-  $("help").close();choose(byId("041"));ride=0;third=true;x=361;y=-50;z=ground(x,y)+1.7;yaw=0;pitch=.07;change();note("静湖岸边 · 向前步行自动上艇");
+  $("help").close();guide=false;
+  arriveAt(-50,()=>{
+   focus(byId("041"));ride=0;third=true;x=361;y=-50;z=ground(x,y)+1.7;yaw=0;pitch=.07;
+   change();note("静湖岸边 · 向前步行自动上艇");
+  });
  };
  $("parked").disabled=true;
  $("parked").onclick=()=>{
   if(!parked||race)return;
-  $("help").close();airborne=landing=false;guide=false;
+  cancelTravel();$("help").close();airborne=landing=false;guide=false;
   [x,y,z,yaw]=parked;pitch=.06;ride=2;third=true;change();
  };
  function overSteps(mode,x,y){
@@ -732,7 +802,7 @@ export async function main(config,initial,land,hill,lake){
  $("flight").hidden=$("menuGrid").hidden=!walk;
  $("flight").onclick=()=>{
   if(race)return;
-  guide=false;
+  cancelTravel();guide=false;
   if(landing){landing=false;targetZ=Math.max(32,z+12);wake();return}
   if(airborne){
    const floor=ground(x,y);
@@ -802,7 +872,7 @@ export async function main(config,initial,land,hill,lake){
   const dt=Math.max(0,Math.min(.05,(now-last)/1000));
   const oldX=x,oldY=y,oldYaw=yaw;
   const paused=document.hidden||!!document.querySelector("dialog[open]");
-  if(!paused&&walk){
+  if(!paused&&walk&&!needFloor()){
    if(guide)tour(dt);
    if(airborne)fly(dt);else if(keys.size)move(dt);
    if(race)tickRace(dt);
@@ -974,17 +1044,17 @@ export async function main(config,initial,land,hill,lake){
   if(walk&&!e.repeat&&key(e)==="b")$("vehicle").click();
   if(!e.repeat&&key(e)==="n"&&!white)$("hour").click();
   if(!e.repeat&&key(e)==="p")$(walk?"albumOpen":"photo").click();
-  if(walk&&!document.querySelector("dialog[open]")&&["w","a","s","d","shift"," ","q"].includes(key(e))){keys.add(key(e));wake()}};
+  if(walk&&!document.querySelector("dialog[open]")&&["w","a","s","d","shift"," ","q"].includes(key(e))){cancelTravel();keys.add(key(e));wake()}};
  window.onkeyup=e=>{if(keys.delete(key(e)))wake()};
  for(const b of $("move").children){
-  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.k);wake()};
+  b.onpointerdown=e=>{cancelTravel();b.setPointerCapture(e.pointerId);keys.add(b.dataset.k);wake()};
   b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>{if(keys.delete(b.dataset.k))wake()};
  }
- window.onblur=()=>{guide=false;keys.clear();pointers.clear();save();wake()};
+ window.onblur=()=>{cancelTravel();guide=false;keys.clear();pointers.clear();save();wake()};
  window.onpagehide=save;
  window.onresize=wake;
  navigator.connection?.addEventListener("change",()=>{previous="";wake()});
- window.ononline=()=>{failed.clear();previous="";wake()};
+ window.ononline=()=>{failed.clear();floorError=false;previous="";wake()};
  document.onvisibilitychange=()=>{last=performance.now();if(document.hidden)window.onblur();else{previous="";wake()}};
  note("",0);wake();
 }

@@ -1,3 +1,6 @@
+import { rows, side } from "../frontend-web-ux/surface";
+import { decodeMesh } from "../frontend-web-ux/mesh";
+import { terrainMesh } from "../frontend-web-ux/terrain";
 import { sourceGeometry, encodeMesh } from "./mesh";
 import { refine, toGrid } from "./refine";
 import { mkdir, rm, readdir } from "node:fs/promises";
@@ -128,36 +131,41 @@ for(const [begin,end] of stairs){
      end>ground.length||ground.subarray(begin,end).includes(0))throw Error("Invalid exterior stair grid");
   lastEnd=end;
 }
-const map={format:"UJS3",records,stairs,ranges,water,views,skyImage,hero,terrain:await parts("hill",new Uint8Array(landGrid.buffer)),places,tiles,overview:await parts("base",encodeMesh(overview,coords,colors,exact)),surface:await parts("land",ground)};
+// Each entry is a complete member. The independent route checkers read
+// the concatenated gzip stream, while the browser only asks for nearby rows.
+const surface:string[]=[];
+for(let at=0;at<ground.length;at+=rows*side){
+  const band=ground.subarray(at,at+rows*side);
+  const packed=gzipSync(band,{level:9});
+  const name=await asset("land",packed);
+  if(!gunzipSync(await Bun.file(assets+name).bytes()).equals(band))throw Error("Land band mismatch");
+  surface.push(name);
+}
+// Match Three.js BufferGeometry.computeBoundingSphere for the static meshes.
+function sphere(xyz:Float32Array){
+  const low=[Infinity,Infinity,Infinity],high=[-Infinity,-Infinity,-Infinity];
+  for(let i=0;i<xyz.length;i++){
+    const k=i%3;
+    low[k]=Math.min(low[k],xyz[i]);
+    high[k]=Math.max(high[k],xyz[i]);
+  }
+  const [x,y,z]=low.map((v,k)=>(v+high[k])*.5);
+  let r2=0;
+  for(let i=0;i<xyz.length;i+=3)
+    r2=Math.max(r2,(x-xyz[i])**2+(y-xyz[i+1])**2+(z-xyz[i+2])**2);
+  if(!Number.isFinite(r2)||r2<=0)throw Error("Invalid bounding volume");
+  return [x,y,z,Math.sqrt(r2)];
+}
+const base=encodeMesh(overview,coords,colors,exact);
+const bounds={base:sphere(decodeMesh(base).pos),hills:sphere(terrainMesh(landGrid).pos)};
+const map={format:"UJS4",records,stairs,ranges,water,views,skyImage,hero,terrain:await parts("hill",new Uint8Array(landGrid.buffer)),places,tiles,overview:await parts("base",base),surface,bounds};
 const bundle=await Bun.build({entrypoints:[source+"/world.js"],target:"browser",minify:true});
 if(!bundle.success)throw new AggregateError(bundle.logs);
 const modules=await parts("engine",new Uint8Array(await bundle.outputs[0].arrayBuffer()));
-// The loader and the engine share the same promises. Static maps never
-// request the walking surface, water mask, sky or the player at startup.
-const boot=`const get=async name=>{
- const response=await fetch('/assets/'+name,{priority:'high'});
- if(!response.ok)throw Error(name);
- return response;
-};
-const expand=async names=>{
- const parts=await Promise.all(names.map(async name=>(await get(name)).arrayBuffer()));
- const stream=new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'));
- return new Uint8Array(await new Response(stream).arrayBuffer());
-};
-const walk=location.pathname==='/';
-const initial=get(document.querySelector('[data-config]').dataset.config).then(async response=>{
- const config=await response.json();
- const layers=await Promise.all([expand(config.overview),walk?expand(config.surface):null,
-                               expand(config.terrain),walk?expand(config.water):null]);
- return [config,...layers];
-});
-const module=expand(${JSON.stringify(modules)}).then(async code=>{
- const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
- try{return await import(url)}finally{URL.revokeObjectURL(url)}
-});
-const [app,assets]=await Promise.all([module,initial]);
-await app.main(...assets);`;
-const script=await asset("world",Buffer.from(" (async()=>{"+boot+"})().catch(e=>{document.getElementById('notice').textContent='加载失败，请刷新重试';console.error(e)})"),"js");
+const loader=await Bun.build({entrypoints:[source+"/boot.ts"],target:"browser",minify:true,
+  define:{engineFiles:JSON.stringify(modules)}});
+if(!loader.success)throw new AggregateError(loader.logs);
+const script=await asset("world",new Uint8Array(await loader.outputs[0].arrayBuffer()),"js");
 const config=await asset("atlas",Buffer.from(JSON.stringify(map)));
 const html=(await Bun.file(source+"/index.html").text()).replaceAll("@image",image).replace("@script",script).replace("@config",config);
 if(Buffer.byteLength(html)>=100000)throw Error("HTML");

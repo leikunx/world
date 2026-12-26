@@ -88,7 +88,7 @@ test("精模浮点差分跨符号、指数和重复顶点时逐位还原",()=>{
   const p=new Float32Array([0.003,-781.2,1e-42,-0.25,781.2,3.4,4.5,0.0125,-14]);
   const q=new Float32Array([...p.slice(3),13.02,500.2,0.6]);
   const data=encodeMesh([1,0,1],xyz,rgb,new Map([[0,p],[1,q]]));
-  expect(data.subarray(0,4).toString()).toBe("UJS3");
+  expect(data.subarray(0,4).toString()).toBe("UJS4");
   const padded=Buffer.concat([Buffer.alloc(3),data]);
   const decoded=decodeMesh(padded.subarray(3));
   expect(new Uint32Array(decoded.pos.buffer))
@@ -98,12 +98,48 @@ test("精模浮点差分跨符号、指数和重复顶点时逐位还原",()=>{
   expect(()=>decodeMesh(wrong)).toThrow();
 });
 
+test("分面调色板保留超过 256 种颜色，异常索引、截断和多余数据均拒绝",()=>{
+  const n=301;
+  const faces=new Int32Array(n*9);
+  const colors=new Uint8Array(n*3);
+  for(let i=0;i<n;i++){
+    faces.set(xyz.subarray(0,9),9*i);
+    colors[i]=i;
+    colors[i+n]=i>>>8;
+    colors[i+2*n]=255-i;
+  }
+  const ids=Array.from({length:5*n},(_,i)=>(i*127)%n);
+  const bytes=encodeMesh(ids,faces,colors);
+  const header=16+9*ids.length+9*bytes.readUInt32LE(8);
+  expect(bytes.readUInt32LE(header)).toBe(n);
+  const restored=decodeMesh(bytes).colors;
+  const expected=new Uint8Array(9*ids.length);
+  for(const [i,j] of ids.entries()){
+    const color=[colors[j],colors[j+n],colors[j+2*n]];
+    expected.set([...color,...color,...color],9*i);
+  }
+  expect(restored).toEqual(expected);
+  expect(()=>decodeMesh(bytes.subarray(0,-1))).toThrow();
+  expect(()=>decodeMesh(Buffer.concat([bytes,Buffer.alloc(1)]))).toThrow();
+  const invalid=Buffer.from(bytes);
+  invalid[header+4+ids.length]=255;
+  expect(()=>decodeMesh(invalid)).toThrow("Invalid color index");
+  for(const count of [0,n-1,n+1,0xffffffff]){
+    const bad=Buffer.from(bytes);
+    bad.writeUInt32LE(count,header);
+    expect(()=>decodeMesh(bad)).toThrow();
+  }
+  const small=encodeMesh([0,1],xyz,rgb);
+  expect(small.readUInt32LE(small.length-10)).toBe(0);
+  expect([...decodeMesh(small).colors]).toEqual([0,1].flatMap(i=>Array(3).fill([rgb[i],rgb[i+2],rgb[i+4]]).flat()));
+});
+
 test("概览按地块连续覆盖，加载细节后可逐块排除重复面",async()=>{
   const root=resolve(import.meta.dir,"../../../dist/client/assets");
   const file=(n:string)=>readFile(resolve(root,n));
   const name=(await readdir(root)).find(n=>n.startsWith("atlas-"))!;
   const atlas=JSON.parse((await file(name)).toString());
-  expect(atlas.format).toBe("UJS3");
+  expect(atlas.format).toBe("UJS4");
   expect(Object.keys(atlas.ranges)).toEqual(Object.keys(atlas.tiles));
   const counts=Object.values(atlas.ranges) as number[];
   expect(counts.every(n=>Number.isSafeInteger(n)&&n>=0)).toBe(true);

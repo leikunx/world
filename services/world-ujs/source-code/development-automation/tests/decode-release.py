@@ -14,6 +14,7 @@ import numpy as np
 SERVICE = Path(__file__).resolve().parents[3]
 DATA = SERVICE / "test/dataset"
 SCALE = np.array([30, 30, 252])
+FINE = ("UJS2", "UJS3", "UJS4")
 VERTEX = np.dtype([("p", "<3f4"), ("c", "4u1")])
 
 
@@ -57,12 +58,26 @@ def planes24(data, width):
 
 
 def decode_fine(data, version):
-    require(version in ("UJS2", "UJS3") and data[:4] == version.encode(), "Incorrect mesh header")
+    require(version in FINE and data[:4] == version.encode(), "Incorrect mesh header")
     faces, unique, exact = map(int, np.frombuffer(data, "<u4", 3, 4))
     n = 3 * faces
-    require(0 < unique+exact <= n <= 0xffffff and
-            len(data) == 16 + 4*n + 9*unique + 12*exact, "Bad counts")
+    end = 3*n + 9*unique + 12*exact
+    require(0 < unique+exact <= n <= 0xffffff and len(data) >= 16 + end, "Bad counts")
     raw = np.frombuffer(data, "u1", offset=16)
+    colors = raw[end:]
+    count = 0
+    if version == "UJS4":
+        require(len(colors) >= 4, "No color header")
+        count = int.from_bytes(colors[:4], "little")
+        colors = colors[4:]
+    if count:
+        require(count <= min(faces, 65536) and len(colors) == faces*2 + count*3, "Bad palette")
+        index = colors[:2*faces].reshape(2, faces).T.copy().view("<u2").reshape(-1)
+        require(index.max() < count, "Bad color index")
+        rgb = colors[2*faces:].reshape(3, count).T[index]
+    else:
+        require(len(colors) == n, "Bad face colors")
+        rgb = colors.reshape(3, faces).T.copy()
     back = planes24(raw[:3*n], n)
     signs = back == 0xffffff
     new = back == 0
@@ -76,8 +91,8 @@ def decode_fine(data, version):
     deltas[deltas >= (1 << 23)] -= 1 << 24
     points = np.empty((n, 3), dtype="<f4")
     points[new] = np.cumsum(deltas, axis=0) / [210, 210, 252]
-    precise = raw[3*n+9*unique:-n]
-    if version == "UJS3":
+    precise = raw[3*n+9*unique:end]
+    if version in ("UJS3", "UJS4"):
         # Reconstruct the 12 planes per group independently of the JS reader.
         packed = precise.reshape(3, 4, exact).transpose(2, 0, 1).copy()
         words = packed.view("<u4").reshape(exact, 3)
@@ -87,12 +102,12 @@ def decode_fine(data, version):
     require(np.all(np.isfinite(points[signs | new])), "Invalid vertex")
     xyz = points[links].reshape(-1, 3, 3)
     require(np.max(np.abs(xyz)*SCALE) < 32768, "XYZ out of range")
-    return xyz, raw[-n:].reshape(3, -1).T.copy()
+    return xyz, rgb
 
 
 def decode_release(assets, atlas, source):
     expected = np.rint(source["p"].reshape(-1, 3, 3) * SCALE).astype("<i2")
-    fine = atlas.get("format") in ("UJS2", "UJS3")
+    fine = atlas.get("format") in FINE
     positions, colors, detailed = [], [], []
     if fine:
         require(list(atlas["ranges"]) == list(atlas["tiles"]), "Overview keys differ")
@@ -180,7 +195,7 @@ def main():
             for o in record["objects"]:
                 o.update(objects[o["name"]])
     output, duplicated = decode_release(assets, atlas, source)
-    if atlas.get("format") in ("UJS2", "UJS3"):
+    if atlas.get("format") in FINE:
         delta = np.abs(source["p"] - output["p"]).max(0)
         require(np.all(delta <= [0.00245,0.00245,0.00203]), f"Position error {delta}")
         require(np.array_equal(source["c"],output["c"]), "Material color mismatch")

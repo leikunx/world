@@ -2,6 +2,27 @@ import { test, expect } from "bun:test";
 import { readdir } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { resolve } from "node:path";
+import { BufferAttribute, BufferGeometry } from "three";
+import { decodeMesh } from "../../frontend-web-ux/mesh";
+import { terrainMesh } from "../../frontend-web-ux/terrain";
+
+test("地形和全校概览的包围球等于 Three.js 独立计算结果", async () => {
+  const dir = resolve(import.meta.dir, "../../../dist/client/assets");
+  const file = name => Bun.file(resolve(dir, name));
+  const atlas = await file((await readdir(dir)).find(n => n.startsWith("atlas-"))).json();
+  const unpack = async names => gunzipSync(Buffer.concat(await Promise.all(names.map(n => file(n).bytes()))));
+  const height = await unpack(atlas.terrain);
+  const hills = terrainMesh(new Int16Array(height.buffer, height.byteOffset, height.byteLength/2)).pos;
+  const base = decodeMesh(await unpack(atlas.overview)).pos;
+  for (const [key, positions] of Object.entries({base,hills})) {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new BufferAttribute(positions, 3));
+    geometry.computeBoundingSphere();
+    const {center, radius} = geometry.boundingSphere;
+    expect(atlas.bounds[key]).toEqual([...center.toArray(), radius]);
+    geometry.dispose();
+  }
+});
 
 test("校园分片哈希、体积和全部地点落脚空间", async () => {
   const dir = resolve(import.meta.dir, "../../../dist/client/assets");

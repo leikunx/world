@@ -70,12 +70,28 @@ export function encodeMesh(ids:number[],xyz:Int32Array,colors:Uint8Array,exact?:
     }
     seen.set(key,v);
   }
-  const out=Buffer.alloc(16+4*vertices+9*unique+4*floats.length);
-  out.write("UJS3");
+  // Nearby faces share many of their shaded RGB values. Preserve their
+  // original draw order, assigning each color a code on its first use.
+  const palette=new Map<number,number>();
+  const codes=new Uint16Array(n);
+  for(let i=0;i<n;i++){
+    const id=ids[i],rgb=colors[id]<<16 | colors[all+id]<<8 | colors[2*all+id];
+    let code=palette.get(rgb);
+    if(code===undefined){
+      code=palette.size;
+      if(code>=65536||3*(code+1)>=n){palette.clear();break}
+      palette.set(rgb,code);
+    }
+    codes[i]=code;
+  }
+  const countRGB=palette.size;
+  const colorSize=countRGB ? 2*n+3*countRGB : 3*n;
+  const out=Buffer.alloc(16+3*vertices+9*unique+4*floats.length+4+colorSize);
+  out.write("UJS4");
   out.writeUInt32LE(n,4);
   out.writeUInt32LE(unique,8);
   out.writeUInt32LE(floats.length/3,12);
-  const start=16+3*vertices,precise=start+unique*9,palette=precise+4*floats.length;
+  const start=16+3*vertices,precise=start+unique*9,header=precise+4*floats.length;
   // The curved roofs, lettering and railings contain repeated offsets. Take
   // differences of the IEEE 754 bit patterns, never of the positions.
   // Arithmetic modulo 2^32 is reversible even across changes of exponent.
@@ -94,7 +110,22 @@ export function encodeMesh(ids:number[],xyz:Int32Array,colors:Uint8Array,exact?:
     if(delta< -8388608||delta>=8388608)throw Error("Coordinate out of range");
     planar(out,start+3*k*unique,i,unique,delta);
   }
-  for(let i=0;i<n;i++)for(let k=0;k<3;k++)out[palette+n*k+i]=colors[k*all+ids[i]];
+  out.writeUInt32LE(countRGB,header);
+  const first=header+4;
+  if(countRGB){
+    const table=first+2*n;
+    for(let i=0;i<n;i++){
+      out[first+i]=codes[i];
+      out[first+n+i]=codes[i]>>>8;
+    }
+    for(const [rgb,i] of palette){
+      out[table+i]=rgb>>>16;
+      out[table+countRGB+i]=rgb>>>8;
+      out[table+2*countRGB+i]=rgb;
+    }
+  }else{
+    for(let i=0;i<n;i++)for(let k=0;k<3;k++)out[first+n*k+i]=colors[k*all+ids[i]];
+  }
   const decoded=decodeMesh(out);
   for(let i=0;i<n;i++)for(let j=0;j<9;j++){
     const scale=j%3===2?zScale:xyScale;
