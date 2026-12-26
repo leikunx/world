@@ -12,7 +12,8 @@ function fixture() {
   c.rooftop = true;
   c.seed = 37;
   c.place(100, 110, 0.3);
-  const state = () => [c.lot, c.finishKey, c.base, c.rooftop, c.seed, c.ox, c.oz, c.axis, c.block];
+  const state = () =>
+    [c.lot, c.finishKey, c.base, c.rooftop, c.seed, c.ox, c.oz, c.axis, c.block] as const;
   const before = state();
   const signs: unknown[] = [];
   let detail = false;
