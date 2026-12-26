@@ -158,3 +158,9 @@ bun "$web/library-shore.mjs" $pw "$run/candidate-$tag" "$run/shore-$tag"
 bun "$web/walk-routes.mjs" $pw "$run/candidate-$tag" "$run/jj-$tag" --jingjiang
 bun "$web/library-shore.mjs" $pw "$run/candidate-$tag" "$run/block-$tag" --jingjiang
 ```
+
+### 体育馆西门
+
+按[四条通道](../test/dataset/体育馆楼梯复测.json)在日间第一人称分别从广场上到西门平台再原路下楼。每条路线另试汽车和摩托车，校验阶前停步和阶上禁止上车。使用 `bun "$web/stairs.mjs" $pw "$run/candidate-$tag" "$run/stairs-gym-$tag" --gym`。保留每帧轨迹和步行的起点、平台画面。由 `verify-approaches.py` 同时核对 12 条轨迹、地面、水面、高差和横向偏离。
+
+门前净距按解码后整排门扇、门框和拉手最靠广场的顶点建立保守界线，检查四条人行线所有帧沿门面法线的距离大于 0.1 个模型单位。第一人称近裁面为 0.09。该值仅验证模型通行，不能推算现场门距。另以构建测试对四条路线按 0.05 间隔检查碰撞格，避免漏掉平台断面。保留 `020-side` 和 `020-water` 的位置、姿态和分辨率。调整后的菜单落点 `020-first` 用于检查入口，不参与实拍评分。

@@ -19,6 +19,7 @@ wall=np.zeros_like(water)
 deck=np.full_like(ground,-100.)
 pavement=np.full_like(ground,-100.)
 terrace=np.full_like(ground,-100.)
+flights=np.full_like(ground,-100.)
 stems=np.zeros_like(water)
 def over_bridge(x,y):
     # 006, Yudai River. Bridge rail endpoints in blend-v1 are (319,-605) to
@@ -109,7 +110,7 @@ for index,obj in enumerate(lane_objects+objects):
         x,y=np.rint(base[:,:2]).astype(int).T
         wall[y+850,x+900]=True
         continue
-    if role in ("pave", "terrace"):
+    if role in ("pave", "terrace", "flight"):
         n=np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0])
         tri=tri[n[:,2]>.93*np.linalg.norm(n,axis=1)]
     if elevated:
@@ -146,6 +147,8 @@ for index,obj in enumerate(lane_objects+objects):
                 np.maximum.at(pavement,(y,x),z)
             elif role=="terrace":
                 np.maximum.at(terrace,(y,x),z)
+            elif role=="flight":
+                np.maximum.at(flights,(y,x),z)
             elif role=="wall":
                 wall[y,x]=True
             elif terrain:
@@ -194,7 +197,7 @@ if active.any():
     wall[inner]=False
     ground[inner]=terrace[inner]
 wall[stems]=True
-steps=bake_steps(src,ground,water,wall)
+steps=bake_steps(src,ground,water,wall,flights)
 out=np.clip(np.round(ground*10)+30,1,254).astype('u1')
 out[(ground< -5)|(water&~roads)|wall]=0
 # Compress into a portable byte grid for the Bun build.

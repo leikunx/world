@@ -7,7 +7,10 @@ import { startBackend } from "../../backend-service/index.ts";
 
 const [manifest,client,output,...places]=process.argv.slice(2);
 if(!output)throw Error("Pass Playwright manifest, client directory and empty run path");
-const plan=JSON.parse(readFileSync(resolve(import.meta.dir,"../../../test/dataset/室外楼梯复测.json"),"utf8"));
+const gym=places[0]==="--gym";
+if(gym)places.shift();
+const filename=gym?"体育馆楼梯复测.json":"室外楼梯复测.json";
+const plan=JSON.parse(readFileSync(resolve(import.meta.dir,"../../../test/dataset",filename),"utf8"));
 const lanes=plan.通道.filter(c=>!places.length||places.includes(c.地点));
 if(!lanes.length||places.some(p=>!lanes.some(l=>l.地点===p)))throw Error("Unknown staircase");
 const {chromium}=createRequire(resolve(manifest))("playwright");

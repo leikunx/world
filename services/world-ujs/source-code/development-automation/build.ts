@@ -57,7 +57,7 @@ for(const row of index.地点){
   }
   let [a,b]=({ "001":[308,-510],"003":[-452,-581],"002":[-397,-253],"004":[-424,-480],
     "005":[350,-761],"006":[337,-653],
-    "015":[249,-488],"018":[-572,340],"019":[-516,336],"034":[49,-465] } as Record<string,number[]>)[row.编号]??[x,y-d/2-9];
+    "015":[249,-488],"018":[-572,340],"019":[-516,336],"020":[439,-744],"034":[49,-465] } as Record<string,number[]>)[row.编号]??[x,y-d/2-9];
   find:for(let r=0;r<180;r++)for(let i=0;i<24;i++){
     const angle=i*Math.PI/12,xx=Math.round(a+r*Math.cos(angle)),yy=Math.round(b+r*Math.sin(angle));
     if([0,1,-1].every(n=>height(xx+n,yy)&&height(xx,yy+n))){a=xx;b=yy;break find}

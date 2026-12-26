@@ -261,6 +261,60 @@ test("讲堂群题字保留每个原始三角面，只替换材质并沿弧墙�
   expect([shadow.slot, shadow.collision, shadow.count]).toEqual([254, "none", 981]);
 });
 
+test("体育馆三列楼梯连续接到门廊，四条人行线止于闭门，均禁止车辆进入", async () => {
+  const service = resolve(import.meta.dir, "../../..");
+  const assets = resolve(service, "dist/client/assets");
+  const file = (name: string) => readFile(resolve(assets, name));
+  const atlas = JSON.parse((await file((await readdir(assets)).find(n => n.startsWith("atlas-"))!)).toString());
+  const land = gunzipSync(Buffer.concat(await Promise.all(atlas.surface.map(file))));
+  const water = gunzipSync(Buffer.concat(await Promise.all(atlas.water.map(file))));
+  const steps = new Uint8Array(land.length);
+  for (const [a, b] of atlas.stairs) steps.fill(1, a, b);
+  const plan = JSON.parse(await readFile(resolve(service, "test/dataset/体育馆楼梯复测.json"), "utf8"));
+  expect(plan.通道).toHaveLength(4);
+  // Use the frontmost glass, joinery or handle, not the wall centre.
+  // The camera must stop outside it even at a rotated cell boundary.
+  const root = resolve(service, "models/refinements/020");
+  const mesh = JSON.parse(await readFile(resolve(root, "020.json"), "utf8"));
+  const doors = mesh.parts.find((p: {name: string}) => p.name.startsWith("020-07 "));
+  const triangles = gunzipSync(await readFile(resolve(root, "020.bin.gz")));
+  const depth = (x: number, y: number) =>
+    (y - mesh.anchor[1]) * Math.cos(mesh.yaw) - (x - mesh.anchor[0]) * Math.sin(mesh.yaw);
+  let front = Infinity;
+  for (let v = 0; v < doors.count * 3; v++) {
+    const offset = doors.start * 39 + 12 * v;
+    front = Math.min(front, depth(triangles.readFloatLE(offset), triangles.readFloatLE(offset + 4)));
+  }
+  expect(Number.isFinite(front)).toBe(true);
+  for (const lane of plan.通道) {
+    const [x, y] = lane.起步, angle = lane.朝向;
+    // Check the intervening grid cells too. A correct final height alone
+    // misses a hole between the last tread and the top landing.
+    let last = -1, firstStep = false, closed = false;
+    for (let d = 0; d <= lane.闭门上限 + plan.允许误差; d += .05) {
+      const i = (Math.round(y + d * Math.cos(angle)) + 850) * 1800 + Math.round(x + d * Math.sin(angle)) + 900;
+      expect(water[i]).toBe(0);
+      if (!land[i]) {
+        expect(d).toBeGreaterThan(lane.平台下限);
+        expect(front - depth(x + d * Math.sin(angle), y + d * Math.cos(angle))).toBeGreaterThan(.1);
+        closed = true;
+        break;
+      }
+      if (last >= 0) {
+        expect(land[i] - last).toBeGreaterThanOrEqual(0);
+        expect(land[i] - last).toBeLessThanOrEqual(plan.最大高差 * 10);
+      }
+      if (!firstStep && steps[i]) firstStep = true;
+      if (d < 1.4) expect(steps[i]).toBe(0);
+      if (firstStep || d > lane.距首阶 + 1) expect(steps[i]).toBe(1);
+      if (d >= lane.平台下限)
+        expect(Math.abs((land[i] - 30) / 10 - lane.平台高度)).toBeLessThan(plan.允许误差);
+      last = land[i];
+    }
+    expect(firstStep && closed).toBe(true);
+  }
+});
+
 test("京江运动场的双向路点可站立，球门、网面和灯座均能挡住来路", async () => {
   const service = resolve(import.meta.dir, "../../..");
   const assets = resolve(service, "dist/client/assets");

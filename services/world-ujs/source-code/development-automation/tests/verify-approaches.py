@@ -8,6 +8,7 @@ import json
 import math
 from pathlib import Path
 from statistics import median
+import struct
 import sys
 
 base = Path(__file__).resolve().parents[3] / "test/dataset"
@@ -231,6 +232,87 @@ def walking_surface(client, atlas):
     return check
 
 
+def gym_door(model, mesh):
+    """Measure the reassembled, quantized handles as well as the glass."""
+    decoded = read(model/"decoded.json")
+    require(decoded["refinements"]["020"] == mesh["stream"], "Wrong gym geometry")
+    door, = (p for p in mesh["parts"] if p["name"].startswith("020-07 "))
+    host, = (p for p in mesh["cut"] if p["slot"] == door["slot"])
+    hall, = (p for p in read(model/"plan.json") if int(p["id"]) == 20)
+    group, = (o for o in hall["objects"] if o["name"] == host["name"])
+    parts = [p for p in mesh["parts"] if p["slot"] == door["slot"]]
+    # decode-release orders the replacement pieces by Blender group. This
+    # group must have been replaced in full, without residual source faces.
+    require(group["count"] == 3*sum(p["count"] for p in parts), "Unexpected gym faces")
+    first = group["start"] + 3*sum(p["count"] for p in parts[:parts.index(door)])
+    vertex = struct.Struct("<fff4x")
+    with (model/"campus.bin").open("rb") as stream:
+        stream.seek(first*vertex.size)
+        raw = stream.read(3*door["count"]*vertex.size)
+    require(len(raw) == 3*door["count"]*vertex.size > 0, "Truncated gym doors")
+    x0, y0 = mesh["anchor"]
+    c, s = math.cos(mesh["yaw"]), math.sin(mesh["yaw"])
+
+    def depth(x, y):
+        return (y-y0)*c - (x-x0)*s
+
+    front = min(depth(x, y) for x, y, z in vertex.iter_unpack(raw))
+    return lambda x, y: front - depth(x, y)
+
+
+def gym_steps(folder, atlas, surface, clearance):
+    """Check the whole ascent, descent and vehicle stops against the shipped grid."""
+    plan = read(base/"体育馆楼梯复测.json")
+    rows = read(folder/"summary.json")
+    epsilon = plan["允许误差"]
+    results = []
+    for lane in plan["通道"]:
+        x, y = lane["起步"]
+        dx, dy = math.sin(lane["朝向"]), math.cos(lane["朝向"])
+        for mode, label in (("walk", "步行"), ("car", "驾驶"), ("moto", "骑行")):
+            name = lane["名称"] + "-" + mode
+            row = rows[len(results)]
+            require(row["name"] == name and row["mode"] == label and row["pass"]
+                    and not row["errors"] and row["config"] == atlas, name)
+            raw = folder/(name+".json")
+            frames = read(raw)
+            require(len(frames) == row["frames"] and len(frames) > 20, name+" samples")
+            travel = []
+            for f in frames:
+                surface(f, name)
+                a, b = f[1]-x, f[2]-y
+                require(abs(a*dy - b*dx) <= epsilon, name+" lateral drift")
+                travel.append(a*dx + b*dy)
+            step = max(abs(a[3]-b[3]) for a,b in zip(frames, frames[1:]))
+            stride = max(math.dist(a[1:3], b[1:3]) for a,b in zip(frames, frames[1:]))
+            far = max(travel)
+            require(math.dist(row["start"][:2], [x,y]) < .001 and abs(travel[0]) <= .401
+                    and step <= plan["最大高差"] and stride <= .401 and min(travel) >= -.6
+                    and abs(row["progress"] - far) < .001, name+" continuity")
+            extra = {}
+            if mode == "walk":
+                peak = travel.index(far)
+                gap = min(clearance(f[1], f[2]) for f in frames)
+                require(gap > .1, name+" camera intersects door")
+                extra["最小门前净距"] = round(gap, 5)
+                extra["画面摘要"] = {k: digest(folder/(name+"-"+k+".png"))
+                                    for k in ("approach", "landing")}
+                require(lane["平台下限"] <= far <= lane["闭门上限"]+epsilon
+                        and abs(frames[peak][3]-1.7-lane["平台高度"]) <= epsilon
+                        and frames[peak][3]-row["start"][2] >= lane["上阶高差下限"], name+" landing")
+                require(abs(travel[-1]) <= .6 and abs(frames[-1][3]-row["start"][2]) <= .15
+                        and all(a <= b for a,b in zip(travel[:peak],travel[1:peak+1]))
+                        and all(a >= b for a,b in zip(travel[peak:],travel[peak+1:])), name+" return")
+            else:
+                require(1.4 <= far <= lane["距首阶"]+epsilon
+                        and max(f[3] for f in frames)-row["start"][2] <= .45
+                        and all(abs(v-far) < .001 for v in travel[-20:]), name+" stop")
+            results.append(dict(通道=name, 采样数=len(frames), 最大高差=round(step, 5),
+                                最大步距=round(stride, 5), 最远进度=round(far, 5), 轨迹摘要=digest(raw), **extra))
+    require(len(results) == len(rows) == 12, "Gym approaches")
+    return results
+
+
 def verify_routes(folder, filename, atlas, surface):
     trips = read(folder/"results.json")
     plan = read(base/filename)
@@ -367,6 +449,10 @@ def verify(root, tag, timings):
     if "018" in decoded.get("refinements", {}):
         extra["京江通行"] = verify_routes(folder("jj"), "京江通行复测.json", atlas, surface)
         extra["京江碰撞"] = verify_obstacles(folder("block"), atlas, surface)
+    if "020" in decoded.get("refinements", {}):
+        mesh = read(base.parents[1]/"models/refinements/020/020.json")
+        extra["体育馆西门"] = gym_steps(root/("stairs-gym-"+tag), atlas, surface,
+                                     gym_door(folder("model"), mesh))
     return dict(版本=summary["版本"],约定=summary["约定"],资产图谱=atlas,客户端文件数=len(size),
         客户端字节=sum(size),最大文件字节=max(size),三角面=decoded["triangles"],复测机位=len(photos),
         路线复核=details,楼梯=stairs,通道=lanes,浏览器=pairs[0]["browser"],性能=performance(pairs, client, atlas),

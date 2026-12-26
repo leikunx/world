@@ -243,6 +243,7 @@ export async function main(config,initial,land,hill,lake){
    yaw=Math.atan2(p[2]-x,p[3]-y);pitch=clamp(Math.atan2(p[4]-z,Math.hypot(p[2]-x,p[3]-y)),-.1,.42);
    if(p[0]==="015"){yaw=.14;pitch=.035}
    if(p[0]==="018"){yaw=Math.atan2(9,15);pitch=.015}
+   if(p[0]==="020"){yaw=82*pi/180;pitch=.18}
    if(p[0]==="034"){yaw=Math.atan2(31,27);pitch=.14}
    if(p[0]==="006"){yaw=Math.atan2(-6.18,45.66);pitch=.035}
    if(p[0]==="003"){yaw=.10;pitch=.055;if(third&&ground(-435,-563)!==null){x=-435;y=-563;z=ground(x,y)+1.7;yaw=-.08;pitch=.13}}

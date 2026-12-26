@@ -17,7 +17,7 @@ FLIGHTS = {
 }
 
 
-def bake_steps(source: Path, ground, water, wall):
+def bake_steps(source: Path, ground, water, wall, flights):
     objects = {o["name"]: o for o in json.loads((source/"campus.json").read_bytes())}
     vertices = np.memmap(source/"campus.bin", dtype=VERTEX, mode="r")
     pedestrian = np.zeros_like(wall)
@@ -71,6 +71,17 @@ def bake_steps(source: Path, ground, water, wall):
         ground[iy,ix] = z[usable]
         pedestrian[iy,ix] = True
         print("Exterior steps",pid,len(iy),"cells",len(rise),"treads",flush=True)
+    # The gym's replacement mesh includes only the treads and top landing
+    # in its flight group. Never punch through the door, piers or railings.
+    active = flights > -5
+    if active.any():
+        if (active & (water | pedestrian)).any():
+            raise ValueError("Conflicting exterior stair footprints")
+        if np.any(flights[active] < ground[active]-.01):
+            raise ValueError("Steps hidden by the surrounding pavement")
+        clear = active & ~wall
+        ground[clear] = flights[clear]
+        pedestrian[clear] = True
     # Store runs in the existing atlas. This needs no new network request.
     edges = np.diff(np.r_[0,pedestrian.ravel(),0])
     return np.stack((np.flatnonzero(edges==1),np.flatnonzero(edges==-1)),axis=1).tolist()
