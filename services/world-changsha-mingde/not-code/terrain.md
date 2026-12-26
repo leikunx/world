@@ -21,11 +21,11 @@ Yufeng Ho 与 Tom Hengl 的 [GEDTM30 v1.2](https://doi.org/10.5281/zenodo.188874
 
 ## 从田径场走到怀求体育馆
 
-[鸟瞰入口](https://world-changsha-mingde.leikunx.com/sky-view)的「高程」面板可查看运动区剖面和十二个校内建筑轮廓。到[跑道东侧](https://world-changsha-mingde.leikunx.com/?place=terrace)先上石阶，再沿平台走向北门。前一段接篮球场和馆前平台，后一段才是体育馆的门阶。
+鸟瞰的「高程」面板可查看运动区剖面和十二个校内建筑轮廓。从跑道靠馆一侧沿独立双梯的任一梯段上室外高台，再循北翼与球场之间的窄带走到北翼门阶，可从游戏的三个进馆通道之一进入体育馆。南侧停车区的红橙色主入口自有宽阶。 [鸟瞰入口](https://world-changsha-mingde.leikunx.com/sky-view) [跑道旁双梯](https://world-changsha-mingde.leikunx.com/?place=terrace) [入口考证](teaching-sources.md#怀求体育馆南主入口)
 
 1. 在[田径场](https://www.openstreetmap.org/way/470178157)和[篮球场](https://www.openstreetmap.org/way/470178155)的轮廓内按栅格中心重新取 GEDTM30 地面值。分区样本分别为 16 点、6 点，海拔中位数约 69.1 米、70.5 米。将轮廓内缩 5 米，中位数分别为 69.0 米和 70.5 米。30 米像元平滑了挡墙，不宜用两个中位数之差确定踏步数。全校拟合坡度不叠加到场地。
 2. [长沙晚报 2026 年 6 月 28 日的校区照片](https://www.icswb.com/h/107279/20260628/983745.html)第二图从田径场向东看，能看到围网、挡土墙、两路台阶和中部休息段。局部约 18 道踏步边缘较清晰，另有两道不确定。以 18 至 20 级、单级 14 至 16 厘米估算，高差范围约 2.52 至 3.20 米。模型采用 20 级、每级 15 厘米，约 3.0 米。[南侧阶道](https://www.openstreetmap.org/way/470178193)与[北侧阶道](https://www.openstreetmap.org/way/470178192)用于核对通路，北侧级数也是推定。
-3. [体育馆北阶](../source-code/frontend-web-ux/src/gym-plan.ts)另有两段各 11 级，模拟高度合计 3.08 米。跑道、平台、馆内均使用单独的支撑面。切换视角、步行、保存和读档共用[运动区参数](../source-code/frontend-web-ux/src/field-plan.ts)。这些高度均为游戏取值。
+3. 通向北翼三个游戏进馆通道的门阶另有两段，各 11 级，模拟高度合计 3.08 米。北翼与球场间窄带的净宽、坡度和实际通行条件待核。跑道、平台和馆内各有独立支撑面，切换视角、步行、保存和读档共用这些游戏高度。 [北翼门阶](../source-code/frontend-web-ux/src/gym-plan.ts) [窄带铺地](../source-code/frontend-web-ux/src/gym-walk.ts) [运动区参数](../source-code/frontend-web-ux/src/field-plan.ts)
 
 [分区样本和楼高校核](../data/survey/field-measurements.json)保留本地米制坐标和栅格高程。每个校内建筑轮廓另列 CNBH 的有效像元数、四分位数和 3D-GloBFP 交叠面积超过 75 平方米的楼块。交叠率分别用校园轮廓和来源楼块的面积作分母。轮廓错位或跨楼合并时会得到不合比例的高度，面板列出 CNBH 中位数作对照。楼层以[建筑记录](hall-access.md)和[教学楼资料](teaching-stairs.md)单独判断。
 

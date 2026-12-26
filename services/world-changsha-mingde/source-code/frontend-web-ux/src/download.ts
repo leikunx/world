@@ -1,3 +1,5 @@
+import { fetchPart } from "./binary-fetch";
+
 export type Pack = string | [string, number][];
 type Network = {
   saveData?: boolean;
@@ -73,15 +75,7 @@ class Downloads {
     }
     const ctrl = new AbortController();
     const opening = takeOpeningPart(url);
-    const timeout = opening ? undefined : window.setTimeout(() => ctrl.abort(), 18000);
-    const bytes =
-      opening ??
-      fetch(url, { signal: ctrl.signal, priority: urgent ? "high" : "low" } as RequestInit).then(
-        (res) => {
-          if (!res.ok) throw Error("资源读取失败 " + res.status);
-          return res.arrayBuffer();
-        },
-      );
+    const bytes = opening ?? fetchPart(url, ctrl, urgent);
     const entry: Entry = {
       controller: ctrl,
       urgent: urgent || !!opening,
@@ -95,8 +89,7 @@ class Downloads {
         .catch((e) => {
           if (this.files.get(url) === entry) this.files.delete(url);
           throw e;
-        })
-        .finally(() => clearTimeout(timeout)),
+        }),
     };
     this.files.set(url, entry);
     return entry.promise;

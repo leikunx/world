@@ -221,7 +221,7 @@ test("the same west gallery viewpoint leads into both versions at the correct fl
     ["photo", 1.423, "七级台阶"],
   ] as const) {
     await ready(page);
-    await modes.getByRole("link", { name: version === "plan" ? "初版模型" : "报道复原" }).click();
+    await modes.getByRole("link", { name: version === "plan" ? "初版模型" : "模拟展廊" }).click();
     await ready(page);
     await expect(world(page)).toHaveAttribute("data-edition", version);
     await expect(world(page)).toHaveAttribute("data-spot", "west-gallery");

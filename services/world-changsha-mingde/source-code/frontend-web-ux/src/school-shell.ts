@@ -1,3 +1,5 @@
+import { courtFace, courtyardEave, crossingFrame } from "./school-eaves";
+import { galleryShade, lechengCourtSide } from "./school-gallery-shade";
 import { laterBend } from "./edition";
 import { middleCourt } from "./west-court-plan";
 import { middleEnd } from "./middle-wing";
@@ -34,10 +36,18 @@ const brick = 0xb76a50,
   paving = 0xdcd7c9;
 const steel = 0x9a9f9b;
 
-// The finish is only a wearing course. The underside of every slab is
-// white plaster, including ceilings over the exterior galleries.
-function plate(b: Builder, x: number, y: number, z: number, w: number, d: number, room = false) {
-  b.box(chalk, x, y - slab, z, w, slab - 0.032, d);
+// The floor finish is a wearing course over the plastered slab.
+function plate(
+  b: Builder,
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  d: number,
+  room = false,
+  soffit = chalk,
+) {
+  b.box(soffit, x, y - slab, z, w, slab - 0.032, d);
   b.box(room ? 0xebe8df : paving, x, y - 0.032, z, w, 0.032, d, 0, room ? "floor" : "gallery");
 }
 function guard(b: Builder, x: number, y: number, z: number, length: number, across = false) {
@@ -66,22 +76,25 @@ function light(b: Builder, x: number, y: number, z: number) {
   b.add("column", 0xaca99e, x, y - 0.058, z, 0.309, 0.063, 0.309);
   b.add("column", 0xfff8dc, x, y - 0.095, z, 0.252, 0.05, 0.252, 0, "lantern");
 }
-function walk(b: Builder, p: School, side: number) {
+export function teachingGallery(b: Builder, p: School, side: number) {
   const z = side < 0 ? p.face : p.rear;
   const inner = side < 0 ? p.front - wall : p.back + wall;
   const recess = Math.abs(z - inner);
   const hasLink = linkEnd(p, side);
   const h = levelY(p.n);
   const cap = side > 0 && p.name === "乐诚堂北翼";
+  const shade = lechengCourtSide(p) === side ? galleryShade(side) : null;
+  const soffit = shade?.soffit ?? chalk;
+  const edgeTint = shade ? 0xdad7ce : fascia;
   for (let k = 0; k < p.n; k++) {
     const y = levelY(k);
     const edge = k ? 0.16 : g.edge;
     const d = recess + edge;
-    plate(b, p.x, y, z + side * (edge - d / 2), p.width, d);
+    plate(b, p.x, y, z + side * (edge - d / 2), p.width, d, false, k === 0 ? chalk : soffit);
     if (k) {
       const depth = hasLink ? 0.49 : 0.312;
       b.box(
-        hasLink ? granite : fascia,
+        hasLink ? granite : edgeTint,
         p.x,
         y - depth - 0.013,
         z + side * 0.015,
@@ -123,7 +136,15 @@ function walk(b: Builder, p: School, side: number) {
         b.box(0xaaa398, x, 0.008, z, 0.53, 0.49, 0.54, 0, "stone");
         b.box(0xdedbd0, x, 0.49, z, 0.55, 0.077, 0.554);
       }
-      b.box(stone, x, y + clearHeight - 0.23, (inner + z) / 2, 0.36, 0.238, recess + 0.14);
+      b.box(
+        shade?.crossbeam ?? stone,
+        x,
+        y + clearHeight - 0.23,
+        (inner + z) / 2,
+        0.36,
+        0.238,
+        recess + 0.14,
+      );
       if (k && Boolean(ext) !== prev)
         guard(b, x, y, z + (side * balconyDepth) / 2, balconyDepth, true);
       if (i === p.bays) continue;
@@ -133,12 +154,13 @@ function walk(b: Builder, p: School, side: number) {
       if (rail) {
         guard(b, rail.x, y, z + side * ext, rail.width);
         if (ext) {
-          plate(b, u, y, z + side * (0.157 + ext / 2), p.pitch, ext);
-          b.box(fascia, u, y - 0.33, z + side * ext, p.pitch, 0.315, 0.354, 0, "stone");
+          plate(b, u, y, z + side * (0.157 + ext / 2), p.pitch, ext, false, soffit);
+          b.box(edgeTint, u, y - 0.33, z + side * ext, p.pitch, 0.315, 0.354, 0, "stone");
         }
       }
     }
   }
+  if (courtFace(p) === side) return courtyardEave(b, p, side, z, inner);
   // Eave over the return. Distinct transverse slats over the projecting
   // bays, visible looking up from the north courtyard.
   b.box(chalk, p.x, h - 0.338, (z + inner) / 2, p.width + 0.5, 0.342, recess + 0.68);
@@ -244,16 +266,17 @@ function partitions(b: Builder, p: School) {
 }
 export function teachingWing(b: Builder, wing: Wing) {
   const p = schoolOf(wing);
+  const court = lechengCourtSide(p);
   const { back, front, stair: s } = p;
   const depth = back - front + 2 * wall,
     z = (front + back) / 2;
-  walk(b, p, -1);
-  if (p.rearWalk) walk(b, p, 1);
+  teachingGallery(b, p, -1);
+  if (p.rearWalk) teachingGallery(b, p, 1);
   partitions(b, p);
   for (const room of p.rooms) {
     const w = room.right - room.left + wall;
     plate(b, (room.left + room.right) / 2, room.y, z, w, depth, true);
-    classroomWalls(b, room);
+    classroomWalls(b, room, court);
   }
   for (const section of p.passages) openBay(b, p, section);
   for (let k = 0; k < p.n; k++) {
@@ -328,17 +351,7 @@ function eastCrossing(b: Builder) {
     [left, south, levelY(n - 1) + 1.12],
   ] as const)
     b.box(granite, cx, levelY(1) - 0.54, cz, 0.311, top - levelY(1) + 0.54, 0.312, 0, "stone");
-  // Open frame above the long wing in the school's view across the water.
-  // Both rows of posts sit within the existing roof envelope.
-  const h = levelY(n);
-  for (const post of [left, right]) {
-    for (const row of [north - 2.15, north + 0.1])
-      b.box(granite, post, h, row, 0.302, 2.82, 0.327, 0, "stone");
-    for (let i = 0; i < 3; i++)
-      b.box(granite, post, h + 1.37 + i * 0.59, north - 1.025, 0.279, 0.263, 2.25, 0, "stone");
-  }
-  for (let i = 0; i <= 3; i++)
-    b.box(0xabaca6, x, h + 2.52, north + 0.1 - i * 0.75, right - left, 0.28, 0.236, 0, "stone");
+  crossingFrame(b);
 }
 
 export function chengdeBridge(b: Builder) {

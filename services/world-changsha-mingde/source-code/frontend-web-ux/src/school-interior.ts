@@ -1,6 +1,8 @@
 import * as T from "three";
 import { Builder, type Library } from "./kit";
 import { classroomLight } from "./room-light";
+import { roomPlaques } from "./room-plaques";
+import { roomNumber } from "./room-numbers";
 import { directory } from "./school-directory";
 import { furnish } from "./school-furniture";
 import { insideWindows } from "./school-windows";
@@ -48,6 +50,7 @@ export function classrooms(
     return labels.get(s)!;
   };
   const signs = new Builder(lib, low);
+  const numbered: Parameters<typeof roomPlaques>[0] = [];
   for (const p of schools) {
     if (p.clock) directory(signs, p);
     for (let k = 0; k < p.n; k++) {
@@ -89,9 +92,18 @@ export function classrooms(
           text("靠右通行"),
         );
     }
+    const order = new Map<number, number>();
     for (const r of p.rooms) {
       const x = schoolDoors(r)[0];
+      const level = 1 + Math.round((r.y - levelY(0)) / storey);
+      const index = order.get(level) ?? 0;
+      order.set(level, index + 1);
+      const name = roomNumber(p, level, index);
       signs.box(0x754a2b, x, r.y + 2.51, r.front - wall - 0.02, 0.796, 0.381, 0.082);
+      if (name) {
+        numbered.push({ x, y: r.y + 2.533, z: r.front - wall - 0.071, name });
+        continue;
+      }
       signs.box(
         0xffffff,
         x,
@@ -106,6 +118,7 @@ export function classrooms(
     }
   }
   root.add(signs.build("楼层与教室标识"));
+  if (numbered.length) root.add(roomPlaques(numbered, low));
 
   function evict(room: Room) {
     const prev = active.get(room);

@@ -1,3 +1,5 @@
+import { roomNumber } from "./room-numbers";
+import { appendChengdeFloorNote } from "./chengde-floors";
 import { beforeStand, earlyBend, originalPlan, edition, editionQuery } from "./edition";
 import type { State } from "./navigation";
 import { classAt, schools, walkingWing } from "./school-plan";
@@ -23,6 +25,7 @@ import {
   historyStone,
   virtueStone,
 } from "./cultural-stops";
+import { clockPlaqueHref, clockPlaqueLabel } from "./atlas/clock-plaque";
 import "./visit.css";
 
 const hall = (id: string) => hallEntrances.find((p) => p.id === "hall-" + id)!;
@@ -78,8 +81,8 @@ const groups: [string, [Place, string][]][] = [
     "东广场和艺术馆",
     [
       [hall("library"), "5 层 · 首层阅览区"],
-      [shuren, originalPlan ? "初版入口" : "登八级台阶"],
-      [hall("sizhen"), "约 5 层 · 展廊"],
+      [shuren, originalPlan ? "初版入口" : "四箴堂 · 游戏场景"],
+      [hall("sizhen"), "模拟木刻展廊"],
       ...(edition ? [] : [[hall("arts-front"), "南门广场 · 弧形正门"] as [Place, string]]),
       [hall("arts"), edition ? "约 4 层 · 东西两厅" : "教学通道 · 东西两厅"],
     ],
@@ -184,7 +187,8 @@ export function directory(
     <a href="/?study=bars&spot=film&edition=2012">2012 校庆镜头</a>
     <a href="/?study=track&edition=2012">2012 年西侧树带</a>
     <a href="/?study=track&edition=memory">早期南弯道</a>
-    <a href="/?study=shuren${editionQuery}">明德树人</a>
+    <a href="/?study=shuren${editionQuery}">四箴堂 · 模拟门廊</a>
+    <a href="${clockPlaqueHref}">${clockPlaqueLabel(edition)}</a>
     <a href="/?study=lake${editionQuery}">院士墙与湖畔</a>
     <a href="/?study=grove${editionQuery}">北池与书香路林带</a>
   </div><p>切换版本看同一地点的变化，点「走进画面」即可到达。</p>`;
@@ -193,8 +197,21 @@ export function directory(
   const floor = root.querySelector<HTMLSelectElement>("#visit-floor")!;
   schools.forEach((wing, i) => building.add(new Option(wing.name, wingIds[i])));
   const topic = root.querySelector<HTMLSelectElement>("#visit-topic")!;
+  const levelNote = root.querySelector<HTMLParagraphElement>("#level-note")!;
   const here = st.flying ? undefined : walkingWing(st.x, st.z, st.rise);
   const visiting = here && classAt(here, st.x, st.z, st.rise);
+  const showRoom = () => {
+    const wing = schools[building.selectedIndex]!;
+    const name = roomNumber(wing, +floor.value, topic.selectedIndex);
+    if (wing.name.startsWith("成德楼")) {
+      levelNote.textContent = name ? name + " · 门牌所属楼翼及同层位置为漫游推定。" : "";
+      appendChengdeFloorNote(levelNote);
+      return;
+    }
+    const posted = name ? name + " · 同层门序为漫游推定。" : "";
+    levelNote.textContent = posted + "沿楼梯到半层平台后转身继续上楼。室内布局为漫游推定。";
+  };
+  topic.onchange = showRoom;
   const setTopics = () => {
     const wing = schools[building.selectedIndex]!;
     const rooms = floorRooms(wing, +floor.value);
@@ -205,6 +222,7 @@ export function directory(
       const { subject, title } = topics[topicFor(room)];
       topic.add(new Option(subject + " · " + title, String(i + 1), false, room === chosen));
     }
+    showRoom();
   };
   const change = () => {
     const p = schools[building.selectedIndex]!;
@@ -213,9 +231,6 @@ export function directory(
     for (let i = 1; i <= p.n; i++) floor.add(new Option(i + " 层", String(i)));
     if (level && +level <= p.n) floor.value = level;
     setTopics();
-    root.querySelector("#level-note")!.textContent = p.name.startsWith("成德")
-      ? "考场公告另列六楼 C602、C603。所属楼翼和楼梯位置待核，目前可漫游五层。"
-      : "沿楼梯走到半层平台，转身后上另一段。室内梯间位置和房间布置为漫游推定。";
   };
   building.value = here ? wingIds[here.index]! : "lecheng-middle";
   floor.onchange = setTopics;

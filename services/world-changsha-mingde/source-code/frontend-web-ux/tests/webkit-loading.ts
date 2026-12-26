@@ -131,7 +131,9 @@ const settings = {
 const routes = new Map([
   ["/sky-view?prefetch=0", ["mingde"]],
   ["/sky_view?mode=sandsandbox&prefetch=0", ["architecture", "sports"]],
-  ["/?study=shuren&prefetch=0", ["architecture", "gallery-cast"]],
+  ["/?study=shuren&prefetch=0", ["architecture"]],
+  ["/?study=shuren&edition=memory&prefetch=0", ["architecture", "gallery-cast"]],
+  ["/?study=shuren&edition=2012&prefetch=0", ["architecture", "gallery-cast"]],
   ["/?study=shuren&edition=plan&prefetch=0", ["architecture"]],
   ["/?study=track&prefetch=0", ["architecture", "sports", "lakeside"]],
   ["/?study=bars&prefetch=0", ["architecture", "sports"]],

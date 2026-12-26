@@ -1,4 +1,5 @@
 import { type Builder, facade } from "./kit";
+import type { Room } from "./desk-plan";
 import { decal, paint } from "./materials";
 import { gallery } from "./gallery-plan";
 import {
@@ -9,6 +10,7 @@ import {
   levelY,
   wall,
 } from "./school-plan";
+import { head, sillHeight } from "./school-windows";
 
 export const granite = 0x858885;
 const edge = 0xb7b6ac,
@@ -142,6 +144,54 @@ function displays(b: Builder, z: number) {
   }
 }
 
+function classroomReveals(b: Builder, room: Room) {
+  const z = wing.rear;
+  const y = room.y + sillHeight;
+  const height = head - sillHeight;
+  const center = (room.left + room.right) / 2;
+  // Fit the returns to the two existing four-light sashes so the interior
+  // keeps the transparent panes and their original transom positions.
+  const centerPier = 0.55;
+  const outerReveal = 0.39;
+  const oldWidth = (room.right - room.left - 2 * outerReveal - centerPier) / 2;
+  const lightWidth = oldWidth / 4;
+  const inset = lightWidth * 0.55;
+  const width = oldWidth - 2 * inset;
+  const sash = 0x414b4a;
+  for (const side of [-1, 1]) {
+    const x = center + (side * (centerPier + oldWidth)) / 2;
+    for (const end of [-1, 1]) {
+      const overlap = 0.045;
+      const pier = x + (end * (oldWidth - inset + overlap)) / 2;
+      b.box(0xb36951, pier, y - 0.09, z - 0.05, inset + overlap, height + 0.09, 0.26, 0, "brick");
+      b.box(sash, x + (end * width) / 2, y, z - 0.056, 0.076, height, 0.085);
+    }
+    for (const offset of [-lightWidth, 0, lightWidth])
+      b.box(sash, x + offset, y, z - 0.05, 0.065, height, 0.055);
+    b.box(sash, x, y + height - 0.56, z - 0.05, width, 0.07, 0.057);
+  }
+}
+
+// The two continuous stone piers flank the narrow row of landing windows.
+function stairWindowPiers(b: Builder) {
+  const { x, a, b: end } = wing.stair;
+  const span = end - a;
+  const opening = span * 0.31;
+  const pier = (span - 0.37 - opening) / 2;
+  for (const side of [-1, 1])
+    b.box(
+      granite,
+      x + (side * (opening + pier)) / 2,
+      0.71,
+      wing.rear + 0.02,
+      pier,
+      levelY(wing.n) - 0.8,
+      0.38,
+      0,
+      "stone",
+    );
+}
+
 // Stone courses wrap around the corner under the classroom windows.
 // The stairwell borrows daylight at half floors, so the beams stop either side.
 function southWindows(b: Builder) {
@@ -160,6 +210,7 @@ function southWindows(b: Builder) {
     "stone",
   );
   b.box(edge, (start + wing.right) / 2, 0.71, z + 0.072, wing.right - start + 0.413, 0.046, 0.221);
+  stairWindowPiers(b);
   for (const section of wing.sections) {
     if (!section.rooms.length) continue;
     const x = (section.a + section.b) / 2,
@@ -167,6 +218,7 @@ function southWindows(b: Builder) {
     for (const post of [section.a, x, section.b])
       b.box(granite, post, 0.71, z + 0.059, 0.45, hi - 0.71, 0.289, 0, "stone");
     for (const r of section.rooms) {
+      classroomReveals(b, r);
       if (r.y <= gallery.floor) continue;
       b.box(granite, x, r.y - 0.465, z + 0.04, width, 0.48, 0.271, 0, "stone");
       b.box(0xa5a7a2, x, r.y + 0.93, z + 0.17, 0.91, 0.079, 0.34);

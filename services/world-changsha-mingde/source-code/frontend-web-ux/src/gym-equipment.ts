@@ -1,11 +1,13 @@
-// Relative arrangement from the class league and graduation photographs.
-// The end chosen for the stage, seating counts and floor finishes are illustrative.
+// The class league and graduation photographs establish the relationship
+// between the stage, baskets and seating. Dimensions are illustrative.
+import { laterBend } from "./edition";
 import { courtSurface, mountedBoard, netMaterial } from "./basketball-court";
 import { indoorPull, ringHeight } from "./basketball-plan";
 import {
+  endStands,
   gameCenter as center,
   speakerOffset,
-  sideScreens,
+  courtDisplays,
   doorClearance,
   windowBeam,
   gym,
@@ -15,9 +17,11 @@ import {
   rackOffset,
   rackWidth,
   rowDepth,
-  seatDepth,
-  seatRows,
+  rowRise,
   seatWidth,
+  stageDeck,
+  stageFrame,
+  stageTrim,
   stands,
   threshold as y,
 } from "./gym-plan";
@@ -26,7 +30,6 @@ import { decal, paint } from "./materials";
 import { seeded } from "./site";
 
 const steel = 0xe7e7db,
-  padding = 0x222641,
   black = 0x222029;
 
 function maple(p: CanvasRenderingContext2D) {
@@ -62,7 +65,7 @@ function maple(p: CanvasRenderingContext2D) {
 function baskets(b: Builder) {
   const { x, z } = center;
   const padText =
-    typeof document === "undefined"
+    laterBend || typeof document === "undefined"
       ? "plain"
       : decal(
           paint(104, 320, (p, w, h) => {
@@ -77,6 +80,9 @@ function baskets(b: Builder) {
           }),
         );
   for (const { x: cx, side } of rackCenters) {
+    // Facing the stage, the league and campus footage put blue on the left and red on the right.
+    const red = laterBend && side < 0;
+    const padding = red ? 0xc11c33 : 0x222641;
     const yaw = (-side * pi) / 2;
     const f = facade(b, cx, z, yaw);
     const reach = rackOffset - 12.8;
@@ -92,17 +98,52 @@ function baskets(b: Builder) {
         y + h,
         z + side * u,
       ];
-      b.beam("block", steel, pt(a * 0.34, -0.86, 0.38), pt(a * 0.34, 1.02, 3.31), 0.118);
-      b.beam("block", steel, pt(a * 0.34, 0.88, 2.03), pt(a * 0.34, 2.44, 3.22), 0.102);
-      b.beam("block", steel, pt(a * 0.26, 1.2, 3.34), pt(a * 0.76, reach - 0.055, 3.86), 0.048);
-      f("block", steel, a * 0.34, y + 0.36, 0.87, 0.105, 2.99, 0.152);
+      if (laterBend) {
+        // Paired folding arms terminate just behind the glass. The knee
+        // sits behind the top of the upright pad, clear of the run-out.
+        const knee = pt(a * 0.329, 0.74, 2.24);
+        b.beam("block", steel, pt(a * 0.329, -0.84, 0.5), knee, 0.134);
+        b.beam("block", steel, pt(a * 0.329, 0.79, 0.48), knee, 0.162);
+        b.beam("block", steel, knee, pt(a * 0.329, reach - 0.09, 3.39), 0.177);
+        b.beam("block", steel, pt(a * 0.329, 0.75, 2.55), pt(a * 0.329, reach - 0.12, 3.65), 0.089);
+        b.beam("block", steel, pt(a * 0.329, 1.94, 2.74), pt(a * 0.76, reach - 0.075, 3.81), 0.058);
+        f("block", 0x767276, a * 0.346, y + 2.13, 0.746, 0.195, 0.255, 0.209);
+        for (const inset of [-0.62, 0.53])
+          f("block", red ? 0x8f1c2a : 0x171d35, a * 0.672, y + 0.14, inset, 0.015, 0.482, 0.029);
+      } else {
+        b.beam("block", steel, pt(a * 0.34, -0.86, 0.38), pt(a * 0.34, 1.02, 3.31), 0.118);
+        b.beam("block", steel, pt(a * 0.34, 0.88, 2.03), pt(a * 0.34, 2.44, 3.22), 0.102);
+        b.beam("block", steel, pt(a * 0.26, 1.2, 3.34), pt(a * 0.76, reach - 0.055, 3.86), 0.048);
+        f("block", steel, a * 0.34, y + 0.36, 0.87, 0.105, 2.99, 0.152);
+      }
     }
-    f("coping", padding, 0, y + 0.12, 0, rackWidth, 0.46, rackLength);
-    f("block", 0x4c5774, 0, y + 0.18, 0, rackWidth + 0.005, 0.048, rackLength + 0.005);
-    f("coping", padding, 0, y + 0.49, 1, 0.99, 1.7, 0.49);
-    f("block", 0xffffff, 0, y + 0.65, 1.245, 0.44, 1.36, 0.015, padText);
-    f("block", steel, 0, y + 3.18, (reach + 0.47) / 2, 1.01, 0.168, reach - 0.48);
-    f("coping", padding, 0, y + 3.11, reach - 0.65, 0.99, 0.145, 1.24);
+    if (laterBend) {
+      f("coping", padding, 0, y + 0.119, 0, rackWidth, 0.519, rackLength);
+      f(
+        "block",
+        red ? 0x961722 : 0x141731,
+        0,
+        y + 0.16,
+        0,
+        rackWidth + 0.008,
+        0.085,
+        rackLength + 0.009,
+      );
+      f("coping", padding, 0, y + 0.535, 0.86, 1.043, 1.641, 0.72);
+      f("coping", red ? 0xbd1d2a : 0x2c3251, 0, y + 2.076, 0.86, 1.062, 0.125, 0.752);
+      for (const edge of [-1, 1]) {
+        f("block", red ? 0x9f192c : 0x1b203a, 0.455 * edge, y + 0.645, 1.223, 0.015, 1.426, 0.012);
+        f("block", padding, 0.33 * edge, y + 3.069, reach - 0.17, 0.154, 0.621, 0.193);
+      }
+      f("block", red ? 0xc52b31 : 0x2e3558, 0, y + 2.998, reach - 0.81, 0.928, 0.157, 1.423);
+    } else {
+      f("coping", padding, 0, y + 0.12, 0, rackWidth, 0.46, rackLength);
+      f("block", 0x4c5774, 0, y + 0.18, 0, rackWidth + 0.005, 0.048, rackLength + 0.005);
+      f("coping", padding, 0, y + 0.49, 1, 0.99, 1.7, 0.49);
+      f("block", 0xffffff, 0, y + 0.65, 1.245, 0.44, 1.36, 0.015, padText);
+      f("block", steel, 0, y + 3.18, (reach + 0.47) / 2, 1.01, 0.168, reach - 0.48);
+      f("coping", padding, 0, y + 3.11, reach - 0.65, 0.99, 0.145, 1.24);
+    }
     mountedBoard(
       b,
       [x + side * 12.8, z, yaw],
@@ -114,28 +155,38 @@ function baskets(b: Builder) {
 }
 
 function seating(b: Builder) {
-  for (const bank of stands) {
-    const f = facade(b, bank.x, bank.z, bank.side < 0 ? 0 : pi);
+  for (const { x, z, yaw, rows, firstStep, red } of [...stands, ...endStands]) {
+    const seatDepth = rows * rowDepth;
+    const shades = red ? [0xb83841, 0xad2b3e, 0xb9343a] : [0x2873ab, 0x267ab8, 0x2a78b3];
+    const f = facade(b, x, z, yaw);
     f("panel", 0xffffff, 0, y + 0.006, 0, seatWidth + 1, 0.006, seatDepth * 1.55, "shadow");
-    for (let row = 0; row < seatRows; row++) {
+    for (let row = 0; row < rows; row++) {
       const v = seatDepth / 2 - (row + 0.5) * rowDepth;
-      const h = 0.123 + row * 0.318;
+      const h = firstStep + row * rowRise;
       f("block", 0x858689, 0, y, v, seatWidth, h, rowDepth);
       f("block", 0xb7b8b6, 0, y + h - 0.04, v + 0.3, seatWidth, 0.04, 0.036);
-      f("block", 0x2e4f69, 0, y + h, v - 0.063, seatWidth - 0.13, 0.15, 0.34);
+      f("block", red ? 0x65282e : 0x2e4f69, 0, y + h, v - 0.063, seatWidth - 0.13, 0.15, 0.34);
       for (let seat = 0; seat < 15; seat++) {
         const u = (seat - 7) * 0.59;
-        const blue = [0x2873ab, 0x267ab8, 0x2a78b3][(row + seat) % 3]!;
-        f("block", blue, u, y + h + 0.15, v - 0.035, 0.551, 0.104, 0.443);
-        f("block", blue, u, y + h + 0.25, v - 0.225, 0.551, 0.37, 0.083);
-        if (!b.low) f("block", 0x50a1d8, u, y + h + 0.582, v - 0.223, 0.537, 0.038, 0.096);
+        const color = shades[(row + seat) % 3]!;
+        f("block", color, u, y + h + 0.15, v - 0.035, 0.551, 0.104, 0.443);
+        f("block", color, u, y + h + 0.25, v - 0.225, 0.551, 0.37, 0.083);
+        if (!b.low)
+          f("block", red ? 0xd04b52 : 0x50a1d8, u, y + h + 0.582, v - 0.223, 0.537, 0.038, 0.096);
       }
+    }
+    if (laterBend) {
+      const front = seatDepth / 2 - 0.065;
+      f("block", 0x343337, 0, y + firstStep + 0.52, front, seatWidth, 0.056, 0.049);
+      f("block", 0x343337, 0, y + firstStep + 0.23, front, seatWidth, 0.039, 0.036);
+      for (let j = -4; j <= 4; j++)
+        f("block", 0x343337, j * 1.11, y + firstStep, front, 0.034, 0.55, 0.034);
     }
     for (const side of [-1, 1]) {
       const u = side * (seatWidth / 2 - 0.052);
-      for (let row = 0; row < seatRows; row++) {
+      for (let row = 0; row < rows; row++) {
         const v = seatDepth / 2 - (row + 0.5) * rowDepth;
-        f("block", 0xe4b444, u, y + 0.138 + row * 0.318, v, 0.074, 0.021, 0.61);
+        f("block", 0xe4b444, u, y + firstStep + 0.015 + row * rowRise, v, 0.074, 0.021, 0.61);
       }
     }
   }
@@ -168,16 +219,29 @@ function marquee() {
 // The strip sits above the valance. Its text is a caption for the model,
 // rather than a reproduction of a particular graduation or match banner.
 function stage(b: Builder) {
-  const f = facade(b, playingFloor.left, center.z, pi / 2);
-  f("block", 0x50232b, 0, y + 0.025, 0.25, 18.8, 8.74, 0.074);
-  f("block", 0x582332, 0, y + 0.03, 0.327, 14.2, 6.96, 0.057);
+  const f = facade(b, ...stageFrame);
+  const lift = laterBend ? stageDeck.height : 0;
+  if (laterBend) {
+    const mid = (stageDeck.back + stageDeck.front) / 2;
+    const depth = stageDeck.front - stageDeck.back;
+    f("block", 0x81756b, 0, y, mid, stageDeck.width, lift - 0.036, depth);
+    f("block", 0xa7654e, 0, y + lift - 0.036, mid, stageDeck.width, 0.036, depth);
+    const pier = 1.05;
+    for (const side of [-1, 1])
+      f("block", 0xaaa7a1, side * ((stageTrim.span - pier) / 2), y, 0.48, pier, stageTrim.top, 0.4);
+    f("block", 0xaaa7a1, 0, y + 8.64, 0.47, stageTrim.span - pier * 2, stageTrim.top - 8.64, 0.4);
+  }
+  f("block", 0x50232b, 0, y + 0.025 + lift, 0.25, 18.8, 8.74 - lift, 0.074);
+  f("block", 0x582332, 0, y + 0.03 + lift, 0.327, 14.2, 6.96 - lift, 0.057);
   const drapes = [0x941c32, 0xb12535, 0x7f122a, 0x601224];
   for (let i = -31; i <= 31; i++) {
     const edge = Math.abs(i) > 21;
     const v = edge ? 0.501 : 0.39;
     const shade = drapes[(i + 32) % 4]!;
-    f("block", shade, i * 0.294, y + 0.08, v, 0.302, 7.14, 0.105 + 0.035 * Math.cos(i * 1.92));
-    if (!b.low) f("block", 0x5a1027, i * 0.294 + 0.124, y + 0.08, v + 0.045, 0.052, 7.14, 0.059);
+    const bottom = y + 0.08 + lift;
+    const height = 7.14 - lift;
+    f("block", shade, i * 0.294, bottom, v, 0.302, height, 0.105 + 0.035 * Math.cos(i * 1.92));
+    if (!b.low) f("block", 0x5a1027, i * 0.294 + 0.124, bottom, v + 0.045, 0.052, height, 0.059);
     f("block", shade, i * 0.294, y + 7.08, 0.559, 0.302, 1.58, 0.098 + 0.032 * Math.cos(i * 1.92));
   }
   f("block", 0x681527, 0, y + 7.047, 0.545, 18.64, 0.108, 0.207);
@@ -285,9 +349,10 @@ function sideWall(b: Builder) {
   }
   const beam = windowBeam;
   b.box(0x4c4648, beam.x, y + beam.bottom, beam.z, beam.w, beam.top - beam.bottom, beam.d);
-  for (const u of sideScreens) {
-    b.box(black, u, y + 2.72, z + 0.84, 7.61, 4.395, 0.322);
-    b.box(0xffffff, u, y + 2.81, z + 1.013, 7.39, 4.218, 0.048, 0, stats?.panel);
+  for (const { frame, w, h, bottom } of courtDisplays) {
+    const panel = facade(b, ...frame);
+    panel("block", black, 0, y + bottom, 0.84, w, h, 0.322);
+    panel("block", 0xffffff, 0, y + bottom + 0.09, 1.013, w - 0.22, h - 0.177, 0.048, stats?.panel);
   }
   // Vertical supports of the far wall continue right down to the skirting.
   // Extend only inward of the existing Sculta wall skins.

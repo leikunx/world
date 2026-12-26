@@ -1,4 +1,4 @@
-import { originalPlan } from "./edition";
+import { laterBend, originalPlan } from "./edition";
 import {
   excavation as basin,
   deckTop,
@@ -18,6 +18,61 @@ import { offset, track } from "./fixtures";
 import { type Builder, facade } from "./kit";
 import { inscription } from "./materials";
 import { seeded, type Point } from "./site";
+
+type ParapetPoint = [v: number, y: number];
+
+function stoneParapet(b: Builder, outline: ParapetPoint[]) {
+  outline.sort(([v], [w]) => v - w);
+  const f = facade(b, ...track);
+  const stone = 0xc2c3be,
+    cap = 0xd4d5cf;
+  function post(v: number, y: number) {
+    f("block", cap, stairInner, y + 0.18, v, 0.22, 0.77, 0.16, "stone");
+  }
+  for (let i = 1; i < outline.length; i++) {
+    const [v1, y1] = outline[i - 1]!,
+      [v2, y2] = outline[i]!;
+    const span = v2 - v1;
+    const tilt = Math.atan2(y1 - y2, span);
+    const cos = Math.cos(tilt);
+    function strip(
+      from: number,
+      to: number,
+      rise: number,
+      height: number,
+      width: number,
+      tint: number,
+      inset = 0,
+    ) {
+      const t = (from + to) / 2;
+      const [x, z] = offset(track, stairInner, v1 + t * span);
+      const h = height * cos;
+      const y = y1 + t * (y2 - y1) + rise + (height - h) / 2;
+      b.add(
+        "block",
+        tint,
+        x,
+        y,
+        z,
+        width,
+        h,
+        (span * (to - from)) / cos - inset * 2,
+        track[2],
+        "stone",
+        tilt,
+      );
+    }
+    strip(0, 1, -0.07, 0.3, 0.21, stone);
+    strip(0, 1, 0.8, 0.085, 0.22, cap);
+    const panels = Math.ceil(span / 1.35);
+    for (let j = 0; j < panels; j++) {
+      const t = j / panels;
+      post(v1 + t * span, y1 + t * (y2 - y1));
+      strip(t, (j + 1) / panels, 0.28, 0.48, 0.17, stone, 0.045);
+    }
+  }
+  post(...outline.at(-1)!);
+}
 
 // A continuous stone retaining wall behind both flights. Its caps stop at
 // every opening. The lower promenade keeps the same height around the bend.
@@ -107,11 +162,13 @@ export function terraces(b: Builder) {
   const depth = stairOuter - stairInner;
   f("block", grey, midpoint, -drop, gateV, depth, drop + 0.06, stairHalf * 2, "stone");
   f("block", cap, midpoint, 0.06, gateV, depth + 0.03, deckTop - 0.06, stairHalf * 2, "path");
-  f("block", cap, stairInner, 0.1, gateV, 0.25, 0.22, stairHalf * 2);
-  for (let i = -2; i <= 2; i++)
-    f("pillar", cap, stairInner, 0.32, gateV + (i * stairHalf) / 2, 0.17, 0.96, 0.17);
-  for (const y of [0.5, 0.8, 1.11])
-    f("block", cap, stairInner, y, gateV, 0.096, 0.093, stairHalf * 2);
+  if (!laterBend) {
+    f("block", cap, stairInner, 0.1, gateV, 0.25, 0.22, stairHalf * 2);
+    for (let i = -2; i <= 2; i++)
+      f("pillar", cap, stairInner, 0.32, gateV + (i * stairHalf) / 2, 0.17, 0.96, 0.17);
+    for (const y of [0.5, 0.8, 1.11])
+      f("block", cap, stairInner, y, gateV, 0.096, 0.093, stairHalf * 2);
+  }
   const face = facade(b, ...offset(track, stairInner, gateV), track[2] - Math.PI / 2);
   face("block", 0x777767, -1.42, pitchY, 0.025, 1.13, 2.31, 0.13, "stone");
   face("block", 0x616959, -1.42, pitchY + 0.05, 0.104, 0.93, 2.16, 0.07);
@@ -123,10 +180,22 @@ export function terraces(b: Builder) {
   for (let i = -3; i <= 3; i++)
     face("block", cap, 0.56 + i * 0.251, -2.11, 0.143, 0.033, 1.23, 0.055);
   face("block", cap, 0.56, -2.21, 0.12, 2.06, 0.14, 0.25);
+  const parapet: ParapetPoint[] = [];
   for (const ramp of flights) {
     const list = stairs(ramp);
     const { width, dx, dz } = ramp;
     const angle = dx ? Math.PI / 2 : 0;
+    const stoneSide = laterBend && dz !== 0;
+    if (stoneSide) {
+      const rest = list.find(({ len }) => len > ramp.tread);
+      parapet.push([ramp.v, deckTop]);
+      if (rest) {
+        const half = (dz * rest.len) / 2;
+        parapet.push([rest.v + half, rest.y], [rest.v - half, rest.y]);
+      }
+      // Put the newel on the last tread so the lower approach stays open.
+      parapet.push([ramp.v - dz * (lengthOf(ramp) - 0.09), pitchY]);
+    }
     for (const { u, v, len, y } of list) {
       const cut = len > 0.5;
       f("block", cut ? 0xbdbdb1 : grey, u, -drop, v, width, y + drop - 0.045, len, "stone", angle);
@@ -158,14 +227,16 @@ export function terraces(b: Builder) {
     }
     for (const sign of [-1, 1]) {
       const close = dz * sign > 0;
+      const stone = stoneSide && !close;
       let prev: { point: Point; y: number } | undefined;
       let lastPost = -10;
       const total = lengthOf(ramp);
-      const cheek = close ? 0.29 : 0.16;
+      const cheek = stone ? 0.08 : close ? 0.29 : 0.16;
       for (const { u, v, len, y } of list) {
         const cx = u + sign * dz * (width / 2 - (close ? 0.25 : 0.06)),
           cz = v - sign * dx * (width / 2 - (close ? 0.25 : 0.06));
         f("block", grey, cx, -drop, cz, 0.19, drop + y + cheek, len, "stone", angle);
+        if (stone) continue;
         const dist = (ramp.u - u) * dx + (ramp.v - v) * dz;
         for (const shift of len > 0.5 ? [len / 2 - 0.04, -len / 2 + 0.04] : [0]) {
           const point: Point = [cx + shift * dx, cz + shift * dz];
@@ -182,6 +253,7 @@ export function terraces(b: Builder) {
       }
     }
   }
+  if (laterBend) stoneParapet(b, parapet);
   // A small noticeboard faces the field under the longer flight.
   const board = facade(b, ...offset(track, stairInner - 0.04, gateV - 4.4), track[2] - Math.PI / 2);
   board("block", 0x63706b, 0, -2.59, 0, 3.8, 1.16, 0.16);

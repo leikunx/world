@@ -1,5 +1,8 @@
+import { edition } from "./edition";
+
 // World X increases towards the left of the north entrance as seen from
-// the square. The photo fixes the rise count. All lengths are estimates.
+// the square. The steps retain the playable section. Their count and dimensions
+// at this entrance are unverified.
 export const hallX = 110,
   northFace = 1.15;
 export const porchFront = -2.19,
@@ -75,10 +78,25 @@ export const postOffset = 4.88;
 export const pendantZ = endPost[0] - 0.322;
 export const lipWidth = 7.446;
 export const blueStand = { x: 111.43, z: 8.96 };
-export function shurenSolids(solid: Solid) {
+// The doorway stays on the R12 landing. The extension to its east gives
+// the window and honour wall their observed position left of the entrance.
+export const northLobby = {
+  west: 103.3,
+  east: 124.8,
+  face: -1.16,
+  rear: 1.16,
+  head: 4.72,
+  eave: 6.14,
+  ridge: 6.83,
+  halfBay: 4.55,
+  glazing: 0.53,
+  transom: hallLevel + 2.29,
+  sideLight: 2.29,
+  sideLightWidth: 1.08,
+};
+
+export function previousShurenEntranceSolids(solid: Solid) {
   for (const sign of [-1, 1]) {
-    // Stepped cheeks prevent a sideways fall from the high landing.
-    solid(hallX + sign * (halfLanding + 0.12), -0.51, 0.23, 3.36, hallLevel + 0.2);
     const postX = hallX + sign * postOffset;
     for (const z of endPost) solid(postX, z, 0.624, 0.624, ceiling);
     solid(postX, pendantZ - 0.005, 0.565, 0.136, 4.545, 1.931);
@@ -88,6 +106,56 @@ export function shurenSolids(solid: Solid) {
   solid(hallX, -0.09, 8.43, 2.74, 4.483, 4.143);
   solid(hallX, -0.09, 15.38, 2.74, 6.19, 4.483);
   solid(hallX, -0.09, 13.12, 2.74, 7.4, 6.19);
+}
+
+function northLobbySolids(solid: Solid) {
+  const {
+    west,
+    east,
+    face,
+    rear,
+    head,
+    eave,
+    ridge,
+    halfBay,
+    glazing,
+    transom,
+    sideLight,
+    sideLightWidth,
+  } = northLobby;
+  const x = (west + east) / 2;
+  const z = (face + rear) / 2;
+  const depth = rear - face;
+  solid(x, z, east - west, depth, eave + 0.1, head);
+  solid(x, z, east - west + 0.46, depth + 0.5, ridge, eave + 0.1);
+  solid(x, face, east - west + 0.46, 0.49, eave + 0.1, eave - 0.25);
+  const eastWall = hallX + halfBay;
+  const westJamb = hallX - halfBay;
+  solid((eastWall + east) / 2, face, east - eastWall, 0.37, head);
+  solid(east - 0.24, z, 0.48, depth + 0.28, head);
+  solid(west + 0.24, z, 0.48, depth + 0.28, head);
+  solid((west + westJamb) / 2, 0.91, westJamb - west, 0.36, head);
+  solid(hallX, glazing, halfBay * 2, 0.19, head, transom);
+  for (const sign of [-1, 1]) {
+    solid(hallX + sign * sideLight, glazing, sideLightWidth, 0.18, transom, hallLevel);
+    solid(
+      hallX + sign * (sideLight - sideLightWidth / 2),
+      glazing + 0.58,
+      0.12,
+      1.16,
+      transom,
+      hallLevel,
+    );
+  }
+}
+
+export function shurenSolids(solid: Solid, entrance = solid) {
+  for (const sign of [-1, 1]) {
+    // Stepped cheeks prevent a sideways fall from the high landing.
+    solid(hallX + sign * (halfLanding + 0.12), -0.51, 0.23, 3.36, hallLevel + 0.2);
+  }
+  if (edition) previousShurenEntranceSolids(solid);
+  else northLobbySolids(entrance);
   solid(hallX, 2.05, 10.06, 1.89, ceiling, 4.13);
   solid(114.43, 2.61, 0.28, 3.13, ceiling);
   solid(alcove.x, (alcove.back + northFace) / 2, 0.33, alcove.back - northFace, ceiling);
@@ -98,6 +166,9 @@ export function shurenSolids(solid: Solid) {
   solid(115.91, 18.412, 6.88, 0.225, hallLevel + 0.931);
   solid(113.67, 18.44, 0.28, 0.357, ceiling);
   solid(relief.x, relief.z + 0.08, relief.width + 0.254, 0.2, ceiling);
+  // The inclined cases, their fence, the bust and the notice stand were
+  // photographed at the clock tower. Keep their collisions with the old model.
+  if (!edition) return;
   solid(relief.x, (caseFront + relief.z) / 2, relief.width, relief.z - caseFront, hallLevel + 2.11);
   solid(blueStand.x, blueStand.z, 1.01, 0.42, 3.61);
   solid(memorial.x, memorial.z - 0.07, 1.64, 1.14, hallLevel + 2.19);

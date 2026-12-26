@@ -22,12 +22,38 @@ test("bare and shared approaches, both path spellings and the original sandbox s
     await expect(page.locator("#atlas")).toHaveAttribute("data-view", "arrival");
     await expect(world).toHaveAttribute("data-district", "ready");
     await expect(page.locator("#boot")).toHaveCount(0);
+    await expect(world).toHaveAttribute("data-students", "visible");
     await page.evaluate(() => document.fonts.ready);
     const bitmap = await world.screenshot();
     if (canvases.has(mode)) expect(bitmap.equals(canvases.get(mode)!)).toBe(true);
     else canvases.set(mode, bitmap);
   }
   expect(canvases.get("white")!.equals(canvases.get("sandbox")!)).toBe(false);
+});
+test("a late student layer completes the arrival without blocking the campus", async ({ page }) => {
+  const release = Promise.withResolvers<void>();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route(
+    /\/entry-[\w-]+\.js$/,
+    async (route) => {
+      await release.promise;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  const world = page.locator("#world");
+  try {
+    await page.goto("/sky_view?mode=sandsandbox", { waitUntil: "commit" });
+    await expect(page.locator("#atlas")).toHaveAttribute("data-view", "arrival");
+    await expect(page.locator("#boot")).toHaveCount(0);
+    await expect(world).toHaveAttribute("data-district", "ready");
+    await expect(world).toHaveAttribute("data-students", "pending");
+    await expect(world).toHaveAttribute("data-pose", pose);
+  } finally {
+    release.resolve();
+  }
+  await expect(world).toHaveAttribute("data-students", "visible");
+  await expect(world).toHaveAttribute("data-pose", pose);
 });
 test.describe("school sections", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -58,7 +84,10 @@ test.describe("school sections", () => {
     await expect(building).toHaveValue("library");
     await expect(page.locator("#campus-floors")).toHaveAttribute("aria-pressed", "true");
     const reading = page.locator("#reading");
-    await expect(reading).toContainText("一楼有学术报告厅，二楼有明德书吧，五楼设明德讲堂");
+    await expect(reading).toContainText(
+      "一楼有北阅览室、学术报告厅，二楼有海洋图书馆，五楼有明德讲堂",
+    );
+    await expect(reading.locator("a")).toHaveText("首层模拟阅览区 ↗");
     await expect(reading.locator("a")).toHaveAttribute("href", "/?place=hall-library");
     await expect(reading.locator("button")).toHaveCount(0);
     expect(loads).toHaveLength(2);

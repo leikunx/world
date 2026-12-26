@@ -9,6 +9,10 @@ import { decal, paint } from "./materials";
 const metal = 0x25232a;
 const tabletop = floor + 0.757;
 const room = diningRooms[0];
+const wallHeight = 3.82;
+const timberWidth = 4.52;
+const timberCenter = -0.22;
+const posterBayWidth = 0.82;
 
 function chair(b: Builder, x: number, z: number, angle: number) {
   const f = facade(b, x, z, angle);
@@ -142,21 +146,23 @@ export function birthdayTable(b: Builder, u: number) {
   b.add("panel", 0xffffff, x, floor + 0.001, z, 3.27, 0.006, 3.27, 0, "shadow");
   b.add("column", metal, x, floor, z, 0.81, 0.061, 0.81);
   b.add("column", metal, x, floor + 0.06, z, 0.19, 0.661, 0.19);
-  b.add("column", 0xfdfaf2, x, tabletop - 0.238, z, 1.535, 0.238, 1.535);
+  b.add("column", 0xf9f7f0, x, tabletop - 0.309, z, 1.482, 0.291, 1.482);
+  b.add("column", 0xffffff, x, tabletop - 0.021, z, 1.535, 0.021, 1.535);
   // Vertical folds follow the twelve facets of the exported Sculta cylinder.
   for (let i = 0; i < 12; i++) {
     const a = (i * Math.PI) / 6;
     const nx = Math.sin(a),
       nz = Math.cos(a);
+    const drop = 0.324 + 0.017 * Math.sin(i * 1.75);
     b.add(
       "column",
-      i % 2 ? 0xefeae3 : 0xfffdf5,
-      x + 0.75 * nx,
-      tabletop - 0.253,
-      z + 0.75 * nz,
-      0.067,
-      0.245,
-      0.067,
+      i % 2 ? 0xeeeae2 : 0xfffdf7,
+      x + 0.722 * nx,
+      tabletop - drop,
+      z + 0.722 * nz,
+      0.081,
+      drop - 0.014,
+      0.081,
     );
   }
   for (let i = 0; i < 8; i++) chair(b, x, z, ((i + 0.5) * Math.PI) / 4);
@@ -164,61 +170,162 @@ export function birthdayTable(b: Builder, u: number) {
   if (near) noodles(facade(b, x, z, (-Math.PI * 3) / 8), b.low);
 }
 
-function birthdayPrint() {
+// The two school photos show the same asymmetrical display and poster in the
+// white bay immediately to its right. Repaint the visible artwork on one map.
+function birthdayWall() {
   return decal(
-    paint(640, 320, (p, w, h) => {
-      p.fillStyle = "#f3d5a7";
-      p.fillRect(0, 0, w, h);
-      p.fillStyle = "#fff7e6";
-      p.beginPath();
-      p.roundRect(84, 28, 472, 269, 12);
-      p.fill();
-      p.strokeStyle = "#de7b45";
-      p.lineWidth = 3;
-      p.setLineDash([4, 7]);
-      p.stroke();
-      p.setLineDash([]);
-      const colors = ["#fa9947", "#f56b60", "#4286cd", "#46bca2", "#fabd3f"];
-      for (const side of [-1, 1]) {
-        for (let i = 0; i < 4; i++) {
-          const x = w / 2 + side * (253 + (i % 2 ? 27 : -20));
-          const y = 40 + 48 * i;
-          p.strokeStyle = "#91694d";
-          p.lineWidth = 1.6;
-          p.beginPath();
-          p.moveTo(x, y);
-          p.lineTo(w / 2 + side * 248, 258);
-          p.stroke();
-          p.fillStyle = colors[i + (side > 0 ? 1 : 0)]!;
-          p.beginPath();
-          p.ellipse(x, y, 26, 33, side * 0.32, 0, 2 * Math.PI);
-          p.fill();
-          p.fillStyle = "#ffffff91";
-          p.beginPath();
-          p.ellipse(x - 9, y - 12, 6, 9, 0.47, 0, 2 * Math.PI);
-          p.fill();
-        }
-        for (let i = 0; i < 3; i++) {
-          const x = w / 2 + side * (196 + 38 * i);
-          const y = i === 1 ? 227 : 250;
-          p.fillStyle = colors[i + 1]!;
-          p.fillRect(x - 19, y, 38, h - y - 20);
-          p.fillStyle = "#fbea9d";
-          p.fillRect(x - 3, y, 6, h - y - 20);
-          p.fillRect(x - 19, y + 8, 38, 4);
-        }
+    paint(512, 400, (p, w, h) => {
+      const edge = Math.round((w * timberWidth) / (timberWidth + posterBayWidth));
+      const wood = p.createLinearGradient(0, 0, edge, 0);
+      wood.addColorStop(0, "#f5d8ae");
+      wood.addColorStop(0.42, "#ebc99d");
+      wood.addColorStop(1, "#e1b98c");
+      p.fillStyle = wood;
+      p.fillRect(0, 0, edge, h);
+      p.fillStyle = "#efede5";
+      p.fillRect(edge, 0, w - edge, h);
+      const grain = seeded(17908);
+      for (let x = 2; x < edge; x += 2 + 3 * grain()) {
+        p.fillStyle = grain() < 0.45 ? "#fdf0d438" : "#92673917";
+        p.fillRect(x, 0, 0.85, h);
       }
+      p.fillStyle = "#926b473b";
+      for (let x = 44; x < edge; x += 51) p.fillRect(x, 0, 0.9, h);
+      p.fillRect(0, 71, edge, 1.1);
+
+      const oval = (color: string, x: number, y: number, rx: number, ry: number) => {
+        p.fillStyle = color;
+        p.beginPath();
+        p.ellipse(x, y, rx, ry, 0, 0, 2 * Math.PI);
+        p.fill();
+      };
+      const arch = (color: string, x: number, y: number, r: number, width: number) => {
+        p.strokeStyle = color;
+        p.lineWidth = width;
+        p.beginPath();
+        p.moveTo(x - r, 252);
+        p.lineTo(x - r, y);
+        p.arc(x, y, r, Math.PI, 2 * Math.PI);
+        p.lineTo(x + r, 252);
+        p.stroke();
+      };
+      arch("#e44937", 73, 143, 27, 15);
+      arch("#f58d42", 348, 132, 48, 18);
+      arch("#f6a64d", 289, 249, 34, 13);
+      p.fillStyle = "#f9f6ea";
+      p.fillRect(137, 100, 169, 152);
+      p.strokeStyle = "#cfbfb2";
+      p.lineWidth = 1;
+      p.strokeRect(140, 103, 163, 145);
+
+      const colors = ["#47c9b8", "#f7b444", "#8266c9", "#33a9e6", "#ee877a"];
+      const balloons = [
+        [120, 99, 19, 25],
+        [138, 76, 12, 17],
+        [148, 107, 15, 17],
+        [151, 137, 14, 20],
+        [126, 141, 10, 17],
+        [355, 117, 9, 12],
+        [347, 104, 10, 13],
+        [364, 119, 9, 12],
+        [338, 122, 8, 12],
+        [350, 133, 11, 13],
+      ] as const;
+      for (const [i, [x, y, rx, ry]] of balloons.entries()) {
+        p.strokeStyle = "#8f664d";
+        p.lineWidth = 0.8;
+        p.beginPath();
+        p.moveTo(x, y + ry - 2);
+        p.lineTo(i < 5 ? 132 : 351, i < 5 ? 185 : 154);
+        p.stroke();
+        oval(colors[i % colors.length]!, x, y, rx, ry);
+        oval("#fff7df47", x - rx * 0.28, y - ry * 0.32, rx * 0.31, ry * 0.43);
+      }
+      for (let i = 0; i < 6; i++) {
+        const x = 252 + 9 * i;
+        const y = 105 + i * 3.5;
+        p.fillStyle = colors[i % colors.length]!;
+        p.beginPath();
+        p.moveTo(x, y);
+        p.lineTo(x + 8, y + 3);
+        p.lineTo(x + 4, y + 11);
+        p.fill();
+      }
+      p.save();
+      p.translate(226, 155);
+      p.rotate(-0.1);
       p.textAlign = "center";
-      p.fillStyle = "#235693";
-      p.font = "bold 88px Kaiti SC, STKaiti, KaiTi, serif";
-      p.fillText("生日快乐", 320, 150, 350);
-      p.font = "italic bold 38px Georgia, serif";
-      p.fillText("Happy Birthday", 320, 202);
-      p.fillStyle = "#9a462a";
-      p.font = "bold 24px sans-serif";
-      p.fillText("明德中学 · 学生生日角", 320, 261);
+      p.fillStyle = "#174f95";
+      p.font = "bold 41px Kaiti SC, STKaiti, KaiTi, serif";
+      p.fillText("生日快乐", 0, 0, 152);
+      p.font = "italic bold 29px Snell Roundhand, Brush Script MT, cursive";
+      p.fillText("Happy Birthday", 0, 30, 154);
+      p.restore();
+      p.fillStyle = "#b66b49";
+      for (const [i, width] of [58, 34, 48].entries())
+        p.fillRect(222 - width / 2, 203 + i * 6, width, 1.3);
+
+      // The left illustration is a party mascot holding a layered cake.
+      oval("#2c2523", 111, 211, 40, 42);
+      oval("#d94849", 108, 235, 28, 15);
+      oval("#343128", 106, 181, 38, 33);
+      oval("#fbebc0", 106, 187, 32, 28);
+      oval("#78a64a", 94, 168, 9, 8);
+      oval("#78a64a", 113, 167, 8, 8);
+      for (const x of [94, 117]) {
+        oval("#fffbed", x, 180, 7, 9);
+        oval("#4b3945", x + 1, 181, 4, 6);
+        oval("#fffef2", x + 2, 179, 1.6, 2);
+      }
+      oval("#bd735a", 104, 191, 4, 3.5);
+      oval("#e7963d", 105, 151, 7, 11);
+      oval("#fbebc0", 84, 240, 11, 9);
+      oval("#fbebc0", 128, 240, 11, 9);
+      oval("#634434", 144, 224, 23, 10);
+      oval("#f6d198", 144, 219, 22, 9);
+      oval("#a4663e", 144, 215, 21, 8);
+      oval("#fff0c6", 144, 209, 21, 8);
+      oval("#c77e42", 144, 201, 15, 8);
+      oval("#fff3cc", 144, 196, 15, 7);
+
+      const gifts = [
+        [262, 231, 18],
+        [280, 216, 17],
+        [294, 229, 18],
+        [311, 217, 16],
+        [328, 242, 35],
+        [354, 224, 22],
+        [372, 211, 19],
+        [395, 234, 15],
+      ] as const;
+      for (const [i, [x, y, width]] of gifts.entries()) {
+        p.fillStyle = ["#f65c45", "#f3a332", "#ee6f9b", "#46acd5"][i % 4]!;
+        p.fillRect(x, y, width, 252 - y);
+        p.fillStyle = "#fff2a2";
+        p.fillRect(x + width * 0.57, y, 2, 252 - y);
+        p.fillRect(x, y + 3, width, 2);
+      }
+      for (const y of [160, 179]) {
+        p.fillStyle = "#fff7e7";
+        p.fillRect(345, y, 59, 13);
+        p.fillStyle = "#bf825d";
+        for (let x = 352; x < 397; x += 5) p.fillRect(x, y + 5, 3, 2);
+      }
+
+      const poster = edge + 14;
+      p.fillStyle = "#3b995d";
+      p.fillRect(poster, 100, 49, 145);
+      p.fillStyle = "#f1f1cf";
+      p.fillRect(poster + 3, 108, 43, 129);
+      for (let i = 0; i < 6; i++) {
+        oval(i % 2 ? "#a4b563" : "#71874f", poster + 11 + i * 5, 160 - (i % 3) * 7, 8, 19);
+        oval("#e1d38a", poster + 11 + i * 5, 168 - (i % 3) * 7, 3, 6);
+      }
+      p.fillStyle = "#644836";
+      p.textAlign = "center";
+      p.font = "bold 25px sans-serif";
+      p.fillText("油", poster + 24, 217);
     }),
-    false,
   );
 }
 
@@ -282,14 +389,24 @@ export function birthdayRoom(b: Builder) {
   const x = room.frame[0] + room.half - 0.5;
   const z = room.frame[1] - birthday.v;
   const f = facade(b, x, z, -Math.PI / 2);
-  // Wood lining and the two green rails continue behind the standing cooler.
-  f("block", 0xe7c098, 0, floor, -0.028, 4.96, 3.82, 0.098, "lacquer");
-  f("block", 0xa46e42, 0, floor, 0.04, 4.96, 0.115, 0.048);
-  for (let i = -3; i <= 3; i++) f("block", 0xae794f, i * 0.68, floor, 0.023, 0.011, 3.82, 0.008);
-  f("block", 0x18876c, 0, 1.42, 0.058, 4.96, 0.142, 0.088);
-  f("block", 0x49b595, 0, 1.56, 0.058, 4.96, 0.103, 0.095);
+  const posterBayCenter = timberCenter + (timberWidth + posterBayWidth) / 2;
+  f("block", 0xe7c098, timberCenter, floor, -0.028, timberWidth, wallHeight, 0.098, "lacquer");
+  f("block", 0xefede5, posterBayCenter, floor, -0.028, posterBayWidth, wallHeight, 0.098);
+  f("block", 0xa46e42, timberCenter, floor, 0.04, timberWidth, 0.115, 0.048);
+  f("block", 0x278764, timberCenter, 1.42, 0.058, timberWidth, 0.142, 0.088);
+  f("block", 0x59c09c, timberCenter, 1.56, 0.058, timberWidth, 0.103, 0.095);
   if (typeof document !== "undefined")
-    f("block", 0xffffff, 0.03, 1.66, 0.049, 3.16, 1.58, 0.042, birthdayPrint());
+    f(
+      "block",
+      0xffffff,
+      timberCenter + posterBayWidth / 2,
+      floor,
+      0.028,
+      timberWidth + posterBayWidth,
+      wallHeight,
+      0.01,
+      birthdayWall(),
+    );
   if (typeof document !== "undefined") timberFloor(b);
   const front = facade(b, ...room.frame);
   // Glazing in the two north window bays. Preserve the open door at u=0.

@@ -1,26 +1,41 @@
-import type { Facade } from "./kit";
+import type { Facade, Material } from "./kit";
+import { stepRise } from "./apron";
 import { pitchY } from "./field-plan";
+import {
+  portalPlaques,
+  portalPlanting,
+  portalSoffitLight,
+  portalStairEdges,
+  type PortalBeam,
+} from "./annex-portal-details";
+import {
+  base as seam,
+  portalBack as back,
+  portalCore as core,
+  portalFront as front,
+  portalLeft as left,
+  portalPlinthFront,
+  portalRear as rear,
+  portalRight as right,
+  portalSteps,
+  stairLeft,
+  stairRight,
+  stairTop,
+  westRoof,
+} from "./annex-plan";
 
-// 080. From the bend, the light lintel turns onto the west wall above
-// an open corner. Both the reveal and the window spacing are inferred
-// from 跑25 at 87.27 s. No passage to the street is established.
-const clay = 0xba6854,
+export { westRoof } from "./annex-plan";
+
+// 080 · 跑25 / 访校20. The west-facing door is closed. The photographs
+// show the approach and the return, with the street connection still unknown.
+const clay = 0xad5c48,
   frost = 0xe3ded7,
   stone = 0xb9b3ac,
   line = 0x9a9490;
-const wall = 0x8b8990,
-  recess = 0x4a4547,
-  pane = 0x555d65;
-const core = -0.66,
-  back = 2.09,
-  left = -7.14,
-  right = 7.14,
-  front = -5.83,
-  rear = 5.83;
+const recess = 0x383b3d,
+  pane = 0x4d6574;
 export const portalSoffit = 8.07,
-  westRoof = 14.68,
   lowerRoof = 10.64;
-const seam = 4.18;
 
 // Extents in the frame of the brick tower. Sharing the wall sections
 // lets a pilot see and fly under the same deep overhang.
@@ -34,10 +49,15 @@ export const portalFoot = [
   [core, -0.18, -4.72, back, pitchY, seam, clay],
   [left, core, back, 2.45, pitchY, seam, frost],
 ] as const;
-export function portal(f: Facade, low: boolean) {
+export const portalInfill = [
+  [core, right, portalPlinthFront, -4.72, pitchY, seam, clay],
+  [left, core, 2.45, rear, pitchY, seam, frost],
+] as const;
+
+export function portal(f: Facade, low: boolean, beam?: PortalBeam, lettering?: Material) {
   const box = (color: number, x: number, y: number, z: number, w: number, h: number, d: number) =>
     f("block", color, x, y, z, w, h, d);
-  for (const [a, b, l, r, y, h, color] of [...portalMass, ...portalFoot]) {
+  for (const [a, b, l, r, y, h, color] of [...portalMass, ...portalFoot, ...portalInfill]) {
     f(
       "block",
       color,
@@ -61,10 +81,22 @@ export function portal(f: Facade, low: boolean) {
   box(frost, (left + core) / 2, 10.794, front, 6.73, 0.177, 0.229);
   box(frost, left, 10.794, 0, 0.203, 0.177, 11.87);
   box(frost, (left + core) / 2, 10.794, rear, 6.73, 0.177, 0.229);
-  // Light soffit, a darker recess and a continuous fold across both faces.
-  box(0xc1b8ad, (left + core) / 2, portalSoffit - 0.039, (front + back) / 2, 6.614, 0.08, 8.058);
-  box(0x95897e, (left + core) / 2, portalSoffit + 0.176, front - 0.044, 6.48, 0.117, 0.147);
-  box(0x95897e, left - 0.043, portalSoffit + 0.176, 0, 0.15, 0.117, 11.74);
+  // The canopy wraps the brick recess. Its underside and forward fascia
+  // terminate against the pale side wall, which continues down to the apron.
+  const soffitBottom = portalSoffit - 0.039;
+  box(0xd5ccbc, (left + core) / 2, soffitBottom, (front + back) / 2, 6.614, 0.08, 8.058);
+  box(frost, (left + core) / 2, soffitBottom + 0.035, front - 0.056, 6.58, 0.37, 0.151);
+  box(
+    frost,
+    left - 0.039,
+    soffitBottom + 0.035,
+    (front + back) / 2,
+    0.157,
+    0.37,
+    back - front + 0.21,
+  );
+  portalSoffitLight(f, soffitBottom);
+  box(0xc5bfb4, (left + core) / 2, pitchY, back - 0.015, core - left, portalSoffit - pitchY, 0.066);
   const band = (x: number, y: number, z: number, length: number, n: number, turn = false) => {
     const strip = (
       color: number,
@@ -78,36 +110,91 @@ export function portal(f: Facade, low: boolean) {
       if (turn) box(color, x - push, a, z + u, d, h, w);
       else box(color, x + u, a, z - push, w, h, d);
     };
-    strip(0x9b8780, 0, y, length, 0.87, 0.087, 0.038);
+    strip(0x554d49, 0, y, length, 0.87, 0.087, 0.038);
+    const colors = [0x745042, 0x99553d, 0xb08045, 0x4d6764, 0x89534f, 0x5e5e6a];
     for (let i = 0; i < n; i++) {
       const u = length * ((i + 0.5) / n - 0.5);
-      strip(i % 3 ? 0x6a5653 : 0x74605e, u, y + 0.071, length / n - 0.047, 0.722, 0.064, 0.096);
+      strip(colors[i % colors.length]!, u, y + 0.071, length / n - 0.047, 0.722, 0.064, 0.096);
     }
     strip(frost, 0, y - 0.103, length + 0.15, 0.105, 0.27, 0.046);
   };
-  band(-3.92, 9.01, front, 6.26, 12);
-  band(left, 9.01, -0.11, 11.36, 21, true);
-  // Framed opening in the shade, shown as closed. Keep the clear apron.
-  box(wall, -3.82, pitchY, back - 0.021, 5.76, 6.51, 0.066);
-  box(recess, -2.755, pitchY, back - 0.092, 2.45, 3.22, 0.113);
-  for (const s of [-1, 1]) {
-    const x = -2.755 + s * 0.548;
-    box(0x626b71, x, pitchY + 0.08, back - 0.175, 1.047, 2.43, 0.082);
-    box(frost, -2.755 + s * 1.163, pitchY, back - 0.176, 0.14, 3.32, 0.15);
-    if (!low) box(0xdedcd1, -2.755 + s * 0.105, pitchY + 0.98, back - 0.226, 0.032, 0.58, 0.034);
+  band(-3.92, 9.01, front, 6.26, 21);
+  band(left, 9.01, -2.03, 7.6, 25, true);
+  portalPlaques(f, lettering);
+  const stairY = pitchY + stairTop;
+  const stairWidth = stairRight - stairLeft;
+  for (const { from, to, rise } of portalSteps) {
+    box(
+      stone,
+      (from + to) / 2,
+      pitchY - 0.03,
+      (stairLeft + stairRight) / 2,
+      to - from,
+      rise + 0.03,
+      stairWidth,
+    );
+    if (!low)
+      box(
+        0xd2ccc1,
+        from + 0.014,
+        pitchY + rise - 0.026,
+        (stairLeft + stairRight) / 2,
+        0.044,
+        0.026,
+        stairWidth,
+      );
   }
-  box(frost, -2.755, pitchY + 3.18, back - 0.175, 2.51, 0.166, 0.166);
-  box(0xc6c6c0, -2.755, pitchY + 2.494, back - 0.166, 2.29, 0.087, 0.105);
+  portalStairEdges(f, pitchY, low, beam);
+  portalPlanting(f, pitchY, stepRise * 2, low);
+  // The tall gridded glazing sits in the brick wall facing the stairs.
+  const onBrick = (
+    color: number,
+    v: number,
+    y: number,
+    w: number,
+    h: number,
+    proud: number,
+    mat?: Parameters<Facade>[8],
+  ) => f("block", color, core - proud, y, v, 0.073, h, w, mat);
+  const door = -0.75;
+  const glassWidth = 4.75;
+  const glassBase = stairY + 0.06;
+  for (const [y, h, rows, tint] of [
+    [glassBase, 5.5, 4, 0x7899ad],
+    [5.05, 2.96, 2, 0x526978],
+  ] as const) {
+    onBrick(recess, door, y, glassWidth, h, 0.041);
+    const fields = 6;
+    for (let col = 0; col < fields; col++) {
+      const v = door + ((col + 0.5) / fields - 0.5) * glassWidth;
+      for (let row = 0; row < rows; row++)
+        onBrick(
+          tint,
+          v,
+          y + (row * h) / rows + 0.046,
+          glassWidth / fields - 0.064,
+          h / rows - 0.081,
+          0.07,
+          "glass",
+        );
+    }
+  }
+  onBrick(recess, door, stairY, 3.27, 2.92, 0.137);
+  for (const side of [-1, 1]) {
+    onBrick(frost, door + side * 1.65, stairY, 0.28, 3.1, 0.204);
+    onBrick(0x39484e, door + side * 0.75, stairY + 0.075, 1.45, 2.73, 0.174, "glass");
+    if (!low) onBrick(0xd0cbc2, door + side * 0.101, stairY + 0.99, 0.034, 0.76, 0.225);
+  }
+  onBrick(frost, door, stairY + 2.86, 3.55, 0.27, 0.204);
+  onBrick(0x305262, -4.66, stairY, 0.98, 2.23, 0.079);
   for (const y of [0.84, 4.12, 7.84]) {
-    box(line, -3.92, y, back - 0.113, 6.45, 0.102, 0.099);
-    // The underside is open. End the lowest course at the return jamb.
-    const end = y < seam - 0.1 ? 2.45 : rear;
-    box(line, left - 0.04, y, (back + end) / 2, 0.121, 0.102, end - back + 0.17);
+    box(line, (left + core) / 2, y, back - 0.024, core - left, 0.112, 0.096);
+    box(line, left - 0.04, y, (back + rear) / 2, 0.121, 0.112, rear - back + 0.17);
   }
-  box(stone, left - 0.045, pitchY, back + 0.075, 0.21, 10.954, 0.312);
-  box(0xcfc3b9, core - 0.025, pitchY, -4.991, 0.168, 10.901, 0.207);
+  box(stone, (left + core) / 2, pitchY, back - 0.018, core - left, 0.61, 0.159);
+  box(stone, left - 0.032, pitchY, (back + rear) / 2, 0.128, 0.61, rear - back);
+  box(0xcfc3b9, core - 0.025, pitchY, portalPlinthFront - 0.028, 0.168, 10.901, 0.207);
   box(frost, core + 0.064, seam, front - 0.063, 0.144, 10.5, 0.136);
-  box(stone, core + 2.985, pitchY, -5.121, 5.992, 0.528, 0.067);
   // A single upright stack faces the track, instead of curtain glazing.
   const opening = (x: number, y: number, z: number, sign: number, w: number, h: number) => {
     box(recess, x, y, z + sign * 0.037, w, h, 0.106);
@@ -117,7 +204,7 @@ export function portal(f: Facade, low: boolean) {
     if (!low) box(0xcdc8bb, x, y + 0.67 * h, z + sign * 0.13, w - 0.043, 0.045, 0.047);
   };
   for (const y of [-0.63, 2.08, 6.96, 10.85]) {
-    opening(1.233, y, y < seam ? -5.105 : front, -1, 0.998, 1.38);
+    opening(1.233, y, y < seam ? portalPlinthFront : front, -1, 0.998, 1.38);
   }
   for (const i of [0, 1, 2])
     for (const x of [1.36, 4.94]) opening(x, 5.11 + 3.45 * i, rear, 1, 1.853, 1.45);

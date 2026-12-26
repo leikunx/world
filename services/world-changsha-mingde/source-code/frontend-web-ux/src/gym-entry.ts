@@ -1,11 +1,19 @@
+import { label } from "./materials";
+import { courtFace, shutterDepth } from "./gym-court-plan";
+import { laterBend } from "./edition";
+import { northGymConcrete } from "./gym-north-wing";
 import { gym as g, gymDoors, gymShell, gymTreads, summit, threshold, upperStart } from "./gym-plan";
 import { facade, type Builder, type Material } from "./kit";
 
 // The path meets the low granite cheek walls before the upper flight splits
 // into three approaches. Every coping follows the pitch of its own flight.
 function stair(b: Builder) {
+  const finish = laterBend ? "plain" : "stone";
+  const coping = laterBend ? northGymConcrete : 0xd0c5ae;
+  const cheek = laterBend ? northGymConcrete : 0xada799;
+  const divider = laterBend ? northGymConcrete : 0xaba69a;
   const cap = (x: number, width: number, z: number, end: number, a: number, h: number) =>
-    b.beam("block", 0xd0c5ae, [x, a, z], [x, h, end], width, 0.18, "stone");
+    b.beam("block", coping, [x, a, z], [x, h, end], width, 0.18, finish);
   const mid = g.base + g.rise * g.perFlight;
   const lowerEnd = upperStart - g.landing;
   // A vertical backing block meets the sloped coping at its midpoint.
@@ -23,9 +31,14 @@ function stair(b: Builder) {
     for (const t of gymTreads) {
       const z = (t.from + t.to) / 2;
       const y = z < upperStart ? approach(z) : upper(z);
-      b.box(0xada799, x, 0, z, g.cheek, y + 0.43, t.to - t.from, 0, "stone");
+      b.box(cheek, x, 0, z, g.cheek, y + 0.43, t.to - t.from, 0, finish);
       if (t.from < upperStart || t.from >= summit) continue;
-      b.box(0xaba69a, bed, t.top, z, g.bedWidth, y + 0.47 - t.top, t.to - t.from, 0, "stone");
+      b.box(divider, bed, t.top, z, g.bedWidth, y + 0.47 - t.top, t.to - t.from, 0, finish);
+    }
+    if (laterBend) {
+      // A single coping covers the divider without overlapping visible faces.
+      cap(bed, g.bedWidth + 0.032, upperStart, summit, mid + 0.47, threshold + 0.47);
+      continue;
     }
     for (const edge of [-1, 1])
       cap(
@@ -56,15 +69,16 @@ function stair(b: Builder) {
       }
     }
   }
+  // Rely on the tread edges for the current approach to avoid extra horizontal bands.
+  if (laterBend) return;
   for (const t of gymTreads) {
     b.box(0xc3b89f, g.x, t.top - 0.048, t.from - 0.012, 2 * g.half, 0.04, 0.024);
     if (!b.low) b.box(0x8e8476, g.x, t.top - 0.068, t.from - 0.005, 2 * g.half, 0.014, 0.01);
   }
 }
 
-function surround(b: Builder) {
-  const red = 0xe96950,
-    dark = 0x913528;
+function originalSurround(b: Builder) {
+  const red = 0xe96950;
   const pitch = g.span / 28;
   // Recessed joints between the three horizontal courses and the two returns.
   for (let i = 0; i < 28; i++) {
@@ -97,21 +111,7 @@ function surround(b: Builder) {
           0.068,
         );
     }
-    // Low curb outside each end of the stair flight.
-    const side = g.glass / 2 - g.half - g.cheek;
-    b.box(
-      0xaba396,
-      g.x + dir * (g.glass / 2 - side / 2),
-      0,
-      (g.frame + g.door) / 2,
-      side,
-      threshold,
-      g.door - g.frame,
-      0,
-      "stone",
-    );
   }
-  b.box(dark, g.x, g.lintel - 0.055, (g.frame + g.door) / 2, g.glass, 0.055, g.door - g.frame);
   b.box(
     0x75899a,
     g.x,
@@ -122,6 +122,34 @@ function surround(b: Builder) {
     g.back - g.frame - 0.3,
     0,
     "roof",
+  );
+}
+
+function surround(b: Builder) {
+  if (!laterBend) originalSurround(b);
+  for (const dir of [-1, 1]) {
+    // Low curb outside each end of the stair flight.
+    const side = g.glass / 2 - g.half - g.cheek;
+    b.box(
+      laterBend ? northGymConcrete : 0xaba396,
+      g.x + dir * (g.glass / 2 - side / 2),
+      0,
+      (g.frame + g.door) / 2,
+      side,
+      threshold,
+      g.door - g.frame,
+      0,
+      laterBend ? "plain" : "stone",
+    );
+  }
+  b.box(
+    laterBend ? 0x727574 : 0x913528,
+    g.x,
+    g.lintel - 0.055,
+    (g.frame + g.door) / 2,
+    g.glass,
+    0.055,
+    g.door - g.frame,
   );
 }
 
@@ -245,7 +273,7 @@ function awning(b: Builder, letter: (text: string) => Material) {
       b.box(0x313637, g.x, g.shade - 0.07, z + row * 0.905, g.overhang, 0.015, 0.016);
   for (let i = 0; i < 20; i++) {
     const x = g.x + (i - 9.5) * pitch;
-    b.box(0xd2c7b7, x, g.shade, g.canopy - 0.031, pitch - 0.018, g.fascia, 0.062);
+    if (!laterBend) b.box(0xd2c7b7, x, g.shade, g.canopy - 0.031, pitch - 0.018, g.fascia, 0.062);
     if (!b.low && i > 0)
       b.box(0x313637, x - pitch / 2, g.shade - 0.069, z, 0.016, 0.014, g.door - g.canopy);
     if (i % 2 === 0) continue;
@@ -265,6 +293,7 @@ function awning(b: Builder, letter: (text: string) => Material) {
       );
     }
   }
+  if (laterBend) return;
   for (const dir of [-1, 1])
     for (const i of [1, 3, 5])
       b.beam(
@@ -282,8 +311,36 @@ function awning(b: Builder, letter: (text: string) => Material) {
   }
 }
 
+function valueWall(b: Builder, face: number) {
+  // 晚26 shows the individual raised dark characters between the end bays.
+  // The hidden part of the familiar three rows is inferred, not traced.
+  if (typeof document === "undefined") return;
+  const letters = label(b.low ? 512 : 1024, b.low ? 144 : 288, (p, w, h) => {
+    p.font = "bold " + h * 0.214 + "px PingFang SC,SimHei,sans-serif";
+    p.textBaseline = "middle";
+    p.textAlign = "center";
+    for (const [j, line] of [
+      "富强民主文明和谐",
+      "自由平等公正法治",
+      "爱国敬业诚信友善",
+    ].entries()) {
+      [...line].forEach((c, i) => {
+        const x = w * (0.045 + Math.floor(i / 2) * 0.26 + (i % 2) * 0.099),
+          y = (h * (j + 0.5)) / 3;
+        p.fillStyle = "#452d2a";
+        p.fillText(c, x + 0.002 * w, y + h * 0.016);
+        p.fillStyle = "#532f36";
+        p.fillText(c, x, y);
+      });
+    }
+  });
+  letters.alphaTest = 0.42;
+  b.box(0xffffff, g.x, 5.69, face - 0.046, 15.2, 5.36, 0.055, Math.PI, letters);
+}
+
 export function gymEntry(b: Builder, letter: (text: string) => Material) {
   gymShell(b);
+  if (laterBend) valueWall(b, courtFace - shutterDepth / 2);
   stair(b);
   surround(b);
   lobby(b);

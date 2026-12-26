@@ -1,5 +1,5 @@
-import { memorialWall } from "./fixtures";
-import { originalPlan } from "./edition";
+import { memorialWall, offset } from "./fixtures";
+import { originalPlan, laterBend } from "./edition";
 import {
   bay,
   bustLift,
@@ -10,9 +10,14 @@ import {
   wallBays,
   wallLength as length,
   wallMargin,
+  wallBridgeApproach,
+  wallCrossing,
+  wallCrossingRamp,
+  wallOuterCurb,
+  wallRoad,
 } from "./wall-plan";
 import { facade, pi, type Builder, type Tint, type KitName, type Facade } from "./kit";
-import { label } from "./materials";
+import { label, tiled } from "./materials";
 import { verticalPanel } from "./landmark-signs";
 
 // A set of anonymous bronze studies. There is no reliable name-to-bay key
@@ -56,11 +61,91 @@ function stoneWall(b: Builder, f: Facade) {
   // Reuse the free-standing blank's flat face for the new stone. Leave the
   // margins and back bare. Its western edge beds into the return of the wall.
   f("historyRock", 0xf5eeea, length / 2 - 1.555, 0.086, 0.029, 2.546, 2.734, 1.01, "wallStone");
-  // The wall is slightly oblique to the road. Tuck the flags under the old
-  // paving, with a straight curb on the road side and clear ends at both paths.
+  // Keep the flags below the wall and the adjoining ground at its ends.
   f("block", 0xe3e3de, 0, 0.027, 1.58, length, 0.067, 2.44, "paving");
-  for (let i = 0; i < 32; i++)
-    b.box(0xcccac4, 71.5 + i + 0.5, 0.056, -103.63, 0.992, 0.066, 0.153, 0, "stone");
+  if (!laterBend) {
+    for (let i = 0; i < 32; i++)
+      b.box(0xcccac4, 72 + i, 0.056, -103.63, 0.992, 0.066, 0.153, 0, "stone");
+  }
+}
+
+function memorialAsphalt(b: Builder, { west, east, north, south }: typeof wallCrossing) {
+  b.box(
+    0x888785,
+    (west + east) / 2,
+    wallRoad.top - 0.025,
+    (north + south) / 2,
+    east - west,
+    0.025,
+    south - north,
+    0,
+    "asphalt",
+  );
+}
+
+export function memorialCrossing(b: Builder) {
+  memorialAsphalt(b, wallCrossing);
+  memorialAsphalt(b, wallBridgeApproach);
+  const { north, south, top, curbWidth } = wallRoad;
+  const { west: rampWest, east: rampEast } = wallCrossingRamp;
+  const { west, east, top: curbTop, rampTop } = wallOuterCurb;
+  function edge(from: number, to: number, z: number, height: number) {
+    b.box(0xc3b494, (from + to) / 2, 0.071, z, to - from, height - 0.071, curbWidth, 0, "stone");
+  }
+  const near = north - curbWidth / 2;
+  const far = south + curbWidth / 2;
+  for (const z of [near, far]) {
+    edge(west, rampWest, z, curbTop);
+    edge(rampWest, rampEast, z, rampTop);
+  }
+  edge(rampEast, wallRoad.west, near, curbTop);
+  edge(wallRoad.east, east, near, curbTop);
+  edge(rampEast, east, far, curbTop);
+  function line(from: number, to: number, z: number) {
+    b.box(0xf4f1e9, (from + to) / 2, top, z, to - from, 0.003, 0.105, 0, "mark");
+  }
+  line(west, wallRoad.west, north + 0.337);
+  line(wallRoad.east, east, north + 0.337);
+  line(west, east, south - 0.337);
+  // c42d8c7c0202 shows short faded transverse bars on the east side of the portal.
+  for (let i = 0; i < 6; i++)
+    b.box(0xd9c48a, rampEast + 0.44, top, north + 0.61 + i * 0.54, 0.29, 0.003, 0.082, 0, "mark");
+}
+
+export function memorialFrontage(b: Builder) {
+  const { west, east, north, top, curbWidth, curbTop, walkNorth, walkTop } = wallRoad;
+  const span = east - west;
+  const center = (west + east) / 2;
+  const walkEdge = north - curbWidth;
+  const curb = north - curbWidth / 2;
+  const drain = north + 0.123;
+  const capHeight = 0.008;
+  // 光26 (949e8371a887, 94b99081112a). The narrow gutter and the white
+  // line sit on the road below the stone edge, clear of both junctions.
+  memorialAsphalt(b, wallRoad);
+  b.box(
+    0xe3e3de,
+    center,
+    0.027,
+    (walkNorth + walkEdge) / 2,
+    span,
+    walkTop - 0.027,
+    walkEdge - walkNorth,
+    0,
+    "paving",
+  );
+  b.box(0xb3afa7, center, top, curb, span, curbTop - top - capHeight, curbWidth, 0, "stone");
+  b.box(0xf4f1e9, center, top, north + 0.337, span, 0.003, 0.105, 0, "mark");
+  const slots = b.low ? 4 : 9;
+  for (let i = 0; i < span; i++) {
+    const x = west + i + 0.5;
+    b.box(0xcccac4, x, curbTop - capHeight, curb, 0.993, capHeight, curbWidth, 0, "stone");
+    b.box(0x434542, x, top - 0.009, drain, 0.993, 0.011, 0.21);
+    for (const rail of [drain - 0.092, drain + 0.092])
+      b.box(0x909392, x, top + 0.002, rail, 0.991, 0.004, 0.022);
+    for (let j = 0; j < slots; j++)
+      b.box(0x92928a, x + (j + 0.5) / slots - 0.5, top + 0.002, drain, 0.039, 0.004, 0.171);
+  }
 }
 
 function panel(f: Facade, u: number, i: number) {
@@ -210,11 +295,9 @@ function universityText() {
     ctx.fillText("德", 66, 296);
   });
 }
-export function openBook(b: Builder) {
-  const f = facade(b, 99, -34, pi / 2);
-  f("folio", 0x3e3430, 0.79, 0.489, 0, 2.67, 1.901, 1.05);
-  f("folio", 0xffffff, 0.79, 0.554, 0.077, 2.59, 1.782, 1.08, universityText());
-  f("column", 0x5d4934, 0.79, 0.52, 0.36, 0.067, 1.528, 0.067);
+const bookFrame = [99, -34, pi / 2] as const;
+
+function earlierBookProps(f: Facade) {
   for (let i = 0; i < 7; i++) {
     f(
       "plinth",
@@ -239,6 +322,93 @@ export function openBook(b: Builder) {
     f("column", 0x55402e, u, 1.34 + h - 0.186, 0.214, 0.196, 0.189, 0.196);
     f("branch", 0xbd9a60, u, 1.34 + h, 0.214, 0.266, 0.505, 0.266);
   }
+}
+
+function bookRockwork(b: Builder) {
+  const finish = tiled(
+    "bookStone",
+    0.56,
+    (p, random) => {
+      p.fillStyle = "#e4ded4";
+      p.fillRect(0, 0, 256, 256);
+      const flecks = ["#70625934", "#fff2d986", "#433e3a40", "#f4eee06e"];
+      for (let i = 0; i < 1440; i++) {
+        const size = 1 + random() * (i % 7 ? 6 : 16);
+        p.fillStyle = flecks[i % flecks.length]!;
+        p.fillRect(random() * 256, random() * 256, size, size * (0.32 + random() * 0.63));
+      }
+    },
+    44,
+  );
+  // 门23 (1be4d4e2242f): a low broken apron grips the holder, then
+  // adjoining slanted faces climb into the back of the book.
+  for (const [u, v, y, w, h, d, yaw, tilt, roll, tint] of [
+    [-1.96, 0.24, 0.49, 0.52, 0.41, 0.63, -0.24, 0.12, -0.31, 0x847b6d],
+    [-1.69, 0.49, 0.49, 0.46, 0.5, 0.57, 0.41, -0.15, -0.28, 0x8a7f70],
+    [-1.91, -0.18, 0.49, 0.48, 0.63, 0.69, 0.51, 0.28, 0.17, 0x686158],
+    [-1.43, -0.19, 0.48, 0.57, 0.73, 0.83, -0.42, -0.21, 0.2, 0x675f54],
+    [-1.31, 0.34, 0.49, 0.4, 0.53, 0.54, 0.1, 0.17, -0.27, 0x756b5b],
+    [-1.1, 0.27, 0.49, 0.55, 0.64, 0.62, -0.32, -0.15, -0.24, 0x877a68],
+    [-1.04, -0.13, 0.48, 0.65, 1.02, 0.75, 0.28, 0.2, -0.38, 0x72665a],
+    [-0.82, 0.28, 0.48, 0.5, 0.8, 0.59, 0.12, -0.25, -0.37, 0x908273],
+    [-0.67, -0.15, 0.47, 0.72, 1.26, 0.85, -0.21, 0.18, -0.42, 0x7a6f61],
+    [-0.5, 0.11, 0.48, 0.59, 1.02, 0.55, 0.56, -0.16, -0.3, 0x817463],
+    [-0.28, -0.34, 0.46, 0.69, 1.43, 0.82, 0.46, 0.18, -0.31, 0x6e6458],
+    [0.07, -0.39, 0.46, 0.62, 1.34, 0.67, -0.64, 0.16, -0.29, 0x756a5e],
+  ] as const) {
+    const [x, z] = offset(bookFrame, u, v);
+    b.add("lionFacet", tint, x, y, z, w, h, d, bookFrame[2] + yaw, finish, tilt, roll);
+  }
+}
+
+function bookBrushHolder(b: Builder, f: Facade) {
+  const v = 0.214;
+  f("column", 0x3a332b, -1.58, 0.52, v, 0.65, 0.81, 0.65, "bronze");
+  f("column", 0x7d6d56, -1.58, 1.3, v, 0.727, 0.055, 0.727, "bronze");
+  f("column", 0x352e27, -1.58, 1.355, v, 0.634, 0.006, 0.634, "bronze");
+
+  // The tall shaft sits over the existing narrow collision volume.
+  f("branch", 0x71604b, -1.672, 1.31, v, 0.126, 1.13, 0.126, "bronze");
+  f("column", 0x69563f, -1.672, 2.388, v, 0.169, 0.092, 0.169, "bronze");
+  f("bead", 0x948268, -1.672, 2.452, v, 0.211, 0.515, 0.211, "bronze");
+
+  // A slim steep point and a rounder, more slanted short form are visible.
+  // Their identities remain uncertain.
+  function point(u: number, y: number, depth: number) {
+    const [x, z] = offset(bookFrame, u, depth);
+    return [x, y, z];
+  }
+  b.beam(
+    "bead",
+    0x8e7c61,
+    point(-1.55, 1.31, 0.25),
+    point(-1.39, 1.94, 0.22),
+    0.081,
+    0.074,
+    "bronze",
+  );
+  b.beam(
+    "bead",
+    0x82745e,
+    point(-1.5, 1.31, 0.15),
+    point(-1.21, 1.81, 0.11),
+    0.156,
+    0.142,
+    "bronze",
+  );
+}
+
+export function openBook(b: Builder) {
+  const f = facade(b, ...bookFrame);
+  f("folio", 0x3e3430, 0.79, 0.489, 0, 2.67, 1.901, 1.05);
+  f("folio", 0xffffff, 0.79, 0.554, 0.077, 2.59, 1.782, 1.08, universityText());
+  f("column", 0x5d4934, 0.79, 0.52, 0.36, 0.067, 1.528, 0.067);
+  if (!laterBend) {
+    earlierBookProps(f);
+    return;
+  }
+  bookRockwork(b);
+  bookBrushHolder(b, f);
 }
 export function roundel(b: Builder) {
   // Concentric inlays. The central inscription sits on a square in the

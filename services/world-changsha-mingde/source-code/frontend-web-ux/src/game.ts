@@ -62,6 +62,8 @@ export async function run() {
     findPlace(key);
   let arrival: { place: Place; area: string } | undefined;
   const spot = params.get("spot");
+  // Keep the saved shuren viewpoint. Resolve the inscription itself via
+  // the atlas, which locates both spellings in the clock tower.
   const landmark = culturalStops.find((p) => p.id === key || p.name === key);
   if (landmark && !params.has("angle")) {
     requested = spot ? (await import("./photo-spots")).arrivalAt(landmark, spot) : landmark;
@@ -109,11 +111,11 @@ export async function run() {
     walkTo = trip.lakesideWalk(key === "lake-ramp");
   }
   if (key && !walkTo && ((!dining && !requested) || params.has("angle"))) {
-    const { locate, landing, angleIndex } = await import("./atlas/catalog");
-    const item = locate(key);
-    if (item) {
-      requested = landing(item, angleIndex(params.get("angle")));
-      arrival = { place: requested, area: item.area };
+    const { locateArrival } = await import("./atlas/catalog");
+    const atlasArrival = locateArrival(key, params.get("angle"));
+    if (atlasArrival) {
+      requested = atlasArrival.place;
+      arrival = atlasArrival;
     }
   }
   if (dining && !arrival) {

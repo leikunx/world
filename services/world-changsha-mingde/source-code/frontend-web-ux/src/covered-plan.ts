@@ -1,6 +1,7 @@
 import { residenceLinks } from "./fixtures";
-import { edition } from "./edition";
+import { edition, laterBend } from "./edition";
 import type { Point } from "./site";
+import { wallPortal } from "./wall-plan";
 
 // OSM ways 470178188 and 470178185. Keep the two original rows of bays.
 // The south end steps west around the middle residence before turning to lunch.
@@ -23,6 +24,27 @@ export const westOpening = edition
       sill: { x: 66.47, z: -120.34, width: 0.55, length: 3.55, height: 0.11 },
     };
 
+// The view from the wall shows an elevated flat lintel where the road passes
+// through the north gallery. Keep the regular bay layout beyond these piers.
+export function wallPortalPost(south: boolean, i: number) {
+  if (south || !laterBend) return;
+  if (i === 4) return wallPortal.south;
+  if (i === 5) return wallPortal.north;
+}
+
+export function walkRoofRuns(walk: (typeof walks)[number], extension: number) {
+  const { z, step, bays } = walk;
+  const end = z + step * bays;
+  const north = Math.min(z, end) - extension;
+  const south = Math.max(z, end) + extension;
+  return laterBend && step < 0
+    ? ([
+        [north, wallPortal.north],
+        [wallPortal.south, south],
+      ] as const)
+    : ([[north, south]] as const);
+}
+
 // A hall roof or the adjacent building carries the lintel at each open junction.
 // At the east side of bay 8, the crossbeam spans the start of footway 470178231.
 export const walkPost = (south: boolean, side: number, i: number) =>
@@ -33,7 +55,9 @@ export const walkBench = (south: boolean, side: number, i: number) =>
   i % 3 !== 2 &&
   walkPost(south, side, i) &&
   walkPost(south, side, i + 1) &&
-  (south || side < 0 || i !== 1);
+  (south || side < 0 || i !== 1) &&
+  // 光26 shows both sides of the bay open to the road.
+  (south || !laterBend || i !== 4);
 
 // The mapped contacts with the west ends of the two halls are paths 190 and
 // 186. Their short covered returns and open glass leaves are reconstructions.

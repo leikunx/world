@@ -25,6 +25,7 @@ export type KitName =
   | "plinth"
   | "oval"
   | "quarterLanding"
+  | "forecourtBed"
   | "block"
   | "pillar"
   | "coping"
@@ -59,6 +60,17 @@ export type KitName =
   | "truss";
 export const pi = Math.PI;
 const packs: Record<"base" | Zone, Pack> = { base: architecture, west: sports, north: lakeside };
+export function normalizedSolid(solid: T.BufferGeometry) {
+  // Each normalized face needs independent coordinates and UVs even if Sculta
+  // maps multiple names to one shared set of buffer views.
+  const geo = solid.clone();
+  geo.center();
+  geo.computeBoundingBox();
+  const dim = geo.boundingBox!.getSize(new T.Vector3());
+  geo.scale(1 / dim.x, 1 / dim.y, 1 / dim.z);
+  return geo;
+}
+
 export class Library {
   constructor(readonly indexFeatures = false) {}
   readonly geometry = new Map<string, T.BufferGeometry>();
@@ -75,13 +87,7 @@ export class Library {
       .get(packs[id])
       .then((buffer) => {
         for (const [name, solid] of scultaSolids(buffer)) {
-          // Each normalized face needs independent coordinates and UVs even if Sculta
-          // maps multiple names to one shared set of buffer views.
-          const geo = solid.clone();
-          geo.center();
-          geo.computeBoundingBox();
-          const dim = geo.boundingBox!.getSize(new T.Vector3());
-          geo.scale(1 / dim.x, 1 / dim.y, 1 / dim.z);
+          const geo = normalizedSolid(solid);
           const p = geo.getAttribute("position");
           const uv = new Float32Array(p.count * 2);
           for (let i = 0; i < p.count; i++) {

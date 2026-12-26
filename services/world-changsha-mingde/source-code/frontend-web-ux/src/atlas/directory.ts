@@ -3,7 +3,7 @@ import { el, icon } from "./shell";
 
 export function directory(
   current: () => Landmark | undefined,
-  choose: (item: Landmark) => void,
+  choose: (item: Landmark, query: string) => void,
   district: () => boolean,
 ) {
   const box = el<HTMLDialogElement>("directory");
@@ -56,7 +56,7 @@ export function directory(
       if (l === current()) button.setAttribute("aria-current", "true");
       button.onclick = () => {
         box.close();
-        choose(l);
+        choose(l, field.value);
       };
       entries.append(button);
     }

@@ -1,3 +1,4 @@
+import { laterBend } from "./edition";
 import { endHardware, floodlights, floodHeads } from "./court-hardware";
 import { courtColumns, courtRows } from "./field-plan";
 import * as T from "three";
@@ -33,7 +34,14 @@ export function courtSurface(low: boolean, hardwood?: (p: CanvasRenderingContext
       p.strokeStyle = "#fff8dd";
       p.lineWidth = 0.065;
       p.lineJoin = "round";
-      const clay = hardwood ? "#284d69df" : "#ce735d";
+      const clay = hardwood ? (laterBend ? "#d9a96d18" : "#284d69df") : "#ce735d";
+      if (hardwood && laterBend) {
+        p.fillStyle = "#b33136";
+        for (const side of [-1, 1]) {
+          p.fillRect(7.53 * side, -15.72, 1.26 * side, 31.44);
+          p.fillRect(-7.53, 14.03 * side, 15.06, 1.68 * side);
+        }
+      }
       const arc = (v: number, r: number, a: number, b: number) => {
         p.beginPath();
         p.arc(0, v, r, a, b);
@@ -92,13 +100,14 @@ export function courtSurface(low: boolean, hardwood?: (p: CanvasRenderingContext
       p.fillStyle = "#f9e9c9";
       p.textAlign = "center";
       p.textBaseline = "middle";
-      for (const sign of [-1, 1]) {
-        p.save();
-        if (sign === -1) p.rotate(pi);
-        p.font = "bold 0.53px STKaiti, KaiTi, serif";
-        p.fillText("明 德", 0, 0.64);
-        p.restore();
-      }
+      if (!hardwood || !laterBend)
+        for (const sign of [-1, 1]) {
+          p.save();
+          if (sign === -1) p.rotate(pi);
+          p.font = "bold 0.53px STKaiti, KaiTi, serif";
+          p.fillText("明 德", 0, 0.64);
+          p.restore();
+        }
       const pixels = p.getImageData(0, 0, w, h);
       for (let i = 0; i < pixels.data.length; i += 4) {
         const n = (random() - 0.5) * 18;

@@ -5,10 +5,11 @@ import { indoorPull, netPull, ringHeight, rim } from "../src/basketball-plan";
 import {
   gameCenter as c,
   courtCeiling,
+  courtDisplays,
   gym,
   playingFloor,
   rackOffset,
-  seatDepth,
+  rackWidth,
   stands,
   threshold as y,
 } from "../src/gym-plan";
@@ -64,7 +65,7 @@ test("court props share the playing floor and two 3.05 m rims, with room for fee
       for (let j = 0; j < 30; j++) clear(c.x + side * j * 0.5, c.z);
       for (const bank of stands) {
         expect(allowed(bank.x, bank.z)).toBeFalse();
-        clear(bank.x, bank.z - bank.side * (seatDepth / 2 + 0.36));
+        clear(bank.x, bank.z - bank.side * (bank.d / 2 + 0.36));
         clear(c.x + side * 15.95, bank.z);
       }
     }
@@ -115,15 +116,15 @@ test("court props share the playing floor and two 3.05 m rims, with room for fee
 
 test("only an older save at a new stand or upright moves to the adjacent aisle", () => {
   const data = { v: 1, ...initial(), visited: ["gym", "gate"], dusk: true };
-  for (const { x, z } of [
-    ...stands,
-    { x: c.x - rackOffset, z: c.z },
-    { x: c.x + rackOffset, z: c.z },
+  for (const { x, z, d } of [
+    ...stands.filter((bank) => bank.side < 0 && Math.abs(bank.x - c.x) < 25),
+    { x: c.x - rackOffset, z: c.z, d: rackWidth },
+    { x: c.x + rackOffset, z: c.z, d: rackWidth },
   ]) {
     for (const layout of [2, 3]) {
       const point = readSave(JSON.stringify({ ...data, x, z, layout }))!;
       expect(allowed(point.x, point.z)).toBeTrue();
-      expect(Math.hypot(point.x - x, point.z - z)).toBeLessThan(2);
+      expect(Math.hypot(point.x - x, point.z - z)).toBeLessThan(d / 2 + 0.35);
       expect(point.dusk).toBeTrue();
       expect(point.visited).toEqual(data.visited);
       expect(readSave(JSON.stringify({ v: 1, ...point, layout: 4 }))).toEqual(point);
@@ -175,8 +176,8 @@ test("saved flyers keep their altitude behind a new display and over the court, 
     [-61.625, 36, 4.5],
     [-65.68, 36, 3.5],
     [-70.4, 22.19, 4.2],
-    [-65.15, 21.263, 4.59],
-    [-84.64, 25.78, 7.89],
+    [courtDisplays[0]!.frame[0], playingFloor.end - 1.013, 5.5],
+    [c.x - 10.22, playingFloor.end - 1.15, 7.89],
     // Eyes at the curtain, sash and light beam above the north doors.
     [-48.623, 20.759, 6.7095],
     [-44.6, 20.723, 5.3205],

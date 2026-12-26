@@ -1,5 +1,6 @@
 import { beforeStand } from "../edition";
 import { localStops } from "./local-stops";
+import { clockPlaquePlace, isClockPlaqueSearch } from "./clock-plaque";
 import { findPlace, line, rad, needed, type Place, type Point, type Footprint } from "../site";
 import { neighbourhoods } from "../district/neighbourhoods";
 import { heights } from "../massing";
@@ -131,7 +132,7 @@ export const catalog: Landmark[] = [
     "教学",
     162,
     84,
-    "黄兴图书馆 明德讲堂 学术报告厅 明德书吧 图书阅览室 藏书 期刊 杂志架",
+    "黄兴图书馆 北阅览室 海洋图书馆 明德讲堂 学术报告厅 图书阅览室 藏书 期刊 杂志架",
     [93.7, -45.3],
     [125.7, -46.8],
   ),
@@ -511,7 +512,7 @@ const labels: Record<number, string> = {
   1: "正门 书香路校门 汉唐风格的学校大门 东校门",
   2: "东广场 钟楼广场 门前广场",
   3: "乐城堂 钟楼 教学主楼 时钟大楼",
-  4: "黄兴图书馆 黄兴馆 明德书吧 明德讲堂 学术报告厅",
+  4: "黄兴图书馆 黄兴馆 北阅览室 一楼北阅览室 海洋图书馆 二楼海洋图书馆 明德讲堂 五楼明德讲堂 学术报告厅 明德书吧",
   5: "四箴楼 办公楼 行政楼",
   6: "北长廊 风雨长廊北段 文化长廊北段",
   7: "院士摇篮 院士浮雕墙",
@@ -537,11 +538,11 @@ const labels: Record<number, string> = {
   27: "宿舍中楼 学生公寓中栋",
   28: "宿舍南楼 学生公寓南栋",
   29: "教工宿舍 教师住宅",
-  30: "钟楼门洞 穿堂 架空连廊",
+  30: "钟楼门洞 穿堂 架空连廊 明德树人 明德樹人",
   31: "模拟教室 课堂",
   32: "教学楼楼梯 半层平台",
   33: "阅览区 期刊 杂志架",
-  34: "木刻 校训展廊 坚苦真诚",
+  34: "木刻 校训展廊 坚苦真诚 四箴堂木刻展廊",
   35: "室内篮球场 馆内球场",
   36: "生日角 生日餐",
   37: "教工餐厅 教职工餐区",
@@ -568,16 +569,25 @@ const labels: Record<number, string> = {
   67: "临水连廊 成德楼连廊",
   68: "艺术馆侧路",
   69: "图书馆西门",
-  70: "四箴堂西门 明德树人",
+  70: "四箴堂西门",
   80: "田径场南侧附楼 南弯道附楼",
 };
 const aliases = (l: Landmark) => l.aliases ?? labels[l.no ?? 0] ?? "";
 const locationId = (l: Landmark) => (l.no ? String(l.no).padStart(3, "0") : undefined);
-export function locate(key: string | null) {
+export function locate(key: string | null): Landmark | undefined {
   if (!key) return;
+  const id = key === clockPlaquePlace ? "passage" : key;
   const primary = allPlaces.find(
-    (l) => l.place.id === key || l.place.name === key || l.osm === key || locationId(l) === key,
+    (l) => l.place.id === id || l.place.name === id || l.osm === id || locationId(l) === id,
   );
+  if (key === clockPlaquePlace && primary) {
+    // Reuse the front court waypoint and raise only the plaque camera.
+    return {
+      ...primary,
+      place: { ...landing(primary, 1), pitch: 23 },
+      viewpoints: [primary.viewpoints[1], primary.viewpoints[0], primary.viewpoints[2]],
+    };
+  }
   return primary ?? catalog.find((l) => aliases(l).split(" ").includes(key));
 }
 export function angleIndex(value: string | null) {
@@ -590,6 +600,10 @@ export function landing(l: Landmark, angle: number): Place {
   const pin = angle === 2 && l.alternate ? l.alternate.pin : l.place.pin;
   const [tx, , tz] = pin;
   return { ...l.place, pin, x, z, zone: needed(x, z), heading: Math.atan2(tx - x, z - tz) / rad };
+}
+export function locateArrival(key: string, angle: string | null) {
+  const item = locate(angle === null && isClockPlaqueSearch(key) ? clockPlaquePlace : key);
+  if (item) return { place: landing(item, angleIndex(angle)), area: item.area };
 }
 export function search(list: Landmark[], query: string, area: string, category: string) {
   const normalized = query.toLowerCase().trim();

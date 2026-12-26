@@ -1,3 +1,4 @@
+import { gymRoof } from "./gym-roof";
 import { apron } from "./apron-model";
 import { trackFrontage } from "./track-frontage";
 import { beforeStand, earlyBend, laterBend, originalPlan } from "./edition";
@@ -7,6 +8,7 @@ import { standDeck } from "./hall-stand";
 import { rostrum } from "./hall-plan";
 import { terraces } from "./terraces";
 import { deckTop, drop } from "./field-plan";
+import { gymSouth } from "./gym-south";
 import { gymEntry } from "./gym-entry";
 import { track } from "./fixtures";
 import { basketballCourts as courts } from "./basketball-court";
@@ -245,12 +247,18 @@ export function arena(b: Builder) {
     [2.6, -27, 73.3, 31.5, 15],
     [-2.6, -47.6, 63, 11.1, 12.5],
   ] as const) {
+    if (laterBend && z < -40) {
+      f("block", white, x, h - 0.1, z, w + 0.5, 0.48, d + 0.45);
+      f("block", 0x548fbe, x, h + 0.36, z, w + 0.61, 0.19, d + 0.55, "roof");
+      continue;
+    }
     if (z < -40) {
       f("block", 0xdcd6c9, x, 0, z, w, h, d, "stone");
     }
     f("block", 0x9d938a, x, 0.04, z, w + 0.45, 0.75, d + 0.48, "stone");
     f("block", white, x, h - 0.1, z, w + 0.5, 0.48, d + 0.45);
-    f("hip", roof, x, h + 0.36, z, w + 1.05, 2.31, d + 1.2, "roof");
+    if (laterBend) gymRoof(b);
+    else f("hip", roof, x, h + 0.36, z, w + 1.05, 2.31, d + 1.2, "roof");
   }
   // Clerestory, folded perimeter flashing and a raised ventilation strip.
   for (const dir of [-1, 1]) {
@@ -260,11 +268,14 @@ export function arena(b: Builder) {
       f("block", 0xeeeae2, 2.6 + j * 2.51, 13.12, z + dir * 0.131, 0.12, 1.96, 0.19);
     f("block", 0xbab8b2, 2.6, 13.02, z + dir * 0.14, 73.52, 0.24, 0.33);
     f("block", 0x808996, 2.6, 14.68, z + dir * 0.31, 73.92, 0.38, 0.32);
-    for (let j = -6; j <= 6; j++)
-      f("block", metal, 2.4 + 4.57 * j, 16.94, -27 + dir * 3.245, 0.163, 1.33, 0.14);
+    if (!laterBend)
+      for (let j = -6; j <= 6; j++)
+        f("block", metal, 2.4 + 4.57 * j, 16.94, -27 + dir * 3.245, 0.163, 1.33, 0.14);
   }
-  f("block", 0x6b8598, 2.4, 16.83, -27, 60.3, 1.36, 6.4, "glass");
-  f("block", 0xaac4d8, 2.4, 18.15, -27, 61.35, 0.36, 7);
+  if (!laterBend) {
+    f("block", 0x6b8598, 2.4, 16.83, -27, 60.3, 1.36, 6.4, "glass");
+    f("block", 0xaac4d8, 2.4, 18.15, -27, 61.35, 0.36, 7);
+  }
   for (const side of [-1, 1]) {
     const e = facade(b, side === 1 ? -12.53 : -86.18, 36, (side * pi) / 2);
     for (let i = -3; i <= 3; i++) {
@@ -276,6 +287,10 @@ export function arena(b: Builder) {
     }
   }
   gymEntry(b, (t) => inscription(t, "#513d36", "#ffe597", 228));
+  if (laterBend) {
+    gymSouth(b, (t) => inscription(t, "#513d36", "#ffe597", 228));
+    return;
+  }
   // Side walls at the back of the hall.
   const r = facade(b, -44, 62.17, 0);
   for (let i = -7; i <= 7; i++)

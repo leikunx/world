@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
+import { portalBack, portalCore, portalLeft, portalRear, stairLeft } from "../src/annex-plan";
 import { portal, portalSoffit, westRoof, lowerRoof } from "../src/annex-portal";
+import type { PortalBeam } from "../src/annex-portal-details";
 import type { Facade } from "../src/kit";
 import { wings } from "../src/south-bend";
 import { offset } from "../src/fixtures";
@@ -30,6 +32,41 @@ test("080 has a continuous pale return over the corner and four narrow windows f
         .filter((p) => Math.abs(p[2] - u) < p[5] / 2 && Math.abs(p[4] - v) < p[7] / 2)
         .map((p) => p[3]),
     );
+  }
+});
+
+test("the canopy grille and folded stair guard stay outside the open approach in both graphics tiers", () => {
+  for (const low of [true, false]) {
+    const pieces: Parameters<Facade>[] = [];
+    const beams: Parameters<PortalBeam>[] = [];
+    portal(
+      (...part) => pieces.push(part),
+      low,
+      (...beam) => beams.push(beam),
+    );
+    const grille = pieces.filter(
+      (part) => part[3] > portalSoffit - 0.16 && part[3] < portalSoffit - 0.06,
+    );
+    expect(grille).toHaveLength(13);
+    expect(
+      grille.every(
+        (part) => part[2] - part[5] / 2 > portalLeft && part[2] + part[5] / 2 < portalCore,
+      ),
+    ).toBeTrue();
+    expect(grille.every((part) => part[4] + part[7] / 2 < portalBack)).toBeTrue();
+    const handrail = beams.filter(([, , , width]) => width > 0.05);
+    expect(handrail).toHaveLength(3);
+    expect(handrail[0]![2][1]).toBeGreaterThan(handrail[0]![1][1]);
+    expect(handrail[0]![2]).toEqual(handrail[1]![1]);
+    expect(handrail[1]![2]).toEqual(handrail[2]![1]);
+    expect(handrail[2]![2][2]).toBeLessThan(handrail[2]![1][2]);
+    expect(beams.every(([, a, b, w]) => Math.max(a[2], b[2]) + w / 2 < stairLeft)).toBeTrue();
+    const foliage = pieces.filter((part) => part[0] === "sprig");
+    expect(foliage.some((part) => part[4] < stairLeft)).toBeTrue();
+    expect(
+      foliage.some((part) => part[2] < portalLeft && part[4] > portalBack && part[4] < portalRear),
+    ).toBeTrue();
+    expect(foliage.every((part) => part[4] < stairLeft || part[4] > portalBack)).toBeTrue();
   }
 });
 

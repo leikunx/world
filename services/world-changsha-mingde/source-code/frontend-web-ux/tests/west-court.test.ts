@@ -100,7 +100,7 @@ test("three masts and clipped hedges are solid without cutting off the walkway o
       visited: ["gate"],
       v: 1,
       layout: 6,
-      landscape: landscapeRevision - 1,
+      landscape: 5, // Last version without the flag terrace.
     };
     const restored = readSave(JSON.stringify(old));
     expect(restored?.visited).toEqual(["gate"]);

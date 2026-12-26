@@ -51,23 +51,27 @@ function streamers(): Material {
   return mat;
 }
 
-function willow(b: Builder, { x, z, y, h, r, seed }: Tree, foliage: Material) {
+function willow(b: Builder, { x, z, y, h, r, seed, eastBank }: Tree, foliage: Material) {
   const random = seeded(seed);
   const bark = 0x5a4a37;
   const bend: Position = [x + 0.11, y + 0.24 * h, z - 0.08];
   const fork: Position = [x + 0.04, y + 0.39 * h, z + 0.09];
-  const leanX = z < -128 ? 0.18 : 1.02;
-  const leanZ = z < -128 ? 1.18 : 0.16;
+  const leanX = eastBank ? -1.28 : z < -128 ? 0.18 : 1.02;
+  const leanZ = eastBank ? 0.87 : z < -128 ? 1.18 : 0.16;
   b.beam("branch", bark, [x, y - 0.1, z], bend, h * 0.051, h * 0.049, "bark");
   b.beam("branch", bark, bend, fork, h * 0.043, h * 0.042, "bark");
   const phase = 6.28 * random();
   // Structural forks are independent of the detail tier. The mobile
   // canopy has fewer, wider sprays hanging from the same branch tips.
-  for (let i = 0; i < 12; i++) {
+  // Broader, fewer folded sprays keep the extra east willow inside the
+  // same geometry and draw budget. Both detail tiers share their forks.
+  const forks = eastBank ? 9 : 12;
+  const sprays = eastBank ? (b.low ? 2 : 3) : b.low ? 3 : 5;
+  for (let i = 0; i < forks; i++) {
     const a = phase + 2.39996 * i + 0.24 * random(),
       c = Math.cos(a),
       s = Math.sin(a);
-    const reach = r * (0.76 + 0.13 * random()) * Math.sqrt(1 - i / 12);
+    const reach = r * (0.76 + 0.13 * random()) * Math.sqrt(1 - i / forks);
     const top = y + h * (0.68 + i * 0.023 + 0.047 * random());
     const u = x + leanX + c * reach,
       v = z + leanZ + s * reach;
@@ -80,10 +84,10 @@ function willow(b: Builder, { x, z, y, h, r, seed }: Tree, foliage: Material) {
     b.beam("branch", 0x63533a, elbow, [u, top, v], 0.072, 0.077, "bark");
     const tone = new Color(0x709a3d).multiplyScalar(0.65 + i * 0.046 + random() * 0.24);
     const tip = 1.08 + 1.45 * random() + i * 0.13;
-    for (let j = 0; j < (b.low ? 3 : 5); j++) {
+    for (let j = 0; j < sprays; j++) {
       const angle = a + (j % 2 ? 1 : -1) * j * 0.69;
       const len = top - tip - 0.29 * j;
-      const width = r * (b.low ? 0.72 : 0.58);
+      const width = r * (eastBank ? (b.low ? 0.96 : 0.81) : b.low ? 0.72 : 0.58);
       const tilt = -0.14 - 0.055 * j;
       const offset = (-Math.sin(tilt) * len) / 2;
       // Anchor the upper edge at the actual shoot junction.

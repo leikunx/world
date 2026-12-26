@@ -3,6 +3,7 @@
 import type { Category, District, Landmark } from "./catalog";
 import { laterBend } from "../edition";
 import { forecourtStones, lionPlinth } from "../fixtures";
+import { clockPlaqueFact, sizhenExhibitNote } from "../hall-interpretation";
 import {
   academicians,
   book,
@@ -340,7 +341,7 @@ export const localStops: Landmark[] = [
       90,
       2,
       [74, 4, -34],
-      "钟楼底下三道拱门连通前坪和教学内院。",
+      "从前坪向西可到钟楼主拱，三道拱门连通前坪和教学内院。" + clockPlaqueFact,
     ],
     48,
     "钟楼架空层 中央门洞 大拱",
@@ -397,7 +398,7 @@ export const localStops: Landmark[] = [
       -68,
       -2,
       [107, 4, -84],
-      "从广场正门进入，经过期刊架，向西穿过阅览区到支廊。",
+      "在游戏中，从广场正门进入，经过期刊架，向西穿过模拟阅览区可到支廊。",
     ],
     69,
     "书架 阅览区 期刊架 图书馆一楼",
@@ -410,13 +411,13 @@ export const localStops: Landmark[] = [
     "室内",
     [
       "hall-sizhen",
-      "四箴堂木刻展廊",
+      "四箴堂木刻展廊 · 模拟陈列",
       110,
       7.6,
       -93,
       -3,
       [110, 4, 10.1],
-      "沿展廊观察木刻，靠近后按 J 或点「读木刻」。",
+      sizhenExhibitNote + "沿展廊走近木刻，按 J 或点「读木刻」。",
     ],
     74,
     "展廊 书法展 题刻",
@@ -1053,7 +1054,7 @@ export const localStops: Landmark[] = [
       90,
       0,
       [74, 3.8, 16.25],
-      "支廊向东接展廊，向西可回到乐诚堂南翼。",
+      "支廊向东接四箴堂西门，向西可回到乐诚堂南翼。游戏中的模拟木刻展廊可由西门进入。",
     ],
     32,
     "四箴堂西门 木刻支廊",

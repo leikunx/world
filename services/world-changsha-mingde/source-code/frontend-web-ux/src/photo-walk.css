@@ -86,7 +86,7 @@ body:has(.study) {
   font-weight: 700;
   border-color: #1b563e;
 }
-.study .photograph {
+.study :is(.photograph, .location-link) {
   display: inline-flex;
   align-items: center;
   min-height: 28px;
@@ -166,7 +166,7 @@ body:has(.study) {
   color: #505851;
 }
 .study small,
-.study .photograph {
+.study :is(.photograph, .location-link) {
   font-size: 13px;
   color: #8b472e;
 }

@@ -1,4 +1,4 @@
-import { originalPlan } from "./edition";
+import { originalPlan, laterBend } from "./edition";
 import { pi, type Builder } from "./kit";
 import { crownLean, planterRadius, streetSide } from "./sports-canopy";
 import { seeded, boundary, inside } from "./site";
@@ -31,7 +31,7 @@ export function canopyColor(t: Tree) {
   const group =
     t.plot && Object.hasOwn(groups, t.plot) ? groups[t.plot as keyof typeof groups] : undefined;
   const palette =
-    t.bank || t.northGarden
+    t.bank || t.northGarden || t.campusRow
       ? evergreen
       : (group ?? (t.plot && (!t.retained || t.tone > 0.81) ? evergreen : canopyColors));
   return palette[Math.floor(t.tone * palette.length)]!;
@@ -65,6 +65,7 @@ export function tree(b: Builder, t: Tree) {
   const dense =
     t.bank ||
     t.northGarden ||
+    t.campusRow === "relief" ||
     plot === "N" ||
     plot === "A" ||
     plot === "Q" ||
@@ -75,7 +76,8 @@ export function tree(b: Builder, t: Tree) {
   const lowFork = dense
     ? Math.min(h * 0.43, Math.max(plot === "N" ? 1.5 : 2.55, h * 0.29))
     : h * 0.367;
-  const [leanX, leanZ] = t.bank ? ([-1.08, 0.36] as const) : crownLean(plot, t.number);
+  const [leanX, shiftZ] = t.bank ? ([-1.08, 0.36] as const) : crownLean(plot, t.number);
+  const leanZ = t.leanZ ?? shiftZ;
   const broad = plot === "N" || plot === "A" || plot === "NE";
   const foreground = plot === "X" || plot === "Y";
   // W gives the two sides of the entrance separately. The existing
@@ -411,6 +413,7 @@ export function grove(
     if (zone === area) tree(b, t);
   }
   if (zone === "north") bamboo(b);
+  if (zone === "south" && laterBend) arcadeVerge(b);
   return b.build("林荫 · " + zone);
 }
 export function shrub(
@@ -453,4 +456,32 @@ export function shrub(
     -pi * 0.5,
     0.25,
   );
+}
+
+// 043. The narrow strips sit beside the piers. Keep breaks where the
+// transverse road, gallery doors and the two paths meet the walk.
+function arcadeVerge(b: Builder) {
+  const rnd = seeded(43061);
+  for (const [x, a, c] of [
+    [55.42, 22.67, 28.06],
+    [60.6, 22.65, 28.06],
+    [55.43, 37.67, 48.48],
+    [55.43, 53.93, 62.72],
+    [60.7, 60.22, 63.82],
+    [55.41, 64.12, 69.36],
+    [60.6, 69.19, 70.02],
+  ] as const) {
+    const count = Math.ceil((c - a) / 0.68);
+    for (let i = 0; i <= count; i++) {
+      shrub(
+        b,
+        x + 0.19 * (rnd() - 0.5),
+        0.014,
+        a + ((c - a) * i) / count,
+        0.435 + rnd() * 0.116,
+        0.359 + 0.153 * rnd(),
+        i % 3 ? 0x475e31 : 0x607d38,
+      );
+    }
+  }
 }

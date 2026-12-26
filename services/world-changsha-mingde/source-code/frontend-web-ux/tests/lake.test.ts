@@ -184,7 +184,7 @@ test("only old saves displaced by the changed pavilion move to the nearest gap",
 
 test("the school shore keeps a clear approach and recovers only dry-land saves", () => {
   const root = model(false);
-  for (const { frame, length, panels } of waterfront) {
+  for (const { frame, length, panels, index } of waterfront) {
     const localX = length * (0.5 - 0.5 / panels);
     const [x, z] = offset(frame, localX, -0.145);
     const [u, v] = offset(frame, localX, 0.145);
@@ -200,7 +200,15 @@ test("the school shore keeps a clear approach and recovers only dry-land saves",
     expect(allowed(restored.x, restored.z)).toBeTrue();
     expect(Math.hypot(restored.x - x, restored.z - z)).toBeLessThan(0.6);
     expect(readSave(JSON.stringify({ ...save, x: u, z: v }))).toBeUndefined();
-    expect(readSave(JSON.stringify({ ...save, layout: 6 }))).toBeUndefined();
+    // Layout 6 already had the six sections on the original shore.
+    // Segments 3–6 were added later, with landscape revision 8.
+    const older = readSave(JSON.stringify({ ...save, layout: 6 }));
+    if ([20, 21, 22, 23, 1, 2].includes(index)) {
+      expect(older).toBeUndefined();
+    } else {
+      expect(older).toEqual(restored);
+      expect(readSave(JSON.stringify({ ...save, layout: 6, landscape: 8 }))).toBeUndefined();
+    }
   }
   // The final survey segment ends on the deck. Follow the rail to its
   // west end instead of crossing the parapet to reach that centreline.

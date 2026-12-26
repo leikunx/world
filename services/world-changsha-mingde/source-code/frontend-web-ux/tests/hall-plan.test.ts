@@ -41,6 +41,7 @@ function assembly(low: boolean) {
     "clear",
     "glass",
     "paving",
+    "path",
     "stone",
     "lantern",
     "roof",

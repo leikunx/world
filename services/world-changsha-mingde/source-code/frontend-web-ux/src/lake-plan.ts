@@ -1,5 +1,6 @@
 import { arbor, bridge, offset, type Frame } from "./fixtures";
 import type { Builder } from "./kit";
+import { edition } from "./edition";
 import { inside, pond } from "./site";
 
 export const railOffset = 1.91;
@@ -79,26 +80,38 @@ function supports(plan: typeof pavilionBays, solid: Solid) {
 // The short wall in the school views runs from the north rail of the
 // bridge to the bend below Chengde. The survey closes at pond[23] = pond[0].
 export const parapetTop = 1.095;
-export const waterfront = [20, 21, 22, 23, 1, 2].map((index) => {
+// 071 · Follow the waterline on the east side to the opposite bridge
+// shoulder. Both returns stop short of its rail. The mapped fork farther
+// north is the path junction, not an inland extension of the stone wall.
+export const waterfront = [20, 21, 22, 23, 1, 2, ...(edition ? [] : [3, 4, 5, 6])].map((index) => {
   const a = pond[index - 1]!,
     q = pond[index]!;
   const dx = q[0] - a[0],
     dz = q[1] - a[1];
-  const t = index === 20 ? (bridge.z - 2.05 - a[1]) / dz : 0;
-  const frame: Frame = [a[0] + (dx * (1 + t)) / 2, a[1] + (dz * (1 + t)) / 2, -Math.atan2(dz, dx)];
-  const length = Math.hypot(dx, dz) * (1 - t);
-  return { index, frame, length, panels: Math.max(1, Math.round(length / 2.1)) };
+  const start = index === 20 ? (bridge.z - 2.05 - a[1]) / dz : 0;
+  const end = index === 6 ? (bridge.z - 2.05 - a[1]) / dz : 1;
+  const mid = (start + end) / 2;
+  const frame: Frame = [a[0] + dx * mid, a[1] + dz * mid, -Math.atan2(dz, dx)];
+  const length = Math.hypot(dx, dz) * (end - start);
+  return {
+    index,
+    frame,
+    length,
+    east: index >= 3 && index <= 6,
+    panels: Math.max(1, Math.round(length / 2.1)),
+  };
 });
 
-function parapet(solid: Solid) {
+function parapet(solid: Solid, eastBank: Solid = solid) {
   for (const {
     frame: [x, z, yaw],
     length,
+    east,
   } of waterfront)
-    solid(x, z, length + 0.19, 0.285, parapetTop, 0, yaw);
+    (east ? eastBank : solid)(x, z, length + 0.19, 0.285, parapetTop, 0, yaw);
 }
 
-export function lakeSolids(solid: Solid) {
+export function lakeSolids(solid: Solid, eastBank: Solid = solid) {
   for (const s of [-1, 1])
     solid(
       (bridge.start + bridge.end) / 2,
@@ -108,7 +121,7 @@ export function lakeSolids(solid: Solid) {
       2.5,
     );
   supports(pavilionBays, solid);
-  parapet(solid);
+  parapet(solid, eastBank);
   solid(...arbor, 8.68, 7.52, 7.33, 3.17);
 }
 
@@ -148,7 +161,9 @@ export function returnToLake(
     }
   } else {
     if (z > bridge.z - railOffset - railDepth / 2 - 0.31 || feet >= parapetTop) return;
-    parapet(test);
+    // clearAddition owns the newer east bank and rejects positions
+    // inside the former planter. Only migrate the original rail here.
+    parapet(test, () => {});
     if (!hit || inside(x, z, pond)) return;
   }
   for (let step = 1; step <= 15; step++) {

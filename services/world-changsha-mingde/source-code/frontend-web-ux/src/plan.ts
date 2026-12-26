@@ -1,3 +1,5 @@
+import { laterBend } from "./edition";
+import { bedBoundary, bedDepth, bedFrame, bedWidth } from "./forecourt-plan";
 import { survey, pond, boundary, type Footprint, type Point } from "./site";
 import { trees, beds } from "./plantings";
 export function drawPlan(ctx: CanvasRenderingContext2D, scale: number) {
@@ -42,9 +44,21 @@ export function drawPlan(ctx: CanvasRenderingContext2D, scale: number) {
   polygon(pond, "#609b9e");
   ctx.fillStyle = "#faf4e5";
   ctx.fillRect(76, -66, 75, 64);
-  for (const { x, z } of beds) {
-    ctx.fillStyle = "#90ab73";
-    ctx.fillRect(x - 9, z - 5, 18, 10);
+  const bedOutline = laterBend ? bedBoundary() : undefined;
+  for (const { x, z, direction } of beds) {
+    if (!bedOutline) {
+      ctx.fillStyle = "#90ab73";
+      ctx.fillRect(x - 9, z - 5, 18, 10);
+      continue;
+    }
+    const { east } = bedFrame(x, direction);
+    polygon(
+      bedOutline.map(([u, v]) => [
+        x + east * (u - 0.5) * bedWidth,
+        z - direction * (v - 0.5) * bedDepth,
+      ]),
+      "#90ab73",
+    );
   }
   for (const way of survey) {
     if (["residential", "footway", "service", "steps"].includes(way.kind)) {

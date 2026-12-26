@@ -1,3 +1,4 @@
+import { fetchPart } from "../frontend-web-ux/src/binary-fetch";
 import { eastWallSpot, studyKeys } from "../frontend-web-ux/src/study-keys";
 import type { OutputBundle } from "rollup";
 import type { Asset } from "./parts";
@@ -91,6 +92,7 @@ export function skyPreload(bundle: OutputBundle, assets: Asset[]) {
   // case defer the decision to the app instead of guessing which kit to fetch.
   return `(() => {
     const path = location.pathname === "/sky_view" ? "/sky-view" : location.pathname;
+    const requestPart = ${fetchPart.toString()};
     function load(files) {
       // Pass binary requests directly to Downloads. A link preload can
       // make a second trip to the server in WebKit's ephemeral sessions.
@@ -98,11 +100,7 @@ export function skyPreload(bundle: OutputBundle, assets: Asset[]) {
         const url = "/" + name;
         if (name.endsWith(".glb") || name.endsWith(".bin")) {
           const opening = window.mingdeOpening ??= new Map();
-          const job = fetch(url, { priority: "high", signal: AbortSignal.timeout(18000) })
-            .then(response => {
-              if (!response.ok) throw Error("资源读取失败 " + response.status);
-              return response.arrayBuffer();
-            });
+          const job = requestPart(url, new AbortController(), true);
           opening.set(url, job);
           job.catch(() => opening.delete(url));
           continue;
@@ -123,7 +121,7 @@ export function skyPreload(bundle: OutputBundle, assets: Asset[]) {
         const files = photos.base.slice();
         if (subject === "shuren") {
           files.push(...photos.foyer);
-          if (query.get("edition") !== "plan") files.push(...photos.cast);
+          if (["2012", "memory"].includes(query.get("edition") ?? "")) files.push(...photos.cast);
         } else if (subject === "grove") {
           if (query.get("spot") !== ${JSON.stringify(eastWallSpot)}) files.push(...photos.lake);
         } else if (subject === "lake") files.push(...photos.lake);

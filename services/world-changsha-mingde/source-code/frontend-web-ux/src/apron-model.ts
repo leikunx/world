@@ -1,4 +1,4 @@
-import { apronFill, pitchY } from "./field-plan";
+import { earthApronFill, pitchY } from "./field-plan";
 import { beams, frameLegs, hardCourt, shafts, stepRise, treads, upperYard } from "./apron";
 import { laterBend } from "./edition";
 import { rubberTop } from "./exercise-plan";
@@ -6,7 +6,7 @@ import type { Builder } from "./kit";
 import type { Point } from "./site";
 
 export const apronProfiles = {
-  apronFill,
+  apronFill: earthApronFill,
   hardCourt,
   upperYard,
   stepLip: treads[0]!,

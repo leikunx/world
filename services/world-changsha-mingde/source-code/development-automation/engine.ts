@@ -11,6 +11,13 @@ export function engineChunks(): GetManualChunk {
     // The two foyer assemblies share the activation boundary of campus.
     // Keep them separate from both the common planner and the white model.
     if (/\/frontend-web-ux\/src\/(arts-square|hall-art)\.ts$/.test(id)) return "arts-hall";
+    // Keep the gate, its four painted tablets and the clock in one
+    // cacheable module, out of the white massing and route planner.
+    if (/\/frontend-web-ux\/src\/(gate|east-inscription)\.ts$/.test(id)) return "east-entrance";
+    // Court features share the campus activation boundary. Leave the street
+    // plan, walking collisions and on-demand sports detail in their own bundles.
+    if (/\/frontend-web-ux\/src\/(covered-walk|court-art|west-court)\.ts$/.test(id))
+      return "court-frontage";
     if (!initialized) {
       initialized = true;
       const ids = [...getModuleIds()]

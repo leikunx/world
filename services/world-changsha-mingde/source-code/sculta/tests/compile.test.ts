@@ -91,3 +91,14 @@ test("all three upper gym approaches reach the recessed doors beneath the Sculta
       expect(hits(x, top, (from + to) / 2, "up")).toBeGreaterThan(2.2);
   }
 });
+
+test("the parking-side Sculta recess has full headroom through the top landing", async () => {
+  const { southGym: g, southTreads } = await import("../../frontend-web-ux/src/gym-south-plan");
+  const hits = await whiteShell("w470178175");
+  for (const x of [g.x - 8, g.x, g.x + 8]) {
+    for (const { top, low, high } of southTreads) {
+      const z = (low + high) / 2;
+      expect(hits(x, top, z, "up")).toBeCloseTo(g.lintel - top, 3);
+    }
+  }
+});

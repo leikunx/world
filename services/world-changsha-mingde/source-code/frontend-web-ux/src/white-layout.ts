@@ -1,10 +1,29 @@
-import { masts, plinth, planters } from "./west-court-plan";
+import { gymRoofSolids } from "./gym-roof";
+import {
+  courtRails,
+  courtLintel,
+  courtFace,
+  shutterDepth,
+  courtShutters,
+  courtVerge,
+} from "./gym-court-plan";
+import { southGym as foyer, southTreads } from "./gym-south-plan";
+import { gymEastPaving, gymPavingDepth, gymStairPaving, gymWalkWay } from "./gym-walk";
+import { masts, plinth, planters, westLaneJoin } from "./west-court-plan";
 import { endHardware, floodlights, floodHeads } from "./court-hardware";
 import { shafts, frameLegs, beams, stepRise } from "./apron";
 import { deckSteps, deckLevel, equipment } from "./exercise-deck";
 import { singles, parallel, mats, rubberTop } from "./exercise-plan";
 import { beforeStand, laterBend, originalPlan } from "./edition";
-import { links, linkPiers, walks, walkPost, westOpening } from "./covered-plan";
+import {
+  links,
+  linkPiers,
+  walks,
+  walkPost,
+  walkRoofRuns,
+  wallPortalPost,
+  westOpening,
+} from "./covered-plan";
 import {
   arbor,
   forecourtStones,
@@ -43,9 +62,11 @@ import {
 } from "./field-plan";
 // One placement list for the interactive map and the standalone Sculta scene.
 import survey from "../../../data/survey/grounds.json" with { type: "json" };
-import { boundary, c, inside, pathWidth, s, theta } from "./site";
-import { southVolumes } from "./south-bend";
+import { northStepsPaving, northStepsPavingDepth } from "./north-steps-paving";
+import { boundary, c, inside, local, pathWidth, s, theta } from "./site";
+import { southSteps, southVolumes } from "./south-bend";
 import { bambooBeds, trees } from "./plantings";
+import { wallBridgeApproach, wallPortal, wallRoad } from "./wall-plan";
 
 type Point = { x: number; y: number; z: number };
 export type Bounds = { min: Point; max: Point };
@@ -88,7 +109,7 @@ export function placeWhite(bounds: Record<string, Bounds>, put: Place) {
       put(key, 0xfffef6, -v.x * 0.008, base + h - 0.32, -v.z * 0.008, 1.008, 0.45 / h, 1.008);
     }
   }
-  function bar(a: number[], b: number[], width: number, h: number, color: number, y = 0) {
+  function bar(a: number[], b: number[], width: number, h: number, color: number, overlap = 0.2) {
     const [x, z] = a as [number, number],
       dx = b[0]! - x,
       dz = b[1]! - z;
@@ -96,9 +117,9 @@ export function placeWhite(bounds: Record<string, Bounds>, put: Place) {
       "slab",
       color,
       x + dx / 2,
-      y + h / 2,
+      h / 2,
       z + dz / 2,
-      Math.hypot(dx, dz) + 0.2,
+      Math.hypot(dx, dz) + overlap,
       h,
       width,
       -Math.atan2(dz, dx),
@@ -109,10 +130,44 @@ export function placeWhite(bounds: Record<string, Bounds>, put: Place) {
     if (id === "470178144" || id === "470178197") continue;
     const road = w.kind === "residential",
       width = w.kind === "gate" ? 3 : pathWidth(w.kind);
-    if (width) {
-      w.p
-        .slice(1)
-        .forEach((q, i) => bar(w.p[i]!, q, width, road ? 0.13 : 0.12, road ? 0xf6f4eb : 0xe8e7de));
+    if (laterBend && id === gymWalkWay) {
+      for (const { x, z, top, length, width, angle } of [
+        { ...gymEastPaving, angle: 0 },
+        ...gymStairPaving,
+      ])
+        put(
+          "slab",
+          0xe8e7de,
+          c * x - s * z,
+          top - gymPavingDepth / 2,
+          s * x + c * z,
+          length,
+          gymPavingDepth,
+          width,
+          angle - theta,
+        );
+    } else if (width) {
+      const height = road ? 0.13 : 0.12;
+      const color = road ? 0xf6f4eb : 0xe8e7de;
+      for (const [i, q] of w.p.slice(1).entries()) {
+        const a = w.p[i]!;
+        if (laterBend && id === "470178188") {
+          const [, from] = local(a);
+          const [, to] = local(q);
+          const { north, south } = wallRoad;
+          if (from > south && to < north) {
+            // Leave the drive exposed where it replaces the north gallery floor.
+            const atZ = (z: number) => {
+              const fraction = (z - from) / (to - from);
+              return a.map((coord, axis) => coord + (q[axis]! - coord) * fraction);
+            };
+            bar(a, atZ(south), width, height, color, 0);
+            bar(atZ(north), q, width, height, color, 0);
+            continue;
+          }
+        }
+        bar(a, q, width, height, color);
+      }
     }
   }
   // Use the same real-world anchors as the walk, rotated back to north-up.
@@ -126,6 +181,18 @@ export function placeWhite(bounds: Record<string, Bounds>, put: Place) {
     color = 0xf9f9f5,
     angle = 0,
   ) => put("slab", color, c * x - s * z, y, s * x + c * z, w, h, d, angle - theta);
+  if (laterBend)
+    for (const { x, z, top, length, width, angle } of northStepsPaving)
+      block(
+        x,
+        top - northStepsPavingDepth / 2,
+        z,
+        length,
+        northStepsPavingDepth,
+        width,
+        0xe8e7de,
+        angle,
+      );
   const framed =
     (frame: Frame) =>
     (
@@ -213,11 +280,45 @@ export function placeWhite(bounds: Record<string, Bounds>, put: Place) {
   block(99, 1.46, -34.79, 0.99, 1.9, 2.68, 0xd7d7ce);
   block(99.23, 1.53, -32.45, 0.4, 2.88, 0.59, 0xd7d7ce);
   block(155.24, 5, -34, 0.23, 0.89, 8.24, 0xd0d1ce);
-  for (const { x, z, step, half, bays } of walks) {
-    block(x, 4.34, z + (step * bays) / 2, 4.92, 0.74, Math.abs(step) * bays + 1, 0xd0d0c9);
-    for (let i = 0; i <= bays; i++)
+  if (laterBend) {
+    const { west } = westLaneJoin;
+    const { east } = wallBridgeApproach;
+    const { north, south, top } = wallRoad;
+    block(
+      (west + east) / 2,
+      top / 2,
+      (north + south) / 2,
+      east - west,
+      top,
+      south - north,
+      0xd5d3c9,
+    );
+  }
+  for (const walk of walks) {
+    const { x, z, step, half, bays } = walk;
+    const southWalk = step > 0;
+    for (const [from, to] of walkRoofRuns(walk, 0.5))
+      block(x, 4.34, (from + to) / 2, 4.92, 0.74, to - from, 0xd0d0c9);
+    if (laterBend && !southWalk) {
+      const { north, south, width, beamBottom, beamTop } = wallPortal;
+      block(
+        x,
+        (beamBottom + beamTop) / 2,
+        (north + south) / 2,
+        5.12,
+        beamTop - beamBottom,
+        south - north + width,
+        0xd0d0c9,
+      );
+    }
+    for (let i = 0; i <= bays; i++) {
+      const portal = wallPortalPost(southWalk, i);
+      const height = portal === undefined ? 4 : wallPortal.beamBottom;
+      const width = portal === undefined ? 0.56 : wallPortal.width;
       for (const side of [-1, 1])
-        if (walkPost(step > 0, side, i)) block(x + side * half, 2, z + i * step, 0.56, 4, 0.56);
+        if (walkPost(southWalk, side, i))
+          block(x + side * half, height / 2, portal ?? z + i * step, width, height, width);
+    }
   }
   if (westOpening) {
     const { x, z, span, sill } = westOpening;
@@ -261,9 +362,17 @@ export function placeWhite(bounds: Record<string, Bounds>, put: Place) {
   block(75.24, 21.55, -34, 18.25, 0.56, 25.2);
   block(76.2, 23.34, -34, 12.2, 3.1, 10.5, 0xdfded7);
   block(76.2, 25.65, -34, 16.35, 1.64, 14.76);
-  // Gym entrance. Only the upper flight is divided by two planted beds.
-  block(-49.2, 15.86, 36, 73.8, 1.75, 32.1);
-  block(-49, 17.58, 36, 60.3, 1.8, 6.4, 0xe1e4df);
+  // Existing stair supports, contemporary brick wing and recessed access.
+  if (laterBend) {
+    // The map uses upright slabs. Share the sloped profile used by flying
+    // players and start the slabs at the existing white hall's top.
+    gymRoofSolids((x, z, w, d, hi, lo = 0) => {
+      block(x, (hi + lo) / 2, z, w, hi - lo, d, 0xe1e4df);
+    }, 14.985);
+  } else {
+    block(-49.2, 15.86, 36, 73.8, 1.75, 32.1);
+    block(-49, 17.58, 36, 60.3, 1.8, 6.4, 0xe1e4df);
+  }
   for (const { from, to, top } of gymTreads) {
     block(gym.x, top / 2, (from + to) / 2, 2 * gym.half, top, to - from, 0xece8df);
     if (from >= upperStart && from < summit) {
@@ -278,6 +387,54 @@ export function placeWhite(bounds: Record<string, Bounds>, put: Place) {
           0xb4c1af,
         );
     }
+  }
+
+  if (laterBend) {
+    block(
+      gym.x,
+      (gym.height + courtLintel) / 2,
+      courtFace,
+      gym.glass,
+      gym.height - courtLintel,
+      shutterDepth,
+    );
+    for (const { x, w } of courtShutters)
+      block(x, courtLintel / 2, courtFace, w, courtLintel, shutterDepth, 0xc9c7c1);
+    for (const { x, w, z, d, top } of courtRails) block(x, top / 2, z, w, top, d, 0x7f9889);
+    for (const { x, w, z, d, top } of courtVerge)
+      block(x, (top + 0.43) / 2, z, w, top + 0.43, d, 0xaab89f);
+    for (const { low, high, top } of southTreads) {
+      block(foyer.x, top / 2, (low + high) / 2, foyer.half * 2, top, high - low, 0xece8df);
+      if (high <= foyer.landing || low >= foyer.bedFoot) continue;
+      for (const s of [-1, 1])
+        block(
+          foyer.x + s * foyer.planter,
+          top + 0.27,
+          (low + high) / 2,
+          foyer.planterWidth,
+          0.54,
+          high - low,
+          0xb4c1af,
+        );
+    }
+    block(
+      foyer.x,
+      foyer.shade + 0.295,
+      (foyer.door + foyer.canopy) / 2,
+      21.9,
+      0.59,
+      foyer.canopy - foyer.door,
+    );
+  } else {
+    // Restore the undivided rear wing in the comparison layouts.
+    block(
+      foyer.x,
+      foyer.lintel / 2,
+      (foyer.door + foyer.front) / 2,
+      2 * foyer.clear,
+      foyer.lintel,
+      foyer.front - foyer.door,
+    );
   }
 
   // Light lines for a scale model. Reuse the slab batch, without the
@@ -315,7 +472,10 @@ export function placeWhite(bounds: Record<string, Bounds>, put: Place) {
       court(x - 0.11, z + side * arm, height - down, 0.21, 0.38, 0.46, 0, 0x656f70);
     }
   }
-  southVolumes((x, z, w, d, hi, lo, a) => block(x, (hi + lo) / 2, z, w, hi - lo, d, 0xeae7df, a));
+  const annex: Parameters<typeof southVolumes>[0] = (x, z, w, d, hi, lo, a) =>
+    block(x, (hi + lo) / 2, z, w, hi - lo, d, 0xeae7df, a);
+  southVolumes(annex);
+  southSteps(annex);
   // These solids retain their measured XY positions in the north-up kit.
   put(
     "apronFill",

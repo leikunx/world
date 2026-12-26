@@ -1,8 +1,10 @@
+import { courtFace, insetRoof } from "./school-eaves";
 import { artSquare, artReturn } from "./arts-square";
 import { edition as comparisonEdition, laterBend } from "./edition";
 import { middleCourt } from "./west-court-plan";
 import { schoolOf } from "./school-plan";
 import { splitGable } from "./middle-wing";
+import { dacaiRoof } from "./dacai-roof";
 import { ceiling, opening, rearBays } from "./shuren-plan";
 import { shurenCanopy } from "./shuren-shell";
 import { coveredWalk } from "./covered-walk";
@@ -12,8 +14,12 @@ import { artCeiling } from "./hall-plan";
 import { residenceCeiling, residenceStorey } from "./dorm-plan";
 import { teachingWing, chengdeBridge } from "./school-shell";
 import { diningShell } from "./dining";
+import { diningRoof } from "./dining-roof";
 import { diningCeiling } from "./dining-plan";
+import { libraryRoof } from "./library-roof";
 import { facadePlan, gallery as gPlan, linkSection, porchPlan } from "./gallery-plan";
+import { residenceEnd } from "./north-residence";
+import { residenceGable, residenceGableSide } from "./residence-end";
 import { residenceRoof } from "./residence-roof";
 import { dormShell, gallerySide, porchCore } from "./gallery";
 import { connections, linkSupports, southGate } from "./fixtures";
@@ -33,7 +39,6 @@ function visible(idx: number, x: number, z: number) {
   return true;
 }
 
-// The two pitched roofs over the library meet at a step on the lake side.
 // Keep each ridge, end wall and bargeboard in the same section as its eaves.
 function pitchedRoof(
   b: Builder,
@@ -45,12 +50,14 @@ function pitchedRoof(
   rise: number,
   gable: number,
   outer = true,
+  steppedEnd = 0,
 ) {
   b.box(0x876d59, x, h - 0.16, z, w + 0.79, 0.21, d + 1.23);
   b.box(porcelain, x, h + 0.03, z, w + 1.39, 0.41, d + 1.57);
   b.add("gable", 0x969498, x, h + 0.42, z, w + 0.62, rise, d + 1.01, 0, "roof");
   b.add("roofRidge", 0x77767b, x, h + rise + 0.38, z, w + 0.91, 0.28, 0.43);
   for (const side of outer ? [-1, 1] : [1]) {
+    if (side === steppedEnd) continue;
     const u = x + side * w * 0.5;
     b.add(
       "gable",
@@ -119,9 +126,12 @@ export function classroom(b: Builder, wing: Wing, index: number) {
   const step = w / 2 - annex;
   const eastHeight = library ? h - fh : h;
   const rise = Math.max(1.2, Math.min(2.3, d * 0.129));
+  const steppedEnd = laterBend && home ? residenceGableSide(name) : 0;
   if (kind === "class") {
     teachingWing(b, wing);
-    if (laterBend && name === middleCourt) {
+    if (laterBend && name === "达材楼") {
+      dacaiRoof(b, x, z, w, d, h, rise);
+    } else if (laterBend && name === middleCourt) {
       const p = schoolOf(wing);
       const inset = 2.37;
       pitchedRoof(
@@ -136,6 +146,9 @@ export function classroom(b: Builder, wing: Wing, index: number) {
         false,
       );
       splitGable(b, p);
+    } else if (courtFace(schoolOf(wing))) {
+      const roof = insetRoof(schoolOf(wing));
+      pitchedRoof(b, x, roof.z, w, roof.depth, h, rise, brick);
     } else pitchedRoof(b, x, z, w, d, h, rise, brick);
     return;
   }
@@ -184,9 +197,24 @@ export function classroom(b: Builder, wing: Wing, index: number) {
     b.box(0xc5c1b8, x, h - 0.28, z, w + 0.29, 0.69, d + 0.37, 0, "stone");
     b.box(0xf2e6d3, x, h + 0.39, z, w + 0.54, 0.16, d + 0.59);
     if (!comparisonEdition) b.box(0x736c5e, x, h + 0.546, z, w - 0.32, 0.013, d - 0.28, 0, "roof");
-  } else pitchedRoof(b, x - annex / 2, z, w - annex, d, h, rise, decorated ? porcelain : brick);
-  if (library)
-    pitchedRoof(b, x + step + annex / 2, z, annex, d, eastHeight, rise, porcelain, false);
+  } else if (dining && laterBend) diningRoof(b, h);
+  else if (library && !comparisonEdition) libraryRoof(b, wing, annex, h, eastHeight, rise);
+  else {
+    pitchedRoof(
+      b,
+      x - annex / 2,
+      z,
+      w - annex,
+      d,
+      h,
+      rise,
+      decorated ? porcelain : brick,
+      true,
+      steppedEnd,
+    );
+    if (library)
+      pitchedRoof(b, x + step + annex / 2, z, annex, d, eastHeight, rise, porcelain, false);
+  }
   for (const side of [-1, 1]) {
     const f = facade(b, x + side * w * 0.5, z, side * pi * 0.5);
     if (art && !comparisonEdition && name === "弼时艺术馆东厅" && side === -1) {
@@ -196,10 +224,18 @@ export function classroom(b: Builder, wing: Wing, index: number) {
     const sideDoor =
       decorated && side < 0 ? (library ? sideDoors.library : sideDoors.sizhen) : undefined;
     const sill = sideDoor ? porchPlan.soffit : bottom;
+    if (laterBend && side === 1 && name === "学生宿舍北楼") {
+      residenceEnd(b, x + w / 2, z, d, h, n);
+      continue;
+    }
     const endHeight = side === 1 ? eastHeight : h;
     f("block", brick, 0, sill, -0.24, d, endHeight - sill, 0.61, "brick");
     for (const sign of [-1, 1])
       f("block", porcelain, sign * (d * 0.5 - 0.32), 0, 0.07, 0.47, endHeight, 0.44);
+    if (side === steppedEnd) {
+      residenceGable(b, wing, h, rise, side);
+      continue;
+    }
     // Lake reading terrace and open stairs on the plaza wings.
     if (decorated && side === 1) {
       // The library has two offset viewing decks over the water. Keep

@@ -1,3 +1,4 @@
+import { bedBoundary } from "../frontend-web-ux/src/forecourt-plan";
 import { treads, hardCourt, upperYard } from "../frontend-web-ux/src/apron";
 import type { Point } from "../frontend-web-ux/src/site";
 // Reproducible Sculta source export, independent of the browser. All units in metres.
@@ -6,7 +7,14 @@ import { NodeIO } from "@gltf-transform/core";
 import { rename, rm } from "node:fs/promises";
 import { resolve } from "node:path";
 import survey from "../../data/survey/grounds.json";
-import { excavation, apronFill, drop, gym } from "../frontend-web-ux/src/field-plan";
+import {
+  excavation,
+  earthExcavation,
+  earthApronFill,
+  drop,
+  gym,
+} from "../frontend-web-ux/src/field-plan";
+import { southGym as foyer } from "../frontend-web-ux/src/gym-south-plan";
 import { residenceLinks } from "../frontend-web-ux/src/fixtures";
 import { linkSection } from "../frontend-web-ux/src/gallery-plan";
 import { c, s, line } from "../frontend-web-ux/src/site";
@@ -24,9 +32,15 @@ function fieldRing(north: boolean, points: Point[] = excavation) {
   return ring;
 }
 function fieldCut(north: boolean) {
-  return " | cut(extrude2d([" + fieldRing(north) + "],-" + drop + ",0.3))";
+  return " | cut(extrude2d([" + fieldRing(north, earthExcavation) + "],-" + drop + ",0.3))";
 }
-const apronParts = { apronFill, stepLip: treads[0]!, stepDeck: treads[1]!, hardCourt, upperYard };
+const apronParts = {
+  apronFill: earthApronFill,
+  stepLip: treads[0]!,
+  stepDeck: treads[1]!,
+  hardCourt,
+  upperYard,
+};
 function apronKit(north: boolean) {
   return Object.entries(apronParts).map(
     ([id, ring]) => id + " = extrude2d([" + fieldRing(north, ring) + "],-1,0)",
@@ -42,8 +56,13 @@ export function sportKit(kit: string) {
   );
 }
 export function terrainKit(kit: string) {
+  const outline: Point[] = bedBoundary().map(([u, v]) => [u - 0.5, 0.5 - v]);
   const apron = "fieldBase = extrude2d([" + fieldRing(false) + "],-0.16,0)";
   return kit
+    .replace(
+      /^forecourtBed = .*$/m,
+      "forecourtBed = extrude2d([" + fieldRing(false, outline) + "],-0.5,0.5)",
+    )
     .replace(/^fieldBase = .*\n/m, "")
     .replace(
       /^(parcel = extrude2d.*?\],)-[\d.]+,0\).*$/m,
@@ -95,13 +114,15 @@ export function massing() {
     "470178182": dormPassages(),
     // The mapped edge is the projecting upper foyer. Recess the face to
     // the glass doors so the top flight does not disappear inside the shell.
-    "470178175": passage(
-      gym.x - gym.glass / 2,
-      gym.x + gym.glass / 2,
-      gym.start,
-      gym.door,
-      gym.shade,
-    ),
+    "470178175":
+      passage(gym.x - gym.glass / 2, gym.x + gym.glass / 2, gym.start, gym.door, gym.shade) +
+      passage(
+        foyer.x - foyer.clear,
+        foyer.x + foyer.clear,
+        foyer.door,
+        foyer.front + 0.4,
+        foyer.lintel,
+      ),
   };
   for (const [id, w] of Object.entries(survey.ways)) {
     const h = height[id.slice(6)];

@@ -1,10 +1,18 @@
+import { gymEastPaving, gymPavingDepth, gymWalkWay } from "./gym-walk";
+import { MeshStandardMaterial } from "three";
 import { boxJunction, gateZ, zebraZ } from "./box-junction";
+import { eastGateHatching, eastStreetPosts } from "./east-street";
 import { laterBend, beforeStand, originalPlan } from "./edition";
 import { aroundField } from "./field-plan";
 import { perimeter, versePath, isVerseSection } from "./fixtures";
+import { forecourtPaving, forecourtSeal } from "./forecourt-paving";
 import { verticalPanel } from "./landmark-signs";
 import { type Builder, facade } from "./kit";
-import { survey, boundary, pathWidth } from "./site";
+import { northStepsPaving, northStepsPavingDepth } from "./north-steps-paving";
+import { poetryWallVerge } from "./poetry-wall-verge";
+import { survey, boundary, pathWidth, line, type Point } from "./site";
+
+const dormParkingWay = 470178202;
 
 export function grounds(b: Builder) {
   const xs = boundary.map((p) => p[0]),
@@ -16,24 +24,47 @@ export function grounds(b: Builder) {
   b.add("parcel", 0x9eb371, x + w / 2, -4.5, z + d / 2, w, 4.5, d, 0, "grass");
   b.add("parcel", 0xf0e8d7, x + w / 2, -5.6, z + d / 2, w + 1.3, 1.2, d + 1.3);
   for (const way of survey) {
+    if (laterBend && way.id === gymWalkWay) {
+      const { x, z, top, length, width } = gymEastPaving;
+      b.box(0xd3d1c8, x, top - gymPavingDepth, z, length, gymPavingDepth, width, 0, "path");
+      continue;
+    }
     const path = way.p;
     const street = way.kind === "residential",
       width = pathWidth(way.kind);
     if (!width || ["470178150", "470178144", "470178197"].includes(way.id)) continue;
+    // The dormitory parking spur is surveyed as asphalt at service-road width.
+    const asphalt = street || (laterBend && way.id === String(dormParkingWay));
     path.slice(1).forEach((p, i) => {
       const prev = path[i]!;
       b.path(
-        street ? 0x888888 : 0xd3d1c8,
+        asphalt ? 0x888888 : 0xd3d1c8,
         prev,
         p,
         width,
         street ? 0.078 : 0.065,
         0.12,
-        street ? "asphalt" : "path",
+        asphalt ? "asphalt" : "path",
       );
       if (i && street)
         b.add("column", 0x888888, prev[0], -0.04, prev[1], 7.55, 0.115, 7.55, 0, "asphalt");
     });
+  }
+  if (laterBend) {
+    for (const { x, z, top, length, width, angle } of northStepsPaving) {
+      b.box(
+        0xd3d1c8,
+        x,
+        top - northStepsPavingDepth,
+        z,
+        length,
+        northStepsPavingDepth,
+        width,
+        angle,
+        "path",
+      );
+    }
+    gymParking(b);
   }
   // Fill around the medallion and the two guide strips. Overlaying them
   // on the grey pavement produces depth banding from high flight.
@@ -54,14 +85,19 @@ export function grounds(b: Builder) {
   function border(outer: number, inner: number, tint: number) {
     const width = (outer - inner) / 2,
       mid = (outer + inner) / 4;
+    const { x, z } = forecourtSeal;
     for (const dir of [-1, 1]) {
-      b.box(tint, 117 + dir * mid, 0.05, -34, width, 0.093, outer, 0, "paving");
-      b.box(tint, 117, 0.05, -34 + dir * mid, inner, 0.093, width, 0, "paving");
+      b.box(tint, x + dir * mid, 0.05, z, width, 0.093, outer, 0, "paving");
+      b.box(tint, x, 0.05, z + dir * mid, inner, 0.093, width, 0, "paving");
     }
   }
   border(16.8, 13.2, 0xb28878);
   border(13.2, 12, 0x737f85);
-  b.box(0xc7caca, 117, 0.05, -34, 12, 0.093, 12, 0, "paving");
+  const { x: sealX, z: sealZ, tint } = forecourtSeal;
+  const paving = b.lib.materials.paving;
+  const sealFinish =
+    laterBend && paving instanceof MeshStandardMaterial ? forecourtPaving(paving) : "paving";
+  b.box(laterBend ? tint : 0xc7caca, sealX, 0.05, sealZ, 12, 0.093, 12, 0, sealFinish);
   b.box(0xd1d3d1, 153.75, -0.05, -34, 11.5, 0.152, 21, 0, "plaza");
   // Soft contact marks supplement the shadow map where the ground changes
   // height by a few centimetres. Only place them on top of the actual paving.
@@ -203,6 +239,7 @@ export function poetryWall(b: Builder) {
     }
     f("block", 0x948576, 0, 0.082, 0.12, length, 0.302, 0.482, "stone");
   }
+  poetryWallVerge(b);
 }
 
 export function avenue(b: Builder) {
@@ -211,11 +248,40 @@ export function avenue(b: Builder) {
   );
   b.box(0xd1d3d1, 163.25, -0.05, -34, 7.5, 0.152, 21, 0, "plaza");
   b.box(0x787776, 178.5, -0.04, 0, 26, 0.12, 576, 0, "asphalt");
-  for (const [start, end] of [
-    [-280, -44.5],
-    [-23.5, 280],
-  ] as const)
-    b.box(0xbfc1c0, 162, -0.04, (start + end) / 2, 7.4, 0.14, end - start, 0, "path");
+  const sidewalkX = 162;
+  const sidewalkWidth = 7.4;
+  const sidewalk = (start: number, end: number) =>
+    b.box(
+      0xbfc1c0,
+      sidewalkX,
+      -0.04,
+      (start + end) / 2,
+      sidewalkWidth,
+      0.14,
+      end - start,
+      0,
+      "path",
+    );
+  sidewalk(-280, -44.5);
+  if (laterBend) {
+    // At the dormitory junction the straight temporary sidewalk enters the
+    // campus verge. Leave the surveyed branch and its planting strip exposed.
+    const vergeStart = versePath.at(-2)![1];
+    const branchSouth = line(470178201)[0]![1] + pathWidth("residential") / 2;
+    // The southwest spur's east shoulder clears the sidewalk a little farther south.
+    const [start, end] = line(dormParkingWay);
+    const [x, z] = start!;
+    const dx = end![0] - x;
+    const dz = end![1] - z;
+    const halfWidth = pathWidth("service") / 2;
+    const length = Math.hypot(dx, dz);
+    const edgeX = x + (dz / length) * halfWidth;
+    const edgeZ = z - (dx / length) * halfWidth;
+    const sidewalkWest = sidewalkX - sidewalkWidth / 2;
+    const parkingSouth = edgeZ + ((edgeX - sidewalkWest) * dz) / -dx;
+    sidewalk(-23.5, vergeStart);
+    sidewalk(Math.max(branchSouth, parkingSouth), 280);
+  } else sidewalk(-23.5, 280);
   for (const a of [-1, 1]) {
     for (const [left, right] of [
       [-280, -42.1],
@@ -225,13 +291,86 @@ export function avenue(b: Builder) {
     for (let i = -20; i <= 20; i++)
       if (i !== -4 && i !== -3) b.box(0xefeee6, 178.5 + a * 5.5, 0.082, 10 * i, 0.166, 0.008, 4.3);
   }
-  boxJunction(
-    (x, y, z, w, h, d, yaw, tint) => b.box(tint, x, y, z, w, h, d, yaw),
-    178.5,
-    gateZ,
-    0,
-    11.52,
-    8,
-  );
+  const mark: Parameters<typeof boxJunction>[0] = (x, y, z, w, h, d, yaw, tint) =>
+    b.box(tint, x, y, z, w, h, d, yaw);
+  if (laterBend) {
+    eastGateHatching(mark);
+    eastStreetPosts((x, y, z, d, h, tint) => b.add("column", tint, x, y, z, d, h, d));
+  } else boxJunction(mark, 178.5, gateZ, 0, 11.52, 8);
   for (let i = -5; i <= 5; i++) b.box(0xe2dfd7, 178.5 + i * 1.05, 0.084, zebraZ, 0.63, 0.009, 6);
+}
+
+// 048. 俯25 shows short rows of cars between the gym and the diagonal
+// walkway. Preserve the two existing trees in cut-outs. The markings and
+// pitch are estimates, with no permanent obstruction across the walk.
+function gymParking(b: Builder) {
+  const north = 62.55,
+    south = 68.33;
+  const paving = (left: number, right: number, top: number, base: number) => {
+    b.box(
+      0xada99a,
+      (left + right) / 2,
+      -0.012,
+      (top + base) / 2,
+      right - left,
+      0.098,
+      base - top,
+      0,
+      "asphalt",
+    );
+  };
+  // Aisle to the campus road, clear of the footway along the outer wall.
+  // The western tip tapers between the long hall and the mapped path.
+  // Keep the branch roadway below the path's surface at their junction.
+  paving(-46.5, -13.76, south, 72.43);
+  paving(-51.4, -46.5, south, 69.54);
+  paving(-58.6, -53.81, north, 66.66);
+  paving(-63.3, -58.6, north, 64.72);
+  // Two groups of short parallel bays on the inside of the footpath.
+  const route = line(470178228);
+  const [a, c] = [route.at(-2)!, route.at(-1)!];
+  const yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]);
+  const cos = Math.cos(yaw),
+    sin = Math.sin(yaw);
+  const parallel = (u: number, v: number): Point => [
+    a[0] + u * cos + v * sin,
+    a[1] - u * sin + v * cos,
+  ];
+  const f = facade(b, ...a, yaw);
+  for (const [start, count] of [
+    [39.6, 2],
+    [51.55, 3],
+  ] as const) {
+    const stop = start + count * 5.76;
+    b.path(0xada99a, parallel(start, -2.84), parallel(stop, -2.84), 2.55, 0.077, 0.09, "asphalt");
+    for (let i = 0; i <= count; i++)
+      f("block", 0xe3e2d3, start + 5.76 * i, 0.077, -2.83, 0.087, 0.011, 2.39);
+    f("block", 0xe3e2d3, (stop + start) / 2, 0.077, -1.66, stop - start, 0.011, 0.074);
+  }
+  for (const [left, right, bays] of [
+    [-53.81, -34.41, 8],
+    [-32.4, -27.41, 2],
+    [-25.3, -13.15, 5],
+  ] as const) {
+    paving(left, right, north, south);
+    for (let i = 0; i <= bays; i++) {
+      const x = left + 0.08 + (i * (right - left - 0.16)) / bays;
+      b.box(0xe5e0cc, x, 0.086, 65.49, 0.112, 0.012, 4.96);
+    }
+    b.box(0xe9e3cd, (left + right) / 2, 0.086, 62.97, right - left - 0.09, 0.006, 0.081);
+  }
+  for (const [a, c] of [
+    [-34.41, -32.4],
+    [-27.41, -25.3],
+  ] as const) {
+    paving(a, c, north, 64.39);
+    paving(a, c, 66.86, south);
+    b.box(0x696c51, (a + c) / 2, -0.015, 65.625, c - a, 0.046, 2.47, 0, "grass");
+    for (const z of [64.41, 66.84])
+      b.box(0xccc5b9, (a + c) / 2, 0.015, z, c - a, 0.086, 0.084, 0, "path");
+    for (const x of [a + 0.043, c - 0.043])
+      b.box(0xccc5b9, x, 0.011, 65.625, 0.086, 0.091, 2.38, 0, "path");
+  }
+  paving(-13.15, -10.84, north, south);
+  paving(-13.76, -10.84, south, 70.53);
 }

@@ -38,7 +38,7 @@ test("R22 shows the approach beside the courts, then looks through the gym porta
   const next = path.z + 12 * path.dz;
   expect(next).toBeGreaterThan(0);
   expect(next).toBeLessThan(gym.frame);
-  const door = centre("R22", "体育馆正门");
+  const door = centre("R22", "体育馆北侧通道");
   expect(door.dz).toBeGreaterThan(0);
   const t = (gym.back - door.z) / door.dz;
   const h = door.y + t * door.dy - threshold;

@@ -1,10 +1,14 @@
+import { laterBend } from "./edition";
+import { gardenIsland } from "./forecourt-garden";
 import { inscribedStones } from "./inscribed-stones";
-import { academicReliefs, openBook, roundel } from "./court-art";
+import { academicReliefs, memorialCrossing, openBook, roundel } from "./court-art";
 import { bridge, laneLights, libraryCrossing, libraryEndPost, libraryBeds } from "./fixtures";
 import { type Builder, pi, facade } from "./kit";
-import { walks, walkPost, walkBench } from "./covered-plan";
+import { walks, walkPost, walkBench, wallPortalPost } from "./covered-plan";
 import { beds, yards } from "./plantings";
+import { courtyardBenches, crossesNorthCourt, northCourtApproach } from "./north-court-plan";
 import { seeded } from "./site";
+import { wallRoad } from "./wall-plan";
 import { shrub } from "./grove";
 import { paint, decal, inscription } from "./materials";
 const edge = 0xc9bcab;
@@ -90,36 +94,39 @@ export function libraryBorder(b: Builder, direction: number, r: () => number) {
 function forecourt(b: Builder) {
   const r = seeded(8824);
   for (const { x, z, direction } of beds) {
-    b.add("coping", edge, x, 0.119, z, 18.74, 0.16, 10.73, 0, "stone");
-    b.box(0x93ad52, x, 0.27, z, 18.23, 0.081, 10.27, 0, "grass");
-    // Overlapping planted crescents pull the corners in towards the square.
-    for (let i = 0; i < 33; i++) {
-      const a = (i / 32) * 2 * pi;
-      const u = x + 7.41 * Math.cos(a),
-        v = z + direction * (3.57 * Math.sin(a) + 0.6 * Math.cos(a * 3));
-      // Leave a low, clear foreground in front of the library inscription.
-      const low = u > 135.4 && v > -51.8 && v < -45;
-      shrub(
-        b,
-        u,
-        0.343,
-        v,
-        0.72 + r() * 0.38,
-        (0.61 + r() * 0.18) * (low ? 0.32 : 1),
-        low ? 0x843e39 : i % 6 < 4 ? 0x51812b : 0x6a8b2a,
-      );
-    }
-    for (let i = 0; i < 9; i++) {
-      const a = (i * pi) / 4.5;
-      shrub(
-        b,
-        x + 2.8 * Math.sin(a),
-        0.35,
-        z + 2.4 * Math.cos(a),
-        1.35,
-        0.87,
-        i % 2 ? 0x863938 : 0x702427,
-      );
+    if (laterBend) gardenIsland(b, x, z, direction, r);
+    else {
+      b.add("coping", edge, x, 0.119, z, 18.74, 0.16, 10.73, 0, "stone");
+      b.box(0x93ad52, x, 0.27, z, 18.23, 0.081, 10.27, 0, "grass");
+      // Overlapping planted crescents pull the corners in towards the square.
+      for (let i = 0; i < 33; i++) {
+        const a = (i / 32) * 2 * pi;
+        const u = x + 7.41 * Math.cos(a),
+          v = z + direction * (3.57 * Math.sin(a) + 0.6 * Math.cos(a * 3));
+        // Leave a low, clear foreground in front of the library inscription.
+        const low = u > 135.4 && v > -51.8 && v < -45;
+        shrub(
+          b,
+          u,
+          0.343,
+          v,
+          0.72 + r() * 0.38,
+          (0.61 + r() * 0.18) * (low ? 0.32 : 1),
+          low ? 0x843e39 : i % 6 < 4 ? 0x51812b : 0x6a8b2a,
+        );
+      }
+      for (let i = 0; i < 9; i++) {
+        const a = (i * pi) / 4.5;
+        shrub(
+          b,
+          x + 2.8 * Math.sin(a),
+          0.35,
+          z + 2.4 * Math.cos(a),
+          1.35,
+          0.87,
+          i % 2 ? 0x863938 : 0x702427,
+        );
+      }
     }
     plazaLamp(b, x - 8.74, z - 5.07 * direction);
     bench(b, x + 3.7, z - 6.12 * direction, direction === 1 ? pi : 0);
@@ -191,21 +198,56 @@ function forecourt(b: Builder) {
       );
   }
   bookEnd();
-  roundel(b);
+  if (!laterBend) roundel(b);
 }
-function quadrangle(b: Builder, z: number) {
-  b.box(0xe1d2ba, 35, -0.016, z, 68, 0.13, 22, 0, "paving");
+export function quadrangle(b: Builder, z: number) {
+  const paving = 0xe1d2ba;
+  const { west, east, north, courtEdge, south, top } = northCourtApproach;
+  const bedWidth = 45.79;
+  const bedWest = 30 - bedWidth / 2;
+  const bedEast = 30 + bedWidth / 2;
+  function slab(x0: number, x1: number, z0: number, z1: number, tint = paving) {
+    b.box(tint, (x0 + x1) / 2, top - 0.13, (z0 + z1) / 2, x1 - x0, 0.13, z1 - z0, 0, "paving");
+  }
+  if (crossesNorthCourt(z, -1)) {
+    // ad330a4c531a and 76f289611266 show continuous grey slabs from
+    // the gallery, through the planting beds, to the central walk.
+    slab(west, east, north, south, 0xb8bab9);
+    slab(1, west, courtEdge, south);
+    slab(east, 69, courtEdge, south);
+    slab(1, 69, south, z + 11);
+  } else {
+    slab(1, 69, z - 11, z + 11);
+  }
   b.box(0xd9cdb7, 35, 0.091, z, 67, 0.056, 4, 0, "stone");
   for (const side of [-1, 1]) {
     const v = z + side * 6.64;
-    b.add("coping", edge, 30, 0.09, v, 45.79, 0.143, 7.89, 0, "stone");
-    b.box(0x8aab53, 30, 0.193, v, 45.39, 0.072, 7.48, 0, "grass");
-    b.box(0xb29479, 35, 0.133, z + side * 1.79, 66, 0.03, 0.122);
+    const opening = crossesNorthCourt(z, side);
+    const plots: [number, number][] = opening
+      ? [
+          [bedWest, west],
+          [east, bedEast],
+        ]
+      : [[bedWest, bedEast]];
+    for (const [a, c] of plots) {
+      const center = (a + c) / 2;
+      const width = c - a;
+      b.add("coping", edge, center, 0.09, v, width, 0.143, 7.89, 0, "stone");
+      b.box(0x8aab53, center, 0.193, v, width - 0.4, 0.072, 7.48, 0, "grass");
+    }
+    const edgingZ = z + side * 1.79;
+    if (opening) {
+      b.box(0xb29479, (2 + west) / 2, 0.133, edgingZ, west - 2, 0.03, 0.122);
+      b.box(0xb29479, (east + 68) / 2, 0.133, edgingZ, 68 - east, 0.03, 0.122);
+    } else {
+      b.box(0xb29479, 35, 0.133, edgingZ, 66, 0.03, 0.122);
+    }
     for (let i = 0; i < 13; i++) {
       const u = 9.7 + i * 3.31;
+      if (opening && u + 1.65 > west && u - 1.65 < east) continue;
       shrub(b, u, 0.22, v + side * 1.62, 1.24, 0.84 + (i % 3) * 0.25, i % 3 ? 0x527737 : 0x6d933a);
     }
-    for (const x of [14, 25, 44]) {
+    for (const x of courtyardBenches(z, side)) {
       bench(b, x, z + side * 2.21, side > 0 ? pi : 0);
       lamp(b, x + 1.94, z + side * 2.46, false);
     }
@@ -220,19 +262,21 @@ function memorialWalk(b: Builder) {
       for (const side of [-1, 1]) {
         if (!walkPost(d > 0, side, i)) continue;
         const a = x + side * half;
-        b.box(0x653a2e, a - side * 0.271, 1.16, v, 0.051, 1.82, 0.41);
-        for (const [j, mat] of motto.entries())
-          b.box(
-            0xffffff,
-            a - side * 0.305,
-            2.48 - j * 0.392,
-            v,
-            0.31,
-            0.33,
-            0.027,
-            (-side * pi) / 2,
-            mat,
-          );
+        if (wallPortalPost(d > 0, i) === undefined) {
+          b.box(0x653a2e, a - side * 0.271, 1.16, v, 0.051, 1.82, 0.41);
+          for (const [j, mat] of motto.entries())
+            b.box(
+              0xffffff,
+              a - side * 0.305,
+              2.48 - j * 0.392,
+              v,
+              0.31,
+              0.33,
+              0.027,
+              (-side * pi) / 2,
+              mat,
+            );
+        }
         if (walkBench(d > 0, side, i)) {
           const cx = a - 0.07 * side,
             cz = v + d * 0.5;
@@ -255,8 +299,10 @@ function memorialWalk(b: Builder) {
 // path and its solid wall must still be visible if the lake kit is slow.
 function northWalk(b: Builder) {
   const { start, z } = bridge;
-  b.path(0xd3d1c8, [start + 1, z], [66, z], 3.92, 0.097, 0.124, "path");
-  b.path(0xd3d1c8, [109, z], [108.5, -110.4], 3.2, 0.098, 0.14, "path");
+  if (laterBend) memorialCrossing(b);
+  else b.path(0xd3d1c8, [start + 1, z], [66, z], 3.92, 0.097, 0.124, "path");
+  const pavilionStart = laterBend ? wallRoad.north - wallRoad.curbWidth : z;
+  b.path(0xd3d1c8, [109, pavilionStart], [108.5, -110.4], 3.2, 0.098, 0.14, "path");
   const reliefsEnd = b.beginFeature("academicians");
   academicReliefs(b);
   reliefsEnd();

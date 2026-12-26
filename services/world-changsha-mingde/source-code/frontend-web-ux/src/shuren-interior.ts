@@ -1,9 +1,11 @@
 import * as T from "three";
-import { exhibition, type Script } from "./shuren-exhibition";
+import { edition } from "./edition";
+import { exhibition, flatCarving, type Script } from "./shuren-exhibition";
 import { galleryFerns } from "./shuren-ferns";
 import { type Builder, type Material, pi } from "./kit";
 import { daylight } from "./shuren-finish";
 import { arcadePlaster, clerestory, reflectedLight } from "./shuren-light";
+import { flatTablet } from "./shuren-tablet-plan";
 import { paint, decal } from "./materials";
 import { seeded } from "./site";
 import {
@@ -151,12 +153,8 @@ function windowFrame(b: Builder) {
     b.box(0x544d3e, x + 0.103, 3.472, front + ((i + 0.21) * w) / 4, 0.046, 0.105, 0.018);
 }
 
-function arcade(b: Builder) {
-  // A recessed notice board, threshold trim and the inner jamb. The
-  // western window and this reveal are independent from the portico.
-  const bounce = arcadePlaster();
-  b.box(0x655a4b, 114.43, floor, 2.61, 0.28, ceiling - floor, 3.13, 0, bounce);
-  b.box(0x413028, 114.258, floor, 2.61, 0.084, 0.116, 3.13, 0, bounce);
+function previousArcadeFittings(b: Builder) {
+  // Noticeboards and portable signs from the clock-tower exhibition.
   b.box(0x644f3d, 114.256, 1.965, 2.72, 0.074, 1.51, 1.8);
   b.box(0x57493e, 114.211, 2.042, 2.72, 0.025, 1.365, 1.677);
   for (let j = -1; j <= 1; j++)
@@ -214,6 +212,14 @@ function arcade(b: Builder) {
     b.box(0x271b18, 114.104, floor + 0.592, dz, 0.065, 0.066, 0.136);
     b.box(0x332522, 114.054, floor + 0.126, dz + 0.06, 0.02, 0.459, 0.024);
   }
+}
+
+function arcade(b: Builder) {
+  const bounce = arcadePlaster();
+  // The jamb and its threshold molding stay with the modeled corridor.
+  b.box(0x655a4b, 114.43, floor, 2.61, 0.28, ceiling - floor, 3.13, 0, bounce);
+  b.box(0x413028, 114.258, floor, 2.61, 0.084, 0.116, 3.13, 0, bounce);
+  if (edition) previousArcadeFittings(b);
   // Sunlight through the estimated rear opening bounces off the tiled reveal.
   b.box(0xfff4da, 115.91, floor, 18.412, 6.88, 0.931, 0.225, 0, bounce);
   b.box(0xfff7dd, 113.67, 2.32, 18.44, 0.28, 3.33, 0.357, 0, bounce);
@@ -294,9 +300,20 @@ export function furnishShuren(b: Builder, tablets: readonly Script[]) {
   );
   windowFrame(b);
   arcade(b);
-  exhibition(b, tablets);
-  galleryFerns(b);
-  return (x: number, z: number) => Math.abs(x - hallX) < 5.1 && z >= 4.37 && z < 14.64;
+  if (edition) {
+    exhibition(b, tablets);
+    galleryFerns(b);
+  } else {
+    flatCarving(b, tablets[1]!);
+  }
+  const halfWidth = flatTablet.width / 2;
+  return (x: number, z: number) =>
+    z >= 4.37 &&
+    ((Math.abs(x - hallX) < 5.1 && z < 14.64) ||
+      (!edition &&
+        x >= flatTablet.x - halfWidth &&
+        x <= flatTablet.x + halfWidth &&
+        z < flatTablet.face));
 }
 
 function finishFloor() {

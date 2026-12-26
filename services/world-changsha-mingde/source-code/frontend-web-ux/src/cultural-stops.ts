@@ -1,6 +1,7 @@
 import { beforeStand, earlyBend, originalPlan, laterBend } from "./edition";
 import { inside, boundary, line, gap, findPlace, type Place } from "./site";
 import { arbor, bridge, memorialWall, versePath, forecourtStones, lionPlinth } from "./fixtures";
+import { clockPlaqueFact, sizhenDoorFact } from "./hall-interpretation";
 
 // These are close-up viewpoints. They share the existing stamp route
 // and do not change the ten saved milestones.
@@ -66,15 +67,17 @@ export const bars: Place = {
 };
 export const shuren: Place = {
   id: "shuren",
-  name: "明德树人",
+  name: "四箴堂 · 模拟门廊",
   x: 110,
   z: -6.95,
   heading: 180,
   pitch: 5,
   pin: [110, 3.99, -1],
   note: originalPlan
-    ? "初版沙盘的四箴堂入口。打开校园对照，查看按照片还原的门楣和展廊。"
-    : "从右往左读「明德树人」。入口据多处图文推定为四箴堂。登上八级台阶，走近木刻，按 J 或点「读木刻」。",
+    ? "初版沙盘的四箴堂入口。" + sizhenDoorFact + clockPlaqueFact
+    : "这里是游戏中的模拟门廊。沿台阶走近木刻，按 J 或点「读木刻」。" +
+      sizhenDoorFact +
+      clockPlaqueFact,
 };
 export const ringTrees: Place = {
   id: "tree-beds",

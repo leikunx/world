@@ -1,14 +1,29 @@
 import * as T from "three";
+import { edition } from "./edition";
 import { daylight } from "./shuren-finish";
 import {
   arcadeX,
   arcadePosts,
   alcove,
+  ceiling,
+  hallLevel,
   relief,
   memorial,
   caseFront,
   blueStand,
 } from "./shuren-plan";
+
+import { flatTablet } from "./shuren-tablet-plan";
+const tabletLeft = flatTablet.x - flatTablet.width / 2;
+const tabletRight = flatTablet.x + flatTablet.width / 2;
+const wallLeft = relief.x - (relief.width + 0.254) / 2;
+const wallRight = relief.x + (relief.width + 0.254) / 2;
+const wallFace = relief.z - 0.02;
+const softBand = `
+  float band(float p,float lo,float hi,float blur) {
+    return smoothstep(lo-blur,lo+blur,p)*(1.-smoothstep(hi-blur,hi+blur,p));
+  }
+`;
 
 export function arcadePlaster() {
   const bounce = new T.MeshLambertMaterial({ emissive: 0xffeedb, emissiveIntensity: 0.94 });
@@ -106,11 +121,99 @@ export function clerestory() {
   return daylightPane;
 }
 
-// A rough, polished floor. Project the view reflected at the stone into
-// the rear opening, side glazing, cabinets and bronze. Their broad shapes
-// suffice for blurred reflections without a second full-campus draw.
-export function reflectedLight(mat: T.MeshPhongMaterial) {
+export function shadeTabletWall(mat: T.MeshLambertMaterial) {
+  mat.customProgramCacheKey = () => "shuren-tablet-wall";
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "varying vec3 tabletWallPoint;\n" +
+      shader.vertexShader.replace(
+        "#include <project_vertex>",
+        `
+        #include <project_vertex>
+        vec4 localPoint=vec4(transformed,1.);
+        #ifdef USE_INSTANCING
+          localPoint=instanceMatrix*localPoint;
+        #endif
+        tabletWallPoint=(modelMatrix*localPoint).xyz;
+        `,
+      );
+    shader.fragmentShader =
+      "varying vec3 tabletWallPoint;\n" +
+      softBand +
+      shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+        float belowBoard=band(tabletWallPoint.x,${tabletLeft},${tabletRight},.08)
+          *band(tabletWallPoint.y,${flatTablet.base - 0.09},${flatTablet.base},.045);
+        float skirting=1.-smoothstep(${hallLevel + 0.18},${hallLevel + 0.65},tabletWallPoint.y);
+        outgoingLight*=1.-.16*belowBoard-.1*skirting;
+        #include <opaque_fragment>
+        `,
+      );
+  };
+}
+
+const historicRearReflection = `
+  if (ray.z>.04 && floorPoint.z<15.1) {
+    vec3 rear=floorPoint+ray*((15.1-floorPoint.z)/ray.z);
+    float x=rear.x+grain*.024;
+    float y=rear.y;
+    float glow=band(x,114.05,116.42,rough)*band(y,1.38,5.48,rough);
+    glow*=mix(.26+.74*grazing,1.,smoothstep(1.52,2.76,y));
+    float casework=band(x,101.3,113.83,rough)*band(y,1.38,3.46,rough);
+    float toe=band(abs(mod(x-${relief.x},${relief.width / 4})-${relief.width / 8}),-.9,1.096,.17);
+    reflected+=vec3(.201,.057,.028)*casework*toe;
+    reflected+=vec3(.21,.195,.175)*casework*band(y,2.6,3.24,.21);
+    reflected+=vec3(3.25,2.73,2.28)*glow;
+    if(floorPoint.z<${memorial.z}) {
+      vec3 seat=floorPoint+ray*((${memorial.z}-floorPoint.z)/ray.z);
+      float bronze=band(seat.x,110.16,112.,.21)*band(seat.y,1.37,3.92,.22);
+      reflected=mix(reflected,vec3(.055,.035,.017),bronze);
+    }
+  }
+`;
+
+const tabletRearReflection = `
+  if (ray.z>.04 && floorPoint.z<18.3) {
+    float wall=0.;
+    if (floorPoint.z<${flatTablet.face}) {
+      vec3 rear=floorPoint+ray*((${flatTablet.face}-floorPoint.z)/ray.z);
+      wall=band(rear.x,${wallLeft},${wallRight},rough)*band(rear.y,${hallLevel},${ceiling},rough);
+      float panel=band(rear.x,${tabletLeft},${tabletRight},rough)
+        *band(rear.y,${flatTablet.base},${flatTablet.base + flatTablet.height},rough);
+      float light=smoothstep(${hallLevel},${ceiling},rear.y);
+      vec3 plaster=mix(.55,1.,light)*vec3(.39,.37,.33);
+      reflected+=mix(plaster,vec3(.16,.066,.047),panel)*wall;
+    }
+    // The solid back wall blocks rays to the opening beyond it.
+    vec3 south=floorPoint+ray*((18.3-floorPoint.z)/ray.z);
+    float glow=band(south.x,113.81,116.91,rough)*band(south.y,2.35,5.01,rough);
+    reflected+=vec3(3.25,2.73,2.28)*glow*(1.-wall);
+  }
+`;
+
+const historicFloorOcclusion = `
+  vec2 local=floorPoint.xz-vec2(${memorial.x},${memorial.z});
+  float below=1.-smoothstep(.63,1.2,length(local*vec2(.91,1.04)));
+  vec2 delta=abs(floorPoint.xz-vec2(${blueStand.x},${blueStand.z}));
+  below=max(below,1.-smoothstep(.0,.28,length(max(delta-vec2(.31,.17),vec2(0.)))));
+  float plinth=band(abs(mod(floorPoint.x-${relief.x},${relief.width / 4})-${relief.width / 8}),-.9,1.12,.19);
+  float cases=band(floorPoint.x,101.3,113.8,.2)*band(floorPoint.z,${caseFront - 0.13},15.18,.52);
+  below=max(below,cases*(.64+plinth*.36));
+  outgoingLight*=1.-.58*below;
+`;
+
+const tabletFloorOcclusion = `
+  float wallContact=band(floorPoint.x,${wallLeft},${wallRight},.3)
+    *band(floorPoint.z,${wallFace - 0.28},${wallFace},.23);
+  outgoingLight*=1.-.32*wallContact;
+`;
+
+// Project broad reflections at the polished stone without a second draw.
+export function reflectedLight(mat: T.MeshPhongMaterial, historicExhibit = !!edition) {
   const exposure = daylight(mat, 0.28);
+  mat.customProgramCacheKey = () =>
+    historicExhibit ? "shuren-floor-historic" : "shuren-floor-tablet";
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.courtLight = exposure;
     shader.vertexShader =
@@ -126,9 +229,7 @@ export function reflectedLight(mat: T.MeshPhongMaterial) {
       `
       varying vec3 floorPoint;
       uniform float courtLight;
-      float band(float p,float lo,float hi,float blur) {
-        return smoothstep(lo-blur,lo+blur,p)*(1.-smoothstep(hi-blur,hi+blur,p));
-      }
+      ${softBand}
     ` +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
@@ -142,23 +243,7 @@ export function reflectedLight(mat: T.MeshPhongMaterial) {
       float grazing=1.-smoothstep(.045,.288,ray.y);
       float rough=mix(.383,.16,grazing)+.039*length(cameraPosition-floorPoint);
       float grain=(fract(sin(dot(floor(floorPoint.xz*66.),vec2(12.9898,78.233)))*43758.5453)-.5);
-      if (ray.z>.04 && floorPoint.z<15.1) {
-        vec3 rear=floorPoint+ray*((15.1-floorPoint.z)/ray.z);
-        float x=rear.x+grain*.024;
-        float y=rear.y;
-        float glow=band(x,114.05,116.42,rough)*band(y,1.38,5.48,rough);
-        glow*=mix(.26+.74*grazing,1.,smoothstep(1.52,2.76,y));
-        float casework=band(x,101.3,113.83,rough)*band(y,1.38,3.46,rough);
-        float toe=band(abs(mod(x-${relief.x},${relief.width / 4})-${relief.width / 8}),-.9,1.096,.17);
-        reflected+=vec3(.201,.057,.028)*casework*toe;
-        reflected+=vec3(.21,.195,.175)*casework*band(y,2.6,3.24,.21);
-        reflected+=vec3(3.25,2.73,2.28)*glow;
-        if(floorPoint.z<${memorial.z}) {
-          vec3 seat=floorPoint+ray*((${memorial.z}-floorPoint.z)/ray.z);
-          float bronze=band(seat.x,110.16,112.,.21)*band(seat.y,1.37,3.92,.22);
-          reflected=mix(reflected,vec3(.055,.035,.017),bronze);
-        }
-      }
+      ${historicExhibit ? historicRearReflection : tabletRearReflection}
       if(ray.x>.03 && floorPoint.x<${arcadeX}) {
         vec3 east=floorPoint+ray*((${arcadeX}-floorPoint.x)/ray.x);
         float arcade=band(east.z,8.09,18.04,rough)*band(east.y,2.15,5.43,.72);
@@ -196,17 +281,7 @@ export function reflectedLight(mat: T.MeshPhongMaterial) {
       outgoingLight*=1.-.49*contact;
       float strength=.066+.308*pow(1.-clamp(ray.y,0.,1.),4.);
       outgoingLight=mix(outgoingLight,reflected*courtLight,strength*fade*(.97+grain*.08));
-      // Occlusion at the feet of the display cases, the small plinth
-      // and the blue stanchion. Use distances on the floor, including
-      // when walking behind the sign.
-      vec2 local=floorPoint.xz-vec2(${memorial.x},${memorial.z});
-      float below=1.-smoothstep(.63,1.2,length(local*vec2(.91,1.04)));
-      vec2 delta=abs(floorPoint.xz-vec2(${blueStand.x},${blueStand.z}));
-      below=max(below,1.-smoothstep(.0,.28,length(max(delta-vec2(.31,.17),vec2(0.)))));
-      float plinth=band(abs(mod(floorPoint.x-${relief.x},${relief.width / 4})-${relief.width / 8}),-.9,1.12,.19);
-      float cases=band(floorPoint.x,101.3,113.8,.2)*band(floorPoint.z,${caseFront - 0.13},15.18,.52);
-      below=max(below,cases*(.64+plinth*.36));
-      outgoingLight*=1.-.58*below;
+      ${historicExhibit ? historicFloorOcclusion : tabletFloorOcclusion}
       #include <opaque_fragment>
     `,
       );

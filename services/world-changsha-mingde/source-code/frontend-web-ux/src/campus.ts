@@ -6,6 +6,8 @@ import * as T from "three";
 import { distantLake, distantSports } from "./distant";
 import { neighbours } from "./neighbours";
 import { courts, avenues } from "./courts";
+import { memorialFrontage } from "./court-art";
+import { earlyBend, laterBend } from "./edition";
 import { grove } from "./grove";
 import { classroom, joinWings, artsAndSouth } from "./architecture";
 import { paint, configurePaving } from "./materials";
@@ -98,6 +100,7 @@ export function campus(
     tower(b);
     towerEnd();
     courts(b);
+    if (laterBend) memorialFrontage(b);
     scene.add(b.build("东广场"));
     // Keep buildings as independent batches so the frustum can reject whole wings.
     wings.forEach((w, i) => {
@@ -232,7 +235,9 @@ export function campus(
           const [{ plazaRoom }, room] = await Promise.all([
             import("./hall-plaza"),
             p.lobby < 0 ? import("./sizhen") : import("./library-room"),
-            p.photoHall && import("./shuren-cast").then(({ installCast }) => installCast(b.root)),
+            earlyBend &&
+              p.photoHall &&
+              import("./shuren-cast").then(({ installCast }) => installCast(b.root)),
           ]);
           const face = p.z + (p.lobby * p.depth) / 2;
           const f = facade(b, p.x, face, p.lobby > 0 ? 0 : Math.PI);

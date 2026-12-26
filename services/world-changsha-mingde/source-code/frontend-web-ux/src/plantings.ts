@@ -1,11 +1,14 @@
+import { courtTrees } from "./gym-court-plan";
+import { campusRows, poetryWallTrees, type CampusRow } from "./campus-rows";
 import { squareTrees, artsVerge, topSoil } from "./arts-square-plan";
 import { stepRise } from "./apron";
 import { equipment, deckLevel } from "./exercise-deck";
-import { beforeStand, earlyBend, edition, originalPlan } from "./edition";
+import { beforeStand, earlyBend, edition, laterBend, originalPlan } from "./edition";
 import { rows, belts, streetSide, type Plot } from "./sports-canopy";
 import { offset, track } from "./fixtures";
 import { pitchY, inField } from "./field-plan";
 import { links, walks } from "./covered-plan";
+import { wallRoad } from "./wall-plan";
 import { gap, seeded, wings, inside, pond, pathWidth, survey } from "./site";
 export type Tree = {
   x: number;
@@ -22,7 +25,14 @@ export type Tree = {
   bank?: boolean;
   northGarden?: boolean;
   willow?: boolean;
+  eastBank?: boolean;
   arts?: boolean;
+  campusRow?: CampusRow;
+  movedToVerge?: boolean;
+  movedToWallVerge?: boolean;
+  poetryVerge?: boolean;
+  courtTree?: boolean;
+  leanZ?: number;
 };
 
 // Both lake photographs show two crowns by the gable and one farther
@@ -33,24 +43,35 @@ export const willows: Tree[] = edition
       { x: 114.72, z: -117.2, h: 7.85, r: 2.44 },
       { x: 115.44, z: -122.61, h: 7.32, r: 2.13 },
       { x: 130.44, z: -130.62, h: 8.46, r: 2.82 },
+      // The 2025 canopy nearly closes over the northern fork. Positions,
+      // species on this bank and individual trunk sizes remain estimates.
+      { x: 140.64, z: -122.84, h: 8.24, r: 2.89, eastBank: true },
     ].map((site, i) => ({ ...site, y: 0.05, seed: 82061 + i, tone: 0.37, willow: true }));
 export const lakeBeds = edition
   ? []
   : [
-      { x: 138.38, z: -106.76, width: 1.22, depth: 4.96, height: 0.58, yaw: -0.16 },
-      { x: 139.86, z: -111.69, width: 1.16, depth: 5.45, height: 0.63, yaw: -0.39 },
+      { x: 139.23, z: -106.76, width: 1.22, depth: 4.96, height: 0.58, yaw: -0.16 },
+      { x: 140.66, z: -111.69, width: 1.16, depth: 5.45, height: 0.63, yaw: -0.39 },
     ];
 // 晚26 shows both rows of the blue warning clear of the first stone lion.
 // Place it in the hedge, facing the east approach. Offset inferred in metres.
-export const lakeWarning = { x: 138.73, z: -107.99, yaw: 1.02 };
+export const lakeWarning = { x: 139.64, z: -107.99, yaw: 1.02 };
 
 // 006, 078. MV at 91 s shows thin jointed stems behind a low stone edge.
 // Their positions are inferred, keeping the cross paths and the porch clear.
+const bambooSouth = -87.89;
+const bambooNorth = wallRoad.south + 0.96;
 export const bambooBeds = edition
   ? []
   : [
       { x: 65.02, z: -112.55, width: 1.04, depth: 8.4, height: 4.75 },
-      { x: 64.91, z: -94.19, width: 1.22, depth: 12.6, height: 5.24 },
+      {
+        x: 64.91,
+        z: (bambooSouth + bambooNorth) / 2,
+        width: 1.22,
+        depth: bambooSouth - bambooNorth,
+        height: 5.24,
+      },
     ];
 
 // The August 2025 overhead view constrains the connected canopy, not
@@ -289,8 +310,21 @@ if (beforeStand) {
     }
   }
 }
+// The aerial shows planted verges on both sides of the paved continuation.
+// Retain the existing crowns and clear the stems from the drive and its curbs.
+const wallVerge = new Map([
+  [6559344, -98.62],
+  [1454211, -105.15],
+  [78016, -104.89],
+  [78017, -98.09],
+  [663067, -104.75],
+  [663069, -104.85],
+  [663070, -98.38],
+  [663071, -98.29],
+]);
 function landscape() {
   const existing = plantings();
+  if (laterBend) existing.push(...courtTrees.map((t) => ({ ...t })));
   if (originalPlan) return existing;
   const unique = existing.filter(({ x, z }) => {
     if (x < -165 || (x < -86 && z < -153) || (x < -49 && x > -62 && z > -130 && z < 2))
@@ -307,6 +341,13 @@ function landscape() {
     return true;
   });
   for (const t of unique) {
+    // 光26 (c42d8c7c0202, 949e8371a887) shows clear paving through the
+    // covered-walk junction and trunks beyond the library-side curb.
+    if (laterBend && t.seed === 2880213) {
+      t.x = 75.4;
+      t.z = -98.6;
+      t.movedToVerge = true;
+    }
     const plot = beltAt(t.x, t.z);
     if (plot) ((t.plot = plot), (t.retained = true));
   }
@@ -323,7 +364,16 @@ function landscape() {
     bank: true,
   });
   if (!edition) {
-    unique.push(...willows);
+    unique.push(...willows, ...campusRows(), ...poetryWallTrees);
+    const bankSites = [
+      [134.46, -130.76, 8.2, 2.57],
+      [141.36, -116.45, 7.88, 2.36],
+      [141.08, -110.34, 6.72, 2.08],
+    ] as const;
+    bankSites.forEach(([x, z, h, r], i) => {
+      const seed = 71021 + i;
+      unique.push({ x, z, h, r, seed, eastBank: true, y: 0.05, tone: seeded(seed)() * 0.59 });
+    });
     [...squareTrees, ...artsVerge].forEach((p, i) => {
       const seed = 23071 + i;
       unique.push({
@@ -339,9 +389,16 @@ function landscape() {
       unique.push({ x, z, h, r, seed, y: 0.04, tone: seeded(seed * 239)(), northGarden: true });
     });
   }
-  return earlyBend
-    ? [...unique, ...traced.filter((t) => t.plot !== "SW" && t.plot !== "S"), ...historic]
-    : [...unique, ...traced];
+  if (earlyBend)
+    return [...unique, ...traced.filter((t) => t.plot !== "SW" && t.plot !== "S"), ...historic];
+  const all = [...unique, ...traced];
+  for (const tree of all) {
+    const z = wallVerge.get(tree.seed);
+    if (z === undefined) continue;
+    tree.z = z;
+    tree.movedToWallVerge = true;
+  }
+  return all;
 }
 export const trees = landscape();
 export const photoTrees = trees.filter((t) => t.plot);

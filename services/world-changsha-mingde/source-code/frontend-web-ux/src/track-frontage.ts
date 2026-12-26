@@ -1,7 +1,12 @@
 import { portal } from "./annex-portal";
+import { paintTheaterPlaques, plaquePixels, type PortalBeam } from "./annex-portal-details";
+import { annexReturns, trackWallDepth } from "./annex-plan";
+import { annexBrick, annexPlaster, annexWall } from "./annex-wall";
+import { pitchY } from "./field-plan";
 import type { Builder } from "./kit";
 import { facade } from "./kit";
-import { track } from "./fixtures";
+import { offset, track } from "./fixtures";
+import { label } from "./materials";
 import { base, supports, wings, westBack, endBay } from "./south-bend";
 import { laterBend } from "./edition";
 
@@ -11,6 +16,7 @@ const ash = 0xece4da,
   dark = 0x655445,
   pane = 0x748894,
   shadow = 0x4e5359;
+let theaterLettering: ReturnType<typeof label> | undefined;
 
 // In the field frame, the seating is three metres below the street.
 // The continuous rear elevation and two taller pergolas sit between
@@ -114,35 +120,61 @@ function southBlock(b: Builder) {
     b.box(ash, x, lo, z, w, hi - lo, d, yaw, "stone");
     b.box(0xafa49a, x, lo, z, w + 0.024, 0.67, d + 0.024, yaw);
   });
-  for (const [index, { frame, w, d, height, bays }] of wings.entries()) {
+  for (const [index, [[x, z], [u, v]]] of annexReturns.entries()) {
+    b.box(
+      index === 0 ? annexBrick : annexPlaster,
+      (x + u) / 2,
+      pitchY - 0.12,
+      (z + v) / 2,
+      Math.hypot(u - x, v - z),
+      base - pitchY + 0.12,
+      trackWallDepth,
+      -Math.atan2(v - z, u - x),
+      index === 0 ? "brick" : "stone",
+    );
+  }
+  for (const [index, wing] of wings.entries()) {
+    const { frame, w, d, height, bays } = wing;
     const f = facade(b, frame[0], frame[1], frame[2]);
     if (index === 0) {
-      portal(f, b.low);
+      theaterLettering ??= label(...plaquePixels, paintTheaterPlaques);
+      theaterLettering.alphaTest = 0.42;
+      const position = ([u, y, v]: Parameters<PortalBeam>[1]) => {
+        const [x, z] = offset(frame, u, v);
+        return [x, y, z];
+      };
+      portal(
+        f,
+        b.low,
+        (color, a, c, width) => b.beam("block", color, position(a), position(c), width),
+        theaterLettering,
+      );
       continue;
     }
     const levels = 2;
     const course = (height - base) / levels;
     f("block", 0xe1ded7, 0, base, 0, w, height - base, d, "stone");
-    f("block", brow, 0, base - 0.019, 0, w + 0.21, 0.28, d + 0.21);
+    f("block", brow, 0, base - 0.019, 0.09, w + 0.21, 0.28, d + 0.03);
+    annexWall(f, b.low, wing, index === 2);
     // 080 · 俯25. Equipment positions are approximate.
     const deck = index === 1 ? 0xa29a8c : 0xb9b4a8;
     f("block", deck, 0, height + index * 0.01, 0, w + 0.24, 0.137, d + 0.24);
     for (const sign of [-1, 1]) {
       f("block", ash, 0, height + 0.13, sign * d * 0.5, w + 0.184, 0.424, 0.19);
       f("block", ash, sign * w * 0.5, height + 0.13, 0, 0.19, 0.433, d + 0.19);
-      const face = sign * (d * 0.5 + 0.034);
-      for (let j = 0; j < levels; j++) {
-        const y = base + j * course;
-        f("block", 0xb9b9b6, 0, y + 0.376, face, w, 0.106, 0.175);
-        for (let i = 0; i < bays; i++) {
-          const u = ((i + 0.5 - bays / 2) * w) / bays;
-          const ww = (w / bays) * 0.684;
-          f("block", shadow, u, y + 1.044, face, ww, 1.481, 0.108);
-          f("block", pane, u, y + 1.103, face + sign * 0.052, ww - 0.088, 1.32, 0.053, "glass");
-          f("block", brow, u, y + 0.946, face, ww + 0.192, 0.094, 0.21);
-          f("block", ash, u, y + 1.051, face + sign * 0.074, 0.046, 1.463, 0.031);
-          if (!b.low) f("block", ash, u, y + 2.046, face + sign * 0.071, ww, 0.055, 0.042);
-        }
+    }
+    const face = d * 0.5 + 0.034;
+    for (let j = 0; j < levels; j++) {
+      const y = base + j * course;
+      f("block", 0xb9b9b6, 0, y + 0.376, face, w, 0.106, 0.175);
+      for (let i = 0; i < bays; i++) {
+        const u = ((i + 0.5 - bays / 2) * w) / bays;
+        const ww = (w / bays) * 0.684;
+        f("block", shadow, u, y + 1.044, face, ww, 1.481, 0.108);
+        f("block", pane, u, y + 1.103, face + 0.052, ww - 0.088, 1.32, 0.053, "glass");
+        f("block", brow, u, y + 0.946, face, ww + 0.192, 0.094, 0.21);
+        f("block", ash, u, y + 1.051, face + 0.074, 0.046, 1.463, 0.031);
+        if (!b.low) f("block", ash, u, y + 2.046, face + 0.071, ww, 0.055, 0.042);
       }
     }
     // Keep the centre of the roof clear. A pair of lines crosses the decks,

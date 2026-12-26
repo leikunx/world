@@ -7,7 +7,8 @@ export const beforeStand = choice === "2012";
 export const earlyBend = beforeStand || choice === "memory";
 export const laterBend = !originalPlan && !earlyBend;
 export const edition = originalPlan ? "plan" : beforeStand ? "2012" : earlyBend ? "memory" : "";
-export const landscapeRevision = originalPlan ? 1 : edition ? 3 : 6;
+export const arcadeRevision = 8;
+export const landscapeRevision = originalPlan ? 1 : edition ? 3 : arcadeRevision;
 export const editionQuery = edition ? "&edition=" + edition : "";
 
 export const returnToCampus = edition ? "/?edition=" + edition : "/";

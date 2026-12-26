@@ -1,5 +1,7 @@
 import { test, expect } from "bun:test";
 import { Box3, Vector3 } from "three";
+import { gym } from "../src/field-plan";
+import { laterBend } from "../src/edition";
 import { gallery } from "../src/gallery-plan";
 import {
   allowed,
@@ -265,7 +267,7 @@ test("v1 players displaced by new supports keep their stamps and resume nearby",
     [55, -37],
     [75, -71],
     [76.175, -73.1],
-    [-59, 3.5],
+    [-59, gym.start + 0.1],
     [74.5, -135.5],
     [74.5, -132.5],
     [26.5, -26],
@@ -289,6 +291,28 @@ test("v1 players displaced by new supports keep their stamps and resume nearby",
     visited: saved.visited,
   });
   expect(readSave(JSON.stringify({ ...saved, x: 99, z: -34 }))).toBeUndefined();
+});
+
+test("the old stair toe is now a walkable street and no longer displaces a visitor", () => {
+  if (!laterBend) return;
+  const { rise, ...legacy } = initial();
+  const pose = {
+    ...legacy,
+    v: 1,
+    visited: ["gate", "clock", "garden"],
+    x: -59,
+    z: 3.5,
+    dusk: true,
+  };
+  expect(allowed(pose.x, pose.z)).toBeTrue();
+  for (const save of [pose, { ...pose, rise }])
+    expect(readSave(JSON.stringify(save))).toMatchObject({
+      x: pose.x,
+      z: pose.z,
+      yaw: pose.yaw,
+      visited: pose.visited,
+      dusk: true,
+    });
 });
 
 test("a v1 low flight under the old gallery resumes in clear air without a floor jump", () => {

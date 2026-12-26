@@ -34,6 +34,18 @@ export function libraryEndPost(direction: number) {
     top: 1.29,
   };
 }
+// 001, 光26 40 s and 庆23 image 0. Keep the opening on the centreline.
+// The removable rail lengths and positions on the apron are estimates.
+export const eastRails = edition
+  ? []
+  : [-1, 1].map((side) => ({
+      x: 166.75,
+      z: -34 + side * 5.83,
+      span: 2.82,
+      depth: 0.36,
+      top: 1.09,
+    }));
+
 // Both Baicheng carvings face the street, turned slightly toward each other.
 export function lionPlinth(side: number) {
   const frame: Frame = [159.25, -34 + side * 9.83, Math.PI / 2 + side * 0.18];
@@ -60,7 +72,7 @@ export const forecourtStones = [
     width: 2.82,
     height: 2.48,
     depth: 1.17,
-    tint: 0xd79d78,
+    tint: 0xcab39d,
   },
   {
     id: "virtue-stone",

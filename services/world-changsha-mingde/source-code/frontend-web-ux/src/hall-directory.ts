@@ -3,6 +3,7 @@ import { edition, beforeStand } from "./edition";
 import { offset, track, artsEntry } from "./fixtures";
 import { gym } from "./gym-plan";
 import { rostrum } from "./hall-plan";
+import { sizhenDisplayNote, sizhenDoorNote } from "./hall-interpretation";
 import type { Place, Point, Zone } from "./site";
 
 function entry(
@@ -52,7 +53,7 @@ export const hallEntrances: Place[] = [
     "四箴堂门厅",
     [110, -5.7],
     180,
-    "从广场南侧进门。沿展廊走到木刻前，按 J 或点「读木刻」看简体释文。",
+    sizhenDoorNote + sizhenDisplayNote + "沿展廊走到木刻前，按 J 或点「读木刻」看简体释文。",
   ),
   entry(
     "arts",

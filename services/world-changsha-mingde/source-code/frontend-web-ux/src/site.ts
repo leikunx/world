@@ -1,3 +1,5 @@
+import { laterBend } from "./edition";
+import { clockPlaqueFact, sizhenDoorNote } from "./hall-interpretation";
 import map from "../../../data/survey/grounds.json" with { type: "json" };
 export type Point = readonly [number, number];
 export type Footprint = readonly Point[];
@@ -62,6 +64,13 @@ export interface Place {
   looks?: ReadonlyMap<number, TourLook>;
   zone?: Zone;
 }
+// Room names and floor numbers are documented in the school's 2025 notices.
+export const libraryFloors = [
+  [1, "一楼", "北阅览室、学术报告厅"],
+  [2, "二楼", "海洋图书馆"],
+  [5, "五楼", "明德讲堂"],
+] as const;
+
 export const places: Place[] = [
   {
     id: "gate",
@@ -83,7 +92,9 @@ export const places: Place[] = [
     pitch: 12,
     pin: [79, 27, -34],
     sheet: "clock",
-    note: "穿过钟楼大拱，沿首层连廊到教学内院。外廊上有教室和楼梯间。",
+    note: laterBend
+      ? clockPlaqueFact + "拱外是「樂誠堂」三牌，向西穿拱进内院。"
+      : "此对照版拱外三块牌写作「乐诚堂」。向西穿拱进内院。",
   },
   {
     id: "library",
@@ -94,7 +105,7 @@ export const places: Place[] = [
     pitch: 15,
     pin: [108, 23, -84],
     sheet: "library",
-    note: "黄兴图书馆面向东广场。进一楼阅览区，左边书架上有期刊，前方是楼层导览。",
+    note: "黄兴图书馆面向东广场。游戏开放首层模拟阅览区，可在「楼层与入口」查阅校方资料所载场所。",
   },
   {
     id: "lake",
@@ -149,7 +160,9 @@ export const places: Place[] = [
     pin: [-46, 18, 36],
     zone: "west",
     sheet: "gym",
-    note: "北面宽阔的台阶在绿篱间分成三路。红橙色外框内，玻璃幕墙前的五块金字牌标出馆名。",
+    note: laterBend
+      ? "球馆北入口就在篮球场旁。绕到馆后南侧，从停车坪登上台阶，可见红橙色门廊和雨篷上的五块金字牌。"
+      : "北面宽阔的台阶在绿篱间分成三路。红橙色外框内，玻璃幕墙前的五块金字牌标出馆名。",
   },
   {
     id: "arts",
@@ -169,7 +182,7 @@ export const places: Place[] = [
     heading: -179,
     pitch: 17,
     pin: [112, 21, 10],
-    note: "广场南侧的四箴堂和北侧的图书馆遥相呼应。沿树阵回到东门。",
+    note: sizhenDoorNote + "可入一层模拟木刻展廊。",
   },
 ];
 // A doorway visit does not add an eleventh stop to the historic stamp route.

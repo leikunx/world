@@ -1,5 +1,8 @@
+import { diningRoofDeck, diningRoofOutline, diningWestBeam } from "./dining-roof";
+import { laterBend } from "./edition";
 import { diningLevels, diningStorey } from "./site";
 import { offset } from "./fixtures";
+import type { Solid as CollisionBox } from "./navigation";
 
 // Design study inside the existing 膳食堂 footprint. Local +Z faces out
 // through each doorway. The two rooms share a wall at campus Z = 107.
@@ -75,7 +78,7 @@ export function diningSurface(x: number, z: number) {
     return 0.12;
 }
 
-type Solid<T> = (
+type Solid = (
   x: number,
   z: number,
   w: number,
@@ -83,11 +86,44 @@ type Solid<T> = (
   hi: number,
   lo?: number,
   yaw?: number,
-) => T;
-export function addDiningSolids<T>(solid: Solid<T>) {
-  const top = diningLevels * diningStorey + 3.4;
-  solid(40, 110, 34.34, 44.39, top, diningCeiling);
-  const roof = solid(40, 110, 35.4, 45.6, top, top - 4);
+) => CollisionBox;
+export const previousDiningCore = [
+  40,
+  110,
+  34.34,
+  44.39,
+  diningLevels * diningStorey + 3.4,
+  diningCeiling,
+] as const;
+
+function diningShellSolids(solid: Solid, current: boolean) {
+  const [x, z, coreWidth, coreDepth, top, ceiling] = previousDiningCore;
+  const width = 35.4,
+    depth = 45.6;
+  const bottom = top - 4;
+  const eaves = diningLevels * diningStorey + 0.33;
+  solid(x, z, coreWidth, coreDepth, current ? eaves : top, ceiling);
+  if (!current) return solid(x, z, width, depth, top, bottom);
+
+  diningRoofDeck((_color, u, y, v, w, h, d) => solid(u, v, w, d, y + h, y), eaves);
+  const { east, terraceNorth, terraceSouth } = diningRoofOutline;
+  const west = x - width / 2;
+  const north = z - depth / 2;
+  const south = z + depth / 2;
+  const right = x + width / 2;
+  const frameEnd = diningWestBeam.x + diningWestBeam.width / 2;
+  // Keep the established clearance at the higher roof ends, the west frame
+  // and the east eave. Leave the recessed deck open above its own surface.
+  const westRoof = solid((west + frameEnd) / 2, z, frameEnd - west, depth, top, bottom);
+  const northRoof = solid(x, (north + terraceNorth) / 2, width, terraceNorth - north, top, bottom);
+  solid(x, (terraceSouth + south) / 2, width, south - terraceSouth, top, bottom);
+  solid((east + right) / 2, z, right - east, depth, top, bottom);
+  // The old save recovery still needs the whole former eave footprint.
+  return { ...westRoof, x, rx: northRoof.rx };
+}
+
+export function addDiningSolids(solid: Solid, current = laterBend) {
+  const roof = diningShellSolids(solid, current);
   for (const [x, z, w, d] of diningBack) solid(x, z, w, d, diningCeiling);
   for (const room of diningRooms) {
     const { frame, half, depth, opening, columns, rows, tableWidth, tableDepth, pier, beams } =

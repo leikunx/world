@@ -1,5 +1,6 @@
 import { laterBend } from "./edition";
-import { recessedEdges, apronBack, apronEnd, apronRise } from "./apron";
+import { recessedEdges, apronBack, apronRise } from "./apron";
+import { annexEarthRim, annexRim, annexStepRise } from "./annex-plan";
 import { offset, track } from "./fixtures";
 import { boundary, inside, type Point, type Place } from "./site";
 
@@ -35,15 +36,30 @@ export function inField(x: number, z: number) {
 // The field polygon is used to check tree clearance. The adjacent public
 // apron is a separate space. Cut the two as one floor, without an interior wall.
 // Preserve the former ground level in undated comparison layouts.
-export const apronFill: Point[] = [apronEnd, ...apronBack, basin[9]!, basin[8]!];
-export const excavation = [...basin.slice(0, 8), ...apronFill.slice(0, -1)];
+const apronStart = 7;
+const annexApron = [...annexRim, ...apronBack];
+const shoulder = basin[apronStart - 1]!;
+const apronOutline = (edge: Point[]): Point[] => [
+  shoulder,
+  ...edge,
+  ...basin.slice(apronStart).reverse(),
+];
+export const apronFill = apronOutline(annexApron);
+export const excavation = [...basin.slice(0, apronStart), ...annexApron, basin[9]!];
+const earthApron = [...annexEarthRim(shoulder, apronBack[0]!), ...apronBack];
+export const earthExcavation = [...basin.slice(0, apronStart), ...earthApron, basin[9]!];
+// Match the cut when the historical layouts fill this apron up to street level.
+export const earthApronFill = apronOutline(earthApron);
 const retaining = laterBend
-  ? [...rim.slice(0, 8), ...apronFill.slice(0, -2).map(([x, z]) => fieldCoords(x, z)), rim[9]!]
+  ? [...rim.slice(0, apronStart), ...annexApron.map(([x, z]) => fieldCoords(x, z)), rim[9]!]
   : rim;
 export const lowerGround = (x: number, z: number) =>
-  laterBend && x >= -173 && x <= -123 && z >= 11 && z <= 41 && inside(x, z, apronFill);
+  laterBend && x >= -173 && x <= -88 && z >= 11 && z <= 41 && inside(x, z, apronFill);
+function apronLevel(x: number, z: number) {
+  return pitchY + apronRise(x, z) + annexStepRise(x, z);
+}
 export function pitchSurface(x: number, z: number) {
-  if (lowerGround(x, z)) return pitchY + apronRise(x, z);
+  if (lowerGround(x, z)) return apronLevel(x, z);
   if (inField(x, z)) return pitchY + (laterBend ? apronRise(x, z) : 0);
 }
 
@@ -154,7 +170,7 @@ export function stairs(f: Flight) {
 }
 export function sportSurface(x: number, z: number) {
   if (x > -52 || x < -174 || z < -158 || z > 41) return;
-  if (lowerGround(x, z)) return pitchY + apronRise(x, z);
+  if (lowerGround(x, z)) return apronLevel(x, z);
   const [u, v] = fieldCoords(x, z);
   if (u >= stairOuter && u < 54 && Math.abs(v) < 69) return deckTop;
   if (!inside(u, v, rim)) return;
@@ -177,14 +193,18 @@ export function sportSurface(x: number, z: number) {
   return pitchY + (laterBend ? apronRise(x, z) : 0);
 }
 
-export type Edge = (a: Point, b: Point, kind: "rim" | "side" | "landing" | "behindWall") => void;
+export type Edge = (
+  a: Point,
+  b: Point,
+  kind: "rim" | "side" | "landing" | "behindWall" | "annexWall",
+) => void;
 export function eachEdge(put: Edge) {
   retaining.forEach((p, i) => {
     const next = retaining[(i + 1) % retaining.length]!;
-    // The retaining line in this corner lies inside the solid portal walls.
-    // Keep the level boundary solid but omit the railing through the door.
-    if (laterBend && i >= 9 && i < 9 + recessedEdges) {
-      put(p, next, "behindWall");
+    // Walls and collision follow the annex facade instead of a railing.
+    const apron = i - apronStart;
+    if (laterBend && apron >= 0 && apron < annexRim.length + recessedEdges) {
+      put(p, next, apron < annexRim.length ? "annexWall" : "behindWall");
       return;
     }
     if (i !== 4) {
@@ -206,13 +226,23 @@ export function eachEdge(put: Edge) {
   }
 }
 
-export function terraceSolids(
-  solid: (x: number, z: number, w: number, d: number, hi: number, lo: number, yaw: number) => void,
-) {
-  eachEdge(([u, v], [s, t]) => {
+type TerraceSolid = (
+  x: number,
+  z: number,
+  w: number,
+  d: number,
+  hi: number,
+  lo: number,
+  yaw: number,
+) => void;
+export function terraceSolids(solid: TerraceSolid, annex: TerraceSolid = solid) {
+  eachEdge(([u, v], [s, t], kind) => {
+    if (kind === "annexWall") return;
     const [a, b] = offset(track, u, v),
       [c, d] = offset(track, s, t);
-    solid(
+    const shoulder = laterBend && u === rim[apronStart - 1]![0] && v === rim[apronStart - 1]![1];
+    const put = shoulder ? annex : solid;
+    put(
       (a + c) / 2,
       (b + d) / 2,
       Math.hypot(c - a, d - b) + 0.02,
@@ -260,12 +290,15 @@ export const courtRows = [-48, -16, 16, 48] as const;
 // increasing from the bottom step towards the glass and the main hall.
 export const gym = {
   x: -46.6,
-  start: 3.4,
+  // Leave room between the current court apron and the foot of the stair.
+  // Shorten the lower approach while keeping the upper flight and portal fixed.
+  start: laterBend ? 4.3 : 3.4,
+  lowerRun: laterBend ? 0.215 : 0.3,
   run: 0.3,
   rise: 0.14,
   base: 0.1,
   perFlight: 11,
-  landing: 1.5,
+  landing: laterBend ? 1.45 : 1.5,
   half: 12,
   cheek: 0.38,
   bed: 4.8,
@@ -285,11 +318,11 @@ export const gym = {
 
 const g = gym;
 const flight = (g.perFlight - 1) * g.run;
-export const upperStart = g.start + flight + g.landing;
+export const upperStart = g.start + (g.perFlight - 1) * g.lowerRun + g.landing;
 export const summit = upperStart + flight;
 export const threshold = g.base + g.perFlight * 2 * g.rise;
 function edge(i: number) {
-  return i < g.perFlight ? g.start + i * g.run : upperStart + (i - g.perFlight) * g.run;
+  return i < g.perFlight ? g.start + i * g.lowerRun : upperStart + (i - g.perFlight) * g.run;
 }
 export const gymTreads = Array.from({ length: 2 * g.perFlight }, (_, i) => ({
   from: edge(i),

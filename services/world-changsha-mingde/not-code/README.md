@@ -21,6 +21,8 @@
 
 ## 书香路地点与图志
 
+[书香路实景复核](验收/书香路实景复核/README.md)记录 80 个地点的 77.10 分，附[逐项差异](验收/书香路实景复核/逐项差异.md)。由东门看向乐诚堂钟楼主拱，对照[题牌与门阶](验收/实景勘误/钟楼题牌.md)。按实拍修正的体育馆舞台与食堂窗口仍保留原评分的扣分记录。
+
 [75 分档报告](验收/75分档/README.md)记录艺术馆、操场和食堂修订后的 **75.71 分**。从[艺术馆前坪](https://world-changsha-mingde.leikunx.com/?place=hall-arts-front&view=first)看朝西南的弧形门厅，沿台阶或坡道入馆。可按[三段路线](验收/75分档/复核.md)实走，参照[本档逐项差异](验收/75分档/逐项差异.md)和[70 分档上线记录](验收/70分档/上线.md)复查。
 
 [70 分档报告](验收/70分档/README.md)记录屈子湖畔修订后的 71.08 分。可在[桥头](https://world-changsha-mingde.leikunx.com/?place=lake&view=first)查看路面、石栏、警示牌与垂柳。对照[上一档上线记录](验收/60分档/上线.md)和[全部 464 项差异](验收/70分档/逐项差异.md)，可查每处改动、证据和待核项。[评分约定](现状评分.md)说明如何计权。
@@ -47,7 +49,7 @@
 - [从教室沿风雨长廊去食堂](https://world-changsha-mingde.leikunx.com/?place=covered-walk)。从成德楼一层出发，穿过乐诚堂的底层，绕过宿舍，在学生食堂的生日角停下。按 G 或点「暂停」可以停留，再按一次继续。用摇杆或方向键移动就能接手。想走支廊，可以从西侧门进入图书馆和四箴堂。
 - 沿[木刻与南院](https://world-changsha-mingde.leikunx.com/?route=R12&view=first)进入四箴堂，按 J 或点「读木刻」。左右键切换蔡元培的题跋、龙璋的四箴和校训释义。按 Esc 或 J 返回展廊，再按 G 或点「继续」，从西门走到乐诚堂南院。也可以[直接到四箴堂一楼](https://world-changsha-mingde.leikunx.com/?place=hall-sizhen&view=first)。
 - 沿[学生宿舍北楼](https://world-changsha-mingde.leikunx.com/?place=hall-dorm-north)的门厅进入公共走道。三栋宿舍和教师公寓分别设有首层通道。场馆和公寓楼层的资料与可进入范围见[楼栋说明](hall-access.md)。教学区的折返楼梯为场景推定，详细依据见[楼层记录](teaching-stairs.md)。
-- 在[篮球场](https://world-changsha-mingde.leikunx.com/?place=basketball)按 J 参与投篮，或从[田径场](https://world-changsha-mingde.leikunx.com/?place=terrace)沿石阶上到馆前平台，再从[怀求体育馆北门](https://world-changsha-mingde.leikunx.com/?place=hall-gym)进馆。也可以直接到[馆内投篮](https://world-changsha-mingde.leikunx.com/?place=gym-court&view=first)，看场边记分屏更新。按 Y 还可以参加东门计时跑。详见[篮球场](basketball.md)、[运动区高差](terrain.md)和[游玩对照](play.md)。
+- 在篮球场按 J 参与投篮。从田径场可沿独立双梯上高台，再沿球场旁的窄带走到怀求体育馆北翼，从三个游戏通道之一进馆。红橙门廊和馆名牌位于体育馆南侧停车区一面。也可以直接到馆内投篮，看场边计分屏更新。按 Y 还可以参加东门计时跑。 [篮球场](https://world-changsha-mingde.leikunx.com/?place=basketball) [田径场双梯](https://world-changsha-mingde.leikunx.com/?place=terrace) [北翼进馆台阶](https://world-changsha-mingde.leikunx.com/?place=hall-gym) [馆内投篮](https://world-changsha-mingde.leikunx.com/?place=gym-court&view=first) [室内外篮球玩法](basketball.md) [运动区高差](terrain.md) [游玩对照](play.md)
 
 ## 从书香路东门看校园
 

@@ -71,7 +71,7 @@ const entrance: Spot[] = [
   { id: "stairs", label: "台阶顶端", pose: [110, 0.85, 180, 0] },
   { id: "light", label: "向阳走廊", pose: [110.1, 2.2, 128, -3] },
   { id: "window", label: "高窗", pose: [110, 5.8, -66, 3] },
-  { id: "wood", label: "木刻和铜像", pose: [110, 9.6, 180, -3] },
+  { id: "wood", label: earlyBend ? "木刻和铜像" : "木刻", pose: [110, 9.6, 180, -3] },
   { id: "return", label: "回望广场", pose: [110, 12.1, 0, 6] },
   // Look along the west wing. Both layouts use the same direction and
   // lens, with the visitor's eye 1.70 m above the local floor.

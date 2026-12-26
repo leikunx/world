@@ -1,8 +1,10 @@
 import { type Builder, pi, type Material } from "./kit";
 import * as T from "three";
+import { edition } from "./edition";
 import { gilt, stairGranite } from "./shuren-finish";
 import { porticoVault } from "./shuren-vault";
 import { inscription } from "./materials";
+import { sizhenNorthEntrance } from "./north-lobby";
 import {
   hallX as x,
   northFace,
@@ -22,10 +24,27 @@ import {
   postOffset,
 } from "./shuren-plan";
 
+function sizhenNorthSteps(b: Builder) {
+  // The north frontage photo shows pale stone. The eight game treads still
+  // follow the R12 walk surface because the real entrance section is unknown.
+  const sideBase = 0.062;
+  for (const [i, tread] of northStairs.entries()) {
+    const end = northStairs[i + 1]?.edge ?? northFace;
+    const depth = end - tread.edge;
+    const z = (end + tread.edge) / 2;
+    b.box(0xb2b5af, x, 0.046, z, halfLanding * 2, tread.top - 0.046, depth, 0, "stone");
+    b.box(0xc9cbc4, x, tread.top - 0.028, tread.edge + 0.012, halfLanding * 2, 0.026, 0.026);
+    for (const side of [-1, 1]) {
+      const edge = x + side * (halfLanding + 0.12);
+      b.box(0x9ea29e, edge, sideBase, z, 0.24, tread.top + 0.035 - sideBase, depth, 0, "stone");
+    }
+  }
+  b.box(0xa6a9a3, x, 0.088, -3.59, halfLanding * 2, 0.04, 2.8, 0, "stone");
+}
+
 // Exterior stonework is present even before the interior pack arrives.
 // All supports and tread edges use the same coordinates as the walk.
 export function shurenDeck(b: Builder) {
-  const granite: Material = typeof document === "undefined" ? "stone" : stairGranite();
   const back = 19.25,
     deep = back - northFace;
   b.box(0xbeb6aa, x, ceiling, 10.2, 24, 0.23, deep + 0.03);
@@ -36,6 +55,14 @@ export function shurenDeck(b: Builder) {
       b.box(0x784e48, px, galleryLevel, 10.2, returnRun, s.top - galleryLevel, deep, 0, "stone");
       b.box(0xc6af95, px + side * (returnRun / 2 - 0.022), s.top - 0.012, 10.2, 0.044, 0.014, deep);
     }
+  }
+  if (!edition) {
+    sizhenNorthSteps(b);
+    return;
+  }
+
+  const granite: Material = typeof document === "undefined" ? "stone" : stairGranite();
+  for (const side of [-1, 1]) {
     // Wide solid sides to the entrance steps, with narrow coping.
     for (const [i, tread] of northStairs.entries()) {
       const end = northStairs[i + 1]?.edge ?? northFace;
@@ -93,7 +120,7 @@ export function shurenDeck(b: Builder) {
     b.box(0x362d31, x + off, 0.128, -3.59, 0.066, 0.004, 2.8);
 }
 
-export function shurenCanopy(b: Builder) {
+function previousShurenCanopy(b: Builder) {
   const edge = 0xeee7dc;
   for (const sign of [-1, 1]) {
     for (const off of [postOffset, 6.63])
@@ -165,7 +192,8 @@ export function shurenCanopy(b: Builder) {
   b.box(0xbababd, x, 4.347, -1.246, face + 0.083, 0.025, 0.136);
 
   b.box(0xd4d4da, x, 4.246, -1.238, face + 0.04, 0.134, 0.121, 0, plaster);
-  b.box(0xa3a19f, x, 4.133, -1.25, face, 0.113, 0.114);
+  // The narrow underside return ends inside the upper fascia, clear of the couplet crowns.
+  b.box(0xa3a19f, x, 4.133, -1.25, 8.12, 0.113, 0.114);
   // Low parapet and polished handrail with a fine bright upper rim.
   b.box(0xd9cab4, x, 5.396, -1.186, face + 0.061, 0.051, 0.18);
   b.box(0xcac3b1, x, 5.394, -1.297, face, 0.036, 0.065);
@@ -180,15 +208,13 @@ export function shurenCanopy(b: Builder) {
   for (const sign of [-1, 1]) {
     b.box(0xb7a384, x + sign * 4.154, 4.49, -0.53, 0.18, 1.45, 1.317);
     b.box(0x887864, x + sign * 4.16, 4.28, -0.53, 0.18, 0.226, 1.3);
-    b.box(0xb09d88, x + sign * 5.564, 4.547, -0.387, 2.63, 1.43, 1.719);
-    b.box(0xd0bfa5, x + sign * 5.564, 4.495, -0.387, 2.63, 0.053, 1.72);
-    b.box(0x8d7766, x + sign * 5.566, 4.483, -0.367, 2.63, 0.016, 1.76);
+    // Leave the strip of pier above each board clear of the side fascia.
+    b.box(0xb09d88, x + sign * 5.564, 4.657, -0.387, 2.63, 1.32, 1.719);
+    b.box(0xd0bfa5, x + sign * 5.564, 4.605, -0.387, 2.63, 0.053, 1.72);
+    b.box(0x8d7766, x + sign * 5.566, 4.593, -0.367, 2.63, 0.016, 1.76);
   }
   porticoVault(b, plaster);
-  // Square lacquer signs, from right to left. Preserve the building's
-  // own name at the western entrance, facing the covered walk.
-  const text = (v: string): Material =>
-    typeof document === "undefined" ? "plain" : inscription(v, "#52271e", "#ffe193", 168);
+  // Square lacquer signs in the archived reconstruction.
   for (const [i, glyph] of Array.from("人树德明").entries()) {
     const px = x - letterX[i]!;
     b.box(0x49261c, px, letterY - 0.342, letterZ + 0.003, 0.658, 0.684, 0.074);
@@ -204,8 +230,17 @@ export function shurenCanopy(b: Builder) {
       typeof document === "undefined" ? "plain" : gilt(glyph),
     );
   }
+}
+
+export function shurenCanopy(b: Builder) {
+  if (edition) previousShurenCanopy(b);
+  else sizhenNorthEntrance(b);
+
+  // Keep the building's name at the western entrance, facing the covered walk.
   b.box(0x915d33, 78.22, 2.787, 16.25, 1.32, 0.51, 0.098, -pi / 2);
-  b.box(0xffffff, 78.157, 2.816, 16.25, 1.26, 0.452, 0.032, -pi / 2, text("四箴堂"));
+  const westPlaque =
+    typeof document === "undefined" ? "plain" : inscription("四箴堂", "#52271e", "#ffe193", 168);
+  b.box(0xffffff, 78.157, 2.816, 16.25, 1.26, 0.452, 0.032, -pi / 2, westPlaque);
   for (const [z, base, depth] of [
     [0.19, 4.07, 1.08],
     [1.42, 4.15, 0.62],
@@ -213,6 +248,7 @@ export function shurenCanopy(b: Builder) {
     [6.78, 4.86, 0.5],
     [9.52, 5.12, 0.44],
   ] as const) {
+    if (!edition && z < 1) continue;
     b.box(
       z === 1.42 ? 0xb6b8b7 : z === 6.78 ? 0x585a5c : 0x8f9495,
       x,

@@ -1,3 +1,4 @@
+import * as T from "three";
 import { type Builder, pi, type Material } from "./kit";
 import { paint, decal } from "./materials";
 import { hallX as x, postOffset, pendantZ } from "./shuren-plan";
@@ -64,6 +65,41 @@ function pendant(side: number): Material {
     }),
     false,
   );
+}
+
+function coupletHangers(b: Builder, boardTop: number) {
+  // 光26 at 230.8 s resolves a raised central crest and two open scrolls.
+  // The span is approximately a third of the width of the board below.
+  const cloud = new T.Shape();
+  cloud.moveTo(-0.102, 0);
+  cloud.lineTo(0.102, 0);
+  cloud.quadraticCurveTo(0.104, 0.031, 0.081, 0.04);
+  cloud.quadraticCurveTo(0.049, 0.054, 0.028, 0.082);
+  cloud.quadraticCurveTo(0.016, 0.096, 0, 0.096);
+  cloud.quadraticCurveTo(-0.016, 0.096, -0.028, 0.082);
+  cloud.quadraticCurveTo(-0.049, 0.054, -0.081, 0.04);
+  cloud.quadraticCurveTo(-0.104, 0.031, -0.102, 0);
+  for (const side of [-1, 1]) {
+    const opening = new T.Path();
+    opening.absellipse(side * 0.065, 0.022, 0.022, 0.012, 0, 2 * pi, true, -side * 0.28);
+    cloud.holes.push(opening);
+  }
+  const geometry = new T.ExtrudeGeometry(cloud, {
+    depth: 0.012,
+    bevelEnabled: false,
+    curveSegments: 5,
+  });
+  const pair = new T.InstancedMesh(geometry, b.lib.materials.plain, 2);
+  pair.name = "四箴堂 · 竖联卷云挂件";
+  const at = new T.Matrix4();
+  const color = new T.Color(0x3d3435);
+  for (let i = 0; i < pair.count; i++) {
+    const postX = x + (i === 0 ? -postOffset : postOffset);
+    pair.setMatrixAt(i, at.makeTranslation(postX, boardTop - 0.009, pendantZ - 0.056));
+    pair.setColorAt(i, color);
+  }
+  pair.receiveShadow = true;
+  b.root.add(pair);
 }
 
 // The overhead recess has a shallow cylindrical vault. Short stone
@@ -134,6 +170,8 @@ export function porticoVault(b: Builder, plaster: Material) {
     b.add("column", 0x3f3832, x + u, q - 0.028, -0.656, 0.125, 0.071, 0.125, 0, "plain", 0, roll);
     b.add("column", 0xb3ad91, x + u, q - 0.032, -0.656, 0.079, 0.017, 0.085, 0, "lantern", 0, roll);
   }
+  const boardBottom = 1.931;
+  const boardHeight = 2.558;
   for (const side of [-1, 1]) {
     b.box(0xb8a38f, x + side * 5.35, 5.43, -0.005, 3.32, 1.965, 2.6);
     b.box(0x907252, x + side * 5.35, 6.71, -1.31, 3.32, 0.079, 0.043);
@@ -141,9 +179,8 @@ export function porticoVault(b: Builder, plaster: Material) {
     b.box(0x927d6f, x + side * 3.706, 5.51, -0.282, 0.024, 0.68, 1.698);
     const px = x + side * postOffset;
     const z = pendantZ;
-    b.box(0x41241e, px, 1.931, z, 0.565, 2.558, 0.112);
+    b.box(0x41241e, px, boardBottom, z, 0.565, boardHeight, 0.112);
     b.box(0xffffff, px, 1.952, z - 0.061, 0.538, 2.517, 0.016, pi, pendant(side));
-    b.add("column", 0x663e2e, px, 4.438, z - 0.013, 0.129, 0.078, 0.129);
-    b.box(0x9f8055, px, 4.491, z - 0.04, 0.061, 0.054, 0.037);
   }
+  coupletHangers(b, boardBottom + boardHeight);
 }

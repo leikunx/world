@@ -1,9 +1,12 @@
+import { gymRoof } from "./gym-roof";
 import { drop } from "./field-plan";
 import { gymPreview } from "./gym-plan";
 // Short sightlines through the arcades reach solid objects in another district.
 // Show their footprints with the base Sculta kit until all detail has arrived.
 // The library approach shares its visible bank with the detailed waterfront.
 import { bank } from "./bank";
+import { southShell } from "./gym-south-shell";
+import { laterBend, edition } from "./edition";
 import { arbor, basketball, bridge, offset, track } from "./fixtures";
 import {
   bridgeBase,
@@ -27,7 +30,16 @@ export function distantLake(b: Builder) {
     z0 = Math.min(...zs);
   const width = Math.max(...xs) - x0,
     depth = Math.max(...zs) - z0;
-  b.add("shore", 0x7eadae, x0 + width / 2, -0.013, z0 + depth / 2, width, 0.065, depth);
+  b.add(
+    "shore",
+    edition ? 0x7eadae : 0x465728,
+    x0 + width / 2,
+    -0.013,
+    z0 + depth / 2,
+    width,
+    0.065,
+    depth,
+  );
   bank(b, true);
   const { z } = bridge;
   bridgeBase(b);
@@ -113,9 +125,11 @@ export function distantLake(b: Builder) {
 
 export function distantSports(b: Builder) {
   b.box(0xddd6ce, -49.2, 0, 36, 73.3, 15.17, 31.4);
-  b.box(0xe3dbce, -44, 0, 56.6, 63, 12.5, 11);
+  if (laterBend) southShell(b);
+  else b.box(0xe3dbce, -44, 0, 56.6, 63, 12.5, 11);
   gymPreview(b);
-  b.add("hip", 0x6481a8, -49.2, 15.17, 36, 74.3, 2.31, 32.45);
+  if (laterBend) gymRoof(b);
+  else b.add("hip", 0x6481a8, -49.2, 15.17, 36, 74.3, 2.31, 32.45);
   b.atLevel(-drop, () => {
     const f = facade(b, ...track);
     f("block", 0xb35c4f, 0, -0.02, 0, 91, 0.14, 159);

@@ -1,5 +1,6 @@
 import { laterBend } from "./edition";
 import { gap, survey, pathWidth, type Point } from "./site";
+import { wallCrossing, wallRoad } from "./wall-plan";
 
 // 053. The flag line runs north to south. The centre pole is taller and
 // the northern pole is bare in 光26. Dimensions in metres are D estimates.
@@ -42,6 +43,26 @@ export const westSegments = (a: number, b: number, shift: number) => {
 };
 export const kerbWidth = 0.28,
   kerbTop = 0.188;
+
+// e50a70cacbff shows the gallery road opening into the west lane. Span
+// the verge from just inside the surveyed pavement to the existing asphalt.
+export const westLaneJoin = {
+  west:
+    Math.min(westLane(wallCrossing.north, half)[0], westLane(wallCrossing.south, half)[0]) - 0.1,
+  east: wallCrossing.west,
+  north: wallCrossing.north,
+  south: wallCrossing.south,
+  asphaltTop: 0.078, // Surveyed residential mesh in grounds().
+  floorTop: 0.095, // Existing walking floor along the west lane.
+  crossingTop: wallRoad.top,
+};
+
+export function westLaneJoinSurface(x: number, z: number) {
+  const { west, east, north, south, floorTop, crossingTop } = westLaneJoin;
+  if (!laterBend || x < west || x > east || z < north || z > south) return;
+  return floorTop + ((x - west) / (east - west)) * (crossingTop - floorTop);
+}
+
 export const courtKerbs = laterBend
   ? [
       ...westSegments(-103, -70, -half - 0.13),
@@ -49,7 +70,8 @@ export const courtKerbs = laterBend
       ...westSegments(-51, -45, -half - 0.13),
       ...westSegments(-23, -17, -half - 0.13),
       ...westSegments(-13.5, -2, -half - 0.13),
-      ...westSegments(-102, -81, half + 0.13),
+      // Builder.path extends 0.02 m past each end.
+      ...westSegments(westLaneJoin.south + 0.03, -81, half + 0.13),
       ...westSegments(-79, -67.8, half + 0.13),
       ...westSegments(-0.35, 15.2, half + 0.13),
     ]

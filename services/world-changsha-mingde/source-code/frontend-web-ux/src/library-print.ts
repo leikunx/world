@@ -1,5 +1,5 @@
 import { decal, paint } from "./materials";
-import { seeded } from "./site";
+import { libraryFloors, seeded } from "./site";
 import type { Material } from "./kit";
 
 const sections = [
@@ -164,14 +164,14 @@ function readingSign(low: boolean) {
       ctx.font = "bold 62px STSong, serif";
       ctx.fillText("黄兴图书馆", 55, 141);
       ctx.font = "34px system-ui";
-      ctx.fillText("首  层  阅  览  区", 62, 212);
+      ctx.fillText("游戏楼层导览", 62, 212);
       ctx.font = "bold 40px system-ui";
-      for (const [i, line] of ["阅览区 · 学术报告厅", "明德书吧", "明德讲堂"].entries()) {
+      for (const [i, [floor, , rooms]] of libraryFloors.entries()) {
         const y = 83 + i * 94;
         ctx.fillStyle = "#98442d";
-        ctx.fillText(["1F", "2F", "5F"][i]!, 464, y);
+        ctx.fillText(floor + "F", 464, y);
         ctx.fillStyle = "#273e3d";
-        ctx.fillText(line, 550, y);
+        ctx.fillText(rooms, 550, y, 438);
       }
     }),
   );

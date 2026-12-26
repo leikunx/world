@@ -1,5 +1,6 @@
 import { xinlian } from "./xinlian";
 import { boxJunction, gateZ, zebraZ } from "../box-junction";
+import { eastGateHatching, eastStreetPosts } from "../east-street";
 import { aroundField } from "../field-plan";
 import * as T from "three";
 import { seeded, type Footprint, type Point } from "../site";
@@ -7,7 +8,7 @@ import { paint } from "../materials";
 import { exterior } from "./facade";
 import { addMarket } from "./market";
 import { addNeighbourhoodSigns } from "./signs";
-import { originalPlan } from "../edition";
+import { laterBend, originalPlan } from "../edition";
 import { alongAvenue, streetCrown } from "./street-canopy";
 import { lots, blocks, plants, spans, left, top, right, bottom, streetMap } from "./plan";
 
@@ -299,7 +300,7 @@ export async function streets(
         strip(0, 2.6, -0.08, 7.09, tone(0xb7b2a9, 0xcccac4), 2.1, along, true);
     }
     const byGate = road.id === 186035992 || road.id === 389387467;
-    if (byGate && a[1] > gateZ !== b[1] > gateZ) {
+    if (!laterBend && byGate && a[1] > gateZ !== b[1] > gateZ) {
       const slope = (b[0] - a[0]) / (b[1] - a[1]);
       boxJunction(box, a[0] + (gateZ - a[1]) * slope, gateZ, Math.atan(slope), w / 2 - 1, 7, white);
     }
@@ -327,6 +328,11 @@ export async function streets(
   box(-28, -0.06, 112, 8, 0.155, 10, -0.704, tone(0xe0d4bd, 0xf8f6ed));
   for (let j = -11; j <= 11; j++)
     box(186.7 + j * 1.19, 0.087, zebraZ, 0.62, 0.017, 5.7, 0, 0xf7f6ed);
+  if (laterBend) {
+    eastGateHatching(box, white);
+    const post = new T.CylinderGeometry(0.5, 0.5, 1, 8);
+    eastStreetPosts((x, y, z, d, h, tint) => box(x, y, z, d, h, d, 0, tint, post), white);
+  }
   const bark = tone(0x715f4c, 0xb3aea4);
   const branch =
     foliage && !originalPlan ? new T.CylinderGeometry(0.23, 0.51, 1, 6, 1, true) : undefined;

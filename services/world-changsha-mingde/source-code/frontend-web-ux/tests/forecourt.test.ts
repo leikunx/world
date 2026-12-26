@@ -20,6 +20,7 @@ import {
   libraryBeds,
 } from "../src/fixtures";
 import { walkLocation } from "../src/hud";
+import { inscribedStones } from "../src/inscribed-stones";
 import { Builder, type Library } from "../src/kit";
 import { allowed, cameraBlocked, initial, move } from "../src/navigation";
 import { scultaSolids } from "../src/sculta-solids";
@@ -108,6 +109,33 @@ test("three distinct rocks keep a planar inscription face, closed edges and a no
     expect(
       new Set(Array.from({ length: positions.count }, (_, i) => positions.getZ(i))).size,
     ).toBeGreaterThan(2);
+  }
+});
+test("the history stone's tall foliage stays behind its inscribed face at both detail levels", () => {
+  const material = new MeshBasicMaterial();
+  const library = {
+    materials: { leaves: material, plain: material, stone: material },
+  } as unknown as Library;
+  const {
+    frame: [x, z],
+    width,
+    depth,
+  } = forecourtStones[1];
+  for (const low of [true, false]) {
+    const b = new Builder(library, low);
+    inscribedStones(b);
+    const leaves = [...b.items.values()].find(({ shape }) => shape === "sprig")!;
+    const background = leaves.matrices.filter(
+      ({ elements }) => Math.abs(elements[14] - z) < width / 2 && elements[13] > 1,
+    );
+    expect(background.length).toBeGreaterThan(0);
+    for (const { elements } of background) {
+      // A sprig lies on a square card with a central fold rising to z = 0.91.
+      const front =
+        elements[12] +
+        Math.max((Math.abs(elements[0]) + Math.abs(elements[4])) / 2, 0.91 * elements[8]);
+      expect(front).toBeLessThan(x + depth / 2);
+    }
   }
 });
 test("either lion and each stone can be picked from above, visited and approached without passing through", () => {

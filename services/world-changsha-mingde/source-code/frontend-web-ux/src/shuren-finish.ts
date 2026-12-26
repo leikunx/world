@@ -1,5 +1,5 @@
 import * as T from "three";
-import { paint, tiled } from "./materials";
+import { label, tiled } from "./materials";
 import { seeded } from "./site";
 
 // Flamed granite on the exposed risers. The sheen is concentrated
@@ -118,7 +118,7 @@ const strokes: Record<string, string[]> = {
 };
 export function gilt(glyph: string) {
   const rnd = seeded(glyph.charCodeAt(0));
-  const map = paint(320, 320, (p, w, h) => {
+  const mat = label(320, 320, (p, w, h) => {
     const lacquer = p.createLinearGradient(0, 0, w, h);
     lacquer.addColorStop(0, "#351612");
     lacquer.addColorStop(0.41, "#562925");
@@ -149,9 +149,9 @@ export function gilt(glyph: string) {
       p.lineWidth = 0.19;
       p.stroke(path);
     }
-  });
-  const mat = new T.MeshLambertMaterial({ map, emissiveMap: map, emissive: 0xae906f });
-  mat.name = "decal";
+  }) as T.MeshLambertMaterial;
+  mat.emissiveMap = mat.map;
+  mat.emissive.setHex(0xae906f);
   return mat;
 }
 

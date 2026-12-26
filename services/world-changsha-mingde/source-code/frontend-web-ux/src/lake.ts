@@ -4,10 +4,29 @@ import { crossing } from "./lake-bridge";
 import { pavilion } from "./lake-pavilion";
 import * as T from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
+import { edition } from "./edition";
 import { Builder, pi } from "./kit";
 import { pond, inside } from "./site";
 
 export const waterLevel = 0.052;
+
+// The bridge photo shows an olive-green body beneath distinct reflections.
+// Keep the original palette for the comparison editions. Values are linear RGB.
+const waterAppearance = edition
+  ? {
+      absorption: ".92,.48,.68",
+      dayBed: ".115,.35,.194",
+      duskBed: ".038,.098,.071",
+      body: ".022,.129,.101",
+      reflectance: ".12+.73*fresnel",
+    }
+  : {
+      absorption: ".92,.48,1.16",
+      dayBed: ".076,.114,.028",
+      duskBed: ".024,.043,.012",
+      body: ".033,.068,.014",
+      reflectance: ".025+.83*fresnel",
+    };
 
 // The mirror uses linear output, so the programs compiled for the screen
 // cannot render it. Bind the real target only while submitting work. During
@@ -38,22 +57,24 @@ function prepareMirror(
   } finally {
     renderer.setRenderTarget(target);
   }
-  const jobs = renderer.info.programs?.filter((p) => !existing.has(p)) ?? [];
+  const jobs = new Set(renderer.info.programs?.filter((program) => !existing.has(program)));
   function check() {
     if (gl.isContextLost()) return;
-    // Linking can finish before the driver has finalised the uniform tables.
-    // Initialise at most one per frame while the walk remains responsive.
-    const job = jobs[0];
-    if (
-      job &&
-      (!job.program ||
-        !parallel ||
-        gl.getProgramParameter(job.program as WebGLProgram, parallel.COMPLETION_STATUS_KHR))
-    ) {
+    // Prepare linked uniform tables within a small frame budget while
+    // unfinished links continue in parallel.
+    const deadline = performance.now() + 2;
+    for (const job of jobs) {
+      if (
+        job.program &&
+        parallel &&
+        !gl.getProgramParameter(job.program as WebGLProgram, parallel.COMPLETION_STATUS_KHR)
+      )
+        continue;
       if (job.program) job.getUniforms();
-      jobs.shift();
+      jobs.delete(job);
+      if (performance.now() >= deadline) break;
     }
-    if (jobs.length) requestAnimationFrame(check);
+    if (jobs.size) requestAnimationFrame(check);
     else ready();
   }
   requestAnimationFrame(check);
@@ -120,9 +141,9 @@ function water(b: Builder, renderer: T.WebGLRenderer, scene: T.Scene, refresh: (
     float fresnel=.0204+.9796*pow(1.-cosine,5.);
     vec3 sky=mix(vec3(.47,.7,.82),vec3(.83,.362,.155),dusk);
     // Body colour with estimated 1.2 m depth. There is no underwater camera.
-    vec3 trans=exp(-vec3(.92,.48,.68)*1.2/max(.68,cosine));
-    vec3 bed=mix(vec3(.115,.35,.194),vec3(.038,.098,.071),dusk);
-    vec3 body=mix(vec3(.022,.129,.101)*(1.-.56*dusk),bed,trans);
+    vec3 trans=exp(-vec3(${waterAppearance.absorption})*1.2/max(.68,cosine));
+    vec3 bed=mix(vec3(${waterAppearance.dayBed}),vec3(${waterAppearance.duskBed}),dusk);
+    vec3 body=mix(vec3(${waterAppearance.body})*(1.-.56*dusk),bed,trans);
     vec3 reflection=sky;
     if(mirror>.0){
       vec2 uv=projected.xy/projected.w;
@@ -133,7 +154,7 @@ function water(b: Builder, renderer: T.WebGLRenderer, scene: T.Scene, refresh: (
     }
     vec3 sun=normalize(mix(vec3(224.,259.,235.),vec3(-285.,134.,210.),dusk));
     float glint=pow(max(dot(sun,reflect(-V,N)),0.),320.);
-    gl_FragColor=vec4(mix(body,reflection,.12+.73*fresnel)+vec3(1.,.79,.49)*glint,1.);
+    gl_FragColor=vec4(mix(body,reflection,${waterAppearance.reflectance})+vec3(1.,.79,.49)*glint,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`,

@@ -655,12 +655,12 @@ final class CampusUITests: XCTestCase {
         control("北池俯瞰").tap()
         hasText("林带 · 北池俯瞰")
         shot("North pond · east bank and street")
-        control("明德树人").tap()
+        control("四箴堂").tap()
         hasText("登上八级台阶")
         control("门廊全景").tap()
         hasText("2019 年的合影")
         shot("Covered entry")
-        control("报道机位").tap()
+        control("四箴堂北门").tap()
         hasText("登上八级台阶")
         shot("Eight steps")
         let walk = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "走进画面")).firstMatch
@@ -669,7 +669,7 @@ final class CampusUITests: XCTestCase {
         XCTAssertTrue(walk.wait(for: \.isHittable, toEqual: true, timeout: 10))
         walk.tap()
         XCTAssertTrue(control("校园地图").exists)
-        hasText("明德树人")
+        hasText("四箴堂 · 模拟门廊")
         shot("Entrance from the photograph")
 
         try open("/?place=gate&view=third&prefetch=0")

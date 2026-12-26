@@ -23,7 +23,7 @@
 ## 踏步、外廊与楼梯间的区别
 
 - [中机国际工程设计研究院的搬迁工程项目页](https://www.cmie.cn/img5/603.html)注明 2008 年建成。第 1 图是设计构想，与实建东门、体育馆不同。第 2 图能核对钟楼两侧和教学翼的关系。[第 3 图](https://www.cmie.cn/upload/old_img/202112/5564206264.jpg)可见弼时艺术馆入口弧形石阶和侧坡。[第 4 图](https://www.cmie.cn/upload/old_img/202112/2528247880.jpg)可见拱窗、有扶手的栏杆和调整廊面高度的短梯，画面缺少能判定楼翼或跨层去向的标识。
-- [长沙晚报第 2 图](https://www.icswb.com/upload/site_2_2026/2026/06/23/document_news/sub_108/107279/20260623/document_news_content_6a3a513c0db1a.png)从田径场朝东，右下两路石阶分别从篮球场高台下到跑道边，其中一路带中间平台。地图的[体育馆前场阶道](https://www.openstreetmap.org/way/470178193)及[西北楼南侧阶道](https://www.openstreetmap.org/way/470178192)都在建筑轮廓外，没有给出级数或标高。
+- [长沙晚报第 2 图](https://www.icswb.com/upload/site_2_2026/2026/06/23/document_news/sub_108/107279/20260623/document_news_content_6a3a513c0db1a.png)从田径场朝东，右下两路石阶分别从篮球场高台下到跑道边，其中一路带中间平台。这组双梯位于体育馆西侧。地图标出的馆西跑道阶道及西北楼南侧阶道均在建筑轮廓外，级数和标高待核。 [馆西跑道阶道](https://www.openstreetmap.org/way/470178193) [西北楼南侧阶道](https://www.openstreetmap.org/way/470178192) [运动区地形](terrain.md#从田径场走到怀求体育馆)
 - 乐诚堂三个西山墙都有成列窄窗。北翼内院面有三组水平凸台，中翼西端有旗杆和显示屏，南翼西端大部分被树遮住。[校庆相册](https://www.sina.cn/news/detail/4961891115338184.html)第 4 图里，中栋两侧有台阶从球场通向庭院。窗列、屋面竖井、院前台阶都不足以定位跨层梯间。
 - 成德楼短翼临水的砖山墙向东，长翼南侧外廊向东延伸。校庆相册第 5 图和长沙晚报第 1 图能交叉核对转角的水平楼板、灰柱和砖栏墙。透视让后侧扶手在照片上看起来倾斜，未见相邻两层间的斜梯板。
 - 达材楼的[南侧步道](https://www.openstreetmap.org/way/470178253)、[接西北楼的步道](https://www.openstreetmap.org/way/470178259)和[北段长廊](https://www.openstreetmap.org/way/470178188)支持地面通路的判断，不能证明交接处有楼梯。

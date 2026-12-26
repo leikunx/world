@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 
 const views: [string, string[], string[]][] = [
-  ["shuren", ["architecture", "gallery-cast"], ["sports", "lake", "streets"]],
+  ["shuren", ["architecture"], ["sports", "lake", "streets", "shuren-cast", "gallery-cast"]],
+  ["shuren&edition=memory", ["architecture", "gallery-cast"], ["sports", "lake", "streets"]],
+  ["shuren&edition=2012", ["architecture", "gallery-cast"], ["sports", "lake", "streets"]],
   ["shuren&edition=plan", ["architecture"], ["sports", "lake", "streets", "shuren-cast"]],
   ["track", ["architecture", "sports", "lakeside"], ["shuren-cast"]],
   ["track&spot=corner", ["architecture", "sports"], ["lake", "shuren-cast"]],
@@ -23,6 +25,16 @@ for (const [study, expected, unrelated] of views) {
       await page.goto("/?study=" + study + "&prefetch=0");
       await expect(page.locator("#boot")).toHaveCount(0, { timeout: 25000 });
       await expect(page.locator("#world")).toHaveAttribute("data-study", study.split("&")[0]!);
+      if (study.startsWith("shuren")) {
+        const angles = page.getByRole("navigation", { name: "选择视角" });
+        await expect(angles.locator("a[aria-current]")).toHaveText("四箴堂北门");
+        const mode = page.getByRole("navigation", { name: "场景版本" }).locator("a[aria-current]");
+        await expect(mode).toHaveAttribute("href", "/?study=" + study);
+        await expect(page.locator(".walk-in")).toHaveAttribute(
+          "href",
+          new RegExp((study.split("&")[1] ?? "view=first") + "$"),
+        );
+      }
       const binaries = assets.filter((n) => /\.(glb|bin)$/.test(n));
       const kinds = binaries.map((n) => n.replace(/-(?:[0-9]+-)?[\w-]{8}\.(bin|glb)$/, ""));
       expect([...new Set(kinds)].sort()).toEqual([...expected].sort());

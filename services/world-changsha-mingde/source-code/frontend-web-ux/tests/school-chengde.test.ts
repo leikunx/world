@@ -132,6 +132,37 @@ test("both Sculta profiles retain the windowless lake wall, three raised signs a
   }
 });
 
+test("the south wall separates the classroom sashes and the narrow stair window row in both profiles", () => {
+  for (const low of [true, false]) {
+    const southFace = parts(low)
+      .filter(
+        ({ shape, bounds }) => shape === "block" && Math.abs(bounds.max.z - chengSouth.rear) < 0.24,
+      )
+      .sort((a, b) => b.bounds.max.z - a.bounds.max.z);
+    const finishAt = (x: number, y: number) =>
+      southFace.find(({ bounds: { min, max } }) => x > min.x && x < max.x && y > min.y && y < max.y)
+        ?.finish;
+
+    for (const room of chengSouth.rooms) {
+      const center = (room.left + room.right) / 2;
+      for (const side of [-1, 1]) {
+        const x = center + (side * chengSouth.pitch) / 2;
+        for (const offset of [-0.48, 0.48])
+          expect(finishAt(x + offset, room.y + 1.79)).toBe("clear");
+        for (const offset of [-1.6, 1.6]) expect(finishAt(x + offset, room.y + 1.79)).toBe("brick");
+      }
+    }
+
+    const { x } = chengSouth.stair;
+    for (let floor = 0; floor < chengSouth.n - 1; floor++) {
+      const y = levelY(floor) + storey / 2 + 1.55;
+      expect(finishAt(x + 0.32, y)).toBe("clear");
+      expect(finishAt(x - 0.95, y)).toBe("stone");
+      expect(finishAt(x + 0.95, y)).toBe("stone");
+    }
+  }
+});
+
 function walk(st: State, destination: Point) {
   const { x, z, rise } = st;
   const dx = destination[0] - x,

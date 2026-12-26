@@ -7,7 +7,7 @@ import { allowed, readSave, initial, surface, move, landOrFly } from "../src/nav
 import { Builder, type Library } from "../src/kit";
 import { furnishShuren, tablets } from "../src/sizhen";
 import { shurenCanopy, shurenDeck } from "../src/shuren-shell";
-import { originalPlan } from "../src/edition";
+import { earlyBend, laterBend, originalPlan } from "../src/edition";
 import reference from "../../../test/实景增补/S32-明德树人.json";
 import wide from "../../../test/实景增补/S32-门廊全幅.json";
 import section from "../../../test/实景增补/S32-通行断面.json";
@@ -58,7 +58,36 @@ test("two explicit floor sections, one locked alignment, all old heights recover
     expect(surface(x!, z!)).toBeCloseTo(originalPlan ? 0.35 : y!, 5);
 });
 
-if (!originalPlan) {
+// Keep every S32 image-space check against the retired four-plaque assembly.
+// That photographed beam was subsequently located inside the clock arch.
+// Current entrances have dedicated sizhen-front and clock-porch regressions.
+if (laterBend) {
+  for (const date of ["memory", "2012"])
+    test(
+      "the original S32 assembly keeps its plaque, lamp and pendant alignment in " + date,
+      () => {
+        const child = Bun.spawnSync(
+          [
+            process.execPath,
+            "test",
+            "--preload",
+            join(import.meta.dir, "dataset/memory.mjs"),
+            join(import.meta.dir, "shuren.test.ts"),
+            join(import.meta.dir, "shuren-hangers.test.ts"),
+          ],
+          { env: { ...process.env, MINGDE_EDITION: date } },
+        );
+        const result = child.stdout.toString() + child.stderr.toString();
+        expect(child.exitCode, result).toBe(0);
+        expect(result).toContain("S32 physical plaque placement");
+        expect(result).toContain("the north entrance has two pierced cloud hangers");
+        expect(result).toContain("S32 each lifted cabinet");
+        expect(result).toContain("11 pass");
+      },
+    );
+}
+
+if (earlyBend) {
   for (const compact of [false, true])
     test(
       "S32 physical plaque placement, riser profile and headroom " +
@@ -292,6 +321,9 @@ if (!originalPlan) {
       }
     }
   });
+}
+
+if (!originalPlan) {
   test("S32 arcade rail and posts stop the player without closing the aisle", () => {
     for (const z of [8.29, 11.5, 13.2, 15.22, 16.8, 17.85]) {
       expect(allowed(116.05, z), "open railing at " + z).toBeFalse();
@@ -346,7 +378,7 @@ if (!originalPlan) {
   });
 }
 
-if (!originalPlan) {
+if (earlyBend) {
   test("S32 each lifted cabinet holds two sloping pages above the lip and blocks the aisle edge", () => {
     for (const low of [false, true]) {
       const { elements } = assembly(low);
@@ -394,6 +426,30 @@ if (!originalPlan) {
       // the cross aisle, so one can round it and walk behind the glazing.
       expect(allowed(105.14, 5.12)).toBeFalse();
       expect(allowed(105.14, 5.8)).toBeTrue();
+    }
+  });
+}
+
+if (laterBend) {
+  test("walk and read at the flat wood wall without colliding with retired furnishings", () => {
+    for (const low of [false, true]) {
+      const { read } = assembly(low);
+      for (const [x, z] of [
+        [111.43, 8.96],
+        [111.08, 12.23],
+        [111.08, 13.15],
+        [110, 14.36],
+      ] as const) {
+        expect(read(x, z)).toBeTrue();
+        expect(allowed(x, z)).toBeTrue();
+        const old = { ...initial(), v: 1, layout: 6, x, z, visited: ["gate"], dusk: true };
+        const restored = readSave(JSON.stringify(old))!;
+        expect(restored.visited).toEqual(old.visited);
+        expect(restored.dusk).toBeTrue();
+        expect(allowed(restored.x, restored.z)).toBeTrue();
+      }
+      expect(read(110, -5.7)).toBeFalse();
+      expect(allowed(110, 15.04)).toBeFalse();
     }
   });
 }

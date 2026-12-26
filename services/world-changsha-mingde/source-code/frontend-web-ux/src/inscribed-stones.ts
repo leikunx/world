@@ -12,6 +12,9 @@ function surface(stone: ForecourtStone, compact: boolean) {
   const w = compact ? 384 : 768,
     h = Math.round((w * stone.height) / stone.width);
   const random = seeded(Math.round(stone.width * 1467));
+  const minerals = tall
+    ? ["#60453d6b", "#fff7e8bc", "#a65a434b"]
+    : ["#5e585730", "#fbfcfbb1", "#ac786830"];
   const mat = label(w, h, (ctx) => {
     ctx.fillStyle = "#f6f2ed";
     ctx.fillRect(0, 0, w, h);
@@ -21,7 +24,7 @@ function surface(stone: ForecourtStone, compact: boolean) {
         y = h * random(),
         r = w * (0.012 + random() * 0.123);
       const stain = ctx.createRadialGradient(x, y, 0, x, y, r);
-      stain.addColorStop(0, i % 3 === 0 ? "#5e585730" : i % 3 === 1 ? "#fbfcfbb1" : "#ac786830");
+      stain.addColorStop(0, minerals[i % minerals.length]!);
       stain.addColorStop(1, "#fff0");
       ctx.fillStyle = stain;
       ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
@@ -69,8 +72,11 @@ function surface(stone: ForecourtStone, compact: boolean) {
 }
 function plants(b: Builder, stone: ForecourtStone) {
   const { frame, width, depth, bottom, id } = stone;
+  const history = id === "history-stone";
   const front = depth / 2 + 0.31;
   const n = id === "motto-stone" ? 8 : 10;
+  // 窗24 (7b6820c017ae) shows low green leaves in front of the two columns.
+  const groundcover = history ? [0x789449, 0x637d37, 0x587437] : [0x6b402c, 0x773735, 0x773735];
   if (id !== "motto-stone") {
     const [x, z, yaw] = frame;
     b.add("coping", 0xc1b096, x, 0.025, z, width + 1.13, 0.13, 2.69, yaw, "stone");
@@ -86,14 +92,14 @@ function plants(b: Builder, stone: ForecourtStone) {
       z,
       0.39,
       i % 2 ? 0.24 : 0.273,
-      i % 3 ? 0x773735 : 0x6b402c,
+      groundcover[i % groundcover.length]!,
     );
   }
   if (id === "motto-stone") return;
   for (const side of [-1, 1]) {
     const [x, z] = offset(frame, side * (width / 2 + 0.345), -0.18);
-    shrub(b, x, bottom, z, 0.59, 0.67, 0x70883d);
-    if (id !== "history-stone") continue;
+    shrub(b, x, bottom, z, 0.59, 0.67, history ? 0x496638 : 0x70883d);
+    if (!history) continue;
     const [cx, cz] = offset(frame, side * (width / 2 - 0.01), 0.71);
     // Short rosettes at the base, visible either side of the two columns.
     for (let i = 0; i < (b.low ? 11 : 19); i++) {
@@ -108,6 +114,16 @@ function plants(b: Builder, stone: ForecourtStone) {
         0.062,
       );
     }
+  }
+  if (!history) return;
+  // The taller, dark foliage is behind the rock; the footpath and inscribed face stay clear.
+  for (const [u, height] of [
+    [-0.91, 1.74],
+    [0, 2.16],
+    [0.86, 1.94],
+  ] as const) {
+    const [x, z] = offset(frame, u, -1.02);
+    shrub(b, x, 0.19, z, 0.55, height, 0x385631);
   }
 }
 export function inscribedStones(b: Builder) {

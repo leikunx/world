@@ -3,6 +3,8 @@ import { type Builder, type Material, pi } from "./kit";
 import { paint, decal } from "./materials";
 import { seeded } from "./site";
 import { caseFront, ceiling, hallLevel as floor, hallX, relief } from "./shuren-plan";
+import { shadeTabletWall } from "./shuren-light";
+import { flatTablet } from "./shuren-tablet-plan";
 
 export type Script = { lines: readonly string[] };
 const oak = 0x763c2d,
@@ -36,17 +38,23 @@ function wood(tablet: Script, wide: boolean, low: boolean) {
       // Excerpts only. No transcription of illegible or hidden passages.
 
       const columns = tablet.lines.length;
+      const size = wide ? h * 0.072 : Math.min(h * 0.104, spacing * 0.84);
+      const maxWidth = spacing * (wide ? 0.81 : 0.84);
+      p.font = "600 " + size + "px STKaiti,'Kaiti SC',KaiTi,serif";
       for (let j = 0; j < columns; j++) {
         const line = Array.from(tablet.lines[j]!);
         const x = w - (Math.floor(((j + 0.5) * n) / columns) + 0.5) * spacing;
-        const size = Math.min(h * 0.104, spacing * 0.84);
-        p.font = "600 " + size + "px STKaiti,'Kaiti SC',KaiTi,serif";
+        // The paper shows a lower-left signature. Its exact position on
+        // the ribbed wall beside the statue remains an estimate.
+        const body = wide && j < columns - 3;
+        const start = body ? 0.093 : wide && j === columns - 1 ? 0.55 : 0.137;
+        const pitch = body ? 0.089 : 0.118;
         for (const [k, glyph] of line.entries()) {
-          const y = h * (0.137 + k * 0.118);
+          const y = h * (start + k * pitch);
           p.fillStyle = "#190905";
-          p.fillText(glyph, x + 1, y + 2);
+          p.fillText(glyph, x + 1, y + h * 0.003, maxWidth);
           p.fillStyle = "#af8958";
-          p.fillText(glyph, x, y);
+          p.fillText(glyph, x, y, maxWidth);
         }
       }
     }),
@@ -213,6 +221,93 @@ function exhibit(surface: T.MeshBasicMaterial | T.MeshLambertMaterial, gain: num
   return surface;
 }
 
+function exhibitionWall(b: Builder, lining: T.MeshLambertMaterial) {
+  const { x, z, width } = relief;
+  b.box(0xffffff, x, floor, z + 0.08, width + 0.254, ceiling - floor, 0.2, 0, lining);
+  b.box(0x797872, x, floor, z - 0.031, width + 0.254, 0.192, 0.05);
+  b.box(0xafa69d, x, floor + 0.182, z - 0.047, width + 0.254, 0.043, 0.052);
+}
+
+function flatWood(tablet: Script, low: boolean) {
+  // 箴21, 9f840044f7c6. Use the published excerpts with the photo's color,
+  // planking and direction. Column breaks and letterforms are approximations.
+  const colors = ["#663833", "#76423b", "#6e3c34", "#7b4942", "#6a3a37"];
+  const planks = 24;
+  const random = seeded(2021034);
+  return decal(
+    paint(low ? 1024 : 1536, low ? 340 : 512, (p, w, h) => {
+      const spacing = w / planks;
+      for (let i = 0; i < planks; i++) {
+        const x = i * spacing;
+        p.fillStyle = colors[Math.floor(random() * colors.length)]!;
+        p.fillRect(x, 0, spacing + 1, h);
+        for (let j = 0; j < 24; j++) {
+          p.fillStyle = j % 3 ? "#2d13101d" : "#c695781c";
+          p.fillRect(x + random() * spacing, 0, 0.6 + random() * 0.7, h);
+        }
+        p.fillStyle = "#47231e";
+        p.fillRect(x, 0, w * 0.00095, h);
+        p.fillStyle = "#ae756f65";
+        p.fillRect(x + w * 0.00095, 0, w * 0.0007, h);
+      }
+      p.fillStyle = "#43251f70";
+      p.fillRect(0, 0, w, h * 0.006);
+      p.fillRect(0, h * 0.994, w, h * 0.006);
+      p.textAlign = "center";
+      p.textBaseline = "middle";
+      const columns = tablet.lines.length;
+      const span = Math.max(1, columns - 1);
+      for (const [i, line] of tablet.lines.entries()) {
+        const signature = i === columns - 1;
+        const body = i < columns - 3;
+        const x = w * (0.95 - (0.9 * i) / span);
+        const start = signature ? 0.57 : body ? 0.092 : 0.42;
+        const pitch = body ? 0.11 : 0.092;
+        p.font = "600 " + h * (body ? 0.082 : 0.069) + "px STKaiti,'Kaiti SC',KaiTi,STSong,serif";
+        for (const [j, glyph] of Array.from(line).entries()) {
+          const y = h * (start + j * pitch);
+          p.fillStyle = "#352923";
+          p.fillText(glyph, x + w * 0.0007, y + h * 0.002, w * 0.035);
+          p.fillStyle = ["#719482", "#7b9c89", "#6b8e80"][(i + j) % 3]!;
+          p.fillText(glyph, x, y, w * 0.035);
+        }
+        if (signature) {
+          const size = h * 0.049;
+          // The source resolves the red seal's location, while its marks are indistinct.
+          const y = h * (start + Array.from(line).length * pitch);
+          p.fillStyle = "#963e3b";
+          p.fillRect(x - size / 2, y, size, size);
+        }
+      }
+    }),
+  );
+}
+
+export function flatCarving(b: Builder, tablet: Script) {
+  const { x, base, width, height, face } = flatTablet;
+  const lining = new T.MeshLambertMaterial({ color: 0xddd8ce });
+  lining.name = "decal";
+  exhibit(lining, 0.52);
+  lining.emissive.multiply(lining.color);
+  shadeTabletWall(lining);
+  exhibitionWall(b, lining);
+  b.box(0x979695, relief.x, 5.76, relief.z - 0.058, relief.width + 0.31, 0.17, 0.34);
+  const hasCanvas = typeof document !== "undefined";
+  const finish: Material = hasCanvas ? exhibit(flatWood(tablet, b.low), 0.68) : "plain";
+  const depth = 0.032;
+  b.box(
+    hasCanvas ? 0xffffff : 0x75413b,
+    x,
+    base,
+    face + depth / 2,
+    width,
+    height,
+    depth,
+    pi,
+    finish,
+  );
+}
+
 export function exhibition(b: Builder, tablets: readonly Script[]) {
   const { x, z, width } = relief;
   const labels = typeof document !== "undefined";
@@ -221,9 +316,7 @@ export function exhibition(b: Builder, tablets: readonly Script[]) {
   exhibit(lining, 1.2);
   lining.emissive.multiply(lining.color);
   const body: Material = labels ? cabinet() : "lacquer";
-  b.box(0xffffff, x, floor, z + 0.08, width + 0.254, ceiling - floor, 0.2, 0, lining);
-  b.box(0x797872, x, floor, z - 0.031, width + 0.254, 0.192, 0.05);
-  b.box(0xafa69d, x, floor + 0.182, z - 0.047, width + 0.254, 0.043, 0.052);
+  exhibitionWall(b, lining);
   for (let i = 1; i <= 5; i++)
     b.box(0x938f88, x, floor + i * 0.782, z - 0.022, width + 0.254, 0.008, 0.009);
   for (let i = -4; i <= 4; i++)

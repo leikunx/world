@@ -1,10 +1,14 @@
+import { laterBend } from "./edition";
+import { eastName, gateCouplets, streetDisplay } from "./east-inscription";
+import { eastRails } from "./fixtures";
 import { guardian } from "./east-lions";
 import { type Builder, facade, pi, type Facade } from "./kit";
 import { inscription, label } from "./materials";
+import { gilt } from "./shuren-finish";
 const ivory = 0xfaf1df,
   tile = 0x646871,
-  claret = 0x803632,
-  vermilion = 0x9b4839;
+  claret = laterBend ? 0x593d45 : 0x803632,
+  vermilion = laterBend ? 0x694950 : 0x9b4839;
 const hallBrick = 0xc8896d;
 function gateHouse(f: Facade, sign: number) {
   const a = sign * 14.4;
@@ -58,18 +62,18 @@ export function entrance(b: Builder) {
         f("pillar", claret, x, 0, z, 0.94, 8.7, 0.94, "lacquer");
         f("pillar", 0x877a71, x, 0, z, 1.12, 0.46, 1.12, "stone");
         f("coping", 0xb3a18f, x, 0.43, z, 1.17, 0.19, 1.17);
-        f("block", 0xa96146, x, 7.95, z, 1.23, 0.35, 1.25);
+        f("block", laterBend ? 0x63444a : 0xa96146, x, 7.95, z, 1.23, 0.35, 1.25);
         f("cantilever", claret, x, 6.61, z + d * 0.66, 0.96, 0.79, 0.61, "lacquer", (d * pi) / 2);
         f("cantilever", vermilion, x, 7.74, z + d * 0.37, 1.2, 0.69, 0.55, "lacquer", (d * pi) / 2);
-        f("block", 0x64312b, x, 7.6, z, 0.98, 0.09, 0.99);
+        f("block", laterBend ? 0x493139 : 0x64312b, x, 7.6, z, 0.98, 0.09, 0.99);
       }
       f("block", claret, side * a, 6.75, 0, 0.65, 0.89, 5.34);
     }
     f("block", claret, 0, 6.64, side * 1.85, 18.5, 0.72, 0.8, "lacquer");
-    f("block", 0x5e241d, 0, 8.04, side * 1.88, 20, 0.31, 0.52);
-    f("block", 0x65271e, 0, 6.14, side * 2.37, 10.01, 0.22, 0.48);
-    f("block", 0x5b231d, 0, 7.46, side * 2.37, 10.13, 0.22, 0.48);
-    f("block", ivory, 0, 6.35, side * 2.39, 9.67, 1.1, 0.21);
+    f("block", laterBend ? 0x3c2c38 : 0x5e241d, 0, 8.04, side * 1.88, 20, 0.31, 0.52);
+    f("block", laterBend ? 0x563e45 : 0x65271e, 0, 6.14, side * 2.37, 10.01, 0.22, 0.48);
+    f("block", laterBend ? 0x593e46 : 0x5b231d, 0, 7.46, side * 2.37, 10.13, 0.22, 0.48);
+    f("block", laterBend ? 0xe1e3e5 : ivory, 0, 6.35, side * 2.39, 9.67, 1.1, 0.21);
     f("block", claret, 0, 8.95, side * 1.36, 10.1, 1.2, 0.48, "lacquer");
     for (let j = -2; j <= 2; j += 4)
       f(
@@ -84,28 +88,29 @@ export function entrance(b: Builder) {
         "plain",
         (side * pi) / 2,
       );
-    f("block", 0x59251d, 0, 9.48, side * 1.64, 10.39, 0.109, 0.167);
+    f("block", laterBend ? 0x402b32 : 0x59251d, 0, 9.48, side * 1.64, 10.39, 0.109, 0.167);
     for (let j = -4; j <= 4; j++) {
-      f("block", 0x68281e, j * 1.053, 8.99, side * 1.606, 0.03, 1.014, 0.045);
+      f(
+        "block",
+        laterBend ? 0x482f37 : 0x68281e,
+        j * 1.053,
+        8.99,
+        side * 1.606,
+        0.03,
+        1.014,
+        0.045,
+      );
       for (const y of [6.16, 7.47])
-        f("block", 0x491e17, j * 1.1, y, side * 2.617, 0.016, 0.185, 0.024);
+        f("block", laterBend ? 0x38212a : 0x491e17, j * 1.1, y, side * 2.617, 0.016, 0.185, 0.024);
     }
-    for (const h of [6.35, 7.41]) f("block", 0xd4914c, 0, h, side * 2.51, 9.5, 0.046, 0.025);
+    for (const h of [6.35, 7.41])
+      f("block", laterBend ? 0x5d4245 : 0xd4914c, 0, h, side * 2.51, 9.5, 0.046, 0.025);
   }
-  for (const [i, glyph] of [..."明德中学"].entries()) {
-    f("block", 0xd4a766, (i - 1.5) * 1.66 - 0.35, 6.36, 2.54, 1.11, 1.08, 0.09);
-    f(
-      "block",
-      0xffffff,
-      (i - 1.5) * 1.66 - 0.35,
-      6.38,
-      2.61,
-      1.065,
-      1.04,
-      0.06,
-      inscription(glyph, "#72291e", "#ffe7a3", 204),
-    );
-  }
+  if (laterBend) {
+    eastName(f);
+    gateCouplets(f);
+    approachRails(f);
+  } else originalName(f);
   // A fixed display hangs below the name tablet. Its two faces read
   // independently from the street and the forecourt.
   for (const side of [-1, 1]) {
@@ -126,9 +131,12 @@ export function entrance(b: Builder) {
         ctx.fillStyle = "#ff4942";
         ctx.shadowColor = "#ff3c27";
         ctx.shadowBlur = 8;
-        const text = side === 1 ? "长沙市明德中学" : "坚苦真诚";
-        for (const [i, glyph] of [...text].entries())
-          ctx.fillText(glyph, w / 2 + (i - (text.length - 1) / 2) * 111, h * 0.54);
+        if (laterBend && side === 1) streetDisplay(ctx, w, h);
+        else {
+          const text = side === 1 ? "长沙市明德中学" : "坚苦真诚";
+          for (const [i, glyph] of [...text].entries())
+            ctx.fillText(glyph, w / 2 + (i - (text.length - 1) / 2) * 111, h * 0.54);
+        }
         ctx.fillStyle = "#12090745";
         for (let j = 4; j < h; j += 4) ctx.fillRect(0, j, w, 1);
         for (let i = 4; i < w; i += 4) ctx.fillRect(i, 0, 1, h);
@@ -148,13 +156,14 @@ export function entrance(b: Builder) {
       side === 1 ? 0 : pi,
     );
   }
-  // A narrow bronze plaque on the inner right post, as seen from 书香路.
+  // The bronze school sign is on the far right, one bay outside the red couplet.
   // Only the school name is used. Temporary examination banners are omitted.
-  f("block", 0xb69458, 4.93, 1.37, 2.342, 0.53, 2.88, 0.052);
+  const signX = laterBend ? 8.32 : 4.93;
+  f("block", 0xb69458, signX, 1.37, 2.342, 0.53, 2.88, 0.052);
   f(
     "block",
     0xffffff,
-    4.93,
+    signX,
     1.391,
     2.38,
     0.492,
@@ -172,17 +181,27 @@ export function entrance(b: Builder) {
       for (const [i, char] of [..."明德中学"].entries()) ctx.fillText(char, w / 2, 392 + i * 136);
     }),
   );
-  f("block", 0x773426, 3.16, 6.361, 2.54, 0.465, 1.066, 0.117);
-  f("block", 0xd8ad64, 3.16, 6.445, 2.604, 0.168, 0.16, 0.018);
-  for (const sign of [-1, 1])
-    f("rosette", 0xd8ad64, 3.16, 6.91 + sign * 0.14, 2.612, 0.218, 0.211, 0.033);
   for (const sign of [-1, 1]) {
-    for (let n = 0; n < 7; n++) {
-      f("block", 0x55251e, sign * (0.43 + n * 0.59), 7.91, 0, 0.08, 0.21, 4.35);
-    }
+    if (laterBend) {
+      if (sign === 1) f("block", 0xe4dbc9, 0, 8.108, 0, 19, 0.198, 5.48);
+      for (const u of [1.87, 4.71, 7.84])
+        f("block", 0xd9cabc, sign * u, 7.932, 0, 0.14, 0.182, 4.6);
+    } else
+      for (let n = 0; n < 7; n++) {
+        f("block", 0x55251e, sign * (0.43 + n * 0.59), 7.91, 0, 0.08, 0.21, 4.35);
+      }
     for (const x of [4.93, 8.32])
       for (let i = 1; i < 6; i++) {
-        f("block", 0x5b2924, sign * x, i * 1.02 + 0.28, 2.324, 0.88, 0.016, 0.012);
+        f(
+          "block",
+          laterBend ? 0x3c272f : 0x5b2924,
+          sign * x,
+          i * 1.02 + 0.28,
+          2.324,
+          0.88,
+          0.016,
+          0.012,
+        );
       }
   }
   f(
@@ -218,22 +237,36 @@ export function entrance(b: Builder) {
           0.143,
         );
   }
-  // Pair of open, folded gate leaves at the inner jambs.
+  // The folded leaves stay inside the original obstruction envelopes.
+  // 廊23 shows the control ends inboard, with individual casters below.
+  const frame = laterBend ? 0x858a8e : 0xb0a99a;
+  const cap = laterBend ? 0xbcc1c4 : 0xd0ba86;
+  const brace = laterBend ? 0xa9afb1 : 0xb9ac97;
   for (const side of [-1, 1])
     for (let i = 0; i < 9; i++) {
       const x = side * (2.96 + i * 0.174);
-      f("pillar", 0xb0a99a, x, 0.1, 1.35, 0.057, 1.38, 0.18);
-      f("block", 0xd0ba86, x, 1.407, 1.35, 0.117, 0.091, 0.25);
-      f("block", 0x535558, x, 0.12, 1.35, 0.103, 0.136, 0.24);
+      f("pillar", frame, x, 0.1, 1.35, 0.057, 1.38, 0.18);
+      f("block", cap, x, 1.407, 1.35, 0.117, 0.091, 0.25);
+      if (laterBend) {
+        f("block", 0x4d5155, x, 0.191, 1.35, 0.096, 0.068, 0.241);
+        for (const face of [-1, 1]) {
+          const wheel = 156.35 + face * 0.125;
+          const z = -34 - x;
+          b.beam("column", 0x45484b, [wheel - 0.024, 0.163, z], [wheel + 0.024, 0.163, z], 0.119);
+          const hub = wheel + face * 0.026;
+          b.beam("column", cap, [hub - 0.006, 0.163, z], [hub + 0.006, 0.163, z], 0.053);
+        }
+      } else f("block", 0x535558, x, 0.12, 1.35, 0.103, 0.136, 0.24);
       if (i === 0) {
-        f("pillar", 0x9c8860, x, 0.12, 1.35, 0.207, 1.42, 0.34);
-        f("block", 0xe4ddc6, x, 0.24, 1.535, 0.137, 1.09, 0.022);
+        f("pillar", laterBend ? 0x55585a : 0x9c8860, x, 0.12, 1.35, 0.207, 1.42, 0.34);
+        f("block", laterBend ? 0xdaddd6 : 0xe4ddc6, x, 0.24, 1.535, 0.137, 1.09, 0.022);
+        if (laterBend) f("block", 0xb64633, x, 1.18, 1.55, 0.139, 0.064, 0.017);
       }
       if (i > 0)
         for (const tilt of [-1, 1]) {
           b.beam(
             "column",
-            0xb9ac97,
+            brace,
             [156.493, tilt === 1 ? 0.34 : 1.32, -34 - x],
             [156.493, tilt === 1 ? 1.32 : 0.34, -34 - x + side * 0.174],
             0.035,
@@ -241,6 +274,73 @@ export function entrance(b: Builder) {
         }
     }
 }
+function originalName(f: Facade) {
+  for (const [i, glyph] of [..."明德中学"].entries()) {
+    f("block", 0xd4a766, (i - 1.5) * 1.66 - 0.35, 6.36, 2.54, 1.11, 1.08, 0.09);
+    f(
+      "block",
+      0xffffff,
+      (i - 1.5) * 1.66 - 0.35,
+      6.38,
+      2.61,
+      1.065,
+      1.04,
+      0.06,
+      inscription(glyph, "#72291e", "#ffe7a3", 204),
+    );
+  }
+  f("block", 0x773426, 3.16, 6.361, 2.54, 0.465, 1.066, 0.117);
+  f("block", 0xd8ad64, 3.16, 6.445, 2.604, 0.168, 0.16, 0.018);
+  for (const sign of [-1, 1])
+    f("rosette", 0xd8ad64, 3.16, 6.91 + sign * 0.14, 2.612, 0.218, 0.211, 0.033);
+}
+
+// Freestanding yellow safety rails straddle the east entrance. The posts
+// stand behind the walking edge, clear of the two folding gate leaves.
+export function approachRails(f: Facade, sign = safetyNotice()) {
+  const yellow = 0xf4b52c;
+  for (const { x, z, span, depth, top } of eastRails) {
+    const centre = -34 - z,
+      offset = x - 155;
+    for (const i of [-1, 0, 1]) {
+      const u = centre + (i * span) / 2;
+      f("column", yellow, u, 0.102, offset, 0.104, top - 0.24, 0.104);
+      f("bead", yellow, u, top - 0.16, offset, 0.16, 0.16, 0.16);
+      f("block", 0x36332d, u, 0.102, offset, 0.127, 0.043, depth);
+      f("block", yellow, u, 0.146, offset, 0.104, 0.038, depth - 0.02);
+    }
+    for (const y of [0.262, 0.82]) {
+      f("block", yellow, centre, y, offset, span + 0.12, 0.065, 0.06);
+      for (let i = 0; i < 12; i++)
+        f(
+          "block",
+          0x343333,
+          centre + span * ((i + 0.5) / 12 - 0.5),
+          y - 0.001,
+          offset,
+          span / 24,
+          0.067,
+          0.064,
+        );
+    }
+    // The road-facing transfer has a plain metal back on the campus side.
+    f("block", yellow, centre, 0.496, offset + 0.056, 0.9, 0.378, 0.054);
+    f("block", 0xffffff, centre, 0.51, offset + 0.085, 0.87, 0.35, 0.026, sign);
+  }
+}
+function safetyNotice() {
+  return label(320, 128, (ctx, w, h) => {
+    ctx.fillStyle = "#efbb33";
+    ctx.fillRect(0, 0, w, h);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#352d21";
+    ctx.font = "bold 51px sans-serif";
+    ctx.fillText("校园安全", w / 2, 36);
+    ctx.fillText("人人有责", w / 2, 94);
+  });
+}
+
 // The clock is fixed at 10:58 in this daylight study. Separate applied hour
 // markers sit on the cladding, so the face stays visible even in a CAD export.
 function clockFace(b: Builder, f: Facade) {
@@ -277,6 +377,37 @@ function fanlight(b: Builder, f: Facade, a: number) {
     );
   }
 }
+
+// The east-facing fascia sits behind the stone portal and above the existing
+// 6.94 m collision ceiling. Its ends disappear into the vault shoulders.
+function towerPorch(f: Facade) {
+  const face = -1.05;
+  const span = 6.04;
+  const stone = 0xd6cebf;
+  const rail = 0x625950;
+  f("block", stone, 0, 7.15, face - 0.32, span, 0.56, 0.64);
+  f("block", 0xe7dfd1, 0, 7.083, face, span + 0.05, 0.071, 0.22);
+  f("block", 0xaca9a6, 0, 7.05, face - 0.67, span, 0.041, 1.56);
+  f("block", 0xbebbb2, 0, 7.151, face + 0.003, span, 0.023, 0.03);
+  f("block", 0xbdb3a3, 0, 7.438, face + 0.002, span, 0.012, 0.01);
+  for (let i = -3; i <= 3; i++)
+    f("block", 0xc2b8a7, i * 0.84 + 0.27, 7.174, face + 0.003, 0.012, 0.535, 0.009);
+
+  f("block", rail, 0, 7.82, face - 0.052, 4.85, 0.047, 0.046);
+  for (let i = -4; i <= 4; i++) f("block", rail, i * 0.58, 7.7, face - 0.052, 0.038, 0.133, 0.039);
+
+  // Local X increases from the plaza viewer's left. The artist's brush shape
+  // for 樹 uses the shared material's 树 index.
+  for (const [i, glyph] of [..."人树德明"].entries()) {
+    const x = (i - 1.5) * 1.11;
+    f("block", 0x49261c, x, 7.176, face + 0.036, 0.473, 0.479, 0.076);
+    if (typeof document !== "undefined")
+      f("block", 0xffffff, x, 7.181, face + 0.079, 0.459, 0.467, 0.014, gilt(glyph));
+    f("block", 0x56534e, x, 7.014, face - 0.54, 0.342, 0.041, 0.342);
+    f("block", 0xdbd8cb, x, 7.001, face - 0.54, 0.259, 0.017, 0.259, "lantern");
+  }
+}
+
 export function tower(b: Builder) {
   const f = facade(b, 79, -34, pi / 2);
   for (const side of [-1, 1]) {
@@ -344,6 +475,7 @@ export function tower(b: Builder) {
     }
   }
   f("archband", ivory, 0, 4.29, 4.87, 8.54, 4.29, 0.37);
+  if (laterBend) towerPorch(f);
   for (const side of [-1, 1]) {
     // A rectangular frame fronts a recessed arcade, visible in the plaza photograph.
     f("arch", 0xe4dfd6, side * 8.22, 0, -5.28, 6.9, 5.62, 11.72, "stone");
@@ -354,7 +486,11 @@ export function tower(b: Builder) {
     f("block", hallBrick, side * 8.22, 7.36, 2.19, 6.9, 13.98, 3.32, "brick");
     f("block", ivory, side * 8.22, 7.25, 2.41, 6.9, 0.37, 4.02, "stone");
     f("block", ivory, side * 8.22, 17.88, 3.99, 6.93, 3.55, 1.04, "stone");
-    f("block", ivory, side * 5.24, 0.02, 4.35, 1.32, 21.45, 1.4, "stone");
+    // The plaza-facing pier feet have a shallow stone course along the paving.
+    const pier = side * 5.24;
+    const pierBase = laterBend ? 0.15 : 0.02;
+    f("block", ivory, pier, pierBase, 4.35, 1.32, 21.47 - pierBase, 1.4, "stone");
+    if (laterBend) f("block", 0xf2eee5, pier, 0.02, 4.375, 1.32, 0.13, 1.45, "stone");
     f("block", ivory, side * 11.25, 0.02, 3.87, 1.26, 21.45, 1.4, "stone");
     for (let k = 0; k < 3; k++) {
       const y = 8.44 + k * 3.55;
@@ -381,7 +517,7 @@ export function tower(b: Builder) {
   clockFace(b, f);
   f("block", ivory, 0, 14.96, 4.85, 8.42, 0.79, 0.73, "stone");
   f("block", 0x978674, 0, 14.94, 4.96, 8.44, 0.096, 0.79);
-  for (const [i, t] of [..."乐诚堂"].entries()) {
+  for (const [i, t] of [...(laterBend ? "樂誠堂" : "乐诚堂")].entries()) {
     const px = (i - 1) * 2.13;
     f("block", 0xecdfcc, px, 13.23, 4.996, 1.68, 1.75, 0.62, "stone");
     f("block", 0x42271b, px, 13.32, 5.26, 1.455, 1.55, 0.179);

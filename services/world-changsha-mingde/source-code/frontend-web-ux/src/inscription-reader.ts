@@ -1,6 +1,7 @@
 import { icon } from "./icons";
 import { openReading } from "./reading-dialog";
 import { tablets } from "./sizhen";
+import { sizhenDisplayNote } from "./hall-interpretation";
 import "./inscription-reader.css";
 
 export function readInscriptions(onClose: () => void) {
@@ -12,7 +13,9 @@ export function readInscriptions(onClose: () => void) {
     icon("close") +
     '</button></header><div role="group" aria-label="选择木刻"></div>' +
     '<article aria-live="polite" aria-atomic="true"><h3></h3><p></p><p></p></article>' +
-    "<footer>简体释文 · 木刻依公开资料节选重排</footer>";
+    "<footer>简体释文 · 木刻依公开资料节选重排。" +
+    sizhenDisplayNote +
+    "</footer>";
   let current = 1;
   const buttons = tablets.map((tablet, i) => {
     const button = document.createElement("button");

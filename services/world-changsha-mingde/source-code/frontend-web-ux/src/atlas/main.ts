@@ -23,6 +23,12 @@ import { labels } from "./labels";
 import { picker, groundPicker } from "./picking";
 import { directory, drawings } from "./directory";
 import { fronts } from "./elevation-list";
+import {
+  clockPlaqueHref,
+  clockPlaqueLabel,
+  clockPlaquePlace,
+  isClockPlaqueSearch,
+} from "./clock-plaque";
 
 const pressed = (id: string, value: boolean) => el(id).setAttribute("aria-pressed", String(value));
 const active = (id: string) => el(id).getAttribute("aria-pressed") === "true";
@@ -58,14 +64,14 @@ export async function openCampus() {
   const models = new Map<Model, Promise<Layer>>();
   let current: Layer | undefined;
   let topic = topics.find((t) => t.id === params.get("topic")) as Topic | undefined;
-  let selected = topic
-    ? locate(topic.place)
-    : locate(
-        params.get("gate") === "east"
-          ? "gate"
-          : params.get("gate") || params.get("place") || params.get("scene") || params.get("sheet"),
-      );
-  let angle = topic ? 0 : angleIndex(params.get("angle"));
+  const key =
+    params.get("gate") === "east"
+      ? "gate"
+      : params.get("gate") || params.get("place") || params.get("scene") || params.get("sheet");
+  let plaqueView =
+    !topic && (key === clockPlaquePlace || (!params.has("angle") && isClockPlaqueSearch(key)));
+  let selected = locate(topic?.place ?? (plaqueView ? "passage" : key));
+  let angle = topic ? 0 : plaqueView ? 1 : angleIndex(params.get("angle"));
   // Old campus links could open a gate or a topic directly in colour.
   const underscore = location.pathname === "/sky_view";
   const legacy = !underscore && location.pathname !== "/sky-view";
@@ -240,8 +246,8 @@ export async function openCampus() {
     else if (selected) {
       if (selected.category === "校门")
         query.set("gate", selected.place.id === "gate" ? "east" : "south");
-      else query.set("place", selected.place.id);
-      if (angle) query.set("angle", String(angle + 1));
+      else query.set("place", plaqueView ? clockPlaquePlace : selected.place.id);
+      if (angle && !plaqueView) query.set("angle", String(angle + 1));
     } else if (preset === "plan") query.set("view", "plan");
     if (model === "white") {
       if (share || (!legacy && explicitMode)) query.set("mode", "whitebox");
@@ -370,9 +376,9 @@ export async function openCampus() {
       lake: ["lake-walk", "过桥进亭"],
       chengde: ["lake-ramp", "湖畔坡道"],
       library: ["hall-library", "门厅"],
-      sizhen: ["hall-sizhen", "门厅"],
-      playground: ["bars", "单双杠"],
-      "hall-sizhen": ["shuren", "明德树人"],
+      sizhen: ["hall-sizhen", "展廊"],
+      playground: ["bars&view=first", "单双杠"],
+      "hall-sizhen": ["shuren&view=first", "模拟门廊"],
       arts: ["hall-arts", "入口"],
       gym: ["hall-gym", "北阶"],
       podium: ["hall-rostrum", beforeStand ? "走到树带" : "上看台"],
@@ -380,18 +386,24 @@ export async function openCampus() {
       dorm: ["hall-dorm-north", "北楼"],
     };
     const door = topic ? undefined : entrances[id];
-    hall.hidden = !door;
-    if (door) {
-      hall.href =
-        "/?place=" +
-        door[0] +
-        (["bars", "shuren"].includes(door[0]) ? "&view=first" : "") +
-        editionQuery;
+    const plaqueDoor = !topic && id === "passage" && !plaqueView;
+    hall.hidden = !door && !plaqueDoor;
+    if (plaqueDoor) {
+      hall.href = clockPlaqueHref;
+      hall.textContent = edition ? clockPlaqueLabel(edition) : "从前坪看主拱";
+    } else if (door) {
+      hall.href = "/?place=" + door[0] + editionQuery;
       hall.textContent = door[1];
     }
     el("middleDorm").hidden = el("southDorm").hidden = !!topic || id !== "dorm";
     const enter = el<HTMLAnchorElement>("enter");
-    enter.innerHTML = (gate ? "从此门漫游" : "进入漫游") + " " + icon("arrow");
+    const enterLabel =
+      plaqueView && edition ? clockPlaqueLabel(edition) : gate ? "从此门漫游" : "进入漫游";
+    enter.innerHTML = enterLabel + " " + icon("arrow");
+    if (plaqueView) {
+      enter.href = clockPlaqueHref;
+      return;
+    }
     const link = new URL("/", location.origin);
     if (gate) link.searchParams.set("gate", l.place.id === "gate" ? "east" : "south");
     else link.searchParams.set("place", l.place.id);
@@ -477,6 +489,12 @@ export async function openCampus() {
         if (elapsed > 0 && elapsed < current.entry.duration) wake();
       }
     }
+    // The street may paint before the optional arrival figures have arrived.
+    canvas.dataset.students = current.entry?.root.visible
+      ? "visible"
+      : showStudents()
+        ? "pending"
+        : "off";
     canvas.dataset.district = surroundings() ? (current.streets ? "ready" : "loading") : "off";
     renderer.render(current.scene, lensState.view);
     pins.draw(
@@ -585,10 +603,11 @@ export async function openCampus() {
     setDistrict(around);
     focus();
   }
-  function choose(l: Landmark, t?: Topic, startAngle = 0) {
+  function choose(l: Landmark, t?: Topic, startAngle: number | "plaque" = 0) {
     preset = undefined;
     selected = l;
-    angle = startAngle;
+    plaqueView = startAngle === "plaque";
+    angle = startAngle === "plaque" ? 1 : startAngle;
     topic = t;
     setDistrict(l.area === "周边街区");
     focus();
@@ -597,6 +616,7 @@ export async function openCampus() {
     if (!selected || topic) return;
     if (selected.category === "校门")
       return choose(gates[(gates.indexOf(selected) + delta + gates.length) % gates.length]!);
+    plaqueView = false;
     angle = (angle + delta + selected.viewpoints.length) % selected.viewpoints.length;
     focus();
   }
@@ -812,8 +832,8 @@ export async function openCampus() {
   };
   directory(
     () => selected,
-    (l) => {
-      choose(l);
+    (l, query) => {
+      choose(l, undefined, l.no === 30 && isClockPlaqueSearch(query) ? "plaque" : 0);
       if (legacy && l.area !== "周边街区") void switchModel("sandbox");
     },
     () => district,

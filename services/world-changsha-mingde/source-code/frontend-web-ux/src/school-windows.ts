@@ -1,5 +1,7 @@
 import type { Builder } from "./kit";
 import type { Room } from "./desk-plan";
+import { chengdeCasementGlass } from "./school-chengde-glass";
+import { galleryGlass, type CourtSide } from "./school-gallery-shade";
 import { clearHeight as ceiling, doorWidth, doorHeight, schoolDoors, wall } from "./school-plan";
 
 const casing = 0x877664,
@@ -19,18 +21,23 @@ export function casement(
   h: number,
   count: number,
   variant: number,
+  court: CourtSide = 0,
 ) {
   const color = [0xb1c5c2, 0xcadbdb, 0xc0d1cf, 0x9db7bc][variant % 4]!;
-  b.box(color, x, y, z, w, h, 0.018, 0, "clear");
+  const frame = court ? 0x72645a : casing;
+  const mullion = court ? 0x8e887c : aluminium;
+  // The shaded face is local +Z. Rotate it on north-facing gallery panes.
+  const glass = court ? galleryGlass(b, court) : chengdeCasementGlass(b, x, z);
+  b.box(color, x, y, z, w, h, 0.018, court < 0 ? Math.PI : 0, glass);
   const divider = y + h - (h > 1.6 ? 0.56 : 0.39);
   for (let j = 0; j <= count; j++) {
     const edge = j === 0 || j === count;
     const at = x + (j / count - 0.5) * w;
-    b.box(edge ? casing : aluminium, at, y, z, edge ? 0.069 : 0.048, h, edge ? 0.106 : 0.083);
+    b.box(edge ? frame : mullion, at, y, z, edge ? 0.069 : 0.048, h, edge ? 0.106 : 0.083);
   }
-  b.box(casing, x, divider, z, w, 0.052, 0.084);
-  b.box(aluminium, x, y, z, w, 0.053, 0.097);
-  b.box(casing, x, y + h - 0.05, z, w, 0.05, 0.089);
+  b.box(frame, x, divider, z, w, 0.052, 0.084);
+  b.box(mullion, x, y, z, w, 0.053, 0.097);
+  b.box(frame, x, y + h - 0.05, z, w, 0.05, 0.089);
 }
 function wallPiece(
   b: Builder,
@@ -46,7 +53,7 @@ function wallPiece(
   // Plaster the inner surface alone, without filling in the reveal.
   b.box(chalk, x, y, z - side * (wall / 2 + 0.005), w, h, 0.011);
 }
-export function classroomWalls(b: Builder, room: Room) {
+export function classroomWalls(b: Builder, room: Room, court: CourtSide = 0) {
   const { left, right, front, back, y, variant } = room;
   const width = right - left,
     mid = (right + left) / 2;
@@ -73,8 +80,8 @@ export function classroomWalls(b: Builder, room: Room) {
       doorWidth,
       head - doorHeight - 0.09,
       0.028,
-      0,
-      "clear",
+      court === -1 ? Math.PI : 0,
+      court === -1 ? galleryGlass(b, court) : "clear",
     );
     b.box(frame, x, y + head - 0.069, doorZ, doorWidth, 0.079, 0.24);
     // Leaves are held against the inside reveals, leaving both aisles clear.
@@ -85,14 +92,25 @@ export function classroomWalls(b: Builder, room: Room) {
       b.box(frame, leaf, y + 1.08, front + 0.55 + e * 0.475, 0.061, 0.9, 0.15);
     b.box(0xb6cecc, leaf, y + 1.087, front + 0.55, 0.019, 0.899, 0.806, 0, "clear");
   }
-  for (const sign of [-1, 1]) {
+  for (const sign of [-1, 1] as const) {
     const z = sign === -1 ? doorZ : back + wall / 2;
     const a = sign < 0 ? windowStart : left + 0.39,
       c = sign < 0 ? windowEnd : right - 0.39;
     const w = c - a;
+    const shade = court === sign ? sign : 0;
     wallPiece(b, mid, y + head, z, w, ceiling - head, sign);
     wallPiece(b, mid, y, z, w, sillHeight - 0.054, sign);
-    b.box(sill, mid, y + sillHeight - 0.08, z, w + 0.072, 0.097, 0.35, 0, "stone");
+    b.box(
+      shade ? 0x9f998d : sill,
+      mid,
+      y + sillHeight - 0.08,
+      z,
+      w + 0.072,
+      0.097,
+      0.35,
+      0,
+      "stone",
+    );
     b.box(0x9a9082, mid, y, z - sign * 0.126, w, 0.134, 0.052);
     if (sign === 1) {
       for (const e of [-1, 1])
@@ -111,9 +129,10 @@ export function classroomWalls(b: Builder, room: Room) {
           head - sillHeight,
           4,
           variant + (e > 0 ? 1 : 0),
+          shade,
         );
       }
-    } else casement(b, mid, y + sillHeight, z, w, head - sillHeight, 5, variant + 1);
+    } else casement(b, mid, y + sillHeight, z, w, head - sillHeight, 5, variant + 1, shade);
   }
 }
 

@@ -6,6 +6,7 @@ import {
   courtKerbs,
   kerbWidth,
   kerbTop,
+  westLaneJoin,
   westSegments,
   yellowStripe,
 } from "./west-court-plan";
@@ -77,6 +78,26 @@ export function flagStand(b: Builder) {
 }
 export function westCourt(b: Builder) {
   if (!masts.length) return;
+  const { west, east, north, south, asphaltTop, crossingTop } = westLaneJoin;
+  const run = east - west;
+  const rise = crossingTop - asphaltTop;
+  const grade = Math.atan2(rise, run);
+  const depth = 0.04;
+  // Place the upper face against the surveyed asphalt and the gallery road.
+  b.add(
+    "block",
+    0x888785,
+    (west + east) / 2 + (Math.sin(grade) * depth) / 2,
+    (asphaltTop + crossingTop) / 2 - ((1 + Math.cos(grade)) * depth) / 2,
+    (north + south) / 2,
+    Math.hypot(run, rise),
+    depth,
+    south - north,
+    0,
+    "asphalt",
+    0,
+    grade,
+  );
   for (const [a, c] of yellowStripe) b.path(0xe5b442, a, c, 0.118, 0.094, 0.013, "mark");
   for (const [a, c] of westSegments(-111.5, 28, -3.55))
     b.path(0xe4e3db, a, c, 0.107, 0.092, 0.012, "mark");

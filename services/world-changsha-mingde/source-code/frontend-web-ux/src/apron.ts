@@ -1,3 +1,4 @@
+import { annexRim } from "./annex-plan";
 import { inside, type Point } from "./site";
 
 // 047 and 080 share the level of the green run-off in 跑25 at 87.27 s.
@@ -23,8 +24,7 @@ export const apronBack: Point[] = [
 export const apronEnd: Point = [-124, 22.454];
 export const upperYard: Point[] = [
   ...apronBack.slice(0, portalReturn.length + 1).reverse(),
-  apronEnd,
-  [-110.3, 26.48],
+  ...[...annexRim].reverse(),
   [-88, 20.36],
   [-88, 55.16],
   [-97.4, 55.16],

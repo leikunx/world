@@ -1,7 +1,18 @@
 import { edition as comparisonEdition } from "../edition";
 import { editionQuery } from "../edition";
-import { diningLevels, boundary, inside, pond, survey, theta, type Footprint } from "../site";
+import { appendChengdeFloorNote, chengdeFloorNote } from "../chengde-floors";
+import {
+  diningLevels,
+  boundary,
+  inside,
+  libraryFloors,
+  pond,
+  survey,
+  theta,
+  type Footprint,
+} from "../site";
 import { buildings, type Landmark } from "./catalog";
+import { sizhenExhibitNote } from "../hall-interpretation";
 import measurements from "../../../../data/survey/field-measurements.json";
 
 type FloorGuide = {
@@ -28,7 +39,7 @@ export const floorGuides: Record<string, FloorGuide> = {
   chengde: {
     storeys: 5,
     opened: 5,
-    note: "两翼可走五层。考场公告另列六楼 C602、C603，楼翼和梯间位置待核。",
+    note: chengdeFloorNote,
     entries: [
       ["北翼", classroom("chengde-north")],
       ["南翼", classroom("chengde-south")],
@@ -49,14 +60,17 @@ export const floorGuides: Record<string, FloorGuide> = {
   library: {
     storeys: 5,
     opened: 1,
-    note: "黄兴图书馆一楼有学术报告厅，二楼有明德书吧，五楼设明德讲堂。可从广场或长廊进首层阅览区。楼梯位置待核。",
-    entries: [["阅览区", "hall-library"]],
+    note:
+      "校方资料记载，" +
+      libraryFloors.map(([, floor, rooms]) => floor + "有" + rooms).join("，") +
+      "。游戏仅开放首层模拟阅览区。北阅览室的现状入口和馆内动线待核。",
+    entries: [["首层模拟阅览区", "hall-library"]],
   },
   sizhen: {
     storeys: 5,
     opened: 1,
-    note: "四箴堂设有一楼会议室。首层展廊可读校训木刻，楼层数按设计估算。",
-    entries: [["展廊", "hall-sizhen"]],
+    note: "四箴堂设有一楼会议室，楼层数按设计估算。" + sizhenExhibitNote,
+    entries: [["模拟木刻展廊", "hall-sizhen"]],
   },
   arts: {
     storeys: 4,
@@ -210,9 +224,11 @@ export function inspectBuilding(
       note = document.createElement("span"),
       links = document.createElement("span");
     title.textContent = b.place.name + " · " + label;
-    note.textContent = guide.note;
+    if (b.place.id === "chengde") appendChengdeFloorNote(note);
+    else note.textContent = guide.note;
     links.className = "floor-links";
-    report.append(title, note);
+    report.append(title);
+    if (b.place.id !== "chengde") report.append(note);
     const choices: HTMLButtonElement[] = [];
     // Only the teaching wings have simulated cross-floor routes. Do not
     // turn known storey counts into unverified upper-storey entrances.
@@ -252,6 +268,8 @@ export function inspectBuilding(
       report.append(levels);
     }
     report.append(links);
+    // Present in-world destinations before links to the published exam notices.
+    if (b.place.id === "chengde") report.append(note);
     chooseFloor(1);
     notes.innerHTML =
       '点图中楼块或选择楼名。楼高为 <a href="https://doi.org/10.5281/zenodo.7923866" target="_blank" rel="noreferrer">CNBH 2020</a> 在楼座内 ' +
