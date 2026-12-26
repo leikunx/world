@@ -72,12 +72,14 @@ for index,obj in enumerate(lane_objects+spans+other):
             raise ValueError("Recheck stem base geometry")
         for tree in units:
             foot=tree[tree[:,2]<tree[:,2].min()+.15]
-            if name.startswith(("017-", "019-", "024-", "028-")):
+            # Four hexagonal bases also divide into groups of 16 faces.
+            # Verify each cylinder before any of its points reach the grid.
+            base=np.unique(foot[:,:2],axis=0)
+            if len(base)!=5 or len(np.unique(tree,axis=0))!=10 or np.ptp(tree[:,:2],axis=0).max()>1.:
+                raise ValueError("Recheck five-sided trunk base in "+name)
+            if name.startswith(("006-", "015-", "017-", "019-", "024-", "026-", "028-")):
                 # A trunk can sit almost on a cell boundary.
                 # Cover all cells intersected by its actual trunk footprint.
-                base=np.unique(foot[:,:2],axis=0)
-                if len(base)!=5:
-                    raise ValueError("Recheck trunk base")
                 center=base.mean(0)
                 radius=np.linalg.norm(base-center,axis=1).max()
                 cx,cy=np.rint(center).astype(int)

@@ -1,4 +1,4 @@
-// Straight walks on the shore and next to thin sports equipment. The initial
+// Straight walks on the shore, in sports grounds and on the Sanjiang approach. The initial
 // saved game is the only pose write. All subsequent movement is keyboard input.
 import { gunzipSync } from "node:zlib";
 import assert from "node:assert/strict";
@@ -10,9 +10,13 @@ import { startBackend } from "../../backend-service/index.ts";
 const [pw, client, out, option] = process.argv.slice(2);
 if (!out) throw Error("Pass Playwright manifest, client directory and a fresh results path");
 const { chromium } = createRequire(resolve(pw))("playwright");
-if (option && option !== "--jingjiang") throw Error("Unknown walk plan");
-const courts = option === "--jingjiang";
-const plan = courts ? "京江碰撞复测.json" : "图书馆水岸复测.json";
+const plans = new Map([
+  [undefined, "图书馆水岸复测.json"],
+  ["--jingjiang", "京江碰撞复测.json"],
+  ["--sanjiang", "三江楼前场碰撞复测.json"],
+]);
+const plan = plans.get(option);
+if (!plan) throw Error("Unknown walk plan");
 const spec = JSON.parse(readFileSync(resolve(import.meta.dir, "../../../test/dataset", plan)));
 const write = (name, data) => writeFileSync(join(out, name + ".json"), JSON.stringify(data));
 mkdirSync(out);
@@ -23,6 +27,7 @@ try {
   for (const lane of spec.通道) {
     const page = await browser.newPage({viewport:{width:1280,height:720}});
     const [x, y] = lane.起步;
+    const checkLimit = lane.阻挡 && Number.isFinite(spec.停步上限);
     const yaw = lane.朝向*Math.PI/180;
     const errors = [];
     const result = {name:lane.名称, pass:false, errors, stops:[]};
@@ -35,7 +40,7 @@ try {
       result.stops.push({id, pose:p});
       await page.screenshot({path:join(out, lane.名称+"-"+id+".png")});
       const gap = Math.hypot(p[0]-target[0], p[1]-target[1]);
-      if (courts && id === "end") {
+      if (checkLimit && id === "end") {
         assert(gap <= spec.停步上限, "Stopped too far from obstacle");
         assert(Math.hypot(p[0]-x, p[1]-y) > 1, "No approach");
       } else assert(gap <= spec.允许偏差, id+" missed");
@@ -75,7 +80,7 @@ try {
             const [px,py] = JSON.parse(document.querySelector("#scene").dataset.pose);
             return (!blocked && Math.hypot(px-a,py-b)<.22) || window.blocked>32 ||
               (limit && (a-px)*Math.sin(angle)+(b-py)*Math.cos(angle)<=0);
-          },[...target,collision,yaw,courts && collision],{timeout:16000});
+          },[...target,collision,yaw,checkLimit && collision],{timeout:16000});
           if (collision) assert(await page.evaluate(() => window.blocked>32), "No sustained stop before obstacle");
         } finally {
           await page.keyboard.up(key);
@@ -87,7 +92,7 @@ try {
       assert(frames.length>2);
       let previous;
       for (const [,a,b,z,,,,state,visible] of frames) {
-        if (courts) {
+        if (checkLimit) {
           const remaining = (lane.终点[0]-a)*Math.sin(yaw)+(lane.终点[1]-b)*Math.cos(yaw);
           assert(remaining > 0, "Crossed obstacle centre line");
           if (previous) assert(Math.hypot(a-previous[0], b-previous[1]) <= .401, "Teleport");

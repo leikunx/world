@@ -1,5 +1,6 @@
 """Sanjiang building, south front. Source faces 229, 230 use the first tread
 as datum. The floor pattern belongs south of the roundel (campus GIS view 4).
+The planting and parking strips are in place_015.py.
 Dimensions within each bay are estimates from photographs, not survey data.
 """
 from math import cos, sin, atan2, hypot
@@ -178,36 +179,6 @@ def axis(m):
                (-3.6,-23.58,.377)], [(0,1,2),(0,2,3)], "ccc4b8")
 
 
-def trees(m):
-    # Existing ground-level through paths are left clear. Locate trees on
-    # the flanking lawns. Do not fill across the pond or obscure the sign.
-    trunk=m.part("001-09 前场与进楼路两侧乔木干枝", 176, "post")
-    foliage=m.part("001-10 东侧树丛与沿道成熟冠层", 176)
-    r=m.rng
-    positions=[(x,-30,5.6) for x in (-43,-34,-25,-17,17,24,31,40,48)]
-    positions += [(x,y,rad) for x,y,rad in (
-        (-14.2,-37,4.35),(-21,-37,5.4),(-13.6,-51.4,4.15),(-20.3,-54,5.4),
-        (-11.5,-60,4.0),(-11.4,-69,3.2),(-10.6,-78,3.2))]
-    positions += [(19.2+j*9.2+.067*i, -38-i*8.9, 6.2-.17*i)
-                  for i in range(5) for j in range(4 if i < 3 else 2)]
-    colors=[("294a2d","3d5b30","496d39","3c6132"),("37562d","4c6a30","547734","556f3d"),
-            ("3c5b2b","526b36","5a7b3a","486530"),("28492f","294b30","3a5a30","466330")]
-    for i,(x,y,radius) in enumerate(positions):
-        x+=r.uniform(-.75,.75)
-        y+=r.uniform(-.55,.55)
-        h=radius*1.36+r.uniform(-.25,2.14)
-        trunk.beam((x,y,-.31),(x,y,h),.29,"645943",sides=7)
-        pal=colors[i%len(colors)]
-        for k in range(6):
-            phi=k*2.4+i*.76
-            a,b=x+radius*.51*cos(phi),y+radius*.51*sin(phi)
-            height=h+r.uniform(-1.4,1.4)
-            if k < 3:
-                trunk.beam((x,y,h*.47),(a,b,height),.118,"5c523b",sides=5)
-            foliage.crown(a,b,height,radius*.63,radius*.63,radius*.55,pal,8,5,.22)
-        foliage.crown(x,y,h+radius*.50,radius*.77,radius*.7,radius*.65,pal,9,5,.14)
-
-
 def detail(m):
     t = m.original_triangles(229)
     removed = np.zeros(len(t), dtype=bool)
@@ -218,4 +189,3 @@ def detail(m):
         m.cut(229,int(lo),int(hi-lo))
     m.retain(229,~removed)
     axis(m)
-    trees(m)

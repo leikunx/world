@@ -2,9 +2,9 @@
   "version": 1,
   "id": "001",
   "white": "ec5501a3f5aedee7aa64752c27ab9997e70e92aba9219276dd5ccd5726055de8",
-  "source": "ed1a8c4b0612cbab9bdb0c966632715c75491ae6aedf90209b4affabcbe668fa",
-  "glb": "1938b30a46299f9f702d7802aa7e4ba992f6f4f01393aef4f8411ac79e7fc774",
-  "stream": "a9623635f4c818318101929ae6c83061eddcedb7a2ad8667dc6ddf47bb1c2706",
+  "source": "e205fe7856337eeec9cf28a9faa455eaacc28ad7bfb082c335b4086ef7b09e6b",
+  "glb": "53f4e45bcb7be1f26237a01939be037699f84a4b0babd4cb45c5f27ed9d3df6d",
+  "stream": "0009fc93d82b42942bca0ec744797fbc3b285d2fb3c5667661002803ba7cdb3a",
   "frame": [
     311.35,
     -481.2,
@@ -295,44 +295,6 @@
           325.29253,
           -510.56145,
           0.40108
-        ]
-      ]
-    },
-    {
-      "name": "001-09 前场与进楼路两侧乔木干枝",
-      "start": 10152,
-      "count": 2304,
-      "slot": 176,
-      "collision": "post",
-      "bounds": [
-        [
-          267.73234,
-          -548.87856,
-          -0.31
-        ],
-        [
-          365.03512,
-          -492.43473,
-          11.48679
-        ]
-      ]
-    },
-    {
-      "name": "001-10 东侧树丛与沿道成熟冠层",
-      "start": 12456,
-      "count": 14592,
-      "slot": 176,
-      "collision": "none",
-      "bounds": [
-        [
-          263.37577,
-          -550.84469,
-          1.68738
-        ],
-        [
-          368.48549,
-          -488.70871,
-          17.35083
         ]
       ]
     }

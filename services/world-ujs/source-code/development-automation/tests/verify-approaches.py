@@ -351,8 +351,8 @@ def verify_routes(folder, filename, atlas, surface):
     return details
 
 
-def verify_obstacles(folder, atlas, surface):
-    plan = read(base/"京江碰撞复测.json")
+def verify_obstacles(folder, atlas, surface, filename="京江碰撞复测.json"):
+    plan = read(base/filename)
     results = []
     for rec, lane in zip(read(folder/"summary.json"), plan["通道"], strict=True):
         name = lane["名称"]
@@ -389,8 +389,8 @@ def verify_obstacles(folder, atlas, surface):
     return results
 
 
-def verify_crossings(folder, atlas, surface):
-    plan = read(base/"东山过水复测.json")
+def verify_crossings(folder, atlas, surface, filename="东山过水复测.json"):
+    plan = read(base/filename)
     cases = [(lane, mode["id"]) for lane in plan["通道"] for mode in lane["方式"]]
     results = []
     for rec, (lane, mode) in zip(read(folder/"summary.json"), cases, strict=True):
@@ -488,6 +488,11 @@ def verify(root, tag, timings):
     if "018" in decoded.get("refinements", {}):
         extra["京江通行"] = verify_routes(folder("jj"), "京江通行复测.json", atlas, surface)
         extra["京江碰撞"] = verify_obstacles(folder("block"), atlas, surface)
+    if "015" in decoded.get("refinements", {}):
+        extra["三江楼前场通行"] = verify_crossings(folder("sjdrive"), atlas, surface, "三江楼前场通行复测.json")
+        extra["三江楼前场碰撞"] = verify_obstacles(folder("sjblock"), atlas, surface, "三江楼前场碰撞复测.json")
+    if "026" in decoded.get("refinements", {}):
+        extra["西坪与平台通行"] = verify_crossings(folder("westwalk"), atlas, surface, "西坪与平台通行复测.json")
     if "028" in decoded.get("refinements", {}):
         extra["东山连通"] = verify_routes(folder("eastwalk"), "东山连通复测.json", atlas, surface)
         extra["东山过水"] = verify_crossings(folder("cross"), atlas, surface)

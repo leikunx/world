@@ -184,6 +184,18 @@ bun "$web/walk-routes.mjs" $pw "$run/candidate-$tag" "$run/eastwalk-$tag" --east
 
 构建测试从发布网格和三角面分别检查桥面、河床、水面、栏杆和路点。用 `verify-approaches.py` 重新读回两个方向的逐帧轨迹、运输方式、高差和截图摘要。游戏中的车辆测试不证明实际车道开放情况。
 
+### 三江楼前场与池北平台
+
+对照[建模依据](建模/README.md#三江楼前场与玉带河桥)，分别运行[路口与步道](../test/dataset/三江楼前场通行复测.json)、[停步和返回](../test/dataset/三江楼前场碰撞复测.json)、[西坪与木平台](../test/dataset/西坪与平台通行复测.json)。三组通行、碰撞结果单独记录，不改变现实样本的 109 项分母。
+
+```powershell
+bun "$web/bridge.mjs" $pw "$run/candidate-$tag" "$run/sjdrive-$tag" 015
+bun "$web/library-shore.mjs" $pw "$run/candidate-$tag" "$run/sjblock-$tag" --sanjiang
+bun "$web/bridge.mjs" $pw "$run/candidate-$tag" "$run/westwalk-$tag" 026
+```
+
+沿圆形树池两侧各用步行、驾驶和骑行往返。方格道、西坪斜路和池岸石阶仅测试步行。分别复核脚下地面、水域、中线、转向及阶差。树池与停放车辆的八处边缘必须能持续停步再回到起点。实拍判据仍在固定正面图中检查石栏和弧廊，第一人称截图和分离模型只能用于诊断。
+
 ### 分段加载地面
 
 漫游以 1,800 × 1,800 网格记录碰撞和高度。按由南至北的顺序划为 15 段，每段 120 行，独立 gzip 压缩。离线校验器可按清单顺序解开所有压缩成员，还原完整网格。漫游读取当前存档或所选入口附近的地面，在离边界 10 个模型单位内读入相邻段。这个范围覆盖追尾相机、轮距和一帧移动。水面与楼梯掩码保持独立。白模和沙盘无需步行地面。

@@ -1,5 +1,5 @@
-// Run against a built client. The test starts on dry land south of the bridge
-// via the regular saved-game format. All crossings use keyboard input.
+// Start at each southern endpoint via the regular saved-game format.
+// Crossings, paths and stairs use keyboard input in both directions.
 import { createRequire } from "node:module";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -10,7 +10,7 @@ const [pw,client,out,place="006"]=process.argv.slice(2);
 if(!out)throw Error("Pass Playwright manifest, built client and new output folder");
 const {chromium}=createRequire(resolve(pw))("playwright");
 mkdirSync(out);
-const path={"006":"玉带河桥复测","005":"二号门复测","028":"东山过水复测"}[place];
+const path={"006":"玉带河桥复测","005":"二号门复测","028":"东山过水复测","015":"三江楼前场通行复测","026":"西坪与平台通行复测"}[place];
 if(!path)throw Error("Unknown route "+place);
 const plan=JSON.parse(readFileSync(resolve(import.meta.dir,"../../../test/dataset/"+path+".json"),"utf8"));
 const scripts=plan.通道?.map(lane=>({...plan,...lane}))??[plan];
