@@ -31,6 +31,36 @@ class ArtEvidenceTests(unittest.TestCase):
         self.assertEqual(set(self.places), {str(n) for n in range(411, 431)})
         self.assertEqual(len({row["定位键"] for row in self.places.values()}), 20)
 
+    def test_exterior_seams_and_small_hall_closeups(self):
+        seen = set()
+        for place, name in (("420", "外梯接缝"), ("425", "小厅近景")):
+            folder = self.folders[place]
+            suite = read(folder / ("07-测试用例/" + name + ".json"))
+            source = (folder / suite["依据"]).resolve()
+            self.assertTrue(source.is_relative_to(DATA.resolve()))
+            record = read(source)
+            refs = {r["编号"]: r for r in record["资料"]}
+            self.assertTrue(record["授权"])
+            self.assertEqual(suite["地点"], place)
+            for check in suite["判据"]:
+                self.assertTrue(check["编号"].startswith(place + "-"))
+                self.assertNotIn(check["编号"], seen)
+                seen.add(check["编号"])
+                self.assertIn(check["来源"], refs)
+                self.assertIn(check["维度"], DIMENSIONS)
+                self.assertIn(check["等级"], {"A", "D"})
+                self.assertTrue(check["动作与预期"])
+            if place == "425":
+                self.assertEqual(record["版本"], suite["版本"])
+                self.assertEqual(len({r["出处"] for r in refs.values()}), 2)
+                photos = [p for r in refs.values() for p in r["原片"]]
+                self.assertEqual(len(photos), len({p["摘要"] for p in photos}))
+                self.assertGreaterEqual(len(photos), 3)
+                for photo in photos:
+                    self.assertRegex(photo["摘要"], r"^[0-9a-f]{64}$")
+                    self.assertGreater(photo["字节"], 0)
+        self.assertEqual(len(seen), 9)
+
     def test_west_court_stairs_beyond_the_gate(self):
         source = self.folders["414"] / "01-真实资料/阶顶航拍.json"
         evidence = read(source)
