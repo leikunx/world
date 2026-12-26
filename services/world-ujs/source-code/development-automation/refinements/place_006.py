@@ -74,34 +74,54 @@ def island(m):
     leaves.crown(*tip,1.58,1.57,1.06,shade,7,4,.17)
 
 
-def spring_tree(m,bark,branch,leaf,x,y,h,lean=0.):
-    """The tall rows show light terminal growth and open forks in 院网02."""
-    rgb=("829047","88924a","a3ab62","a0a456","758743")
-    base=(x,y,1.36)
-    leader=(x+lean*.09,y+.12,h*.41)
-    bark.beam((x,y,-.29),base,min(.44,h*.019),"bdb89e",5)
-    branch.beam(base,leader,h*.014,"6b624d",7)
+def spring_tree(m,bark,branch,leaf,x,y,stem,h,lean=0.):
+    """Separate the early shoots on the avenue from the two greener banks."""
+    # 院网02 and 冠层核图02/04. The western crowns are high and touch
+    # one another. On the southern street the open forks are prominent.
+    # A branch emerging from the trunk is thicker than its two lateral
+    # shoots. The fine tips carry short sprays, not a single solid crown.
+    south=y < -620
+    west=not south and x < 320
+    foliage=("4b682f","627f3e","89a24a","63853f","7a913c") if west else (
+        ("9d9757","b3b16d","918750","a6a264","9a9856") if south else
+        ("608342","9ca549","83994b","677b37","7f923a"))
+    # Retain the bases of the smaller river-side trees from place_028.
+    base=(x,y,1.31 if stem<15 else 1.36)
     phase=m.rng.uniform(-pi,pi)
+    fork=(x+lean*.09+.12*cos(phase),y+.12*sin(phase),h*.43)
+    if stem<15:
+        bark.beam((x,y,-.32),base,stem*.021,"b5b2a0",5)
+    else:
+        bark.beam((x,y,-.29),base,min(.44,stem*.019),"bdb89e",5)
+    branch.beam(base,fork,h*.013,"6b624d",7)
+    shoulder_h,tip_h=(.755,.83) if south else (.805,.868)
     for k in range(7):
         a=k*2.39996+phase
-        reach=h*(.25-.025*k)
-        joint=(x+.32*lean+cos(a)*reach*.42,y+sin(a)*reach*.48,h*(.623+.019*k))
+        reach=h*(.263-.024*k)
+        joint=(x+.32*lean+cos(a)*reach*.42,y+sin(a)*reach*.48,h*(.637+.019*k))
         shoulder=(x+.78*lean+cos(a+.11)*reach*.78,y+sin(a+.11)*reach*.72,
-                  h*(.726+.023*k))
-        tip=(x+lean+cos(a)*reach,y+sin(a)*reach,h*(.816+.022*k))
-        branch.beam(leader,joint,h*.0064,"635d4b",5)
-        branch.beam(joint,shoulder,h*.0043,"72614f",5)
-        branch.beam(shoulder,tip,h*.0029,"756654",4)
+                  h*(shoulder_h+.016*k))
+        tip=(x+lean+cos(a)*reach,y+sin(a)*reach,h*(tip_h+.013*k))
+        branch.beam(fork,joint,h*.0054,"635d4b",5)
+        branch.beam(joint,shoulder,h*.0037,"72614f",5)
+        branch.beam(shoulder,tip,h*.0024,"796858",4)
+        # Leave a visible fork, with each terminal twig continuous from
+        # its own attachment. The lean follows the southern crown line.
         for j in range(4):
-            direction=a+j*2*pi/4
-            span=h*m.rng.uniform(.071,.122)
-            side=(tip[0]+span*cos(direction),tip[1]+span*sin(direction),
-                  tip[2]+span*.43*sin(direction))
-            twig=(side[0]+.32*cos(a),side[1]+.47*sin(a),side[2]+.54)
-            branch.beam(shoulder,side,h*.00193,"6c5c49",4)
-            branch.beam(side,twig,h*.00128,"735f4b",4)
-            if (k+j)%3!=0 or k>4:
-                leaf.crown(*twig,span*.81,span*.89,span*.67,rgb,6,3,.29)
+            direction=a+j*pi/2+m.rng.uniform(-.21,.21)
+            span=h*m.rng.uniform(.065,.122)
+            dx,dy=cos(direction),sin(direction)
+            origin=shoulder if j%2 else tip
+            side=(origin[0]+span*.71*dx,origin[1]+span*.71*dy,
+                  origin[2]+span*m.rng.uniform(.09,.42))
+            twig=(side[0]+.33*span*cos(direction+.49),
+                  side[1]+.33*span*sin(direction+.49),side[2]+h*.023)
+            branch.beam(origin,side,h*.0017,"806d58",4)
+            branch.beam(side,twig,max(.025,h*.00114),"887564",3)
+            if south and (k+2*j)%3==0:
+                continue
+            radius=span*(.72 if west else .18 if south else .62)
+            leaf.crown(*twig,radius,radius*.87,radius*.74,foliage,6,3,.26)
 
 
 def markings(m):
@@ -146,21 +166,24 @@ def banks(m):
     leaf=m.part("006-11 河岸与路口成片乔木",291)
     # High canopies flank the carriageway. The gap at x=303 is the
     # western pedestrian approach and the eastern sidewalk stays open.
-    for x,y,h in [
-        (294,-570,17),(289,-588,16),(299,-578,22),(294,-592,18),
-        (300,-596,12),(305,-586,21),(305.6,-575,22),(302,-592,17),
-        (346,-565,16),(342,-570,16),(348,-577,18),(344,-582,15),
-        (350,-591,9),(342.6,-599.7,10),(344.3,-608.4,8)
+    # 柱廊核图06: heights relative to the road are about 20–24 along
+    # the west bank, dropping at the southern lip, 16–23 in the east.
+    # The position, base size and crown height are separate estimates.
+    for x,y,stem,h in [
+        (294,-570,17,20.6),(289,-588,16,23.6),(299,-578,22,21.8),
+        (294,-592,18,20.7),(300,-596,12,18.8),(305,-586,21,24.1),
+        (305.6,-575,22,23.8),(302,-592,17,22.6),
+        (346,-565,16,16.),(342,-570,16,16.3),(348,-577,18,21.9),
+        (344,-582,15,18.5)
     ]:
-        if h>=15:
-            spring_tree(m,bark,branch,leaf,x,y,h)
-        else:
-            tree(m,bark,branch,leaf,x,y,h)
+        spring_tree(m,bark,branch,leaf,x,y,stem,h)
+    for x,y,h in [(350,-591,9),(342.6,-599.7,10),(344.3,-608.4,8)]:
+        tree(m,bark,branch,leaf,x,y,h)
     # 冠层核图02/04 distinguish the high southern row from the northern
     # group. Do not grow trunks out of the current river or the bridge deck.
     for x,y,h,lean in [(318.4,-635.1,29.2,4.17),(347.25,-634.2,28.,-6.44),
                        (319.2,-645.5,28.7,5.87),(349.,-644.5,28.2,-6.82)]:
-        spring_tree(m,bark,branch,leaf,x,y,h,lean)
+        spring_tree(m,bark,branch,leaf,x,y,h,h,lean)
 
 
 def detail(m):

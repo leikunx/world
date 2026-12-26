@@ -165,22 +165,32 @@ def planters(m):
 
 
 def canopy(m,bark,wood,leaf,x,y,h):
-    """High spreading trees along the eastern edge of the central walk."""
+    """Layered broadleaf crowns on the eastern lawn in 冠层核图03."""
     base=(x,y,1.35)
-    fork=(x+.22,y-.12,h*.43)
+    fork=(x+.22,y-.12,h*.49)
     bark.beam((x,y,-.28),base,.33,"bcb39d",5)
-    wood.beam(base,fork,.29,"584b3f",6)
-    for i in range(6):
+    wood.beam(base,fork,min(.29,.021*h),"584b3f",6)
+    # The high northern group spreads west over the junction between
+    # the checkered paving and the narrow walk. The edge falls towards
+    # the open lawn. Keep the original basal radii and stem positions.
+    drift=-1.82 if x<=328 else -.35
+    shade=("39542b","45612b","4e7135","638043","577933")
+    for i in range(7):
         a=i*2.39996+x
-        span=(.225-.022*i)*h
-        knee=(x+cos(a)*span*.41,y+sin(a)*span*.41,h*(.612+.032*i))
-        tip=(x+cos(a)*span,y+sin(a)*span,h*(.74+.029*i))
-        wood.beam(fork,knee,.158,"534633",6)
-        wood.beam(knee,tip,.098,"67513c",5)
-        for j in range(3):
-            d=a+2*pi*j/3
-            center=(tip[0]+1.19*cos(d),tip[1]+1.19*sin(d),tip[2]+.63*sin(d))
-            leaf.crown(*center,2.44,2.53,2.24,("39542b","45612b","4e7135","638043"),7,4,.195)
+        span=(.254-.023*i)*h
+        knee=(x+.32*drift+cos(a)*span*.41,y+sin(a)*span*.41,h*(.65+.021*i))
+        tip=(x+drift+cos(a)*span,y+sin(a)*span,h*(.792+.018*i))
+        wood.beam(fork,knee,min(.14,.01*h),"534633",5)
+        wood.beam(knee,tip,min(.084,.006*h),"67513c",4)
+        for j in range(4):
+            d=a+pi*j/2+m.rng.uniform(-.16,.16)
+            reach=m.rng.uniform(.06,.123)*h
+            center=(tip[0]+reach*cos(d),tip[1]+reach*sin(d),
+                    tip[2]+reach*m.rng.uniform(-.24,.47))
+            wood.beam(tip,center,h*.0024,"67573a",4)
+            r=h*m.rng.uniform(.074,.103)
+            leaf.crown(*center,r,r*.86,r*.79,shade,6,3,.24)
+    leaf.crown(x+drift,y,h*.90,h*.168,h*.166,h*.12,shade,7,4,.16)
 
 
 def planting(m):
@@ -196,20 +206,24 @@ def planting(m):
     leaf=m.part("015-12 三角草坪两侧与前场乔木",291)
     # Curtain of trees east of the axis. Keep the lawn open towards
     # the junction. West of the entry an angled path cuts through a lawn.
+    # 03: relative to the road near 5.3, treetops reach 17–18 at the
+    # north-west corner of this lawn, falling to 7–13 near its middle.
+    # Use the same tree bases for all seasons. Heights are estimates.
+    for x,y,h in [
+        (322,-495,17.8),(328,-493,16.9),(342,-495,13.9),
+        (350,-495,15),(326,-501,14.),(332,-503,8.3),(340,-503,13.9),
+        (349,-502,15),(359,-503,14),(352,-507,17),(343,-516,12.),
+        (354,-517,18),(367,-531,14)
+    ]:
+        canopy(m,bases,limbs,leaf,x,y,h)
     for x,y,h in [
         (280,-495.6,8),(274,-507,9),(270,-513,10),(291,-500,6.7),
-        (297,-504,7.6),(298,-500,10.5),(322,-495,18.6),(328,-493,18.3),
-        (334,-494,12),(342,-495,16),(350,-495,15),(358,-494,13),
-        (326,-501,15),(332,-503,14),(340,-503,17),(349,-502,15),
-        (359,-503,14),(334,-509,10),(340,-508,13),(352,-507,17),
-        (343,-516,14),(354,-517,18),(364,-516,12),
-        (350,-524,13),(360,-525,13),(354,-532,11),(367,-531,14),
+        (297,-504,7.6),(298,-500,10.5),(334,-494,12),(358,-494,13),
+        (334,-509,10),(340,-508,13),(364,-516,12),
+        (350,-524,13),(360,-525,13),(354,-532,11),
         (361,-540,13),(353,-545,8),(345,-546,7),(341,-547,6.6)
     ]:
-        if h>=14:
-            canopy(m,bases,limbs,leaf,x,y,h)
-        else:
-            tree(m,bases,limbs,leaf,x,y,h)
+        tree(m,bases,limbs,leaf,x,y,h)
     # 西坪核图01/04. High spreading canopy above the pale paving,
     # leaving the central lawn and the diagonal walk free of trunks.
     for x,y,h in [(293,-511.4,11.5),(301.7,-508.7,13.6),(300,-520,11.3),
@@ -220,6 +234,12 @@ def planting(m):
     tree(m,bases,limbs,leaf,301,-500,6.2)
     # The diagonal planting edge against the grass is distinct from the
     # linear line of two-wheelers. Do not place solid stems in the path.
+    # This hedge is solid. Give it its own stream at the start of the
+    # original 015 hedge mesh (14,887 complete draws and one half-word).
+    # Changes to canopy detail must never move its collision boundary.
+    m.rng=np.random.default_rng(15)
+    m.rng.bit_generator.advance(14887)
+    m.rng.integers(2**32,dtype=np.uint32)
     hedge=m.part("015-13 弧形绿篱和车位分隔",176,"wall")
     for i in range(22):
         t=i/21
