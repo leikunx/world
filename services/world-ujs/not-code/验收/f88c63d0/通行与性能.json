@@ -1,0 +1,2853 @@
+{
+  "版本": "f88c63d0f0c661338179af1a72ab0b28b6467b3a",
+  "约定": "UJS-20261225.1",
+  "资产图谱": "atlas-5b9e7e56.bin",
+  "客户端文件数": 191,
+  "客户端字节": 11110090,
+  "最大文件字节": 96000,
+  "三角面": 2818178,
+  "复测机位": 64,
+  "路线复核": [
+    {
+      "路线": "R1",
+      "双向路点数": 54,
+      "最大路点偏差": 0.51737,
+      "最大单帧平移": 0.3976,
+      "移动帧": 14869,
+      "轨迹摘要": "60f9532d00cab4f4f2c815f1bbb416023223addcca380088adc988ad277263ba",
+      "距离": 1997.28,
+      "停点摘要": [
+        "60b641b8be72dc1548bedf5c66ee9ddeca2e8e3f2071cd24dfdaebfd5ad0bf73",
+        "be324f129b2250292855b636d73693eccc8648923f2e2f633712fddd990ae87c",
+        "dfb40e459e75803df204d979f1d93db7862c39e192185b2ea523bd5d5abb5990",
+        "cf1da3bdbb289cfb290efe6b6dd195953af047012cc8b0ce79f66cdf0a1861dd",
+        "0a6762f7f70fb4b88db0bed5dbeda22c6925b7ce53570255989676625a01a736",
+        "dd0bf86f24d1eef988cce6def9ab8add42cbad9ad95db18ef03e0863f2186179",
+        "fdcfa88b3b502228092bcbb29233c064ef1b6abacc18bc686a99fa135946677e"
+      ]
+    },
+    {
+      "路线": "R2",
+      "双向路点数": 64,
+      "最大路点偏差": 0.51664,
+      "最大单帧平移": 0.2736,
+      "移动帧": 17487,
+      "轨迹摘要": "865f2073fe5849a4d2592c613b3bbbe2ff6b5c841014475c5f736ffd03e46d6b",
+      "距离": 2348.7944,
+      "停点摘要": [
+        "a1816bbbb8a7c5347fde33f04e3feef91a232e1280ad540af622458de2decf37",
+        "674613626c975e8699ff16e26758cf7c997804cfd915fd864812cad0abd63621",
+        "f0d29d844dc398f81a08ffbf2eff7faedd0c41a8b407f9ab725745e60b5d4350",
+        "edf63b76c3e0299640911f2d31c9738c34f8c7d40839c2f29341163cf03d4c06",
+        "80738e7751d28f34eb712777102d3b645b00608b55fc858fa6d0a2ec292d05bf"
+      ]
+    },
+    {
+      "路线": "R3",
+      "双向路点数": 92,
+      "最大路点偏差": 0.51827,
+      "最大单帧平移": 0.2736,
+      "移动帧": 19370,
+      "轨迹摘要": "fec7da849d6c434d72436898e1bfff540939317d85f1f35aa3322834c7229985",
+      "距离": 2607.3208,
+      "停点摘要": [
+        "c3c424838700924364445f93c3f11b8144e67456972fdaf6b5e9bfcb6e1940d1",
+        "a04d56633e2e3ce59e338722be84752d450793abeb4dbcbbafc31136f8f95e64",
+        "b7827484d1f13fd5576fd08a546ddb63f53eb634b915061cbd059b3e25bb783f",
+        "c6ec5c7ea908a84ca67368e0fde4c84d4a7c036767b3fc0b8c632081892a47ce",
+        "a132223e24e33e9c84d5141b35481e0b876bf76538e5e4cf1ea3b5ce1669c4ec",
+        "47fa3fa9c41ebb0a43c64510bcacfde6a4dad5ff29ca88de4c88ce451f2f14a7",
+        "81a2f0c8a8834eecace4091dad3841ac9eb922d9ad41c89276dfc1b8e7209c0a"
+      ]
+    },
+    {
+      "路线": "R4",
+      "双向路点数": 8,
+      "最大路点偏差": 0.47076,
+      "最大单帧平移": 0.2688,
+      "移动帧": 1427,
+      "轨迹摘要": "30f13a09477e931a268bc4406f16d2acf5ea777119c0934b190a22362efacdef",
+      "距离": 192.4128,
+      "停点摘要": [
+        "314803848e8b8051a7aeeaf34d89240916e968ffa538456d58b668645d1920fc",
+        "18b5415675437f557256396191bb13b89279504856befc57ef4ac571d83f1db4",
+        "b9289569bfbddb7f0431f5bdc89b51e1d79d4ea315440c94c3c7bb389d7e1f7c"
+      ]
+    },
+    {
+      "路线": "R5",
+      "双向路点数": 44,
+      "最大路点偏差": 0.51601,
+      "最大单帧平移": 0.2728,
+      "移动帧": 9439,
+      "轨迹摘要": "dada93a7909cd5bccabd90dee7ef7540ce0c1075343f7bf57c4d561bcee371ee",
+      "距离": 1270.32,
+      "停点摘要": [
+        "863146da96ce808e78ccaa792e74989caf5f12afaa10f8f1fb05e83beaa2058e",
+        "b3214ac9dd66b0c45428043b670d5de636fb1389a5d2551987d9a7ffa76e0b01",
+        "b9b34c94096ddfa315a134b97d21241e1d420b321eed02f33aba095ef5caa64f",
+        "b6b99afeddd4e82300d8765d6c03fdc3976cbc102f4a9b7f93b875ba680caecc",
+        "312ad5bc522133f2f5fdbd868e5dbfdc3c22000c04011bb525cd5bfd92b0201a"
+      ]
+    }
+  ],
+  "楼梯": [
+    {
+      "name": "001正中-walk",
+      "pass": true,
+      "errors": [],
+      "start": [
+        310.8739,
+        -475.1582,
+        2.1,
+        -0.08726646,
+        0.15,
+        null
+      ],
+      "config": "atlas-5b9e7e56.bin",
+      "mode": "步行",
+      "top": [
+        309.51420072894643,
+        -459.6167657504764,
+        6,
+        -0.08726646,
+        0.15,
+        null
+      ],
+      "progress": 15.600799999999003,
+      "rise": 3.9,
+      "lateral": 7.014389069581739e-13,
+      "back": [
+        310.8622559931152,
+        -475.0251083883049,
+        2.1,
+        -0.08726646,
+        0.15,
+        null
+      ],
+      "frames": 250
+    },
+    {
+      "name": "001正中-car",
+      "pass": true,
+      "errors": [],
+      "start": [
+        310.8739,
+        -475.1582,
+        2.1,
+        -0.08726646,
+        0.15,
+        null
+      ],
+      "config": "atlas-5b9e7e56.bin",
+      "mode": "驾驶",
+      "top": [
+        310.5417397902877,
+        -471.36159131640926,
+        2.1,
+        -0.08726646,
+        0.06,
+        null
+      ],
+      "progress": 3.8111111111108915,
+      "rise": 0,
+      "lateral": 3.1857849691618867e-13,
+      "frames": 52
+    },
+    {
+      "name": "001正中-moto",
+      "pass": true,
+      "errors": [],
+      "start": [
+        310.8739,
+        -475.1582,
+        2.1,
+        -0.08726646,
+        0.15,
+        null
+      ],
+      "config": "atlas-5b9e7e56.bin",
+      "mode": "骑行",
+      "top": [
+        310.4502262631222,
+        -470.315586883175,
+        2.1,
+        -0.08726646,
+        0.04,
+        null
+      ],
+      "progress": 4.861111111110888,
+      "rise": 0,
+      "lateral": 5.562772464884347e-13,
+      "frames": 61
+    },
+    {
+      "name": "002正中-walk",
+      "pass": true,
+      "errors": [],
+      "start": [
+        -397.9869,
+        -241.8188,
+        2.3,
+        0.17453293,
+        0.15,
+        null
+      ],
+      "config": "atlas-5b9e7e56.bin",
+      "mode": "步行",
+      "top": [
+        -393.00819823293006,
+        -213.58317997573752,
+        4.1,
+        0.17453293,
+        0.15,
+        null
+      ],
+      "progress": 28.671199999999267,
+      "rise": 1.7999999999999998,
+      "lateral": -1.0338396805309458e-12,
+      "back": [
+        -397.9549487344374,
+        -241.63759537359968,
+        2.3,
+        0.17453293,
+        0.15,
+        null
+      ],
+      "frames": 446
+    },
+    {
+      "name": "002正中-car",
+      "pass": true,
+      "errors": [],
+      "start": [
+        -397.9869,
+        -241.8188,
+        2.3,
+        0.17453293,
+        0.15,
+        null
+      ],
+      "config": "atlas-5b9e7e56.bin",
+      "mode": "驾驶",
+      "top": [
+        -397.3236604144656,
+        -238.0573815020956,
+        2.2,
+        0.17453293,
+        0.06,
+        null
+      ],
+      "progress": 3.8194444444444016,
+      "rise": -0.09999999999999964,
+      "lateral": -4.2954528822747307e-13,
+      "frames": 52
+    },
+    {
+      "name": "002正中-moto",
+      "pass": true,
+      "errors": [],
+      "start": [
+        -397.9869,
+        -241.8188,
+        2.3,
+        0.17453293,
+        0.15,
+        null
+      ],
+      "config": "atlas-5b9e7e56.bin",
+      "mode": "骑行",
+      "top": [
+        -397.0219466975553,
+        -236.34627803268532,
+        2.2,
+        0.17453293,
+        0.04,
+        null
+      ],
+      "progress": 5.55694444444434,
+      "rise": -0.09999999999999964,
+      "lateral": -6.38378239159465e-13,
+      "frames": 67
+    },
+    {
+      "name": "009左-walk",
+      "pass": true,
+      "errors": [],
+      "start": [
+        93.9356,
+        -71.4674,
+        8.4,
+        1.37881011,
+        0.15,
+        null
+      ],
+      "config": "atlas-5b9e7e56.bin",
+      "mode": "步行",
+      "top": [
+        109.38091475801446,
+        -68.46513495742568,
+        11.7,
+        1.37881011,
+        0.15,
+        null
+      ],
+      "progress": 15.7344000000001,
+      "rise": 3.299999999999999,
+      "lateral": -4.858335955759685e-13,
+      "back": [
+        94.06596008998538,
+        -71.44206056553422,
+        8.4,
+        1.37881011,
+        0.15,
+        null
+      ],
+      "frames": 252
+    },
+    {
+      "name": "009左-car",
+      "pass": true,
+      "errors": [],
+      "start": [
+        93.9356,
+        -71.4674,
+        8.4,
+        1.37881011,
+        0.15,
+        null
+      ],
+      "config": "atlas-5b9e7e56.bin",
+      "mode": "驾驶",
+      "top": [
+        97.57171069267413,
+        -70.76061168298753,
+        8.2,
+        1.37881011,
+        0.06,
+        null
+      ],
+      "progress": 3.704166666666675,
+      "rise": -0.20000000000000107,
+      "lateral": -2.531308496145357e-14,
+      "frames": 51
+    },
+    {
+      "name": "009左-moto",
+      "pass": true,
+      "errors": [],
+      "start": [
+        93.9356,
+        -71.4674,
+        8.4,
+        1.37881011,
+        0.15,
+        null
+      ],
+      "config": "atlas-5b9e7e56.bin",
+      "mode": "骑行",
+      "top": [
+        98.70671712373948,
+        -70.5399887831327,
+        8.2,
+        1.37881011,
+        0.04,
+        null
+      ],
+      "progress": 4.8604166666666995,
+      "rise": -0.20000000000000107,
+      "lateral": -1.2101430968414206e-14,
+      "frames": 61
+    },
+    {
+      "name": "009右-walk",
+      "pass": true,
+      "errors": [],
+      "start": [
+        97.5609,
+        -90.1183,
+        8.2,
+        1.37881011,
+        0.15,
+        null
+      ],
+      "config": "atlas-5b9e7e56.bin",
+      "mode": "步行",
+      "top": [
+        113.39808032971719,
+        -87.03986400683358,
+        11.7,
+        1.37881011,
+        0.15,
+        null
+      ],
+      "progress": 16.133600000000108,
+      "rise": 3.5,
+      "lateral": -5.409006575973763e-13,
+      "back": [
+        97.69126008998536,
+        -90.09296056553438,
+        8.2,
+        1.37881011,
+        0.15,
+        null
+      ],
+      "frames": 258
+    },
+    {
+      "name": "009右-car",
+      "pass": true,
+      "errors": [],
+      "start": [
+        97.5609,
+        -90.1183,
+        8.2,
+        1.37881011,
+        0.15,
+        null
+      ],
+      "config": "atlas-5b9e7e56.bin",
+      "mode": "驾驶",
+      "top": [
+        101.65101326510029,
+        -89.3232625230456,
+        8.2,
+        1.37881011,
+        0.06,
+        null
+      ],
+      "progress": 4.1666666666666945,
+      "rise": 0,
+      "lateral": -2.3869795029440866e-14,
+      "frames": 55
+    },
+    {
+      "name": "009右-moto",
+      "pass": true,
+      "errors": [],
+      "start": [
+        97.5609,
+        -90.1183,
+        8.2,
+        1.37881011,
+        0.15,
+        null
+      ],
+      "config": "atlas-5b9e7e56.bin",
+      "mode": "骑行",
+      "top": [
+        102.67626832355208,
+        -89.12397312882236,
+        8.2,
+        1.37881011,
+        0.04,
+        null
+      ],
+      "progress": 5.211111111111133,
+      "rise": 0,
+      "lateral": -3.774758283725532e-14,
+      "frames": 64
+    }
+  ],
+  "通道": {
+    "005": [
+      {
+        "name": "west-walk",
+        "errors": [],
+        "pass": true,
+        "config": "atlas-5b9e7e56.bin",
+        "initial": [
+          341.82013,
+          -757.08721,
+          4,
+          -0.13418859540481215,
+          0.035,
+          null
+        ],
+        "mode": "步行",
+        "north": [
+          336.450271216845,
+          -717.3104385069691,
+          2.6,
+          -0.13418859540481215,
+          0.035,
+          null
+        ],
+        "turn": 303,
+        "south": [
+          341.72393758392474,
+          -757.0968495842276,
+          4,
+          3.009811404595188,
+          0.035,
+          null
+        ],
+        "sampleCount": 602
+      },
+      {
+        "name": "west-car",
+        "errors": [],
+        "pass": true,
+        "config": "atlas-5b9e7e56.bin",
+        "initial": [
+          341.82013,
+          -757.08721,
+          4,
+          -0.13418859540481215,
+          0.035,
+          null
+        ],
+        "mode": "驾驶",
+        "north": [
+          336.4620837990084,
+          -717.3979392030924,
+          2.6,
+          -0.13418859540481215,
+          0.06,
+          null
+        ],
+        "turn": 345,
+        "south": [
+          341.72319999131605,
+          -757.0896673069159,
+          4,
+          3.009811404595188,
+          0.06,
+          null
+        ],
+        "sampleCount": 690
+      },
+      {
+        "name": "west-motorcycle",
+        "errors": [],
+        "pass": true,
+        "config": "atlas-5b9e7e56.bin",
+        "initial": [
+          341.82013,
+          -757.08721,
+          4,
+          -0.13418859540481215,
+          0.035,
+          null
+        ],
+        "mode": "骑行",
+        "north": [
+          336.44675412511407,
+          -717.284385949612,
+          2.6,
+          -0.13418859540481215,
+          0.04,
+          null
+        ],
+        "turn": 346,
+        "south": [
+          341.7243865868613,
+          -757.1007186529008,
+          4,
+          3.009811404595188,
+          0.04,
+          null
+        ],
+        "sampleCount": 691
+      },
+      {
+        "name": "east-walk",
+        "errors": [],
+        "pass": true,
+        "config": "atlas-5b9e7e56.bin",
+        "initial": [
+          359.65831,
+          -754.67906,
+          4,
+          -0.1341885954048118,
+          0.035,
+          null
+        ],
+        "mode": "步行",
+        "north": [
+          354.2886652748363,
+          -714.9038741233087,
+          2.2,
+          -0.1341885954048118,
+          0.035,
+          null
+        ],
+        "turn": 300,
+        "south": [
+          359.5621214016693,
+          -754.6886990735095,
+          4,
+          3.0098114045951885,
+          0.035,
+          null
+        ],
+        "sampleCount": 599
+      },
+      {
+        "name": "east-car",
+        "errors": [],
+        "pass": true,
+        "config": "atlas-5b9e7e56.bin",
+        "initial": [
+          359.65831,
+          -754.67906,
+          4,
+          -0.1341885954048118,
+          0.035,
+          null
+        ],
+        "mode": "驾驶",
+        "north": [
+          354.3004496132377,
+          -714.9911656061652,
+          2.2,
+          -0.1341885954048118,
+          0.06,
+          null
+        ],
+        "turn": 345,
+        "south": [
+          359.5627520569416,
+          -754.6918432116064,
+          4,
+          3.0098114045951885,
+          0.06,
+          null
+        ],
+        "sampleCount": 691
+      },
+      {
+        "name": "east-motorcycle",
+        "errors": [],
+        "pass": true,
+        "config": "atlas-5b9e7e56.bin",
+        "initial": [
+          359.65831,
+          -754.67906,
+          4,
+          -0.1341885954048118,
+          0.035,
+          null
+        ],
+        "mode": "骑行",
+        "north": [
+          354.28456249665663,
+          -714.8734831434665,
+          2.2,
+          -0.1341885954048118,
+          0.04,
+          null
+        ],
+        "turn": 347,
+        "south": [
+          359.5620124581891,
+          -754.6884390003507,
+          4,
+          3.0098114045951885,
+          0.04,
+          null
+        ],
+        "sampleCount": 692
+      }
+    ],
+    "006": [
+      {
+        "name": "walk",
+        "errors": [],
+        "pass": true,
+        "config": "atlas-5b9e7e56.bin",
+        "initial": [
+          340,
+          -676,
+          1.9,
+          -0.13418872795242054,
+          0.035,
+          null
+        ],
+        "mode": "步行",
+        "north": [
+          326.47772932120387,
+          -575.8350320089334,
+          1.9,
+          -0.13418872795242054,
+          0.035,
+          null
+        ],
+        "turn": 757,
+        "south": [
+          339.7589343941003,
+          -676.0330555781264,
+          1.9,
+          3.0098112720475796,
+          0.035,
+          null
+        ],
+        "sampleCount": 1513
+      },
+      {
+        "name": "car",
+        "errors": [],
+        "pass": true,
+        "config": "atlas-5b9e7e56.bin",
+        "initial": [
+          340,
+          -676,
+          1.9,
+          -0.13418872795242054,
+          0.035,
+          null
+        ],
+        "mode": "驾驶",
+        "north": [
+          326.4972383479007,
+          -575.979543317746,
+          1.9,
+          -0.13418872795242054,
+          0.06,
+          null
+        ],
+        "turn": 871,
+        "south": [
+          339.75963346985907,
+          -676.0356580843571,
+          1.9,
+          3.0098112720475796,
+          0.06,
+          null
+        ],
+        "sampleCount": 1743
+      },
+      {
+        "name": "motorcycle",
+        "errors": [],
+        "pass": true,
+        "config": "atlas-5b9e7e56.bin",
+        "initial": [
+          340,
+          -676,
+          1.9,
+          -0.13418872795242054,
+          0.035,
+          null
+        ],
+        "mode": "骑行",
+        "north": [
+          326.4811654013091,
+          -575.8604844541004,
+          1.9,
+          -0.13418872795242054,
+          0.04,
+          null
+        ],
+        "turn": 871,
+        "south": [
+          339.7588905566415,
+          -676.0322543165211,
+          1.9,
+          3.0098112720475796,
+          0.04,
+          null
+        ],
+        "sampleCount": 1742
+      }
+    ]
+  },
+  "浏览器": "159.0.4402.55",
+  "性能": [
+    {
+      "模式": "desktop",
+      "版本": "原版",
+      "轮数": 8,
+      "视口": {
+        "width": 1280,
+        "height": 720
+      },
+      "启动毫秒": {
+        "冷": {
+          "就绪": 1153.7,
+          "首个输入": 1185.6,
+          "姿态变化": 1252.0,
+          "响应": 4.05
+        },
+        "复访": {
+          "就绪": 236.0,
+          "首个输入": 836.5,
+          "姿态变化": 843.65,
+          "响应": 7.4
+        }
+      },
+      "移动": {
+        "p50": 16.7,
+        "p95": 17.8,
+        "length": 6.661,
+        "最长帧": 24.1,
+        "最差轮P95": 18
+      },
+      "传输字节": 1348924.0,
+      "缓存命中": 23.0,
+      "静置任务毫秒": 0.53,
+      "已用堆字节": 7209042.0,
+      "额外绘制": 0,
+      "重复下载": 0
+    },
+    {
+      "模式": "desktop",
+      "版本": "候选",
+      "轮数": 8,
+      "视口": {
+        "width": 1280,
+        "height": 720
+      },
+      "启动毫秒": {
+        "冷": {
+          "就绪": 1220.25,
+          "首个输入": 1252.1,
+          "姿态变化": 1257.6,
+          "响应": 6.4
+        },
+        "复访": {
+          "就绪": 227.3,
+          "首个输入": 827.2,
+          "姿态变化": 833.65,
+          "响应": 7.25
+        }
+      },
+      "移动": {
+        "p50": 16.6,
+        "p95": 18.0,
+        "length": 6.661,
+        "最长帧": 27.6,
+        "最差轮P95": 18.3
+      },
+      "传输字节": 1349430.0,
+      "缓存命中": 23.0,
+      "静置任务毫秒": 0.581,
+      "已用堆字节": 7611052.0,
+      "额外绘制": 0,
+      "重复下载": 0
+    },
+    {
+      "模式": "touch",
+      "版本": "原版",
+      "轮数": 8,
+      "视口": {
+        "width": 390,
+        "height": 820
+      },
+      "启动毫秒": {
+        "冷": {
+          "就绪": 1297.9,
+          "首个输入": 1565.8,
+          "姿态变化": 1583.1,
+          "响应": 12.8
+        },
+        "复访": {
+          "就绪": 259.2,
+          "首个输入": 916.35,
+          "姿态变化": 936.35,
+          "响应": 9.9
+        }
+      },
+      "移动": {
+        "p50": 16.7,
+        "p95": 18.1,
+        "length": 6.721,
+        "最长帧": 19.5,
+        "最差轮P95": 18.2
+      },
+      "传输字节": 1348924.0,
+      "缓存命中": 23.0,
+      "静置任务毫秒": 0.653,
+      "已用堆字节": 10114088.0,
+      "额外绘制": 0,
+      "重复下载": 0
+    },
+    {
+      "模式": "touch",
+      "版本": "候选",
+      "轮数": 8,
+      "视口": {
+        "width": 390,
+        "height": 820
+      },
+      "启动毫秒": {
+        "冷": {
+          "就绪": 1261.2,
+          "首个输入": 1500.15,
+          "姿态变化": 1532.9,
+          "响应": 10.9
+        },
+        "复访": {
+          "就绪": 238.3,
+          "首个输入": 869.2,
+          "姿态变化": 880.3,
+          "响应": 16.5
+        }
+      },
+      "移动": {
+        "p50": 16.7,
+        "p95": 17.8,
+        "length": 6.72,
+        "最长帧": 24.5,
+        "最差轮P95": 18.2
+      },
+      "传输字节": 1349430.0,
+      "缓存命中": 23.0,
+      "静置任务毫秒": 0.718,
+      "已用堆字节": 9668682.0,
+      "额外绘制": 0,
+      "重复下载": 0
+    },
+    {
+      "模式": "first",
+      "版本": "原版",
+      "轮数": 8,
+      "视口": {
+        "width": 1280,
+        "height": 720
+      },
+      "启动毫秒": {
+        "冷": {
+          "就绪": 1061.4,
+          "首个输入": 1094.85,
+          "姿态变化": 1101.7,
+          "响应": 6.15
+        },
+        "复访": {
+          "就绪": 206.7,
+          "首个输入": 813.5,
+          "姿态变化": 816.9,
+          "响应": 3.3
+        }
+      },
+      "移动": {
+        "p50": 16.7,
+        "p95": 17.2,
+        "length": 6.661,
+        "最长帧": 19.1,
+        "最差轮P95": 17.3
+      },
+      "传输字节": 1308009.0,
+      "缓存命中": 22.0,
+      "静置任务毫秒": 0.61,
+      "已用堆字节": 5300760.0,
+      "额外绘制": 0,
+      "重复下载": 0
+    },
+    {
+      "模式": "first",
+      "版本": "候选",
+      "轮数": 8,
+      "视口": {
+        "width": 1280,
+        "height": 720
+      },
+      "启动毫秒": {
+        "冷": {
+          "就绪": 1031.45,
+          "首个输入": 1064.5,
+          "姿态变化": 1132.7,
+          "响应": 4.0
+        },
+        "复访": {
+          "就绪": 178.05,
+          "首个输入": 768.95,
+          "姿态变化": 771.6,
+          "响应": 3.4
+        }
+      },
+      "移动": {
+        "p50": 16.7,
+        "p95": 17.1,
+        "length": 6.661,
+        "最长帧": 20.1,
+        "最差轮P95": 17.3
+      },
+      "传输字节": 1349587.0,
+      "缓存命中": 23.0,
+      "静置任务毫秒": 0.532,
+      "已用堆字节": 4630938.0,
+      "额外绘制": 0,
+      "重复下载": 0
+    },
+    {
+      "模式": "overview",
+      "版本": "原版",
+      "轮数": 8,
+      "视口": {
+        "width": 1280,
+        "height": 720
+      },
+      "启动毫秒": {
+        "冷": {
+          "就绪": 1127.35,
+          "首个输入": 1160.55,
+          "姿态变化": 1162.05,
+          "响应": 1.5
+        },
+        "复访": {
+          "就绪": 208.85,
+          "首个输入": 611.85,
+          "姿态变化": 615.05,
+          "响应": 2.95
+        }
+      },
+      "移动": null,
+      "传输字节": 575145.0,
+      "缓存命中": 10.0,
+      "静置任务毫秒": 1.938,
+      "已用堆字节": 4507708.0,
+      "额外绘制": 0,
+      "重复下载": 0
+    },
+    {
+      "模式": "overview",
+      "版本": "候选",
+      "轮数": 8,
+      "视口": {
+        "width": 1280,
+        "height": 720
+      },
+      "启动毫秒": {
+        "冷": {
+          "就绪": 1122.5,
+          "首个输入": 1162.85,
+          "姿态变化": 1164.3,
+          "响应": 1.5
+        },
+        "复访": {
+          "就绪": 225.6,
+          "首个输入": 618.45,
+          "姿态变化": 620.85,
+          "响应": 1.85
+        }
+      },
+      "移动": null,
+      "传输字节": 575333.0,
+      "缓存命中": 10.0,
+      "静置任务毫秒": 1.571,
+      "已用堆字节": 4515362.0,
+      "额外绘制": 0,
+      "重复下载": 0
+    },
+    {
+      "模式": "sandbox",
+      "版本": "原版",
+      "轮数": 8,
+      "视口": {
+        "width": 1280,
+        "height": 720
+      },
+      "启动毫秒": {
+        "冷": {
+          "就绪": 1104.65,
+          "首个输入": 1144.25,
+          "姿态变化": 1145.65,
+          "响应": 1.45
+        },
+        "复访": {
+          "就绪": 196.5,
+          "首个输入": 612.05,
+          "姿态变化": 614.2,
+          "响应": 1.9
+        }
+      },
+      "移动": null,
+      "传输字节": 575145.0,
+      "缓存命中": 10.0,
+      "静置任务毫秒": 1.615,
+      "已用堆字节": 4404546.0,
+      "额外绘制": 0,
+      "重复下载": 0
+    },
+    {
+      "模式": "sandbox",
+      "版本": "候选",
+      "轮数": 8,
+      "视口": {
+        "width": 1280,
+        "height": 720
+      },
+      "启动毫秒": {
+        "冷": {
+          "就绪": 1027.75,
+          "首个输入": 1061.65,
+          "姿态变化": 1062.95,
+          "响应": 1.4
+        },
+        "复访": {
+          "就绪": 174.0,
+          "首个输入": 612.1,
+          "姿态变化": 614.9,
+          "响应": 2.2
+        }
+      },
+      "移动": null,
+      "传输字节": 575333.0,
+      "缓存命中": 10.0,
+      "静置任务毫秒": 2.022,
+      "已用堆字节": 4351720.0,
+      "额外绘制": 0,
+      "重复下载": 0
+    }
+  ],
+  "后台": {
+    "browser": "Edg/159.0.4402.55",
+    "before": {
+      "time": 3517.100000143051,
+      "visibility": "visible",
+      "focus": true,
+      "pose": [
+        350,
+        -761,
+        4,
+        -0.07602548772774931,
+        0.20107199719961844,
+        null
+      ],
+      "requests": 23,
+      "lost": false,
+      "draws": 0
+    },
+    "hidden": {
+      "time": 4520.5,
+      "visibility": "hidden",
+      "focus": false,
+      "pose": [
+        349.83134949776024,
+        -758.7859339579635,
+        4,
+        -0.07602548772774931,
+        0.20107199719961844,
+        null
+      ],
+      "requests": 23,
+      "lost": false,
+      "draws": 210
+    },
+    "end": {
+      "time": 7531.900000095367,
+      "visibility": "hidden",
+      "focus": false,
+      "pose": [
+        349.83134949776024,
+        -758.7859339579635,
+        4,
+        -0.07602548772774931,
+        0.20107199719961844,
+        null
+      ],
+      "requests": 23,
+      "lost": false,
+      "draws": 210
+    },
+    "returned": {
+      "time": 8198.800000190735,
+      "visibility": "visible",
+      "focus": true,
+      "pose": [
+        349.83134949776024,
+        -758.7859339579635,
+        4,
+        -0.07602548772774931,
+        0.20107199719961844,
+        null
+      ],
+      "requests": 23,
+      "lost": false,
+      "draws": 216
+    },
+    "after": {
+      "time": 9149,
+      "visibility": "visible",
+      "focus": true,
+      "pose": [
+        349.69463540709876,
+        -756.99113334023,
+        4,
+        -0.07602548772774931,
+        0.20107199719961844,
+        null
+      ],
+      "requests": 23,
+      "lost": false,
+      "draws": 390
+    },
+    "pass": true
+  },
+  "扩展实玩": {
+    "issues": [],
+    "init": {
+      "pose": [
+        439,
+        -744,
+        2,
+        1.43116998663535,
+        0.18,
+        null
+      ],
+      "ready": "true",
+      "screen": [
+        1280,
+        720
+      ],
+      "mode": "沙盘",
+      "config": "atlas-5b9e7e56.bin",
+      "lost": false,
+      "visible": "visible",
+      "hits": 24
+    },
+    "movement": {
+      "pose": [
+        439.35649650474693,
+        -743.9498976836544,
+        2,
+        1.43116998663535,
+        0.18,
+        null
+      ],
+      "ready": "true",
+      "screen": [
+        1280,
+        720
+      ],
+      "mode": "沙盘",
+      "config": "atlas-5b9e7e56.bin",
+      "lost": false,
+      "visible": "visible",
+      "hits": 24
+    },
+    "color": {
+      "pose": [
+        502.832,
+        -733.52698,
+        15.5805,
+        0,
+        -0.78,
+        386.58005
+      ],
+      "ready": "true",
+      "screen": [
+        1280,
+        720
+      ],
+      "mode": "白模",
+      "config": "atlas-5b9e7e56.bin",
+      "lost": false,
+      "visible": "visible",
+      "hits": 34
+    },
+    "white": {
+      "pose": [
+        502.832,
+        -733.52698,
+        15.5805,
+        0,
+        -0.78,
+        386.58005
+      ],
+      "ready": "true",
+      "screen": [
+        1280,
+        720
+      ],
+      "mode": "彩色沙盘",
+      "config": "atlas-5b9e7e56.bin",
+      "lost": false,
+      "visible": "visible",
+      "hits": 34
+    },
+    "revisit": {
+      "pose": [
+        439,
+        -744,
+        2,
+        1.43116998663535,
+        0.18,
+        null
+      ],
+      "ready": "true",
+      "screen": [
+        1280,
+        720
+      ],
+      "mode": "沙盘",
+      "config": "atlas-5b9e7e56.bin",
+      "lost": false,
+      "visible": "visible",
+      "hits": 24
+    },
+    "切换顺序": [
+      "color",
+      "white"
+    ]
+  },
+  "客户端摘要": {
+    "assets/atlas-5b9e7e56.bin": "5b9e7e56b3347a79a65c2620a09bb34b5a00bfedb298b7c3c42e3132fda29b17",
+    "assets/base-2fc6ad41.bin": "2fc6ad41cfae09edba38b151c26d66ee5b40d6dea5ba8dbddd53606cd9fb9f9e",
+    "assets/base-a3c726a4.bin": "a3c726a474dbc161eb109816a4cb563e587332de534cf2da93f1323bcad459b8",
+    "assets/base-c4ca565c.bin": "c4ca565cd072f173e225960e31cdf8d6530fdf559a703706f70289dd98ebbab6",
+    "assets/base-d4886f2d.bin": "d4886f2d99904eb3b4c1bba07b98b80bb03f5e81f6ad33d2504b9af378224e69",
+    "assets/campus-3c07befe.webp": "3c07befe18b530c4d0e01f590de3273f5cb2f5e0e19d71eb3231316481533d56",
+    "assets/engine-3362ba7e.bin": "3362ba7e214908be801ec7097f12e1d9d1260b0c9c7b3efb0e6ec363185dbc7a",
+    "assets/engine-4b8d6774.bin": "4b8d677440e10bdc4a4f1c67fa3c03e5a5d997336e87366d0ded40e5eaae0463",
+    "assets/engine-c3efddf8.bin": "c3efddf852b9b2b0bbfdf3ad9c485fdcdd3ddd02aa6c7c9fa51ae493c9bc19c9",
+    "assets/hero-1a399959.bin": "1a3999598051717a075eeae54f4b77761eeef4bb3515e20dfd7d9a926980ae3f",
+    "assets/hero-1c0bc366.bin": "1c0bc36647ad4918ae7042ee1245aded866ca2b070ebea9fae4c3e6ecf578844",
+    "assets/hero-9b54b964.bin": "9b54b9646c00fc6140552ec8385440f98c562786bbf619c6289b83305a90a911",
+    "assets/hero-b6bd4182.bin": "b6bd4182f54eded4c3a67c896e7e48c2cfc8ff900b6305efbee1f8e93e28c0b4",
+    "assets/hill-4bc6fb73.bin": "4bc6fb73d70c566b3f2d687e816045b91266a458f1f1ea0fe25c9fa646186de4",
+    "assets/land-06ce6266.bin": "06ce62668da2e7ac9acc8486143346f5ed64a93696f8b79b0363be9105052948",
+    "assets/land-3c032573.bin": "3c03257306c4d556ddb71378725f842afb896cc5f22b76d1e466184b2bbae311",
+    "assets/land-4d2ca220.bin": "4d2ca2204a56a277ad14c56f57749a942b245cf7ff4de00f587321a3384643ad",
+    "assets/land-517a096b.bin": "517a096b43312594ff1b27556455a2a83d17766069ef93b369269f2032bb0b93",
+    "assets/land-638a0ab1.bin": "638a0ab10b7ce30629c1fd7b2f8346a6c1b97bf61fa5b8158ea405280cad2e2f",
+    "assets/land-7199476e.bin": "7199476e9e9edca2c9088259633bbbbe102a6d020e3b3ba80d7d43cd49fdafb2",
+    "assets/land-8203c502.bin": "8203c5024c5b70e98545113229d517a4b6ed57b56384dd11050c9e769a6d1b9c",
+    "assets/land-827b9b03.bin": "827b9b03404d0ecfd59ab4f07c34be5db37c0d412828e6a608cd6b74aa25fb9b",
+    "assets/land-882646b2.bin": "882646b27d976d609b48019ac99207b00d4534f420c021de09e8929c92db55f5",
+    "assets/land-8f454b66.bin": "8f454b66dbf239c2691c6e1613166b5f1b7efca335cb6a6d7dfa951bf978bf9e",
+    "assets/land-bfa0be1d.bin": "bfa0be1d36b07f648e624032d95f001c09ab8ca07661382747679e6f44472173",
+    "assets/land-c5db7ffa.bin": "c5db7ffa0de542b8f6d4a6f5e965e7edd52f11b612943a1b86547b7ecbd34086",
+    "assets/land-dc96fee6.bin": "dc96fee64b7d8e7ba92b754124a5bff519f6e2764a841f5be4a2524278d96c56",
+    "assets/land-e6375cc0.bin": "e6375cc07a40a09c9e073e17da5e8fdc293bd2a928488e3a724f72c1411fb994",
+    "assets/land-e8f5360e.bin": "e8f5360ec56e12a873ab10579c63e12125cd0966d780739427f7199246f77a8b",
+    "assets/sky-4fed0364.webp": "4fed03640e353da5acded8223a337cc93da80299291d7b95da3ea5647780708e",
+    "assets/tile-014bdbc6.bin": "014bdbc66a82db33f2e4cf1da5a5c001a3f2dff24efc6718907df585703d4cd4",
+    "assets/tile-03c165c0.bin": "03c165c0e13cf83e7a55e45e80acd5c4657e3bb32325bdba4ece5761d71fd6fb",
+    "assets/tile-0637de6e.bin": "0637de6ea7ce30423996f82bc79642d33144252412e73c81d352e6c042a6843b",
+    "assets/tile-064ee22c.bin": "064ee22cdfd6a28108520aebd0cf909e0f9ac1eeb9a6db70d2489e3454ef8bcd",
+    "assets/tile-07d441af.bin": "07d441aff4a214a018c8397dfebca8781413d78fa38c756984cd7af8672c0eec",
+    "assets/tile-0803678e.bin": "0803678ecba563f63dcfc0fa8acea74928947ad995bddd5a942bf765a8324af7",
+    "assets/tile-094368ff.bin": "094368ff01476d47546a2ce8e3d74cd14a544ff5b4ff95a40ed6be1252e7b26b",
+    "assets/tile-09c4838b.bin": "09c4838bc0cbe6b6e06d0419fb82ec2a2385885dcca353b42098e8b21b9759f1",
+    "assets/tile-0a25204b.bin": "0a25204b94412f9a57d66de7997f4e14483392510ebcc992a32801abf94121d2",
+    "assets/tile-0ae556c9.bin": "0ae556c91f228037457683df7945e854f4b7d5486e64c54f7c444c58312d1ab0",
+    "assets/tile-0b399336.bin": "0b399336615574075c6a06f46c00f08ff586ce25839834a4e1c0eaa4a8f2d6ed",
+    "assets/tile-0b5be131.bin": "0b5be131faa56413caff9f671de5b74ed732c59db14d919defda5257281a75e7",
+    "assets/tile-0bace224.bin": "0bace224ee49351a5ad86b91cbd17192201a93d76f483703e46da66e8857d437",
+    "assets/tile-1016e81b.bin": "1016e81b1505467e46316b8012d44af9a83a1c3b78cac549b7ffc302b8b2a714",
+    "assets/tile-15643afb.bin": "15643afb406aa90821369271b1a12b63163418e1ee93876835f5d9bf31fb552f",
+    "assets/tile-1591749e.bin": "1591749ed7ec9ace718755438153bede3c85b632c9efda3e310e1af9a30f0196",
+    "assets/tile-171e60a8.bin": "171e60a865747ddcf8c8113b54fa17f2231876f732764abe315219a2a6b9880d",
+    "assets/tile-176d482a.bin": "176d482af95f1fe939eba3b8942dc3aa1f0486814975b3e1d6785285e0f4d4f1",
+    "assets/tile-18295663.bin": "182956636b9fb9c7f8a587b75a017cb942a65dbbcd26ccad74f9fa8eaf526f1a",
+    "assets/tile-1cdb1dfd.bin": "1cdb1dfd1bb27af7b172689e1658c175af570dcdf251cf15a271f467c04712e7",
+    "assets/tile-1ebb3925.bin": "1ebb3925258137a19aa199bd1c8174900b81e43c2c1b23a663a0352b5bab3ac9",
+    "assets/tile-20a2701c.bin": "20a2701ce216550010b14a0d56231aeae878062530669071bcd2cbc45498682f",
+    "assets/tile-22e81e81.bin": "22e81e81679560c2a6cd72fe18984f67e00198fe98095d1f35b2d8f6845102be",
+    "assets/tile-237b9529.bin": "237b95292defd1e5aa6c23ac19f307e61111ea66b07738f86440d00e44224a1f",
+    "assets/tile-23fb3897.bin": "23fb389769747757f828db1cf28b8ba4888024757660594fc287381af07ca553",
+    "assets/tile-2548b995.bin": "2548b99592dbb385b940b7e7c69548bc82a32d68776981d5794d63e39ab7770c",
+    "assets/tile-2593888f.bin": "2593888fb9d34f5c8c5e4f3b82aca00197f101f9212a8df04b4800b841e60251",
+    "assets/tile-2a4133a6.bin": "2a4133a69783ce54aa43bebae3dba2301b0e0a48702371a0748c97384ff09d39",
+    "assets/tile-2cf643b2.bin": "2cf643b20607619d81e4dd9a830009bac49de25b48231ae98e60a7b4870d3a74",
+    "assets/tile-2e294fec.bin": "2e294fecbee50baf7c5a50a9e8a60a97fc77c54cdd40a43b15136a90ba4275cf",
+    "assets/tile-30efe896.bin": "30efe896da1bd962c0eab1c73d1f33fd7860db4ad71ef6e9ea0d8635c81cbbbf",
+    "assets/tile-35d4b82c.bin": "35d4b82c88713b448bfa6cdbcdfa82fa8805cdda4f0ac4c48ecfd94d8eba4d05",
+    "assets/tile-3611a22a.bin": "3611a22a4a8ebe614f417e3dfd5cca4d4ca17f822b86f0b0ebaf23734d092441",
+    "assets/tile-37d1ed8f.bin": "37d1ed8f1e4b879af5a2e8dcde53fa4caab6f41303e836bf99ee102875dc3db6",
+    "assets/tile-38688666.bin": "38688666dc35efa5716c469847e80d0424604d5182c338b0f6f0cf8f9e75cb5a",
+    "assets/tile-38d427df.bin": "38d427df66fa9bb22c6a714487852d78b4381f6a1c67cf4651a17c2204a4984b",
+    "assets/tile-3b18b605.bin": "3b18b605b7abc1ec778b5cc357d51fffe75445c63963f43c9e191ec26ebc5cec",
+    "assets/tile-3b44bd1c.bin": "3b44bd1c4a0342db3d8ce20a1db2f236135147f4a458a0e19e02e59dbfdbdc3d",
+    "assets/tile-3f3fdc1c.bin": "3f3fdc1c799f35f24953f9ea11cde4699b865af9b35ca210abeda268f1b75eb8",
+    "assets/tile-3fad66f4.bin": "3fad66f45bb45cdb7638941b1f99e1a3c55177ca343cf05bdeaf1326a6fd05b4",
+    "assets/tile-460b3c1d.bin": "460b3c1d5c59c50bcf54d16639fa107c8fbc32ceb09b146992072cb1108dbefa",
+    "assets/tile-46469371.bin": "464693713f782f59c7d61bd62d8d96bf03cc5389c57d8ad8da2fb0cba328428f",
+    "assets/tile-467c0f57.bin": "467c0f571ce8014deea54fba9522b940c959d65127641749877cb5cf110b6817",
+    "assets/tile-487a4726.bin": "487a4726313e90bbbe01381b41d82d24052b3d48eefd5a5cd7998d08745b86f3",
+    "assets/tile-4a8515fe.bin": "4a8515fe716635c18ed3227f63be6c5aa57275df1c4b59e6e4e45262e8d33f4c",
+    "assets/tile-4dba9268.bin": "4dba926800b1feb3b99e2cf8d9bff6dd0a90d514d28ae125aad4d8c35824c6d3",
+    "assets/tile-505747be.bin": "505747be3e30f3693e4d9ab22f3829c19d5bda9be779567c66cfad76b531e9ae",
+    "assets/tile-55d6c6ae.bin": "55d6c6aefca93fa247fc4aaf284ec48f14cb913300e62fcf618ec2c0e014ee49",
+    "assets/tile-57ed6212.bin": "57ed6212d926b5d0fe5db248fc222b08f97b6b9f0b3dbe11e19777b9819b2059",
+    "assets/tile-595a69bd.bin": "595a69bd0328b7bdf28ea71de9504cae2b4c2c672f1911b480a9eb2d7575ff55",
+    "assets/tile-5df5f4b1.bin": "5df5f4b1fe587742d64ef37e933f715b8f78086d2bb2353495fc465e654b5bcb",
+    "assets/tile-5e319498.bin": "5e31949805580abced370d5d421ddcbb75a635cd8781c52d03e9968902fb9dd9",
+    "assets/tile-60ad4963.bin": "60ad4963b59f777cda429e50ff24a796016b09a983dadc6914cb6fcf981f2d49",
+    "assets/tile-627ae9ed.bin": "627ae9edb431e3727703efeddc1a0eec8588504eef7bdedb9de63b74361a5008",
+    "assets/tile-637d5531.bin": "637d55319a2206a1bc43214b9a7237bbe2d925abc16fffa2bfde644539984109",
+    "assets/tile-654114f9.bin": "654114f9214d06cdd9a49fe1eaad5f1589d5f7299679e1064a2648024887c837",
+    "assets/tile-65e57e9d.bin": "65e57e9dc94460ab483908821da3e6a8ab2e58f29d016c0d7a47be473f5a5b8b",
+    "assets/tile-67049aa8.bin": "67049aa80ed7231f8b0c85af88c134d12e61a1c0ca7aac5773269c012594554b",
+    "assets/tile-672654a5.bin": "672654a5f78368d5747e3b533e74173bf23ecd3fad645df3af1e0a0578d25e8f",
+    "assets/tile-69579661.bin": "695796611c13c66ad85cd88ac1173016640c6159dda8a935dca801067f5e2dc7",
+    "assets/tile-6999609c.bin": "6999609c2667da2dc32480207e475837b93ef6dc8b9323f45cfa7b6650c8c33a",
+    "assets/tile-6cc2edc8.bin": "6cc2edc8e8598f41180884baad65b9616828f7958e73e618c6629544b5416c89",
+    "assets/tile-6f29ab35.bin": "6f29ab358c330cbabd0054ac03cb4d5363aa6c33699db61c3f2f11c2746c0171",
+    "assets/tile-7009aef6.bin": "7009aef62fc529405705aa97f235654049976e0620c7090455d906ec14cb0510",
+    "assets/tile-7163a56c.bin": "7163a56cd021f0dd384e3d3d41c1e24b428224767dfaa48fec90c90d8a0f3aec",
+    "assets/tile-7277a1fd.bin": "7277a1fdc4964ba18424f8a2d6fa8fb9f9070355cf0fc4103f1840f5f9b97275",
+    "assets/tile-7282fff4.bin": "7282fff48dcd3d363cbd6a3eac27517af5a4ec4e35ac25c60db76def9aa6efb7",
+    "assets/tile-7334aea7.bin": "7334aea78234e105e5968daa67acef8a6ffcc41fd2dfe01d6534587516ab2091",
+    "assets/tile-74922623.bin": "749226234ed70acc429f2f251e71f1bfc3b3acf2f473f175be4db207cc362b40",
+    "assets/tile-76212572.bin": "762125721a692aea31c580fbaa8b67887afbf20c72ae5344a9e8825708c042f5",
+    "assets/tile-79c578f6.bin": "79c578f6040a2adb23d6289aa45ad96f493da81a49a966b1617857c18a9936ff",
+    "assets/tile-79eba0b9.bin": "79eba0b93740de78dc2eb836e914e86c0c2809e58a6204c4d30cb78eceb62cc2",
+    "assets/tile-7c1cab53.bin": "7c1cab5349ac1f372157fa14f20631ed6a4d8828ecdf17b426d60b5d4203410e",
+    "assets/tile-7d75c81a.bin": "7d75c81a7c1808a6ae8d13eb7924c688bfe1603df971b78d32c8b8a370b9bac5",
+    "assets/tile-7fdeb0de.bin": "7fdeb0decb5b732ab53d8efcb148c51a0e70d5a610353ff323d45e6bce93d30e",
+    "assets/tile-8077473c.bin": "8077473cd287c19732fd747d4ae561380dffed0eca2d893f334c20cf82872857",
+    "assets/tile-823a7729.bin": "823a7729a8fe53cf884a876d9f91da0bd7bb27faec98a8a03ac8a09529617370",
+    "assets/tile-8285db76.bin": "8285db76fe732f6654613b59b75f680c147abf2e798a3d33a9e9b7354c869d0f",
+    "assets/tile-83438049.bin": "83438049bcd98dcbe6108cd0b1bf24366fe2a7ec95d7ff60e74d18f2d92fd922",
+    "assets/tile-83d0a8cc.bin": "83d0a8cceef1d4d9c6de9201a9a43d05a7b0f61151ff459a2edc80e53bda7522",
+    "assets/tile-8433c7db.bin": "8433c7db67e625bc33c57e223b7522acb793e89d5277c796bc442f742962e3ba",
+    "assets/tile-8b761a3c.bin": "8b761a3c9a0767d844831bcaf0c7df8130d37af13468b5b07d9f5d3ef9e9186f",
+    "assets/tile-8cee385e.bin": "8cee385e25a5dabb1b89ddf354e74659097a5469f6e068398ab6266c2c178504",
+    "assets/tile-8ed0cb94.bin": "8ed0cb9456650f093094f083928cae2d65e81416ae7b67eb2b726ffc960b2627",
+    "assets/tile-923b4667.bin": "923b46671a62b4e4bba3f9898ed3b1f7a74932325159885ddabc103c7f559f71",
+    "assets/tile-93043d13.bin": "93043d13605a9586a5f525940943a23baba7f089aa88e556b59772eb9897ba98",
+    "assets/tile-9333d686.bin": "9333d686897286c29b244b7a74d780617c150ffa2f37335db27508c5bca3ba92",
+    "assets/tile-9574a869.bin": "9574a8699d49d4dee36af22ea503859728970d21289606712bedf086b83dd471",
+    "assets/tile-95b494fa.bin": "95b494fa16559a92d0e108edebbaf3dfb7fbfdcd21380c0f784821c2b9bf0533",
+    "assets/tile-9670a825.bin": "9670a82588ec1db4906902c2e7fffd9da64733a2f23039c8364565eff5d74970",
+    "assets/tile-96845eaf.bin": "96845eafa43265260c3b99a9974f59131b52f8260cbc872b66f9e44f027e4155",
+    "assets/tile-96ac620c.bin": "96ac620c8540ebcf7d333660f918371ab68eba88e637c277fa18fe5bb189abb4",
+    "assets/tile-99329600.bin": "993296005c5321132ee55d3029cf7f1cdd53e9a44bdd903703c18fef22c125e2",
+    "assets/tile-99e7abfd.bin": "99e7abfd7f58956c1767b19f5fd59da0b9e6064b140b2a257fae35268636707e",
+    "assets/tile-9c23c8e2.bin": "9c23c8e210028ce833630df66d996074b58cece94fd571744d28f46841af00fa",
+    "assets/tile-9cd506c8.bin": "9cd506c8a451c4175927f38cd4e9ce4b2c4f9a9a00006c7342746fcce7eab107",
+    "assets/tile-9f64a4e2.bin": "9f64a4e21763b6808fd9926618779a1d05935ee126e77daa19e5899f79609bbe",
+    "assets/tile-9fa2edd6.bin": "9fa2edd6628fbf630342220110845b4a09000db86fcc8e667ee66dc390f33e91",
+    "assets/tile-a0d127a2.bin": "a0d127a2ca79c2af5fbe92954e4b2eea25d424d2e6315cb6da1bb510b8320cc4",
+    "assets/tile-a5524459.bin": "a5524459b92bbb62eacd517856ccee4427517c45d50ec947e22a652c407e1571",
+    "assets/tile-a5f7dc62.bin": "a5f7dc627bbd9683ca3d60b57c486eaffd11a7398609060c12fb2ea7b191798f",
+    "assets/tile-a6ba9927.bin": "a6ba9927df44c443c90a525805d0d72f62bc861c5028ffe286ef942eedde3c29",
+    "assets/tile-a852c747.bin": "a852c747b73496f00fcac82e5560d944a13c631ea02aca83ae845a0696e86d31",
+    "assets/tile-abc7d2a3.bin": "abc7d2a33c2e504000f20ba39e81f4237c535a1c97361ac5bc16d094d164306b",
+    "assets/tile-b02b49f5.bin": "b02b49f5b3f7a9bf114ec14f679f7a30f5f3392fe1d1488dd6614f636c10a0fe",
+    "assets/tile-b1e3cd87.bin": "b1e3cd87393056c743762d89db8bacb0ee62b0fa103fcbd566ff6ee5d1605b65",
+    "assets/tile-b351cfb1.bin": "b351cfb18bdc8838d84f7cf7df3012af7332687ead235dfb550c7da35b493a94",
+    "assets/tile-b4e462b1.bin": "b4e462b13e6545a63f684ad50dd30b5799bfce5d128f6e9feed5828288960b01",
+    "assets/tile-b58ecc0b.bin": "b58ecc0b93c4d7998e689332a74910a685c10d0606fb6ccc30b6c59fd0981586",
+    "assets/tile-b6568806.bin": "b65688065688fed12081e8cfff9719a115e508dfb910fd3944babf8fdefe689f",
+    "assets/tile-b68684a6.bin": "b68684a659929205a3c358de72c084ef40e3a62725689b45d5be077a66c71469",
+    "assets/tile-b7c45087.bin": "b7c4508756aa7522cffbd9b987146295d8daf75f4a3ebca401b378927c52e5da",
+    "assets/tile-b8506c36.bin": "b8506c365a60508d261f9210db0827f0b050cc6ae9b779c0985db76d574c0e1a",
+    "assets/tile-b91bf64b.bin": "b91bf64b18980de9392a2d671c059fb39b396c0d5083959ef159930693960730",
+    "assets/tile-bad2fc86.bin": "bad2fc862b1795ebdf290e304122eff22f2bb40ab0b0519a4a2c6c276256b213",
+    "assets/tile-bb8cc643.bin": "bb8cc64338c67e6dd2ef5db6b806ccc0e7dcc31397498fcc7f33258af1b40b54",
+    "assets/tile-bba5b51b.bin": "bba5b51be6251050a9a02f8e311055513cd53e7162123c6ce24f47befbb4081f",
+    "assets/tile-c063099c.bin": "c063099cffbfd76b3a4253e30814940b15764b8f8be4923ed07921f5b4c60039",
+    "assets/tile-c1465734.bin": "c1465734772eebf5173ca2dba3ec2da4c16292f85b2d7725182750146c12e672",
+    "assets/tile-c50c5eb0.bin": "c50c5eb06574123aed84d0d47c8d733d747e72d730bda933116009863cfb40eb",
+    "assets/tile-c5906e68.bin": "c5906e6851bd83c92a3720e870d6b96106c9305f02621ca11510b2c207529435",
+    "assets/tile-c8d45914.bin": "c8d45914b9b17ebf402308141bd8a301e0aa46b426604eaa4c1f228a77a4d4d3",
+    "assets/tile-c95b3874.bin": "c95b3874fa2c2ecd10be844819f83f2cf765c4eb5d90a74127a3bf1177a83036",
+    "assets/tile-ca211976.bin": "ca211976c9dcc5ebf2e8208e5d8e46a803eda045113406e0f5c40cf89ea63cc1",
+    "assets/tile-d028bf48.bin": "d028bf4849ad82b9e8aa1bda8d13b4ad1fc6647cf64f907e7686807e0838ea19",
+    "assets/tile-d0dd18c2.bin": "d0dd18c2b93c7211c0238d4ce87f1836837702c8e7c5544153060ec5cf9afc23",
+    "assets/tile-d2ad3c65.bin": "d2ad3c659892d30eeb6d8567263883df58144fb13162de2b1177aea85d774184",
+    "assets/tile-d4dbdf12.bin": "d4dbdf1294224ce84e4a142ab4038cc987039b1d7093af7b780ad3c248e66917",
+    "assets/tile-d4eb5289.bin": "d4eb5289f8f1fd4ecfaed16271fb2305970b962ad59eefdfb207f1b66b9c05f2",
+    "assets/tile-d58f4d06.bin": "d58f4d063db29ec7d43deb79f519912f297bb6bd981d9d4079c2d677376c7307",
+    "assets/tile-d63552b5.bin": "d63552b551a4c777ae7d4ad20da0a2ecd8833dcedd8e38d7f6173cd4a4075cf3",
+    "assets/tile-d79dee04.bin": "d79dee04913e904f0b4f34ca1b71ca9d59de85030f29b264388487e4be1bfd57",
+    "assets/tile-daa31a18.bin": "daa31a1851e419227581b4635454d22242a1cad5a3791cdf3816a3810566d73c",
+    "assets/tile-db4860f0.bin": "db4860f0ec6b6384a8996d3e06cf707b6d8913fd62560016249dcb093065b3b7",
+    "assets/tile-dc0dde2f.bin": "dc0dde2f7a2ae819ad72f5ce7c8d31a8b35b156ed52ee8857d8c4e54b5d2f776",
+    "assets/tile-dc28d9d8.bin": "dc28d9d8d9a6bd9e23111b1b71ef3cbc6794a5499b07083e0576b6860d12ae54",
+    "assets/tile-e045f740.bin": "e045f74091b69bd72182fc7fc0b3781d986cf9a36de6a5646b16f5db5f9f94c1",
+    "assets/tile-e5e5897b.bin": "e5e5897b3b61f6db8146600497dc6d3141d213dd394fb2c65c273dd00059f2ec",
+    "assets/tile-e73ac409.bin": "e73ac409f2ddc4f0807abc5a2cc055b8b49effe390ab0c74ef70f4b8db158b94",
+    "assets/tile-e7ebafd4.bin": "e7ebafd45c96e6b1d6aeb64b4ff6d2abe388f082baeb709932d98dade6a7c330",
+    "assets/tile-e9735d83.bin": "e9735d837e634c2a0549fe2d40582355712c12309558437fbb8c6abdfa20166a",
+    "assets/tile-ead19ddd.bin": "ead19ddd91721ff2d46b09a9959351f00df9eac2ca2cc1dddc11c32ce76325f3",
+    "assets/tile-edf5b170.bin": "edf5b1707c0ff9aff4415649f1047876d931e336be2a0e62fbe7bb4e664c8195",
+    "assets/tile-f014831b.bin": "f014831b7e970b95646e746a163e22acddaf9cecc62f03cac92a16e1f67aac22",
+    "assets/tile-f0621afb.bin": "f0621afb188597b6ebeae10b9a7fab47a0e410e050dd12952807e5eaa4324e3e",
+    "assets/tile-f1838253.bin": "f183825310dd24ca5ef89bff0a9c20e2291cf0f9c5f107f33aa8f1d882c3e821",
+    "assets/tile-f275da49.bin": "f275da494c5f20893935d1868d1ae3cab395110c6a6465b14424a282ede40910",
+    "assets/tile-f3631cc6.bin": "f3631cc65f365a0f483c397db03135f1537809f7b04852e5eb8598915f2ba392",
+    "assets/tile-f4ee54e3.bin": "f4ee54e37c4375151afeacc37457f72542b88447cdc4f712b25f45098cce9bec",
+    "assets/tile-f5200a4f.bin": "f5200a4f624dac24e624063d414ea440798e02072680b134d4d369a62436ad14",
+    "assets/tile-f63788ac.bin": "f63788ac9e1006b3b284225bb145ec7ab4a2e1ef8f994ada6a2d9e832cf3b2db",
+    "assets/tile-f6f04700.bin": "f6f04700c5f2ea05b58cd393091decd833f78838209a3b4cd6840cdbc8c46aa5",
+    "assets/tile-f867b439.bin": "f867b439c5690c7928f88aa0728a994f2e9eebec0f401b2ba1ad7347a3177878",
+    "assets/tile-f8bc84bc.bin": "f8bc84bc02cf0df81841f2f9a24ea179129ff8d512862736b1348c182e3d0dbd",
+    "assets/tile-fa1347ea.bin": "fa1347eaec1e7ca2621e3d1447eec95821791f7ec50ef1edc0279d151cf48937",
+    "assets/tile-fbcacd0a.bin": "fbcacd0ac1fc9aef80cb64e463c8b174c3e7c693287a36ec59ef75db9abd7139",
+    "assets/tile-feee4632.bin": "feee46328168e9f3eeaca53d034b46b95f3886815503b7f5168f16de64339ccc",
+    "assets/views-89030499.bin": "890304996aff3a7c77a65345735062434bab42ab54d4745fcba87ed7909417f8",
+    "assets/water-e64c7694.bin": "e64c769425f6f10d34429f0f6a11d68ccdab8147c87167f3d57d14ad6b3afbed",
+    "assets/world-236c57c2.js": "236c57c2166e41da1ba0ddc4e02b5cb3072d7efce4f2c3823afc986c092d053d",
+    "index.html": "1df3978074cb513ddd64e598753bf1df36c6a39ffb3ff23e2c49a59bbbd0432e"
+  },
+  "梅园圆台": {
+    "记录": {
+      "pass": true,
+      "errors": [],
+      "stops": [
+        {
+          "name": "start",
+          "pose": [
+            -324,
+            282,
+            9.1,
+            3.141592653589793,
+            -0.19,
+            null
+          ]
+        },
+        {
+          "name": "junction",
+          "pose": [
+            -324,
+            269.9994000000033,
+            9.5,
+            3.141592653589793,
+            -0.19,
+            null
+          ]
+        },
+        {
+          "name": "terrace",
+          "pose": [
+            -324,
+            264.9590400000046,
+            9.799999999999999,
+            3.141592653589793,
+            -0.19,
+            null
+          ]
+        },
+        {
+          "name": "edge",
+          "pose": [
+            -324,
+            261.5390400000055,
+            9.799999999999999,
+            3.141592653589793,
+            -0.19,
+            null
+          ]
+        },
+        {
+          "name": "return-junction",
+          "pose": [
+            -323.97948740622684,
+            270.05985530953404,
+            9.5,
+            6.285592653589793,
+            -0.19,
+            null
+          ]
+        },
+        {
+          "name": "return",
+          "pose": [
+            -323.95074082903994,
+            282.00102070803206,
+            9.1,
+            6.285592653589793,
+            -0.19,
+            null
+          ]
+        }
+      ],
+      "config": "atlas-5b9e7e56.bin",
+      "sampleCount": 744
+    },
+    "轨迹摘要": "d0b4bc5e6161afa3baeec9883677c2077d85af625157cfb6e5b2fbc5db750355",
+    "画面摘要": {
+      "start": "dfd035fac594f2088757c9056410f725642737673b71fd7de8ea706e425ed488",
+      "junction": "574370b1931951a714df13b081e27f40e0426c78ecbfa8c5f1a05d0a171b2792",
+      "terrace": "c56f6c4d0c9fb1f8bf24629b414911d04679ccbaeb7acfe467563c5ee8af31ee",
+      "edge": "204ba02b2bbb273cc8afdb951d1f50758272e13d99d10f38f24fa6ee8999400b",
+      "return-junction": "dee108d07df7b9deee29b2bc5d915349468538c20c91300c4d2e367b72d13149",
+      "return": "57694a89d3f98063c97a4a73ddf495551ec26cf25e64b95dcf97d5693a4e0bb4"
+    }
+  },
+  "图书馆檐下": [
+    {
+      "记录": {
+        "name": "西翼",
+        "pass": true,
+        "errors": [],
+        "stops": [
+          {
+            "id": "start",
+            "pose": [
+              -416.4308900648107,
+              -221.87535749133286,
+              2.1,
+              -1.3962634015954636,
+              0.12,
+              null
+            ]
+          },
+          {
+            "id": "end",
+            "pose": [
+              -448.7341600560176,
+              -216.17941942677203,
+              2.1,
+              -1.3962634015954636,
+              0.12,
+              null
+            ]
+          },
+          {
+            "id": "return",
+            "pose": [
+              -416.56009684200694,
+              -221.85257485042266,
+              2.1,
+              -1.3962634015954636,
+              0.12,
+              null
+            ]
+          }
+        ],
+        "config": "atlas-5b9e7e56.bin",
+        "samples": 503
+      },
+      "轨迹摘要": "29db4e86d16311b0b4a8fb066b0995f92e16beba27741286b954455410338323",
+      "画面摘要": {
+        "start": "d0c7c589f61d43ad57e72ff2da8b6833ac1f45dd45c75fa5940fe98418974e71",
+        "end": "ef4acd09c3a0038aeb7e4e9586b2a64d209f714ea57a52346dcc33a99d730ee0",
+        "return": "577961a59baeaa06dcfd71e5d6c51f9aaa4f19d1f11d57a48de49917268727ac"
+      }
+    },
+    {
+      "记录": {
+        "name": "东翼",
+        "pass": true,
+        "errors": [],
+        "stops": [
+          {
+            "id": "start",
+            "pose": [
+              -373.09934893227353,
+              -229.51587730867777,
+              2.1,
+              1.7453292519943295,
+              0.12,
+              null
+            ]
+          },
+          {
+            "id": "end",
+            "pose": [
+              -340.79686678727046,
+              -235.21167645469595,
+              2.1,
+              1.7453292519943295,
+              0.12,
+              null
+            ]
+          },
+          {
+            "id": "return",
+            "pose": [
+              -372.96856646267474,
+              -229.53893778667177,
+              2.1,
+              1.7453292519943295,
+              0.12,
+              null
+            ]
+          }
+        ],
+        "config": "atlas-5b9e7e56.bin",
+        "samples": 502
+      },
+      "轨迹摘要": "f49b96272d586e89e7120125e65f96c00a40d5b3b1a49c10108a746160f1e444",
+      "画面摘要": {
+        "start": "94657f5c892537bdde8ff005c3e131b880deedbc3645a5f9c3f0360dc1e9b3b8",
+        "end": "084495a336c044c3a9ee5ec6c21adcff8a81a350721983509377878575e21801",
+        "return": "26d4d56b484e379566e348be8c088004c3c0f272a252bae7cf3499dcf2d45c70"
+      }
+    }
+  ],
+  "图书馆水岸": [
+    {
+      "记录": {
+        "name": "林间",
+        "pass": true,
+        "errors": [],
+        "stops": [
+          {
+            "id": "start",
+            "pose": [
+              -313,
+              -249,
+              5.1,
+              0,
+              0.12,
+              null
+            ]
+          },
+          {
+            "id": "end",
+            "pose": [
+              -313,
+              -185.12799999999936,
+              4.4,
+              0,
+              0.12,
+              null
+            ]
+          },
+          {
+            "id": "return",
+            "pose": [
+              -313,
+              -248.86399999999924,
+              5.1,
+              0,
+              0.12,
+              null
+            ]
+          }
+        ],
+        "config": "atlas-5b9e7e56.bin",
+        "samples": 973
+      },
+      "状态顺序": [
+        "步行"
+      ],
+      "端点最长静止帧": 7,
+      "轨迹摘要": "565b47142c6749fafeabf2eb6834fe7befb939f9df6298e961090c2836620be8",
+      "画面摘要": {
+        "start": "e10150f8733a2aebe6d4bfaf0d7cc709c03b2329ad907ab76d36d22e8aaec688",
+        "end": "8d4e1ff23570665f878c2efc6de69f97681110244ba9fdee91ae3ca57ded0835",
+        "return": "07418854e9e139f78889aaecd739fb118c823bb6f8aa950c50066af79dbfad75"
+      }
+    },
+    {
+      "记录": {
+        "name": "柳树",
+        "pass": true,
+        "errors": [],
+        "stops": [
+          {
+            "id": "start",
+            "pose": [
+              -315,
+              -232,
+              4.2,
+              1.5707963267948966,
+              0.12,
+              null
+            ]
+          },
+          {
+            "id": "end",
+            "pose": [
+              -310.5992000000001,
+              -232,
+              5.2,
+              1.5707963267948966,
+              0.12,
+              null
+            ]
+          },
+          {
+            "id": "return",
+            "pose": [
+              -314.8647999999999,
+              -232,
+              4.2,
+              1.5707963267948966,
+              0.12,
+              null
+            ]
+          }
+        ],
+        "config": "atlas-5b9e7e56.bin",
+        "samples": 114
+      },
+      "状态顺序": [
+        "步行"
+      ],
+      "端点最长静止帧": 42,
+      "轨迹摘要": "de92096c7fb74b2bc53b1b01f5008a55838849a4af06410c1a3fff1d7e930b55",
+      "画面摘要": {
+        "start": "250e9062424bd7faca7134d66ba1c52ee8908de5e7f0c3f528346a2f3236afae",
+        "end": "b440528086875e94cfcff3a40fbd43a4b4f80d6301e31d44f7455004486972a9",
+        "return": "f2a5b7af7b906ca5533b410424f5c61ea1b007fa094b4d027746affec223406a"
+      }
+    },
+    {
+      "记录": {
+        "name": "岸边",
+        "pass": true,
+        "errors": [],
+        "stops": [
+          {
+            "id": "start",
+            "pose": [
+              -315,
+              -216,
+              3.9000000000000004,
+              1.5707963267948966,
+              0.12,
+              null
+            ]
+          },
+          {
+            "id": "end",
+            "pose": [
+              -297.1016000000008,
+              -216,
+              5,
+              1.5707963267948966,
+              0.12,
+              null
+            ]
+          },
+          {
+            "id": "return",
+            "pose": [
+              -314.8376000000001,
+              -216,
+              3.9000000000000004,
+              1.5707963267948966,
+              0.12,
+              null
+            ]
+          }
+        ],
+        "config": "atlas-5b9e7e56.bin",
+        "samples": 240
+      },
+      "状态顺序": [
+        "步行",
+        "驾艇",
+        "步行"
+      ],
+      "端点最长静止帧": 7,
+      "轨迹摘要": "60df9974c8fdcb4384100dcb460db4bbd0d9b87bbd3ba33fdaba74b8796886ff",
+      "画面摘要": {
+        "start": "6e9582151fe106b0dd7a55ac56a1f9d2227fb9338177ef106fa2087fc0a0ff8a",
+        "end": "217d044e64ab44bc80f3eddb3f9becc647b48776b65f139ceb10f33e87efb6a9",
+        "return": "acd70d99cef0b194a53bfcfe184eef420e0c133b074fcc1c1a0e7e235c09d68a"
+      }
+    }
+  ],
+  "京江通行": [
+    {
+      "路线": "J1",
+      "双向路点数": 72,
+      "最大路点偏差": 0.51825,
+      "最大单帧平移": 0.4,
+      "移动帧": 8343,
+      "轨迹摘要": "ef8e6065d7e1b2c37d47ecddf117c8fa97802cbd1a062a48959303fcd974e741",
+      "距离": 1131.7128,
+      "停点摘要": [
+        "2476dcdf2b3d577518c3574d4e0112b63e8de1b24ea2e456533bced7d299c3af",
+        "d77d2357e50494552bc6a3b2f80e34f8d22724d5107b64f403bdb24a2b2c2756",
+        "49d15aba8d09d68c3aad93ec1b2acf3929ee2fb307979295a8c85248553d3236"
+      ]
+    },
+    {
+      "路线": "J2",
+      "双向路点数": 46,
+      "最大路点偏差": 0.51601,
+      "最大单帧平移": 0.2712,
+      "移动帧": 3603,
+      "轨迹摘要": "955b5d1740f7762b944579022a59f1937e5e3406239e0e9e3e04782dbbb4e859",
+      "距离": 492.704,
+      "停点摘要": [
+        "f6dbe9107054c6c008e4b90018e8b58ff04790b8a3bcf87726d301fe741e1f32",
+        "fa49cd0e7a48d8eb9ab3bf9a41809a41cb6bdfd1a2d917c37e8feef317cdf2e6",
+        "2afa398163a3698211801f9d44a959d3150b94dc1234c7393bfa2699c6d22ede"
+      ]
+    },
+    {
+      "路线": "J3",
+      "双向路点数": 24,
+      "最大路点偏差": 0.51089,
+      "最大单帧平移": 0.2728,
+      "移动帧": 2226,
+      "轨迹摘要": "764017927ca94fb350b2d724e26b984ca0f7e9f0d33678bc3d6dbca7f2a1f3ea",
+      "距离": 303.2208,
+      "停点摘要": [
+        "f6dbe9107054c6c008e4b90018e8b58ff04790b8a3bcf87726d301fe741e1f32",
+        "ccb82be9f317a83412784277dfa5b3b8fc7319e3be475ae07b81814d42a28a00",
+        "f11e4928c9a6d91913a6396978194dd3b3b37112dfbd5f4a39da4b882c8c5d30"
+      ]
+    }
+  ],
+  "京江碰撞": [
+    {
+      "名称": "中网1",
+      "采样数": 107,
+      "最长停稳帧": 47,
+      "停步坐标": [
+        -599.39,
+        361.3899999999999
+      ],
+      "中线距离": 0.904,
+      "轨迹摘要": "395bc0b9f3e06f01b7dc11a753ac7af00bcbf96604ebe084d02a17c33cd0fd4c",
+      "画面摘要": {
+        "start": "c7a73f0fc37c00b0b2694a74bd7ddb1c4dbd0e6badcf56d4a9c303bc29e9cb65",
+        "end": "e9d47ceff6bf39c764f5dc6546b64b05f7a98a3f3b1fc6e9e2e278f065a064ef",
+        "return": "1c53c2d61609074433719e3623bbd74aa3ebd74d86fe1b0d89909f09937cd7fc"
+      }
+    },
+    {
+      "名称": "中网2",
+      "采样数": 114,
+      "最长停稳帧": 45,
+      "停步坐标": [
+        -584.6,
+        359.51640000000015
+      ],
+      "中线距离": 0.3664,
+      "轨迹摘要": "1fc10f7d623b71b95c2515cdfb21dad75eb601e25220d2030a438ae6871d118e",
+      "画面摘要": {
+        "start": "604cb59adb121ed2329c64db85ec6c8b96b5aa60fac55eade52b62c13426b760",
+        "end": "250a35e35c8d30fb2388818fa4c4129f673532359373704bbe724a3243af906d",
+        "return": "da270dfabe91c81d4f9d20a8a6bdb308f37e939c294b6f0dd5f8c750c41f83f2"
+      }
+    },
+    {
+      "名称": "中网3",
+      "采样数": 107,
+      "最长停稳帧": 46,
+      "停步坐标": [
+        -592.75,
+        392.48639999999995
+      ],
+      "中线距离": 1.0296,
+      "轨迹摘要": "74ad1cfaaa0d9b754db7990681a739517cf39ff013c8f250ed176e6e65b4b6ee",
+      "画面摘要": {
+        "start": "b593d18d17d04145179242f1f9b21e66c9f73d546968e75725ebf87c350e6a6d",
+        "end": "2451bf558dcdd92a159b4f85be41e7fe3ee264cb49f7540aa66a5678a2d5945c",
+        "return": "451fc7a0b75e8f4f42aa26bbee5435f8b63f7a90d872cfb5ea5cdd5386e35f51"
+      }
+    },
+    {
+      "名称": "中网4",
+      "采样数": 103,
+      "最长停稳帧": 45,
+      "停步坐标": [
+        -577.96,
+        391.53720000000004
+      ],
+      "中线距离": 1.1642,
+      "轨迹摘要": "4351f655307135bade2f1435bc1a63a659b406b2ab30f0e645f925899d8758a6",
+      "画面摘要": {
+        "start": "4700a64db5c3e4455db871d8ee3cf59a5c0fe478e94c5c5f50e971b9bbcaf3fe",
+        "end": "5c89a46d59c344345e25c655125fd5df3cdca14cf172a5494533218175bf27aa",
+        "return": "44dc2a47054ce510d54056230f448b45a16a070d5de46aae79e7debffb50a8a0"
+      }
+    },
+    {
+      "名称": "围网1",
+      "采样数": 103,
+      "最长停稳帧": 44,
+      "停步坐标": [
+        -605.6136000000001,
+        374.22
+      ],
+      "中线距离": 1.0336,
+      "轨迹摘要": "9c6c0ba7ae4a2da2ee8f6df289d27fad16c773a9756d84525dd2d60df2da65ce",
+      "画面摘要": {
+        "start": "8ea01578a9cb6805833e8a9d94aa08ff0111054c504e4a82c152a8f2a22b541c",
+        "end": "4e8eaf46a90bc33d64b6f2a99597b7bffd65c9a256e2ecb47bac554951c538a7",
+        "return": "d16af92791560301eec6441abb879391ec72fdf104133980d4600bd02f5f8614"
+      }
+    },
+    {
+      "名称": "围网2",
+      "采样数": 111,
+      "最长停稳帧": 44,
+      "停步坐标": [
+        -578.4436,
+        350.02
+      ],
+      "中线距离": 0.3654,
+      "轨迹摘要": "7a089db41aeffddd783b5402cf6a53574a48578063ab90ceacd8e43aac05d4c5",
+      "画面摘要": {
+        "start": "75dc9d7a3bc9201ad5da72dd696859463003e8334f01090ebacdfec50ac294b0",
+        "end": "dd3b6ad215da22f94dca8b7ae288f30ab44624006f3f6af99ffd32d06322d21f",
+        "return": "827f07bfa47377a0a687c59f09a3d7eb1f8c8c4c5c1e8069bac9172c7479d404"
+      }
+    },
+    {
+      "名称": "围网3",
+      "采样数": 103,
+      "最长停稳帧": 47,
+      "停步坐标": [
+        -570.3951999999999,
+        384.12
+      ],
+      "中线距离": 1.1658,
+      "轨迹摘要": "3cf45675e29bfe0dcf96824229203bfa338cecd3e6fdd0cca3be785bfd0fccb5",
+      "画面摘要": {
+        "start": "63589f604c4156814b34f5db6a5ea6a2d6a1425f03f7fff134a79f0294c55a56",
+        "end": "95702b242bc5bd1dfab50ab5c67948fb90295b5458629f60ff1c4689cbe7d32e",
+        "return": "0d2964e92c85b8f0727fe78ce7c63ba98d29c6d50ae4d92183894689fa54eaaa"
+      }
+    },
+    {
+      "名称": "围网4",
+      "采样数": 107,
+      "最长停稳帧": 45,
+      "停步坐标": [
+        -595.31,
+        344.4779999999999
+      ],
+      "中线距离": 0.633,
+      "轨迹摘要": "8b85adaded06cdc8239766c9187f17286bab05439036b3379eea8c561c67f5e4",
+      "画面摘要": {
+        "start": "3af606a5b6ec932ce7b8251390a16c0b1b66b37de0c97109de064c78ca0272bc",
+        "end": "cf6a16416ea0f26fd409bb2e7a06c82f464f2fefc0c405a69c80b69beec75399",
+        "return": "b80a8f6a70307a93911d928b8d9c8b988a9cfec9b6c7c56e203e215b90cd7815"
+      }
+    },
+    {
+      "名称": "围网5",
+      "采样数": 101,
+      "最长停稳帧": 45,
+      "停步坐标": [
+        -594.34,
+        376.3744
+      ],
+      "中线距离": 1.1636,
+      "轨迹摘要": "460f46aede135eaa22ed3450f9bedf9d1ccbf9432dbc9c22e88f4f8695b878f8",
+      "画面摘要": {
+        "start": "9d1c20bb4ff1e9a01eef784eb398a6ecae422849a19db9968094b0a05bc877ba",
+        "end": "e9c0a80860b3f2797f24c3e6bdfc965e0ddb53816c5f419c5ae69cccdb1c31ba",
+        "return": "3138d0e48b62ee87c4664af298c97709708725e436beabd4bbb48d3101231306"
+      }
+    },
+    {
+      "名称": "围网6",
+      "采样数": 109,
+      "最长停稳帧": 45,
+      "停步坐标": [
+        -574.56,
+        406.6060000000003
+      ],
+      "中线距离": 0.639,
+      "轨迹摘要": "8b3065bcc88efd1954a7f8c6b11b583cca76777493a43f034e9f86828dc5e9c2",
+      "画面摘要": {
+        "start": "afb1992020fe1f3bf6402c84918d2427aa2dc7394174f732f42af0aab306d76c",
+        "end": "755c8615ede3b2ae304d790344928287f98702083bf6c213bfa55928ae4c2886",
+        "return": "4072d2a41c267c5b9444347d3ec7e9b902a008e33d3dea5c835bf10b87a534da"
+      }
+    },
+    {
+      "名称": "南球门",
+      "采样数": 98,
+      "最长停稳帧": 43,
+      "停步坐标": [
+        -510.66,
+        365.4328
+      ],
+      "中线距离": 1.1682,
+      "轨迹摘要": "609842b513c063688923de069f64994fa6089d3f170fb542e297b0cf9c2cf4e6",
+      "画面摘要": {
+        "start": "1cd2e005e8dcacd012662649f1af95a5b22f645569e27d933008e699b797223a",
+        "end": "803d9c9f2bbc0edf859ed15daeb56674bc0bec575397c3c5cc3235894594cbc1",
+        "return": "23e224eee250c07e5308aa762d37e7515d37a4e99d2798d470ce4264e061244c"
+      }
+    },
+    {
+      "名称": "西南侧门",
+      "采样数": 90,
+      "最长停稳帧": 45,
+      "停步坐标": [
+        -544.5816000000002,
+        382.72
+      ],
+      "中线距离": 0.7986,
+      "轨迹摘要": "42b35d9d27b687095d9ad5dd18fe636141bbab4c1585ab04422ba52bd72fb87f",
+      "画面摘要": {
+        "start": "0a2884656eaee3ba3f085941545f06548e36b8f1cfac2076c1147ab87e603005",
+        "end": "b4c710d19706709e0e144d340570ce2930b0021442de789f34af16c05d6cb27e",
+        "return": "a6cb6a4a2b32a8045fd8623c3cf05548d937cd63e6c3dc39fbe0d2876e466a35"
+      }
+    },
+    {
+      "名称": "西南灯",
+      "采样数": 87,
+      "最长停稳帧": 43,
+      "停步坐标": [
+        -549.5552000000002,
+        358.65
+      ],
+      "中线距离": 1.3392,
+      "轨迹摘要": "68c0bb3a7e6367bd4c94a49203a15ccd3be10ab33ff23a32e017742597e09e3b",
+      "画面摘要": {
+        "start": "775d80e276857c3096e94d50c6b8619715e3f892c318cb96d16b12026eed9af5",
+        "end": "94e379b8ed35bc32fb4c9026c465ded4415993ab2475ed793b4f48f8e603403a",
+        "return": "65d30f711338a5a2fe3e4b37fbe51e232c2881a15cd4881192d6fc6b323cf4ce"
+      }
+    },
+    {
+      "名称": "东南侧门",
+      "采样数": 99,
+      "最长停稳帧": 45,
+      "停步坐标": [
+        -486.46719999999993,
+        394.5
+      ],
+      "中线距离": 0.1368,
+      "轨迹摘要": "321eaa8f338eba4afcaeaeff34751ea08ca43a466bc4a51f7dcfa29fc4070308",
+      "画面摘要": {
+        "start": "16de52464523fadab521b84d98058e39651ce75f30faec6e73d12035c5b237be",
+        "end": "a907e14ca46e9cbd67ca82baa5bf96fb4fe70d757550622d5d1fbef9612acbeb",
+        "return": "67dfecfc0e6b7807d898f2dc71b053a2c5076137b9efe79506d1be7270b9f161"
+      }
+    },
+    {
+      "名称": "东南灯",
+      "采样数": 86,
+      "最长停稳帧": 45,
+      "停步坐标": [
+        -471.4175999999999,
+        374.14
+      ],
+      "中线距离": 1.6014,
+      "轨迹摘要": "8b6271d35d271135ee5984dba603b9459c578fa9a6a44955c9ba57770543b56c",
+      "画面摘要": {
+        "start": "4c6e4f6ee734c285875ddb57f96715dd5f9df0a821dfe7fd9d041878a67e9fbe",
+        "end": "0045f17acba5ab5c1a41e20649c634ae73e45f7b7cb8cd400ae0270f4ad3c0dc",
+        "return": "fef2f562eda81b71c4e7ac4b5629b710809fff0516000a50cfdd55707e9a992c"
+      }
+    },
+    {
+      "名称": "北球门",
+      "采样数": 111,
+      "最长停稳帧": 42,
+      "停步坐标": [
+        -528.54,
+        453.632
+      ],
+      "中线距离": 0.233,
+      "轨迹摘要": "c966bdb43109925379bdb5f014385009d8607225a0cd4cfe0124a442ceb4e0d3",
+      "画面摘要": {
+        "start": "339b0ce014e2695e6380f0bc77c89c33eb6235c8b7a83d58ff04d83e5e30969e",
+        "end": "f0d88d71d60bde1b03822275f099e5f1e7f7132ea1b72f5ead29e486a2776bbc",
+        "return": "d5485f718a4e7504f665f53549ca6f12912faa88c3f28ff580606dbc6a48b573"
+      }
+    },
+    {
+      "名称": "西北侧门",
+      "采样数": 84,
+      "最长停稳帧": 45,
+      "停步坐标": [
+        -553.5328000000001,
+        425.5
+      ],
+      "中线距离": 0.9368,
+      "轨迹摘要": "50596ab48415d5bf6f4c527002c2a226ecd725f76aef0c6a27a18cc6f20b8f93",
+      "画面摘要": {
+        "start": "bfc6077f30b3b5af03aadcc288f8191edd32ab59011b77528e70065cc47450bc",
+        "end": "cab81284592d67ec53f3e8b4ac0cce29f461a7a63ca63bda75f48d64b22f26fc",
+        "return": "28db32673d0cf5d9f1c6c52449d0a809e38f6d3af0a93ca0d3b38b7d8b576f8f"
+      }
+    },
+    {
+      "名称": "西北灯",
+      "采样数": 89,
+      "最长停稳帧": 45,
+      "停步坐标": [
+        -567.5136000000001,
+        445.86
+      ],
+      "中线距离": 1.3326,
+      "轨迹摘要": "98f83e228190fe2b9f6929dc89696d78fc838f13177c2fa2b9eb31c11985ca41",
+      "画面摘要": {
+        "start": "08b409e0541b379fef283f34570ff2a548270a5e65f93ecdae3d0abc137569ab",
+        "end": "7be7822b658cebdb09e48dd3731eff8408399933a944c97473f94b251b37e045",
+        "return": "ca713134072dda017e673e677b7c47a439bdf783a9010a9d9d1d6eb72ca96222"
+      }
+    },
+    {
+      "名称": "东北侧门",
+      "采样数": 86,
+      "最长停稳帧": 47,
+      "停步坐标": [
+        -494.4863999999999,
+        437.28
+      ],
+      "中线距离": 0.9306,
+      "轨迹摘要": "e9f7cc5f71d7ed9d7ed6eb5cf2be7a77cf0a46eac5165860599a7e68504b4162",
+      "画面摘要": {
+        "start": "f429af66cbcb044cd86becca5125b90eb33a0e5db84171bdba6c045ec404ff4d",
+        "end": "fca24276710c8c2e71c642f1eca0a684452300d8fcbc40151a627067891bc6c7",
+        "return": "e2da18f26469c46dc0e57255a2e4fbce87f60bf6f2671b5fe0197e77fa0cd404"
+      }
+    },
+    {
+      "名称": "东北灯",
+      "采样数": 86,
+      "最长停稳帧": 44,
+      "停步坐标": [
+        -489.37839999999994,
+        461.35
+      ],
+      "中线距离": 1.6056,
+      "轨迹摘要": "51a2840787fe4a0b2443055918f06adcf58d3ab9885c93f8257b653e7e930728",
+      "画面摘要": {
+        "start": "3480bf2a8cea697c54c5633d055d1a56f91f1cc7951c1f160e8d13c7224d3595",
+        "end": "50d47b151b1ca0232e05620370ae668953fe574664e4ee9065e40db3b7006de3",
+        "return": "841f173b91fff1980ea80caf23adec2aa710361b8f46e47d5614afe08d8f130c"
+      }
+    }
+  ],
+  "三江楼前场通行": [
+    {
+      "组别": "树池西侧-walk",
+      "采样数": 450,
+      "双向总高差及最大单步高差": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "轨迹摘要": "c8a201b410c3e54af11948c18ac6189a021353c528fb03dd0a094de21adeee96",
+      "画面摘要": {
+        "approach": "60432bf8d40e796383054c07678684162d6c15aa09ec063e495c1162b2285250",
+        "north-center": "a99e57844c8f01470d655f55528a8b82752659d8928eee847665ce3e3b45f434",
+        "north-end": "f75bc59152fc5ac9bc61d55d6f0abc28bb594886676a422b991b2ae2163c1485",
+        "south-center": "d115bb85d84d7aab85f6bef16447f9b499d4645907d18e0c6348e52c5b1d590b",
+        "south-end": "a36696f315a570861e60872140c441d01f7019793744d0d5a2855a1f99d257b7"
+      }
+    },
+    {
+      "组别": "树池西侧-car",
+      "采样数": 521,
+      "双向总高差及最大单步高差": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "轨迹摘要": "53a237f09579370a3edbb43f1400be4df5f92920893fd652f38fc996b8621ba7",
+      "画面摘要": {
+        "approach": "0aa00a4d46d181205ee8520e4c7f7718ebaa386a2eea502e22f921b3f16dfb20",
+        "north-center": "c12ce4de3c35c968ffb9646c3e065dff0dd531e9a1a5ac4ae1b804512a2c3aaa",
+        "north-end": "02ca88f74cb75086563bc238ef2094b92184a2828703c32b7144ee2570844b44",
+        "south-center": "41874ef53ae0fab442d20f6aa154db985b0b037bd41e63bbbbb3050d14566698",
+        "south-end": "dbda6667d5692b6fb2aa8d5b4e58884872afc25bc26b816d92d7788c22b1137f"
+      }
+    },
+    {
+      "组别": "树池西侧-motorcycle",
+      "采样数": 520,
+      "双向总高差及最大单步高差": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "轨迹摘要": "045c433a263d3a983eb6d6d19053cc19e72a6c1c50192941b2ba24048d97ac9b",
+      "画面摘要": {
+        "approach": "3c26051b5e7a56fd4c0339926ab1a0dc343e278816f510d08989186c3b731f44",
+        "north-center": "d30665f9bb68100c27799b3a4cec4cd9a2e9ca88ef891c8298afe13bfb930287",
+        "north-end": "78d210b6d9d3019edc0d3b8d35c427f877b4da66be21c2c921c122fc533575f9",
+        "south-center": "8e11c2759db98982f0587748622a236867cebe9737acff8f81bb344d33e9a308",
+        "south-end": "cfeb045f2d9487650a0285cd411298e3556beb67c0743dfce3d464670d61fb0f"
+      }
+    },
+    {
+      "组别": "树池东侧-walk",
+      "采样数": 452,
+      "双向总高差及最大单步高差": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "轨迹摘要": "a6bd0e64f86fdf95ebf92d25849db16a6028109a63001418b6da842cd4e6ba9e",
+      "画面摘要": {
+        "approach": "1fb01072ed30e4126eb60f2fa647773b14f9669e42cbe92bdaeff14ea30327af",
+        "north-center": "9dd117c576083c1772dc7f26df8a56c389ea06a94b3d44323a548aeeed695183",
+        "north-end": "4e837aa4c98f69aee6ed5c2e08abb34923abb9a01de9263efdd79cbda4d9c4d4",
+        "south-center": "5457b11921a09dd8eb1c3446136b6cf51c20b7cca004b741bf347cf24a081b6c",
+        "south-end": "139791be7953600b9d4e4d724cf65db8fc2f3bd6bb8bdafdb8a0934044698fce"
+      }
+    },
+    {
+      "组别": "树池东侧-car",
+      "采样数": 522,
+      "双向总高差及最大单步高差": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "轨迹摘要": "172e316044a6601bbbe6d80a65b69f0dde54094a640cef93221a4153f019405d",
+      "画面摘要": {
+        "approach": "6501cd200edb606887f404690b275c228d551108fd616240c117925f43cd9b62",
+        "north-center": "4b2d4a0a046cddf558ce183ea54e7097822654ae35a3b9df4cd3e2ee7669e901",
+        "north-end": "7b67cd35d4b5e0697b3328135e611a9d04ce5460150fe127a69215041a455c2c",
+        "south-center": "d769825ca999f1f3c8b3f69592a10ef3d9bbe940c67b947bf1e6cb876697795e",
+        "south-end": "04baf58039c83f89af546c6f0485128e1501240ba216d856e0922b6c6bcea13b"
+      }
+    },
+    {
+      "组别": "树池东侧-motorcycle",
+      "采样数": 525,
+      "双向总高差及最大单步高差": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "轨迹摘要": "f72b2ee2a3bdacf19d233c7e07364611b173ad0739aea656ce391966feacb8ad",
+      "画面摘要": {
+        "approach": "4d4d79f7df3e04d38f178d28185f99903fdc182ace0b8bca7dd55a875a5c81f0",
+        "north-center": "1678cab28fb3880ffa4e88e6d594b9e5ec3d9a48898f489bce8fda9a112201ad",
+        "north-end": "71bd13b1358f14d823efdd3aec0e9e811b3aebb6d118bd2fe1cfe5467bb2f28e",
+        "south-center": "a01e83d63b0c4c59a123f3610e1c49c6ed46d77c866be4771e58a3dd20dbfb16",
+        "south-end": "d9472c29c00eb5f42f596aed01bf78b09b3c2a7e97fd5404ae39a4818e50ddd0"
+      }
+    },
+    {
+      "组别": "方格步道-walk",
+      "采样数": 586,
+      "双向总高差及最大单步高差": [
+        [
+          0.1,
+          0.1
+        ],
+        [
+          0.1,
+          0.1
+        ]
+      ],
+      "轨迹摘要": "a0297d793a32539d1c2e6c17b27f9f63f002e61a633853c9124bcb149c08babf",
+      "画面摘要": {
+        "approach": "6ff7cbc899de2175765793341b4fa297fde1dae6b2337bfcda1fb0841d945280",
+        "north-center": "f227e3a6ee98d00b2d27dd000234c1f8f5dc4ebaa7b9ff01728ecf35432eae60",
+        "north-end": "4119a70a2ffd932ff02b4f88cb2f5270fbf9f05e5c5fcf890320f2914991f359",
+        "south-center": "5e4b6e82934f51ef48dcabe979ba3af9e9d9838f95ffca1e8b223cc4bf1cdfb3",
+        "south-end": "a197db5ec0ecb0d572399fc78c6ca62be755ae9f4af0cdee8c4bd2359dca1d26"
+      }
+    }
+  ],
+  "三江楼前场碰撞": [
+    {
+      "名称": "树池南缘",
+      "采样数": 149,
+      "最长停稳帧": 47,
+      "停步坐标": [
+        324,
+        -562.6000000000004
+      ],
+      "中线距离": 1.1,
+      "轨迹摘要": "47a00aeff35d8ca8c75642d83f82fcb96fa4821f096f5bb7c3659672ab412757",
+      "画面摘要": {
+        "start": "6adf5f54a95baf56db9cb3fe4dfd4392e649a855d05b0ddfbbde0ec61f95db46",
+        "end": "96d93d5cfe02516ddbfebf01785791fecf55b9bb4c15ec5fd382986b794a9086",
+        "return": "b9df112d6e6a98827aa9aa1b8429c156100f60688644bc1cfb55d28d4670bc8c"
+      }
+    },
+    {
+      "名称": "树池北缘",
+      "采样数": 125,
+      "最长停稳帧": 41,
+      "停步坐标": [
+        324,
+        -553.4648000000001
+      ],
+      "中线距离": 1.0352,
+      "轨迹摘要": "ab9d3cbf21f76c571abf4e5a071bf2ac1b9df218060e03921389100fa486b7f6",
+      "画面摘要": {
+        "start": "da05fdcd20e416c664838300f8387e9b33133c4bc981e9eec9df14cf3cd50223",
+        "end": "744f36a281a34fcdefbe92e90e4e7ed963d956c42d06d535f751d86c252f07fe",
+        "return": "6f5fb4f9fceedbc06c8a5b86605ce0e5b588b231c913b74fe258ebcf5553bea4"
+      }
+    },
+    {
+      "名称": "树池西缘",
+      "采样数": 144,
+      "最长停稳帧": 43,
+      "停步坐标": [
+        319.40160000000003,
+        -558
+      ],
+      "中线距离": 1.0984,
+      "轨迹摘要": "3c3462569cbf45ce59586292b45a196a857eec41fb0540796a2076b3a71c7f61",
+      "画面摘要": {
+        "start": "60b00e35c185ed90ed9604d8fb340c9a14376907c1b677190db494b33d69572a",
+        "end": "037d58226d4585a458b327c8ee4618b169631b8a815e3ac493c00c9478f8e371",
+        "return": "bb76ad66466e4e76ffaafeaed1d7ddcd00b61f35716e0cc6c2fcbb8a71396044"
+      }
+    },
+    {
+      "名称": "树池东缘",
+      "采样数": 126,
+      "最长停稳帧": 41,
+      "停步坐标": [
+        328.53200000000015,
+        -558
+      ],
+      "中线距离": 1.032,
+      "轨迹摘要": "4df1803a1dcc4a51b0a9886c579cd1c1f0520d112a3cd6c2d98bde7e292895b2",
+      "画面摘要": {
+        "start": "3ccdc28821e289a5a26ce6935073806c722efd38db637db786bfa6759378f09d",
+        "end": "b4eba0487c71ff06edbb871e7281a5a5aef91daa99265e30560283374cda145f",
+        "return": "0dce7174d21b044d774389ae1bf7b767f200ece1d7cf5768d4fc34f2d2cf2417"
+      }
+    },
+    {
+      "名称": "西排汽车",
+      "采样数": 114,
+      "最长停稳帧": 43,
+      "停步坐标": [
+        316.5984000000001,
+        -532
+      ],
+      "中线距离": 0.3984,
+      "轨迹摘要": "6a7c206a37f8f0640ef09672835c963b06c3fb314dee4f9e06a6c9c8f2ecc5b3",
+      "画面摘要": {
+        "start": "6fc26fdff91b9706cdd1a8148a96848149a71912673141b9cf1fb7fbe92a6104",
+        "end": "bdfe5a690607c87e52dc02d68fe61d66c4a55139acd758239eceeb79ddd023c1",
+        "return": "9c5e59db44ed409e1245a95de129a14c1baddbe10df163340f72809632d3f445"
+      }
+    },
+    {
+      "名称": "东排两轮车",
+      "采样数": 131,
+      "最长停稳帧": 45,
+      "停步坐标": [
+        326.4663999999998,
+        -532
+      ],
+      "中线距离": 0.7336,
+      "轨迹摘要": "2c47e9a49e378ba6c5a8222166a2ea83c332958657d4bee841d2c639a2a9fb35",
+      "画面摘要": {
+        "start": "5474b034820261f18afea5865f5a2f1609d7a8fa309b38426749b089bc03ec40",
+        "end": "77b93868ac3a721996a05b5436f5f5c1afb89f8f7b6ba609b5a3c39b136fcd90",
+        "return": "f53290bcc6324b755d41c1c7ac8e98823b7b047f8aab69233871d12caa142fd9"
+      }
+    },
+    {
+      "名称": "广场西斜位",
+      "采样数": 112,
+      "最长停稳帧": 42,
+      "停步坐标": [
+        294,
+        -484.39999999999986
+      ],
+      "中线距离": 1.6,
+      "轨迹摘要": "bf4c1427053ac00be096ad067bb92d96ddec9c2627b69368572f5c9a08eabe85",
+      "画面摘要": {
+        "start": "be3a5fbc2612c30c0e35dad84ed35b07fc45b1eb545c6e5a646965447ed349a5",
+        "end": "16dd5ea7960e1e95ef1231d080bd12258b70abf6cd21e4e237a0acc23c1af7d0",
+        "return": "b0f9bb1ee4b45e075eff1973555d8e8e977b92cbf4ac22c3ed1cb393938c756f"
+      }
+    },
+    {
+      "名称": "广场东斜位",
+      "采样数": 113,
+      "最长停稳帧": 43,
+      "停步坐标": [
+        329,
+        -482.39999999999975
+      ],
+      "中线距离": 1.6,
+      "轨迹摘要": "43aa056528dfbd0fd5fd08c5e5d0c93e8e31e227a0e4bb53c113e35d5f7ca80b",
+      "画面摘要": {
+        "start": "681d45c7091509b079f4f82be5db03a22f9c7f2ac4aee59a58447223d824f71f",
+        "end": "95a4b70672e0e88467bd9b5d03fc7d53e904c6637c21a4691d8d78278103e2b3",
+        "return": "14520c7eb589bee1396881abf6d92152b7e3adf422c34292275f3f7138215e63"
+      }
+    }
+  ],
+  "西坪与平台通行": [
+    {
+      "组别": "西坪斜路-walk",
+      "采样数": 651,
+      "双向总高差及最大单步高差": [
+        [
+          0.4,
+          0.3
+        ],
+        [
+          0.4,
+          0.3
+        ]
+      ],
+      "轨迹摘要": "3e4ebc98415bb7cd70423e0912b255472a291545ce7022501c7a2485654456ac",
+      "画面摘要": {
+        "approach": "ea1e130e307743db6a6fecf48d275a87ea864331eed6eb885756c9fa37779727",
+        "north-center": "0120aec206258278e7794cf6a7926faa103812c4d9da9d9dd117a0319ae72356",
+        "north-end": "3411a0169266d81745ac8f9d0b45cba322be0f717b034acfab46a2429fe8f0ec",
+        "south-center": "e83f95f26473976deea83e021e3f2704ee99f042b50ddd1c7ff3b5700bc44d38",
+        "south-end": "e8e6f8f745d296ae1eeaf0fb3ad8ac45f914e327c13d9865390b20608fd2c0cd"
+      }
+    },
+    {
+      "组别": "木平台石阶-walk",
+      "采样数": 183,
+      "双向总高差及最大单步高差": [
+        [
+          0.3,
+          0.1
+        ],
+        [
+          0.3,
+          0.1
+        ]
+      ],
+      "轨迹摘要": "03543f5c75956308cea9320164bc52db910d7a6f0cd522afb0fd31b56f6b1500",
+      "画面摘要": {
+        "approach": "936291402454e2cadb0061d4f1e12830b5943c409728154e8ff481334ff4d638",
+        "north-center": "5c63520a5a6384c0ae94b2a84553ed0af40b3ed90d67a4709b38b8d9144cbbbd",
+        "north-end": "4c5cbb4f0ffda803d1617dce0c700e8b2d5e4cfa2683969ffcf91e8a248981f5",
+        "south-center": "d273bd6e38e7a0ad17746f64795977b7197f4eb022a24532150c60629348154f",
+        "south-end": "157641e2a6ad0cc338b30df7a984649b06d4c03a0084b9027f7964543e94e2f2"
+      }
+    }
+  ],
+  "东山连通": [
+    {
+      "路线": "D1",
+      "双向路点数": 64,
+      "最大路点偏差": 0.51908,
+      "最大单帧平移": 0.2688,
+      "移动帧": 2858,
+      "轨迹摘要": "f6ad6279c0a4f948e8dacb3d1da2af08403d872be7a74cae6eda999620681a7e",
+      "距离": 398.156,
+      "停点摘要": [
+        "8aaeefb737891d978b73008546acde66c252ec7ff4025e7a2764d0b7ec32a4d5",
+        "3ad03f6599d950bed2ef4f25ba653b31b979997c49e28c2dd443ff6f28dc7308",
+        "da54ac9d3b72cfa1b55ddca3584b506526dad9d92d8114ce16a030675d89d61d"
+      ]
+    },
+    {
+      "路线": "D2",
+      "双向路点数": 34,
+      "最大路点偏差": 0.51511,
+      "最大单帧平移": 0.2728,
+      "移动帧": 4377,
+      "轨迹摘要": "1790c75a0f688ecf04f2acf918899fadce1539609293c7622ff9cf8f8ff1c75e",
+      "距离": 592.7016,
+      "停点摘要": [
+        "8aaeefb737891d978b73008546acde66c252ec7ff4025e7a2764d0b7ec32a4d5",
+        "33a00b7dee11aed486c456cf5a3c56e0519bcb16c9a9e07119f6a22dc00cdb53",
+        "927f434d1773dda42cdf00eea5bb6bc2e342009ae8c3a2b0feda5b75b994f773",
+        "7377bd0c57286698ffe918b58c43eecf50a035e1045d05c25801863a47f420b3",
+        "fb33f6cb29fae524cdddf16bf071af03764f9da3c697b128dcade2d7c239fb40"
+      ]
+    },
+    {
+      "路线": "D3",
+      "双向路点数": 20,
+      "最大路点偏差": 0.51662,
+      "最大单帧平移": 0.2688,
+      "移动帧": 5178,
+      "轨迹摘要": "14b6105f83552b200d90bd6b85cf7709c5a7ef42a9e9d55a37d430f1f645487c",
+      "距离": 695.7176,
+      "停点摘要": [
+        "feeb7a62bf9a6f74d037956ea80211623f29a6d2c217a9ff896dcb3d85cd383f",
+        "213529c4bfc145232979ed87f9c376962935184cc1af9b384171727a8d7d0f84",
+        "a7b57a7c162e91525f46d8574c54b97e4b48e0c82e0877155fa8b2e73cc39a46",
+        "29c64809360ba765ff1acb2a558aad3f00e6e1a49fc4ac94e7bb9e200a022be9",
+        "e9d1349d2fa72f67f16ace3ff77fe979c9ca9f92c040034271f43c601af8afe2",
+        "cadc70d465978c38b0266e6466e88be0ff85dc51c63a7b39974aac1c82f7c5c5",
+        "6027f483f0bf2dc8f5c651505c9dce602c31414cf34bcd035eeee0943bc67432"
+      ]
+    }
+  ],
+  "东山过水": [
+    {
+      "组别": "中间步桥-walk",
+      "采样数": 634,
+      "双向总高差及最大单步高差": [
+        [
+          0.2,
+          0.2
+        ],
+        [
+          0.2,
+          0.2
+        ]
+      ],
+      "轨迹摘要": "4412c292731e40922c26eb1cf433660bbaaa688171a156ce4665b7448d8287a0",
+      "画面摘要": {
+        "approach": "b82ed3af0b02fde6d8123ea8fd16b0ba7b51e031cf59ce9a850445bfea71ed94",
+        "north-center": "18a840663adb821d73beb6c49f5ab660289ec1ac53fadcd407d0940e82d0c47d",
+        "north-end": "510fdf404c719f4cea4a58a4a352d252298d29280ea843bdc2db7633f03feca5",
+        "south-center": "267297ab140c230f253546c59952e533441d9adda5f55ea75dce84c2e935fccb",
+        "south-end": "0516d78f55d3ca6c23f3b4a56e92907a43bcd54a44ad7739bd147a86c802633d"
+      }
+    },
+    {
+      "组别": "东侧车桥-walk",
+      "采样数": 540,
+      "双向总高差及最大单步高差": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "轨迹摘要": "a79082a9c586c9a4dd28bf31b7580a326ce1af65f11e8653bc46b7c23d1a7045",
+      "画面摘要": {
+        "approach": "6934f6e1e36aa27b1dbd8d199d436dcfe229449c746fb91be5d18a5694a0e239",
+        "north-center": "5a2751a2cc58618af0e043f71e706a2b6993fc69bb63b7444b4665d30f0b4390",
+        "north-end": "b68f7641e09e81f100485be19c40631c69e3f864f583330d393f20a9cb3febff",
+        "south-center": "631bcb78f40f8b4567564cb8041c3f2975b5ed031b84e26a5377e3ba25e34bb0",
+        "south-end": "99939d4d771ef01ab270e1cfa4f54312a15a03d546c49ce423ee6b2854aaf32a"
+      }
+    },
+    {
+      "组别": "东侧车桥-car",
+      "采样数": 621,
+      "双向总高差及最大单步高差": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "轨迹摘要": "cad55a7050b0ac649151b7c8a98870444562be94050647cf818cb4743bdd3484",
+      "画面摘要": {
+        "approach": "1e3d6e5450e02ad712f783193c5ad7f128cc17271462810fb7fba9bfae27c0d8",
+        "north-center": "5e8f7e28fefc02e46f1d607d5a844202d529c4e0820323b1d5de484568c6a49c",
+        "north-end": "328786dd180d05a757431c71bfd70705ed227f95f3d7b200e17b1b4feaf3ff3b",
+        "south-center": "f6d1bd23dc624d080a19df6a3d2e2d8c384a9b81fdbe902904b4f5cab215e2d5",
+        "south-end": "fb951f3ae094d3ae0f40c3f0da768073e1bc72affb991d5eaec04874cd85ceb1"
+      }
+    },
+    {
+      "组别": "东侧车桥-motorcycle",
+      "采样数": 620,
+      "双向总高差及最大单步高差": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "轨迹摘要": "ca52b88ba752a4d47bf4905272f977787c4c0e82fb62aca208c4d8c8831e65a1",
+      "画面摘要": {
+        "approach": "ef6eb72dbab678fa03c7625e470ee0fefcb8eadc223af1c9cc00f7322b9f3267",
+        "north-center": "c591dca7210897948335f0842d3708395a412917fa3ad20f8fe98dd0be705e03",
+        "north-end": "45f678019d8b629e42b90aaf9c4ea3331150b9bc4f9ce0e39491e0301c7a3973",
+        "south-center": "8ac66e0178599584168798e99805e8956cfc21a7e3230f0ca1aad0d04dbc16f1",
+        "south-end": "02ce499fd966c322153d28e5066943f0f8a37d8ab690332b9817e50204c708d8"
+      }
+    },
+    {
+      "组别": "西侧边道-walk",
+      "采样数": 559,
+      "双向总高差及最大单步高差": [
+        [
+          0.2,
+          0.2
+        ],
+        [
+          0.2,
+          0.2
+        ]
+      ],
+      "轨迹摘要": "2289e0cb577a77a86431a8179305afe0f43cc58a4cfc81aa927b4516e8dd9d86",
+      "画面摘要": {
+        "approach": "eaaa4d8222b6f0def1d261c8b5b84eb9a2783e7d0d54e2cb6a7fc53d35eb1726",
+        "north-center": "feed22f9e5ff7c4abfa078f8e504a15ecd8d6e1773f33119c7b1660e2c9b5ace",
+        "north-end": "a1103155edfa97d6133097d5126d7e9e87f3ba2eb9abf1c9e97cb76224bbb547",
+        "south-center": "a3731a7ee660ff31a00e8739398e9f6e99500f21a2b24a227d05895e47eced2f",
+        "south-end": "3a48257de32c55d2174c05fd2985390da9b3ab638c85b3c805cf1f84c6c91e09"
+      }
+    },
+    {
+      "组别": "池南西阶-walk",
+      "采样数": 94,
+      "双向总高差及最大单步高差": [
+        [
+          1.0,
+          0.4
+        ],
+        [
+          1.0,
+          0.4
+        ]
+      ],
+      "轨迹摘要": "8d779d5df0e96fac16187fe6018e482354437bf102729120900775a584a31f1b",
+      "画面摘要": {
+        "approach": "458c185ed1cd224f4218975929ba17c6beef1ad4fb19e84a7f9f06feebfd2d93",
+        "north-center": "439c1ee75643e4ed15b3061d0a4075cf46968e11cd5692471905f732c5689173",
+        "north-end": "7f840286009633d487e4253704691b1164d51e3b5db47bb8d139f9dfc1b50e85",
+        "south-center": "a386d9e1874d62607e5a9c725e65bd132d94ca962795d926310b329620120caf",
+        "south-end": "a8ee57d00d5351fa4ad7af07988a74268fb4e38b710148d514f955459ca25a0c"
+      }
+    },
+    {
+      "组别": "池南东阶-walk",
+      "采样数": 115,
+      "双向总高差及最大单步高差": [
+        [
+          1.0,
+          0.4
+        ],
+        [
+          1.0,
+          0.4
+        ]
+      ],
+      "轨迹摘要": "17e0417e432b648aadb48a07bd37158ec2aec6ade599403704dfce0dd5bf87e5",
+      "画面摘要": {
+        "approach": "84da461ca67fd1f055a148a85d5268f41d9597f1cc438bce8a1886b50a8d5770",
+        "north-center": "1ac26c1fa7453fb754f1eb680b759971bc0ae7dd8644672bc16b884df83119f0",
+        "north-end": "b8c7de91a507c4390609e9d939d40889798c403bd9110cfecacae84bf589d525",
+        "south-center": "d3b07f55b8c14013bfd22061b5a9b07a117d6d874ffbdc9d5413b41bc8fc5bd0",
+        "south-end": "5eca0b2e55ee5541f4a9789f570f08d571d5ba5877852d2e0bc4e4dae1924c18"
+      }
+    }
+  ],
+  "体育馆西门": [
+    {
+      "通道": "020北侧窄梯-walk",
+      "采样数": 448,
+      "最大高差": 0.5,
+      "最大步距": 0.4,
+      "最远进度": 28.8024,
+      "轨迹摘要": "96bbf09f7409473834888b51be728e0f9d728dbae95bc11f34bf56a399d3a499",
+      "最小门前净距": 0.87259,
+      "画面摘要": {
+        "approach": "6f336a1991d6a74e6a3589a9556f5d7344e964dc3c2333d52a4280e7f861a870",
+        "landing": "a5b8988cdc110846949bd8b1ade61171eb87de3b30171149042113285438d631"
+      }
+    },
+    {
+      "通道": "020北侧窄梯-car",
+      "采样数": 51,
+      "最大高差": 0,
+      "最大步距": 0.34722,
+      "最远进度": 3.70556,
+      "轨迹摘要": "1b317ba498308220ecd857fe9c1a41af3387cf9803250f1cea3b31b9f0a43b82"
+    },
+    {
+      "通道": "020北侧窄梯-moto",
+      "采样数": 60,
+      "最大高差": 0,
+      "最大步距": 0.34722,
+      "最远进度": 4.74722,
+      "轨迹摘要": "821912333467c08ccdbb93fd7670e5b8502193dd1ba40b6142d7b34ead7635d7"
+    },
+    {
+      "通道": "020主阶北半-walk",
+      "采样数": 447,
+      "最大高差": 0.4,
+      "最大步距": 0.4,
+      "最远进度": 28.5336,
+      "轨迹摘要": "b9ea374e0516138ee40b62249efa62947801fcc290fec5ae868005db50600d6e",
+      "最小门前净距": 1.14139,
+      "画面摘要": {
+        "approach": "093bcc980bbe874351409c1cdbee1effd2bd112a8eab040aec4408c523fe722a",
+        "landing": "1433aad592c7a5733f9cc3e2e0ef4053d1809ebcf54f00c2c74c993cbc4c9540"
+      }
+    },
+    {
+      "通道": "020主阶北半-car",
+      "采样数": 52,
+      "最大高差": 0,
+      "最大步距": 0.34722,
+      "最远进度": 3.70417,
+      "轨迹摘要": "a41a484e990d03106ec41dfa5069b5f5f92f5f53b0fc55f0e12707c9939f45ae"
+    },
+    {
+      "通道": "020主阶北半-moto",
+      "采样数": 67,
+      "最大高差": 0,
+      "最大步距": 0.34722,
+      "最远进度": 5.55556,
+      "轨迹摘要": "4876043975ae184d88128d515bf2dfbc890117498421fe95bffc71e141d7101d"
+    },
+    {
+      "通道": "020主阶南半-walk",
+      "采样数": 444,
+      "最大高差": 0.5,
+      "最大步距": 0.4,
+      "最远进度": 28.5368,
+      "轨迹摘要": "4d888c8d4ca976d1eb55f2663d5cb28942e5a7947fbfc68bf613e12435127889",
+      "最小门前净距": 1.13819,
+      "画面摘要": {
+        "approach": "0885945b8a66186e3a2a361a6260a2d92e89e71948cebb7e5ffb74ce36a2ea4e",
+        "landing": "b58ea4108822fcdffeac38efc2c6f308c46495538b3bc2f45c002eb93069606b"
+      }
+    },
+    {
+      "通道": "020主阶南半-car",
+      "采样数": 51,
+      "最大高差": 0,
+      "最大步距": 0.34722,
+      "最远进度": 3.70347,
+      "轨迹摘要": "3225794b825138b7615fd45cfb0e14c71b67627fb63d711b295294913468359f"
+    },
+    {
+      "通道": "020主阶南半-moto",
+      "采样数": 64,
+      "最大高差": 0,
+      "最大步距": 0.34722,
+      "最远进度": 5.20833,
+      "轨迹摘要": "1c7535e9e3c8886d355ae8e92c8adecff93d178fde19f5e0fe15066a81f67cbe"
+    },
+    {
+      "通道": "020南侧窄梯-walk",
+      "采样数": 440,
+      "最大高差": 0.5,
+      "最大步距": 0.4,
+      "最远进度": 28.2688,
+      "轨迹摘要": "eedc487da7336e62f79c3a5d5c8c6c59969b6f52f6da7c1390983b86a5eee5f4",
+      "最小门前净距": 1.40619,
+      "画面摘要": {
+        "approach": "d8be4044630e3c92fd9254623f78bcbb281391efb7d2202cb4b99b13f1275131",
+        "landing": "81d426bf66bebb986ac8dde73dd882b4fe2a69d9835e4b0049b058c7bb860d05"
+      }
+    },
+    {
+      "通道": "020南侧窄梯-car",
+      "采样数": 56,
+      "最大高差": 0,
+      "最大步距": 0.34722,
+      "最远进度": 4.28125,
+      "轨迹摘要": "976405d74daf244eabe0f4147b25013afdb3b60ac5f97ef40a1ea1d2e51a15a7"
+    },
+    {
+      "通道": "020南侧窄梯-moto",
+      "采样数": 65,
+      "最大高差": 0,
+      "最大步距": 0.34722,
+      "最远进度": 5.32431,
+      "轨迹摘要": "97703b6d308e2092f3ce261f285ee974e55b07c17e66e3c261e38ace577ce5a1"
+    }
+  ]
+}

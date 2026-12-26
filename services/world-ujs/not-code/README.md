@@ -1,8 +1,8 @@
 # World UJS
 
-[数据集与复测](dataset.md) · [实景建模记录](建模/README.md) · [最新验收 99.2 分档](验收/8d0773e1/README.md)
+[数据集与复测](dataset.md) · [实景建模记录](建模/README.md) · [最新验收 99.5 分档](验收/f88c63d0/README.md)
 
-历次固定样本报告包括[原版](验收/558e9c8a/README.md)、[70 分档](验收/a96503c1/README.md)、[80 分档](验收/e6f93e46/README.md)、[85 分档](验收/8dae3989/README.md)、[87 分档](验收/5b174dfd/README.md)、[90 分档](验收/4008d8d9/README.md)、[91 分档](验收/2b0d59a5/README.md)、[93 分档](验收/f82bce6c/README.md)和[98 分档](验收/f6c2cc1a/README.md)。分数只覆盖已登记的现实断言，全校现实还原率仍未知。
+历次固定样本报告包括[原版](验收/558e9c8a/README.md)、[70 分档](验收/a96503c1/README.md)、[80 分档](验收/e6f93e46/README.md)、[85 分档](验收/8dae3989/README.md)、[87 分档](验收/5b174dfd/README.md)、[90 分档](验收/4008d8d9/README.md)、[91 分档](验收/2b0d59a5/README.md)、[93 分档](验收/f82bce6c/README.md)、[98 分档](验收/f6c2cc1a/README.md)和[99.2 分档](验收/8d0773e1/README.md)。分数只覆盖已登记的现实断言，全校现实还原率仍未知。
 
 Run `bun run --cwd services/world-ujs dev` with Bun 1.4.2 and open http://127.0.0.1:3035/.
 Restart after frontend edits. Use `bun run --cwd services/world-ujs build:dev` to build and test.
