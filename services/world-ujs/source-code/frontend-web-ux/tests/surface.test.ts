@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { createSurface, side, rows } from "../surface";
+import { createSurface, nearbyFooting, side, rows } from "../surface";
 import { readdir, readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { resolve } from "node:path";
@@ -75,4 +75,23 @@ test("南北双向加载的每一个格点与原始碰撞网格逐字节一致",
   }
   expect(log).toEqual(atlas.surface);
   expect(expected.equals(surface.data)).toBe(true);
+});
+
+test("旧存档被墙挡住时选最近的连续干地，避开边缘和陡坎", async () => {
+  const surface = createSurface(files, async () => new Uint8Array(raw.length));
+  await surface.prepare(-730);
+  const cross = (x:number, y:number, height:number) => {
+    const k=(y+850)*side+x+900;
+    for (const offset of [0,-1,1,-side,side]) surface.data[k+offset]=height;
+    return k;
+  };
+  const bad = cross(-1,-732,65);
+  surface.data[bad-1] = 58;
+  cross(3,-733,35);
+  const good = cross(3,-729,35);
+  surface.data[good+1] = 41;
+  expect(await nearbyFooting(surface,-.1,-730)).toEqual([3,-729]);
+  expect(await nearbyFooting(surface,40,-730)).toBeNull();
+  expect(await nearbyFooting(surface,900,-730)).toBeNull();
+  expect(await nearbyFooting(surface,NaN,-730)).toBeNull();
 });

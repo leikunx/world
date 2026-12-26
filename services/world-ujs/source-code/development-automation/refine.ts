@@ -34,6 +34,7 @@ export async function refine(input:Geometry){
   for(let k=0;k<3;k++)colors.set(input.colors.subarray(k*n,(k+1)*n),k*total);
   const exact=input.exact;
   const records:Record<string,string>={};
+  const paving:Float32Array[]=[];
   const terrain:{start:number,end:number}[]=[{start:0,end:input.groups[0].count}];
   let offset=n;
   for(const {meta,data} of overlays){
@@ -49,7 +50,7 @@ export async function refine(input:Geometry){
       }
     }
     let local=0;
-    for(const {slot,name,start,count,bounds} of meta.parts){
+    for(const {slot,name,start,count,bounds,collision} of meta.parts){
       if(!input.groups[slot]||local!==start||!Number.isInteger(count)||count<=0||
          (start+count)*39>data.length)throw Error("Invalid refinement part "+name);
       if(slot===0)terrain.push({start:offset,end:offset+count});
@@ -62,7 +63,9 @@ export async function refine(input:Geometry){
              Math.abs(val)*(axis===2?252:30)>=32767)throw Error("Invalid position "+name);
           pos[j*9+k]=val;
         }
-        exact.set(i,pos.subarray(9*j,9*j+9));
+        const face=pos.subarray(9*j,9*j+9);
+        exact.set(i,face);
+        if(collision==="pave")paving.push(face);
         for(let k=0;k<3;k++)colors[k*total+i]=data[39*start+count*36+j*3+k];
       }
       local+=count;
@@ -73,7 +76,7 @@ export async function refine(input:Geometry){
   }
   // Keep the legacy index stable. Replacements are appended and the deleted
   // ranges are absent from both near and distant views.
-  return {xyz,colors,exact,omit,records,terrain,total,faces:total-omit.reduce((s,n)=>s+n,0)};
+  return {xyz,colors,exact,omit,records,terrain,paving,total,faces:total-omit.reduce((s,n)=>s+n,0)};
 }
 
 // The original Blender exporter and the independent Python decoder both

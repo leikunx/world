@@ -10,6 +10,7 @@ import { sets } from "@libraries/world-actors/appearance";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import * as T from "three";
 import {decodeMesh} from "./mesh";
+import {nearbyFooting} from "./surface";
 import {terrainMesh} from "./terrain";
 import {campusKmh,vehicleSpeed} from "./traffic.js";
 import {detectTier,contextOptions,renderRatio} from "@libraries/world-performance";
@@ -266,16 +267,17 @@ export async function main(config,initial,spawn,hill,lake){
  }else if(!walk)focus(place);
  else{
   const s=spawn.saved;
-  if(s&&ground(s.x,s.y)!==null){
+  const nearby=s&&ground(s.x,s.y)===null?await nearbyFooting(surface,s.x,s.y):null;
+  if(s&&(nearby||ground(s.x,s.y)!==null)){
    if(!params.has("view"))third=s.third!==false;
    outfit=styles[s.outfit]?s.outfit:0;
    ride=[1,2].includes(s.ride)?s.ride:0;
-   x=s.x;y=s.y;yaw=s.yaw;pitch=s.pitch;z=ground(x,y)+1.7;
-   if(ride&&overSteps(ride,x,y))ride=0;
+   [x,y]=nearby||[s.x,s.y];yaw=s.yaw;pitch=s.pitch;z=ground(x,y)+1.7;
+   if(ride&&(nearby||isWater(x,y)||overSteps(ride,x,y)))ride=0;
    place=byId(s.id)||place;
    selected=true;
   }else{
-   // A saved spot may have become a wall after the campus was rebuilt.
+   // No clear ground near the old save. Use the normal entry point.
    if(!surface.ready(place[9]))await surface.prepare(place[9]);
    focus(place);
   }
@@ -650,8 +652,14 @@ export async function main(config,initial,spawn,hill,lake){
    const data=JSON.parse(await file.text()),s=data.state;
    if(data.service!=="world-ujs"||data.version!==1||!byId(s.id)||![s.x,s.y,s.yaw,s.pitch].every(Number.isFinite)||Math.abs(s.pitch)>1.36||![0,1,2].includes(s.ride)||![0,1,2].includes(s.outfit)||typeof s.third!=="boolean"||!Array.isArray(data.visited)||!data.visited.every(id=>!!byId(id)))throw Error();
    await surface.prepare(s.y);
-   if(ground(s.x,s.y)===null)throw Error();
-   if(!confirm("用导入的漫游位置和探索记录替换当前进度？"))return;
+   let message="用导入的漫游位置和探索记录替换当前进度？";
+   if(ground(s.x,s.y)===null){
+    const nearby=await nearbyFooting(surface,s.x,s.y);
+    if(!nearby)throw Error();
+    [s.x,s.y]=nearby;s.ride=0;
+    message="原位置已被遮挡，将移到附近可步行处。用导入的漫游位置和探索记录替换当前进度？";
+   }else if(isWater(s.x,s.y))s.ride=0;
+   if(!confirm(message))return;
    localStorage.setItem("world-ujs.visits.v1",JSON.stringify(data.visited));
    localStorage.setItem(saveKey,JSON.stringify(s));dirty=false;location.href="/";
   }catch{alert("无法读取该江大存档，请检查文件。")}

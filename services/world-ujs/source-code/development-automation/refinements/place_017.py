@@ -1,6 +1,6 @@
 """Library bend of the central waterway.
 
-Retain the source water line and the seven original willow stations. Photos
+Extend the western tip. Retain the original level and the seven original willow stations. Photos
 实拍002, 实拍004 and 风光11 give the stonework, flowering bank, trunk paint and
 drooping habit. Foliage, rock spacing and heights are estimates in model units.
 """
@@ -8,6 +8,7 @@ from collections import Counter
 from math import cos, sin, pi
 import bpy
 import numpy as np
+import library_inlet
 
 ANCHOR = (0., 0.)
 YAW = 0.
@@ -97,7 +98,19 @@ def bank(m):
     length = np.linalg.norm(delta,axis=1)
     along = np.cumsum(length)
 
+    # The first course follows the new toe of the flower beds. Keep
+    # the old distance scale for the other courses and for planting.
+    toe = np.vstack([library_inlet.world(library_inlet.INLET[2::-1]), arc[4]])
+    toe_delta = np.diff(toe, axis=0)
+    toe_length = np.linalg.norm(toe_delta, axis=1)
+    toe_along = np.cumsum(toe_length)
+
     def point(distance, inset):
+        if distance < 10.:
+            k = np.searchsorted(toe_along, distance)
+            u,v = toe_delta[k]/toe_length[k]
+            x,y = toe[k+1]-(toe_along[k]-distance)*np.array([u,v])
+            return x-v*inset, y+u*inset
         k = np.searchsorted(along,distance)
         u,v = delta[k]/length[k]
         x,y = arc[k+1]-(along[k]-distance)*np.array([u,v])
@@ -147,3 +160,4 @@ def bank(m):
 def detail(m):
     willows(m)
     bank(m)
+    library_inlet.detail(m)

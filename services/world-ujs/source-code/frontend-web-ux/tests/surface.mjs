@@ -170,6 +170,69 @@ try {
   await run("blocked save falls back", "/?prefetch=off",{...save(920),x:-890},[2,14],async p=>{
     assert.equal((await livePose(p))[1],-563);
   });
+  // At the old car and bike positions the current map contains water.
+  // Both saves must show just the boat and allow returning to the shore.
+  for(const ride of [1,2]) {
+    const state={...save(-299),x:-365,id:"017",yaw:-Math.PI/2,ride,third:true,outfit:2};
+    await run("vehicle save on water "+ride,"/?prefetch=off",state,[4],async(p,log)=>{
+      assert.deepEqual(log.initial.slice(0,2),[state.x,state.y]);
+      assert.equal(await p.innerText("#status"),"驾艇");
+      assert.equal(await p.innerText("#drive"),"上车");
+      assert.equal(await p.innerText("#vehicle"),"摩托");
+      assert(await p.isDisabled("#drive") && await p.isDisabled("#vehicle"));
+      await p.keyboard.down("w");
+      try {
+        await p.waitForFunction(()=>JSON.parse(document.querySelector("#scene").dataset.pose)[0]<-370);
+      } finally { await p.keyboard.up("w") }
+      await livePose(p);
+      assert.equal(await p.innerText("#status"),"步行");
+      await p.waitForFunction(()=>JSON.parse(localStorage.getItem("world-ujs.walk.v1")).ride===0);
+      const restored=await p.evaluate(()=>JSON.parse(localStorage.getItem("world-ujs.walk.v1")));
+      assert.equal(restored.outfit,state.outfit);
+      assert.equal(restored.id,state.id);
+    });
+  }
+  await run("blocked library save", "/?prefetch=off",{...save(-281),x:-361,id:"017",outfit:2,ride:2},
+      [4],async(p,log)=>{
+    const [x,y]=await livePose(p);
+    assert.equal(Math.hypot(x+361,y+281),8);
+    assert.equal(await p.innerText("#status"),"步行");
+    assert.equal(await p.innerText("#drive"),"上车");
+    await p.keyboard.down("w");
+    try { await p.waitForFunction(y=>JSON.parse(document.querySelector("#scene").dataset.pose)[1]>y+.55,y) }
+    finally { await p.keyboard.up("w") }
+    await livePose(p);
+    assert.deepEqual(log.requests,[4]);
+  });
+  await run("import obstructed library position", "/?place=002&view=first&prefetch=off", null,[4,5],async(p,log)=>{
+    const state={...save(-281),x:-361,id:"017",outfit:2,ride:2};
+    const data={service:"world-ujs",version:1,state,visited:["002","017"]};
+    const payload={name:"江苏大学漫游.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(data))};
+    const before=await p.evaluate(()=>localStorage.getItem("world-ujs.walk.v1"));
+    async function send(accept) {
+      const dialog=p.waitForEvent("dialog");
+      const sent=p.locator("#file").setInputFiles(payload);
+      const box=await dialog;
+      const message=box.message();
+      if (accept) await box.accept();
+      else await box.dismiss();
+      await sent;
+      assert.match(message,/附近可步行/);
+    }
+    await send(false);
+    assert.equal(await p.evaluate(()=>localStorage.getItem("world-ujs.walk.v1")),before);
+    assert.deepEqual(await pose(p),log.initial);
+    const next=p.waitForURL(new URL("/",server.url).href);
+    await send(true);
+    await next;
+    await p.waitForSelector("#scene[data-ready]");
+    const [x,y]=await livePose(p);
+    assert.equal(Math.hypot(x+361,y+281),8);
+    const [saved,visited]=await p.evaluate(()=>["world-ujs.walk.v1","world-ujs.visits.v1"].map(
+        name=>JSON.parse(localStorage.getItem(name))));
+    assert.deepEqual(saved,{...state,x,y,ride:0});
+    assert(visited.includes("002") && visited.includes("017"));
+  });
   await run("overview", "/sky-view?prefetch=off",null,[],async(p,log)=>{
     await choose(p,"024");
     await p.click("#mode");
