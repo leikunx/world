@@ -8,23 +8,31 @@ const white = "#f5f4ef",
 // The road-facing facade has one tall slit at the western corner. The
 // inscription sits on the curved head wall above the four-storey ribbon.
 // Keep this elevation independent of the entrance under the western gallery.
-export function artsSeafront(c: Campus) {
+export function artsSeafront(c: Campus, occupied = false) {
   const prior = c.finishKey;
   c.finishKey = "arts";
   c.place(artsFront.x, artsFront.z, artsFront.yaw);
   const bow = (x: number) => 1.19 + 0.062 * x + 1.53 * Math.cos((x + 10) * 0.125);
   const tilt = (x: number) => Math.atan(0.19125 * Math.sin((x + 10) * 0.125) - 0.062);
-  c.box(0, 8.48, -3.22, 43.1, 16.96, 5.32, white);
-  c.solid(0, -2.21, 43.1, 7.28, 17.1);
+  if (!occupied) {
+    c.box(0, 8.48, -3.22, 43.1, 16.96, 5.32, white);
+    c.solid(0, -2.21, 43.1, 7.28, 17.1);
+  } else {
+    // Inhabited section. The timber floor and bow windows continue to the
+    // inside face. The old five-metre backing would hide the entire bay.
+    c.box(0, 4.471, -1.14, 43.1, 8.942, 1.14, white);
+    c.box(0, 14.93, -1.14, 43.1, 4.06, 1.14, white);
+  }
   for (let j = 0; j < 34; j++) {
     const x = -20.9 + j * 1.26;
     const west = j < 23,
       z = west ? bow(x) : 0.092 * x,
       a = west ? tilt(x) : -0.092;
     const h = west ? 20.3 + 0.041 * (7 - x) - 0.007 * Math.max(0, x - 1) ** 2 : 16.96;
-    c.box(x, 6.88, z - 0.86, 1.305, 13.76, 1.78, glazing, a);
+    if (occupied) c.box(x, 4.53, z - 0.56, 1.305, 9.06, 1.16, glazing, a);
+    else c.box(x, 6.88, z - 0.86, 1.305, 13.76, 1.78, glazing, a);
     for (let i = 0; i < 4; i++) {
-      const y = i * 3.52;
+      const y = occupied && i === 3 ? 12.75 : i * 3.52;
       c.box(x, y + 0.52, z + 0.13, 1.301, 1.07, 0.54, white, a);
       c.box(x, y + 2.28, z + 0.12, 0.072, 2.51, 0.1, frames, a);
       c.box(x, y + 2.81, z + 0.14, 1.31, 0.074, 0.109, frames, a);
@@ -58,7 +66,7 @@ export function artsSeafront(c: Campus) {
     c.solid(x, z, r * 2, r * 2, y);
   }
   for (let i = 0; i < 3; i++) {
-    const y = 6.09 + i * 3.79,
+    const y = occupied && i === 1 ? 8.83 : 6.09 + i * 3.79,
       w = i === 2 ? 26.55 : 28.2;
     c.box(7.98, y, 1.31, w, 0.56, 5.12, white);
     c.box(7.98, y + 0.37, 3.72, w, 0.46, 0.32, white);

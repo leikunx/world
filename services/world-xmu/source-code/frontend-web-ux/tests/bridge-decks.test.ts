@@ -146,15 +146,16 @@ test("land at the highest exposed crossing and restore the lower level independe
 });
 
 test("steering stays between the rails and a go-around, map arrival or missing deck clears support", () => {
-  const g = approach(sea);
+  const g = approach(sea, 55);
   frames(g, 60);
   g.toggleFlight();
   expect(g.biking && !g.falling && g.flying).toBe(true);
   expect(g.snapshot().bridgeId).toBeUndefined();
   g.toggleFlight();
   g.view = Math.atan2(160, -15.9);
-  frames(g, 150, 1);
+  for (let i = 0; i < 120 && g.falling && distance(g.player, sea) < 4; i++) frames(g, 1, 1);
   expect(g.approachingBridge).toBe(true);
+  expect(distance(g.player, sea)).toBeGreaterThan(4);
   restore(g);
   frames(g, 500, 1);
   expect(g.onBridge).toBe(true);

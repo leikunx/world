@@ -12,6 +12,7 @@ import { canWarm } from "../shared/warm";
 import { readModel } from "../shared/read-model";
 
 declare const __SITE_PARTS__: ModelParts;
+const artsOsm = 1486350758;
 
 function prepareSite(site: T.Group) {
   const mountains: T.Object3D[] = [];
@@ -78,7 +79,7 @@ export async function campusModels(scene: T.Scene) {
     whiteSite = overview = (await loadModel("campus-white")).scene;
   }
 
-  // Keep the original OSM meshes for raycasting across all levels of detail.
+  // Keep the original OSM meshes for identifiers and the default picking layer.
   const white = new T.Group();
   const buildings = overview.children.filter(footprint);
   if (!buildings.length) throw Error("白模没有可选的 OSM 建筑");
@@ -91,6 +92,11 @@ export async function campusModels(scene: T.Scene) {
     bounds.expandByObject(node);
   }
   const blocks = buildingPreview(overview, buildings);
+  const artsLot = buildings.find((node) => Number(node.userData.osm_id) === artsOsm);
+  const artsBlock = artsLot && blocks.getObjectByName(artsLot.name);
+  const pickables = buildings.slice();
+  let arts: ReturnType<(typeof import("./arts-model"))["artsModel"]> | undefined;
+  let artsLoad: Promise<boolean> | undefined;
   if (!whiteSite) landscapePreview(overview);
   const baseLayers = prepareSite(overview);
   const walls: T.Mesh[] = [];
@@ -99,6 +105,30 @@ export async function campusModels(scene: T.Scene) {
   let terrainBytes: Promise<ArrayBuffer> | undefined;
   let layers: ReturnType<typeof prepareSite> | undefined;
   scene.add(white, blocks, overview);
+
+  function loadArts() {
+    if (arts || !artsLot) return Promise.resolve(false);
+    return (artsLoad ??= import("./arts-model")
+      .then(({ artsModel }) => {
+        // Keep the Arts record for links and metadata while replacing its geometry.
+        arts = artsModel(clay);
+        artsLot.visible = false;
+        if (artsBlock) artsBlock.visible = false;
+        pickables.splice(pickables.indexOf(artsLot), 1, ...arts.pickables);
+        scene.add(arts.group);
+        arts.group.updateMatrixWorld(true);
+        return true;
+      })
+      .finally(() => {
+        artsLoad = undefined;
+      }));
+  }
+
+  function pick(ray: T.Raycaster, extras: T.Mesh[] = []) {
+    const targets = extras.length ? [...pickables, ...extras] : pickables;
+    const hit = ray.intersectObjects<T.Mesh>(targets, false)[0]?.object;
+    return hit && arts?.pickables.some((node) => node === hit) ? artsLot : hit;
+  }
 
   function stage(color: boolean) {
     if (color && architecture && !site) return "buildings";
@@ -171,6 +201,7 @@ export async function campusModels(scene: T.Scene) {
       const [model, { sandboxWalls, alignHousing }] = await Promise.all([
         architectureModel(),
         import("./walls"),
+        loadArts(),
       ]);
       await awaitSelection();
       // Siming stores instance paint without material definitions. The
@@ -239,6 +270,15 @@ export async function campusModels(scene: T.Scene) {
     buildings,
     bounds,
     clay,
+    artsLot,
+    loadArts,
+    pick,
+    showArts(color: boolean, material: T.Material) {
+      arts?.show(color, material);
+    },
+    get artsHeight() {
+      return arts?.height;
+    },
     stage,
     loadNext,
     show,

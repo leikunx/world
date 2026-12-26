@@ -94,10 +94,7 @@ for (const tier of ["mobile", "high"]) {
                 at("resume");
                 continue;
               }
-              if (
-                !walk(-1, () => position() >= front - 0.06) ||
-                Math.abs(base - game.height) > 0.08
-              ) {
+              if (!walk(-1, () => position() >= front) || Math.abs(base - game.height) > 0.08) {
                 at("descent");
                 continue;
               }

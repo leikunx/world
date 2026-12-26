@@ -8,6 +8,13 @@ export const tideTime = { value: 0 };
 // The last four vertices close the land polygon inland. Along the south
 // coast x increases from west to east, as it does in the terrain exporter.
 const coast = map.land.slice(0, -4);
+// Limit the decorative fleet to open water. East of the last surveyed
+// bend the sea mesh carries that bend's level to the map border.
+export function sailingZ(x: number, scatter: number) {
+  const edge = (e: number) => (e >= coast.at(-1)![0] ? coast.at(-1)![1] : beachZ(e));
+  const shore = Math.max(edge(x - 10), edge(x), edge(x + 10));
+  return Math.max(595, shore + 144) + 226 * scatter;
+}
 // The wet edge ends where the shoreline joins the headland, even when
 // the back of the sand polygon extends farther east.
 const beach = map.sand.find((ring) => ring.includes(baichengCoast[1]!))!;

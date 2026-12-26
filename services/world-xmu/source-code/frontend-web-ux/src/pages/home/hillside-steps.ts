@@ -98,8 +98,15 @@ function flights() {
 
 export const stairFlights = flights();
 
-export function stairSurface(x: number, z: number, base: number) {
-  let highest = porticoSurface(x, z, canteenSurface(x, z, hallSurface(x, z, base)), terrainHeight);
+export function stairSurface(x: number, z: number, base: number, smooth = false) {
+  const ground = porticoSurface(
+    x,
+    z,
+    canteenSurface(x, z, hallSurface(x, z, base, smooth), smooth),
+    terrainHeight,
+    smooth,
+  );
+  let highest = ground;
   for (const f of stairFlights) {
     if (x < f.minX || x > f.maxX || z < f.minZ || z > f.maxZ) continue;
     const dx = x - f.x,
@@ -109,10 +116,21 @@ export function stairSurface(x: number, z: number, base: number) {
     // A restored end node and a foot approaching it must select the
     // same slab even if the projection is a few ulps outside the span.
     if (t < -1e-7 || t > f.length + 1e-7) continue;
-    highest = Math.max(
-      highest,
-      f.tops[Math.min(f.tops.length - 1, Math.max(0, Math.floor(t / f.run)))]!,
-    );
+    const station = t / f.run;
+    const i = Math.min(f.tops.length - 1, Math.max(0, Math.floor(station)));
+    const top = f.tops[i]!;
+    if (!smooth) {
+      highest = Math.max(highest, top);
+      continue;
+    }
+    // Meet the shared grade at each end. Adjacent treads meet at the mean
+    // of their two tops at the nosing and equal-height courses stay flat.
+    const along = Math.max(0, Math.min(1, station - i));
+    const before = i === 0 ? ground : (f.tops[i - 1]! + top) / 2;
+    const after = i === f.tops.length - 1 ? ground : (top + f.tops[i + 1]!) / 2;
+    const height =
+      along < 0.5 ? before + (top - before) * along * 2 : top + (after - top) * (along * 2 - 1);
+    highest = Math.max(highest, height);
   }
   return highest;
 }

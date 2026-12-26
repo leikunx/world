@@ -1,6 +1,5 @@
-import { approach, scienceStairs } from "./campus-approaches";
+import { scienceStairs } from "./campus-approaches";
 import { furongArcades } from "./furong-arcades";
-import { furongHouses } from "./furong-plan";
 import { furongHouse } from "./furong-houses";
 import * as T from "three";
 import { Campus, roof, post } from "./campus";
@@ -125,13 +124,11 @@ function libraryReturns(c: Campus) {
 const garland = new T.SphereGeometry(1, 10, 8);
 const oculus = new T.CylinderGeometry(1, 1, 1, 32).rotateX(Math.PI / 2);
 export function furongHalls(c: Campus, number: number) {
-  const front = furongHouses[number - 1]![4] / 2;
   furongHouse(c, number);
   if (c.scene.userData.recordLot) return;
   const lot = c.lot;
   c.lot = "";
   furongArcades(c, number);
-  approach(c, 0, front + 0.86, front + 2.59, 3.54, c.base! + 0.22, 2, granite);
   c.lot = lot;
 }
 

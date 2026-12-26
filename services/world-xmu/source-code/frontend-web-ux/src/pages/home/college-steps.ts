@@ -23,6 +23,7 @@ export function porticoSurface(
   z: number,
   ground: number,
   land: (x: number, z: number) => number,
+  smooth = false,
 ) {
   const frame = Math.abs(x - entrances.nanan[0]) < 11 ? entrances.nanan : entrances.nanguang;
   const [a, b, yaw] = frame;
@@ -42,8 +43,14 @@ export function porticoSurface(
     portico.maxRise,
   );
   for (let i = 0; i < courses; i++) {
-    if (v <= start + depth(i) && Math.abs(u) <= width * 0.5 + flare * i)
-      return Math.max(ground, base + top - i * rise);
+    const outer = start + depth(i);
+    if (!(v <= outer && Math.abs(u) <= width * 0.5 + flare * i)) continue;
+    const height = base + top - i * rise;
+    if (!smooth) return Math.max(ground, height);
+    const inner = i === 0 ? start : start + depth(i - 1);
+    const bottom = i + 1 === courses ? ground : height - rise;
+    const along = Math.min(1, (outer - v) / (outer - inner));
+    return Math.max(ground, bottom + (height - bottom) * along);
   }
   return ground;
 }

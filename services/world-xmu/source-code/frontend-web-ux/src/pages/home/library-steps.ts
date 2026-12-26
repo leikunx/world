@@ -56,17 +56,27 @@ function measure() {
   return { base, steps };
 }
 
-export function libraryHeight(px: number, pz: number) {
+export function libraryHeight(px: number, pz: number, smooth = false) {
   const u = Math.abs(px - x),
     v = pz - z;
   if (u > library.halfWidth || v > lower.first || v < -library.door) return;
   if (v > upper.first && u > lower.halfWidth) return;
   if (!completeGrid) return;
   const { base, steps } = libraryProfile();
-  if (v < upper.first - (upper.count - 1) * upper.run - 0.57) return base + 2;
+  const landing = steps.at(-1)!.front - 0.57;
+  if (v < landing) return base + 2;
   for (let i = steps.length - 1; i >= 0; i--) {
     const step = steps[i]!;
-    if (v <= step.front) return base + step.top;
+    if (!(v <= step.front)) continue;
+    if (!smooth) return base + step.top;
+    const previous = steps[i - 1];
+    const next = steps[i + 1];
+    // Enter from the road at this point across the width of the lower flight.
+    // Its narrower sides also leave some of the upper flight exposed to grade.
+    const bottom =
+      previous && u <= previous.halfWidth ? base + previous.top : terrainHeight(px, z + step.front);
+    const amount = (step.front - v) / (step.front - (next?.front ?? landing));
+    return bottom + (base + (next ? step.top : 2) - bottom) * amount;
   }
 }
 

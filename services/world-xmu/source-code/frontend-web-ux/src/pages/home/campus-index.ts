@@ -1,3 +1,4 @@
+import { entranceView } from "./arts-plan";
 import { arcadeVisit } from "./furong-plan";
 import { shopEntrance, lessonEntrance } from "./public-places";
 import { stairVisit } from "./stair-starts";
@@ -61,6 +62,25 @@ const haibinNames = new Map(haibinHomes.map((home) => [homeName(home[0]), home])
 // Keep the school's original pin in the survey file. For the playable
 // directory use the roof and uphill approach registered against the aerial.
 function playable(p: Place): Place {
+  if (p.key === "b389900") {
+    const { look, point, pitch } = entranceView;
+    return {
+      ...p,
+      walk: [point.x, point.z],
+      look: [look.x, look.z],
+      pitch,
+      view: "?college=art",
+      aliases: [
+        "艺楼",
+        "艺术广场",
+        "艺术学院西院",
+        "艺术学院琴房",
+        "艺术学院天台",
+        "汉森观海咖啡厅",
+        "李成义·张治华音乐厅",
+      ],
+    };
+  }
   const dining =
     p.key === "b390040" || p.key === "p389991"
       ? diningCourts[0]

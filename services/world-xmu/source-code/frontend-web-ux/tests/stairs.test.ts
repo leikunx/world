@@ -65,7 +65,7 @@ function walk(site: Site, target: Target, dt = 1 / 60) {
   expect(distance(p, g.player)).toBeLessThan(0.09);
   return heights;
 }
-function roundTrip(floor?: 0 | 1 | 2 | 3) {
+function roundTrip(floor?: import("../src/pages/home/walk-surfaces").Floor) {
   const state = JSON.parse(JSON.stringify(g.snapshot()));
   const y = g.height;
   expect(isSaveData(state)).toBe(true);

@@ -1,3 +1,4 @@
+import { artsArrival } from "../../../../backend-service/landmarks";
 // The title overlooks Huandao Road and the sea. Its west return faces
 // the car park. Each elevation has its own local frame in east/south metres.
 export const artsFront = { x: 494, z: 435.56, yaw: Math.atan2(1.8, 16.3) };
@@ -11,22 +12,73 @@ export const artsSteps = {
   rise: 0.165,
   width: 13.71,
 };
-export function artsHeight(x: number, z: number) {
-  const dx = x - artsCourt.x,
-    dz = z - artsCourt.z,
-    c = Math.cos(artsCourt.yaw),
-    s = Math.sin(artsCourt.yaw);
-  const u = dx * c - dz * s,
-    v = dx * s + dz * c;
-  const { first, count, run, rise, width } = artsSteps;
-  if (Math.abs(u - artsSteps.u) > width / 2 || v < -15.8) return 0;
-  return Math.min(count, Math.max(0, Math.ceil((first + run / 2 - v) / run - 1e-9))) * rise;
+// The numbers above describe the single straight run in the archived survey
+// export only. The 2024 campus roads plan shows a pair of concentric flights.
+// Radii in SIM-1. Azimuth zero here is due south, positive angles fan east.
+export const fan = { x: 458, z: 380.1, yaw: 0 };
+export const gateFrame = { x: 458.8, z: 388.65, yaw: -0.546 };
+export const westRuns = [
+  {
+    outer: 25.05,
+    inner: 20.55,
+    left: -0.973,
+    right: 0.346,
+    endLeft: -0.982,
+    endRight: 0.159,
+    at: 0,
+    count: 18,
+  },
+  {
+    outer: 20.55,
+    inner: 17.55,
+    left: -0.982,
+    right: 0.159,
+    endLeft: -0.911,
+    endRight: 0.055,
+    at: 18,
+    count: 0,
+  },
+  {
+    outer: 17.55,
+    inner: 14.05,
+    left: -0.911,
+    right: 0.055,
+    endLeft: -0.9,
+    endRight: 0.041,
+    at: 18,
+    count: 14,
+  },
+] as const;
+export type Band = (typeof westRuns)[number];
+export function edgePoint(radius: number, angle: number) {
+  return { x: fan.x + radius * Math.sin(angle), z: fan.z + radius * Math.cos(angle) };
+}
+export function arcPoint(band: Band, t: number, lane: number) {
+  const left = band.left + (band.endLeft - band.left) * t;
+  const right = band.right + (band.endRight - band.right) * t;
+  return edgePoint(band.outer + (band.inner - band.outer) * t, left + lane * (right - left));
+}
+export function artsHeight(x: number, z: number, smooth = false) {
+  const dx = x - fan.x,
+    dz = z - fan.z;
+  const r = Math.hypot(dx, dz);
+  if (r > westRuns[0].outer || dz < 0) return 0;
+  const angle = Math.atan2(dx, dz);
+  for (const b of westRuns) {
+    if (r < b.inner) continue;
+    const t = (b.outer - r) / (b.outer - b.inner);
+    if (angle < b.left + (b.endLeft - b.left) * t || angle > b.right + (b.endRight - b.right) * t)
+      return 0;
+    const step = t * b.count;
+    return (b.at + (smooth ? step : Math.ceil(step - 1e-8))) * artsSteps.rise;
+  }
+  return angle >= -0.9 && angle <= 0.041 ? artsSteps.count * artsSteps.rise : 0;
 }
 
-// Local +v is the westward axis. Exit beneath the projecting round-ended
-// canopy at the east wall, then follow the approach to the East District gate.
-// The building-pass-through is inferred. OSM only supplies the outer outline.
-export const artsPassage = { u: 11.76, width: 4.56, height: 3.64, west: 15, east: -46 };
+// A branch near Z=405 joins the east street. The round canopy visible
+// farther south is a separate projection, not the exit of the through road.
+export const artsCanopy = 11.76;
+export const artsPassage = { u: -6.23, width: 5.4, height: 3.64, west: 15, east: -46 };
 export function artsPoint(u: number, v: number) {
   const c = Math.cos(artsCourt.yaw),
     s = Math.sin(artsCourt.yaw);
@@ -35,7 +87,18 @@ export function artsPoint(u: number, v: number) {
 export const artsWalk = [
   artsPoint(artsPassage.u, artsPassage.west),
   artsPoint(artsPassage.u, artsPassage.east),
-  { x: 536.9, z: 446.3 },
+  { x: 536.7, z: 405.8 },
+  { x: 542.0, z: 410.8 },
   { x: 542.4, z: 452 },
   { x: 542.9, z: 476.5 },
 ];
+
+// The sea-facing signature and the uphill entrance are two different views.
+// Turn towards the centre of the lintel, not the map pin on the roof.
+const portal = gateFrame;
+export const entranceView = {
+  point: artsArrival,
+  look: portal,
+  yaw: Math.atan2(portal.x - artsArrival.x, artsArrival.z - portal.z),
+  pitch: -0.144,
+};

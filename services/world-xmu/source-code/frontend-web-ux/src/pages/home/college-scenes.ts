@@ -1,3 +1,4 @@
+import { artTour } from "./arts/tour";
 import { entrances } from "./college-steps";
 import lots from "../../../../../data/survey/haiyun-neighbors/footprints.json" with { type: "json" };
 import { elevation } from "./geography";
@@ -314,18 +315,7 @@ export const collegeScenes: readonly CollegeScene[] = [
       view("lawEast", -3.7, 1.74, 14.5, -0.35, 4.61, 3.9, 43.2, 3),
     ],
   },
-  {
-    id: "art",
-    name: "艺术学院",
-    area: "海滨东区",
-    building: "艺术学院楼群",
-    note: "临海一侧是弧形白墙与深蓝窗带。西院台阶上方，连桥从工作室接到圆形楼梯间。",
-    source: "https://art.xmu.edu.cn/xygk1/xyjj.htm",
-    views: [
-      siteView([485.7, 2.12, 472, 488.3, 17.13, 437.9, 33.6, 0]),
-      view("arts", -23, 2, 34, -26, 9.2, 5, 44),
-    ],
-  },
+  artTour,
   {
     id: "ssa",
     name: "社会与人类学院",

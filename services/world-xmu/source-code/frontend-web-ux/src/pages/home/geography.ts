@@ -357,10 +357,10 @@ export const spawn = {
 import { fieldLevel } from "./heightmap";
 import { diningHeight, lawHeight } from "./haibin-plan";
 import { artsHeight } from "./arts-plan";
-export function elevation(x: number, z: number, ground: number) {
-  if (x > 140 && x < 173 && z > 214 && z < 240) return diningHeight(x, z);
-  if (x > 241 && x < 249 && z > 241 && z < 253) return lawHeight(x, z);
-  if (x > 410 && x < 510 && z > 370 && z < 410) return artsHeight(x, z);
-  const y = standHeight(x, z);
+export function elevation(x: number, z: number, ground: number, smooth = false) {
+  if (x > 140 && x < 173 && z > 214 && z < 240) return diningHeight(x, z, smooth);
+  if (x > 241 && x < 249 && z > 241 && z < 253) return lawHeight(x, z, smooth);
+  if (x > 410 && x < 510 && z > 370 && z < 410) return artsHeight(x, z, smooth);
+  const y = standHeight(x, z, smooth);
   return y > 0 ? Math.max(0, fieldLevel + y - ground) : 0;
 }

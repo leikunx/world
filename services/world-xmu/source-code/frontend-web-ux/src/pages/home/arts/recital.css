@@ -1,0 +1,296 @@
+#sit {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  min-height: 46px;
+  min-width: 86px;
+  padding: 0 18px;
+  background: #ffdd86;
+  border: 1px solid #fff0c5;
+  color: #422417;
+  font-weight: 700;
+  box-shadow: 0 3px 16px #2111034d;
+  border-radius: 24px;
+}
+#sit kbd {
+  color: inherit;
+}
+body.mobile #sit {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+body.mobile #sit kbd {
+  display: none;
+}
+#hud.seated > :not(header, #recital, #notice),
+#hud.seated header > :not(.tools),
+#hud.seated header .tools > :not(#audio) {
+  display: none !important;
+}
+#hud.seated .tools {
+  margin-left: auto;
+}
+#hud.seated {
+  background: linear-gradient(transparent 74%, #150a0536);
+}
+#recital {
+  --honey: #ffe2a7;
+  position: absolute;
+  left: 50%;
+  bottom: var(--bottom);
+  transform: translateX(-50%);
+  width: min(730px, calc(100% - 2 * max(var(--left), var(--right))));
+  overflow: hidden;
+  pointer-events: auto;
+  background: linear-gradient(120deg, #231b1bf5, #2e1c1be8);
+  border: 1px solid #edd4b657;
+  border-radius: 19px;
+  padding: 8px;
+  color: #fff5e5;
+  box-shadow: 0 8px 32px #1606024d;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  font-size: 14px;
+}
+#recital[data-panel="closed"] {
+  max-width: 480px;
+}
+#recital :is(button, select) {
+  color: inherit;
+  border-radius: 12px;
+  background: #fff1d612;
+  border: 1px solid transparent;
+  min-height: 42px;
+  padding: 0 14px;
+  font: inherit;
+  font-weight: 600;
+}
+#recital :is(button, select):focus-visible {
+  outline: 2px solid var(--honey);
+  outline-offset: -2px;
+}
+#recital :is(button[aria-expanded="true"], button[aria-pressed="true"], #playPause) {
+  background: #ffe1a4;
+  color: #402515;
+}
+#recital button:hover {
+  border-color: #ffe1a496;
+}
+.recital-head,
+#listening,
+.recital-credit,
+#movements button span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#chairName {
+  color: var(--honey);
+  font-size: 15px;
+  flex: 1;
+  padding-left: 9px;
+  white-space: nowrap;
+}
+#movements {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 7px;
+}
+#movements button {
+  padding: 11px 13px;
+  text-align: left;
+  min-width: 0;
+}
+#movements button span,
+.recital-credit {
+  justify-content: space-between;
+}
+#movements b {
+  font-size: 13px;
+  font-weight: 500;
+}
+#movements strong {
+  display: block;
+  margin: 6px 0;
+  font-size: 16px;
+  font-family: "Songti SC", "STSong", serif;
+}
+#movements small,
+#movements time,
+.recital-credit,
+#workTime {
+  font-weight: 400;
+  font-size: 12px;
+  opacity: 0.83;
+  font-variant-numeric: tabular-nums;
+}
+.recital-credit {
+  margin: 9px 6px 1px;
+  color: #f7ddbf;
+}
+#listening {
+  margin: 7px 2px 0;
+  gap: 12px;
+  border-top: 1px solid #ffffff21;
+  padding-top: 7px;
+}
+#listening .now {
+  min-width: 0;
+  flex: 1;
+}
+#nowPlaying {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+}
+#workProgress {
+  display: block;
+  margin-top: 7px;
+  width: 100%;
+  height: 3px;
+  border-radius: 4px;
+  overflow: hidden;
+  accent-color: var(--honey);
+  border: 0;
+}
+#workProgress::-webkit-progress-bar {
+  background-color: #ffffff47;
+}
+#workProgress::-webkit-progress-value {
+  background-color: var(--honey);
+}
+#workTime {
+  white-space: nowrap;
+  padding-right: 6px;
+}
+#seatPicker {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+  align-items: center;
+  border-top: 1px solid #ffffff21;
+  padding-top: 7px;
+}
+#recital #seatRow {
+  background: #533631;
+  color: #fff5e5;
+  min-width: 123px;
+  pointer-events: auto;
+  color-scheme: dark;
+}
+#seatNumbers {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(38px, 1fr));
+  gap: 3px;
+}
+#seatNumbers button {
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 1px;
+  border-radius: 10px 10px 5px 5px;
+}
+@media (max-width: 680px) {
+  #recital {
+    padding: 6px;
+    font-size: 13px;
+    border-radius: 16px;
+  }
+  #recital :is(button, select) {
+    padding: 0 10px;
+    min-height: 42px;
+  }
+  #chairName {
+    font-size: 14px;
+    padding-left: 5px;
+  }
+  #seatPicker {
+    display: block;
+  }
+  #recital #seatRow {
+    width: 100%;
+    margin-bottom: 6px;
+  }
+  #seatNumbers button {
+    padding: 0;
+  }
+  #movements {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  #movements button {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 8px;
+    align-items: center;
+    padding: 6px 10px;
+    min-height: 52px;
+  }
+  #movements button span {
+    grid-column: 1/-1;
+  }
+  #movements strong {
+    font-size: 15px;
+    margin: 2px 0;
+  }
+  #movements small {
+    text-align: right;
+  }
+  #movements b,
+  #movements small,
+  #movements time,
+  .recital-credit,
+  #workTime {
+    font-size: 11px;
+  }
+  #listening {
+    gap: 8px;
+  }
+}
+@media (max-height: 500px) and (min-width: 550px) {
+  #recital {
+    bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  #movements {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #movements button {
+    display: block;
+    padding: 6px 9px;
+  }
+  #movements strong {
+    font-size: 14px;
+    margin: 2px 0;
+  }
+  #seatPicker {
+    display: flex;
+  }
+  #recital #seatRow {
+    width: 115px;
+    min-width: 105px;
+  }
+}
+@media (max-width: 365px) {
+  #recital :is(button, select) {
+    padding: 0 7px;
+  }
+  #chairName {
+    font-size: 13px;
+  }
+  #seatNumbers button {
+    padding: 0;
+  }
+  #movements button {
+    padding: 7px;
+  }
+  #movements strong {
+    font-size: 13px;
+  }
+  #movements small {
+    font-size: 10px;
+  }
+}

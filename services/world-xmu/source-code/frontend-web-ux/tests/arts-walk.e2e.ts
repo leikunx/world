@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { artsFront, artsWalk, artsPoint, artsSteps } from "../src/pages/home/arts-plan";
+import { artsFront, artsWalk } from "../src/pages/home/arts-plan";
 import { artsApproach, diningFrame, diningSteps, lawSteps } from "../src/pages/home/haibin-plan";
 import { gates, gatePoint } from "../src/pages/home/gates";
 import { wallRuns } from "../src/pages/home/perimeter";
@@ -59,10 +59,16 @@ test("海滨餐厅、法学院台阶和下坡车道、艺术学院西院、穿�
     expect(Math.max(...result.levels)).toBeCloseTo(17, 1);
     await page.screenshot({ path: info.outputPath(name + ".jpg") });
   }
-  const steps = [artsPoint(artsSteps.u, 24), artsPoint(artsSteps.u, 3.3)];
+  const steps = [
+    { x: 449.3, z: 406.4 },
+    { x: 452.01, z: 398.17 },
+    { x: 453.83, z: 392.28 },
+    { x: 458.8, z: 388.65 },
+    { x: 461, z: 386.98 },
+  ];
   // Keep walking from the lower passage. No teleport between the gate, the
   // upper terrace, Law and the dining hall, including the two side trips.
-  const court = [route[0]!, artsPoint(11.76, 19), artsPoint(0, 24), steps[0]!];
+  const court = [route[0]!, { x: 456, z: 407.35 }, steps[0]!];
   await walk(court);
   for (const points of [steps, steps.slice().reverse()]) {
     const { levels } = await walk(points);

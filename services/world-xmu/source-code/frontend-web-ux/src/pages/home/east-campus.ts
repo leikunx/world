@@ -1,3 +1,4 @@
+import { foreshore } from "./arts/foreshore";
 import HaiyunHall from "../../../../../data/survey/inscriptions/HaiyunHall.json" with { type: "json" };
 import { apartmentLettering } from "./apartment-portal";
 import { northTowers } from "./north-towers";
@@ -445,6 +446,7 @@ export function* eastCampus(c: Campus) {
   facultyAnnexes(c);
   haibinDining(c);
   eastNeighbors(c);
+  foreshore(c);
   yield;
   haiyunLife(c);
   const scatter = c.game.obstacles.length;

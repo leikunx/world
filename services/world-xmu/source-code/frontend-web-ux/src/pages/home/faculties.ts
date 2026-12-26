@@ -1,8 +1,9 @@
+import { artsBuildings } from "./arts";
 import { lawApproach } from "./law-approach";
 import { lawSteps } from "./haibin-plan";
 import { coveredHall } from "./arts-passage";
 import { artsSeafront } from "./sea-front";
-import { artsCourt, artsSteps, artsPassage } from "./arts-plan";
+import { artsCourt, artsSteps, artsCanopy, artsPassage } from "./arts-plan";
 import * as T from "three";
 import { daylight, surroundings } from "./daylight";
 import { studyLight } from "./light-study";
@@ -313,7 +314,7 @@ function arts(c: Campus) {
     const x = k * 1.55,
       z = rise(x),
       a = Math.atan(0.197 * Math.sin(x * 0.069));
-    const opening = Math.abs(x - artsPassage.u) < artsPassage.width / 2 + 0.85;
+    const opening = Math.abs(x - artsCanopy) < artsPassage.width / 2 + 0.85;
     const bottom = opening ? artsPassage.height : 0;
     c.box(x, 8.45 + bottom / 2, z - 2, 1.64, 16.9 - bottom, 4, glass, a);
     for (let j = opening ? 1 : 0; j < 4; j++) {
@@ -500,7 +501,8 @@ export function faculties(c: Campus) {
   lawApproach(c);
   c.base = terrainHeight(479, 389);
   c.lot = "艺术学院 · 1486350758";
-  arts(c);
+  if (c.scene.userData.recordLot) arts(c);
+  else artsBuildings(c);
   // The eight schematic blocks remain in the Blender reference viewer.
   // The game uses the numbered slopeside lots and their own collisions.
   if (!c.scene.userData.recordLot) {

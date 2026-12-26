@@ -3,7 +3,7 @@ import { touchActions } from "./touch-actions";
 import { afterPlayable } from "./daylight";
 import { canWarm, prepareModules, prepareTravel } from "../../shared/warm";
 import { gameTitle } from "../../shared/site";
-import { artsWalk, artsCourt } from "./arts-plan";
+import { artsWalk, artsCourt, entranceView } from "./arts-plan";
 import { dockOrigin, dockHeading } from "./training-dock";
 import { gatePoint, gates } from "./gates";
 import { orbitLimit, type CarModel, type Character } from "../../../../backend-service/save";
@@ -146,6 +146,7 @@ export class Input {
   }
   private waypoint?: WalkTarget & { navigate: boolean };
   readInscription?: () => void;
+  recital?: ReturnType<typeof import("./arts/recital").recital>;
   // A named walk destination can be much closer than the nearest scored landmark.
   private arrival?: Point & { name: string };
   followPoint = (point: WalkTarget, walked: boolean) => {
@@ -204,6 +205,8 @@ export class Input {
     const flying = this.g.flying;
     const { biking, boating, falling } = this.g;
     const room = !!this.g.footSupport?.floor;
+    const walkView = this.g.canWalkView;
+    const flightBlocked = this.g.flightBlockedReason !== undefined;
     const state = [
       mode,
       flying,
@@ -216,6 +219,8 @@ export class Input {
       this.g.approachingRoof,
       this.g.character === "changfeng",
       room,
+      walkView,
+      flightBlocked,
     ]
       .map(Number)
       .join("");
@@ -264,7 +269,7 @@ export class Input {
       else if (wasBoat && !flying && !mode) this.notify("已靠岸 · 恢复步行");
       el("actions").classList.toggle("flying", flying);
       el("actions").classList.toggle("travel", !mode);
-      el("flight").hidden = mode || this.g.underground || room;
+      el("flight").hidden = flightBlocked;
       const flightAction = falling ? "复飞" : flying ? "降落" : "腾云";
       el("flight").querySelector("span")!.textContent = flightAction;
       el("flight").title = flightAction + " (F)";
@@ -281,7 +286,7 @@ export class Input {
       el("bike").querySelector("span")!.textContent = bikeAction;
       el("bike").title = bikeAction + " (B)";
       el("rise").hidden = el("sink").hidden = !flying || falling;
-      el("perspective").hidden = !room && !mode && !flying && !biking && !boating;
+      el("perspective").hidden = !walkView && !mode && !flying && !biking && !boating;
       el("enter").querySelector("span")!.textContent = mode ? "下车" : "上车";
       el("boost").hidden = falling;
       el("boost").textContent = mode
@@ -306,13 +311,13 @@ export class Input {
         `<span class="movement">${movement}</span><span id="lookHint">${this.lookHint}</span>` +
         '<span class="mapShortcut"><kbd>M</kbd> 地图</span>';
     }
-    if (room || mode || flying || boating || biking) {
+    if (walkView || mode || flying || boating || biking) {
       const view = el("perspective").querySelector("span")!;
       const label = mode
         ? this.g.hoodView
           ? "跟车视角"
           : "车头视角"
-        : (room ? this.g.roomView : this.g.firstPerson)
+        : (walkView ? this.g.roomView : this.g.firstPerson)
           ? "第三人称"
           : "第一人称";
       if (view.textContent !== label) view.textContent = label;
@@ -461,6 +466,7 @@ export class Input {
     if (!el("compact").hidden) drawMap(this.g, true, route, true);
   }
   interact = () => {
+    if (this.recital?.enter()) return;
     // A map jump can put a walker beside a car that was out of range.
     // Do not start driving until its body has actually joined the scene.
     if (!this.g.driving && this.g.canEnter && this.world.dataset.carModel !== this.g.carModel) {
@@ -550,7 +556,7 @@ export class Input {
       const start: Record<string, [Point, number, number]> = {
         陈嘉庚铜像: [chenWalk, chenWalk.yaw, chenWalk.pitch],
         "艺术学院 · 穿楼通道": [artsWalk[0]!, -artsCourt.yaw, 0.05],
-        艺术学院: [{ x: 488, z: 466 }, -0.04, -0.31],
+        艺术学院: [entranceView.point, entranceView.yaw, entranceView.pitch],
         厦门软件园一期: [{ x: 979, z: 477 }, 1.66, -0.15],
         大南校门公交场站: [{ x: -774.268, z: -555.198 }, 2.35, -0.09],
       };
@@ -568,13 +574,19 @@ export class Input {
       const arrived =
         point[0] === chenWalk
           ? this.g.walkTo(chenWalk, chenWalk.yaw, chenWalk.pitch)
-          : this.g.teleport(point[0], point[1], point[2]);
+          : this.g.teleport(point[0], point[1], point[2], entry?.chapters?.[angle]?.level);
       if (arrived) {
         this.g.stampArrival = -1;
+        if (entry?.id === "art") {
+          this.g.daylight = (el("lightStudy") as HTMLSelectElement).selectedIndex;
+          // Keep the same sightline when leaving a high viewpoint.
+          if (entry.chapters?.[angle]?.level) this.g.roomView = true;
+        }
         el("endView").click();
         const site = entry?.chapters?.[angle]?.name ?? entry?.name ?? name;
         const tips: Record<string, string> = {
-          "艺术学院 · 穿楼通道": "沿通道直走，出楼右转去东区校门",
+          艺术学院: "沿弧阶上平台，向右过方门，沿山石去 A 楼和展厅。",
+          "艺术学院 · 穿楼通道": "左边是卫生间，右边是雕塑工作室，出楼右转去东区校门",
           芙蓉餐厅: "左侧进一楼。直上二楼，向右折返上三楼，再过连廊。",
           南光餐厅: "进门直走上半层，向右折返到二楼。",
           科学艺术中心: "从西侧广场直上大阶，穿过柱廊到正门。",
@@ -673,6 +685,7 @@ export class Input {
     el("parked").onclick = () => this.jump(this.g.car);
   }
   openMap = () => {
+    this.recital?.leave();
     if (this.ride?.active) return this.ride.pause();
     if (this.trials?.active) return this.trials.pause();
     this.releaseMouse();
@@ -944,6 +957,7 @@ export class Input {
         return;
       }
       if (this.ride?.active) return this.ride.key(e);
+      if (this.g.seated) return this.recital?.key(e);
       if (e.code === "Space" || e.code.startsWith("Arrow")) e.preventDefault();
       if (e.repeat) return;
       if (e.code === "KeyR") {
@@ -1088,7 +1102,12 @@ export class Input {
     let click = false;
     this.world.onpointerdown = (e) => {
       if (this.look || this.locked || !el("viewfinder").hidden) return;
-      click = this.canLock && e.pointerType === "mouse" && e.button === 0 && e.isPrimary;
+      click =
+        !this.g.seated &&
+        this.canLock &&
+        e.pointerType === "mouse" &&
+        e.button === 0 &&
+        e.isPrimary;
       this.look = e;
       this.world.setPointerCapture(e.pointerId);
     };
@@ -1145,6 +1164,10 @@ export class Input {
     if (new URLSearchParams(location.search).get("feedback") === "1") el("reportIssue").click();
     return (dt: number, time: number) => {
       if (document.querySelector("dialog[open]") || document.hidden) return false;
+      if (this.g.seated) {
+        this.g.crowd?.step(dt, this.g);
+        return true;
+      }
       if (this.ride?.active) {
         this.ride.advance(dt);
         return true;

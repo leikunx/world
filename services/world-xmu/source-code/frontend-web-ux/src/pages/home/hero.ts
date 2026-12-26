@@ -472,6 +472,15 @@ export async function protagonist(scene: T.Scene, character: Character, outfit: 
     shadow.visible = !(g.flying || g.boating || wings || g.firstPerson || g.closeCamera);
     ride?.(t, g);
     skim?.(g.speed, t);
+    // Anchor the contact shadow on stone. Let the moving torso interpolate
+    // through the middle of each tread instead of popping on every footfall.
+    const support = g.footSupport;
+    const deck = support?.deck;
+    if (support && deck?.count && g.speed > 0) {
+      const line = g.walkCameraHeight(support);
+      const centre = Math.min(deck.top, line + deck.rise * 0.5);
+      active.group.position.y = (centre - support.y) * T.MathUtils.smoothstep(g.speed, 0, 0.65);
+    } else active.group.position.y = 0;
     root.position.set(
       g.player.x,
       g.height +

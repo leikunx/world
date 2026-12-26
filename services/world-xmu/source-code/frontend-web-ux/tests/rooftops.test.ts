@@ -14,6 +14,7 @@ import { rows, schools } from "../src/pages/home/public-places";
 import { shoppingRow } from "../src/pages/home/furong-shops";
 import { teachingHall } from "../src/pages/home/teaching-halls";
 import { artCentre } from "../src/pages/home/academic";
+import { artsBuildings } from "../src/pages/home/arts";
 import { gradeBuildings } from "../src/pages/home/building-grades";
 import { Campus } from "../src/pages/home/campus";
 import { ziqin } from "../src/pages/home/ziqin";
@@ -111,7 +112,13 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   const twinTowers = new Campus(new T.Scene(), new Game());
   drawSails(twinTowers, terrainHeight);
   expect([...twinTowers.bins.values()].flat().filter((p) => p.rooftop)).toHaveLength(2);
+  const arts = new Campus(new T.Scene(), new Game());
+  arts.sign = () => {};
+  artsBuildings(arts);
+  // Includes the A stair tower and both vent lids on the performance wing.
+  expect([...arts.bins.values()].flat().filter((item) => item.rooftop)).toHaveLength(29);
   for (const source of [
+    arts,
     twinTowers,
     waterside,
     gatehouse,
@@ -184,8 +191,12 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   // In the original master each of 66 courses has a disk, a band
   // and an upright. split-campus.test.ts checks membership by group.
   const oldTowerParts = 2 * 66 * 3;
+  // The arts rebuild replaces 2,750 survey parts. Six at the SE corner
+  // were already omitted by the old terrain grading.
+  const oldArts = 2750 - 6;
   expect(count).toBe(
     189819 -
+      oldArts -
       oldTowerParts -
       oldZiqin -
       oldStand -

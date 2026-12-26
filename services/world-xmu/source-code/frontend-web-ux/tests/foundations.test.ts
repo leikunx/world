@@ -161,6 +161,12 @@ test("all footprint shells and every scheduled footing meet the grass without mo
   const legacyDisks = 2;
   expect(survey.redrawn["483"]).toEqual([0, 254]);
   expect("483" in survey.bases).toBe(false);
+  // The school now supplies its own foundations. Supports removed with
+  // the former GLB in groups 248, 252, 282, 350, 358, 663, 665 and 691.
+  const artSupports = 30 + 176 + 34 + 16 + 3 + 2 + 45 + 37;
+  expect(survey.redrawn["282"]).toEqual([0, 573]);
+  expect(survey.redrawn["665"]).toEqual([0, 89]);
+  expect(survey.redrawn["691"]).toEqual([0, 38]);
   expect(adjusted).toBe(
     beforeHousing -
       127 +
@@ -176,7 +182,8 @@ test("all footprint shells and every scheduled footing meet the grass without mo
       oldHaibinSupports -
       oldGatehouseSupports -
       furongSupports -
-      legacyDisks,
+      legacyDisks -
+      artSupports,
   );
   expect(shells + rows.length + schools.length).toBe(204);
   expect(topError).toBeLessThan(0.00005);

@@ -100,7 +100,7 @@ function setupMarkers(camera: T.OrthographicCamera, choose: (scene: CampusScene)
     ["白城沙滩", "白城沙滩", -310, 1, 290],
     ["海韵公寓", "海韵学生住宿楼群", 1161, 17, -515],
     ["海韵园", "海韵园一期教学与实验楼群", 820, 15, 421],
-    ["艺术学院", "艺术学院", 486.6, 20, 438.8],
+    ["艺术学院", "艺术学院", 477, 21, 390],
     ["法学院", "法学院", 270, 12, 267],
   ];
   const pins = locations.map(([title, name, x, y, z]) => {
@@ -188,7 +188,7 @@ async function start() {
   const models = await campusModels(scene);
   const { buildings, bounds, clay } = models;
   const selected = new T.MeshLambertMaterial({ color: 0xe67648 });
-  const sandboxBuildings = [...buildings, ...lots.keys()];
+  const sandboxLots = [...lots.keys()];
   scene.add(outline);
   const center = bounds.getCenter(new T.Vector3());
   const extent = bounds.getSize(new T.Vector3());
@@ -212,7 +212,12 @@ async function start() {
   sun.shadow.bias = -0.00008;
   scene.add(sun, sun.target, new T.HemisphereLight(0xe8f3ff, 0xffeddb, 1.65));
   renderer.shadowMap.needsUpdate = true;
-  const updateMarkers = setupMarkers(camera, selectScene);
+  const updateMarkers = setupMarkers(camera, (item) => {
+    if (item.name === "艺术学院" && models.artsLot) {
+      select(models.artsLot);
+      focus();
+    } else selectScene(item);
+  });
   const entry = new URL(location.href);
   const params = entry.searchParams;
   const sky = entry.pathname === "/sky-view";
@@ -250,6 +255,7 @@ async function start() {
     }
     compass.style.transform = "rotate(" + orbit.getAzimuthalAngle() + "rad)";
     canvas.dataset.view = cameraView();
+    models.showArts(wantColor, current === models.artsLot ? selected : clay);
     renderer.render(scene, camera);
     updateMarkers();
   }
@@ -442,6 +448,12 @@ async function start() {
       el("angle").textContent = "校门 " + (gates.indexOf(gate) + 1) + " / " + gates.length;
       return;
     }
+    if (!activeScene && current && current === models.artsLot) {
+      photo.hidden = false;
+      photo.textContent = "从西院漫游 ↗";
+      photo.href = "/?college=art";
+      return;
+    }
     const place = reading ? inscription : (shot?.name ?? activeTopic?.gamePlace);
     photo.hidden = !place;
     if (place)
@@ -497,6 +509,21 @@ async function start() {
     if (restoring) return;
     const href = link(false);
     if (href !== location.href) history.replaceState(null, "", href);
+  }
+
+  function updateAttributes(mesh?: T.Mesh) {
+    const data = mesh?.userData;
+    const height = mesh && mesh === models.artsLot ? models.artsHeight : undefined;
+    const source = heightSources[data?.height_source] ?? data?.height_source;
+    el("osm").textContent = data?.osm_id ?? "未匹配独立轮廓";
+    el("height").textContent = height
+      ? Number(height.toFixed(2)) + " m · 按楼层和实景估算"
+      : data?.height_m == null
+        ? "—"
+        : Number(Number(data.height_m).toFixed(2)) + " m" + (source ? " · " + source : "");
+    el("source").textContent = height
+      ? "OpenStreetMap · 实景与平面资料"
+      : data?.source || (mesh ? "OpenStreetMap" : "—");
   }
 
   function select(
@@ -568,16 +595,13 @@ async function start() {
     if (!keepView) angle = shot?.angle ?? 1;
     updateShot(shot);
     if (mesh && !estimate) mesh.material = selected;
-    const data = mesh?.userData;
-    const source = heightSources[data?.height_source] ?? data?.height_source;
     el("name").textContent =
-      estimate?.title || selection?.name || landmark?.name || data?.name_zh || "未命名建筑";
-    el("osm").textContent = data?.osm_id ?? "未匹配独立轮廓";
-    el("height").textContent =
-      data?.height_m == null
-        ? "—"
-        : Number(Number(data.height_m).toFixed(2)) + " m" + (source ? " · " + source : "");
-    el("source").textContent = data?.source || (mesh ? "OpenStreetMap" : "—");
+      estimate?.title ||
+      selection?.name ||
+      landmark?.name ||
+      mesh?.userData.name_zh ||
+      "未命名建筑";
+    updateAttributes(mesh);
     if (!keepView) {
       el("expand").setAttribute("aria-expanded", "false");
       el("expand").textContent = "详情";
@@ -665,6 +689,10 @@ async function start() {
       const span = T.MathUtils.clamp(height * 1.7, 48, 1050);
       direction.y = Math.max(direction.y, Math.hypot(direction.x, direction.z) * 0.8);
       frame(target, direction, size / span);
+      return;
+    }
+    if (current && current === models.artsLot) {
+      frame(new T.Vector3(477, 10, 391), new T.Vector3(-1, 0.76, -0.27), size / 127);
       return;
     }
     const box = current ? new T.Box3().setFromObject(current) : undefined;
@@ -830,8 +858,7 @@ async function start() {
       ),
       camera,
     );
-    const targets = wantColor ? sandboxBuildings : buildings;
-    select(ray.intersectObjects<T.Mesh>(targets, false)[0]?.object);
+    select(models.pick(ray, wantColor ? sandboxLots : undefined));
   });
 
   const trees = el("trees");
@@ -1030,6 +1057,15 @@ async function start() {
   await yieldForInput();
   await yieldForInput();
   performance.mark("xmu-campus-interactive");
+  void models
+    .loadArts()
+    .then((loaded) => {
+      if (!loaded) return;
+      if (current === models.artsLot) updateAttributes(current);
+      renderer.shadowMap.needsUpdate = true;
+      draw();
+    })
+    .catch((error) => console.warn("艺术学院细节载入失败", error));
   void refine(wantColor);
   trackMode = startTelemetry(wantColor ? "sandbox" : "whitebox");
 

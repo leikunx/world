@@ -24,7 +24,8 @@ for (const mobile of [false, true]) {
           player: { x, z, yaw: Math.PI / 2 },
           view: Math.PI / 2,
           pitch: 0.33,
-          flightY: roof + 17,
+          // Leave a visible interval with the canopy fully open after the faster drop starts.
+          flightY: roof + 27,
           biking: true,
         });
         return roof;

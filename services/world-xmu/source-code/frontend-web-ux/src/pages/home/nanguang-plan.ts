@@ -17,7 +17,7 @@ export const canteen = {
 };
 const c = Math.cos(canteen.yaw),
   s = Math.sin(canteen.yaw);
-export function canteenSurface(x: number, z: number, ground: number) {
+export function canteenSurface(x: number, z: number, ground: number, smooth = false) {
   const dx = x - canteen.x,
     dz = z - canteen.z;
   if (Math.abs(dx) > 5 || Math.abs(dz) > 9) return ground;
@@ -25,7 +25,14 @@ export function canteenSurface(x: number, z: number, ground: number) {
     v = dx * s + dz * c;
   const { base, rise, landing, bottom, half, rampStart, rampBase } = canteen;
   if (v < 0 || v > bottom) return ground;
-  if (Math.abs(u) <= half) return Math.max(ground, base + (v <= landing ? 2 : 1) * rise);
+  if (Math.abs(u) <= half) {
+    if (!smooth || v <= landing) return Math.max(ground, base + (v <= landing ? 2 : 1) * rise);
+    const along = (v - landing) / (bottom - landing);
+    const tread = base + rise;
+    const height =
+      along < 0.5 ? tread + rise * (1 - 2 * along) : tread + (ground - tread) * (2 * along - 1);
+    return Math.max(ground, height);
+  }
   if (u >= rampStart && u < -half && v <= landing) {
     const t = (u - rampStart) / (-half - rampStart);
     return Math.max(ground, rampBase + t * (base + 2 * rise - rampBase));

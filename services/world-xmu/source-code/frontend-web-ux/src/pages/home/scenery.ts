@@ -1,3 +1,4 @@
+import { onArtSite } from "./arts/grounds";
 import { woodedBank } from "./hulishan-bank";
 import { BridgeIllumination } from "./bridge-illumination";
 import { yanwuSection } from "./seaside-sections";
@@ -61,7 +62,7 @@ import { campusGates } from "./campus-gates";
 import { sportsHalls } from "./sports-halls";
 import { panorama } from "./panorama";
 import { baichengBridge } from "./baicheng-bridge";
-import { beachZ } from "./beach-profile";
+import { beachZ, sailingZ, seaLevel } from "./beach-profile";
 import { terrainHeight, graded } from "./relief";
 import { valley } from "./valley";
 import { eastCampus } from "./east-campus";
@@ -200,9 +201,11 @@ function promenade(c: Campus) {
     c.add(post, x, 1.56, shadeZ, 0.09, 3.12, 0.09, "#be7a4c");
     c.add(disk, x, 2.96, shadeZ, 2.22, 0.34, 2.22, "#e96141");
   }
+  const beachBase = c.base;
+  c.base = seaLevel;
   for (let i = 0; i < 11; i++) {
     const x = -1626 + i * 199,
-      z = 595 + c.rnd() * 226;
+      z = sailingZ(x, c.rnd());
     c.box(x, 0.86, z, 18, 1.73, 6, "#f4f7df");
     c.box(x, 10, z, 0.21, 20, 0.21, "#ce8844");
     for (let k = 0; k < 8; k++)
@@ -216,6 +219,7 @@ function promenade(c: Campus) {
         i % 2 ? "#e6bca1" : "#f4f4ed",
       );
   }
+  c.base = beachBase;
   for (let i = 0; i < 23; i++) c.tree(-645 + i * 5.72, -315 + Math.sin(i) * 2, false, 1.12);
   for (let i = 0; i < 12; i++) c.tree(-720 - i * 3.5, -230 + 3.6 * i, true, 1.68);
   c.add(disk, -810.2, 0.18, -106.2, 9, 0.5, 9, "#cbbaa4");
@@ -239,6 +243,7 @@ export function* worldSections(
   const c = Campus.forWorld(scene, game, high);
   if (!scene.userData.recordLot) {
     c.clearPlanting = (x, z) =>
+      onArtSite(x, z, 1.3) ||
       onFurongPlaza(x, z) ||
       firstWalk(x, z, 0) ||
       onCourt(x, z) ||

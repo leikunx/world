@@ -1,20 +1,21 @@
 import type { map } from "./geography";
 
-// Estimated beneath the tree canopy between OSM 127162453 and the Arts court.
-// The synthetic ID keeps this road distinct from the surveyed OSM ways.
+// Trace the tree-lined approach on the campus roads plan from OSM 127162453.
+// Its last bend follows the west side of the stair and opens into the lower court.
 export const artsApproach: (typeof map.roads)[number] = [
   -301,
   5.4,
   0,
   [
     [354.8, 334.3],
-    [368, 340],
-    [381, 352],
-    [398, 364],
-    [413, 375],
-    [427, 389],
-    [440, 396],
-    [448, 405],
+    [362.5, 338.8],
+    [381, 354],
+    [398, 367.4],
+    [413, 377.8],
+    [425.8, 388.7],
+    [434.5, 397.7],
+    [441, 405.5],
+    [448.6, 411.6],
   ],
 ];
 
@@ -37,7 +38,7 @@ export const diningSteps = {
   width: 10.79,
   taper: 1.16,
 };
-export function diningHeight(x: number, z: number) {
+export function diningHeight(x: number, z: number, smooth = false) {
   const dx = x - diningFrame.x,
     dz = z - diningFrame.z;
   const u = dx * c - dz * s,
@@ -47,7 +48,16 @@ export function diningHeight(x: number, z: number) {
   const tread = Math.floor((v - first) / run + 0.5);
   if (v < 7.86 || tread >= count || u > right || u < right - width + Math.max(0, tread) * taper)
     return 0;
-  return diningFrame.base + (tread < 0 ? 0.178 : top - tread * drop);
+  if (!smooth) return diningFrame.base + (tread < 0 ? 0.178 : top - tread * drop);
+  const landing = diningFrame.base + 0.1835;
+  if (tread < 0) return landing;
+  const start = first + (tread - 0.5) * run;
+  const along = Math.max(0, Math.min(1, (v - start) / run));
+  const next = tread + 1;
+  const outer = next >= count || u < right - width + next * taper;
+  const before = tread === 0 ? landing : diningFrame.base + top - (tread - 1) * drop;
+  const after = outer ? 0 : diningFrame.base + top - tread * drop;
+  return before + (after - before) * along;
 }
 
 // Dimensions of the existing flight in the Blender schedule. The upper
@@ -61,9 +71,10 @@ export const lawSteps = {
   run: 0.312,
   rise: 0.165,
 };
-export function lawHeight(x: number, z: number) {
+export function lawHeight(x: number, z: number, smooth = false) {
   const { first, width, count, run, rise } = lawSteps;
   const v = lawSteps.z - z;
   if (Math.abs(x - lawSteps.x) > width / 2 || v < 2) return 0;
-  return Math.min(count, Math.max(0, Math.ceil((first + run / 2 - v) / run - 1e-9))) * rise;
+  const course = (first + run / 2 - v) / run;
+  return Math.min(count, Math.max(0, smooth ? course : Math.ceil(course - 1e-9))) * rise;
 }

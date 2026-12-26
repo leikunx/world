@@ -45,12 +45,27 @@ export function cameraReach(
   let clear = stairs ? 0.22 : 0.48;
   for (let back = stairs ? 0.32 : 0.5; back < ideal; back += stairs ? 0.1 : 0.24) {
     if (blocked(back)) {
-      if (ground === "walk" || stairs) return clear;
+      if (stairs) {
+        if (clear === 0.22) return clear;
+        return lastFree(clear, back, blocked);
+      }
+      if (ground === "walk") return clear;
       return ground === "bike" ? back - 0.26 : Math.max(0.48, back - 0.22);
     }
     clear = back;
   }
-  return ideal;
+  return stairs && ideal > clear && blocked(ideal) ? lastFree(clear, ideal, blocked) : ideal;
+}
+
+// The coarse sweep catches thin rails. Refine the nearest contact to within
+// 3.2 mm so the lens does not ratchet through 10 cm increments on descent.
+function lastFree(lo: number, hi: number, blocked: (back: number) => boolean) {
+  for (let j = 0; j < 5; j++) {
+    const b = (lo + hi) * 0.5;
+    if (blocked(b)) hi = b;
+    else lo = b;
+  }
+  return lo;
 }
 
 // Leave the camera on the same bearing. As the boom retracts, lift the
@@ -93,14 +108,36 @@ export class ChaseMotion {
   private location = -1;
   private widening = 0;
   private limit = Infinity;
+  private floor = NaN;
+  private support = NaN;
+
+  // Filter the continuous incline twice. Both stages have positive weights,
+  // so even a one-frame reversal cannot introduce a spring oscillation.
+  // A relocation or a change of travel mode resets both stages together.
+  elevation(target: number, dt: number, walking: boolean, relocated: boolean) {
+    if (!walking) {
+      this.floor = this.support = NaN;
+      return target;
+    }
+    if (relocated || !Number.isFinite(this.floor) || Math.abs(target - this.floor) > 0.65)
+      return (this.floor = this.support = target);
+    const weight = -Math.expm1(-17.6 * Math.max(0, dt));
+    this.support += (target - this.support) * weight;
+    this.floor += (this.support - this.floor) * weight;
+    if (Math.abs(target - this.floor) + Math.abs(target - this.support) < 0.0001)
+      this.floor = this.support = target;
+    return this.floor;
+  }
 
   lens(g: Travel, dt: number, reduced: boolean) {
-    if (this.location !== g.relocations || reduced || g.firstPerson) {
+    if (this.location !== g.relocations || g.firstPerson) {
       this.location = g.relocations;
       this.widening = 0;
       this.limit = Infinity;
     }
-    if (reduced || g.firstPerson) return 0;
+    // Reduced motion suppresses speed zoom, not collision history. Clearing
+    // the boom limit here would let it jump out at every stairwell jamb.
+    if (reduced || g.firstPerson) return (this.widening = 0);
     const speed = Math.max(0, g.speed);
     const [start, span, degrees] = g.flying
       ? [20, 60, 5.2]

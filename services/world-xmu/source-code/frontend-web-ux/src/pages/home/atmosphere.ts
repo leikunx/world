@@ -1,3 +1,4 @@
+import { eveningSky, eveningSea } from "./evening";
 import { beachLimits, oceanSurface, seaLevel, tideTime } from "./beach-profile";
 import sails from "../../../../../data/survey/landmark-shells/sails.json" with { type: "json" };
 import { studyLight } from "./light-study";
@@ -53,10 +54,9 @@ void main(){
  col=mix(col,vapor,smoothstep(.545,.665,field)*smoothstep(.01,.15,up));
  col=skyColor(dir,col);
  col+=vec3(1.,.71,.37)*(.34*pow(glare,6.)+.8*pow(glare,75.)+2.*smoothstep(.9991,.9995,glare));
- vec3 dusk=mix(vec3(1.14,.51,.233),vec3(.135,.174,.35),smoothstep(-.035,.52,up));
- dusk+=vec3(.63,.32,.19)*smoothstep(.53,.7,field)*(1.-up)*smoothstep(-.015,.026,dir.y);
- dusk+=vec3(1.,.61,.24)*(.95*pow(glare,28.)+4.*smoothstep(.9997,.99991,glare));
- col=mix(col,dusk,amberWeight);
+` +
+  eveningSky +
+  `
  col=mix(col,vec3(.67,.699,.733)+.25*(field-.4),cloudWeight);
  vec3 horizon=mix(vec3(.039,.075,.166),vec3(.003,.009,.036),smoothstep(-.005,.37,up));
  float feather=smoothstep(.0,.12,up);
@@ -156,6 +156,9 @@ void main(){
  rim=mix(rim,vec3(.68,.71,.74),cloudWeight);
  col=mix(col,rim,haze);
  col=mix(col,col*.079+vec3(.004,.009,.027)+vec3(.002,.005,.025)*haze,nightWeight);
+` +
+  eveningSea +
+  `
  // Intersect the reflected point with each horizontal line of fixtures.
  // The same waves that turn sky reflections into strips break up the lights.
  if(!inland && nightWeight>.001 && p.y<1070.){
@@ -207,7 +210,7 @@ function water(scene: T.Scene, inland: boolean, target: T.WebGLRenderTarget, vie
     vertexShader,
     fragmentShader: ripples.replace(
       "vec4(col,1.)",
-      inland ? "vec4(col,.49)" : "vec4(col,mix(.49,.93,nightWeight))",
+      inland ? "vec4(col,.49)" : "vec4(col,mix(.49,.93,max(nightWeight,amberWeight)))",
     ),
     uniforms: {
       ...uniforms,

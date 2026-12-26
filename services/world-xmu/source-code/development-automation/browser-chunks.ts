@@ -149,6 +149,17 @@ export function moduleGroup(id: string) {
 
   const file = id.split("/pages/home/")[1];
   if (!file) return;
+  // The orbit viewer only needs the axes. The furnishings belong to the
+  // full district, with the camera itinerary loaded on demand.
+  if (file === "arts-passage.ts" || file === "sea-front.ts") return "arts";
+  if (file === "arts/axes.ts") return "arts-plan";
+  if (file === "arts/tour.ts") return "arts-tour";
+  if (/^arts\/(academy|cafe|concert|studio|pianos)\.ts$/.test(file)) return "arts-rooms";
+  if (/^arts\/(auditorium|seats|finish|cheeks|arc-stone|frame)\.ts$/.test(file))
+    return "arts-detail";
+  if (/^arts\/(recital|orchestra)\.ts$/.test(file)) return "recital";
+  if (file === "arts/chair-plan.ts" || file === "arts/chair-cushion.ts") return "arts-chairs";
+  if (file.startsWith("arts/") && file.endsWith(".ts")) return "arts";
   // Both the orbit viewer and the streamed district register reduced
   // meshes. Do not pull the entire playable gateway into the wall layer.
   if (
@@ -194,7 +205,7 @@ export function moduleGroup(id: string) {
   // need the stair profiles before the district meshes arrive.
   // Sports cameras read the full grid on first use.
   if (
-    /^(game|obstacle-grid|college-steps|nanguang-plan|hillside-steps|fengyu-plan|kindergarten-steps|library-steps|reservoir-path|reservoir-loop|actors|hero|details)\.ts$/.test(
+    /^(game|sound|stair-profile|obstacle-grid|college-steps|nanguang-plan|hillside-steps|fengyu-plan|kindergarten-steps|library-steps|reservoir-path|reservoir-loop|actors|hero|details)\.ts$/.test(
       file,
     )
   )
@@ -217,7 +228,7 @@ export function moduleGroup(id: string) {
   // use the garden geometry helpers, so keep the dependency one-way.
   if (/^reservoir-(garden|shore|grove|court)\.ts$/.test(file)) return "reservoir-bank";
   if (
-    /^(furong-shops|furong-arcades|interior-finish|shop-interiors|classroom|teaching-halls)\.ts$/.test(
+    /^(living-palette|furong-shops|furong-arcades|interior-finish|shop-interiors|classroom|teaching-halls)\.ts$/.test(
       file,
     )
   )
@@ -246,7 +257,7 @@ export function moduleGroup(id: string) {
   // These residential lanes share paving and shade trees with the east
   // terraces. They are only needed with the assembled district.
   if (
-    /^(east-.+|danan-lanes|fengting-court|lingyun-court|xili-street|faculties|faculty-annexes|haibin-dining|law-approach|arts-passage|sea-front|baicheng-bridge|baicheng-walk)\.ts$/.test(
+    /^(east-.+|danan-lanes|fengting-court|lingyun-court|xili-street|faculties|faculty-annexes|haibin-dining|law-approach|baicheng-bridge|baicheng-walk)\.ts$/.test(
       file,
     )
   )

@@ -4,13 +4,13 @@ import { terrainHeight } from "../src/pages/home/relief";
 import { isSaveData } from "../../backend-service/save";
 
 const field = { x: -734.5, z: 94.7 };
-function drop(g: Game, view = 0, wing = false, at = field) {
+function drop(g: Game, view = 0, wing = false, at = field, clearance = 50) {
   g.restore({
     ...g.snapshot(),
     player: { ...at, yaw: view },
     view,
     biking: wing,
-    flightY: terrainHeight(at.x, at.z) + 35,
+    flightY: terrainHeight(at.x, at.z) + clearance,
   });
   g.toggleFlight();
   expect(g.falling && !g.biking && !g.boating).toBe(true);
@@ -69,11 +69,17 @@ test("neutral dead zone, analog travel, reversal, flare and frame rate", () => {
   expect(run(0.54, 60) / run(1, 60)).toBeCloseTo(0.5, 2);
   expect(Math.abs(run(1, 30) - run(1, 120))).toBeLessThan(0.2);
   const g = new Game();
-  drop(g);
+  drop(g, 0, false, field, 90);
   control(g, 1, 0, 1.2);
   control(g, -1, 0, 2);
   expect(g.player.x).toBeLessThan(field.x);
-  while (g.falling && g.touchdownClearance > 0.4) g.tick(1 / 60, -1, 0, false, false);
+  for (let i = 0; i < 60 && g.falling && g.touchdownClearance > 0.35 + 1e-8; i++) {
+    const speed = g.snapshot().fallSpeed!;
+    const d = g.touchdownClearance - 0.35;
+    const dt = (2 * d) / (speed + Math.sqrt(speed ** 2 + 2 * 9.81 * d));
+    g.tick(Math.min(1 / 60, dt), -1, 0, false, false);
+  }
+  expect(g.touchdownClearance).toBeCloseTo(0.35, 4);
   const late = { ...g.player };
   expect(g.falling).toBe(true);
   control(g, 1, 0, 2);
@@ -84,7 +90,7 @@ test("a wall and unloaded district reject unsafe steering, but a reversal and go
   const g = new Game();
   g.obstacles.push({ x: field.x + 4, z: field.z, w: 2, d: 120, height: 50 });
   g.canTravel = ({ x }) => x >= field.x - 2;
-  drop(g, 0, true);
+  drop(g, 0, true, field, 90);
   control(g, 1, 0, 1.65);
   expect(g.player.x - field.x).toBeGreaterThan(2);
   expect(g.player.x - field.x).toBeLessThan(2.67);

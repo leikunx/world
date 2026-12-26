@@ -343,7 +343,6 @@ function offset(name, x, z, localHeight) {
   )
     return null;
   if (name === "厦门软件园一期 · 西侧入口") return null;
-  if (name === "艺术学院 · 1486350758" && x > 526 && z > 433) return null;
   if (name === "大南校门公交场站" && x < -880) return terrainHeight(-915, -582.44);
   if (levels.has(name)) return levels.get(name);
   if (name === "海韵园塔楼与门廊") {
@@ -396,6 +395,8 @@ newWings.set("OSM 564921672", 0);
 newWings.set("OSM 154987228", 0);
 newWings.set("演武场看台", 0);
 newWings.set("学生公寓主入口", 0);
+// The walkable Arts wings replace the entire archival lot, including its infill.
+newWings.set("艺术学院 · 1486350758", 0);
 // Refitted pavilions and arcades replace every instance on the four lots.
 // Their roofs and supports use the same schedule as the white models.
 for (const id of hallLots) newWings.set("OSM " + id, 0);

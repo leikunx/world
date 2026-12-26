@@ -1,11 +1,24 @@
+import type { InteriorLevel } from "../../../../backend-service/save";
 import { inside, span, type Outline } from "./geography";
 import { terrainHeight } from "./relief";
 import type { Campus } from "./campus";
+import { stairLine } from "./stair-profile";
 
 // Levels identify overlapping rooms, never a trusted altitude. Zero is outside.
 // A flight belongs to its lower floor up to the far edge of the last tread.
-export type Floor = 0 | 1 | 2 | 3;
+export type Floor = 0 | 1 | InteriorLevel;
+export interface StairArc {
+  x: number;
+  z: number;
+  outer: number;
+  inner: number;
+  left: number;
+  right: number;
+  endLeft: number;
+  endRight: number;
+}
 interface Rect {
+  arc?: StairArc;
   oval?: boolean;
   outline?: Outline;
   x: number;
@@ -16,6 +29,8 @@ interface Rect {
   depth: number;
 }
 interface Deck extends Rect {
+  // A walkable slab with its upper face in the flight roof index.
+  roof?: boolean;
   // Some stair flights have their own directions between the room signs.
   hint?: string;
   // A turn between floors has no floor number of its own.
@@ -41,14 +56,27 @@ export interface Support {
   y: number;
   deck: Deck;
 }
+export { stairCameraHeight } from "./stair-profile";
 const cell = (x: number) => Math.floor(x / 8);
 const key = (x: number, z: number) => x * 8192 + z;
 const at = <T>(grid: Map<number, T[]>, x: number, z: number) => grid.get(key(cell(x), cell(z)));
 
 function index<T extends Rect>(grid: Map<number, T[]>, item: T) {
   const { x, z, c, s, half, depth } = item;
-  const w = Math.abs(c) * half + Math.abs(s) * depth + 1.2;
-  const d = Math.abs(s) * half + Math.abs(c) * depth + 1.2;
+  // A curved run has a sagitta beyond its centre line. Index the complete
+  // annular sector, including the wide, low corners of a fan stair.
+  const extra = item.arc
+    ? Math.max(
+        0,
+        item.arc.outer *
+          (1 -
+            Math.cos(
+              Math.max(item.arc.right - item.arc.left, item.arc.endRight - item.arc.endLeft) * 0.5,
+            )),
+      )
+    : 0;
+  const w = Math.abs(c) * half + Math.abs(s) * (depth + extra) + 1.2;
+  const d = Math.abs(s) * half + Math.abs(c) * (depth + extra) + 1.2;
   for (let u = cell(x - w); u <= cell(x + w); u++)
     for (let v = cell(z - d); v <= cell(z + d); v++) {
       const id = key(u, v);
@@ -67,6 +95,19 @@ function rect(c: Campus, u: number, v: number, width: number, length: number): R
   };
 }
 function covers(p: Rect, x: number, z: number, r: number) {
+  if (p.arc) {
+    const a = p.arc;
+    const dx = x - a.x,
+      dz = z - a.z,
+      radius = Math.hypot(dx, dz);
+    if (radius < a.inner - r || radius > a.outer + r) return false;
+    const t = Math.max(0, Math.min(1, (a.outer - radius) / (a.outer - a.inner)));
+    const angle = Math.atan2(dx, dz);
+    return (
+      angle >= a.left + (a.endLeft - a.left) * t - r / radius &&
+      angle <= a.right + (a.endRight - a.right) * t + r / radius
+    );
+  }
   if (p.outline) return inside(p.outline, x, z);
   const dx = x - p.x,
     dz = z - p.z;
@@ -78,7 +119,10 @@ function covers(p: Rect, x: number, z: number, r: number) {
 function height(p: Deck, x: number, z: number) {
   if (p.gradient !== undefined) return p.top + p.gradient * ((x - p.x) * p.s + (z - p.z) * p.c);
   if (!p.count) return p.floor ? p.top : Math.max(p.top, terrainHeight(x, z));
-  const v = (x - p.x) * p.s + (z - p.z) * p.c + p.depth - 1e-7;
+  const v =
+    (p.arc
+      ? Math.hypot(x - p.arc.x, z - p.arc.z) - p.arc.inner
+      : (x - p.x) * p.s + (z - p.z) * p.c + p.depth) - 1e-7;
   let step = 0;
   if (p.nosings) {
     // Share the actual mesh edges. Prefer the higher support at a joint.
@@ -144,16 +188,23 @@ export class WalkSurfaces {
     top: number,
     floor: Floor = 0,
     platform = false,
+    roof = false,
   ) {
     index(this.decks, {
       ...rect(c, u, v, width, length),
       top,
       floor,
       platform,
+      roof,
       count: 0,
       run: 0,
       rise: 0,
     });
+  }
+  roofFloor(x: number, z: number, y: number): Floor | undefined {
+    return at(this.decks, x, z)?.find(
+      (p) => p.roof && Math.abs(height(p, x, z) - y) < 0.04 && covers(p, x, z, 1e-6),
+    )?.floor;
   }
   slope(
     c: Campus,
@@ -177,7 +228,7 @@ export class WalkSurfaces {
   }
   // Clip an irregular terrace to its exact lip. A bounding rectangle
   // alone can raise walkers on the road beyond a diagonal wall.
-  terrace(outline: Outline, top: number) {
+  terrace(outline: Outline, top: number, floor: Floor = 0) {
     const { x, z, w, d } = span(outline);
     index(this.decks, {
       x,
@@ -188,7 +239,7 @@ export class WalkSurfaces {
       s: 0,
       outline,
       top,
-      floor: 0,
+      floor,
       run: 0,
       rise: 0,
       count: 0,
@@ -204,6 +255,40 @@ export class WalkSurfaces {
       run: 0,
       rise: 0,
     });
+  }
+  // Azimuth is measured from +Z towards +X. Keep the tangent frame at
+  // mid-span for probes. Walking and the lens use the instantaneous radius.
+  arcFlight(arc: StairArc, top: number, rise: number, count: number) {
+    const angle = (arc.left + arc.right + arc.endLeft + arc.endRight) / 4;
+    const c = Math.cos(angle),
+      s = Math.sin(angle);
+    const radius = (arc.outer + arc.inner) / 2,
+      depth = (arc.outer - arc.inner) / 2;
+    const half =
+      arc.outer *
+      Math.max(
+        Math.abs(arc.left - angle),
+        Math.abs(arc.right - angle),
+        Math.abs(arc.endLeft - angle),
+        Math.abs(arc.endRight - angle),
+      );
+    const deck: Deck = {
+      x: arc.x + s * radius,
+      z: arc.z + c * radius,
+      c,
+      s,
+      half,
+      depth,
+      arc,
+      top,
+      rise,
+      count,
+      run: count ? (2 * depth) / count : 0,
+      floor: 0,
+      platform: !count,
+    };
+    index(this.decks, deck);
+    return deck;
   }
   flight(
     c: Campus,
@@ -252,8 +337,17 @@ export class WalkSurfaces {
     if (decks)
       for (const p of decks) {
         if (!covers(p, x, z, 0.1)) continue;
-        const h = height(p, x, z);
-        if (y < h + 0.22 && (p.floor === 0 || y > h - 0.5)) return true;
+        if (p.count) {
+          // Follow the upper envelope of the nosings. A discrete ray hit
+          // would pull the boom forward by one tread at a time on descent.
+          const line = stairLine(p, x, z);
+          let top = Math.min(p.top, line + p.rise);
+          if (!p.floor) top = Math.max(top, terrainHeight(x, z));
+          if (y < top + 0.22 && (!p.floor || y > line - 0.5)) return true;
+        } else {
+          const h = height(p, x, z);
+          if (y < h + 0.22 && (!p.floor || y > h - 0.5)) return true;
+        }
       }
     return false;
   }

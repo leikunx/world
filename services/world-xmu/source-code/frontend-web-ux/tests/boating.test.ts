@@ -211,7 +211,13 @@ test("sea-level takeoff and a last-moment go-around stay continuous and saveable
   expect(isSaveData({ ...air.snapshot(), launchTarget: undefined })).toBe(false);
   frames(air, 120);
   air.toggleFlight();
-  for (let i = 0; i < 300 && air.height > -0.06; i++) frames(air, 1);
+  for (let i = 0; i < 300 && air.falling && air.height > -0.075 + 1e-8; i++) {
+    const speed = air.snapshot().fallSpeed!;
+    const d = air.height + 0.075;
+    const dt = (2 * d) / (speed + Math.sqrt(speed ** 2 + 2 * 9.81 * d));
+    air.tick(Math.min(1 / 60, dt), 0, 0, true, false);
+  }
+  expect(air.height).toBeCloseTo(-0.075, 6);
   expect(air.height).toBeLessThan(0);
   expect(air.falling).toBe(true);
   const before = air.height;

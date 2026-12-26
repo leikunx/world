@@ -76,7 +76,10 @@ test("喷气背包起飞，只有降落才开伞，复飞后可再次平稳降�
   await page.keyboard.press("f");
   await expect(canvas).toHaveAttribute("data-travel", "jet");
   await expect(page.locator("#english")).toContainText("喷气背包");
-  await page.waitForFunction((y) => window.game.height > y + 15, ground);
+  // Leave time for the canopy to inflate before the low-altitude go-around.
+  await page.keyboard.down("Space");
+  await page.waitForFunction((y) => window.game.height > y + 32, ground);
+  await page.keyboard.up("Space");
   await expect(canvas).toHaveAttribute("data-canopy", "closed");
   await page.screenshot({ path: info.outputPath("powered.jpg"), quality: 94 });
   await page.keyboard.press("f");
@@ -89,7 +92,9 @@ test("喷气背包起飞，只有降落才开伞，复飞后可再次平稳降�
   await page.keyboard.press("f");
   await expect(canvas).toHaveAttribute("data-travel", "jet");
   await expect(canvas).toHaveAttribute("data-canopy", "closed");
-  await page.waitForFunction((y) => window.game.height > y + 9, ground);
+  await page.keyboard.down("Space");
+  await page.waitForFunction((y) => window.game.height > y + 25, ground);
+  await page.keyboard.up("Space");
   await page.keyboard.press("f");
   await expect(canvas).toHaveAttribute("data-canopy", "landing");
   await expect(canvas).toHaveAttribute("data-canopy", "packing");
@@ -110,7 +115,7 @@ test("建筑载入较慢时，旧存档仍能滑过大南校门再降落", async
     return { state: g.snapshot(), roof: g.roofHeight!(g.player.x, g.player.z) };
   });
   expect(saved.roof).toBeGreaterThan(10);
-  expect(saved.state.fallSpeed).toBeLessThan(0.2);
+  expect(saved.state.fallSpeed).toBeCloseTo(7.5 + 9.81 / 60, 6);
   // Older saves did not store a destination. Their landing must be replanned
   // using the gate roof even when the local save is available before the buildings.
   delete saved.state.approachPoint;

@@ -1,5 +1,11 @@
 import { expect, test } from "bun:test";
-import { beachLimits, oceanSurface, seaLevel, tideStations } from "../src/pages/home/beach-profile";
+import {
+  beachLimits,
+  oceanSurface,
+  sailingZ,
+  seaLevel,
+  tideStations,
+} from "../src/pages/home/beach-profile";
 import { tideGeometry } from "../src/pages/home/dusk-tide";
 import { duskScenes } from "../src/pages/home/dusk-scenes";
 import { Game } from "../src/pages/home/game";
@@ -89,5 +95,19 @@ test("the Baicheng tide view starts on wet sand and can walk out to sea and back
       entering ? seaLevel : terrainHeight(game.player.x, game.player.z),
       3,
     );
+  }
+});
+
+test("ships in the terrace view stay on water from bow to stern for any placement seed", () => {
+  for (let i = 0; i < 11; i++) {
+    const x = -1626 + i * 199;
+    for (const seed of [0, 0.5, 1]) {
+      const z = sailingZ(x, seed);
+      for (const lateral of [-9, 0, 9])
+        for (const side of [-3, 3]) {
+          expect(waterHeight(x + lateral, z + side)).toBe(seaLevel);
+          expect(terrainHeight(x + lateral, z + side)).toBeLessThanOrEqual(0);
+        }
+    }
   }
 });

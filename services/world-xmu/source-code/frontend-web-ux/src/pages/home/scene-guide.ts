@@ -34,6 +34,8 @@ import { collegeScenes, type CollegeScene } from "./college-scenes";
 import { postcardScenes } from "./postcard-scenes";
 import { terrainHeight, tunnelFloor } from "./relief";
 import { muralTour, muralPicker, muralFocus } from "./mural-tour";
+import { entranceView } from "./arts-plan";
+import { artTour, artsPicker } from "./arts/tour";
 
 export type GuidedScene = Pick<CollegeScene, "id" | "name" | "area" | "note" | "views"> &
   Partial<Pick<CollegeScene, "building">> & {
@@ -47,6 +49,8 @@ export type GuidedScene = Pick<CollegeScene, "id" | "name" | "area" | "note" | "
       walk: number;
       // Minimum visible width in metres at the target, for groups of objects.
       span?: number;
+      // Verified support, resolved against the loaded walk mesh before entering.
+      level?: import("./walk-surfaces").Floor;
     }[];
   };
 
@@ -106,7 +110,15 @@ export const guideEntries = new Map(
 // A high viewpoint may be over a roof. Prefer the corresponding ground
 // camera and let Game.teleport validate its footprint before walking.
 export function walkFromScene(scene: GuidedScene, angle: number) {
-  const chosen = scene.views[scene.chapters?.[angle]?.walk ?? angle] ?? scene.views[0]!;
+  if (scene.id === "art" && angle === 0)
+    return [entranceView.point, entranceView.yaw, entranceView.pitch] as const;
+  const chapter = scene.chapters?.[angle];
+  const chosen = scene.views[chapter?.walk ?? angle] ?? scene.views[0]!;
+  if (chapter?.level) {
+    const [x, y, z, tx, ty, tz] = chosen;
+    const pitch = Math.atan2(y - ty, Math.hypot(tx - x, tz - z));
+    return [{ x, z }, Math.atan2(tx - x, z - tz), Math.min(0.28, Math.max(-0.36, pitch))] as const;
+  }
   const floor = scene.id === muralTour.id ? () => tunnelFloor : terrainHeight;
   const gap = ([x, y, z]: GuidedScene["views"][number]) => Math.abs(y - floor(x, z) - 1.7);
   const shot = gap(chosen) < 4 ? chosen : scene.views.reduce((a, b) => (gap(a) <= gap(b) ? a : b));
@@ -124,6 +136,7 @@ export function sceneGuide(
 ) {
   const panel = el("sceneGuide");
   let picker: HTMLSelectElement | undefined;
+  let collegePicker: HTMLSelectElement | undefined;
   for (const { prefix, label, list } of groups) {
     const group = document.createElement("optgroup");
     group.label = label;
@@ -165,6 +178,13 @@ export function sceneGuide(
       }
       if (picker) picker.hidden = !murals;
       panel.toggleAttribute("data-murals", murals);
+      const arts = current?.entry === artTour;
+      if (arts) {
+        collegePicker ??= artsPicker(panel, select);
+        collegePicker.value = String(angle);
+      }
+      if (collegePicker) collegePicker.hidden = !arts;
+      panel.toggleAttribute("data-arts", arts);
       if (!current) return;
       const { entry, list, index } = current;
       panel.dataset.angle = String(angle);

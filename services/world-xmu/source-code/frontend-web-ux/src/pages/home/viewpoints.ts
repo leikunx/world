@@ -193,9 +193,9 @@ export function viewpoints(
       [-775, 2.4, -558, -748, 4.7, -524, 45, 0],
     ],
     "艺术学院 · 穿楼通道": [
-      [530.2, 2.09, 429.2, 511.3, 1.87, 426.2, 58, 0],
-      [459, 1.82, 423.46, 500, 1.71, 425.61, 47, 0],
-      [488, 1.72, 425, 523.5, 1.72, 426.9, 68, 0],
+      [530.2, 2.09, 407.7, 511.3, 1.87, 408.12, 58, 0],
+      [459, 1.82, 405.41, 500, 1.71, 407.62, 47, 0],
+      [488, 1.72, 406.99, 523.5, 1.72, 408.83, 68, 0],
       [549, 81, 496, 490, 6, 411, 55, 0],
     ],
     "鲁迅石雕 · 面部": [[-752.86, 4.117, -73.8, -752.143, 4.29, -71.108, 15.5, 0]],
@@ -319,6 +319,9 @@ export function viewpoints(
   const search = new URLSearchParams(location.search);
   const key = "gate-" + search.get("gate");
   let requested = routes.has(key) ? key : (guide.requested(search) ?? viewpointName(search));
+  // Keep numbered archival photo URLs reproducible. An unnumbered visit
+  // starts on campus at the approach to the main stair.
+  if (requested === "艺术学院" && !search.has("angle")) requested = "college-art";
   // Prefer the original photo library when a tour shares a place name.
   if (requested && !Object.hasOwn(library, requested)) {
     const site = [...fieldVisits, ...stationVisits, ...diningStops].find(

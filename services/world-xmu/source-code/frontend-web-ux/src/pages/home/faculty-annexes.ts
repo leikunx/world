@@ -170,7 +170,7 @@ export function facultyAnnexes(c: Campus) {
   lawCourtyard(c);
   c.base = terrainHeight(479, 389);
   c.lot = "艺术学院 · 1486350758";
-  arts.forEach((block) => build(c, block, true, false));
+  if (c.scene.userData.recordLot) arts.forEach((block) => build(c, block, true, false));
   c.place();
   c.base = base;
   c.lot = "";

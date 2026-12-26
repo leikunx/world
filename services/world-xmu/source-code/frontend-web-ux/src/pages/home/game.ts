@@ -1,4 +1,5 @@
 import type { Floor, Support, WalkSurfaces } from "./walk-surfaces";
+import { stairCameraHeight } from "./stair-profile";
 import { DriveMotion } from "./drive-motion";
 import { plazaBikeYaw, savedPlazaView } from "./chen-plaza";
 import type { Crowd } from "./crowd";
@@ -41,6 +42,7 @@ import {
 import { stops, bounds } from "../../../../backend-service/landmarks";
 import {
   defaultCarModel,
+  fallGravity,
   flightCeiling,
   type CarModel,
   type SaveData,
@@ -72,15 +74,15 @@ const carHalfLength = 2.55;
 const carRadius = Math.hypot(carHalfWidth, carHalfLength);
 const frontAxle = 0.78;
 const forkLevels = trailLevels(terrainHeight);
-export function groundLevel(x: number, z: number) {
+export function groundLevel(x: number, z: number, smooth = false) {
   const deck = dockHeight(x, z);
   if (deck !== undefined) return lakeLevel + 0.018 + deck;
-  const stair = libraryHeight(x, z);
+  const stair = libraryHeight(x, z, smooth);
   if (stair !== undefined) return stair;
   const ground = kindergartenSurface(x, z, terrainHeight(x, z));
-  const dais = elevation(x, z, ground);
+  const dais = elevation(x, z, ground, smooth);
   if (dais > 0) return ground + dais;
-  return stairSurface(x, z, pathHeight(x, z, ground, forkLevels));
+  return stairSurface(x, z, pathHeight(x, z, ground, forkLevels), smooth);
 }
 
 export class Game {
@@ -88,10 +90,41 @@ export class Game {
   // Passenger journeys use the coach deck even above elevated roads.
   // Only the last safe walking or driving position is saved during a ride.
   passengerY?: number;
+  // A concert seat is inside a solid row. Keep the original aisle and
+  // walking level for standing up, saving and reloading the session.
+  private aisle?: { player: typeof spawn.player; view: number; pitch: number; height: number };
+  get seated() {
+    return !!this.aisle;
+  }
+  occupy(chair: Point & { y: number; yaw: number }, view: number, pitch: number) {
+    if (!this.seated && !this.walkingOnGround) return;
+    this.aisle ??= {
+      player: { ...this.player },
+      view: this.view,
+      pitch: this.pitch,
+      height: chair.y,
+    };
+    this.aisle.height = chair.y;
+    this.player = { x: chair.x, z: chair.z, yaw: -chair.yaw };
+    this.view = view;
+    this.pitch = pitch;
+    this.closeCamera = true;
+    this.speed = this.steer = this.stride = 0;
+  }
+  standUp() {
+    if (!this.aisle) return;
+    this.player = this.aisle.player;
+    this.view = this.aisle.view;
+    this.pitch = this.aisle.pitch;
+    this.closeCamera = false;
+    this.aisle = undefined;
+    this.relocations++;
+  }
   walks?: WalkSurfaces;
   private storey: Floor = 0;
   get footSupport() {
     if (
+      this.seated ||
       !this.walks ||
       this.passengerY !== undefined ||
       this.flying ||
@@ -118,6 +151,7 @@ export class Game {
   outfit: number = egret;
   daylight = 0;
   toggleBike(steering = false) {
+    if (this.seated) return "请先起身";
     if (this.driving) return "请先下车";
     if (this.boating) return "靠岸后可骑摩托";
     if (this.falling) return "请先重新腾云";
@@ -173,7 +207,7 @@ export class Game {
   private launchSpeed?: number;
   private approachPoint?: Point;
   private inflation = 0;
-  // The canopy is a brake, separate from the two powered flight modes.
+  // The canopy displays descent independently of the two powered flight modes.
   // Its lines go slack for a moment after touchdown as the fabric folds.
   get canopy() {
     const t = this.inflation;
@@ -183,7 +217,9 @@ export class Game {
     if (!this.falling) return Infinity;
     const { x, z } = this.approachPoint ?? this.player;
     const surface =
-      this.bridge?.y ?? this.roofY ?? (this.approachPoint ? groundLevel(x, z) : waterHeight(x, z));
+      this.bridge?.y ??
+      this.roofY ??
+      (this.approachPoint ? this.landingGround(x, z) : waterHeight(x, z));
     return surface === undefined ? Infinity : Math.max(0, this.height - surface);
   }
   private takeoff = { ...spawn.player };
@@ -191,13 +227,19 @@ export class Game {
   // Indoor eye level is a local camera preference. Never turn it into
   // a vehicle or flight flag in version-1 saves.
   roomView = false;
+  get canWalkView() {
+    const support = this.footSupport;
+    // A user-selected eye view survives the last riser. Never pop back
+    // to the chase camera just because a platform has floor number zero.
+    return !!(support?.floor || support?.deck.count || (this.roomView && this.walkingOnGround));
+  }
   hoodView = false;
   changeView() {
     if (this.driving) {
       this.hoodView = !this.hoodView;
       this.recenter();
     } else if (this.flying || this.biking || this.boating) this.firstPerson = !this.firstPerson;
-    else if (this.footSupport?.floor) this.roomView = !this.roomView;
+    else if (this.canWalkView) this.roomView = !this.roomView;
   }
   // Temporary camera clearance, never part of the saved control mode.
   closeCamera = false;
@@ -277,6 +319,7 @@ export class Game {
   // The walk graph includes the tunnel but not elevated decks or rooftops.
   get walkingOnGround() {
     return (
+      !this.seated &&
       this.passengerY === undefined &&
       !this.flying &&
       !this.driving &&
@@ -332,7 +375,21 @@ export class Game {
       !!this.footbridge?.deck(this.player.x, this.player.z)
     );
   }
+  // A camera must stay on the current storey even over another staircase.
+  // Never use this value to choose collisions, vehicles, saves or a floor.
+  walkCameraHeight(support = this.footSupport) {
+    const { x, z } = this.player;
+    if (support) return stairCameraHeight(support, x, z);
+    if (this.walkingOnGround && !this.underground)
+      return this.kerbHeight?.(x, z) ?? groundLevel(x, z, true);
+    if (this.onFootbridge) {
+      const bridge = this.footbridge!;
+      return bridge.level(bridge.deck(x, z)!.t);
+    }
+    return this.height;
+  }
   get height() {
+    if (this.aisle) return this.aisle.height;
     if (this.passengerY !== undefined) return this.passengerY;
     const { x, z } = this.subject;
     if (this.flightY !== undefined) return this.flightY;
@@ -529,6 +586,11 @@ export class Game {
       return;
     const y = surface(x, z, true);
     if (y === undefined || y <= groundLevel(x, z) + 1.8 || y >= flightCeiling - 2) return;
+    if (
+      this.walks?.roofFloor(x, z, y) !== undefined &&
+      this.walks.blocked(x, z, y + 0.04, flightCeiling, 0.34)
+    )
+      return;
     for (const d of [-0.22, 0.22]) {
       const a = surface(x + d, z);
       const b = surface(x, z + d);
@@ -536,6 +598,13 @@ export class Game {
         return;
     }
     return y;
+  }
+
+  private standOnRoof(y: number) {
+    const { x, z } = this.player;
+    const floor = this.walks?.roofFloor(x, z, y);
+    this.storey = floor ?? 0;
+    this.roofY = floor === undefined ? y : undefined;
   }
 
   get overRoof() {
@@ -673,10 +742,26 @@ export class Game {
   teleportLanding(point: Point, yaw: number) {
     return this.landing(point, yaw);
   }
-  teleport(point: Point, yaw = this.subject.yaw, pitch?: number) {
-    const landing = this.teleportLanding(point, yaw);
+  teleport(point: Point, yaw = this.subject.yaw, pitch?: number, level?: Floor) {
+    // Only guided walking stops may request a storey. Refuse a missing or
+    // occupied deck without resetting the player's vehicle, altitude or pose.
+    if (level) {
+      const { x, z } = point;
+      const deck = this.walks?.sample(x, z, level);
+      if (
+        this.driving ||
+        !Number.isFinite(yaw) ||
+        !deck ||
+        deck.floor !== level ||
+        this.walks!.blocked(x, z, deck.y + 0.04, deck.y + 1.78, 0.34) ||
+        this.solid(x, z, 0.34)
+      )
+        return false;
+    }
+    const landing = level ? { x: point.x, z: point.z, yaw } : this.teleportLanding(point, yaw);
     if (!landing) return false;
     this.cancelFlight();
+    this.storey = level ?? 0;
     this.biking = this.boosted = false;
     this.boatY = undefined;
     if (!this.driving) this.hoodView = false;
@@ -692,6 +777,7 @@ export class Game {
     return true;
   }
   private cancelFlight(pack = false) {
+    this.standUp();
     this.roomView = false;
     this.storey = 0;
     this.flightY = this.roofY = this.bridge = undefined;
@@ -704,17 +790,24 @@ export class Game {
     if (!pack) this.inflation = 0;
   }
 
-  toggleFlight() {
+  get flightBlockedReason() {
+    if (this.seated) return "请先起身";
     if (this.driving) return "请先下车再腾云";
     if (
       this.underground ||
       (!this.flying && !this.onRoof && underLingyun(this.player.x, this.player.z))
     )
       return "请走出隧道再腾云";
-    if (this.footSupport?.floor) {
+    const support = this.footSupport;
+    if (support && (support.floor || support.deck.roof)) {
       const { x, z } = this.player;
-      const dining = this.areas.some((a) => a.name.endsWith("餐厅") && inside(a.outline, x, z));
-      return dining ? "请先离开楼梯或餐厅再腾云" : "请走到室外平地再腾云";
+      if (
+        this.walks?.roofFloor(x, z, support.y) === undefined ||
+        Math.abs((this.roofSupport(x, z) ?? Infinity) - support.y) >= 0.04
+      ) {
+        const dining = this.areas.some((a) => a.name.endsWith("餐厅") && inside(a.outline, x, z));
+        return dining ? "请先离开楼梯或餐厅再腾云" : "请走到室外无遮挡处再腾云";
+      }
     }
     if (!this.flying) {
       const { x, z } = this.player;
@@ -726,6 +819,11 @@ export class Game {
       )
         return "请先走出桥下再腾云";
     }
+  }
+
+  toggleFlight() {
+    const blocked = this.flightBlockedReason;
+    if (blocked) return blocked;
     if (this.falling) {
       // Re-engage only the original powered vehicle. Accelerate smoothly even
       // when a last-second go-around begins below normal flight clearance.
@@ -763,7 +861,7 @@ export class Game {
       if (roof) {
         if (this.height <= roof.y + 0.02) {
           this.cancelFlight();
-          this.roofY = roof.y;
+          this.standOnRoof(roof.y);
           this.pitch = clamp(this.pitch, -0.7, 0.85);
           this.relocations++;
           return "已取消起飞";
@@ -779,7 +877,7 @@ export class Game {
       const target = this.landing(this.player, this.view, true, true);
       if (!target) return "上方有遮挡，请移至空地降落";
       const offset = distance(this.player, target);
-      if (!offset && this.height <= groundLevel(target.x, target.z) + 0.02) {
+      if (!offset && this.height <= this.landingGround(target.x, target.z) + 0.02) {
         this.cancelFlight();
         this.onOverpass = inPassage(target.x, target.z);
         this.pitch = clamp(this.pitch, -0.7, 0.85);
@@ -789,7 +887,7 @@ export class Game {
       // A clear, level approach carries the pilot forward, even from hover.
       // Narrow decks, islands and water keep their exact touchdown point.
       if (!offset && !this.preciseApproach()) {
-        const y = groundLevel(target.x, target.z);
+        const y = this.landingGround(target.x, target.z);
         const available = Math.max(0, this.height - y - 3);
         const run = Math.min(
           5,
@@ -800,7 +898,7 @@ export class Game {
           const x = this.player.x + Math.sin(this.player.yaw) * d;
           const z = this.player.z - Math.cos(this.player.yaw) * d;
           if (
-            Math.abs(groundLevel(x, z) - y) > 0.2 ||
+            Math.abs(this.landingGround(x, z) - y) > 0.2 ||
             !this.clearLanding(x, z, this.view, true, true) ||
             this.airFloor(x, z) > y + 2.8
           )
@@ -814,10 +912,21 @@ export class Game {
     }
     this.takeoff = { ...this.player };
     const floor = Math.max(this.height + 1.8, this.airFloor(this.player.x, this.player.z));
+    const support = this.footSupport;
     // Only an ordinary moving ground launch can carry momentum. A precise
     // takeoff stays directly over its roof, deck, island or water surface.
-    if (this.onRoof || this.onOverpass || this.boating || this.preciseApproach()) this.speed = 0;
+    if (
+      this.onRoof ||
+      support?.floor ||
+      support?.deck.roof ||
+      this.onOverpass ||
+      this.boating ||
+      this.preciseApproach()
+    )
+      this.speed = 0;
     this.flightY = this.height;
+    this.storey = 0;
+    this.roomView = false;
     this.roofY = this.bridge = undefined;
     this.launchSpeed = this.inflation = 0;
     this.boatY = undefined;
@@ -845,7 +954,9 @@ export class Game {
     this.resumeWing = this.biking;
     this.biking = false;
     this.launchSpeed = undefined;
-    this.launchTarget = this.speed = this.fallSpeed = this.inflation = 0;
+    this.launchTarget = this.speed = this.inflation = 0;
+    // Apply the downward push once when the pilot starts a landing.
+    this.fallSpeed = 7.5;
     this.approachPoint = target;
     this.boosted = false;
     this.relocations++;
@@ -918,7 +1029,7 @@ export class Game {
         return 0;
       }
     }
-    const floor = deck?.y ?? roof ?? water ?? groundLevel(x, z);
+    const floor = deck?.y ?? roof ?? water ?? this.landingGround(x, z);
     if (floor + 0.4 > this.height) return 0;
     if (deck && floor + 4.5 > this.height && this.busAt?.(x, z, 0.42, floor - terrainHeight(x, z)))
       return 0;
@@ -930,79 +1041,104 @@ export class Game {
     return speed * strength;
   }
 
+  private landingGround(x: number, z: number) {
+    return this.walks?.sample(x, z)?.y ?? this.kerbHeight?.(x, z) ?? groundLevel(x, z);
+  }
+
+  private descentSupport(
+    x: number,
+    z: number,
+  ): { y: number; deck?: BridgeContact; roof?: true; water?: true } | undefined {
+    if (this.bridge) {
+      const deck = this.bridgeLanding(x, z);
+      if (deck?.id === this.bridge.id) return { y: deck.y, deck };
+    }
+    if (this.roofY !== undefined) {
+      const y = this.roofSupport(x, z);
+      if (y !== undefined) return { y, roof: true };
+    }
+    if (this.clearLanding(x, z, this.view, true, true)) return { y: this.landingGround(x, z) };
+    const y = this.waterBelow(x, z);
+    if (y !== undefined) return { y, water: true };
+  }
+
   private descend(dt: number, lateral: number, forward: number) {
     const p = this.player;
     const drift = this.steerCanopy(dt, lateral, forward);
     const target = this.approachPoint;
-    const water = target ? undefined : this.waterBelow();
-    if (!target && water === undefined) {
-      // A new obstruction may invalidate an older approach over water.
+    let support = this.descentSupport(p.x, p.z);
+    if (!target && !support) {
+      // A new obstruction can invalidate a landing over water.
       this.toggleFlight();
       return -1;
     }
     p.yaw += angleDiff(this.view, p.yaw) * (1 - Math.exp(-4 * dt));
+    const y = this.height;
+    const fallSpeed = this.fallSpeed!;
+    const nextSpeed = fallSpeed + fallGravity * dt;
+    const drop = ((fallSpeed + nextSpeed) / 2) * dt;
     const offset = target ? distance(p, target) : 0;
-    let gap = this.touchdownClearance;
-    if (target && offset > 0.001) {
-      // Spread short glides over the descent, then flare vertically for the
-      // last three metres. Escape paths over a roof must clear it first.
+    if (target && offset > 0 && dt > 0) {
+      // Keep the gentle forward lead on an unobstructed approach. Use the
+      // actual support under the moving pilot, including below flight clearance.
+      const gap = this.touchdownClearance;
       const glide =
-        gap > 3 && offset <= (gap - 3) * 0.32 && this.airFloor(p.x, p.z) < this.height - gap + 3
-          ? Math.max(0.2, (this.fallSpeed! * offset) / (gap - 3))
+        gap > 3 && offset <= (gap - 3) * 0.32 && this.airFloor(p.x, p.z) < y - gap + 3
+          ? Math.max(0.2, (nextSpeed * offset) / (gap - 3))
           : 16;
       this.speed = approach(this.speed, Math.min(glide, Math.sqrt(32 * offset)), 18 * dt);
-      const fraction = Math.min(1, (dt * this.speed) / offset);
-      const x = p.x + (target.x - p.x) * fraction;
-      const z = p.z + (target.z - p.z) * fraction;
-      const floor = Math.min(flightCeiling, this.airFloor(x, z));
-      if (this.height < floor) {
-        this.flightY = Math.min(floor, this.height + dt * 15);
-        this.speed = 0;
-        this.fallSpeed = 0;
-        return -1;
+      const move = offset <= 0.001 ? offset : Math.min(offset, dt * this.speed);
+      const samples = Math.ceil(move / 0.24);
+      const startX = p.x,
+        startZ = p.z;
+      for (let i = 1; i <= samples; i++) {
+        const fraction = ((move / offset) * i) / samples;
+        const x = startX + (target.x - startX) * fraction;
+        const z = startZ + (target.z - startZ) * fraction;
+        if (this.canTravel && !this.canTravel({ x, z })) break;
+        const next = this.descentSupport(x, z);
+        if ((next?.y ?? this.airFloor(x, z)) > y) break;
+        p.x = x;
+        p.z = z;
+        support = next;
       }
-      p.x = x;
-      p.z = z;
-      gap = Math.min(gap, this.height - floor);
+      this.speed = Math.hypot(p.x - startX, p.z - startZ) / Math.max(dt, 1e-6);
     } else {
-      if (target) {
-        p.x = target.x;
-        p.z = target.z;
-      }
       this.speed = drift;
     }
-    // Let a coach already passing under the canopy clear the landing
-    // spot. Keep steering and go-around available throughout the wait.
-    const occupied = this.waitingForBus;
-    if (occupied) gap = Math.max(0, gap - 4.5);
-    // Gravity loads the lines, drag checks the initial fall, and braking
-    // distance (v² = vTouch² + 2ad) governs the flare over land and water.
-    // Compress the long middle leg of very high descents only.
-    const cruise = 5.4 + 0.3 * Math.max(0, gap - 10);
-    const limit = Math.min(36, cruise + 9 * (1 - this.canopy), Math.sqrt(0.81 + 8 * gap));
-    const v = this.fallSpeed!;
-    this.fallSpeed = approach(v, limit, dt * (v > limit ? 14 : 9.81));
-    const step = ((this.fallSpeed + v) / 2) * dt;
-    if (gap > step) {
-      this.flightY = this.height - step;
+
+    const roadOccupied = !support && this.busAt?.(p.x, p.z, 0.42, 0);
+    const coachY = this.waitingForBus
+      ? this.bridge!.y
+      : roadOccupied
+        ? this.landingGround(p.x, p.z)
+        : undefined;
+    const floor = support?.y ?? Math.min(flightCeiling, this.airFloor(p.x, p.z));
+    const limit = coachY === undefined ? floor : Math.max(floor, coachY + 4.5);
+    if (y - drop > limit) {
+      this.flightY = y - drop;
+      this.fallSpeed = nextSpeed;
       return -1;
     }
-    if (offset > 0.001 || occupied) {
-      // Still crossing an obstruction. Its clearance plane is not a landing.
-      this.flightY = this.height - gap;
-      this.fallSpeed = 0;
-      return -1;
-    }
-    const roof = this.roofY;
-    const deck = this.bridge;
-    if (deck && this.bridgeLanding(p.x, p.z)?.id !== deck.id) {
-      // A replaced structure may invalidate an old approach.
+    if (!support && coachY === undefined && target && distance(p, target) <= 0.001) {
+      // Geometry may finish streaming after the target was chosen. Reopen
+      // powered flight instead of hovering forever over an invalid landing.
       this.toggleFlight();
       return -1;
     }
+    if (!support || coachY !== undefined) {
+      // There is no touchdown on a clearance plane. Hold only while the
+      // glide crosses an obstruction or traffic occupies the safe surface.
+      this.flightY = Math.min(y, limit);
+      this.fallSpeed = 0;
+      return -1;
+    }
+    const roof = support.roof ? support.y : undefined;
+    const deck = support.deck;
+    const water = support.water ? support.y : undefined;
     this.cancelFlight(water === undefined);
     if (roof !== undefined) {
-      this.roofY = roof;
+      this.standOnRoof(roof);
       this.onOverpass = false;
       this.pitch = clamp(this.pitch, -0.7, 0.85);
       this.manualView = 0;
@@ -1013,7 +1149,7 @@ export class Game {
       this.boatY = water;
     }
     if (deck) this.standOnBridge(deck);
-    else this.onOverpass = !!target && inPassage(p.x, p.z) && Math.abs(p.x - 187) < 8;
+    else this.onOverpass = water === undefined && inPassage(p.x, p.z) && Math.abs(p.x - 187) < 8;
     this.pitch = clamp(this.pitch, -0.7, 0.85);
     this.manualView = 0;
     this.relocations++;
@@ -1200,6 +1336,7 @@ export class Game {
   }
 
   interact() {
+    if (this.seated) return "请先起身";
     if (this.onRoof) return "请先从屋顶腾云离开";
     if (this.onBridge) return "请先走下" + this.bridgeName;
     if (this.biking) return this.toggleBike();
@@ -1313,7 +1450,7 @@ export class Game {
       ...(this.hoodView && this.driving ? { hoodView: true as const } : {}),
       ...(this.boating ? { boating: true } : {}),
       ...(this.roofY !== undefined ? { rooftop: true } : {}),
-      ...(this.storey === 2 || this.storey === 3 ? { walkLevel: this.storey } : {}),
+      ...(this.storey !== 0 && this.storey !== 1 ? { walkLevel: this.storey } : {}),
       ...(this.bridge ? { bridgeId: this.bridge.id } : {}),
       ...(this.falling ? { fallSpeed: this.fallSpeed, canopyProgress: this.inflation } : {}),
       ...(this.flightY !== undefined && target > this.flightY && !this.falling
@@ -1326,11 +1463,11 @@ export class Game {
         ? { flightY: this.flightY, takeoff: { ...this.takeoff }, firstPerson: this.firstPerson }
         : {}),
       ...(this.onOverpass && !this.driving ? { onOverpass: true } : {}),
-      player: { ...this.player },
+      player: { ...(this.aisle?.player ?? this.player) },
       car: { ...this.car },
       driving: this.driving,
-      view: this.view,
-      pitch: this.pitch,
+      view: this.aisle?.view ?? this.view,
+      pitch: this.aisle?.pitch ?? this.pitch,
       visited: [...this.visited],
     };
   }
@@ -1423,7 +1560,7 @@ export class Game {
       const roof = this.roofSupport(x, z);
       if (roof !== undefined) {
         this.player = { ...saved.player };
-        this.roofY = roof;
+        this.standOnRoof(roof);
         this.view = saved.view;
         this.pitch = saved.pitch;
         this.daylight = saved.daylight ?? 0;
@@ -1546,7 +1683,10 @@ export class Game {
         else if (water === undefined || destination)
           land = this.landing(this.player, saved.view, true, true);
       }
-      const surface = this.bridge?.y ?? waterHeight(x, z) ?? groundLevel(x, z);
+      const surface =
+        (saved.fallSpeed === undefined ? undefined : this.descentSupport(x, z)?.y) ??
+        waterHeight(x, z) ??
+        this.landingGround(x, z);
       const starting =
         saved.fallSpeed === undefined &&
         saved.takeoff?.x === x &&
@@ -1624,6 +1764,7 @@ export class Game {
   }
   tick(dt: number, lateral: number, forward: number, sprint: boolean, brake: boolean, lift = 0) {
     this.crowd?.step(dt, this);
+    if (this.seated) return -1;
     this.boosted =
       this.launchSpeed === undefined &&
       !this.falling &&
@@ -1649,9 +1790,15 @@ export class Game {
         // Measure actual vertical motion so the nose levels off at a ceiling
         // or over a roof even with the climb or descent control still held.
         const climb = (this.height - y) / dt;
+        // Give the harness time to level before contact at higher speeds.
+        const settlingTime = 0.6;
+        const settlingDistance = Math.max(
+          3,
+          (this.fallSpeed ?? 0) * settlingTime + 0.5 * fallGravity * settlingTime ** 2,
+        );
         const target = this.falling
           ? (-0.085 * this.canopy - 0.21 * this.glideForward) *
-            Math.min(1, this.touchdownClearance / 3)
+            Math.min(1, this.touchdownClearance / settlingDistance)
           : 0.21 * Math.tanh(climb / 15);
         this.flightTilt += (target - this.flightTilt) * (1 - Math.exp(-6.5 * dt));
       }
@@ -1736,6 +1883,14 @@ export class Game {
     if (span) return span.grade * (span.ux * Math.sin(heading) - span.uz * Math.cos(heading));
     if (this.onFootbridge) return this.footbridge!.grade(x, z, heading);
     const deck = this.footSupport?.deck;
+    if (deck?.arc && deck.count) {
+      const dx = x - deck.arc.x,
+        dz = z - deck.arc.z;
+      return (
+        ((dz * Math.cos(heading) - dx * Math.sin(heading)) * deck.rise) /
+        (Math.hypot(dx, dz) * deck.run)
+      );
+    }
     if (deck)
       return deck.count
         ? ((deck.c * Math.cos(heading) - deck.s * Math.sin(heading)) * deck.rise) / deck.run

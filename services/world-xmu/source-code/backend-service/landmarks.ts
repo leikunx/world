@@ -6,6 +6,8 @@ export const waterSportsCenter = {
   name: "水上运动中心",
   en: "Water Sports Center",
 };
+// School directory b389900, west forecourt, at the foot of the public stair.
+export const artsArrival = { x: 449.3, z: 406.4 };
 export const stops = [
   { x: -745.8, z: -510, name: "大南校门", en: "Danan Gate" },
   { x: -541, z: -241, name: "芙蓉湖", en: "Furong Lake" },
@@ -21,7 +23,7 @@ export const stops = [
   { x: -974.7, z: -92.8, name: "演武场", en: "Yanwu Field" },
   { x: -493.5, z: -98.7, name: "三家村广场", en: "Sanjia Village" },
   { x: -102.5, z: -319.3, name: "情人谷", en: "Siyuan Valley" },
-  { x: 488, z: 466, name: "艺术学院", en: "College of Arts" },
+  { ...artsArrival, name: "艺术学院", en: "College of Arts" },
   { x: 245, z: 230, name: "法学院", en: "School of Law" },
   { x: -210, z: -114, name: "芙蓉隧道", en: "Furong Tunnel" },
   { x: 891, z: -226, name: "厦大学生公寓", en: "Student Apartments" },

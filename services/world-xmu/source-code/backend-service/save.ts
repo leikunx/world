@@ -4,10 +4,20 @@ type Position = { x: number; z: number };
 type Pose = Position & { yaw: number };
 export const flightCeiling = 650;
 export const orbitLimit = 1.56;
-export const fallLimit = 76;
+export const fallGravity = 9.81;
+// Old saves could already have a downward speed of 76 m/s at the ceiling.
+// Bound the conserved energy so a resumed descent can always be saved again.
+const fallEnergyLimit = 76 ** 2 + 2 * fallGravity * (flightCeiling + 0.15) + 0.01;
+export const fallLimit = Math.sqrt(fallEnergyLimit);
 export type Character = "lanyu" | "changfeng";
 export type CarModel = "gt3" | "electric";
 export const defaultCarModel: CarModel = "gt3";
+// Ground and the entry floor are inferred. Above-grade hints are identifiers,
+// never saved altitudes. The Arts plaza is already one level above the drive.
+export type InteriorLevel = 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export function inArtsBuilding(p: Position) {
+  return p.x >= 418 && p.x <= 542 && p.z >= 322 && p.z <= 444;
+}
 export interface SaveData {
   version: 1;
   player: Pose;
@@ -19,7 +29,7 @@ export interface SaveData {
   // Only a go-around can restore the previous powered mode.
   resumeWing?: boolean;
   rooftop?: boolean;
-  walkLevel?: 2 | 3;
+  walkLevel?: InteriorLevel;
   // Keep both wardrobes when the other character is on screen.
   character?: Character;
   mechSkin?: number;
@@ -75,7 +85,12 @@ export function isSaveData(input: unknown): input is SaveData {
     (s.biking === undefined ||
       (typeof s.biking === "boolean" && (!s.biking || (!s.boating && !s.driving)))) &&
     (s.walkLevel === undefined ||
-      ((s.walkLevel === 2 || s.walkLevel === 3) &&
+      ((s.walkLevel === 2 ||
+        s.walkLevel === 3 ||
+        (Number.isInteger(s.walkLevel) &&
+          s.walkLevel >= 4 &&
+          s.walkLevel <= 8 &&
+          inArtsBuilding(s.player))) &&
         !s.driving &&
         !s.biking &&
         !s.boating &&
@@ -105,7 +120,8 @@ export function isSaveData(input: unknown): input is SaveData {
       (s.flightY !== undefined &&
         Number.isFinite(s.fallSpeed) &&
         s.fallSpeed >= 0 &&
-        s.fallSpeed <= fallLimit)) &&
+        s.fallSpeed <= fallLimit &&
+        s.fallSpeed ** 2 + 2 * fallGravity * (s.flightY + 0.15) <= fallEnergyLimit)) &&
     (s.launchTarget === undefined ||
       (s.flightY !== undefined &&
         s.fallSpeed === undefined &&

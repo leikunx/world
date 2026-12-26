@@ -5,6 +5,9 @@ import { Game, distance } from "../src/pages/home/game";
 import { flightCeiling, isSaveData, orbitLimit } from "../../backend-service/save";
 import { tunnelZ } from "../src/pages/home/relief";
 
+const gravity = 9.81;
+const initialDescentSpeed = 7.5;
+
 function advance(g: Game, seconds: number, forward = 0, vertical = 0) {
   for (let n = 0; n < 60 * seconds; n++) g.tick(1 / 60, 0, forward, true, false, vertical);
 }
@@ -39,7 +42,7 @@ test("flight stays above roofs, holds position, respects the ceiling and avoids 
 });
 
 for (const mode of ["jet", "wing"]) {
-  test(mode + " flies under power and deploys the canopy only for a soft landing", () => {
+  test(mode + " flies under power and deploys the canopy only during descent", () => {
     const g = new Game();
     const y = g.height;
     if (mode === "wing") g.toggleBike();
@@ -62,7 +65,7 @@ for (const mode of ["jet", "wing"]) {
     expect(g.canopy).toBe(0);
     advance(g, 0.45);
     expect(g.canopy).toBeCloseTo(0.5, 2);
-    expect(g.height).toBeCloseTo(top - 0.5 * 9.81 * 0.45 ** 2, 2);
+    expect(g.height).toBeCloseTo(top - initialDescentSpeed * 0.45 - 0.5 * gravity * 0.45 ** 2, 2);
     const saved = g.snapshot();
     expect(isSaveData(saved)).toBe(true);
     const restored = new Game();
@@ -92,21 +95,20 @@ for (const mode of ["jet", "wing"]) {
       expect(isSaveData({ ...saved, canopyProgress: v })).toBe(false);
     expect(isSaveData({ ...hovered.snapshot(), canopyProgress: 1 })).toBe(false);
 
-    let last = restored.height,
-      peak = 0,
-      frames = 0;
-    while (restored.flying && frames < 300) {
+    const start = restored.height;
+    const speed = saved.fallSpeed!;
+    const drop = restored.touchdownClearance;
+    const contactTime = (2 * drop) / (speed + Math.sqrt(speed ** 2 + 2 * gravity * drop));
+    let frames = 0;
+    while (restored.flying && frames <= Math.ceil(contactTime * 60)) {
       advance(restored, 1 / 60);
-      frames++;
-      const rate = (last - restored.height) * 60;
-      expect(rate).toBeGreaterThanOrEqual(0);
-      peak = Math.max(peak, rate);
-      if (restored.height - y < 0.15) expect(rate).toBeLessThan(1.7);
-      last = restored.height;
+      const t = ++frames / 60;
+      if (restored.falling) {
+        expect(restored.height).toBeCloseTo(start - speed * t - 0.5 * gravity * t ** 2, 5);
+        expect(restored.snapshot().fallSpeed).toBeCloseTo(speed + gravity * t, 5);
+      }
     }
-    expect(peak).toBeGreaterThan(7);
-    expect(peak).toBeLessThan(8);
-    expect(frames).toBeGreaterThan(150);
+    expect(frames).toBe(Math.ceil(contactTime * 60));
     expect(restored.flying).toBe(false);
     expect(restored.biking).toBe(false);
     expect(restored.height).toBe(y);
@@ -129,7 +131,8 @@ test("switching power, manual descent and aborting a landing never equip a glide
     expect(g.canopy).toBe(0);
   }
   g.toggleFlight();
-  advance(g, 0.5);
+  advance(g, 0.1);
+  expect(g.falling).toBe(true);
   expect(g.canopy).toBeGreaterThan(0);
   g.toggleFlight();
   expect(g.canopy).toBe(0);
@@ -159,8 +162,14 @@ test("a quick double press cancels launch and a go-around below one metre never 
   advance(restored, 3, 0, 1);
   expect(restored.height).toBeGreaterThan(100);
   restored.toggleFlight();
-  for (let i = 0; i < 1300 && restored.touchdownClearance > 0.8; i++) advance(restored, 1 / 60);
+  for (let i = 0; i < 1300 && restored.falling && restored.touchdownClearance > 0.6 + 1e-8; i++) {
+    const speed = restored.snapshot().fallSpeed!;
+    const d = restored.touchdownClearance - 0.6;
+    const dt = (2 * d) / (speed + Math.sqrt(speed ** 2 + 2 * gravity * d));
+    restored.tick(Math.min(1 / 60, dt), 0, 0, true, false);
+  }
   expect(restored.falling).toBe(true);
+  expect(restored.touchdownClearance).toBeCloseTo(0.6, 5);
   const below = restored.height;
   expect(below - y).toBeLessThan(1);
   const final = new Game();
@@ -251,12 +260,17 @@ test("aerial saves are backward compatible, including above the tunnel and sea",
   restored.player.z = 627;
   restored.toggleFlight();
   expect(restored.falling).toBe(true);
-  // A long drop begins under gravity and slows again above the waves.
-  const drop = restored.height;
+  const start = restored.height;
+  const drop = restored.touchdownClearance;
+  const contactTime =
+    (2 * drop) / (initialDescentSpeed + Math.sqrt(initialDescentSpeed ** 2 + 2 * gravity * drop));
+  const contactFrames = Math.ceil(60 * contactTime);
   advance(restored, 1);
-  expect(drop - restored.height).toBeLessThan(19);
+  expect(restored.height).toBeCloseTo(start - initialDescentSpeed - 0.5 * gravity, 5);
+  expect(restored.snapshot().fallSpeed).toBeCloseTo(initialDescentSpeed + gravity, 5);
+  for (let i = 60; i < contactFrames - 1; i++) advance(restored, 1 / 60);
   expect(restored.falling).toBe(true);
-  advance(restored, drop / 19 + 0.5);
+  advance(restored, 1 / 60);
   expect(restored.flying).toBe(false);
   expect(restored.boating).toBe(true);
   expect([restored.player.x, restored.player.z]).toEqual([-1300, 627]);
@@ -366,7 +380,7 @@ for (const hz of [30, 60, 120]) {
       const dest = g.snapshot().approachPoint!;
       expect(top - dest.z).toBeGreaterThan(1.5);
       expect(top - dest.z).toBeLessThan(2.5);
-      run(1);
+      run(0.5);
       expect(g.player.z).toBeGreaterThan(dest.z + 0.7);
       expect(g.player.z).toBeLessThan(top - 0.2);
       const saved = g.snapshot();

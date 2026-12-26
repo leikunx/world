@@ -174,7 +174,7 @@ export function standFrame(x: number, z: number) {
   }
 }
 
-export function standHeight(x: number, z: number) {
+export function standHeight(x: number, z: number, smooth = false) {
   const f = standFrame(x, z);
   if (!f) return 0;
   const { station, depth } = f;
@@ -183,8 +183,11 @@ export function standHeight(x: number, z: number) {
     if (Math.abs(station) <= porchSteps[0]!.width / 2) {
       for (let i = porchSteps.length - 1; i >= 0; i--) {
         const step = porchSteps[i]!;
-        if (depth <= step.depth && Math.abs(station) <= step.width / 2)
-          return stand.top + step.height;
+        if (!(depth <= step.depth && Math.abs(station) <= step.width / 2)) continue;
+        if (!smooth) return stand.top + step.height;
+        const end = porchSteps[i + 1]?.depth ?? 0;
+        const along = Math.min(1, (step.depth - depth) / (step.depth - end));
+        return stand.top + (i + along) * porch.rise;
       }
     }
     return stand.top * factor;
@@ -192,5 +195,12 @@ export function standHeight(x: number, z: number) {
   const kind = bays.find((b) => station <= b.b + 1e-8)!.kind;
   const distance = stand.landing + stand.run - depth;
   const t = courses(kind).find((item) => distance <= item.distance + 1e-8)!;
-  return factor * (kind === "podium" ? Math.max(t.height, daisLevel.height) : t.height);
+  let height = t.height;
+  if (smooth) {
+    const rise = stand.top / (kind === "stairs" || kind === "podium" ? stand.steps : stand.rows);
+    const length = t.depth - (t.wide ? stand.run / (stand.rows + 2) : 0);
+    const along = Math.max(0, Math.min(1, (distance - t.distance + t.depth) / length));
+    height -= rise * (1 - along);
+  }
+  return factor * (kind === "podium" ? Math.max(height, daisLevel.height) : height);
 }

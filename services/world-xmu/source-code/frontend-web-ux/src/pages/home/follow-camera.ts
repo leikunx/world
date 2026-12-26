@@ -1,0 +1,297 @@
+import * as T from "three";
+import type { Game } from "./game";
+import { standHeight } from "./shangxian";
+import { fieldLevel } from "./heightmap";
+import { dockCameraBlocked } from "./training-dock";
+import { terrainHeight, tunnelZ, tunnelFloor, lakeLevel } from "./relief";
+import { canReadInscription } from "./chen-plaza";
+import {
+  cameraReach,
+  ChaseMotion,
+  groundCameraLift,
+  ridingTarget,
+  walkingFov,
+} from "./chase-motion";
+
+export function chaseState(reduced: Chase["reduced"]): Chase {
+  return {
+    motion: new ChaseMotion(),
+    reduced,
+    air: 0,
+    wing: 0,
+    chute: 0,
+    bridge: 0,
+    shoulder: 0,
+    reveal: 1,
+    roadPitch: 0,
+    location: -1,
+  };
+}
+type Chase = {
+  motion: ChaseMotion;
+  reduced: Pick<MediaQueryList, "matches">;
+  air: number;
+  wing: number;
+  chute: number;
+  bridge: number;
+  shoulder: number;
+  reveal: number;
+  roadPitch: number;
+  location: number;
+};
+export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt: number) {
+  if (game.seated) {
+    const fov = camera.aspect < 1 ? 74 : 62;
+    if (fov !== camera.fov) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+    const { x, z } = game.player;
+    const eye = game.height + seatedEye;
+    camera.position.set(x, eye, z);
+    camera.lookAt(x + Math.sin(game.view), eye - Math.tan(game.pitch), z - Math.cos(game.view));
+    return;
+  }
+  // Blend camera offsets rather than smoothing the world position. The camera
+  // follows the actual pilot even during a fast dive or a map teleport.
+  const damp = T.MathUtils.damp;
+  chase.air = damp(chase.air, game.flying ? 1 : 0, 6, dt);
+  chase.wing = damp(chase.wing, game.biking ? 1 : 0, 9, dt);
+  // Pull out with the fabric. Ease in independently if a go-around cuts it short.
+  chase.chute = Math.max(game.canopy, damp(chase.chute, game.canopy, 10, dt));
+  const mech = game.character === "changfeng";
+  const canopy = game.firstPerson || mech ? 0 : chase.chute;
+  const air = Math.max(canopy, chase.air);
+  const lerp = T.MathUtils.lerp;
+  // Keep the foreground and skyline in frame when looking up a tall façade.
+  const wide = game.flying ? 0 : T.MathUtils.smoothstep(-game.pitch, 0.22, 0.52);
+  const onFoot =
+    !game.firstPerson &&
+    !game.flying &&
+    !game.boating &&
+    !game.driving &&
+    !game.biking &&
+    !game.falling;
+  const baseFov = camera.aspect < 1 ? 66 : 61;
+  const hood = game.driving && game.hoodView;
+  const lens = hood
+    ? T.MathUtils.clamp(T.MathUtils.radToDeg(2 * Math.atan(0.46 / camera.aspect)), 66, 88)
+    : onFoot
+      ? walkingFov(camera.aspect, baseFov)
+      : baseFov;
+  const fov =
+    lens +
+    chase.motion.lens(game, dt, chase.reduced.matches || hood) +
+    20 * wide +
+    (game.flying ? 0 : 6 * T.MathUtils.smoothstep(-game.pitch, 0.51, 0.56));
+  if (fov !== camera.fov) {
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+  }
+  let { x, z } = game.subject;
+  const fx = Math.sin(game.view),
+    fz = -Math.cos(game.view);
+  const under = game.underground;
+  // Dampen the change in slope through crests instead of moving the
+  // eye off the ground. A teleport starts on its own tangent immediately.
+  const support = game.footSupport;
+  const walking = (game.walkingOnGround || game.onFootbridge) && !under;
+  // Fade the automatic tilt into and out of a flight. At a switchback the
+  // walker can turn on a level landing without the view nodding twice.
+  let grade = game.groundGrade(game.view);
+  if (support?.deck.count) {
+    const d = support.deck;
+    const along = d.arc
+      ? Math.hypot(x - d.arc.x, z - d.arc.z) - d.arc.inner - d.depth
+      : (x - d.x) * d.s + (z - d.z) * d.c;
+    const end = d.depth - Math.abs(along);
+    const blend = T.MathUtils.smoothstep(end, 0, Math.min(1.1, d.depth * 0.83));
+    grade *= blend * (game.roomView ? 0.48 : 0.61);
+  }
+  const tangent = Math.atan(T.MathUtils.clamp(grade, -0.42, 0.42));
+  const relocated = chase.location !== game.relocations;
+  chase.roadPitch =
+    relocated || under || game.flying || game.boating || game.onRoof
+      ? tangent
+      : damp(chase.roadPitch, tangent, walking ? 6 : 9, dt);
+  const footY = chase.motion.elevation(game.walkCameraHeight(support), dt, walking, relocated);
+  chase.location = game.relocations;
+  const pitch = game.pitch + (game.firstPerson && game.boating ? 0.15 : 0) - chase.roadPitch * 0.82;
+  if (hood) {
+    game.closeCamera = false;
+    // Just above the windscreen. Rotate the mount with the actual slope
+    // while the horizon follows the damped grade of the viewing direction.
+    const grade = game.groundGrade(game.car.yaw);
+    const length = Math.hypot(1, grade);
+    const along = (0.7 - 1.33 * grade) / length;
+    x += Math.sin(game.car.yaw) * along;
+    z -= Math.cos(game.car.yaw) * along;
+    const y = game.height + (1.33 + 0.7 * grade) / length;
+    camera.position.set(x, y, z);
+    camera.lookAt(x + fx, y - Math.tan(pitch), z + fz);
+    return;
+  }
+  const seated = game.boating || game.biking;
+  const eye = game.biking ? 1.39 : game.boating ? 1.45 : 1.62;
+  const groundFocus = game.driving ? 1.6 : game.boating ? 1.42 : game.biking ? 1.3 : 1.56;
+  const focus = footY + (game.firstPerson ? eye : lerp(lerp(groundFocus, 1.32, air), 1.98, canopy));
+  // Preserve the vertical orbit at steep angles where a walking camera's
+  // tangent would put it hundreds of metres away.
+  const orbit = game.flying && Math.abs(pitch) > 0.85 ? 1 : air;
+  const horizontal = lerp(1, Math.cos(pitch), orbit);
+  let vertical = lerp(Math.tan(pitch), Math.sin(pitch), orbit);
+  // Leave both boots and the next tread above the bottom controls.
+  chase.bridge = damp(chase.bridge, game.onBridge ? 1 : 0, 7, dt);
+  const groundDistance = game.driving
+    ? 7.3
+    : seated
+      ? 4.27
+      : (mech ? 3.67 : 3.06) + 0.72 * chase.bridge;
+  const poweredDistance = lerp(mech ? 4.16 : 4.75, 6.7, chase.wing);
+  let dist = lerp(lerp(groundDistance, poweredDistance, air), 7.62, canopy);
+  if (camera.aspect < 0.75) {
+    dist += 1.03 / camera.aspect;
+    if (mech && !game.firstPerson && !game.driving) {
+      // The hot wing tips sit behind the pivot. Leave a margin for banking.
+      const halfView = camera.aspect * Math.tan(T.MathUtils.degToRad(fov / 2));
+      dist = Math.max(dist, 1.94 / halfView + 1.06);
+    }
+    if (canopy) {
+      // The horizontal field of view shrinks on portrait screens. Reserve
+      // space at both wingtips while the pilot banks into a turn.
+      const halfView = camera.aspect * Math.tan(T.MathUtils.degToRad(fov / 2));
+      dist = Math.max(dist, (3.18 * canopy) / halfView + 0.65);
+    }
+  }
+  // Frame the parked car beside the walker without hiding a wheel behind
+  // the avatar. Blend out when turning away or moving past the car.
+  if (onFoot && !support && !game.framingArrival) {
+    const dx = game.car.x - x,
+      dz = game.car.z - z;
+    const amount =
+      (1 - T.MathUtils.smoothstep(Math.hypot(dx, dz), 4.95, 7.5)) *
+      T.MathUtils.smoothstep(dx * fx + dz * fz, 0, 2.8) *
+      (1 - air);
+    const wideScreen = T.MathUtils.smoothstep(camera.aspect, 0.46, 1.1);
+    // With wide blades, keep the parked car visible without cropping the
+    // outer wing on portrait screens.
+    const shoulderRoom = mech ? lerp(0.55, 0.72, wideScreen) : lerp(1, 0.72, wideScreen);
+    const shift = T.MathUtils.clamp((dz * fx - dx * fz) * 0.53, -1, 1) * amount * shoulderRoom;
+    x -= fz * shift;
+    z += fx * shift;
+    dist += lerp(0.93, 0.52, wideScreen) * amount;
+    vertical -= 0.05 * wideScreen * amount;
+  }
+  // At the plaza look over the right shoulder. Move both the target and
+  // the collision ray so a passing shuttle can shorten the boom without
+  // bringing the helmet back over the letters.
+  const shoulder = onFoot && game.framingArrival && canReadInscription(game) ? 0.55 : 0;
+  chase.shoulder =
+    relocated || !onFoot || chase.reduced.matches
+      ? shoulder
+      : damp(chase.shoulder, shoulder, 8, dt);
+  if (chase.shoulder > 0.001) {
+    x -= fz * chase.shoulder;
+    z += fx * chase.shoulder;
+  }
+  // Back out of the cockpit as the lines extend, keeping the camera
+  // behind the helmet from the first frame where the pilot is visible.
+  if (game.firstPerson) {
+    chase.reveal = dist = 0;
+  } else if (game.falling || game.canopy > 0) {
+    chase.reveal = Math.min(1, chase.reveal + dt / 0.72);
+    dist = lerp(0.72, dist, T.MathUtils.smoothstep(chase.reveal, 0, 1));
+  } else chase.reveal = 1;
+  const ideal = dist;
+  const stairs = (!!support || game.onFootbridge) && onFoot;
+  const riding = game.biking && !game.flying && !game.firstPerson;
+  // Keep the same protection after dismounting. At the inscription the
+  // shoulder view has its own framing, including when a shuttle passes.
+  const watchGround = riding
+    ? "bike"
+    : onFoot && !shoulder && chase.shoulder < 0.001
+      ? "walk"
+      : undefined;
+  const blocked = (cx: number, y: number, cz: number, radius = 0.16) => {
+    const clearance = y - (game.bridges?.ground(cx, cz) ?? terrainHeight(cx, cz));
+    const stand = !under && y < fieldLevel + 9.4 ? standHeight(cx, cz) : 0;
+    return under
+      ? Math.abs(cz - tunnelZ(cx)) > 3.52 || y > tunnelFloor + 3.94 || y < tunnelFloor + 0.3
+      : (stand > 0 && y < fieldLevel + stand + 0.34) ||
+          clearance < 0.28 ||
+          game.walks?.camera(cx, cz, y) ||
+          game.footbridge?.cameraBlocked(cx, cz, y) ||
+          game.bridges?.blocked(cx, cz, y - 0.29, y + 1.65) ||
+          (game.onRoof || game.approachingRoof
+            ? y < (game.roofSurface?.(cx, cz) ?? 0) + 0.25
+            : (game.flying && y < (game.roofHeight?.(cx, cz) ?? 0) + 0.35) ||
+              dockCameraBlocked(cx, cz, y - lakeLevel - 0.018) ||
+              game.solid(cx, cz, radius, clearance));
+  };
+  dist = cameraReach(ideal, stairs ? "stairs" : watchGround, (i) =>
+    blocked(x - fx * i * horizontal, focus + i * vertical, z - fz * i * horizontal),
+  );
+  const ease = !chase.reduced.matches;
+  let target =
+    (onFoot || riding) && ease && !under && !game.onRoof
+      ? game.passingBus?.(x, focus, z, fx, fz, vertical, ideal)
+      : undefined;
+  if (riding && ease && !under && Math.cos(game.player.yaw - game.view) < 0.88) {
+    const dx = Math.sin(game.player.yaw),
+      dz = -Math.cos(game.player.yaw);
+    // Pad only the coarse prediction to catch a narrow sign or post
+    // between samples. The actual lens keeps its normal clearance.
+    target = ridingTarget(target ?? ideal, game.speed, (back, ahead) =>
+      blocked(
+        x + dx * ahead - fx * back,
+        focus + back * vertical,
+        z + dz * ahead - fz * back,
+        0.82,
+      ),
+    );
+  }
+  dist = chase.motion.clearance(
+    ideal,
+    dist,
+    dt,
+    onFoot || ((game.driving || riding) && ease),
+    target,
+  );
+  // At a corner, even a short boom may put the lens inside the wall.
+  // Move in over the pivot before testing the path toward the ceiling.
+  if (watchGround && dist < 0.5 && blocked(x - fx * dist, focus + dist * vertical, z - fz * dist))
+    dist = 0.08;
+  // Look over the helmet as the wall gets closer. Only go to eye level
+  // when even a shoulder view cannot fit, without changing the controls.
+  game.closeCamera =
+    (onFoot && game.roomView && game.walkingOnGround) ||
+    (stairs && dist < (game.closeCamera ? 0.75 : 0.55));
+  if (game.closeCamera) dist = 0;
+  let eyeY = Math.max(0.45, focus + dist * vertical + (game.closeCamera ? 0.06 : 0));
+  if (stairs && dist > 0 && dist < 1.85) {
+    const lift = 0.36 * (1 - T.MathUtils.smoothstep(dist, 0.65, 1.85));
+    if (!game.walks?.camera(x - fx * dist * horizontal, z - fz * dist * horizontal, eyeY + lift))
+      eyeY += lift;
+  }
+  camera.position.set(x - fx * dist * horizontal, eyeY, z - fz * dist * horizontal);
+  let aim = 1;
+  // An eye-level view has no boom. A zero-length boom fed to the
+  // shoulder-clearance curve would add 3.25 m at the last outdoor riser.
+  if (watchGround && !stairs && !game.closeCamera) {
+    const eye = camera.position;
+    const rise = groundCameraLift(
+      dist,
+      (h) => blocked(eye.x, eyeY + h, eye.z),
+      riding,
+      camera.aspect < 0.75,
+    );
+    eye.y += rise;
+    aim -= rise * 0.13;
+  }
+  camera.lookAt(
+    x + fx * horizontal * aim,
+    eyeY - (dist + aim) * vertical,
+    z + fz * horizontal * aim,
+  );
+}
+export const seatedEye = 1.22;

@@ -190,6 +190,36 @@ test("both sandbox streams replace the wings, East 25 and the 28 tiled residenti
     expect(part.userData.redrawn).toEqual([start, count]);
     expect(source.nodes[idx]!.count).toBe(part.instanceMatrix.count - count);
   }
+  // 074, independent of the terrain generator. Runs can be adjacent to
+  // demolished wings on neighbouring lots. Check membership, not run length.
+  const oldCollege = [
+    [248, 2165, 119],
+    [252, 0, 1443],
+    [253, 156, 3],
+    [282, 0, 573],
+    [350, 0, 34],
+    [358, 0, 3],
+    [405, 0, 32],
+    [663, 61, 2],
+    [665, 0, 81],
+    [691, 0, 38],
+    [738, 646, 67],
+    [741, 0, 355],
+  ] as const;
+  const collegeParts = oldCollege.reduce((n, [, , amount]) => n + amount, 0);
+  expect(collegeParts).toBe(2750);
+  for (const [group, start, count] of oldCollege) {
+    const part = [...first.nodes, ...second.nodes].find((n) => n.userData.surveyGroup === group)!;
+    const removed: number[] = part.userData.redrawn;
+    let cursor: number = start;
+    for (let i = 0; i < removed.length; i += 2) {
+      if (removed[i]! > cursor) break;
+      cursor = Math.max(cursor, removed[i]! + removed[i + 1]!);
+    }
+    expect(cursor, "archived Arts instances in group " + group).toBeGreaterThanOrEqual(
+      start + count,
+    );
+  }
   const sailParts = 2 * 3 * 66;
   expect(coastalRows).toHaveLength(28);
   expect(
@@ -207,7 +237,8 @@ test("both sandbox streams replace the wings, East 25 and the 28 tiled residenti
       portal +
       oldRoofParts +
       fourFurongHalls +
-      sailParts,
+      sailParts +
+      collegeParts,
   );
   expect(alignHousing(first.scene.add(second.scene), true)).toBe(moved);
   for (const node of [...first.nodes, ...second.nodes]) {

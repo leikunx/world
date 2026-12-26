@@ -15,7 +15,7 @@ export const hallFlights = [
 ];
 export const wallFace = 9.22,
   tread = 0.39;
-export function hallSurface(x: number, z: number, ground: number) {
+export function hallSurface(x: number, z: number, ground: number, smooth = false) {
   const dx = x - hall.x,
     dz = z - hall.z;
   if (Math.abs(dx) > 22 || Math.abs(dz) > 21) return ground;
@@ -26,7 +26,13 @@ export function hallSurface(x: number, z: number, ground: number) {
     const s = v * f.side - wallFace;
     if (s < 0) continue;
     const i = Math.max(0, Math.floor((s - f.landing) / tread) + 1);
-    if (i < f.count) return Math.max(ground, f.top - i * f.rise);
+    if (!(i < f.count)) continue;
+    if (!smooth || i === 0) return Math.max(ground, f.top - i * f.rise);
+    const start = f.landing + (i - 1) * tread;
+    const along = Math.max(0, Math.min(1, (s - start) / tread));
+    const before = f.top - (i - 1) * f.rise;
+    const after = i + 1 === f.count ? ground : f.top - i * f.rise;
+    return Math.max(ground, before + (after - before) * along);
   }
   return ground;
 }
