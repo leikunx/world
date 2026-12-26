@@ -76,7 +76,9 @@ for id, parts in selected.items():
         data=bpy.data.cameras.new(id+'-'+title)
         data.type='ORTHO'
         data.ortho_scale=float(extent)*1.32
-        data.clip_end=2000
+        # At three times the span, the west river (029) is already
+        # beyond 2,000 units. Include the far edge for all five views.
+        data.clip_end=max(2000.,float(extent)*4)
         cam=bpy.data.objects.new(data.name,data)
         s.collection.objects.link(cam)
         cam.location=center+Vector(direction)*float(extent)*3
@@ -88,6 +90,21 @@ for id, parts in selected.items():
     bpy.data.libraries.write(str(folder/(id+'.blend')),{s},fake_user=True,compress=True)
     print('SAVED',id,lo,hi,flush=True)
     for cam in cams:
+        # Long, shallow water surfaces need enough rows to show their
+        # thickness in elevation. Maintain the same aspect and framing.
+        factor=3 if cam!=cams[-1] and hi[2]-lo[2]<float(extent)*.001 else 1
+        s.render.resolution_x=1100*factor
+        s.render.resolution_y=900*factor
         s.camera=cam
         s.render.filepath=str(folder/(cam.name+'.png'))
         bpy.ops.render.render(write_still=True,scene=s.name)
+        # A transparent PNG is syntactically valid but provides no evidence.
+        image=bpy.data.images.load(s.render.filepath,check_existing=False)
+        try:
+            pixels=np.empty(len(image.pixels),dtype='f')
+            image.pixels.foreach_get(pixels)
+            if not np.any(pixels[3::4]>0):
+                raise ValueError('Empty orthographic view '+cam.name)
+            del pixels
+        finally:
+            bpy.data.images.remove(image)

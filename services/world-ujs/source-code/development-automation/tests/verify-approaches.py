@@ -389,6 +389,45 @@ def verify_obstacles(folder, atlas, surface):
     return results
 
 
+def verify_crossings(folder, atlas, surface):
+    plan = read(base/"东山过水复测.json")
+    cases = [(lane, mode["id"]) for lane in plan["通道"] for mode in lane["方式"]]
+    results = []
+    for rec, (lane, mode) in zip(read(folder/"summary.json"), cases, strict=True):
+        name = lane["名称"]+"-"+mode
+        label = {"walk":"步行","car":"驾驶","motorcycle":"骑行"}[mode]
+        require(rec["name"]==name and rec["mode"]==label and rec["config"]==atlas and
+                rec["pass"] and not rec["errors"], name)
+        raw = folder/(name+".json")
+        frames = read(raw)
+        turn = rec["turn"]
+        require(len(frames)==rec["sampleCount"] and 1<turn<len(frames)-1, name+" samples")
+        a, b = lane["南端"], lane["北端"]
+        tol = plan["允许偏差"]
+        require(math.dist(rec["initial"][:2],a)<.01 and math.dist(rec["north"][:2],b)<=tol
+                and math.dist(rec["south"][:2],a)<=tol, name+" endpoints")
+        heights = []
+        for leg, p, q in ((frames[:turn],a,b),(frames[turn:],b,a)):
+            require(math.dist(leg[0][1:3],p)<=tol and math.dist(leg[-1][1:3],q)<=tol, name+" entry")
+            require(min(math.dist(f[1:3],lane["中线"]) for f in leg)<=tol, name+" midpoint")
+            for f in leg:
+                surface(f,name)
+                require(f[-2]==label or (mode!="walk" and f[-2].endswith(" km/h")),name+" transport")
+            delta = max(abs(i[3]-j[3]) for i,j in zip(leg,leg[1:]))
+            limit = .401 if mode=="walk" else 1.4
+            require(delta<=plan["最大格间高差"]+1e-6 and
+                    all(math.dist(i[1:3],j[1:3])<=limit for i,j in zip(leg,leg[1:])),name+" continuity")
+            rise = max(f[3] for f in leg)-min(f[3] for f in leg)
+            if "台阶" in lane:
+                require(rise>=lane["台阶"]["最少落差"], name+" rise")
+            heights.append([round(rise,4),round(delta,4)])
+        images = {k:digest(folder/(name+"-"+k+".png")) for k in
+                  ("approach","north-center","north-end","south-center","south-end")}
+        results.append(dict(组别=name,采样数=len(frames),双向总高差及最大单步高差=heights,
+                            轨迹摘要=digest(raw),画面摘要=images))
+    return results
+
+
 def verify(root, tag, timings):
     folder = lambda kind: root / (kind+"-"+tag)
     client = manifest(folder("candidate"))
@@ -449,6 +488,9 @@ def verify(root, tag, timings):
     if "018" in decoded.get("refinements", {}):
         extra["京江通行"] = verify_routes(folder("jj"), "京江通行复测.json", atlas, surface)
         extra["京江碰撞"] = verify_obstacles(folder("block"), atlas, surface)
+    if "028" in decoded.get("refinements", {}):
+        extra["东山连通"] = verify_routes(folder("eastwalk"), "东山连通复测.json", atlas, surface)
+        extra["东山过水"] = verify_crossings(folder("cross"), atlas, surface)
     if "020" in decoded.get("refinements", {}):
         mesh = read(base.parents[1]/"models/refinements/020/020.json")
         extra["体育馆西门"] = gym_steps(root/("stairs-gym-"+tag), atlas, surface,

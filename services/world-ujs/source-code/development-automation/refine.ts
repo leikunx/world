@@ -34,6 +34,7 @@ export async function refine(input:Geometry){
   for(let k=0;k<3;k++)colors.set(input.colors.subarray(k*n,(k+1)*n),k*total);
   const exact=input.exact;
   const records:Record<string,string>={};
+  const terrain:{start:number,end:number}[]=[{start:0,end:input.groups[0].count}];
   let offset=n;
   for(const {meta,data} of overlays){
     for(const cut of meta.cut){
@@ -51,6 +52,7 @@ export async function refine(input:Geometry){
     for(const {slot,name,start,count,bounds} of meta.parts){
       if(!input.groups[slot]||local!==start||!Number.isInteger(count)||count<=0||
          (start+count)*39>data.length)throw Error("Invalid refinement part "+name);
+      if(slot===0)terrain.push({start:offset,end:offset+count});
       const pos=new Float32Array(count*9);
       for(let j=0;j<count;j++){
         const i=offset+j;
@@ -71,7 +73,7 @@ export async function refine(input:Geometry){
   }
   // Keep the legacy index stable. Replacements are appended and the deleted
   // ranges are absent from both near and distant views.
-  return {xyz,colors,exact,omit,records,total,faces:total-omit.reduce((s,n)=>s+n,0)};
+  return {xyz,colors,exact,omit,records,terrain,total,faces:total-omit.reduce((s,n)=>s+n,0)};
 }
 
 // The original Blender exporter and the independent Python decoder both

@@ -14,6 +14,7 @@ const plans = new Map([
  ["--entrances","室外到达复测.json"],
  ["--legacy","步行复测.json"],
  ["--jingjiang","京江通行复测.json"],
+ ["--east","东山连通复测.json"],
 ]);
 const filename=plans.has(ids[0])?plans.get(ids.shift()):plans.get("--entrances");
 const plan=read(resolve(import.meta.dir,"../../../test/dataset/",filename));

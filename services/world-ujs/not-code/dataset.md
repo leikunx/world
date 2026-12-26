@@ -170,3 +170,14 @@ bun "$web/library-shore.mjs" $pw "$run/candidate-$tag" "$run/block-$tag" --jingj
 按[四条通道](../test/dataset/体育馆楼梯复测.json)在日间第一人称分别从广场上到西门平台再原路下楼。每条路线另试汽车和摩托车，校验阶前停步和阶上禁止上车。使用 `bun "$web/stairs.mjs" $pw "$run/candidate-$tag" "$run/stairs-gym-$tag" --gym`。保留每帧轨迹和步行的起点、平台画面。由 `verify-approaches.py` 同时核对 12 条轨迹、地面、水面、高差和横向偏离。
 
 门前净距按解码后整排门扇、门框和拉手最靠广场的顶点建立保守界线，检查四条人行线所有帧沿门面法线的距离大于 0.1 个模型单位。第一人称近裁面为 0.09。该值仅验证模型通行，不能推算现场门距。另以构建测试对四条路线按 0.05 间隔检查碰撞格，避免漏掉平台断面。保留 `020-side` 和 `020-water` 的位置、姿态和分辨率。调整后的菜单落点 `020-first` 用于检查入口，不参与实拍评分。
+
+### 东山水系、石阶和住宅
+
+对照[水系建模记录](建模/README.md#东山运动场南侧水系与住宅)，在同一客户端执行[七组过水与台阶](../test/dataset/东山过水复测.json)和[三条双向路线](../test/dataset/东山连通复测.json)。前者从独立存档起步，后者从菜单落点出发。旧版起点若有变化应单列，不能把起点不同计为途中阻断。两类用例均为 C 级通行复测，另以固定的 020-water 机位对照体育部实拍。
+
+```powershell
+bun "$web/bridge.mjs" $pw "$run/candidate-$tag" "$run/cross-$tag" 028
+bun "$web/walk-routes.mjs" $pw "$run/candidate-$tag" "$run/eastwalk-$tag" --east
+```
+
+构建测试从发布网格和三角面分别检查桥面、河床、水面、栏杆和路点。用 `verify-approaches.py` 重新读回两个方向的逐帧轨迹、运输方式、高差和截图摘要。游戏中的车辆测试不证明实际车道开放情况。

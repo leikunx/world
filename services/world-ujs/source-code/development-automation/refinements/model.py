@@ -180,6 +180,44 @@ class Place:
             raise ValueError(o.name+" triangle count")
         return tris
 
+    def campus_triangles(self, slot):
+        """Read a shared source group without linking the whole world into one place."""
+        if self.anchor != (0., 0.) or self.yaw != 0.:
+            raise ValueError("Use campus coordinates for shared terrain and plantings")
+        if not hasattr(self, "_campus"):
+            folder = self.campus_folder
+            if not folder:
+                raise ValueError("Pass the original Blender extraction after the views directory")
+            raw = folder / "campus.bin"
+            if hashed(raw) != "45830c1fdbf10fd518acf0a1583719c9694d1ff37cbe165ceabf18ca1fde1277":
+                raise ValueError("Check Blender version and source before reusing triangle ranges")
+            # The viewer packs lettering and curbs after the tree batches.
+            # The raw Blender file has its own order, with offsets in vertices.
+            # Only within-object offsets are shared between the two layouts.
+            index = json.loads((folder / "campus.json").read_bytes())
+            vertices = np.memmap(raw, dtype="<f4", mode="r").reshape(-1, 4)
+            if len(index) != len(META["groups"]):
+                raise ValueError("Original Blender object inventory changed")
+            self._campus = []
+            offset = 0
+            for src, dst in zip(index, META["groups"]):
+                if (src["name"] != dst["name"] or src["count"] != 3*dst["count"]
+                        or src["start"] != offset):
+                    raise ValueError("Original Blender object sequence changed")
+                end = offset + src["count"]
+                self._campus.append(vertices[offset:end, :3].reshape(-1, 3, 3))
+                offset = end
+            if offset != len(vertices):
+                raise ValueError("Original Blender vertex count changed")
+        return self._campus[slot]
+
+    def omit_faces(self, slot, mask):
+        if mask.shape != (META["groups"][slot]["count"],) or mask.dtype != bool:
+            raise ValueError("Invalid campus face mask")
+        ends = np.flatnonzero(np.diff(np.r_[0, mask, 0]))
+        for a, b in ends.reshape(-1, 2):
+            self.cut(slot, int(a), int(b-a))
+
     def retain(self, slot, mask):
         # Keep the unmodified context in the editable file and in the
         # original, byte-preserving runtime range. Only export new parts.
@@ -337,12 +375,15 @@ def extract(obj):
 
 def main():
     args = sys.argv[sys.argv.index("--")+1:]
-    pid, white, destination, captures = args
+    pid, white, destination, captures, *campus = args
+    if len(campus) > 1:
+        raise ValueError("Only one original Blender extraction is supported")
     sys.dont_write_bytecode = True
     sys.path.insert(0,str(Path(__file__).parent))
     from importlib import import_module
     mod = import_module("place_"+pid)
     model = Place(pid,Path(white).resolve(),Path(destination).resolve(),mod.FRAME,mod.ANCHOR,mod.YAW)
+    model.campus_folder = Path(campus[0]).resolve() if campus else None
     mod.detail(model)
     model.finish(Path(captures).resolve())
 

@@ -44,9 +44,16 @@ for(const row of index.地点){
   // (excluding connecting paths) for the live label, proximity and approach.
   let [x,y,z]=location.位置;
   let [w,d,h]=box.包围尺寸;
-  if (row.编号 === "018" || row.编号 === "019") {
+  if (["018", "019", "024", "028", "253", "255", "259"].includes(row.编号)) {
     const meta = await Bun.file("models/refinements/"+row.编号+"/"+row.编号+".json").json();
-    const parts = meta.parts.filter((p: { slot: number }) => p.slot !== 207);
+    const parts = meta.parts.filter((p: { slot: number, name: string }) => {
+      // Limit the menu to the actual feature. The waterway also owns the
+      // terrain patch, nearby plantings and the separate eastern pool.
+      if (row.编号 === "024") return p.name.startsWith("024-01 ");
+      if (row.编号 === "028") return /^028-0[23] /.test(p.name);
+      return p.slot !== 207;
+    });
+    if (!parts.length) throw Error("Missing model footprint "+row.编号);
     const limits = [0, 1, 2].map(axis => {
       const lo = Math.min(...parts.map((p: {bounds:number[][]}) => p.bounds[0][axis]));
       const hi = Math.max(...parts.map((p: {bounds:number[][]}) => p.bounds[1][axis]));
@@ -57,7 +64,8 @@ for(const row of index.地点){
   }
   let [a,b]=({ "001":[308,-510],"003":[-452,-581],"002":[-397,-253],"004":[-424,-480],
     "005":[350,-761],"006":[337,-653],
-    "015":[249,-488],"018":[-572,340],"019":[-516,336],"020":[439,-744],"034":[49,-465] } as Record<string,number[]>)[row.编号]??[x,y-d/2-9];
+    "015":[249,-488],"018":[-572,340],"019":[-516,336],"020":[439,-744],"024":[383,-689],"028":[485,-590],
+    "253":[529,-616],"255":[532,-645],"259":[536,-675],"034":[49,-465] } as Record<string,number[]>)[row.编号]??[x,y-d/2-9];
   find:for(let r=0;r<180;r++)for(let i=0;i<24;i++){
     const angle=i*Math.PI/12,xx=Math.round(a+r*Math.cos(angle)),yy=Math.round(b+r*Math.sin(angle));
     if([0,1,-1].every(n=>height(xx+n,yy)&&height(xx,yy+n))){a=xx;b=yy;break find}
@@ -71,7 +79,8 @@ const bytes=gunzipSync(Buffer.from(encoded,"base64"));
 const n=levels.reduce((a:number,b:number)=>a+b,0);
 if(bytes.length!==21*n)throw Error("mesh");
 const landGrid=new Int16Array(180*180).fill(-32000);
-const {xyz:coords,colors,exact,omit,records,total,faces}=await refine(await sourceGeometry(bytes,n));
+const {xyz:coords,colors,exact,omit,records,terrain,total,faces}=await refine(await sourceGeometry(bytes,n));
+let surfaceIndex=0;
 const bins=new Map<string,number[]>(),coarse=new Uint8Array(total);
 const v=new Int16Array(9);
 const signed=(x:number)=>x<<16>>16;
@@ -85,7 +94,8 @@ for(let j=0;j<total;j++){
     v[k]=signed(bytes[o]+256*bytes[o+n]+(k>=3?v[k%3]:0));
   }
   const x=(v[0]+v[3]+v[6])/90,y=(v[1]+v[4]+v[7])/90;
-  if(j<284548){
+  while(surfaceIndex<terrain.length && j>=terrain[surfaceIndex].end)surfaceIndex++;
+  if(surfaceIndex<terrain.length && j>=terrain[surfaceIndex].start){
     for(let k=0;k<9;k+=3){
       const ix=Math.round(v[k]/300)+90,iy=Math.round(v[k+1]/300)+85;
       if(ix>=0&&ix<180&&iy>=0&&iy<180)landGrid[iy*180+ix]=Math.max(landGrid[iy*180+ix],v[k+2]);

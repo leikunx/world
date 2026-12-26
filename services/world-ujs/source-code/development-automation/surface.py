@@ -17,6 +17,7 @@ wall=np.zeros_like(water)
 # Rasterize the elevated roadway before testing the parapet or any other
 # obstacles against the ground. Keep ordinary road cuts elsewhere unchanged.
 deck=np.full_like(ground,-100.)
+crossings=np.full_like(ground,-100.)
 pavement=np.full_like(ground,-100.)
 terrace=np.full_like(ground,-100.)
 flights=np.full_like(ground,-100.)
@@ -27,14 +28,19 @@ def over_bridge(x,y):
     return (y>=-681)&(y<=-571)&(np.abs(x-333.2+.135*(y+626))<=10.5)
 
 lane_objects=[o for o in objects if o['name'].startswith(('路网 |','慢行 | 石板步道'))]
-for index,obj in enumerate(lane_objects+objects):
+# The old drive and footpaths run over the river. Determine each new deck
+# before the ground pass, then test obstructions relative to its upper face.
+# Otherwise the road over a recessed bed would be classified as a wall.
+spans=[o for o in objects if o.get("role")=="crossing"]
+other=[o for o in objects if o.get("role")!="crossing"]
+for index,obj in enumerate(lane_objects+spans+other):
     elevated=index<len(lane_objects)
     name=obj['name']
     role=obj.get("role")
     if role=="none":
         continue
-    terrain=name.startswith('地形')
-    lake='水面与浅滩' in name
+    terrain=name.startswith('地形') or role=="ground"
+    lake='水面与浅滩' in name or role=="water"
     road=name.startswith(('路网','慢行','一号门','三江楼','图书馆','二号门','梅园','三山楼与讲堂群'))
     if name.startswith(('简模','边界','字标','标识')): continue
     tri=points[obj['start']:obj['start']+obj['count']].reshape(-1,3,3)
@@ -66,7 +72,7 @@ for index,obj in enumerate(lane_objects+objects):
             raise ValueError("Recheck stem base geometry")
         for tree in units:
             foot=tree[tree[:,2]<tree[:,2].min()+.15]
-            if name.startswith(("017-", "019-")):
+            if name.startswith(("017-", "019-", "024-", "028-")):
                 # A trunk can sit almost on a cell boundary.
                 # Cover all cells intersected by its actual trunk footprint.
                 base=np.unique(foot[:,:2],axis=0)
@@ -110,7 +116,7 @@ for index,obj in enumerate(lane_objects+objects):
         x,y=np.rint(base[:,:2]).astype(int).T
         wall[y+850,x+900]=True
         continue
-    if role in ("pave", "terrace", "flight"):
+    if role in ("pave", "terrace", "flight", "crossing"):
         n=np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0])
         tri=tri[n[:,2]>.93*np.linalg.norm(n,axis=1)]
     if elevated:
@@ -145,6 +151,8 @@ for index,obj in enumerate(lane_objects+objects):
                 np.maximum.at(deck,(y[valid],x[valid]),z[valid])
             elif role=="pave":
                 np.maximum.at(pavement,(y,x),z)
+            elif role=="crossing":
+                np.maximum.at(crossings,(y,x),z)
             elif role=="terrace":
                 np.maximum.at(terrace,(y,x),z)
             elif role=="flight":
@@ -152,7 +160,7 @@ for index,obj in enumerate(lane_objects+objects):
             elif role=="wall":
                 wall[y,x]=True
             elif terrain:
-                np.maximum.at(ground,(y,x),z)
+                np.maximum.at(ground,(y,x),np.maximum(z,crossings[y,x]))
                 valid=deck[y,x]>-5
                 np.maximum.at(ground,(y[valid],x[valid]),deck[y[valid],x[valid]])
                 roads[y[valid],x[valid]]=True
@@ -180,6 +188,15 @@ if np.any(water&built):
     raise ValueError("Pavement conflicts with water")
 ground[built]=np.maximum(ground[built],pavement[built])
 roads[built]=True
+# Only the actual upper deck can supersede water. Keep the bank, handrails
+# and nearby trees solid. The river bed is always below this surface.
+on_deck=crossings>-5
+if on_deck.any():
+    if np.any(on_deck & stems) or np.any(crossings[on_deck] <= water_z[on_deck]):
+        raise ValueError("Blocked or submerged bridge")
+    if np.any(ground[on_deck]<crossings[on_deck]-.001):
+        raise ValueError("Missing terrain under a deck")
+    roads[on_deck]=True
 # The creek in the plum garden lies above the underlying terrain.
 # Only the modeled approach faces and the new terrace carry pedestrians.
 # Keep the planted islands, adjacent creek and the lip outside the walk.
