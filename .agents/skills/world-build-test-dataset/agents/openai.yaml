@@ -1,5 +1,5 @@
 interface:
-  display_name: "world-build-test-dataset · 构建世界测试数据集"
+  display_name: "world-build-test-dataset"
   short_description: "清点原始资料，为每个地点建立中文目录、多视角证据和验收用例，报告缺口。"
   default_prompt: "使用 $world-build-test-dataset，清点原始资料，为每个地点建立中文目录、多视角证据和验收用例，报告缺口。"
 policy:
