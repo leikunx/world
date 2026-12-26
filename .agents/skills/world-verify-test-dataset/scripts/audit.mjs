@@ -1,6 +1,7 @@
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { check } from "../../world-build-test-dataset/scripts/check.mjs";
+import { withAdditions } from "../../world-build-test-dataset/scripts/registry.mjs";
 
 const text = x => typeof x === "string" && x.trim().length > 0;
 
@@ -32,7 +33,7 @@ export function audit(service) {
     errors.push(key + " 应为数组");
     return [];
   }
-  const index = read("索引.json", {地点:[],资料清单:[]});
+  const index = withAdditions(realpathSync(service), read("索引.json", {地点:[],资料清单:[]}), errors);
   for (const row of array(index?.地点, "地点")) {
     const id = row?.编号;
     if (!text(id) || !/^\d{3,}$/.test(id) || !text(row.目录) ||
@@ -64,11 +65,7 @@ export function audit(service) {
   if (!views.length) gaps.push("尚无地点目录");
   for (const row of views) {
     if (ids.get(row.地点.split("-")[0]) !== row.地点) gaps.push("未登记目录 " + row.地点);
-    if (row.缺口) {
-      const missing = ["地点.json","README.md","01-真实资料/资料来源.json","02-标准视图"]
-        .some(f => !existsSync(join(base,row.地点,f)));
-      (missing || row.缺口.includes("独立视角不足") ? gaps : errors).push(row.地点 + " " + row.缺口);
-    }
+    if (row.缺口) (row.待补 ? gaps : errors).push(row.地点 + " " + row.缺口);
   }
   for (const row of array(index?.资料清单, "资料清单")) {
     const path = row?.路径;

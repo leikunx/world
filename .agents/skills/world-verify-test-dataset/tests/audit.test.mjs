@@ -4,6 +4,34 @@ import {tmpdir} from "node:os";
 import {join, dirname} from "node:path";
 import {audit} from "../scripts/audit.mjs";
 
+test("未建立机位时仍报出地点位置、损坏来源和缺失原件错误", () => {
+  const root = mkdtempSync(join(tmpdir(), "world-incomplete-"));
+  try {
+    const base = join(root, "test/dataset");
+    const row = {编号:"001",目录:"001-园区门"};
+    const dir = join(base, row.目录);
+    const sources = join(dir,"01-真实资料/资料来源.json");
+    const info = {编号:row.编号,名称:"园区门",类型:"园区入口",位置:null,坐标系:"局部"};
+    mkdirSync(dirname(sources), {recursive:true});
+    writeFileSync(join(base, "索引.json"), JSON.stringify({地点:[row],资料清单:[]}));
+    writeFileSync(join(dir, "地点.json"), JSON.stringify({...info, 位置:[1]}));
+    expect(audit(root).错误.join()).toContain("地点位置");
+    writeFileSync(join(dir, "地点.json"), JSON.stringify(info));
+    expect(audit(root).错误).toEqual([]);
+    writeFileSync(join(dir, "README.md"), "入口说明");
+    writeFileSync(sources, "[");
+    expect(audit(root).错误).toHaveLength(1);
+    writeFileSync(sources, JSON.stringify([{编号:"门",等级:"C",路径:"door.glb"}]));
+    expect(audit(root).错误.join()).toContain("door.glb");
+    writeFileSync(join(root, "door.glb"), "fixture");
+    const result = audit(root);
+    expect(result.错误).toEqual([]);
+    expect(result.待补.join()).toContain("独立视角不足三个");
+  } finally {
+    rmSync(root, {recursive:true,force:true});
+  }
+});
+
 test("从文件线索渐进建库，识别断点和循环", () => {
   const root = mkdtempSync(join(tmpdir(),"world-audit-"));
   const base = join(root,"test/dataset");

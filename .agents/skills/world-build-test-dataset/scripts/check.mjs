@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { join, resolve, relative, isAbsolute, sep } from "node:path";
 
 const text = x => typeof x === "string" && x.trim().length > 0;
@@ -22,8 +22,8 @@ export function check(base) {
   const ids = new Set();
   const report = [];
   for (const name of dirs(base)) {
+    const place = join(base, name);
     try {
-      const place = join(base, name);
       const info = load(join(place, "地点.json"));
       assert(/^\d{3,}-.*\p{Script=Han}/u.test(name) && name === info.编号 + "-" + info.名称, name);
       assert(text(info.编号) && !ids.has(info.编号) && text(info.类型) && text(info.坐标系), name);
@@ -38,7 +38,7 @@ export function check(base) {
       }
       const views = join(place, "02-标准视图");
       const seen = new Set();
-      for (const view of dirs(views)) {
+      for (const view of existsSync(views) ? dirs(views) : []) {
         const read = key => load(join(views, view, key + ".json"));
         const c = read("相机参数");
         assert([c.位置,c.目标,c.上方向].every(vector), view);
@@ -61,10 +61,15 @@ export function check(base) {
         assert(list(tests) && tests.every(t => text(t.编号) && sources.has(t.来源) &&
           ["结构","材质","环境","交互","空间"].includes(t.维度) && text(t.预期)), view);
       }
-      assert(seen.size >= 3, "独立视角不足三个");
-      report.push({地点:name, 视角:seen.size});
+      if (seen.size < 3) {
+        const 缺口 = seen.size ? "独立视角不足三个" : "独立视角不足三个，尚无可复现相机";
+        report.push({地点:name, 缺口, 待补:true});
+      } else report.push({地点:name, 视角:seen.size});
     } catch (e) {
-      report.push({地点:name, 缺口:e.message});
+      // An incomplete directory must not hide invalid data in an existing file.
+      const 待补 = e.code === "ENOENT" && ["地点.json", "README.md", "01-真实资料/资料来源.json"]
+        .some(file => e.path === join(place, file));
+      report.push({地点:name, 缺口:e.message, 待补});
     }
   }
   assert(report.length, "没有地点");

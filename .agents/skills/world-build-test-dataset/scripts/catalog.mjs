@@ -1,3 +1,4 @@
+import { withAdditions } from "./registry.mjs";
 import { basename } from "node:path";
 import { realpathSync } from "node:fs";
 import { directions, imagePath, isSeedream, list, localFiles, supplements, text } from "./local-images.mjs";
@@ -190,7 +191,8 @@ export async function collectReport(service) {
   const root = realpathSync(service);
   const files = localFiles(root);
   const errors = [];
-  const index = files.json(base + "/索引.json", errors, null);
+  const index = withAdditions(root, files.json(base + "/索引.json", errors, null), errors);
+  const added = new Set(index?.增补编号);
   const registered = new Map();
   if (index && !Array.isArray(index.地点)) errors.push("索引的地点字段必须是数组");
   for (const row of list(index?.地点)) {
@@ -211,8 +213,10 @@ export async function collectReport(service) {
     const batch = rows.slice(start, start + 3).map(row => readPlace(files, row, extra.get(row.编号)));
     places.push(...await Promise.all(batch));
   }
+  for (const place of places) place.added = added.has(place.id);
   const count = predicate => places.filter(predicate).length;
   const totals = {
+    增补地点: added.size, 增补有实景: count(p => p.added && p.photos.length), 增补有模型: count(p => p.added && p.models.length),
     地点: places.length, 有实景影像: count(p => p.photos.length), 无实景影像: count(p => !p.photos.length),
     三个以上实景视角: count(p => p.views >= 3), 五个以上实景视角: count(p => p.views >= 5),
     即梦五视图: count(p => p.five), 仅即梦三视图: count(p => p.three),

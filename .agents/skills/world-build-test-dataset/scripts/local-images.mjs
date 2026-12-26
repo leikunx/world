@@ -85,7 +85,15 @@ export function localFiles(root) {
       return new Map();
     }
   }
-  return { json, dirs, image, reviewedPlates };
+  function matches(source) {
+    try {
+      return /^[a-f0-9]{64}$/i.test(text(source?.SHA256)) &&
+        Bun.SHA256.hash(readFileSync(inside(source.路径)), "hex") === source.SHA256.toLowerCase();
+    } catch {
+      return false;
+    }
+  }
+  return { json, dirs, image, reviewedPlates, matches };
 }
 
 function legacyViews(item, plate) {
