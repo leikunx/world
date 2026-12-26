@@ -202,7 +202,7 @@ export async function main(config,initial,land,hill,lake){
   if(renderer.extensions.has("KHR_parallel_shader_compile"))
    await renderer.compileAsync(object,camera,scene);
  }
- const player=createPlayer(prepare);player.userData.wake=wake;scene.add(player);
+ let player,radar,map2;
  let requested=false;
  let third=params.get("view")!=="first",ride=0,stride=0,outfit=0;
  const styles=["海盐橙","极光蓝","落日红"];
@@ -474,8 +474,9 @@ export async function main(config,initial,land,hill,lake){
   const nearest=places.reduce((best,p)=>Math.hypot(p[2]-a,p[3]-b)<Math.hypot(best[2]-a,best[3]-b)?p:best);
   $("compact").hidden=true;choose(nearest);note("已到达 "+nearest[1]);
  };
- const map2=$("compact").getContext("2d");
+
  function drawCompact(){
+  map2??=$("compact").getContext("2d");
   map2.fillStyle="#163840";map2.fillRect(0,0,520,520);
   map2.save();map2.translate(270,270);map2.scale(.27,-.27);
   for(const p of places){
@@ -593,7 +594,7 @@ export async function main(config,initial,land,hill,lake){
    localStorage.setItem(saveKey,JSON.stringify(s));dirty=false;location.href="/";
   }catch{alert("无法读取该江大存档，请检查文件。")}
  };
- const radar=$("radar").getContext("2d");
+
  const visited=new Set();
  try{for(const id of JSON.parse(localStorage.getItem("world-ujs.visits.v1")||"[]"))if(byId(id))visited.add(id)}catch{}
  let lastCheck;
@@ -608,6 +609,7 @@ export async function main(config,initial,land,hill,lake){
   label("choose","探索进度 "+visited.size+" / "+places.length);
  }
  function map(){
+  radar??=$("radar").getContext("2d");
   if(!airborne&&!race)discover();
   if(!$("compact").hidden)drawCompact();
   radar.fillStyle="#18493e";radar.fillRect(0,0,114,114);
@@ -828,8 +830,14 @@ export async function main(config,initial,land,hill,lake){
    Object.assign(cam,{left:-width/2,right:width/2,top:width/ratio/2,bottom:-width/ratio/2,near:.1,far:6000});
    cam.position.addScaledVector(forward,-3000);
   }
-  player.visible=walk&&third;
-  if(player.visible){
+  if(player)player.visible=walk&&third;
+  if(walk&&third){
+   // The player and its contact shadow are absent from overview and first-person views.
+   if(!player){
+    player=createPlayer(prepare);
+    player.userData.wake=wake;
+    scene.add(player);
+   }
    player.position.set(x,y,z-1.7);player.rotation.z=-yaw;
    if(!requested&&ride!==2){
     requested=true;

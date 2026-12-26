@@ -26,7 +26,23 @@ try {
       const use = proto.useProgram;
       const shaders = new WeakSet(), rigs = new WeakSet();
       let rig = false;
-      const state = window.record = {parallel: false, draws: 0};
+      const state = window.record = {parallel: false, draws: 0, contexts: [], mapPaints: 0};
+      const fill = CanvasRenderingContext2D.prototype.fillRect;
+      CanvasRenderingContext2D.prototype.fillRect = function(...args) {
+        const result = fill.apply(this, args);
+        if (this.canvas.id === "compact" && args[2] === this.canvas.width && args[3] === this.canvas.height) {
+          state.mapPaints++;
+        }
+        return result;
+      };
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function(type,...args) {
+        if (type === "2d") {
+          if (this.id === "radar" || this.id === "compact") state.contexts.push(this.id);
+          if (!this.id && this.width === 96 && this.height === 96) state.contexts.push("shadow");
+        }
+        return getContext.call(this, type, ...args);
+      };
       proto.getExtension = function(name){
         if (name !== "KHR_parallel_shader_compile") return extension.call(this, name);
         const result = allow ? extension.call(this, name) : null;
@@ -67,6 +83,7 @@ try {
     const before = await sample();
     assert.deepEqual(before.hero, []);
     assert.equal(before.draws, 0);
+    assert.deepEqual(before.contexts, ["radar"]);
     await p.keyboard.press("v");
     await p.keyboard.down("w");
     try {
@@ -78,6 +95,7 @@ try {
     assert.ok(after.pose[1] > before.pose[1]);
     assert.ok(after.hero.length > 0 && new Set(after.hero).size===after.hero.length);
     assert.ok(after.draws > 0);
+    assert.deepEqual(after.contexts, ["radar","shadow"]);
     if (!parallel) assert.equal(after.parallel,false);
     await p.screenshot({path: join(out,parallel ? "normal.png" : "fallback.png")});
     await p.keyboard.press("v");
@@ -89,8 +107,22 @@ try {
     await p.waitForFunction(n=>window.record.draws>n,hidden.draws);
     const resumed = await sample();
     assert.deepEqual(resumed.hero,after.hero);
+    assert.deepEqual(resumed.contexts,after.contexts);
+    assert.equal(resumed.mapPaints,0);
+    await p.keyboard.press("m");
+    await p.locator("#compact").waitFor({state:"visible"});
+    // Visibility changes on keydown, but drawing happens on the next scene frame.
+    await p.waitForFunction(()=>window.record.mapPaints>0);
+    await p.keyboard.press("m");
+    await p.locator("#compact").waitFor({state:"hidden"});
+    const closed = await sample();
+    await p.keyboard.press("m");
+    await p.locator("#compact").waitFor({state:"visible"});
+    await p.waitForFunction(n=>window.record.mapPaints>n, closed.mapPaints);
+    const reopened = await sample();
+    assert.deepEqual(reopened.contexts, ["radar","shadow","compact"]);
     assert.deepEqual(errors,[]);
-    summary.push({parallel,before,after,hidden,resumed,errors});
+    summary.push({parallel,before,after,hidden,resumed,closed,reopened,errors});
     writeFileSync(join(out,"summary.json"), JSON.stringify(summary,null,2)+"\n");
     console.log(parallel,after.parallel,after.firstDraw,after.draws,resumed.draws);
     await p.close();

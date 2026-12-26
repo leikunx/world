@@ -21,28 +21,39 @@ export function decodeMesh(a:Uint8Array){
     const prev=a[16+i]+(a[16+vertices+i]<<8)+(a[16+2*vertices+i]<<16);
     const full=prev===0xffffff;
     if((full?sign>=exact:prev>i)||(!prev&&index>=unique))throw Error("Invalid vertex reference");
-    for(let k=0;k<3;k++){
-      if(full){
+    const offset=3*i;
+    if(full){
+      for(let k=0;k<3;k++){
         const j=precise+4*k*exact+sign;
         bits[k]+=a[j]|a[j+exact]<<8|a[j+2*exact]<<16|a[j+3*exact]<<24;
         const value=floats[k];
         if(!Number.isFinite(value)||value< -8388608||value>=8388608)
           throw Error("Invalid exact position");
-        pos[3*i+k]=value;
-      }else if(prev){
-        pos[3*i+k]=pos[3*(i-prev)+k];
-      }else{
+        pos[offset+k]=value;
+      }
+      sign++;
+    }else if(prev){
+      const from=3*(i-prev);
+      pos[offset]=pos[from];
+      pos[offset+1]=pos[from+1];
+      pos[offset+2]=pos[from+2];
+    }else{
+      for(let k=0;k<3;k++){
         const j=start+3*k*unique+index;
         const diff=(a[j]+(a[j+unique]<<8)+(a[j+unique*2]<<16))<<8>>8;
         const value=next[k]+diff;
         if(value< -8388608||value>=8388608)throw Error("Invalid coordinate");
         next[k]=value;
-        pos[3*i+k]=next[k]/(k===2?zScale:xyScale);
+        pos[offset+k]=value/(k===2?zScale:xyScale);
       }
-      colors[3*i+k]=a[palette+k*triangles+Math.floor(i/3)];
+      index++;
     }
-    if(full)sign++;
-    else if(!prev)index++;
+  }
+  for(let i=0;i<triangles;i++){
+    const p=9*i,c=palette+i;
+    colors[p]=colors[p+3]=colors[p+6]=a[c];
+    colors[p+1]=colors[p+4]=colors[p+7]=a[c+triangles];
+    colors[p+2]=colors[p+5]=colors[p+8]=a[c+2*triangles];
   }
   if(index!==unique||sign!==exact)throw Error("Unused mesh vertices");
   return {pos,colors};
