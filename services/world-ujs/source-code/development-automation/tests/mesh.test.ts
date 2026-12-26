@@ -2,6 +2,7 @@ import { test, expect } from "bun:test";
 import { readFile, readdir } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { resolve } from "node:path";
+import { clearPaving } from "../clear-paving";
 import { encodeMesh } from "../mesh";
 import { decodeMesh, xyScale, zScale } from "../../frontend-web-ux/mesh";
 
@@ -277,6 +278,98 @@ test("图书馆岸边七株柳树和花丛留出林间通道，岸外是水面",
   }
   const [a,b]=plan.通道[2].终点;
   expect(water[at(a,b)]).toBeGreaterThan(0);
+});
+
+test("粗地形与斜坡铺装在边线相交时压低相邻底面，保留空洞和远处地形", () => {
+  const grid = new Int16Array(180**2).fill(-32000);
+  const i = 85*180+90;
+  // Two low endpoints meet a high diagonal. All three paving vertices
+  // clear the coarse mesh. Its middle still rises through the pavement.
+  grid[i] = grid[i+181] = 240;
+  grid[i+1] = grid[i+180] = 744;
+  grid[i+4] = 980;
+  const path = new Float32Array([0,0,.8, 10,9,1, 9,10,1]);
+  clearPaving(grid, [path]);
+  expect(grid[i+1]).toBeLessThan(240+252);
+  expect(grid[i+180]).toBeLessThan(240+252);
+  expect(grid[i+4]).toBe(980);
+  expect(grid[i+2]).toBe(-32000);
+  const before = grid.slice();
+  clearPaving(grid, [path]);
+  expect(grid).toEqual(before);
+});
+
+test("图书馆东南水湾分开木台、浅池、开阔水与停车带，坡面贴合", async () => {
+  const service = resolve(import.meta.dir,"../../..");
+  const root = resolve(service,"dist/client/assets");
+  const file = (name: string) => readFile(resolve(root,name));
+  const cfg = (await readdir(root)).find(n => n.startsWith("atlas-"))!;
+  const atlas = JSON.parse((await file(cfg)).toString());
+  const decode = async (names:string[]) => gunzipSync(Buffer.concat(await Promise.all(names.map(file))));
+  const land = await decode(atlas.surface), water = await decode(atlas.water);
+  const hills = await decode(atlas.terrain);
+  const plan = JSON.parse(await readFile(resolve(service,"test/dataset/图书馆临水台地复测.json"),"utf8"));
+  const at = (x:number,y:number) => (Math.round(y)+850)*1800+Math.round(x)+900;
+  expect(plan.通道).toHaveLength(10);
+  for (const [x,y] of plan.浅池) expect([land[at(x,y)],water[at(x,y)]]).toEqual([0,0]);
+  for (const [x,y] of plan.水面) expect([land[at(x,y)],water[at(x,y)]]).toEqual([0,63]);
+  for (const {起步:[x,y],终点:[a,b],阻挡,水域,朝向,名称} of plan.通道) {
+    const length = Math.hypot(a-x,b-y), angle = 朝向*Math.PI/180;
+    expect((a-x)*Math.sin(angle)+(b-y)*Math.cos(angle)).toBeCloseTo(length,5);
+    let last = 0, stopped = false;
+    const count = Math.ceil(length*20);
+    for (let n=0; n<=count; n++) {
+      const u=x+(a-x)*n/count, v=y+(b-y)*n/count, i=at(u,v);
+      const boating = !!水域 && Math.round(u)>=水域[0] && Math.round(u)<=水域[1];
+      expect(water[i]>0,名称).toBe(boating);
+      if (阻挡 && !land[i]) {
+        expect(length*(1-n/count),名称).toBeLessThanOrEqual(plan.停步上限);
+        stopped = true;
+        continue;
+      }
+      expect(stopped,名称).toBe(false);
+      expect(land[i]===0,名称).toBe(boating);
+      const z=land[i] || water[i];
+      if (last) expect(Math.abs(z-last),名称).toBeLessThanOrEqual(6);
+      last=z;
+    }
+    expect(stopped,名称).toBe(阻挡);
+  }
+  const path=resolve(service,"models/refinements/017/017");
+  const mesh=JSON.parse(await readFile(path+".json","utf8"));
+  const bytes=gunzipSync(await readFile(path+".bin.gz"));
+  const h=(i:number) => (hills.readInt16LE(i*2)-240)/252;
+  let paved=0, parked=0;
+  for (const part of mesh.parts) {
+    if (!["parked","pave"].includes(part.collision)) continue;
+    for (let n=0; n<part.count; n++) {
+      const face=[0,1,2].map(v => {
+        const start=39*part.start+n*36+v*12;
+        return [0,4,8].map(k => bytes.readFloatLE(start+k));
+      });
+      if (part.collision==="parked") {
+        for (const [x,y] of face) {
+          const i=at(x,y);
+          expect(land[i] || water[i]).toBe(0);
+        }
+        parked++;
+        continue;
+      }
+      const [[x,y],[u,v],[a,b]]=face;
+      if ((u-x)*(b-y)<=(a-x)*(v-y)) continue;
+      const center=[0,1,2].map(k => (face[0][k]+face[1][k]+face[2][k])/3);
+      for (const [px,py,pz] of [...face,center]) {
+        const x=px/10+90, y=py/10+85, i=Math.floor(x), j=Math.floor(y);
+        const k=j*180+i, dx=x-i, dy=y-j, t=Math.max(0,dx+dy-1);
+        // Sample the two actual overview triangles, without using the build clipper.
+        const z=h(k)*(1-dx-dy+t)+h(k+1)*(dx-t)+h(k+180)*(dy-t)+h(k+181)*t;
+        expect(z).toBeLessThan(pz);
+      }
+      paved++;
+    }
+  }
+  expect(parked).toBeGreaterThan(0);
+  expect(paved).toBeGreaterThan(0);
 });
 
 test("讲堂群题字保留每个原始三角面，只替换材质并沿弧墙增加投影", async () => {

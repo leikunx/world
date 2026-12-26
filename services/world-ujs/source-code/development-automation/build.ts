@@ -2,6 +2,7 @@ import { rows, side } from "../frontend-web-ux/surface";
 import { decodeMesh } from "../frontend-web-ux/mesh";
 import { terrainMesh } from "../frontend-web-ux/terrain";
 import { sourceGeometry, encodeMesh } from "./mesh";
+import { clearPaving } from "./clear-paving";
 import { refine, toGrid } from "./refine";
 import { mkdir, rm, readdir } from "node:fs/promises";
 import { gzipSync, gunzipSync } from "node:zlib";
@@ -82,7 +83,7 @@ const bytes=gunzipSync(Buffer.from(encoded,"base64"));
 const n=levels.reduce((a:number,b:number)=>a+b,0);
 if(bytes.length!==21*n)throw Error("mesh");
 const landGrid=new Int16Array(180*180).fill(-32000);
-const {xyz:coords,colors,exact,omit,records,terrain,total,faces}=await refine(await sourceGeometry(bytes,n));
+const {xyz:coords,colors,exact,omit,records,terrain,paving,total,faces}=await refine(await sourceGeometry(bytes,n));
 let surfaceIndex=0;
 const bins=new Map<string,number[]>(),coarse=new Uint8Array(total);
 const v=new Int16Array(9);
@@ -112,6 +113,7 @@ for(let j=0;j<total;j++){
   const area=Math.hypot(b*f-c*e,c*d-a*f,a*e-b*d);
   if(area>22 || Math.max(Math.abs(a),Math.abs(b),Math.abs(d),Math.abs(e))>65)coarse[j]=1;
 }
+clearPaving(landGrid,paving);
 const tiles:Record<string,string[]>={};
 const overview:number[]=[],ranges:Record<string,number>={};
 for(const [key,ids] of bins){

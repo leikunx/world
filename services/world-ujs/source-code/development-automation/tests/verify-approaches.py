@@ -157,9 +157,9 @@ def library_walk(folder, atlas, client):
     return results
 
 
-def shore_walk(folder, atlas, client):
+def shore_walk(folder, atlas, client, *, inlet=False):
     """Check the saved shoreline traces against the exact shipped grids."""
-    plan = read(base/"图书馆水岸复测.json")
+    plan = read(base/("图书馆临水台地复测.json" if inlet else "图书馆水岸复测.json"))
     assets = client/"assets"
     cfg = read(assets/atlas)
     def grid(key):
@@ -167,21 +167,33 @@ def shore_walk(folder, atlas, client):
     land, water = grid("surface"), grid("water")
     def at(x,y):
         return (math.floor(y+.5)+850)*1800+math.floor(x+.5)+900
-    for point in plan["树基"]+plan["灌丛"]:
-        require(not land[at(*point)] and not water[at(*point)], "Unblocked tree or hedge")
+    if inlet:
+        for point in plan["水面"]:
+            require(not land[at(*point)] and water[at(*point)], "Missing inlet water")
+        solid = plan["浅池"]
+    else:
+        solid = plan["树基"]+plan["灌丛"]
+    for point in solid:
+        require(not land[at(*point)] and not water[at(*point)], "Unblocked shore obstacle")
     results = []
     for rec,lane in zip(read(folder/"summary.json"),plan["通道"],strict=True):
         name = lane["名称"]
         require(rec["name"]==name and rec["config"]==atlas and rec["pass"] and not rec["errors"],name)
         start, end = lane["起步"], lane["终点"]
         tol = plan["允许偏差"]
+        blocked = inlet and lane["阻挡"]
+        limit = plan["停步上限"] if blocked else tol
         frames = read(folder/(name+".json"))
         require(len(frames)==rec["samples"] and len(frames)>2, name)
         labels = ("start","end","return")
         for stop,key,where in zip(rec["stops"],labels,(start,end,start),strict=True):
-            require(stop["id"]==key and math.dist(stop["pose"][:2],where)<=tol,key)
+            gap = limit if key=="end" else tol
+            require(stop["id"]==key and math.dist(stop["pose"][:2],where)<=gap,key)
+        stop_xy = rec["stops"][1]["pose"][:2]
+        if blocked:
+            require(math.dist(start,stop_xy)>1 and not land[at(*end)] and not water[at(*end)],name+" wall")
         require(math.dist(frames[0][1:3],start)<=tol and math.dist(frames[-1][1:3],start)<=tol and
-                min(math.dist(f[1:3],end) for f in frames)<=tol,name+" endpoints")
+                min(math.dist(f[1:3],end) for f in frames)<=limit,name+" endpoints")
         direction = math.radians(lane["朝向"])
         states, pause, longest = [], 0, 0
         previous = frames[0]
@@ -201,7 +213,10 @@ def shore_walk(folder, atlas, client):
                      -(x-start[0])*math.cos(direction))<tol,name+" discontinuity")
             if "树心" in lane:
                 require(math.dist(f[1:3],lane["树心"])>lane["半径"],name+" trunk")
-            pause = pause+1 if dx==0 and math.dist(f[1:3],end)<tol else 0
+            if blocked:
+                require((end[0]-x)*math.sin(direction)+(end[1]-y)*math.cos(direction)>0,name+" crossed")
+            at_stop = f[1:3]==stop_xy if blocked else math.dist(f[1:3],end)<tol
+            pause = pause+1 if dx==0 and at_stop else 0
             longest = max(pause,longest)
             previous = f
         require(states==(["步行","驾艇","步行"] if "水域" in lane else ["步行"]),name+" boat")
@@ -428,6 +443,24 @@ def verify_crossings(folder, atlas, surface, filename="东山过水复测.json")
     return results
 
 
+def check_saved_positions(folder, atlas):
+    """Recheck the migration and band-loading traces from surface.mjs."""
+    result = read(folder/"surface.json")
+    require(result["pass"] and not result["errors"] and result["atlas"]==atlas, "Surface build")
+    cases = {c["name"]: c for c in result["cases"]}
+    require(len(cases)==len(result["cases"]) and len(cases)>=11, "Surface cases")
+    for ride in (1,2):
+        record = cases[f"vehicle save on water {ride}"]
+        require(record["requests"]==[4] and record["initial"][:2]==[-365,-299] and
+                record["end"][0]<-370 and record["end"][1]==-299, "Vehicle disembarkation")
+    found = cases["blocked library save"]["initial"]
+    loaded = cases["import obstructed library position"]["end"]
+    require(found[:3]==loaded[:3] and math.dist(found[:2],[-361,-281])==8, "Restored footing")
+    require(cases["blocked library save"]["end"][1]>found[1]+.55, "Restored movement")
+    require(cases["overview"]["requests"]==[], "Overview loaded land")
+    return result
+
+
 def verify(root, tag, timings):
     folder = lambda kind: root / (kind+"-"+tag)
     client = manifest(folder("candidate"))
@@ -485,6 +518,12 @@ def verify(root, tag, timings):
         extra["图书馆檐下"] = library_walk(folder("library"),atlas,folder("candidate"))
     if "017" in decoded.get("refinements", {}):
         extra["图书馆水岸"] = shore_walk(folder("shore"),atlas,folder("candidate"))
+        # Only the original nine-part shore predates these tests. Identify
+        # it by the shipped stream so later edits cannot bypass archived runs.
+        old_shore = "4377121b561edf5a4235016a2fd1ec828b9f57fd36fd7a57257d1390b81f6ba1"
+        if decoded["refinements"]["017"] != old_shore:
+            extra["图书馆临水台地"] = shore_walk(folder("inlet"),atlas,folder("candidate"),inlet=True)
+            extra["地面与存档"] = check_saved_positions(folder("surface"),atlas)
     if "018" in decoded.get("refinements", {}):
         extra["京江通行"] = verify_routes(folder("jj"), "京江通行复测.json", atlas, surface)
         extra["京江碰撞"] = verify_obstacles(folder("block"), atlas, surface)

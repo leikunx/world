@@ -12,6 +12,7 @@ if (!out) throw Error("Pass Playwright manifest, client directory and a fresh re
 const { chromium } = createRequire(resolve(pw))("playwright");
 const plans = new Map([
   [undefined, "图书馆水岸复测.json"],
+  ["--inlet", "图书馆临水台地复测.json"],
   ["--jingjiang", "京江碰撞复测.json"],
   ["--sanjiang", "三江楼前场碰撞复测.json"],
 ]);

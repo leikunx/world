@@ -92,6 +92,25 @@ for index,obj in enumerate(lane_objects+spans+other):
                 x,y=np.rint(foot[:,:2].mean(0)).astype(int)
                 stems[y+850,x+900]=True
         continue
+    if role=="parked":
+        # A cell centre can miss an entire scooter, particularly on a slope.
+        # Test the projected body against each square it touches. The bounding
+        # box covers X and Y. The remaining separating axes are edge normals.
+        for face in tri[:,:,:2].astype(float):
+            x0,y0=np.ceil(face.min(0)-.5).astype(int)
+            x1,y1=np.floor(face.max(0)+.5).astype(int)
+            if x0< -900 or x1>=900 or y0< -850 or y1>=950:
+                raise ValueError("Vehicle outside campus")
+            cells=np.mgrid[x0:x1+1,y0:y1+1].reshape(2,-1).T
+            edges=np.roll(face,-1,axis=0)-face
+            axes=edges[:,::-1]*[1,-1]
+            margin=np.abs(axes).sum(1)*.5
+            shape=face@axes.T
+            centers=cells@axes.T
+            hit=((centers>=shape.min(0)-margin)&(centers<=shape.max(0)+margin)).all(1)
+            x,y=cells[hit].T
+            wall[y+850,x+900]=True
+        continue
     if role in ("barrier", "net"):
         # Project the lowest 22 cm of each Jingjiang frame so an overhead
         # crossbar never closes the mouth of a goal. The raked back net and
