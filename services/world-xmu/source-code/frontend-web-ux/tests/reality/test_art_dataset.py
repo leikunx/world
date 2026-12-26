@@ -48,6 +48,28 @@ class ArtEvidenceTests(unittest.TestCase):
             self.assertIn(check["维度"], DIMENSIONS)
             self.assertTrue(check["动作与预期"])
 
+    def test_forecourt_reference_frame(self):
+        folder = self.folders["412"]
+        suite = read(folder / "07-测试用例/前坪构图.json")
+        record = read(folder / suite["依据"])
+        self.assertEqual(suite["版本"], "SIM-20261227.10")
+        self.assertEqual(record["版本"], suite["版本"])
+        self.assertIn("SIM-20261227.9", suite["优先级"])
+        self.assertTrue(record["授权"])
+        ref = record["资料"][0]
+        self.assertEqual(ref["等级"], "C")
+        self.assertRegex(ref["摘要"], r"^[0-9a-f]{64}$")
+        self.assertEqual(len({v["对象"] for v in ref["观察"]}), 22)
+        for item in ref["观察"]:
+            for pixel, size in zip(item["像素"], ref["像素"]):
+                self.assertTrue(0 <= pixel < size)
+        self.assertEqual(suite["估计"]["等级"], "D")
+        self.assertEqual(len({row["编号"] for row in suite["判据"]}), 5)
+        for row in suite["判据"]:
+            self.assertEqual(row["来源"], ref["编号"])
+            self.assertIn(row["维度"], DIMENSIONS)
+            self.assertIn(row["等级"], {"C", "D"})
+
     def test_square_and_roof_sources_keep_uncertain_details_separate(self):
         catalog = read(SERVICE / "not-code/艺术学院/取证.json")["文献"]
         archived = {
