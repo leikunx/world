@@ -1,0 +1,96 @@
+{
+  "source": "../arts-detail.blend",
+  "collection": "074 艺术学院",
+  "frame": 1,
+  "yaw": -92.9794,
+  "center": [
+    3.925060987472534,
+    0.16394785046577454,
+    15.425000190734863
+  ],
+  "size": 1600,
+  "ortho_scale": 130.37619628906248,
+  "metres_per_unit": 1.0,
+  "views": {
+    "front": {
+      "position": [
+        -256.4748840332031,
+        13.717047691345215,
+        15.425000190734863
+      ],
+      "up": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "label": "正面图",
+      "labelled": "front.webp",
+      "caption_height": 90,
+      "image": "front.webp"
+    },
+    "back": {
+      "position": [
+        264.3249816894531,
+        -13.389151573181152,
+        15.425000190734863
+      ],
+      "up": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "label": "背面图",
+      "labelled": "back.webp",
+      "caption_height": 90,
+      "image": "back.webp"
+    },
+    "left": {
+      "position": [
+        17.478160858154297,
+        260.5638732910156,
+        15.425000190734863
+      ],
+      "up": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "label": "左侧图",
+      "labelled": "left.webp",
+      "caption_height": 90,
+      "image": "left.webp"
+    },
+    "right": {
+      "position": [
+        -9.62803840637207,
+        -260.2359924316406,
+        15.425000190734863
+      ],
+      "up": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "label": "右侧图",
+      "labelled": "right.webp",
+      "caption_height": 90,
+      "image": "right.webp"
+    },
+    "top": {
+      "position": [
+        3.925060987472534,
+        0.16394785046577454,
+        276.1773681640625
+      ],
+      "up": [
+        0.9986482858657837,
+        -0.051976896822452545,
+        0.0
+      ],
+      "label": "俯视图",
+      "labelled": "top.webp",
+      "caption_height": 90,
+      "image": "top.webp"
+    }
+  }
+}

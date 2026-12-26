@@ -1,0 +1,96 @@
+{
+  "source": "../arts-detail.blend",
+  "collection": "教学楼群与天台",
+  "frame": 1,
+  "yaw": 2.7502,
+  "center": [
+    6.029562473297119,
+    24.470678329467773,
+    15.425000190734863
+  ],
+  "size": 1600,
+  "ortho_scale": 128.98810157775878,
+  "metres_per_unit": 1.0,
+  "views": {
+    "front": {
+      "position": [
+        18.407690048217773,
+        -233.2083740234375,
+        15.425000190734863
+      ],
+      "up": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "label": "正面图",
+      "labelled": "front.webp",
+      "caption_height": 90,
+      "image": "front.webp"
+    },
+    "back": {
+      "position": [
+        -6.348565578460693,
+        282.14971923828125,
+        15.425000190734863
+      ],
+      "up": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "label": "背面图",
+      "labelled": "back.webp",
+      "caption_height": 90,
+      "image": "back.webp"
+    },
+    "left": {
+      "position": [
+        -251.6494903564453,
+        12.092550277709961,
+        15.425000190734863
+      ],
+      "up": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "label": "左侧图",
+      "labelled": "left.webp",
+      "caption_height": 90,
+      "image": "left.webp"
+    },
+    "right": {
+      "position": [
+        263.7086181640625,
+        36.84880828857422,
+        15.425000190734863
+      ],
+      "up": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "label": "右侧图",
+      "labelled": "right.webp",
+      "caption_height": 90,
+      "image": "right.webp"
+    },
+    "top": {
+      "position": [
+        6.029562473297119,
+        24.470678329467773,
+        273.40118408203125
+      ],
+      "up": [
+        -0.04798166826367378,
+        0.9988481998443604,
+        0.0
+      ],
+      "label": "俯视图",
+      "labelled": "top.webp",
+      "caption_height": 90,
+      "image": "top.webp"
+    }
+  }
+}

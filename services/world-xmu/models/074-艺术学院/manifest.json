@@ -1,0 +1,273 @@
+{
+  "place": "074 艺术学院",
+  "projection_level": "C",
+  "models": {
+    "white": "arts-white.blend",
+    "detail": "arts-detail.blend",
+    "glb": "arts.glb"
+  },
+  "projection_pairs": {
+    "074": {
+      "collection": "074 艺术学院",
+      "white": "white-074/views.json",
+      "detail": "detail-074/views.json"
+    },
+    "west": {
+      "collection": "西院与艺术广场",
+      "white": "white-west/views.json",
+      "detail": "detail-west/views.json"
+    },
+    "school": {
+      "collection": "教学楼群与天台",
+      "white": "white-school/views.json",
+      "detail": "detail-school/views.json"
+    },
+    "sea": {
+      "collection": "临海音乐厅与咖啡厅",
+      "white": "white-sea/views.json",
+      "detail": "detail-sea/views.json"
+    }
+  },
+  "files": {
+    "arts-detail.blend": {
+      "bytes": 6607134,
+      "sha256": "83f7ce98aafdbb29929db18a187347485020733380a36ed786caabf74d061e67"
+    },
+    "arts-white.blend": {
+      "bytes": 1541265,
+      "sha256": "b7cfebedbcc622f348f8fe5bddca67dee753ee63ded18e62ab826b15b889c7f3"
+    },
+    "arts.glb": {
+      "bytes": 32589820,
+      "sha256": "2a5454b1e5795975e16cd68c6543196355cbd795c2efe0ce5c4b89645be8ef5f"
+    },
+    "detail-074/back.webp": {
+      "bytes": 35434,
+      "sha256": "308b151f94dd8ff058a94424b912c0053c776b091daf42b0cbf30767456df016"
+    },
+    "detail-074/front.webp": {
+      "bytes": 38862,
+      "sha256": "f189a32d7cdd23c7782049ea00227195cde099fe4342ace162e1f04c9caff9cc"
+    },
+    "detail-074/left.webp": {
+      "bytes": 31996,
+      "sha256": "d0133a9ba23ed844f7ec39d006bd313d7f0ae15d63f33dea554b9d3682bd277a"
+    },
+    "detail-074/right.webp": {
+      "bytes": 58466,
+      "sha256": "cb93c6cdcbee11e190224942c745889e32a34ae17726a465e1d4040663b0096c"
+    },
+    "detail-074/top.webp": {
+      "bytes": 77378,
+      "sha256": "3ee0404674b279e15f21eeabd9c506e0e7c53f711f9751b274c89dbe9bd5c086"
+    },
+    "detail-074/views.html": {
+      "bytes": 1339,
+      "sha256": "eb9032a69ae9923ec329b3cc43e1c3d0385dd6b2ec573c3bf3efe095d85c95f6"
+    },
+    "detail-074/views.json": {
+      "bytes": 1867,
+      "sha256": "8c684e9a09d67084a7017394bdbb90e9ed51d6d73268e601455e376cec611245"
+    },
+    "detail-school/back.webp": {
+      "bytes": 35832,
+      "sha256": "5cf9b8500f9fda93a3eb4f03f3504cfc69986c39514903d334dae5f5a11126f5"
+    },
+    "detail-school/front.webp": {
+      "bytes": 43104,
+      "sha256": "1cff6efce031e9f6ab4ffdabc42f6e551825f037c09ac517d26310b14d7da632"
+    },
+    "detail-school/left.webp": {
+      "bytes": 22112,
+      "sha256": "720758d1f3e49399e2bacdf48d25287fc67c4f634046083bc25dd0c1a325faec"
+    },
+    "detail-school/right.webp": {
+      "bytes": 18548,
+      "sha256": "7616b609022b7acc86d02ec3bf6000e8dfd501f425077d65fd3c49cf116ef3f2"
+    },
+    "detail-school/top.webp": {
+      "bytes": 23832,
+      "sha256": "a15e44939add50e6975d841174d679695aff1c5097ae63db2fb86a8f41b4ef81"
+    },
+    "detail-school/views.html": {
+      "bytes": 1349,
+      "sha256": "41b7f3298e6c32864316729c420787789b26dc8d90e10b8c802daa99ce6582bd"
+    },
+    "detail-school/views.json": {
+      "bytes": 1868,
+      "sha256": "96539a2c00da7ea49323dbdcb8f8e6b285f7f1c061e82507587fa7e265628d10"
+    },
+    "detail-sea/back.webp": {
+      "bytes": 26646,
+      "sha256": "e00095d8e598527158461efcfeb389681a7249a3a6f9ac45296a7165cacd319f"
+    },
+    "detail-sea/front.webp": {
+      "bytes": 43812,
+      "sha256": "39b93b43b1823caf7686b8687ad1aae4b2d46251f4c1e4a222e19add16c26ccd"
+    },
+    "detail-sea/left.webp": {
+      "bytes": 30184,
+      "sha256": "71cdbd1ef829eb2d2173a575723644ae27e8e6aca2a7905fc49a2db27f184e10"
+    },
+    "detail-sea/right.webp": {
+      "bytes": 38820,
+      "sha256": "0fc357be8323e3a13d244fae5a26a837a243e506cdfeef17e80a27507a2b0568"
+    },
+    "detail-sea/top.webp": {
+      "bytes": 59830,
+      "sha256": "f0b4452c3d8a98d04594c0e16a1849d27ae2c76459b2fb92547a9f5e000bccd5"
+    },
+    "detail-sea/views.html": {
+      "bytes": 1361,
+      "sha256": "f05aeac20d3383725d9c6f95d7e35dd3de0dbe7744b03b29cfd465b680dde4f6"
+    },
+    "detail-sea/views.json": {
+      "bytes": 1879,
+      "sha256": "9127b5f1765e935ae8fb29c53782120644bb7e9450149f2ac604a87ffbce0a10"
+    },
+    "detail-west/back.webp": {
+      "bytes": 21206,
+      "sha256": "26bf561a1bb85a4c6c323bdb0df0623d2613e2a20da6030f6b5acd6c6fbf8937"
+    },
+    "detail-west/front.webp": {
+      "bytes": 26486,
+      "sha256": "c7af2e2e5d564b633613e6a91d61e711c70995dc54426b3b46a632b1c62cfca0"
+    },
+    "detail-west/left.webp": {
+      "bytes": 19038,
+      "sha256": "7d8be557fd76f9491a283bd2077863bb6aa4dbeaa5d322d63486bb92c353a347"
+    },
+    "detail-west/right.webp": {
+      "bytes": 27968,
+      "sha256": "7fad0d4cdba6cc8855b4e15ba77ad5df524e234d83ebdc28a709650145c3db06"
+    },
+    "detail-west/top.webp": {
+      "bytes": 49420,
+      "sha256": "587e57ac1bce2905f7757dfdca6d8687ce18caa946420e1b3a8e2aa0d39bd4f6"
+    },
+    "detail-west/views.html": {
+      "bytes": 1349,
+      "sha256": "ff2b5f8ddeeb51af46724a4de3939b4d7911094399c796b1869eda1e1f0034a0"
+    },
+    "detail-west/views.json": {
+      "bytes": 1871,
+      "sha256": "43268d59fb8594c22457d8cc1b7ac3acda3e7a2ae39743871da11695cddf718d"
+    },
+    "exports.json": {
+      "bytes": 1853,
+      "sha256": "ba6f26f601ca0e52fe9d20549c5b62ab5afff30225701c05df9d56492bff6875"
+    },
+    "white-074/back.webp": {
+      "bytes": 25734,
+      "sha256": "16d778cb29799b1ea544ef6fbddc8168dbf5b54d9815fb1d659daddc9547a2f1"
+    },
+    "white-074/front.webp": {
+      "bytes": 27110,
+      "sha256": "ea94ab64ea265022a9e88cc631c5af0c1aa087b623f7745dd6fd5b2a26c1d3f3"
+    },
+    "white-074/left.webp": {
+      "bytes": 29406,
+      "sha256": "326f86766f12f09388603417e9ffff13623e66a5032cb6b0fecab3988ed642e9"
+    },
+    "white-074/right.webp": {
+      "bytes": 34260,
+      "sha256": "c4536f621a517ddfa7718b1529885d910c37d42d0e881ffb51eac9436ac2c01e"
+    },
+    "white-074/top.webp": {
+      "bytes": 31166,
+      "sha256": "0c4de22c6acd322986f25749c38948c2fbb87e150a6cdffc71d84a132a00995e"
+    },
+    "white-074/views.html": {
+      "bytes": 1339,
+      "sha256": "eb9032a69ae9923ec329b3cc43e1c3d0385dd6b2ec573c3bf3efe095d85c95f6"
+    },
+    "white-074/views.json": {
+      "bytes": 1866,
+      "sha256": "3e17542386b1e97583ad50e6edd128c2f0c569ca0d6eff5888d6ea5eb8ba7427"
+    },
+    "white-school/back.webp": {
+      "bytes": 27744,
+      "sha256": "a03d32e4ec53a933b9929d6e58fdbe1cd630f9772c0a78e6479413b64f1842ca"
+    },
+    "white-school/front.webp": {
+      "bytes": 21166,
+      "sha256": "7e8813db76dbf1d904eca50b2f2562fc13fc004c6cf85c5f58c39a2a1d368193"
+    },
+    "white-school/left.webp": {
+      "bytes": 12782,
+      "sha256": "4a192d90ebf296a474b064f03fa314acddf5d42c7ebd730dd59a97a8792b1168"
+    },
+    "white-school/right.webp": {
+      "bytes": 15494,
+      "sha256": "4dbe89fede5a7558045b1688cacf61e978612b20d969088165982c08e2227069"
+    },
+    "white-school/top.webp": {
+      "bytes": 16664,
+      "sha256": "05a948978fe09f1ecfd0c4032fdfc02752219954d49eecde4c093d310981e3fd"
+    },
+    "white-school/views.html": {
+      "bytes": 1349,
+      "sha256": "41b7f3298e6c32864316729c420787789b26dc8d90e10b8c802daa99ce6582bd"
+    },
+    "white-school/views.json": {
+      "bytes": 1867,
+      "sha256": "ce276ca97c540a6406fdc5bfb121fb4a45be6867c0937b7cb9f3a12d22348601"
+    },
+    "white-sea/back.webp": {
+      "bytes": 19890,
+      "sha256": "8d0a4a4f6959398ed2bcff30295a7b2fcb12d33137a4ed8fd7b741637289c667"
+    },
+    "white-sea/front.webp": {
+      "bytes": 30604,
+      "sha256": "868fc6e6802d9480c5210cef6e25ffa6e013c627a9ed281ed53ee403160cace0"
+    },
+    "white-sea/left.webp": {
+      "bytes": 22118,
+      "sha256": "2f3237700084d551644d63879d27e3d378844d4afb5d69daa91782f55e1dff1b"
+    },
+    "white-sea/right.webp": {
+      "bytes": 24608,
+      "sha256": "dd86105344f8dc0d33b1684dd5870e6ea8b14a9c5031a3a7b8d9ff92e2a0a360"
+    },
+    "white-sea/top.webp": {
+      "bytes": 29198,
+      "sha256": "85cae02203656d53178dbbad72187bc3686c7a4a334dcc5296c1a8f1ac46e551"
+    },
+    "white-sea/views.html": {
+      "bytes": 1361,
+      "sha256": "f05aeac20d3383725d9c6f95d7e35dd3de0dbe7744b03b29cfd465b680dde4f6"
+    },
+    "white-sea/views.json": {
+      "bytes": 1878,
+      "sha256": "9a23eda03d6e2c716dbdcd8bdbd350acaf4ac34f941aaff0ff1ce0256cbdf0bd"
+    },
+    "white-west/back.webp": {
+      "bytes": 16304,
+      "sha256": "06d941ea60b194e9b7de874d12ad9b27959824b762d9043453b1685838e4788d"
+    },
+    "white-west/front.webp": {
+      "bytes": 18428,
+      "sha256": "7202681f7665fbc9c9a34cc673a44d602c2dc926f19958dfdb637db25774697e"
+    },
+    "white-west/left.webp": {
+      "bytes": 14664,
+      "sha256": "54ba77610086967b951e8614ac469f2a8c49d3e9d06b54df4c355d8d8149d8dc"
+    },
+    "white-west/right.webp": {
+      "bytes": 19052,
+      "sha256": "ae366eac30ee298f9ffd31d8f43cc11daf53272d26d4f22ad184f486617d0859"
+    },
+    "white-west/top.webp": {
+      "bytes": 21100,
+      "sha256": "155e09bd01ce307de39dcddb8b053ce06f17c425d8276234e3b0af0337273178"
+    },
+    "white-west/views.html": {
+      "bytes": 1349,
+      "sha256": "ff2b5f8ddeeb51af46724a4de3939b4d7911094399c796b1869eda1e1f0034a0"
+    },
+    "white-west/views.json": {
+      "bytes": 1870,
+      "sha256": "6f98a49e69939564574c8de0780001efc4b51c8c502eafb3e3f868fc2b6003cc"
+    }
+  }
+}

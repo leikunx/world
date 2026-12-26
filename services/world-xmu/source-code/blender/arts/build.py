@@ -22,8 +22,8 @@ from build import template
 from massing import Mesh, profile
 from refine import write_glb
 
-# Numbered subcollections. The bridge connects A to F, a separate bridge
-# carries the historic inscription directly over the entrance.
+# The A–F diagonal bridge carries the historic inscription on its southwest
+# face. Keep both views of this structure in the same numbered collection.
 SECTIONS = {
     "西院与艺术广场": (412, 413, 414, 415),
     "教学楼群与天台": (417, 418, 419, 420, 421, 422, 423, 424, 425, 428, 429, 430),

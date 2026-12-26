@@ -1,0 +1,96 @@
+{
+  "source": "../arts-detail.blend",
+  "collection": "临海音乐厅与咖啡厅",
+  "frame": 1,
+  "yaw": 6.3017,
+  "center": [
+    10.848873138427734,
+    -27.552120208740234,
+    12.273419380187988
+  ],
+  "size": 1600,
+  "ortho_scale": 72.54415168762206,
+  "metres_per_unit": 1.0,
+  "views": {
+    "front": {
+      "position": [
+        26.774307250976562,
+        -171.76376342773438,
+        12.273419380187988
+      ],
+      "up": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "label": "正面图",
+      "labelled": "front.webp",
+      "caption_height": 90,
+      "image": "front.webp"
+    },
+    "back": {
+      "position": [
+        -5.07656192779541,
+        116.65951538085938,
+        12.273419380187988
+      ],
+      "up": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "label": "背面图",
+      "labelled": "back.webp",
+      "caption_height": 90,
+      "image": "back.webp"
+    },
+    "left": {
+      "position": [
+        -133.36276245117188,
+        -43.47755432128906,
+        12.273419380187988
+      ],
+      "up": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "label": "左侧图",
+      "labelled": "left.webp",
+      "caption_height": 90,
+      "image": "left.webp"
+    },
+    "right": {
+      "position": [
+        155.06051635742188,
+        -11.62668514251709,
+        12.273419380187988
+      ],
+      "up": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "label": "右侧图",
+      "labelled": "right.webp",
+      "caption_height": 90,
+      "image": "right.webp"
+    },
+    "top": {
+      "position": [
+        10.848873138427734,
+        -27.552120208740234,
+        157.36172485351562
+      ],
+      "up": [
+        -0.1097637414932251,
+        0.9939576983451843,
+        0.0
+      ],
+      "label": "俯视图",
+      "labelled": "top.webp",
+      "caption_height": 90,
+      "image": "top.webp"
+    }
+  }
+}

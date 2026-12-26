@@ -1,0 +1,96 @@
+{
+  "source": "../arts-detail.blend",
+  "collection": "西院与艺术广场",
+  "frame": 1,
+  "yaw": -92.9794,
+  "center": [
+    -2.2546300888061523,
+    -4.629309177398682,
+    9.942999839782715
+  ],
+  "size": 1600,
+  "ortho_scale": 112.18201217651367,
+  "metres_per_unit": 1.0,
+  "views": {
+    "front": {
+      "position": [
+        -226.3153839111328,
+        7.032436847686768,
+        9.942999839782715
+      ],
+      "up": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "label": "正面图",
+      "labelled": "front.webp",
+      "caption_height": 90,
+      "image": "front.webp"
+    },
+    "back": {
+      "position": [
+        221.80613708496094,
+        -16.29105567932129,
+        9.942999839782715
+      ],
+      "up": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "label": "背面图",
+      "labelled": "back.webp",
+      "caption_height": 90,
+      "image": "back.webp"
+    },
+    "left": {
+      "position": [
+        9.407115936279297,
+        219.43145751953125,
+        9.942999839782715
+      ],
+      "up": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "label": "左侧图",
+      "labelled": "left.webp",
+      "caption_height": 90,
+      "image": "left.webp"
+    },
+    "right": {
+      "position": [
+        -13.916376113891602,
+        -228.6900634765625,
+        9.942999839782715
+      ],
+      "up": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "label": "右侧图",
+      "labelled": "right.webp",
+      "caption_height": 90,
+      "image": "right.webp"
+    },
+    "top": {
+      "position": [
+        -2.2546300888061523,
+        -4.629309177398682,
+        234.30702209472656
+      ],
+      "up": [
+        0.9986482858657837,
+        -0.051976896822452545,
+        0.0
+      ],
+      "label": "俯视图",
+      "labelled": "top.webp",
+      "caption_height": 90,
+      "image": "top.webp"
+    }
+  }
+}
