@@ -1,5 +1,6 @@
 // Opt-in, unauthenticated check of this service's public game. Never use
 // a signed-in browser, an arbitrary URL, a saved game or an analytics event.
+import { returningPlayer } from "./returning-player.mjs";
 import { chromium, devices } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
@@ -53,6 +54,7 @@ async function visit(mobile) {
         : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }),
       extraHTTPHeaders: { DNT: "1" },
     });
+    await page.addInitScript(returningPlayer, true);
     page.setDefaultTimeout(20000);
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));

@@ -1,4 +1,5 @@
 // New browser and empty HTTP cache for each desktop sample. OS shader caches can survive a relaunch.
+import { returningPlayer } from "./returning-player.mjs";
 import { watchStartup } from "./critical-requests.mjs";
 import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
@@ -12,6 +13,7 @@ for (const channel of channels.length ? channels : ["chrome", "msedge"]) {
       viewport: { width: 1440, height: 900 },
       deviceScaleFactor: 2,
     });
+    await page.addInitScript(returningPlayer, true);
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => {

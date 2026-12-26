@@ -1,4 +1,5 @@
 // Run against an already built release with Chrome. Use a new profile for every sample.
+import { returningPlayer } from "./returning-player.mjs";
 import { watchStartup } from "./critical-requests.mjs";
 import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
@@ -16,6 +17,7 @@ for (let trial = 0; trial < trials; trial++) {
       isMobile: true,
       hasTouch: true,
     });
+    await page.addInitScript(returningPlayer, true);
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Network.enable");
     const checkStartup = await watchStartup(cdp, "mobile");

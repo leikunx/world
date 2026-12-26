@@ -105,6 +105,8 @@ test("storage access denied still permits play without a server fallback", async
     }),
   );
   await page.goto("/");
+  await page.getByLabel("游戏昵称").fill("本次漫游");
+  await page.getByRole("button", { name: "确认昵称" }).click();
   await expect(page.locator("#hud")).toBeVisible({ timeout: 15000 });
   await expect(page.locator("#saveStatus")).toContainText("存储不可用");
   await expect(page.locator("#save")).toBeDisabled();

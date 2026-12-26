@@ -23,7 +23,7 @@ export const regions = [...new Set(sites.map(region))];
 export const stampDate = (time: number) =>
   new Date(time + 8 * 3600000).toISOString().slice(0, 16).replace("T", " ");
 export const formatDay = (time: number) => stampDate(time).slice(0, 10).replaceAll("-", ".");
-export type Stamp = Mark & { online?: boolean };
+export type Stamp = Mark & { online?: boolean; name?: string };
 export class StampBook {
   readonly marks = new Map<string, Stamp>();
   title = "";
@@ -52,13 +52,14 @@ export class StampBook {
       this.stored = false;
     }
   }
-  add(m: Mark, online = false) {
+  add(m: Stamp, online = false) {
     const old = this.marks.get(m.site);
     this.marks.set(m.site, {
       site: m.site,
       at: Math.min(old?.at ?? m.at, m.at),
       together: !!old?.together || m.together,
       online: online || !!old?.online,
+      name: old && old.at <= m.at ? old.name : m.name,
     });
   }
   merge(server: Mark[]) {

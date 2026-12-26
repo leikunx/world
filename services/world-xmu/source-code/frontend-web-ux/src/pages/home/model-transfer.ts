@@ -101,6 +101,8 @@ async function request(file: string, background: boolean, schedule?: PartSchedul
     const name = key(file);
     const parts = catalog[name];
     if (!parts || retryAt.get(file) === Infinity) throw new MissingTransfer(name);
+    if (!background && typeof window !== "undefined")
+      window.simingStartup?.include(parts.files.map((path) => new URL(path, location.href).href));
     const warm = prepared.get(file);
     warm?.pause.claim(background ? "low" : "high");
     prepared.delete(file);
@@ -115,7 +117,10 @@ async function request(file: string, background: boolean, schedule?: PartSchedul
     });
   }
   // Development and offline inspection use source GLBs directly.
-  const bytes = (await download("/assets/" + file, { offlineFallback })).buffer;
+  const url = "/assets/" + file;
+  if (!background && typeof window !== "undefined")
+    window.simingStartup?.include([new URL(url, location.href).href]);
+  const bytes = (await download(url, { offlineFallback })).buffer;
   return siming ? unpackSiming(bytes) : bytes;
 }
 

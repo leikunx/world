@@ -1142,7 +1142,6 @@ export class Input {
     el("hud").hidden = false;
     el("status").hidden = true;
     this.refresh(0);
-    if (new URLSearchParams(location.search).get("feedback") === "1") el("reportIssue").click();
     return (dt: number, time: number) => {
       if (document.querySelector("dialog[open]") || document.hidden) return false;
       if (this.ride?.active) {

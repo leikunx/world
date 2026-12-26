@@ -1,5 +1,6 @@
 // Run against the built client. Deliberately withhold one transfer while
 // exercising real controls. No game internals or developer globals required.
+import { returningPlayer } from "./returning-player.mjs";
 import { detailFile } from "./release-parts.mjs";
 import { chromium, expect } from "@playwright/test";
 const origin = process.argv[2] || "http://127.0.0.1:5298/";
@@ -9,6 +10,7 @@ try {
   for (const scenario of ["cancel", "teleport", "failure", "flight", "tour", "roof", "bridge"]) {
     const page = await browser.newPage({ viewport: { width: 1360, height: 880 } });
     try {
+      await page.addInitScript(returningPlayer, true);
       const errors = [],
         saves = [];
       page.on("pageerror", (e) => errors.push(e.message));

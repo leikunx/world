@@ -1,0 +1,362 @@
+body {
+  margin: 0;
+}
+#root[inert] {
+  visibility: hidden;
+}
+#welcome,
+#welcome * {
+  box-sizing: border-box;
+}
+#welcome {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  height: var(--visible, 100dvh);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: 58% 42%;
+  align-items: center;
+  isolation: isolate;
+  background: linear-gradient(#77c7df, #c3e9e7 41%, #ffedc9 65%, #71bcc1 76%, #176a80);
+  color: #123e50;
+  font:
+    16px/1.5 -apple-system,
+    BlinkMacSystemFont,
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+}
+#welcome [hidden] {
+  display: none !important;
+}
+#welcome .bay {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: clip;
+}
+#welcome .bay svg {
+  stroke: none;
+  stroke-width: 1;
+  stroke-linecap: butt;
+  fill: black;
+  position: absolute;
+  left: 29%;
+  top: 72%;
+  transform: translate(-50%, -65%);
+  height: 101%;
+  width: auto;
+  overflow: visible;
+}
+#welcome .masthead {
+  text-align: center;
+  align-self: start;
+  margin-top: min(13vh, 10vw);
+  color: #104560;
+  text-shadow: 0 2px 12px #ffffff80;
+}
+#welcome h1 {
+  margin: 0;
+  font:
+    bold clamp(42px, 8.3vh, 7vw) / 1.25 "Songti SC",
+    "STSong",
+    "Noto Serif CJK SC",
+    serif;
+  letter-spacing: 0.14em;
+  padding-left: 0.14em;
+}
+#welcome .masthead span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2em;
+  font:
+    600 clamp(10px, 1.4vh, 15px) / 2.6 system-ui,
+    sans-serif;
+  letter-spacing: 0.31em;
+}
+#welcome .masthead span::before,
+#welcome .masthead span::after {
+  content: "";
+  height: 1px;
+  width: 3.3em;
+  background: currentColor;
+  opacity: 0.55;
+}
+#welcome .boarding {
+  width: min(91%, 396px);
+  padding: clamp(22px, 3vw, 38px);
+  margin: max(16px, env(safe-area-inset-top)) 0 max(16px, env(safe-area-inset-bottom));
+  border: 1px solid #fff;
+  border-radius: 26px;
+  background: linear-gradient(145deg, #fffefa, #f6fcfcf7);
+  box-shadow:
+    0 16px 48px -12px #10394e4d,
+    0 3px 12px #16455512;
+}
+#welcome form {
+  margin: 0;
+}
+#welcome label {
+  display: block;
+  font-size: 21px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  margin-bottom: 13px;
+}
+#welcome .nameField {
+  position: relative;
+}
+#nickname {
+  appearance: none;
+  background: #fff;
+  color: #123e50;
+  font: inherit;
+  font-size: 17px;
+  padding: 12px 15px;
+  height: 50px;
+  width: 100%;
+  box-shadow: inset 0 1px 3px #25556b0a;
+  border: 1px solid #abc4c9;
+  border-radius: 12px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#nickname::placeholder {
+  color: #6a828a;
+  font-size: 16px;
+}
+#nickname:read-only {
+  padding-right: 64px;
+  cursor: text;
+}
+#nickname:focus,
+#welcome button:focus-visible {
+  outline: 3px solid #158b9847;
+  outline-offset: 1px;
+  border-color: #0c818c;
+}
+#nickname[aria-invalid] {
+  border-color: #b43b26;
+}
+#welcome p {
+  font-size: 14px;
+  line-height: 1.65;
+  margin: 12px 0 20px;
+  color: #47616e;
+}
+#welcome #nameError {
+  margin: 8px 0;
+  color: #ac341f;
+}
+#welcome button {
+  appearance: none;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  color: #006d79;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+#welcome button:active {
+  transform: translateY(1px);
+  filter: brightness(0.94);
+}
+#welcome #editNickname {
+  position: absolute;
+  inset: 3px 4px 3px auto;
+  font-size: 14px;
+  min-width: 56px;
+  border-radius: 9px;
+}
+#welcome #confirmNickname,
+#welcome #confirmedName {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  border-radius: 12px;
+  background: #086c77;
+  color: white;
+  letter-spacing: 0.04em;
+}
+#welcome #confirmNickname svg {
+  width: 20px;
+  height: 20px;
+}
+#welcome #confirmNickname:hover {
+  background: #075c69;
+}
+#welcome #confirmedName {
+  background: #e1f4ee;
+  color: #146357;
+  font-weight: 550;
+  letter-spacing: 0;
+  padding: 6px;
+}
+#welcome #confirmedName::before {
+  content: "";
+  width: 10px;
+  height: 5px;
+  border: solid;
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg) translateY(-2px);
+}
+#startup {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-top: 1px solid #dce8e9;
+  margin-top: 24px;
+  padding-top: 18px;
+  font-size: 14px;
+  gap: 6px;
+}
+#resourceCount {
+  color: #106577;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#welcome #retryStartup {
+  flex-shrink: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#resourceProgress {
+  appearance: none;
+  display: block;
+  margin-top: 10px;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  background: #dce9eb;
+  border-radius: 6px;
+  overflow: hidden;
+}
+#resourceProgress::-webkit-progress-bar {
+  background: #dce9eb;
+}
+#resourceProgress::-webkit-progress-value {
+  background: linear-gradient(90deg, #158491, #28b39d);
+  border-radius: 6px;
+}
+#resourceProgress::-moz-progress-bar {
+  background: #138a86;
+}
+@media (min-aspect-ratio: 2/1) {
+  #welcome .bay svg {
+    width: 175%;
+    height: auto;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  #welcome {
+    grid-template: minmax(140px, 1fr) auto / 1fr;
+  }
+  #welcome .bay {
+    grid-area: 1 / 1 / 2 / 2;
+    overflow: visible;
+  }
+  #welcome .bay svg {
+    top: 90%;
+    left: 50%;
+    height: min(151%, 145vw);
+  }
+  #welcome .masthead {
+    grid-area: 1 / 1 / 2 / 2;
+    margin-top: max(4.7vh, env(safe-area-inset-top));
+  }
+  #welcome h1 {
+    font-size: clamp(35px, 5.6vh, 62px);
+  }
+  #welcome .masthead span {
+    font-size: clamp(9px, 1.2vh, 14px);
+  }
+  #welcome .boarding {
+    grid-area: 2 / 1;
+    justify-self: center;
+    margin: 0 0 max(5vh, env(safe-area-inset-bottom));
+    padding: clamp(20px, 6vw, 32px);
+    border-radius: 22px;
+  }
+  #startup {
+    margin-top: 18px;
+    padding-top: 14px;
+  }
+}
+@media (max-width: 360px) and (orientation: portrait) {
+  #welcome #nameHint {
+    font-size: 13px;
+  }
+  #welcome .boarding {
+    padding: 16px;
+  }
+  #welcome .masthead {
+    margin-top: max(10px, env(safe-area-inset-top));
+  }
+}
+@media (max-height: 520px), (max-width: 700px) and (orientation: landscape) {
+  #welcome {
+    grid-template-columns: 50% 50%;
+  }
+  #welcome .boarding {
+    padding: 16px 20px;
+  }
+  #welcome .bay svg {
+    left: 25%;
+  }
+  #welcome .masthead {
+    margin-top: 7vh;
+  }
+  #welcome h1 {
+    font-size: 34px;
+  }
+  #welcome #nameHint {
+    font-size: 13px;
+    margin: 8px 0 11px;
+  }
+  #welcome label {
+    font-size: 17px;
+    margin-bottom: 6px;
+  }
+  #nickname,
+  #welcome #confirmNickname,
+  #welcome #confirmedName {
+    height: 44px;
+    min-height: 44px;
+  }
+  #startup {
+    margin-top: 12px;
+    padding-top: 10px;
+  }
+}
+#welcome.small {
+  grid-template: auto / 1fr;
+}
+#welcome.small .masthead {
+  display: none;
+}
+#welcome.small .boarding {
+  grid-area: 1 / 1 / 2 / 2;
+  justify-self: center;
+  padding: 17px 21px;
+  margin: 10px 0;
+}
+#welcome.small .bay {
+  grid-area: auto;
+}
+#welcome.small #startup {
+  margin-top: 12px;
+  padding-top: 10px;
+}
+#welcome.small p {
+  margin: 8px 0 12px;
+}

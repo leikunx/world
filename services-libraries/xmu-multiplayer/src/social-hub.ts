@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { Guest } from "./social-presence";
 import { Campus, roomLimit } from "./social-room";
 import { Guard, guestCPU, type ClockSample } from "./social-pressure";
-import { livePath, type Person } from "./social-protocol";
+import { cleanName, livePath, type Person } from "./social-protocol";
 import { socialStore, type StampSites } from "./social-store";
 
 export type { StampSites } from "./social-store";
@@ -87,7 +87,7 @@ export function startHub(options: HubOptions) {
     port: options.port,
     hostname: options.local?.hostname ?? "127.0.0.1",
     maxRequestBodySize: options.local?.maxBody ?? 512,
-    fetch(req, srv) {
+    async fetch(req, srv) {
       const path = new URL(req.url).pathname;
       if (options.local && !path.startsWith(livePath)) return options.local.fetch(req);
       const headers = new Headers({ "Cache-Control": "no-store" });
@@ -117,7 +117,21 @@ export function startHub(options: HubOptions) {
       const cookie =
         new Bun.CookieMap(req.headers.get("cookie") ?? "").get(cookieName) ?? undefined;
       if (path === livePath + "session" && req.method === "POST") {
-        const { me, key } = roomFor(id).db.session(cookie);
+        // Set the chosen name before the first presence update or stamp. Old
+        // clients and the other campuses still use the bodyless handshake.
+        let nickname: string | undefined;
+        if (id === "siming" && req.headers.get("content-type") === "application/json") {
+          const data = await req.json().catch(() => null);
+          nickname = cleanName(data?.name);
+          if (!nickname) return reply({ error: "nickname" }, 400);
+        }
+        const room = roomFor(id);
+        const { me, key } = room.db.session(cookie);
+        // A second tab must not rename the player currently in the room.
+        if (nickname && nickname !== me.name && !room.active.has(me.id)) {
+          room.db.rename(me.id, nickname);
+          me.name = nickname;
+        }
         if (key)
           headers.set(
             "Set-Cookie",

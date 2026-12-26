@@ -62,8 +62,10 @@ export function observe(input) {
   const seed = typeof input === "number" ? input : input.seed;
   // Use the player's single-person setting in the isolated, empty browser.
   // Camera tests must not join a public group or record other visitors.
-  if (window === window.top && /^https?:$/.test(location.protocol))
+  if (window === window.top && /^https?:$/.test(location.protocol)) {
     localStorage.setItem("siming.campus.v1", JSON.stringify({ enabled: false }));
+    localStorage.setItem("siming.nickname.v1", "校园取景");
+  }
   // No scene, save, position or movement input is assigned.
   Object.defineProperty(navigator, "doNotTrack", { value: "1" });
   let n = seed;

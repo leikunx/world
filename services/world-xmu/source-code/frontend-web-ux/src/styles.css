@@ -692,29 +692,6 @@ p {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-#status strong {
-  font-size: 26px;
-  letter-spacing: 0.2em;
-  margin-right: -0.2em;
-}
-#status small {
-  letter-spacing: 0.26em;
-  font-size: 11px;
-  color: #ffdc87;
-}
-#status i {
-  height: 3px;
-  border-radius: 3px;
-  margin-top: 8px;
-  background: linear-gradient(to right, #ffcb4a00, #ffcb4a, #ffcb4a00) -120px 0 / 120px 3px
-    no-repeat #ffffff24;
-  animation: forward 1.26s linear infinite;
-}
-@keyframes forward {
-  to {
-    background-position: 160px 0;
-  }
-}
 #returning {
   width: min(390px, 92vw);
 }
