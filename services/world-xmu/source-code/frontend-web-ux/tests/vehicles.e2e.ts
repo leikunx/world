@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { spawn } from "../src/pages/home/geography";
+import { waitForCar } from "./vehicle-ready";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
@@ -87,11 +88,20 @@ test("出生点冲刺、摩托加速与仪表、展开飞翼、换装和时段�
   await page.screenshot({ path: info.outputPath("wing-restored.jpg"), quality: 94 });
   await expect(world).toHaveAttribute("data-canopy", "closed");
   const altitude = await page.evaluate(() => window.game.height);
-  await k.press("f");
-  await expect(world).toHaveAttribute("data-travel", "drop");
-  await expect(world).toHaveAttribute("data-canopy", "opening");
-  await expect(world).toHaveAttribute("data-canopy", "landing");
-  expect(await page.evaluate(() => window.game.height)).toBeGreaterThan(altitude - 14);
+  // Sample on the animation frame that first shows the full canopy. A later
+  // round trip to read height includes the continuing accelerated descent.
+  const [, landing] = await Promise.all([
+    page.waitForFunction(() => {
+      const { travel, canopy } = document.getElementById("world")!.dataset;
+      return travel === "drop" && canopy === "opening";
+    }),
+    page.waitForFunction(() => {
+      const { travel, canopy } = document.getElementById("world")!.dataset;
+      return travel === "drop" && canopy === "landing" && window.game.height;
+    }),
+    k.press("f"),
+  ]);
+  expect(await landing.jsonValue()).toBeGreaterThan(altitude - 14);
   await page.screenshot({ path: info.outputPath("wing-landing.jpg"), quality: 94 });
   await expect(world).toHaveAttribute("data-pose", "Drop");
   await expect(page.locator("#bike")).toBeHidden();
@@ -136,8 +146,7 @@ test("switch car view with V, save locally and resume with the same parked posit
   page,
 }) => {
   const view = page.locator("#perspective");
-  await page.goto("/");
-  await expect(page.locator("#world")).toHaveAttribute("data-travel", "walk");
+  await waitForCar(page);
   await page.keyboard.press("e");
   await expect(view).toContainText("车头视角");
   await page.keyboard.press("v");

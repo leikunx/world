@@ -1,12 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { waitForCar } from "./vehicle-ready";
 
 const projector = /\/headlamps(?:\.ts|-[\w-]+\.js)(?:\?.*)?$/;
-
-// The HUD reports "walk" before the first actor frame. E is accepted once
-// either vehicle body has joined the scene, including the light preview.
-async function waitForCar(page: Page) {
-  await page.locator('#world[data-car-preview="gt3"], #world[data-car-model="gt3"]').waitFor();
-}
 
 for (const mobile of [false, true]) {
   test.describe(mobile ? "phone lights" : "desktop lights", () => {
