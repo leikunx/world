@@ -11,6 +11,7 @@ import { chaseState, follow } from "../src/pages/home/follow-camera";
 import { Game, distance, stops, type Point } from "../src/pages/home/game";
 import { walkFromScene } from "../src/pages/home/scene-guide";
 import reference from "../../../test/dataset/412-艺术学院西院停车前坪/01-真实资料/前坪构图.json";
+import court from "../../../test/dataset/412-艺术学院西院停车前坪/07-测试用例/前坪构图.json";
 
 const index = stops.findIndex((s) => s.name === "艺术学院");
 const stop = stops[index]!;
@@ -41,8 +42,7 @@ function arrive(mode: "walk" | "car" | "flight" | "roof" = "walk") {
   expect(game.flying || game.onRoof || game.firstPerson).toBe(false);
   expect(game.visited.has(index)).toBe(true);
   expect(game.stampArrival).toBe(index);
-  expect(game.subject.x).toBeCloseTo(439.02, 2);
-  expect(game.subject.z).toBeCloseTo(407.79, 2);
+  expect([game.subject.x, game.height, game.subject.z]).toEqual(court.估计.地面);
   expect(game.view).toBeCloseTo(1.08349, 4);
   expect(game.pitch).toBeCloseTo(0.0918, 4);
   expect(distance(game.subject, target)).toBeLessThan(0.001);

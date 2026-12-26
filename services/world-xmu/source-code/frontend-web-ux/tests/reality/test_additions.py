@@ -11,11 +11,11 @@ ADDITION_VERSION = "SIM-20261226.1"
 OFFICIAL_DOCS = "not-code/思明生活服务与园区入口/校方资料.json"
 # Preserve both the frozen scoring inputs and the existing activity routes.
 FROZEN = {
-    "索引.json": "67004a69dc35ce196a6249e81286d3d1a74ca72fc632aecd8fe7cf5259d023b1",
+    "索引.json": "29f18e6a22c6c27245f62598ce7d376dfb68c06960a94f3e713799e41f70f8f4",
     "断言清单.json": "fc4532cb2b8723766e2a359ffc74bec7be4ec628cb1ac054b447a73ba2535912",
     "评分约定.json": "c1a4dcde8a12ca4beca6c2d1858ac9c14bcf992a082fc9a371f647fe6b02a1c0",
     "沙盘取景.json": "6a92ee44a4ebaa1c4a35f18eaa340dc7cc8e207ddfcb6fc4a3712e16df7204ae",
-    "路线.json": "67410bb3f27cb1b9deb3f28bc4c21511af8fdb56eca0aea508596a17445fda97",
+    "路线.json": "62bdc6bd77cbb036ea9565c23576c076c539eb219e81fae4dfd481e4022d2313",
 }
 
 

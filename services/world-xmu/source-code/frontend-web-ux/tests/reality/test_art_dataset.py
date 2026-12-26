@@ -19,11 +19,11 @@ class ArtEvidenceTests(unittest.TestCase):
 
     def test_existing_scores_and_routes(self):
         expected = {
-            "索引.json": "67004a69dc35ce196a6249e81286d3d1a74ca72fc632aecd8fe7cf5259d023b1",
+            "索引.json": "29f18e6a22c6c27245f62598ce7d376dfb68c06960a94f3e713799e41f70f8f4",
             "断言清单.json": "fc4532cb2b8723766e2a359ffc74bec7be4ec628cb1ac054b447a73ba2535912",
             "评分约定.json": "c1a4dcde8a12ca4beca6c2d1858ac9c14bcf992a082fc9a371f647fe6b02a1c0",
             "沙盘取景.json": "6a92ee44a4ebaa1c4a35f18eaa340dc7cc8e207ddfcb6fc4a3712e16df7204ae",
-            "路线.json": "67410bb3f27cb1b9deb3f28bc4c21511af8fdb56eca0aea508596a17445fda97",
+            "路线.json": "62bdc6bd77cbb036ea9565c23576c076c539eb219e81fae4dfd481e4022d2313",
         }
         for filename, checksum in expected.items():
             self.assertEqual(digest(DATA / filename), checksum, filename)
@@ -69,6 +69,19 @@ class ArtEvidenceTests(unittest.TestCase):
             self.assertEqual(row["来源"], ref["编号"])
             self.assertIn(row["维度"], DIMENSIONS)
             self.assertIn(row["等级"], {"C", "D"})
+
+    def test_art_directory_and_release_route_start_in_the_framed_court(self):
+        frame = read(self.folders["412"] / "07-测试用例/前坪构图.json")
+        x, _, z = frame["估计"]["地面"]
+        place = read(DATA / "074-艺术学院/地点.json")
+        entrance, = place["目录入口"]
+        route, = (r for r in read(DATA / "路线.json") if r["编号"] == "R10")
+        leg, = route["路段"]
+        self.assertEqual(leg["起点"]["编号"], place["编号"])
+        self.assertEqual(leg["起点"]["定位键"], entrance["键"])
+        self.assertEqual(leg["终点"]["编号"], "141")
+        self.assertEqual(entrance["步行入口"], [x, z])
+        self.assertEqual(leg["起点"]["入口米"], [x, z])
 
     def test_square_and_roof_sources_keep_uncertain_details_separate(self):
         catalog = read(SERVICE / "not-code/艺术学院/取证.json")["文献"]
