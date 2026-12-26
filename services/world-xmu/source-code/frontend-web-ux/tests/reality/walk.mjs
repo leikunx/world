@@ -10,6 +10,22 @@ const [address, revision, output, ...keys] = process.argv.slice(2);
 const site = addressOf(address, revision);
 const service = resolve(import.meta.dirname, "../../../..");
 const routes = JSON.parse(readFileSync(join(service, "test/dataset/路线.json")));
+const arcade = JSON.parse(
+  readFileSync(join(service, "test/dataset/415-低位题名柱廊和架空车道/07-测试用例/穿院导航.json")),
+);
+// Require two separated samples at eye level in the actual passage. Arrival
+// alone could also succeed by cutting through a wall or circling the school.
+function arcadeStation([x, y, z]) {
+  const [[x0, z0], [x1, z1]] = arcade.通道中线;
+  const dx = x1 - x0,
+    dz = z1 - z0,
+    length = Math.hypot(dx, dz);
+  const side = Math.abs((x - x0) * dz - (z - z0) * dx) / length;
+  if (side > arcade.通行净宽米 / 2 || y <= 17 || y >= 20.64) return;
+  const fraction = ((x - x0) * dx + (z - z0) * dz) / (length * length);
+  if (fraction >= 0.24 && fraction <= 0.46) return "studio";
+  if (fraction >= 0.62 && fraction <= 0.84) return "lobby";
+}
 const selected = keys.length ? keys.map((id) => routes.find((r) => r.编号 === id)) : routes;
 assert(selected.length && selected.every(Boolean) && new Set(selected).size === selected.length);
 const out = resolve(output);
@@ -92,6 +108,7 @@ async function leg(route, back, from, to) {
   const before = await sample();
   const trace = [before],
     frames = [await shot(name + "-start")];
+  const stations = route.编号 === "R10" ? (back ? ["lobby", "studio"] : ["studio", "lobby"]) : [];
   const elapsed = () => performance.now() - start;
   const start = performance.now();
   let result = "超时",
@@ -129,6 +146,9 @@ async function leg(route, back, from, to) {
           result = "距离未收敛";
           break;
         }
+        if (stations.length && arcadeStation(t.camera) === stations[0]) {
+          frames.push(await shot(name + "-" + stations.shift()));
+        }
         if (elapsed() >= next) {
           frames.push(await shot(name + "-" + trace.length));
           next = elapsed() + 11500;
@@ -150,6 +170,7 @@ async function leg(route, back, from, to) {
     p ? Math.hypot(p[0] - point.入口米[0], p[1] - point.入口米[1]) : null;
   const beginError = distance(before.position, from),
     endError = distance(after.position, to);
+  if (stations.length && result === "抵达") result = "穿院通道未通过 " + stations.join(", ");
   const pass =
     result === "抵达" &&
     beginError !== null &&
