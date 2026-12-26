@@ -1,5 +1,7 @@
 # Survey an oblique map
 
+Follow [local image registration](images.md) for each place. Retain a permitted local image of each cited map region, including its source version and grid or tile reference. List satellite imagery and maps separately. Map screenshots, tile counts and synthetic viewpoints never add ground or aerial photo coverage. If local storage is unavailable, record the lead and the missing image.
+
 Confirm the site, layer, coordinate system and acceptance criteria before modeling. For maps with a campus picker, verify the selected campus as follows.
 
 - Open the user's link and use the campus picker. Verify the visible name, URL after switching, public campus list, and landmarks. At Xiamen University, 377507 is Siming and 377509 is Zhangzhou. Check the current map for other campuses.
