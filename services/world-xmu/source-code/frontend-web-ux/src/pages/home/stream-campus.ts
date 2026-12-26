@@ -105,8 +105,7 @@ export function streamCampus(
     scene.add(...opening.objects);
     scene.userData.streamingGate = true;
     canvas.dataset.buildings = "gate";
-    canvas.dataset.gate = "loading";
-    return loadBuildings(gateScene, simingTransfer, roofs).then((gate) => {
+    function attachGate(gate: Awaited<ReturnType<typeof loadBuildings>>) {
       scene.userData.lightAddedMeshes?.(gate.scene);
       if (shell) {
         releaseGate({ objects: shell, roadMap }, "replaced");
@@ -119,7 +118,27 @@ export function streamCampus(
       canvas.dataset.buildingParts = String(gate.count);
       canvas.dataset.gate = "ready";
       return gate;
-    });
+    }
+    let detail: ReturnType<typeof loadBuildings> | undefined;
+    function loadDetail() {
+      if (detail) return detail;
+      canvas.dataset.gate = "loading";
+      detail = loadBuildings(gateScene, simingTransfer, roofs)
+        .catch((error) => {
+          // A travel retry can fetch a transiently unavailable gate again.
+          // Keep the opening and its collision data, and retain retired hashes.
+          if (!(error instanceof MissingTransfer)) detail = undefined;
+          throw error;
+        })
+        .then(attachGate);
+      void detail.catch((error) => {
+        canvas.dataset.gate = "error";
+        console.warn("Gate detail unavailable", error);
+      });
+      return detail;
+    }
+    void loadDetail();
+    return loadDetail;
   }
   async function startDistrict() {
     if (import.meta.env.PROD) warmDistrict(false);
@@ -140,14 +159,10 @@ export function streamCampus(
     canvas.dataset.buildings = "ready";
     return campus;
   }
-  const buildings = staged ? startGate() : startDistrict();
+  const district = staged ? undefined : startDistrict();
+  const buildings = district ? () => district : startGate();
   // Distant saves and tours need the complete collision map before entry.
-  const surface = staged ? Promise.resolve() : buildings;
-  if (staged)
-    void buildings.catch((error) => {
-      canvas.dataset.gate = "error";
-      console.warn("Gate detail unavailable", error);
-    });
+  const surface = district ?? Promise.resolve();
   let pending: Promise<void> | undefined;
   let required = false;
   let paused: Promise<void> | undefined;
@@ -161,7 +176,7 @@ export function streamCampus(
       }));
   }
   async function complete() {
-    const campus = await buildings;
+    const campus = await buildings();
     if (!opening) return;
     const prepare = scene.userData.loadDistrictShaders?.();
     const stagedScene = new T.Scene();

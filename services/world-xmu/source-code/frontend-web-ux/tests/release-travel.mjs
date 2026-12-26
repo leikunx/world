@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 import assert from "node:assert/strict";
-import { detailFile, modelParts } from "./release-parts.mjs";
+import { buildingParts, detailFile, gateParts, modelParts } from "./release-parts.mjs";
 
 export function arrivalChecks(origin, playable, modelCount, suitRequests) {
   const dock = modelParts("watersports");
@@ -11,7 +11,7 @@ export function arrivalChecks(origin, playable, modelCount, suitRequests) {
     page.getByRole("button", { name: "传送到" + place, exact: true }).tap();
   const save = (page) => page.evaluate((key) => localStorage.getItem(key), key);
 
-  async function start(page) {
+  async function start(page, button = "#pause") {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, "connection", {
         value: { saveData: true, effectiveType: "4g" },
@@ -19,7 +19,7 @@ export function arrivalChecks(origin, playable, modelCount, suitRequests) {
     });
     await page.goto(origin.href);
     await playable(page);
-    await page.locator("#pause").tap();
+    await page.locator(button).tap();
   }
 
   async function localJumps(page, requests) {
@@ -35,6 +35,89 @@ export function arrivalChecks(origin, playable, modelCount, suitRequests) {
         /\/(siming-detail|scenery|ground|terrain[0-9]+|watersports)-/.test(path),
       ),
     );
+  }
+
+  async function artsAfterGateRetry(page, requests) {
+    const arts = "艺术学院";
+    const failGate = Promise.withResolvers();
+    const finishGate = Promise.withResolvers();
+    const finishDistrict = Promise.withResolvers();
+    let attempts = 0;
+    // Count the loader's attempts independently of HTML preload reuse.
+    await page.exposeFunction("allowGateAttempt", async () => {
+      if (++attempts <= 3) {
+        await failGate.promise;
+        return false;
+      }
+      await finishGate.promise;
+      return true;
+    });
+    await page.addInitScript((parts) => {
+      const request = window.fetch;
+      window.fetch = async (path, options) => {
+        if (parts.includes(path) && !(await window.allowGateAttempt()))
+          return new Response(null, { status: 503 });
+        return request(path, options);
+      };
+    }, modelParts("siming-gate"));
+    await page.route(detailFile, async (route) => {
+      await finishDistrict.promise;
+      await route.continue();
+    });
+    const world = page.locator("#world");
+    const menu = page.locator("#menu");
+    const location = page.locator("#location");
+    const hint = page.locator("#mapHint");
+    try {
+      await start(page, "#mapButton");
+      const before = await save(page);
+      await expect(world).toHaveAttribute("data-buildings", "gate");
+      await expect(world).toHaveAttribute("data-gate", "loading");
+      await expect(world).toHaveAttribute("data-hero", "Changfeng");
+      await jump(page, arts);
+      await expect(hint).toContainText("正在载入目的地");
+      await expect(location).toHaveText(gate);
+
+      failGate.resolve();
+      await expect(world).toHaveAttribute("data-gate", "error");
+      await expect(world).toHaveAttribute("data-buildings", "error");
+      await expect(hint).toContainText("目的地载入失败，请重试");
+      await expect(menu).toBeVisible();
+      assert.equal(attempts, 3);
+      assert.equal(await save(page), before);
+
+      await jump(page, arts);
+      await expect(hint).toContainText("正在载入目的地");
+      await expect(world).toHaveAttribute("data-gate", "loading");
+      await expect.poll(() => attempts).toBe(4);
+      finishGate.resolve();
+      await expect(world).toHaveAttribute("data-gate", "ready");
+      await expect(world).toHaveAttribute("data-building-parts", String(gateParts));
+      await expect.poll(() => requests.some((path) => detailFile.test(path))).toBe(true);
+      await expect(location).toHaveText(gate);
+      assert.equal(await save(page), before);
+    } finally {
+      failGate.resolve();
+      finishGate.resolve();
+      finishDistrict.resolve();
+    }
+    await expect(world).toHaveAttribute("data-buildings", "ready", { timeout: 20000 });
+    await expect(world).toHaveAttribute("data-building-parts", String(buildingParts));
+    await expect(world).toHaveAttribute("data-hero", "Changfeng");
+    await expect(menu).toBeHidden();
+    await expect(location).toHaveText(arts);
+    await expect
+      .poll(async () => JSON.parse((await save(page)) ?? "null")?.state)
+      .toMatchObject({
+        player: { x: 439.02, z: 407.79 },
+        car: { x: -759.92, z: -514.71 },
+        driving: false,
+        visited: expect.arrayContaining([14]),
+      });
+    assert.equal(attempts, 4);
+    modelCount(requests, "siming-gate", 1);
+    modelCount(requests, "siming-detail", 1);
+    suitRequests(requests, "changfeng");
   }
 
   // A nearby porch can be inside the gate model's bounds yet require the
@@ -381,6 +464,7 @@ export function arrivalChecks(origin, playable, modelCount, suitRequests) {
 
   return [
     localJumps,
+    artsAfterGateRetry,
     // Middle tread of the porch 81 m north of the gate, beyond the
     // staging radius. The level landing above it has no stair label.
     stairSave(undefined, { x: -737.013, z: -594.486, yaw: 0.389 }, undefined, "楼梯"),

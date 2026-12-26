@@ -456,15 +456,11 @@ async function driveAndRestore(page, requests) {
   assert.equal(await page.locator("#world").getAttribute("data-travel"), "car");
   await page.locator("#pause").tap();
   await page.locator("#save").tap();
-  await page.waitForFunction(() =>
-    document.querySelector("#saveStatus").textContent.includes("已保存"),
-  );
+  await expect(page.locator("#saveStatus")).toContainText("已保存", { timeout: 30000 });
   assert.ok(!requests.includes("/api/save"));
   requests.length = 0;
   await page.reload();
-  await page.waitForFunction(() =>
-    document.querySelector("#saveStatus").textContent.includes("已读取"),
-  );
+  await expect(page.locator("#saveStatus")).toContainText("已读取", { timeout: 30000 });
   await page.locator('#world[data-travel="car"]').waitFor();
   suitRequests(requests, "changfeng");
 }
@@ -568,9 +564,7 @@ async function staleSavedDistrict(page, requests) {
   modelCount(requests, "siming-detail", 1, true);
   await Promise.all([page.waitForEvent("load"), refresh.tap()]);
   await playable(page);
-  await page.waitForFunction(() =>
-    document.querySelector("#saveStatus").textContent.includes("已读取"),
-  );
+  await expect(page.locator("#saveStatus")).toContainText("已读取", { timeout: 30000 });
   await page.locator('#world[data-buildings="ready"]').waitFor();
   assert.ok(!requests.includes("/api/save"));
   modelCount(requests, "siming-detail", 2, true);
