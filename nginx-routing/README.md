@@ -14,7 +14,7 @@ Siming keeps its original loader. Its feedback board has no collector. Jiangsu U
 
 ## Jiangsu University
 
-The [UJS site](nginx/sites-available/world-ujs.leikunx.com) serves the playable campus HTML and hashed game assets. The [API unit](systemd/world-ujs.service) listens on port 3035. Follow the [UJS packaging guide](../deployment/docs/cities.md#jiangsu-university) for `world-ujs`. Verify `campus: ujs` in health, the linked image bytes, both sky-view aliases and redirects. See [city recovery](../deployment/docs/cities.md#recovery) for the installed activation script. Keep the dataset and review dashboard off the production host.
+The [UJS site](nginx/sites-available/world-ujs.leikunx.com) serves the playable campus HTML and hashed game assets. The [API unit](systemd/world-ujs.service) listens on port 3035. Follow the [UJS packaging guide](../deployment/docs/cities.md#jiangsu-university) for `world-ujs`. Verify `campus: ujs` in health, the linked image bytes, both sky-view aliases and redirects. See [city recovery](../deployment/docs/cities.md#recovery) for the installed activation script. Keep the dataset and review dashboard off the production host. Check that an open tab can fetch missing hashed game resources from the immediately preceding release. Check the current and previous links as described in the packaging guide.
 
 ## Changsha Mingde
 

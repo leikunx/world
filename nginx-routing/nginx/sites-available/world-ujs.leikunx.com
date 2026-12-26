@@ -86,6 +86,13 @@ server {
     location ~ ^/assets/[\w.-]+\.js$ {
         types { }
         default_type application/javascript;
+        try_files $uri$ujs_suffix $uri @prior_js;
+    }
+    location @prior_js {
+        if ($uri !~ "^/assets/world-[a-f0-9]{8}\.js$") { return 404; }
+        root /srv/world/services/world-ujs-previous/dist/client;
+        types { }
+        default_type application/javascript;
         try_files $uri$ujs_suffix $uri =404;
     }
     location ~ ^/assets/[\w.-]+\.css$ {
@@ -101,9 +108,23 @@ server {
     location ~ ^/assets/[\w.-]+\.bin$ {
         types { }
         default_type application/octet-stream;
+        try_files $uri @prior_bin;
+    }
+    location @prior_bin {
+        if ($uri !~ "^/assets/(?:atlas|engine|hill|base|tile|views|land|water|hero)-[a-f0-9]{8}\.bin$") { return 404; }
+        root /srv/world/services/world-ujs-previous/dist/client;
+        types { }
+        default_type application/octet-stream;
         try_files $uri =404;
     }
     location ~ ^/assets/[\w.-]+\.(webp)$ {
+        try_files $uri @prior_webp;
+    }
+    location @prior_webp {
+        if ($uri !~ "^/assets/(?:campus|sky)-[a-f0-9]{8}\.webp$") { return 404; }
+        root /srv/world/services/world-ujs-previous/dist/client;
+        types { }
+        default_type image/webp;
         try_files $uri =404;
     }
     location / { return 404; }

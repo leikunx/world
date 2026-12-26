@@ -91,12 +91,12 @@ else
   if (( $# == 3 )); then systemctl is-active --quiet "$name"; fi
 fi
 
-# Only the three satellite campuses serve the previous build's hashed
-# scripts and styles. Keep that link under the same release lock.
+# Open campus tabs can fetch hashed assets from the outgoing client.
+# Update its link under the same release lock as the current client.
 prior=
 saved_prior=
 case "$name" in
-  world-xmu-zhangzhou|world-xmu-xiangan|world-xmu-malaysia)
+  world-xmu-zhangzhou|world-xmu-xiangan|world-xmu-malaysia|world-ujs)
     prior=$current-previous
     if [[ -L $prior ]]; then
       saved_prior=$(readlink "$prior")

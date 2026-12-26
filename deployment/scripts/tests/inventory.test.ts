@@ -160,6 +160,44 @@ test("one static issue board exposes the public list and details, without game s
   expect(source).toContain('"POST:/api/submit_issue" $binary_remote_addr;');
 });
 
+test("only hashed UJS assets can fall back to the outgoing campus client", async () => {
+  const [service] = buildPlan("world-ujs");
+  const site = await Bun.file(join(root, "nginx-routing/nginx/sites-available", service!.hostname)).text();
+  const prior = "root /srv/world/services/world-ujs-previous/dist/client;";
+  expect(site.split(prior)).toHaveLength(4);
+  const groups = [
+    ["js", "application/javascript", ["world"]],
+    ["webp", "image/webp", ["campus", "sky"]],
+    ["bin", "application/octet-stream", ["atlas", "engine", "hill", "base", "tile", "views", "land", "water", "hero"]],
+  ] as const;
+  const names = groups.flatMap(([, , prefixes]) => [...prefixes]);
+  expect(site.match(/try_files [^;]* @prior_/g)).toHaveLength(groups.length);
+  for (const [ext, mime, allowed] of groups) {
+    const lookup = ext === "js" ? "try_files $uri$ujs_suffix $uri " : "try_files $uri ";
+    const name = "@prior_" + ext;
+    expect(site.split(lookup + name + ";")).toHaveLength(2);
+    const block = site.split("location " + name + " {")[1]!.split("\n    }")[0]!;
+    expect(block).toContain(prior);
+    expect(block).toContain("default_type " + mime + ";");
+    expect(block).toContain(lookup + "=404;");
+    expect(block).not.toContain("proxy_pass");
+    const pattern = block.match(/if \(\$uri !~ "([^"]+)"\) \{ return 404; \}/)![1]!;
+    const matches = new RegExp(pattern);
+    for (const prefix of [...names, "unknown"]) {
+      const stem = "/assets/" + prefix;
+      const valid = stem + "-abcdef01." + ext;
+      expect(matches.test(valid)).toBe(allowed.some(n => n === prefix));
+      for (const path of [
+        stem + "." + ext, stem + "-abcdef012." + ext, stem + "-ABCDEF01." + ext,
+        stem + "-abcdef0g." + ext, stem + "-abcdef01X" + ext, valid + ".gz", valid + ".br",
+        valid.replace("/assets/", "/assets/nested/"), "/api/health", "/index.html", "/",
+      ]) expect(matches.test(path)).toBe(false);
+    }
+  }
+  const script = await Bun.file(join(root, "deployment/scripts/activate-zhangzhou.sh")).text();
+  expect(script).toMatch(/world-xmu-malaysia\|world-ujs\)\s+prior=\$current-previous/);
+});
+
 test("an open game and board can finish loading a previous hashed script or style", async () => {
   const [service] = buildPlan("world-xmu");
   const source = await Bun.file(

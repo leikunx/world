@@ -24,6 +24,7 @@ OWNERS = runpy.run_path(str(SCRIPTS / "blob-owners.py"))
 XMU = runpy.run_path(str(SCRIPTS / "siming-control.py"))
 SERVICE = "world-xmu-zhangzhou"
 MINGDE = "world-changsha-mingde"
+CHECK_PREVIOUS = (MINGDE, "world-ujs")
 # The cache can serve any registered owner. Staging also needs a matching
 # native receiver, including its listener, before any privileged command.
 NATIVE = {**runpy.run_path(str(SCRIPTS / "receive-city.py"))["PORTS"],
@@ -181,7 +182,7 @@ if [[ ! -e "$lock" && ! -L "$lock" ]]; then echo 'LOCK absent'
 elif [[ -f "$lock" && ! -L "$lock" ]] && (exec 9<"$lock" && flock -n 9); then echo 'LOCK idle'
 else echo 'LOCK busy'; fi
 """
-        if self.service == MINGDE:
+        if self.service in CHECK_PREVIOUS:
             script += """printf 'PREVIOUS %s\\n' "$(readlink "$current-previous" || echo none)"\n"""
         script += f"""
 if [[ -f "$base/.deploy/{self.revision}/archive.sha256" ]]; then
@@ -219,7 +220,7 @@ echo '{self.sha}  release.tar.gz' | sha256sum -c --quiet -
         for name in files_to_send:
             script += encode(name, (SCRIPTS / name).read_bytes())
         previous = ""
-        if self.service == MINGDE:
+        if self.service in CHECK_PREVIOUS:
             previous = ('test ! -e "$current-previous" && test ! -L "$current-previous" || exit 1'
                         if self.expected == "none" else
                         f'test "$(readlink "$current-previous")" = "$base/{self.expected}"')

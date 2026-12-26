@@ -84,7 +84,7 @@ class Deployment(unittest.TestCase):
             receipt = "RECEIPT " + sha + "\n" if active else ""
             marker = ("MISSING 0\n" if fail == "partial" else "") + "STATUS_OK" if count == 2 else "STAGE_ABSENT"
             prior = ""
-            if service == "world-changsha-mingde":
+            if service in ("world-changsha-mingde", "world-ujs"):
                 prior = "PREVIOUS " + (base + first if active and fail != "prior" else "none") + "\n"
             return "CURRENT " + current + "\nLOCK " + lock + "\n" + prior + receipt + marker + "\n"
 
@@ -186,7 +186,9 @@ class Deployment(unittest.TestCase):
                 attempt(["started", "cached"])
 
     def test_native_handoff_and_no_uncertain_replay(self):
-        self.assertEqual(self.run_fake("world-changsha-mingde", "prior").count("activate"), 1)
+        for service in ("world-changsha-mingde", "world-ujs"):
+            with self.subTest(service=service, fault="missing previous link"):
+                self.assertEqual(self.run_fake(service, "prior").count("activate"), 1)
         for service in M["TX"]["SERVICES"]:
             with self.subTest(service=service):
                 self.assertEqual(self.run_fake(service, ""),

@@ -57,7 +57,7 @@ def check_state(native, spec, journal, phase):
         require(len(lines) >= 3 and lines[1] in ("LOCK idle", "LOCK absent"),
                 "Release lock is busy or unknown")
         expected = ["CURRENT " + current, lines[1]]
-        if spec["service"] == CONTROL["MINGDE"]:
+        if spec["service"] in CONTROL["CHECK_PREVIOUS"]:
             # Existing tabs may fetch missing chunks from the outgoing release.
             prior = "none" if spec["previous"] == "none" else base + spec["previous"]
             if active or spec["previous"] == "none":
@@ -66,7 +66,7 @@ def check_state(native, spec, journal, phase):
                 require(lines[2] == "PREVIOUS none" or
                         (lines[2].startswith("PREVIOUS " + base) and
                          CONTROL["HEX"].fullmatch(lines[2].removeprefix("PREVIOUS " + base))),
-                        "Invalid Mingde previous link")
+                        "Invalid previous release link")
                 expected.append(lines[2])
         if active:
             expected.append("RECEIPT " + spec["digest"])

@@ -205,7 +205,7 @@ class Release(unittest.TestCase):
     def test_ssh_controls_never_use_the_other_service(self):
         with tempfile.TemporaryDirectory() as directory:
             for name, other in (CITIES, CITIES[::-1], ("world-xmu-malaysia", "world-suzhou"),
-                            ("world-xmu-xiangan", "world-xmu-malaysia")):
+                            ("world-xmu-xiangan", "world-xmu-malaysia"), ("world-ujs", "world-sjtu")):
                 pkg = Path(directory) / f"{name}-{REVISION}.tar.gz"
                 data = archive(fixture(City(name)))
                 pkg.write_bytes(data)
@@ -224,6 +224,14 @@ class Release(unittest.TestCase):
                 self.assertIn(f'"$work/receive-city.py" "$work/release.tar.gz" {tx.sha} {REVISION} none {name}\n',
                               activate)
                 self.assertIn("RECEIPT_OK " + tx.sha, activate)
+                self.assertEqual("PREVIOUS " in tx.status(), name == "world-ujs")
+                if name == "world-ujs":
+                    self.assertIn('test ! -L "$current-previous" || exit 1', activate)
+                    previous = "d" * 40
+                    upgrade = Delivery(pkg, REVISION, previous, SIMING, name).activate()
+                    self.assertIn(f'test "$(readlink "$current-previous")" = "$base/{previous}"', upgrade)
+                    self.assertIn(f'{previous} world-ujs', upgrade)
+                    self.assertNotIn("receive-mingde.py", upgrade)
 
 
 if __name__ == "__main__":

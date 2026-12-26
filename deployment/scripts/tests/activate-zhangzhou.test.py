@@ -262,7 +262,7 @@ class Activation(unittest.TestCase):
             self.run_script(SECOND, FIRST, fd=lock.fileno())
             self.assertFalse((self.base / "lag").exists())
             self.assert_state(SECOND)
-            if self.name.startswith("world-xmu-"):
+            if self.name == "world-ujs" or self.name.startswith("world-xmu-"):
                 self.assertEqual(self.prior.readlink(), self.releases / FIRST)
             else:
                 self.assertFalse(self.prior.is_symlink())
@@ -272,7 +272,7 @@ class Activation(unittest.TestCase):
         self.assertTrue((self.releases / SECOND).is_dir())
 
     def test_previous_campus_client_stays_local_and_survives_failed_promotion(self):
-        if not self.name.startswith("world-xmu-"):
+        if self.name != "world-ujs" and not self.name.startswith("world-xmu-"):
             return
         self.run_script(FIRST, "none")
         with self.lock.open("w") as lock:

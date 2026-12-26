@@ -70,6 +70,8 @@ For the playable campus select `CITY=world-ujs` before looking up the current re
 
 Follow [delivery](#deliver-one-city) with the UJS pins. Replace the city game checks with [the UJS checks](../../nginx-routing/README.md#jiangsu-university). Verify the image matches the package, the version is exact and the health response identifies the campus as `ujs`. Follow [recovery](#recovery) with `CITY=world-ujs` for an authorized rollback.
 
+Keep a game tab open with prefetch disabled. After promotion, verify that the current link points to the new revision and that `/srv/world/services/world-ujs-previous` points to the outgoing revision. In the open tab, travel to an uncached area and compare a newly fetched tile against the outgoing package. Reopen the saved position in a fresh page. Only the previous client’s hashed JavaScript, binary chunks and WebP images are eligible for fallback. A failed switch restores the prior link state. Run a manual rollback using the active release’s script below and confirm the previous link is absent so the withdrawn assets are no longer offered.
+
 ## Deliver one city
 
 Follow [SSH and Azure Blob delivery](azure-blob.md) with `SERVICE="$CITY"`, `PREVIOUS="$EXPECTED"` and the verified `SIMING` pin. Select a single service per command. Check the offline plan, the receipt and the complete private stage. Activation requires separate authorization. The VM runs the receiver at 10% CPU quota, nice 19 and idle I/O. The shared lock protects the switch. Check service health, Azure metrics and guest samples through the first full minute after activation.
