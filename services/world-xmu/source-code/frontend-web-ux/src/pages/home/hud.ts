@@ -794,7 +794,7 @@ export class Input {
     text("characterName", this.pendingLook ? "取消加载" + name : name + " → " + next);
     text("skinName", skinName(look));
     el("swatch").style.background = "linear-gradient(125deg," + swatch(look) + ")";
-    el("hour").textContent = "时段 · " + ["晴天", "日落", "夜景", "阴天"][this.g.daylight];
+    el("hour").textContent = "时段 · " + ["晴天", "日落", "夜景", "阴天", "余晖"][this.g.daylight];
   }
   private pressed(...names: string[]) {
     return Number(names.some((name) => this.keys.has(name)));
@@ -871,7 +871,7 @@ export class Input {
       );
     };
     const sky = () => {
-      this.g.daylight = (this.g.daylight + 1) % 4;
+      this.g.daylight = (this.g.daylight + 1) % 5;
       this.menu.close();
       this.refreshOptions();
       this.notify(el("hour").textContent!);

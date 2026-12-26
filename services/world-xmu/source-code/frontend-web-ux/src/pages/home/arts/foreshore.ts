@@ -233,7 +233,7 @@ function roadLights(c: Campus) {
         vec4 eye=modelViewMatrix*vec4(position,1.);
         gl_Position=projectionMatrix*eye;
         float d=length(eye.xyz);
-        gl_PointSize=clamp(4.8+1560./max(1.,d),5.,19.);
+        gl_PointSize=clamp(6.3+2070./max(1.,d),6.5,21.);
         light=(amberWeight*.81+nightWeight)*smoothstep(40.,125.,d)*(1.-smoothstep(710.,1250.,d));
       }`,
     fragmentShader: `
@@ -241,8 +241,8 @@ function roadLights(c: Campus) {
       void main(){
         vec2 uv=gl_PointCoord*2.-1.;
         float r=dot(uv,uv);
-        float glow=exp(-r*19.)+.21*exp(-r*3.8);
-        gl_FragColor=vec4(1.,.70,.31,light*glow);
+        float glow=1.28*exp(-r*19.)+.29*exp(-r*3.8);
+        gl_FragColor=vec4(1.,.64,.23,light*glow);
       }`,
   });
   const row = new T.Points(points, bloom);

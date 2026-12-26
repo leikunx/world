@@ -198,7 +198,15 @@ export function soundscape(c: AudioContext) {
       move(transit.pan, traffic?.pan ?? 0, 0.1);
       bus((55 + speed * 3.8) * (1 + (traffic?.approach ?? 0) / 343), level * 0.027);
       tyres(level * (0.026 + speed * 0.008), 426 + speed * 27);
-      if (t > callsAt && open && !road && !g.boating && !g.onRoof && g.daylight !== 2) {
+      if (
+        t > callsAt &&
+        open &&
+        !road &&
+        !g.boating &&
+        !g.onRoof &&
+        g.daylight !== 2 &&
+        g.daylight !== 4
+      ) {
         const bird = c.createStereoPanner();
         bird.pan.value = Math.random() * 1.6 - 0.8;
         bird.connect(scene);

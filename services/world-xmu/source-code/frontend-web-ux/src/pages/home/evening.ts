@@ -43,6 +43,37 @@ export const eveningSky = `
  }
 `;
 
+// After the disk has gone below the sea, the last warm light overlaps
+// a cool cloud bank. This is a world-space sky, also used looking inland.
+export const afterglowSky = `
+ if (afterglowWeight>.5) {
+   float h=max(dir.y,0.);
+   float west=pow(glare,3.);
+   float band=exp(-9.6*abs(h-.042));
+   vec3 zenith=mix(vec3(.094,.184,.244),vec3(.024,.073,.139),smoothstep(.12,.74,h));
+   vec3 ember=mix(vec3(.722,.411,.165),vec3(1.19,.344,.088),west);
+   vec3 late=mix(zenith,ember,band*.85);
+   late+=vec3(.15,.046,.035)*exp(-14.*abs(h-.152))*(.4+.6*west);
+   // Perspective and shear both increase toward the horizon. Use a
+   // second, broader field to break up repetition in the far cloud layer.
+   vec2 sky=dir.xz/(h+.165);
+   vec2 shear=mat2(.93,-.36,.36,.93)*sky;
+   shear.y+=time*.0023;
+   float veil=fbm(shear*vec2(1.67,2.4)+field*.33);
+   float cloud=fbm(shear*vec2(1.84,3.3)+vec2(1.7*veil,.41*field));
+   float wisps=fbm(shear*vec2(3.7,8.9)+vec2(1.2*cloud,3.1*veil));
+   float mass=cloud*.62+veil*.27+wisps*.11;
+   float edge=smoothstep(.37,.493,mass)*(1.-smoothstep(.45,.57,mass));
+   float cover=smoothstep(.337,.63,mass)*smoothstep(.007,.162,h+.025*wisps);
+   vec3 bank=mix(vec3(.114,.213,.264),vec3(.021,.054,.091),smoothstep(.32,.66,mass));
+   bank+=vec3(.277,.125,.067)*edge*(.32+west)*exp(-4.5*h);
+   late=mix(late,bank,cover);
+   float nearSea=fbm(dir.xz*vec2(19.,31.)+vec2(h*96.,time*.0018));
+   late=mix(late,vec3(.103,.138,.165),.92*smoothstep(.45,.78,nearSea)*(1.-smoothstep(.012,.114,h)));
+   col=mix(vec3(.098,.129,.164),late,smoothstep(-.012,.041,dir.y));
+ }
+`;
+
 // The existing coastline is fixed for collisions. Only the shading normal
 // oscillates. Attenuate unresolved wave facets before evaluating the glint.
 export const eveningSea = `
@@ -80,5 +111,14 @@ export const eveningSea = `
    float distant=smoothstep(520.,3300.,range);
    evening=mix(evening,smoke+vec3(.075,.037,.047),distant*.79);
    col=mix(col,evening,amberWeight*smoothstep(10.,63.,d));
+ } else if (!inland && afterglowWeight>.5) {
+   vec3 look=normalize(pos-cameraPosition);
+   float west=pow(max(0.,dot(normalize(look.xz),normalize(keyDirection.xz))),9.);
+   float slope=abs(look.y);
+   float warm=exp(-8.*abs(slope-.041));
+   vec3 last=mix(vec3(.032,.066,.091),vec3(.114,.137,.144),warm);
+   last+=vec3(.21,.067,.014)*warm*west;
+   last*=.87+.19*f+.093*g;
+   col=mix(col,last,.86*smoothstep(4.,57.,d));
  }
 `;

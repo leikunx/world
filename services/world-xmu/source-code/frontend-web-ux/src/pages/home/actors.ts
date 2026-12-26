@@ -131,7 +131,7 @@ export function actors(
       game.passengerY === undefined &&
       !game.flying &&
       (game.driving || game.biking) &&
-      (game.daylight === 1 || game.daylight === 2 || game.underground);
+      (game.daylight === 1 || game.daylight === 2 || game.daylight === 4 || game.underground);
     if (lit && !beam && !pending && t >= retryAt) {
       pending = true;
       void import("./headlamps")

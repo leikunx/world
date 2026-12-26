@@ -253,11 +253,13 @@ export function changfeng(hero: T.Group, group: T.Group) {
   function update(g: Game, t: number, dt: number) {
     const lighting = g.underground
       ? 0.13
-      : g.daylight === 2
-        ? 0.22
-        : g.daylight === 1
-          ? 0.81
-          : 1.44;
+      : g.daylight === 4
+        ? 0.39
+        : g.daylight === 2
+          ? 0.22
+          : g.daylight === 1
+            ? 0.81
+            : 1.44;
     if (light !== lighting) {
       light = lighting;
       for (const { mat } of plates.values()) mat.envMapIntensity = lighting;

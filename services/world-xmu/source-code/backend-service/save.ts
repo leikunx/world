@@ -35,6 +35,7 @@ export interface SaveData {
   mechSkin?: number;
   outfit?: number;
   daylight?: number;
+  afterglow?: true;
   fallSpeed?: number;
   canopyProgress?: number;
   launchTarget?: number;
@@ -112,6 +113,7 @@ export function isSaveData(input: unknown): input is SaveData {
     (s.mechSkin === undefined || [0, 1, 2].includes(s.mechSkin)) &&
     (s.outfit === undefined || [0, 1, 2].includes(s.outfit)) &&
     (s.daylight === undefined || [0, 1, 2, 3].includes(s.daylight)) &&
+    (s.afterglow === undefined || (s.afterglow === true && s.daylight === 1)) &&
     (s.firstPerson === undefined || typeof s.firstPerson === "boolean") &&
     (s.hoodView === undefined || (s.hoodView === true && s.driving)) &&
     (s.boating === undefined || typeof s.boating === "boolean") &&

@@ -38,10 +38,16 @@ for (const mobile of [false, true]) {
       await press("enter", "e");
       await lamps("low");
       await hour();
+      await expect(page.locator("#hour")).toContainText("阴天");
       await lamps("off");
       await hour();
+      await expect(page.locator("#hour")).toContainText("余晖");
+      await lamps("low");
+      await hour();
+      await expect(page.locator("#hour")).toContainText("晴天");
       await lamps("off");
       await hour();
+      await expect(page.locator("#hour")).toContainText("日落");
       await lamps("low");
       await press("enter", "e");
       await lamps("off");

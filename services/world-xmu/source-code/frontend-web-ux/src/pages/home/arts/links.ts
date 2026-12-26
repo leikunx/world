@@ -1,6 +1,13 @@
+import { PlaneGeometry } from "three";
+import { artsBox } from "./finish";
 import { frame, north, level, pitch, Site, floorID, trim, ivory, type Frame } from "./frame";
 import type { Furnish } from "./school";
 import { smallHallSeats } from "./seats";
+
+// The dark, high strip reads from outside. Single-sided glazing keeps the
+// interior view clear and a continuous physical barrier spans both reveals.
+const strip = new PlaneGeometry();
+strip.userData.finish = artsBox.userData.finish;
 
 // An open walkway between two real openings. Overlap each threshold on
 // the skew, but keep the barrier back from the corner where the user turns.
@@ -50,6 +57,19 @@ function links(s: Site) {
     s.wall(x, z, wall, run, y - 0.39, sill);
     s.wall(x, z, wall, run, head, roof - 0.22);
     s.block(x, z, wall, run, sill, head);
+    s.c.add(
+      strip,
+      x,
+      (sill + head) / 2,
+      z,
+      run - 0.09,
+      head - sill,
+      0.032,
+      "#2c465e",
+      (side * Math.PI) / 2,
+    );
+    for (const h of [sill + 0.038, head - 0.038])
+      s.box(x + side * 0.036, z, 0.051, run, h - 0.021, h + 0.021, "#384549");
     s.box(band, z, 0.093, run, sill - 0.045, sill + 0.024, trim);
     s.box(band, z, 0.077, run, head - 0.021, head + 0.044, trim);
     s.box(band, z, 0.085, run, y - 0.39, y - 0.315, trim);

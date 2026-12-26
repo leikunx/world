@@ -211,12 +211,19 @@ const fragment = `
    if(vertical && (artIs(ink,${rgb("#d3d3c9")})||artIs(ink,${rgb("#deded5")}))){
      float rain=artField(vec2(uv.x*9.2,uv.y*1.2))*.47+.38*patina+.15*coarse;
      float h=p.y-37.64;
-     float wet=1.-smoothstep(.03,.78,h+.34*(.54-rain));
-     float band=artField(vec2(uv.x*2.3+rain*.56,p.y*.67));
-     float algae=smoothstep(.41,.79,.52*band+.35*rain+.13*fine);
-     float streak=smoothstep(.07,.97,h+rain*.56);
-     diffuseColor.rgb*=.97-.68*wet*(.27+rain)+.19*(rain-.6);
-     diffuseColor.rgb*=mix(vec3(1.), vec3(.33,.369,.285),algae*streak);
+     float wet=1.-smoothstep(.03,.66,h+.34*(.54-rain));
+     // Water collects below the exposed cap. Wind-driven run-off clusters
+     // into patches of unequal area, with longer tails at the mortar joints.
+     vec2 face=vec2(uv.x,h);
+     float band=artField(face*vec2(1.22,1.75)+rain*.56);
+     float mottled=artField(face*vec2(7.2,6.1)+.9*band);
+     float streak=artField(face*vec2(33.,2.8)+.4*mottled);
+     float mask=.37*band+.18*rain+.17*mottled+.12*streak+.08*fine+.08*coarse;
+     float cap=smoothstep(1.27,1.74,h+.19*(rain-.48));
+     float algae=smoothstep(.392,.63,mask+.083*cap+.085*(rain-.54));
+     algae*=smoothstep(.24,.84,h+.52*(mask-.37));
+     diffuseColor.rgb*=.986-.76*wet*(.27+rain)+.19*(rain-.6)-.18*cap;
+     diffuseColor.rgb*=mix(vec3(1.),vec3(.201,.223,.164),algae);
    }else if(artIs(ink,${rgb("#696b62")})) {
      diffuseColor.rgb*=.73+.38*cloud+.17*(fine-.5)-artEdge(floorUV*.46,.009)*.22;
    }
@@ -318,7 +325,7 @@ function finish() {
       sampleSurface +
       shader.fragmentShader.replace("#include <emissivemap_fragment>", fragment);
   };
-  mat.customProgramCacheKey = () => "arts-materials-v5";
+  mat.customProgramCacheKey = () => "arts-materials-v6";
   return mat;
 }
 export const artsBox = new BoxGeometry();

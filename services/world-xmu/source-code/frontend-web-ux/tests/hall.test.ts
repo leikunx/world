@@ -63,7 +63,7 @@ test("020 · picking a roof from the flat map leaves the player outside, a walk 
   const target = travelTarget(game, point, -1);
   const preview = game.teleportLanding(target, target.yaw);
   expect(travelTo(game, point, -1)).toContain("安全位置");
-  expect(game.player).toEqual(preview);
+  expect(preview).toEqual(game.player);
   expect(game.footSupport?.floor ?? 0).toBe(0);
   const displacement = distance(game.player, point);
   expect(displacement).toBeGreaterThan(freePin.最近距离范围米[0]!);

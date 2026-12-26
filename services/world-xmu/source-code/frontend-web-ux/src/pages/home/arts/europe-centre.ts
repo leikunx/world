@@ -1,5 +1,6 @@
 import { base, frame, glass, ivory, level, pitch, stone, trim, type Site, floorID } from "./frame";
 
+import { europeCentreBank } from "./europe-centre-bank";
 import { centreFront as centre } from "./terrace-plan";
 const railBrown = "#4a382e";
 const railCap = "#674c3b";
@@ -141,22 +142,7 @@ function exteriorStairs(s: Site) {
   guard(s, -6.13, landingFront - 0.04, balconyX, landingFront - 0.04, upper);
   guard(s, -6.13, 0.11, -6.13, landingFront - 0.04, upper);
 
-  const stoneBack = -0.54;
-  s.wall(9.64, (footZ + stoneBack) / 2, 0.58, footZ - stoneBack, low - 0.23, low + 2.88, "#af9981");
-  s.box(
-    9.64,
-    (footZ + stoneBack) / 2,
-    0.69,
-    footZ - stoneBack + 0.088,
-    low + 2.88,
-    low + 3.032,
-    "#aca190",
-  );
-  for (let i = 0; i < 5; i++) {
-    const z = 0.16 + i * 1.23;
-    const step = 0.084 * Math.cos(i * 1.82);
-    s.box(9.91 + step, z, 0.56, 1.23, low + 2.88, low + 3.12 + step, "#998573", step);
-  }
+  europeCentreBank(s, low, footZ);
 }
 
 function glazedBay(s: Site, l: number, r: number, y: number, h: number, count: number) {

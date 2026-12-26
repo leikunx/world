@@ -192,6 +192,9 @@ export function moduleGroup(id: string) {
   // Small, immediately usable hull and parachute. The detailed models
   // and effects are still independent, on-demand downloads.
   if (file === "travel-gear.ts") return "gates";
+  // The chase camera reads the same ground, gate and dock heights at the
+  // first playable frame. Share their chunk without an extra request.
+  if (file === "follow-camera.ts") return "gates";
   // Frame scheduling and the coastal path are also used without a crowd.
   // Keep both out of the optional pedestrian import (including remote saves).
   if (["standby.ts", "hulishan-line.ts", "car-preview.ts"].includes(file)) return "actors";

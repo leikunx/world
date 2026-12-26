@@ -1,4 +1,4 @@
-import { eveningSky, eveningSea } from "./evening";
+import { eveningSky, eveningSea, afterglowSky } from "./evening";
 import { beachLimits, oceanSurface, seaLevel, tideTime } from "./beach-profile";
 import sails from "../../../../../data/survey/landmark-shells/sails.json" with { type: "json" };
 import { studyLight } from "./light-study";
@@ -16,7 +16,7 @@ const uniforms = { ...studyLight, grain: { value: noise }, time: tideTime };
 const common = `
 uniform sampler2D grain;
 uniform float time;
-uniform float nightWeight,amberWeight,cloudWeight;
+uniform float nightWeight,amberWeight,cloudWeight,afterglowWeight;
 uniform vec3 keyDirection;
 varying vec3 pos;
 float n(vec2 v) { return texture2D(grain,v/256.).r; }
@@ -64,6 +64,7 @@ void main(){
  horizon=mix(vec3(.014,.023,.048),horizon,smoothstep(-.1,.06,dir.y));
  col=mix(col,horizon,nightWeight);
 ` +
+  afterglowSky +
   output;
 const ripples =
   common +

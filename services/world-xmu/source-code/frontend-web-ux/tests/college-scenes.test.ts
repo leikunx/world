@@ -51,7 +51,9 @@ test("Siming departments have distinct cameras and first-party location evidence
       expect(y - terrainHeight(x, z) - elevation(x, z, terrainHeight(x, z))).toBeGreaterThan(1.44);
       expect(Math.hypot(tx - x, ty - y, tz - z)).toBeGreaterThan(2);
       expect(fov > 10 && fov < 100).toBe(true);
-      expect([0, 1, 2, 3]).toContain(light);
+      // Only the Arts eastward terrace currently starts after sunset.
+      if (scene.id === "art" && view === scene.views[35]) expect(light).toBe(4);
+      else expect([0, 1, 2, 3]).toContain(light);
       const eye = JSON.stringify([x, y, z]);
       expect(cameras.has(eye)).toBe(false);
       cameras.add(eye);

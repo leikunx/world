@@ -49,6 +49,7 @@ import {
 } from "../../../../backend-service/save";
 export { stops };
 export type Point = { x: number; z: number };
+type LandingTarget = Point & { freePin?: boolean };
 export type WalkTarget = Point & { name: string; entrance?: Point; pitch?: number };
 export type Obstacle = Point & {
   w: number;
@@ -709,7 +710,13 @@ export class Game {
     return !this.driving || !!this.exitPoint({ x, z }, yaw);
   }
 
-  private landing(point: Point, yaw: number, surfaceOnly = false, fromAir = false, avoid?: Point) {
+  private landing(
+    point: LandingTarget,
+    yaw: number,
+    surfaceOnly = false,
+    fromAir = false,
+    avoid?: Point,
+  ) {
     if (!Number.isFinite(point.x) || !Number.isFinite(point.z) || !Number.isFinite(yaw)) return;
     // Try the exact position first, then sample concentric rings. Cap the
     // search so a click far out at sea cannot redirect across the campus.
@@ -721,6 +728,9 @@ export class Game {
         const z = point.z + radius * Math.sin(a);
         // Leave room for the pedestrian when relocating a parked car.
         if (avoid && Math.hypot(x - avoid.x, z - avoid.z) < 3) continue;
+        // The flat map cannot select a storey. Keep an unlabelled click on
+        // outdoor ground, while guided walks and saved interiors stay exact.
+        if (point.freePin && this.walks?.sample(x, z)?.floor) continue;
         if (this.clearLanding(x, z, yaw, surfaceOnly, fromAir)) return { x, z, yaw };
       }
     }
@@ -739,10 +749,10 @@ export class Game {
   }
   // Preview a click by the gate without changing the current vehicle or
   // position. A blocked pin can resolve to ground outside the loaded area.
-  teleportLanding(point: Point, yaw: number) {
+  teleportLanding(point: LandingTarget, yaw: number) {
     return this.landing(point, yaw);
   }
-  teleport(point: Point, yaw = this.subject.yaw, pitch?: number, level?: Floor) {
+  teleport(point: LandingTarget, yaw = this.subject.yaw, pitch?: number, level?: Floor) {
     // Only guided walking stops may request a storey. Refuse a missing or
     // occupied deck without resetting the player's vehicle, altitude or pose.
     if (level) {
@@ -1443,7 +1453,12 @@ export class Game {
       ...(this.character === "changfeng" ? { character: this.character } : {}),
       ...(this.mechSkin ? { mechSkin: this.mechSkin } : {}),
       ...(this.outfit !== egret ? { outfit: this.outfit } : {}),
-      ...(this.daylight ? { daylight: this.daylight } : {}),
+      // Earlier clients can still open a blue-hour save at sunset.
+      ...(this.daylight === 4
+        ? { daylight: 1, afterglow: true as const }
+        : this.daylight
+          ? { daylight: this.daylight }
+          : {}),
       ...(this.biking ? { biking: true } : {}),
       ...(this.falling && this.resumeWing ? { resumeWing: true } : {}),
       ...(this.firstPerson ? { firstPerson: true } : {}),
@@ -1544,7 +1559,7 @@ export class Game {
         this.standOnBridge(deck);
         this.view = saved.view;
         this.pitch = saved.pitch;
-        this.daylight = saved.daylight ?? 0;
+        this.daylight = saved.afterglow ? 4 : (saved.daylight ?? 0);
         return;
       }
       // A removed span cannot leave a player suspended above open water.
@@ -1563,7 +1578,7 @@ export class Game {
         this.standOnRoof(roof);
         this.view = saved.view;
         this.pitch = saved.pitch;
-        this.daylight = saved.daylight ?? 0;
+        this.daylight = saved.afterglow ? 4 : (saved.daylight ?? 0);
         return;
       }
       // A replaced model can remove a roof. Keep progress and choose a safe
@@ -1651,7 +1666,7 @@ export class Game {
     this.biking = !!saved.biking && saved.fallSpeed === undefined;
     this.firstPerson = !!saved.firstPerson;
     this.hoodView = this.driving && saved.hoodView === true;
-    this.daylight = saved.daylight ?? 0;
+    this.daylight = saved.afterglow ? 4 : (saved.daylight ?? 0);
     this.onOverpass =
       onFootbridge || (!!saved.onOverpass && inPassage(saved.player.x, saved.player.z));
     if (saved.flightY !== undefined) {

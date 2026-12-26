@@ -55,7 +55,8 @@ export function previewTravel(canvas: HTMLCanvasElement, g: Game) {
       ? "传送到" + place.name
       : point === g.car
         ? "回到车旁"
-        : g.solid(point.x, point.z, g.driving ? 1.05 : 0.34)
+        : g.walks?.sample(point.x, point.z)?.floor ||
+            g.solid(point.x, point.z, g.driving ? 1.05 : 0.34)
           ? "寻找附近安全落点"
           : "传送到这里";
     const copy = label + " · " + meters + " 米";
@@ -117,12 +118,13 @@ export function travelTarget(g: Game, point: Point, id: number) {
     point === g.car ? g.car.yaw : g.view,
     undefined,
   ];
-  return { x, z, yaw, pitch };
+  return { x, z, yaw, pitch, freePin: id < 0 && point !== g.car };
 }
 
 export function travelTo(g: Game, point: Point, id: number) {
-  const { x, z, yaw, pitch } = travelTarget(g, point, id);
-  if (!g.teleport({ x, z }, yaw, pitch)) return;
+  const target = travelTarget(g, point, id);
+  const { x, z, yaw, pitch } = target;
+  if (!g.teleport(target, yaw, pitch)) return;
   if (point === g.car) return "已回到车旁";
   g.stampArrival = id;
   if (distance({ x, z }, g.subject) > 0.1) return "已移至附近的安全位置";

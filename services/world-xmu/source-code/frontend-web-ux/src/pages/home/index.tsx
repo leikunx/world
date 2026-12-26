@@ -273,6 +273,7 @@ function Viewfinder() {
           <option>日落</option>
           <option>夜景</option>
           <option>阴天</option>
+          <option>余晖</option>
         </select>
         <button id="plinth" hidden>
           读铭文

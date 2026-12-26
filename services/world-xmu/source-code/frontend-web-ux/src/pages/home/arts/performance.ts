@@ -104,18 +104,30 @@ function westGallery(s: Site) {
     "#61584e",
   );
   s.c.finishKey = "";
+  // In the forecourt photographs the name sits on the bottom fascia.
+  // A thin guard, open shaded corridor and a second, much deeper white
+  // return separate it from the lanterns. Keep the original landing clear.
+  s.box(-7.014, 25.51, 0.066, 36.66, 6.839, 6.895, "#43484a");
+  for (let j = 0; j <= 23; j++) s.box(-7.014, 7.22 + j * 1.59, 0.042, 0.049, 6.61, 6.855, steel);
+  s.box(-3.96, 25.51, 6.81, 36.69, 8.416, 8.632, "#9e9c96");
+  s.box(-7.133, 25.51, 0.512, 36.73, 8.405, 9.873, ivory);
+  s.box(-7.138, 25.51, 0.554, 36.76, 9.874, 9.937, trim);
+  s.box(-7.29, 25.51, 0.201, 36.76, 8.363, 8.404, "#898983");
   s.label("李岚清", -7.38, 36.36, 5.006, 1.59, 0.46, -Math.PI / 2);
   for (let j = 0; j < 16; j++) {
     const z = 7.99 + j * 2.31;
-    s.box(-5.34, z, 4.13, 0.063, 11.47, 11.56, steel);
+    s.box(-5.34, z, 4.13, 0.087, 11.45, 11.579, "#797b79");
+    s.box(-5.93, z + 1.154, 2.91, 0.051, 11.485, 11.571, trim);
     if (j % 3 === 1) {
       s.column(-6.89, z, 0.064, 10.89, 11.53, "#4f3c2d", false);
       s.c.add(disk, -6.89, 10.61, z, 0.354, 0.52, 0.35, "#b4402a");
       s.column(-6.89, z, 0.098, 10.09, 10.34, brass, false);
     }
   }
-  s.box(-4.52, 25.54, 5.9, 37.39, 11.62, 12.26, ivory);
-  s.box(-4.51, 25.54, 5.98, 37.46, 12.27, 12.354, trim);
+  // Projecting metal ribs leave the sky visible over the outer rail.
+  for (const x of [-7.34, -6.29, -5.12]) s.box(x, 25.51, 0.087, 36.83, 11.49, 11.622, "#7d8486");
+  s.box(-2.98, 25.54, 4.6, 37.39, 11.564, 12.26, ivory);
+  s.box(-2.98, 25.54, 4.67, 37.46, 12.26, 12.354, trim);
   for (const z of [12.54, 22.56, 32.67, 41.9]) s.column(-4.95, z, 0.303, 5.24, 11.65, ivory);
   // Meet the bowed head at the actual chord ends. No scalloped overlap or
   // terrace-height screen above the low western colonnade.
@@ -129,10 +141,13 @@ function westGallery(s: Site) {
       x = (a + b) / 2;
     const angle = -Math.atan2(1.6, b - a),
       span = Math.hypot(b - a, 1.6);
-    s.box(x, z, span + 0.009, 0.178, 6.33, 12.61, glass, angle);
+    // Each pane lies on the recessed back wall, behind both the open
+    // gallery and its balustrade. Dark inside reveals show the bay depth.
+    s.box(x, z, span + 0.009, 0.178, 5.242, 8.42, "#273437", angle);
+    s.box(x, z, span + 0.009, 0.178, 8.6, 12.58, "#324651", angle);
     s.box(x - 0.174, z, span + 0.034, 0.412, 12.53, 17.765, ivory, angle);
     s.box(x - 0.18, z, span + 0.04, 0.478, 17.765, 17.89, trim, angle);
-    s.box(a - 0.138, z0, 0.083, 0.172, 6.25, 12.57, steel, angle);
+    s.box(a - 0.138, z0, 0.083, 0.172, 5.24, 12.57, steel, angle);
     s.box(x - 0.125, z, span, 0.098, 10.48, 10.558, steel, angle);
   }
   // Windows of the upper return to the south hall, set behind the round core.
