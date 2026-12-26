@@ -148,7 +148,9 @@ export class CampusLink {
     this.status = state;
     this.change({ type: "status" });
   };
-  start() {
+  private initialName?: string;
+  start(initialName?: string) {
+    this.initialName = initialName;
     const refresh = () => {
       if (this.gone || document.hidden || !navigator.onLine) this.disconnect();
       else this.reconnect();
@@ -221,7 +223,11 @@ export class CampusLink {
         cache: "no-store",
         // The cookie travels in the headers. The socket sends our profile in
         // hello, so the session need not queue another body behind map assets.
-        headers: { Prefer: "return=minimal" },
+        headers: {
+          Prefer: "return=minimal",
+          ...(this.initialName && { "Content-Type": "application/json" }),
+        },
+        body: this.initialName ? JSON.stringify({ name: this.initialName }) : undefined,
         priority: "high",
         signal: AbortSignal.timeout(20000),
       });
@@ -243,6 +249,7 @@ export class CampusLink {
         const msg: Down = JSON.parse(data);
         switch (msg.type) {
           case "hello":
+            this.initialName = undefined;
             clearTimeout(this.retry);
             this.connected = true;
             this.status = "在线";

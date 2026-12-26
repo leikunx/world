@@ -320,6 +320,7 @@ export class CampusPanel {
         info(
           "首次打卡 · " +
             stampDate(mark.at) +
+            (mark.name ? "　" + mark.name : "") +
             (mark.together ? "　✦ 结伴纪念章" : "") +
             (mark.online ? "" : "　仅本机"),
         ),

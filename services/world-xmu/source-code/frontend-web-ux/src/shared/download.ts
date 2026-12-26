@@ -132,7 +132,10 @@ function waitForConnection(signal?: AbortSignal) {
 export async function download(file: string, options: DownloadOptions = {}) {
   for (let attempt = 0; ; attempt++) {
     try {
-      return await read(file, options, attempt > 0);
+      const bytes = await read(file, options, attempt > 0);
+      if (typeof window !== "undefined")
+        window.simingStartup?.loaded(new URL(file, location.href).href);
+      return bytes;
     } catch (error) {
       if (error instanceof MissingTransfer || options.signal?.aborted || attempt >= 2) throw error;
       if (navigator.onLine === false) {

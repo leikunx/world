@@ -139,7 +139,9 @@ export function arrivalChecks(origin, playable, modelCount, suitRequests) {
     );
     try {
       await page.reload({ waitUntil: "commit" });
-      await page.locator('#world[data-buildings="ready"]').waitFor();
+      await page.locator('#world[data-buildings="ready"]').waitFor({ state: "attached" });
+      await expect(page.locator("#welcome")).toBeVisible();
+      await expect(page.locator("#world")).toBeHidden();
       await expect(page.locator("#world")).toHaveAttribute("data-watersports", "loading");
       assert.equal(
         await page.evaluate(() => performance.getEntriesByName("xmu-playable").length),
@@ -319,14 +321,14 @@ export function arrivalChecks(origin, playable, modelCount, suitRequests) {
     await savedDockTour(page, requests, false, true);
   }
 
-  async function retiredSavedDock(page, requests) {
+  async function retiredSavedDock(page, requests, path = "/") {
     const previous = await seedDock(page, false, true);
     const part = dock[0];
     await page.route("**" + part, (route) => route.fulfill({ status: 404, body: "" }), {
       times: 1,
     });
-    await page.goto(origin.href, { waitUntil: "commit" });
-    const refresh = page.locator("#status").getByRole("button", { name: "刷新", exact: true });
+    await page.goto(new URL(path, origin).href, { waitUntil: "commit" });
+    const refresh = page.locator("#startup").getByRole("button", { name: "刷新", exact: true });
     await refresh.waitFor();
     assert.equal(await page.evaluate(() => performance.getEntriesByName("xmu-playable").length), 0);
     assert.equal(await save(page), previous);
@@ -341,6 +343,10 @@ export function arrivalChecks(origin, playable, modelCount, suitRequests) {
     assert.equal(await save(page), previous);
     assert.equal(requests.filter((file) => file === part).length, 2);
     assert.ok(!requests.includes("/api/save"));
+  }
+
+  async function retiredDockAfterUnknownPhoto(page, requests) {
+    await retiredSavedDock(page, requests, "/?place=unknown-pontoon-view");
   }
 
   async function meteredDistantDock(page, requests) {
@@ -387,6 +393,7 @@ export function arrivalChecks(origin, playable, modelCount, suitRequests) {
     savedDockFallback,
     savedDockTip,
     retiredSavedDock,
+    retiredDockAfterUnknownPhoto,
     meteredDistantDock,
   ];
 }

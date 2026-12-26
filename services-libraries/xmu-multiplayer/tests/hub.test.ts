@@ -222,3 +222,39 @@ test("20 sockets per campus share a pressure guard but only see, search and chat
     await t.close();
   }
 }, 20000);
+
+test("only Siming accepts a validated opening name before the first hello and preserves the player", async () => {
+  const t = server();
+  try {
+    const join = (id: CampusId, name: unknown, cookie = "") =>
+      fetch(t.endpoint + "session", {
+        method: "POST",
+        headers: {
+          host: domain(id),
+          origin: "https://" + domain(id),
+          "content-type": "application/json",
+          cookie,
+        },
+        body: JSON.stringify({ name }),
+      });
+    for (const invalid of ["   ", {}, "123456789012345", "<b>角色</b>"]) {
+      const rejected = await join("siming", invalid);
+      expect(rejected.status).toBe(400);
+      expect(rejected.headers.has("set-cookie")).toBe(false);
+    }
+    const first = await join("siming", "  海风  01 ");
+    const cookie = first.headers.get("set-cookie")!.split(";")[0]!;
+    const me: Person = await first.json();
+    expect(me.name).toBe("海风 01");
+    const edited = await join("siming", "厦园旅人", cookie);
+    expect(await edited.json()).toEqual({ id: me.id, name: "厦园旅人" });
+    expect(edited.headers.has("set-cookie")).toBe(false);
+    expect(await (await t.request("siming", "session", cookie)).json()).toEqual({
+      id: me.id,
+      name: "厦园旅人",
+    });
+    expect((await (await join("xiangan", "厦园旅人")).json()).name).not.toBe("厦园旅人");
+  } finally {
+    await t.close();
+  }
+});

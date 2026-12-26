@@ -115,11 +115,7 @@ export function Home() {
   return (
     <>
       <canvas id="world" aria-label="厦门大学第三人称探索游戏"></canvas>
-      <div id="status" role="status">
-        <strong>{gameTitle}</strong>
-        <small>XIAMEN UNIVERSITY</small>
-        <i />
-      </div>
+      <div id="status" role="status" hidden />
       <main id="hud" hidden>
         <Header />
         <CompactMap />

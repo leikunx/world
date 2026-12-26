@@ -24,15 +24,14 @@ if (canonicalPath(location.pathname)) {
     const selection = nearbyCar(record.state);
     if (selection) prepareModules(selection, "auto");
   }
-  if (detectTier() === "high") void import("./pages/home/desktop").catch(() => {});
+  if (detectTier() === "high") {
+    prepareModules("desktop", "auto");
+    void import("./pages/home/desktop").catch(() => {});
+  }
   void import("./App")
     .then(({ start }) => start(root, record))
     .catch((error) => {
-      const refresh = document.createElement("button");
-      refresh.type = "button";
-      refresh.textContent = "刷新";
-      refresh.onclick = () => location.reload();
-      (document.getElementById("startup") ?? root).replaceChildren("校园加载失败 ", refresh);
+      window.simingStartup?.fail();
       console.error(error);
     });
 } else {

@@ -1,7 +1,7 @@
 import { onlineControls } from "@libraries/xmu-multiplayer/controls";
 import type * as T from "three";
 import type { Input } from "./hud";
-import type { Down, Invitation, Mark, Peer, SceneShot } from "@libraries/xmu-multiplayer/protocol";
+import type { Down, Invitation, Peer, SceneShot } from "@libraries/xmu-multiplayer/protocol";
 import {
   around,
   byKey,
@@ -10,7 +10,8 @@ import {
   type Site,
 } from "../../../../backend-service/social-sites";
 import { CampusLink, locationOf } from "./campus-link";
-import { StampBook } from "./stamp-book";
+import { syncedNickname } from "../../startup/nickname";
+import { StampBook, type Stamp } from "./stamp-book";
 import type { Visitors } from "./live-actors";
 import type { CampusPanel, Page } from "./campus-panel";
 import type { CampusChat } from "@libraries/xmu-multiplayer/chat";
@@ -49,6 +50,7 @@ export class CampusLife {
     private scene: T.Scene,
     private camera: T.PerspectiveCamera,
     private cue: (notes: number[]) => void,
+    private nickname: string,
   ) {
     this.hud.id = "campusLife";
     this.hud.innerHTML = `
@@ -94,13 +96,13 @@ export class CampusLife {
     el("snapCard").onclick = () => {
       if (!this.lens) return;
       const place = this.lens;
-      const me = this.link.me ?? { id: "", name: "厦园旅人" };
+      const me = { id: this.link.me?.id ?? "", name: this.nickname };
       const peer = { ...me, ...locationOf(this.input.g) };
       this.framePhoto();
       void this.picture({ site: place.key, token: "", people: [peer], at: Date.now() });
     };
     input.g.rewardFinish = this.book.color === 3 && this.book.marks.size >= 3 ? 3 : 0;
-    this.link.start();
+    this.link.start(nickname);
   }
   get closeBy() {
     return this.nearby;
@@ -192,6 +194,10 @@ export class CampusLife {
   }
   private receive(msg: Down | { type: "status" }) {
     if (msg.type === "chat" || msg.type === "hello" || msg.type === "status") this.unread();
+    if (msg.type === "hello" || msg.type === "name") {
+      this.nickname = msg.me.name;
+      syncedNickname(this.nickname);
+    }
     this.chat?.update(msg);
     switch (msg.type) {
       case "status":
@@ -384,10 +390,10 @@ export class CampusLife {
   private local(site: string) {
     this.record({ site, at: Date.now(), together: false }, false);
   }
-  private record(mark: Mark, online: boolean) {
+  private record(mark: Stamp, online: boolean) {
     clearTimeout(this.waiting.get(mark.site));
     this.waiting.delete(mark.site);
-    this.book.add(mark, online);
+    this.book.add({ ...mark, name: this.nickname }, online);
     this.book.save();
     this.cue([523, 659, 784, 1047]);
     this.say(

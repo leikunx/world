@@ -112,6 +112,7 @@ export function prepareModules(
     | "transit"
     | "monuments"
     | "bird"
+    | "desktop"
     | "changfeng"
     | "gt3"
     | "electric"
@@ -133,6 +134,7 @@ export function prepareModules(
     link.crossOrigin = "";
     link.fetchPriority = priority;
     link.href = url;
+    if (priority !== "low") window.simingStartup?.include([link.href]);
     document.head.append(link);
   }
 }
