@@ -78,8 +78,24 @@ test("纤细题字原始浮点位置逐位保留，与常规顶点分开索引",
   expect(bytes.readUInt32LE(12)).toBe(2);
   expect(bytes.readUInt32LE(8)).toBe(0);
   expect([...decodeMesh(bytes).pos]).toEqual([...glyph,...glyph]);
-  bytes.writeFloatLE(NaN,16+6*3);
+  const precise=16+6*3;
+  // First X delta in the four byte planes encodes a NaN.
+  [0,0,192,127].forEach((v,k)=>bytes[precise+k*2]=v);
   expect(()=>decodeMesh(bytes)).toThrow();
+});
+
+test("精模浮点差分跨符号、指数和重复顶点时逐位还原",()=>{
+  const p=new Float32Array([0.003,-781.2,1e-42,-0.25,781.2,3.4,4.5,0.0125,-14]);
+  const q=new Float32Array([...p.slice(3),13.02,500.2,0.6]);
+  const data=encodeMesh([1,0,1],xyz,rgb,new Map([[0,p],[1,q]]));
+  expect(data.subarray(0,4).toString()).toBe("UJS3");
+  const padded=Buffer.concat([Buffer.alloc(3),data]);
+  const decoded=decodeMesh(padded.subarray(3));
+  expect(new Uint32Array(decoded.pos.buffer))
+    .toEqual(new Uint32Array(new Float32Array([...q,...p,...q]).buffer));
+  const wrong=Buffer.from(data);
+  wrong.write("UJS2");
+  expect(()=>decodeMesh(wrong)).toThrow();
 });
 
 test("概览按地块连续覆盖，加载细节后可逐块排除重复面",async()=>{
@@ -87,7 +103,7 @@ test("概览按地块连续覆盖，加载细节后可逐块排除重复面",asy
   const file=(n:string)=>readFile(resolve(root,n));
   const name=(await readdir(root)).find(n=>n.startsWith("atlas-"))!;
   const atlas=JSON.parse((await file(name)).toString());
-  expect(atlas.format).toBe("UJS2");
+  expect(atlas.format).toBe("UJS3");
   expect(Object.keys(atlas.ranges)).toEqual(Object.keys(atlas.tiles));
   const counts=Object.values(atlas.ranges) as number[];
   expect(counts.every(n=>Number.isSafeInteger(n)&&n>=0)).toBe(true);

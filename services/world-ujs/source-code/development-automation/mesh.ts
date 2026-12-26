@@ -71,12 +71,22 @@ export function encodeMesh(ids:number[],xyz:Int32Array,colors:Uint8Array,exact?:
     seen.set(key,v);
   }
   const out=Buffer.alloc(16+4*vertices+9*unique+4*floats.length);
-  out.write("UJS2");
+  out.write("UJS3");
   out.writeUInt32LE(n,4);
   out.writeUInt32LE(unique,8);
   out.writeUInt32LE(floats.length/3,12);
   const start=16+3*vertices,precise=start+unique*9,palette=precise+4*floats.length;
-  for(let i=0;i<floats.length;i++)out.writeFloatLE(floats[i],precise+i*4);
+  // The curved roofs, lettering and railings contain repeated offsets. Take
+  // differences of the IEEE 754 bit patterns, never of the positions.
+  // Arithmetic modulo 2^32 is reversible even across changes of exponent.
+  const bits=new Uint32Array(Float32Array.from(floats).buffer);
+  const count=bits.length/3;
+  for(let i=0;i<count;i++)for(let axis=0;axis<3;axis++){
+    const j=3*i+axis;
+    const delta=bits[j]-(i?bits[j-3]:0);
+    for(let byte=0;byte<4;byte++)
+      out[precise+(4*axis+byte)*count+i]=delta>>>(byte*8);
+  }
   for(let i=0;i<vertices;i++)planar(out,16,i,vertices,back[i]);
   for(let i=0;i<unique;i++)for(let k=0;k<3;k++){
     const at=i*3+k;

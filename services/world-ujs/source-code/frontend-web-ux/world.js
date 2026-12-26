@@ -166,7 +166,7 @@ export async function main(config,initial,land,hill,lake){
  // Keep a single overview draw. Suppress coarse faces as each complete
  // detail tile arrives, and bring them back on eviction or distant views.
  const spans=Object.entries(ranges);
- if(format!=="UJS2"||spans.length!==Object.keys(tiles).length||
+ if(format!=="UJS3"||spans.length!==Object.keys(tiles).length||
     spans.some(([key,n])=>!Object.hasOwn(tiles,key)||!Number.isSafeInteger(n)||n<0)||
     spans.reduce((sum,[,n])=>sum+n*3,0)!==base.geometry.attributes.position.count)
    throw Error("Invalid overview ranges");
@@ -273,14 +273,12 @@ export async function main(config,initial,land,hill,lake){
  }
  let hour=Number(params.get("hour"))||0;
  if(![0,1,2].includes(hour))hour=0;
- let dome,skyStarted=false;
- function loadSky(){
-  if(!walk||hour!==0||skyStarted||document.hidden)return;
-  skyStarted=true;
-  new T.TextureLoader().load("/assets/"+skyImage,map=>{
-   map.colorSpace=T.SRGBColorSpace;
-   dome=new T.Mesh(new T.SphereGeometry(1200,32,20),new T.ShaderMaterial({
-    side:T.BackSide,depthWrite:false,uniforms:{photo:{value:map}},
+ let dome;
+ async function loadSky(){
+  // Bind the dome shader alongside the landscape. Keep the background
+  // visible until the photo is decoded, even on the first frame.
+  dome=new T.Mesh(new T.SphereGeometry(1200,32,20),new T.ShaderMaterial({
+    side:T.BackSide,depthWrite:false,colorWrite:false,uniforms:{photo:{value:null}},
     vertexShader:`varying vec3 ray;
      void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`uniform sampler2D photo;varying vec3 ray;
@@ -293,8 +291,25 @@ export async function main(config,initial,land,hill,lake){
       gl_FragColor=vec4(mix(vec3(.77,.831,.87),c,smoothstep(-.04,.16,d.z)),1.);
      }`
    }));
-   dome.renderOrder=-10;scene.add(dome);wake();
-  },undefined,()=>{note("天空纹理加载失败，使用纯色天空")});
+  dome.renderOrder=-10;scene.add(dome);
+  try{
+   // ImageBitmap ignores WebGL's flipY flag, so invert the rows at decode.
+   const blob=await (await get(skyImage)).blob();
+   let map;
+   try{
+    const bitmap=await createImageBitmap(blob,{imageOrientation:"flipY",premultiplyAlpha:"none",colorSpaceConversion:"none"});
+    map=new T.Texture(bitmap);
+    map.needsUpdate=true;
+   }catch{
+    const url=URL.createObjectURL(blob);
+    try{map=await new T.TextureLoader().loadAsync(url)}
+    finally{URL.revokeObjectURL(url)}
+   }
+   map.colorSpace=T.SRGBColorSpace;
+   dome.material.uniforms.photo.value=map;
+   dome.material.colorWrite=true;
+   wake();
+  }catch{scene.remove(dome);note("天空纹理加载失败，使用纯色天空")}
  }
  const times=["日间","黄昏","夜晚"];
  const sky=[[.80,.88,.93],[1,.74,.54],[.085,.14,.24]];
@@ -840,9 +855,9 @@ export async function main(config,initial,land,hill,lake){
   outline.visible=!walk&&selected&&!white;
   if(outline.visible)outline.box.setFromCenterAndSize(new T.Vector3(...place.slice(2,5)),new T.Vector3(...place.slice(5,8)));
   syncOverview();
+  if(walk&&hour===0&&!dome&&!document.hidden)loadSky();
   if(dome){dome.position.copy(cam.position);dome.visible=hour===0}
   renderer.render(scene,cam);
-  loadSky();
   if(capture){
    capture=false;
    const title="江苏大学-"+modeName()+"-"+(white?"白模":times[hour])+".png";

@@ -56,8 +56,8 @@ def planes24(data, width):
     return a | b << 8 | c << 16
 
 
-def decode_fine(data):
-    require(data[:4] == b"UJS2", "Incorrect mesh header")
+def decode_fine(data, version):
+    require(version in ("UJS2", "UJS3") and data[:4] == version.encode(), "Incorrect mesh header")
     faces, unique, exact = map(int, np.frombuffer(data, "<u4", 3, 4))
     n = 3 * faces
     require(0 < unique+exact <= n <= 0xffffff and
@@ -76,7 +76,14 @@ def decode_fine(data):
     deltas[deltas >= (1 << 23)] -= 1 << 24
     points = np.empty((n, 3), dtype="<f4")
     points[new] = np.cumsum(deltas, axis=0) / [210, 210, 252]
-    points[signs] = raw[3*n+9*unique:-n].view("<f4").reshape(-1, 3)
+    precise = raw[3*n+9*unique:-n]
+    if version == "UJS3":
+        # Reconstruct the 12 planes per group independently of the JS reader.
+        packed = precise.reshape(3, 4, exact).transpose(2, 0, 1).copy()
+        words = packed.view("<u4").reshape(exact, 3)
+        points[signs] = np.cumsum(words, axis=0, dtype=np.uint32).view(np.float32)
+    else:
+        points[signs] = precise.view("<f4").reshape(-1, 3)
     require(np.all(np.isfinite(points[signs | new])), "Invalid vertex")
     xyz = points[links].reshape(-1, 3, 3)
     require(np.max(np.abs(xyz)*SCALE) < 32768, "XYZ out of range")
@@ -85,16 +92,16 @@ def decode_fine(data):
 
 def decode_release(assets, atlas, source):
     expected = np.rint(source["p"].reshape(-1, 3, 3) * SCALE).astype("<i2")
-    fine = atlas.get("format") == "UJS2"
+    fine = atlas.get("format") in ("UJS2", "UJS3")
     positions, colors, detailed = [], [], []
     if fine:
         require(list(atlas["ranges"]) == list(atlas["tiles"]), "Overview keys differ")
-        overview, shared = decode_fine(unpack(assets, atlas["overview"]))
+        overview, shared = decode_fine(unpack(assets, atlas["overview"]), atlas["format"])
         offset = 0
     for tile, chunks in atlas["tiles"].items():
         data = unpack(assets, chunks)
         if fine:
-            pos, rgb = decode_fine(data)
+            pos, rgb = decode_fine(data, atlas["format"])
             xyz = np.rint(pos * SCALE).astype("<i2")
             detailed.append(pos)
             u, v = ((xyz[:, i].astype("i4") - xyz[:, 0]) / SCALE for i in (1, 2))
@@ -173,7 +180,7 @@ def main():
             for o in record["objects"]:
                 o.update(objects[o["name"]])
     output, duplicated = decode_release(assets, atlas, source)
-    if atlas.get("format") == "UJS2":
+    if atlas.get("format") in ("UJS2", "UJS3"):
         delta = np.abs(source["p"] - output["p"]).max(0)
         require(np.all(delta <= [0.00245,0.00245,0.00203]), f"Position error {delta}")
         require(np.array_equal(source["c"],output["c"]), "Material color mismatch")

@@ -15,7 +15,7 @@ async function asset(key:string, bytes:Uint8Array, ext="bin"){
   return name;
 }
 async function parts(key:string,raw:Uint8Array){
-  const packed=gzipSync(raw,{level:6});
+  const packed=gzipSync(raw,{level:9});
   const names:string[]=[];
   for(let i=0;i<packed.length;i+=96000)
     names.push(await asset(key,packed.subarray(i,i+96000)));
@@ -118,7 +118,7 @@ for(const [begin,end] of stairs){
      end>ground.length||ground.subarray(begin,end).includes(0))throw Error("Invalid exterior stair grid");
   lastEnd=end;
 }
-const map={format:"UJS2",records,stairs,ranges,water,views,skyImage,hero,terrain:await parts("hill",new Uint8Array(landGrid.buffer)),places,tiles,overview:await parts("base",encodeMesh(overview,coords,colors,exact)),surface:await parts("land",ground)};
+const map={format:"UJS3",records,stairs,ranges,water,views,skyImage,hero,terrain:await parts("hill",new Uint8Array(landGrid.buffer)),places,tiles,overview:await parts("base",encodeMesh(overview,coords,colors,exact)),surface:await parts("land",ground)};
 const bundle=await Bun.build({entrypoints:[source+"/world.js"],target:"browser",minify:true});
 if(!bundle.success)throw new AggregateError(bundle.logs);
 const modules=await parts("engine",new Uint8Array(await bundle.outputs[0].arrayBuffer()));
