@@ -6,7 +6,7 @@ import { artsApproach, lawSteps } from "../src/pages/home/haibin-plan";
 import { surfaceHeight } from "../src/pages/home/paving";
 import { terrainHeight } from "../src/pages/home/relief";
 import passage from "../../../test/dataset/415-低位题名柱廊和架空车道/07-测试用例/穿院导航.json";
-import { artsWalk } from "../src/pages/home/arts-plan";
+import { artsWalk, onArtsLawn } from "../src/pages/home/arts-plan";
 import { walkClear, walkingSurvey } from "../src/pages/home/walking-route";
 import { worldSections } from "../src/pages/home/scenery";
 
@@ -121,10 +121,17 @@ test("415 · the flat passage and the east bend form a continuous two-way public
     expect(line[i + 1]!.x).toBeCloseTo(anchor[0]!, 2);
     expect(line[i + 1]!.z).toBeCloseTo(anchor[1]!, 2);
   }
+  const [u, v] = passage.东支路折点;
+  expect(line[3]).toEqual({ x: u!, z: v! });
   const [x, z] = passage.右转后道路;
   expect(line[4]).toEqual({ x: x!, z: z! });
   for (let i = 1; i < line.length; i++) {
-    expect(walkClear(plan, line[i - 1]!, line[i]!)).toBe(true);
-    expect(walkClear(plan, line[i]!, line[i - 1]!)).toBe(true);
+    expect(walkClear(plan, line[i - 1]!, line[i]!, false, true)).toBe(true);
+    expect(walkClear(plan, line[i]!, line[i - 1]!, false, true)).toBe(true);
   }
+  const lawn = { x: 530, z: 420 };
+  expect(onArtsLawn(lawn.x, lawn.z)).toBe(true);
+  expect(walkClear(plan, line[2]!, lawn)).toBe(true);
+  expect(walkClear(plan, line[2]!, line[5]!, false, true)).toBe(false);
+  expect(walkClear(plan, line[5]!, line[2]!, false, true)).toBe(false);
 });

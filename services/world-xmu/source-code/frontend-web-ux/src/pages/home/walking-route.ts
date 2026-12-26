@@ -7,7 +7,7 @@ import { eastPaths } from "./east-plan";
 import { Game, angleDiff, clamp, distance, stampRadius, stops, type Point } from "./game";
 import { map, distanceToSegment, type Outline } from "./geography";
 import { artsApproach } from "./haibin-plan";
-import { artsWalk, entranceView } from "./arts-plan";
+import { artsWalk, entranceView, onArtsLawn } from "./arts-plan";
 import { inPassage, terrainHeight, tunnelZ } from "./relief";
 import { reservoirGuide } from "./reservoir-loop";
 import { dockPoint, dryGangway, nearBoatYard } from "./training-dock";
@@ -123,7 +123,16 @@ export function walkingSurvey(g: Game) {
 // Otherwise shifting a sample by a few centimetres while following the
 // very same path can clip the safety margin at a wall and trigger a replan.
 const divisions = (length: number) => (length > 80 ? 1 : Math.max(1, Math.ceil(length / 8)));
-export function walkClear(plan: Game, from: WalkPoint, to: WalkPoint, starting = false) {
+function roadClear(plan: Game, from: WalkPoint, to: WalkPoint, starting = false) {
+  return walkClear(plan, from, to, starting, true);
+}
+export function walkClear(
+  plan: Game,
+  from: WalkPoint,
+  to: WalkPoint,
+  starting = false,
+  preferPaving = false,
+) {
   if (from.floor || to.floor) {
     if (!plan.walks) return false;
     const step = traceSteps(plan, from, to, starting);
@@ -140,6 +149,9 @@ export function walkClear(plan: Game, from: WalkPoint, to: WalkPoint, starting =
     const t = i / steps,
       x = from.x * (1 - t) + to.x * t,
       z = from.z * (1 - t) + to.z * t;
+    // Road search and look-ahead must agree on the kerb. Keep the assisted
+    // search and temporary coach detours free to leave the pavement.
+    if (preferPaving && onArtsLawn(x, z)) return false;
     if ((x < -195 || x > 802) && inPassage(x, z, 1.1)) return false;
     const r = starting ? Math.min(0.72, 0.34 + t * length * 0.18) : 0.72;
     if (plan.solid(x, z, r) || plan.touchesCar(x, z, r - 0.34)) return false;
@@ -240,7 +252,7 @@ function* outside(plan: Game, start: Point, underground: boolean, stop: Point, i
     typeof id !== "number" &&
     !underground &&
     distance(start, id) < 64 &&
-    walkClear(plan, start, id, true)
+    roadClear(plan, start, id, true)
   )
     return [id];
   if (!roads) {
@@ -275,6 +287,11 @@ function* findPath(
   id: number | Point,
   connections?: Connections,
 ): Generator<void, Point[] | undefined> {
+  // A player or destination on the lawn can always reach the public path.
+  const clear =
+    connections || onArtsLawn(start.x, start.z) || onArtsLawn(target.x, target.z)
+      ? walkClear
+      : roadClear;
   const range = typeof id === "number" ? stampRadius(id) - 1.4 : 0;
   const gap = (p: Point) =>
     typeof id === "number" ? plan.landmarkDistance(id, p) : distance(p, target);
@@ -300,7 +317,7 @@ function* findPath(
     for (const p of nearby) {
       const d = distance(start, p);
       if (d > 27 && best.size >= 3) break;
-      if (walkClear(plan, start, p, true)) visit(p, d * 1.12);
+      if (clear(plan, start, p, true)) visit(p, d * 1.12);
       yield;
     }
     if (connections) {
@@ -319,7 +336,7 @@ function* findPath(
     if (cur.score >= total) break;
     if (gap(p) < range) return trace(start, cur);
     const finish = distance(p, target);
-    if (finish < 75 && cur.length + finish * 1.12 < total && walkClear(plan, p, target)) {
+    if (finish < 75 && cur.length + finish * 1.12 < total && clear(plan, p, target)) {
       shortest = cur;
       total = cur.length + finish * 1.12;
     }
@@ -329,7 +346,7 @@ function* findPath(
     for (const n of next) {
       const weight = !p.way || !n.way ? 1.18 : p.way === n.way ? 1 : 1.08;
       const length = cur.length + distance(p, n) * weight;
-      if (length < (best.get(n) ?? Infinity) && walkClear(plan, p, n)) visit(n, length, cur);
+      if (length < (best.get(n) ?? Infinity) && clear(plan, p, n)) visit(n, length, cur);
     }
     yield;
   }
@@ -566,13 +583,13 @@ export class WalkingGuide {
       next &&
       gap < 1.6 &&
       ((gap < (this.preciseTurn(p) ? 0.018 : 0.52) && !support && !this.aim.floor) ||
-        walkClear(clearance, p, next, true))
+        roadClear(clearance, p, next, true))
     )
       this.index++;
     if (this.g.underground) return;
     for (let i = Math.min(this.index + 5, this.line.length - 1); i > this.index; i--) {
       const to = this.line[i]!;
-      if (distance(p, to) < 22 && walkClear(clearance, p, to, true)) {
+      if (distance(p, to) < 22 && roadClear(clearance, p, to, true)) {
         this.index = i;
         break;
       }

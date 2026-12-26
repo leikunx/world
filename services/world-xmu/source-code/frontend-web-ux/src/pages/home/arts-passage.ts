@@ -1,6 +1,6 @@
 import { artsApproach } from "./haibin-plan";
 import { GradedPaving } from "./graded-paving";
-import { artsPassage, artsCanopy, artsWalk } from "./arts-plan";
+import { artsPassage, artsCanopy, artsWalk, eastPathWidth } from "./arts-plan";
 import { Campus, disk } from "./campus";
 const plaster = "#ebe9de",
   metal = "#6f7776",
@@ -93,7 +93,7 @@ export function coveredHall(c: Campus, occupied = false) {
       b = artsWalk[i + 1]!;
     const d = Math.hypot(b.x - a.x, b.z - a.z);
     c.place((a.x + b.x) / 2, (a.z + b.z) / 2, Math.atan2(b.x - a.x, b.z - a.z));
-    path.box(0, 0.018, 0, 3.89, 0.067, d + 1.85, "#bcb5a6");
+    path.box(0, 0.018, 0, eastPathWidth, 0.067, d + 1.85, "#bcb5a6");
     for (const side of [-1, 1]) path.box(side * 1.81, 0.075, 0, 0.19, 0.12, d - 0.22, sill);
   }
   if (!c.scene.userData.recordLot) westApproach(c, path);

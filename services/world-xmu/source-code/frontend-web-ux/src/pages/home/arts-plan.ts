@@ -93,6 +93,20 @@ export const artsWalk = [
   { x: 542.9, z: 476.5 },
 ];
 
+export const eastPathWidth = 3.89;
+// Inside the bend the paved strip is bounded by the arcade, two kerbs
+// and the north-south gate road. Walking across the grass is still legal.
+export function onArtsLawn(x: number, z: number) {
+  const exit = artsWalk[1]!,
+    turn = artsWalk[2]!,
+    street = artsWalk[3]!;
+  const half = eastPathWidth / 2;
+  if (x < exit.x || x >= street.x - half || z <= turn.z + half || z >= artsWalk[4]!.z) return false;
+  const [a, b] = x < turn.x ? [exit, turn] : [turn, street];
+  const slope = (b.z - a.z) / (b.x - a.x);
+  return z > a.z + (x - a.x) * slope + half * Math.hypot(1, slope);
+}
+
 // 412, west forecourt. Aim between the gate on the left and the covered
 // passage on the right so the sculpture studio stays in the same wide shot.
 // The closer, straight-on view of the stair is a separate tour stop.
