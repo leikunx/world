@@ -31,6 +31,36 @@ class ArtEvidenceTests(unittest.TestCase):
         self.assertEqual(set(self.places), {str(n) for n in range(411, 431)})
         self.assertEqual(len({row["定位键"] for row in self.places.values()}), 20)
 
+    def test_square_and_roof_sources_keep_uncertain_details_separate(self):
+        catalog = read(SERVICE / "not-code/艺术学院/取证.json")["文献"]
+        archived = {
+            picture["文件名"]: picture["摘要"]
+            for key in ("高墙照", "外廊照")
+            for picture in catalog[key]["原片索引"]
+        }
+        for place, name, count in (("417", "岩面和门厅", 5), ("428", "门楼和女儿墙", 4)):
+            folder = self.folders[place]
+            suite = read(folder / ("07-测试用例/" + name + ".json"))
+            self.assertEqual(suite["版本"], "SIM-20261227.8")
+            self.assertEqual(suite["依据"], "01-真实资料/" + name + ".json")
+            record = read(folder / suite["依据"])
+            self.assertEqual(record["地点"], place)
+            self.assertEqual(record["版本"], suite["版本"])
+            sources = {source["编号"]: source for source in record["资料"]}
+            self.assertEqual(len(sources), 3 if place == "417" else 1)
+            for source in sources.values():
+                photo = source["原片"]
+                expected = archived.get(photo)
+                if not expected:
+                    expected = digest(SERVICE / "not-code/resources/实景照片/艺术学院" / photo)
+                self.assertEqual(source["摘要"], expected)
+            self.assertEqual(len({r["编号"] for r in suite["判据"]}), count)
+            self.assertEqual({r["等级"] for r in suite["判据"]}, {"A", "D", "E"})
+            for rule in suite["判据"]:
+                self.assertIn(rule["来源"], sources)
+                self.assertIn(rule["维度"], DIMENSIONS)
+                self.assertTrue(rule["动作与预期"])
+
     def test_exterior_seams_and_small_hall_closeups(self):
         seen = set()
         for place, name in (("420", "外梯接缝"), ("425", "小厅近景")):
