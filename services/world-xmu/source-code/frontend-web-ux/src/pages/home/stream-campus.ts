@@ -1,7 +1,8 @@
 import { canWarm, prepareModules } from "../../shared/warm";
 import * as T from "three";
 import { Game } from "./game";
-import { buildGate, nearGate } from "./opening";
+import { buildGate, entranceShell } from "./opening";
+import { stageGate } from "./opening-route";
 import type { FoliageMaterials } from "./campus";
 import { groundMap } from "./grades";
 import { loadGround } from "./heightmap";
@@ -9,17 +10,6 @@ import { loadBuildings, roofMap } from "./blender-buildings";
 import { directView, MissingTransfer, warmDistrict } from "./model-transfer";
 import { districtTransfer, simingTransfer } from "./siming-transfer";
 import type { SaveData } from "../../../../backend-service/save";
-
-export function needsDistrict(state: SaveData) {
-  return (
-    state.walkLevel !== undefined ||
-    state.rooftop ||
-    state.bridgeId !== undefined ||
-    state.flightY !== undefined ||
-    !nearGate(state.player) ||
-    !nearGate(state.car)
-  );
-}
 
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
@@ -88,30 +78,50 @@ export function streamCampus(
   const roofs = roofMap();
   game.roofHeight = roofs.height;
   game.roofSurface = roofs.surfaces.height;
-  const staged = import.meta.env.PROD && !directView() && !(state && needsDistrict(state));
+  const staged = stageGate(state, directView());
   let opening: Opening | undefined;
-  const first = async () => {
-    if (staged) {
-      const gateScene = new T.Scene();
-      // The full survey changes tile heights, but the road paint and
-      // its UV footprint are identical through staging and retries.
-      const roadMap = groundMap(high);
-      const foliage: FoliageMaterials = new Map();
-      try {
-        buildGate(gateScene, game, high, roadMap, foliage);
-        const gate = await loadBuildings(gateScene, simingTransfer, roofs);
-        opening = { objects: gateScene.children.slice(), roadMap, foliage };
-        scene.add(...opening.objects, gate.scene);
-        scene.userData.streamingGate = true;
-        canvas.dataset.buildings = "gate";
-        canvas.dataset.buildingParts = String(gate.count);
-        return gate;
-      } catch (error) {
-        releaseGate(opening ?? { objects: gateScene.children.slice(), roadMap, foliage }, "failed");
-        opening = undefined;
-        throw error;
-      }
+  let shell: T.Object3D[] | undefined;
+  function showEntrance() {
+    if (!opening || canvas.dataset.gate === "ready" || shell) return;
+    // Use isolated colliders: buildGate already registered them on the player.
+    shell = entranceShell(new Game());
+    scene.add(...shell);
+  }
+  // Install ground and collision surfaces synchronously. Any failure here
+  // goes to the welcome screen before the player can move.
+  function startGate() {
+    const gateScene = new T.Scene();
+    // The full survey changes tile heights, but the road paint and
+    // its UV footprint are identical through staging and retries.
+    const roadMap = groundMap(high);
+    const foliage: FoliageMaterials = new Map();
+    try {
+      buildGate(gateScene, game, high, roadMap, foliage);
+    } catch (error) {
+      releaseGate({ objects: gateScene.children.slice(), roadMap, foliage }, "failed");
+      throw error;
     }
+    opening = { objects: gateScene.children.slice(), roadMap, foliage };
+    scene.add(...opening.objects);
+    scene.userData.streamingGate = true;
+    canvas.dataset.buildings = "gate";
+    canvas.dataset.gate = "loading";
+    return loadBuildings(gateScene, simingTransfer, roofs).then((gate) => {
+      scene.userData.lightAddedMeshes?.(gate.scene);
+      if (shell) {
+        releaseGate({ objects: shell, roadMap }, "replaced");
+        for (const mesh of shell)
+          if (mesh instanceof T.Mesh && mesh.geometry instanceof T.ExtrudeGeometry)
+            mesh.geometry.dispose();
+        shell = undefined;
+      }
+      scene.add(gate.scene);
+      canvas.dataset.buildingParts = String(gate.count);
+      canvas.dataset.gate = "ready";
+      return gate;
+    });
+  }
+  async function startDistrict() {
     if (import.meta.env.PROD) warmDistrict(false);
     await assemble(scene, game, high);
     const campus = await loadBuildings(
@@ -129,8 +139,15 @@ export function streamCampus(
     canvas.dataset.buildingParts = String(count);
     canvas.dataset.buildings = "ready";
     return campus;
-  };
-  const buildings = first();
+  }
+  const buildings = staged ? startGate() : startDistrict();
+  // Distant saves and tours need the complete collision map before entry.
+  const surface = staged ? Promise.resolve() : buildings;
+  if (staged)
+    void buildings.catch((error) => {
+      canvas.dataset.gate = "error";
+      console.warn("Gate detail unavailable", error);
+    });
   let pending: Promise<void> | undefined;
   let required = false;
   let paused: Promise<void> | undefined;
@@ -203,5 +220,13 @@ export function streamCampus(
     required = true;
     return start();
   }
-  return { buildings, ready, warm: start, staged, updateDetail: roofs.updateDetail };
+  return {
+    buildings,
+    surface,
+    showEntrance,
+    ready,
+    warm: start,
+    staged,
+    updateDetail: roofs.updateDetail,
+  };
 }

@@ -31,6 +31,7 @@ function welcome() {
   // A preload and the import/fetch which consumes it are a single resource.
   const pending = new Set<string>();
   const files = new Set<string>();
+  const background = new Set<string>();
   function showProgress() {
     if (failed) return;
     const total = files.size;
@@ -45,10 +46,14 @@ function welcome() {
         : "正在准备场景";
     if (message.textContent !== text) message.textContent = text;
   }
-  function include(urls: string[]) {
+  function include(urls: string[], optional = false) {
     if (enter || failed) return;
     const before = files.size;
     for (const url of urls) {
+      if (optional) {
+        background.add(url);
+        continue;
+      }
       if (!files.has(url)) {
         files.add(url);
         pending.add(url);
@@ -65,7 +70,9 @@ function welcome() {
   include([
     entry.src,
     ...Array.from(
-      document.querySelectorAll<HTMLLinkElement>('link[rel="modulepreload"],link[rel="preload"]'),
+      document.querySelectorAll<HTMLLinkElement>(
+        'link[rel="modulepreload"],link[rel="preload"]:not([fetchpriority="low"])',
+      ),
       (link) => link.href,
     ),
   ]);
@@ -78,6 +85,7 @@ function welcome() {
     if (pending.has(url)) loaded(url);
     else if (
       !files.has(url) &&
+      !background.has(url) &&
       url.startsWith(location.origin + "/assets/") &&
       /\.(js|css)$/.test(url)
     ) {

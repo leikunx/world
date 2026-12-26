@@ -104,12 +104,16 @@ function threeChunk(file: string) {
     !/^geometries\/(Box|Plane|Polyhedron|Icosahedron)Geometry\.js$/.test(file)
   )
     return "gates";
-  if (/^(animation|loaders|geometries|extras)\//.test(file)) return "shapes";
+  // The GLTF loader always needs these shapes and animation tracks alongside
+  // BufferGeometry. Both entry points share this ~80 KB core chunk.
+  if (/^(animation|loaders|geometries|extras)\//.test(file)) return "core";
 }
 
 // Only group modules used together. Let Rollup place optional features
 // such as the desktop compositor, orbit controls, guide and map on demand.
 export function moduleGroup(id: string) {
+  if (/\/xmu-campus-switch\/src\/(index\.ts|button\.css|destinations\.ts)$/.test(id))
+    return "switcher";
   if (/\/world-actors\/(boat|canopy)\.ts$/.test(id)) return "gates";
   if (id.endsWith("/world-actors/drive.ts")) return "streets";
   // Large, immutable campus coordinates can be cached across UI changes.
@@ -174,6 +178,7 @@ export function moduleGroup(id: string) {
   )
     return "mooring";
   if (/^(model|siming|hero|changfeng)-transfer\.ts$/.test(file)) return "launch";
+  if (file === "opening-route.ts") return "launch";
   // Both camera and chassis motion run with the streets loaded from the first frame.
   // The first radar and the proximity checks both use these coordinates.
   if (/^(ziqin-frame|chen-plaza)\.ts$/.test(file)) return "streets";
@@ -187,10 +192,11 @@ export function moduleGroup(id: string) {
   // Small, immediately usable hull and parachute. The detailed models
   // and effects are still independent, on-demand downloads.
   if (file === "travel-gear.ts") return "gates";
-  // The entrance uses the whole crowd simulation and its visibility checks.
-  // The graduation portrait reuses the same face and limb geometry.
+  // Frame scheduling and the coastal path are also used without a crowd.
+  // Keep both out of the optional pedestrian import (including remote saves).
+  if (["standby.ts", "hulishan-line.ts", "car-preview.ts"].includes(file)) return "actors";
   if (
-    /^(pedestrians|pedestrian-(shapes|gait)|crowd(-contact)?|walking-routes|hulishan-line|still-framing|standby)\.ts$/.test(
+    /^(pedestrians|pedestrian-(shapes|gait)|crowd(-contact)?|walking-routes|still-framing)\.ts$/.test(
       file,
     )
   )

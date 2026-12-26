@@ -349,10 +349,7 @@ export function underBridge(x: number, z: number) {
   }
   return false;
 }
-export const spawn = {
-  player: { x: -763.11, z: -518.05, yaw: 1.972 },
-  car: { x: -759.92, z: -514.71, yaw: 1.972 },
-};
+export { spawn } from "./opening-route";
 
 import { fieldLevel } from "./heightmap";
 import { diningHeight, lawHeight } from "./haibin-plan";

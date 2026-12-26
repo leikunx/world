@@ -20,7 +20,7 @@ import { loadWaterTraining } from "./blender-buildings";
 import { resolution, graphics } from "./quality";
 import { contextOptions, detectTier, type Tier } from "../../shared/quality";
 import { terrainHeight, tunnelZ, tunnelFloor, lakeLevel } from "./relief";
-import { nearGate } from "./opening";
+import { nearGate, needsDistrict } from "./opening-route";
 import { audio } from "./sound";
 import { chaseState, follow } from "./follow-camera";
 import { drifting } from "./details";
@@ -28,11 +28,9 @@ import { atmosphere } from "./atmosphere";
 import { connectSaves, type localSave } from "./persistence";
 import * as T from "three";
 import { Game, type Point } from "./game";
-import { streamCampus, needsDistrict } from "./stream-campus";
+import { streamCampus } from "./stream-campus";
 import { actors, sportsCar } from "./actors";
 import { nearbyCar } from "./cars";
-import { defaultCarModel } from "../../../../backend-service/save";
-import { pedestrians } from "./pedestrians";
 import { controls } from "./hud";
 import { playFrames } from "./frame-loop";
 import { standby } from "./standby";
@@ -227,8 +225,7 @@ async function start(
   // retired or unavailable model through the same recovery UI as the gate.
   const initialDock = needsDockModel() ? loadDock() : undefined;
   const tourLink = directView();
-  const car = sportsCar(scene, canvas);
-  const initialCar = !tourLink && !record.state && car.prepare(defaultCarModel);
+  const car = sportsCar(scene, canvas, tourLink ? undefined : nearbyCar(record.state));
   let trials: import("./trials").Trials | undefined;
   let rider: import("./passenger").Passenger | undefined;
   const playerModel = protagonist(scene, characterForSave(record.state), record.state?.outfit);
@@ -239,9 +236,9 @@ async function start(
       // Only the initial save is hidden behind a tour. A later import
       // always needs the saved surface before it replaces the player.
       const hidden = tourLink && state === record.state;
-      const selection = !hidden && nearbyCar(state);
+      const selection = state !== record.state && nearbyCar(state);
       await Promise.all([
-        needsDistrict(state) ? campus.ready() : buildings,
+        needsDistrict(state) ? campus.ready() : campus.surface,
         (!hidden || state.rooftop) && needsDeck(x, z, 5) && loadDock(),
         selection && car.prepare(selection),
         state !== record.state &&
@@ -265,17 +262,29 @@ async function start(
   if (tier === "mobile") sun.shadow.mapSize.set(768, 768);
   const adapt = resolution(renderer, camera, tier);
   const [, student, autosave] = await Promise.all([
-    buildings,
+    campus.surface,
     playerModel,
     saves,
     initialDock,
-    initialCar,
   ]);
   if (record.state && !tourLink) await student.prepare(game, "resume");
   const updateActors = actors(scene, student, car.update, renderer, camera);
   let skyMode = -1;
-  const walk = pedestrians(scene, game, tier !== "high"),
-    petals = drifting(scene);
+  const petals = drifting(scene);
+  let walk: ReturnType<typeof import("./pedestrians").pedestrians> | undefined;
+  let people: Promise<void> | undefined;
+  function startPeople() {
+    return (people ??= import("./pedestrians")
+      .then(({ pedestrians }) => {
+        walk = pedestrians(scene, game, tier !== "high");
+        canvas.dataset.pedestrians = "ready";
+      })
+      .catch((error) => {
+        canvas.dataset.pedestrians = "error";
+        console.warn("Pedestrians unavailable", error);
+      }));
+  }
+  campus.showEntrance();
 
   const draw = await graphics(scene, camera, sun, renderer, tier);
   const guideModules = () => Promise.all([import("./viewpoints"), import("./scene-guide")]);
@@ -541,7 +550,7 @@ async function start(
         console.warn(error);
       });
   }
-  if (canvas.dataset.buildings === "gate") {
+  if (campus.staged) {
     const controller = new AbortController();
     onWarmChange(background, controller.signal);
     game.canTravel = (point) => {
@@ -598,7 +607,7 @@ async function start(
     // Direct tickets can open on the gate tile. Import the code immediately,
     // but sample route heights and attach shelters only once the full survey
     // and its collision list have replaced the temporary district.
-    return (loading = Promise.all([import("./transit"), campus.ready()])
+    return (loading = Promise.all([import("./transit"), campus.ready(), startPeople()])
       .then(([m]) => m.transit(scene, game, tier === "high", background, tickets))
       .then((t) => {
         buses = t;
@@ -796,7 +805,7 @@ async function start(
     // Pick pedestrian detail from this frame’s camera, including immediately after a jump.
     if (!still) {
       petals(elapsed, game);
-      walk(
+      walk?.(
         elapsed,
         photo,
         camera,
@@ -854,6 +863,7 @@ async function start(
         // Park the renderer on the first complete frame if the player is
         // still typing. Do not run the game clock, tours or social presence.
         sync();
+        void startPeople();
         window.simingStartup!.ready((nickname) => {
           performance.mark("xmu-playable");
           playable = true;

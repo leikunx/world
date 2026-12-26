@@ -1,6 +1,5 @@
 import { galleries } from "./east-plan";
 import { hillsideLots } from "./hillside-lots";
-import { haibinRowLots } from "./haibin-rows";
 import { haibinLots } from "./haibin-lots";
 import { completeGrid } from "./heightmap";
 import { waterSportsCenter } from "../../../../backend-service/landmarks";
@@ -128,6 +127,15 @@ export function travelTo(g: Game, point: Point, id: number) {
   g.stampArrival = id;
   if (distance({ x, z }, g.subject) > 0.1) return "已移至附近的安全位置";
   return approaches[id] ? "已抵达 · " + stops[id]!.name : "已移至所选位置";
+}
+
+// The eastern roofs are outside the gate radar. A player may already have
+// opened either larger map by the time those footprints arrive.
+let haibinRowLots: typeof import("./haibin-rows").haibinRowLots = [];
+export async function loadCoastalMap() {
+  const rows = await import("./haibin-rows");
+  haibinRowLots = rows.haibinRowLots;
+  mappedAreas = undefined;
 }
 
 function drawBase(c: CanvasRenderingContext2D, areas: Game["areas"], walls: Outline[]) {

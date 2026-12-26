@@ -106,6 +106,7 @@ export function warmPause() {
 // run against the provisional height grid.
 export function prepareModules(
   group:
+    | "extras"
     | "district"
     | "guide"
     | "slopes"
@@ -126,7 +127,16 @@ export function prepareModules(
   if (!meta) return;
   meta.remove();
   for (const url of meta.content.split(" ")) {
-    if (!url || document.querySelector('link[href="' + url + '"]')) continue;
+    if (!url) continue;
+    const previous = document.querySelector<HTMLLinkElement>('link[href="' + url + '"]');
+    if (previous) {
+      // A direct visit can claim something that was initially a low-priority hint.
+      if (priority !== "low" && previous.fetchPriority === "low") {
+        previous.fetchPriority = priority;
+        window.simingStartup?.include([previous.href]);
+      }
+      continue;
+    }
     const link = document.createElement("link");
     const style = url.endsWith(".css");
     link.rel = style ? "preload" : "modulepreload";
@@ -134,7 +144,7 @@ export function prepareModules(
     link.crossOrigin = "";
     link.fetchPriority = priority;
     link.href = url;
-    if (priority !== "low") window.simingStartup?.include([link.href]);
+    window.simingStartup?.include([link.href], priority === "low");
     document.head.append(link);
   }
 }
