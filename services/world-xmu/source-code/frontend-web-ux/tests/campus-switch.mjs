@@ -1,5 +1,6 @@
 // Verify actual cross-campus navigation with four running sites. In local
 // runs intercept only top-level navigations to the exact production addresses.
+import { returningPlayer } from "./returning-player.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -137,6 +138,7 @@ async function scenario(campus, mode, profile) {
     extraHTTPHeaders: { DNT: "1" },
     serviceWorkers: "block",
   });
+  await page.addInitScript(returningPlayer, true);
   // The HTTP header alone does not set Navigator.doNotTrack in Chromium.
   await page.addInitScript(() => Object.defineProperty(navigator, "doNotTrack", { value: "1" }));
   const activate = async (node) => (touch ? node.tap() : node.click());

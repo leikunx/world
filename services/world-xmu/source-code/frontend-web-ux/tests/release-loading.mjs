@@ -1,5 +1,6 @@
 // Exercise the packed build, including failures which the Vite GLB routes
 // cannot simulate. Use a disposable profile and an isolated local save store.
+import { returningPlayer } from "./returning-player.mjs";
 import { transitChecks } from "./release-transit.mjs";
 import { albumChecks } from "./release-album.mjs";
 import { arrivalChecks } from "./release-travel.mjs";
@@ -26,6 +27,8 @@ async function isolated(check, desktop = false) {
     hasTouch: !desktop,
     isMobile: !desktop,
   });
+  if (check !== welcomeResources && check !== retryNickname)
+    await page.addInitScript(returningPlayer, false);
   const errors = [],
     requests = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -36,6 +39,53 @@ async function isolated(check, desktop = false) {
   } finally {
     await page.context().close();
   }
+}
+
+// A resource is a unique asset used by this opening, not a preload event,
+// retry, or a percentage of elapsed time. Do not disable the HTTP cache.
+async function welcomeResources(page, requests) {
+  let entrance = 0;
+  for (const path of [
+    "/?prefetch=0",
+    "/?prefetch=0",
+    "/?place=情人谷水上训练基地&angle=3&prefetch=0",
+  ]) {
+    requests.length = 0;
+    await page.goto(new URL(path, origin).href, { waitUntil: "commit" });
+    const form = page.locator("#welcome");
+    await expect(form).toBeVisible();
+    await expect(page.locator("#loadMessage")).toHaveText("校园已就绪，请确认昵称", {
+      timeout: 30000,
+    });
+    const total = new Set(requests.filter((url) => url.startsWith("/assets/"))).size;
+    assert(total > 3);
+    await expect(page.locator("#resourceCount")).toHaveText(`(${total}/${total})`);
+    await expect(page.locator("#resourceProgress")).toHaveJSProperty("value", total);
+    if (!entrance) entrance = total;
+    else if (path.includes("place=")) assert(total > entrance);
+    else assert.equal(total, entrance);
+    assert(!requests.some((url) => url.startsWith("/api/campus/")));
+    await expect(page.locator("#hud")).toBeHidden();
+  }
+  await page.getByLabel("游戏昵称").fill("浮桥旅人");
+  await page.getByRole("button", { name: "确认昵称" }).tap();
+  await playable(page);
+  await expect(page.locator("#welcome")).toHaveCount(0);
+  await expect(page.locator("#world")).toHaveAttribute("data-watersports", "ready");
+}
+
+async function retryNickname(page) {
+  await page.route(/\/assets\/main-[\w-]+\.js$/, (route) => route.abort(), { times: 1 });
+  await page.goto(origin.href);
+  const field = page.getByLabel("游戏昵称");
+  await field.fill("未确认昵称");
+  const refresh = page.locator("#retryStartup");
+  await expect(refresh).toBeVisible();
+  await Promise.all([page.waitForEvent("load"), refresh.tap()]);
+  await expect(field).toHaveValue("未确认昵称");
+  await expect(field).toBeEditable();
+  await field.press("Enter");
+  await playable(page);
 }
 
 // The failure has to be recoverable even when none of the module's code ran.
@@ -383,7 +433,7 @@ async function staleSavedDistrict(page, requests) {
   );
   await page.route(detailFile, (route) => route.fulfill({ status: 404, body: "" }), { times: 1 });
   await page.goto(origin.href, { waitUntil: "commit" });
-  const refresh = page.locator("#status").getByRole("button", { name: "刷新", exact: true });
+  const refresh = page.locator("#startup").getByRole("button", { name: "刷新", exact: true });
   await refresh.waitFor();
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   assert.equal(await page.evaluate((k) => localStorage.getItem(k), key), save);
@@ -928,6 +978,10 @@ async function earlyDesktopMenu(page, requests) {
         { once: true },
       );
       window.dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", key: "Escape" }));
+      // While the welcome form owns the keyboard, Escape must not open the
+      // game menu. Invoke the control directly to exercise the same race.
+      if (document.getElementById("menu").open) throw Error("Shortcut escaped the welcome screen");
+      document.getElementById("pause").click();
       document.getElementById("bike").dispatchEvent(new PointerEvent("pointerenter"));
       document.getElementById("flight").dispatchEvent(new FocusEvent("focus"));
       document.getElementById("busOpen").click();
@@ -1166,7 +1220,9 @@ async function directAerial(page, requests) {
   });
   try {
     await page.goto(new URL("/?place=思明鸟瞰&site=s389684", origin).href, { waitUntil: "commit" });
-    await page.locator('#world[data-buildings="ready"]').waitFor();
+    await page.locator('#world[data-buildings="ready"]').waitFor({ state: "attached" });
+    await expect(page.locator("#welcome")).toBeVisible();
+    await expect(page.locator("#world")).toBeHidden();
     await expect.poll(() => requests.some((path) => file.test(path))).toBe(true);
     assert.equal(await page.evaluate(() => performance.getEntriesByName("xmu-playable").length), 0);
   } finally {
@@ -1225,7 +1281,7 @@ async function retiredDock(page, requests) {
   const part = modelParts("watersports")[0];
   await page.route("**" + part, (route) => route.fulfill({ status: 404, body: "" }), { times: 1 });
   await page.goto(new URL("/?place=水上运动中心&angle=3", origin).href, { waitUntil: "commit" });
-  const refresh = page.locator("#status").getByRole("button", { name: "刷新", exact: true });
+  const refresh = page.locator("#startup").getByRole("button", { name: "刷新", exact: true });
   await refresh.waitFor();
   assert.equal(await page.evaluate(() => performance.getEntriesByName("xmu-playable").length), 0);
   assert.equal(requests.filter((file) => file === part).length, 1);
@@ -1282,6 +1338,8 @@ async function workerAfterStartup(page, requests) {
 
 try {
   for (const check of [
+    welcomeResources,
+    retryNickname,
     ...albumChecks(origin, playable, modelCount),
     ...transitChecks(origin, playable, modelCount),
     ...walkingChecks(origin, playable, modelCount),

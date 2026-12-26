@@ -331,6 +331,7 @@ function contextEvents(
   filming: () => boolean,
   moving: () => boolean,
   pause: () => void,
+  waitingForName: () => boolean,
 ) {
   const gl = renderer.getContext();
   let away = false;
@@ -359,7 +360,10 @@ function contextEvents(
     } catch (error) {
       // WebKit can lose the context mid-draw before dispatching the event.
       // createShader then returns null. Surface genuine rendering errors.
-      if (!gl.isContextLost()) throw error;
+      if (!gl.isContextLost()) {
+        window.simingStartup?.fail();
+        throw error;
+      }
       return false;
     }
   });
@@ -371,7 +375,7 @@ function contextEvents(
   }
   function sync() {
     const paused = !!document.querySelector("dialog[open]") && !filming();
-    play(!away && !document.hidden && !gl.isContextLost() && !paused);
+    play(!away && !document.hidden && !gl.isContextLost() && !paused && !waitingForName());
     if (paused) pause();
   }
   // All dialogs pause the game except the album's live camera. Its
@@ -431,7 +435,7 @@ function contextEvents(
     sync();
   });
   sync();
-  return () => {
+  function startTelemetry() {
     const report = connectTelemetry();
     if (!report) return;
     const playableAt = performance.now();
@@ -441,7 +445,8 @@ function contextEvents(
         clock.sync(running, away || document.hidden);
       })
       .catch(() => {});
-  };
+  }
+  return { sync, startTelemetry };
 }
 async function start(
   context: WebGL2RenderingContext,
@@ -704,6 +709,13 @@ async function start(
       .catch((error) => {
         console.warn(error);
         waiting = false;
+        // An unknown photo link can fall back to a saved walker on the
+        // pontoon before the first frame. The in-game HUD is still inert.
+        if (window.simingStartup) {
+          retryAfter = Infinity;
+          window.simingStartup.fail();
+          return;
+        }
         if (error instanceof MissingTransfer) {
           retryAfter = Infinity;
           offerRefresh(status, "校园已更新，请刷新页面");
@@ -1073,24 +1085,31 @@ async function start(
     if (first) {
       first = false;
       requestAnimationFrame(() => {
-        performance.mark("xmu-playable");
-        playable = true;
-        background();
-        streamFinishes();
-        startTelemetry();
-        void import("./campus-life")
-          .then(({ CampusLife }) => {
-            social = new CampusLife(input, scene, camera, sound.cue);
-          })
-          .catch(() => input.notify("联机与打卡模块暂不可用，仍可漫游"));
-        const params = new URLSearchParams(location.search);
-        const requested = params.get("challenge");
-        if (!tourLink && !document.querySelector("dialog[open]")) {
-          if (requested) void openTrials(requested);
-          else if (params.get("story") === "graduation") void openAlbum();
-          else if (params.get("ride") === "coast") tickets("huliBack", "2");
-          else if (params.get("ride") === "campus") tickets("village", "思明校区环线");
-        }
+        // Park the renderer on the first complete frame if the player is
+        // still typing. Do not run the game clock, tours or social presence.
+        sync();
+        window.simingStartup!.ready((nickname) => {
+          performance.mark("xmu-playable");
+          playable = true;
+          sync();
+          background();
+          streamFinishes();
+          startTelemetry();
+          void import("./campus-life")
+            .then(({ CampusLife }) => {
+              social = new CampusLife(input, scene, camera, sound.cue, nickname);
+            })
+            .catch(() => input.notify("联机与打卡模块暂不可用，仍可漫游"));
+          const params = new URLSearchParams(location.search);
+          const requested = params.get("challenge");
+          if (params.get("feedback") === "1") document.getElementById("reportIssue")!.click();
+          else if (!tourLink && !document.querySelector("dialog[open]")) {
+            if (requested) void openTrials(requested);
+            else if (params.get("story") === "graduation") void openAlbum();
+            else if (params.get("ride") === "coast") tickets("huliBack", "2");
+            else if (params.get("ride") === "campus") tickets("village", "思明校区环线");
+          }
+        });
       });
     }
     if (!playable) return;
@@ -1169,7 +1188,7 @@ async function start(
         });
     }
   }
-  const startTelemetry = contextEvents(
+  const { sync, startTelemetry } = contextEvents(
     renderer,
     (...args) => {
       frame(...args);
@@ -1181,6 +1200,7 @@ async function start(
       sound(game, true);
       autosave(performance.now() / 1000, true);
     },
+    () => !first && !playable,
   );
 }
 
@@ -1191,11 +1211,10 @@ export function boot(record: ReturnType<typeof localSave>) {
   const gl = canvas.getContext("webgl2", contextOptions(tier));
   if (gl)
     void start(gl, tier, record).catch((error) => {
-      status.hidden = false;
-      offerRefresh(status, "校园加载失败，请刷新重试");
+      window.simingStartup?.fail();
       console.error(error);
     });
-  else status.textContent = "需要 WebGL 2 支持，请启用浏览器硬件加速。";
+  else window.simingStartup?.fail("需要 WebGL 2 支持，请启用浏览器硬件加速。");
 }
 
 function createRenderer(context: WebGL2RenderingContext) {

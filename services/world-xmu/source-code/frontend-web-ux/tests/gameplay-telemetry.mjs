@@ -1,4 +1,5 @@
 // Exercise both release builds without allowing the browser to contact a live site.
+import { returningPlayer } from "./returning-player.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -24,6 +25,7 @@ async function scene(
     viewport: { width: 1120, height: 700 },
     serviceWorkers: "block",
   });
+  await page.addInitScript(returningPlayer, true);
   const errors = [],
     events = [],
     requests = [],

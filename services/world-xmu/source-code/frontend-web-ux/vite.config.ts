@@ -44,10 +44,39 @@ export default defineConfig({
       },
     },
     {
+      // Inline the welcome screen so the field, validation, and recovery work
+      // even when the browser is still waiting for the first game module.
+      name: "siming-welcome",
+      async transformIndexHtml(html, { filename }) {
+        if (!filename.endsWith("/index.html")) return;
+        const asset = (name: string) => new URL("./src/startup/" + name, import.meta.url);
+        const script = await Bun.build({
+          entrypoints: [fileURLToPath(asset("welcome.ts"))],
+          target: "browser",
+          format: "iife",
+          minify: true,
+        });
+        if (!script.success) throw new AggregateError(script.logs, "Cannot build welcome screen");
+        return {
+          html: html.replace("<!-- siming panorama -->", () =>
+            readFileSync(asset("bay.svg"), "utf8"),
+          ),
+          tags: [
+            {
+              tag: "style",
+              injectTo: "head",
+              children: readFileSync(asset("welcome.css"), "utf8"),
+            },
+            { tag: "script", injectTo: "body", children: await script.outputs[0]!.text() },
+          ],
+        };
+      },
+    },
+    {
       name: "entry-failure",
       apply: "build",
       transformIndexHtml(_html, { chunk }) {
-        if (chunk?.name !== "main" && chunk?.name !== "campus") return;
+        if (chunk?.name !== "campus") return;
         const fallback = new URL("./src/shared/entry-failure.js", import.meta.url);
         return [{ tag: "script", injectTo: "body", children: readFileSync(fallback, "utf8") }];
       },
@@ -120,6 +149,7 @@ export default defineConfig({
           later("transit", ["transit", "transit-map"]),
           later("monuments", ["monuments"]),
           later("bird", ["bird-view", "aerial-forest"], guideFiles),
+          later("desktop", ["desktop"]),
           later("changfeng", ["changfeng"]),
           later("gt3", ["gt3"]),
           later("electric", ["electric-coupe"]),
