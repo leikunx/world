@@ -4,6 +4,9 @@ test-results/
 playwright-report/
 .DS_Store
 not-code/runtime/
+/test/dataset-status.html
+/test/图像补录.json
+/test/待核影像.json
 .env
 __pycache__/
 

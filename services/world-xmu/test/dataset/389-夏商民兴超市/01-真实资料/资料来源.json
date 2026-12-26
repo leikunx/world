@@ -1,0 +1,20 @@
+[
+  {
+    "编号": "街图",
+    "等级": "D",
+    "题名": "夏商民兴超市 · © OpenStreetMap contributors",
+    "路径": "data/osm/raw/siming.osm",
+    "摘要": "33ed2d215b2b2dad52c1208b9d02a9e365f50788dffe6567e6ebb1ae98286d0b",
+    "字节": 2266979,
+    "采集日期": "2026-12-26",
+    "授权": "项目内模型复测，沿用原文件许可。",
+    "定位": "node 12211942580",
+    "许可": "Open Database License 1.0 https://www.openstreetmap.org/copyright",
+    "出处": "https://www.openstreetmap.org/node/12211942580"
+  },
+  {
+    "编号": "待核",
+    "等级": "E",
+    "说明": "补齐门脸、入口与服务区的定位证据，核实当前用途和开放情况。 暂无可复现的独立标准机位。须核对实际店门或服务位置，补齐至少三个不同视角。 仅有平面位置，高程未知。"
+  }
+]
