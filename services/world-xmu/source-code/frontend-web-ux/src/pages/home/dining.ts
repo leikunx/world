@@ -1,3 +1,4 @@
+import { furongGarden } from "./nature-entrances";
 import { furongHall } from "./furong-court";
 import { qinyeStairs } from "./landmark-stairs";
 import { furongRooms } from "./furong-dining";
@@ -119,9 +120,9 @@ export function qinyeCanteen(c: Campus) {
 }
 
 const tyre = new T.TorusGeometry(0.34, 0.032, 4, 16);
-function bicycles(c: Campus, start = -9.9, row = 38.94) {
-  for (let i = 0; i < 9; i++) {
-    const x = start + i * 1.12,
+function bicycles(c: Campus, start = -9.9, row = 38.94, count = 9, spacing = 1.12) {
+  for (let i = 0; i < count; i++) {
+    const x = start + i * spacing,
       z = row + 0.42 * Math.sin(i);
     const color = ["#496364", "#63849c", "#bf883f"][i % 3]!;
     for (const s of [-1, 1]) {
@@ -227,14 +228,29 @@ export function furongCanteen(c: Campus) {
   if (c.scene.userData.recordLot) bicycles(c);
   else {
     c.base = terrainHeight(furongHall.x, furongHall.z);
-    furongRooms(c);
+    const atrium = furongRooms(c);
     c.base = undefined;
     // Keep the original nine bicycles beside the shop, clear of both
     // walking lines. Sample the new paving under each wheel.
     const lot = c.lot;
     c.lot = "";
+    furongGarden(c, atrium);
     bicycles(c, 6.44, 37.12);
     c.solid(10.92, 37.12, 9.55, 2.53, 1.08);
+    // Openness to both the three-storey stair and the west ground-floor
+    // doors dictates where the bicycle bays break (芙蓉餐厅/01–02).
+    for (const [u, n] of [
+      [-15.54, 7],
+      [0.38, 6],
+    ] as const) {
+      bicycles(c, u, 36.04, n, 0.73);
+      const w = (n - 1) * 0.73,
+        middle = u + w / 2;
+      c.solid(middle, 36.04, w + 0.66, 2.62, 1.13, true);
+      for (const x of [u - 0.23, u + w + 0.23])
+        c.add(post, x, 0.43, 36.3, 0.084, 0.85, 0.084, "#656f72");
+      c.box(middle, 0.83, 36.3, w + 0.54, 0.064, 0.06, "#8a9598");
+    }
     c.lot = lot;
   }
 }

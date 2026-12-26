@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>场景建库进度</title>
+  <style>/* STYLE */</style>
+</head>
+<body>
+<header class="mast">
+  <div class="wrap bar">
+    <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7">
+      <path d="M3 13V4h9m16 0h9v9M3 27v9h9m16 0h9v-9M8 29h24M11 29V17l9-6 9 6v12m-12 0v-8h6v8M8 19l12-8 12 8"/>
+      <circle cx="20" cy="16.5" r="1" fill="currentColor"/>
+    </svg>
+    <div><h1>场景建库进度</h1><div id="service"></div></div>
+    <div class="timestamp"><strong>本地快照</strong><span id="stamp"></span></div>
+  </div>
+</header>
+<main class="wrap">
+  <noscript>请启用本地 JavaScript 查看离线报告。</noscript>
+  <section id="metrics" aria-label="正式地点总览"></section>
+  <div id="categories" class="pills" aria-label="按辅助资料筛选"></div>
+  <div id="issues"></div>
+  <div id="workspace">
+    <aside>
+      <div class="tools">
+        <input id="query" type="search" autocomplete="off" placeholder="搜索地点、编号、别名" aria-label="搜索地点、编号、别名">
+        <div class="selects">
+          <select id="filter" aria-label="按建库状态筛选"></select>
+          <select id="sort" aria-label="排序">
+            <option value="id">地点编号</option>
+            <option value="priority">优先级</option>
+            <option value="few">视角从少到多</option>
+            <option value="many">视角从多到少</option>
+          </select>
+        </div>
+      </div>
+      <div class="tablehead"><span id="hits" role="status"></span><span>实景视角</span><span>即梦</span></div>
+      <nav id="places" aria-label="地点列表"></nav>
+    </aside>
+    <section id="detail" aria-label="地点影像与建模对照"></section>
+  </div>
+  <details class="guide">
+    <summary>统计口径与使用说明</summary>
+    <p>一个正式地点计一次。仅计能辨认该地点、已存入本地并可解码的地面实拍、航拍及其视频关键帧。卫星图、地图、公告等另列。透视渲染、白模、AI 设计稿不计作实景。数量以报告生成时间为准。</p>
+    <p>独立视角按同一地点内去重后的视角组计算。同机位连拍、重复图片、同图裁切不增加视角。未分组的实拍可查看，不增加视角数。五个视角是采集目标，可以继续增补。即梦五视图表示同组已登记五个方向，仍需检查图中细节。</p>
+    <p>点击总览或列表筛选地点，点击图片放大。方向按从正面看向主体时的左右划分。AI 判读是对画面的解释，实际角度以标定结果为准。保留服务内原图目录，更新数据后重新生成并刷新本页。</p>
+  </details>
+</main>
+<dialog id="viewer" aria-labelledby="viewer-title">
+  <div class="viewer-tools">
+    <strong id="viewer-title"></strong>
+    <button id="prev" aria-label="上一张">←</button>
+    <span id="position"></span>
+    <button id="next" aria-label="下一张">→</button>
+    <button id="zoom">原尺寸</button>
+    <button id="close" aria-label="关闭大图">关闭</button>
+  </div>
+  <div id="canvas"><img id="large" alt=""></div>
+  <div id="caption"></div>
+</dialog>
+<script type="application/json" id="catalog">/* DATA */</script>
+<script>/* SCRIPT */</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+interface:
+  display_name: "world-improve-workflow"
+policy:
+  allow_implicit_invocation: true

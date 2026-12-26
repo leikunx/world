@@ -1,3 +1,4 @@
+import { mingpeiCourt } from "./nature-entrances";
 import { poolStairs, redStairs } from "./landmark-stairs";
 import { terrainHeight } from "./relief";
 import { type Campus, disk, roof } from "./campus";
@@ -49,7 +50,10 @@ function mingpei(c: Campus) {
     c.box(21.31 * s, 4.14, 0, 0.87, 0.37, 29.41, white);
   }
   c.sign("明 培 体 育 馆", 0, 4.82, 18.29, 12.8, 1.34, "#dfddd2", "#78632e");
-  if (!c.scene.userData.recordLot) redStairs(c);
+  if (!c.scene.userData.recordLot) {
+    redStairs(c);
+    mingpeiCourt(c);
+  }
   // Wide paired red flights with a landing at mid-height.
   for (const x of [-14.4, 14.4]) {
     for (let flight = 0; flight < 2; flight++) {

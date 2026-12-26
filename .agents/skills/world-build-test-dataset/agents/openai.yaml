@@ -1,6 +1,6 @@
 interface:
   display_name: "world-build-test-dataset"
-  short_description: "清点原始资料，为每个地点建立中文目录、多视角证据和验收用例，报告缺口。"
-  default_prompt: "使用 $world-build-test-dataset，清点原始资料，为每个地点建立中文目录、多视角证据和验收用例，报告缺口。"
+  short_description: "逐地点保存实景图片、判读机位，建立测试用例并生成含即梦五视图的离线建库报告。"
+  default_prompt: "使用 $world-build-test-dataset，按地点收集本地证据图片、判读拍摄方位和角度，更新测试集与离线 HTML 进度报告，列明实景和即梦五视图缺口。"
 policy:
   allow_implicit_invocation: false

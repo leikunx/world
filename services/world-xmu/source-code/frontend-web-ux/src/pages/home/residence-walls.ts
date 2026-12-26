@@ -375,7 +375,9 @@ function bankHeight(name: string, east: number, south: number, uphill: number) {
   if (name === "海滨五十四号边坡") return Math.min(1.85, 1.25 + uphill);
   if (name === "海滨五十五号边坡") return Math.min(2.83, 0.68 + Math.max(0, south - 148.4) * 0.14);
   if (name === "海滨西坡") return Math.min(4.25, 1.54 + Math.max(0, 201 - south) * 0.059 + uphill);
-  if (name === "海滨路") return Math.min(3.04, 2.21 + uphill);
+  // The cut opposite the canteen is shallow at its western end. Retain
+  // the rise measured across the bank, plus a low stone coping (海滨餐厅/02).
+  if (name === "海滨路") return 0.39 + uphill;
   if (name === streetBank)
     return Math.min(
       3.78,
