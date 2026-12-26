@@ -1,3 +1,4 @@
+import { artsPost } from "./finish";
 import { wings, type Wing } from "./axes";
 export { wings } from "./axes";
 import {
@@ -312,6 +313,54 @@ function rooms(s: Site, w: Wing, i: number, furnish: Furnish) {
     s.wall((l + r) / 2, back / 2, r - l, -back, -0.5, y - 0.11, "#b6b3a8");
   }
 }
+// The high-wall roof in 428 has a pale fixed ladder and a pipe running
+// just above the parapet foot. Keep the fittings close to the inner face.
+// Their sizes, spacing and the brackets under the pipe are estimates.
+function parapet(s: Site, l: number, r: number, a: number, b: number, d: number, y: number) {
+  for (const [from, to, z] of [
+    [l, a, -d + 0.104],
+    [b, r, -d + 0.104],
+    [l, r, -0.104],
+  ] as const) {
+    const mid = (from + to) / 2,
+      length = to - from,
+      inward = z < -1 ? 1 : -1;
+    s.wall(mid, z, length, 0.209, y, y + 1.72, "#d3d3c9");
+    s.box(mid, z, length, 0.246, y + 1.72, y + 1.78, "#dfdfd4");
+    s.box(mid, z + inward * 0.104, length, 0.073, y, y + 0.275, "#bbb9a9");
+    const pipe = z + inward * 0.196;
+    s.c.add(artsPost, mid, y + 0.119, pipe, 0.049, length, 0.049, "#a6a89f", 0, Math.PI / 2);
+    const n = Math.ceil(length / 3.15);
+    for (let k = 0; k < n; k++) {
+      s.box(from + (length * (k + 0.5)) / n, pipe, 0.114, 0.114, y, y + 0.086, "#cecbc0");
+    }
+  }
+  for (const x of [l + 0.104, r - 0.104]) {
+    const top = y + (x < 10 ? 1.16 : 1.485);
+    s.wall(x, -d / 2, 0.208, d, y, top, "#deded5");
+    s.box(x, -d / 2, 0.237, d, top, top + 0.044, "#dfdfd4");
+  }
+}
+
+function roofLadder(s: Site, left: number, y: number) {
+  const steel = "#969992",
+    x = left + 0.68,
+    z = -corridor + 0.633;
+  for (const side of [-1, 1]) {
+    const u = x + side * 0.271;
+    s.column(u, z, 0.022, y + 0.192, y + 3.64, steel, false);
+    for (const h of [0.304, 1.47, 2.687, 3.08]) {
+      const deep = h > 3 ? 0.553 : 0.012;
+      s.box(u, -corridor + (0.633 + deep) / 2, 0.051, 0.67 - deep, y + h, y + h + 0.039, steel);
+    }
+    s.box(u, z - 0.32, 0.045, 0.68, y + 3.594, y + 3.64, steel);
+    s.column(u, z - 0.63, 0.022, y + 3.124, y + 3.623, steel, false);
+  }
+  for (let k = 0; k < 11; k++) {
+    s.c.add(artsPost, x, y + 0.239 + k * 0.284, z, 0.018, 0.546, 0.018, steel, 0, Math.PI / 2);
+  }
+}
+
 function roof(s: Site, w: Wing) {
   const y = level(w.n),
     l = w.bays[0]!,
@@ -348,14 +397,7 @@ function roof(s: Site, w: Wing) {
   } else {
     // D's local -X looks to the hill and +X towards the sea. The wall
     // hides the horizon close up. The lower return permits a limited view.
-    for (const [from, to, z] of [
-      [l, outsideLeft, -d + 0.104],
-      [outsideRight, r, -d + 0.104],
-      [l, r, -0.104],
-    ] as const)
-      s.wall((from + to) / 2, z, to - from, 0.209, y, y + 1.72, "#d3d3c9");
-    for (const x of [l + 0.104, r - 0.104])
-      s.wall(x, -d / 2, 0.208, d, y, y + (x < 10 ? 1.16 : 1.485), "#deded5");
+    parapet(s, l, r, outsideLeft, outsideRight, d, y);
   }
   stairsAtTop(s, a, b, -d, -corridor, y, sides);
   s.zone(
@@ -368,20 +410,7 @@ function roof(s: Site, w: Wing) {
     undefined,
     true,
   );
-  if (!isE) {
-    for (const side of [-1, 1])
-      s.column(a + 0.68 + side * 0.3, -corridor + 0.27, 0.032, y + 0.2, y + 3.62, steel, false);
-    for (let j = 0; j < 11; j++)
-      s.box(
-        a + 0.68,
-        -corridor + 0.27,
-        0.65,
-        0.062,
-        y + 0.23 + j * 0.298,
-        y + 0.27 + j * 0.298,
-        steel,
-      );
-  }
+  if (!isE) roofLadder(s, a, y);
 }
 function terrace(s: Site) {
   const y = level(5);
@@ -399,10 +428,13 @@ function terrace(s: Site) {
     s.c.box(x, y - 1.41, 2.24, 0.31, 0.51, 5.21, trim, 0, 0, -0.44);
   }
 }
-export function school(s: Site, furnish: Furnish) {
+export function* school(s: Site, furnish: Furnish) {
   for (const w of wings) {
     stairEnclosures(s, w);
-    for (let i = 0; i < w.n; i++) rooms(s, w, i, furnish);
+    for (let i = 0; i < w.n; i++) {
+      rooms(s, w, i, furnish);
+      yield;
+    }
     roof(s, w);
   }
   terrace(s);

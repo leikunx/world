@@ -144,6 +144,19 @@ const fragment = `
    totalEmissiveRadiance+=mirror*(.22+rim*.44);
    if(pane&&nightWeight>.1) totalEmissiveRadiance+=vec3(.68,.38,.16)*step(.53,artField(floor(p.xz/4.)+floor(p.y*.26)))*.74;
    shininess=.24;
+ } else if(artIs(ink,${rgb("#a5a198")})||artIs(ink,${rgb("#9e9a90")})||artIs(ink,${rgb("#ada99e")})) {
+   vec2 face=vec2(dot(p.xz-vec2(456.,373.),vec2(.87274,.48818)),p.y-26.12);
+   float fleck=artField(face*198.+coarse*.87);
+   float lichen=artField(face*2.33+patina*.8);
+   float fracture=abs(face.y-.31*face.x-2.74+.27*lichen+.085*coarse);
+   float stain=artField(face*vec2(5.,1.21)+lichen*.8);
+   float salt=artField(face*25.+fine*.37);
+   float foot=1.-smoothstep(.02,.7,face.y+stain*.36);
+   float seep=1.-smoothstep(.04,.49,abs(face.x-1.282+(stain-.49)*.23-.27*face.y));
+   float groove=1.-smoothstep(.004,.023+fwidth(fracture),fracture);
+   diffuseColor.rgb*=.59+.21*lichen+.29*fleck+.24*(salt-.5)+.17*stain-.37*groove;
+   diffuseColor.rgb*=1.-.33*foot-.38*seep;
+   diffuseColor.rgb*=mix(vec3(.55,.51,.48),vec3(1.,.94,.895),smoothstep(.0,.58,face.y));
  } else if((vertical&&artIs(ink,${rgb("#c7c3b6")}))||${stone.map((c) => "artIs(ink," + rgb(c) + ")").join("||")}) {
    // Hand-set diagonal granite facing. The grouted joint is in true wall
    // coordinates, independent of the small planes used to round the return.
@@ -197,8 +210,13 @@ const fragment = `
    float cloud=artField(floorUV*.76)+.43*artField(floorUV*4.9);
    if(vertical && (artIs(ink,${rgb("#d3d3c9")})||artIs(ink,${rgb("#deded5")}))){
      float rain=artField(vec2(uv.x*9.2,uv.y*1.2))*.47+.38*patina+.15*coarse;
-     float wet=(1.-smoothstep(.03,.66,p.y-37.64+.29*(.54-rain)));
+     float h=p.y-37.64;
+     float wet=1.-smoothstep(.03,.78,h+.34*(.54-rain));
+     float band=artField(vec2(uv.x*2.3+rain*.56,p.y*.67));
+     float algae=smoothstep(.41,.79,.52*band+.35*rain+.13*fine);
+     float streak=smoothstep(.07,.97,h+rain*.56);
      diffuseColor.rgb*=.97-.68*wet*(.27+rain)+.19*(rain-.6);
+     diffuseColor.rgb*=mix(vec3(1.), vec3(.33,.369,.285),algae*streak);
    }else if(artIs(ink,${rgb("#696b62")})) {
      diffuseColor.rgb*=.73+.38*cloud+.17*(fine-.5)-artEdge(floorUV*.46,.009)*.22;
    }
@@ -207,7 +225,10 @@ const fragment = `
  if(norm.y>.94 && p.z>358. && p.z<399. && p.x>438. && p.x<474.) {
     float shadow=0.;
     if(abs(p.y-26.12)<.055){
-       shadow=.56*footprintShade(p.xz-vec2(456.8,373.1),vec2(3.96,3.84));
+       vec2 block=p.xz*vec2(2.57,2.53);
+       float joint=artEdge(block+vec2(0.,.38),.0063);
+       diffuseColor.rgb*=.935+.11*artField(floor(block)+.5)-joint*.34+.12*(fine-.5);
+       shadow=.8*footprintShade(p.xz-vec2(456.8,373.1),vec2(3.96,3.84));
        shadow+=.60*footprintShade(northUV-vec2(-21.42,-18.99),vec2(3.7,3.7));
        shadow+=.51*footprintShade(p.xz-vec2(467.49,371.30),vec2(2.97,2.95));
     } else if(abs(p.y-22.28)<.055) {
@@ -297,7 +318,7 @@ function finish() {
       sampleSurface +
       shader.fragmentShader.replace("#include <emissivemap_fragment>", fragment);
   };
-  mat.customProgramCacheKey = () => "arts-materials-v4";
+  mat.customProgramCacheKey = () => "arts-materials-v5";
   return mat;
 }
 export const artsBox = new BoxGeometry();

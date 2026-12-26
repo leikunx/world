@@ -442,7 +442,8 @@ export function* eastCampus(c: Campus) {
   }
   yield;
   entrance(c);
-  faculties(c);
+  yield* faculties(c);
+  yield;
   facultyAnnexes(c);
   haibinDining(c);
   eastNeighbors(c);

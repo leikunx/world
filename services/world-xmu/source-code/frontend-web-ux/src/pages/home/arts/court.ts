@@ -1,8 +1,9 @@
 import { entryStairs } from "./entry";
-import { north, west, Site, trim, ivory, plaza, level } from "./frame";
+import { frame, north, west, Site, trim, ivory, plaza, level } from "./frame";
 import { europeCentre } from "./europe-centre";
 import { upperCourt } from "./upper-court";
-import { disk, post, round } from "../campus";
+import { disk, post, ridge } from "../campus";
+import { weatheredRock } from "./rock";
 import { canopy } from "../plants";
 import { branch } from "../postcard-garden";
 
@@ -89,21 +90,23 @@ function entryPlanting(s: Site) {
 function courtGarden(s: Site) {
   s.at(north, "417 A楼");
   const high = level(1);
-  for (const [x, z, y, size] of [
-    [-21.56, -18.52, high, 1.13],
-    [-25.76, -25.8, plaza, 1.59],
-    [-30.01, -20.05, plaza, 1.1],
-    [-17.2, -4.83, high, 0.82],
+  // In the low view of the two inscriptions (414/07) foliage rises to
+  // the soffit. Keep the taller crowns on the lower court behind it.
+  for (const [x, z, y, size, crown] of [
+    [-21.56, -18.52, high, 1.13, 0.68],
+    [-25.76, -25.8, plaza, 1.59, 1.59],
+    [-30.01, -20.05, plaza, 1.1, 1.1],
+    [-17.2, -4.83, high, 0.82, 0.45],
   ] as const) {
     const r = size * 0.89;
     s.column(x, z, r, y, y + 0.31, "#ad9f8d");
     s.column(x, z, r - 0.089, y + 0.31, y + 0.345, "#705e4c", false);
     if (s.c.scene.userData.artSection) continue;
-    const h = size * 3.5;
-    s.c.add(post, x, y + h * 0.5, z, 0.223 * size, h, 0.221 * size, "#5b4a3c");
+    const h = crown * 3.5;
+    s.c.add(post, x, y + h * 0.5, z, 0.223 * crown, h, 0.221 * crown, "#5b4a3c");
     const datum = s.c.base;
     s.c.base = (datum ?? 0) + y;
-    s.c.crown(x, z, size, h);
+    s.c.crown(x, z, crown, h);
     s.c.base = datum;
     for (let i = 0; i < 7; i++)
       shrubs(
@@ -123,58 +126,38 @@ function courtGarden(s: Site) {
       shrubs(s, -18.3 + i * 0.704, -23.61, high, 0.72 + 0.1 * Math.cos(i * 2.1), i * 0.492);
 }
 
-function weatheredRock(s: Site) {
-  // A fractured, sloped granite outcrop screens the entrance.
-  for (const [x, z, r, h] of [
-    [1.56, -0.7, 2.85, 3.68],
-    [2.36, 1.57, 2.17, 2.97],
-    [3.42, -1.68, 1.92, 2.93],
-  ] as const) {
-    s.c.add(
-      round,
-      x,
-      level(1) + h * 0.34,
-      z,
-      r * 0.71,
-      h * 0.59,
-      r * 0.8,
-      "#a69481",
-      z + 0.21,
-      -0.16,
-      0.17,
-    );
-    s.c.add(
-      round,
-      x - r * 0.24,
-      level(1) + h * 0.22,
-      z - r * 0.15,
-      r * 0.43,
-      h * 0.34,
-      r * 0.48,
-      "#948775",
-      z - 0.61,
-      0.24,
-      -0.13,
-    );
-    s.c.add(
-      round,
-      x + r * 0.14,
-      level(1) + h * 0.58,
-      z + r * 0.14,
-      r * 0.46,
-      h * 0.3,
-      r * 0.54,
-      "#b0a28c",
-      z + 0.56,
-      -0.27,
-      0.31,
-    );
-    s.block(x, z, 1.34 * r, 1.57 * r, level(1), level(1) + h);
-    if (!s.c.scene.userData.artSection) {
-      shrubs(s, x + r * 0.16, z + r * 0.13, level(1) + h * 0.74, r * 0.39, z);
-      shrubs(s, x - r * 0.52, z + r * 0.37, level(1) + h * 0.13, r * 0.26, x);
+// The small sign and notice case follow the tiled curve. They do not span
+// the open entrance or obstruct its stair-side approach (417, photos 11/12).
+function vestibule(s: Site) {
+  const center = frame(north, 9.41, -5.81);
+  function panel(angle: number) {
+    s.at(frame(center, -3.34 * Math.sin(angle), 3.34 * Math.cos(angle), -angle));
+  }
+  panel(1.491);
+  s.box(0, 0.187, 0.358, 0.059, plaza + 1.718, plaza + 2.113, "#483044");
+  s.label("A", 0, 0.224, plaza + 1.93, 0.279, 0.336, 0, "transparent", "#fbf7ec");
+
+  for (let i = 0; i < 5; i++) {
+    panel(1.335 - i * 0.129);
+    s.box(0, 0.195, 0.444, 0.073, plaza + 1.068, plaza + 2.23, "#8f7765");
+    s.box(0, 0.239, 0.416, 0.024, plaza + 1.11, plaza + 2.184, "#efe3cd");
+    s.box(0, 0.258, 0.416, 0.017, plaza + 2.04, plaza + 2.171, i === 0 ? "#b23832" : "#c8a354");
+    s.box(0, 0.259, 0.36, 0.019, plaza + 1.783, plaza + 1.952, i % 2 ? "#945b48" : "#bc4741");
+    for (let k = 0; k < 5; k++) {
+      const y = plaza + 1.676 - k * 0.087;
+      s.box(-0.016, 0.26, 0.29 - 0.017 * k, 0.021, y, y + 0.021, "#9e8579");
     }
   }
+  s.at(north);
+  const x = 8.98,
+    z = -2.82,
+    y = plaza + 3.148;
+  s.column(x, z, 0.011, y + 0.175, plaza + 3.77, "#7b6039", false);
+  s.c.add(ridge, x, y, z, 0.225, 0.183, 0.225, "#c23d2c");
+  for (const v of [-0.178, 0.178])
+    s.column(x, z, 0.067, y + v - 0.018, y + v + 0.018, "#d69f52", false);
+  for (const v of [-0.04, 0, 0.04])
+    s.column(x + v, z, 0.013, y - 0.351, y - 0.183, "#d39438", false);
 }
 
 function approach(s: Site) {
@@ -205,7 +188,6 @@ function approach(s: Site) {
     s.at({ x: 0, z: 0, yaw: 0 });
     entryPlanting(s);
   }
-  s.at({ x: 454.97, z: 372.94, yaw: -0.12 });
   weatheredRock(s);
   courtGarden(s);
   // A rounded vestibule set between the doorway and outdoor gallery.
@@ -224,8 +206,7 @@ function approach(s: Site) {
     );
   }
   s.c.add(disk, 9.32, plaza + 3.808, -5.85, 3.51, 0.19, 3.51, trim);
-  s.label("A", 4.25, -5.78, plaza + 3.019, 1.03, 0.862, 0, "#35656c", "#f9f4e8");
-  s.label("艺术学院  ·  A 楼", 3.46, -5.78, plaza + 2.379, 2.534, 0.354);
+  vestibule(s);
   for (const [x, z] of [
     [-4.4, -6.45],
     [3.5, -6.45],
@@ -234,8 +215,11 @@ function approach(s: Site) {
     s.slab(x! - 1.71, x! + 1.71, z! - 0.53, -4.5, plaza, 2, "#c6bdb0", 0.21);
 }
 
-export function openCourt(s: Site) {
+export function* openCourt(s: Site) {
   approach(s);
+  yield;
   europeCentre(s);
+  yield;
   upperCourt(s);
+  yield;
 }
