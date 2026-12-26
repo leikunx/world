@@ -1,3 +1,4 @@
+import { openingResources } from "./resources";
 import { cleanName } from "@libraries/xmu-multiplayer/protocol";
 import { chooseNickname, savedNickname } from "./nickname";
 
@@ -27,14 +28,14 @@ function welcome() {
   let composing = false;
   const draft = "siming.startup.draft";
 
-  // Count only the opening module graph, its styles and selected model parts.
-  // A preload and the import/fetch which consumes it are a single resource.
-  const pending = new Set<string>();
-  const files = new Set<string>();
-  const background = new Set<string>();
+  const entry = document.querySelector<HTMLScriptElement>(
+    'script[type="module"][src]:not([src^="/@vite/"])',
+  )!;
+  const plan = openingResources(entry);
+  const pending = plan.urls;
+  const total = pending.size;
   function showProgress() {
     if (failed) return;
-    const total = files.size;
     const loaded = total - pending.size;
     count.textContent = "(" + loaded + "/" + total + ")";
     progress.max = total;
@@ -46,52 +47,15 @@ function welcome() {
         : "正在准备场景";
     if (message.textContent !== text) message.textContent = text;
   }
-  function include(urls: string[], optional = false) {
-    if (enter || failed) return;
-    const before = files.size;
-    for (const url of urls) {
-      if (optional) {
-        background.add(url);
-        continue;
-      }
-      if (!files.has(url)) {
-        files.add(url);
-        pending.add(url);
-      }
-    }
-    if (before !== files.size) showProgress();
-  }
   function loaded(url: string) {
     if (pending.delete(url)) showProgress();
   }
-  const entry = document.querySelector<HTMLScriptElement>(
-    'script[type="module"][src]:not([src^="/@vite/"])',
-  )!;
-  include([
-    entry.src,
-    ...Array.from(
-      document.querySelectorAll<HTMLLinkElement>(
-        'link[rel="modulepreload"],link[rel="preload"]:not([fetchpriority="low"])',
-      ),
-      (link) => link.href,
-    ),
-  ]);
-  // Some direct links and saved positions require a worker or extra imports
-  // which are not in the initial preload list. Resource Timing also covers
-  // cached responses that finished before this inline script ran. Model parts
-  // count only after the reader validates them, including retries.
+  showProgress();
+  // Resource Timing and DOM events can finish in either order, including
+  // cache hits. Neither is allowed to discover more work. The binary reader
+  // alone marks a model complete, after length validation and any retries.
   function received(url: string) {
-    if (enter || failed || /\.(bin|glb)$/.test(url)) return;
-    if (pending.has(url)) loaded(url);
-    else if (
-      !files.has(url) &&
-      !background.has(url) &&
-      url.startsWith(location.origin + "/assets/") &&
-      /\.(js|css)$/.test(url)
-    ) {
-      files.add(url);
-      showProgress();
-    }
+    if (!/\.(bin|glb|part)$/.test(url)) loaded(url);
   }
   document.addEventListener(
     "load",
@@ -206,7 +170,7 @@ function welcome() {
   }
   entry.addEventListener("error", () => fail(), { signal });
   return {
-    include,
+    plan,
     loaded,
     fail,
     ready(start: (name: string) => void) {

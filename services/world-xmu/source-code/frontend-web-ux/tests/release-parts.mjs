@@ -11,6 +11,7 @@ const output = resolve(root, process.env.BUILD_OUTPUT_ROOT ?? "dist");
 const { paths, site } = JSON.parse(readFileSync(resolve(output, "models.json"), "utf8"));
 export const modelParts = (name) =>
   name === "campus-site" ? site.files : paths["/assets/" + name + ".bin"].files;
+export const areaFile = /\/assets\/area-[a-f0-9]{16}\.part$/;
 export const detailFile = new RegExp(modelParts("siming-detail")[0].replace(".", "\\.") + "$");
 
 // Match the actual survey. A null elevation run is replaced by procedural

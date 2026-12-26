@@ -4,6 +4,7 @@ import { lstatSync, mkdtempSync, readFileSync, realpathSync, readdirSync, rmSync
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { brotliDecompressSync, gunzipSync, zstdDecompressSync } from "node:zlib";
+import { readRegion } from "../../services/world-xmu/source-code/frontend-web-ux/src/pages/home/area-frame";
 import { unpackGeometry } from "../../services/world-xmu/source-code/frontend-web-ux/src/shared/geometry-transfer";
 import { landmarkFiles } from "../../services/world-xmu/source-code/development-automation/landmark-files";
 import {
@@ -131,6 +132,20 @@ function collectParts(service: string, names: Set<string>, originals: Set<string
       chunks.push(data);
     }
     return Buffer.concat(chunks, total);
+  }
+
+  // These parts carry terrain and collisions, not GLBs. Older installed
+  // releases have no area index and remain valid incremental bases.
+  const index = read(client, "index.html")
+    .toString()
+    .match(/<meta name="xmu-areas" content='([^']+)'/);
+  if (index) {
+    const areas: Record<string, Parts> = JSON.parse(index[1]!);
+    assert(Object.keys(areas).length, "Empty local surface index");
+    for (const [key, entry] of Object.entries(areas)) {
+      const frame = assemble("assets/area", ".part", entry);
+      readRegion(key, zstdDecompressSync(frame, { maxOutputLength: modelLimit }));
+    }
   }
 
   const models: { paths: Record<string, Model>; site: Model } = JSON.parse(

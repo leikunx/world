@@ -1,5 +1,6 @@
 import type { Floor, Support, WalkSurfaces } from "./walk-surfaces";
 import { stairCameraHeight } from "./stair-profile";
+import { subjectOf } from "./opening-route";
 import { DriveMotion } from "./drive-motion";
 import { plazaBikeYaw, savedPlazaView } from "./chen-plaza";
 import type { Crowd } from "./crowd";
@@ -314,8 +315,11 @@ export class Game {
   // During streaming the player may turn, climb and retreat even if the
   // next road is not loaded yet. No restriction after the district swap.
   canTravel?: (p: Point) => boolean;
+  // Pure bounds check, unlike canTravel which can also request a destination.
+  loadedAt?: (p: Point) => boolean;
+  requestRoofs?: () => boolean;
   get subject() {
-    return this.driving ? this.car : this.player;
+    return subjectOf(this);
   }
   // The walk graph includes the tunnel but not elevated decks or rooftops.
   get walkingOnGround() {
@@ -1354,12 +1358,14 @@ export class Game {
     if (this.boating) return "请先靠岸再上车";
     if (!this.driving) {
       if (!this.canEnter) return "请先靠近跑车";
+      if (this.canTravel && !this.canTravel(this.car)) return "正在载入停车位置…";
       this.driving = true;
     } else {
       if (Math.abs(this.speed) > 1) return "请先刹车停稳";
       const a = this.car.yaw;
       const exit = this.exitPoint(this.car, a, true);
       if (!exit) return "请换个位置停车";
+      if (this.canTravel && !this.canTravel(exit)) return "正在载入停车位置…";
       this.player = { ...exit, yaw: a };
       this.onOverpass = inPassage(exit.x, exit.z);
       this.driving = this.hoodView = false;
@@ -1511,18 +1517,13 @@ export class Game {
     const y = this.walks.sample(x, z)?.y ?? groundLevel(x, z);
     return this.walks.blocked(x, z, y + 0.04, y + 1.78, 0.34);
   }
-  restore(saved: SaveData) {
-    this.reset();
-    this.carModel = saved.carModel ?? defaultCarModel;
-    this.character = characterForSave(saved);
-    this.mechSkin = saved.mechSkin ?? 0;
-    this.outfit = saved.outfit ?? egret;
-    this.visited = new Set(saved.visited);
+  // Called on a freshly reset game or the district's collision scratch game.
+  private validCar(car: SaveData["car"], avoid?: Point) {
     this.driving = true;
-    if (this.blocked(saved.car.x, saved.car.z, saved.car.yaw)) {
+    if (this.blocked(car.x, car.z, car.yaw)) {
       // The new tide line can cover the nose of a car whose centre is dry.
       // Move only a previously dry, otherwise unobstructed car back onto sand.
-      const { x, z, yaw } = saved.car;
+      const { x, z, yaw } = car;
       let flooded = false;
       const clear = [-1.18, 0, 1.18].every((offset) => {
         const u = x + Math.sin(yaw) * offset;
@@ -1533,23 +1534,51 @@ export class Game {
         flooded ||= wet;
         return !this.collides(u, v, 1.05, 0, true);
       });
-      const avoid = saved.driving || saved.flightY !== undefined ? undefined : saved.player;
-      const parked =
+      return (
         ((flooded && clear) ||
-          this.rebuilt(saved.car) ||
+          this.rebuilt(car) ||
           [-1.18, 0, 1.18].some(
             (d) =>
               this.newFootprintAt(x + d * Math.sin(yaw), z - d * Math.cos(yaw), 1.05) ||
               this.walks?.sample(x + d * Math.sin(yaw), z - d * Math.cos(yaw)),
           )) &&
-        this.landing(saved.car, yaw, true, false, avoid);
-      if (!parked) {
-        this.reset();
-        return;
-      }
-      saved = { ...saved, car: parked };
+        this.landing(car, yaw, true, false, avoid)
+      );
     }
-    this.car = { ...saved.car };
+    return car;
+  }
+  validateParking(collision: Game) {
+    if (!this.driving && this.loadedAt && !this.loadedAt(this.car)) {
+      // Check a distant parked car only after its actual roads have arrived.
+      // A changed lot must never teleport the active player back to spawn.
+      const avoid = this.flying ? undefined : this.player;
+      const car =
+        collision.validCar(this.car, avoid) ||
+        collision.landing(this.car, this.car.yaw, true, false, avoid) ||
+        collision.landing(spawn.car, spawn.car.yaw, true, false, avoid);
+      if (car) this.car = { ...car };
+    }
+    this.loadedAt = undefined;
+  }
+  restore(saved: SaveData) {
+    this.reset();
+    this.carModel = saved.carModel ?? defaultCarModel;
+    this.character = characterForSave(saved);
+    this.mechSkin = saved.mechSkin ?? 0;
+    this.outfit = saved.outfit ?? egret;
+    this.visited = new Set(saved.visited);
+    const deferred = !saved.driving && this.loadedAt && !this.loadedAt(saved.car);
+    const car = deferred
+      ? saved.car
+      : this.validCar(
+          saved.car,
+          saved.driving || saved.flightY !== undefined ? undefined : saved.player,
+        );
+    if (!car) {
+      this.reset();
+      return;
+    }
+    this.car = { ...car };
     this.driving = saved.driving;
     if (saved.bridgeId && saved.onOverpass && saved.flightY === undefined) {
       const { x, z } = saved.player;

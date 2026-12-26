@@ -327,3 +327,7 @@ export function mooringBlocked(x: number, z: number, radius: number) {
     return Math.abs(dv * b.cos - du * b.sin) < width + radius;
   });
 }
+
+export function needsDeck(x: number, z: number, margin: number) {
+  return nearBoatYard(x, z, margin) || dockHeight(x, z) !== undefined;
+}

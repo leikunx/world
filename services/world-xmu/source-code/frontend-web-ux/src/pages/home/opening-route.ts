@@ -1,4 +1,4 @@
-import type { SaveData } from "../../../../backend-service/save";
+import type { Character, SaveData } from "../../../../backend-service/save";
 import { gateRadius } from "./siming-transfer";
 
 // Shared by the tiny launcher and the actual scene. Don't import the map or
@@ -9,22 +9,70 @@ export const spawn = {
 };
 
 export function nearGate(p: { x: number; z: number }) {
-  // The first fitted porch is 79 m away. A saved pose there needs the
-  // district before movement, even on a metered connection.
+  // The first fitted porch is 79 m away. Its local block includes the
+  // actual stair treads, which are absent from the simple entrance.
   return Math.hypot(p.x - spawn.player.x, p.z - spawn.player.z) < gateRadius - 30;
 }
 
-export function needsDistrict(state: SaveData) {
+// A save retains both poses. While driving the pedestrian is still at
+// the last boarding point. On foot the car may be across the campus.
+export function subjectOf(state: Pick<SaveData, "player" | "car" | "driving">) {
+  return state.driving ? state.car : state.player;
+}
+
+function needsStructure(state: SaveData) {
   return (
+    state.boating ||
     state.walkLevel !== undefined ||
     state.rooftop ||
     state.bridgeId !== undefined ||
     state.flightY !== undefined ||
-    !nearGate(state.player) ||
-    !nearGate(state.car)
+    state.onOverpass
   );
 }
 
-export function stageGate(state: SaveData | null | undefined, tour: boolean) {
-  return import.meta.env.PROD && !tour && !(state && needsDistrict(state));
+// Return the active ground position only when a single surface can serve
+// the whole opening. Tours and stacked surfaces require the full survey.
+export function openingPoint(state: SaveData | null | undefined, tour: boolean) {
+  if (tour || (state && needsStructure(state))) return;
+  return state ? subjectOf(state) : spawn.player;
+}
+
+export const dockModel = "watersports";
+export function heroModel(armor: boolean, character: Character = "lanyu") {
+  if (character === "changfeng") return "changfeng";
+  return armor ? "egret" : "hero";
+}
+// A direct photo or guided tour can begin anywhere on campus. Both the
+// early fetch and the loader must use the same choice of building layers.
+export function directView(search: string | URLSearchParams = location.search) {
+  const params = new URLSearchParams(search);
+  return ["place", "gate", "scene", "college"].some((key) => params.has(key));
+}
+
+// Keep the existing four camera key and the five paired photograph views
+// ("思源谷 · 水上训练基地") distinct. The map label should reach the former.
+export const dockView = "情人谷水上训练基地";
+export function viewpointName(search: URLSearchParams) {
+  const name = search.get("place");
+  // The campus directory uses 雕像 and the paired photographs use 铜像.
+  if (name?.startsWith("陈嘉庚雕像")) return name.replace("陈嘉庚雕像", "陈嘉庚铜像");
+  switch (name) {
+    case "水上运动中心":
+    case "思源谷水上运动中心":
+    case "水上训练基地":
+    case "水上运动基地":
+      return dockView;
+    default:
+      return name;
+  }
+}
+
+export function dockRequested(search = new URLSearchParams(location.search)) {
+  return viewpointName(search) === dockView;
+}
+
+// The two tours have different cameras but share the same dock model.
+export function needsDockModel(search = new URLSearchParams(location.search)) {
+  return dockRequested(search) || search.get("place") === "思源谷 · 水上训练基地";
 }

@@ -16,6 +16,7 @@ export function frontage(c: Campus, outline: Outline, height: number, pitch: num
     const entry = door !== undefined;
     if (c.lot === "OSM 154987224" && Math.hypot(x + 514.65, z + 80.7) < 0.1) continue;
     c.place(x, z, yaw);
+    const variant = Math.abs(Math.trunc(x - z)) % 3;
     if (!authoring && entry) {
       const { base, lot } = c;
       c.lot = "";
@@ -29,11 +30,13 @@ export function frontage(c: Campus, outline: Outline, height: number, pitch: num
       // A pre-wall save may be on one of the new courtyard porches.
       c.solid(door, 0.4, 4.07, 0.6, 3.42, id === 560033664 || id === 560033665);
       if (!face.entry || door !== face.door) porch(c, door, 0);
+      // The local surface arrives before the Blender facade. Keep the same
+      // entrance and canopy above the steps while that model is absent.
+      else if (c.scene.userData.localSurvey) porch(c, door, variant);
       c.lot = lot;
       c.base = base;
     }
     if (!c.high) continue;
-    const variant = Math.abs(Math.trunc(x - z)) % 3;
     if (authoring && entry) porch(c, door, variant);
     c.box(0, -0.047, 0.85, width, 0.095, 1.68, "#998c7e");
     for (const s of [-1, 1]) {

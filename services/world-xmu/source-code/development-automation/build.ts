@@ -1,5 +1,6 @@
+import { readdirSync } from "node:fs";
+import { needsDecoder } from "../frontend-web-ux/src/shared/parts";
 import { catalogModule } from "./stamp-catalog";
-import { saveKey } from "../frontend-web-ux/src/pages/home/persistence";
 import { tabIcon } from "./tab-icon";
 import { startingGround } from "./starting-ground";
 import { mapFile, mapFiles } from "../frontend-web-ux/maps";
@@ -88,53 +89,40 @@ for (const file of new Bun.Glob("**/*").scanSync({ cwd: source, onlyFiles: true 
 }
 
 const icon = tabIcon(Buffer.from(await Bun.file(resolve(source, "favicon.ico")).bytes()));
-// Start the current view alongside the modules that consume it. An ordinary
-// gate visit never preloads the district, dock, sculptures or map renderer.
-for (const [page, names] of [
-  ["index.html", ["siming-gate"]],
-  ["campus.html", ["campus-overview"]],
-] as const) {
+// Only the viewer has a fixed opening model. The game starts its requests
+// in the inline welcome script after selecting the active character and area.
+for (const page of ["index.html", "campus.html"]) {
   const file = Bun.file(resolve(client, page));
   let html = (await file.text()).replace(
     /<link [^>]*href="\/assets\/campus-overview\.glb"[^>]*>/,
     "",
   );
-  let links = names
-    .flatMap((name) => models.paths["/assets/" + name + ".bin"]!.files)
-    .map(
-      (href) =>
-        '<link rel="preload" as="fetch" href="' +
-        href +
-        '" crossorigin' +
-        (page === "index.html" ? ' fetchpriority="low"' : "") +
-        " />",
-    )
-    .join("\n    ");
   if (page === "index.html") {
-    // Keep gate detail behind the avatar and opening modules even in
-    // browsers that process preload hints in document order.
-    html = html.replace("</head>", links + "\n  </head>");
-    // Only a new visitor always needs the default suit. With a stored game
-    // wait for localSave() to validate the selection, including outfit zero.
-    const suit = models.paths["/assets/changfeng.bin"]!.files;
-    links = `
-    <script>
-      try {
-        if (localStorage.getItem(${JSON.stringify(saveKey)}) === null) {
-          for (const url of ${JSON.stringify(suit)}) {
-            const link = document.createElement("link");
-            link.rel = "preload";
-            link.as = "fetch";
-            link.crossOrigin = "";
-            link.href = url;
-            document.head.append(link);
-          }
-        }
-      } catch {}
-    </script>`;
+    // A manifest entry is inert. Only the selected opening consumes it.
+    // The worker is shared by large models, including a dock tour.
+    const workers = readdirSync(assets).filter((name) => /^model-worker-[\w-]+\.js$/.test(name));
+    if (workers.length !== 1) throw new Error("Expected one model decoder");
+    const hints = ["hero", "egret", "changfeng", "siming-gate", "siming-detail", "watersports"].map(
+      (name) => {
+        const parts = models.paths["/assets/" + name + ".bin"]!;
+        const urls = [...parts.files];
+        if (needsDecoder(parts.raw)) urls.push("/assets/" + workers[0]);
+        return '<meta name="xmu-model-' + name + '" content="' + urls.join(" ") + '">';
+      },
+    );
+    html = html.replace("</head>", hints.join("\n    ") + "\n  </head>");
+    html = html.replace(
+      "</head>",
+      '<meta name="xmu-areas" content=\'' + JSON.stringify(models.areas) + "'>\n  </head>",
+    );
+  } else {
+    const links = models.paths["/assets/campus-overview.bin"]!.files.map(
+      (href) => '<link rel="preload" as="fetch" href="' + href + '" crossorigin />',
+    );
+    html = html.replace("<head>", "<head>\n    " + links.join("\n    "));
   }
   if (icon) html = html.replace(/<link rel="icon"[^>]*>/, icon);
-  await Bun.write(file, html.replace("<head>", "<head>\n    " + links));
+  await Bun.write(file, html);
 }
 await compressAssets(client);
 await compressAssets(assets);

@@ -1,3 +1,4 @@
+import { cellWidth } from "./opening-area";
 import type { InteriorLevel } from "../../../../backend-service/save";
 import { edgeDistance, inside, span, type Outline } from "./geography";
 import { terrainHeight } from "./relief";
@@ -57,7 +58,7 @@ export interface Support {
   deck: Deck;
 }
 export { stairCameraHeight } from "./stair-profile";
-const cell = (x: number) => Math.floor(x / 8);
+const cell = (x: number) => Math.floor(x / cellWidth);
 const key = (x: number, z: number) => x * 8192 + z;
 const at = <T>(grid: Map<number, T[]>, x: number, z: number) => grid.get(key(cell(x), cell(z)));
 
@@ -178,6 +179,45 @@ export class WalkSurfaces {
   }
   private readonly decks = new Map<number, Deck[]>();
   private readonly barriers = new Map<number, Barrier[]>();
+
+  // Keep the order of every cell, including overlapping stair landings.
+  // Refer to a repeated deck by number instead of shipping its outline again.
+  region(x: number, z: number, width: number) {
+    function slice<T>(grid: Map<number, T[]>) {
+      const entries = new Map<T, number>();
+      const rows: [number, number[]][] = [];
+      for (let i = cell(x); i <= cell(x + width); i++)
+        for (let j = cell(z); j <= cell(z + width); j++) {
+          const id = key(i, j),
+            items = grid.get(id);
+          if (!items) continue;
+          rows.push([
+            id,
+            items.map((item) => {
+              if (!entries.has(item)) entries.set(item, entries.size);
+              return entries.get(item)!;
+            }),
+          ]);
+        }
+      return { entries: [...entries.keys()], rows };
+    }
+    return { rooms: slice(this.rooms), decks: slice(this.decks), barriers: slice(this.barriers) };
+  }
+
+  static restore(data: ReturnType<WalkSurfaces["region"]>) {
+    const walks = new WalkSurfaces();
+    function fill<T>(grid: Map<number, T[]>, part: { entries: T[]; rows: [number, number[]][] }) {
+      for (const [id, indices] of part.rows)
+        grid.set(
+          id,
+          indices.map((i) => part.entries[i]!),
+        );
+    }
+    fill(walks.rooms, data.rooms);
+    fill(walks.decks, data.decks);
+    fill(walks.barriers, data.barriers);
+    return walks;
+  }
 
   landing(
     c: Campus,

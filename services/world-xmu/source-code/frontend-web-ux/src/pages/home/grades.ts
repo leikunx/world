@@ -143,9 +143,15 @@ function tileIndex(dx: number, dz: number) {
   return new T.BufferAttribute(indices, 1);
 }
 
+export type TerrainSelection = boolean | { i: number; j: number; dx: number; dz: number };
 // Tiles with the same dimensions share an index buffer. Only tiles with
 // holes need their own copy. Keep the shared buffers local to this scene.
-export function* terrainTiles(gate: boolean) {
+export function* terrainTiles(gate: TerrainSelection) {
+  if (typeof gate === "object") {
+    const { i, j, dx, dz } = gate;
+    yield gradeTile(i, j, dx, dz, tileIndex(dx, dz));
+    return;
+  }
   const templates = new Map<string, T.BufferAttribute>();
   for (let j = 0; j < grid.rows; j += tile)
     for (let i = 0; i < grid.cols; i += tile) {
@@ -223,7 +229,7 @@ export function* gradeTiles(
   scene: T.Scene,
   grass: T.MeshLambertMaterial,
   roadMap: T.CanvasTexture,
-  gate: boolean,
+  gate: TerrainSelection,
 ) {
   grass.color.set(0xffffff);
   grass.map = roadMap;

@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 import assert from "node:assert/strict";
-import { buildingParts, detailFile, gateParts, modelParts } from "./release-parts.mjs";
+import { areaFile, buildingParts, detailFile, gateParts, modelParts } from "./release-parts.mjs";
 
 export function arrivalChecks(origin, playable, modelCount, suitRequests) {
   const dock = modelParts("watersports");
@@ -145,20 +145,32 @@ export function arrivalChecks(origin, playable, modelCount, suitRequests) {
         },
         { key, original },
       );
+      const required = walkLevel ? detailFile : areaFile;
       const hold = Promise.withResolvers();
-      await page.route(detailFile, async (route) => {
+      await page.route(required, async (route) => {
         await hold.promise;
         await route.continue();
       });
       try {
         await page.goto(origin.href, { waitUntil: "commit" });
-        await expect.poll(() => requests.some((path) => detailFile.test(path))).toBe(true);
+        await expect.poll(() => requests.some((path) => required.test(path))).toBe(true);
         await expect(page.locator("#hud")).toBeHidden();
         assert.equal(await save(page), original);
       } finally {
         hold.resolve();
       }
       await playable(page);
+      if (!walkLevel) {
+        await expect(page.locator("#world")).toHaveAttribute("data-buildings", "local");
+        await expect(page.locator("#english")).toContainText(label);
+        assert(!requests.some((path) => detailFile.test(path)));
+        assert.deepEqual(JSON.parse(await save(page)).state.player, player);
+        await page.evaluate(() => {
+          navigator.connection.saveData = false;
+          navigator.connection.effectiveType = "4g";
+          window.dispatchEvent(new Event("online"));
+        });
+      }
       await expect(page.locator("#world")).toHaveAttribute("data-buildings", "ready");
       if (name) await expect(page.locator("#location")).toHaveText(name);
       await expect(page.locator("#english")).toContainText(label);
@@ -450,7 +462,8 @@ export function arrivalChecks(origin, playable, modelCount, suitRequests) {
     await playable(page);
     const world = page.locator("#world");
     await expect(page.locator("#saveStatus")).toContainText("已读取");
-    await expect(world).toHaveAttribute("data-buildings", "ready");
+    await expect(world).toHaveAttribute("data-buildings", "local");
+    assert(!requests.some((path) => detailFile.test(path)));
     await page.evaluate(async () => {
       for (let i = 0; i < 8; i++) await new Promise(requestAnimationFrame);
     });

@@ -49,13 +49,14 @@ export default defineConfig({
       // Inline the welcome screen so the field, validation, and recovery work
       // even when the browser is still waiting for the first game module.
       name: "siming-welcome",
-      async transformIndexHtml(html, { filename }) {
+      async transformIndexHtml(html, { filename, bundle }) {
         if (!filename.endsWith("/index.html")) return;
         const asset = (name: string) => new URL("./src/startup/" + name, import.meta.url);
         const script = await Bun.build({
           entrypoints: [fileURLToPath(asset("welcome.ts"))],
           target: "browser",
           format: "iife",
+          define: { "import.meta.env.PROD": String(!!bundle) },
           minify: true,
         });
         if (!script.success) throw new AggregateError(script.logs, "Cannot build welcome screen");
@@ -142,6 +143,7 @@ export default defineConfig({
         // Only the aerial view always goes through the guide.
         // Collect these before districtFiles expands. The full district needs
         // coastal footprints, whereas a gate visit can draw without them.
+        const vicinity = later("vicinity", ["vicinity"]);
         const extras = later("extras", ["pedestrians", "switcher", "haibin-rows"]);
         const district = later("district", ["ground", "scenery"], districtFiles);
         const guideFiles = new Set(districtFiles);
@@ -149,6 +151,7 @@ export default defineConfig({
         // the HTTP/1.1 queue. Also start the game CSS before App executes.
         return [
           extras,
+          vicinity,
           district,
           later("guide", ["viewpoints", "scene-guide"], guideFiles),
           later("slopes", ["slope-map"]),

@@ -3,6 +3,7 @@ import type { warmPause } from "./warm";
 
 // Count decimal bytes. Leave headroom for file formats and response headers.
 export const partBytes = 98_000;
+export const needsDecoder = (raw: number) => raw > 2 * 1024 * 1024;
 export type ResourceParts = { bytes: number; files: string[] };
 export type ModelParts = ResourceParts & { raw: number };
 export type PartProgress = (done: number, total: number) => void | Promise<void>;

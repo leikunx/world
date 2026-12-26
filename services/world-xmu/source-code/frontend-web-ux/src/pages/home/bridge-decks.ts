@@ -123,6 +123,12 @@ export class BridgeDecks {
     }
   }
 
+  // Opening map cells are 8 m and align with this 24 m index. Keep
+  // narrow deck edges and the steps underneath on the same surface.
+  nearby(x: number, z: number) {
+    return this.cells.has(tile(x, z));
+  }
+
   // A vertical approach hits the topmost span, including its barrier.
   // Walking and loading a save keep the current level at a crossing.
   sample(x: number, z: number, current?: number, id?: number): BridgeContact | undefined {

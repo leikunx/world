@@ -1,4 +1,4 @@
-import { gradeTiles } from "./grades";
+import { gradeTiles, type TerrainSelection } from "./grades";
 import { waterLevels } from "./heightmap";
 import { noise } from "./noise";
 import * as T from "three";
@@ -14,7 +14,12 @@ export function surface(p: Outline, holes: Outline[] = []) {
 export function walls(game: Game, outline: Outline, height: number) {
   game.obstacles.push({ ...span(outline), height, outline });
 }
-export function ground(scene: T.Scene, game: Game, roadMap: T.CanvasTexture, gate = false) {
+export function ground(
+  scene: T.Scene,
+  game: Game,
+  roadMap: T.CanvasTexture,
+  gate: TerrainSelection = false,
+) {
   for (const _ of groundSections(scene, game, roadMap, gate)) {
     /* drain */
   }
@@ -23,7 +28,7 @@ export function* groundSections(
   scene: T.Scene,
   game: Game,
   roadMap: T.CanvasTexture,
-  gate = false,
+  gate: TerrainSelection = false,
 ) {
   const add = (p: Outline, y: number, color: string, holes?: Outline[]) => {
     const mesh = new T.Mesh(surface(p, holes), terrainMaterial(color));

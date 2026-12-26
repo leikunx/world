@@ -1,3 +1,4 @@
+import { openingAreas } from "./opening-areas";
 import { landmarkFiles } from "./landmark-files";
 import { packHero } from "./hero";
 import { packChangfeng } from "./changfeng";
@@ -38,14 +39,19 @@ export async function prepareModels(web: string) {
   const generated = new Map<string, Uint8Array>();
   // Compress the whole layer before cutting it. This preserves long runs
   // across boundaries and avoids hundreds of tiny requests for the terrain.
-  function parts(name: string, data: Uint8Array): ModelParts {
-    const frame = Bun.zstdCompressSync(data, { level: 19 });
+  function parts(
+    name: string,
+    data: Uint8Array,
+    level = 19,
+    suffix: ".bin" | ".part" = ".bin",
+  ): ModelParts {
+    const frame = Bun.zstdCompressSync(data, { level });
     const restored = decompress(frame);
     if (digest(restored) !== digest(data)) throw Error("Model compression changed " + name);
     const files: string[] = [];
     for (let offset = 0; offset < frame.byteLength; offset += partBytes) {
       const part = frame.subarray(offset, offset + partBytes);
-      const path = "assets/" + name + "-" + digest(part).slice(0, 16) + ".bin";
+      const path = "assets/" + name + "-" + digest(part).slice(0, 16) + suffix;
       generated.set(path, part);
       files.push("/" + path);
     }
@@ -92,11 +98,15 @@ export async function prepareModels(web: string) {
   const terrain = await Bun.file(resolve(source, "campus-site.glb")).arrayBuffer();
   const site = parts("campus-site", packedModel("campus-site.glb", terrain, packSite, unpackSite));
 
+  const areas = openingAreas((name, bytes) => {
+    const part = parts(name, bytes, 9, ".part");
+    return { bytes: part.bytes, files: part.files };
+  });
   async function write(client: string) {
     for (const [name, bytes] of generated) await Bun.write(resolve(client, name), bytes);
     generated.clear();
     // Build verification reads the exact manifest compiled into the loader.
     await Bun.write(resolve(client, "../models.json"), JSON.stringify({ paths, site }));
   }
-  return { paths, site, write };
+  return { paths, site, areas, write };
 }

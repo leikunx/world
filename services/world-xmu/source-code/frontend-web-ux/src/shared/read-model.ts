@@ -1,5 +1,5 @@
 import { expandModel, type ModelEncoding, type PackedModel } from "./expand-model";
-import { downloadParts, type ModelParts, type PartSchedule } from "./parts";
+import { needsDecoder, downloadParts, type ModelParts, type PartSchedule } from "./parts";
 import { MissingTransfer, yieldForInput } from "./download";
 import { canWarm, onWarmChange } from "./warm";
 
@@ -70,7 +70,7 @@ export async function readModel(
     preload?: Promise<ArrayBuffer>;
   },
 ) {
-  const large = parts.raw > 2 * 1024 * 1024;
+  const large = needsDecoder(parts.raw);
   let decoder: ReturnType<typeof startDecoder> | undefined;
   let idle: ReturnType<typeof setTimeout> | undefined;
   let watch: AbortController | undefined;

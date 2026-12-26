@@ -688,3 +688,36 @@ test("concert parts and playback order must match the reviewed recording", () =>
   unlinkSync(join(root, first));
   expect(contents).toThrow("Missing recording part");
 });
+
+test("only the indexed, intact surface for each location enters a Siming release", () => {
+  const { root, split, contents, putPacked, put } = fixture();
+  const before = readFileSync(join(root, client + "index.html"), "utf8");
+  const frame = Buffer.alloc(20);
+  frame.writeUInt32LE(frame.length);
+  const region = {
+    key: "-3,-2",
+    tile: { i: 1, j: 2, dx: 1, dz: 1 },
+    items: [],
+    crowns: [],
+    areas: [],
+    walls: [],
+    obstacles: [],
+    walks: { decks: { rows: [] }, rooms: { rows: [] }, barriers: { rows: [] } },
+  };
+  const payload = Bun.zstdCompressSync(Buffer.concat([frame, Buffer.from(JSON.stringify(region))]));
+  const part = split("assets/area", payload, ".part");
+  const file = part.files[0]!.slice(1);
+  expect(contents).toThrow("Unexpected client file");
+  function index(key: string) {
+    putPacked(
+      "index.html",
+      before + '<meta name="xmu-areas" content=\'' + JSON.stringify({ [key]: part }) + "'>",
+    );
+  }
+  index("-2,-2");
+  expect(contents).toThrow("附近地形数据不完整");
+  index(region.key);
+  expect(contents().get("release/dist/client/" + file)!()).toEqual(payload);
+  put(client + file, "unrelated");
+  expect(contents).toThrow("Incorrect part name or digest");
+});

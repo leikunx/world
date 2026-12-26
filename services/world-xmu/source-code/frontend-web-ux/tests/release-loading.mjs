@@ -11,7 +11,7 @@ import { liningChecks } from "./release-lingyun.mjs";
 import { monumentChecks } from "./release-monuments.mjs";
 import { campusPauseTests } from "./campus-pause.mjs";
 import { priorityChecks } from "./release-priority.mjs";
-import { buildingParts, detailFile, gateParts, modelParts } from "./release-parts.mjs";
+import { areaFile, buildingParts, detailFile, gateParts, modelParts } from "./release-parts.mjs";
 import { chromium, expect } from "@playwright/test";
 import assert from "node:assert/strict";
 
@@ -27,7 +27,7 @@ async function isolated(check, desktop = false) {
     hasTouch: !desktop,
     isMobile: !desktop,
   });
-  if (![welcomeResources, delayedOpening, retryNickname].includes(check))
+  if (![welcomeResources, regionalReturn, delayedOpening, retryNickname].includes(check))
     await page.addInitScript(returningPlayer, false);
   const errors = [],
     requests = [];
@@ -55,7 +55,243 @@ function openingCount(requests, gate) {
   ).size;
 }
 
+// Record every write, including multiple changes during a single script task.
+// Polling the final DOM misses the very first value and a late worker import.
+async function recordProgress(page) {
+  await page.addInitScript(() => {
+    window.openingProgress = [];
+    new MutationObserver((changes) => {
+      for (const { target, addedNodes } of changes) {
+        if (target.id !== "resourceCount") continue;
+        for (const node of addedNodes) window.openingProgress.push(node.textContent);
+      }
+    }).observe(document, { childList: true, subtree: true });
+  });
+}
+
+async function stableProgress(page, total) {
+  const values = await page.evaluate(() => window.openingProgress);
+  assert(values.length > 1);
+  let previous = -1;
+  for (const value of values) {
+    const [, done, size] = /^\((\d+)\/(\d+)\)$/.exec(value);
+    assert.equal(+size, total, values.join(" "));
+    assert(+done >= previous && +done <= total);
+    previous = +done;
+  }
+  assert.equal(previous, total);
+}
+
+// The parser can start the chosen files before the module evaluates.
+// A fetch preload and another fetch can appear to work in Chromium but
+// send two network requests in Safari. Check priority and ownership.
+async function earlyTransfers(page, requests) {
+  const main = Promise.withResolvers();
+  await page.route(/\/assets\/main-[\w-]+\.js$/, async (route) => {
+    await main.promise;
+    await route.continue();
+  });
+  await page.addInitScript(() => {
+    const fetchFile = window.fetch;
+    window.earlyFiles = [];
+    window.fetch = (file, options) => {
+      if (typeof file === "string" && file.endsWith(".bin"))
+        window.earlyFiles.push([file, options?.priority]);
+      return fetchFile(file, options);
+    };
+    Object.defineProperty(navigator, "connection", { value: { saveData: true } });
+  });
+  const expected = [
+    ...modelParts("changfeng").map((file) => [file, "high"]),
+    ...modelParts("siming-gate").map((file) => [file, "low"]),
+  ];
+  try {
+    await page.goto(origin.href, { waitUntil: "commit" });
+    await expect(page.getByLabel("游戏昵称")).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.earlyFiles)).toEqual(expected);
+    await expect
+      .poll(() => requests.filter((path) => path.endsWith(".bin")).sort())
+      .toEqual(expected.map(([file]) => file).sort());
+    await expect(page.locator("#hud")).toBeHidden();
+    await expect(page.locator('link[rel="preload"][as="fetch"]')).toHaveCount(0);
+  } finally {
+    main.resolve();
+  }
+  await playable(page);
+  await expect(page.locator("#world")).toHaveAttribute("data-gate", "ready");
+  modelCount(requests, "changfeng", 1);
+  modelCount(requests, "siming-gate", 1);
+  assert.deepEqual(await page.evaluate(() => window.earlyFiles), expected);
+}
+
+async function gateReturn(page, requests) {
+  await recordProgress(page);
+  const gate = { x: -763.11, z: -518.05, yaw: 1.972 };
+  const car = { x: -759.92, z: -514.71, yaw: 1.972 };
+  const away = { x: -539, z: -244, yaw: -1.17 };
+  const dock = { x: 83.69332, z: -339.62314, yaw: 0 };
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "connection", {
+      value: { saveData: true, effectiveType: "4g" },
+    });
+  });
+  const saves = [
+    { player: gate, car: away, driving: false },
+    { player: away, car, driving: true },
+    { player: dock, car, driving: true },
+  ];
+  for (const [index, positions] of saves.entries()) {
+    const state = {
+      version: 1,
+      character: "changfeng",
+      ...positions,
+      view: 1.972,
+      pitch: 0.025,
+      visited: [0, 1],
+    };
+    if (!index) {
+      await page.addInitScript((state) => {
+        const key = "world-xmu:save:v1";
+        if (!localStorage.getItem(key))
+          localStorage.setItem(key, JSON.stringify({ revision: 4, state }));
+      }, state);
+    } else {
+      await page.evaluate(
+        (state) =>
+          localStorage.setItem("world-xmu:save:v1", JSON.stringify({ revision: 4, state })),
+        state,
+      );
+    }
+    for (let visit = 0; visit < 2; visit++) {
+      requests.length = 0;
+      if (!index && !visit)
+        await page.goto(new URL("/?prefetch=0", origin).href, { waitUntil: "commit" });
+      else await page.reload({ waitUntil: "commit" });
+      await playable(page);
+      const world = page.locator("#world");
+      assert.equal(await world.getAttribute("data-buildings"), "gate");
+      assert.equal(await world.getAttribute("data-travel"), positions.driving ? "car" : "walk");
+      assert(
+        !requests.some((path) =>
+          /\/(siming-detail|watersports|ground|model-worker|scenery)-/.test(path),
+        ),
+      );
+      const count = await page.evaluate(() =>
+        Number(window.openingProgress.at(-1).split("/")[1].slice(0, -1)),
+      );
+      assert(count > 3 && count < 30);
+      assert(!requests.some((path) => areaFile.test(path)));
+      await stableProgress(page, count);
+      await page.locator("#pause").tap();
+      await page.locator("#save").tap();
+      const saved = await page.evaluate(
+        () => JSON.parse(localStorage.getItem("world-xmu:save:v1")).state,
+      );
+      for (const key of ["player", "car", "driving", "visited"])
+        assert.deepEqual(saved[key], state[key], key);
+    }
+  }
+}
+
+// The saved player can walk or drive immediately on one local surface.
+// Hold the rest of the district through the first movement, then check
+// that switching collision layers keeps the player where they stopped.
+async function regionalReturn(page, requests) {
+  await recordProgress(page);
+  const gate = { x: -763.11, z: -518.05, yaw: 1.972 };
+  const road = { x: -650, z: -514, yaw: 1.972 };
+  const lake = { x: -539, z: -244, yaw: -1.17 };
+  const key = "world-xmu:save:v1";
+  const world = page.locator("#world");
+  const read = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)).state, key);
+  const saved = {
+    version: 1,
+    character: "changfeng",
+    player: lake,
+    car: gate,
+    driving: false,
+    view: lake.yaw,
+    pitch: 0.025,
+    visited: [0, 1],
+  };
+  await page.addInitScript(
+    ({ key, saved }) => {
+      if (!localStorage.getItem(key))
+        localStorage.setItem(key, JSON.stringify({ revision: 4, state: saved }));
+      Object.defineProperty(navigator, "connection", {
+        value: { saveData: true, effectiveType: "4g" },
+      });
+    },
+    { key, saved },
+  );
+  let previousParts;
+  for (const driving of [false, true]) {
+    if (driving)
+      await page.evaluate(
+        ({ key, state }) => {
+          localStorage.setItem(key, JSON.stringify({ revision: 5, state }));
+          localStorage.removeItem("siming.nickname.v1");
+          localStorage.removeItem("siming.campus.v1");
+        },
+        { key, state: { ...saved, player: gate, car: road, view: road.yaw, driving } },
+      );
+    const hold = Promise.withResolvers();
+    await page.route(detailFile, async (route) => {
+      await hold.promise;
+      await route.continue();
+    });
+    try {
+      requests.length = 0;
+      await page.goto(new URL("/?prefetch=0", origin).href, { waitUntil: "commit" });
+      await expect(page.locator("#loadMessage")).toHaveText("校园已就绪，请确认昵称", {
+        timeout: 30000,
+      });
+      const count = openingCount(requests, true);
+      assert(count > 3 && count < 30);
+      await stableProgress(page, count);
+      const parts = requests.filter((path) => areaFile.test(path));
+      assert(parts.length > 0 && new Set(parts).size === parts.length);
+      if (previousParts) assert(parts.every((path) => !previousParts.includes(path)));
+      previousParts = parts;
+      assert(!requests.some((path) => /\/(siming-detail|ground|scenery|model-worker)-/.test(path)));
+      await page.getByLabel("游戏昵称").fill("榕树下");
+      await page.getByLabel("游戏昵称").press("Enter");
+      await playable(page);
+      await expect(world).toHaveAttribute("data-buildings", "local");
+      await expect(world).toHaveAttribute("data-travel", driving ? "car" : "walk");
+      await page.keyboard.down("w");
+      try {
+        await expect.poll(() => requests.some((p) => detailFile.test(p))).toBe(true);
+        await expect
+          .poll(async () => Number(await page.locator("#speed").textContent()))
+          .toBeGreaterThan(0);
+      } finally {
+        await page.keyboard.up("w");
+      }
+      await page.locator("#pause").tap();
+      await page.locator("#save").tap();
+      const before = await read();
+      assert.notDeepEqual(driving ? before.car : before.player, driving ? road : lake);
+      assert.deepEqual(driving ? before.player : before.car, gate);
+      await expect(world).toHaveAttribute("data-buildings", "local");
+      hold.resolve();
+      await expect(world).toHaveAttribute("data-buildings", "ready", { timeout: 30000 });
+      await page.locator("#save").tap();
+      const after = await read();
+      assert.deepEqual(after.player, before.player);
+      assert.deepEqual(after.car, before.car);
+      assert.deepEqual(after.visited, before.visited);
+      await stableProgress(page, count);
+      assert(!requests.includes("/api/save"));
+    } finally {
+      hold.resolve();
+      await page.unroute(detailFile);
+    }
+  }
+}
+
 async function welcomeResources(page, requests) {
+  await recordProgress(page);
   let entrance = 0;
   for (const path of [
     "/?prefetch=0",
@@ -75,6 +311,7 @@ async function welcomeResources(page, requests) {
     assert(total > 3);
     await expect(page.locator("#resourceCount")).toHaveText(`(${total}/${total})`);
     await expect(page.locator("#resourceProgress")).toHaveJSProperty("value", total);
+    await stableProgress(page, total);
     if (!entrance) entrance = total;
     else if (path.includes("place=")) assert(total > entrance);
     else assert.equal(total, entrance);
@@ -403,12 +640,8 @@ async function savedWardrobe(page, requests) {
   await page.goto(origin.href);
   await playable(page);
   const world = page.locator("#world");
-  const preloads = () =>
-    page
-      .locator('link[rel="preload"][as="fetch"]')
-      .evaluateAll((links) => links.map((link) => new URL(link.href).pathname).sort());
-  const gate = modelParts("siming-gate");
-  assert.deepEqual(await preloads(), [...gate].sort());
+  await expect(page.locator('link[rel="preload"][as="fetch"]')).toHaveCount(0);
+  modelCount(requests, "siming-gate", 1);
   await expect(world).toHaveAttribute("data-outfit", "白鹭机甲");
   suitRequests(requests, "egret");
   assert.ok(!requests.some((path) => path.includes("/changfeng-")));
@@ -428,7 +661,7 @@ async function savedWardrobe(page, requests) {
   requests.length = 0;
   await page.reload();
   await playable(page);
-  assert.deepEqual(await preloads(), [...gate].sort());
+  await expect(page.locator('link[rel="preload"][as="fetch"]')).toHaveCount(0);
   await expect(world).toHaveAttribute("data-outfit", "海盐橙");
   suitRequests(requests, "hero");
   modelCount(requests, "siming-gate", 1);
@@ -455,12 +688,8 @@ async function savedMech(page, requests) {
     .locator('link[rel="modulepreload"]')
     .evaluateAll((links) => links.map((link) => new URL(link.href).pathname));
   assert.equal(preloaded.filter((path) => module.test(path)).length, 1);
-  assert.deepEqual(
-    await page
-      .locator('link[rel="preload"][as="fetch"]')
-      .evaluateAll((links) => links.map((link) => new URL(link.href).pathname).sort()),
-    [...modelParts("siming-gate"), ...modelParts("changfeng")].sort(),
-  );
+  await expect(page.locator('link[rel="preload"][as="fetch"]')).toHaveCount(0);
+  modelCount(requests, "siming-gate", 1);
   await expect(world).toHaveAttribute("data-outfit", "霜刃");
   const immutable = (await response).headers()["cache-control"]?.includes("immutable");
   await tap("appearance");
@@ -594,12 +823,19 @@ async function staleScenery(page, requests) {
   assert.ok(!requests.includes("/api/save"));
 }
 
+async function staleSavedArea(page, requests) {
+  await retiredGround(page, requests, areaFile);
+}
 async function staleSavedDistrict(page, requests) {
+  await retiredGround(page, requests, detailFile);
+}
+async function retiredGround(page, requests, missing) {
   const state = {
     version: 1,
     player: { x: -539, z: -244, yaw: -1.17 },
     car: { x: -759.92, z: -514.71, yaw: 1.972 },
     driving: false,
+    ...(missing === detailFile ? { flightY: 43 } : {}),
     view: -1.17,
     pitch: -0.069,
     visited: [0, 1],
@@ -612,20 +848,32 @@ async function staleSavedDistrict(page, requests) {
     },
     { key, save },
   );
-  await page.route(detailFile, (route) => route.fulfill({ status: 404, body: "" }), { times: 1 });
+  // Retire exactly one content hash until the player chooses to refresh.
+  let retired;
+  await page.route(missing, (route) => {
+    retired ??= route.request().url();
+    return route.request().url() === retired
+      ? route.fulfill({ status: 404, body: "" })
+      : route.continue();
+  });
   await page.goto(origin.href, { waitUntil: "commit" });
   const refresh = page.locator("#startup").getByRole("button", { name: "刷新", exact: true });
   await refresh.waitFor();
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   assert.equal(await page.evaluate((k) => localStorage.getItem(k), key), save);
   assert.ok(!requests.includes("/api/save"));
-  modelCount(requests, "siming-detail", 1, true);
+  assert(retired);
+  if (missing === detailFile) modelCount(requests, "siming-detail", 1, true);
+  else assert(!requests.some((path) => detailFile.test(path)));
+  await page.unroute(missing);
   await Promise.all([page.waitForEvent("load"), refresh.tap()]);
   await playable(page);
   await expect(page.locator("#saveStatus")).toContainText("已读取", { timeout: 30000 });
   await page.locator('#world[data-buildings="ready"]').waitFor();
   assert.ok(!requests.includes("/api/save"));
-  modelCount(requests, "siming-detail", 2, true);
+  modelCount(requests, "siming-detail", missing === detailFile ? 2 : 1, true);
+  if (missing === areaFile)
+    assert(requests.filter((path) => path === new URL(retired).pathname).length >= 2);
 }
 
 async function distantLettering(page) {
@@ -1520,6 +1768,9 @@ async function workerAfterStartup(page, requests) {
 try {
   for (const check of [
     welcomeResources,
+    earlyTransfers,
+    gateReturn,
+    regionalReturn,
     delayedOpening,
     delayedReturn,
     unavailableExtras,
@@ -1562,6 +1813,7 @@ try {
     changedRelease,
     staleScenery,
     staleSavedDistrict,
+    staleSavedArea,
     directGolfPhoto,
     directHaiyunPhoto,
     sportsDirectory,

@@ -1,4 +1,14 @@
+import { bounds } from "../backend-service/landmarks";
 import { verifyRecordings } from "./recordings";
+import { unpackRegion } from "../frontend-web-ux/src/pages/home/vicinity";
+import { gridHeights, grid } from "../frontend-web-ux/src/pages/home/heightmap";
+import {
+  areaKey,
+  areaWidth,
+  areaMargin,
+  cells,
+  type AreaIndex,
+} from "../frontend-web-ux/src/pages/home/opening-area";
 import { landmarkFiles } from "./landmark-files";
 import { unpackSite } from "../frontend-web-ux/src/campus/site-transfer";
 import {
@@ -34,6 +44,7 @@ assert.doesNotMatch(campus, offlineOnly);
 for (const page of [html, campus])
   assert.doesNotMatch(page, /\/assets\/(?:issues|issue-types|feedback)-/);
 
+assert(!html.includes("import.meta"), "Inline welcome script must work as a classic script");
 for (const page of [html, missing]) {
   assert(page.includes('<html lang="zh-CN">'));
   assert(page.includes('<link rel="canonical" href="' + origin + '/"'));
@@ -94,7 +105,7 @@ assert(
 for (const url of extras) assert(!html.includes('href="' + url + '"'), "Blocking preload " + url);
 assert(
   !preloads.some((file) =>
-    /^(district-shaders|field-grades|hall-shell|ground|terrain\d+|slope-map|viewpoints|scenery|seafront|gardens|reservoir-bank|colleges|east|haibin-residences|kindergarten|danan-kindergarten|jiannan-seating|desktop|scene-guide|bird-view|aerial-forest|images|model-worker|monuments|landmark-models|furong-plan|siming-details|moto|surf|flight-kit|transit|changfeng)-/.test(
+    /^(vicinity|district-shaders|field-grades|hall-shell|ground|terrain\d+|slope-map|viewpoints|scenery|seafront|gardens|reservoir-bank|colleges|east|haibin-residences|kindergarten|danan-kindergarten|jiannan-seating|desktop|scene-guide|bird-view|aerial-forest|images|model-worker|monuments|landmark-models|furong-plan|siming-details|moto|surf|flight-kit|transit|changfeng)-/.test(
       file,
     ),
   ),
@@ -157,6 +168,30 @@ async function assemble(stem: string, extension: string, entry: ResourceParts) {
   }
   return frame;
 }
+const areas: AreaIndex = JSON.parse(html.match(/<meta name="xmu-areas" content='([^']+)'/)![1]!);
+const expected = new Set<string>();
+for (let x = Math.floor(bounds.west / areaWidth) * areaWidth; x <= bounds.east; x += areaWidth)
+  for (let z = Math.floor(bounds.north / areaWidth) * areaWidth; z <= bounds.south; z += areaWidth)
+    expected.add(areaKey({ x, z }));
+assert.deepEqual(new Set(Object.keys(areas)), expected, "Incomplete local surface index");
+for (const [id, part] of Object.entries(areas)) {
+  if (part.restricted) assert.equal(atob(part.restricted).length, Math.ceil((cells * cells) / 8));
+
+  const { region, heights } = unpackRegion(id, await assemble("/assets/area", ".part", part));
+  const { i, j, dx, dz } = region.tile;
+  const [x, z] = id.split(",").map((n) => Number(n) * areaWidth) as [number, number];
+  assert.equal(grid.x + i * grid.step, Math.max(grid.x, x - areaMargin));
+  assert.equal(grid.z + j * grid.step, Math.max(grid.z, z - areaMargin));
+  assert.equal(i + dx, Math.min(grid.cols, (x + areaWidth + areaMargin - grid.x) / grid.step));
+  assert.equal(j + dz, Math.min(grid.rows, (z + areaWidth + areaMargin - grid.z) / grid.step));
+  for (let row = 0; row <= dz; row++) {
+    const first = (j + row) * (grid.cols + 1) + i;
+    assert.deepEqual(
+      heights.subarray(row * (dx + 1), (row + 1) * (dx + 1)),
+      gridHeights.subarray(first, first + dx + 1),
+    );
+  }
+}
 for (const name of [
   "hero",
   "egret",
@@ -195,15 +230,17 @@ for (const name of [
     assert(Buffer.from(glb).equals(original), "Decoded geometry changed " + stem);
   }
   for (const part of entry.files) {
-    assert.equal(html.includes('href="' + part + '"'), name === "siming-gate");
-    if (name === "siming-gate") {
-      const hint = html.indexOf('href="' + part + '"');
-      assert(hint > html.lastIndexOf('<link rel="modulepreload"'), "Queue the gate last");
-      const link = html.slice(html.lastIndexOf("<link ", hint), html.indexOf(">", hint));
-      assert(link.includes('fetchpriority="low"'), "Prioritize the player");
+    // A preload plus a fetch causes double transfers in Safari. The
+    // welcome script selects and starts the same files from the index.
+    assert(!html.includes('href="' + part + '"'), "Duplicate fetch hint " + part);
+    if (
+      ["hero", "egret", "changfeng", "siming-gate", "siming-detail", "watersports"].includes(name)
+    ) {
+      const hint = html.match(
+        new RegExp('<meta name="xmu-model-' + name + '" content="([^"]*)"'),
+      )?.[1];
+      assert(hint?.split(" ").includes(part), "Missing opening manifest entry " + part);
     }
-    if (["hero", "egret", "changfeng"].includes(name))
-      assert.equal(html.includes(JSON.stringify(part)), name === "changfeng");
     assert.equal(campus.includes('href="' + part + '"'), name === "campus-overview");
   }
 }

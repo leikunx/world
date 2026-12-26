@@ -239,8 +239,8 @@ export function* worldSections(
   high: boolean,
   roadMap = groundMap(high, !scene.userData.recordLot),
   foliage?: FoliageMaterials,
+  c = Campus.forWorld(scene, game, high),
 ) {
-  const c = Campus.forWorld(scene, game, high);
   if (!scene.userData.recordLot) {
     c.clearPlanting = (x, z) =>
       onArtSite(x, z, 1.3) ||

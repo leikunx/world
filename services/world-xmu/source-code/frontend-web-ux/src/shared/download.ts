@@ -58,16 +58,21 @@ async function read(
   retry: boolean,
 ) {
   signal?.throwIfAborted();
-  const controller = new AbortController();
+  const started =
+    !retry && typeof window !== "undefined" && request === fetch
+      ? window.simingStartup?.plan?.claim(file)
+      : undefined;
+  const controller = started?.controller ?? new AbortController();
   const abort = () => controller.abort();
   signal?.addEventListener("abort", abort, { once: true });
   let timer = setTimeout(abort, idleMs);
   try {
-    const response = await request(file, {
-      signal: controller.signal,
-      priority,
-      cache: retry ? "reload" : "default",
-    });
+    const response = await (started?.response ??
+      request(file, {
+        signal: controller.signal,
+        priority,
+        cache: retry ? "reload" : "default",
+      }));
     if (response.status === 404 && /\.(bin|part)$/.test(file)) throw new MissingTransfer(file);
     if (!response.ok || !response.body) throw new Error(file + " HTTP " + response.status);
     const reader = response.body.getReader();

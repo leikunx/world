@@ -106,6 +106,7 @@ export function warmPause() {
 // run against the provisional height grid.
 export function prepareModules(
   group:
+    | "vicinity"
     | "extras"
     | "district"
     | "guide"
@@ -133,7 +134,6 @@ export function prepareModules(
       // A direct visit can claim something that was initially a low-priority hint.
       if (priority !== "low" && previous.fetchPriority === "low") {
         previous.fetchPriority = priority;
-        window.simingStartup?.include([previous.href]);
       }
       continue;
     }
@@ -144,7 +144,6 @@ export function prepareModules(
     link.crossOrigin = "";
     link.fetchPriority = priority;
     link.href = url;
-    window.simingStartup?.include([link.href], priority === "low");
     document.head.append(link);
   }
 }

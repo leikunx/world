@@ -8,16 +8,14 @@ import { wing as ziqin } from "./ziqin-frame";
 import { hall } from "./shangxian";
 import { terrainHeight } from "./relief";
 import { edgeDistance, furong, lakeLevel, reservoir, map } from "./geography";
-import { dockHeight, dockOrigin, nearBoatYard } from "./training-dock";
+import { dockOrigin } from "./training-dock";
 import { dockFile, modelBytes, warmNearby } from "./model-transfer";
 import { canWarm, prepareModules } from "../../shared/warm";
 
 export const dockRange = 680;
 type Dock = boolean | "behind";
 
-export function needsDeck(x: number, z: number, margin: number) {
-  return nearBoatYard(x, z, margin) || dockHeight(x, z) !== undefined;
-}
+export { needsDeck } from "./training-dock";
 
 // Beyond 500 m the lake reflection is out of range. Check the camera-space
 // depth after drawing. Positive Z is behind the camera. Allow for the full

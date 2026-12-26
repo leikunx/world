@@ -1,15 +1,15 @@
+import { downloadParts } from "../../shared/parts";
 import { canWarm, prepareModules } from "../../shared/warm";
 import * as T from "three";
 import { Game } from "./game";
 import { buildGate, entranceShell } from "./opening";
-import { stageGate } from "./opening-route";
+import { nearGate } from "./opening-route";
 import type { FoliageMaterials } from "./campus";
 import { groundMap } from "./grades";
 import { loadGround } from "./heightmap";
 import { loadBuildings, roofMap } from "./blender-buildings";
-import { directView, MissingTransfer, warmDistrict } from "./model-transfer";
+import { MissingTransfer, warmDistrict } from "./model-transfer";
 import { districtTransfer, simingTransfer } from "./siming-transfer";
-import type { SaveData } from "../../../../backend-service/save";
 
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
@@ -68,21 +68,44 @@ export function releaseGate({ objects, roadMap, foliage }: Opening, reason: "fai
   for (const texture of textures) texture.dispose();
 }
 
-export function streamCampus(
-  scene: T.Scene,
-  game: Game,
-  high: boolean,
-  canvas: HTMLCanvasElement,
-  state?: SaveData | null,
-) {
+export function streamCampus(scene: T.Scene, game: Game, high: boolean, canvas: HTMLCanvasElement) {
   const roofs = roofMap();
   game.roofHeight = roofs.height;
   game.roofSurface = roofs.surfaces.height;
-  const staged = stageGate(state, directView());
+  const { area, staged, record } = window.simingStartup!.plan;
+  let local = !!area;
+  let gateModel: T.Object3D | undefined;
+  let surfaceReady: Promise<void> | undefined;
   let opening: Opening | undefined;
   let shell: T.Object3D[] | undefined;
-  function showEntrance() {
-    if (!opening || canvas.dataset.gate === "ready" || shell) return;
+  async function showEntrance() {
+    if (!opening || shell) return;
+    if (local) {
+      if (!nearGate(game.subject) && game.loadedAt?.(game.subject)) return;
+      // A legacy save inside a removed building can be reset by Game.restore.
+      // In that case switch to the real gate surface before drawing anything.
+      if (!nearGate(game.subject)) {
+        // A building change can force the nearest safe landing outside
+        // this square. Resolve it on the full survey before enabling input.
+        await ready();
+        if (record.state) game.restore(record.state);
+        return;
+      }
+      local = false;
+      releaseGate(opening, "replaced");
+      const gateScene = new T.Scene();
+      game.obstacles = [];
+      game.areas = [];
+      game.walls = [];
+      game.walks = undefined;
+      buildGate(gateScene, game, high, opening.roadMap, opening.foliage);
+      opening.objects = gateScene.children.slice();
+      scene.add(...opening.objects);
+      game.loadedAt = nearGate;
+      canvas.dataset.buildings = "gate";
+      if (gateModel) scene.add(gateModel);
+    }
+    if (canvas.dataset.gate === "ready") return;
     // Use isolated colliders: buildGate already registered them on the player.
     shell = entranceShell(new Game());
     scene.add(...shell);
@@ -95,16 +118,37 @@ export function streamCampus(
     // its UV footprint are identical through staging and retries.
     const roadMap = groundMap(high);
     const foliage: FoliageMaterials = new Map();
-    try {
-      buildGate(gateScene, game, high, roadMap, foliage);
-    } catch (error) {
+    function attach() {
+      opening = { objects: gateScene.children.slice(), roadMap, foliage };
+      scene.add(...opening.objects);
+    }
+    function failed(error: unknown): never {
       releaseGate({ objects: gateScene.children.slice(), roadMap, foliage }, "failed");
       throw error;
     }
-    opening = { objects: gateScene.children.slice(), roadMap, foliage };
-    scene.add(...opening.objects);
+    if (area) {
+      game.loadedAt = area.covers;
+      canvas.dataset.buildings = "local";
+      surfaceReady = Promise.all([
+        import("./vicinity"),
+        downloadParts(area.parts, { priority: "high" }),
+      ])
+        .then(([{ buildVicinity }, data]) => {
+          buildVicinity(gateScene, game, high, roadMap, foliage, area.key, data);
+          attach();
+        })
+        .catch(failed);
+    } else {
+      game.loadedAt = nearGate;
+      canvas.dataset.buildings = "gate";
+      try {
+        buildGate(gateScene, game, high, roadMap, foliage);
+        attach();
+      } catch (error) {
+        failed(error);
+      }
+    }
     scene.userData.streamingGate = true;
-    canvas.dataset.buildings = "gate";
     // Only the model is retried. Rebuilding the surface would duplicate the
     // existing obstacles and replace the ground under a moving player.
     return async function loadGate() {
@@ -118,7 +162,8 @@ export function streamCampus(
             mesh.geometry.dispose();
         shell = undefined;
       }
-      scene.add(gate.scene);
+      gateModel = gate.scene;
+      if (!local) scene.add(gate.scene);
       canvas.dataset.buildingParts = String(gate.count);
       canvas.dataset.gate = "ready";
       return gate;
@@ -159,8 +204,8 @@ export function streamCampus(
     return request;
   }
   const initial = buildings();
-  // Distant saves and tours need the complete collision map before entry.
-  const surface = staged ? Promise.resolve() : initial;
+  // Only a ground surface and the selected player are needed to walk.
+  const surface = surfaceReady ?? (staged ? Promise.resolve() : initial);
   let pending: Promise<void> | undefined;
   let required = false;
   let paused: Promise<void> | undefined;
@@ -204,6 +249,11 @@ export function streamCampus(
     await nextFrame();
     releaseGate(opening, "replaced");
     opening = undefined;
+    if (local) {
+      scene.add(campus.scene);
+      local = false;
+    }
+    game.validateParking(collision);
     game.obstacles = collision.obstacles;
     game.areas = collision.areas;
     game.walls = collision.walls;
@@ -237,9 +287,12 @@ export function streamCampus(
     buildings,
     surface,
     showEntrance,
+    local: () => local,
     ready,
     warm: start,
-    staged,
+    get staged() {
+      return staged && !!opening;
+    },
     updateDetail: roofs.updateDetail,
   };
 }

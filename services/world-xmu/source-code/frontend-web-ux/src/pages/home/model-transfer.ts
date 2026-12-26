@@ -1,5 +1,6 @@
 // Keep this entry dependency free of Three and scene data. Model transfers
 // can start while the browser downloads and evaluates the game bundle.
+import { directView, dockModel, heroModel, needsDockModel } from "./opening-route";
 import type { Character } from "../../../../backend-service/save";
 import { readModel } from "../../shared/read-model";
 import { downloadParts, type ModelParts, type PartSchedule } from "../../shared/parts";
@@ -11,11 +12,18 @@ declare const __MODEL_PATHS__: Record<string, ModelParts>;
 
 export { MissingTransfer };
 export const campusFile = import.meta.env.PROD ? simingTransfer : "siming.glb";
-export const dockFile = "watersports.glb";
-export function heroFile(armor: boolean, character: Character = "lanyu") {
-  if (character === "changfeng") return "changfeng.glb";
-  return armor ? "egret.glb" : "hero.glb";
+export const dockFile = dockModel + ".glb";
+export function heroFile(armor: boolean, character?: Character) {
+  return heroModel(armor, character) + ".glb";
 }
+export {
+  directView,
+  dockRequested,
+  dockView,
+  needsDockModel,
+  viewpointName,
+} from "./opening-route";
+
 const pending = new Map<string, Promise<ArrayBuffer>>();
 const catalog = typeof __MODEL_PATHS__ === "undefined" ? undefined : __MODEL_PATHS__;
 const key = (file: string) => "/assets/" + file.replace(/\.glb$/, ".bin");
@@ -60,40 +68,6 @@ export function warmNearby(file?: string) {
   });
 }
 
-// A direct photo or guided tour can begin anywhere on campus. Both the
-// early fetch and the loader must use the same choice of building layers.
-export function directView(search: string | URLSearchParams = location.search) {
-  const params = new URLSearchParams(search);
-  return ["place", "gate", "scene", "college"].some((key) => params.has(key));
-}
-
-// Keep the existing four camera key and the five paired photograph views
-// ("思源谷 · 水上训练基地") distinct. The map label should reach the former.
-export const dockView = "情人谷水上训练基地";
-export function viewpointName(search: URLSearchParams) {
-  const name = search.get("place");
-  // The campus directory uses 雕像 and the paired photographs use 铜像.
-  if (name?.startsWith("陈嘉庚雕像")) return name.replace("陈嘉庚雕像", "陈嘉庚铜像");
-  switch (name) {
-    case "水上运动中心":
-    case "思源谷水上运动中心":
-    case "水上训练基地":
-    case "水上运动基地":
-      return dockView;
-    default:
-      return name;
-  }
-}
-
-export function dockRequested(search = new URLSearchParams(location.search)) {
-  return viewpointName(search) === dockView;
-}
-
-// The two tours have different cameras but share the same dock model.
-export function needsDockModel(search = new URLSearchParams(location.search)) {
-  return dockRequested(search) || search.get("place") === "思源谷 · 水上训练基地";
-}
-
 async function request(file: string, background: boolean, schedule?: PartSchedule) {
   const offlineFallback = file === "campus-overview.glb" || file === "campus-white.glb";
   const siming = file === simingTransfer || file === districtTransfer;
@@ -101,8 +75,6 @@ async function request(file: string, background: boolean, schedule?: PartSchedul
     const name = key(file);
     const parts = catalog[name];
     if (!parts || retryAt.get(file) === Infinity) throw new MissingTransfer(name);
-    if (!background && typeof window !== "undefined")
-      window.simingStartup?.include(parts.files.map((path) => new URL(path, location.href).href));
     const warm = prepared.get(file);
     warm?.pause.claim(background ? "low" : "high");
     prepared.delete(file);
@@ -123,8 +95,6 @@ async function request(file: string, background: boolean, schedule?: PartSchedul
   }
   // Development and offline inspection use source GLBs directly.
   const url = "/assets/" + file;
-  if (!background && typeof window !== "undefined")
-    window.simingStartup?.include([new URL(url, location.href).href]);
   const bytes = (await download(url, { offlineFallback })).buffer;
   return siming ? unpackSiming(bytes) : bytes;
 }

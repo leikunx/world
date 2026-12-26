@@ -128,7 +128,7 @@ export function moduleGroup(id: string) {
   // Save validation and landmark bounds are also used by the game.
   if (
     /\/backend-service\/(save|landmarks)\.ts$/.test(id) ||
-    /\/pages\/home\/(persistence|outfits|cars)\.ts$/.test(id)
+    /\/pages\/home\/(persistence|outfits|cars|arts-plan)\.ts$/.test(id)
   )
     return "save";
   if (id.endsWith("/geometries/RoundedBoxGeometry.js")) return "actors";
@@ -138,6 +138,7 @@ export function moduleGroup(id: string) {
     /\/shared\/(site|quality|telemetry|warm|parts|read-model|expand-model|download|geometry-transfer)\.ts$/.test(
       id,
     ) ||
+    id.endsWith("/world-performance/quality.ts") ||
     id.startsWith("\0vite/preload-") ||
     id.includes("/node_modules/fzstd/")
   )
@@ -145,9 +146,9 @@ export function moduleGroup(id: string) {
   if (id.endsWith("/shared/background-model.ts")) return "mooring";
   if (id.endsWith("/data/survey/east-neighbors/footprints.json")) return "east";
 
-  // The starting arch has its own measured strokes. Keep inscriptions
-  // used only by the district off the critical path to the first frame.
-  if (id.endsWith("/data/survey/inscriptions/Danan.json")) return "gate-inscription";
+  // Only the opening streets include the arch lettering. Other inscriptions
+  // arrive with the district and stay off the critical path to the first frame.
+  if (id.endsWith("/data/survey/inscriptions/Danan.json")) return "streets";
   if (id.includes("/data/survey/inscriptions/") && id.endsWith(".json"))
     return "district-inscriptions";
 
@@ -169,6 +170,7 @@ export function moduleGroup(id: string) {
   if (
     [
       "east-plan.ts",
+      "hillside-lots.ts",
       "zengcuoan-plan.ts",
       "gates.ts",
       "mooring.json",
@@ -197,7 +199,10 @@ export function moduleGroup(id: string) {
   if (file === "follow-camera.ts") return "gates";
   // Frame scheduling and the coastal path are also used without a crowd.
   // Keep both out of the optional pedestrian import (including remote saves).
-  if (["standby.ts", "hulishan-line.ts", "car-preview.ts"].includes(file)) return "actors";
+  if (["standby.ts", "hulishan-line.ts", "car-preview.ts", "touch-actions.ts"].includes(file))
+    return "actors";
+  // A local square and the full district share one fitted step reader.
+  if (/^(walk-surfaces|vicinity|area-frame|opening-area)\.ts$/.test(file)) return "vicinity";
   if (
     /^(pedestrians|pedestrian-(shapes|gait)|crowd(-contact)?|walking-routes|still-framing)\.ts$/.test(
       file,
@@ -258,7 +263,7 @@ export function moduleGroup(id: string) {
   // Haiyun's relocated dining halls share the support index with the other
   // dining rooms. Keep these together and leave room in the east chunk.
   if (
-    /^(campus-approaches|science-stone|science-portico|science-roof|walk-surfaces|landmark-stairs|housing-steps|stairwell|lianxing-stairs|porch-plan|haiyun-neighbors|haiyun-life|dining-rooms|furong-dining|nanguang-dining)\.ts$/.test(
+    /^(campus-approaches|science-stone|science-portico|science-roof|landmark-stairs|housing-steps|stairwell|lianxing-stairs|porch-plan|haiyun-neighbors|haiyun-life|dining-rooms|furong-dining|nanguang-dining)\.ts$/.test(
       file,
     )
   )

@@ -20,7 +20,7 @@ import { loadWaterTraining } from "./blender-buildings";
 import { resolution, graphics } from "./quality";
 import { contextOptions, detectTier, type Tier } from "../../shared/quality";
 import { terrainHeight, tunnelZ, tunnelFloor, lakeLevel } from "./relief";
-import { nearGate, needsDistrict } from "./opening-route";
+import { subjectOf } from "./opening-route";
 import { audio } from "./sound";
 import { chaseState, follow } from "./follow-camera";
 import { drifting } from "./details";
@@ -201,7 +201,7 @@ async function start(
   const chase = chaseState(matchMedia("(prefers-reduced-motion: reduce)"));
   const camera = new T.PerspectiveCamera(60, 1, 0.19, 2400);
   const scene = new T.Scene();
-  const campus = streamCampus(scene, game, tier === "high", canvas, record.state);
+  const campus = streamCampus(scene, game, tier === "high", canvas);
   let waterTraining: Promise<void> | undefined;
   let retryDock = 0;
   const loadDock = () => {
@@ -231,13 +231,13 @@ async function start(
   const saves = connectSaves(
     game,
     async (state) => {
-      const { x, z } = state.approachPoint ?? state.player;
+      const { x, z } = state.approachPoint ?? subjectOf(state);
       // Only the initial save is hidden behind a tour. A later import
       // always needs the saved surface before it replaces the player.
       const hidden = tourLink && state === record.state;
       const selection = state !== record.state && nearbyCar(state);
       await Promise.all([
-        needsDistrict(state) ? campus.ready() : campus.surface,
+        state === record.state ? campus.surface : campus.ready(),
         (!hidden || state.rooftop) && needsDeck(x, z, 5) && loadDock(),
         selection && car.prepare(selection),
         state !== record.state &&
@@ -251,10 +251,10 @@ async function start(
   );
   // Tours hide the player. A slow equipment chunk must not delay a photo.
   if (!tourLink) {
-    if (record.state?.biking) prepareModules("moto", "auto");
-    if (record.state?.boating) prepareModules("surf", "auto");
+    if (record.state?.biking) prepareModules("moto", "low");
+    if (record.state?.boating) prepareModules("surf", "low");
     if (record.state?.flightY !== undefined && record.state.character !== "changfeng")
-      prepareModules("flight", "auto");
+      prepareModules("flight", "low");
   }
   const sky = atmosphere(scene, tier);
   const sun = lighting(scene);
@@ -283,7 +283,7 @@ async function start(
         console.warn("Pedestrians unavailable", error);
       }));
   }
-  campus.showEntrance();
+  await campus.showEntrance();
 
   const draw = await graphics(scene, camera, sun, renderer, tier);
   const guideModules = () => Promise.all([import("./viewpoints"), import("./scene-guide")]);
@@ -323,6 +323,12 @@ async function start(
       game.height > 30.5
     )
       return;
+    // The local aisle already supports walking. Seat selection needs
+    // the actual rows, risers and stage in the streamed hall.
+    if (campus.local()) {
+      if (deferred) startDistrict();
+      return;
+    }
     nextRecital = Infinity;
     void import("./arts/recital")
       .then(({ recital }) => {
@@ -509,9 +515,9 @@ async function start(
       missingDock && !dock && !game.driving && needsDeck(target.x, target.z, 100);
     const district = canvas.dataset.buildings !== "ready";
     if (!district && !dock && !checkLanding) return arrive();
-    if (district && nearGate(target)) {
+    if (district && game.loadedAt?.(target)) {
       const landing = game.teleportLanding(target, target.yaw);
-      if (landing && nearGate(landing)) return arrive();
+      if (landing && game.loadedAt(landing)) return arrive();
     }
     // Claim any nearby pieces now. A slow district should never serialize
     // the dock download or put the player onto an invisible deck.
@@ -552,8 +558,13 @@ async function start(
   if (campus.staged) {
     const controller = new AbortController();
     onWarmChange(background, controller.signal);
+    if (campus.local())
+      game.requestRoofs = () => {
+        if (!waiting) waitFor(campus.ready(), () => document.getElementById("flight")!.click());
+        return true;
+      };
     game.canTravel = (point) => {
-      if (nearGate(point)) return true;
+      if (game.loadedAt?.(point)) return true;
       if (!waiting && performance.now() >= retryAfter) waitFor(campus.ready());
       return false;
     };
@@ -561,6 +572,7 @@ async function start(
       "districtready",
       () => {
         game.canTravel = undefined;
+        game.requestRoofs = undefined;
         deferred = false;
         controller.abort();
       },
@@ -573,9 +585,9 @@ async function start(
       const target = e.target;
       if (!(target instanceof Element)) return;
       const trigger = target.closest<HTMLElement>(
-        "#birdOpen,#photos,#collegeTour,#sceneTour,#sportsTour,#slopeOpen,#busOpen,#lingyun,#law",
+        "#reset,#birdOpen,#photos,#collegeTour,#sceneTour,#sportsTour,#slopeOpen,#busOpen,#lingyun,#law",
       );
-      if (!trigger) return;
+      if (!trigger || (trigger.id === "reset" && !campus.local())) return;
       const view = trigger.matches("#birdOpen,#photos,#collegeTour,#sceneTour,#sportsTour");
       if (canvas.dataset.buildings === "ready" && (!view || photograph)) return;
       e.stopImmediatePropagation();

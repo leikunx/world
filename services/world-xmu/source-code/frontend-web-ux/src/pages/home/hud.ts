@@ -947,6 +947,7 @@ export class Input {
     el("enter").onclick = this.interact;
     el("changeCar").onclick = this.changeCar;
     const flight = () => {
+      if (this.g.requestRoofs?.()) return;
       if (this.world.dataset.gate === "loading") return this.notify("屋顶载入后即可腾云");
       if (this.world.dataset.gate === "error") return this.notify("屋顶载入失败，请刷新后再腾云");
       const notice = this.g.toggleFlight();
