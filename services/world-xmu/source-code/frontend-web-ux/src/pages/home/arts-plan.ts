@@ -93,12 +93,13 @@ export const artsWalk = [
   { x: 542.9, z: 476.5 },
 ];
 
-// The sea-facing signature and the uphill entrance are two different views.
-// Turn towards the centre of the lintel, not the map pin on the roof.
-const portal = gateFrame;
+// 412, west forecourt. Aim between the gate on the left and the covered
+// passage on the right so the sculpture studio stays in the same wide shot.
+// The closer, straight-on view of the stair is a separate tour stop.
+const look = { x: 460.23, z: 396.55 };
 export const entranceView = {
   point: artsArrival,
-  look: portal,
-  yaw: Math.atan2(portal.x - artsArrival.x, artsArrival.z - portal.z),
-  pitch: -0.144,
+  look,
+  yaw: Math.atan2(look.x - artsArrival.x, artsArrival.z - look.z),
+  pitch: 0.0918,
 };

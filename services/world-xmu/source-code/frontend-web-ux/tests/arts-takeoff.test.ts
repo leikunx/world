@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { InstancedMesh, MeshBasicMaterial, Scene } from "three";
+import { Scene } from "three";
 import { isSaveData } from "../../backend-service/save";
 import { artsBuildings } from "../src/pages/home/arts";
 import { frame, north, west } from "../src/pages/home/arts/axes";
-import { roofMap } from "../src/pages/home/blender-buildings";
+import { registerArtsRoofs } from "./arts-roofs";
 import { Campus } from "../src/pages/home/campus";
 import { Game, distance, type Point } from "../src/pages/home/game";
 
@@ -12,17 +12,7 @@ const campus = new Campus(new Scene(), game, true);
 campus.sign = () => {};
 artsBuildings(campus);
 
-const roofs = roofMap();
-const material = new MeshBasicMaterial();
-for (const [shape, items] of campus.bins) {
-  const roof = items.filter((item) => item.rooftop);
-  if (!roof.length) continue;
-  const mesh = new InstancedMesh(shape, material, roof.length);
-  roof.forEach(({ matrix }, i) => mesh.setMatrixAt(i, matrix));
-  roofs.index(mesh);
-}
-game.roofHeight = roofs.height;
-game.roofSurface = roofs.surfaces.height;
+const roofs = registerArtsRoofs(campus);
 
 const n = (x: number, z: number) => frame(north, x, z);
 const w = (x: number, z: number) => frame(west, x, z);

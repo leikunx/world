@@ -6,6 +6,7 @@ import { completeGrid } from "./heightmap";
 import { waterSportsCenter } from "../../../../backend-service/landmarks";
 import { dockHeading, dockOrigin } from "./training-dock";
 import { apartmentWings, northHousing, academics, blockOutline, eastPaths } from "./east-plan";
+import { entranceView } from "./arts-plan";
 import { artsApproach } from "./haibin-plan";
 import { reservoirLink } from "./reservoir-loop";
 import { terrainHeight, grid, tunnelYaw, tunnelZ } from "./relief";
@@ -87,7 +88,7 @@ const approaches: [number, number, number, number][] = [
   [-981, -80, 0.45, -0.05],
   [-502, -95, 0.52, -0.063],
   [-102.5, -319.3, 0.07, -0.06],
-  [488, 466, -0.04, -0.325],
+  [entranceView.point.x, entranceView.point.z, entranceView.yaw, entranceView.pitch],
   [245, 230, 3.17, -0.21],
   [-210, tunnelZ(-210), Math.PI / 2 - tunnelYaw, -0.08],
   [891, -226, 0.92, -0.06],

@@ -585,7 +585,7 @@ export class Input {
         el("endView").click();
         const site = entry?.chapters?.[angle]?.name ?? entry?.name ?? name;
         const tips: Record<string, string> = {
-          艺术学院: "沿弧阶上平台，向右过方门，沿山石去 A 楼和展厅。",
+          艺术学院: "左前方上弧阶，右前方穿柱廊去雕塑工作室。",
           "艺术学院 · 穿楼通道": "左边是卫生间，右边是雕塑工作室，出楼右转去东区校门",
           芙蓉餐厅: "左侧进一楼。直上二楼，向右折返上三楼，再过连廊。",
           南光餐厅: "进门直走上半层，向右折返到二楼。",

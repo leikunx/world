@@ -6,8 +6,8 @@ export const waterSportsCenter = {
   name: "水上运动中心",
   en: "Water Sports Center",
 };
-// School directory b389900, west forecourt, at the foot of the public stair.
-export const artsArrival = { x: 449.3, z: 406.4 };
+// School directory b389900, west forecourt between the approach and the first riser.
+export const artsArrival = { x: 439.02, z: 407.79 };
 export const stops = [
   { x: -745.8, z: -510, name: "大南校门", en: "Danan Gate" },
   { x: -541, z: -241, name: "芙蓉湖", en: "Furong Lake" },

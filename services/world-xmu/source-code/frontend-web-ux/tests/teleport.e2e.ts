@@ -82,6 +82,54 @@ test("a scaled map moves to arbitrary land, skips solid interiors and rejects op
   await expect(page.locator("#enter")).toBeVisible();
 });
 
+async function expectArts(page: Page) {
+  await expect(page.locator("#menu")).toBeHidden({ timeout: 30000 });
+  await expect(page.locator("#location")).toHaveText("艺术学院");
+  const state = await page.evaluate(() => {
+    const g = window.game;
+    return {
+      x: g.subject.x,
+      z: g.subject.z,
+      height: g.height,
+      yaw: g.view,
+      pitch: g.pitch,
+      visited: g.visited.has(14),
+      flying: g.flying,
+    };
+  });
+  expect(state).toMatchObject({
+    x: 439.02,
+    z: 407.79,
+    height: 17,
+    pitch: 0.0918,
+    visited: true,
+    flying: false,
+  });
+  expect(state.yaw).toBeCloseTo(1.08349, 4);
+}
+
+test("412 · map button, return visit and pin frame the stair and studio together", async ({
+  page,
+}) => {
+  test.setTimeout(65000);
+  await page.setViewportSize({ width: 2552, height: 1288 });
+  await page.locator("#mapButton").click();
+  await page.getByRole("button", { name: "传送到艺术学院", exact: true }).click();
+  await expectArts(page);
+  await expect(page.locator("#stampNow")).toContainText("已打卡 · 艺术学院", { timeout: 15000 });
+  await page.screenshot({ path: test.info().outputPath("west-forecourt.jpg") });
+  await page.keyboard.down("w");
+  await page.waitForFunction(() => window.game.height > 17.25, undefined, { timeout: 12000 });
+  await page.keyboard.up("w");
+  expect(await page.evaluate(() => window.game.pitch)).toBeCloseTo(0.025, 3);
+  await page.locator("#mapButton").click();
+  await page.getByRole("button", { name: "传送到大南校门", exact: true }).click();
+  await expect(page.locator("#location")).toHaveText("大南校门");
+  await page.locator("#mapButton").click();
+  await pick(page, "atlas", { x: 439.02, z: 407.79 }, "传送到艺术学院");
+  await expectArts(page);
+});
+
 const center = "水上运动中心";
 
 async function checkPontoon(page: Page) {
@@ -124,6 +172,21 @@ test(`all ${stops.length} landmarks are reachable and revisitable from the trave
 
 test.describe("mobile", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test("412 · tap the upper-left map and the Arts transfer button in portrait", async ({
+    page,
+  }) => {
+    test.setTimeout(60000);
+    await page.locator("#mapButton").tap();
+    const row = page.locator("#places li").nth(14);
+    await expect(row).toContainText("15 艺术学院");
+    await row.getByRole("button", { name: "传送到艺术学院" }).tap();
+    await expectArts(page);
+    await page.screenshot({ path: test.info().outputPath("forecourt-portrait.jpg") });
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expectArts(page);
+    await page.screenshot({ path: test.info().outputPath("forecourt-landscape.jpg") });
+  });
 
   test("the twentieth stop loads the pontoon on demand and restores the walk", async ({ page }) => {
     const world = page.locator("#world");
