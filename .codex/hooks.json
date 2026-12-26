@@ -1,5 +1,5 @@
 {
-  "description": "提醒 World 主代理在每条用户输入前检查可复用的流程改进。只返回固定指令，不记录或转发输入。",
+  "description": "World 主代理收到输入时检查流程改进，在最终回复前复盘。工具统计和分类结论仅存本机。",
   "hooks": {
     "UserPromptSubmit": [
       {
@@ -8,6 +8,55 @@
             "type": "command",
             "command": "bun --no-env-file -e \"const e = await Bun.stdin.json().catch(() => null); if (e?.hook_event_name === 'UserPromptSubmit' && e.agent_id == null && e.agent_type == null) console.log('先按仓库根目录 .agents/skills/world-improve-workflow/SKILL.md 静默检查本条用户输入。与 AGENTS.md 的同一要求只执行一次，遵守当前任务范围及讨论、只读限制。')\"",
             "timeout": 3
+          },
+          {
+            "type": "command",
+            "command": "d=$PWD; while [ -n \"$d\" ] && [ ! -e \"$d/.git\" ]; do d=${d%/*}; done; if [ -n \"$d\" ]; then exec bun --no-env-file \"$d/.agents/skills/world-review-turn/scripts/hook.mjs\"; fi",
+            "timeout": 2
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=$PWD; while [ -n \"$d\" ] && [ ! -e \"$d/.git\" ]; do d=${d%/*}; done; if [ -n \"$d\" ]; then exec bun --no-env-file \"$d/.agents/skills/world-review-turn/scripts/hook.mjs\"; fi",
+            "timeout": 2
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=$PWD; while [ -n \"$d\" ] && [ ! -e \"$d/.git\" ]; do d=${d%/*}; done; if [ -n \"$d\" ]; then exec bun --no-env-file \"$d/.agents/skills/world-review-turn/scripts/hook.mjs\"; fi",
+            "timeout": 2
+          }
+        ]
+      }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=$PWD; while [ -n \"$d\" ] && [ ! -e \"$d/.git\" ]; do d=${d%/*}; done; if [ -n \"$d\" ]; then exec bun --no-env-file \"$d/.agents/skills/world-review-turn/scripts/hook.mjs\"; fi",
+            "timeout": 2
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=$PWD; while [ -n \"$d\" ] && [ ! -e \"$d/.git\" ]; do d=${d%/*}; done; if [ -n \"$d\" ]; then exec bun --no-env-file \"$d/.agents/skills/world-review-turn/scripts/hook.mjs\"; fi",
+            "timeout": 2
           }
         ]
       }

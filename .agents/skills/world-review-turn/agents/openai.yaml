@@ -1,0 +1,5 @@
+interface:
+  display_name: "world-review-turn"
+  short_description: "每轮最终回复前复盘用户纠正、有效做法、耗时和验证结果，减少后续重复工作。"
+policy:
+  allow_implicit_invocation: true

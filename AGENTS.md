@@ -12,6 +12,8 @@
 
 主代理每次收到用户输入（包括任务中的追加消息）先按 [`$world-improve-workflow`](.agents/skills/world-improve-workflow/SKILL.md) 静默检查一次。项目 hook 已提醒时合并执行，未启用时仍按此约定。明确、低风险且可复用的改进优先修正脚本、测试或所属技能并验证。仅跨服务约定写入本文件。尊重只读和讨论模式，不固化一次性要求。范围不清或风险较高时先提议。
 
+主代理每次最终回复前按 [`$world-review-turn`](.agents/skills/world-review-turn/SKILL.md) 静默复盘整轮，包括普通问答。逐条核对用户提醒，保留有效做法，检查重复工作、测试价值与可避免的等待。只在本机保存脱敏统计和改进验证结果。追加消息合并处理，子代理不单独复盘。Hook 未启用时仍执行复盘，遵守只读、讨论和中断要求。
+
 ## 浏览器操作优先使用 ego-browser
 
 **本项目默认使用 `$plugin-shared:ego-browser`（ego lite）进行网页检索、取证与下载、截图、交互测试和本地 HTML 报告验收。** 开始前运行 `ego-browser skill`，按本机指南通过 `ego-browser nodejs` 操作。即使工具列表没有浏览器 MCP，也先检查 ego 的 CLI。用户明确指定其他工具时遵从用户选择。保留仓库已有的自动化测试和 iOS 模拟器验证。
