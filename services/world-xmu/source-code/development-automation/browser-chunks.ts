@@ -185,7 +185,11 @@ export function moduleGroup(id: string) {
   if (file === "opening-route.ts") return "launch";
   // Both camera and chassis motion run with the streets loaded from the first frame.
   // The first radar and proximity prompts also read the building approaches.
-  if (/^(ziqin-frame|chen-plaza|haibin-lots|building-approach|classroom-lectern)\.ts$/.test(file))
+  if (
+    /^(ziqin-frame|chen-plaza|haibin-lots|building-approach|museum-approach|classroom-lectern|science-plan|science-programme)\.ts$/.test(
+      file,
+    )
+  )
     return "streets";
   if (/^(map-survey|outline-transfer|chase-motion|drive-motion)\.ts$/.test(file)) return "streets";
   if (

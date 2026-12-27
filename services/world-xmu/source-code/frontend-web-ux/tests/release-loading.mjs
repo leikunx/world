@@ -11,6 +11,7 @@ import { liningChecks } from "./release-lingyun.mjs";
 import { monumentChecks } from "./release-monuments.mjs";
 import { campusPauseTests } from "./campus-pause.mjs";
 import { priorityChecks } from "./release-priority.mjs";
+import { selectReleaseCases } from "./release-case-selection.mjs";
 import { avatarModel } from "./critical-requests.mjs";
 import { areaFile, buildingParts, detailFile, gateParts, modelParts } from "./release-parts.mjs";
 import { chromium, expect } from "@playwright/test";
@@ -18,7 +19,6 @@ import assert from "node:assert/strict";
 
 const origin = new URL(process.argv[2] ?? "http://127.0.0.1:5298/");
 if (!["127.0.0.1", "localhost"].includes(origin.hostname)) throw Error("Use a local test server");
-const browser = await chromium.launch({ channel: "chrome" });
 
 // Each scenario gets fresh storage and a cold cache. Close the previous WebGL
 // context before loading the next game on memory-constrained machines.
@@ -1959,8 +1959,8 @@ async function workerAfterStartup(page, requests) {
   modelCount(requests, "campus-site", 1);
 }
 
-try {
-  for (const check of [
+const checks = selectReleaseCases(
+  [
     welcomeResources,
     earlyTransfers,
     gateReturn,
@@ -2023,7 +2023,13 @@ try {
     staleTerrain,
     staleTerrainDecoder,
     sandbox,
-  ]) {
+  ],
+  process.argv.slice(3),
+);
+
+const browser = await chromium.launch({ channel: "chrome" });
+try {
+  for (const check of checks) {
     await isolated(check, [desktopDataSaver, desktopAtlasOrder, earlyDesktopMenu].includes(check));
     console.log("Verified", check.name);
   }

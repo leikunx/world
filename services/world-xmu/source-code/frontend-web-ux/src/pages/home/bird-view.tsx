@@ -2,7 +2,7 @@
 import type { PrepareArrival } from "./atlas";
 import { Vector3, type Scene, type DirectionalLight, type PerspectiveCamera } from "three";
 import {
-  campusPlaces,
+  directoryPlaces,
   publicMap,
   searchPlaces,
   walkStart,
@@ -10,6 +10,7 @@ import {
   type Place,
 } from "./campus-index";
 import { eastKey, eastOutline, eastNotice } from "./east-slope";
+import { nearbyFacility, scienceCafe } from "./nearby-facilities";
 import { museumVisit } from "./museum-tour";
 import { mobileOverview } from "./mobile-overview";
 import { birdCamera } from "./bird-camera";
@@ -21,8 +22,14 @@ import "./bird-view.css";
 const el = (id: string) => document.getElementById(id)!;
 // Both the building and the dining POI lead to the same public door.
 const approaches: Record<string, [string, string]> = {
-  科学艺术中心: ["西广场大阶", "从映雪楼一侧的西广场上宽阶，左手是芙蓉湖。到顶后可横穿门廊。"],
-  科艺中心侧梯: ["芙蓉路南梯", "从芙蓉路直上二楼门廊。去西广场大阶，请搜「科艺中心西梯」。"],
+  科学艺术中心: [
+    "西广场大阶",
+    "从映雪楼一侧的西广场上宽阶，左手是芙蓉湖。门廊可步行，游戏内剧场未开放。",
+  ],
+  科艺中心侧梯: [
+    "芙蓉路南梯",
+    "从芙蓉路直上二楼门廊，游戏内剧场未开放。去西广场大阶，请搜「科艺中心西梯」。",
+  ],
   芙蓉餐厅: ["一至三楼", "从中庭左侧上二楼，在平台向右折返上三楼，再右转进入连廊。"],
   南光餐厅: ["一至二楼", "从东门直走上楼，在半层平台向右折返到二楼。"],
 };
@@ -164,12 +171,12 @@ export function birdView(
   const active = () => !root.hidden;
   const search = el("birdSearch") as HTMLInputElement;
   const filter = el("birdFilter") as HTMLSelectElement;
-  for (const k of new Set(campusPlaces.map((p) => p.kind))) filter.add(new Option(k, k));
+  for (const k of new Set(directoryPlaces.map((p) => p.kind))) filter.add(new Option(k, k));
   const stars = bookmarks();
   let selected: Place | undefined;
   let favorites = false,
     names = true;
-  const ranked = campusPlaces.slice().sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+  const ranked = directoryPlaces.slice().sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
   const view = birdCamera(camera, active, (x, y) => {
     if (!results.hidden) {
       fold(true);
@@ -244,7 +251,7 @@ export function birdView(
     if (p.kind === "交通") requestStations();
     if (p.access || approaches[p.name]) frameApproach(p);
     else view.focus(p, p.kind === "校园风光" ? landscapeRange : 330);
-    el("birdName").textContent = p.name;
+    el("birdName").textContent = p.displayName ?? p.name;
     const metres = Math.round(distance(game.subject, p.junction?.stop ?? walkStart(p)));
     el("birdKind").textContent =
       p.kind +
@@ -260,6 +267,9 @@ export function birdView(
     hint.textContent = medical
       ? "游戏仅标示附近楼宇，急救设备位置请查看厦大校图和现场标识。"
       : (p.access?.hint ?? approaches[p.name]?.[1] ?? p.aliases?.join(" · ") ?? "");
+    const cafe = p.key === scienceCafe.parentKey && cafeQuery();
+    if (cafe)
+      hint.textContent = scienceCafe.name + " · " + scienceCafe.label + "，" + scienceCafe.hint;
     if (p.key === eastKey) hint.textContent = eastNotice;
     if (p.kind === "交通")
       hint.textContent =
@@ -270,22 +280,29 @@ export function birdView(
             : "游戏按公交图中的模拟站台定位。实际出行请查公交公告。";
     hint.hidden = !hint.textContent;
     const link = el("birdSource") as HTMLAnchorElement;
-    const origin = p.origin?.url ?? publicMap(p);
-    link.textContent = (p.origin?.label ?? "校图") + " ↗";
+    const source = cafe ? scienceCafe.origin : p.origin;
+    const origin = source?.url ?? publicMap(p);
+    link.textContent = (source?.label ?? "校图") + " ↗";
     link.hidden = !origin;
     if (origin) link.href = origin;
     const exhibit = museumVisit(p.key);
     el("birdScene").hidden = !p.view;
     el("birdScene").textContent = exhibit && exhibit === p.view ? "展馆取景" : "取景";
     el("birdMuseum").hidden = !exhibit || exhibit === p.view;
+    const facility = nearbyFacility(p.key);
     el("birdWalk").textContent =
-      medical || p.key === "p390046" ? "在楼外步行" : (p.junction?.direct ?? "在此步行");
+      medical || p.key === "p390046"
+        ? "在楼外步行"
+        : (facility?.directLabel ?? p.junction?.direct ?? "在此步行");
     if (p.key === eastKey) el("birdWalk").textContent = "在坡顶步行";
     el("birdPoint").hidden = medical;
     el("birdPoint").textContent = game.walkingOnGround
-      ? (p.junction?.route ?? "步行导航")
+      ? (facility?.routeLabel ?? p.junction?.route ?? "步行导航")
       : "指引方向";
     star("birdStar", stars.has(p.key));
+  }
+  function cafeQuery() {
+    return /咖啡|科咖/.test(search.value);
   }
   function find() {
     const rows = searchPlaces(search.value, filter.value).filter(
@@ -301,7 +318,11 @@ export function birdView(
       const label =
         p.access?.label ?? (p.key.startsWith("p") ? undefined : approaches[p.name]?.[0]);
       meta.textContent = p.kind + " · " + (label ?? (p.key.startsWith("b") ? "区域" : "地点"));
-      item.append((stars.has(p.key) ? "★  " : "") + p.name, meta);
+      const name =
+        p.key === scienceCafe.parentKey && cafeQuery()
+          ? scienceCafe.name + " · " + scienceCafe.label
+          : (p.displayName ?? p.name);
+      item.append((stars.has(p.key) ? "★  " : "") + name, meta);
       item.onclick = () => choose(p);
       return item;
     });
@@ -365,7 +386,9 @@ export function birdView(
         el("birdKind").textContent = "附近没有安全落点，可以改用方向指引";
         return;
       }
-      if (walk) game.stampArrival = place.key;
+      // A reference pin does not mean the visitor reached its host building.
+      // Leave nearby passport stamps to the visitor at these four stops.
+      if (walk) game.stampArrival = nearbyFacility(place.key) ? undefined : place.key;
       close();
       follow(walkTarget(place, walk), walk);
     };
@@ -534,7 +557,8 @@ export function birdView(
       if (category) find();
       if (site)
         choose(
-          campusPlaces.find((p) => p.key === site || p.name === site) ?? searchPlaces(site, "")[0],
+          directoryPlaces.find((p) => p.key === site || p.name === site) ??
+            searchPlaces(site, "")[0],
         );
       if (navigator.maxTouchPoints > 0) el("birdTip").textContent = "拖动平移 · 双指缩放或旋转";
     },

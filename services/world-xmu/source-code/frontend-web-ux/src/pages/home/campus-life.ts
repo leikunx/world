@@ -22,6 +22,7 @@ import {
 import { CampusLink, locationOf } from "./campus-link";
 import { syncedNickname } from "../../startup/nickname";
 import { StampBook, type Stamp } from "./stamp-book";
+import { museumApproach, museumWalk } from "./museum-approach";
 import type { Visitors } from "./live-actors";
 import type { CampusPanel, Page } from "./campus-panel";
 import type { CampusChat } from "@libraries/xmu-multiplayer/chat";
@@ -183,11 +184,11 @@ export class CampusLife {
     const x = spot ? p.walkX : p.x,
       z = spot ? p.walkZ : p.z;
     const yaw = spot ? Math.atan2(p.x - x, z - p.z) : p.yaw;
-    const target = { x, z, yaw };
+    const target = (spot ? museumWalk(p.key) : undefined) ?? { x, z, yaw };
     const request = this.panel?.pageId;
     this.input.prepareArrival(target, () => {
       if (!this.panel?.isOpen || this.panel.pageId !== request) return;
-      if (!this.input.g.walkTo(target, yaw, -0.1)) return this.say("附近没有安全落点");
+      if (!this.input.g.walkTo(target, target.yaw, -0.1)) return this.say("附近没有安全落点");
       this.input.g.stampArrival = spot ? p.key : -1;
       this.panel.close();
       this.input.finishTravel("已抵达 · " + p.name, -1, p.name);
@@ -485,19 +486,25 @@ export class CampusLife {
     if (location !== this.lastLocation || arrival !== undefined) {
       this.nearby = around({ x, y, z }).map((m) => m.site);
       this.lastLocation = location;
-      if (arrival !== undefined) {
-        g.stampArrival = undefined;
-        const target =
-          typeof arrival === "string" ? siteById(arrival) : byKey.get(legacySites[arrival]!);
-        const found = target ?? this.nearby[0];
-        if (found) this.stamp(found);
-      }
+    }
+    const museumKey = g.walkingOnGround ? museumApproach(x, z) : undefined;
+    const museum = museumKey ? this.nearby.find((site) => site.key === museumKey) : undefined;
+    if (arrival !== undefined) {
+      g.stampArrival = undefined;
+      const target =
+        typeof arrival === "string" ? siteById(arrival) : byKey.get(legacySites[arrival]!);
+      const found = target ?? museum ?? this.nearby[0];
+      if (found) this.stamp(found);
     }
     // An indoor POI can share its parent building’s stamp. Prefer that
     // building only within its actual range, even if already stamped.
     const key = this.input.stampFocus;
     const selected = key ? siteById(key) : undefined;
-    if (selected && this.nearby.includes(selected)) this.primary = selected;
+    if (museum) {
+      this.primary = museum;
+      // The local preference ends as soon as the player leaves the approach.
+      this.holdUntil = 0;
+    } else if (selected && this.nearby.includes(selected)) this.primary = selected;
     else if (!this.primary || !this.nearby.includes(this.primary) || now >= this.holdUntil) {
       // Anonymous outlines keep their numbers in the passport, where the
       // player can compare them. Don't suggest a bare number while walking.

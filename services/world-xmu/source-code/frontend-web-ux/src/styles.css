@@ -310,7 +310,12 @@ svg {
   opacity: 1;
   -webkit-text-fill-color: currentColor;
 }
-#target:is([data-route="ready"], [data-route="inscription"], [data-route="next"]) {
+#target:is(
+  [data-route="ready"],
+  [data-route="inscription"],
+  [data-route="museum"],
+  [data-route="next"]
+) {
   color: #87fff0;
   font-variant-numeric: tabular-nums;
   min-height: 36px;
@@ -438,7 +443,13 @@ body.mobile #target[data-route]:not([data-route=""]) {
   overflow-wrap: anywhere;
   line-height: 16px;
 }
-body.mobile #target:is([data-route="ready"], [data-route="inscription"], [data-route="next"]) {
+body.mobile
+  #target:is(
+    [data-route="ready"],
+    [data-route="inscription"],
+    [data-route="museum"],
+    [data-route="next"]
+  ) {
   min-height: 44px;
 }
 dialog {
@@ -1144,10 +1155,30 @@ body.mobile #hud #notice {
 #lenses #plinth:focus-visible {
   outline: 2px solid var(--gold);
 }
-/* The lens selector already names the statue. Keep the full index on a narrow phone. */
-@media (max-width: 389px) {
-  #viewfinder:has(#plinth:not([hidden])) #caption span {
+#caption[data-view-group]::before {
+  content: attr(data-view-group) " ";
+  color: var(--gold);
+}
+/* The lens selector names the statue. Keep its view group and index on a narrow phone. */
+@media (max-width: 480px) {
+  #viewfinder:has(#caption[data-view-group]) {
+    padding-inline: 5px;
+  }
+  #viewfinder:has(#caption[data-view-group]) :is(#visitSite, #endView) {
+    padding-inline: 7px;
+  }
+  #viewfinder:has(#caption[data-view-group]) #caption span {
     display: none;
+  }
+}
+@media (max-width: 350px) {
+  #viewfinder:has(#caption[data-view-group]) :is(#visitSite, #endView) {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+  #viewfinder #caption[data-view-group] {
+    padding-inline: 1px;
+    font-variant-numeric: tabular-nums;
   }
 }
 /* Keep the statue and its pedestal visible past both rows of photo controls. */

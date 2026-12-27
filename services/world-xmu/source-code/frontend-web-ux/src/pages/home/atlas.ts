@@ -298,6 +298,7 @@ export function guide(
   loading = false,
   hint?: string,
   onward?: string,
+  museum?: string,
 ) {
   const id = chosen >= 0 ? chosen : g.nearest(true);
   const next = waypoint ?? stops[id];
@@ -306,17 +307,20 @@ export function guide(
   const reading = !selected && canReadInscription(g);
   // The point used to arrive at a building is outside. Do not send
   // visitors back there while they are exploring the interior.
-  const interior = !selected && !reading && hint;
-  const trail = !selected && !reading && !interior && onward;
+  const exhibit = !selected && !reading && museum;
+  const interior = !selected && !reading && !exhibit && hint;
+  const trail = exhibit ? "外观参观 · 查看展馆导览" : !selected && !reading && !interior && onward;
   const state = reading
     ? "inscription"
-    : trail
-      ? "next"
-      : !selected
-        ? ""
-        : loading
-          ? "planning"
-          : (route?.state ?? "direct");
+    : exhibit
+      ? "museum"
+      : trail
+        ? "next"
+        : !selected
+          ? ""
+          : loading
+            ? "planning"
+            : (route?.state ?? "direct");
   arrow.toggleAttribute(
     "hidden",
     !next || state === "planning" || reading || !!interior || !!trail,
@@ -344,18 +348,26 @@ export function guide(
     label.disabled = !reading && !trail && state !== "ready";
     label.title = reading
       ? "读铭文 (G)"
-      : trail
-        ? "继续步行导航 (G)"
-        : label.disabled
-          ? ""
-          : "切换跟随路线 (G)";
+      : exhibit
+        ? "查看展馆导览 (G)"
+        : trail
+          ? "继续步行导航 (G)"
+          : label.disabled
+            ? ""
+            : "切换跟随路线 (G)";
   }
+  if (exhibit) {
+    if (label.dataset.site !== exhibit) label.dataset.site = exhibit;
+  } else if (label.dataset.site) delete label.dataset.site;
   const destination = document.getElementById("destination")!;
   const active = state === "ready" && route?.following;
   if (label.disabled || reading || trail) label.removeAttribute("aria-pressed");
   else if (label.getAttribute("aria-pressed") !== String(!!active))
     label.setAttribute("aria-pressed", String(!!active));
-  const name = next && next.name + (waypoint?.outside ? " · " + waypoint.outside : "");
+  const reference = waypoint?.reference;
+  const name = reference
+    ? reference.label + " · " + reference.hint
+    : next && next.name + (waypoint?.outside ? " · " + waypoint.outside : "");
   const copy =
     interior ||
     (trail

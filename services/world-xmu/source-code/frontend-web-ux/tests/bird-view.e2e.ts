@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { campusPlaces as places } from "../src/pages/home/campus-index";
+import { directoryPlaces as places } from "../src/pages/home/campus-index";
 import { checkWorld, fixtures } from "./siming-coverage";
 import catalog from "../../../data/survey/xmu-map/places.json" with { type: "json" };
 

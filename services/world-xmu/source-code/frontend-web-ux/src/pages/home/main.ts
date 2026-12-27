@@ -38,6 +38,7 @@ import { controls } from "./hud";
 import { playFrames } from "./frame-loop";
 import { standby } from "./standby";
 import { canReadInscription } from "./chen-plaza";
+import { museumApproach } from "./museum-approach";
 
 let canvas: HTMLCanvasElement;
 let status: HTMLElement;
@@ -311,6 +312,10 @@ async function start(
       car.prepare,
     ),
     sound = audio((message) => input.notify(message));
+  input.captureClassroomWindow = () =>
+    import("./classroom-window").then(({ captureClassroomWindow }) =>
+      captureClassroomWindow(scene, renderer),
+    );
   document.getElementById("lakeFlight")!.onclick = () => {
     game.restore(lakeFlight(game.snapshot(), camera.aspect));
     arrived("芙蓉湖 · 日落  ｜  滑动环顾，松手悬停");
@@ -525,27 +530,51 @@ async function start(
         throw error;
       }));
   }
-  input.readInscription = () => {
+  function openOnSiteGuide(available: () => boolean, open: () => void) {
     const visit = generation;
+    const location = game.relocations;
     const here = () =>
       !waiting &&
       visit === generation &&
-      canReadInscription(game) &&
+      location === game.relocations &&
       !trials?.active &&
       !rider?.active &&
       !document.querySelector("dialog[open]") &&
       !document.getElementById("hud")!.hidden &&
-      document.getElementById("target")!.dataset.route === "inscription";
+      available();
     if (!here()) return;
-    input.releaseMouse();
-    input.clearInput();
-    document.getElementById("compact")!.hidden = true;
-    if (photograph) return photograph.readInscription();
+    input.pauseVisit();
+    if (photograph) return open();
     prepareModules("guide", "auto");
     waitFor(guides(), () => {
-      if (here()) photograph?.readInscription();
+      if (!here()) return;
+      input.pauseVisit();
+      open();
     });
-  };
+  }
+  input.readInscription = () =>
+    openOnSiteGuide(
+      () =>
+        canReadInscription(game) &&
+        document.getElementById("target")!.dataset.route === "inscription",
+      () => photograph?.readInscription(),
+    );
+  input.openMuseum = (site) =>
+    openOnSiteGuide(
+      () => {
+        const target = document.getElementById("target")!.dataset;
+        const { x, z } = game.player;
+        return (
+          target.route === "museum" &&
+          target.site === site &&
+          game.walkingOnGround &&
+          !game.underground &&
+          !game.footSupport?.floor &&
+          museumApproach(x, z) === site
+        );
+      },
+      () => photograph?.openMuseum(site),
+    );
   if (initialGuide) await guides();
   // Unknown photo links fall through to the restored game.
   if (tourLink && record.state && document.getElementById("viewfinder")!.hidden)

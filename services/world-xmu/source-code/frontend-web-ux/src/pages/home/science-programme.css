@@ -1,0 +1,52 @@
+#scienceProgramme {
+  max-width: min(92vw, 440px);
+  background: #142936;
+  color: #eef3f5;
+  line-height: 1.55;
+  touch-action: pan-y;
+}
+#scienceProgramme :is(h2, h3, p, ul) {
+  margin: 0;
+}
+#scienceProgramme h2 {
+  font-size: 21px;
+  margin-block: 2px 8px;
+}
+#scienceProgramme h3 {
+  margin-top: 14px;
+  font-size: 16px;
+}
+#scienceProgramme p {
+  font-size: 14px;
+}
+#scienceProgramme .science-entrance,
+#scienceProgramme li span {
+  color: #bfd5e1;
+  font-size: 13px;
+}
+#scienceProgramme ul {
+  margin-block: 8px;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid #a4bcc24d;
+}
+#scienceProgramme li {
+  display: grid;
+  gap: 2px;
+  padding-block: 5px;
+  border-bottom: 1px solid #a4bcc24d;
+  font-size: 14px;
+}
+#scienceProgramme form {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+#scienceProgramme button {
+  min-height: 44px;
+  padding-inline: 15px;
+  border-radius: 22px;
+  color: #163343;
+  background: #ffda82;
+  font-weight: 650;
+}

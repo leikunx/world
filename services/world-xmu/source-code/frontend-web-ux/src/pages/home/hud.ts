@@ -26,7 +26,9 @@ import {
 } from "./atlas";
 import { seriesOf } from "../../../../backend-service/characters";
 import { cars } from "./cars";
-import { ClassroomLectern, nearEconomicsLectern } from "./classroom-lectern";
+import { museumApproach } from "./museum-approach";
+import { scienceProgramme } from "./science-programme";
+import { ClassroomLectern, classroomActivityAt } from "./classroom-lectern";
 const el = (id: string) => document.getElementById(id)!;
 function text(id: string, value: string) {
   const node = el(id);
@@ -76,7 +78,11 @@ function drawMap(g: Game, full: boolean, route?: WalkingGuide, compact = false) 
 }
 
 const arrivalNotice = (target: WalkTarget) =>
-  target.outside ? "已到" + target.outside + " · 室内暂未开放" : "已抵达 · " + target.name;
+  target.reference
+    ? "已到" + target.reference.label + " · " + target.reference.hint
+    : target.outside
+      ? "已到" + target.outside + " · 室内暂未开放"
+      : "已抵达 · " + target.name;
 type WalkRequest = { guide?: WalkingGuide; failed?: boolean };
 export class Input {
   openReward?: () => void;
@@ -170,6 +176,9 @@ export class Input {
   }
   private waypoint?: WalkTarget & { navigate: boolean };
   readInscription?: () => void;
+  openMuseum?: (site: string) => void;
+  captureClassroomWindow?: () => Promise<Blob>;
+  private programme = scienceProgramme(this);
   recital?: ReturnType<typeof import("./arts/recital").recital>;
   private classroomLectern?: ClassroomLectern;
   // A named walk destination can be much closer than the nearest scored landmark.
@@ -186,6 +195,8 @@ export class Input {
       !this.g.footSupport?.floor &&
       (target.outside ||
         target.key === "b377588" ||
+        target.key === "b382375" ||
+        target.key === "b382373" ||
         target.key === "b382419" ||
         target.key === "b382417")
     )
@@ -270,6 +281,14 @@ export class Input {
   releaseMouse() {
     this.mouseLook = undefined;
     if (this.locked) document.exitPointerLock();
+  }
+  // A local visit may start mid-stride. Clear momentum and held controls
+  // both before loading and when the player opens the activity.
+  pauseVisit() {
+    this.releaseMouse();
+    this.clearInput();
+    this.g.speed = 0;
+    el("compact").hidden = true;
   }
   notify(text: string, { duration = 2400, discovery = false } = {}) {
     const output = el("notice");
@@ -434,8 +453,9 @@ export class Input {
         action.title = label + " (F)";
       }
     }
+    this.programme.refresh();
     if (this.trials?.active) {
-      this.classroomLectern?.offer(false);
+      this.classroomLectern?.offer(undefined);
       return;
     }
     const { x, z } = this.g.subject;
@@ -444,13 +464,14 @@ export class Input {
       : (this.g.areaAt(x, z) ?? stops[this.g.nearest()]!);
     if (
       this.arrival &&
-      (distance(this.arrival, this.g.subject) > 12 ||
+      (distance(this.arrival, this.g.subject) > (this.arrival.reference ? 22 : 12) ||
         flying ||
         boating ||
         this.g.underground ||
         this.g.onBridge)
     ) {
-      if (this.arrival.outside && !this.waypoint?.navigate) this.waypoint = undefined;
+      if ((this.arrival.outside || this.arrival.reference) && !this.waypoint?.navigate)
+        this.waypoint = undefined;
       this.arrival = undefined;
     }
     const support = this.g.footSupport;
@@ -462,17 +483,27 @@ export class Input {
     }
     const approach =
       this.g.walkingOnGround && !this.g.underground ? buildingApproach(x, z) : undefined;
+    const museum =
+      this.g.walkingOnGround && !this.g.underground && !support?.floor
+        ? museumApproach(x, z)
+        : undefined;
     const local =
-      approach === "b382419"
-        ? "祖营楼（嘉庚四）"
-        : approach === "b382417"
-          ? "钟铭选楼（嘉庚五）"
-          : support?.floor
-            ? closest.name
-            : (this.arrival?.outside ?? this.arrival?.name);
+      museum === "b382375"
+        ? "鲁迅纪念馆 · 集美一"
+        : museum === "b382373"
+          ? "百年校史馆 · 群贤一"
+          : approach === "b382419"
+            ? "祖营楼（嘉庚四）"
+            : approach === "b382417"
+              ? "钟铭选楼（嘉庚五）"
+              : support?.floor
+                ? closest.name
+                : (this.arrival?.reference?.label ?? this.arrival?.outside ?? this.arrival?.name);
     const sign = support?.floor ? this.g.walks?.roomAt(x, z, support.y) : undefined;
     const atLectern =
-      support?.floor === 2 && !!sign && nearEconomicsLectern(closest.name, sign, x, z);
+      support?.floor === 2 && !support.deck.count && sign
+        ? classroomActivityAt(closest.name, sign, x, z)
+        : undefined;
     if (atLectern) this.classroomLectern ??= new ClassroomLectern(this);
     this.classroomLectern?.offer(atLectern);
     const classroom = sign?.code;
@@ -538,13 +569,16 @@ export class Input {
     const onward = this.arrival?.outside
       ? "学生事务大厅 · 室内暂未开放  ›  去颂恩楼前庭"
       : this.nextStop && "下一站 · " + this.nextStop.name;
-    const arrivalHint = onward
-      ? undefined
-      : approach === "b382419" || this.arrival?.key === "b382419"
-        ? "祖营楼 · 仅外观"
-        : this.arrival?.key === "b377588"
-          ? "颂恩楼 · 可上正阶参观门廊"
-          : undefined;
+    const reference = this.arrival?.reference;
+    const arrivalHint = reference
+      ? reference.label + " · " + reference.hint
+      : onward
+        ? undefined
+        : approach === "b382419" || this.arrival?.key === "b382419"
+          ? "祖营楼 · 仅外观"
+          : this.arrival?.key === "b377588"
+            ? "颂恩楼 · 可上正阶参观门廊"
+            : undefined;
     guide(
       this.g,
       this.goal,
@@ -553,6 +587,7 @@ export class Input {
       !!this.walk && !route && !this.walk.failed,
       sign?.hint ?? support?.deck.hint ?? arrivalHint,
       this.g.walkingOnGround ? onward : undefined,
+      museum,
     );
     // The radar shows no moving traffic. Repaint after a route calculation,
     // a change to the survey or a change in the actual markers.
@@ -576,6 +611,7 @@ export class Input {
   interact = () => {
     if (this.recital?.enter()) return;
     if (this.classroomLectern?.enter()) return;
+    if (this.programme.open()) return;
     // A map jump can put a walker beside a car that was out of range.
     // Do not start driving until its body has actually joined the scene.
     if (
@@ -1230,8 +1266,10 @@ export class Input {
   listen() {
     el("target").onclick = () => {
       if (this.trials?.active || this.ride?.active) return;
-      if (el("target").dataset.route === "inscription") return this.readInscription?.();
-      if (el("target").dataset.route === "next") {
+      const { route, site } = el("target").dataset;
+      if (route === "museum" && site) return this.openMuseum?.(site);
+      if (route === "inscription") return this.readInscription?.();
+      if (route === "next") {
         if (this.arrival?.outside) return this.followPoint(songenForecourt, false);
         return this.nextStop?.start();
       }

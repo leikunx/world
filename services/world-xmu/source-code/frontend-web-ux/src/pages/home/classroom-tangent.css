@@ -1,0 +1,172 @@
+#classroomTangent {
+  box-sizing: border-box;
+  width: min(464px, 94vw);
+  max-height: 94dvh;
+  padding: clamp(14px, 3.4vw, 24px);
+  overflow: auto;
+  background: #f8f1df;
+  color: #243931;
+  border: 1px solid #e2d3b0;
+  border-radius: 18px;
+  box-shadow: 0 14px 45px #14231b5c;
+  touch-action: pan-y;
+}
+#classroomTangent::backdrop {
+  background: #182a2787;
+}
+#classroomTangent p,
+#classroomTangent h2,
+#classroomTangent h3,
+#classroomTangent figure {
+  margin: 0;
+}
+#classroomTangent .tangent-room {
+  color: #4d604d;
+  font: 650 0.82rem/1.4 system-ui;
+}
+#classroomTangent #tangentTitle {
+  margin-block: 4px 7px;
+  font-size: clamp(1.3rem, 5.5vw, 1.65rem);
+  line-height: 1.28;
+}
+#classroomTangent #tangentDirections,
+#classroomTangent #tangentResult,
+#classroomTangent .tangent-card p {
+  color: #29463b;
+  font: 0.9rem/1.5 system-ui;
+}
+#classroomTangent .tangent-board {
+  margin-block: 12px 10px;
+  padding: 10px 8px 4px;
+  color: #f6edce;
+  background: #21483b;
+  border: 3px solid #a17c58;
+  border-radius: 9px;
+}
+.tangent-board figcaption {
+  margin-left: 8px;
+  font: 650 0.97rem system-ui;
+}
+.tangent-plot {
+  position: relative;
+  border-radius: 6px;
+}
+.tangent-plot:has(input:focus-visible) {
+  outline: 2px solid #ffe3a9;
+  outline-offset: -2px;
+}
+.tangent-plot input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.tangent-plot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 30dvh;
+  margin: 0 auto;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  font: 14px system-ui;
+  fill: #f6edce;
+}
+.tangent-ticks {
+  text-anchor: middle;
+}
+.tangent-grid {
+  fill: none;
+  stroke: #8daa9780;
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+.tangent-axes {
+  fill: none;
+  stroke: #e8e7c9;
+  stroke-width: 1.5;
+}
+.tangent-curve {
+  fill: none;
+  stroke: #b0e0c9;
+  stroke-width: 2.5;
+}
+.tangent-line {
+  fill: none;
+  stroke: #ffd484;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.tangent-chalk {
+  fill: #ffd484;
+  stroke: #382c13;
+  stroke-width: 1.5;
+}
+#classroomTangent button,
+#classroomTangent .tangent-save {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  min-height: 44px;
+  padding-inline: 12px;
+  border: 1px solid #76887c;
+  border-radius: 8px;
+  touch-action: manipulation;
+  font: 650 0.95rem system-ui;
+}
+#classroomTangent button:focus-visible,
+#classroomTangent a:focus-visible {
+  outline: 2px solid #245d49;
+  outline-offset: 2px;
+}
+#classroomTangent .tangent-confirm {
+  color: #f8f1df;
+  background: #21483b;
+}
+#classroomTangent #tangentResult {
+  min-height: 1.5em;
+  margin-block: 8px;
+}
+#classroomTangent .tangent-card {
+  overflow: hidden;
+  background: #fffaf0;
+  border: 1px solid #dbc8a4;
+  border-radius: 10px;
+}
+.tangent-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.tangent-card figcaption {
+  padding: 12px;
+}
+.tangent-card h3 {
+  font: 700 1.04rem/1.35 system-ui;
+}
+.tangent-card time {
+  display: block;
+  margin-block: 4px 6px;
+  font: 0.84rem system-ui;
+  color: #4d604d;
+}
+#classroomTangent .tangent-equation {
+  font-weight: 650;
+}
+#classroomTangent .tangent-save {
+  margin-top: 9px;
+  color: #21483b;
+  background: #e1ebd9;
+  text-decoration: none;
+}
+#classroomTangent .tangent-close {
+  width: 100%;
+  margin-top: 8px;
+  color: #243931;
+  background: #e9dfc2;
+}
+#classroomTangent [hidden] {
+  display: none;
+}

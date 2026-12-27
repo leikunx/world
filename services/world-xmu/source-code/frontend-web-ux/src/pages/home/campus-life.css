@@ -23,6 +23,19 @@
   right: calc(var(--right) + 350px);
   min-height: 44px;
 }
+/* Keep long arrival notices between the location and the live controls. */
+@media (min-width: 1021px) and (min-height: 540px) {
+  body:not(.mobile) #hud:has(#onlineDock) #notice {
+    left: calc(var(--left) + 298px);
+    right: calc(var(--right) + 548px);
+    margin-inline: auto;
+    width: fit-content;
+    max-width: calc(100vw - var(--left) - var(--right) - 846px);
+    white-space: normal;
+    text-wrap: balance;
+    transform: none;
+  }
+}
 #onlineDock button {
   min-height: 42px;
   padding: 0 14px;

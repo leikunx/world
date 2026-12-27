@@ -7,7 +7,9 @@ import type { PrepareArrival } from "./atlas";
 import type { Game, WalkTarget } from "./game";
 import { diningStops } from "./dining-tour";
 import { stationVisits, stationTour } from "./station-tour";
-import { exhibitByName } from "./museum-tour";
+import { exhibitByName, museumVisit } from "./museum-tour";
+import { chenCenter } from "./chen-plaza";
+import { frameChenPhoto } from "./chen-photo";
 import { fieldVisits } from "./field-trip";
 import { guideEntries, sceneGuide } from "./scene-guide";
 import { framing } from "./framing";
@@ -173,8 +175,14 @@ export function viewpoints(
   const place = el("placeStudy") as HTMLSelectElement;
   const lighting = el("lightStudy") as HTMLSelectElement;
   const plinth = el("plinth");
+  const caption = el("caption");
+  const photoTools = el("photoTools");
+  const lensTools = el("lenses");
   const statue = "陈嘉庚铜像";
-  let statueIndex = 5;
+  const frontStatue = 5;
+  const statueGround = terrainHeight(chenCenter.x, chenCenter.z);
+  let statueIndex = frontStatue;
+  let playerStatueFraming = false;
   // Supplemental inspection cameras are independent of the paired photo atlas.
   const library: Record<string, readonly Readonly<Shot>[]> = {
     ...(registry as unknown as Record<string, Shot[]>),
@@ -260,11 +268,15 @@ export function viewpoints(
   };
   lighting.onchange = () => changeLight(lighting.selectedIndex);
   place.onchange = () => select(0);
-  const select = (n: number, light?: number) => {
+  const select = (n: number, light?: number, playerFraming = false) => {
     frame.reset();
+    playerStatueFraming = playerFraming;
     el("visitDock").hidden = !place.value.endsWith("水上训练基地");
     const reading = place.value === inscription;
     bar.toggleAttribute("data-statue", place.value === statue);
+    if (reading || place.value === statue)
+      caption.dataset.viewGroup = reading ? "特写" : "校园取景";
+    else delete caption.dataset.viewGroup;
     plinth.hidden = !reading && place.value !== statue;
     plinth.textContent = reading ? "看全像" : "读铭文";
     const site = el("visitSite");
@@ -294,27 +306,37 @@ export function viewpoints(
       changeLight(light ?? group[index]![7]);
       const label = document.createElement("span");
       label.textContent = "   " + (gate?.name ?? scene?.name ?? place.value);
-      el("caption").replaceChildren(index + 1 + " / " + group.length, label);
+      caption.replaceChildren(index + 1 + " / " + group.length, label);
       return;
     }
     changeLight(0);
-    el("caption").textContent = index + 1 + " / " + lenses.length + "   " + lenses[index]![0];
+    caption.textContent = index + 1 + " / " + lenses.length + "   " + lenses[index]![0];
   };
   plinth.onclick = () => {
     const reading = place.value === inscription;
     place.value = reading ? statue : inscription;
-    select(reading ? statueIndex : 1, lighting.selectedIndex);
+    select(reading ? statueIndex : 1, lighting.selectedIndex, true);
   };
-  function openView(angle: number, light?: number) {
+  function openView(angle: number, light?: number, playerFraming = false) {
     menu.close();
     bar.hidden = false;
     el("hud").hidden = true;
-    select(angle, light);
+    select(angle, light, playerFraming);
   }
   el("photos").onclick = () => openView(0);
   function readInscription() {
+    statueIndex = frontStatue;
     place.value = inscription;
-    openView(1, game.daylight);
+    openView(1, game.daylight, true);
+  }
+  function openMuseum(site: string) {
+    const link = museumVisit(site);
+    if (!link) return;
+    const search = new URLSearchParams(link);
+    const key = guide.requested(search);
+    if (!key) return;
+    place.value = key;
+    openView(Number(search.get("angle") ?? 1) - 1, game.daylight);
   }
   const search = new URLSearchParams(location.search);
   const key = "gate-" + search.get("gate");
@@ -349,7 +371,11 @@ export function viewpoints(
   }
   // The two crops of the same inscription share the player's chosen light.
   const step = (offset: number) =>
-    select(index + offset, place.value === inscription ? lighting.selectedIndex : undefined);
+    select(
+      index + offset,
+      place.value === inscription ? lighting.selectedIndex : undefined,
+      playerStatueFraming,
+    );
   el("backView").onclick = () => step(-1);
   el("nextView").onclick = () => step(1);
   let bird: ReturnType<typeof import("./bird-view").birdView> | undefined;
@@ -358,6 +384,8 @@ export function viewpoints(
     index = -1;
     frame.reset();
     place.value = "";
+    bar.removeAttribute("data-statue");
+    delete caption.dataset.viewGroup;
     changeLight(0);
     bar.hidden = true;
     el("hud").hidden = false;
@@ -470,6 +498,9 @@ export function viewpoints(
       // Widen the vertical angle on portrait screens without moving the
       // viewpoint behind trees or a neighbouring façade.
       const name = place.value;
+      // On-site framing is composed over the fixed archive lenses.
+      const fitInscription = playerStatueFraming && name === inscription && index === 1;
+      const fitStatue = playerStatueFraming && name === statue && index === frontStatue;
       let fit = 0;
       if (
         name.startsWith("college-") ||
@@ -481,7 +512,7 @@ export function viewpoints(
         guideEntries.get(name)?.entry.fitPortrait
       )
         fit = 1.08;
-      if (name === inscription) fit = index === 0 ? 0.82 : 1.25;
+      if (name === inscription && !fitInscription) fit = index === 0 ? 0.82 : 1.25;
       if (name === "scene-haiyun-gables") fit = 1.35;
       if (name === "scene-jiannan" && index >= 3) fit = 0.82;
       camera.fov = fov;
@@ -528,21 +559,18 @@ export function viewpoints(
       }
       // The front photograph has the lowest line of gold near the lower edge.
       // Portrait controls sit below it. The landscape controls sit to its right.
-      if (name === statue && index === 5 && camera.aspect < 1.5) {
-        const top = el("photoTools").getBoundingClientRect().bottom;
-        const bottom = el("lenses").getBoundingClientRect().top;
+      if (name === statue && index === frontStatue && camera.aspect < 1.5 && !fitStatue) {
+        const top = photoTools.getBoundingClientRect().bottom;
+        const bottom = lensTools.getBoundingClientRect().top;
         const room = Math.max(0.25, (bottom - top) / innerHeight);
         const span = Math.max(2 * distance * Math.tan(T.MathUtils.degToRad(fov / 2)), 6.35 / room);
         camera.fov = T.MathUtils.radToDeg(2 * Math.atan(span / (2 * distance)));
         camera.translateY(((top + bottom - innerHeight) * span) / (2 * innerHeight) - 0.5);
       }
-      // On short screens frame the lettering between the two toolbars.
-      // Keep the optical axis perpendicular to the granite when shifting up.
-      if (name === inscription && innerHeight < 560) {
-        const tools = el("photoTools").getBoundingClientRect();
-        const bottom = el("lenses").getBoundingClientRect().top - 5;
-        // In landscape the compact zoom controls can sit beside the lettering.
-        // Leave room for the full line at its projected width.
+      // Move the archival close-up crops clear of the controls on short screens.
+      if (name === inscription && !fitInscription && innerHeight < 560) {
+        const tools = photoTools.getBoundingClientRect();
+        const bottom = lensTools.getBoundingClientRect().top - 5;
         const halfWidth = tools.left - innerWidth / 2 - 6;
         const beside = bottom - halfWidth / (index === 0 ? 0.45 : 1.15);
         const top = T.MathUtils.clamp(beside, tools.top + 5, tools.bottom + 5);
@@ -551,6 +579,13 @@ export function viewpoints(
         const span = Math.max(half * 6, (index === 0 ? 1.42 : 0.49) / room);
         camera.fov = T.MathUtils.radToDeg(2 * Math.atan(span / 6));
         camera.translateY(((top + bottom - innerHeight) * span) / (2 * innerHeight));
+      }
+      if (fitInscription || fitStatue) {
+        frameChenPhoto(camera, fitStatue ? "statue" : "inscription", statueGround, {
+          height: innerHeight,
+          top: photoTools.getBoundingClientRect().bottom,
+          bottom: lensTools.getBoundingClientRect().top,
+        });
       }
       camera.updateProjectionMatrix();
       const extent = T.MathUtils.clamp(camera.position.distanceTo(target) * 0.93, 22, 750);
@@ -578,7 +613,7 @@ export function viewpoints(
     bounds.radius = radius;
     return frustum.intersectsSphere(bounds);
   }
-  return { update, capture: frame.capture, initial, focus, inFrame, readInscription };
+  return { update, capture: frame.capture, initial, focus, inFrame, readInscription, openMuseum };
 }
 
 function compose(camera: T.PerspectiveCamera, sun: T.DirectionalLight, index: number) {

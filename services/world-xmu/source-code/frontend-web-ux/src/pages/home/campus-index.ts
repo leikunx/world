@@ -1,3 +1,6 @@
+import { supplementaryPlaces } from "./directory-landmarks";
+import { nearbyFacility, scienceCafe } from "./nearby-facilities";
+import { museumWalk } from "./museum-approach";
 import { entranceView } from "./arts-plan";
 import { arcadeVisit } from "./furong-plan";
 import { shopEntrance, lessonEntrance } from "./public-places";
@@ -40,6 +43,7 @@ export type Place = Point & {
   junction?: { stop: Point; direct: string; route: string };
   pitch?: number;
   aliases?: string[];
+  displayName?: string;
   access?: { label: string; hint: string };
   origin?: { label: string; url: string };
   view?: string;
@@ -51,7 +55,7 @@ const localNames: Record<string, string[]> = {
   ...Object.fromEntries(sportScenes.map((p) => [p.site, p.aliases])),
   b389702: ["上弦场单杠", "上弦场双杠", "上弦场球门", "上弦场器械区", "肋木", "攀爬梯"],
   b385228: ["演武场球门", "演武场看台", "演武场跑道"],
-  b382415: ["科艺中心", "恩明楼"],
+  b382415: ["科艺中心", "恩明楼", scienceCafe.name, ...scienceCafe.aliases],
   b389962: ["芙蓉小吃城"],
   b390034: teachingAliases,
   p390036: ["勤业餐厅公厕"],
@@ -86,6 +90,13 @@ function playable(p: Place): Place {
       ],
     };
   }
+  const facility = nearbyFacility(p.key);
+  if (facility)
+    return {
+      ...p,
+      aliases: [...(p.aliases ?? []), ...facility.aliases],
+      access: { label: facility.label, hint: facility.hint },
+    };
   const dining =
     p.key === "b390040" || p.key === "p389991"
       ? diningCourts[0]
@@ -289,6 +300,25 @@ export const campusPlaces: Place[] = [
   },
 ];
 
+// Museum doorways and anonymous footprints are pedestrian destinations.
+// Keep the surveyed coordinates and the existing passport catchments intact.
+function directoryEntry(p: Place): Place {
+  const stop = museumWalk(p.key);
+  if (!stop) return p;
+  const museum = museumStops.find((entry) => entry.site === p.key)!;
+  return {
+    ...p,
+    displayName: museum.name + " · " + p.name,
+    walk: [stop.x, stop.z],
+    look: [stop.entrance.x, stop.entrance.z],
+    access: {
+      label: "外观参观",
+      hint: "门前可查看展馆导览，游戏内未开放展厅。" + museum.aliases.at(-1) + "也在这栋楼。",
+    },
+  };
+}
+export const directoryPlaces = [...campusPlaces.map(directoryEntry), ...supplementaryPlaces];
+
 export function walkStart(p: Place) {
   const x = p.walk[0]!,
     z = p.walk[1]!,
@@ -299,7 +329,9 @@ export function walkStart(p: Place) {
 // The map and passport share the same pedestrian destination. A junction
 // ends the guided portion, while a direct visit starts at the actual door.
 export function walkTarget(p: Place, direct = false): WalkTarget {
+  if (museumWalk(p.key) && !p.displayName) p = directoryEntry(p);
   const start = walkStart(p);
+  const facility = nearbyFacility(p.key);
   const stop = direct ? undefined : p.junction?.stop;
   const entrance = stop
     ? start
@@ -311,8 +343,9 @@ export function walkTarget(p: Place, direct = false): WalkTarget {
   return {
     x: stop?.x ?? start.x,
     z: stop?.z ?? start.z,
-    name: p.name,
+    name: p.displayName ?? p.name,
     key: p.key,
+    reference: facility && { label: facility.arrivalLabel, hint: facility.arrivalHint },
     entrance,
     pitch: p.pitch,
     outside: p.key === "p390046" ? p.access?.label : undefined,
@@ -372,9 +405,14 @@ const stairQueries: Record<string, string[]> = {
   b382472: ["自钦楼楼梯"],
 };
 const keys = new Map(
-  campusPlaces.map((p) => [
+  directoryPlaces.map((p) => [
     p,
-    [p.name, ...(p.aliases ?? []), ...(stairQueries[p.key] ?? [])].map(normalized),
+    [
+      p.name,
+      ...(p.displayName ? [p.displayName] : []),
+      ...(p.aliases ?? []),
+      ...(stairQueries[p.key] ?? []),
+    ].map(normalized),
   ]),
 );
 // In the stair directory, keep both sides of the hall together. Places
@@ -382,7 +420,7 @@ const keys = new Map(
 const stairOrder = new Map(Object.keys(stairQueries).map((key, i) => [key, i]));
 export function searchPlaces(query: string, category: string) {
   const q = normalized(query);
-  const list = campusPlaces.filter((p) => !category || p.kind === category);
+  const list = directoryPlaces.filter((p) => !category || p.kind === category);
   if (!q) return list;
   const score = (p: Place) =>
     Math.min(
@@ -390,5 +428,8 @@ export function searchPlaces(query: string, category: string) {
     );
   const matches = list.filter((p) => score(p) < 3);
   const rank = q === "楼梯" ? (p: Place) => stairOrder.get(p.key) ?? stairOrder.size : score;
-  return matches.sort((a, b) => rank(a) - rank(b));
+  return matches.sort(
+    (a, b) =>
+      rank(a) - rank(b) || Number(normalized(b.name) === q) - Number(normalized(a.name) === q),
+  );
 }
