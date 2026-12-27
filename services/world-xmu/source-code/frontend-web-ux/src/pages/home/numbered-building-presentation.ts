@@ -15,6 +15,18 @@ type ExteriorReference = {
 };
 
 const references: Readonly<Partial<Record<string, ExteriorReference>>> = {
+  "osm-155906953": {
+    displayName: "思明建筑 · 06953",
+    aliases: [],
+    hint: "游戏中可从草坡看见高墙基和浅色窗墙。只作楼外位置参考，楼名及入口待核。",
+    locationOnly: true,
+  },
+  "osm-152570674": {
+    displayName: "思明建筑 · 70674",
+    aliases: [],
+    hint: "游戏中可从草地看见高挡墙和墙上窗列。只作楼外位置参考，楼名及入口待核。",
+    locationOnly: true,
+  },
   // West of Mingpei Gymnasium and northeast of Wang Qingming Swimming Hall.
   "osm-1213243560": {
     displayName: "明培体育馆西侧楼外",

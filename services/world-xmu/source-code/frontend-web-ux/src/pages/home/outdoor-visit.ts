@@ -29,6 +29,10 @@ export function exteriorName(key?: string) {
   return research.get(key) ?? residence(key)?.name ?? district?.name(key);
 }
 
+export function galleryHomeAt(x: number, z: number) {
+  return district?.galleryHome(x, z);
+}
+
 export function exteriorAt(x: number, z: number) {
   const address = district?.at(x, z);
   if (address || x > -600) return address;

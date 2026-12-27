@@ -1,3 +1,15 @@
+import { nanguangHomeVisit } from "./nanguang-homes";
+import { southSchoolVisit } from "./south-school-fronts";
+import { sanjiaPlazaPlace } from "./sanjia-plaza";
+import { nanguangTrailPlaces } from "./nanguang-trail";
+import {
+  nanguangParcelReference,
+  nanguangRestroomReference,
+  nanguangRestroomExterior,
+} from "./nanguang-services";
+import { furongOneKey, furongOneDoor } from "./furong-one";
+import { lianxingStairVisit } from "./lianxing-approach";
+import { fengyuArrival } from "./fengyu-arrivals";
 import { chowFrame, chowInstitute, chowTour, wiseInstitute } from "./chow-institute";
 import { lingyunDiningExterior, lingyunDiningReference } from "./lingyun-services";
 import { furongGroupPlace, furongPlazaPlaces } from "./furong-plaza";
@@ -87,6 +99,8 @@ export type Place = Point & {
   view?: string;
   order?: number;
   noStamp?: boolean;
+  sourceOnly?: boolean;
+  additionalOrigin?: { label: string; url: string };
 };
 // IAEC identifies these as the overseas education centre and residences.
 // Keep the map's own names, IDs and coordinates intact.
@@ -98,6 +112,7 @@ const localNames: Record<string, string[]> = {
   b389962: ["芙蓉小吃城"],
   b390034: teachingAliases,
   p390038: ["芙蓉餐厅公厕"],
+  b382456: ["南光六底层", "南光六连廊"],
   b382452: ["南光五号楼", "国际学生公寓五号楼", "外国留学生宿舍五号楼", "留学生公寓五号楼"],
   b382454: ["南光四号楼", "国际学生公寓四号楼", "外国留学生宿舍四号楼", "留学生公寓四号楼"],
 };
@@ -105,6 +120,9 @@ const haibinNames = new Map(haibinHomes.map((home) => [homeName(home[0]), home])
 // Keep the school's original pin in the survey file. For the playable
 // directory use the roof and uphill approach registered against the aerial.
 function playable(p: Place): Place {
+  if (p.key === nanguangParcelReference.key) return { ...p, ...nanguangParcelReference };
+  if (p.key === nanguangRestroomReference.key) return { ...p, ...nanguangRestroomReference };
+  if (p.key === furongOneKey) return { ...p, ...furongOneDoor };
   if (p.key === dongyuanUnicomReference.key) return { ...p, ...dongyuanUnicomReference };
   if (p.key === qinyeKey || p.key === qinyeDiningKey)
     return { ...p, ...qinyeVisit(p.key), aliases: [...(p.aliases ?? []), "勤业食堂"] };
@@ -230,6 +248,18 @@ function playable(p: Place): Place {
       look: [chenWalk.x + Math.sin(chenWalk.yaw), chenWalk.z - Math.cos(chenWalk.yaw)],
       view: "?place=陈嘉庚铜像&angle=6",
     };
+  const approach = nanguangHomeVisit(p.key) ?? southSchoolVisit(p.key);
+  if (approach) {
+    const { walk, look, pitch, access } = approach;
+    return {
+      ...p,
+      walk,
+      look,
+      pitch,
+      access,
+      aliases: [...(p.aliases ?? []), ...(localNames[p.key] ?? [])],
+    };
+  }
   const entry = shopEntrance(p.key) ?? lessonEntrance(p.key) ?? arcadeVisit(p.key);
   if (entry)
     return {
@@ -242,6 +272,7 @@ function playable(p: Place): Place {
   if (p.kind === "交通") return atStation(p);
   const stair = stairVisit(p.key);
   if (stair) p = { ...p, ...stair };
+  if (p.key === "b382436") p = { ...p, ...lianxingStairVisit };
   if (p.key === "b382408") {
     // The western arrival is on the public road by the middle side door.
     // Keep its approach from the field and face the side door.
@@ -374,6 +405,21 @@ export const campusPlaces: Place[] = [
 // Museum doorways and anonymous footprints are pedestrian destinations.
 // Keep the surveyed coordinates and the existing passport catchments intact.
 function directoryEntry(p: Place): Place {
+  if (
+    nanguangHomeVisit(p.key) ||
+    southSchoolVisit(p.key) ||
+    p.key === "p389957" ||
+    p.sourceOnly ||
+    p.key === nanguangRestroomReference.key ||
+    p.key === furongOneKey ||
+    p.key === "b382436"
+  )
+    return p;
+  const frontStop = fengyuArrival(p.key);
+  if (frontStop) {
+    const { walk, look, pitch, access } = frontStop;
+    return { ...p, walk, look, pitch, access };
+  }
   const east = dongyuanVisit(p.key);
   if (east) {
     const { walk, look, pitch, access } = east;
@@ -444,6 +490,8 @@ function directoryEntry(p: Place): Place {
 useDistrictFronts(districtFronts);
 export const directoryPlaces: Place[] = [
   ...campusPlaces.map(directoryEntry),
+  sanjiaPlazaPlace,
+  ...nanguangTrailPlaces,
   wulaoTrailhead,
   lingyunStreetMeetingPlace,
   dongyuanCourtPlace,
@@ -484,6 +532,7 @@ export function walkStart(p: Place) {
 // The map and passport share the same pedestrian destination. A junction
 // ends the guided portion, while a direct visit starts at the actual door.
 export function walkTarget(p: Place, direct = false): WalkTarget {
+  if (p.key === nanguangRestroomReference.key) return { ...nanguangRestroomExterior };
   if (p.key === dongyuanUnicomReference.key) return { ...dongyuanUnicomExterior };
   if (p.key === lingyunDiningReference.key) return { ...lingyunDiningExterior };
   if (!p.displayName) p = directoryEntry(p);
@@ -514,6 +563,16 @@ export function walkTarget(p: Place, direct = false): WalkTarget {
     outlineCenter: numbered ? { x: p.x, z: p.z } : undefined,
     lookAt: numbered && p.look ? { x: p.look[0]!, z: p.look[1]! } : undefined,
     arrivalHint:
+      p.key === sanjiaPlazaPlace.key ||
+      nanguangTrailPlaces.some(({ key }) => key === p.key) ||
+      p.key === furongOneKey ||
+      p.key === "b382436" ||
+      p.key === "b382450" ||
+      p.key === "p389981" ||
+      p.key === "p389957" ||
+      fengyuArrival(p.key) ||
+      nanguangHomeVisit(p.key) ||
+      southSchoolVisit(p.key) ||
       (numbered && p.look) ||
       qinyeVisit(p.key) ||
       residencePorch(p.key) ||
@@ -525,7 +584,7 @@ export function walkTarget(p: Place, direct = false): WalkTarget {
       p.key === chowInstitute.key
         ? p.access?.hint
         : undefined,
-    pitch: p.pitch,
+    pitch: nanguangHomeVisit(p.key)?.pitch ?? southSchoolVisit(p.key)?.pitch ?? p.pitch,
     outside: p.key === "p390046" ? p.access?.label : undefined,
   };
 }

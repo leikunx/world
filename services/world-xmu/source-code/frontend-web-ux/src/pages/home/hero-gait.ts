@@ -102,7 +102,7 @@ export function heroGait() {
     frame.weight = damp(frame.weight, moving, active ? 28 : 13, dt);
     if (frame.weight < 0.002 && !active) frame.weight = 0;
     frame.launch = damp(frame.launch, smoothstep(frame.acceleration, 2, 22) * moving, 20, dt);
-    frame.brake = damp(frame.brake, smoothstep(-frame.acceleration, 2, 22), 22, dt);
+    frame.brake = damp(frame.brake, smoothstep(-frame.acceleration, 2, 22), 16, dt);
     const step = frame.phase % 0.5;
     const pressure = smoothstep(step, 0, 0.075) * (1 - smoothstep(step, 0.08, 0.24));
     frame.impact = frame.weight * pressure * (0.16 + 0.34 * jog + 0.23 * frame.sprint);

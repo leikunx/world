@@ -31,6 +31,7 @@ import { nanputuoWalk } from "./nanputuo-stop";
 import { CampusLink, locationOf } from "./campus-link";
 import { syncedNickname } from "../../startup/nickname";
 import { StampBook, type Stamp } from "./stamp-book";
+import { isPassportReference, passportCandidates } from "./passport-approach";
 import { museumApproach, museumWalk } from "./museum-approach";
 import type { Visitors } from "./live-actors";
 import type { CampusPanel, Page } from "./campus-panel";
@@ -126,8 +127,16 @@ export class CampusLife {
     input.g.rewardFinish = this.book.color === 3 && this.book.marks.size >= 3 ? 3 : 0;
     this.link.start(nickname);
   }
+  private stampPlaces(sites = this.nearby) {
+    return passportCandidates(
+      this.input.g,
+      sites,
+      this.input.stampFocus,
+      this.input.atExteriorReference,
+    );
+  }
   get closeBy() {
-    return this.nearby;
+    return this.stampPlaces().sites;
   }
   openChat(peer?: Person | null) {
     if (this.openingChat || this.chat?.isOpen || this.hud.hidden || this.lens) return;
@@ -456,7 +465,8 @@ export class CampusLife {
   stamp(site: Site) {
     if (isLocationOnlyNumberedBuilding(site) || this.waiting.has(site.key)) return;
     const g = this.input.g;
-    if (!around({ x: g.subject.x, z: g.subject.z, y: g.height }).some((m) => m.site === site)) {
+    const matches = around({ x: g.subject.x, z: g.subject.z, y: g.height });
+    if (!this.stampPlaces(matches.map(({ site }) => site)).sites.includes(site)) {
       this.say("离得有点远，靠近后再打卡");
       return;
     }
@@ -544,25 +554,26 @@ export class CampusLife {
             : undefined;
       this.lastLocation = location;
     }
+    const { sites: nearby, preferred: local } = this.stampPlaces();
     const museumKey = g.walkingOnGround ? museumApproach(x, z) : undefined;
-    const museum = museumKey ? this.nearby.find((site) => site.key === museumKey) : undefined;
+    const museum = museumKey ? nearby.find((site) => site.key === museumKey) : undefined;
     const temple =
-      approach && g.walkingOnGround
-        ? this.nearby.find((site) => site.key === nanputuoKey)
-        : undefined;
+      approach && g.walkingOnGround ? nearby.find((site) => site.key === nanputuoKey) : undefined;
     // An identified door can have several eligible neighbours. Keep them
     // available in the passport, including after the closest one is stamped.
     const exterior =
       g.walkingOnGround && !g.underground && !g.footSupport?.floor ? exteriorAt(x, z) : undefined;
-    const door = exterior && this.nearby.find((site) => site.key === exterior);
-    const preferred = temple ?? museum ?? door;
+    const door = exterior && nearby.find((site) => site.key === exterior);
+    const preferred = local ?? temple ?? museum ?? door;
     if (arrival !== undefined) {
       g.stampArrival = undefined;
-      const target =
-        typeof arrival === "string" ? siteById(arrival) : byKey.get(legacySites[arrival]!);
-      // An unregistered directory pin must never award a neighbouring stamp.
-      const found = typeof arrival === "string" ? target : (target ?? preferred ?? this.nearby[0]);
-      if (found) this.stamp(found);
+      if (!this.input.atExteriorReference && !isPassportReference(arrival)) {
+        const target =
+          typeof arrival === "string" ? siteById(arrival) : byKey.get(legacySites[arrival]!);
+        // An unregistered directory pin must never award a neighbouring stamp.
+        const found = typeof arrival === "string" ? target : (target ?? preferred ?? nearby[0]);
+        if (found && nearby.includes(found)) this.stamp(found);
+      }
     }
     // An indoor POI can share its parent building’s stamp. Prefer that
     // building only within its actual range, even if already stamped.
@@ -581,16 +592,12 @@ export class CampusLife {
       this.primary = preferred;
       // The local preference ends as soon as the player leaves the approach.
       this.holdUntil = 0;
-    } else if (
-      selected &&
-      !isLocationOnlyNumberedBuilding(selected) &&
-      this.nearby.includes(selected)
-    )
+    } else if (selected && !isLocationOnlyNumberedBuilding(selected) && nearby.includes(selected))
       this.primary = selected;
-    else if (!this.primary || !this.nearby.includes(this.primary) || now >= this.holdUntil) {
+    else if (!this.primary || !nearby.includes(this.primary) || now >= this.holdUntil) {
       // Anonymous outlines keep their numbers in the passport, where the
       // player can compare them. Don't suggest a bare number while walking.
-      const named = this.nearby.filter((s) => !isUnverifiedBuildingName(s));
+      const named = nearby.filter((s) => !isUnverifiedBuildingName(s));
       this.primary =
         named.find((s) => s.key === this.input.nearbyFront?.key) ??
         named.find((s) => !this.stamped(s)) ??

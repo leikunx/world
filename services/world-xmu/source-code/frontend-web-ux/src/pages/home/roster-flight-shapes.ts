@@ -1,4 +1,5 @@
 import * as T from "three";
+import type { BoardFlightState } from "./board-flight-motion";
 
 export type FlightAnchors = {
   deck: T.Vector3;
@@ -22,6 +23,7 @@ export type FlightFrame = {
   turn: number;
   boost: number;
   anchors: FlightAnchors;
+  boardFlight?: BoardFlightState;
   seaDeck?: T.Matrix4;
 };
 

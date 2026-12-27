@@ -1,4 +1,5 @@
 /** @jsxImportSource ../../shared/dom */
+import { chengzhiCafe, chengzhiCafeExterior, nanguangRestroomExterior } from "./nanguang-services";
 import { dongyuanUnicomExterior } from "./dongyuan-services";
 import { lingyunDiningExterior, lingyunDiningReference } from "./lingyun-services";
 import { arrivalFraming, type PrepareArrival } from "./atlas";
@@ -278,27 +279,38 @@ export function birdView(
     el("birdTip").hidden = !!p;
     if (!p) return;
     if (p.kind === "交通") requestStations();
+    const cafeStop = cafe === chengzhiCafe ? chengzhiCafeExterior : undefined;
     if (area) view.focus(area.center, 210);
+    else if (p.sourceOnly) view.focus(p, 210);
+    else if (cafeStop) view.focus(cafeStop, 164);
     else if (parking || p.access || approaches[p.name]) frameApproach(p);
     else view.focus(p, p.kind === "校园风光" ? landscapeRange : 330);
     el("birdStar").hidden = false;
     const atEconomics = p.key === economicsCafeHost ? cafe : undefined;
     el("birdName").textContent =
-      wise?.name ?? atEconomics?.name ?? service?.name ?? p.displayName ?? p.name;
-    el("birdKind").textContent = area
-      ? p.kind + " · " + area.label
-      : p.kind +
-        "  /  " +
-        ((atEconomics ? economicsCafeReferenceLabel : undefined) ??
-          wise?.access.label ??
-          parking?.label ??
-          service?.label ??
-          p.access?.label ??
-          approaches[p.name]?.[0] ??
-          (p.key.startsWith("b") ? "校图区域" : "地点")) +
-        "  ·  直线 " +
-        Math.round(distance(game.subject, p.junction?.stop ?? walkStart(p))) +
-        " 米";
+      wise?.name ??
+      (cafeStop ? cafe?.name : undefined) ??
+      atEconomics?.name ??
+      service?.name ??
+      p.displayName ??
+      p.name;
+    el("birdKind").textContent = p.sourceOnly
+      ? p.kind + " · " + p.access?.label
+      : area
+        ? p.kind + " · " + area.label
+        : p.kind +
+          "  /  " +
+          ((cafeStop ? cafe?.label : undefined) ??
+            (atEconomics ? economicsCafeReferenceLabel : undefined) ??
+            wise?.access.label ??
+            parking?.label ??
+            service?.label ??
+            p.access?.label ??
+            approaches[p.name]?.[0] ??
+            (p.key.startsWith("b") ? "校图区域" : "地点")) +
+          "  ·  直线 " +
+          Math.round(distance(game.subject, cafeStop ?? p.junction?.stop ?? walkStart(p))) +
+          " 米";
     const hint = el("birdAlias");
     const medical = p.name.startsWith("AED");
     hint.textContent =
@@ -325,16 +337,19 @@ export function birdView(
     link.textContent = (source?.label ?? "校图") + " ↗";
     link.hidden = !origin;
     if (origin) link.href = origin;
+    if (p.additionalOrigin) moreSource(link, p.additionalOrigin);
     const exhibit = museumVisit(p.key);
     el("birdScene").hidden = !p.view;
     el("birdScene").textContent = exhibit && exhibit === p.view ? "展馆取景" : "取景";
     el("birdMuseum").hidden = !exhibit || exhibit === p.view;
     const facility =
-      p.key === lingyunDiningReference.key
-        ? lingyunDiningExterior
-        : p.key === dongyuanUnicomExterior.key
-          ? dongyuanUnicomExterior
-          : (hostFacility(p.key) ?? nearbyFacility(p.key));
+      p.key === nanguangRestroomExterior.key
+        ? nanguangRestroomExterior
+        : p.key === lingyunDiningReference.key
+          ? lingyunDiningExterior
+          : p.key === dongyuanUnicomExterior.key
+            ? dongyuanUnicomExterior
+            : (hostFacility(p.key) ?? nearbyFacility(p.key));
     el("birdWalk").textContent =
       medical || cafe || p.key === "p390046"
         ? "在楼外步行"
@@ -347,16 +362,17 @@ export function birdView(
       : "指引方向";
     // A documented service without a verified approach is an address
     // reference only. Do not present walking into a residence as a visit.
-    const referenceOnly = !!service && !service.exterior;
+    const referenceOnly = !!p.sourceOnly || (!!service && !service.exterior);
     el("birdWalk").hidden = !!area || referenceOnly;
     el("birdPoint").hidden = !!area || medical || referenceOnly;
-    if (area) {
+    if (area || p.sourceOnly || cafeStop) {
       el("birdScene").hidden = true;
       el("birdMuseum").hidden = true;
     }
-    if (service?.exterior) {
-      el("birdWalk").textContent = service.exterior.directLabel;
-      el("birdPoint").textContent = game.walkingOnGround ? service.exterior.routeLabel : "指引方向";
+    const exterior = cafeStop ?? service?.exterior;
+    if (exterior) {
+      el("birdWalk").textContent = exterior.directLabel;
+      el("birdPoint").textContent = game.walkingOnGround ? exterior.routeLabel : "指引方向";
     }
     if (wise) {
       el("birdWalk").textContent = "在经济楼外步行";
@@ -380,13 +396,14 @@ export function birdView(
     link.textContent = history.origin.label + " ↗";
     link.href = history.origin.url;
     link.hidden = false;
-    if (history.additionalOrigin) {
-      const more = link.cloneNode(false) as HTMLAnchorElement;
-      more.id = "birdSourceMore";
-      more.href = history.additionalOrigin.url;
-      more.textContent = history.additionalOrigin.label + " ↗";
-      link.after(more);
-    }
+    if (history.additionalOrigin) moreSource(link, history.additionalOrigin);
+  }
+  function moreSource(link: HTMLAnchorElement, source: NonNullable<Place["additionalOrigin"]>) {
+    const more = link.cloneNode(false) as HTMLAnchorElement;
+    more.id = "birdSourceMore";
+    more.href = source.url;
+    more.textContent = source.label + " ↗";
+    link.after(more);
   }
   function find() {
     const query = search.value;
@@ -485,21 +502,31 @@ export function birdView(
     el("birdNames").setAttribute("aria-pressed", String(names));
   };
   function visit(walk: boolean) {
-    if (!selected || area) return;
+    if (!selected || area || selected.sourceOnly) return;
     const place = selected;
     const approach = parking;
     const selectedCafe = cafe;
     const selectedService = service;
     const selectedWise = wise;
     if (service && !service.exterior) return;
+    const cafeStop = selectedCafe === chengzhiCafe ? chengzhiCafeExterior : undefined;
     const stop = service?.exterior;
-    const p = stop
+    const outside =
+      cafeStop ??
+      (place.key === nanguangRestroomExterior.key ? nanguangRestroomExterior : undefined);
+    const p = outside
       ? {
-          x: stop.x,
-          z: stop.z,
-          yaw: Math.atan2(stop.entrance.x - stop.x, stop.z - stop.entrance.z),
+          x: outside.x,
+          z: outside.z,
+          yaw: Math.atan2(outside.lookAt.x - outside.x, outside.z - outside.lookAt.z),
         }
-      : walkStart(place);
+      : stop
+        ? {
+            x: stop.x,
+            z: stop.z,
+            yaw: Math.atan2(stop.entrance.x - stop.x, stop.z - stop.entrance.z),
+          }
+        : walkStart(place);
     const arrive = () => {
       if (
         !active() ||
@@ -510,13 +537,21 @@ export function birdView(
         selectedService !== service
       )
         return;
-      const frame = arrivalFraming(place.key, game.firstPerson, stop?.pitch ?? place.pitch);
+      const frame = arrivalFraming(
+        place.key,
+        game.firstPerson,
+        outside?.pitch ?? stop?.pitch ?? place.pitch,
+      );
       if (walk && !game.walkTo(p, p.yaw - frame.offset, frame.pitch)) {
         el("birdKind").textContent = "附近没有安全落点，可以改用方向指引";
         return;
       }
       // A reference pin does not mean the visitor reached its host building.
-      const target: WalkTarget = stop ? { ...stop } : walkTarget(place, walk);
+      const target: WalkTarget = outside
+        ? { ...outside }
+        : stop
+          ? { ...stop }
+          : walkTarget(place, walk);
       if (selectedWise)
         target.reference = {
           label: selectedWise.access.label,
@@ -525,7 +560,7 @@ export function birdView(
         };
       else if (selectedCafe === yifuCafe)
         target.reference = { ...yifuCafe.arrival, hostKey: yifuCafe.parentKey };
-      else if (selectedCafe)
+      else if (selectedCafe && !cafeStop)
         target.reference = {
           label:
             place.key === economicsCafeHost

@@ -176,8 +176,8 @@ export function createSeaStance(group: T.Group, hero: T.Group, character: Charac
 
   function update(frame: FlightFrame, dt: number, reset: boolean) {
     resetPose();
-    const { airborne, landing, launch, speed, boost, descent, turn, time } = frame;
-    if (reset) braking = 0;
+    const { airborne, boardFlight, landing, launch, speed, boost, descent, time } = frame;
+    if (reset || boardFlight) braking = 0;
     else {
       const deceleration = dt > 0 ? T.MathUtils.clamp(((lastSpeed - speed) * 0.33) / dt, 0, 1) : 0;
       braking = T.MathUtils.damp(braking, deceleration, 11, dt);
@@ -193,10 +193,14 @@ export function createSeaStance(group: T.Group, hero: T.Group, character: Charac
     const impact = airborne ? 0 : Math.sin(Math.PI * Math.min(1, Math.sqrt(landing) / 0.61));
     const lift = airborne ? smooth(launch, 0.11, 0.43) : 1 - smooth(landing, 0, 0.36);
     const hover = Math.sin(time * 1.65 + lead);
+    const turn = boardFlight?.bank ?? frame.turn;
     const recovery = (1 - speed) * (1 - Math.abs(turn));
-    const brake = airborne ? braking * (1 - descent) : 0;
-    const fore = 0.37 + 0.18 * speed + 0.24 * crouch + 0.11 * descent - 1.22 * brake;
-    const pitch = 0.05 * fore - 0.076 * crouch - 0.042 * boost - 0.047 * descent - 0.13 * brake;
+    const load = boardFlight?.compression ?? braking;
+    const brake = airborne ? load * (1 - descent) : 0;
+    const drive = (boardFlight?.drive ?? 0) * (1 - descent) * (1 - brake);
+    const fore = 0.37 + 0.18 * speed + 0.24 * crouch + 0.11 * descent - 1.22 * brake + 0.4 * drive;
+    const pitch =
+      0.05 * fore - 0.076 * crouch - 0.042 * boost - 0.047 * descent - 0.13 * brake + 0.044 * drive;
     const bank = 0.18 * turn + recovery * 0.015 * hover;
 
     hero.updateWorldMatrix(true, false);
@@ -218,7 +222,8 @@ export function createSeaStance(group: T.Group, hero: T.Group, character: Charac
       0.105 * crouch +
       0.086 * Math.max(descent, contact) +
       Math.max(0.14 * impact, 0.042 * contact) +
-      0.15 * brake;
+      0.15 * brake -
+      0.046 * drive;
     target.copy(boundPelvis);
     target.x += 0.023 * lead - 0.131 * turn + 0.018 * hover * recovery;
     target.y -= compression;
@@ -230,10 +235,15 @@ export function createSeaStance(group: T.Group, hero: T.Group, character: Charac
       target.applyMatrix4(hero.matrixWorld).applyMatrix4(inverseParent),
     );
     const hipYaw = lead * (0.51 + 0.04 * fore) + 0.12 * turn;
-    angle(body.pelvis, 0.1 + 0.16 * speed + 0.1 * crouch - 0.14 * brake, hipYaw, bank * 0.9);
+    angle(
+      body.pelvis,
+      0.1 + 0.16 * speed + 0.1 * crouch - 0.14 * brake + 0.11 * drive,
+      hipYaw,
+      bank * 0.9,
+    );
     angle(
       body.torso,
-      0.12 + 0.22 * speed + 0.1 * impact - 0.14 * brake,
+      0.12 + 0.22 * speed + 0.1 * impact - 0.14 * brake + 0.15 * drive,
       hipYaw - lead * 0.46 - turn * 0.21,
       bank * 0.43 - 0.091 * turn,
     );

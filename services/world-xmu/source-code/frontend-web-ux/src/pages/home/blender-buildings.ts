@@ -49,7 +49,10 @@ export async function loadBuildings(
   const { scene } = await loader.parseAsync(bytes, "/assets/");
   if (stream) await nextFrame();
   gradeBuildings(scene, file.endsWith(".bin"));
-  const qinye = file === simingTransfer ? undefined : await import("./qinye-gallery-finish");
+  const [qinye, plaza] =
+    file === simingTransfer
+      ? []
+      : await Promise.all([import("./qinye-gallery-finish"), import("./sanjia-stone")]);
   // Runtime additions share draw batches with paths and plants. Only opt in
   // the roof pieces so foliage and pavement never catch a parachute.
   // The first layer is the permanent gate GLB. Temporary gate vegetation
@@ -122,7 +125,7 @@ export async function loadBuildings(
       material.vertexColors = colors;
       materials.set(key, material);
     }
-    child.material = material;
+    child.material = plaza?.sanjiaStoneFinish(child) ?? material;
     child.castShadow = child.userData.kind !== "disk";
     child.receiveShadow = true;
     count += child.count;

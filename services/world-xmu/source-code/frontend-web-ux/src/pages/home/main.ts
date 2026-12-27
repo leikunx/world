@@ -345,6 +345,46 @@ async function start(
   bindQuality("qualityLow", "low");
   bindQuality("qualityHigh", "high");
   // Load the dining controls only in the vicinity of the covered gallery.
+  let retryNanguang = 0;
+  function visitNanguang(now: number) {
+    const available = !trials?.active && !rider?.active && !social?.posingTogether;
+    if (input.nanguangMeal) {
+      input.nanguangMeal.refresh(available);
+      return;
+    }
+    const { x, z } = game.player;
+    if (
+      !available ||
+      now < retryNanguang ||
+      !game.walkingOnGround ||
+      x < -562 ||
+      x > -509 ||
+      z < -94 ||
+      z > -57
+    )
+      return;
+    if (campus.local()) {
+      if (deferred) startDistrict();
+      return;
+    }
+    retryNanguang = Infinity;
+    void import("./nanguang-meal")
+      .then(({ createNanguangMeal }) => {
+        input.nanguangMeal = createNanguangMeal(game, {
+          scene,
+          pause: () => {
+            input.pauseVisit();
+            if (input.navigation) input.navigation.following = false;
+          },
+          wake: invalidate,
+        });
+        invalidate();
+      })
+      .catch(() => {
+        retryNanguang = performance.now() + 5000;
+        input.notify("餐厅互动暂时不可用，请稍后再试");
+      });
+  }
   let retryQinye = 0;
   let gallerySnapshot: (() => void) | undefined;
   function visitGallery(now: number) {
@@ -1011,8 +1051,10 @@ async function start(
     if (playing) {
       visitHall(now);
       visitGallery(now);
+      visitNanguang(now);
     } else if (photo) {
       input.recital?.leave();
+      input.nanguangMeal?.reset();
       input.qinyeSeat?.leave();
       input.qinyeSeat?.refresh(false);
       gallerySnapshot = undefined;
@@ -1041,7 +1083,8 @@ async function start(
         lightOffset.copy(sunVector).multiplyScalar(67);
       }
       if (rider?.active) rider.view.compose(camera);
-      else follow(game, camera, chase, seconds, input.qinyeSeat?.chair);
+      else
+        follow(game, camera, chase, seconds, input.nanguangMeal?.chair ?? input.qinyeSeat?.chair);
       const { x, z } = game.subject;
       sun.target.position.set(Math.round(x), Math.round(game.height), Math.round(z));
       sun.position.copy(sun.target.position).add(lightOffset);
@@ -1057,7 +1100,7 @@ async function start(
       game,
       elapsed,
       photo || !!social?.posingTogether || !!tennis?.localAthlete,
-      input.qinyeSeat?.chair,
+      input.nanguangMeal?.chair ?? input.qinyeSeat?.chair,
     );
     if (buses && !rider?.active && !filming && delta > 0) buses.move(delta);
     const liningChange = visitLingyun(now);

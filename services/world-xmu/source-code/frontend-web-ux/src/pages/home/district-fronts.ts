@@ -1,3 +1,6 @@
+import { furongOneDoorAt, furongOneDoor, furongOneKey } from "./furong-one";
+import { nanguangHomeAt, nanguangHomeVisit } from "./nanguang-homes";
+import { fengyuArrival, fengyuArrivalAt } from "./fengyu-arrivals";
 import { dongyuanAt, dongyuanVisit } from "./dongyuan-fronts";
 import { chowAt, chowVisit } from "./chow-institute";
 import { economicsVisit, economicsAt, economicsHint, economicsName } from "./economics-front";
@@ -35,6 +38,9 @@ export const districtFronts = {
   gates: courtyardGatePlaces,
   directionOnly: fengtingReferenceKey,
   name(key: string) {
+    if (key === furongOneKey) return "芙蓉1";
+    const south = nanguangHomeVisit(key) ?? fengyuArrival(key);
+    if (south) return south.name;
     if (key === taiwanKey) return taiwanName;
     const sport =
       sportsName(key) ??
@@ -52,7 +58,12 @@ export const districtFronts = {
     if (key === dananKindergartenKey) return "厦大幼儿园（大南）";
     return this.gates.find((gate) => gate.key === key)?.name;
   },
+  galleryHome(x: number, z: number) {
+    if (x > -490 && x < -385 && z > -126 && z < 0) return nanguangHomeAt(x, z);
+  },
   at(x: number, z: number) {
+    if (x > -650 && x < -385 && z > -126 && z < 26)
+      return this.galleryHome(x, z) ?? furongOneDoorAt(x, z) ?? fengyuArrivalAt(x, z);
     if (x > -365 && x < -274 && z > -293 && z < -170) {
       const east = dongyuanAt(x, z);
       if (east) return east;
@@ -90,6 +101,9 @@ export const districtFronts = {
     );
   },
   hint(key: string) {
+    if (key === furongOneKey) return furongOneDoor.access.hint;
+    const south = nanguangHomeVisit(key) ?? fengyuArrival(key);
+    if (south) return south.access.hint;
     if (key === taiwanKey) return taiwanHint;
     if (key === hallKey) return "化学报告厅 · 长梯通往室外平台 · 仅外观";
     const old =

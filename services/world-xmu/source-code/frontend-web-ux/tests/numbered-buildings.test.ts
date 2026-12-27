@@ -16,6 +16,8 @@ import { walkingRoute } from "../src/pages/home/walking-route";
 
 const passport = sites.filter((site) => /^(思明|演武|凌云|海韵)建筑 · \d{5}$/.test(site.name));
 const describedExteriors = new Set([
+  "155906953",
+  "152570674",
   "1213243560",
   "409154038",
   "1110997838",

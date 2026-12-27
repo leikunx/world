@@ -1,3 +1,4 @@
+import { chengzhiCafe } from "./nanguang-services";
 import { westMailboxRestroom } from "./west-mail-services";
 import { yifuCafe } from "./yifu-cafe";
 
@@ -102,6 +103,7 @@ export const wangYananCafeReference = {
 export const cafeReferences = [
   scienceCafe,
   yifuCafe,
+  chengzhiCafe,
   {
     name: "图书馆凤凰花咖啡屋",
     aliases: ["凤凰花咖啡屋", "凤凰花咖啡厅", "图书馆凤凰花咖啡厅"],

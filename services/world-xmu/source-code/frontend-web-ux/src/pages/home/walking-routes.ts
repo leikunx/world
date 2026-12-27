@@ -91,7 +91,9 @@ export const routes = [
   walk("campus", -725, 57.2, 1.765, 26, 0.93, 7),
   walk("campus", -713, 52, 1.765, 17, 0.93, 5),
   walk("campus", -706.26, -314.77, -1.15, 13, 0.87, 5),
-  walk("campus", -492.05, -100.66, 1.75, 11, 0.79, 6),
+  // Cross the plaza on the paving between the inscribed stone and the
+  // benches. Keep the west viewing space and the pebble bed open.
+  walk("campus", -492.05, -96.4, 1.75, 11, 0.79, 6),
   walk("campus", -495, -92, 1.75, 11, 0.89, 5),
   walk("campus", -493.61, -109.88, 1.75, 7.36, 0.8, 6),
   walk("campus", 883, -220, 0.96, 15, 0.82, 6),

@@ -1,3 +1,4 @@
+import { sanjiaPlazaPlace, sanjiaPlazaWalk, sanjiaPlazaFraming } from "./sanjia-plaza";
 import { canOpenMailbox } from "./mailbox-approach";
 import { galleries } from "./east-plan";
 import { hillsideLots } from "./hillside-lots";
@@ -99,7 +100,7 @@ const approaches: [number, number, number, number][] = [
   [-997, -213, 0.49, -0.165],
   [-280.7, 171.6, -0.14, -0.177],
   [-981, -80, 0.45, -0.05],
-  [-502, -95, 0.52, -0.063],
+  sanjiaPlazaWalk,
   [-102.5, -319.3, 0.07, -0.06],
   [entranceView.point.x, entranceView.point.z, entranceView.yaw, entranceView.pitch],
   [245, 230, 3.17, -0.21],
@@ -121,6 +122,8 @@ const shoreParking: [number, number, number, number] = [
 // Leave the timetable and the middle arch beside the avatar. A first-person
 // camera has no intervening body and can look straight at the same point.
 export function arrivalFraming(key: string | undefined, firstPerson: boolean, pitch?: number) {
+  if (key === sanjiaPlazaPlace.key)
+    return firstPerson ? { offset: 0, pitch: 0.15 } : sanjiaPlazaFraming;
   if (key === "p389923")
     return firstPerson ? { offset: 0, pitch: 0.02 } : { offset: -0.6, pitch: -0.12 };
   return { offset: key === "b382397" && !firstPerson ? -0.135 : 0, pitch };

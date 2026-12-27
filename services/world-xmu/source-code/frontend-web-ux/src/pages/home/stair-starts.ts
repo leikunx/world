@@ -1,3 +1,4 @@
+import { lianxingStairStart } from "./lianxing-approach";
 import { qinyeStairStart } from "./qinye-front";
 import { sportsStairStarts } from "./sports-front";
 import { hall } from "./shangxian";
@@ -12,7 +13,7 @@ function start(x: number, z: number, yaw: number, u: number, v: number, pitch: n
   return [{ x: sx, z: sz }, -yaw, pitch] as const;
 }
 export const stairStarts: Record<string, ReturnType<typeof start>> = {
-  联兴楼: start(-566.3, 37.15, -0.3267, -11.675, 10.2, -0.13),
+  联兴楼: lianxingStairStart,
   海韵实验楼: start(847, 416, -0.09, 0, 9.3, -0.12),
   科学艺术中心: start(science.x, science.z, science.yaw, 0, science.start, -0.14),
   "科学艺术中心 · 二楼侧梯": start(

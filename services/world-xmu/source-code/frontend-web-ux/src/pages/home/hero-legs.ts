@@ -266,7 +266,10 @@ export function heroLegs(hero: T.Group) {
       foot.settle = 0;
       if (!foot.landingFixed) {
         const remaining = (1 - phase) / Math.max(cadence, 0.5);
-        const advance = Math.min(foot.ik.reach * 1.72, lead + speed * remaining);
+        // Predict the ground contact at the end of the swing. At a sprint
+        // the landing can still be more than one leg-length ahead of the hip.
+        const prediction = lead + speed * remaining;
+        const advance = lerp(Math.min(foot.ik.reach * 1.72, prediction), prediction, sprint);
         placeFoot(foot, candidate, stepYaw, advance * (1 - brake * 0.24), ground);
         const adjust = foot.swing
           ? (1 - Math.exp(-dt * 20)) * (1 - smoothstep(progress, 0.59, 0.87))
@@ -296,7 +299,7 @@ export function heroLegs(hero: T.Group) {
       foot.yaw = mixYaw(foot.takeoffYaw, foot.landingYaw, sweep);
       // Advance the swing along the flight before lifting it over the next
       // nosing. Most of the rise already comes from the change in tread.
-      const height = lerp(walk * 0.105 + jog * 0.21 + sprint * 0.31, 0.083, foot.stair);
+      const height = lerp(walk * 0.105 + jog * 0.21 + sprint * 0.322, 0.083, foot.stair);
       const arc =
         Math.sin(Math.PI * progress) * Math.sin(Math.PI * progress ** (1.2 - sprint * 0.33));
       foot.sole.y += height * arc * (0.63 + 0.37 * weight);
@@ -434,11 +437,12 @@ export function heroLegs(hero: T.Group) {
       0.017 +
       frame.weight * (0.018 * frame.walk + 0.054 * frame.jog + 0.091 * frame.sprint) +
       0.105 * frame.impact +
+      0.022 * frame.launch +
       0.033 * frame.brake;
     pelvis!.position.copy(pelvisRest);
     pelvis!.position.x += lerp(pelvisBase.x - pelvisRest.x, frame.support * 0.018, frame.weight);
     pelvis!.position.y += level + soleClearance - origin.y + bounce * frame.weight - crouch;
-    pelvis!.position.z += 0.039 * frame.launch - 0.042 * frame.brake;
+    pelvis!.position.z += 0.073 * frame.launch - 0.042 * frame.brake;
 
     let lower = 0;
     for (const foot of feet) {

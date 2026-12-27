@@ -1,7 +1,8 @@
 import { walks } from "./walk-surfaces";
 import { gradeAt } from "./campus-approaches";
 import { livingDistrict } from "./living";
-import { Campus, disk, post, ridge, round } from "./campus";
+import { Campus, disk, post, round } from "./campus";
+import { drawSanjiaStone, sanjiaStonePlacement } from "./sanjia-stone";
 import { border, gateGardens, seat } from "./gate-gardens";
 import { templeLandscape } from "./temple-landscape";
 
@@ -16,11 +17,10 @@ export function square(c: Campus) {
   }
   for (let i = -2; i <= 2; i++) seat(c, i * 3.68, 7.22 + 0.32 * Math.cos(i), 0);
   // Stone, pebbles and campus notice boards occupy the plaza edge.
-  c.place(-484.6, -100.8, -1.49);
+  const { x, z, yaw } = sanjiaStonePlacement;
+  c.place(x, z, yaw);
   c.add(disk, 0, 0.056, 0, 3.13, 0.12, 2.12, "#968b7a");
-  c.add(ridge, 0, 0.72, 0, 1.82, 1.11, 0.92, "#978f83");
-  c.solid(0, 0, 3.42, 1.68, 1.83);
-  c.sign("三家村学生广场", 0, 1.01, 0.95, 2.73, 0.45, "#00000000", "#971f1b");
+  drawSanjiaStone(c);
   for (let i = 0; i < 78; i++) {
     const angle = i * 2.4,
       r = 1.76 + 0.95 * Math.abs(Math.sin(i * 4));

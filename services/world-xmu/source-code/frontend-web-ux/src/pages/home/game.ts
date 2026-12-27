@@ -1,7 +1,10 @@
+import { atSanjiaPlaza } from "./sanjia-plaza-location";
+import { sanjiaPlazaStopId } from "./sanjia-plaza";
 import type { Floor, Support, WalkSurfaces } from "./walk-surfaces";
 import { stairCameraHeight } from "./stair-profile";
 import { subjectOf } from "./opening-route";
 import { DriveMotion } from "./drive-motion";
+import { BoardFlightMotion, type BoardFlightState } from "./board-flight-motion";
 import { plazaBikeYaw, savedPlazaView } from "./chen-plaza";
 import type { Crowd } from "./crowd";
 import type { Character } from "../../../../backend-service/save";
@@ -219,6 +222,7 @@ export class Game {
       }
     }
     this.biking = !this.biking;
+    this.boardMotion.reset();
     this.inflation = 0;
     // Movement is camera-relative in all four modes. Turning the camera to
     // the rider here would apply the same stick angle a second time.
@@ -243,6 +247,19 @@ export class Game {
   private resumeWing = false;
   // Radians about the pilot's local right axis, independent of camera pitch.
   flightTilt = 0;
+  private readonly boardMotion = new BoardFlightMotion();
+  private get ridingBoard() {
+    return (
+      this.flying &&
+      !this.falling &&
+      !this.biking &&
+      this.launchSpeed === undefined &&
+      seriesOf[this.character] === "sea"
+    );
+  }
+  get boardFlight(): BoardFlightState | undefined {
+    return this.ridingBoard ? this.boardMotion : undefined;
+  }
   // The same damped inputs move the harness and the touchdown point.
   glideRight = 0;
   glideForward = 0;
@@ -314,6 +331,7 @@ export class Game {
       this.speed !== 0 ||
       this.falling ||
       this.canopy > 0 ||
+      (this.ridingBoard && this.boardMotion.settling) ||
       (this.flying && (this.launchSpeed !== undefined || this.launchTarget > this.height))
     );
   }
@@ -862,6 +880,7 @@ export class Game {
     this.flightY = this.roofY = this.bridge = undefined;
     this.resumeWing = false;
     this.glideRight = this.glideForward = this.flightTilt = 0;
+    this.boardMotion.reset();
     this.fallSpeed = undefined;
     this.firstPerson = false;
     this.launchTarget = 0;
@@ -1034,6 +1053,7 @@ export class Game {
     this.biking = false;
     this.launchSpeed = undefined;
     this.launchTarget = this.speed = this.inflation = 0;
+    this.boardMotion.reset();
     // Apply the downward push once when the pilot starts a landing.
     this.fallSpeed = 7.5;
     this.approachPoint = target;
@@ -1349,7 +1369,12 @@ export class Game {
       if (this.height >= floor || this.height >= flightCeiling) this.launchSpeed = undefined;
       return -1;
     }
-    if (strength) p.yaw += angleDiff(heading, p.yaw) * (1 - Math.exp(-dt * 9));
+    const board = this.ridingBoard ? this.boardMotion : undefined;
+    if (board) board.advance(dt, heading, speed);
+    else {
+      this.boardMotion.reset();
+      if (strength) p.yaw += angleDiff(heading, p.yaw) * (1 - Math.exp(-dt * 9));
+    }
     const y = this.height;
     if (lift) this.launchTarget = 0;
     let ascent = lift
@@ -1363,16 +1388,21 @@ export class Game {
         : y;
     let x = p.x,
       z = p.z;
-    const step = speed * dt;
+    const step = board ? Math.hypot(board.dx, board.dz) : speed * dt;
     // Recompute every step so steering, hovering or explicit vertical
     // controls immediately take over. Keep the wall check for taller roofs.
-    if (step && !lift && !this.canTravel && y < flightCeiling)
-      ascent = Math.max(ascent, this.climbAhead(heading, speed, dt, fast ? 60 : 24));
+    if (step && strength && !lift && !this.canTravel && y < flightCeiling) {
+      const direction = board ? Math.atan2(board.dx, -board.dz) : heading;
+      ascent = Math.max(
+        ascent,
+        this.climbAhead(direction, board ? step / dt : speed, dt, fast ? 60 : 24),
+      );
+    }
     if (ascent >= this.launchTarget) this.launchTarget = 0;
     if (step) {
-      x = clamp(p.x + Math.sin(heading) * step, bounds.west, bounds.east);
-      z = clamp(p.z - Math.cos(heading) * step, bounds.north, bounds.south);
-    } else if (ascent !== y && !this.preciseApproach()) {
+      x = clamp(p.x + (board?.dx ?? Math.sin(heading) * step), bounds.west, bounds.east);
+      z = clamp(p.z + (board?.dz ?? -Math.cos(heading) * step), bounds.north, bounds.south);
+    } else if ((!board || !strength) && ascent !== y && !this.preciseApproach()) {
       // Lead a vertical input by about six degrees once clear of the surface.
       // Use actual altitude change so hovering, a ceiling or a wall never
       // translates the pilot. Explicit steering always takes precedence.
@@ -1393,23 +1423,43 @@ export class Game {
       x = p.x;
       z = p.z;
     }
-    const floor = this.airFloor(x, z);
+    let floor = this.airFloor(x, z);
+    // A fast board step, including its braking tail, can cross a narrow
+    // obstruction between two clear samples. Probe the actual travel segment.
+    if (board && step) {
+      const samples = Math.ceil(step / 0.72);
+      for (let i = 1; i < samples; i++) {
+        const point = { x: p.x + ((x - p.x) * i) / samples, z: p.z + ((z - p.z) * i) / samples };
+        if (this.canTravel && !this.canTravel(point)) {
+          x = p.x;
+          z = p.z;
+          floor = this.airFloor(x, z);
+          break;
+        }
+        floor = Math.max(floor, this.airFloor(point.x, point.z));
+      }
+    }
     // Stop at a façade and climb along it, instead of clipping or jumping to the roof.
-    if (floor > Math.max(y, ascent) + dt * 45 && step > 0) {
+    const hitWall = floor > Math.max(y, ascent) + dt * 45 && step > 0;
+    if (hitWall) {
       this.flightY = clamp(
-        lift < 0 ? ascent : y + dt * (fast ? 60 : 24),
+        lift < 0 || !strength ? ascent : y + dt * (fast ? 60 : 24),
         this.airFloor(p.x, p.z),
         flightCeiling,
       );
-      this.speed = 0;
+      x = p.x;
+      z = p.z;
     } else {
       this.flightY = clamp(ascent, floor, flightCeiling);
-      this.speed = Math.hypot(x - p.x, z - p.z) / Math.max(dt, 1e-6);
-      p.x = x;
-      p.z = z;
-      if (lift < 0 && ascent <= floor && this.waterBelow() !== undefined) {
-        this.beginLanding();
-      }
+    }
+    const dx = x - p.x,
+      dz = z - p.z;
+    this.speed = Math.hypot(dx, dz) / Math.max(dt, 1e-6);
+    if (board) p.yaw = board.finish(dt, dx, dz, p.yaw, heading, lateral, speed);
+    p.x = x;
+    p.z = z;
+    if (!hitWall && lift < 0 && ascent <= floor && this.waterBelow() !== undefined) {
+      this.beginLanding();
     }
     return -1;
   }
@@ -2420,6 +2470,16 @@ export class Game {
     else this.stride = 0;
     return this.discover();
   }
+  atLandmark(id: number) {
+    if (id === sanjiaPlazaStopId)
+      return (
+        this.walkingOnGround &&
+        !this.underground &&
+        !this.footSupport?.floor &&
+        atSanjiaPlaza(this.player.x, this.player.z)
+      );
+    return this.landmarkDistance(id) < stampRadius(id);
+  }
   private discover() {
     if (this.onOuting) return -1;
     const i = this.nearest();
@@ -2427,11 +2487,7 @@ export class Game {
     if (i === nanputuoIndex) {
       if (!this.walkingOnGround || !nanputuoApproach(this.player.x, this.player.z)) return -1;
     }
-    if (
-      stops[i] &&
-      !this.visited.has(i) &&
-      (i === nanputuoIndex || this.landmarkDistance(i) < stampRadius(i))
-    ) {
+    if (stops[i] && !this.visited.has(i) && (i === nanputuoIndex || this.atLandmark(i))) {
       this.visited.add(i);
       return i;
     }

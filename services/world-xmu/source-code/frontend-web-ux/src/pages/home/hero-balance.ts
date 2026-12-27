@@ -76,7 +76,9 @@ export function heroBalance(hero: Object3D) {
   }
 
   function pose(gait: HeroGait) {
-    const { phase, weight, walk, jog, sprint, launch, brake, turn, impact, support } = gait;
+    const { phase, walk, jog, sprint, launch, brake, turn, impact, support } = gait;
+    // Carry the braking pose through the final plant while the Run clip fades.
+    const weight = Math.max(gait.weight, 0.83 * brake);
     if (weight <= 0) return;
     for (const { bone, sampled } of joints) sampled.copy(bone.quaternion);
     posed = true;
@@ -89,11 +91,24 @@ export function heroBalance(hero: Object3D) {
     const hipYaw = -(0.083 * walk + 0.106 * jog + 0.128 * sprint) * stride - 0.051 * turn;
     const chestYaw = (0.182 * walk + 0.239 * jog + 0.296 * sprint) * stride - 0.072 * turn;
     const bank = 0.112 * turn - 0.032 * support;
-    const pitch =
-      0.051 * walk + 0.151 * jog + 0.241 * sprint + 0.172 * launch - 0.155 * brake + 0.084 * impact;
-    orient(pelvis, 0, hipYaw, 0.028 * turn - 0.043 * support, weight);
-    orient(torso, pitch, chestYaw, bank, weight);
-    orient(neck, -0.68 * pitch, -0.62 * (hipYaw + chestYaw), -0.53 * bank, weight);
+    const hipPitch = 0.025 * jog + 0.053 * sprint + 0.067 * launch - 0.038 * brake;
+    const chestPitch =
+      0.051 * walk +
+      0.151 * jog +
+      0.241 * sprint +
+      0.172 * launch -
+      0.134 * brake +
+      0.084 * impact * (1 - 0.65 * brake) -
+      0.6 * hipPitch;
+    orient(pelvis, hipPitch, hipYaw, 0.028 * turn - 0.043 * support, weight);
+    orient(torso, chestPitch, chestYaw, bank, weight);
+    orient(
+      neck,
+      -0.68 * (chestPitch + hipPitch),
+      -0.62 * (hipYaw + chestYaw),
+      -0.53 * bank,
+      weight,
+    );
 
     const amplitude = (0.31 * walk + 0.49 * jog + 0.68 * sprint) * (1 - 0.63 * brake);
     const swing = Math.cos(p - 0.12);

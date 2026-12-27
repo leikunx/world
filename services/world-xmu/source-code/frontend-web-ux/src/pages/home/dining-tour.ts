@@ -85,6 +85,13 @@ export function atDining(place: Place): Place {
   const [x, , z, u, , v] = stop.views[0];
   return {
     ...place,
+    ...((place.key === "b382450" || place.key === "p389981") && {
+      access: {
+        label: "东门入口 · 模拟用餐",
+        hint: "从红色招牌下进东门。沿过道到窗口点餐，或走楼梯到二楼。餐点为游戏模拟。",
+      },
+      pitch: -0.1,
+    }),
     ...(place.key === lingyunDiningReference.key && {
       displayName: lingyunDiningReference.displayName,
       access: lingyunDiningReference.access,

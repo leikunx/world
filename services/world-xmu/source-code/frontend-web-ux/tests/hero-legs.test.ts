@@ -2,7 +2,8 @@ import { expect, test } from "bun:test";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { heroLegs, type FootGround } from "../src/pages/home/hero-legs";
-import type { HeroGait } from "../src/pages/home/hero-gait";
+import { heroBalance } from "../src/pages/home/hero-balance";
+import { heroGait, type HeroGait } from "../src/pages/home/hero-gait";
 
 const dt = 1 / 60;
 const flat = () => 0;
@@ -40,7 +41,7 @@ async function pilot(character: string) {
     const knee = scene.getObjectByName("Shin_" + side)!;
     const boot = scene.getObjectByName("Boot_" + side)!;
     const sole = new T.Vector3();
-    const forward = character === "lanyu" ? 0.043 : 0.041;
+    const forward = boot.getWorldPosition(sole).y > 0.12 ? 0.043 : 0.041;
     const rest = boot
       .getWorldPosition(sole)
       .add(new T.Vector3(side === "L" ? 0.004 : -0.004, -sole.y, forward));
@@ -82,19 +83,41 @@ async function pilot(character: string) {
     };
   });
   const mixer = new T.AnimationMixer(scene);
-  mixer.clipAction(animations.find((clip) => clip.name === "Idle")!).play();
-  function frame(gait: HeroGait, ground: FootGround, x: number, z: number, heading = 0) {
+  const idle = mixer.clipAction(animations.find((clip) => clip.name === "Idle")!).play();
+  const run = mixer.clipAction(animations.find((clip) => clip.name === "Run")!);
+  const balance = heroBalance(scene)!;
+  let current = idle;
+  function frame(
+    gait: HeroGait,
+    ground: FootGround,
+    x: number,
+    z: number,
+    heading = 0,
+    movement?: { speed: number; stride: number },
+  ) {
     scene.position.set(x, ground(x, z) + 0.022, z);
     scene.rotation.y = heading;
     legs.reset();
+    if (movement) {
+      balance.reset();
+      const action = movement.stride && movement.speed > 0.1 ? run : idle;
+      if (action !== current) {
+        current.fadeOut(0.18);
+        action.reset().fadeIn(0.18).play();
+        current = action;
+      }
+      action.timeScale = action === run ? 0 : 0.35;
+      if (action === run) action.time = (movement.stride / (Math.PI * 2)) % 1;
+    }
     mixer.update(gait.dt);
+    if (movement) balance.pose(gait);
     legs.pose(gait, ground);
     scene.updateMatrixWorld(true);
     scene.traverse((node) => {
       if (node instanceof T.SkinnedMesh) node.skeleton.update();
     });
   }
-  return { feet, frame, pelvis, legs, mixer };
+  return { feet, frame, pelvis, legs, mixer, scene };
 }
 
 for (const name of ["lanyu", "qingxian"]) {
@@ -247,6 +270,110 @@ for (const name of ["lanyu", "qingxian"]) {
           previous[j]!.copy(knee);
         }
       }
+    }
+  });
+}
+
+const ridge: FootGround = (_x, z) =>
+  z < 5 || z > 21 ? 0 : 1.65 * Math.sin((Math.PI * (z - 5)) / 16) ** 2;
+
+for (const name of ["lanyu", "qingxian", "linyu", "zhiqing"]) {
+  test(`${name} leans from the hips, keeps support across a ridge and finishes braking`, async () => {
+    for (const hz of [30, 60]) {
+      const { feet, frame, pelvis, scene } = await pilot(name);
+      const gait = heroGait();
+      const torso = scene.getObjectByName("Torso")!;
+      const leftHand = scene.getObjectByName("Hand_L")!;
+      const rightHand = scene.getObjectByName("Hand_R")!;
+      const rotation = new T.Quaternion();
+      const up = new T.Vector3();
+      const pitch = (bone: T.Object3D) => {
+        up.set(0, 1, 0).applyQuaternion(bone.getWorldQuaternion(rotation));
+        return Math.atan2(up.z, up.y);
+      };
+      const movement = { x: 0, z: 0, yaw: Math.PI, speed: 0, stride: 0 };
+      const anchors: ({ cycle: number; sole: T.Vector3 } | undefined)[] = [];
+      const contactCounts = [
+        [0, 0],
+        [0, 0],
+      ];
+      let previousPitch = 0;
+      let peakHipPitch = 0;
+      let peakHipLead = 0;
+      let peakJogSwing = 0;
+      let peakSprintSwing = 0;
+      let lastSprintContact: { step: number; z: number } | undefined;
+      let sprintSteps = 0;
+      let stopped: T.Vector3[] | undefined;
+      for (let i = 0; i <= 4.5 * hz; i++) {
+        const t = i / hz;
+        const desired = t < 0.3 || t >= 3.2 ? 0 : t < 1 ? 4.35 : 10;
+        movement.speed += T.MathUtils.clamp(desired - movement.speed, -29 / hz, 29 / hz);
+        movement.z += movement.speed / hz;
+        movement.stride += (movement.speed / hz) * 2.48;
+        const sampled = gait.sample(movement, 1 / hz);
+        frame(sampled, ridge, 0, movement.z, 0, movement);
+        const chestPitch = pitch(torso);
+        const swing = Math.abs(
+          leftHand.getWorldPosition(new T.Vector3()).z -
+            rightHand.getWorldPosition(new T.Vector3()).z,
+        );
+        if (t >= 0.7 && t < 1) peakJogSwing = Math.max(peakJogSwing, swing);
+        if (t >= 1.5 && t < 3.2) peakSprintSwing = Math.max(peakSprintSwing, swing);
+        if (t >= 1 && t < 1.45) {
+          peakHipPitch = Math.max(peakHipPitch, pitch(pelvis));
+          peakHipLead = Math.max(
+            peakHipLead,
+            pelvis.getWorldPosition(new T.Vector3()).z - movement.z,
+          );
+        }
+        if (t >= 3.2)
+          expect(Math.abs(chestPitch - previousPitch)).toBeLessThan(hz === 30 ? 0.08 : 0.046);
+        previousPitch = chestPitch;
+
+        const stance = 0.62 * sampled.walk + 0.43 * sampled.jog + 0.32 * sampled.sprint;
+        for (const [j, foot] of feet.entries()) {
+          const gap = foot.gap(ridge);
+          expect(gap).toBeGreaterThan(-0.006);
+          const phase = sampled.phase + j * 0.5;
+          const cycle = Math.floor(phase);
+          const progress = (phase - cycle) / stance;
+          if (sampled.speed > 3 && progress >= 0.22 && progress < 0.56) {
+            const sole = foot.centre();
+            const anchor = anchors[j];
+            if (anchor?.cycle === cycle) {
+              expect(Math.hypot(sole.x - anchor.sole.x, sole.z - anchor.sole.z)).toBeLessThan(
+                0.035,
+              );
+            } else {
+              anchors[j] = { cycle, sole };
+              if (t >= 1.5 && t < 3.2) {
+                const step = 2 * cycle - j;
+                if (lastSprintContact?.step === step - 1) {
+                  const expected = sampled.speed / (2 * sampled.cadence);
+                  expect(Math.abs(sole.z - lastSprintContact.z - expected)).toBeLessThan(0.11);
+                  sprintSteps++;
+                }
+                lastSprintContact = { step, z: sole.z };
+              }
+            }
+            expect(gap).toBeLessThan(0.045);
+            if (movement.z > 5 && movement.z < 21) contactCounts[movement.z < 13 ? 0 : 1]![j]!++;
+          }
+        }
+        if (t >= 4) {
+          stopped ??= feet.map((foot) => foot.centre());
+          for (const [j, foot] of feet.entries()) {
+            expect(foot.centre().distanceTo(stopped[j]!)).toBeLessThan(0.002);
+            expect(foot.gap(ridge)).toBeLessThan(0.022);
+          }
+        }
+      }
+      for (const counts of contactCounts) expect(Math.min(...counts)).toBeGreaterThan(0);
+      expect(sprintSteps).toBeGreaterThan(5);
+      expect(peakHipPitch).toBeGreaterThan(0.08);
+      expect(peakHipLead).toBeGreaterThan(0.055);
+      expect(peakSprintSwing).toBeGreaterThan(peakJogSwing + 0.08);
     }
   });
 }

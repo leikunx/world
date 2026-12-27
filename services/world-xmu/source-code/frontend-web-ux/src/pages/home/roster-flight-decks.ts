@@ -330,6 +330,9 @@ export function makeTide(parent: T.Group): FlightProp {
   parent.add(foam);
   const node = new T.Object3D();
   const wakeStart = new T.Vector3();
+  const wakeHeading = new T.Quaternion();
+  const worldUp = new T.Vector3(0, 1, 0);
+  const worldHeading = new T.Quaternion();
 
   return ({
     open,
@@ -337,12 +340,13 @@ export function makeTide(parent: T.Group): FlightProp {
     launch,
     landing,
     descent,
-    speed,
+    speed: poseSpeed,
     boost,
-    turn,
+    turn: poseTurn,
     time,
     anchors,
     seaDeck,
+    boardFlight,
   }) => {
     if (seaDeck) {
       seaDeck.decompose(board.position, board.quaternion, board.scale);
@@ -353,8 +357,8 @@ export function makeTide(parent: T.Group): FlightProp {
       board.position.y -= 0.095 * descent * (1 - landing);
       board.rotation.set(
         0.14 * (1 - deploy) + 0.064 * boost - 0.054 * descent,
-        -turn * 0.16,
-        -turn * 0.13 + 0.52 * landing,
+        -poseTurn * 0.16,
+        -poseTurn * 0.13 + 0.52 * landing,
       );
       board.scale.setScalar(0.06 + 0.94 * open);
     }
@@ -364,7 +368,25 @@ export function makeTide(parent: T.Group): FlightProp {
 
     board.updateMatrix();
     wakeStart.set(0, -0.063, 0.6).applyMatrix4(board.matrix);
-    const wakeSpeed = 0.27 + 0.64 * speed + 0.15 * boost;
+    let speed = poseSpeed;
+    let turn = poseTurn;
+    let wakeMotion = 1;
+    wakeHeading.identity();
+    if (boardFlight) {
+      const { vx, vz } = boardFlight;
+      const travelSpeed = Math.hypot(vx, vz);
+      speed = smooth(travelSpeed, 0, 29);
+      wakeMotion = smooth(travelSpeed, 0.8, 8);
+      turn = 0;
+      // Orient both batches against world travel, then express the same tail
+      // point in their rotated frame so the attachment stays put as yaw changes.
+      worldHeading.setFromAxisAngle(worldUp, Math.atan2(-vx, -vz));
+      parent.getWorldQuaternion(wakeHeading).invert().multiply(worldHeading);
+    }
+    wake.mesh.quaternion.copy(wakeHeading);
+    foam.quaternion.copy(wakeHeading);
+    wakeStart.applyQuaternion(wakeHeading.invert());
+    const wakeSpeed = wakeMotion * (0.27 + 0.64 * speed + 0.15 * boost);
     const breaking = airborne ? 0 : Math.sin(Math.PI * smooth(landing, 0, 0.48));
     wake.update(open * wakeSpeed + breaking * 0.18, 0.65 + 0.49 * speed, (point, path, u) => {
       const phase = time * 6 - u * 12 + path * 2;
@@ -380,7 +402,7 @@ export function makeTide(parent: T.Group): FlightProp {
         wakeStart.z + (0.58 + 4.35 * speed + 1.18 * boost) * u,
       );
     });
-    foam.visible = open > 0.025 || breaking > 0.025;
+    foam.visible = open * wakeMotion > 0.025 || breaking > 0.025;
     for (let index = 0; index < foam.count && foam.visible; index++) {
       const phase = index * 2.39996;
       const u = airborne ? (time * (0.72 + 0.33 * speed) + index * 0.1237) % 1 : landing;
@@ -394,7 +416,7 @@ export function makeTide(parent: T.Group): FlightProp {
       const size =
         (0.018 + (0.018 * (index % 6)) / 5) *
         Math.sin(Math.PI * u) *
-        (0.78 * open + 0.4 * breaking);
+        (0.78 * open * wakeMotion + 0.4 * breaking);
       node.scale.set(size * 0.58, size, size * (1 + speed * 1.65));
       node.rotation.set(phase * 0.4, time * 3 + phase, 0);
       node.updateMatrix();

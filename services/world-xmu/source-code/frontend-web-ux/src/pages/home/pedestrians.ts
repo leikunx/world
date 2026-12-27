@@ -4,6 +4,7 @@ import { terrainHeight, tunnelFloor } from "./relief";
 import { Crowd, floorAt, type Walker } from "./crowd";
 import { gait, skeleton } from "./pedestrian-gait";
 import { pedestrianShapes } from "./pedestrian-shapes";
+import { sanjiaSeatBlend, sanjiaStudentActivity, sanjiaStudentFloor } from "./sanjia-students";
 import type { Game } from "./game";
 
 // Base cloth, trousers and bag are independent of the order in a render
@@ -34,6 +35,7 @@ const trainers = colors(0xffffff, 0xbecbda, 0x556378, 0xf3e7dc, 0xe0e2d8, 0x603f
 
 export function pedestrians(scene: T.Scene, game: Game, mobile = false) {
   const crowd = (game.crowd = new Crowd());
+  crowd.addSanjiaStudent();
   // The district may stream in after the gate. Reserve room for the
   // eight counter staff without resizing the street batches on arrival.
   const count = crowd.people.length + 8;
@@ -164,6 +166,9 @@ export function pedestrians(scene: T.Scene, game: Game, mobile = false) {
   }
   function draw(p: Walker, t: number, ground: number, near: boolean) {
     const { id, scale } = p;
+    const activity = sanjiaStudentActivity(p);
+    const seated = sanjiaSeatBlend(p);
+    const reading = activity === "browse" || activity === "queue";
     const shirtColor = tops[(id * 5) % tops.length]!,
       pants = jeans[(id * 17 + 3) % jeans.length]!;
     const tone = (id * 7) % tint.length;
@@ -182,7 +187,7 @@ export function pedestrians(scene: T.Scene, game: Game, mobile = false) {
     const { hip, swing, weight, stride } = pose,
       reaction = p.flinch;
     const breath = Math.sin(t * 2.56 + id) * 0.004;
-    const lean = -0.064 * stride + 0.38 * reaction;
+    const lean = -0.064 * stride + 0.38 * reaction - 0.12 * seated;
     const twist = 0.134 * swing + 0.37 * reaction * p.side;
     const tilt = -weight * 1.3 + 0.18 * p.side * reaction;
     chest.copy(matrix(base, weight, hip + breath, 0, lean, twist, tilt));
@@ -193,7 +198,8 @@ export function pedestrians(scene: T.Scene, game: Game, mobile = false) {
       if (pack !== -1) put(bag[pack]!, chest, white);
       // Local -Z faces forward. A positive world yaw is a negative Y
       // rotation, so the glance must counter both the chest and the yaw.
-      const glance = 0.085 * Math.sin(t * 1.9 + id * 3.8) - 0.81 * p.look;
+      const glance =
+        (reading ? 0.23 : 0.085) * Math.sin(t * (reading ? 1.05 : 1.9) + id * 3.8) - 0.81 * p.look;
       put(
         head[style]!,
         matrix(
@@ -201,7 +207,7 @@ export function pedestrians(scene: T.Scene, game: Game, mobile = false) {
           0,
           0.558,
           0,
-          -lean * 0.79 + 0.025 * Math.sin(t * 2.9 + id),
+          -lean * 0.79 + 0.025 * Math.sin(t * 2.9 + id) + (reading ? 0.12 : 0) - 0.13 * seated,
           glance - twist * 0.86,
           -tilt * 0.5,
         ),
@@ -231,8 +237,8 @@ export function pedestrians(scene: T.Scene, game: Game, mobile = false) {
       const y = hip + 0.39 + breath + shoulder * tilt;
       const z = -shoulder * Math.sin(twist) + 0.39 * lean;
       const wave = 0.37 * swing * side;
-      const upper = wave - 0.09 + 0.47 * reaction;
-      const lower = wave + 0.18 + 0.14 * stride + 1.3 * reaction + 0.21 * p.alert;
+      const upper = wave - 0.09 + 0.47 * reaction + 0.54 * seated;
+      const lower = wave + 0.18 + 0.14 * stride + 1.3 * reaction + 0.21 * p.alert + 0.83 * seated;
       const out = side * (0.115 + 0.47 * reaction);
       const ex = x + 0.28 * Math.sin(out),
         ey = y - 0.28 * Math.cos(upper) * Math.cos(out),
@@ -333,7 +339,7 @@ export function pedestrians(scene: T.Scene, game: Game, mobile = false) {
         bounds.center.set(p.x, p.tunnel ? tunnelFloor + 1 : terrainHeight(p.x, p.z) + 0.87, p.z);
         if (!frustum.intersectsSphere(bounds)) continue;
       }
-      const ground = floorAt(p.tunnel, p.x, p.z, game);
+      const ground = sanjiaStudentFloor(p, p.x, p.z, game) ?? floorAt(p.tunnel, p.x, p.z, game);
       if (photo && !filming && fillsStill(camera, p.x, ground + 0.87, p.z, 1.74, 0.28, 0.28))
         continue;
       const sq = (eye.x - p.x) ** 2 + (eye.y - ground - 1) ** 2 + (eye.z - p.z) ** 2;

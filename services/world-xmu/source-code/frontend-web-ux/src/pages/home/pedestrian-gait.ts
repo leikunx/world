@@ -1,5 +1,6 @@
 import { clamp, type Game } from "./game";
 import { floorAt, type Walker } from "./crowd";
+import { sanjiaSeatBlend, sanjiaStudentFloor } from "./sanjia-students";
 
 function leg() {
   return {
@@ -50,8 +51,10 @@ function plant(
   out.x = side * (0.106 - 0.015 * motion);
   const x = p.x + (dx * out.foot - dz * out.x) * p.scale;
   const z = p.z + (dz * out.foot + dx * out.x) * p.scale;
-  const contact = floorAt(p.tunnel, x, z, game);
-  const front = floorAt(p.tunnel, x + dx * 0.145 * p.scale, z + dz * 0.145 * p.scale, game);
+  const fx = x + dx * 0.145 * p.scale;
+  const fz = z + dz * 0.145 * p.scale;
+  const contact = sanjiaStudentFloor(p, x, z, game) ?? floorAt(p.tunnel, x, z, game);
+  const front = sanjiaStudentFloor(p, fx, fz, game) ?? floorAt(p.tunnel, fx, fz, game);
   const slope = clamp((front - contact) / (0.145 * p.scale), -0.42, 0.42);
   out.base = (contact - ground) / p.scale;
   out.slope = Math.atan(slope);
@@ -96,6 +99,14 @@ export function gait(pose: Pose, p: Walker, ground: number, game?: Game) {
   pose.weight = -0.024 * Math.sin(tau * phase) * motion;
   const target = 0.938 - (0.5 + 0.5 * Math.cos(2 * tau * (phase - 0.035))) * 0.036 * motion;
   pose.hip = Math.min(target, reach(pose.left), reach(pose.right)) - 0.066 * p.flinch;
+  const seated = sanjiaSeatBlend(p);
+  if (seated > 0) {
+    pose.hip += (0.57 / p.scale - pose.hip) * seated;
+    for (const leg of [pose.left, pose.right]) {
+      leg.foot += (0.44 / p.scale - leg.foot) * seated;
+      leg.height += (0.076 / p.scale - leg.height) * seated;
+    }
+  }
   bend(pose.left, pose.hip);
   bend(pose.right, pose.hip);
 }

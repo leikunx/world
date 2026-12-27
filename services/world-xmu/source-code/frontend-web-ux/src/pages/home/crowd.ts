@@ -2,6 +2,13 @@ import type { Fleet } from "./transit-fleet";
 import { angleDiff, clamp, groundLevel, type Game, type Point } from "./game";
 import { terrainHeight, tunnelFloor, tunnelZ } from "./relief";
 import { contactTime, personalRadius as radius, type Body } from "./crowd-contact";
+import {
+  sanjiaStudentActivity,
+  sanjiaStudentFloor,
+  sanjiaStudentWalk,
+  startSanjiaStudent,
+  stepSanjiaStudent,
+} from "./sanjia-students";
 import { besidePromenade, onWalk, routes, type Walk } from "./walking-routes";
 
 export function floorAt(tunnel: boolean, x: number, z: number, game?: Game) {
@@ -213,6 +220,14 @@ export class Crowd {
       for (const q of p.neighbours) if (q.id < p.id) clampOut(p, q.x, q.z, 0.62);
   }
 
+  addSanjiaStudent() {
+    if (this.people.some((p) => p.route === sanjiaStudentWalk)) return;
+    const person = new Walker(sanjiaStudentWalk, this.people.length, 0);
+    startSanjiaStudent(person);
+    this.people.push(person);
+    this.index();
+  }
+
   // Rebuild short lists at 8 Hz. People cannot close the extra three
   // metres of search margin between queries. No per-frame all-pairs loop.
   private index() {
@@ -247,18 +262,20 @@ export class Crowd {
       this.nextIndex = this.elapsed + 0.125;
     }
     this.focus.length = 0;
-    // Street routes have no indoor storey. A pedestrian below the gallery
-    // must not push a diner through the rail at the same map coordinates.
-    const live =
+    // Keep pedestrian contact local to the player's floor. Only the
+    // Sanjia student route continues through the dining hall entrance.
+    const grounded =
       game &&
       game.passengerY === undefined &&
       !game.flying &&
       !game.boating &&
       !game.onBridge &&
-      !game.onRoof &&
-      !game.footSupport?.floor;
+      !game.onRoof;
+    const floor = grounded ? game.footSupport?.floor : undefined;
+    const live = grounded && !floor;
+    const campusStudent = grounded && !game.underground && (!floor || floor === 1);
     const { actor, parked } = this;
-    if (live)
+    if (live || campusStudent)
       setBody(
         actor,
         game.subject,
@@ -273,7 +290,7 @@ export class Crowd {
       const x = p.x,
         z = p.z;
       const near =
-        live &&
+        (route === sanjiaStudentWalk ? campusStudent : live) &&
         p.tunnel === actor.tunnel &&
         Math.abs(x - actor.x) < 32 &&
         Math.abs(z - actor.z) < 32;
@@ -283,12 +300,19 @@ export class Crowd {
         !p.tunnel &&
         Math.abs(x - parked.x) < 6 &&
         Math.abs(z - parked.z) < 6;
-      if (near) this.focus.push(p);
       p.flinch = Math.max(0, p.flinch - dt * 1.3);
       p.cooldown = Math.max(0, p.cooldown - dt);
       p.avoiding = Math.max(0, p.avoiding - dt);
       p.alert = Math.max(0, p.alert - dt * 1.7);
       p.look *= 1 - dt * 3;
+      if (route === sanjiaStudentWalk) {
+        const sameLevel =
+          near && game && Math.abs(sanjiaStudentFloor(p, x, z, game)! - game.height) < 0.62;
+        if (sameLevel && sanjiaStudentActivity(p) !== "seated") this.focus.push(p);
+        stepSanjiaStudent(p, dt, game, sameLevel ? actor : car ? parked : undefined);
+        continue;
+      }
+      if (near) this.focus.push(p);
       const corner = (p.progress % route.half) - route.span;
       const speed = corner > -0.48 ? Math.min(p.cruise, 0.38 + route.radius * 1.21) : p.cruise;
       // Pause to take in the view, with a personal clock and a soft

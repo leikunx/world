@@ -202,12 +202,13 @@ export function moduleGroup(id: string) {
   if (/^(map-survey|outline-transfer|chase-motion|entrance-camera|drive-motion)\.ts$/.test(file))
     return "streets";
   // Keep the first street view's instanced building detail and roof contacts together.
-  if (/^(static-batches|roof-surfaces|window-detail)\.ts$/.test(file)) return "streets";
+  if (/^(static-batches|roof-surfaces|window-detail|chemistry-hall-lot)\.ts$/.test(file))
+    return "streets";
   // The opening view shares frame sizing and its draw pass. Desktop effects
   // and district shaders load when their respective views need them.
   if (file === "quality.ts" || file === "draw-scene.ts") return "streets";
   if (
-    /^(gate-clearance|road-markings|gate-gardens|danan-gate|danan-details|danan-planting|foundation|building-grades|relief|siming-range|kindergarten-bank|kindergarten-ground|terrain|grades|noise|beach-profile|swans|atmosphere|campus|plants|gate-stone|signs)\.ts$/.test(
+    /^(gate-clearance|road-markings|gate-gardens|danan-gate|qunxian-gate|danan-details|danan-planting|foundation|building-grades|relief|siming-range|kindergarten-bank|kindergarten-ground|terrain|grades|noise|beach-profile|swans|atmosphere|campus|plants|gate-stone|signs)\.ts$/.test(
       file,
     )
   )
@@ -222,7 +223,7 @@ export function moduleGroup(id: string) {
   // A local square and the full district share one fitted step reader.
   if (/^(walk-surfaces|vicinity|area-frame|opening-area)\.ts$/.test(file)) return "vicinity";
   if (
-    /^(pedestrians|pedestrian-(shapes|gait)|crowd(-contact)?|walking-routes|still-framing)\.ts$/.test(
+    /^(pedestrians|pedestrian-(shapes|gait)|crowd(-contact)?|walking-routes|still-framing|sanjia-students)\.ts$/.test(
       file,
     )
   )
@@ -233,6 +234,8 @@ export function moduleGroup(id: string) {
   if (file === "danan-bus.ts") return "actors";
   // Proximity scheduling uses the opening collision and transfer state.
   if (file === "nearby.ts") return "actors";
+  // Game updates use flight motion and the Sanjia stop coordinates.
+  if (/^(board-flight-motion|sanjia-plaza(-location)?)\.ts$/.test(file)) return "actors";
   // Character visuals share the opening rig chunk. The leg solver reads
   // ground contact from the game, so keep the game and chassis below it.
   if (
@@ -301,9 +304,9 @@ export function moduleGroup(id: string) {
   // Only the assembled district builds entrances and dining interiors.
   // Haiyun's relocated dining halls share the support index with the other
   // dining rooms. Keep these together and leave room in the east chunk.
-  // The Qinye landing and its palette also serve the district stairs.
+  // Keep the Qinye palette and Lianxing arrival coordinates with their stairs.
   if (
-    /^(campus-approaches|science-stone|science-portico|science-roof|landmark-stairs|qinye-landing|living-palette|housing-steps|stairwell|lianxing-stairs|porch-plan|haiyun-neighbors|haiyun-life|dining-rooms|furong-dining|nanguang-dining)\.ts$/.test(
+    /^(campus-approaches|science-stone|science-portico|science-roof|landmark-stairs|qinye-landing|living-palette|housing-steps|stairwell|lianxing-(approach|stairs)|porch-plan|haiyun-neighbors|haiyun-life|dining-rooms|furong-dining|nanguang-(counter|dining))\.ts$/.test(
       file,
     )
   )

@@ -1,13 +1,57 @@
+import { DoubleSide, Mesh, MeshBasicMaterial, PlaneGeometry } from "three";
 import { entranceArea } from "./campus-approaches";
 import type { Campus } from "./campus";
 import { walks } from "./walk-surfaces";
 import { canteen } from "./nanguang-plan";
-import { buffet, lights, table } from "./dining-rooms";
+import { lights, table } from "./dining-rooms";
+import { nanguangCounter } from "./nanguang-counter";
+import { nanguangStations } from "./nanguang-stations";
 import { partition, rail, slab, stairFlight } from "./stairwell";
 
 const lime = "#e7dec8",
   red = "#983f2f",
   green = "#37625b";
+
+const windowSide = -1;
+const windowRow = 4;
+const windowV = -3.9 - 5.09 * windowRow;
+const windowWidth = 3.21;
+const windowHeight = 2.68;
+const pane = new PlaneGeometry(windowWidth, windowHeight);
+const glass = new MeshBasicMaterial({
+  color: "#cbdcda",
+  transparent: true,
+  opacity: 0.09,
+  depthWrite: false,
+  side: DoubleSide,
+});
+
+function windowWall(c: Campus, u: number, first: number, second: number) {
+  const wallBack = -44.16,
+    wallFront = 0.04;
+  const wallBottom = -0.125,
+    wallTop = 11.705;
+  const left = windowV - windowWidth / 2,
+    right = windowV + windowWidth / 2;
+  const piece = (b: number, f: number, low: number, high: number) =>
+    c.box(u, (low + high) / 2, (b + f) / 2, 0.36, high - low, f - b, lime);
+  piece(wallBack, left, wallBottom, wallTop);
+  piece(right, wallFront, wallBottom, wallTop);
+  let bottom = wallBottom;
+  for (const [floor, y] of [first, second].entries()) {
+    const middle = y + 2.33;
+    piece(left, right, bottom, middle - windowHeight / 2);
+    bottom = middle + windowHeight / 2;
+    const window = new Mesh(pane, glass);
+    const at = c.project(u, windowV);
+    window.name = `nanguang-window-${floor + 1}`;
+    window.position.set(at.x, c.base! + middle, at.z);
+    window.rotation.y = c.axis + (windowSide * Math.PI) / 2;
+    c.scene.add(window);
+  }
+  piece(left, right, bottom, wallTop);
+}
+
 export function nanguangRooms(c: Campus, doorway: number) {
   entranceArea(c, "南光餐厅", "Nanguang Dining Hall", 0, -16, 18.3, 57);
   const { rise } = canteen;
@@ -19,10 +63,10 @@ export function nanguangRooms(c: Campus, doorway: number) {
   // inside the building when turning away from the street-facing windows.
   walks(c).wall(c, 0, 0.096, 2 * doorway, 0.35, c.base! + 3.08, c.base! + 11.84);
   // OSM 154987224. Retain the narrower service wing beyond the dining room.
-  for (const s of [-1, 1]) {
-    c.box(s * half, 5.79, -22.06, 0.36, 11.83, 44.2, lime);
-    c.solid(s * half, -22.06, 0.36, 44.2, 12);
-  }
+  c.box(-windowSide * half, 5.79, -22.06, 0.36, 11.83, 44.2, lime);
+  // Clear one already-modeled side window per floor for the seated view.
+  windowWall(c, windowSide * half, first, second);
+  for (const s of [-1, 1]) c.solid(s * half, -22.06, 0.36, 44.2, 12);
   c.box(0.02, 5.8, -43.7, 17.74, 11.75, 1.04, lime);
   c.solid(0.02, -43.7, 17.74, 1.04, 12);
   c.box(3.62, 5.73, -59.61, 10.97, 11.79, 31.62, "#b37853");
@@ -81,13 +125,15 @@ export function nanguangRooms(c: Campus, doorway: number) {
     [1, first, second - 0.31, red],
     [2, second, 11.48, green],
   ] as const) {
-    const menu = level === 1 ? ["早点", "大众菜", "糕点"] : ["热菜", "面食", "汤品"];
-    for (let i = 0; i < 3; i++) buffet(c, -5.4 + i * 5.4, y, -40.77, 5.33, menu[i]!, color);
+    for (const station of nanguangStations)
+      if (station.floor === level) nanguangCounter(c, station, y, color);
+    c.sign("游戏模拟", 0, y + 2.94, -43.13, 2.15, 0.22, color, "#ffefd0");
     for (const s of [-1, 1]) {
       const u = s * 8.56;
       for (let j = 0; j < 8; j++) {
         const v = -3.9 - 5.09 * j;
-        c.box(u, y + 2.33, v, 0.075, 2.68, 3.21, "#60797a");
+        if (s !== windowSide || j !== windowRow)
+          c.box(u, y + 2.33, v, 0.075, windowHeight, windowWidth, "#60797a");
         c.box(u, y + 0.95, v, 0.23, 0.15, 3.43, "#f3e6c3");
         c.box(u, y + 2.16, v, 0.12, 0.074, 3.28, lime);
         c.box(u, y + 2.33, v, 0.12, 2.67, 0.071, lime);

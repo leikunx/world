@@ -2,7 +2,17 @@ import type { Campus } from "./campus";
 import { approach } from "./campus-approaches";
 import { GradedPaving } from "./graded-paving";
 import { Finishes, fitOut, lettering } from "./interior-finish";
-import { along, galleryEntry, rows, storefront, type Row, type Unit } from "./public-places";
+import {
+  along,
+  galleryEntry,
+  rows,
+  shopDoorHalfWidth,
+  shopFront as front,
+  shopRear as rear,
+  storefront,
+  type Row,
+  type Unit,
+} from "./public-places";
 import { bank, market } from "./shop-interiors";
 import { partition, rail, slab } from "./stairwell";
 import { walks } from "./walk-surfaces";
@@ -11,8 +21,6 @@ const grey = "#827e74",
   trim = "#e1d8c7",
   steel = "#465b5e",
   bronze = "#a7834e";
-const front = -3.45,
-  rear = -10.76;
 const white = "#f5f0e2";
 const cover = 3.26;
 
@@ -21,7 +29,8 @@ function shop(c: Campus, skin: Finishes, row: Row, unit: Unit) {
   const left = u - r,
     right = u + r;
   const grocery = brand === "market" || brand === "grocer";
-  const half = 1.56;
+  const boc = brand === "boc";
+  const half = shopDoorHalfWidth;
   const register = brand === "market" ? "右" : "左";
   const floor = walks(c);
   floor.room(
@@ -31,18 +40,20 @@ function shop(c: Campus, skin: Finishes, row: Row, unit: Unit) {
     rear,
     front,
     0,
-    grocery ? "冷柜在里侧 · 收银在入口" + register + "侧" : "进门左侧自助区 · 右侧等候区",
+    boc
+      ? "模拟大厅 · 前方柜台 · 可原路退出"
+      : grocery
+        ? "冷柜在里侧 · 收银在入口" + register + "侧"
+        : "进门左侧自助区 · 右侧等候区",
   );
-  floor.room(
-    c,
-    left,
-    right,
-    front,
-    0.55,
-    0,
-    grocery ? sign + " · 玻璃门进店" : sign + " · 玻璃门进大厅",
-    { openAir: true },
-  );
+  const gallery = (l: number, h: number, hint: string) =>
+    floor.room(c, l, h, front, 0.55, 0, hint, { openAir: true });
+  if (boc) {
+    const window = "固定玻璃 · 进大厅请沿廊到中央开口";
+    gallery(left, u - half, window);
+    gallery(u - half, u + half, "游戏大厅入口 · 向前穿过开口");
+    gallery(u + half, right, window);
+  } else gallery(left, right, sign + (grocery ? " · 玻璃门进店" : " · 玻璃门进大厅"));
   skin.floor(c, left, right, rear, front, 0, grocery ? "#ded1b9" : "#d9d6c9", 1);
   for (const d of [-1, 1]) {
     const end = u + d * (r - 0.14);
@@ -71,6 +82,7 @@ function shop(c: Campus, skin: Finishes, row: Row, unit: Unit) {
   partition(c, [left, right, front - 0.135, front + 0.135], 2.67, cover, color);
   c.box(u, 2.71, front + 0.182, 3.4, 0.14, 0.15, steel);
   c.box(u, 0.024, front, 3.09, 0.034, 0.35, grey);
+  if (boc) lettering(c, "游戏大厅入口", u, 2.96, front + 0.16, 2.52, 0.32, color, white);
   lettering(c, "出  口", u, 2.94, front - 0.155, 1.49, 0.37, "#276250", white, Math.PI);
   const text = storefront(row, unit);
   const board = grocery ? 8.35 : 9.4;
@@ -105,8 +117,8 @@ function shop(c: Campus, skin: Finishes, row: Row, unit: Unit) {
     outline: [
       along(row, left, rear),
       along(row, right, rear),
-      along(row, right, 1),
-      along(row, left, 1),
+      along(row, right, boc ? front : 1),
+      along(row, left, boc ? front : 1),
     ],
   });
 }
@@ -259,7 +271,7 @@ export function shoppingRow(c: Campus, row: Row, roofBase: number, height: numbe
     const { front: toe, deck } = approach(c, x, 0.55, 2.56, width, floor, 3, "#aaa39a");
     const entrance = row.shops.find((unit) => unit.u === x);
     deck.hint = entrance
-      ? entrance.title + " · 玻璃门入口"
+      ? entrance.title + (entrance.brand === "boc" ? " · 游戏大厅入口" : " · 玻璃门入口")
       : second
         ? galleryEntry(row).direction
         : towards(last);

@@ -1,0 +1,159 @@
+#nanguangMeal {
+  position: absolute;
+  bottom: calc(var(--bottom) + 94px);
+  left: 50%;
+  display: flex;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  transform: translateX(-50%);
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  pointer-events: none;
+}
+
+#nanguangMeal[hidden],
+#nanguangMeal button[hidden] {
+  display: none;
+}
+
+#nanguangMealStatus,
+#nanguangMeal button {
+  color: #fff8e4;
+  border: 1px solid #fff5;
+  border-radius: 24px;
+  background: #193d35ee;
+  font:
+    650 0.88rem/1.35 system-ui,
+    sans-serif;
+  text-align: center;
+}
+
+#nanguangMealStatus {
+  padding: 7px 11px;
+}
+
+#nanguangMeal button {
+  min-height: 44px;
+  padding: 0 14px;
+  background: #27644d;
+  touch-action: manipulation;
+  pointer-events: auto;
+}
+
+#nanguangMeal #nanguangMealStand {
+  background: #193d35ee;
+}
+
+#nanguangMealMenu {
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 28px));
+  max-height: 90dvh;
+  padding: clamp(16px, 4vw, 26px);
+  overflow: auto;
+  color: #19392f;
+  border: 1px solid #c8b799;
+  border-radius: 16px;
+  background: #f8f0df;
+  box-shadow: 0 16px 52px #14231b61;
+  touch-action: pan-y;
+}
+
+#nanguangMealMenu::backdrop {
+  background: #0f211cb3;
+}
+
+#nanguangMealMenu h2 {
+  margin: 0 0 8px;
+  font-size: clamp(1.2rem, 5vw, 1.55rem);
+}
+
+#nanguangMealMenu p {
+  margin: 0 0 16px;
+  color: #365345;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+#nanguangMealMenu fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+#nanguangMealMenu legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 0.93rem;
+  font-weight: 650;
+}
+
+#nanguangMealChoices {
+  display: grid;
+  gap: 6px;
+}
+
+#nanguangMealChoices label {
+  box-sizing: border-box;
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 11px;
+  color: #1e4939;
+  border: 1px solid #c8b99d;
+  border-radius: 8px;
+  background: #fff9ed;
+  cursor: pointer;
+}
+
+#nanguangMealChoices label:has(input:checked) {
+  border-color: #477b63;
+  background: #e8efdf;
+}
+
+#nanguangMealChoices input {
+  margin: 0;
+  accent-color: #27644d;
+}
+
+#nanguangMealMenu .nanguang-meal-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+#nanguangMealMenu button {
+  min-height: 44px;
+  padding: 0 15px;
+  color: #19392f;
+  border: 1px solid #a2a88e;
+  border-radius: 22px;
+  background: transparent;
+  font-weight: 650;
+  touch-action: manipulation;
+}
+
+#nanguangMealMenu button[type="submit"] {
+  color: #fff8e4;
+  border-color: #27644d;
+  background: #27644d;
+}
+
+#nanguangMealMenu button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+
+#nanguangMeal button:focus-visible,
+#nanguangMealMenu button:focus-visible {
+  outline: 2px solid #cf941a;
+  outline-offset: 2px;
+}
+
+body.mobile #nanguangMeal {
+  bottom: calc(var(--bottom) + 146px);
+}

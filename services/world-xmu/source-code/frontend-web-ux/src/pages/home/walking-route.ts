@@ -1,3 +1,4 @@
+import { skipsNanguangStairBend } from "./nanguang-trail";
 import {
   describeFengtingWalk,
   describeWalkDetour,
@@ -318,6 +319,7 @@ function laneDistance(from: Point, to: Point, gap = distance(from, to)) {
 }
 
 function shortcut(plan: Game, from: WalkPoint, to: WalkPoint) {
+  if (skipsNanguangStairBend(from, to)) return false;
   if (crossesDananBusYard(from, to)) return false;
   if (westVillageRoadExposure(from, to) > 1.5 && !westVillageCrossingAhead(from, to)) return false;
   return roadClear(plan, from, to, true);

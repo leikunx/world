@@ -3,6 +3,7 @@ import { seriesOf, type Character } from "../../../../backend-service/characters
 import { makeSword, makeTide } from "./roster-flight-decks";
 import { makeFan, makeWings } from "./roster-flight-sails";
 import { createSeaStance } from "./sea-stance";
+import type { BoardFlightState } from "./board-flight-motion";
 import type { FlightAnchors, FlightFrame, FlightProp } from "./roster-flight-shapes";
 
 export type FlightState = {
@@ -14,6 +15,7 @@ export type FlightState = {
   speed: number;
   boosted: boolean;
   touchdownClearance?: number;
+  boardFlight?: BoardFlightState;
   player: { yaw: number };
 };
 
@@ -215,6 +217,8 @@ export function createFlight(
       frame.launch = launchAge;
       frame.landing = landing;
       frame.open = airborne ? launch * (1 - frame.descent * 0.38) : landingOpen * (1 - landing);
+      frame.boardFlight =
+        series === "sea" && airborne && !state.falling ? state.boardFlight : undefined;
       if (stance) {
         frame.seaDeck = undefined;
         stance.update(frame, elapsed, reset);

@@ -38,6 +38,12 @@ export interface Row extends Front {
   bays: number;
   shops: Unit[];
 }
+
+const nanguangBankKey = "p389957";
+export const shopFront = -3.45;
+export const shopRear = -10.76;
+export const shopDoorHalfWidth = 1.56;
+
 export const rows: Row[] = [
   {
     lot: 154987222,
@@ -136,19 +142,45 @@ export const rows: Row[] = [
     bays: 10,
     shops: [
       {
-        key: "p389957",
+        key: nanguangBankKey,
         brand: "boc",
-        title: "中行厦门三家村支行",
+        title: "中国银行厦门三家村支行",
         sign: "中国银行",
         color: "#8f1d34",
         u: -16,
         radius: 9.7,
         approach: 5,
-        aliases: ["中行", "中行三家村支行", "BOC", "南光六银行"],
+        aliases: ["中行厦门三家村支行", "中行", "中行三家村支行", "BOC", "南光六银行"],
       },
     ],
   },
 ];
+
+const bankRow = rows.find((row) => row.building === "b382456")!;
+const bankUnit = bankRow.shops[0]!;
+export const nanguangBank = {
+  key: nanguangBankKey,
+  name: bankUnit.title,
+  street: along(bankRow, bankUnit.u, bankUnit.approach),
+  arrival: along(bankRow, bankUnit.u, -1.1),
+  door: along(bankRow, bankUnit.u, shopFront),
+  inside: along(bankRow, bankUnit.u, shopFront - 0.6),
+  counter: along(bankRow, bankUnit.u, -6.4),
+  inwardYaw: -bankRow.yaw,
+  floor: bankRow.floor,
+};
+
+export function nanguangBankAt(x: number, z: number) {
+  const dx = x - bankRow.x;
+  const dz = z - bankRow.z;
+  const c = Math.cos(bankRow.yaw);
+  const s = Math.sin(bankRow.yaw);
+  const u = dx * c - dz * s - bankUnit.u;
+  const v = dx * s + dz * c;
+  const halfWidth = v > 0.55 ? 2.6 : bankUnit.radius;
+  if (v < shopRear || v > bankUnit.approach + 0.001 || Math.abs(u) > halfWidth) return;
+  return v < shopFront ? "interior" : "approach";
+}
 
 // A fascia can be shorter than the official branch name on the map.
 export function storefront(row: Row, unit: Unit) {
@@ -168,7 +200,7 @@ export function galleryEntry(row: Row) {
 }
 export function shopEntrance(key: string) {
   for (const row of rows) {
-    if (row.building === key) {
+    if (row.building === key && row !== bankRow) {
       const { u, approach, direction } = galleryEntry(row);
       return {
         walk: along(row, u, approach),
@@ -180,17 +212,30 @@ export function shopEntrance(key: string) {
     }
     const unit = row.shops.find((s) => s.key === key);
     if (!unit) continue;
+    const bank = unit.key === nanguangBankKey;
     const grocery = unit.brand === "market" || unit.brand === "grocer";
     const action = grocery
       ? "沿中间过道走到冷柜，收银台在" + (unit.brand === "market" ? "右" : "左") + "边。"
-      : "穿过玻璃门，正前方是柜台，左边是自助区。";
+      : bank
+        ? "上台阶，穿过两侧固定玻璃之间的开口，正前方是模拟柜台，可原路退出。"
+        : "穿过玻璃门，正前方是柜台，左边是自助区。";
     return {
-      walk: along(row, unit.u, unit.approach),
-      look: along(row, unit.u, -4),
+      walk: bank ? nanguangBank.arrival : along(row, unit.u, unit.approach),
+      look: bank ? nanguangBank.door : along(row, unit.u, -4),
+      ...(bank
+        ? {
+            noStamp: true,
+            junction: {
+              stop: { x: nanguangBank.street[0], z: nanguangBank.street[1] },
+              route: "导航到银行台阶",
+              direct: "从银行门前步行",
+            },
+          }
+        : {}),
       pitch: -0.032,
       access: {
-        label: grocery ? "可进店" : "可进大厅",
-        hint: row.label + "底层。" + action + "室内为游戏还原。",
+        label: grocery ? "可进店" : bank ? "游戏大厅入口" : "可进大厅",
+        hint: row.label + "底层。" + action + (bank ? "现实门位及开放待核。" : "室内为游戏还原。"),
       },
       aliases: [
         // Search the same labels players see over the door and on the HUD.
@@ -198,7 +243,7 @@ export function shopEntrance(key: string) {
         unit.sign,
         storefront(row, unit),
         ...unit.aliases,
-        row.label + "连廊",
+        ...(bank ? [] : [row.label + "连廊"]),
         ...(grocery ? ["校园超市"] : ["校内银行", "校内的银行", "校园银行"]),
       ],
     };

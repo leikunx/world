@@ -1,3 +1,10 @@
+import {
+  sanjiaPlazaPlace,
+  sanjiaPlazaStopId,
+  sanjiaPlazaInscription,
+  sanjiaPlazaWalk,
+} from "./sanjia-plaza";
+import { sanjiaPlazaName, atSanjiaPlaza } from "./sanjia-plaza-location";
 import { lingyunGateApproachAt } from "./lingyun-gates";
 import { canOpenMailbox } from "./mailbox-approach";
 import { walkingLocation } from "./walking-location";
@@ -19,7 +26,7 @@ import { gatePoint, gates } from "./gates";
 import { orbitLimit, type CarModel } from "../../../../backend-service/save";
 import { west, east } from "./relief";
 import { completeGrid } from "./heightmap";
-import { Game, distance, stampRadius, stops, type Point, type WalkTarget } from "./game";
+import { Game, distance, stops, type Point, type WalkTarget } from "./game";
 import type { WalkingGuide } from "./walking-route";
 import { chenPlaque, chenWalk } from "./chen-plaza";
 import {
@@ -37,7 +44,13 @@ import {
 } from "./atlas";
 import { seriesOf } from "../../../../backend-service/characters";
 import { cars } from "./cars";
-import { exteriorAt, exteriorName, exteriorHint, isCourtyardGate } from "./outdoor-visit";
+import {
+  galleryHomeAt,
+  exteriorAt,
+  exteriorName,
+  exteriorHint,
+  isCourtyardGate,
+} from "./outdoor-visit";
 import { wulaoGuideAt, wulaoTrailhead } from "./wulao-guide";
 import { museumApproach } from "./museum-approach";
 import { scienceProgramme } from "./science-programme";
@@ -135,7 +148,7 @@ export class Input {
     const { g, goal, waypoint } = this;
     const destination = goal >= 0 ? goal : waypoint?.navigate ? waypoint : undefined;
     if (destination === undefined) return;
-    if (goal >= 0 && g.landmarkDistance(goal) < stampRadius(goal)) {
+    if (goal >= 0 && g.atLandmark(goal)) {
       if (this.revisit) this.notify("已抵达 · " + stops[goal]!.name);
       // The numbered plaza route finishes at discovery range. The map and
       // passport directory use the closer walking point at the steps.
@@ -217,6 +230,10 @@ export class Input {
   captureClassroomWindow?: () => Promise<Blob>;
   private programme = scienceProgramme(this);
   recital?: ReturnType<typeof import("./arts/recital").recital>;
+  nanguangMeal?: ReturnType<typeof import("./nanguang-meal").createNanguangMeal>;
+  get diningSeatActive() {
+    return !!(this.nanguangMeal?.active || this.qinyeSeat?.active);
+  }
   qinyeSeat?: ReturnType<typeof import("./qinye-seat-hud").createQinyeSeatHud>;
   private classroomLectern?: ClassroomLectern;
   // A named walk destination can be much closer than the nearest scored landmark.
@@ -224,7 +241,7 @@ export class Input {
   private nextStop?: WalkTarget["next"];
   get atExteriorReference() {
     const target = this.waypoint?.navigate ? this.waypoint : this.arrival;
-    if (target?.reference?.hideStamp) return true;
+    if (target?.reference?.hideStamp || target?.key === "p389957") return true;
     const g = this.g;
     return (
       g.walkingOnGround &&
@@ -272,21 +289,26 @@ export class Input {
     button.setAttribute("aria-label", action);
     button.title = target && oppositePorch(target.key) ? action : action + " (C)";
     if (target)
-      button.dataset.aim = oppositePorch(target.key)
-        ? "看入口"
-        : target.outside || target.key === songenForecourt.key
-          ? "面向主楼"
-          : target.key === wulaoTrailhead.key
-            ? "面向石阶"
-            : target.key === "p389923"
-              ? "看站牌"
-              : target.outlineCenter || target.reference
-                ? "面向楼体"
-                : isCourtyardGate(target.key)
-                  ? "面向院门"
-                  : target.key === "b389867"
-                    ? "面向标识"
-                    : "面向正门";
+      button.dataset.aim =
+        target.key === sanjiaPlazaPlace.key
+          ? "看题字"
+          : target.key?.startsWith("nanguang-trail-") || target.key === "b382436"
+            ? "看石阶"
+            : oppositePorch(target.key)
+              ? "看入口"
+              : target.outside || target.key === songenForecourt.key
+                ? "面向主楼"
+                : target.key === wulaoTrailhead.key
+                  ? "面向石阶"
+                  : target.key === "p389923"
+                    ? "看站牌"
+                    : target.outlineCenter || target.reference
+                      ? "面向楼体"
+                      : isCourtyardGate(target.key)
+                        ? "面向院门"
+                        : target.key === "b389867"
+                          ? "面向标识"
+                          : "面向正门";
     else if (this.navigation?.canRecenter) button.dataset.aim = "回正";
     else delete button.dataset.aim;
   }
@@ -375,7 +397,7 @@ export class Input {
     const flying = this.g.flying;
     const { biking, boating, falling } = this.g;
     const room = !!this.g.footSupport?.floor;
-    const walkView = this.g.canWalkView || !!this.qinyeSeat?.active;
+    const walkView = this.g.canWalkView || !!this.diningSeatActive;
     const flightBlocked = this.g.flightBlockedReason !== undefined;
     const state = [
       mode,
@@ -574,11 +596,17 @@ export class Input {
         ? nanputuoApproach(x, z)
         : undefined;
     const outdoor = this.g.walkingOnGround && !support?.floor && !this.g.underground;
-    const location = outdoor ? walkingLocation(this.g, closest) : closest;
+    const location = walkingLocation(this.g, closest, outdoor);
+    const gallery =
+      support?.floor && this.g.walkingOnGround && !this.g.underground
+        ? galleryHomeAt(x, z)
+        : undefined;
+    const groveStop =
+      this.arrival?.key === "nanguang-garden" || this.arrival?.key?.startsWith("nanguang-trail-");
     const gate =
       this.g.walkingOnGround && !this.g.underground ? lingyunGateApproachAt(x, z) : undefined;
     const trail = outdoor ? wulaoGuideAt(this.g.subject, this.g.view) : undefined;
-    const door = outdoor ? exteriorAt(x, z) : undefined;
+    const door = outdoor ? exteriorAt(x, z) : gallery;
     // The two facing porches share a lawn. Retire the close-up on
     // leaving the named porch, before reaching its opposite number.
     if (this.arrival && oppositePorch(this.arrival.key) && door !== this.arrival.key) {
@@ -607,7 +635,7 @@ export class Input {
       nearby && this.g.walkingOnGround && !this.g.underground && distance(this.g.player, nearby) < 3
         ? nearby.name
         : undefined;
-    const local =
+    const nearestName =
       trail?.name ??
       gate?.place.name ??
       (this.arrival?.reference &&
@@ -632,8 +660,9 @@ export class Input {
                   ? closest.name
                   : (this.arrival?.reference?.label ??
                     this.arrival?.outside ??
-                    this.arrival?.name ??
+                    (groveStop ? undefined : this.arrival?.name) ??
                     frontage));
+    const local = nearestName === sanjiaPlazaName && !atSanjiaPlaza(x, z) ? undefined : nearestName;
     const sign = support?.floor ? this.g.walks?.roomAt(x, z, support.y) : undefined;
     const atLectern =
       support?.floor === 2 && !support.deck.count && sign
@@ -735,7 +764,8 @@ export class Input {
       this.waypoint,
       route,
       !!this.walk && !route && !this.walk.failed,
-      sign?.hint ??
+      (gallery ? exteriorHint(gallery) : undefined) ??
+        sign?.hint ??
         (gate && !onward && !reference ? gate.hint : undefined) ??
         (trail && !onward ? trail.hint : undefined) ??
         support?.deck.hint ??
@@ -763,7 +793,7 @@ export class Input {
     if (!el("compact").hidden) drawMap(this.g, true, route, true);
   }
   interact = () => {
-    if (this.qinyeSeat?.interact()) return;
+    if (this.nanguangMeal?.interact() || this.qinyeSeat?.interact()) return;
     if (this.recital?.enter()) return;
     if (this.classroomLectern?.enter()) return;
     if (this.programme.open()) return;
@@ -998,6 +1028,7 @@ export class Input {
     el("parked").onclick = () => this.jump(this.g.car);
   }
   openMap = () => {
+    this.nanguangMeal?.leave();
     this.qinyeSeat?.leave();
     this.recital?.leave();
     if (this.ride?.active) return this.ride.pause();
@@ -1031,7 +1062,20 @@ export class Input {
         const btn = document.createElement("button");
         btn.textContent = i + 1 + "  " + stop.name;
         btn.onclick = () => {
-          if (i === nanputuoIndex && this.g.walkingOnGround) {
+          if (i === sanjiaPlazaStopId && this.g.walkingOnGround) {
+            this.followPoint(
+              {
+                key: sanjiaPlazaPlace.key,
+                name: sanjiaPlazaPlace.name,
+                x: sanjiaPlazaWalk[0],
+                z: sanjiaPlazaWalk[1],
+                entrance: sanjiaPlazaInscription,
+                pitch: sanjiaPlazaWalk[3],
+                arrivalHint: sanjiaPlazaPlace.access?.hint,
+              },
+              false,
+            );
+          } else if (i === nanputuoIndex && this.g.walkingOnGround) {
             const { name, key, walk, look } = nanputuoStop;
             this.followPoint(
               {
@@ -1213,7 +1257,7 @@ export class Input {
       this.refresh(performance.now() / 1000);
     };
     const perspective = () => {
-      if (this.qinyeSeat?.active) this.g.roomView = !this.g.roomView;
+      if (this.diningSeatActive) this.g.roomView = !this.g.roomView;
       else this.g.changeView();
     };
     el("flight").onclick = flight;
@@ -1236,8 +1280,8 @@ export class Input {
         return;
       }
       if (this.ride?.active) return this.ride.key(e);
-      if (this.qinyeSeat?.key(e)) return;
-      if (this.qinyeSeat?.active) {
+      if (this.nanguangMeal?.key(e) || this.qinyeSeat?.key(e)) return;
+      if (this.diningSeatActive) {
         if (e.code === "KeyV" && !e.repeat) perspective();
         return;
       }
@@ -1523,7 +1567,7 @@ export class Input {
     return (dt: number, time: number) => {
       if (document.querySelector("dialog[open]") || document.hidden) return false;
       if (this.g.seated) {
-        if (this.qinyeSeat?.active) this.refresh(time);
+        if (this.diningSeatActive) this.refresh(time);
         this.g.crowd?.step(dt, this.g);
         return true;
       }
