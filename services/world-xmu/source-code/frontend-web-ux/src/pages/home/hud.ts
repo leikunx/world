@@ -86,6 +86,7 @@ export class Input {
   world = el("world");
   keys = new Set<string>();
   mobile = navigator.maxTouchPoints > 0 || matchMedia("(pointer:coarse)").matches;
+  private dragTouch = false;
   private goal = -1;
   private walk?: WalkRequest;
   private revisit = false;
@@ -1017,7 +1018,36 @@ export class Input {
           };
     }
   }
+  // Positive yaw looks right. A finger turns the camera by default, while a
+  // mouse drag pulls the scene even on a touchscreen laptop.
+  lookDelta(pointerType: string, dx: number) {
+    return pointerType === "touch" && !this.dragTouch ? dx : -dx;
+  }
+  private bindTouchLook() {
+    const key = "world-xmu:touch-look:v1";
+    const option = el("touchLook");
+    const label = () => {
+      option.textContent = this.dragTouch ? "触屏 · 左滑向右看" : "触屏 · 左滑向左看";
+    };
+    try {
+      this.dragTouch = localStorage.getItem(key) === "drag";
+    } catch {
+      // Use the default direction if browser storage is unavailable.
+    }
+    option.hidden = false;
+    label();
+    option.onclick = () => {
+      this.dragTouch = !this.dragTouch;
+      label();
+      try {
+        localStorage.setItem(key, this.dragTouch ? "drag" : "look");
+      } catch {
+        // The choice still works for this session.
+      }
+    };
+  }
   bindLook() {
+    if (this.mobile) this.bindTouchLook();
     const turn = (yaw: number, tilt: number) => {
       this.g.view += yaw;
       const pitch = this.g.pitch + tilt;
@@ -1062,10 +1092,10 @@ export class Input {
       if (e.pointerId !== this.look?.pointerId) return;
       const dx = e.clientX - this.look.clientX;
       const dy = e.clientY - this.look.clientY;
-      // A drag pans the scene. Only a stationary click enters mouse look.
+      // Only a stationary click enters mouse look.
       if (click && Math.hypot(dx, dy) < 4) return;
       click = false;
-      turn(-dx * 0.0075, dy * 0.005);
+      turn(this.lookDelta(e.pointerType, dx) * 0.0075, dy * 0.005);
       this.look = e;
     };
     this.world.onpointerup = async (e) => {

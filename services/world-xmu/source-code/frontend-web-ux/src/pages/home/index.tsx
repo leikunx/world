@@ -48,6 +48,7 @@ function Menu() {
         <button id="albumOpen" aria-haspopup="dialog" title="最后三张 · 毕业留影 (P)">
           毕业留影
         </button>
+        <button id="touchLook" title="切换触屏环视方向" hidden></button>
         <a href="/sky-view?mode=sandbox" target="_blank" rel="noopener">
           校园沙盘 ↗
         </a>

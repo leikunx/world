@@ -572,12 +572,80 @@ test.describe("compact phone", () => {
   });
 });
 
+test.describe("touch look preference", () => {
+  test.use({ isMobile: true, hasTouch: true, viewport: { width: 320, height: 568 } });
+
+  for (const blocked of [false, true]) {
+    test(blocked ? "storage unavailable" : "remember scene drag after reload", async ({ page }) => {
+      if (blocked)
+        await page.addInitScript(() => {
+          for (const key of ["getItem", "setItem"] as const) {
+            const method = Storage.prototype[key];
+            Storage.prototype[key] = function (this: Storage, name: string, ...args: string[]) {
+              if (name === "world-xmu:touch-look:v1")
+                throw new DOMException("Blocked", "SecurityError");
+              return Reflect.apply(method, this, [name, ...args]);
+            };
+          }
+        });
+      const { send } = await hands(page);
+      const option = page.locator("#touchLook");
+      await page.locator("#pause").tap();
+      await expect(option).toContainText("左滑向左看");
+      await expect(option).toBeInViewport({ ratio: 1 });
+      await option.tap();
+      await expect(option).toContainText("左滑向右看");
+      await page.locator("#close").tap();
+      if (!blocked) {
+        await page.reload();
+        await page.locator("#pause").tap();
+        await expect(option).toContainText("左滑向右看");
+        await page.locator("#close").tap();
+      }
+      const start = await page.evaluate(() => window.game.view);
+      const finger = { id: 2, x: 165, y: 275 };
+      await send("touchStart", finger);
+      await send("touchMove", { ...finger, x: finger.x - 48 });
+      await send("touchEnd");
+      expect(await page.evaluate(() => window.game.view)).toBeCloseTo(start + 0.36);
+      await page.locator("#pause").tap();
+      await option.tap();
+      await expect(option).toContainText("左滑向左看");
+    });
+  }
+});
+
 for (const viewport of [
   { width: 390, height: 844 },
   { width: 844, height: 390 },
 ]) {
   test.describe("two hands " + viewport.width, () => {
     test.use({ isMobile: true, hasTouch: true, viewport });
+    test("swipe left to look left, without reversing vertical motion or mouse drags", async ({
+      page,
+    }) => {
+      const { send } = await hands(page);
+      const pan = { id: 3, x: viewport.width / 2, y: viewport.height / 2 };
+      const camera = () =>
+        page.evaluate(() => ({ view: window.game.view, pitch: window.game.pitch }));
+      const before = await camera();
+      await send("touchStart", pan);
+      await send("touchMove", { ...pan, x: pan.x - 48, y: pan.y + 20 });
+      const left = await camera();
+      expect(left.view).toBeCloseTo(before.view - 0.36);
+      expect(left.pitch).toBeCloseTo(before.pitch + 0.1);
+      await send("touchMove", pan);
+      await send("touchEnd");
+      const back = await camera();
+      expect(back.view).toBeCloseTo(before.view);
+      expect(back.pitch).toBeCloseTo(before.pitch);
+      await page.mouse.move(pan.x, pan.y);
+      await page.mouse.down();
+      await page.mouse.move(pan.x - 48, pan.y);
+      await page.mouse.up();
+      expect((await camera()).view).toBeCloseTo(before.view + 0.36);
+    });
+
     test("a moving takeoff keeps travelling before the wings clear the ground", async ({
       page,
     }) => {
@@ -880,7 +948,7 @@ for (const viewport of [
       const pan = { id: 3, x: viewport.width / 2, y: viewport.height / 2 };
       await send("touchStart", up, pan);
       await send("touchMove", up, { ...pan, x: pan.x + 65 });
-      await page.waitForFunction((v) => Math.abs(window.game.view - v) > 0.2, before);
+      await page.waitForFunction((v) => window.game.view - v > 0.2, before);
       await send("touchEnd", { ...pan, x: pan.x + 65 });
       const sprint = await point("boost");
       await send("touchStart", up, sprint);

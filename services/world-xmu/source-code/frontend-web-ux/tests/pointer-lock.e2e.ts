@@ -122,6 +122,7 @@ test("denied pointer lock keeps drag and normal pause available", async ({ page 
   expect((await camera(page)).pitch).toBeGreaterThan(initial.pitch);
   await page.keyboard.press("Escape");
   await expect(page.locator("#menu")).toBeVisible();
+  await expect(page.locator("#touchLook")).toBeHidden();
   expect(errors).toEqual([]);
 });
 

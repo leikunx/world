@@ -37,6 +37,27 @@ for (const mobile of [false, true]) {
         await expect(page.locator(id)).toBeHidden();
       for (const id of ["#rideLook", "#rideBell", "#rideSeat", "#rideBoard", "#pause"])
         await expect(page.locator(id)).toBeVisible();
+      // Measure relative to the bus so a bend in the road cannot reverse the result.
+      const angle = () => page.evaluate(() => window.game.view - window.game.player.yaw);
+      if (mobile) {
+        const session = await page.context().newCDPSession(page);
+        for (const [type, x] of [
+          ["touchStart", 230],
+          ["touchMove", 180],
+          ["touchEnd", 0],
+        ] as const)
+          await session.send("Input.dispatchTouchEvent", {
+            type,
+            touchPoints: x ? [{ x, y: 410, id: 1 }] : [],
+          });
+        await expect.poll(angle).toBeLessThan(-0.3);
+      } else {
+        await page.mouse.move(650, 350);
+        await page.mouse.down();
+        await page.mouse.move(550, 350);
+        await page.mouse.up();
+        await expect.poll(angle).toBeGreaterThan(0.3);
+      }
       for (const seat of ["右窗", "左窗", "跟车", "前排"]) {
         if (mobile) await tap("#rideSeat");
         else await page.keyboard.press("v");

@@ -1337,6 +1337,17 @@ body.mobile #vehicle:has(~ .flying #sink.held):not(:has(~ .flying #rise.held))::
     padding: 8px;
   }
 }
+@media (max-width: 480px) {
+  body.mobile #experience {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    text-align: center;
+  }
+  body.mobile #experience button {
+    min-height: 40px;
+    padding-inline: 3px;
+  }
+}
 /* Keep the view switch over the brake, clear of the steering thumb. */
 body.mobile #actions:not(.travel) {
   display: grid;

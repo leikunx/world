@@ -77,7 +77,10 @@ export class Passenger {
     look.onpointermove = (e) => {
       if (!look.hasPointerCapture(e.pointerId)) return;
       const unit = 3.5 / Math.min(850, innerWidth);
-      this.view.pan((x - e.clientX) * unit, (e.clientY - y) * unit);
+      this.view.pan(
+        this.input.lookDelta(e.pointerType, e.clientX - x) * unit,
+        (e.clientY - y) * unit,
+      );
       x = e.clientX;
       y = e.clientY;
     };
