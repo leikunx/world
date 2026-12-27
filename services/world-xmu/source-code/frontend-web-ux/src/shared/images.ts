@@ -28,7 +28,7 @@ export async function imageBlob(
     signal?.throwIfAborted();
     return new Blob([data], { type: "image/webp" });
   }
-  if (priority === "low") await new Promise<void>(whenWarm);
+  if (priority === "low") await new Promise<void>((resolve) => whenWarm(resolve));
   signal?.throwIfAborted();
   const response = await fetch(path, { priority, signal });
   if (!response.ok) throw Error(path + " HTTP " + response.status);
@@ -47,8 +47,8 @@ export async function referenceUrl(path: string, signal: AbortSignal) {
   return url;
 }
 
-async function decode(path: string) {
-  const blob = await imageBlob(path);
+async function decode(path: string, priority: RequestPriority) {
+  const blob = await imageBlob(path, undefined, priority);
   const url = URL.createObjectURL(blob);
   try {
     const image = new Image();
@@ -63,10 +63,10 @@ async function decode(path: string) {
 // The gate and district can request the same foliage while either is loading.
 // They need separate disposable textures but can share one decoded image.
 const textures = new Map<string, Promise<HTMLImageElement>>();
-export function textureImage(path: string) {
+export function textureImage(path: string, priority: RequestPriority = "low") {
   let image = textures.get(path);
   if (!image) {
-    image = decode(path);
+    image = decode(path, priority);
     textures.set(path, image);
     void image.catch(() => textures.delete(path));
   }

@@ -1553,6 +1553,40 @@ async function desktopAtlasOrder(page, requests) {
   assert.equal(files.length, new Set(files).size);
 }
 
+// When a high-quality sunset is on screen, its single sky tile is part of
+// the selected scene. A slow connection must not wake unrelated atlases.
+async function selectedSunset(page, requests) {
+  await page.addInitScript(() => {
+    localStorage.setItem("world-xmu:graphics:v1", "high");
+    const network = Object.assign(new EventTarget(), { saveData: true, effectiveType: "3g" });
+    Object.defineProperty(navigator, "connection", { value: network });
+    window.setSkyNetwork = (saveData, effectiveType) => {
+      Object.assign(network, { saveData, effectiveType });
+      network.dispatchEvent(new Event("change"));
+    };
+  });
+  await page.goto(new URL("/?flight=furong", origin).href);
+  await playable(page);
+  const world = page.locator("#world");
+  await expect(world).toHaveAttribute("data-quality", "high");
+  await expect(world).toHaveAttribute("data-travel", "jet");
+  const tiles = () => requests.filter((path) => path.includes("/materials/"));
+  await page.evaluate(() => window.setSkyNetwork(true, "4g"));
+  await page.waitForTimeout(350);
+  assert.deepEqual(tiles(), []);
+  await page.evaluate(() => window.setSkyNetwork(false, "2g"));
+  await page.waitForTimeout(350);
+  assert.deepEqual(tiles(), []);
+  await page.evaluate(() => window.setSkyNetwork(false, "3g"));
+  const sky = /\/materials\/sunset-v1-[a-f0-9]{16}\.part$/;
+  await expect.poll(() => tiles().filter((path) => sky.test(path)).length).toBe(1);
+  assert.equal(tiles().length, 1);
+  await page.evaluate(() => window.setSkyNetwork(false, "4g"));
+  await expect(world).toHaveAttribute("data-materials", "ready", { timeout: 15000 });
+  assert.equal(tiles().filter((path) => sky.test(path)).length, 1);
+  assert.ok(tiles().some((path) => path.includes("surfaces-v1-")));
+}
+
 async function desktopDataSaver(page, requests) {
   await page.addInitScript(() => {
     const network = Object.assign(new EventTarget(), { saveData: true, effectiveType: "4g" });
@@ -1850,6 +1884,7 @@ try {
     earlyDesktopMenu,
     desktopAtlasOrder,
     desktopDataSaver,
+    selectedSunset,
     ...arrivalChecks(origin, playable, modelCount, suitRequests),
     ...campusPauseTests(origin),
     ...priorityChecks(origin, playable, modelCount),

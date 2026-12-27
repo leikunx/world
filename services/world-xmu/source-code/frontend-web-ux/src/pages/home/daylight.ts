@@ -59,10 +59,15 @@ export function streamTexture(name: string, apply: (texture: T.Texture) => void)
   let cancel: ReturnType<typeof whenWarm>;
   afterPlayable(() => {
     if (!paint) return;
+    // The selected sunset fills both the sky and the water. Load its one
+    // tile after play starts, independently of speculative material maps.
+    const priority = name === "sunset" ? "auto" : "low";
     cancel = whenWarm(() => {
-      prepareModules("images", "low");
+      prepareModules("images", priority);
       void import("../../shared/images")
-        .then(({ textureImage }) => textureImage("/assets/materials/" + name + "-v1.webp"))
+        .then(({ textureImage }) =>
+          textureImage("/assets/materials/" + name + "-v1.webp", priority),
+        )
         .then((image) => {
           if (!paint) return;
           const map = new T.Texture(image);
@@ -74,7 +79,7 @@ export function streamTexture(name: string, apply: (texture: T.Texture) => void)
         })
         // The procedural sky and foliage remain usable on a failed download.
         .catch((error) => console.warn("材质载入失败", error));
-    });
+    }, priority);
   });
   return () => {
     paint = undefined;

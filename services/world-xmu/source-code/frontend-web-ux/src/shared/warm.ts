@@ -3,12 +3,19 @@ type Connection = Partial<EventTarget> & { saveData?: boolean; effectiveType?: s
 // User-initiated travel always works. Speculation is for visible, online
 // pages with enough bandwidth to spare.
 export function canWarm() {
+  return canRead("low");
+}
+
+// Keep speculation on fast networks. A visible scene can request a single
+// selected image on 3G, respecting Data Saver and background tabs.
+function canRead(priority: RequestPriority) {
   const connection = (navigator as Navigator & { connection?: Connection }).connection;
   return (
     !document.hidden &&
     navigator.onLine !== false &&
     !connection?.saveData &&
-    !["slow-2g", "2g", "3g"].includes(connection?.effectiveType ?? "")
+    !["slow-2g", "2g"].includes(connection?.effectiveType ?? "") &&
+    (priority !== "low" || connection?.effectiveType !== "3g")
   );
 }
 
@@ -21,14 +28,14 @@ export function onWarmChange(check: (event: Event) => void, signal: AbortSignal)
 
 // Defer optional work until this tab has both attention and bandwidth.
 // A connection can improve without firing an online or visibility event.
-export function whenWarm(start: () => void) {
-  if (canWarm()) {
+export function whenWarm(start: () => void, priority: RequestPriority = "low") {
+  if (canRead(priority)) {
     start();
     return;
   }
   const controller = new AbortController();
   onWarmChange(() => {
-    if (!canWarm()) return;
+    if (!canRead(priority)) return;
     controller.abort();
     start();
   }, controller.signal);
