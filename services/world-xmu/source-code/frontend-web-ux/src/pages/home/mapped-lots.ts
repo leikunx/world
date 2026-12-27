@@ -1,3 +1,4 @@
+import { hallPoint } from "./chemistry-plan";
 import { furongHouses } from "./furong-plan";
 import { along, rows, schools, haiyun } from "./public-places";
 import { westSquare, southSquare } from "./science-plan";
@@ -97,7 +98,21 @@ const teachingWing: Outline = [
   along(haiyun, 16, -17),
   along(haiyun, -16, -17),
 ];
+const chemistryYard: Outline = [
+  [-12, -21],
+  [12, -21],
+  [12, -1],
+  [49, -1],
+  [49, 4],
+  [11, 4],
+  [11, 17],
+  [-12, 17],
+].map(([u, v]) => {
+  const { x, z } = hallPoint(u!, v!);
+  return [x, z];
+});
 export const mappedYards = [
+  chemistryYard,
   ...arcades,
   teachingWing,
   westSquare,

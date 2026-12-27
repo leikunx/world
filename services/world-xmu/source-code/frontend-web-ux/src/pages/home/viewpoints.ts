@@ -4,19 +4,20 @@ import { diningCourts } from "./east-plan";
 import { branch } from "./zengcuoan-plan";
 import { fieldLevel } from "./heightmap";
 import type { PrepareArrival } from "./atlas";
-import type { Game, WalkTarget } from "./game";
+import { groundLevel, type Game, type WalkTarget } from "./game";
 import { diningStops } from "./dining-tour";
 import { stationVisits, stationTour } from "./station-tour";
 import { exhibitByName, museumVisit } from "./museum-tour";
 import { chenCenter } from "./chen-plaza";
 import { frameChenPhoto } from "./chen-photo";
 import { fieldVisits } from "./field-trip";
-import { guideEntries, sceneGuide } from "./scene-guide";
+import { guideEntries, sceneGuide, walkFromScene } from "./scene-guide";
 import { framing } from "./framing";
 import { gates, gatePoint, type Gate } from "./gates";
-import { terrainHeight, tunnelFloor, lakeLevel } from "./relief";
+import { inPassage, terrainHeight, tunnelFloor, lakeLevel } from "./relief";
 import { dockHeading, dockPoint } from "./training-dock";
 import { dockView, viewpointName } from "./model-transfer";
+import { rememberMailboxPhoto } from "./mailbox-capture";
 import registry from "./reference-views.json" with { type: "json" };
 import { setLight, sunVector } from "./light-study";
 import * as T from "three";
@@ -623,7 +624,38 @@ export function viewpoints(
     bounds.radius = radius;
     return frustum.intersectsSphere(bounds);
   }
-  return { update, capture: frame.capture, initial, focus, inFrame, readInscription, openMuseum };
+  function prepareMailboxPhoto() {
+    if (index < 0 || bar.hidden || bar.dataset.bird) return;
+    const entry = guideEntries.get(place.value)?.entry;
+    const chapter = entry?.chapters?.[index];
+    if (chapter?.level) return;
+
+    const [point, yaw] = entry
+      ? walkFromScene(entry, index)
+      : [camera.position, -camera.rotation.y];
+    const { x, z } = point;
+    if (inPassage(x, z) || game.loadedAt?.(point) === false) return;
+    const support = game.walks?.sample(x, z);
+    const ground = support?.y ?? groundLevel(x, z);
+    const room = game.walks?.roomAt(x, z, ground);
+    if (support?.floor || (room && !room.openAir)) return;
+    if (!entry) {
+      // Only retain ordinary lenses at a walkable street-level position.
+      const eyeHeight = camera.position.y - ground;
+      if (eyeHeight < 0.5 || eyeHeight > 2.8) return;
+    }
+    const landing = game.teleportLanding({ x, z, freePin: true }, yaw);
+    if (!landing || landing.x !== x || landing.z !== z) return;
+    const name =
+      chapter?.name ??
+      entry?.name ??
+      routes.get(place.value)?.name ??
+      (place.value || lenses[index]?.[0]);
+    if (!name) return;
+    return (blob: Blob) => rememberMailboxPhoto(blob, { x, z, name });
+  }
+  const capture = () => frame.capture(prepareMailboxPhoto);
+  return { update, capture, initial, focus, inFrame, readInscription, openMuseum };
 }
 
 function compose(camera: T.PerspectiveCamera, sun: T.DirectionalLight, index: number) {

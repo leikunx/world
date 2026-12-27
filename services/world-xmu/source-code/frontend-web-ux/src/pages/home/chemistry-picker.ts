@@ -129,7 +129,7 @@ export function chemistryPicker(panel: HTMLElement, select: (n: number) => void,
 
   return {
     display(angle: number) {
-      const chapter = angle === 1 ? 0 : angle;
+      const chapter = angle === 1 ? 0 : Math.min(angle, 3);
       for (const card of cards) {
         const selected = String(card.angle === chapter);
         if (card.button.getAttribute("aria-pressed") !== selected)

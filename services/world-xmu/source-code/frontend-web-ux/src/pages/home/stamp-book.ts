@@ -1,4 +1,5 @@
 import { chemistryBuildingOrder, chemistryGroup } from "./chemistry-directory";
+import { passportCollection } from "./numbered-building-presentation";
 import type { Mark } from "@libraries/xmu-multiplayer/protocol";
 import { legacySites, byKey, sites, type Site } from "../../../../backend-service/social-sites";
 
@@ -72,9 +73,13 @@ export class StampBook {
     for (const mark of server) if (byKey.has(mark.site)) this.add(mark, true);
     this.save();
   }
+  get collection() {
+    return passportCollection(sites, this.marks);
+  }
   get badges() {
     const marks = [...this.marks.values()];
     const byRoute = routes.map((r) => r.sites.every((s) => this.marks.has(s.key)));
+    const { main, mainCollected } = this.collection;
     return [
       { title: "厦园初见", hint: "收集第一枚印章", open: marks.length > 0 },
       { title: "同窗旅人", hint: "完成一次多人合影", open: marks.some((m) => m.together) },
@@ -91,7 +96,7 @@ export class StampBook {
         hint: "隐藏 · 六个片区都有足迹",
         open: new Set(marks.map((m) => region(byKey.get(m.site)!))).size === regions.length,
       },
-      { title: "全景收藏家", hint: "集齐全部印章", open: marks.length === sites.length },
+      { title: "全景收藏家", hint: "集齐主要地点印章", open: mainCollected === main.length },
     ];
   }
 }

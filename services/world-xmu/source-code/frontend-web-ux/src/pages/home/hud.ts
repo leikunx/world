@@ -1,3 +1,4 @@
+import { canOpenMailbox } from "./mailbox-approach";
 import { walkingArea } from "./walking-area";
 import {
   nanputuoApproach,
@@ -162,6 +163,7 @@ export class Input {
     const lookAt = waypoint?.entrance ?? waypoint?.outlineCenter;
     const precise =
       wait ||
+      waypoint?.key === "b392867" ||
       !!waypoint?.outlineCenter ||
       !!(waypoint?.entrance && waypoint.reference) ||
       !!exteriorName(waypoint?.key) ||
@@ -223,6 +225,7 @@ export class Input {
         target.key === "b382417" ||
         target.key === "b382413" ||
         target.key === "b392865" ||
+        target.key === "b392867" ||
         target.key === nanputuoKey ||
         !!target.reference ||
         !!target.outlineCenter ||
@@ -1419,6 +1422,28 @@ export class Input {
     el("target").onclick = () => {
       if (this.trials?.active || this.ride?.active) return;
       const { route, site } = el("target").dataset;
+      if (route === "mailbox" && canOpenMailbox(this.g)) {
+        this.releaseMouse();
+        this.clearInput();
+        const opener = el("target");
+        const stillHere = () =>
+          canOpenMailbox(this.g) &&
+          opener.dataset.route === "mailbox" &&
+          opener.isConnected &&
+          !document.querySelector("dialog[open]") &&
+          !this.trials?.active &&
+          !this.ride?.active;
+        void import("./mailbox")
+          .then(({ openMailbox }) => {
+            if (!stillHere()) return;
+            this.clearInput();
+            openMailbox((target) => this.followPoint(target, false), opener);
+          })
+          .catch(() => {
+            if (stillHere()) this.notify("暂时无法打开信箱，请稍后重试");
+          });
+        return;
+      }
       if (route === "museum" && site) return this.openMuseum?.(site);
       if (route === "inscription") return this.readInscription?.();
       if (route === "next") {

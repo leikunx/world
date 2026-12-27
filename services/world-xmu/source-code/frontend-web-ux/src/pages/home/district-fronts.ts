@@ -1,3 +1,7 @@
+import { oldHallName, oldHallAt, oldHallVisit, oldHallHint } from "./old-halls-front";
+import { sportsName, sportsApproach, sportsVisit } from "./sports-front";
+import { taiwanKey, taiwanHint, taiwanName, taiwanFrontAt, taiwanVisit } from "./taiwan-front";
+import { hallKey } from "./chemistry-plan";
 import { chemistryApproach, chemistryFronts, chemistryWalk } from "./chemistry-fronts";
 import { luApproach, luKey, luName, luVisit } from "./lu-approach";
 import { fengtingFrontAt, fengtingFronts, fengtingReferenceKey } from "./fengting-front";
@@ -28,6 +32,9 @@ export const districtFronts = {
   gates: courtyardGatePlaces,
   directionOnly: fengtingReferenceKey,
   name(key: string) {
+    if (key === taiwanKey) return taiwanName;
+    const sport = sportsName(key) ?? oldHallName(key);
+    if (sport) return sport;
     if (key === luKey) return luName;
     const chemistry = chemistryFronts.find((site) => site.key === key);
     if (chemistry) return chemistry.name;
@@ -38,7 +45,14 @@ export const districtFronts = {
     return this.gates.find((gate) => gate.key === key)?.name;
   },
   at(x: number, z: number) {
-    if (x < -980) return luApproach(x, z) ?? chemistryApproach(x, z);
+    if (x < -980)
+      return (
+        taiwanFrontAt(x, z) ??
+        oldHallAt(x, z) ??
+        sportsApproach(x, z) ??
+        luApproach(x, z) ??
+        chemistryApproach(x, z)
+      );
     const lingyun = lingyunFrontAt(x, z);
     if (lingyun) return lingyun.key;
     if (x < -665 || x > -350 || z < -850 || z > -340) return;
@@ -62,6 +76,12 @@ export const districtFronts = {
     );
   },
   hint(key: string) {
+    if (key === taiwanKey) return taiwanHint;
+    if (key === hallKey) return "化学报告厅 · 长梯通往室外平台 · 仅外观";
+    const old = oldHallHint(key);
+    if (old) return old;
+    const sport = sportsVisit(key);
+    if (sport) return sportsName(key) + " · " + sport.access.hint;
     if (key === luKey) return "卢嘉锡楼 · 楼外可登短阶，玻璃门关闭";
     const chemistry = chemistryFronts.find((site) => site.key === key);
     if (chemistry) return chemistry.name + " · 楼外 · 仅外观";
@@ -71,12 +91,20 @@ export const districtFronts = {
     return this.gates.find((gate) => gate.key === key)?.access?.hint;
   },
   visit(key: string) {
+    const west = taiwanVisit(key) ?? oldHallVisit(key) ?? sportsVisit(key);
+    if (west) return west;
     if (key === luKey) return luVisit(key);
     const front = chemistryWalk(key);
     if (front)
       return {
         ...front,
-        access: { label: "楼外 · 仅外观", hint: "朝绿色导览牌走到雨棚下。游戏内暂未开放室内。" },
+        access: {
+          label: "楼外 · 仅外观",
+          hint:
+            key === hallKey
+              ? "从棕榈之间登上长梯，到平台向右可走连廊。玻璃门关闭。"
+              : "朝绿色导览牌走到雨棚下。游戏内暂未开放室内。",
+        },
       };
     const lobby = yifuWalk(key);
     if (lobby)

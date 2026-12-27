@@ -1,3 +1,4 @@
+import { sportsStairStarts } from "./sports-front";
 import { hall } from "./shangxian";
 import { plaza } from "./ziqin-frame";
 import { science, southStair } from "./science-plan";
@@ -24,8 +25,7 @@ export const stairStarts: Record<string, ReturnType<typeof start>> = {
   芙蓉餐厅: start(-270.1, -145.3, 0.346, -1.83, 44, -0.11),
   颂恩楼: start(-757, -337, 1.16, 0, 42, -0.17),
   勤业餐厅: start(-462, -411, Math.PI / 2 - 0.4, -16.93, 20.3, -0.16),
-  明培体育馆: start(-1140, -234, -0.42, 14.4, 30, -0.17),
-  王清明游泳馆: start(-1240, -150, Math.PI / 2 - 0.54, 0, 19, -0.09),
+  ...sportsStairStarts,
   建南大会堂: start(hall.x, hall.z, hall.yaw, 0, 5.65, -0.14),
   自钦楼: start(plaza.x, plaza.z, plaza.yaw, 0, 11.5, -0.11),
   思明校区图书馆总馆: start(-834, -448, 0, 0, 14.7, -0.13),

@@ -1,5 +1,6 @@
 import { chemistryBuildingOrder } from "./chemistry-directory";
 import { isUnverifiedBuildingName } from "./numbered-building-name";
+import { numberedBuildingLocation, passportSiteName } from "./numbered-building-presentation";
 import { onlineControls } from "@libraries/xmu-multiplayer/controls";
 import type * as T from "three";
 import type { Input } from "./hud";
@@ -18,7 +19,6 @@ import {
   byKey,
   legacySites,
   siteById,
-  sites,
   type Site,
 } from "../../../../backend-service/social-sites";
 import { nanputuoApproach, nanputuoKey } from "../../../../backend-service/landmarks";
@@ -203,7 +203,8 @@ export class CampusLife {
           : p.key
         : -1;
       this.panel.close();
-      this.input.finishTravel("已抵达 · " + p.name, -1, p.name);
+      const name = spot ? passportSiteName(p) : p.name;
+      this.input.finishTravel("已抵达 · " + name, -1, name);
     });
   }
   say(message: string, duration = 3200) {
@@ -423,7 +424,7 @@ export class CampusLife {
     title.textContent =
       (this.countdown ? "准备合影" : host ? "邀请同行者" : e.host.name + " 邀你合影") +
       " · " +
-      byKey.get(e.site)!.name;
+      passportSiteName(byKey.get(e.site)!);
     const note = document.createElement("small");
     note.textContent = joined
       ? e.people.map((p) => p.name).join("、")
@@ -478,10 +479,16 @@ export class CampusLife {
       if (mark.site === legacySites[0] && !visited.has(0)) hint = " · 走进门洞可点亮探索地标";
       else if (visited.size === 0) hint = " · 靠近探索地标可自动点亮";
     }
+    const site = byKey.get(mark.site)!;
+    const { main, references, mainCollected, referenceCollected } = this.book.collection;
+    const progress = isUnverifiedBuildingName(site)
+      ? `楼外记录 ${referenceCollected}/${references.length}`
+      : `护照收集 ${mainCollected}/${main.length}`;
     this.say(
-      unlock(byKey.get(mark.site)!.name) +
+      unlock(passportSiteName(site)) +
         (this.book.stored ? (online ? "" : " · 仅本机") : " · 仅本次") +
-        ` · 护照收集 ${this.book.marks.size}/${sites.length}` +
+        " · " +
+        progress +
         hint,
       hint ? 4800 : 3200,
     );
@@ -507,25 +514,19 @@ export class CampusLife {
       // A foreground doorway is a better walking label than a distant
       // landmark. Use the closest footprint regardless of stamps collected.
       const front = matches[0];
-      const numbered = front && isUnverifiedBuildingName(front.site);
+      const numbered = front && numberedBuildingLocation(front.site);
       if (front && numbered && (front.d <= 5 || matches.length === 1)) {
         // On the wooded hill the visible wall and passport outline differ.
         // Give the direction to the footprint without claiming an entrance.
         const { site } = front;
         const turn = Math.round(Math.atan2(site.x - x, z - site.z) / (Math.PI / 4));
         const side = ["北", "东北", "东", "东南", "南", "西南", "西", "西北"][(turn + 8) % 8];
-        const trail = site.key === "osm-1593601206";
         this.input.nearbyFront = {
           x,
           z,
           key: site.key,
-          name: site.name,
-          hint:
-            (trail ? "五老峰山道东侧" : "名称待核") +
-            " · " +
-            site.name.slice(-5) +
-            (front.d > 5 ? " 在" + side + "侧" : "") +
-            " · 仅外观",
+          name: site.key === "osm-1593601206" ? "五老峰山道东侧楼外" : numbered,
+          hint: "楼名待核" + (front.d > 5 ? " · 楼体在" + side + "侧" : "") + " · 仅外观",
         };
       } else
         this.input.nearbyFront =
@@ -577,8 +578,10 @@ export class CampusLife {
         named[0];
     }
     const site = this.primary;
-    const name = (temple === site && approach?.label) || site?.name;
-    const prompt = site ? (this.stamped(site) ? "已打卡 · " : "打卡 · ") + name : "";
+    const prompt = site
+      ? (this.stamped(site) ? "已打卡 · " : "打卡 · ") +
+        ((temple === site && approach?.label) || passportSiteName(site))
+      : "";
     if (prompt !== this.lastPrompt) {
       const tap = el("stampNow");
       tap.hidden = !site;

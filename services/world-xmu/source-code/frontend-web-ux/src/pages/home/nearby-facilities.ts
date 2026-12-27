@@ -1,3 +1,4 @@
+import { westMailboxRestroom } from "./west-mail-services";
 import { yifuCafe } from "./yifu-cafe";
 
 export type NearbyFacility = {
@@ -41,6 +42,7 @@ const facilities = new Map<string, NearbyFacility>([
   ["p389970", toiletReference("三角公厕", "三角厕所")],
   ["p389980", toiletReference("南强二移动公厕", "南强二移动厕所")],
   ["p389967", toiletReference("群贤二公厕", "群贤二厕所")],
+  [westMailboxRestroom.key, westMailboxRestroom],
 ]);
 
 export function nearbyFacility(key: string) {

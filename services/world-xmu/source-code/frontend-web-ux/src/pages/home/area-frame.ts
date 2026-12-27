@@ -14,6 +14,10 @@ export type SceneryItem = [
   number,
   number,
 ];
+export type AreaShape = {
+  positions: number[];
+  indices?: number[];
+};
 export type Region = {
   key: string;
   tile: { i: number; j: number; dx: number; dz: number };
@@ -21,6 +25,7 @@ export type Region = {
   walls: Game["walls"];
   areas: Game["areas"];
   items: SceneryItem[];
+  customShapes?: AreaShape[];
   walks: ReturnType<WalkSurfaces["region"]>;
   crowns: [number, number, number, number, number, number, number, number][];
 };
@@ -46,6 +51,7 @@ export function readRegion(key: string, payload: Uint8Array) {
     dx <= 0 ||
     dz <= 0 ||
     end !== 4 + (dx + 1) * (dz + 1) * 4 ||
+    (region.customShapes !== undefined && !Array.isArray(region.customShapes)) ||
     ![
       region.obstacles,
       region.areas,

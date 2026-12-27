@@ -1,3 +1,4 @@
+import { BoxGeometry, MeshLambertMaterial } from "three";
 import { mingpeiCourt } from "./nature-entrances";
 import { poolStairs, redStairs } from "./landmark-stairs";
 import { terrainHeight } from "./relief";
@@ -10,6 +11,24 @@ const white = "#e8e5da",
   glass = "#384951";
 const brick = "#a35d50",
   pale = "#d0c7bc";
+
+// The stairs and the concourse deck come from the baked campus model. The
+// exterior finish is drawn over them as a separate visual batch.
+const mingpeiFinish = new BoxGeometry();
+mingpeiFinish.name = "mingpei-exterior-finish";
+mingpeiFinish.userData.finish = new MeshLambertMaterial();
+const stairStone = "#eceae3";
+
+function mingpeiLanding(c: Campus) {
+  c.add(mingpeiFinish, 0, 4.363, 17.24, 29.25, 0.012, 0.74, "#b4a89a");
+  for (const side of [-1, 1]) {
+    const x = side * 13;
+    const arrow = side > 0 ? "← 看球场" : "看球场 →";
+    // Use the outer face of the existing pier beside each flight.
+    c.sign("游戏导览", x, 5.84, 16.68, 0.51, 0.125, "#edeae0", "#35453d", 0, "mingpei-guide");
+    c.sign(arrow, x, 5.675, 16.68, 0.51, 0.205, "#35453d", "#edeae0", 0, "mingpei-courts");
+  }
+}
 
 function mingpei(c: Campus) {
   c.lot = "明培体育馆";
@@ -50,9 +69,12 @@ function mingpei(c: Campus) {
     c.box(21.31 * s, 4.14, 0, 0.87, 0.37, 29.41, white);
   }
   c.sign("明 培 体 育 馆", 0, 4.82, 18.29, 12.8, 1.34, "#dfddd2", "#78632e");
-  if (!c.scene.userData.recordLot) {
+  const recording = c.scene.userData.recordLot;
+  if (!recording) {
     redStairs(c);
     mingpeiCourt(c);
+    c.lot = "";
+    mingpeiLanding(c);
   }
   // Wide paired red flights with a landing at mid-height.
   for (const x of [-14.4, 14.4]) {
@@ -60,15 +82,44 @@ function mingpei(c: Campus) {
       const z = 26.36 - 4.12 * flight;
       for (let j = 0; j < 12; j++) {
         const h = ((flight * 12 + j + 1) * 4.36) / 24;
-        c.box(x, h / 2, z - j * 0.29 - 0.145, 7.6, h, 0.295, "#944b39");
+        const front = z - j * 0.29;
+        if (recording) c.box(x, h / 2, front - 0.145, 7.6, h, 0.295, "#944b39");
+        else {
+          // The narrow stone strip wraps the nosing so both the view from
+          // below and the downward view show the edge of each tread.
+          c.add(mingpeiFinish, x, h - 0.0165, front - 0.032, 7.48, 0.05, 0.088, "#ccb4a7");
+        }
       }
-      c.box(x, 2.18 * (flight + 1) - 0.14, z - 3.8, 7.6, 0.28, 0.67, "#944b39");
+      if (recording) c.box(x, 2.18 * (flight + 1) - 0.14, z - 3.8, 7.6, 0.28, 0.67, "#944b39");
       for (const s of [-1, 1]) {
-        c.box(x + 3.91 * s, 1.5 + flight * 2.18, z - 1.74, 0.38, 1.09, 4.24, white, 0, 0, 0.56);
-        c.box(x + 3.91 * s, 2.58 + flight * 2.18, z - 3.8, 0.38, 1.09, 0.67, white);
+        const wall = x + 3.91 * s;
+        const y = 1.5 + flight * 2.18;
+        if (recording) {
+          c.box(wall, y, z - 1.74, 0.38, 1.09, 4.24, white, 0, 0, 0.56);
+          c.box(wall, y + 1.08, z - 3.8, 0.38, 1.09, 0.67, white);
+        } else {
+          // Follow the two existing cap planes. A clean pale finish picks
+          // out the white rails beside the red stairs in the reference.
+          const angle = 0.56;
+          c.add(
+            mingpeiFinish,
+            wall,
+            y + 0.548 * Math.cos(angle),
+            z - 1.74 + 0.548 * Math.sin(angle),
+            0.376,
+            0.012,
+            4.18,
+            stairStone,
+            0,
+            0,
+            angle,
+          );
+          c.add(mingpeiFinish, wall, y + 1.628, z - 3.8, 0.376, 0.012, 0.665, stairStone);
+        }
       }
     }
   }
+  c.lot = "明培体育馆";
 }
 
 function pool(c: Campus) {

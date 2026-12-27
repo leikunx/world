@@ -4,11 +4,13 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { around, siteById } from "../../backend-service/social-sites";
 import { gradeBuildings } from "../src/pages/home/building-grades";
 import {
+  chemistryAnnex,
   chemistryApproach,
   chemistryFronts,
   chemistryWalk,
 } from "../src/pages/home/chemistry-fronts";
 import { Campus } from "../src/pages/home/campus";
+import { hallFront, hallKey, hallLocal, hallStairs } from "../src/pages/home/chemistry-plan";
 import { chemistrySigns } from "../src/pages/home/chemistry-signs";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
 import { distance, Game, type Point } from "../src/pages/home/game";
@@ -24,10 +26,11 @@ const courtyard = { x: -1035.88, z: -409.83 };
 const sideWall = { x: -1037.5, z: -385.63 };
 const westSide = { x: -1094.57, z: -349.91 };
 const dt = 1 / 60;
-const point = ([x, z]: number[]) => ({ x: x!, z: z! });
+const point = ([x, z]: readonly number[]) => ({ x: x!, z: z! });
 
 type Front = (typeof chemistryFronts)[number];
 const depth = (front: Front, p: Point) => (p.x - front.x) * front.sin + (p.z - front.z) * front.cos;
+const approach = (front: Front) => (front.key === chemistryAnnex.key ? undefined : front.key);
 
 function district(high: boolean) {
   const context = new Proxy(
@@ -82,12 +85,12 @@ function guideTo(game: Game, front: Front) {
   expect(game.pitch).toBeCloseTo(front.pitch, 3);
   expect(grounded && game.walkingOnGround).toBe(true);
   expect(game.relocations).toBe(relocations);
-  expect(chemistryApproach(game.player.x, game.player.z)).toBe(front.key);
+  expect(chemistryApproach(game.player.x, game.player.z)).toBe(approach(front));
   expect(game.stampArrival).toBeUndefined();
 }
 
 for (const high of [false, true])
-  test(`the chemistry walking guide reaches separate porches at quality ${high ? "high" : "low"}`, () => {
+  test(`chemistry walking reaches the building, hall forecourt and annex at quality ${high ? "high" : "low"}`, () => {
     const { game } = district(high);
     const [chem, hall] = chemistryFronts;
     expect(game.walkTo(lu, -3.1392)).toBe(true);
@@ -100,12 +103,13 @@ for (const high of [false, true])
       expect(game.player).toMatchObject(start);
       guideTo(game, hall!);
     }
+    guideTo(game, chemistryAnnex);
   });
 
 for (const high of [false, true])
-  test(`both porches hold the closed threshold and allow backing down at quality ${high ? "high" : "low"}`, () => {
+  test(`the chemistry building and annex hold the closed thresholds at quality ${high ? "high" : "low"}`, () => {
     const { game } = district(high);
-    for (const front of chemistryFronts) {
+    for (const front of [chemistryFronts[0]!, chemistryAnnex]) {
       const stop = point(front.walk);
       expect(game.walkTo(stop, -front.yaw, front.pitch)).toBe(true);
       const relocations = game.relocations;
@@ -117,14 +121,14 @@ for (const high of [false, true])
       expect(supported).toBe(true);
       expect(depth(front, game.player)).toBeGreaterThan(0.65);
       expect(depth(front, game.player)).toBeLessThan(1.6);
-      expect(chemistryApproach(game.player.x, game.player.z)).toBe(front.key);
+      expect(chemistryApproach(game.player.x, game.player.z)).toBe(approach(front));
       let backing = 0;
       while (depth(front, game.player) < 5.5 && backing++ < 200) game.tick(dt, 0, -1, false, false);
       expect(distance(game.player, stop)).toBeLessThan(0.3);
       expect(game.relocations).toBe(relocations);
       expect(game.walkingOnGround).toBe(true);
       const matches = around({ ...game.player, y: game.height });
-      expect(matches.some(({ site }) => site.key === front.key)).toBe(true);
+      expect(matches.some(({ site }) => site.key === front.key)).toBe(front !== chemistryAnnex);
     }
   });
 
@@ -152,7 +156,7 @@ function nearbyParts(scene: T.Object3D, center: T.Vector3) {
   return parts;
 }
 
-test("both derived viewpoints frame the existing doors and game guide plates", async () => {
+test("the chemistry building and annex retain visible doors and the building guide plate", async () => {
   const { game, scene } = district(true);
   const file = Bun.file(new URL("../public/assets/siming.glb", import.meta.url));
   const { scene: model } = await new GLTFLoader().parseAsync(await file.arrayBuffer(), "");
@@ -163,11 +167,11 @@ test("both derived viewpoints frame the existing doors and game guide plates", a
   chemistrySigns(new Campus(labels, game));
   labels.updateMatrixWorld(true);
   const lots = [
-    { key: "b382394", id: 156165997, edge: 8 },
-    { key: "b387933", id: 156412908, edge: 0 },
+    { front: chemistryFronts[0]!, id: 156165997, edge: 8 },
+    { front: chemistryAnnex, id: 156412908, edge: 0 },
   ];
-  for (const { key, id, edge } of lots) {
-    const front = chemistryFronts.find((site) => site.key === key)!;
+  for (const { front, id, edge } of lots) {
+    const { key } = front;
     const outline = map.buildings.find(([building]) => building === id)![2];
     const facade = frontagePlan(outline, bayWidth(id), id)[edge]!;
     const stop = point(front.walk);
@@ -190,10 +194,13 @@ test("both derived viewpoints frame the existing doors and game guide plates", a
     expect(surfaceAt(2.91)).toBeCloseTo(0.659, 2);
     expect(surfaceAt(3.388)).toBeCloseTo(2.106, 2);
     expect(surfaceAt(3.57)).toBeCloseTo(2.356, 2);
-    const signs = [
-      labels.getObjectByName(`${key}-guide`) as T.Mesh<T.PlaneGeometry>,
-      labels.getObjectByName(`${key}-guide-name`) as T.Mesh<T.PlaneGeometry>,
-    ];
+    const signs =
+      front === chemistryAnnex
+        ? []
+        : [
+            labels.getObjectByName(`${key}-guide`) as T.Mesh<T.PlaneGeometry>,
+            labels.getObjectByName(`${key}-guide-name`) as T.Mesh<T.PlaneGeometry>,
+          ];
     expect(game.walkTo(stop, -front.yaw, front.pitch)).toBe(true);
     for (const aspect of [1360 / 800, 412 / 870]) {
       for (const firstPerson of [true, false]) {
@@ -245,6 +252,13 @@ test("both derived viewpoints frame the existing doors and game guide plates", a
 
 test("frontage resolves only the two existing building IDs and their manual stamps", () => {
   expect(chemistryFronts.map(({ key }) => key)).toEqual(["b382394", "b387933"]);
+  const annex = point(chemistryAnnex.walk);
+  const foot = point(hallFront.walk);
+  const local = hallLocal(foot.x, foot.z);
+  expect(chemistryWalk(hallKey)?.walk).toEqual(hallFront.walk);
+  expect(Math.abs(local.u)).toBeLessThan(0.01);
+  expect(local.v).toBeGreaterThan(hallStairs.foot + 3);
+  expect(distance(foot, annex)).toBeGreaterThan(25);
   for (const front of chemistryFronts) {
     const { x, z } = point(front.walk);
     expect(chemistryApproach(x, z)).toBe(front.key);
@@ -254,9 +268,11 @@ test("frontage resolves only the two existing building IDs and their manual stam
     expect(siteById(front.key)?.name).toBe(front.name);
     expect(chemistryApproach(front.x - front.sin * 2, front.z - front.cos * 2)).toBeUndefined();
   }
-  for (const p of [lu, courtyard, sideWall, westSide]) {
+  for (const p of [lu, courtyard, westSide, annex, point(chemistryAnnex.look)]) {
     expect(chemistryApproach(p.x, p.z)).toBeUndefined();
   }
+  expect(siteById(chemistryAnnex.key)).toBeUndefined();
+  expect(chemistryWalk(chemistryAnnex.key)).toBeUndefined();
   expect(chemistryWalk("b382392")).toBeUndefined();
 });
 
@@ -276,8 +292,12 @@ test("the runtime plates use game guide text and retain the drawing state", () =
     "saved lot",
   ]);
   expect(game.obstacles).toHaveLength(0);
-  expect(scene.children).toHaveLength(4);
-  expect(campus.bins.get(campus.block)).toHaveLength(2);
+  expect(scene.children).toHaveLength(2);
+  expect(campus.bins.get(campus.block)).toHaveLength(1);
+  for (const key of [hallKey, chemistryAnnex.key]) {
+    expect(scene.getObjectByName(`${key}-guide`)).toBeUndefined();
+    expect(scene.getObjectByName(`${key}-guide-name`)).toBeUndefined();
+  }
 
   const painted: string[] = [];
   const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
@@ -295,7 +315,7 @@ test("the runtime plates use game guide text and retain the drawing state", () =
   });
   try {
     scene.updateMatrixWorld(true);
-    for (const front of chemistryFronts) {
+    for (const front of chemistryFronts.slice(0, 1)) {
       const camera = new T.PerspectiveCamera(61, 1.7, 0.12, 800);
       for (const id of [`${front.key}-guide`, `${front.key}-guide-name`]) {
         const sign = scene.getObjectByName(id) as T.Mesh;
@@ -311,7 +331,7 @@ test("the runtime plates use game guide text and retain the drawing state", () =
     if (previous) Object.defineProperty(globalThis, "document", previous);
     else Reflect.deleteProperty(globalThis, "document");
   }
-  expect(painted).toEqual(["游戏导览", "化学楼", "游戏导览", "化学报告厅"]);
+  expect(painted).toEqual(["游戏导览", "化学楼"]);
   const exportScene = new T.Scene();
   exportScene.userData.recordLot = () => {};
   chemistrySigns(new Campus(exportScene, new Game()));

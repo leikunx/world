@@ -81,7 +81,8 @@ test("the chemistry hall stone contacts match the oriented graded Siming meshes"
   const game = new Game();
   const campus = new Campus(scenePreview, game);
   const preview = new Map<Point, { bottom: number; top: number; width: number; depth: number }>();
-  campus.add = (_shape, u, y, v, width, height, depth) => {
+  campus.add = (shape, u, y, v, width, height, depth) => {
+    if (shape !== campus.block) return;
     const point = campus.project(u, v);
     const centre = masonry.find((part) => distance(part, point) < 0.003);
     if (!centre) return;

@@ -11,7 +11,7 @@ import {
   pager,
 } from "@libraries/xmu-multiplayer/directory";
 import type { CampusLife } from "./campus-life";
-import { byKey, sites, type Site } from "../../../../backend-service/social-sites";
+import { byKey, type Site } from "../../../../backend-service/social-sites";
 import {
   boardNames,
   type BoardKey,
@@ -20,6 +20,8 @@ import {
   type Score,
 } from "@libraries/xmu-multiplayer/protocol";
 import { routes, formatDay, region, regions, stampDate } from "./stamp-book";
+import { isUnverifiedBuildingName } from "./numbered-building-name";
+import { numberedBuildingReference, passportSiteName } from "./numbered-building-presentation";
 import { cachedMap } from "./atlas";
 import "./campus-panel.css";
 
@@ -42,6 +44,7 @@ export class CampusPanel {
   private siteQuery = "";
   private district = "";
   private filter = "全部";
+  private exteriorRecords = false;
   private start = 0;
   private photos: string[] = [];
   private from: Page = "book";
@@ -183,52 +186,71 @@ export class CampusPanel {
       ? formatDay(mark.at) + (mark.online ? "" : " · 本机")
       : trail
         ? "未打卡"
-        : region(s) + " · " + s.kind;
-    row.append(stamp, label(s.name, detail), el("span", "›"));
+        : region(s) + " · " + (isUnverifiedBuildingName(s) ? "楼外记录" : s.kind);
+    row.append(stamp, label(passportSiteName(s), detail), el("span", "›"));
     return row;
   }
   private passport() {
     const marks = this.book.marks;
+    const { main, references, mainCollected, referenceCollected } = this.book.collection;
     const progress = el("progress");
-    progress.max = sites.length;
-    progress.value = marks.size;
+    progress.max = main.length;
+    progress.value = mainCollected;
     progress.setAttribute("aria-label", "收集进度");
-    const counter = label("思明 · 打卡护照", "已收集 " + marks.size + " / " + sites.length + " 枚");
+    const counter = label("思明 · 打卡护照", "主要地点 " + mainCollected + " / " + main.length);
     const badge = el("span", this.book.title || "初来厦园", "cp-badge");
     this.body.append(group("cp-inline", counter, badge), progress);
     if (!this.link.connected)
       this.body.append(info("单人打卡只保存在本机。再次在线到访并打卡即可上榜。"));
-    if (this.campus.closeBy.length) {
+    const nearby = this.campus.closeBy.filter((site) => !isUnverifiedBuildingName(site));
+    if (nearby.length) {
       this.body.append(head("就在身边"));
-      for (const s of this.campus.closeBy) this.body.append(this.ticket(s));
+      for (const s of nearby) this.body.append(this.ticket(s));
     }
     if (marks.size) this.body.append(head("我的足迹"), this.map());
-    this.body.append(head("找一栋楼，收一枚章"));
     const search = input("搜索打卡点", "搜索楼名、景点或编号");
     search.type = "search";
     search.value = this.siteQuery;
     const area = el("select");
     area.setAttribute("aria-label", "按片区查找");
-    for (const r of ["", ...regions]) {
-      const group = sites.filter((s) => region(s) === r);
-      area.add(
-        new Option(
-          r
-            ? r + " " + group.filter((s) => marks.has(s.key)).length + "/" + group.length
-            : "所有片区",
-          r,
-        ),
-      );
-    }
-    area.value = this.district;
+    const visibleSites = () => (this.exteriorRecords ? references : main);
+    const searchable = [...main, ...references];
+    const drawAreas = () => {
+      area.replaceChildren(new Option("所有片区", ""));
+      for (const r of regions) {
+        const entries = visibleSites().filter((s) => region(s) === r);
+        const count = entries.filter((s) => marks.has(s.key)).length;
+        area.add(new Option(r + " " + count + "/" + entries.length, r));
+      }
+      area.value = this.district;
+    };
     const list = el("div", "", "cp-tickets"),
       filters = group("cp-inline");
+    const showCollection = (exteriors: boolean) => {
+      this.exteriorRecords = exteriors;
+      search.value = "";
+      drawAreas();
+      filter();
+    };
+    const primary = button("主要地点", () => showCollection(false));
+    const exterior = button("楼外记录 " + referenceCollected + "/" + references.length, () =>
+      showCollection(true),
+    );
+    const collections = group("cp-inline cp-record-types", primary, exterior);
+    collections.setAttribute("role", "group");
+    collections.setAttribute("aria-label", "护照记录类别");
     const draw = () => {
-      const q = search.value.trim().toLowerCase();
-      const found = sites.filter(
+      const q = search.value.normalize("NFKC").trim().toLowerCase();
+      const found = (q ? searchable : visibleSites()).filter(
         (s) =>
           (!this.district || region(s) === this.district) &&
-          (!q || s.name.toLowerCase().includes(q) || s.key.includes(q)) &&
+          (!q ||
+            [
+              s.name,
+              passportSiteName(s),
+              s.key,
+              ...(numberedBuildingReference(s)?.aliases ?? []),
+            ].some((name) => name.normalize("NFKC").toLowerCase().includes(q))) &&
           (this.filter === "全部" || marks.has(s.key) === (this.filter === "已打卡")),
       );
       if (this.start >= found.length) this.start = 0;
@@ -244,6 +266,8 @@ export class CampusPanel {
         );
       for (const b of filters.children)
         b.setAttribute("aria-pressed", String(b.textContent === this.filter));
+      primary.setAttribute("aria-pressed", String(!this.exteriorRecords));
+      exterior.setAttribute("aria-pressed", String(this.exteriorRecords));
     };
     const filter = () => {
       this.district = area.value;
@@ -259,7 +283,8 @@ export class CampusPanel {
         }),
       );
     search.oninput = area.onchange = filter;
-    this.body.append(group("cp-inline", search, area), filters, list);
+    this.body.append(collections, group("cp-inline", search, area), filters, list);
+    drawAreas();
     draw();
   }
   private map() {
@@ -349,7 +374,9 @@ export class CampusPanel {
   private site(s: Site) {
     const here = this.campus.closeBy.includes(s),
       mark = this.book.marks.get(s.key);
-    const title = label(s.name, region(s) + "  /  " + s.kind);
+    const reference = numberedBuildingReference(s);
+    const kind = isUnverifiedBuildingName(s) ? "楼外记录" : s.kind;
+    const title = label(passportSiteName(s), region(s) + " · " + kind);
     this.body.append(
       group(
         "cp-inline",
@@ -357,6 +384,7 @@ export class CampusPanel {
         title,
       ),
     );
+    if (reference) this.body.append(info(reference.hint + " 编号 " + s.key.slice(-5) + "。"));
     if (mark)
       this.body.append(
         info(
@@ -512,7 +540,9 @@ export class CampusPanel {
     if (!rows.length) box.append(empty("还没有记录，去探索第一站吧"));
     for (const [i, row] of rows.entries()) {
       const site = byKey.get(row.key);
-      const title = row.name + (row.key === this.link.me?.id ? " · 我" : "");
+      const reference = site && numberedBuildingReference(site);
+      const title =
+        (reference?.displayName ?? row.name) + (row.key === this.link.me?.id ? " · 我" : "");
       const name = site ? button(title, () => this.show("site", site)) : el("b", title);
       box.append(
         group(
@@ -531,7 +561,7 @@ export class CampusPanel {
       this.body.append(
         group(
           "cp-inline",
-          label(site.name, "当前地点"),
+          label(passportSiteName(site), "当前地点"),
           button("拍明信片", () => this.campus.framePhoto(site), "primary"),
         ),
       );

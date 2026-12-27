@@ -1,7 +1,10 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { stops } from "../../backend-service/landmarks";
 import { sites } from "../../backend-service/social-sites";
+import { passportCollection } from "../src/pages/home/numbered-building-presentation";
 import { stored } from "./local-progress";
+
+const mainTotal = passportCollection(sites, new Set()).main.length;
 
 async function walkGate(page: Page, touch: boolean, enter: boolean) {
   const arrived = () =>
@@ -57,7 +60,7 @@ for (const touch of [false, true]) {
           const passport = async (collected: number) => {
             await activate(page.getByRole("button", { name: "打卡护照", exact: true }));
             const progress = page.getByRole("progressbar", { name: "收集进度" });
-            await expect(progress).toHaveJSProperty("max", sites.length);
+            await expect(progress).toHaveJSProperty("max", mainTotal);
             await expect(progress).toHaveJSProperty("value", collected);
             await activate(page.getByRole("button", { name: "关闭厦园同行", exact: true }));
           };
@@ -67,7 +70,7 @@ for (const touch of [false, true]) {
             await expect(success).toBeVisible();
             await expect(success).toBeInViewport({ ratio: 1 });
             await expect(success).toContainText("你已成功打卡大南校门 · 仅本机");
-            await expect(success).toContainText(`护照收集 1/${sites.length}`);
+            await expect(success).toContainText(`护照收集 1/${mainTotal}`);
           };
 
           await page.goto("/?prefetch=0&quality=balanced");

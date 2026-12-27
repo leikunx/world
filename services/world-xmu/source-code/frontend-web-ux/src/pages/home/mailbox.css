@@ -1,0 +1,113 @@
+#mailboxDialog {
+  max-width: min(94vw, 440px);
+  padding: clamp(14px, 4vw, 22px);
+  color: #253d35;
+  background: #f8f0df;
+  border-color: #cdbb98;
+  border-radius: 16px;
+  line-height: 1.5;
+  touch-action: pan-y;
+}
+
+#mailboxDialog :is(h2, p, figure) {
+  margin: 0;
+}
+
+#mailboxDialog .mailbox-heading,
+#mailboxDialog .mailbox-actions,
+#mailboxDialog figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+#mailboxDialog .mailbox-actions {
+  justify-content: flex-end;
+}
+
+#mailboxDialog h2 {
+  font-size: 21px;
+}
+
+#mailboxLocal,
+#mailboxDate {
+  color: #4d6055;
+  font-size: 13px;
+}
+
+#mailboxDialog figure {
+  margin-top: 12px;
+  padding: 5px 5px 7px;
+  border: 1px solid #d9cbaf;
+  background: #fffaf0;
+}
+
+#mailboxDialog img {
+  display: block;
+  width: 100%;
+  max-height: min(48dvh, 270px);
+  object-fit: contain;
+  background: #e8e0cf;
+}
+
+#mailboxDialog figcaption {
+  padding: 6px 4px 0;
+  overflow-wrap: anywhere;
+}
+
+#mailboxDialog
+  :is(form, #mailboxMessage, #mailboxReview, #mailboxConfirm, #mailboxStatus:not(:empty)) {
+  margin-top: 10px;
+}
+
+#mailboxMessage {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+#mailboxNote {
+  display: block;
+  width: 100%;
+  margin: 4px 0 8px;
+  padding: 8px;
+  border: 1px solid #8f9d8c;
+  border-radius: 6px;
+  color: #253d35;
+  background: #fffaf0;
+  font: inherit;
+  font-size: 16px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+#mailboxDialog button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #b8c0ab;
+  border-radius: 8px;
+  background: #fdf9ef;
+  touch-action: manipulation;
+}
+
+#mailboxDialog button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+#mailboxDialog :is(#mailboxSave, #mailboxRevisit) {
+  color: #fffaf0;
+  background: #245449;
+  border-color: #245449;
+}
+
+#mailboxDialog #mailboxDelete {
+  color: #fffaf0;
+  background: #8c392d;
+  border-color: #8c392d;
+}
+
+#mailboxRetry {
+  margin-top: 6px;
+}

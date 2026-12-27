@@ -13,6 +13,7 @@ export function chemistrySigns(c: Campus) {
   const { ox, oz, axis, base, lot } = c;
   c.lot = "";
   for (const front of chemistryFronts) {
+    if (front.key !== "b382394") continue;
     c.place(front.x, front.z, front.yaw);
     c.base = front.base;
     c.box(0, height, face - 0.018, 2.64, 0.296, 0.032, "#525d53");

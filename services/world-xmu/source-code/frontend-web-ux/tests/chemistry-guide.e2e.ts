@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { chemistryFronts } from "../src/pages/home/chemistry-fronts";
+import { hallKey, hallLocal, hallStairs } from "../src/pages/home/chemistry-plan";
 import { Game } from "../src/pages/home/game";
 import { luDoor, luStart } from "../src/pages/home/lu-approach";
 import { seedSave } from "./local-progress";
@@ -15,7 +16,7 @@ const stops = [
   })),
 ];
 type Stop = (typeof stops)[number];
-const bearings = ["东南", "东", "南"];
+const bearings = ["东南", "东", "东南"];
 
 const reviewPose = {
   player: { x: -1121.09, z: -469.76, yaw: 2.94 },
@@ -99,19 +100,19 @@ function passportMarks(page: Page) {
   });
 }
 
-async function selectStop(page: Page, touch: boolean, stop: Stop, far: boolean) {
+async function selectStop(page: Page, touch: boolean, stop: Stop, angle: number) {
   await press(card(page, stop), touch);
   const guide = page.locator("#sceneGuide");
   await expect(guide).toHaveAttribute("data-angle", String(stop.angle));
-  if (far) {
+  for (let next = stop.angle + 1; next <= angle; next++) {
     await press(page.locator("#nextView"), touch);
-    await expect(guide).toHaveAttribute("data-angle", "1");
+    await expect(guide).toHaveAttribute("data-angle", String(next));
   }
   await expect(picker(page).locator('button[aria-pressed="true"]')).toHaveAttribute(
     "data-key",
     stop.key,
   );
-  await expect(page.locator("#caption")).toContainText((far ? 2 : stop.angle + 1) + " / 4");
+  await expect(page.locator("#caption")).toContainText(angle + 1 + " / 6");
   await expect(page.locator("#sceneName")).toHaveText(stop.name);
 }
 
@@ -141,6 +142,12 @@ async function land(page: Page, touch: boolean, stop: Stop) {
   expect(foot.clear).toBe(true);
   expect(Math.hypot(foot.x - stop.walk.x, foot.z - stop.walk.z)).toBeLessThan(0.35);
   expect(foot.facesDoor).toBeGreaterThan(0.985);
+  if (stop.key === hallKey) {
+    const { u, v } = hallLocal(foot.x, foot.z);
+    expect(Math.abs(u)).toBeLessThan(0.35);
+    expect(v).toBeGreaterThan(hallStairs.foot + 3);
+    await expect(page.locator("#destination")).toContainText(/长梯.*平台.*仅外观/);
+  }
 
   // The passport has evaluated the new position by the time it offers a stamp.
   await expect(page.locator("#stampNow b")).toHaveText("打卡 · " + stop.name, {
@@ -163,7 +170,7 @@ for (const touch of [false, true]) {
       hasTouch: touch,
       viewport: touch ? { width: 375, height: 667 } : { width: 1360, height: 800 },
     });
-    test("picture cards lead to four views and three exterior walks without stamping", async ({
+    test("picture cards lead to six views and three exterior walks without stamping", async ({
       page,
     }, info) => {
       test.setTimeout(150_000);
@@ -187,15 +194,18 @@ for (const touch of [false, true]) {
       await expect(picker(page)).toBeVisible();
 
       const visits = [
-        { stop: stops[0]!, far: false },
-        { stop: stops[0]!, far: true },
-        ...stops.slice(1).map((stop) => ({ stop, far: false })),
+        { stop: stops[0]!, angle: 0, suffix: "" },
+        { stop: stops[0]!, angle: 1, suffix: "-overview" },
+        { stop: stops[1]!, angle: 2, suffix: "" },
+        { stop: stops[2]!, angle: 3, suffix: "" },
+        { stop: stops[2]!, angle: 4, suffix: "-link" },
+        { stop: stops[2]!, angle: 5, suffix: "-aerial" },
       ];
-      for (const [index, { stop, far }] of visits.entries()) {
-        await test.step(far ? stop.name + " · 远景" : stop.name, async () => {
+      for (const [index, { stop, angle, suffix }] of visits.entries()) {
+        await test.step(stop.name + " · " + (angle + 1) + " / 6", async () => {
           if (index) await reopenChemistry(page, touch);
-          await selectStop(page, touch, stop, far);
-          const image = far ? stop.key + "-overview" : stop.key;
+          await selectStop(page, touch, stop, angle);
+          const image = stop.key + suffix;
           await page.screenshot({ path: info.outputPath(image + "-guide.jpg"), quality: 90 });
           await land(page, touch, stop);
           await page.screenshot({ path: info.outputPath(image + "-walk.jpg"), quality: 90 });

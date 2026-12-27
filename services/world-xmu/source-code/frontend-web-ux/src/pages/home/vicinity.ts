@@ -1,5 +1,6 @@
 import { readRegion } from "./area-frame";
 import { decompress } from "fzstd";
+import { BufferGeometry, Float32BufferAttribute, InstancedMesh } from "three";
 import type * as T from "three";
 import { Campus, cube, roof, post, disk, round, ridge, type FoliageMaterials } from "./campus";
 import { canopy, leaf } from "./plants";
@@ -44,9 +45,16 @@ export function buildVicinity(
   game.walls = region.walls;
   const c = Campus.forWorld(scene, game, high);
   c.base = 0;
+  const customShapes = region.customShapes?.map(({ positions, indices }) => {
+    const shape = new BufferGeometry();
+    shape.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    if (indices) shape.setIndex(indices);
+    shape.computeVertexNormals();
+    return shape;
+  });
   for (const [shape, x, y, z, w, h, d, color, yaw, roll, pitch] of region.items)
     c.add(
-      shapes[shape]!,
+      (shapes[shape] ?? customShapes?.[shape - shapes.length])!,
       x / 100,
       y / 100,
       z / 100,
@@ -64,4 +72,21 @@ export function buildVicinity(
     c.crown(x, z, scale, h);
   }
   c.flush(foliage);
+  if (!customShapes) return;
+
+  // Primitive geometries are shared with the district. The decoded shapes
+  // belong to this opening and leave with their last batch.
+  const batches = new Map(customShapes.map((shape) => [shape, [] as InstancedMesh[]]));
+  for (const mesh of scene.children)
+    if (mesh instanceof InstancedMesh) batches.get(mesh.geometry)?.push(mesh);
+  for (const [shape, meshes] of batches) {
+    let remaining = meshes.length;
+    for (const mesh of meshes) {
+      const dispose = () => {
+        mesh.removeEventListener("dispose", dispose);
+        if (--remaining === 0) shape.dispose();
+      };
+      mesh.addEventListener("dispose", dispose);
+    }
+  }
 }

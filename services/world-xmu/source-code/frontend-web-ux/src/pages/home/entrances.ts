@@ -3,16 +3,19 @@ import Qunxian from "../../../../../data/survey/inscriptions/Qunxian.json" with 
 import * as T from "three";
 import { baichengWings, qunxianCourt } from "./gate-courts";
 import { gateStone } from "./gate-stone";
-import { canopy, flowers } from "./plants";
 import { Campus, post, round } from "./campus";
+import { drawQunxianLintel, qunxianGate } from "./qunxian-gate";
+import { qunxianShrubs } from "./qunxian-shrubs";
 import { cream, dananGate, jamb, lantern } from "./danan-gate";
 
 export function entrances(c: Campus, onlyDanan = false) {
   dananGate(c);
   if (onlyDanan) return;
   c.lot = "群贤校门";
-  gateStone(c, westernGate, -1160.8, -308.2, -2.026, 1);
-  c.place(-1160.8, -308.2, -2.026);
+  const { x, z, yaw } = qunxianGate;
+  gateStone(c, westernGate, x, z, yaw, 1);
+  c.place(x, z, yaw);
+  if (!c.scene.userData.recordLot) drawQunxianLintel(c);
   for (const s of [-1, 1]) porters(c, s);
   qunxianCourt(c);
   c.lot = "白城校门";
@@ -76,7 +79,8 @@ function westernGate(c: Campus) {
   c.box(0, 5.49, 1.5, 11.62, 0.12, 0.29, "#a29585");
   for (let j = -3; j <= 3; j++) c.box(j * 1.51, 5.17, 0.8, 0.39, 0.058, 0.34, "#fff9e1");
   c.box(0, 5.04, -1.48, 11.3, 0.49, 0.84, "#726055");
-  c.sign("厦门大学", 0, 7.075, 1.718, 5.74, 1.26, "transparent", "#f0d176", 0, "Qunxian", Qunxian);
+  const [w, h] = c.scene.userData.recordLot ? [5.74, 1.26] : [5.52, 1.21];
+  c.sign("厦门大学", 0, 7.075, 1.718, w, h, "transparent", "#f0d176", 0, "Qunxian", Qunxian);
   c.place();
 }
 
@@ -89,40 +93,7 @@ function porters(c: Campus, s: number) {
     c.box(x, 2.32, z - 0.5, 0.043, 1.38, 0.04, cream, 0, 0, 0.81);
     c.box(x, 2.32, z - 0.5, 0.043, 1.38, 0.04, cream, 0, 0, -0.81);
   }
-  for (let i = 0; i < 12; i++) {
-    const x = s * (9.14 + Math.sin(i * 1.7) * 0.38),
-      z = 12.4 + i * 0.38;
-    c.add(post, x, 0.24, z, 0.32, 0.51, 0.32, "#a84828");
-    for (let j = 0; j < 3; j++) c.add(flowers, x, 0.86, z, 1.28, 1.13, 1, "#ffebdf", j * 1.05 + i);
-  }
-  const previous = c.lot;
-  if (!c.scene.userData.recordLot) c.lot = "";
-  for (let j = 0; j < 3; j++) {
-    const x = s * (10.37 + j * 0.97),
-      z = 12.5 + j * 1.56;
-    c.add(post, x, 0.27, z, 0.53, 0.54, 0.53, "#9e5531");
-    c.add(post, x, 1.12, z, 0.084, 1.82, 0.084, "#5b4636");
-    c.solid(x, z, 0.82, 0.82, 1.35, true);
-    for (let k = 0; k < 13; k++) {
-      const px = x + Math.cos(k * 2.4) * (0.82 - k * 0.055),
-        pz = z + 0.61 * Math.sin(k * 2.4);
-      for (let i = 0; i < 3; i++)
-        c.add(
-          k % 3 ? flowers : canopy,
-          px,
-          1.48 + k * 0.135,
-          pz,
-          1.02,
-          0.91,
-          0.78,
-          k % 3 ? "#eb568f" : "#69814d",
-          i * 1.05 + k,
-          0.14,
-          0.46,
-        );
-    }
-  }
-  c.lot = previous;
+  qunxianShrubs(c, s);
 }
 
 function baichengGate(c: Campus) {

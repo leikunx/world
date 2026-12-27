@@ -1,5 +1,6 @@
 import { chemistryTour } from "./chemistry-tour";
 import { luFrame } from "./lu-approach";
+import { taiwanFrame } from "./taiwan-camera";
 import { artTour } from "./arts/tour";
 import { zuyingFrame } from "./building-approach";
 import { entrances } from "./college-steps";
@@ -60,7 +61,7 @@ export const collegeFrames = {
   chow: [-1051.85, -560.4, 0],
   yixuan: [-987.4, -501.15, -0.0016],
   chemistry: luFrame,
-  taiwan: [-991.8, -353.35, 0.0236],
+  taiwan: taiwanFrame,
   shengnuo: [-664.85, -693.85, 1.1836],
   lingfeng: [-693.6, -688.85, -0.383],
   jiageng1: [-707.95, -392.75, 1.164],

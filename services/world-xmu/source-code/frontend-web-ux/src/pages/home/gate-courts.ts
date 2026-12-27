@@ -4,6 +4,8 @@ import { BoxGeometry } from "three";
 import { Campus, disk, post, round } from "./campus";
 import { gateFinish } from "./gate-stone";
 import { GradedPaving } from "./graded-paving";
+import type { Pair } from "./geography";
+import { qunxianPassage } from "./qunxian-passage";
 import { terrainHeight } from "./relief";
 
 // Both gates have lit passageways. Keep ground illumination local to
@@ -182,12 +184,65 @@ function archLine(c: Campus, x: number, r: number, tall: number) {
     );
   }
 }
+function qunxianPassageMarks(c: Campus) {
+  const paving = new GradedPaving(c);
+  const side = qunxianPassage.slice(1).map((next, i) => {
+    const start = qunxianPassage[i]!;
+    const dx = next.x - start.x;
+    const dz = next.z - start.z;
+    const length = Math.hypot(dx, dz);
+    return { x: -dz / length, z: dx / length };
+  });
+  const edges = qunxianPassage.map((point, i) => {
+    const a = side[i - 1] ?? side[0]!;
+    const b = side[i] ?? a;
+    const scale = 0.8 / (1 + a.x * b.x + a.z * b.z);
+    const x = (a.x + b.x) * scale;
+    const z = (a.z + b.z) * scale;
+    const left: Pair = [point.x - x, point.z - z];
+    const right: Pair = [point.x + x, point.z + z];
+    return { left, right };
+  });
+  for (let i = 1; i < edges.length; i++) {
+    const a = edges[i - 1]!;
+    const b = edges[i]!;
+    paving.quad([a.left, a.right, b.right, b.left], 0.052, 0, "#b5a993");
+  }
+
+  function arrow(i: number, j: number, offset: number) {
+    const start = qunxianPassage[i]!;
+    const end = qunxianPassage[j]!;
+    const length = Math.hypot(end.x - start.x, end.z - start.z);
+    const x = (end.x - start.x) / length;
+    const z = (end.z - start.z) / length;
+    const at = (along: number, across: number): Pair => [
+      start.x + x * (offset + along) - z * across,
+      start.z + z * (offset + along) + x * across,
+    ];
+    paving.quad(
+      [at(-0.55, -0.09), at(-0.55, 0.09), at(0.06, 0.09), at(0.06, -0.09)],
+      0.057,
+      0,
+      white,
+    );
+    paving.polygon([at(0.04, -0.34), at(0.67, 0), at(0.04, 0.34)], 0.063, white);
+  }
+  arrow(0, 1, 0.91);
+  arrow(1, 2, 3.25);
+  arrow(4, 3, 2.15);
+  arrow(4, 5, 2.8);
+  arrow(5, 4, 6.7);
+  arrow(qunxianPassage.length - 1, qunxianPassage.length - 2, 2.4);
+  paving.finish();
+}
+
 export function qunxianCourt(c: Campus) {
   const { lot, base } = c;
   if (!c.scene.userData.recordLot) c.lot = "";
   const pavement = new GradedPaving(c);
   pavement.box(0, 0.016, 10.66, 27.7, 0.037, 22.35, "#bcb7ae", true);
   pavement.finish(gateApron);
+  if (!c.scene.userData.recordLot) qunxianPassageMarks(c);
   const block = c.block;
   if (!c.scene.userData.recordLot) c.block = canopyStone;
   for (const s of [-1, 1]) queue(c, s);

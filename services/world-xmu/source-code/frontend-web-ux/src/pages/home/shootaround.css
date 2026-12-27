@@ -1,0 +1,130 @@
+.shootaround {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--bottom) + 56px);
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid #fff3;
+  border-radius: 12px;
+  background: #102b3cf2;
+  box-shadow: 0 2px 12px #07172445;
+  font-size: 0.88rem;
+}
+
+.shootaround-message {
+  margin: 1px 2px;
+  text-align: center;
+}
+
+.shootaround-actions,
+.shootaround-power {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.shootaround-actions {
+  flex-wrap: wrap;
+}
+
+.shootaround button {
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid #ffffff48;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+
+.shootaround button.shootaround-main {
+  color: #102b3c;
+  background: #ffd66e;
+  border-color: transparent;
+  font-weight: 650;
+}
+
+.shootaround button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.shootaround :focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.shootaround kbd {
+  font-size: 0.75em;
+  border: 1px solid #102b3c60;
+  border-radius: 4px;
+  padding: 0 3px;
+}
+
+.shootaround-power input {
+  width: 98px;
+  min-height: 26px;
+  accent-color: #ffd66e;
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+
+.shootaround-marker {
+  position: absolute;
+  width: 19px;
+  height: 19px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #102b3cd9,
+    inset 0 0 0 1px #102b3c75;
+  pointer-events: none;
+}
+
+.shootaround-marker.aligned {
+  border-color: #ffcf56;
+  width: 15px;
+  height: 15px;
+}
+
+.shootaround-marker.pickup {
+  width: 11px;
+  height: 11px;
+  border-color: #ffcf56;
+  border-radius: 2px;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+body.mobile .shootaround {
+  bottom: calc(var(--bottom) + 134px);
+}
+
+body.mobile .shootaround :is(button, .shootaround-power input) {
+  min-height: 44px;
+}
+
+@media (pointer: coarse) {
+  .shootaround {
+    bottom: calc(var(--bottom) + 134px);
+  }
+  .shootaround :is(button, .shootaround-power input) {
+    min-height: 44px;
+  }
+  .shootaround kbd {
+    display: none;
+  }
+}
+
+@media (min-width: 760px) {
+  body:not(.mobile) .shootaround {
+    left: var(--left, 16px);
+    bottom: calc(var(--bottom) + 72px);
+    transform: none;
+  }
+}

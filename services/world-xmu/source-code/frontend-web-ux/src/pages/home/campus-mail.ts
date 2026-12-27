@@ -8,15 +8,13 @@ import { buildLot, mailYard, gradedWalk, siteView as view } from "./mapped-lots"
 import { shadeTree, hedge } from "./postcard-garden";
 import { terrainHeight } from "./relief";
 import type { GuidedScene } from "./scene-guide";
+import { westMailboxAnnex } from "./west-mail-services";
 
 // University 391447, 389940 and 389963. The building and its POI share
 // the red roof. The small flat-roofed section is northwest of the ridge.
 const a = 0.39,
   at = frameAt(-1147.55, -349.95, a);
-export const mailRoofs: Block[] = [
-  [...at(0, 0), a, 13.1, 6.3],
-  [-1153.02, -358.08, -0.46, 5.6, 6.3],
-];
+export const mailRoofs: Block[] = [[...at(0, 0), a, 13.1, 6.3], westMailboxAnnex];
 export const mailScene: GuidedScene = {
   id: "mail",
   name: "厦大信箱",

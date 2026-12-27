@@ -5,7 +5,7 @@ import { frontagePlan, porchLevel, publicPorch } from "./porch-plan";
 import { terrainHeight } from "./relief";
 import { walks } from "./walk-surfaces";
 import { approach } from "./campus-approaches";
-import { addChemistryPlinth } from "./chemistry-plinth";
+import { addChemistryPlinth, chemistryMasonry } from "./chemistry-plinth";
 
 const doorwayClearance = 2.67;
 const apron = { z: 0.85, y: -0.047, height: 0.095, depth: 1.68 };
@@ -22,11 +22,19 @@ const hasPlanter = (i: number) => i % 4 !== 1;
 
 // Missing façade surveys use a small family of approximate campus entrances.
 // Choose the longest wall per footprint and derive its outward normal from winding.
-export function frontage(c: Campus, outline: Outline, height: number, pitch: number, id: number) {
+export function frontage(
+  c: Campus,
+  outline: Outline,
+  height: number,
+  pitch: number,
+  id: number,
+  runtimeAnnex = false,
+) {
   const authoring = !!c.scene.userData.recordLot;
   if (height < 6 || (authoring && !c.high)) return;
   const contact = authoring ? undefined : solidPlanters.get(id);
   for (const face of frontagePlan(outline, pitch, authoring ? undefined : id)) {
+    if (runtimeAnnex && face.index > 1) continue;
     const { x, z, width, yaw, bays } = face;
     const door = authoring ? (face.entry ? face.door : undefined) : publicPorch(id, face);
     const entry = door !== undefined;
@@ -61,7 +69,7 @@ export function frontage(c: Campus, outline: Outline, height: number, pitch: num
       if (!face.entry || door !== face.door) porch(c, door, 0);
       // The local surface arrives before the Blender facade. Keep the same
       // entrance and canopy above the steps while that model is absent.
-      else if (c.scene.userData.localSurvey) porch(c, door, variant);
+      else if (runtimeAnnex || c.scene.userData.localSurvey) porch(c, door, variant);
       c.lot = lot;
       c.base = base;
     }
@@ -80,9 +88,10 @@ export function frontage(c: Campus, outline: Outline, height: number, pitch: num
       const top = (c.base ?? ground) + y + sillHeight / 2;
       c.solid(u, z, sillWidth, depth, top - ground, true, top);
     }
-    if (!c.high) continue;
+    if (!c.high && !runtimeAnnex) continue;
     if (authoring && entry) porch(c, door, variant);
-    c.box(0, apron.y, apron.z, width, apron.height, apron.depth, "#998c7e");
+    if (!runtimeAnnex || face.index === 0)
+      c.box(0, apron.y, apron.z, width, apron.height, apron.depth, "#998c7e");
     for (const s of [-1, 1]) {
       c.add(post, s * (width * 0.5 - 0.37), height * 0.497, 0.336, 0.068, height, 0.068, "#726c63");
       for (let j = 2; j < height - 1; j += 3.62)
@@ -91,7 +100,13 @@ export function frontage(c: Campus, outline: Outline, height: number, pitch: num
     for (let i = 0; i < bays; i++) {
       const px = bayCentre(i, width, bays);
       if (entry && Math.abs(px - door) < doorwayClearance) continue;
-      sideBay(c, px, height, i + variant);
+      const exactRim =
+        runtimeAnnex &&
+        chemistryMasonry.some(({ x, z }) => {
+          const point = c.project(px, planterRim.z);
+          return Math.hypot(x - point.x, z - point.z) < 0.02;
+        });
+      sideBay(c, px, height, i + variant, exactRim);
     }
   }
   c.place();
@@ -156,7 +171,7 @@ function porch(c: Campus, x: number, style: number) {
     c.box(x, 0.049 + k * 0.101, 1.343 - k * 0.306, 4.26 - k * 0.13, 0.095, 0.94, "#aea49b");
   c.box(x, -0.02, 4.17, 3.62, 0.035, 4.95, "#b9b3a5");
 }
-function sideBay(c: Campus, x: number, h: number, i: number) {
+function sideBay(c: Campus, x: number, h: number, i: number, exactRim: boolean) {
   if (i % 3 === 2) {
     for (let y = 4.46; y < h - 2; y += 7.24) {
       c.box(x + 1.28, y, 0.43, 0.793, 0.527, 0.43, "#b9b9af");
@@ -170,7 +185,7 @@ function sideBay(c: Campus, x: number, h: number, i: number) {
   c.box(x, 2.97, 0.26, 2.127, 0.099, 0.439, "#c6b9a4");
   if (!hasPlanter(i)) return;
   const { z, y, width, height, depth } = planterRim;
-  c.box(x, y, z, width, height, depth, "#897b6b");
+  if (!exactRim) c.box(x, y, z, width, height, depth, "#897b6b");
   for (let j = -1; j <= 1; j++) {
     c.add(
       canopy,

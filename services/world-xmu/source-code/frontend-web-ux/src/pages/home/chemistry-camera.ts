@@ -1,3 +1,4 @@
+import { hallFrame, hallLocal, hallPoint } from "./chemistry-plan";
 import { chemistryMasonry } from "./chemistry-plinth";
 import { luFrame, luPoint } from "./lu-approach";
 import { terrainHeight } from "./relief";
@@ -62,7 +63,19 @@ const hallSight = sightBounds([
   [-1086.335, 9.283, -355.183, 0.372, 3.45, 0.468, southYaw],
 ]);
 
+const platformBounds = sightBounds([
+  ...[-10.985, -3.36, 3.36, 10.985].map((u) => {
+    const { x, z } = hallPoint(u, -0.21);
+    return [x, hallFrame.top + 1.565, z, 0.48, 3.13, 0.54, hallFrame.yaw] as const;
+  }),
+  [hallFrame.x, hallFrame.top + 3.27, hallFrame.z, 22.45, 0.28, 2.1, hallFrame.yaw],
+]);
+
 export function chemistrySightAt(x: number, z: number) {
+  if (x > -1057 && x < -1045 && z > -402 && z < -374) {
+    const { u, v } = hallLocal(x, z);
+    if (Math.abs(u) <= 12 && v >= -1.1 && v <= 4.3) return platformBounds;
+  }
   if (Math.abs(x - luX) < 11 && z < luZ && z > luZ - 8.8) return luSight;
   if (x > -1103 && x < -1051 && z > -369 && z < -346) return hallSight;
 }

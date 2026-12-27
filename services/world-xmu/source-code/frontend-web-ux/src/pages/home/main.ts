@@ -193,7 +193,7 @@ function contextEvents(
       })
       .catch(() => {});
   }
-  return { sync, startTelemetry };
+  return { sync, startTelemetry, invalidate: loop.invalidate };
 }
 async function start(
   context: WebGL2RenderingContext,
@@ -871,7 +871,36 @@ async function start(
   let photo = false;
   const canRest = standby(camera, game, tier === "high");
   const traveling = () => !!(rider?.active && !rider.waiting) || input.steering || game.inMotion;
+  let practice: ReturnType<typeof import("./shootaround").createShootaround> | undefined;
+  let retryCourt = 0;
+  function updateCourt(now: number, delta: number) {
+    const available =
+      !photo &&
+      !trials?.active &&
+      !rider?.active &&
+      !game.seated &&
+      !social?.posingTogether &&
+      game.walkingOnGround &&
+      canvas.dataset.buildings === "ready" &&
+      Math.abs(game.player.x + 1088.7) < 30 &&
+      Math.abs(game.player.z + 162.17) < 30;
+    if (practice) {
+      practice.update(delta, available);
+    } else if (available && now >= retryCourt) {
+      retryCourt = Infinity;
+      void import("./shootaround")
+        .then(({ createShootaround }) => {
+          practice = createShootaround(scene, camera, game, { wake: invalidate });
+          invalidate();
+        })
+        .catch((error) => {
+          retryCourt = performance.now() + 15000;
+          console.warn("投篮练习加载失败", error);
+        });
+    }
+  }
   const active = () =>
+    !!practice?.animated ||
     !!journey ||
     !!album?.shooting ||
     (!photo && !!(trials?.timing || traveling() || input.navigation?.state === "planning"));
@@ -937,6 +966,7 @@ async function start(
       !!(photo || game.seated || trials?.active || rider?.active),
     );
     updateActors(game, elapsed, photo || !!social?.posingTogether);
+    updateCourt(now, seconds);
     if (buses && !rider?.active && !filming && delta > 0) buses.move(delta);
     const liningChange = visitLingyun(now);
     const muralChange = showMurals(photo, now);
@@ -1120,7 +1150,7 @@ async function start(
         });
     }
   }
-  const { sync, startTelemetry } = contextEvents(
+  const { sync, startTelemetry, invalidate } = contextEvents(
     renderer,
     (...args) => {
       frame(...args);
@@ -1131,6 +1161,7 @@ async function start(
     () => {
       sound(game, true);
       input.recital?.pause();
+      practice?.leave();
       autosave(performance.now() / 1000, true);
     },
     () => !first && !playable,

@@ -1,5 +1,7 @@
 import { beachPromenade } from "./hulishan-line";
+import { gatePoint, gates } from "./gates";
 import { distanceToSegment } from "./geography";
+import { qunxianSideAxis } from "./qunxian-passage";
 import { tunnelYaw, tunnelZ } from "./relief";
 
 // The deck is above the rocks. Keep visitors on the open beach
@@ -42,6 +44,15 @@ function walk(
 
 export type Walk = ReturnType<typeof walk>;
 
+const qunxianGate = gates.find((gate) => gate.id === "qunxian")!;
+const qunxianInsideTurn = -11.3;
+const qunxianApronTurn = 10.8;
+const qunxianWalkCenter = gatePoint(
+  qunxianGate,
+  qunxianSideAxis,
+  (qunxianInsideTurn + qunxianApronTurn) / 2,
+);
+
 // Ground coordinates in metres. In particular, the outer arches at Danan
 // have planters, and the retractable fence narrows the central opening.
 export const routes = [
@@ -65,8 +76,17 @@ export const routes = [
   walk("sand", -334, 259, 1.81, 46, 1.53, 10),
   walk("campus", -745.8 - 2.12 * 0.39, -510 + 2.12 * 0.92, 1.972, 20, 0.44, 6),
   walk("campus", -745.8 + 2.12 * 0.39, -510 - 2.12 * 0.92, 1.972, 20, 0.44, 5),
-  walk("campus", -1162, -303.76, 2.026, 10, 0.86, 6),
-  walk("campus", -1160.61, -313.12, 2.026, 8, 0.82, 5),
+  // The gate's two-way pedestrian lane runs between the queue and
+  // the outer pillar. Turn on the apron before reaching the planters.
+  walk(
+    "campus",
+    qunxianWalkCenter.x,
+    qunxianWalkCenter.z,
+    -qunxianGate.yaw,
+    qunxianApronTurn - qunxianInsideTurn,
+    0.8,
+    11,
+  ),
   walk("campus", -277.16, 145.27, 3.026, 10, 0.86, 5),
   walk("campus", -289, 145, 3.026, 9, 0.86, 4),
   walk("campus", -725, 57.2, 1.765, 26, 0.93, 7),

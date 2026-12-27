@@ -1,3 +1,4 @@
+import { canOpenMailbox } from "./mailbox-approach";
 import { galleries } from "./east-plan";
 import { hillsideLots } from "./hillside-lots";
 import { haibinLots } from "./haibin-lots";
@@ -310,20 +311,27 @@ export function guide(
   const reading = !selected && canReadInscription(g);
   // The point used to arrive at a building is outside. Do not send
   // visitors back there while they are exploring the interior.
-  const exhibit = !selected && !reading && museum;
-  const interior = !selected && !reading && !exhibit && hint;
-  const trail = exhibit ? "外观参观 · 查看展馆导览" : !selected && !reading && !interior && onward;
-  const state = reading
-    ? "inscription"
+  const mailbox = !selected && !reading && canOpenMailbox(g);
+  const exhibit = !selected && !reading && !mailbox && museum;
+  const interior = !selected && !reading && !mailbox && !exhibit && hint;
+  const trail = mailbox
+    ? "给未来的自己留明信片"
     : exhibit
-      ? "museum"
-      : trail
-        ? "next"
-        : !selected
-          ? ""
-          : loading
-            ? "planning"
-            : (route?.state ?? "direct");
+      ? "外观参观 · 查看展馆导览"
+      : !selected && !reading && !interior && onward;
+  const state = mailbox
+    ? "mailbox"
+    : reading
+      ? "inscription"
+      : exhibit
+        ? "museum"
+        : trail
+          ? "next"
+          : !selected
+            ? ""
+            : loading
+              ? "planning"
+              : (route?.state ?? "direct");
   arrow.toggleAttribute(
     "hidden",
     !next || state === "planning" || reading || !!interior || !!trail,
@@ -349,15 +357,17 @@ export function guide(
     }
     label.dataset.route = state;
     label.disabled = !reading && !trail && state !== "ready";
-    label.title = reading
-      ? "读铭文 (G)"
-      : exhibit
-        ? "查看展馆导览 (G)"
-        : trail
-          ? "继续步行导航 (G)"
-          : label.disabled
-            ? ""
-            : "切换跟随路线 (G)";
+    label.title = mailbox
+      ? "打开厦大信箱 (G)"
+      : reading
+        ? "读铭文 (G)"
+        : exhibit
+          ? "查看展馆导览 (G)"
+          : trail
+            ? "继续步行导航 (G)"
+            : label.disabled
+              ? ""
+              : "切换跟随路线 (G)";
   }
   if (exhibit) {
     if (label.dataset.site !== exhibit) label.dataset.site = exhibit;

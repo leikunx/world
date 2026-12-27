@@ -22,9 +22,9 @@ const porches = [
   {
     key: "b387933",
     name: "化学报告厅",
-    stop: { x: -1090.069, z: -351.634 },
-    glass: { x: -1087.943, z: -356.015 },
-    frame: { x: -1087.668, z: -356.582, yaw: -0.452 },
+    stop: { x: -1036.999, z: -385.258 },
+    glass: { x: -1053.033, z: -388.189 },
+    frame: { x: -1052, z: -388, yaw: 1.39 },
   },
 ];
 
@@ -146,7 +146,7 @@ async function inspectThreshold(page: Page, porch: Porch, info: TestInfo) {
         const { player } = window.game;
         const depth =
           (player.x - frame.x) * Math.sin(frame.yaw) + (player.z - frame.z) * Math.cos(frame.yaw);
-        return depth < 1.65;
+        return depth < (frame.yaw === 1.39 ? -0.38 : 1.65);
       },
       porch.frame,
       { timeout: 12000 },
@@ -164,7 +164,12 @@ async function inspectThreshold(page: Page, porch: Porch, info: TestInfo) {
   const near = await pose(page);
   const gap = distance(near, porch.glass);
   const { x, z, yaw } = porch.frame;
-  expect((near.x - x) * Math.sin(yaw) + (near.z - z) * Math.cos(yaw)).toBeGreaterThan(0.65);
+  const hall = porch.key === "b387933";
+  const glassDepth = (porch.glass.x - x) * Math.sin(yaw) + (porch.glass.z - z) * Math.cos(yaw);
+  expect((near.x - x) * Math.sin(yaw) + (near.z - z) * Math.cos(yaw)).toBeGreaterThan(
+    hall ? glassDepth + 0.32 : 0.65,
+  );
+  if (hall) expect(near.height - stop.height).toBeGreaterThan(3.8);
   expect(gap).toBeLessThan(1.25);
   expect(near).toMatchObject({ floor: 0, ground: true, relocations: stop.relocations });
   await expect(page.locator("#location")).toHaveText(porch.name);
@@ -172,7 +177,7 @@ async function inspectThreshold(page: Page, porch: Porch, info: TestInfo) {
   await page.screenshot({ path: info.outputPath(porch.key + "-glass.jpg"), quality: 90 });
 
   const move = await walkControls(page, porch.frame, false);
-  await move("s", 5.5);
+  await move("s", hall ? 15.25 : 5.5);
   const retreated = await pose(page);
   expect(distance(retreated, near)).toBeGreaterThan(3.5);
   expect(distance(retreated, porch.stop)).toBeLessThan(0.9);

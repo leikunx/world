@@ -1,3 +1,5 @@
+import { replaceChemistryHallLot } from "./chemistry-hall-lot";
+import { replaceQunxianLintel, replaceQunxianPlanters } from "./qunxian-gate";
 import { backgroundLoader } from "../../shared/background-model";
 import { staticBounds } from "./static-batches";
 import { windowDetail } from "./window-detail";
@@ -70,6 +72,9 @@ export async function loadBuildings(
       await nextFrame();
       start = performance.now();
     }
+    replaceChemistryHallLot(child);
+    replaceQunxianLintel(child);
+    replaceQunxianPlanters(child);
     if (!child.count) {
       child.visible = false;
       continue;

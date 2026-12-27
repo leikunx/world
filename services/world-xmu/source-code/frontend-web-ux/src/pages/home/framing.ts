@@ -56,9 +56,11 @@ export function framing(camera: PerspectiveCamera, bar: HTMLElement) {
   }
 
   // Read the current framebuffer before WebGL presents and clears it.
-  function capture() {
+  function capture(prepareSave?: () => ((blob: Blob) => void) | undefined) {
     if (!pending) return;
     pending = false;
+    // Bind the saved photo to this frame before PNG encoding can outlive the view.
+    const saved = prepareSave?.();
     shutter.disabled = true;
     const name = document
       .getElementById("caption")!
@@ -73,6 +75,7 @@ export function framing(camera: PerspectiveCamera, bar: HTMLElement) {
       link.download = name + ".png";
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      saved?.(blob);
     }, "image/png");
   }
   return { reset, adjust, capture };

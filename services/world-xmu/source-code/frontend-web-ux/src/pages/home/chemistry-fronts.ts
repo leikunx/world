@@ -1,14 +1,15 @@
+import { hallFront, hallApproach, hallKey } from "./chemistry-plan";
 import { map } from "./geography";
 import { bayWidth, frontagePlan, porchLevel, publicPorch } from "./porch-plan";
 
-// These two campus-map buildings have separate short porches in the game model.
+// Preserve the southwest porch for old saves without labelling it as the auditorium.
 const sites = [
   ["b382394", "化学楼", 156165997, 8],
-  ["b387933", "化学报告厅", 156412908, 0],
+  ["chemistry-annex", "化学楼群侧门", 156412908, 0],
 ] as const;
 const standOff = 5.5;
 
-export const chemistryFronts = sites.flatMap(([key, name, id, edge]) => {
+const porches = sites.flatMap(([key, name, id, edge]) => {
   const outline = map.buildings.find(([building]) => building === id)?.[2];
   const face = outline && frontagePlan(outline, bayWidth(id), id)[edge];
   if (!face) return [];
@@ -36,6 +37,9 @@ export const chemistryFronts = sites.flatMap(([key, name, id, edge]) => {
   ];
 });
 
+export const chemistryAnnex = porches.find((site) => site.key === "chemistry-annex")!;
+export const chemistryFronts = [...porches.filter((site) => site.key === "b382394"), hallFront];
+
 export function chemistryWalk(key: string) {
   const front = chemistryFronts.find((site) => site.key === key);
   if (!front) return;
@@ -44,7 +48,9 @@ export function chemistryWalk(key: string) {
 }
 
 export function chemistryApproach(x: number, z: number) {
+  if (hallApproach(x, z)) return hallKey;
   return chemistryFronts.find((front) => {
+    if (front.key === hallKey) return false;
     const dx = x - front.x;
     const dz = z - front.z;
     const depth = dx * front.sin + dz * front.cos;

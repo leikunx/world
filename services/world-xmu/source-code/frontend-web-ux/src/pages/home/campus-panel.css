@@ -35,6 +35,10 @@
 #campusPanel .cp-inline:has(> button[aria-pressed]) {
   justify-content: flex-start;
 }
+#campusPanel .cp-record-types button {
+  min-width: 0;
+  padding-inline: 10px;
+}
 #campusPanel .cp-trail-actions {
   flex-wrap: wrap;
   justify-content: flex-start;

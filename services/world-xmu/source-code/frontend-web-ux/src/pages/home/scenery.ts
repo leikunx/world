@@ -1,3 +1,4 @@
+import { oldHallPlates } from "./old-halls-front";
 import { buildFengtingSigns } from "./fengting-signs";
 import { buildLingyunSigns } from "./lingyun-signs";
 import { buildJingxianSigns } from "./jingxian-signs";
@@ -368,6 +369,7 @@ export function* worldSections(
     buildLingfengSigns(c);
     policeSigns(c);
     chemistrySigns(c);
+    oldHallPlates(c);
     dananLanes(c);
     fengtingCourt(c);
     markFengtingWestPassage(c);

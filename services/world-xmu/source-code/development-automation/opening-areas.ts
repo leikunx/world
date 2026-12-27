@@ -1,4 +1,4 @@
-import { CanvasTexture, Scene } from "three";
+import { Box3, CanvasTexture, Object3D, Scene, type BufferGeometry } from "three";
 import { bounds } from "../backend-service/landmarks";
 import { Game } from "../frontend-web-ux/src/pages/home/game";
 import { Campus, cube, post } from "../frontend-web-ux/src/pages/home/campus";
@@ -20,9 +20,12 @@ import {
   cells,
   type AreaIndex,
 } from "../frontend-web-ux/src/pages/home/opening-area";
-import type { Region, SceneryItem } from "../frontend-web-ux/src/pages/home/area-frame";
+import type { AreaShape, Region, SceneryItem } from "../frontend-web-ux/src/pages/home/area-frame";
 import { shapes } from "../frontend-web-ux/src/pages/home/vicinity";
 import type { ResourceParts } from "../frontend-web-ux/src/shared/parts";
+
+type ItemBounds = { x: number; z: number; w: number; d: number };
+type CustomShape = { data: AreaShape; instances: { item: SceneryItem; bounds: ItemBounds }[] };
 
 // This synchronous build pass needs the drawing transforms and collision
 // registrations but no lettering, image uploads or browser. Nothing reads
@@ -31,6 +34,9 @@ function survey(game: Game) {
   const items: SceneryItem[] = [];
   const crowns: { x: number; z: number; tree: Region["crowns"][number] }[] = [];
   const lots = new Map<SceneryItem, string>();
+  const customShapes = new Map<BufferGeometry, CustomShape>();
+  const transform = new Object3D();
+  const bounds = new Box3();
   const scene = new Scene();
   scene.userData.localSurvey = true;
   const c = Campus.forWorld(scene, game, false);
@@ -47,11 +53,13 @@ function survey(game: Game) {
   const angle = (n: number) => Math.round(n * 1000);
   c.add = (shape, x, y, z, w, h, d, color, yaw = 0, roll = 0, pitch = 0) => {
     const index = shapes.indexOf(shape);
-    if (index < 0) return;
+    const custom = index < 0 && shape.userData.openingArea === true;
+    if (index < 0 && !custom) return;
     const p = c.project(x, z);
     // Keep structural masses, wall panels and tree trunks. The full district
     // supplies individual panes, lettering, ornament and fine planting.
     if (
+      !custom &&
       shape !== canopy &&
       shape !== leaf &&
       !(shape === post && h >= 1.5) &&
@@ -59,10 +67,11 @@ function survey(game: Game) {
       !(shape === cube && w * d > 0.1 && (h < 0.6 || !c.lot) && game.walks?.nearby(p.x, p.z))
     )
       return;
-    items.push([
+    const height = y + (c.base ?? terrainHeight(p.x, p.z));
+    const item: SceneryItem = [
       index,
       cm(p.x),
-      cm(y + (c.base ?? terrainHeight(p.x, p.z))),
+      cm(height),
       cm(p.z),
       cm(w),
       cm(h),
@@ -71,8 +80,36 @@ function survey(game: Game) {
       angle(yaw + c.axis),
       angle(roll),
       angle(pitch),
-    ]);
-    if (c.lot.startsWith("OSM ")) lots.set(items.at(-1)!, c.lot);
+    ];
+    if (!custom) {
+      items.push(item);
+      if (c.lot.startsWith("OSM ")) lots.set(item, c.lot);
+      return;
+    }
+
+    // Keep one copy of each opted-in mesh. Its full world bounds determine
+    // which survey squares contain it, including geometry outside an edge.
+    let entry = customShapes.get(shape);
+    if (!entry) {
+      const data: AreaShape = { positions: Array.from(shape.getAttribute("position").array) };
+      if (shape.index) data.indices = Array.from(shape.index.array);
+      customShapes.set(shape, (entry = { data, instances: [] }));
+    }
+    if (!shape.boundingBox) shape.computeBoundingBox();
+    transform.position.set(p.x, height, p.z);
+    transform.rotation.set(pitch, yaw + c.axis, roll, "YXZ");
+    transform.scale.set(w, h, d);
+    transform.updateMatrix();
+    bounds.copy(shape.boundingBox!).applyMatrix4(transform.matrix);
+    entry.instances.push({
+      item,
+      bounds: {
+        x: (bounds.min.x + bounds.max.x) / 2,
+        z: (bounds.min.z + bounds.max.z) / 2,
+        w: bounds.max.x - bounds.min.x,
+        d: bounds.max.z - bounds.min.z,
+      },
+    });
   };
   // The Blender export extrudes ordinary mapped lots. Use wall segments at
   // the same elevations here, leaving fitted doorways and courtyards open.
@@ -145,7 +182,7 @@ function survey(game: Game) {
     Reflect.deleteProperty(globalThis, "document");
     Reflect.deleteProperty(globalThis, "HTMLCanvasElement");
   }
-  return { items, crowns, lots };
+  return { items, crowns, lots, customShapes };
 }
 
 // Reserve areas with additional surfaces for their full scene. The same
@@ -182,7 +219,7 @@ function pack(region: Region) {
 
 export function openingAreas(parts: (name: string, data: Uint8Array) => ResourceParts) {
   const game = new Game();
-  const { items, crowns, lots } = survey(game);
+  const { items, crowns, lots, customShapes } = survey(game);
   const index: AreaIndex = {};
   const water = new Set(map.water.map(([, ring]) => ring));
   const obstacles = game.obstacles.filter((o) => !o.outline || !water.has(o.outline));
@@ -226,6 +263,18 @@ export function openingAreas(parts: (name: string, data: Uint8Array) => Resource
           return inRange(u / 100, v / 100, Math.max(w, d) / 200);
         }),
       };
+      for (const { data, instances } of customShapes.values()) {
+        const local = instances.filter(({ bounds }) => intersects(bounds));
+        if (!local.length) continue;
+        const list = (region.customShapes ??= []);
+        const id = shapes.length + list.length;
+        list.push(data);
+        for (const { item } of local) {
+          const instance: SceneryItem = [...item];
+          instance[0] = id;
+          region.items.push(instance);
+        }
+      }
       const mask = new Uint8Array(Math.ceil((cells * cells) / 8));
       for (let bit = 0; bit < cells * cells; bit++) {
         const u = x + ((bit % cells) + 0.5) * cellWidth;

@@ -1,3 +1,4 @@
+import { chemistrySite } from "./chemistry-site";
 import { hallLots } from "./furong-plan";
 import { schoolLots, teachingHall } from "./teaching-halls";
 import { shopLots, shoppingRow } from "./furong-shops";
@@ -264,6 +265,10 @@ export function buildings(c: Campus) {
   historic(c);
   for (const [id, height, p] of map.buildings) {
     c.lot = "OSM " + id;
+    if (id === 156412908 && !c.scene.userData.recordLot) {
+      chemistrySite(c);
+      continue;
+    }
     // The Arts outline encloses open stairs and the courtyard below the bridge.
     // The separate teaching wings supply their own ground-level collisions.
     if (

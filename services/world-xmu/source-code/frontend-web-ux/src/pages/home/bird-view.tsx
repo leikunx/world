@@ -14,6 +14,7 @@ import {
   type Place,
 } from "./campus-index";
 import { eastKey, eastOutline, eastNotice } from "./east-slope";
+import { aedArea } from "./aed-areas";
 import { hostFacility } from "./host-facility";
 import { yifuCafe } from "./yifu-cafe";
 import { nearbyFacility } from "./nearby-facilities";
@@ -251,37 +252,42 @@ export function birdView(
   let service: ReturnType<typeof matchingService>;
   let cafes: ReturnType<typeof matchingCafes> = [];
   let parking: ReturnType<typeof matchingParkingApproach>;
+  let area: ReturnType<typeof aedArea>;
   function choose(p?: Place, query = "") {
     service = p ? matchingService(p.key, search.value) : undefined;
     cafes = p ? matchingCafes(p.key, search.value) : [];
     parking = p && matchingParkingApproach(p.key, query);
+    area = p && aedArea(p.key);
     fold(true);
     selected = p;
     el("birdDetails").hidden = !p;
     el("birdTip").hidden = !!p;
     if (!p) return;
     if (p.kind === "交通") requestStations();
-    if (parking || p.access || approaches[p.name]) frameApproach(p);
+    if (area) view.focus(area.center, 210);
+    else if (parking || p.access || approaches[p.name]) frameApproach(p);
     else view.focus(p, p.kind === "校园风光" ? landscapeRange : 330);
     el("birdStar").hidden = false;
     el("birdName").textContent = service?.name ?? p.displayName ?? p.name;
-    const metres = Math.round(distance(game.subject, p.junction?.stop ?? walkStart(p)));
-    el("birdKind").textContent =
-      p.kind +
-      "  /  " +
-      (parking?.label ??
-        service?.label ??
-        p.access?.label ??
-        approaches[p.name]?.[0] ??
-        (p.key.startsWith("b") ? "校图区域" : "地点")) +
-      "  ·  直线 " +
-      metres +
-      " 米";
+    el("birdKind").textContent = area
+      ? p.kind + " · " + area.label
+      : p.kind +
+        "  /  " +
+        (parking?.label ??
+          service?.label ??
+          p.access?.label ??
+          approaches[p.name]?.[0] ??
+          (p.key.startsWith("b") ? "校图区域" : "地点")) +
+        "  ·  直线 " +
+        Math.round(distance(game.subject, p.junction?.stop ?? walkStart(p))) +
+        " 米";
     const hint = el("birdAlias");
     const medical = p.name.startsWith("AED");
-    hint.textContent = medical
-      ? "游戏仅标示附近楼宇，急救设备位置请查看厦大校图和现场标识。"
-      : (p.access?.hint ?? approaches[p.name]?.[1] ?? p.aliases?.join(" · ") ?? "");
+    hint.textContent =
+      area?.hint ??
+      (medical
+        ? "游戏仅标示附近楼宇，急救设备位置请查看厦大校图和现场标识。"
+        : (p.access?.hint ?? approaches[p.name]?.[1] ?? p.aliases?.join(" · ") ?? ""));
     const cafe = cafes[0];
     if (cafe)
       hint.textContent = cafes.map((c) => c.name + " · " + c.label + "，" + c.hint).join(" ");
@@ -320,8 +326,12 @@ export function birdView(
     // A documented service without a verified approach is an address
     // reference only. Do not present walking into a residence as a visit.
     const referenceOnly = !!service && !service.exterior;
-    el("birdWalk").hidden = referenceOnly;
-    el("birdPoint").hidden = medical || referenceOnly;
+    el("birdWalk").hidden = !!area || referenceOnly;
+    el("birdPoint").hidden = !!area || medical || referenceOnly;
+    if (area) {
+      el("birdScene").hidden = true;
+      el("birdMuseum").hidden = true;
+    }
     if (service?.exterior) {
       el("birdWalk").textContent = service.exterior.directLabel;
       el("birdPoint").textContent = game.walkingOnGround ? service.exterior.routeLabel : "指引方向";
@@ -357,6 +367,7 @@ export function birdView(
         meta = document.createElement("small");
       item.dataset.key = p.key;
       const label =
+        aedArea(p.key)?.label ??
         matchingParkingApproach(p.key, query)?.label ??
         p.access?.label ??
         (p.key.startsWith("p") ? undefined : approaches[p.name]?.[0]);
@@ -431,7 +442,7 @@ export function birdView(
     el("birdNames").setAttribute("aria-pressed", String(names));
   };
   function visit(walk: boolean) {
-    if (!selected) return;
+    if (!selected || area) return;
     const place = selected;
     const approach = parking;
     if (service && !service.exterior) return;
@@ -549,11 +560,12 @@ export function birdView(
     if (sig === last) return;
     last = sig;
     el("birdNorth").style.transform = "rotate(" + yaw + "rad)";
-    // This site has only a plan outline. Follow the terrain in screen
-    // space while selected, without inserting a roof into the game.
+    // Project a selected reference boundary on the game terrain.
     const trace = el("birdTrace");
-    if (selected?.key === eastKey) {
-      const poly = eastOutline.map(([x, z]) => {
+    const outline = area?.outline ?? (selected?.key === eastKey ? eastOutline : undefined);
+    trace.toggleAttribute("data-area", !!area);
+    if (outline) {
+      const poly = outline.map(([x, z]) => {
         const p = scratch.set(x, terrainHeight(x, z) + 0.25, z).project(camera);
         return p.z >= -1 && p.z <= 1
           ? [Math.round(((1 + p.x) * innerWidth) / 2), Math.round(((1 - p.y) * innerHeight) / 2)]
@@ -575,6 +587,7 @@ export function birdView(
       if (kept.size === cap) break;
       if (
         (!names && p !== selected) ||
+        (area && p === selected) ||
         (p !== selected && p.name.startsWith("AED")) ||
         kept.has(p.key) ||
         (!p.order && range > 680 && p !== selected)
@@ -591,7 +604,10 @@ export function birdView(
         y > innerHeight - 15
       )
         continue;
-      const text = approach?.label ?? (p.name.replace(/（.*?）/g, "").split("、")[0] || p.name);
+      const text =
+        approach?.label ??
+        p.displayName ??
+        (p.name.replace(/（.*?）/g, "").split("、")[0] || p.name);
       const w = 7 * text.length + 19;
       if (
         p !== selected &&
@@ -613,7 +629,7 @@ export function birdView(
       }
       if (tag.textContent !== text) {
         tag.textContent = text;
-        tag.title = approach ? p.name + " · " + text : p.name;
+        tag.title = approach ? p.name + " · " + text : (p.displayName ?? p.name);
       }
       kept.add(p.key);
       tag.classList.toggle("selected", p === selected);
@@ -661,7 +677,7 @@ export function birdView(
       camera.far = 2400;
     },
     update() {
-      if (selected && (parking || selected.access || approaches[selected.name]))
+      if (selected && !area && (parking || selected.access || approaches[selected.name]))
         clearCard(selected);
       const centre = view.update();
       const extent = Math.min(890, view.state.range * 0.74);

@@ -1,3 +1,7 @@
+import { westMailboxRestroom, westParcelStatus } from "./west-mail-services";
+import { numberedBuildingReference } from "./numbered-building-presentation";
+import { qunxianGateApproach } from "./qunxian-passage";
+import { aedArea } from "./aed-areas";
 import { isUnverifiedBuildingName } from "./numbered-building-name";
 import {
   chemistryBuildingOrder,
@@ -104,12 +108,25 @@ function playable(p: Place): Place {
       ],
     };
   }
+  if (p.key === "b392867") {
+    const { point, look } = qunxianGateApproach.inside;
+    return {
+      ...p,
+      walk: [point.x, point.z],
+      look: [look.x, look.z],
+      pitch: -0.12,
+      access: { label: "校内 · 侧通道", hint: "面向红棚，沿地砖箭头走过围带，绕过花盆到街边。" },
+    };
+  }
+  const area = aedArea(p.key);
+  if (area) return { ...p, noStamp: true, access: { label: area.label, hint: area.hint } };
   const facility = nearbyFacility(p.key);
   if (facility)
     return {
       ...p,
       aliases: [...(p.aliases ?? []), ...facility.aliases],
       access: { label: facility.label, hint: facility.hint },
+      ...(p.key === westMailboxRestroom.key ? westMailboxRestroom.directory : {}),
     };
   const dining =
     p.key === "b390040" || p.key === "p389991"
@@ -333,6 +350,15 @@ function directoryEntry(p: Place): Place {
       pitch: -0.16,
       access: { label: "校门外", hint: "沿步道穿过门洞进入校园。" },
     };
+  const nearby = numberedBuildingReference(p);
+  if (nearby)
+    return {
+      ...p,
+      displayName: nearby.displayName,
+      access: { label: "楼外记录 · 楼名待核", hint: nearby.hint },
+      aliases: [...(p.aliases ?? []), ...nearby.aliases],
+      noStamp: true,
+    };
   const ref = hostFacility(p.key);
   if (ref) {
     const host = exteriorVisit(ref.hostKey);
@@ -433,12 +459,17 @@ function normalized(s: string) {
     .replace(/[〇一二三四五六七八九]/g, (c) => String(digits.indexOf(c)))
     .replace(/0+(?=\d)/g, (m, i, v) => (i && /\d/.test(v[i - 1]) ? m : ""));
 }
-const historyQueries = new Set([eaCoffeeHistory.name, ...eaCoffeeHistory.aliases].map(normalized));
+const historyEntries = [eaCoffeeHistory, westParcelStatus].map((entry) => ({
+  entry,
+  queries: new Set([entry.name, ...entry.aliases].map(normalized)),
+}));
 const parkingQueries = new Set(lingyunParkingApproach.aliases.map(normalized));
 
 export function matchingDirectoryHistory(query: string, category = "") {
-  if ((!category || category === eaCoffeeHistory.kind) && historyQueries.has(normalized(query)))
-    return eaCoffeeHistory;
+  const key = normalized(query);
+  return historyEntries.find(
+    ({ entry, queries }) => (!category || category === entry.kind) && queries.has(key),
+  )?.entry;
 }
 
 export function matchingParkingApproach(key: string, query: string) {
@@ -471,7 +502,8 @@ const stairQueries: Record<string, string[]> = {
   b382413: ["图书馆楼梯"],
   b377588: ["颂恩楼楼梯"],
   b382489: ["勤业餐厅楼梯"],
-  b380564: ["明培体育馆楼梯"],
+  b387933: ["化院大楼梯", "化院长梯", "化学报告厅楼梯", "化学报告厅长梯", "化学大楼梯"],
+  b380564: ["明培体育馆楼梯", "明培馆右梯"],
   b380561: ["王清明游泳馆楼梯"],
   b390022: ["海韵实验楼楼梯"],
   b382472: ["自钦楼楼梯"],
