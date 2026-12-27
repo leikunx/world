@@ -126,9 +126,11 @@ export function moduleGroup(id: string) {
   if (three?.endsWith("/loaders/GLTFLoader.js") || three?.includes("/jsm/utils/")) return "three";
   // Let the small entry read the outfit without importing the renderer.
   // Save validation and landmark bounds are also used by the game.
+  // The lake entry pose is read by both save recovery and the camera.
+  // Keep it in this game-only chunk so ground saves need no extra request.
   if (
     /\/backend-service\/(save|landmarks)\.ts$/.test(id) ||
-    /\/pages\/home\/(persistence|outfits|cars|arts-plan)\.ts$/.test(id)
+    /\/pages\/home\/(persistence|lake-flight|outfits|cars|arts-plan)\.ts$/.test(id)
   )
     return "save";
   if (id.endsWith("/geometries/RoundedBoxGeometry.js")) return "actors";

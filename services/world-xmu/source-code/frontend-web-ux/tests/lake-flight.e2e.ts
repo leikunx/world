@@ -145,7 +145,8 @@ test.describe("phone", () => {
     await send("touchEnd", []);
     await page.waitForFunction(() => window.game.speed === 0);
     await send("touchStart", [{ x: 260, y: 322, id: 4 }]);
-    await send("touchMove", [{ x: 200, y: 337, id: 4 }]);
+    // Mobile look follows the swipe direction by default.
+    await send("touchMove", [{ x: 320, y: 337, id: 4 }]);
     await send("touchEnd", []);
     const moved = await state(page);
     expect(moved.view - before.view).toBeGreaterThan(0.2);
