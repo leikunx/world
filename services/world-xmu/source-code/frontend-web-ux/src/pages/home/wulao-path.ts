@@ -1,9 +1,15 @@
-import { MeshLambertMaterial } from "three";
-import { canopy } from "./plants";
 import { approach } from "./campus-approaches";
-import { type Campus, post, ridge } from "./campus";
+import { type Campus, post } from "./campus";
 import { terrainHeight } from "./relief";
 import { walks } from "./walk-surfaces";
+import {
+  clearUnderstorey,
+  drawOutcrop,
+  drawOverheadCrowns,
+  graniteTread,
+  outcropBounds,
+  wulaoScenery,
+} from "./wulao-scenery";
 
 // The photo shows granite flights, a handrail on the downhill right and
 // rounded outcrops on the left. Spacing is fitted to the existing DEM.
@@ -19,27 +25,29 @@ export function aboveWulaoPath(east: number, south: number, radius: number) {
   return Math.abs(east - x) < radius + 2.4 && south > head - radius && south < foot + radius;
 }
 
-// The campus sphere has a horizontal masonry texture. A weathered granite
-// surface has broad fractures and chipped faces instead. Reuse one shape.
-function outcrop() {
-  const rock = ridge.clone();
-  const points = rock.getAttribute("position");
-  for (let i = 0; i < points.count; i++) {
-    const a = points.getX(i),
-      b = points.getY(i),
-      d = points.getZ(i);
-    const r = 0.91 + 0.062 * Math.sin(7 * a + 4 * b) * Math.cos(3 * b - 6 * d);
-    points.setXYZ(i, a * r, Math.min(b * r, 0.68 + 0.14 * a - 0.16 * d), d * r);
-  }
-  rock.computeVertexNormals();
-  rock.userData.finish = new MeshLambertMaterial();
-  return rock;
-}
-let granite: ReturnType<typeof outcrop> | undefined;
+const tints = ["#aaa9a1", "#b1b0a7", "#bab9af", "#a8aaa2", "#b3b5ad"];
 
 export function wulaoPath(c: Campus) {
   const surfaces = walks(c);
-  const stone = (granite ??= outcrop());
+  const { stone, shrubs, crown } = wulaoScenery(c.high);
+  const rocks = Array.from({ length: flights }, (_, i) => {
+    if (i === 2 || i === 6) return;
+    const east = x + 3.6;
+    const south = foot - i * length - 3.7 + Math.sin(2.3 * i) * 1.18;
+    return {
+      x: east,
+      y: terrainHeight(east, south),
+      z: south,
+      w: 2.19,
+      h: 2.31 + 0.82 * Math.sin(i * 1.82),
+      d: 3.12 + 1.21 * Math.cos(i * 1.81),
+      roll: 0.21 * Math.sin(i),
+      pitch: 0.36 * Math.cos(i),
+    };
+  });
+  const rockBounds = rocks.flatMap((rock) => (rock ? [outcropBounds(stone, rock)] : []));
+  const { min, max } = shrubs.boundingBox!;
+  const shrubRadius = Math.hypot(Math.max(-min.x, max.x), Math.max(-min.z, max.z));
   const width = 3.35,
     edge = x - 1.58;
   const rail = "#615f53";
@@ -58,10 +66,14 @@ export function wulaoPath(c: Campus) {
     for (let j = 0; j < count; j++) {
       const y = bottom + (j + 1) * rise,
         z = front - (j + 0.5) * run;
-      c.box(x, y - 0.375, z, width, 0.75, run + 0.004, j % 3 ? "#bcbcb6" : "#b4b5ae");
-      c.box(x, y - 0.021, z + run / 2, width, 0.042, 0.024, "#d4d4cb");
+      const weather = 0.5 + 0.49 * Math.sin(i * 76.5 + j * 12.19);
+      const tint = tints[Math.floor(weather * tints.length)]!;
+      c.box(x, y - 0.375, z, width, 0.75, run + 0.004, tint);
+      c.add(graniteTread, x, y + 0.006, z, width, 1, run + 0.004, tint);
+      c.box(x, y - 0.021, z + run / 2, width, 0.042, 0.024, "#b3b5aa");
     }
     c.box(x, top - 0.375, back + rest / 2, width, 0.75, rest - 0.004, "#a19d93");
+    c.add(graniteTread, x, top + 0.006, back + rest / 2, width, 1, rest - 0.004, "#adaea1");
     // Follow each run and its landing continuously. Span posts on the
     // nosings, not the raw ground, so the rail never hangs above a step.
     const slope = Math.atan2(top - bottom, count * run);
@@ -83,50 +95,29 @@ export function wulaoPath(c: Campus) {
       );
       c.box(edge, top + h, back + rest / 2, 0.074, 0.074, rest + 0.01, rail);
     }
-    // Interrupt the rock edge with pockets of understory. This local
-    // variation must not advance the shared campus vegetation seed.
+    // The entire foliage silhouette clears the enclosing rock bounds
+    // and walking strip. Keep variability local to this path.
     for (const side of [-1, 1]) {
-      const n = c.high ? 7 : 4;
+      const n = c.high ? 6 : 4;
       for (let k = 0; k < n; k++) {
         const phase = side * (i * 19.21 + k * 7.82);
-        const u = x + side * (3.86 + 1.19 * Math.sin(phase * 0.617)),
-          v = front - ((k + 0.4) * length) / n;
-        const h = 1.53 + 0.76 * Math.cos(phase * 0.867);
-        for (let j = 0; j < 3; j++)
-          c.add(
-            canopy,
-            u,
-            terrainHeight(u, v) + h * 0.4,
-            v,
-            1.62 * h,
-            1.31 * h,
-            1,
-            Math.cos(phase) > 0.3 ? "#779552" : "#466734",
-            phase + 1.13 * j,
-            0.18 * Math.cos(phase),
-            (j - 1) * 0.91 + 0.19 * Math.sin(phase),
-          );
+        const u = x + side * (4.02 + 0.97 * Math.sin(phase * 0.617));
+        const v = front - ((k + 0.4) * length) / n;
+        const h = 1.29 + 0.58 * Math.cos(phase * 0.867);
+        const spread = 0.92 * h;
+        const radius = spread * shrubRadius;
+        if (Math.abs(u - x) < width / 2 + radius + 0.22) continue;
+        if (!clearUnderstorey(rockBounds, u, v, radius)) continue;
+        c.add(shrubs, u, terrainHeight(u, v), v, spread, h, spread, "#ffffff", phase);
       }
     }
-    if (i === 2 || i === 6) continue;
-    const z = front - 3.7 + Math.sin(2.3 * i) * 1.18;
-    const size = 2.31 + 0.82 * Math.sin(i * 1.82);
-    const depth = 3.12 + 1.21 * Math.cos(i * 1.81);
-    c.add(
-      stone,
-      x + 3.6,
-      terrainHeight(x + 3.6, z),
-      z,
-      2.19,
-      size,
-      depth,
-      i % 2 ? "#929087" : "#a9a79d",
-      0,
-      0.21 * Math.sin(i),
-      0.36 * Math.cos(i),
-    );
-    c.solid(x + 3.6, z, 3.68, depth * 1.6, size);
+    const rock = rocks[i];
+    if (rock) {
+      drawOutcrop(c, stone, rock, i % 2 ? "#aaa9a2" : "#b7b6af");
+      c.solid(rock.x, rock.z, 3.68, rock.d * 1.6, rock.h);
+    }
   }
+  drawOverheadCrowns(c, crown);
   c.add(post, edge, cap(head) + 0.493, head, 0.045, 1.046, 0.045, rail);
   c.solid(edge, (foot + head) / 2, 0.12, foot - head, 1.08);
   // Light granite breaks through the forest in the aerial and foothill views.

@@ -32,6 +32,8 @@ import {
 } from "./atlas";
 import { seriesOf } from "../../../../backend-service/characters";
 import { cars } from "./cars";
+import { exteriorAt, exteriorName, exteriorHint } from "./outdoor-visit";
+import { wulaoGuideAt, wulaoTrailhead } from "./wulao-guide";
 import { museumApproach } from "./museum-approach";
 import { scienceProgramme } from "./science-programme";
 import { ClassroomLectern, classroomActivityAt } from "./classroom-lectern";
@@ -92,7 +94,7 @@ const arrivalNotice = (target: WalkTarget) =>
 type WalkRequest = { guide?: WalkingGuide; failed?: boolean };
 export class Input {
   openReward?: () => void;
-  nearbyFront?: Point & { name: string };
+  nearbyFront?: Point & { name: string; key?: string; hint?: string };
   ride?: import("./passenger").Passenger;
   trials?: import("./trials").Trials;
   constructor(
@@ -133,7 +135,7 @@ export class Input {
       const tower = goal === 6 && g.walkingOnGround;
       if (tower && this.navigation?.following) {
         this.clearInput();
-        if (!this.steady.matches) g.faceArrival(songenTower, 0, songenForecourt.pitch);
+        if (!this.steadyView) g.faceArrival(songenTower, 0, songenForecourt.pitch);
       }
       this.selectGoal(-1);
       if (tower)
@@ -152,20 +154,23 @@ export class Input {
     }
     // The usual arrival radius extends into a bus lane at the south terminal.
     const wait = waypoint?.key === "p389932" || waypoint?.key === "south-wait";
-    if (waypoint && !g.underground && distance(g.player, waypoint) < (wait ? 0.4 : 1.65)) {
+    // Adjacent doors share a narrow lane. Finish the approach to the
+    // selected side before turning to its sign, even after a sprint.
+    const precise = wait || !!exteriorName(waypoint?.key) || waypoint?.key === wulaoTrailhead.key;
+    if (waypoint && !g.underground && distance(g.player, waypoint) < (precise ? 0.4 : 1.65)) {
       // End an assisted approach at the entrance. A free walker keeps control.
       if (this.navigation?.following) {
         this.clearInput();
         // Braking from a sprint and a walk leaves different sight lines.
-        if (distance(waypoint, chenWalk) < 0.1 && !this.steady.matches)
+        if (distance(waypoint, chenWalk) < 0.1 && !this.steadyView)
           g.faceArrival(chenPlaque, chenPlaque.offset, chenWalk.pitch);
-        else if (waypoint.entrance && !this.steady.matches)
+        else if (waypoint.entrance && !this.steadyView)
           g.faceArrival(waypoint.entrance, 0, waypoint.pitch ?? 0);
       }
       this.selectGoal(-1);
       this.arrival = waypoint;
       this.nextStop = waypoint.next;
-      this.notify(arrivalNotice(waypoint));
+      this.notify(arrivalNotice(waypoint), { duration: 4800 });
       return;
     }
     if (!this.walk) {
@@ -173,7 +178,7 @@ export class Input {
       this.walk = request;
       void Promise.all([import("./walking-route"), this.district()])
         .then(([mod]) => {
-          if (request === this.walk) request.guide = new mod.WalkingGuide(g, destination, wait);
+          if (request === this.walk) request.guide = new mod.WalkingGuide(g, destination, precise);
         })
         .catch(() => {
           if (request !== this.walk) return;
@@ -210,7 +215,9 @@ export class Input {
         target.key === "b382417" ||
         target.key === "b382413" ||
         target.key === "b392865" ||
-        target.key === nanputuoKey)
+        target.key === nanputuoKey ||
+        !!exteriorName(target.key) ||
+        target.key === wulaoTrailhead.key)
     )
       return target;
   }
@@ -227,7 +234,11 @@ export class Input {
     button.title = action + " (C)";
     if (target)
       button.dataset.aim =
-        target.outside || target.key === songenForecourt.key ? "面向主楼" : "面向正门";
+        target.outside || target.key === songenForecourt.key
+          ? "面向主楼"
+          : target.key === wulaoTrailhead.key
+            ? "面向石阶"
+            : "面向正门";
     else if (this.navigation?.canRecenter) button.dataset.aim = "回正";
     else delete button.dataset.aim;
   }
@@ -503,6 +514,14 @@ export class Input {
       this.g.walkingOnGround && !support?.floor && !this.g.underground
         ? nanputuoApproach(x, z)
         : undefined;
+    const outdoor = this.g.walkingOnGround && !support?.floor && !this.g.underground;
+    const trail = outdoor ? wulaoGuideAt(this.g.subject, this.g.view) : undefined;
+    const door = outdoor ? exteriorAt(x, z) : undefined;
+    // Walking onto an adjacent doorstep retires the previous close-up.
+    if (door && this.arrival && door !== this.arrival.key && exteriorName(this.arrival.key)) {
+      this.arrival = undefined;
+      if (!this.waypoint?.navigate) this.waypoint = undefined;
+    }
     const library =
       this.g.walkingOnGround &&
       !this.g.underground &&
@@ -515,6 +534,8 @@ export class Input {
         ? nearby.name
         : undefined;
     const local =
+      trail?.name ??
+      exteriorName(door) ??
       temple?.label ??
       (library && !this.arrival?.reference
         ? z < -436.5
@@ -586,7 +607,8 @@ export class Input {
               : this.g.flightName
             : boating
               ? "水上摩托"
-              : onFoot ||
+              : (trail ? trail.area + (onFoot ? " · " + onFoot : "") : "") ||
+                onFoot ||
                 gradeLabel ||
                 (this.g.onBridge
                   ? "桥面步行"
@@ -605,26 +627,35 @@ export class Input {
       ? "学生事务大厅 · 室内暂未开放  ›  去颂恩楼前庭"
       : this.nextStop && "下一站 · " + this.nextStop.name;
     const reference = this.arrival?.reference;
+    const nearHint =
+      trail?.hint ??
+      exteriorHint(door ?? this.arrival?.key) ??
+      (frontage && frontage === local ? nearby?.hint : undefined);
     const arrivalHint = reference
       ? reference.label + " · " + reference.hint
       : onward
         ? undefined
-        : library || this.arrival?.key === "b382413"
-          ? "图书馆 · 可上正阶，阅览室暂未开放"
-          : temple
-            ? "南普陀寺 · 可到山门前参观，殿内未开放"
-            : approach === "b382419" || this.arrival?.key === "b382419"
-              ? "祖营楼 · 仅外观"
-              : this.arrival?.key === "b377588"
-                ? "颂恩楼 · 可上正阶参观门廊"
-                : undefined;
+        : nearHint
+          ? nearHint
+          : library || this.arrival?.key === "b382413"
+            ? "图书馆 · 可上正阶，阅览室暂未开放"
+            : temple
+              ? "南普陀寺 · 可到山门前参观，殿内未开放"
+              : approach === "b382419" || this.arrival?.key === "b382419"
+                ? "祖营楼 · 仅外观"
+                : this.arrival?.key === "b377588"
+                  ? "颂恩楼 · 可上正阶参观门廊"
+                  : undefined;
     guide(
       this.g,
       this.goal,
       this.waypoint,
       route,
       !!this.walk && !route && !this.walk.failed,
-      sign?.hint ?? support?.deck.hint ?? arrivalHint,
+      sign?.hint ??
+        (trail && !onward ? trail.hint : undefined) ??
+        support?.deck.hint ??
+        arrivalHint,
       this.g.walkingOnGround ? onward : undefined,
       museum,
     );
@@ -1250,12 +1281,14 @@ export class Input {
   bindLook() {
     if (this.mobile) this.bindTouchLook();
     const turn = (yaw: number, tilt: number) => {
+      if (!yaw && !tilt) return;
       this.g.view += yaw;
       const pitch = this.g.pitch + tilt;
       this.g.pitch = this.g.flying
         ? Math.max(-orbitLimit, Math.min(orbitLimit, pitch))
         : Math.max(-0.7, Math.min(0.85, pitch));
       this.g.manualView = 1.8;
+      if (!this.trials?.active) this.navigation?.holdLook(this.lateral, this.forward);
     };
     const denied = () => {
       if (this.mouseLook !== "requesting") return;
@@ -1315,7 +1348,25 @@ export class Input {
     };
   }
   private steady = matchMedia("(prefers-reduced-motion: reduce)");
+  private autoTurn?: boolean;
+  private get steadyView() {
+    return this.autoTurn === undefined ? this.steady.matches : !this.autoTurn;
+  }
   listen() {
+    const turn = el("followView");
+    const showTurning = () => {
+      turn.textContent = "跟随转镜 · " + (this.steadyView ? "关" : "开");
+      turn.setAttribute("aria-pressed", String(!this.steadyView));
+    };
+    turn.onclick = () => {
+      this.autoTurn = this.steadyView;
+      showTurning();
+    };
+    this.steady.addEventListener("change", () => {
+      this.autoTurn = undefined;
+      showTurning();
+    });
+    showTurning();
     el("target").onclick = () => {
       if (this.trials?.active || this.ride?.active) return;
       const { route, site } = el("target").dataset;
@@ -1330,9 +1381,13 @@ export class Input {
       walk.toggleFollow();
       this.notify(
         walk.following
-          ? this.mobile
-            ? "向前推摇杆沿路走，左右转向可退出"
-            : "按住 W 沿路走，左右转向可退出"
+          ? this.steadyView
+            ? this.mobile
+              ? "前推沿路走，点回正转向。地图可开启跟随转镜"
+              : "按住 W 沿路走，按 C 回正。地图可开启跟随转镜"
+            : this.mobile
+              ? "向前推摇杆沿路走，左右转向可退出"
+              : "按住 W 沿路走，左右转向可退出"
           : "已恢复自由转向",
       );
       this.mapTime = -1;
@@ -1362,7 +1417,7 @@ export class Input {
       const brake = !!this.pressed("Space", "boost");
       const guided = this.trials?.active
         ? undefined
-        : this.navigation?.steer(x, y, dt, this.steady.matches);
+        : this.navigation?.steer(x, y, dt, this.steadyView);
       // Subdivide slow frames to prevent tunneling through walls on mobile GPUs.
       // Ignore subtraction residue. A zero-distance tick cancels running.
       while (dt > 1e-8) {

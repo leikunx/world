@@ -10,6 +10,7 @@ import {
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { WallPen, Elevation } from "./wall-geometry";
+import type { Game } from "./game";
 import { distantShapes } from "./detail-shapes";
 import {
   dananHinges,
@@ -257,11 +258,19 @@ function foldingScreen(c: WallPen, width: number) {
   for (const s of [-1, 1]) c.box(s * 0.19, 0.79, -0.12, 0.11, 0.88, 0.058, "#dedcd0");
 }
 
+type ResidencePen = WallPen & { game?: Pick<Game, "obstacles"> };
+
+function markGateLeaf(c: ResidencePen) {
+  const obstacle = c.game?.obstacles.at(-1);
+  if (obstacle) obstacle.gateLeaf = true;
+}
+
 // The two leaves swing back under a fixed iron arch. Draw the arch
 // above the centre path without adding a ground obstacle across it.
-function dananLeaf(c: WallPen, w: number, withArch: boolean) {
+function dananLeaf(c: ResidencePen, w: number, withArch: boolean) {
   const [[x, z], [u, v]] = dananHinges;
   c.solid(0, 0, w + 0.04, 0.16, 2.31, true);
+  markGateLeaf(c);
   c.box(0, 0.99, 0, w, 0.37, 0.08, iron);
   c.box(0, 0.154, 0, w, 0.071, 0.064, iron);
   const leafTop = (i: number) => 1.84 + 0.38 * Math.sin((i / 18) * Math.PI) ** 2;
@@ -417,7 +426,7 @@ function bankHeight(name: string, east: number, south: number, uphill: number) {
 }
 
 export function residenceWalls(
-  c: WallPen,
+  c: ResidencePen,
   terrainHeight: Elevation,
   lines: ResidenceEdge[] = residenceLines,
 ) {
@@ -550,6 +559,7 @@ export function residenceWalls(
                   ? "#b89551"
                   : undefined;
         c.solid(mid, 0, w + 0.045, bank ? 0.735 : gate ? 0.51 : 0.42, top - low, true);
+        if (leaf) markGateLeaf(c);
         for (const end of [a, b]) {
           // The masonry courses step with grade. Reserve red brick piers
           // for the actual ends of each arcade panel.

@@ -1,6 +1,13 @@
 import { walks } from "./walk-surfaces";
 import { approach } from "./campus-approaches";
+import { wulaoSigns } from "./wulao-signs";
 import { wulaoPath } from "./wulao-path";
+import {
+  landingCanopyFloor,
+  slopeCanopyFloor,
+  slopeRockRadius,
+  slopeRoofScale,
+} from "./wulao-slope-canopy";
 import { drawSails } from "./sail-profile";
 import { hulishan } from "./hulishan";
 import { distantShore } from "./sea-horizon";
@@ -30,10 +37,14 @@ export function panorama(c: Campus) {
   c.base = undefined;
   c.place();
 }
-function tree(c: Campus, x: number, z: number, h: number, palm = false) {
-  c.support(x, h * 0.5, z, h * 0.041, h, h * 0.041, "#635340", 0, post);
+function tree(c: Campus, x: number, z: number, h: number, palm = false, crownLift = 0) {
+  const stem = h + crownLift;
+  c.support(x, stem * 0.5, z, h * 0.041, stem, h * 0.041, "#635340", 0, post);
+  const base = c.base;
+  if (crownLift) c.base = (base ?? terrainHeight(x, z)) + crownLift;
   if (palm) c.fronds(x, z, h / 6, h);
   else c.crown(x, z, h / 3.6, h);
+  c.base = base;
 }
 const spruce = "#35725e",
   stone = "#dfd4bb";
@@ -126,7 +137,11 @@ function sanctuary(c: Campus) {
       continue;
     c.base = terrainHeight(x, z);
     const size = 5 + 8 * c.rnd();
-    if (Math.abs(x + 849) > 10 || z > -918) tree(c, x, z, size);
+    if (Math.abs(x + 849) > 10 || z > -918) {
+      const floor = slopeCanopyFloor(x, z, size * 0.74);
+      const lift = floor === undefined ? 0 : Math.max(0, floor - c.base - size * 0.39);
+      tree(c, x, z, size, false, lift);
+    }
   }
 }
 function mountain(c: Campus) {
@@ -156,25 +171,37 @@ function mountain(c: Campus) {
     const rock = i % 22 === 0,
       r = 3.6 + c.rnd() * 8.4;
     const tint = ["#627d3f", "#375937", "#527235", "#6a853f", "#3f622e"][i % 5]!;
-    c.add(round, x, y, z, r * 1.35, r * 0.97, r, rock ? "#b7b4a9" : tint, i);
-    if (!rock) {
-      for (let j = 0; j < 3; j++)
-        c.add(
-          canopy,
-          x,
-          y + 0.68 * r,
-          z,
-          r * 3.1,
-          r * 2.3,
-          1,
-          tint,
-          i + j * 1.87,
-          0.28,
-          j === 0 ? 0.45 : 1.1,
-        );
+    if (rock) {
+      const radius = slopeRockRadius(x, z, r);
+      if (radius > 0) c.add(round, x, y, z, radius * 1.35, radius * 0.97, radius, "#b7b4a9", i);
+      continue;
+    }
+    const scale = slopeRoofScale(x, z, r);
+    if (scale === 0) continue;
+    const floor = slopeCanopyFloor(x, z, r) ?? landingCanopyFloor(x, z, r);
+    const close = floor !== undefined || scale < 1;
+    // Near the walk, crossed foliage leaves gaps and softens the shadow
+    // that the distant solid core would cast as a single flat surface.
+    if (!close) c.add(round, x, y, z, r * 1.35, r * 0.97, r, tint, i);
+    const raised = floor !== undefined && y - 0.97 * r < floor;
+    const width = r * 3.1 * scale;
+    const cardHeight = r * (raised ? 1.05 : 2.3) * scale;
+    const crownY = y + 0.68 * r;
+    for (let j = 0; j < (close ? 4 : 3); j++) {
+      const pitch = j === 0 ? 0.45 : j === 3 ? 0.78 : 1.1;
+      const roll = raised ? (j === 3 ? -0.19 : 0.09) : 0.28;
+      // Use the lowest projected corner after both tilts (YXZ).
+      const halfY =
+        floor === undefined
+          ? 0
+          : ((width * Math.sin(Math.abs(roll)) + cardHeight * Math.cos(roll)) * Math.cos(pitch)) /
+            2;
+      const centre = floor === undefined ? crownY : Math.max(crownY, floor + halfY);
+      c.add(canopy, x, centre, z, width, cardHeight, 1, tint, i + j * 1.87, roll, pitch);
     }
   }
   wulaoPath(c);
+  if (!c.scene.userData.recordLot) wulaoSigns(c);
   // Keep shade to the sides of the stair. The 28 tree and offset
   // samples retain the downstream planting sequence along the coast.
   for (let i = 0; i < 28; i++) {

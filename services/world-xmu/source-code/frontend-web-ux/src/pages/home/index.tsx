@@ -51,6 +51,7 @@ function Menu() {
         <button id="albumOpen" aria-haspopup="dialog" title="最后三张 · 毕业留影 (P)">
           毕业留影
         </button>
+        <button id="followView" title="步行跟随时自动转向下一段路"></button>
         <button id="touchLook" title="切换触屏环视方向" hidden></button>
         <a href="/sky-view?mode=sandbox" target="_blank" rel="noopener">
           校园沙盘 ↗
@@ -138,7 +139,10 @@ export function Home() {
           <svg id="bearing" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 3 21 21 12 16 3 21Z" fill="currentColor" />
           </svg>
-          <span id="destination"></span>
+          <span>
+            <span id="destination"></span>
+            <small id="routeNote" hidden></small>
+          </span>
         </button>
       </main>
       <Menu />

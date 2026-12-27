@@ -1,3 +1,5 @@
+import { exteriorVisit } from "./outdoor-visit";
+import { wulaoTrailhead } from "./wulao-guide";
 import { supplementaryPlaces } from "./directory-landmarks";
 import { nanputuoStop } from "./nanputuo-stop";
 import { nearbyFacility, cafeReferences } from "./nearby-facilities";
@@ -49,6 +51,7 @@ export type Place = Point & {
   origin?: { label: string; url: string };
   view?: string;
   order?: number;
+  noStamp?: boolean;
 };
 // IAEC identifies these as the overseas education centre and residences.
 // Keep the map's own names, IDs and coordinates intact.
@@ -320,6 +323,8 @@ function directoryEntry(p: Place): Place {
       pitch: -0.16,
       access: { label: "校门外", hint: "沿步道穿过门洞进入校园。" },
     };
+  const front = exteriorVisit(p.key);
+  if (front) return { ...p, ...front };
   const stop = museumWalk(p.key);
   if (!stop) return p;
   const museum = museumStops.find((entry) => entry.site === p.key)!;
@@ -336,6 +341,7 @@ function directoryEntry(p: Place): Place {
 }
 export const directoryPlaces: Place[] = [
   ...campusPlaces.map(directoryEntry),
+  wulaoTrailhead,
   ...supplementaryPlaces,
   nanputuoStop,
 ];

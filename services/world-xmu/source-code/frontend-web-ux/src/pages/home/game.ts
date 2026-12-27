@@ -76,6 +76,7 @@ export type Obstacle = Point & {
   outline?: Outline;
   newFootprint?: boolean;
   wall?: boolean;
+  gateLeaf?: boolean;
   // One top in world metres on both sides of a vertical terrain cut.
   wallTop?: number;
 };
@@ -2144,8 +2145,18 @@ export class Game {
       for (const end of b.outline) {
         const d = distanceToSegment(x, z, a, end);
         if (d < best) {
-          const ax = end[0] - a[0],
+          let ax = end[0] - a[0],
             az = end[1] - a[1];
+          if (b.gateLeaf) {
+            const t = ((x - a[0]) * ax + (z - a[1]) * az) / (ax * ax + az * az || 1);
+            if (t <= 0 || t >= 1) {
+              // The foot radius rounds the leaf's corners. Follow that
+              // tangent where projecting onto a box face would catch.
+              const corner = t <= 0 ? a : end;
+              ax = corner[1] - z;
+              az = x - corner[0];
+            }
+          }
           const projection = dx * ax + dz * az;
           const lengthSq = ax * ax + az * az || 1;
           // Survey vertices are rounded to centimetres. Don't animate

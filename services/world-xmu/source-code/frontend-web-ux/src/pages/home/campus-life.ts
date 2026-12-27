@@ -20,6 +20,7 @@ import {
   type Site,
 } from "../../../../backend-service/social-sites";
 import { nanputuoApproach, nanputuoKey } from "../../../../backend-service/landmarks";
+import { exteriorAt, exteriorStart } from "./outdoor-visit";
 import { nanputuoWalk } from "./nanputuo-stop";
 import { CampusLink, locationOf } from "./campus-link";
 import { syncedNickname } from "../../startup/nickname";
@@ -186,11 +187,14 @@ export class CampusLife {
     const x = spot ? p.walkX : p.x,
       z = spot ? p.walkZ : p.z;
     const yaw = spot ? Math.atan2(p.x - x, z - p.z) : p.yaw;
-    const target = (spot ? (nanputuoWalk(p.key) ?? museumWalk(p.key)) : undefined) ?? { x, z, yaw };
+    const front = spot ? exteriorStart(p.key) : undefined;
+    const target = front ??
+      (spot ? (nanputuoWalk(p.key) ?? museumWalk(p.key)) : undefined) ?? { x, z, yaw };
     const request = this.panel?.pageId;
     this.input.prepareArrival(target, () => {
       if (!this.panel?.isOpen || this.panel.pageId !== request) return;
-      if (!this.input.g.walkTo(target, target.yaw, -0.1)) return this.say("附近没有安全落点");
+      if (!this.input.g.walkTo(target, target.yaw, front?.pitch ?? -0.1))
+        return this.say("附近没有安全落点");
       this.input.g.stampArrival = spot ? p.key : -1;
       this.panel.close();
       this.input.finishTravel("已抵达 · " + p.name, -1, p.name);
@@ -497,12 +501,31 @@ export class CampusLife {
       // A foreground doorway is a better walking label than a distant
       // landmark. Use the closest footprint regardless of stamps collected.
       const front = matches[0];
-      this.input.nearbyFront =
-        front &&
-        front.d <= 5 &&
-        (front.site.key === "p389932" || front.site.name.startsWith("凌云建筑 · "))
-          ? { x, z, name: front.site.name }
-          : undefined;
+      const numbered = front?.site.name.startsWith("凌云建筑 · ");
+      if (front && numbered && (front.d <= 5 || matches.length === 1)) {
+        // On the wooded hill the visible wall and passport outline differ.
+        // Give the direction to the footprint without claiming an entrance.
+        const { site } = front;
+        const turn = Math.round(Math.atan2(site.x - x, z - site.z) / (Math.PI / 4));
+        const side = ["北", "东北", "东", "东南", "南", "西南", "西", "西北"][(turn + 8) % 8];
+        const trail = site.key === "osm-1593601206";
+        this.input.nearbyFront = {
+          x,
+          z,
+          key: site.key,
+          name: site.name,
+          hint:
+            (trail ? "五老峰山道东侧" : "名称待核") +
+            " · " +
+            site.name.slice(-5) +
+            (front.d > 5 ? " 在" + side + "侧" : "") +
+            " · 仅外观",
+        };
+      } else
+        this.input.nearbyFront =
+          front && front.d <= 5 && front.site.key === "p389932"
+            ? { x, z, name: front.site.name }
+            : undefined;
       this.lastLocation = location;
     }
     const museumKey = g.walkingOnGround ? museumApproach(x, z) : undefined;
@@ -511,12 +534,18 @@ export class CampusLife {
       approach && g.walkingOnGround
         ? this.nearby.find((site) => site.key === nanputuoKey)
         : undefined;
-    const preferred = temple ?? museum;
+    // An identified door can have several eligible neighbours. Keep them
+    // available in the passport, including after the closest one is stamped.
+    const exterior =
+      g.walkingOnGround && !g.underground && !g.footSupport?.floor ? exteriorAt(x, z) : undefined;
+    const door = exterior && this.nearby.find((site) => site.key === exterior);
+    const preferred = temple ?? museum ?? door;
     if (arrival !== undefined) {
       g.stampArrival = undefined;
       const target =
         typeof arrival === "string" ? siteById(arrival) : byKey.get(legacySites[arrival]!);
-      const found = target ?? preferred ?? this.nearby[0];
+      // An unregistered directory pin must never award a neighbouring stamp.
+      const found = typeof arrival === "string" ? target : (target ?? preferred ?? this.nearby[0]);
       if (found) this.stamp(found);
     }
     // An indoor POI can share its parent building’s stamp. Prefer that
@@ -532,7 +561,10 @@ export class CampusLife {
       // Anonymous outlines keep their numbers in the passport, where the
       // player can compare them. Don't suggest a bare number while walking.
       const named = this.nearby.filter((s) => !s.name.startsWith("思明建筑 · "));
-      this.primary = named.find((s) => !this.stamped(s)) ?? named[0];
+      this.primary =
+        named.find((s) => s.key === this.input.nearbyFront?.key) ??
+        named.find((s) => !this.stamped(s)) ??
+        named[0];
     }
     const site = this.primary;
     const name = (temple === site && approach?.label) || site?.name;

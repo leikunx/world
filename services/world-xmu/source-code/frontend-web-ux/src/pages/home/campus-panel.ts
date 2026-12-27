@@ -327,7 +327,7 @@ export class CampusPanel {
     const { route, index } = trail;
     const start = (index: number) => {
       const site = route.sites[index]!;
-      const place = directory.campusPlaces.find((p) => p.key === site.key);
+      const place = directory.directoryPlaces.find((p) => p.key === site.key);
       const target = place
         ? directory.walkTarget(place)
         : {

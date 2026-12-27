@@ -477,3 +477,29 @@ test("directory walks join exterior approaches to the roads in both directions",
   });
   expect(failures).toEqual([]);
 });
+
+test("reduced motion keeps route turning manual until the player enables it", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator("#pause").click();
+  const choice = page.locator("#followView");
+  await expect(choice).toHaveAttribute("aria-pressed", "false");
+  await choice.click();
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
+  await destination(page, 6).click();
+  await ready(page);
+  await page.keyboard.press("g");
+  const old = await page.evaluate(() => (window.game.view += Math.PI / 2));
+  await page.keyboard.down("w");
+  try {
+    await page.waitForFunction((yaw) => Math.cos(window.game.view - yaw) < 0.75, old, {
+      timeout: 5000,
+    });
+    await expect(route(page)).toHaveAttribute("aria-pressed", "true");
+  } finally {
+    await page.keyboard.up("w");
+  }
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator("#pause").click();
+  await expect(choice).toHaveAttribute("aria-pressed", "false");
+});

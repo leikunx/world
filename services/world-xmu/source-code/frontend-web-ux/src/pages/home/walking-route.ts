@@ -1,3 +1,4 @@
+import { describeWalkDetour } from "./route-explanation";
 import { travelTarget } from "./atlas";
 import type { Scene } from "three";
 import { exitPath, traceSteps, type WalkPoint } from "./walking-exit";
@@ -410,8 +411,15 @@ function coachAhead(g: Game, p: Point, aim: Point, gap: number) {
   );
 }
 
+function manualSteering(x: number, y: number) {
+  return y < 0 || Math.abs(x) > y * 0.2;
+}
+
 export class WalkingGuide {
   following = false;
+  private freeLook = false;
+  detour?: string;
+  private explainUntil = 0;
   private marks?: WalkingMarks;
   private dirty = true;
   private search?: ReturnType<typeof walkingRoute>;
@@ -443,6 +451,7 @@ export class WalkingGuide {
   private reroute(nearTraffic = this.recovery?.origin) {
     this.dirty = true;
     this.line = [];
+    this.detour = undefined;
     this.index = 0;
     this.from = { ...this.g.subject };
     this.plan = walkingSurvey(this.g);
@@ -484,9 +493,13 @@ export class WalkingGuide {
   recenterView() {
     const aim = this.aim;
     if (!this.following || !aim || !this.g.walkingOnGround) return false;
+    this.freeLook = false;
     this.g.recenter();
     this.g.view = this.bearing(aim);
     return true;
+  }
+  holdLook(x: number, y: number) {
+    this.freeLook = this.following && y > 0 && !manualSteering(x, y);
   }
   toggleFollow() {
     if (!this.aim) return;
@@ -519,6 +532,7 @@ export class WalkingGuide {
       .find((point) => this.g.loadedAt?.(point) !== false && walkClear(this.g, p, point, true));
     this.following = false;
     this.line = [];
+    this.detour = undefined;
     this.search = undefined;
     this.dirty = true;
     this.resetProgress();
@@ -650,16 +664,18 @@ export class WalkingGuide {
     }
     return false;
   }
-  // Only steer an existing forward input. Never increase thumb travel.
-  // Looking around or steering by hand takes over.
+  // Only steer an existing forward input. Moving players can look around
+  // while staying on the route. Manual steering still takes over.
   steer(x: number, y: number, dt: number, steady: boolean) {
     const g = this.g;
     if (!this.following) return;
-    if (g.manualView > 0 || !g.walkingOnGround || y < 0 || Math.abs(x) > y * 0.2) {
+    if ((g.manualView > 0 && !this.freeLook) || !g.walkingOnGround || manualSteering(x, y)) {
       this.following = false;
+      this.freeLook = false;
       this.resetProgress();
       return;
     }
+    if (!steady && this.freeLook) g.manualView = Math.max(0, g.manualView - dt);
     if (!y) {
       this.progress = undefined;
       this.stalled = 0;
@@ -678,9 +694,12 @@ export class WalkingGuide {
     this.yielding = !onStairs && !this.passCoach(this.aim, gap, dt);
     if (this.yielding) return { x: 0, y: 0 };
     const heading = this.bearing(this.aim);
-    if (!steady) {
+    if (!steady && g.manualView <= 0) {
       const delta = angleDiff(heading, g.view);
-      g.view += clamp(delta * (1 - Math.exp(-dt * 6)), -dt * 2.8, dt * 2.8);
+      // Ease in with a slower turn after someone deliberately looked away.
+      if (Math.abs(delta) < 0.18) this.freeLook = false;
+      const rate = this.freeLook ? 1.6 : 2.8;
+      g.view += clamp(delta * (1 - Math.exp(-dt * 6)), -dt * rate, dt * rate);
     }
     const relative = angleDiff(heading, g.view);
     // Give the next HUD tick time to choose a safe turn at the landing,
@@ -721,6 +740,8 @@ export class WalkingGuide {
           this.search = undefined;
           this.line = next.value ?? [];
           this.measure();
+          this.detour = describeWalkDetour(this.from, this.line);
+          this.explainUntil = (this.remaining ?? 0) - 40;
           this.progress = undefined;
           if (!this.line.length) {
             if (this.recovery) this.endFollow(this.recovery.traffic);
@@ -734,6 +755,7 @@ export class WalkingGuide {
       } while (performance.now() < end);
     }
     if (!this.aim) return;
+    if (this.detour && this.remaining! < this.explainUntil) this.detour = undefined;
     if (
       this.plan.obstacles !== this.g.obstacles ||
       this.obstacleCount !== this.g.obstacles.length ||

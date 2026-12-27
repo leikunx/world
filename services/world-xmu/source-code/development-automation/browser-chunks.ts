@@ -192,6 +192,11 @@ export function moduleGroup(id: string) {
     )
   )
     return "streets";
+  // The HUD uses these locations for nearby exterior visits and trail cues.
+  if (
+    /^(lab-approach|materials-approach|residence-front|outdoor-visit|wulao-guide)\.ts$/.test(file)
+  )
+    return "streets";
   if (/^(map-survey|outline-transfer|chase-motion|drive-motion)\.ts$/.test(file)) return "streets";
   // Keep the first street view's instanced building detail and roof contacts together.
   if (/^(static-batches|roof-surfaces|window-detail)\.ts$/.test(file)) return "streets";
@@ -199,7 +204,7 @@ export function moduleGroup(id: string) {
   // and district shaders load when their respective views need them.
   if (file === "quality.ts" || file === "draw-scene.ts") return "streets";
   if (
-    /^(gate-clearance|road-markings|gate-gardens|danan-planting|foundation|building-grades|relief|kindergarten-bank|kindergarten-ground|terrain|grades|noise|beach-profile|swans|atmosphere|campus|plants|gate-stone|signs)\.ts$/.test(
+    /^(gate-clearance|road-markings|gate-gardens|danan-details|danan-planting|foundation|building-grades|relief|siming-range|kindergarten-bank|kindergarten-ground|terrain|grades|noise|beach-profile|swans|atmosphere|campus|plants|gate-stone|signs)\.ts$/.test(
       file,
     )
   )
@@ -209,7 +214,7 @@ export function moduleGroup(id: string) {
   if (file === "travel-gear.ts") return "gates";
   // The chase camera reads the same ground, gate and dock heights at the
   // first playable frame. Share their chunk without an extra request.
-  if (file === "follow-camera.ts") return "gates";
+  if (file === "follow-camera.ts" || file === "entrance-camera.ts") return "gates";
   // Frame scheduling and the coastal path are also used without a crowd.
   // Keep both out of the optional pedestrian import (including remote saves).
   if (["standby.ts", "hulishan-line.ts", "car-preview.ts", "touch-actions.ts"].includes(file))

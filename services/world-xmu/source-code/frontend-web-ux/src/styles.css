@@ -305,6 +305,16 @@ svg {
   right: var(--right);
   color: var(--gold);
 }
+#routeNote:not([hidden]) {
+  display: block;
+  line-height: 1.35;
+  font-size: 12px;
+}
+body.mobile #target {
+  max-width: calc(100vw - var(--left) - var(--right));
+  white-space: normal;
+  line-height: 16px;
+}
 #target:disabled {
   pointer-events: none;
   opacity: 1;

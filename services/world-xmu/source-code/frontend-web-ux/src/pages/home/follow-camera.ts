@@ -6,6 +6,7 @@ import type { Game } from "./game";
 import { standHeight } from "./shangxian";
 import { fieldLevel } from "./heightmap";
 import { dockCameraBlocked } from "./training-dock";
+import { entranceBoom, microscopePier, nearTightEntrance } from "./entrance-camera";
 import { terrainHeight, tunnelZ, tunnelFloor, lakeLevel } from "./relief";
 import { canReadInscription } from "./chen-plaza";
 import {
@@ -28,6 +29,7 @@ export function chaseState(reduced: Chase["reduced"]): Chase {
     reveal: 1,
     roadPitch: 0,
     gardenReach: Infinity,
+    entranceTurn: 0,
     location: -1,
   };
 }
@@ -42,6 +44,7 @@ type Chase = {
   reveal: number;
   roadPitch: number;
   gardenReach: number;
+  entranceTurn: number;
   location: number;
 };
 export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt: number) {
@@ -276,9 +279,28 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
               dockCameraBlocked(cx, cz, y - lakeLevel - 0.018) ||
               game.solid(cx, cz, radius, clearance));
   };
-  dist = cameraReach(ideal, stairs ? "stairs" : watchGround, (i) =>
-    blocked(x - fx * i * horizontal, focus + i * vertical, z - fz * i * horizontal),
-  );
+  const tightEntrance =
+    onFoot && !under && !game.onRoof && !game.roomView && nearTightEntrance(x, z);
+  let boomX = fx;
+  let boomZ = fz;
+  if (tightEntrance) {
+    const ray = entranceBoom(ideal, relocated ? 0 : chase.entranceTurn, dt, (turn, back) => {
+      const angle = game.view + turn;
+      const cx = x - Math.sin(angle) * back * horizontal;
+      const cz = z + Math.cos(angle) * back * horizontal;
+      const cy = focus + back * vertical;
+      return microscopePier(cx, cy, cz) || blocked(cx, cy, cz);
+    });
+    chase.entranceTurn = ray.turn;
+    boomX = Math.sin(game.view + ray.turn);
+    boomZ = -Math.cos(game.view + ray.turn);
+    dist = ray.reach;
+  } else {
+    chase.entranceTurn = 0;
+    dist = cameraReach(ideal, stairs ? "stairs" : watchGround, (i) =>
+      blocked(x - fx * i * horizontal, focus + i * vertical, z - fz * i * horizontal),
+    );
+  }
   const ease = !chase.reduced.matches;
   let target =
     (onFoot || riding) && ease && !under && !game.onRoof
@@ -307,7 +329,12 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
   );
   // At a corner, even a short boom may put the lens inside the wall.
   // Move in over the pivot before testing the path toward the ceiling.
-  if (watchGround && dist < 0.5 && blocked(x - fx * dist, focus + dist * vertical, z - fz * dist))
+  if (
+    watchGround &&
+    !tightEntrance &&
+    dist < 0.5 &&
+    blocked(x - fx * dist, focus + dist * vertical, z - fz * dist)
+  )
     dist = 0.08;
   // Low foliage needs a shorter boom at the same pitch. The wall and
   // vehicle clearance retain their separate lift over the shoulder.
@@ -317,7 +344,7 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
   // when even a shoulder view cannot fit, without changing the controls.
   game.closeCamera =
     (onFoot && game.roomView && game.walkingOnGround) ||
-    (stairs && dist < (game.closeCamera ? 0.75 : 0.55));
+    ((stairs || tightEntrance) && dist < (game.closeCamera ? 0.75 : 0.55));
   if (game.closeCamera) {
     dist = 0;
     if (game.roomView && game.walkingOnGround) {
@@ -327,16 +354,23 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
     }
   }
   let eyeY = Math.max(0.45, focus + dist * vertical + (game.closeCamera ? 0.06 : 0));
-  if (stairs && dist > 0 && dist < 1.85) {
+  if (stairs && !tightEntrance && dist > 0 && dist < 1.85) {
     const lift = 0.36 * (1 - T.MathUtils.smoothstep(dist, 0.65, 1.85));
-    if (!game.walks?.camera(x - fx * dist * horizontal, z - fz * dist * horizontal, eyeY + lift))
+    if (
+      !game.walks?.camera(x - boomX * dist * horizontal, z - boomZ * dist * horizontal, eyeY + lift)
+    )
       eyeY += lift;
   }
-  camera.position.set(x - fx * dist * horizontal, eyeY, z - fz * dist * horizontal);
+  camera.position.set(x - boomX * dist * horizontal, eyeY, z - boomZ * dist * horizontal);
+  const shoulderTurn = Math.abs(chase.entranceTurn);
   let aim = 1;
+  if (shoulderTurn && dist) {
+    const halfWidth = Math.tan(T.MathUtils.degToRad(fov / 2)) * camera.aspect;
+    aim = Math.min(1, (dist * halfWidth * 0.65) / Math.sin(shoulderTurn));
+  }
   // An eye-level view has no boom. A zero-length boom fed to the
   // shoulder-clearance curve would add 3.25 m at the last outdoor riser.
-  if (watchGround && !stairs && !game.closeCamera) {
+  if (watchGround && !tightEntrance && !stairs && !game.closeCamera) {
     const eye = camera.position;
     const rise = groundCameraLift(
       groundReach,

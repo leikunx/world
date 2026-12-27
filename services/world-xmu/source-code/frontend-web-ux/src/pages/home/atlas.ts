@@ -394,4 +394,10 @@ export function guide(
               (state === "ready" ? (active ? "  ·  跟随中" : "  ·  跟随") : "")
             : "✓ 地标探索完成");
   if (destination.textContent !== copy) destination.textContent = copy;
+  const note = document.getElementById("routeNote")!;
+  const reason = state === "ready" && !route?.statusMessage ? route?.detour : undefined;
+  if (note.textContent !== (reason ?? "")) {
+    note.textContent = reason ?? "";
+    note.hidden = !reason;
+  }
 }

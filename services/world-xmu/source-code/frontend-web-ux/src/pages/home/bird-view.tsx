@@ -395,7 +395,7 @@ export function birdView(
           label: place.name.replace(/楼$/, "") + "楼外参考点",
           hint: (cafes.length > 1 ? "咖啡屋" : cafes[0]!.name) + "暂未还原",
         };
-      if (walk) game.stampArrival = target.reference ? undefined : place.key;
+      if (walk) game.stampArrival = target.reference || place.noStamp ? undefined : place.key;
       close();
       follow(target, walk);
     };
