@@ -1,5 +1,21 @@
 import * as T from "three";
 
+// Flight and walking ease the field of view continuously. A small change
+// stays inside the margin of an existing capture. Compare to the capture,
+// never the preceding frame, so a gradual zoom cannot accumulate drift.
+export function sameCoverage(captured: T.Matrix4, current: T.Matrix4) {
+  const a = captured.elements,
+    b = current.elements;
+  return (
+    Math.abs(b[0] - a[0]) < a[0] * 0.03 &&
+    Math.abs(b[5] - a[5]) < a[5] * 0.03 &&
+    a[8] === b[8] &&
+    a[9] === b[9] &&
+    a[10] === b[10] &&
+    a[14] === b[14]
+  );
+}
+
 // Only a staged entrance will need a second shader pass. Start the
 // optional helper with the district download. A stalled import must
 // never delay the handoff from the entrance to the full campus.

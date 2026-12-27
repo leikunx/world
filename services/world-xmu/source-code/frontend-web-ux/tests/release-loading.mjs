@@ -1551,6 +1551,8 @@ async function desktopAtlasOrder(page, requests) {
   });
   const files = requests.filter((path) => texture.test(path));
   assert.equal(files.length, new Set(files).size);
+  assert.ok(!files.some((path) => path.includes("-flight-")));
+  await expect(page.locator("#world")).toHaveAttribute("data-material-detail", "full");
 }
 
 // When a high-quality sunset is on screen, its single sky tile is part of
@@ -1560,6 +1562,13 @@ async function selectedSunset(page, requests) {
     localStorage.setItem("world-xmu:graphics:v1", "high");
     const network = Object.assign(new EventTarget(), { saveData: true, effectiveType: "3g" });
     Object.defineProperty(navigator, "connection", { value: network });
+    performance.setResourceTimingBufferSize(4000);
+    let hidden = false;
+    Object.defineProperty(document, "hidden", { get: () => hidden });
+    window.hideLake = (value) => {
+      hidden = value;
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
     window.setSkyNetwork = (saveData, effectiveType) => {
       Object.assign(network, { saveData, effectiveType });
       network.dispatchEvent(new Event("change"));
@@ -1584,7 +1593,91 @@ async function selectedSunset(page, requests) {
   await page.evaluate(() => window.setSkyNetwork(false, "4g"));
   await expect(world).toHaveAttribute("data-materials", "ready", { timeout: 15000 });
   assert.equal(tiles().filter((path) => sky.test(path)).length, 1);
-  assert.ok(tiles().some((path) => path.includes("surfaces-v1-")));
+  const maps = () => tiles().filter((path) => /\/(surfaces|relief)-v1-/.test(path));
+  await expect(world).toHaveAttribute("data-material-detail", "flight");
+  const flight = maps();
+  assert.equal(flight.length, 2);
+  for (const name of ["surfaces", "relief"])
+    assert.ok(flight.some((path) => path.includes("/" + name + "-v1-flight-")));
+  const bytes = await page.evaluate(
+    (paths) =>
+      paths.map(
+        (path) => performance.getEntriesByName(new URL(path, location).href)[0].encodedBodySize,
+      ),
+    flight,
+  );
+  assert.ok(bytes.every((size) => size > 0) && bytes[0] + bytes[1] <= 150000);
+
+  // Flight controls must still work while the full-resolution maps wait.
+  await page.evaluate(() => window.setSkyNetwork(false, "3g"));
+  await page.keyboard.down("q");
+  try {
+    await expect(world).toHaveAttribute("data-travel", "water", { timeout: 12000 });
+  } finally {
+    await page.keyboard.up("q");
+  }
+  await page.evaluate(() => {
+    window.hideLake(true);
+    window.setSkyNetwork(false, "4g");
+  });
+  await page.waitForTimeout(350);
+  assert.deepEqual(maps(), flight);
+  await expect(world).toHaveAttribute("data-material-detail", "flight");
+  await page.evaluate(() => window.hideLake(false));
+  await expect(world).toHaveAttribute("data-material-detail", "full", { timeout: 15000 });
+  await expect(world).toHaveAttribute("data-materials", "ready");
+  const full = maps();
+  assert.ok(full.some((path) => /\/surfaces-v1-[a-f0-9]{16}\.part$/.test(path)));
+  assert.ok(full.some((path) => /\/relief-v1-[a-f0-9]{16}\.part$/.test(path)));
+  assert.equal(full.length, new Set(full).size);
+}
+
+// A connection can disappear during the first full-sized transfer. The
+// two small textures must survive until a complete replacement is ready.
+async function shoreReconnect(page, requests) {
+  await page.addInitScript(() => {
+    localStorage.setItem("world-xmu:graphics:v1", "high");
+    Object.defineProperty(navigator, "connection", {
+      value: Object.assign(new EventTarget(), { effectiveType: "4g" }),
+    });
+    let online = true;
+    Object.defineProperty(navigator, "onLine", { get: () => online });
+    window.lakeConnection = (value) => {
+      online = value;
+      window.dispatchEvent(new Event(value ? "online" : "offline"));
+    };
+  });
+  const color = /\/surfaces-v1-[a-f0-9]{16}\.part$/;
+  const relief = /\/relief-v1-[a-f0-9]{16}\.part$/;
+  await page.route(
+    color,
+    async (route) => {
+      await page.evaluate(() => window.lakeConnection(false));
+      await route.abort("internetdisconnected");
+    },
+    { times: 1 },
+  );
+  await page.goto(new URL("/?flight=furong", origin).href);
+  await playable(page);
+  const world = page.locator("#world");
+  await expect(world).toHaveAttribute("data-material-detail", "flight", { timeout: 15000 });
+  await page.keyboard.down("w");
+  try {
+    await page.waitForEvent("requestfailed", {
+      predicate: (request) => color.test(request.url()),
+      timeout: 18000,
+    });
+  } finally {
+    await page.keyboard.up("w");
+  }
+  await page.waitForTimeout(450);
+  assert.ok(!requests.some((path) => relief.test(path)));
+  await expect(world).toHaveAttribute("data-travel", "jet");
+  await expect(world).toHaveAttribute("data-material-detail", "flight");
+  await expect(world).toHaveAttribute("data-materials", "ready");
+  await page.evaluate(() => window.lakeConnection(true));
+  await expect(world).toHaveAttribute("data-material-detail", "full", { timeout: 15000 });
+  assert.ok(requests.some((path) => relief.test(path)));
 }
 
 async function desktopDataSaver(page, requests) {
@@ -1885,6 +1978,7 @@ try {
     desktopAtlasOrder,
     desktopDataSaver,
     selectedSunset,
+    shoreReconnect,
     ...arrivalChecks(origin, playable, modelCount, suitRequests),
     ...campusPauseTests(origin),
     ...priorityChecks(origin, playable, modelCount),

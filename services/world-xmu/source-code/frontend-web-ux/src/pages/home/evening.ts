@@ -5,42 +5,36 @@ export const eveningSky = `
    float height=max(0.,dir.y);
    float angle=length(dir-sun);
    float glow=exp(-3.15*angle);
-   float band=exp(-6.7*height);
-   vec3 azimuth=mix(vec3(.216,.278,.351),vec3(1.,.405,.164),pow(glare,3.));
-   vec3 dusk=mix(vec3(.038,.072,.176),vec3(.204,.263,.461),1.-smoothstep(.13,.58,height));
-   dusk=mix(dusk,azimuth,band);
-   dusk+=vec3(.38,.183,.066)*exp(-9.*abs(height-.079))*pow(glare,1.8);
-   // Filtered, wind-sheared layers. Distinct altitudes preserve a stable
-   // horizon and move at separate angular speeds when the player turns.
-   vec2 q=dir.xz/(height+.078);
-   vec2 uv1=mat2(.906,.423,-.423,.906)*q;
-   uv1.x+=time*.0018;
-   vec2 high=uv1*vec2(1.45,5.7);
-   float wisp=fbm(high+vec2(0.,field*2.9));
-   float cover=fbm(uv1*vec2(2.1,3.4)+vec2(field*2.1,wisp*1.9-time*.007));
-   float farBank=fbm(dir.xz*vec2(21.,19.)+vec2(4.,height*75.));
-   float thin=smoothstep(.44,.725,wisp)*smoothstep(0.,.15,height);
-   vec3 tint=mix(vec3(.52,.292,.257),vec3(1.18,.49,.223),pow(glare,.8));
-   vec3 vapor=mix(tint,vec3(.366,.384,.497),smoothstep(.09,.53,height));
-   dusk=mix(dusk,vapor,.64*thin);
-   float depth=smoothstep(.444,.738,cover);
-   float mass=smoothstep(.491,.574,cover)*smoothstep(0.,.095,height);
-   float edge=smoothstep(.43,.536,cover)*(1.-smoothstep(.523,.61,cover));
-   vec3 under=mix(vec3(.136,.156,.245),vec3(.318,.223,.251),glare);
-   vec3 haze=mix(under,vec3(.24,.308,.393),smoothstep(.03,.295,height));
-   vec3 rain=mix(tint,haze,.16+.86*depth);
-   rain+=vec3(.56,.22,.063)*edge*glow;
-   // The warm lower edges catch sunlight beneath a cooler cloud bank.
-   // Broad, backlit filaments above it move with the upper wind field.
+   // Match the angular colour bands of the graded panorama even on a
+   // metered connection. The low break in the clouds is wider to the south.
+   float crossSun=dot(dir.xz,vec2(.4384,.8988));
+   float west=clamp(dot(dir.xz,sun.xz)/max(.37,length(dir.xz)),0.,1.);
+   float warm=clamp(west+.28*max(0.,crossSun),0.,1.);
+   float band=1.-smoothstep(.12,.61,height);
+   float scatter=pow(warm,6.)*band;
    float lowLight=exp(-5.7*abs(height-.205))*pow(glare,1.22);
-   float threads=fbm(high*vec2(1.8,2.45)+vec2(wisp*1.72,cover*3.9));
-   float stream=smoothstep(.47,.73,threads*.58+wisp*.42);
-   dusk+=vec3(.47,.072,.041)*lowLight*(.39+.61*stream);
-   rain=mix(rain,vec3(.136,.104,.196),.35*depth);
-   rain+=vec3(.76,.213,.065)*lowLight*edge*(.48+.86*threads);
-   dusk=mix(dusk,rain,.84*mass);
-   float remote=smoothstep(.46,.715,farBank-height*.72);
-   dusk=mix(dusk,under+glow*vec3(.62,.27,.1),remote*(1.-smoothstep(.016,.106,height))*.75);
+   vec3 dusk=mix(vec3(.046,.053,.098),vec3(.157,.189,.381),smoothstep(.03,.64,height));
+   dusk+=vec3(.149,.05,.028)*smoothstep(.02,.83,west)*(1.-smoothstep(.29,.62,height));
+   // The lower bank drifts more quickly than the streaks above it. Use
+   // the direction on the dome so both layers wrap during a full turn.
+   vec2 q=dir.xz/(height+.129);
+   vec2 wind=mat2(.906,.423,-.423,.906)*q;
+   wind.x+=time*.0018;
+   vec2 high=wind*vec2(1.34,5.1);
+   float wisp=fbm(high+vec2(0.,field*2.4));
+   float cover=fbm(wind*vec2(1.71,2.87)+vec2(field*1.6,wisp*1.44-time*.005));
+   float threads=fbm(high*vec2(1.6,1.95)+vec2(wisp*1.22,cover*2.7));
+   float mass=smoothstep(.385,.675,.63*cover+.26*wisp+.11*threads);
+   float thin=smoothstep(.42,.72,.58*threads+.42*wisp);
+   float gap=(height-.087)+.084*(cover-.49);
+   float breakLight=exp(-145.*gap*gap)*smoothstep(.695,.909,warm+.115*(wisp-.49));
+   dusk+=vec3(1.19,.355,.198)*scatter+vec3(.81,.228,.039)*breakLight;
+   float edge=4.*mass*(1.-mass);
+   dusk*=1.+(.49-mass)*(.32+.7*scatter+.45*breakLight);
+   dusk+=vec3(.32,.087,.04)*lowLight*(edge*.58+thin*.72);
+   dusk+=vec3(.077,.081,.105)*(thin-.39)*smoothstep(.061,.29,height);
+   float remote=smoothstep(.41,.68,fbm(dir.xz*vec2(21.,19.)+vec2(4.,height*75.)));
+   dusk*=1.-.38*remote*(1.-smoothstep(.012,.109,height));
    // Photographed high cloud is fixed in azimuth; the low wind layer
    // remains procedural and animated. The same sky feeds the planar mirror.
    if(sunsetSky){
@@ -146,27 +140,35 @@ export const eveningLake = `
    vec2 axis=vec2(dot(p,wind),dot(p,vec2(-wind.y,wind.x)));
    float footprint=max(length(dFdx(p)),length(dFdy(p)));
    vec2 currents=axis*vec2(.071,.125)+vec2(time*.083,-time*.024);
-   float gust=n(currents)+.42*n(currents*2.6+31.);
-   // Independent oblique wave trains with a short capillary band. Filter
-   // before perturbing the projective lookup to avoid distant sparkle.
-   float broad=cos(dot(axis,vec2(2.62,.53))-time*2.36+gust*3.2);
-   float fine=cos(dot(axis,vec2(8.93,-2.56))-time*5.22+gust*5.8);
-   float resolved=1.-smoothstep(.08,.53,footprint);
-   float swell=1.-smoothstep(.35,2.1,footprint);
-   vec2 slope=vec2(.008,.002)*broad*swell+
-      vec2(.006,-.003)*fine*resolved+(vec2(f,g)-.5)*vec2(.079,.043);
-   slope*=.65+.63*gust;
+   float gust=.68*n(currents)+.32*n(currents*2.6+31.);
+   // Let successive swells bend through wind patches. Filter each train
+   // continuously as it falls below two pixels per cycle at the far bank.
+   // The wind breaks up the long crests on the sheltered side.
+   float eddy=n(axis*vec2(.27,.52)+vec2(time*.091,-time*.078));
+   float phase=dot(axis,vec2(2.17,.91))-time*2.52+gust*5.4+eddy*3.8;
+   float crossPhase=dot(axis,vec2(4.59,-2.47))-time*3.72+gust*5.1-eddy*3.4;
+   float swell=cos(phase)*(1.-smoothstep(1.,3.14,fwidth(phase)));
+   float chop=cos(crossPhase)*(1.-smoothstep(1.,3.14,fwidth(crossPhase)));
+   float resolved=1.-smoothstep(.09,.61,footprint);
+   float catspaw=n(axis*vec2(2.25,.81)+vec2(-time*.72,time*.13))-.5;
+   vec2 micro=(vec2(f,g)-.5)*(.013+.016*resolved)*resolved;
+   micro+=vec2(.016,.003)*catspaw*(1.-smoothstep(.25,1.65,footprint));
+   vec2 wave=vec2(.0032,.00135)*swell+vec2(.0027,-.0015)*chop+micro;
+   vec2 slope=(wind*wave.x+vec2(-wind.y,wind.x)*wave.y)*(.41+.74*gust+.29*eddy);
    vec3 N=normalize(vec3(slope.x,1.,slope.y));
    vec3 bounce=reflect(-dir,N);
    float schlick=.0204+.9796*pow(1.-clamp(dot(dir,N),0.,1.),5.);
-   vec2 tilt=vec2(dot(slope,vec2(-dir.z,dir.x)),dot(slope,dir.xz));
-   vec2 uvLake=clamp(uvw+tilt*vec2(.26,1.31),vec2(.002),vec2(.998));
+   // Project the change in reflected direction through the same lens as
+   // the shore. Preserve the world-space anchor while reusing a mirror.
+   vec3 change=bounce-vec3(-dir.x,dir.y,-dir.z);
+   vec4 warped=coord+mirrorView*vec4(change*length(cameraPosition-pos),0.);
+   vec2 uvLake=.5+.5*warped.xy/warped.w;
    vec3 reflected=texture2D(mirror,uvLake).rgb;
-   vec3 body=mix(vec3(.018,.048,.067),vec3(.063,.102,.122),clamp(gust,0.,1.));
-   float grazing=1.-smoothstep(.18,.87,dir.y);
-   col=mix(body,reflected*vec3(.94,.90,.93),.19+.28*grazing+.47*schlick);
+   vec3 body=mix(vec3(.014,.042,.053),vec3(.043,.085,.104),gust);
+   float grazing=1.-smoothstep(.18,.89,dir.y);
+   col=mix(body,reflected*vec3(.97,.946,.976),.21+.31*grazing+.455*schlick);
    float gleam=clamp(dot(bounce,keyDirection),0.,1.);
    float path=pow(gleam,88.)*(.19+.77*schlick);
    col+=vec3(1.,.445,.132)*(path*(.2+1.3*abs(slope.x))+pow(gleam,1560.)*2.7);
-   col+=vec3(.016,.019,.021)*(f+g-1.);
+   col+=vec3(.012,.017,.019)*((f+g-1.)*.64*resolved+.17*swell+.092*chop+.35*catspaw);
 `;

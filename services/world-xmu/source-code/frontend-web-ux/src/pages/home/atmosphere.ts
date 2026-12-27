@@ -1,3 +1,4 @@
+import { sameCoverage } from "./draw-scene";
 import { detectTier } from "../../shared/quality";
 import { eveningSky, eveningSea, afterglowSky, eveningLake } from "./evening";
 import { beachLimits, oceanSurface, seaLevel, tideTime } from "./beach-profile";
@@ -268,7 +269,9 @@ function reflection(scene: T.Scene, tier: string) {
     clip = new T.Matrix4();
   const lakeBounds = new T.Box3().setFromObject(lake);
   const valleyBounds = new T.Box3().setFromObject(valley);
-  const forward = new T.Vector3();
+  const lens = new T.Matrix4(),
+    eye = new T.Vector3(),
+    facing = new T.Quaternion();
   const hidden: T.Object3D[] = [];
   let last = -1,
     lastLake: T.Mesh | undefined;
@@ -278,24 +281,37 @@ function reflection(scene: T.Scene, tier: string) {
     // lake must refresh the shared mirror even inside the frame interval.
     const upper = Math.hypot(x + 32, z + 410) <= 260;
     const current = upper ? valley : lake;
-    const interval =
-      tier === "high" && renderer.domElement.dataset.effects === "reduced" ? 0.09 : cadence;
-    if (
-      y > 100 ||
-      (!upper && Math.hypot(x + 628, z + 254) > 260) ||
-      (lastLake === current && t - last < interval)
-    )
-      return;
+    if (y > 100 || (!upper && Math.hypot(x + 628, z + 254) > 260)) return;
+    if (lastLake === current && t >= last && sameCoverage(lens, camera.projectionMatrix)) {
+      const travel = camera.position.distanceToSquared(eye);
+      const turn = 1 - Math.abs(camera.quaternion.dot(facing));
+      // Wind ripples animate in the main pass. Reuse the shore for a few
+      // frames while hovering. Never sample stale edges after a fast turn.
+      const still = travel < 0.0001 && turn < 0.0000001 && lens.equals(camera.projectionMatrix);
+      const reduced = tier === "high" && renderer.domElement.dataset.effects === "reduced";
+      const interval = Math.max(cadence, still ? 0.1 : reduced ? 0.09 : 0);
+      if (travel < 4 && turn < 0.00014 && t - last < interval) return;
+    }
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(
       clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     );
     if (!frustum.intersectsBox(upper ? valleyBounds : lakeBounds)) return;
+    // Rotate the same pixel budget with the display. A landscape target
+    // would stretch a narrow screen's reflected façade over too few rows.
+    const portrait = camera.aspect < 1;
+    target.setSize(portrait ? w * 0.625 : w, portrait ? w : w * 0.625);
     mirror.position.set(x, 2 * current.position.y - y, z);
-    camera.getWorldDirection(forward);
-    forward.y *= -1;
-    mirror.lookAt(forward.add(mirror.position));
+    // Reflect the camera frame across the horizontal plane, including
+    // roll. Using lookAt loses the heading when looking straight down.
+    const q = camera.quaternion;
+    mirror.quaternion.set(-q.x, q.y, -q.z, q.w);
     mirror.projectionMatrix.copy(camera.projectionMatrix);
+    // The extra margin covers displaced samples and motion between passes.
+    const elements = mirror.projectionMatrix.elements;
+    elements[0] *= 0.91;
+    elements[5] *= 0.89;
+    mirror.projectionMatrixInverse.copy(mirror.projectionMatrix).invert();
     mirror.updateMatrixWorld();
     view.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse);
     const autoUpdate = renderer.shadowMap.autoUpdate;
@@ -312,6 +328,9 @@ function reflection(scene: T.Scene, tier: string) {
       renderer.render(scene, mirror);
       last = t;
       lastLake = current;
+      lens.copy(camera.projectionMatrix);
+      eye.copy(camera.position);
+      facing.copy(camera.quaternion);
     } finally {
       for (const mesh of hidden) mesh.visible = true;
       hidden.length = 0;
@@ -349,9 +368,9 @@ export function atmosphere(scene: T.Scene, tier: string) {
     if (scene.fog instanceof T.FogExp2)
       scene.fog.density =
         haze * 0.006 + 0.00073 - 0.00061 * T.MathUtils.smoothstep(camera.position.y, 45, 340);
+    uniforms.time.value = t;
     birds(t);
     draw(t, camera, renderer);
-    uniforms.time.value = t;
   };
 }
 

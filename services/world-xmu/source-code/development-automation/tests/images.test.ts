@@ -53,6 +53,11 @@ test("every streamed texture and large WebP is restored exactly from content-add
       .map((file) => "/" + file)
       .sort();
     expect(paths).toContain("/assets/materials/sky-v1.webp");
+    const flight = ["surfaces", "relief"].map(
+      (name) => images.parts["/assets/materials/" + name + "-v1-flight.webp"]!,
+    );
+    for (const atlas of flight) expect(atlas.files).toHaveLength(1);
+    expect(flight.reduce((sum, atlas) => sum + atlas.bytes, 0)).toBeLessThanOrEqual(150000);
     expect(Object.keys(images.parts)).toEqual(paths);
     for (const path of paths) {
       const { bytes, files } = images.parts[path]!;

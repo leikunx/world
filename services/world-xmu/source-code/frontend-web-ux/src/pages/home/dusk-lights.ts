@@ -38,7 +38,25 @@ class Glazing {
     );
   }
 
-  finish() {
+  // A strip of light grazing the stone fades both along and across the
+  // pier. Vertex colours follow the existing ledges and window recesses.
+  wash(x: number, z: number, width: number, rows: [number, number][]) {
+    const tint = new T.Color("#ffd398");
+    const sides = [0, 0.73, 1, 0.73, 0];
+    const stride = sides.length;
+    for (const [j, [y, power]] of rows.entries()) {
+      for (const [i, weight] of sides.entries()) {
+        const at = this.campus.project(x + width * (i / 4 - 0.5), z);
+        const k = this.points.length / 3;
+        this.points.push(at.x, y + this.campus.base!, at.z);
+        const light = power * weight;
+        this.colors.push(tint.r * light, tint.g * light, tint.b * light);
+        if (i && j) this.indices.push(k - stride - 1, k - stride, k, k - stride - 1, k, k - 1);
+      }
+    }
+  }
+
+  finish(spill = false) {
     const geometry = new T.BufferGeometry();
     geometry.setAttribute("position", new T.Float32BufferAttribute(this.points, 3));
     geometry.setAttribute("color", new T.Float32BufferAttribute(this.colors, 3));
@@ -50,6 +68,7 @@ class Glazing {
       side: T.DoubleSide,
       fog: false,
     });
+    if (spill) mat.blending = T.AdditiveBlending;
     mat.forceSinglePass = true;
     mat.onBeforeRender = () => {
       mat.opacity = 0.79 * studyLight.amberWeight.value + 0.91 * studyLight.nightWeight.value;
@@ -66,7 +85,10 @@ function sails(c: Campus) {
   const pale = new T.Color("#bae3ff"),
     warm = new T.Color("#ffd399"),
     cool = new T.Color("#cee6fb");
-  const glass = new T.Color("#0b2046");
+  const glass = new T.Color(),
+    shade = new T.Color("#102345"),
+    sky = new T.Color("#44658c");
+  const rimLight = new T.Color("#947080");
   for (const tower of towers) {
     c.place(tower.x, tower.z);
     c.base = terrainHeight(tower.x, tower.z);
@@ -85,6 +107,13 @@ function sails(c: Campus) {
         const pane = (l: number, r: number, d: number, t: number, color: T.Color) => {
           windows.quad(at(l, d), at(r, d), at(r, t), at(l, t), color);
         };
+        // The two curved façades catch different parts of the west sky.
+        // Keep the seeded pattern of occupied rooms independent of this tint.
+        const dx = b[0] - a[0],
+          dz = b[2] - a[2];
+        const incidence = Math.abs((0.899 * dz + 0.438 * dx) / Math.hypot(dx, dz));
+        glass.copy(shade).lerp(sky, (0.38 * i) / sailCourses + 0.31 * incidence);
+        glass.lerp(rimLight, 0.37 * incidence ** 8);
         const value = samples[j]!;
         if (i >= crownStart) {
           pane(0, 1, 0, 0.59, glass);
@@ -148,18 +177,47 @@ function songen(c: Campus) {
   c.base = terrainHeight(x, z);
   crown(c);
   const windows = new Glazing(c);
-  const warm = new T.Color("#e3b585"),
+  const lighting = new Glazing(c);
+  const lower = new T.Color("#1b3543"),
+    upper = new T.Color("#4e858b");
+  const glass = new T.Color();
+  const warm = new T.Color("#f2c18b"),
     cool = new T.Color("#aec8cd");
   for (let face = 0; face < 4; face++) {
     c.place(-757, -337, 1.16 + (face * Math.PI) / 2);
+    // Soft uplight on the two limestone piers and under the red eaves.
+    // Keep it behind the existing projecting sills and narrow side windows.
+    for (const side of [-1, 1]) {
+      for (const offset of [-1.65, 1.65])
+        lighting.wash(side * 12.13 + offset, 15.706, 2.83, [
+          [16, 0.32],
+          [20, 0.21],
+          [36, 0.065],
+          [53, 0.105],
+          [61.8, 0.279],
+          [62.96, 0.12],
+        ]);
+      lighting.wash(side * 12.31, 15.265, 5.45, [
+        [64, 0.28],
+        [66, 0.093],
+        [69, 0.26],
+      ]);
+    }
+    lighting.wash(0, 14.06, 27.63, [
+      [71.58, 0.14],
+      [73.75, 0.055],
+      [75.05, 0.245],
+    ]);
     for (let j = 0; j < 10; j++) {
       const y = 17.76 + 3.86 * j;
+      glass.copy(lower).lerp(upper, 0.41 + 0.047 * j);
+      windows.pane(0, y, 14.714, 2.53, 2.03, glass);
       for (const s of [-1, 1]) {
         for (let i = 0; i < 5; i++) {
           const roll = c.rnd();
-          if (roll < 0.79) continue;
+          glass.copy(lower).lerp(upper, 0.06 * j + 0.24 * roll);
           const x = s * (2.16 + i * 1.51);
-          windows.pane(x, y, 14.573, 1.24, 2.04, roll > 0.898 ? cool : warm);
+          windows.pane(x, y, 14.573, 1.24, 2.04, roll < 0.79 ? glass : roll > 0.898 ? cool : warm);
         }
         if (c.rnd() > 0.82) windows.pane(s * 12.15, y, 15.794, 0.77, 1.23, warm);
       }
@@ -174,6 +232,7 @@ function songen(c: Campus) {
     }
   }
   windows.finish();
+  lighting.finish(true);
   floodlights(c, c.base);
 }
 

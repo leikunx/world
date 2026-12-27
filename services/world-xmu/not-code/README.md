@@ -12,6 +12,8 @@ Explore the Siming campus and nearby Xiamen waterfront on foot or by car. The 20
 
 直达链接只在当前标签页保存试玩进度。回到[普通漫游](https://world-xmu.leikunx.com/)可继续原来的存档。想用自己的角色看晚霞，可从普通漫游的暂停菜单点「湖上晚霞」，这时会按日常规则保存新位置。电脑和手机都可以在暂停菜单中选高画质或低画质。切换会先保存位置，再刷新游戏。浏览器无法保存进度时，游戏会保留当前画面。
 
+湖面和天空使用同一套光照。高画质在可用带宽充足时先加载远景地表，下降到距水面约 10 米、飞上岛或越过湖岸后再加载近景细节。弱网时可以继续飞，天空的颜色和云层由游戏实时绘制。云层、风向和建筑亮灯分布为美术推演，实拍照片仅作参考。
+
 ## 漫游艺术学院
 
 打开左上角地图，点「艺术学院」旁的传送按钮。从西院前坪向左前方上弧阶，经方门走到石刻广场。往右穿过柱廊可到东区校门。通道左边有卫生间，右边是雕塑工作室。
@@ -178,9 +180,9 @@ The game prepares visible shaders, signs and textures while the entrance remains
 
 The high-quality desktop game uses three 2048-pixel shadow cascades, screen-space ambient occlusion and reflections, a separate lake reflection and an adaptive render size capped near 3.69 megapixels. Optional WebPs supply surface detail, vegetation and the current sky. Only the sunset preset requests the evening panorama, after the first playable frame. On 3G the selected 89 KB sky tile can appear while optional atlases wait. With Data Saver, a 2G connection, a hidden tab or no network, the procedural sky remains available and the download waits. If desktop effects fail to initialize, the game falls back to balanced rendering. The desktop campus viewer uses a shadow map up to 4096 pixels wide and up to twice the CSS resolution.
 
-The low-quality game uses a budget of 820,000 pixels before rounding, one 768-pixel shadow map and a 256-pixel-wide lake reflection. It skips multisample antialiasing, screen-space effects and the high-quality material maps. The mobile campus viewer uses the same pixel budget and a 1024-pixel shadow map. It retains the full model, picking and layer controls.
+The low-quality game uses a budget of 820,000 pixels before rounding, one 768-pixel shadow map and a lake reflection with a 256-pixel long edge. It skips multisample antialiasing, screen-space effects and the high-quality material maps. The mobile campus viewer uses the same pixel budget and a 1024-pixel shadow map. It retains the full model, picking and layer controls.
 
-On phones, high quality keeps the surface maps, three 1024-pixel shadow cascades and a 640-pixel-wide lake reflection. The buffer is capped at 1.35 megapixels and 1.75 times the CSS resolution. Sustained slow frames progressively reduce resolution, then ease the reflection workload. Settling over the lake restores the full detail budget. The renderer uses frame time as a load signal and leaves the saved choice intact.
+On phones, high quality keeps the surface maps, three 1024-pixel shadow cascades and a lake reflection with a 640-pixel long edge. The buffer is capped at 1.35 megapixels and 1.75 times the CSS resolution. Sustained slow frames progressively reduce resolution, then ease the reflection workload. Settling over the lake restores the full detail budget. The renderer uses frame time as a load signal and leaves the saved choice intact.
 
 ## Saves and local storage
 
@@ -227,6 +229,8 @@ Prefer capture dates or confirmed event dates over article timestamps. The follo
 | [Beach approach](https://commons.wikimedia.org/wiki/File:从厦大远眺白城海滩.jpg)               | 2026-02-03                                              | Palms, curbside planting, roadway and the curving beach             |
 
 Reference photographs are not bundled. The two material atlases use [Poly Haven CC0 textures](https://polyhaven.com/license), with local color normalization and packed normal and roughness channels. The sources are asphalt_02, grass_ground, coast_sand_01, granite_wall, clay_roof_tiles_02, granite_tile_02, chinese_hackberry_bark and red_bricks_04.
+
+For high-quality starts over open water on Furong Lake, the two 768 × 384 flight atlases skip two mip levels. Each uses a single hashed part. Together they must stay within 150,000 bytes. The original 3072 × 1536 pair replaces them after both new textures reach the GPU. Ground starts use the full pair directly. To regenerate the flight textures locally after changing a source, run `python3 source-code/development-automation/flight-atlases.py` with Pillow 13 and WebP support. The script resizes each of the eight cells separately to prevent colour and normal leakage.
 
 The tree and flower textures use leaf, branch and flower details derived from Poly Haven's [Island Tree 02](https://polyhaven.com/a/island_tree_02), [Jacaranda Tree](https://polyhaven.com/a/jacaranda_tree) and [Periwinkle Plant](https://polyhaven.com/a/periwinkle_plant). The upper hemisphere of [Kloofendal 48d Partly Cloudy](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) was tone-mapped for daylight and specular reflections. For sunset, the game uses the upper hemisphere of [Belfast Sunset (Pure Sky)](https://polyhaven.com/a/belfast_sunset_puresky) by Dimitrios Savva, Greg Zaal and Jarod Guest under [CC0](https://polyhaven.com/license). The 4K Radiance source was tone-mapped locally, exported as WebP and aligned to the in-game winter light. These assets approximate local vegetation and weather.
 

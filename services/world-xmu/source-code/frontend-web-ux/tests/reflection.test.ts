@@ -8,6 +8,8 @@ function reflectionPass() {
   const camera = new T.PerspectiveCamera(60, 1, 0.19, 2400);
   const draw = atmosphere(scene, "mobile");
   const heights: number[] = [];
+  const views: T.Camera[] = [];
+  const sizes: number[][] = [];
   const ground = new T.Group(),
     hidden = new T.Group();
   ground.userData.ground = hidden.userData.ground = true;
@@ -26,12 +28,16 @@ function reflectionPass() {
       expect(ground.visible).toBe(false);
       expect(renderer.shadowMap.autoUpdate).toBe(false);
       heights.push(mirror.position.y);
+      views.push(mirror.clone());
+      sizes.push([renderer.target.width, renderer.target.height]);
     },
   };
   return {
     scene,
     camera,
     heights,
+    views,
+    sizes,
     ground,
     hidden,
     renderer,
@@ -95,4 +101,56 @@ test("the gate haze stays while streaming and clears after the district replaces
   draw(5);
   expect(fog.density).toBeCloseTo(0.00073, 6);
   expect(heights).toHaveLength(0);
+});
+
+test("Furong reflection respects bank, heading, portrait lens and the same pixel budget", () => {
+  const { camera, views, sizes, draw } = reflectionPass();
+  const level = furongLevel + 0.013;
+  camera.position.set(-568, level + 20, -232);
+  camera.lookAt(-610, level, -254);
+  camera.rotateZ(0.31);
+  draw(1);
+  draw(1.001);
+  expect(views).toHaveLength(1);
+  camera.rotateY(0.25);
+  draw(1.002);
+  camera.aspect = 390 / 844;
+  camera.updateProjectionMatrix();
+  draw(1.003);
+  expect(sizes).toEqual([
+    [256, 160],
+    [256, 160],
+    [160, 256],
+  ]);
+  const reflected = views[2]!;
+  const p = new T.Vector3(-611, level, -257);
+  const expected = p.clone().project(camera);
+  const projected = p.clone().project(reflected);
+  expect(projected.x).toBeCloseTo(0.91 * expected.x, 5);
+  expect(projected.y).toBeCloseTo(-0.89 * expected.y, 5);
+  expect(projected.unproject(reflected).distanceTo(p)).toBeLessThan(0.00001);
+  camera.position.x -= 8;
+  draw(1.004);
+  expect(views).toHaveLength(4);
+});
+
+test("minor lens animation reuses the mirror, cumulative zoom and changes in depth refresh it", () => {
+  const { camera, views, draw } = reflectionPass();
+  camera.position.set(-568, 27, -232);
+  camera.lookAt(-628, 7, -254);
+  draw(1);
+  for (const fov of [60.2, 60.7, 61]) {
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+    draw(1.01);
+  }
+  expect(views).toHaveLength(1);
+  camera.fov = 62;
+  camera.updateProjectionMatrix();
+  draw(1.02);
+  expect(views).toHaveLength(2);
+  camera.near = 1.2;
+  camera.updateProjectionMatrix();
+  draw(1.03);
+  expect(views).toHaveLength(3);
 });

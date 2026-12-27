@@ -3,7 +3,9 @@ import { isSaveData } from "../../backend-service/save";
 import { Game } from "../src/pages/home/game";
 import { lakeFlight, lakeLens } from "../src/pages/home/lake-flight";
 import { gameQuality, adjustScale } from "../src/shared/game-quality";
-import { waterHeight } from "../src/pages/home/geography";
+import { Vector3 } from "three";
+import { flightSurfaces } from "../src/pages/home/surface-maps";
+import { furongIslands, span, waterHeight } from "../src/pages/home/geography";
 
 test("personal graphics choice takes precedence over device defaults without changing the device", () => {
   for (const device of ["high", "mobile", "balanced"] as const) {
@@ -63,4 +65,16 @@ test("a visit from the map keeps the player's progress and parked car, not the p
   expect(visit.car).toEqual(original.car);
   expect(visit.driving).toBe(false);
   expect(visit.hoodView).toBeUndefined();
+});
+
+test("the two smaller atlases are local to open water above Furong", () => {
+  const at = new Vector3(-568, 27.013, -232);
+  expect(flightSurfaces(at)).toBe(true);
+  at.y = 17;
+  expect(flightSurfaces(at)).toBe(false);
+  expect(flightSurfaces(at.set(-757, 34, -337))).toBe(false);
+  expect(flightSurfaces(at.set(-32, 90, -410))).toBe(false);
+  const island = span(furongIslands[0]!);
+  expect(waterHeight(island.x, island.z)).toBeUndefined();
+  expect(flightSurfaces(at.set(island.x, 32, island.z))).toBe(false);
 });

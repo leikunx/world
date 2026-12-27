@@ -1,4 +1,5 @@
-import { whenWarm } from "../../shared/warm";
+import { furong, furongLevel, inside, onIsland } from "./geography";
+import { canWarm, whenWarm } from "../../shared/warm";
 import { afterPlayable, daylight, surroundings } from "./daylight";
 import * as T from "three";
 
@@ -81,41 +82,81 @@ const windows = `
 `;
 
 type Shader = Parameters<T.Material["onBeforeCompile"]>[0];
-export function surfaceMaps(renderer: T.WebGLRenderer) {
+// At lake altitude the first two mip levels of the 3072 px atlases are
+// unused. Check the actual basin, including its islands, after camera setup.
+export function flightSurfaces({ x, y, z }: T.Vector3) {
+  return y > furongLevel + 10 && inside(furong, x, z) && !onIsland(furong, x, z);
+}
+
+export function surfaceMaps(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera) {
   const base = new T.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1);
   base.needsUpdate = true;
   const surfaces = { value: base as T.Texture },
     relief = { value: base as T.Texture },
     detailWeight = { value: 0 };
 
-  // Wait for the district transfer. Decode in parallel with indexing the
-  // roofs instead of delaying the first frame or competing with geometry.
   const canvas = renderer.domElement;
-  const schedule = () => {
-    requestAnimationFrame(async () => {
-      try {
-        const maps = await readMaps(renderer);
-        surfaces.value = maps[0]!;
-        relief.value = maps[1]!;
-        const start = performance.now();
-        document.getElementById("world")!.dataset.materials = "ready";
-        function fade(t: number) {
-          detailWeight.value = T.MathUtils.clamp((t - start) / 580, 0, 1);
-          if (detailWeight.value < 1) requestAnimationFrame(fade);
-        }
-        requestAnimationFrame(fade);
-      } catch {
-        document.getElementById("world")!.dataset.materials = "fallback";
-      }
+  const last = new T.Vector3();
+  let watching = false;
+  function fade(start: number) {
+    requestAnimationFrame((time) => {
+      detailWeight.value = T.MathUtils.clamp((time - start) / 580, 0, 1);
+      if (detailWeight.value < 1) fade(start);
     });
-  };
+  }
+  function schedule() {
+    requestAnimationFrame(async () => {
+      // The player can move while waiting for a connection to recover.
+      last.copy(camera.position);
+      const flight = flightSurfaces(last);
+      const first = surfaces.value === base;
+      if (flight && !first) {
+        watching = true;
+        return;
+      }
+      try {
+        const [color, normal] = await readMaps(renderer, flight);
+        // Swap only after both uploads. Keep the existing detail weight and
+        // mip chain visible throughout the upgrade, even if a request fails.
+        const oldColor = surfaces.value;
+        const oldNormal = relief.value;
+        surfaces.value = color;
+        relief.value = normal;
+        oldColor.dispose();
+        if (oldColor !== oldNormal) oldNormal.dispose();
+        if (first) fade(performance.now());
+        canvas.dataset.materialDetail = flight ? "flight" : "full";
+        canvas.dataset.materials = "ready";
+      } catch {
+        if (first) canvas.dataset.materials = "fallback";
+        // A part already in transit can fail while its optional reader is
+        // parked. Re-evaluate the player's position once we can read again.
+        if (!canWarm()) {
+          whenWarm(schedule);
+          return;
+        }
+      }
+      watching = flight;
+    });
+  }
+  // Promote once on descent or crossing the shore. No per-frame polygon
+  // tests while hovering, waiting for the network or walking on campus.
+  function updateMaps() {
+    if (!watching) return;
+    const eye = camera.position;
+    if (eye.y > furongLevel + 10 && last.distanceToSquared(eye) < 1) return;
+    last.copy(eye);
+    if (flightSurfaces(eye)) return;
+    watching = false;
+    whenWarm(schedule);
+  }
   // An early menu visit can finish the district download before the first
   // frame. Listen before input starts and wait for both milestones.
   const start = () => afterPlayable(() => whenWarm(schedule));
   if (canvas.dataset.buildings === "gate")
     canvas.addEventListener("districtdownload", start, { once: true });
   else start();
-  return (shader: Shader, type: string) => {
+  function apply(shader: Shader, type: string) {
     Object.assign(shader.uniforms, { ...daylight, surfaces, relief, detailWeight });
     const coords = coordinates(type);
     shader.fragmentShader =
@@ -128,12 +169,13 @@ export function surfaceMaps(renderer: T.WebGLRenderer) {
             .replace("WINDOW_PANES", type === "masonry" ? windows : ""),
         )
         .replace("#include <opaque_fragment>", shine);
-  };
+  }
+  return { apply, updateMaps };
 }
 
 // Decode off the main thread, then stage uploads in separate frames.
 // The scene remains playable with the original tints on a failed download.
-async function readMaps(renderer: T.WebGLRenderer) {
+async function readMaps(renderer: T.WebGLRenderer, flight: boolean) {
   const { imageBlob } = await import("../../shared/images");
   const maps: T.Texture[] = [];
   async function upload(blob: Blob) {
@@ -154,13 +196,14 @@ async function readMaps(renderer: T.WebGLRenderer) {
   try {
     // Use the same two optional slots for both atlases. The second one can
     // start downloading while the first is decoded and uploaded to the GPU.
-    const surfaces = await imageBlob("/assets/materials/surfaces-v1.webp");
-    const relief = imageBlob("/assets/materials/relief-v1.webp", controller.signal);
+    const suffix = flight ? "-v1-flight.webp" : "-v1.webp";
+    const surfaces = await imageBlob("/assets/materials/surfaces" + suffix);
+    const relief = imageBlob("/assets/materials/relief" + suffix, controller.signal);
     // Observe early network failures while the first upload is running.
     void relief.catch(() => {});
     await upload(surfaces);
     await upload(await relief);
-    return maps;
+    return [maps[0]!, maps[1]!] as const;
   } catch (error) {
     controller.abort();
     for (const map of maps) map.dispose();

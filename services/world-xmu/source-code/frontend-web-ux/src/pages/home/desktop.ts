@@ -1,5 +1,5 @@
 import { detectTier } from "../../shared/quality";
-import { loadDistrictShaders } from "./draw-scene";
+import { loadDistrictShaders, sameCoverage } from "./draw-scene";
 import { distanceDetail } from "./distance-detail";
 import { sunVector } from "./light-study";
 import * as T from "three";
@@ -37,13 +37,17 @@ function shadows(
     light.shadow.normalBias = [0.015, 0.063, 0.18][i]!;
   }
   scene.remove(sun, sun.target);
-  const detail = prepareMaterials(scene, csm, renderer);
-  return { csm, detail };
+  return { csm, ...prepareMaterials(scene, csm, renderer, camera) };
 }
 
-function prepareMaterials(scene: T.Scene, csm: CSM, renderer: T.WebGLRenderer) {
+function prepareMaterials(
+  scene: T.Scene,
+  csm: CSM,
+  renderer: T.WebGLRenderer,
+  camera: T.PerspectiveCamera,
+) {
   const detail = distanceDetail();
-  const apply = surfaceMaps(renderer);
+  const { apply, updateMaps } = surfaceMaps(renderer, camera);
   // CSM registers each material before compilation. Drop the temporary
   // gate's materials and texture uniforms when the district replaces it.
   function release({ target }: T.Event<"dispose", T.Material>) {
@@ -79,7 +83,7 @@ function prepareMaterials(scene: T.Scene, csm: CSM, renderer: T.WebGLRenderer) {
     });
   register(scene);
   scene.userData.lightAddedMeshes = register;
-  return detail;
+  return { detail, updateMaps };
 }
 export function desktop(
   scene: T.Scene,
@@ -92,12 +96,13 @@ export function desktop(
     scene.userData.completeGrass = grass;
     scene.userData.loadDistrictShaders = () => loadDistrictShaders(scene, camera, renderer, target);
   } else grass(scene);
-  const { csm, detail } = shadows(scene, camera, sun, renderer);
+  const { csm, detail, updateMaps } = shadows(scene, camera, sun, renderer);
   scene.userData.prepareVisit = visitShaders(scene, camera, renderer, target);
   // Near shadows follow the player every frame. Reuse the two larger
   // maps briefly on a steady view. Turns, teleports, new meshes and sun
   // changes refresh all three immediately, at their original resolution.
-  const projection = new T.Matrix4();
+  const projection = new T.Matrix4(),
+    coverage = new T.Matrix4();
   const view = camera.quaternion.clone();
   const eye = camera.position.clone();
   const direction = new T.Vector3();
@@ -107,6 +112,7 @@ export function desktop(
   for (const light of distant) light.shadow.autoUpdate = false;
   return (sky: () => void) => {
     camera.updateMatrixWorld();
+    updateMaps();
     detail.update(camera, renderer.domElement.height);
     const resized = !projection.equals(camera.projectionMatrix);
     if (resized) {
@@ -119,13 +125,16 @@ export function desktop(
       light.color.copy(sun.color);
       light.intensity = sun.intensity;
     }
+    // CSM still follows every lens change. The two distant shadow maps
+    // can retain their normal stagger while the lens eases between views.
     const refresh =
-      resized ||
+      !sameCoverage(coverage, camera.projectionMatrix) ||
       !direction.equals(sunVector) ||
       objects !== scene.children.length ||
       camera.position.distanceToSquared(eye) > 9 ||
       camera.quaternion.angleTo(view) > 0.03;
     if (refresh) {
+      coverage.copy(camera.projectionMatrix);
       direction.copy(sunVector);
       objects = scene.children.length;
       view.copy(camera.quaternion);
