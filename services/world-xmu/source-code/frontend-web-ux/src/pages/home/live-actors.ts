@@ -80,6 +80,7 @@ async function localActor(p: Peer, light: (model: T.Group) => void): Promise<Cos
   return {
     model,
     animate(peer, dt, nearby, wave) {
+      flight?.resetPose();
       rig.animate(peer, dt, wave);
       if (!hasFlightGear || characterOf(peer) !== character) return;
       const flying = peer.mode === "flight";

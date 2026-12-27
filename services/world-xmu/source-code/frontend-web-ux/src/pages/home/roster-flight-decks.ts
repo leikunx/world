@@ -8,7 +8,6 @@ import {
   quad,
   ribbons,
   sweep,
-  wireBatch,
   type FlightProp,
 } from "./roster-flight-shapes";
 
@@ -272,86 +271,6 @@ function tideDeck() {
   return coloredGeometry(positions, colors, index);
 }
 
-type Point = [number, number, number];
-function kiteCloth(parent: T.Group, side: number) {
-  const vane = group(parent, side < 0 ? "Kite · left vane" : "Kite · right vane");
-  const outline: Point[] = [
-    [0, 0.42, -0.02],
-    [0.22, 0.36, 0.015],
-    [0.53, 0.38, 0.092],
-    [0.82, 0.28, 0.156],
-    [1.1, 0.095, 0.249],
-    [0.85, 0.085, 0.146],
-    [0.61, -0.025, 0.084],
-    [0.36, -0.137, 0.032],
-    [0.215, -0.168, 0.046],
-    [0.275, -0.598, 0.12],
-    [0.14, -0.458, 0.084],
-    [0, -0.27, 0.025],
-  ];
-  const positions: number[] = [0, 0.055, -0.008];
-  const ivory = new T.Color(0xfff1d7);
-  const teal = new T.Color(0x29697c);
-  const mint = new T.Color(0x82deca);
-  const dark = new T.Color(0x224a69);
-  const tints: T.Color[] = [
-    ivory,
-    ivory,
-    mint,
-    teal,
-    dark,
-    teal,
-    ivory,
-    mint,
-    mint,
-    teal,
-    ivory,
-    mint,
-  ];
-  const colors: number[] = [ivory.r, ivory.g, ivory.b];
-  const indices: number[] = [];
-  for (const [i, [x, y, z]] of outline.entries()) {
-    positions.push(x * side * 0.72, y * 0.72 + 0.055 * 0.28, z * 0.67 - 0.057);
-    const tint = ivory.clone().lerp(tints[i]!, 0.23 + 0.42 * x);
-    colors.push(tint.r, tint.g, tint.b);
-  }
-  for (const [i, [x, y, z]] of outline.entries()) {
-    positions.push(x * side, y, z);
-    colors.push(tints[i]!.r, tints[i]!.g, tints[i]!.b);
-    const next = (i + 1) % outline.length;
-    indices.push(0, i + 1, next + 1);
-    quad(indices, i + 1, i + 1 + outline.length, next + 1 + outline.length, next + 1);
-  }
-  const panel = new T.MeshStandardMaterial({
-    vertexColors: true,
-    side: T.DoubleSide,
-    roughness: 0.64,
-    emissive: 0x32636c,
-    emissiveIntensity: 0.16,
-  });
-  mesh(vane, "Dye panels · sailcloth", coloredGeometry(positions, colors, indices), panel);
-  const seam = metal(0xb1d4c4, 0.65, 0.12);
-  const rail = outline.slice(0, 5).map<Point>(([x, y, z]) => [x * side, y, z + 0.002]);
-  mesh(vane, "Reinforced leading seam", sweep(rail, 0.008, 5, 18), seam);
-  mesh(
-    vane,
-    "Tension spar",
-    sweep(
-      [
-        [0, 0.047, 0.022],
-        [0.3 * side, 0.115, -0.002],
-        [0.75 * side, 0.168, 0.112],
-        [1.07 * side, 0.109, 0.235],
-      ],
-      0.006,
-      5,
-      14,
-    ),
-    seam,
-  );
-  return vane;
-}
-
 export function makeTide(parent: T.Group): FlightProp {
   const board = group(parent, "Sea · transparent board");
   const glass = new T.MeshPhysicalMaterial({
@@ -387,28 +306,22 @@ export function makeTide(parent: T.Group): FlightProp {
       new T.CylinderGeometry(0.123, 0.118, 0.006, 12),
       soft,
     );
-    pad.position.set(0.108 * side, 0.003, 0.123 * side);
-    pad.scale.set(0.78, 1, 1.46);
+    pad.position.set(0, 0.003, 0.23 * side);
+    pad.scale.set(1.65, 1, 0.83);
     for (let index = -1; index <= 1; index++) {
-      const fin = mesh(board, "Honeycomb grip", new T.BoxGeometry(0.127, 0.005, 0.006), coral);
-      fin.position.set(0.108 * side, 0.008, 0.123 * side + index * 0.03);
+      const ridge = mesh(
+        board,
+        "Traction ridge",
+        new T.BoxGeometry(0.32, 0.005, index === 0 ? 0.028 : 0.006),
+        coral,
+      );
+      ridge.position.set(0, 0.008, 0.23 * side + index * 0.03);
     }
     const skeg = mesh(board, "Rail fin", new T.OctahedronGeometry(0.103), soft);
     skeg.position.set(0.123 * side, -0.075, 0.53);
     skeg.scale.set(0.13, 0.71, 1.63);
     skeg.rotation.y = side * 0.12;
   }
-  const kite = group(parent, "Sea · white swallow kite");
-  const wings = [-1, 1].map((side) => kiteCloth(kite, side));
-  const spine = mesh(
-    kite,
-    "Kite bamboo spine",
-    new T.CylinderGeometry(0.012, 0.006, 0.63, 8),
-    coral,
-  );
-  spine.position.set(0, 0.07, 0.018);
-  const bridle = wireBatch(parent, "Sea · kite bridle", 15, luminous(0xe4fff2, 0.84));
-  const grip = mesh(parent, "Sea · hand reel", new T.TorusGeometry(0.037, 0.009, 6, 16), coral);
   const wake = ribbons(parent, "Sea · breakers", [0xd9ffee, 0x7fffef, 0xe7fff7], 20, 0.055);
   const foam = new T.InstancedMesh(new T.OctahedronGeometry(1, 0), luminous(0xb9fff5, 0.79), 28);
   foam.name = "Sea · airborne spray";
@@ -416,65 +329,38 @@ export function makeTide(parent: T.Group): FlightProp {
   foam.instanceMatrix.setUsage(T.DynamicDrawUsage);
   parent.add(foam);
   const node = new T.Object3D();
-  const launchPos = new T.Vector3();
-  const eye = new T.Vector3();
-  const leftTie = new T.Vector3();
-  const rightTie = new T.Vector3();
-  const last = new T.Vector3();
-  const next = new T.Vector3();
   const wakeStart = new T.Vector3();
 
-  return ({ open, airborne, launch, landing, descent, speed, boost, turn, time, anchors }) => {
-    const deploy = smooth(launch, 0.05, 0.51);
-    const spread = airyScale(open);
-    launchPos.copy(anchors.deck);
-    launchPos.y += 0.16 * (airborne ? 1 - deploy : landing);
-    board.position.copy(launchPos);
-    board.position.y -= 0.095 * descent * (1 - landing);
-    board.rotation.set(
-      0.14 * (1 - deploy) + 0.064 * boost - 0.054 * descent,
-      -turn * 0.16,
-      -turn * 0.13 + 0.52 * landing,
-    );
-    board.scale.setScalar(spread);
+  return ({
+    open,
+    airborne,
+    launch,
+    landing,
+    descent,
+    speed,
+    boost,
+    turn,
+    time,
+    anchors,
+    seaDeck,
+  }) => {
+    if (seaDeck) {
+      seaDeck.decompose(board.position, board.quaternion, board.scale);
+    } else {
+      const deploy = smooth(launch, 0.05, 0.51);
+      board.position.copy(anchors.deck);
+      board.position.y += 0.16 * (airborne ? 1 - deploy : landing);
+      board.position.y -= 0.095 * descent * (1 - landing);
+      board.rotation.set(
+        0.14 * (1 - deploy) + 0.064 * boost - 0.054 * descent,
+        -turn * 0.16,
+        -turn * 0.13 + 0.52 * landing,
+      );
+      board.scale.setScalar(0.06 + 0.94 * open);
+    }
     board.visible = open > 0.018;
     glass.opacity = open * 0.58;
     rails.opacity = open * (0.68 + 0.17 * boost);
-    grip.position.copy(anchors.leftHand);
-    grip.rotation.set(-0.15, turn * 0.3, -0.48);
-    grip.scale.setScalar(spread);
-    kite.position.copy(anchors.leftHand);
-    kite.position.x -= (0.44 + 0.26 * speed + 0.38 * turn + 0.08 * Math.sin(time * 2.8)) * open;
-    kite.position.y += (1.2 + 0.08 * Math.sin(time * 3.5) - 0.45 * descent) * open;
-    kite.position.z -= (0.95 + 0.59 * speed + 0.2 * boost) * open;
-    kite.rotation.set(
-      -0.27 - 0.23 * speed,
-      0.14 + 0.36 * turn,
-      turn * 0.48 + 0.075 * Math.sin(time * 4.5),
-    );
-    kite.scale.setScalar(spread);
-    kite.visible = grip.visible = bridle.mesh.visible = open > 0.035;
-    const sweep = (1 - open) * 0.85 + 0.07 * Math.sin(time * 6.2) + 0.12 * speed;
-    wings[0]!.rotation.y = sweep;
-    wings[1]!.rotation.y = -sweep;
-    kite.updateMatrix();
-    eye.set(0, -0.055, 0.245 * open).applyMatrix4(kite.matrix);
-    leftTie.set(-0.26, 0.147, 0.026).applyMatrix4(kite.matrix);
-    rightTie.set(0.26, 0.147, 0.026).applyMatrix4(kite.matrix);
-    bridle.begin();
-    last.copy(anchors.leftHand);
-    const bow = 0.09 + 0.1 * (1 - speed);
-    for (let index = 1; index <= 10; index++) {
-      const u = index / 10;
-      next.lerpVectors(anchors.leftHand, eye, u);
-      next.y -= Math.sin(Math.PI * u) * bow * open;
-      next.x += Math.sin(Math.PI * u) * open * (0.055 * Math.sin(time * 3.6) + 0.17 * turn);
-      bridle.segment(last, next, 0.0044 * spread);
-      last.copy(next);
-    }
-    bridle.segment(eye, leftTie, 0.003 * spread);
-    bridle.segment(eye, rightTie, 0.003 * spread);
-    bridle.end();
 
     board.updateMatrix();
     wakeStart.set(0, -0.063, 0.6).applyMatrix4(board.matrix);
@@ -516,8 +402,4 @@ export function makeTide(parent: T.Group): FlightProp {
     }
     if (foam.visible) foam.instanceMatrix.needsUpdate = true;
   };
-}
-
-function airyScale(open: number) {
-  return 0.06 + 0.94 * open;
 }

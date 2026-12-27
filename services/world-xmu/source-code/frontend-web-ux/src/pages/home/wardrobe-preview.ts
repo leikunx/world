@@ -15,7 +15,7 @@ const flightFrame = {
   sword: { width: 3.95, height: 2.95, focus: [0.05, 0.95, 0.07] },
   fox: { width: 4.22, height: 4.18, focus: [-0.6, 1.83, -0.7] },
   night: { width: 5.85, height: 3.55, focus: [0, 1.33, -0.44] },
-  sea: { width: 4.7, height: 4.62, focus: [0.6, 1.72, 0.25] },
+  sea: { width: 2.4, height: 2.65, focus: [0, 0.9, 0.1] },
 } as const;
 
 type Character = Wardrobe["character"];
@@ -113,6 +113,7 @@ function showExhaust(model: T.Object3D, mech: boolean): Flight {
       for (const [i, plume] of plumes.entries())
         plume.scale.y = 0.86 + 0.14 * Math.sin(t * 25 + i * 1.4);
     },
+    resetPose() {},
     dispose() {
       for (const plume of plumes) plume.removeFromParent();
       material.dispose();
@@ -158,7 +159,8 @@ function prepareRig({ scene: model, animations }: GLTF, character: Character, ar
   const hover = clip("Hover");
   let motion: T.AnimationAction | undefined;
   function pose(enabled: boolean, immediate = false) {
-    const next = (enabled && hover) || idle;
+    // The sea-board stance supplies its own motion once the optional effect loads.
+    const next = (enabled && series !== "sea" && hover) || idle;
     if (!next || next === motion) return;
     if (immediate) mixer.stopAllAction();
     else motion?.fadeOut(0.24);
@@ -336,11 +338,21 @@ export function createPreview(canvas: HTMLCanvasElement) {
     );
     const fullHeight = Math.max(fittedHeight, fittedWidth / aspect);
     const closeHeight = Math.max(active.portraitHeight, 0.42 / aspect);
-    const height = T.MathUtils.lerp(fullHeight, closeHeight, zoom);
+    // Let a partial pinch enlarge the rider and deck together. A stronger
+    // pinch or the portrait button can still move up to the face.
+    const boardFlight = active.series === "sea" && flightWeight > 0;
+    const portrait = boardFlight ? T.MathUtils.smoothstep(zoom, 0.42, 1) : zoom;
+    const viewHeight = boardFlight
+      ? Math.max(
+          fittedWidth / aspect,
+          fullHeight * (1 - 0.14 * T.MathUtils.smoothstep(zoom, 0, 0.42)),
+        )
+      : fullHeight;
+    const height = T.MathUtils.lerp(viewHeight, closeHeight, portrait);
     const fullTarget = T.MathUtils.lerp(y * 0.49, flightY, flightWeight);
-    const target = T.MathUtils.lerp(fullTarget, active.face.y + active.body.position.y, zoom);
-    const targetX = T.MathUtils.lerp(flightX * flightWeight, active.face.x, zoom);
-    const targetZ = T.MathUtils.lerp(flightZ * flightWeight, active.face.z, zoom);
+    const target = T.MathUtils.lerp(fullTarget, active.face.y + active.body.position.y, portrait);
+    const targetX = T.MathUtils.lerp(flightX * flightWeight, active.face.x, portrait);
+    const targetZ = T.MathUtils.lerp(flightZ * flightWeight, active.face.z, portrait);
     const angle = pivot.rotation.y;
     const aimX = targetX * Math.cos(angle) + targetZ * Math.sin(angle);
     const aimZ = targetZ * Math.cos(angle) - targetX * Math.sin(angle);
@@ -348,7 +360,7 @@ export function createPreview(canvas: HTMLCanvasElement) {
     camera.right = (height * aspect) / 2;
     camera.top = height / 2;
     camera.bottom = -height / 2;
-    camera.position.set(aimX, target + T.MathUtils.lerp(0.62, 0.075, zoom), aimZ + 5.5);
+    camera.position.set(aimX, target + T.MathUtils.lerp(0.62, 0.075, portrait), aimZ + 5.5);
     camera.lookAt(aimX, target, aimZ);
     camera.updateProjectionMatrix();
   }
@@ -382,7 +394,10 @@ export function createPreview(canvas: HTMLCanvasElement) {
       }
     }
     const transitioning = flightState.flying || flightWeight > 0;
-    if (!reduced.matches || transitioning) active.animate(dt);
+    if (!reduced.matches || transitioning) {
+      effect?.resetPose();
+      active.animate(dt);
+    }
     if (transitioning) {
       const target = flightState.flying ? 1 : 0;
       flightWeight = T.MathUtils.damp(flightWeight, target, 8, dt);
@@ -587,6 +602,7 @@ export function createPreview(canvas: HTMLCanvasElement) {
   function setFlying(enabled: boolean) {
     if (disposed || enabled === flightState.flying) return;
     flightState.flying = enabled;
+    effect?.resetPose();
     active?.pose(enabled, reduced.matches);
     if (!enabled) {
       if (flightWeight) pendingFlight++;

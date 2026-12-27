@@ -10,6 +10,9 @@ import { equipment, hull, parachute } from "./travel-gear";
 import { contact } from "./details";
 import { rigCache } from "./rig-cache";
 import { disposeRig, rigMesh } from "./rig-mesh";
+import { heroGait } from "./hero-gait";
+import { heroBalance } from "./hero-balance";
+import { heroLegs, heroFootGround } from "./hero-legs";
 import { greeting } from "./greeting";
 import { paintAvatar } from "./roster-paint";
 import type { FlightController } from "./roster-flight";
@@ -320,6 +323,9 @@ async function loadCharacter(scene: T.Scene, key: RigKey) {
   const group = new T.Group();
   group.add(hero);
   const animate = actions(asset, series === "mech");
+  const gait = heroGait();
+  const legs = heroLegs(hero);
+  const balance = heroBalance(hero);
   const gesture = greeting(hero);
   const mesh = rigMesh(hero, armor ? "Egret" : legacyMech ? "Changfeng" : "Avatar");
   const pack = series === "jet" ? backpack(scene, group, hero) : undefined;
@@ -343,19 +349,31 @@ async function loadCharacter(scene: T.Scene, key: RigKey) {
   function move(g: Game, t: number, dt: number) {
     gesture?.reset();
     pack?.reset();
+    flight?.resetPose();
+    legs?.reset();
+    balance?.reset();
     const pose = animate.update(g, dt);
+    let motion = "idle";
+    if (g.walkingOnGround && hero.visible && legs && balance) {
+      const frame = gait.sample(g.player, dt);
+      balance.pose(frame);
+      legs.pose(frame, heroFootGround(g));
+      if (frame.speed > 0.12)
+        motion = frame.sprint > 0.5 ? "sprint" : frame.jog > 0.5 ? "jog" : "walk";
+    } else gait.reset();
     mech?.update(g, t, dt);
     linling?.(g, t, dt);
     if (rosterFlight && g.flying && !g.biking && !g.firstPerson && !g.closeCamera)
       flight ??= rosterFlight.createFlight(group, hero, character);
     flight?.update(g, t, dt);
     const chute = pack?.update(g, t, dt) ?? "off";
-    if (Number.isFinite(g.waveAt) && !g.firstPerson)
+    if (Number.isFinite(g.waveAt) && !g.firstPerson && !(series === "sea" && g.flying))
       gesture?.wave((performance.now() - g.waveAt) / 1000);
-    return { pose, chute };
+    return { pose, chute, motion };
   }
 
   function deactivate() {
+    gait.reset();
     flight?.dispose();
     flight = undefined;
     group.removeFromParent();
@@ -519,7 +537,8 @@ export async function protagonist(scene: T.Scene, character: Character, outfit =
     root.position.x += Math.sin(yaw) * shift + Math.cos(yaw) * side;
     root.position.z += -Math.cos(yaw) * shift + Math.sin(yaw) * side;
     root.position.y += 0.96 * (1 - Math.cos(tilt) * Math.cos(bank));
-    const { pose, chute } = active.move(g, t, dt);
+    const { pose, chute, motion } = active.move(g, t, dt);
+    if (world.dataset.gait !== motion) world.dataset.gait = motion;
     if (world.dataset.pose !== pose) world.dataset.pose = pose;
     if (world.dataset.parachute !== chute) world.dataset.parachute = chute;
     const phase =

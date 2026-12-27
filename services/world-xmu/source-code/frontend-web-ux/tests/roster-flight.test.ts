@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import * as T from "three";
 import type { Character } from "../../backend-service/characters";
 import { createFlight, type FlightState } from "../src/pages/home/roster-flight";
+import { makeTide } from "../src/pages/home/roster-flight-decks";
 
 const active: FlightState = {
   flying: true,
@@ -110,8 +111,8 @@ test("sword and board remain under the animated boots in a tilted scene", () => 
   }
 });
 
-test("fan and reel follow the correct moving hand and the bridle starts at the reel", () => {
-  const { group, hero, right, left } = aRig();
+test("the fan follows the moving right hand", () => {
+  const { group, hero, right } = aRig();
   const fox = createFlight(group, hero, "qitang");
   fox.update(active, 0, 0);
   const fan = child(group, "Fox · folding silk sail");
@@ -121,19 +122,92 @@ test("fan and reel follow the correct moving hand and the bridle starts at the r
   fox.update(active, 0.02, 0.02);
   expect(fan.position.distanceTo(pointAt(group, right))).toBeLessThan(1e-5);
   fox.dispose();
+});
 
-  const sea = createFlight(group, hero, "linyu");
-  sea.update(active, 1, 0);
-  left.position.y += 0.21;
-  sea.update(active, 1.02, 0.02);
-  const reel = child(group, "Sea · hand reel");
-  const line = child(group, "Sea · kite bridle") as T.InstancedMesh;
-  expect(reel.position.distanceTo(pointAt(group, left))).toBeLessThan(1e-5);
-  const matrix = new T.Matrix4();
-  line.getMatrixAt(0, matrix);
-  const start = new T.Vector3(0, -0.5, 0).applyMatrix4(matrix);
-  expect(start.distanceTo(reel.position)).toBeLessThan(1e-5);
-  sea.dispose();
+test("both sea riders keep the mint-edged board and trails through flight and landing", () => {
+  for (const character of ["linyu", "zhiqing"] as const) {
+    const { group, hero } = aRig();
+    const flight = createFlight(group, hero, character);
+    flight.update(active, 0, 0);
+    const root = child(group, "Flight · sea");
+    const board = child(group, "Sea · transparent board");
+    const wake = child(group, "Sea · breakers");
+    const spray = child(group, "Sea · airborne spray");
+    expect(root.children).toEqual([board, wake, spray]);
+    const rails = board.children.filter((node) => node.name === "Sea-glass rail inlay");
+    expect(rails).toHaveLength(2);
+    for (const rail of rails) {
+      const material = (rail as T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>).material;
+      expect(material.color.getHex()).toBe(0xa1fce6);
+    }
+    for (let n = 1; n <= 18; n++) {
+      const state = {
+        ...active,
+        speed: 28,
+        player: { yaw: n <= 9 ? n * 0.04 : (18 - n) * 0.04 },
+      };
+      flight.update(state, n / 50, 1 / 50);
+      expect(board.visible && wake.visible && spray.visible).toBe(true);
+    }
+    flight.update({ ...active, falling: true, touchdownClearance: 0.15 }, 0.38, 0.02);
+    expect(board.visible && wake.visible && spray.visible).toBe(true);
+    flight.update(landed, 0.4, 0.02);
+    expect(wake.visible && spray.visible).toBe(true);
+    flight.dispose();
+  }
+});
+
+test("the transformed board puts both foot placements on the pads and keeps the wake at its tail", () => {
+  const root = new T.Group();
+  const update = makeTide(root);
+  const offset = new T.Vector3(0.11, 0.07, -0.23);
+  const rotation = new T.Quaternion().setFromEuler(new T.Euler(0.06, 0.17, 0.09));
+  const seaDeck = new T.Matrix4().compose(offset, rotation, new T.Vector3(1, 1, 1));
+  update({
+    airborne: true,
+    open: 0.65,
+    time: 0.81,
+    launch: 1,
+    landing: 0,
+    descent: 0,
+    speed: 0.8,
+    turn: 0.47,
+    boost: 0.6,
+    seaDeck,
+    anchors: {
+      deck: new T.Vector3(5, 5, 5),
+      stance: new T.Vector3(),
+      leftHand: new T.Vector3(),
+      rightHand: new T.Vector3(),
+      head: new T.Vector3(),
+      back: new T.Vector3(),
+      backRotation: new T.Quaternion(),
+      height: 1.75,
+    },
+  });
+  root.updateMatrixWorld(true);
+  const board = child(root, "Sea · transparent board");
+  expect(board.position.distanceTo(offset)).toBeLessThan(1e-6);
+  expect(board.quaternion.angleTo(rotation)).toBeLessThan(1e-6);
+  expect(board.scale.distanceTo(new T.Vector3(1, 1, 1))).toBeLessThan(1e-6);
+  const ray = new T.Raycaster();
+  const direction = new T.Vector3(0, -1, 0).applyQuaternion(rotation);
+  for (const x of [-0.097, 0.097]) {
+    for (const z of [-0.24, 0.22]) {
+      ray.set(new T.Vector3(x, 1, z).applyMatrix4(seaDeck), direction);
+      const [contact] = ray.intersectObjects(board.children);
+      expect(contact?.object.name).toBe("Traction ridge");
+      expect(board.worldToLocal(contact!.point).y).toBeCloseTo(0.0105, 5);
+    }
+  }
+  const wake = child(root, "Sea · breakers") as T.Mesh;
+  const positions = wake.geometry.getAttribute("position");
+  const middle = positions.count / 3;
+  const start = new T.Vector3()
+    .fromBufferAttribute(positions, middle)
+    .lerp(new T.Vector3().fromBufferAttribute(positions, middle + 1), 0.5);
+  const tail = new T.Vector3(0, -0.063, 0.6).applyMatrix4(seaDeck);
+  expect(start.distanceTo(tail)).toBeLessThan(1e-6);
 });
 
 test("black wings anchor behind the shoulders, pull in on the inside of a turn and pack near touchdown", () => {

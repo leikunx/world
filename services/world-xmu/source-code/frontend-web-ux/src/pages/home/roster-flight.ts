@@ -2,6 +2,7 @@ import * as T from "three";
 import { seriesOf, type Character } from "../../../../backend-service/characters";
 import { makeSword, makeTide } from "./roster-flight-decks";
 import { makeFan, makeWings } from "./roster-flight-sails";
+import { createSeaStance } from "./sea-stance";
 import type { FlightAnchors, FlightFrame, FlightProp } from "./roster-flight-shapes";
 
 export type FlightState = {
@@ -18,12 +19,13 @@ export type FlightState = {
 
 export type FlightController = {
   update(state: FlightState, time: number, dt: number): void;
+  resetPose(): void;
   dispose(): void;
 };
 
 const factories = { sword: makeSword, fox: makeFan, night: makeWings, sea: makeTide };
 const nothing = () => {};
-const noFlight: FlightController = { update: nothing, dispose: nothing };
+const noFlight: FlightController = { update: nothing, resetPose: nothing, dispose: nothing };
 
 function rig(root: T.Group, hero: T.Group, deckHeight: number) {
   const anchors: FlightAnchors = {
@@ -153,6 +155,7 @@ export function createFlight(
     boost: 0,
     anchors,
   };
+  const stance = series === "sea" ? createSeaStance(group, hero, character) : undefined;
   let effect: FlightProp | undefined;
   let previousTime: number | undefined;
   let previousYaw = 0;
@@ -212,6 +215,10 @@ export function createFlight(
       frame.launch = launchAge;
       frame.landing = landing;
       frame.open = airborne ? launch * (1 - frame.descent * 0.38) : landingOpen * (1 - landing);
+      if (stance) {
+        frame.seaDeck = undefined;
+        stance.update(frame, elapsed, reset);
+      }
       root.visible =
         !state.biking &&
         !state.firstPerson &&
@@ -226,12 +233,14 @@ export function createFlight(
           break;
         }
       }
-      track();
+      if (!frame.seaDeck) track();
       effect(frame);
     },
+    resetPose: stance?.resetPose ?? nothing,
     dispose() {
       if (disposed) return;
       disposed = true;
+      stance?.resetPose();
       release(root);
     },
   };

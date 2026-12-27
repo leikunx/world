@@ -22,6 +22,7 @@ export type FlightFrame = {
   turn: number;
   boost: number;
   anchors: FlightAnchors;
+  seaDeck?: T.Matrix4;
 };
 
 export type FlightProp = (frame: FlightFrame) => void;

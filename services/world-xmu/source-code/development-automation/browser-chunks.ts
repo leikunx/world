@@ -230,6 +230,16 @@ export function moduleGroup(id: string) {
     return "pedestrians";
   // The motorcycle chassis has to be available before the district arrives.
   if (file === "frame-loop.ts" || file === "bike-chassis.ts") return "actors";
+  // The opening buses reuse the rounded vehicle geometry.
+  if (file === "danan-bus.ts") return "actors";
+  // Character visuals share the opening rig chunk. The leg solver reads
+  // ground contact from the game, so keep the game and chassis below it.
+  if (
+    /^(actors|hero|hero-(gait|balance|legs|leg-ik)|greeting|rig-cache|rig-mesh|roster-paint)\.ts$/.test(
+      file,
+    )
+  )
+    return "roster-paint";
   // Each car imports the shared hardware. A tour or distant save needs neither.
   if (/^sport-(panels|plate|wheels)\.ts$/.test(file)) return "car-parts";
   if (file === "gt3.ts" || file === "gt3-body.ts") return "gt3";
@@ -239,7 +249,7 @@ export function moduleGroup(id: string) {
   // Shore boarding shares the movement collision checks. Sports cameras
   // read the full grid on first use.
   if (
-    /^(game|sound|stair-profile|obstacle-grid|college-steps|nanguang-plan|hillside-steps|fengyu-plan|kindergarten-steps|library-steps|reservoir-path|reservoir-loop|shore-boarding|actors|hero|details)\.ts$/.test(
+    /^(game|sound|stair-profile|obstacle-grid|college-steps|nanguang-plan|hillside-steps|fengyu-plan|kindergarten-steps|library-steps|reservoir-path|reservoir-loop|shore-boarding|details)\.ts$/.test(
       file,
     )
   )
