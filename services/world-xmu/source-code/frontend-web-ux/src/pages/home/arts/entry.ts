@@ -22,7 +22,16 @@ function doorway(s: Site) {
     s.c.add(disk, x, plaza + 3.768, 0, 0.131, 0.029, 0.131, steel);
     s.c.add(disk, x, plaza + 3.746, 0, 0.092, 0.019, 0.092, "#fff4d1");
   }
-  s.zone(-4.24, 4.14, -2.27, 3.38, plaza, "方门 · 左转登石阶，右转往展厅", undefined, true);
+  s.zone(
+    -4.24,
+    4.14,
+    -2.27,
+    3.38,
+    plaza,
+    "方门 · 左上石阶往 A 楼，右转经展厅到音乐厅",
+    undefined,
+    true,
+  );
 }
 export function entryStairs(s: Site) {
   s.at(fan, "413 台阶");

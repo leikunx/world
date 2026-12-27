@@ -198,7 +198,8 @@ function entrance(s: Site) {
       s.box(x, z - 0.18, 3.8, 0.36, y, h, "#ae7141");
       s.box(x, z - 0.021, 3.8, 0.043, h - 0.029, h + 0.002, "#d0a779");
     }
-    s.floor.flight(s.c, x, 18.55, 3.8, 0.36, 3, base + apron, 0.2, 3).hint = "演出厅入口";
+    s.floor.flight(s.c, x, 18.55, 3.8, 0.36, 3, base + apron, 0.2, 3).hint =
+      sign > 0 ? "演出厅入口 · 上三级台阶后左转" : "演出厅入口 · 上三级台阶后右转";
     s.slab(sign > 0 ? l : 0.2, sign > 0 ? 28 : r, 16.98, rear + 0.1, upper, 4, "#b0a68d");
     s.zone(l, r, 17.02, rear + 0.1, upper, "演出厅 · 上层入口");
   }
@@ -226,9 +227,24 @@ function entrance(s: Site) {
     s.box(1 + d * 1.263, 0, 0.093, 0.31, y, y + 2.577, walnut);
   }
   s.box(1, 0.16, 4.113, 0.124, y + 2.863, y + 3.56, "#af6d43");
-  s.label("李成义 · 张治华音乐厅", 1, 0.233, y + 3.216, 3.869, 0.493, 0, "transparent", "#2e5039");
+  s.label("李成义 · 张治华音乐厅", 1, 0.233, y + 3.216, 3.869, 0.493, 0, "transparent", "#fff1cc");
   s.label("音乐厅  ·  楼上观众席", -7.8, 0.146, upper + 2.89, 3.36, 0.46, 0, "#664334", "#f4dba8");
   s.at(west);
+  // The cross passage faces a panelled wall on entry. Mark the turn
+  // before the three short steps as well as the exit from the stalls.
+  s.label("观众席  ·  上台阶  →", 24.27, 19.66, y + 1.93, 2.2, 0.37, Math.PI / 2, walnut, mustard);
+  s.label(
+    "下台阶  ·  展厅  →",
+    27.744,
+    14.95,
+    apron + 1.91,
+    2.3,
+    0.39,
+    -Math.PI / 2,
+    walnut,
+    mustard,
+  );
+  s.label("观众席", 24.27, 14.95, apron + 2.99, 1.64, 0.36, Math.PI / 2, walnut, mustard);
   s.box(28.9, 19.66, 5.12, 2.395, y + 0.001, y + 0.011, carpet);
 }
 

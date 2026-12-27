@@ -99,6 +99,7 @@ export const stairRoofCeiling = stairRoofHeight - 0.22;
 export type StairSideWalls = {
   left: readonly [number, number];
   right: readonly [number, number];
+  continuousBack?: boolean;
 };
 
 export function stairsAtTop(
@@ -117,7 +118,8 @@ export function stairsAtTop(
     s.wall(l + 0.08, (back + front) / 2, 0.16, front - back, y, ceiling);
     s.wall(r - 0.08, (back + front) / 2, 0.16, front - back, y, ceiling);
   }
-  s.wall((insideLeft + insideRight) / 2, back + 0.08, insideRight - insideLeft, 0.16, y, ceiling);
+  if (!sideWalls?.continuousBack)
+    s.wall((insideLeft + insideRight) / 2, back + 0.08, insideRight - insideLeft, 0.16, y, ceiling);
   s.roof(outsideLeft - 0.1, outsideRight + 0.1, back - 0.12, front + 0.55, y + stairRoofHeight);
   s.span(insideLeft, insideRight, sideWalls ? front - 0.1 : front, y, ceiling, [
     [(l + 3 * r) / 4, 1.78],

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { Box3, Mesh, MeshBasicMaterial, Raycaster, Scene, Vector3, type Intersection } from "three";
 import { artsBuildings } from "../src/pages/home/arts";
-import { frame, north, type Frame } from "../src/pages/home/arts/frame";
+import { frame, north, west, type Frame } from "../src/pages/home/arts/frame";
 import { Campus } from "../src/pages/home/campus";
 import { distance, Game, type Point } from "../src/pages/home/game";
 import type { Floor } from "../src/pages/home/walk-surfaces";
@@ -320,4 +320,24 @@ test("420-核03 • 从下方照向踏步，每一跑都有连续斜底", () => 
           expect(hits[0], "soffit " + i + "/" + side + "/" + j + "/" + v).toBeCloseTo(0.2255, 3);
         }
     }
+});
+
+// 426-步04. There is no floor slab over the stair void. The back wall
+// itself must cover the 21–23 cm band below each storey, including
+// the landing between the driveway and the gallery.
+test("426 • east return stair enclosure has a single continuous inner face", () => {
+  for (const x of [28.3, 29.8, 33.2, 34.7]) {
+    for (const y of [
+      18.2, 21.99, 22.18, 22.36, 24.5, 26.01, 26.22, 29.83, 30.15, 33.71, 34.08, 36.3,
+    ]) {
+      const label = "east stair x=" + x + ", y=" + y;
+      // Stop at the centre of the wall. Slabs embedded in the outer
+      // half have their own faces behind the continuous finish.
+      const hits = meshHits(west, y, x, 7.23, x, 6.88);
+      expect(hits, label).toHaveLength(1);
+      expect(hits[0], label).toBeCloseTo(0.25, 3);
+      expect(collision(west, y, x, 6.93), label).toBe(true);
+      expect(collision(west, y, x, 7.02), label).toBe(false);
+    }
+  }
 });

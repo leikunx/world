@@ -1,3 +1,4 @@
+import { hallDirections } from "./hall-directions";
 import { house } from "./auditorium";
 import { hallDrums } from "./roof-drums";
 import { seaStair } from "./south-stair";
@@ -42,7 +43,11 @@ function studio(s: Site, furnish: Furnish) {
   s.slab(35, 39.8, 6.88, front, lower, 1, slate);
   staircase(s, 28, 35, 6.9, 17, lower, plaza, 1, "下层通道  ↑  艺术广场", level(3) + 0.88);
   for (const x of [28, 35]) s.wall(x, 11.95, 0.16, 10.1, lower, level(3) + stairRoofCeiling, ivory);
-  s.wall(19.84, 6.87, 40, 0.19, lower, ceiling);
+  s.wall(13.92, 6.87, 28.16, 0.19, lower, ceiling);
+  s.wall(37.42, 6.87, 4.84, 0.19, lower, ceiling);
+  // No floor plate crosses this void. One flush return covers the bands
+  // below the gallery and foyer as well as the stairhead on the roof.
+  s.wall(31.5, 6.88, 7, 0.2, lower, level(3) + stairRoofCeiling, ivory);
   s.wall(0.02, (front + 6.88) / 2, 0.18, front - 6.88, lower, ceiling);
   s.wall(39.74, (front + 6.88) / 2, 0.18, front - 6.88, lower, ceiling);
   s.span(0, 39.85, front, lower, ceiling, [
@@ -172,13 +177,15 @@ function gallery(s: Site) {
   s.slab(28, 35, 17, 43.91, y, 2, tile);
   s.slab(35, 39.72, 6.85, 43.91, y, 2, tile);
   s.slab(21.7, 39.72, 2.88, 6.85, y, 2, tile);
-  s.span(0, 39.73, 6.88, y, level(1) - 0.21, [
+  s.wall(37.365, 6.88, 4.73, 0.2, y, level(1) - 0.21);
+  s.span(0, 28, 6.88, y, level(1) - 0.21, [
     [5.24, 4.66],
-    [16.35, 3.4],
+    [16.35, 4.2],
   ]);
   s.label("三 道 美 术 馆", 5.24, 6.744, y + 3.03, 4.54, 0.63, Math.PI, "transparent", "#584137");
-  s.label("展 厅  ·  音 乐 厅", 16.35, 6.744, y + 3.03, 3.85, 0.46, Math.PI);
-  s.zone(0.2, 28, 7.01, 43.45, y, "艺术广场 · 展厅兼门厅   东侧楼梯上音乐厅");
+  s.label("展 厅  ·  音 乐 厅", 16.35, 6.724, y + 3.03, 4.28, 0.61, Math.PI, "#294b49", "#fff1cc");
+  hallDirections(s);
+  s.zone(0.2, 28, 7.01, 43.45, y, "艺术广场 · 展厅兼门厅   沿金线往东楼梯或广场");
   for (const x of [5.9, 14.42, 22.65])
     for (const z of [12.22, 26.3, 39.77]) s.column(x, z, 0.245, y, level(1) - 0.21, ivory);
   s.wall(0.11, 25.43, 0.212, 37, y, level(1), ivory);
@@ -224,7 +231,7 @@ function hall(s: Site) {
   s.wall(19.86, 4.2, 39.4, 0.18, y, level(3));
   house(s);
   s.zone(0.25, 27.72, 4.35, 35.4, y, "李成义·张治华音乐厅 · 演出厅入口");
-  s.zone(28, 39.72, 17, 35.4, y, "音乐厅前室 · 南侧观海咖啡厅");
+  s.zone(28, 39.72, 17, 35.4, y, "音乐厅前室 · 出楼梯右转进木门，直行往观海咖啡厅");
   s.c.rooftop = true;
   s.c.add(disk, 14, 17.51, 21.42, 18.35, 1.397, 14.65, "#ccc5b8", 0.692);
   s.c.add(disk, 14, 18.21, 21.42, 18.53, 0.195, 14.78, "#b7b4ab", 0.692);
@@ -275,14 +282,28 @@ export function southern(s: Site, furnish: Furnish) {
   // cafe terrace, then the roof crossing to the older studio wing.
   for (let i = 0; i < 3; i++) {
     const y = level(i);
-    staircase(s, 28, 35, 6.9, 17, y, y + 3.84, floorID(i), "音乐厅 · " + (i + 1) + "F", false);
-    if (i > 0) s.wall(31.5, 6.89, 7, 0.192, y, y + 3.84);
+    staircase(
+      s,
+      28,
+      35,
+      6.9,
+      17,
+      y,
+      y + 3.84,
+      floorID(i),
+      i === 0 ? "音乐厅  ↱  折返  ↰  展厅" : "音乐厅 · " + (i + 1) + "F",
+      false,
+    );
   }
   const high = level(3);
-  stairsAtTop(s, 28, 35, 6.9, 17, high, { left: [27.92, 28.08], right: [34.92, 35.08] });
+  stairsAtTop(s, 28, 35, 6.9, 17, high, {
+    left: [27.92, 28.08],
+    right: [34.92, 35.08],
+    continuousBack: true,
+  });
   s.slab(28, 35, 17, 21.5, high, 5, stone, 0.19, true);
   s.slab(35, 39.7, 3.72, 21.5, high, 5, stone, 0.19, true);
-  s.slab(-2.78, 35, 0.087, 6.89, high, 5, stone, 0.23, true);
+  s.slab(-2.78, 35, 0.087, 6.85, high, 5, stone, 0.23, true);
   s.rail(28, 39.77, 21.42, high, 0.82);
   s.vertical(39.62, 3.83, 21.41, high, 0.74);
   s.rail(0.96, 35, 0.18, high, 0.58);

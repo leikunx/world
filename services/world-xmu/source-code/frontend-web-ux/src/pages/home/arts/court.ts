@@ -182,7 +182,16 @@ function approach(s: Site) {
   entryStairs(s);
   s.at(west, "414 广场");
   s.slab(-7.22, 21.7, -6.85, 6.85, plaza, 2, "#c6bdb0", 0.32);
-  s.zone(-7.22, 18.5, -6.85, 6.85, plaza, "艺术广场 · 左转进 A 楼，右转到展厅", undefined, true);
+  s.zone(
+    -7.22,
+    18.5,
+    -6.85,
+    6.85,
+    plaza,
+    "艺术广场 · 音乐厅请从展厅进入，沿东侧楼梯上楼",
+    undefined,
+    true,
+  );
   s.wall(7.24, 0, 28.92, 13.69, -0.5, plaza - 0.27, "#afa390");
   if (!s.c.scene.userData.artSection) {
     s.at({ x: 0, z: 0, yaw: 0 });
