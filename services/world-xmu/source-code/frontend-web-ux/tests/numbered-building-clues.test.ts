@@ -1,7 +1,12 @@
 import { expect, test } from "bun:test";
 import { CanvasTexture, Scene } from "three";
 import { byKey, metres, sites, stampRange } from "../../backend-service/social-sites";
-import { directoryPlaces, searchPlaces, walkStart, walkTarget } from "../src/pages/home/campus-index";
+import {
+  directoryPlaces,
+  searchPlaces,
+  walkStart,
+  walkTarget,
+} from "../src/pages/home/campus-index";
 import { Game, groundLevel } from "../src/pages/home/game";
 import { inside, map } from "../src/pages/home/geography";
 import {
@@ -73,7 +78,13 @@ test("eight numbered clues keep the original passport records and search by both
     expect(isLocationOnlyNumberedBuilding(site)).toBe(true);
     expect(reference.displayName).toBe(displayName);
     expect(reference.hint).toContain("待核");
-    for (const query of [site.name, key.slice(-5), key.slice(4), displayName, ...reference.aliases]) {
+    for (const query of [
+      site.name,
+      key.slice(-5),
+      key.slice(4),
+      displayName,
+      ...reference.aliases,
+    ]) {
       const place = searchPlaces(query, "").find((result) => result.key === key)!;
       expect(place).toMatchObject({
         key,

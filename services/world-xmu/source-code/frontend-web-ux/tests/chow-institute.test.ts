@@ -2,7 +2,14 @@ import { expect, test } from "bun:test";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { gradeBuildings } from "../src/pages/home/building-grades";
-import { chowAt, chowInstitute, chowSign, chowTour, chowVisit, wiseInstitute } from "../src/pages/home/chow-institute";
+import {
+  chowAt,
+  chowInstitute,
+  chowSign,
+  chowTour,
+  chowVisit,
+  wiseInstitute,
+} from "../src/pages/home/chow-institute";
 import { economicsFront, economicsKey } from "../src/pages/home/economics-front";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
 import { distance, Game } from "../src/pages/home/game";
@@ -70,7 +77,11 @@ for (const high of [false, true]) {
     ] as const) {
       expect(game.walkTo(origin, 0)).toBe(true);
       const relocations = game.relocations;
-      const guide = new WalkingGuide(game, { ...start, entrance, pitch: chowInstitute.pitch }, true);
+      const guide = new WalkingGuide(
+        game,
+        { ...start, entrance, pitch: chowInstitute.pitch },
+        true,
+      );
       for (let i = 0; i < 1000 && guide.state === "planning"; i++) guide.update();
       expect(guide.state).toBe("ready");
       guide.toggleFollow();
@@ -117,7 +128,9 @@ test("the close-up and both player cameras frame the red sign without model occl
   expect(sign.position.y).toBeCloseTo(chowSign.y, 3);
   const { width, height } = sign.geometry.parameters;
   const corners = [-0.46, 0.46].flatMap((u) =>
-    [-0.38, 0.38].map((v) => new T.Vector3(u * width, v * height, 0).applyMatrix4(sign.matrixWorld)),
+    [-0.38, 0.38].map((v) =>
+      new T.Vector3(u * width, v * height, 0).applyMatrix4(sign.matrixWorld),
+    ),
   );
   const camera = new T.PerspectiveCamera(55, 1360 / 800, 0.12, 800);
   function checkSign() {
@@ -128,7 +141,12 @@ test("the close-up and both player cameras frame the red sign without model occl
       expect(Math.abs(projected.y)).toBeLessThan(0.92);
       expect(Math.abs(projected.z)).toBeLessThan(1);
       const ray = point.clone().sub(camera.position);
-      const cast = new T.Raycaster(camera.position, ray.clone().normalize(), 0, ray.length() - 0.06);
+      const cast = new T.Raycaster(
+        camera.position,
+        ray.clone().normalize(),
+        0,
+        ray.length() - 0.06,
+      );
       expect(cast.intersectObjects(scene.children, true)).toHaveLength(0);
     }
   }
