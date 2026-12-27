@@ -1,5 +1,6 @@
 import {
   livePath,
+  historyLimit,
   publicId,
   maxVisible,
   type ChatLine,
@@ -35,8 +36,22 @@ export class CampusLink {
   readonly messages: ChatLine[] = [];
   audience: string[] = [];
   audienceReady = false;
-  unread = 0;
+  readonly unreadLines = new Set<ChatLine>();
+  get unread() {
+    return this.unreadLines.size;
+  }
+  private resetMessages() {
+    this.messages.length = 0;
+    this.unreadLines.clear();
+  }
   muted = false;
+  direct = false;
+  directPeers: string[] = [];
+  chime = true;
+  shareViews = false;
+  private incoming = new Set<string>();
+  private delivery?: number;
+  private viewable = new Set<string>();
   private chatting = false;
   count = 0;
   connected = false;
@@ -63,6 +78,7 @@ export class CampusLink {
     private change: (message: Signal) => void,
     campus: string,
     meet?: string | null,
+    readonly enhancedChat = false,
   ) {
     this.preferences = campus + ".campus.v1";
     this.invitation = campus + ".friend";
@@ -73,6 +89,8 @@ export class CampusLink {
       this.me = restore([data.me], 1)[0];
       this.enabled = data.enabled !== false;
       this.muted = data.muted === true;
+      this.chime = data.chime !== false;
+      this.shareViews = data.shareViews === true;
     } catch {
       /* Private browsing still has in-memory preferences. */
     }
@@ -101,6 +119,8 @@ export class CampusLink {
           hidden: this.hidden,
           enabled: this.enabled,
           muted: this.muted,
+          chime: this.chime,
+          shareViews: this.shareViews,
         }),
       );
       sessionStorage.setItem(this.invitation, this.inviter);
@@ -119,18 +139,53 @@ export class CampusLink {
       type: "choose",
       list: this.selected,
       pause: true,
+      direct: this.direct || undefined,
       chat: this.muted ? undefined : this.chatting ? "open" : "ready",
     });
   }
+  chatPreference(key: "chime" | "shareViews", enabled: boolean) {
+    this[key] = enabled;
+    if (!this.shareViews) this.viewable.clear();
+    this.store();
+  }
+  private clearReceipts() {
+    clearTimeout(this.delivery);
+    this.delivery = undefined;
+    this.incoming.clear();
+    this.viewable.clear();
+    this.directPeers = [];
+  }
+  // Batch bursts from several people into a single small packet. Do not retain
+  // or replay acknowledgements across a disconnect, mute or identity change.
+  private delivered(id: string) {
+    this.incoming.add(id);
+    if (this.shareViews) this.viewable.add(id);
+    this.delivery ??= window.setTimeout(() => {
+      this.delivery = undefined;
+      const ids = [...this.incoming];
+      this.incoming.clear();
+      if (ids.length && !document.hidden && !this.muted)
+        this.send({ type: "receipt", state: "delivered", ids });
+    }, 120);
+  }
+  viewed(visible: string[]) {
+    if (!this.chatting || !this.shareViews || this.muted || document.hidden || !document.hasFocus())
+      return;
+    const ids = visible.filter((id) => this.viewable.has(id) && !this.incoming.has(id));
+    if (ids.length && this.send({ type: "receipt", state: "viewed", ids }))
+      for (const id of ids) this.viewable.delete(id);
+  }
   chatWindow(open: boolean) {
+    this.directPeers = [];
     this.chatting = open;
-    this.unread = 0;
+    if (!this.enhancedChat) this.unreadLines.clear();
     this.audience = [];
     this.audienceReady = false;
     this.syncChoices();
   }
   mute() {
     this.muted = !this.muted;
+    this.clearReceipts();
     this.audience = [];
     this.audienceReady = false;
     this.store();
@@ -173,13 +228,14 @@ export class CampusLink {
   toggle() {
     this.enabled = !this.enabled;
     if (!this.enabled) {
-      this.messages.length = this.unread = 0;
+      this.resetMessages();
     }
     this.store();
     if (this.enabled) this.reconnect();
     else this.disconnect();
   }
   disconnect() {
+    this.clearReceipts();
     this.cancelMove();
     this.round++;
     this.joining = false;
@@ -257,8 +313,9 @@ export class CampusLink {
             this.hz = msg.hz;
             this.backoff = 1000;
             this.skew = msg.now - Date.now();
-            if (this.me && this.me.id !== msg.me.id) this.messages.length = this.unread = 0;
+            if (this.me && this.me.id !== msg.me.id) this.resetMessages();
             this.me = msg.me;
+            this.direct = this.enhancedChat && msg.privateChat === true;
             if (this.inviter === this.me.id) this.inviter = "";
             this.store();
             this.syncChoices();
@@ -271,6 +328,7 @@ export class CampusLink {
               // Keep rigs in place, visibly paused. Restore the original
               // ordered slot table before the first movement delta.
               this.cancelMove();
+              this.clearReceipts();
               this.held = this.peers;
               this.peers = this.peers.map((peer) => ({ ...peer, speed: 0 }));
               this.audience = [];
@@ -292,6 +350,7 @@ export class CampusLink {
             break;
           case "audience":
             if (this.chatting && !this.muted) {
+              this.directPeers = msg.direct ?? [];
               this.audience = msg.ids;
               this.audienceReady = true;
             }
@@ -299,9 +358,22 @@ export class CampusLink {
           case "chat":
             if (this.muted || this.hidden.some((p) => p.id === msg.from.id)) return;
             this.messages.push(msg);
-            if (this.messages.length > 40) this.messages.shift();
-            if (!this.chatting && !msg.sent) this.unread = Math.min(40, this.unread + 1);
+            if (this.messages.length > historyLimit) {
+              const old = this.messages.shift()!;
+              this.unreadLines.delete(old);
+              if (old.id) this.viewable.delete(old.id);
+            }
+            if (!msg.sent) {
+              if (msg.id && this.direct) this.delivered(msg.id);
+              if (!this.chatting || this.enhancedChat) this.unreadLines.add(msg);
+            }
             break;
+          case "receipt": {
+            const sent = this.messages.find((line) => line.sent && line.id === msg.id);
+            if (!sent?.sent) return;
+            sent[msg.state] = Math.min(sent.sent, (sent[msg.state] ?? 0) + 1);
+            break;
+          }
           case "name":
             this.me = msg.me;
             this.store();
@@ -371,7 +443,18 @@ export class CampusLink {
     if (action !== "show") this.friends = list;
     if (p.id === this.inviter) this.inviter = "";
     this.hidden = drop(this.hidden);
-    if (action === "hide") this.hidden = [{ id: p.id, name: p.name }, ...this.hidden].slice(0, 100);
+    if (action === "hide") {
+      this.hidden = [{ id: p.id, name: p.name }, ...this.hidden].slice(0, 100);
+      for (const line of this.messages) {
+        if (line.from.id !== p.id) continue;
+        this.unreadLines.delete(line);
+        if (line.id) {
+          this.incoming.delete(line.id);
+          this.viewable.delete(line.id);
+        }
+      }
+      this.change({ type: "status" });
+    }
     this.store();
     this.syncChoices();
   }

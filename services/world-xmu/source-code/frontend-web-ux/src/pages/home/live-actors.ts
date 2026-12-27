@@ -79,8 +79,8 @@ async function localActor(p: Peer, light: (model: T.Group) => void): Promise<Cos
   let lastAir = -Infinity;
   return {
     model,
-    animate(peer, dt, nearby) {
-      rig.animate(peer, dt);
+    animate(peer, dt, nearby, wave) {
+      rig.animate(peer, dt, wave);
       if (!hasFlightGear || characterOf(peer) !== character) return;
       const flying = peer.mode === "flight";
       const falling = peer.mode === "chute";
@@ -125,9 +125,14 @@ async function localActor(p: Peer, light: (model: T.Group) => void): Promise<Cos
 }
 
 export class Visitors extends CampusVisitors {
-  constructor(scene: T.Scene, camera: T.PerspectiveCamera) {
-    super(scene, camera, document.getElementById("hud")!, (peer) =>
-      localActor(peer, (model) => scene.userData.lightAddedMeshes?.(model)),
+  constructor(scene: T.Scene, camera: T.PerspectiveCamera, contact: (p: Peer) => void) {
+    super(
+      scene,
+      camera,
+      document.getElementById("hud")!,
+      (peer) => localActor(peer, (model) => scene.userData.lightAddedMeshes?.(model)),
+      undefined,
+      contact,
     );
   }
 }

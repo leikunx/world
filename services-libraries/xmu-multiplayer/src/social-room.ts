@@ -2,6 +2,8 @@ import {
   boardNames,
   chatInterval,
   chatLimit,
+  historyLimit,
+  waveInterval,
   cleanChat,
   cleanName,
   maxVisible,
@@ -61,6 +63,7 @@ export class Campus {
     if (!this.street.add(g)) return g.close(4002, "Another tab is playing");
     g.tell({
       type: "hello",
+      privateChat: true,
       me: g.me,
       marks: this.db.sites ? this.db.marks(g.id) : [],
       count: this.active.size,
@@ -176,22 +179,71 @@ export class Campus {
     }
     this.end(e, "");
   }
-  private chat(g: Guest, message: Extract<Up, { type: "chat" }>, now: number) {
+  private track(from: Guest, peer: Guest, id: string) {
+    if (peer.inbox.size >= historyLimit) peer.inbox.delete(peer.inbox.keys().next().value!);
+    peer.inbox.set(id, { from: new WeakRef(from), delivered: false });
+  }
+  private receipt(g: Guest, m: Extract<Up, { type: "receipt" }>) {
+    if (!g.direct || !g.chat || !Array.isArray(m.ids) || m.ids.length > historyLimit) return;
+    if (m.state !== "delivered" && !(m.state === "viewed" && g.chat === "open")) return;
+    for (const id of m.ids) {
+      const entry = g.inbox.get(id);
+      const from = entry?.from.deref();
+      if (
+        !entry ||
+        !from ||
+        this.active.get(from.id) !== from ||
+        !from.chat ||
+        !from.direct ||
+        g.hidden.has(from.id) ||
+        from.hidden.has(g.id)
+      )
+        continue;
+      // Exactly one transition per receipt, on the original recipient's connection only.
+      if (entry.delivered !== (m.state === "viewed")) continue;
+      if (entry.delivered) g.inbox.delete(id);
+      else entry.delivered = true;
+      from.tell({ type: "receipt", id, state: m.state });
+    }
+  }
+  private chat(g: Guest, message: Extract<Up, { type: "chat" | "whisper" }>, now: number) {
     const reject = (text: string) => g.tell({ type: "chatError", text });
-    if (g.chat !== "open") return reject("请先开启聊天");
+    // A HUD reply can be sent without opening the modal. Public sends still require it.
+    if (!g.chat || (message.type === "chat" && g.chat !== "open")) return reject("请先开启聊天");
     if (now - g.lastChat < chatInterval) return reject("发得有点快，请稍后再发");
     const text = cleanChat(message.text);
     if (!text) return reject("请输入 1–" + chatLimit + " 个字");
+    if (message.type === "whisper") {
+      // Never down-convert a private draft to ordinary chat, including with old tabs.
+      const peer = this.street.audience(g).find((p) => p.id === message.to);
+      if (!g.direct || !peer?.direct) return reject("对方暂时无法私聊，消息未发送");
+      const wave = message.wave === true;
+      if (wave && now - g.lastWave < waveInterval) return reject("刚打过招呼，稍后再试");
+      const id = crypto.randomUUID();
+      const line = { type: "chat" as const, from: tag(g.me), text, at: now, id };
+      const direct = { wave, peer: line.from };
+      if (!peer.output(JSON.stringify({ ...line, direct })))
+        return reject("对方连接不畅，消息未发送");
+      g.lastChat = now;
+      if (wave) g.lastWave = now;
+      this.track(g, peer, id);
+      g.tell({ ...line, sent: 1, direct: { ...direct, peer: tag(peer.me) } });
+      return;
+    }
     if (!Array.isArray(message.to) || message.to.length > maxVisible)
       return reject("请重新选择同伴");
     g.lastChat = now;
     // An audience change can remove a reader but must never add a new
     // recipient to a message already composed for a different group.
-    const line = { type: "chat" as const, text, at: now, from: tag(g.me) };
+    const id = g.direct ? crypto.randomUUID() : undefined;
+    const line = { type: "chat" as const, text, at: now, from: tag(g.me), id };
     const wire = JSON.stringify(line);
     let sent = 0;
-    for (const p of this.street.audience(g))
-      if (message.to.includes(p.id) && p.output(wire)) sent++;
+    for (const p of this.street.audience(g)) {
+      if (!message.to.includes(p.id) || !p.output(wire)) continue;
+      if (id && p.direct) this.track(g, p, id);
+      sent++;
+    }
     if (!sent) return reject("没有同伴收到，等对方上线后再试");
     g.tell({ ...line, sent });
   }
@@ -222,11 +274,18 @@ export class Campus {
       case "choose":
         if (validList(m.list)) {
           g.canPause = m.pause === true;
-          this.street.chatMode(g, m.chat === "open" || m.chat === "ready" ? m.chat : undefined);
+          this.street.chatMode(
+            g,
+            m.chat === "open" || m.chat === "ready" ? m.chat : undefined,
+            m.direct === true,
+          );
           g.choose(m.list);
           this.street.refresh(g);
         }
         break;
+      case "receipt":
+        return this.receipt(g, m);
+      case "whisper":
       case "chat":
         return this.chat(g, m, now);
       case "list": {

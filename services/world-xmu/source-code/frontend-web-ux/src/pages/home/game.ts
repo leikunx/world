@@ -151,6 +151,7 @@ export class Game {
   mechSkin = 0;
   // Passport rewards never change the legacy save format.
   rewardFinish = 0;
+  waveAt = -Infinity;
   outfit: number = defaultOutfit;
   styles: Styles = {};
   experiences: Experience[] = [];

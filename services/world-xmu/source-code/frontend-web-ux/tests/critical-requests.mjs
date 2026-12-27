@@ -43,6 +43,10 @@ export async function watchStartup(cdp, tier) {
     );
     assert.ok(!early.some((file) => file.includes("/album-")), "Album loaded before " + mark);
     assert.ok(
+      !early.some((file) => file.includes("/chat-feed-")),
+      "Incoming notifications loaded before " + mark,
+    );
+    assert.ok(
       !early.some((file) => file.includes("/walking-route-")),
       "Route loaded before " + mark,
     );

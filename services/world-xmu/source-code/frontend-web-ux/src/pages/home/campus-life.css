@@ -201,6 +201,54 @@
   border-radius: 50%;
   margin-right: 6px;
 }
+#campusVisitors button.friend-tag {
+  padding: 6px 11px;
+  pointer-events: auto;
+  touch-action: manipulation;
+  text-shadow: 0 1px 3px #061c2c40;
+}
+#campusVisitors .friend-tag:is(:hover, :focus-visible) {
+  background: #0f574e;
+  outline: 2px solid #a4f7de;
+}
+#campusVisitors .friend-tag[data-waving] {
+  background: #864715;
+  box-shadow: 0 0 0 2px #ffdc94;
+}
+#campusVisitors .friend-tag[data-waving]::before {
+  content: "👋";
+  background: none;
+  width: 16px;
+  height: auto;
+  vertical-align: baseline;
+}
+#hud:not(.sync-paused) .friend-tag[data-speech]::after {
+  content: attr(data-speech);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 7px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(224px, 43vw);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+  line-height: 1.45;
+  font-weight: 600;
+  color: #153f40;
+  background: #fffef5fa;
+  box-shadow: 0 4px 14px #04202e36;
+  text-shadow: none;
+  font-size: 14px;
+  padding: 7px 12px;
+  border-radius: 14px 14px 14px 4px;
+  pointer-events: none;
+}
 #hud.sync-paused .friend-tag::before {
   background: var(--gold);
 }

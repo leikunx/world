@@ -60,8 +60,12 @@ export class CampusPanel {
     this.directory = new PlayerDirectory(this.body, this.link, {
       position: () => this.g.subject,
       travel: (p) => this.campus.travel(p),
+      chat: (p) => {
+        this.close();
+        this.campus.openChat(p);
+      },
       notice: (text) => this.notice(text),
-      help: "在线时会公开昵称、ID 和游戏位置。打卡时的昵称会出现在记录中。切换单人后仍可探索和拍照。",
+      help: "点画面中伙伴的昵称可私聊或打招呼。在线时会公开昵称、ID 和游戏位置。打卡时的昵称会出现在记录中。",
     });
     const dialog = this.dialog;
     dialog.id = "campusPanel";

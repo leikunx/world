@@ -3,7 +3,22 @@ export const maxVisible = 10;
 export const chatLimit = 120;
 export const chatInterval = 1200;
 export type ChatState = "ready" | "open";
-export type ChatLine = { type: "chat"; from: Person; text: string; at: number; sent?: number };
+export const historyLimit = 40;
+export const waveInterval = 10000;
+export type ReceiptState = "delivered" | "viewed";
+export type ChatLine = {
+  type: "chat";
+  from: Person;
+  text: string;
+  at: number;
+  sent?: number;
+  /** Only the sender aggregates acknowledgements, with no reader identities. */
+  id?: string;
+  delivered?: number;
+  viewed?: number;
+  /** A private line always names the other participant, even on the sender's copy. */
+  direct?: { peer: Person; wave?: boolean };
+};
 export const pageSize = 12;
 export const livePath = "/api/campus/";
 export const publicId = /^[0-9A-F]{10}$/;
@@ -51,8 +66,10 @@ export type Invitation = {
 export type SceneShot = { token: string; site: string; people: Peer[]; at: number };
 export type Up =
   | { type: "move"; pose: Motion }
-  | { type: "choose"; list: Selected; pause?: boolean; chat?: ChatState }
+  | { type: "choose"; list: Selected; pause?: boolean; chat?: ChatState; direct?: boolean }
   | { type: "chat"; text: string; to: string[] }
+  | { type: "whisper"; text: string; to: string; wave?: boolean }
+  | { type: "receipt"; ids: string[]; state: ReceiptState }
   | { type: "list"; q: string; offset: number }
   | { type: "rename"; name: string }
   | { type: "stamp" | "visit" | "info" | "invite"; site: string }
@@ -63,9 +80,18 @@ export type Up =
 export type Step = [slot: number, x: number, y: number, z: number, yaw: number, speed: number];
 export type Down =
   | ChatLine
-  | { type: "audience"; ids: string[] }
+  | { type: "audience"; ids: string[]; direct?: string[] }
+  | { type: "receipt"; id: string; state: ReceiptState }
   | { type: "chatError"; text: string }
-  | { type: "hello"; me: Person; count: number; hz: number; now: number; marks: Mark[] }
+  | {
+      type: "hello";
+      privateChat?: boolean;
+      me: Person;
+      count: number;
+      hz: number;
+      now: number;
+      marks: Mark[];
+    }
   | { type: "total"; count: number; hz: number }
   | { type: "peers"; actors: Peer[] }
   | { type: "steps"; updates: Step[] }

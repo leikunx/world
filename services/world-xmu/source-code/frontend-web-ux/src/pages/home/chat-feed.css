@@ -1,0 +1,224 @@
+#chatFeed {
+  position: absolute;
+  left: var(--left);
+  bottom: calc(var(--bottom) + 62px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(320px, calc(100vw - var(--left) - var(--right)));
+  pointer-events: none;
+  font-size: 14px;
+  line-height: 1.45;
+  color: white;
+  z-index: 2;
+}
+#campusLife.framing #chatFeed,
+body:has(dialog[open]) #chatFeed {
+  display: none;
+}
+#chatFeed section {
+  animation: cf-life 8s ease both;
+  box-shadow: 0 4px 14px #041c3030;
+  border: 1px solid #e6fffe38;
+  background: #0a293be8;
+  border-radius: 14px;
+  max-width: 100%;
+}
+#chatFeed .cf-nearby {
+  align-self: flex-start;
+}
+#chatFeed .cf-nearby button,
+.cf-title,
+.cf-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+#chatFeed .cf-nearby button {
+  padding: 8px 12px;
+  min-height: 38px;
+  max-width: 100%;
+  border-radius: 14px;
+  text-align: left;
+}
+#chatFeed strong,
+#chatFeed .cf-nearby span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#chatFeed small,
+#chatFeed strong {
+  flex: none;
+}
+#chatFeed strong {
+  max-width: 42%;
+  color: #a3f4dc;
+}
+#chatFeed small {
+  font-size: 11px;
+  color: #ccebe5;
+}
+#chatFeed span {
+  font-weight: 500;
+  unicode-bidi: plaintext;
+}
+#chatFeed .cf-direct {
+  animation-duration: 10s;
+  padding: 10px 13px;
+  background: linear-gradient(115deg, #0e3946f7, #0d283dfa);
+  border-color: #ffdb9480;
+  border-radius: 18px;
+}
+.cf-title i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font: 700 16px/1 system-ui;
+  color: #53380d;
+  background: #ffde97;
+}
+#chatFeed .cf-direct strong {
+  max-width: 56%;
+  color: #ffe7ac;
+}
+#chatFeed .cf-direct small {
+  margin-left: auto;
+  color: #ffe7ac;
+}
+#chatFeed .cf-direct > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin-block: 7px 10px;
+  font-size: 15px;
+}
+.cf-actions {
+  color: #bff8e8;
+  font-size: 13px;
+  min-height: 36px;
+}
+#chatFeed .cf-actions button {
+  min-height: 36px;
+  padding: 0 12px;
+  color: #f5fffc;
+  border-radius: 18px;
+  background: #ffffff1c;
+  touch-action: manipulation;
+}
+#chatFeed .cf-actions button:first-child {
+  background: #a4f7de;
+  color: #103b35;
+}
+#chatFeed .cf-actions button:last-child {
+  margin-left: auto;
+}
+#chatFeed button:focus-visible {
+  outline: 2px solid #ffdb85;
+}
+@keyframes cf-life {
+  0%,
+  91% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #chatFeed section {
+    animation: none;
+  }
+}
+body.mobile #chatFeed {
+  bottom: calc(var(--bottom) + 188px);
+}
+@media (max-width: 719px) {
+  body.mobile #chatFeed {
+    bottom: calc(var(--bottom) + 212px);
+  }
+}
+@media (max-width: 519px) and (min-height: 640px) {
+  body.mobile #hud:has(#changeCar:not([hidden])) #chatFeed {
+    bottom: calc(var(--bottom) + 214px);
+  }
+}
+@media (max-width: 760px), (max-height: 680px) {
+  #chatFeed {
+    max-width: min(300px, calc(100vw - var(--right) - var(--left) - 80px));
+    gap: 4px;
+    font-size: 13px;
+  }
+  #chatFeed .cf-direct:not(:last-child) :is(.cf-actions, i) {
+    display: none;
+  }
+  #chatFeed .cf-direct:not(:last-child) > span {
+    margin: 0;
+    -webkit-line-clamp: 1;
+  }
+  #chatFeed .cf-direct {
+    padding: 8px 10px;
+  }
+  #chatFeed .cf-actions {
+    gap: 4px;
+  }
+  #chatFeed .cf-actions button {
+    padding: 0 9px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  body.mobile #chatFeed {
+    bottom: calc(var(--bottom) + 40px);
+    left: calc(var(--left) + 139px);
+    width: min(280px, calc(100vw - var(--left) - var(--right) - 302px));
+  }
+  #chatFeed section:not(:last-child) {
+    display: none;
+  }
+  #chatFeed .cf-direct > span {
+    margin: 2px 0 5px;
+    -webkit-line-clamp: 1;
+    font-size: 13px;
+  }
+}
+/* Short phones put the online controls between the two flight pads. */
+@media (max-height: 360px) and (orientation: landscape) {
+  body.mobile #hud:has(#actions.flying) #chatFeed {
+    bottom: calc(var(--bottom) + 94px);
+  }
+  #chatFeed .cf-direct {
+    display: grid;
+    grid-template-columns: minmax(0, 36%) minmax(0, 1fr);
+    gap: 2px 7px;
+    padding: 3px 5px;
+    border-radius: 12px;
+  }
+  #chatFeed .cf-direct .cf-title :is(i, small) {
+    display: none;
+  }
+  #chatFeed .cf-direct strong {
+    max-width: 100%;
+  }
+  #chatFeed .cf-direct > span {
+    margin: 0;
+  }
+  #chatFeed .cf-actions {
+    grid-column: 1 / -1;
+  }
+  #chatFeed .cf-actions,
+  #chatFeed .cf-actions button {
+    min-height: 32px;
+  }
+  #chatFeed .cf-actions button {
+    padding: 0 7px;
+  }
+}
+@media (max-height: 680px) and (orientation: portrait) {
+  body.mobile #chatFeed section:not(:last-child) {
+    display: none;
+  }
+}

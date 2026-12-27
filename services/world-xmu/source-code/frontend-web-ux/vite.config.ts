@@ -33,7 +33,12 @@ export default defineConfig({
     __WALL_GROUND__: JSON.stringify(wallGround()),
     __CAMPUS_GATE_HEIGHTS__: JSON.stringify(gateBases()),
   },
-  optimizeDeps: { include: ["three/addons/utils/SkeletonUtils.js"] },
+  // Bun copies this local package. Its lockfile entry does not change when we
+  // edit chat or actors, so Vite's prebundle can serve stale code after restart.
+  optimizeDeps: {
+    include: ["three/addons/utils/SkeletonUtils.js"],
+    exclude: ["@libraries/xmu-multiplayer"],
+  },
   plugins: [
     browserChunks(),
     recordings(),

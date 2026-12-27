@@ -1,7 +1,16 @@
 import { onlineControls } from "@libraries/xmu-multiplayer/controls";
 import type * as T from "three";
 import type { Input } from "./hud";
-import type { Down, Invitation, Peer, SceneShot } from "@libraries/xmu-multiplayer/protocol";
+import type { GameAudio } from "./sound";
+import type { ChatFeed } from "./chat-feed";
+import type {
+  ChatLine,
+  Person,
+  Down,
+  Invitation,
+  Peer,
+  SceneShot,
+} from "@libraries/xmu-multiplayer/protocol";
 import {
   around,
   byKey,
@@ -28,6 +37,8 @@ export class CampusLife {
   readonly offer = document.createElement("div");
   private panel?: CampusPanel;
   private chat?: CampusChat;
+  private feed?: ChatFeed;
+  private openingChat = false;
   private visitors?: Visitors;
   private loading = false;
   private checkAt = 0;
@@ -49,7 +60,7 @@ export class CampusLife {
     readonly input: Input,
     private scene: T.Scene,
     private camera: T.PerspectiveCamera,
-    private cue: (notes: number[]) => void,
+    private sound: GameAudio,
     private nickname: string,
   ) {
     this.hud.id = "campusLife";
@@ -107,17 +118,30 @@ export class CampusLife {
   get closeBy() {
     return this.nearby;
   }
-  private openChat() {
+  openChat(peer?: Person | null) {
+    if (this.openingChat || this.chat?.isOpen || this.hud.hidden || this.lens) return;
+    this.openingChat = true;
     this.input.releaseMouse();
     this.input.clearInput();
     void import("@libraries/xmu-multiplayer/chat")
       .then(({ CampusChat }) => {
         if (document.querySelector("dialog[open]") || this.hud.hidden || this.lens) return;
-        this.chat ??= new CampusChat(this.link);
-        this.chat.show();
+        this.chat ??= new CampusChat(this.link, undefined, {
+          onChange: () => this.unread(),
+          audioEnabled: () => el("audio").getAttribute("aria-pressed") === "true",
+          enableAudio: async () => {
+            const ctx = await this.sound.enable();
+            if (ctx?.state !== "running") return false;
+            this.sound.cue([659, 880]);
+            return true;
+          },
+        });
+        if (!this.chat.show(peer)) return this.say("上一条消息还在发送，请稍后再试");
+        this.feed?.clear();
         this.unread();
       })
-      .catch(() => this.say("聊天暂时无法打开，请稍后重试"));
+      .catch(() => this.say("聊天暂时无法打开，请稍后重试"))
+      .finally(() => (this.openingChat = false));
   }
   private unread() {
     const count = this.link.unread;
@@ -186,23 +210,56 @@ export class CampusLife {
     this.loading = true;
     void import("./live-actors")
       .then(({ Visitors }) => {
-        this.visitors = new Visitors(this.scene, this.camera);
+        this.visitors = new Visitors(this.scene, this.camera, (peer) => this.openChat(peer));
         this.visitors.update(this.link.peers);
       })
       .catch(() => this.say("伙伴模型暂时无法载入"))
       .finally(() => (this.loading = false));
   }
+  private async notifyChat(line: ChatLine) {
+    if (line.direct?.wave) {
+      if (line.sent) this.input.g.waveAt = performance.now();
+      else this.visitors?.wave(line.from.id);
+    }
+    if (!line.sent && !line.direct) this.visitors?.speak(line.from.id, line.text);
+    if (line.sent) {
+      this.feed?.receive(line);
+      return;
+    }
+    if (this.chat?.isOpen || this.hud.hidden || this.lens || document.hidden) return;
+    if (!this.feed) {
+      const { ChatFeed } = await import("./chat-feed");
+      this.feed ??= new ChatFeed(this.hud, this.link, (p) => this.openChat(p), this.sound.cue);
+    }
+    if (
+      this.link.unreadLines.has(line) &&
+      this.link.connected &&
+      !this.link.muted &&
+      !this.chat?.isOpen &&
+      !document.hidden &&
+      !this.link.hidden.some((p) => p.id === line.from.id)
+    )
+      this.feed.receive(line);
+  }
   private receive(msg: Down | { type: "status" }) {
-    if (msg.type === "chat" || msg.type === "hello" || msg.type === "status") this.unread();
     if (msg.type === "hello" || msg.type === "name") {
       this.nickname = msg.me.name;
       syncedNickname(this.nickname);
     }
     this.chat?.update(msg);
+    // An open conversation can consume the new line without changing its tabs.
+    if (msg.type === "chat" || msg.type === "hello" || msg.type === "status") this.unread();
     switch (msg.type) {
+      case "chat":
+        void this.notifyChat(msg).catch(() => {}); // Badge and history still work offline.
+        break;
+      case "chatError":
+        if (!this.chat?.isOpen && !this.feed?.finish(msg.text)) this.say(msg.text);
+        break;
       case "status":
       case "hello":
       case "total": {
+        if (msg.type === "status") this.feed?.prune();
         const button = el("onlineOpen");
         button.querySelector("span")!.textContent = this.link.connected
           ? this.link.count + " 在线"
@@ -233,6 +290,7 @@ export class CampusLife {
             );
           }
         } else if (msg.type === "status" && !this.link.connected) {
+          this.feed?.clear();
           this.players(this.link.peers);
           this.endParty();
           for (const site of this.waiting.keys()) this.local(site);
@@ -240,6 +298,9 @@ export class CampusLife {
         break;
       }
       case "peers":
+        this.feed?.prune();
+        this.players(this.link.peers);
+        break;
       case "steps":
         this.players(this.link.peers);
         break;
@@ -395,7 +456,7 @@ export class CampusLife {
     this.waiting.delete(mark.site);
     this.book.add({ ...mark, name: this.nickname }, online);
     this.book.save();
-    this.cue([523, 659, 784, 1047]);
+    this.sound.cue([523, 659, 784, 1047]);
     this.say(
       unlock(byKey.get(mark.site)!.name) +
         (this.book.stored ? (online ? "" : " · 仅本机") : " · 仅本次"),
@@ -454,6 +515,7 @@ export class CampusLife {
       this.check(now);
     }
     const changed = this.visitors?.frame(now, hide || this.taking || !!this.lens, g.subject);
-    return !!changed || this.taking;
+    if (now - g.waveAt >= 2200 && Number.isFinite(g.waveAt)) g.waveAt = -Infinity;
+    return !!changed || this.taking || Number.isFinite(g.waveAt);
   }
 }

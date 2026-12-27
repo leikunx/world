@@ -3,6 +3,7 @@ import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import type { Peer } from "@libraries/xmu-multiplayer/protocol";
 import { isCharacter } from "../../../../backend-service/characters";
+import { greeting } from "./greeting";
 import { finishes } from "./mech-colors";
 import { avatarColor } from "./roster-paint";
 
@@ -46,7 +47,9 @@ export function costume(asset: Pick<GLTF, "scene" | "animations">, p: Peer) {
   });
   const mixer = new T.AnimationMixer(model);
   let previous: T.AnimationAction | undefined;
-  function animate(p: Peer, dt: number) {
+  const gesture = greeting(model);
+  function animate(p: Peer, dt: number, wave?: number) {
+    gesture?.reset();
     const name =
       p.mode === "flight"
         ? p.speed > 3
@@ -74,6 +77,7 @@ export function costume(asset: Pick<GLTF, "scene" | "animations">, p: Peer) {
     }
     action.timeScale = name === "Run" ? Math.min(3, Math.abs(p.speed) / 3) : 0.7;
     mixer.update(dt);
+    if (wave !== undefined) gesture?.wave(wave);
   }
   function dispose() {
     mixer.stopAllAction();

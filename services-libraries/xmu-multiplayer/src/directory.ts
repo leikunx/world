@@ -47,6 +47,7 @@ export function pager(start: number, total: number, size: number, go: (n: number
 export type DirectoryOptions = {
   position(): { x: number; z: number };
   travel(player: Peer): void;
+  chat?(player: Person): void;
   notice(message: string): void;
   help?: string;
 };
@@ -170,6 +171,13 @@ export class PlayerDirectory {
       "cp-row",
       label((inviter === p.id ? "邀请人 · " : "") + (peer?.name ?? p.name), p.id + dist),
     );
+    if (peer && !isHidden && this.options.chat) {
+      const name = row.querySelector("b")!;
+      const open = button(name.textContent!, () => this.options.chat?.(p), "cp-chat-name");
+      open.setAttribute("aria-label", "私聊 " + p.name);
+      open.title = "私聊或打招呼";
+      name.replaceWith(open);
+    }
     const choose = (action: "pin" | "remove" | "show" | "hide") => {
       const error = this.link.choose(p, action);
       if (error) return this.options.notice(error);

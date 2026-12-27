@@ -33,7 +33,7 @@ export function locationOf(g: Game): Motion {
 }
 export class CampusLink extends BaseLink {
   constructor(change: (message: Signal) => void) {
-    super(change, "siming");
+    super(change, "siming", undefined, true);
   }
   move(g: Game, now: number, force = false) {
     this.moveWhenDue(() => locationOf(g), now, force);

@@ -4,7 +4,7 @@ import type { Peer } from "./social-protocol";
 /** Model coordinates are local to the carrier at the player's feet. */
 export type Costume = {
   model: T.Object3D;
-  animate?(peer: Peer, seconds: number, nearby: boolean): boolean | void;
+  animate?(peer: Peer, seconds: number, nearby: boolean, wave?: number): boolean | void;
   dispose?(): void;
 };
 export type Dress = (peer: Peer) => Promise<Costume>;
@@ -47,7 +47,22 @@ function marker() {
 }
 class Walker {
   root = new T.Group();
-  label = document.createElement("span");
+  label: HTMLElement;
+  private waveAt = -Infinity;
+  private waveTimer?: number;
+  wave() {
+    this.waveAt = performance.now();
+    this.label.toggleAttribute("data-waving", true);
+    clearTimeout(this.waveTimer);
+    // A dialog pauses scene frames but the greeting still expires on time.
+    this.waveTimer = window.setTimeout(() => this.label.removeAttribute("data-waving"), 2000);
+  }
+  private speechTimer?: number;
+  speak(text: string) {
+    clearTimeout(this.speechTimer);
+    this.label.dataset.speech = text;
+    this.speechTimer = window.setTimeout(() => delete this.label.dataset.speech, 6000);
+  }
   private rig?: Costume;
   private last = "";
   private begin = 0;
@@ -68,7 +83,13 @@ class Walker {
     host: HTMLElement,
     private dress: Dress,
     private invalidate: () => void,
+    contact?: (peer: Peer) => void,
   ) {
+    this.label = document.createElement(contact ? "button" : "span");
+    if (contact) {
+      this.label.onclick = () => contact(this.peer);
+      this.label.title = "私聊或打招呼";
+    }
     host.append(this.label);
     this.label.hidden = true;
     this.label.className = "friend-tag";
@@ -95,6 +116,8 @@ class Walker {
   }
   remove() {
     this.disposed = true;
+    clearTimeout(this.waveTimer);
+    clearTimeout(this.speechTimer);
     this.label.remove();
     release(this.rig);
     this.root.removeFromParent();
@@ -152,7 +175,18 @@ class Walker {
       const row = Math.floor(index / 2);
       const forward = Math.max(1.65, 4.8 - boom) + 1.78 * row;
       const half = (forward + boom) * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect;
-      const offset = sign * Math.min(1.35 + row * 1.03, half * (0.54 + 0.06 * row)) * amount;
+      let offset = sign * Math.min(1.35 + row * 1.03, half * (0.54 + 0.06 * row)) * amount;
+      // The portrait chase camera looks over one shoulder. Give the two
+      // greeters at a shared spawn the open side of the screen.
+      if (camera.aspect < 0.85 && !row && boom > 1) {
+        const right = camera.matrixWorld.elements;
+        const side =
+          (local.x - camera.position.x) * right[0]! + (local.z - camera.position.z) * right[2]!;
+        if (Math.abs(side) > half * 0.28) {
+          const slot = index === 0 ? 0.11 : 0.65;
+          offset = (-Math.sign(side) * slot * half - side) * amount;
+        }
+      }
       const advance = forward * amount;
       v.x += camera.matrixWorld.elements[0]! * offset - camera.matrixWorld.elements[8]! * advance;
       v.z += camera.matrixWorld.elements[2]! * offset - camera.matrixWorld.elements[10]! * advance;
@@ -176,15 +210,31 @@ class Walker {
     this.lastTick = now;
     const nearby = d < 64;
     if (nearby) this.prepare();
+    const projectedX = Math.round((1 + this.point.x) * innerWidth * 0.5);
+    const edge = this.label.dataset.speech
+      ? Math.min(132, innerWidth * 0.215 + 16)
+      : Math.min(110, 22 + p.name.length * 7);
     const pos =
       "translate3d(" +
-      Math.round((1 + this.point.x) * innerWidth * 0.5) +
+      T.MathUtils.clamp(projectedX, edge, innerWidth - edge) +
       "px," +
       Math.round((1 - this.point.y) * innerHeight * 0.5) +
       "px,0) translate(-50%,-100%)";
     if (this.label.style.transform !== pos) this.label.style.transform = pos;
-    const animating = this.detail && this.rig?.animate?.(p, dt, nearby) === true;
-    return animating || t < 1;
+    const wave = (now - this.waveAt) / 1000;
+    const waving = wave >= 0 && wave < 2;
+    if (waving && p.mode === "foot" && Math.abs(p.speed) < 0.1) {
+      const facing =
+        Math.atan2(v.x - camera.position.x, v.z - camera.position.z) - this.root.rotation.y;
+      const amount =
+        T.MathUtils.smoothstep(wave, 0, 0.5) * (1 - T.MathUtils.smoothstep(wave, 1.48, 2));
+      this.root.rotation.y += Math.atan2(Math.sin(facing), Math.cos(facing)) * amount;
+    }
+    const finished = wave >= 2 && Number.isFinite(this.waveAt);
+    if (finished) this.waveAt = -Infinity;
+    const animating =
+      this.detail && this.rig?.animate?.(p, dt, nearby, waving ? wave : undefined) === true;
+    return animating || t < 1 || waving || finished;
   }
 }
 export class CampusVisitors {
@@ -197,9 +247,20 @@ export class CampusVisitors {
     host: HTMLElement,
     private dress: Dress,
     private invalidate: () => void = () => {},
+    private contact?: (peer: Peer) => void,
   ) {
     this.labels.id = "campusVisitors";
     host.prepend(this.labels);
+  }
+  wave(id: string) {
+    const actor = this.walkers.get(id);
+    if (!actor) return;
+    actor.wave();
+    this.dirty = true;
+    this.invalidate();
+  }
+  speak(id: string, text: string) {
+    this.walkers.get(id)?.speak(text);
   }
   hide() {
     for (const w of this.walkers.values()) {
@@ -221,10 +282,17 @@ export class CampusVisitors {
       } else
         this.walkers.set(
           p.id,
-          new Walker(p, this.scene, this.labels, this.dress, () => {
-            this.invalidate();
-            this.dirty = true;
-          }),
+          new Walker(
+            p,
+            this.scene,
+            this.labels,
+            this.dress,
+            () => {
+              this.invalidate();
+              this.dirty = true;
+            },
+            this.contact,
+          ),
         );
     }
   }

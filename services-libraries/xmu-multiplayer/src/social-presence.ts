@@ -22,6 +22,10 @@ export class Guest {
   pins: string[] = [];
   canPause = false;
   chat?: ChatState;
+  direct = false;
+  lastWave = -Infinity;
+  // Pending receipts contain no text and never keep a disconnected guest alive.
+  readonly inbox = new Map<string, { from: WeakRef<Guest>; delivered: boolean }>();
   audience?: string;
   lastChat = -Infinity;
   delivered: { who: Guest; revision: number; style: number }[] = [];
@@ -112,6 +116,7 @@ export class Street {
     this.seats = undefined;
     this.watching.delete(g);
     this.audienceChanged = true;
+    g.inbox.clear();
     g.neighbours = [];
     g.delivered = [];
     this.version++;
@@ -194,8 +199,10 @@ export class Street {
       }
     return picked.concat(nearest);
   }
-  chatMode(g: Guest, mode?: ChatState) {
-    if (mode === g.chat && mode !== "open") return;
+  chatMode(g: Guest, mode?: ChatState, direct = false) {
+    if (mode === g.chat && mode !== "open" && direct === g.direct) return;
+    g.direct = direct;
+    if (!mode || !direct) g.inbox.clear();
     g.chat = mode;
     g.audience = undefined;
     if (mode === "open") this.watching.add(g);
@@ -206,7 +213,7 @@ export class Street {
   // are bounded by the ten slots already sent to each player.
   audience(g: Guest) {
     const recipients: Guest[] = [];
-    if (g.chat !== "open") return recipients;
+    if (!g.chat) return recipients;
     for (const { who } of g.delivered) {
       if (
         who.chat &&
@@ -280,10 +287,12 @@ export class Street {
     if (this.audienceChanged) {
       this.audienceChanged = false;
       for (const g of this.watching) {
-        const ids = this.audience(g).map((p) => p.id);
-        const key = ids.join(",");
+        const audience = this.audience(g);
+        const ids = audience.map((p) => p.id);
+        const direct = g.direct ? audience.filter((p) => p.direct).map((p) => p.id) : undefined;
+        const key = ids.join(",") + "/" + (direct?.join(",") ?? "");
         if (key === g.audience) continue;
-        if (g.output(JSON.stringify({ type: "audience", ids }))) g.audience = key;
+        if (g.output(JSON.stringify({ type: "audience", ids, direct }))) g.audience = key;
         else this.pending = this.audienceChanged = true;
       }
     }

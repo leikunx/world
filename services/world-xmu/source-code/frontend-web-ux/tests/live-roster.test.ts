@@ -1,12 +1,13 @@
 import { expect, test } from "bun:test";
 import * as T from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Peer } from "@libraries/xmu-multiplayer/protocol";
 import { costume } from "../src/pages/home/live-costume";
 import { locationOf } from "../src/pages/home/campus-link";
 import { Game } from "../src/pages/home/game";
 import { avatarColor } from "../src/pages/home/roster-paint";
 import { finishes } from "../src/pages/home/mech-colors";
-import { isCharacter } from "../../backend-service/characters";
+import { characters, isCharacter, type Character } from "../../backend-service/characters";
 
 const presence: Peer = {
   id: "0123456789",
@@ -21,6 +22,35 @@ const presence: Peer = {
   skin: 0,
   electric: false,
 };
+
+test("each live character raises a hand, waves, and returns to its own idle pose", async () => {
+  const loader = new GLTFLoader();
+  // Bun has no Image element. This test only needs the embedded skeleton and clips.
+  loader.register(() => ({ name: "rig-only", loadTexture: async () => new T.Texture() }));
+  for (const character of Object.keys(characters) as Character[]) {
+    const path = new URL("../public/assets/" + character + ".glb", import.meta.url);
+    const asset = await loader.parseAsync(await Bun.file(path).arrayBuffer(), "");
+    const peer = { ...presence, character };
+    const rig = costume(asset, peer);
+    const point = (name: string) =>
+      rig.model.getObjectByName(name)!.getWorldPosition(new T.Vector3());
+    try {
+      rig.animate(peer, 0.1);
+      const base = point("Hand_R");
+      const left = point("Hand_L");
+      rig.animate(peer, 0, 0.53);
+      const up = point("Hand_R");
+      expect(up.y, character).toBeGreaterThan(point("UpperArm_R").y);
+      rig.animate(peer, 0, 0.8);
+      expect(point("Hand_R").distanceTo(up), character).toBeGreaterThan(0.04);
+      expect(point("Hand_L").distanceTo(left), character).toBeLessThan(1e-5);
+      rig.animate(peer, 0);
+      expect(point("Hand_R").distanceTo(base), character).toBeLessThan(1e-5);
+    } finally {
+      rig.dispose();
+    }
+  }
+});
 
 test("online movement reports the active character's skin with a legacy avatar fallback", () => {
   const game = Object.assign(new Game(), { styles: { qingxian: 1, linyu: 2 } });

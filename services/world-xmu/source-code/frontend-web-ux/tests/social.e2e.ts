@@ -441,6 +441,283 @@ test("a newcomer cannot receive an in-progress draft unless the writer explicitl
   }
 });
 
+async function chatClearsControls(p: Page) {
+  const covered = await p
+    .locator("#chatFeed section")
+    .last()
+    .evaluate((card) => {
+      const rect = card.getBoundingClientRect();
+      const controls = document.querySelectorAll<HTMLElement>(
+        "#stick, #actions button, #target, #changeCar, #onlineDock button, #stampDock button",
+      );
+      return [...controls]
+        .filter((node) => {
+          const button = node.getBoundingClientRect();
+          return (
+            button.width > 0 &&
+            button.height > 0 &&
+            button.left < rect.right &&
+            button.right > rect.left &&
+            button.bottom > rect.top &&
+            button.top < rect.bottom
+          );
+        })
+        .map((node) => node.id);
+    });
+  expect(covered).toEqual([]);
+}
+
+test("private greeting waves, receipts and replies stay between two of three people", async ({
+  page,
+  browser,
+  baseURL,
+}, info) => {
+  test.setTimeout(90000);
+  const phone = await browser.newPage({
+    baseURL,
+    isMobile: true,
+    hasTouch: true,
+    viewport: { width: 390, height: 844 },
+  });
+  const other = await browser.newPage({ baseURL });
+  const a = history(page),
+    b = history(phone),
+    c = history(other);
+  const deferred: (() => void)[] = [];
+  let hold = true;
+  await phone.routeWebSocket("**/api/campus/live", (ws) => {
+    const server = ws.connectToServer();
+    ws.onMessage((data) => {
+      if (hold && JSON.parse(String(data)).type === "receipt")
+        deferred.push(() => server.send(data));
+      else server.send(data);
+    });
+  });
+  const input = page.getByLabel("聊天内容");
+  const field = phone.getByLabel("聊天内容");
+  const status = page.locator(".cc-receipt");
+  const closeChat = async (p: Page) => button(p, "关闭聊天").click();
+  const intro = "从芙蓉湖飞去看双子塔吗？";
+  try {
+    await start(page);
+    await start(phone);
+    await start(other);
+    const me = a.received.find((m) => m.type === "hello")!.me.id;
+    const target = b.received.find((m) => m.type === "hello")!.me.id;
+    const sign = phone.locator('.friend-tag[data-player="' + me + '"]');
+    await expect(page.locator(".friend-tag")).toHaveCount(2);
+    await expect(phone.locator("#chatFeed")).toHaveCount(0);
+    await page.locator('.friend-tag[data-player="' + target + '"]').click();
+    await expect(page.locator(".cc-people")).toContainText("仅私聊");
+    await input.fill(intro);
+    await page.locator(".cc-wave").click();
+    await expect(status).toHaveText("✓ 已发送");
+    await expect(phone.locator("#chatFeed")).toContainText(intro);
+    await expect(sign).toHaveAttribute("data-waving", "");
+    await expect(sign).not.toHaveAttribute("data-speech", /.+/);
+    await chatClearsControls(phone);
+    // Sample the raised arm between the two eased transitions.
+    await phone.waitForTimeout(690);
+    await phone.screenshot({ path: info.outputPath("greeting-phone.png") });
+    await expect.poll(() => deferred.length).toBe(1);
+    expect(await status.innerText()).toContain("已发送");
+    hold = false;
+    deferred.shift()!();
+    await expect(status).toContainText("已送达");
+    await expect(phone.locator("#campusChat[open]")).toHaveCount(0);
+    await phone.locator("#chatFeed").getByText("好呀！").tap();
+    await expect(page.locator(".cc-log")).toContainText("好呀！");
+    await expect(phone.locator("#chatFeed")).toContainText("已回复");
+    await expect(phone.locator("#campusChat[open]")).toHaveCount(0);
+    await phone.locator("#chatOpen").tap();
+    await expect(phone.locator(".cc-log")).toContainText(intro);
+    await expect(phone.locator(".cc-people")).toContainText("仅私聊");
+    await button(phone, "聊天设置").tap();
+    const views = button(phone, "发送已查看回执");
+    await expect(views).toHaveAttribute("aria-pressed", "false");
+    await views.tap();
+    await expect(views).toHaveAttribute("aria-pressed", "true");
+    const chime = button(phone, "消息提示音");
+    await chime.tap();
+    await expect(chime).toHaveAttribute("aria-pressed", "true");
+    await chime.tap();
+    await expect(chime).toHaveAttribute("aria-pressed", "false");
+    await button(phone, "聊天设置").tap();
+    await field.fill("这句只给你");
+    await phone.locator(".cc-channels button").first().tap();
+    await expect(field).toHaveValue("");
+    await expect(phone.locator(".cc-log")).not.toContainText(intro);
+    await field.fill("给大家的草稿");
+    await input.fill("在湖边等你");
+    await button(page, "发送").click();
+    await expect(status.last()).toContainText("已送达");
+    await expect(phone.locator(".cc-channels b")).toHaveText("1");
+    await expect(phone.locator(".cc-log")).not.toContainText("在湖边等你");
+    await expect(sign).not.toHaveAttribute("data-waving", "");
+    await phone.locator('.cc-channels button[aria-label$="' + me.slice(-4) + '"]').tap();
+    await expect(field).toHaveValue("这句只给你");
+    await expect(status.last()).toContainText("已查看");
+    await expect(status.first()).toContainText("已送达");
+    await page.screenshot({ path: info.outputPath("private-desktop.png") });
+    await phone.locator(".cc-channels button").first().tap();
+    await expect(field).toHaveValue("给大家的草稿");
+    await closeChat(phone);
+    expect(c.received.filter((m) => m.type === "chat" || m.type === "receipt")).toEqual([]);
+    await expect(other.locator("#chatOpen b")).toBeHidden();
+    await expect(other.locator("[data-waving]")).toHaveCount(0);
+    await phone.locator("#flight").tap();
+    await expect(phone.locator("#flight")).toContainText("降落");
+    await input.fill("一起飞吧");
+    await button(page, "发送").click();
+    await expect(phone.locator("#chatFeed")).toContainText("一起飞吧");
+    await expect(status.last()).toContainText("已送达");
+    await chatClearsControls(phone);
+    await phone.screenshot({ path: info.outputPath("flight-phone.png") });
+    await phone.setViewportSize({ width: 844, height: 390 });
+    await chatClearsControls(phone);
+    await phone.screenshot({ path: info.outputPath("flight-wide.png") });
+    await phone.locator("#chatFeed").getByText("等我一下").tap();
+    await expect(page.locator(".cc-log")).toContainText("等我一下");
+    await expect(phone.locator("#flight")).toContainText("降落");
+    await expect(status.last()).toContainText("已送达");
+    await expect(phone.locator("#campusChat[open]")).toHaveCount(0);
+    await expect(other.locator("#chatOpen b")).toBeHidden();
+    expect(c.received.filter((m) => m.type === "chat" || m.type === "receipt")).toEqual([]);
+    await closeChat(page);
+    await phone.reload();
+    await expect(phone.locator("#onlineOpen.connected")).toBeVisible({ timeout: 20000 });
+    await phone.locator("#chatOpen").tap();
+    await button(phone, "聊天设置").tap();
+    await expect(views).toHaveAttribute("aria-pressed", "true");
+    await expect(chime).toHaveAttribute("aria-pressed", "false");
+    await expect(phone.locator(".cc-log")).not.toContainText(intro);
+    expect([...a.errors, ...b.errors, ...c.errors]).toEqual([]);
+  } finally {
+    await phone.close();
+    await other.close();
+  }
+});
+
+test("nearby speech expires without losing unread and a private draft never falls back to the group", async ({
+  page,
+  browser,
+  baseURL,
+}, info) => {
+  test.setTimeout(70000);
+  const friend = await browser.newPage({ baseURL, viewport: { width: 1024, height: 600 } });
+  const a = history(page),
+    b = history(friend);
+  try {
+    await start(page);
+    await start(friend);
+    await page.keyboard.press("Enter");
+    const input = page.getByLabel("聊天内容");
+    // Only compose after the server confirms both players can see one another.
+    // The separate newcomer case covers a draft that predates this audience.
+    await expect(page.locator(".cc-people")).toContainText("发给 1 人");
+    for (const text of ["大家好", "一起去上弦场吗？"]) {
+      await input.fill(text);
+      await button(page, "发送").click();
+      await expect(friend.locator(".friend-tag")).toHaveAttribute("data-speech", text);
+    }
+    await expect(friend.locator("#chatFeed section")).toHaveCount(1);
+    await expect(friend.locator("#chatFeed")).toContainText("2 条");
+    await expect(page.locator(".cc-receipt").last()).toHaveText("已送达 1 人");
+    await friend.screenshot({ path: info.outputPath("nearby.png") });
+    await expect(friend.locator(".friend-tag")).not.toHaveAttribute("data-speech", /.+/, {
+      timeout: 8000,
+    });
+    await expect(friend.locator("#chatFeed section")).toHaveCount(0, { timeout: 4000 });
+    await expect(friend.locator("#chatOpen b")).toHaveText("2");
+    await friend.locator("#chatOpen").click();
+    await button(friend, "聊天设置").click();
+    await button(friend, "发送已查看回执").click();
+    await button(friend, "聊天设置").click();
+    await input.fill("看见了吗？");
+    await button(page, "发送").click();
+    await expect(page.locator(".cc-receipt").last()).toHaveText("已送达 1 人 · 已查看 1 人");
+    await expect(page.locator(".cc-receipt").first()).toHaveText("已送达 1 人");
+    await button(friend, "关闭聊天").click();
+    await expect(friend.locator("#chatOpen b")).toBeHidden();
+    await button(page, "关闭聊天").click();
+    await page.locator("#onlineOpen").click();
+    await page.locator(".cp-chat-name").click();
+    await expect(page.locator(".cc-people")).toContainText("仅私聊");
+    await input.fill("私聊草稿");
+    await friend.locator("#chatOpen").click();
+    await button(friend, "静音").click();
+    await expect(button(page, "发送")).toBeDisabled();
+    await expect(page.locator(".cc-people")).toContainText("暂时无法私聊");
+    await page.locator(".cc-channels button").first().click();
+    await expect(input).toHaveValue("");
+    await expect(page.locator(".cc-log")).not.toContainText("私聊草稿");
+    await button(friend, "恢复聊天").click();
+    await page.locator(".cc-channels button").last().click();
+    await expect(input).toHaveValue("私聊草稿");
+    expect(b.received.filter((m) => m.type === "chat" && m.direct)).toEqual([]);
+    expect([...a.errors, ...b.errors]).toEqual([]);
+  } finally {
+    await friend.close();
+  }
+});
+
+test("a small phone keeps driving and flight controls free, manual replies are private and hiding stops alerts", async ({
+  page,
+  browser,
+  baseURL,
+}, info) => {
+  test.setTimeout(65000);
+  const phone = await browser.newPage({
+    baseURL,
+    isMobile: true,
+    hasTouch: true,
+    viewport: { width: 320, height: 568 },
+  });
+  const a = history(page),
+    b = history(phone);
+  const input = page.getByLabel("聊天内容");
+  const post = async (text: string) => {
+    await input.fill(text);
+    await button(page, "发送").click();
+    await expect(phone.locator("#chatFeed")).toContainText(text);
+  };
+  try {
+    await start(page);
+    await start(phone);
+    await phone.locator("#enter").tap();
+    await expect(phone.locator("#world")).toHaveAttribute("data-travel", "car");
+    await page.locator(".friend-tag").click();
+    await expect(page.locator(".cc-people")).toContainText("仅私聊");
+    await post("兜个风吧");
+    await chatClearsControls(phone);
+    await phone.screenshot({ path: info.outputPath("drive.png") });
+    await phone.locator("#chatFeed").getByText("回复", { exact: true }).tap();
+    await expect(phone.locator(".cc-people")).toContainText("仅私聊");
+    await phone.getByLabel("聊天内容").fill("稍等，我在开车");
+    await button(phone, "发送").tap();
+    await expect(page.locator(".cc-log")).toContainText("稍等，我在开车");
+    await button(phone, "关闭聊天").tap();
+    await expect(phone.locator("#world")).toHaveAttribute("data-travel", "car");
+    await phone.locator("#enter").tap();
+    await phone.locator("#flight").tap();
+    await expect(phone.locator("#flight")).toContainText("降落");
+    await phone.setViewportSize({ width: 568, height: 320 });
+    await post("沿钟楼往海边飞");
+    await phone.screenshot({ path: info.outputPath("flight-compact.png") });
+    await chatClearsControls(phone);
+    await expect(phone.locator("#chatOpen b")).toHaveText("1");
+    await phone.locator("#onlineOpen").tap();
+    await button(phone, "隐藏").first().tap();
+    await close(phone);
+    await expect(phone.locator("#chatOpen b")).toBeHidden();
+    await expect(phone.locator("#chatFeed section")).toHaveCount(0);
+    await expect(page.locator(".cc-people")).toContainText("暂时无法私聊");
+    expect([...a.errors, ...b.errors]).toEqual([]);
+  } finally {
+    await phone.close();
+  }
+});
+
 test("chat fits between the tab strip and keyboard after phone rotation and keeps its draft", async ({
   browser,
   baseURL,

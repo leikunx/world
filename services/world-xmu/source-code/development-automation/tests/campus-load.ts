@@ -13,7 +13,8 @@ const duration = Number(process.argv[3] ?? 15);
 // Drive the real pressure guard after all handshakes. Never change the
 // production clock, expose a debug route or force a rate on the clients.
 const ceiling = Number(process.argv[4] ?? 5);
-const chat = process.argv[5] === "chat";
+const privateChat = process.argv[5] === "private";
+const chat = privateChat || process.argv[5] === "chat";
 assert([1, 2, 3, 5].includes(ceiling));
 assert(actors >= 2 && actors <= 500 && duration >= 5);
 if (chat) assert(actors % 2 === 0, "Chat exercise requires pairs of players");
@@ -107,6 +108,8 @@ if (process.env.XMU_SAMPLE_CHILD === "1") {
   const pairs: { id: string; socket: WebSocket; audience: string[] }[] = [];
   let messages = 0,
     receipts = 0,
+    delivered = 0,
+    viewed = 0,
     deliveries = 0,
     replies = 0,
     refused = 0;
@@ -129,6 +132,7 @@ if (process.env.XMU_SAMPLE_CHILD === "1") {
       });
       pool.push(socket);
       const guest = { id: "", socket, audience: [] as string[] };
+      const pending = new Map<string, "delivered" | "viewed">();
       const joined = Promise.withResolvers<void>();
       const timeout = setTimeout(() => joined.reject(Error("Missing campus hello: " + i)), 15000);
       let seen = false;
@@ -196,9 +200,32 @@ if (process.env.XMU_SAMPLE_CHILD === "1") {
         }
         if (m.type === "ranking") rank++;
         if (m.type === "mark") stamps++;
-        if (m.type === "audience") guest.audience = m.ids;
+        if (m.type === "audience") guest.audience = privateChat ? (m.direct ?? []) : m.ids;
         if (m.type === "chatError") refused++;
+        if (m.type === "receipt") {
+          assert.equal(pending.get(m.id), m.state);
+          if (m.state === "delivered") {
+            delivered++;
+            pending.set(m.id, "viewed");
+          } else {
+            viewed++;
+            pending.delete(m.id);
+          }
+        }
         if (m.type === "chat") {
+          if (privateChat) {
+            assert(m.id);
+            const peer = pairs[pairs.indexOf(guest) ^ 1]!;
+            assert.equal(m.direct?.peer.id, peer.id);
+            if (m.sent) {
+              assert.equal(m.sent, 1);
+              pending.set(m.id, "delivered");
+            } else {
+              assert.equal(m.from.id, peer.id);
+              tell({ type: "receipt", state: "delivered", ids: [m.id] });
+              tell({ type: "receipt", state: "viewed", ids: [m.id] });
+            }
+          }
           if (m.sent) {
             receipts++;
             deliveries += m.sent;
@@ -227,6 +254,7 @@ if (process.env.XMU_SAMPLE_CHILD === "1") {
             list: { pins: [pairs[i ^ 1]!.id], hidden: [] },
             pause: true,
             chat: "open",
+            direct: privateChat,
           }),
         ),
       );
@@ -246,7 +274,16 @@ if (process.env.XMU_SAMPLE_CHILD === "1") {
         assert(guest.audience.includes(pairs[i ^ 1]!.id));
         assert(guest.audience.length <= 10);
         guest.socket.send(
-          JSON.stringify({ type: "chat", text: "芙蓉湖见 🌿", to: guest.audience }),
+          JSON.stringify(
+            privateChat
+              ? {
+                  type: "whisper",
+                  text: "芙蓉湖见 🌿",
+                  to: pairs[i ^ 1]!.id,
+                  wave: messages < actors,
+                }
+              : { type: "chat", text: "芙蓉湖见 🌿", to: guest.audience },
+          ),
         );
         messages++;
       }
@@ -268,6 +305,7 @@ if (process.env.XMU_SAMPLE_CHILD === "1") {
           stamps,
           rank,
           ...(chat ? { messages, receipts, deliveries, replies, refused } : {}),
+          ...(privateChat ? { delivered, viewed } : {}),
           peakCPU: Math.max(...rates),
           meanCPU: Number((rates.reduce((a, b) => a + b, 0) / rates.length).toFixed(2)),
           peakRSS: Math.max(...rss),
@@ -287,6 +325,10 @@ if (process.env.XMU_SAMPLE_CHILD === "1") {
       assert.equal(refused, 0);
       assert.equal(deliveries, replies);
       assert(deliveries >= messages && deliveries <= 10 * messages);
+      if (privateChat) {
+        assert.equal(delivered, messages);
+        assert.equal(viewed, messages);
+      }
     }
     assert(rates.length >= duration - 1);
   } finally {

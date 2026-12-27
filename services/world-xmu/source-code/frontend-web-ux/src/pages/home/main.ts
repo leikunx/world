@@ -960,7 +960,7 @@ async function start(
           startTelemetry();
           void import("./campus-life")
             .then(({ CampusLife }) => {
-              social = new CampusLife(input, scene, camera, sound.cue, nickname);
+              social = new CampusLife(input, scene, camera, sound, nickname);
             })
             .catch(() => input.notify("联机与打卡模块暂不可用，仍可漫游"));
           const params = new URLSearchParams(location.search);

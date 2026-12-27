@@ -515,6 +515,137 @@ test("chat audience is mutual and bounded, never includes a newly visible player
   }
 });
 
+test("private greetings never fan out, receipts belong to one live pair, and old clients stay public only", () => {
+  const room = pool();
+  try {
+    const a = room.join(1),
+      b = room.join(2),
+      third = room.join(3),
+      old = room.join(4);
+    const ready = (p: typeof a, chat?: "ready" | "open", hidden: string[] = []) =>
+      p.send({ type: "choose", list: { pins: [], hidden }, chat, direct: p !== old }, now);
+    ready(a, "open");
+    ready(b, "ready");
+    ready(third, "open");
+    ready(old, "open");
+    room.campus.street.flush(now);
+    expect(a.last("audience").direct).toEqual(expect.arrayContaining([b.who.id, third.who.id]));
+    expect(a.last("audience").direct).not.toContain(old.who.id);
+    expect(old.last("audience").direct).toBeUndefined();
+    const wave = { type: "whisper" as const, to: b.who.id, text: "一起去芙蓉湖吗？", wave: true };
+    a.send(wave);
+    const first = b.last("chat");
+    expect(first.text).toBe(wave.text);
+    expect(first.direct?.wave).toBe(true);
+    expect(first.direct?.peer).toEqual(a.who.me);
+    expect(a.last("chat").direct?.peer).toEqual(b.who.me);
+    expect(a.last("chat").id).toBe(first.id!);
+    expect(a.last("chat").delivered).toBeUndefined();
+    expect(third.last("chat")).toBeUndefined();
+    expect(old.last("chat")).toBeUndefined();
+    const delivery = {
+      type: "receipt" as const,
+      ids: [first.id!],
+      state: "delivered" as const,
+    };
+    const viewed = { ...delivery, state: "viewed" as const };
+    third.send(delivery);
+    b.send(viewed);
+    expect(a.last("receipt")).toBeUndefined();
+    b.send(delivery);
+    b.send(delivery);
+    expect(a.last("receipt")).toMatchObject({ id: first.id!, state: "delivered" });
+    b.send(viewed);
+    expect(a.last("receipt").state).toBe("delivered");
+    ready(b, "open");
+    b.send(viewed);
+    b.send(delivery);
+    expect(a.last("receipt").state).toBe("viewed");
+    expect(a.events.filter((m) => m.type === "receipt")).toHaveLength(2);
+    expect(third.last("receipt")).toBeUndefined();
+    a.send(wave, now + 400);
+    expect(a.last("chatError").text).toContain("快");
+    a.send(wave, now + 1500);
+    expect(a.last("chatError").text).toContain("招呼");
+    b.send({ ...wave, wave: false, to: a.who.id, text: "好呀！" }, now + 2000);
+    expect(a.last("chat").text).toBe("好呀！");
+    ready(a, "ready");
+    const answer = { ...wave, wave: false, text: "在路上" };
+    a.send(answer, now + 4100);
+    expect(b.last("chat").text).toBe(answer.text);
+    ready(b, "open", [a.who.id]);
+    b.send({ ...delivery, ids: [b.last("chat").id!] }, now + 4500);
+    expect(a.events.filter((m) => m.type === "receipt")).toHaveLength(2);
+    a.send(answer, now + 6000);
+    ready(b, undefined);
+    a.send(answer, now + 8000);
+    a.send({ ...answer, to: old.who.id }, now + 10000);
+    a.send({ ...answer, to: "" }, now + 12000);
+    expect(old.last("chat")).toBeUndefined();
+    expect(third.last("chat")).toBeUndefined();
+    expect(b.events.filter((m) => m.type === "chat")).toHaveLength(3);
+    expect(a.last("chatError")).toBeDefined();
+    ready(b, "open");
+    ready(a, "open");
+    room.campus.street.flush(now + 14000);
+    a.send({ type: "chat", to: [old.who.id], text: "你好" }, now + 16000);
+    expect(old.last("chat").direct).toBeUndefined();
+    expect(old.last("chat").text).toBe("你好");
+  } finally {
+    room.close();
+  }
+});
+
+test("nearby receipts report counts without reader identities and cannot follow an old connection", () => {
+  const room = pool();
+  try {
+    const [a, b, c] = [room.join(1), room.join(2), room.join(3)] as const;
+    const open = {
+      type: "choose" as const,
+      chat: "open" as const,
+      direct: true,
+      list: { pins: [], hidden: [] },
+    };
+    for (const p of [a, b, c]) p.send(open);
+    room.campus.street.flush(now);
+    const say = { type: "chat" as const, to: [b.who.id, c.who.id], text: "准备出发" };
+    a.send(say);
+    const key = a.last("chat").id!;
+    expect(key).toBeTruthy();
+    expect(a.last("chat").sent).toBe(2);
+    expect(b.last("chat").id).toBe(key);
+    expect(c.last("chat").id).toBe(key);
+    const ack = { type: "receipt" as const, state: "delivered" as const, ids: [key, key] };
+    a.send(ack);
+    expect(a.last("receipt")).toBeUndefined();
+    b.send(ack);
+    c.send(ack);
+    b.send({ ...ack, state: "viewed" });
+    const frames = a.events.filter((m) => m.type === "receipt");
+    expect(frames).toHaveLength(3);
+    expect(frames[2]).toEqual({ type: "receipt", id: key, state: "viewed" });
+    expect(b.last("receipt")).toBeUndefined();
+    expect(c.last("receipt")).toBeUndefined();
+    for (let i = 1; i <= 42; i++) a.send(say, now + i * 1500);
+    expect(b.who.inbox.size).toBe(40);
+    expect(c.who.inbox.has(key)).toBe(false);
+    expect(c.who.inbox.size).toBe(40);
+    const current = a.last("chat").id!;
+    room.campus.leave(a.who);
+    const replacement = player(11);
+    Object.assign(replacement.who.me, a.who.me);
+    room.campus.arrive(replacement.who, now + 70000);
+    room.campus.message(replacement.who, JSON.stringify(open), now + 70000);
+    b.send({ ...ack, ids: [current] }, now + 71000);
+    expect(replacement.last("receipt")).toBeUndefined();
+    expect(a.events.filter((m) => m.type === "receipt")).toHaveLength(3);
+    b.send({ ...open, chat: undefined }, now + 72000);
+    expect(b.who.inbox.size).toBe(0);
+  } finally {
+    room.close();
+  }
+});
+
 test("twenty chatters can exchange messages with at most ten peers and idle ticks do not rerun delivery", () => {
   const p = pool(),
     c = p.campus;

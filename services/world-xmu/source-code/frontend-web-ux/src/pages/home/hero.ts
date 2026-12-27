@@ -10,6 +10,7 @@ import { equipment, hull, parachute } from "./travel-gear";
 import { contact } from "./details";
 import { rigCache } from "./rig-cache";
 import { disposeRig, rigMesh } from "./rig-mesh";
+import { greeting } from "./greeting";
 import { paintAvatar } from "./roster-paint";
 import type { FlightController } from "./roster-flight";
 
@@ -319,6 +320,7 @@ async function loadCharacter(scene: T.Scene, key: RigKey) {
   const group = new T.Group();
   group.add(hero);
   const animate = actions(asset, series === "mech");
+  const gesture = greeting(hero);
   const mesh = rigMesh(hero, armor ? "Egret" : legacyMech ? "Changfeng" : "Avatar");
   const pack = series === "jet" ? backpack(scene, group, hero) : undefined;
   const mech = legacyMech?.changfeng(hero, group);
@@ -339,6 +341,7 @@ async function loadCharacter(scene: T.Scene, key: RigKey) {
 
   let flight: FlightController | undefined;
   function move(g: Game, t: number, dt: number) {
+    gesture?.reset();
     pack?.reset();
     const pose = animate.update(g, dt);
     mech?.update(g, t, dt);
@@ -346,7 +349,10 @@ async function loadCharacter(scene: T.Scene, key: RigKey) {
     if (rosterFlight && g.flying && !g.biking && !g.firstPerson && !g.closeCamera)
       flight ??= rosterFlight.createFlight(group, hero, character);
     flight?.update(g, t, dt);
-    return { pose, chute: pack?.update(g, t, dt) ?? "off" };
+    const chute = pack?.update(g, t, dt) ?? "off";
+    if (Number.isFinite(g.waveAt) && !g.firstPerson)
+      gesture?.wave((performance.now() - g.waveAt) / 1000);
+    return { pose, chute };
   }
 
   function deactivate() {
