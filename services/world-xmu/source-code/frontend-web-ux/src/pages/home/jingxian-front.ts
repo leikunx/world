@@ -14,6 +14,11 @@ const addresses = [
   ["b391409", "敬贤7", 560033638, 1],
   ["b391411", "敬贤8", 560033639, 1],
   ["b391413", "敬贤9", 560033640, 1],
+  ["b391417", "敬贤10", 560033642, 1],
+  ["b391420", "敬贤11", 560033643, 1],
+  ["b391424", "敬贤12", 560033644, 1],
+  ["b391426", "敬贤13", 560033646, 0],
+  ["b391428", "敬贤14", 560033645, 0],
 ] as const;
 
 function doorway(
@@ -75,11 +80,18 @@ export const jingxianFronts: Readonly<Partial<Record<string, ResidenceFront>>> =
 );
 
 export function jingxianFrontAt(x: number, z: number) {
-  if (x < -537 || x > -460 || z < -579 || z > -438) return;
-  return jingxianDoorways.find(({ front, s, c }) => {
+  if (x < -537 || x > -454 || z < -626 || z > -438) return;
+  let match: ResidenceFront | undefined;
+  let nearest = Infinity;
+  for (const { front, s, c } of jingxianDoorways) {
     const dx = x - front.x;
     const dz = z - front.z;
     const ahead = dx * s + dz * c;
-    return ahead >= 0.26 && ahead <= 5.45 && Math.abs(dx * c - dz * s) <= 2.08;
-  })?.front;
+    if (!(ahead >= 0.26 && ahead <= 5.45 && Math.abs(dx * c - dz * s) <= 2.08)) continue;
+    const gap = dx * dx + dz * dz;
+    if (gap >= nearest) continue;
+    nearest = gap;
+    match = front;
+  }
+  return match;
 }

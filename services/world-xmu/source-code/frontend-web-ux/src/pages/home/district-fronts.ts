@@ -1,4 +1,5 @@
 import { fengtingFrontAt, fengtingFronts, fengtingReferenceKey } from "./fengting-front";
+import { lingyunFrontAt, lingyunFronts } from "./lingyun-front";
 import { jingxianFrontAt, jingxianFronts } from "./jingxian-front";
 import { yifuFront, yifuWalk, yifuApproach } from "./yifu-approach";
 import { keliKey, keliWalk, keliApproach } from "./keli-approach";
@@ -15,7 +16,13 @@ import { policeApproach, policeKey, policeName, policeWalk } from "./police-appr
 // Read the porch schedule when the district or its directory is loaded.
 // The gate-only HUD needs neither the full fences nor the porch geometry.
 export const districtFronts = {
-  homes: { ...laneFronts, ...lingfengFronts, ...jingxianFronts, ...fengtingFronts },
+  homes: {
+    ...laneFronts,
+    ...lingfengFronts,
+    ...jingxianFronts,
+    ...lingyunFronts,
+    ...fengtingFronts,
+  },
   gates: courtyardGatePlaces,
   directionOnly: fengtingReferenceKey,
   name(key: string) {
@@ -27,13 +34,14 @@ export const districtFronts = {
   },
   at(x: number, z: number) {
     if (x < -665 || x > -350 || z < -850 || z > -340) return;
+    const porch = jingxianFrontAt(x, z) ?? lingyunFrontAt(x, z);
+    if (porch) return porch.key;
     if (z > -570) {
       const near =
         courtyardGateAt(x, z)?.key ??
         yifuApproach(x, z) ??
         keliApproach(x, z) ??
-        fengtingFrontAt(x, z)?.key ??
-        jingxianFrontAt(x, z)?.key;
+        fengtingFrontAt(x, z)?.key;
       if (near) return near;
     }
     if (Math.hypot(x - kindergartenForecourt.x, z - kindergartenForecourt.z) < 6.9)

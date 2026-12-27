@@ -22,69 +22,81 @@ function Header() {
 }
 function Menu() {
   return (
-    <dialog id="menu">
-      <div className="title">
-        <h1>{gameTitle}</h1>
-        <div className="sceneShortcuts">
-          <button id="trialOpen" aria-haspopup="dialog" title="厦园挑战 (R)">
-            厦园挑战
-          </button>
-          <button id="wardrobeOpen" aria-haspopup="dialog">
-            角色装扮
-          </button>
-          <button id="collegeTour">院系导览</button>
-          <button id="sceneTour">厦园风景</button>
-          <button id="sportsTour">运动场馆</button>
+    <dialog id="menu" aria-labelledby="menuTitle">
+      <div className="menuBar">
+        <div>
+          <h1 id="menuTitle">{gameTitle}</h1>
+          <small id="quality"></small>
         </div>
-        <small id="quality"></small>
         <button id="close" aria-label="关闭">
           ×
         </button>
       </div>
-      <section id="experience" aria-label="漫游选项">
-        <button id="lakeFlight" title="第一人称悬停在芙蓉湖上空">
-          湖上晚霞
+      <div className="menuQuickActions" role="group" aria-label="常用操作">
+        <button id="resume">继续游戏</button>
+        <button id="birdOpen" title="在三维地图里查找楼宇和景点">
+          鸟瞰 · 查楼
         </button>
-        <button id="hour" title="调整光照 (N)">
-          时段
+        <button id="wardrobeOpen" aria-haspopup="dialog">
+          角色装扮
         </button>
-        <button id="albumOpen" aria-haspopup="dialog" title="最后三张 · 毕业留影 (P)">
-          毕业留影
-        </button>
-        <button id="followView" title="步行跟随时自动转向下一段路"></button>
-        <button id="touchLook" title="切换触屏环视方向" hidden></button>
-        <a href="/sky-view?mode=sandbox" target="_blank" rel="noopener">
-          校园沙盘 ↗
-        </a>
-        <div id="graphicsOptions" role="group" aria-label="画质">
-          <button id="qualityLow" aria-pressed="false">
-            低画质
-          </button>
-          <button id="qualityHigh" aria-pressed="false">
-            高画质
-          </button>
-          <small id="qualityStatus" role="status">
-            切换时保存位置并刷新
-          </small>
+      </div>
+      <div className="menuSections">
+        <section id="experience" aria-labelledby="menuExperienceTitle">
+          <h2 id="menuExperienceTitle">漫游选项</h2>
+          <div className="menuChoices">
+            <button id="trialOpen" aria-haspopup="dialog" title="厦园挑战 (R)">
+              厦园挑战
+            </button>
+            <button id="collegeTour">院系导览</button>
+            <button id="sceneTour">厦园风景</button>
+            <button id="sportsTour">运动场馆</button>
+            <button id="lakeFlight" title="第一人称悬停在芙蓉湖上空">
+              湖上晚霞
+            </button>
+            <button id="albumOpen" aria-haspopup="dialog" title="最后三张 · 毕业留影 (P)">
+              毕业留影
+            </button>
+            <a href="/sky-view?mode=sandbox" target="_blank" rel="noopener">
+              校园沙盘 ↗
+            </a>
+          </div>
+        </section>
+        <section id="menuSettings" aria-labelledby="menuSettingsTitle">
+          <h2 id="menuSettingsTitle">设置</h2>
+          <div id="graphicsOptions" role="group" aria-label="画质" aria-describedby="qualityStatus">
+            <button id="qualityLow" aria-pressed="false">
+              低画质
+            </button>
+            <button id="qualityHigh" aria-pressed="false">
+              高画质
+            </button>
+            <small id="qualityStatus" role="status">
+              切换时保存位置并刷新
+            </small>
+          </div>
+          <div className="menuChoices menuToggles">
+            <button id="hour" title="调整光照 (N)">
+              时段
+            </button>
+            <button id="followView" title="步行跟随时自动转向下一段路"></button>
+            <button id="touchLook" title="切换触屏环视方向" hidden></button>
+          </div>
+        </section>
+      </div>
+      <section id="menuRoutes" aria-labelledby="menuRoutesTitle">
+        <h2 id="menuRoutesTitle">地图与路线</h2>
+        <div className="columns">
+          <TravelMap />
+          <div>
+            <div className="mapHeading">
+              <button id="parked">回到车旁</button>
+            </div>
+            <ol id="places"></ol>
+            <p id="instructions"></p>
+          </div>
         </div>
       </section>
-      <div className="columns">
-        <TravelMap />
-        <div>
-          <div className="mapHeading">
-            <button id="birdOpen" title="在三维地图里查找楼宇和景点">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="10" cy="10" r="6.8" />
-                <path d="m15 15 6 6" />
-              </svg>
-              鸟瞰 · 查楼
-            </button>
-            <button id="parked">回到车旁</button>
-          </div>
-          <ol id="places"></ol>
-          <p id="instructions"></p>
-        </div>
-      </div>
       <MapCredit />
       <div className="saveInfo">
         <p id="saveStatus" role="status">
@@ -100,7 +112,6 @@ function Menu() {
         </button>
         <button id="photos">校园取景</button>
         <button id="reset">返回校门</button>
-        <button id="resume">继续游戏</button>
       </div>
     </dialog>
   );

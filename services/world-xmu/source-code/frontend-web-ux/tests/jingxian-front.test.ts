@@ -7,7 +7,7 @@ import { distance, Game } from "../src/pages/home/game";
 import { jingxianFrontAt, jingxianFronts } from "../src/pages/home/jingxian-front";
 import { hillsideCourts } from "../src/pages/home/hillside-courts";
 import { buildJingxianSigns } from "../src/pages/home/jingxian-signs";
-import { walkClear } from "../src/pages/home/walking-route";
+import { WalkingGuide, walkClear } from "../src/pages/home/walking-route";
 
 const addresses = {
   b391213: "敬贤1",
@@ -17,6 +17,11 @@ const addresses = {
   b391409: "敬贤7",
   b391411: "敬贤8",
   b391413: "敬贤9",
+  b391417: "敬贤10",
+  b391420: "敬贤11",
+  b391424: "敬贤12",
+  b391426: "敬贤13",
+  b391428: "敬贤14",
   b391407: "敬贤5",
 };
 
@@ -85,3 +90,37 @@ for (const localSurvey of [false, true]) {
     }
   });
 }
+
+test("opposing Jingxian doors require distinct walks from the shared lawn and from each other", () => {
+  const g = new Game();
+  buildings(new Campus(new Scene(), g, false));
+  const lawn = { x: -461.76, z: -615.51 };
+  const a = jingxianFronts.b391424!;
+  const b = jingxianFronts.b391428!;
+  expect(jingxianFrontAt(lawn.x, lawn.z)).toBeUndefined();
+  expect(Math.cos(a.yaw - b.yaw)).toBeLessThan(-0.99);
+  expect(g.walkTo(lawn, 1.75)).toBe(true);
+  expect(distance(g.player, lawn)).toBeLessThan(0.001);
+  const relocations = g.relocations;
+  for (const front of [b, a, b]) {
+    const [x, z] = front.walk;
+    const goal = { x, z };
+    expect(distance(g.player, goal)).toBeGreaterThan(1.65);
+    const route = new WalkingGuide(g, goal, true);
+    for (let i = 0; route.state === "planning" && i < 250; i++) route.update();
+    expect(route.state).toBe("ready");
+    route.toggleFollow();
+    for (let i = 0; i < 600 && distance(g.player, goal) >= 0.4 && route.following; i++) {
+      route.update();
+      const step = route.steer(0, 1, 1 / 60, false);
+      g.tick(1 / 60, step?.x ?? 0, step?.y ?? 1, false, false);
+    }
+    expect(distance(g.player, goal)).toBeLessThan(0.4);
+    expect(jingxianFrontAt(g.player.x, g.player.z)?.key).toBe(front.key);
+    const [u, v] = front.look;
+    g.faceArrival({ x: u, z: v }, 0, front.pitch);
+    for (let i = 0; i < 130; i++) g.tick(1 / 60, 0, 0, false, false);
+    expect(g.view).toBeCloseTo(Math.atan2(u - g.player.x, g.player.z - v), 4);
+    expect(g.relocations).toBe(relocations);
+  }
+});

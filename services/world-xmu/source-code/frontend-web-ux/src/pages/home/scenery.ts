@@ -1,4 +1,5 @@
 import { buildFengtingSigns } from "./fengting-signs";
+import { buildLingyunSigns } from "./lingyun-signs";
 import { buildJingxianSigns } from "./jingxian-signs";
 import { markFengtingWestPassage } from "./courtyard-marks";
 import { districtFronts } from "./district-fronts";
@@ -361,6 +362,7 @@ export function* worldSections(
     buildResidenceSigns(c);
     buildLaneSigns(c);
     buildJingxianSigns(c);
+    buildLingyunSigns(c);
     buildFengtingSigns(c);
     buildLingfengSigns(c);
     policeSigns(c);

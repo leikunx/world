@@ -1,3 +1,4 @@
+import { walkingArea } from "./walking-area";
 import {
   nanputuoApproach,
   nanputuoIndex,
@@ -84,6 +85,8 @@ function drawMap(g: Game, full: boolean, route?: WalkingGuide, compact = false) 
     ctx.fillText("点击地图传送   ·   M 收起", canvas.width / 2, canvas.height - 24);
   }
 }
+
+const oppositePorch = (key?: string) => key === "b391424" || key === "b391428";
 
 const arrivalNotice = (target: WalkTarget) =>
   target.reference
@@ -238,10 +241,11 @@ export class Input {
         : "视角回正";
     if (button.getAttribute("aria-label") === action) return;
     button.setAttribute("aria-label", action);
-    button.title = action + " (C)";
+    button.title = target && oppositePorch(target.key) ? action : action + " (C)";
     if (target)
-      button.dataset.aim =
-        target.outside || target.key === songenForecourt.key
+      button.dataset.aim = oppositePorch(target.key)
+        ? "看入口"
+        : target.outside || target.key === songenForecourt.key
           ? "面向主楼"
           : target.key === wulaoTrailhead.key
             ? "面向石阶"
@@ -497,7 +501,9 @@ export class Input {
     const { x, z } = this.g.subject;
     const closest = this.g.underground
       ? stops[16]!
-      : (this.g.areaAt(x, z) ?? stops[this.g.nearest()]!);
+      : this.g.walkingOnGround
+        ? walkingArea(this.g)
+        : (this.g.areaAt(x, z) ?? stops[this.g.nearest()]!);
     if (
       this.arrival &&
       (distance(this.arrival, this.g.subject) >
@@ -538,6 +544,12 @@ export class Input {
     const outdoor = this.g.walkingOnGround && !support?.floor && !this.g.underground;
     const trail = outdoor ? wulaoGuideAt(this.g.subject, this.g.view) : undefined;
     const door = outdoor ? exteriorAt(x, z) : undefined;
+    // The two facing porches share a lawn. Retire the close-up on
+    // leaving the named porch, before reaching its opposite number.
+    if (this.arrival && oppositePorch(this.arrival.key) && door !== this.arrival.key) {
+      this.arrival = undefined;
+      if (!this.waypoint?.navigate) this.waypoint = undefined;
+    }
     // Walking onto an adjacent doorstep retires the previous close-up.
     if (
       door &&
@@ -1197,7 +1209,10 @@ export class Input {
       if (e.code === "KeyV") return perspective();
       this.keys.add(e.code);
       if (e.code === "KeyE") this.interact();
-      if (e.code === "KeyC") this.centerView();
+      if (e.code === "KeyC") {
+        if (oppositePorch(this.facing()?.key)) this.g.recenter();
+        else this.centerView();
+      }
       if (e.code === "KeyM") {
         e.preventDefault();
         el("compact").hidden = !el("compact").hidden;
