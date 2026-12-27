@@ -87,7 +87,26 @@ export class Passenger {
   }
 
   choose(panel: HTMLDialogElement, station: PlatformId, line?: string) {
-    chooseRide(panel, this.transit, station, line, (bus, leg) => this.board(bus, leg));
+    chooseRide(
+      panel,
+      this.transit,
+      station,
+      line,
+      (bus, leg) => this.board(bus, leg),
+      (point, id) => {
+        document.querySelector<HTMLDialogElement>("#busMap[open]")?.close();
+        this.input.menu.close();
+        this.input.followPoint(
+          {
+            ...point,
+            name: nameOf(id) + "候车区",
+            key: id + "-wait",
+            entrance: this.transit.stops.get(id),
+          },
+          false,
+        );
+      },
+    );
   }
 
   private board(bus: Bus, leg: Leg) {

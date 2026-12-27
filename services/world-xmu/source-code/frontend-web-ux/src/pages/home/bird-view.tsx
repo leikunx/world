@@ -3,6 +3,7 @@ import type { PrepareArrival } from "./atlas";
 import { Vector3, type Scene, type DirectionalLight, type PerspectiveCamera } from "three";
 import {
   directoryPlaces,
+  matchingCafes,
   publicMap,
   searchPlaces,
   walkStart,
@@ -10,7 +11,7 @@ import {
   type Place,
 } from "./campus-index";
 import { eastKey, eastOutline, eastNotice } from "./east-slope";
-import { nearbyFacility, scienceCafe } from "./nearby-facilities";
+import { nearbyFacility } from "./nearby-facilities";
 import { museumVisit } from "./museum-tour";
 import { mobileOverview } from "./mobile-overview";
 import { birdCamera } from "./bird-camera";
@@ -242,7 +243,9 @@ export function birdView(
     view.state.z += (inset - shift) * Math.sin(yaw);
     inset = shift;
   }
+  let cafes: ReturnType<typeof matchingCafes> = [];
   function choose(p?: Place) {
+    cafes = p ? matchingCafes(p.key, search.value) : [];
     fold(true);
     selected = p;
     el("birdDetails").hidden = !p;
@@ -267,9 +270,9 @@ export function birdView(
     hint.textContent = medical
       ? "游戏仅标示附近楼宇，急救设备位置请查看厦大校图和现场标识。"
       : (p.access?.hint ?? approaches[p.name]?.[1] ?? p.aliases?.join(" · ") ?? "");
-    const cafe = p.key === scienceCafe.parentKey && cafeQuery();
+    const cafe = cafes[0];
     if (cafe)
-      hint.textContent = scienceCafe.name + " · " + scienceCafe.label + "，" + scienceCafe.hint;
+      hint.textContent = cafes.map((c) => c.name + " · " + c.label + "，" + c.hint).join(" ");
     if (p.key === eastKey) hint.textContent = eastNotice;
     if (p.kind === "交通")
       hint.textContent =
@@ -280,7 +283,7 @@ export function birdView(
             : "游戏按公交图中的模拟站台定位。实际出行请查公交公告。";
     hint.hidden = !hint.textContent;
     const link = el("birdSource") as HTMLAnchorElement;
-    const source = cafe ? scienceCafe.origin : p.origin;
+    const source = cafe?.origin ?? p.origin;
     const origin = source?.url ?? publicMap(p);
     link.textContent = (source?.label ?? "校图") + " ↗";
     link.hidden = !origin;
@@ -291,18 +294,17 @@ export function birdView(
     el("birdMuseum").hidden = !exhibit || exhibit === p.view;
     const facility = nearbyFacility(p.key);
     el("birdWalk").textContent =
-      medical || p.key === "p390046"
+      medical || cafe || p.key === "p390046"
         ? "在楼外步行"
         : (facility?.directLabel ?? p.junction?.direct ?? "在此步行");
     if (p.key === eastKey) el("birdWalk").textContent = "在坡顶步行";
     el("birdPoint").hidden = medical;
     el("birdPoint").textContent = game.walkingOnGround
-      ? (facility?.routeLabel ?? p.junction?.route ?? "步行导航")
+      ? cafe
+        ? "导航到楼外"
+        : (facility?.routeLabel ?? p.junction?.route ?? "步行导航")
       : "指引方向";
     star("birdStar", stars.has(p.key));
-  }
-  function cafeQuery() {
-    return /咖啡|科咖/.test(search.value);
   }
   function find() {
     const rows = searchPlaces(search.value, filter.value).filter(
@@ -318,10 +320,10 @@ export function birdView(
       const label =
         p.access?.label ?? (p.key.startsWith("p") ? undefined : approaches[p.name]?.[0]);
       meta.textContent = p.kind + " · " + (label ?? (p.key.startsWith("b") ? "区域" : "地点"));
-      const name =
-        p.key === scienceCafe.parentKey && cafeQuery()
-          ? scienceCafe.name + " · " + scienceCafe.label
-          : (p.displayName ?? p.name);
+      const matched = matchingCafes(p.key, search.value);
+      const name = matched.length
+        ? matched.map((c) => c.name).join("、") + " · " + matched[0]!.label
+        : (p.displayName ?? p.name);
       item.append((stars.has(p.key) ? "★  " : "") + name, meta);
       item.onclick = () => choose(p);
       return item;
@@ -387,10 +389,15 @@ export function birdView(
         return;
       }
       // A reference pin does not mean the visitor reached its host building.
-      // Leave nearby passport stamps to the visitor at these four stops.
-      if (walk) game.stampArrival = nearbyFacility(place.key) ? undefined : place.key;
+      const target = walkTarget(place, walk);
+      if (cafes.length)
+        target.reference = {
+          label: place.name.replace(/楼$/, "") + "楼外参考点",
+          hint: (cafes.length > 1 ? "咖啡屋" : cafes[0]!.name) + "暂未还原",
+        };
+      if (walk) game.stampArrival = target.reference ? undefined : place.key;
       close();
-      follow(walkTarget(place, walk), walk);
+      follow(target, walk);
     };
     if (walk) prepareArrival(p, arrive);
     else arrive();

@@ -2,7 +2,8 @@ import { galleries } from "./east-plan";
 import { hillsideLots } from "./hillside-lots";
 import { haibinLots } from "./haibin-lots";
 import { completeGrid } from "./heightmap";
-import { waterSportsCenter } from "../../../../backend-service/landmarks";
+import { nanputuoBank } from "./nanputuo-stop";
+import { waterSportsCenter, nanputuoIndex } from "../../../../backend-service/landmarks";
 import { dockHeading, dockOrigin } from "./training-dock";
 import { apartmentWings, northHousing, academics, blockOutline, eastPaths } from "./east-plan";
 import { entranceView } from "./arts-plan";
@@ -122,6 +123,7 @@ export type PrepareArrival = (target: Point & { yaw: number }, arrive: () => voi
 // Load for the same point the player will actually use, including the
 // parking area when arriving at the dock by car.
 export function travelTarget(g: Game, point: Point, id: number) {
+  if (id === nanputuoIndex && g.walkingOnGround) return { ...nanputuoBank, freePin: false };
   const approach = g.driving && stops[id] === waterSportsCenter ? shoreParking : approaches[id];
   const [x, z, yaw, pitch] = approach ?? [
     point.x,
@@ -302,6 +304,7 @@ export function guide(
 ) {
   const id = chosen >= 0 ? chosen : g.nearest(true);
   const next = waypoint ?? stops[id];
+  const bank = !waypoint && id === nanputuoIndex && g.walkingOnGround ? nanputuoBank : undefined;
   const arrow = document.getElementById("bearing")!;
   const selected = chosen >= 0 || waypoint?.navigate;
   const reading = !selected && canReadInscription(g);
@@ -326,7 +329,7 @@ export function guide(
     !next || state === "planning" || reading || !!interior || !!trail,
   );
   if (next && !reading && !interior && !trail) {
-    const aim = route?.aim ?? next;
+    const aim = route?.aim ?? bank ?? next;
     const bearing = Math.atan2(aim.x - g.subject.x, g.subject.z - aim.z);
     arrow.style.transform = "rotate(" + (bearing - g.view) + "rad)";
   }
@@ -369,6 +372,7 @@ export function guide(
     ? reference.label + " · " + reference.hint
     : next && next.name + (waypoint?.outside ? " · " + waypoint.outside : "");
   const copy =
+    (selected && route?.statusMessage) ||
     interior ||
     (trail
       ? trail
@@ -382,7 +386,9 @@ export function guide(
               (state === "direct" ? "直线 " : state === "ready" ? "步行 " : "") +
               Math.ceil(
                 route?.remaining ??
-                  (waypoint ? distance(waypoint, g.subject) : g.landmarkDistance(id)),
+                  (waypoint || bank
+                    ? distance(waypoint ?? bank!, g.subject)
+                    : g.landmarkDistance(id)),
               ) +
               "\u00a0m" +
               (state === "ready" ? (active ? "  ·  跟随中" : "  ·  跟随") : "")

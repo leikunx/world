@@ -3,6 +3,7 @@ import { coastalRows } from "../frontend-web-ux/src/pages/home/coastal-row-plan.
 import { rows, schools } from "../frontend-web-ux/src/pages/home/public-places.ts";
 import { science, southStair } from "../frontend-web-ux/src/pages/home/science-plan.ts";
 import { entranceSurvey } from "./entrance-survey.mjs";
+import { templePagodaOutlines } from "../frontend-web-ux/src/pages/home/temple-pagodas.ts";
 // The static Blender viewer preserves the original survey. Bake vertical offsets
 // for the game only, one level per building, in the verified GLB node order.
 import { terrainHeight as original } from "../blender/master-relief.ts";
@@ -393,6 +394,8 @@ newWings.set("OSM 560033573", 0);
 newWings.set("OSM 564921671", 0);
 newWings.set("OSM 564921672", 0);
 newWings.set("OSM 154987228", 0);
+// Both mapped pagodas use the shared stone silhouette in the game and sandbox.
+for (const { id } of templePagodaOutlines) newWings.set("OSM " + id, 0);
 newWings.set("演武场看台", 0);
 newWings.set("学生公寓主入口", 0);
 // The walkable Arts wings replace the entire archival lot, including its infill.
@@ -460,7 +463,7 @@ const shifts = groups.map((group, index) => {
 if (oldGable !== 516) throw Error("Unexpected science roof group " + oldGable);
 if (southWing !== 97) throw Error("Unexpected science and art centre annex");
 for (const [name, roof] of roofLots)
-  if (roof.count !== 13) throw Error("Unexpected roof detail " + name);
+  if (!newWings.has(name) && roof.count !== 13) throw Error("Unexpected roof detail " + name);
 for (const [name, removed] of coastalLots)
   if (!removed || removed !== manifest.entries[name].parts)
     throw Error("Unexpected residential group " + name);

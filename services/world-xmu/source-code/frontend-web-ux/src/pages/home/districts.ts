@@ -3,6 +3,7 @@ import { gradeAt } from "./campus-approaches";
 import { livingDistrict } from "./living";
 import { Campus, disk, post, ridge, round } from "./campus";
 import { border, gateGardens, seat } from "./gate-gardens";
+import { templeLandscape } from "./temple-landscape";
 
 export function square(c: Campus) {
   // Student plaza at OSM node 3196515465. The roundabout is 317 m west.
@@ -112,6 +113,7 @@ function templeGarden(c: Campus) {
 export function districts(c: Campus) {
   teachingGardens(c);
   templeGarden(c);
+  templeLandscape(c);
   square(c);
   livingDistrict(c);
   c.place(-1160.8, -308.2, -2.026);

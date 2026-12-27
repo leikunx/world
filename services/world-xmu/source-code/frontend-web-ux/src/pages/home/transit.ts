@@ -16,9 +16,12 @@ import {
 } from "./transit-fleet";
 import { transitNetwork, sample, type Kerb } from "./transit-path";
 import { type Outline } from "./geography";
-import { beside, furniture, platformBase } from "./transit-platform";
+import { beside, furniture, platformBase, waitingPoint } from "./transit-platform";
+import { dananInsideWaitingPoint, dananWaitingPoint } from "./danan-pedestrian";
+import type { PlatformId } from "./transit-stops";
 import { printSigns, ledKey, panels } from "./transit-signs";
 import { coachGap, passingClearance } from "./transit-camera";
+import type { DepartureIssue } from "./ride-journey";
 
 function actors(game: Game): Body[] {
   const car = game.car;
@@ -174,16 +177,32 @@ export async function transit(
   function move(dt: number) {
     fleet.advance(dt, roadUsers);
   }
-  function skipWait() {
+  function waitingPlace(id: PlatformId) {
+    const stop = stops.get(id);
+    if (!stop || !game.walkingOnGround) return;
+    const points =
+      id === "south"
+        ? [dananWaitingPoint, dananInsideWaitingPoint]
+        : [waitingPoint(stop).point, waitingPoint(stop, -1).point];
+    const distance = (p: { x: number; z: number }) =>
+      Math.hypot(p.x - game.player.x, p.z - game.player.z);
+    return points
+      .sort((a, b) => distance(a) - distance(b))
+      .find((p) => game.clearFootstep(p.x, p.z));
+  }
+  function skipWait(blocked?: (issue: DepartureIssue) => void) {
+    const [car, player] = actors(game);
     return {
       bodies: roadUsers,
+      fixed: { car: car!, player },
+      blocked,
       moved: () => fleet.invalidatePositions(),
-      advance() {
+      advance(holdDananEntry: boolean) {
         // A person in the road when the ticket opens has to be able to
         // finish crossing. The ticket can be canceled, so keep the actual
         // player and the parked vehicle protected during the wait.
         for (let i = 0; i < 3; i++) game.crowd?.step(1 / 30, game);
-        move(0.1);
+        fleet.advance(0.1, roadUsers, holdDananEntry);
       },
     };
   }
@@ -242,6 +261,6 @@ export async function transit(
     }
     leds.flush();
   }
-  return { update, stops, routes, fleet, move, skipWait };
+  return { update, stops, routes, fleet, move, skipWait, waitingPlace };
 }
 export type Transit = Awaited<ReturnType<typeof transit>>;

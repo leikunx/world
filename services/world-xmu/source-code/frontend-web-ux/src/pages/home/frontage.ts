@@ -2,14 +2,28 @@ import { Campus, post } from "./campus";
 import { canopy } from "./plants";
 import { type Outline } from "./geography";
 import { frontagePlan, porchLevel, publicPorch } from "./porch-plan";
+import { terrainHeight } from "./relief";
 import { walks } from "./walk-surfaces";
 import { approach } from "./campus-approaches";
+
+const doorwayClearance = 2.67;
+const apron = { z: 0.85, y: -0.047, height: 0.095, depth: 1.68 };
+const planterRim = { z: 0.72, y: 0.143, width: 3.44, height: 0.274, depth: 0.954 };
+// The two planter bays confirmed against the Lingyun walking review and the GLB.
+const solidPlanters = new Map([
+  [164548742, { face: 4, bay: 3 }],
+  [164548750, { face: 0, bay: 0 }],
+]);
+const bayCentre = (i: number, width: number, bays: number) =>
+  ((i + 0.5) * width) / bays - width * 0.5;
+const hasPlanter = (i: number) => i % 4 !== 1;
 
 // Missing façade surveys use a small family of approximate campus entrances.
 // Choose the longest wall per footprint and derive its outward normal from winding.
 export function frontage(c: Campus, outline: Outline, height: number, pitch: number, id: number) {
   const authoring = !!c.scene.userData.recordLot;
   if (height < 6 || (authoring && !c.high)) return;
+  const contact = authoring ? undefined : solidPlanters.get(id);
   for (const face of frontagePlan(outline, pitch, authoring ? undefined : id)) {
     const { x, z, width, yaw, bays } = face;
     const door = authoring ? (face.entry ? face.door : undefined) : publicPorch(id, face);
@@ -20,13 +34,17 @@ export function frontage(c: Campus, outline: Outline, height: number, pitch: num
     if (!authoring && entry) {
       const { base, lot } = c;
       c.lot = "";
-      c.base = porchLevel({ ...face, door });
-      // Two uphill doorways face a rising approach. Keep the last
-      // riser out of the bank by narrowing the stair below the landing.
-      const width = id === 560033595 || id === 560033597 ? 3.3 : 4.2;
-      approach(c, door, 1.4, 2.65, width, c.base + 0.31, 3, "#a79b8b");
-      c.support(door, 0.14, 0.96, 4.2, 0.34, 0.88, "#a79b8b");
-      walks(c).landing(c, door, 0.96, 4.2, 0.88, c.base + 0.31);
+      if (id === 164548750 && face.index === 0) {
+        c.base = raisedPorch(c, door, width);
+      } else {
+        c.base = porchLevel({ ...face, door });
+        // Two uphill doorways face a rising approach. Keep the last
+        // riser out of the bank by narrowing the stair below the landing.
+        const stairWidth = id === 560033595 || id === 560033597 ? 3.3 : 4.2;
+        approach(c, door, 1.4, 2.65, stairWidth, c.base + 0.31, 3, "#a79b8b");
+        c.support(door, 0.14, 0.96, 4.2, 0.34, 0.88, "#a79b8b");
+        walks(c).landing(c, door, 0.96, 4.2, 0.88, c.base + 0.31);
+      }
       // A pre-wall save may be on one of the new courtyard porches.
       c.solid(door, 0.4, 4.07, 0.6, 3.42, id === 560033664 || id === 560033665);
       if (!face.entry || door !== face.door) porch(c, door, 0);
@@ -36,21 +54,65 @@ export function frontage(c: Campus, outline: Outline, height: number, pitch: num
       c.lot = lot;
       c.base = base;
     }
+    if (contact?.face === face.index && contact.bay < bays) {
+      const px = bayCentre(contact.bay, width, bays);
+      if ((!entry || Math.abs(px - door) >= doorwayClearance) && hasPlanter(contact.bay + variant))
+        solidPlanter(c, px);
+    }
     if (!c.high) continue;
     if (authoring && entry) porch(c, door, variant);
-    c.box(0, -0.047, 0.85, width, 0.095, 1.68, "#998c7e");
+    c.box(0, apron.y, apron.z, width, apron.height, apron.depth, "#998c7e");
     for (const s of [-1, 1]) {
       c.add(post, s * (width * 0.5 - 0.37), height * 0.497, 0.336, 0.068, height, 0.068, "#726c63");
       for (let j = 2; j < height - 1; j += 3.62)
         c.box(s * (width * 0.5 - 0.37), j, 0.343, 0.191, 0.096, 0.194, "#514e48");
     }
     for (let i = 0; i < bays; i++) {
-      const px = ((i + 0.5) * width) / bays - width * 0.5;
-      if (entry && Math.abs(px - door) < 2.67) continue;
+      const px = bayCentre(i, width, bays);
+      if (entry && Math.abs(px - door) < doorwayClearance) continue;
       sideBay(c, px, height, i + variant);
     }
   }
   c.place();
+}
+function raisedPorch(c: Campus, door: number, width: number) {
+  const base = c.base!;
+  const top = base + apron.y + apron.height / 2;
+  const front = apron.z + apron.depth / 2;
+  const surfaces = walks(c);
+  const stairWidth = 4.2;
+  surfaces.landing(c, 0, apron.z, width, apron.depth, top);
+  approach(c, door, front, 3.2, stairWidth, top, 3, "#a79b8b");
+  // The modelled stone apron is a retaining edge alongside the door stairs.
+  const wing = (width - stairWidth) / 2;
+  for (const side of [-1, 1])
+    surfaces.wall(
+      c,
+      door + (side * (stairWidth + wing)) / 2,
+      apron.z,
+      wing,
+      apron.depth,
+      top - 3,
+      top,
+    );
+
+  // The compact entrance reuses the central stone box in the model as its sill.
+  const sillTop = base + planterRim.y + planterRim.height / 2;
+  const tread = (top + sillTop) / 2;
+  const run = 0.25;
+  const z = planterRim.z + (planterRim.depth + run) / 2;
+  const rise = tread - top;
+  c.box(door, tread - base - rise / 2, z, planterRim.width, rise, run, "#a79b8b");
+  surfaces.landing(c, door, z, planterRim.width, run, tread);
+  surfaces.landing(c, door, planterRim.z, planterRim.width, planterRim.depth, sillTop);
+  return sillTop - 0.31;
+}
+function solidPlanter(c: Campus, x: number) {
+  const { z, y, width, height, depth } = planterRim;
+  const position = c.project(x, z);
+  const ground = terrainHeight(position.x, position.z);
+  const top = (c.base ?? ground) + y + height / 2;
+  c.solid(x, z, width, depth, top - ground, true, top);
 }
 function porch(c: Campus, x: number, style: number) {
   const frame = style === 1 ? "#854534" : "#b8aa96";
@@ -83,14 +145,15 @@ function sideBay(c: Campus, x: number, h: number, i: number) {
   }
   c.box(x, 1.15, 0.26, 2.16, 0.116, 0.515, "#cabfaa");
   c.box(x, 2.97, 0.26, 2.127, 0.099, 0.439, "#c6b9a4");
-  if (i % 4 === 1) return;
-  c.box(x, 0.143, 0.72, 3.44, 0.274, 0.954, "#897b6b");
+  if (!hasPlanter(i)) return;
+  const { z, y, width, height, depth } = planterRim;
+  c.box(x, y, z, width, height, depth, "#897b6b");
   for (let j = -1; j <= 1; j++) {
     c.add(
       canopy,
       x + 1.01 * j,
       0.594 + 0.053 * Math.sin(i + x),
-      0.72,
+      z,
       2.16,
       1.51,
       1,

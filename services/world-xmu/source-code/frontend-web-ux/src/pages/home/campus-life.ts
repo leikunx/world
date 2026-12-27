@@ -19,6 +19,8 @@ import {
   sites,
   type Site,
 } from "../../../../backend-service/social-sites";
+import { nanputuoApproach, nanputuoKey } from "../../../../backend-service/landmarks";
+import { nanputuoWalk } from "./nanputuo-stop";
 import { CampusLink, locationOf } from "./campus-link";
 import { syncedNickname } from "../../startup/nickname";
 import { StampBook, type Stamp } from "./stamp-book";
@@ -184,7 +186,7 @@ export class CampusLife {
     const x = spot ? p.walkX : p.x,
       z = spot ? p.walkZ : p.z;
     const yaw = spot ? Math.atan2(p.x - x, z - p.z) : p.yaw;
-    const target = (spot ? museumWalk(p.key) : undefined) ?? { x, z, yaw };
+    const target = (spot ? (nanputuoWalk(p.key) ?? museumWalk(p.key)) : undefined) ?? { x, z, yaw };
     const request = this.panel?.pageId;
     this.input.prepareArrival(target, () => {
       if (!this.panel?.isOpen || this.panel.pageId !== request) return;
@@ -482,26 +484,47 @@ export class CampusLife {
     this.checkAt = now + 200;
     const { x, z } = g.subject,
       y = g.height;
-    const location = Math.round(x * 4) + "," + Math.round(y * 4) + "," + Math.round(z * 4);
+    const approach = nanputuoApproach(x, z);
+    const location = [
+      Math.round(x * 4),
+      Math.round(y * 4),
+      Math.round(z * 4),
+      approach?.label,
+    ].join(",");
     if (location !== this.lastLocation || arrival !== undefined) {
-      this.nearby = around({ x, y, z }).map((m) => m.site);
+      const matches = around({ x, y, z });
+      this.nearby = matches.map((m) => m.site);
+      // A foreground doorway is a better walking label than a distant
+      // landmark. Use the closest footprint regardless of stamps collected.
+      const front = matches[0];
+      this.input.nearbyFront =
+        front &&
+        front.d <= 5 &&
+        (front.site.key === "p389932" || front.site.name.startsWith("凌云建筑 · "))
+          ? { x, z, name: front.site.name }
+          : undefined;
       this.lastLocation = location;
     }
     const museumKey = g.walkingOnGround ? museumApproach(x, z) : undefined;
     const museum = museumKey ? this.nearby.find((site) => site.key === museumKey) : undefined;
+    const temple =
+      approach && g.walkingOnGround
+        ? this.nearby.find((site) => site.key === nanputuoKey)
+        : undefined;
+    const preferred = temple ?? museum;
     if (arrival !== undefined) {
       g.stampArrival = undefined;
       const target =
         typeof arrival === "string" ? siteById(arrival) : byKey.get(legacySites[arrival]!);
-      const found = target ?? museum ?? this.nearby[0];
+      const found = target ?? preferred ?? this.nearby[0];
       if (found) this.stamp(found);
     }
     // An indoor POI can share its parent building’s stamp. Prefer that
     // building only within its actual range, even if already stamped.
     const key = this.input.stampFocus;
     const selected = key ? siteById(key) : undefined;
-    if (museum) {
-      this.primary = museum;
+    if (preferred) {
+      this.primary = preferred;
       // The local preference ends as soon as the player leaves the approach.
       this.holdUntil = 0;
     } else if (selected && this.nearby.includes(selected)) this.primary = selected;
@@ -512,7 +535,8 @@ export class CampusLife {
       this.primary = named.find((s) => !this.stamped(s)) ?? named[0];
     }
     const site = this.primary;
-    const prompt = site ? (this.stamped(site) ? "已打卡 · " : "打卡 · ") + site.name : "";
+    const name = (temple === site && approach?.label) || site?.name;
+    const prompt = site ? (this.stamped(site) ? "已打卡 · " : "打卡 · ") + name : "";
     if (prompt !== this.lastPrompt) {
       const tap = el("stampNow");
       tap.hidden = !site;

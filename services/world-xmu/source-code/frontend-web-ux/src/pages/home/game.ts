@@ -42,11 +42,17 @@ import {
   waterHeight,
   type Outline,
 } from "./geography";
-import { stops, bounds } from "../../../../backend-service/landmarks";
+import {
+  stops,
+  bounds,
+  nanputuoApproach,
+  nanputuoIndex,
+} from "../../../../backend-service/landmarks";
 import {
   defaultCarModel,
   fallGravity,
   flightCeiling,
+  hasRoomView,
   type CarModel,
   type SaveData,
 } from "../../../../backend-service/save";
@@ -251,9 +257,11 @@ export class Game {
   }
   private takeoff = { ...spawn.player };
   firstPerson = false;
-  // Indoor eye level is a local camera preference. Never turn it into
-  // a vehicle or flight flag in version-1 saves.
+  // Walking eye level can continue outdoors after leaving an interior.
   roomView = false;
+  private get canPersistRoomView() {
+    return this.walkingOnGround && !this.onOverpass && !this.firstPerson && !this.onOuting;
+  }
   get canWalkView() {
     const support = this.footSupport;
     // A user-selected eye view survives the last riser. Never pop back
@@ -1493,6 +1501,7 @@ export class Game {
       inflation: this.inflation,
       takeoff: this.takeoff,
       firstPerson: this.firstPerson,
+      roomView: this.roomView,
       hoodView: this.hoodView,
       storey: this.storey,
       roofY: this.roofY,
@@ -1540,6 +1549,7 @@ export class Game {
       ...(this.biking ? { biking: true } : {}),
       ...(this.falling && this.resumeWing ? { resumeWing: true } : {}),
       ...(this.firstPerson ? { firstPerson: true } : {}),
+      ...(this.roomView && this.canPersistRoomView ? { roomView: true as const } : {}),
       ...(this.hoodView && this.driving ? { hoodView: true as const } : {}),
       ...(this.boating ? { boating: true } : {}),
       ...(this.roofY !== undefined ? { rooftop: true } : {}),
@@ -1634,6 +1644,7 @@ export class Game {
   }
   restore(saved: SaveData) {
     this.reset();
+    const roomView = hasRoomView(saved);
     this.carModel = saved.carModel ?? defaultCarModel;
     this.character = characterForSave(saved);
     this.mechSkin = saved.mechSkin ?? 0;
@@ -1832,6 +1843,7 @@ export class Game {
     }
     this.view = saved.view;
     this.pitch = saved.pitch;
+    this.roomView = roomView && this.canPersistRoomView;
     if (savedPlazaView(this)) this.arrivalView = { ...this.player };
   }
 
@@ -2343,7 +2355,15 @@ export class Game {
   private discover() {
     if (this.onOuting) return -1;
     const i = this.nearest();
-    if (stops[i] && !this.visited.has(i) && this.landmarkDistance(i) < stampRadius(i)) {
+    // The historic map pin lies in the lawn, before the actual pond and forecourt.
+    if (i === nanputuoIndex) {
+      if (!this.walkingOnGround || !nanputuoApproach(this.player.x, this.player.z)) return -1;
+    }
+    if (
+      stops[i] &&
+      !this.visited.has(i) &&
+      (i === nanputuoIndex || this.landmarkDistance(i) < stampRadius(i))
+    ) {
       this.visited.add(i);
       return i;
     }

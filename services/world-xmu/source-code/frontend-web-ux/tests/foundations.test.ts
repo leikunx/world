@@ -167,6 +167,13 @@ test("all footprint shells and every scheduled footing meet the grass without mo
   expect(survey.redrawn["282"]).toEqual([0, 573]);
   expect(survey.redrawn["665"]).toEqual([0, 89]);
   expect(survey.redrawn["691"]).toEqual([0, 38]);
+  // The pagodas replace one east shell and its 31 extended bases in
+  // original groups 8, 226 and 385, plus the west plinth in group 485.
+  // Both replacement plinths are checked against terrain in temple-pagodas.test.ts.
+  const pagodaFootings = 1 + 26 + 4 + 1;
+  const eastPagodaShell = 1;
+  expect(survey.redrawn["8"]).toEqual([0, 1]);
+  expect("8" in survey.bases).toBe(false);
   expect(adjusted).toBe(
     beforeHousing -
       127 +
@@ -183,9 +190,10 @@ test("all footprint shells and every scheduled footing meet the grass without mo
       oldGatehouseSupports -
       furongSupports -
       legacyDisks -
-      artSupports,
+      artSupports -
+      pagodaFootings,
   );
-  expect(shells + rows.length + schools.length).toBe(204);
+  expect(shells + rows.length + schools.length).toBe(204 - eastPagodaShell);
   expect(topError).toBeLessThan(0.00005);
   expect(worst).toBeLessThan(0);
 });

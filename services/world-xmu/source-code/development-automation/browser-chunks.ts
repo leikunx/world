@@ -134,6 +134,7 @@ export function moduleGroup(id: string) {
   )
     return "save";
   if (id.endsWith("/geometries/RoundedBoxGeometry.js")) return "actors";
+  if (id.endsWith("/shared/game-quality.ts")) return "streets";
   // Vite also adds its modulepreload polyfill to the issue board.
   // Leave that module shared so it cannot pull in the game decoder.
   if (
@@ -192,8 +193,13 @@ export function moduleGroup(id: string) {
   )
     return "streets";
   if (/^(map-survey|outline-transfer|chase-motion|drive-motion)\.ts$/.test(file)) return "streets";
+  // Keep the first street view's instanced building detail and roof contacts together.
+  if (/^(static-batches|roof-surfaces|window-detail)\.ts$/.test(file)) return "streets";
+  // The opening view shares frame sizing and its draw pass. Desktop effects
+  // and district shaders load when their respective views need them.
+  if (file === "quality.ts" || file === "draw-scene.ts") return "streets";
   if (
-    /^(draw-scene|gate-clearance|road-markings|gate-gardens|foundation|building-grades|relief|kindergarten-bank|kindergarten-ground|terrain|grades|noise|beach-profile|swans|atmosphere|campus|static-batches|plants|gate-stone|signs)\.ts$/.test(
+    /^(gate-clearance|road-markings|gate-gardens|danan-planting|foundation|building-grades|relief|kindergarten-bank|kindergarten-ground|terrain|grades|noise|beach-profile|swans|atmosphere|campus|plants|gate-stone|signs)\.ts$/.test(
       file,
     )
   )
@@ -204,8 +210,6 @@ export function moduleGroup(id: string) {
   // The chase camera reads the same ground, gate and dock heights at the
   // first playable frame. Share their chunk without an extra request.
   if (file === "follow-camera.ts") return "gates";
-  // Window detail and roof contacts use the static building geometry.
-  if (file === "roof-surfaces.ts" || file === "window-detail.ts") return "gates";
   // Frame scheduling and the coastal path are also used without a crowd.
   // Keep both out of the optional pedestrian import (including remote saves).
   if (["standby.ts", "hulishan-line.ts", "car-preview.ts", "touch-actions.ts"].includes(file))

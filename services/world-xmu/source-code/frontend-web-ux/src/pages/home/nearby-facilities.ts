@@ -54,3 +54,38 @@ export const scienceCafe = {
   hint: "游戏内暂未还原，可步行至科学艺术中心楼外。",
   origin: { label: "校方旧站", url: "https://iaec.xmu.edu.cn/info/1691/18981.htm" },
 };
+
+const economicsCafeOrigin = {
+  label: "经济研究院旧闻",
+  url: "https://wise.xmu.edu.cn/info/1831/153361.htm",
+};
+
+// Archived listings establish the host buildings and historical floors. The
+// directory reuses each host's outdoor walk point for these references.
+export const cafeReferences = [
+  scienceCafe,
+  {
+    name: "图书馆凤凰花咖啡屋",
+    aliases: ["凤凰花咖啡屋", "凤凰花咖啡厅", "图书馆凤凰花咖啡厅"],
+    parentKey: "b382413",
+    label: "入口未核定",
+    hint: "2011 年校方记载位于图书馆二楼休息区外露台。营业状态待核，游戏内暂未还原，可步行至图书馆楼外参考点。",
+    origin: { label: "后勤处旧闻", url: "https://zchqc.xmu.edu.cn/info/1362/3241.htm" },
+  },
+  {
+    name: "经济楼三味咖啡屋",
+    aliases: ["三味咖啡屋", "三味咖啡", "鹿鸣厅"],
+    parentKey: "b382397",
+    label: "入口未核定",
+    hint: "2014 年校方记载位于经济楼新楼五楼。营业状态待核，游戏内暂未还原，可步行至经济楼外参考点。",
+    origin: economicsCafeOrigin,
+  },
+  {
+    name: "经济楼王亚南书院咖啡屋",
+    aliases: ["王亚南书院咖啡屋", "王亚南书院"],
+    parentKey: "b382397",
+    label: "入口未核定",
+    hint: "2014 年校方记载位于经济楼一楼图书馆外。营业状态待核，游戏内暂未还原，可步行至经济楼外参考点。",
+    origin: economicsCafeOrigin,
+  },
+];

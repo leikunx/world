@@ -1,3 +1,5 @@
+import * as T from "three";
+import { masonry } from "./atmosphere";
 import { type Campus, post, round } from "./campus";
 import { canopy, flowers } from "./plants";
 import { library, libraryProfile } from "./library-steps";
@@ -69,6 +71,65 @@ function boxwood(c: Campus, x: number, y: number, z: number, size: number, bloom
   }
 }
 
+const archRadius = 7.38 / 2;
+const clearRadius = 0.91 * archRadius;
+const spring = 1.95 + 10.6 - 1.12 * archRadius;
+// Match the existing stone surround in academic.ts and living-kit.ts. The
+// lining starts on its back face at z = 2.03 and runs to the closed glazing.
+function archLining() {
+  const section = new T.Shape();
+  section.moveTo(-archRadius, 0);
+  section.lineTo(-archRadius, 1.12 * archRadius);
+  section.lineTo(archRadius, 1.12 * archRadius);
+  section.lineTo(archRadius, 0);
+  section.lineTo(clearRadius, 0);
+  section.absarc(0, 0, clearRadius, 0, Math.PI, false);
+  section.closePath();
+  const shape = new T.ExtrudeGeometry(section, { depth: 1, bevelEnabled: false, curveSegments: 9 });
+  const positions = shape.getAttribute("position");
+  const colors = new Float32Array(positions.count * 3);
+  // Keep the enclosure readable in lighting tiers without local shadows.
+  const outer = new T.Color("#a0927d");
+  const inner = new T.Color("#37312a");
+  for (let i = 0; i < positions.count; i++)
+    (positions.getZ(i) > 0 ? outer : inner).toArray(colors, i * 3);
+  shape.setAttribute("color", new T.BufferAttribute(colors, 3));
+  const finish = masonry();
+  finish.vertexColors = true;
+  shape.userData.finish = finish;
+  return shape;
+}
+
+let lining: T.BufferGeometry | undefined;
+function libraryPorch(c: Campus) {
+  const back = -0.99;
+  const front = 2.03;
+  const wallWidth = archRadius - clearRadius;
+  c.add((lining ??= archLining()), 0, spring, back, 1, 1, front - back, "#ffffff");
+  for (const side of [-1, 1]) {
+    c.box(
+      side * (clearRadius + wallWidth / 2),
+      (spring + 2) / 2,
+      (front + back) / 2,
+      wallWidth,
+      spring - 2,
+      front - back,
+      "#805747",
+    );
+    // Photos 104 and 105 show the band returning along opposite side walls.
+    c.box(side * (clearRadius - 0.15), 6.66, 0.565, 0.32, 0.29, 1.73, "#776b5f");
+  }
+  c.box(0, 6.66, -0.55, 2 * clearRadius, 0.29, 0.5, "#655b50");
+
+  // Below the beam there is still glazing. The upper recess stays shaded
+  // in all light presets while the existing GLB doors close the walkway.
+  c.box(0, 8.955, -0.947, 2 * archRadius, 7.02, 0.07, "#222322");
+  for (let i = -2; i <= 2; i++) c.box(i * 1.33, 5.965, -0.93, 1.28, 1.01, 0.078, "#30414a");
+  for (const x of [-1.5, -0.5, 0.5, 1.5])
+    c.box(x * 1.33, 5.965, -0.89, 0.064, 1.01, 0.075, "#514c44");
+  for (const x of [-2.63, 2.63]) c.box(x, 9.15, -0.88, 0.19, 5.17, 0.12, "#4b443c");
+}
+
 // Adapt the film's stone returns, boxwood urns and tall reading-room windows
 // to the live grade. All dimensions are local to the library's south elevation.
 export function libraryForecourt(c: Campus) {
@@ -100,13 +161,9 @@ export function libraryForecourt(c: Campus) {
   footing(0, -31, 79.97, 50.97);
   footing(-53.4, -28, 24.47, 86.97);
   footing(0, 4.43, 32.97, 10.91);
-  // Dark glazing behind the main arch, above the existing glass doors.
-  for (let i = -3; i <= 3; i++) {
-    c.box(i * 1.04, 8.93, -0.942, 1.04, 6.95, 0.076, i % 2 ? "#24323c" : "#293a43");
-    c.box(i * 1.04, 8.93, -0.861, 0.06, 6.95, 0.11, "#504a41");
-    if (Math.abs(i) < 3) c.box(i * 1.04 + 0.52, 3.15, -0.706, 0.041, 0.51, 0.088, "#af8e5c");
-  }
-  for (const y of [7.68, 9.97]) c.box(0, y, -0.86, 7.28, 0.085, 0.12, "#504a41");
+  libraryPorch(c);
+  for (const i of [-2, -1, 0, 1, 2])
+    c.box((i + 0.5) * 1.04, 3.15, -0.706, 0.041, 0.51, 0.088, "#af8e5c");
   for (const s of [-1, 1]) {
     footing(s * 23.63, -4.5, 14.43, 17.58);
     const u = s * (halfWidth + lower.halfWidth) * 0.5;

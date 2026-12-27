@@ -1,5 +1,6 @@
 import { supplementaryPlaces } from "./directory-landmarks";
-import { nearbyFacility, scienceCafe } from "./nearby-facilities";
+import { nanputuoStop } from "./nanputuo-stop";
+import { nearbyFacility, cafeReferences } from "./nearby-facilities";
 import { museumWalk } from "./museum-approach";
 import { entranceView } from "./arts-plan";
 import { arcadeVisit } from "./furong-plan";
@@ -55,7 +56,7 @@ const localNames: Record<string, string[]> = {
   ...Object.fromEntries(sportScenes.map((p) => [p.site, p.aliases])),
   b389702: ["上弦场单杠", "上弦场双杠", "上弦场球门", "上弦场器械区", "肋木", "攀爬梯"],
   b385228: ["演武场球门", "演武场看台", "演武场跑道"],
-  b382415: ["科艺中心", "恩明楼", scienceCafe.name, ...scienceCafe.aliases],
+  b382415: ["科艺中心", "恩明楼"],
   b389962: ["芙蓉小吃城"],
   b390034: teachingAliases,
   p390036: ["勤业餐厅公厕"],
@@ -303,6 +304,22 @@ export const campusPlaces: Place[] = [
 // Museum doorways and anonymous footprints are pedestrian destinations.
 // Keep the surveyed coordinates and the existing passport catchments intact.
 function directoryEntry(p: Place): Place {
+  if (p.key === "b382413")
+    return {
+      ...p,
+      look: [-834, -448],
+      pitch: -0.13,
+      aliases: [...(p.aliases ?? []), "图书馆总馆", "思明校区图书馆总馆", "图书馆南门"],
+      access: { label: "正门外", hint: "可登正阶参观拱廊，游戏内暂未开放阅览室。" },
+    };
+  if (p.key === "b392865")
+    return {
+      ...p,
+      walk: [-756.2, -518.76],
+      look: [p.x, p.z],
+      pitch: -0.16,
+      access: { label: "校门外", hint: "沿步道穿过门洞进入校园。" },
+    };
   const stop = museumWalk(p.key);
   if (!stop) return p;
   const museum = museumStops.find((entry) => entry.site === p.key)!;
@@ -317,7 +334,11 @@ function directoryEntry(p: Place): Place {
     },
   };
 }
-export const directoryPlaces = [...campusPlaces.map(directoryEntry), ...supplementaryPlaces];
+export const directoryPlaces: Place[] = [
+  ...campusPlaces.map(directoryEntry),
+  ...supplementaryPlaces,
+  nanputuoStop,
+];
 
 export function walkStart(p: Place) {
   const x = p.walk[0]!,
@@ -329,7 +350,7 @@ export function walkStart(p: Place) {
 // The map and passport share the same pedestrian destination. A junction
 // ends the guided portion, while a direct visit starts at the actual door.
 export function walkTarget(p: Place, direct = false): WalkTarget {
-  if (museumWalk(p.key) && !p.displayName) p = directoryEntry(p);
+  if (!p.displayName) p = directoryEntry(p);
   const start = walkStart(p);
   const facility = nearbyFacility(p.key);
   const stop = direct ? undefined : p.junction?.stop;
@@ -337,7 +358,7 @@ export function walkTarget(p: Place, direct = false): WalkTarget {
     ? start
     : p.key === "b377588"
       ? songenTower
-      : p.access && p.look
+      : (p.access || p.key === "p389932") && p.look
         ? { x: p.look[0]!, z: p.look[1]! }
         : undefined;
   return {
@@ -404,6 +425,14 @@ const stairQueries: Record<string, string[]> = {
   b390022: ["海韵实验楼楼梯"],
   b382472: ["自钦楼楼梯"],
 };
+// An archived café is a search alias for a host, never an independent building pin.
+export function matchingCafes(key: string, query: string) {
+  const q = normalized(query);
+  if (!q || !/咖啡|科咖|凤凰花|三味|王亚南书院|鹿鸣厅/.test(q)) return [];
+  return cafeReferences.filter(
+    (c) => c.parentKey === key && [c.name, ...c.aliases].some((a) => normalized(a).includes(q)),
+  );
+}
 const keys = new Map(
   directoryPlaces.map((p) => [
     p,
@@ -412,6 +441,7 @@ const keys = new Map(
       ...(p.displayName ? [p.displayName] : []),
       ...(p.aliases ?? []),
       ...(stairQueries[p.key] ?? []),
+      ...cafeReferences.filter((c) => c.parentKey === p.key).flatMap((c) => [c.name, ...c.aliases]),
     ].map(normalized),
   ]),
 );

@@ -1,4 +1,5 @@
 import type { Campus } from "./campus";
+import { dananFrame, gateHedges, hedge } from "./danan-planting";
 import { canopy, flowers } from "./plants";
 
 export function seat(c: Campus, x: number, z: number, r: number) {
@@ -34,31 +35,29 @@ export function seat(c: Campus, x: number, z: number, r: number) {
 }
 export function border(c: Campus, x: number, z: number, n: number, a: number) {
   for (let i = 0; i < n; i++) {
-    const u = x + i * 0.83 * Math.cos(a),
-      v = z - i * 0.83 * Math.sin(a);
+    const u = x + i * hedge.step * Math.cos(a),
+      v = z - i * hedge.step * Math.sin(a);
     for (let j = 0; j < 2; j++)
       c.add(
         canopy,
         u,
-        0.45,
+        hedge.y,
         v,
-        2.63,
-        1.52,
+        hedge.width,
+        hedge.height,
         1,
         i % 4 ? "#6a813d" : "#8a9a4f",
         a + j * 1.53,
-        0.06,
-        0.21,
+        hedge.roll,
+        hedge.tilt,
       );
     if (i % 6 === 1) c.add(flowers, u, 0.83, v, 1.33, 0.73, 1, "#e88c9d", a);
   }
 }
 export function gateGardens(c: Campus) {
-  c.place(-745.8, -510, -1.972);
+  c.place(...dananFrame);
   for (const s of [-1, 1]) {
-    border(c, s * 12.2, 1.8, 18, s > 0 ? 0 : Math.PI);
-    border(c, s * 6.63, -5, 38, Math.PI / 2);
-    border(c, s * 6.76, 11.8, 14, -Math.PI / 2);
+    for (const [x, z, n, yaw] of gateHedges(s)) border(c, x, z, n, yaw);
     for (const z of [-9, -33, 16.8]) {
       c.lamp(s * 6, z, -s);
       seat(c, s * 7.81, z - 2, Math.PI * 0.5);

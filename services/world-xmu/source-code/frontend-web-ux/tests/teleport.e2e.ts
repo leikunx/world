@@ -150,7 +150,11 @@ test(`all ${stops.length} landmarks are reachable and revisitable from the trave
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "传送到" + place.name, exact: true }).click();
     await expect(page.locator("#menu")).toBeHidden();
-    await expect(page.locator("#location")).toHaveText(place.name);
+    if (place.name === "南普陀寺") {
+      await expect(page.locator("#location")).toHaveText("南普陀寺 · 池畔");
+      const pose = await page.evaluate(() => window.game.player);
+      expect(Math.hypot(pose.x + 855.14, pose.z + 639)).toBeLessThan(0.1);
+    } else await expect(page.locator("#location")).toHaveText(place.name);
     if (place.name === center) await checkPontoon(page);
     await expect(page.locator("#count")).toHaveText(
       Math.min(i + 1, stops.length) + " / " + stops.length,

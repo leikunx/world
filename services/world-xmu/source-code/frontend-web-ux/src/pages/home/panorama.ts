@@ -72,38 +72,11 @@ function sanctuary(c: Campus) {
       c.add(round, i - len / 2, 1.38, 0, 0.16, 0.17, 0.16, stone);
     }
   });
-  const pagoda = new T.CylinderGeometry(0.48, 1, 1, 8);
   for (const s of [-1, 1]) {
     c.place(-853, -703, -0.37);
-    const foot = c.project(s * 23, 13);
-    c.place(foot.x, foot.z, -0.37);
-    c.base = terrainHeight(foot.x, foot.z);
-    c.support(0, 0.24, 0, 7, 0.48, 7, "#b0a693");
-    for (let i = 1; i < 3; i++) c.box(0, 0.24 + i * 0.48, 0, 7 - i, 0.48, 7 - i, "#b0a693");
-    for (let i = 0; i < 9; i++) {
-      const y = 1.4 + 2.21 * i,
-        r = 3.43 - 0.194 * i;
-      c.add(post, 0, y + 1, 0, r * 0.55, 2.4, r * 0.55, "#cec1a5");
-      for (let j = 0; j < 8; j++) {
-        const a = (j * Math.PI) / 4;
-        c.box(
-          Math.sin(a) * r * 0.5,
-          y + 0.85,
-          Math.cos(a) * r * 0.5,
-          0.49,
-          0.77,
-          0.16,
-          "#544738",
-          a,
-        );
-      }
-      c.add(pagoda, 0, y + 1.93, 0, r, 1, r, stone);
-      c.add(post, 0, y + 1.48, 0, r * 0.91, 0.14, r * 0.91, "#b99c6f");
-    }
-    c.add(post, 0, 23, 0, 0.12, 5, 0.12, "#937443");
-    for (let i = 0; i < 7; i++)
-      c.add(round, 0, 21.8 + i * 0.48, 0, 0.78 - 0.105 * i, 0.2, 0.78 - 0.105 * i, "#b4a579");
-    c.place(-853, -703, -0.37);
+    // Preserve the established flag footing elevations.
+    const datum = c.project(s * 23, 13);
+    c.base = terrainHeight(datum.x, datum.z);
     c.add(post, 15 * s, 9, 15, 0.11, 18, 0.11, "#cbb994");
     c.box(15 * s + 1.84, 16.48, 15, 3.7, 2.31, 0.09, "#ce2717");
   }

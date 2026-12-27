@@ -56,6 +56,8 @@ export interface SaveData {
   flightY?: number;
   takeoff?: Pose;
   firstPerson?: boolean;
+  // The walking view is independent of the vehicle camera flags.
+  roomView?: true;
   // Keep car views separate. Older clients reject firstPerson in a car.
   hoodView?: true;
   view: number;
@@ -82,6 +84,20 @@ function position(p: unknown): p is Position {
 
 function pose(p: unknown): p is Pose {
   return position(p) && "yaw" in p && Number.isFinite(p.yaw);
+}
+
+export function hasRoomView(s: SaveData) {
+  return (
+    s.roomView === true &&
+    !s.firstPerson &&
+    !s.driving &&
+    !s.biking &&
+    !s.boating &&
+    !s.rooftop &&
+    !s.onOverpass &&
+    s.bridgeId === undefined &&
+    s.flightY === undefined
+  );
 }
 
 export function isSaveData(input: unknown): input is SaveData {
@@ -127,6 +143,7 @@ export function isSaveData(input: unknown): input is SaveData {
     (s.daylight === undefined || [0, 1, 2, 3].includes(s.daylight)) &&
     (s.afterglow === undefined || (s.afterglow === true && s.daylight === 1)) &&
     (s.firstPerson === undefined || typeof s.firstPerson === "boolean") &&
+    (s.roomView === undefined || hasRoomView(s)) &&
     (s.hoodView === undefined || (s.hoodView === true && s.driving)) &&
     (s.boating === undefined || typeof s.boating === "boolean") &&
     (!s.boating || (!s.driving && !s.onOverpass && s.flightY === undefined)) &&

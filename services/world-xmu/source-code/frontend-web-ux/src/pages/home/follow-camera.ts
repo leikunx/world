@@ -1,5 +1,6 @@
 import { lakeEye, lakeLens } from "./lake-flight";
 import * as T from "three";
+import { dananPlantingReach, nearDananPlanting } from "./danan-planting";
 import { zuyingGlassEye } from "./building-approach";
 import type { Game } from "./game";
 import { standHeight } from "./shangxian";
@@ -26,6 +27,7 @@ export function chaseState(reduced: Chase["reduced"]): Chase {
     shoulder: 0,
     reveal: 1,
     roadPitch: 0,
+    gardenReach: Infinity,
     location: -1,
   };
 }
@@ -39,6 +41,7 @@ type Chase = {
   shoulder: number;
   reveal: number;
   roadPitch: number;
+  gardenReach: number;
   location: number;
 };
 export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt: number) {
@@ -178,6 +181,7 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
   }
   // Frame the parked car beside the walker without hiding a wheel behind
   // the avatar. Blend out when turning away or moving past the car.
+  let carShift = 0;
   if (onFoot && !support && !game.framingArrival) {
     const dx = game.car.x - x,
       dz = game.car.z - z;
@@ -189,9 +193,9 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
     // With wide blades, keep the parked car visible without cropping the
     // outer wing on portrait screens.
     const shoulderRoom = mech ? lerp(0.55, 0.72, wideScreen) : lerp(1, 0.72, wideScreen);
-    const shift = T.MathUtils.clamp((dz * fx - dx * fz) * 0.53, -1, 1) * amount * shoulderRoom;
-    x -= fz * shift;
-    z += fx * shift;
+    carShift = T.MathUtils.clamp((dz * fx - dx * fz) * 0.53, -1, 1) * amount * shoulderRoom;
+    x -= fz * carShift;
+    z += fx * carShift;
     dist += lerp(0.93, 0.52, wideScreen) * amount;
     vertical -= 0.05 * wideScreen * amount;
   }
@@ -216,6 +220,37 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
     dist = lerp(0.72, dist, T.MathUtils.smoothstep(chase.reveal, 0, 1));
   } else chase.reveal = 1;
   const ideal = dist;
+  if (onFoot && !under && !game.onRoof && nearDananPlanting(x, z, ideal)) {
+    const previous = Math.min(ideal, chase.gardenReach);
+    const step = relocated ? Infinity : dt * 13;
+    const plantedReach = () =>
+      dananPlantingReach(
+        x,
+        focus,
+        z,
+        -fx * horizontal,
+        vertical,
+        -fz * horizontal,
+        ideal,
+        camera.near,
+        previous,
+        step,
+      );
+    chase.gardenReach = plantedReach();
+    if (carShift && chase.gardenReach < ideal) {
+      // A short boom has less room to compose the parked car beside the
+      // avatar, especially on portrait screens. Recheck the shifted ray.
+      const halfView = camera.aspect * Math.tan(T.MathUtils.degToRad(fov / 2));
+      const frame = chase.gardenReach * horizontal * halfView;
+      const offset = Math.abs(carShift);
+      const centre = carShift * (1 - T.MathUtils.smoothstep(frame, offset, 1.55 * offset));
+      if (centre) {
+        x += fz * centre;
+        z -= fx * centre;
+        chase.gardenReach = plantedReach();
+      }
+    }
+  } else chase.gardenReach = Infinity;
   const stairs = (!!support || game.onFootbridge) && onFoot;
   const riding = game.biking && !game.flying && !game.firstPerson;
   // Keep the same protection after dismounting. At the inscription the
@@ -274,6 +309,10 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
   // Move in over the pivot before testing the path toward the ceiling.
   if (watchGround && dist < 0.5 && blocked(x - fx * dist, focus + dist * vertical, z - fz * dist))
     dist = 0.08;
+  // Low foliage needs a shorter boom at the same pitch. The wall and
+  // vehicle clearance retain their separate lift over the shoulder.
+  const groundReach = dist;
+  dist = Math.min(dist, chase.gardenReach);
   // Look over the helmet as the wall gets closer. Only go to eye level
   // when even a shoulder view cannot fit, without changing the controls.
   game.closeCamera =
@@ -300,7 +339,7 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
   if (watchGround && !stairs && !game.closeCamera) {
     const eye = camera.position;
     const rise = groundCameraLift(
-      dist,
+      groundReach,
       (h) => blocked(eye.x, eyeY + h, eye.z),
       riding,
       camera.aspect < 0.75,

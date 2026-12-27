@@ -164,6 +164,11 @@ function following(space: number, speed: number) {
 const empty: readonly Bus[] = [];
 const cell = (n: number) => Math.floor(n / 36);
 const reach = 18;
+// Measured along the shared 大南校门 loop from its passenger stop.
+// Wait on the inbound lane before it crosses the depot exit.
+const dananEntry = 110;
+const dananExit = 33;
+const dananCapacity = 3;
 export class Fleet {
   readonly buses: Bus[] = [];
   private remaining = 0;
@@ -214,7 +219,12 @@ export class Fleet {
     [-1776, -626, 30],
     [993, 270, 23],
   ].map(([x, z, r]) => ({ x: x!, z: z!, r: r!, owner: -1, age: new Map<number, number>() }));
+  private readonly dananStops = new Map<Route, number>();
   constructor(routes: Route[], bodies: Body[] = []) {
+    for (const route of routes) {
+      const call = route.calls.find((c) => c.id === "south");
+      if (call) this.dananStops.set(route, call.s);
+    }
     const lines = new Set(routes.map((r) => r.line));
     for (const line of lines) {
       if (line.service === "限行绕行") continue;
@@ -270,26 +280,42 @@ export class Fleet {
   get fraction() {
     return this.remaining / period;
   }
-  advance(dt: number, bodies: Body[] | (() => Body[]) = []) {
+  advance(dt: number, bodies: Body[] | (() => Body[]) = [], holdDananEntry = false) {
     this.remaining += dt;
     if (this.remaining < period) return;
     const obstacles = typeof bodies === "function" ? bodies() : bodies;
     this.invalidatePositions();
     while (this.remaining >= period) {
       this.remaining -= period;
-      this.step(obstacles);
+      this.step(obstacles, holdDananEntry);
     }
   }
-  private step(bodies: Body[]) {
+  private step(bodies: Body[], holdDananEntry: boolean) {
     const buses = this.buses;
     const plans: (Body[] | undefined)[] = [];
     const speeds: number[] = [],
       clearance: number[] = [];
+    // Keep room for a coach to leave even when the berth has been blocked.
+    // A queue around the whole loop otherwise closes on its own tail.
+    let inside = 0;
+    for (const bus of buses) {
+      const stop = this.dananStops.get(bus.track);
+      if (stop !== undefined && !bus.away && bus.s > stop - dananEntry && bus.s < stop + dananExit)
+        inside++;
+    }
     for (const a of buses) {
       a.previous = a.s;
       if (a.away > 0 || a.wait > 0) continue;
       const stop = untilStop(a);
       speeds[a.index] = Math.min(sample(a.track, a.s).speed, Math.sqrt(2 * brake * stop));
+      const danan = this.dananStops.get(a.track);
+      if ((holdDananEntry || inside >= dananCapacity) && danan !== undefined) {
+        const distance = danan - dananEntry - a.s;
+        if (distance >= 0 && distance <= 44) {
+          clearance[a.index] = distance;
+          speeds[a.index] = Math.min(speeds[a.index]!, Math.sqrt(2 * brake * distance));
+        }
+      }
     }
     for (const junction of this.junctions) {
       let nearest = Infinity,

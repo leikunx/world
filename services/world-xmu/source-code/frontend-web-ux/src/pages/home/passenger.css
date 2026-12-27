@@ -155,6 +155,9 @@
   padding-top: 13px;
   color: #ffdf9c;
 }
+.rideButtons {
+  flex-wrap: wrap;
+}
 .rideButtons,
 .rideConsole {
   display: flex;
@@ -166,6 +169,7 @@
   background: #254752;
   padding: 10px 17px;
 }
+#rideRecovery:has(+ #rideStart[hidden]),
 #rideStart,
 #rideResume {
   background: #a1f3d6;

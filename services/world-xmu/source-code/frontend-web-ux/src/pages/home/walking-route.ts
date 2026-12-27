@@ -12,6 +12,12 @@ import { inPassage, terrainHeight, tunnelZ } from "./relief";
 import { reservoirGuide } from "./reservoir-loop";
 import { dockPoint, dryGangway, nearBoatYard } from "./training-dock";
 import mooring from "./mooring.json" with { type: "json" };
+import {
+  crossesDananBusYard,
+  dananPedestrianPaths,
+  dananRailBlocks,
+  nearDananBusYard,
+} from "./danan-pedestrian";
 
 // A tunnel is an edge between two portals. None of the roads on the
 // hillside above it may acquire a junction inside the tunnel.
@@ -90,6 +96,7 @@ class Roads {
       ].map(({ x, z }) => [x, z]),
     );
     eastPaths.forEach((path, i) => this.trace(-400 - i, path));
+    dananPedestrianPaths.forEach((path, i) => this.trace(-500 - i, path));
   }
   around(p: Point, range: number) {
     const k = cell(p.x, p.z),
@@ -154,7 +161,8 @@ export function walkClear(
     if (preferPaving && onArtsLawn(x, z)) return false;
     if ((x < -195 || x > 802) && inPassage(x, z, 1.1)) return false;
     const r = starting ? Math.min(0.72, 0.34 + t * length * 0.18) : 0.72;
-    if (plan.solid(x, z, r) || plan.touchesCar(x, z, r - 0.34)) return false;
+    if (dananRailBlocks(x, z, r) || plan.solid(x, z, r) || plan.touchesCar(x, z, r - 0.34))
+      return false;
     const support = plan.walks?.sample(x, z);
     if (support?.floor) return false;
     const nearby = plan.walks?.nearby(x, z);
@@ -228,31 +236,57 @@ function trace(start: Point, visit: Visit, last?: Point) {
   return result;
 }
 
+function laneDistance(from: Point, to: Point, gap = distance(from, to)) {
+  // Preserve short crossings for the platform and inside apron. Give the
+  // verge and gate-side pavement precedence on a through walk.
+  return crossesDananBusYard(from, to) ? gap * 6 : gap;
+}
+
+function shortcut(plan: Game, from: WalkPoint, to: WalkPoint) {
+  return !crossesDananBusYard(from, to) && roadClear(plan, from, to, true);
+}
+
 // Yield throughout the search so slow devices can keep rendering and
 // accepting input. Keep the graph immutable across independent searches.
 export function* walkingRoute(
   g: Game,
   id: number | Point,
+  nearTraffic?: Point,
 ): Generator<void, WalkPoint[] | undefined> {
   const stop = typeof id === "number" ? stops[id] : id;
   if (!stop) return;
   const plan = walkingSurvey(g);
+  const busAt = g.busAt;
+  // Keep the long-distance graph stable. At the terminal and on a recovery
+  // near a blockage, check each sample against the current coach footprint.
+  if (busAt)
+    plan.busAt = (x, z, r, h) =>
+      (nearDananBusYard(x, z) ||
+        (!!nearTraffic && Math.abs(x - nearTraffic.x) < 52 && Math.abs(z - nearTraffic.z) < 52)) &&
+      busAt(x, z, r, h);
   const support = g.footSupport;
   const stairs = support?.floor ? yield* exitPath(plan, g.subject, support) : [];
   if (!stairs) return;
   const start = stairs.at(-1) ?? { x: g.subject.x, z: g.subject.z };
-  const route = yield* outside(plan, start, g.underground, stop, id);
+  const route = yield* outside(plan, start, g.underground, stop, id, !!nearTraffic);
   if (route) return stairs.concat(route);
 }
 
-function* outside(plan: Game, start: Point, underground: boolean, stop: Point, id: number | Point) {
+function* outside(
+  plan: Game,
+  start: Point,
+  underground: boolean,
+  stop: Point,
+  id: number | Point,
+  detour: boolean,
+) {
   // A directory pin represents a walkable entrance, not a stamp radius.
   // A short clear approach should never send someone back to the road.
   if (
     typeof id !== "number" &&
     !underground &&
     distance(start, id) < 64 &&
-    roadClear(plan, start, id, true)
+    shortcut(plan, start, id)
   )
     return [id];
   if (!roads) {
@@ -262,9 +296,9 @@ function* outside(plan: Game, start: Point, underground: boolean, stop: Point, i
   }
   const target = typeof id === "number" ? travelTarget(plan, stop, id) : id;
   const path = yield* findPath(roads, plan, start, underground, target, id);
-  if (typeof id === "number") return path;
+  if (typeof id === "number" && (!detour || path)) return path;
   const length = (line: Point[]) =>
-    line.reduce((sum, p, i) => sum + distance(line[i - 1] ?? start, p), 0);
+    line.reduce((sum, p, i) => sum + laneDistance(line[i - 1] ?? start, p), 0);
   if (path && length(path) < distance(start, target) * 1.65 + 18) return path;
   const assisted = yield* findPath(
     roads,
@@ -314,15 +348,16 @@ function* findPath(
     for (const p of [roads.west, roads.east]) visit(p, distance(start, p));
   } else {
     const nearby = roads.around(start, 80).sort((a, b) => distance(start, a) - distance(start, b));
+    const join = nearDananBusYard(start.x, start.z) ? 44 : 27;
     for (const p of nearby) {
       const d = distance(start, p);
-      if (d > 27 && best.size >= 3) break;
-      if (clear(plan, start, p, true)) visit(p, d * 1.12);
+      if (d > join && best.size >= 3) break;
+      if (clear(plan, start, p, true)) visit(p, laneDistance(start, p, d) * 1.12);
       yield;
     }
     if (connections) {
       for (const p of connections.around(start)) {
-        if (walkClear(plan, start, p, true)) visit(p, distance(start, p) * 1.18);
+        if (walkClear(plan, start, p, true)) visit(p, laneDistance(start, p) * 1.18);
         yield;
       }
     }
@@ -336,16 +371,19 @@ function* findPath(
     if (cur.score >= total) break;
     if (gap(p) < range) return trace(start, cur);
     const finish = distance(p, target);
-    if (finish < 75 && cur.length + finish * 1.12 < total && clear(plan, p, target)) {
-      shortest = cur;
-      total = cur.length + finish * 1.12;
+    if (finish < 75) {
+      const length = cur.length + laneDistance(p, target, finish) * 1.12;
+      if (length < total && clear(plan, p, target)) {
+        shortest = cur;
+        total = length;
+      }
     }
     if (p.portal) visit(p.portal, cur.length + distance(p, p.portal), cur);
     const next = roads.neighbors(p, !p.way ? 9 : typeof id === "number" ? 10 : 19);
     if (connections) next.push(...connections.around(p));
     for (const n of next) {
       const weight = !p.way || !n.way ? 1.18 : p.way === n.way ? 1 : 1.08;
-      const length = cur.length + distance(p, n) * weight;
+      const length = cur.length + laneDistance(p, n) * weight;
       if (length < (best.get(n) ?? Infinity) && clear(plan, p, n)) visit(n, length, cur);
     }
     yield;
@@ -355,6 +393,8 @@ function* findPath(
 
 // Allow through traffic to clear before looking for a way around a stopped coach.
 const yieldSeconds = 0.55;
+const stalledSeconds = 2.2;
+const recoverySeconds = 7;
 function coachAhead(g: Game, p: Point, aim: Point, gap: number) {
   if (!g.busAt) return false;
   const dx = (aim.x - p.x) / gap,
@@ -380,9 +420,15 @@ export class WalkingGuide {
   private index = 0;
   private checked: Point | undefined;
   private retry?: Point;
+  private recovery?: { origin: Point; blocked: Point; traffic: boolean };
+  private progress?: { point: Point; remaining: number };
+  private stalled = 0;
+  private yielding = false;
+  private failure?: string;
   constructor(
     private g: Game,
     readonly id: number | Point,
+    private readonly exactArrival = false,
   ) {
     this.from = { ...g.subject };
     this.plan = walkingSurvey(g);
@@ -399,7 +445,8 @@ export class WalkingGuide {
     this.checked = undefined;
     this.retry = undefined;
     this.trafficWait = yieldSeconds;
-    this.search = walkingRoute(this.g, this.id);
+    this.yielding = false;
+    this.search = walkingRoute(this.g, this.id, this.recovery?.origin);
   }
   get state() {
     return this.search ? "planning" : this.line.length ? "ready" : "direct";
@@ -409,6 +456,12 @@ export class WalkingGuide {
   }
   get remaining() {
     return this.aim ? this.lengths[this.index]! + distance(this.g.subject, this.aim) : undefined;
+  }
+  get statusMessage() {
+    if (this.failure) return this.failure;
+    if (!this.following) return;
+    if (this.recovery && this.search) return "前路受阻，正在查找步行绕路";
+    if (this.yielding) return "前方公交占道，稍等片刻";
   }
   private bearing(aim: Point) {
     const { x, z } = this.g.subject;
@@ -433,7 +486,74 @@ export class WalkingGuide {
   toggleFollow() {
     if (!this.aim) return;
     this.following = !this.following;
+    this.resetProgress();
     if (this.following) this.recenterView();
+  }
+  private resetProgress() {
+    this.progress = undefined;
+    this.stalled = 0;
+    this.recovery = undefined;
+    this.yielding = false;
+    this.failure = undefined;
+    this.trafficWait = yieldSeconds;
+  }
+  private endFollow(traffic: boolean) {
+    const p = this.g.subject;
+    const aim = this.aim ?? this.recovery?.blocked ?? p;
+    const step = Math.PI / 4;
+    const away = Math.round((this.bearing(aim) + Math.PI) / step);
+    const retreat = [3, 1.5]
+      .flatMap((reach) =>
+        [0, 1, -1, 2, -2, 3, -3, 4].map((turn) => {
+          const heading = (away + turn) * step;
+          return { x: p.x + Math.sin(heading) * reach, z: p.z - Math.cos(heading) * reach };
+        }),
+      )
+      .find((point) => this.g.loadedAt?.(point) !== false && walkClear(this.g, p, point, true));
+    this.following = false;
+    this.line = [];
+    this.search = undefined;
+    this.dirty = true;
+    this.resetProgress();
+    const direction =
+      retreat &&
+      ["北", "东北", "东", "东南", "南", "西南", "西", "西北"][
+        (Math.round(this.bearing(retreat) / step) + 8) % 8
+      ];
+    this.failure = direction
+      ? "已退出跟随，先向" + direction + "侧空处退开"
+      : traffic
+        ? "已退出跟随，请等公交让出通道"
+        : "已退出跟随，通道暂不可通行";
+    this.retry = { x: p.x, z: p.z };
+  }
+  private checkProgress(dt: number, forward: number) {
+    const point = this.g.subject;
+    const remaining = this.remaining;
+    const mark = this.progress;
+    const movement = Math.max(0.03, forward * 0.48);
+    if (remaining !== undefined) {
+      if (!mark) this.progress = { point: { ...point }, remaining };
+      else if (
+        mark.remaining - remaining > movement &&
+        distance(point, mark.point) > movement / 2
+      ) {
+        this.progress = { point: { ...point }, remaining };
+        this.stalled = 0;
+        if (this.recovery && distance(point, this.recovery.origin) > 4) this.recovery = undefined;
+      }
+    }
+    this.stalled += dt;
+    if (this.recovery) {
+      if (this.stalled >= recoverySeconds || (!this.search && this.stalled >= stalledSeconds)) {
+        this.endFollow(this.yielding || this.recovery.traffic);
+        return false;
+      }
+    } else if (this.stalled >= stalledSeconds && this.aim && !this.g.underground) {
+      this.recovery = { origin: { ...point }, blocked: this.aim, traffic: this.yielding };
+      this.reroute();
+    }
+    return !this.search;
   }
   private preciseTurn(p: Point) {
     const next = this.line[this.index + 1];
@@ -446,6 +566,7 @@ export class WalkingGuide {
       distance(p, next) < 900 &&
       !!(
         nearBoatYard(p.x, p.z, 2) ||
+        nearDananBusYard(p.x, p.z) ||
         this.plan.walks?.nearby(p.x, p.z) ||
         this.plan.walks?.nearby(next.x, next.z)
       )
@@ -474,6 +595,9 @@ export class WalkingGuide {
     }
     this.trafficWait -= dt;
     if (this.trafficWait > 0) return false;
+    // Use the terminal's surveyed walkways when a row of buses is blocking
+    // the route. A single sideways step here can turn into another lane.
+    if (nearDananBusYard(p.x, p.z)) return false;
     this.trafficWait = 0.3;
     // A short-lived obstruction may simply cross the road. If the
     // coach yields, align the bypass with the route beyond the bend,
@@ -505,6 +629,7 @@ export class WalkingGuide {
           this.line.splice(this.index, i - this.index, ...turns);
           this.from = { ...p };
           this.measure();
+          this.progress = undefined;
           this.dirty = true;
           this.trafficWait = yieldSeconds;
           return true;
@@ -520,15 +645,26 @@ export class WalkingGuide {
     if (!this.following) return;
     if (g.manualView > 0 || !g.walkingOnGround || y < 0 || Math.abs(x) > y * 0.2) {
       this.following = false;
+      this.resetProgress();
       return;
     }
-    if (!this.aim || !y) return;
+    if (!y) {
+      this.progress = undefined;
+      this.stalled = 0;
+      this.yielding = false;
+      this.trafficWait = yieldSeconds;
+      return;
+    }
+    if (!this.checkProgress(dt, y) || !this.aim) return { x: 0, y: 0 };
     const gap = distance(g.subject, this.aim);
     const onStairs = !!(this.aim.floor || g.footSupport);
-    const corner = gap < 0.52 && this.preciseTurn(g.subject);
-    if (!onStairs && !corner && gap < 0.5) return;
+    const cornerDistance = nearDananBusYard(g.subject.x, g.subject.z) ? 2.2 : 0.52;
+    const corner = gap < cornerDistance && this.preciseTurn(g.subject);
+    const exact = this.exactArrival && this.index === this.line.length - 1;
+    if (!onStairs && !corner && !exact && gap < 0.5) return;
     if (gap < 0.018) return { x: 0, y: 0 };
-    if (!onStairs && !this.passCoach(this.aim, gap, dt)) return { x: 0, y: 0 };
+    this.yielding = !onStairs && !this.passCoach(this.aim, gap, dt);
+    if (this.yielding) return { x: 0, y: 0 };
     const heading = this.bearing(this.aim);
     if (!steady) {
       const delta = angleDiff(heading, g.view);
@@ -538,7 +674,8 @@ export class WalkingGuide {
     // Give the next HUD tick time to choose a safe turn at the landing,
     // even with sprint held and automatic camera rotation disabled.
     const strength = Math.hypot(x, y);
-    const amount = onStairs || corner ? Math.min(strength, 0.13 + gap * 0.49) : strength;
+    const limit = exact ? Math.max(0.035, gap * 0.25) : onStairs || corner ? 0.13 + gap * 0.49 : 1;
+    const amount = Math.min(strength, limit);
     return { x: amount * Math.sin(relative), y: amount * Math.cos(relative) };
   }
   // Work within a small fraction of the HUD refresh. A changed destination
@@ -549,7 +686,10 @@ export class WalkingGuide {
     const p: WalkPoint = floor
       ? { x: this.g.subject.x, z: this.g.subject.z, floor }
       : this.g.subject;
-    if (this.retry && distance(this.retry, p) > 10) this.reroute();
+    if (this.retry && distance(this.retry, p) > (this.failure ? 3 : 10)) {
+      this.resetProgress();
+      this.reroute();
+    }
     if (this.search) {
       const end = performance.now() + 3;
       do {
@@ -558,10 +698,14 @@ export class WalkingGuide {
           this.search = undefined;
           this.line = next.value ?? [];
           this.measure();
+          this.progress = undefined;
           if (!this.line.length) {
-            this.following = false;
-            this.retry = { ...p };
-          }
+            if (this.recovery) this.endFollow(this.recovery.traffic);
+            else {
+              this.following = false;
+              this.retry = { ...p };
+            }
+          } else if (this.recovery) this.stalled = 0;
           break;
         }
       } while (performance.now() < end);
@@ -596,13 +740,13 @@ export class WalkingGuide {
       next &&
       gap < 1.6 &&
       ((gap < (this.preciseTurn(p) ? 0.018 : 0.52) && !support && !this.aim.floor) ||
-        roadClear(clearance, p, next, true))
+        shortcut(clearance, p, next))
     )
       this.index++;
     if (this.g.underground) return;
     for (let i = Math.min(this.index + 5, this.line.length - 1); i > this.index; i--) {
       const to = this.line[i]!;
-      if (distance(p, to) < 22 && roadClear(clearance, p, to, true)) {
+      if (distance(p, to) < 22 && shortcut(clearance, p, to)) {
         this.index = i;
         break;
       }

@@ -1,3 +1,9 @@
+import {
+  nanputuoApproach,
+  nanputuoIndex,
+  nanputuoKey,
+} from "../../../../backend-service/landmarks";
+import { nanputuoStop } from "./nanputuo-stop";
 import { buildingApproach } from "./building-approach";
 import { touchActions } from "./touch-actions";
 import { afterPlayable } from "./daylight";
@@ -86,6 +92,7 @@ const arrivalNotice = (target: WalkTarget) =>
 type WalkRequest = { guide?: WalkingGuide; failed?: boolean };
 export class Input {
   openReward?: () => void;
+  nearbyFront?: Point & { name: string };
   ride?: import("./passenger").Passenger;
   trials?: import("./trials").Trials;
   constructor(
@@ -143,7 +150,9 @@ export class Input {
       this.walk = undefined;
       return;
     }
-    if (waypoint && !g.underground && distance(g.player, waypoint) < 1.65) {
+    // The usual arrival radius extends into a bus lane at the south terminal.
+    const wait = waypoint?.key === "p389932" || waypoint?.key === "south-wait";
+    if (waypoint && !g.underground && distance(g.player, waypoint) < (wait ? 0.4 : 1.65)) {
       // End an assisted approach at the entrance. A free walker keeps control.
       if (this.navigation?.following) {
         this.clearInput();
@@ -164,7 +173,7 @@ export class Input {
       this.walk = request;
       void Promise.all([import("./walking-route"), this.district()])
         .then(([mod]) => {
-          if (request === this.walk) request.guide = new mod.WalkingGuide(g, destination);
+          if (request === this.walk) request.guide = new mod.WalkingGuide(g, destination, wait);
         })
         .catch(() => {
           if (request !== this.walk) return;
@@ -198,7 +207,10 @@ export class Input {
         target.key === "b382375" ||
         target.key === "b382373" ||
         target.key === "b382419" ||
-        target.key === "b382417")
+        target.key === "b382417" ||
+        target.key === "b382413" ||
+        target.key === "b392865" ||
+        target.key === nanputuoKey)
     )
       return target;
   }
@@ -487,18 +499,41 @@ export class Input {
       this.g.walkingOnGround && !this.g.underground && !support?.floor
         ? museumApproach(x, z)
         : undefined;
+    const temple =
+      this.g.walkingOnGround && !support?.floor && !this.g.underground
+        ? nanputuoApproach(x, z)
+        : undefined;
+    const library =
+      this.g.walkingOnGround &&
+      !this.g.underground &&
+      Math.abs(x + 834) < 10.4 &&
+      z > -449.4 &&
+      z < -424;
+    const nearby = this.nearbyFront;
+    const frontage =
+      nearby && this.g.walkingOnGround && !this.g.underground && distance(this.g.player, nearby) < 3
+        ? nearby.name
+        : undefined;
     const local =
-      museum === "b382375"
-        ? "鲁迅纪念馆 · 集美一"
-        : museum === "b382373"
-          ? "百年校史馆 · 群贤一"
-          : approach === "b382419"
-            ? "祖营楼（嘉庚四）"
-            : approach === "b382417"
-              ? "钟铭选楼（嘉庚五）"
-              : support?.floor
-                ? closest.name
-                : (this.arrival?.reference?.label ?? this.arrival?.outside ?? this.arrival?.name);
+      temple?.label ??
+      (library && !this.arrival?.reference
+        ? z < -436.5
+          ? "图书馆 · 南门"
+          : "图书馆"
+        : museum === "b382375"
+          ? "鲁迅纪念馆 · 集美一"
+          : museum === "b382373"
+            ? "百年校史馆 · 群贤一"
+            : approach === "b382419"
+              ? "祖营楼（嘉庚四）"
+              : approach === "b382417"
+                ? "钟铭选楼（嘉庚五）"
+                : support?.floor
+                  ? closest.name
+                  : (this.arrival?.reference?.label ??
+                    this.arrival?.outside ??
+                    this.arrival?.name ??
+                    frontage));
     const sign = support?.floor ? this.g.walks?.roomAt(x, z, support.y) : undefined;
     const atLectern =
       support?.floor === 2 && !support.deck.count && sign
@@ -574,11 +609,15 @@ export class Input {
       ? reference.label + " · " + reference.hint
       : onward
         ? undefined
-        : approach === "b382419" || this.arrival?.key === "b382419"
-          ? "祖营楼 · 仅外观"
-          : this.arrival?.key === "b377588"
-            ? "颂恩楼 · 可上正阶参观门廊"
-            : undefined;
+        : library || this.arrival?.key === "b382413"
+          ? "图书馆 · 可上正阶，阅览室暂未开放"
+          : temple
+            ? "南普陀寺 · 可到山门前参观，殿内未开放"
+            : approach === "b382419" || this.arrival?.key === "b382419"
+              ? "祖营楼 · 仅外观"
+              : this.arrival?.key === "b377588"
+                ? "颂恩楼 · 可上正阶参观门廊"
+                : undefined;
     guide(
       this.g,
       this.goal,
@@ -874,7 +913,20 @@ export class Input {
         const btn = document.createElement("button");
         btn.textContent = i + 1 + "  " + stop.name;
         btn.onclick = () => {
-          this.selectGoal(i);
+          if (i === nanputuoIndex && this.g.walkingOnGround) {
+            const { name, key, walk, look } = nanputuoStop;
+            this.followPoint(
+              {
+                key,
+                name,
+                x: walk[0],
+                z: walk[1],
+                entrance: { x: look[0], z: look[1] },
+                pitch: -0.14,
+              },
+              false,
+            );
+          } else this.selectGoal(i);
           this.menu.close();
         };
         btn.title = "导航到" + stop.name;

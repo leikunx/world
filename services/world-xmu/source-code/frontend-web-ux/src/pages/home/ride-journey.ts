@@ -41,36 +41,73 @@ export function stoppedAt(leg: Leg, buses: Bus[]) {
   );
 }
 
+export type DepartureIssue = "no-coach" | "queue" | "parked-car" | "player" | "pedestrian";
+
+type DepartureTraffic = {
+  bodies: () => Body[];
+  advance: (holdDananEntry: boolean) => void;
+  moved?: () => void;
+  fixed?: { car: Body; player?: Body };
+  blocked?: (issue: DepartureIssue) => void;
+};
+
 // The ticket skips to a departure at an empty berth. Keep the same fleet,
 // run and platform as ordinary service. A coach already here always wins.
 // While the berth is in use, let the other bus (and people) clear it first.
 export function* findDeparture(
   leg: Leg,
   buses: Bus[],
-  traffic: { bodies: () => Body[]; advance: () => void; moved?: () => void },
+  traffic: DepartureTraffic,
 ): Generator<number, Bus | undefined> {
   const { route, from } = leg;
   const eligible = buses.filter((b) => b.runs.includes(route));
-  if (!eligible.length) return;
-  const pose = coachPose(route, from.s, eligible[0]!.scale);
-  for (let tick = 0; tick <= 900; tick++) {
+  if (!eligible.length) {
+    traffic.blocked?.("no-coach");
+    return;
+  }
+  const here = stoppedAt(leg, buses);
+  const scale = eligible[0]!.scale;
+  const pose = coachPose(route, from.s, scale);
+  if (traffic.fixed) {
+    const { car, player } = traffic.fixed;
+    const blocksLane = (body: Body, start: number) => {
+      for (let d = start; d <= 12; d++)
+        if (overlaps(body, coachPose(route, from.s + d, scale), 0.13)) return true;
+      return false;
+    };
+    // At an arrived coach, the passenger boards before it pulls out. A
+    // parked car remains in the lane after boarding and can still block it.
+    if (player && (here ? overlaps(player, here.pose, 0.13) : blocksLane(player, -5))) {
+      traffic.blocked?.("player");
+      return;
+    }
+    if (blocksLane(car, here ? 0 : -5)) {
+      traffic.blocked?.("parked-car");
+      return;
+    }
+  }
+  if (here) return here;
+  // Hold new arrivals outside the depot while the other lines leave the
+  // shared berth. The hold ends as soon as the ticket search ends.
+  const danan = from.id === "south";
+  const budget = danan ? 1800 : 900;
+  const distance = (b: Bus) =>
+    b.track !== route
+      ? Infinity
+      : b.s <= from.s
+        ? from.s - b.s
+        : route.loop
+          ? from.s + route.length - b.s
+          : Infinity;
+  const pedestrians = () => traffic.bodies().some((b) => overlaps(b, pose, 0.13));
+  for (let tick = 0; tick <= budget; tick++) {
     const here = stoppedAt(leg, buses);
     if (here) return here;
-    // Use the next coach on this line. An inbound coach very close to
-    // the stop must finish braking, not visibly jump into the platform.
-    const distance = (b: Bus) =>
-      b.track !== route
-        ? Infinity
-        : b.s <= from.s
-          ? from.s - b.s
-          : route.loop
-            ? from.s + route.length - b.s
-            : Infinity;
-    const next = eligible.reduce((a, b) => (distance(a) <= distance(b) ? a : b));
-    if (
-      !buses.some((b) => !b.away && overlaps(b.pose, pose, 0.7)) &&
-      !traffic.bodies().some((b) => overlaps(b, pose, 0.13))
-    ) {
+    const occupied = buses.some((b) => !b.away && overlaps(b.pose, pose, 0.7));
+    if (!occupied && !pedestrians()) {
+      // A coach already close to the platform finishes braking before
+      // boarding. Use the next eligible coach once the berth has cleared.
+      const next = eligible.reduce((a, b) => (distance(a) <= distance(b) ? a : b));
       if (next.track !== route || next.s > from.s) next.trips++;
       next.run = next.runs.indexOf(route);
       next.track = route;
@@ -83,10 +120,11 @@ export function* findDeparture(
       traffic.moved?.();
       return next;
     }
-    if (tick === 900) break;
-    traffic.advance();
+    if (tick === budget) break;
+    traffic.advance(danan);
     yield (tick + 1) / 10;
   }
+  traffic.blocked?.(pedestrians() ? "pedestrian" : "queue");
 }
 
 export function upcoming(route: Route, next: number) {

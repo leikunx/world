@@ -2,6 +2,7 @@ import Danan from "../../../../../data/survey/inscriptions/Danan.json" with { ty
 import * as T from "three";
 import { terrainHeight } from "./relief";
 import { gateStone } from "./gate-stone";
+import { dananFrame, flowerBed } from "./danan-planting";
 import { flowers } from "./plants";
 import { Campus, post, round } from "./campus";
 
@@ -174,15 +175,13 @@ export function dananGate(c: Campus) {
       }
       lantern(c, 8.28, 0.44);
     },
-    -745.8,
-    -510,
-    -1.972,
+    ...dananFrame,
     0,
   );
-  c.place(-745.8, -510, -1.972);
+  c.place(...dananFrame);
   floweringTrees(c);
   for (const s of [-1, 1]) {
-    for (const z of [2.1, 5.7, 9.3]) flowerBed(c, s * 8.46, z);
+    for (const z of flowerBed.depths) plantFlowers(c, s * flowerBed.x, z);
     gateRail(c, s);
   }
   c.place();
@@ -201,9 +200,9 @@ function floweringTrees(c: Campus) {
       }
     }
 }
-function flowerBed(c: Campus, x: number, z: number) {
+function plantFlowers(c: Campus, x: number, z: number) {
   c.box(x, 0.16, z, 5.97, 0.32, 1.41, "#887164");
-  c.box(x, 0.327, z, 6.07, 0.083, 1.52, "#d8cebf");
+  c.box(x, 0.327, z, flowerBed.width, 0.083, flowerBed.depth, "#d8cebf");
   c.box(x, 0.377, z, 5.88, 0.04, 1.37, "#382d22");
   for (let i = 0; i < 21; i++) {
     const px = x + i * 0.27 - 2.7;

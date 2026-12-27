@@ -1,4 +1,5 @@
 import { table } from "./social-table";
+import { nanputuoApproach, nanputuoBounds, nanputuoKey, nanputuoNeighbors } from "./landmarks";
 export type Point3 = { x: number; z: number; y: number };
 export const sites = table.rows.map(
   ([key, name, kind, x, z, walkX, walkZ, ceiling, doors, outline]) => ({
@@ -33,6 +34,10 @@ function cover(s: Site, x: number, z: number, u = x, v = z) {
   }
 }
 for (const s of sites) {
+  if (s.key === nanputuoKey) {
+    const { west, north, east, south } = nanputuoBounds;
+    cover(s, west, north, east, south);
+  }
   cover(s, s.walkX, s.walkZ);
   cover(s, s.x, s.z);
   for (let i = 0; i < s.doors.length; i += 2) cover(s, s.doors[i]!, s.doors[i + 1]!);
@@ -45,6 +50,13 @@ for (const s of sites) {
 export function metres(s: Site, p: Point3) {
   const { x, z } = p;
   if (p.y > s.ceiling) return Infinity;
+  if (s.key === nanputuoKey || nanputuoNeighbors.has(s.key)) {
+    const approach = nanputuoApproach(x, z);
+    if (approach) {
+      if (s.key === nanputuoKey) return 0;
+      if (approach.reserved.includes(s.key)) return Infinity;
+    }
+  }
   const dist = (u: number, v: number) => (x - u) ** 2 + (z - v) ** 2;
   let best = Math.min(dist(s.walkX, s.walkZ), dist(s.x, s.z));
   for (let i = 0; i < s.doors.length; i += 2)

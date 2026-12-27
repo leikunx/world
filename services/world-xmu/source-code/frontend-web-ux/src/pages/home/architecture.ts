@@ -6,6 +6,7 @@ import { bayWidth } from "./porch-plan";
 import { lawPortico, scienceWalls } from "./campus-approaches";
 import { fengyu } from "./fengyu";
 import { campusRoof } from "./campus-roofs";
+import { drawTemplePagodas, templePagodaOutlines } from "./temple-pagodas";
 import { songen } from "./songen";
 import { historic } from "./historic";
 import { terrainHeight } from "./relief";
@@ -256,6 +257,8 @@ function towers(c: Campus, x: number, z: number, h: number) {
   c.place();
 }
 
+const pagodaLots = new Set<number>(templePagodaOutlines.map(({ id }) => id));
+
 export function buildings(c: Campus) {
   c.lot = "群贤楼群 · 156122784";
   historic(c);
@@ -285,6 +288,8 @@ export function buildings(c: Campus) {
               : p,
         height,
       );
+    // The shared pagoda geometry below uses these registered footprints.
+    if (!c.scene.userData.recordLot && pagodaLots.has(id)) continue;
     const { x, z } = span(p);
     c.base = terrainHeight(x, z);
     if ([1486350758, 1486350759, 451482426, 156122784].includes(id) || livingBuilding(c, id)) {
@@ -311,6 +316,7 @@ export function buildings(c: Campus) {
     } else if (height < 70) wing(c, p, height, id % 3 ? stone : "#cd8864", id);
     c.base = undefined;
   }
+  if (!c.scene.userData.recordLot) drawTemplePagodas(c, terrainHeight);
 }
 
 export function nanputuo(c: Campus) {

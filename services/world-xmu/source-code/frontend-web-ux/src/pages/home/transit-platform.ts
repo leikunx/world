@@ -1,3 +1,4 @@
+import { dananWaitingPoint } from "./danan-pedestrian";
 import { terrainHeight } from "./relief";
 import { type Kerb } from "./transit-path";
 import { type Obstacle } from "./game";
@@ -54,7 +55,10 @@ export function furniture(p: Kerb): Obstacle[] {
 
 // Face the readable side of the timetable while staying clear of the lane.
 export function waitingPoint(p: Kerb, side = 1) {
-  const point = beside(p, (p.flag ? 1.6 : 3.85) * side, p.flag ? -1.25 : -1.42);
+  const point =
+    p.id === "south" && side === 1
+      ? { ...dananWaitingPoint }
+      : beside(p, (p.flag ? 1.6 : 3.85) * side, p.flag ? -1.25 : -1.42);
   const target = beside(p, -side * 0.48, p.flag ? -0.71 : -0.34);
   return { point, yaw: Math.atan2(target.x - point.x, point.z - target.z) };
 }

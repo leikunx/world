@@ -1,6 +1,14 @@
 import type { Transit } from "./transit";
 import type { Bus } from "./transit-fleet";
-import { directions, findDeparture, stoppedAt, upcoming, type Leg } from "./ride-journey";
+import {
+  directions,
+  findDeparture,
+  stoppedAt,
+  upcoming,
+  type DepartureIssue,
+  type Leg,
+} from "./ride-journey";
+import type { Point } from "./game";
 import { platforms, type PlatformId } from "./transit-stops";
 
 const artwork = `<svg aria-hidden="true" viewBox="0 0 160 80">
@@ -19,12 +27,21 @@ const artwork = `<svg aria-hidden="true" viewBox="0 0 160 80">
     <circle cx="13" cy="31" r="6" fill="#173f4c"/><circle cx="52" cy="31" r="6" fill="#173f4c"/>
   </g></svg>`;
 
+const failureMessages: Record<DepartureIssue, string> = {
+  "no-coach": "这条线路暂时没有可用车辆。",
+  queue: "公交车还在排队通行。",
+  "parked-car": "有停放的车辆挡住公交车道。",
+  player: "请先离开公交车道，到站牌旁候车。",
+  pedestrian: "有行人经过上车处。",
+};
+
 export function chooseRide(
   panel: HTMLDialogElement,
   transit: Transit,
   station: PlatformId,
   preferred: string | undefined,
   take: (b: Bus, l: Leg) => void,
+  guide: (point: Point, id: PlatformId) => void,
 ) {
   const { routes, fleet } = transit;
   const options = directions(routes, station);
@@ -47,11 +64,12 @@ export function chooseRide(
       </div>
       <p id="rideItinerary"></p>
       <p id="rideMessage" role="status"></p>
-      <div class="rideButtons"><button id="rideBack">返回</button><button id="rideStart"></button></div>
+      <div class="rideButtons"><button id="rideBack">返回</button><button id="rideRecovery" hidden></button><button id="rideStart"></button></div>
     </div>`;
   const get = (id: string) => panel.querySelector<HTMLElement>("#" + id)!;
   const selector = get("rideRoute") as HTMLSelectElement;
   const go = get("rideStart") as HTMLButtonElement;
+  const recovery = get("rideRecovery") as HTMLButtonElement;
   const msg = get("rideMessage");
   const stop = platforms[station][0];
   const [from, next] = panel.querySelectorAll(".rideLine b");
@@ -61,6 +79,16 @@ export function chooseRide(
     const line = o.route.line;
     selector.add(new Option(line.number + "　往" + o.from.to, String(i)));
   }
+  // A coach seen entering the terminal may have no playable onward leg.
+  const arrivals = new Set<string>();
+  if (station === "south") {
+    for (const route of routes) {
+      if (route.line.service !== "限行绕行" && route.calls.some((call) => call.id === station))
+        arrivals.add(route.line.number);
+    }
+    for (const option of options) arrivals.delete(option.route.line.number);
+  }
+  const dropOff = arrivals.size ? "本站仅下客　" + [...arrivals].join("、") : "";
   const present =
     options.find((o) => o.route.line.number === preferred) ??
     options.find((o) => stoppedAt(o, fleet.buses)) ??
@@ -68,6 +96,8 @@ export function chooseRide(
   selector.selectedIndex = options.indexOf(present);
   let selected = present;
   function show() {
+    recovery.hidden = true;
+    go.hidden = false;
     selected = options[selector.selectedIndex]!;
     const { route, from: origin, next: to, distance } = selected;
     next!.textContent = platforms[to.id][0];
@@ -76,6 +106,7 @@ export function chooseRide(
     const calls = upcoming(route, start + 1);
     get("rideItinerary").textContent =
       (route.loop ? "环线" : "沿途") + "　" + calls.map((c) => platforms[c.id][0]).join(" › ");
+    if (dropOff) get("rideItinerary").append(document.createElement("br"), dropOff);
     const now = stoppedAt(selected, fleet.buses);
     go.textContent = now ? "上车" : "乘坐下一班";
     msg.textContent =
@@ -85,11 +116,48 @@ export function chooseRide(
   selector.onchange = show;
   show();
   get("rideBack").onclick = get("rideCancel").onclick = () => panel.close();
+  function recover(issue: DepartureIssue) {
+    go.disabled = selector.disabled = false;
+    msg.textContent = failureMessages[issue];
+    go.textContent = "重新候车";
+    const local = issue === "player";
+    const { route, from } = selected;
+    const id = local
+      ? station
+      : upcoming(route, route.calls.indexOf(from) + 1).find(
+          ({ id }) =>
+            id !== station &&
+            directions(routes, id).some((leg) => leg.route === route) &&
+            transit.waitingPlace(id),
+        )?.id;
+    if (!id || !transit.waitingPlace(id)) return;
+    recovery.textContent = local ? "去候车区" : "步行去" + platforms[id][0];
+    recovery.hidden = false;
+    go.hidden = local;
+    recovery.onclick = () => {
+      const point = transit.waitingPlace(id);
+      if (!point) {
+        msg.textContent = "候车区暂时无法通行。";
+        return;
+      }
+      panel.close();
+      guide(point, id);
+    };
+    if (local) recovery.focus({ preventScroll: true });
+  }
   go.onclick = async () => {
     if (go.disabled) return;
     go.disabled = selector.disabled = true;
+    recovery.hidden = true;
     go.textContent = "候车中…";
-    const search = findDeparture(selected, fleet.buses, transit.skipWait());
+    let issue: DepartureIssue = "queue";
+    const search = findDeparture(
+      selected,
+      fleet.buses,
+      transit.skipWait((reason) => {
+        issue = reason;
+      }),
+    );
     // Show the ticket being accepted and allow a pending Back to cancel.
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     try {
@@ -100,9 +168,7 @@ export function chooseRide(
         while (!result.done && performance.now() < end) result = search.next();
         if (result.done) {
           if (!result.value) {
-            go.disabled = selector.disabled = false;
-            msg.textContent = "站台被占用，请检查车道上的汽车或换一站。";
-            go.textContent = "重新候车";
+            recover(issue);
             return;
           }
           take(result.value, selected);

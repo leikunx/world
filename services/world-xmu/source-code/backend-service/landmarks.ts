@@ -32,3 +32,64 @@ export const stops = [
 ];
 // Include the outermost modeled buildings and enough room to approach their eaves.
 export const bounds = { west: -2250, east: 1650, north: -1120, south: 715 };
+
+// Match the door axis in architecture.ts and the steps and towers in panorama.ts.
+export const nanputuoFrame = { x: -853, z: -703, axis: -0.37 };
+const nanputuoCos = Math.cos(nanputuoFrame.axis);
+const nanputuoSin = Math.sin(nanputuoFrame.axis);
+
+export const nanputuoIndex = 3;
+export const nanputuoKey = "stop-" + nanputuoIndex;
+const nanputuoName = stops[nanputuoIndex]!.name;
+
+// Pond 164548746 in siming.json, clockwise in world X/Z. Keep the check
+// in the shared passport service without loading the entire campus map.
+const shore: [number, number][] = [
+  [-874.5, -647.6],
+  [-842.9, -635.3],
+  [-830.7, -668.9],
+  [-862.8, -681.1],
+];
+const banks = shore.map(([x, z], i) => {
+  const [u, v] = shore[(i + 1) % shore.length]!;
+  const length = Math.hypot(u - x, v - z);
+  return { x, z, nx: (z - v) / length, nz: (u - x) / length };
+});
+
+export const nanputuoBounds = { west: -900, south: -627, east: -820, north: -705 };
+const eastBankOutline = "osm-1520559235";
+const stepsOutline = "osm-164548745";
+const westOutline = "osm-1520559236";
+
+const pond = { label: nanputuoName + " · 池畔", reserved: [eastBankOutline] };
+const court = {
+  label: nanputuoName + " · 前场",
+  reserved: [stepsOutline, westOutline, eastBankOutline],
+};
+const steps = { label: nanputuoName + " · 山门台阶", reserved: [stepsOutline] };
+const tower = { label: nanputuoName + " · 西侧塔前", reserved: [westOutline] };
+
+export const nanputuoNeighbors: ReadonlySet<string> = new Set(court.reserved);
+
+export function nanputuoApproach(x: number, z: number) {
+  const { west, east, north, south } = nanputuoBounds;
+  if (x < west || x > east || z < north || z > south) return;
+  const dx = x - nanputuoFrame.x;
+  const dz = z - nanputuoFrame.z;
+  const across = dx * nanputuoCos - dz * nanputuoSin;
+  const front = dx * nanputuoSin + dz * nanputuoCos;
+  if (front < 7 || front > 66) return;
+
+  let fromBank = -Infinity;
+  for (const bank of banks) {
+    fromBank = Math.max(fromBank, (x - bank.x) * bank.nx + (z - bank.z) * bank.nz);
+  }
+  if (fromBank < 0) return;
+
+  if (front <= 20 && Math.abs(across) <= 16) return steps;
+  // The west side narrows toward the pond and leaves the separate footprint's
+  // published walking point outside the temple approach.
+  if (front <= 35 && across <= -6 && across >= -23 - Math.max(0, 20 - front)) return tower;
+  if (front >= 15 && front < 24 && across >= -8 && across <= 37) return court;
+  if (fromBank <= 6) return pond;
+}

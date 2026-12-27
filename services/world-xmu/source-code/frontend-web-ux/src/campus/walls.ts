@@ -1,4 +1,5 @@
 import { drawSails } from "../pages/home/sail-profile";
+import { drawTemplePagodas } from "../pages/home/temple-pagodas";
 import { furongHouse } from "../pages/home/furong-houses";
 import { furongHouses } from "../pages/home/furong-plan";
 import { coastalRows } from "../pages/home/coastal-row-plan";
@@ -133,6 +134,8 @@ export function sandboxWalls(material: Material, data: Ground = __WALL_GROUND__)
   apartmentCourts(pen, height);
   northTowers(pen, height);
   drawSails(pen, height);
+  // The archival sandbox ground is flat around both mapped stone towers.
+  drawTemplePagodas(pen, () => 0);
   furongHouses.forEach(([x, z], i) => {
     pen.base = height(x, z);
     furongHouse(pen, i + 1);
