@@ -1,4 +1,10 @@
 import { isUnverifiedBuildingName } from "./numbered-building-name";
+import {
+  chemistryBuildingOrder,
+  chemistryQueries,
+  eaCoffeeHistory,
+  lingyunParkingApproach,
+} from "./campus-search-context";
 import { communityServiceReferences } from "./community-services";
 import { hostFacility } from "./host-facility";
 import { districtFronts } from "./district-fronts";
@@ -342,7 +348,7 @@ function directoryEntry(p: Place): Place {
       };
   }
   const front = exteriorVisit(p.key);
-  if (front) return { ...p, ...front };
+  if (front) return { ...p, ...front, ...(chemistryBuildingOrder.has(p.key) && { noStamp: true }) };
   const stop = museumWalk(p.key);
   if (!stop) return p;
   const museum = museumStops.find((entry) => entry.site === p.key)!;
@@ -427,6 +433,19 @@ function normalized(s: string) {
     .replace(/[〇一二三四五六七八九]/g, (c) => String(digits.indexOf(c)))
     .replace(/0+(?=\d)/g, (m, i, v) => (i && /\d/.test(v[i - 1]) ? m : ""));
 }
+const historyQueries = new Set([eaCoffeeHistory.name, ...eaCoffeeHistory.aliases].map(normalized));
+const parkingQueries = new Set(lingyunParkingApproach.aliases.map(normalized));
+
+export function matchingDirectoryHistory(query: string, category = "") {
+  if ((!category || category === eaCoffeeHistory.kind) && historyQueries.has(normalized(query)))
+    return eaCoffeeHistory;
+}
+
+export function matchingParkingApproach(key: string, query: string) {
+  if (key === lingyunParkingApproach.placeKey && parkingQueries.has(normalized(query)))
+    return lingyunParkingApproach;
+}
+
 // Index route descriptions separately from the alternative names shown on
 // place cards. Include sites with custom arrival points (e.g. 颂恩楼) too.
 function artStairs(side: "西" | "南", ...extra: string[]) {
@@ -501,8 +520,21 @@ export function searchPlaces(query: string, category: string) {
     Math.min(
       ...keys.get(p)!.map((v) => (v === q ? 0 : v.startsWith(q) ? 1 : v.includes(q) ? 2 : 3)),
     );
-  const matches = list.filter((p) => score(p) < 3);
-  const rank = q === "楼梯" ? (p: Place) => stairOrder.get(p.key) ?? stairOrder.size : score;
+  const chemistry = chemistryQueries.has(q);
+  const parking = parkingQueries.has(q);
+  const matches = list.filter(
+    (p) =>
+      (chemistry && chemistryBuildingOrder.has(p.key)) ||
+      (parking && p.key === lingyunParkingApproach.placeKey) ||
+      score(p) < 3,
+  );
+  const rank = (p: Place) => {
+    if (q === "楼梯") return stairOrder.get(p.key) ?? stairOrder.size;
+    if (chemistry)
+      return chemistryBuildingOrder.get(p.key) ?? chemistryBuildingOrder.size + score(p);
+    if (parking && p.key === lingyunParkingApproach.placeKey) return -1;
+    return score(p);
+  };
   return matches.sort(
     (a, b) =>
       rank(a) - rank(b) || Number(normalized(b.name) === q) - Number(normalized(a.name) === q),

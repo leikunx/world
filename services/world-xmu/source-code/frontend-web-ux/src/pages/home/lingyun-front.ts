@@ -7,9 +7,11 @@ import type { ResidenceFront } from "./residence-front";
 // The campus map supplies the building numbers. The porch and sign
 // placement come from the existing game façades.
 const addresses = [
+  ["b393383", "凌云4", 560035885, 2],
   ["b393381", "凌云5", 560035884, 2],
   ["b394429", "凌云8", 560035886, 3],
   ["b394432", "凌云9", 560035887, 3],
+  ["b394444", "凌云10", 560035888, 0],
 ] as const;
 
 export const lingyunFascia = { depth: 2.113, height: 3.388 };
@@ -34,7 +36,8 @@ export const lingyunDoorways = addresses.flatMap(([key, name, id, edge]) => {
     x,
     z,
     yaw,
-    walk: [arrival.walk[0]!, arrival.walk[1]!],
+    // Leave camera room on the door side of the green rail at 凌云4.
+    walk: key === "b393383" ? [x + 5.2 * s, z + 5.2 * c] : [arrival.walk[0]!, arrival.walk[1]!],
     look: [x + porchPlate.depth * s, z + porchPlate.depth * c],
     pitch: 0.025,
   };
@@ -46,7 +49,7 @@ export const lingyunFronts: Readonly<Partial<Record<string, ResidenceFront>>> = 
 );
 
 export function lingyunFrontAt(x: number, z: number) {
-  if (x < -415 || x > -368 || z < -591 || z > -538) return;
+  if (x < -415 || x > -319 || z < -592 || z > -538) return;
   return lingyunDoorways.find(({ front, s, c }) => {
     const dx = x - front.x;
     const dz = z - front.z;

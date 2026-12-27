@@ -1,3 +1,4 @@
+import { chemistryStart, chemistryTour } from "./chemistry-tour";
 import { seafrontTour } from "./seafront-tour";
 import { furongTour } from "./furong-tour";
 export { stairStarts } from "./stair-starts";
@@ -110,6 +111,7 @@ export const guideEntries = new Map(
 // A high viewpoint may be over a roof. Prefer the corresponding ground
 // camera and let Game.teleport validate its footprint before walking.
 export function walkFromScene(scene: GuidedScene, angle: number) {
+  if (scene === chemistryTour) return chemistryStart(angle);
   if (scene.id === "art" && angle === 0)
     return [entranceView.point, entranceView.yaw, entranceView.pitch] as const;
   const chapter = scene.chapters?.[angle];
@@ -136,10 +138,38 @@ export function sceneGuide(
   place: HTMLSelectElement,
   open: () => void,
   select: (n: number) => void,
+  game: import("./game").Game,
 ) {
   const panel = el("sceneGuide");
   let picker: HTMLSelectElement | undefined;
   let collegePicker: HTMLSelectElement | undefined;
+  let chemistry: ReturnType<typeof import("./chemistry-picker").chemistryPicker> | undefined;
+  let selectedChapter: number | undefined;
+  let loading = false;
+  function close() {
+    selectedChapter = undefined;
+    chemistry?.hide();
+  }
+  function showChemistry(angle: number) {
+    selectedChapter = angle;
+    if (chemistry) return chemistry.display(angle);
+    if (loading) return;
+    loading = true;
+    void import("./chemistry-picker")
+      .then(({ chemistryPicker }) => {
+        if (selectedChapter === undefined) return;
+        chemistry = chemistryPicker(panel, select, game);
+        chemistry.display(selectedChapter);
+      })
+      .catch(() => {
+        // The ordinary lens arrows still reach every door without the chooser.
+        if (selectedChapter !== undefined)
+          el("sceneNote").textContent = "楼宇卡片暂时无法加载，可用取景箭头切换楼门。";
+      })
+      .finally(() => {
+        loading = false;
+      });
+  }
   for (const { prefix, label, list } of groups) {
     const group = document.createElement("optgroup");
     group.label = label;
@@ -160,6 +190,7 @@ export function sceneGuide(
   el("prevScene").onclick = () => step(-1);
   el("nextScene").onclick = () => step(1);
   return {
+    close,
     requested(search: URLSearchParams) {
       for (const { prefix, list } of groups) {
         const request = search.get(prefix);
@@ -170,6 +201,8 @@ export function sceneGuide(
     display(angle: number) {
       const current = guideEntries.get(place.value);
       panel.hidden = !current;
+      if (current?.entry === chemistryTour) showChemistry(angle);
+      else close();
       const murals = current?.entry === muralTour;
       if (murals) {
         picker ??= muralPicker(panel, select);

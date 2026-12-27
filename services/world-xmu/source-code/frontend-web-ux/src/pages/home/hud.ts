@@ -841,7 +841,8 @@ export class Input {
           ? this.g.walkTo(chenWalk, chenWalk.yaw, chenWalk.pitch)
           : this.g.teleport(point[0], point[1], point[2], entry?.chapters?.[angle]?.level);
       if (arrived) {
-        this.g.stampArrival = -1;
+        // A chemistry chapter positions the visitor outside. Stamps are a separate action.
+        this.g.stampArrival = entry?.id === "chem" ? undefined : -1;
         if (entry?.id === "art") {
           this.g.daylight = (el("lightStudy") as HTMLSelectElement).selectedIndex;
           // Keep the same sightline when leaving a high viewpoint.

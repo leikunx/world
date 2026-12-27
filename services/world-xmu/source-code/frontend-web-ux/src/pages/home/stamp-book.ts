@@ -1,3 +1,4 @@
+import { chemistryBuildingOrder, chemistryGroup } from "./chemistry-directory";
 import type { Mark } from "@libraries/xmu-multiplayer/protocol";
 import { legacySites, byKey, sites, type Site } from "../../../../backend-service/social-sites";
 
@@ -8,17 +9,19 @@ export const routes = [
   { title: "穿过凤凰花开", legend: "从三家村到海韵", places: [12, 15, 14, 18, 17] },
 ].map((r) => ({ ...r, sites: r.places.map((i) => byKey.get(legacySites[i]!)!) }));
 export const region = (s: Site) =>
-  s.x > 500
-    ? "海韵片区"
-    : s.x > 90
-      ? "海滨片区"
-      : s.x < -1020
-        ? "演武片区"
-        : s.z < -405
-          ? "凌云片区"
-          : s.z > 80
-            ? "白城片区"
-            : "思明中心";
+  chemistryBuildingOrder.has(s.key)
+    ? chemistryGroup
+    : s.x > 500
+      ? "海韵片区"
+      : s.x > 90
+        ? "海滨片区"
+        : s.x < -1020
+          ? "演武片区"
+          : s.z < -405
+            ? "凌云片区"
+            : s.z > 80
+              ? "白城片区"
+              : "思明中心";
 export const regions = [...new Set(sites.map(region))];
 export const stampDate = (time: number) =>
   new Date(time + 8 * 3600000).toISOString().slice(0, 16).replace("T", " ");

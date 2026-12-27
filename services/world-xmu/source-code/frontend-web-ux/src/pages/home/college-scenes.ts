@@ -1,3 +1,5 @@
+import { chemistryTour } from "./chemistry-tour";
+import { luFrame } from "./lu-approach";
 import { artTour } from "./arts/tour";
 import { zuyingFrame } from "./building-approach";
 import { entrances } from "./college-steps";
@@ -57,7 +59,7 @@ export const collegeFrames = {
   economics: [-1084.75, -506.05, -0.0068],
   chow: [-1051.85, -560.4, 0],
   yixuan: [-987.4, -501.15, -0.0016],
-  chemistry: [-1115.85, -444.75, 3.1392],
+  chemistry: luFrame,
   taiwan: [-991.8, -353.35, 0.0236],
   shengnuo: [-664.85, -693.85, 1.1836],
   lingfeng: [-693.6, -688.85, -0.383],
@@ -232,18 +234,7 @@ export const collegeScenes: readonly CollegeScene[] = [
       view("economics", 26, 5.4, 34, 0, 9.7, 2.7, 35, 1),
     ],
   },
-  {
-    id: "chem",
-    name: "化学化工学院",
-    area: "群贤片区",
-    building: "卢嘉锡楼与化学楼群",
-    note: "循文庆湖西侧的化学楼群走到卢嘉锡楼。近看门厅双层拱框，远看连廊串起的几片院落。",
-    source: "https://chem.xmu.edu.cn/",
-    views: [
-      view("chemistry", 5.3, 2.1, 25, 0, 6.9, 0, 45),
-      view("chemistry", 35, 47, 47, -40, 8, -22, 42),
-    ],
-  },
+  chemistryTour,
   {
     id: "sbd",
     name: "智能制造学院",

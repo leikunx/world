@@ -1,3 +1,4 @@
+import { chemistryBuildingOrder } from "./chemistry-directory";
 import { isUnverifiedBuildingName } from "./numbered-building-name";
 import { onlineControls } from "@libraries/xmu-multiplayer/controls";
 import type * as T from "three";
@@ -196,7 +197,11 @@ export class CampusLife {
       if (!this.panel?.isOpen || this.panel.pageId !== request) return;
       if (!this.input.g.walkTo(target, target.yaw, front?.pitch ?? -0.1))
         return this.say("附近没有安全落点");
-      this.input.g.stampArrival = spot ? p.key : -1;
+      this.input.g.stampArrival = spot
+        ? chemistryBuildingOrder.has(p.key)
+          ? undefined
+          : p.key
+        : -1;
       this.panel.close();
       this.input.finishTravel("已抵达 · " + p.name, -1, p.name);
     });

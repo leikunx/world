@@ -2130,51 +2130,82 @@ export class Game {
   // nearest face of a wall. Resolving X and Z separately can send someone
   // holding straight ahead sideways along a slanted railing.
   private wallSlide(dx: number, dz: number) {
-    const { x, z } = this.player;
+    let { x, z } = this.player;
     const u = x + dx,
       v = z + dz;
+    const radius = 0.34;
     let best = Infinity;
-    let target: Point | undefined;
-    for (const b of nearbyObstacles(this.obstacles, u, v, 0.34)) {
+    let wall: Obstacle | undefined;
+    for (const b of nearbyObstacles(this.obstacles, u, v, radius)) {
       if (
         !b.wall ||
         !b.outline ||
-        Math.abs(u - b.x) > b.w / 2 + 0.34 ||
-        Math.abs(v - b.z) > b.d / 2 + 0.34
+        Math.abs(u - b.x) > b.w / 2 + radius ||
+        Math.abs(v - b.z) > b.d / 2 + radius
       )
         continue;
-      if (!inside(b.outline, u, v) && edgeDistance(b.outline, u, v) >= 0.34) continue;
-      let a = b.outline.at(-1)!;
-      for (const end of b.outline) {
-        const d = distanceToSegment(x, z, a, end);
-        if (d < best) {
-          let ax = end[0] - a[0],
-            az = end[1] - a[1];
-          if (b.gateLeaf || b.retainingWall) {
-            const t = ((x - a[0]) * ax + (z - a[1]) * az) / (ax * ax + az * az || 1);
-            if (t <= 0 || t >= 1) {
-              // The foot radius rounds the corners. Follow that tangent
-              // where projecting onto the face would catch.
-              const corner = t <= 0 ? a : end;
-              ax = corner[1] - z;
-              az = x - corner[0];
-            }
-          }
-          const projection = dx * ax + dz * az;
-          const lengthSq = ax * ax + az * az || 1;
-          // Survey vertices are rounded to centimetres. Don't animate
-          // a sprint against the wall from a sub-degree rounding error.
-          const t =
-            projection * projection < 1e-6 * (dx * dx + dz * dz) * lengthSq
-              ? 0
-              : projection / lengthSq;
-          best = d;
-          target = { x: x + ax * t, z: z + az * t };
-        }
-        a = end;
+      if (!inside(b.outline, u, v) && edgeDistance(b.outline, u, v) >= radius) continue;
+      const gap = edgeDistance(b.outline, x, z);
+      if (gap < best) {
+        best = gap;
+        wall = b;
       }
     }
-    return target;
+    const outline = wall?.outline;
+    if (!wall || !outline) return;
+
+    // The retaining slab is a continuous footprint. Consume the free part
+    // of the step first so the standing gap does not depend on frame time.
+    let contact: Point | undefined;
+    if (wall.retainingWall && wall.wallTop !== undefined) {
+      const length = Math.hypot(dx, dz);
+      let clear = 0,
+        blocked = 1;
+      while ((blocked - clear) * length > 0.0005) {
+        const t = (clear + blocked) / 2;
+        const px = x + dx * t,
+          pz = z + dz * t;
+        if (inside(outline, px, pz) || edgeDistance(outline, px, pz) < radius) blocked = t;
+        else clear = t;
+      }
+      if (clear > 0) {
+        x += dx * clear;
+        z += dz * clear;
+        contact = { x, z };
+        dx *= 1 - clear;
+        dz *= 1 - clear;
+      }
+    }
+
+    let a = outline.at(-1)!;
+    let ax = 0,
+      az = 0;
+    best = Infinity;
+    for (const end of outline) {
+      const gap = distanceToSegment(x, z, a, end);
+      if (gap < best) {
+        best = gap;
+        ax = end[0] - a[0];
+        az = end[1] - a[1];
+        if (wall.gateLeaf || wall.retainingWall) {
+          const t = ((x - a[0]) * ax + (z - a[1]) * az) / (ax * ax + az * az || 1);
+          if (t <= 0 || t >= 1) {
+            // The rounded footprint follows the tangent at the corner.
+            const corner = t <= 0 ? a : end;
+            ax = corner[1] - z;
+            az = x - corner[0];
+          }
+        }
+      }
+      a = end;
+    }
+    const projection = dx * ax + dz * az;
+    const lengthSq = ax * ax + az * az || 1;
+    // Survey vertices are rounded to centimetres. Ignore the tangential
+    // motion caused by a sub-degree rounding error in a head-on approach.
+    const t =
+      projection * projection < 1e-6 * (dx * dx + dz * dz) * lengthSq ? 0 : projection / lengthSq;
+    return { x: x + ax * t, z: z + az * t, contact };
   }
   private walkStep(dx: number, dz: number) {
     const p = this.player;
@@ -2195,7 +2226,8 @@ export class Game {
       if (tryMove(p.x + dx, p.z + dz)) continue;
       const wall = this.wallSlide(dx, dz);
       if (wall) {
-        if (tryMove(wall.x, wall.z)) continue;
+        if (tryMove(wall.x, wall.z) || (wall.contact && tryMove(wall.contact.x, wall.contact.z)))
+          continue;
         this.speed = 0;
         break;
       }
@@ -2336,9 +2368,11 @@ export class Game {
     } else {
       const wall = this.wallSlide(dx, dz);
       if (wall) {
-        if (!this.travelBlocked(wall.x, wall.z, actor.yaw)) {
-          actor.x = wall.x;
-          actor.z = wall.z;
+        for (const point of [wall, wall.contact]) {
+          if (!point || this.travelBlocked(point.x, point.z, actor.yaw)) continue;
+          actor.x = point.x;
+          actor.z = point.z;
+          break;
         }
       } else if (!this.travelBlocked(actor.x + dx, actor.z, actor.yaw)) actor.x += dx;
       else if (!this.travelBlocked(actor.x, actor.z + dz, actor.yaw)) actor.z += dz;

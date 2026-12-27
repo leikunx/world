@@ -5,6 +5,7 @@ import { frontagePlan, porchLevel, publicPorch } from "./porch-plan";
 import { terrainHeight } from "./relief";
 import { walks } from "./walk-surfaces";
 import { approach } from "./campus-approaches";
+import { addChemistryPlinth } from "./chemistry-plinth";
 
 const doorwayClearance = 2.67;
 const apron = { z: 0.85, y: -0.047, height: 0.095, depth: 1.68 };
@@ -94,6 +95,7 @@ export function frontage(c: Campus, outline: Outline, height: number, pitch: num
     }
   }
   c.place();
+  if (!authoring && id === 156412908) addChemistryPlinth(c);
 }
 function raisedPorch(c: Campus, door: number, width: number) {
   const base = c.base!;

@@ -4,6 +4,8 @@ import { Vector3, type Scene, type DirectionalLight, type PerspectiveCamera } fr
 import {
   directoryPlaces,
   matchingCafes,
+  matchingDirectoryHistory,
+  matchingParkingApproach,
   matchingService,
   publicMap,
   searchPlaces,
@@ -248,23 +250,27 @@ export function birdView(
   }
   let service: ReturnType<typeof matchingService>;
   let cafes: ReturnType<typeof matchingCafes> = [];
-  function choose(p?: Place) {
+  let parking: ReturnType<typeof matchingParkingApproach>;
+  function choose(p?: Place, query = "") {
     service = p ? matchingService(p.key, search.value) : undefined;
     cafes = p ? matchingCafes(p.key, search.value) : [];
+    parking = p && matchingParkingApproach(p.key, query);
     fold(true);
     selected = p;
     el("birdDetails").hidden = !p;
     el("birdTip").hidden = !!p;
     if (!p) return;
     if (p.kind === "交通") requestStations();
-    if (p.access || approaches[p.name]) frameApproach(p);
+    if (parking || p.access || approaches[p.name]) frameApproach(p);
     else view.focus(p, p.kind === "校园风光" ? landscapeRange : 330);
+    el("birdStar").hidden = false;
     el("birdName").textContent = service?.name ?? p.displayName ?? p.name;
     const metres = Math.round(distance(game.subject, p.junction?.stop ?? walkStart(p)));
     el("birdKind").textContent =
       p.kind +
       "  /  " +
-      (service?.label ??
+      (parking?.label ??
+        service?.label ??
         p.access?.label ??
         approaches[p.name]?.[0] ??
         (p.key.startsWith("b") ? "校图区域" : "地点")) +
@@ -280,6 +286,7 @@ export function birdView(
     if (cafe)
       hint.textContent = cafes.map((c) => c.name + " · " + c.label + "，" + c.hint).join(" ");
     if (service) hint.textContent = service.hint;
+    if (parking) hint.textContent = parking.hint;
     if (p.key === eastKey) hint.textContent = eastNotice;
     if (p.kind === "交通")
       hint.textContent =
@@ -322,19 +329,37 @@ export function birdView(
     if (service) el("birdScene").hidden = true;
     star("birdStar", stars.has(p.key));
   }
+  function showHistory(history: NonNullable<ReturnType<typeof matchingDirectoryHistory>>) {
+    choose();
+    el("birdDetails").hidden = false;
+    el("birdTip").hidden = true;
+    el("birdName").textContent = history.name;
+    el("birdKind").textContent = history.label;
+    const hint = el("birdAlias");
+    hint.textContent = history.hint;
+    hint.hidden = false;
+    for (const id of ["birdStar", "birdWalk", "birdPoint", "birdScene", "birdMuseum"])
+      el(id).hidden = true;
+    const link = el("birdSource") as HTMLAnchorElement;
+    link.textContent = history.origin.label + " ↗";
+    link.href = history.origin.url;
+    link.hidden = false;
+  }
   function find() {
-    const rows = searchPlaces(search.value, filter.value).filter(
-      (p) => !favorites || stars.has(p.key),
-    );
+    const query = search.value;
+    const rows = searchPlaces(query, filter.value).filter((p) => !favorites || stars.has(p.key));
+    const history = favorites ? undefined : matchingDirectoryHistory(query, filter.value);
     const list = el("birdList");
     list.scrollTop = 0;
-    el("birdCount").textContent = rows.length + " 处";
+    el("birdCount").textContent = history ? rows.length + 1 + " 项" : rows.length + " 处";
     const buttons = rows.map((p) => {
       const item = document.createElement("button"),
         meta = document.createElement("small");
       item.dataset.key = p.key;
       const label =
-        p.access?.label ?? (p.key.startsWith("p") ? undefined : approaches[p.name]?.[0]);
+        matchingParkingApproach(p.key, query)?.label ??
+        p.access?.label ??
+        (p.key.startsWith("p") ? undefined : approaches[p.name]?.[0]);
       meta.textContent = p.kind + " · " + (label ?? (p.key.startsWith("b") ? "区域" : "地点"));
       const matched = matchingCafes(p.key, search.value);
       const station = matchingService(p.key, search.value);
@@ -344,11 +369,19 @@ export function birdView(
           ? matched.map((c) => c.name).join("、") + " · " + matched[0]!.label
           : (p.displayName ?? p.name);
       item.append((stars.has(p.key) ? "★  " : "") + name, meta);
-      item.onclick = () => choose(p);
+      item.onclick = () => choose(p, query);
       return item;
     });
+    if (history) {
+      const item = document.createElement("button"),
+        meta = document.createElement("small");
+      meta.textContent = history.label;
+      item.append(history.name, meta);
+      item.onclick = () => showHistory(history);
+      buttons.unshift(item);
+    }
     list.replaceChildren(...buttons);
-    if (!rows.length)
+    if (!buttons.length)
       list.textContent = favorites ? "暂无匹配的收藏地点" : "没有匹配的地点，请换个名字试试";
     fold(false);
   }
@@ -400,6 +433,7 @@ export function birdView(
   function visit(walk: boolean) {
     if (!selected) return;
     const place = selected;
+    const approach = parking;
     if (service && !service.exterior) return;
     const stop = service?.exterior;
     const p = stop
@@ -410,7 +444,7 @@ export function birdView(
         }
       : walkStart(place);
     const arrive = () => {
-      if (!active() || selected !== place) return;
+      if (!active() || selected !== place || parking !== approach) return;
       if (walk && !game.walkTo(p, p.yaw, stop?.pitch ?? place.pitch)) {
         el("birdKind").textContent = "附近没有安全落点，可以改用方向指引";
         return;
@@ -424,6 +458,7 @@ export function birdView(
           label: place.name.replace(/楼$/, "") + "楼外参考点",
           hint: (cafes.length > 1 ? "咖啡屋" : cafes[0]!.name) + "暂未还原",
         };
+      if (approach) target.name = place.name + " · " + approach.label;
       if (place.key === "p394528") {
         // A second walk is opt-in. Arriving at Keli must never redirect
         // someone who's looking around outside or following another trip.
@@ -509,6 +544,7 @@ export function birdView(
       innerHeight,
       names,
       selected?.key,
+      parking?.placeKey,
     ].join("/");
     if (sig === last) return;
     last = sig;
@@ -528,7 +564,7 @@ export function birdView(
     } else trace.removeAttribute("d");
     const kept = new Set<string>();
     const bounds: { x: number; y: number; w: number }[] = [];
-    if (selected && (selected.access || approaches[selected.name])) {
+    if (selected && (parking || selected.access || approaches[selected.name])) {
       // Keep neighbouring roof labels off the entrance and its approach.
       const { x, y, depth } = project(walkStart(selected));
       if (depth >= -1 && depth <= 1) bounds.push({ x, y, w: 58 }, { x, y: y - 55, w: 58 });
@@ -544,7 +580,8 @@ export function birdView(
         (!p.order && range > 680 && p !== selected)
       )
         continue;
-      const { x, y, depth } = project(p);
+      const approach = p === selected ? parking : undefined;
+      const { x, y, depth } = project(approach ? walkStart(p) : p);
       if (
         depth > 1 ||
         depth < -1 ||
@@ -554,7 +591,7 @@ export function birdView(
         y > innerHeight - 15
       )
         continue;
-      const text = p.name.replace(/（.*?）/g, "").split("、")[0] || p.name;
+      const text = approach?.label ?? (p.name.replace(/（.*?）/g, "").split("、")[0] || p.name);
       const w = 7 * text.length + 19;
       if (
         p !== selected &&
@@ -569,12 +606,14 @@ export function birdView(
       let tag = markers.get(p.key);
       if (!tag) {
         tag = document.createElement("button");
-        tag.textContent = text;
-        tag.onclick = () => choose(p);
-        tag.title = p.name;
+        tag.onclick = () => choose(p, p === selected ? parking?.aliases[0] : undefined);
         tag.dataset.key = p.key;
         markers.set(p.key, tag);
         labels.append(tag);
+      }
+      if (tag.textContent !== text) {
+        tag.textContent = text;
+        tag.title = approach ? p.name + " · " + text : p.name;
       }
       kept.add(p.key);
       tag.classList.toggle("selected", p === selected);
@@ -601,11 +640,16 @@ export function birdView(
       star("birdStarred", false);
       reset();
       if (category) find();
-      if (site)
-        choose(
-          directoryPlaces.find((p) => p.key === site || p.name === site) ??
-            searchPlaces(site, "")[0],
-        );
+      if (site) {
+        const history = matchingDirectoryHistory(site);
+        if (history) showHistory(history);
+        else
+          choose(
+            directoryPlaces.find((p) => p.key === site || p.name === site) ??
+              searchPlaces(site, "")[0],
+            site,
+          );
+      }
       if (navigator.maxTouchPoints > 0) el("birdTip").textContent = "拖动平移 · 双指缩放或旋转";
     },
     hide() {
@@ -617,7 +661,8 @@ export function birdView(
       camera.far = 2400;
     },
     update() {
-      if (selected && (selected.access || approaches[selected.name])) clearCard(selected);
+      if (selected && (parking || selected.access || approaches[selected.name]))
+        clearCard(selected);
       const centre = view.update();
       const extent = Math.min(890, view.state.range * 0.74);
       sunlight(sun, extent);

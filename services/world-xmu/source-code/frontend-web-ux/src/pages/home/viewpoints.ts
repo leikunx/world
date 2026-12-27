@@ -222,6 +222,7 @@ export function viewpoints(
     place,
     () => el("photos").click(),
     (angle) => select(angle),
+    game,
   );
   for (const name of Object.keys(library)) {
     library[name] = library[name]!.map((shot, i) => surveyShot(name, i, shot));
@@ -381,6 +382,7 @@ export function viewpoints(
   let bird: ReturnType<typeof import("./bird-view").birdView> | undefined;
   const close = () => {
     if (bird?.active()) bird.hide();
+    guide.close();
     index = -1;
     frame.reset();
     place.value = "";
@@ -537,6 +539,14 @@ export function viewpoints(
           camera.position.set(tx + (x - tx) * scale, y, tz + (z - tz) * scale);
           camera.lookAt(target);
         }
+      }
+      // A phone stacks the three chemistry cards over the picture. Compose
+      // the doorway between the card strip and the walking controls.
+      if (name === "college-chem" && innerWidth <= 660 && camera.aspect < 1) {
+        const top = el("sceneGuide").getBoundingClientRect().bottom + 7;
+        const bottom = lensTools.getBoundingClientRect().top - 7;
+        const offset = (top + bottom - innerHeight) / innerHeight;
+        camera.rotateX(Math.atan(offset * Math.tan(T.MathUtils.degToRad(camera.fov / 2))));
       }
       // Fit the full painted band between the short-screen toolbars.
       // The opposite face of the vault puts a hard limit on camera retreat.

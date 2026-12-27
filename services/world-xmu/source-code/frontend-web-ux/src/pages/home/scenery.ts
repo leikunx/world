@@ -7,6 +7,7 @@ import { useDistrictFronts } from "./outdoor-visit";
 import { kindergartenPath } from "./kindergarten-path";
 import { buildLaneSigns } from "./lane-signs";
 import { buildLingfengSigns } from "./lingfeng-signs";
+import { chemistrySigns } from "./chemistry-signs";
 import { policeSigns } from "./police-signs";
 import { onArtSite } from "./arts/grounds";
 import { woodedBank } from "./hulishan-bank";
@@ -366,6 +367,7 @@ export function* worldSections(
     buildFengtingSigns(c);
     buildLingfengSigns(c);
     policeSigns(c);
+    chemistrySigns(c);
     dananLanes(c);
     fengtingCourt(c);
     markFengtingWestPassage(c);

@@ -111,8 +111,7 @@ function yixuan(c: Campus) {
   }
 }
 
-// Brick bands around the tall arched opening are separate from the stone
-// spandrel, so the inner jambs and crest still read from the side.
+// Separate brick bands keep the two arches visible from an oblique angle.
 function archBand(c: Campus, x: number, y: number, z: number, r: number, h: number) {
   const span = 22;
   for (const s of [-1, 1]) c.box(x + s * r, y + h / 2, z, 0.27, h, 0.34, brick);
@@ -163,36 +162,75 @@ function lion(c: Campus, x: number, z: number) {
 }
 function chemistry(c: Campus) {
   placeCollege(c, collegeFrames.chemistry);
+  const concrete = "#e7e3da";
+  const masonry = "#a26054";
+  const landingHeight = 0.9;
+  const doorZ = 2.55;
+  const outerArch = { radius: 2.45, z: 3.42 };
+  const innerArch = { radius: 1.57, z: 3.66 };
+  const archJamb = 4.32;
+  const roofHeight = 23.94;
+
   c.rooftop = true;
-  c.box(0, 7.42, 0.71, 21.3, 14.84, 1.87, wall);
-  c.box(0, 7.56, 1.87, 11.65, 15.12, 2.44, wall);
-  c.box(0, 15.2, 1.81, 12.1, 0.25, 3.02, trim);
+  c.box(0, roofHeight / 2, 0.71, 21.3, roofHeight, 1.87, concrete);
+  c.box(0, (9.2 + roofHeight) / 2, 1.97, 21.3, roofHeight - 9.2, 1.73, concrete);
+  c.box(0, roofHeight, 1.52, 21.42, 0.31, 2.87, concrete);
+  for (const s of [-1, 1]) c.box(s * 9.96, 12.33, 2.62, 1.38, 24.66, 1.23, concrete);
   c.rooftop = false;
-  c.solid(0, 0.76, 21.32, 1.8, 15);
-  c.solid(0, 2.38, 11.66, 1.56, 15);
-  for (const s of [-1, 1]) {
-    c.box(s * 8.29, 7.6, 1.79, 3.59, 12.79, 0.43, brick);
-    for (let j = 1; j < 4; j++) c.box(s * 8.31, 3.61 * j, 1.96, 3.83, 0.53, 0.32, wall);
-    lion(c, s * 9.36, 5.62);
+  c.solid(0, 0.71, 21.3, 1.87, roofHeight);
+
+  for (let row = 0; row < 5; row++) {
+    const y = 9.92 + row * 3.05;
+    c.box(0, y - 1.02, 2.89, 20.22, 0.38, 0.42, concrete);
+    const windowWidth = row === 4 ? 4.71 : 2.65;
+    for (const x of [-6.84, 0, 6.84]) windowBay(c, x, y, 2.9, windowWidth, 1.73, concrete);
+    for (const s of [-1, 1]) {
+      if (row === 4) {
+        c.box(s * 3.42, y + 0.27, 3.01, 1.07, 3.04, 0.41, concrete);
+      } else {
+        c.box(s * 3.42, y + 0.37, 2.89, 3.41, 2.38, 0.22, masonry);
+        c.box(s * 1.64, y + 0.37, 3.01, 0.21, 2.68, 0.28, concrete);
+        c.box(s * 5.21, y + 0.37, 3.01, 0.21, 2.68, 0.28, concrete);
+      }
+    }
   }
-  c.box(0, 2.97, 3.16, 8.84, 4.41, 0.23, "#79503a");
-  c.box(0, 2.77, 3.34, 6.31, 3.58, 0.15, steel);
-  for (const s of [-1, 1]) doors(c, s * 1.47, 0.9, 3.39, 2.78, 3.1);
-  c.box(0, 5.77, 3.39, 9.11, 1.55, 0.56, "#e6dfd0");
-  c.sign("厦门大学化学化工学院", 0, 6.02, 3.695, 5.45, 0.67, "transparent", "#a57435");
+
+  // The stepped entrance opens between the side walls and ends at the glass.
+  c.box(0, 6.655, 1.94, 4.9, 5.09, 2.56, concrete);
+  c.box(0, 2.55, 2.42, 4.9, 3.3, 0.25, "#814d40");
+  c.box(0, 3.63, 2.59, 4.56, 0.72, 0.13, steel);
+  c.box(0, 4.06, 2.89, 4.9, 0.14, 0.84, trim);
+  c.solid(0, doorZ, 4.9, 0.5, 4.1);
+  c.box(0, 4.46, 3.28, 4.64, 0.77, 0.21, "#d8d9d4");
+  c.sign("厦门大学化学化工学院", 0, 4.57, 3.4, 3.62, 0.41, "transparent", "#a57435");
   c.sign(
     "COLLEGE OF CHEMISTRY AND CHEMICAL ENGINEERING",
     0,
-    5.51,
-    3.695,
-    5.54,
-    0.29,
+    4.27,
+    3.4,
+    3.9,
+    0.19,
     "transparent",
     "#6e5034",
   );
-  archBand(c, 0, 0.91, 3.31, 4.57, 6.13);
-  archBand(c, 0, 0.91, 3.92, 2.94, 6.13);
-  entrancePlinth(c, 0, 4.14, 18.78, 3.18, 0.9, "#baad9e");
+  c.sign("卢 嘉 锡 楼", 0, 8.38, 3.24, 3.7, 0.62, "transparent", "#a57435");
+  for (const x of [-1.6, -0.8, 0, 0.8, 1.6]) c.box(x, 3.98, 3.01, 0.11, 0.04, 0.11, "#f7ead1");
+  for (const s of [-1, 1]) {
+    c.box(s * 6.55, 4.6, 1.94, 8.2, 9.2, 2.56, concrete);
+    c.solid(s * 6.55, 1.94, 8.2, 2.56, 9.2, true);
+    c.box(s * 3.01, 2.63, 3.27, 0.25, 1.94, 0.11, "#b5bec0");
+    c.box(s * 4.34, 1.43, 3.25, 2.16, 1.5, 0.07, masonry);
+    c.box(s * 8.49, 6.16, 3.25, 2.07, 2.94, 0.07, masonry);
+    windowBay(c, s * 6.35, 2.84, 3.27, 1.76, 1.41, concrete);
+    windowBay(c, s * 6.35, 6.34, 3.27, 1.76, 1.91, concrete);
+    doors(c, s * 1.05, landingHeight, doorZ, 2.1, 2.37);
+    for (const { radius, z } of [outerArch, innerArch])
+      c.solid(s * radius, z, 0.27, 0.34, landingHeight + archJamb, true);
+    lion(c, s * 9.36, 5.62);
+  }
+  archBand(c, 0, landingHeight, outerArch.z, outerArch.radius, archJamb);
+  archBand(c, 0, landingHeight, innerArch.z, innerArch.radius, archJamb);
+  entrancePlinth(c, 0, 4.14, 18.78, 3.18, landingHeight, "#baad9e");
   steps(c, 0, 5.69, 18.43, 6);
   pave(c, 0, 12.7, 21.3, 12.59, "#c7bbab", true);
 }

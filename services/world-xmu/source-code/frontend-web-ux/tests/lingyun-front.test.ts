@@ -5,6 +5,7 @@ import { chaseState, follow } from "../src/pages/home/follow-camera";
 import { distance, Game } from "../src/pages/home/game";
 import { lingyunDoorways, lingyunFascia, lingyunFrontAt } from "../src/pages/home/lingyun-front";
 import { buildLingyunSigns } from "../src/pages/home/lingyun-signs";
+import { terrainHeight } from "../src/pages/home/relief";
 import { residenceArrival } from "../src/pages/home/residence-arrivals";
 import { worldSections } from "../src/pages/home/scenery";
 import { walkClear, WalkingGuide } from "../src/pages/home/walking-route";
@@ -49,7 +50,7 @@ function fixture(high: boolean) {
   return { game, scene };
 }
 
-function checkFrame(game: Game, sign: Mesh<PlaneGeometry>) {
+function checkFrame(game: Game, sign: Mesh<PlaneGeometry>, clearBoots: boolean) {
   const { width, height } = sign.geometry.parameters;
   const corners = [-1, 1].flatMap((u) =>
     [-1, 1].map((v) => sign.localToWorld(new Vector3((u * width) / 2, (v * height) / 2, 0))),
@@ -76,24 +77,48 @@ function checkFrame(game: Game, sign: Mesh<PlaneGeometry>) {
       expect(Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z))).toBeLessThan(0.98);
     const silhouetteTop = Math.max(...silhouette.map((point) => point.clone().project(camera).y));
     expect(Math.min(...projected.map((point) => point.y)) - silhouetteTop).toBeGreaterThan(0.035);
+    if (clearBoots) {
+      const boots = new Vector3(x, game.height + 0.17, z);
+      for (let i = 1; i < 20; i++) {
+        const point = camera.position.clone().lerp(boots, i / 20);
+        expect(game.solid(point.x, point.z, 0.02, point.y - terrainHeight(point.x, point.z))).toBe(
+          false,
+        );
+      }
+    }
   }
 }
 
 test.each([false, true])(
-  "Lingyun 5, 8, and 9 each identify their own porch · high=%s",
+  "Lingyun numbers each identify their own porch on the recorded approaches · high=%s",
   (high) => {
     const { game, scene } = fixture(high);
-    expect(lingyunDoorways).toHaveLength(3);
+    expect(lingyunDoorways).toHaveLength(5);
     expect(game.walkTo({ x: -461.76, z: -615.51 }, 1.3)).toBe(true);
-    const relocations = game.relocations;
-    for (const [key, name, oldX, oldZ] of approaches) {
+    const extended = [
+      ...approaches,
+      ["b394444", "凌云10", -323.93, -584.9],
+      ["b393383", "凌云4", -338.39, -566.01],
+    ] as const;
+    let relocations = game.relocations;
+    for (const [key, name, oldX, oldZ] of extended) {
+      if (key === "b394444") {
+        expect(game.walkTo({ x: -368.63, z: -588.87 }, 1.3)).toBe(true);
+        relocations = game.relocations;
+      }
       const { front, s, c, base } = lingyunDoorways.find(({ front }) => front.key === key)!;
       const [x, z] = front.walk;
       const [u, v] = front.look;
       const to = { x, z, entrance: { x: u, z: v }, name, key, pitch: front.pitch };
       const sign = scene.getObjectByName(name + " · 门牌") as Mesh<PlaneGeometry>;
       expect(front.name).toBe(name);
-      expect(residenceArrival(key)?.walk).toEqual(front.walk);
+      if (key === "b393383") {
+        const [previousX, previousZ] = residenceArrival(key)!.walk;
+        expect(distance(to, { x: previousX!, z: previousZ! })).toBeCloseTo(1, 2);
+      } else {
+        expect(residenceArrival(key)?.walk).toEqual(front.walk);
+      }
+      expect(game.solid(x, z, 0.46)).toBe(false);
       expect(sign.position.x).toBeCloseTo(front.x + lingyunFascia.depth * s, 5);
       expect(sign.position.z).toBeCloseTo(front.z + lingyunFascia.depth * c, 5);
       expect(sign.position.y).toBeCloseTo(base + lingyunFascia.height, 5);
@@ -121,7 +146,7 @@ test.each([false, true])(
       expect(distance(game.player, to)).toBeLessThan(0.65);
       expect(game.relocations).toBe(relocations);
       expect(lingyunFrontAt(game.player.x, game.player.z)?.key).toBe(key);
-      checkFrame(game, sign);
+      checkFrame(game, sign, key === "b394444" || key === "b393383");
     }
   },
   15000,

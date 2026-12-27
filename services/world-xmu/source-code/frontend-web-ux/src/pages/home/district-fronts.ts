@@ -1,3 +1,5 @@
+import { chemistryApproach, chemistryFronts, chemistryWalk } from "./chemistry-fronts";
+import { luApproach, luKey, luName, luVisit } from "./lu-approach";
 import { fengtingFrontAt, fengtingFronts, fengtingReferenceKey } from "./fengting-front";
 import { lingyunFrontAt, lingyunFronts } from "./lingyun-front";
 import { jingxianFrontAt, jingxianFronts } from "./jingxian-front";
@@ -26,6 +28,9 @@ export const districtFronts = {
   gates: courtyardGatePlaces,
   directionOnly: fengtingReferenceKey,
   name(key: string) {
+    if (key === luKey) return luName;
+    const chemistry = chemistryFronts.find((site) => site.key === key);
+    if (chemistry) return chemistry.name;
     if (key === yifuFront.key) return yifuFront.name;
     if (key === keliKey) return "克立楼";
     if (key === policeKey) return policeName;
@@ -33,8 +38,11 @@ export const districtFronts = {
     return this.gates.find((gate) => gate.key === key)?.name;
   },
   at(x: number, z: number) {
+    if (x < -980) return luApproach(x, z) ?? chemistryApproach(x, z);
+    const lingyun = lingyunFrontAt(x, z);
+    if (lingyun) return lingyun.key;
     if (x < -665 || x > -350 || z < -850 || z > -340) return;
-    const porch = jingxianFrontAt(x, z) ?? lingyunFrontAt(x, z);
+    const porch = jingxianFrontAt(x, z);
     if (porch) return porch.key;
     if (z > -570) {
       const near =
@@ -54,12 +62,22 @@ export const districtFronts = {
     );
   },
   hint(key: string) {
+    if (key === luKey) return "卢嘉锡楼 · 楼外可登短阶，玻璃门关闭";
+    const chemistry = chemistryFronts.find((site) => site.key === key);
+    if (chemistry) return chemistry.name + " · 楼外 · 仅外观";
     if (key === fengtingReferenceKey) return "丰庭6 · 方向参考，独立入口待核";
     if (key === policeKey) return "大学路派出所 · 挡墙旁为校图位置标识，游戏内仅可查看外观";
     if (key === dananKindergartenKey) return "园门外 · 沿浅色铺地穿过红柱回到街边";
     return this.gates.find((gate) => gate.key === key)?.access?.hint;
   },
   visit(key: string) {
+    if (key === luKey) return luVisit(key);
+    const front = chemistryWalk(key);
+    if (front)
+      return {
+        ...front,
+        access: { label: "楼外 · 仅外观", hint: "朝绿色导览牌走到雨棚下。游戏内暂未开放室内。" },
+      };
     const lobby = yifuWalk(key);
     if (lobby)
       return {
