@@ -149,3 +149,16 @@ test("the outdoor clues have safe landings and continuous walks to the named lan
     }
   }
 });
+
+test("an exact building name excludes neighboring clues until the direction is specified", () => {
+  for (const [name, clue, key] of [
+    ["逸夫楼", "逸夫楼东南", "osm-156166981"],
+    ["勤业餐厅", "勤业餐厅东侧", "osm-560033629"],
+    ["芙蓉3", "芙蓉三西南", "osm-156166984"],
+  ] as const) {
+    const exact = searchPlaces(name, "");
+    expect(exact.length).toBeGreaterThan(0);
+    expect(exact.some((p) => p.key === key)).toBe(false);
+    expect(searchPlaces(clue, "").some((p) => p.key === key)).toBe(true);
+  }
+});

@@ -17,7 +17,10 @@ import {
 } from "./qinye-front";
 import { economicsVisit } from "./economics-front";
 import { westMailboxRestroom, westParcelStatus } from "./west-mail-services";
-import { numberedBuildingReference } from "./numbered-building-presentation";
+import {
+  numberedBuildingReference,
+  isLocationOnlyNumberedBuilding,
+} from "./numbered-building-presentation";
 import { qunxianGateApproach } from "./qunxian-passage";
 import { aedArea } from "./aed-areas";
 import { isUnverifiedBuildingName } from "./numbered-building-name";
@@ -664,11 +667,14 @@ export function searchPlaces(query: string, category: string) {
     );
   const chemistry = chemistryQueries.has(q);
   const parking = parkingQueries.has(q);
+  // A nearby building used for directions is not the identity of a
+  // numbered shell. Keep full clues and survey IDs independently searchable.
+  const named = list.some((p) => normalized(p.name) === q && !isUnverifiedBuildingName(p));
   const matches = list.filter(
     (p) =>
       (chemistry && chemistryBuildingOrder.has(p.key)) ||
       (parking && p.key === lingyunParkingApproach.placeKey) ||
-      score(p) < 3,
+      (score(p) < 3 && (!named || !isLocationOnlyNumberedBuilding(p) || score(p) === 0)),
   );
   const rank = (p: Place) => {
     if (q === "楼梯") return stairOrder.get(p.key) ?? stairOrder.size;

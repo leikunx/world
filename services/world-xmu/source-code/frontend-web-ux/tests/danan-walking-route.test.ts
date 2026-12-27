@@ -140,10 +140,17 @@ function walk(start: Point, end: Point, queued: boolean, exact = false) {
   if (exact) expect(game.view).toBe(view);
 }
 
-test.each(reviewStarts)("03-B · the walk to Yixuan escapes the bus yard from %o", (start) => {
-  walk(start, yixuan, false);
-  walk(start, yixuan, true);
-});
+// Each queued replay advances the full fleet and crowd by 1,650 ticks
+// before the timed walk. Leave the simulated stall and arrival limits intact.
+const queuedReplayTimeout = 15_000;
+test.each(reviewStarts)(
+  "03-B · the walk to Yixuan escapes the bus yard from %o",
+  (start) => {
+    walk(start, yixuan, false);
+    walk(start, yixuan, true);
+  },
+  queuedReplayTimeout,
+);
 
 test("03-B · the exterior grass route avoids the coach queue even when empty", () => {
   const start = reviewStarts[2]!;
@@ -159,7 +166,11 @@ test("03-B · the exterior grass route avoids the coach queue even when empty", 
   }
 });
 
-test("03-B · the reverse route reaches the narrow waiting point with the camera steady", () => {
-  walk(yixuan, dananWaitingPoint, false, true);
-  walk(yixuan, dananWaitingPoint, true, true);
-});
+test(
+  "03-B · the reverse route reaches the narrow waiting point with the camera steady",
+  () => {
+    walk(yixuan, dananWaitingPoint, false, true);
+    walk(yixuan, dananWaitingPoint, true, true);
+  },
+  queuedReplayTimeout,
+);

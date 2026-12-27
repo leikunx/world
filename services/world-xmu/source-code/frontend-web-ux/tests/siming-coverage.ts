@@ -1,7 +1,12 @@
 import inventory from "../../../data/survey/xmu-map/source-inventory.json" with { type: "json" };
 import coverage from "../../../data/survey/xmu-map/coverage.json" with { type: "json" };
 import recreation from "../../../data/osm/recreation.json" with { type: "json" };
-import { campusPlaces, searchPlaces, type Place } from "../src/pages/home/campus-index";
+import {
+  campusPlaces,
+  directoryPlaces,
+  searchPlaces,
+  type Place,
+} from "../src/pages/home/campus-index";
 import { gates } from "../src/pages/home/gates";
 import { guideEntries } from "../src/pages/home/scene-guide";
 import { stationVisits } from "../src/pages/home/station-tour";
@@ -40,8 +45,10 @@ export function verifyCoverage(
   if (Object.keys(plan.additional).some((k) => k in source.records))
     throw Error("duplicate additional site");
   sameKeys({ ...base, ...plan.additional }, Object.fromEntries(direct), "playable");
-  function requireSite(key: unknown, sourceKey: string) {
-    const p = direct.get(String(key));
+  function requireSite(key: unknown, sourceKey: string, academic = false) {
+    const p =
+      direct.get(String(key)) ??
+      (academic ? directoryPlaces.find((place) => place.key === key) : undefined);
     if (!p || p.walk.length !== 2 || ![p.x, p.z, ...p.walk].every(Number.isFinite))
       throw Error(sourceKey + " missing destination " + key);
     return p;
@@ -107,9 +114,15 @@ export function verifyCoverage(
         throw Error(key + " missing track");
       continue;
     }
-    const site = requireSite(host, key);
-    if (key.startsWith("a-")) {
-      if (mode !== "college" || !guideEntries.has("college-" + key.slice(2)))
+    const academic = key.startsWith("a-");
+    const site = requireSite(host, key, academic);
+    if (academic) {
+      const college = key.slice(2);
+      if (
+        mode !== "college" ||
+        !guideEntries.has("college-" + college) ||
+        (!direct.has(site.key) && site.view !== "?college=" + college)
+      )
         throw Error(key + " missing college");
       for (const part of name.split("／")) label(key, site, part);
     } else if (mode === "exhibit" && group === "servicePoints") {
