@@ -1,19 +1,20 @@
 import type { Place } from "./campus-index";
-import type { Outline, Pair } from "./geography";
+import type { Pair } from "./geography";
 import { residenceArrival } from "./residence-arrivals";
 import { fengtingPoint, residenceLines, type ResidenceEdge } from "./residence-lines";
 
-const westGap = "到路口后沿西侧巷道向南，可经西院门旁的栏杆缺口步行。";
+const westGap = "到路口后沿西侧巷道向南，沿西院门南侧的浅色石条穿过栏杆缺口。";
+const jingxianDetour = "沿敬贤路北行，转到笃行对街，沿院栏绕至西院门南侧缺口。";
 const dananDetour = "沿门外巷道走，向北接幼儿园前街，向南接住宅小路。";
 
 // The passage is beside the west gate's leaf, at the break in the fence.
 const west = fengtingPoint(-40, 31.9);
 const [fengting4X, fengting4Z] = residenceArrival("b390917")!.walk;
-export const fengtingWestWalk: Outline = [
+export const fengtingWestWalk = [
   west,
   fengtingPoint(-34, 31.9),
   [fengting4X!, fengting4Z!],
-];
+] satisfies [Pair, Pair, Pair];
 export const fengtingWestPassage = { x: west[0], z: west[1] };
 
 function gateLine(name: string) {
@@ -52,6 +53,41 @@ function gatePlace(
   };
 }
 
+const westGate = {
+  ...gatePlace(
+    380,
+    "丰庭园区西院门",
+    gateLine("丰庭西院"),
+    1,
+    4,
+    ["丰庭西院门", "C144"],
+    "沿浅色石条走门南侧的栏杆缺口。",
+  ),
+  // Keep the gate jamb and the passable gap in the same arrival view.
+  look: fengtingPoint(-37, 30.4),
+};
+
+const jingxianGates = [
+  gatePlace(
+    378,
+    "丰庭园区敬贤路弧顶院门",
+    gateLine("丰庭东院"),
+    1,
+    4,
+    ["敬贤路弧顶院门", "丰庭东院门", "C5"],
+    jingxianDetour,
+  ),
+  gatePlace(
+    379,
+    "丰庭园区敬贤路伸缩门",
+    gateLine("丰庭东院伸缩门"),
+    1,
+    4,
+    ["敬贤路伸缩门", "丰庭东院伸缩门", "C142"],
+    jingxianDetour,
+  ),
+];
+
 export const courtyardGatePlaces: Place[] = [
   gatePlace(
     376,
@@ -89,13 +125,23 @@ export const courtyardGatePlaces: Place[] = [
     ["大南北巷南门楼", "C112"],
     dananDetour,
   ),
+  westGate,
+  ...jingxianGates,
 ];
 
 export function courtyardGateAt(x: number, z: number) {
-  return courtyardGatePlaces.find((gate) => {
+  let nearest: Place | undefined;
+  let range = 7 * 7;
+  for (const gate of courtyardGatePlaces) {
     const dx = x - gate.x;
     const dz = z - gate.z;
     const [streetX, streetZ] = gate.walk;
-    return dx * dx + dz * dz < 49 && dx * (streetX! - gate.x) + dz * (streetZ! - gate.z) > 0;
-  });
+    const distance = dx * dx + dz * dz;
+    const streetSide = dx * (streetX! - gate.x) + dz * (streetZ! - gate.z) > 0;
+    if (distance < range && (gate === westGate || streetSide)) {
+      nearest = gate;
+      range = distance;
+    }
+  }
+  return nearest;
 }

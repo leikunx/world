@@ -1,9 +1,10 @@
 import type { WalkTarget } from "./game";
-import { residenceArrival } from "./residence-arrivals";
+import { fengtingFronts } from "./fengting-front";
 
 const origin = { label: "后勤集团住宿指南", url: "https://hqjt.xmu.edu.cn/info/1023/285522.htm" };
 const fengtingHost = "b390917";
-const fengtingArrival = residenceArrival(fengtingHost)!;
+const fengtingServiceName = "丰庭片区便民服务站";
+const fengtingArrival = fengtingFronts[fengtingHost]!;
 
 export const fengtingServiceExterior = {
   x: fengtingArrival.walk[0]!,
@@ -11,10 +12,12 @@ export const fengtingServiceExterior = {
   entrance: { x: fengtingArrival.look[0]!, z: fengtingArrival.look[1]! },
   pitch: fengtingArrival.pitch,
   key: fengtingHost,
-  name: "丰庭4",
+  name: fengtingServiceName,
   reference: {
     label: "丰庭4楼外参考点",
-    hint: "服务站入口待核，游戏内可沿院路从西侧通道离开。",
+    hint:
+      fengtingServiceName +
+      " · 校方指南登记于丰庭4的107室。服务站入口待核，可沿游戏内西侧通道离开。",
   },
   directLabel: "在丰庭4楼外步行",
   routeLabel: "导航到丰庭4楼外",
@@ -51,7 +54,7 @@ export const communityServiceReferences: CommunityServiceReference[] = entries.m
     aliases: [
       area + "便民站",
       address,
-      ...(parentKey === fengtingHost ? ["丰庭4物业服务处107室"] : []),
+      ...(parentKey === fengtingHost ? ["丰庭4物业服务处107室", "丰庭园区"] : []),
     ],
     origin,
     label: "服务站入口待核",

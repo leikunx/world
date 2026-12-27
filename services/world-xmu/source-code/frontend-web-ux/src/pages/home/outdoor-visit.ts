@@ -30,7 +30,8 @@ export function exteriorName(key?: string) {
 }
 
 export function exteriorAt(x: number, z: number) {
-  if (x > -600) return district?.at(x, z);
+  const address = district?.at(x, z);
+  if (address || x > -600) return address;
   if (x < -736 || z < -805 || z > -548) return;
   return materialsApproach(x, z) ?? labApproach(x, z) ?? residenceFrontAt(x, z)?.key;
 }
@@ -43,6 +44,16 @@ export function exteriorHint(key?: string) {
 
 export function exteriorVisit(key: string) {
   const home = residence(key);
+  if (home && key === district?.directionOnly)
+    return {
+      walk: home.walk,
+      look: home.look,
+      pitch: home.pitch,
+      access: {
+        label: "方向参考 · 独立入口待核",
+        hint: "游戏里丰庭1和6共用楼体。标识指向丰庭6所在一侧，未核实独立入口。",
+      },
+    };
   if (home)
     return {
       walk: home.walk,

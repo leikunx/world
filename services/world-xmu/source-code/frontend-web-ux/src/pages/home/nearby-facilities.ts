@@ -1,3 +1,5 @@
+import { yifuCafe } from "./yifu-cafe";
+
 export type NearbyFacility = {
   aliases: string[];
   label: string;
@@ -64,6 +66,7 @@ const economicsCafeOrigin = {
 // directory reuses each host's outdoor walk point for these references.
 export const cafeReferences = [
   scienceCafe,
+  yifuCafe,
   {
     name: "图书馆凤凰花咖啡屋",
     aliases: ["凤凰花咖啡屋", "凤凰花咖啡厅", "图书馆凤凰花咖啡厅"],

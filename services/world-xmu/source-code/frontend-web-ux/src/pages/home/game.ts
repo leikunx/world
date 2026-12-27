@@ -68,7 +68,7 @@ export type WalkTarget = Point & {
   pitch?: number;
   // An outdoor stop for a facility with no playable interior.
   outside?: string;
-  reference?: { label: string; hint: string };
+  reference?: { label: string; hint: string; hostKey?: string };
   next?: { name: string; start: () => void };
 };
 export type Obstacle = Point & {

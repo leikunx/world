@@ -1,3 +1,7 @@
+import { fengtingFrontAt, fengtingFronts, fengtingReferenceKey } from "./fengting-front";
+import { jingxianFrontAt, jingxianFronts } from "./jingxian-front";
+import { yifuFront, yifuWalk, yifuApproach } from "./yifu-approach";
+import { keliKey, keliWalk, keliApproach } from "./keli-approach";
 import { courtyardGateAt, courtyardGatePlaces } from "./courtyard-gates";
 import { laneFrontAt, laneFronts } from "./lane-front";
 import { lingfengFrontAt, lingfengFronts } from "./lingfeng-front";
@@ -11,15 +15,27 @@ import { policeApproach, policeKey, policeName, policeWalk } from "./police-appr
 // Read the porch schedule when the district or its directory is loaded.
 // The gate-only HUD needs neither the full fences nor the porch geometry.
 export const districtFronts = {
-  homes: { ...laneFronts, ...lingfengFronts },
+  homes: { ...laneFronts, ...lingfengFronts, ...jingxianFronts, ...fengtingFronts },
   gates: courtyardGatePlaces,
+  directionOnly: fengtingReferenceKey,
   name(key: string) {
+    if (key === yifuFront.key) return yifuFront.name;
+    if (key === keliKey) return "克立楼";
     if (key === policeKey) return policeName;
     if (key === dananKindergartenKey) return "厦大幼儿园（大南）";
     return this.gates.find((gate) => gate.key === key)?.name;
   },
   at(x: number, z: number) {
-    if (x < -602 || x > -350 || z < -850 || z > -490) return;
+    if (x < -665 || x > -350 || z < -850 || z > -340) return;
+    if (z > -570) {
+      const near =
+        courtyardGateAt(x, z)?.key ??
+        yifuApproach(x, z) ??
+        keliApproach(x, z) ??
+        fengtingFrontAt(x, z)?.key ??
+        jingxianFrontAt(x, z)?.key;
+      if (near) return near;
+    }
     if (Math.hypot(x - kindergartenForecourt.x, z - kindergartenForecourt.z) < 6.9)
       return dananKindergartenKey;
     return (
@@ -30,11 +46,26 @@ export const districtFronts = {
     );
   },
   hint(key: string) {
+    if (key === fengtingReferenceKey) return "丰庭6 · 方向参考，独立入口待核";
     if (key === policeKey) return "大学路派出所 · 挡墙旁为校图位置标识，游戏内仅可查看外观";
     if (key === dananKindergartenKey) return "园门外 · 沿浅色铺地穿过红柱回到街边";
     return this.gates.find((gate) => gate.key === key)?.access?.hint;
   },
   visit(key: string) {
+    const lobby = yifuWalk(key);
+    if (lobby)
+      return {
+        ...lobby,
+        access: { label: "大堂外", hint: "面向金字楼名和玻璃门，游戏内大堂暂未开放。" },
+      };
+    const porch = keliWalk(key);
+    if (porch)
+      return {
+        walk: [porch.x, porch.z],
+        look: [porch.entrance.x, porch.entrance.z],
+        pitch: porch.pitch,
+        access: { label: "临街门廊", hint: "可在楼外查看临街门廊，游戏内暂未开放室内。" },
+      };
     return policeWalk(key) ?? kindergartenApproach(key);
   },
 };

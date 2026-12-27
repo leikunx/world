@@ -1,3 +1,6 @@
+import { buildFengtingSigns } from "./fengting-signs";
+import { buildJingxianSigns } from "./jingxian-signs";
+import { markFengtingWestPassage } from "./courtyard-marks";
 import { districtFronts } from "./district-fronts";
 import { useDistrictFronts } from "./outdoor-visit";
 import { kindergartenPath } from "./kindergarten-path";
@@ -357,10 +360,13 @@ export function* worldSections(
     labSigns(c);
     buildResidenceSigns(c);
     buildLaneSigns(c);
+    buildJingxianSigns(c);
+    buildFengtingSigns(c);
     buildLingfengSigns(c);
     policeSigns(c);
     dananLanes(c);
     fengtingCourt(c);
+    markFengtingWestPassage(c);
     lingyunCourt(c);
     terraceGarden(c);
     yield* haibinResidences(c);

@@ -138,9 +138,13 @@ async function arrive(page: Page, place: Destination, info: TestInfo, touch = fa
   const target = page.locator("#target");
   await move(
     page,
-    () => expect(target).not.toHaveAttribute("aria-pressed", "true", { timeout: 60000 }),
+    // A route can be recalculated between ticks. Wait for the actual
+    // destination before releasing W or the stick, including on a slow frame.
+    () =>
+      expect(page.locator("#notice")).toContainText("已抵达 · " + place.name, { timeout: 60000 }),
     touch,
   );
+  await expect(target).not.toHaveAttribute("aria-pressed", "true");
   await page.waitForFunction(() => window.game.speed === 0);
   await expect(page.locator("#location")).toHaveText(place.name);
   await expect(page.locator("#destination")).toContainText(

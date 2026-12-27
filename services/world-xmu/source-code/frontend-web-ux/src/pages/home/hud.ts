@@ -276,8 +276,10 @@ export class Input {
       -1,
       walked && !point.name.startsWith("AED") ? point.name : undefined,
     );
-    if (walked && this.arrival)
+    if (walked && this.arrival) {
       this.arrival = { ...point, x: this.g.subject.x, z: this.g.subject.z };
+      this.nextStop = point.next;
+    }
     this.waypoint = { ...point, navigate: !walked };
     this.mapTime = -1;
   };
@@ -499,12 +501,19 @@ export class Input {
     if (
       this.arrival &&
       (distance(this.arrival, this.g.subject) >
-        (this.arrival.reference ? 22 : isCourtyardGate(this.arrival.key) ? 6 : 12) ||
+        (this.arrival.reference?.hostKey
+          ? 5
+          : this.arrival.reference
+            ? 22
+            : isCourtyardGate(this.arrival.key)
+              ? 6
+              : 12) ||
         flying ||
         boating ||
         this.g.underground ||
         this.g.onBridge)
     ) {
+      if (this.arrival.reference) this.nextStop = undefined;
       if ((this.arrival.outside || this.arrival.reference) && !this.waypoint?.navigate)
         this.waypoint = undefined;
       this.arrival = undefined;
@@ -530,7 +539,13 @@ export class Input {
     const trail = outdoor ? wulaoGuideAt(this.g.subject, this.g.view) : undefined;
     const door = outdoor ? exteriorAt(x, z) : undefined;
     // Walking onto an adjacent doorstep retires the previous close-up.
-    if (door && this.arrival && door !== this.arrival.key && exteriorName(this.arrival.key)) {
+    if (
+      door &&
+      this.arrival &&
+      door !== (this.arrival.reference?.hostKey ?? this.arrival.key) &&
+      (this.arrival.reference?.hostKey || exteriorName(this.arrival.key))
+    ) {
+      if (this.arrival.reference) this.nextStop = undefined;
       this.arrival = undefined;
       if (!this.waypoint?.navigate) this.waypoint = undefined;
     }
@@ -547,6 +562,9 @@ export class Input {
         : undefined;
     const local =
       trail?.name ??
+      (this.arrival?.reference && this.arrival.key === door
+        ? this.arrival.reference.label
+        : undefined) ??
       exteriorName(door) ??
       temple?.label ??
       (library && !this.arrival?.reference
@@ -635,18 +653,21 @@ export class Input {
     this.updateRoute();
     this.cameraAction();
     const route = this.walk?.guide;
+    const reference = this.arrival?.reference;
     const onward = this.arrival?.outside
       ? "学生事务大厅 · 室内暂未开放  ›  去颂恩楼前庭"
-      : this.nextStop && "下一站 · " + this.nextStop.name;
-    const reference = this.arrival?.reference;
+      : this.nextStop &&
+        (reference
+          ? reference.hint + "  ›  去" + this.nextStop.name
+          : "下一站 · " + this.nextStop.name);
     const nearHint =
       trail?.hint ??
       exteriorHint(door ?? this.arrival?.key) ??
       (frontage && frontage === local ? nearby?.hint : undefined);
-    const arrivalHint = reference
-      ? reference.label + " · " + reference.hint
-      : onward
-        ? undefined
+    const arrivalHint = onward
+      ? undefined
+      : reference
+        ? reference.label + " · " + reference.hint
         : nearHint
           ? nearHint
           : library || this.arrival?.key === "b382413"

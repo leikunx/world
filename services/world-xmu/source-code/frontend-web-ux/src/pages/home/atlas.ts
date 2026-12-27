@@ -369,7 +369,9 @@ export function guide(
     label.setAttribute("aria-pressed", String(!!active));
   const reference = waypoint?.reference;
   const name = reference
-    ? reference.label + " · " + reference.hint
+    ? reference.hostKey && waypoint
+      ? waypoint.name + " · " + reference.label
+      : reference.label + " · " + reference.hint
     : next && next.name + (waypoint?.outside ? " · " + waypoint.outside : "");
   const copy =
     (selected && route?.statusMessage) ||
@@ -379,7 +381,7 @@ export function guide(
       : reading
         ? "陈嘉庚雕像  ·  读铭文"
         : next && state === "planning"
-          ? name + "  ·  正在规划步行路线"
+          ? name + (route?.replanning ? "  ·  正在重新规划步行路线" : "  ·  正在规划步行路线")
           : next
             ? name +
               "  ·  " +
@@ -395,7 +397,12 @@ export function guide(
             : "✓ 地标探索完成");
   if (destination.textContent !== copy) destination.textContent = copy;
   const note = document.getElementById("routeNote")!;
-  const reason = state === "ready" && !route?.statusMessage ? route?.detour : undefined;
+  const reason =
+    state === "ready" && !route?.statusMessage
+      ? (route?.publicRoute ?? route?.detour)
+      : state === "direct" && route?.inWallGap
+        ? "暂时没有可跟随的步道，直线距离仅供辨别方向"
+        : undefined;
   if (note.textContent !== (reason ?? "")) {
     note.textContent = reason ?? "";
     note.hidden = !reason;

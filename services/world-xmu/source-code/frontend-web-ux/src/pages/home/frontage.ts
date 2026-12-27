@@ -8,6 +8,7 @@ import { approach } from "./campus-approaches";
 
 const doorwayClearance = 2.67;
 const apron = { z: 0.85, y: -0.047, height: 0.095, depth: 1.68 };
+const windowSill = { z: 0.26, y: 1.15, width: 2.16, height: 0.116, depth: 0.515 };
 const planterRim = { z: 0.72, y: 0.143, width: 3.44, height: 0.274, depth: 0.954 };
 // The two planter bays confirmed against the Lingyun walking review and the GLB.
 const solidPlanters = new Map([
@@ -67,6 +68,16 @@ export function frontage(c: Campus, outline: Outline, height: number, pitch: num
       const px = bayCentre(contact.bay, width, bays);
       if ((!entry || Math.abs(px - door) >= doorwayClearance) && hasPlanter(contact.bay + variant))
         solidPlanter(c, px);
+    }
+    if (!authoring && id === 560033657 && face.index === 3) {
+      // The east window beside the Fengting 5 steps projects into the
+      // walker's space above the grade. Leave the porch and its lane clear.
+      const u = bayCentre(1, width, bays);
+      const { z, y, width: sillWidth, height: sillHeight, depth } = windowSill;
+      const p = c.project(u, z);
+      const ground = terrainHeight(p.x, p.z);
+      const top = (c.base ?? ground) + y + sillHeight / 2;
+      c.solid(u, z, sillWidth, depth, top - ground, true, top);
     }
     if (!c.high) continue;
     if (authoring && entry) porch(c, door, variant);
@@ -152,7 +163,8 @@ function sideBay(c: Campus, x: number, h: number, i: number) {
         c.box(x + 1.28, y - 0.145 + j * 0.128, 0.689, 0.685, 0.033, 0.03, "#c9c6b4");
     }
   }
-  c.box(x, 1.15, 0.26, 2.16, 0.116, 0.515, "#cabfaa");
+  const sill = windowSill;
+  c.box(x, sill.y, sill.z, sill.width, sill.height, sill.depth, "#cabfaa");
   c.box(x, 2.97, 0.26, 2.127, 0.099, 0.439, "#c6b9a4");
   if (!hasPlanter(i)) return;
   const { z, y, width, height, depth } = planterRim;

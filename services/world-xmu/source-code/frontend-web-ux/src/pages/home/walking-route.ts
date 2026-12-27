@@ -1,4 +1,9 @@
-import { describeWalkDetour } from "./route-explanation";
+import {
+  describeFengtingWalk,
+  describeWalkDetour,
+  fengtingWestCrossing,
+} from "./route-explanation";
+import { fengtingWestOpening, throughFengtingWallGap } from "./fengting-path";
 import { fengtingWestWalk } from "./courtyard-gates";
 import { travelTarget } from "./atlas";
 import type { Scene } from "three";
@@ -145,7 +150,11 @@ export function walkingSurvey(g: Game) {
 // very same path can clip the safety margin at a wall and trigger a replan.
 const divisions = (length: number) => (length > 80 ? 1 : Math.max(1, Math.ceil(length / 8)));
 function roadClear(plan: Game, from: WalkPoint, to: WalkPoint, starting = false) {
-  return walkClear(plan, from, to, starting, true);
+  return guidedClear(plan, from, to, starting, true);
+}
+
+function guidedClear(plan: Game, from: WalkPoint, to: WalkPoint, starting = false, paving = false) {
+  return !throughFengtingWallGap(from, to) && walkClear(plan, from, to, starting, paving);
 }
 export function walkClear(
   plan: Game,
@@ -234,10 +243,14 @@ type Visit = { p: Node; length: number; score: number; prev?: Visit };
 function trace(start: Point, visit: Visit, last?: Point) {
   const line: Point[] = last ? [last] : [];
   for (let v: Visit | undefined = visit; v; v = v.prev) line.push({ x: v.p.x, z: v.p.z });
+  return traceLine(start, line.reverse());
+}
+
+function traceLine(start: Point, line: Point[]) {
   // A long final approach must not depend on pivoting on one exact spot.
   // Keep the same spacing as the surveyed roads. The tunnel is one edge.
   const result: Point[] = [];
-  for (const to of line.reverse()) {
+  for (const to of line) {
     const from = result.at(-1) ?? start;
     const span = distance(from, to);
     const pieces = divisions(span);
@@ -248,6 +261,36 @@ function trace(start: Point, visit: Visit, last?: Point) {
     result.push(to);
   }
   return result;
+}
+
+function* compactFengtingWalk(plan: Game, start: Point, line: Point[]) {
+  // Only simplify local walks, preserving the mapped roads from farther away.
+  if (
+    distance(start, fengtingWestOpening) > 110 ||
+    distance(line.at(-1)!, fengtingWestOpening) > 110
+  )
+    return line;
+  const crossing = fengtingWestCrossing(start, line);
+  if (crossing < 0) return line;
+  const path = [start, ...line];
+  const compact: Point[] = [];
+  let from = 0;
+  // Keep both sides of the west aperture while removing unnecessary
+  // graph turns on the courtyard approach and the outside street.
+  for (const end of [crossing, crossing + 1, path.length - 1]) {
+    while (from < end) {
+      let to = end;
+      while (to > from + 1) {
+        const clear = shortcut(plan, path[from]!, path[to]!);
+        yield;
+        if (clear) break;
+        to--;
+      }
+      compact.push(path[to]!);
+      from = to;
+    }
+  }
+  return traceLine(start, compact);
 }
 
 function laneDistance(from: Point, to: Point, gap = distance(from, to)) {
@@ -282,6 +325,7 @@ export function* walkingRoute(
   const stairs = support?.floor ? yield* exitPath(plan, g.subject, support) : [];
   if (!stairs) return;
   const start = stairs.at(-1) ?? { x: g.subject.x, z: g.subject.z };
+  if (!g.underground && throughFengtingWallGap(start)) return;
   const route = yield* outside(plan, start, g.underground, stop, id, !!nearTraffic);
   if (route) return stairs.concat(route);
 }
@@ -313,7 +357,8 @@ function* outside(
   if (typeof id === "number" && (!detour || path)) return path;
   const length = (line: Point[]) =>
     line.reduce((sum, p, i) => sum + laneDistance(line[i - 1] ?? start, p), 0);
-  if (path && length(path) < distance(start, target) * 1.65 + 18) return path;
+  if (path && length(path) < distance(start, target) * 1.65 + 18)
+    return yield* compactFengtingWalk(plan, start, path);
   const assisted = yield* findPath(
     roads,
     plan,
@@ -323,7 +368,8 @@ function* outside(
     id,
     new Connections(start, target),
   );
-  return assisted && (!path || length(assisted) < length(path)) ? assisted : path;
+  const route = assisted && (!path || length(assisted) < length(path)) ? assisted : path;
+  if (route) return yield* compactFengtingWalk(plan, start, route);
 }
 
 function* findPath(
@@ -338,7 +384,7 @@ function* findPath(
   // A player or destination on the lawn can always reach the public path.
   const clear =
     connections || onArtsLawn(start.x, start.z) || onArtsLawn(target.x, target.z)
-      ? walkClear
+      ? guidedClear
       : roadClear;
   const range = typeof id === "number" ? stampRadius(id) - 1.4 : 0;
   const gap = (p: Point) =>
@@ -371,7 +417,7 @@ function* findPath(
     }
     if (connections) {
       for (const p of connections.around(start)) {
-        if (walkClear(plan, start, p, true)) visit(p, laneDistance(start, p) * 1.18);
+        if (guidedClear(plan, start, p, true)) visit(p, laneDistance(start, p) * 1.18);
         yield;
       }
     }
@@ -432,6 +478,8 @@ export class WalkingGuide {
   following = false;
   private freeLook = false;
   detour?: string;
+  publicRoute?: string;
+  private replacingRoute = false;
   private explainUntil = 0;
   private marks?: WalkingMarks;
   private dirty = true;
@@ -473,10 +521,17 @@ export class WalkingGuide {
     this.retry = undefined;
     this.trafficWait = yieldSeconds;
     this.yielding = false;
+    this.replacingRoute = true;
     this.search = walkingRoute(this.g, this.id, nearTraffic);
   }
   get state() {
     return this.search ? "planning" : this.line.length ? "ready" : "direct";
+  }
+  get inWallGap() {
+    return !!this.retry && !this.g.underground && throughFengtingWallGap(this.g.subject);
+  }
+  get replanning() {
+    return !!this.search && this.replacingRoute;
   }
   get aim() {
     return this.line[this.index];
@@ -746,9 +801,13 @@ export class WalkingGuide {
     const p: WalkPoint = floor
       ? { x: this.g.subject.x, z: this.g.subject.z, floor }
       : this.g.subject;
+    if ((this.aim || this.search) && !this.g.underground && throughFengtingWallGap(p)) {
+      this.reroute();
+    }
     if (this.retry) {
       const coach = this.coachBlockage;
-      const moved = distance(this.retry, p) > (coach ? 2 : this.failure ? 3 : 10);
+      const leftWallGap = throughFengtingWallGap(this.retry) && !throughFengtingWallGap(p);
+      const moved = leftWallGap || distance(this.retry, p) > (coach ? 2 : this.failure ? 3 : 10);
       let cleared = false;
       if (coach && now >= this.recheckCoachAt && !moved) {
         // Only poll the previously occupied leg. A parked coach should
@@ -770,6 +829,7 @@ export class WalkingGuide {
           this.line = next.value ?? [];
           this.measure();
           this.detour = describeWalkDetour(this.from, this.line);
+          if (this.line.length) this.publicRoute = describeFengtingWalk(this.from, this.line);
           this.explainUntil = (this.remaining ?? 0) - 40;
           this.progress = undefined;
           if (!this.line.length) {
@@ -836,7 +896,7 @@ export class WalkingGuide {
     // Recheck a changed segment or actual lateral deviation. The simulation
     // continues to resolve collisions every step.
     const changed = old !== this.index || drift > 0.08;
-    if (drift > 10 || (changed && distance(p, to) > 2 && !walkClear(this.plan, p, to, true))) {
+    if (drift > 10 || (changed && distance(p, to) > 2 && !guidedClear(this.plan, p, to, true))) {
       this.reroute();
     }
   }

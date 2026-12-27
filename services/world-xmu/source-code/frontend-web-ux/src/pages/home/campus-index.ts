@@ -1,5 +1,6 @@
 import { isUnverifiedBuildingName } from "./numbered-building-name";
 import { communityServiceReferences } from "./community-services";
+import { hostFacility } from "./host-facility";
 import { districtFronts } from "./district-fronts";
 import { useDistrictFronts, exteriorVisit } from "./outdoor-visit";
 import { wulaoTrailhead } from "./wulao-guide";
@@ -326,6 +327,20 @@ function directoryEntry(p: Place): Place {
       pitch: -0.16,
       access: { label: "校门外", hint: "沿步道穿过门洞进入校园。" },
     };
+  const ref = hostFacility(p.key);
+  if (ref) {
+    const host = exteriorVisit(ref.hostKey);
+    if (host)
+      return {
+        ...p,
+        walk: host.walk,
+        look: host.look,
+        pitch: host.pitch,
+        aliases: [...new Set([...(p.aliases ?? []), ...ref.aliases])],
+        access: { label: ref.label, hint: ref.hint },
+        noStamp: true,
+      };
+  }
   const front = exteriorVisit(p.key);
   if (front) return { ...p, ...front };
   const stop = museumWalk(p.key);
@@ -363,7 +378,8 @@ export function walkStart(p: Place) {
 export function walkTarget(p: Place, direct = false): WalkTarget {
   if (!p.displayName) p = directoryEntry(p);
   const start = walkStart(p);
-  const facility = nearbyFacility(p.key);
+  const hosted = hostFacility(p.key);
+  const facility = hosted ?? nearbyFacility(p.key);
   const stop = direct ? undefined : p.junction?.stop;
   const entrance = stop
     ? start
@@ -377,7 +393,11 @@ export function walkTarget(p: Place, direct = false): WalkTarget {
     z: stop?.z ?? start.z,
     name: p.displayName ?? p.name,
     key: p.key,
-    reference: facility && { label: facility.arrivalLabel, hint: facility.arrivalHint },
+    reference: facility && {
+      label: facility.arrivalLabel,
+      hint: facility.arrivalHint,
+      ...(hosted ? { hostKey: hosted.hostKey } : {}),
+    },
     entrance,
     outlineCenter: isUnverifiedBuildingName(p) ? { x: p.x, z: p.z } : undefined,
     pitch: p.pitch,
@@ -449,7 +469,7 @@ export function matchingCafes(key: string, query: string) {
 // the ordinary building and its own walking, entry and passport actions.
 export function matchingService(key: string, query: string) {
   const q = normalized(query);
-  if (!q || !/便民|服务站|安防|岗亭|物业|值班室|保安/.test(q)) return;
+  if (!q || (q !== "丰庭园区" && !/便民|服务站|安防|岗亭|物业|值班室|保安/.test(q))) return;
   return communityServiceReferences.find(
     (site) =>
       site.parentKey === key &&

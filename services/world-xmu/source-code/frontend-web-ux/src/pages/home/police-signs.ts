@@ -7,11 +7,11 @@ export function policeSigns(c: Campus) {
   const { x, z, yaw, face } = policeFront;
   c.place(x, z, yaw);
   c.base = terrainHeight(x, z);
-  c.sign(policeName, 0, 1.21, face, 3.24, 0.36, "#37443e", "#f7ead1", 0, policeKey);
+  c.sign(policeName, 0, 1.46, face, 3.24, 0.36, "#37443e", "#f7ead1", 0, policeKey);
   c.sign(
     "校图位置 · 仅外观",
     0,
-    0.915,
+    1.165,
     face,
     3.24,
     0.23,

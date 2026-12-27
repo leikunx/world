@@ -12,6 +12,8 @@ import {
   type Place,
 } from "./campus-index";
 import { eastKey, eastOutline, eastNotice } from "./east-slope";
+import { hostFacility } from "./host-facility";
+import { yifuCafe } from "./yifu-cafe";
 import { nearbyFacility } from "./nearby-facilities";
 import { museumVisit } from "./museum-tour";
 import { mobileOverview } from "./mobile-overview";
@@ -297,7 +299,7 @@ export function birdView(
     el("birdScene").hidden = !p.view;
     el("birdScene").textContent = exhibit && exhibit === p.view ? "展馆取景" : "取景";
     el("birdMuseum").hidden = !exhibit || exhibit === p.view;
-    const facility = nearbyFacility(p.key);
+    const facility = hostFacility(p.key) ?? nearbyFacility(p.key);
     el("birdWalk").textContent =
       medical || cafe || p.key === "p390046"
         ? "在楼外步行"
@@ -415,11 +417,23 @@ export function birdView(
       }
       // A reference pin does not mean the visitor reached its host building.
       const target: WalkTarget = stop ? { ...stop } : walkTarget(place, walk);
-      if (cafes.length)
+      if (cafes[0] === yifuCafe)
+        target.reference = { ...yifuCafe.arrival, hostKey: yifuCafe.parentKey };
+      else if (cafes.length)
         target.reference = {
           label: place.name.replace(/楼$/, "") + "楼外参考点",
           hint: (cafes.length > 1 ? "咖啡屋" : cafes[0]!.name) + "暂未还原",
         };
+      if (place.key === "p394528") {
+        // A second walk is opt-in. Arriving at Keli must never redirect
+        // someone who's looking around outside or following another trip.
+        const market = directoryPlaces.find((entry) => entry.key === "p391225");
+        if (market)
+          target.next = {
+            name: market.name + "（可进店）",
+            start: () => follow(walkTarget(market), false),
+          };
+      }
       if (walk) game.stampArrival = target.reference || place.noStamp ? undefined : place.key;
       close();
       follow(target, walk);

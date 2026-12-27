@@ -1,3 +1,4 @@
+import { fengtingWestOpening } from "./fengting-path";
 import type { Point } from "./game";
 import { gates } from "./gates";
 import { perimeterAccess } from "./perimeter-lines";
@@ -46,6 +47,17 @@ function crossingLeg(start: Point, path: readonly Point[], opening: Boundary & {
     previous = next;
   }
   return -1;
+}
+
+export function fengtingWestCrossing(start: Point, path: readonly Point[]) {
+  return crossingLeg(start, path, fengtingWestOpening);
+}
+
+export function describeFengtingWalk(start: Point, path: readonly Point[]) {
+  const leg = fengtingWestCrossing(start, path);
+  if (leg < 0) return;
+  const point = localCoordinates(fengtingWestOpening)(path[leg]!);
+  return point.v < 0 ? "经西侧出口绕行" : "沿院外街巷，经西侧入口";
 }
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);

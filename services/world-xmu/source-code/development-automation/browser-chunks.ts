@@ -114,8 +114,8 @@ function threeChunk(file: string) {
 export function moduleGroup(id: string) {
   if (/\/xmu-campus-switch\/src\/(index\.ts|button\.css|destinations\.ts)$/.test(id))
     return "switcher";
-  if (/\/world-actors\/(boat|canopy)\.ts$/.test(id)) return "gates";
-  if (id.endsWith("/world-actors/drive.ts")) return "streets";
+  // The opening land, water and air travel factories have no runtime imports.
+  if (/\/world-actors\/(boat|canopy|drive)\.ts$/.test(id)) return "streets";
   // Large, immutable campus coordinates can be cached across UI changes.
   if (id.endsWith("/backend-service/social-table.ts")) return "stamp-locations";
   if (id.endsWith("/world-actors/trials.ts")) return "trials";
@@ -197,7 +197,8 @@ export function moduleGroup(id: string) {
     /^(lab-approach|materials-approach|residence-front|outdoor-visit|wulao-guide)\.ts$/.test(file)
   )
     return "streets";
-  if (/^(map-survey|outline-transfer|chase-motion|drive-motion)\.ts$/.test(file)) return "streets";
+  if (/^(map-survey|outline-transfer|chase-motion|entrance-camera|drive-motion)\.ts$/.test(file))
+    return "streets";
   // Keep the first street view's instanced building detail and roof contacts together.
   if (/^(static-batches|roof-surfaces|window-detail)\.ts$/.test(file)) return "streets";
   // The opening view shares frame sizing and its draw pass. Desktop effects
@@ -214,7 +215,7 @@ export function moduleGroup(id: string) {
   if (file === "travel-gear.ts") return "gates";
   // The chase camera reads the same ground, gate and dock heights at the
   // first playable frame. Share their chunk without an extra request.
-  if (file === "follow-camera.ts" || file === "entrance-camera.ts") return "gates";
+  if (file === "follow-camera.ts") return "gates";
   // Frame scheduling and the coastal path are also used without a crowd.
   // Keep both out of the optional pedestrian import (including remote saves).
   if (["standby.ts", "hulishan-line.ts", "car-preview.ts", "touch-actions.ts"].includes(file))
