@@ -1,11 +1,21 @@
 import { describeWalkDetour } from "./route-explanation";
+import { fengtingWestWalk } from "./courtyard-gates";
 import { travelTarget } from "./atlas";
 import type { Scene } from "three";
 import { exitPath, traceSteps, type WalkPoint } from "./walking-exit";
 import { WalkingMarks } from "./walking-marks";
 import { archAxis, archStart, teachingCourt, teachingPoint } from "./zengcuoan-plan";
 import { eastPaths } from "./east-plan";
-import { Game, angleDiff, clamp, distance, stampRadius, stops, type Point } from "./game";
+import {
+  Game,
+  angleDiff,
+  clamp,
+  distance,
+  stampRadius,
+  stops,
+  type Point,
+  type WalkTarget,
+} from "./game";
 import { map, distanceToSegment, type Outline } from "./geography";
 import { artsApproach } from "./haibin-plan";
 import { artsWalk, entranceView, onArtsLawn } from "./arts-plan";
@@ -96,6 +106,9 @@ class Roads {
         teachingCourt,
       ].map(({ x, z }) => [x, z]),
     );
+    // Keep the narrow opening beside Fengting's west gate connected to
+    // the exterior approach at No. 4 in both directions.
+    this.trace(-306, fengtingWestWalk);
     eastPaths.forEach((path, i) => this.trace(-400 - i, path));
     dananPedestrianPaths.forEach((path, i) => this.trace(-500 - i, path));
   }
@@ -440,7 +453,7 @@ export class WalkingGuide {
   private failure?: string;
   constructor(
     private g: Game,
-    readonly id: number | Point,
+    readonly id: number | (Point & Pick<WalkTarget, "entrance" | "outlineCenter" | "pitch">),
     private readonly exactArrival = false,
   ) {
     this.from = { ...g.subject };
@@ -580,9 +593,9 @@ export class WalkingGuide {
   }
   private preciseTurn(p: Point) {
     const next = this.line[this.index + 1];
-    // Wait at a landing until a walking step can clear the corner. The
-    // long portal link is not a surface shortcut: walkClear must reject
-    // that chord of the hill, and a sprint can cross its end in one tick.
+    // Keep the current waypoint if turning from the player's position
+    // would cut across an uncleared corner. Stay exact at stair landings
+    // as well. The long tunnel link is not a surface shortcut.
     return (
       !!next &&
       !this.g.underground &&
@@ -591,7 +604,8 @@ export class WalkingGuide {
         nearBoatYard(p.x, p.z, 2) ||
         nearDananBusYard(p.x, p.z) ||
         this.plan.walks?.nearby(p.x, p.z) ||
-        this.plan.walks?.nearby(next.x, next.z)
+        this.plan.walks?.nearby(next.x, next.z) ||
+        !walkClear(this.plan, p, next, true)
       )
     );
   }
@@ -695,7 +709,22 @@ export class WalkingGuide {
     if (this.yielding) return { x: 0, y: 0 };
     const heading = this.bearing(this.aim);
     if (!steady && g.manualView <= 0) {
-      const delta = angleDiff(heading, g.view);
+      // Ease the view onto a nearby door while the player still walks
+      // along the route. The feet keep their path, even on a side approach.
+      let view = heading;
+      const target = this.id;
+      const focus =
+        typeof target === "number" ? undefined : (target.entrance ?? target.outlineCenter);
+      if (this.exactArrival && typeof target !== "number" && focus) {
+        const left = this.remaining ?? Infinity;
+        if (left < 7) {
+          const t = clamp((7 - left) / 4.5, 0, 1);
+          const aim = this.bearing(focus);
+          view += angleDiff(aim, heading) * t * t * (3 - 2 * t);
+          g.pitch += ((target.pitch ?? 0) - g.pitch) * t * (1 - Math.exp(-dt * 6));
+        }
+      }
+      const delta = angleDiff(view, g.view);
       // Ease in with a slower turn after someone deliberately looked away.
       if (Math.abs(delta) < 0.18) this.freeLook = false;
       const rate = this.freeLook ? 1.6 : 2.8;
@@ -784,7 +813,7 @@ export class WalkingGuide {
     if (
       next &&
       gap < 1.6 &&
-      ((gap < (this.preciseTurn(p) ? 0.018 : 0.52) && !support && !this.aim.floor) ||
+      ((gap < 0.52 && !support && !this.aim.floor && (gap < 0.018 || !this.preciseTurn(p))) ||
         shortcut(clearance, p, next))
     )
       this.index++;

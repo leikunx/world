@@ -125,3 +125,52 @@ test("following a route from either front reaches the other building within stam
     expect(candidates.some(({ site }) => site.key === to)).toBe(true);
   }
 });
+
+test("the unassisted street return keeps the same building through the steps and reversal", () => {
+  const game = district();
+  const street = { x: -646.05, z: -695.72 };
+  const arch = { x: -656.71, z: -691.36 };
+  const handles = { x: -663.08, z: -693.62 };
+  const retreat = { x: -656.98, z: -691.53 };
+  expect(game.walkTo(street, -1.1836)).toBe(true);
+
+  const transitions: (string | undefined)[] = [undefined];
+  function current() {
+    const { x, z } = game.player;
+    expect(game.walkingOnGround).toBe(true);
+    expect(game.footSupport?.floor ?? 0).toBe(0);
+    const approach = materialsApproach(x, z);
+    if (approach !== transitions.at(-1)) transitions.push(approach);
+    return around({ x, z, y: game.height }).map(({ site }) => site.key);
+  }
+
+  expect(current()[0]).toBe(guoguang3);
+  for (const point of [arch, handles, retreat, street]) {
+    const remaining = () => Math.hypot(game.player.x - point.x, game.player.z - point.z);
+    for (let i = 0; i < 250 && remaining() >= 0.07; i++) {
+      game.view = Math.atan2(point.x - game.player.x, game.player.z - point.z);
+      game.tick(1 / 60, 0, Math.min(1, remaining() * 2.4), false, false);
+      current();
+    }
+    expect(remaining()).toBeLessThan(0.07);
+    if (point === handles) {
+      for (let i = 0; i < 60; i++) game.tick(1 / 60, 0, 0, false, false);
+      const candidates = current();
+      expect(candidates[0]).toBe(lingfeng);
+      expect(candidates).toContain(shengnuo);
+      expect(materialsApproach(game.player.x, game.player.z)).toBe(shengnuo);
+    }
+  }
+  expect(transitions).toEqual([undefined, shengnuo, undefined]);
+  expect(current()[0]).toBe(guoguang3);
+});
+
+test("the Lingfeng approach includes the reported planter and awning waypoints", () => {
+  for (const [x, z] of [
+    [-683.7, -678.97],
+    [-688.57, -683.86],
+  ] as const) {
+    expect(materialsApproach(x, z)).toBe(lingfeng);
+    expect(around({ x, z, y: 18.5 })[0]?.site.key).toBe(lingfeng);
+  }
+});

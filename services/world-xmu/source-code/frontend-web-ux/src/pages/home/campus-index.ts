@@ -1,4 +1,7 @@
-import { exteriorVisit } from "./outdoor-visit";
+import { isUnverifiedBuildingName } from "./numbered-building-name";
+import { communityServiceReferences } from "./community-services";
+import { districtFronts } from "./district-fronts";
+import { useDistrictFronts, exteriorVisit } from "./outdoor-visit";
 import { wulaoTrailhead } from "./wulao-guide";
 import { supplementaryPlaces } from "./directory-landmarks";
 import { nanputuoStop } from "./nanputuo-stop";
@@ -339,10 +342,12 @@ function directoryEntry(p: Place): Place {
     },
   };
 }
+useDistrictFronts(districtFronts);
 export const directoryPlaces: Place[] = [
   ...campusPlaces.map(directoryEntry),
   wulaoTrailhead,
   ...supplementaryPlaces,
+  ...districtFronts.gates,
   nanputuoStop,
 ];
 
@@ -374,6 +379,7 @@ export function walkTarget(p: Place, direct = false): WalkTarget {
     key: p.key,
     reference: facility && { label: facility.arrivalLabel, hint: facility.arrivalHint },
     entrance,
+    outlineCenter: isUnverifiedBuildingName(p) ? { x: p.x, z: p.z } : undefined,
     pitch: p.pitch,
     outside: p.key === "p390046" ? p.access?.label : undefined,
   };
@@ -439,6 +445,17 @@ export function matchingCafes(key: string, query: string) {
     (c) => c.parentKey === key && [c.name, ...c.aliases].some((a) => normalized(a).includes(q)),
   );
 }
+// Only match a facility query. Searching the host name still selects
+// the ordinary building and its own walking, entry and passport actions.
+export function matchingService(key: string, query: string) {
+  const q = normalized(query);
+  if (!q || !/便民|服务站|安防|岗亭|物业|值班室|保安/.test(q)) return;
+  return communityServiceReferences.find(
+    (site) =>
+      site.parentKey === key &&
+      [site.name, ...site.aliases].some((alias) => normalized(alias).includes(q)),
+  );
+}
 const keys = new Map(
   directoryPlaces.map((p) => [
     p,
@@ -447,7 +464,9 @@ const keys = new Map(
       ...(p.displayName ? [p.displayName] : []),
       ...(p.aliases ?? []),
       ...(stairQueries[p.key] ?? []),
-      ...cafeReferences.filter((c) => c.parentKey === p.key).flatMap((c) => [c.name, ...c.aliases]),
+      ...[...cafeReferences, ...communityServiceReferences]
+        .filter((c) => c.parentKey === p.key)
+        .flatMap((c) => [c.name, ...c.aliases]),
     ].map(normalized),
   ]),
 );

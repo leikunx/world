@@ -34,7 +34,7 @@ export function materialsApproach(x: number, z: number): string | undefined {
       if (front >= 1.65 && front <= 12.8 && along <= (front <= 11.6 ? 6.95 : 4.6)) return site.key;
     } else if (front >= 0.85 && front <= 13) {
       // The open strip in front of the short awning widens past the planters.
-      const halfWidth = Math.min(13, 6.5 + 2.3 * Math.max(0, front - 2.8));
+      const halfWidth = Math.min(13, 6.65 + 2.4 * Math.max(0, front - 2.8));
       if (along <= halfWidth) return site.key;
     }
   }

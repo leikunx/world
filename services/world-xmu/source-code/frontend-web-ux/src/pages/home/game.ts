@@ -63,6 +63,8 @@ export type WalkTarget = Point & {
   name: string;
   key?: string;
   entrance?: Point;
+  // A survey outline can guide the view without implying a known entrance.
+  outlineCenter?: Point;
   pitch?: number;
   // An outdoor stop for a facility with no playable interior.
   outside?: string;
@@ -77,6 +79,7 @@ export type Obstacle = Point & {
   newFootprint?: boolean;
   wall?: boolean;
   gateLeaf?: boolean;
+  retainingWall?: boolean;
   // One top in world metres on both sides of a vertical terrain cut.
   wallTop?: number;
 };
@@ -2147,11 +2150,11 @@ export class Game {
         if (d < best) {
           let ax = end[0] - a[0],
             az = end[1] - a[1];
-          if (b.gateLeaf) {
+          if (b.gateLeaf || b.retainingWall) {
             const t = ((x - a[0]) * ax + (z - a[1]) * az) / (ax * ax + az * az || 1);
             if (t <= 0 || t >= 1) {
-              // The foot radius rounds the leaf's corners. Follow that
-              // tangent where projecting onto a box face would catch.
+              // The foot radius rounds the corners. Follow that tangent
+              // where projecting onto the face would catch.
               const corner = t <= 0 ? a : end;
               ax = corner[1] - z;
               az = x - corner[0];

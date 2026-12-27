@@ -32,7 +32,7 @@ import {
 } from "./atlas";
 import { seriesOf } from "../../../../backend-service/characters";
 import { cars } from "./cars";
-import { exteriorAt, exteriorName, exteriorHint } from "./outdoor-visit";
+import { exteriorAt, exteriorName, exteriorHint, isCourtyardGate } from "./outdoor-visit";
 import { wulaoGuideAt, wulaoTrailhead } from "./wulao-guide";
 import { museumApproach } from "./museum-approach";
 import { scienceProgramme } from "./science-programme";
@@ -156,7 +156,13 @@ export class Input {
     const wait = waypoint?.key === "p389932" || waypoint?.key === "south-wait";
     // Adjacent doors share a narrow lane. Finish the approach to the
     // selected side before turning to its sign, even after a sprint.
-    const precise = wait || !!exteriorName(waypoint?.key) || waypoint?.key === wulaoTrailhead.key;
+    const lookAt = waypoint?.entrance ?? waypoint?.outlineCenter;
+    const precise =
+      wait ||
+      !!waypoint?.outlineCenter ||
+      !!(waypoint?.entrance && waypoint.reference) ||
+      !!exteriorName(waypoint?.key) ||
+      waypoint?.key === wulaoTrailhead.key;
     if (waypoint && !g.underground && distance(g.player, waypoint) < (precise ? 0.4 : 1.65)) {
       // End an assisted approach at the entrance. A free walker keeps control.
       if (this.navigation?.following) {
@@ -164,8 +170,7 @@ export class Input {
         // Braking from a sprint and a walk leaves different sight lines.
         if (distance(waypoint, chenWalk) < 0.1 && !this.steadyView)
           g.faceArrival(chenPlaque, chenPlaque.offset, chenWalk.pitch);
-        else if (waypoint.entrance && !this.steadyView)
-          g.faceArrival(waypoint.entrance, 0, waypoint.pitch ?? 0);
+        else if (lookAt && !this.steadyView) g.faceArrival(lookAt, 0, waypoint.pitch ?? 0);
       }
       this.selectGoal(-1);
       this.arrival = waypoint;
@@ -204,7 +209,7 @@ export class Input {
   private facing() {
     const target = this.arrival;
     if (
-      target?.entrance &&
+      (target?.entrance || target?.outlineCenter) &&
       this.g.walkingOnGround &&
       !this.g.footSupport?.floor &&
       (target.outside ||
@@ -216,6 +221,8 @@ export class Input {
         target.key === "b382413" ||
         target.key === "b392865" ||
         target.key === nanputuoKey ||
+        !!target.reference ||
+        !!target.outlineCenter ||
         !!exteriorName(target.key) ||
         target.key === wulaoTrailhead.key)
     )
@@ -238,20 +245,24 @@ export class Input {
           ? "面向主楼"
           : target.key === wulaoTrailhead.key
             ? "面向石阶"
-            : "面向正门";
+            : target.outlineCenter || target.reference
+              ? "面向楼体"
+              : isCourtyardGate(target.key)
+                ? "面向院门"
+                : target.key === "b389867"
+                  ? "面向标识"
+                  : "面向正门";
     else if (this.navigation?.canRecenter) button.dataset.aim = "回正";
     else delete button.dataset.aim;
   }
   private centerView = () => {
     const target = this.facing();
-    if (target?.entrance) {
+    const focus = target?.entrance ?? target?.outlineCenter;
+    if (target && focus) {
       // Only an explicit tap/key may realign a reduced-motion or manual view.
       const g = this.g;
       g.recenter();
-      g.view = g.player.yaw = Math.atan2(
-        target.entrance.x - g.player.x,
-        g.player.z - target.entrance.z,
-      );
+      g.view = g.player.yaw = Math.atan2(focus.x - g.player.x, g.player.z - focus.z);
       g.pitch = target.pitch ?? 0;
       return;
     }
@@ -487,7 +498,8 @@ export class Input {
       : (this.g.areaAt(x, z) ?? stops[this.g.nearest()]!);
     if (
       this.arrival &&
-      (distance(this.arrival, this.g.subject) > (this.arrival.reference ? 22 : 12) ||
+      (distance(this.arrival, this.g.subject) >
+        (this.arrival.reference ? 22 : isCourtyardGate(this.arrival.key) ? 6 : 12) ||
         flying ||
         boating ||
         this.g.underground ||

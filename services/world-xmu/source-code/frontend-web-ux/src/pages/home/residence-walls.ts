@@ -560,6 +560,10 @@ export function residenceWalls(
                   : undefined;
         c.solid(mid, 0, w + 0.045, bank ? 0.735 : gate ? 0.51 : 0.42, top - low, true);
         if (leaf) markGateLeaf(c);
+        if (name === "凌峰南坡") {
+          const obstacle = c.game?.obstacles.at(-1);
+          if (obstacle) obstacle.retainingWall = true;
+        }
         for (const end of [a, b]) {
           // The masonry courses step with grade. Reserve red brick piers
           // for the actual ends of each arcade panel.

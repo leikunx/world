@@ -1,3 +1,4 @@
+import { isUnverifiedBuildingName } from "./numbered-building-name";
 import { onlineControls } from "@libraries/xmu-multiplayer/controls";
 import type * as T from "three";
 import type { Input } from "./hud";
@@ -20,7 +21,7 @@ import {
   type Site,
 } from "../../../../backend-service/social-sites";
 import { nanputuoApproach, nanputuoKey } from "../../../../backend-service/landmarks";
-import { exteriorAt, exteriorStart } from "./outdoor-visit";
+import { exteriorAt, exteriorStart, isCourtyardGate } from "./outdoor-visit";
 import { nanputuoWalk } from "./nanputuo-stop";
 import { CampusLink, locationOf } from "./campus-link";
 import { syncedNickname } from "../../startup/nickname";
@@ -501,7 +502,7 @@ export class CampusLife {
       // A foreground doorway is a better walking label than a distant
       // landmark. Use the closest footprint regardless of stamps collected.
       const front = matches[0];
-      const numbered = front?.site.name.startsWith("凌云建筑 · ");
+      const numbered = front && isUnverifiedBuildingName(front.site);
       if (front && numbered && (front.d <= 5 || matches.length === 1)) {
         // On the wooded hill the visible wall and passport outline differ.
         // Give the direction to the footprint without claiming an entrance.
@@ -552,7 +553,11 @@ export class CampusLife {
     // building only within its actual range, even if already stamped.
     const key = this.input.stampFocus;
     const selected = key ? siteById(key) : undefined;
-    if (preferred) {
+    if (isCourtyardGate(exterior)) {
+      // The closed street gate is a landmark, not its neighbour's stamp.
+      this.primary = undefined;
+      this.holdUntil = 0;
+    } else if (preferred) {
       this.primary = preferred;
       // The local preference ends as soon as the player leaves the approach.
       this.holdUntil = 0;
@@ -560,7 +565,7 @@ export class CampusLife {
     else if (!this.primary || !this.nearby.includes(this.primary) || now >= this.holdUntil) {
       // Anonymous outlines keep their numbers in the passport, where the
       // player can compare them. Don't suggest a bare number while walking.
-      const named = this.nearby.filter((s) => !s.name.startsWith("思明建筑 · "));
+      const named = this.nearby.filter((s) => !isUnverifiedBuildingName(s));
       this.primary =
         named.find((s) => s.key === this.input.nearbyFront?.key) ??
         named.find((s) => !this.stamped(s)) ??

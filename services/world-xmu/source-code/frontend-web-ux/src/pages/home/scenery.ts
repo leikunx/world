@@ -1,3 +1,9 @@
+import { districtFronts } from "./district-fronts";
+import { useDistrictFronts } from "./outdoor-visit";
+import { kindergartenPath } from "./kindergarten-path";
+import { buildLaneSigns } from "./lane-signs";
+import { buildLingfengSigns } from "./lingfeng-signs";
+import { policeSigns } from "./police-signs";
 import { onArtSite } from "./arts/grounds";
 import { woodedBank } from "./hulishan-bank";
 import { BridgeIllumination } from "./bridge-illumination";
@@ -343,11 +349,16 @@ export function* worldSections(
     yield;
     kindergarten(c);
     yield;
+    useDistrictFronts(districtFronts);
     dananKindergarten(c);
+    kindergartenPath(c);
     yield;
     hillsideCourts(c);
     labSigns(c);
     buildResidenceSigns(c);
+    buildLaneSigns(c);
+    buildLingfengSigns(c);
+    policeSigns(c);
     dananLanes(c);
     fengtingCourt(c);
     lingyunCourt(c);

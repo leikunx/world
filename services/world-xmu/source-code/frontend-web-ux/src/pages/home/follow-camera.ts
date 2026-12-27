@@ -7,6 +7,7 @@ import { standHeight } from "./shangxian";
 import { fieldLevel } from "./heightmap";
 import { dockCameraBlocked } from "./training-dock";
 import { entranceBoom, microscopePier, nearTightEntrance } from "./entrance-camera";
+import { nearRetainingWall, slopeBoom, slopeSightReach } from "./slope-camera";
 import { terrainHeight, tunnelZ, tunnelFloor, lakeLevel } from "./relief";
 import { canReadInscription } from "./chen-plaza";
 import {
@@ -281,16 +282,38 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
   };
   const tightEntrance =
     onFoot && !under && !game.onRoof && !game.roomView && nearTightEntrance(x, z);
+  const retainingWall =
+    watchGround === "walk" &&
+    !stairs &&
+    !under &&
+    !game.onRoof &&
+    !game.roomView &&
+    nearRetainingWall(x, z);
   let boomX = fx;
   let boomZ = fz;
-  if (tightEntrance) {
-    const ray = entranceBoom(ideal, relocated ? 0 : chase.entranceTurn, dt, (turn, back) => {
+  if (tightEntrance || retainingWall) {
+    const probe = (turn: number, back: number) => {
       const angle = game.view + turn;
       const cx = x - Math.sin(angle) * back * horizontal;
       const cz = z + Math.cos(angle) * back * horizontal;
       const cy = focus + back * vertical;
-      return microscopePier(cx, cy, cz) || blocked(cx, cy, cz);
-    });
+      return (tightEntrance && microscopePier(cx, cy, cz)) || blocked(cx, cy, cz);
+    };
+    const previous = relocated ? 0 : chase.entranceTurn;
+    const ray = tightEntrance
+      ? entranceBoom(ideal, previous, dt, probe)
+      : slopeBoom(ideal, previous, dt, probe, (turn, reach) => {
+          const angle = game.view + turn;
+          return slopeSightReach(
+            x,
+            z,
+            -Math.sin(angle) * horizontal,
+            Math.cos(angle) * horizontal,
+            game.height,
+            focus + reach * vertical,
+            reach,
+          );
+        });
     chase.entranceTurn = ray.turn;
     boomX = Math.sin(game.view + ray.turn);
     boomZ = -Math.cos(game.view + ray.turn);
@@ -332,6 +355,7 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
   if (
     watchGround &&
     !tightEntrance &&
+    !retainingWall &&
     dist < 0.5 &&
     blocked(x - fx * dist, focus + dist * vertical, z - fz * dist)
   )
@@ -344,7 +368,7 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
   // when even a shoulder view cannot fit, without changing the controls.
   game.closeCamera =
     (onFoot && game.roomView && game.walkingOnGround) ||
-    ((stairs || tightEntrance) && dist < (game.closeCamera ? 0.75 : 0.55));
+    ((stairs || tightEntrance || retainingWall) && dist < (game.closeCamera ? 0.75 : 0.55));
   if (game.closeCamera) {
     dist = 0;
     if (game.roomView && game.walkingOnGround) {
@@ -370,7 +394,7 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
   }
   // An eye-level view has no boom. A zero-length boom fed to the
   // shoulder-clearance curve would add 3.25 m at the last outdoor riser.
-  if (watchGround && !tightEntrance && !stairs && !game.closeCamera) {
+  if (watchGround && !tightEntrance && !retainingWall && !stairs && !game.closeCamera) {
     const eye = camera.position;
     const rise = groundCameraLift(
       groundReach,

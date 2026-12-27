@@ -1,0 +1,86 @@
+import { expect, test } from "bun:test";
+import { Scene } from "three";
+import { sites, metres, stampRange } from "../../backend-service/social-sites";
+import { buildings } from "../src/pages/home/architecture";
+import { Campus } from "../src/pages/home/campus";
+import {
+  directoryPlaces,
+  searchPlaces,
+  walkStart,
+  walkTarget,
+} from "../src/pages/home/campus-index";
+import { Game, groundLevel } from "../src/pages/home/game";
+import { inside, map } from "../src/pages/home/geography";
+import { isUnverifiedBuildingName } from "../src/pages/home/numbered-building-name";
+import { walkingRoute } from "../src/pages/home/walking-route";
+
+const passport = sites.filter((site) => /^(思明|演武|凌云|海韵)建筑 · \d{5}$/.test(site.name));
+const reviewed = ["33647", "33649", "35870", "35876"];
+
+test("all 74 passport placeholders have a unique matching directory record and exterior reference", () => {
+  expect(passport).toHaveLength(74);
+  expect(
+    directoryPlaces
+      .filter(isUnverifiedBuildingName)
+      .map((place) => place.key)
+      .sort(),
+  ).toEqual(passport.map((site) => site.key).sort());
+  for (const stamp of passport) {
+    expect(isUnverifiedBuildingName(stamp)).toBe(true);
+    const number = stamp.name.slice(-5);
+    const way = stamp.key.slice(4);
+    const fullWidth = number.replace(/\d/g, (digit) => String.fromCharCode(0xff10 + Number(digit)));
+    const matches = searchPlaces(number, "");
+    expect(
+      matches.map((p) => p.key),
+      stamp.name,
+    ).toEqual([stamp.key]);
+    const place = matches[0]!;
+    expect(searchPlaces(fullWidth, "楼宇")).toEqual([place]);
+    expect(searchPlaces(stamp.name, "")).toEqual([place]);
+    expect(searchPlaces(way, "")).toEqual([place]);
+    expect(place).toMatchObject({ key: stamp.key, name: stamp.name, x: stamp.x, z: stamp.z });
+    expect(place.access?.label).toContain("待核名称");
+    expect(place.origin?.url).toBe("https://www.openstreetmap.org/way/" + way);
+    const outline = map.buildings.find(([id]) => id === Number(way))![2];
+    const start = walkStart(place);
+    expect(inside(outline, start.x, start.z), stamp.name).toBe(false);
+    expect(metres(stamp, { ...start, y: groundLevel(start.x, start.z) }), stamp.name).toBeLessThan(
+      stampRange,
+    );
+  }
+  expect(isUnverifiedBuildingName({ key: "b511345", name: "凌峰06" })).toBe(false);
+  expect(isUnverifiedBuildingName({ key: "osm-560035871", name: "凌云建筑 · 35870" })).toBe(false);
+  expect(searchPlaces("凌峰05", "")).toEqual([]);
+  expect(searchPlaces("凌峰5", "")).toEqual([]);
+});
+
+test("the four Lingyun street stops route to walkable outdoor points without claiming an entrance", () => {
+  const game = new Game();
+  buildings(new Campus(new Scene(), game, false));
+  for (const number of reviewed) {
+    const place = searchPlaces(number, "")[0]!;
+    const { x, z, yaw } = walkStart(place);
+    const target = walkTarget(place);
+    expect(target).toMatchObject({ key: place.key, x, z });
+    expect(target.entrance).toBeUndefined();
+    expect(target.outlineCenter).toEqual({ x: place.x, z: place.z });
+    expect(place.access?.label).toBe("待核名称 · 楼外查看");
+    expect(place.access?.hint).toContain("游戏内外观。");
+    expect(game.solid(x, z, 0.72), place.name).toBe(false);
+    const path = walkingRoute(game, target);
+    let result = path.next();
+    while (!result.done) result = path.next();
+    expect(result.value?.at(-1), place.name).toMatchObject({ x, z });
+    expect(game.walkTo({ x, z }, yaw), place.name).toBe(true);
+    expect(game.player).toMatchObject({ x, z });
+  }
+});
+
+test("remote numbered buildings describe missing connections without claiming they have no local route", () => {
+  for (const number of ["50156", "46273", "46275", "46280", "70438", "34105"])
+    expect(searchPlaces(number, "")[0]?.access?.hint).toContain(
+      "部分来路不连通，可选「在此步行」。",
+    );
+  expect(searchPlaces("35876", "")[0]?.access?.hint).not.toContain("来路不连通");
+});

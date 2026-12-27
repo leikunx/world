@@ -2,6 +2,20 @@ import { labApproach, labEntrances, labWalk } from "./lab-approach";
 import { materialsApproach, materialsWalk } from "./materials-approach";
 import { residenceFrontAt, residenceFronts } from "./residence-front";
 
+// The walking map and the district renderer can load in either order.
+// Both publish the same immutable addresses for the HUD and the passport.
+let district: typeof import("./district-fronts").districtFronts | undefined;
+export function useDistrictFronts(fronts: NonNullable<typeof district>) {
+  district = fronts;
+}
+function residence(key: string) {
+  return residenceFronts[key] ?? district?.homes[key];
+}
+
+export function isCourtyardGate(key?: string) {
+  return key?.startsWith("courtyard-") ?? false;
+}
+
 // Keep the address pin, passport and player-facing approach separate.
 // The last few metres of an approach belong to the door the player can see.
 const research = new Map<string, string>([
@@ -12,22 +26,23 @@ const research = new Map<string, string>([
 
 export function exteriorName(key?: string) {
   if (!key) return;
-  return research.get(key) ?? residenceFronts[key]?.name;
+  return research.get(key) ?? residence(key)?.name ?? district?.name(key);
 }
 
 export function exteriorAt(x: number, z: number) {
-  if (x < -736 || x > -600 || z < -805 || z > -548) return;
+  if (x > -600) return district?.at(x, z);
+  if (x < -736 || z < -805 || z > -548) return;
   return materialsApproach(x, z) ?? labApproach(x, z) ?? residenceFrontAt(x, z)?.key;
 }
 
 export function exteriorHint(key?: string) {
   const name = exteriorName(key);
   if (!name || !key) return;
-  return name + (residenceFronts[key] ? " · 住宅 · 仅外观" : " · 仅外观");
+  return district?.hint(key) ?? name + (residence(key) ? " · 住宅 · 仅外观" : " · 仅外观");
 }
 
 export function exteriorVisit(key: string) {
-  const home = residenceFronts[key];
+  const home = residence(key);
   if (home)
     return {
       walk: home.walk,
@@ -46,7 +61,7 @@ export function exteriorVisit(key: string) {
       pitch: site.pitch,
       access: { label: "仅外观", hint: exteriorName(key) + "，游戏内未开放室内。" },
     };
-  return labWalk(key);
+  return labWalk(key) ?? district?.visit(key);
 }
 
 export function exteriorStart(key: string) {

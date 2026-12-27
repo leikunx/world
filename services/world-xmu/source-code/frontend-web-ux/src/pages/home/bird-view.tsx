@@ -4,6 +4,7 @@ import { Vector3, type Scene, type DirectionalLight, type PerspectiveCamera } fr
 import {
   directoryPlaces,
   matchingCafes,
+  matchingService,
   publicMap,
   searchPlaces,
   walkStart,
@@ -243,8 +244,10 @@ export function birdView(
     view.state.z += (inset - shift) * Math.sin(yaw);
     inset = shift;
   }
+  let service: ReturnType<typeof matchingService>;
   let cafes: ReturnType<typeof matchingCafes> = [];
   function choose(p?: Place) {
+    service = p ? matchingService(p.key, search.value) : undefined;
     cafes = p ? matchingCafes(p.key, search.value) : [];
     fold(true);
     selected = p;
@@ -254,12 +257,13 @@ export function birdView(
     if (p.kind === "交通") requestStations();
     if (p.access || approaches[p.name]) frameApproach(p);
     else view.focus(p, p.kind === "校园风光" ? landscapeRange : 330);
-    el("birdName").textContent = p.displayName ?? p.name;
+    el("birdName").textContent = service?.name ?? p.displayName ?? p.name;
     const metres = Math.round(distance(game.subject, p.junction?.stop ?? walkStart(p)));
     el("birdKind").textContent =
       p.kind +
       "  /  " +
-      (p.access?.label ??
+      (service?.label ??
+        p.access?.label ??
         approaches[p.name]?.[0] ??
         (p.key.startsWith("b") ? "校图区域" : "地点")) +
       "  ·  直线 " +
@@ -273,6 +277,7 @@ export function birdView(
     const cafe = cafes[0];
     if (cafe)
       hint.textContent = cafes.map((c) => c.name + " · " + c.label + "，" + c.hint).join(" ");
+    if (service) hint.textContent = service.hint;
     if (p.key === eastKey) hint.textContent = eastNotice;
     if (p.kind === "交通")
       hint.textContent =
@@ -283,7 +288,7 @@ export function birdView(
             : "游戏按公交图中的模拟站台定位。实际出行请查公交公告。";
     hint.hidden = !hint.textContent;
     const link = el("birdSource") as HTMLAnchorElement;
-    const source = cafe?.origin ?? p.origin;
+    const source = service?.origin ?? cafe?.origin ?? p.origin;
     const origin = source?.url ?? publicMap(p);
     link.textContent = (source?.label ?? "校图") + " ↗";
     link.hidden = !origin;
@@ -298,12 +303,21 @@ export function birdView(
         ? "在楼外步行"
         : (facility?.directLabel ?? p.junction?.direct ?? "在此步行");
     if (p.key === eastKey) el("birdWalk").textContent = "在坡顶步行";
-    el("birdPoint").hidden = medical;
     el("birdPoint").textContent = game.walkingOnGround
       ? cafe
         ? "导航到楼外"
         : (facility?.routeLabel ?? p.junction?.route ?? "步行导航")
       : "指引方向";
+    // A documented service without a verified approach is an address
+    // reference only. Do not present walking into a residence as a visit.
+    const referenceOnly = !!service && !service.exterior;
+    el("birdWalk").hidden = referenceOnly;
+    el("birdPoint").hidden = medical || referenceOnly;
+    if (service?.exterior) {
+      el("birdWalk").textContent = service.exterior.directLabel;
+      el("birdPoint").textContent = game.walkingOnGround ? service.exterior.routeLabel : "指引方向";
+    }
+    if (service) el("birdScene").hidden = true;
     star("birdStar", stars.has(p.key));
   }
   function find() {
@@ -321,9 +335,12 @@ export function birdView(
         p.access?.label ?? (p.key.startsWith("p") ? undefined : approaches[p.name]?.[0]);
       meta.textContent = p.kind + " · " + (label ?? (p.key.startsWith("b") ? "区域" : "地点"));
       const matched = matchingCafes(p.key, search.value);
-      const name = matched.length
-        ? matched.map((c) => c.name).join("、") + " · " + matched[0]!.label
-        : (p.displayName ?? p.name);
+      const station = matchingService(p.key, search.value);
+      const name = station
+        ? station.name + " · " + station.label
+        : matched.length
+          ? matched.map((c) => c.name).join("、") + " · " + matched[0]!.label
+          : (p.displayName ?? p.name);
       item.append((stars.has(p.key) ? "★  " : "") + name, meta);
       item.onclick = () => choose(p);
       return item;
@@ -381,15 +398,23 @@ export function birdView(
   function visit(walk: boolean) {
     if (!selected) return;
     const place = selected;
-    const p = walkStart(place);
+    if (service && !service.exterior) return;
+    const stop = service?.exterior;
+    const p = stop
+      ? {
+          x: stop.x,
+          z: stop.z,
+          yaw: Math.atan2(stop.entrance.x - stop.x, stop.z - stop.entrance.z),
+        }
+      : walkStart(place);
     const arrive = () => {
       if (!active() || selected !== place) return;
-      if (walk && !game.walkTo(p, p.yaw, place.pitch)) {
+      if (walk && !game.walkTo(p, p.yaw, stop?.pitch ?? place.pitch)) {
         el("birdKind").textContent = "附近没有安全落点，可以改用方向指引";
         return;
       }
       // A reference pin does not mean the visitor reached its host building.
-      const target = walkTarget(place, walk);
+      const target: WalkTarget = stop ? { ...stop } : walkTarget(place, walk);
       if (cafes.length)
         target.reference = {
           label: place.name.replace(/楼$/, "") + "楼外参考点",

@@ -31,6 +31,15 @@ export function frontage(c: Campus, outline: Outline, height: number, pitch: num
     if (c.lot === "OSM 154987224" && Math.hypot(x + 514.65, z + 80.7) < 0.1) continue;
     c.place(x, z, yaw);
     const variant = Math.abs(Math.trunc(x - z)) % 3;
+    if (!authoring && id === 560035875 && face.index < 2 && !entry) {
+      // The south apron is graded down to the street in the GLB. Its top
+      // stays above the pavement on both faces beside the building return.
+      const p = c.project(0, apron.z);
+      const ground = terrainHeight(p.x, p.z);
+      const top = (c.base ?? ground) + apron.y + apron.height / 2;
+      c.solid(0, apron.z, width, apron.depth, top - ground, true, top);
+      Object.assign(c.game.obstacles.at(-1)!, { wall: true, retainingWall: true });
+    }
     if (!authoring && entry) {
       const { base, lot } = c;
       c.lot = "";
