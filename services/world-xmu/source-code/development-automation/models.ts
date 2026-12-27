@@ -2,7 +2,7 @@ import { openingAreas } from "./opening-areas";
 import { landmarkFiles } from "./landmark-files";
 import { characters } from "../backend-service/characters";
 import { lanyuGameModel } from "../frontend-web-ux/src/pages/home/model-transfer";
-import { avatarLod } from "./avatar-lod";
+import { avatarLod, liteAvatars } from "./avatar-lod";
 import { packHero } from "./hero";
 import { packChangfeng } from "./changfeng";
 import { unpackChangfeng } from "../frontend-web-ux/src/pages/home/changfeng-transfer";
@@ -72,7 +72,7 @@ export async function prepareModels(web: string) {
     "hero",
     "egret",
     ...Object.keys(characters),
-    lanyuGameModel,
+    ...liteAvatars,
     "transit",
     "watersports",
     "campus-white",
@@ -81,11 +81,12 @@ export async function prepareModels(web: string) {
     "chen-jiageng",
     ...landmarkFiles,
   ]) {
+    const lite = liteAvatars.includes(name);
     // The bus kit lives beside the renderer, outside the public asset tree.
     const path =
       name === "transit"
         ? resolve(web, "src/pages/home/transit.glb")
-        : resolve(source, (name === lanyuGameModel ? "lanyu" : name) + ".glb");
+        : resolve(source, (lite ? name.slice(0, -5) : name) + ".glb");
     const data =
       name === "campus-overview"
         ? new Uint8Array(await campusOverview()).buffer
@@ -98,7 +99,7 @@ export async function prepareModels(web: string) {
           ? packedModel(name, data, packChangfeng, unpackChangfeng)
           : packedModel(
               name,
-              name === lanyuGameModel ? await avatarLod(data) : data,
+              lite ? await avatarLod(data, name === lanyuGameModel ? "game" : "preview") : data,
               packGeometry,
               unpackGeometry,
             ),

@@ -1,5 +1,6 @@
 import * as T from "three";
 import { gatePoint, gates } from "./gates";
+import { clues } from "./fox-clues";
 import { terrainHeight } from "./relief";
 
 type GroundPoint = readonly [x: number, z: number, height: number];
@@ -32,7 +33,7 @@ function entrance(id: "haiyun" | "apartments", side: number) {
 export const riddles: readonly Riddle[] = [
   {
     id: "sanjia",
-    clue: "三条路在树荫里交会，有个地方以三户人家为名。",
+    clue: clues[0],
     hint: "三家村广场。循橘红花瓣看向广场边。",
     place: "三家村广场",
     site: "stop-12",
@@ -43,7 +44,7 @@ export const riddles: readonly Riddle[] = [
   },
   {
     id: "law",
-    clue: "海滨路边有一道长梯，拾级而上便能听见关于公正的辩论。",
+    clue: clues[1],
     hint: "法学院。狐影在长梯前的路边。",
     place: "法学院",
     site: "b388776",
@@ -54,7 +55,7 @@ export const riddles: readonly Riddle[] = [
   },
   {
     id: "arts",
-    clue: "两院之间，先去能听见琴声的地方。",
+    clue: clues[2],
     hint: "艺术学院。看西院前坪，沿花瓣走向弧形台阶。",
     place: "艺术学院",
     site: "b389900",
@@ -65,7 +66,7 @@ export const riddles: readonly Riddle[] = [
   },
   {
     id: "haiyun",
-    clue: "海声藏进园名。过东侧的门廊和斑马线，就到了教学区。",
+    clue: clues[3],
     hint: "海韵园。门廊外的斑马线旁有一串花瓣。",
     place: "海韵园",
     site: "stop-18",
@@ -74,7 +75,7 @@ export const riddles: readonly Riddle[] = [
   },
   {
     id: "apartments",
-    clue: "跨过北路弯道，书包把自己带回宿舍。",
+    clue: clues[4],
     hint: "海韵学生公寓。看主入口外靠门房的一侧。",
     place: "海韵学生公寓",
     site: "stop-17",

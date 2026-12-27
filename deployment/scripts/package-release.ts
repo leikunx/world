@@ -58,7 +58,7 @@ const modelNames = [
   "hero",
   "egret",
   ...Object.keys(characters),
-  "lanyu-lite",
+  ...Object.keys(characters).filter((name) => name !== "changfeng").map((name) => name + "-lite"),
   "campus-white",
   "watersports",
   "transit",

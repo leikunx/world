@@ -12,7 +12,7 @@ import {
 } from "../frontend-web-ux/src/pages/home/opening-area";
 import { landmarkFiles } from "./landmark-files";
 import { characters } from "../backend-service/characters";
-import { avatarLod } from "./avatar-lod";
+import { avatarLod, liteAvatars } from "./avatar-lod";
 import { unpackSite } from "../frontend-web-ux/src/campus/site-transfer";
 import {
   partBytes,
@@ -156,7 +156,7 @@ const { paths, site }: { paths: Record<string, ModelParts>; site: ModelParts } =
 ).json();
 const images: Record<string, ResourceParts> = await Bun.file(resolve(output, "images.json")).json();
 const referenced = new Set<string>();
-const avatars = ["hero", "egret", ...Object.keys(characters), lanyuGameModel];
+const avatars = ["hero", "egret", ...Object.keys(characters), ...liteAvatars];
 async function assemble(stem: string, extension: string, entry: ResourceParts) {
   assert(entry && entry.bytes > 0, "No payload for " + stem);
   assert.equal(entry.files.length, Math.ceil(entry.bytes / partBytes));
@@ -224,16 +224,20 @@ for (const name of [
           : "geometry";
   const glb = expandModel({ buffer, raw: entry.raw, encoding }, unpackSite);
   if (!siming && name !== "campus-overview") {
+    const lite = liteAvatars.includes(name);
     const path =
       name === "transit"
         ? resolve(source, "../src/pages/home/transit.glb")
-        : resolve(source, "." + stem + ".glb");
-    const original =
-      name === lanyuGameModel
-        ? new Uint8Array(
-            await avatarLod(await Bun.file(resolve(source, "assets/lanyu.glb")).arrayBuffer()),
-          )
-        : await Bun.file(path).bytes();
+        : resolve(source, "." + (lite ? stem.slice(0, -5) : stem) + ".glb");
+    const original = lite
+      ? new Uint8Array(
+          await avatarLod(
+            await Bun.file(path).arrayBuffer(),
+            name === lanyuGameModel ? "game" : "preview",
+          ),
+        )
+      : await Bun.file(path).bytes();
+    if (lite) assert(entry.bytes < 150_000, "Oversized preview " + name);
     assert(Buffer.from(glb).equals(original), "Decoded geometry changed " + stem);
   }
   for (const part of entry.files) {

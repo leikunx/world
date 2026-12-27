@@ -154,6 +154,15 @@ export function moduleGroup(id: string) {
 
   const file = id.split("/pages/home/")[1];
   if (!file) return;
+  // Group the shared rig helpers and the synchronous pause-menu controls.
+  // A restored character still needs only one rig chunk. The 3D studio
+  // and journeys remain separate, on-demand imports.
+  if (
+    /^(rig-mesh|rig-cache|greeting|roster-paint|wardrobe|wardrobe-flow|wardrobe-loading|fox-clues)\.ts$/.test(
+      file,
+    )
+  )
+    return "roster-paint";
   // The viewer and guided cameras share the site survey. Neither needs
   // to import the playable interiors, finishes or seating controls.
   if (file === "arts-passage.ts" || file === "sea-front.ts") return "arts";

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 export const avatarModel =
-  /^\/assets\/(?:egret|hero|lanyu(?:-lite)?|qingxian|changfeng|linling|lingchuan|tingxue|yanfei|qitang|chenzhou|yelan|linyu|zhiqing)(?:-[a-f0-9]{16})?\.(?:bin|glb)$/;
+  /^\/assets\/(?:egret|hero|changfeng|(?:lanyu|qingxian|linling|lingchuan|tingxue|yanfei|qitang|chenzhou|yelan|linyu|zhiqing)(?:-lite)?)(?:-[a-f0-9]{16})?\.(?:bin|glb)$/;
 
 // Resource Timing reports a request only after its response is available.
 // Include starts from the browser's monotonic clock so a stalled optional
@@ -35,7 +35,7 @@ export async function watchStartup(cdp, tier) {
       "Initial models before " + mark,
     );
     const optional =
-      /\/(?:campus-life|campus-panel|campus-chat|stamp-locations|postcards|live-actors|feedback|issues|issue-types|district-shaders|site-transfer|model-worker|ground|terrain\d+|siming-detail|scenery|building-access|seafront|gardens|reservoir-bank|colleges|east|haibin-residences|kindergarten|danan-kindergarten|jiannan-seating|slope-map|scene-guide|viewpoints|bird-view|aerial-forest|transit|watersports|monuments|luxun|chen-jiageng|moto|surf|flight-kit|egret|images|campus-site|campus-white)-|\/materials\/|\.part$/;
+      /\/(?:wardrobe-preview|wardrobe-camera|roster-portraits|roster-flight|campus-life|campus-panel|campus-chat|stamp-locations|postcards|live-actors|feedback|issues|issue-types|district-shaders|site-transfer|model-worker|ground|terrain\d+|siming-detail|scenery|building-access|seafront|gardens|reservoir-bank|colleges|east|haibin-residences|kindergarten|danan-kindergarten|jiannan-seating|slope-map|scene-guide|viewpoints|bird-view|aerial-forest|transit|watersports|monuments|luxun|chen-jiageng|moto|surf|flight-kit|egret|images|campus-site|campus-white)-|\/materials\/|\.part$/;
     assert.deepEqual(
       early.filter((file) => optional.test(file)),
       [],

@@ -1,10 +1,35 @@
 type Connection = Partial<EventTarget> & { saveData?: boolean; effectiveType?: string };
 
+// Explicit foreground work can park speculative transfers without
+// impersonating an offline/hidden tab or blocking a real destination.
+const demand = new EventTarget();
+let holds = 0;
+let interrupted = new AbortController();
+export const warmSignal = () => interrupted.signal;
+
+export function pauseWarm(until: AbortSignal) {
+  if (until.aborted) return;
+  if (++holds === 1) {
+    interrupted.abort();
+    demand.dispatchEvent(new Event("change"));
+  }
+  until.addEventListener(
+    "abort",
+    () => {
+      if (--holds) return;
+      interrupted = new AbortController();
+      demand.dispatchEvent(new Event("change"));
+    },
+    { once: true },
+  );
+}
+
 // User-initiated travel always works. Speculation is for visible, online
 // pages with enough bandwidth to spare.
 export function canWarm() {
   const connection = (navigator as Navigator & { connection?: Connection }).connection;
   return (
+    !holds &&
     !document.hidden &&
     navigator.onLine !== false &&
     !connection?.saveData &&
@@ -14,6 +39,7 @@ export function canWarm() {
 
 export function onWarmChange(check: (event: Event) => void, signal: AbortSignal) {
   const connection = (navigator as Navigator & { connection?: Connection }).connection;
+  demand.addEventListener("change", check, { signal });
   document.addEventListener("visibilitychange", check, { signal });
   window.addEventListener("online", check, { signal });
   connection?.addEventListener?.("change", check, { signal });
@@ -106,6 +132,7 @@ export function warmPause() {
 // run against the provisional height grid.
 export function prepareModules(
   group:
+    | "wardrobe"
     | "vicinity"
     | "extras"
     | "district"
@@ -129,29 +156,66 @@ export function prepareModules(
   meta.remove();
   for (const url of meta.content.split(" ")) {
     if (!url) continue;
-    const previous = document.querySelector<HTMLLinkElement>('link[href="' + url + '"]');
-    if (previous) {
-      // A direct visit can claim something that was initially a low-priority hint.
-      if (priority !== "low" && previous.fetchPriority === "low") {
-        previous.fetchPriority = priority;
-      }
-      continue;
-    }
-    const link = document.createElement("link");
-    const style = url.endsWith(".css");
-    link.rel = style ? "preload" : "modulepreload";
-    if (style) link.as = "style";
-    link.crossOrigin = "";
-    link.fetchPriority = priority;
-    link.href = url;
-    document.head.append(link);
+    preload(url, priority);
   }
+}
+
+function preload(url: string, priority: RequestPriority) {
+  const previous = document.querySelector<HTMLLinkElement>('link[href="' + url + '"]');
+  if (previous) {
+    // A direct visit can claim something that was initially a low-priority hint.
+    if (priority !== "low" && previous.fetchPriority === "low") {
+      previous.fetchPriority = priority;
+    }
+    return;
+  }
+  const link = document.createElement("link");
+  const style = url.endsWith(".css");
+  link.rel = style ? "preload" : "modulepreload";
+  if (style) link.as = "style";
+  link.crossOrigin = "";
+  link.fetchPriority = priority;
+  link.href = url;
+  document.head.append(link);
+  return link;
+}
+
+// A gate visit can discover dozens of scenery modules. Keep spare
+// connections for a fitting, vehicle or other input. An actual trip wakes
+// both readers and immediately claims the remaining list in assemble().
+export async function stageDistrict(travel: AbortSignal, wait: () => void | Promise<void>) {
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="xmu-district"]');
+  if (!meta || !document.createElement("link").relList.supports?.("modulepreload")) return;
+  const urls = meta.content.split(" ");
+  async function read() {
+    while (urls.length && !travel.aborted) {
+      await wait();
+      const url = urls.shift();
+      if (!url || travel.aborted) return;
+      const link = preload(url, "low");
+      if (!link) continue;
+      await new Promise<void>((resolve) => {
+        const done = () => {
+          link.onload = link.onerror = null;
+          travel.removeEventListener("abort", done);
+          resolve();
+        };
+        link.onload = link.onerror = done;
+        travel.addEventListener("abort", done, { once: true });
+      });
+    }
+  }
+  await Promise.all([read(), read()]);
 }
 
 export function prepareTravel(menu: HTMLDialogElement) {
   if (!canWarm()) return;
   const start = () => {
     if (!menu.open || !canWarm()) return;
+    // Do not strand this small interactive import at the back of a
+    // district-wide queue of low-priority modulepreloads.
+    if (document.querySelector("#world[data-buildings=ready]") === null) return;
+    prepareModules("wardrobe", "low");
     prepareModules("guide", "low");
     prepareModules("slopes", "low");
   };

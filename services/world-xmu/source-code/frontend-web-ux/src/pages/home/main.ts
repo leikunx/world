@@ -13,6 +13,7 @@ import { startTelemetry as connectTelemetry } from "../../shared/telemetry";
 import { needsDockModel, directView, MissingTransfer, modelBytes } from "./model-transfer";
 import { dockOrigin } from "./training-dock";
 import { protagonist } from "./hero";
+import { wardrobeFlow } from "./wardrobe-flow";
 import { characterForSave, outfitForSave } from "./outfits";
 import { seriesOf } from "../../../../backend-service/characters";
 import { setLight, sunVector } from "./light-study";
@@ -394,7 +395,7 @@ async function start(
   document.getElementById("trialOpen")!.onclick = () => void openTrials();
   let journey: import("./wardrobe-flow").View | undefined;
   const wardrobeOpen = document.getElementById("wardrobeOpen") as HTMLButtonElement;
-  async function dress(reward = false) {
+  function dress(reward = false) {
     if (
       waiting ||
       journey ||
@@ -404,12 +405,9 @@ async function start(
     )
       return;
     if (!menu.open) input.openMap();
-    const ticket = generation;
-    wardrobeOpen.disabled = true;
+    // The menu and fitting controls are local. Only the 3D renderer and
+    // the chosen model start loading after the dialog has opened.
     try {
-      const { wardrobeFlow } = await import("./wardrobe-flow");
-      if (!menu.open || ticket !== generation || document.querySelector("dialog[open]:not(#menu)"))
-        return;
       wardrobeFlow(
         {
           input,
@@ -429,10 +427,8 @@ async function start(
       );
     } catch (error) {
       console.warn("Wardrobe unavailable", error);
-      if (menu.open) hint.textContent = "角色装扮加载失败，请联网重试";
-      else input.notify("角色装扮加载失败，请重试");
-    } finally {
-      wardrobeOpen.disabled = false;
+      if (!menu.open) input.openMap();
+      hint.textContent = "角色装扮暂时无法打开，请重试";
     }
   }
   input.openReward = () => void dress(true);

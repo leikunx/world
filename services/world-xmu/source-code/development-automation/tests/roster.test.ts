@@ -107,3 +107,49 @@ test("the opening pilot keeps the rig within two transfers without decoding imag
   // Leave room for the renderer and gate within the mobile first frame.
   expect(frame.byteLength).toBeLessThan(150_000);
 });
+
+test("fitting-room previews keep the animated rig and paint channels in a small transfer", async () => {
+  const sizes: Record<string, number> = {};
+  for (const id of Object.keys(characters)) {
+    if (id === "changfeng" || id === "lanyu") continue;
+    const file = await source(id).arrayBuffer();
+    const preview = await avatarLod(file, "preview");
+    const full = (await io.readBinary(new Uint8Array(file))).getRoot();
+    const light = (await io.readBinary(new Uint8Array(preview))).getRoot();
+    expect(
+      light
+        .listAnimations()
+        .map((clip) => clip.getName())
+        .sort(),
+    ).toEqual(["Hover", "Idle"]);
+    expect(light.listTextures()).toBeEmpty();
+    expect(
+      light
+        .listSkins()[0]!
+        .listJoints()
+        .map((node) => node.getName()),
+    ).toEqual(
+      full
+        .listSkins()[0]!
+        .listJoints()
+        .map((node) => node.getName()),
+    );
+    const primitives = light.listMeshes()[0]!.listPrimitives();
+    expect(primitives.map((part) => part.getMaterial()?.getName())).toEqual(
+      full
+        .listMeshes()[0]!
+        .listPrimitives()
+        .map((part) => part.getMaterial()?.getName()),
+    );
+    for (const part of primitives) {
+      const count = part.getAttribute("POSITION")!.getCount();
+      expect(count).toBeGreaterThanOrEqual(3);
+      for (const semantic of ["NORMAL", "JOINTS_0", "WEIGHTS_0"])
+        expect(part.getAttribute(semantic)?.getCount()).toBe(count);
+    }
+    const bytes = Bun.zstdCompressSync(new Uint8Array(packGeometry(preview)), { level: 19 });
+    sizes[id] = bytes.byteLength;
+  }
+  expect(Object.keys(sizes)).toHaveLength(10);
+  expect(Math.max(...Object.values(sizes))).toBeLessThan(150_000);
+});

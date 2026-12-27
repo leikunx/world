@@ -32,7 +32,6 @@ const source = service + "source-code/frontend-web-ux/public/";
 const transitSource = service + "source-code/frontend-web-ux/src/pages/home/transit.glb";
 const roster = [
   "lanyu",
-  "lanyu-lite",
   "qingxian",
   "linling",
   "lingchuan",
@@ -53,6 +52,7 @@ const modelNames = [
   "egret",
   "changfeng",
   ...roster,
+  ...roster.map((name) => name + "-lite"),
   "campus-white",
   "watersports",
   "transit",
@@ -583,12 +583,12 @@ test("requires all model parts and correct names, digests, frame lengths and GLB
   manifests();
   expect(contents).toThrow("Incorrect part size");
   models.site.bytes--;
-  // The gate is preloaded. The local save can select any of these rigs.
+  // Require both playable rigs and on-demand wardrobe previews.
   for (const key of [
     "/assets/hero.bin",
     "/assets/egret.bin",
     "/assets/changfeng.bin",
-    ...roster.map((id) => "/assets/" + id + ".bin"),
+    ...roster.flatMap((id) => ["/assets/" + id + ".bin", "/assets/" + id + "-lite.bin"]),
   ]) {
     const avatar = models.paths[key]!;
     delete models.paths[key];

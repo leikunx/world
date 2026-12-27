@@ -10,9 +10,8 @@ import {
 import type { Game } from "./game";
 import { previewLook, setSkin, skinIndex, skinName, skinNames, type Wardrobe } from "./outfits";
 import { dyes } from "./roster-paint";
-import { createPreview } from "./wardrobe-preview";
-import { riddles } from "./fox-views";
-import "./wardrobe.css";
+import { fitting } from "./wardrobe-loading";
+import { clues } from "./fox-clues";
 
 type Access = {
   game: Game;
@@ -93,6 +92,7 @@ const template = `
       <div class="lookCaption"><span></span><h3></h3></div>
       <canvas id="wardrobeStage" aria-label="三维角色预览，拖动旋转，双指或滚轮缩放"></canvas>
       <div class="lookWait" role="status" hidden><span></span><button id="wardrobeRetry" hidden>重新加载</button></div>
+      <div class="lookDetail" role="status" hidden><span></span><button hidden>加载高清</button></div>
       <div class="lookTools">
         <button id="wardrobeSpin" title="旋转一周"><svg viewBox="0 0 24 24"><path d="M8 18C-2 16 0 9 12 9s14 7 4 9M6 15l3 3-4 2M12 3v12"/></svg>转一圈</button>
         <button id="wardrobeFace" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><span>近看</span></button>
@@ -126,13 +126,16 @@ export function openWardrobe(access: Access, initial = previewLook(access.game),
   const skins = find(".lookSkins");
   const mission = find(".lookChallenge");
   const { game } = access;
-  let preview: ReturnType<typeof createPreview> | undefined;
+  const detail = find(".lookDetail");
+  const upgrade = find<HTMLButtonElement>(".lookDetail button");
+  const tools = dialog.querySelectorAll<HTMLButtonElement>(".lookTools button");
   let draft = initial;
   let revision = 0,
     near = false,
     air = false,
     missionIndex = 0;
   let disposed = false;
+  let portraits: ReturnType<typeof setTimeout> | undefined;
   // Showing an unlock activity or rotating a phone shortens both lists.
   // Scroll only a clipped selection, without moving the other column.
   function reveal(column: HTMLElement) {
@@ -149,10 +152,13 @@ export function openWardrobe(access: Access, initial = previewLook(access.game),
   function dispose() {
     if (disposed) return;
     disposed = true;
+    clearTimeout(portraits);
     resize.disconnect();
     revision++;
-    preview?.dispose();
-    preview = undefined;
+    preview.dispose();
+    delete dialog.dataset.quality;
+    delete dialog.dataset.state;
+    delete dialog.dataset.portraits;
     dialog.oncancel = dialog.onclose = null;
     dialog.close();
     dialog.replaceChildren();
@@ -170,14 +176,14 @@ export function openWardrobe(access: Access, initial = previewLook(access.game),
     if (!dialog.open) dismiss();
   };
   find("#wardrobeClose").onclick = dismiss;
-  find("#wardrobeSpin").onclick = () => preview?.spin();
+  find("#wardrobeSpin").onclick = () => preview.spin();
   const face = find("#wardrobeFace");
   const fly = find("#wardrobeFly");
   function reset(closeUp: boolean) {
     near = closeUp;
     face.setAttribute("aria-pressed", String(near));
     face.querySelector("span")!.textContent = near ? "全身" : "近看";
-    preview?.resetView(near ? "face" : "full");
+    preview.resetView(near ? "face" : "full");
   }
   face.onclick = () => reset(!near);
   fly.onclick = () => {
@@ -185,7 +191,7 @@ export function openWardrobe(access: Access, initial = previewLook(access.game),
     fly.setAttribute("aria-pressed", String(air));
     fly.querySelector("span")!.textContent = air ? "站立" : "试飞";
     reset(false);
-    preview?.setFlying(air);
+    preview.setFlying(air);
   };
   function earned(id: Character) {
     return unlocked(id, game.experiences);
@@ -199,7 +205,7 @@ export function openWardrobe(access: Access, initial = previewLook(access.game),
     const b = document.createElement("button");
     b.dataset.character = id;
     const status = game.character === id ? "<em>使用中</em>" : earned(id) ? "" : lock;
-    b.innerHTML = `<i style="background-position:${((i % 4) * 100) / 3}% ${Math.floor(i / 4) * 50}%"></i>
+    b.innerHTML = `<i aria-hidden="true" data-initial="${characters[id][0]}" style="background-position:${((i % 4) * 100) / 3}% ${Math.floor(i / 4) * 50}%"></i>
     <span><b>${characters[id]}</b><small>${titles[seriesOf[id]][0]}</small></span>${status}`;
     b.onclick = () => {
       if (dialog.dataset.state === "saving" || id === draft.character) return;
@@ -272,8 +278,7 @@ export function openWardrobe(access: Access, initial = previewLook(access.game),
     }
     if (current === "fox") {
       const selected = tasks[missionIndex]!;
-      const riddle = riddles[missionIndex]!;
-      find(".lookChallenge p").textContent = riddle.clue;
+      find(".lookChallenge p").textContent = clues[missionIndex]!;
       const go = document.createElement("button");
       go.className = "lookFind";
       go.id = "wardrobeFind";
@@ -289,21 +294,28 @@ export function openWardrobe(access: Access, initial = previewLook(access.game),
     find(".lookWait span").textContent = msg;
     confirmText();
   }
-  async function show() {
-    const token = ++revision;
-    state("loading", "正在试穿…");
-    try {
-      preview ??= createPreview(canvas);
-      await preview.show(draft);
-      if (token === revision) state("ready");
-    } catch (error) {
-      if (token === revision) {
-        console.warn("Preview unavailable", error);
-        state("error", "角色加载失败，请重试");
-      }
-    }
-  }
-  retry.onclick = () => void show();
+  const preview = fitting(canvas, (status) => {
+    if (disposed) return;
+    const ready = status.state === "ready";
+    // A quick second choice should not have to share its first response
+    // with a 75 KB contact sheet. Keep names visible even if it fails.
+    clearTimeout(portraits);
+    if (status.state !== "loading" && !dialog.hasAttribute("data-portraits"))
+      portraits = setTimeout(() => {
+        dialog.dataset.portraits = "";
+      }, 200);
+    if (ready) dialog.dataset.quality = status.quality;
+    else delete dialog.dataset.quality;
+    for (const b of tools) b.disabled = !ready;
+    detail.hidden = !ready || status.quality === "full";
+    upgrade.hidden = !ready || !status.retry;
+    find(".lookDetail span").textContent = ready ? (status.message ?? "") : "";
+    // The player can claim an upgrade while we are still trying it on.
+    // Keep the quality and retry controls current without ending that save.
+    if (dialog.dataset.state !== "saving") state(status.state, ready ? "" : status.message);
+  });
+  retry.onclick = () => preview.retry();
+  upgrade.onclick = () => preview.retry();
   function render() {
     const id = draft.character;
     const series = seriesOf[id];
@@ -325,7 +337,8 @@ export function openWardrobe(access: Access, initial = previewLook(access.game),
         for (const option of skins.querySelectorAll("button"))
           option.setAttribute("aria-pressed", String(b === option));
         reveal(skins);
-        void show();
+        confirmText();
+        preview.show(draft);
       };
       skins.append(b);
     }
@@ -336,7 +349,7 @@ export function openWardrobe(access: Access, initial = previewLook(access.game),
     challenges();
     reveal(list);
     reveal(skins);
-    void show();
+    preview.show(draft);
   }
   use.onclick = async () => {
     if (use.disabled || !earned(draft.character) || needsStamps()) return;
@@ -350,7 +363,9 @@ export function openWardrobe(access: Access, initial = previewLook(access.game),
     } catch (error) {
       if (token === revision) {
         console.warn("Character unavailable", error);
-        state("error", "角色加载失败，已保留原搭配");
+        // A failed gameplay rig does not invalidate the working preview.
+        message = "穿戴失败，已保留原搭配";
+        state("ready");
       }
     }
   };

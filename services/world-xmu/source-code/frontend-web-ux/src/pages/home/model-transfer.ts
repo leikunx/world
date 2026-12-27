@@ -18,9 +18,11 @@ const catalog = typeof __MODEL_PATHS__ === "undefined" ? undefined : __MODEL_PAT
 export function heroFile(
   armor: boolean,
   character: Character = "lanyu",
-  detail: "game" | "full" = "full",
+  detail: "game" | "full" | "preview" = "full",
 ) {
-  return heroModel(armor, character, detail === "game" && !!catalog) + ".glb";
+  const name = heroModel(armor, character, detail === "game" && !!catalog);
+  if (detail === "preview" && name !== "egret" && name !== "changfeng") return name + "-lite.glb";
+  return name + ".glb";
 }
 export {
   directView,
@@ -30,15 +32,27 @@ export {
   viewpointName,
 } from "./opening-route";
 
-const pending = new Map<string, Promise<ArrayBuffer>>();
+type Transfer = {
+  bytes: Promise<ArrayBuffer>;
+  // Only jobs owned exclusively by cancellable consumers can be aborted.
+  controller?: AbortController;
+  readers: number;
+};
+const pending = new Map<string, Transfer>();
 // Keep recently selected avatars available to both the wardrobe preview
 // and the player. GLTFLoader parses its own buffer views for each rig.
 const avatarBytes = new Map<string, ArrayBuffer>();
+const previews = new Map<string, ArrayBuffer>();
 const key = (file: string) => "/assets/" + file.replace(/\.glb$/, ".bin");
-const isAvatar = (file: string) =>
-  file === "egret.glb" ||
-  file === lanyuGameModel + ".glb" ||
-  (file.endsWith(".glb") && isCharacter(file.slice(0, -4)));
+function avatarCache(file: string) {
+  if (!file.endsWith(".glb")) return;
+  if (file.endsWith("-lite.glb") && isCharacter(file.slice(0, -9))) return previews;
+  if (file === "egret.glb" || isCharacter(file.slice(0, -4))) return avatarBytes;
+}
+
+export function hasModel(file: string) {
+  return avatarCache(file)?.has(file);
+}
 
 // Keep only compressed bytes for a possible visit. Loading the actual
 // landmark takes over this same request and is the first to start a decoder.
@@ -81,7 +95,8 @@ export function warmNearby(file?: string) {
 }
 
 async function request(file: string, background: boolean, schedule?: PartSchedule) {
-  const offlineFallback = file === "campus-overview.glb" || file === "campus-white.glb";
+  const offlineFallback =
+    !!schedule?.signal || file === "campus-overview.glb" || file === "campus-white.glb";
   const siming = file === simingTransfer || file === districtTransfer;
   if (catalog) {
     const name = key(file);
@@ -105,27 +120,32 @@ async function request(file: string, background: boolean, schedule?: PartSchedul
       preload: warm?.bytes,
     });
   }
-  // Development and offline inspection use source GLBs directly.
+  // Vite serves the original GLBs and derives light previews on demand.
   const url = "/assets/" + file;
-  const bytes = (await download(url, { offlineFallback })).buffer;
+  const bytes = (await download(url, { offlineFallback, signal: schedule?.signal })).buffer;
   return siming ? unpackSiming(bytes) : bytes;
 }
 
-function transfer(file: string, background = false, schedule?: PartSchedule) {
-  const cached = avatarBytes.get(file);
-  if (cached) {
-    avatarBytes.delete(file);
-    avatarBytes.set(file, cached);
-    return Promise.resolve(cached);
+function transfer(file: string, background = false, schedule?: PartSchedule): Transfer {
+  const cache = avatarCache(file);
+  const cached = cache?.get(file);
+  if (cached && cache) {
+    cache.delete(file);
+    cache.set(file, cached);
+    return { bytes: Promise.resolve(cached), readers: 0 };
   }
   let job = pending.get(file);
   if (!job) {
-    // The transforms mutate their input. Decode inside the shared job
-    // so simultaneous consumers cannot transform the same buffer twice.
-    job = request(file, background, schedule);
+    // Decode inside the shared job. The transforms must run only once.
+    const controller = schedule?.signal ? new AbortController() : undefined;
+    const bytes = request(file, background, { ...schedule, signal: controller?.signal });
+    job = { bytes, controller, readers: 0 };
     pending.set(file, job);
     // Warming may precede a consumer by several seconds.
-    void job.catch(() => {});
+    void bytes.catch(() => {});
+  } else if (!schedule?.signal) {
+    // A live player or a required warm-up has claimed the same bytes.
+    job.controller = undefined;
   }
   return job;
 }
@@ -142,18 +162,31 @@ export function warmModels(armor: boolean, character?: Character, staged = false
 }
 
 export async function modelBytes(file: string, background = false, schedule?: PartSchedule) {
+  const signal = schedule?.signal;
+  signal?.throwIfAborted();
   const job = transfer(file, background, schedule);
+  job.readers++;
+  const abort = () => {
+    if (--job.readers || !job.controller || pending.get(file) !== job) return;
+    // Remove synchronously so a rapid A → B → A can start a fresh request.
+    pending.delete(file);
+    job.controller.abort();
+  };
+  signal?.addEventListener("abort", abort, { once: true });
+  const cache = avatarCache(file);
   try {
-    const bytes = await job;
-    if (isAvatar(file)) {
-      avatarBytes.set(file, bytes);
-      if (avatarBytes.size > 3) avatarBytes.delete(avatarBytes.keys().next().value!);
+    const bytes = await job.bytes;
+    signal?.throwIfAborted();
+    if (cache) {
+      cache.set(file, bytes);
+      if (cache.size > 3) cache.delete(cache.keys().next().value!);
     }
     return bytes;
   } catch (error) {
-    if (isAvatar(file) && error instanceof MissingTransfer) retryAt.set(file, Infinity);
+    if (cache && error instanceof MissingTransfer) retryAt.set(file, Infinity);
     throw error;
   } finally {
+    signal?.removeEventListener("abort", abort);
     // Scene layers are released as soon as the renderer has their buffers.
     if (pending.get(file) === job) pending.delete(file);
   }
