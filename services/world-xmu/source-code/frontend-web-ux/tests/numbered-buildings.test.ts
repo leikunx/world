@@ -15,6 +15,8 @@ import { isUnverifiedBuildingName } from "../src/pages/home/numbered-building-na
 import { walkingRoute } from "../src/pages/home/walking-route";
 
 const passport = sites.filter((site) => /^(思明|演武|凌云|海韵)建筑 · \d{5}$/.test(site.name));
+const describedExteriors = new Set(["1213243560", "409154038", "1110997838"]);
+const originalLabels = new Set(["156122783", "156122794", "1345636218"]);
 const reviewed = ["33647", "33649", "35870", "35876"];
 
 test("all 74 passport placeholders have a unique matching directory record and exterior reference", () => {
@@ -40,7 +42,16 @@ test("all 74 passport placeholders have a unique matching directory record and e
     expect(searchPlaces(stamp.name, "")).toEqual([place]);
     expect(searchPlaces(way, "")).toEqual([place]);
     expect(place).toMatchObject({ key: stamp.key, name: stamp.name, x: stamp.x, z: stamp.z });
-    expect(place.access?.label).toContain("待核名称");
+    if (describedExteriors.has(way)) {
+      expect(place.access?.label).toBe("楼外记录 · 楼名待核");
+      expect(place.noStamp).toBe(true);
+      expect(place.displayName).toBeTruthy();
+      expect(place.access?.hint).toContain("待核");
+    } else {
+      expect(place.access?.label).toBe(
+        originalLabels.has(way) ? "待核名称" : "待核名称 · 楼外查看",
+      );
+    }
     expect(place.origin?.url).toBe("https://www.openstreetmap.org/way/" + way);
     const outline = map.buildings.find(([id]) => id === Number(way))![2];
     const start = walkStart(place);

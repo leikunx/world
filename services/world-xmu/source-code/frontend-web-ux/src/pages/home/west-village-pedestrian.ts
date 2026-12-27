@@ -1,16 +1,12 @@
 import type { Point } from "./game";
 import { distanceToSegment, map, type Outline, type Pair } from "./geography";
 import { qunxianPassage } from "./qunxian-passage";
-import { transitNetwork } from "./transit-path";
-import { waitingPoint } from "./transit-platform";
 
 const pair = ({ x, z }: Point): Pair => [x, z];
 
-// Use the platform's front edge beside the tactile strip and face the
-// timetable on the back panel. The stop still serves the same coach routes.
-const kerb = transitNetwork().stops.get("westBack")!;
-export const westVillageStopApproach = waitingPoint(kerb);
-const { point } = westVillageStopApproach;
+// Both verge paths meet the open shelter apron. Keep this walking graph
+// independent of the coach schedules and verify the join against the platform.
+const apron: Pair = [-1158.7657259237874, -479.1872852504443];
 
 const gateRoad: [Pair, Pair] = [pair(qunxianPassage[2]!), [-1177.5, -325.5]];
 const northboundRoad: [Pair, Pair] = [
@@ -29,11 +25,11 @@ export const westVillageCrossings = [gateRoad, northboundRoad, sideRoad, hillRoa
 
 export const westVillagePedestrianPaths: readonly Outline[] = [
   // Keep to the campus-side verge until the open front of the shelter.
-  [...gateRoad, [-1172.7, -348.8], [-1166, -409], [-1161.2, -452.6], [-1158.65, -476], pair(point)],
+  [...gateRoad, [-1172.7, -348.8], [-1166, -409], [-1161.2, -452.6], [-1158.65, -476], apron],
   // Cross before the north junction, skirt its west side, then follow
   // the verge to the crossing beside the existing hillside footpath.
   [
-    pair(point),
+    apron,
     [-1158, -483.5],
     [-1157, -494],
     [-1154.7, -510],

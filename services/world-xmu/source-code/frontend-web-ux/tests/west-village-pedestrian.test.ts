@@ -5,19 +5,19 @@ import { distanceToSegment, type Pair } from "../src/pages/home/geography";
 import { qunxianPassage } from "../src/pages/home/qunxian-passage";
 import { worldSections } from "../src/pages/home/scenery";
 import { transitNetwork } from "../src/pages/home/transit-path";
-import { beside, furniture, platformBase } from "../src/pages/home/transit-platform";
+import { beside, furniture, platformBase, waitingPoint } from "../src/pages/home/transit-platform";
 import { walkClear } from "../src/pages/home/walking-route";
 import {
   westVillageCrossingAhead,
   westVillageCrossings,
   westVillagePedestrianPaths,
   westVillageRoadExposure,
-  westVillageStopApproach,
 } from "../src/pages/home/west-village-pedestrian";
 
 const asPoint = ([x, z]: Pair) => ({ x, z });
 const network = transitNetwork();
 const stop = network.stops.get("westBack")!;
+const westVillageStopApproach = waitingPoint(stop);
 
 function loadDistrict(high: boolean) {
   const game = new Game();

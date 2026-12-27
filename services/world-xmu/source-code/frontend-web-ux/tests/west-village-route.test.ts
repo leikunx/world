@@ -6,9 +6,11 @@ import { gates } from "../src/pages/home/gates";
 import { qunxianGateApproach } from "../src/pages/home/qunxian-passage";
 import { describeWalkDetour } from "../src/pages/home/route-explanation";
 import { worldSections } from "../src/pages/home/scenery";
+import { transitNetwork } from "../src/pages/home/transit-path";
+import { waitingPoint } from "../src/pages/home/transit-platform";
 import { walkClear, walkingRoute } from "../src/pages/home/walking-route";
-import { westVillageStopApproach } from "../src/pages/home/west-village-pedestrian";
 
+const westVillageStopApproach = waitingPoint(transitNetwork().stops.get("westBack")!);
 const gate = gates.find((entry) => entry.id === "qunxian")!;
 const c = Math.cos(gate.yaw);
 const s = Math.sin(gate.yaw);
