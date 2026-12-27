@@ -1,0 +1,86 @@
+import { chemistryMasonry } from "./chemistry-plinth";
+import { luFrame, luPoint } from "./lu-approach";
+import { terrainHeight } from "./relief";
+import { sightBounds } from "./slope-camera";
+
+const [luX, luZ, luYaw] = luFrame;
+const luBase = terrainHeight(luX, luZ);
+function luBox(u: number, y: number, v: number, width: number, height: number, depth: number) {
+  const { x, z } = luPoint(u, v);
+  return [x, luBase + y, z, width, height, depth, luYaw] as const;
+}
+
+const luSight = sightBounds([
+  luBox(0, 2.5, 2.55, 4.9, 3.2, 0.5),
+  ...[-1, 1].flatMap((side) => [
+    luBox(side * 6.55, 4.6, 1.94, 8.2, 9.2, 2.56),
+    luBox(side * 2.45, 3.06, 3.42, 0.27, 4.32, 0.34),
+    luBox(side * 1.57, 3.06, 3.66, 0.27, 4.32, 0.34),
+  ]),
+]);
+
+// The shrubs along the east stone apron are checked together with the
+// apron edge. At the south stair, bound each crossed canopy card so the
+// empty corner between the planter and door pier leaves room for the boom.
+const eastYaw = chemistryMasonry[0].yaw;
+const southYaw = chemistryMasonry[1].yaw;
+const eastShrubs = [
+  [-1062.569, 8.743, -354.887, eastYaw],
+  [-1061.019, 8.684, -358.32, eastYaw],
+  [-1059.469, 8.725, -361.754, eastYaw],
+] as const;
+const southShrubs = [
+  [-1097.475, 8.719, -360.542, southYaw],
+  [-1091.146, 8.734, -357.47, southYaw],
+  [-1084.818, 8.759, -354.399, southYaw],
+  [-1081.654, 8.78, -352.863, southYaw],
+] as const;
+
+const hallSight = sightBounds([
+  ...chemistryMasonry.map(
+    ({ x, z, yaw, width, depth, height, top }) =>
+      [x, top - height / 2, z, width, height, depth, yaw] as const,
+  ),
+  ...eastShrubs.map(([x, y, z, yaw]) => [x, y, z, 4.35, 1.75, 1.27, yaw] as const),
+  // Enclose the width and depth added to each card by its roll and pitch.
+  ...southShrubs.flatMap(([x, y, z, yaw]) =>
+    [-1, 0, 1].map(
+      (card) =>
+        [
+          x + card * 1.01 * Math.cos(yaw),
+          y,
+          z - card * 1.01 * Math.sin(yaw),
+          2.34,
+          1.76,
+          0.2,
+          yaw + card * 0.43,
+        ] as const,
+    ),
+  ),
+  // Stone door piers on the south facade of OSM 156412908.
+  [-1089.592, 9.283, -356.763, 0.372, 3.45, 0.468, southYaw],
+  [-1086.335, 9.283, -355.183, 0.372, 3.45, 0.468, southYaw],
+]);
+
+export function chemistrySightAt(x: number, z: number) {
+  if (Math.abs(x - luX) < 11 && z < luZ && z > luZ - 8.8) return luSight;
+  if (x > -1103 && x < -1051 && z > -369 && z < -346) return hallSight;
+}
+
+export function chemistryLensBlocked(
+  bounds: ReturnType<typeof sightBounds>,
+  x: number,
+  y: number,
+  z: number,
+  radius: number,
+) {
+  return bounds.some((box) => {
+    if (y < box.bottom - radius || y > box.top + radius) return false;
+    const dx = x - box.x;
+    const dz = z - box.z;
+    return (
+      Math.abs(dx * box.c - dz * box.s) < box.halfWidth + radius &&
+      Math.abs(dx * box.s + dz * box.c) < box.halfDepth + radius
+    );
+  });
+}

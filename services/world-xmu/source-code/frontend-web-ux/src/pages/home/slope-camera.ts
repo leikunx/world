@@ -45,7 +45,7 @@ const narrowObstacles = sightBounds([
   [-540.05, 21.12, -544.2, 15.1676, 1.965, 0.42, -0.425],
 ]);
 
-function sightBounds(
+export function sightBounds(
   meshes: readonly (readonly [
     x: number,
     y: number,
@@ -79,11 +79,35 @@ export function slopeSightReach(
   narrow = false,
   torsoOnly = false,
 ) {
+  return boundsSightReach(
+    narrow ? narrowObstacles : retainingWalls,
+    x,
+    z,
+    dx,
+    dz,
+    feet,
+    eye,
+    reach,
+    torsoOnly,
+  );
+}
+
+export function boundsSightReach(
+  bounds: ReturnType<typeof sightBounds>,
+  x: number,
+  z: number,
+  dx: number,
+  dz: number,
+  feet: number,
+  eye: number,
+  reach: number,
+  torsoOnly = false,
+) {
   if (!reach) return 0;
   let safe = reach;
   const ankle = feet + (torsoOnly ? 1.27 : 0.16);
   const head = feet + 1.73;
-  for (const wall of narrow ? narrowObstacles : retainingWalls) {
+  for (const wall of bounds) {
     const ox = x - wall.x;
     const oz = z - wall.z;
     if (Math.max(Math.abs(ox), Math.abs(oz)) > safe + wall.halfWidth + wall.halfDepth) continue;
@@ -165,17 +189,36 @@ export function narrowBoom(
   dt: number,
   blocked: (turn: number, distance: number) => boolean,
   visible: (turn: number, reach: number, torsoOnly?: boolean) => number,
+  blockedNear?: (turn: number, distance: number) => boolean,
 ): Boom {
   const shoulder = Math.max(-1.35, Math.min(1.35, previous?.turn ?? 0));
-  const physical = (angle: number, max: number) =>
-    cameraReach(max, "stairs", (back) => blocked(angle, back));
-  const full = shoulderBoom(ideal, shoulder, 0, (angle) => visible(angle, physical(angle, ideal)));
+  const physical = (angle: number, max: number) => {
+    if (blockedNear) {
+      const end = Math.min(max, 0.32);
+      let clear = 0;
+      // Sweep from the body with a narrow probe. A legal stance beside a
+      // pier can put the pivot inside the wider lens clearance margin.
+      for (let i = 1; i <= 5; i++) {
+        const back = (end * i) / 5;
+        if (blockedNear(angle, back)) return clear;
+        if (!blocked(angle, back)) clear = back;
+      }
+      if (clear < 0.32) return clear;
+    }
+    return cameraReach(max, "stairs", (back) => blocked(angle, back));
+  };
+  const sight = (angle: number, reach: number, torsoOnly = false) => {
+    const distance = visible(angle, reach, torsoOnly);
+    // Sightline clipping can shorten the boom back into the lens margin.
+    return blockedNear && distance < reach && blocked(angle, distance) ? 0 : distance;
+  };
+  const full = shoulderBoom(ideal, shoulder, 0, (angle) => sight(angle, physical(angle, ideal)));
   // A low slab can overlap the character's boots. Keep a view of the torso
   // and head if framing the whole figure would force the camera to eye level.
   const clear = (angle: number, max: number) => {
     const reach = physical(angle, max);
-    const figure = visible(angle, reach);
-    return figure < Math.min(0.81, reach) ? visible(angle, reach, true) : figure;
+    const figure = sight(angle, reach);
+    return figure < Math.min(0.81, reach) ? sight(angle, reach, true) : figure;
   };
   const desired =
     full.reach < Math.min(0.81, ideal)
@@ -200,7 +243,8 @@ export function narrowBoom(
   const turnStep = Math.max(-maxTurn, Math.min(maxTurn, change));
   let turn = previous.turn + turnStep;
   const step = dt * 13;
-  const minimum = Math.min(ideal, previous.reach - step);
+  const shoulderFloor = blockedNear ? Math.min(previous.reach, 0.48) : 0;
+  const minimum = Math.min(ideal, Math.max(shoulderFloor, previous.reach - step));
   const maximum = Math.min(ideal, previous.reach + step);
   let reach = clear(turn, maximum);
   if (reach < minimum && turnStep) {

@@ -9,6 +9,7 @@ import { dockCameraBlocked } from "./training-dock";
 import { entranceBoom, microscopePier, nearTightEntrance } from "./entrance-camera";
 import {
   angleBetween,
+  boundsSightReach,
   narrowBoom,
   nearNarrowWalk,
   nearRetainingWall,
@@ -17,6 +18,7 @@ import {
 } from "./slope-camera";
 import { terrainHeight, tunnelZ, tunnelFloor, lakeLevel } from "./relief";
 import { canReadInscription } from "./chen-plaza";
+import { chemistrySightAt, chemistryLensBlocked } from "./chemistry-camera";
 import { policeChaseTilt } from "./police-approach";
 import {
   cameraReach,
@@ -289,6 +291,10 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
     : onFoot && !shoulder && chase.shoulder < 0.001
       ? "walk"
       : undefined;
+  const chemistry =
+    watchGround === "walk" && !under && !game.onRoof && !game.roomView
+      ? chemistrySightAt(x, z)
+      : undefined;
   const blocked = (cx: number, y: number, cz: number, radius = 0.16) => {
     const clearance = y - (game.bridges?.ground(cx, cz) ?? terrainHeight(cx, cz));
     const stand = !under && y < fieldLevel + 9.4 ? standHeight(cx, cz) : 0;
@@ -296,6 +302,7 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
       ? Math.abs(cz - tunnelZ(cx)) > 3.52 || y > tunnelFloor + 3.94 || y < tunnelFloor + 0.3
       : (stand > 0 && y < fieldLevel + stand + 0.34) ||
           clearance < 0.28 ||
+          (chemistry && chemistryLensBlocked(chemistry, cx, y, cz, radius)) ||
           game.walks?.camera(cx, cz, y) ||
           game.footbridge?.cameraBlocked(cx, cz, y) ||
           game.bridges?.blocked(cx, cz, y - 0.29, y + 1.65) ||
@@ -308,7 +315,11 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
   const tightEntrance =
     onFoot && !under && !game.onRoof && !game.roomView && nearTightEntrance(x, z);
   const narrowWalk =
-    watchGround === "walk" && !under && !game.onRoof && !game.roomView && nearNarrowWalk(x, z);
+    watchGround === "walk" &&
+    !under &&
+    !game.onRoof &&
+    !game.roomView &&
+    (!!chemistry || nearNarrowWalk(x, z));
   const retainingWall =
     narrowWalk ||
     (watchGround === "walk" &&
@@ -322,15 +333,27 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
   const priorEye = relocated ? undefined : chase.narrowEye;
   chase.narrowEye = undefined;
   if (tightEntrance || retainingWall) {
-    const probe = (turn: number, back: number) => {
+    const probe = (turn: number, back: number, radius = 0.16) => {
       const angle = game.view + turn;
       const cx = x - Math.sin(angle) * back * horizontal;
       const cz = z + Math.cos(angle) * back * horizontal;
       const cy = focus + back * vertical;
-      return (tightEntrance && microscopePier(cx, cy, cz)) || blocked(cx, cy, cz);
+      return (tightEntrance && microscopePier(cx, cy, cz)) || blocked(cx, cy, cz, radius);
     };
     const visible = (turn: number, reach: number, torsoOnly = false) => {
       const angle = game.view + turn;
+      if (chemistry)
+        return boundsSightReach(
+          chemistry,
+          x,
+          z,
+          -Math.sin(angle) * horizontal,
+          Math.cos(angle) * horizontal,
+          game.height,
+          focus + reach * vertical,
+          reach,
+          torsoOnly,
+        );
       return slopeSightReach(
         x,
         z,
@@ -351,7 +374,14 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
     const ray = tightEntrance
       ? entranceBoom(ideal, previous, dt, probe)
       : narrowWalk
-        ? narrowBoom(ideal, priorBoom, dt, probe, visible)
+        ? narrowBoom(
+            ideal,
+            priorBoom,
+            dt,
+            probe,
+            visible,
+            chemistry ? (turn, back) => probe(turn, back, 0.02) : undefined,
+          )
         : slopeBoom(ideal, previous, dt, probe, visible);
     chase.entranceTurn = ray.turn;
     boomX = Math.sin(game.view + ray.turn);
@@ -406,9 +436,10 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
   if (narrowWalk) chase.narrowEye = { bearing: game.view + chase.entranceTurn, reach: dist };
   // Look over the helmet as the wall gets closer. Only go to eye level
   // when even a shoulder view cannot fit, without changing the controls.
+  const closeBelow = chemistry ? (game.closeCamera ? 0.255 : 0.2) : game.closeCamera ? 0.75 : 0.55;
   game.closeCamera =
     (onFoot && game.roomView && game.walkingOnGround) ||
-    ((stairs || tightEntrance || retainingWall) && dist < (game.closeCamera ? 0.75 : 0.55));
+    ((stairs || tightEntrance || retainingWall) && dist < closeBelow);
   if (game.closeCamera) {
     dist = 0;
     if (game.roomView && game.walkingOnGround) {
@@ -425,8 +456,38 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
     )
       eyeY += lift;
   }
-  camera.position.set(x - boomX * dist * horizontal, eyeY, z - boomZ * dist * horizontal);
+  const eyeX = x - boomX * dist * horizontal;
+  const eyeZ = z - boomZ * dist * horizontal;
+  if (chemistry && dist > 0 && dist < 1.65) {
+    // When the boom has retracted beside an arch pier or a planter, lift
+    // the view enough to show the platform without entering either one.
+    const lift =
+      lerp(0.18, 0.42, T.MathUtils.smoothstep(dist, 0.22, 0.75)) *
+      (1 - T.MathUtils.smoothstep(dist, 0.65, 1.65));
+    const base = eyeY;
+    for (let step = 1; step <= 4; step++) {
+      const raised = base + (lift * step) / 4;
+      if (
+        blocked(eyeX, raised, eyeZ) ||
+        boundsSightReach(
+          chemistry,
+          x,
+          z,
+          -boomX * horizontal,
+          -boomZ * horizontal,
+          game.height,
+          raised,
+          dist,
+          true,
+        ) < dist
+      )
+        break;
+      eyeY = raised;
+    }
+  }
+  camera.position.set(eyeX, eyeY, eyeZ);
   if (narrowWalk && dist) fov += 10 * (1 - T.MathUtils.smoothstep(dist, 1.05, 2.15));
+  if (chemistry && dist) fov += 17 * (1 - T.MathUtils.smoothstep(dist, 0.27, 0.58));
   if (fov !== camera.fov) {
     camera.fov = fov;
     camera.updateProjectionMatrix();
@@ -443,7 +504,10 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
     if (narrowWalk)
       aim = Math.min(aim, lerp(1, dist * 0.32, T.MathUtils.smoothstep(shoulderTurn, 1.2, 2.4)));
   }
-  if (narrowWalk) aim = Math.min(aim, lerp(0.29, 1, T.MathUtils.smoothstep(dist, 0.9, 2.25)));
+  if (narrowWalk) {
+    const nearAim = chemistry ? lerp(0.08, 0.29, T.MathUtils.smoothstep(dist, 0.22, 0.54)) : 0.29;
+    aim = Math.min(aim, lerp(nearAim, 1, T.MathUtils.smoothstep(dist, 0.9, 2.25)));
+  }
   // An eye-level view has no boom. A zero-length boom fed to the
   // shoulder-clearance curve would add 3.25 m at the last outdoor riser.
   if (watchGround && !tightEntrance && !retainingWall && !stairs && !game.closeCamera) {
@@ -467,7 +531,8 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
     const length = Math.hypot(dx, dz);
     const depth = ((x - eye.x) * dx + (z - eye.z) * dz) / length;
     const margin = halfFov * 0.9;
-    const ankle = Math.atan2(eyeY - game.height - 0.16, depth);
+    const lowerBody = chemistry ? lerp(1.3, 0.16, T.MathUtils.smoothstep(dist, 0.8, 2.1)) : 0.16;
+    const ankle = Math.atan2(eyeY - game.height - lowerBody, depth);
     const head = Math.atan2(eyeY - game.height - 1.73, depth);
     // Keep the figure within the frame. Where the boom is too short
     // for the whole body, use the available frame for the head and torso.
@@ -489,8 +554,11 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
         );
       }
     }
-    drop =
-      Math.tan(T.MathUtils.clamp(intentPitch, Math.min(maxPitch, minPitch), maxPitch)) * length;
+    const framedPitch =
+      chemistry && dist < 0.58 && minPitch > maxPitch
+        ? (minPitch + maxPitch) / 2
+        : T.MathUtils.clamp(intentPitch, Math.min(maxPitch, minPitch), maxPitch);
+    drop = Math.tan(framedPitch) * length;
   }
   camera.lookAt(lookX, eyeY - drop, lookZ);
 }

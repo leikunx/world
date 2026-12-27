@@ -194,7 +194,9 @@ export function moduleGroup(id: string) {
     return "streets";
   // The HUD uses these locations for nearby exterior visits and trail cues.
   if (
-    /^(lab-approach|materials-approach|residence-front|outdoor-visit|wulao-guide)\.ts$/.test(file)
+    /^(lab-approach|materials-approach|police-approach|residence-front|outdoor-visit|wulao-guide)\.ts$/.test(
+      file,
+    )
   )
     return "streets";
   if (/^(map-survey|outline-transfer|chase-motion|entrance-camera|drive-motion)\.ts$/.test(file))
@@ -213,9 +215,6 @@ export function moduleGroup(id: string) {
   // Small, immediately usable hull and parachute. The detailed models
   // and effects are still independent, on-demand downloads.
   if (file === "travel-gear.ts") return "gates";
-  // The chase camera reads the same ground, gate and dock heights at the
-  // first playable frame. Share their chunk without an extra request.
-  if (file === "follow-camera.ts") return "gates";
   // Frame scheduling and the coastal path are also used without a crowd.
   // Keep both out of the optional pedestrian import (including remote saves).
   if (["standby.ts", "hulishan-line.ts", "car-preview.ts", "touch-actions.ts"].includes(file))
@@ -239,6 +238,10 @@ export function moduleGroup(id: string) {
       file,
     )
   )
+    return "roster-paint";
+  // The chase camera uses the terrain and the same close-range bounds as
+  // district frontage. Keep it with the opening rig that already imports gates.
+  if (/^(follow-camera|slope-camera|chemistry-camera|chemistry-plinth|lu-approach)\.ts$/.test(file))
     return "roster-paint";
   // Each car imports the shared hardware. A tour or distant save needs neither.
   if (/^sport-(panels|plate|wheels)\.ts$/.test(file)) return "car-parts";
