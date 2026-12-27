@@ -1,3 +1,4 @@
+import { drawTemplePagodas, templePagodaOutlines } from "../src/pages/home/temple-pagodas";
 import { drawSails } from "../src/pages/home/sail-profile";
 import { furongHouses } from "../src/pages/home/furong-plan";
 import { furongHouse } from "../src/pages/home/furong-houses";
@@ -112,6 +113,10 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   const twinTowers = new Campus(new T.Scene(), new Game());
   drawSails(twinTowers, terrainHeight);
   expect([...twinTowers.bins.values()].flat().filter((p) => p.rooftop)).toHaveLength(2);
+  const pagodas = new Campus(new T.Scene(), new Game());
+  drawTemplePagodas(pagodas, terrainHeight);
+  expect(pagodas.rooftop).toBeFalse();
+  expect([...pagodas.bins.values()].flat().filter((item) => item.rooftop)).toHaveLength(18);
   const arts = new Campus(new T.Scene(), new Game());
   arts.sign = () => {};
   artsBuildings(arts);
@@ -119,6 +124,7 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   expect([...arts.bins.values()].flat().filter((item) => item.rooftop)).toHaveLength(29);
   for (const source of [
     arts,
+    pagodas,
     twinTowers,
     waterside,
     gatehouse,
@@ -194,8 +200,12 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   // The arts rebuild replaces 2,750 survey parts. Six at the SE corner
   // were already omitted by the old terrain grading.
   const oldArts = 2750 - 6;
+  // East OSM 1520559235 lost 23 parts to the original grade. West
+  // 1520559236 retained all 52. The sandbox checks all 345 raw parts.
+  const oldPagodas = 293 - 23 + 52;
   expect(count).toBe(
     189819 -
+      oldPagodas -
       oldArts -
       oldTowerParts -
       oldZiqin -
@@ -218,6 +228,27 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   const g = new Game();
   g.roofHeight = roofs.height;
   g.roofSurface = roofs.surfaces.height;
+  // The nine eaves are landable. The finial is decorative.
+  for (const { id, outline } of templePagodaOutlines) {
+    const x = outline.reduce((sum, [u]) => sum + u, 0) / outline.length;
+    const z = outline.reduce((sum, [, v]) => sum + v, 0) / outline.length;
+    const base = Math.max(terrainHeight(x, z), ...outline.map(([u, v]) => terrainHeight(u, v)));
+    const tip = base + 21.51;
+    expect(g.roofSurface(x, z), "upper eaves " + id).toBeCloseTo(tip, 3);
+    airborne(g, x, z, tip + 15);
+    g.toggleFlight();
+    advance(g, 600);
+    expect(g.onRoof).toBeTrue();
+    expect(g.height).toBeCloseTo(tip, 3);
+    const saved = g.snapshot();
+    expect(isSaveData(saved)).toBeTrue();
+    g.restore(saved);
+    expect(g.onRoof).toBeTrue();
+    expect(g.height).toBeCloseTo(tip, 3);
+    g.toggleFlight();
+    advance(g, 180);
+    expect(g.height).toBeGreaterThan(tip + 12);
+  }
   // The highest part of each roof is offset toward the northwest.
   // A parachute must land on the crown, survive a reload and take off.
   // The flat foundation follows the terrain at the original lot centre.

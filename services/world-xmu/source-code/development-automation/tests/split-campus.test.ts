@@ -206,9 +206,28 @@ test("both sandbox streams replace the wings, East 25 and the 28 tiled residenti
     [738, 646, 67],
     [741, 0, 355],
   ] as const;
+  // Raw master ranges for OSM 1520559235 and 1520559236. This includes the
+  // 23 east tower instances that did not survive the walking terrain grade.
+  const oldPagodas = [
+    [8, 0, 1],
+    [219, 431, 40],
+    [226, 2372, 215],
+    [385, 34, 8],
+    [485, 0, 6],
+    [486, 0, 1],
+    [487, 0, 1],
+    [488, 0, 1],
+    [489, 0, 1],
+    [490, 0, 1],
+    [491, 0, 1],
+    [601, 8, 1],
+    [718, 654, 68],
+  ] as const;
+  const pagodaParts = oldPagodas.reduce((n, [, , amount]) => n + amount, 0);
+  expect(pagodaParts).toBe(293 + 52);
   const collegeParts = oldCollege.reduce((n, [, , amount]) => n + amount, 0);
   expect(collegeParts).toBe(2750);
-  for (const [group, start, count] of oldCollege) {
+  for (const [group, start, count] of [...oldCollege, ...oldPagodas]) {
     const part = [...first.nodes, ...second.nodes].find((n) => n.userData.surveyGroup === group)!;
     const removed: number[] = part.userData.redrawn;
     let cursor: number = start;
@@ -216,9 +235,7 @@ test("both sandbox streams replace the wings, East 25 and the 28 tiled residenti
       if (removed[i]! > cursor) break;
       cursor = Math.max(cursor, removed[i]! + removed[i + 1]!);
     }
-    expect(cursor, "archived Arts instances in group " + group).toBeGreaterThanOrEqual(
-      start + count,
-    );
+    expect(cursor, "archived instances in group " + group).toBeGreaterThanOrEqual(start + count);
   }
   const sailParts = 2 * 3 * 66;
   expect(coastalRows).toHaveLength(28);
@@ -238,7 +255,8 @@ test("both sandbox streams replace the wings, East 25 and the 28 tiled residenti
       oldRoofParts +
       fourFurongHalls +
       sailParts +
-      collegeParts,
+      collegeParts +
+      pagodaParts,
   );
   expect(alignHousing(first.scene.add(second.scene), true)).toBe(moved);
   for (const node of [...first.nodes, ...second.nodes]) {
@@ -268,8 +286,17 @@ test("both sandbox streams replace the wings, East 25 and the 28 tiled residenti
   } of coastalRows) {
     expect(sandbox.surfaces.height(x, z), "superseded roof " + id).toBeUndefined();
   }
+  const pagodas = [
+    [-821.6, -643.5],
+    [-891.8, -682.15],
+  ] as const;
+  for (const [x, z] of pagodas) expect(sandbox.surfaces.height(x, z)).toBeUndefined();
   const { homes } = sandboxWalls(new T.MeshLambertMaterial(), wallGround());
   for (const mesh of homes) sandbox.index(mesh);
+  for (const [x, z] of pagodas) {
+    // Outside the finial rings and inside the top eave.
+    expect(sandbox.surfaces.height(x + 0.8, z)).toBeCloseTo(21.51, 3);
+  }
   for (const [x, z, y] of [
     [-1611.5, -106.9, 261],
     [-1718.6, -214.1, 300],
