@@ -395,6 +395,9 @@ function* findPath(
 const yieldSeconds = 0.55;
 const stalledSeconds = 2.2;
 const recoverySeconds = 7;
+const coachRecheckMs = 500;
+type CoachBlockage = { from: Point; aim: Point; gap: number };
+
 function coachAhead(g: Game, p: Point, aim: Point, gap: number) {
   if (!g.busAt) return false;
   const dx = (aim.x - p.x) / gap,
@@ -420,6 +423,8 @@ export class WalkingGuide {
   private index = 0;
   private checked: Point | undefined;
   private retry?: Point;
+  private coachBlockage?: CoachBlockage;
+  private recheckCoachAt = 0;
   private recovery?: { origin: Point; blocked: Point; traffic: boolean };
   private progress?: { point: Point; remaining: number };
   private stalled = 0;
@@ -435,7 +440,7 @@ export class WalkingGuide {
     this.obstacleCount = g.obstacles.length;
     this.search = walkingRoute(g, id);
   }
-  private reroute() {
+  private reroute(nearTraffic = this.recovery?.origin) {
     this.dirty = true;
     this.line = [];
     this.index = 0;
@@ -446,7 +451,7 @@ export class WalkingGuide {
     this.retry = undefined;
     this.trafficWait = yieldSeconds;
     this.yielding = false;
-    this.search = walkingRoute(this.g, this.id, this.recovery?.origin);
+    this.search = walkingRoute(this.g, this.id, nearTraffic);
   }
   get state() {
     return this.search ? "planning" : this.line.length ? "ready" : "direct";
@@ -495,10 +500,12 @@ export class WalkingGuide {
     this.recovery = undefined;
     this.yielding = false;
     this.failure = undefined;
+    this.coachBlockage = undefined;
     this.trafficWait = yieldSeconds;
   }
   private endFollow(traffic: boolean) {
     const p = this.g.subject;
+    const coach = traffic ? this.coachBlockage : undefined;
     const aim = this.aim ?? this.recovery?.blocked ?? p;
     const step = Math.PI / 4;
     const away = Math.round((this.bearing(aim) + Math.PI) / step);
@@ -515,6 +522,8 @@ export class WalkingGuide {
     this.search = undefined;
     this.dirty = true;
     this.resetProgress();
+    this.coachBlockage = coach;
+    this.recheckCoachAt = 0;
     const direction =
       retreat &&
       ["北", "东北", "东", "东南", "南", "西南", "西", "西北"][
@@ -593,6 +602,9 @@ export class WalkingGuide {
       this.trafficWait = yieldSeconds;
       return true;
     }
+    const occupied = this.coachBlockage;
+    if (!occupied || occupied.aim !== aim || occupied.from.x !== p.x || occupied.from.z !== p.z)
+      this.coachBlockage = { from: { x: p.x, z: p.z }, aim, gap };
     this.trafficWait -= dt;
     if (this.trafficWait > 0) return false;
     // Use the terminal's surveyed walkways when a row of buses is blocking
@@ -680,15 +692,26 @@ export class WalkingGuide {
   }
   // Work within a small fraction of the HUD refresh. A changed destination
   // discards the old iterator without another callback or map update.
-  update() {
+  update(now = performance.now()) {
     const support = this.g.footSupport;
     const floor = support?.floor;
     const p: WalkPoint = floor
       ? { x: this.g.subject.x, z: this.g.subject.z, floor }
       : this.g.subject;
-    if (this.retry && distance(this.retry, p) > (this.failure ? 3 : 10)) {
-      this.resetProgress();
-      this.reroute();
+    if (this.retry) {
+      const coach = this.coachBlockage;
+      const moved = distance(this.retry, p) > (coach ? 2 : this.failure ? 3 : 10);
+      let cleared = false;
+      if (coach && now >= this.recheckCoachAt && !moved) {
+        // Only poll the previously occupied leg. A parked coach should
+        // never cause repeated graph searches or re-enable following.
+        this.recheckCoachAt = now + coachRecheckMs;
+        cleared = !coachAhead(this.g, coach.from, coach.aim, coach.gap);
+      }
+      if (moved || cleared) {
+        this.resetProgress();
+        this.reroute(coach ? { x: p.x, z: p.z } : undefined);
+      }
     }
     if (this.search) {
       const end = performance.now() + 3;

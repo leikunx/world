@@ -32,21 +32,26 @@ test("held forward yields to a short closure, and time at rest does not trigger 
   expect(guide.steer(0, 1, dt, false)?.y).toBeCloseTo(1);
 });
 
-test("a continuously occupied passage prompts a replan and then ends follow", () => {
+test("a blocked route becomes available after the coach leaves and waits for manual follow", () => {
   const game = new Game();
   const end = { x: game.player.x + 3, z: game.player.z };
   const guide = new WalkingGuide(game, end);
   settle(guide);
   guide.toggleFollow();
   const start = { ...game.player };
-  game.busAt = (x, z, r) => distance({ x, z }, start) + r > 1.4;
+  let occupied = true;
+  let probes = 0;
+  game.busAt = (x, z, r) => {
+    probes++;
+    return occupied && distance({ x, z }, start) + r > 1.4;
+  };
   const messages = new Set<string>();
   let elapsed = 0;
   while (guide.following && elapsed < 8) {
     const input = guide.steer(0, 1, dt, true);
     game.tick(dt, input?.x ?? 0, input?.y ?? 1, true, false);
     if (guide.statusMessage) messages.add(guide.statusMessage);
-    guide.update();
+    guide.update(elapsed * 1000);
     elapsed += dt;
   }
   expect(messages).toContain("前方公交占道，稍等片刻");
@@ -56,6 +61,54 @@ test("a continuously occupied passage prompts a replan and then ends follow", ()
   expect(guide.following).toBe(false);
   expect(distance(game.player, start)).toBeLessThan(0.001);
   expect(elapsed).toBeLessThan(7);
+  const before = probes;
+  for (let now = 8000; now <= 12000; now += 50) {
+    guide.update(now);
+    expect(guide.state).toBe("direct");
+  }
+  expect(probes - before).toBeGreaterThan(0);
+  expect(probes - before).toBeLessThanOrEqual(9);
+  occupied = false;
+  guide.update(12500);
+  settle(guide);
+  expect(guide.statusMessage).toBeUndefined();
+  expect(guide.following).toBe(false);
+  expect(guide.steer(0, 1, dt, false)).toBeUndefined();
+  expect(distance(game.player, start)).toBeLessThan(0.001);
+  guide.toggleFollow();
+  expect(guide.following).toBe(true);
+});
+
+test("moving two metres toward the open side renews a blocked route while the coach still waits", () => {
+  const game = new Game();
+  const start = { ...game.player };
+  const end = { x: start.x + 3, z: start.z };
+  const guide = new WalkingGuide(game, end);
+  settle(guide);
+  guide.toggleFollow();
+  let leaveRoom = false;
+  game.busAt = (x, z, r) =>
+    leaveRoom
+      ? x > start.x + 0.5 - r && x < start.x + 1.8 + r && Math.abs(z - start.z) < 0.75 + r
+      : distance({ x, z }, start) + r > 1.4;
+  for (let i = 0; i < 8 / dt && guide.following; i++) {
+    const input = guide.steer(0, 1, dt, false);
+    game.tick(dt, input?.x ?? 0, input?.y ?? 1, false, false);
+    guide.update(i * dt * 1000);
+  }
+  expect(guide.state).toBe("direct");
+  leaveRoom = true;
+  guide.update(8000);
+  expect(guide.state).toBe("direct");
+  game.view = -Math.PI / 2;
+  for (let i = 0; distance(game.player, start) < 2.12 && i < 120; i++)
+    game.tick(dt, 0, 1, false, false);
+  expect(distance(game.player, start)).toBeGreaterThan(2);
+  expect(distance(game.player, start)).toBeLessThan(3);
+  guide.update(8100);
+  settle(guide);
+  expect(guide.following).toBe(false);
+  expect(guide.statusMessage).toBeUndefined();
 });
 
 test("a new row of coaches causes a live replan beyond the immediate shoulder", () => {
@@ -104,6 +157,14 @@ test("stalled movement without traffic gives a checked manual retreat direction"
   expect(guide.following).toBe(false);
   expect(guide.statusMessage).toMatch(/已退出跟随，先向.+侧空处退开/);
   expect(distance(game.player, start)).toBe(0);
+  let probes = 0;
+  game.busAt = () => {
+    probes++;
+    return false;
+  };
+  for (let now = 8000; now < 45000; now += 100) guide.update(now);
+  expect(probes).toBe(0);
+  expect(guide.state).toBe("direct");
 });
 
 test("an exact arrival brakes inside 0.40 m and keeps a steady camera through braking", () => {
