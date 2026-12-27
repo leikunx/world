@@ -326,6 +326,15 @@
     top: 39%;
   }
 }
+@media (max-width: 519px) and (min-height: 501px) and (orientation: portrait) {
+  /* Leave the stamp row and the entrance visible above the walking controls. */
+  body.mobile:has(#world[data-travel="walk"])
+    #hud:has(> #campusLife:not([hidden]))
+    #notice:not(.discovery) {
+    top: auto;
+    bottom: calc(var(--bottom) + 206px);
+  }
+}
 @media (max-height: 500px) {
   #stampDock,
   #onlineDock {
