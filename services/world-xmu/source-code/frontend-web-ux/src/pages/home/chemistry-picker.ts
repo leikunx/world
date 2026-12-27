@@ -15,21 +15,21 @@ const chapters = [
     name: luName,
     angle: 0,
     point: luStart,
-    image: new URL("./chemistry-b382392.webp", import.meta.url).href,
+    image: "/assets/chemistry-b382392-cf1ecd9f20f65c57.webp",
   },
   {
     key: "b382394",
     name: "化学楼",
     angle: 2,
     point: walkPoint("b382394"),
-    image: new URL("./chemistry-b382394.webp", import.meta.url).href,
+    image: "/assets/chemistry-b382394-25de18e8f9231ad2.webp",
   },
   {
     key: "b387933",
     name: "化学报告厅",
     angle: 3,
     point: walkPoint("b387933"),
-    image: new URL("./chemistry-b387933.webp", import.meta.url).href,
+    image: "/assets/chemistry-b387933-7720e5b723ebd53a.webp",
   },
 ];
 const compass = ["北", "东北", "东", "东南", "南", "西南", "西", "西北"];
