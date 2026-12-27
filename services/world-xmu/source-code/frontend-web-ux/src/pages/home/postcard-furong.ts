@@ -1,5 +1,6 @@
 import * as T from "three";
 import { furongHouses, gardenRail, palmAxis } from "./furong-plan";
+import { furongFourFence } from "./furong-joinery";
 import { type Campus, disk, post, round } from "./campus";
 import { canopy } from "./plants";
 import { branch, hedge, palm, shadeTree } from "./postcard-garden";
@@ -83,12 +84,15 @@ function arcadeGarden(c: Campus, hall: number, s: number, length: number, f: num
     c.solid(x, z, width, 0.098, 1.27);
     c.support(x, 0.102, z, width, 0.26, 0.21, "#897e70");
     for (const y of [0.32, 1.12]) c.box(x, y, z, width, 0.055, 0.055, iron);
-    const n = Math.ceil(width / (c.high ? 0.218 : 0.42));
-    for (let i = 0; i <= n; i++) {
-      const u = s * (lo + (i * width) / n),
-        w = i % 10 ? 0.031 : 0.072;
-      c.box(u, 0.677, z, w, 1.24, w, iron);
-      if (c.high && i % 3 === 0) c.add(round, u, 1.33, z, 0.04, 0.082, 0.04, gilt);
+    if (hall === 4) furongFourFence(c, s, lo, hi, z, c.high);
+    else {
+      const n = Math.ceil(width / (c.high ? 0.218 : 0.42));
+      for (let i = 0; i <= n; i++) {
+        const u = s * (lo + (i * width) / n),
+          w = i % 10 ? 0.031 : 0.072;
+        c.box(u, 0.677, z, w, 1.24, w, iron);
+        if (c.high && i % 3 === 0) c.add(round, u, 1.33, z, 0.04, 0.082, 0.04, gilt);
+      }
     }
     hedge(
       c,

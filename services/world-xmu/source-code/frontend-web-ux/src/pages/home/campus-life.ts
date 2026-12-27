@@ -568,7 +568,11 @@ export class CampusLife {
     // building only within its actual range, even if already stamped.
     const key = this.input.stampFocus;
     const selected = key ? siteById(key) : undefined;
-    if (isCourtyardGate(exterior) || this.input.atExteriorReference) {
+    if (
+      isCourtyardGate(exterior) ||
+      this.input.atExteriorReference ||
+      (selected && isLocationOnlyNumberedBuilding(selected))
+    ) {
       // Reaching an unmodeled service or a closed gate must not promote
       // the host building or a nearby entrance as the requested stamp.
       this.primary = undefined;

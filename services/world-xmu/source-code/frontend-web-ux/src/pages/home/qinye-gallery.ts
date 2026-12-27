@@ -91,10 +91,10 @@ function qinyeGalleryPlants(c: Campus) {
   const { lot, base, seed } = c;
   c.lot = "";
   c.base = undefined;
-  // The outer crowns line up with the arcade gaps from a person at
-  // the first table and from the wider shoulder view.
+  // Keep both crowns along the arcade and clear of the diagonal view
+  // from the forecourt to the signs and stair.
   c.tree(-15.9, 17, false, 1.08);
-  c.tree(-10.75, 18.45, false, 0.88);
+  c.tree(-13.25, 17, false, 0.72);
   for (const [u, v, size] of [
     [-18.97, 13.85, 0.92],
     [-14.38, 15.91, 1.04],

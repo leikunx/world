@@ -1,4 +1,4 @@
-import { BoxGeometry, type BufferGeometry } from "three";
+import { BoxGeometry, MeshPhongMaterial, type BufferGeometry } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { distantShapes } from "./detail-shapes";
 import type { WallPen } from "./wall-geometry";
@@ -147,4 +147,50 @@ export function balustrade(
 export function tablet(c: WallPen, y: number, z: number, brick: boolean) {
   c.box(0, y, z, 2.53, 0.922, 0.117, brick ? trim : "#bda177");
   c.box(0, y, z + 0.056, 2.28, 0.689, 0.069, "#c8b999");
+}
+
+const entryPane = new BoxGeometry();
+entryPane.name = "furong-four-entry-pane";
+entryPane.userData.finish = new MeshPhongMaterial({ specular: "#3d4542", shininess: 24 });
+
+// The exterior photograph shows dark glazing with a legible pale frame.
+// Retain the model's closed opening and separate the glass from its trim.
+export function furongFourEntryWindow(c: WallPen, x: number, y: number, z: number) {
+  c.box(x, y, z, 1.4, 2.96, 0.146, "#6d6457");
+  c.add(entryPane, x, y - 0.093, z + 0.086, 1.16, 2.34, 0.041, "#505858");
+  c.add(entryPane, x, y + 1.237, z + 0.086, 1.16, 0.267, 0.041, "#63706d");
+  for (const side of [-1, 1]) c.box(x + side * 0.626, y, z + 0.119, 0.068, 2.82, 0.058, "#9a9685");
+  c.box(x, y, z + 0.119, 0.061, 2.82, 0.058, "#8f8e82");
+  for (const h of [-1.39, 1.104, 1.402]) c.box(x, y + h, z + 0.118, 1.29, 0.057, 0.053, "#9a9685");
+  c.box(x, y + 1.454, z + 0.204, 1.56, 0.121, 0.154, "#a6533b");
+}
+
+// Use a softly coloured opal cover that stays in the arcade shade.
+export function furongFourFixture(c: WallPen, x: number, z: number) {
+  c.box(x, 4.074, z, 1.19, 0.184, 0.345, "#535a4f");
+  c.box(x, 3.968, z, 1.03, 0.039, 0.266, "#a9afa3");
+}
+
+// Keep the surveyed run and the opening at each end. Plain dark pickets
+// group into spans between stockier uprights instead of gold finials.
+export function furongFourFence(
+  c: WallPen,
+  side: number,
+  low: number,
+  high: number,
+  z: number,
+  fine: boolean,
+) {
+  const width = high - low;
+  const bays = Math.ceil(width / 2.66);
+  const span = width / bays;
+  const count = Math.ceil(span / (fine ? 0.222 : 0.42));
+  const pitch = span / count;
+  for (let i = 0; i <= bays; i++) {
+    const x = low + i * span;
+    c.box(side * x, 0.68, z, 0.069, 1.24, 0.069, "#343b36");
+    if (i === bays) continue;
+    for (let j = 1; j < count; j++)
+      c.box(side * (x + j * pitch), 0.642, z, 0.029, 1.168, 0.029, "#42463e");
+  }
 }

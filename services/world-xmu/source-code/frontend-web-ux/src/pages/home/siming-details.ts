@@ -194,10 +194,16 @@ export function simingDetails(model: T.Group, name: string) {
       tower(),
     );
   else if (name === "furong-arcade") {
-    for (const [x, z, a, w, d] of furongHouses.slice(0, 3))
+    const recessedGlass = glass.clone();
+    // Share the plaster shader and night lighting. Omitting the surface
+    // tag keeps the desktop sky reflection off the recessed casements.
+    recessedGlass.onBeforeCompile = glass.onBeforeCompile;
+    delete recessedGlass.userData.surface;
+    const recessed = { paint, glass: recessedGlass };
+    for (const [index, [x, z, a, w, d]] of furongHouses.slice(0, 3).entries())
       attach(
         model,
-        materials,
+        index === 1 ? recessed : materials,
         group,
         x,
         terrainHeight(x, z),

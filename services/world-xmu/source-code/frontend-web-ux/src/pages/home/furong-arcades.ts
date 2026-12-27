@@ -3,6 +3,7 @@ import { approach } from "./campus-approaches";
 import { arcadeBays, furongHouses, gardenGates } from "./furong-plan";
 import { Finishes, fitOut } from "./interior-finish";
 import { granite } from "./living-palette";
+import { furongFourFixture } from "./furong-joinery";
 import { walks } from "./walk-surfaces";
 
 function entranceLanding(
@@ -81,8 +82,11 @@ export function furongArcades(c: Campus, hall: number) {
       c.solid(pier, f - 0.26, 0.61, 0.73, 11.99);
       if (i % 2 === 1) {
         fitOut(c, () => {
-          c.box(x, 4.074, f - 1.34, 1.19, 0.184, 0.345, "#50645d");
-          c.box(x, 3.966, f - 1.34, 1.03, 0.04, 0.266, "#fff3cc");
+          if (hall === 4) furongFourFixture(c, x, f - 1.34);
+          else {
+            c.box(x, 4.074, f - 1.34, 1.19, 0.184, 0.345, "#50645d");
+            c.box(x, 3.966, f - 1.34, 1.03, 0.04, 0.266, hall === 2 ? "#a7a28f" : "#fff3cc");
+          }
         });
       }
     }

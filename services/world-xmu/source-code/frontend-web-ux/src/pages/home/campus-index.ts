@@ -1,5 +1,11 @@
 import { chowFrame, chowInstitute, chowTour, wiseInstitute } from "./chow-institute";
 import { lingyunDiningExterior, lingyunDiningReference } from "./lingyun-services";
+import { furongGroupPlace, furongPlazaPlaces } from "./furong-plaza";
+import { dongyuanVisit } from "./dongyuan-fronts";
+import { dongyuanCourtPlace } from "./dongyuan-court";
+import { lingyunStreetMeetingPlace } from "./lingyun-gates";
+import { dongyuanUnicomReference, dongyuanUnicomExterior } from "./dongyuan-services";
+import { ziqinCafeHistory } from "./ziqin-cafe";
 import { yingxueCafeHistory } from "./yingxue-cafe";
 import {
   qinyeVisit,
@@ -96,6 +102,7 @@ const haibinNames = new Map(haibinHomes.map((home) => [homeName(home[0]), home])
 // Keep the school's original pin in the survey file. For the playable
 // directory use the roof and uphill approach registered against the aerial.
 function playable(p: Place): Place {
+  if (p.key === dongyuanUnicomReference.key) return { ...p, ...dongyuanUnicomReference };
   if (p.key === qinyeKey || p.key === qinyeDiningKey)
     return { ...p, ...qinyeVisit(p.key), aliases: [...(p.aliases ?? []), "勤业食堂"] };
   const economics = economicsVisit(p.key);
@@ -225,6 +232,7 @@ function playable(p: Place): Place {
     return {
       ...p,
       ...entry,
+      ...(arrival && residencePorch(p.key) ? arrival : {}),
       ...(residencePorch(p.key) ? { access: residencePorch(p.key) } : {}),
       aliases: [...new Set([...(p.aliases ?? []), ...entry.aliases])],
     };
@@ -363,6 +371,11 @@ export const campusPlaces: Place[] = [
 // Museum doorways and anonymous footprints are pedestrian destinations.
 // Keep the surveyed coordinates and the existing passport catchments intact.
 function directoryEntry(p: Place): Place {
+  const east = dongyuanVisit(p.key);
+  if (east) {
+    const { walk, look, pitch, access } = east;
+    return { ...p, walk, look, pitch, access };
+  }
   if (p.key === "b382413")
     return {
       ...p,
@@ -429,6 +442,10 @@ useDistrictFronts(districtFronts);
 export const directoryPlaces: Place[] = [
   ...campusPlaces.map(directoryEntry),
   wulaoTrailhead,
+  lingyunStreetMeetingPlace,
+  dongyuanCourtPlace,
+  furongGroupPlace,
+  ...furongPlazaPlaces,
   {
     ...chowInstitute,
     kind: "楼宇",
@@ -464,6 +481,7 @@ export function walkStart(p: Place) {
 // The map and passport share the same pedestrian destination. A junction
 // ends the guided portion, while a direct visit starts at the actual door.
 export function walkTarget(p: Place, direct = false): WalkTarget {
+  if (p.key === dongyuanUnicomReference.key) return { ...dongyuanUnicomExterior };
   if (p.key === lingyunDiningReference.key) return { ...lingyunDiningExterior };
   if (!p.displayName) p = directoryEntry(p);
   const start = walkStart(p);
@@ -496,6 +514,11 @@ export function walkTarget(p: Place, direct = false): WalkTarget {
       (numbered && p.look) ||
       qinyeVisit(p.key) ||
       residencePorch(p.key) ||
+      dongyuanVisit(p.key) ||
+      p.key === dongyuanCourtPlace.key ||
+      p.key === lingyunStreetMeetingPlace.key ||
+      p.key === furongGroupPlace.key ||
+      furongPlazaPlaces.some(({ key }) => key === p.key) ||
       p.key === chowInstitute.key
         ? p.access?.hint
         : undefined,
@@ -539,6 +562,7 @@ const historyCards: readonly DirectoryHistory[] = [
   eaCoffeeHistory,
   westParcelStatus,
   yingxueCafeHistory,
+  ziqinCafeHistory,
 ];
 const historyEntries = historyCards.map((entry) => ({
   entry,

@@ -38,6 +38,11 @@ body:has(#journey[open][data-wardrobe-camera]) #hud {
   border-color: #fffbe8;
 }
 
+#journey[data-wardrobe-camera] button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
 #journey[data-wardrobe-camera] .wardrobeCameraPrimary {
   border-color: #e1f5dc;
   background: #d5f3de;
@@ -55,6 +60,7 @@ body:has(#journey[open][data-wardrobe-camera]) #hud {
   justify-content: space-between;
   gap: 10px;
   pointer-events: none;
+  z-index: 1;
 }
 
 .wardrobeCameraHead h2 {
@@ -147,12 +153,6 @@ body:has(#journey[open][data-wardrobe-camera]) #hud {
   outline-width: 2px;
 }
 
-.wardrobeCameraFrame canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
 .wardrobeCameraFooter {
   position: absolute;
   right: max(8px, env(safe-area-inset-right));
@@ -187,9 +187,88 @@ body:has(#journey[open][data-wardrobe-camera]) #hud {
   pointer-events: auto;
 }
 
-.wardrobeCameraEditor[hidden],
-.wardrobeCameraReview[hidden] {
-  display: none;
+#journey[open][data-wardrobe-camera="review"] {
+  background: #081b22;
+}
+
+#journey[data-wardrobe-camera="review"] :is(.wardrobeCameraPan, .wardrobeCameraFrame) {
+  visibility: hidden;
+}
+
+.wardrobePhotoRead {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+}
+
+.wardrobePhotoReview {
+  position: absolute;
+  top: max(64px, calc(env(safe-area-inset-top) + 54px));
+  right: max(8px, env(safe-area-inset-right));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: max(8px, env(safe-area-inset-left));
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
+  justify-items: center;
+  gap: 8px;
+}
+
+.wardrobePhotoViewport {
+  grid-row: 1;
+  width: min(100%, 1200px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+}
+
+.wardrobePhotoZoomHint {
+  grid-row: 2;
+  color: #d0e8dd;
+  font-size: 12px;
+}
+
+.wardrobePhotoReview .wardrobeCameraMeter {
+  grid-row: 3;
+}
+
+.wardrobePhotoReview .wardrobeCameraReview {
+  grid-row: 4;
+}
+
+#journey[data-wardrobe-camera] [data-camera-enlarge] {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  touch-action: pan-x pan-y;
+  cursor: zoom-in;
+}
+
+#journey[data-wardrobe-camera] [data-camera-enlarge]:active {
+  transform: none;
+  filter: none;
+}
+
+#journey[data-wardrobe-camera] [data-camera-enlarge][aria-pressed="true"] {
+  width: max(160%, 680px);
+  height: auto;
+  cursor: zoom-out;
+}
+
+[data-camera-enlarge] :is(img, canvas) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+[data-camera-enlarge][aria-pressed="true"] :is(img, canvas) {
+  height: auto;
 }
 
 .wardrobeCameraZoom {

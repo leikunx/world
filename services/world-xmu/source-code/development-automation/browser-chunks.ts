@@ -207,7 +207,7 @@ export function moduleGroup(id: string) {
   // and district shaders load when their respective views need them.
   if (file === "quality.ts" || file === "draw-scene.ts") return "streets";
   if (
-    /^(gate-clearance|road-markings|gate-gardens|danan-details|danan-planting|foundation|building-grades|relief|siming-range|kindergarten-bank|kindergarten-ground|terrain|grades|noise|beach-profile|swans|atmosphere|campus|plants|gate-stone|signs)\.ts$/.test(
+    /^(gate-clearance|road-markings|gate-gardens|danan-gate|danan-details|danan-planting|foundation|building-grades|relief|siming-range|kindergarten-bank|kindergarten-ground|terrain|grades|noise|beach-profile|swans|atmosphere|campus|plants|gate-stone|signs)\.ts$/.test(
       file,
     )
   )
@@ -241,10 +241,10 @@ export function moduleGroup(id: string) {
     )
   )
     return "roster-paint";
-  // The chase camera uses the terrain and the same close-range bounds as
-  // district frontage. Keep it with the opening rig that already imports gates.
+  // Chase and seated cameras share the opening rig, slope checks and leg IK.
+  // Keep the arrival framing and its lot coordinates in the same request.
   if (
-    /^((follow|slope|chemistry|taiwan|yanwu)-camera|chemistry-(plan|plinth)|lu-approach)\.ts$/.test(
+    /^((follow|slope|chemistry|taiwan|yanwu|qinye)-camera|chemistry-(plan|plinth)|(lu|huaqiao)-approach|dining-sit-pose|furong-plaza|qinye-front|lot-kit)\.ts$/.test(
       file,
     )
   )
@@ -281,7 +281,7 @@ export function moduleGroup(id: string) {
   // use the garden geometry helpers, so keep the dependency one-way.
   if (/^reservoir-(garden|shore|grove|court)\.ts$/.test(file)) return "reservoir-bank";
   if (
-    /^(living-palette|furong-shops|furong-arcades|interior-finish|shop-interiors|classroom|teaching-halls)\.ts$/.test(
+    /^(furong-shops|furong-arcades|interior-finish|shop-interiors|classroom|teaching-halls)\.ts$/.test(
       file,
     )
   )
@@ -301,8 +301,9 @@ export function moduleGroup(id: string) {
   // Only the assembled district builds entrances and dining interiors.
   // Haiyun's relocated dining halls share the support index with the other
   // dining rooms. Keep these together and leave room in the east chunk.
+  // The Qinye landing and its palette also serve the district stairs.
   if (
-    /^(campus-approaches|science-stone|science-portico|science-roof|landmark-stairs|housing-steps|stairwell|lianxing-stairs|porch-plan|haiyun-neighbors|haiyun-life|dining-rooms|furong-dining|nanguang-dining)\.ts$/.test(
+    /^(campus-approaches|science-stone|science-portico|science-roof|landmark-stairs|qinye-landing|living-palette|housing-steps|stairwell|lianxing-stairs|porch-plan|haiyun-neighbors|haiyun-life|dining-rooms|furong-dining|nanguang-dining)\.ts$/.test(
       file,
     )
   )

@@ -1,21 +1,27 @@
 import * as T from "three";
 import { paperKite } from "./album-kite";
-import { decide, Lens, moment, type Moment } from "./album-lens";
+import { decide, Lens, moment, swanPhotoPreset, type Moment } from "./album-lens";
 import { furongLevel } from "./heightmap";
+import {
+  encodeWardrobePhoto,
+  readWardrobePhoto,
+  saveWardrobePhoto,
+  type WardrobePhotoId as PhotoId,
+} from "./wardrobe-album";
+import { wardrobePhotoReview } from "./wardrobe-photo-review";
 import { wardrobeShot, wardrobeShotMinimumAspect, type Shot } from "./wardrobe-shots";
 import "./wardrobe-camera.css";
 
-type PhotoId = "swan" | "kite";
 type JourneyId = Shot | PhotoId;
 type Kite = ReturnType<typeof paperKite>;
 type Travel = { kind: "travel"; id: Shot; elapsed: number; progress: HTMLProgressElement };
+type Archive = { kind: "archive"; id: PhotoId };
 type Photo = {
   kind: "photo";
   id: PhotoId;
   frame: HTMLElement;
   meter: HTMLElement;
-  editor: HTMLElement;
-  review: HTMLElement;
+  footer: HTMLElement;
   pan: HTMLElement;
   lens: Lens;
   kite?: Kite;
@@ -25,7 +31,6 @@ type Photo = {
   close: boolean;
   pending: boolean;
   rejected: boolean;
-  proof?: HTMLCanvasElement;
   result?: Moment;
 };
 type Journey = {
@@ -36,7 +41,9 @@ type Journey = {
   lastTime?: number;
   composed: boolean;
   drawn: boolean;
-  view: Travel | Photo;
+  view: Travel | Photo | Archive;
+  preview?: ReturnType<typeof wardrobePhotoReview>;
+  saving?: boolean;
 };
 
 const seconds = 6;
@@ -82,27 +89,21 @@ function freezeFrame(frame: HTMLElement) {
   const world = document.querySelector<HTMLCanvasElement>("#world");
   const view = world?.getBoundingClientRect();
   const crop = frame.getBoundingClientRect();
-  const still = document.createElement("canvas");
-  still.ariaHidden = "true";
   if (!world || !view?.width || !view.height || !crop.width || !crop.height) return;
-  still.width = Math.round(Math.min(crop.width * (world.width / view.width), 900));
-  still.height = Math.round((still.width * crop.height) / crop.width);
   const scaleX = world.width / view.width;
   const scaleY = world.height / view.height;
+  const left = Math.max(0, Math.round((crop.left - view.left) * scaleX));
+  const top = Math.max(0, Math.round((crop.top - view.top) * scaleY));
+  const right = Math.min(world.width, Math.round((crop.right - view.left) * scaleX));
+  const bottom = Math.min(world.height, Math.round((crop.bottom - view.top) * scaleY));
+  if (right <= left || bottom <= top) return;
+  const still = document.createElement("canvas");
+  still.ariaHidden = "true";
+  still.width = right - left;
+  still.height = bottom - top;
   const context = still.getContext("2d");
   if (!context) return;
-  context.drawImage(
-    world,
-    (crop.left - view.left) * scaleX,
-    (crop.top - view.top) * scaleY,
-    crop.width * scaleX,
-    crop.height * scaleY,
-    0,
-    0,
-    still.width,
-    still.height,
-  );
-  frame.append(still);
+  context.drawImage(world, left, top, still.width, still.height, 0, 0, still.width, still.height);
   return still;
 }
 
@@ -117,7 +118,8 @@ export class WardrobeCamera {
   ) {}
 
   get active() {
-    return !!this.journey;
+    const run = this.journey;
+    return !!run && run.view.kind !== "archive" && !run.preview;
   }
 
   get light() {
@@ -126,7 +128,7 @@ export class WardrobeCamera {
   }
 
   start(id: JourneyId, end: (success: boolean) => void): void {
-    this.cancel();
+    this.finish(false);
     if (!this.dialog.open) {
       end(false);
       return;
@@ -145,10 +147,15 @@ export class WardrobeCamera {
     this.camera.up.set(0, 1, 0);
     this.camera.far = 3200;
     try {
-      const view =
-        id === "lake" || id === "field"
-          ? this.startTravel(id, heading)
-          : this.startPhoto(id, heading, settings);
+      let view: Travel | Archive;
+      if (id === "lake" || id === "field") view = this.startTravel(id, heading);
+      else {
+        view = { kind: "archive", id };
+        this.dialog.dataset.wardrobeCamera = "review";
+        this.dialog.innerHTML =
+          heading + '<p class="wardrobePhotoRead" role="status">正在读取本机照片…</p>';
+        this.find<HTMLButtonElement>("[data-camera-leave]").focus({ preventScroll: true });
+      }
       this.journey = {
         controller,
         restore,
@@ -159,7 +166,7 @@ export class WardrobeCamera {
         composed: false,
       };
       // The open dialog may already have paused the game while assets loaded.
-      this.dialog.dataset.page = "camera";
+      this.dialog.dataset.page = view.kind === "travel" ? "camera" : "camera-review";
     } catch (error) {
       controller.abort();
       restore();
@@ -170,7 +177,7 @@ export class WardrobeCamera {
       return;
     }
 
-    this.find("[data-camera-leave]").addEventListener("click", () => this.cancel(), settings);
+    this.bindLeave(settings);
     this.dialog.addEventListener(
       "cancel",
       (event) => {
@@ -182,7 +189,7 @@ export class WardrobeCamera {
     this.dialog.addEventListener(
       "close",
       () => {
-        if (!this.dialog.open) this.cancel();
+        if (!this.dialog.open) this.finish(false);
       },
       settings,
     );
@@ -198,11 +205,13 @@ export class WardrobeCamera {
       settings,
     );
 
-    this.compose(0, 0);
+    const run = this.journey;
+    if (run.view.kind === "archive") void this.openArchive(run, run.view.id, heading, settings);
+    else this.compose(0, 0);
   }
 
   cancel(): void {
-    this.finish(false);
+    if (!this.journey?.saving) this.finish(false);
   }
 
   private finish(success: boolean) {
@@ -210,6 +219,7 @@ export class WardrobeCamera {
     if (!run) return;
     this.journey = undefined;
     run.controller.abort();
+    run.preview?.dispose();
     if (run.view.kind === "photo" && run.view.kite) removeKite(run.view.kite);
     run.restore();
     delete this.dialog.dataset.wardrobeCamera;
@@ -221,6 +231,57 @@ export class WardrobeCamera {
 
   private find<E extends HTMLElement = HTMLElement>(selector: string) {
     return this.dialog.querySelector<E>(selector)!;
+  }
+
+  private bindLeave(settings: AddEventListenerOptions) {
+    this.find("[data-camera-leave]").addEventListener("click", () => this.cancel(), settings);
+  }
+
+  private async openArchive(
+    run: Journey,
+    id: PhotoId,
+    heading: string,
+    settings: AddEventListenerOptions,
+  ) {
+    let image: Blob | undefined;
+    let unavailable = false;
+    try {
+      image = await readWardrobePhoto(id);
+    } catch {
+      unavailable = true;
+    }
+    if (this.journey !== run || !this.dialog.open) return;
+    const live = () => {
+      run.preview?.dispose();
+      run.preview = undefined;
+      try {
+        const view = this.startPhoto(id, heading, settings);
+        run.view = view;
+        if (unavailable) {
+          const hint = document.createElement("p");
+          hint.className = "wardrobeCameraMeter";
+          hint.textContent = "暂时无法读取本机照片，可以继续取景。";
+          view.footer.prepend(hint);
+        }
+        this.bindLeave(settings);
+        this.dialog.dataset.page = "camera";
+        this.compose(0, 0);
+      } catch (error) {
+        console.warn("无法开始取景", error);
+        this.finish(false);
+      }
+    };
+    if (!image) {
+      live();
+      return;
+    }
+    const preview = wardrobePhotoReview(id, true);
+    this.find(".wardrobePhotoRead").remove();
+    this.dialog.append(preview.element);
+    run.preview = preview;
+    preview.show(image);
+    preview.status.textContent = "上次确认的照片 · 保存在此浏览器";
+    preview.retry.onclick = live;
   }
 
   private startTravel(id: Shot, heading: string): Travel {
@@ -244,17 +305,12 @@ export class WardrobeCamera {
           <button type="button" data-camera-reset>回正</button>
           <button type="button" data-camera-shutter class="wardrobeCameraPrimary">拍摄</button>
         </div>
-        <div class="wardrobeCameraReview" hidden>
-          <button type="button" data-camera-retry>重拍</button>
-          <button type="button" data-camera-confirm class="wardrobeCameraPrimary">确认照片</button>
-        </div>
       </footer>`;
 
     const view: Photo = {
       kind: "photo",
       id,
-      editor: this.find(".wardrobeCameraEditor"),
-      review: this.find(".wardrobeCameraReview"),
+      footer: this.find(".wardrobeCameraFooter"),
       frame: this.find(".wardrobeCameraFrame"),
       meter: this.find(".wardrobeCameraMeter"),
       pan: this.find(".wardrobeCameraPan"),
@@ -277,10 +333,7 @@ export class WardrobeCamera {
 
   private resetLens(view: Photo) {
     if (view.kite) view.lens.set(...view.kite.camera);
-    else if (view.close)
-      view.lens.set(-545.34, furongLevel + 0.64, -246.04, -548.07, furongLevel + 0.4, -246.37, 31);
-    else
-      view.lens.set(-544.33, furongLevel + 0.94, -245.72, -548.02, furongLevel + 0.65, -247.06, 41);
+    else view.lens.set(...swanPhotoPreset(view.close, furongLevel));
   }
 
   private photoControls(view: Photo, settings: AddEventListenerOptions) {
@@ -325,28 +378,6 @@ export class WardrobeCamera {
     slider.addEventListener("input", () => zoom(slider.valueAsNumber), settings);
     this.find("[data-camera-reset]").addEventListener("click", reset, settings);
     this.find("[data-camera-shutter]").addEventListener("click", snap, settings);
-    this.find("[data-camera-confirm]").addEventListener(
-      "click",
-      () => {
-        if (view.result && !document.hidden) this.finish(true);
-      },
-      settings,
-    );
-    this.find("[data-camera-retry]").addEventListener(
-      "click",
-      () => {
-        view.result = undefined;
-        view.rejected = false;
-        view.proof?.remove();
-        view.proof = undefined;
-        view.review.hidden = true;
-        view.editor.hidden = false;
-        view.meter.textContent = guidance[view.id];
-        pan.focus({ preventScroll: true });
-      },
-      settings,
-    );
-
     pan.addEventListener(
       "pointerdown",
       (event) => {
@@ -415,7 +446,8 @@ export class WardrobeCamera {
 
   compose(time: number, delta: number): void {
     const run = this.journey;
-    if (!run || document.hidden || !this.dialog.open) return;
+    if (!run || run.view.kind === "archive" || run.preview || document.hidden || !this.dialog.open)
+      return;
     const { clientWidth: width, clientHeight: height } = this.dialog;
     if (width === 0 || height === 0) return;
     // Count bounded intervals only after an actual presentation. A hidden
@@ -500,7 +532,7 @@ export class WardrobeCamera {
       if (view.elapsed >= settle + seconds) this.finish(true);
       return;
     }
-    if (view.result) return;
+    if (view.kind !== "photo" || view.result) return;
     const result = this.score(view);
     view.frame.toggleAttribute("data-ready", !!result);
     if (result) view.rejected = false;
@@ -515,16 +547,86 @@ export class WardrobeCamera {
       return;
     }
 
-    view.result = result;
-    // Copy only the preview in this render tick. It lives with the dialog.
+    // Read the original crop in this draw, before the renderer presents it.
+    let still: HTMLCanvasElement | undefined;
     try {
-      view.proof = freezeFrame(view.frame);
+      still = freezeFrame(view.frame);
     } catch {
-      // The scored shot is still valid if the browser cannot copy the canvas.
+      // A scored shot can still advance the experience.
     }
-    view.meter.textContent = moment[result].title + " · 确认这张照片？";
-    view.editor.hidden = true;
-    view.review.hidden = false;
-    this.find<HTMLButtonElement>("[data-camera-confirm]").focus({ preventScroll: true });
+    view.result = result;
+    this.reviewShot(run, view, result, still);
+  }
+
+  private reviewShot(run: Journey, view: Photo, result: Moment, still?: HTMLCanvasElement) {
+    const preview = wardrobePhotoReview(view.id, false, still);
+    const prompt = moment[result].title + " · 确认这张照片？";
+    const leave = this.find<HTMLButtonElement>("[data-camera-leave]");
+    const current = () => this.journey === run && run.preview === preview && this.dialog.open;
+    let image: Blob | undefined;
+    let withoutImage = false;
+    run.preview = preview;
+    view.footer.remove();
+    this.dialog.append(preview.element);
+    this.dialog.dataset.wardrobeCamera = "review";
+    this.dialog.dataset.page = "camera-review";
+    preview.status.textContent = prompt;
+    preview.retry.focus({ preventScroll: true });
+    const unavailable = (message: string) => {
+      withoutImage = true;
+      preview.status.textContent = message;
+      preview.confirm.textContent = "只记录完成";
+      preview.confirm.disabled = false;
+    };
+
+    preview.retry.onclick = () => {
+      preview.dispose();
+      run.preview = undefined;
+      run.lastTime = undefined;
+      run.drawn = false;
+      view.result = undefined;
+      view.rejected = false;
+      view.meter.textContent = guidance[view.id];
+      this.dialog.append(view.footer);
+      this.dialog.dataset.wardrobeCamera = "photo";
+      this.dialog.dataset.page = "camera";
+      view.pan.focus({ preventScroll: true });
+    };
+    preview.confirm.onclick = async () => {
+      if (!current() || document.hidden || run.saving) return;
+      if (withoutImage) {
+        this.finish(true);
+        return;
+      }
+      if (!image) return;
+      run.saving = true;
+      leave.disabled = preview.retry.disabled = preview.confirm.disabled = true;
+      preview.status.textContent = "正在保存原图…";
+      try {
+        await saveWardrobePhoto(view.id, image);
+      } catch {
+        run.saving = false;
+        if (!current()) return;
+        leave.disabled = preview.retry.disabled = false;
+        unavailable("未能保存原图。可先下载，再记录体验完成。");
+        preview.confirm.focus({ preventScroll: true });
+        return;
+      }
+      if (current()) this.finish(true);
+    };
+    if (!still) {
+      unavailable("无法取得原图，仍可记录体验完成。");
+      return;
+    }
+    void encodeWardrobePhoto(still)
+      .then((blob) => {
+        if (!current()) return;
+        preview.show(blob);
+        image = blob;
+        preview.confirm.disabled = false;
+      })
+      .catch(() => {
+        if (current()) unavailable("无法生成原图，仍可记录体验完成。");
+      });
   }
 }

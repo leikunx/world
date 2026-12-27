@@ -78,9 +78,15 @@ test("Fengting neighborhood and property searches retain their reference cards",
 
 test("only reviewed service exteriors link to their host buildings", () => {
   const exteriors = communityServiceReferences.filter((reference) => reference.exterior);
-  expect(exteriors.map(({ parentKey }) => parentKey)).toEqual(["b393344", "b393364", "b390917"]);
+  expect(exteriors.map(({ parentKey }) => parentKey)).toEqual([
+    "b389895",
+    "b393344",
+    "b393364",
+    "b390917",
+  ]);
 
   for (const [key, name] of [
+    ["b389895", "芙蓉10"],
     ["b393344", "勤业6"],
     ["b393364", "凌云2"],
   ] as const) {

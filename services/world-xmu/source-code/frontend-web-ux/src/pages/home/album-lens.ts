@@ -89,6 +89,14 @@ export class Lens {
   }
 }
 
+// The shore preset uses the framing verified at 0.72× on the original 41° lens.
+const shoreFov = 2 * T.MathUtils.radToDeg(Math.atan(Math.tan(T.MathUtils.degToRad(41 / 2)) / 0.72));
+
+export function swanPhotoPreset(close: boolean, waterLevel: number): Parameters<Lens["set"]> {
+  if (close) return [-545.34, waterLevel + 0.64, -246.04, -548.07, waterLevel + 0.4, -246.37, 31];
+  return [-544.33, waterLevel + 0.94, -245.72, -548.02, waterLevel + 0.65, -247.06, shoreFov];
+}
+
 // The primary points are the near bird's head and back, the kite's
 // wingtips, or the graduate's cap and collar. Only recognise action inside
 // the photo. If the gesture is cropped, keep the player in the viewfinder.

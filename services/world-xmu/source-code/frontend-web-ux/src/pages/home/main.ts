@@ -928,6 +928,8 @@ async function start(
   const canRest = standby(camera, game, tier === "high");
   const traveling = () => !!(rider?.active && !rider.waiting) || input.steering || game.inMotion;
   let practice: ReturnType<typeof import("./shootaround").createShootaround> | undefined;
+  let tennis: ReturnType<typeof import("./dongyuan-tennis").createDongyuanTennis> | undefined;
+  let retryTennis = 0;
   let retryCourt = 0;
   function updateCourt(now: number, delta: number) {
     const available =
@@ -937,12 +939,32 @@ async function start(
       !game.seated &&
       !social?.posingTogether &&
       game.walkingOnGround &&
-      canvas.dataset.buildings === "ready" &&
-      Math.abs(game.player.x + 1088.7) < 30 &&
-      Math.abs(game.player.z + 162.17) < 30;
+      canvas.dataset.buildings === "ready";
+    const { x, z } = game.player;
+    const byNet = available && Math.abs(x + 389.48) < 18 && Math.abs(z + 231.2) < 21;
+    if (tennis) {
+      tennis.update(delta, byNet);
+    } else if (byNet && now >= retryTennis) {
+      retryTennis = Infinity;
+      void Promise.all([import("./dongyuan-tennis"), import("./dongyuan-pair")])
+        .then(([{ createDongyuanTennis }, { createDongyuanPair }]) => {
+          const pair = createDongyuanPair({
+            position: () => ({ x: game.player.x, z: game.player.z }),
+            wake: invalidate,
+          });
+          tennis = createDongyuanTennis(scene, game, { pair, wake: invalidate });
+          invalidate();
+        })
+        .catch((error) => {
+          retryTennis = performance.now() + 15000;
+          console.warn("网球场加载失败", error);
+        });
+    }
+    const byHoop =
+      available && Math.abs(game.player.x + 1088.7) < 30 && Math.abs(game.player.z + 162.17) < 30;
     if (practice) {
-      practice.update(delta, available);
-    } else if (available && now >= retryCourt) {
+      practice.update(delta, byHoop);
+    } else if (byHoop && now >= retryCourt) {
       retryCourt = Infinity;
       void import("./shootaround")
         .then(({ createShootaround }) => {
@@ -955,15 +977,17 @@ async function start(
         });
     }
   }
+  const liveJourney = () => (journey?.active === false ? undefined : journey);
   const active = () =>
     !!practice?.animated ||
-    !!journey ||
+    !!tennis?.animated ||
+    !!liveJourney() ||
     !!album?.shooting ||
     (!photo && !!(trials?.timing || traveling() || input.navigation?.state === "planning"));
   function frame(now: number, dt: number, settled: boolean, inputDt: number, refresh: boolean) {
     const t = now / 1000;
     const filming = album?.shooting;
-    const lens = journey;
+    const lens = liveJourney();
     photo = !!lens || filming || (photograph?.update() ?? false);
     // Closing a tour (or opening an unknown link) can reveal a saved
     // walker on the pontoon. A tour jump may have moved them elsewhere.
@@ -1028,8 +1052,13 @@ async function start(
       now,
       !!(photo || game.seated || trials?.active || rider?.active),
     );
-    updateActors(game, elapsed, photo || !!social?.posingTogether, input.qinyeSeat?.chair);
     updateCourt(now, seconds);
+    updateActors(
+      game,
+      elapsed,
+      photo || !!social?.posingTogether || !!tennis?.localAthlete,
+      input.qinyeSeat?.chair,
+    );
     if (buses && !rider?.active && !filming && delta > 0) buses.move(delta);
     const liningChange = visitLingyun(now);
     const muralChange = showMurals(photo, now);
@@ -1223,12 +1252,13 @@ async function start(
       frame(...args);
       return active();
     },
-    () => !!journey || !!album?.shooting,
+    () => !!liveJourney() || !!album?.shooting,
     traveling,
     () => {
       sound(game, true);
       input.recital?.pause();
       practice?.leave();
+      tennis?.leave();
       autosave(performance.now() / 1000, true);
     },
     () => !first && !playable,

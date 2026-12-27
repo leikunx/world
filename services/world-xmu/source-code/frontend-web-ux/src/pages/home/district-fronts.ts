@@ -1,3 +1,4 @@
+import { dongyuanAt, dongyuanVisit } from "./dongyuan-fronts";
 import { chowAt, chowVisit } from "./chow-institute";
 import { economicsVisit, economicsAt, economicsHint, economicsName } from "./economics-front";
 import { oldHallName, oldHallAt, oldHallVisit, oldHallHint } from "./old-halls-front";
@@ -35,7 +36,12 @@ export const districtFronts = {
   directionOnly: fengtingReferenceKey,
   name(key: string) {
     if (key === taiwanKey) return taiwanName;
-    const sport = sportsName(key) ?? oldHallName(key) ?? economicsName(key) ?? chowVisit(key)?.name;
+    const sport =
+      sportsName(key) ??
+      oldHallName(key) ??
+      economicsName(key) ??
+      chowVisit(key)?.name ??
+      dongyuanVisit(key)?.name;
     if (sport) return sport;
     if (key === luKey) return luName;
     const chemistry = chemistryFronts.find((site) => site.key === key);
@@ -47,6 +53,10 @@ export const districtFronts = {
     return this.gates.find((gate) => gate.key === key)?.name;
   },
   at(x: number, z: number) {
+    if (x > -365 && x < -274 && z > -293 && z < -170) {
+      const east = dongyuanAt(x, z);
+      if (east) return east;
+    }
     if (x < -980)
       return (
         economicsAt(x, z) ??
@@ -82,7 +92,11 @@ export const districtFronts = {
   hint(key: string) {
     if (key === taiwanKey) return taiwanHint;
     if (key === hallKey) return "化学报告厅 · 长梯通往室外平台 · 仅外观";
-    const old = oldHallHint(key) ?? economicsHint(key) ?? chowVisit(key)?.access.hint;
+    const old =
+      oldHallHint(key) ??
+      economicsHint(key) ??
+      chowVisit(key)?.access.hint ??
+      dongyuanVisit(key)?.access.hint;
     if (old) return old;
     const sport = sportsVisit(key);
     if (sport) return sportsName(key) + " · " + sport.access.hint;
@@ -100,7 +114,8 @@ export const districtFronts = {
       oldHallVisit(key) ??
       sportsVisit(key) ??
       economicsVisit(key) ??
-      chowVisit(key);
+      chowVisit(key) ??
+      dongyuanVisit(key);
     if (west) return west;
     if (key === luKey) return luVisit(key);
     const front = chemistryWalk(key);

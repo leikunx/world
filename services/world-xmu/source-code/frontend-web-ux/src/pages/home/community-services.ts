@@ -2,6 +2,7 @@ import { fengtingFronts } from "./fengting-front";
 import { lingyunServiceExterior, type ServiceExterior } from "./lingyun-services";
 
 const origin = { label: "后勤集团住宿指南", url: "https://hqjt.xmu.edu.cn/info/1023/285522.htm" };
+const furongHost = "b389895";
 const fengtingHost = "b390917";
 const fengtingServiceName = "丰庭片区便民服务站";
 const fengtingArrival = fengtingFronts[fengtingHost]!;
@@ -35,7 +36,7 @@ type CommunityServiceReference = {
 
 // The 2026 housing guide supplies the addresses. Walk targets use the modeled host exteriors.
 const entries = [
-  ["b389895", "芙蓉片区", "芙蓉10安防岗亭"],
+  [furongHost, "芙蓉片区", "芙蓉10安防岗亭"],
   ["b389942", "石井片区", "芙蓉11安防岗亭"],
   ["b393344", "凌云上片区", "勤业6物业办公室"],
   ["b393364", "凌云下片区", "凌云2安防岗亭"],
@@ -50,10 +51,15 @@ export const communityServiceReferences: CommunityServiceReference[] = entries.m
   ([parentKey, area, address]) => {
     const name = area + "便民服务站";
     const hint = "2026 年住宿指南登记在" + address + "。游戏内未还原服务点，现场开放情况待核。";
+    const arrivalHint =
+      name +
+      " · 服务站入口待核。" +
+      hint +
+      (parentKey === furongHost ? "可用金属色双门和砖花池辨认芙蓉10。" : "");
     const exterior =
       parentKey === fengtingHost
         ? fengtingServiceExterior
-        : lingyunServiceExterior(parentKey, name, name + " · 服务站入口待核。" + hint);
+        : lingyunServiceExterior(parentKey, name, arrivalHint);
     return {
       parentKey,
       name,

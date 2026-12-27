@@ -6,7 +6,7 @@ import { seedSave } from "./local-progress";
 
 const gates = [
   [371, "凌云北路东院门", "C67", "游戏内闭门", /南端/],
-  [372, "凌云六舍西院门", "C131", "街侧待核", /上坡岔口/],
+  [372, "凌云六舍西院门", "C131", "游戏内闭门", /上坡岔口/],
   [373, "凌云四舍东院门", "C71", "游戏内闭门", /北端/],
 ] as const;
 const services = [
@@ -35,7 +35,9 @@ async function start(page: Page, player = qinyeSix, url = "/?prefetch=0") {
     localStorage.setItem(key, "high");
   }, qualityKey);
   await page.goto(url);
-  await expect(page.locator("#world")).toHaveAttribute("data-buildings", "ready", { timeout: 45000 });
+  await expect(page.locator("#world")).toHaveAttribute("data-buildings", "ready", {
+    timeout: 45000,
+  });
   await page.waitForFunction(() => !!window.game && !!window.walkCamera);
 }
 
@@ -75,7 +77,10 @@ async function evidence(page: Page, info: TestInfo, name: string) {
     };
   });
   await page.screenshot({ path: info.outputPath(name + ".png"), scale: "css" });
-  await info.attach(name + "-pose", { contentType: "application/json", body: JSON.stringify(pose) });
+  await info.attach(name + "-pose", {
+    contentType: "application/json",
+    body: JSON.stringify(pose),
+  });
   return pose;
 }
 
@@ -113,13 +118,19 @@ test("凌云院门可按门名和编号查找，六舍西院门从街侧查看",
   await select(page, "凌云六舍西院门", "courtyard-372");
   await follow(page);
   await expect(page.locator("#world")).toHaveAttribute("data-surface", "ground");
-  await expect.poll(() => page.evaluate(({ facingX, facingZ }) => {
-    const camera = window.walkCamera;
-    const forward = camera.getWorldDirection(camera.position.clone());
-    const x = facingX - camera.position.x;
-    const z = facingZ - camera.position.z;
-    return (forward.x * x + forward.z * z) / (Math.hypot(forward.x, forward.z) * Math.hypot(x, z));
-  }, westGate)).toBeGreaterThan(0.9);
+  await expect
+    .poll(() =>
+      page.evaluate(({ facingX, facingZ }) => {
+        const camera = window.walkCamera;
+        const forward = camera.getWorldDirection(camera.position.clone());
+        const x = facingX - camera.position.x;
+        const z = facingZ - camera.position.z;
+        return (
+          (forward.x * x + forward.z * z) / (Math.hypot(forward.x, forward.z) * Math.hypot(x, z))
+        );
+      }, westGate),
+    )
+    .toBeGreaterThan(0.9);
   const pose = await evidence(page, info, "sixth-courtyard-west-street");
   expect(Math.hypot(pose.x - westGate.x, pose.z - westGate.z)).toBeLessThan(0.75);
   expect(Math.hypot(pose.x - street.x, pose.z - street.z)).toBeGreaterThan(6);
@@ -132,7 +143,10 @@ test("凌云院门可按门名和编号查找，六舍西院门从街侧查看",
 test("凌云北路东院门在下阶前提示从南端绕行", async ({ page }, info) => {
   test.setTimeout(65000);
   await start(page, stair);
-  const hint = page.locator("#hud").getByText(/台阶下的院门在游戏内关闭.*南端/).first();
+  const hint = page
+    .locator("#hud")
+    .getByText(/台阶下的院门在游戏内关闭.*南端/)
+    .first();
   await expect(hint).toBeVisible();
   const pose = await evidence(page, info, "north-courtyard-above-stairs");
   expect(Math.hypot(pose.x - stair.x, pose.z - stair.z)).toBeLessThan(0.35);
@@ -182,7 +196,9 @@ for (const entry of ["搜索", "图签", "勤业6步行"] as const) {
     expect(after.visited).toEqual(before.visited);
     if (entry === "勤业6步行") expect(after.relocations).toBe(before.relocations);
     const pose = await evidence(page, info, "cafeteria-outside");
-    expect(Math.hypot(pose.x - cafeteriaExterior.x, pose.z - cafeteriaExterior.z)).toBeLessThan(0.8);
+    expect(Math.hypot(pose.x - cafeteriaExterior.x, pose.z - cafeteriaExterior.z)).toBeLessThan(
+      0.8,
+    );
     expect(Math.hypot(pose.x - qinyeSix.x, pose.z - qinyeSix.z)).toBeGreaterThan(10);
   });
 }

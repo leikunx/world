@@ -10,6 +10,7 @@ export type ServiceExterior = WalkTarget & {
 };
 
 const houses = new Map([
+  ["b389895", "芙蓉10"],
   ["b393342", "勤业4"],
   ["b393344", "勤业6"],
   ["b393364", "凌云2"],
@@ -41,19 +42,21 @@ export function lingyunServiceExterior(
   };
 }
 
+const diningClue = "校图图签为估绘。营业情况不明，可在勤业4楼外找窄红檐、玻璃双门和短阶。";
+
 export const lingyunDiningReference = {
   key: "p389989",
   hostKey: "b393342",
   displayName: "凌云餐厅区域 · 店面未核",
   access: {
     label: "店面未核",
-    hint: "校图图签为估绘。可在勤业4楼外找窄红檐、玻璃双门和短阶。餐厅店面及营业情况待核。",
+    hint: "店面未核。" + diningClue,
   },
 };
 
 export const lingyunDiningExterior = lingyunServiceExterior(
   lingyunDiningReference.hostKey,
   lingyunDiningReference.displayName,
-  lingyunDiningReference.displayName + "。" + lingyunDiningReference.access.hint,
+  lingyunDiningReference.displayName + "。" + diningClue,
   lingyunDiningReference.key,
 )!;

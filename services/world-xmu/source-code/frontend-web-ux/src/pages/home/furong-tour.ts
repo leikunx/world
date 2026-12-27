@@ -33,7 +33,7 @@ export const furongTour: GuidedScene = {
   id: "furong-arcades",
   name: "芙蓉楼群 · 四楼八廊",
   area: "芙蓉楼群",
-  aliases: ["芙蓉宿舍连廊", "芙蓉宿舍围栏", "芙蓉一至四楼"],
+  aliases: ["芙蓉宿舍连廊", "芙蓉宿舍围栏", "芙蓉一至四楼", "芙蓉宿舍楼群", "芙蓉宿舍"],
   note: "沿芙蓉湖看四栋宿舍的屋顶、拱门和外廊。两侧连廊可步行，宿舍门保持关闭。",
   fitPortrait: true,
   chapters: stops.map(([name, note, walk]) => ({ name, note, walk, building: "芙蓉楼群" })),

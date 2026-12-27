@@ -17,6 +17,7 @@ import {
   slopeSightReach,
 } from "./slope-camera";
 import { terrainHeight, tunnelZ, tunnelFloor, lakeLevel } from "./relief";
+import { furongPlazaFraming } from "./furong-plaza";
 import { qinyeArrivalShoulder } from "./qinye-front";
 import { canReadInscription } from "./chen-plaza";
 import { chemistrySightAt, chemistryLensBlocked as frontageLensBlocked } from "./chemistry-camera";
@@ -24,6 +25,7 @@ import { taiwanSightAt } from "./taiwan-camera";
 import { yanwuSightAt, yanwuShoulders } from "./yanwu-camera";
 import { qinyeCamera, seatedEye } from "./qinye-camera";
 import type { QinyeChair } from "./qinye-seat";
+import { huaqiaoArrivalTilt } from "./huaqiao-approach";
 import { policeChaseTilt } from "./police-approach";
 import {
   cameraReach,
@@ -167,11 +169,11 @@ export function follow(
       : damp(chase.roadPitch, tangent, walking ? 6 : 9, dt);
   const footY = chase.motion.elevation(game.walkCameraHeight(support), dt, walking, relocated);
   chase.location = game.relocations;
-  // Lift the chase camera over the avatar at the close roadside placard.
+  // Keep the roadside placard and the gold lintel clear of the avatar on arrival.
   // Release the framing as soon as the player walks or moves the view.
   const policeTilt =
     onFoot && walking && game.framingArrival && game.manualView <= 0 && Math.abs(game.speed) <= 0.1
-      ? policeChaseTilt(x, z, game.view)
+      ? policeChaseTilt(x, z, game.view) || huaqiaoArrivalTilt(x, z, game.view, mech)
       : 0;
   chase.policeTilt = relocated ? policeTilt : damp(chase.policeTilt, policeTilt, 8, dt);
   const pitch =
@@ -253,12 +255,26 @@ export function follow(
   // At the plaza look over the right shoulder. Move both the target and
   // the collision ray so a passing shuttle can shorten the boom without
   // bringing the helmet back over the letters.
+  const plazaPhoto =
+    onFoot && walking && !game.onRoof && !game.roomView
+      ? furongPlazaFraming(
+          game.player.x,
+          game.player.z,
+          game.view,
+          camera.aspect,
+          fov,
+          dist,
+          game.speed,
+        )
+      : undefined;
+  if (plazaPhoto) fov = plazaPhoto.fov;
   const shoulder =
-    onFoot && game.framingArrival
+    plazaPhoto?.shoulder ||
+    (onFoot && game.framingArrival
       ? canReadInscription(game)
         ? 0.55
         : qinyeArrivalShoulder(game.player.x, game.player.z)
-      : 0;
+      : 0);
   chase.shoulder =
     relocated || !onFoot || chase.reduced.matches
       ? shoulder

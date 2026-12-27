@@ -180,7 +180,7 @@ test("west passage paving shares one mesh and adds no obstruction", () => {
 
 const lingyunGates = [
   [371, "凌云北路东院门", "C67", "南端", "游戏内闭门 · 外侧查看"],
-  [372, "凌云六舍西院门", "C131", "上方路口", "街侧待核 · 外侧查看"],
+  [372, "凌云六舍西院门", "C131", "上方路口", "游戏内闭门 · 外侧查看"],
   [373, "凌云四舍东院门", "C71", "北端", "游戏内闭门 · 外侧查看"],
 ] as const;
 
@@ -227,11 +227,11 @@ test("the north-road yard exit warns above the first stair tread and keeps its d
   expect(lingyunGateApproachAt(-343.62, -358.19)).toBeUndefined();
 });
 
-test("the Lingyun Six hedge approach still leaves the street-side gate identification pending", () => {
+test("the Lingyun Six hedge approach directs the player back around the closed gate", () => {
   const approach = lingyunGateApproachAt(-329.89, -398.93);
   expect(approach).toMatchObject({
     place: { key: "courtyard-372" },
     side: "inside",
-    hint: expect.stringContaining("街侧待核"),
+    hint: expect.stringContaining("六舍西院门在游戏内关闭"),
   });
 });

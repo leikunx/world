@@ -92,6 +92,13 @@ const references: Readonly<Partial<Record<string, ExteriorReference>>> = {
     locationOnly: true,
     approach: { walk: [-302, -571], look: [-292, -565], pitch: -0.07 },
   },
+  "osm-560033616": {
+    displayName: "东苑路 · 矮挡墙窗列外",
+    aliases: ["东苑路矮挡墙", "东苑路红砖窗列"],
+    hint: "在综合楼与东苑餐厅图签之间，从路边可看见矮挡墙、绿篱和红砖窗列。楼名及入口待核。",
+    locationOnly: true,
+    approach: { walk: [-323, -202], look: [-311.9, -206.1], pitch: -0.12 },
+  },
 };
 
 export function numberedBuildingReference(site: SiteIdentity) {

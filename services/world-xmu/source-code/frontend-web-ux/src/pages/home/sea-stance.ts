@@ -2,11 +2,12 @@ import * as T from "three";
 import type { Character } from "../../../../backend-service/characters";
 import type { FlightFrame } from "./roster-flight-shapes";
 
+const X = new T.Vector3(1, 0, 0);
 const Y = new T.Vector3(0, 1, 0);
 const unit = new T.Vector3(1, 1, 1);
 // The avatar faces +Z in its model, while the board nose is on -Z.
 const facing = new T.Matrix4().makeRotationY(Math.PI);
-const soleOnPad = 0.0105;
+const soleOnPad = 0.012;
 const smooth = T.MathUtils.smoothstep;
 
 export function createSeaStance(group: T.Group, hero: T.Group, character: Character) {
@@ -72,6 +73,7 @@ export function createSeaStance(group: T.Group, hero: T.Group, character: Charac
   const parentRotation = new T.Quaternion();
   const rotation = new T.Quaternion();
   const footRotation = new T.Quaternion();
+  const toeHeading = new T.Quaternion();
   const restAxis = new T.Vector3();
   const target = new T.Vector3();
   const pole = new T.Vector3();
@@ -84,6 +86,7 @@ export function createSeaStance(group: T.Group, hero: T.Group, character: Charac
   let applied = false;
   let lastSpeed = 0;
   let braking = 0;
+  let approachLoad = 0;
 
   function point(bone: T.Bone, result: T.Vector3) {
     bone.updateWorldMatrix(true, false);
@@ -124,33 +127,44 @@ export function createSeaStance(group: T.Group, hero: T.Group, character: Charac
     aim(limb.hinge, knee);
   }
 
-  function plant(limb: Limb, side: number) {
+  function plant(limb: Limb, side: number, fore: number, turn: number, brake: number) {
     const front = side === lead;
+    const load = T.MathUtils.clamp((front ? fore : -fore) - side * turn * 0.72, -1, 1);
     const toeAngle = lead * (front ? 0.34 : 0.66);
-    footRotation.setFromAxisAngle(Y, toeAngle).premultiply(boardTilt);
+    // Rock at the sole centre so the boot can show pressure without sliding
+    // along the pad. The rear foot settles back onto its heel as the board flares.
+    const rock = T.MathUtils.clamp(
+      0.019 + 0.036 * load - (front ? 0 : 0.076 * brake),
+      -0.025,
+      0.054,
+    );
+    footRotation
+      .setFromAxisAngle(X, rock)
+      .premultiply(toeHeading.setFromAxisAngle(Y, toeAngle))
+      .premultiply(boardTilt);
     target.set(-side * 0.097, soleOnPad, front ? -0.24 : 0.22).applyMatrix4(modelDeck);
     toeOffset
       .set(-side * 0.008, limb.end.position.y, -ankleToSoleCenter)
       .applyQuaternion(footRotation);
     target.add(toeOffset);
-    pole.set(0.46 * lead + side * 0.12, -0.12, 1);
+    pole.set(0.4 * lead + side * (0.13 - 0.06 * load) - 0.13 * turn, -0.14 - 0.21 * load, 1);
     solve(limb);
     rotate(limb.end.bone, footRotation.multiply(limb.end.rotation));
   }
 
-  function balance(limb: Limb, side: number, turn: number, speed: number, sway: number) {
+  function balance(limb: Limb, side: number, turn: number, arrest: number, sway: number) {
     const front = side === lead;
     const outside = side * turn;
     point(limb.top.bone, target);
     bend.set(
-      side * (0.54 + 0.12 * outside + 0.08 * speed),
-      -0.68 + 0.11 * Math.abs(turn) + 0.045 * speed,
-      (front ? 0.28 : -0.13) + 0.13 * speed - 0.075 * outside + sway * side,
+      side * ((front ? 0.46 : 0.65) + 0.2 * outside + 0.09 * arrest),
+      (front ? -0.73 : -0.54) + 0.13 * outside + 0.06 * arrest,
+      (front ? 0.43 : -0.2) + 0.22 * arrest - 0.1 * outside + sway * side,
     );
     target.addScaledVector(bend, limb.upper + limb.lower);
     pole.set(0.49 * side, -0.72, -0.23);
     solve(limb);
-    aim(limb.end, bend.set(0.29 * side + 0.07 * outside, -0.94, front ? 0.25 : 0.13));
+    aim(limb.end, bend.set(side * (0.46 + 0.14 * outside), -0.87, front ? 0.33 : -0.08));
   }
 
   function resetPose() {
@@ -169,15 +183,21 @@ export function createSeaStance(group: T.Group, hero: T.Group, character: Charac
       braking = T.MathUtils.damp(braking, deceleration, 11, dt);
     }
     lastSpeed = speed;
+    if (airborne || reset) approachLoad = descent;
     const weight = airborne ? smooth(launch, 0, 0.13) : 1 - smooth(landing, 0.32, 0.96);
     if (!weight) return;
     const crouch = airborne ? Math.sin(Math.PI * smooth(launch, 0, 0.36)) : 0;
-    const impact = airborne ? 0 : Math.sin(Math.PI * smooth(landing, 0, 0.48));
+    // Carry the last descent load through first contact. The damped descent
+    // signal already falls on that frame, including a direct water touchdown.
+    const contact = airborne ? 0 : approachLoad * (1 - smooth(landing, 0, 0.085));
+    const impact = airborne ? 0 : Math.sin(Math.PI * Math.min(1, Math.sqrt(landing) / 0.61));
     const lift = airborne ? smooth(launch, 0.11, 0.43) : 1 - smooth(landing, 0, 0.36);
     const hover = Math.sin(time * 1.65 + lead);
     const recovery = (1 - speed) * (1 - Math.abs(turn));
-    const pitch = -0.065 * crouch - 0.048 * boost + 0.034 * speed - 0.038 * descent;
-    const bank = 0.105 * turn + recovery * 0.011 * hover;
+    const brake = airborne ? braking * (1 - descent) : 0;
+    const fore = 0.37 + 0.18 * speed + 0.24 * crouch + 0.11 * descent - 1.22 * brake;
+    const pitch = 0.05 * fore - 0.076 * crouch - 0.042 * boost - 0.047 * descent - 0.13 * brake;
+    const bank = 0.18 * turn + recovery * 0.015 * hover;
 
     hero.updateWorldMatrix(true, false);
     inverseHero.copy(hero.matrixWorld).invert();
@@ -196,31 +216,38 @@ export function createSeaStance(group: T.Group, hero: T.Group, character: Charac
       0.092 * speed +
       0.035 * boost +
       0.105 * crouch +
-      0.086 * descent +
-      0.075 * impact +
-      0.047 * braking;
+      0.086 * Math.max(descent, contact) +
+      Math.max(0.14 * impact, 0.042 * contact) +
+      0.15 * brake;
     target.copy(boundPelvis);
-    target.x += -0.09 * turn + 0.022 * hover * recovery;
+    target.x += 0.023 * lead - 0.131 * turn + 0.018 * hover * recovery;
     target.y -= compression;
-    target.z += 0.06 * speed + 0.043 * boost - 0.025 * braking;
+    target.z += 0.012 + 0.145 * fore + 0.036 * boost;
     const parent = body.pelvis.bone.parent!;
     parent.updateWorldMatrix(true, false);
     inverseParent.copy(parent.matrixWorld).invert();
     body.pelvis.bone.position.copy(
       target.applyMatrix4(hero.matrixWorld).applyMatrix4(inverseParent),
     );
-    angle(body.pelvis, 0.1 + 0.16 * speed + 0.1 * crouch, lead * 0.39, bank * 0.9);
-    angle(body.torso, 0.12 + 0.24 * speed + 0.1 * impact, lead * 0.28 - turn * 0.14, bank * 0.76);
+    const hipYaw = lead * (0.51 + 0.04 * fore) + 0.12 * turn;
+    angle(body.pelvis, 0.1 + 0.16 * speed + 0.1 * crouch - 0.14 * brake, hipYaw, bank * 0.9);
+    angle(
+      body.torso,
+      0.12 + 0.22 * speed + 0.1 * impact - 0.14 * brake,
+      hipYaw - lead * 0.46 - turn * 0.21,
+      bank * 0.43 - 0.091 * turn,
+    );
     angle(
       body.head,
       0.025 + 0.045 * descent - 0.025 * speed,
       lead * 0.045 - turn * 0.18,
       bank * 0.24,
     );
-    plant(body.leftLeg, 1);
-    plant(body.rightLeg, -1);
-    balance(body.leftArm, 1, turn, speed, 0.04 * hover * recovery);
-    balance(body.rightArm, -1, turn, speed, 0.04 * hover * recovery);
+    plant(body.leftLeg, 1, fore, turn, brake);
+    plant(body.rightLeg, -1, fore, turn, brake);
+    const arrest = brake + 0.43 * impact;
+    balance(body.leftArm, 1, turn, arrest, 0.035 * hover * recovery);
+    balance(body.rightArm, -1, turn, arrest, 0.035 * hover * recovery);
     if (weight < 1) {
       body.pelvis.bone.position.lerp(previousPelvis, 1 - weight);
       for (const joint of posed) joint.bone.quaternion.slerp(joint.previous, 1 - weight);

@@ -12,68 +12,149 @@ class ElementStub extends EventTarget {
   clientHeight = 400;
   value = 0;
   hidden = false;
+  disabled = false;
+  src = "";
+  onclick?: () => unknown;
+  private parent?: ElementStub;
+  private children: ElementStub[] = [];
+  private nodes = new Map<string, ElementStub>();
+
   focus() {}
   toggleAttribute(name: string, present: boolean) {
     if (present) this.attributes.add(name);
     else this.attributes.delete(name);
   }
-}
-
-class DialogStub extends ElementStub {
-  open = true;
-  private nodes = new Map<string, ElementStub>();
 
   set innerHTML(markup: string) {
-    this.nodes.clear();
-    for (const [, attribute] of markup.matchAll(/ (data-camera-[a-z-]+)/g)) {
+    this.replaceChildren();
+    for (const [, attribute] of markup.matchAll(/ (data-camera-[a-z-]+)/g))
       this.node(`[${attribute}]`);
-    }
-    for (const [, className] of markup.matchAll(/ class="(wardrobeCamera\w+)/g)) {
+    for (const [, className] of markup.matchAll(/ class="(wardrobe(?:Camera|Photo)\w+)/g))
       this.node("." + className);
-    }
     if (markup.includes("<progress")) this.node("progress");
     if (markup.includes("<input")) this.node("input");
-    const review = this.nodes.get(".wardrobeCameraReview");
-    if (review) review.hidden = true;
+    if (markup.includes('role="status"')) this.node("[role=status]");
   }
 
   node(selector: string) {
-    let node = this.nodes.get(selector);
+    let node = this.querySelector(selector);
     if (!node) {
       node = new ElementStub();
+      node.parent = this;
       this.nodes.set(selector, node);
     }
     return node;
   }
 
-  querySelector(selector: string) {
-    return this.nodes.get(selector) ?? null;
+  querySelector(selector: string): ElementStub | undefined {
+    return (
+      this.nodes.get(selector) ??
+      this.children.map((child) => child.querySelector(selector)).find(Boolean)
+    );
   }
 
   replaceChildren() {
     this.nodes.clear();
+    this.children = [];
+  }
+
+  append(child: ElementStub) {
+    child.parent = this;
+    this.children.push(child);
+  }
+
+  prepend(child: ElementStub) {
+    child.parent = this;
+    this.children.unshift(child);
+  }
+
+  remove() {
+    const parent = this.parent;
+    if (!parent) return;
+    parent.children = parent.children.filter((child) => child !== this);
+    for (const [selector, node] of parent.nodes) {
+      if (node === this) parent.nodes.delete(selector);
+    }
+    this.parent = undefined;
+  }
+
+  getBoundingClientRect() {
+    return {
+      left: 0,
+      top: 0,
+      right: this.clientWidth,
+      bottom: this.clientHeight,
+      width: this.clientWidth,
+      height: this.clientHeight,
+    };
   }
 }
 
-function withCamera(
+class DialogStub extends ElementStub {
+  open = true;
+}
+
+class CanvasStub extends ElementStub {
+  width = 1200;
+  height = 800;
+  getContext() {
+    return { drawImage() {} };
+  }
+  toBlob(callback: BlobCallback, type: string) {
+    callback(new Blob(["original bitmap"], { type }));
+  }
+}
+
+class DocumentStub extends ElementStub {
+  hidden = false;
+  canvases: CanvasStub[] = [];
+  previews: ElementStub[] = [];
+  world = new CanvasStub();
+
+  override querySelector(selector: string) {
+    if (selector === "#world") return this.world;
+    return super.querySelector(selector);
+  }
+  createElement(tag: string) {
+    if (tag === "canvas") {
+      const image = new CanvasStub();
+      this.canvases.push(image);
+      return image;
+    }
+    const element = new ElementStub();
+    if (tag === "section") this.previews.push(element);
+    return element;
+  }
+}
+
+async function withCamera(
   check: (value: {
     scene: Scene;
-    document: ElementStub;
+    document: DocumentStub;
     dialog: DialogStub;
     camera: PerspectiveCamera;
     journey: WardrobeCamera;
-  }) => void,
+  }) => void | Promise<void>,
 ) {
   const original = Object.getOwnPropertyDescriptor(globalThis, "document");
-  const document = new ElementStub();
+  const originalStorage = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
+  const document = new DocumentStub();
   Object.defineProperty(globalThis, "document", { configurable: true, value: document });
+  Object.defineProperty(globalThis, "indexedDB", {
+    configurable: true,
+    value: {
+      open() {
+        throw new DOMException("Photo store unavailable", "QuotaExceededError");
+      },
+    },
+  });
   const scene = new Scene();
   const camera = new PerspectiveCamera(65, 16 / 9, 0.19, 2400);
   const dialog = new DialogStub();
   dialog.clientWidth = 1152;
   dialog.clientHeight = 720;
   try {
-    check({
+    await check({
       scene,
       document,
       dialog,
@@ -83,10 +164,12 @@ function withCamera(
   } finally {
     if (original) Object.defineProperty(globalThis, "document", original);
     else Reflect.deleteProperty(globalThis, "document");
+    if (originalStorage) Object.defineProperty(globalThis, "indexedDB", originalStorage);
+    else Reflect.deleteProperty(globalThis, "indexedDB");
   }
 }
 
-test("travel presents the opening and ending, discards suspended time, and restores the camera", () => {
+test("travel presents the opening and ending, discards suspended time, and restores the camera", () =>
   withCamera(({ scene, document, dialog, camera, journey }) => {
     camera.setViewOffset(1600, 900, 18, 24, 1400, 880);
     camera.zoom = 1.65;
@@ -132,10 +215,9 @@ test("travel presents the opening and ending, discards suspended time, and resto
     expect(journey.active).toBe(false);
     journey.cancel();
     expect(outcomes).toEqual([true]);
-  });
-});
+  }));
 
-test("portrait masking preserves the sample crop and escape cancels exactly once", () => {
+test("portrait masking preserves the sample crop and escape cancels exactly once", () =>
   withCamera(({ dialog, camera, journey }) => {
     dialog.clientWidth = 390;
     dialog.clientHeight = 844;
@@ -154,15 +236,17 @@ test("portrait masking preserves the sample crop and escape cancels exactly once
     expect(dialog.dataset.page).toBe("loading");
     journey.cancel();
     expect(outcomes).toEqual([false]);
-  });
-});
+  }));
 
 for (const id of ["swan", "kite"] as const) {
   test(`${id} scores a visible subject, allows retakes, and confirms only explicitly`, () => {
-    withCamera(({ scene, dialog, journey }) => {
+    return withCamera(async ({ scene, document, dialog, journey }) => {
       const swim = lakeBirds(scene);
       const outcomes: boolean[] = [];
       journey.start(id, (success) => outcomes.push(success));
+      expect(journey.active).toBe(false);
+      await Bun.sleep(0);
+      expect(journey.active).toBe(true);
       const photograph = () => {
         const frame = dialog.node(".wardrobeCameraFrame");
         for (let i = 0; i <= 1200; i++) {
@@ -181,23 +265,39 @@ for (const id of ["swan", "kite"] as const) {
       };
 
       photograph();
-      expect(dialog.node(".wardrobeCameraReview").hidden).toBe(false);
+      const preview = () => document.previews.at(-1)!;
+      expect(preview().node("[role=status]").textContent).toContain("确认这张照片");
+      expect(journey.active).toBe(false);
+      expect(document.canvases[0]?.width).toBe(1200);
+      expect(document.canvases[0]?.height).toBe(800);
       expect(outcomes).toEqual([]);
-      dialog.node("[data-camera-retry]").dispatchEvent(new Event("click"));
-      expect(dialog.node(".wardrobeCameraReview").hidden).toBe(true);
+      preview().node("[data-camera-retry]").onclick?.();
+      expect(journey.active).toBe(true);
       expect(outcomes).toEqual([]);
       photograph();
-      dialog.node("[data-camera-confirm]").dispatchEvent(new Event("click"));
+      await Bun.sleep(0);
+      const confirm = preview().node("[data-camera-confirm]");
+      expect(confirm.disabled).toBe(false);
+      const originalUrl = preview().node("[data-camera-original]").src;
+      expect(originalUrl.startsWith("blob:")).toBe(true);
+      await confirm.onclick?.();
+      expect(preview().node("[role=status]").textContent).toContain("未能保存原图");
+      expect(preview().node("[data-camera-original]").src).toBe(originalUrl);
+      expect(preview().node("[data-camera-download]").disabled).toBe(false);
+      expect(outcomes).toEqual([]);
+      expect(confirm.textContent).toBe("只记录完成");
+      await confirm.onclick?.();
       expect(outcomes).toEqual([true]);
       expect(scene.getObjectByName("白城纸鸢")).toBeUndefined();
     });
   });
 }
 
-test("a cropped subject cannot be confirmed", () => {
-  withCamera(({ scene, dialog, journey }) => {
+test("a cropped subject cannot be confirmed", () =>
+  withCamera(async ({ scene, dialog, journey }) => {
     const outcomes: boolean[] = [];
     journey.start("kite", (success) => outcomes.push(success));
+    await Bun.sleep(0);
     for (let i = 0; i < 30; i++) {
       const key = Object.assign(new Event("keydown", { cancelable: true }), { code: "ArrowLeft" });
       dialog.dispatchEvent(key);
@@ -208,11 +308,9 @@ test("a cropped subject cannot be confirmed", () => {
       scene.updateMatrixWorld(true);
       journey.capture();
     }
-    expect(dialog.node(".wardrobeCameraReview").hidden).toBe(true);
+    expect(dialog.querySelector("[data-camera-confirm]")).toBeUndefined();
     expect(dialog.node(".wardrobeCameraMeter").textContent).toContain("这张没拍好");
-    dialog.node("[data-camera-confirm]").dispatchEvent(new Event("click"));
     expect(outcomes).toEqual([]);
     journey.cancel();
     expect(outcomes).toEqual([false]);
-  });
-});
+  }));

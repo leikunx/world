@@ -223,7 +223,14 @@ export class Input {
   private arrival?: WalkTarget;
   private nextStop?: WalkTarget["next"];
   get atExteriorReference() {
-    return this.arrival?.reference?.hideStamp === true;
+    const target = this.waypoint?.navigate ? this.waypoint : this.arrival;
+    if (target?.reference?.hideStamp) return true;
+    const g = this.g;
+    return (
+      g.walkingOnGround &&
+      !g.underground &&
+      !!lingyunGateApproachAt(g.player.x, g.player.z)?.place.noStamp
+    );
   }
   get stampFocus() {
     return this.waypoint?.navigate ? this.waypoint.key : this.arrival?.key;
@@ -231,7 +238,7 @@ export class Input {
   private facing() {
     const target = this.arrival;
     if (
-      (target?.entrance || target?.outlineCenter) &&
+      (target?.entrance || target?.lookAt || target?.outlineCenter) &&
       this.g.walkingOnGround &&
       !this.g.footSupport?.floor &&
       (target.outside ||
@@ -602,6 +609,7 @@ export class Input {
         : undefined;
     const local =
       trail?.name ??
+      gate?.place.name ??
       (this.arrival?.reference &&
       (this.arrival.key === door || this.arrival.reference.hostKey === door)
         ? this.arrival.reference.label

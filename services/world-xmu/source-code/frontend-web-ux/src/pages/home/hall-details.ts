@@ -1,6 +1,7 @@
 import { detailDistances, detailHysteresis } from "./siming-range";
 import * as T from "three";
 import { auditorium, studentCentre } from "./hall-shell";
+import { ziqinEntranceFinish } from "./ziqin-entrance-finish";
 
 type Seat = { x: number; z: number; y: number; number: number };
 export function seatingPlan() {
@@ -165,7 +166,7 @@ export function hallDetails(model: T.Group, name: string) {
       furnish(obj, detail);
       continue;
     }
-    obj.material =
+    const finish =
       key === "Gallery benches"
         ? lacquer
         : key === "Maple boards"
@@ -179,6 +180,7 @@ export function hallDetails(model: T.Group, name: string) {
                 : /Glass drum|Ziqin lettering|Street ribbons|Entry/.test(key)
                   ? glass
                   : paint;
+    obj.material = (isHall ? undefined : ziqinEntranceFinish(obj, key)) ?? finish;
     obj.receiveShadow = true;
     obj.castShadow = /Ionic|South cornices|Canopy joints|Carved lanterns/.test(key);
     detail.add(obj);

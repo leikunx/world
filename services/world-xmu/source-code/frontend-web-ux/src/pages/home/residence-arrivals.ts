@@ -1,7 +1,46 @@
 import { arcadeVisit, furongHouses } from "./furong-plan";
-import { residencePorch } from "./lingyun-porches";
+import { residencePorch as lingyunPorch } from "./lingyun-porches";
 
-export { residencePorch } from "./lingyun-porches";
+type FurongDoor = {
+  pin: readonly [x: number, z: number, ...dimensions: number[]];
+  walk: [number, number];
+  look: [number, number];
+  hint: string;
+};
+
+// The doors are landmarks on the existing shells. Leave enough room on
+// the outdoor approach to see their full width in a portrait camera.
+const furongDoors: Partial<Record<string, FurongDoor>> = {
+  b389893: {
+    pin: [-355.1, -170.1],
+    walk: [-358.53, -184.92],
+    look: [-356.88, -176.85],
+    hint: "沿蓝色球场围网旁的铺地走，认浅色墙面、短阶和深色双扇门。到楼外看外观，现场楼牌待核。",
+  },
+  b389895: {
+    pin: [-350.1, -141.5],
+    walk: [-345.21, -127.26],
+    look: [-346.85, -135.33],
+    hint: "认红砖墙和花池之间、浅石门檐下的银灰双扇门。到楼外看外观，现场楼牌待核。",
+  },
+  b382476: {
+    pin: furongHouses[3],
+    walk: [-433.06, -129.4],
+    look: [-421.35, -133.68],
+    hint: "在铺地广场看浅色山墙、红灯笼和黑色拱门。游戏内拱门关闭，从栏杆开口的短阶可上连廊。",
+  },
+  b382474: {
+    pin: furongHouses[1],
+    walk: [-483.15, -248.57],
+    look: [-475.31, -250.0],
+    hint: "沿湖侧道路看红砖立面、红灯笼和黑色拱门。游戏内拱门关闭，从栏杆开口的短阶可上连廊。",
+  },
+};
+
+export function residencePorch(key?: string) {
+  const door = key ? furongDoors[key] : undefined;
+  return door ? { label: "住宅 · 楼外", hint: door.hint } : lingyunPorch(key);
+}
 
 // The university illustration projects roof markers across the lanes.
 // These reviewed points pair each corrected pin with a standing point and
@@ -16,9 +55,7 @@ const addresses: Record<string, [number, number, number, number, number, number]
   b389920: [-328.9, -32.6, -333.9, -24.5, -328.24, -25.53], // 芙蓉7
   b389931: [-276.0, -46.4, -274.72, -57.59, -273.85, -51.45], // 芙蓉8
   b389938: [-196.2, -53.7, -198.38, -42.25, -199.5, -48.35], // 芙蓉9
-  b389895: [-350.1, -141.5, -345.75, -129.9, -346.98, -135.98], // 芙蓉10
   b389942: [-244.8, -87.9, -242.64, -77.11, -243.8, -83.2], // 芙蓉11
-  b389893: [-355.1, -170.1, -357.99, -182.28, -356.75, -176.2], // 芙蓉12
   b389988: [-246.4, -207.8, -236.14, -214.53, -240.15, -209.8], // 芙蓉13
   b386918: [-646.4, -607.4, -639.32, -621.79, -641.9, -616.15], // 国光1
   b386920: [-622.9, -660.9, -616.47, -675.38, -618.95, -669.7], // 国光2
@@ -113,6 +150,15 @@ const addresses: Record<string, [number, number, number, number, number, number]
 
 export function residenceArrival(key: string) {
   const access = residencePorch(key);
+  const door = furongDoors[key];
+  if (door) {
+    const {
+      pin: [x, z],
+      walk,
+      look,
+    } = door;
+    return { x, z, walk, look, pitch: -0.04, access };
+  }
   if (key === "b382487") {
     const [x, z] = furongHouses[2];
     const arcade = arcadeVisit(key)!;

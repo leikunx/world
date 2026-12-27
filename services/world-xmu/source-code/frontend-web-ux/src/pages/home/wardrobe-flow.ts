@@ -9,7 +9,7 @@ import { openWardrobe } from "./wardrobe";
 export type View = Pick<
   import("./wardrobe-camera").WardrobeCamera,
   "compose" | "capture" | "cancel"
-> & { readonly light: number };
+> & { readonly light: number; readonly active?: boolean };
 type End = (success: boolean, error?: string) => void;
 type Options = {
   input: Input;

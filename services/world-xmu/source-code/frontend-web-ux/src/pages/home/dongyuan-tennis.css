@@ -1,0 +1,147 @@
+/* Keep the player's feet and the serve ring visible. Restore the trip
+   indicator immediately after the active rally, including on pause. */
+#hud:has(.dongyuan-tennis:not([hidden]) [data-tennis="strike"]:not([hidden])) #target:disabled {
+  visibility: hidden;
+}
+
+.dongyuan-tennis {
+  position: absolute;
+  right: var(--right);
+  bottom: calc(var(--bottom) + 122px);
+  width: 176px;
+  max-width: calc(100% - var(--left) - var(--right));
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid #ccf2ff4d;
+  border-radius: 12px;
+  background: #102a3bf2;
+  color: #fff;
+  box-shadow: 0 2px 14px #061b2a66;
+  font-size: 0.875rem;
+}
+
+.dongyuan-tennis p {
+  margin: 0;
+  text-align: center;
+}
+
+.dongyuan-tennis-score {
+  color: #d4e8ef;
+  font-variant-numeric: tabular-nums;
+}
+
+.dongyuan-tennis-window {
+  width: 100%;
+  height: 4px;
+  accent-color: #c2ffbe;
+}
+
+.dongyuan-tennis-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.dongyuan-tennis-actions,
+.dongyuan-tennis-aim {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.dongyuan-tennis button {
+  min-width: 36px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1px solid #d5f2ff59;
+  border-radius: 8px;
+  white-space: nowrap;
+  touch-action: manipulation;
+  background: #193b50;
+}
+
+.dongyuan-tennis button:disabled {
+  opacity: 0.64;
+  cursor: default;
+}
+
+.dongyuan-tennis button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.dongyuan-tennis button[aria-pressed="true"] {
+  background: #294d65;
+  border-color: #83d3ef;
+}
+
+.dongyuan-tennis button[data-tennis="strike"] {
+  min-width: 66px;
+  background: #ffd471;
+  color: #142632;
+  font-weight: 650;
+}
+
+.dongyuan-tennis button[data-tennis="strike"].sweet {
+  background: #c2ffbe;
+  border-color: #fff;
+}
+
+.dongyuan-tennis kbd {
+  padding: 0 3px;
+  border: 1px solid #14263266;
+  border-radius: 3px;
+  font-size: 0.75em;
+}
+
+body.mobile .dongyuan-tennis {
+  bottom: calc(var(--bottom) + 154px);
+  width: 156px;
+  gap: 4px;
+  padding: 6px;
+}
+
+body.mobile :is(.dongyuan-tennis-controls, .dongyuan-tennis-actions, .dongyuan-tennis-aim) {
+  gap: 4px;
+}
+
+body.mobile .dongyuan-tennis button {
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 6px;
+}
+
+body.mobile .dongyuan-tennis button[data-tennis="strike"] {
+  min-width: 52px;
+}
+
+body.mobile .dongyuan-tennis kbd {
+  display: none;
+}
+
+@media (max-width: 359px) and (orientation: portrait) {
+  body.mobile .dongyuan-tennis {
+    width: 116px;
+  }
+
+  body.mobile :is(.dongyuan-tennis-actions, .dongyuan-tennis-aim) {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-height: 500px) and (min-width: 520px), (max-height: 300px) and (min-width: 400px) {
+  body.mobile .dongyuan-tennis {
+    bottom: calc(var(--bottom) + 102px);
+    width: 258px;
+    max-width: calc(50% - var(--right) - 12px);
+  }
+}
+
+@media (max-height: 400px) and (min-width: 520px), (max-height: 300px) and (min-width: 400px) {
+  body.mobile .dongyuan-tennis {
+    bottom: calc(var(--bottom) + 92px);
+  }
+}

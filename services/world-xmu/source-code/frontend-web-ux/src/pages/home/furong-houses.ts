@@ -1,4 +1,11 @@
-import { balustrade, casement, courses, ironGate, tablet } from "./furong-joinery";
+import {
+  balustrade,
+  casement,
+  courses,
+  furongFourEntryWindow,
+  ironGate,
+  tablet,
+} from "./furong-joinery";
 import { ExtrudeGeometry, Shape } from "three";
 import { arcadeBays, furongHouses } from "./furong-plan";
 import { endGable, furongRoof, stoneCrest } from "./furong-roofs";
@@ -104,14 +111,11 @@ export function furongHouse(c: WallPen, number: number) {
           c.box(u, h + 0.249, f - 0.242, 0.679, 0.28, 0.704, "#a1614b");
           c.box(u, h + (j === 2 ? 1.985 : 3.609), f - 0.243, 0.693, 0.185, 0.738, "#93503c");
           if (j) casement(c, x, h + 1.68, f - 2.339, true, 0.989, false);
-          else {
-            c.box(x, h + 2.922, f - 2.302, 1.24, 0.348, 0.08, ink);
-            c.box(x, h + 3.134, f - 2.24, 1.56, 0.121, 0.154, red);
-            c.box(x, h + 1.68, f - 2.259, 0.055, 2.72, 0.103, red);
-          }
+          else furongFourEntryWindow(c, x, h + 1.68, f - 2.455);
         }
         if (j) balustrade(c, x, h + 0.106, f - 0.22, bay, fourth);
-        c.box(x, h + 1.68, f - 2.455, j ? 1.6 : 1.4, j ? 2.15 : 2.96, 0.146, j ? ink : "#573b31");
+        if (j || !fourth)
+          c.box(x, h + 1.68, f - 2.455, j ? 1.6 : 1.4, j ? 2.15 : 2.96, 0.146, j ? ink : "#573b31");
         c.box(x, h, f - 1.39, bay, 0.21, 3.03, stone);
         c.box(x, 2.36 + j * 3.85, -f, 1.46, 2.12, 0.174, ink);
       }

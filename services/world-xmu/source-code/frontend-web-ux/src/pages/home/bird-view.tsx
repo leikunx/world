@@ -1,4 +1,5 @@
 /** @jsxImportSource ../../shared/dom */
+import { dongyuanUnicomExterior } from "./dongyuan-services";
 import { lingyunDiningExterior, lingyunDiningReference } from "./lingyun-services";
 import { arrivalFraming, type PrepareArrival } from "./atlas";
 import { Vector3, type Scene, type DirectionalLight, type PerspectiveCamera } from "three";
@@ -331,7 +332,9 @@ export function birdView(
     const facility =
       p.key === lingyunDiningReference.key
         ? lingyunDiningExterior
-        : (hostFacility(p.key) ?? nearbyFacility(p.key));
+        : p.key === dongyuanUnicomExterior.key
+          ? dongyuanUnicomExterior
+          : (hostFacility(p.key) ?? nearbyFacility(p.key));
     el("birdWalk").textContent =
       medical || cafe || p.key === "p390046"
         ? "在楼外步行"
