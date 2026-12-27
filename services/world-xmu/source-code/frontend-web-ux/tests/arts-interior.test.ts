@@ -486,3 +486,46 @@ for (const rate of [30, 60]) {
     save(17);
   });
 }
+
+// 414-展厅转角. At the original granite return a slightly wider turn than
+// the central route wedged the walker against the end of the noticeboard.
+const turnIntoGallery = [
+  { x: 461.1214, z: 386.9239 },
+  { x: 469.2662, z: 386.1446 },
+] as const;
+test("414 • preserve shoulder room between the noticeboard and the gallery post", () => {
+  const [a, b] = turnIntoGallery;
+  const dx = b.x - a.x,
+    dz = b.z - a.z,
+    length = Math.hypot(dx, dz);
+  const blocked = (p: Point) => g.walks!.blocked(p.x, p.z, 22.32, 24.06, 0.34);
+  for (const offset of [-0.2, -0.1, 0, 0.1, 0.2]) {
+    for (let i = 0; i <= 200; i++) {
+      const p = {
+        x: a.x + dx * (i / 200) - (dz * offset) / length,
+        z: a.z + dz * (i / 200) + (dx * offset) / length,
+      };
+      expect(blocked(p), JSON.stringify({ offset, ...p })).toBe(false);
+    }
+  }
+  expect(blocked(gate(0, -4.066))).toBe(true);
+  expect(blocked(n(-11.63, 0.36))).toBe(true);
+});
+for (const hz of [30, 60]) {
+  test("414 • hold forward past the granite return in both directions at " + hz + " Hz", () => {
+    const [a, b] = turnIntoGallery;
+    for (const [from, to] of [
+      [a, b],
+      [b, a],
+    ] as const) {
+      start(courtyard[0]!);
+      go([...courtyard.slice(0, 4), a, from], 1 / hz);
+      g.view = Math.atan2(to.x - g.player.x, g.player.z - to.z);
+      for (let i = 0; i < 6 * hz && distance(g.player, to) > 0.2; i++) {
+        g.tick(1 / hz, 0, 1, false, false);
+        expect(g.footSupport?.floor).toBe(2);
+      }
+      expect(distance(g.player, to)).toBeLessThan(0.21);
+    }
+  });
+}

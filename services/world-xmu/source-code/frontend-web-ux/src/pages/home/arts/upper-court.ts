@@ -101,14 +101,20 @@ function gateTurn(s: Site) {
   // route goes round the southeast end, clear of the stair landing.
   s.at(gateFrame);
   const high = level(1);
-  s.wall(-5.02, -4.066, 14.16, 0.223, plaza - 0.08, high, "#a28a72");
-  s.box(-5.02, -4.066, 14.16, 0.259, high, high + 0.138, trim);
+  // Keep the stair end fixed. The gate turn is diagonal to this wall,
+  // so the full notice case and cap must finish before the walking line.
+  const left = -12.1,
+    right = 1.4,
+    middle = (left + right) / 2;
+  s.wall(middle, -4.066, right - left, 0.223, plaza - 0.08, high, "#a28a72");
+  s.box(middle, -4.066, right - left, 0.259, high, high + 0.138, trim);
   s.rail(-9.13, 4.66, -4.044, high, 0.19);
   s.zone(-5.81, -3.65, -3.89, -1.07, gateLanding.y, "方门内 · 中间平台", undefined, true);
   // The notice board is a physical case, without copied event photographs.
-  s.box(0.99, -3.898, 1.89, 0.1, plaza + 1, plaza + 2.27, steel);
+  const board = right - 1.07;
+  s.box(board, -3.898, 1.89, 0.1, plaza + 1, plaza + 2.27, steel);
   for (let j = 0; j < 4; j++) {
-    const x = 0.315 + j * 0.45;
+    const x = board + (j - 1.5) * 0.45;
     s.box(
       x,
       -3.836,
@@ -132,7 +138,7 @@ function gateTurn(s: Site) {
   }
   s.label(
     "←  A 楼    |    展厅 · 音乐厅  →",
-    0.31,
+    right - 1.75,
     -3.843,
     plaza + 2.65,
     3.29,
@@ -161,7 +167,7 @@ function gateTurn(s: Site) {
   edge(s, courtTop, 7, "parapet");
   // Keep the return closed against the end wall, clear of the floor above.
   s.at(north);
-  s.column(-11.63, 0, 0.272, plaza, high - 0.28);
+  s.column(-11.63, 0.36, 0.272, plaza, high - 0.28);
   s.column(-18.12, -13.43, 0.313, plaza, high - 0.28);
   s.zone(-22, -7, -20, -3, high, "石刻广场 · 白圆筒后方通往内院", undefined, true);
   s.zone(-7, 0, -6, 2, high, "艺术广场 · A 楼二层入口", undefined, true);
