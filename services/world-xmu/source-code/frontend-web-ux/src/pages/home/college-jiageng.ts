@@ -1,4 +1,5 @@
 import { Campus, roof } from "./campus";
+import { lakePortico } from "./building-approach";
 import { collegeFrames } from "./college-scenes";
 import { plinth, placeCollege, doors, steps, trim, jade } from "./college-kit";
 import { arcade, windowBay } from "./living-kit";
@@ -72,7 +73,7 @@ function management(c: Campus) {
 
 function lakeEntrance(c: Campus, key: "jiageng1" | "jiageng2" | "jiageng4", name: string) {
   placeCollege(c, collegeFrames[key]);
-  const z = key === "jiageng1" ? 1.05 : 1.34;
+  const z = key === "jiageng1" ? 1.05 : lakePortico.z;
   c.support(0, 1.91, z, 6.35, 3.82, 0.46, shadow);
   c.solid(0, (z + 0.28) / 2, 6.38, z + 0.28, 3.82);
   for (const s of [-1, 1]) {
@@ -86,7 +87,7 @@ function lakeEntrance(c: Campus, key: "jiageng1" | "jiageng2" | "jiageng4", name
   c.box(0, 4.44, z + 0.62, 7.87, 0.22, 2.06, trim);
   c.rooftop = false;
   c.sign(name, 0, 3.99, z + 1.59, 5.31, 0.74, "transparent", "#715328");
-  steps(c, 0, z + 0.52, 6.24, 3);
+  steps(c, 0, z + 0.52, lakePortico.stairWidth, 3);
 }
 
 function zhongMingxuan(c: Campus) {

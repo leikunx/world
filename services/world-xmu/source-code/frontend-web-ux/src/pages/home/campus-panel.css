@@ -35,6 +35,10 @@
 #campusPanel .cp-inline:has(> button[aria-pressed]) {
   justify-content: flex-start;
 }
+#campusPanel .cp-trail-actions {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
 #campusPanel .cp-tickets,
 #campusPanel .cp-badges {
   display: grid;

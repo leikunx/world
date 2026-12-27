@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator("#save")).toBeEnabled();
 });
 
-test("芙蓉湖 · 步行入水、存读档、腾云落水和靠岸", async ({ page }, info) => {
+test("芙蓉湖 · 岸边按 E 上艇、取景、存读档、腾云落水和靠岸", async ({ page }, info) => {
   test.setTimeout(60_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -15,11 +15,31 @@ test("芙蓉湖 · 步行入水、存读档、腾云落水和靠岸", async ({ p
   await k.press("Escape");
   await page.getByRole("button", { name: "传送到芙蓉湖" }).click();
   await expect(page.locator("#menu")).toBeHidden();
-  expect(await page.evaluate(() => window.game.boating)).toBe(false);
+  const world = page.locator("#world");
+  const enter = page.locator("#enter");
+  await expect(world).toHaveAttribute("data-travel", "walk");
+  await expect(enter).toBeHidden();
 
-  // Walk over the actual bank, then run the board out toward Song'en.
   await k.down("w");
-  await page.waitForFunction(() => window.game.boating);
+  await expect(enter).toBeVisible();
+  await expect(enter).toHaveText(/上艇/);
+  await k.up("w");
+  await page.waitForFunction(() => window.game.speed === 0);
+  await expect(world).toHaveAttribute("data-travel", "walk");
+  await expect(page.locator("#vehicle")).toBeHidden();
+  await k.press("e");
+  await expect(world).toHaveAttribute("data-travel", "water");
+  await expect(page.locator("#vehicle")).toBeVisible();
+  await expect(enter).toBeHidden();
+  await k.press("v");
+  await expect(page.locator("#perspective")).toHaveText(/第三人称/);
+  const daylight = await page.evaluate(() => window.game.daylight);
+  await k.press("n");
+  expect(await page.evaluate(() => window.game.daylight)).toBe((daylight + 1) % 5);
+  await expect(world).toHaveAttribute("data-travel", "water");
+  await k.press("v");
+  await expect(page.locator("#perspective")).toHaveText(/第一人称/);
+  await k.down("w");
   await k.down("Shift");
   await page.waitForFunction(() => window.game.player.x < -569);
   await page.mouse.move(640, 310);
@@ -37,6 +57,7 @@ test("芙蓉湖 · 步行入水、存读档、腾云落水和靠岸", async ({ p
   await page.locator("#save").click();
   await expect(page.locator("#saveStatus")).toContainText("已保存");
   await page.reload();
+  await page.waitForFunction(() => performance.getEntriesByName("xmu-playable").length);
   await page.waitForFunction(() => window.game?.boating && !window.game.flying);
   expect(await page.evaluate(() => window.game.snapshot())).toEqual(saved);
 
@@ -77,7 +98,7 @@ test("芙蓉湖 · 步行入水、存读档、腾云落水和靠岸", async ({ p
 
 test.describe("mobile", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
-  test("触摸摇杆入水、起飞、落回水面", async ({ page }) => {
+  test("触摸摇杆接近岸边，点击上艇、起飞、落回水面", async ({ page }) => {
     await page.locator("#pause").tap();
     await page.getByRole("button", { name: "传送到芙蓉湖" }).tap();
     await expect(page.locator("#menu")).toBeHidden();
@@ -89,9 +110,13 @@ test.describe("mobile", () => {
       type: "touchMove",
       touchPoints: [{ ...point, y: point.y - 46 }],
     });
-    await page.waitForFunction(() => window.game.boating && window.game.player.x < -549);
+    const enter = page.locator("#enter");
+    await expect(enter).toHaveText(/上艇/);
+    await expect(page.locator("#world")).toHaveAttribute("data-travel", "walk");
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await page.waitForFunction(() => window.game.speed === 0);
+    await enter.tap();
+    await expect(page.locator("#world")).toHaveAttribute("data-travel", "water");
     await page.locator("#flight").tap();
     await page.waitForFunction(
       () => window.game.flying && !window.game.boating && window.game.height > 12,

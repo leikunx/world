@@ -58,6 +58,14 @@ Walk toward either pavement at Danan Gate. A student who sees you coming will tu
 
 The [pedestrian simulation](pedestrians.md) runs locally. It adds no network calls or saved crowd state.
 
+## 从校门徒步到主楼
+
+在 **护照 → 路线 → 红砖与飞檐** 选择颂恩楼，点 **步行导航**。按 **G** 开启跟随，按住 **W** 或向前推摇杆。路上可以拖动画面接管视角。启用减弱动态效果时，转弯后点 **回正** 或按 **C** 对准路线。到站可点 **面向主楼**，点 **下一站** 继续去建南大会堂。传送并打卡仍可单独选择。
+
+进入地标范围会增加探索进度。收集护照印章需要在附近主动打卡，或选择传送并打卡。学生事务大厅目前只导航到颂恩楼外，印章属于颂恩楼。沿芙蓉湖拍照时可以贴岸步行，看到 **上艇** 后按 **E** 或点按登艇。开到岸边会自动下艇。
+
+祖营楼可从正阶参观外观。钟铭选楼可从中门上二楼。走到 202 讲台旁，按 **E** 或点 **试调价**，选择不同的模拟套餐价格看需求量变化。点 **继续参观** 或按 **Esc** 即可回到讲台。
+
 ## Follow a walking route
 
 Open the map and select a place name. The teal line on the map and the arrows on the road lead around obstacles. Try walking from Danan Gate to Furong Lake past the parked sports car. You can revisit a stamped location. The separate **传送** button jumps straight to the selected place.

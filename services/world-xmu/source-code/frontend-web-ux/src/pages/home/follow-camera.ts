@@ -1,5 +1,6 @@
 import { lakeEye, lakeLens } from "./lake-flight";
 import * as T from "three";
+import { zuyingGlassEye } from "./building-approach";
 import type { Game } from "./game";
 import { standHeight } from "./shangxian";
 import { fieldLevel } from "./heightmap";
@@ -278,7 +279,14 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
   game.closeCamera =
     (onFoot && game.roomView && game.walkingOnGround) ||
     (stairs && dist < (game.closeCamera ? 0.75 : 0.55));
-  if (game.closeCamera) dist = 0;
+  if (game.closeCamera) {
+    dist = 0;
+    if (game.roomView && game.walkingOnGround) {
+      const gap = 1.2 + 0.55 * (1 - T.MathUtils.smoothstep(camera.aspect, 0.55, 1.15));
+      const eye = zuyingGlassEye(x, z, gap);
+      if (eye) ({ x, z } = eye);
+    }
+  }
   let eyeY = Math.max(0.45, focus + dist * vertical + (game.closeCamera ? 0.06 : 0));
   if (stairs && dist > 0 && dist < 1.85) {
     const lift = 0.36 * (1 - T.MathUtils.smoothstep(dist, 0.65, 1.85));

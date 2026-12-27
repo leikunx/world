@@ -122,7 +122,10 @@ export function walkFromScene(scene: GuidedScene, angle: number) {
   const floor = scene.id === muralTour.id ? () => tunnelFloor : terrainHeight;
   const gap = ([x, y, z]: GuidedScene["views"][number]) => Math.abs(y - floor(x, z) - 1.7);
   const shot = gap(chosen) < 4 ? chosen : scene.views.reduce((a, b) => (gap(a) <= gap(b) ? a : b));
-  const [x, , z, tx, ty, tz] = shot;
+  // The two close-ups of the swans are above water. Start on the bank
+  // from the wide view, still looking at the subject of the chosen shot.
+  const [x, , z] = scene.id === "swans" ? scene.views[0]! : shot;
+  const [, , , tx, ty, tz] = shot;
   const yaw = Math.atan2(tx - x, z - tz);
   const pitch = Math.atan2(floor(x, z) + 1.7 - ty, Math.hypot(tx - x, tz - z));
   return [{ x, z }, yaw, Math.min(0.28, Math.max(-0.36, pitch))] as const;

@@ -1,4 +1,5 @@
 import { artTour } from "./arts/tour";
+import { zuyingFrame } from "./building-approach";
 import { entrances } from "./college-steps";
 import lots from "../../../../../data/survey/haiyun-neighbors/footprints.json" with { type: "json" };
 import { elevation } from "./geography";
@@ -62,7 +63,7 @@ export const collegeFrames = {
   lingfeng: [-693.6, -688.85, -0.383],
   jiageng1: [-707.95, -392.75, 1.164],
   jiageng2: [-708.095, -369.144, 1.16],
-  jiageng4: [-746.43, -281.13, 1.16],
+  jiageng4: zuyingFrame,
   jiageng5: [-789.45, -207, 1.1532],
   architecture: [-982, 152, (-9.5 * pi) / 180],
   law: [245, 254, pi],

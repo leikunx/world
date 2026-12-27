@@ -16,6 +16,7 @@ import {
   byKey,
   legacySites,
   siteById,
+  sites,
   type Site,
 } from "../../../../backend-service/social-sites";
 import { CampusLink, locationOf } from "./campus-link";
@@ -192,7 +193,7 @@ export class CampusLife {
       this.input.finishTravel("已抵达 · " + p.name, -1, p.name);
     });
   }
-  say(message: string) {
+  say(message: string, duration = 3200) {
     if (this.panel?.isOpen) return this.panel.notice(message);
     const toast = el("stampSuccess");
     toast.textContent = message;
@@ -202,7 +203,7 @@ export class CampusLife {
         duration: 320,
       });
     clearTimeout(this.toast);
-    this.toast = window.setTimeout(() => (toast.hidden = true), 3200);
+    this.toast = window.setTimeout(() => (toast.hidden = true), duration);
   }
   private players(actors: Peer[]) {
     if (this.visitors) return this.visitors.update(actors);
@@ -454,12 +455,22 @@ export class CampusLife {
   private record(mark: Stamp, online: boolean) {
     clearTimeout(this.waiting.get(mark.site));
     this.waiting.delete(mark.site);
+    const first = this.book.marks.size === 0;
     this.book.add({ ...mark, name: this.nickname }, online);
     this.book.save();
     this.sound.cue([523, 659, 784, 1047]);
+    const visited = this.input.g.visited;
+    let hint = "";
+    if (first) {
+      if (mark.site === legacySites[0] && !visited.has(0)) hint = " · 走进门洞可点亮探索地标";
+      else if (visited.size === 0) hint = " · 靠近探索地标可自动点亮";
+    }
     this.say(
       unlock(byKey.get(mark.site)!.name) +
-        (this.book.stored ? (online ? "" : " · 仅本机") : " · 仅本次"),
+        (this.book.stored ? (online ? "" : " · 仅本机") : " · 仅本次") +
+        ` · 护照收集 ${this.book.marks.size}/${sites.length}` +
+        hint,
+      hint ? 4800 : 3200,
     );
     this.lastLocation = "";
   }
@@ -482,8 +493,16 @@ export class CampusLife {
         if (found) this.stamp(found);
       }
     }
-    if (!this.primary || !this.nearby.includes(this.primary) || now >= this.holdUntil) {
-      this.primary = this.nearby.find((s) => !this.stamped(s)) ?? this.nearby[0];
+    // An indoor POI can share its parent building’s stamp. Prefer that
+    // building only within its actual range, even if already stamped.
+    const key = this.input.stampFocus;
+    const selected = key ? siteById(key) : undefined;
+    if (selected && this.nearby.includes(selected)) this.primary = selected;
+    else if (!this.primary || !this.nearby.includes(this.primary) || now >= this.holdUntil) {
+      // Anonymous outlines keep their numbers in the passport, where the
+      // player can compare them. Don't suggest a bare number while walking.
+      const named = this.nearby.filter((s) => !s.name.startsWith("思明建筑 · "));
+      this.primary = named.find((s) => !this.stamped(s)) ?? named[0];
     }
     const site = this.primary;
     const prompt = site ? (this.stamped(site) ? "已打卡 · " : "打卡 · ") + site.name : "";

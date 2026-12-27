@@ -1,3 +1,4 @@
+import { zhongMingxuanEntrance } from "./building-approach";
 import {
   archAxis,
   archStart,
@@ -249,14 +250,11 @@ export const schools: (School & { lot: number })[] = [
     key: "b382417",
     title: "钟铭选楼",
     short: "嘉庚五",
-    x: -818.4,
-    z: -210.2,
-    yaw: Math.atan2(-22.4, 50.8),
+    ...zhongMingxuanEntrance,
     width: 55.51,
     depth: 17.5,
     floor: 8.58,
     rise: 3.75,
-    approach: 8.5,
     color: "#c19b7e",
     course: "经济学原理",
   },

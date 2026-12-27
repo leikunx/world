@@ -256,6 +256,9 @@ test.describe("water and air equipment on a slow connection", () => {
     try {
       await send("touchStart", stick);
       await send("touchMove", forward);
+      await expect(page.locator("#enter")).toHaveText(/上艇/);
+      await travel("walk");
+      await tap("enter", forward);
       await travel("water");
       await request;
       await expect(world).toHaveAttribute("data-pose", "Surf", { timeout: 1200 });
@@ -321,11 +324,15 @@ test.describe("water and air equipment on a slow connection", () => {
         if (water) {
           await lake(page);
           const stick = await point("stick", 1);
+          const forward = { ...stick, y: stick.y - 19 };
           await send("touchStart", stick);
-          await send("touchMove", { ...stick, y: stick.y - 19 });
-          await travel("water");
+          await send("touchMove", forward);
+          const enter = page.locator("#enter");
+          await expect(enter).toHaveText(/上艇/);
           await send("touchEnd");
           await idle();
+          await enter.tap();
+          await travel("water");
         } else {
           await page.locator("#flight").tap();
           await travel("jet");
@@ -875,12 +882,14 @@ for (const viewport of [
       await idle();
     });
     test("a held descent ends on the lake even before the thumb lifts", async ({ page }) => {
-      const { send, point, center, up, travel, idle } = await hands(page);
+      const { send, point, tap, center, up, travel, idle } = await hands(page);
       await page.locator("#pause").tap();
       await page.getByRole("button", { name: "传送到芙蓉湖" }).tap();
       await expect(page.locator("#menu")).toBeHidden();
       await send("touchStart", center);
       await send("touchMove", up);
+      await expect(page.locator("#enter")).toHaveText(/上艇/);
+      await tap("enter");
       await page.waitForFunction(() => window.game.boating && window.game.player.x < -549);
       await send("touchEnd");
       await page.locator("#flight").tap();

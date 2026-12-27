@@ -1,7 +1,14 @@
 /** @jsxImportSource ../../shared/dom */
 import type { PrepareArrival } from "./atlas";
 import { Vector3, type Scene, type DirectionalLight, type PerspectiveCamera } from "three";
-import { campusPlaces, publicMap, searchPlaces, walkStart, type Place } from "./campus-index";
+import {
+  campusPlaces,
+  publicMap,
+  searchPlaces,
+  walkStart,
+  walkTarget,
+  type Place,
+} from "./campus-index";
 import { eastKey, eastOutline, eastNotice } from "./east-slope";
 import { museumVisit } from "./museum-tour";
 import { mobileOverview } from "./mobile-overview";
@@ -271,7 +278,8 @@ export function birdView(
     el("birdScene").hidden = !p.view;
     el("birdScene").textContent = exhibit && exhibit === p.view ? "展馆取景" : "取景";
     el("birdMuseum").hidden = !exhibit || exhibit === p.view;
-    el("birdWalk").textContent = medical ? "在楼外步行" : (p.junction?.direct ?? "在此步行");
+    el("birdWalk").textContent =
+      medical || p.key === "p390046" ? "在楼外步行" : (p.junction?.direct ?? "在此步行");
     if (p.key === eastKey) el("birdWalk").textContent = "在坡顶步行";
     el("birdPoint").hidden = medical;
     el("birdPoint").textContent = game.walkingOnGround
@@ -359,17 +367,7 @@ export function birdView(
       }
       if (walk) game.stampArrival = place.key;
       close();
-      const entrance =
-        place.access && place.look ? { x: place.look[0]!, z: place.look[1]! } : undefined;
-      const stop = walk ? undefined : place.junction?.stop;
-      const point = {
-        x: stop?.x ?? p.x,
-        z: stop?.z ?? p.z,
-        name: place.name,
-        entrance: stop ? p : entrance,
-        pitch: place.pitch,
-      };
-      follow(point, walk);
+      follow(walkTarget(place, walk), walk);
     };
     if (walk) prepareArrival(p, arrive);
     else arrive();

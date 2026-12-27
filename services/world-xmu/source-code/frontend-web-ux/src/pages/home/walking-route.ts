@@ -414,13 +414,26 @@ export class WalkingGuide {
     const { x, z } = this.g.subject;
     return Math.atan2(aim.x - x, z - aim.z);
   }
+  get canRecenter() {
+    const aim = this.aim;
+    return (
+      this.following &&
+      !!aim &&
+      this.g.walkingOnGround &&
+      Math.abs(angleDiff(this.bearing(aim), this.g.view)) > 0.5
+    );
+  }
+  recenterView() {
+    const aim = this.aim;
+    if (!this.following || !aim || !this.g.walkingOnGround) return false;
+    this.g.recenter();
+    this.g.view = this.bearing(aim);
+    return true;
+  }
   toggleFollow() {
     if (!this.aim) return;
     this.following = !this.following;
-    if (this.following) {
-      this.g.recenter();
-      this.g.view = this.bearing(this.aim);
-    }
+    if (this.following) this.recenterView();
   }
   private preciseTurn(p: Point) {
     const next = this.line[this.index + 1];

@@ -10,12 +10,23 @@ import { artsApproach } from "./haibin-plan";
 import { reservoirLink } from "./reservoir-loop";
 import { terrainHeight, grid, tunnelYaw, tunnelZ } from "./relief";
 import { map, isYanwuCourt, type Outline } from "./geography";
-import { distance, Game, stops, type Point } from "./game";
+import { distance, Game, stops, type Point, type WalkTarget } from "./game";
 import { canReadInscription } from "./chen-plaza";
 export { chenWalk, canReadInscription } from "./chen-plaza";
 export const centerOfMap = { x: -280, z: -135 };
 export const mapScale = 0.19;
 export const songenWalk: [number, number, number, number] = [-711, -316, -1.14, -0.48];
+// The numbered map stop is on the plaza. Aim at the tower itself, even when
+// the walker reaches the discovery radius from a side street.
+export const songenTower = { x: -750.7, z: -334.8 };
+export const songenForecourt = {
+  name: "颂恩楼（嘉庚三）",
+  key: "b377588",
+  x: songenWalk[0],
+  z: songenWalk[1],
+  pitch: songenWalk[3],
+  entrance: songenTower,
+} satisfies WalkTarget;
 const pinRadius = 8;
 
 export function mapSelection(canvas: HTMLCanvasElement, e: MouseEvent, g: Game) {
@@ -282,10 +293,11 @@ export function mapContext(g: Game, full: boolean, compact = false) {
 export function guide(
   g: Game,
   chosen: number,
-  waypoint?: Point & { name: string; navigate: boolean },
+  waypoint?: WalkTarget & { navigate: boolean },
   route?: import("./walking-route").WalkingGuide,
   loading = false,
   hint?: string,
+  onward?: string,
 ) {
   const id = chosen >= 0 ? chosen : g.nearest(true);
   const next = waypoint ?? stops[id];
@@ -295,15 +307,21 @@ export function guide(
   // The point used to arrive at a building is outside. Do not send
   // visitors back there while they are exploring the interior.
   const interior = !selected && !reading && hint;
+  const trail = !selected && !reading && !interior && onward;
   const state = reading
     ? "inscription"
-    : !selected
-      ? ""
-      : loading
-        ? "planning"
-        : (route?.state ?? "direct");
-  arrow.toggleAttribute("hidden", !next || state === "planning" || reading || !!interior);
-  if (next && !reading && !interior) {
+    : trail
+      ? "next"
+      : !selected
+        ? ""
+        : loading
+          ? "planning"
+          : (route?.state ?? "direct");
+  arrow.toggleAttribute(
+    "hidden",
+    !next || state === "planning" || reading || !!interior || !!trail,
+  );
+  if (next && !reading && !interior && !trail) {
     const aim = route?.aim ?? next;
     const bearing = Math.atan2(aim.x - g.subject.x, g.subject.z - aim.z);
     arrow.style.transform = "rotate(" + (bearing - g.view) + "rad)";
@@ -312,7 +330,7 @@ export function guide(
   if (label.dataset.route !== state) {
     // Safari can retain the follow switch's accessibility role after
     // aria-pressed is removed. Reading is a new action, not a toggle.
-    if (reading) {
+    if (reading || trail) {
       const previous = label;
       const focused = previous === document.activeElement;
       label = document.createElement("button");
@@ -323,30 +341,39 @@ export function guide(
       if (focused) label.focus({ preventScroll: true });
     }
     label.dataset.route = state;
-    label.disabled = !reading && state !== "ready";
-    label.title = reading ? "读铭文 (G)" : label.disabled ? "" : "切换跟随路线 (G)";
+    label.disabled = !reading && !trail && state !== "ready";
+    label.title = reading
+      ? "读铭文 (G)"
+      : trail
+        ? "继续步行导航 (G)"
+        : label.disabled
+          ? ""
+          : "切换跟随路线 (G)";
   }
   const destination = document.getElementById("destination")!;
   const active = state === "ready" && route?.following;
-  if (label.disabled) label.removeAttribute("aria-pressed");
-  else if (!reading && label.getAttribute("aria-pressed") !== String(!!active))
+  if (label.disabled || reading || trail) label.removeAttribute("aria-pressed");
+  else if (label.getAttribute("aria-pressed") !== String(!!active))
     label.setAttribute("aria-pressed", String(!!active));
+  const name = next && next.name + (waypoint?.outside ? " · " + waypoint.outside : "");
   const copy =
     interior ||
-    (reading
-      ? "陈嘉庚雕像  ·  读铭文"
-      : next && state === "planning"
-        ? next.name + "  ·  正在规划步行路线"
-        : next
-          ? next.name +
-            "  ·  " +
-            (state === "direct" ? "直线 " : state === "ready" ? "步行 " : "") +
-            Math.ceil(
-              route?.remaining ??
-                (waypoint ? distance(waypoint, g.subject) : g.landmarkDistance(id)),
-            ) +
-            "\u00a0m" +
-            (state === "ready" ? (active ? "  ·  跟随中" : "  ·  跟随") : "")
-          : "✓ 地标探索完成");
+    (trail
+      ? trail
+      : reading
+        ? "陈嘉庚雕像  ·  读铭文"
+        : next && state === "planning"
+          ? name + "  ·  正在规划步行路线"
+          : next
+            ? name +
+              "  ·  " +
+              (state === "direct" ? "直线 " : state === "ready" ? "步行 " : "") +
+              Math.ceil(
+                route?.remaining ??
+                  (waypoint ? distance(waypoint, g.subject) : g.landmarkDistance(id)),
+              ) +
+              "\u00a0m" +
+              (state === "ready" ? (active ? "  ·  跟随中" : "  ·  跟随") : "")
+            : "✓ 地标探索完成");
   if (destination.textContent !== copy) destination.textContent = copy;
 }

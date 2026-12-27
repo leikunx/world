@@ -19,3 +19,20 @@ test("every guided view has a nearby, unobstructed walking start", () => {
     }
   }
 });
+
+test("the swan close-ups keep their subjects in sight from a walkable bank", () => {
+  const { entry } = guideEntries.get("scene-swans")!;
+  for (const i of [1, 2]) {
+    const [point, yaw, pitch] = walkFromScene(entry, i);
+    const [, , , tx, , tz] = entry.views[i]!;
+    expect(yaw).toBeCloseTo(Math.atan2(tx - point.x, point.z - tz), 6);
+    const g = new Game();
+    expect(g.walkTo(point, yaw, pitch)).toBe(true);
+    expect(g.player).toMatchObject(point);
+    for (let frame = 0; frame < 18; frame++) g.tick(1 / 60, 0, 1, false, false);
+    expect(g.boating).toBe(false);
+    expect(g.canBoardFurong).toBe(true);
+    g.interact();
+    expect(g.boating).toBe(true);
+  }
+});

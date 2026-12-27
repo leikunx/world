@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { Scene } from "three";
 import { chenWalk } from "../src/pages/home/atlas";
-import { Game, distance, stops } from "../src/pages/home/game";
+import { Game, angleDiff, distance, stops } from "../src/pages/home/game";
 import { tunnelZ } from "../src/pages/home/relief";
 import {
   WalkingGuide,
@@ -84,6 +84,57 @@ test("following only steers deliberate forward input and lets the player and cam
   expect(guide.steer(0, -1, 1 / 60, false)).toBeUndefined();
   expect(guide.following).toBe(false);
   expect(g.player).toEqual(origin);
+});
+
+test("01-B · the walk to Song'en Hall can recenter after the avenue bends", () => {
+  const id = stops.findIndex((stop) => stop.name === "颂恩楼");
+  const arrivals = [];
+  const dt = 1 / 60;
+  for (const steady of [false, true]) {
+    const g = new Game();
+    g.player = { x: -739.32, z: -507.96, yaw: 1.972 }; // just beyond Danan Gate
+    const guide = new WalkingGuide(g, id);
+    settle(guide);
+    expect(guide.canRecenter).toBe(false);
+    expect(guide.recenterView()).toBe(false);
+    guide.toggleFollow();
+    expect(guide.canRecenter).toBe(false);
+    const firstView = g.view;
+    let checkedBend = false;
+    let maxTurn = 0;
+    for (let i = 0; i < 1800 && !g.visited.has(id); i++) {
+      guide.update();
+      const before = g.view;
+      const input = guide.steer(0, 1, dt, steady);
+      maxTurn = Math.max(maxTurn, Math.abs(angleDiff(g.view, before)));
+      g.tick(dt, input?.x ?? 0, input?.y ?? 1, true, false);
+      if (checkedBend || (guide.remaining ?? Infinity) >= 120) continue;
+      checkedBend = true;
+      expect(guide.following).toBe(true);
+      expect(guide.canRecenter).toBe(steady);
+      if (steady) {
+        expect(g.view).toBe(firstView);
+        const player = { ...g.player };
+        const aim = guide.aim!;
+        const remaining = guide.remaining;
+        expect(guide.recenterView()).toBe(true);
+        expect(g.view).toBeCloseTo(Math.atan2(aim.x - player.x, player.z - aim.z), 8);
+        expect(g.player).toEqual(player);
+        expect(guide.aim).toBe(aim);
+        expect(guide.remaining).toBe(remaining);
+        expect(guide.following).toBe(true);
+        expect(guide.canRecenter).toBe(false);
+      } else {
+        expect(Math.abs(angleDiff(g.view, firstView))).toBeGreaterThan(1);
+      }
+    }
+    expect(checkedBend).toBe(true);
+    expect(g.visited.has(id)).toBe(true);
+    expect(maxTurn).toBeLessThanOrEqual(2.8 * dt + 1e-8);
+    if (steady) expect(maxTurn).toBe(0);
+    arrivals.push(g.player);
+  }
+  expect(distance(arrivals[0]!, arrivals[1]!)).toBeLessThan(0.001);
 });
 
 test("blocked starts have a direct bearing until the player returns to a path", () => {

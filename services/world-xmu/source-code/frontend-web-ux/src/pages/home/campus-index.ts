@@ -24,8 +24,9 @@ import { yanwuVisit } from "./yanwu-plan";
 import { fieldVisits } from "./field-trip";
 import { sportScenes } from "./sport-scenes";
 import { dockHeading, dockOrigin } from "./training-dock";
-import type { Point } from "./game";
-import { chenWalk, songenWalk } from "./atlas";
+import type { Point, WalkTarget } from "./game";
+import { zuyingEntrance } from "./building-approach";
+import { chenWalk, songenWalk, songenTower } from "./atlas";
 
 export type Place = Point & {
   key: string;
@@ -110,8 +111,37 @@ function playable(p: Place): Place {
   // lakeside forecourt as the numbered stop, retaining the original pin.
   if (p.key === "b377588") {
     const [x, z, yaw, pitch] = songenWalk;
-    return { ...p, walk: [x, z], pitch, look: [x + Math.sin(yaw), z - Math.cos(yaw)] };
+    return {
+      ...p,
+      walk: [x, z],
+      pitch,
+      look: [x + Math.sin(yaw), z - Math.cos(yaw)],
+      access: {
+        label: "楼外参观",
+        hint: "从湖畔广场上正阶，可沿两侧门廊参观。游戏内大厅暂未开放。",
+      },
+    };
   }
+  if (p.key === "p390046")
+    return {
+      ...p,
+      // Face the building from the street, without implying a usable door.
+      look: [songenTower.x, songenTower.z],
+      pitch: -0.24,
+      access: {
+        label: "颂恩楼外",
+        hint: "游戏导航仅到颂恩楼外，室内暂未开放。打卡计入颂恩楼，可继续步行到前庭。",
+      },
+    };
+  if (p.key === "b382419")
+    return {
+      ...p,
+      ...zuyingEntrance,
+      access: {
+        label: "仅外观",
+        hint: "可从正阶看祖营楼门牌，游戏内玻璃门不通行。想进教室可到钟铭选楼。",
+      },
+    };
   const arrival = residenceArrival(p.key);
   if (arrival) p = { ...p, ...arrival };
   const row = haibinArrival(p.key);
@@ -264,6 +294,29 @@ export function walkStart(p: Place) {
     z = p.walk[1]!,
     [u, v] = p.look ?? [p.x, p.z];
   return { x, z, yaw: Math.atan2(u! - x, z - v!) };
+}
+
+// The map and passport share the same pedestrian destination. A junction
+// ends the guided portion, while a direct visit starts at the actual door.
+export function walkTarget(p: Place, direct = false): WalkTarget {
+  const start = walkStart(p);
+  const stop = direct ? undefined : p.junction?.stop;
+  const entrance = stop
+    ? start
+    : p.key === "b377588"
+      ? songenTower
+      : p.access && p.look
+        ? { x: p.look[0]!, z: p.look[1]! }
+        : undefined;
+  return {
+    x: stop?.x ?? start.x,
+    z: stop?.z ?? start.z,
+    name: p.name,
+    key: p.key,
+    entrance,
+    pitch: p.pitch,
+    outside: p.key === "p390046" ? p.access?.label : undefined,
+  };
 }
 
 export function publicMap(p: Place) {

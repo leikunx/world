@@ -14,6 +14,7 @@ import { library, libraryHeight } from "./library-steps";
 import { stairSurface } from "./hillside-steps";
 import { kindergartenSurface, onEntranceSteps } from "./kindergarten-steps";
 import { pathHeight, trailLevels } from "./reservoir-path";
+import { furongLaunch, isFurongWater, nearFurong } from "./shore-boarding";
 import {
   platformHeading,
   dockHeight,
@@ -52,7 +53,15 @@ import {
 export { stops };
 export type Point = { x: number; z: number };
 type LandingTarget = Point & { freePin?: boolean };
-export type WalkTarget = Point & { name: string; entrance?: Point; pitch?: number };
+export type WalkTarget = Point & {
+  name: string;
+  key?: string;
+  entrance?: Point;
+  pitch?: number;
+  // An outdoor stop for a facility with no playable interior.
+  outside?: string;
+  next?: { name: string; start: () => void };
+};
 export type Obstacle = Point & {
   w: number;
   d: number;
@@ -547,10 +556,18 @@ export class Game {
     return false;
   }
 
+  private travelBlocked(x: number, z: number, yaw: number) {
+    return (
+      (!this.boating && !this.driving && isFurongWater(x, z) && !this.underground) ||
+      this.blocked(x, z, yaw)
+    );
+  }
+
   // Test the same patch of ground used by footsteps and bike wheels.
   clearFootstep(x: number, z: number) {
     return (
-      !this.blocked(x, z, this.player.yaw) && (!this.walks || this.walkingLevel(x, z) !== undefined)
+      !this.travelBlocked(x, z, this.player.yaw) &&
+      (!this.walks || this.walkingLevel(x, z) !== undefined)
     );
   }
 
@@ -1364,6 +1381,34 @@ export class Game {
     return -1;
   }
 
+  private furongBoardingPoint() {
+    const { x, z, yaw } = this.player;
+    if (
+      !nearFurong(x, z) ||
+      !this.walkingOnGround ||
+      this.underground ||
+      this.onFootbridge ||
+      this.footSupport
+    )
+      return;
+    return furongLaunch(this.player, (x, z) => !this.blocked(x, z, yaw));
+  }
+
+  get canBoardFurong() {
+    return this.furongBoardingPoint() !== undefined;
+  }
+
+  private setBoatSurface(water: number | undefined) {
+    if (this.boatY === water) return;
+    this.boatY = water;
+    this.inflation = 0;
+    this.biking = this.firstPerson = false;
+    this.pitch = water !== undefined ? 0.16 : 0.025;
+    this.stride = 0;
+    this.relocations++;
+    if (!this.boating) this.speed = Math.min(10, this.speed);
+  }
+
   interact() {
     if (this.seated) return "请先起身";
     if (this.onRoof) return "请先从屋顶腾云离开";
@@ -1372,7 +1417,16 @@ export class Game {
     if (this.flying) return "请先降落再上车";
     if (this.boating) return "请先靠岸再上车";
     if (!this.driving) {
-      if (!this.canEnter) return "请先靠近跑车";
+      if (!this.canEnter) {
+        const launch = this.furongBoardingPoint();
+        if (!launch) return "请先靠近跑车";
+        if (this.canTravel && !this.canTravel(launch)) return "正在载入湖面…";
+        this.player = { ...this.player, ...launch };
+        this.speed = 0;
+        this.boosted = this.roomView = this.arrivalView = false;
+        this.setBoatSurface(waterHeight(launch.x, launch.z));
+        return "";
+      }
       if (this.canTravel && !this.canTravel(this.car)) return "正在载入停车位置…";
       this.driving = true;
     } else {
@@ -1989,7 +2043,8 @@ export class Game {
     // The front axle sits 78 cm ahead of the pivot. Probe in the direction
     // of travel so a rider can turn out of a tight spot, even from an old save.
     const blocked = (x: number, z: number) =>
-      this.blocked(x, z, p.yaw) || this.blocked(x + frontAxle * u, z + frontAxle * v, p.yaw);
+      this.travelBlocked(x, z, p.yaw) ||
+      this.travelBlocked(x + frontAxle * u, z + frontAxle * v, p.yaw);
     const car = this.parkedContact(u, v, step);
     const x = p.x + u * step,
       z = p.z + v * step;
@@ -2097,7 +2152,7 @@ export class Game {
   private walkStep(dx: number, dz: number) {
     const p = this.player;
     const tryMove = (x: number, z: number) => {
-      if (this.blocked(x, z, p.yaw)) return false;
+      if (this.travelBlocked(x, z, p.yaw)) return false;
       const floor = this.walkingLevel(x, z);
       if (floor === undefined) return false;
       p.x = x;
@@ -2184,7 +2239,7 @@ export class Game {
       if (move) {
         const hit = move.deck
           ? this.busAt?.(move.x, move.z, 0.34, move.deck.y - terrainHeight(move.x, move.z))
-          : this.blocked(move.x, move.z, actor.yaw);
+          : this.travelBlocked(move.x, move.z, actor.yaw);
         if (hit) {
           this.speed = 0;
           return -1;
@@ -2200,7 +2255,7 @@ export class Game {
     if (this.footbridge && !this.driving && !this.biking && !this.boating && step) {
       const move = this.footbridge.step(actor, dx, dz, this.onFootbridge);
       if (move) {
-        if (!move.above && this.blocked(move.x, move.z, actor.yaw)) {
+        if (!move.above && this.travelBlocked(move.x, move.z, actor.yaw)) {
           this.speed = 0;
           return -1;
         }
@@ -2222,7 +2277,7 @@ export class Game {
       (this.walks.nearby(oldX, oldZ) || this.walks.nearby(oldX + dx, oldZ + dz))
     ) {
       this.walkStep(dx, dz);
-    } else if (!this.blocked(actor.x + dx, actor.z + dz, actor.yaw)) {
+    } else if (!this.travelBlocked(actor.x + dx, actor.z + dz, actor.yaw)) {
       actor.x += dx;
       actor.z += dz;
     } else if (this.driving) this.speed = 0;
@@ -2240,13 +2295,13 @@ export class Game {
         out = dx * s - dz * c;
       if (
         Math.abs(along) > 1e-8 &&
-        !this.blocked(actor.x + c * along, actor.z + s * along, actor.yaw)
+        !this.travelBlocked(actor.x + c * along, actor.z + s * along, actor.yaw)
       ) {
         actor.x += c * along;
         actor.z += s * along;
       } else if (
         Math.abs(out) > 1e-8 &&
-        !this.blocked(actor.x + s * out, actor.z - c * out, actor.yaw)
+        !this.travelBlocked(actor.x + s * out, actor.z - c * out, actor.yaw)
       ) {
         actor.x += s * out;
         actor.z -= c * out;
@@ -2254,12 +2309,12 @@ export class Game {
     } else {
       const wall = this.wallSlide(dx, dz);
       if (wall) {
-        if (!this.blocked(wall.x, wall.z, actor.yaw)) {
+        if (!this.travelBlocked(wall.x, wall.z, actor.yaw)) {
           actor.x = wall.x;
           actor.z = wall.z;
         }
-      } else if (!this.blocked(actor.x + dx, actor.z, actor.yaw)) actor.x += dx;
-      else if (!this.blocked(actor.x, actor.z + dz, actor.yaw)) actor.z += dz;
+      } else if (!this.travelBlocked(actor.x + dx, actor.z, actor.yaw)) actor.x += dx;
+      else if (!this.travelBlocked(actor.x, actor.z + dz, actor.yaw)) actor.z += dz;
     }
     // A held stick can still steer out of a stop. Don't store throttle
     // against a wall, or slow a genuine slide along it on every substep.
@@ -2269,15 +2324,12 @@ export class Game {
       const enteredPortal = oldX < -198.4 || oldX > 805.4;
       this.onOverpass = inPassage(actor.x, actor.z) && !below && !enteredPortal;
       const water = this.underground ? undefined : waterHeight(actor.x, actor.z);
-      if (this.boatY !== water) {
-        this.boatY = water;
-        this.inflation = 0;
-        this.biking = this.firstPerson = false;
-        this.pitch = water !== undefined ? 0.16 : 0.025;
-        this.stride = 0;
-        this.relocations++;
-        if (!this.boating) this.speed = Math.min(10, this.speed);
-      }
+      if (water !== undefined && !this.boating && isFurongWater(actor.x, actor.z)) {
+        // A pedestrian contact can clip a successful step across a bend in the bank.
+        actor.x = oldX;
+        actor.z = oldZ;
+        this.speed = 0;
+      } else this.setBoatSurface(water);
     }
     const travel = Math.hypot(actor.x - oldX, actor.z - oldZ) * Math.hypot(1, slope);
     if (this.driving) this.wheel += (travel * Math.sign(this.speed)) / 0.38;

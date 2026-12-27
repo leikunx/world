@@ -25,6 +25,7 @@ import "./campus-panel.css";
 
 const headings = { friends: "玩家", book: "护照", trails: "路线", boards: "排行", album: "相册" };
 export type Page = keyof typeof headings | "site";
+type TrailStop = { route: (typeof routes)[number]; index: number; loading?: boolean };
 const empty = (msg: string) => el("p", msg, "cp-empty");
 
 export class CampusPanel {
@@ -36,6 +37,7 @@ export class CampusPanel {
   private timer?: number;
   private page: Page = "book";
   private place?: Site;
+  private trail?: TrailStop;
   private board: BoardKey = "all";
   private siteQuery = "";
   private district = "";
@@ -108,10 +110,11 @@ export class CampusPanel {
     clearTimeout(this.timer);
     this.timer = window.setTimeout(() => (this.alert.hidden = true), 3500);
   }
-  show(page: Page, s?: Site) {
+  show(page: Page, s?: Site, trail?: TrailStop) {
     if (page === "site" && this.page !== "site") this.from = this.isOpen ? this.page : "book";
     this.page = page;
     this.place = s;
+    this.trail = trail;
     this.free();
     this.pageId++;
     this.body.replaceChildren();
@@ -146,7 +149,7 @@ export class CampusPanel {
   }
   private refresh() {
     const pos = this.body.scrollTop;
-    this.show(this.page, this.place);
+    this.show(this.page, this.place, this.trail);
     this.body.scrollTop = pos;
   }
   update(msg: Down | { type: "status" }) {
@@ -170,15 +173,15 @@ export class CampusPanel {
         if (this.page === "friends") this.directory.update(msg);
     }
   }
-  private ticket(s: Site, short = false) {
+  private ticket(s: Site, trail?: TrailStop) {
     const mark = this.book.marks.get(s.key);
-    const row = button("", () => this.show("site", s), "cp-ticket");
+    const row = button("", () => this.show("site", s, trail), "cp-ticket");
     const stamp = el("span", mark?.together ? "双" : mark ? "印" : "◇", "cp-stamp");
     if (mark) row.classList.add("visited");
     if (mark?.together) row.classList.add("double");
     const detail = mark
       ? formatDay(mark.at) + (mark.online ? "" : " · 本机")
-      : short
+      : trail
         ? "未打卡"
         : region(s) + " · " + s.kind;
     row.append(stamp, label(s.name, detail), el("span", "›"));
@@ -308,6 +311,41 @@ export class CampusPanel {
     };
     return canvas;
   }
+  private async walkTrail(trail: TrailStop, actions: HTMLElement) {
+    if (trail.loading) return;
+    trail.loading = true;
+    for (const button of actions.querySelectorAll("button")) button.disabled = true;
+    const directory = await import("./campus-index").catch(() => undefined);
+    trail.loading = false;
+    // A status update rebuilds the panel but keeps the selected ticket.
+    // Back, close and selecting another stop all withdraw this request.
+    if (!this.isOpen || this.trail !== trail) return;
+    if (!directory) {
+      this.refresh();
+      return this.notice("步行导航暂时不可用，请重试");
+    }
+    const { route, index } = trail;
+    const start = (index: number) => {
+      const site = route.sites[index]!;
+      const place = directory.campusPlaces.find((p) => p.key === site.key);
+      const target = place
+        ? directory.walkTarget(place)
+        : {
+            key: site.key,
+            name: site.name,
+            x: site.walkX,
+            z: site.walkZ,
+            entrance: { x: site.x, z: site.z },
+          };
+      const next = route.sites[index + 1];
+      this.campus.input.followPoint(
+        next ? { ...target, next: { name: next.name, start: () => start(index + 1) } } : target,
+        false,
+      );
+    };
+    this.close();
+    start(index);
+  }
   private site(s: Site) {
     const here = this.campus.closeBy.includes(s),
       mark = this.book.marks.get(s.key);
@@ -329,14 +367,27 @@ export class CampusPanel {
             (mark.online ? "" : "　仅本机"),
         ),
       );
-    const actions = group("cp-inline");
+    const trail = this.trail;
+    const actions = group(trail ? "cp-inline cp-trail-actions" : "cp-inline");
     if (here) {
       actions.append(
         button(mark?.online ? "再盖一枚" : "点击打卡", () => this.campus.stamp(s), "primary"),
       );
       if (this.link.connected) actions.append(button("邀请合影", () => this.campus.invite(s)));
       actions.append(button("拍明信片", () => this.campus.framePhoto(s)));
-    } else actions.append(button("传送并打卡", () => this.campus.travel(s), "primary"));
+    } else
+      actions.append(button("传送并打卡", () => this.campus.travel(s), trail ? "" : "primary"));
+    if (trail) {
+      const walk = button(
+        "步行导航",
+        () => void this.walkTrail(trail, actions),
+        here ? "" : "primary",
+      );
+      if (here) actions.append(walk);
+      else actions.prepend(walk);
+      if (trail.loading)
+        for (const button of actions.querySelectorAll("button")) button.disabled = true;
+    }
     this.body.append(actions);
     if (!this.link.connected) {
       this.body.append(empty("联机后可查看足迹墙或邀请附近玩家合影。"));
@@ -416,7 +467,8 @@ export class CampusPanel {
       const count = r.sites.filter((s) => this.book.marks.has(s.key)).length;
       this.body.append(head(r.title + "　" + count + " / " + r.sites.length), hint(r.legend));
       const group = el("div", "", "cp-tickets");
-      for (const site of r.sites) group.append(this.ticket(site, true));
+      for (const [index, site] of r.sites.entries())
+        group.append(this.ticket(site, { route: r, index }));
       this.body.append(group);
     }
   }

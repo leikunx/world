@@ -1,3 +1,4 @@
+import { buildingApproach } from "./building-approach";
 import { touchActions } from "./touch-actions";
 import { afterPlayable } from "./daylight";
 import { canWarm, prepareModules, prepareTravel } from "../../shared/warm";
@@ -13,6 +14,8 @@ import type { WalkingGuide } from "./walking-route";
 import { chenPlaque, chenWalk } from "./chen-plaza";
 import {
   mapContext,
+  songenForecourt,
+  songenTower,
   loadCoastalMap,
   guide,
   mapSelection,
@@ -23,6 +26,7 @@ import {
 } from "./atlas";
 import { seriesOf } from "../../../../backend-service/characters";
 import { cars } from "./cars";
+import { ClassroomLectern, nearEconomicsLectern } from "./classroom-lectern";
 const el = (id: string) => document.getElementById(id)!;
 function text(id: string, value: string) {
   const node = el(id);
@@ -71,6 +75,8 @@ function drawMap(g: Game, full: boolean, route?: WalkingGuide, compact = false) 
   }
 }
 
+const arrivalNotice = (target: WalkTarget) =>
+  target.outside ? "已到" + target.outside + " · 室内暂未开放" : "已抵达 · " + target.name;
 type WalkRequest = { guide?: WalkingGuide; failed?: boolean };
 export class Input {
   openReward?: () => void;
@@ -95,6 +101,8 @@ export class Input {
   }
   private selectGoal(id: number) {
     this.goal = id;
+    this.nextStop = undefined;
+    this.arrival = undefined;
     this.revisit = id >= 0 && this.g.visited.has(id);
     this.navigation?.dispose();
     this.walk = undefined;
@@ -107,7 +115,21 @@ export class Input {
     if (destination === undefined) return;
     if (goal >= 0 && g.landmarkDistance(goal) < stampRadius(goal)) {
       if (this.revisit) this.notify("已抵达 · " + stops[goal]!.name);
+      // The numbered plaza route finishes at discovery range. The map and
+      // passport directory use the closer walking point at the steps.
+      const tower = goal === 6 && g.walkingOnGround;
+      if (tower && this.navigation?.following) {
+        this.clearInput();
+        if (!this.steady.matches) g.faceArrival(songenTower, 0, songenForecourt.pitch);
+      }
       this.selectGoal(-1);
+      if (tower)
+        this.arrival = {
+          ...songenForecourt,
+          x: g.player.x,
+          z: g.player.z,
+          name: stops[goal]!.name,
+        };
       return;
     }
     if (!g.walkingOnGround) {
@@ -125,9 +147,10 @@ export class Input {
         else if (waypoint.entrance && !this.steady.matches)
           g.faceArrival(waypoint.entrance, 0, waypoint.pitch ?? 0);
       }
-      this.arrival = waypoint;
       this.selectGoal(-1);
-      this.notify("已抵达 · " + waypoint.name);
+      this.arrival = waypoint;
+      this.nextStop = waypoint.next;
+      this.notify(arrivalNotice(waypoint));
       return;
     }
     if (!this.walk) {
@@ -148,14 +171,68 @@ export class Input {
   private waypoint?: WalkTarget & { navigate: boolean };
   readInscription?: () => void;
   recital?: ReturnType<typeof import("./arts/recital").recital>;
+  private classroomLectern?: ClassroomLectern;
   // A named walk destination can be much closer than the nearest scored landmark.
-  private arrival?: Point & { name: string };
+  private arrival?: WalkTarget;
+  private nextStop?: WalkTarget["next"];
+  get stampFocus() {
+    return this.waypoint?.navigate ? this.waypoint.key : this.arrival?.key;
+  }
+  private facing() {
+    const target = this.arrival;
+    if (
+      target?.entrance &&
+      this.g.walkingOnGround &&
+      !this.g.footSupport?.floor &&
+      (target.outside ||
+        target.key === "b377588" ||
+        target.key === "b382419" ||
+        target.key === "b382417")
+    )
+      return target;
+  }
+  private cameraAction() {
+    const button = el("center");
+    const target = this.facing();
+    const action = target
+      ? "面向" + (target.outside ? "颂恩楼" : target.name.split("（")[0])
+      : this.navigation?.canRecenter
+        ? "沿路线回正"
+        : "视角回正";
+    if (button.getAttribute("aria-label") === action) return;
+    button.setAttribute("aria-label", action);
+    button.title = action + " (C)";
+    if (target)
+      button.dataset.aim =
+        target.outside || target.key === songenForecourt.key ? "面向主楼" : "面向正门";
+    else if (this.navigation?.canRecenter) button.dataset.aim = "回正";
+    else delete button.dataset.aim;
+  }
+  private centerView = () => {
+    const target = this.facing();
+    if (target?.entrance) {
+      // Only an explicit tap/key may realign a reduced-motion or manual view.
+      const g = this.g;
+      g.recenter();
+      g.view = g.player.yaw = Math.atan2(
+        target.entrance.x - g.player.x,
+        g.player.z - target.entrance.z,
+      );
+      g.pitch = target.pitch ?? 0;
+      return;
+    }
+    if (this.navigation?.canRecenter && this.navigation.recenterView()) return;
+    if (this.navigation) this.navigation.following = false;
+    this.g.recenter();
+  };
   followPoint = (point: WalkTarget, walked: boolean) => {
     this.finishTravel(
-      (walked ? "已抵达 · " : "指向 · ") + point.name,
+      walked ? arrivalNotice(point) : "指向 · " + point.name,
       -1,
       walked && !point.name.startsWith("AED") ? point.name : undefined,
     );
+    if (walked && this.arrival)
+      this.arrival = { ...point, x: this.g.subject.x, z: this.g.subject.z };
     this.waypoint = { ...point, navigate: !walked };
     this.mapTime = -1;
   };
@@ -194,12 +271,13 @@ export class Input {
     this.mouseLook = undefined;
     if (this.locked) document.exitPointerLock();
   }
-  notify(text: string) {
+  notify(text: string, { duration = 2400, discovery = false } = {}) {
     const output = el("notice");
     output.textContent = text;
+    output.classList.toggle("discovery", discovery);
     output.hidden = false;
     clearTimeout(this.noticeTimer);
-    this.noticeTimer = window.setTimeout(() => (output.hidden = true), 2400);
+    this.noticeTimer = window.setTimeout(() => (output.hidden = true), duration);
   }
   refresh(time: number) {
     const mode = this.g.driving;
@@ -284,7 +362,6 @@ export class Input {
       el("bike").title = bikeAction + " (B)";
       el("rise").hidden = el("sink").hidden = !flying || falling;
       el("perspective").hidden = !walkView && !mode && !flying && !biking && !boating;
-      el("enter").querySelector("span")!.textContent = mode ? "下车" : "上车";
       el("boost").hidden = falling;
       el("boost").textContent = mode
         ? "刹车"
@@ -320,7 +397,13 @@ export class Input {
       if (view.textContent !== label) view.textContent = label;
     }
     const beside = !mode && this.g.canEnter;
-    el("enter").toggleAttribute("hidden", !mode && !beside);
+    const launch =
+      !mode && !beside && !this.ride?.active && !this.trials?.active && this.g.canBoardFurong;
+    const enter = el("enter");
+    enter.toggleAttribute("hidden", !mode && !beside && !launch);
+    const enterLabel = enter.querySelector("span")!;
+    const action = mode ? "下车" : launch ? "上艇" : "上车";
+    if (enterLabel.textContent !== action) enterLabel.textContent = action;
     const choice = el("changeCar");
     choice.toggleAttribute("hidden", !beside || !!this.trials?.active || !!this.ride?.active);
     const model = this.g.carModel;
@@ -351,7 +434,10 @@ export class Input {
         action.title = label + " (F)";
       }
     }
-    if (this.trials?.active) return;
+    if (this.trials?.active) {
+      this.classroomLectern?.offer(false);
+      return;
+    }
     const { x, z } = this.g.subject;
     const closest = this.g.underground
       ? stops[16]!
@@ -363,8 +449,10 @@ export class Input {
         boating ||
         this.g.underground ||
         this.g.onBridge)
-    )
+    ) {
+      if (this.arrival.outside && !this.waypoint?.navigate) this.waypoint = undefined;
       this.arrival = undefined;
+    }
     const support = this.g.footSupport;
     // After stepping inside, retire the pin used for "在此步行".
     // Explicit routes from the map have their own arrival conditions.
@@ -372,8 +460,21 @@ export class Input {
       this.waypoint = undefined;
       this.arrival = undefined;
     }
-    const local = support?.floor ? closest.name : this.arrival?.name;
+    const approach =
+      this.g.walkingOnGround && !this.g.underground ? buildingApproach(x, z) : undefined;
+    const local =
+      approach === "b382419"
+        ? "祖营楼（嘉庚四）"
+        : approach === "b382417"
+          ? "钟铭选楼（嘉庚五）"
+          : support?.floor
+            ? closest.name
+            : (this.arrival?.outside ?? this.arrival?.name);
     const sign = support?.floor ? this.g.walks?.roomAt(x, z, support.y) : undefined;
+    const atLectern =
+      support?.floor === 2 && !!sign && nearEconomicsLectern(closest.name, sign, x, z);
+    if (atLectern) this.classroomLectern ??= new ClassroomLectern(this);
+    this.classroomLectern?.offer(atLectern);
     const classroom = sign?.code;
     const onFoot = support?.deck.count
       ? "楼梯"
@@ -428,18 +529,30 @@ export class Input {
                     : local && local !== closest.name
                       ? "步行"
                       : closest.en.toUpperCase())) +
-        (this.g.height > 1 ? "  ·  ↑ " + Math.round(this.g.height) + " m" : ""),
+        (this.g.height > 1 ? "  ·  高度 " + Math.round(this.g.height) + " m" : ""),
     );
     text("count", this.g.visited.size + " / " + stops.length);
     this.updateRoute();
+    this.cameraAction();
     const route = this.walk?.guide;
+    const onward = this.arrival?.outside
+      ? "学生事务大厅 · 室内暂未开放  ›  去颂恩楼前庭"
+      : this.nextStop && "下一站 · " + this.nextStop.name;
+    const arrivalHint = onward
+      ? undefined
+      : approach === "b382419" || this.arrival?.key === "b382419"
+        ? "祖营楼 · 仅外观"
+        : this.arrival?.key === "b377588"
+          ? "颂恩楼 · 可上正阶参观门廊"
+          : undefined;
     guide(
       this.g,
       this.goal,
       this.waypoint,
       route,
       !!this.walk && !route && !this.walk.failed,
-      sign?.hint ?? support?.deck.hint,
+      sign?.hint ?? support?.deck.hint ?? arrivalHint,
+      this.g.walkingOnGround ? onward : undefined,
     );
     // The radar shows no moving traffic. Repaint after a route calculation,
     // a change to the survey or a change in the actual markers.
@@ -462,6 +575,7 @@ export class Input {
   }
   interact = () => {
     if (this.recital?.enter()) return;
+    if (this.classroomLectern?.enter()) return;
     // A map jump can put a walker beside a car that was out of range.
     // Do not start driving until its body has actually joined the scene.
     if (
@@ -539,10 +653,10 @@ export class Input {
   }
   finishTravel(result: string, goal = -1, destination?: string) {
     this.clearInput();
+    this.selectGoal(goal);
     this.arrival = destination
       ? { x: this.g.subject.x, z: this.g.subject.z, name: destination }
       : undefined;
-    this.selectGoal(goal);
     this.menu.close();
     el("compact").hidden = true;
     this.refresh(performance.now() / 1000);
@@ -704,10 +818,12 @@ export class Input {
     hint.textContent = this.g.driving
       ? "点击地图，连人带车传送到选中位置"
       : "点地名步行导航，点地图传送。红点是停车处";
-    if (this.goal >= 0 || this.waypoint?.navigate) {
+    if (this.goal >= 0 || this.waypoint?.navigate || this.nextStop) {
       const cancel = document.createElement("button");
       cancel.textContent = "取消导航";
-      hint.textContent = this.waypoint?.name ?? stops[this.goal]!.name;
+      hint.textContent = this.nextStop
+        ? "下一站 · " + this.nextStop.name
+        : (this.waypoint?.name ?? stops[this.goal]!.name);
       cancel.onclick = () => {
         this.selectGoal(-1);
         this.menu.close();
@@ -739,11 +855,11 @@ export class Input {
       }),
     );
     el("instructions").textContent = this.mobile
-      ? "左手推住摇杆，右手滑动环顾，点摩托或靠近跑车点上车，车旁可点换车。开车时左手转向，右手可在油门和刹车间滑动。摇杆回中，刹停再下车。点腾云起飞，骑摩托时展开飞翼。空中可切换飞行方式和视角。右手在上升和下降之间滑动，松开双手悬停。点降落后用摇杆调整落点，松手自动降落，落地前可点复飞。近水自动上艇，水面也可腾云。"
+      ? "左手推住摇杆，右手滑动环顾，点摩托或靠近跑车点上车，车旁可点换车。开车时左手转向，右手可在油门和刹车间滑动。摇杆回中，刹停再下车。点腾云起飞，骑摩托时展开飞翼。空中可切换飞行方式和视角。右手在上升和下降之间滑动，松开双手悬停。点降落后用摇杆调整落点，松手自动降落，落地前可点复飞。芙蓉湖岸边点上艇，水面也可腾云。"
       : (this.canLock
           ? "单击画面锁定鼠标，移动鼠标环顾。按 Esc 释放，再按一次暂停。"
           : "Esc 暂停。") +
-        "拖动环顾，C 回正。WASD 移动，Shift 加速，M 小地图。F 腾云，再按 F 降落。WASD 或方向键调整落点，松手自动降落，落地前可按 F 复飞。B 骑摩托，空中切换飞翼和个人飞行。空格上升，Q 下降，V 切换人称。入水自动上艇。在车旁按 X 换车，E 上下车，空格刹车。";
+        "拖动环顾，C 回正。WASD 移动，Shift 加速，M 小地图。F 腾云，再按 F 降落。WASD 或方向键调整落点，松手自动降落，落地前可按 F 复飞。B 骑摩托，空中切换飞翼和个人飞行。空格上升，Q 下降，V 切换人称。芙蓉湖岸边按 E 上艇。在车旁按 X 换车，E 上下车，空格刹车。";
     this.refreshOptions();
     this.menu.showModal();
     afterPlayable(() => {
@@ -878,7 +994,7 @@ export class Input {
         this.notify("暂时无法打开反馈，请检查网络后重试");
       }
     };
-    el("center").onclick = () => this.g.recenter();
+    el("center").onclick = this.centerView;
     el("enter").onclick = this.interact;
     el("changeCar").onclick = this.changeCar;
     const flight = () => {
@@ -929,10 +1045,7 @@ export class Input {
       if (e.code === "KeyV") return perspective();
       this.keys.add(e.code);
       if (e.code === "KeyE") this.interact();
-      if (e.code === "KeyC") {
-        if (this.navigation) this.navigation.following = false;
-        this.g.recenter();
-      }
+      if (e.code === "KeyC") this.centerView();
       if (e.code === "KeyM") {
         e.preventDefault();
         el("compact").hidden = !el("compact").hidden;
@@ -1118,6 +1231,10 @@ export class Input {
     el("target").onclick = () => {
       if (this.trials?.active || this.ride?.active) return;
       if (el("target").dataset.route === "inscription") return this.readInscription?.();
+      if (el("target").dataset.route === "next") {
+        if (this.arrival?.outside) return this.followPoint(songenForecourt, false);
+        return this.nextStop?.start();
+      }
       const walk = this.navigation;
       if (!walk?.aim) return;
       walk.toggleFollow();
@@ -1163,12 +1280,16 @@ export class Input {
         const i = this.g.tick(step, guided?.x ?? x, guided?.y ?? y, sprint, brake, lift);
         if (this.trials?.active) {
           if (this.trials.step(step)) break;
-        } else if (i !== -1)
+        } else if (i !== -1) {
+          const count = this.g.visited.size;
+          const hint = count === 1 ? " · 附近可另行打卡收集护照印章" : "";
           this.notify(
-            this.g.visited.size === stops.length
+            count === stops.length
               ? `地标探索完成 · ${gameTitle}`
-              : "已到访 · " + stops[i]!.name,
+              : `探索 ${count}/${stops.length} · 已点亮${stops[i]!.name}${hint}`,
+            { duration: hint ? 4800 : 2400, discovery: true },
           );
+        }
         dt -= step;
       }
       this.refresh(time);

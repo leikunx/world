@@ -122,6 +122,38 @@ test("keyboard, car and map preserve a walking destination and cancel cleanly", 
   await expect(page.locator("#hud")).toBeVisible();
 });
 
+test("camera reset keeps a misaligned reduced-motion walk active", async ({ page }) => {
+  test.setTimeout(45000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator("#pause").click();
+  await destination(page, 6).click();
+  await ready(page);
+  const target = route(page);
+  await expect(target).toContainText("颂恩楼");
+  await page.keyboard.press("g");
+  await expect(target).toHaveAttribute("aria-pressed", "true");
+  const bearing = () =>
+    page.locator("#bearing").evaluate((arrow) => {
+      const radians = arrow.style.transform.match(/\((.*)rad/)?.[1];
+      return radians === undefined ? NaN : Number(radians);
+    });
+  for (const reset of [() => page.locator("#center").click(), () => page.keyboard.press("c")]) {
+    const player = await page.evaluate(() => {
+      // Represent the difference between camera and route heading after a bend.
+      window.game.view += Math.PI / 2;
+      return { ...window.game.player };
+    });
+    await expect.poll(bearing).toBeCloseTo(-Math.PI / 2, 2);
+    await reset();
+    await expect.poll(bearing).toBeCloseTo(0, 2);
+    await expect(target).toHaveAttribute("aria-pressed", "true");
+    expect(await page.evaluate(() => ({ ...window.game.player }))).toEqual(player);
+  }
+  await page.keyboard.press("c");
+  await expect(target).toHaveAttribute("aria-pressed", "false");
+  await expect(target).toContainText("颂恩楼");
+});
+
 test("a delayed guide request cannot replace a new destination or resurrect a cancelled walk", async ({
   page,
 }) => {

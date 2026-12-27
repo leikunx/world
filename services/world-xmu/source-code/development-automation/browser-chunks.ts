@@ -184,8 +184,9 @@ export function moduleGroup(id: string) {
   if (/^(model|siming|hero|changfeng)-transfer\.ts$/.test(file)) return "launch";
   if (file === "opening-route.ts") return "launch";
   // Both camera and chassis motion run with the streets loaded from the first frame.
-  // The first radar and the proximity checks both use these coordinates.
-  if (/^(ziqin-frame|chen-plaza)\.ts$/.test(file)) return "streets";
+  // The first radar and proximity prompts also read the building approaches.
+  if (/^(ziqin-frame|chen-plaza|haibin-lots|building-approach|classroom-lectern)\.ts$/.test(file))
+    return "streets";
   if (/^(map-survey|outline-transfer|chase-motion|drive-motion)\.ts$/.test(file)) return "streets";
   if (
     /^(draw-scene|gate-clearance|road-markings|gate-gardens|foundation|building-grades|relief|kindergarten-bank|kindergarten-ground|terrain|grades|noise|beach-profile|swans|atmosphere|campus|static-batches|plants|gate-stone|signs)\.ts$/.test(
@@ -199,6 +200,8 @@ export function moduleGroup(id: string) {
   // The chase camera reads the same ground, gate and dock heights at the
   // first playable frame. Share their chunk without an extra request.
   if (file === "follow-camera.ts") return "gates";
+  // Window detail and roof contacts use the static building geometry.
+  if (file === "roof-surfaces.ts" || file === "window-detail.ts") return "gates";
   // Frame scheduling and the coastal path are also used without a crowd.
   // Keep both out of the optional pedestrian import (including remote saves).
   if (["standby.ts", "hulishan-line.ts", "car-preview.ts", "touch-actions.ts"].includes(file))
@@ -219,9 +222,10 @@ export function moduleGroup(id: string) {
   if (file === "vehicle.ts" || file === "sport-trim.ts") return "electric-coupe";
   // The opening minimap uses the shoreline path. Walking and driving also
   // need the stair profiles before the district meshes arrive.
-  // Sports cameras read the full grid on first use.
+  // Shore boarding shares the movement collision checks. Sports cameras
+  // read the full grid on first use.
   if (
-    /^(game|sound|stair-profile|obstacle-grid|college-steps|nanguang-plan|hillside-steps|fengyu-plan|kindergarten-steps|library-steps|reservoir-path|reservoir-loop|actors|hero|details)\.ts$/.test(
+    /^(game|sound|stair-profile|obstacle-grid|college-steps|nanguang-plan|hillside-steps|fengyu-plan|kindergarten-steps|library-steps|reservoir-path|reservoir-loop|shore-boarding|actors|hero|details)\.ts$/.test(
       file,
     )
   )

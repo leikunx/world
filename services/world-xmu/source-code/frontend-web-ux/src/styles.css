@@ -310,11 +310,26 @@ svg {
   opacity: 1;
   -webkit-text-fill-color: currentColor;
 }
-#target:is([data-route="ready"], [data-route="inscription"]) {
+#target:is([data-route="ready"], [data-route="inscription"], [data-route="next"]) {
   color: #87fff0;
   font-variant-numeric: tabular-nums;
   min-height: 36px;
   box-shadow: inset 0 0 0 1px #70efd870;
+}
+#center[data-aim] {
+  color: #103b3a;
+  background: #93f4dd;
+  font-weight: 650;
+  padding: 0;
+}
+#center[data-aim] svg {
+  display: none;
+}
+#center[data-aim]::after {
+  content: attr(data-aim);
+  font-size: 12px;
+  width: 2.1em;
+  line-height: 1.12;
 }
 #target[aria-pressed="true"] {
   background: #93f4dd;
@@ -423,7 +438,7 @@ body.mobile #target[data-route]:not([data-route=""]) {
   overflow-wrap: anywhere;
   line-height: 16px;
 }
-body.mobile #target:is([data-route="ready"], [data-route="inscription"]) {
+body.mobile #target:is([data-route="ready"], [data-route="inscription"], [data-route="next"]) {
   min-height: 44px;
 }
 dialog {

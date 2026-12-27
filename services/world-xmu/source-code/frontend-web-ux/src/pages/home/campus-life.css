@@ -303,6 +303,16 @@
     top: calc(var(--top) + 160px);
   }
 }
+@media (max-width: 1020px) and (min-height: 501px) {
+  body.mobile #hud #notice.discovery {
+    top: 35%;
+  }
+}
+@media (max-width: 519px) and (min-height: 640px) {
+  body.mobile #hud #notice.discovery {
+    top: 39%;
+  }
+}
 @media (max-height: 500px) {
   #stampDock,
   #onlineDock {

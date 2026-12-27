@@ -1,0 +1,128 @@
+#demandExercise {
+  box-sizing: border-box;
+  width: min(464px, 94vw);
+  max-height: 94dvh;
+  padding: clamp(14px, 3.4vw, 24px);
+  background: #f8f1df;
+  color: #243931;
+  border: 1px solid #e2d3b0;
+  border-radius: 18px;
+  box-shadow: 0 14px 45px #14231b5c;
+  touch-action: pan-y;
+}
+#demandExercise::backdrop {
+  background: #182a2787;
+}
+#demandExercise p,
+#demandExercise h2,
+#demandExercise figure {
+  margin: 0;
+}
+#demandExercise .demand-room {
+  color: #4d604d;
+  font: 650 0.82rem/1.4 system-ui;
+}
+#demandExercise #demandTitle {
+  font-size: clamp(1.3rem, 5.5vw, 1.65rem);
+  line-height: 1.28;
+  margin-block: 4px 7px;
+}
+#demandExercise #demandDirections,
+#demandExercise #demandResult {
+  color: #29463b;
+  font: 0.9rem/1.5 system-ui;
+}
+#demandExercise .demand-board {
+  margin-block: 13px 12px;
+  border: 3px solid #a17c58;
+  border-radius: 9px;
+  padding: 10px 10px 4px;
+  background: #21483b;
+  color: #f6edce;
+}
+.demand-board figcaption {
+  font-size: 0.97rem;
+  font-weight: 650;
+  margin-left: 4px;
+}
+.demand-board svg {
+  width: 100%;
+  height: auto;
+  max-height: 27dvh;
+  display: block;
+  margin: 2px auto 0;
+  stroke: none;
+  font: 13px system-ui;
+}
+.demand-board text {
+  fill: #f6edce;
+}
+.demand-grid {
+  stroke: #8daa9780;
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+.demand-axes {
+  stroke: #e8e7c9;
+  stroke-width: 1.5;
+}
+.demand-line {
+  stroke: #aee4cd;
+  stroke-width: 2.5;
+}
+#demandPoint {
+  fill: #ffd484;
+  stroke: #382c13;
+  stroke-width: 1.5;
+  transition: transform 180ms ease-out;
+}
+#demandExercise fieldset {
+  border: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+#demandExercise legend {
+  font-size: 0.86rem;
+  font-weight: 650;
+  padding: 0;
+}
+.demand-prices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 7px;
+}
+#demandExercise button {
+  min-height: 44px;
+  touch-action: manipulation;
+  border: 1px solid #76887c;
+  border-radius: 8px;
+  font: 650 0.95rem system-ui;
+}
+.demand-prices button[aria-pressed="true"] {
+  background: #21483b;
+  color: #fff5d9;
+  border-color: #21483b;
+}
+#demandExercise button:focus-visible {
+  outline: 2px solid #245d49;
+  outline-offset: 2px;
+}
+#demandExercise button:hover {
+  border-color: #263d31;
+}
+#demandResult {
+  min-height: 3em;
+}
+.demand-close {
+  width: 100%;
+  color: #243931;
+  background: #e9dfc2;
+  margin-top: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #demandPoint {
+    transition: none;
+  }
+}

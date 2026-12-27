@@ -1,4 +1,5 @@
 import type { Campus } from "./campus";
+import { economicsCourse, lecternAcross, lecternFromBack } from "./classroom-lectern";
 import { type Finishes, lettering } from "./interior-finish";
 import { partition } from "./stairwell";
 import { walks } from "./walk-surfaces";
@@ -60,7 +61,7 @@ function board(
   // Example lessons only. The graph and equation must agree even in
   // the cheaper graphics tier. Stagger topics between adjacent rooms.
   const topic = (Number(code[0]) + Number(code[2])) % 4;
-  const economics = course === "经济学原理",
+  const economics = course === economicsCourse,
     marine = course === "海洋科学",
     physics = course === "大学物理";
   const formula = economics
@@ -80,6 +81,18 @@ function board(
   lettering(c, course, x - 1.18, y + 2.36, z + 0.11, 3, 0.36, "transparent", "#f2e6bc");
   lettering(c, formula, x - 1.18, y + 1.86, z + 0.11, 3.29, 0.305, "transparent", "#dfebdc");
   lettering(c, note, x - 1.18, y + 1.407, z + 0.11, 3.32, 0.285, "transparent", "#dfebdc");
+  if (economics && code === "202")
+    lettering(
+      c,
+      "讲台练习 · 试调价",
+      x - 1.18,
+      y + 1.12,
+      z + 0.11,
+      3.32,
+      0.19,
+      "transparent",
+      "#f2e6bc",
+    );
   const zero = economics ? 1.22 : 1.78;
   c.box(x + 1.59, y + zero, z + 0.116, 2.06, 0.016, 0.015, "#f0e5b6");
   c.box(x + 0.648, y + 1.85, z + 0.119, 0.018, 1.35, 0.011, "#f0e5b6");
@@ -166,8 +179,8 @@ export function classroom(
     }
   }
   board(c, mid, y, back + 0.233, course, side, code);
-  const x = mid + side * 2.06,
-    z = back + 2.12;
+  const x = mid + side * lecternAcross,
+    z = back + lecternFromBack;
   partition(c, [x - 0.72, x + 0.72, z - 0.364, z + 0.364], y, y + 0.945, walnut);
   c.box(x, y + 0.989, z, 1.65, 0.086, 0.84, ash);
   c.box(x, y + 1.13, z - 0.13, 0.059, 0.24, 0.07, frame);

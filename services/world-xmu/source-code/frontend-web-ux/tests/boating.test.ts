@@ -35,7 +35,6 @@ function roundTrip(g: Game) {
 }
 
 for (const [label, x, z, yaw, level] of [
-  ["芙蓉湖", -541, -241, -Math.PI / 2, furongLevel + 0.013],
   ["情人谷", -101, -362, 0, lakeLevel + 0.018],
   ["白城海面", -276, 306, Math.PI, -0.15],
 ] as const) {
@@ -55,6 +54,67 @@ for (const [label, x, z, yaw, level] of [
     expect(copy.solid(copy.player.x, copy.player.z, 0.34)).toBe(false);
   });
 }
+
+test("Furong visitors can turn away, board deliberately and steer back onto land", () => {
+  const g = world();
+  const start = { x: -541, z: -241 };
+  expect(g.teleport(start, -Math.PI / 2)).toBe(true);
+  expect(g.canBoardFurong).toBe(false);
+  frames(g, 120, 1);
+  expect(g.boating).toBe(false);
+  expect(waterHeight(g.player.x, g.player.z)).toBeUndefined();
+  expect(g.canBoardFurong).toBe(true);
+  const onShore = roundTrip(g);
+
+  frames(g, 45, -1);
+  expect(g.canBoardFurong).toBe(false);
+  expect(g.boating).toBe(false);
+
+  expect(onShore.interact()).toBe("");
+  expect(onShore.boating).toBe(true);
+  expect(onShore.height).toBeCloseTo(furongLevel + 0.013, 4);
+  expect(onShore.stride).toBe(0);
+  const boat = roundTrip(onShore);
+  frames(boat, 90, -1);
+  expect(boat.boating).toBe(false);
+  expect(boat.solid(boat.player.x, boat.player.z, 0.34)).toBe(false);
+});
+
+test("the reviewer’s sideways route remains a dry walk with the same view", () => {
+  const g = world();
+  const start = { x: -655.72, z: -328.51 };
+  const view = 4.195319566112448;
+  const pitch = -0.285;
+  expect(g.teleport(start, view, pitch)).toBe(true);
+  g.manualView = 1;
+  for (let i = 0; i < 520; i++) {
+    g.tick(1 / 60, -1, 0, false, false);
+    expect(g.boating).toBe(false);
+    expect(waterHeight(g.player.x, g.player.z)).toBeUndefined();
+  }
+  expect(g.player.x - start.x).toBeGreaterThan(12);
+  expect(g.player.z - start.z).toBeGreaterThan(8);
+  expect(g.view).toBe(view);
+  expect(g.pitch).toBe(pitch);
+});
+
+test("Furong boarding needs a clear, loaded step from the bank", () => {
+  const g = world();
+  expect(g.teleport({ x: -545.6, z: -241 }, -Math.PI / 2)).toBe(true);
+  expect(g.canBoardFurong).toBe(true);
+  const onShore = g.snapshot();
+  g.obstacles.push({ x: -546.25, z: -241, w: 0.12, d: 6, height: 2 });
+  expect(g.canBoardFurong).toBe(false);
+  expect(g.interact()).not.toBe("");
+  expect(g.snapshot()).toEqual(onShore);
+  g.obstacles.pop();
+  g.canTravel = () => false;
+  expect(g.interact()).toContain("载入");
+  expect(g.snapshot()).toEqual(onShore);
+  g.canTravel = () => true;
+  expect(g.interact()).toBe("");
+  expect(g.boating).toBe(true);
+});
 
 test("flight can resume during a drop, restore in midair and launch from water", () => {
   const g = world();
@@ -171,6 +231,9 @@ test("Furong island supports walking, reboarding and loaded saves", () => {
   expect(walk.player).toMatchObject(island);
   expect(walk.boating || walk.firstPerson).toBe(false);
   frames(walk, 24, 1);
+  expect(walk.boating).toBe(false);
+  expect(walk.canBoardFurong).toBe(true);
+  expect(walk.interact()).toBe("");
   expect(walk.boating).toBe(true);
   expect(walk.height).toBeCloseTo(furongLevel + 0.013);
   const boat = roundTrip(walk);
