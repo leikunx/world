@@ -102,7 +102,14 @@ test.each([false, true])(
     const game = fixture(high);
     const [x, z] = taiwanFront.walk;
     const [u, v] = taiwanFront.look;
-    const to = { x, z, entrance: { x: u, z: v }, key: taiwanKey, pitch: taiwanFront.pitch };
+    const to = {
+      x,
+      z,
+      name: "台湾研究院",
+      entrance: { x: u, z: v },
+      key: taiwanKey,
+      pitch: taiwanFront.pitch,
+    };
     expect(taiwanFrontAt(x, z)).toBe(taiwanKey);
     expect(taiwanFrontAt(-995.83, -341.28)).toBe(taiwanKey);
     expect(taiwanFrontAt(-1011.49, -346.63)).toBeUndefined();
@@ -120,7 +127,7 @@ test.each([false, true])(
     expect(distance(game.player, point(0, 2.24))).toBeGreaterThan(3);
     expect(game.solid(game.player.x, game.player.z, 0.34)).toBe(false);
     expect(game.footSupport).toBeUndefined();
-    driveGuide(game, from);
+    driveGuide(game, { ...from, name: "同安二" });
     expect(game.relocations).toBe(relocations);
   },
   15000,

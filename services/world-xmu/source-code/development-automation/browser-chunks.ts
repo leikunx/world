@@ -231,6 +231,8 @@ export function moduleGroup(id: string) {
   if (file === "frame-loop.ts" || file === "bike-chassis.ts") return "actors";
   // The opening buses reuse the rounded vehicle geometry.
   if (file === "danan-bus.ts") return "actors";
+  // Proximity scheduling uses the opening collision and transfer state.
+  if (file === "nearby.ts") return "actors";
   // Character visuals share the opening rig chunk. The leg solver reads
   // ground contact from the game, so keep the game and chassis below it.
   if (
@@ -241,7 +243,9 @@ export function moduleGroup(id: string) {
     return "roster-paint";
   // The chase camera uses the terrain and the same close-range bounds as
   // district frontage. Keep it with the opening rig that already imports gates.
-  if (/^(follow-camera|slope-camera|chemistry-camera|chemistry-plinth|lu-approach)\.ts$/.test(file))
+  if (
+    /^((follow|slope|chemistry|taiwan)-camera|chemistry-(plan|plinth)|lu-approach)\.ts$/.test(file)
+  )
     return "roster-paint";
   // Each car imports the shared hardware. A tour or distant save needs neither.
   if (/^sport-(panels|plate|wheels)\.ts$/.test(file)) return "car-parts";
@@ -310,6 +314,10 @@ export function moduleGroup(id: string) {
   )
     return "east";
   if (/^(dusk|postcard|nature)-/.test(file) && !file.endsWith("-scenes.ts")) return "gardens";
+  // The chemistry rebuild and other district buildings share entrance geometry.
+  // Keep the helpers upstream of both to avoid a cycle through the paving.
+  if (/^(college-kit|frontage)\.ts$/.test(file)) return "college-entrances";
+  if (/^chemistry-(site|annex|hall|stairs|link)\.ts$/.test(file)) return "chemistry-site";
   // The campus buildings and sports grounds are drawn together. Share
   // one existing district chunk and keep room for new scenery.
   if (
@@ -319,7 +327,7 @@ export function moduleGroup(id: string) {
   )
     return "colleges";
   if (
-    /^(college-.+|architecture|fengyu|historic|songen|jiannan|ziqin|frontage)\.ts$/.test(file) &&
+    /^(college-.+|architecture|fengyu|historic|songen|jiannan|ziqin)\.ts$/.test(file) &&
     file !== "college-scenes.ts"
   )
     return "colleges";
