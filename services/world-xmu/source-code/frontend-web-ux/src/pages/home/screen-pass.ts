@@ -1,3 +1,4 @@
+import { detectTier } from "../../shared/quality";
 import { sceneDraw } from "./draw-scene";
 import * as T from "three";
 
@@ -6,6 +7,7 @@ import * as T from "three";
 const shader = `
 uniform sampler2D frame;
 uniform float aerial;
+uniform bool traceReflections;
 uniform sampler2D depthMap;
 uniform mat4 invProjection;
 uniform mat4 project;
@@ -62,7 +64,7 @@ void main(){
   vec3 p=pointAt(tex);
   if(p.z> -380. || aerial>.05){
     vec3 n=normalize(cross(tangentAt(p,vec2(pixel.x,0.)),tangentAt(p,vec2(0.,pixel.y))));
-    if(raw.a<.91 && aerial<.05)color=reflection(p,n,color,1.-raw.a);
+    if(traceReflections && raw.a<.91 && aerial<.05)color=reflection(p,n,color,1.-raw.a);
     color*=mix(ambient(p,n),1.,smoothstep(100.,380.,-p.z)*(1.-aerial));
     if(aerial>.05){
       vec3 avg=(texture2D(frame,tex+vec2(pixel.x,0.)).rgb+
@@ -87,13 +89,15 @@ export function screenPass(renderer: T.WebGLRenderer, camera: T.PerspectiveCamer
   const target = new T.WebGLRenderTarget(1, 1, {
     type: renderer.extensions.has("EXT_color_buffer_float") ? T.HalfFloatType : T.UnsignedByteType,
     depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType),
-    samples: 2,
+    samples: detectTier() === "mobile" ? 0 : 2,
   });
   const pixel = new T.Vector2();
   const aerial = { value: 0 };
+  const traceReflections = { value: true };
   const material = new T.ShaderMaterial({
     uniforms: {
       aerial,
+      traceReflections,
       pixel: { value: pixel },
       frame: { value: target.texture },
       depthMap: { value: target.depthTexture },
@@ -114,6 +118,7 @@ export function screenPass(renderer: T.WebGLRenderer, camera: T.PerspectiveCamer
   function compose(scene: T.Scene) {
     const { width, height } = renderer.domElement;
     aerial.value = T.MathUtils.smoothstep(camera.near, 9, 18);
+    traceReflections.value = renderer.domElement.dataset.effects !== "reduced";
     target.setSize(width, height);
     pixel.set(1 / width, 1 / height);
     renderer.setRenderTarget(target);

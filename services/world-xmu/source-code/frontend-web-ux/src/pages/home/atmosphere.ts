@@ -1,4 +1,5 @@
-import { eveningSky, eveningSea, afterglowSky } from "./evening";
+import { detectTier } from "../../shared/quality";
+import { eveningSky, eveningSea, afterglowSky, eveningLake } from "./evening";
 import { beachLimits, oceanSurface, seaLevel, tideTime } from "./beach-profile";
 import sails from "../../../../../data/survey/landmark-shells/sails.json" with { type: "json" };
 import { studyLight } from "./light-study";
@@ -52,7 +53,7 @@ void main(){
  float field=fbm(uv+vec2(fbm(uv*2.0),0.));
  vec3 vapor=mix(vec3(.61,.82,.98),vec3(1.,.98,.88),smoothstep(.42,.68,field));
  col=mix(col,vapor,smoothstep(.545,.665,field)*smoothstep(.01,.15,up));
- col=skyColor(dir,col);
+ if (amberWeight < .5) col=skyColor(dir,col);
  col+=vec3(1.,.71,.37)*(.34*pow(glare,6.)+.8*pow(glare,75.)+2.*smoothstep(.9991,.9995,glare));
 ` +
   eveningSky +
@@ -146,9 +147,15 @@ void main(){
  } else {
  vec4 coord=mirrorView*vec4(pos,1.);
  vec2 uvw=.5+.5*coord.xy/coord.w;
- uvw+=vec2(f-.5,g-.5)*vec2(.014,.047);
- vec3 reflection=texture2D(mirror,uvw).rgb;
- col=mix(vec3(.027,.112,.064),reflection*.73,.24+.57*fresnel)+vec3(.105,.18,.12)*(f+g-.98);
+ if (amberWeight>.5 && pos.y<20.) {
+` +
+  eveningLake +
+  `
+ } else {
+   uvw+=vec2(f-.5,g-.5)*vec2(.014,.047);
+   vec3 reflection=texture2D(mirror,uvw).rgb;
+   col=mix(vec3(.027,.112,.064),reflection*.73,.24+.57*fresnel)+vec3(.105,.18,.12)*(f+g-.98);
+ }
  }
  }
  float heightFade=smoothstep(70.,350.,cameraPosition.y);
@@ -211,7 +218,9 @@ function water(scene: T.Scene, inland: boolean, target: T.WebGLRenderTarget, vie
     vertexShader,
     fragmentShader: ripples.replace(
       "vec4(col,1.)",
-      inland ? "vec4(col,.49)" : "vec4(col,mix(.49,.93,max(nightWeight,amberWeight)))",
+      inland
+        ? "vec4(col,mix(.49,.94,amberWeight))"
+        : "vec4(col,mix(.49,.93,max(nightWeight,amberWeight)))",
     ),
     uniforms: {
       ...uniforms,
@@ -244,7 +253,9 @@ function water(scene: T.Scene, inland: boolean, target: T.WebGLRenderTarget, vie
 // Reflect only the lake at reduced resolution. Use the same projection for
 // sampling between updates so a moving camera doesn't pull the reflection along.
 function reflection(scene: T.Scene, tier: string) {
-  const w = tier === "high" ? 1024 : tier === "mobile" ? 256 : 512;
+  const mobileHigh = tier === "high" && detectTier() === "mobile";
+  const cadence = mobileHigh ? 0.054 : tier === "high" ? 0.032 : tier === "mobile" ? 0.125 : 0.075;
+  const w = mobileHigh ? 640 : tier === "high" ? 1024 : tier === "mobile" ? 256 : 512;
   const target = new T.WebGLRenderTarget(w, w * 0.625);
   const mirror = new T.PerspectiveCamera(),
     view = new T.Matrix4();
@@ -267,11 +278,12 @@ function reflection(scene: T.Scene, tier: string) {
     // lake must refresh the shared mirror even inside the frame interval.
     const upper = Math.hypot(x + 32, z + 410) <= 260;
     const current = upper ? valley : lake;
+    const interval =
+      tier === "high" && renderer.domElement.dataset.effects === "reduced" ? 0.09 : cadence;
     if (
       y > 100 ||
       (!upper && Math.hypot(x + 628, z + 254) > 260) ||
-      (lastLake === current &&
-        t - last < (tier === "high" ? 0.032 : tier === "mobile" ? 0.125 : 0.075))
+      (lastLake === current && t - last < interval)
     )
       return;
     camera.updateMatrixWorld();
@@ -321,7 +333,6 @@ export function atmosphere(scene: T.Scene, tier: string) {
     depthWrite: false,
     side: T.BackSide,
   });
-  if (tier === "high") streamSky();
   const sky = new T.Mesh(new T.SphereGeometry(2240, 32, 20), mat);
   sky.renderOrder = 2;
   scene.add(sky);
@@ -331,6 +342,7 @@ export function atmosphere(scene: T.Scene, tier: string) {
   // over the first second with the full campus, including after a fast lift.
   let clearAt: number | undefined;
   return (t: number, camera: T.PerspectiveCamera, renderer: T.WebGLRenderer) => {
+    if (tier === "high") streamSky(studyLight.amberWeight.value > 0.5);
     sky.position.copy(camera.position);
     if (scene.userData.streamingGate) clearAt = t + 1;
     const haze = clearAt === undefined ? 0 : T.MathUtils.smoothstep(clearAt - t, 0, 1);

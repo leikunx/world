@@ -29,9 +29,9 @@ export function setLight(scene: T.Scene, sun: T.DirectionalLight, mode: number) 
   sun.intensity = late ? 0.155 : night ? 0.42 : amber ? 2.39 : cloudy ? 0.78 : 3.46;
   for (const child of scene.children) {
     if (child instanceof T.HemisphereLight) {
-      child.color.set(late ? 0x90aec7 : night ? 0x7996cc : amber ? 0xe5c2c0 : 0xd7e7ff);
-      child.groundColor.set(late ? 0x887563 : night ? 0x948677 : 0xc2b3a9);
-      child.intensity = late ? 0.53 : night ? 0.48 : cloudy ? 2.57 : amber ? 0.987 : 1.29;
+      child.color.set(late ? 0x90aec7 : night ? 0x7996cc : amber ? 0xffe3dc : 0xd7e7ff);
+      child.groundColor.set(late ? 0x887563 : night ? 0x948677 : amber ? 0xc6bdc3 : 0xc2b3a9);
+      child.intensity = late ? 0.53 : night ? 0.48 : cloudy ? 2.57 : amber ? 1.35 : 1.29;
     }
   }
   if (scene.fog)

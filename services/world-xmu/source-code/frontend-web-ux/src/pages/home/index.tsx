@@ -42,6 +42,9 @@ function Menu() {
         </button>
       </div>
       <section id="experience" aria-label="漫游选项">
+        <button id="lakeFlight" title="第一人称悬停在芙蓉湖上空">
+          湖上晚霞
+        </button>
         <button id="hour" title="调整光照 (N)">
           时段
         </button>
@@ -52,6 +55,17 @@ function Menu() {
         <a href="/sky-view?mode=sandbox" target="_blank" rel="noopener">
           校园沙盘 ↗
         </a>
+        <div id="graphicsOptions" role="group" aria-label="画质">
+          <button id="qualityLow" aria-pressed="false">
+            低画质
+          </button>
+          <button id="qualityHigh" aria-pressed="false">
+            高画质
+          </button>
+          <small id="qualityStatus" role="status">
+            切换时保存位置并刷新
+          </small>
+        </div>
       </section>
       <div className="columns">
         <TravelMap />

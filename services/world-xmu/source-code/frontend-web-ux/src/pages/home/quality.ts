@@ -1,10 +1,12 @@
 import { loadDistrictShaders, sceneDraw } from "./draw-scene";
 import type * as T from "three";
-import { profiles, renderRatio, type Tier } from "../../shared/quality";
+import { detectTier, renderRatio, type Tier } from "../../shared/quality";
+import { adjustScale } from "../../shared/game-quality";
 
 export function resolution(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera, grade: Tier) {
   const canvas = renderer.domElement;
-  const { minimum } = profiles[grade];
+  const phone = detectTier() === "mobile";
+  const mobileHigh = phone && grade === "high";
   // Optional full-resolution stills. Play keeps its adaptive frame budget.
   const still = new URLSearchParams(location.search).get("still") === "4k" && grade === "high";
   let scale = 1,
@@ -17,10 +19,16 @@ export function resolution(renderer: T.WebGLRenderer, camera: T.PerspectiveCamer
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
+    const full = renderRatio(grade, w, h, devicePixelRatio);
+    const budget = mobileHigh ? Math.min(full, 1.75, Math.sqrt(1350000 / (w * h))) : full;
     const ratio =
       still && !document.getElementById("viewfinder")?.hidden
         ? Math.min(devicePixelRatio, 4096 / Math.max(w, h), Math.sqrt(12582912 / (w * h)))
-        : renderRatio(grade, w, h, devicePixelRatio) * (mapStill ? 1 : scale);
+        : budget * (mapStill ? 1 : scale);
+    // Preserve material maps and direct lighting. Pause screen-space
+    // reflection tracing while the drawing buffer is under sustained load.
+    const economize = grade === "high" && !mapStill && scale < 0.78;
+    canvas.dataset.effects = economize ? "reduced" : "full";
     renderer.setSize(Math.round(w * ratio), Math.round(h * ratio), false);
     camera.aspect = w / h;
     if (document.getElementById("viewfinder")?.hidden) camera.fov = w < h ? 66 : 61;
@@ -49,7 +57,12 @@ export function resolution(renderer: T.WebGLRenderer, camera: T.PerspectiveCamer
         eye.copy(camera.position);
         direction.copy(camera.quaternion);
       }
-      const settled = !!document.getElementById("viewfinder")?.dataset.bird && t - moved > 0.32;
+      const lake =
+        camera.position.y < 100 &&
+        Math.hypot(camera.position.x + 628, camera.position.z + 254) < 155;
+      const settled =
+        (!!document.getElementById("viewfinder")?.dataset.bird && t - moved > 0.32) ||
+        (lake && t - moved > 0.85);
       if (settled !== mapStill) {
         mapStill = settled;
         resize();
@@ -61,8 +74,7 @@ export function resolution(renderer: T.WebGLRenderer, camera: T.PerspectiveCamer
     if (dt < 200) avg += 0.055 * (dt - avg);
     if (t < next) return;
     const previous = scale;
-    const slow = grade === "high" ? 22 : 29;
-    scale = Math.max(minimum, Math.min(1, scale + (avg > slow ? -0.12 : avg < 17.6 ? 0.06 : 0)));
+    scale = adjustScale(scale, avg, grade, phone);
     if (previous !== scale) resize();
     next = t + 1.6;
   };
@@ -108,6 +120,6 @@ function announce(canvas: HTMLCanvasElement, tier: Tier) {
   document.getElementById("quality")!.textContent = high
     ? "高画质 · AO / SSR · 三级阴影"
     : tier === "mobile"
-      ? "移动端 · 流畅模式"
+      ? "低画质 · 流畅模式"
       : "均衡画质";
 }

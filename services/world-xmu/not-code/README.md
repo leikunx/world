@@ -6,9 +6,17 @@ Explore the Siming campus and nearby Xiamen waterfront on foot or by car. The 20
 
 点击 **在线** 查找玩家、固定好友或分享邀请链接。打开 **护照**，从附近的建筑开始收集印章。通过地图传送会直接打卡。一起到达后，邀请伙伴同意合影，再按下 **开始合影**。照片只保存在参与者自己的设备上。详见[联机、打卡和运行说明](live-campus.md)。
 
+## 芙蓉湖上看晚霞
+
+[湖上晚霞](https://world-xmu.leikunx.com/?flight=furong)从湖面上方约 20 米的第一人称视角开始。正前方是颂恩楼，左后方是世茂双塔。按 **WASD** 飞行，拖动鼠标环顾，**空格** 上升，**Q** 下降，**F** 降落。手机用左侧摇杆移动，在右侧空白处滑动转头。松开移动键或摇杆即可悬停。
+
+直达链接只在当前标签页保存试玩进度。回到[普通漫游](https://world-xmu.leikunx.com/)可继续原来的存档。想用自己的角色看晚霞，可从普通漫游的暂停菜单点「湖上晚霞」，这时会按日常规则保存新位置。电脑和手机都可以在暂停菜单中选高画质或低画质。切换会先保存位置，再刷新游戏。浏览器无法保存进度时，游戏会保留当前画面。
+
 ## 漫游艺术学院
 
 打开左上角地图，点「艺术学院」旁的传送按钮。从西院前坪向左前方上弧阶，经方门走到石刻广场。往右穿过柱廊可到东区校门。通道左边有卫生间，右边是雕塑工作室。
+
+步行去李成义·张治华音乐厅时，过方门向右，沿金色地面指引穿过展厅。跟着「音乐厅 · 东楼梯」的标牌走，到楼梯中间的平台折返。上楼后右转进木门，上三级台阶到观众席。回程可从美术馆的门回到广场。地面指引和标牌为游戏导向设计，具体门位和台阶尺寸待现场核实。
 
 [学院导览](https://world-xmu.leikunx.com/?college=art)提供 51 个取景。到琴房、教室或展厅后点「在此步行」。从[舞台](https://world-xmu.leikunx.com/?college=art&angle=32)走近观众席，点「就座」自动坐到最近一席，也可以选区、排和座号。三首交响乐选一首，游戏会开启音效并按需播放。起身即停。
 
@@ -142,7 +150,7 @@ To rebuild from [hero.blend](../models/hero.blend), run `blender -b -P source-co
 
 The game and campus viewer use the [Xiamen University crest](https://www.xmu.edu.cn/sdgl/xxbs.htm) from the university’s vector artwork for the browser tab and mobile home screen. The campus simulation is an independent project.
 
-The game and campus viewer choose graphics settings before creating the WebGL context. Computers default to high quality, including narrow desktop windows, touch laptops and browsers that conceal their GPU. Desktop links can request `?quality=balanced` for less demanding rendering. Phones and tablets use the mobile profile even when a link includes `?quality=high`. The game pause menu shows the active profile.
+The game and campus viewer choose graphics settings before creating the WebGL context. Computers default to high quality, including narrow desktop windows, touch laptops and browsers that conceal their GPU. Desktop links can request `?quality=balanced` for less demanding rendering. Phones and tablets default to the mobile profile even when a link includes `?quality=high`. An explicit game choice in the pause menu takes precedence on the next load. The browser remembers it in `world-xmu:graphics:v1`. The campus viewer continues to use its own device defaults.
 
 Active play targets up to 60 frames per second. After 650 ms at rest, the game checks the scene about 12 times per second so walkers and buses can still pass. It skips 3D draws when the camera has settled and no moving people or buses are in view. Input, resizing and newly loaded scenery can refresh the view immediately. Traffic keeps its 10 Hz simulation and player movement uses steps of at most 1/60 second. Timed runs, moving passenger views and the album camera stay live.
 
@@ -168,9 +176,11 @@ The build rejects any client file of 100,000 bytes or more, including compressed
 
 The game prepares visible shaders, signs and textures while the entrance remains playable. Distant windows use simpler geometry during play. Nearby windows and photographs retain the original detail. Vite preview and Nginx serve precompressed Brotli and gzip assets. Production caches content-hashed models, image pieces and scripts for a year and revalidates HTML. A refresh action recovers from a missing module or retired district file.
 
-The desktop game uses three 2048-pixel shadow cascades, screen-space ambient occlusion and reflections, a separate lake reflection and an adaptive render size capped near 3.69 megapixels. Five optional WebPs supply surface detail, vegetation and sky. If desktop effects fail to initialize, the game falls back to balanced rendering. The desktop campus viewer uses a shadow map up to 4096 pixels wide and up to twice the CSS resolution.
+The high-quality desktop game uses three 2048-pixel shadow cascades, screen-space ambient occlusion and reflections, a separate lake reflection and an adaptive render size capped near 3.69 megapixels. Optional WebPs supply surface detail, vegetation and the current sky. Only the sunset preset requests the evening panorama, after the first playable frame. If desktop effects fail to initialize, the game falls back to balanced rendering. The desktop campus viewer uses a shadow map up to 4096 pixels wide and up to twice the CSS resolution.
 
-On mobile, both views disable multisample antialiasing and cap the internal buffer at 820,000 pixels before rounding. The game uses one 768-pixel shadow map, a 256-pixel-wide lake reflection and no screen-space effects or desktop WebPs. The campus viewer uses a 1024-pixel shadow map and retains the full model, picking and layer controls. The same limits apply in both orientations.
+The low-quality game uses a budget of 820,000 pixels before rounding, one 768-pixel shadow map and a 256-pixel-wide lake reflection. It skips multisample antialiasing, screen-space effects and the high-quality material maps. The mobile campus viewer uses the same pixel budget and a 1024-pixel shadow map. It retains the full model, picking and layer controls.
+
+On phones, high quality keeps the surface maps, three 1024-pixel shadow cascades and a 640-pixel-wide lake reflection. The buffer is capped at 1.35 megapixels and 1.75 times the CSS resolution. Sustained slow frames progressively reduce resolution, then ease the reflection workload. Settling over the lake restores the full detail budget. The renderer uses frame time as a load signal and leaves the saved choice intact.
 
 ## Saves and local storage
 
@@ -218,7 +228,7 @@ Prefer capture dates or confirmed event dates over article timestamps. The follo
 
 Reference photographs are not bundled. The two material atlases use [Poly Haven CC0 textures](https://polyhaven.com/license), with local color normalization and packed normal and roughness channels. The sources are asphalt_02, grass_ground, coast_sand_01, granite_wall, clay_roof_tiles_02, granite_tile_02, chinese_hackberry_bark and red_bricks_04.
 
-The tree and flower textures use leaf, branch and flower details derived from Poly Haven's [Island Tree 02](https://polyhaven.com/a/island_tree_02), [Jacaranda Tree](https://polyhaven.com/a/jacaranda_tree) and [Periwinkle Plant](https://polyhaven.com/a/periwinkle_plant). The upper hemisphere of [Kloofendal 48d Partly Cloudy](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) was tone-mapped for daylight and specular reflections. These CC0 assets approximate local vegetation and weather.
+The tree and flower textures use leaf, branch and flower details derived from Poly Haven's [Island Tree 02](https://polyhaven.com/a/island_tree_02), [Jacaranda Tree](https://polyhaven.com/a/jacaranda_tree) and [Periwinkle Plant](https://polyhaven.com/a/periwinkle_plant). The upper hemisphere of [Kloofendal 48d Partly Cloudy](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) was tone-mapped for daylight and specular reflections. For sunset, the game uses the upper hemisphere of [Belfast Sunset (Pure Sky)](https://polyhaven.com/a/belfast_sunset_puresky) by Dimitrios Savva, Greg Zaal and Jarod Guest under [CC0](https://polyhaven.com/license). The 4K Radiance source was tone-mapped locally, exported as WebP and aligned to the in-game winter light. These assets approximate local vegetation and weather.
 
 The surrounding terrain uses [Mapzen terrain tiles](https://registry.opendata.aws/terrain-tiles/) in Terrarium format, zoom 13, column 6783, rows 3521 and 3522. Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. Global ETOPO1 terrain data courtesy of the U.S. National Oceanic and Atmospheric Administration. See [data sources and attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). The 65 × 65 grid in hills.json samples elevations at 50 m intervals, east from −1800 to 1400 and south from −2400 to 800 in local metres. In-game slopes blend into the walkable area. Road heights and building dimensions remain approximate.
 

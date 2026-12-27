@@ -3,6 +3,7 @@ import { type Campus, post, round } from "./campus";
 import { canopy } from "./plants";
 import { branch, hedge, palm } from "./postcard-garden";
 import { Paving } from "./postcard-paving";
+import { distanceToSegment, furong, furongIslands, inside, map } from "./geography";
 
 const link = new T.TorusGeometry(0.039, 0.009, 5, 8).scale(1.59, 0.92, 1);
 // A cupped cross section and a bent tip keep petals distinct from the
@@ -250,7 +251,84 @@ function swanLookout(c: Campus, p: Paving) {
   hedge(c, 9.1, 233.41, 4.6, -1.21);
 }
 
+// 284 / 062, 064 and 066. The photographs support a low planted
+// waterline and taller trees behind the paths. Individual specimens
+// are estimates. Leave both loop paths and the causeway open.
+const gardenPaths = map.roads.filter(([id]) => [300460808, 301006863, 301006864].includes(id));
+function clearPath(x: number, z: number, margin: number) {
+  return !gardenPaths.some(([, width, , path]) =>
+    path.some((p, i) => i > 0 && distanceToSegment(x, z, path[i - 1]!, p) < width * 0.5 + margin),
+  );
+}
+function plantedBank(c: Campus) {
+  const seed = c.seed;
+  c.seed = 284;
+  c.place();
+  for (const [x, z, s] of [
+    [-647, -300, 1.36],
+    [-642, -294, 1.07],
+    [-637, -298, 1.52],
+    [-631, -295, 0.87],
+    [-649, -312, 1.18],
+    [-638, -311, 1.16],
+    [-629, -304, 0.98],
+    [-620, -298, 1.34],
+    [-629, -280, 0.86],
+    [-623, -284, 1.06],
+    [-615, -285, 0.92],
+    [-610, -279, 1.21],
+  ] as const) {
+    if (!inside(furong, x, z) && clearPath(x, z, 1.5)) c.tree(x, z, false, s);
+  }
+  // Reuse the existing instanced cutout crowns. No extra draw pass,
+  // opaque collision fence or change to the shoreline.
+  function bed(x: number, z: number, h: number, phase: number) {
+    for (let j = 0; j < 3; j++) {
+      c.add(
+        canopy,
+        x,
+        h * 0.44,
+        z,
+        h * 2.43,
+        h * 1.57,
+        1,
+        j === 0 ? "#52672d" : Math.sin(phase * 3) > 0.28 ? "#99ab45" : "#82973e",
+        phase + 1.047 * j,
+        0.24 * Math.sin(phase),
+        0.51 * (j - 1),
+      );
+    }
+  }
+  for (let i = 55; i < 76; i++) {
+    const a = furong[i]!,
+      b = furong[i + 1]!;
+    const dx = b[0] - a[0],
+      dz = b[1] - a[1],
+      length = Math.hypot(dx, dz);
+    const count = Math.ceil(length / 0.89);
+    for (let j = 0; j < count; j++) {
+      const t = j / count,
+        phase = i * 2.421 + j * 0.95;
+      const u = a[0] + dx * t,
+        v = a[1] + dz * t;
+      for (const side of [1, -1]) {
+        const distance = side * (0.67 + 0.23 * Math.sin(phase));
+        const x = u - (dz * distance) / length,
+          z = v + (dx * distance) / length;
+        if (inside(furong, x, z) || !clearPath(x, z, 1.05)) continue;
+        bed(x, z, 0.79 + 0.19 * Math.cos(phase * 1.31) + 0.16 * Math.sin(x * 0.82), phase);
+        break;
+      }
+    }
+  }
+  for (const island of furongIslands) {
+    for (const [i, [x, z]] of island.entries()) bed(x, z, 0.73 + 0.19 * Math.sin(i * 2.3), i * 2.4);
+  }
+  c.seed = seed;
+}
+
 export function furongLake(c: Campus) {
+  plantedBank(c);
   c.place(-757, -337, 1.16);
   const p = new Paving();
   roundel(c, p);

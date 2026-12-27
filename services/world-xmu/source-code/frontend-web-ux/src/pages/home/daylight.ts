@@ -4,16 +4,34 @@ import * as T from "three";
 export const daylight = {
   skyPhoto: { value: null as T.Texture | null },
   daylightMix: { value: 0 },
+  sunsetSky: { value: false },
 };
 
 // Latitude/longitude of the bright spot in the CC0 sky, aligned with the key light.
 export const surroundings = `
 uniform sampler2D skyPhoto;
 uniform float daylightMix;
+uniform bool sunsetSky;
 vec3 skyColor(vec3 ray,vec3 fallback) {
  if(daylightMix==0.) return fallback;
  float azimuth=atan(ray.z,ray.x)*.15915494;
  float altitude=asin(clamp(ray.y,0.,1.))*.63661977;
+ if(sunsetSky) {
+   // The source solar peak is at (2476,1000) in the 4096-wide
+   // upper hemisphere. Match the winter light at 244°, 3.3° up.
+   vec2 uv=vec2(fract(1.0323-azimuth),altitude*(.62+.38*altitude));
+   vec3 raw=textureLod(skyPhoto,uv,0.).rgb;
+   float luminance=dot(raw,vec3(.213,.715,.072));
+   float edge=smoothstep(.08,.53,luminance);
+   float band=1.-smoothstep(.03,.49,altitude);
+   float west=smoothstep(-.38,.86,dot(ray.xz,vec2(-.899,.438)));
+   float lit=band*west;
+   vec3 cool=raw*vec3(.68,.79,1.11)+vec3(.014,.021,.034);
+   vec3 warm=raw*vec3(1.38,.65,.48)+vec3(.118,.033,.041);
+   warm+=vec3(.78,.168,.033)*edge;
+   vec3 cloud=mix(cool,warm,lit*(.42+.58*smoothstep(.072,.32,luminance)));
+   return mix(fallback,cloud,daylightMix*smoothstep(-.06,.034,ray.y));
+ }
  vec3 source=textureLod(skyPhoto,vec2(fract(azimuth+.389),min(1.,altitude*1.19)),0.).rgb;
  source*=vec3(1.06,1.42,1.72);
  // Add blue skylight to the lower hemisphere without bleaching the clouds.
@@ -63,14 +81,28 @@ export function streamTexture(name: string, apply: (texture: T.Texture) => void)
     cancel?.();
   };
 }
-export function streamSky() {
-  streamTexture("sky", (map) => {
+// One sky sampler is shared by the dome and reflective materials. Only
+// request the current lighting preset, after the first playable frame.
+let cancelSky: (() => void) | undefined;
+export function streamSky(sunset: boolean) {
+  if (cancelSky && daylight.sunsetSky.value === sunset) return;
+  cancelSky?.();
+  daylight.sunsetSky.value = sunset;
+  daylight.daylightMix.value = 0;
+  let frame = 0;
+  const cancel = streamTexture(sunset ? "sunset" : "sky", (map) => {
     daylight.skyPhoto.value = map;
     const start = performance.now();
     const step = (time: number) => {
       daylight.daylightMix.value = T.MathUtils.clamp((time - start) / 610, 0, 1);
-      if (daylight.daylightMix.value < 1) requestAnimationFrame(step);
+      if (daylight.daylightMix.value < 1) frame = requestAnimationFrame(step);
     };
-    requestAnimationFrame(step);
+    frame = requestAnimationFrame(step);
   });
+  cancelSky = () => {
+    cancel();
+    cancelAnimationFrame(frame);
+    daylight.skyPhoto.value?.dispose();
+    daylight.skyPhoto.value = null;
+  };
 }

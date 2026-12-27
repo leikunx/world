@@ -12,7 +12,7 @@ import {
 } from "../pages/home/opening-route";
 import { simingTransfer, districtTransfer } from "../pages/home/siming-transfer";
 import { needsDeck } from "../pages/home/training-dock";
-import { detectTier } from "../shared/quality";
+import { selectedQuality } from "../shared/game-quality";
 import type { prepareModules } from "../shared/warm";
 
 // Read once, before the first counter paint. Both the launcher and renderer
@@ -99,7 +99,7 @@ export function openingResources(entry: HTMLScriptElement) {
     groups.push("guide");
     if (new URLSearchParams(location.search).get("place") === "思明鸟瞰") groups.push("bird");
   }
-  if (detectTier() === "high") groups.push("desktop");
+  if (selectedQuality() === "high") groups.push("desktop");
   for (const group of groups) add(meta(group)?.content);
   return { record, character, armor, tour, staged, area, groups, urls, claim };
 }

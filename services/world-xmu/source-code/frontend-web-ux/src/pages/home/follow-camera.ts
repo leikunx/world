@@ -1,3 +1,4 @@
+import { lakeEye, lakeLens } from "./lake-flight";
 import * as T from "three";
 import type { Game } from "./game";
 import { standHeight } from "./shangxian";
@@ -74,11 +75,22 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
     !game.falling;
   const baseFov = camera.aspect < 1 ? 66 : 61;
   const hood = game.driving && game.hoodView;
+  // Fade out the lake framing as the pilot leaves the basin. It never
+  // locks look direction, pitch, height or position.
+  const lake =
+    game.flying && game.firstPerson && game.daylight === 1
+      ? 1 -
+        T.MathUtils.smoothstep(
+          Math.hypot(game.player.x - lakeEye.x, game.player.z - lakeEye.z),
+          44,
+          120,
+        )
+      : 0;
   const lens = hood
     ? T.MathUtils.clamp(T.MathUtils.radToDeg(2 * Math.atan(0.46 / camera.aspect)), 66, 88)
     : onFoot
       ? walkingFov(camera.aspect, baseFov)
-      : baseFov;
+      : lerp(baseFov, lakeLens(camera.aspect), lake);
   const fov =
     lens +
     chase.motion.lens(game, dt, chase.reduced.matches || hood) +

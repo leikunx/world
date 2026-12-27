@@ -7,7 +7,7 @@ export const eveningSky = `
    float glow=exp(-3.15*angle);
    float band=exp(-6.7*height);
    vec3 azimuth=mix(vec3(.216,.278,.351),vec3(1.,.405,.164),pow(glare,3.));
-   vec3 dusk=mix(vec3(.043,.094,.204),vec3(.19,.335,.501),1.-smoothstep(.13,.57,height));
+   vec3 dusk=mix(vec3(.038,.072,.176),vec3(.204,.263,.461),1.-smoothstep(.13,.58,height));
    dusk=mix(dusk,azimuth,band);
    dusk+=vec3(.38,.183,.066)*exp(-9.*abs(height-.079))*pow(glare,1.8);
    // Filtered, wind-sheared layers. Distinct altitudes preserve a stable
@@ -30,9 +30,24 @@ export const eveningSky = `
    vec3 haze=mix(under,vec3(.24,.308,.393),smoothstep(.03,.295,height));
    vec3 rain=mix(tint,haze,.16+.86*depth);
    rain+=vec3(.56,.22,.063)*edge*glow;
-   dusk=mix(dusk,rain,.82*mass);
+   // The warm lower edges catch sunlight beneath a cooler cloud bank.
+   // Broad, backlit filaments above it move with the upper wind field.
+   float lowLight=exp(-5.7*abs(height-.205))*pow(glare,1.22);
+   float threads=fbm(high*vec2(1.8,2.45)+vec2(wisp*1.72,cover*3.9));
+   float stream=smoothstep(.47,.73,threads*.58+wisp*.42);
+   dusk+=vec3(.47,.072,.041)*lowLight*(.39+.61*stream);
+   rain=mix(rain,vec3(.136,.104,.196),.35*depth);
+   rain+=vec3(.76,.213,.065)*lowLight*edge*(.48+.86*threads);
+   dusk=mix(dusk,rain,.84*mass);
    float remote=smoothstep(.46,.715,farBank-height*.72);
    dusk=mix(dusk,under+glow*vec3(.62,.27,.1),remote*(1.-smoothstep(.016,.106,height))*.75);
+   // Photographed high cloud is fixed in azimuth; the low wind layer
+   // remains procedural and animated. The same sky feeds the planar mirror.
+   if(sunsetSky){
+     vec3 photo=skyColor(dir,dusk);
+     dusk=mix(dusk,photo,.82);
+     dusk+=vec3(.19,.035,.012)*lowLight*daylightMix;
+   }
    float veil=1.-.65*mass-.41*remote*(1.-smoothstep(0.,.065,height));
    vec3 bloom=vec3(1.,.59,.236)*(glow*.378+exp(-17.*angle)*.77+exp(-58.*angle)*.71);
    float pixel=max(fwidth(angle),.00027);
@@ -121,4 +136,37 @@ export const eveningSea = `
    last*=.87+.19*f+.093*g;
    col=mix(col,last,.86*smoothstep(4.,57.,d));
  }
+`;
+
+// Furong is sheltered. Small wind waves change only the shading normal,
+// leaving the island shoreline, the launch surface and shore collisions
+// on the same plane. The image is the actual reflected campus and sky.
+export const eveningLake = `
+   vec2 wind=vec2(.949,.315);
+   vec2 axis=vec2(dot(p,wind),dot(p,vec2(-wind.y,wind.x)));
+   float footprint=max(length(dFdx(p)),length(dFdy(p)));
+   vec2 currents=axis*vec2(.071,.125)+vec2(time*.083,-time*.024);
+   float gust=n(currents)+.42*n(currents*2.6+31.);
+   // Independent oblique wave trains with a short capillary band. Filter
+   // before perturbing the projective lookup to avoid distant sparkle.
+   float broad=cos(dot(axis,vec2(2.62,.53))-time*2.36+gust*3.2);
+   float fine=cos(dot(axis,vec2(8.93,-2.56))-time*5.22+gust*5.8);
+   float resolved=1.-smoothstep(.08,.53,footprint);
+   float swell=1.-smoothstep(.35,2.1,footprint);
+   vec2 slope=vec2(.008,.002)*broad*swell+
+      vec2(.006,-.003)*fine*resolved+(vec2(f,g)-.5)*vec2(.079,.043);
+   slope*=.65+.63*gust;
+   vec3 N=normalize(vec3(slope.x,1.,slope.y));
+   vec3 bounce=reflect(-dir,N);
+   float schlick=.0204+.9796*pow(1.-clamp(dot(dir,N),0.,1.),5.);
+   vec2 tilt=vec2(dot(slope,vec2(-dir.z,dir.x)),dot(slope,dir.xz));
+   vec2 uvLake=clamp(uvw+tilt*vec2(.26,1.31),vec2(.002),vec2(.998));
+   vec3 reflected=texture2D(mirror,uvLake).rgb;
+   vec3 body=mix(vec3(.018,.048,.067),vec3(.063,.102,.122),clamp(gust,0.,1.));
+   float grazing=1.-smoothstep(.18,.87,dir.y);
+   col=mix(body,reflected*vec3(.94,.90,.93),.19+.28*grazing+.47*schlick);
+   float gleam=clamp(dot(bounce,keyDirection),0.,1.);
+   float path=pow(gleam,88.)*(.19+.77*schlick);
+   col+=vec3(1.,.445,.132)*(path*(.2+1.3*abs(slope.x))+pow(gleam,1560.)*2.7);
+   col+=vec3(.016,.019,.021)*(f+g-1.);
 `;

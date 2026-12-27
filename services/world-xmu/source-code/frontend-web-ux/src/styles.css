@@ -1299,6 +1299,46 @@ body.mobile #vehicle:has(~ .flying #sink.held):not(:has(~ .flying #rise.held))::
   margin: 8px 0 12px;
   font-size: 13px;
 }
+#experience #lakeFlight {
+  color: #ffdfb6;
+  border-color: #f1b48994;
+  background: linear-gradient(118deg, #88443d88, #53345e91);
+}
+#graphicsOptions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  background: #081e2d8f;
+  padding: 3px;
+  border-radius: 22px;
+}
+#graphicsOptions small {
+  padding: 0 10px 0 6px;
+  color: #c7dadd;
+  font-size: 11px;
+}
+#experience #graphicsOptions button {
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 6px 11px;
+  color: #d3e3ed;
+}
+#experience #graphicsOptions button[aria-pressed="true"] {
+  color: #062d3b;
+  background: #99ebdb;
+}
+#experience #graphicsOptions button:hover {
+  border-color: #a1e7e7;
+}
+@media (max-width: 820px) {
+  #graphicsOptions {
+    margin: 0;
+  }
+  #menu #experience {
+    gap: 5px;
+  }
+}
 #experience a {
   padding: 8px 4px;
   color: var(--gold);

@@ -178,7 +178,7 @@ export class Input {
   look?: PointerEvent;
   private mouseLook?: "requesting" | "active";
   readonly canLock =
-    this.world.dataset.quality !== "mobile" &&
+    !this.mobile &&
     typeof this.world.requestPointerLock === "function" &&
     typeof document.exitPointerLock === "function";
   h = 0;

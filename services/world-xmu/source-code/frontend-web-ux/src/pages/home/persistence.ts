@@ -1,17 +1,36 @@
 import { isSaveData, type SaveData, type SaveRecord } from "../../../../backend-service/save";
+import { lakeFlight } from "./lake-flight";
 import type { Game } from "./game";
 
 export const saveKey = "world-xmu:save:v1";
+// The shareable lake link is a per-tab outing. A refresh for a graphics
+// change can resume it without replacing the regular campus save.
+const previewKey = "world-xmu:furong-preview:v1";
+function lakePreview() {
+  return new URLSearchParams(location.search).get("flight") === "furong";
+}
+
 const unavailable = "本机存储不可用，当前进度未保存。请检查浏览器的存储权限或可用空间。";
 
 // Keep the exact value we read. Even two tabs that start at revision zero
 // must not silently overwrite one another on visibilitychange or pagehide.
 export function localSave() {
+  const preview = lakePreview();
+  const startFlight = () => lakeFlight(undefined, innerWidth / innerHeight);
   let raw: string | null;
   try {
-    raw = localStorage.getItem(saveKey);
+    raw = preview ? sessionStorage.getItem(previewKey) : localStorage.getItem(saveKey);
+    if (
+      preview &&
+      (!raw ||
+        (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)
+          ?.type !== "reload")
+    )
+      return { raw, revision: 0, state: startFlight() };
   } catch {
-    return { error: unavailable };
+    // A blocked store must not change the destination or fall through
+    // to the player's ordinary save. Continue without writes.
+    return { error: unavailable, state: preview ? startFlight() : undefined };
   }
   if (raw === null) return { raw, revision: 0, state: null };
   try {
@@ -21,7 +40,10 @@ export function localSave() {
   } catch {
     // Keep unrecognized data intact, including saves from a newer release.
   }
-  return { error: "无法读取本机存档，已停止自动保存，原存档保持不变。" };
+  return {
+    error: "无法读取本机存档，已停止自动保存，原存档保持不变。",
+    state: preview ? startFlight() : undefined,
+  };
 }
 
 function confirmImport() {
@@ -46,11 +68,6 @@ export async function connectSaves(
   const button = document.querySelector<HTMLButtonElement>("#save")!;
   const legacy = document.querySelector<HTMLButtonElement>("#importSave")!;
   const status = document.querySelector<HTMLElement>("#saveStatus")!;
-  if (record.error !== undefined) {
-    status.textContent = record.error;
-    return () => {};
-  }
-  let { raw, revision } = record;
   if (record.state) {
     // A missing surface is a startup failure. Let the player refresh before
     // showing a different location or enabling any writes to the save.
@@ -64,7 +81,18 @@ export async function connectSaves(
     }
   } else status.textContent = "进度自动保存在此浏览器中";
 
-  let previous = JSON.stringify(game.snapshot());
+  if (record.error !== undefined) {
+    status.textContent = record.error;
+    return () => {};
+  }
+  const preview = lakePreview();
+  const key = preview ? previewKey : saveKey;
+  const storage = preview ? sessionStorage : localStorage;
+  let { raw, revision } = record;
+  if (preview) status.textContent = "湖上试玩 · 进度仅保留在此标签页";
+  // A second navigation to the link starts a new outing. Save its starting
+  // pose on pagehide even if the pilot did not move before refreshing.
+  let previous = preview && raw && revision === 0 ? "" : JSON.stringify(game.snapshot());
   let conflict = false;
   function stop() {
     conflict = button.disabled = legacy.disabled = true;
@@ -80,23 +108,26 @@ export async function connectSaves(
       return false;
     }
     try {
-      if (localStorage.getItem(saveKey) !== raw) {
+      if (storage.getItem(key) !== raw) {
         stop();
         return false;
       }
       const next = JSON.stringify({ revision: revision + 1, state });
-      localStorage.setItem(saveKey, next);
+      storage.setItem(key, next);
       raw = next;
       revision++;
       previous = data;
-      status.textContent = "进度已保存到本机 · " + new Date().toLocaleTimeString();
+      status.textContent = preview
+        ? "湖上试玩 · 已保存在此标签页"
+        : "进度已保存到本机 · " + new Date().toLocaleTimeString();
       return true;
     } catch {
       status.textContent = unavailable;
       return false;
     }
   }
-  button.disabled = legacy.disabled = false;
+  button.disabled = false;
+  legacy.disabled = preview;
   button.onclick = () => write(snapshot(), true);
   // Older saves are scoped to an HttpOnly /api cookie. Only an explicit
   // import reads that API. Never send local progress back to the server.
@@ -140,11 +171,7 @@ export async function connectSaves(
     }
   };
   window.addEventListener("storage", (e) => {
-    if (
-      e.storageArea === localStorage &&
-      (e.key === saveKey || e.key === null) &&
-      e.newValue !== raw
-    )
+    if (e.storageArea === storage && (e.key === key || e.key === null) && e.newValue !== raw)
       stop();
   });
   const save = () => write(snapshot());
@@ -162,7 +189,8 @@ export async function connectSaves(
     steps = game.experiences.length,
     mechSkin = game.mechSkin,
     count = game.visited.size;
-  return (time: number, pause = false) => {
+  return (time: number, pause = false, requireSave = false) => {
+    if (requireSave) return write(snapshot(), true);
     if (
       !pause &&
       time < next &&

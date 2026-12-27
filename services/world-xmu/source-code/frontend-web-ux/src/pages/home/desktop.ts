@@ -1,3 +1,4 @@
+import { detectTier } from "../../shared/quality";
 import { loadDistrictShaders } from "./draw-scene";
 import { distanceDetail } from "./distance-detail";
 import { sunVector } from "./light-study";
@@ -19,7 +20,7 @@ function shadows(
     camera,
     cascades: 3,
     maxFar: 430,
-    shadowMapSize: 2048,
+    shadowMapSize: detectTier() === "mobile" ? 1024 : 2048,
     shadowBias: -0.00012,
     lightMargin: 310,
     lightFar: 2100,

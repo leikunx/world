@@ -20,6 +20,8 @@ import { streamFinishes } from "./daylight";
 import { loadWaterTraining } from "./blender-buildings";
 import { resolution, graphics } from "./quality";
 import { contextOptions, detectTier, type Tier } from "../../shared/quality";
+import { selectedQuality, qualityKey, type Choice } from "../../shared/game-quality";
+import { lakeFlight } from "./lake-flight";
 import { terrainHeight, tunnelZ, tunnelFloor, lakeLevel } from "./relief";
 import { subjectOf } from "./opening-route";
 import { audio } from "./sound";
@@ -309,6 +311,34 @@ async function start(
       car.prepare,
     ),
     sound = audio((message) => input.notify(message));
+  document.getElementById("lakeFlight")!.onclick = () => {
+    game.restore(lakeFlight(game.snapshot(), camera.aspect));
+    arrived("芙蓉湖 · 日落  ｜  滑动环顾，松手悬停");
+  };
+  // Context attributes and shadow resources are fixed at startup. Only
+  // rebuild after the normal revision-checked save really succeeded.
+  const qualityStatus = document.getElementById("qualityStatus")!;
+  function bindQuality(id: string, choice: Choice) {
+    const button = document.getElementById(id)!;
+    const active = canvas.dataset.quality === (choice === "high" ? "high" : "mobile");
+    button.setAttribute("aria-pressed", String(active));
+    button.onclick = () => {
+      if (active) return;
+      if (!autosave(performance.now() / 1000, true, true)) {
+        qualityStatus.textContent = "进度未保存，暂未切换";
+        return;
+      }
+      try {
+        localStorage.setItem(qualityKey, choice);
+      } catch {
+        qualityStatus.textContent = "无法保存画质，请检查存储权限";
+        return;
+      }
+      location.reload();
+    };
+  }
+  bindQuality("qualityLow", "low");
+  bindQuality("qualityHigh", "high");
   let nextRecital = 0;
   function visitHall(now: number) {
     if (input.recital) {
@@ -637,7 +667,7 @@ async function start(
       const target = e.target;
       if (!(target instanceof Element)) return;
       const trigger = target.closest<HTMLElement>(
-        "#reset,#birdOpen,#photos,#collegeTour,#sceneTour,#sportsTour,#slopeOpen,#busOpen,#lingyun,#law",
+        "#reset,#lakeFlight,#birdOpen,#photos,#collegeTour,#sceneTour,#sportsTour,#slopeOpen,#busOpen,#lingyun,#law",
       );
       if (!trigger || (trigger.id === "reset" && !campus.local())) return;
       const view = trigger.matches("#birdOpen,#photos,#collegeTour,#sceneTour,#sportsTour");
@@ -1081,8 +1111,10 @@ async function start(
 export function boot(record: ReturnType<typeof localSave>) {
   canvas = document.querySelector<HTMLCanvasElement>("#world")!;
   status = document.querySelector<HTMLElement>("#status")!;
-  const tier = detectTier();
-  const gl = canvas.getContext("webgl2", contextOptions(tier));
+  const tier = selectedQuality();
+  const options = contextOptions(tier);
+  if (detectTier() === "mobile") options.antialias = false;
+  const gl = canvas.getContext("webgl2", options);
   if (gl)
     void start(gl, tier, record).catch((error) => {
       window.simingStartup?.fail();
