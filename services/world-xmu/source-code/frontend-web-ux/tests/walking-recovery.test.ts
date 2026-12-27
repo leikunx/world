@@ -20,7 +20,7 @@ test("held forward yields to a short closure, and time at rest does not trigger 
   const aim = guide.aim;
   game.busAt = (x, z, r) => Math.hypot(x - coachStart.x, z - coachStart.z) + r > 1.4;
   expect(guide.steer(0, 1, dt, false)).toEqual({ x: 0, y: 0 });
-  expect(guide.statusMessage).toContain("稍等");
+  expect(guide.statusMessage).toContain("按住前进");
   for (let i = 0; i < 18 / dt; i++) {
     guide.steer(0, 0, dt, false);
     if (i % 5 === 0) guide.update();
@@ -54,7 +54,7 @@ test("a blocked route becomes available after the coach leaves and waits for man
     guide.update(elapsed * 1000);
     elapsed += dt;
   }
-  expect(messages).toContain("前方公交占道，稍等片刻");
+  expect(messages).toContain("公交占道 · 按住前进尝试绕行");
   expect(messages).toContain("前路受阻，正在查找步行绕路");
   expect(guide.statusMessage).toBe("已退出跟随，请等公交让出通道");
   expect(guide.aim).toBeUndefined();

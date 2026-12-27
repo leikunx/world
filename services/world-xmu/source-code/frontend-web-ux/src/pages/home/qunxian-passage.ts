@@ -1,12 +1,12 @@
 import type { Point } from "./game";
-import { gatePoint, gates } from "./gates";
+import { gatePoint, gates, qunxianSideAxis } from "./gates";
 
 type LocalPoint = [u: number, v: number];
 const gate = gates.find((entry) => entry.id === "qunxian")!;
 
 // From the street apron, bend toward the plaza around the flower pots,
 // then follow the side opening past the end of the queue barriers.
-export const qunxianSideAxis = 10.8;
+export { qunxianSideAxis };
 const sideOpening: LocalPoint[] = [
   [11, 22],
   [10.48, 20.17],

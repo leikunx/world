@@ -1,3 +1,4 @@
+import { economicsFrame, economicsStandardView } from "./economics-front";
 import { chemistryTour } from "./chemistry-tour";
 import { luFrame } from "./lu-approach";
 import { taiwanFrame } from "./taiwan-camera";
@@ -57,7 +58,7 @@ export const collegeFrames = {
   news: [-391.2, 63.6, 0.1161],
   dezhen: [-341.25, 31.9, -3.0064],
   nangying: [-1112.8, -310.2, -0.4388],
-  economics: [-1084.75, -506.05, -0.0068],
+  economics: economicsFrame,
   chow: [-1051.85, -560.4, 0],
   yixuan: [-987.4, -501.15, -0.0016],
   chemistry: luFrame,
@@ -230,10 +231,7 @@ export const collegeScenes: readonly CollegeScene[] = [
     building: "经济楼",
     note: "经济楼正面有连续的圆拱。中轴的铜像、挑出的三拱门廊和白色山墙依次叠在一起。",
     source: "https://soe.xmu.edu.cn/info/6411/1064995.htm",
-    views: [
-      view("economics", 0.4, 1.67, 16.24, 0, 8.1, 2.4, 77),
-      view("economics", 26, 5.4, 34, 0, 9.7, 2.7, 35, 1),
-    ],
+    views: [economicsStandardView, view("economics", 26, 5.4, 34, 0, 9.7, 2.7, 35, 1)],
   },
   chemistryTour,
   {

@@ -26,6 +26,12 @@ import { artsApproach } from "./haibin-plan";
 import { artsWalk, entranceView, onArtsLawn } from "./arts-plan";
 import { inPassage, terrainHeight, tunnelZ } from "./relief";
 import { reservoirGuide } from "./reservoir-loop";
+import { qunxianPassage } from "./qunxian-passage";
+import {
+  westVillageCrossingAhead,
+  westVillagePedestrianPaths,
+  westVillageRoadExposure,
+} from "./west-village-pedestrian";
 import { dockPoint, dryGangway, nearBoatYard } from "./training-dock";
 import mooring from "./mooring.json" with { type: "json" };
 import {
@@ -34,6 +40,7 @@ import {
   dananRailBlocks,
   nearDananBusYard,
 } from "./danan-pedestrian";
+import { bypassLeg, bypassRadius, coachAhead, walkingBypass } from "./walking-bypass";
 
 // A tunnel is an edge between two portals. None of the roads on the
 // hillside above it may acquire a junction inside the tunnel.
@@ -114,8 +121,15 @@ class Roads {
     // Keep the narrow opening beside Fengting's west gate connected to
     // the exterior approach at No. 4 in both directions.
     this.trace(-306, fengtingWestWalk);
+    // Route through the same opening used by the gate's ground markings.
+    // The mapped vehicle centreline does not resolve the side of the queue.
+    this.trace(
+      -307,
+      qunxianPassage.map(({ x, z }) => [x, z]),
+    );
     eastPaths.forEach((path, i) => this.trace(-400 - i, path));
     dananPedestrianPaths.forEach((path, i) => this.trace(-500 - i, path));
+    westVillagePedestrianPaths.forEach((path, i) => this.trace(-600 - i, path));
   }
   around(p: Point, range: number) {
     const k = cell(p.x, p.z),
@@ -162,6 +176,7 @@ export function walkClear(
   to: WalkPoint,
   starting = false,
   preferPaving = false,
+  clearance = 0.72,
 ) {
   if (from.floor || to.floor) {
     if (!plan.walks) return false;
@@ -183,7 +198,7 @@ export function walkClear(
     // search and temporary coach detours free to leave the pavement.
     if (preferPaving && onArtsLawn(x, z)) return false;
     if ((x < -195 || x > 802) && inPassage(x, z, 1.1)) return false;
-    const r = starting ? Math.min(0.72, 0.34 + t * length * 0.18) : 0.72;
+    const r = starting ? Math.min(clearance, 0.34 + t * length * 0.18) : clearance;
     if (dananRailBlocks(x, z, r) || plan.solid(x, z, r) || plan.touchesCar(x, z, r - 0.34))
       return false;
     const support = plan.walks?.sample(x, z);
@@ -296,11 +311,16 @@ function* compactFengtingWalk(plan: Game, start: Point, line: Point[]) {
 function laneDistance(from: Point, to: Point, gap = distance(from, to)) {
   // Preserve short crossings for the platform and inside apron. Give the
   // verge and gate-side pavement precedence on a through walk.
-  return crossesDananBusYard(from, to) ? gap * 6 : gap;
+  if (crossesDananBusYard(from, to)) return gap * 6;
+  const exposed = westVillageRoadExposure(from, to);
+  const crossing = exposed > 0 && westVillageCrossingAhead(from, to);
+  return gap + exposed * (crossing ? 0.5 : 4);
 }
 
 function shortcut(plan: Game, from: WalkPoint, to: WalkPoint) {
-  return !crossesDananBusYard(from, to) && roadClear(plan, from, to, true);
+  if (crossesDananBusYard(from, to)) return false;
+  if (westVillageRoadExposure(from, to) > 1.5 && !westVillageCrossingAhead(from, to)) return false;
+  return roadClear(plan, from, to, true);
 }
 
 // Yield throughout the search so slow devices can keep rendering and
@@ -456,19 +476,8 @@ const yieldSeconds = 0.55;
 const stalledSeconds = 2.2;
 const recoverySeconds = 7;
 const coachRecheckMs = 500;
-type CoachBlockage = { from: Point; aim: Point; gap: number };
-
-function coachAhead(g: Game, p: Point, aim: Point, gap: number) {
-  if (!g.busAt) return false;
-  const dx = (aim.x - p.x) / gap,
-    dz = (aim.z - p.z) / gap;
-  const along = Math.min(2.6, gap);
-  return (
-    g.busAt(p.x + dx * along, p.z + dz * along, 0.56, 0) ||
-    g.busAt(p.x + (dx * along) / 2, p.z + (dz * along) / 2, 0.5, 0) ||
-    g.busAt(p.x + dx * 0.32, p.z + dz * 0.32, 0.39, 0)
-  );
-}
+type CoachBlockage = { from: Point; aim: Point };
+const bypassPavements = [...dananPedestrianPaths, ...westVillagePedestrianPaths];
 
 function manualSteering(x: number, y: number) {
   return y < 0 || Math.abs(x) > y * 0.2;
@@ -493,8 +502,12 @@ export class WalkingGuide {
   private checked: Point | undefined;
   private retry?: Point;
   private coachBlockage?: CoachBlockage;
+  private coachSearch?: ReturnType<typeof walkingBypass>;
+  private coachRetryDelay = 0;
+  private bypass?: { through: number; start: Point; prior: number };
+  private blockedLine?: { line: WalkPoint[]; index: number };
   private recheckCoachAt = 0;
-  private recovery?: { origin: Point; blocked: Point; traffic: boolean };
+  private recovery?: { origin: Point; blocked: Point };
   private progress?: { point: Point; remaining: number };
   private stalled = 0;
   private yielding = false;
@@ -519,7 +532,11 @@ export class WalkingGuide {
     this.obstacleCount = this.g.obstacles.length;
     this.checked = undefined;
     this.retry = undefined;
-    this.trafficWait = yieldSeconds;
+    this.trafficWait = 0;
+    this.coachBlockage = undefined;
+    this.coachSearch = undefined;
+    this.coachRetryDelay = 0;
+    this.bypass = undefined;
     this.yielding = false;
     this.replacingRoute = true;
     this.search = walkingRoute(this.g, this.id, nearTraffic);
@@ -537,13 +554,31 @@ export class WalkingGuide {
     return this.line[this.index];
   }
   get remaining() {
+    if (this.bypass && distance(this.bypass.start, this.g.subject) < 0.03) return this.bypass.prior;
+    return this.routeDistance;
+  }
+  private get routeDistance() {
     return this.aim ? this.lengths[this.index]! + distance(this.g.subject, this.aim) : undefined;
   }
   get statusMessage() {
     if (this.failure) return this.failure;
     if (!this.following) return;
     if (this.recovery && this.search) return "前路受阻，正在查找步行绕路";
-    if (this.yielding) return "前方公交占道，稍等片刻";
+    if (this.yielding)
+      return this.trafficWait < yieldSeconds
+        ? "公交占道 · 按住前进尝试绕行"
+        : "前路受阻，正在查找步行绕路";
+  }
+  get crossingHint() {
+    if (
+      this.following &&
+      !this.yielding &&
+      this.g.walkingOnGround &&
+      !this.g.underground &&
+      this.aim &&
+      westVillageCrossingAhead(this.g.subject, this.aim)
+    )
+      return "前方过街 · 留意来车";
   }
   private bearing(aim: Point) {
     const { x, z } = this.g.subject;
@@ -582,12 +617,14 @@ export class WalkingGuide {
     this.yielding = false;
     this.failure = undefined;
     this.coachBlockage = undefined;
-    this.trafficWait = yieldSeconds;
+    this.coachSearch = undefined;
+    this.coachRetryDelay = 0;
+    this.trafficWait = 0;
   }
   private endFollow(traffic: boolean) {
     const p = this.g.subject;
     const coach = traffic ? this.coachBlockage : undefined;
-    const aim = this.aim ?? this.recovery?.blocked ?? p;
+    const aim = coach?.aim ?? this.aim ?? this.recovery?.blocked ?? p;
     const step = Math.PI / 4;
     const away = Math.round((this.bearing(aim) + Math.PI) / step);
     const retreat = [3, 1.5]
@@ -597,7 +634,13 @@ export class WalkingGuide {
           return { x: p.x + Math.sin(heading) * reach, z: p.z - Math.cos(heading) * reach };
         }),
       )
-      .find((point) => this.g.loadedAt?.(point) !== false && walkClear(this.g, p, point, true));
+      .find((point) =>
+        traffic
+          ? this.clearBypass(p, point, true)
+          : this.g.loadedAt?.(point) !== false && walkClear(this.g, p, point, true),
+      );
+    this.blockedLine = coach ? { line: this.line, index: this.index } : undefined;
+    this.bypass = undefined;
     this.following = false;
     this.line = [];
     this.detour = undefined;
@@ -620,7 +663,7 @@ export class WalkingGuide {
   }
   private checkProgress(dt: number, forward: number) {
     const point = this.g.subject;
-    const remaining = this.remaining;
+    const remaining = this.routeDistance;
     const mark = this.progress;
     const movement = Math.max(0.03, forward * 0.48);
     if (remaining !== undefined) {
@@ -637,11 +680,15 @@ export class WalkingGuide {
     this.stalled += dt;
     if (this.recovery) {
       if (this.stalled >= recoverySeconds || (!this.search && this.stalled >= stalledSeconds)) {
-        this.endFollow(this.yielding || this.recovery.traffic);
+        this.endFollow(false);
         return false;
       }
     } else if (this.stalled >= stalledSeconds && this.aim && !this.g.underground) {
-      this.recovery = { origin: { ...point }, blocked: this.aim, traffic: this.yielding };
+      if (this.bypass || this.coachBlockage) {
+        this.endFollow(!!this.coachBlockage);
+        return false;
+      }
+      this.recovery = { origin: { ...point }, blocked: this.aim };
       this.reroute();
     }
     return !this.search;
@@ -672,65 +719,79 @@ export class WalkingGuide {
       if (i > 0) d += distance(this.line[i]!, this.line[i - 1]!);
     }
   }
-  // A yielding coach can wait indefinitely for someone walking straight
-  // towards it. Only change the local leg on forward input. Rejoin an
-  // existing point on the road after checking every leg against live
-  // traffic, walls, water and steps. Wait if neither shoulder is clear.
-  private trafficWait = yieldSeconds;
-  private passCoach(aim: Point, gap: number, dt: number) {
+  private trafficWait = 0;
+  private clearBypass(from: Point, to: Point, starting: boolean) {
+    return (
+      bypassLeg(this.g, from, to, starting) &&
+      !throughFengtingWallGap(from, to) &&
+      walkClear(this.plan, from, to, starting, false, bypassRadius)
+    );
+  }
+  private passCoach(aim: Point, dt: number) {
     const { g } = this;
     const p = g.subject;
-    if (!g.busAt || g.underground || gap < 0.5) return true;
-    if (!coachAhead(g, p, aim, gap)) {
-      this.trafficWait = yieldSeconds;
+    if (!g.busAt || g.underground) return true;
+    const hit = coachAhead(g, p, aim);
+    if (!hit) {
+      this.coachSearch = undefined;
+      if (this.coachBlockage && distance(this.coachBlockage.from, p) > 0.22) {
+        this.coachBlockage = undefined;
+        this.coachRetryDelay = 0;
+        this.trafficWait = 0;
+      }
       return true;
     }
-    const occupied = this.coachBlockage;
-    if (!occupied || occupied.aim !== aim || occupied.from.x !== p.x || occupied.from.z !== p.z)
-      this.coachBlockage = { from: { x: p.x, z: p.z }, aim, gap };
-    this.trafficWait -= dt;
-    if (this.trafficWait > 0) return false;
-    // Use the terminal's surveyed walkways when a row of buses is blocking
-    // the route. A single sideways step here can turn into another lane.
-    if (nearDananBusYard(p.x, p.z)) return false;
-    this.trafficWait = 0.3;
-    // A short-lived obstruction may simply cross the road. If the
-    // coach yields, align the bypass with the route beyond the bend,
-    // not the blocked point that may now be under its front wheels.
-    for (let i = this.index; i < Math.min(this.line.length, this.index + 6); i++) {
-      const end = this.line[i]!;
-      const run = distance(p, end);
-      if (end.floor || run > 32) break;
-      if (run < 4 || g.busAt(end.x, end.z, 0.72, 0) || !walkClear(this.plan, p, end, true))
-        continue;
-      const u = (end.x - p.x) / run,
-        v = (end.z - p.z) / run;
-      // At the front bumper an immediate sideways step can graze
-      // the coach. Also test stepping diagonally away before passing.
-      for (const width of [2.35, -2.35, 3.75, -3.75, 5.25, -5.25]) {
-        for (const back of [0, Math.abs(width) * 0.58]) {
-          const x = -v * width - u * back,
-            z = u * width - v * back;
-          const side = { x: p.x + x, z: p.z + z };
-          // The chosen first step must also pass the next steering
-          // tick's probes or we would repeatedly plan the same turn.
-          if (coachAhead(g, p, side, Math.hypot(x, z)) || !walkClear(g, p, side, true)) continue;
-          const turns = [side];
-          if (!walkClear(g, side, end)) {
-            const far = { x: end.x + x, z: end.z + z };
-            if (!walkClear(g, side, far) || !walkClear(g, far, end)) continue;
-            turns.push(far);
-          }
-          this.line.splice(this.index, i - this.index, ...turns);
-          this.from = { ...p };
-          this.measure();
-          this.progress = undefined;
-          this.dirty = true;
-          this.trafficWait = yieldSeconds;
-          return true;
-        }
-      }
+    if (!this.coachBlockage || distance(this.coachBlockage.from, p) > 0.22) {
+      this.coachBlockage = { from: { ...p }, aim: hit };
+      this.coachSearch = undefined;
+      this.coachRetryDelay = 0;
+      this.trafficWait = 0;
+    } else {
+      this.coachBlockage.aim = hit;
     }
+    this.trafficWait += dt;
+    if (this.trafficWait >= stalledSeconds) {
+      this.endFollow(true);
+      return false;
+    }
+    this.coachRetryDelay = Math.max(0, this.coachRetryDelay - dt);
+    if (this.trafficWait < yieldSeconds || this.coachRetryDelay) return false;
+    if (!this.coachSearch) {
+      this.coachSearch = walkingBypass(
+        g,
+        { ...p },
+        this.line,
+        this.index,
+        this.clearBypass.bind(this),
+        bypassPavements,
+      );
+      return false;
+    }
+    const end = performance.now() + 2;
+    do {
+      const next = this.coachSearch.next();
+      if (!next.done) continue;
+      this.coachSearch = undefined;
+      this.coachRetryDelay = 0.23;
+      const bypass = next.value;
+      if (!bypass) return false;
+      // Traffic may move while the local search is running. Check every
+      // selected leg again from the feet before it becomes the aim.
+      let from: Point = p;
+      for (const to of bypass.points) {
+        if (!this.clearBypass(from, to, from === p)) return false;
+        from = to;
+      }
+      const prior = this.remaining!;
+      this.line.splice(this.index, bypass.next - this.index, ...bypass.points);
+      this.bypass = { through: this.index + bypass.points.length - 1, start: { ...p }, prior };
+      this.from = { ...p };
+      this.measure();
+      this.progress = undefined;
+      this.checked = undefined;
+      this.dirty = true;
+      return true;
+    } while (performance.now() < end);
     return false;
   }
   // Only steer an existing forward input. Moving players can look around
@@ -749,19 +810,22 @@ export class WalkingGuide {
       this.progress = undefined;
       this.stalled = 0;
       this.yielding = false;
-      this.trafficWait = yieldSeconds;
       return;
     }
-    if (!this.checkProgress(dt, y) || !this.aim) return { x: 0, y: 0 };
-    const gap = distance(g.subject, this.aim);
+    if (this.search) {
+      this.checkProgress(dt, y);
+      return { x: 0, y: 0 };
+    }
+    if (!this.aim) return { x: 0, y: 0 };
     const onStairs = !!(this.aim.floor || g.footSupport);
+    this.yielding = !onStairs && !this.passCoach(this.aim, dt);
+    if (this.yielding || !this.checkProgress(dt, y) || !this.aim) return { x: 0, y: 0 };
+    const gap = distance(g.subject, this.aim);
     const cornerDistance = nearDananBusYard(g.subject.x, g.subject.z) ? 2.2 : 0.52;
     const corner = gap < cornerDistance && this.preciseTurn(g.subject);
     const exact = this.exactArrival && this.index === this.line.length - 1;
-    if (!onStairs && !corner && !exact && gap < 0.5) return;
+    if (!this.bypass && !onStairs && !corner && !exact && gap < 0.5) return;
     if (gap < 0.018) return { x: 0, y: 0 };
-    this.yielding = !onStairs && !this.passCoach(this.aim, gap, dt);
-    if (this.yielding) return { x: 0, y: 0 };
     const heading = this.bearing(this.aim);
     if (!steady && g.manualView <= 0) {
       // Ease the view onto a nearby door while the player still walks
@@ -789,7 +853,12 @@ export class WalkingGuide {
     // Give the next HUD tick time to choose a safe turn at the landing,
     // even with sprint held and automatic camera rotation disabled.
     const strength = Math.hypot(x, y);
-    const limit = exact ? Math.max(0.035, gap * 0.25) : onStairs || corner ? 0.13 + gap * 0.49 : 1;
+    const limit =
+      exact || this.bypass
+        ? Math.max(0.035, gap * (exact ? 0.25 : 0.36))
+        : onStairs || corner
+          ? 0.13 + gap * 0.49
+          : 1;
     const amount = Math.min(strength, limit);
     return { x: amount * Math.sin(relative), y: amount * Math.cos(relative) };
   }
@@ -813,11 +882,20 @@ export class WalkingGuide {
         // Only poll the previously occupied leg. A parked coach should
         // never cause repeated graph searches or re-enable following.
         this.recheckCoachAt = now + coachRecheckMs;
-        cleared = !coachAhead(this.g, coach.from, coach.aim, coach.gap);
+        cleared = !this.g.busAt?.(coach.aim.x, coach.aim.z, 0.34, 0);
       }
       if (moved || cleared) {
+        const route = this.blockedLine;
+        this.blockedLine = undefined;
         this.resetProgress();
-        this.reroute(coach ? { x: p.x, z: p.z } : undefined);
+        if (cleared && !moved && route) {
+          this.line = route.line;
+          this.index = route.index;
+          this.from = { ...p };
+          this.retry = undefined;
+          this.checked = undefined;
+          this.dirty = true;
+        } else this.reroute(coach ? { x: p.x, z: p.z } : undefined);
       }
     }
     if (this.search) {
@@ -833,7 +911,7 @@ export class WalkingGuide {
           this.explainUntil = (this.remaining ?? 0) - 40;
           this.progress = undefined;
           if (!this.line.length) {
-            if (this.recovery) this.endFollow(this.recovery.traffic);
+            if (this.recovery) this.endFollow(false);
             else {
               this.following = false;
               this.retry = { ...p };
@@ -856,6 +934,23 @@ export class WalkingGuide {
       this.reroute();
       return;
     }
+    if (this.yielding || this.coachSearch) return;
+    if (this.bypass && this.following) {
+      this.dirty = true;
+      const next = this.line[this.index + 1];
+      if (
+        !next ||
+        distance(p, this.aim) >= 0.18 ||
+        !walkClear(this.plan, p, next, true, false, bypassRadius)
+      )
+        return;
+      this.index++;
+      this.from = { ...p };
+      this.checked = undefined;
+      if (this.index > this.bypass.through) this.bypass = undefined;
+      return;
+    }
+    this.bypass = undefined;
     if (
       this.checked &&
       distance(p, this.checked) < (support ? 0.01 : 0.06) &&

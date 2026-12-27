@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import * as T from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { Campus } from "../src/pages/home/campus";
 import { campusGates } from "../src/pages/home/campus-gates";
 import { gateDetails } from "../src/pages/home/danan-details";
@@ -27,7 +28,7 @@ const frame = (id: string) =>
 
 for (const [id, label, u, v, y, w, h, d] of [
   ["danan", "Danan", 0, 0.994, 11.13, 4.98, 1.16, 0.058],
-  ["qunxian", "Qunxian", 0, 1.718, 7.075, 5.74, 1.26, 0.095],
+  ["qunxian", "Qunxian", 0, 1.718, 7.075, 5.52, 1.21, 0.095],
   ["south", "South", 0, 12.274, 1.239, 5.22, 0.775, 0.056],
   ["baicheng", "Baicheng", 0, 2.048, 12.66, 5.5, 0.693, 0.042],
   ["luxun", "Luxun", 57.72, 0.318, 5.29, 5.57, 1.395, 0.043],
@@ -50,11 +51,12 @@ for (const [id, label, u, v, y, w, h, d] of [
       expect([plane.parameters.width, plane.parameters.height]).toEqual([w, h]);
       const archive = Bun.file(new URL("../public/assets/" + id + "-plaque.glb", import.meta.url));
       expect(archive.size).toBeLessThan(100_000);
-      mesh.updateMatrix();
-      const before = mesh.matrix.clone();
-      await installLandmark(c.scene, id + "-plaque", await archive.arrayBuffer());
-      mesh.updateMatrix();
-      expect(before.equals(mesh.matrix)).toBe(true);
+      mesh.updateMatrixWorld(true);
+      const before = mesh.matrixWorld.clone();
+      const bytes = await archive.arrayBuffer();
+      await installLandmark(c.scene, id + "-plaque", bytes);
+      mesh.updateMatrixWorld(true);
+      expect(before.equals(mesh.matrixWorld)).toBe(true);
       expect(mesh.material).toBeInstanceOf(T.MeshPhongMaterial);
       const field: SignOutline = await Bun.file(
         new URL("../../../data/survey/inscriptions/" + label + ".json", import.meta.url),
@@ -72,18 +74,61 @@ for (const [id, label, u, v, y, w, h, d] of [
       expect(geo.boundingBox!.min.z).toBeCloseTo(0, 5);
       expect(geo.boundingBox!.max.z).toBeCloseTo(d, 5);
       const face: T.Vector2[] = [];
-      for (let i = 0; i < pos.count; i++)
-        if (pos.getZ(i) > d * 0.99) face.push(new T.Vector2(pos.getX(i), pos.getY(i)));
+      const back: T.Vector2[] = [];
+      for (let i = 0; i < pos.count; i++) {
+        const vertex = new T.Vector2(pos.getX(i), pos.getY(i));
+        if (pos.getZ(i) > d * 0.99) face.push(vertex);
+        else if (pos.getZ(i) < d * 0.01) back.push(vertex);
+      }
       const outline = loops.flat();
       expect(outline.length).toBeGreaterThan(150);
-      for (const v of outline) expect(face.some((q) => v.distanceToSquared(q) < 1e-10)).toBe(true);
+      for (const v of outline) {
+        expect(face.some((q) => v.distanceToSquared(q) < 1e-10)).toBe(true);
+        expect(back.some((q) => v.distanceToSquared(q) < 1e-10)).toBe(true);
+      }
       const at = (i: number) => new T.Vector3().fromBufferAttribute(pos, geo.index!.getX(i));
       let area = 0;
+      let backArea = 0;
       for (let i = 0; i < geo.index!.count; i += 3) {
         const tri = new T.Triangle(at(i), at(i + 1), at(i + 2));
-        if (tri.a.z > 0.99 * d && tri.getNormal(new T.Vector3()).z > 0.999) area += tri.getArea();
+        const normal = tri.getNormal(new T.Vector3()).z;
+        if (tri.a.z > 0.99 * d && normal > 0.999) area += tri.getArea();
+        if (tri.a.z < 0.01 * d && normal < -0.999) backArea += tri.getArea();
       }
       expect(area / ink).toBeCloseTo(1, 4);
+      expect(backArea / ink).toBeCloseTo(1, 4);
+      if (id === "qunxian") {
+        const { scene: source } = await new GLTFLoader().parseAsync(bytes, "");
+        const original = source.getObjectByName(label) as T.Mesh;
+        original.updateMatrixWorld(true);
+        expect(original.matrixWorld.equals(new T.Matrix4())).toBe(true);
+        original.geometry.computeBoundingBox();
+        const archived = original.geometry.boundingBox!;
+        expect(archived.min.x).toBeCloseTo(-2.731392, 5);
+        expect(archived.max.x).toBeCloseTo(2.768082, 5);
+        expect(archived.min.y).toBeCloseTo(-0.514706, 5);
+        expect(archived.max.y).toBeCloseTo(0.576471, 5);
+
+        const traced = new T.Box2().setFromPoints(outline);
+        const installed = geo.boundingBox!;
+        for (const [x, actualX] of [
+          [traced.min.x, installed.min.x],
+          [traced.max.x, installed.max.x],
+        ] as const) {
+          for (const [y, actualY] of [
+            [traced.min.y, installed.min.y],
+            [traced.max.y, installed.max.y],
+          ] as const) {
+            const fallback = new T.Vector3(x, y, 0).applyMatrix4(before);
+            const relief = mesh.localToWorld(new T.Vector3(actualX, actualY, 0));
+            expect(fallback.distanceTo(relief)).toBeLessThan(1e-5);
+          }
+        }
+        // The two nearly frontal photos put the actual ink at 18.8–19.3%.
+        const fraction = (installed.max.x - installed.min.x) / 27.86;
+        expect(fraction).toBeGreaterThanOrEqual(0.188);
+        expect(fraction).toBeLessThanOrEqual(0.193);
+      }
       if (id === "luxun") {
         const mark = face.filter((v) => v.x > 1.98);
         expect(mark.length).toBeGreaterThan(65);

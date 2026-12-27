@@ -375,6 +375,7 @@ export class CampusPanel {
     const here = this.campus.closeBy.includes(s),
       mark = this.book.marks.get(s.key);
     const reference = numberedBuildingReference(s);
+    const locationOnly = reference?.locationOnly === true;
     const kind = isUnverifiedBuildingName(s) ? "楼外记录" : s.kind;
     const title = label(passportSiteName(s), region(s) + " · " + kind);
     this.body.append(
@@ -398,12 +399,14 @@ export class CampusPanel {
     const trail = this.trail;
     const actions = group(trail ? "cp-inline cp-trail-actions" : "cp-inline");
     if (here) {
-      actions.append(
-        button(mark?.online ? "再盖一枚" : "点击打卡", () => this.campus.stamp(s), "primary"),
-      );
-      if (this.link.connected) actions.append(button("邀请合影", () => this.campus.invite(s)));
+      if (!locationOnly) {
+        actions.append(
+          button(mark?.online ? "再盖一枚" : "点击打卡", () => this.campus.stamp(s), "primary"),
+        );
+        if (this.link.connected) actions.append(button("邀请合影", () => this.campus.invite(s)));
+      }
       actions.append(button("拍明信片", () => this.campus.framePhoto(s)));
-    } else
+    } else if (!locationOnly)
       actions.append(button("传送并打卡", () => this.campus.travel(s), trail ? "" : "primary"));
     if (trail) {
       const walk = button(
@@ -416,12 +419,18 @@ export class CampusPanel {
       if (trail.loading)
         for (const button of actions.querySelectorAll("button")) button.disabled = true;
     }
-    this.body.append(actions);
+    if (actions.childElementCount) this.body.append(actions);
     if (!this.link.connected) {
-      this.body.append(empty("联机后可查看足迹墙或邀请附近玩家合影。"));
+      if (!locationOnly) this.body.append(empty("联机后可查看足迹墙或邀请附近玩家合影。"));
       return;
     }
-    this.body.append(info("仅展示打卡时的昵称。重复打卡只计一人，合影可另得一枚结伴章。"));
+    this.body.append(
+      info(
+        locationOnly
+          ? "历史打卡仅展示当时的昵称。"
+          : "仅展示打卡时的昵称。重复打卡只计一人，合影可另得一枚结伴章。",
+      ),
+    );
     this.body.append(el("div", "正在查看访客记录…", "cp-stats"));
     this.link.send({ type: "info", site: s.key });
   }
@@ -442,7 +451,14 @@ export class CampusPanel {
         button("刷新", () => this.link.send({ type: "info", site: report.site })),
       ),
     );
-    if (!report.latest.length) box.append(empty("留下这里的第一枚印章吧"));
+    if (!report.latest.length)
+      box.append(
+        empty(
+          this.place && numberedBuildingReference(this.place)?.locationOnly
+            ? "暂无历史打卡"
+            : "留下这里的第一枚印章吧",
+        ),
+      );
     for (const person of report.latest)
       box.append(
         group(

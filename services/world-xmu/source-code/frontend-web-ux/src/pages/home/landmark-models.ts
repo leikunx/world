@@ -32,7 +32,13 @@ export function installLetters(
   for (const [sign, relief] of signs) {
     sign.geometry.dispose();
     if (sign.material instanceof T.MeshBasicMaterial) disposeSign(sign.material);
-    sign.geometry = relief.geometry;
+    // The archived Qunxian relief uses the original 5.74 × 1.26 m field.
+    // Fit its coordinates to the traced 5.52 × 1.21 m plane around the
+    // same local origin, leaving its raised depth and mounting unchanged.
+    sign.geometry =
+      sign.name === "Qunxian"
+        ? relief.geometry.clone().scale(5.52 / 5.74, 1.21 / 1.26, 1)
+        : relief.geometry;
     sign.material =
       sign.name === "Hall"
         ? new T.MeshPhongMaterial({ color: 0x716956, flatShading: true, shininess: 4 })

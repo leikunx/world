@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { CanvasTexture, Scene } from "three";
 import { Game, type Point } from "../src/pages/home/game";
 import { gatePoint, gates } from "../src/pages/home/gates";
+import { qunxianGateApproach, qunxianPassage } from "../src/pages/home/qunxian-passage";
 import { describeWalkDetour } from "../src/pages/home/route-explanation";
 import { worldSections } from "../src/pages/home/scenery";
 import { walkClear, walkingRoute } from "../src/pages/home/walking-route";
@@ -63,12 +64,16 @@ test("04-C explains the route from the temple-side grass and the reverse walk", 
 
 test("the explanation names the gate crossed by a different valid route", () => {
   const game = district();
-  const qunxian = gates.find((gate) => gate.id === "qunxian")!;
-  const outer = gatePoint(qunxian, 0, 5);
-  const threshold = gatePoint(qunxian, 0, 0);
-  const inner = gatePoint(qunxian, 0, -5);
-  expect(walkClear(game, outer, inner)).toBe(true);
-  const route = [...plan(game, outside, outer), threshold, inner, ...plan(game, inner, science)];
+  const { street, inside } = qunxianGateApproach;
+  const passage = qunxianPassage.slice(1);
+  for (const [i, point] of passage.entries()) {
+    expect(walkClear(game, qunxianPassage[i]!, point)).toBe(true);
+  }
+  const route = [
+    ...plan(game, outside, street.point),
+    ...passage,
+    ...plan(game, inside.point, science),
+  ];
   expect(describeWalkDetour(outside, route)).toBe("隔着校界，经群贤校门");
 });
 

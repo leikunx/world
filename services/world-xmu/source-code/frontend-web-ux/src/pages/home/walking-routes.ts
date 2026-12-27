@@ -1,7 +1,6 @@
 import { beachPromenade } from "./hulishan-line";
-import { gatePoint, gates } from "./gates";
+import { gatePoint, gates, qunxianSideAxis } from "./gates";
 import { distanceToSegment } from "./geography";
-import { qunxianSideAxis } from "./qunxian-passage";
 import { tunnelYaw, tunnelZ } from "./relief";
 
 // The deck is above the rocks. Keep visitors on the open beach

@@ -5,6 +5,7 @@ import { courtyardGatePlaces } from "../src/pages/home/courtyard-gates";
 import { distance, Game, type Point, stops } from "../src/pages/home/game";
 import { worldSections } from "../src/pages/home/scenery";
 import { walkingArea } from "../src/pages/home/walking-area";
+import { walkingLocation } from "../src/pages/home/walking-location";
 import { WalkingGuide } from "../src/pages/home/walking-route";
 
 let sceneGame: Game | undefined;
@@ -124,5 +125,47 @@ test("street-side courtyard stops use their containing areas", () => {
     stand(game, { x: x!, z: z! });
     const area = gate.name.startsWith("丰庭") ? "丰庭园区" : "大南住宅区";
     expect(walkingArea(game).name).toBe(area);
+  }
+});
+
+test("the unmarked west hillside uses the Siming map label throughout the recorded approach", () => {
+  const game = district();
+  for (const [x, z, nearest] of [
+    [-1164.72, -696.54, "南普陀寺"],
+    [-1187.88, -679.12, "南普陀寺"],
+    [-1206.12, -654.01, "群贤校门"],
+    [-1265.6, -648.52, "群贤校门"],
+    [-1295.51, -651.03, "群贤校门"],
+    [-1323.84, -656.78, "群贤校门"],
+    [-1371.91, -679.54, "群贤校门"],
+    [-1393.1, -695.44, "群贤校门"],
+    [-1413.89, -714.37, "群贤校门"],
+    [-1426.79, -739.24, "群贤校门"],
+    [-1438.08, -767.33, "群贤校门"],
+  ] as const) {
+    stand(game, { x, z });
+    expect(game.areaAt(x, z)).toBeUndefined();
+    const id = game.nearest();
+    expect(stops[id]!.name).toBe(nearest);
+    expect(game.landmarkDistance(id)).toBeGreaterThan(300);
+    expect(walkingLocation(game, walkingArea(game))).toEqual({
+      name: "思明校区",
+      en: "Siming Campus",
+    });
+  }
+});
+
+test("the walking label keeps containing areas and nearby landmarks", () => {
+  const game = district();
+  stand(game, start);
+  const area = game.areaAt(start.x, start.z)!;
+  expect(area.name).toBe("敬贤");
+  expect(walkingLocation(game, walkingArea(game))).toBe(area);
+
+  const local = new Game();
+  for (const name of ["南普陀寺", "群贤校门"]) {
+    const landmark = stops.find((stop) => stop.name === name)!;
+    stand(local, landmark);
+    expect(walkingLocation(local, walkingArea(local))).toBe(landmark);
   }
 });

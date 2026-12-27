@@ -40,6 +40,7 @@ export function frontage(
     const entry = door !== undefined;
     if (c.lot === "OSM 154987224" && Math.hypot(x + 514.65, z + 80.7) < 0.1) continue;
     c.place(x, z, yaw);
+    if (!authoring && id === 1110997838 && face.index === 0) yanwuAlleyContacts(c, width, bays);
     const variant = Math.abs(Math.trunc(x - z)) % 3;
     if (!authoring && id === 560035875 && face.index < 2 && !entry) {
       // The south apron is graded down to the street in the GLB. Its top
@@ -112,6 +113,25 @@ export function frontage(
   c.place();
   if (!authoring && id === 156412908) addChemistryPlinth(c);
 }
+
+function yanwuAlleyContacts(c: Campus, width: number, bays: number) {
+  const base = c.base ?? terrainHeight(c.ox, c.oz);
+  const part = (u: number, v: number, y: number, w: number, depth: number, height: number) => {
+    const bottom = base + y - height / 2;
+    c.solid(u, v, w, depth, height, true, bottom + height);
+    Object.assign(c.game.obstacles.at(-1)!, {
+      wall: true,
+      retainingWall: true,
+      wallBottom: bottom,
+    });
+  };
+  // The graded GLB has a low continuous base and separate projecting sills.
+  // The planter in the reviewed bay is under the grass grade.
+  part(0, 0, 0.57, width + 0.13, 0.42, 1.165);
+  const { z, y, width: sillWidth, depth, height } = windowSill;
+  for (let i = 0; i < bays; i++) part(bayCentre(i, width, bays), z, y, sillWidth, depth, height);
+}
+
 function raisedPorch(c: Campus, door: number, width: number) {
   const base = c.base!;
   const top = base + apron.y + apron.height / 2;

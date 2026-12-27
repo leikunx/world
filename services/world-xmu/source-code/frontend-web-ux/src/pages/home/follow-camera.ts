@@ -20,6 +20,7 @@ import { terrainHeight, tunnelZ, tunnelFloor, lakeLevel } from "./relief";
 import { canReadInscription } from "./chen-plaza";
 import { chemistrySightAt, chemistryLensBlocked as frontageLensBlocked } from "./chemistry-camera";
 import { taiwanSightAt } from "./taiwan-camera";
+import { yanwuSightAt, yanwuShoulders } from "./yanwu-camera";
 import { policeChaseTilt } from "./police-approach";
 import {
   cameraReach,
@@ -60,6 +61,7 @@ type Chase = {
   gardenReach: number;
   entranceTurn: number;
   narrowEye?: { bearing: number; reach: number };
+  yanwuBoomVertical?: number;
   location: number;
 };
 export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt: number) {
@@ -292,10 +294,20 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
     : onFoot && !shoulder && chase.shoulder < 0.001
       ? "walk"
       : undefined;
-  const frontage =
-    watchGround === "walk" && !under && !game.onRoof && !game.roomView
-      ? (chemistrySightAt(x, z) ?? taiwanSightAt(x, z))
-      : undefined;
+  const outdoorWalk = watchGround === "walk" && !under && !game.onRoof && !game.roomView;
+  const yanwu = outdoorWalk ? yanwuSightAt(x, z, ideal) : undefined;
+  const frontage = outdoorWalk
+    ? (chemistrySightAt(x, z) ?? taiwanSightAt(x, z) ?? yanwu?.bounds)
+    : undefined;
+  // Keep the eye above the hedge while the player's pitch still aims the lens.
+  const tightLane = yanwu ? 1 - T.MathUtils.smoothstep(yanwu.nearest, 2.5, 5) : 0;
+  const laneVertical = lerp(vertical, T.MathUtils.clamp(vertical, 0, 0.12), tightLane);
+  chase.yanwuBoomVertical = yanwu
+    ? relocated || chase.yanwuBoomVertical === undefined
+      ? laneVertical
+      : damp(chase.yanwuBoomVertical, laneVertical, 12, dt)
+    : undefined;
+  const boomVertical = chase.yanwuBoomVertical ?? vertical;
   const blocked = (cx: number, y: number, cz: number, radius = 0.16) => {
     const clearance = y - (game.bridges?.ground(cx, cz) ?? terrainHeight(cx, cz));
     const stand = !under && y < fieldLevel + 9.4 ? standHeight(cx, cz) : 0;
@@ -315,12 +327,7 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
   };
   const tightEntrance =
     onFoot && !under && !game.onRoof && !game.roomView && nearTightEntrance(x, z);
-  const narrowWalk =
-    watchGround === "walk" &&
-    !under &&
-    !game.onRoof &&
-    !game.roomView &&
-    (!!frontage || nearNarrowWalk(x, z));
+  const narrowWalk = outdoorWalk && (!!frontage || nearNarrowWalk(x, z));
   const retainingWall =
     narrowWalk ||
     (watchGround === "walk" &&
@@ -338,7 +345,7 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
       const angle = game.view + turn;
       const cx = x - Math.sin(angle) * back * horizontal;
       const cz = z + Math.cos(angle) * back * horizontal;
-      const cy = focus + back * vertical;
+      const cy = focus + back * boomVertical;
       return (tightEntrance && microscopePier(cx, cy, cz)) || blocked(cx, cy, cz, radius);
     };
     const visible = (turn: number, reach: number, torsoOnly = false) => {
@@ -351,7 +358,7 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
           -Math.sin(angle) * horizontal,
           Math.cos(angle) * horizontal,
           game.height,
-          focus + reach * vertical,
+          focus + reach * boomVertical,
           reach,
           torsoOnly,
         );
@@ -382,6 +389,7 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
             probe,
             visible,
             frontage ? (turn, back) => probe(turn, back, 0.02) : undefined,
+            yanwu ? yanwuShoulders : undefined,
           )
         : slopeBoom(ideal, previous, dt, probe, visible);
     chase.entranceTurn = ray.turn;
@@ -449,7 +457,7 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
       if (eye) ({ x, z } = eye);
     }
   }
-  let eyeY = Math.max(0.45, focus + dist * vertical + (game.closeCamera ? 0.06 : 0));
+  let eyeY = Math.max(0.45, focus + dist * boomVertical + (game.closeCamera ? 0.06 : 0));
   if (stairs && !tightEntrance && !narrowWalk && dist > 0 && dist < 1.85) {
     const lift = 0.36 * (1 - T.MathUtils.smoothstep(dist, 0.65, 1.85));
     if (
@@ -509,6 +517,13 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
     const nearAim = frontage ? lerp(0.08, 0.29, T.MathUtils.smoothstep(dist, 0.22, 0.54)) : 0.29;
     aim = Math.min(aim, lerp(nearAim, 1, T.MathUtils.smoothstep(dist, 0.9, 2.25)));
   }
+  // During a turn the previous shoulder can briefly point along the sill.
+  // Keep the nearby ground beside the walker in a narrow portrait frame.
+  const alleyShoulder =
+    tightLane *
+    (1 - T.MathUtils.smoothstep(camera.aspect, 0.5, 0.9)) *
+    T.MathUtils.smoothstep(shoulderTurn, 0.7, 1.35);
+  aim *= 1 - 0.7 * alleyShoulder;
   // An eye-level view has no boom. A zero-length boom fed to the
   // shoulder-clearance curve would add 3.25 m at the last outdoor riser.
   if (watchGround && !tightEntrance && !retainingWall && !stairs && !game.closeCamera) {
@@ -531,14 +546,15 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
     const dz = lookZ - eye.z;
     const length = Math.hypot(dx, dz);
     const depth = ((x - eye.x) * dx + (z - eye.z) * dz) / length;
-    const margin = halfFov * 0.9;
+    const margin = halfFov * lerp(0.9, 0.7, tightLane);
     const lowerBody = frontage ? lerp(1.3, 0.16, T.MathUtils.smoothstep(dist, 0.8, 2.1)) : 0.16;
     const ankle = Math.atan2(eyeY - game.height - lowerBody, depth);
     const head = Math.atan2(eyeY - game.height - 1.73, depth);
     // Keep the figure within the frame. Where the boom is too short
     // for the whole body, use the available frame for the head and torso.
     const maxPitch = head + margin;
-    const intentPitch = Math.atan(vertical);
+    const pitch = Math.atan(vertical);
+    const intentPitch = lerp(pitch, Math.max(pitch, 0.04), alleyShoulder);
     let minPitch = ankle - margin;
     if (game.speed > 0.18) {
       const { yaw } = game.player;

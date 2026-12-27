@@ -118,6 +118,14 @@ const shoreParking: [number, number, number, number] = [
   0.16,
 ];
 
+// Leave the timetable and the middle arch beside the avatar. A first-person
+// camera has no intervening body and can look straight at the same point.
+export function arrivalFraming(key: string | undefined, firstPerson: boolean, pitch?: number) {
+  if (key === "p389923")
+    return firstPerson ? { offset: 0, pitch: 0.02 } : { offset: -0.6, pitch: -0.12 };
+  return { offset: key === "b382397" && !firstPerson ? -0.135 : 0, pitch };
+}
+
 export type PrepareArrival = (target: Point & { yaw: number }, arrive: () => void) => void;
 
 // The clickable pin and the safe street-level approach can be different.
@@ -409,7 +417,7 @@ export function guide(
   const note = document.getElementById("routeNote")!;
   const reason =
     state === "ready" && !route?.statusMessage
-      ? (route?.publicRoute ?? route?.detour)
+      ? (route?.crossingHint ?? route?.publicRoute ?? route?.detour)
       : state === "direct" && route?.inWallGap
         ? "暂时没有可跟随的步道，直线距离仅供辨别方向"
         : undefined;

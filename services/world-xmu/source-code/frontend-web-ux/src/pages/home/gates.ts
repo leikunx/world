@@ -14,6 +14,8 @@ export interface Gate {
   height: number;
   note: string;
 }
+// Gate-local lateral coordinate shared by pedestrian and player paths.
+export const qunxianSideAxis = 10.8;
 export const gates: Gate[] = [
   {
     id: "danan",

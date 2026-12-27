@@ -68,7 +68,7 @@ export type WalkTarget = Point & {
   pitch?: number;
   // An outdoor stop for a facility with no playable interior.
   outside?: string;
-  reference?: { label: string; hint: string; hostKey?: string };
+  reference?: { label: string; hint: string; hostKey?: string; hideStamp?: boolean };
   next?: { name: string; start: () => void };
 };
 export type Obstacle = Point & {
@@ -82,6 +82,8 @@ export type Obstacle = Point & {
   retainingWall?: boolean;
   // One top in world metres on both sides of a vertical terrain cut.
   wallTop?: number;
+  // A projecting part can leave space below its underside.
+  wallBottom?: number;
 };
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 export const stampRadius = (id: number) =>
@@ -522,14 +524,21 @@ export class Game {
   }
   private hitsObstacle(x: number, z: number, r: number, height: number, allowWater = false) {
     return nearbyObstacles(this.obstacles, x, z, r).some((b) => {
-      if (
-        Math.abs(x - b.x) > b.w / 2 + r ||
-        Math.abs(z - b.z) > b.d / 2 + r ||
-        (b.wallTop === undefined
-          ? b.height <= height
-          : height > 0 && b.wallTop <= terrainHeight(x, z) + height)
-      )
-        return false;
+      if (Math.abs(x - b.x) > b.w / 2 + r || Math.abs(z - b.z) > b.d / 2 + r) return false;
+      if (b.wallTop === undefined) {
+        if (b.height <= height) return false;
+      } else if (height > 0 || b.wallBottom !== undefined) {
+        const ground = terrainHeight(x, z);
+        if (height > 0) {
+          const y = ground + height;
+          if (y >= b.wallTop || (b.wallBottom !== undefined && y <= b.wallBottom)) return false;
+        } else if (
+          b.wallBottom !== undefined &&
+          (b.wallTop <= ground + 0.04 || b.wallBottom >= ground + 1.78)
+        ) {
+          return false;
+        }
+      }
       // Only the two lake polygons created by ground() are traversable.
       if (b.outline === reservoir && dockHeight(x, z) !== undefined) return false;
       if (allowWater && b.height === 0.01 && (b.outline === furong || b.outline === reservoir))

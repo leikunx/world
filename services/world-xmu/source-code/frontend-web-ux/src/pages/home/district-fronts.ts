@@ -1,3 +1,4 @@
+import { economicsVisit, economicsAt, economicsHint, economicsName } from "./economics-front";
 import { oldHallName, oldHallAt, oldHallVisit, oldHallHint } from "./old-halls-front";
 import { sportsName, sportsApproach, sportsVisit } from "./sports-front";
 import { taiwanKey, taiwanHint, taiwanName, taiwanFrontAt, taiwanVisit } from "./taiwan-front";
@@ -33,7 +34,7 @@ export const districtFronts = {
   directionOnly: fengtingReferenceKey,
   name(key: string) {
     if (key === taiwanKey) return taiwanName;
-    const sport = sportsName(key) ?? oldHallName(key);
+    const sport = sportsName(key) ?? oldHallName(key) ?? economicsName(key);
     if (sport) return sport;
     if (key === luKey) return luName;
     const chemistry = chemistryFronts.find((site) => site.key === key);
@@ -47,6 +48,7 @@ export const districtFronts = {
   at(x: number, z: number) {
     if (x < -980)
       return (
+        economicsAt(x, z) ??
         taiwanFrontAt(x, z) ??
         oldHallAt(x, z) ??
         sportsApproach(x, z) ??
@@ -78,7 +80,7 @@ export const districtFronts = {
   hint(key: string) {
     if (key === taiwanKey) return taiwanHint;
     if (key === hallKey) return "化学报告厅 · 长梯通往室外平台 · 仅外观";
-    const old = oldHallHint(key);
+    const old = oldHallHint(key) ?? economicsHint(key);
     if (old) return old;
     const sport = sportsVisit(key);
     if (sport) return sportsName(key) + " · " + sport.access.hint;
@@ -91,7 +93,7 @@ export const districtFronts = {
     return this.gates.find((gate) => gate.key === key)?.access?.hint;
   },
   visit(key: string) {
-    const west = taiwanVisit(key) ?? oldHallVisit(key) ?? sportsVisit(key);
+    const west = taiwanVisit(key) ?? oldHallVisit(key) ?? sportsVisit(key) ?? economicsVisit(key);
     if (west) return west;
     if (key === luKey) return luVisit(key);
     const front = chemistryWalk(key);

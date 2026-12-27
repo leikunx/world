@@ -1,3 +1,4 @@
+import { economicsVisit } from "./economics-front";
 import { westMailboxRestroom, westParcelStatus } from "./west-mail-services";
 import { numberedBuildingReference } from "./numbered-building-presentation";
 import { qunxianGateApproach } from "./qunxian-passage";
@@ -85,6 +86,8 @@ const haibinNames = new Map(haibinHomes.map((home) => [homeName(home[0]), home])
 // Keep the school's original pin in the survey file. For the playable
 // directory use the roof and uphill approach registered against the aerial.
 function playable(p: Place): Place {
+  const economics = economicsVisit(p.key);
+  if (economics) return { ...p, ...economics };
   if (p.key === "b389900") {
     const { look, point, pitch } = entranceView;
     return {
@@ -393,7 +396,7 @@ useDistrictFronts(districtFronts);
 export const directoryPlaces: Place[] = [
   ...campusPlaces.map(directoryEntry),
   wulaoTrailhead,
-  ...supplementaryPlaces,
+  ...supplementaryPlaces.map((p) => (numberedBuildingReference(p) ? directoryEntry(p) : p)),
   ...districtFronts.gates,
   nanputuoStop,
 ];
@@ -511,7 +514,7 @@ const stairQueries: Record<string, string[]> = {
 // An archived café is a search alias for a host, never an independent building pin.
 export function matchingCafes(key: string, query: string) {
   const q = normalized(query);
-  if (!q || !/咖啡|科咖|凤凰花|三味|王亚南书院|鹿鸣厅/.test(q)) return [];
+  if (!q || !/咖啡|科咖|凤凰花|3味|亚南书院|鹿鸣厅/.test(q)) return [];
   return cafeReferences.filter(
     (c) => c.parentKey === key && [c.name, ...c.aliases].some((a) => normalized(a).includes(q)),
   );

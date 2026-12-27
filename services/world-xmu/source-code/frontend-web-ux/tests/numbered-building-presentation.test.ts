@@ -13,6 +13,8 @@ const referenceKey = "osm-1213243560";
 const gymKey = "b380564";
 const poolKey = "b380561";
 const oldName = "演武建筑 · 43560";
+const redRoofKey = "osm-409154038";
+const flatRoofKey = "osm-1110997838";
 
 test("43560 has a relational exterior label while keeping its key, aliases and walk point", () => {
   const site = byKey.get(referenceKey)!;
@@ -28,12 +30,54 @@ test("43560 has a relational exterior label while keeping its key, aliases and w
   expect(site.z).toBeLessThan(pool.z);
   expect(passportSiteName(site)).toBe("明培体育馆西侧楼外");
   expect(numberedBuildingLocation(site)).toBe(reference.displayName);
+  expect(reference.locationOnly).toBeUndefined();
   expect(reference.hint).toContain("楼名待核");
   expect(reference.aliases).toContain("王清明游泳馆东北侧楼外");
   for (const query of ["43560", "４３５６０", "1213243560", oldName]) {
     const place = searchPlaces(query, "").find(({ key }) => key === referenceKey)!;
     expect(place.name).toBe(oldName);
     expect(walkTarget(place)).toMatchObject({ key: referenceKey, x: -1209.5, z: -203.2 });
+  }
+});
+
+test("the two wooded roadside buildings have distinct orientation clues and keep their exterior stops", () => {
+  const redRoof = byKey.get(redRoofKey)!;
+  const flatRoof = byKey.get(flatRoofKey)!;
+  expect(flatRoof.x).toBeLessThan(redRoof.x);
+  expect(flatRoof.z).toBeLessThan(redRoof.z);
+
+  for (const { site, displayName, x, z } of [
+    { site: redRoof, displayName: "演武片区 · 路边红顶楼外", x: -1438.5, z: -768.4 },
+    { site: flatRoof, displayName: "红顶楼西北侧 · 浅色平顶楼外", x: -1450.2, z: -798 },
+  ]) {
+    const reference = numberedBuildingReference(site)!;
+    const id = site.key.slice(4);
+    expect(reference.locationOnly).toBe(true);
+    expect(numberedBuildingLocation(site)).toBe(displayName);
+    expect(passportSiteName(site)).toBe(displayName);
+    expect(reference.hint).toContain("待核");
+    expect(siteById(site.key)).toBe(site);
+    expect(site.name).toBe("演武建筑 · " + id.slice(-5));
+    expect(numberedBuildingReference({ key: site.key, name: "已核对的实际楼名" })).toBeUndefined();
+
+    for (const query of [site.name, id, id.slice(-5), displayName, ...reference.aliases]) {
+      const place = searchPlaces(query, "").find(({ key }) => key === site.key)!;
+      expect(place).toMatchObject({
+        name: site.name,
+        displayName,
+        noStamp: true,
+        access: { label: "楼外记录 · 楼名待核", hint: reference.hint },
+      });
+      const target = walkTarget(place);
+      expect(target).toMatchObject({
+        key: site.key,
+        name: displayName,
+        x,
+        z,
+        outlineCenter: { x: site.x, z: site.z },
+      });
+      expect(target.entrance).toBeUndefined();
+    }
   }
 });
 
@@ -47,12 +91,12 @@ test("reference records sit outside main progress and real named records retain 
   expect(passportSiteName(futureNamedOsm)).toBe(futureNamedOsm.name);
   expect(passportCollection([futureNamedOsm], new Set()).main).toEqual([futureNamedOsm]);
 
-  const marks = new Set([referenceKey, gymKey, poolKey, "missing-key"]);
+  const marks = new Set([referenceKey, redRoofKey, flatRoofKey, gymKey, poolKey, "missing-key"]);
   const { main, references, mainCollected, referenceCollected } = passportCollection(sites, marks);
   expect(main).toHaveLength(540);
   expect(references).toHaveLength(74);
   expect(mainCollected).toBe(2);
-  expect(referenceCollected).toBe(1);
+  expect(referenceCollected).toBe(3);
   expect(main.map(({ key }) => key)).toContain("yanwu-basket");
   expect(references).toContain(byKey.get(referenceKey)!);
   expect(new Set([...main, ...references])).toEqual(new Set(sites));
@@ -62,8 +106,8 @@ test("a legacy passport retains its first visits and equipped finish across a re
   const saved = {
     marks: [
       { site: referenceKey, at: 1766400000000, together: true, online: false, name: "旧存档旅客" },
-      { site: "osm-560035870", at: 1766400000010, together: false },
-      { site: gymKey, at: 1766400000020, together: false },
+      { site: redRoofKey, at: 1766400000030, together: false },
+      { site: flatRoofKey, at: 1766400000040, together: true },
     ],
     title: "同窗旅人",
     color: 3,
@@ -82,8 +126,8 @@ test("a legacy passport retains its first visits and equipped finish across a re
     const book = new StampBook();
     expect(book.marks.size).toBe(3);
     expect(book.collection).toMatchObject({
-      mainCollected: 1,
-      referenceCollected: 2,
+      mainCollected: 0,
+      referenceCollected: 3,
     });
     book.save();
     expect(JSON.parse(values.get(key)!)).toEqual(saved);
@@ -100,7 +144,7 @@ test("a legacy passport retains its first visits and equipped finish across a re
     for (const { key: site } of reopened.collection.main)
       if (!reopened.marks.has(site)) reopened.add({ site, at: 1766400000200, together: false });
     expect(completion()).toBe(true);
-    expect(reopened.collection.referenceCollected).toBe(2);
+    expect(reopened.collection.referenceCollected).toBe(3);
   } finally {
     if (original) Object.defineProperty(globalThis, "localStorage", original);
     else Reflect.deleteProperty(globalThis, "localStorage");

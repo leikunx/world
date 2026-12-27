@@ -24,7 +24,7 @@ export function nearNarrowWalk(x: number, z: number) {
   );
 }
 
-const turns = [0.14, 0.28, 0.42, 0.56, 0.75, 0.94, 1.15, 1.35];
+export const shoulderTurns = [0.14, 0.28, 0.42, 0.56, 0.75, 0.94, 1.15, 1.35];
 
 // Graded Siming GLB bounds. The long police apron can hide the boots
 // even on the walkable side of its collision edge.
@@ -154,6 +154,7 @@ function shoulderBoom(
   previous: number,
   relax: number,
   clear: (turn: number) => number,
+  offsets = shoulderTurns,
 ): Boom {
   const direct = clear(0);
   const fullFigure = Math.min(2.75, ideal);
@@ -173,7 +174,7 @@ function shoulderBoom(
     if (reach >= fullFigure) return { turn: previous, reach };
     if (reach > direct) best = { turn: previous, reach };
   }
-  for (const offset of turns) {
+  for (const offset of offsets) {
     for (const turn of [side * offset, -side * offset]) {
       const reach = clear(turn);
       if (reach >= fullFigure) return { turn, reach };
@@ -190,8 +191,10 @@ export function narrowBoom(
   blocked: (turn: number, distance: number) => boolean,
   visible: (turn: number, reach: number, torsoOnly?: boolean) => number,
   blockedNear?: (turn: number, distance: number) => boolean,
+  offsets = shoulderTurns,
 ): Boom {
-  const shoulder = Math.max(-1.35, Math.min(1.35, previous?.turn ?? 0));
+  const limit = offsets[offsets.length - 1]!;
+  const shoulder = Math.max(-limit, Math.min(limit, previous?.turn ?? 0));
   const physical = (angle: number, max: number) => {
     if (blockedNear) {
       const end = Math.min(max, 0.32);
@@ -212,7 +215,13 @@ export function narrowBoom(
     // Sightline clipping can shorten the boom back into the lens margin.
     return blockedNear && distance < reach && blocked(angle, distance) ? 0 : distance;
   };
-  const full = shoulderBoom(ideal, shoulder, 0, (angle) => sight(angle, physical(angle, ideal)));
+  const full = shoulderBoom(
+    ideal,
+    shoulder,
+    0,
+    (angle) => sight(angle, physical(angle, ideal)),
+    offsets,
+  );
   // A low slab can overlap the character's boots. Keep a view of the torso
   // and head if framing the whole figure would force the camera to eye level.
   const clear = (angle: number, max: number) => {
@@ -222,7 +231,7 @@ export function narrowBoom(
   };
   const desired =
     full.reach < Math.min(0.81, ideal)
-      ? shoulderBoom(ideal, shoulder, 0, (angle) => clear(angle, ideal))
+      ? shoulderBoom(ideal, shoulder, 0, (angle) => clear(angle, ideal), offsets)
       : full;
   if (!previous) return desired;
   let change = angleBetween(desired.turn, previous.turn);

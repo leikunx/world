@@ -1,4 +1,5 @@
 import { canOpenMailbox } from "./mailbox-approach";
+import { walkingLocation } from "./walking-location";
 import { walkingArea } from "./walking-area";
 import {
   nanputuoApproach,
@@ -21,6 +22,7 @@ import { Game, distance, stampRadius, stops, type Point, type WalkTarget } from 
 import type { WalkingGuide } from "./walking-route";
 import { chenPlaque, chenWalk } from "./chen-plaza";
 import {
+  arrivalFraming,
   mapContext,
   songenForecourt,
   songenTower,
@@ -161,21 +163,30 @@ export class Input {
     // Adjacent doors share a narrow lane. Finish the approach to the
     // selected side before turning to its sign, even after a sprint.
     const lookAt = waypoint?.entrance ?? waypoint?.outlineCenter;
+    const station = waypoint?.key === "p389923";
     const precise =
       wait ||
+      station ||
       waypoint?.key === "b392867" ||
       !!waypoint?.outlineCenter ||
       !!(waypoint?.entrance && waypoint.reference) ||
       !!exteriorName(waypoint?.key) ||
       waypoint?.key === wulaoTrailhead.key;
-    if (waypoint && !g.underground && distance(g.player, waypoint) < (precise ? 0.4 : 1.65)) {
+    if (
+      waypoint &&
+      !g.underground &&
+      distance(g.player, waypoint) < (station ? 0.27 : precise ? 0.4 : 1.65)
+    ) {
       // End an assisted approach at the entrance. A free walker keeps control.
       if (this.navigation?.following) {
         this.clearInput();
         // Braking from a sprint and a walk leaves different sight lines.
         if (distance(waypoint, chenWalk) < 0.1 && !this.steadyView)
           g.faceArrival(chenPlaque, chenPlaque.offset, chenWalk.pitch);
-        else if (lookAt && !this.steadyView) g.faceArrival(lookAt, 0, waypoint.pitch ?? 0);
+        else if (lookAt && !this.steadyView) {
+          const frame = arrivalFraming(waypoint.key, g.firstPerson, waypoint.pitch);
+          g.faceArrival(lookAt, frame.offset, frame.pitch ?? 0);
+        }
       }
       this.selectGoal(-1);
       this.arrival = waypoint;
@@ -208,6 +219,9 @@ export class Input {
   // A named walk destination can be much closer than the nearest scored landmark.
   private arrival?: WalkTarget;
   private nextStop?: WalkTarget["next"];
+  get atExteriorReference() {
+    return this.arrival?.reference?.hideStamp === true;
+  }
   get stampFocus() {
     return this.waypoint?.navigate ? this.waypoint.key : this.arrival?.key;
   }
@@ -226,6 +240,7 @@ export class Input {
         target.key === "b382413" ||
         target.key === "b392865" ||
         target.key === "b392867" ||
+        target.key === "p389923" ||
         target.key === nanputuoKey ||
         !!target.reference ||
         !!target.outlineCenter ||
@@ -252,13 +267,15 @@ export class Input {
           ? "面向主楼"
           : target.key === wulaoTrailhead.key
             ? "面向石阶"
-            : target.outlineCenter || target.reference
-              ? "面向楼体"
-              : isCourtyardGate(target.key)
-                ? "面向院门"
-                : target.key === "b389867"
-                  ? "面向标识"
-                  : "面向正门";
+            : target.key === "p389923"
+              ? "看站牌"
+              : target.outlineCenter || target.reference
+                ? "面向楼体"
+                : isCourtyardGate(target.key)
+                  ? "面向院门"
+                  : target.key === "b389867"
+                    ? "面向标识"
+                    : "面向正门";
     else if (this.navigation?.canRecenter) button.dataset.aim = "回正";
     else delete button.dataset.aim;
   }
@@ -269,8 +286,9 @@ export class Input {
       // Only an explicit tap/key may realign a reduced-motion or manual view.
       const g = this.g;
       g.recenter();
-      g.view = g.player.yaw = Math.atan2(focus.x - g.player.x, g.player.z - focus.z);
-      g.pitch = target.pitch ?? 0;
+      const frame = arrivalFraming(target.key, g.firstPerson, target.pitch);
+      g.view = g.player.yaw = Math.atan2(focus.x - g.player.x, g.player.z - focus.z) - frame.offset;
+      g.pitch = frame.pitch ?? 0;
       return;
     }
     if (this.navigation?.canRecenter && this.navigation.recenterView()) return;
@@ -545,6 +563,7 @@ export class Input {
         ? nanputuoApproach(x, z)
         : undefined;
     const outdoor = this.g.walkingOnGround && !support?.floor && !this.g.underground;
+    const location = outdoor ? walkingLocation(this.g, closest) : closest;
     const trail = outdoor ? wulaoGuideAt(this.g.subject, this.g.view) : undefined;
     const door = outdoor ? exteriorAt(x, z) : undefined;
     // The two facing porches share a lawn. Retire the close-up on
@@ -617,7 +636,7 @@ export class Input {
         : "";
     const label = el("location");
     const name =
-      this.g.onBridge || this.g.approachingBridge ? this.g.bridgeName : (local ?? closest.name);
+      this.g.onBridge || this.g.approachingBridge ? this.g.bridgeName : (local ?? location.name);
     if (label.textContent !== name) {
       // Keep the personal name together when the map and controls leave two lines.
       if (name === "陈嘉庚雕像" || name === "陈嘉庚铜像") {
@@ -659,9 +678,9 @@ export class Input {
                   ? "桥面步行"
                   : biking
                     ? "摩托"
-                    : local && local !== closest.name
+                    : local && local !== location.name
                       ? "步行"
-                      : closest.en.toUpperCase())) +
+                      : location.en.toUpperCase())) +
         (this.g.height > 1 ? "  ·  高度 " + Math.round(this.g.height) + " m" : ""),
     );
     text("count", this.g.visited.size + " / " + stops.length);

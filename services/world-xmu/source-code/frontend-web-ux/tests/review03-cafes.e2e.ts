@@ -34,7 +34,11 @@ test("review 03 café searches open archival cards and use outdoor walk points",
     ["凤凰花咖啡厅", "b382413", "图书馆", "二楼休息区外露台", /3241\.htm$/],
   ] as const) {
     await choose(page, query, key);
-    await expect(page.locator("#birdName")).toHaveText(host);
+    if (key === "b382397") {
+      await expect(page.locator("#birdName")).toHaveText(host + query);
+      await expect(page.locator("#birdKind")).toContainText(host + "外参考点");
+      await expect(page.locator("#birdScene")).toBeHidden();
+    } else await expect(page.locator("#birdName")).toHaveText(host);
     await expect(page.locator("#birdAlias")).toContainText(floor);
     await expect(page.locator("#birdAlias")).toContainText("入口未核定");
     await expect(page.locator("#birdAlias")).toContainText("营业状态待核");

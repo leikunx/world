@@ -19,9 +19,8 @@ const selection: [string, PlatformId, string[]][] = [
 ];
 export const stationVisits = selection.map(([key, id, aliases], index) => {
   const kerb = transitNetwork().stops.get(id)!;
-  const { point, yaw } = waitingPoint(kerb);
+  const { point, yaw, look: target } = waitingPoint(kerb);
   const [station, direction] = platforms[id];
-  const target = beside(kerb, -0.48, kerb.flag ? -0.71 : -0.34);
   const name = station + "站";
   const sign = beside(kerb, 0, kerb.flag ? -0.04 : 0.37);
   const lines = [
@@ -66,6 +65,10 @@ export function atStation(p: Place): Place {
     z: kerb.z,
     walk: [point.x, point.z],
     look: [target.x, target.z],
+    ...(stop.id === "westBack" && {
+      access: { label: "候车区", hint: "从路边抵达站台，面向时刻表。" },
+      pitch: -0.12,
+    }),
     view: p.view ?? stop.view,
     aliases: Array.from(new Set([...(p.aliases ?? []), stop.name, ...stop.aliases])).filter(
       (n) => n !== p.name,

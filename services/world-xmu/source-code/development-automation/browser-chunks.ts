@@ -244,7 +244,9 @@ export function moduleGroup(id: string) {
   // The chase camera uses the terrain and the same close-range bounds as
   // district frontage. Keep it with the opening rig that already imports gates.
   if (
-    /^((follow|slope|chemistry|taiwan)-camera|chemistry-(plan|plinth)|lu-approach)\.ts$/.test(file)
+    /^((follow|slope|chemistry|taiwan|yanwu)-camera|chemistry-(plan|plinth)|lu-approach)\.ts$/.test(
+      file,
+    )
   )
     return "roster-paint";
   // Each car imports the shared hardware. A tour or distant save needs neither.

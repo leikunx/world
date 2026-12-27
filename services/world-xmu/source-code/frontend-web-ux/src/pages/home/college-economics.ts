@@ -41,7 +41,7 @@ function pediment(c: Campus) {
     const a = (k * Math.PI) / 4;
     c.box(Math.sin(a) * 0.358, 18.38 + Math.cos(a) * 0.358, 2.026, 0.125, 0.26, 0.066, pale, 0, -a);
   }
-  c.sign("经济楼", 0, 16.81, 1.83, 4.14, 1.17, "transparent", dark);
+  c.sign("经济楼", 0, 16.81, 1.83, 4.14, 1.17, "transparent", dark, 0, "economics-building-title");
   for (let j = 0; j < 3; j++) {
     const y = 7.29 + j * 3.28;
     c.box(0, y - 1.59, 1.79, 9.28, 1.07, 0.21, brick);
@@ -112,11 +112,44 @@ function economics(c: Campus) {
   c.box(0, 6.91, 3.22, 16.57, 0.25, 4.67, pale);
   c.box(0, 5.65, 3.24, 16.14, 0.21, 4.34, pale);
   c.rooftop = false;
-  c.sign("厦门大学经济学院", 0, 6.38, 5.17, 6.84, 0.68, "transparent", dark);
-  c.sign("SCHOOL OF ECONOMICS", 0, 5.97, 5.17, 6.16, 0.332, "transparent", dark);
+  c.sign(
+    "厦门大学经济学院",
+    0,
+    6.38,
+    5.17,
+    6.84,
+    0.68,
+    "transparent",
+    dark,
+    0,
+    "economics-college-title",
+  );
+  c.sign(
+    "SCHOOL OF ECONOMICS",
+    0,
+    5.97,
+    5.17,
+    6.16,
+    0.332,
+    "transparent",
+    dark,
+    0,
+    "economics-college-english",
+  );
   steps(c, 0, 5.29, 16.43, 4, "#aa7766");
   c.box(0, 4.71, 2.52, 3.61, 0.91, 0.15, "#5c3423");
-  c.sign("院 學 濟 經", 0, 4.71, 2.603, 3.11, 0.68, "transparent", "#d7ab57");
+  c.sign(
+    "院 學 濟 經",
+    0,
+    4.71,
+    2.603,
+    3.11,
+    0.68,
+    "transparent",
+    "#d7ab57",
+    0,
+    "economics-historical-title",
+  );
   pave(c, 0, 10.99, 24.62, 14.91, "#c8bda9", true);
   const at = c.project(0, 9.35);
   c.base = terrainHeight(at.x, at.z);
@@ -140,7 +173,18 @@ function chow(c: Campus) {
   c.box(0, 6.26, 2.15, 7.17, 3.52, 2.23, frame);
   c.box(0, 4.94, 3.25, 7.17, 0.92, 0.24, pale);
   c.rooftop = false;
-  c.sign("CHOW INSTITUTE", 0, 4.94, 3.39, 5.65, 0.81, "transparent", "#911d1d");
+  c.sign(
+    "CHOW INSTITUTE",
+    0,
+    4.94,
+    3.39,
+    5.65,
+    0.81,
+    "transparent",
+    "#911d1d",
+    0,
+    "economics-chow-title",
+  );
   for (let i = -2; i <= 2; i++)
     c.box(i * 1.37, 6.88, 3.29, 1.286, 2.03, 0.112, i % 2 ? "#45667a" : "#39627a");
   entrancePlinth(c, 0, 2.46, 7.48, 1.37, 0.45, "#b9ab97");

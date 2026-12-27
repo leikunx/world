@@ -1,6 +1,10 @@
 import { chemistryBuildingOrder } from "./chemistry-directory";
 import { isUnverifiedBuildingName } from "./numbered-building-name";
-import { numberedBuildingLocation, passportSiteName } from "./numbered-building-presentation";
+import {
+  isLocationOnlyNumberedBuilding,
+  numberedBuildingLocation,
+  passportSiteName,
+} from "./numbered-building-presentation";
 import { onlineControls } from "@libraries/xmu-multiplayer/controls";
 import type * as T from "three";
 import type { Input } from "./hud";
@@ -198,7 +202,7 @@ export class CampusLife {
       if (!this.input.g.walkTo(target, target.yaw, front?.pitch ?? -0.1))
         return this.say("附近没有安全落点");
       this.input.g.stampArrival = spot
-        ? chemistryBuildingOrder.has(p.key)
+        ? chemistryBuildingOrder.has(p.key) || isLocationOnlyNumberedBuilding(p)
           ? undefined
           : p.key
         : -1;
@@ -385,11 +389,14 @@ export class CampusLife {
     this.offer.replaceChildren();
   }
   invite(s: Site) {
+    if (isLocationOnlyNumberedBuilding(s)) return;
     this.link.move(this.input.g, performance.now(), true);
     this.link.send({ type: "invite", site: s.key });
   }
   private offerGroup(e: Invitation) {
+    const site = byKey.get(e.site);
     if (
+      (site && isLocationOnlyNumberedBuilding(site)) ||
       this.blocked ||
       document.hidden ||
       this.lens ||
@@ -447,7 +454,7 @@ export class CampusLife {
     this.partyClock();
   }
   stamp(site: Site) {
-    if (this.waiting.has(site.key)) return;
+    if (isLocationOnlyNumberedBuilding(site) || this.waiting.has(site.key)) return;
     const g = this.input.g;
     if (!around({ x: g.subject.x, z: g.subject.z, y: g.height }).some((m) => m.site === site)) {
       this.say("离得有点远，靠近后再打卡");
@@ -472,6 +479,9 @@ export class CampusLife {
     const first = this.book.marks.size === 0;
     this.book.add({ ...mark, name: this.nickname }, online);
     this.book.save();
+    const site = byKey.get(mark.site)!;
+    // Keep received records from older clients without promoting a reference into a reward.
+    if (isLocationOnlyNumberedBuilding(site)) return;
     this.sound.cue([523, 659, 784, 1047]);
     const visited = this.input.g.visited;
     let hint = "";
@@ -479,7 +489,6 @@ export class CampusLife {
       if (mark.site === legacySites[0] && !visited.has(0)) hint = " · 走进门洞可点亮探索地标";
       else if (visited.size === 0) hint = " · 靠近探索地标可自动点亮";
     }
-    const site = byKey.get(mark.site)!;
     const { main, references, mainCollected, referenceCollected } = this.book.collection;
     const progress = isUnverifiedBuildingName(site)
       ? `楼外记录 ${referenceCollected}/${references.length}`
@@ -559,15 +568,21 @@ export class CampusLife {
     // building only within its actual range, even if already stamped.
     const key = this.input.stampFocus;
     const selected = key ? siteById(key) : undefined;
-    if (isCourtyardGate(exterior)) {
-      // The closed street gate is a landmark, not its neighbour's stamp.
+    if (isCourtyardGate(exterior) || this.input.atExteriorReference) {
+      // Reaching an unmodeled service or a closed gate must not promote
+      // the host building or a nearby entrance as the requested stamp.
       this.primary = undefined;
       this.holdUntil = 0;
     } else if (preferred) {
       this.primary = preferred;
       // The local preference ends as soon as the player leaves the approach.
       this.holdUntil = 0;
-    } else if (selected && this.nearby.includes(selected)) this.primary = selected;
+    } else if (
+      selected &&
+      !isLocationOnlyNumberedBuilding(selected) &&
+      this.nearby.includes(selected)
+    )
+      this.primary = selected;
     else if (!this.primary || !this.nearby.includes(this.primary) || now >= this.holdUntil) {
       // Anonymous outlines keep their numbers in the passport, where the
       // player can compare them. Don't suggest a bare number while walking.
@@ -578,13 +593,14 @@ export class CampusLife {
         named[0];
     }
     const site = this.primary;
-    const prompt = site
-      ? (this.stamped(site) ? "已打卡 · " : "打卡 · ") +
-        ((temple === site && approach?.label) || passportSiteName(site))
-      : "";
+    const prompt =
+      site && !isLocationOnlyNumberedBuilding(site)
+        ? (this.stamped(site) ? "已打卡 · " : "打卡 · ") +
+          ((temple === site && approach?.label) || passportSiteName(site))
+        : "";
     if (prompt !== this.lastPrompt) {
       const tap = el("stampNow");
-      tap.hidden = !site;
+      tap.hidden = !prompt;
       tap.querySelector("b")!.textContent = prompt;
       tap.classList.toggle("done", !!site && this.stamped(site));
       this.lastPrompt = prompt;

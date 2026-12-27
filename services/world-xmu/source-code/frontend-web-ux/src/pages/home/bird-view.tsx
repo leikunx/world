@@ -1,5 +1,5 @@
 /** @jsxImportSource ../../shared/dom */
-import type { PrepareArrival } from "./atlas";
+import { arrivalFraming, type PrepareArrival } from "./atlas";
 import { Vector3, type Scene, type DirectionalLight, type PerspectiveCamera } from "three";
 import {
   directoryPlaces,
@@ -17,7 +17,11 @@ import { eastKey, eastOutline, eastNotice } from "./east-slope";
 import { aedArea } from "./aed-areas";
 import { hostFacility } from "./host-facility";
 import { yifuCafe } from "./yifu-cafe";
-import { nearbyFacility } from "./nearby-facilities";
+import {
+  nearbyFacility,
+  economicsCafeHost,
+  economicsCafeReferenceLabel,
+} from "./nearby-facilities";
 import { museumVisit } from "./museum-tour";
 import { mobileOverview } from "./mobile-overview";
 import { birdCamera } from "./bird-camera";
@@ -250,12 +254,16 @@ export function birdView(
     inset = shift;
   }
   let service: ReturnType<typeof matchingService>;
-  let cafes: ReturnType<typeof matchingCafes> = [];
+  let cafe: ReturnType<typeof matchingCafes>[number] | undefined;
   let parking: ReturnType<typeof matchingParkingApproach>;
   let area: ReturnType<typeof aedArea>;
-  function choose(p?: Place, query = "") {
-    service = p ? matchingService(p.key, search.value) : undefined;
-    cafes = p ? matchingCafes(p.key, search.value) : [];
+  function choose(
+    p?: Place,
+    query = "",
+    selectedCafe = p ? matchingCafes(p.key, query)[0] : undefined,
+  ) {
+    service = p ? matchingService(p.key, query) : undefined;
+    cafe = selectedCafe;
     parking = p && matchingParkingApproach(p.key, query);
     area = p && aedArea(p.key);
     fold(true);
@@ -268,12 +276,14 @@ export function birdView(
     else if (parking || p.access || approaches[p.name]) frameApproach(p);
     else view.focus(p, p.kind === "校园风光" ? landscapeRange : 330);
     el("birdStar").hidden = false;
-    el("birdName").textContent = service?.name ?? p.displayName ?? p.name;
+    const atEconomics = p.key === economicsCafeHost ? cafe : undefined;
+    el("birdName").textContent = atEconomics?.name ?? service?.name ?? p.displayName ?? p.name;
     el("birdKind").textContent = area
       ? p.kind + " · " + area.label
       : p.kind +
         "  /  " +
-        (parking?.label ??
+        ((atEconomics ? economicsCafeReferenceLabel : undefined) ??
+          parking?.label ??
           service?.label ??
           p.access?.label ??
           approaches[p.name]?.[0] ??
@@ -288,9 +298,7 @@ export function birdView(
       (medical
         ? "游戏仅标示附近楼宇，急救设备位置请查看厦大校图和现场标识。"
         : (p.access?.hint ?? approaches[p.name]?.[1] ?? p.aliases?.join(" · ") ?? ""));
-    const cafe = cafes[0];
-    if (cafe)
-      hint.textContent = cafes.map((c) => c.name + " · " + c.label + "，" + c.hint).join(" ");
+    if (cafe) hint.textContent = cafe.name + " · " + cafe.label + "，" + cafe.hint;
     if (service) hint.textContent = service.hint;
     if (parking) hint.textContent = parking.hint;
     if (p.key === eastKey) hint.textContent = eastNotice;
@@ -336,7 +344,7 @@ export function birdView(
       el("birdWalk").textContent = service.exterior.directLabel;
       el("birdPoint").textContent = game.walkingOnGround ? service.exterior.routeLabel : "指引方向";
     }
-    if (service) el("birdScene").hidden = true;
+    if (service || atEconomics) el("birdScene").hidden = true;
     star("birdStar", stars.has(p.key));
   }
   function showHistory(history: NonNullable<ReturnType<typeof matchingDirectoryHistory>>) {
@@ -361,8 +369,13 @@ export function birdView(
     const history = favorites ? undefined : matchingDirectoryHistory(query, filter.value);
     const list = el("birdList");
     list.scrollTop = 0;
-    el("birdCount").textContent = history ? rows.length + 1 + " 项" : rows.length + " 处";
-    const buttons = rows.map((p) => {
+    // One building can host several documented services. Each search row
+    // selects its own history while preserving the single building pin.
+    const entries = rows.flatMap((p) => {
+      const matches = matchingCafes(p.key, query);
+      return (matches.length ? matches : [undefined]).map((cafe) => ({ p, cafe }));
+    });
+    const buttons = entries.map(({ p, cafe }) => {
       const item = document.createElement("button"),
         meta = document.createElement("small");
       item.dataset.key = p.key;
@@ -372,15 +385,14 @@ export function birdView(
         p.access?.label ??
         (p.key.startsWith("p") ? undefined : approaches[p.name]?.[0]);
       meta.textContent = p.kind + " · " + (label ?? (p.key.startsWith("b") ? "区域" : "地点"));
-      const matched = matchingCafes(p.key, search.value);
-      const station = matchingService(p.key, search.value);
+      const station = matchingService(p.key, query);
       const name = station
         ? station.name + " · " + station.label
-        : matched.length
-          ? matched.map((c) => c.name).join("、") + " · " + matched[0]!.label
+        : cafe
+          ? cafe.name + " · " + cafe.label
           : (p.displayName ?? p.name);
       item.append((stars.has(p.key) ? "★  " : "") + name, meta);
-      item.onclick = () => choose(p, query);
+      item.onclick = () => choose(p, query, cafe);
       return item;
     });
     if (history) {
@@ -391,6 +403,8 @@ export function birdView(
       item.onclick = () => showHistory(history);
       buttons.unshift(item);
     }
+    el("birdCount").textContent =
+      buttons.length + (history || entries.length > rows.length ? " 项" : " 处");
     list.replaceChildren(...buttons);
     if (!buttons.length)
       list.textContent = favorites ? "暂无匹配的收藏地点" : "没有匹配的地点，请换个名字试试";
@@ -445,6 +459,8 @@ export function birdView(
     if (!selected || area) return;
     const place = selected;
     const approach = parking;
+    const selectedCafe = cafe;
+    const selectedService = service;
     if (service && !service.exterior) return;
     const stop = service?.exterior;
     const p = stop
@@ -455,19 +471,31 @@ export function birdView(
         }
       : walkStart(place);
     const arrive = () => {
-      if (!active() || selected !== place || parking !== approach) return;
-      if (walk && !game.walkTo(p, p.yaw, stop?.pitch ?? place.pitch)) {
+      if (
+        !active() ||
+        selected !== place ||
+        parking !== approach ||
+        selectedCafe !== cafe ||
+        selectedService !== service
+      )
+        return;
+      const frame = arrivalFraming(place.key, game.firstPerson, stop?.pitch ?? place.pitch);
+      if (walk && !game.walkTo(p, p.yaw - frame.offset, frame.pitch)) {
         el("birdKind").textContent = "附近没有安全落点，可以改用方向指引";
         return;
       }
       // A reference pin does not mean the visitor reached its host building.
       const target: WalkTarget = stop ? { ...stop } : walkTarget(place, walk);
-      if (cafes[0] === yifuCafe)
+      if (selectedCafe === yifuCafe)
         target.reference = { ...yifuCafe.arrival, hostKey: yifuCafe.parentKey };
-      else if (cafes.length)
+      else if (selectedCafe)
         target.reference = {
-          label: place.name.replace(/楼$/, "") + "楼外参考点",
-          hint: (cafes.length > 1 ? "咖啡屋" : cafes[0]!.name) + "暂未还原",
+          label:
+            place.key === economicsCafeHost
+              ? economicsCafeReferenceLabel
+              : place.name.replace(/楼$/, "") + "楼外参考点",
+          hint: selectedCafe.name + "暂未还原",
+          hideStamp: place.key === economicsCafeHost,
         };
       if (approach) target.name = place.name + " · " + approach.label;
       if (place.key === "p394528") {
