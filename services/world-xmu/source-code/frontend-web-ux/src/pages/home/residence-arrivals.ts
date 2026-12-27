@@ -1,3 +1,8 @@
+import { arcadeVisit, furongHouses } from "./furong-plan";
+import { residencePorch } from "./lingyun-porches";
+
+export { residencePorch } from "./lingyun-porches";
+
 // The university illustration projects roof markers across the lanes.
 // These reviewed points pair each corrected pin with a standing point and
 // the façade it faces. The offline roof register and five-point probes
@@ -107,8 +112,14 @@ const addresses: Record<string, [number, number, number, number, number, number]
 };
 
 export function residenceArrival(key: string) {
+  const access = residencePorch(key);
+  if (key === "b382487") {
+    const [x, z] = furongHouses[2];
+    const arcade = arcadeVisit(key)!;
+    return { x, z, walk: arcade.walk, look: arcade.look, pitch: arcade.pitch, access };
+  }
   const address = addresses[key];
   if (!address) return;
   const [x, z, a, b, u, v] = address;
-  return { x, z, walk: [a, b], look: [u, v], pitch: -0.16 };
+  return { x, z, walk: [a, b], look: [u, v], pitch: -0.16, ...(access && { access }) };
 }

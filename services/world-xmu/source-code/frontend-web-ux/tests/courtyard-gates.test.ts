@@ -1,13 +1,20 @@
 import { expect, test } from "bun:test";
 import { CanvasTexture, Mesh, Scene } from "three";
 import { Campus } from "../src/pages/home/campus";
+import { searchPlaces, walkTarget } from "../src/pages/home/campus-index";
 import {
   courtyardGateAt,
   courtyardGatePlaces,
   fengtingWestPassage,
 } from "../src/pages/home/courtyard-gates";
 import { markFengtingWestPassage } from "../src/pages/home/courtyard-marks";
-import { Game, type Point } from "../src/pages/home/game";
+import { Game, groundLevel, type Point } from "../src/pages/home/game";
+import { lingyunGateApproachAt } from "../src/pages/home/lingyun-gates";
+import {
+  lingyunGateApproaches,
+  lingyunNorthStairApproach,
+  lingyunNorthStairTop,
+} from "../src/pages/home/lingyun-pass";
 import { fengting, fengtingPoint } from "../src/pages/home/residence-lines";
 import { worldSections } from "../src/pages/home/scenery";
 import { walkClear, walkingRoute } from "../src/pages/home/walking-route";
@@ -169,4 +176,62 @@ test("west passage paving shares one mesh and adds no obstruction", () => {
   expect(meshes).toHaveLength(1);
   expect(meshes[0]?.geometry.getAttribute("position").count).toBeGreaterThanOrEqual(40);
   expect(game.obstacles.length).toBe(before);
+});
+
+const lingyunGates = [
+  [371, "凌云北路东院门", "C67", "南端", "游戏内闭门 · 外侧查看"],
+  [372, "凌云六舍西院门", "C131", "上方路口", "街侧待核 · 外侧查看"],
+  [373, "凌云四舍东院门", "C71", "北端", "游戏内闭门 · 外侧查看"],
+] as const;
+
+for (const [id, name, alias, bypass, label] of lingyunGates) {
+  test(`Lingyun gate ${id} has an exterior map arrival and the correct side hints`, () => {
+    const { center, street, inside } = lingyunGateApproaches[id];
+    const place = searchPlaces(name, "院门")[0]!;
+    expect(place).toMatchObject({ key: `courtyard-${id}`, ...center, noStamp: true });
+    expect(searchPlaces(String(id), "院门")[0]).toBe(place);
+    expect(searchPlaces(alias, "院门")[0]).toBe(place);
+    expect(place.access).toMatchObject({ label });
+    expect(walkTarget(place)).toMatchObject({ ...street, entrance: center });
+    expect(walkTarget(place, true)).toMatchObject(street);
+    const exterior = lingyunGateApproachAt(street.x, street.z);
+    const interior = lingyunGateApproachAt(inside.x, inside.z);
+    expect(exterior).toMatchObject({ place: { key: place.key }, side: "street" });
+    expect(interior).toMatchObject({ place: { key: place.key }, side: "inside" });
+    expect(place.access?.hint).toBe(exterior?.hint);
+    expect(exterior?.hint).toContain(bypass);
+    expect(interior?.hint).toContain(bypass);
+    expect(interior?.hint).not.toBe(exterior?.hint);
+    const model = district();
+    expect(model.solid(street.x, street.z, 0.72)).toBe(false);
+    expect(model.solid(center.x, center.z, 0.34)).toBe(true);
+    expect(walkClear(model, street, inside)).toBe(false);
+    expect(walkClear(model, inside, street)).toBe(false);
+  });
+}
+
+test("the north-road yard exit warns above the first stair tread and keeps its descent", () => {
+  const model = district();
+  const { x, z } = lingyunNorthStairApproach;
+  const { x: topX, z: topZ } = lingyunNorthStairTop;
+  const { center } = lingyunGateApproaches[371];
+  expect(model.walks?.sample(x, z)).toBeUndefined();
+  expect(model.walks?.sample(topX, topZ)?.y).toBeGreaterThan(27);
+  expect(groundLevel(x, z) - groundLevel(center.x, center.z)).toBeGreaterThan(7);
+  expect(lingyunGateApproachAt(x, z)).toMatchObject({
+    place: { key: "courtyard-371" },
+    side: "inside",
+    hint: expect.stringContaining("台阶下的院门在游戏内关闭"),
+  });
+  expect(lingyunGateApproachAt(-323.95, -345.73)).toBeUndefined();
+  expect(lingyunGateApproachAt(-343.62, -358.19)).toBeUndefined();
+});
+
+test("the Lingyun Six hedge approach still leaves the street-side gate identification pending", () => {
+  const approach = lingyunGateApproachAt(-329.89, -398.93);
+  expect(approach).toMatchObject({
+    place: { key: "courtyard-372" },
+    side: "inside",
+    hint: expect.stringContaining("街侧待核"),
+  });
 });

@@ -1,3 +1,4 @@
+import { qinyeStairStart } from "./qinye-front";
 import { sportsStairStarts } from "./sports-front";
 import { hall } from "./shangxian";
 import { plaza } from "./ziqin-frame";
@@ -24,7 +25,7 @@ export const stairStarts: Record<string, ReturnType<typeof start>> = {
   ),
   芙蓉餐厅: start(-270.1, -145.3, 0.346, -1.83, 44, -0.11),
   颂恩楼: start(-757, -337, 1.16, 0, 42, -0.17),
-  勤业餐厅: start(-462, -411, Math.PI / 2 - 0.4, -16.93, 20.3, -0.16),
+  勤业餐厅: qinyeStairStart,
   ...sportsStairStarts,
   建南大会堂: start(hall.x, hall.z, hall.yaw, 0, 5.65, -0.14),
   自钦楼: start(plaza.x, plaza.z, plaza.yaw, 0, 11.5, -0.11),
@@ -40,8 +41,7 @@ const pins: Record<string, string> = {
   b389962: "芙蓉餐厅",
   p389982: "芙蓉餐厅",
   b377588: "颂恩楼",
-  b382489: "勤业餐厅",
-  p382496: "勤业餐厅",
+  "qinye-stair": "勤业餐厅",
   b380564: "明培体育馆",
   b380561: "王清明游泳馆",
 };

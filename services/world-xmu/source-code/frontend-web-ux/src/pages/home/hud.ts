@@ -1,3 +1,4 @@
+import { lingyunGateApproachAt } from "./lingyun-gates";
 import { canOpenMailbox } from "./mailbox-approach";
 import { walkingLocation } from "./walking-location";
 import { walkingArea } from "./walking-area";
@@ -162,13 +163,14 @@ export class Input {
     const wait = waypoint?.key === "p389932" || waypoint?.key === "south-wait";
     // Adjacent doors share a narrow lane. Finish the approach to the
     // selected side before turning to its sign, even after a sprint.
-    const lookAt = waypoint?.entrance ?? waypoint?.outlineCenter;
+    const lookAt = waypoint?.lookAt ?? waypoint?.entrance ?? waypoint?.outlineCenter;
     const station = waypoint?.key === "p389923";
     const precise =
       wait ||
       station ||
       waypoint?.key === "b392867" ||
       !!waypoint?.outlineCenter ||
+      !!waypoint?.arrivalHint ||
       !!(waypoint?.entrance && waypoint.reference) ||
       !!exteriorName(waypoint?.key) ||
       waypoint?.key === wulaoTrailhead.key;
@@ -215,6 +217,7 @@ export class Input {
   captureClassroomWindow?: () => Promise<Blob>;
   private programme = scienceProgramme(this);
   recital?: ReturnType<typeof import("./arts/recital").recital>;
+  qinyeSeat?: ReturnType<typeof import("./qinye-seat-hud").createQinyeSeatHud>;
   private classroomLectern?: ClassroomLectern;
   // A named walk destination can be much closer than the nearest scored landmark.
   private arrival?: WalkTarget;
@@ -244,6 +247,7 @@ export class Input {
         target.key === nanputuoKey ||
         !!target.reference ||
         !!target.outlineCenter ||
+        !!target.arrivalHint ||
         !!exteriorName(target.key) ||
         target.key === wulaoTrailhead.key)
     )
@@ -281,7 +285,7 @@ export class Input {
   }
   private centerView = () => {
     const target = this.facing();
-    const focus = target?.entrance ?? target?.outlineCenter;
+    const focus = target?.lookAt ?? target?.entrance ?? target?.outlineCenter;
     if (target && focus) {
       // Only an explicit tap/key may realign a reduced-motion or manual view.
       const g = this.g;
@@ -364,7 +368,7 @@ export class Input {
     const flying = this.g.flying;
     const { biking, boating, falling } = this.g;
     const room = !!this.g.footSupport?.floor;
-    const walkView = this.g.canWalkView;
+    const walkView = this.g.canWalkView || !!this.qinyeSeat?.active;
     const flightBlocked = this.g.flightBlockedReason !== undefined;
     const state = [
       mode,
@@ -564,6 +568,8 @@ export class Input {
         : undefined;
     const outdoor = this.g.walkingOnGround && !support?.floor && !this.g.underground;
     const location = outdoor ? walkingLocation(this.g, closest) : closest;
+    const gate =
+      this.g.walkingOnGround && !this.g.underground ? lingyunGateApproachAt(x, z) : undefined;
     const trail = outdoor ? wulaoGuideAt(this.g.subject, this.g.view) : undefined;
     const door = outdoor ? exteriorAt(x, z) : undefined;
     // The two facing porches share a lawn. Retire the close-up on
@@ -596,7 +602,8 @@ export class Input {
         : undefined;
     const local =
       trail?.name ??
-      (this.arrival?.reference && this.arrival.key === door
+      (this.arrival?.reference &&
+      (this.arrival.key === door || this.arrival.reference.hostKey === door)
         ? this.arrival.reference.label
         : undefined) ??
       exteriorName(door) ??
@@ -696,6 +703,7 @@ export class Input {
           : "下一站 · " + this.nextStop.name);
     const nearHint =
       trail?.hint ??
+      this.arrival?.arrivalHint ??
       exteriorHint(door ?? this.arrival?.key) ??
       (frontage && frontage === local ? nearby?.hint : undefined);
     const arrivalHint = onward
@@ -720,6 +728,7 @@ export class Input {
       route,
       !!this.walk && !route && !this.walk.failed,
       sign?.hint ??
+        (gate && !onward && !reference ? gate.hint : undefined) ??
         (trail && !onward ? trail.hint : undefined) ??
         support?.deck.hint ??
         arrivalHint,
@@ -746,6 +755,7 @@ export class Input {
     if (!el("compact").hidden) drawMap(this.g, true, route, true);
   }
   interact = () => {
+    if (this.qinyeSeat?.interact()) return;
     if (this.recital?.enter()) return;
     if (this.classroomLectern?.enter()) return;
     if (this.programme.open()) return;
@@ -980,6 +990,7 @@ export class Input {
     el("parked").onclick = () => this.jump(this.g.car);
   }
   openMap = () => {
+    this.qinyeSeat?.leave();
     this.recital?.leave();
     if (this.ride?.active) return this.ride.pause();
     if (this.trials?.active) return this.trials.pause();
@@ -1193,7 +1204,10 @@ export class Input {
       this.mapTime = -1;
       this.refresh(performance.now() / 1000);
     };
-    const perspective = () => this.g.changeView();
+    const perspective = () => {
+      if (this.qinyeSeat?.active) this.g.roomView = !this.g.roomView;
+      else this.g.changeView();
+    };
     el("flight").onclick = flight;
     el("perspective").onclick = perspective;
     window.onkeydown = (e) => {
@@ -1214,6 +1228,11 @@ export class Input {
         return;
       }
       if (this.ride?.active) return this.ride.key(e);
+      if (this.qinyeSeat?.key(e)) return;
+      if (this.qinyeSeat?.active) {
+        if (e.code === "KeyV" && !e.repeat) perspective();
+        return;
+      }
       if (this.g.seated) return this.recital?.key(e);
       if (e.code === "Space" || e.code.startsWith("Arrow")) e.preventDefault();
       if (e.repeat) return;
@@ -1496,6 +1515,7 @@ export class Input {
     return (dt: number, time: number) => {
       if (document.querySelector("dialog[open]") || document.hidden) return false;
       if (this.g.seated) {
+        if (this.qinyeSeat?.active) this.refresh(time);
         this.g.crowd?.step(dt, this.g);
         return true;
       }

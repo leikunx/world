@@ -2,8 +2,10 @@ import { groveName, canteen } from "./nanguang-plan";
 import type { Place } from "./campus-index";
 import type { GuidedScene } from "./scene-guide";
 import { siteView as view } from "./mapped-lots";
+import { lingyunDiningExterior, lingyunDiningReference } from "./lingyun-services";
 
 const id = "dining-walk";
+const { x, z, entrance } = lingyunDiningExterior;
 const stops = [
   {
     keys: ["b382446"],
@@ -49,12 +51,15 @@ const stops = [
     views: [view(-326, -185, 1.7, -288, -202, 6.5, 52), view(-338, -165, 41, -290, -202, 7, 54)],
   },
   {
-    keys: ["p389989"],
-    name: "凌云餐厅",
-    aliases: ["凌云食堂"],
-    building: "校图餐饮点 · 勤业四号楼附近",
-    note: "校图把这个餐饮点标在勤业四号楼一带。顺着楼前的坡道可以望见勤业片区。这里只展示楼外环境，未确认具体入口和营业情况。",
-    views: [view(-375, -434, 1.67, -397, -448, 4.95, 52), view(-340, -412, 35, -380, -449, 6, 54)],
+    keys: [lingyunDiningReference.key],
+    name: lingyunDiningReference.displayName,
+    aliases: ["凌云食堂", "凌云餐厅"],
+    building: "校图餐饮区域 · 勤业4楼外",
+    note: lingyunDiningReference.access.hint,
+    views: [
+      view(x, z, 1.67, entrance.x, entrance.z, 2.45, 52),
+      view(-340, -412, 35, entrance.x, entrance.z, 6, 54),
+    ],
   },
 ] as const;
 export const diningStops = stops.map((stop, i) => ({
@@ -80,6 +85,12 @@ export function atDining(place: Place): Place {
   const [x, , z, u, , v] = stop.views[0];
   return {
     ...place,
+    ...(place.key === lingyunDiningReference.key && {
+      displayName: lingyunDiningReference.displayName,
+      access: lingyunDiningReference.access,
+      noStamp: true,
+      pitch: lingyunDiningExterior.pitch,
+    }),
     walk: [x, z],
     look: [u, v],
     view: place.view ?? stop.view,

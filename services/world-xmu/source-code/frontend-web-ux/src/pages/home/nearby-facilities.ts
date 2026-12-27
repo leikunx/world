@@ -27,6 +27,17 @@ function toiletReference(name: string, alias: string): NearbyFacility {
   };
 }
 
+export const qinyeRestroom = {
+  key: "p390036",
+  aliases: ["勤业餐厅公厕", "勤业餐厅厕所", "勤业餐厅卫生间", "勤业餐厅一楼卫生间"],
+  label: "餐厅楼外 · 公厕入口待核",
+  hint: "校图收录勤业餐厅一楼公厕。游戏路线止于餐厅楼外，公厕入口和可用情况待核。",
+  arrivalLabel: "勤业餐厅楼外参考点",
+  arrivalHint: "一楼公厕的入口和可用情况待核",
+  directLabel: "在餐厅楼外步行",
+  routeLabel: "导航到餐厅楼外",
+} satisfies NearbyFacility & { key: string };
+
 // These are existing survey pins. Their game walk points serve as outdoor references.
 const facilities = new Map<string, NearbyFacility>([
   [
@@ -43,6 +54,7 @@ const facilities = new Map<string, NearbyFacility>([
   ["p389980", toiletReference("南强二移动公厕", "南强二移动厕所")],
   ["p389967", toiletReference("群贤二公厕", "群贤二厕所")],
   [westMailboxRestroom.key, westMailboxRestroom],
+  [qinyeRestroom.key, qinyeRestroom],
 ]);
 
 export function nearbyFacility(key: string) {

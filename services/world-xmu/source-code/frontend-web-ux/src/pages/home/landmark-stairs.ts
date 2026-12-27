@@ -1,6 +1,7 @@
 import type { Campus } from "./campus";
 import { approach, gradeAt, entranceArea } from "./campus-approaches";
 import { walks } from "./walk-surfaces";
+import { qinyeFlight, qinyeFlightGuards, qinyeLanding, recordQinyeFlight } from "./qinye-landing";
 
 // The original Blender flights use overlapping treads. Register from the
 // foremost nosing of each course, then close only the gap below the lowest.
@@ -54,18 +55,19 @@ export function redStairs(c: Campus) {
 }
 
 export function qinyeStairs(c: Campus) {
+  if (c.scene.userData.recordLot) return recordQinyeFlight(c);
   const a = walks(c),
     lot = c.lot,
     base = c.base!;
   const { ox, oz, axis } = c;
+  const { depth, width, foot, run, count, top, rise } = qinyeFlight;
   c.lot = "";
   entranceArea(c, "勤业餐厅", "Qinye Dining Hall", 12.4, 16, 20, 10);
-  a.landing(c, 7.1, 16.71, 2.86, 4.36, base + 4.04);
+  qinyeLanding(c);
+  qinyeFlightGuards(c);
   c.place(ox, oz, axis + Math.PI / 2);
-  const front = 8.66 + 19 * 0.398 + 0.205;
-  approach(c, -16.93, front, front + 0.69, 3.75, base + 0.155, 2, "#b4ab99");
-  a.flight(c, -16.93, front, 3.75, 0.398, 20, base + 4.05, 0.195);
-  c.solid(-18.72, 12.44, 0.41, 8.02, 4.9);
+  approach(c, -depth, foot, foot + 0.69, width, base + 0.155, 2, "#b4ab99");
+  a.flight(c, -depth, foot, width, run, count, base + top, rise);
   c.place(ox, oz, axis);
   c.lot = lot;
 }

@@ -123,8 +123,8 @@ export function actors(
   let beam: Awaited<ReturnType<typeof import("./headlamps").headlamps>> | undefined;
   let pending = false;
   let retryAt = 0;
-  return (game: Game, t: number, hide: boolean) => {
-    updateStudent(game, t, hide);
+  return (game: Game, t: number, hide: boolean, chair?: import("./qinye-seat").QinyeChair) => {
+    updateStudent(game, t, hide, chair);
     updateCar(game, t, hide);
     const lit =
       !hide &&

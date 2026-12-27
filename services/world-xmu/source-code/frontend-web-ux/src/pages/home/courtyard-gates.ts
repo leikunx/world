@@ -1,5 +1,6 @@
 import type { Place } from "./campus-index";
 import type { Pair } from "./geography";
+import { lingyunGatePlaces } from "./lingyun-gates";
 import { residenceArrival } from "./residence-arrivals";
 import { fengtingPoint, residenceLines, type ResidenceEdge } from "./residence-lines";
 
@@ -127,6 +128,7 @@ export const courtyardGatePlaces: Place[] = [
   ),
   westGate,
   ...jingxianGates,
+  ...lingyunGatePlaces,
 ];
 
 export function courtyardGateAt(x: number, z: number) {

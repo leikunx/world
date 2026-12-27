@@ -1,5 +1,5 @@
-import type { WalkTarget } from "./game";
 import { fengtingFronts } from "./fengting-front";
+import { lingyunServiceExterior, type ServiceExterior } from "./lingyun-services";
 
 const origin = { label: "后勤集团住宿指南", url: "https://hqjt.xmu.edu.cn/info/1023/285522.htm" };
 const fengtingHost = "b390917";
@@ -21,7 +21,7 @@ export const fengtingServiceExterior = {
   },
   directLabel: "在丰庭4楼外步行",
   routeLabel: "导航到丰庭4楼外",
-} satisfies WalkTarget & { directLabel: string; routeLabel: string };
+} satisfies ServiceExterior;
 
 type CommunityServiceReference = {
   parentKey: string;
@@ -30,11 +30,10 @@ type CommunityServiceReference = {
   origin: typeof origin;
   label: string;
   hint: string;
-  exterior?: typeof fengtingServiceExterior;
+  exterior?: ServiceExterior;
 };
 
-// The published addresses are from the 2026 housing guide. P400's walk
-// target uses the modeled exterior of its host, reached via the west passage.
+// The 2026 housing guide supplies the addresses. Walk targets use the modeled host exteriors.
 const entries = [
   ["b389895", "芙蓉片区", "芙蓉10安防岗亭"],
   ["b389942", "石井片区", "芙蓉11安防岗亭"],
@@ -48,21 +47,31 @@ const entries = [
 ] as const;
 
 export const communityServiceReferences: CommunityServiceReference[] = entries.map(
-  ([parentKey, area, address]) => ({
-    parentKey,
-    name: area + "便民服务站",
-    aliases: [
-      area + "便民站",
-      address,
-      ...(parentKey === fengtingHost ? ["丰庭4物业服务处107室", "丰庭园区"] : []),
-    ],
-    origin,
-    label: "服务站入口待核",
-    hint:
-      "2026 年住宿指南登记在" +
-      address +
-      "。游戏内未还原服务点，现场开放情况待核。" +
-      (parentKey === fengtingHost ? "游戏中可绕西侧通道去丰庭4楼外，北院两扇门关闭。" : ""),
-    exterior: parentKey === fengtingHost ? fengtingServiceExterior : undefined,
-  }),
+  ([parentKey, area, address]) => {
+    const name = area + "便民服务站";
+    const hint = "2026 年住宿指南登记在" + address + "。游戏内未还原服务点，现场开放情况待核。";
+    const exterior =
+      parentKey === fengtingHost
+        ? fengtingServiceExterior
+        : lingyunServiceExterior(parentKey, name, name + " · 服务站入口待核。" + hint);
+    return {
+      parentKey,
+      name,
+      aliases: [
+        area + "便民站",
+        address,
+        ...(parentKey === fengtingHost ? ["丰庭4物业服务处107室", "丰庭园区"] : []),
+      ],
+      origin,
+      label: "服务站入口待核",
+      hint:
+        hint +
+        (parentKey === fengtingHost
+          ? "游戏中可绕西侧通道去丰庭4楼外，北院两扇门关闭。"
+          : exterior
+            ? "游戏中可到" + exterior.reference.label + "查看周边。"
+            : ""),
+      exterior,
+    };
+  },
 );

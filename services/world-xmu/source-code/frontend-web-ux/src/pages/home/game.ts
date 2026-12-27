@@ -65,6 +65,9 @@ export type WalkTarget = Point & {
   entrance?: Point;
   // A survey outline can guide the view without implying a known entrance.
   outlineCenter?: Point;
+  // A point of interest can lie along the path past an unnamed building.
+  lookAt?: Point;
+  arrivalHint?: string;
   pitch?: number;
   // An outdoor stop for a facility with no playable interior.
   outside?: string;
@@ -117,7 +120,13 @@ export class Game {
   passengerY?: number;
   // A concert seat is inside a solid row. Keep the original aisle and
   // walking level for standing up, saving and reloading the session.
-  private aisle?: { player: typeof spawn.player; view: number; pitch: number; height: number };
+  private aisle?: {
+    player: typeof spawn.player;
+    view: number;
+    pitch: number;
+    height: number;
+    roomView: boolean;
+  };
   get seated() {
     return !!this.aisle;
   }
@@ -128,6 +137,7 @@ export class Game {
       view: this.view,
       pitch: this.pitch,
       height: chair.y,
+      roomView: this.roomView,
     };
     this.aisle.height = chair.y;
     this.player = { x: chair.x, z: chair.z, yaw: -chair.yaw };
@@ -141,6 +151,7 @@ export class Game {
     this.player = this.aisle.player;
     this.view = this.aisle.view;
     this.pitch = this.aisle.pitch;
+    this.roomView = this.aisle.roomView;
     this.closeCamera = false;
     this.aisle = undefined;
     this.relocations++;

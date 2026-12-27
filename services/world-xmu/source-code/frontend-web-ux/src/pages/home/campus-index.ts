@@ -1,3 +1,14 @@
+import { chowFrame, chowInstitute, chowTour, wiseInstitute } from "./chow-institute";
+import { lingyunDiningExterior, lingyunDiningReference } from "./lingyun-services";
+import { yingxueCafeHistory } from "./yingxue-cafe";
+import {
+  qinyeVisit,
+  qinyeStairKey,
+  qinyeStairVisit,
+  qinyeRestroomKey,
+  qinyeKey,
+  qinyeDiningKey,
+} from "./qinye-front";
 import { economicsVisit } from "./economics-front";
 import { westMailboxRestroom, westParcelStatus } from "./west-mail-services";
 import { numberedBuildingReference } from "./numbered-building-presentation";
@@ -30,7 +41,7 @@ import { atStation } from "./station-tour";
 import { museumStops, museumVisit } from "./museum-tour";
 import { teachingAliases } from "./zengcuoan-plan";
 import { haibinHomes, homeEntrance, homeName } from "./haibin-lots";
-import { residenceArrival } from "./residence-arrivals";
+import { residenceArrival, residencePorch } from "./residence-arrivals";
 import { haibinArrival, haibinDorms } from "./haibin-rows";
 import { housingScene, housingWalk } from "./haiyun-housing";
 import {
@@ -77,7 +88,6 @@ const localNames: Record<string, string[]> = {
   b382415: ["科艺中心", "恩明楼"],
   b389962: ["芙蓉小吃城"],
   b390034: teachingAliases,
-  p390036: ["勤业餐厅公厕"],
   p390038: ["芙蓉餐厅公厕"],
   b382452: ["南光五号楼", "国际学生公寓五号楼", "外国留学生宿舍五号楼", "留学生公寓五号楼"],
   b382454: ["南光四号楼", "国际学生公寓四号楼", "外国留学生宿舍四号楼", "留学生公寓四号楼"],
@@ -86,8 +96,18 @@ const haibinNames = new Map(haibinHomes.map((home) => [homeName(home[0]), home])
 // Keep the school's original pin in the survey file. For the playable
 // directory use the roof and uphill approach registered against the aerial.
 function playable(p: Place): Place {
+  if (p.key === qinyeKey || p.key === qinyeDiningKey)
+    return { ...p, ...qinyeVisit(p.key), aliases: [...(p.aliases ?? []), "勤业食堂"] };
   const economics = economicsVisit(p.key);
-  if (economics) return { ...p, ...economics };
+  if (economics)
+    return {
+      ...p,
+      ...economics,
+      aliases: [
+        ...(p.aliases ?? []).filter((name) => name !== chowInstitute.name),
+        ...wiseInstitute.aliases,
+      ],
+    };
   if (p.key === "b389900") {
     const { look, point, pitch } = entranceView;
     return {
@@ -127,6 +147,7 @@ function playable(p: Place): Place {
   if (facility)
     return {
       ...p,
+      ...(p.key === qinyeRestroomKey ? qinyeVisit(p.key) : {}),
       aliases: [...(p.aliases ?? []), ...facility.aliases],
       access: { label: facility.label, hint: facility.hint },
       ...(p.key === westMailboxRestroom.key ? westMailboxRestroom.directory : {}),
@@ -201,7 +222,12 @@ function playable(p: Place): Place {
     };
   const entry = shopEntrance(p.key) ?? lessonEntrance(p.key) ?? arcadeVisit(p.key);
   if (entry)
-    return { ...p, ...entry, aliases: [...new Set([...(p.aliases ?? []), ...entry.aliases])] };
+    return {
+      ...p,
+      ...entry,
+      ...(residencePorch(p.key) ? { access: residencePorch(p.key) } : {}),
+      aliases: [...new Set([...(p.aliases ?? []), ...entry.aliases])],
+    };
   if (p.kind === "交通") return atStation(p);
   const stair = stairVisit(p.key);
   if (stair) p = { ...p, ...stair };
@@ -357,6 +383,7 @@ function directoryEntry(p: Place): Place {
   if (nearby)
     return {
       ...p,
+      ...nearby.approach,
       displayName: nearby.displayName,
       access: { label: "楼外记录 · 楼名待核", hint: nearby.hint },
       aliases: [...(p.aliases ?? []), ...nearby.aliases],
@@ -377,7 +404,13 @@ function directoryEntry(p: Place): Place {
       };
   }
   const front = exteriorVisit(p.key);
-  if (front) return { ...p, ...front, ...(chemistryBuildingOrder.has(p.key) && { noStamp: true }) };
+  if (front)
+    return {
+      ...p,
+      ...front,
+      ...(residencePorch(p.key) ? { access: residencePorch(p.key) } : {}),
+      ...(chemistryBuildingOrder.has(p.key) && { noStamp: true }),
+    };
   const stop = museumWalk(p.key);
   if (!stop) return p;
   const museum = museumStops.find((entry) => entry.site === p.key)!;
@@ -396,6 +429,26 @@ useDistrictFronts(districtFronts);
 export const directoryPlaces: Place[] = [
   ...campusPlaces.map(directoryEntry),
   wulaoTrailhead,
+  {
+    ...chowInstitute,
+    kind: "楼宇",
+    x: chowFrame[0],
+    z: chowFrame[1],
+    noStamp: true,
+    view: "?college=chow",
+    origin: { label: "经济研究院", url: chowTour.source },
+  },
+  {
+    key: qinyeStairKey,
+    name: "勤业餐厅外梯",
+    kind: "餐饮",
+    x: qinyeStairVisit.look[0],
+    z: qinyeStairVisit.look[1],
+    ...qinyeStairVisit,
+    noStamp: true,
+    aliases: ["勤业餐厅侧梯", "勤业餐厅右侧外梯", "勤业食堂楼梯", "勤业外梯"],
+    origin: { label: "校图楼宇", url: "https://map.xmu.edu.cn/#/detail/fireBound/382489" },
+  },
   ...supplementaryPlaces.map((p) => (numberedBuildingReference(p) ? directoryEntry(p) : p)),
   ...districtFronts.gates,
   nanputuoStop,
@@ -411,16 +464,18 @@ export function walkStart(p: Place) {
 // The map and passport share the same pedestrian destination. A junction
 // ends the guided portion, while a direct visit starts at the actual door.
 export function walkTarget(p: Place, direct = false): WalkTarget {
+  if (p.key === lingyunDiningReference.key) return { ...lingyunDiningExterior };
   if (!p.displayName) p = directoryEntry(p);
   const start = walkStart(p);
   const hosted = hostFacility(p.key);
   const facility = hosted ?? nearbyFacility(p.key);
   const stop = direct ? undefined : p.junction?.stop;
+  const numbered = isUnverifiedBuildingName(p);
   const entrance = stop
     ? start
     : p.key === "b377588"
       ? songenTower
-      : (p.access || p.key === "p389932") && p.look
+      : !numbered && (p.access || p.key === "p389932") && p.look
         ? { x: p.look[0]!, z: p.look[1]! }
         : undefined;
   return {
@@ -432,9 +487,18 @@ export function walkTarget(p: Place, direct = false): WalkTarget {
       label: facility.arrivalLabel,
       hint: facility.arrivalHint,
       ...(hosted ? { hostKey: hosted.hostKey } : {}),
+      ...(p.key === qinyeRestroomKey ? { hideStamp: true } : {}),
     },
     entrance,
-    outlineCenter: isUnverifiedBuildingName(p) ? { x: p.x, z: p.z } : undefined,
+    outlineCenter: numbered ? { x: p.x, z: p.z } : undefined,
+    lookAt: numbered && p.look ? { x: p.look[0]!, z: p.look[1]! } : undefined,
+    arrivalHint:
+      (numbered && p.look) ||
+      qinyeVisit(p.key) ||
+      residencePorch(p.key) ||
+      p.key === chowInstitute.key
+        ? p.access?.hint
+        : undefined,
     pitch: p.pitch,
     outside: p.key === "p390046" ? p.access?.label : undefined,
   };
@@ -462,7 +526,21 @@ function normalized(s: string) {
     .replace(/[〇一二三四五六七八九]/g, (c) => String(digits.indexOf(c)))
     .replace(/0+(?=\d)/g, (m, i, v) => (i && /\d/.test(v[i - 1]) ? m : ""));
 }
-const historyEntries = [eaCoffeeHistory, westParcelStatus].map((entry) => ({
+type DirectoryHistory = {
+  name: string;
+  aliases: readonly string[];
+  kind: string;
+  label: string;
+  hint: string;
+  origin: { label: string; url: string };
+  additionalOrigin?: { label: string; url: string };
+};
+const historyCards: readonly DirectoryHistory[] = [
+  eaCoffeeHistory,
+  westParcelStatus,
+  yingxueCafeHistory,
+];
+const historyEntries = historyCards.map((entry) => ({
   entry,
   queries: new Set([entry.name, ...entry.aliases].map(normalized)),
 }));
@@ -504,7 +582,7 @@ const stairQueries: Record<string, string[]> = {
   b382436: ["联兴楼楼梯", "联兴楼外梯"],
   b382413: ["图书馆楼梯"],
   b377588: ["颂恩楼楼梯"],
-  b382489: ["勤业餐厅楼梯"],
+  [qinyeStairKey]: ["勤业餐厅楼梯"],
   b387933: ["化院大楼梯", "化院长梯", "化学报告厅楼梯", "化学报告厅长梯", "化学大楼梯"],
   b380564: ["明培体育馆楼梯", "明培馆右梯"],
   b380561: ["王清明游泳馆楼梯"],
@@ -512,6 +590,11 @@ const stairQueries: Record<string, string[]> = {
   b382472: ["自钦楼楼梯"],
 };
 // An archived café is a search alias for a host, never an independent building pin.
+const wiseQueries = new Set([wiseInstitute.name, ...wiseInstitute.aliases].map(normalized));
+export function matchingWise(key: string, query: string) {
+  if (key === wiseInstitute.parentKey && wiseQueries.has(normalized(query))) return wiseInstitute;
+}
+
 export function matchingCafes(key: string, query: string) {
   const q = normalized(query);
   if (!q || !/咖啡|科咖|凤凰花|3味|亚南书院|鹿鸣厅/.test(q)) return [];

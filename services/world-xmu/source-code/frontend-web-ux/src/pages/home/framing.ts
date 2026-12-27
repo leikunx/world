@@ -1,5 +1,22 @@
 import { MathUtils, type PerspectiveCamera } from "three";
 
+export function downloadFrame(
+  canvas: HTMLCanvasElement,
+  name: string,
+  finished?: (blob: Blob | null) => void,
+) {
+  canvas.toBlob((blob) => {
+    if (blob) {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = name + ".png";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    }
+    finished?.(blob);
+  }, "image/png");
+}
+
 // Offsets are applied after the registered camera is composed each frame.
 // Do not move the avatar or alter its saved view direction.
 export function framing(camera: PerspectiveCamera, bar: HTMLElement) {
@@ -66,17 +83,11 @@ export function framing(camera: PerspectiveCamera, bar: HTMLElement) {
       .getElementById("caption")!
       .textContent!.trim()
       .replace(/\s*\/\s*/g, "-");
-    canvas.toBlob((blob) => {
+    downloadFrame(canvas, name, (blob) => {
       shutter.disabled = false;
       shutter.textContent = blob ? "保存照片" : "重试保存";
-      if (!blob) return;
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = name + ".png";
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-      saved?.(blob);
-    }, "image/png");
+      if (blob) saved?.(blob);
+    });
   }
   return { reset, adjust, capture };
 }

@@ -1,3 +1,4 @@
+import { chowFrame, chowTour } from "./chow-institute";
 import { economicsFrame, economicsStandardView } from "./economics-front";
 import { chemistryTour } from "./chemistry-tour";
 import { luFrame } from "./lu-approach";
@@ -59,7 +60,7 @@ export const collegeFrames = {
   dezhen: [-341.25, 31.9, -3.0064],
   nangying: [-1112.8, -310.2, -0.4388],
   economics: economicsFrame,
-  chow: [-1051.85, -560.4, 0],
+  chow: chowFrame,
   yixuan: [-987.4, -501.15, -0.0016],
   chemistry: luFrame,
   taiwan: taiwanFrame,
@@ -424,18 +425,7 @@ export const collegeScenes: readonly CollegeScene[] = [
       view("economics", 7, 2, 15, 0, 3.6, 5, 47, 3),
     ],
   },
-  {
-    id: "chow",
-    name: "邹至庄经济研究院",
-    area: "群贤片区",
-    building: "经济楼 N 座",
-    note: "经济楼内侧的玻璃连廊架在门厅上方。深色边框、短阶和英文院名标出研究院入口。",
-    source: "https://chow.xmu.edu.cn/xygk/xzbgs.htm",
-    views: [
-      view("chow", -1.8, 1.9, 11.7, 0, 4.3, 2.1, 53),
-      view("chow", 12, 4.1, 13, 0, 4, 1.8, 42, 3),
-    ],
-  },
+  chowTour,
   {
     id: "ifas",
     name: "财务管理与会计研究院",

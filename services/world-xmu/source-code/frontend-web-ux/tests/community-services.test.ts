@@ -43,8 +43,6 @@ test("service searches resolve the nine documented hosts once each", () => {
 });
 
 test("the Fengting reference uses the original host exterior and preserves AED identities", () => {
-  const exteriorReferences = communityServiceReferences.filter((reference) => reference.exterior);
-  expect(exteriorReferences.map((reference) => reference.parentKey)).toEqual(["b390917"]);
   const host = directoryPlaces.find((place) => place.key === "b390917")!;
   const target = walkTarget(host, true);
   expect(fengtingServiceExterior).toMatchObject({ key: target.key, x: target.x, z: target.z });
@@ -76,4 +74,37 @@ test("Fengting neighborhood and property searches retain their reference cards",
     expect(matchingService(reference.parentKey, query)).toBe(reference);
   }
   expect(matchingService(reference.parentKey, "丰庭4")).toBeUndefined();
+});
+
+test("only reviewed service exteriors link to their host buildings", () => {
+  const exteriors = communityServiceReferences.filter((reference) => reference.exterior);
+  expect(exteriors.map(({ parentKey }) => parentKey)).toEqual(["b393344", "b393364", "b390917"]);
+
+  for (const [key, name] of [
+    ["b393344", "勤业6"],
+    ["b393364", "凌云2"],
+  ] as const) {
+    const host = searchPlaces(name, "")[0]!;
+    const station = exteriors.find(({ parentKey }) => parentKey === key)!;
+    const label = name + "楼外";
+    const target = walkTarget(host, true);
+    expect(station.label).toBe("服务站入口待核");
+    expect(station.hint).toContain(label);
+    expect(station.exterior).toMatchObject({
+      key,
+      x: target.x,
+      z: target.z,
+      entrance: target.entrance,
+      pitch: target.pitch,
+      directLabel: "在" + label + "步行",
+      routeLabel: "导航到" + label,
+      reference: { hostKey: key, label, hideStamp: true },
+    });
+    const hint = station.exterior!.reference.hint;
+    expect(hint).toContain(station.name);
+    expect(hint).toContain(station.aliases[1]!);
+    expect(hint).toContain("服务站入口待核");
+    expect(target.reference).toBeUndefined();
+    expect(host.noStamp).toBeUndefined();
+  }
 });

@@ -17,10 +17,13 @@ import {
   slopeSightReach,
 } from "./slope-camera";
 import { terrainHeight, tunnelZ, tunnelFloor, lakeLevel } from "./relief";
+import { qinyeArrivalShoulder } from "./qinye-front";
 import { canReadInscription } from "./chen-plaza";
 import { chemistrySightAt, chemistryLensBlocked as frontageLensBlocked } from "./chemistry-camera";
 import { taiwanSightAt } from "./taiwan-camera";
 import { yanwuSightAt, yanwuShoulders } from "./yanwu-camera";
+import { qinyeCamera, seatedEye } from "./qinye-camera";
+import type { QinyeChair } from "./qinye-seat";
 import { policeChaseTilt } from "./police-approach";
 import {
   cameraReach,
@@ -62,9 +65,23 @@ type Chase = {
   entranceTurn: number;
   narrowEye?: { bearing: number; reach: number };
   yanwuBoomVertical?: number;
+  qinyeEye?: ReturnType<typeof qinyeCamera>;
   location: number;
 };
-export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt: number) {
+export function follow(
+  game: Game,
+  camera: T.PerspectiveCamera,
+  chase: Chase,
+  dt: number,
+  diningSeat?: QinyeChair,
+) {
+  if (game.seated && diningSeat) {
+    chase.qinyeEye = qinyeCamera(game, camera, diningSeat, chase.qinyeEye, dt);
+    chase.narrowEye = undefined;
+    chase.policeTilt = 0;
+    return;
+  }
+  chase.qinyeEye = undefined;
   if (game.seated) {
     const fov = camera.aspect < 1 ? 74 : 62;
     if (fov !== camera.fov) {
@@ -236,7 +253,12 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
   // At the plaza look over the right shoulder. Move both the target and
   // the collision ray so a passing shuttle can shorten the boom without
   // bringing the helmet back over the letters.
-  const shoulder = onFoot && game.framingArrival && canReadInscription(game) ? 0.55 : 0;
+  const shoulder =
+    onFoot && game.framingArrival
+      ? canReadInscription(game)
+        ? 0.55
+        : qinyeArrivalShoulder(game.player.x, game.player.z)
+      : 0;
   chase.shoulder =
     relocated || !onFoot || chase.reduced.matches
       ? shoulder
@@ -579,4 +601,4 @@ export function follow(game: Game, camera: T.PerspectiveCamera, chase: Chase, dt
   }
   camera.lookAt(lookX, eyeY - drop, lookZ);
 }
-export const seatedEye = 1.22;
+export { seatedEye };

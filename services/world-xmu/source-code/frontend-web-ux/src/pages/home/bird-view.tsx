@@ -1,4 +1,5 @@
 /** @jsxImportSource ../../shared/dom */
+import { lingyunDiningExterior, lingyunDiningReference } from "./lingyun-services";
 import { arrivalFraming, type PrepareArrival } from "./atlas";
 import { Vector3, type Scene, type DirectionalLight, type PerspectiveCamera } from "three";
 import {
@@ -7,6 +8,7 @@ import {
   matchingDirectoryHistory,
   matchingParkingApproach,
   matchingService,
+  matchingWise,
   publicMap,
   searchPlaces,
   walkStart,
@@ -254,6 +256,7 @@ export function birdView(
     inset = shift;
   }
   let service: ReturnType<typeof matchingService>;
+  let wise: ReturnType<typeof matchingWise>;
   let cafe: ReturnType<typeof matchingCafes>[number] | undefined;
   let parking: ReturnType<typeof matchingParkingApproach>;
   let area: ReturnType<typeof aedArea>;
@@ -262,6 +265,8 @@ export function birdView(
     query = "",
     selectedCafe = p ? matchingCafes(p.key, query)[0] : undefined,
   ) {
+    document.getElementById("birdSourceMore")?.remove();
+    wise = p ? matchingWise(p.key, query) : undefined;
     service = p ? matchingService(p.key, query) : undefined;
     cafe = selectedCafe;
     parking = p && matchingParkingApproach(p.key, query);
@@ -277,12 +282,14 @@ export function birdView(
     else view.focus(p, p.kind === "校园风光" ? landscapeRange : 330);
     el("birdStar").hidden = false;
     const atEconomics = p.key === economicsCafeHost ? cafe : undefined;
-    el("birdName").textContent = atEconomics?.name ?? service?.name ?? p.displayName ?? p.name;
+    el("birdName").textContent =
+      wise?.name ?? atEconomics?.name ?? service?.name ?? p.displayName ?? p.name;
     el("birdKind").textContent = area
       ? p.kind + " · " + area.label
       : p.kind +
         "  /  " +
         ((atEconomics ? economicsCafeReferenceLabel : undefined) ??
+          wise?.access.label ??
           parking?.label ??
           service?.label ??
           p.access?.label ??
@@ -300,6 +307,7 @@ export function birdView(
         : (p.access?.hint ?? approaches[p.name]?.[1] ?? p.aliases?.join(" · ") ?? ""));
     if (cafe) hint.textContent = cafe.name + " · " + cafe.label + "，" + cafe.hint;
     if (service) hint.textContent = service.hint;
+    if (wise) hint.textContent = wise.access.hint;
     if (parking) hint.textContent = parking.hint;
     if (p.key === eastKey) hint.textContent = eastNotice;
     if (p.kind === "交通")
@@ -320,7 +328,10 @@ export function birdView(
     el("birdScene").hidden = !p.view;
     el("birdScene").textContent = exhibit && exhibit === p.view ? "展馆取景" : "取景";
     el("birdMuseum").hidden = !exhibit || exhibit === p.view;
-    const facility = hostFacility(p.key) ?? nearbyFacility(p.key);
+    const facility =
+      p.key === lingyunDiningReference.key
+        ? lingyunDiningExterior
+        : (hostFacility(p.key) ?? nearbyFacility(p.key));
     el("birdWalk").textContent =
       medical || cafe || p.key === "p390046"
         ? "在楼外步行"
@@ -344,6 +355,10 @@ export function birdView(
       el("birdWalk").textContent = service.exterior.directLabel;
       el("birdPoint").textContent = game.walkingOnGround ? service.exterior.routeLabel : "指引方向";
     }
+    if (wise) {
+      el("birdWalk").textContent = "在经济楼外步行";
+      if (game.walkingOnGround) el("birdPoint").textContent = "导航到经济楼外";
+    }
     if (service || atEconomics) el("birdScene").hidden = true;
     star("birdStar", stars.has(p.key));
   }
@@ -362,6 +377,13 @@ export function birdView(
     link.textContent = history.origin.label + " ↗";
     link.href = history.origin.url;
     link.hidden = false;
+    if (history.additionalOrigin) {
+      const more = link.cloneNode(false) as HTMLAnchorElement;
+      more.id = "birdSourceMore";
+      more.href = history.additionalOrigin.url;
+      more.textContent = history.additionalOrigin.label + " ↗";
+      link.after(more);
+    }
   }
   function find() {
     const query = search.value;
@@ -379,18 +401,22 @@ export function birdView(
       const item = document.createElement("button"),
         meta = document.createElement("small");
       item.dataset.key = p.key;
+      const institute = matchingWise(p.key, query);
       const label =
+        institute?.access.label ??
         aedArea(p.key)?.label ??
         matchingParkingApproach(p.key, query)?.label ??
         p.access?.label ??
         (p.key.startsWith("p") ? undefined : approaches[p.name]?.[0]);
       meta.textContent = p.kind + " · " + (label ?? (p.key.startsWith("b") ? "区域" : "地点"));
       const station = matchingService(p.key, query);
-      const name = station
-        ? station.name + " · " + station.label
-        : cafe
-          ? cafe.name + " · " + cafe.label
-          : (p.displayName ?? p.name);
+      const name = institute
+        ? institute.name
+        : station
+          ? station.name + " · " + station.label
+          : cafe
+            ? cafe.name + " · " + cafe.label
+            : (p.displayName ?? p.name);
       item.append((stars.has(p.key) ? "★  " : "") + name, meta);
       item.onclick = () => choose(p, query, cafe);
       return item;
@@ -461,6 +487,7 @@ export function birdView(
     const approach = parking;
     const selectedCafe = cafe;
     const selectedService = service;
+    const selectedWise = wise;
     if (service && !service.exterior) return;
     const stop = service?.exterior;
     const p = stop
@@ -476,6 +503,7 @@ export function birdView(
         selected !== place ||
         parking !== approach ||
         selectedCafe !== cafe ||
+        selectedWise !== wise ||
         selectedService !== service
       )
         return;
@@ -486,7 +514,13 @@ export function birdView(
       }
       // A reference pin does not mean the visitor reached its host building.
       const target: WalkTarget = stop ? { ...stop } : walkTarget(place, walk);
-      if (selectedCafe === yifuCafe)
+      if (selectedWise)
+        target.reference = {
+          label: selectedWise.access.label,
+          hint: selectedWise.access.hint,
+          hideStamp: true,
+        };
+      else if (selectedCafe === yifuCafe)
         target.reference = { ...yifuCafe.arrival, hostKey: yifuCafe.parentKey };
       else if (selectedCafe)
         target.reference = {
@@ -517,7 +551,7 @@ export function birdView(
   }
   el("birdWalk").onclick = () => visit(true);
   el("birdPoint").onclick = () => visit(false);
-  el("birdScene").onclick = () => showView(selected?.view);
+  el("birdScene").onclick = () => showView(wise ? "?college=wise" : selected?.view);
   el("birdMuseum").onclick = () => showView(selected && museumVisit(selected.key));
   function showView(url?: string) {
     if (!url) return;

@@ -344,6 +344,62 @@ async function start(
   }
   bindQuality("qualityLow", "low");
   bindQuality("qualityHigh", "high");
+  // Load the dining controls only in the vicinity of the covered gallery.
+  let retryQinye = 0;
+  let gallerySnapshot: (() => void) | undefined;
+  function visitGallery(now: number) {
+    const available = !trials?.active && !rider?.active && !social?.posingTogether;
+    if (input.qinyeSeat) {
+      input.qinyeSeat.refresh(available);
+      return;
+    }
+    const { x, z } = game.player;
+    if (
+      !available ||
+      now < retryQinye ||
+      !game.walkingOnGround ||
+      x < -495 ||
+      x > -445 ||
+      z < -425 ||
+      z > -374
+    )
+      return;
+    if (campus.local()) {
+      if (deferred) startDistrict();
+      return;
+    }
+    retryQinye = Infinity;
+    void Promise.all([
+      import("./qinye-seat-hud"),
+      import("./qinye-gallery-plan"),
+      import("./framing"),
+    ])
+      .then(([{ createQinyeSeatHud }, { qinyeChairs }, { downloadFrame }]) => {
+        input.qinyeSeat = createQinyeSeatHud(game, {
+          chairs: qinyeChairs,
+          clearInput: () => {
+            input.releaseMouse();
+            input.clearInput();
+            if (input.navigation) input.navigation.following = false;
+          },
+          takePhoto: () => {
+            gallerySnapshot = () => {
+              if (input.qinyeSeat?.canPhotograph)
+                downloadFrame(canvas, "勤业餐厅 · 弧廊座席", (blob) => {
+                  if (!blob) input.notify("照片未能保存，请重试");
+                });
+            };
+            invalidate();
+          },
+          wake: invalidate,
+        });
+        invalidate();
+      })
+      .catch(() => {
+        retryQinye = performance.now() + 5000;
+        input.notify("弧廊座席暂时不可用，请稍后再试");
+      });
+  }
   let nextRecital = 0;
   function visitHall(now: number) {
     if (input.recital) {
@@ -928,8 +984,15 @@ async function start(
         game.crowd?.step(Math.min(rest, 1 / 60), game);
     }
     const playing = !photo && advance(playTime, t);
-    if (playing) visitHall(now);
-    else if (photo) input.recital?.leave();
+    if (playing) {
+      visitHall(now);
+      visitGallery(now);
+    } else if (photo) {
+      input.recital?.leave();
+      input.qinyeSeat?.leave();
+      input.qinyeSeat?.refresh(false);
+      gallerySnapshot = undefined;
+    }
     autosave(t);
     sound(game, !playing || game.seated);
     if (!playing && !photo) return;
@@ -954,7 +1017,7 @@ async function start(
         lightOffset.copy(sunVector).multiplyScalar(67);
       }
       if (rider?.active) rider.view.compose(camera);
-      else follow(game, camera, chase, seconds);
+      else follow(game, camera, chase, seconds, input.qinyeSeat?.chair);
       const { x, z } = game.subject;
       sun.target.position.set(Math.round(x), Math.round(game.height), Math.round(z));
       sun.position.copy(sun.target.position).add(lightOffset);
@@ -965,7 +1028,7 @@ async function start(
       now,
       !!(photo || game.seated || trials?.active || rider?.active),
     );
-    updateActors(game, elapsed, photo || !!social?.posingTogether);
+    updateActors(game, elapsed, photo || !!social?.posingTogether, input.qinyeSeat?.chair);
     updateCourt(now, seconds);
     if (buses && !rider?.active && !filming && delta > 0) buses.move(delta);
     const liningChange = visitLingyun(now);
@@ -1028,6 +1091,10 @@ async function start(
       // Desktop already updates window and canopy geometry together.
       if (canvas.dataset.quality !== "high") campus.updateDetail(camera, canvas.height, photo);
       draw(() => sky(elapsed, camera, renderer));
+      if (gallerySnapshot) {
+        gallerySnapshot();
+        gallerySnapshot = undefined;
+      }
       if (lens) lens.capture();
       else if (filming) album!.capture();
       else if (photo) photograph?.capture();

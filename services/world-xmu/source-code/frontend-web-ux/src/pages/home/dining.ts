@@ -6,28 +6,22 @@ import * as T from "three";
 import { Campus, disk, post } from "./campus";
 import { brick, granite, sill, pane, timber, arcade, windowBay } from "./living-kit";
 import { terrainHeight } from "./relief";
-import type { Outline } from "./geography";
-import { walls } from "./terrain";
+import { qinyeFrame } from "./qinye-front";
+import { qinyeGallery, qinyeGalleryFurniture, qinyeGallerySolid } from "./qinye-gallery";
+import { qinyeSlab } from "./qinye-gallery-plan";
 
 // Qinye keeps its oval plan. The outward normal at a point of an ellipse
 // is perpendicular to its tangent, not a radial line through its centre.
 const dome = new T.CylinderGeometry(0.69, 1, 1, 64);
 export function qinyeCanteen(c: Campus) {
-  const ox = -462,
-    oz = -411;
-  c.place(ox, oz, -0.4);
+  const [ox, oz, axis] = qinyeFrame;
+  c.place(ox, oz, axis);
   c.base = terrainHeight(ox, oz);
-  const outline: Outline = [];
-  for (let j = 0; j < 40; j++) {
-    const a = (j * Math.PI) / 20;
-    const { x, z } = c.project(21.12 * Math.sin(a), 16.75 * Math.cos(a));
-    outline.push([x, z]);
-  }
-  walls(c.game, outline, 15);
+  qinyeGallery(c);
   c.add(disk, 0, 6.15, 0, 14.32, 12.37, 10.76, "#4c4039");
-  for (const y of [0.06, 4.11, 8.45, 10.12, 13.14]) {
-    c.add(disk, 0, y, 0, y < 1 ? 22.4 : 21.32, 0.35, y < 1 ? 17.6 : 16.85, granite);
-  }
+  const slab = qinyeSlab;
+  c.add(disk, 0, slab.y, 0, slab.rx, slab.height, slab.rz, granite);
+  for (const y of [4.11, 8.45, 10.12, 13.14]) c.add(disk, 0, y, 0, 21.32, 0.35, 16.85, granite);
   c.add(dome, 0, 14.32, 0, 22.72, 2.53, 18.19, "#41695f");
   c.add(disk, 0, 13.05, 0, 22.96, 0.4, 18.27, timber);
   c.add(disk, 0, 15.65, 0, 15.74, 0.34, 12.56, granite);
@@ -42,11 +36,13 @@ export function qinyeCanteen(c: Campus) {
     const entrance = i < 2 || i > 33 || (i >= 23 && i < 27);
     if (!entrance) {
       c.box(x, 4.89, z, 1.58, 9.77, 1.54, brick, angle);
+      if (i > 26 && i < 34) qinyeGallerySolid(c, x, z, 4.89, 1.58, 9.77, 1.54, angle);
       for (let k = 0; k < 9; k++) c.box(x, 0.98 + k * 0.99, z, 1.61, 0.082, 1.57, timber, angle);
       c.box(x, 9.53, z, 1.84, 0.67, 1.82, sill, angle);
       c.box(x, 5.14, z, 1.63, 0.19, 1.57, granite, angle);
     }
     c.add(post, dx * 19.82, 6.54, dz * 15.38, 0.29, 13.05, 0.29, granite);
+    if (i >= 27 && i <= 35) qinyeGallerySolid(c, dx * 19.82, dz * 15.38, 6.54, 0.58, 13.05, 0.58);
     c.box(dx * 19.81, 8.92, dz * 15.67, 2.65, 0.95, 0.095, "#3b3936", angle);
     if (!entrance) {
       const gallery = i > 26 && i < 34;
@@ -55,67 +51,31 @@ export function qinyeCanteen(c: Campus) {
       c.box(gx, 4.76, gz, 3.72, 8.83, 0.11, pane, angle);
       for (const y of [2.77, 7.11])
         c.box(gx + dx * 0.13, y, gz + dz * 0.13, 3.55, 0.13, 0.14, sill, angle);
-      if (gallery) c.box(gx + dx * 0.51, 2.15, gz + dz * 0.51, 0.71, 4.01, 0.78, brick, angle);
+      if (gallery) {
+        qinyeGallerySolid(c, gx, gz, 4.76, 3.72, 8.83, 0.11, angle);
+        const px = gx + dx * 0.51;
+        const pz = gz + dz * 0.51;
+        c.box(px, 2.15, pz, 0.71, 4.01, 0.78, brick, angle);
+        qinyeGallerySolid(c, px, pz, 2.15, 0.71, 4.01, 0.78, angle);
+      }
     }
   }
   for (const s of [-1, 1]) {
     c.box(s * 5.61, 5.22, 16.12, 0.61, 10.42, 0.68, granite);
     c.box(s * 4.15, 2.15, 13.07, 1.86, 4.26, 0.39, brick);
+    if (s < 0) {
+      qinyeGallerySolid(c, s * 5.61, 16.12, 5.22, 0.61, 10.42, 0.68);
+      qinyeGallerySolid(c, s * 4.15, 13.07, 2.15, 1.86, 4.26, 0.39);
+    }
   }
   c.box(0, 6.67, 16.22, 10.81, 4.28, 0.45, "#622726");
   c.sign("勤 业 餐 厅", 0, 7.51, 16.5, 7.69, 1.32, "#00000000", "#ffe3a7");
   c.sign("欢 迎 您", 0, 5.83, 16.5, 5.1, 1.36, "#00000000", "#ffdc82");
   c.box(0, 2.2, 13.66, 6.64, 4.31, 0.13, "#253131");
   for (let j = -3; j <= 3; j++) c.box(j * 1.08, 2.2, 13.76, 0.075, 4.22, 0.1, granite);
-  if (!c.scene.userData.recordLot) qinyeStairs(c);
-  // The exterior flight meets the first landing beside the entrance.
-  c.box(7.1, 2.02, 16.71, 2.86, 4.04, 4.36, brick);
-  for (let i = 0; i < 20; i++) {
-    const h = 4.05 - i * 0.195,
-      x = 8.66 + i * 0.398;
-    c.box(x, h / 2, 16.93, 0.41, h, 3.75, granite);
-    c.box(x, (h + 0.74) / 2, 18.72, 0.41, h + 0.74, 0.38, brick);
-    c.box(x, h + 0.74, 18.72, 0.41, 0.117, 0.42, sill);
-  }
-  // A row of tables follows the outside of the curved gallery.
-  for (let i = 0; i < 6; i++) {
-    const a = 0.49 + i * 0.171,
-      x = -16.97 * Math.sin(a),
-      z = 13.58 * Math.cos(a);
-    c.box(x, 0.99, z, 1.43, 0.09, 0.63, sill, -a);
-    for (const side of [-1, 1]) {
-      c.box(
-        x + side * 0.46 * Math.cos(a),
-        0.61,
-        z + side * 0.46 * Math.sin(a),
-        0.091,
-        0.71,
-        0.51,
-        timber,
-        -a,
-      );
-      c.box(
-        x + side * 0.54 * Math.sin(a),
-        0.67,
-        z - side * 0.54 * Math.cos(a),
-        1.49,
-        0.1,
-        0.28,
-        granite,
-        -a,
-      );
-      c.box(
-        x + side * 0.54 * Math.sin(a),
-        0.43,
-        z - side * 0.54 * Math.cos(a),
-        0.81,
-        0.46,
-        0.13,
-        timber,
-        -a,
-      );
-    }
-  }
+  qinyeGallerySolid(c, 0, 13.66, 2.2, 6.64, 4.31, 0.13);
+  qinyeStairs(c);
+  qinyeGalleryFurniture(c);
   c.base = undefined;
 }
 

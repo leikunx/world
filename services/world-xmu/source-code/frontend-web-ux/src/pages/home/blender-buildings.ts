@@ -49,6 +49,7 @@ export async function loadBuildings(
   const { scene } = await loader.parseAsync(bytes, "/assets/");
   if (stream) await nextFrame();
   gradeBuildings(scene, file.endsWith(".bin"));
+  const qinye = file === simingTransfer ? undefined : await import("./qinye-gallery-finish");
   // Runtime additions share draw batches with paths and plants. Only opt in
   // the roof pieces so foliage and pavement never catch a parachute.
   // The first layer is the permanent gate GLB. Temporary gate vegetation
@@ -63,6 +64,7 @@ export async function loadBuildings(
   let count = 0;
   const tunnel: T.Mesh[] = [];
   const batches: T.InstancedMesh[] = [];
+  const gallery: T.InstancedMesh[] = [];
   scene.traverse((child) => {
     if (child instanceof T.InstancedMesh) batches.push(child);
   });
@@ -75,6 +77,14 @@ export async function loadBuildings(
     replaceChemistryHallLot(child);
     replaceQunxianLintel(child);
     replaceQunxianPlanters(child);
+    const finished = qinye?.finishQinyeGallery(child);
+    if (finished) {
+      count += finished.count;
+      for (const part of finished.groups) {
+        roofs.index(part);
+        gallery.push(part);
+      }
+    }
     if (!child.count) {
       child.visible = false;
       continue;
@@ -117,7 +127,7 @@ export async function loadBuildings(
     child.receiveShadow = true;
     count += child.count;
   }
-  if (tunnel.length) scene.add(...tunnel);
+  if (gallery.length || tunnel.length) scene.add(...gallery, ...tunnel);
   if (file !== simingTransfer && tunnel.length !== 5) throw new Error("芙蓉隧道模型不完整");
   if (!count) throw new Error("校园模型没有可加载的建筑");
   return { scene, count, roofs, roofHeight: roofs.height, surfaces: roofs.surfaces };

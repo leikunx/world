@@ -1,11 +1,17 @@
 import { isUnverifiedBuildingName } from "./numbered-building-name";
 
 type SiteIdentity = { key: string; name: string };
+type ExteriorApproach = {
+  walk: [number, number];
+  look: [number, number];
+  pitch: number;
+};
 type ExteriorReference = {
   displayName: string;
   aliases: readonly string[];
   hint: string;
   locationOnly?: true;
+  approach?: ExteriorApproach;
 };
 
 const references: Readonly<Partial<Record<string, ExteriorReference>>> = {
@@ -27,6 +33,64 @@ const references: Readonly<Partial<Record<string, ExteriorReference>>> = {
     aliases: ["演武浅色平顶楼外", "红顶楼西北侧"],
     hint: "游戏里，沿同一段林坡道路可看到红顶楼西北侧的浅色平顶。现有参考点在窗墙和绿篱旁，楼名与正门位置待核。",
     locationOnly: true,
+  },
+  // Leave room for the shore path and the turn toward Furong 3.
+  "osm-156166981": {
+    displayName: "逸夫楼东南侧 · 草地窗墙外",
+    aliases: ["湖岸草地窗墙", "逸夫楼东南草地"],
+    hint: "游戏中可从湖岸步道旁的草地辨认长窗墙。沿湖岸方向走，可接红砖短楼旁的步道。楼名及入口待核。",
+    locationOnly: true,
+    approach: { walk: [-617, -326], look: [-610, -342], pitch: -0.07 },
+  },
+  "osm-156166983": {
+    displayName: "湖岸步道旁 · 红砖短楼外",
+    aliases: ["湖岸红砖短楼", "湖边短楼外"],
+    hint: "游戏中，湖岸步道与两扇大窗之间有一小片草地。离开湖岸后可绕浅色窗墙前往芙蓉3。楼名及入口待核。",
+    locationOnly: true,
+    approach: { walk: [-596, -311], look: [-584, -313], pitch: -0.07 },
+  },
+  "osm-156166984": {
+    displayName: "芙蓉3西南侧 · 草地窗墙外",
+    aliases: ["芙蓉三西南草地", "湖岸浅色窗墙"],
+    hint: "游戏中的参照点在浅色窗墙与芙蓉3间的草地上，面朝芙蓉3方向。可从这里继续步行到芙蓉3。楼名待核，附近玻璃门的归属未确认。",
+    locationOnly: true,
+    approach: { walk: [-578, -351], look: [-529.9, -389.1], pitch: -0.11 },
+  },
+  // On the Lingyun slope, stand back from the retaining walls and corners.
+  "osm-560033624": {
+    displayName: "凌云3东北侧 · 高挡墙外",
+    aliases: ["凌云3东北挡墙", "凌云坡顶蓝窗外"],
+    hint: "从凌云3往东北走，游戏里高挡墙上方可见绿篱和蓝窗。可沿楼外草坡折回凌云3一侧。楼名及入口待核。",
+    locationOnly: true,
+    approach: { walk: [-225, -362], look: [-212, -354], pitch: -0.12 },
+  },
+  "osm-560033626": {
+    displayName: "凌云2东北坡 · 红砖楼外",
+    aliases: ["凌云2东北红砖楼", "凌云挡墙红砖楼外"],
+    hint: "游戏中，红砖窗墙在挡坡上。由坡地一侧可辨认这栋楼，继续下坡可走向凌云2。楼名及入口待核。",
+    locationOnly: true,
+    approach: { walk: [-296, -399], look: [-283, -383], pitch: -0.14 },
+  },
+  "osm-560033627": {
+    displayName: "凌云3西北坡 · 浅墙折角外",
+    aliases: ["凌云3西北折角", "凌云草坡浅墙"],
+    hint: "游戏中，下坡草地与浅色窗墙相邻，从坡上能辨认折角。向凌云2方向可经红砖楼外。楼名及入口待核。",
+    locationOnly: true,
+    approach: { walk: [-271, -391], look: [-258, -381], pitch: -0.08 },
+  },
+  "osm-560033629": {
+    displayName: "勤业餐厅东侧 · 坡地楼外",
+    aliases: ["勤业餐厅东侧楼外", "勤业圆厅后坡"],
+    hint: "在游戏坡地上可回看勤业餐厅的圆弧砖墙，转向东南可继续去勤业1-3。楼名及入口待核。",
+    locationOnly: true,
+    approach: { walk: [-426, -423.5], look: [-462, -411], pitch: -0.06 },
+  },
+  "osm-560035889": {
+    displayName: "凌云4东侧 · 弯道路口",
+    aliases: ["凌云4东侧弯道", "凌云自行车栏东侧"],
+    hint: "从凌云4沿自行车旁的栏杆绕上来，游戏路口可见短挑檐和暗玻璃。沿弯道可继续去凌云7。楼名及通行待核。",
+    locationOnly: true,
+    approach: { walk: [-302, -571], look: [-292, -565], pitch: -0.07 },
   },
 };
 

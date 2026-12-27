@@ -13,6 +13,7 @@ import { disposeRig, rigMesh } from "./rig-mesh";
 import { heroGait } from "./hero-gait";
 import { heroBalance } from "./hero-balance";
 import { heroLegs, heroFootGround } from "./hero-legs";
+import { diningSitPose, type DiningSeat } from "./dining-sit-pose";
 import { greeting } from "./greeting";
 import { paintAvatar } from "./roster-paint";
 import type { FlightController } from "./roster-flight";
@@ -327,6 +328,7 @@ async function loadCharacter(scene: T.Scene, key: RigKey) {
   const legs = heroLegs(hero);
   const balance = heroBalance(hero);
   const gesture = greeting(hero);
+  const sit = diningSitPose(hero);
   const mesh = rigMesh(hero, armor ? "Egret" : legacyMech ? "Changfeng" : "Avatar");
   const pack = series === "jet" ? backpack(scene, group, hero) : undefined;
   const mech = legacyMech?.changfeng(hero, group);
@@ -346,7 +348,8 @@ async function loadCharacter(scene: T.Scene, key: RigKey) {
   }
 
   let flight: FlightController | undefined;
-  function move(g: Game, t: number, dt: number) {
+  function move(g: Game, t: number, dt: number, diningSeat?: DiningSeat) {
+    sit?.reset();
     gesture?.reset();
     pack?.reset();
     flight?.resetPose();
@@ -367,12 +370,17 @@ async function loadCharacter(scene: T.Scene, key: RigKey) {
       flight ??= rosterFlight.createFlight(group, hero, character);
     flight?.update(g, t, dt);
     const chute = pack?.update(g, t, dt) ?? "off";
+    if (diningSeat && sit) {
+      sit.pose(diningSeat);
+      return { pose: "Sit", chute, motion };
+    }
     if (Number.isFinite(g.waveAt) && !g.firstPerson && !(series === "sea" && g.flying))
       gesture?.wave((performance.now() - g.waveAt) / 1000);
     return { pose, chute, motion };
   }
 
   function deactivate() {
+    sit?.reset();
     gait.reset();
     flight?.dispose();
     flight = undefined;
@@ -394,6 +402,7 @@ async function loadCharacter(scene: T.Scene, key: RigKey) {
     character,
     dress,
     setCockpit: mesh.view,
+    resetSeat: sit?.reset,
     move,
     deactivate,
     dispose,
@@ -463,7 +472,7 @@ export async function protagonist(scene: T.Scene, character: Character, outfit =
     if (mode === "trial") await Promise.all(pending);
   }
   let prev = 0;
-  function update(g: Game, t: number, photo: boolean) {
+  function update(g: Game, t: number, photo: boolean, diningSeat?: DiningSeat) {
     const dt = T.MathUtils.clamp(t - prev, 0, 0.12);
     prev = t;
     const key = rigKey(g.character, g.outfit);
@@ -478,7 +487,8 @@ export async function protagonist(scene: T.Scene, character: Character, outfit =
     }
     const seatedView =
       g.firstPerson && (g.biking || g.boating) && Math.cos(g.player.yaw - g.view) > 0.22;
-    active.setCockpit(seatedView);
+    const dining = g.seated ? diningSeat : undefined;
+    active.setCockpit(seatedView || (!!dining && (g.roomView || g.closeCamera)));
     const look = next ? g : fallback?.key === key ? fallback.look : undefined;
     if (look) {
       const skin = active.dress(look);
@@ -486,6 +496,7 @@ export async function protagonist(scene: T.Scene, character: Character, outfit =
     }
     root.visible = !photo && !g.driving && g.passengerY === undefined;
     if (!root.visible) {
+      active.resetSeat?.();
       bike.use(false);
       if (world.dataset.watercraft !== "off") world.dataset.watercraft = "off";
       if (world.dataset.parachute !== "off") world.dataset.parachute = "off";
@@ -498,7 +509,7 @@ export async function protagonist(scene: T.Scene, character: Character, outfit =
     const craft = !skim ? "off" : boat.simple.visible ? "hull" : "ready";
     if (world.dataset.watercraft !== craft) world.dataset.watercraft = craft;
     const waves = Math.sin(2 * t);
-    active.hero.visible = !(g.firstPerson || g.closeCamera) || seatedView;
+    active.hero.visible = !(g.firstPerson || g.closeCamera) || seatedView || !!dining;
     shadow.visible = !(g.flying || g.boating || wings || g.firstPerson || g.closeCamera);
     ride?.(t, g);
     skim?.(g.speed, t);
@@ -537,7 +548,7 @@ export async function protagonist(scene: T.Scene, character: Character, outfit =
     root.position.x += Math.sin(yaw) * shift + Math.cos(yaw) * side;
     root.position.z += -Math.cos(yaw) * shift + Math.sin(yaw) * side;
     root.position.y += 0.96 * (1 - Math.cos(tilt) * Math.cos(bank));
-    const { pose, chute, motion } = active.move(g, t, dt);
+    const { pose, chute, motion } = active.move(g, t, dt, dining);
     if (world.dataset.gait !== motion) world.dataset.gait = motion;
     if (world.dataset.pose !== pose) world.dataset.pose = pose;
     if (world.dataset.parachute !== chute) world.dataset.parachute = chute;

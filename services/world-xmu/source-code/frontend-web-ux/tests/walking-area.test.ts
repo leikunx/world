@@ -3,6 +3,7 @@ import { CanvasTexture, Scene } from "three";
 import { searchPlaces, walkTarget } from "../src/pages/home/campus-index";
 import { courtyardGatePlaces } from "../src/pages/home/courtyard-gates";
 import { distance, Game, type Point, stops } from "../src/pages/home/game";
+import { lingyunGatePlaces } from "../src/pages/home/lingyun-gates";
 import { worldSections } from "../src/pages/home/scenery";
 import { walkingArea } from "../src/pages/home/walking-area";
 import { walkingLocation } from "../src/pages/home/walking-location";
@@ -120,11 +121,20 @@ test("the opening, gate outline and directory approach retain the gate label", (
 
 test("street-side courtyard stops use their containing areas", () => {
   const game = district();
-  for (const gate of courtyardGatePlaces) {
+  for (const gate of courtyardGatePlaces.filter((gate) => !lingyunGatePlaces.includes(gate))) {
     const [x, z] = gate.walk;
     stand(game, { x: x!, z: z! });
     const area = gate.name.startsWith("丰庭") ? "丰庭园区" : "大南住宅区";
     expect(walkingArea(game).name).toBe(area);
+  }
+});
+
+test("Lingyun street-side courtyard stops use the Lingyun walking area", () => {
+  const game = district();
+  for (const gate of lingyunGatePlaces) {
+    const [x, z] = gate.walk;
+    stand(game, { x: x!, z: z! });
+    expect(walkingArea(game).name).toBe("凌云园区");
   }
 });
 
