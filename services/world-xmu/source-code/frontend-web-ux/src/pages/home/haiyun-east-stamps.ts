@@ -5,20 +5,24 @@ import { haiyunEastStops } from "./haiyun-east-stops";
 // The last guided step can stop within 0.4 m of the published approach.
 const arrivalTolerance = 0.4;
 const porches = new Map<string, { porch: StampPorch; ceiling: number }>(
-  haiyunEastStops.map(({ key, door: { x, z }, walk, yaw, width, top }) => {
+  haiyunEastStops.map(({ id, key, door: { x, z }, walk, yaw, width, top }) => {
     const sin = Math.sin(yaw);
     const cos = Math.cos(yaw);
+    const edge = width / 2 - 0.15;
+    // E26's west corner borders the right side of E25's approach.
+    const right = id === "E25" ? 0.42 : edge;
+    const centre = (right - edge) / 2;
     return [
       key,
       {
         porch: {
-          x,
-          z,
+          x: x + centre * cos,
+          z: z - centre * sin,
           sin,
           cos,
           start: 0.42,
           end: (walk.x - x) * sin + (walk.z - z) * cos + arrivalTolerance,
-          halfWidth: width / 2 - 0.15,
+          halfWidth: (right + edge) / 2,
         },
         ceiling: top + 0.35,
       },

@@ -931,10 +931,15 @@ async function start(
     true,
   );
   let forest: Awaited<ReturnType<typeof import("./aerial-forest").aerialForest>>;
-  const aboveCampus = () =>
-    camera.position.y > 30 &&
-    canvas.dataset.buildings === "ready" &&
-    camera.position.y - terrainHeight(camera.position.x, camera.position.z) > 25;
+  function needsForest() {
+    if (document.hidden || canvas.dataset.buildings !== "ready") return false;
+    const eye = camera.position;
+    if (eye.y > 30 && eye.y - terrainHeight(eye.x, eye.z) > 25) return true;
+    // A street-level return should have the same skyline as a landing here.
+    // Keep the full planting pass off the gate and the first playable frame.
+    const { x, z } = game.subject;
+    return playable && !game.underground && x > 1060 && x < 1480 && z > 273 && z < 760;
+  }
   let preparing = false;
   function loadBuses(background = false) {
     if (loading) return loading;
@@ -1289,17 +1294,21 @@ async function start(
     }
     if (forest) {
       if (!still) forest.update(camera);
-    } else if (!preparing && now > retryForest && aboveCampus()) {
+    } else if (!preparing && now > retryForest && needsForest()) {
       preparing = true;
       const view = photo ? document.getElementById("viewfinder") : null;
       void import("./aerial-forest")
         .then(({ aerialForest }) =>
-          aerialForest(scene, game, tier === "high", () => !view?.hidden && aboveCampus()),
+          aerialForest(scene, game, tier === "high", () => !view?.hidden && needsForest()),
         )
         .then((result) => {
           preparing = false;
           forest = result;
-          if (forest) canvas.dataset.grove = String(forest.count);
+          if (forest) {
+            forest.update(camera);
+            canvas.dataset.grove = String(forest.count);
+            invalidate();
+          }
         })
         .catch((e) => {
           console.warn(e);

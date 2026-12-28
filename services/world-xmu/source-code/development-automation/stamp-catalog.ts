@@ -320,9 +320,28 @@ export function catalog() {
 }
 export function catalogModule() {
   const { rows, aliases, legacy, porches, firstHall, footOnly } = catalog();
+  const encode = ({ x, z, sin, cos, start, end, halfWidth }: StampPorch) => [
+    x,
+    z,
+    sin,
+    cos,
+    start,
+    end,
+    halfWidth,
+  ];
+  const packed = Object.fromEntries(
+    Object.entries(porches).map(([key, porch]) => [
+      key,
+      Array.isArray(porch) ? porch.map(encode) : encode(porch),
+    ]),
+  );
+  const data = JSON.stringify({ rows, aliases, legacy, porches: packed, firstHall, footOnly });
+  // Reconstruct the runtime lookup shape once in the generated standalone module.
   return (
-    "export const table=" +
-    JSON.stringify({ rows, aliases, legacy, porches, firstHall, footOnly }) +
-    ";\n"
+    `export const table=(()=>{const data=${data};` +
+    "const decode=([x,z,sin,cos,start,end,halfWidth])=>({x,z,sin,cos,start,end,halfWidth});" +
+    "const porches=Object.fromEntries(Object.entries(data.porches).map(([key,porch])=>" +
+    "[key,!porch.length||Array.isArray(porch[0])?porch.map(decode):decode(porch)]));" +
+    "return {...data,porches};})();\n"
   );
 }

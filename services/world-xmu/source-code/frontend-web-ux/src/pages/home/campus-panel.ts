@@ -464,6 +464,7 @@ export class CampusPanel {
             "primary",
           ),
         );
+      if (!trail) actions.append(button("传送到楼外", () => this.campus.travel(s)));
     } else if (!locationOnly)
       actions.append(button("传送并打卡", () => this.campus.travel(s), trail ? "" : "primary"));
     if (trail) {

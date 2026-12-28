@@ -11,18 +11,29 @@ const threshold = "#9d9587";
 // Fit the leaf hardware to the stock glass at local Z = 0.056 m.
 export function haiyunEastDoor(c: Campus, id: string, width: number, landing: number) {
   if (!haiyunEastStop("seaside-" + id)) return;
-  const half = Math.max(0.78, width / 4);
+  const alley = id >= "E16" && id <= "E30";
+  const leafWidth = alley ? width / 3 : Math.max(0.78, width / 4);
   const leafHeight = 2.12;
-  const jamb = half + 0.018;
+  const jamb = leafWidth + 0.018;
   const sideRailWidth = width * 0.46 - jamb;
 
-  c.box(0, landing + 0.004, 0.156, 2 * jamb + 0.08, 0.018, 0.146, threshold);
+  // The tiled row has a continuous sill across both fixed side panes.
+  const sillWidth = id >= "E35" ? width : 2 * jamb + 0.08;
+  c.box(0, landing + 0.004, 0.156, sillWidth, 0.018, 0.146, threshold);
   c.box(0, landing + leafHeight, 0.095, 2 * jamb + 0.058, 0.064, 0.092, frame);
   for (const side of [-1, 1]) {
     c.box(side * jamb, landing + leafHeight / 2, 0.095, 0.058, leafHeight, 0.092, frame);
     // The paired meeting stiles leave the darker original mullion in the joint.
     c.box(side * 0.042, landing + leafHeight / 2, 0.095, 0.044, leafHeight, 0.092, frame);
-    c.box((side * (half + 0.04)) / 2, landing + 0.113, 0.08, half - 0.04, 0.199, 0.062, kickPlate);
+    c.box(
+      (side * (leafWidth + 0.04)) / 2,
+      landing + 0.113,
+      0.08,
+      leafWidth - 0.04,
+      0.199,
+      0.062,
+      kickPlate,
+    );
     c.box(
       side * (jamb + sideRailWidth / 2),
       landing + 0.33,

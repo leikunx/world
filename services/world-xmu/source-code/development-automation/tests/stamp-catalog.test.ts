@@ -69,9 +69,13 @@ test("the standalone site lookup uses the emitted door frames without loading th
   for (const { path } of parser.scanImports(runtime)) expect(path).not.toContain("../");
   const source = catalogModule();
   expect(parser.scanImports(source)).toHaveLength(0);
-  const { porches, rows } = JSON.parse(
-    source.slice("export const table=".length, -2),
-  ) as ReturnType<typeof catalog>;
+  const url = "data:text/javascript;base64," + Buffer.from(source).toString("base64");
+  const { table } = (await import(url)) as {
+    table: Omit<ReturnType<typeof catalog>, "shapes">;
+  };
+  const { shapes, ...expected } = catalog();
+  expect(table).toEqual(expected);
+  const { porches, rows } = table;
   expect(porches["haiyun-housing"]).toEqual(porches["north-2"]);
   for (let i = 0; i < 13; i++) {
     const key = "north-" + i;

@@ -45,6 +45,57 @@ const facades = {
   ],
   E14: ["P589", "南段长楼 · 西南侧台阶", "从南排小楼向北折回，沿斜长楼的西南外侧找台阶。"],
   E15: ["P590", "东南岔路 · 短楼台阶外", "沿东南的岔路走近短楼，可看见面向岔路的短阶和灰玻璃。"],
+  E16: ["P591", "斜巷北口 · 西侧红檐楼外", "在相邻两处红檐之间往西走，找朝东南斜出的台阶。"],
+  E17: [
+    "P592",
+    "斜巷北口 · 东侧红檐楼外",
+    "在北口找东边的小楼，台阶朝西南斜出，近旁可见对楼的窗。",
+  ],
+  E18: ["P593", "东转角内侧 · 短檐楼外", "从东边开阔地沿楼往西转，找转角内侧红檐下的玻璃和短阶。"],
+  E19: [
+    "P594",
+    "东侧空地边 · 窄楼南端外",
+    "从开阔地绕到窄楼南端，台阶旁只有一跨大窗，另一边就是空地。",
+  ],
+  E20: [
+    "P595",
+    "斜巷西侧 · 窗间红檐楼外",
+    "从北边相邻两栋红檐楼间的过道转向西南，找两侧大窗夹着的红檐短阶。",
+  ],
+  E21: ["P596", "斜巷中段 · 坡顶红檐楼外", "沿斜巷向东，找靠北的坡顶小楼，红檐下的短阶朝东南。"],
+  E22: [
+    "P597",
+    "草地北沿 · 宽面红檐楼外",
+    "从东南侧草地朝北边宽楼走，沿红檐两边成排的大窗辨认台阶。",
+  ],
+  E23: [
+    "P598",
+    "夹巷北口 · 坡顶楼外",
+    "从西南口斜穿两面窗之间的窄缝，出缝后朝西北找坡顶楼的台阶。",
+  ],
+  E24: [
+    "P599",
+    "夹巷东侧 · 贴墙短楼外",
+    "从东南接近短楼，红檐在一扇大窗旁，另一侧紧邻对楼的外墙。",
+  ],
+  E25: ["P600", "夹巷西南口 · 红檐楼外", "从西南口向西北看，沿邻楼长窗外侧走到红檐下的短阶。"],
+  E26: [
+    "P601",
+    "西南斜排 · 邻墙楼外",
+    "走出夹巷西南口后向东，在紧邻另一面窗墙的斜楼前找红檐短阶。",
+  ],
+  E27: [
+    "P602",
+    "斜排南端 · 西侧红檐楼外",
+    "从东边草地向西到斜排南端，靠下一处窄缝时找面对草地的短阶。",
+  ],
+  E28: [
+    "P603",
+    "斜排东侧 · 坡顶短楼外",
+    "在斜排与南边一长排窗之间找坡顶短楼，从草地看南侧红檐下的宽玻璃。",
+  ],
+  E29: ["P604", "南边长排 · 连窗楼外", "从路旁短墙楼往西南走，在横向一长排窗的南面找红檐台阶。"],
+  E30: ["P605", "路旁长楼 · 南端短阶", "沿路旁的狭长楼绕到南端，红檐台阶就在靠道路的短墙下。"],
   E31: ["P606", "南排西端 · 红檐楼外", "从西边弯路沿草地绕到南排西端的红褐雨棚下。"],
   E32: [
     "P607",
@@ -56,6 +107,27 @@ const facades = {
     "P609",
     "南排东端 · 坡脚楼外",
     "沿南侧走到小楼一排的东端，楼脚旁有草坡。由北侧回来可见石质墙脚。",
+  ],
+  E35: [
+    "P610",
+    "红瓦小院 · 西侧楼外",
+    "从北面绕过西侧红瓦楼的西转角，南边的宽浅台阶紧挨竖向红砖条。",
+  ],
+  E36: [
+    "P611",
+    "红瓦小院 · 东侧楼外",
+    "从北排东端往南绕到小院，红瓦楼的南面台阶上方有一条灰色浅檐。",
+  ],
+  E37: [
+    "P612",
+    "西侧路边 · 窄长红瓦楼外",
+    "沿路边的窄长红瓦楼向南走到头，台阶就在短墙下的宽玻璃前。",
+  ],
+  E38: ["P613", "西边弯道 · 红瓦楼浅阶", "从西边弯道沿楼西侧绕到南面，在宽窗下找几级浅阶。"],
+  E39: [
+    "P614",
+    "东侧空地边 · 红瓦楼外",
+    "从东侧开阔地绕过红瓦楼东端，南墙的浅檐和宽玻璃下有短阶。",
   ],
 } satisfies Record<HaiyunEastId, Facade>;
 
@@ -70,7 +142,10 @@ const descriptions = new Map(
         code,
         displayName,
         aliases: [id, code, `海韵街区 · ${id}`, `海韵街区${id}`],
-        access: { label: "台阶外 · 楼外会合", hint: hint + " 游戏楼外参照，实地楼名与通行待核。" },
+        access: {
+          label: "台阶外 · 楼外会合",
+          hint: `${hint} 参照编号 ${id} / ${code}。游戏楼外参照，实地楼名与通行待核。`,
+        },
       },
     ] as const;
   }),
@@ -106,15 +181,24 @@ export function haiyunEastTarget(key: string): WalkTarget | undefined {
   };
 }
 
+const locationSearchRadius = 8;
+const locationBounds = {
+  minX: Math.min(...haiyunEastStops.map(({ door }) => door.x)) - locationSearchRadius,
+  maxX: Math.max(...haiyunEastStops.map(({ door }) => door.x)) + locationSearchRadius,
+  minZ: Math.min(...haiyunEastStops.map(({ door }) => door.z)) - locationSearchRadius,
+  maxZ: Math.max(...haiyunEastStops.map(({ door }) => door.z)) + locationSearchRadius,
+};
+
 export function haiyunEastLocationAt(game: Game) {
   const { x, z } = game.player;
-  if (x < 1135 || x > 1360 || z < 310 || z > 545) return;
+  const { minX, maxX, minZ, maxZ } = locationBounds;
+  if (x < minX || x > maxX || z < minZ || z > maxZ) return;
   if (!game.walkingOnGround || game.underground || game.footSupport?.floor) return;
   if (game.loadedAt && !game.loadedAt(game.player)) return;
   for (const { key, door, walk, yaw, width } of haiyunEastStops) {
     const dx = x - door.x;
     const dz = z - door.z;
-    if (Math.abs(dx) > 8 || Math.abs(dz) > 8) continue;
+    if (Math.abs(dx) > locationSearchRadius || Math.abs(dz) > locationSearchRadius) continue;
     const sin = Math.sin(yaw);
     const cos = Math.cos(yaw);
     const outward = dx * sin + dz * cos;

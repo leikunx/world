@@ -46,7 +46,9 @@ function around(root: Object3D, center: Vector3) {
   return pieces;
 }
 
-test("each Haiyun east exterior shows its closed leaves, pulls and fixed sidelights", async () => {
+test("all 39 Haiyun east exteriors show their closed leaves, pulls and fixed sidelights", async () => {
+  const expected = Array.from({ length: 39 }, (_, i) => "E" + String(i + 1).padStart(2, "0"));
+  expect(haiyunEastStops.map<string>(({ id }) => id).sort()).toEqual(expected);
   const file = Bun.file(new URL("../public/assets/siming.glb", import.meta.url));
   const { scene: buildings } = await new GLTFLoader().parseAsync(await file.arrayBuffer(), "");
   gradeBuildings(buildings);
@@ -72,6 +74,7 @@ test("each Haiyun east exterior shows its closed leaves, pulls and fixed sidelig
       const original = new Set<Object3D>(old);
       const live = around(scene, origin);
       const all = [...old, ...live];
+      const opening = width - 0.51;
       const ray = new Raycaster();
 
       function look(u: number, y: number, offset = 0) {
@@ -103,10 +106,20 @@ test("each Haiyun east exterior shows its closed leaves, pulls and fixed sidelig
           });
           expect(attached, id).toBe(true);
         }
-        const light = side * (width - 0.51) * 0.39;
+        const light = side * opening * 0.39;
         expect(original.has(look(light, 1.071).object), id).toBe(true);
         expect(original.has(look(light, 0.33).object), id).toBe(false);
         expect(project(look(side * 0.043, 0.7).point), id).toBeGreaterThan(0.137);
+        if (id >= "E16" && id <= "E30") {
+          const jamb = look(side * opening * 0.34, 1.071);
+          expect(original.has(jamb.object), id).toBe(false);
+          expect(project(jamb.point), id).toBeCloseTo(0.141, 3);
+        }
+
+        // Under the fixed pane, only the tiled row has the continuous sill.
+        ray.set(point(light, 0.4, 0.21), new Vector3(0, -1, 0));
+        const sideHeight = ray.intersectObjects(all, false)[0]!.point.y;
+        expect(sideHeight, id).toBeCloseTo(top + (id >= "E35" ? 0.013 : 0), 2);
       }
       const seam = look(0, 0.7);
       expect(original.has(seam.object), id).toBe(true);

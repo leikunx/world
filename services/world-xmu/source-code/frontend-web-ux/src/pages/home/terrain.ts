@@ -87,10 +87,11 @@ export function segments(
   }
 }
 // The terrain and lakes share a low-resolution contact and shoreline map.
-// The canopy loader supplies it only after the player leaves street level.
+// Share one occlusion map between a flight and the street below it.
 export const overviewShade = {
   siteMap: { value: null as T.Texture | null },
   siteWeight: { value: 0 },
+  siteContact: { value: 0 },
 };
 const sportsTurfInk = new T.Color(sportsTurfColor).toArray().join(",");
 
@@ -111,7 +112,7 @@ function terrainMaterial(color: string) {
  `,
       );
     shader.fragmentShader =
-      "varying vec3 lawnWorld; varying vec2 lawn; uniform sampler2D grain, siteMap; uniform float siteWeight;\n" +
+      "varying vec3 lawnWorld; varying vec2 lawn; uniform sampler2D grain, siteMap; uniform float siteWeight, siteContact;\n" +
       shader.fragmentShader.replace(
         "#include <color_fragment>",
         `
@@ -144,14 +145,15 @@ function terrainMaterial(color: string) {
  if(diffuseColor.g>1.23*diffuseColor.r)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.28,.196,.083),dry*.68);
  if(!sportsTurf && diffuseColor.g>1.8*diffuseColor.r)diffuseColor.rgb*=.9+.1*step(0.,cos((lawn.x*.981+lawn.y*.193)*.58));
  #ifdef USE_MAP
- if(siteWeight>.001){
+ float contact = vegetation && !sportsTurf ? max(siteWeight,siteContact) : siteWeight;
+ if(contact>.001){
   float ao=texture2D(siteMap,vMapUv).r;
   if (diffuseColor.g>1.18*diffuseColor.r) {
    float wet=smoothstep(.24,.74,loam*.62+variation*.38);
    vec3 turf=mix(vec3(.073,.177,.059),vec3(.164,.293,.074),wet)*(.72+.5*variation);
    diffuseColor.rgb=mix(diffuseColor.rgb,turf,.79*siteWeight);
   }
-  diffuseColor.rgb*=mix(vec3(1.),vec3(.96,1.,1.04)*ao,siteWeight);
+  diffuseColor.rgb*=mix(vec3(1.),vec3(.96,1.,1.04)*ao,contact);
  }
  #endif
  `,

@@ -1,4 +1,5 @@
-import { isHaiyunEastStamp } from "./haiyun-east-stamps";
+import { haiyunEastApproach } from "./haiyun-east-descriptions";
+import { haiyunEastStampAt, isHaiyunEastStamp } from "./haiyun-east-stamps";
 import { haiyunWingForKey } from "./haiyun-wings";
 import { chemistryBuildingOrder } from "./chemistry-directory";
 import { isUnverifiedBuildingName } from "./numbered-building-name";
@@ -213,7 +214,7 @@ export class CampusLife {
     const reference = spot ? numberedBuildingReference(p) : undefined;
     const archive = reference?.archiveOnly === true;
     const tunnel = spot && p.key === furongTunnelPassportKey;
-    const exterior = archive ? reference?.approach : undefined;
+    const exterior = archive ? reference?.approach : spot ? haiyunEastApproach(p.key) : undefined;
     const x = exterior?.walk[0] ?? (spot ? p.walkX : p.x);
     const z = exterior?.walk[1] ?? (spot ? p.walkZ : p.z);
     const yaw = spot
@@ -547,8 +548,10 @@ export class CampusLife {
     const arrival = g.stampArrival;
     // A stamp prompt at this crossing must clear as soon as we leave
     // the shelter or gate, even during a sprint between regular checks.
-    const crossing = this.primary?.key === "p389913" || this.primary?.key === "b392913";
-    if (now < this.checkAt && arrival === undefined && !crossing) return;
+    const active = this.primary?.key;
+    const crossing = active === "p389913" || active === "b392913";
+    const onSteps = active && isHaiyunEastStamp(active);
+    if (now < this.checkAt && arrival === undefined && !crossing && !onSteps) return;
     this.checkAt = now + 200;
     const { x, z } = g.subject,
       y = g.height;
@@ -558,6 +561,8 @@ export class CampusLife {
       Math.round(y * 4),
       Math.round(z * 4),
       approach?.label,
+      // A porch edge can cross a single 25 cm proximity cache cell.
+      haiyunEastStampAt(g),
     ].join(",");
     if (location !== this.lastLocation || arrival !== undefined) {
       const matches = around({ x, y, z });

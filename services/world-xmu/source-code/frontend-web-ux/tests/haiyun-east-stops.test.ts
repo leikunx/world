@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
+import { CanvasTexture, PerspectiveCamera, Scene, Vector3 } from "three";
+import { chaseState, follow } from "../src/pages/home/follow-camera";
 import { distance, Game, type Point } from "../src/pages/home/game";
 import {
   haiyunEastStop,
@@ -62,35 +63,15 @@ function walk(game: Game, to: Point, label: string) {
 }
 
 test("front stops use the existing east neighborhood keys", () => {
-  const ids = [
-    "E01",
-    "E02",
-    "E03",
-    "E04",
-    "E05",
-    "E06",
-    "E07",
-    "E08",
-    "E09",
-    "E10",
-    "E11",
-    "E12",
-    "E13",
-    "E14",
-    "E15",
-    "E31",
-    "E32",
-    "E33",
-    "E34",
-  ];
+  const ids = Array.from({ length: 39 }, (_, i) => "E" + String(i + 1).padStart(2, "0"));
   expect(haiyunEastStops.map<string>((stop) => stop.id)).toEqual(ids);
   for (const stop of haiyunEastStops) expect(haiyunEastStop(`seaside-${stop.id}`)).toBe(stop);
-  for (const key of ["seaside-E16", "seaside-E35", "eastside-E06", "E06", "seaside-N11"])
+  for (const key of ["seaside-E00", "seaside-E40", "eastside-E06", "E06", "seaside-N11"])
     expect(haiyunEastStop(key)).toBeUndefined();
 });
 
 for (const high of [false, true]) {
-  test(`19 east stops face their modeled exterior steps and support real movement · high=${high}`, () => {
+  test(`39 east stops face their modeled exterior steps and support real movement · high=${high}`, () => {
     const game = district(high);
     for (const { x, z } of oldBlocked) expect(game.solid(x, z, 0.34)).toBe(true);
 
@@ -117,7 +98,22 @@ for (const high of [false, true]) {
       expect(traceSteps(game, foot, landing, true)?.y, id).toBeCloseTo(top, 3);
       expect(traceSteps(game, landing, foot, true), id).not.toBeNull();
 
-      game.player = { ...foot, yaw: -yaw };
+      const bearing = Math.atan2(stop.door.x - foot.x, foot.z - stop.door.z);
+      expect(game.walkTo(foot, bearing, stop.pitch), id).toBe(true);
+      expect(distance(game.player, foot), id).toBeLessThan(0.001);
+      for (const aspect of [868 / 512, 390 / 844]) {
+        const camera = new PerspectiveCamera(60, aspect, 0.19, 2400);
+        follow(game, camera, chaseState({ matches: false }), frame);
+        camera.updateMatrixWorld();
+        const view = camera.getWorldDirection(new Vector3());
+        const doorCentre = new Vector3(stop.door.x, top + 1.35, stop.door.z).project(camera);
+        const boom = Math.hypot(foot.x - camera.position.x, foot.z - camera.position.z);
+        expect(boom, id).toBeGreaterThan(1.7);
+        expect(Math.abs(view.y), id).toBeLessThan(0.27);
+        expect(Math.abs(doorCentre.x), id).toBeLessThan(0.3);
+        expect(Math.abs(doorCentre.y), id).toBeLessThan(0.46);
+        expect(game.closeCamera, id).toBe(false);
+      }
       const relocations = game.relocations;
       walk(game, landing, id);
       expect(game.footSupport?.y, id).toBeCloseTo(top, 3);

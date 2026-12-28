@@ -152,7 +152,7 @@ const approaches: Waypoint[][] = [
 export function haiyunEastPaths(c: Campus) {
   if (c.scene.userData.recordLot) return;
   const paving = new GradedPaving(c);
-  const areas: Pair[][] | undefined = c.high ? (c.scene.userData.pavedAreas ??= []) : undefined;
+  const areas: Pair[][] = (c.scene.userData.pavedAreas ??= []);
 
   function lay(line: Waypoint[], tone: string, height: number) {
     const joins = mitres(line.map(([x, z]) => [x, z]));
@@ -169,7 +169,7 @@ export function haiyunEastPaths(c: Campus) {
       const [nextLeft, nextRight] = edges[i]!;
       const footprint = [left, right, nextRight, nextLeft];
       paving.quad(footprint, height, 0, tone);
-      areas?.push(footprint);
+      areas.push(footprint);
     }
   }
 
