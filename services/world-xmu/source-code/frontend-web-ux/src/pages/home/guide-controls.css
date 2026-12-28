@@ -1,0 +1,34 @@
+#viewfinder[data-controls-hidden],
+#viewfinder[data-controls-hidden] #photoTools {
+  background: transparent;
+  box-shadow: none;
+  pointer-events: none;
+}
+/* Keep the layout rectangles used to compose narrow-screen camera shots. */
+#viewfinder[data-controls-hidden] > :not(#photoTools),
+#viewfinder[data-controls-hidden] #photoTools > :not(#guideControls) {
+  visibility: hidden;
+}
+#viewfinder #photoTools #guideControls {
+  flex: none;
+  width: 72px;
+  padding-inline: 0;
+}
+#viewfinder[data-controls-hidden] #photoTools #guideControls {
+  background: #092134ec;
+}
+#guideControls:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+@media (max-width: 860px) {
+  #photoTools:has(> #guideControls:not([hidden])) > span {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  #viewfinder #photoTools #guideControls {
+    height: 44px;
+    transform: none;
+  }
+}

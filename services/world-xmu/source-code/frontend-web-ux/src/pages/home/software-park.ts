@@ -1,6 +1,13 @@
+import { buildSoftwareArcade, softwareArcade } from "./software-arcade";
 import { GradedPaving, footing } from "./graded-paving";
 import { terrainHeight } from "./relief";
 import { Campus, disk } from "./campus";
+import {
+  softwareArcSection,
+  softwareAtriumRadius,
+  softwareAtriumRise,
+  softwareAtriumTowers,
+} from "./software-atrium";
 
 // Way 565178510 is a land-use polygon. These are roof traces within the
 // parcel, not individual mapped buildings. See data/survey/haiyun-software.
@@ -11,7 +18,14 @@ const white = "#e9e7df",
   jade = "#2d6863",
   shade = "#9eaaa8";
 const east: Wing[] = [
-  [1014, 380, 22, 87, -0.092, 3],
+  [
+    softwareArcade.x,
+    softwareArcade.z,
+    softwareArcade.width,
+    softwareArcade.depth,
+    softwareArcade.yaw,
+    softwareArcade.floors,
+  ],
   [1098, 404, 20, 48, 0.078, 8],
   [1094, 451, 20, 41, -0.32, 7],
   [1093, 475, 20, 14, -0.3, 4],
@@ -110,14 +124,11 @@ function block(c: Campus, [x, z, w, d, a, floors]: Wing, modern = false, curve =
 }
 function atrium(c: Campus) {
   // Two curved towers around an open arrival court. Recesses divide the crowns.
-  for (const sign of [-1, 1]) {
+  for (const { side: sign, x: towerX, z: towerZ, levels, baseAt } of softwareAtriumTowers) {
     c.lot = "厦门软件园一期 · " + (sign < 0 ? "弧形西楼" : "弧形东楼");
-    if (!c.scene.userData.recordLot)
-      c.base = sign < 0 ? terrainHeight(1030.033, 315.146) : terrainHeight(1088.214, 315.426);
+    if (!c.scene.userData.recordLot) c.base = terrainHeight(baseAt[0], baseAt[1]);
     for (let j = 0; j < 9; j++) {
-      const a = sign * (0.149 + j * 0.172);
-      const x = 1059.2 + 43.6 * Math.sin(a),
-        z = 339.7 - 43.6 * Math.cos(a);
+      const { x, z, yaw: a } = softwareArcSection(sign, j);
       const floors = (sign < 0 ? 10 : 15) - (j > 6 ? 1 : 0);
       block(c, [x, z, 9.74, 21, a, floors], false, true);
       c.place(x, z, a);
@@ -129,11 +140,12 @@ function atrium(c: Campus) {
           c.box(-3.09 + 2.06 * i, floors * 3.55 + 2.94, -3.7, 1.18, 0.32, 5.69, white);
       }
     }
-    c.place(1059.2 + sign * 33.81, 338.35);
-    const h = (sign < 0 ? 9 : 14) * 3.55;
-    c.add(disk, 0, h / 2, 0, 5.5, h, 5.5, jade);
+    c.place(towerX, towerZ);
+    const h = levels * softwareAtriumRise;
+    c.add(disk, 0, h / 2, 0, softwareAtriumRadius, h, softwareAtriumRadius, jade);
     c.solid(0, 0, 10.62, 10.62, h + 0.32);
-    for (let j = 0; j <= h / 3.55; j++) c.add(disk, 0, 0.27 + 3.55 * j, 0, 5.8, 0.54, 5.8, white);
+    for (let j = 0; j <= levels; j++)
+      c.add(disk, 0, 0.27 + softwareAtriumRise * j, 0, 5.8, 0.54, 5.8, white);
     for (let j = 0; j < 20; j++) {
       const a = (j * Math.PI) / 10;
       c.box(5.53 * Math.sin(a), h / 2, 5.53 * Math.cos(a), 0.102, h, 0.12, shade, a);
@@ -212,7 +224,8 @@ export function softwarePark(c: Campus) {
   east.forEach((wing, i) => {
     c.lot = "厦门软件园一期 · 南区 " + (i + 1);
     if (!c.scene.userData.recordLot) c.base = terrainHeight(wing[0], wing[1]);
-    block(c, wing);
+    if (i === 0 && !c.scene.userData.recordLot) buildSoftwareArcade(c);
+    else block(c, wing);
   });
   // Each connected group has one Blender origin (models/manifest.json).
   // Reuse those levels across every wing to keep the floor slabs aligned.

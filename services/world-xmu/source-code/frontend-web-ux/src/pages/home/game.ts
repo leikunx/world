@@ -1,3 +1,4 @@
+import { ExteriorDiscovery } from "./exterior-discovery";
 import { haiyunRoomAt, haiyunRoomDoorAt, haiyunLibraryLook } from "./haiyun-rooms";
 import { chemistryLinkRecovery } from "./chemistry-link-status";
 import { atSanjiaPlaza } from "./sanjia-plaza-location";
@@ -40,7 +41,8 @@ import {
   furongIslands,
   onIsland,
   inside,
-  map,
+  mainland,
+  wasSurveyCutWater,
   lakeLevel,
   reservoir,
   spawn,
@@ -79,6 +81,8 @@ export type WalkTarget = Point & {
   // A point of interest can lie along the path past an unnamed building.
   lookAt?: Point;
   arrivalHint?: string;
+  // At these meeting points, framing is a separate opt-in action.
+  manualEntrance?: boolean;
   pitch?: number;
   // An outdoor stop for a facility with no playable interior.
   outside?: string;
@@ -125,6 +129,7 @@ export function groundLevel(x: number, z: number, smooth = false) {
 }
 
 export class Game {
+  readonly exteriorDiscovery = new ExteriorDiscovery();
   crowd?: Crowd;
   // Passenger journeys use the coach deck even above elevated roads.
   // Only the last safe walking or driving position is saved during a ride.
@@ -325,15 +330,9 @@ export class Game {
     if (entry) return "请先下车 · 步行进入" + entry.room.name;
   }
   get canWalkView() {
-    const support = this.footSupport;
-    // A user-selected eye view survives the last riser. Never pop back
-    // to the chase camera just because a platform has floor number zero.
-    return !!(
-      support?.floor ||
-      support?.deck.count ||
-      this.indoorRoom ||
-      (this.roomView && this.walkingOnGround)
-    );
+    // A walking camera is a player choice, independent of the current
+    // perspective, room boundary and temporary camera collision response.
+    return this.walkingOnGround;
   }
   hoodView = false;
   changeView() {
@@ -415,6 +414,7 @@ export class Game {
     color?: string;
     holes?: Outline[];
     rebuilt?: boolean;
+    specificLocation?: boolean;
   }[] = [];
   kerbHeight?: (x: number, z: number) => number | undefined;
   coachBlocksCar?: (x: number, z: number, yaw: number) => boolean;
@@ -601,7 +601,7 @@ export class Game {
         x > bounds.east - r ||
         z < bounds.north + r ||
         z > bounds.south - r ||
-        (!allowWater && !inside(map.land, x, z))
+        (!allowWater && !inside(mainland, x, z))
       )
         return true;
     }
@@ -1748,7 +1748,7 @@ export class Game {
       const clear = [-1.18, 0, 1.18].every((offset) => {
         const u = x + Math.sin(yaw) * offset;
         const v = z - Math.cos(yaw) * offset;
-        const wet = !inside(map.land, u, v);
+        const wet = !inside(mainland, u, v);
         // Each disc must be either newly flooded or still on dry land.
         if (wet !== changedBeach(u, v)) return false;
         flooded ||= wet;
@@ -1887,6 +1887,18 @@ export class Game {
       !saved.driving &&
       saved.flightY === undefined &&
       !!this.footbridge?.deck(saved.player.x, saved.player.z);
+    // A pre-fix boat can be on grass beyond the cropped survey. Reuse the
+    // original dry position, or a nearby clear spot if an obstacle now covers it.
+    if (
+      saved.boating &&
+      !saved.driving &&
+      saved.flightY === undefined &&
+      wasSurveyCutWater(saved.player.x, saved.player.z) &&
+      waterHeight(saved.player.x, saved.player.z) === undefined
+    ) {
+      const player = this.landing(saved.player, saved.player.yaw, true);
+      if (player) saved = { ...saved, player, boating: false, firstPerson: false };
+    }
     const surface = waterHeight(saved.player.x, saved.player.z);
     if (
       !saved.driving &&

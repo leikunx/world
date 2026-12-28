@@ -22,6 +22,7 @@ import {
   lessonEntrance,
   schools,
   apartments,
+  haiyun,
   type Front,
 } from "../src/pages/home/public-places";
 import { WalkingGuide } from "../src/pages/home/walking-route";
@@ -365,8 +366,15 @@ for (const high of [false, true]) {
             go(mid, -6.3);
             resume(level);
             const info = g.walks!.roomAt(g.player.x, g.player.z, g.height);
-            expect(info?.hint).toContain(s.course);
-            expect(info?.code).toBe(String(level * 100 + (sign < 0 ? n - i : n + i + 1)));
+            const code = String(level * 100 + (sign < 0 ? n - i : n + i + 1));
+            expect(info?.code).toBe(code);
+            if (s === haiyun && level === 2) {
+              expect(info?.hint).toBe(
+                code === "201"
+                  ? "潮汐示例 · 黑板旁通楼梯"
+                  : "游戏挑战 · 靠窗或靠过道 · 黑板旁通楼梯",
+              );
+            } else expect(info?.hint).toContain(s.course);
             expect(g.walks!.roomAt(g.player.x, g.player.z, g.height + 0.28)).toBeUndefined();
             go(mid + 2.35, -6.3, true);
             go(mid, -6.3);

@@ -1,0 +1,78 @@
+#target[data-route="unavailable"] #destination::before {
+  display: inline-block;
+  width: 0.63em;
+  height: 0.63em;
+  margin-inline-end: 0.55em;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: linear-gradient(135deg, transparent 43%, currentColor 45% 55%, transparent 57%);
+  content: "";
+}
+
+#routeRecovery {
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - 28px));
+  max-height: 88dvh;
+  padding: clamp(16px, 4vw, 24px);
+  overflow: auto;
+  color: #eef6f5;
+  border: 1px solid #648184;
+  border-radius: 14px;
+  background: #162b32;
+  box-shadow: 0 12px 42px #07141c99;
+  color-scheme: dark;
+}
+
+#routeRecovery::backdrop {
+  background: #061016a8;
+}
+
+#routeRecovery h2 {
+  margin: 0 0 6px;
+  font-size: 1.25rem;
+}
+
+#routeRecovery p {
+  margin: 0 0 12px;
+  color: #c5d8da;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+#routeRecovery :is(.route-recovery-options, .route-recovery-confirmation) {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+#routeRecovery [hidden] {
+  display: none;
+}
+
+#routeRecovery button {
+  min-height: 44px;
+  padding: 7px 12px;
+  color: inherit;
+  border: 1px solid #759298;
+  border-radius: 8px;
+  background: #23434b;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#routeRecovery [data-confirm] {
+  color: #18222b;
+  border-color: #f0d497;
+  background: #f0d497;
+}
+
+#routeRecovery [data-cancel] {
+  width: 100%;
+  background: transparent;
+}
+
+#routeRecovery button:focus-visible {
+  outline: 2px solid #f0d497;
+  outline-offset: 2px;
+}

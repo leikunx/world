@@ -371,7 +371,7 @@ async function loadCharacter(scene: T.Scene, key: RigKey) {
     const pose = animate.update(g, dt);
     let motion = "idle";
     if (g.walkingOnGround && hero.visible && legs && balance) {
-      const frame = gait.sample(g.player, dt);
+      const frame = gait.sample(g.player, dt, g.footSupport?.y ?? g.height);
       balance.pose(frame);
       legs.pose(frame, heroFootGround(g));
       if (frame.speed > 0.12)

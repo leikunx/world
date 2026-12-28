@@ -2,8 +2,9 @@ import * as T from "three";
 import { groundLevel, type Game } from "./game";
 import type { HeroGait } from "./hero-gait";
 import { legIK } from "./hero-leg-ik";
+import type { Support } from "./walk-surfaces";
 
-export type FootGround = (x: number, z: number) => number;
+export type FootGround = ((x: number, z: number) => number) & { stair?: Support["deck"] };
 
 export function heroFootGround(game: Game): FootGround {
   const support = game.footSupport;
@@ -13,7 +14,7 @@ export function heroFootGround(game: Game): FootGround {
   if (game.underground) return () => height;
   if (game.onRoof) return (x, z) => game.roofSurface?.(x, z) ?? height;
   if (game.onFootbridge) return (x, z) => game.footbridge?.deck(x, z)?.y ?? height;
-  return (x, z) => {
+  const ground: FootGround = (x, z) => {
     const surface = walks?.sample(x, z, floor);
     if (surface && Math.abs(surface.y - height) < 0.73) return surface.y;
     const connected = support && walks?.sample(x, z, floor, height);
@@ -22,6 +23,8 @@ export function heroFootGround(game: Game): FootGround {
     const terrain = game.kerbHeight?.(x, z) ?? groundLevel(x, z);
     return Math.abs(terrain - height) < 0.76 ? terrain : height;
   };
+  if (support?.deck.count) ground.stair = support.deck;
+  return ground;
 }
 
 const { clamp, damp, lerp, smoothstep } = T.MathUtils;
@@ -32,6 +35,7 @@ const mixYaw = (a: number, b: number, weight: number) => a + signedAngle(b - a) 
 const xAxis = new T.Vector3(1, 0, 0);
 const soleClearance = 0.008;
 const stairProbeDistances = [0.075, 0.15, 0.24];
+const treadOffsets = [0.055, 0.1, 0.145, 0.19];
 
 function steadySweep(progress: number, ease: number) {
   // Spend most of the swing at a steady world speed and ease at contact.
@@ -141,6 +145,24 @@ function footRig(
 
 type Foot = ReturnType<typeof footRig>;
 
+function fitsTread(
+  ground: FootGround,
+  foot: Foot,
+  x: number,
+  z: number,
+  sx: number,
+  sz: number,
+  tolerance: number,
+) {
+  const toe = ground(x + sx * foot.toe, z + sz * foot.toe);
+  const heel = ground(x - sx * foot.heel, z - sz * foot.heel);
+  if (Math.abs(toe - heel) >= tolerance) return false;
+  if (!ground.stair) return true;
+  const left = ground(x + sz * foot.width, z - sx * foot.width);
+  const right = ground(x - sz * foot.width, z + sx * foot.width);
+  return Math.max(toe, heel, left, right) - Math.min(toe, heel, left, right) < tolerance;
+}
+
 export function heroLegs(hero: T.Group) {
   const pelvis = hero.getObjectByName("Pelvis");
   const left = legBones(hero, "L");
@@ -172,6 +194,7 @@ export function heroLegs(hero: T.Group) {
   let planted = false;
   let level = 0;
   let hipOffset = 0;
+  let stairLoad = 0;
   let lastPhase = 0;
   let idle = 0;
 
@@ -188,24 +211,26 @@ export function heroLegs(hero: T.Group) {
     target.y = ground(target.x, target.z);
     const sx = Math.sin(heading);
     const sz = Math.cos(heading);
-    const high = ground(target.x + sx * foot.toe, target.z + sz * foot.toe);
-    const low = ground(target.x - sx * foot.heel, target.z - sz * foot.heel);
-    if (Math.abs(high - low) < 0.092) return;
-    // Search each side of a nosing for the closest tread that fits the shoe.
-    // The candidate heading stays the same even when the tread turns.
-    const sign = Math.sign(high - low);
-    for (const distance of [0.055, 0.1, 0.145, 0.19]) {
+    const deck = ground.stair;
+    // Registered straight stairs give the search direction even when the
+    // boot is across a nosing. Test the sides as well as heel and toe.
+    const dx = deck && !deck.arc ? deck.s : sx;
+    const dz = deck && !deck.arc ? deck.c : sz;
+    if (fitsTread(ground, foot, target.x, target.z, sx, sz, 0.092)) return;
+    const toe = ground(target.x + sx * foot.toe, target.z + sz * foot.toe);
+    const heel = ground(target.x - sx * foot.heel, target.z - sz * foot.heel);
+    const sign = Math.sign(toe - heel) || 1;
+    for (const distance of treadOffsets) {
       for (const side of [sign, -sign]) {
-        const x = target.x + sx * distance * side;
-        const z = target.z + sz * distance * side;
-        const toe = ground(x + sx * foot.toe, z + sz * foot.toe);
-        const heel = ground(x - sx * foot.heel, z - sz * foot.heel);
-        if (Math.abs(toe - heel) > 0.065) continue;
+        const x = target.x + dx * distance * side;
+        const z = target.z + dz * distance * side;
+        if (!fitsTread(ground, foot, x, z, sx, sz, 0.065)) continue;
         target.set(x, ground(x, z), z);
         return;
       }
     }
   }
+
   function placeFoot(
     foot: Foot,
     target: T.Vector3,
@@ -231,16 +256,19 @@ export function heroLegs(hero: T.Group) {
     ground: FootGround,
   ) {
     const { dt, weight, speed, cadence, walk, jog, sprint, turn, brake, support } = frame;
-    const lead = Math.min(
-      foot.ik.reach * (0.51 + sprint * 0.16),
-      (speed * stance * 0.5) / Math.max(cadence, 0.5),
-    );
+    const lead =
+      Math.min(
+        foot.ik.reach * (0.51 + sprint * 0.16),
+        (speed * stance * 0.5) / Math.max(cadence, 0.5),
+        ground.stair ? Math.max(foot.toe + 0.08, ground.stair.run * 1.2) : Infinity,
+      ) * (frame.strideScale ?? 1);
     const forwardAlignment = Math.sin(heading) * direction.x + Math.cos(heading) * direction.z;
     const redirect = Math.max(
       smoothstep(Math.abs(turn), 0.28, 0.76),
       1 - smoothstep(forwardAlignment, 0.45, 0.92),
     );
-    const turning = redirect * smoothstep(speed, 2.5, 6);
+    const reversal = frame.reversal ?? 0;
+    const turning = Math.max(redirect * smoothstep(speed, 2.5, 6), reversal);
     const forwardYaw = Math.atan2(direction.x, direction.z);
     const stepYaw = mixYaw(heading, forwardYaw, 0.65 * turning) - foot.side * 0.047;
     if (fresh) {
@@ -303,6 +331,7 @@ export function heroLegs(hero: T.Group) {
       const progress = (phase - foot.takeoffPhase) / (1 - foot.takeoffPhase);
       foot.progress = progress;
       foot.settle = 0;
+      if (reversal > 0.32 && progress < 0.82) foot.landingFixed = false;
       if (!foot.landingFixed) {
         const remaining = (1 - phase) / Math.max(cadence, 0.5);
         // Predict the ground contact at the end of the swing. At a sprint
@@ -334,8 +363,8 @@ export function heroLegs(hero: T.Group) {
       foot.swing = true;
       const sweep = lerp(
         lerp(smoothstep(progress, 0, 1), steadySweep(progress, 0.1), sprint),
-        steadySweep(progress, 0.1),
-        foot.stair,
+        steadySweep(progress, 0.1 + 0.13 * stairLoad),
+        Math.max(foot.stair, stairLoad),
       );
       foot.sole.lerpVectors(foot.from, foot.landing, sweep);
       foot.yaw = mixYaw(foot.takeoffYaw, foot.landingYaw, sweep);
@@ -378,7 +407,7 @@ export function heroLegs(hero: T.Group) {
     slope.setFromRotationMatrix(basis.makeBasis(sideways, normal, horizontal));
     const heelStrike = (1 - smoothstep(phase / stance, 0.02, 0.22)) * (0.18 - 0.09 * sprint);
     const toeOff = smoothstep(phase / stance, 0.56, 1) * (0.24 + 0.16 * sprint);
-    const rollWeight = weight * (tread ? 0.7 : 1);
+    const rollWeight = weight * Math.min(tread ? 0.7 : 1, 1 - stairLoad * 0.32);
     const rock = foot.swing
       ? lerp(
           foot.takeoffRock,
@@ -427,7 +456,17 @@ export function heroLegs(hero: T.Group) {
         foot.sole.y = Math.max(foot.sole.y, lerp(base, anticipated + 0.004, foot.stair));
       }
     }
-    foot.sole.y = foot.swing || foot.settle > 0 ? Math.max(foot.sole.y, base) : base;
+    // Keep the swing sole clear of the real tread until its horizontal
+    // speed dissipates. Landing removes this clearance smoothly.
+    const swingClearance =
+      foot.swing && stairLoad > 0.05
+        ? 0.046 *
+          stairLoad *
+          smoothstep(foot.progress, 0.04, 0.26) *
+          (1 - smoothstep(foot.progress, 0.76, 0.99))
+        : 0;
+    foot.sole.y =
+      foot.swing || foot.settle > 0 ? Math.max(foot.sole.y, base + swingClearance) : base;
     offset.copy(foot.ankleToSole).multiplyScalar(-1);
     offset.z -= pivot;
     offset.applyQuaternion(roll);
@@ -462,8 +501,10 @@ export function heroLegs(hero: T.Group) {
     const rear = ground(origin.x - direction.x * 0.12, origin.z - direction.z * 0.12);
     const rise = Math.abs(front - rear) < 0.085 ? (front - rear) / 0.24 : 0;
     const followSlope = clamp((rise * frame.speed) / 18, -0.1, 0.1);
-    level = fresh ? pelvisY : damp(level, pelvisY + followSlope, 18, frame.dt);
-    const stance = 0.62 * frame.walk + 0.43 * frame.jog + 0.32 * frame.sprint;
+    const stairs = Number(!!ground.stair);
+    stairLoad = fresh ? stairs : damp(stairLoad, stairs, 14, frame.dt);
+    const usualStance = 0.62 * frame.walk + 0.43 * frame.jog + 0.32 * frame.sprint;
+    const stance = lerp(usualStance, Math.max(0.61, usualStance), stairLoad);
     for (const foot of feet)
       frameFoot(
         foot,
@@ -476,6 +517,18 @@ export function heroLegs(hero: T.Group) {
         rise,
         ground,
       );
+    // On ascent, the player centre reaches the next tread before body
+    // weight transfers. Let the loaded shoe carry the hips until touchdown.
+    let targetLevel = pelvisY + followSlope;
+    if (ground.stair && active) {
+      let supported = -Infinity;
+      for (const foot of feet) {
+        if (!foot.swing && !foot.settle) supported = Math.max(supported, foot.anchor.y);
+      }
+      if (supported > -Infinity)
+        targetLevel -= clamp(targetLevel - supported - 0.72 * ground.stair.rise, 0, 0.055);
+    }
+    level = fresh ? pelvisY : damp(level, targetLevel, 18, frame.dt);
     const pulse = 0.5 - 0.5 * Math.cos(frame.phase * cycle * 2 - 0.6);
     const bounce = (0.012 * frame.walk + 0.037 * frame.jog + 0.059 * frame.sprint) * pulse;
     const crouch =
@@ -494,7 +547,8 @@ export function heroLegs(hero: T.Group) {
     for (const foot of feet) {
       foot.thigh.getWorldPosition(knee);
       const h = Math.hypot(knee.x - foot.goal.x, knee.z - foot.goal.z);
-      const extension = Math.sqrt(Math.max(0.16, foot.ik.reach ** 2 - h ** 2));
+      const reach = foot.ik.reach - 0.014 * stairLoad;
+      const extension = Math.sqrt(Math.max(0.16, reach ** 2 - h ** 2));
       const excess = knee.y - foot.goal.y - extension;
       const support = foot.swing ? smoothstep(foot.progress, 0.52, 0.88) : foot.settle ? 0 : 1;
       lower = Math.max(lower, excess * support);

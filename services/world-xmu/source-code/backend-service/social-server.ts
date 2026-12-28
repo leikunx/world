@@ -2,11 +2,15 @@ import { captureVersion } from "./version";
 import { resolve } from "node:path";
 import { startHub, type HubOptions, type StampSites } from "./social-hub";
 import { byKey, metres, stampRange } from "./social-sites";
+import { table } from "./social-table";
 import { isCharacter } from "./characters";
+
+const footOnly = new Set(table.footOnly);
 
 export const simingSites: StampSites = {
   name: (key) => byKey.get(key)?.name,
   near(key, point) {
+    if (footOnly.has(key) && point.mode !== "foot") return false;
     const site = byKey.get(key);
     return !!site && metres(site, point) <= stampRange + 3;
   },

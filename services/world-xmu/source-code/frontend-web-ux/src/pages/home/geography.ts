@@ -222,6 +222,39 @@ export const map = {
   ],
   water: (siming.water as Survey["water"]).map(shoreline),
 } as unknown as Survey;
+// The survey closes its land polygon at the map crop, including a straight
+// segment through the eastern playing fields. Only the measured coast is a
+// shore. Close it along the existing distant terrain, beyond the play bounds,
+// so movement, landings and maps all use the same ground as the renderer.
+export const mainlandCoast: Outline = [
+  ...map.land.slice(0, -4),
+  [163, 856],
+  [309, 997],
+  [464, 1057],
+  [667, 991],
+  [849, 1021],
+  [1128, 1188],
+  [1481, 1168],
+  [1717, 1036],
+  [2081, 1081],
+  [2850, 1322],
+  [3850, 2170],
+];
+export const mainland: Outline = [
+  ...mainlandCoast,
+  [3850, -3500],
+  [-3890, -3500],
+  [-3890, -1909],
+  // Retain the surveyed west tie. Extending this segment would fill the bay.
+  map.land.at(-1)!,
+];
+
+// Migrate only boats stranded on the dry side of a former survey cut.
+// Keep the original map ring intact for old saves and survey exports.
+export function wasSurveyCutWater(x: number, z: number) {
+  return !inside(map.land, x, z) && inside(mainland, x, z);
+}
+
 // A saved position may have changed from beach to water or vice versa.
 // Compare the actual rings so unrelated invalid positions still fail validation.
 export function changedBeach(x: number, z: number) {
@@ -318,7 +351,7 @@ export function waterHeight(x: number, z: number) {
     )
       return lake.level;
   }
-  return inside(map.land, x, z) ? undefined : -0.15;
+  return inside(mainland, x, z) ? undefined : -0.15;
 }
 
 // Carry the two viaducts round the footbridge stairs. Reuse this small

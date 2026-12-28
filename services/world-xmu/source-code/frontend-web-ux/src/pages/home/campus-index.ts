@@ -1,3 +1,25 @@
+import { haiyunWestVisits, haiyunWestTarget } from "./haiyun-west-visits";
+import { haiyunWestArchiveReference, haiyunWestDescription } from "./haiyun-west-descriptions";
+import { haiyunEdgeApproach } from "./haiyun-edge-stops";
+import {
+  softwareDirectoryPlaces,
+  softwareDirectoryTarget,
+  softwareParkRestaurant,
+} from "./software-directory";
+import {
+  haiyunEastDescription,
+  haiyunEastApproach,
+  haiyunEastDirectionNote,
+  haiyunEastTarget,
+} from "./haiyun-east-descriptions";
+import { haiyunEastStops } from "./haiyun-east-stops";
+import { haiyunCampusGateAddress, haiyunCampusGateTarget } from "./haiyun-campus-gate";
+import { haiyunAcademicAddress, haiyunAcademicTarget } from "./haiyun-academic-address";
+import {
+  haiyunBlockReference,
+  haiyunBlockApproach,
+  haiyunBlockTarget,
+} from "./haiyun-block-presentation";
 import { haiyunLibraryPlace, libraryAddressPlace, libraryAddressTarget } from "./library-address";
 import { haiyunWingPlace, haiyunWingPlaces, haiyunWingTarget } from "./haiyun-wings";
 import {
@@ -516,8 +538,9 @@ function directoryEntry(p: Place): Place {
     return {
       ...p,
       ...nearby.approach,
+      ...haiyunEdgeApproach(p.key),
       displayName: nearby.displayName,
-      access: { label: "楼外记录 · 楼名待核", hint: nearby.hint },
+      access: { label: nearby.label ?? "楼外记录 · 楼名待核", hint: nearby.hint },
       aliases: [...(p.aliases ?? []), ...nearby.aliases],
       noStamp: true,
     };
@@ -557,6 +580,18 @@ function directoryEntry(p: Place): Place {
     },
   };
 }
+// These model footprints already have passport keys. Expose them in the
+// directory with the same map pins and the verified exterior walking points.
+const haiyunExteriorPlaces: Place[] = (
+  [
+    ["seaside-N10", "海韵街区 · N10", 768, 462],
+    ["seaside-N11", "海韵街区 · N11", 720, 505],
+    ["east-1", "海韵教学区 · 2", 906, 486],
+    ["east-3", "海韵教学区 · 4", 840, 472],
+    ["east-5", "海韵教学区 · 6", 778, 400],
+  ] as const
+).map(([key, name, x, z]) => ({ key, name, x, z, kind: "楼宇", walk: [x, z] }));
+
 useDistrictFronts(districtFronts);
 export const directoryPlaces: Place[] = [
   ...campusPlaces
@@ -620,6 +655,33 @@ export const directoryPlaces: Place[] = [
     origin: { label: "校图楼宇", url: "https://map.xmu.edu.cn/#/detail/fireBound/382489" },
   },
   ...supplementaryPlaces.map((p) => (numberedBuildingReference(p) ? directoryEntry(p) : p)),
+  ...haiyunExteriorPlaces,
+  ...haiyunWestVisits.map(
+    ({ key, x, z, description, approach }): Place => ({
+      key,
+      x,
+      z,
+      kind: "楼宇",
+      name: description.displayName,
+      aliases: [...description.aliases],
+      access: description.access,
+      ...approach,
+    }),
+  ),
+  ...softwareDirectoryPlaces,
+  ...haiyunEastStops.map(({ key, door }): Place => {
+    const ref = haiyunEastDescription(key)!;
+    return {
+      key,
+      name: ref.displayName,
+      kind: "楼宇",
+      x: door.x,
+      z: door.z,
+      aliases: [...ref.aliases],
+      access: ref.access,
+      ...haiyunEastApproach(key)!,
+    };
+  }),
   ...districtFronts.gates,
   nanputuoStop,
   ...haiyunAddressPlaces,
@@ -628,6 +690,31 @@ export const directoryPlaces: Place[] = [
   ...haiyunWingPlaces,
   ...northPlaces,
 ].map((p: Place) => {
+  if (p.key === haiyunWestArchiveReference.key) {
+    const { aliases, hint } = haiyunWestArchiveReference;
+    return {
+      ...p,
+      aliases: [...new Set([...(p.aliases ?? []), ...aliases])],
+      access: {
+        label: p.access?.label ?? "楼外参照",
+        hint: (p.access?.hint ?? "") + hint,
+      },
+    };
+  }
+  if (haiyunWestDescription(p.key)) return p;
+  const academic = haiyunCampusGateAddress(p) ?? haiyunAcademicAddress(p);
+  if (academic) return academic;
+  const note = haiyunEastDirectionNote(p.key);
+  if (note) return { ...p, access: { label: p.access?.label ?? "楼外参照", hint: note } };
+  const ref = haiyunBlockReference(p.key);
+  if (ref)
+    return {
+      ...p,
+      ...haiyunBlockApproach(p.key),
+      displayName: ref.displayName,
+      access: ref.access,
+      aliases: [...new Set([...(p.aliases ?? []), ...ref.aliases])],
+    };
   const entry = teachingAddressPlace(p) ?? haiyunAddressPlace(p) ?? p;
   return libraryAddressPlace(entry) ?? haiyunWingPlace(entry) ?? entry;
 });
@@ -643,6 +730,12 @@ export function walkStart(p: Place) {
 // ends the guided portion, while a direct visit starts at the actual door.
 export function walkTarget(p: Place, direct = false): WalkTarget {
   const teaching =
+    softwareDirectoryTarget(p.key) ??
+    haiyunEastTarget(p.key) ??
+    haiyunWestTarget(p.key) ??
+    haiyunCampusGateTarget(p.key) ??
+    haiyunAcademicTarget(p) ??
+    haiyunBlockTarget(p.key) ??
     teachingAddressTarget(p) ??
     libraryAddressTarget(p) ??
     haiyunWingTarget(p) ??
@@ -769,6 +862,7 @@ type DirectoryHistory = {
 };
 const historyCards: readonly DirectoryHistory[] = [
   ...haiyunServiceHistory,
+  softwareParkRestaurant,
   tunnelCafeHistory,
   eaCoffeeHistory,
   westParcelStatus,
@@ -884,7 +978,10 @@ export function searchPlaces(query: string, category: string) {
       meeting?.includes(p.key) ||
       (chemistry && chemistryBuildingOrder.has(p.key)) ||
       (parking && p.key === lingyunParkingApproach.placeKey) ||
-      (score(p) < 3 && (!named || !isLocationOnlyNumberedBuilding(p) || score(p) === 0)),
+      (score(p) < 3 &&
+        (!named ||
+          (!isLocationOnlyNumberedBuilding(p) && !haiyunBlockReference(p.key)) ||
+          score(p) === 0)),
   );
   const rank = (p: Place) => {
     if (meeting) {

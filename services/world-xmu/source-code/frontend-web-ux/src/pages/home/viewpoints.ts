@@ -12,6 +12,7 @@ import { chenCenter } from "./chen-plaza";
 import { frameChenPhoto } from "./chen-photo";
 import { fieldVisits } from "./field-trip";
 import { guideEntries, sceneGuide, walkFromScene } from "./scene-guide";
+import { guideControls } from "./guide-controls";
 import { framing } from "./framing";
 import { gates, gatePoint, type Gate } from "./gates";
 import { inPassage, terrainHeight, tunnelFloor, lakeLevel } from "./relief";
@@ -179,6 +180,7 @@ export function viewpoints(
   const plinth = el("plinth");
   const caption = el("caption");
   const photoTools = el("photoTools");
+  const controls = guideControls(bar, photoTools);
   const lensTools = el("lenses");
   const scenePanel = el("sceneGuide");
   const world = el("world");
@@ -353,6 +355,7 @@ export function viewpoints(
     if (place.value === statue) statueIndex = index;
     if (place.value === "scene-" + stationTour.id) requestStations();
     const scene = guide.display(index);
+    controls.available(!!scene);
     if (mural()) {
       frame.cancelCapture();
       muralControls ??= muralViewControls(scenePanel, (offset) => {
@@ -453,6 +456,7 @@ export function viewpoints(
     if (bird?.active()) bird.hide();
     clearMuralView();
     guide.close();
+    controls.available(false);
     index = -1;
     frame.reset();
     place.value = "";
@@ -492,6 +496,7 @@ export function viewpoints(
       bar.hidden = false;
       clearMuralView();
       bar.dataset.bird = "true";
+      controls.available(false);
       frame.reset();
       changeLight(0);
       bird.open(site, category);
@@ -523,6 +528,15 @@ export function viewpoints(
       if (e.code === "Escape") close();
       else if (e.code === "ArrowRight") step(1);
       else if (e.code === "ArrowLeft") step(-1);
+      else if (
+        e.code === "KeyH" &&
+        !e.repeat &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !e.isComposing
+      )
+        controls.toggle();
     },
     true,
   );

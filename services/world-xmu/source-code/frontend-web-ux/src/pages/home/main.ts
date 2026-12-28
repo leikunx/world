@@ -1,3 +1,4 @@
+import "./route-recovery.css";
 import { haiyunVisit } from "./haiyun-visit";
 import { physicsVisit } from "./physics-visit";
 import { updateChemistryFoliage } from "./chemistry-foliage";
@@ -481,7 +482,7 @@ async function start(
         });
     }
   }
-  const updateHaiyun = haiyunVisit(input, scene, () => invalidate());
+  const updateHaiyun = haiyunVisit(input, scene, renderer, () => invalidate());
   const updatePhysics = physicsVisit(input, scene, () => invalidate());
   let retryQinye = 0;
   let gallerySnapshot: (() => void) | undefined;
@@ -930,10 +931,15 @@ async function start(
     true,
   );
   let forest: Awaited<ReturnType<typeof import("./aerial-forest").aerialForest>>;
-  const aboveCampus = () =>
-    camera.position.y > 30 &&
-    canvas.dataset.buildings === "ready" &&
-    camera.position.y - terrainHeight(camera.position.x, camera.position.z) > 25;
+  function needsForest() {
+    if (document.hidden || canvas.dataset.buildings !== "ready") return false;
+    const eye = camera.position;
+    if (eye.y > 30 && eye.y - terrainHeight(eye.x, eye.z) > 25) return true;
+    // A street-level return should have the same skyline as a landing here.
+    // Keep the full planting pass off the gate and the first playable frame.
+    const { x, z } = game.subject;
+    return playable && !game.underground && x > 1060 && x < 1480 && z > 273 && z < 760;
+  }
   let preparing = false;
   function loadBuses(background = false) {
     if (loading) return loading;
@@ -1135,6 +1141,7 @@ async function start(
   }
   const liveJourney = () => (journey?.active === false ? undefined : journey);
   const active = () =>
+    !!input.lap?.active ||
     !!input.haiyunDining?.animated ||
     !!input.physics?.animated ||
     input.furongWater?.drinkProgress !== undefined ||
@@ -1179,6 +1186,7 @@ async function start(
       visitNanguang(now);
       visitFurong(now, seconds);
     } else if (photo) {
+      input.class202?.leave();
       input.recital?.leave();
       input.nanguangMeal?.reset();
       input.furongSupper?.reset();
@@ -1219,7 +1227,7 @@ async function start(
           chase,
           seconds,
           input.diningChair,
-          input.physics?.occupied,
+          input.physics?.occupied || input.class202?.occupied,
           input.reading?.fov(camera.aspect),
         );
       const { x, z } = game.subject;
@@ -1286,17 +1294,21 @@ async function start(
     }
     if (forest) {
       if (!still) forest.update(camera);
-    } else if (!preparing && now > retryForest && aboveCampus()) {
+    } else if (!preparing && now > retryForest && needsForest()) {
       preparing = true;
       const view = photo ? document.getElementById("viewfinder") : null;
       void import("./aerial-forest")
         .then(({ aerialForest }) =>
-          aerialForest(scene, game, tier === "high", () => !view?.hidden && aboveCampus()),
+          aerialForest(scene, game, tier === "high", () => !view?.hidden && needsForest()),
         )
         .then((result) => {
           preparing = false;
           forest = result;
-          if (forest) canvas.dataset.grove = String(forest.count);
+          if (forest) {
+            forest.update(camera);
+            canvas.dataset.grove = String(forest.count);
+            invalidate();
+          }
         })
         .catch((e) => {
           console.warn(e);
@@ -1308,6 +1320,19 @@ async function start(
     // visits available even when the connection cannot spare background work.
     if (buses) {
       if (!still) buses.update(camera, rider?.hiddenBus, photo && !filming);
+    } else if (
+      playable &&
+      !loading &&
+      !document.hidden &&
+      navigator.onLine &&
+      game.walkingOnGround &&
+      canvas.dataset.buildings === "ready" &&
+      (Math.hypot(game.player.x - 974.503, game.player.z - 460.526) < 6.4 ||
+        Math.hypot(game.player.x - 964.017, game.player.z - 470.792) < 6.4)
+    ) {
+      // Restoring or walking onto the station platform is an explicit local
+      // need for tickets and collisions, even when prefetch is switched off.
+      requestStations();
     } else if (
       playable &&
       !loading &&

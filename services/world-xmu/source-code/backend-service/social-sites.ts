@@ -3,6 +3,7 @@ import {
   firstDiningApproach,
   firstDiningStamp,
   inStampPorch,
+  type StampPorch,
   haiyunStudentApproach,
   haiyunStudentArrival,
   haiyunStudentKey,
@@ -57,12 +58,30 @@ for (const s of sites) {
     cover(s, Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z));
   }
 }
+function containsPorch(porch: StampPorch | StampPorch[], { x, z }: Point3) {
+  return Array.isArray(porch)
+    ? porch.some((area) => inStampPorch(area, x, z))
+    : inStampPorch(porch, x, z);
+}
+
+const isWestDistrict = (key: string) => key.startsWith("seaside-W");
+function atWestPorch(p: Point3) {
+  for (const site of grid.get(key(cell(p.x), cell(p.z))) ?? []) {
+    if (!isWestDistrict(site.key) || p.y > site.ceiling) continue;
+    const porch = table.porches[site.key];
+    if (porch && containsPorch(porch, p)) return true;
+  }
+  return false;
+}
+
 export function metres(s: Site, p: Point3) {
   const { x, z } = p;
   if (p.y > s.ceiling) return Infinity;
   if (s.key === firstDiningStamp) return firstDiningApproach(table.firstHall, x, z) ? 0 : Infinity;
   const porch = table.porches[s.key];
-  if (porch) return inStampPorch(porch, x, z) ? 0 : Infinity;
+  if (porch) return containsPorch(porch, p) ? 0 : Infinity;
+  // A legacy radius cannot claim a different west building from a modeled doorway.
+  if (isWestDistrict(s.key) && atWestPorch(p)) return Infinity;
   if (s.key === haiyunStudentKey) return haiyunStudentApproach(x, z) ? 0 : Infinity;
   if (s.key === nanputuoKey || nanputuoNeighbors.has(s.key)) {
     const approach = nanputuoApproach(x, z);

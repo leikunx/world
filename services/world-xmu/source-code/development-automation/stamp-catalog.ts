@@ -1,5 +1,32 @@
+import { haiyunEastDescription } from "../frontend-web-ux/src/pages/home/haiyun-east-descriptions";
+import { haiyunEastStop } from "../frontend-web-ux/src/pages/home/haiyun-east-stops";
+import {
+  haiyunEastStampPorch,
+  haiyunEastStampCeiling,
+} from "../frontend-web-ux/src/pages/home/haiyun-east-stamps";
+import { haiyunPhaseStop } from "../frontend-web-ux/src/pages/home/haiyun-phase-stops";
+import { haiyunWestDescription } from "../frontend-web-ux/src/pages/home/haiyun-west-descriptions";
+import {
+  haiyunWestStampCeiling,
+  haiyunWestStampPorches,
+} from "../frontend-web-ux/src/pages/home/haiyun-west-stamps";
+import { haiyunWestStop } from "../frontend-web-ux/src/pages/home/haiyun-west-stops";
+import {
+  HAIYUN_STATION_STAMP_KEY,
+  haiyunStationStampPorches,
+} from "../frontend-web-ux/src/pages/home/haiyun-station-stamp";
 // One compact table for the browser and the installed Bun worker. The VM
 // receives coordinates, never the map generator or its scene dependencies.
+import { haiyunAcademicTarget } from "../frontend-web-ux/src/pages/home/haiyun-academic-address";
+import {
+  haiyunBlockApproach,
+  haiyunBlockReference,
+} from "../frontend-web-ux/src/pages/home/haiyun-block-presentation";
+import { haiyunCampusGate } from "../frontend-web-ux/src/pages/home/haiyun-campus-gate";
+import {
+  haiyunCampusGatePorch,
+  haiyunCampusGateStampKey,
+} from "../frontend-web-ux/src/pages/home/haiyun-campus-gate-stamp";
 import { haiyunWingPorch } from "../frontend-web-ux/src/pages/home/haiyun-wing-stamps";
 import { haiyunWingForKey } from "../frontend-web-ux/src/pages/home/haiyun-wings";
 import { campusPlaces } from "../frontend-web-ux/src/pages/home/campus-index";
@@ -33,6 +60,11 @@ import coverage from "../../data/survey/xmu-map/coverage.json" with { type: "jso
 import type { SiteRow } from "@libraries/xmu-multiplayer/protocol";
 
 const round = (x: number) => Math.round(x * 10) / 10;
+// The archived north-side markers fall inside the preceding row's approaches.
+const westPins = new Map<string, readonly [number, number]>([
+  ["seaside-W19", [684.98, 448.69]],
+  ["seaside-W20", [703.58, 448.69]],
+]);
 const links = [
   "b392865",
   "s385234",
@@ -58,6 +90,8 @@ const links = [
 export function catalog() {
   const rows = new Map<string, SiteRow>();
   const aliases: Record<string, string> = {};
+  const porches: Record<string, StampPorch | StampPorch[]> = {};
+  const footOnly = new Set<string>([haiyunCampusGateStampKey]);
   const refs: Record<string, (string | number)[]> = { ...coverage.records, ...coverage.additional };
   const roofs = new Set<string>();
   for (const p of campusPlaces) {
@@ -69,6 +103,22 @@ export function catalog() {
     }
     const x = typeof u === "number" && type === "roof" ? u : p.x;
     const z = typeof v === "number" && type === "roof" ? v : p.z;
+    const target = haiyunAcademicTarget(p);
+    if (p.key === "b390018" && target?.entrance) {
+      // C311 is a separate exterior reference. Use the office's modeled entrance.
+      const dx = target.entrance.x - target.x;
+      const dz = target.entrance.z - target.z;
+      const length = Math.hypot(dx, dz);
+      porches[p.key] = {
+        x: target.x,
+        z: target.z,
+        sin: dx / length,
+        cos: dz / length,
+        start: -1.2,
+        end: length + 0.45,
+        halfWidth: 2.5,
+      };
+    }
     if (type === "roof") roofs.add(p.key);
     rows.set(p.key, [
       p.key,
@@ -76,8 +126,8 @@ export function catalog() {
       p.kind,
       round(x),
       round(z),
-      round(p.walk[0]!),
-      round(p.walk[1]!),
+      target?.x ?? round(p.walk[0]!),
+      target?.z ?? round(p.walk[1]!),
       Math.ceil(terrainHeight(x, z)) + (type === "roof" ? 50 : 18),
       [],
       [],
@@ -85,7 +135,8 @@ export function catalog() {
   }
   for (const p of campusPlaces) {
     const row = rows.get(aliases[p.key]!);
-    if (row) row[8].push(round(p.walk[0]!), round(p.walk[1]!));
+    if (row && !haiyunAcademicTarget(p)?.reference?.hideStamp)
+      row[8].push(round(p.walk[0]!), round(p.walk[1]!));
   }
   const legacy = stops.map((s, i) => {
     const k = links[i] || "stop-" + i;
@@ -222,8 +273,55 @@ export function catalog() {
   }
   // Resolve names and door geometry here, before removing the scene from
   // the installed API. Preserve existing stamp keys and legacy aliases.
-  const porches: Record<string, StampPorch> = {};
   for (const [key, row] of rows) {
+    if (key === haiyunCampusGateStampKey) {
+      porches[key] = haiyunCampusGatePorch;
+      row[5] = haiyunCampusGate.x;
+      row[6] = haiyunCampusGate.z;
+      continue;
+    }
+    if (key === HAIYUN_STATION_STAMP_KEY) {
+      porches[key] = haiyunStationStampPorches();
+      footOnly.add(key);
+      continue;
+    }
+    const east = haiyunEastStop(key);
+    if (east) {
+      row[1] = haiyunEastDescription(key)!.displayName;
+      row[5] = east.walk.x;
+      row[6] = east.walk.z;
+      row[7] = haiyunEastStampCeiling(key)!;
+      porches[key] = haiyunEastStampPorch(key)!;
+      footOnly.add(key);
+      continue;
+    }
+    const ref = haiyunBlockReference(key);
+    const westPorches = haiyunWestStampPorches(key);
+    if (westPorches) {
+      const stop = haiyunWestStop(key) ?? haiyunPhaseStop(key);
+      if (stop) {
+        row[1] = haiyunWestDescription(key)?.displayName ?? row[1];
+        row[5] = stop.walk.x;
+        row[6] = stop.walk.z;
+      }
+      if (ref) aliases[ref.code] = key;
+      row[7] = haiyunWestStampCeiling(key) ?? row[7];
+      porches[key] = westPorches.length === 1 ? westPorches[0]! : [...westPorches];
+      footOnly.add(key);
+      continue;
+    }
+    const westPin = westPins.get(key);
+    if (westPin) [row[5], row[6]] = westPin;
+    const approach = ref && haiyunBlockApproach(key);
+    if (ref && approach) {
+      const [x, z] = approach.walk;
+      aliases[ref.code] = key;
+      row[5] = x;
+      row[6] = z;
+      porches[key] = { x, z, sin: 0, cos: 1, start: -2, end: 2, halfWidth: 2 };
+      footOnly.add(key);
+      continue;
+    }
     const porch = northStampPorch(key) ?? haiyunWingPorch(key);
     if (porch) porches[key] = porch;
     const wing = haiyunWingForKey(key);
@@ -238,11 +336,55 @@ export function catalog() {
   }
   const { x, z } = diningCourts[0];
   const firstHall = { x, z };
-  return { rows: [...rows.values()], aliases, legacy, shapes, porches, firstHall };
+  return {
+    rows: [...rows.values()],
+    aliases,
+    legacy,
+    shapes,
+    porches,
+    firstHall,
+    footOnly: [...footOnly],
+  };
 }
 export function catalogModule() {
-  const { rows, aliases, legacy, porches, firstHall } = catalog();
+  const { rows, aliases, legacy, porches, firstHall, footOnly } = catalog();
+  const encode = ({ x, z, sin, cos, start, end, halfWidth }: StampPorch) => [
+    x,
+    z,
+    sin,
+    cos,
+    start,
+    end,
+    halfWidth,
+  ];
+  const packed = Object.fromEntries(
+    Object.entries(porches).map(([key, porch]) => [
+      key,
+      Array.isArray(porch) ? porch.map(encode) : encode(porch),
+    ]),
+  );
+  const kinds = [...new Set(rows.map((row) => row[2]))];
+  const packedRows = rows.map(([key, name, kind, ...details]) => [
+    key,
+    name,
+    kinds.indexOf(kind),
+    ...details,
+  ]);
+  const data = JSON.stringify({
+    rows: packedRows,
+    aliases,
+    legacy,
+    porches: packed,
+    firstHall,
+    footOnly,
+  });
+  // Reconstruct the runtime lookup shape once in the generated standalone module.
   return (
-    "export const table=" + JSON.stringify({ rows, aliases, legacy, porches, firstHall }) + ";\n"
+    `export const table=(()=>{const data=${data};const kinds=${JSON.stringify(kinds)};` +
+    "const rows=data.rows.map(([key,name,kind,...details])=>[key,name,kinds[kind],...details]);" +
+    "const decode=([x,z,sin,cos,start,end,halfWidth])=>({x,z,sin,cos,start,end,halfWidth});" +
+    "const porches=Object.fromEntries(Object.entries(data.porches).map(([key,porch])=>" +
+    "[key,!porch.length||Array.isArray(porch[0])?porch.map(decode):decode(porch)]));" +
+    "return {...data,rows,porches};})();\n"
   );
 }

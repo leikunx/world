@@ -58,11 +58,13 @@ export function waitingPoint(p: Kerb, side = 1) {
   // The westbound timetable sits between the two benches. Use its
   // open apron for walks, bus transfers and the station directory.
   const west = p.id === "westBack" && side === 1;
+  // The road's east edge overlaps the outer lip of this apron.
+  const front = p.id === "zeng" ? -0.82 : p.flag ? -1.25 : -1.42;
   const point = west
     ? beside(p, 0.65, -1.13)
     : p.id === "south" && side === 1
       ? { ...dananWaitingPoint }
-      : beside(p, (p.flag ? 1.6 : 3.85) * side, p.flag ? -1.25 : -1.42);
+      : beside(p, (p.flag ? 1.6 : 3.85) * side, front);
   const target = west ? beside(p, 0, 0.754) : beside(p, -side * 0.48, p.flag ? -0.71 : -0.34);
   return { point, look: target, yaw: Math.atan2(target.x - point.x, point.z - target.z) };
 }

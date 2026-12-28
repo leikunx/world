@@ -1,3 +1,12 @@
+import { GradedPaving } from "./graded-paving";
+import { haiyunAlleyPaving } from "./haiyun-alley-paving";
+import { haiyunSouthPaving } from "./haiyun-south-paving";
+import { haiyunSouthCourt } from "./haiyun-south-court";
+import { haiyunSouthTrees } from "./haiyun-south-trees";
+import { haiyunEastTrees } from "./haiyun-east-trees";
+import { haiyunEastPaving } from "./haiyun-east-paving";
+import { haiyunEastPaths } from "./haiyun-east-paths";
+import { haiyunCourtDetails } from "./haiyun-court-details";
 import { haiyunWingDetails } from "./haiyun-wing-details";
 import { teachingStreet } from "./teaching-street";
 import { teachingSigns } from "./teaching-signs";
@@ -327,9 +336,25 @@ export function* worldSections(
   c.lot = "海韵园";
   yield* eastCampus(c);
   haiyunWingDetails(c);
+  haiyunCourtDetails(c);
   buildWestGateDetails(c);
   yield;
   haiyunNeighbors(c);
+  if (!scene.userData.recordLot) {
+    const paving = (scene.userData.pavedAreas ??= []);
+    const first = paving.length;
+    haiyunEastPaving(c);
+    haiyunEastPaths(c);
+    haiyunEastTrees(c);
+    const south = new GradedPaving(c);
+    haiyunAlleyPaving(c, south);
+    haiyunSouthPaving(c, south);
+    haiyunSouthCourt(c, south);
+    south.finish();
+    // Reuse the ground paint outlines for planting in both detail tiers.
+    scene.userData.haiyunPaths = paving.slice(first);
+    haiyunSouthTrees(c);
+  }
   softwarePark(c);
   perimeter(c);
   yield;

@@ -4,7 +4,7 @@ import { walks } from "./walk-surfaces";
 import { approach, gradeAt } from "./campus-approaches";
 import { terrainHeight } from "./relief";
 import { GradedPaving, footing } from "./graded-paving";
-import { Campus, post, disk } from "./campus";
+import { type Campus, post } from "./campus";
 import {
   academics,
   teachingGate,
@@ -110,54 +110,6 @@ function light(c: Campus, x: number, z: number, side: number, tall = false) {
   c.solid(x, z, 0.19, 0.19, h);
 }
 
-function parked(c: Campus, x: number, z: number, color: string, van = false) {
-  if (!free(c, x, z, 2.5)) return;
-  c.solid(x, z, 4.49, 1.88, van ? 2.28 : 1.54);
-  const h = van ? 1.07 : 0.585,
-    length = van ? 3.88 : 2.53,
-    center = van ? x : x - 0.14;
-  c.box(x, 0.634, z, 4.42, 0.61, 1.87, color);
-  c.box(center, 0.944 + h / 2, z, length, h, 1.687, "#31434b");
-  c.box(center, 0.961 + h, z, length + 0.09, 0.096, 1.72, color);
-  for (const s of sides) {
-    const edge = z + s * 0.855;
-    for (const d of [-1, 0, 1])
-      c.box(center + d * (length * 0.5 - 0.07), 0.944 + h / 2, edge, 0.087, h, 0.058, color);
-    c.box(x + 2.22, 0.68, z + s * 0.612, 0.071, 0.193, 0.49, "#fff8dd");
-    c.box(x - 2.22, 0.668, z + s * 0.619, 0.071, 0.171, 0.49, "#ad242d");
-    c.box(x + 1.02, 1.056, z + s * 0.955, 0.182, 0.133, 0.192, color);
-    for (const d of sides) {
-      c.add(
-        disk,
-        x + d * 1.46,
-        0.372,
-        z + s * 0.843,
-        0.335,
-        0.244,
-        0.335,
-        "#23252a",
-        0,
-        0,
-        Math.PI / 2,
-      );
-      c.add(
-        post,
-        x + d * 1.46,
-        0.372,
-        z + s * 0.974,
-        0.184,
-        0.032,
-        0.184,
-        "#bdc3c7",
-        0,
-        0,
-        Math.PI / 2,
-      );
-    }
-    c.box(x + s * 2.26, 0.548, z, 0.037, 0.159, 0.405, "#264d82");
-  }
-}
-
 // Way 127162296 runs north-south just east of the actual gate.
 // Avoid a second entrance and a fictitious avenue across the southern lawn.
 function promenade(c: Campus) {
@@ -179,7 +131,6 @@ function promenade(c: Campus) {
   }
   for (let x = 717; x < 950; x += 13) plant(c, x, 360 + Math.sin(x) * 6, 1.15);
   for (let z = 391; z < 462; z += 13) plant(c, 946, z, 0.96, z % 3 === 1);
-  for (const x of [741, 747, 753]) parked(c, x, 442, "#e0e3e7");
   paths.finish();
 }
 

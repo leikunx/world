@@ -1,0 +1,63 @@
+#haiyunClassWalk {
+  position: absolute;
+  z-index: 6;
+  bottom: calc(var(--bottom) + 112px);
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+  width: max-content;
+  max-width: min(30rem, calc(100% - var(--left) - var(--right)));
+  padding: 7px 9px 7px 12px;
+  transform: translateX(-50%);
+  border: 1px solid #eef8ec4f;
+  border-radius: 16px;
+  color: #fffdf2;
+  background: #102b30f5;
+  pointer-events: none;
+}
+
+.haiyun-class-walk-copy {
+  flex: 1 1 15rem;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+#haiyunClassWalkTitle,
+#haiyunClassWalkStatus {
+  display: block;
+}
+
+#haiyunClassWalkStatus {
+  margin-top: 2px;
+  font-size: 0.87rem;
+}
+
+#haiyunClassWalk button {
+  min-height: 44px;
+  padding-inline: 11px;
+  border: 1px solid #cee1df75;
+  border-radius: 12px;
+  color: inherit;
+  background: #21474a;
+  font-size: 0.88rem;
+  font-weight: 650;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+#haiyunClassWalk #haiyunClassWalkStart {
+  border-color: #f4d994;
+  color: #2d261c;
+  background: #f9df9b;
+}
+
+#haiyunClassWalk button:focus-visible {
+  outline: 2px solid #99edbe;
+  outline-offset: 2px;
+}
+
+body.mobile #haiyunClassWalk {
+  bottom: calc(var(--bottom) + 152px);
+}

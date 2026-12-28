@@ -1,6 +1,6 @@
 /** @jsxImportSource ../../shared/dom */
 import { distance, type Game } from "./game";
-import { map, type Outline } from "./geography";
+import { mainland, map, type Outline } from "./geography";
 import { lines, platforms, type Line, type PlatformId } from "./transit-lines";
 import type { Kerb } from "./transit-path";
 import { waitingPoint } from "./transit-platform";
@@ -95,7 +95,7 @@ export function openTransit(
         ctx.fill();
       } else ctx.stroke();
     }
-    path(map.land, "#224d48");
+    path(mainland, "#224d48");
     for (const [, p] of map.water) path(p, "#18445a");
     for (const [, , p] of map.buildings) path(p, "#38605b");
     ctx.strokeStyle = "#49706c";

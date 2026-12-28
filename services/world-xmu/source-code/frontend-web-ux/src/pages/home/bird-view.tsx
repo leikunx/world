@@ -1,4 +1,6 @@
 /** @jsxImportSource ../../shared/dom */
+import { haiyunEdgeStop } from "./haiyun-edge-stops";
+import { haiyunWingForKey } from "./haiyun-wings";
 import { canonicalHaiyunDiningKey } from "./haiyun-dining-address";
 import { haiyunServiceRelated } from "./haiyun-services";
 import { haiyunLibraryKey } from "./library-address";
@@ -38,6 +40,7 @@ import { birdCamera } from "./bird-camera";
 import { distance, type Game, type Point, type WalkTarget } from "./game";
 import { sunVector } from "./light-study";
 import { terrainHeight } from "./relief";
+import origins from "../../../../../data/survey/xmu-map/label-origins.json" with { type: "json" };
 import "./bird-view.css";
 
 const el = (id: string) => document.getElementById(id)!;
@@ -97,8 +100,10 @@ function Explorer() {
       </button>
       <svg id="birdBoundary" aria-hidden="true">
         <path id="birdTrace" />
+        <path id="birdOffset" />
       </svg>
       <div id="birdLabels"></div>
+      <span id="birdArrival" hidden />
       <div className="birdTools">
         <button id="birdNorth" aria-label="朝北" title="朝北">
           <span>北</span>
@@ -168,6 +173,10 @@ function Explorer() {
 }
 
 const canonicalPlaceKey = (key: string) => canonicalHaiyunDiningKey(canonicalFurongPlaceKey(key));
+// Attach the survey location to the same directory entry as its saved keys.
+const anchors = new Map(
+  Object.entries(origins).map(([key, [x, z]]) => [canonicalPlaceKey(key), { x: x!, z: z! }]),
+);
 const bookmarkKey = "world-xmu:stars:v1";
 function bookmarks() {
   try {
@@ -202,6 +211,10 @@ export function birdView(
   for (const k of new Set(directoryPlaces.map((p) => p.kind))) filter.add(new Option(k, k));
   const stars = bookmarks();
   let selected: Place | undefined;
+  let comparison: { pin: Point; start: Point } | undefined;
+  let shifted = false;
+  const arrival = el("birdArrival"),
+    offset = el("birdOffset");
   let favorites = false,
     names = true;
   const ranked = directoryPlaces
@@ -358,6 +371,11 @@ export function birdView(
     area = p && aedArea(p.key);
     fold(true);
     selected = p;
+    last = "";
+    comparison = undefined;
+    arrival.hidden = true;
+    offset.removeAttribute("d");
+    root.classList.remove("comparing");
     tunnelChoices(p);
     showRelated(p ? (haiyunServiceRelated(p.key, !!service) ?? p.related) : undefined);
     el("birdLibraryDoor").hidden = p?.key !== "b390034";
@@ -366,7 +384,21 @@ export function birdView(
     if (!p) return;
     if (p.kind === "交通") requestStations();
     const cafeStop = cafe === chengzhiCafe ? chengzhiCafeExterior : undefined;
-    if (area) view.focus(area.center, 210);
+    const pin =
+      !area && !p.sourceOnly && !cafe && !parking && !service && !wise
+        ? anchors.get(p.key)
+        : undefined;
+    if (pin) {
+      const start = walkStart(p);
+      comparison = { pin, start };
+      root.classList.add("comparing");
+      // Fit both points in the shorter screen dimension, including on
+      // portrait phones. Rotating the view should keep both in sight.
+      const span = distance(pin, start);
+      const range = Math.max(330, span * (innerHeight <= 540 ? 6.2 : innerWidth < 680 ? 4.2 : 2.8));
+      view.focus({ x: (pin.x + start.x) / 2, z: (pin.z + start.z) / 2 }, range);
+      arrival.textContent = p.kind === "交通" ? "候车点" : "步行起点";
+    } else if (area) view.focus(area.center, 210);
     else if (p.sourceOnly) view.focus(p, 210);
     else if (cafeStop) view.focus(cafeStop, 164);
     else if (parking || p.access || approaches[p.name]) frameApproach(p);
@@ -416,6 +448,14 @@ export function birdView(
           : p.key === "p389909"
             ? "游戏在胡里山路边站候车，前往厦大白城。"
             : "游戏按公交图中的模拟站台定位。实际出行请查公交公告。";
+    if (comparison) {
+      const gap = Math.round(distance(comparison.pin, comparison.start));
+      const from = p.key === "p389912" ? "校图旧址" : "校图标记";
+      const label = p.kind === "交通" ? "游戏候车点" : "游戏步行起点";
+      const separation = from + "距" + label + "约 " + gap + " 米。";
+      hint.textContent = hint.textContent ? hint.textContent + " " + separation : separation;
+    }
+    if (haiyunEdgeStop(p.key)) hint.textContent += " 地图编号 " + p.key.slice(-5) + "。";
     hint.hidden = !hint.textContent;
     const link = el("birdSource") as HTMLAnchorElement;
     const source = service?.origin ?? cafe?.origin ?? p.origin;
@@ -436,10 +476,11 @@ export function birdView(
           : p.key === dongyuanUnicomExterior.key
             ? dongyuanUnicomExterior
             : (hostFacility(p.key) ?? nearbyFacility(p.key));
+    const direct = comparison ? (p.kind === "交通" ? "去候车点" : "到步行起点") : "在此步行";
     el("birdWalk").textContent =
       medical || cafe || p.key === "p390046"
         ? "在楼外步行"
-        : (facility?.directLabel ?? p.junction?.direct ?? "在此步行");
+        : (facility?.directLabel ?? p.junction?.direct ?? direct);
     if (p.key === eastKey) el("birdWalk").textContent = "在坡顶步行";
     if (p.key === "furong-tunnel-murals") {
       el("birdWalk").textContent = "在画前步行";
@@ -687,7 +728,9 @@ export function birdView(
             start: () => follow(walkTarget(market), false),
           };
       }
-      if (walk) game.stampArrival = target.reference || place.noStamp ? undefined : place.key;
+      if (walk)
+        game.stampArrival =
+          target.reference || place.noStamp || haiyunWingForKey(place.key) ? undefined : place.key;
       close();
       follow(target, walk);
     };
@@ -788,6 +831,23 @@ export function birdView(
       const { x, y, depth } = project(walkStart(selected));
       if (depth >= -1 && depth <= 1) bounds.push({ x, y, w: 58 }, { x, y: y - 55, w: 58 });
     }
+    let reverse = false;
+    if (comparison) {
+      const a = project(comparison.pin),
+        b = project(comparison.start);
+      arrival.hidden =
+        b.depth < -1 || b.depth > 1 || b.x < 0 || b.x > innerWidth || b.y < 0 || b.y > innerHeight;
+      offset.removeAttribute("d");
+      if (!arrival.hidden) {
+        arrival.style.left = b.x + "px";
+        arrival.style.top = b.y + "px";
+        reverse = b.y < a.y;
+        arrival.classList.toggle("above", reverse);
+        bounds.push({ x: b.x, y: b.y, w: 52 });
+        if (a.depth >= -1 && a.depth <= 1)
+          offset.setAttribute("d", "M" + a.x + " " + a.y + "L" + b.x + " " + b.y);
+      }
+    }
     const mobile = innerWidth < 680;
     const cap = mobile ? 7 : 17;
     for (const p of selected ? [selected, ...ranked] : ranked) {
@@ -801,7 +861,8 @@ export function birdView(
       )
         continue;
       const approach = p === selected ? parking : undefined;
-      const { x, y, depth } = project(approach ? walkStart(p) : p);
+      const pin = p === selected ? comparison?.pin : undefined;
+      const { x, y, depth } = project(pin ?? (approach ? walkStart(p) : p));
       if (
         depth > 1 ||
         depth < -1 ||
@@ -811,10 +872,12 @@ export function birdView(
         y > innerHeight - 15
       )
         continue;
-      const text =
+      const name =
         approach?.label ??
         p.displayName ??
         (p.name.replace(/（.*?）/g, "").split("、")[0] || p.name);
+      const short = innerHeight <= 540 && name.length > 6 ? name.slice(0, 5) + "…" : name;
+      const text = pin ? short + (p.key === "p389912" ? " · 旧址" : " · 校图") : name;
       const w = 7 * text.length + 19;
       if (
         p !== selected &&
@@ -840,6 +903,7 @@ export function birdView(
       }
       kept.add(p.key);
       tag.classList.toggle("selected", p === selected);
+      tag.classList.toggle("below", p === selected && reverse);
       tag.style.left = x + "px";
       tag.style.top = y + "px";
     }
@@ -878,15 +942,36 @@ export function birdView(
     hide() {
       detail?.(0);
       root.hidden = true;
+      if (shifted) camera.clearViewOffset();
+      shifted = false;
       fold(true);
       view.reset();
       delete el("viewfinder").dataset.bird;
       camera.far = 2400;
     },
     update() {
-      if (selected && !area && (parking || selected.access || approaches[selected.name]))
+      if (
+        selected &&
+        !comparison &&
+        !area &&
+        (parking || selected.access || approaches[selected.name])
+      )
         clearCard(selected);
       const centre = view.update();
+      // Short landscape screens put a card to the left and tools to the
+      // right. Offset the field of view, leaving pan and yaw untouched.
+      const shift = !!comparison && innerHeight <= 540 && innerWidth > innerHeight;
+      if (shift)
+        camera.setViewOffset(
+          innerWidth,
+          innerHeight,
+          -innerWidth * 0.135,
+          0,
+          innerWidth,
+          innerHeight,
+        );
+      else if (shifted) camera.clearViewOffset();
+      shifted = shift;
       const extent = Math.min(890, view.state.range * 0.74);
       sunlight(sun, extent);
       sun.target.position.copy(centre);

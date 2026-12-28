@@ -1,9 +1,81 @@
 import type { Campus } from "./campus";
 import { apartmentNumbers, apartmentWing, apartmentWings, galleries } from "./east-plan";
+import { GradedPaving } from "./graded-paving";
 import { terrainHeight } from "./relief";
 
 const frame = "#b5bab4";
 const conduit = "#8b8c80";
+const courtBrick = "#a46e58";
+const courtStone = "#bfbab0";
+const pavingJoint = "#8c8881";
+// The older court aprons peak at 0.0785 m above grade. Keep these joints
+// and courses on the same terrain triangles and clear of the stair treads.
+const pavingTop = 0.083;
+
+function courtApron(paving: GradedPaving, number: number, front: number, north: boolean) {
+  switch (number) {
+    case 1: {
+      // Both courses face the existing covered crossing. The return on the
+      // south apron is a second cue from the door and the opposite wing.
+      const u = north ? -2.75 : 2.75;
+      paving.box(u, pavingTop, front + 4.73, 0.43, 0, 3.14, courtBrick);
+      for (const v of [3.53, 4.16, 4.79, 5.42, 6.05])
+        paving.box(u, pavingTop + 0.002, front + v, 0.43, 0, 0.026, pavingJoint);
+      if (!north) paving.box(1.56, pavingTop, front + 6.13, 1.94, 0, 0.43, courtBrick);
+      break;
+    }
+    case 3:
+      // Keep the two stone aprons in the same palette. The seams run in
+      // opposing directions to make each approach recognizable.
+      paving.box(0, pavingTop, front + 5.55, 4.36, 0, 1.65, courtStone);
+      if (north) {
+        for (const u of [-0.84, 0.84])
+          paving.box(u, pavingTop + 0.003, front + 5.55, 0.055, 0, 1.65, pavingJoint);
+      } else {
+        for (const v of [4.95, 5.55, 6.15])
+          paving.box(0, pavingTop + 0.003, front + v, 4.36, 0, 0.055, pavingJoint);
+      }
+      break;
+    case 7:
+      for (const side of [-1, 1])
+        paving.box(side * 2.45, pavingTop, front + 3.39, 0.43, 0, 2.6, courtBrick);
+      break;
+    case 8:
+      paving.box(0, pavingTop, front + 5.12, 5.4, 0, 0.82, courtStone);
+      for (const v of [4.79, 5.45])
+        paving.box(0, pavingTop + 0.003, front + v, 5.4, 0, 0.055, pavingJoint);
+      for (const u of [-1.78, 0, 1.78])
+        paving.box(u, pavingTop + 0.003, front + 5.12, 0.055, 0, 0.82, pavingJoint);
+      break;
+    case 9:
+      // Both sides adjoin the same long shoulder when seen across the court.
+      paving.box(north ? -2.75 : 2.75, pavingTop, front + 4.33, 0.32, 0, 3.85, courtStone);
+      break;
+    case 10:
+      for (const v of [4.86, 5.44]) paving.box(0, pavingTop, front + v, 4.32, 0, 0.15, courtBrick);
+      break;
+  }
+}
+
+function galleryApproach(c: Campus, paving: GradedPaving, number: number, width: number) {
+  if (number === 1) {
+    // The existing walkway here is lower than the aprons by the doors.
+    paving.box(0, 0.043, 0, width + 2.3, 0, 0.88, courtBrick);
+    for (let u = -2.4; u < 2.5; u += 0.6) paving.box(u, 0.045, 0, 0.028, 0, 0.88, pavingJoint);
+  } else if (number === 7) {
+    // Carry the brick shoulders across the original passage. Keep the
+    // parallel conduits fastened to the underside of its first slab.
+    for (const v of [-0.84, 0.84]) paving.box(0, pavingTop, v, width + 1.5, 0, 0.43, courtBrick);
+    for (const v of [-0.51, 0.51]) c.box(0, 3.106, v, width * 0.87, 0.063, 0.069, conduit);
+    for (const u of [-0.34, 0.34]) c.box(u * width, 3.153, 0, 0.068, 0.082, 1.15, frame);
+  } else {
+    for (const u of [-width / 2 - 0.55, width / 2 + 0.55]) {
+      paving.box(u, pavingTop, 0, 0.92, 0, 2.6, courtStone);
+      for (const v of [-0.71, 0, 0.71])
+        paving.box(u, pavingTop + 0.003, v, 0.92, 0, 0.055, pavingJoint);
+    }
+  }
+}
 
 function oldParapet(c: Campus, width: number, front: number, north: boolean) {
   // Fit the existing short-wing openings. The adjacent green panels in
@@ -102,14 +174,18 @@ export function haiyunWingDetails(c: Campus) {
   const { ox, oz, axis, base, lot, rooftop } = c;
   c.lot = "";
   c.rooftop = false;
+  const paving = new GradedPaving(c);
   apartmentWings.forEach(([x, z, yaw, width, depth], index) => {
     const number = apartmentNumbers[index];
-    if (number !== 5 && number !== 16 && number !== 17) return;
+    if (number === undefined) return;
+    const apron = number === 1 || number === 3 || (number >= 7 && number <= 10);
+    if (!apron && number !== 5 && number !== 16 && number !== 17) return;
     c.place(x, z, yaw);
     c.base = terrainHeight(x, z);
     const front = depth / 2;
     const north = apartmentWing(index) === "北翼";
     if (number === 5) oldParapet(c, width, front, north);
+    else if (apron) courtApron(paving, number, front, north);
     else modernWing(c, number, north, width, front);
   });
   for (const {
@@ -118,9 +194,13 @@ export function haiyunWingDetails(c: Campus) {
     lot: [x, z, yaw, width],
     origin,
   } of galleries) {
-    if (number !== 16 && number !== 17) continue;
+    if (number !== 1 && number !== 7 && number !== 8 && number !== 16 && number !== 17) continue;
     c.place(x, z, yaw);
     c.base = terrainHeight(origin[0], origin[1]);
+    if (number === 1 || number === 7 || number === 8) {
+      galleryApproach(c, paving, number, width);
+      continue;
+    }
     const zOffset = number === 16 ? 0.55 : -0.45;
     if (sign < 0) {
       c.box(0, 3.106, zOffset, width * 0.93, 0.061, 0.069, conduit);
@@ -130,6 +210,7 @@ export function haiyunWingDetails(c: Campus) {
       for (const u of [-0.26, 0.26]) fixture(c, u * width, zOffset, Math.min(1.36, width * 0.25));
     }
   }
+  paving.finish();
   c.place(ox, oz, axis);
   c.base = base;
   c.lot = lot;

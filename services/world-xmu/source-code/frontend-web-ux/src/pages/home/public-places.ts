@@ -1,4 +1,5 @@
 import { zhongMingxuanEntrance } from "./building-approach";
+import { haiyunTeachingNames } from "./teaching-aliases";
 import {
   archAxis,
   archStart,
@@ -375,7 +376,7 @@ export const haiyun: School = {
   x: east,
   z: south,
   yaw: axis.yaw,
-  key: "b390021",
+  key: haiyunTeachingNames.key,
   title: "海韵教学楼",
   short: "海韵园",
   width: 31.875,
@@ -393,7 +394,9 @@ export function lessonEntrance(key: string) {
   const s = allSchools.find((row) => row.key === key);
   if (!s) return;
   const u = s === apartments ? archAxis : 0;
+  const names = s === haiyun ? haiyunTeachingNames : undefined;
   return {
+    ...(names && { displayName: names.displayName }),
     walk: along(s, u, s.approach),
     look: along(s, u, -4),
     ...(s === apartments
@@ -409,6 +412,7 @@ export function lessonEntrance(key: string) {
     },
     aliases: [
       ...(s === apartments ? teachingAliases : []),
+      ...(names?.aliases ?? []),
       s.short + "教室",
       s.title + "教室",
       s.short + "连廊",

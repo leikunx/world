@@ -15,6 +15,7 @@ import { fieldTour } from "./field-trip";
 import { inscriptionTours } from "./inscription-tours";
 import { fieldTours } from "./field-tours";
 import { coastalTour } from "./coastal-tour";
+import { haiyunPhaseStop } from "./haiyun-phase-stops";
 import { haiyunLanes, haiyunRails } from "./haiyun-tour";
 import { lingyunTour } from "./lingyun-tour";
 import { sportScenes } from "./sport-scenes";
@@ -127,7 +128,13 @@ export function walkFromScene(scene: GuidedScene, angle: number) {
   const shot = gap(chosen) < 4 ? chosen : scene.views.reduce((a, b) => (gap(a) <= gap(b) ? a : b));
   // The two close-ups of the swans are above water. Start on the bank
   // from the wide view, still looking at the subject of the chosen shot.
-  const [x, , z] = scene.id === "swans" ? scene.views[0]! : shot;
+  const [eyeX, , eyeZ] = scene.id === "swans" ? scene.views[0]! : shot;
+  // The north lens looks across the retaining wall. Start on the plaza
+  // with the directory walk, still looking at the recessed red frame.
+  const { x, z } =
+    scene.id === "film2" && angle === 1
+      ? haiyunPhaseStop("seaside-N02")!.walk
+      : { x: eyeX, z: eyeZ };
   const [, , , tx, ty, tz] = shot;
   const yaw = Math.atan2(tx - x, z - tz);
   const pitch = Math.atan2(floor(x, z) + 1.7 - ty, Math.hypot(tx - x, tz - z));

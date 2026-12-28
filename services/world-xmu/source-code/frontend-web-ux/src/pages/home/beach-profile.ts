@@ -1,6 +1,6 @@
 import * as T from "three";
 import { baichengCoast } from "./baicheng-coast";
-import { map, type Pair } from "./geography";
+import { mainlandCoast, map, type Pair } from "./geography";
 
 export const seaLevel = -0.15;
 export const tideTime = { value: 0 };
@@ -8,10 +8,10 @@ export const tideTime = { value: 0 };
 // The last four vertices close the land polygon inland. Along the south
 // coast x increases from west to east, as it does in the terrain exporter.
 const coast = map.land.slice(0, -4);
-// Limit the decorative fleet to open water. East of the last surveyed
-// bend the sea mesh carries that bend's level to the map border.
+// Keep the entire hull offshore, including east of the last surveyed bend
+// where the distant terrain continues beyond the tide mesh.
 export function sailingZ(x: number, scatter: number) {
-  const edge = (e: number) => (e >= coast.at(-1)![0] ? coast.at(-1)![1] : beachZ(e));
+  const edge = (e: number) => shoreAt(mainlandCoast, e);
   const shore = Math.max(edge(x - 10), edge(x), edge(x + 10));
   return Math.max(595, shore + 144) + 226 * scatter;
 }
@@ -75,11 +75,16 @@ function sandDepth(x: number, z: number) {
 }
 
 // A guide camera just inland from the water must move with the survey.
+function shoreAt(ring: Pair[], x: number) {
+  const i = ring.findIndex(([u]) => u >= x);
+  if (i === -1) return ring.at(-1)![1];
+  if (i === 0) return ring[0]![1];
+  const [a, b] = ring[i - 1]!,
+    [u, v] = ring[i]!;
+  return b + ((x - a) * (v - b)) / (u - a);
+}
 export function beachZ(x: number, inset = 0) {
-  const i = coast.findIndex(([u]) => u >= x);
-  const [a, b] = coast[i - 1]!,
-    [u, v] = coast[i]!;
-  const z = b + ((x - a) * (v - b)) / (u - a);
+  const z = shoreAt(coast, x);
   return z - Math.min(inset, sandDepth(x, z) * 0.5);
 }
 

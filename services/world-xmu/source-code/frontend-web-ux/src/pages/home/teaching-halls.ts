@@ -1,7 +1,7 @@
 import { terrainHeight } from "./relief";
 import type { Campus } from "./campus";
 import { approach } from "./campus-approaches";
-import { classroom } from "./classroom";
+import { classroom, haiyunClassroomCue } from "./classroom";
 import { GradedPaving } from "./graded-paving";
 import { Finishes, fitOut, lettering } from "./interior-finish";
 import { along, apartments, haiyun, schools, type School } from "./public-places";
@@ -49,7 +49,8 @@ function rooms(c: Campus, skin: Finishes, s: School, level: 1 | 2, back: number)
       const code = String(level * 100 + num);
       const l = side < 0 ? -b : a,
         r = side < 0 ? -a : b;
-      classroom(c, skin, side, l, r, front, back, y, h, code, s.course);
+      const cue = s === haiyun ? haiyunClassroomCue(code) : undefined;
+      classroom(c, skin, side, l, r, front, back, y, h, code, s.course, cue);
       const x = side * a;
       // A transverse passage at the head of the stair gives direct access
       // from the 2F landing. The 1F enclosure protects the underside.
@@ -61,7 +62,7 @@ function rooms(c: Campus, skin: Finishes, s: School, level: 1 | 2, back: number)
           : open
             ? "黑板旁通楼梯"
             : "经连廊去 " + (side < 0 ? 200 + count : 201 + count) + " 下楼";
-      floor.room(c, l, r, back, front, y, s.course + " · " + exit, { code });
+      floor.room(c, l, r, back, front, y, (cue?.hint ?? s.course) + " · " + exit, { code });
       partition(c, [x - 0.112, x + 0.112, rear, front], y, cap, ivory);
       c.box(x, y + 0.116, (rear + front) / 2, 0.255, 0.231, front - rear, skirting);
       if (open) {
@@ -78,6 +79,19 @@ function rooms(c: Campus, skin: Finishes, s: School, level: 1 | 2, back: number)
           "#fffcea",
           (-side * Math.PI) / 2,
         );
+        if (cue?.kind === "walk")
+          lettering(
+            c,
+            "楼 梯 口",
+            x + side * 0.114,
+            y + 2.847,
+            (end + back) / 2,
+            1.32,
+            0.349,
+            "#7b542b",
+            cue.ink,
+            (side * Math.PI) / 2,
+          );
       }
     }
     const x = side * (half - 0.112);
