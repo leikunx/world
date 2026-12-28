@@ -90,12 +90,67 @@ class Glazing {
       if (skin) {
         const daylight = !night && !amber;
         geometry.setDrawRange(0, daylight ? skin : Infinity);
-        if (daylight) mat.opacity = 0.47 - 0.12 * studyLight.cloudWeight.value;
+        // With the lights off let the underlying daylight and fins show
+        // through a cool tint. Never multiply room or crown colours by it.
+        mat.color.setRGB(1, daylight ? 2 : 1, daylight ? 4 : 1);
+        if (daylight) mat.opacity = 0.2 - 0.08 * studyLight.cloudWeight.value;
         if (night) mat.opacity = 0.986 - 0.018 * studyLight.afterglowWeight.value;
       }
     };
     this.campus.scene.add(new T.Mesh(geometry, mat));
   }
+}
+
+// In the city view (A185), three bands of warm light sweep up the
+// landward wall. Trace that wall by distance from its eastern corner
+// to its north tip. The towers have different footprints and bay widths.
+function cityRibbons(tower: (typeof towers)[number], windows: Glazing) {
+  const start = tower.id === 564921672 ? 15 : 12;
+  const distance = [0];
+  for (let j = start; j < tower.p.length; j++) {
+    const [x, z] = tower.p[j]!,
+      [u, v] = tower.p[(j + 1) % tower.p.length]!;
+    distance.push(distance.at(-1)! + Math.hypot(u! - x!, v! - z!));
+  }
+  const total = distance.at(-1)!;
+  const pearl = new T.Color("#fff3dc"),
+    gold = new T.Color("#edb36f"),
+    led = new T.Color();
+  // Estimated start and end courses of each arc. Clip both edges to
+  // each bay so the strips stay on the glass, even around the curve.
+  const arcs = [
+    [15, 42],
+    [9, 38],
+    [3, 34],
+  ] as const;
+  return (course: number, bay: number, length: number, at: (x: number, y: number) => Point) => {
+    if (bay < start || course >= arcs[0][1]) return;
+    const offset = distance[bay - start]!,
+      span = distance[bay - start + 1]! - offset;
+    const edge = (height: number, foot: number, tip: number) => {
+      const t = T.MathUtils.clamp((height - foot) / (tip - foot), 0, 1);
+      return T.MathUtils.clamp(((1 - (1 - t) ** 2) * total - offset) / span, 0, 1);
+    };
+    for (const [foot, tip] of arcs) {
+      const l = edge(course, foot, tip),
+        r = edge(course, foot - 5, tip);
+      const u = edge(course + 1, foot, tip),
+        v = edge(course + 1, foot - 5, tip);
+      const strips = Math.ceil((Math.max(r - l, v - u) * length) / 1.65);
+      for (let k = 0; k < strips; k++) {
+        const left = k / strips,
+          right = (k + 0.94) / strips;
+        led.copy(pearl).lerp(gold, left);
+        windows.quad(
+          at(l + left * (r - l), 0),
+          at(l + right * (r - l), 0),
+          at(u + right * (v - u), 1),
+          at(u + left * (v - u), 1),
+          led,
+        );
+      }
+    }
+  };
 }
 
 // The bright horizontal bands follow the actual inclined crown. Below
@@ -104,12 +159,14 @@ function sails(c: Campus) {
   const windows = new Glazing(c);
   const rim = new T.Color("#fff9ea").multiplyScalar(1.85);
   const pale = new T.Color("#bae3ff"),
-    warm = new T.Color("#ffd399"),
+    warm = new T.Color("#ffc680"),
     cool = new T.Color("#cee6fb");
-  const shade = new T.Color("#081a39"),
-    sky = new T.Color("#204b8e");
-  const glint = new T.Color("#548de2");
-  const reveal = new T.Color("#4c6787");
+  const shade = new T.Color("#111c2d"),
+    sky = new T.Color("#314867");
+  const glint = new T.Color("#7798ba");
+  const reveal = new T.Color("#657384");
+  const pearl = new T.Color("#ffe8c8"),
+    inside = new T.Color();
   const west = new T.Vector2(-0.899, 0.438).normalize();
   for (const tower of towers) {
     c.place(tower.x, tower.z);
@@ -124,7 +181,10 @@ function sails(c: Campus) {
       const face = normals[j]!,
         other = normals[neighbour]!;
       const normal = face.dot(other) > 0.8 ? face.clone().add(other).normalize() : face;
-      return Math.abs(normal.dot(west));
+      // A narrow sunward glint and a softer reflection along the turn.
+      // A wide blue lobe washes out the entire city-facing wall at 1 km.
+      const incidence = Math.abs(normal.dot(west));
+      return { incidence, glint: 0.09 * incidence ** 76 + 0.11 * (1 - incidence) ** 4 };
     };
     const edges = normals.map(
       (_, j) =>
@@ -133,16 +193,17 @@ function sails(c: Campus) {
           reflect(j, (j + 1) % normals.length),
         ] as const,
     );
+    const ribbons = cityRibbons(tower, windows);
     const leftGlass = new T.Color(),
       rightGlass = new T.Color();
     let low = sailRing(tower, 5, 0.19);
     for (let i = 5; i < sailCourses; i++) {
       const hi = sailRing(tower, i + 1, 0.19);
-      const reflectGlass = (tint: T.Color, incidence: number) =>
+      const reflectGlass = (tint: T.Color, edge: ReturnType<typeof reflect>) =>
         tint
           .copy(shade)
-          .lerp(sky, (0.36 * i) / sailCourses + 0.17 * incidence)
-          .lerp(glint, 0.34 * incidence ** 16);
+          .lerp(sky, (0.44 * i) / sailCourses + 0.11 * edge.incidence)
+          .lerp(glint, edge.glint);
       // Preserve the random sequence for neighbouring landmark lights.
       const samples = Array.from({ length: 24 }, () => c.rnd());
       for (let j = 0; j < low.length; j++) {
@@ -170,17 +231,28 @@ function sails(c: Campus) {
           pane(0, 1, 0.59, 1, rim);
         } else {
           const belt = i === 24 || i === 42;
-          const occupied = value > (belt ? 0.4 : 0.876);
+          const length = Math.hypot(b[0] - a[0], b[2] - a[2]);
+          // Sample 22 is shared by the course, giving busy and quiet levels.
+          const occupied = value > (belt ? 0.18 : 0.46 + 0.23 * samples[22]!);
           if (occupied) {
-            // One or two adjacent rooms per bay, with a dark mullion.
-            const width = Math.min(0.24, 1.65 / Math.hypot(b[0] - a[0], b[2] - a[2]));
-            const left = 0.12 + 0.28 * samples[(j + 1) % low.length]!;
-            const color = value > 0.9 || belt ? warm : cool;
-            pane(left, left + width, 0.24, 0.68, color);
-            if (belt || value > 0.948)
-              pane(left + 1.2 * width, left + 2.2 * width, 0.24, 0.68, color);
+            // Adjacent panes read as one lit suite at a distance. Keep
+            // mullions and the different pools of light inside up close.
+            const bays = Math.max(1, Math.round(length / 2.1));
+            const count = Math.min(bays, belt || value > 0.85 ? 3 : value > 0.7 ? 2 : 1);
+            const width = 0.8 / bays;
+            const roll = samples[k]!;
+            const left = (Math.floor(roll * (bays - count + 1)) + 0.1) / bays;
+            for (let r = 0; r < count; r++) {
+              const x = left + r / bays;
+              const light = samples[(j + 4 + r) % low.length]!;
+              inside
+                .copy(value < 0.68 && !belt ? cool : roll > 0.54 ? warm : pearl)
+                .multiplyScalar(0.27 + 0.7 * light);
+              pane(x, x + width, 0.18, 0.78, inside);
+            }
           }
-          pane(0, 1, 0.935, 1, belt ? warm : i % 11 === 0 ? pale : reveal);
+          pane(0, 1, 0.92, 1, belt ? warm : i % 11 === 0 ? pale : reveal);
+          ribbons(i, j, length, at);
         }
         // A full-height seam near each of the three corners is visible
         // from the stadium, the sea and the opposite shore.
