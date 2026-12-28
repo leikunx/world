@@ -52,6 +52,14 @@ test("new source categories and orphaned service pins require review", () => {
   const bad = structuredClone(coverage);
   bad.records.p389983 = ["host", "b000000"];
   expect(() => verifyCoverage(inventory, bad)).toThrow("p389983 missing destination");
+  const otherDiningHall = structuredClone(coverage);
+  otherDiningHall.records.p389982 = ["host", "b382450"];
+  expect(() => verifyCoverage(inventory, otherDiningHall)).toThrow(
+    "p389982 invalid shared restaurant",
+  );
+  const otherName = structuredClone(inventory);
+  otherName.records.p389982[0] = "别处餐厅";
+  expect(() => verifyCoverage(otherName)).toThrow("p389982 invalid shared restaurant");
   const wrong = structuredClone(coverage);
   wrong.records.b390057 = ["roof"];
   expect(() => verifyCoverage(inventory, wrong)).toThrow("golf geometry");

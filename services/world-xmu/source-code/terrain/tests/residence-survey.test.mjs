@@ -349,6 +349,7 @@ test("the survey note identifies the current model and distinguishes observed an
     ["lawBankSHA256", "../frontend-web-ux/src/pages/home/law-bank.ts"],
     ["perimeterPlanSHA256", "../frontend-web-ux/src/pages/home/perimeter-plan.ts"],
     ["residenceLinesSHA256", "../frontend-web-ux/src/pages/home/residence-lines.ts"],
+    ["furongEastGateSHA256", "../frontend-web-ux/src/pages/home/furong-east-gate.ts"],
     ["eastPlanSHA256", "../frontend-web-ux/src/pages/home/east-plan.ts"],
     ["residenceRoofsSHA256", "../../data/survey/xmu-map/residence-roofs.json"],
   ];

@@ -1,3 +1,4 @@
+import { canonicalFurongPlaceKey } from "../src/pages/home/furong-facilities";
 import inventory from "../../../data/survey/xmu-map/source-inventory.json" with { type: "json" };
 import coverage from "../../../data/survey/xmu-map/coverage.json" with { type: "json" };
 import recreation from "../../../data/osm/recreation.json" with { type: "json" };
@@ -65,7 +66,22 @@ export function verifyCoverage(
     const name = String(labelText);
     if (key in base) {
       const p = requireSite(key, key);
-      for (const s of [name, ...(aliases ? String(aliases).split(/[／/]/) : [])]) label(key, p, s);
+      // The university records the restaurant both as a service and as its
+      // building. Independently verify the reviewed union and every old alias.
+      const destination = key === "p389982" ? "b389962" : key;
+      if (canonicalFurongPlaceKey(key) !== destination)
+        throw Error(key + " unexpected directory destination");
+      if (
+        destination !== key &&
+        (mode !== "host" ||
+          host !== destination ||
+          source.records[destination]?.[0] !== name ||
+          directoryPlaces.some((site) => site.key === key))
+      )
+        throw Error(key + " invalid shared restaurant");
+      const entry = requireSite(destination, key);
+      for (const s of [name, ...(aliases ? String(aliases).split(/[／/]/) : [])])
+        label(key, entry, s);
       if (key.startsWith("p")) {
         if (!Object.hasOwn(source.categories, group)) throw Error(key + " unknown service type");
         if (group === "traffic") {
