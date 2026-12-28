@@ -27,7 +27,11 @@ export function openRouteRecovery({
   canExit = false,
 }: RouteRecoveryOptions) {
   // The caller supplies verified actions and rechecks the current request before applying one.
-  if (document.getElementById("routeRecovery")) return Promise.resolve(undefined);
+  // A native close event is queued. A second G press can arrive after the
+  // dialog hides and before its old event removes the element.
+  const existing = document.getElementById("routeRecovery") as HTMLDialogElement | null;
+  if (existing?.open) return Promise.resolve(undefined);
+  existing?.remove();
   const dialog = document.createElement("dialog");
   dialog.id = "routeRecovery";
   dialog.setAttribute("aria-labelledby", "routeRecoveryTitle");
