@@ -517,6 +517,54 @@ async function chatClearsControls(p: Page) {
   expect(covered).toEqual([]);
 }
 
+test("desktop resized after entry keeps world and private cards off the controls", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(75000);
+  const sender = await browser.newPage({ baseURL });
+  const checkCard = async (kind: string) => {
+    const card = page.locator("#chatFeed section").last();
+    await expect(card).toContainText(kind);
+    for (const [width, height] of [
+      [390, 844],
+      [320, 568],
+      [390, 640],
+      [720, 540],
+      [520, 410],
+      [568, 375],
+      [568, 320],
+      [1024, 720],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await expect(page.locator("body")).not.toHaveClass(/mobile/);
+      await expect(card).toBeInViewport({ ratio: 1 });
+      await chatClearsControls(page);
+    }
+  };
+  try {
+    await start(page);
+    await start(sender);
+    await expect(sender.locator(".friend-tag")).toHaveCount(1);
+    await sender.locator("#chatOpen").click();
+    await sender.getByLabel("聊天内容").fill("在校门口等你，一起去海边看看吧。");
+    await button(sender, "发送").click();
+    await checkCard("世界");
+    await button(sender, "关闭聊天").click();
+    await sender.locator(".friend-tag").click();
+    await expect(sender.locator(".cc-people")).toContainText("仅私聊");
+    await sender.getByLabel("聊天内容").fill("想去海韵听音乐会吗？我在大南校门等你。");
+    await button(sender, "发送").click();
+    await checkCard("私聊");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator("#chatFeed").getByText("回复", { exact: true }).click();
+    await expect(page.locator(".cc-people")).toContainText("仅私聊");
+  } finally {
+    await sender.close();
+  }
+});
+
 test("private greeting waves, receipts and replies stay between two of three people", async ({
   page,
   browser,

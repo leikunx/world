@@ -142,8 +142,14 @@ body.mobile #chatFeed {
     bottom: calc(var(--bottom) + 212px);
   }
 }
+/* Resizing a desktop window keeps the keyboard action row active. */
+@media (max-width: 880px) {
+  body:not(.mobile) #chatFeed {
+    bottom: calc(var(--bottom) + 122px);
+  }
+}
 @media (max-width: 519px) and (min-height: 640px) {
-  body.mobile #hud:has(#changeCar:not([hidden])) #chatFeed {
+  #hud:has(#changeCar:not([hidden])) #chatFeed {
     /* The compact car control sits 211px above the inset and is 44px tall. */
     bottom: calc(var(--bottom) + 211px + 44px + 10px);
   }
@@ -186,11 +192,22 @@ body.mobile #chatFeed {
     font-size: 13px;
   }
 }
+/* On a low desktop window the two upper docks leave space in the middle. */
+@media (min-width: 520px) and (max-width: 880px) and (max-height: 400px) {
+  body:not(.mobile) #chatFeed {
+    left: calc(var(--left) + 184px);
+    width: min(280px, calc(100vw - var(--left) - var(--right) - 324px));
+  }
+}
 /* Short phones put the online controls between the two flight pads. */
 @media (max-height: 360px) and (orientation: landscape) {
   body.mobile #hud:has(#actions.flying) #chatFeed {
     bottom: calc(var(--bottom) + 94px);
   }
+}
+/* A one-line title leaves room for replies above the keyboard controls. */
+@media (max-height: 360px) and (orientation: landscape),
+  (max-height: 400px) and (orientation: landscape) and (pointer: fine) {
   #chatFeed .cf-direct {
     display: grid;
     grid-template-columns: minmax(0, 36%) minmax(0, 1fr);
@@ -219,7 +236,7 @@ body.mobile #chatFeed {
   }
 }
 @media (max-height: 680px) and (orientation: portrait) {
-  body.mobile #chatFeed section:not(:last-child) {
+  #chatFeed section:not(:last-child) {
     display: none;
   }
 }
