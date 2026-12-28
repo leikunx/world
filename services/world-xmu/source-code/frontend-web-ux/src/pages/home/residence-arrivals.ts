@@ -1,4 +1,5 @@
 import { arcadeVisit, furongHouses } from "./furong-plan";
+import { furong13Entrance } from "./furong-upper";
 import { residencePorch as lingyunPorch } from "./lingyun-porches";
 import { shijingHome } from "./shijing-homes";
 
@@ -39,6 +40,7 @@ const furongDoors: Partial<Record<string, FurongDoor>> = {
 };
 
 export function residencePorch(key?: string) {
+  if (key === furong13Entrance.key) return furong13Entrance.access;
   const home = key && shijingHome(key);
   if (home) return home.access;
   const door = key ? furongDoors[key] : undefined;
@@ -56,7 +58,6 @@ const addresses: Record<string, [number, number, number, number, number, number]
   b382460: [-456.8, -100.5, -455.56, -110.46, -454.25, -104.4], // 南光八
   // Sight along the lane on the porch side of the rail at 芙蓉 7 and 丰庭 5.
   b389920: [-328.9, -32.6, -333.9, -24.5, -328.24, -25.53], // 芙蓉7
-  b389988: [-246.4, -207.8, -236.14, -214.53, -240.15, -209.8], // 芙蓉13
   b386918: [-646.4, -607.4, -639.32, -621.79, -641.9, -616.15], // 国光1
   b386920: [-622.9, -660.9, -616.47, -675.38, -618.95, -669.7], // 国光2
   b386922: [-606.8, -701.5, -611.51, -686.44, -609.05, -692.13], // 国光3
@@ -143,6 +144,10 @@ const addresses: Record<string, [number, number, number, number, number, number]
 };
 
 export function residenceArrival(key: string) {
+  if (key === furong13Entrance.key) {
+    const { x, z, walk, look, pitch, access } = furong13Entrance;
+    return { x, z, walk, look, pitch, access };
+  }
   const home = shijingHome(key);
   if (home) {
     const { x, z, walk, look, pitch, access } = home;

@@ -1,3 +1,4 @@
+import { furongTunnelGateHint } from "./furong-tunnel-gate";
 import { shijingHomeApproach } from "./shijing-homes";
 import { campusBank, campusBankAt } from "./public-places";
 import { bankCampusGuide, bankCampusGuideAt } from "./bank-campus-guide";
@@ -42,6 +43,7 @@ export const districtFronts = {
   },
   gates: courtyardGatePlaces,
   directionOnly: fengtingReferenceKey,
+  furongTunnelGateHint,
   shijingHomeApproach,
   bank: campusBank,
   bankAt: campusBankAt,

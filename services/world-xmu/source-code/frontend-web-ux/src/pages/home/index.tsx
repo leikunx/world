@@ -158,6 +158,9 @@ export function Home() {
         </div>
         <Actions />
         <button id="bankGuide" hidden></button>
+        <button id="muralVisit" aria-label="看墙绘" aria-keyshortcuts="H" hidden>
+          <kbd>H</kbd> 看墙绘
+        </button>
         <div className="walkHints">
           <div id="help"></div>
           <button id="target" disabled>

@@ -18,6 +18,8 @@ import { inPassage, terrainHeight, tunnelFloor, lakeLevel } from "./relief";
 import { dockHeading, dockPoint } from "./training-dock";
 import { dockView, viewpointName } from "./model-transfer";
 import { rememberMailboxPhoto } from "./mailbox-capture";
+import { frameMural, muralFocus, muralOffset, muralStory, muralTour } from "./mural-tour";
+import { muralViewControls } from "./mural-view-controls";
 import registry from "./reference-views.json" with { type: "json" };
 import { setLight, sunVector } from "./light-study";
 import * as T from "three";
@@ -171,7 +173,6 @@ export function viewpoints(
 ) {
   let index = -1;
   const bar = el("viewfinder");
-  const frame = framing(camera, bar);
   const menu = el("menu") as HTMLDialogElement;
   const place = el("placeStudy") as HTMLSelectElement;
   const lighting = el("lightStudy") as HTMLSelectElement;
@@ -179,6 +180,54 @@ export function viewpoints(
   const caption = el("caption");
   const photoTools = el("photoTools");
   const lensTools = el("lenses");
+  const scenePanel = el("sceneGuide");
+  const world = el("world");
+  const shutter = el("savePhoto") as HTMLButtonElement;
+  const muralKey = "scene-" + muralTour.id;
+  const mural = () => (place.value === muralKey ? muralFocus(index) : 0);
+  const canCapture = () => {
+    const number = mural();
+    return (
+      !number || (world.dataset.murals === "ready" && world.dataset.muralNumber === String(number))
+    );
+  };
+  const frame = framing(camera, bar, canCapture);
+  let muralControls: ReturnType<typeof muralViewControls> | undefined;
+
+  function updateMuralShutter() {
+    const ready = canCapture();
+    const disabled = ready ? "false" : "true";
+    if (shutter.getAttribute("aria-disabled") !== disabled) {
+      shutter.setAttribute("aria-disabled", disabled);
+    }
+    if (!shutter.disabled && (!ready || shutter.textContent !== "重试保存")) {
+      const text = ready
+        ? "保存照片"
+        : world.dataset.murals === "error"
+          ? "墙绘加载失败"
+          : "墙绘加载中";
+      if (shutter.textContent !== text) shutter.textContent = text;
+    }
+  }
+
+  function clearMuralView() {
+    if (!bar.hasAttribute("data-mural-focus")) return;
+    frame.cancelCapture();
+    muralControls?.hide();
+    bar.removeAttribute("data-mural-focus");
+    scenePanel.removeAttribute("data-active-mural");
+    delete bar.dataset.muralOffset;
+    delete world.dataset.selectedMural;
+    shutter.removeAttribute("aria-disabled");
+    if (!shutter.disabled) shutter.textContent = "保存照片";
+  }
+
+  el("resetPhoto").addEventListener("click", () => {
+    if (!mural()) return;
+    bar.dataset.muralOffset = "0";
+    muralControls?.indicate(0);
+    frame.cancelCapture();
+  });
   const statue = "陈嘉庚铜像";
   const frontStatue = 5;
   const statueGround = terrainHeight(chenCenter.x, chenCenter.z);
@@ -271,6 +320,7 @@ export function viewpoints(
   lighting.onchange = () => changeLight(lighting.selectedIndex);
   place.onchange = () => select(0);
   const select = (n: number, light?: number, playerFraming = false) => {
+    clearMuralView();
     frame.reset();
     playerStatueFraming = playerFraming;
     el("visitDock").hidden = !place.value.endsWith("水上训练基地");
@@ -303,6 +353,19 @@ export function viewpoints(
     if (place.value === statue) statueIndex = index;
     if (place.value === "scene-" + stationTour.id) requestStations();
     const scene = guide.display(index);
+    if (mural()) {
+      frame.cancelCapture();
+      muralControls ??= muralViewControls(scenePanel, (offset) => {
+        bar.dataset.muralOffset = String(offset);
+        frame.reset();
+        frame.cancelCapture();
+      });
+      bar.dataset.muralOffset = "0";
+      bar.setAttribute("data-mural-focus", "");
+      scenePanel.setAttribute("data-active-mural", "");
+      muralControls.show(muralStory(index), 0);
+      updateMuralShutter();
+    }
     if (scene) site.hidden = false;
     if (group) {
       changeLight(light ?? group[index]![7]);
@@ -339,6 +402,11 @@ export function viewpoints(
     if (!key) return;
     place.value = key;
     openView(Number(search.get("angle") ?? 1) - 1, game.daylight);
+  }
+  function openMural(angle: number) {
+    if (!muralFocus(angle)) return;
+    place.value = muralKey;
+    openView(angle, game.daylight);
   }
   const search = new URLSearchParams(location.search);
   const key = "gate-" + search.get("gate");
@@ -383,6 +451,7 @@ export function viewpoints(
   let bird: ReturnType<typeof import("./bird-view").birdView> | undefined;
   const close = () => {
     if (bird?.active()) bird.hide();
+    clearMuralView();
     guide.close();
     index = -1;
     frame.reset();
@@ -421,6 +490,7 @@ export function viewpoints(
       menu.close();
       el("hud").hidden = true;
       bar.hidden = false;
+      clearMuralView();
       bar.dataset.bird = "true";
       frame.reset();
       changeLight(0);
@@ -439,7 +509,7 @@ export function viewpoints(
   window.addEventListener(
     "keydown",
     (e) => {
-      if (index < 0) return;
+      if (index < 0 || muralControls?.storyOpen()) return;
       if (e.code === "Tab") return;
       if (
         (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) &&
@@ -530,7 +600,7 @@ export function viewpoints(
       // First widen the lens. If that is insufficient, move back along
       // the aisle at the same eye height, keeping the subject centred.
       const span = guideEntries.get(name)?.entry.chapters?.[index]?.span;
-      if (span && camera.aspect < 1.4) {
+      if (span && camera.aspect < 1.4 && !mural()) {
         const radius = span / (2 * camera.aspect);
         const needed = T.MathUtils.radToDeg(2 * Math.atan(radius / distance));
         camera.fov = Math.max(camera.fov, Math.min(98, needed));
@@ -549,24 +619,25 @@ export function viewpoints(
         const offset = (top + bottom - innerHeight) / innerHeight;
         camera.rotateX(Math.atan(offset * Math.tan(T.MathUtils.degToRad(camera.fov / 2))));
       }
-      // Fit the full painted band between the short-screen toolbars.
-      // The opposite face of the vault puts a hard limit on camera retreat.
-      if (name === "scene-furong-murals" && span && innerHeight < 650) {
-        const top = el("sceneGuide").getBoundingClientRect().bottom + 6;
-        const bottom = el("lenses").getBoundingClientRect().top - 6;
-        const room = Math.max(0.2, (bottom - top) / innerHeight);
-        const viewHeight = Math.max(
-          2 * distance * Math.tan(T.MathUtils.degToRad(camera.fov / 2)),
-          2.32 / room,
+      if (mural()) {
+        frameMural(
+          camera,
+          index,
+          {
+            width: world.clientWidth,
+            height: world.clientHeight,
+            top: Math.max(
+              scenePanel.getBoundingClientRect().bottom,
+              photoTools.getBoundingClientRect().bottom,
+            ),
+            bottom: Math.min(
+              lensTools.getBoundingClientRect().top,
+              bar.getBoundingClientRect().top,
+            ),
+          },
+          muralOffset(bar.dataset.muralOffset),
         );
-        camera.fov = T.MathUtils.radToDeg(2 * Math.atan(viewHeight / (2 * distance)));
-        camera.translateY(
-          T.MathUtils.clamp(
-            ((top + bottom - innerHeight) * viewHeight) / (2 * innerHeight),
-            -0.82,
-            1.4,
-          ),
-        );
+        updateMuralShutter();
       }
       // The front photograph has the lowest line of gold near the lower edge.
       // Portrait controls sit below it. The landscape controls sit to its right.
@@ -655,7 +726,7 @@ export function viewpoints(
     return (blob: Blob) => rememberMailboxPhoto(blob, { x, z, name });
   }
   const capture = () => frame.capture(prepareMailboxPhoto);
-  return { update, capture, initial, focus, inFrame, readInscription, openMuseum };
+  return { update, capture, initial, focus, inFrame, readInscription, openMuseum, openMural };
 }
 
 function compose(camera: T.PerspectiveCamera, sun: T.DirectionalLight, index: number) {

@@ -1,5 +1,7 @@
+import { haiyunStudentApproach, haiyunStudentKey } from "../../../../backend-service/landmarks";
 import { legacySites, siteById, type Site } from "../../../../backend-service/social-sites";
 import { chemistryLinkFooting } from "./chemistry-link-status";
+import { atNorthGate } from "./haiyun-gate-location";
 import { furongEastGateAt, furongEastGatePlace } from "./furong-east-gate";
 import type { Game } from "./game";
 import { canteen } from "./nanguang-plan";
@@ -9,20 +11,29 @@ import { campusBank, campusBankAt, campusMarket, campusMarketAt } from "./public
 import { sanjiaPlazaStopId } from "./sanjia-plaza";
 import { atSanjiaPlaza } from "./sanjia-plaza-location";
 import { shijingHomeApproach } from "./shijing-homes";
+import { tunnelFacilityCard } from "./tunnel-facilities";
 import { furongTunnelLandmarkId } from "./tunnel-progress";
 
 const canteenKey = "b382450";
 const stairKey = "nanguang-garden";
 const plazaKey = "stop-" + sanjiaPlazaStopId;
-const tunnelKey = legacySites[furongTunnelLandmarkId];
+export const furongTunnelPassportKey = legacySites[furongTunnelLandmarkId];
 const furongFrontageKeys = new Set(["b389931", "b389938", "b389942"]);
 
-const referenceKeys = new Set(["p389945", "p389973", furongEastGatePlace.key]);
+const referenceKeys = new Set(["p389945", "p389973", furongEastGatePlace.key, "g-north"]);
 export function isPassportReference(key: string | number | undefined) {
   if (typeof key !== "string") return false;
-  if (referenceKeys.has(key) || campusBank(key) || campusMarket(key)) return true;
+  if (referenceKeys.has(key) || campusBank(key) || campusMarket(key) || tunnelFacilityCard(key))
+    return true;
   const site = siteById(key);
   return !!site && isArchivalNumberedBuilding(site);
+}
+
+export function passportArrivalSite(arrival: string | number, nearby: Site[], preferred?: Site) {
+  if (isPassportReference(arrival)) return;
+  const key = typeof arrival === "string" ? arrival : legacySites[arrival];
+  const site = arrival === -1 ? (preferred ?? nearby[0]) : key && siteById(key);
+  return site && nearby.includes(site) ? site : undefined;
 }
 
 const cos = Math.cos(canteen.yaw);
@@ -51,11 +62,13 @@ export function passportCandidates(
 
   if (game.underground) {
     // The west-portal passport keeps its existing server-verified range.
-    const stamp = game.walkingOnGround && nearby.find(({ key }) => key === tunnelKey);
+    const stamp = game.walkingOnGround && nearby.find(({ key }) => key === furongTunnelPassportKey);
     return stamp ? { sites: [stamp], preferred: stamp } : { sites: [] };
   }
 
   const { x, z } = game.subject;
+  if (atNorthGate(x, z)) return { sites: [] };
+
   const onFoot = game.walkingOnGround;
   const support = onFoot ? game.footSupport : undefined;
   const supported = !!support?.floor;
@@ -72,6 +85,7 @@ export function passportCandidates(
   const stairs = outdoor && !!nanguangTrailArea(x, z);
   const plaza = outdoor && atSanjiaPlaza(x, z);
   const dining = onFoot && atCanteen(x, z, supported);
+  const student = outdoor && haiyunStudentApproach(x, z);
   if (stairs) {
     // The walkable foot path is behind Furong 1, away from its doors.
     const stamp = nearby.find(({ key }) => key === stairKey);
@@ -82,12 +96,15 @@ export function passportCandidates(
   const frontage = porch && furongFrontageKeys.has(porch.key) ? porch.key : undefined;
   const sites = nearby.filter(
     (site) =>
-      site.key !== tunnelKey &&
+      site.key !== furongTunnelPassportKey &&
+      !tunnelFacilityCard(site.key) &&
+      (site.key !== haiyunStudentKey || student) &&
       !isArchivalNumberedBuilding(site) &&
       (!furongFrontageKeys.has(site.key) || site.key === frontage) &&
       (site.key !== canteenKey || dining) &&
       (site.key !== plazaKey || plaza),
   );
   const local = plaza ? plazaKey : dining ? canteenKey : frontage;
-  return { sites, preferred: sites.find(({ key }) => key === local) };
+  const preferred = student && (!focus || focus === haiyunStudentKey) ? haiyunStudentKey : local;
+  return { sites, preferred: sites.find(({ key }) => key === preferred) };
 }

@@ -1,0 +1,123 @@
+#muralViewControls {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  margin-top: 6px;
+}
+#muralViewControls [role="group"] {
+  display: flex;
+  gap: 3px;
+}
+#sceneGuide #muralViewControls button {
+  width: auto;
+  height: 34px;
+  padding-inline: 8px;
+  border-radius: 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+#muralViewControls button[aria-pressed="true"] {
+  color: #102b3c;
+  background: #86ead5;
+}
+#viewfinder[data-mural-focus] #savePhoto[aria-disabled="true"] {
+  opacity: 0.62;
+  cursor: default;
+}
+
+@media (max-width: 570px) {
+  #viewfinder[data-mural-focus] {
+    padding-inline: 5px;
+  }
+  #viewfinder[data-mural-focus] :is(#backView, #nextView) {
+    width: 34px;
+  }
+  #viewfinder[data-mural-focus] :is(#visitSite, #endView) {
+    padding-inline: 6px;
+    margin: 0;
+  }
+  #viewfinder[data-mural-focus] #caption {
+    padding-inline: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  #viewfinder[data-mural-focus] #caption span {
+    display: none;
+  }
+  #viewfinder[data-mural-focus] #photoTools span {
+    display: none;
+  }
+  #viewfinder[data-mural-focus] #photoZoom {
+    width: min(22vw, 94px);
+  }
+  #viewfinder[data-mural-focus] #lenses {
+    width: calc(100vw - var(--left) - var(--right));
+    justify-content: center;
+  }
+  #viewfinder[data-mural-focus] #lightStudy {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 660px) and (max-height: 550px) {
+  #sceneGuide[data-active-mural] {
+    width: auto;
+  }
+}
+
+#muralStory {
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  background: #142936;
+  color: #eef3f5;
+  line-height: 1.55;
+  touch-action: pan-y;
+}
+#muralStory :is(h2, h3, p, ul, dl) {
+  margin: 0;
+}
+#muralStory h2 {
+  margin-bottom: 5px;
+  font-size: 21px;
+}
+#muralStory h3 {
+  font-size: 15px;
+}
+#muralStory dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 12px;
+  margin-block: 12px;
+  font-size: 13px;
+}
+#muralStory dd {
+  margin: 0;
+  color: #bfd5e1;
+}
+#muralStory ul {
+  padding: 0;
+  list-style: none;
+}
+#muralStory li {
+  display: grid;
+  margin-top: 6px;
+  font-size: 13px;
+}
+#muralStory a {
+  color: #9beede;
+}
+#muralStory time {
+  color: #bfd5e1;
+}
+#muralStory form {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+#muralStory button {
+  min-height: 44px;
+  padding-inline: 15px;
+  border-radius: 22px;
+  color: #163343;
+  background: #ffda82;
+  font-weight: 650;
+}

@@ -1,17 +1,24 @@
 import { table } from "./social-table";
-import { nanputuoApproach, nanputuoBounds, nanputuoKey, nanputuoNeighbors } from "./landmarks";
+import {
+  haiyunStudentApproach,
+  haiyunStudentArrival,
+  haiyunStudentKey,
+  nanputuoApproach,
+  nanputuoBounds,
+  nanputuoKey,
+  nanputuoNeighbors,
+} from "./landmarks";
 export type Point3 = { x: number; z: number; y: number };
 export const sites = table.rows.map(
   ([key, name, kind, x, z, walkX, walkZ, ceiling, doors, outline]) => ({
     key,
     name,
     kind,
-    x,
-    z,
-    walkX,
-    walkZ,
+    ...(key === haiyunStudentKey
+      ? { ...haiyunStudentArrival, walkX: haiyunStudentArrival.x, walkZ: haiyunStudentArrival.z }
+      : { x, z, walkX, walkZ }),
     ceiling,
-    doors,
+    doors: key === haiyunStudentKey ? [] : doors,
     outline,
   }),
 );
@@ -50,6 +57,7 @@ for (const s of sites) {
 export function metres(s: Site, p: Point3) {
   const { x, z } = p;
   if (p.y > s.ceiling) return Infinity;
+  if (s.key === haiyunStudentKey) return haiyunStudentApproach(x, z) ? 0 : Infinity;
   if (s.key === nanputuoKey || nanputuoNeighbors.has(s.key)) {
     const approach = nanputuoApproach(x, z);
     if (approach) {

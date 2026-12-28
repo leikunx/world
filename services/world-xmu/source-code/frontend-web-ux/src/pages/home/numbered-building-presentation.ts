@@ -1,3 +1,4 @@
+import { furongUpperArchives } from "./furong-upper";
 import { isUnverifiedBuildingName } from "./numbered-building-name";
 
 type SiteIdentity = { key: string; name: string };
@@ -129,6 +130,7 @@ const references: Readonly<Partial<Record<string, ExteriorReference>>> = {
     archiveOnly: true,
     approach: { walk: [-204.5, -94.6], look: [-194.55, -96.6], pitch: -0.19 },
   },
+  ...furongUpperArchives,
   "osm-560033616": {
     displayName: "东苑路 · 矮挡墙窗列外",
     aliases: ["东苑路矮挡墙", "东苑路红砖窗列"],

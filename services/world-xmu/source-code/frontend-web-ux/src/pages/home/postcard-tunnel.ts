@@ -1,164 +1,8 @@
 import { diningPortal, haiyunPortal } from "./furong-portal";
-import * as T from "three";
-import { type Campus, post, round } from "./campus";
-import { canopy } from "./plants";
+import { furongTunnelGateCues } from "./furong-tunnel-gate";
+import { type Campus, round } from "./campus";
 import { hedge } from "./postcard-garden";
 import { tunnelFloor, tunnelYaw, tunnelZ } from "./relief";
-
-// A folded, lobed ivy leaf. All tendrils share the same small mesh.
-const ivyLeaf = new T.BufferGeometry();
-ivyLeaf.setAttribute(
-  "position",
-  new T.Float32BufferAttribute(
-    [
-      0, 0.04, 0.21, 0, 0.69, 0, -0.61, 0.47, 0.05, -0.44, 0.19, 0, -0.83, -0.26, 0.05, -0.32,
-      -0.31, 0, 0, -1, 0, 0.32, -0.31, 0, 0.83, -0.26, 0.05, 0.44, 0.19, 0, 0.61, 0.47, 0.05,
-    ],
-    3,
-  ),
-);
-ivyLeaf.setIndex(Array.from({ length: 10 }, (_, k) => [0, k + 1, 1 + ((k + 1) % 10)]).flat());
-ivyLeaf.computeVertexNormals();
-
-function ivy(c: Campus) {
-  const colors = ["#607435", "#668339", "#77913e", "#95a944", "#465e31"];
-  // Allow a clear rectangle around the inscription. The upper wall and
-  // both returns carry a thicker layer of leaves than the stone voussoirs.
-  for (let j = 0; j <= 31; j++) {
-    const x = -6.52 + j * 0.42;
-    const hem = Math.abs(x) < 2.7 ? 6.64 : Math.max(2.73, 8.32 - Math.abs(x));
-    for (let k = 0; k < 12; k++) {
-      const y = 9.31 - 0.584 * k;
-      if (y < hem - 0.54 * c.rnd()) break;
-      if (k > 1 && c.rnd() < 0.24) continue;
-      c.add(
-        canopy,
-        x + 0.33 * (c.rnd() - 0.5),
-        y,
-        1.085 + 0.058 * c.rnd(),
-        (x < 1.5 ? 0.21 : 0.52) * (0.66 + 0.52 * c.rnd()),
-        (x < 1.5 ? 0.25 : 0.77) * (0.65 + 0.41 * c.rnd()),
-        1,
-        colors[(j + k * 3) % colors.length]!,
-        (c.rnd() - 0.5) * 0.53,
-        c.rnd() * Math.PI,
-        0.18 * (c.rnd() - 0.5),
-      );
-    }
-  }
-  // Fine stems run down the face in loose, overlapping loops.
-  for (let j = 0; j < (c.high ? 32 : 19); j++) {
-    const x0 = (c.rnd() - 0.5) * 12.77;
-    const bottom = Math.abs(x0) < 3 ? 6.18 : Math.max(2.48, 7.74 - Math.abs(x0));
-    let x = x0,
-      y = 9.436;
-    const n = 4 + Math.floor((9.4 - bottom) * 1.94);
-    for (let i = 1; i <= n; i++) {
-      const u =
-          x0 +
-          0.207 * Math.sin(i * (0.511 + 0.25 * Math.cos(j * 2.7)) + j) +
-          0.067 * Math.cos(i * 2.71 + j * 3.2),
-        v = 9.43 - ((9.43 - bottom) * i) / n;
-      const z = 1.184 + 0.046 * Math.sin(j * 1.6);
-      c.add(
-        post,
-        (x + u) / 2,
-        (y + v) / 2,
-        z,
-        0.0075,
-        Math.hypot(u - x, v - y) + 0.013,
-        0.0075,
-        "#584931",
-        0,
-        Math.atan2(x - u, v - y),
-      );
-      for (let k = 0; k < (c.high ? 4 : 1); k++) {
-        const t = c.rnd(),
-          r = 0.011 + 0.029 * c.rnd();
-        c.add(
-          ivyLeaf,
-          x + t * (u - x),
-          y + t * (v - y),
-          z + 0.043 * c.rnd(),
-          r,
-          r,
-          r,
-          colors[(j + k) % 5]!,
-          0.68 * (c.rnd() - 0.5),
-          1.72 * (c.rnd() - 0.5),
-        );
-      }
-      x = u;
-      y = v;
-    }
-  }
-  // Individual shoots curl around the lower lip, not through the
-  // usable headroom. Height follows the actual ellipse in tunnel.py.
-  for (let j = 0; j < 29; j++) {
-    const a = 1.04 * Math.sin(j * 2.39);
-    const span = 0.284 + 0.62 * (0.5 + 0.5 * Math.cos(j * 3.12 + 1.76));
-    let x = 4.19 * Math.sin(a),
-      y = 1.24 + 3.68 * Math.cos(a);
-    for (let i = 1; i <= 6; i++) {
-      const u = x + 0.084 * Math.sin(j * 0.74 + 1.3 * i) + 0.045 * Math.sin(j * 5.29);
-      const v = y - span / 6;
-      const z = 1.154 + 0.076 * Math.cos(j * 2.81) + 0.018 * i;
-      c.add(
-        post,
-        (x + u) / 2,
-        (y + v) / 2,
-        z,
-        0.01,
-        Math.hypot(u - x, v - y) + 0.018,
-        0.01,
-        "#553926",
-        0,
-        Math.atan2(x - u, v - y),
-      );
-      if ((j + i) % 4 !== 2) {
-        const r = 0.042 + 0.013 * Math.sin(i * 8.2 + j);
-        c.add(
-          ivyLeaf,
-          u + 0.024 * Math.sin(i * 6),
-          v,
-          z + 0.011,
-          r,
-          r * 1.45,
-          r,
-          colors[(j + i) % 5]!,
-          Math.sin(i + j) * 0.54,
-          Math.cos(i * 2.1) * 0.92,
-        );
-      }
-      x = u;
-      y = v;
-    }
-  }
-  // Keep foliage clear of the four gold letters and the usable opening.
-  for (let j = -34; j <= 34; j++) {
-    const a = j * 0.034,
-      x = 4.43 * Math.sin(a),
-      y = 1.24 + 3.645 * Math.cos(a);
-    const r = 0.1 + 0.19 * c.rnd();
-    c.add(canopy, x, y, 1.211, r * 1.54, r, 1, colors[Math.abs(j) % 5]!, 0, -a, 0.183);
-    const n = c.high ? 7 : 3;
-    for (let k = 0; k < n; k++) {
-      const s = 0.038 + 0.038 * c.rnd();
-      c.add(
-        ivyLeaf,
-        x + (c.rnd() - 0.5) * 0.31,
-        y + (c.rnd() - 0.5) * 0.25,
-        1.22 + 0.055 * c.rnd(),
-        s,
-        s,
-        s,
-        colors[(34 + j + k) % 5]!,
-        c.rnd() - 0.5,
-        (c.rnd() - 0.5) * 2.06,
-      );
-    }
-  }
-}
 
 function crossing(c: Campus) {
   diningPortal(c);
@@ -212,10 +56,10 @@ export function tunnelGarden(c: Campus) {
   // Plant against the portal, beneath the hillside sampled above the bore.
   c.base = tunnelFloor;
   c.place(-198.4, tunnelZ(-198.4), tunnelYaw - Math.PI / 2);
-  ivy(c);
   crossing(c);
   c.place(805.4, tunnelZ(805.4), tunnelYaw + Math.PI / 2);
   haiyunPortal(c);
+  furongTunnelGateCues(c);
   // West face of the existing building above the portal, between floors.
   c.place(-189.15, -121.95, 0.195 - Math.PI / 2);
   c.sign("后 勤 服 务 综 合 楼", 2.37, 10.153, 7.512, 6.81, 0.934, "transparent", "#ac8347");

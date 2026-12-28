@@ -17,6 +17,13 @@ import { travelTarget } from "./atlas";
 import type { Scene } from "three";
 import { exitPath, traceSteps, type WalkPoint } from "./walking-exit";
 import { WalkingMarks } from "./walking-marks";
+import {
+  boreDestinationClear,
+  isBoreWalkPoint,
+  walkWithinBore,
+  type WalkSurfacePoint,
+} from "./tunnel-walk";
+import type { Support } from "./walk-surfaces";
 import { archAxis, archStart, teachingCourt, teachingPoint } from "./zengcuoan-plan";
 import { eastPaths } from "./east-plan";
 import {
@@ -203,7 +210,10 @@ export function walkClear(
   const steps = pieces * Math.max(1, Math.ceil(length / pieces / 0.58));
   let height = terrainHeight(from.x, from.z);
   const last = { x: from.x, z: from.z };
-  let wasStep = false;
+  let previous: Support | undefined;
+  const shoulder = Math.min(0.22, Math.max(0, clearance - 0.42)) / (length || 1);
+  const sideX = (from.z - to.z) * shoulder;
+  const sideZ = (to.x - from.x) * shoulder;
   for (let i = 0; i <= steps; i++) {
     const t = i / steps,
       x = from.x * (1 - t) + to.x * t,
@@ -218,17 +228,39 @@ export function walkClear(
     const support = plan.walks?.sample(x, z);
     if (support?.floor) return false;
     const nearby = plan.walks?.nearby(x, z);
-    if (nearby && !(i && (wasStep || support))) {
+    if (nearby && !(i && (previous || support))) {
       const y = plan.kerbHeight?.(x, z) ?? terrainHeight(x, z);
       if (plan.walks!.blocked(x, z, y + 0.04, y + 1.78, r)) return false;
     }
-    if (i && (wasStep || nearby)) {
+    if (i && (previous || nearby)) {
       // Even when both endpoints are on the road, their chord can clip
       // a high landing. Use the walker's substeps in the indexed cells.
       const step = traceSteps(plan, last, { x, z }, starting);
       if (step === null || step?.floor) return false;
+      if (shoulder && plan.walks) {
+        // A centre trace can slide through the corner of a single tread.
+        // Check both sides of the walking corridor where a stair can
+        // change the support height between rendered frames.
+        for (const side of [-1, 1]) {
+          const dx = side * sideX;
+          const dz = side * sideZ;
+          const edge = { x: x + dx, z: z + dz };
+          const begin = { x: last.x + dx, z: last.z + dz };
+          if (
+            !(
+              support?.deck.count ||
+              previous?.deck.count ||
+              plan.walks.sample(edge.x, edge.z)?.deck.count ||
+              plan.walks.sample(begin.x, begin.z)?.deck.count
+            )
+          )
+            continue;
+          const edgeSupport = traceSteps(plan, begin, edge, starting);
+          if (edgeSupport === null || edgeSupport?.floor) return false;
+        }
+      }
     }
-    wasStep = !!support;
+    previous = support;
     last.x = x;
     last.z = z;
     const h = terrainHeight(x, z);
@@ -332,7 +364,7 @@ function laneDistance(from: Point, to: Point, gap = distance(from, to)) {
 }
 
 function shortcut(plan: Game, from: WalkPoint, to: WalkPoint) {
-  if (skipsNanguangStairBend(from, to)) return false;
+  if (isBoreWalkPoint(to) || skipsNanguangStairBend(from, to)) return false;
   if (crossesDananBusYard(from, to)) return false;
   if (westVillageRoadExposure(from, to) > 1.5 && !westVillageCrossingAhead(from, to)) return false;
   return roadClear(plan, from, to, true);
@@ -342,11 +374,11 @@ function shortcut(plan: Game, from: WalkPoint, to: WalkPoint) {
 // accepting input. Keep the graph immutable across independent searches.
 export function* walkingRoute(
   g: Game,
-  id: number | Point,
+  id: number | WalkSurfacePoint,
   nearTraffic?: Point,
 ): Generator<void, WalkPoint[] | undefined> {
   const stop = typeof id === "number" ? stops[id] : id;
-  if (!stop) return;
+  if (!stop || (isBoreWalkPoint(id) && !boreDestinationClear(id))) return;
   const plan = walkingSurvey(g);
   const busAt = g.busAt;
   // Keep the long-distance graph stable. At the terminal and on a recovery
@@ -357,10 +389,14 @@ export function* walkingRoute(
         (!!nearTraffic && Math.abs(x - nearTraffic.x) < 52 && Math.abs(z - nearTraffic.z) < 52)) &&
       busAt(x, z, r, h);
   const support = g.footSupport;
-  const stairs = support?.floor ? yield* exitPath(plan, g.subject, support) : [];
+  const stairs =
+    support && (support.floor || (nearTraffic && support.deck.count))
+      ? yield* exitPath(plan, g.subject, support)
+      : [];
   if (!stairs) return;
   const start = stairs.at(-1) ?? { x: g.subject.x, z: g.subject.z };
   if (!g.underground && throughFengtingWallGap(start)) return;
+  if (g.underground && isBoreWalkPoint(id)) return stairs.concat(walkWithinBore(start, id));
   const route = yield* outside(plan, start, g.underground, stop, id, !!nearTraffic);
   if (route) return stairs.concat(route);
 }
@@ -370,7 +406,7 @@ function* outside(
   start: Point,
   underground: boolean,
   stop: Point,
-  id: number | Point,
+  id: number | WalkSurfacePoint,
   detour: boolean,
 ) {
   // A directory pin represents a walkable entrance, not a stamp radius.
@@ -390,7 +426,7 @@ function* outside(
   }
   const target = typeof id === "number" ? travelTarget(plan, stop, id) : id;
   const path = yield* findPath(roads, plan, start, underground, target, id);
-  if (typeof id === "number" && (!detour || path)) return path;
+  if ((typeof id === "number" && (!detour || path)) || (path && isBoreWalkPoint(id))) return path;
   const length = (line: Point[]) =>
     line.reduce((sum, p, i) => sum + laneDistance(line[i - 1] ?? start, p), 0);
   if (
@@ -417,8 +453,8 @@ function* findPath(
   plan: Game,
   start: Point,
   underground: boolean,
-  target: Point,
-  id: number | Point,
+  target: WalkSurfacePoint,
+  id: number | WalkSurfacePoint,
   connections?: Connections,
 ): Generator<void, Point[] | undefined> {
   // A player or destination on the lawn can always reach the public path.
@@ -426,6 +462,7 @@ function* findPath(
     connections || onArtsLawn(start.x, start.z) || onArtsLawn(target.x, target.z)
       ? guidedClear
       : roadClear;
+  const bore = isBoreWalkPoint(target) ? target : undefined;
   const range = typeof id === "number" ? stampRadius(id) - 1.4 : 0;
   const gap = (p: Point) =>
     typeof id === "number" ? plan.landmarkDistance(id, p) : distance(p, target);
@@ -472,16 +509,22 @@ function* findPath(
     const p = cur.p;
     if (best.get(p)! < cur.length) continue;
     if (cur.score >= total) break;
-    const finish = distance(p, target);
-    if (gap(p) < range || (pavedArrival && finish < 0.001)) return trace(start, cur);
-    if (finish < 75 && (!pavedArrival || onResidencePaving(p))) {
-      const length = cur.length + laneDistance(p, target, finish) * 1.12;
-      if (length < total && clear(plan, p, target)) {
-        shortest = cur;
-        total = length;
+    if (bore) {
+      // Only a portal can enter the bore. A road on the hill above it
+      // may share the same plan coordinates as the viewing stop.
+      if (p.portal) return trace(start, cur).concat(bore);
+    } else {
+      const finish = distance(p, target);
+      if (gap(p) < range || (pavedArrival && finish < 0.001)) return trace(start, cur);
+      if (finish < 75 && (!pavedArrival || onResidencePaving(p))) {
+        const length = cur.length + laneDistance(p, target, finish) * 1.12;
+        if (length < total && clear(plan, p, target)) {
+          shortest = cur;
+          total = length;
+        }
       }
+      if (p.portal) visit(p.portal, cur.length + distance(p, p.portal), cur);
     }
-    if (p.portal) visit(p.portal, cur.length + distance(p, p.portal), cur);
     const next = roads.neighbors(p, !p.way ? 9 : typeof id === "number" ? 10 : 19);
     if (connections) next.push(...connections.around(p));
     for (const n of next) {
@@ -498,6 +541,7 @@ function* findPath(
 const yieldSeconds = 0.55;
 const stalledSeconds = 2.2;
 const recoverySeconds = 7;
+const retreatReach = 0.45;
 const coachRecheckMs = 500;
 type CoachBlockage = { from: Point; aim: Point };
 const bypassPavements = [...dananPedestrianPaths, ...westVillagePedestrianPaths];
@@ -535,9 +579,12 @@ export class WalkingGuide {
   private stalled = 0;
   private yielding = false;
   private failure?: string;
+  private retreat?: { point: WalkPoint; fromTread: boolean };
   constructor(
     private g: Game,
-    readonly id: number | (Point & Pick<WalkTarget, "entrance" | "outlineCenter" | "pitch">),
+    readonly id:
+      | number
+      | (WalkSurfacePoint & Pick<WalkTarget, "entrance" | "outlineCenter" | "pitch">),
     private readonly exactArrival = false,
   ) {
     this.from = { ...g.subject };
@@ -555,6 +602,7 @@ export class WalkingGuide {
     this.obstacleCount = this.g.obstacles.length;
     this.checked = undefined;
     this.retry = undefined;
+    this.retreat = undefined;
     this.trafficWait = 0;
     this.coachBlockage = undefined;
     this.coachSearch = undefined;
@@ -583,8 +631,19 @@ export class WalkingGuide {
   private get routeDistance() {
     return this.aim ? this.lengths[this.index]! + distance(this.g.subject, this.aim) : undefined;
   }
+  get retreatPoint() {
+    return this.retreat?.point;
+  }
   get statusMessage() {
-    if (this.failure) return this.failure;
+    if (this.failure) {
+      const point = this.retreatPoint;
+      if (!point) return this.failure;
+      const offset = angleDiff(this.bearing(point), this.g.view);
+      const side = ["前", "右前", "右", "右后", "后", "左后", "左", "左前"][
+        (Math.round(offset / (Math.PI / 4)) + 8) % 8
+      ];
+      return this.failure + " · 箭头在视角" + side + "方";
+    }
     if (!this.following) return;
     if (this.recovery && this.search) return "前路受阻，正在查找步行绕路";
     if (this.yielding)
@@ -648,20 +707,27 @@ export class WalkingGuide {
     const p = this.g.subject;
     const coach = traffic ? this.coachBlockage : undefined;
     const aim = coach?.aim ?? this.aim ?? this.recovery?.blocked ?? p;
+    const support = this.g.footSupport;
     const step = Math.PI / 4;
     const away = Math.round((this.bearing(aim) + Math.PI) / step);
     const retreat = [3, 1.5]
       .flatMap((reach) =>
         [0, 1, -1, 2, -2, 3, -3, 4].map((turn) => {
           const heading = (away + turn) * step;
-          return { x: p.x + Math.sin(heading) * reach, z: p.z - Math.cos(heading) * reach };
+          return {
+            x: p.x + Math.sin(heading) * reach,
+            z: p.z - Math.cos(heading) * reach,
+            floor: support?.floor,
+          };
         }),
       )
-      .find((point) =>
-        traffic
-          ? this.clearBypass(p, point, true)
-          : this.g.loadedAt?.(point) !== false && walkClear(this.g, p, point, true),
-      );
+      .find((point) => {
+        if (traffic) return this.clearBypass(p, point, true);
+        if (this.g.loadedAt?.(point) === false) return false;
+        if (!support) return walkClear(this.g, p, point, true);
+        const to = traceSteps(this.g, { ...p, floor: support.floor }, point, true);
+        return to !== null && (to?.floor ?? 0) === support.floor && !to?.deck.count;
+      });
     this.blockedLine = coach ? { line: this.line, index: this.index } : undefined;
     this.bypass = undefined;
     this.following = false;
@@ -683,6 +749,7 @@ export class WalkingGuide {
         ? "已退出跟随，请等公交让出通道"
         : "已退出跟随，通道暂不可通行";
     this.retry = { x: p.x, z: p.z };
+    this.retreat = retreat ? { point: retreat, fromTread: !!support?.deck.count } : undefined;
   }
   private checkProgress(dt: number, forward: number) {
     const point = this.g.subject;
@@ -718,6 +785,7 @@ export class WalkingGuide {
   }
   private preciseTurn(p: Point) {
     const next = this.line[this.index + 1];
+    if (next && isBoreWalkPoint(next)) return !this.g.underground;
     // Keep the current waypoint if turning from the player's position
     // would cut across an uncleared corner. Stay exact at stair landings
     // as well. The long tunnel link is not a surface shortcut.
@@ -900,7 +968,14 @@ export class WalkingGuide {
     if (this.retry) {
       const coach = this.coachBlockage;
       const leftWallGap = throughFengtingWallGap(this.retry) && !throughFengtingWallGap(p);
-      const moved = leftWallGap || distance(this.retry, p) > (coach ? 2 : this.failure ? 3 : 10);
+      const reachedRetreat =
+        this.retreat &&
+        distance(this.retreat.point, p) < retreatReach &&
+        (!this.retreat.fromTread || !support?.deck.count);
+      const moved =
+        leftWallGap ||
+        reachedRetreat ||
+        distance(this.retry, p) > (coach ? 2 : this.failure ? 3 : 10);
       let cleared = false;
       if (coach && now >= this.recheckCoachAt && !moved) {
         // Only poll the previously occupied leg. A parked coach should
@@ -917,6 +992,7 @@ export class WalkingGuide {
           this.index = route.index;
           this.from = { ...p };
           this.retry = undefined;
+          this.retreat = undefined;
           this.checked = undefined;
           this.dirty = true;
         } else this.reroute(coach ? { x: p.x, z: p.z } : undefined);
@@ -945,7 +1021,13 @@ export class WalkingGuide {
         }
       } while (performance.now() < end);
     }
-    if (!this.aim) return;
+    if (!this.aim) {
+      if (this.retreat && (!this.checked || distance(this.checked, p) > 0.08)) {
+        this.checked = { ...p };
+        this.dirty = true;
+      }
+      return;
+    }
     if (this.detour && this.remaining! < this.explainUntil) this.detour = undefined;
     if (
       this.plan.obstacles !== this.g.obstacles ||
@@ -1008,7 +1090,7 @@ export class WalkingGuide {
     if (old !== this.index) this.from = { ...p };
     const prev = this.from;
     const inTunnel = distance(prev, to) > 900 && Math.abs(p.z - tunnelZ(p.x)) < 4.2;
-    if (inTunnel) return;
+    if (inTunnel || isBoreWalkPoint(to)) return;
     const drift = distanceToSegment(p.x, p.z, [prev.x, prev.z], [to.x, to.z]);
     // On a segment we already checked, sampling it from a slightly different
     // origin can catch the outside margin of a corner and cause a false turn.
@@ -1020,11 +1102,13 @@ export class WalkingGuide {
     }
   }
   project(scene: Scene, visible: boolean) {
-    const show = visible && !!this.aim;
+    const retreat = this.retreatPoint;
+    const show = visible && !!(this.aim || retreat);
     if (this.marks) this.marks.mesh.visible = show;
     if (!show || !this.dirty) return;
     this.marks ??= new WalkingMarks(scene);
-    this.marks.draw(this.g, this.line, this.index, this.remaining!);
+    if (retreat) this.marks.drawRetreat(this.g, retreat);
+    else this.marks.draw(this.g, this.line, this.index, this.remaining!);
     this.dirty = false;
   }
   dispose() {

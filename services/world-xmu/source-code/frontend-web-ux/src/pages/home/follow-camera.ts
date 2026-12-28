@@ -20,6 +20,14 @@ import {
 import { terrainHeight, tunnelZ, tunnelFloor, lakeLevel } from "./relief";
 import { furongPlazaFraming } from "./furong-plaza";
 import { furongCameraSight } from "./furong-camera";
+import {
+  tunnelBodyGap,
+  tunnelBoomLimit,
+  tunnelLensBlocked,
+  tunnelLensRadius,
+  tunnelPivot,
+  tunnelReach,
+} from "./tunnel-camera";
 import { qinyeArrivalShoulder } from "./qinye-front";
 import { canReadInscription } from "./chen-plaza";
 import {
@@ -288,7 +296,7 @@ export function follow(
   // Frame the parked car beside the walker without hiding a wheel behind
   // the avatar. Blend out when turning away or moving past the car.
   let carShift = 0;
-  if (onFoot && !support && !game.framingArrival) {
+  if (onFoot && !under && !support && !game.framingArrival) {
     const dx = game.car.x - x,
       dz = game.car.z - z;
     const amount =
@@ -402,22 +410,30 @@ export function follow(
       : damp(chase.yanwuBoomVertical, laneVertical, 12, dt)
     : undefined;
   const boomVertical = chase.yanwuBoomVertical ?? vertical;
+  const tunnelWalk = onFoot && under;
+  const nearVolume = tunnelWalk ? tunnelLensRadius(camera.near, fov, camera.aspect) : 0;
+  const bodyGap = tunnelWalk ? tunnelBodyGap(camera.near, vertical, mech) : 0;
+  if (tunnelWalk) ({ x, z } = tunnelPivot(x, focus, z, nearVolume));
   const blocked = (cx: number, y: number, cz: number, radius = 0.16) => {
+    if (under)
+      return tunnelWalk
+        ? tunnelLensBlocked(cx, y, cz, nearVolume)
+        : Math.abs(cz - tunnelZ(cx)) > 3.52 || y > tunnelFloor + 3.94 || y < tunnelFloor + 0.3;
     const clearance = y - (game.bridges?.ground(cx, cz) ?? terrainHeight(cx, cz));
-    const stand = !under && y < fieldLevel + 9.4 ? standHeight(cx, cz) : 0;
-    return under
-      ? Math.abs(cz - tunnelZ(cx)) > 3.52 || y > tunnelFloor + 3.94 || y < tunnelFloor + 0.3
-      : (stand > 0 && y < fieldLevel + stand + 0.34) ||
-          clearance < 0.28 ||
-          (frontage && frontageLensBlocked(frontage, cx, y, cz, radius)) ||
-          game.walks?.camera(cx, cz, y) ||
-          game.footbridge?.cameraBlocked(cx, cz, y) ||
-          game.bridges?.blocked(cx, cz, y - 0.29, y + 1.65) ||
-          (game.onRoof || game.approachingRoof
-            ? y < (game.roofSurface?.(cx, cz) ?? 0) + 0.25
-            : (game.flying && y < (game.roofHeight?.(cx, cz) ?? 0) + 0.35) ||
-              dockCameraBlocked(cx, cz, y - lakeLevel - 0.018) ||
-              game.solid(cx, cz, radius, clearance));
+    const stand = y < fieldLevel + 9.4 ? standHeight(cx, cz) : 0;
+    return (
+      (stand > 0 && y < fieldLevel + stand + 0.34) ||
+      clearance < 0.28 ||
+      (frontage && frontageLensBlocked(frontage, cx, y, cz, radius)) ||
+      game.walks?.camera(cx, cz, y) ||
+      game.footbridge?.cameraBlocked(cx, cz, y) ||
+      game.bridges?.blocked(cx, cz, y - 0.29, y + 1.65) ||
+      (game.onRoof || game.approachingRoof
+        ? y < (game.roofSurface?.(cx, cz) ?? 0) + 0.25
+        : (game.flying && y < (game.roofHeight?.(cx, cz) ?? 0) + 0.35) ||
+          dockCameraBlocked(cx, cz, y - lakeLevel - 0.018) ||
+          game.solid(cx, cz, radius, clearance))
+    );
   };
   const tightEntrance =
     onFoot && !under && !game.onRoof && !game.roomView && nearTightEntrance(x, z);
@@ -559,9 +575,14 @@ export function follow(
     walkTarget = ray.target;
   } else {
     chase.entranceTurn = 0;
-    dist = cameraReach(ideal, stairs ? "stairs" : watchGround, (i) =>
-      blocked(x - fx * i * horizontal, focus + i * vertical, z - fz * i * horizontal),
-    );
+    const hits = (i: number) =>
+      blocked(x - fx * i * horizontal, focus + i * vertical, z - fz * i * horizontal);
+    dist = tunnelWalk
+      ? tunnelReach(
+          tunnelBoomLimit(game.player.x, game.player.z, -fx * horizontal, -fz * horizontal, ideal),
+          hits,
+        )
+      : cameraReach(ideal, stairs ? "stairs" : watchGround, hits);
   }
   const ease = !chase.reduced.matches;
   let target =
@@ -593,6 +614,7 @@ export function follow(
   // Move in over the pivot before testing the path toward the ceiling.
   if (
     watchGround &&
+    !tunnelWalk &&
     !shoulderWalk &&
     !tightEntrance &&
     !retainingWall &&
@@ -608,10 +630,14 @@ export function follow(
   // Look over the helmet as the wall gets closer. Only go to eye level
   // when even a shoulder view cannot fit, without changing the controls.
   const closeBelow = frontage ? (game.closeCamera ? 0.255 : 0.2) : game.closeCamera ? 0.75 : 0.55;
+  const tunnelClose = tunnelWalk && dist < bodyGap + (game.closeCamera && !relocated ? 0.18 : 0);
   game.closeCamera =
     (onFoot && game.roomView && game.walkingOnGround) ||
+    tunnelClose ||
     ((stairs || tightEntrance || retainingWall) && dist < closeBelow);
-  if (game.closeCamera) {
+  // Keep sliding along the safe tunnel boom while the local rig is hidden.
+  // This avoids jumping to eye level at the visibility threshold.
+  if (game.closeCamera && !tunnelClose) {
     dist = 0;
     if (game.roomView && game.walkingOnGround) {
       const gap = 1.2 + 0.55 * (1 - T.MathUtils.smoothstep(camera.aspect, 0.55, 1.15));
@@ -619,7 +645,10 @@ export function follow(
       if (eye) ({ x, z } = eye);
     }
   }
-  let eyeY = Math.max(0.45, focus + dist * boomVertical + (game.closeCamera ? 0.06 : 0));
+  let eyeY = Math.max(
+    0.45,
+    focus + dist * boomVertical + (game.closeCamera && !tunnelClose ? 0.06 : 0),
+  );
   if (stairs && !tightEntrance && !narrowWalk && dist > 0 && dist < 1.85) {
     const lift = 0.36 * (1 - T.MathUtils.smoothstep(dist, 0.65, 1.85));
     if (
@@ -696,6 +725,7 @@ export function follow(
   // shoulder-clearance curve would add 3.25 m at the last outdoor riser.
   if (
     watchGround &&
+    !tunnelWalk &&
     !shoulderWalk &&
     !tightEntrance &&
     !retainingWall &&

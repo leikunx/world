@@ -1,6 +1,6 @@
 import * as T from "three";
 import type { WalkPoint } from "./walking-exit";
-import { groundLevel, type Game } from "./game";
+import { distance, groundLevel, type Game } from "./game";
 import { tunnelFloor, inPassage } from "./relief";
 
 // Only the short stretch the walker can use right now. Each paint stroke
@@ -73,10 +73,13 @@ export class WalkingMarks {
     scene.add(this.mesh);
   }
 
-  draw(game: Game, line: WalkPoint[], start: number, remaining: number) {
+  drawRetreat(game: Game, point: WalkPoint) {
+    this.draw(game, [point], 0, distance(game.subject, point), true);
+  }
+  draw(game: Game, line: WalkPoint[], start: number, remaining: number, atEnd = false) {
     // Anchor the spacing at the destination so the marks stay on the ground
     // while the player moves, including across a change of direction.
-    let offset = 1.8 + ((((remaining - 1.8) % spacing) + spacing) % spacing);
+    let offset = atEnd ? remaining : 1.8 + ((((remaining - 1.8) % spacing) + spacing) % spacing);
     let n = 0;
     let from: WalkPoint = { ...game.subject, floor: game.footSupport?.floor };
     for (let i = start; n < count && i < line.length; i++) {

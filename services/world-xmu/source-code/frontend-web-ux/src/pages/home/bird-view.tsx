@@ -1,4 +1,5 @@
 /** @jsxImportSource ../../shared/dom */
+import { furongTunnelKey, tunnelDirectoryStops } from "./tunnel-directory";
 import { isArchivalNumberedBuilding } from "./numbered-building-presentation";
 import { canonicalFurongPlaceKey } from "./furong-facilities";
 import { chengzhiCafe, chengzhiCafeExterior, nanguangRestroomExterior } from "./nanguang-services";
@@ -135,6 +136,7 @@ function Explorer() {
           </button>
         </div>
         <p id="birdAlias"></p>
+        <div id="tunnelChoices" role="group" aria-label="选择隧道会合点" hidden />
         <div className="birdLinks">
           <button id="birdRelated" hidden />
           <button id="birdWalk">在此步行</button>
@@ -270,6 +272,67 @@ export function birdView(
   let cafe: ReturnType<typeof matchingCafes>[number] | undefined;
   let parking: ReturnType<typeof matchingParkingApproach>;
   let area: ReturnType<typeof aedArea>;
+  let choiceGeneration = 0;
+  function tunnelChoices(place?: Place) {
+    const container = el("tunnelChoices");
+    const generation = ++choiceGeneration;
+    container.replaceChildren();
+    container.hidden = place?.key !== furongTunnelKey;
+    if (container.hidden) return;
+    const current = () => generation === choiceGeneration && active();
+    const destinations = tunnelDirectoryStops.map((stop) => {
+      const button = document.createElement("button");
+      const length = document.createElement("small");
+      const label = stop.surface === "bore" ? "看画" : stop.name.slice(-2);
+      button.dataset.tunnel = stop.key;
+      button.title = stop.name;
+      button.append(label, length);
+      length.textContent = "直线 " + Math.round(distance(game.subject, walkStart(stop))) + " m";
+      button.onclick = () => {
+        if (!current()) return;
+        choose(stop);
+        el("birdPoint").focus({ preventScroll: true });
+      };
+      container.append(button);
+      return { stop, length };
+    });
+    if (!game.walkingOnGround) return;
+    // Compute real path distances on explicit selection, sharing the navigation
+    // planner. Keep long tunnel and stair searches off the initial map frame.
+    void import("./walking-route")
+      .then(({ walkingRoute }) => {
+        if (!current()) return;
+        const points = destinations.map(({ stop, length }) => ({
+          plan: walkingRoute(game, walkTarget(stop)),
+          length,
+        }));
+        function advance() {
+          if (!current()) return;
+          const start = performance.now();
+          while (points.length && performance.now() - start < 3) {
+            const row = points.shift()!;
+            const next = row.plan.next();
+            if (!next.done) {
+              points.push(row);
+              continue;
+            }
+            if (!next.value?.length) continue;
+            let from: { x: number; z: number } = game.subject,
+              total = 0;
+            for (const point of next.value) {
+              total += distance(from, point);
+              from = point;
+            }
+            row.length.textContent = "步行 " + Math.round(total) + " m";
+          }
+          if (points.length) requestAnimationFrame(advance);
+        }
+        requestAnimationFrame(advance);
+      })
+      .catch(() => {
+        /* Straight-line labels remain valid offline. */
+      });
+  }
   function choose(
     p?: Place,
     query = "",
@@ -283,6 +346,7 @@ export function birdView(
     area = p && aedArea(p.key);
     fold(true);
     selected = p;
+    tunnelChoices(p);
     const related = el("birdRelated");
     related.hidden = !p?.related;
     related.textContent = p?.related?.label ?? "";
@@ -366,6 +430,11 @@ export function birdView(
         ? "在楼外步行"
         : (facility?.directLabel ?? p.junction?.direct ?? "在此步行");
     if (p.key === eastKey) el("birdWalk").textContent = "在坡顶步行";
+    if (p.key === "furong-tunnel-murals") {
+      el("birdWalk").textContent = "在画前步行";
+      el("birdScene").textContent = "看墙绘";
+    }
+    if (p.key === "stop-17") el("birdScene").textContent = "看双塔教学楼";
     el("birdPoint").textContent = game.walkingOnGround
       ? cafe
         ? "导航到楼外"
@@ -373,7 +442,8 @@ export function birdView(
       : "指引方向";
     // A documented service without a verified approach is an address
     // reference only. Do not present walking into a residence as a visit.
-    const referenceOnly = !!p.sourceOnly || (!!service && !service.exterior);
+    const referenceOnly =
+      p.key === furongTunnelKey || !!p.sourceOnly || (!!service && !service.exterior);
     el("birdWalk").hidden = !!area || referenceOnly;
     el("birdPoint").hidden = !!area || medical || referenceOnly;
     if (area || p.sourceOnly || cafeStop) {
@@ -523,7 +593,7 @@ export function birdView(
     el("birdNames").setAttribute("aria-pressed", String(names));
   };
   function visit(walk: boolean) {
-    if (!selected || area || selected.sourceOnly) return;
+    if (!selected || area || selected.sourceOnly || selected.key === furongTunnelKey) return;
     const place = selected;
     const approach = parking;
     const selectedCafe = cafe;

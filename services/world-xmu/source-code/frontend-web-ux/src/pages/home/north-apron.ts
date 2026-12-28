@@ -1,9 +1,83 @@
 import { Campus, disk, roof } from "./campus";
 import { northGate } from "./east-plan";
 import { gatePoint } from "./gates";
+import type { Pair } from "./geography";
 import { GradedPaving } from "./graded-paving";
 import { canopy } from "./plants";
 import { terrainHeight } from "./relief";
+
+const apronTop = 0.075;
+const yellow = "#d7ad46";
+
+function forecourt(paving: GradedPaving) {
+  function line(a: Pair, b: Pair, width: number, top: number, color: string, height = 0) {
+    const du = b[0] - a[0],
+      dv = b[1] - a[1];
+    const scale = width / (2 * Math.hypot(du, dv));
+    const point = ([u, v]: Pair, s: number): Pair => {
+      const p = gatePoint(northGate, u - s * dv * scale, v + s * du * scale);
+      return [p.x, p.z];
+    };
+    paving.quad([point(a, -1), point(a, 1), point(b, 1), point(b, -1)], top, height, color);
+  }
+
+  // Photos 1, 2 and 5 show a framed band of crossed cells around an
+  // inset rectangle. The lettering within it is too worn to transcribe.
+  const columns = [-3.37, -2.16, -0.72, 0.72, 2.16, 3.37];
+  const rows = [0.44, 1.65, 2.91, 4.17, 5.38];
+  const paint = (a: Pair, b: Pair) => line(a, b, 0.105, apronTop + 0.006, yellow);
+  for (let row = 0; row < rows.length - 1; row++) {
+    for (let column = 0; column < columns.length - 1; column++) {
+      if (row > 0 && row < rows.length - 2 && column > 0 && column < columns.length - 2) continue;
+      const left = columns[column]!,
+        right = columns[column + 1]!;
+      const back = rows[row]!,
+        front = rows[row + 1]!;
+      paint([left, back], [right, front]);
+      paint([left, front], [right, back]);
+    }
+  }
+  for (const [u, v, endU, endV] of [
+    [-3.37, 0.44, 3.37, 5.38],
+    [-2.16, 1.65, 2.16, 4.17],
+  ]) {
+    paint([u!, v!], [endU!, v!]);
+    paint([u!, endV!], [endU!, endV!]);
+    paint([u!, v!], [u!, endV!]);
+    paint([endU!, v!], [endU!, endV!]);
+  }
+
+  // The low kerbs turn back towards the planting beds and frame the drive.
+  // Place the drainage grille beside the right kerb, clear of the wicket.
+  for (const s of [-1, 1]) {
+    const edge: Pair[] = [
+      [s * 4.145, 0.18],
+      [s * 4.145, 3.3],
+      [s * 4.53, 4.27],
+      [s * 5.53, 5.1],
+      [s * 7.12, 5.56],
+    ];
+    for (let i = 1; i < edge.length; i++) {
+      const a = edge[i - 1]!,
+        b = edge[i]!;
+      line(a, b, 0.175, 0.153, "#8b8e8c", 0.085);
+      line(
+        [a[0] - s * 0.09, a[1] + 0.06],
+        [b[0] - s * 0.09, b[1] + 0.06],
+        0.07,
+        apronTop + 0.011,
+        yellow,
+      );
+    }
+  }
+  const grate: Pair = [6.1, 5.45];
+  line(grate, [7.24, 5.78], 0.3, apronTop + 0.008, "#383b39");
+  for (let i = 1; i <= 9; i++) {
+    const u = grate[0] + i * 0.114,
+      v = grate[1] + i * 0.033;
+    line([u + 0.036, v - 0.126], [u - 0.036, v + 0.126], 0.022, apronTop + 0.012, "#646462");
+  }
+}
 
 // North-gate-1…5. The large leaves stay where the walk already has
 // clearance. Each smaller leaf hinges on the outside post, opening into
@@ -19,16 +93,15 @@ export function northApron(c: Campus) {
   const paving = new GradedPaving(c);
   // The narrow strip beneath the lettering is a separate colour. The
   // small print on the strip is illegible in the photograph.
-  c.box(6.178, 1.511, 0.341, 0.446, 0.108, 0.037, "#d5d66d");
-  c.box(7.76, 3.033, 0.895, 3.39, 0.219, 0.054, "#b26038");
-  // Follow the gentle fall from the pavement. The surveyed yellow mesh
-  // remains above the stone, without extending into either traffic lane.
-  paving.box(0, 0.012, 3.6, 14.06, 0.067, 8.12, "#c3bdb6", true);
+  c.box(6.178, 1.511, 0.351, 0.446, 0.108, 0.037, "#d7d16b");
+  c.box(7.76, 3.033, 0.895, 3.39, 0.219, 0.054, "#ac4934");
+  // Carry the large rectangular stone landing to the public pavement.
+  paving.box(0, apronTop - 0.03, 5.13, 14.58, 0.06, 11.18, "#c3bdb6", true);
+  forecourt(paving);
   for (const s of [-1, 1]) {
     paving.box(5.055 * s, 0.031, -2.65, 1.72, 0.069, 10.12, "#bab5b0", true);
     // Return the raised footway to the drive beyond the open leaf.
     paving.box(3.89 * s, 0.019, -6.75, 0.616, 0.071, 1.84, "#bab5b0", true);
-    paving.box(4.145 * s, 0.064, 1.96, 0.151, 0.135, 4.31, "#999894");
     const hinge = gatePoint(northGate, s * 5.84, -0.076);
     c.place(hinge.x, hinge.z, yaw - s * 1.39);
     const half = -s * 0.746;
@@ -80,12 +153,12 @@ export function northApron(c: Campus) {
   // A single round cover beyond the cross-hatching. The lateral offset
   // and diameter are estimates from the oblique entrance views.
   c.base = undefined;
-  c.add(disk, -1.63, 0.059, 7.02, 0.467, 0.035, 0.467, "#cfad40");
-  c.add(disk, -1.63, 0.081, 7.02, 0.412, 0.022, 0.412, "#494849");
+  c.add(disk, -1.63, apronTop, 7.02, 0.467, 0.035, 0.467, "#cfad40");
+  c.add(disk, -1.63, apronTop + 0.019, 7.02, 0.412, 0.022, 0.412, "#494849");
   for (let j = -3; j <= 3; j++)
     c.box(
       -1.63 + j * 0.094,
-      0.095,
+      apronTop + 0.033,
       7.02,
       0.023,
       0.009,

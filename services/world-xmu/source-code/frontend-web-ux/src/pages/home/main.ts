@@ -690,12 +690,14 @@ async function start(
   }
   let photograph: ReturnType<typeof import("./viewpoints").viewpoints> | undefined;
   let tour: Promise<void> | undefined;
+  let muralAngle: typeof import("./scene-guide").nearbyMuralAngle | undefined;
   function guides() {
     return (tour ??= campus
       .ready()
       .then(() => initialGuide ?? guideModules())
       .then(([{ viewpoints }, entries]) => {
         bindGuide(entries);
+        muralAngle = entries.nearbyMuralAngle;
         photograph = viewpoints(
           camera,
           sun,
@@ -734,6 +736,17 @@ async function start(
       open();
     });
   }
+  const muralVisit = document.getElementById("muralVisit")!;
+  input.openMural = () =>
+    openOnSiteGuide(
+      () => !muralVisit.hidden && game.underground && game.walkingOnGround && !game.seated,
+      () => {
+        const angle = muralAngle?.(game.player.x, game.player.z, game.view);
+        if (angle === undefined) input.notify("靠近画墙，面向想看的作品再取景");
+        else photograph?.openMural(angle);
+      },
+    );
+  muralVisit.onclick = input.openMural;
   input.readInscription = () =>
     openOnSiteGuide(
       () =>

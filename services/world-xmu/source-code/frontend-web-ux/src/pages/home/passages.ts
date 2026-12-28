@@ -3,81 +3,10 @@ import { canopy, flowers } from "./plants";
 import { Campus, roof, post } from "./campus";
 import { tunnelYaw, tunnelZ, tunnelFloor } from "./relief";
 import { lingyunTunnel } from "./lingyun-bore";
-import { noise } from "./noise";
-const spring = 1.24;
+import { tunnelVaultMaterial, tunnelEquipment } from "./tunnel-interior";
+import { buildTunnelEastLandscape } from "./tunnel-east-landscape";
+import { paintWestVines, westPortalFinish } from "./west-portal-finish";
 // The vault and portal structures are part of the Blender master.
-function shell(c: Campus, length: number, pitch: number) {
-  const mat = new T.ShaderMaterial({
-    uniforms: {
-      grain: { value: noise },
-      pitch: { value: pitch },
-      halfLength: { value: length / 2 },
-    },
-    vertexShader: `
- varying vec3 v;
-
- void main(){
- v=position;
-
- gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
- }`,
-    fragmentShader: `
- varying vec3 v;
-
- uniform sampler2D grain;
- uniform float pitch;
- uniform float halfLength;
- uniform mat4 modelMatrix;
- float n(vec2 p){return texture2D(grain,p).r-.5;}
- void main(){
- float across=abs(v.z);
- float x=v.x+halfLength;
- float h=v.y;
- float toEnd=halfLength-abs(v.x);
- vec2 q=vec2(x,v.y+v.z);
- float grit=n(q*.56)*.08+n(q*.017)*.10+n(q*.0046)*.16;
- float phase=abs(fract(x/pitch)-.5);
- float light=.5+.5*cos(6.283185*phase);
- float distanceToEye=length(cameraPosition-(modelMatrix*vec4(v,1.)).xyz);
- vec3 col;
- if(h<.02&&across<3.9999){
- // Slab joints, chipped centre marking and darkened shoulders.
- float side=abs(fract(x*.207)-.5);
- float joint=1.-smoothstep(.001,.003+fwidth(x)*.27,side);
- col=vec3(.132,.129,.124)*(.82+.125*light+grit*1.83);
- col*=1.-.43*smoothstep(2.5,3.6,across);
- float ink=1.-smoothstep(.04,.065+fwidth(v.z)*.45,across+n(q*.14)*.009);
- col=mix(col,mix(vec3(.66,.555,.226),vec3(.71,.69,.65),step(.55,fract(x*.14))),ink*(.76+grit*2.));
- col*=1.-.4*joint*(1.-smoothstep(.02,.6,fwidth(x)));
- }else if(h<2.37){
- // Exposed plaster between individual works. Each work is attached
- // to the facets of the vault and streamed separately in furong-art.
- float damp=1.-smoothstep(.10,.83,h+grit*1.5+n(vec2(x*.047,h*.012))*.23);
- float repair=smoothstep(.05,.1,abs(fract((x+v.z*.37)/6.8)-.5));
- col=mix(vec3(.63,.62,.56),vec3(.68,.657,.60),repair);
- col*=(.76+.135*light+grit)*(.82+.18*h/2.37)*(1.-.5*damp);
- }else{
- // Soft pools cast onto the curved soffit by the suspended fixtures.
- float glow=exp(-phase*phase*26.);
- float shadow=smoothstep(.43,.84,across);
- float falloff=smoothstep(2.35,4.6,h);
- col=vec3(.58,.692,.8)*(.54+grit+falloff*(.065+.32*glow));
- col*=.50+.50*shadow;
- col+=vec3(.18,.23,.29)*glow*exp(-1.82*(across-1.12)*(across-1.12));
- }
- float daylight=1.-smoothstep(.0,8.,toEnd);
- col*=.98+daylight*.54;
- // Preserve a dark mouth when looking into the bore from daylight.
- float exterior=smoothstep(halfLength-2.,halfLength+5.,abs((cameraPosition-modelMatrix[3].xyz).x*modelMatrix[0].x+(cameraPosition-modelMatrix[3].xyz).z*modelMatrix[0].z));
- 
- col=mix(col,vec3(.14,.155,.16),smoothstep(36.,180.,distanceToEye)*.68);
- col*=(1.-.88*exterior*smoothstep(-1.,6.,toEnd))*(1.-.47*exterior);
- gl_FragColor=vec4(max(col,vec3(.001)),1.);
- #include <colorspace_fragment>
- }`,
-  });
-  c.scene.userData.tunnelFinishes = { vault: mat };
-}
 function equipment(c: Campus, length: number, pitch: number) {
   for (const side of [-1, 1]) {
     c.box(0, 4.4, 0.36 * side, length, 0.052, 0.08, "#3c4244");
@@ -151,46 +80,7 @@ function* portalSkin(c: Campus, west: boolean) {
         p.fillRect(x, -height, 0.011 + r() * 0.113, d);
       }
     }
-    for (let j = 0; j < 90; j++) {
-      if (j % 12 === 0) yield;
-      let x = width / 2 - r() * 2.8,
-        y = -height + r() * 5.9;
-      if (j < 16) {
-        x = -width / 2;
-        y = -height + r() * 5;
-      }
-      const sign = x < 0 ? 1 : -1;
-      const tilt = r() * 0.65;
-      for (let k = 0; k < 95; k++) {
-        const X = x + sign * r() * 0.075,
-          Y = y + 0.067 * (r() - tilt);
-        if (Math.hypot(X / 4.7, (Y + spring) / 4.12) < 1.03) break;
-        p.strokeStyle = "#503d33";
-        p.lineWidth = 0.013;
-        p.beginPath();
-        p.moveTo(x, y);
-        p.lineTo(X, Y);
-        p.stroke();
-        x = X;
-        y = Y;
-        if (j % 3 === 0) {
-          for (let l = 0; l < 4; l++) {
-            p.fillStyle = ["#385424", "#638031", "#294420", "#82a14c"][Math.floor(r() * 4)]!;
-            p.beginPath();
-            p.ellipse(
-              x + r() * 0.2 - 0.1,
-              y + r() * 0.25 - 0.12,
-              0.016 + r() * 0.023,
-              0.021,
-              r() * 4,
-              0,
-              Math.PI * 2,
-            );
-            p.fill();
-          }
-        }
-      }
-    }
+    yield* paintWestVines(p, r);
   } else {
     for (const dir of [-1, 1])
       for (let j = -8; j < 9; j++) {
@@ -202,8 +92,7 @@ function* portalSkin(c: Campus, west: boolean) {
         p.stroke();
       }
   }
-  // Keep the seeded paint order and the canvas between frames. Both
-  // portals together can need more than 120,000 individual marks.
+  // Yield between batches of small aggregate marks on the two facades.
   for (let i = 0; i < canvas.width * 42; i++) {
     if (i % 4096 === 0) yield;
     p.fillStyle = r() < 0.5 ? "#24180624" : "#ffffec27";
@@ -217,8 +106,12 @@ function* portalSkin(c: Campus, west: boolean) {
   const z = west ? 0.98 : 1.04;
   const finishes = c.scene.userData.tunnelFinishes;
   const end = west ? "west" : "east";
-  finishes[end + "-portal"] = new T.MeshLambertMaterial({ map, emissive: 0x17140e });
-  finishes[end + "-trim"] = new T.MeshLambertMaterial({ color: west ? "#bb6953" : "#f0eada" });
+  finishes[end + "-portal"] = west
+    ? westPortalFinish(map)
+    : new T.MeshLambertMaterial({ map, emissive: 0x17140e });
+  finishes[end + "-trim"] = west
+    ? westPortalFinish()
+    : new T.MeshLambertMaterial({ color: "#f0eada" });
   for (let j = 0; j < 4; j++) {
     const x = (j - 1.5) * 0.87;
     c.sign(
@@ -243,15 +136,16 @@ function* portalSkin(c: Campus, west: boolean) {
     // Scrub on either side hides the cut between the road and the hillside.
     c.box(8.3 * s, 1.37, 0.03, 4.42, 2.92, 1.68, "#806c57");
     for (let j = 0; j < 14; j++) {
-      const dx = s * ((west ? 6.95 : 6.13) + r() * 4.3),
-        dy = 0.77 + r() * 4.64;
+      // Lower west-side planting frames the exposed concrete and its vines.
+      const dx = s * ((west ? 8.0 : 6.13) + r() * 4.3),
+        dy = 0.77 + r() * (west ? 2.55 : 4.64);
       c.add(
         canopy,
         dx,
         dy,
         1 + r() * 0.37,
-        2.4 + r() * 2.3,
-        1.8 + r() * 3.0,
+        (west ? 1.75 : 2.4) + r() * 2.3,
+        1.8 + r() * (west ? 1.4 : 3.0),
         1,
         j % 2 ? "#4b6a30" : "#738446",
         j * 2.4,
@@ -267,12 +161,6 @@ function* portalSkin(c: Campus, west: boolean) {
   if (west) {
     for (let j = 0; j < 6; j++) c.box(0, 0.029, 1.39 + j * 0.54, 7.96, 0.016, 0.22, "#df9d4c");
     c.box(0, height, -0.16, width + 0.09, 0.16, 2.47, "#cfbea8");
-    for (let i = 0; i < 31; i++) {
-      const x = Math.sin(i * 2.011) * 3.88;
-      const y = spring + Math.sqrt(1 - (x / 4.36) ** 2) * 4.2 - r() * 0.37;
-      if (Math.abs(x) < 1.55) continue;
-      c.add(canopy, x, y, z + 0.19, 0.22 + r() * 0.21, 0.12 + r() * 0.2, 1, "#344e23", i * 2.43);
-    }
   } else {
     // Narrow red walkway, low iron fence and the gatehouse behind the shoulder.
     c.box(5.05, 0.037, 6, 1.65, 0.13, 10, "#ad6f60");
@@ -315,13 +203,15 @@ function* furong(c: Campus) {
   c.base = tunnelFloor;
   c.place(middle, tunnelZ(middle), tunnelYaw);
   const pitch = length / 186;
-  shell(c, length, pitch);
+  c.scene.userData.tunnelFinishes = { vault: tunnelVaultMaterial(length, pitch) };
   yield;
-  equipment(c, length, pitch);
+  if (c.scene.userData.recordLot || c.scene.userData.localSurvey) equipment(c, length, pitch);
+  else tunnelEquipment(c, length, pitch);
   c.place(start, tunnelZ(start), tunnelYaw - Math.PI / 2);
   yield* portalSkin(c, true);
   c.place(end, tunnelZ(end), tunnelYaw + Math.PI / 2);
   yield* portalSkin(c, false);
+  buildTunnelEastLandscape(c);
   c.place();
   c.base = undefined;
 }
@@ -360,6 +250,26 @@ export function portalBuilding(c: Campus) {
     c.box(0, -3.35, -3.875, 14.92, 6.74, 5.5, "#a4937f");
     c.box(0, -0.615, 2.75, 14.92, 1.27, 7.75, "#b2a28d");
     c.solid(0, -3.875, 14.92, 5.5, 13.79);
+    // Trim the west face of the exported shell with a pale eave and a
+    // continuous inset upper window row. Photo 02 shows two lintel levels.
+    const plaster = "#eae6da";
+    c.box(-7.63, 5.81, 0, 0.13, 2.85, 12.94, plaster);
+    for (const [center, width, panes] of [
+      [-3.08, 5.36, 7],
+      [1.12, 2.42, 3],
+      [4.48, 3.62, 5],
+    ] as const) {
+      c.box(-7.703, 6.62, center, 0.05, 0.96, width, "#a4aca9");
+      c.box(-7.754, 6.89, center, 0.062, 0.06, width, plaster);
+      c.box(-7.754, 6.15, center, 0.09, 0.075, width + 0.12, plaster);
+      for (let i = 1; i < panes; i++) {
+        const z = center + width * (i / panes - 0.5);
+        c.box(-7.754, 6.62, z, 0.062, 0.96, 0.058, plaster);
+      }
+    }
+    c.box(-7.63, 7.41, 0, 0.56, 0.3, 13.54, "#eeeae1");
+    c.box(-7.56, 7.78, 4.48, 0.33, 0.67, 3.8, plaster);
+    c.box(-7.67, 8.11, 4.48, 0.48, 0.14, 4.02, "#f0ece2");
   }
   c.place();
   c.base = undefined;

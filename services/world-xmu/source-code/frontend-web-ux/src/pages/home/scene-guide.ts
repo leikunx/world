@@ -34,6 +34,7 @@ import { natureScenes } from "./nature-scenes";
 import { collegeScenes, type CollegeScene } from "./college-scenes";
 import { postcardScenes } from "./postcard-scenes";
 import { terrainHeight, tunnelFloor } from "./relief";
+export { muralWalkPose, muralOffset, nearbyMuralAngle } from "./mural-tour";
 import { muralTour, muralPicker, muralFocus } from "./mural-tour";
 import { entranceView } from "./arts-plan";
 import { artTour, artsPicker } from "./arts/tour";

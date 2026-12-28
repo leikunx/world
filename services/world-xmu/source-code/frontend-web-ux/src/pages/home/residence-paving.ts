@@ -1,4 +1,5 @@
 import type { Campus } from "./campus";
+import { addFurong13Paving } from "./furong-upper";
 import type { Pair } from "./geography";
 import { GradedPaving } from "./graded-paving";
 import { residenceDoorPaths, residencePaths } from "./residence-paths";
@@ -34,5 +35,6 @@ export function addResidencePaving(c: Campus) {
       offset += Math.hypot(u - x, v - z);
     }
   }
+  addFurong13Paving(paving);
   paving.finish();
 }

@@ -19,7 +19,7 @@ export function downloadFrame(
 
 // Offsets are applied after the registered camera is composed each frame.
 // Do not move the avatar or alter its saved view direction.
-export function framing(camera: PerspectiveCamera, bar: HTMLElement) {
+export function framing(camera: PerspectiveCamera, bar: HTMLElement, canCapture = () => true) {
   const canvas = document.querySelector<HTMLCanvasElement>("#world")!;
   const zoom = document.querySelector<HTMLInputElement>("#photoZoom")!;
   const shutter = document.querySelector<HTMLButtonElement>("#savePhoto")!;
@@ -58,8 +58,11 @@ export function framing(camera: PerspectiveCamera, bar: HTMLElement) {
   }
   document.getElementById("resetPhoto")!.onclick = reset;
   shutter.onclick = () => {
-    pending = true;
+    pending = canCapture();
   };
+  function cancelCapture() {
+    pending = false;
+  }
   function adjust() {
     if (yaw || pitch) {
       camera.rotation.reorder("YXZ");
@@ -76,6 +79,7 @@ export function framing(camera: PerspectiveCamera, bar: HTMLElement) {
   function capture(prepareSave?: () => ((blob: Blob) => void) | undefined) {
     if (!pending) return;
     pending = false;
+    if (!canCapture()) return;
     // Bind the saved photo to this frame before PNG encoding can outlive the view.
     const saved = prepareSave?.();
     shutter.disabled = true;
@@ -89,5 +93,5 @@ export function framing(camera: PerspectiveCamera, bar: HTMLElement) {
       if (blob) saved?.(blob);
     });
   }
-  return { reset, adjust, capture };
+  return { reset, adjust, capture, cancelCapture };
 }

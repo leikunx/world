@@ -2,6 +2,9 @@ import { collegeThresholdVisit } from "./college-thresholds";
 import { furongHomeVisit } from "./furong-homes";
 import { nanguangHomeVisit } from "./nanguang-homes";
 import { southSchoolVisit } from "./south-school-fronts";
+import { tunnelDirectoryStops, tunnelDirectoryStop, furongTunnelKey } from "./tunnel-directory";
+import { tunnelFacilityCard, tunnelCafeHistory } from "./tunnel-facilities";
+import { haiyunStudentStop } from "./haiyun-student-stop";
 import { sanjiaPlazaPlace } from "./sanjia-plaza";
 import { nanguangTrailPlaces } from "./nanguang-trail";
 import {
@@ -129,7 +132,7 @@ const furongPhoto = {
   url: "https://hqjt.xmu.edu.cn/info/1023/273572.htm",
 };
 function playable(p: Place): Place {
-  const record = furongFacilityCard(p.key);
+  const record = furongFacilityCard(p.key) ?? tunnelFacilityCard(p.key);
   if (record) return { ...p, ...record };
   const front = furongStorefront(p.key);
   if (front)
@@ -438,6 +441,11 @@ export const campusPlaces: Place[] = [
 // Museum doorways and anonymous footprints are pedestrian destinations.
 // Keep the surveyed coordinates and the existing passport catchments intact.
 function directoryEntry(p: Place): Place {
+  if (p.key === furongTunnelKey)
+    return {
+      ...p,
+      access: { label: "两端出入口与洞内看画", hint: "芙蓉餐厅在西口，海韵园在东口。选一处会合。" },
+    };
   if (
     nanguangHomeVisit(p.key) ||
     southSchoolVisit(p.key) ||
@@ -540,6 +548,20 @@ export const directoryPlaces: Place[] = [
       }),
     ),
   furongEastGatePlace,
+  ...tunnelDirectoryStops,
+  {
+    ...haiyunStudentStop,
+    kind: "宿舍",
+    aliases: ["学生公寓生活区", "海韵学生公寓生活区", "学生公寓主入口", "曾厝垵北路主入口"],
+    walk: [haiyunStudentStop.x, haiyunStudentStop.z],
+    look: [haiyunStudentStop.entrance.x, haiyunStudentStop.entrance.z],
+    access: {
+      label: "生活区 · 主入口外",
+      hint: haiyunStudentStop.arrivalHint + "。双塔和屋顶题字在院内教学楼，海韵北区为教工住宅。",
+    },
+    origin: { label: "厦大校图", url: "https://map.xmu.edu.cn/#/detail/fireBound/392915" },
+    view: "?scene=haiyun-courts&angle=1",
+  },
   sanjiaPlazaPlace,
   ...nanguangTrailPlaces,
   wulaoTrailhead,
@@ -582,6 +604,19 @@ export function walkStart(p: Place) {
 // The map and passport share the same pedestrian destination. A junction
 // ends the guided portion, while a direct visit starts at the actual door.
 export function walkTarget(p: Place, direct = false): WalkTarget {
+  if (p.key === haiyunStudentStop.key) return { ...haiyunStudentStop };
+  const tunnel = tunnelDirectoryStop(p.key);
+  if (tunnel)
+    return {
+      key: tunnel.key,
+      name: tunnel.name,
+      x: tunnel.walk[0],
+      z: tunnel.walk[1],
+      entrance: { x: tunnel.look[0], z: tunnel.look[1] },
+      pitch: tunnel.pitch,
+      surface: tunnel.surface,
+      arrivalHint: tunnel.access.hint,
+    };
   if (p.key === nanguangRestroomReference.key) return { ...nanguangRestroomExterior };
   if (p.key === dongyuanUnicomReference.key) return { ...dongyuanUnicomExterior };
   if (p.key === lingyunDiningReference.key) return { ...lingyunDiningExterior };
@@ -686,6 +721,7 @@ type DirectoryHistory = {
   additionalOrigin?: { label: string; url: string };
 };
 const historyCards: readonly DirectoryHistory[] = [
+  tunnelCafeHistory,
   eaCoffeeHistory,
   westParcelStatus,
   yingxueCafeHistory,

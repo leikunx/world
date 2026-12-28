@@ -181,6 +181,7 @@ test("parachutes land and relaunch on every modeled building footprint in the re
   }
   const oldMuseumTrunks = 2; // group 380, instances 86 and 89
   const oldGateDetails = 14 + 6 + 14 + 16 + 6 + 8; // Baicheng wings, glazing, Qunxian trees and trim
+  const oldNorthGateStripes = 10; // Haiyun North forecourt paint now follows grade
   for (const side of [-1, 1]) {
     const roof = seaGate.project(side * 13.74, 0);
     const balcony = seaGate.project(side * 8.96, 0);
@@ -211,6 +212,7 @@ test("parachutes land and relaunch on every modeled building footprint in the re
       oldZiqin -
       oldStand -
       oldGateDetails -
+      oldNorthGateStripes -
       oldMuseumTrunks -
       oldTunnelParts -
       (529 + 385 + 354 + 297 + 283 + 50) -

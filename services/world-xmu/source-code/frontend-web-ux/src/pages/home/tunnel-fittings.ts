@@ -1,5 +1,5 @@
 import * as T from "three";
-import { borePoint, spring, boreLength } from "./mural-space";
+import { borePoint, spring } from "./mural-space";
 import { tunnelYaw } from "./relief";
 
 // Additional fittings travel with the interior, independent of the older
@@ -41,8 +41,6 @@ export function tunnelFittings() {
     group.add(mesh);
     batch.length = 0;
   }
-  box(boreLength / 2, 4.36, 0.127, boreLength, 0.078, 0.081, "#ac3928");
-  add("红色管线");
   // Closed folding gate some 30 m in on the left as described by the
   // campus paper. Leave the existing pedestrian and cycle lanes clear.
   const gate = 30;

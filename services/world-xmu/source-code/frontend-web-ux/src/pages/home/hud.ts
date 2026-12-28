@@ -7,6 +7,10 @@ import {
   sanjiaPlazaInscription,
   sanjiaPlazaWalk,
 } from "./sanjia-plaza";
+import { haiyunStudentIndex } from "../../../../backend-service/landmarks";
+import { atNorthGate } from "./haiyun-gate-location";
+import { haiyunStudentStop } from "./haiyun-student-stop";
+import { tunnelFacilityCard } from "./tunnel-facilities";
 import { sanjiaPlazaName, atSanjiaPlaza } from "./sanjia-plaza-location";
 import { furongFacilityCard } from "./furong-facilities";
 import { furongEastGateAt } from "./furong-east-gate";
@@ -197,7 +201,7 @@ export class Input {
       waypoint?.key === wulaoTrailhead.key;
     if (
       waypoint &&
-      !g.underground &&
+      g.underground === (waypoint.surface === "bore") &&
       distance(g.player, waypoint) < (station ? 0.27 : precise ? 0.4 : 1.65)
     ) {
       // End an assisted approach at the entrance. A free walker keeps control.
@@ -208,7 +212,7 @@ export class Input {
           g.faceArrival(chenPlaque, chenPlaque.offset, chenWalk.pitch);
         else if (lookAt && !this.steadyView) {
           const frame = arrivalFraming(waypoint.key, g.firstPerson, waypoint.pitch);
-          g.faceArrival(lookAt, frame.offset, frame.pitch ?? 0);
+          g.faceArrival(lookAt, frame.offset, frame.pitch ?? 0, waypoint.surface === "bore");
         }
       }
       this.selectGoal(-1);
@@ -238,6 +242,7 @@ export class Input {
     }
   }
   private waypoint?: WalkTarget & { navigate: boolean };
+  openMural?: () => void;
   readInscription?: () => void;
   openMuseum?: (site: string) => void;
   captureClassroomWindow?: () => Promise<Blob>;
@@ -393,7 +398,7 @@ export class Input {
     this.g.recenter();
   };
   followPoint = (point: WalkTarget, walked: boolean) => {
-    const record = point.key && furongFacilityCard(point.key);
+    const record = point.key && (furongFacilityCard(point.key) ?? tunnelFacilityCard(point.key));
     if (record) return this.notify(record.access.hint);
     this.finishTravel(
       walked ? arrivalNotice(point) : "指向 · " + point.name,
@@ -614,6 +619,12 @@ export class Input {
       }
     }
     this.programme.refresh();
+    el("muralVisit").hidden =
+      !this.g.underground ||
+      !this.g.walkingOnGround ||
+      this.g.seated ||
+      !!this.trials?.active ||
+      !!this.furongWater?.active;
     if (this.trials?.active) el("bankGuide").hidden = true;
     if (this.trials?.active) {
       this.classroomLectern?.offer(undefined);
@@ -637,7 +648,7 @@ export class Input {
               : 12) ||
         flying ||
         boating ||
-        this.g.underground ||
+        this.g.underground !== (this.arrival.surface === "bore") ||
         this.g.onBridge)
     ) {
       if (this.arrival.reference) this.nextStop = undefined;
@@ -678,6 +689,7 @@ export class Input {
     const groveStop =
       this.arrival?.key === "nanguang-garden" || this.arrival?.key?.startsWith("nanguang-trail-");
     const gate = walking ? (furongEastGateAt(x, z) ?? lingyunGateApproachAt(x, z)) : undefined;
+    const northHousingGate = outdoor && atNorthGate(x, z);
     const shijing = outdoor ? districtVisits()?.shijingHomeApproach(x, z) : undefined;
     const trail = outdoor ? wulaoGuideAt(this.g.subject, this.g.view) : undefined;
     const door = outdoor ? exteriorAt(x, z) : gallery;
@@ -714,6 +726,7 @@ export class Input {
       bank?.bank.name ??
       trail?.name ??
       gate?.place.name ??
+      (northHousingGate ? "海韵北区 · 教工住宅门" : undefined) ??
       shijing?.name ??
       (this.arrival?.reference &&
       (this.arrival.key === door || this.arrival.reference.hostKey === door)
@@ -816,7 +829,15 @@ export class Input {
           ? reference.hint + "  ›  去" + this.nextStop.name
           : "下一站 · " + this.nextStop.name);
     const portal = outdoor && furongTunnelPortalNear(x, z);
+    const gateHint =
+      outdoor && !this.navigation?.following
+        ? districtVisits()?.furongTunnelGateHint(x, z, this.g.view)
+        : undefined;
     const nearHint =
+      gateHint ??
+      (northHousingGate
+        ? "这里是教工住宅。去学生公寓请沿街上坡，在地图查「厦大学生公寓」。"
+        : undefined) ??
       trail?.hint ??
       shijing?.access.hint ??
       this.arrival?.arrivalHint ??
@@ -1002,11 +1023,11 @@ export class Input {
       this.finishTravel(result);
     });
   }
-  finishTravel(result: string, goal = -1, destination?: string) {
+  finishTravel(result: string, goal = -1, destination?: string, key?: string) {
     this.clearInput();
     this.selectGoal(goal);
     this.arrival = destination
-      ? { x: this.g.subject.x, z: this.g.subject.z, name: destination }
+      ? { x: this.g.subject.x, z: this.g.subject.z, name: destination, key }
       : undefined;
     this.menu.close();
     el("compact").hidden = true;
@@ -1015,7 +1036,13 @@ export class Input {
   }
   // Install the click handler together with the tour. Once the camera is
   // open, "walk from here" never yields to a different scene or input.
-  bindGuide({ guideEntries, walkFromScene, stairStarts }: typeof import("./scene-guide")) {
+  bindGuide({
+    guideEntries,
+    walkFromScene,
+    stairStarts,
+    muralWalkPose,
+    muralOffset,
+  }: typeof import("./scene-guide")) {
     el("visitSite").onclick = () => {
       const name = (el("placeStudy") as HTMLSelectElement).value;
       const start: Record<string, [Point, number, number]> = {
@@ -1028,7 +1055,9 @@ export class Input {
       const entry = guideEntries.get(name)?.entry;
       const angle = Number(el("sceneGuide").dataset.angle);
       const point = entry
-        ? walkFromScene(entry, angle)
+        ? ((entry.id === "furong-murals"
+            ? muralWalkPose(angle, muralOffset(el("viewfinder").dataset.muralOffset))
+            : undefined) ?? walkFromScene(entry, angle))
         : (stairStarts[name] ?? start[name] ?? start[name.split(" · ")[0]!]);
       if (!point) return;
       if (this.g.driving) {
@@ -1042,7 +1071,8 @@ export class Input {
           : this.g.teleport(point[0], point[1], point[2], entry?.chapters?.[angle]?.level);
       if (arrived) {
         // A chemistry chapter positions the visitor outside. Stamps are a separate action.
-        this.g.stampArrival = entry?.id === "chem" ? undefined : -1;
+        this.g.stampArrival =
+          entry?.id === "chem" || entry?.id === "furong-murals" ? undefined : -1;
         if (entry?.id === "art") {
           this.g.daylight = (el("lightStudy") as HTMLSelectElement).selectedIndex;
           // Keep the same sightline when leaving a high viewpoint.
@@ -1194,7 +1224,9 @@ export class Input {
         const btn = document.createElement("button");
         btn.textContent = i + 1 + "  " + stop.name;
         btn.onclick = () => {
-          if (i === sanjiaPlazaStopId && this.g.walkingOnGround) {
+          if (i === haiyunStudentIndex && this.g.walkingOnGround) {
+            this.followPoint({ ...haiyunStudentStop }, false);
+          } else if (i === sanjiaPlazaStopId && this.g.walkingOnGround) {
             this.followPoint(
               {
                 key: sanjiaPlazaPlace.key,
@@ -1432,6 +1464,7 @@ export class Input {
         return;
       }
       if (this.trials?.active && ["KeyM", "KeyE", "KeyB", "KeyF", "KeyN"].includes(e.code)) return;
+      if (e.code === "KeyH" && !el("muralVisit").hidden) return this.openMural?.();
       if (e.code === "KeyP" && !this.trials?.active) return el("albumOpen").click();
       if (e.code === "KeyG") return el("target").click();
       if (e.code === "KeyX") return void this.changeCar();

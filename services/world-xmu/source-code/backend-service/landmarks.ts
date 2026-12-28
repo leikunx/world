@@ -8,6 +8,26 @@ export const waterSportsCenter = {
 };
 // School directory b389900, west forecourt between the approach and the first riser.
 export const artsArrival = { x: 439.02, z: 407.79 };
+// Dataset 143 and campus entry b392915. The former pin was in the staff
+// housing precinct. Keep index 17 and share the public side of the main gate.
+export const haiyunStudentIndex = 17;
+export const haiyunStudentKey = "stop-" + haiyunStudentIndex;
+export const haiyunStudentGate = { x: 1181, z: -368, yaw: 1.84 };
+const haiyunGateSin = Math.sin(haiyunStudentGate.yaw);
+const haiyunGateCos = Math.cos(haiyunStudentGate.yaw);
+export const haiyunStudentArrival = {
+  x: haiyunStudentGate.x + 4 * haiyunGateSin,
+  z: haiyunStudentGate.z + 4 * haiyunGateCos,
+};
+
+export function haiyunStudentApproach(x: number, z: number) {
+  const dx = x - haiyunStudentGate.x;
+  const dz = z - haiyunStudentGate.z;
+  const front = dx * haiyunGateSin + dz * haiyunGateCos;
+  const across = dx * haiyunGateCos - dz * haiyunGateSin;
+  return front >= 2.4 && front <= 7.5 && Math.abs(across) <= 3.5;
+}
+
 export const stops = [
   { x: -745.8, z: -510, name: "大南校门", en: "Danan Gate" },
   { x: -541, z: -241, name: "芙蓉湖", en: "Furong Lake" },
@@ -26,7 +46,7 @@ export const stops = [
   { ...artsArrival, name: "艺术学院", en: "College of Arts" },
   { x: 245, z: 230, name: "法学院", en: "School of Law" },
   { x: -210, z: -114, name: "芙蓉隧道", en: "Furong Tunnel" },
-  { x: 891, z: -226, name: "厦大学生公寓", en: "Student Apartments" },
+  { ...haiyunStudentArrival, name: "厦大学生公寓", en: "Student Apartments" },
   { x: 854, z: 449, name: "厦大海韵校区", en: "Haiyun Campus" },
   waterSportsCenter,
 ];

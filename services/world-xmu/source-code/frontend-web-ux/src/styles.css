@@ -344,7 +344,14 @@ body:not(.mobile) #target {
     white-space: normal;
   }
 }
-#bankGuide {
+#muralVisit kbd {
+  margin-right: 5px;
+}
+.mobile #muralVisit kbd {
+  display: none;
+}
+#bankGuide,
+#muralVisit {
   position: absolute;
   left: 50%;
   bottom: calc(var(--bottom) + 72px);

@@ -53,6 +53,8 @@ import {
   bounds,
   nanputuoApproach,
   nanputuoIndex,
+  haiyunStudentApproach,
+  haiyunStudentIndex,
 } from "../../../../backend-service/landmarks";
 import {
   defaultCarModel,
@@ -66,6 +68,7 @@ export { stops };
 export type Point = { x: number; z: number };
 type LandingTarget = Point & { freePin?: boolean };
 export type WalkTarget = Point & {
+  surface?: "ground" | "bore";
   name: string;
   key?: string;
   entrance?: Point;
@@ -353,7 +356,7 @@ export class Game {
   private arrivalView:
     | boolean
     | (Point & { yaw: number })
-    | { lookAt: Point; offset: number; pitch: number } = false;
+    | { lookAt: Point; offset: number; pitch: number; bore: boolean } = false;
   get framingArrival() {
     return typeof this.arrivalView === "object";
   }
@@ -1949,15 +1952,15 @@ export class Game {
 
   // A guided walk ends where the player actually stopped. Once braking
   // finishes, turn towards the exhibit without relocating the walker.
-  faceArrival(lookAt: Point, offset: number, pitch: number) {
-    if (this.walkingOnGround && !this.underground && this.manualView <= 0)
-      this.arrivalView = { lookAt, offset, pitch };
+  faceArrival(lookAt: Point, offset: number, pitch: number, bore = false) {
+    if (this.walkingOnGround && this.underground === bore && this.manualView <= 0)
+      this.arrivalView = { lookAt, offset, pitch, bore };
   }
   private resumeView(dt: number, moving: boolean) {
     if (!this.arrivalView) return;
     if (this.manualView > 0) this.arrivalView = false;
     else if (this.arrivalView !== true && "lookAt" in this.arrivalView) {
-      if (moving || !this.walkingOnGround || this.underground) {
+      if (moving || !this.walkingOnGround || this.underground !== this.arrivalView.bore) {
         this.arrivalView = true;
         return;
       }
@@ -2517,6 +2520,13 @@ export class Game {
     return this.discover();
   }
   atLandmark(id: number) {
+    if (id === haiyunStudentIndex)
+      return (
+        this.walkingOnGround &&
+        !this.underground &&
+        !this.footSupport?.floor &&
+        haiyunStudentApproach(this.player.x, this.player.z)
+      );
     if (id === sanjiaPlazaStopId)
       return (
         this.walkingOnGround &&

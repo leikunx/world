@@ -1,7 +1,8 @@
 import { fillsStill } from "./still-framing";
 import * as T from "three";
 import { terrainHeight, tunnelFloor } from "./relief";
-import { Crowd, floorAt, type Walker } from "./crowd";
+import { floorAt, type Walker } from "./crowd";
+import { MuralCrowd, muralGlance } from "./mural-viewers";
 import { gait, skeleton } from "./pedestrian-gait";
 import { pedestrianShapes } from "./pedestrian-shapes";
 import { sanjiaSeatBlend, sanjiaStudentActivity, sanjiaStudentFloor } from "./sanjia-students";
@@ -34,8 +35,7 @@ const ink = new T.Color(0x241e24),
 const trainers = colors(0xffffff, 0xbecbda, 0x556378, 0xf3e7dc, 0xe0e2d8, 0x603f42);
 
 export function pedestrians(scene: T.Scene, game: Game, mobile = false) {
-  const crowd = (game.crowd = new Crowd());
-  crowd.addSanjiaStudent();
+  const crowd = (game.crowd = new MuralCrowd());
   // The district may stream in after the gate. Reserve room for the
   // eight counter staff without resizing the street batches on arrival.
   const count = crowd.people.length + 8;
@@ -199,7 +199,9 @@ export function pedestrians(scene: T.Scene, game: Game, mobile = false) {
       // Local -Z faces forward. A positive world yaw is a negative Y
       // rotation, so the glance must counter both the chest and the yaw.
       const glance =
-        (reading ? 0.23 : 0.085) * Math.sin(t * (reading ? 1.05 : 1.9) + id * 3.8) - 0.81 * p.look;
+        (reading ? 0.23 : 0.085) * Math.sin(t * (reading ? 1.05 : 1.9) + id * 3.8) -
+        0.81 * p.look -
+        (p.tunnel ? muralGlance(p) : 0);
       put(
         head[style]!,
         matrix(
@@ -321,6 +323,7 @@ export function pedestrians(scene: T.Scene, game: Game, mobile = false) {
     const shadow = Math.max(mobile ? 55 : 96, pixels * 0.069);
     const limit = Math.max(mobile ? 260 : 346, pixels * 0.375);
     camera.updateMatrixWorld();
+    const protectMural = crowd.observe(camera, !photo);
     frustum.setFromProjectionMatrix(
       projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     );
@@ -332,6 +335,7 @@ export function pedestrians(scene: T.Scene, game: Game, mobile = false) {
       // A still study freezes foot traffic, including walkers between the
       // lens and a painting. Leave the normal crowd in all four route views.
       if (photo && studyingMural && p.tunnel && horizontal < 8 ** 2) continue;
+      if (protectMural && p.tunnel && crowd.obscuresDragonBoat(p)) continue;
       if (horizontal > limit * limit) continue;
       // Keep nearby shadow casters just outside the frame. Distant
       // walkers still interact, but do not need offscreen joint matrices.

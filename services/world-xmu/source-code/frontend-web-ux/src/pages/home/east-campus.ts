@@ -94,7 +94,11 @@ function entrance(c: Campus) {
   }
   c.place(apartmentHall.x, apartmentHall.z, apartmentHall.yaw);
   const { y, z, w, h } = apartmentLettering;
+  // Keep the lettering on the same grade datum as its steel frame.
+  const base = c.base;
+  c.base = terrainHeight(apartmentHall.x, apartmentHall.z);
   c.sign(HaiyunHall.reading, 0, y, z, w, h, "transparent", "#ae7042", 0, "HaiyunHall", HaiyunHall);
+  c.base = base;
   c.lot = "学生公寓西门";
   c.place(westGate.x, westGate.z, westGate.yaw + Math.PI);
   for (const s of [-1, 1]) {

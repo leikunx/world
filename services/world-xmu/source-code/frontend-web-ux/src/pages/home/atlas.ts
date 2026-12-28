@@ -1,3 +1,4 @@
+import { haiyunStudentWalk } from "./haiyun-student-stop";
 import { sanjiaPlazaPlace, sanjiaPlazaWalk, sanjiaPlazaFraming } from "./sanjia-plaza";
 import { canOpenMailbox } from "./mailbox-approach";
 import { galleries } from "./east-plan";
@@ -105,7 +106,7 @@ const approaches: [number, number, number, number][] = [
   [entranceView.point.x, entranceView.point.z, entranceView.yaw, entranceView.pitch],
   [245, 230, 3.17, -0.21],
   [-210, tunnelZ(-210), Math.PI / 2 - tunnelYaw, -0.08],
-  [891, -226, 0.92, -0.06],
+  haiyunStudentWalk,
   [854, 449, -0.16, -0.19],
   [dockOrigin.x, dockOrigin.z, dockHeading, 0.35],
 ];

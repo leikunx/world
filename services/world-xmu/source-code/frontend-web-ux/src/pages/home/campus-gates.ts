@@ -244,7 +244,7 @@ function otherGate(c: Campus, g: Gate) {
         0.362,
         0.446,
         0.616,
-        "#b4612d",
+        "#a9382d",
         "#fff9ee",
         0,
         "HaiyunNorth",

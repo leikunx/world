@@ -98,7 +98,11 @@ test("an enclosed occupied leg offers a checked retreat while preserving the rou
     guide.update(frame * dt * 1000);
   }
   expect(guide.following).toBe(false);
-  expect(guide.statusMessage).toBe("已退出跟随，先向西侧空处退开");
+  expect(guide.statusMessage).toBe("已退出跟随，先向西侧空处退开 · 箭头在视角后方");
+  const before = game.view;
+  game.view = before + Math.PI;
+  expect(guide.statusMessage).toBe("已退出跟随，先向西侧空处退开 · 箭头在视角前方");
+  game.view = before;
   expect(game.player).toMatchObject(start);
   blocked = false;
   guide.update(3000);

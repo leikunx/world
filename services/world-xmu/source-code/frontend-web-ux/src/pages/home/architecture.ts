@@ -3,7 +3,7 @@ import { hallLots } from "./furong-plan";
 import { schoolLots, teachingHall } from "./teaching-halls";
 import { shopLots, shoppingRow } from "./furong-shops";
 import { openDiningHall } from "./mapped-lots";
-import { bayWidth } from "./porch-plan";
+import { bayWidth, frontagePlan } from "./porch-plan";
 import { lawPortico, scienceWalls } from "./campus-approaches";
 import { fengyu } from "./fengyu";
 import { campusRoof } from "./campus-roofs";
@@ -131,6 +131,26 @@ function facade(c: Campus, p: Outline, h: number, id: number, pitch: number) {
   });
 }
 
+function furongWestPlinth(c: Campus, outline: Outline, pitch: number) {
+  const face = frontagePlan(outline, pitch)[0]!;
+  // Dimensions from the west masonry slab in the graded Siming model.
+  const depth = 1.68;
+  const offset = 0.85;
+  const height = 3.795;
+  const top = c.base!;
+  c.place(face.x, face.z, face.yaw);
+  // The detailed model already contains this graded masonry slab.
+  if (c.scene.userData.localSurvey)
+    c.box(0, -height / 2, offset, face.width, height, depth, "#998c7e");
+  c.solid(0, offset, face.width, depth, height, true, top);
+  Object.assign(c.game.obstacles.at(-1)!, {
+    wall: true,
+    retainingWall: true,
+    wallBottom: top - height,
+  });
+  c.place();
+}
+
 function wing(c: Campus, p: Outline, h: number, color: string, id: number) {
   const size = span(p);
   const points = p.map(([x, z]) => new T.Vector2(x - size.x, -z + size.z));
@@ -154,6 +174,7 @@ function wing(c: Campus, p: Outline, h: number, color: string, id: number) {
   } else {
     facade(c, p, h, id, pitch);
     frontage(c, p, h, pitch, id);
+    if (id === 560033608 && !c.scene.userData.recordLot) furongWestPlinth(c, p, pitch);
   }
   let length = 0,
     angle = 0;

@@ -145,6 +145,7 @@ let baichengMullions = 0;
 let qunxianTrees = 0;
 let qunxianLines = 0;
 let museumTrunks = 0;
+let northGateStripes = 0;
 const coastalLots = new Map(
   plan.coastalHousing.map((_, i) => ["海滨东区教工住宅 · " + (i + 1), 0]),
 );
@@ -154,6 +155,17 @@ const shops = new Map(
 );
 const teaching = new Set(schools.map((s) => "OSM " + s.lot));
 function offset(name, x, z, localHeight) {
+  // The ten flat diagonal strips in the master predate the graded stone
+  // forecourt. The game now paints the framed cross-hatching on that surface.
+  if (name === "海韵北区门" && Math.abs(localHeight - 0.125) < 0.001) {
+    const { x: gx, z: gz, yaw } = northGate;
+    const u = (x - gx) * Math.cos(yaw) - (z - gz) * Math.sin(yaw);
+    const v = (x - gx) * Math.sin(yaw) + (z - gz) * Math.cos(yaw);
+    if (Math.abs(u) < 2.53 && Math.abs(v - 4.31) < 0.002) {
+      northGateStripes++;
+      return null;
+    }
+  }
   // Keep both solid portals and the gatehouse in the Blender master.
   // Replace the old six stripes and the floating east shelter/stubs
   // with the collision-bearing fittings in furong-portal.ts.
@@ -472,6 +484,8 @@ if (museumTrunks !== 2) throw Error("Unexpected Jimei palm count");
 if (baichengMullions !== 16 || qunxianTrees !== 6) throw Error("Unexpected gate garden count");
 if (baichengWings !== 34) throw Error("Unexpected Baicheng wing count");
 if (oldPortalParts !== 22) throw Error("Unexpected Furong fittings " + oldPortalParts);
+if (northGateStripes !== 10)
+  throw Error("Unexpected Haiyun North gate stripes " + northGateStripes);
 if (dananFittings + 1 !== manifest.entries["OSM 560033648"].parts)
   throw Error("Unexpected Danan kindergarten shell or fittings");
 if (hallInstances + 13 !== manifest.entries["OSM 152570634"].parts)

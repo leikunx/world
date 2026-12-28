@@ -1,6 +1,9 @@
+import type { PerspectiveCamera } from "three";
 import type { GuidedScene } from "./scene-guide";
 import { dragonBoat, murals, type Mural } from "./mural-catalog";
-import { boreLength, borePoint, muralY } from "./mural-space";
+import { boreLength, borePoint, boreRadius, boreStation, muralY, wallPoint } from "./mural-space";
+import { muralPhotoFrame, type MuralFrameBounds } from "./mural-photo-frame";
+import { tunnelStoryFor } from "./tunnel-stories";
 
 const area = "芙蓉隧道";
 const detail = (work: Mural) => {
@@ -50,7 +53,83 @@ const route = [
   },
 ];
 const works = [dragonBoat, ...murals.filter((m) => m !== dragonBoat)];
+const frontViews = works.map(detail);
 export const muralFocus = (angle: number) => works[angle]?.number ?? 0;
+export const muralStory = (angle: number) => tunnelStoryFor(muralFocus(angle));
+
+export type MuralOffset = -1 | 0 | 1;
+export const muralOffset = (value?: string): MuralOffset =>
+  value === "-1" ? -1 : value === "1" ? 1 : 0;
+
+function viewingStation(work: Mural, offset: MuralOffset) {
+  // When facing a wall, screen right is toward the canteen on the right wall.
+  return Math.min(
+    boreLength - 1.5,
+    Math.max(1.5, work.station - offset * work.side * (work.width / 2 + 0.65)),
+  );
+}
+
+export function muralWalkPose(angle: number, offset: MuralOffset = 0) {
+  const work = works[angle];
+  if (!work) return;
+  const [x, y, z] = borePoint(viewingStation(work, offset), -work.side * 2.4, 1.7);
+  const [tx, ty, tz] = wallPoint(work, 0.5, muralY);
+  const yaw = Math.atan2(tx - x, z - tz);
+  const pitch = Math.atan2(y - ty, Math.hypot(tx - x, tz - z));
+  return [{ x, z }, yaw, pitch] as const;
+}
+
+export function nearbyMuralAngle(x: number, z: number, yaw?: number) {
+  const station = boreStation(x, z);
+  if (station < 0 || station > boreLength) return;
+  const [cx, , cz] = borePoint(station, 0, 0);
+  const right = Math.sign(z - cz) * Math.hypot(x - cx, z - cz);
+  if (Math.abs(right) >= 4) return;
+  let angle: number | undefined;
+  let facingAngle: number | undefined;
+  let closest = 9 ** 2;
+  let facingDistance = closest;
+  const forwardX = yaw === undefined ? 0 : Math.sin(yaw);
+  const forwardZ = yaw === undefined ? 0 : -Math.cos(yaw);
+  for (const [index, work] of works.entries()) {
+    const distance = (work.station - station) ** 2 + (work.side * 4 - right) ** 2;
+    if (distance < facingDistance && yaw !== undefined) {
+      const [tx, , tz] = borePoint(work.station, work.side * 4, 0);
+      if ((tx - x) * forwardX + (tz - z) * forwardZ > 0.5 * Math.sqrt(distance)) {
+        facingDistance = distance;
+        facingAngle = index;
+      }
+    }
+    if (distance < closest) {
+      closest = distance;
+      angle = index;
+    }
+  }
+  return facingAngle ?? angle;
+}
+
+export function frameMural(
+  camera: PerspectiveCamera,
+  angle: number,
+  bounds: MuralFrameBounds,
+  offset: MuralOffset = 0,
+) {
+  const work = works[angle];
+  if (!work) return false;
+  const aspect = Math.max(1, bounds.width) / Math.max(1, bounds.height);
+  const inset = 4 - boreRadius(muralY + work.height / 2) + 0.013;
+  const minimumDistance = work.width / (2 * 0.94 * Math.tan((49 * Math.PI) / 180) * aspect) + inset;
+  const distance = Math.min(6.55, Math.max(4.65, minimumDistance));
+  muralPhotoFrame(
+    camera,
+    work,
+    borePoint(viewingStation(work, offset), work.side * (4 - distance), muralY),
+    frontViews[angle]![6],
+    bounds,
+  );
+  return true;
+}
+
 export const muralTour: GuidedScene = {
   id: "furong-murals",
   name: "芙蓉隧道 · 百幅墙绘",
@@ -58,7 +137,7 @@ export const muralTour: GuidedScene = {
   aliases: ["厦大龙舟队", "芙蓉隧道墙绘"],
   fitPortrait: true,
   note: "历年实拍复原，画作里程为估算。",
-  views: [...works.map(detail), ...route.map((stop) => stop.lens)],
+  views: [...frontViews, ...route.map((stop) => stop.lens)],
   chapters: [
     ...works.map((work, walk) => ({
       name: work.title,
