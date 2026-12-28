@@ -353,82 +353,83 @@ function expectGuidedArrival(game: Game, target: WalkTarget) {
 }
 
 for (const high of [false, true]) {
-  test(
-    "wing approaches and gallery passages stay walkable in " + (high ? "high" : "low") + " detail",
-    () => {
-      const game = simulation(high);
-      for (const { number, origin, sideIndex } of reviewed) {
-        const wings = haiyunWings.filter((wing) => wing.number === number);
-        const westCourt = number === 1 || number === 3;
-        expect(wings.length, String(number)).toBe(sideIndex === undefined ? 1 : 2);
-        for (const { key, name, index, approach, door } of wings) {
-          const [x, z, yaw, , depth] = apartmentWings[index]!;
-          expect(door.x, name).toBeCloseTo(x + Math.sin(yaw) * (depth / 2 + 0.96), 8);
-          expect(door.z, name).toBeCloseTo(z + Math.cos(yaw) * (depth / 2 + 0.96), 8);
-          expect(game.solid(approach.x, approach.z, 0.72), name).toBe(false);
-          expect(game.walks?.sample(approach.x, approach.z), name).toBeUndefined();
-          expect(game.solid(door.x, door.z, 0.34), name).toBe(true);
-          const place = [...apartmentVisits, ...haiyunWingPlaces].find((p) => p.key === key)!;
-          const target = walkTarget(place);
-          expect(game.walkTo(origin, 0), name).toBe(true);
-          expect(game.player, name).toMatchObject(origin);
+  const detail = high ? "high" : "low";
+  test(`wing approaches stay walkable in ${detail} detail`, () => {
+    const game = simulation(high);
+    for (const { number, origin, sideIndex } of reviewed) {
+      const wings = haiyunWings.filter((wing) => wing.number === number);
+      const westCourt = number === 1 || number === 3;
+      expect(wings.length, String(number)).toBe(sideIndex === undefined ? 1 : 2);
+      for (const { key, name, index, approach, door } of wings) {
+        const [x, z, yaw, , depth] = apartmentWings[index]!;
+        expect(door.x, name).toBeCloseTo(x + Math.sin(yaw) * (depth / 2 + 0.96), 8);
+        expect(door.z, name).toBeCloseTo(z + Math.cos(yaw) * (depth / 2 + 0.96), 8);
+        expect(game.solid(approach.x, approach.z, 0.72), name).toBe(false);
+        expect(game.walks?.sample(approach.x, approach.z), name).toBeUndefined();
+        expect(game.solid(door.x, door.z, 0.34), name).toBe(true);
+        const place = [...apartmentVisits, ...haiyunWingPlaces].find((p) => p.key === key)!;
+        const target = walkTarget(place);
+        expect(game.walkTo(origin, 0), name).toBe(true);
+        expect(game.player, name).toMatchObject(origin);
+        expectGuidedArrival(game, target);
+        if (westCourt) expect(haiyunWingStampAt(game.player.x, game.player.z), name).toBe(key);
+        const opposite = wings.find((wing) => wing.key !== key);
+        if (opposite) {
+          expectRoute(game, opposite.approach, approach, name);
           expectGuidedArrival(game, target);
           if (westCourt) expect(haiyunWingStampAt(game.player.x, game.player.z), name).toBe(key);
-          const opposite = wings.find((wing) => wing.key !== key);
-          if (opposite) {
-            expectRoute(game, opposite.approach, approach, name);
-            expectGuidedArrival(game, target);
-            if (westCourt) expect(haiyunWingStampAt(game.player.x, game.player.z), name).toBe(key);
-          }
-          if (number === 7 || number === 8) {
-            const outside = number === 7 ? { x: 1197.28, z: -453.17 } : { x: 1217.57, z: -392.89 };
-            expect(walkClear(game, outside, approach), name).toBe(false);
-            expect(game.walkTo(outside, 0), name).toBe(true);
-            expect(game.player, name).toMatchObject(outside);
-            expectGuidedArrival(game, target);
-            const separation = Math.hypot(
-              approach.x - opposite!.approach.x,
-              approach.z - opposite!.approach.z,
-            );
-            expect(separation, name).toBeGreaterThan(3);
-          }
+        }
+        if (number === 7 || number === 8) {
+          const outside = number === 7 ? { x: 1197.28, z: -453.17 } : { x: 1217.57, z: -392.89 };
+          expect(walkClear(game, outside, approach), name).toBe(false);
+          expect(game.walkTo(outside, 0), name).toBe(true);
+          expect(game.player, name).toMatchObject(outside);
+          expectGuidedArrival(game, target);
+          const separation = Math.hypot(
+            approach.x - opposite!.approach.x,
+            approach.z - opposite!.approach.z,
+          );
+          expect(separation, name).toBeGreaterThan(3);
         }
       }
+    }
+  });
 
-      for (const {
-        number,
-        main,
-        side,
-        origin: [x, z],
-      } of courts) {
-        const north = haiyunWingForKey(main)!;
-        const south = haiyunWingForKey(side)!;
-        for (const { key, name, approach, door } of [north, south]) {
-          expect(game.solid(approach.x, approach.z, 0.72), name).toBe(false);
-          expect(game.walks?.sample(approach.x, approach.z), name).toBeUndefined();
-          expect(game.solid(door.x, door.z, 0.34), name).toBe(true);
-          const place = [...apartmentVisits, ...haiyunWingPlaces].find((p) => p.key === key)!;
-          expect(game.walkTo({ x, z }, 0), name).toBe(true);
-          expectGuidedArrival(game, haiyunWingTarget(place)!);
-        }
-        expectRoute(game, north.approach, south.approach, south.name);
-        expectRoute(game, south.approach, north.approach, north.name);
-        for (const {
-          sign,
-          lot: [x, z, yaw, width],
-        } of galleries.filter((g) => g.number === number)) {
-          const point = (side: number) => ({
-            x: x + side * (width / 2 + 2) * Math.cos(yaw),
-            z: z - side * (width / 2 + 2) * Math.sin(yaw),
-          });
-          const street = point(sign),
-            courtyard = point(-sign);
-          expect(walkClear(game, street, courtyard), String(number)).toBe(true);
-          expect(walkClear(game, courtyard, street), String(number)).toBe(true);
-          expectRoute(game, street, north.approach, north.name);
-          expectRoute(game, street, south.approach, south.name);
-        }
+  test(`courtyard wings and gallery passages stay walkable in ${detail} detail`, () => {
+    const game = simulation(high);
+    for (const {
+      number,
+      main,
+      side,
+      origin: [x, z],
+    } of courts) {
+      const north = haiyunWingForKey(main)!;
+      const south = haiyunWingForKey(side)!;
+      for (const { key, name, approach, door } of [north, south]) {
+        expect(game.solid(approach.x, approach.z, 0.72), name).toBe(false);
+        expect(game.walks?.sample(approach.x, approach.z), name).toBeUndefined();
+        expect(game.solid(door.x, door.z, 0.34), name).toBe(true);
+        const place = [...apartmentVisits, ...haiyunWingPlaces].find((p) => p.key === key)!;
+        expect(game.walkTo({ x, z }, 0), name).toBe(true);
+        expectGuidedArrival(game, haiyunWingTarget(place)!);
       }
-    },
-  );
+      expectRoute(game, north.approach, south.approach, south.name);
+      expectRoute(game, south.approach, north.approach, north.name);
+      for (const {
+        sign,
+        lot: [x, z, yaw, width],
+      } of galleries.filter((g) => g.number === number)) {
+        const point = (side: number) => ({
+          x: x + side * (width / 2 + 2) * Math.cos(yaw),
+          z: z - side * (width / 2 + 2) * Math.sin(yaw),
+        });
+        const street = point(sign),
+          courtyard = point(-sign);
+        expect(walkClear(game, street, courtyard), String(number)).toBe(true);
+        expect(walkClear(game, courtyard, street), String(number)).toBe(true);
+        expectRoute(game, street, north.approach, north.name);
+        expectRoute(game, street, south.approach, south.name);
+      }
+    }
+  });
 }
