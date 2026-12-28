@@ -1,5 +1,6 @@
 import type { Place } from "./campus-index";
-import { stationSouthApron, teachingGate } from "./east-plan";
+import { teachingGate } from "./east-plan";
+import { stationSouthApron } from "./haiyun-gate-location";
 import type { Point, WalkTarget } from "./game";
 import { gatePoint } from "./gates";
 

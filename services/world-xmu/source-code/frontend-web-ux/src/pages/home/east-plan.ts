@@ -165,10 +165,6 @@ export const westCourt = {
 // of the ground-floor colonnade accessible behind the arch.
 export const apartmentHall = { ...teachingPoint(archAxis, 14.1), yaw: teachingSite[2] };
 
-// South end of the east shelter, checked against the transit platform in
-// haiyun-campus-gate.test.ts. Walking and stamp prompts use it before bus routes load.
-export const stationSouthApron = { x: 974.223, z: 468.244 };
-
 // The teaching precinct is west of way 127162296. Crosswalk, gate and
 // foyer run east to west, approximately 7.6 degrees south of east looking out.
 // See data/survey/haiyun-gate/ for the image and road cross-check.
