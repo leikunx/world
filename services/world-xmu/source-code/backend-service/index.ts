@@ -16,7 +16,7 @@ export async function startBackend() {
     hostname: process.env.HOST ?? "127.0.0.1",
     port: Number(process.env.PORT ?? 3022),
     maxRequestBodySize: submissionBytes,
-    fetch: createApp(store, version, issues),
+    fetch: createApp(store, version, issues, resolve(directory, "player-group.bin")),
   });
   console.log("world-xmu · Bun " + Bun.version + " · " + server.url);
   return async () => {

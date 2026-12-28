@@ -12,6 +12,8 @@ import {
   type Report,
 } from "../../../../backend-service/issue-types";
 import { bindPhotos } from "./feedback-images";
+import { attachInvitation } from "./player-group";
+export { openPlayerGroup } from "./player-group";
 import "./feedback.css";
 
 const board =
@@ -43,6 +45,20 @@ function formBody() {
           </svg>
         </button>
       </div>
+      <button
+        id="issueGroup"
+        type="button"
+        hidden
+        aria-haspopup="dialog"
+        aria-label="玩家共创群，查看大图并保存二维码"
+      >
+        <img alt="玩家共创群微信二维码" />
+        <span>
+          <strong>玩家共创群</strong>
+          <small>微信扫码，分享你的建议</small>
+          <b>放大并保存</b>
+        </span>
+      </button>
       <form id="issueForm">
         <fieldset>
           <legend>反馈类型</legend>
@@ -169,6 +185,7 @@ export function bindFeedback(dialog: HTMLDialogElement) {
     error.hidden = false;
     error.scrollIntoView({ block: "nearest" });
   };
+  const invitation = attachInvitation(find<HTMLButtonElement>("issueGroup"));
   const photos = bindPhotos(form, submit, showError);
   // Landscape iOS Safari can leave less than 100 CSS pixels above the keyboard.
   // The layout viewport and dvh still include most of the covered screen.
@@ -222,6 +239,7 @@ export function bindFeedback(dialog: HTMLDialogElement) {
     attach.parentElement!.hidden = !label.textContent;
   };
   dialog.onclose = () => {
+    if (!dialog.open) invitation.hide();
     viewport?.removeEventListener("resize", fitEditor);
     viewport?.removeEventListener("scroll", fitEditor);
     stopEditing();
@@ -293,6 +311,7 @@ export function bindFeedback(dialog: HTMLDialogElement) {
       link.href = board + "?issue=" + json.issue.id;
       link.textContent = "查看反馈 #" + json.issue.id + " ↗";
       photos.clear();
+      invitation.hide();
       form.hidden = true;
       stopEditing();
       done.hidden = false;
@@ -311,6 +330,7 @@ export function bindFeedback(dialog: HTMLDialogElement) {
   return () => {
     viewport?.addEventListener("resize", fitEditor);
     viewport?.addEventListener("scroll", fitEditor);
+    if (!form.hidden) invitation.show();
     if (!field.value && !photos.count && !submit.disabled) scene();
     if (!done.hidden) find("issueThanks").focus();
     dialog.scrollTop = 0;

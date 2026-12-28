@@ -368,12 +368,60 @@ async function saves(request: Request, store: Store) {
   return reply({ revision: body.revision + 1 });
 }
 
+// A single atomically replaced file keeps the expiry and the artwork together.
+// Only the publisher can replace it. The API accepts no image, URL or file name.
+async function playerGroup(method: string, file?: string) {
+  const headers = new Headers({
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Cross-Origin-Resource-Policy": "same-origin",
+  });
+  if (method !== "GET" && method !== "HEAD") {
+    headers.set("Allow", "GET, HEAD");
+    return new Response(null, { status: 405, headers });
+  }
+  const unavailable = () => new Response(null, { status: 204, headers });
+  if (!file) return unavailable();
+  try {
+    const bytes = Buffer.from(await Bun.file(file).slice(0, 65537).arrayBuffer());
+    const stamp = bytes.subarray(0, 14).toString("latin1");
+    const png = bytes.subarray(14);
+    const ttl = Number(stamp) - Date.now();
+    if (
+      !/^\d{13}\n$/.test(stamp) ||
+      ttl <= 0 ||
+      ttl > 7 * 86400000 ||
+      bytes.length > 65536 ||
+      png.length < 67 ||
+      png.toString("hex", 0, 16) !== "89504e470d0a1a0a0000000d49484452" ||
+      png.toString("hex", 24, 29) !== "0100000000" ||
+      png.toString("hex", png.length - 12) !== "0000000049454e44ae426082"
+    )
+      return unavailable();
+    const width = png.readUInt32BE(16);
+    if (width < 256 || width > 1536 || png.readUInt32BE(20) !== width) return unavailable();
+    headers.set("Content-Type", "image/png");
+    headers.set("X-Group-Expires", stamp.trim());
+    headers.set("X-Group-TTL", String(ttl));
+    return new Response(method === "HEAD" ? null : png, { headers });
+  } catch {
+    // The community is optional, including on new installations.
+    return unavailable();
+  }
+}
+
 // The process listening on loopback handles API traffic only.
-export function createApp(store: Store, version: unknown = null, issues?: IssueStore) {
+export function createApp(
+  store: Store,
+  version: unknown = null,
+  issues?: IssueStore,
+  groupFile?: string,
+) {
   const tennis = createTennisApi();
   return async (request: Request) => {
     const path = new URL(request.url).pathname;
     if (path === "/api/tennis") return tennis(request);
+    if (path === "/api/player-group") return playerGroup(request.method, groupFile);
     if (
       issues &&
       (path === "/api/submit_issue" || path === "/api/issues" || path.startsWith("/api/issues/"))

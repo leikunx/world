@@ -13,6 +13,7 @@ import {
   nearby,
 } from "./nearby";
 import { canWarm, onWarmChange, prepareModules } from "../../shared/warm";
+import { groupPrompt } from "./group-prompt";
 import { startTelemetry as connectTelemetry } from "../../shared/telemetry";
 import { needsDockModel, directView, MissingTransfer, modelBytes } from "./model-transfer";
 import { dockOrigin } from "./training-dock";
@@ -88,6 +89,7 @@ function contextEvents(
   let away = false;
   let running = false;
   let runningSince = 0;
+  let invite: ReturnType<typeof groupPrompt> | undefined;
   let wasMoving = false;
   let clock: ReturnType<typeof import("./playtime").playtime> | undefined;
   function wake(event: Event) {
@@ -123,6 +125,7 @@ function contextEvents(
     running = enabled;
     loop.play(enabled);
     clock?.sync(enabled, away || document.hidden);
+    invite?.(enabled);
   }
   function sync() {
     const paused = !!document.querySelector("dialog[open]") && !filming();
@@ -197,7 +200,15 @@ function contextEvents(
       })
       .catch(() => {});
   }
-  return { sync, startTelemetry, invalidate: loop.invalidate };
+  return {
+    sync,
+    startTelemetry,
+    startInvites(onPlay: ReturnType<typeof groupPrompt>) {
+      invite = onPlay;
+      invite(running);
+    },
+    invalidate: loop.invalidate,
+  };
 }
 async function start(
   context: WebGL2RenderingContext,
@@ -1372,6 +1383,12 @@ async function start(
           background();
           streamFinishes();
           startTelemetry();
+          startInvites(
+            groupPrompt(
+              () => input.pauseVisit(),
+              (message) => input.notify(message),
+            ),
+          );
           void import("./campus-life")
             .then(({ CampusLife }) => {
               social = new CampusLife(input, scene, camera, sound, nickname);
@@ -1475,7 +1492,7 @@ async function start(
         });
     }
   }
-  const { sync, startTelemetry, invalidate } = contextEvents(
+  const { sync, startTelemetry, startInvites, invalidate } = contextEvents(
     renderer,
     (...args) => {
       frame(...args);

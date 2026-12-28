@@ -266,7 +266,7 @@ export function moduleGroup(id: string) {
   )
     return "opening-controls";
   if (
-    /^(stream-campus|main|sound|frame-loop)\.ts$/.test(file) ||
+    /^(stream-campus|main|sound|frame-loop|group-prompt)\.ts$/.test(file) ||
     file === "index.tsx" ||
     file === "route-recovery.css"
   )
@@ -337,6 +337,9 @@ export function moduleGroup(id: string) {
     return "gates";
   // Game recovery and the camera share the link plan below both consumers.
   if (/^chemistry-(plan|link-plan|link-status)\.ts$/.test(file)) return "gates";
+  // Both opening model adjustments and balconies already load the gate heights.
+  // Keep the small lintel fit with those heights on regional save restores.
+  if (file === "haiyun-six.ts") return "gates";
   // Small, immediately usable hull and parachute. The detailed models
   // and effects are still independent, on-demand downloads.
   if (file === "travel-gear.ts") return "gates";

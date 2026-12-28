@@ -1837,3 +1837,126 @@ body.mobile #actions.travel #enter:not([hidden]) {
     display: none;
   }
 }
+
+/* Invitation notice stays out of the movement controls and never takes focus. */
+#groupPrompt {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  top: calc(var(--top) + 113px);
+  right: var(--right);
+  max-width: calc(100vw - var(--left) - var(--right));
+  background: linear-gradient(105deg, #092c40f5, #123f50f5);
+  border: 1px solid #a7f5e969;
+  color: white;
+  border-radius: 18px;
+  padding: 5px;
+  box-shadow: 0 6px 23px #04172145;
+  text-shadow: 0 1px 2px #082e3a;
+}
+#groupJoin {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding-left: 10px;
+  text-align: left;
+}
+#groupJoin svg {
+  width: 25px;
+  fill: none;
+  stroke: #86f3df;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+#groupJoin strong,
+#groupJoin small {
+  display: block;
+  white-space: nowrap;
+  line-height: 1.5;
+}
+#groupJoin small {
+  color: #cce4eb;
+  font-size: 12px;
+}
+#groupJoin b {
+  font-size: 13px;
+  white-space: nowrap;
+  background: #9df4df;
+  color: #073446;
+  padding: 8px 10px;
+  border-radius: 11px;
+}
+#groupDismiss {
+  width: 40px;
+  height: 44px;
+  font-size: 22px;
+  color: #c2dbe7;
+}
+#groupDismiss:hover {
+  color: white;
+}
+#groupJoin:focus-visible,
+#groupDismiss:focus-visible {
+  outline: 2px solid white;
+  border-radius: 9px;
+}
+@media (max-width: 1020px), (max-height: 530px) {
+  #groupPrompt {
+    left: var(--left);
+    margin-inline: auto;
+    width: fit-content;
+    top: calc(var(--top) + max(164px, 15vmin + 76px));
+  }
+  #groupJoin {
+    gap: 9px;
+    min-height: 44px;
+    padding-left: 7px;
+  }
+  #groupJoin svg {
+    display: none;
+  }
+}
+@media (max-width: 355px) {
+  #groupJoin {
+    gap: 5px;
+  }
+  #groupJoin b {
+    font-size: 12px;
+    padding: 7px;
+  }
+  #groupJoin small {
+    font-size: 11px;
+  }
+}
+@media (max-height: 500px) {
+  #groupPrompt {
+    top: calc(var(--top) + 108px);
+  }
+}
+@media (max-height: 500px) and (max-width: 719px) {
+  #groupPrompt {
+    top: calc(var(--top) + 106px);
+    padding: 1px 4px;
+  }
+  #groupJoin b {
+    font-size: 12px;
+    padding: 6px;
+  }
+}
+@media (max-height: 500px) and (max-width: 625px) {
+  #groupPrompt {
+    left: calc(var(--left) + 165px);
+    right: calc(var(--right) + 116px);
+  }
+  #groupJoin b {
+    display: none;
+  }
+  #groupJoin strong {
+    font-size: 13px;
+  }
+  #groupJoin small {
+    font-size: 11px;
+  }
+}
