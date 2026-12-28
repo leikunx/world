@@ -5,6 +5,7 @@ import { sportsPoint, sportsAxis } from "./haiyun-sports-grade";
 import { type Outline, edgeDistance, map, distanceToSegment } from "./geography";
 import { GradedPaving } from "./graded-paving";
 import { Paving } from "./postcard-paving";
+import { terrainHeight } from "./relief";
 import recreation from "../../../../../data/osm/recreation.json" with { type: "json" };
 
 const chalk = "#fcf6db",
@@ -57,7 +58,7 @@ export function haiyunSports(c: Campus) {
   const line = (x: number, z: number, w: number, d: number) => pad(x, z, w, d, chalk, 0.052);
   const curves = new Paving();
   (c.scene.userData.pavedAreas ??= []).push(fieldOutline);
-  paint.polygon(fieldOutline, 0, "#41785c");
+  paint.polygon(fieldOutline, 0.006, "#41785c");
   // Outside the iron rail a narrow concrete service path follows the
   // northeast edge. The opposite verge and its connections are estimated.
   paint.box(84.14, 0.009, 154, 4.81, 0.052, 312, "#aaa99f");
@@ -67,24 +68,28 @@ export function haiyunSports(c: Campus) {
   // More specific sites first, so the shared paths still have a name.
   c.game.areas.push(
     {
+      specificLocation: true,
       name: "海韵学生公寓棒垒球练习场",
       en: "Baseball & Softball",
       outline: zone(0, 96),
       color: "#83b451",
     },
     {
+      specificLocation: true,
       name: "海韵北区网球场",
       en: "Haiyun Tennis",
       outline: pitches.w1486219857.outer[0] as Outline,
       color: "#6e81ac",
     },
     {
+      specificLocation: true,
       name: "海韵北区篮球场",
       en: "Haiyun Basketball",
       outline: pitches.w1486219856.outer[0] as Outline,
       color: "#528688",
     },
     {
+      specificLocation: true,
       name: "海韵北区田径场",
       en: "Haiyun Track",
       outline: track.outer[0] as Outline,
@@ -92,12 +97,18 @@ export function haiyunSports(c: Campus) {
       color: "#b86444",
     },
     {
+      specificLocation: true,
       name: "海韵足球场",
       en: "Haiyun Football",
       outline: pitches.w1486219855.outer[0] as Outline,
       color: "#609a54",
     },
-    { name: "海韵北区运动场", en: "Haiyun Sports Grounds", outline: fieldOutline },
+    {
+      specificLocation: true,
+      name: "海韵北区运动场",
+      en: "Haiyun Sports Grounds",
+      outline: fieldOutline,
+    },
   );
 
   // The practice field is green right up to the foul lines. Only the
@@ -130,18 +141,19 @@ export function haiyunSports(c: Campus) {
     c.support(u, 3.95, v, 0.084, 7.95, 0.084, "#ecd641", 0, post);
     c.solid(u, v, 0.19, 0.19, 8);
   }
-  ballScreen(c, 42, 3.5, 71, 14, 3.75);
-  ballScreen(c, 32, 92.2, 50, 10, 4.8);
-  ballScreen(c, 71, 92.2, 12, 3, 4.8);
+  ballScreen(c, 42, 3.5, 71, 14, 3.75, true);
+  ballScreen(c, 32, 92.2, 50, 10, 4.8, true);
+  ballScreen(c, 71, 92.2, 12, 3, 4.8, true);
   // Gaps off the residential road at v=48, 85 and at both ends of
   // the left-hand walkway keep the player outside the neighbouring wall.
-  for (const [u, v, w, n] of [
-    [6.35, 23, 39, 8],
-    [6.35, 65, 37, 8],
-    [77.6, 47.9, 88.8, 18],
+  for (const [u, v, w, n, followSlope] of [
+    // The existing crest crosses the line between the post tops near v=21.
+    [6.35, 23, 39, 8, false],
+    [6.35, 65, 37, 8, true],
+    [77.6, 47.9, 88.8, 18, true],
   ] as const) {
     c.place(...sportsPoint(u, v), sportsAxis + Math.PI / 2);
-    ballScreen(c, 0, 0, w, n, 3.8);
+    ballScreen(c, 0, 0, w, n, 3.8, followSlope);
   }
   reset();
   // Low covered sideline bench visible on the south-west edge.
@@ -226,16 +238,26 @@ export function haiyunSports(c: Campus) {
     for (const s of [-1, 1]) {
       line(mx + s * r, mz, 0.109, 69.9);
       const a = s === -1 ? Math.PI : 0;
-      curves.ring(
-        mx,
-        mz + s * 34.95,
-        r - 0.057,
-        r + 0.057,
-        0.055,
-        chalk,
-        a - Math.PI / 2,
-        a + Math.PI / 2,
-      );
+      // Keep the curved marking on the same triangles as the straight
+      // sections, especially where the sprint chute meets the shoulder.
+      const end = mz + s * 34.95;
+      const segments = Math.ceil(Math.PI * 5 * Math.ceil((r + 0.057) / 5));
+      const point = (i: number, radius: number) => {
+        const theta = a - Math.PI / 2 + (i * Math.PI) / segments;
+        return sportsPoint(mx + Math.sin(theta) * radius, end + Math.cos(theta) * radius);
+      };
+      for (let i = 0; i < segments; i++)
+        paint.quad(
+          [
+            point(i, r - 0.057),
+            point(i, r + 0.057),
+            point(i + 1, r + 0.057),
+            point(i + 1, r - 0.057),
+          ],
+          0.055,
+          0,
+          chalk,
+        );
     }
   }
   for (const s of [-1, 1]) {
@@ -257,10 +279,18 @@ export function haiyunSports(c: Campus) {
   curves.ring(mx, mz, 6.3, 6.46, 0.056, chalk);
   curves.ring(mx, mz, 0.01, 0.24, 0.056, chalk);
 
+  // All parts of each lamp share the pole footing, including the
+  // off-centre luminaires on the crossarm.
   for (const v of [19, 72, 103, 142, 174, 206, 250, 296]) {
-    courtLight(c, 5.46, v, Math.PI / 2);
-    courtLight(c, 78.44, v, -Math.PI / 2);
+    for (const [u, turn] of [
+      [5.46, Math.PI / 2],
+      [78.44, -Math.PI / 2],
+    ] as const) {
+      c.base = terrainHeight(...sportsPoint(u, v));
+      courtLight(c, u, v, turn);
+    }
   }
+  c.base = undefined;
   // Face the cut at the service-road verge with a plinth rather than
   // letting the coarse shoulder climb through the side of the courts.
   for (const [u, lo, hi, y] of [

@@ -1,3 +1,11 @@
+import {
+  closeRouteRecovery,
+  openRouteRecovery,
+  walkRouteUnavailable,
+  routeUnavailableLabel,
+} from "./route-recovery";
+import { requiresExteriorDiscovery } from "./exterior-discovery";
+import { isHaiyunDoorViewKey } from "./haiyun-door-view";
 import { chemistryLinkStatus } from "./chemistry-link-status";
 import { chemistryBuildingOrder } from "./chemistry-directory";
 import { hallKey } from "./chemistry-plan";
@@ -118,11 +126,13 @@ function drawMap(g: Game, full: boolean, route?: WalkingGuide, compact = false) 
 const oppositePorch = (key?: string) => key === "b391424" || key === "b391428";
 
 const arrivalNotice = (target: WalkTarget) =>
-  target.reference
-    ? "已到" + target.reference.label + " · " + target.reference.hint
-    : target.outside
-      ? "已到" + target.outside + " · 室内暂未开放"
-      : "已抵达 · " + target.name;
+  target.key && requiresExteriorDiscovery(target.key)
+    ? "已在楼外 · 沿窗墙走近可记录"
+    : target.reference
+      ? "已到" + target.reference.label + " · " + target.reference.hint
+      : target.outside
+        ? "已到" + target.outside + " · 室内暂未开放"
+        : "已抵达 · " + target.name;
 type WalkRequest = { guide?: WalkingGuide; failed?: boolean; followOnReady?: boolean };
 export class Input {
   openReward?: () => void;
@@ -146,7 +156,9 @@ export class Input {
   get navigation() {
     return this.walk?.guide;
   }
+  private lastWalk?: Point & { yaw: number };
   private selectGoal(id: number) {
+    closeRouteRecovery();
     this.goal = id;
     this.nextStop = undefined;
     this.arrival = undefined;
@@ -211,7 +223,7 @@ export class Input {
         // Braking from a sprint and a walk leaves different sight lines.
         if (distance(waypoint, chenWalk) < 0.1 && !this.steadyView)
           g.faceArrival(chenPlaque, chenPlaque.offset, chenWalk.pitch);
-        else if (lookAt && !this.steadyView) {
+        else if (lookAt && !this.steadyView && !this.keepEntranceView) {
           const frame = arrivalFraming(waypoint.key, g.firstPerson, waypoint.pitch);
           g.faceArrival(lookAt, frame.offset, frame.pitch ?? 0, waypoint.surface === "bore");
         }
@@ -232,15 +244,93 @@ export class Input {
         .catch(() => {
           if (request !== this.walk) return;
           request.failed = true;
-          this.notify("步行路线暂不可用，箭头指向目的地");
+          this.notify(routeUnavailableLabel);
         });
     }
     const route = this.walk.guide;
     route?.update();
+    if (
+      route?.state === "ready" &&
+      route.aim &&
+      !g.underground &&
+      !g.footSupport &&
+      !g.onBridge &&
+      !g.onOverpass
+    ) {
+      const { x, z, yaw } = g.player;
+      if (!this.lastWalk || distance(g.player, this.lastWalk) > 1) this.lastWalk = { x, z, yaw };
+    }
     if (this.walk.followOnReady && route && route.state !== "planning") {
       this.walk.followOnReady = false;
-      if (route.state === "ready" && !route.following) route.toggleFollow();
+      if (route.state === "ready" && !route.following) route.toggleFollow(this.keepEntranceView);
     }
+  }
+  private async recoverRoute() {
+    const { g, waypoint, walk, goal, lastWalk } = this;
+    const name = waypoint?.name ?? stops[goal]?.name;
+    if (!walk || !name) return;
+    const start = { x: g.player.x, z: g.player.z },
+      epoch = g.relocations;
+    const active = () =>
+      this.walk === walk &&
+      this.waypoint === waypoint &&
+      this.goal === goal &&
+      g.relocations === epoch &&
+      g.walkingOnGround &&
+      distance(g.player, start) < 0.1 &&
+      !this.trials?.active &&
+      !this.ride?.active &&
+      walkRouteUnavailable(walk.guide?.state, walk.failed);
+    if (!active()) return;
+    const exact = (p: Point & { yaw: number }) => {
+      const landing = g.teleportLanding(p, p.yaw);
+      return !!landing && distance(landing, p) < 0.01;
+    };
+    const returnTo =
+      lastWalk && distance(lastWalk, start) > 1 && exact(lastWalk) ? lastWalk : undefined;
+    const look = waypoint?.lookAt ?? waypoint?.entrance ?? waypoint?.outlineCenter;
+    const outside =
+      waypoint &&
+      !waypoint.floor &&
+      waypoint.surface !== "bore" &&
+      !waypoint.reference &&
+      (isHaiyunDoorViewKey(waypoint.key) ||
+        !!waypoint.outlineCenter ||
+        (!!waypoint.key && requiresExteriorDiscovery(waypoint.key)))
+        ? { ...waypoint, yaw: look ? Math.atan2(look.x - waypoint.x, waypoint.z - look.z) : g.view }
+        : undefined;
+    const restart = outside && exact(outside) ? outside : undefined;
+    this.releaseMouse();
+    this.clearInput();
+    const choice = await openRouteRecovery({
+      destination: name,
+      canReturn: !!returnTo,
+      canRestart: !!restart,
+      canExit: !!walk.guide?.fieldExit(),
+    });
+    if (!choice || !active()) return;
+    if (choice === "exit") {
+      const exit = walk.guide?.fieldExit();
+      if (!exit) return this.notify("开口前有阻挡，请稍后重试");
+      this.followPoint(exit, false);
+      this.updateRoute();
+      if (this.walk) this.walk.followOnReady = true;
+      this.notify("按住前进，经开口走向篮球场");
+      return;
+    }
+    const point = choice === "return" ? returnTo : restart;
+    if (!point) return;
+    this.prepareArrival(point, () => {
+      if (!active()) return;
+      if (
+        !exact(point) ||
+        !g.walkTo(point, point.yaw, choice === "restart" ? waypoint?.pitch : undefined)
+      )
+        return this.notify("落脚点已被占用，仍在原处");
+      g.stampArrival = undefined;
+      if (choice === "restart" && waypoint) this.followPoint(waypoint, true);
+      else this.finishTravel("已回到上次可导航位置");
+    });
   }
   private waypoint?: WalkTarget & { navigate: boolean };
   openMural?: () => void;
@@ -271,6 +361,13 @@ export class Input {
   private classroomLectern?: ClassroomLectern;
   // A named walk destination can be much closer than the nearest scored landmark.
   private arrival?: WalkTarget;
+  get arrivalKey() {
+    return this.arrival?.key;
+  }
+  lap?: ReturnType<typeof import("./haiyun-lap-hud").createHaiyunLapHud>;
+  private get keepEntranceView() {
+    return isHaiyunDoorViewKey(this.waypoint?.key);
+  }
   private nextStop?: WalkTarget["next"];
   get atExteriorReference() {
     const target = this.waypoint?.navigate ? this.waypoint : this.arrival;
@@ -684,7 +781,7 @@ export class Input {
         ? nanputuoApproach(x, z)
         : undefined;
     const outdoor = this.g.walkingOnGround && !support?.floor && !this.g.underground;
-    const east = x > 990 && x < 1292 && z < -256 && z > -490 ? districtVisits() : undefined;
+    const east = x > 950 && x < 1360 && z < -256 && z > -735 ? districtVisits() : undefined;
     const localRoom =
       east && (outdoor || this.g.seated)
         ? east.haiyunIndoorLocation(x, z, support?.y ?? this.g.height)
@@ -702,6 +799,9 @@ export class Input {
       if (!this.waypoint?.navigate) this.waypoint = undefined;
     }
     const haiyun =
+      (outdoor && "specificLocation" in closest && closest.specificLocation
+        ? closest
+        : undefined) ??
       localRoom ??
       (outdoor
         ? (districtVisits()?.teachingFrontLocation(x, z) ?? districtVisits()?.haiyunLocation(x, z))
@@ -921,6 +1021,7 @@ export class Input {
         localRoom?.hint,
       this.g.walkingOnGround ? onward : undefined,
       museum,
+      this.walk?.failed,
     );
     // The radar shows no moving traffic. Repaint after a route calculation,
     // a change to the survey or a change in the actual markers.
@@ -985,6 +1086,7 @@ export class Input {
       this.furongSupper?.interact() ||
       this.furongWater?.interact() ||
       this.nanguangMeal?.interact() ||
+      this.lap?.interact() ||
       this.reading?.interact() ||
       this.haiyunDining?.interact() ||
       this.physics?.interact() ||
@@ -1237,6 +1339,7 @@ export class Input {
     this.furongSupper?.leave();
     this.furongWater?.leave();
     this.nanguangMeal?.leave();
+    this.lap?.reset();
     this.reading?.reset();
     this.haiyunDining?.reset();
     this.physics?.leave();
@@ -1498,6 +1601,7 @@ export class Input {
         this.furongSupper?.key(e) ||
         this.furongWater?.key(e) ||
         this.nanguangMeal?.key(e) ||
+        this.lap?.key(e) ||
         this.reading?.key(e) ||
         this.haiyunDining?.key(e) ||
         this.physics?.key(e) ||
@@ -1736,6 +1840,10 @@ export class Input {
     el("target").onclick = () => {
       if (this.trials?.active || this.ride?.active) return;
       const { route, site } = el("target").dataset;
+      if (route === "unavailable") {
+        void this.recoverRoute();
+        return;
+      }
       if (route === "mailbox" && canOpenMailbox(this.g)) {
         this.releaseMouse();
         this.clearInput();
@@ -1766,7 +1874,7 @@ export class Input {
       }
       const walk = this.navigation;
       if (!walk?.aim) return;
-      walk.toggleFollow();
+      walk.toggleFollow(this.keepEntranceView);
       this.notify(
         walk.following
           ? this.steadyView
@@ -1806,13 +1914,16 @@ export class Input {
       const brake = !!this.pressed("Space", "boost");
       const guided = this.trials?.active
         ? undefined
-        : this.navigation?.steer(x, y, dt, this.steadyView);
+        : this.navigation?.steer(x, y, dt, this.steadyView || this.keepEntranceView);
       // Subdivide slow frames to prevent tunneling through walls on mobile GPUs.
       // Ignore subtraction residue. A zero-distance tick cancels running.
       while (dt > 1e-8) {
         const step = Math.min(1 / 60, dt);
         const crossed = this.g.furongTunnelCrossed;
-        const i = this.g.tick(step, guided?.x ?? x, guided?.y ?? y, sprint, brake, lift);
+        const moveX = guided?.x ?? x,
+          moveY = guided?.y ?? y;
+        const i = this.g.tick(step, moveX, moveY, sprint, brake, lift);
+        this.g.exteriorDiscovery.step(this.g, !!(moveX || moveY));
         if (this.trials?.active) {
           if (this.trials.step(step)) break;
         } else if (!crossed && this.g.furongTunnelCrossed) {

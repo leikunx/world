@@ -1,3 +1,4 @@
+import "./route-recovery.css";
 import { haiyunVisit } from "./haiyun-visit";
 import { physicsVisit } from "./physics-visit";
 import { updateChemistryFoliage } from "./chemistry-foliage";
@@ -481,7 +482,7 @@ async function start(
         });
     }
   }
-  const updateHaiyun = haiyunVisit(input, scene, () => invalidate());
+  const updateHaiyun = haiyunVisit(input, scene, renderer, () => invalidate());
   const updatePhysics = physicsVisit(input, scene, () => invalidate());
   let retryQinye = 0;
   let gallerySnapshot: (() => void) | undefined;
@@ -1135,6 +1136,7 @@ async function start(
   }
   const liveJourney = () => (journey?.active === false ? undefined : journey);
   const active = () =>
+    !!input.lap?.active ||
     !!input.haiyunDining?.animated ||
     !!input.physics?.animated ||
     input.furongWater?.drinkProgress !== undefined ||

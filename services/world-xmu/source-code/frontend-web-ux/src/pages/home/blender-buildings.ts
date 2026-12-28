@@ -1,3 +1,4 @@
+import { fitHaiyunSixLintel } from "./haiyun-six";
 import { clearNanguangStockWindows } from "./nanguang-window";
 import { replaceChemistryHallLot } from "./chemistry-hall-lot";
 import { replaceQunxianLintel, replaceQunxianPlanters } from "./qunxian-gate";
@@ -81,6 +82,7 @@ export async function loadBuildings(
       start = performance.now();
     }
     if (hasNanguangHall) clearNanguangStockWindows(child);
+    if (file !== simingTransfer) fitHaiyunSixLintel(child);
     replaceChemistryHallLot(child);
     replaceQunxianLintel(child);
     replaceQunxianPlanters(child);

@@ -1,3 +1,4 @@
+import { ExteriorDiscovery } from "./exterior-discovery";
 import { haiyunRoomAt, haiyunRoomDoorAt, haiyunLibraryLook } from "./haiyun-rooms";
 import { chemistryLinkRecovery } from "./chemistry-link-status";
 import { atSanjiaPlaza } from "./sanjia-plaza-location";
@@ -125,6 +126,7 @@ export function groundLevel(x: number, z: number, smooth = false) {
 }
 
 export class Game {
+  readonly exteriorDiscovery = new ExteriorDiscovery();
   crowd?: Crowd;
   // Passenger journeys use the coach deck even above elevated roads.
   // Only the last safe walking or driving position is saved during a ride.
@@ -415,6 +417,7 @@ export class Game {
     color?: string;
     holes?: Outline[];
     rebuilt?: boolean;
+    specificLocation?: boolean;
   }[] = [];
   kerbHeight?: (x: number, z: number) => number | undefined;
   coachBlocksCar?: (x: number, z: number, yaw: number) => boolean;

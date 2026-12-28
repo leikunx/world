@@ -42,6 +42,40 @@ const farCord = weave(18, 4),
 distantShapes.set(cord, farCord);
 distantShapes.set(chain, farChain);
 
+// Skew the lattice between posts so its strands stay vertical. Batch the
+// complete run instead of creating a separate draw for every sloping bay.
+function screenLattice(
+  shape: T.BufferGeometry,
+  levels: readonly number[],
+  size: number,
+  h: number,
+) {
+  const source = shape.getAttribute("position"),
+    index = shape.getIndex()!,
+    bays = levels.length - 1;
+  const positions: number[] = [],
+    indices: number[] = [];
+  for (let bay = 0; bay < bays; bay++) {
+    const left = levels[bay]!,
+      right = levels[bay + 1]!,
+      start = (bay - bays / 2) * size;
+    for (let j = 0; j < source.count; j++) {
+      const along = source.getX(j) + 0.5;
+      positions.push(
+        start + along * size,
+        T.MathUtils.lerp(left, right, along) + h / 2 + source.getY(j) * (h - 0.18),
+        0,
+      );
+    }
+    for (let j = 0; j < index.count; j++) indices.push(bay * source.count + index.getX(j));
+  }
+  const mesh = new T.BufferGeometry();
+  mesh.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+  mesh.setIndex(indices);
+  mesh.computeVertexNormals();
+  return mesh;
+}
+
 // Model only the fenced runs at the ends. Leave access gaps between
 // them. Posts extend to the local terrain rather than a nominal height.
 export function ballScreen(
@@ -51,14 +85,43 @@ export function ballScreen(
   length: number,
   sections: number,
   h = 3.5,
+  followSlope = false,
 ) {
-  const size = length / sections;
+  const size = length / sections,
+    left = x - length / 2,
+    base = c.base;
+  const levels = followSlope
+    ? Array.from({ length: sections + 1 }, (_, i) => {
+        const p = c.project(left + i * size, z);
+        return base ?? terrainHeight(p.x, p.z);
+      })
+    : undefined;
   for (let k = 0; k <= sections; k++) {
-    const u = x - length / 2 + k * size;
+    const u = left + k * size;
     c.support(u, h / 2, z, 0.062, h + 0.06, 0.062, frame, 0, post);
     if (k === sections) break;
-    c.add(c.high ? chain : farChain, u + size / 2, h / 2, z, size, h - 0.18, 1, "#264e47");
-    for (const y of [0.13, h]) c.box(u + size / 2, y, z, size, 0.082, 0.079, frame);
+    if (levels) {
+      const a = levels[k]!,
+        b = levels[k + 1]!;
+      c.base = (a + b) / 2;
+      const rise = b - a;
+      const span = Math.hypot(size, rise);
+      const roll = Math.atan2(rise, size);
+      for (const y of [0.13, h]) c.box(u + size / 2, y, z, span, 0.082, 0.079, frame, 0, roll);
+      c.base = base;
+    } else {
+      c.add(c.high ? chain : farChain, u + size / 2, h / 2, z, size, h - 0.18, 1, "#264e47");
+      for (const y of [0.13, h]) c.box(u + size / 2, y, z, size, 0.082, 0.079, frame);
+    }
+  }
+  if (levels) {
+    // The vertices already carry their world elevations.
+    const far = screenLattice(farChain, levels, size, h);
+    const shape = c.high ? screenLattice(chain, levels, size, h) : far;
+    if (c.high) distantShapes.set(shape, far);
+    c.base = 0;
+    c.add(shape, x, 0, z, 1, 1, 1, "#264e47");
+    c.base = base;
   }
   c.solid(x, z, length, 0.14, h);
 }

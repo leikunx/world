@@ -5,6 +5,7 @@ import * as T from "three";
 import { map, type Outline } from "./geography";
 import { paving } from "./paving";
 import { gridHeights, grid } from "./heightmap";
+import { sportsEdgePlantingCut } from "./sports-edge";
 
 // One pixel per two metres. This stays on the GPU, independent of the HUD.
 function plantingMask(scene: T.Scene) {
@@ -34,6 +35,7 @@ function plantingMask(scene: T.Scene) {
   ctx.lineWidth = 2;
   for (const polygon of [
     ...(scene.userData.pavedAreas ?? []),
+    sportsEdgePlantingCut,
     ...map.sand,
     ...map.water.map((w) => w[1]),
     ...map.fields.map((f) => f[1]),

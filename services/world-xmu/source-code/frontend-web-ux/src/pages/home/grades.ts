@@ -3,7 +3,8 @@ import { paintRoadMarkings } from "./road-markings";
 import { bankGeometry, cutBank } from "./kindergarten-ground";
 import * as T from "three";
 import { grid, gridHeights, steppedPaths } from "./heightmap";
-import { tunnelZ, seasideLanes } from "./relief";
+import { gridHeight, tunnelZ, seasideLanes } from "./relief";
+import { replaceSportsEdge } from "./sports-edge";
 import { map, isYanwuCourt, type Outline } from "./geography";
 import { paving as roads, isFootpath } from "./paving";
 
@@ -233,19 +234,20 @@ export function* gradeTiles(
 ) {
   grass.color.set(0xffffff);
   grass.map = roadMap;
+  const add = (geometry: T.BufferGeometry) => {
+    const ground = new T.Mesh(geometry, grass);
+    ground.receiveShadow = ground.userData.ground = true;
+    scene.add(ground);
+  };
   for (const geometry of terrainTiles(gate)) {
-    const hill = new T.Mesh(geometry, grass);
-    hill.receiveShadow = true;
-    hill.userData.ground = true;
-    scene.add(hill);
+    const detail = replaceSportsEdge(geometry, grid, gridHeight);
+    add(geometry);
+    if (detail) add(detail);
     yield;
   }
   if (gate) return;
-  for (const geometry of [bankGeometry(), bankGeometry(lawBank)]) {
-    const bank = new T.Mesh(geometry, grass);
-    bank.receiveShadow = bank.userData.ground = true;
-    scene.add(bank);
-  }
+  add(bankGeometry());
+  add(bankGeometry(lawBank));
 }
 
 // The mapped south shore is monotone from the western seawall to Hulishan.

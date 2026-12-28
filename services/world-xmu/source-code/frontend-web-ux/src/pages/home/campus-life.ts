@@ -1,3 +1,4 @@
+import { haiyunWingForKey } from "./haiyun-wings";
 import { chemistryBuildingOrder } from "./chemistry-directory";
 import { isUnverifiedBuildingName } from "./numbered-building-name";
 import {
@@ -229,7 +230,8 @@ export class CampusLife {
         ? tunnel ||
           chemistryBuildingOrder.has(p.key) ||
           isLocationOnlyNumberedBuilding(p) ||
-          isPassportReference(p.key)
+          isPassportReference(p.key) ||
+          haiyunWingForKey(p.key)
           ? undefined
           : p.key
         : -1;

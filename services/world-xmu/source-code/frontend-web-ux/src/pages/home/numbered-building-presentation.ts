@@ -131,6 +131,11 @@ const references: Readonly<Partial<Record<string, ExteriorReference>>> = {
     approach: { walk: [-204.5, -94.6], look: [-194.55, -96.6], pitch: -0.19 },
   },
   ...furongUpperArchives,
+  "osm-1587334105": {
+    displayName: "棒垒球场外的红顶楼",
+    aliases: ["棒垒球场红顶楼", "棒垒球场外红顶楼", "红顶楼外"],
+    hint: "游戏中，棒垒球场外围的草坡上可见米色外墙和红色屋檐。楼名及入口待核。地图可选「在此步行」从楼外开始。",
+  },
   "osm-560033616": {
     displayName: "东苑路 · 矮挡墙窗列外",
     aliases: ["东苑路矮挡墙", "东苑路红砖窗列"],

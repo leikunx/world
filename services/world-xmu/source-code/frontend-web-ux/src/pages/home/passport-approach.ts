@@ -1,3 +1,4 @@
+import { requiresExteriorDiscovery } from "./exterior-discovery";
 import { isHaiyunWingStamp, haiyunWingStampAt } from "./haiyun-wing-stamps";
 import { isNorthStamp, northStampAt } from "./north-stamps";
 import { haiyunStudentApproach, haiyunStudentKey } from "../../../../backend-service/landmarks";
@@ -35,7 +36,7 @@ export function passportArrivalSite(arrival: string | number, nearby: Site[], pr
   if (isPassportReference(arrival)) return;
   const key = typeof arrival === "string" ? arrival : legacySites[arrival];
   const site = arrival === -1 ? (preferred ?? nearby[0]) : key && siteById(key);
-  return site && nearby.includes(site) ? site : undefined;
+  return site && !requiresExteriorDiscovery(site.key) && nearby.includes(site) ? site : undefined;
 }
 
 const cos = Math.cos(canteen.yaw);
@@ -56,7 +57,7 @@ function atCanteen(x: number, z: number, supported: boolean) {
 
 export function passportCandidates(
   game: Pick<Game, "subject" | "footSupport" | "walkingOnGround" | "underground"> &
-    Partial<Pick<Game, "view">>,
+    Partial<Pick<Game, "view" | "relocations" | "exteriorDiscovery">>,
   nearby: Site[],
   focus?: string,
   reference = false,
@@ -104,7 +105,22 @@ export function passportCandidates(
   const plaza = outdoor && atSanjiaPlaza(x, z);
   const dining = onFoot && atCanteen(x, z, supported);
   const student = outdoor && haiyunStudentApproach(x, z);
-  const wing = onFoot && x > 1000 && z < -300 ? haiyunWingStampAt(x, z) : undefined;
+  const wing =
+    onFoot && nearby.some(({ key }) => isHaiyunWingStamp(key))
+      ? haiyunWingStampAt(x, z)
+      : undefined;
+  const discovered =
+    game.exteriorDiscovery &&
+    game.relocations !== undefined &&
+    nearby.some((site) => requiresExteriorDiscovery(site.key))
+      ? game.exteriorDiscovery.keyAt({
+          subject: game.subject,
+          walkingOnGround: onFoot,
+          footSupport: support,
+          underground: game.underground,
+          relocations: game.relocations,
+        })
+      : undefined;
   if (stairs) {
     // The walkable foot path is behind Furong 1, away from its doors.
     const stamp = nearby.find(({ key }) => key === stairKey);
@@ -116,6 +132,7 @@ export function passportCandidates(
   const sites = nearby.filter(
     (site) =>
       !isNorthStamp(site.key) &&
+      (!requiresExteriorDiscovery(site.key) || site.key === discovered) &&
       (!isHaiyunWingStamp(site.key) || site.key === wing) &&
       site.key !== furongTunnelPassportKey &&
       !tunnelFacilityCard(site.key) &&
@@ -125,7 +142,7 @@ export function passportCandidates(
       (site.key !== canteenKey || dining) &&
       (site.key !== plazaKey || plaza),
   );
-  const local = wing ?? (plaza ? plazaKey : dining ? canteenKey : frontage);
+  const local = discovered ?? wing ?? (plaza ? plazaKey : dining ? canteenKey : frontage);
   const preferred = student && (!focus || focus === haiyunStudentKey) ? haiyunStudentKey : local;
   return { sites, preferred: sites.find(({ key }) => key === preferred) };
 }

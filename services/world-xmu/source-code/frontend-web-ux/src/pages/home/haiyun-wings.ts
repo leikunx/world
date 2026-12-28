@@ -2,32 +2,88 @@ import type { Place } from "./campus-index";
 import { apartmentNumbers, apartmentWing, apartmentWings } from "./east-plan";
 import type { WalkTarget } from "./game";
 
-const courts = [
-  { number: 5, mainId: "302", sideId: "P420", mainSetback: 6, sideSetback: 5 },
-  { number: 16, mainId: "313", sideId: "P414", mainSetback: 4.75, sideSetback: 4.75 },
-  { number: 17, mainId: "314", sideId: "P415", mainSetback: 6, sideSetback: 5 },
-] as const;
+interface Residence {
+  number: number;
+  mainId: string;
+  sideId?: string;
+  mainSetback?: number;
+  sideSetback?: number;
+  approachLateral?: number;
+  clue?: string;
+}
 
-function exteriorWing(court: (typeof courts)[number], primary: boolean) {
-  const { number, mainId, sideId, mainSetback, sideSetback } = court;
+const galleryClue = "中庭两端可从架空连廊下步行穿过。";
+const openEndClue = "出院可沿铺地走向与架空连廊相反的开敞端。";
+const residences: readonly Residence[] = [
+  { number: 2, mainId: "299", sideId: "P417", clue: openEndClue },
+  { number: 4, mainId: "301", sideId: "P419", clue: openEndClue },
+  { number: 5, mainId: "302", sideId: "P420", clue: "沿楼端步道进入中庭，南翼靠一期餐厅一侧。" },
+  { number: 6, mainId: "303", sideId: "P410", clue: "南翼门前有宽台阶和扶手。" },
+  {
+    number: 7,
+    mainId: "304",
+    sideId: "P411",
+    mainSetback: 4.75,
+    sideSetback: 4.75,
+    approachLateral: 0.9,
+    clue: "沿架空连廊下的步道进入中庭。",
+  },
+  {
+    number: 8,
+    mainId: "305",
+    sideId: "P421",
+    mainSetback: 5.5,
+    approachLateral: -1.2,
+    clue: "沿园区步道绕进中庭，围栏外不能直达这扇门。",
+  },
+  { number: 9, mainId: "306", sideId: "P412" },
+  { number: 10, mainId: "307", sideId: "P413" },
+  { number: 11, mainId: "308", clue: "沿门前步道可往12号楼。" },
+  { number: 12, mainId: "309", clue: "沿门前步道可往11号楼。" },
+  { number: 13, mainId: "310", sideId: "P422", clue: "沿中庭步道绕过花坛，可往西南端出院。" },
+  { number: 14, mainId: "311", sideId: "P423", clue: openEndClue },
+  { number: 15, mainId: "312", clue: "沿门前的低坡步道可往14号楼。" },
+  {
+    number: 16,
+    mainId: "313",
+    sideId: "P414",
+    mainSetback: 4.75,
+    sideSetback: 4.75,
+    clue: galleryClue,
+  },
+  { number: 17, mainId: "314", sideId: "P415", clue: galleryClue },
+  { number: 18, mainId: "315", mainSetback: 4.75, clue: "沿围栏内侧的园路可往二期餐厅。" },
+];
+
+function exteriorWing(residence: Residence, primary: boolean) {
+  const {
+    number,
+    mainId,
+    sideId,
+    mainSetback = 6,
+    sideSetback = 5,
+    approachLateral = 0,
+    clue = "",
+  } = residence;
   const main = apartmentNumbers.indexOf(number);
   const side = apartmentNumbers.lastIndexOf(number);
   const index = primary ? main : side;
   const block = apartmentWings[index]!;
   const [x, z, yaw, , depth] = block;
   const wing = apartmentWing(index);
+  const entrance = wing || "入口";
   const buildingKey = "haiyun-" + number;
   const sideKey = "hy-" + side;
   const key = primary ? buildingKey : sideKey;
   const buildingName = "海韵学生公寓" + number + "号楼";
-  const name = buildingName + " · " + wing;
+  const name = buildingName + " · " + entrance;
   const legacyLabel = "海韵公寓" + number + "号楼 · 侧翼 " + (side + 1);
-  const at = (offset: number) => ({
-    x: x + Math.sin(yaw) * (depth / 2 + offset),
-    z: z + Math.cos(yaw) * (depth / 2 + offset),
+  const sin = Math.sin(yaw);
+  const cos = Math.cos(yaw);
+  const at = (offset: number, lateral = 0) => ({
+    x: x + sin * (depth / 2 + offset) + cos * lateral,
+    z: z + cos * (depth / 2 + offset) - sin * lateral,
   });
-  const courtyard =
-    number === 5 ? "沿楼端步道进入中庭，南翼靠一期餐厅一侧。" : "中庭两端可从架空连廊下步行穿过。";
 
   return {
     key,
@@ -41,29 +97,35 @@ function exteriorWing(court: (typeof courts)[number], primary: boolean) {
     buildingName,
     // Match the offset of the closed door in housing-steps.dormSteps.
     door: at(0.96),
-    approach: at(primary ? mainSetback : sideSetback),
+    // The doors of 7 and 8 face across narrow courts. Stagger their meeting
+    // points on clear ground and aim the view at each corresponding door.
+    approach: at(primary ? mainSetback : sideSetback, approachLateral),
     aliases: [
-      "海韵" + number + wing,
-      "海韵公寓" + number + "号楼" + wing,
-      "曾厝垵学生公寓" + number + "号楼" + wing,
-      number + "号楼" + wing,
-      primary ? mainId : sideId,
-      ...(primary ? [] : [legacyLabel, "打卡 · " + legacyLabel]),
+      "海韵" + number + entrance,
+      "海韵" + number + "号楼" + entrance,
+      "海韵公寓" + number + "号楼" + entrance,
+      "曾厝垵学生公寓" + number + "号楼" + entrance,
+      number + "号楼" + entrance,
+      ...(primary ? [mainId] : [sideId!, legacyLabel, "打卡 · " + legacyLabel]),
     ],
     access: {
-      label: number + "号楼" + wing + " · 楼外会合",
-      hint: "在" + wing + "朝中庭的门前会合。" + courtyard + "翼名为游戏方位，游戏内宿舍门关闭。",
+      label: number + "号楼" + entrance + " · 楼外会合",
+      hint: wing
+        ? "在" + wing + "朝中庭的门前会合。" + clue + "翼名为游戏方位，游戏内宿舍门关闭。"
+        : "在" + number + "号楼入口外会合。" + clue + "游戏内宿舍门关闭。",
     },
-    related: {
-      key: primary ? sideKey : buildingKey,
-      label: "查看" + apartmentWing(primary ? side : main) + "楼外会合点",
-    },
+    related: wing
+      ? {
+          key: primary ? sideKey : buildingKey,
+          label: "查看" + apartmentWing(primary ? side : main) + "楼外会合点",
+        }
+      : undefined,
   };
 }
 
-export const haiyunWings = courts.flatMap((court) => [
-  exteriorWing(court, true),
-  exteriorWing(court, false),
+export const haiyunWings = residences.flatMap((residence) => [
+  exteriorWing(residence, true),
+  ...(residence.sideId ? [exteriorWing(residence, false)] : []),
 ]);
 
 export function haiyunWingForKey(key?: string) {
@@ -120,6 +182,5 @@ export function haiyunWingTarget(place: Place): WalkTarget | undefined {
     pitch: 0.015,
     surface: "ground",
     arrivalHint: wing.access.hint,
-    reference: wing.access,
   };
 }

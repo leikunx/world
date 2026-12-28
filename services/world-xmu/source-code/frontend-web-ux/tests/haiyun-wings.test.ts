@@ -3,17 +3,19 @@ import { CanvasTexture, Scene } from "three";
 import { byKey } from "../../backend-service/social-sites";
 import {
   apartmentVisits,
+  matchingService,
   searchPlaces,
   walkStart,
   walkTarget,
 } from "../src/pages/home/campus-index";
-import { galleries } from "../src/pages/home/east-plan";
+import { apartmentWings, galleries } from "../src/pages/home/east-plan";
 import { Game, type Point, type WalkTarget } from "../src/pages/home/game";
 import {
   haiyunWingForKey,
   haiyunWingPlace,
   haiyunWingPlaces,
   haiyunWingTarget,
+  haiyunWings,
 } from "../src/pages/home/haiyun-wings";
 import { worldSections } from "../src/pages/home/scenery";
 import { walkClear, WalkingGuide, walkingRoute } from "../src/pages/home/walking-route";
@@ -46,7 +48,23 @@ const courts = [
 ] as const;
 
 test("two wings of the same Haiyun address retain their original identities and link together", () => {
-  expect(haiyunWingPlaces.map(({ key }) => key)).toEqual(courts.map(({ side }) => side));
+  const previousKeys: string[] = courts.map(({ side }) => side);
+  const keys = haiyunWingPlaces.map(({ key }) => key);
+  expect(keys.filter((key) => previousKeys.includes(key))).toEqual(previousKeys);
+  expect(keys).toEqual([
+    "hy-20",
+    "hy-24",
+    "hy-26",
+    "hy-1",
+    "hy-3",
+    "hy-27",
+    "hy-5",
+    "hy-7",
+    "hy-28",
+    "hy-30",
+    "hy-11",
+    "hy-13",
+  ]);
   for (const { number, main, side } of courts) {
     const original = apartmentVisits.find(({ key }) => key === main)!;
     const north = haiyunWingPlace(original)!;
@@ -91,6 +109,150 @@ test("the Haiyun directory finds both wings and accepts the full former stamp la
       expect(result?.key).toBe(side);
       expect(walkTarget(result!)).toMatchObject(haiyunWingTarget(south)!);
     }
+  }
+});
+
+type ReviewedResidence = {
+  number: number;
+  id: string;
+  mainIndex: number;
+  sideIndex?: number;
+  sideId?: string;
+  origin: Point;
+};
+
+const reviewed: readonly ReviewedResidence[] = [
+  {
+    number: 2,
+    id: "299",
+    mainIndex: 19,
+    sideIndex: 20,
+    sideId: "P417",
+    origin: { x: 995.57, z: -561.18 },
+  },
+  {
+    number: 4,
+    id: "301",
+    mainIndex: 23,
+    sideIndex: 24,
+    sideId: "P419",
+    origin: { x: 1048.42, z: -532.09 },
+  },
+  {
+    number: 6,
+    id: "303",
+    mainIndex: 0,
+    sideIndex: 1,
+    sideId: "P410",
+    origin: { x: 1153.34, z: -526.41 },
+  },
+  {
+    number: 7,
+    id: "304",
+    mainIndex: 2,
+    sideIndex: 3,
+    sideId: "P411",
+    origin: { x: 1184.15, z: -475.85 },
+  },
+  {
+    number: 8,
+    id: "305",
+    mainIndex: 8,
+    sideIndex: 27,
+    sideId: "P421",
+    origin: { x: 1210.63, z: -414.44 },
+  },
+  {
+    number: 9,
+    id: "306",
+    mainIndex: 4,
+    sideIndex: 5,
+    sideId: "P412",
+    origin: { x: 1275.1, z: -537.66 },
+  },
+  {
+    number: 10,
+    id: "307",
+    mainIndex: 6,
+    sideIndex: 7,
+    sideId: "P413",
+    origin: { x: 1238.37, z: -585.99 },
+  },
+  { number: 11, id: "308", mainIndex: 15, origin: { x: 1145.54, z: -606.67 } },
+  { number: 12, id: "309", mainIndex: 14, origin: { x: 1208.85, z: -623.88 } },
+  {
+    number: 13,
+    id: "310",
+    mainIndex: 16,
+    sideIndex: 28,
+    sideId: "P422",
+    origin: { x: 1110.24, z: -652.27 },
+  },
+  {
+    number: 14,
+    id: "311",
+    mainIndex: 29,
+    sideIndex: 30,
+    sideId: "P423",
+    origin: { x: 1172.41, z: -672.9 },
+  },
+  { number: 15, id: "312", mainIndex: 9, origin: { x: 1141.14, z: -696.96 } },
+  { number: 18, id: "315", mainIndex: 31, origin: { x: 1327.03, z: -488.21 } },
+];
+
+test("review 20 searches each exterior entrance by building, wing, dataset ID, and historic stamp", () => {
+  for (const { number, id, mainIndex, sideIndex, sideId } of reviewed) {
+    const buildingKey = "haiyun-" + number;
+    const sideKey = sideIndex === undefined ? undefined : "hy-" + sideIndex;
+    const name = "海韵学生公寓" + number + "号楼";
+    const result = searchPlaces(name, "居住").filter(
+      ({ key }) => key === buildingKey || key === sideKey,
+    );
+    expect(
+      result.map(({ key }) => key),
+      name,
+    ).toEqual(sideKey ? [buildingKey, sideKey] : [buildingKey]);
+    const [main, side] = result;
+    const mainDirection = sideKey ? (number === 6 ? "南翼" : "北翼") : "";
+    const metadata = haiyunWingForKey(buildingKey)!;
+    expect(metadata, name).toMatchObject({ index: mainIndex, wing: mainDirection, primary: true });
+    expect(byKey.get(buildingKey), name).toMatchObject({
+      x: metadata.block[0],
+      z: metadata.block[1],
+    });
+    expect(main!.name, name).toBe(name);
+    expect(main!.displayName, name).toBe(name + " · " + (mainDirection || "入口"));
+    expect(searchPlaces(id, "居住")[0]?.key, name).toBe(buildingKey);
+    expect(searchPlaces(name + (mainDirection || "入口"), "居住")[0]?.key, name).toBe(buildingKey);
+    expect(main!.related?.key, name).toBe(sideKey);
+    expect(main!.noStamp, name).toBeUndefined();
+    expect(main!.access?.label, name).toContain("楼外会合");
+    expect(walkTarget(main!), name).toMatchObject({
+      ...metadata.approach,
+      entrance: metadata.door,
+    });
+    if (sideIndex !== undefined) {
+      const wing = haiyunWingForKey(sideKey)!;
+      const direction = number === 6 ? "北翼" : "南翼";
+      expect(wing, name).toMatchObject({ index: sideIndex, wing: direction, primary: false });
+      expect(side!.related?.key, name).toBe(buildingKey);
+      expect(side!.noStamp, name).toBeUndefined();
+      expect(byKey.get(sideKey!), name).toMatchObject({ x: wing.block[0], z: wing.block[1] });
+      expect(walkTarget(side!), name).toMatchObject({ ...wing.approach, entrance: wing.door });
+      const old = "海韵公寓" + number + "号楼 · 侧翼 " + (sideIndex + 1);
+      for (const query of [name + direction, sideId!, old, "打卡 · " + old])
+        expect(searchPlaces(query, "居住")[0]?.key, query).toBe(sideKey);
+    } else {
+      expect(metadata.related, name).toBeUndefined();
+      expect(main!.access?.label, name).toContain("入口");
+    }
+  }
+
+  for (const number of [9, 15]) {
+    const key = "haiyun-" + number;
+    const query = number + "号楼便民服务站";
+    expect(matchingService(key, query)?.hint).toContain("未还原");
+    expect(matchingService(key, "海韵学生公寓" + number + "号楼")).toBeUndefined();
   }
 });
 
@@ -157,6 +319,41 @@ for (const high of [false, true]) {
     "wing approaches and gallery passages stay walkable in " + (high ? "high" : "low") + " detail",
     () => {
       const game = simulation(high);
+      for (const { number, origin, sideIndex } of reviewed) {
+        const wings = haiyunWings.filter((wing) => wing.number === number);
+        expect(wings.length, String(number)).toBe(sideIndex === undefined ? 1 : 2);
+        for (const { key, name, index, approach, door } of wings) {
+          const [x, z, yaw, , depth] = apartmentWings[index]!;
+          expect(door.x, name).toBeCloseTo(x + Math.sin(yaw) * (depth / 2 + 0.96), 8);
+          expect(door.z, name).toBeCloseTo(z + Math.cos(yaw) * (depth / 2 + 0.96), 8);
+          expect(game.solid(approach.x, approach.z, 0.72), name).toBe(false);
+          expect(game.walks?.sample(approach.x, approach.z), name).toBeUndefined();
+          expect(game.solid(door.x, door.z, 0.34), name).toBe(true);
+          const place = [...apartmentVisits, ...haiyunWingPlaces].find((p) => p.key === key)!;
+          const target = walkTarget(place);
+          expect(game.walkTo(origin, 0), name).toBe(true);
+          expect(game.player, name).toMatchObject(origin);
+          expectGuidedArrival(game, target);
+          const opposite = wings.find((wing) => wing.key !== key);
+          if (opposite) {
+            expectRoute(game, opposite.approach, approach, name);
+            expectGuidedArrival(game, target);
+          }
+          if (number === 7 || number === 8) {
+            const outside = number === 7 ? { x: 1197.28, z: -453.17 } : { x: 1217.57, z: -392.89 };
+            expect(walkClear(game, outside, approach), name).toBe(false);
+            expect(game.walkTo(outside, 0), name).toBe(true);
+            expect(game.player, name).toMatchObject(outside);
+            expectGuidedArrival(game, target);
+            const separation = Math.hypot(
+              approach.x - opposite!.approach.x,
+              approach.z - opposite!.approach.z,
+            );
+            expect(separation, name).toBeGreaterThan(3);
+          }
+        }
+      }
+
       for (const {
         number,
         main,

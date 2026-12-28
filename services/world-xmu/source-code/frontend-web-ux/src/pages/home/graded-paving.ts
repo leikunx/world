@@ -3,6 +3,7 @@ import { pathFinish } from "./path-finish";
 import { noise } from "./noise";
 import type { Campus } from "./campus";
 import { grid, terrainHeight } from "./relief";
+import { nearSportsEdge, sportsEdgeCell, sportsEdgeStep } from "./sports-edge";
 
 type Point = { x: number; z: number; edges: number };
 type Polygon = Point[];
@@ -10,13 +11,18 @@ type Polygon = Point[];
 // The heightfield has vertical, horizontal and NE–SW edges. Slice a footprint
 // along all three families, so even a long, oblique stripe follows exactly
 // the same terrain triangles as a pedestrian. Only split at crossed lines.
-function split(points: Polygon, axis: (p: Point) => number, origin: number): Polygon[] {
+function split(
+  points: Polygon,
+  axis: (p: Point) => number,
+  origin: number,
+  step = grid.step,
+): Polygon[] {
   const values = points.map(axis);
   const min = Math.min(...values);
   const max = Math.max(...values);
   const result: Polygon[] = [];
-  const start = origin + (Math.floor((min - origin) / grid.step) + 1) * grid.step;
-  for (let plane = start; plane < max - 1e-7; plane += grid.step) {
+  const start = origin + (Math.floor((min - origin) / step) + 1) * step;
+  for (let plane = start; plane < max - 1e-7; plane += step) {
     const left: Polygon = [],
       right: Polygon = [];
     let a = points.at(-1)!;
@@ -47,6 +53,24 @@ function split(points: Polygon, axis: (p: Point) => number, origin: number): Pol
 const alongX = (p: Point) => p.x;
 const alongZ = (p: Point) => p.z;
 const diagonal = (p: Point) => p.x + p.z;
+
+function* groundFaces(cell: Polygon) {
+  const { x, z, step } = grid;
+  const first = cell[0]!;
+  if (!nearSportsEdge(first.x, first.z, step)) {
+    yield* split(cell, diagonal, x + z);
+    return;
+  }
+  const west = x + Math.floor((Math.min(...cell.map(alongX)) - x + 1e-7) / step) * step;
+  const north = z + Math.floor((Math.min(...cell.map(alongZ)) - z + 1e-7) / step) * step;
+  if (!sportsEdgeCell(west, north, step)) {
+    yield* split(cell, diagonal, x + z);
+    return;
+  }
+  for (const strip of split(cell, alongX, west, sportsEdgeStep))
+    for (const subcell of split(strip, alongZ, north, sportsEdgeStep))
+      yield* split(subcell, diagonal, west + north, sportsEdgeStep);
+}
 
 // Share one material across the batches and use the same fine grain as the
 // adjacent ground. World coordinates keep the texture continuous at joints.
@@ -190,7 +214,7 @@ export class GradedPaving {
     this.color.set(color).multiplyScalar(255);
     for (const strip of split(ring, alongX, grid.x)) {
       for (const cell of split(strip, alongZ, grid.z)) {
-        for (const face of split(cell, diagonal, grid.x + grid.z)) {
+        for (const face of groundFaces(cell)) {
           // A crossing next to a grid corner may collapse in the GPU buffer.
           // Join its boundary flags without changing neighboring polygons.
           for (let j = face.length - 1; j >= 0 && face.length >= 3; j--) {

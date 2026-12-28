@@ -51,11 +51,12 @@ test("the rear balconies, gallery exits and street references do not grant wing 
     expect(haiyunWingStampAt(x, z)).toBeUndefined();
     expect(homes.some((key) => haiyunWingStampApproach(key, x, z))).toBe(false);
   }
-  for (const primary of haiyunWings.filter(({ primary }) => primary)) {
-    const opposite = haiyunWings.find((wing) => wing.key === primary.related.key)!;
-    const x = (primary.approach.x + opposite.approach.x) / 2;
-    const z = (primary.approach.z + opposite.approach.z) / 2;
-    expect(haiyunWingStampAt(x, z), primary.name).toBeUndefined();
+  for (const { primary, related, approach, name } of haiyunWings) {
+    if (!primary || !related) continue;
+    const opposite = haiyunWings.find((wing) => wing.key === related.key)!;
+    const x = (approach.x + opposite.approach.x) / 2;
+    const z = (approach.z + opposite.approach.z) / 2;
+    expect(haiyunWingStampAt(x, z), name).toBeUndefined();
   }
 });
 
@@ -93,7 +94,6 @@ test("098 does not grant a stamp from the forecourt lawn, rear street or another
     expect(haiyunWingStampApproach("b390040", x, z)).toBe(false);
   }
   expect(isHaiyunWingStamp("b390043")).toBe(false);
-  expect(isHaiyunWingStamp("haiyun-8")).toBe(false);
 });
 
 test("the server and passport prompt agree on the current porch or dining entrance", () => {

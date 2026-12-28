@@ -305,6 +305,7 @@ export function mapContext(g: Game, full: boolean, compact = false) {
   }
   return { ctx, x, z, circle, canvas, radius: full ? pinRadius : 7 };
 }
+import { routeUnavailableLabel, walkRouteUnavailable } from "./route-recovery";
 export function guide(
   g: Game,
   chosen: number,
@@ -314,6 +315,7 @@ export function guide(
   hint?: string,
   onward?: string,
   museum?: string,
+  failed = false,
 ) {
   const id = chosen >= 0 ? chosen : g.nearest(true);
   const next = waypoint ?? stops[id];
@@ -331,25 +333,33 @@ export function guide(
     : exhibit
       ? "外观参观 · 查看展馆导览"
       : !selected && !reading && !interior && onward;
-  const state = mailbox
-    ? "mailbox"
-    : reading
-      ? "inscription"
-      : exhibit
-        ? "museum"
-        : trail
-          ? "next"
-          : !selected
-            ? ""
-            : loading
-              ? "planning"
-              : (route?.state ?? "direct");
+  const unavailable = !!selected && !loading && walkRouteUnavailable(route?.state, failed);
+  const state = unavailable
+    ? "unavailable"
+    : mailbox
+      ? "mailbox"
+      : reading
+        ? "inscription"
+        : exhibit
+          ? "museum"
+          : trail
+            ? "next"
+            : !selected
+              ? ""
+              : loading
+                ? "planning"
+                : (route?.state ?? "direct");
   arrow.toggleAttribute(
     "hidden",
-    !next || state === "planning" || reading || !!interior || !!trail,
+    !next ||
+      (unavailable && !route?.retreatPoint) ||
+      state === "planning" ||
+      reading ||
+      !!interior ||
+      !!trail,
   );
-  if (next && !reading && !interior && !trail) {
-    const aim = route?.aim ?? bank ?? next;
+  if (next && !reading && !interior && !trail && (!unavailable || route?.retreatPoint)) {
+    const aim = route?.retreatPoint ?? route?.aim ?? bank ?? next;
     const bearing = Math.atan2(aim.x - g.subject.x, g.subject.z - aim.z);
     arrow.style.transform = "rotate(" + (bearing - g.view) + "rad)";
   }
@@ -357,7 +367,7 @@ export function guide(
   if (label.dataset.route !== state) {
     // Safari can retain the follow switch's accessibility role after
     // aria-pressed is removed. Reading is a new action, not a toggle.
-    if (reading || trail) {
+    if (reading || trail || unavailable) {
       const previous = label;
       const focused = previous === document.activeElement;
       label = document.createElement("button");
@@ -368,25 +378,27 @@ export function guide(
       if (focused) label.focus({ preventScroll: true });
     }
     label.dataset.route = state;
-    label.disabled = !reading && !trail && state !== "ready";
-    label.title = mailbox
-      ? "打开厦大信箱 (G)"
-      : reading
-        ? "读铭文 (G)"
-        : exhibit
-          ? "查看展馆导览 (G)"
-          : trail
-            ? "继续步行导航 (G)"
-            : label.disabled
-              ? ""
-              : "切换跟随路线 (G)";
+    label.disabled = !reading && !trail && !unavailable && state !== "ready";
+    label.title = unavailable
+      ? "查看其他走法 (G)"
+      : mailbox
+        ? "打开厦大信箱 (G)"
+        : reading
+          ? "读铭文 (G)"
+          : exhibit
+            ? "查看展馆导览 (G)"
+            : trail
+              ? "继续步行导航 (G)"
+              : label.disabled
+                ? ""
+                : "切换跟随路线 (G)";
   }
   if (exhibit) {
     if (label.dataset.site !== exhibit) label.dataset.site = exhibit;
   } else if (label.dataset.site) delete label.dataset.site;
   const destination = document.getElementById("destination")!;
   const active = state === "ready" && route?.following;
-  if (label.disabled || reading || trail) label.removeAttribute("aria-pressed");
+  if (label.disabled || reading || trail || unavailable) label.removeAttribute("aria-pressed");
   else if (label.getAttribute("aria-pressed") !== String(!!active))
     label.setAttribute("aria-pressed", String(!!active));
   const reference = waypoint?.reference;
@@ -396,6 +408,7 @@ export function guide(
       : reference.label + " · " + reference.hint
     : next && next.name + (waypoint?.outside ? " · " + waypoint.outside : "");
   const copy =
+    (unavailable && routeUnavailableLabel + " · " + name) ||
     (selected && route?.statusMessage) ||
     interior ||
     (trail
@@ -419,8 +432,9 @@ export function guide(
             : "✓ 地标探索完成");
   if (destination.textContent !== copy) destination.textContent = copy;
   const note = document.getElementById("routeNote")!;
-  const reason =
-    state === "ready" && !route?.statusMessage
+  const reason = unavailable
+    ? (route?.statusMessage ?? "点此查看可选操作 · G")
+    : state === "ready" && !route?.statusMessage
       ? (route?.crossingHint ?? route?.publicRoute ?? route?.detour)
       : state === "direct" && route?.inWallGap
         ? "暂时没有可跟随的步道，直线距离仅供辨别方向"

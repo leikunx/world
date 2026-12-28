@@ -1,3 +1,4 @@
+import { sportsGatePath, sportsExitPath, sportsOpening } from "./sports-exit";
 import { libraryExitHint, libraryExitPath } from "./library-exit";
 import { skipsNanguangStairBend } from "./nanguang-trail";
 import {
@@ -398,6 +399,12 @@ export function* walkingRoute(
       return yield* exitPath(plan, g.subject, support, { ...id, floor: id.floor });
     return;
   }
+  if (typeof id !== "number" && !g.underground && !support?.floor && !support?.deck.count) {
+    const gate = sportsGatePath(g.subject, stop, (a, b, starting) =>
+      walkClear(plan, a, b, starting),
+    );
+    if (gate) return gate;
+  }
   // Join the road graph from flat ground even when the starting flight is outdoors.
   const stairs =
     support && (support.floor || support.deck.count)
@@ -646,6 +653,18 @@ export class WalkingGuide {
   private get routeDistance() {
     return this.aim ? this.lengths[this.index]! + distance(this.g.subject, this.aim) : undefined;
   }
+  fieldExit() {
+    const g = this.g,
+      support = g.footSupport;
+    if (!g.walkingOnGround || g.underground || support?.floor || support?.deck.count) return;
+    const plan = walkingSurvey(g);
+    if (sportsExitPath(g.subject, (a, b, starting) => walkClear(plan, a, b, starting)))
+      return {
+        ...sportsOpening.outside,
+        name: "篮球场侧开口",
+        arrivalHint: "已走出围网 · 这里通向篮球场，原目的地的路线仍待确认",
+      };
+  }
   get retreatPoint() {
     return this.retreat?.point;
   }
@@ -703,11 +722,11 @@ export class WalkingGuide {
   holdLook(x: number, y: number) {
     this.freeLook = this.following && y > 0 && !manualSteering(x, y);
   }
-  toggleFollow() {
+  toggleFollow(keepCamera = false) {
     if (!this.aim) return;
     this.following = !this.following;
     this.resetProgress();
-    if (this.following) this.recenterView();
+    if (this.following && !keepCamera) this.recenterView();
   }
   private resetProgress() {
     this.progress = undefined;

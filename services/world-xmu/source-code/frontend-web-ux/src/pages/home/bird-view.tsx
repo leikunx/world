@@ -1,4 +1,5 @@
 /** @jsxImportSource ../../shared/dom */
+import { haiyunWingForKey } from "./haiyun-wings";
 import { canonicalHaiyunDiningKey } from "./haiyun-dining-address";
 import { haiyunServiceRelated } from "./haiyun-services";
 import { haiyunLibraryKey } from "./library-address";
@@ -687,7 +688,9 @@ export function birdView(
             start: () => follow(walkTarget(market), false),
           };
       }
-      if (walk) game.stampArrival = target.reference || place.noStamp ? undefined : place.key;
+      if (walk)
+        game.stampArrival =
+          target.reference || place.noStamp || haiyunWingForKey(place.key) ? undefined : place.key;
       close();
       follow(target, walk);
     };
