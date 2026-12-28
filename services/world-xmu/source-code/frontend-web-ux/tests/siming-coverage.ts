@@ -1,3 +1,4 @@
+import { canonicalHaiyunDiningKey } from "../src/pages/home/haiyun-dining-address";
 import { canonicalFurongPlaceKey } from "../src/pages/home/furong-facilities";
 import inventory from "../../../data/survey/xmu-map/source-inventory.json" with { type: "json" };
 import coverage from "../../../data/survey/xmu-map/coverage.json" with { type: "json" };
@@ -36,6 +37,11 @@ export function verifyCoverage(
   plan: Plan = coverage,
   places: Place[] = campusPlaces,
 ) {
+  // Service labels and building labels are separate records in the source map.
+  // Check the exact reviewed pair independently of the runtime alias resolver.
+  const dining: Record<string, [host: string, service: string, building: string]> = {
+    p389991: ["b390040", "海韵一期餐厅", "曾厝垵学生公寓1期食堂"],
+  };
   const direct = new Map(places.map((p) => [p.key, p]));
   if (direct.size !== places.length) throw Error("duplicate playable site");
   sameKeys(source.records, plan.records, "university");
@@ -68,14 +74,23 @@ export function verifyCoverage(
       const p = requireSite(key, key);
       // The university records the restaurant both as a service and as its
       // building. Independently verify the reviewed union and every old alias.
-      const destination = key === "p389982" ? "b389962" : key;
-      if (canonicalFurongPlaceKey(key) !== destination)
+      const pair = dining[key];
+      const destination = pair?.[0] ?? (key === "p389982" ? "b389962" : key);
+      if (canonicalHaiyunDiningKey(canonicalFurongPlaceKey(key)) !== destination)
         throw Error(key + " unexpected directory destination");
       if (
         destination !== key &&
         (mode !== "host" ||
           host !== destination ||
-          source.records[destination]?.[0] !== name ||
+          (pair && (name !== pair[1] || group !== "restaurant")) ||
+          source.records[destination]?.[0] !== (pair?.[2] ?? name) ||
+          (pair &&
+            !directoryPlaces.some(
+              (site) =>
+                site.key === destination &&
+                site.aliases?.includes(name) &&
+                site.aliases.includes(key),
+            )) ||
           directoryPlaces.some((site) => site.key === key))
       )
         throw Error(key + " invalid shared restaurant");

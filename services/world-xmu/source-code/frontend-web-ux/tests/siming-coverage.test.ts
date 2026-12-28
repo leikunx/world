@@ -91,3 +91,15 @@ test("a walkable golf pin and a listing cannot substitute for the real gallery",
   expect(checkWorld(sites, { ...menuOnly, roofSurface: () => 53 })).toHaveLength(1);
   expect(checkWorld(sites, { areas: [], roofSurface: () => 61 })).toEqual(["b390057 outline"]);
 });
+
+test("Haiyun source service, host and original building label must agree", () => {
+  const wrongHost = structuredClone(coverage);
+  wrongHost.records.p389991 = ["host", "b390043"];
+  expect(() => verifyCoverage(inventory, wrongHost)).toThrow("p389991 invalid shared restaurant");
+  const wrongService = structuredClone(inventory);
+  wrongService.records.p389991[0] = "海韵二期餐厅";
+  expect(() => verifyCoverage(wrongService)).toThrow("p389991 invalid shared restaurant");
+  const missingAlias = structuredClone(inventory);
+  missingAlias.records.p389991[3] = "别处的餐厅";
+  expect(() => verifyCoverage(missingAlias)).toThrow("p389991 missing searchable name");
+});
