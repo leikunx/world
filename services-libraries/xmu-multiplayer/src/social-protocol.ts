@@ -1,5 +1,7 @@
 // Same-origin messages. Public IDs are never used as credentials.
 export const maxVisible = 10;
+// Public text has its own population threshold. It never changes actor slots.
+export const worldChatThreshold = 100;
 export const chatLimit = 120;
 export const chatInterval = 1200;
 export type ChatState = "ready" | "open";
@@ -8,6 +10,7 @@ export const waveInterval = 10000;
 export type ReceiptState = "delivered" | "viewed";
 export type ChatLine = {
   type: "chat";
+  world?: boolean;
   from: Person;
   text: string;
   at: number;
@@ -66,8 +69,15 @@ export type Invitation = {
 export type SceneShot = { token: string; site: string; people: Peer[]; at: number };
 export type Up =
   | { type: "move"; pose: Motion }
-  | { type: "choose"; list: Selected; pause?: boolean; chat?: ChatState; direct?: boolean }
-  | { type: "chat"; text: string; to: string[] }
+  | {
+      type: "choose";
+      list: Selected;
+      pause?: boolean;
+      chat?: ChatState;
+      direct?: boolean;
+      world?: boolean;
+    }
+  | { type: "chat"; text: string; to: string[]; world?: boolean }
   | { type: "whisper"; text: string; to: string; wave?: boolean }
   | { type: "receipt"; ids: string[]; state: ReceiptState }
   | { type: "list"; q: string; offset: number }
@@ -80,7 +90,7 @@ export type Up =
 export type Step = [slot: number, x: number, y: number, z: number, yaw: number, speed: number];
 export type Down =
   | ChatLine
-  | { type: "audience"; ids: string[]; direct?: string[] }
+  | { type: "audience"; ids: string[]; direct?: string[]; world?: boolean }
   | { type: "receipt"; id: string; state: ReceiptState }
   | { type: "chatError"; text: string }
   | {

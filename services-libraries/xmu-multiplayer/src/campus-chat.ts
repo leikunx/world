@@ -238,11 +238,15 @@ export class CampusChat {
           : "用键盘发送 ↑");
   }
   private recipients() {
-    const { connected, muted, status, peers, audience } = this.link;
+    const { connected, muted, status, peers, audience, world } = this.link;
     const target = this.target;
     if (this.threads) this.threads.wave.hidden = !target;
     this.dialog.classList.toggle("cc-private", !!target);
-    this.field.placeholder = target ? "私聊 " + target.name : "和同伴说句话…";
+    this.field.placeholder = target
+      ? "私聊 " + target.name
+      : world
+        ? "在思明世界说句话…"
+        : "和同伴说句话…";
     if (target) {
       const peer = peers.find((p) => p.id === target.id);
       if (peer) target.name = peer.name;
@@ -282,20 +286,26 @@ export class CampusChat {
     const added = audience.length - this.readers.length;
     this.include.hidden = !added || !connected || muted;
     this.include.textContent = "加入新同伴 (" + added + ")";
-    const names = this.readers.map((id) => peers.find((p) => p.id === id)?.name ?? id.slice(-4));
+    const names = world
+      ? []
+      : this.readers.map((id) => peers.find((p) => p.id === id)?.name ?? id.slice(-4));
     this.people.textContent = !connected
       ? status
       : muted
         ? "已静音，不再收发消息"
         : !this.link.audienceReady
           ? "正在确认接收人…"
-          : names.length
-            ? "发给 " + names.length + " 人 · " + names.join("、")
+          : this.readers.length
+            ? world
+              ? "世界 · 发给 " + this.readers.length + " 人" + (added ? " · 原草稿" : " · 全思明")
+              : "发给 " + names.length + " 人 · " + names.join("、")
             : added
               ? this.draftReaders?.length
                 ? "原同伴已离开"
                 : "请选择接收人"
-              : "暂无互相可见的同伴";
+              : world
+                ? "世界 · 暂无可接收消息的玩家"
+                : "暂无互相可见的同伴";
     this.people.title = this.people.textContent;
   }
   private sync() {
@@ -326,9 +336,11 @@ export class CampusChat {
         ? !this.link.enabled
           ? "关闭聊天，点「单人」再选「加入联机」。"
           : "草稿会保留，恢复后请自己点发送。"
-        : !muted && !audience.length
-          ? "靠近彼此，或在玩家列表中互相固定。"
-          : "只有互相可见的同伴会收到消息。";
+        : this.link.world && !muted
+          ? "思明在线少于 100 人时，世界消息会发给全校区开启聊天的玩家。达到 100 人后切换为附近聊天。"
+          : !muted && !audience.length
+            ? "靠近彼此，或在玩家列表中互相固定。"
+            : "只有互相可见的同伴会收到消息。";
       if (this.target && connected && !muted && this.link.audienceReady) {
         title.textContent = this.readers.length
           ? "和" + this.target.name + "打个招呼吧"
@@ -357,6 +369,7 @@ export class CampusChat {
     author.textContent = m.sent
       ? "我 · 已发给 " + m.sent + " 人　" + time
       : m.from.name + " · " + m.from.id.slice(-4) + "　" + time;
+    if (m.world) author.prepend("世界 · ");
     if (m.id) {
       if (m.sent) {
         if (m.direct) author.textContent = "我 · 私聊　" + time;
@@ -390,7 +403,12 @@ export class CampusChat {
     if (!text) return;
     const sent = this.target
       ? this.link.send({ type: "whisper", text, to: this.target.id, wave })
-      : this.link.send({ type: "chat", text, to: this.readers });
+      : this.link.send({
+          type: "chat",
+          text,
+          to: this.readers,
+          world: this.link.world || undefined,
+        });
     if (!sent) {
       this.feedback.textContent = "暂时无法发送，内容已保留";
       return;

@@ -35,6 +35,7 @@ export class CampusLink {
   peers: Peer[] = [];
   readonly messages: ChatLine[] = [];
   audience: string[] = [];
+  world = false;
   audienceReady = false;
   readonly unreadLines = new Set<ChatLine>();
   get unread() {
@@ -140,6 +141,7 @@ export class CampusLink {
       list: this.selected,
       pause: true,
       direct: this.direct || undefined,
+      world: this.enhancedChat || undefined,
       chat: this.muted ? undefined : this.chatting ? "open" : "ready",
     });
   }
@@ -162,7 +164,9 @@ export class CampusLink {
     if (this.shareViews) this.viewable.add(id);
     this.delivery ??= window.setTimeout(() => {
       this.delivery = undefined;
-      const ids = [...this.incoming];
+      // A world burst can exceed the server's 40-entry receipt window.
+      // Only the last history window is still tracked and fits in a frame.
+      const ids = [...this.incoming].slice(-historyLimit);
       this.incoming.clear();
       if (ids.length && !document.hidden && !this.muted)
         this.send({ type: "receipt", state: "delivered", ids });
@@ -305,6 +309,7 @@ export class CampusLink {
         const msg: Down = JSON.parse(data);
         switch (msg.type) {
           case "hello":
+            this.world = false;
             this.initialName = undefined;
             clearTimeout(this.retry);
             this.connected = true;
@@ -350,6 +355,7 @@ export class CampusLink {
             break;
           case "audience":
             if (this.chatting && !this.muted) {
+              this.world = msg.world === true;
               this.directPeers = msg.direct ?? [];
               this.audience = msg.ids;
               this.audienceReady = true;

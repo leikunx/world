@@ -78,6 +78,80 @@ function server() {
   return { hub, request, directory, player, endpoint, close };
 }
 
+test("Siming world chat reaches 98 readers without expanding actors or private chat and switches at 100", async () => {
+  const t = server();
+  try {
+    const join = () => t.player("siming");
+    const guests = await Promise.all(Array.from({ length: 99 }, join));
+    const a = guests[0]!,
+      far = guests[98]!;
+    const outsider = await t.player("xiangan");
+    const open = {
+      type: "choose",
+      list: { pins: [], hidden: [] },
+      chat: "open",
+      direct: true,
+      world: true,
+    } as const;
+    const choose = { ...open, list: { pins: [], hidden: [] } };
+    a.send(choose);
+    far.send({ ...choose, chat: "ready" });
+    far.send({ type: "move", pose: { ...pose, x: 1200 } });
+    outsider.send(choose);
+    const distinct = await a.wait("audience", (m) => m.world === true && m.ids.length === 98);
+    expect(new Set(distinct.ids)).toEqual(new Set(guests.slice(1).map((g) => g.profile.id)));
+    expect(distinct.direct).not.toContain(far.profile.id);
+    const message: Up = { type: "chat", to: distinct.ids, text: "🌊".repeat(120), world: true };
+    expect(new TextEncoder().encode(JSON.stringify(message)).length).toBeLessThanOrEqual(2048);
+    a.send(message);
+    const sent = await a.wait("chat", (m) => m.world === true && m.sent === 98);
+    const received = await Promise.all(
+      guests.slice(1).map((p) => p.wait("chat", (m) => m.id === sent.id)),
+    );
+    expect(received.every((m) => m.world && !m.direct && m.text === message.text)).toBe(true);
+    for (const guest of guests) {
+      expect(guest.frames.filter((m) => m.type === "chat")).toHaveLength(1);
+      for (const m of guest.frames)
+        if (m.type === "peers") expect(m.actors.length).toBeLessThanOrEqual(10);
+    }
+    expect(
+      outsider.frames.some((m) => m.type === "chat" || (m.type === "audience" && m.world)),
+    ).toBe(false);
+    // A participant without the new composer still uses nearby-only recipients.
+    const legacy = guests[1]!;
+    expect(legacy.frames.some((m) => m.type === "audience" && (m.world || m.ids.length > 10))).toBe(
+      false,
+    );
+    far.send({ ...choose, chat: "ready", list: { pins: [], hidden: [a.profile.id] } });
+    await a.wait(
+      "audience",
+      (m) => !!m.world && m.ids.length === 97 && !m.ids.includes(far.profile.id),
+    );
+    a.frames.length = 0;
+    far.send({ ...choose, chat: "ready" });
+    await a.wait("audience", (m) => !!m.world && m.ids.length === 98);
+    a.frames.length = 0;
+    const hundred = await join();
+    const nearby = await a.wait("audience", (m) => !m.world && m.ids.length <= 10);
+    expect(nearby.ids).not.toContain(far.profile.id);
+    await Bun.sleep(1210);
+    a.send(message);
+    await a.wait("chatError", (m) => m.text.includes("范围"));
+    const extra = await join();
+    await a.wait("total", (m) => m.count === 101);
+    expect(a.frames.some((m) => m.type === "audience" && m.world)).toBe(false);
+    a.frames.length = 0;
+    hundred.socket.close();
+    extra.socket.close();
+    await a.wait("audience", (m) => !!m.world && m.ids.length === 98);
+    a.send({ type: "whisper", to: far.profile.id, text: "私聊依然仅限互见" });
+    await a.wait("chatError", (m) => m.text.includes("私聊"));
+    expect(far.frames.filter((m) => m.type === "chat")).toHaveLength(1);
+  } finally {
+    await t.close();
+  }
+}, 20000);
+
 test("four virtual hosts share one process and keep identities, cookies and saves separate", async () => {
   const t = server();
   try {

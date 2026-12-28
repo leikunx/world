@@ -144,7 +144,8 @@ body.mobile #chatFeed {
 }
 @media (max-width: 519px) and (min-height: 640px) {
   body.mobile #hud:has(#changeCar:not([hidden])) #chatFeed {
-    bottom: calc(var(--bottom) + 214px);
+    /* The compact car control sits 211px above the inset and is 44px tall. */
+    bottom: calc(var(--bottom) + 211px + 44px + 10px);
   }
 }
 @media (max-width: 760px), (max-height: 680px) {

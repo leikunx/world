@@ -279,6 +279,53 @@ test("passport search, safe teleport and return preserve one public mark per pla
   expect(trace.errors).toEqual([]);
 });
 
+test("Siming world chat works across campus without pinning or opening the recipient's chat", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(60000);
+  const far = await browser.newPage({
+    baseURL,
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+  });
+  const writer = history(page),
+    reader = history(far);
+  try {
+    await start(page);
+    await start(far);
+    await expect(page.locator(".friend-tag")).toHaveCount(1);
+    await jump(page, "上弦场");
+    await expect
+      .poll(() => writer.received.filter((m) => m.type === "peers").at(-1)?.actors.length)
+      .toBe(0);
+    await expect
+      .poll(() => reader.received.filter((m) => m.type === "peers").at(-1)?.actors.length)
+      .toBe(0);
+    await page.locator("#chatOpen").click();
+    await expect(page.locator(".cc-people")).toContainText("世界 · 发给 1 人");
+    await expect(page.getByRole("button", { name: "世界", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^私聊 / })).toHaveCount(0);
+    await page.getByLabel("聊天内容").fill("我在上弦场，你在大南门吗？");
+    await button(page, "发送").click();
+    await expect(far.locator("#chatFeed")).toContainText("世界");
+    await expect(far.locator("#chatFeed")).toContainText("我在上弦场");
+    await chatClearsControls(far);
+    await expect(far.locator("#chatOpen b")).toHaveText("1");
+    await far.locator("#chatOpen").tap();
+    await expect(far.locator(".cc-people")).toContainText("世界 · 发给 1 人");
+    await far.getByLabel("聊天内容").fill("是的，在大南门。");
+    await button(far, "发送").tap();
+    await expect(page.locator(".cc-log")).toContainText("是的，在大南门。");
+    expect(writer.sent.filter((m) => m.type === "chat")).toMatchObject([{ world: true }]);
+    expect(reader.received.filter((m) => m.type === "chat" && !m.sent)).toHaveLength(1);
+    expect([...writer.errors, ...reader.errors]).toEqual([]);
+  } finally {
+    await far.close();
+  }
+});
+
 test("mutual chat works with touch and Chinese input while movement keys stay in the text field", async ({
   browser,
   page,
@@ -348,7 +395,7 @@ test("mutual chat works with touch and Chinese input while movement keys stay in
     await expect(input(guest)).toHaveValue("");
     await button(guest, "静音").tap();
     await expect(input(guest)).toBeDisabled();
-    await expect(page.locator(".cc-people")).toContainText("暂无互相可见");
+    await expect(page.locator(".cc-people")).toHaveText("世界 · 暂无可接收消息的玩家");
     await input(page).fill("这句留作草稿");
     await expect(button(page, "发送")).toBeDisabled();
     await button(guest, "恢复聊天").tap();
@@ -369,7 +416,7 @@ test("mutual chat works with touch and Chinese input while movement keys stay in
     await button(guest, "隐藏").first().tap();
     await close(guest);
     await page.locator("#chatOpen").click();
-    await expect(page.locator(".cc-people")).toContainText("暂无互相可见");
+    await expect(page.locator(".cc-people")).toHaveText("世界 · 暂无可接收消息的玩家");
     await expect(button(page, "发送")).toBeDisabled();
     await expect(log(page)).toContainText(note);
     for (const p of [page, guest]) {

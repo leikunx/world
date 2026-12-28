@@ -73,7 +73,7 @@ export class CampusPanel {
         this.campus.openChat(p);
       },
       notice: (text) => this.notice(text),
-      help: "点画面中伙伴的昵称可私聊或打招呼。在线时会公开昵称、ID 和游戏位置。打卡时的昵称会出现在记录中。",
+      help: "思明少于 100 人时可在世界聊天，达到 100 人后切换为附近聊天。点画面中伙伴的昵称可私聊。在线时公开昵称、ID 和游戏位置，打卡会署名。",
     });
     const dialog = this.dialog;
     dialog.id = "campusPanel";

@@ -1,5 +1,6 @@
 import {
   maxVisible,
+  worldChatThreshold,
   motion,
   tag,
   type Down,
@@ -23,6 +24,7 @@ export class Guest {
   canPause = false;
   chat?: ChatState;
   direct = false;
+  world = false;
   lastWave = -Infinity;
   // Pending receipts contain no text and never keep a disconnected guest alive.
   readonly inbox = new Map<string, { from: WeakRef<Guest>; delivered: boolean }>();
@@ -94,6 +96,7 @@ const same = (a: Motion, b: Motion) =>
   sameAppearance(a, b);
 
 export class Street {
+  constructor(private readonly allowWorldChat = false) {}
   readonly players = new Map<string, Guest>();
   private seats?: Guest[];
   private watching = new Set<Guest>();
@@ -126,6 +129,7 @@ export class Street {
     if (this.players.has(g.id)) return false;
     this.players.set(g.id, g);
     this.seats = undefined;
+    this.audienceChanged = this.pending = true;
     return true;
   }
   move(g: Guest, pose: Motion) {
@@ -209,8 +213,7 @@ export class Street {
     else this.watching.delete(g);
     this.audienceChanged = this.pending = true;
   }
-  // Only mutually visible, unmuted players can exchange text. Both scans
-  // are bounded by the ten slots already sent to each player.
+  // This remains the only list for whispers, waves and nearby messages.
   audience(g: Guest) {
     const recipients: Guest[] = [];
     if (!g.chat) return recipients;
@@ -226,9 +229,23 @@ export class Street {
     }
     return recipients;
   }
+  // Count this room's active players, including the writer and muted readers.
+  // Never use the VM-wide population used by the CPU guard for this decision.
+  worldOpen(g: Guest) {
+    return this.allowWorldChat && g.world && this.players.size < worldChatThreshold;
+  }
+  worldAudience(g: Guest) {
+    const recipients: Guest[] = [];
+    if (!g.chat || !this.worldOpen(g)) return recipients;
+    for (const p of this.players.values()) {
+      if (p !== g && p.chat && !g.hidden.has(p.id) && !p.hidden.has(g.id)) recipients.push(p);
+    }
+    return recipients;
+  }
   refresh(g: Guest) {
     g.nextPick = 0;
-    this.pending = true;
+    // A remote player can hide the writer without changing any actor slots.
+    this.audienceChanged = this.pending = true;
   }
   // Pose bytes are encoded once by the sender. A recipient gets at most one
   // frame per tick, never one packet per visible player.
@@ -287,12 +304,13 @@ export class Street {
     if (this.audienceChanged) {
       this.audienceChanged = false;
       for (const g of this.watching) {
-        const audience = this.audience(g);
-        const ids = audience.map((p) => p.id);
-        const direct = g.direct ? audience.filter((p) => p.direct).map((p) => p.id) : undefined;
-        const key = ids.join(",") + "/" + (direct?.join(",") ?? "");
+        const nearby = this.audience(g);
+        const world = this.worldOpen(g) || undefined;
+        const ids = (world ? this.worldAudience(g) : nearby).map((p) => p.id);
+        const direct = g.direct ? nearby.filter((p) => p.direct).map((p) => p.id) : undefined;
+        const key = (world ? "w" : "n") + ids.join(",") + "/" + (direct?.join(",") ?? "");
         if (key === g.audience) continue;
-        if (g.output(JSON.stringify({ type: "audience", ids, direct }))) g.audience = key;
+        if (g.output(JSON.stringify({ type: "audience", ids, direct, world }))) g.audience = key;
         else this.pending = this.audienceChanged = true;
       }
     }

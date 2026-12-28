@@ -7,6 +7,7 @@ import {
   cleanChat,
   cleanName,
   maxVisible,
+  worldChatThreshold,
   pageSize,
   tag,
   validList,
@@ -31,7 +32,7 @@ type Gathering = {
 export const roomLimit = 600;
 
 export class Campus {
-  readonly street = new Street();
+  readonly street: Street;
   private events = new Map<string, Gathering>();
   private membership = new Map<Guest, Gathering>();
   private nextTotal = 0;
@@ -44,7 +45,10 @@ export class Campus {
     readonly guard = new Guard(),
     private population?: () => number,
     private allowCharacter?: (id: string, skin: number) => boolean,
-  ) {}
+    allowWorldChat = false,
+  ) {
+    this.street = new Street(allowWorldChat);
+  }
   private get users() {
     return this.population?.() ?? this.active.size;
   }
@@ -230,17 +234,30 @@ export class Campus {
       g.tell({ ...line, sent: 1, direct: { ...direct, peer: tag(peer.me) } });
       return;
     }
-    if (!Array.isArray(message.to) || message.to.length > maxVisible)
-      return reject("请重新选择同伴");
+    // Old clients never opt into the larger audience. Re-check the current
+    // room at send time, even if a threshold change hasn't been flushed yet.
+    const world = message.world === true;
+    if (world && !this.street.worldOpen(g)) return reject("聊天范围已改变，请确认接收人后再发");
+    const limit = world ? worldChatThreshold - 2 : maxVisible;
+    if (!Array.isArray(message.to) || message.to.length > limit) return reject("请重新选择同伴");
+    const selected = new Set(message.to);
     g.lastChat = now;
     // An audience change can remove a reader but must never add a new
     // recipient to a message already composed for a different group.
     const id = g.direct ? crypto.randomUUID() : undefined;
-    const line = { type: "chat" as const, text, at: now, from: tag(g.me), id };
+    const line = {
+      type: "chat" as const,
+      text,
+      at: now,
+      from: tag(g.me),
+      id,
+      world: world || undefined,
+    };
     const wire = JSON.stringify(line);
     let sent = 0;
-    for (const p of this.street.audience(g)) {
-      if (!message.to.includes(p.id) || !p.output(wire)) continue;
+    const audience = world ? this.street.worldAudience(g) : this.street.audience(g);
+    for (const p of audience) {
+      if (!selected.has(p.id) || !p.output(wire)) continue;
       if (id && p.direct) this.track(g, p, id);
       sent++;
     }
@@ -274,6 +291,7 @@ export class Campus {
       case "choose":
         if (validList(m.list)) {
           g.canPause = m.pause === true;
+          g.world = m.world === true;
           this.street.chatMode(
             g,
             m.chat === "open" || m.chat === "ready" ? m.chat : undefined,

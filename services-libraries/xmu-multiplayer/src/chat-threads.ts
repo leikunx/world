@@ -93,7 +93,7 @@ export class ChatThreads {
     sound.setAttribute("aria-label", "消息提示音");
     views.setAttribute("aria-label", "发送已查看回执");
     const help = document.createElement("small");
-    help.textContent = "开启后会告诉对方你查看了新消息。附近聊天只显示人数。";
+    help.textContent = "开启后会告诉对方你查看了新消息。公开聊天只显示人数。";
     const refresh = () => {
       const audio = options.audioEnabled();
       sound.textContent = audio ? "提示音 · " + (link.chime ? "开" : "关") : "开启游戏音效和提示音";
@@ -159,10 +159,19 @@ export class ChatThreads {
     this.nextUnread = counts.has(current) ? undefined : [...link.unreadLines].at(-1);
     this.newer.hidden = !counts.size || !this.log.clientHeight;
     this.newer.textContent = this.nextUnread
-      ? (this.nextUnread.direct ? "有新私聊" : "附近有新消息") + " →"
+      ? (this.nextUnread.direct
+          ? "有新私聊"
+          : this.nextUnread.world
+            ? "世界有新消息"
+            : "附近有新消息") + " →"
       : "有新消息 ↓";
     const people = [...contacts.values()];
-    const key = JSON.stringify([current, people.map((p) => [p.id, p.name]), [...counts]]);
+    const key = JSON.stringify([
+      link.world,
+      current,
+      people.map((p) => [p.id, p.name]),
+      [...counts],
+    ]);
     if (key === this.last) return;
     this.last = key;
     const left = this.bar.scrollLeft;
@@ -183,7 +192,7 @@ export class ChatThreads {
       }
       this.bar.append(button);
     };
-    add("附近");
+    add(link.world ? "世界" : "附近");
     for (const p of people) {
       const duplicate = people.some((other) => p.id !== other.id && p.name === other.name);
       add(p.name + (duplicate ? " · " + p.id.slice(-4) : ""), { id: p.id, name: p.name });

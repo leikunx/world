@@ -106,7 +106,13 @@ export class ChatFeed {
     const name = document.createElement("strong");
     name.textContent = from.name;
     const caption = document.createElement("small");
-    caption.textContent = direct?.wave ? "向你挥手" : direct ? "私聊" : "附近";
+    caption.textContent = direct?.wave
+      ? "向你挥手"
+      : direct
+        ? "私聊"
+        : line.world
+          ? "世界"
+          : "附近";
     if (card.count > 1) caption.textContent += " · " + card.count + " 条";
     const text = document.createElement("span");
     text.textContent = line.text;

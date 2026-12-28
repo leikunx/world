@@ -55,6 +55,7 @@ export function startHub(options: HubOptions) {
       guard,
       population,
       id === "siming" ? options.simingCharacter : undefined,
+      id === "siming",
     );
     rooms.set(id, room);
     return room;
