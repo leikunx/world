@@ -7,6 +7,9 @@ import { gridHeight, tunnelZ, seasideLanes } from "./relief";
 import { replaceSportsEdge } from "./sports-edge";
 import { map, isYanwuCourt, type Outline } from "./geography";
 import { paving as roads, isFootpath } from "./paving";
+import recreation from "../../../../../data/osm/recreation.json" with { type: "json" };
+
+export const sportsTurfColor = "#41785c";
 
 // The road paint shares the cut-and-fill triangles with the grass and sand.
 // Keep a single colour pass and a single set of vertices even at junctions.
@@ -86,6 +89,11 @@ export function groundMap(high: boolean, markDrives = true) {
   // to add the markings would upload the entire 4096 × 2176 canvas twice.
   if (markDrives && typeof HTMLCanvasElement !== "undefined" && canvas instanceof HTMLCanvasElement)
     paintRoadMarkings(ctx, high);
+  // Keep the sports backdrop above the road atlas where the mapped site
+  // overlaps it. The pitch markings and curbs still draw over the terrain.
+  ctx.fillStyle = sportsTurfColor;
+  path(recreation.sports_centre.w1587334089.outer[0] as Outline);
+  ctx.fill();
   const texture = new T.CanvasTexture(canvas);
   texture.colorSpace = T.SRGBColorSpace;
   texture.flipY = false;

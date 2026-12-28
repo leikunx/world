@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
 import { catalog, catalogModule } from "../stamp-catalog";
-import { campusPlaces } from "../../frontend-web-ux/src/pages/home/campus-index";
+import { campusPlaces, directoryPlaces } from "../../frontend-web-ux/src/pages/home/campus-index";
 import { map } from "../../frontend-web-ux/src/pages/home/geography";
 import { Game, stops } from "../../frontend-web-ux/src/pages/home/game";
 import { travelTarget } from "../../frontend-web-ux/src/pages/home/atlas";
@@ -19,10 +19,35 @@ test("catalog links every published destination, numbered block, legacy approach
     expect(around({ x: s.walkX, z: s.walkZ, y: 0 }).some((m) => m.site === s)).toBe(true);
     expect(around({ x: s.x, z: s.z, y: s.ceiling + 1 }).some((m) => m.site === s)).toBe(false);
   }
+  const directory = new Map(directoryPlaces.map((place) => [place.key, place]));
+  const referenceHosts = new Map([
+    ["p1585150", "haiyun-1"],
+    ["p1585153", "haiyun-6"],
+    ["p396366", "b390018"],
+  ]);
   for (const p of campusPlaces) {
     const s = siteById(p.key);
-    expect(s).toBeDefined();
-    expect(around({ x: p.walk[0]!, z: p.walk[1]!, y: 0 }).some((m) => m.site === s)).toBe(true);
+    expect(s, p.key).toBeDefined();
+    const [x, z] = directory.get(p.key)?.walk ?? p.walk;
+    const nearby = around({ x: x!, z: z!, y: 0 });
+    const hostKey = referenceHosts.get(p.key);
+    if (hostKey) {
+      expect(s?.key, p.key).toBe(hostKey);
+      expect(
+        nearby.some((m) => m.site === s),
+        p.key,
+      ).toBe(false);
+      const [walkX, walkZ] = directory.get(hostKey)!.walk;
+      expect(
+        around({ x: walkX!, z: walkZ!, y: 0 }).some((m) => m.site === s),
+        hostKey,
+      ).toBe(true);
+    } else {
+      expect(
+        nearby.some((m) => m.site === s),
+        p.key,
+      ).toBe(true);
+    }
   }
   for (const [i, s] of stops.entries()) {
     const target = byKey.get(legacySites[i]!);

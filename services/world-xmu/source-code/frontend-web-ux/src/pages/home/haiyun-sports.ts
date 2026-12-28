@@ -58,7 +58,6 @@ export function haiyunSports(c: Campus) {
   const line = (x: number, z: number, w: number, d: number) => pad(x, z, w, d, chalk, 0.052);
   const curves = new Paving();
   (c.scene.userData.pavedAreas ??= []).push(fieldOutline);
-  paint.polygon(fieldOutline, 0.006, "#41785c");
   // Outside the iron rail a narrow concrete service path follows the
   // northeast edge. The opposite verge and its connections are estimated.
   paint.box(84.14, 0.009, 154, 4.81, 0.052, 312, "#aaa99f");

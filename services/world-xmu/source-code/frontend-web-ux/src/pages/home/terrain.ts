@@ -1,4 +1,4 @@
-import { gradeTiles, type TerrainSelection } from "./grades";
+import { gradeTiles, sportsTurfColor, type TerrainSelection } from "./grades";
 import { waterLevels } from "./heightmap";
 import { noise } from "./noise";
 import * as T from "three";
@@ -92,6 +92,7 @@ export const overviewShade = {
   siteMap: { value: null as T.Texture | null },
   siteWeight: { value: 0 },
 };
+const sportsTurfInk = new T.Color(sportsTurfColor).toArray().join(",");
 
 // Grain and mowing bands break up large stretches of lawn and the athletics pitch.
 function terrainMaterial(color: string) {
@@ -119,6 +120,9 @@ function terrainMaterial(color: string) {
  // unlit pigment, before adding damp spots, shadows or weathering.
  vec3 groundInk=diffuseColor.rgb;
  bool vegetation=groundInk.g>1.23*groundInk.r;
+ // The original green sports surround covers the slope in one pigment.
+ // Apply the grass grain without adding face-aligned soil or mowing bands.
+ bool sportsTurf=distance(groundInk,vec3(${sportsTurfInk}))<.02;
  bool tar=groundInk.r<.235 && groundInk.b>groundInk.r*.91 && !vegetation;
  bool beach=groundInk.r>.55 && groundInk.b<groundInk.r*.431 && groundInk.b>.167;
  bool pavingStone=!vegetation && !tar && !beach && groundInk.r>1.12*groundInk.g && groundInk.r>.285 && groundInk.r<.82 && groundInk.b<groundInk.r;
@@ -136,9 +140,9 @@ function terrainMaterial(color: string) {
  diffuseColor.rgb*=vegetation?turfLight:mineralLight;
  if(tar) diffuseColor.rgb*=vec3(1.017,.98,.911)*(.9+.14*loam+.14*blades);
  if(beach) diffuseColor.rgb*=.974+.058*sin(lawn.x*14.+lawn.y*3.18+wear+variation*4.2);
- if(diffuseColor.g>1.23*diffuseColor.r)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.174,.123)*(.6+.65*variation+.28*blades),smoothstep(.12,.47,slope));
+ if(!sportsTurf && diffuseColor.g>1.23*diffuseColor.r)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.174,.123)*(.6+.65*variation+.28*blades),smoothstep(.12,.47,slope));
  if(diffuseColor.g>1.23*diffuseColor.r)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.28,.196,.083),dry*.68);
- if(diffuseColor.g>1.8*diffuseColor.r)diffuseColor.rgb*=.9+.1*step(0.,cos((lawn.x*.981+lawn.y*.193)*.58));
+ if(!sportsTurf && diffuseColor.g>1.8*diffuseColor.r)diffuseColor.rgb*=.9+.1*step(0.,cos((lawn.x*.981+lawn.y*.193)*.58));
  #ifdef USE_MAP
  if(siteWeight>.001){
   float ao=texture2D(siteMap,vMapUv).r;

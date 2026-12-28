@@ -150,6 +150,7 @@ export function moduleGroup(id: string) {
   if (id.endsWith("/shared/background-model.ts")) return "mooring";
   if (id.endsWith("/data/survey/east-neighbors/footprints.json")) return "east";
   if (id.endsWith("/data/survey/xmu-map/roofs.json")) return "chemistry-site";
+  if (id.endsWith("/data/osm/recreation.json")) return "geography";
 
   // Only the opening streets include the arch lettering. Other inscriptions
   // arrive with the district and stay off the critical path to the first frame.
@@ -163,6 +164,13 @@ export function moduleGroup(id: string) {
   if (id.endsWith("/sea-horizon.json")) return "seafront";
   const file = id.split("/pages/home/")[1];
   if (!file) return;
+  // The opening terrain and its nearby visit prompts load in the same phase.
+  if (
+    /^(geography|initial-survey|ground-transfer|heightmap|training-dock|sports-coordinates|shangxian|haibin-plan|baicheng-coast|shoreline|science-programme|physics-visit|haiyun-visit)\.ts$/.test(
+      file,
+    )
+  )
+    return "geography";
   // The district scenery imports the college shells and their front surveys together.
   if (/^(haiyun-(indoor-)?location|district-fronts)\.ts$/.test(file)) return "colleges";
   if (/^(chemistry-(hall-finishes|palm)|ziqin-paving|campus-roofs|hall-walk)\.ts$/.test(file))
@@ -182,16 +190,18 @@ export function moduleGroup(id: string) {
     )
   )
     return "interiors";
-  if (/^(law-courts-plan)\.ts$/.test(file)) return "college-entrances";
+  if (/^(law-courts-plan|golf-plan)\.ts$/.test(file)) return "college-entrances";
+  if (/^(courtyard-gates|residence-arrivals|lingyun-porches)\.ts$/.test(file))
+    return "residence-arrivals";
   if (/^(furong-joinery|furong-houses|furong-roofs|sail-profile)\.ts$/.test(file))
     return "furong-houses";
   if (/^(yanwu|baicheng)-ramps\.ts$/.test(file)) return "coastal-ramps";
   if (
-    /^(sports-front|west-mail-services|college-scenes|chow-institute|economics-front|chemistry-tour)\.ts$/.test(
+    /^(sports-front|sports-halls|west-mail-services|college-scenes|chow-institute|economics-front|chemistry-tour|haiyun-academic-address)\.ts$/.test(
       file,
     )
   )
-    return "college-scenes";
+    return "chemistry-site";
   // The large district meshes stay off the opening frame. The HUD has
   // separate controls shared by keyboard and touch.
   if (/^(software-park|entrances)\.ts$/.test(file)) return "building-access";
@@ -204,7 +214,7 @@ export function moduleGroup(id: string) {
     return "arts";
   if (/^arts\/(axes|terrace-plan|grounds)\.ts$/.test(file)) return "arts-plan";
   if (file === "arts/arc-stone.ts") return "arts-stone";
-  if (file === "arts/tour.ts") return "college-scenes";
+  if (file === "arts/tour.ts") return "chemistry-site";
   if (/^arts\/(academy|cafe|concert|studio|pianos)\.ts$/.test(file)) return "arts-rooms";
   if (/^arts\/(auditorium|seats|finish|cheeks|frame)\.ts$/.test(file)) return "arts-rooms";
   if (/^arts\/(recital|orchestra)\.ts$/.test(file)) return "recital";
@@ -234,7 +244,7 @@ export function moduleGroup(id: string) {
   // Both camera and chassis motion run with the streets loaded from the first frame.
   // The first radar and proximity prompts also read the building approaches.
   if (
-    /^(ziqin-frame|chen-plaza|furong-court|haibin-lots|building-approach|museum-approach|classroom-lectern|science-plan|science-programme)\.ts$/.test(
+    /^(ziqin-frame|chen-plaza|furong-court|haibin-lots|building-approach|museum-approach|classroom-lectern|science-plan)\.ts$/.test(
       file,
     )
   )
@@ -255,13 +265,7 @@ export function moduleGroup(id: string) {
     return "streets";
   // The opening view shares frame sizing and its draw pass. Desktop effects
   // and district shaders load when their respective views need them.
-  if (
-    file === "quality.ts" ||
-    file === "draw-scene.ts" ||
-    file === "physics-visit.ts" ||
-    file === "haiyun-visit.ts"
-  )
-    return "streets";
+  if (file === "quality.ts" || file === "draw-scene.ts") return "streets";
   if (
     /^(gate-clearance|road-markings|gate-gardens|danan-gate|qunxian-gate|danan-details|danan-planting|foundation|building-grades|relief|siming-range|kindergarten-bank|kindergarten-ground|terrain|grades|noise|beach-profile|swans|atmosphere|campus|plants|gate-stone|signs)\.ts$/.test(
       file,
@@ -388,11 +392,7 @@ export function moduleGroup(id: string) {
   if (/^chemistry-(site|annex|hall|stairs|link)\.ts$/.test(file)) return "chemistry-site";
   // The campus buildings and sports grounds are drawn together. Share
   // one existing district chunk and keep room for new scenery.
-  if (
-    /^(athletic-grounds|yanwu-basket|sports-halls|golf|field-exercise|running-tracks)\.ts$/.test(
-      file,
-    )
-  )
+  if (/^(athletic-grounds|yanwu-basket|golf|field-exercise|running-tracks)\.ts$/.test(file))
     return "colleges";
   if (
     /^(college-.+|architecture|fengyu|historic|songen|jiannan|ziqin)\.ts$/.test(file) &&

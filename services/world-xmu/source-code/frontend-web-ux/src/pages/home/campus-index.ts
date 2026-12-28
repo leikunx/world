@@ -564,6 +564,19 @@ function directoryEntry(p: Place): Place {
     },
   };
 }
+// These model footprints already have passport keys. Expose them in the
+// directory with the same map pins and the verified exterior walking points.
+const haiyunExteriorPlaces: Place[] = (
+  [
+    ["seaside-N03", "海韵街区 · N03", 932, 208],
+    ["seaside-N10", "海韵街区 · N10", 768, 462],
+    ["seaside-N11", "海韵街区 · N11", 720, 505],
+    ["east-1", "海韵教学区 · 2", 906, 486],
+    ["east-3", "海韵教学区 · 4", 840, 472],
+    ["east-5", "海韵教学区 · 6", 778, 400],
+  ] as const
+).map(([key, name, x, z]) => ({ key, name, x, z, kind: "楼宇", walk: [x, z] }));
+
 useDistrictFronts(districtFronts);
 export const directoryPlaces: Place[] = [
   ...campusPlaces
@@ -627,6 +640,7 @@ export const directoryPlaces: Place[] = [
     origin: { label: "校图楼宇", url: "https://map.xmu.edu.cn/#/detail/fireBound/382489" },
   },
   ...supplementaryPlaces.map((p) => (numberedBuildingReference(p) ? directoryEntry(p) : p)),
+  ...haiyunExteriorPlaces,
   ...districtFronts.gates,
   nanputuoStop,
   ...haiyunAddressPlaces,

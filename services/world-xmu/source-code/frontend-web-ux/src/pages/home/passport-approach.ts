@@ -2,8 +2,9 @@ import { requiresExteriorDiscovery } from "./exterior-discovery";
 import { isHaiyunWingStamp, haiyunWingStampAt } from "./haiyun-wing-stamps";
 import { isNorthStamp, northStampAt } from "./north-stamps";
 import { haiyunStudentApproach, haiyunStudentKey } from "../../../../backend-service/landmarks";
-import { legacySites, siteById, type Site } from "../../../../backend-service/social-sites";
+import { legacySites, metres, siteById, type Site } from "../../../../backend-service/social-sites";
 import { chemistryLinkFooting } from "./chemistry-link-status";
+import { haiyunBlockLocationAt, haiyunBlockReference } from "./haiyun-block-presentation";
 import {
   haiyunCampusGateStampApproach,
   haiyunCampusGateStampKey,
@@ -27,7 +28,14 @@ const plazaKey = "stop-" + sanjiaPlazaStopId;
 export const furongTunnelPassportKey = legacySites[furongTunnelLandmarkId];
 const furongFrontageKeys = new Set(["b389931", "b389938", "b389942"]);
 
-const referenceKeys = new Set(["p389945", "p389973", furongEastGatePlace.key, "g-north"]);
+const referenceKeys = new Set([
+  "p389945",
+  "p389973",
+  furongEastGatePlace.key,
+  "g-north",
+  "p1585150",
+  "p396366",
+]);
 export function isPassportReference(key: string | number | undefined) {
   if (typeof key !== "string") return false;
   if (referenceKeys.has(key) || campusBank(key) || campusMarket(key) || tunnelFacilityCard(key))
@@ -60,8 +68,7 @@ function atCanteen(x: number, z: number, supported: boolean) {
 }
 
 export function passportCandidates(
-  game: Pick<Game, "subject" | "footSupport" | "walkingOnGround" | "underground"> &
-    Partial<Pick<Game, "view" | "relocations" | "exteriorDiscovery">>,
+  game: Game,
   nearby: Site[],
   focus?: string,
   reference = false,
@@ -111,6 +118,10 @@ export function passportCandidates(
   const student = outdoor && haiyunStudentApproach(x, z);
   const gate =
     outdoor && haiyunCampusGateStampApproach(x, z) ? haiyunCampusGateStampKey : undefined;
+  const block =
+    outdoor && nearby.some(({ key }) => haiyunBlockReference(key))
+      ? haiyunBlockLocationAt(game)?.key
+      : undefined;
   const wing =
     onFoot && nearby.some(({ key }) => isHaiyunWingStamp(key))
       ? haiyunWingStampAt(x, z)
@@ -135,11 +146,14 @@ export function passportCandidates(
 
   const porch = outdoor ? shijingHomeApproach(x, z) : undefined;
   const frontage = porch && furongFrontageKeys.has(porch.key) ? porch.key : undefined;
+  const atStampApproach = (site: Site) => metres(site, { x, z, y: game.height }) === 0;
   const sites = nearby.filter(
     (site) =>
       !isNorthStamp(site.key) &&
       (!requiresExteriorDiscovery(site.key) || site.key === discovered) &&
       (!isHaiyunWingStamp(site.key) || site.key === wing) &&
+      (!haiyunBlockReference(site.key) || (site.key === block && atStampApproach(site))) &&
+      (site.key !== "b390018" || atStampApproach(site)) &&
       site.key !== furongTunnelPassportKey &&
       !tunnelFacilityCard(site.key) &&
       (site.key !== haiyunStudentKey || student) &&
@@ -149,7 +163,8 @@ export function passportCandidates(
       (site.key !== canteenKey || dining) &&
       (site.key !== plazaKey || plaza),
   );
-  const local = discovered ?? wing ?? gate ?? (plaza ? plazaKey : dining ? canteenKey : frontage);
+  const local =
+    discovered ?? wing ?? gate ?? block ?? (plaza ? plazaKey : dining ? canteenKey : frontage);
   const preferred = student && (!focus || focus === haiyunStudentKey) ? haiyunStudentKey : local;
   return { sites, preferred: sites.find(({ key }) => key === preferred) };
 }

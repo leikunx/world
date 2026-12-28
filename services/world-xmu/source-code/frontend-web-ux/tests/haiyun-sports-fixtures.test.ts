@@ -37,7 +37,8 @@ for (const high of [false, true]) {
       }
     }
     expect(arcs).toBeGreaterThan(2700);
-    expect(field).toBeGreaterThan(4500);
+    // The green surround is now painted directly on the terrain atlas.
+    expect(field).toBe(0);
 
     const boxes = c.bins.get(cube)!;
     const cylinders = c.bins.get(post)!;

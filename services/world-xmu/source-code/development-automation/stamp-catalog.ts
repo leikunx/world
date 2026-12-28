@@ -1,5 +1,10 @@
 // One compact table for the browser and the installed Bun worker. The VM
 // receives coordinates, never the map generator or its scene dependencies.
+import { haiyunAcademicTarget } from "../frontend-web-ux/src/pages/home/haiyun-academic-address";
+import {
+  haiyunBlockApproach,
+  haiyunBlockReference,
+} from "../frontend-web-ux/src/pages/home/haiyun-block-presentation";
 import { haiyunCampusGate } from "../frontend-web-ux/src/pages/home/haiyun-campus-gate";
 import {
   haiyunCampusGatePorch,
@@ -63,6 +68,8 @@ const links = [
 export function catalog() {
   const rows = new Map<string, SiteRow>();
   const aliases: Record<string, string> = {};
+  const porches: Record<string, StampPorch> = {};
+  const footOnly = new Set<string>([haiyunCampusGateStampKey]);
   const refs: Record<string, (string | number)[]> = { ...coverage.records, ...coverage.additional };
   const roofs = new Set<string>();
   for (const p of campusPlaces) {
@@ -74,6 +81,22 @@ export function catalog() {
     }
     const x = typeof u === "number" && type === "roof" ? u : p.x;
     const z = typeof v === "number" && type === "roof" ? v : p.z;
+    const target = haiyunAcademicTarget(p);
+    if (p.key === "b390018" && target?.entrance) {
+      // C311 is a separate exterior reference. Use the office's modeled entrance.
+      const dx = target.entrance.x - target.x;
+      const dz = target.entrance.z - target.z;
+      const length = Math.hypot(dx, dz);
+      porches[p.key] = {
+        x: target.x,
+        z: target.z,
+        sin: dx / length,
+        cos: dz / length,
+        start: -1.2,
+        end: length + 0.45,
+        halfWidth: 2.5,
+      };
+    }
     if (type === "roof") roofs.add(p.key);
     rows.set(p.key, [
       p.key,
@@ -81,8 +104,8 @@ export function catalog() {
       p.kind,
       round(x),
       round(z),
-      round(p.walk[0]!),
-      round(p.walk[1]!),
+      target?.x ?? round(p.walk[0]!),
+      target?.z ?? round(p.walk[1]!),
       Math.ceil(terrainHeight(x, z)) + (type === "roof" ? 50 : 18),
       [],
       [],
@@ -90,7 +113,8 @@ export function catalog() {
   }
   for (const p of campusPlaces) {
     const row = rows.get(aliases[p.key]!);
-    if (row) row[8].push(round(p.walk[0]!), round(p.walk[1]!));
+    if (row && !haiyunAcademicTarget(p)?.reference?.hideStamp)
+      row[8].push(round(p.walk[0]!), round(p.walk[1]!));
   }
   const legacy = stops.map((s, i) => {
     const k = links[i] || "stop-" + i;
@@ -227,12 +251,22 @@ export function catalog() {
   }
   // Resolve names and door geometry here, before removing the scene from
   // the installed API. Preserve existing stamp keys and legacy aliases.
-  const porches: Record<string, StampPorch> = {};
   for (const [key, row] of rows) {
     if (key === haiyunCampusGateStampKey) {
       porches[key] = haiyunCampusGatePorch;
       row[5] = haiyunCampusGate.x;
       row[6] = haiyunCampusGate.z;
+      continue;
+    }
+    const ref = haiyunBlockReference(key);
+    const approach = ref && haiyunBlockApproach(key);
+    if (ref && approach) {
+      const [x, z] = approach.walk;
+      aliases[ref.code] = key;
+      row[5] = x;
+      row[6] = z;
+      porches[key] = { x, z, sin: 0, cos: 1, start: -2, end: 2, halfWidth: 2 };
+      footOnly.add(key);
       continue;
     }
     const porch = northStampPorch(key) ?? haiyunWingPorch(key);
@@ -249,11 +283,21 @@ export function catalog() {
   }
   const { x, z } = diningCourts[0];
   const firstHall = { x, z };
-  return { rows: [...rows.values()], aliases, legacy, shapes, porches, firstHall };
+  return {
+    rows: [...rows.values()],
+    aliases,
+    legacy,
+    shapes,
+    porches,
+    firstHall,
+    footOnly: [...footOnly],
+  };
 }
 export function catalogModule() {
-  const { rows, aliases, legacy, porches, firstHall } = catalog();
+  const { rows, aliases, legacy, porches, firstHall, footOnly } = catalog();
   return (
-    "export const table=" + JSON.stringify({ rows, aliases, legacy, porches, firstHall }) + ";\n"
+    "export const table=" +
+    JSON.stringify({ rows, aliases, legacy, porches, firstHall, footOnly }) +
+    ";\n"
   );
 }
