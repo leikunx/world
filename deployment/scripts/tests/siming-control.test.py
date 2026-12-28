@@ -163,6 +163,24 @@ class Transfer(unittest.TestCase):
         self.assertEqual(part.read_bytes(), b"small")
         self.assertTrue(other.is_symlink())
 
+    def test_pre_push_campus_check_waits_only_while_joins_are_disabled(self):
+        def health(hz, revision=OLD):
+            return json.dumps(dict(service="world-xmu-social", status="ok", campus="siming",
+                                   commitId=revision, hz=hz))
+
+        with patch.object(tx, "local") as request, patch.object(tx.time, "sleep") as sleep, \
+                redirect_stdout(io.StringIO()):
+            request.side_effect = [health(5)]
+            tx.wait_for_campus(OLD)
+            sleep.assert_not_called()
+            request.side_effect = [health(0), health(1), health(2)]
+            tx.wait_for_campus(OLD)
+            self.assertEqual(sleep.call_count, 2)
+            for replies in ([health(1)] * 4, [health(5, NEW)], [health(True)], [health(4)], ["null"]):
+                request.side_effect = replies
+                with self.assertRaises(ValueError):
+                    tx.wait_for_campus(OLD)
+
     def test_prepared_ssh_stream_requires_matching_readiness_before_approval(self):
         release = self.release_for(b"verified")
         command, request, markers = release.prepare()
@@ -173,7 +191,7 @@ class Transfer(unittest.TestCase):
         subprocess.run(["bash", "-n"], check=True, input=request, text=True)
         # Exercise a real pipe with the same shell launch form used over pinned SSH.
         pin = f"{NEW} {OLD} {release.sha}"
-        for fault in ("wrong", "disconnected", "rejected", "missing", ""):
+        for fault in ("wrong", "disconnected", "busy", "rejected", "missing", ""):
             calls = []
             def approve():
                 calls.append(1)
@@ -189,14 +207,21 @@ echo {markers[1] if fault != "missing" else "missing"}
             if fault == "disconnected":
                 script = "exit 0"
             program = "exec /bin/bash -c " + shlex.quote(script) + "\n"
-            with self.subTest(fault=fault), redirect_stdout(io.StringIO()), patch.object(
+            with self.subTest(fault=fault), redirect_stdout(io.StringIO()), \
+                    patch.object(tx, "wait_for_campus") as campus, patch.object(
                     release, "prepare", return_value=(["/bin/bash", "-s"], program, markers)):
+                if fault == "busy":
+                    campus.side_effect = ValueError("busy")
                 if fault:
                     with self.assertRaises(ValueError):
                         tx.prepared_switch(release, self.journal, approve)
                 else:
                     tx.prepared_switch(release, self.journal, approve)
-                self.assertEqual(len(calls), int(fault not in ("wrong", "disconnected")))
+                if fault in ("wrong", "disconnected"):
+                    campus.assert_not_called()
+                else:
+                    campus.assert_called_once_with(OLD)
+                self.assertEqual(len(calls), int(fault not in ("wrong", "disconnected", "busy")))
 
     def test_cpu_history(self):
         def sample(age=120, avg=2, peak=3):

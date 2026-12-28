@@ -88,6 +88,10 @@ The worker verifies every committed piece and the complete file before staging. 
 
 ### Siming activation checks
 
+After the VM prepares a parallel release, the workstation checks the outgoing campus revision and sync rate before pushing. At 0 or 1 Hz the server refuses new players. The workstation allows up to three rechecks eight seconds apart, then withholds publication if admission is still closed. This runs within the existing approval timeout.
+
+On an application-only restart, the VM waits up to about two seconds for both Bun listeners to appear in the kernel socket table. This avoids early HTTP requests during startup. A missing table or a timeout still leads to the normal HTTP checks.
+
 When the installed, outgoing and incoming controls match and neither unit needs a reload, [activation](../deployment/scripts/activate-release.sh) checks Bun directly 4 times and Nginx once with 13 requests. The 17 requests include one copy of the shared `/sky-view` HTML. The browser still verifies each mode. Reloads and rollbacks require two consecutive successful Nginx rounds with every supported mode. Failed checks still retry and can trigger restoration. The `SIMING_CHECKS` line counts actual requests including retries.
 
 Read `backend_hz` and `site_hz` from the existing campus health responses. An invalid rate fails the check. A reduced rate can reflect load shedding. Compare with the pre-release rate and recheck all four campuses from the workstation before cleanup. Pause further writes and investigate if sync remains degraded. A healthy HTTP status alone cannot confirm normal multiplayer updates.

@@ -553,6 +553,7 @@ class Host(unittest.TestCase):
             "PATH=/usr/sbin:/usr/bin:/sbin:/bin": "PATH=" + shlex.quote(str(tools)),
             "$EUID == 0": "$EUID == " + str(os.geteuid()),
             "attempt<=12": "attempt<=3",
+            "table=/proc/net/tcp": "table=" + shlex.quote(str(tools / "tcp")),
             "root=/srv/world": "root=" + shlex.quote(str(rx.ROOT)),
             "etc=/etc": "etc=" + shlex.quote(str(base / "etc")),
             "lock=/run/lock/world-xmu-deploy": "lock=" + shlex.quote(str(rx.LOCK)),
@@ -658,6 +659,33 @@ class Host(unittest.TestCase):
         self.assertEqual(len(urls), 18)
         self.assertEqual(urls.count("https://world-xmu.leikunx.com/campus.html?check=release&v=1"), 2)
         self.assertEqual(self.current.readlink(), self.releases / NEW)
+
+    def test_slow_campus_start_does_not_add_requests(self):
+        self.matching_controls()
+        tools = self.base / "tools"
+        (tools / "tcp").write_text(
+            "0: 0100007F:0BCE 00000000:0000 0A\n"
+            "1: 0100007F:0BDD 00000000:0000 01\n"  # Established, not listening.
+            "2: 0200007F:0BDD 00000000:0000 0A\n")
+        (tools / "sleep").write_text("""#!/bin/sh
+echo "wait $1" >> "$PATH/../events"
+echo "3: 0100007F:0BDD 00000000:0000 0A" >> "$PATH/tcp"
+""")
+        self.receive()
+        events = (self.base / "events").read_text().splitlines()
+        self.assertEqual([e for e in events if e.startswith("wait ")], ["wait 0.1"])
+        first_request = next(i for i, event in enumerate(events) if event.startswith("curl "))
+        self.assertLess(events.index("wait 0.1"), first_request)
+        self.assertEqual(len(self.requests()), 17)
+
+    def test_listener_timeout_still_requires_http_verification(self):
+        self.matching_controls()
+        tools = self.base / "tools"
+        (tools / "tcp").touch()
+        (tools / "sleep").write_text('#!/bin/sh\necho "$1" >> "$PATH/waits"\n')
+        self.receive()
+        self.assertEqual((tools / "waits").read_text().splitlines(), ["0.1"] * 20)
+        self.assertEqual(len(self.requests()), 17)
 
     def test_bad_campus_rate_restores_previous_release_with_two_site_checks(self):
         self.matching_controls()

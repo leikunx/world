@@ -12,6 +12,7 @@ import shlex
 import threading
 import subprocess
 import tempfile
+import time
 
 SCRIPTS = Path(__file__).resolve().parent
 ROOT = SCRIPTS.parents[1]
@@ -247,6 +248,26 @@ def dispatch(release, journal, operation, body, markers):
         return info
 
 
+def wait_for_campus(expected):
+    """Keep the old version live while the shared campus refuses new players."""
+    started = time.monotonic()
+    for attempt in range(4):
+        data = json.loads(local("curl", "-qfsS", "--max-time", "3", "-H", "Cache-Control: no-cache",
+                                "https://world-xmu.leikunx.com/api/campus/health"))
+        require(isinstance(data, dict), "Invalid pre-push campus health response")
+        hz = data.get("hz")
+        require(data.get("service") == "world-xmu-social" and data.get("status") == "ok"
+                and data.get("campus") == "siming" and data.get("commitId") == expected
+                and type(hz) is int and hz in (0, 1, 2, 3, 5), "Unexpected pre-push campus health")
+        print(f"CAMPUS_BEFORE_MAIN hz={hz} seconds={time.monotonic() - started:.3f}", flush=True)
+        # The campus guard admits players above 1 Hz and needs eight
+        # consecutive one-second samples to recover by one level.
+        if hz > 1:
+            return
+        require(attempt < 3, "Campus still refusing new players. Withholding publication")
+        time.sleep(8)
+
+
 def prepared_switch(release, journal, authorize):
     """Wait on the same pinned SSH stream. EOF or an exception withholds approval."""
     command, request, markers = release.prepare()
@@ -269,6 +290,7 @@ def prepared_switch(release, journal, authorize):
                         require(not approved and line == "READY_FOR_MAIN " + pin + "\n",
                                 "Unexpected readiness response")
                         record(journal, release, "prepare", "confirmed")
+                        wait_for_campus(release.expected)
                         authorize()
                         record(journal, release, "activate", "in_flight")
                         approved = True

@@ -2,6 +2,8 @@
 
 ## Siming application-only verification
 
+The first live run reached the companion before it was listening, and preparation briefly closed multiplayer admission. The VM now waits passively for both listeners before starting the checks. The workstation checks admission before publishing. [Stream tests](../../../../deployment/scripts/tests/siming-control.test.py) verify that a blocked campus cannot authorize the switch. Keep the existing approval deadline and reconcile a failed release without replaying activation.
+
 Unchanged Nginx workers served identical HTML for all three sky URLs. The [activation checks](../../../../nginx-routing/README.md#siming-activation-checks) now use one site pass and record sync rates from existing responses. [Receiver tests](../../../../deployment/scripts/tests/receive-release.test.py) cover the 17 requests, retries, reduced and invalid rates, reloads and both rollback paths. Keep the browser mode checks. Restore the full site checks if mode routing diverges or a stale worker escapes detection.
 
 ## Deployment CPU limit

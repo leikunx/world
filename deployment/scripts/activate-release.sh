@@ -131,12 +131,39 @@ PY
   )
 }
 
+api_port=3022
+campus_port=3037
+
+# The two Type=simple services can still be opening their databases when
+# systemctl returns. Give both loopback listeners up to two seconds without
+# connecting. The HTTP checks remain authoritative even if procfs is absent.
+wait_for_listeners() {
+  local table=/proc/net/tcp api campus attempt slot address peer state rest
+  local api_ready campus_ready
+  [[ -r $table ]] || return 0
+  printf -v api '0100007F:%04X' "$api_port"
+  printf -v campus '0100007F:%04X' "$campus_port"
+  for ((attempt=0; attempt<20; attempt++)); do
+    api_ready=0
+    campus_ready=0
+    while read -r slot address peer state rest; do
+      [[ $state == 0A ]] || continue
+      case $address in
+        "$api") api_ready=1 ;;
+        "$campus") campus_ready=1 ;;
+      esac
+      if (( api_ready && campus_ready )); then return 0; fi
+    done < "$table" || return 0
+    sleep 0.1
+  done
+}
+
 check_backend() {
-  check_api "http://127.0.0.1:3022" "$1" || return 1
-  check_campus "http://127.0.0.1:3037" "$1" || return 1
+  check_api "http://127.0.0.1:$api_port" "$1" || return 1
+  check_campus "http://127.0.0.1:$campus_port" "$1" || return 1
   if [[ -f $releases/.deploy/$1/archive.sha256 ]]; then
     # The last release before the migration also served pages from Bun.
-    fetch "http://127.0.0.1:3022/" "$work/root" 404 || return 1
+    fetch "http://127.0.0.1:$api_port/" "$work/root" 404 || return 1
   fi
 }
 
@@ -334,7 +361,11 @@ else
   echo "Unchanged Siming controls, restarting only the application"
 fi
 systemctl restart "$name"
-if (( reload )); then systemctl reload nginx; fi
+if (( reload )); then
+  systemctl reload nginx
+else
+  wait_for_listeners
+fi
 wait_for 1 check_backend "$revision"
 backend_hz=$campus_hz
 if (( reload )); then
