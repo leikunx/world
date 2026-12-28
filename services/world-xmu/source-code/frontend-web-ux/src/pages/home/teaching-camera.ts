@@ -9,39 +9,13 @@ const c = Math.cos(yaw);
 const s = Math.sin(yaw);
 const { floor, rise } = apartments;
 const point = teachingPoint(0, 6.45);
-const galleryBase = terrainHeight(point.x, point.z) + 0.06;
 const portal = teachingPoint(archAxis, 14.1);
-const archBase = terrainHeight(portal.x, portal.z);
+const courtPost = teachingPoint(5.34, 21.9);
 
 function box(u: number, y: number, v: number, width: number, height: number, depth: number) {
   const { x, z } = teachingPoint(u, v);
   return [x, y, z, width, height, depth, yaw] as const;
 }
-
-// The direction signs and roof edge are above the pedestrian collision
-// height but still reach into the camera's swing at the covered corner.
-const gallery = sightBounds([
-  box(0, galleryBase + 3.705, 9.79, 8.83, 0.86, 0.23),
-  box(0, galleryBase + 3.6, 6.32, 7.72, 1, 0.31),
-  box(0, galleryBase + 4.11, 8, 45.56, 0.28, 3.5),
-  box(0, galleryBase + 4.29, 8.06, 45.71, 0.14, 3.72),
-  ...[-1, 1].flatMap((side) =>
-    Array.from({ length: 3 }, (_, i) =>
-      box(side * (3.79 + i * 3.68), galleryBase + 1.65, 8.98, 0.72, 4.84, 0.76),
-    ),
-  ),
-]);
-
-// Use the square supports and underside of the arch. Space between the
-// supports is open and still looks through the real arch as before.
-const arch = sightBounds([
-  box(archAxis, archBase + 3.96, 12.98, 7.6, 0.81, 3.96),
-  ...[-1, 1].flatMap((side) => [
-    box(archAxis + side * 4.36, archBase + 2.4, 12.075, 3.92, 5.4, 2.21),
-    box(archAxis + side * 3.995, archBase + 2.3, 14.935, 0.63, 5.2, 0.61),
-    box(archAxis + side * 3.05, archBase + 2.08, 13.99, 1.32, 4.56, 1.92),
-  ]),
-]);
 
 // Only the trailing partitions and the opening's rail belong to the
 // landing volume. The door through the rear bay stays clear on each floor.
@@ -66,12 +40,64 @@ const stairs = sightBounds([
     ),
   ]),
 ]);
-const colonnade = [...gallery, ...arch];
-const entrance = [...gallery, ...stairs];
-const approach = [...entrance, ...arch];
+// Saved-area and full terrain can arrive after this module. Retain the
+// small local camera volumes only while their three ground contacts agree.
+function teachingVolumes(galleryBase: number, archBase: number, courtBase: number) {
+  // The direction signs and roof edge are above the pedestrian collision
+  // height but still reach into the camera's swing at the covered corner.
+  const gallery = sightBounds([
+    box(0, galleryBase + 3.705, 9.79, 8.83, 0.86, 0.23),
+    box(0, galleryBase + 3.6, 6.32, 7.72, 1, 0.31),
+    box(0, galleryBase + 4.11, 8, 45.56, 0.28, 3.5),
+    box(0, galleryBase + 4.29, 8.06, 45.71, 0.14, 3.72),
+    ...[-1, 1].flatMap((side) =>
+      Array.from({ length: 3 }, (_, i) =>
+        box(side * (3.79 + i * 3.68), galleryBase + 1.65, 8.98, 0.72, 4.84, 0.76),
+      ),
+    ),
+  ]);
 
+  // Use the square supports and underside of the arch. Space between the
+  // supports is open and still looks through the real arch as before.
+  const arch = sightBounds([
+    box(archAxis, archBase + 3.96, 12.98, 7.6, 0.81, 3.96),
+    ...[-1, 1].flatMap((side) => [
+      box(archAxis + side * 4.36, archBase + 2.4, 12.075, 3.92, 5.4, 2.21),
+      box(archAxis + side * 3.995, archBase + 2.3, 14.935, 0.63, 5.2, 0.61),
+      box(archAxis + side * 3.05, archBase + 2.08, 13.99, 1.32, 4.56, 1.92),
+    ]),
+  ]);
+
+  // The forecourt sign reaches into the portrait camera path.
+  // Match the rendered post and panel in teaching-signs.ts, including terrain height.
+  const courtyard = sightBounds([
+    [courtPost.x, courtBase + 0.76, courtPost.z, 0.1, 1.46, 0.1, yaw],
+    [courtPost.x, courtBase + 1.65, courtPost.z, 1.86, 0.56, 0.038, yaw + Math.PI - 0.34],
+  ]);
+
+  const colonnade = [...gallery, ...arch, ...courtyard];
+  const entrance = [...gallery, ...stairs];
+  const approach = [...entrance, ...arch];
+
+  return { galleryBase, archBase, courtBase, colonnade, entrance, approach };
+}
+let cached: ReturnType<typeof teachingVolumes> | undefined;
+function localVolumes() {
+  const gallery = terrainHeight(point.x, point.z) + 0.06;
+  const arch = terrainHeight(portal.x, portal.z);
+  const court = terrainHeight(courtPost.x, courtPost.z);
+  if (
+    !cached ||
+    cached.galleryBase !== gallery ||
+    cached.archBase !== arch ||
+    cached.courtBase !== court
+  )
+    cached = teachingVolumes(gallery, arch, court);
+  return cached;
+}
 export function teachingCameraSight(x: number, z: number, footY: number, reach = 7) {
   if (x < 1104 || x > 1138 || z < -316 || z > -279 || footY > secondFloor + 0.4) return;
+  const { entrance, approach, colonnade } = localVolumes();
   const dx = x - east;
   const dz = z - south;
   const u = dx * c - dz * s;
