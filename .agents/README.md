@@ -19,3 +19,17 @@ Use [`$handoff-world-xmu-xiangan`](skills/handoff-world-xmu-xiangan/SKILL.md) to
 Use [`$make-video`](skills/make-video/SKILL.md) to plan a Blender flythrough, estimate render time from a short trial, resume verified frames or finish an MP4. The skill includes the City Sandbox Astra tools and the XMU film workflow.
 
 See the [World XMU guide](WORLD-XMU.md) for skill sources, visual validation and campus replay commands.
+
+## Orca Bot 截图预览
+
+[$transform-orca-screenshot-to-preview](skills/transform-orca-screenshot-to-preview/SKILL.md) 用于 Orca 中需要连续看图的 Codex Bot。Bot 的主目录在仓库外。每位使用者从仓库根目录运行一次安装命令，新建 Bot 无需逐个修改 `SOUL.md`。
+
+```sh
+python3 .agents/skills/transform-orca-screenshot-to-preview/scripts/install.py
+```
+
+使用 Python 3.9 或更高版本。macOS 使用系统的 `sips`，可选用 Homebrew 安装的 `cjpeg` 保留更多色彩细节。其他系统需要运行脚本的 Python 已安装 Pillow 9.1 或更高版本。
+
+安装器把当前版本复制到 `~/.agents/skills/transform-orca-screenshot-to-preview/`，给 Codex 用户指令文件加入一段仅适用于 Orca Bot 的规则。默认文件为 `~/.codex/AGENTS.md`，遵循 `CODEX_HOME` 和非空的 `AGENTS.override.md`。新会话启动时加载规则，不重启进行中的任务。预览缓存保存在各自 Bot 的 `.codex/preview-cache/`，不会写入仓库。
+
+更新仓库后重跑安装命令即可升级。加 `--check` 只核对本机状态，加 `--uninstall` 移除安装副本和这段规则，保留原图、缓存及其他指令。安装器遇到未托管的同名技能或手工修改过的副本会停止。验证时用带 Pillow 的 Python 运行 `python3 -B -m unittest discover -s .agents/skills/transform-orca-screenshot-to-preview/tests`。
