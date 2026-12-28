@@ -389,6 +389,11 @@ export function* walkingRoute(
         (!!nearTraffic && Math.abs(x - nearTraffic.x) < 52 && Math.abs(z - nearTraffic.z) < 52)) &&
       busAt(x, z, r, h);
   const support = g.footSupport;
+  if (typeof id !== "number" && id.floor) {
+    if (support && (support.floor || support.deck.count))
+      return yield* exitPath(plan, g.subject, support, { ...id, floor: id.floor });
+    return;
+  }
   // Join the road graph from flat ground even when the starting flight is outdoors.
   const stairs =
     support && (support.floor || support.deck.count)
@@ -1070,19 +1075,25 @@ export class WalkingGuide {
     // only through clear ground. A sharp bend at a stair must remain visible.
     const old = this.index;
     const clearance = this.following && this.g.busAt ? this.g : this.plan;
+    const indoorTarget = typeof this.id !== "number" && this.id.floor;
+    const canSkipTo = (point: WalkPoint) => {
+      if (indoorTarget && p.floor && p.floor === point.floor)
+        return traceSteps(clearance, p, point, true, p.floor)?.floor === p.floor;
+      return shortcut(clearance, p, point);
+    };
     const next = this.line[this.index + 1];
     const gap = distance(p, this.aim);
     if (
       next &&
       gap < 1.6 &&
       ((gap < 0.52 && !support && !this.aim.floor && (gap < 0.018 || !this.preciseTurn(p))) ||
-        shortcut(clearance, p, next))
+        canSkipTo(next))
     )
       this.index++;
     if (this.g.underground) return;
     for (let i = Math.min(this.index + 5, this.line.length - 1); i > this.index; i--) {
       const to = this.line[i]!;
-      if (distance(p, to) < 22 && shortcut(clearance, p, to)) {
+      if (distance(p, to) < 22 && canSkipTo(to)) {
         this.index = i;
         break;
       }

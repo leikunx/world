@@ -68,6 +68,7 @@ export { stops };
 export type Point = { x: number; z: number };
 type LandingTarget = Point & { freePin?: boolean };
 export type WalkTarget = Point & {
+  floor?: Floor;
   surface?: "ground" | "bore";
   name: string;
   key?: string;

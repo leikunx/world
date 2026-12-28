@@ -5,7 +5,13 @@ export type WalkPoint = Point & { floor?: Floor };
 
 // A shortcut across a stairwell must land on the right storey and leave
 // room for the walker. Mirror the substeps used by manual movement.
-export function traceSteps(plan: Game, from: WalkPoint, to: Point, starting = false) {
+export function traceSteps(
+  plan: Game,
+  from: WalkPoint,
+  to: Point,
+  starting = false,
+  stayOnFloor?: Floor,
+) {
   const length = distance(from, to),
     n = Math.max(1, Math.ceil(length / 0.12));
   let support = plan.walks!.sample(from.x, from.z, from.floor);
@@ -18,7 +24,7 @@ export function traceSteps(plan: Game, from: WalkPoint, to: Point, starting = fa
     const r = starting ? Math.min(0.42, 0.34 + length * t * 0.18) : 0.42;
     if (plan.solid(x, z, r) || plan.touchesCar(x, z, r - 0.34)) return null;
     const next = plan.stepSupport(x, z, support, y, r);
-    if (next === null) return null;
+    if (next === null || (stayOnFloor !== undefined && next?.floor !== stayOnFloor)) return null;
     y = next?.y ?? plan.kerbHeight?.(x, z) ?? groundLevel(x, z);
     support = next;
   }
@@ -27,18 +33,32 @@ export function traceSteps(plan: Game, from: WalkPoint, to: Point, starting = fa
 
 type Tile = WalkPoint & { floor: Floor; u: number; v: number; parent?: Tile };
 
-// A search is confined to connected room slabs. Align it with the room,
-// including the landings on a switchback. Once outside, use campus roads.
+function traceTiles(p: Tile, end: WalkPoint) {
+  const result = [end];
+  for (let q: Tile = p; q.parent; q = q.parent) {
+    result.push({ x: q.x, z: q.z, floor: q.floor });
+  }
+  return result.reverse();
+}
+
+// Align the search with the connected room slabs and switchback landings.
+// A floor destination ends on the slab. An outdoor route joins campus roads.
 export function* exitPath(
   plan: Game,
   origin: Point,
   here: Support,
+  target?: WalkPoint & { floor: Floor },
 ): Generator<void, WalkPoint[] | undefined> {
   const { c, s } = here.deck;
+  const stayOnFloor = target?.floor === here.floor ? here.floor : undefined;
   // Leave room for a sample even between both rails of the 1.9m flights.
   const pitch = 0.46;
   const key = (u: number, v: number, floor: Floor) => floor * 1e6 + u * 1000 + v;
   const start: Tile = { x: origin.x, z: origin.z, floor: here.floor, u: 0, v: 0 };
+  if (target) {
+    if (plan.walks?.sample(target.x, target.z, target.floor)?.floor !== target.floor) return;
+    if (traceSteps(plan, start, target, true, stayOnFloor)?.floor === target.floor) return [target];
+  }
   const seen = new Set([key(0, 0, here.floor)]);
   const queue: Tile[] = [start];
   const axes = [
@@ -52,20 +72,24 @@ export function* exitPath(
   for (let i = 0; i < queue.length; i++) {
     if (i % 8 === 0) yield;
     const p = queue[i]!;
+    if (
+      target &&
+      p.floor === target.floor &&
+      distance(p, target) <= pitch * Math.SQRT2 &&
+      traceSteps(plan, p, target, i === 0, target.floor)?.floor === target.floor
+    )
+      return traceTiles(p, target);
     for (const [du, dv] of i === 0 ? exits : axes) {
       const u = p.u + du,
         v = p.v + dv;
       const to = { x: start.x + pitch * (u * c + v * s), z: start.z + pitch * (v * c - u * s) };
-      const next = traceSteps(plan, p, to, i === 0);
+      const next = traceSteps(plan, p, to, i === 0, stayOnFloor);
       if (next === null) continue;
       // Floor zero can still be a porch step. Join the road graph only
       // after stepping off the last tread, so the first turn is on level ground.
       if (!next) {
-        const result: WalkPoint[] = [to];
-        for (let q: Tile = p; q.parent; q = q.parent) {
-          result.push({ x: q.x, z: q.z, floor: q.floor });
-        }
-        return result.reverse();
+        if (target) continue;
+        return traceTiles(p, to);
       }
       // Determine the destination floor *before* testing a visit. The same
       // XZ column can carry three successive turns of the same staircase.

@@ -110,6 +110,93 @@ test("the seated reader grips the page through lift, turn, landing and release",
   }
 });
 
+test("the reader looks down at the book and rests both palms against the paper", async () => {
+  const { scene, model, reader, page, leftHand, rightHand, head, advance } = await readerFixture();
+  const basis = model.getWorldQuaternion(new T.Quaternion());
+  const rotation = new T.Quaternion();
+  const faceForward = new T.Vector3(0, 0, 1)
+    .applyQuaternion(basis)
+    .applyQuaternion(head.getWorldQuaternion(rotation).invert());
+  const palms = [
+    { hand: leftHand, normal: new T.Vector3(-0.98, 0, 0.15) },
+    { hand: rightHand, normal: new T.Vector3(0.98, 0, 0.2) },
+  ];
+  for (const { hand, normal } of palms)
+    normal
+      .normalize()
+      .applyQuaternion(basis)
+      .applyQuaternion(hand.getWorldQuaternion(rotation).invert());
+  const bookPlane = new T.Plane(new T.Vector3(0, 1, 0), -anchor.book.y);
+  const vertex = new T.Vector3();
+  const meshes: T.SkinnedMesh[] = [];
+  model.traverse((child) => {
+    if (child instanceof T.SkinnedMesh) meshes.push(child);
+  });
+
+  function expectReadingPose(resting: boolean) {
+    scene.updateMatrixWorld(true);
+    const eye = new T.Vector3();
+    let count = 0;
+    for (const mesh of meshes) {
+      if (Array.isArray(mesh.material) || mesh.material.name !== "Iris") continue;
+      const positions = mesh.geometry.getAttribute("position");
+      for (let i = 0; i < positions.count; i++)
+        eye.add(mesh.localToWorld(mesh.getVertexPosition(i, vertex)));
+      count += positions.count;
+    }
+    expect(count).toBeGreaterThan(0);
+    eye.divideScalar(count);
+    const forward = faceForward.clone().applyQuaternion(head.getWorldQuaternion(rotation));
+    const hit = new T.Ray(eye, forward).intersectPlane(bookPlane, vertex);
+    expect(hit).not.toBeNull();
+    const { x, z } = page.worldToLocal(hit!);
+    expect(Math.abs(x)).toBeLessThan(anchor.book.width / 2);
+    expect(Math.abs(z)).toBeLessThan(anchor.book.depth / 2);
+
+    for (const { hand, normal } of palms) {
+      expect(normal.clone().applyQuaternion(hand.getWorldQuaternion(rotation)).y).toBeLessThan(
+        -0.85,
+      );
+      if (!resting) continue;
+      let lowest = Infinity;
+      for (const mesh of meshes) {
+        const joint = mesh.skeleton.bones.findIndex((bone) => bone === hand);
+        if (joint < 0) continue;
+        const joints = mesh.geometry.getAttribute("skinIndex");
+        const weights = mesh.geometry.getAttribute("skinWeight");
+        for (let i = 0; i < joints.count; i++) {
+          let weight = 0;
+          for (let influence = 0; influence < 4; influence++)
+            if (joints.getComponent(i, influence) === joint)
+              weight += weights.getComponent(i, influence);
+          if (weight < 0.95) continue;
+          mesh.localToWorld(mesh.getVertexPosition(i, vertex));
+          const height = vertex.y - anchor.book.y;
+          page.worldToLocal(vertex);
+          if (
+            Math.abs(vertex.x) < anchor.book.width / 2 &&
+            Math.abs(vertex.z) < anchor.book.depth / 2
+          )
+            lowest = Math.min(lowest, height);
+        }
+      }
+      expect(lowest).toBeGreaterThanOrEqual(-0.002);
+      expect(lowest).toBeLessThan(0.006);
+    }
+  }
+
+  try {
+    advance(0);
+    expectReadingPose(true);
+    advance(3.33);
+    expectReadingPose(false);
+    advance(1.12);
+    expectReadingPose(true);
+  } finally {
+    reader.dispose();
+  }
+});
+
 test("far frames hide and pause the reader, and disposing releases its own page", async () => {
   const { scene, reader, group, page, vertices, rightHand, palm, advance } = await readerFixture();
   advance(3.22);

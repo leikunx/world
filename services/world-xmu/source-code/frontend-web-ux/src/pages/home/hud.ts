@@ -202,6 +202,7 @@ export class Input {
     if (
       waypoint &&
       g.underground === (waypoint.surface === "bore") &&
+      (waypoint.floor === undefined || g.footSupport?.floor === waypoint.floor) &&
       distance(g.player, waypoint) < (station ? 0.27 : precise ? 0.4 : 1.65)
     ) {
       // End an assisted approach at the entrance. A free walker keeps control.

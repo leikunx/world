@@ -1,7 +1,7 @@
 import type { Scene } from "three";
 import type { Game } from "./game";
 import type { Input } from "./hud";
-import { physicsSeat } from "./physics-seat-plan";
+import { physicsRoom, physicsSeat } from "./physics-seat-plan";
 import { createPhysicsSeating } from "./physics-seat";
 import { physicsInviteText } from "./physics-share";
 import { seatedEye } from "./qinye-camera";
@@ -34,6 +34,7 @@ export function createPhysicsHud(game: Game, input: Input, scene: Scene, wake: (
       {
         name: "203 窗边座位",
         key: "teaching-203-window",
+        floor: physicsRoom.floor,
         x: player.stand.x,
         z: player.stand.z,
         entrance: player.book,

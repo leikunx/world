@@ -22,6 +22,8 @@ const startTurn = 2.83;
 const endTurn = 3.84;
 const endReach = 4.27;
 const wristToGrip = 0.057;
+// Lanyu’s iris center in the avatar bind frame, measured above the head pivot.
+const eyeHeight = 0.1373;
 
 function paperMap() {
   const width = 48;
@@ -104,7 +106,19 @@ export function physicsReader(scene: T.Scene, anchor: PhysicsReaderAnchor, model
   const rigBasis = model.getWorldQuaternion(new T.Quaternion()).invert();
   const basis = new T.Quaternion().setFromAxisAngle(up, anchor.yaw);
   const lateral = across.clone().applyQuaternion(basis).negate();
+  const headBind = head.getWorldQuaternion(new T.Quaternion()).premultiply(rigBasis);
+  const headTarget = new T.Vector3();
+  const headRotation = new T.Quaternion();
   const handRotation = new T.Quaternion();
+  const handFrame = new T.Matrix4();
+  const handAcross = new T.Vector3();
+  const handNormal = new T.Vector3();
+  const down = up.clone().negate();
+  function wristFrame(axis: T.Vector3, normal: T.Vector3, rotation: T.Quaternion) {
+    handAcross.crossVectors(axis, normal).normalize();
+    handNormal.crossVectors(handAcross, axis);
+    return rotation.setFromRotationMatrix(handFrame.makeBasis(handAcross, axis, handNormal));
+  }
   const wrist = new T.Vector3();
   const fingers = new T.Vector3();
   const pagePoint = new T.Vector3();
@@ -117,10 +131,15 @@ export function physicsReader(scene: T.Scene, anchor: PhysicsReaderAnchor, model
     const hand = model.getObjectByName("Hand_" + side)!;
     const bind = hand.getWorldQuaternion(new T.Quaternion()).premultiply(rigBasis);
     const fingerAxis = up.clone().applyQuaternion(bind);
+    // Palm landmarks from the Lanyu rig, converted from Blender to Y-up.
+    const palmNormal = new T.Vector3(-0.98 * sign, 0, side === "L" ? 0.15 : 0.2);
+    const bindCorrection = wristFrame(fingerAxis, palmNormal, new T.Quaternion())
+      .invert()
+      .multiply(bind);
     const ik = legIK(upper, lower, hand);
     return (grip: T.Vector3, pitch: number, toward: number) => {
       fingers.set(toward, pitch, 1).normalize();
-      handRotation.setFromUnitVectors(fingerAxis, fingers).multiply(bind).premultiply(basis);
+      wristFrame(fingers, down, handRotation).multiply(bindCorrection).premultiply(basis);
       wrist.copy(grip).addScaledVector(fingers.applyQuaternion(basis), -wristToGrip);
       ik.solve(wrist, handRotation, lateral, -0.52 * sign);
     };
@@ -133,6 +152,7 @@ export function physicsReader(scene: T.Scene, anchor: PhysicsReaderAnchor, model
   model.position.set(anchor.x, anchor.y, anchor.z);
   model.rotation.y = anchor.yaw;
   const { book } = anchor;
+  const bookCenter = new T.Vector3(book.x, book.y, book.z);
   const page = turningPage(book, anchor.yaw);
   group.add(model, page.mesh);
   scene.add(group);
@@ -150,20 +170,35 @@ export function physicsReader(scene: T.Scene, anchor: PhysicsReaderAnchor, model
     page.update(turn, moving);
     const glance =
       T.MathUtils.smoothstep(time, 5.5, 6.1) * (1 - T.MathUtils.smoothstep(time, 6.52, 7.2));
-    head!.quaternion.premultiply(bend.setFromAxisAngle(across, 0.3 + 0.07 * reach - 0.37 * glance));
     torso!.quaternion.premultiply(
       bend.setFromAxisAngle(across, 0.036 * reach + 0.012 * Math.sin(time * 1.9)),
     );
-    leftRest.set(book.width * 0.77, 0.021, -book.depth * 0.43);
+    head!.getWorldPosition(headTarget);
+    headTarget.negate().add(bookCenter);
+    const horizontal = Math.hypot(headTarget.x, headTarget.z);
+    // The irises sit above the pivot, so their forward ray is offset from the head axis.
+    const readingPitch =
+      Math.atan2(-headTarget.y, horizontal) +
+      Math.asin(T.MathUtils.clamp(eyeHeight / headTarget.length(), 0, 1));
+    head!.quaternion
+      .copy(head!.parent!.getWorldQuaternion(headRotation).invert())
+      .multiply(bend.setFromAxisAngle(up, Math.atan2(headTarget.x, headTarget.z)))
+      .multiply(bend.setFromAxisAngle(across, T.MathUtils.lerp(readingPitch, -0.05, glance)))
+      .multiply(headBind);
+    leftRest.set(book.width * 0.41, 0.037, book.depth * 0.17);
     page.mesh.localToWorld(leftRest);
-    left(leftRest, -0.18, -0.32);
-    rightRest.set(-book.width * 0.67, 0.025, -book.depth * 0.51);
+    left(leftRest, 0.04, -0.32);
+    rightRest.set(-book.width * 0.6, 0.035, -book.depth * 0.44);
     page.mesh.localToWorld(rightRest);
     page.point(0.95, 0.15, pagePoint);
-    pagePoint.y += 0.013;
-    page.mesh.localToWorld(pagePoint);
     const sweep = Math.sin(Math.PI * turn);
-    right(rightRest.lerp(pagePoint, reach), -0.27 - 0.18 * sweep, 0.18 + 0.52 * sweep);
+    pagePoint.y += 0.0244 - 0.0114 * sweep;
+    page.mesh.localToWorld(pagePoint);
+    right(
+      rightRest.lerp(pagePoint, reach),
+      T.MathUtils.lerp(0.12, 0.29 - 0.06 * sweep, reach),
+      T.MathUtils.lerp(0.65, 0.18 + 0.52 * sweep, reach),
+    );
   }
 
   return {
