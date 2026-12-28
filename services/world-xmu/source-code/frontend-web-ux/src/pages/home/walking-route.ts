@@ -363,10 +363,12 @@ function laneDistance(from: Point, to: Point, gap = distance(from, to)) {
   return gap + exposed * (crossing ? 0.5 : 4);
 }
 
-function shortcut(plan: Game, from: WalkPoint, to: WalkPoint) {
+function shortcut(plan: Game, from: WalkPoint, to: WalkPoint, indoorTarget = false) {
   if (isBoreWalkPoint(to) || skipsNanguangStairBend(from, to)) return false;
   if (crossesDananBusYard(from, to)) return false;
   if (westVillageRoadExposure(from, to) > 1.5 && !westVillageCrossingAhead(from, to)) return false;
+  if (indoorTarget && from.floor && from.floor === to.floor)
+    return traceSteps(plan, from, to, true, from.floor)?.floor === from.floor;
   return roadClear(plan, from, to, true);
 }
 
@@ -1075,25 +1077,20 @@ export class WalkingGuide {
     // only through clear ground. A sharp bend at a stair must remain visible.
     const old = this.index;
     const clearance = this.following && this.g.busAt ? this.g : this.plan;
-    const indoorTarget = typeof this.id !== "number" && this.id.floor;
-    const canSkipTo = (point: WalkPoint) => {
-      if (indoorTarget && p.floor && p.floor === point.floor)
-        return traceSteps(clearance, p, point, true, p.floor)?.floor === p.floor;
-      return shortcut(clearance, p, point);
-    };
+    const indoorTarget = typeof this.id !== "number" && !!this.id.floor;
     const next = this.line[this.index + 1];
     const gap = distance(p, this.aim);
     if (
       next &&
       gap < 1.6 &&
       ((gap < 0.52 && !support && !this.aim.floor && (gap < 0.018 || !this.preciseTurn(p))) ||
-        canSkipTo(next))
+        shortcut(clearance, p, next, indoorTarget))
     )
       this.index++;
     if (this.g.underground) return;
     for (let i = Math.min(this.index + 5, this.line.length - 1); i > this.index; i--) {
       const to = this.line[i]!;
-      if (distance(p, to) < 22 && canSkipTo(to)) {
+      if (distance(p, to) < 22 && shortcut(clearance, p, to, indoorTarget)) {
         this.index = i;
         break;
       }

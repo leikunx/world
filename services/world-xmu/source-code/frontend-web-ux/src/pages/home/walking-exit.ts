@@ -56,7 +56,7 @@ export function* exitPath(
   const key = (u: number, v: number, floor: Floor) => floor * 1e6 + u * 1000 + v;
   const start: Tile = { x: origin.x, z: origin.z, floor: here.floor, u: 0, v: 0 };
   if (target) {
-    if (plan.walks?.sample(target.x, target.z, target.floor)?.floor !== target.floor) return;
+    if (traceSteps(plan, target, target, true, target.floor)?.floor !== target.floor) return;
     if (traceSteps(plan, start, target, true, stayOnFloor)?.floor === target.floor) return [target];
   }
   const seen = new Set([key(0, 0, here.floor)]);

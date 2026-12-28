@@ -276,6 +276,16 @@ test("西门来访者可在 203 复制教室路线，再循指引到座位", asy
   }
   await page.waitForFunction(() => window.game.speed === 0);
   await expect(page.locator("#physicsSit")).toBeVisible();
+  // G eases the last few degrees of body rotation after braking.
+  // Compare the pose before and after the seat at the same settled heading.
+  await page.waitForFunction(
+    () => {
+      const game = window.game;
+      return game.speed === 0 && game.view === game.player.yaw;
+    },
+    undefined,
+    { timeout: 5000 },
+  );
   const reached = await observe(page);
   expect(distance(reached.player, stand)).toBeLessThan(0.42);
   expect(reached.relocations).toBe(start.relocations);
