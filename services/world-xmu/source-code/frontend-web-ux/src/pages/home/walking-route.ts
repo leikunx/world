@@ -389,8 +389,9 @@ export function* walkingRoute(
         (!!nearTraffic && Math.abs(x - nearTraffic.x) < 52 && Math.abs(z - nearTraffic.z) < 52)) &&
       busAt(x, z, r, h);
   const support = g.footSupport;
+  // Join the road graph from flat ground even when the starting flight is outdoors.
   const stairs =
-    support && (support.floor || (nearTraffic && support.deck.count))
+    support && (support.floor || support.deck.count)
       ? yield* exitPath(plan, g.subject, support)
       : [];
   if (!stairs) return;

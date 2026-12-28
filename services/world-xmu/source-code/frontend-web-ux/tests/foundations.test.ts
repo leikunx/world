@@ -218,9 +218,27 @@ test("Furong's west building rests on the north cut without closing the vault", 
   portalBuilding(c);
   cube.computeBoundingBox();
   const parts = c.bins.get(cube)!;
-  expect(parts.length).toBe(2);
-  for (const { matrix } of parts) {
-    const ring = corners(matrix, cube.boundingBox!);
+  const bounds = cube.boundingBox!;
+  const frame = new T.Matrix4()
+    .makeRotationY(0.195)
+    .setPosition(-189.15, tunnelFloor + 6.55, -121.95);
+  const foundations = new Set<T.Matrix4>();
+  // Footing transforms at 6d3490c20, in the overbuild's local frame.
+  for (const [y, z, height, depth] of [
+    [-3.35, -3.875, 6.74, 5.5],
+    [-0.615, 2.75, 1.27, 7.75],
+  ] as const) {
+    const expected = frame
+      .clone()
+      .multiply(new T.Matrix4().makeTranslation(0, y, z))
+      .scale(new T.Vector3(14.92, height, depth));
+    const matches = parts.filter(({ matrix }) =>
+      matrix.elements.every((value, i) => Math.abs(value - expected.elements[i]!) < 0.000001),
+    );
+    expect(matches).toHaveLength(1);
+    const { matrix } = matches[0]!;
+    foundations.add(matrix);
+    const ring = corners(matrix, bounds);
     const e = matrix.elements;
     const bottom = e[13] - e[5] / 2;
     expect(e[13] + e[5] / 2).toBeGreaterThanOrEqual(tunnelFloor + 6.55);
@@ -228,6 +246,20 @@ test("Furong's west building rests on the north cut without closing the vault", 
     // The opening is straight, so its signed distance is affine on each face.
     if (bottom < tunnelFloor + 5.2)
       for (const [x, z] of ring) expect(tunnelZ(x) - z).toBeGreaterThan(4.1);
+  }
+  const details = parts.filter(({ matrix }) => !foundations.has(matrix));
+  expect(details.length).toBeGreaterThan(0);
+  for (const { matrix } of details) {
+    if (new T.Box3().copy(bounds).applyMatrix4(matrix).min.y >= tunnelFloor + 5.2) continue;
+    const offsets = [bounds.min.y, bounds.max.y].flatMap((y) =>
+      corners(matrix, new T.Box3(bounds.min.clone().setY(y), bounds.max)).map(
+        ([x, z]) => tunnelZ(x) - z,
+      ),
+    );
+    expect(Math.min(...offsets) > 4.1 || Math.max(...offsets) < -4.1).toBe(true);
+  }
+  for (let x = -200; x <= -180; x += 0.5) {
+    for (const offset of [-3, 0, 3]) expect(c.game.solid(x, tunnelZ(x) + offset, 0.34)).toBe(false);
   }
 });
 

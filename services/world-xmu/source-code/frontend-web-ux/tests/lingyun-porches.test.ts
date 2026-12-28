@@ -136,6 +136,40 @@ function followTo(game: Game, goal: Point, label: string) {
   guide.dispose();
 }
 
+test("the Qinye guide first walks off the reviewed outdoor stair onto open ground", () => {
+  const [key, , , x, z] = journeys[1];
+  const game = district(false);
+  const start = { x, z };
+  const target = walkTarget(directoryPlaces.find((place) => place.key === key)!);
+  expect(game.walkTo(start, 0)).toBe(true);
+  expect(distance(game.player, start)).toBe(0);
+  expect(game.footSupport?.floor).toBe(0);
+  expect(game.footSupport?.deck.count).toBe(20);
+  const relocations = game.relocations;
+
+  const guide = new WalkingGuide(game, target, true);
+  try {
+    for (let i = 0; i < 500 && guide.state === "planning"; i++) guide.update();
+    expect(guide.state).toBe("ready");
+    expect(guide.aim?.floor).toBe(0);
+    expect(distance(start, guide.aim!)).toBeGreaterThan(0.3);
+    expect(distance(start, guide.aim!)).toBeLessThan(0.8);
+    guide.toggleFollow();
+    for (let i = 0; i < 900 && game.footSupport?.deck.count; i++) {
+      const move = guide.steer(0, 1, dt, false);
+      game.tick(dt, move?.x ?? 0, move?.y ?? 1, true, false);
+      guide.update();
+    }
+    expect(game.footSupport?.deck.count).toBeUndefined();
+    expect(distance(game.player, { x: -452.79, z: -387.88 })).toBeLessThan(1);
+    expect(game.walkingOnGround).toBe(true);
+    expect(guide.following).toBe(true);
+    expect(game.relocations).toBe(relocations);
+  } finally {
+    guide.dispose();
+  }
+});
+
 for (const high of [false, true]) {
   test(`reviewed residence routes stop outside the correct porch in view · high=${high}`, () => {
     const game = district(high);
