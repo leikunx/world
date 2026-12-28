@@ -40,7 +40,7 @@ test("Haiyun room heights follow the packed boot grid, saved area, and detailed 
     for (const [index, { id, x, z, doorX, doorZ }] of rooms.entries()) {
       expect(terrainHeight(x, z)).toBe(0);
       expect(heights[index]).toBeGreaterThan(19);
-      expect(haiyunRoomAt(x, z)?.id).toBe(id);
+      expect(id).toBe(haiyunRoomAt(x, z)?.id ?? "");
       expect(haiyunRoomAt(x, z, heights[index])).toBeUndefined();
       expect(haiyunRoomDoorAt(doorX, doorZ + 1, heights[index])).toBeUndefined();
     }
@@ -48,9 +48,9 @@ test("Haiyun room heights follow the packed boot grid, saved area, and detailed 
     function checkInstalledFloor({ id, x, z, doorX, doorZ }: (typeof rooms)[number]) {
       const footY = terrainHeight(x, z);
       expect(footY).toBeGreaterThan(19);
-      expect(haiyunRoomAt(x, z, footY)?.id).toBe(id);
+      expect(id).toBe(haiyunRoomAt(x, z, footY)?.id ?? "");
       expect(haiyunRoomAt(x, z, footY + 4)).toBeUndefined();
-      expect(haiyunRoomDoorAt(doorX, doorZ + 1, footY)?.room.id).toBe(id);
+      expect(id).toBe(haiyunRoomDoorAt(doorX, doorZ + 1, footY)?.room.id ?? "");
       expect(haiyunRoomDoorAt(doorX, doorZ + 1, footY + 4)).toBeUndefined();
     }
 
