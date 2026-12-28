@@ -351,7 +351,7 @@ async function saves(request: Request, store: Store) {
   }
   if (request.method !== "PUT") return reply({ error: "Use GET or PUT" }, 405);
   if (!valid) return reply({ error: "Load your game before saving" }, 401);
-  if (request.headers.get("content-type")?.split(";")[0] !== "application/json")
+  if (request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/json")
     return reply({ error: "Expected JSON" }, 415);
   const raw = await request.text();
   if (Buffer.byteLength(raw) > 8192) return reply({ error: "Save too large" }, 413);
