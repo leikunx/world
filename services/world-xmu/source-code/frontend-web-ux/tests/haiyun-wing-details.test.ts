@@ -188,7 +188,7 @@ const approachSamples = [
 ] as const;
 
 for (const high of [false, true]) {
-  test(`${high ? "high" : "low"} graphics distinguish approaches to the four courts on both wings`, () => {
+  test(`${high ? "high" : "low"} graphics distinguish the original courtyards while keeping approach and crossing clearance`, () => {
     const c = new Campus(new Scene(), new Game(), high);
     apartmentCourts(c, terrainHeight);
     eastGardens(c);
@@ -210,6 +210,22 @@ for (const high of [false, true]) {
       const search = new Raycaster(new Vector3(x, grade + 1.65, z), new Vector3(0, -1, 0), 0, 2);
       return { grade, search };
     }
+    function expectPaving(u: number, v: number, hex: string, elevation = 0.083) {
+      const { search, grade } = floorAt(u, v);
+      const [hit] = search.intersectObjects(surfaces);
+      expect(hit?.object, `${c.ox} ${c.oz} ${u} ${v}`).toBe(additions[0]!);
+      expect(Math.abs(hit!.point.y - grade - elevation)).toBeLessThan(0.004);
+      const oldHit = search.intersectObjects(before)[0];
+      expect(hit!.point.y - oldHit!.point.y).toBeLessThan(0.05);
+      const color = new Color().fromBufferAttribute(
+        additions[0]!.geometry.attributes.color!,
+        hit!.face!.a,
+      );
+      const expected = new Color(hex);
+      expect(color.r).toBeCloseTo(expected.r, 2);
+      expect(color.g).toBeCloseTo(expected.g, 2);
+      expect(color.b).toBeCloseTo(expected.b, 2);
+    }
     for (const [number, samples] of approachSamples) {
       const indices = apartmentNumbers.flatMap((n, i) => (n === number ? [i] : []));
       expect(indices).toHaveLength(2);
@@ -219,21 +235,7 @@ for (const high of [false, true]) {
         c.place(x, z, yaw);
         for (const [givenU, offset, hex] of samples) {
           const u = number === 9 && !north ? -givenU : givenU;
-          const { search, grade } = floorAt(u, depth / 2 + offset);
-          const [hit] = search.intersectObjects(surfaces);
-          expect(hit?.object, `${number} ${index} ${u} ${offset}`).toBe(additions[0]!);
-          expect(hit!.point.y - grade).toBeGreaterThan(0.08);
-          expect(hit!.point.y - grade).toBeLessThan(0.09);
-          const oldHit = search.intersectObjects(before)[0];
-          expect(hit!.point.y - oldHit!.point.y).toBeLessThan(0.05);
-          const color = new Color().fromBufferAttribute(
-            additions[0]!.geometry.attributes.color!,
-            hit!.face!.a,
-          );
-          const expected = new Color(hex);
-          expect(color.r).toBeCloseTo(expected.r, 2);
-          expect(color.g).toBeCloseTo(expected.g, 2);
-          expect(color.b).toBeCloseTo(expected.b, 2);
+          expectPaving(u, depth / 2 + offset, hex);
         }
         for (const [v, blocked] of [
           [depth / 2 + 0.96, true],
@@ -244,17 +246,43 @@ for (const high of [false, true]) {
         }
       }
     }
+    for (const index of [17, 18, 21, 22]) {
+      const [x, z, yaw, , depth] = apartmentWings[index]!;
+      c.place(x, z, yaw);
+      const front = depth / 2;
+      const north = apartmentWing(index) === "北翼";
+      if (apartmentNumbers[index] === 1) {
+        expectPaving(north ? -2.75 : 2.75, front + 5.5, "#a46e58");
+        if (north) {
+          const { search } = floorAt(-1.56, front + 6.13);
+          expect(search.intersectObjects(surfaces)[0]?.object).not.toBe(additions[0]!);
+        } else {
+          expectPaving(1.56, front + 6.13, "#a46e58");
+        }
+      } else {
+        expectPaving(0.84, front + 5.2, north ? "#8c8881" : "#bfbab0");
+        expectPaving(0, front + 5.55, north ? "#bfbab0" : "#8c8881");
+      }
+      const door = c.project(0, front + 0.96);
+      expect(c.game.solid(door.x, door.z, 0.34)).toBe(true);
+      for (let v = 2; v < 6.4; v += 0.32) {
+        const point = c.project(0, front + v);
+        expect(c.game.solid(point.x, point.z, 0.34)).toBe(false);
+      }
+    }
     for (const {
       number,
       lot: [x, z, yaw, width],
     } of galleries) {
-      if (number !== 7 && number !== 8) continue;
+      if (number !== 1 && number !== 3 && number !== 7 && number !== 8) continue;
       c.place(x, z, yaw);
       // The east gardens leave a passage beside the existing tree roots.
       for (let u = -width / 2 - 1; u <= width / 2 + 1; u += 0.2) {
         const point = c.project(u, -0.84);
         expect(c.game.solid(point.x, point.z, 0.45)).toBe(false);
       }
+      if (number === 1) expectPaving(0.3, 0, "#a46e58", 0.043);
+      if (number === 1 || number === 3) continue;
       const [u, v] = number === 7 ? [0, -0.84] : [width / 2 + 0.55, -0.92];
       const { search } = floorAt(u, v);
       const [hit] = search.intersectObjects(surfaces);

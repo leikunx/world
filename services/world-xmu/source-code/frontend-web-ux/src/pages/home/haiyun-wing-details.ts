@@ -14,6 +14,28 @@ const pavingTop = 0.083;
 
 function courtApron(paving: GradedPaving, number: number, front: number, north: boolean) {
   switch (number) {
+    case 1: {
+      // Both courses face the existing covered crossing. The return on the
+      // south apron is a second cue from the door and the opposite wing.
+      const u = north ? -2.75 : 2.75;
+      paving.box(u, pavingTop, front + 4.73, 0.43, 0, 3.14, courtBrick);
+      for (const v of [3.53, 4.16, 4.79, 5.42, 6.05])
+        paving.box(u, pavingTop + 0.002, front + v, 0.43, 0, 0.026, pavingJoint);
+      if (!north) paving.box(1.56, pavingTop, front + 6.13, 1.94, 0, 0.43, courtBrick);
+      break;
+    }
+    case 3:
+      // Keep the two stone aprons in the same palette. The seams run in
+      // opposing directions to make each approach recognizable.
+      paving.box(0, pavingTop, front + 5.55, 4.36, 0, 1.65, courtStone);
+      if (north) {
+        for (const u of [-0.84, 0.84])
+          paving.box(u, pavingTop + 0.003, front + 5.55, 0.055, 0, 1.65, pavingJoint);
+      } else {
+        for (const v of [4.95, 5.55, 6.15])
+          paving.box(0, pavingTop + 0.003, front + v, 4.36, 0, 0.055, pavingJoint);
+      }
+      break;
     case 7:
       for (const side of [-1, 1])
         paving.box(side * 2.45, pavingTop, front + 3.39, 0.43, 0, 2.6, courtBrick);
@@ -36,7 +58,11 @@ function courtApron(paving: GradedPaving, number: number, front: number, north: 
 }
 
 function galleryApproach(c: Campus, paving: GradedPaving, number: number, width: number) {
-  if (number === 7) {
+  if (number === 1) {
+    // The existing walkway here is lower than the aprons by the doors.
+    paving.box(0, 0.043, 0, width + 2.3, 0, 0.88, courtBrick);
+    for (let u = -2.4; u < 2.5; u += 0.6) paving.box(u, 0.045, 0, 0.028, 0, 0.88, pavingJoint);
+  } else if (number === 7) {
     // Carry the brick shoulders across the original passage. Keep the
     // parallel conduits fastened to the underside of its first slab.
     for (const v of [-0.84, 0.84]) paving.box(0, pavingTop, v, width + 1.5, 0, 0.43, courtBrick);
@@ -152,7 +178,7 @@ export function haiyunWingDetails(c: Campus) {
   apartmentWings.forEach(([x, z, yaw, width, depth], index) => {
     const number = apartmentNumbers[index];
     if (number === undefined) return;
-    const apron = number >= 7 && number <= 10;
+    const apron = number === 1 || number === 3 || (number >= 7 && number <= 10);
     if (!apron && number !== 5 && number !== 16 && number !== 17) return;
     c.place(x, z, yaw);
     c.base = terrainHeight(x, z);
@@ -168,10 +194,10 @@ export function haiyunWingDetails(c: Campus) {
     lot: [x, z, yaw, width],
     origin,
   } of galleries) {
-    if (number !== 7 && number !== 8 && number !== 16 && number !== 17) continue;
+    if (number !== 1 && number !== 7 && number !== 8 && number !== 16 && number !== 17) continue;
     c.place(x, z, yaw);
     c.base = terrainHeight(origin[0], origin[1]);
-    if (number === 7 || number === 8) {
+    if (number === 1 || number === 7 || number === 8) {
       galleryApproach(c, paving, number, width);
       continue;
     }

@@ -41,6 +41,9 @@ test("the six closed porch approaches only qualify for their own existing wing s
 
 test("the rear balconies, gallery exits and street references do not grant wing stamps", () => {
   for (const [x, z] of [
+    [953.69, -499.11], // P416, near the exterior wall
+    [942.19, -512.76], // C309, AED building reference
+    [974.09, -477.97], // 300, lawn outside the courtyard
     [1059.75, -412.91], // P420, behind the south wing
     [1137.04, -395.74], // P414, behind the south wing
     [1113.07, -441.76], // P415, behind the south wing
@@ -101,7 +104,17 @@ test("the server and passport prompt agree on the current porch or dining entran
   const managed = [...homes, "b390040"].map((key) => siteById(key)!);
   const keys = (sites: typeof managed) =>
     sites.filter(({ key }) => isHaiyunWingStamp(key)).map(({ key }) => key);
+  const guidedArrivals = haiyunWings
+    .filter(({ number }) => number === 1 || number === 3)
+    .map(
+      ({ key, approach, block: [, , yaw] }) =>
+        [approach.x + Math.sin(yaw) * 0.399, approach.z + Math.cos(yaw) * 0.399, key] as const,
+    );
   const cases = [
+    ...guidedArrivals,
+    [953.69, -499.11, undefined],
+    [942.19, -512.76, undefined],
+    [974.09, -477.97, undefined],
     [1048.47, -427.46, "hy-26"],
     [1122.42, -417.97, "haiyun-16"],
     [1099.2, -459.11, "hy-13"],

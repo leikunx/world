@@ -10,12 +10,27 @@ interface Residence {
   sideSetback?: number;
   approachLateral?: number;
   clue?: string;
+  sideClue?: string;
 }
 
 const galleryClue = "中庭两端可从架空连廊下步行穿过。";
 const openEndClue = "出院可沿铺地走向与架空连廊相反的开敞端。";
 const residences: readonly Residence[] = [
+  {
+    number: 1,
+    mainId: "298",
+    sideId: "P416",
+    clue: "门前一侧有直线砖边。",
+    sideClue: "门前砖边折成直角。",
+  },
   { number: 2, mainId: "299", sideId: "P417", clue: openEndClue },
+  {
+    number: 3,
+    mainId: "300",
+    sideId: "P418",
+    clue: "门前石板缝沿走向延伸。",
+    sideClue: "门前石板缝横向排列。",
+  },
   { number: 4, mainId: "301", sideId: "P419", clue: openEndClue },
   { number: 5, mainId: "302", sideId: "P420", clue: "沿楼端步道进入中庭，南翼靠一期餐厅一侧。" },
   { number: 6, mainId: "303", sideId: "P410", clue: "南翼门前有宽台阶和扶手。" },
@@ -64,6 +79,7 @@ function exteriorWing(residence: Residence, primary: boolean) {
     sideSetback = 5,
     approachLateral = 0,
     clue = "",
+    sideClue = clue,
   } = residence;
   const main = apartmentNumbers.indexOf(number);
   const side = apartmentNumbers.lastIndexOf(number);
@@ -77,6 +93,7 @@ function exteriorWing(residence: Residence, primary: boolean) {
   const key = primary ? buildingKey : sideKey;
   const buildingName = "海韵学生公寓" + number + "号楼";
   const name = buildingName + " · " + entrance;
+  const directions = primary ? clue : sideClue;
   const legacyLabel = "海韵公寓" + number + "号楼 · 侧翼 " + (side + 1);
   const sin = Math.sin(yaw);
   const cos = Math.cos(yaw);
@@ -106,13 +123,13 @@ function exteriorWing(residence: Residence, primary: boolean) {
       "海韵公寓" + number + "号楼" + entrance,
       "曾厝垵学生公寓" + number + "号楼" + entrance,
       number + "号楼" + entrance,
-      ...(primary ? [mainId] : [sideId!, legacyLabel, "打卡 · " + legacyLabel]),
+      ...(primary ? [mainId] : [sideId!, buildingName, legacyLabel, "打卡 · " + legacyLabel]),
     ],
     access: {
       label: number + "号楼" + entrance + " · 楼外会合",
       hint: wing
-        ? "在" + wing + "朝中庭的门前会合。" + clue + "翼名为游戏方位，游戏内宿舍门关闭。"
-        : "在" + number + "号楼入口外会合。" + clue + "游戏内宿舍门关闭。",
+        ? "在" + wing + "朝中庭的门前会合。" + directions + "翼名为游戏方位，游戏内宿舍门关闭。"
+        : "在" + number + "号楼入口外会合。" + directions + "游戏内宿舍门关闭。",
     },
     related: wing
       ? {

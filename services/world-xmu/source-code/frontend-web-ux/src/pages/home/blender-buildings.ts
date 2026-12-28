@@ -51,10 +51,15 @@ export async function loadBuildings(
   const { scene } = await loader.parseAsync(bytes, "/assets/");
   if (stream) await nextFrame();
   gradeBuildings(scene, file.endsWith(".bin"));
-  const [qinye, plaza] =
+  const [qinye, plaza, skyline] =
     file === simingTransfer
       ? []
-      : await Promise.all([import("./qinye-gallery-finish"), import("./sanjia-stone")]);
+      : await Promise.all([
+          import("./qinye-gallery-finish"),
+          import("./sanjia-stone"),
+          import("./college-haiyun-skyline"),
+        ]);
+  skyline?.finishHaiyunSkyline(scene);
   // Runtime additions share draw batches with paths and plants. Only opt in
   // the roof pieces so foliage and pavement never catch a parachute.
   // The first layer is the permanent gate GLB. Temporary gate vegetation

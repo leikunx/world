@@ -4,9 +4,12 @@ import { startHub, type HubOptions, type StampSites } from "./social-hub";
 import { byKey, metres, stampRange } from "./social-sites";
 import { isCharacter } from "./characters";
 
+const haiyunCampusGateKey = "b392913";
+
 export const simingSites: StampSites = {
   name: (key) => byKey.get(key)?.name,
   near(key, point) {
+    if (key === haiyunCampusGateKey && point.mode !== "foot") return false;
     const site = byKey.get(key);
     return !!site && metres(site, point) <= stampRange + 3;
   },

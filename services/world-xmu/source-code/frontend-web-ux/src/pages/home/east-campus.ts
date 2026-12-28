@@ -1,3 +1,8 @@
+import {
+  drawHaiyunStreetRoof,
+  drawHaiyunStreetTowerCrown,
+  streetTowerShaft,
+} from "./college-haiyun-skyline";
 import { northFootways } from "./north-footways";
 import { foreshore } from "./arts/foreshore";
 import HaiyunHall from "../../../../../data/survey/inscriptions/HaiyunHall.json" with { type: "json" };
@@ -315,8 +320,9 @@ function college(c: Campus, [x, z, a, w, d]: Block, n: number) {
     const slope = 0.32;
     c.box(0, h + 0.08, 0, w + 0.52, 0.25, d + 0.54, concrete);
     c.box(0, h + 3.17, -5, w + 1.04, 0.53, 19.9, "#bd5734", 0, 0, slope);
+    if (c.scene.userData.recordLot) drawHaiyunStreetRoof(c, w, d, h);
+    c.box(w / 2, h + 3.16, -5, 0.61, 0.65, 20.1, white, 0, 0, slope);
     for (const sign of [-1, 1]) {
-      c.box((sign * w) / 2, h + 3.16, -5, 0.61, 0.65, 20.1, white, 0, 0, slope);
       for (let i = 0; i < 10; i++) {
         const rise = 5.96 - i * 0.611;
         c.box(sign * (w / 2 - 0.25), h + rise * 0.5, -13.52 + i * 1.87, 0.31, rise, 1.9, glazing);
@@ -349,14 +355,20 @@ function teachingGrounds(c: Campus) {
     [867, 414],
   ] as const) {
     c.place(tx, tz, teachingGate.yaw);
-    c.box(0, 16, 0, 6.2, 32, 6.2, white);
+    const street = tx === 929;
+    const shaft = street ? streetTowerShaft : 32;
+    c.box(0, shaft / 2, 0, 6.2, shaft, 6.2, white);
     c.solid(0, 0, 6.2, 6.2, 33);
     for (const side of [-1, 1]) {
       for (let i = 0; i < 4; i++) c.box(side * 0.85, 6.1 + i * 6, 3.07, 0.94, 5.1, 0.27, brick);
       c.box(3.11, 15, side * 0.9, 0.24, 26, 0.76, glazing);
     }
-    c.box(0, 32.36, 0, 7.45, 0.75, 7.45, steel);
-    c.box(0, 32.86, 0, 7.65, 0.25, 7.65, white);
+    if (street) {
+      if (c.scene.userData.recordLot) drawHaiyunStreetTowerCrown(c);
+    } else {
+      c.box(0, 32.36, 0, 7.45, 0.75, 7.45, steel);
+      c.box(0, 32.86, 0, 7.65, 0.25, 7.65, white);
+    }
   }
   // Main gate and sentry hut on the east boundary. The central drive stays
   // open. The raised terrace sits south of the curved access lane.

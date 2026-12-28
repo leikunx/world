@@ -355,6 +355,8 @@ export class Input {
   }
   reading?: ReturnType<typeof import("./reading-hud").createReadingHud>;
   haiyunDining?: ReturnType<typeof import("./haiyun-dining-hud").createHaiyunDining>;
+  classWalk?: ReturnType<typeof import("./haiyun-class-walk-hud").createHaiyunClassWalkHud>;
+  class202?: ReturnType<typeof import("./haiyun-202-hud").createHaiyun202Hud>;
   physics?: ReturnType<typeof import("./physics-hud").createPhysicsHud>;
   qinyeSeat?: ReturnType<typeof import("./qinye-seat-hud").createQinyeSeatHud>;
   private classroomLectern?: ClassroomLectern;
@@ -797,11 +799,14 @@ export class Input {
       this.arrival = undefined;
       if (!this.waypoint?.navigate) this.waypoint = undefined;
     }
+    const blockFront = outdoor ? districtVisits()?.haiyunBlockLocationAt(this.g) : undefined;
     const haiyun =
       (outdoor && "specificLocation" in closest && closest.specificLocation
         ? closest
         : undefined) ??
       localRoom ??
+      (blockFront ? { name: blockFront.name, en: "HAIYUN" } : undefined) ??
+      (outdoor ? districtVisits()?.haiyunAcademicLocation(x, z) : undefined) ??
       (outdoor
         ? (districtVisits()?.teachingFrontLocation(x, z) ?? districtVisits()?.haiyunLocation(x, z))
         : undefined);
@@ -1017,6 +1022,7 @@ export class Input {
         support?.deck.hint ??
         wing?.access.hint ??
         arrivalHint ??
+        blockFront?.hint ??
         localRoom?.hint,
       this.g.walkingOnGround ? onward : undefined,
       museum,
@@ -1088,6 +1094,7 @@ export class Input {
       this.lap?.interact() ||
       this.reading?.interact() ||
       this.haiyunDining?.interact() ||
+      this.class202?.interact() ||
       this.physics?.interact() ||
       this.qinyeSeat?.interact()
     )
@@ -1341,6 +1348,7 @@ export class Input {
     this.lap?.reset();
     this.reading?.reset();
     this.haiyunDining?.reset();
+    this.class202?.leave();
     this.physics?.leave();
     this.qinyeSeat?.leave();
     this.recital?.leave();
@@ -1603,6 +1611,7 @@ export class Input {
         this.lap?.key(e) ||
         this.reading?.key(e) ||
         this.haiyunDining?.key(e) ||
+        this.class202?.key(e) ||
         this.physics?.key(e) ||
         this.qinyeSeat?.key(e)
       )

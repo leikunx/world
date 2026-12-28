@@ -100,13 +100,23 @@ async function indoorGuard(page: Page) {
 }
 
 async function viewOnFoot(page: Page, touch: boolean, enabled: boolean) {
+  const button = page.locator("#perspective");
+  await expect(button).toBeVisible();
+  const before = await state(page);
   await control(page, touch, "v");
-  await expect(page.locator("#perspective")).toContainText(enabled ? "第三人称" : "第一人称");
+  await expect(button).toContainText(enabled ? "第三人称" : "第一人称");
   await page.waitForFunction((enabled) => {
     const { game } = window;
     return game.roomView === enabled && (!enabled || game.closeCamera) && !game.firstPerson;
   }, enabled);
   await expect(page.locator("#world")).toHaveAttribute("data-travel", "walk");
+  expect(await state(page)).toMatchObject({
+    player: before.player,
+    height: before.height,
+    relocations: before.relocations,
+    biking: false,
+    flying: false,
+  });
 }
 
 async function rideToSteps(page: Page, touch: boolean) {
@@ -165,7 +175,8 @@ for (const touch of [false, true]) {
         const start = await startAt(page, outside);
         await expect(page.locator("#bike")).toBeVisible();
         await expect(page.locator("#flight")).toBeVisible();
-        await expect(page.locator("#perspective")).toBeHidden();
+        await viewOnFoot(page, touch, true);
+        await viewOnFoot(page, touch, false);
         await control(page, touch, "b");
         await expect(world).toHaveAttribute("data-travel", "bike");
         await rideToSteps(page, touch);
@@ -203,7 +214,8 @@ for (const touch of [false, true]) {
         expect(returned.relocations).toBe(reloaded.relocations);
         await expect(page.locator("#bike")).toBeVisible();
         await expect(page.locator("#flight")).toBeVisible();
-        await expect(page.locator("#perspective")).toBeHidden();
+        await viewOnFoot(page, touch, true);
+        await viewOnFoot(page, touch, false);
         await control(page, touch, "b");
         await expect(world).toHaveAttribute("data-travel", "bike");
         await control(page, touch, "b");

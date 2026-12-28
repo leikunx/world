@@ -75,6 +75,9 @@ for (const high of [false, true]) {
       expect(haiyunDoorViewAt(game, main)?.key).toBe(side);
     }
     for (const [x, z, stale] of [
+      [953.69, -499.11, "hy-18"],
+      [942.19, -512.76, "p1585150"],
+      [974.09, -477.97, "haiyun-3"],
       [1217.57, -392.89, "hy-27"],
       [1197.28, -453.17, "hy-3"],
       [1270.94, -454.04, "b390043"],
@@ -94,7 +97,8 @@ for (const high of [false, true]) {
 
 test("an explicit look frames the right entrance without moving the player", () => {
   const game = campus(false);
-  const poses = courtPairs.flat().map((key: string) => {
+  const entrances = [...courtPairs.flat(), "haiyun-1", "hy-18", "haiyun-3", "hy-22"];
+  const poses = entrances.map((key) => {
     const { approach, door, block } = haiyunWingForKey(key)!;
     const [x, z, yaw] = block;
     const base = terrainHeight(x, z);

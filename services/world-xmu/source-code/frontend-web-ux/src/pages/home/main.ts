@@ -1181,6 +1181,7 @@ async function start(
       visitNanguang(now);
       visitFurong(now, seconds);
     } else if (photo) {
+      input.class202?.leave();
       input.recital?.leave();
       input.nanguangMeal?.reset();
       input.furongSupper?.reset();
@@ -1221,7 +1222,7 @@ async function start(
           chase,
           seconds,
           input.diningChair,
-          input.physics?.occupied,
+          input.physics?.occupied || input.class202?.occupied,
           input.reading?.fov(camera.aspect),
         );
       const { x, z } = game.subject;
@@ -1310,6 +1311,19 @@ async function start(
     // visits available even when the connection cannot spare background work.
     if (buses) {
       if (!still) buses.update(camera, rider?.hiddenBus, photo && !filming);
+    } else if (
+      playable &&
+      !loading &&
+      !document.hidden &&
+      navigator.onLine &&
+      game.walkingOnGround &&
+      canvas.dataset.buildings === "ready" &&
+      (Math.hypot(game.player.x - 974.503, game.player.z - 460.526) < 6.4 ||
+        Math.hypot(game.player.x - 964.017, game.player.z - 470.792) < 6.4)
+    ) {
+      // Restoring or walking onto the station platform is an explicit local
+      // need for tickets and collisions, even when prefetch is switched off.
+      requestStations();
     } else if (
       playable &&
       !loading &&

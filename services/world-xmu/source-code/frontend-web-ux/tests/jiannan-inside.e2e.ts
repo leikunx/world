@@ -126,13 +126,29 @@ for (const side of [1, -1]) {
       await shot("street");
       const movement = async () =>
         walkControls(page, { ...hall, yaw: hall.yaw + (side * Math.PI) / 2 }, false);
-      // Room perspective becomes available on the indoor floor only.
-      await expect(page.locator("#perspective")).toBeHidden();
+      const perspective = page.locator("#perspective");
+      const walkingView = async (eyeLevel: boolean) => {
+        await expect(perspective).toBeVisible();
+        await page.keyboard.press("v");
+        await expect(perspective).toContainText(eyeLevel ? "第三人称" : "第一人称");
+        await page.waitForFunction((eyeLevel) => {
+          const { game } = window;
+          return (
+            game.walkingOnGround &&
+            game.roomView === eyeLevel &&
+            (!eyeLevel || game.closeCamera) &&
+            !game.firstPerson
+          );
+        }, eyeLevel);
+      };
+      expect(from.level).toBe(0);
+      await walkingView(true);
+      expect(await location()).toEqual(from);
+      await walkingView(false);
+      expect(await location()).toEqual(from);
       const moveIn = await movement();
       await moveIn("w", 18.91);
-      await expect(page.locator("#perspective")).toBeVisible();
-      await page.keyboard.press("v");
-      await page.waitForFunction(() => window.game.roomView);
+      await walkingView(true);
       const entered = await location();
       expect(entered.visited).toBe(from.visited);
       expect(entered.level).toBe(1);

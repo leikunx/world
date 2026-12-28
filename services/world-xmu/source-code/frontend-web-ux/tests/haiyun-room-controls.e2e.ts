@@ -123,6 +123,7 @@ async function noTravelIndoors(page: Page) {
 async function walkingView(page: Page, touch: boolean, enabled: boolean) {
   const button = page.locator("#perspective");
   await expect(button).toBeVisible();
+  const before = await pose(page);
   await control(page, touch, "v");
   await expect(button).toContainText(enabled ? "第三人称" : "第一人称");
   await expect(page.locator("#world")).toHaveAttribute("data-travel", "walk");
@@ -133,6 +134,12 @@ async function walkingView(page: Page, touch: boolean, enabled: boolean) {
       !window.game.firstPerson,
     enabled,
   );
+  expect(await pose(page)).toMatchObject({
+    player: before.player,
+    height: before.height,
+    walking: true,
+    relocations: before.relocations,
+  });
 }
 
 async function rideToDoor(page: Page, touch: boolean) {
@@ -197,7 +204,8 @@ for (const touch of [false, true]) {
         samples.outside = await startAt(page, southApproach);
         await expect(page.locator("#bike")).toBeVisible();
         await expect(page.locator("#flight")).toBeVisible();
-        await expect(page.locator("#perspective")).toBeHidden();
+        await walkingView(page, touch, true);
+        await walkingView(page, touch, false);
         await control(page, touch, "b");
         await expect(world).toHaveAttribute("data-travel", "bike");
         await rideToDoor(page, touch);
@@ -240,7 +248,8 @@ for (const touch of [false, true]) {
         expect(Math.abs(samples.returned.player.x - door.x)).toBeLessThan(0.55);
         await expect(page.locator("#bike")).toBeVisible();
         await expect(page.locator("#flight")).toBeVisible();
-        await expect(page.locator("#perspective")).toBeHidden();
+        await walkingView(page, touch, true);
+        await walkingView(page, touch, false);
         await control(page, touch, "b");
         await expect(world).toHaveAttribute("data-travel", "bike");
         await control(page, touch, "b");

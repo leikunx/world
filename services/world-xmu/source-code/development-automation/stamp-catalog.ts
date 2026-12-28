@@ -1,5 +1,10 @@
 // One compact table for the browser and the installed Bun worker. The VM
 // receives coordinates, never the map generator or its scene dependencies.
+import { haiyunCampusGate } from "../frontend-web-ux/src/pages/home/haiyun-campus-gate";
+import {
+  haiyunCampusGatePorch,
+  haiyunCampusGateStampKey,
+} from "../frontend-web-ux/src/pages/home/haiyun-campus-gate-stamp";
 import { haiyunWingPorch } from "../frontend-web-ux/src/pages/home/haiyun-wing-stamps";
 import { haiyunWingForKey } from "../frontend-web-ux/src/pages/home/haiyun-wings";
 import { campusPlaces } from "../frontend-web-ux/src/pages/home/campus-index";
@@ -224,6 +229,12 @@ export function catalog() {
   // the installed API. Preserve existing stamp keys and legacy aliases.
   const porches: Record<string, StampPorch> = {};
   for (const [key, row] of rows) {
+    if (key === haiyunCampusGateStampKey) {
+      porches[key] = haiyunCampusGatePorch;
+      row[5] = haiyunCampusGate.x;
+      row[6] = haiyunCampusGate.z;
+      continue;
+    }
     const porch = northStampPorch(key) ?? haiyunWingPorch(key);
     if (porch) porches[key] = porch;
     const wing = haiyunWingForKey(key);

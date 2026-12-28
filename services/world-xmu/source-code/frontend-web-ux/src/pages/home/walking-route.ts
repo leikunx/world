@@ -10,6 +10,12 @@ import { fengtingWestOpening, throughFengtingWallGap } from "./fengting-path";
 import { fengtingWestWalk } from "./courtyard-gates";
 import { chemistryGroundPaths } from "./chemistry-ground-paths";
 import {
+  cutsHaiyunCampusCrossing,
+  haiyunCampusCrossing,
+  haiyunCampusCrossingPath,
+  haiyunCampusGate,
+} from "./haiyun-campus-gate";
+import {
   keepsResidencePaving,
   nearResidencePaving,
   onResidencePaving,
@@ -144,6 +150,11 @@ class Roads {
       -307,
       qunxianPassage.map(({ x, z }) => [x, z]),
     );
+    this.trace(
+      -308,
+      [haiyunCampusCrossing.campus, haiyunCampusCrossing.station].map(({ x, z }) => [x, z]),
+      4,
+    );
     eastPaths.forEach((path, i) => this.trace(-400 - i, path));
     dananPedestrianPaths.forEach((path, i) => this.trace(-500 - i, path));
     westVillagePedestrianPaths.forEach((path, i) => this.trace(-600 - i, path));
@@ -190,6 +201,7 @@ function roadClear(plan: Game, from: WalkPoint, to: WalkPoint, starting = false)
 function guidedClear(plan: Game, from: WalkPoint, to: WalkPoint, starting = false, paving = false) {
   return (
     !throughFengtingWallGap(from, to) &&
+    !cutsHaiyunCampusCrossing(from, to) &&
     (from.floor || to.floor || keepsResidencePaving(from, to)) &&
     walkClear(plan, from, to, starting, paving)
   );
@@ -375,11 +387,13 @@ function shortcut(plan: Game, from: WalkPoint, to: WalkPoint, indoorTarget = fal
   return roadClear(plan, from, to, true);
 }
 
+type DirectoryWalkPoint = WalkSurfacePoint & Pick<WalkTarget, "key">;
+
 // Yield throughout the search so slow devices can keep rendering and
 // accepting input. Keep the graph immutable across independent searches.
 export function* walkingRoute(
   g: Game,
-  id: number | WalkSurfacePoint,
+  id: number | DirectoryWalkPoint,
   nearTraffic?: Point,
 ): Generator<void, WalkPoint[] | undefined> {
   const stop = typeof id === "number" ? stops[id] : id;
@@ -419,8 +433,49 @@ export function* walkingRoute(
   const start = exit.at(-1) ?? stairs.at(-1) ?? { x: g.subject.x, z: g.subject.z };
   if (!g.underground && throughFengtingWallGap(start)) return;
   if (g.underground && isBoreWalkPoint(id)) return stairs.concat(walkWithinBore(start, id));
+  if (typeof id !== "number" && !g.underground) {
+    const crossing = yield* haiyunCrossingRoute(plan, start, id, !!nearTraffic);
+    if (crossing !== undefined) return crossing ? stairs.concat(exit, crossing) : undefined;
+  }
   const route = yield* outside(plan, start, g.underground, stop, id, !!nearTraffic);
   if (route) return stairs.concat(exit, route);
+}
+
+function* haiyunCrossingRoute(
+  plan: Game,
+  start: Point,
+  target: DirectoryWalkPoint,
+  detour: boolean,
+): Generator<void, WalkPoint[] | null | undefined> {
+  const clear = (a: Point, b: Point, starting: boolean) => guidedClear(plan, a, b, starting);
+  const direct = haiyunCampusCrossingPath(start, target, clear);
+  if (direct !== undefined) return direct;
+  const { campus } = haiyunCampusCrossing;
+
+  // Join the campus-side apron before crossing when starting at a classroom.
+  if (
+    target.key === "p389913" &&
+    start.x >= 820 &&
+    start.x < campus.x &&
+    start.z >= 380 &&
+    start.z <= 515
+  ) {
+    const crossing = haiyunCampusCrossingPath(campus, target, clear);
+    if (!crossing) return null;
+    const approach = yield* outside(plan, start, false, campus, campus, detour);
+    return approach ? approach.concat(crossing) : null;
+  }
+
+  if (target.key === "b390021") {
+    const crossing = haiyunCampusCrossingPath(
+      start,
+      { ...campus, key: haiyunCampusGate.key },
+      clear,
+    );
+    if (!crossing) return crossing;
+    const approach = yield* outside(plan, campus, false, target, target, detour);
+    return approach ? crossing.slice(0, -1).concat(approach) : null;
+  }
 }
 
 function* outside(
@@ -879,6 +934,7 @@ export class WalkingGuide {
     return (
       bypassLeg(this.g, from, to, starting) &&
       !throughFengtingWallGap(from, to) &&
+      !cutsHaiyunCampusCrossing(from, to) &&
       walkClear(this.plan, from, to, starting, false, bypassRadius)
     );
   }

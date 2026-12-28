@@ -42,6 +42,16 @@ if (secondDining?.entrance) {
   });
 }
 
+const approachRange = 10;
+const entranceXs = entrances.map(({ approach }) => approach.x);
+const entranceZs = entrances.map(({ approach }) => approach.z);
+const entranceBounds = {
+  minX: Math.min(...entranceXs) - approachRange,
+  maxX: Math.max(...entranceXs) + approachRange,
+  minZ: Math.min(...entranceZs) - approachRange,
+  maxZ: Math.max(...entranceZs) + approachRange,
+};
+
 function entranceKey(key?: string) {
   if (!key) return;
   return (
@@ -75,7 +85,8 @@ function clearEntranceView(game: Game, entrance: Entrance) {
 
 export function haiyunDoorViewAt(game: Game, arrivalKey?: string): Entrance | undefined {
   const { x, z } = game.player;
-  if (x < 970 || x > 1340 || z < -730 || z > -380) return;
+  const { minX, maxX, minZ, maxZ } = entranceBounds;
+  if (x < minX || x > maxX || z < minZ || z > maxZ) return;
   if (!game.walkingOnGround || game.underground || game.footSupport?.floor) return;
   if (game.loadedAt && !game.loadedAt(game.player)) return;
 
@@ -85,7 +96,8 @@ export function haiyunDoorViewAt(game: Game, arrivalKey?: string): Entrance | un
   let second = Infinity;
   for (const entrance of entrances) {
     const { approach, door, outwardX, outwardZ, halfWidth } = entrance;
-    if (Math.abs(x - approach.x) > 10 || Math.abs(z - approach.z) > 10) continue;
+    if (Math.abs(x - approach.x) > approachRange || Math.abs(z - approach.z) > approachRange)
+      continue;
     const dx = x - door.x;
     const dz = z - door.z;
     const outward = dx * outwardX + dz * outwardZ;

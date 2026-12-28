@@ -128,11 +128,29 @@ test("valid legacy motorcycle saves reload on foot inside while preserving progr
   }
 });
 
+function expectOutdoorWalkingView(game: Game) {
+  const before = saved(game);
+  const height = game.height;
+  const relocations = game.relocations;
+  expect(game.roomView).toBe(false);
+  for (const eyeLevel of [true, false]) {
+    expect(game.canWalkView).toBe(true);
+    game.changeView();
+    expect(game.roomView).toBe(eyeLevel);
+    expect(game.walkingOnGround).toBe(true);
+    expect(game.firstPerson).toBe(false);
+    expect(game.player).toEqual(before.player);
+    expect(game.height).toBe(height);
+    expect(game.relocations).toBe(relocations);
+  }
+  expect(saved(game)).toEqual(before);
+}
+
 test("a rider stops outside the library south door and can enter after dismounting", () => {
   const game = withHaiyun();
   game.restore({ ...groundSave, ...outsideLibrary });
   expect(game.player).toEqual(outsideLibrary.player);
-  expect(game.canWalkView).toBe(false);
+  expectOutdoorWalkingView(game);
   expect(game.dismountHint).toBeUndefined();
   expect(game.toggleBike()).toContain("骑行中");
   const relocations = game.relocations;
@@ -142,6 +160,7 @@ test("a rider stops outside the library south door and can enter after dismounti
   expect(entry?.room.id).toBe("library");
   expect(game.player.z).toBeGreaterThan(entry!.door.z);
   expect(game.biking).toBe(true);
+  expect(game.canWalkView).toBe(false);
   expect(game.dismountHint).toContain("请先下车");
   const stopped = { ...game.player };
   step(game, 1, 60);
@@ -158,13 +177,14 @@ test("a rider stops outside the library south door and can enter after dismounti
   step(game, 0, 40);
   expect(game.player.z).toBeGreaterThan(entry!.door.z + 1.65);
   expect(haiyunRoomAt(game.player.x, game.player.z, game.height)).toBeUndefined();
-  expect(game.canWalkView).toBe(false);
+  expectOutdoorWalkingView(game);
   expect(game.relocations).toBe(relocations);
   expect(game.toggleBike()).toContain("骑行中");
   expect(game.toggleBike()).toBe("已收起摩托");
   expect(game.flightBlockedReason).toBeUndefined();
   expect(game.toggleFlight()).toContain("启动");
   expect(game.flying).toBe(true);
+  expect(game.canWalkView).toBe(false);
 });
 
 test("the original classroom room 203 keeps its elevated walking view and flight guard", () => {

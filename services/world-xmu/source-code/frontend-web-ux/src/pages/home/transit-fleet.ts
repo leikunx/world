@@ -1,3 +1,4 @@
+import { teachingGate } from "./east-plan";
 import { terrainHeight } from "./relief";
 import { sample, type Route } from "./transit-path";
 
@@ -111,6 +112,70 @@ export function overlaps(a: Body, b: Body, pad = 0) {
     Math.abs(x * b.dx + z * b.dz) < b.half + dot * a.half + cross * a.width + pad &&
     Math.abs(z * b.dx - x * b.dz) < b.width + dot * a.width + cross * a.half + pad
   );
+}
+
+// Footprint of all 13 painted stripes in east-campus.ts in the gate frame.
+const stripeDx = Math.cos(teachingGate.yaw);
+const stripeDz = -Math.sin(teachingGate.yaw);
+const stripeDepth = 11.68 + (12 * 0.76) / 2;
+const stripeX = teachingGate.x - stripeDepth * stripeDz;
+const stripeZ = teachingGate.z + stripeDepth * stripeDx;
+const haiyunZebra: Body = {
+  x: stripeX,
+  y: terrainHeight(stripeX, stripeZ),
+  z: stripeZ,
+  dx: stripeDx,
+  dz: stripeDz,
+  half: 5.47 / 2,
+  width: (12 * 0.76 + 0.41) / 2,
+};
+type Crossing = { entry: number; exit: number; lane: Body };
+const haiyunWindows = new WeakMap<Route, Crossing[]>();
+function haiyunCrossings(track: Route) {
+  const known = haiyunWindows.get(track);
+  if (known) return known;
+  const result: Crossing[] = [];
+  haiyunWindows.set(track, result);
+  if (!track.calls.some((c) => c.id === "zeng" || c.id === "zengBack")) return result;
+
+  const across = (p: { x: number; z: number }) =>
+    (p.x - stripeX) * stripeDx + (p.z - stripeZ) * stripeDz;
+  for (let i = 1; i < track.points.length; i++) {
+    const a = track.points[i - 1]!,
+      b = track.points[i]!;
+    const u = across(a),
+      v = across(b);
+    if (u < 0 === v < 0) continue;
+    const s = a.s + ((b.s - a.s) * u) / (u - v);
+    const coach = coachPose(track, s, 1);
+    if (!overlaps(coach, haiyunZebra)) continue;
+    const cos = Math.abs(coach.dx * stripeDx + coach.dz * stripeDz);
+    const sin = Math.abs(coach.dx * stripeDz - coach.dz * stripeDx);
+    const center = (stripeX - coach.x) * coach.dx + (stripeZ - coach.z) * coach.dz;
+    const edge = haiyunZebra.half * cos + haiyunZebra.width * sin + 0.65;
+    // Leave room for the entire coach and its following gap on the far side.
+    // The two public lanes are nearly straight here and keep independent queues.
+    const far = edge + 2 * coach.half + 1.8;
+    const middle = center + (far - edge) / 2;
+    result.push({
+      entry: s + center - edge - coach.half,
+      exit: s + center + edge + coach.half,
+      lane: {
+        ...coach,
+        x: coach.x + middle * coach.dx,
+        z: coach.z + middle * coach.dz,
+        half: (far + edge) / 2,
+        width: coach.width + 0.16,
+      },
+    });
+  }
+  return result;
+}
+
+// A ticket can move a coach directly to the east berth. Wait for traffic
+// already crossing on that lane before using the space beyond the stripes.
+export function haiyunBoardingLane(track: Route, s: number, berth: Body) {
+  return haiyunCrossings(track).find(({ exit, lane }) => exit <= s && overlaps(lane, berth))?.lane;
 }
 
 function start(bus: Bus, s: number) {
@@ -259,6 +324,7 @@ export class Fleet {
         for (let n = 0; n < 100; n++) {
           start(bus, (spaced * track.length + n * 21) % track.length);
           if (
+            !haiyunCrossings(track).some(({ entry, exit }) => bus.s >= entry && bus.s <= exit) &&
             !this.buses.some((b) => overlaps(b.pose, bus.pose, 5)) &&
             !bodies.some((b) => overlaps(b, bus.pose, 5))
           )
@@ -303,11 +369,26 @@ export class Fleet {
       if (stop !== undefined && !bus.away && bus.s > stop - dananEntry && bus.s < stop + dananExit)
         inside++;
     }
+    let playerCrossing: boolean | undefined;
     for (const a of buses) {
       a.previous = a.s;
       if (a.away > 0 || a.wait > 0) continue;
       const stop = untilStop(a);
       speeds[a.index] = Math.min(sample(a.track, a.s).speed, Math.sqrt(2 * brake * stop));
+      // A coach already on the crossing still yields through the regular collision checks.
+      const crossing = haiyunCrossings(a.track).find(
+        ({ entry }) => entry >= a.s && entry - a.s <= 44,
+      );
+      if (
+        crossing &&
+        ((playerCrossing ??= bodies.some((p) => p.footRadius && overlaps(haiyunZebra, p, 0.65))) ||
+          bodies.some((p) => overlaps(crossing.lane, p)) ||
+          buses.some((b) => b !== a && !b.away && overlaps(crossing.lane, b.pose)))
+      ) {
+        const distance = crossing.entry - a.s;
+        clearance[a.index] = distance;
+        speeds[a.index] = Math.min(speeds[a.index]!, Math.sqrt(2 * brake * distance));
+      }
       const danan = this.dananStops.get(a.track);
       if ((holdDananEntry || inside >= dananCapacity) && danan !== undefined) {
         const distance = danan - dananEntry - a.s;

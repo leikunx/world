@@ -1,3 +1,10 @@
+import { haiyunCampusGateAddress, haiyunCampusGateTarget } from "./haiyun-campus-gate";
+import { haiyunAcademicAddress, haiyunAcademicTarget } from "./haiyun-academic-address";
+import {
+  haiyunBlockReference,
+  haiyunBlockApproach,
+  haiyunBlockTarget,
+} from "./haiyun-block-presentation";
 import { haiyunLibraryPlace, libraryAddressPlace, libraryAddressTarget } from "./library-address";
 import { haiyunWingPlace, haiyunWingPlaces, haiyunWingTarget } from "./haiyun-wings";
 import {
@@ -628,6 +635,17 @@ export const directoryPlaces: Place[] = [
   ...haiyunWingPlaces,
   ...northPlaces,
 ].map((p: Place) => {
+  const academic = haiyunCampusGateAddress(p) ?? haiyunAcademicAddress(p);
+  if (academic) return academic;
+  const ref = haiyunBlockReference(p.key);
+  if (ref)
+    return {
+      ...p,
+      ...haiyunBlockApproach(p.key),
+      displayName: ref.displayName,
+      access: ref.access,
+      aliases: [...new Set([...(p.aliases ?? []), ...ref.aliases])],
+    };
   const entry = teachingAddressPlace(p) ?? haiyunAddressPlace(p) ?? p;
   return libraryAddressPlace(entry) ?? haiyunWingPlace(entry) ?? entry;
 });
@@ -643,6 +661,9 @@ export function walkStart(p: Place) {
 // ends the guided portion, while a direct visit starts at the actual door.
 export function walkTarget(p: Place, direct = false): WalkTarget {
   const teaching =
+    haiyunCampusGateTarget(p.key) ??
+    haiyunAcademicTarget(p) ??
+    haiyunBlockTarget(p.key) ??
     teachingAddressTarget(p) ??
     libraryAddressTarget(p) ??
     haiyunWingTarget(p) ??

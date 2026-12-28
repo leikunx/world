@@ -329,15 +329,9 @@ export class Game {
     if (entry) return "请先下车 · 步行进入" + entry.room.name;
   }
   get canWalkView() {
-    const support = this.footSupport;
-    // A user-selected eye view survives the last riser. Never pop back
-    // to the chase camera just because a platform has floor number zero.
-    return !!(
-      support?.floor ||
-      support?.deck.count ||
-      this.indoorRoom ||
-      (this.roomView && this.walkingOnGround)
-    );
+    // A walking camera is a player choice, independent of the current
+    // perspective, room boundary and temporary camera collision response.
+    return this.walkingOnGround;
   }
   hoodView = false;
   changeView() {
