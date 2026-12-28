@@ -6,17 +6,20 @@ import { canteen } from "./nanguang-plan";
 import { lights, table } from "./dining-rooms";
 import { nanguangCounter } from "./nanguang-counter";
 import { nanguangStations } from "./nanguang-stations";
+import { nanguangWindow } from "./nanguang-window";
 import { partition, rail, slab, stairFlight } from "./stairwell";
 
 const lime = "#e7dec8",
   red = "#983f2f",
   green = "#37625b";
 
-const windowSide = -1;
-const windowRow = 4;
-const windowV = -3.9 - 5.09 * windowRow;
-const windowWidth = 3.21;
-const windowHeight = 2.68;
+const {
+  side: windowSide,
+  row: windowRow,
+  v: windowV,
+  width: windowWidth,
+  height: windowHeight,
+} = nanguangWindow;
 const pane = new PlaneGeometry(windowWidth, windowHeight);
 const glass = new MeshBasicMaterial({
   color: "#cbdcda",
@@ -39,7 +42,7 @@ function windowWall(c: Campus, u: number, first: number, second: number) {
   piece(right, wallFront, wallBottom, wallTop);
   let bottom = wallBottom;
   for (const [floor, y] of [first, second].entries()) {
-    const middle = y + 2.33;
+    const middle = y + nanguangWindow.centreHeight;
     piece(left, right, bottom, middle - windowHeight / 2);
     bottom = middle + windowHeight / 2;
     const window = new Mesh(pane, glass);

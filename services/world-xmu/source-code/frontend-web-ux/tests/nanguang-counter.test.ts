@@ -1,10 +1,24 @@
-import { expect, test } from "bun:test";
-import { InstancedMesh, Mesh, MeshBasicMaterial, Raycaster, Scene, Vector3 } from "three";
+import { expect, spyOn, test } from "bun:test";
+import {
+  Box3,
+  InstancedMesh,
+  Mesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  Raycaster,
+  Scene,
+  Vector3,
+} from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { loadBuildings } from "../src/pages/home/blender-buildings";
+import { gradeBuildings } from "../src/pages/home/building-grades";
 import { Campus } from "../src/pages/home/campus";
+import { seatedEye } from "../src/pages/home/follow-camera";
 import { Game } from "../src/pages/home/game";
 import { inside } from "../src/pages/home/geography";
 import { nanguangRooms } from "../src/pages/home/nanguang-dining";
 import { canteen } from "../src/pages/home/nanguang-plan";
+import { nanguangChairs } from "../src/pages/home/nanguang-seat";
 import { nanguangStations } from "../src/pages/home/nanguang-stations";
 import { walks } from "../src/pages/home/walk-surfaces";
 
@@ -116,3 +130,75 @@ test("the seated views cross the negative-u pane and collision still seals both 
     }
   }
 });
+
+test("loading the original campus model clears both seated apertures and keeps the neighboring facade", async () => {
+  const file = Bun.file(new URL("../public/assets/siming.glb", import.meta.url));
+  const { scene: stock } = await new GLTFLoader().parseAsync(await file.arrayBuffer(), "");
+  gradeBuildings(stock);
+  stock.updateMatrixWorld(true);
+  const { campus, scene: world } = diningHall();
+  campus.flush();
+  const apertures = nanguangChairs.map((seat) => {
+    const wall = campus.project(-8.84, -24.85);
+    const origin = new Vector3(seat.x, seat.y + seatedEye, seat.z);
+    const direction = new Vector3(wall.x, seat.y + 3.23, wall.z).sub(origin).normalize();
+    return { floor: seat.floor, ray: new Raycaster(origin, direction, 0.001, 5) };
+  });
+  expect(
+    apertures.map(({ ray }) => ray.intersectObject(stock).map(({ object }) => object.name)),
+  ).toEqual([["block_-3_-1_"], ["block_-3_-1_", "window_-3_-1_"]]);
+  const y = floorHeight(2);
+  const nearby = [
+    [6.71, 8.84, -23.61],
+    [-6.71, -8.84, -19.17],
+  ] as const;
+  const towardFacade = nearby.map(([from, to, v]) => {
+    const seat = campus.project(from, -25.72);
+    const wall = campus.project(to, v);
+    const origin = new Vector3(seat.x, y + seatedEye, seat.z);
+    const direction = new Vector3(wall.x, y + 2.33, wall.z).sub(origin).normalize();
+    return new Raycaster(origin, direction, 0.001, 7);
+  });
+  const facade = (scene: typeof stock) =>
+    towardFacade.map((ray) =>
+      ray.intersectObject(scene).map(({ object, distance }) => ({ name: object.name, distance })),
+    );
+  const before = facade(stock);
+  expect(before.every((hits) => hits.length > 0)).toBe(true);
+  const footprint = (scene: typeof stock) =>
+    new Box3().setFromObject(scene.getObjectByName("OSM_154987224_-3_-1_")!);
+  const foundation = footprint(stock);
+  expect(foundation.max.y).toBeCloseTo(9.86, 3);
+
+  const tunnel = new MeshLambertMaterial();
+  world.userData.tunnelFinishes = {
+    vault: tunnel,
+    "west-portal": tunnel,
+    "west-trim": tunnel,
+    "east-portal": tunnel,
+    "east-trim": tunnel,
+  };
+  const fetchModel = spyOn(globalThis, "fetch").mockResolvedValue(new Response(file));
+  try {
+    const { scene } = await loadBuildings(world, "siming.glb");
+    world.add(scene);
+    world.updateMatrixWorld(true);
+    expect(footprint(scene)).toEqual(foundation);
+    for (const [i, hits] of facade(scene).entries()) {
+      expect(hits.map(({ name }) => name)).toEqual(before[i]!.map(({ name }) => name));
+      for (const [j, { distance }] of hits.entries())
+        expect(distance).toBeCloseTo(before[i]![j]!.distance, 4);
+    }
+    for (const { floor, ray } of apertures) {
+      expect(ray.intersectObject(world).map(({ object }) => object.name)).toEqual([
+        `nanguang-window-${floor}`,
+      ]);
+    }
+    for (const side of [-1, 1]) {
+      const { x, z } = campus.project(side * 8.84, -24.26);
+      expect(campus.game.solid(x, z, 0.19)).toBe(true);
+    }
+  } finally {
+    fetchModel.mockRestore();
+  }
+}, 10000);

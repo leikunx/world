@@ -1,3 +1,4 @@
+import { clearNanguangStockWindows } from "./nanguang-window";
 import { replaceChemistryHallLot } from "./chemistry-hall-lot";
 import { replaceQunxianLintel, replaceQunxianPlanters } from "./qunxian-gate";
 import { backgroundLoader } from "../../shared/background-model";
@@ -66,6 +67,8 @@ export async function loadBuildings(
   const materials = new Map<string, T.MeshLambertMaterial | T.MeshPhongMaterial>();
   let count = 0;
   const tunnel: T.Mesh[] = [];
+  const hasNanguangHall =
+    !!world.getObjectByName("nanguang-window-1") && !!world.getObjectByName("nanguang-window-2");
   const batches: T.InstancedMesh[] = [];
   const gallery: T.InstancedMesh[] = [];
   scene.traverse((child) => {
@@ -77,6 +80,7 @@ export async function loadBuildings(
       await nextFrame();
       start = performance.now();
     }
+    if (hasNanguangHall) clearNanguangStockWindows(child);
     replaceChemistryHallLot(child);
     replaceQunxianLintel(child);
     replaceQunxianPlanters(child);

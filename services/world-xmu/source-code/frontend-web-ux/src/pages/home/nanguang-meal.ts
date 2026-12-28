@@ -1,18 +1,9 @@
-import {
-  BoxGeometry,
-  Color,
-  InstancedMesh,
-  Matrix4,
-  Mesh,
-  MeshBasicMaterial,
-  MeshStandardMaterial,
-  RingGeometry,
-  type Scene,
-} from "three";
+import { Mesh, MeshBasicMaterial, RingGeometry, type Scene } from "three";
 import type { Game } from "./game";
 import { canteen } from "./nanguang-plan";
 import { createNanguangSeating, nanguangChairs, type NanguangChair } from "./nanguang-seat";
 import { nanguangStations } from "./nanguang-stations";
+import { createNanguangTray } from "./nanguang-tray";
 import "./nanguang-meal.css";
 
 type DiningFloor = 1 | 2;
@@ -104,34 +95,6 @@ function floorSpot(position: ReturnType<typeof diningPosition>): DiningSpot | un
   return { floor, u, v };
 }
 
-function createTray(scene: Pick<Scene, "add">) {
-  const pieces = [
-    [0, 0.014, 0, 0.43, 0.028, 0.32, "#6b3f29"],
-    [0, 0.031, -0.15, 0.43, 0.022, 0.021, "#6b3f29"],
-    [0, 0.031, 0.15, 0.43, 0.022, 0.021, "#6b3f29"],
-    [-0.203, 0.031, 0, 0.023, 0.022, 0.28, "#6b3f29"],
-    [0.203, 0.031, 0, 0.023, 0.022, 0.28, "#6b3f29"],
-    [-0.061, 0.046, 0, 0.23, 0.037, 0.22, "#e3d7bd"],
-    [0.127, 0.049, -0.044, 0.096, 0.043, 0.102, "#e3d7bd"],
-    [-0.061, 0.068, -0.009, 0.181, 0.018, 0.17, "#b67849"],
-  ] as const;
-  const tray = new InstancedMesh(
-    new BoxGeometry(1, 1, 1),
-    new MeshStandardMaterial({ roughness: 0.68 }),
-    pieces.length,
-  );
-  const matrix = new Matrix4();
-  const tint = new Color();
-  pieces.forEach(([x, y, z, width, height, depth, color], i) => {
-    tray.setMatrixAt(i, matrix.makeScale(width, height, depth).setPosition(x, y, z));
-    tray.setColorAt(i, tint.set(color));
-  });
-  tray.name = "南光餐厅托盘";
-  tray.visible = false;
-  scene.add(tray);
-  return tray;
-}
-
 function createSeatMarker(scene: Pick<Scene, "add">) {
   const marker = new Mesh(
     new RingGeometry(0.23, 0.33, 24).rotateX(-Math.PI / 2),
@@ -182,7 +145,7 @@ export function createNanguangMeal(game: Game, options: Options) {
   const legend = menu.querySelector("legend")!;
   const choices = menu.querySelector("#nanguangMealChoices")!;
   const submit = menu.querySelector<HTMLButtonElement>("#nanguangMealOrder")!;
-  let tray: ReturnType<typeof createTray> | undefined;
+  let tray: ReturnType<typeof createNanguangTray> | undefined;
   let seatMarker: ReturnType<typeof createSeatMarker> | undefined;
   let enabled = false;
 
@@ -265,26 +228,25 @@ export function createNanguangMeal(game: Game, options: Options) {
         );
     }
     const showTray = enabled && (stage === "carrying" || stage === "seated" || stage === "eaten");
-    if (showTray && !tray && options.scene) tray = createTray(options.scene);
-    if (tray) {
-      tray.visible = showTray;
-      if (showTray) {
-        tray.count = tray.instanceMatrix.count - (stage === "eaten" ? 1 : 0);
-        if (chair) {
-          const { x, y, z } = chair.table;
-          tray.position.set(x, y, z);
-          tray.rotation.y = -chair.yaw;
-        } else {
-          const eyeLevel = game.roomView || game.firstPerson || game.closeCamera;
-          const yaw = eyeLevel ? game.view : game.player.yaw;
-          const reach = eyeLevel ? 0.64 : 0.49;
-          tray.position.set(
-            game.player.x + Math.sin(yaw) * reach,
-            game.height + (eyeLevel ? 1.21 : 1.03),
-            game.player.z - Math.cos(yaw) * reach,
-          );
-          tray.rotation.y = -yaw;
-        }
+    if (tray) tray.mesh.visible = showTray;
+    if (showTray && meal && options.scene) {
+      tray ??= createNanguangTray(options.scene, meal.station.name);
+      tray.portion(meal.station.name, stage === "eaten");
+      const mesh = tray.mesh;
+      if (chair) {
+        const { x, y, z } = chair.table;
+        mesh.position.set(x, y, z);
+        mesh.rotation.y = -chair.yaw;
+      } else {
+        const eyeLevel = game.roomView || game.firstPerson || game.closeCamera;
+        const yaw = eyeLevel ? game.view : game.player.yaw;
+        const reach = eyeLevel ? 0.64 : 0.49;
+        mesh.position.set(
+          game.player.x + Math.sin(yaw) * reach,
+          game.height + (eyeLevel ? 1.21 : 1.03),
+          game.player.z - Math.cos(yaw) * reach,
+        );
+        mesh.rotation.y = -yaw;
       }
     }
   }
