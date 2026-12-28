@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "files": {
+    "services-libraries/xmu-multiplayer/tests/hub.test.ts": 4000,
+    "deployment/scripts/tests/package-release-assets.test.ts": 3000,
+    "deployment/scripts/tests/package-release.test.ts": 2000,
+    "deployment/scripts/tests/package-mingde.test.ts": 1500,
+    "deployment/scripts/tests/package-world.test.ts": 1000,
+    "deployment/scripts/tests/inventory.test.ts": 100,
+    "deployment/scripts/tests/telemetry.test.ts": 100,
+    "deployment/scripts/tests/package-city.test.ts": 100,
+    "deployment/scripts/tests/mingde.test.ts": 100,
+    "deployment/scripts/tests/package-zhangzhou.test.ts": 100,
+    "deployment/scripts/tests/malaysia.test.ts": 100,
+    "services-libraries/development-automation/tests/assets.test.ts": 100,
+    "services-libraries/telemetry/tests/telemetry.test.ts": 100,
+    "services-libraries/xmu-multiplayer/tests/pressure.test.ts": 100
+  }
+}

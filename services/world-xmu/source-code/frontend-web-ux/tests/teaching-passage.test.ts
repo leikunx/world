@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { distance, Game, type Point } from "../src/pages/home/game";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import {
   galleryDepth,
   teachingPassage,
@@ -19,34 +18,6 @@ const wallSide = teachingPoint(3.085, galleryDepth);
 const firstLanding = teachingPassage.lowerLanding;
 const secondLanding = teachingPassage.upperLanding;
 const step = 1 / 60;
-
-function district(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Use the real piers, treads, railings and desks in the gameplay collision index.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
 
 function heading(from: Point, to: Point) {
   return Math.atan2(to.x - from.x, from.z - to.z);
@@ -88,7 +59,7 @@ const { arch, archTurn, galleryTurn, room203 } = teachingPassage;
 
 for (const high of [false, true]) {
   test(`the arch and gallery reach room 203 through the stair opening · high=${high}`, () => {
-    const game = district(high);
+    const game = campusGame(high);
     expect(traceSteps(game, meet, galleryTurn, true)).toBeNull();
     expect(traceSteps(game, archTurn, galleryTurn, true)).toBeUndefined();
     expect(traceSteps(game, galleryTurn, archTurn, true)).toBeUndefined();
@@ -114,7 +85,7 @@ for (const high of [false, true]) {
   });
 
   test(`the archived second-floor pose exits past the partition and down both steps · high=${high}`, () => {
-    const game = district(high);
+    const game = campusGame(high);
     const towardPartition = teachingPoint(2.224, -3.35);
     expect(traceSteps(game, archivedExit, towardPartition, true)).toBeNull();
     expect(traceSteps(game, archivedExit, secondLanding, true)?.floor).toBe(2);
@@ -133,7 +104,7 @@ for (const high of [false, true]) {
   });
 
   test(`the recorded ground-level obstruction can be walked around in both directions · high=${high}`, () => {
-    const game = district(high);
+    const game = campusGame(high);
     expect(traceSteps(game, archivedStairFoot, archTurn, true)).toBeNull();
     expect(traceSteps(game, archivedExitBlock, archTurn, true)).toBeNull();
     expect(traceSteps(game, archivedExitBlock, wallSide, true)).toBeUndefined();

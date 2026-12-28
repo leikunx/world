@@ -1,3 +1,4 @@
+import { retryClock } from "./retry-clock";
 import { expect, test } from "bun:test";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { parseSite } from "../src/campus/site-loader";
@@ -73,11 +74,12 @@ test("HTTP/1.1 leaves room for layer changes and resumes without reloading compl
 });
 
 test("a dropped or short terrain response retries only its part and bypasses a bad cache entry", async () => {
+  using clock = retryClock();
   const site = { bytes: size + 4, files: ["good", "bad"] };
   const reads: string[] = [],
     updates: number[] = [];
   let attempt = 0;
-  const result = await downloadSite(
+  const pending = downloadSite(
     site,
     (done) => {
       updates.push(done);
@@ -89,35 +91,43 @@ test("a dropped or short terrain response retries only its part and bypasses a b
       return new Response(attempt === 2 ? "bad" : "good");
     },
   );
+  await clock.advance(250);
+  await clock.advance(499);
+  expect(attempt).toBe(2);
+  await clock.advance(1);
+  const result = await pending;
   expect(reads).toEqual(["good:default", "bad:default", "bad:reload", "bad:reload"]);
   expect(new TextDecoder().decode(result.slice(size))).toBe("good");
   expect(updates).toEqual([1, 2]);
 });
 
 test("a persistent error aborts concurrent reads, caps retries and never reports false progress", async () => {
+  using clock = retryClock();
   const site = { bytes: size + 1, files: ["slow", "broken"] };
   let stopped = false,
     attempts = 0,
     updates = 0;
-  await expect(
-    downloadSite(
-      site,
-      () => {
-        updates++;
-      },
-      async (file, { signal }) => {
-        if (file === "slow")
-          return new Promise<Response>((_, reject) => {
-            signal!.addEventListener("abort", () => {
-              stopped = true;
-              reject(Error("cancelled"));
-            });
+  const pending = downloadSite(
+    site,
+    () => {
+      updates++;
+    },
+    async (file, { signal }) => {
+      if (file === "slow")
+        return new Promise<Response>((_, reject) => {
+          signal!.addEventListener("abort", () => {
+            stopped = true;
+            reject(Error("cancelled"));
           });
-        attempts++;
-        return new Response("oversized");
-      },
-    ),
-  ).rejects.toThrow("资源文件大小异常");
+        });
+      attempts++;
+      return new Response("oversized");
+    },
+  );
+  const failure = pending.catch((error) => error);
+  await clock.advance(250);
+  await clock.advance(500);
+  expect(await failure).toEqual(new Error("资源文件大小异常"));
   expect(attempts).toBe(3);
   expect(stopped).toBe(true);
   expect(updates).toBe(0);

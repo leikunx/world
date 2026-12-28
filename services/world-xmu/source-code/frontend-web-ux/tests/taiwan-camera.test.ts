@@ -6,7 +6,7 @@ import { gradeBuildings } from "../src/pages/home/building-grades";
 import { chemistryLensBlocked } from "../src/pages/home/chemistry-camera";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
 import { Game } from "../src/pages/home/game";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusScene } from "./campus-fixture";
 import { terrainHeight } from "../src/pages/home/relief";
 import { taiwanFrame, taiwanSightAt } from "../src/pages/home/taiwan-camera";
 import { taiwanFront } from "../src/pages/home/taiwan-front";
@@ -22,36 +22,6 @@ const s = Math.sin(facadeYaw);
 
 function porchPoint(u: number, v: number, h = 0) {
   return new T.Vector3(baseX + u * c + v * s, baseY + h, baseZ - u * s + v * c);
-}
-
-function district(high: boolean) {
-  const game = new Game();
-  const scene = new T.Scene();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(scene, game, high, new T.CanvasTexture(canvas))) {
-      // Keep the same terrain, stairs, foliage and approach collisions as the walkthrough.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  scene.updateMatrixWorld(true);
-  return { game, scene };
 }
 
 async function loadBuildings() {
@@ -115,7 +85,7 @@ function readFacade(camera: T.PerspectiveCamera, meshes: Occluder[]) {
 for (const high of [false, true]) {
   const quality = high ? "high" : "low";
   test(`${quality} · Taiwan camera keeps the walker visible at the red doors and under the eave`, async () => {
-    const { game, scene } = district(high);
+    const { game, scene } = campusScene(high);
     const parts = nearby([scene, await model], area);
     for (const aspect of aspects) {
       const camera = new T.PerspectiveCamera(61, aspect, 0.19, 2400);

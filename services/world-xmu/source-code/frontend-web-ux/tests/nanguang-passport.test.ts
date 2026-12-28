@@ -1,11 +1,10 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { around, siteById } from "../../backend-service/social-sites";
 import { Game, type Point } from "../src/pages/home/game";
 import { isPassportReference, passportCandidates } from "../src/pages/home/passport-approach";
 import { nanguangBank } from "../src/pages/home/public-places";
 import { sanjiaPlazaPlace, sanjiaPlazaStopId } from "../src/pages/home/sanjia-plaza";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 
 const diningApproach = { x: -505.24, z: -82.14 };
 const diningInside = { x: -545.37, z: -82.29 };
@@ -23,31 +22,7 @@ function nearby(game: Game) {
 }
 
 function district() {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const original = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, true, new CanvasTexture(canvas))) {
-      // Load the actual walk surfaces so the indoor case requires floor support.
-    }
-  } finally {
-    if (original) Object.defineProperty(globalThis, "document", original);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
+  return campusGame(true);
 }
 
 test("Nanguang dining stamps require the public approach or a supported indoor floor", () => {

@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { inStampPorch } from "../../backend-service/landmarks";
 import { simingSites } from "../../backend-service/social-server";
 import { around, byKey } from "../../backend-service/social-sites";
@@ -13,7 +12,7 @@ import {
   isHaiyunWestStamp,
 } from "../src/pages/home/haiyun-west-stamps";
 import { haiyunWestStops } from "../src/pages/home/haiyun-west-stops";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 
 const doorKeys = [...new Set([...haiyunPhasePorches, ...haiyunWestStops].map(({ key }) => key))];
 const negative = [
@@ -82,37 +81,9 @@ test("the phase-two viewpoints retain exterior stamps without adding doorway cla
   expect(simingSites.near("seaside-N03", footPoint(game))).toBe(false);
 });
 
-function campus(high: boolean) {
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (value, key) => Reflect.get(value, key) ?? (() => {}) },
-  );
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const game = new Game();
-  Object.defineProperty(globalThis, "document", {
-    configurable: true,
-    value: { createElement: () => canvas },
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Use the same solids and tread support as the playable scene.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
-
 for (const high of [false, true]) {
   test(`west and phase-two approaches follow traversable exteriors · high=${high}`, () => {
-    const game = campus(high);
+    const game = campusGame(high);
     for (const { key, door, walk, yaw } of [...haiyunPhasePorches, ...haiyunWestStops]) {
       const area = haiyunWestStampPorches(key)!.find(
         (porch) => porch.x === door.x && porch.z === door.z,

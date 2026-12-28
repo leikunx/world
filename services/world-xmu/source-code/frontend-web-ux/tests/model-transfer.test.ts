@@ -1,3 +1,4 @@
+import { retryClock } from "./retry-clock";
 import { warmBrowser } from "./warm-browser";
 import { characterForSave, characters, outfitForSave, wearsArmor } from "../src/pages/home/outfits";
 import { packHero } from "../../development-automation/hero";
@@ -273,6 +274,7 @@ test("a retired speculative URL cannot wake more optional readers", async () => 
 });
 
 test("an optional retry checks the current view and connection after backoff", async () => {
+  using clock = retryClock();
   const page = Object.assign(new EventTarget(), { hidden: false });
   const network = { saveData: false };
   const restorePage = replaceProperty(globalThis, "document", page);
@@ -293,17 +295,20 @@ test("an optional retry checks the current view and connection after backoff", a
           },
         },
       );
-      await Bun.sleep(5);
+      await clock.advance(249);
+      expect(calls).toBe(1);
       if (reason === "hidden") page.hidden = true;
       if (reason === "away" || reason === "claimed") pause.select(false);
       if (reason === "metered") network.saveData = true;
       if (reason === "retired") pause.retire();
       if (reason === "claimed") pause.claim("high");
+      const outcome = transfer.catch((error) => error);
+      await clock.advance(1);
       if (reason === "claimed" || reason === "still nearby") {
         expect(new Uint8Array(await transfer)).toEqual(new Uint8Array([42]));
         expect(calls).toBe(2);
       } else {
-        expect(await transfer.catch((error) => error)).toBe(failure);
+        expect(await outcome).toBe(failure);
         expect(calls).toBe(1);
       }
     }
@@ -314,6 +319,7 @@ test("an optional retry checks the current view and connection after backoff", a
 });
 
 test("a suspended model keeps good parts and waits before retrying a failed one", async () => {
+  using clock = retryClock();
   const resume = Promise.withResolvers<void>();
   const requests: string[] = [];
   const pending = downloadParts(
@@ -329,7 +335,7 @@ test("a suspended model keeps good parts and waits before retrying a failed one"
     },
   );
   try {
-    await Bun.sleep(400);
+    await clock.advance(400);
     expect(requests).toEqual(["a.bin default", "b.bin default"]);
   } finally {
     resume.resolve();
@@ -341,6 +347,7 @@ test("a suspended model keeps good parts and waits before retrying a failed one"
 });
 
 test("required parts wait for reconnect and retry only the failed piece", async () => {
+  using clock = retryClock();
   const events = new EventTarget();
   const restoreWindow = replaceProperty(globalThis, "window", events);
   const restoreOnline = replaceProperty(navigator, "onLine", false);
@@ -358,7 +365,7 @@ test("required parts wait for reconnect and retry only the failed piece", async 
       },
     );
     // A normal retry would have already started after 250 ms.
-    await Bun.sleep(300);
+    await clock.advance(300);
     expect(calls).toEqual(["a.bin default", "b.bin default"]);
     restoreOnline();
     events.dispatchEvent(new Event("online"));
@@ -644,9 +651,10 @@ test("a fragmented model keeps downloading past the idle deadline while bytes ar
 });
 
 test("stalls before headers and partway through the body retry with fresh responses", async () => {
+  using clock = retryClock();
   const calls: string[] = [];
   const source = model();
-  const bytes = await download("hero.bin", {
+  const pending = download("hero.bin", {
     idleMs: 30,
     request: async (_, { cache, signal }) => {
       calls.push(cache!);
@@ -666,18 +674,27 @@ test("stalls before headers and partway through the body retry with fresh respon
       return new Response(source);
     },
   });
+  await clock.advance(30);
+  await clock.advance(250);
+  await clock.advance(30);
+  await clock.advance(500);
+  const bytes = await pending;
   expect(bytes).toEqual(source);
   expect(calls).toEqual(["default", "reload", "reload"]);
 });
 
 test("a malformed model or truncated body never reaches the parser", async () => {
+  using clock = retryClock();
   const good = model();
   const invalid = good.slice();
   new DataView(invalid.buffer).setUint32(8, 0xffffffff, true);
   const responses = [invalid, good.subarray(0, 21), good];
-  const bytes = await download("hero.bin", {
+  const pending = download("hero.bin", {
     request: async () => new Response(responses.shift()),
   });
+  await clock.advance(250);
+  await clock.advance(500);
+  const bytes = await pending;
   expect(bytes).toEqual(good);
   expect(responses).toHaveLength(0);
 });
@@ -740,6 +757,7 @@ test("same-length corruption of a hashed model retries with a fresh response", a
 });
 
 test("empty or unaligned JSON headers never reach the parser", async () => {
+  using clock = retryClock();
   const good = model();
   const bad = [0, 2].map((size) => {
     const header = good.slice();
@@ -747,9 +765,12 @@ test("empty or unaligned JSON headers never reach the parser", async () => {
     return header;
   });
   const responses = [...bad, good];
-  const bytes = await download("hero.glb", {
+  const pending = download("hero.glb", {
     request: async () => new Response(responses.shift()),
   });
+  await clock.advance(250);
+  await clock.advance(500);
+  const bytes = await pending;
   expect(bytes).toEqual(good);
   expect(responses).toHaveLength(0);
 });

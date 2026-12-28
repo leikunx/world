@@ -25,12 +25,8 @@ export function worldPlan(args: string[]) {
   const { revision, output } = values;
   assert(revision && /^[0-9a-f]{40}$/.test(revision) && output, "Pass --revision and --output");
   assert(Boolean(values.all) !== Boolean(values.service), "Select --all or --service NAME");
-  const inventory = buildPlan().map(({ name }) => name);
-  const names = values.all ? inventory : values.service!;
-  assert(names.length && new Set(names).size === names.length, "Duplicate service");
   const releases = new Map<ReleaseName, string | undefined>();
-  for (const name of names) {
-    assert(inventory.includes(name), "Unregistered service");
+  for (const { name } of buildPlan(values.service)) {
     assert(
       releaseNames.some((service) => service === name),
       "No reviewed collector for " + name,
@@ -70,7 +66,7 @@ export function worldPlan(args: string[]) {
 
 export async function packageWorld(plan: ReturnType<typeof worldPlan>) {
   const { revision, out, releases } = plan;
-  return withReleaseBuild(revision, async (source, epoch) => {
+  return withReleaseBuild(revision, [...releases.keys()], async (source, epoch) => {
     const rows = [];
     for (const [name, previous] of releases) {
       const content =

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, PerspectiveCamera, Scene, Vector3 } from "three";
+import { PerspectiveCamera, Vector3 } from "three";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
 import { angleDiff, Game } from "../src/pages/home/game";
 import { haiyunDiningTarget } from "../src/pages/home/haiyun-dining-address";
@@ -11,7 +11,7 @@ import {
 } from "../src/pages/home/haiyun-door-view";
 import { haiyunWingForKey, haiyunWings } from "../src/pages/home/haiyun-wings";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 
 const secondHall = haiyunDiningTarget("b390043")!;
 const courtPairs = [
@@ -30,29 +30,9 @@ function withDocument(value: object, run: () => void) {
   }
 }
 
-function campus(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (value, key) => Reflect.get(value, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  withDocument({ createElement: () => canvas }, () => {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Use the active district's real doorway, stair and fence collision surfaces.
-    }
-  });
-  return game;
-}
-
 for (const high of [false, true]) {
   test(`the modeled doors are selectable from their own approaches · high=${high}`, () => {
-    const game = campus(high);
+    const game = campusGame(high);
     for (const { key, approach, door } of haiyunWings) {
       game.player = { ...approach, yaw: -2.75 };
       game.view = -2.95;
@@ -96,7 +76,7 @@ for (const high of [false, true]) {
 }
 
 test("an explicit look frames the right entrance without moving the player", () => {
-  const game = campus(false);
+  const game = campusGame(false);
   const entrances = [...courtPairs.flat(), "haiyun-1", "hy-18", "haiyun-3", "hy-22"];
   const poses = entrances.map((key) => {
     const { approach, door, block } = haiyunWingForKey(key)!;

@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { Game, type Point } from "../src/pages/home/game";
 import {
   haiyunPhasePorches,
@@ -7,34 +6,7 @@ import {
   haiyunPhaseStops,
 } from "../src/pages/home/haiyun-phase-stops";
 import { sportsSouthEntrance, sportsSouthPoint } from "../src/pages/home/haiyun-sports-south-frame";
-import { worldSections } from "../src/pages/home/scenery";
-
-function loadWorld(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    configurable: true,
-    value: { createElement: () => canvas },
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
+import { campusGame } from "./campus-fixture";
 
 function walk(game: Game, to: Point, sprint = false) {
   const distance = () => Math.hypot(to.x - game.player.x, to.z - game.player.z);
@@ -82,7 +54,7 @@ test("six historical keys have one exterior stop each and four distinct porch ke
 
 for (const high of [false, true]) {
   test(`phase-two stops use walkable ground and real entrance approaches (high=${high})`, () => {
-    const game = loadWorld(high);
+    const game = campusGame(high);
     for (const { key, walk: stop, look, pitch } of haiyunPhaseStops) {
       const yaw = Math.atan2(look.x - stop.x, stop.z - look.z);
       expect(game.walkTo(stop, yaw, pitch), key).toBe(true);

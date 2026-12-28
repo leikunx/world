@@ -1,7 +1,7 @@
 """Run with python3 -I -B deployment/scripts/tests/receive-release.test.py.
 
-The real receiver and activation script run in a throwaway host tree. The
-script's PATH contains only local utilities and fake host/network commands.
+The real receiver and activation script run in a throwaway host tree. Its
+PATH contains only local utilities. Shell functions simulate host and network commands.
 """
 import fcntl
 import gzip
@@ -17,7 +17,9 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import textwrap
 import unittest
+from unittest.mock import patch
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("receiver", SCRIPTS / "receive-release.py")
@@ -436,6 +438,78 @@ else:
 '''
 
 
+# The activation script calls host commands sequentially. A private pair of
+# FIFOs lets one isolated interpreter run the same shim for every call in a
+# fixture. This avoids starting Python for every health check and retry.
+STUB = r'''
+host_command() {
+    local reply
+    [[ "$PWD$*" != *$'\n'* ]] || return 1
+    printf '%s\n' "$PWD" "$#" "$@" > "$PATH/requests" || return 1
+    IFS= read -r -t 10 -d '' reply < "$PATH/responses" || {
+        echo "No response from simulated host for $1" >&2
+        return 1
+    }
+    printf '%s' "${reply#* }"
+    return "${reply%% *}"
+}
+'''
+for tool in ("openssl", "curl", "systemctl", "nginx", "mv", "sha256sum"):
+    STUB += tool + '() { host_command "$PATH/' + tool + '" "$@"; }\n'
+
+
+WORKER = "def command():\n" + textwrap.indent(SHIM, "    ") + r'''
+import io, os, sys, traceback
+from contextlib import redirect_stdout
+failed = False
+for cwd in sys.stdin:
+    os.chdir(cwd.rstrip("\n"))
+    sys.argv = [input() for _ in range(int(input()))]
+    status = 0
+    with redirect_stdout(io.StringIO()) as output:
+        try:
+            command()
+        except SystemExit as error:
+            status = error.code
+        except Exception:
+            # A broken fixture must fail the suite even during an expected rollback.
+            failed = True
+            traceback.print_exc()
+            status = 1
+    print(status, output.getvalue(), end="\0", flush=True)
+sys.exit(failed)
+'''
+
+
+def start_commands(case, tools):
+    requests, responses = tools / "requests", tools / "responses"
+    for path in (requests, responses):
+        os.mkfifo(path, 0o600)
+    # Hold both ends open between calls. Closing the parent's request writer
+    # at cleanup also delivers EOF to the interpreter on interruption.
+    reader = os.open(responses, os.O_RDWR)
+    case.addCleanup(os.close, reader)
+    writer = os.open(requests, os.O_RDWR)
+    try:
+        with requests.open("rb") as incoming, responses.open("wb") as outgoing:
+            process = subprocess.Popen([sys.executable, "-I", "-B", "-c", WORKER],
+                                       stdin=incoming, stdout=outgoing)
+    except BaseException:
+        os.close(writer)
+        raise
+
+    def finish():
+        os.close(writer)
+        try:
+            case.assertEqual(process.wait(timeout=10), 0)
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+
+    case.addCleanup(finish)
+
+
 class Host(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -471,10 +545,7 @@ class Host(unittest.TestCase):
         (tools / "python3").symlink_to(sys.executable)
         (tools / "sleep").write_text("#!/bin/sh\nexit 0\n")
         (tools / "sleep").chmod(0o755)
-        for name in ("openssl", "curl", "systemctl", "nginx", "mv", "sha256sum"):
-            stub = tools / name
-            stub.write_text("#!" + sys.executable + "\n" + SHIM)
-            stub.chmod(0o755)
+        start_commands(self, tools)
         script = (SCRIPTS / rx.SCRIPT).read_text()
         for original, replacement in {
             "PATH=/usr/sbin:/usr/bin:/sbin:/bin": "PATH=" + shlex.quote(str(tools)),
@@ -487,6 +558,14 @@ class Host(unittest.TestCase):
         }.items():
             self.assertIn(original, script)
             script = script.replace(original, replacement)
+        # Define the fake commands in the test copy of the script. Its PATH only
+        # contains the temporary fixture's approved local tools.
+        self.assertTrue(script.startswith("#!/bin/bash\n"))
+        script = script.replace("#!/bin/bash\n", "#!/bin/bash\n" + STUB, 1)
+        # Keep consecutive reads on the same descriptor, just like /proc/stat.
+        script = script.replace("  sample() {", '  exec 6<"$PATH/cpu"\n  sample() {')
+        script = script.replace(" < /proc/stat", " <&6")
+        self.installer = sha(script.encode())
         self.upload = base / "upload.tar.gz"
         self.upload.write_bytes(archive(payload(script.encode())))
         self.checksum = sha(self.upload.read_bytes())
@@ -554,6 +633,40 @@ class Host(unittest.TestCase):
         self.assertGreaterEqual(sum(e.endswith("leikunx.com/api/campus/health") for e in events), 2)
         self.assertEqual(self.current.readlink(), self.releases / NEW)
         self.assertEqual(self.prior.readlink(), self.releases / OLD)
+
+    def gated(self, line, *, busy=3):
+        (self.base / "tools/cpu").write_text(
+            f"cpu 0 0 0 0 0 0 0 0\ncpu {busy} 0 0 {100-busy} 0 0 0 0\n")
+        run = subprocess.run
+        def supply(command, **options):
+            return run(command, **options, input=line, text=True, capture_output=True, timeout=20)
+        with patch.object(rx.subprocess, "run", side_effect=supply):
+            rx.receive(self.upload, self.checksum, NEW, OLD, await_main=self.installer)
+
+    def test_approval_is_bound_to_archive_and_never_falls_back_to_standalone(self):
+        with self.assertRaisesRegex(ValueError, "gated installer"):
+            rx.receive(self.upload, self.checksum, NEW, OLD, await_main="f" * 64)
+        self.assertFalse((self.releases / NEW).exists())
+        self.matching_controls()
+        pin = f"{NEW} {OLD} {self.checksum}"
+        approval = "ACTIVATE " + pin + "\n"
+        (self.base / "needs-reload").touch()
+        with self.assertRaises(subprocess.CalledProcessError) as failed:
+            self.gated(approval)
+        self.assertNotIn("READY_FOR_MAIN", failed.exception.stdout)
+        (self.base / "needs-reload").unlink()
+        for line, busy in [("", 0), (approval[:-1], 0), (approval.replace(OLD, NEW), 3),
+                           (approval.replace(self.checksum, "0" * 64), 3), (approval, 70)]:
+            with self.subTest(line=line, busy=busy), self.assertRaises(subprocess.CalledProcessError) as failed:
+                self.gated(line, busy=busy)
+            self.assertIn("READY_FOR_MAIN " + pin, failed.exception.stdout.splitlines())
+            self.assertEqual(self.current.readlink(), self.releases / OLD)
+            self.assertFalse(self.prior.is_symlink())
+            self.assertNotIn("systemctl restart", (self.base / "events").read_text())
+        self.gated(approval)
+        self.assertEqual(self.current.readlink(), self.releases / NEW)
+        self.assertEqual(self.prior.readlink(), self.releases / OLD)
+        self.assertEqual((self.base / "events").read_text().count("systemctl restart"), 1)
 
     def test_pending_unit_change_forces_reload_even_with_matching_files(self):
         self.matching_controls()

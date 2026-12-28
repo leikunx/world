@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { haiyunStudentApproach } from "../../backend-service/landmarks";
 import { searchPlaces, walkTarget } from "../src/pages/home/campus-index";
 import { apartmentHall, northGate, westGate } from "../src/pages/home/east-plan";
@@ -7,7 +6,7 @@ import { angleDiff, distance, Game, type Point, type WalkTarget } from "../src/p
 import { gatePoint } from "../src/pages/home/gates";
 import { haiyunStudentStop } from "../src/pages/home/haiyun-student-stop";
 import { crossesRoad } from "../src/pages/home/paving";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { walkClear, WalkingGuide } from "../src/pages/home/walking-route";
 
 const northGateExit = { x: 901, z: -250.56 };
@@ -24,34 +23,6 @@ const westTarget = {
 } satisfies WalkTarget;
 const rack = gatePoint(apartmentHall, -11.62, 12.78);
 const simStep = 1 / 60;
-
-function district(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Register the gameplay collision geometry, including the teaching court's racks.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
 
 function heading(from: Point, to: Point) {
   return Math.atan2(to.x - from.x, from.z - to.z);
@@ -109,7 +80,7 @@ function follow(game: Game, from: Point, to: WalkTarget, frame: number, sprint =
 
 for (const high of [false, true]) {
   test(`Haiyun north gate and teaching court reach the student west gate · high=${high}`, () => {
-    const game = district(high);
+    const game = campusGame(high);
     const frame = high ? simStep : 1 / 24;
     expect(game.solid(westTarget.x, westTarget.z, 0.72)).toBe(false);
     expect(!!crossesRoad(westTarget.x, westTarget.z, -1, 0.34)).toBe(false);
@@ -132,7 +103,7 @@ for (const high of [false, true]) {
   });
 
   test(`the separate main student entrance shares stop 17's clear public approach · high=${high}`, () => {
-    const game = district(high);
+    const game = campusGame(high);
     const place = searchPlaces("海韵学生公寓大门", "").find(({ key }) => key === "b392915");
     if (!place) throw new Error("Missing the main student entrance");
     expect(distance(walkTarget(place), haiyunStudentStop)).toBeLessThan(0.001);

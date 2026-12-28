@@ -1,42 +1,13 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { Game, type Point } from "../src/pages/home/game";
 import { gatePoint, gates } from "../src/pages/home/gates";
 import { qunxianGateApproach, qunxianPassage } from "../src/pages/home/qunxian-passage";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { walkClear, walkingRoute } from "../src/pages/home/walking-route";
 
 const gate = gates.find((entry) => entry.id === "qunxian")!;
 const c = Math.cos(gate.yaw);
 const s = Math.sin(gate.yaw);
-
-function district(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Include the canopy, queue, planters and perimeter collisions.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
 
 function route(game: Game, start: Point, end: Point) {
   game.player = { ...start, yaw: 0 };
@@ -65,7 +36,7 @@ function usesSideOpening(start: Point, line: Point[]) {
 
 for (const high of [false, true]) {
   test(`Qunxian side passage clears the gate and queue in both directions ${high ? "high" : "low"}`, () => {
-    const game = district(high);
+    const game = campusGame(high);
     const { street, inside } = qunxianGateApproach;
     for (const margin of [-0.25, 0, 0.25]) {
       const path = qunxianPassage.map((point) => ({

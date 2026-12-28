@@ -13,9 +13,9 @@ import {
   economicsVisit,
 } from "../src/pages/home/economics-front";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
-import { distance, Game } from "../src/pages/home/game";
+import { distance } from "../src/pages/home/game";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame, campusScene } from "./campus-fixture";
 import { WalkingGuide } from "../src/pages/home/walking-route";
 
 const dt = 1 / 60;
@@ -29,35 +29,6 @@ const point = ([x, z]: [number, number]) => ({ x, z });
 const start = point(economicsFront.walk);
 const entrance = point(economicsFront.look);
 const yaw = Math.atan2(entrance.x - start.x, start.z - entrance.z);
-
-function district(high: boolean) {
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const original = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  const game = new Game();
-  const scene = new T.Scene();
-  try {
-    for (const _ of worldSections(scene, game, high, new T.CanvasTexture(canvas))) {
-      // Load the ordinary outdoor collision and scene geometry.
-    }
-  } finally {
-    if (original) Object.defineProperty(globalThis, "document", original);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return { game, scene };
-}
 
 test("the exterior visit identifies the three arches separately from the rear and adjacent sites", () => {
   expect(economicsVisit(economicsKey)).toEqual(economicsFront);
@@ -76,7 +47,7 @@ test("the exterior visit identifies the three arches separately from the rear an
 
 for (const high of [false, true]) {
   test(`the named stop is reachable and its steps connect to a closed door at ${high ? "high" : "low"} quality`, () => {
-    const { game } = district(high);
+    const game = campusGame(high);
     expect(game.solid(start.x, start.z, 0.6)).toBe(false);
     for (const [x, z] of [
       [-1160.14, -293.69], // From inside Qunxian Gate.
@@ -166,7 +137,7 @@ function sight(camera: T.PerspectiveCamera, target: T.Vector3, parts: T.Mesh[], 
 }
 
 test("the standard lens and arrival retain the existing south title and entrance in the same view", async () => {
-  const { game, scene } = district(true);
+  const { game, scene } = campusScene(true);
   const source = Bun.file(new URL("../public/assets/siming.glb", import.meta.url));
   const { scene: model } = await new GLTFLoader().parseAsync(await source.arrayBuffer(), "");
   gradeBuildings(model);

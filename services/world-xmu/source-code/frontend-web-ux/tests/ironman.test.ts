@@ -1,3 +1,4 @@
+import { staticRays } from "./camera-occlusion";
 import { expect, test } from "bun:test";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -327,6 +328,7 @@ test("064-02 • swept hair covers the crown, temples and back of the actual exp
   });
   const ray = new T.Raycaster();
   const exposed: string[] = [];
+  const castStatic = staticRays(cover);
   const center = new T.Vector3(0, 1.67, -0.005);
   const direction = new T.Vector3();
   for (let yaw = -180; yaw < 180; yaw += 10) {
@@ -341,7 +343,7 @@ test("064-02 • swept hair covers the crown, temples and back of the actual exp
       );
       ray.ray.origin.copy(center).addScaledVector(direction, 0.22);
       ray.ray.direction.copy(direction).negate();
-      const hit = ray.intersectObjects(cover, false)[0];
+      const hit = castStatic(ray)[0];
       if (!hit || hit.object.name === "Skin") exposed.push(yaw + "/" + pitch);
     }
   }

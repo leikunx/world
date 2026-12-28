@@ -11,17 +11,17 @@ set -euo pipefail
 PLAN=.agents/skills/world-deploy-services/scripts/plan.ts
 SCOPE=(--service world-suzhou --service world-changsha)
 bun --no-env-file "$PLAN" "${SCOPE[@]}"
-bun run build:plan
+bun run build:plan --service world-suzhou --service world-changsha
 ```
 
 - Replace the example with the requested services in order. Use `SCOPE=(--all)` **only when the user explicitly includes every service**. Never infer all from the skill name, a shared dependency, a root build or an empty selection. Resolve ambiguous names before any write.
-- Compare the selected owners with the build plan. Include every `services` key exactly once for `--all`. Treat a secondary domain such as the issue board as a route of its owner. For one distinct owner, use the single-service workflow directly. A single remaining retry still belongs to the original group.
+- Compare the selected owners with the build plan. Pass each resolved owner name once in order to `build:plan`. Only for an explicit `--all`, use bare `bun run build:plan` to list the inventory. Treat a secondary domain such as the issue board as a route of its owner. For one distinct owner, use the single-service workflow directly. A single remaining retry still belongs to the original group.
 - For local planning or packaging alone, stay offline from production. Use supplied verified baselines or build full archives. For a status request, check only the requested sites' health, `/api/version` and routes and report without packaging, publishing, uploading or switching. For recovery, go to [Recover and report](#recover-and-report).
 
 ## Prepare one revision
 
 1. Pin `git rev-parse HEAD` and `git ls-remote origin refs/heads/main`. Use [the per-site checks](single.md#establish-the-release) to record one private row per owner with its domains, live commit, target, previous and active links, site guide, transfer eligibility, archive digest, receipts, checks and outcome. Track publication and activation approval separately. Verify sites already at the target and exclude them from new packages.
-2. Check all remaining sites before any production write. For the example pair, run `bun --no-env-file "$PLAN" --check-packages "${SCOPE[@]}"` if both still need packages. Otherwise replace the scope arguments with one `--service NAME` per pending owner. Keep the selected set fixed. A missing guide, unsupported collector or uncertain live version is a blocker to resolve, never a reason to drop a site. If packages are needed, pass the pending names to [the shared build](single.md#build-locally) once. Keep archives, baselines and replay results separate. Do not rerun each site's packager for a verified shared build.
+2. Check all remaining sites before any production write. Reuse verified archives matching the owner, revision, baseline and digest. Pass only owners needing a new archive to [the shared build](references/shared-build.md), in order. It checks collectors, installs the pending services and runs one scoped root gate. Skip per-site packagers and duplicate manual gates. Keep [shared dependency checks](single.md#build-locally), receiver checks, baselines and replay results for each affected site. A missing guide, unsupported collector or uncertain live version blocks the handoff.
 3. Publish the tested commit once if authorized. Recheck main and the inventory before each switch. If either changes, pause, reconcile [the reviewed revision](single.md#when-main-advances) and retest affected packages. Account for sites already switched. A new inventory entry never silently joins an approved rollout.
 
 ## Activate one service at a time

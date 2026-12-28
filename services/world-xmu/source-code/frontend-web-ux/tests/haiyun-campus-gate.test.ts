@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, PerspectiveCamera, Scene, Vector3 } from "three";
+import { PerspectiveCamera, Vector3 } from "three";
 import { campusPlaces, searchPlaces, walkStart, walkTarget } from "../src/pages/home/campus-index";
 import { transitNetwork } from "../src/pages/home/transit-path";
 import { waitingPoint } from "../src/pages/home/transit-platform";
 import { teachingGate } from "../src/pages/home/east-plan";
 import { stationSouthApron } from "../src/pages/home/haiyun-gate-location";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
-import { distance, Game, type Point } from "../src/pages/home/game";
+import { distance, type Point } from "../src/pages/home/game";
 import { gatePoint } from "../src/pages/home/gates";
 import {
   cutsHaiyunCampusCrossing,
@@ -16,7 +16,7 @@ import {
   haiyunCampusGateTarget,
 } from "../src/pages/home/haiyun-campus-gate";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { walkClear } from "../src/pages/home/walking-route";
 
 const gate = haiyunCampusGate;
@@ -35,34 +35,6 @@ test("the crossing and software park use the same open end as the east bus shelt
   );
   expect(path).toEqual([stationSouthApron, across, curb, gate]);
 });
-
-function loadCampus(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (value, key) => Reflect.get(value, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Load the actual gate, stairs and resident side of the street.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
 
 test("142 retains the university key and gives 293 a separate boarding destination", () => {
   const place = campusPlaces.find(({ key }) => key === gate.key)!;
@@ -95,7 +67,7 @@ test("verified crossing paths keep the strip in both directions and reject a blo
 
 for (const high of [false, true]) {
   test(`the gate approach is open, faces the guardhouse and reaches the stairs · high=${high}`, () => {
-    const game = loadCampus(high);
+    const game = campusGame(high);
     const clear = (a: Point, b: Point, starting = false) => walkClear(game, a, b, starting);
     expect(haiyunCampusCrossingPath(station, gate, clear)).toEqual([across, curb, gate]);
     expect(haiyunCampusCrossingPath(gate, station, clear)).toEqual([curb, across, station]);

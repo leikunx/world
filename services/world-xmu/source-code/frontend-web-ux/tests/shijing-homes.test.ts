@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, PerspectiveCamera, Scene, Vector3 } from "three";
+import { PerspectiveCamera, Vector3 } from "three";
 import { directoryPlaces, matchingService, walkTarget } from "../src/pages/home/campus-index";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
-import { Game, type Point } from "../src/pages/home/game";
+import { type Point } from "../src/pages/home/game";
 import { residenceArrival, residencePorch } from "../src/pages/home/residence-arrivals";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import {
   shijingHome,
   shijingHomeApproach,
@@ -27,34 +27,6 @@ const reviewed = [
 const dt = 1 / 60;
 const point = ([x, z]: [number, number]) => ({ x, z });
 const heading = (from: Point, to: Point) => Math.atan2(to.x - from.x, from.z - to.z);
-
-function district(high: boolean) {
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const original = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  const game = new Game();
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Use the published runtime walking surfaces and collision model.
-    }
-  } finally {
-    if (original) Object.defineProperty(globalThis, "document", original);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
 
 function outside(home: ShijingHome, u: number, v: number) {
   const [x, z] = home.threshold;
@@ -111,7 +83,7 @@ test("directory walking targets use the door while the AED and service remain re
 
 for (const high of [false, true]) {
   test(`the registered feet walk straight to each closed door and retreat · high=${high}`, () => {
-    const game = district(high);
+    const game = campusGame(high);
     for (const [key] of reviewed) {
       const home = shijingHome(key)!;
       const stop = point(home.walk);
@@ -144,7 +116,7 @@ for (const high of [false, true]) {
 }
 
 test("arrival framing keeps both door leaves and the canopy line in frame", () => {
-  const game = district(true);
+  const game = campusGame(true);
   for (const [key, , , y] of reviewed) {
     const home = shijingHome(key)!;
     const stop = point(home.walk);

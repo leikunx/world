@@ -66,7 +66,7 @@ A request to deploy a named site covers use and qualification of this shared cac
 
 ## How the transfer works
 
-1. Build locally. [package-world.ts](../scripts/package-world.ts) runs a clean `bun run build:dev` once and collects independent packages. Use `--all` only for a full rollout or repeat `--service NAME` for a subset. An optional `--previous service=directory` must point to the verified previous service build including `dist/client/assets`. The receiver reuses only byte-identical assets and checks the reconstructed release.
+1. Build locally. [package-world.ts](../scripts/package-world.ts) installs only the pending services, runs one scoped root `bun run build:dev` and collects independent packages. Repeat `--service NAME` for each pending owner. Use `--all` only for an explicit full rollout where every owner needs a new package. An optional `--previous service=directory` must point to the verified previous service build including `dist/client/assets`. The receiver reuses only byte-identical assets and checks the reconstructed release.
 2. [send-blob.py](../scripts/send-blob.py) checks GitHub main, the live pins, target, package identity, public health and CPU for a real release. It uploads immutable 1 MiB Blobs in parallel. Matching pieces can be reused within that service. Concurrent writes cannot replace existing objects. A stalled connection has a 2.75-second socket timeout. After a connection failure, the sender checks the object and retries a missing conditional write once. It records `retriedObjects`, `slowestPartSeconds` and `attemptedPutBytes`, including the manifest and retries. These retries remain inside the original timer. SSH commands are never retried automatically.
 3. In `pipeline` mode SSH sends a bounded plan immediately and each index after its Blob is committed. The [worker](../scripts/blob-worker.py) fetches just those pieces using the VM's managed identity. The publisher sends a seal after committing the manifest last. For a probe only, `ready` mode opens SSH during upload and sends the plan only once everything is ready. No per-part shell command or storage queue is needed. On the next request after 30 seconds of inactivity the worker opens a fresh storage connection. If Azure closes an earlier connection, the worker can retry a single interrupted GET once. Authentication and certificate failures stop the job.
 4. The worker verifies every piece and reads back the complete SHA-256 after `fsync`. Readback overlaps final manifest delivery. A matching manifest, size and checksum are required before atomic cache publication. A probe discards the file. The workstation checks the receipt on the same SSH session.
@@ -109,6 +109,42 @@ Require `qualified: true` and confirm the worker digest, account, service and re
 | `tailSeconds` | Final manifest acknowledgment to verified receipt, at most one second in `pipeline` mode |
 | `totalSeconds` | Upload start to verified receipt on one monotonic clock, at most 10 seconds for 10 MiB |
 
+## Parallel Siming release
+
+For a single authorized **push and deployment**, prepare the Siming candidate under the guest lock before GitHub publication. Keep the old game tab open and complete the SSH, worker, baseline, public health, metrics and qualification checks above. Use the same clean checkout for tools and application. Match `PREVIOUS_SERVICE` to the live receipt, including all files named by its manifest. Use an installed local Chrome and Node for the browser checks. The preview uses an isolated data directory and loopback ports.
+
+Use an external, private `OUT` and a new package directory and log directory for each attempt. The command below **publishes and activates**. It checks the parent, creates one clean checkout, runs root `bun run build:dev --service world-xmu`, validates and replays the candidate, and runs its offline plan. The checkout also needs the service's frozen dependencies for preview. Reuse a matching install.
+
+```bash
+set -euo pipefail
+umask 077
+test "$(bun --version)" = 1.4.2
+test -z "$(git status --porcelain)"
+SERVICE=world-xmu
+REVISION=$(git rev-parse HEAD)
+PARENT=$(git ls-remote https://github.com/leikunx/world.git refs/heads/main | cut -f1)
+test "$(git show -s --format=%P "$REVISION")" = "$PARENT"
+test -d "${PREVIOUS_SERVICE:?Set the verified live replay}/dist/client"
+test -n "${PREVIOUS:?Set the full verified public and installed commit ID}"
+SIMING="$PREVIOUS"
+PYTHON=${PYTHON:-python3}
+(cd services/world-xmu && bun install --frozen-lockfile --ignore-scripts)
+for test_name in siming-build siming-control blob-deploy release-control; do
+  "$PYTHON" -IB "deployment/scripts/tests/$test_name.test.py"
+done
+ARCHIVE="${OUT:?Set the external output directory}/package/world-xmu-$REVISION.tar.gz"
+common=(--service "$SERVICE" --revision "$REVISION" --previous "$PREVIOUS"
+        --siming "$SIMING" --archive "$ARCHIVE")
+"$PYTHON" -IB deployment/scripts/deploy-blob.py "${common[@]}" \
+  --activate --logs "$LOGS/$SERVICE" --push-main-from "$PARENT" --build-from "$PREVIOUS_SERVICE"
+```
+
+The pending archive becomes eligible for private caching after integrity checks and local replay. Full Bun, type, format, receiver and selected cold and returning browser checks must succeed before import. Inspect `$OUT/package/checks` for results. The build and receiver execute only on the workstation. A failed check discards the private local candidate and prevents staging, publication and activation. Shared immutable Blob pieces and worker cache entries follow the existing retention policy.
+
+The installed receiver checks the exact gated installer, receipt, lock, control files and Nginx, then waits up to 90 seconds. The publisher rechecks the old pins, performs one normal fast-forward and requires the new GitHub SHA, original live SHA and fresh health and CPU results before approving the switch on that SSH session. The private journal distinguishes `ready_for_main`, `push_requested`, `push_ok`, `switch_requested`, `host_confirmed` and `active`. The first healthy public observation and host confirmation are measured in seconds after push. A missing observation stays unknown. Browser, route, rollback readiness and delayed CPU checks remain required.
+
+Run [status or cleanup](#status-cleanup-and-recovery) with the same `common` arguments, omitting both pipeline flags. A receipt or a push alone does not establish activation. If contact was lost, reconcile the actual GitHub ref, stage, receipt, both links and public version. A promotion reservation forbids an automatic retry even if no approval was observed. Leave any inactive release intact for reconciliation. Use the [standalone procedure](#deploy-a-reviewed-release) for already published commits, changes to host configuration, separate checkouts or coordinated releases.
+
 ## Deploy a reviewed release
 
 Check scope, live site, CPU, free space, private stage, links, receipts and rollback target. Set `SERVICE` to the exact inventory name and use full Git IDs for `REVISION`, `PREVIOUS` and `SIMING`. For Siming the two live pins must match. Require a locally replayed archive up to 32 MiB. Prefer a delta from the verified installed tree. If the archive exceeds this limit or the site differs from its receipt or candidate, stop and reconcile the package or site before any switch.
@@ -146,7 +182,7 @@ fi
 
 - For a transfer-only request, run `python3 -I -B deployment/scripts/send-blob.py cache "${common[@]}" --journal "$LOGS/cache.jsonl"`. This populates the verified cache only. A subsequent approved release can reuse immutable Blobs.
 - After an interrupted import inspect the live pins, native status and private journals. Keep the original `cache.jsonl`, `release.jsonl` and `import.jsonl` together. When the original process has stopped and the stage is complete, confirm the cache receipt and import ID match. A `promotion.jsonl` reservation or a `switch_requested` entry means the switch might already have been sent. Keep the reservation and inspect the live links and receipt. Never repeat an uncertain activation.
-- Only for a fully verified stage with no prior switch request, verify the existing release scope and set `CACHE_JOURNAL` to the original private `cache.jsonl` path. Run `python3 -I -B deployment/scripts/deploy-blob.py "${common[@]}" --activate --resume-staged "$CACHE_JOURNAL" --logs "$LOGS/resumed-$SERVICE"`. This rechecks the journals, full stage, pins, worker, health and CPU. The original command and recovery share one exclusive reservation. A partial stage or an existing reservation stops the command.
+- Only for a fully verified stage with no reservation or prior switch request, verify the existing release scope and set `CACHE_JOURNAL` to the original private `cache.jsonl` path. Run `python3 -I -B deployment/scripts/deploy-blob.py "${common[@]}" --activate --resume-staged "$CACHE_JOURNAL" --logs "$LOGS/resumed-$SERVICE"`. This rechecks the journals, full stage, pins, worker, health and CPU. The original command and recovery share one exclusive reservation. A partial stage or an existing reservation stops the command.
 - Stop on missing receipts, a timing violation, a digest mismatch, a changed pin, CPU pressure or degraded health. Inspect the worker and journal. For an unconfirmed transfer use `ssh -T vm-world-leikunx 'sudo -n journalctl -u world-blob-pull.service --since "10 minutes ago" --no-pager -n 30'`. Confirm the installed version and check the private cache and probe cleanup. A cache-only retry with a fresh journal can reuse immutable pieces. Never replace a conflicting object.
 - Lost SSH replies during import or promotion require the native status, installed receipt, deployment lock, links and public revision. Never blindly replay an activation. Roll back only to a verified compatible installed release over SSH.
 - The sender removes its probe objects with ETag conditions. Inspect incomplete probes by journal ID. The 256 MiB VM cache evicts entries older than a day on new requests. Retained cloud release pieces and manifests incur storage charges. Check references before removal.

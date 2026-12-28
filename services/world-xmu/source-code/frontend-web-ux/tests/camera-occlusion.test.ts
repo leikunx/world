@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import * as T from "three";
-import { firstHit, nearby } from "./camera-occlusion";
+import { firstHit, nearby, staticRays } from "./camera-occlusion";
 
 test("a restricted terrain ray still hits a real obstruction and restores the shared geometry", () => {
   const tile = new T.Mesh(new T.PlaneGeometry(32, 32, 64, 64), new T.MeshBasicMaterial());
@@ -21,5 +21,31 @@ test("a restricted terrain ray still hits a real obstruction and restores the sh
     expect(hit?.faceIndex).toBe(reference?.faceIndex);
     expect(hit?.distance).toBe(reference?.distance);
     expect(tile.geometry.drawRange).toEqual(range);
+  }
+});
+
+test("indexed and plain static meshes give Three's hits in order without changing draw ranges", () => {
+  const grid = new T.PlaneGeometry(8, 8, 16, 16);
+  const back = new T.Mesh(grid);
+  const front = new T.Mesh(grid.toNonIndexed());
+  front.position.z = 1;
+  front.updateMatrixWorld();
+  const objects = [back, front];
+  const cast = staticRays(objects);
+  const ranges = objects.map((mesh) => ({ ...mesh.geometry.drawRange }));
+  for (const x of [-4, 0, 1.125, 5]) {
+    for (const far of [1.5, 3]) {
+      const ray = new T.Raycaster(new T.Vector3(x, 0.25, 2), new T.Vector3(0, 0, -1), 0, far);
+      const expected = ray.intersectObjects<T.Mesh>(objects, false);
+      const hits = cast(ray);
+      expect(hits).toHaveLength(expected.length);
+      hits.forEach((hit, i) => {
+        expect(hit.object).toBe(expected[i]!.object);
+        expect(hit.faceIndex).toBe(expected[i]!.faceIndex);
+        expect(hit.distance).toBe(expected[i]!.distance);
+        expect(hit.point).toEqual(expected[i]!.point);
+      });
+      expect(objects.map((mesh) => mesh.geometry.drawRange)).toEqual(ranges);
+    }
   }
 });

@@ -1,13 +1,13 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Mesh, PerspectiveCamera, Raycaster, Scene, Vector3 } from "three";
+import { Mesh, PerspectiveCamera, Raycaster, Vector3 } from "three";
 import { directoryPlaces, searchPlaces, walkTarget } from "../src/pages/home/campus-index";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
 import { furong13Entrance, furongUpperArchives } from "../src/pages/home/furong-upper";
-import { Game, type Point } from "../src/pages/home/game";
+import { type Point } from "../src/pages/home/game";
 import { distanceToSegment, inside, type Outline, type Pair } from "../src/pages/home/geography";
 import { isArchivalNumberedBuilding } from "../src/pages/home/numbered-building-presentation";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusScene } from "./campus-fixture";
 
 const door = furong13Entrance;
 const point = ([x, z]: Pair) => ({ x, z });
@@ -16,35 +16,6 @@ const stop = point(door.walk);
 const threshold = point(door.look);
 const yaw = heading(stop, threshold);
 const dt = 1 / 60;
-
-function district(high: boolean) {
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const original = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  const game = new Game();
-  const scene = new Scene();
-  try {
-    for (const _ of worldSections(scene, game, high, new CanvasTexture(canvas))) {
-      // Use the runtime walking surfaces and collision model.
-    }
-  } finally {
-    if (original) Object.defineProperty(globalThis, "document", original);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return { game, scene };
-}
 
 function outside(u: number, v: number) {
   return {
@@ -106,7 +77,7 @@ test("numbered archive rows retain survey IDs and feet with exterior-only framin
 
 for (const high of [false, true]) {
   test(`the graded connection joins the existing staircase and road · high=${high}`, () => {
-    const { game, scene } = district(high);
+    const { game, scene } = campusScene(high);
     const pavedMeshes = scene.children.filter(
       (child) => child instanceof Mesh && child.geometry.hasAttribute("survey"),
     );

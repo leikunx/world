@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { isSaveData } from "../../backend-service/save";
 import {
   furongWaterCheckout,
@@ -12,7 +11,7 @@ import { createFurongWater } from "../src/pages/home/furong-water";
 import { distance, Game, type Point } from "../src/pages/home/game";
 import { borePoint } from "../src/pages/home/mural-space";
 import { along, rows, shopFront } from "../src/pages/home/public-places";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { WalkingGuide } from "../src/pages/home/walking-route";
 
 const dt = 1 / 60;
@@ -29,34 +28,6 @@ function shopPoint(du: number, v: number) {
 function tunnelPoint(station: number, right = 0) {
   const [x, , z] = borePoint(station, right, 0);
   return { x, z };
-}
-
-function fixture(high: boolean) {
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  const game = new Game();
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Drain the normal loader to register furniture, terrain and tunnel contacts.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
 }
 
 function walk(game: Game, water: Water, target: Point, label: string) {
@@ -100,7 +71,7 @@ test("the tunnel bench leaves the centre lane and the boarding point clear", () 
 
 for (const high of [false, true]) {
   test(`carry the same checked-out bottle from the modeled shop to a tunnel seat · high=${high}`, () => {
-    const game = fixture(high);
+    const game = campusGame(high);
     const roadside = shopPoint(0, shop.approach);
     expect(game.walkTo(roadside, -row.yaw)).toBeTrue();
     const water = createFurongWater(game);
@@ -181,7 +152,7 @@ for (const high of [false, true]) {
 }
 
 test("an unpaid selection is returned on leaving or relocating, and never appears through glass", () => {
-  const game = fixture(false);
+  const game = campusGame(false);
   expect(game.walkTo(shopPoint(5.55, shopFront + 0.68), -row.yaw)).toBeTrue();
   const water = createFurongWater(game);
   expect(water.offer()).toBeUndefined();

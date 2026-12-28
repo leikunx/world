@@ -6,7 +6,7 @@ import { frameAt } from "../src/pages/home/lot-kit";
 import { canteen } from "../src/pages/home/nanguang-plan";
 import { createNanguangSeating, nanguangChairs } from "../src/pages/home/nanguang-seat";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusScene } from "./campus-fixture";
 import { WalkingGuide } from "../src/pages/home/walking-route";
 
 const at = frameAt(canteen.x, canteen.z, canteen.yaw);
@@ -17,33 +17,7 @@ function point(u: number, v: number) {
 const dt = 1 / 60;
 
 function diningRoom() {
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  const game = new Game();
-  const scene = new T.Scene();
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(scene, game, true, new T.CanvasTexture(canvas))) {
-      // Use the walk scene's actual tables, floor slabs, windows and collisions.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  scene.updateMatrixWorld(true);
-  return { game, scene };
+  return campusScene(true);
 }
 
 function walkAisle(game: Game, to: Point) {

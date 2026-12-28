@@ -8,7 +8,7 @@ import {
   haiyunRoomDoorAt,
   type HaiyunRoomId,
 } from "../src/pages/home/haiyun-rooms";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusScene } from "./campus-fixture";
 
 const doorways = [
   { id: "library", x: 1084, z: -270.5, height: 20.2, run: 3.78 },
@@ -68,36 +68,6 @@ test("dismount approach follows real door lanes and reaches the lower portico st
   expect(haiyunRoomDoorAt(1084, -266.72, 20.02)).toBeUndefined();
   expect(haiyunRoomDoorAt(1067, -341.7, 22.2)).toBeUndefined();
 });
-
-function district(high: boolean) {
-  const game = new Game();
-  const scene = new T.Scene();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(scene, game, high, new T.CanvasTexture(canvas))) {
-      // Use the ordinary scene collision for the doorways and reading room.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  scene.updateMatrixWorld(true);
-  return { game, scene };
-}
 
 function restore(game: Game, x: number, z: number, view: number) {
   game.restore({
@@ -198,7 +168,7 @@ function displayLooks(game: Game, scene: T.Scene) {
 
 for (const high of [false, true]) {
   test(`${high ? "high" : "low"} · walk four doorways and frame the nearby library displays`, () => {
-    const { game, scene } = district(high);
+    const { game, scene } = campusScene(high);
     for (const doorway of doorways) followDoor(game, doorway);
     displayLooks(game, scene);
   });

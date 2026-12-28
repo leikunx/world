@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import {
   around,
   byKey,
@@ -20,7 +19,7 @@ import {
   numberedBuildingReference,
   passportCollection,
 } from "../src/pages/home/numbered-building-presentation";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { WalkingGuide } from "../src/pages/home/walking-route";
 
 const outlineKey = "osm-560033616";
@@ -28,34 +27,6 @@ const oldUnicom = { x: -317.46, z: -208.24, yaw: 2.75878 };
 const oldComplex = { x: -330.15, z: -236.26, yaw: 0.47826 };
 const oldFurong12 = { x: -359.07, z: -182.2, yaw: -1.64051 };
 const at = (query: string) => searchPlaces(query, "")[0]!;
-
-function model(high: boolean) {
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  const game = new Game();
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Drain the normal procedural scene, including the retaining walls.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
 
 function followTo(game: Game, start: Point & { yaw: number }, target: WalkTarget) {
   expect(game.walkTo(start, start.yaw)).toBe(true);
@@ -151,7 +122,7 @@ test("both destinations can be followed on foot to distinct stops outside the ro
   const [, roadWidth, , path] = map.roads.find(([id]) => id === 425103822)!;
   const outline = map.buildings.find(([way]) => way === 560033616)![2];
   for (const high of [false, true]) {
-    const game = model(high);
+    const game = campusGame(high);
     for (const place of [unicom, numbered]) {
       const { x, z, yaw } = walkStart(place);
       const y = groundLevel(x, z);

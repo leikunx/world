@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, PerspectiveCamera, Scene, Vector3 } from "three";
+import { PerspectiveCamera, Vector3 } from "three";
 import { searchPlaces, walkTarget } from "../src/pages/home/campus-index";
 import { districtFronts } from "../src/pages/home/district-fronts";
 import { fengtingFrontAt, fengtingSignSites } from "../src/pages/home/fengting-front";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
 import { distance, Game } from "../src/pages/home/game";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusScene } from "./campus-fixture";
 import { WalkingGuide } from "../src/pages/home/walking-route";
 
 const dt = 1 / 60;
@@ -19,33 +19,7 @@ const addresses = {
 };
 
 function district() {
-  const scene = new Scene();
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    configurable: true,
-    value: { createElement: () => canvas },
-  });
-  try {
-    for (const _ of worldSections(scene, game, true, new CanvasTexture(canvas))) {
-      // Drain the normal scene loader before walking or following the camera.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  scene.updateMatrixWorld(true);
-  return { scene, game };
+  return campusScene(true);
 }
 
 type SignSite = (typeof fengtingSignSites)[number];

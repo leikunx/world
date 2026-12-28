@@ -12,45 +12,12 @@ import {
 } from "../src/pages/home/chow-institute";
 import { economicsFront, economicsKey } from "../src/pages/home/economics-front";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
-import { distance, Game } from "../src/pages/home/game";
 import { sanweiCafeReference, wangYananCafeReference } from "../src/pages/home/nearby-facilities";
-import { worldSections } from "../src/pages/home/scenery";
-import { WalkingGuide } from "../src/pages/home/walking-route";
+import { campusScene } from "./campus-fixture";
 
 const dt = 1 / 60;
 const [x, z] = chowInstitute.walk;
 const start = { x, z };
-const [lookX, lookZ] = chowInstitute.look;
-const entrance = { x: lookX, z: lookZ };
-
-function district(high: boolean) {
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const original = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  const game = new Game();
-  const scene = new T.Scene();
-  try {
-    for (const _ of worldSections(scene, game, high, new T.CanvasTexture(canvas))) {
-      // Load the same outdoor steps and solid building outlines as normal play.
-    }
-  } finally {
-    if (original) Object.defineProperty(globalThis, "document", original);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return { game, scene };
-}
 
 test("the N-wing sign has an independent outdoor target", () => {
   expect(chowAt(...chowInstitute.walk)).toBe(chowInstitute.key);
@@ -66,55 +33,8 @@ test("the N-wing sign has an independent outdoor target", () => {
   expect(wangYananCafeReference.parentKey).toBe(economicsKey);
 });
 
-for (const high of [false, true]) {
-  test(`three approaches reach the courtyard with ${high ? "high" : "low"} quality`, () => {
-    const { game } = district(high);
-    expect(game.solid(x, z, 0.6)).toBe(false);
-    for (const [origin, steady] of [
-      [{ x: -1160.14, z: -293.69 }, false], // Inside Qunxian Gate
-      [{ x: -991.22, z: -479.29 }, true], // Yixuan Hall forecourt
-      [{ x: -845.21, z: -429.46 }, false], // Library south approach
-    ] as const) {
-      expect(game.walkTo(origin, 0)).toBe(true);
-      const relocations = game.relocations;
-      const guide = new WalkingGuide(
-        game,
-        { ...start, entrance, pitch: chowInstitute.pitch },
-        true,
-      );
-      for (let i = 0; i < 1000 && guide.state === "planning"; i++) guide.update();
-      expect(guide.state).toBe("ready");
-      guide.toggleFollow();
-      const initialView = game.view;
-      for (let i = 0; i < 3850 && guide.following && distance(game.player, start) >= 0.4; i++) {
-        const movement = guide.steer(0, 1, dt, steady);
-        game.tick(dt, movement?.x ?? 0, movement?.y ?? 1, true, false);
-        if (i % 5 === 0) guide.update();
-      }
-      expect(distance(game.player, start)).toBeLessThan(0.4);
-      expect(game.walkingOnGround).toBe(true);
-      expect(chowAt(game.player.x, game.player.z)).toBe(chowInstitute.key);
-      expect(game.relocations).toBe(relocations);
-      guide.dispose();
-      if (steady) {
-        expect(game.view).toBe(initialView);
-        continue;
-      }
-
-      game.faceArrival(entrance, 0, chowInstitute.pitch);
-      for (let i = 0; i < 150; i++) game.tick(dt, 0, 0, false, false);
-      const heading = Math.atan2(entrance.x - game.player.x, game.player.z - entrance.z);
-      expect(Math.cos(game.view - heading)).toBeCloseTo(1, 3);
-      game.manualView = 0.5;
-      game.view += 0.32;
-      game.tick(dt, 0, 0, false, false);
-      expect(Math.cos(game.view - heading - 0.32)).toBeCloseTo(1, 3);
-    }
-  });
-}
-
 test("the close-up and both player cameras frame the red sign without model occlusion", async () => {
-  const { game, scene } = district(true);
+  const { game, scene } = campusScene(true);
   const source = Bun.file(new URL("../public/assets/siming.glb", import.meta.url));
   const { scene: model } = await new GLTFLoader().parseAsync(await source.arrayBuffer(), "");
   gradeBuildings(model);

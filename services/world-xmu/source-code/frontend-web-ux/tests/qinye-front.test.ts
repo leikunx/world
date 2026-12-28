@@ -21,7 +21,7 @@ import {
   qinyeVisit,
 } from "../src/pages/home/qinye-front";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusScene } from "./campus-fixture";
 import { WalkingGuide } from "../src/pages/home/walking-route";
 
 const dt = 1 / 60;
@@ -36,32 +36,7 @@ const at = (u: number, y: number, v: number) =>
   new T.Vector3(east + u * cos + v * sin, base + y, south - u * sin + v * cos);
 
 function district() {
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const original = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  const game = new Game();
-  const scene = new T.Scene();
-  try {
-    for (const _ of worldSections(scene, game, true, new T.CanvasTexture(canvas))) {
-      // Load the same walking surfaces, collisions and models as the game.
-    }
-  } finally {
-    if (original) Object.defineProperty(globalThis, "document", original);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return { game, scene };
+  return campusScene(true);
 }
 
 test("dining, exterior references and stairs keep distinct arrival descriptions", () => {

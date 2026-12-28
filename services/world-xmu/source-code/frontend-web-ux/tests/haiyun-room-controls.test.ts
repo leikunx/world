@@ -1,9 +1,8 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { isSaveData, type SaveData } from "../../backend-service/save";
 import { Game } from "../src/pages/home/game";
 import { haiyunRoomAt, haiyunRoomDoorAt } from "../src/pages/home/haiyun-rooms";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 
 const piano = {
   player: { x: 1083.02, z: -288.18, yaw: -12.21 },
@@ -23,33 +22,7 @@ const outsideLibrary = {
 const groundSave = new Game().snapshot();
 
 function withHaiyun() {
-  const context = new Proxy(
-    {
-      createImageData: (width: number, height: number) => ({
-        data: new Uint8ClampedArray(width * height * 4),
-      }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  const game = new Game();
-  try {
-    for (const _ of worldSections(new Scene(), game, true, new CanvasTexture(canvas))) {
-      // Register the gameplay surfaces, furniture, and walls used in the browser.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
+  return campusGame(true);
 }
 
 function saved(game: Game): SaveData {

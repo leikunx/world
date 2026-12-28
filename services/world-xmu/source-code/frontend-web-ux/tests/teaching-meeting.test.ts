@@ -1,10 +1,9 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { apartmentHall, westGate } from "../src/pages/home/east-plan";
-import { angleDiff, distance, Game, type Point, type WalkTarget } from "../src/pages/home/game";
+import { angleDiff, distance, type Point, type WalkTarget } from "../src/pages/home/game";
 import { gatePoint } from "../src/pages/home/gates";
 import { haiyunStudentStop } from "../src/pages/home/haiyun-student-stop";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { teachingMeeting, teachingMeetingKey } from "../src/pages/home/teaching-meeting";
 import { WalkingGuide } from "../src/pages/home/walking-route";
 
@@ -35,34 +34,6 @@ const routes = [
   { name: "return to west gate", from: archMeeting, to: westEntrance, gate: true, passRacks: true },
 ];
 
-function loadCampus(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    configurable: true,
-    value: { createElement: () => canvas },
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Load the game's collision geometry for both approaches to the arch.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
-
 function crossing(from: Point, to: Point, threshold: Point & { yaw: number }) {
   const { x, z, yaw } = threshold;
   const sin = Math.sin(yaw);
@@ -80,7 +51,7 @@ function heading(from: Point, to: Point) {
 
 for (const high of [false, true]) {
   test(`both Haiyun entrances reach the arch meeting point on foot · high=${high}`, () => {
-    const game = loadCampus(high);
+    const game = campusGame(high);
     const dt = 1 / 60;
     const pier = gatePoint(apartmentHall, 3.05, -0.11);
     expect(game.solid(racks.x, racks.z, 0.34)).toBe(true);

@@ -409,16 +409,58 @@ export async function packageRelease(
     collect: releaseContents,
   },
 ) {
-  return withReleaseBuild(revision, (checkout, epoch) => {
+  return withReleaseBuild(revision, [target.name], (checkout, epoch) => {
     const contents = target.collect(checkout, revision, epoch);
     return writeArchive(contents, epoch, output, revision, previous, target.name);
   });
 }
 
+// Keep every source tree for the shared checks. Survey datasets are service-local
+// build inputs, so only omit those belonging to other inventory owners.
+export function checkoutRelease(
+  checkout: string,
+  revision: string,
+  owners: readonly ReleaseName[],
+) {
+  assert(owners?.length, "Select at least one release service");
+  const selected = new Set(buildPlan(owners).map(({ name }) => name));
+  const omit = buildPlan()
+    .filter(({ name }) => !selected.has(name))
+    .map(({ name }) => {
+      assert(/^[a-z0-9-]+$/.test(name), "Invalid service directory");
+      return "!/services/" + name + "/test/dataset/";
+    });
+  if (omit.length) git(checkout, "sparse-checkout", "set", "--no-cone", "/*", ...omit);
+  git(checkout, "-c", "checkout.workers=4", "checkout", "--quiet", "--detach", revision);
+  checkRevision(checkout, revision);
+}
+
+// Install and verify the same explicit owners. A bare root build would run every service.
+export function runReleaseChecks(
+  checkout: string,
+  owners: readonly ReleaseName[],
+  bun: (cwd: string, ...args: string[]) => void,
+) {
+  assert(owners?.length, "Select at least one release service");
+  const plan = buildPlan(owners);
+  for (const { name } of plan) {
+    assert(/^[a-z0-9-]+$/.test(name), "Invalid service directory");
+    const directory = join(checkout, "services", name);
+    assert(
+      realpathSync(directory) === join(realpathSync(checkout), "services", name),
+      "Linked service",
+    );
+    bun(directory, "install", "--frozen-lockfile", "--ignore-scripts");
+  }
+  bun(checkout, "run", "build:dev", ...plan.flatMap(({ name }) => ["--service", name]));
+}
+
 // A coordinated release can collect independent archives from one verified build.
 export async function withReleaseBuild<T>(
   revision: string,
+  owners: readonly ReleaseName[],
   collect: (checkout: string, epoch: number) => Promise<T>,
+  pending?: { output: string; previous: string },
 ) {
   requireLocalBuild(realpathSync(root));
   assert(Bun.version === "1.4.2", "Expected Bun 1.4.2");
@@ -441,8 +483,7 @@ export async function withReleaseBuild<T>(
       root,
       checkout,
     );
-    git(checkout, "checkout", "--quiet", "--detach", revision);
-    checkRevision(checkout, revision);
+    checkoutRelease(checkout, revision, owners);
     const epoch = Number(git(checkout, "show", "-s", "--format=%ct", revision));
     const env = {
       PATH: dirname(process.execPath) + delimiter + process.env.PATH,
@@ -461,20 +502,20 @@ export async function withReleaseBuild<T>(
       WORLD_SJTU_DATA_DIRECTORY: join(scratch, "sjtu-data"),
       WORLD_CHANGSHA_DATA_DIRECTORY: join(scratch, "changsha-data"),
     };
-    const bun = (cwd: string, ...args: string[]) =>
+    if (pending) assert(owners.length === 1 && owners[0] === "world-xmu");
+    runReleaseChecks(checkout, owners, (cwd, ...args) => {
+      if (pending && cwd === checkout) {
+        args.push(
+          "--prepare-siming",
+          pending.output,
+          "--previous-service",
+          pending.previous,
+          "--revision",
+          revision,
+        );
+      }
       execFileSync(process.execPath, args, { cwd, env, stdio: "inherit" });
-    // The root verification gate builds every registered service. Install each
-    // service from its own frozen lockfile, but package just the requested one.
-    for (const { name } of buildPlan()) {
-      assert(/^[a-z0-9-]+$/.test(name), "Invalid service directory");
-      const directory = join(checkout, "services", name);
-      assert(
-        realpathSync(directory) === join(realpathSync(checkout), "services", name),
-        "Linked service",
-      );
-      bun(directory, "install", "--frozen-lockfile", "--ignore-scripts");
-    }
-    bun(checkout, "run", "build:dev");
+    });
     checkRevision(checkout, revision);
     return await collect(checkout, epoch);
   } finally {
@@ -484,9 +525,21 @@ export async function withReleaseBuild<T>(
 
 if (import.meta.main) {
   const args = process.argv.slice(2);
+  const pending = args[0] === "--pipeline";
+  if (pending) args.shift();
   if (![2, 3].includes(args.length) || !args[1] || args[2] === "")
     throw new Error(
       "Usage: bun deployment/scripts/package-release.ts <full-commit-id> <output-directory> [previous-release-root]",
     );
-  console.log(JSON.stringify(await packageRelease(args[0]!, resolve(args[1]!), args[2])));
+  if (pending) {
+    assert(args[2], "The Siming pipeline requires a verified previous service");
+    const output = realpathSync(args[1]!);
+    assert(!readdirSync(output).length, "Use a new private candidate directory");
+    await withReleaseBuild(args[0]!, ["world-xmu"], async () => {}, {
+      output,
+      previous: realpathSync(args[2]),
+    });
+  } else {
+    console.log(JSON.stringify(await packageRelease(args[0]!, resolve(args[1]!), args[2])));
+  }
 }

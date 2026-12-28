@@ -1,5 +1,9 @@
 # Coordinated deployment guidance
 
+## Preserve pending owners through the root build
+
+Repeated service flags previously retained only the final name. The [shared build](shared-build.md) installs and verifies the ordered pending subset once. [CLI tests](../../../../deployment/scripts/tests/inventory.test.ts) cover order and invalid names. [Packaging tests](../../../../deployment/scripts/tests/package-world.test.ts) cover dataset retention and one root gate. If an owner is missing or added, stop and rebuild the affected pending packages from the reviewed selection.
+
 ## Shared build and direct SSH control
 
 - **Trigger** — Repeating a complete build for each site is costly. Azure guest commands also caused waits unrelated to upload speed.

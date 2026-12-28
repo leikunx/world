@@ -10,7 +10,7 @@ The more specific `/api/campus/` prefix uses the [shared companion](../../nginx-
 
 Pin GitHub main, the live Siming version and the current Xiang’an version. Check VM identity, metrics, guest load, free space, existing releases and cohost health as in [the Azure preflight](zhangzhou.md#confirm-the-target). Pause writes on degraded health, missing or stale metrics, or CPU at 70% or higher. On a verified first installation only, use [the HTTP challenge procedure](zhangzhou.md#prepare-a-first-installation) for `world-xmu-xiangan.leikunx.com` and port 3023. Verify the scoped A record, challenge bytes, certificate and renewal timer. Keep the 404 gate until activation.
 
-Install frozen dependencies in every registered service on a clean workstation checkout with Bun 1.4.2, then run the city checks, including the receiver tests. Keep all output and test state outside Git.
+Use Bun 1.4.2 on a clean workstation checkout. Prepare the Xiang’an client for browser tests and run the city checks, including the receiver tests. The packager runs the scoped root development build once. Keep all output and test state outside Git.
 
 ```sh
 CITY=world-xmu-xiangan
@@ -18,7 +18,8 @@ REVISION=$(git rev-parse HEAD)
 OUT=$(mktemp -d)
 export WORLD_XMU_DATA_DIRECTORY="$OUT/isolated"
 export WORLD_XMU_XIANGAN_DATA_DIRECTORY="$OUT/xiangan"
-bun run build:dev
+bun install --cwd "services/$CITY" --frozen-lockfile --ignore-scripts
+bun run build --service "$CITY"
 bun run --cwd services/world-xmu-xiangan test:e2e
 bun --no-env-file deployment/scripts/package-city.ts "$REVISION" "$OUT" "$CITY"
 ARCHIVE="$OUT/$CITY-$REVISION.tar.gz"

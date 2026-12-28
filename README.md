@@ -137,20 +137,23 @@ bun run --cwd services/world-changsha dev # http://127.0.0.1:5306/
 | --- | --- |
 | `bun run build:plan` | List selected services and canonical origins without writing files |
 | `bun run build --service world-xmu` | Build the selected service with its public origin |
-| `bun run build:dev` | Check the inventory and libraries, type-check, format-check, build, test and verify the release |
+| `bun run build:dev --service world-xmu` | Run deployment and shared tests once, then fully check, build, test and verify the selected service |
+| `bun run build:dev` | Run the same checks for every registered service |
 | `bun run preview` | Preview the built game and proxied API at [127.0.0.1:5298](http://127.0.0.1:5298/) |
 | `bun run start` | Serve only the Bun API on [127.0.0.1:3022](http://127.0.0.1:3022/api/health) |
-| `bun run test` | Run deployment, shared library and service unit tests |
+| `bun run test` | Run deployment and shared library checks in parallel with all world-xmu Bun tests |
 | `bun run test:xmu` | Run the full world-xmu Bun suite with temporary save data |
 | `bun run test:changed` | Run [affected world-xmu tests](services/world-xmu/not-code/README.md#checks) for local edits. Add `--base HEAD^` to include the latest commit or `--list` to preview the selection |
 | `bun run services:status` | Query local health. Add `--public` to check the HTTPS site |
 | `bun run --cwd services/world-xmu test:e2e` | Run the project browser tests using Chrome and a temporary database |
 
+Repeat `--service NAME` in order for a group with `build:plan`, `build` or `build:dev`. Release packagers run this scoped verification in a clean checkout. Skip a duplicate manual run and verify other affected consumers separately when shared code changes.
+
 The [local feedback board](http://127.0.0.1:5298/issues.html) and game use the same API. See [feedback storage and endpoints](services/world-xmu/not-code/feedback.md).
 
 In production, Siming uses port 3022 for saves, feedback and versions. All four Xiamen University campuses use [@libraries/xmu-multiplayer](services-libraries/xmu-multiplayer/README.md) for live avatars, friend lists, invitations and chat. Each hostname forwards `/api/campus/` and WebSocket upgrades to [one companion](nginx-routing/systemd/world-xmu-social.service) on loopback port 3037. The Siming release owns this process and its shared CPU and memory limits. Each campus has its own player identities, positions and conversations. To keep open tabs working across an upgrade, Nginx can serve missing hashed scripts and styles from the previous release of that campus. See the [live campus guide](services/world-xmu/not-code/live-campus.md) for local tests and operations.
 
-Both development and preview start their own API process. Production Nginx serves static files and forwards only `/api/` to Bun. All release builds and model compression run on a workstation. The [release runbook](nginx-routing/README.md) uses [pinned SSH and same-region Azure Blob Storage](deployment/docs/azure-blob.md) for all services. Plan offline with `deployment/scripts/deploy-blob.py`. Publishing source, updating the worker and activating an application require separate authorization.
+Both development and preview start their own API process. Production Nginx serves static files and forwards only `/api/` to Bun. All release builds and model compression run on a workstation. The [release runbook](nginx-routing/README.md) uses [pinned SSH and same-region Azure Blob Storage](deployment/docs/azure-blob.md) for all services. Plan offline with `deployment/scripts/deploy-blob.py`. For an authorized Siming push and deployment, [prepare the release during local tests](deployment/docs/azure-blob.md#parallel-siming-release). Verify GitHub main before switching the live links. Track publication and activation separately.
 
 ## Repository layout
 

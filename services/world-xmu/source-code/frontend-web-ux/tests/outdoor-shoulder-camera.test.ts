@@ -4,7 +4,7 @@ import { post } from "../src/pages/home/campus";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
 import { Game } from "../src/pages/home/game";
 import { terrainHeight, tunnelFloor, tunnelZ } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusScene } from "./campus-fixture";
 
 const lake = [
   {
@@ -43,33 +43,8 @@ type Stance = Pick<Game, "character" | "view"> & Game["player"];
 type Move = { frames: number; lateral: number; forward: number; sprint: boolean };
 
 function district() {
-  const game = new Game();
-  const scene = new T.Scene();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(scene, game, true, new T.CanvasTexture(canvas))) {
-      /* drain */
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
+  const { game, scene } = campusScene(true);
 
-  scene.updateMatrixWorld(true);
   const trunks: T.Mesh[] = [];
   const matrix = new T.Matrix4();
   scene.traverse((object) => {

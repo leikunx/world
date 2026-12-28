@@ -251,15 +251,50 @@ unchanged_control() {
   [[ -s $before && -s $controls/$1 && -f $2 && ! -L $2 ]] &&
     cmp -s "$before" "$2" && cmp -s "$controls/$1" "$2"
 }
+same_controls() {
+  [[ -s $releases/.deploy/$expected/archive.sha256 ]] &&
+    unchanged_control "$host" "$site" &&
+    unchanged_control "$name.service" "$unit" &&
+    unchanged_control "$social" "$companion" &&
+    unchanged_control reload-certificate.sh "$hook" &&
+    [[ $(systemctl show -p NeedDaemonReload --value "$name.service") == no ]] &&
+    [[ $(systemctl show -p NeedDaemonReload --value "$social") == no ]]
+}
 reload=1
-if (( $# == 3 )) && [[ -s $releases/.deploy/$expected/archive.sha256 ]] &&
-  unchanged_control "$host" "$site" &&
-  unchanged_control "$name.service" "$unit" &&
-  unchanged_control "$social" "$companion" &&
-  unchanged_control reload-certificate.sh "$hook" &&
-  [[ $(systemctl show -p NeedDaemonReload --value "$name.service") == no ]] &&
-  [[ $(systemctl show -p NeedDaemonReload --value "$social") == no ]]; then
-  reload=0
+if (( $# == 3 )) && same_controls; then reload=0; fi
+
+# Keep the receiver lock while the workstation publishes the exact candidate.
+# No configuration, symlink or running service has changed at this point.
+if [[ ${WORLD_XMU_AWAIT_MAIN+x} == x ]]; then
+  (( $# == 3 && reload == 0 )) || exit 1
+  [[ $WORLD_XMU_AWAIT_MAIN =~ ^[a-f0-9]{64}$ ]] || exit 1
+  [[ $(<"$controls/archive.sha256") == "$WORLD_XMU_AWAIT_MAIN" ]] || exit 1
+  nginx -t || exit 1
+  pin="$revision $expected $WORLD_XMU_AWAIT_MAIN"
+  echo "READY_FOR_MAIN $pin"
+  IFS= read -r -t 90 -n 180 approval || exit 1
+  [[ $approval == "ACTIVATE $pin" ]] || exit 1
+  [[ $(readlink "$current") == "$previous" ]] || exit 1
+  [[ $(readlink "$prior" || true) == "$saved_prior" ]] || exit 1
+  [[ $(<"$controls/archive.sha256") == "$WORLD_XMU_AWAIT_MAIN" ]] || exit 1
+  same_controls || exit 1
+  systemctl is-active --quiet nginx || exit 1
+  systemctl is-active --quiet "$name" || exit 1
+  # Sample again after the network round trip and before touching either link.
+  sample() {
+    read -r label user nice system idle wait irq softirq steal rest < /proc/stat || exit 1
+    [[ $label == cpu ]] || exit 1
+    busy=$((user + nice + system + irq + softirq + steal))
+    total=$((busy + idle + wait))
+  }
+  sample
+  before_busy=$busy before_total=$total
+  sleep 1
+  sample
+  (( total > before_total && busy >= before_busy )) || exit 1
+  usage=$((10000 * (busy - before_busy) / (total - before_total)))
+  printf 'VM_CPU %d.%02d%%\n' "$((usage / 100))" "$((usage % 100))"
+  (( usage < 7000 )) || exit 1
 fi
 changed=1
 if (( reload )); then
@@ -267,7 +302,7 @@ if (( reload )); then
   install -m 0644 "$controls/$name.service" "$unit"
   install -m 0755 "$controls/reload-certificate.sh" "$hook"
 fi
-nginx -t
+if [[ ${WORLD_XMU_AWAIT_MAIN+x} != x ]]; then nginx -t; fi
 # An open game can request its first feedback bundle after promotion.
 # Never keep serving a deliberately rolled-back version.
 if (( $# == 3 )); then

@@ -18,7 +18,7 @@ import { inside, map } from "../src/pages/home/geography";
 import { bayWidth, frontagePlan, porchLevel } from "../src/pages/home/porch-plan";
 import { prepareSign } from "../src/pages/home/signs";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame, campusScene } from "./campus-fixture";
 import { WalkingGuide } from "../src/pages/home/walking-route";
 
 const lu = { x: -1115.75, z: -452.51 };
@@ -31,35 +31,6 @@ const point = ([x, z]: readonly number[]) => ({ x: x!, z: z! });
 type Front = (typeof chemistryFronts)[number];
 const depth = (front: Front, p: Point) => (p.x - front.x) * front.sin + (p.z - front.z) * front.cos;
 const approach = (front: Front) => (front.key === chemistryAnnex.key ? undefined : front.key);
-
-function district(high: boolean) {
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  const game = new Game();
-  const scene = new T.Scene();
-  try {
-    for (const _ of worldSections(scene, game, high, new T.CanvasTexture(canvas))) {
-      // Register the normal street, porch and planting collisions.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return { game, scene };
-}
 
 function guideTo(game: Game, front: Front) {
   const stop = point(front.walk);
@@ -91,7 +62,7 @@ function guideTo(game: Game, front: Front) {
 
 for (const high of [false, true])
   test(`chemistry walking reaches the building, hall forecourt and annex at quality ${high ? "high" : "low"}`, () => {
-    const { game } = district(high);
+    const game = campusGame(high);
     const [chem, hall] = chemistryFronts;
     expect(game.walkTo(lu, -3.1392)).toBe(true);
     expect(game.player).toMatchObject(lu);
@@ -108,7 +79,7 @@ for (const high of [false, true])
 
 for (const high of [false, true])
   test(`the chemistry building and annex hold the closed thresholds at quality ${high ? "high" : "low"}`, () => {
-    const { game } = district(high);
+    const game = campusGame(high);
     for (const front of [chemistryFronts[0]!, chemistryAnnex]) {
       const stop = point(front.walk);
       expect(game.walkTo(stop, -front.yaw, front.pitch)).toBe(true);
@@ -157,7 +128,7 @@ function nearbyParts(scene: T.Object3D, center: T.Vector3) {
 }
 
 test("the chemistry building and annex retain visible doors and the building guide plate", async () => {
-  const { game, scene } = district(true);
+  const { game, scene } = campusScene(true);
   const file = Bun.file(new URL("../public/assets/siming.glb", import.meta.url));
   const { scene: model } = await new GLTFLoader().parseAsync(await file.arrayBuffer(), "");
   gradeBuildings(model);

@@ -1,11 +1,10 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { searchPlaces, walkStart, walkTarget } from "../src/pages/home/campus-index";
 import { distance, Game, type Point } from "../src/pages/home/game";
 import { distanceToSegment, type Pair } from "../src/pages/home/geography";
 import { nanguangTrailArea, nanguangTrailPlaces } from "../src/pages/home/nanguang-trail";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { walkingArea } from "../src/pages/home/walking-area";
 import { walkingLocation } from "../src/pages/home/walking-location";
 import { WalkingGuide } from "../src/pages/home/walking-route";
@@ -16,34 +15,6 @@ const bend = { x: -605.3, z: -28 };
 const lantern = { x: -573.95, z: -108.52 };
 const arcade = { x: -584.61, z: -98.36 };
 const dt = 1 / 60;
-
-function district(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Register the roads, collisions, and ground surfaces at this tier.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
 
 function face(game: Game, to: Point) {
   const { x, z } = game.player;
@@ -133,7 +104,7 @@ test("Nanguang search offers the original middle point and the two meeting point
 });
 
 test("Nanguang labels mark the two branches and bend without reaching the residence", () => {
-  const game = district(false);
+  const game = campusGame(false);
   for (const [x, z, name] of [
     [-611.82, -61.17, "南光林间石阶 · 坡脚"],
     [-617.4, -59.85, "南光林间石阶 · 坡脚"],
@@ -157,7 +128,7 @@ test("Nanguang labels mark the two branches and bend without reaching the reside
 
 for (const high of [false, true]) {
   test(`Nanguang steps keep both manual and guided walks on both flights · ${high ? "high" : "low"}`, () => {
-    const game = district(high);
+    const game = campusGame(high);
     for (const [from, to] of [
       [foot, top],
       [top, foot],
@@ -192,7 +163,7 @@ for (const high of [false, true]) {
   });
 
   test(`Nanguang lower branch connects to the Furong One lantern approach · ${high ? "high" : "low"}`, () => {
-    const game = district(high);
+    const game = campusGame(high);
     stand(game, foot);
     follow(game, lantern, false);
     follow(game, foot, false);

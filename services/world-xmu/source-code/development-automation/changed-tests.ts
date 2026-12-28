@@ -56,8 +56,22 @@ function reverseImports(service: string, files: string[]) {
   return importers;
 }
 
+function sourceFiles(service: string) {
+  const glob = new Bun.Glob("source-code/**/*.{ts,tsx,js,jsx,mjs,mts,cjs,cts}");
+  return [...glob.scanSync({ cwd: service })];
+}
+
+export function testFiles(service: string, files = sourceFiles(service)) {
+  const tests = files.filter((file) => testFile.test(file)).sort();
+  if (!tests.length) throw new Error("No world-xmu test files found");
+  return tests;
+}
+
 export function changedTests(service: string, base: string) {
-  const paths = changes(service, base);
+  return testsForPaths(service, changes(service, base), base);
+}
+
+export function testsForPaths(service: string, paths: string[], base: string) {
   if (!paths.length)
     return {
       full: false,
@@ -65,10 +79,8 @@ export function changedTests(service: string, base: string) {
       reason: `No world-xmu changes since ${base}. Use --base HEAD^ for the latest commit.`,
     };
 
-  const glob = new Bun.Glob("source-code/**/*.{ts,tsx,js,jsx,mjs,mts,cjs,cts}");
-  const files = [...glob.scanSync({ cwd: service })];
-  const tests = files.filter((file) => testFile.test(file)).sort();
-  if (!tests.length) throw new Error("No world-xmu test files found");
+  const files = sourceFiles(service);
+  const tests = testFiles(service, files);
   const full = (path: string) => ({
     full: true,
     tests,

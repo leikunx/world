@@ -1,44 +1,17 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Mesh, Raycaster, Scene, Vector3 } from "three";
+import { Mesh, Raycaster, Scene, Vector3 } from "three";
 import { Campus } from "../src/pages/home/campus";
 import { Game } from "../src/pages/home/game";
 import { distanceToSegment } from "../src/pages/home/geography";
 import { northFootwayRoutes, northFootways } from "../src/pages/home/north-footways";
 import { surfaceRoads } from "../src/pages/home/paving";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { xiliApproachPaving } from "../src/pages/home/xili-approach-paving";
-
-function loadGround(game: Game, high: boolean) {
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    configurable: true,
-    value: { createElement: () => canvas },
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Load the same planted obstacles, thresholds and gates as the game.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-}
 
 for (const high of [false, true]) {
   test(`Haiyun porch links keep continuous terrain and walking clearance (${high ? "high" : "low"})`, () => {
-    const game = new Game();
-    loadGround(game, high);
+    const game = campusGame(high);
     const obstacles = game.obstacles.length;
     const scene = new Scene();
     northFootways(new Campus(scene, game, high));

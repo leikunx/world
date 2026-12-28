@@ -1,3 +1,4 @@
+import { staticRays } from "./camera-occlusion";
 import { expect, test } from "bun:test";
 import { Mesh, Raycaster, Scene, Vector3 } from "three";
 import { Campus } from "../src/pages/home/campus";
@@ -124,9 +125,10 @@ for (const high of [false, true]) {
     const areas: Outline[] = scene.userData.pavedAreas;
     const covered = (x: number, z: number) => areas.some((outline) => inside(outline, x, z));
     const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0), 0, 2);
+    const castStatic = staticRays([mesh]);
     const drawAt = (x: number, z: number) => {
       ray.ray.origin.set(x, terrainHeight(x, z) + 1, z);
-      return ray.intersectObject(mesh, false)[0];
+      return castStatic(ray)[0];
     };
     for (const route of routes) {
       for (const [x, z] of samples(route, 0.18)) {

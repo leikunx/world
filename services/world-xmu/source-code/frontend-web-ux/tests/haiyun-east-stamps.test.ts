@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { simingSites } from "../../backend-service/social-server";
 import { around, byKey } from "../../backend-service/social-sites";
 import { table } from "../../backend-service/social-table";
@@ -13,7 +12,7 @@ import {
 } from "../src/pages/home/haiyun-east-stamps";
 import { haiyunEastStops } from "../src/pages/home/haiyun-east-stops";
 import { passportArrivalSite, passportCandidates } from "../src/pages/home/passport-approach";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 
 const districtKeys = Array.from(
   { length: 39 },
@@ -101,37 +100,9 @@ test("all 39 district keys use only their modeled exterior steps and approach", 
   }
 });
 
-function campus(high: boolean) {
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (value, key) => Reflect.get(value, key) ?? (() => {}) },
-  );
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const game = new Game();
-  Object.defineProperty(globalThis, "document", {
-    configurable: true,
-    value: { createElement: () => canvas },
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Load the same stair surfaces and solid façades used by the scene.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
-
 for (const high of [false, true]) {
   test(`each stamp frame follows a walkable exterior flight · high=${high}`, () => {
-    const game = campus(high);
+    const game = campusGame(high);
     for (const { key, walk, door, front, yaw } of haiyunEastStops) {
       const { start, end, halfWidth } = haiyunEastStampPorch(key)!;
       for (const u of [-halfWidth, 0, halfWidth]) {

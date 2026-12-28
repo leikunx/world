@@ -1,38 +1,11 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, InstancedMesh, MeshBasicMaterial, Raycaster, Scene, Vector3 } from "three";
+import { InstancedMesh, MeshBasicMaterial, Raycaster, Scene, Vector3 } from "three";
 import { Campus, cube } from "../src/pages/home/campus";
 import { phaseTwoColleges } from "../src/pages/home/college-haiyun-phase-two";
 import { Game, type Point } from "../src/pages/home/game";
 import { haiyunPhasePorches } from "../src/pages/home/haiyun-phase-stops";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
-
-function loadWorld(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    configurable: true,
-    value: { createElement: () => canvas },
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
+import { campusGame } from "./campus-fixture";
 
 function entrance(id: "N04" | "N05") {
   const { door, yaw, top, pitch } = haiyunPhasePorches.find((porch) => porch.id === id)!;
@@ -70,7 +43,7 @@ function walk(game: Game, to: Point, sprint = false) {
 
 for (const high of [false, true]) {
   test(`DeWang stairs, exterior door collision and corner stay walkable (high=${high})`, () => {
-    const game = loadWorld(high);
+    const game = campusGame(high);
     const a = entrance("N05");
     const b = entrance("N04");
 

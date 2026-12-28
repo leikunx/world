@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, PerspectiveCamera, Scene, Vector3 } from "three";
+import { PerspectiveCamera, Vector3 } from "three";
 import { searchPlaces, walkTarget } from "../src/pages/home/campus-index";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
 import { furongHouses, hallLots } from "../src/pages/home/furong-plan";
@@ -8,7 +8,7 @@ import { map } from "../src/pages/home/geography";
 import { bayWidth, frontagePlan, porchLevel, publicPorch } from "../src/pages/home/porch-plan";
 import { terrainHeight } from "../src/pages/home/relief";
 import { residenceArrival } from "../src/pages/home/residence-arrivals";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { WalkingGuide } from "../src/pages/home/walking-route";
 
 // The last coordinates and yaw are from the R12 approach logs.
@@ -19,34 +19,6 @@ const routes = [
   ["b382474", "芙蓉2", 154987221, -472.6, -165.74, -6.026296],
 ] as const;
 const dt = 1 / 60;
-
-function fixture(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Load the same walking surfaces and collision index as gameplay.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
 
 function facadeControls(lot: number) {
   const hall = hallLots.indexOf(lot);
@@ -137,7 +109,7 @@ test("ordinary Furong searches use their reviewed exterior feet and door aim", (
 
 for (const high of [false, true]) {
   test(`Furong model walks finish with the correct exterior in view · high=${high}`, () => {
-    const game = fixture(high);
+    const game = campusGame(high);
     for (const [key, name, lot, x, z, yaw] of routes) {
       const arrival = residenceArrival(key)!;
       const [walkX, walkZ] = arrival.walk;

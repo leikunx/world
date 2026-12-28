@@ -17,7 +17,7 @@
     "test": "bun source-code/development-automation/run-tests.ts",
     "test:changed": "bun source-code/development-automation/run-tests.ts --changed",
     "test:e2e": "playwright test --config source-code/development-automation/playwright.config.ts",
-    "build:dev": "bun run check && bun run build && bun run test && bun source-code/development-automation/verify-build.ts",
+    "build:dev": "bun run --parallel --no-exit-on-error check build test && bun source-code/development-automation/verify-build.ts",
     "test:desktop": "node source-code/frontend-web-ux/tests/desktop-load.mjs",
     "test:streaming": "node source-code/frontend-web-ux/tests/streaming.mjs",
     "test:cold": "node source-code/frontend-web-ux/tests/cold-load.mjs",

@@ -6,7 +6,7 @@ import { gradeBuildings } from "../src/pages/home/building-grades";
 import { Campus } from "../src/pages/home/campus";
 import { searchPlaces, walkTarget } from "../src/pages/home/campus-index";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
-import { distance, Game } from "../src/pages/home/game";
+import { distance } from "../src/pages/home/game";
 import {
   oldHallAt,
   oldHallHint,
@@ -16,7 +16,7 @@ import {
 } from "../src/pages/home/old-halls-front";
 import { exteriorAt } from "../src/pages/home/outdoor-visit";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame, campusScene } from "./campus-fixture";
 import { WalkingGuide } from "../src/pages/home/walking-route";
 
 const halls = [
@@ -27,38 +27,9 @@ const halls = [
 const dt = 1 / 60;
 const point = ([x, z]: [number, number]) => ({ x, z });
 
-function district(high: boolean) {
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const original = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  const game = new Game();
-  const scene = new T.Scene();
-  try {
-    for (const _ of worldSections(scene, game, high, new T.CanvasTexture(canvas))) {
-      // Instantiate the playable road, terrain, steps and fixed obstacles.
-    }
-  } finally {
-    if (original) Object.defineProperty(globalThis, "document", original);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return { game, scene };
-}
-
 for (const high of [false, true]) {
   test(`each review route reaches its own exterior and faces its doorway at ${high ? "high" : "low"} quality`, () => {
-    const { game } = district(high);
+    const game = campusGame(high);
     for (const { key, name, start } of halls) {
       const [place] = searchPlaces(name, "");
       expect(place?.key).toBe(key);
@@ -164,7 +135,7 @@ function nearbyParts(scene: T.Scene, center: T.Vector3) {
 }
 
 test("existing bay and canopy plaques fit and remain unobstructed at the normal camera positions", async () => {
-  const { game, scene } = district(true);
+  const { game, scene } = campusScene(true);
   const source = Bun.file(new URL("../public/assets/siming.glb", import.meta.url));
   const { scene: model } = await new GLTFLoader().parseAsync(await source.arrayBuffer(), "");
   gradeBuildings(model);

@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
+import { Scene } from "three";
 import { bankCampusGuide, bankCampusGuideAt } from "../src/pages/home/bank-campus-guide";
 import { Campus } from "../src/pages/home/campus";
 import { directoryPlaces, walkTarget } from "../src/pages/home/campus-index";
 import { distance, Game, type Point } from "../src/pages/home/game";
 import { Finishes } from "../src/pages/home/interior-finish";
 import { along, rows, shopFront, type Row, type Unit } from "../src/pages/home/public-places";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { bank } from "../src/pages/home/shop-interiors";
 import { WalkingGuide } from "../src/pages/home/walking-route";
 
@@ -20,35 +20,6 @@ const ccb = banks.find(({ unit }) => unit.key === bankCampusGuide.key)!;
 function local(row: Row, unit: Unit, u: number, v: number) {
   const [x, z] = along(row, unit.u + u, v);
   return { x, z };
-}
-
-function fixture(high: boolean) {
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  const scene = new Scene();
-  const game = new Game();
-  try {
-    for (const _ of worldSections(scene, game, high, new CanvasTexture(canvas))) {
-      // Drain the normal loader to get the same deck, pane and floor contacts as gameplay.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
 }
 
 function face(game: Game, to: Point) {
@@ -121,7 +92,7 @@ test("only the new-student kiosk at the CCB lobby floor exposes the route", () =
 
 for (const high of [false, true]) {
   test(`each lobby retains the center entrance, fixed panes and safe way back · high=${high}`, () => {
-    const game = fixture(high);
+    const game = campusGame(high);
     for (const { row, unit } of banks) {
       const outside = local(row, unit, 0, unit.approach);
       const aisle = local(row, unit, 0, -6.4);

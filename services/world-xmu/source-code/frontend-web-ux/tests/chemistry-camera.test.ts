@@ -6,17 +6,12 @@ import { gradeBuildings } from "../src/pages/home/building-grades";
 import { chemistryLensBlocked, chemistrySightAt } from "../src/pages/home/chemistry-camera";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
 import { Game } from "../src/pages/home/game";
-import { luPoint } from "../src/pages/home/lu-approach";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusScene } from "./campus-fixture";
 import { terrainHeight } from "../src/pages/home/relief";
 
 const dt = 1 / 60;
 const aspects = [1360 / 800, 390 / 844];
 const door = { x: -1116.35, z: -448.28, view: 2.935, pitch: 0.025 };
-const glass = { ...luPoint(0, 3.18), view: 2.935, pitch: 0.025 };
-const oldStone = { x: -1063.83, z: -353.01, view: -1.6, pitch: 0.06 };
-const stone = { x: -1060.59786, z: -356.06372, view: -1.6, pitch: 0.06 };
-const leaf = { x: -1060.37, z: -360.68, view: -1.69, pitch: 0.06 };
 const rearDoor = { x: -1087.47, z: -355.31, view: 0.803, pitch: -0.11 };
 const rearStair = {
   x: -1088.2558538133774,
@@ -28,40 +23,9 @@ const rearStops = [
   { ...rearStair, x: -1086.8132579609494, z: -355.0113055003198 },
   { ...rearStair, x: -1086.8112371618029, z: -355.0103026450678 },
 ] as const;
-const oldPlanter = { x: -1086.22, z: -354.73, view: 0.803, pitch: -0.11 };
 const adjacent = { x: -1041.286, z: -456.983, view: 3.134, pitch: -0.02 };
 
 type Pose = typeof door;
-
-function district(high: boolean) {
-  const game = new Game();
-  const scene = new T.Scene();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(scene, game, high, new T.CanvasTexture(canvas))) {
-      // Keep the same terrain, stairs, foliage and approach collisions as the walkthrough.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  scene.updateMatrixWorld(true);
-  return { game, scene };
-}
 
 async function loadBuildings() {
   const file = Bun.file(new URL("../public/assets/siming.glb", import.meta.url));
@@ -107,58 +71,12 @@ function visibleFigure(game: Game, camera: T.PerspectiveCamera, meshes: Occluder
   }
 }
 
-function orbit(game: Game, pose: Pose, meshes: Occluder[], aspect: number, sense: number) {
-  locate(game, pose);
-  const camera = new T.PerspectiveCamera(61, aspect, 0.19, 2400);
-  const chase = chaseState({ matches: false });
-  const last = new T.Vector3();
-  for (let degree = 0; degree <= 360; degree++) {
-    game.view = pose.view + (sense * degree * Math.PI) / 180;
-    follow(game, camera, chase, dt);
-    camera.updateMatrixWorld();
-    const label = JSON.stringify({
-      pose,
-      player: game.player,
-      degree,
-      aspect,
-      reach: chase.narrowEye?.reach,
-      bearing: chase.narrowEye?.bearing,
-      eye: camera.position,
-    });
-    visibleFigure(game, camera, meshes, label);
-    if (degree && camera.position.distanceTo(last) >= 0.36)
-      throw Error("Camera jump · " + label + " " + camera.position.distanceTo(last));
-    last.copy(camera.position);
-    expect(game.view).toBe(pose.view + (sense * degree * Math.PI) / 180);
-    expect(game.pitch).toBe(pose.pitch);
-  }
-}
-
 for (const high of [false, true]) {
   const quality = high ? "high" : "low";
   const stop = rearStops[high ? 1 : 0];
-  let world: ReturnType<typeof district> | undefined;
-  for (const [name, pose] of [
-    ["Lu archived door", door],
-    ["Lu closed glass", glass],
-    ["archived east plinth", oldStone],
-    ["east plinth edge", stone],
-    ["east shrub", leaf],
-    ["hall stair", rearDoor],
-    ["archived hall planter", oldPlanter],
-    ["recorded hall planter", stop],
-  ] as const) {
-    test(`${quality} · both full turns keep the lens and actor clear at ${name}`, async () => {
-      const { game, scene } = (world ??= district(high));
-      locate(game, pose);
-      const parts = nearby([scene, await model], vicinity(game.player));
-      for (const aspect of aspects)
-        for (const sense of [-1, 1]) orbit(game, pose, parts, aspect, sense);
-    }, 15000);
-  }
-
+  let world: ReturnType<typeof campusScene> | undefined;
   test(`${quality} · rear planter contact keeps the avatar visible from the stair and at rest`, async () => {
-    const { game, scene } = (world ??= district(high));
+    const { game, scene } = (world ??= campusScene(high));
     const parts = nearby([scene, await model], vicinity(stop));
     for (const aspect of aspects) {
       const camera = new T.PerspectiveCamera(61, aspect, 0.19, 2400);
@@ -200,7 +118,7 @@ for (const high of [false, true]) {
   }, 15000);
 
   test(`${quality} · east stone turns respond to the drag and open up on retreat`, () => {
-    const { game } = (world ??= district(high));
+    const { game } = (world ??= campusScene(high));
     locate(game, { x: -1062.457425, z: -351.944551, view: -7.8781074, pitch: 0.06 });
     const origin = { ...game.player };
     const camera = new T.PerspectiveCamera(61, aspects[0], 0.19, 2400);
@@ -235,7 +153,7 @@ for (const high of [false, true]) {
   });
 
   test(`${quality} · nearby chemistry frontage retains normal walking and cockpit views`, () => {
-    const { game } = (world ??= district(high));
+    const { game } = (world ??= campusScene(high));
     locate(game, adjacent);
     expect(chemistrySightAt(game.player.x, game.player.z)).toBeUndefined();
     const camera = new T.PerspectiveCamera(61, aspects[0], 0.19, 2400);

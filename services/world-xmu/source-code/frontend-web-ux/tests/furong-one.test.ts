@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, PerspectiveCamera, Scene, Vector3 } from "three";
+import { PerspectiveCamera, Vector3 } from "three";
 import { byKey, sites } from "../../backend-service/social-sites";
 import { searchPlaces, walkTarget } from "../src/pages/home/campus-index";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
@@ -11,7 +11,7 @@ import {
   passportCollection,
 } from "../src/pages/home/numbered-building-presentation";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { routes } from "../src/pages/home/stamp-book";
 import { WalkingGuide } from "../src/pages/home/walking-route";
 
@@ -26,34 +26,6 @@ const records = [
   ["osm-155906953", "06953", -405.25, -26.89, -419.7, 24.5],
   ["osm-152570674", "70674", -526.12, 102.66, -483.4, 42.1],
 ] as const;
-
-function fixture(high: boolean) {
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  const game = new Game();
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Drain the normal world loader, including the stairs and foreground planting.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
 
 function lanternAndDoorPoints() {
   const [x, z, yaw, , depth] = furongHouses[0];
@@ -157,7 +129,7 @@ test("the two numbered exteriors keep their IDs, old marks and map directions", 
 
 for (const high of [false, true]) {
   test(`R13 outdoor walks reach the lanterns and numbered exteriors · high=${high}`, () => {
-    const game = fixture(high);
+    const game = campusGame(high);
     const [x, z] = furongOneDoor.walk;
     const [lookX, lookZ] = furongOneDoor.look;
     const feet = { x, z };

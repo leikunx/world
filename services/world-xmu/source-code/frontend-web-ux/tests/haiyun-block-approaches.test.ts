@@ -1,8 +1,7 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { angleDiff, distance, Game, type Point, type WalkTarget } from "../src/pages/home/game";
 import { haiyunBlockWalk } from "../src/pages/home/haiyun-block-approaches";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { traceSteps } from "../src/pages/home/walking-exit";
 import { walkClear, WalkingGuide } from "../src/pages/home/walking-route";
 
@@ -18,34 +17,6 @@ const routes = [
   { key: "east-5", start: { x: 772.1, z: 370.8 }, maximum: 12 },
   { key: "seaside-N11", start: research, maximum: 95 },
 ];
-
-function district(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Register the scene's ground, retaining walls and building collisions.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
 
 function target(key: string): WalkTarget {
   const approach = haiyunBlockWalk(key);
@@ -113,7 +84,7 @@ test("approach data leaves other teaching and neighborhood records to the direct
 
 for (const high of [false, true]) {
   test(`modeled Haiyun exterior stops are reachable at both sides of the slopes · high=${high}`, () => {
-    const game = district(high);
+    const game = campusGame(high);
     const frame = high ? simStep : 1 / 24;
     expect(game.solid(886.4, 481.8, 0.34)).toBe(true);
     expect(walkClear(game, southOfLab, target("east-5"), true)).toBe(false);

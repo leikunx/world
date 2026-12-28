@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Raycaster, Scene, Vector3 } from "three";
+import { Raycaster, Scene, Vector3 } from "three";
 import { Campus } from "../src/pages/home/campus";
 import { distance, Game } from "../src/pages/home/game";
 import { crossesRoad } from "../src/pages/home/paving";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { walkClear, WalkingGuide } from "../src/pages/home/walking-route";
 import {
   xiliEstateExit,
@@ -23,30 +23,7 @@ function point(u: number, v: number) {
 let district: Game;
 function world() {
   if (district) return district;
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, false, new CanvasTexture(canvas))) {
-      // Load the actual gate, estate footprints, stairs and street.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
+  const game = campusGame(false);
   return (district = game);
 }
 

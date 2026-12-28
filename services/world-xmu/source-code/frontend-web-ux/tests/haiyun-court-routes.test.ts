@@ -1,12 +1,11 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { simingSites } from "../../backend-service/social-server";
 import { around, byKey } from "../../backend-service/social-sites";
 import { distance, Game, type Point } from "../src/pages/home/game";
 import { inside, type Outline } from "../src/pages/home/geography";
 import { haiyunSouthCourtOutline } from "../src/pages/home/haiyun-south-court";
 import { passportCandidates } from "../src/pages/home/passport-approach";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusScene } from "./campus-fixture";
 
 const A = { x: 1293.08, z: 603.74 };
 const B = { x: 1292.98, z: 622.92 };
@@ -48,31 +47,7 @@ const routes = [
 ];
 
 function district(high: boolean) {
-  const scene = new Scene();
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(scene, game, high, new CanvasTexture(canvas))) {
-      // Register the built pavement, walk surfaces and tree collisions.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
+  const { game, scene } = campusScene(high);
   const paved = ((scene.userData.pavedAreas ?? []) as Outline[]).filter((outline) =>
     outline.some(([x, z]) => x > 1220 && z > 550),
   );

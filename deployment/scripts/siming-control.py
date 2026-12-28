@@ -8,6 +8,8 @@ from pathlib import Path
 import re
 import runpy
 import stat
+import shlex
+import threading
 import subprocess
 import tempfile
 
@@ -143,9 +145,13 @@ echo '{digest(data)}  {i:04}' | sha256sum -c --quiet -
     def files(self):
         return " ".join(f"{i:04}" for i in range(len(self.parts)))
 
-    def activate(self):
+    def activate(self, *, await_main=None):
         # Leave staging intact until the public version and both links have
         # been verified. The receiver owns the shared lock and rollback.
+        option = ""
+        if await_main is not None:
+            require(re.fullmatch("[0-9a-f]{64}", await_main), "Expected the reviewed installer digest")
+            option = " --await-main " + await_main
         body = self.start + self.guard + self.lock + self.verify_parts()
         body += f"""work=$(mktemp -d "$base/.activate-XXXXXXXX")
 trap 'python3 -I -B -c "import shutil,sys;shutil.rmtree(sys.argv[1])" "$work"' EXIT
@@ -154,12 +160,24 @@ cd "$work"
 echo '{self.sha}  release.tar.gz' | sha256sum -c --quiet -
 {encode('receive-release.py', (SCRIPTS / 'receive-release.py').read_bytes())}
 {TX["CPU_GUARD"]}
-python3 -I -B "$work/receive-release.py" "$work/release.tar.gz" {self.sha} {self.revision} {self.expected}
+python3 -I -B "$work/receive-release.py" "$work/release.tar.gz" {self.sha} {self.revision} {self.expected}{option}
 test "$(readlink "$current")" = "$base/{self.revision}"
 test "$(readlink "$current-previous")" = "$base/{self.expected}"
 test "$(cat {self.receipt})" = "{self.sha}"
 echo 'RECEIPT_OK {self.sha}'""" + END
         return body, ["RELEASE_OK " + self.revision, "RECEIPT_OK " + self.sha]
+
+    def prepare(self):
+        # A heredoc would consume stdin. Execute the same fixed receiver script
+        # inside the quota and leave stdin open solely for the final decision.
+        script, markers = self.activate(await_main=digest((SCRIPTS / "activate-release.sh").read_bytes()))
+        wrapper, split, receiver = script.partition(" <<'XMU_STAGE'\n")
+        require(split and receiver.endswith(END), "Missing receiver boundary")
+        command = TX["ssh_command"]('test "$(hostname -s)" = ' + VM +
+                                    " && exec sudo -n /bin/bash -c " + shlex.quote(wrapper))
+        request = "exec /bin/bash -c " + shlex.quote(receiver.removesuffix(END)) + "\n"
+        require(len(request) < 120000, "Prepared receiver exceeds the command limit")
+        return command, request, markers
 
     def clean(self):
         body = self.start + f"""test "$(readlink "$current")" = "$base/{self.revision}"
@@ -227,3 +245,44 @@ def dispatch(release, journal, operation, body, markers):
             raise
         record(journal, release, operation, "confirmed")
         return info
+
+
+def prepared_switch(release, journal, authorize):
+    """Wait on the same pinned SSH stream. EOF or an exception withholds approval."""
+    command, request, markers = release.prepare()
+    pin = f"{release.revision} {release.expected} {release.sha}"
+    record(journal, release, "prepare", "in_flight")
+    approved = False
+    try:
+        with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              text=True, encoding="ascii", errors="replace") as process:
+            timer = threading.Timer(600, process.kill)
+            timer.start()
+            try:
+                process.stdin.write(request)
+                process.stdin.flush()
+                output = []
+                for line in process.stdout:
+                    print(line, end="", flush=True)
+                    output.append(line.rstrip("\n"))
+                    if line.startswith("READY_FOR_MAIN"):
+                        require(not approved and line == "READY_FOR_MAIN " + pin + "\n",
+                                "Unexpected readiness response")
+                        record(journal, release, "prepare", "confirmed")
+                        authorize()
+                        record(journal, release, "activate", "in_flight")
+                        approved = True
+                        process.stdin.write("ACTIVATE " + pin + "\n")
+                        process.stdin.close()
+                require(process.wait() == 0 and approved and
+                        all(output.count(marker) == 1 for marker in markers),
+                        "Missing approval or activation receipt. Inspect status before continuing")
+            finally:
+                timer.cancel()
+                if process.poll() is None:
+                    # On interruption close the channel. Never send a second switch.
+                    process.kill()
+    except BaseException:
+        record(journal, release, "activate" if approved else "prepare", "uncertain")
+        raise
+    record(journal, release, "activate", "confirmed")

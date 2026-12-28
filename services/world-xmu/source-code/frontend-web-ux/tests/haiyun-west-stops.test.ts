@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, PerspectiveCamera, Scene, Vector3 } from "three";
+import { PerspectiveCamera, Vector3 } from "three";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
 import { distance, Game, type Point } from "../src/pages/home/game";
 import {
@@ -7,38 +7,10 @@ import {
   haiyunWestStops,
   type HaiyunWestStop,
 } from "../src/pages/home/haiyun-west-stops";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { traceSteps } from "../src/pages/home/walking-exit";
 
 const frame = 1 / 60;
-
-function district(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Register the modeled steps and surrounding barriers for this tier.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
 
 function outward(stop: HaiyunWestStop, depth: number) {
   const { door, yaw } = stop;
@@ -66,7 +38,7 @@ test("west stops use the existing W07–18 keys and preserve the named terrace",
 
 for (const high of [false, true]) {
   test(`west approaches frame the modeled door and support arrival and retreat · high=${high}`, () => {
-    const game = district(high);
+    const game = campusGame(high);
     for (const stop of haiyunWestStops) {
       const { id, walk: foot, front, top, width, yaw, door } = stop;
       const firstTread = outward(stop, front - 0.07);

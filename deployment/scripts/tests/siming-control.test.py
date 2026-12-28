@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import shlex
 import subprocess
 import tempfile
 import unittest
@@ -161,6 +162,41 @@ class Transfer(unittest.TestCase):
         self.guest(d.clean()[0], fail=True)
         self.assertEqual(part.read_bytes(), b"small")
         self.assertTrue(other.is_symlink())
+
+    def test_prepared_ssh_stream_requires_matching_readiness_before_approval(self):
+        release = self.release_for(b"verified")
+        command, request, markers = release.prepare()
+        self.assertIn(tx.VM, command)
+        self.assertIn("CPUQuota=3%", command[-1])
+        self.assertIn("--await-main " + tx.digest((SCRIPTS / "activate-release.sh").read_bytes()), request)
+        self.assertNotIn("ACTIVATE ", request)
+        subprocess.run(["bash", "-n"], check=True, input=request, text=True)
+        # Exercise a real pipe with the same shell launch form used over pinned SSH.
+        pin = f"{NEW} {OLD} {release.sha}"
+        for fault in ("wrong", "disconnected", "rejected", "missing", ""):
+            calls = []
+            def approve():
+                calls.append(1)
+                if fault == "rejected":
+                    raise ValueError("main moved")
+            ready = "wrong" if fault == "wrong" else pin
+            script = f"""echo READY_FOR_MAIN {ready}
+IFS= read -r -t 5 answer || exit 1
+[[ $answer == "ACTIVATE {pin}" ]] || exit 2
+echo {markers[0]}
+echo {markers[1] if fault != "missing" else "missing"}
+"""
+            if fault == "disconnected":
+                script = "exit 0"
+            program = "exec /bin/bash -c " + shlex.quote(script) + "\n"
+            with self.subTest(fault=fault), redirect_stdout(io.StringIO()), patch.object(
+                    release, "prepare", return_value=(["/bin/bash", "-s"], program, markers)):
+                if fault:
+                    with self.assertRaises(ValueError):
+                        tx.prepared_switch(release, self.journal, approve)
+                else:
+                    tx.prepared_switch(release, self.journal, approve)
+                self.assertEqual(len(calls), int(fault not in ("wrong", "disconnected")))
 
     def test_cpu_history(self):
         def sample(age=120, avg=2, peak=3):

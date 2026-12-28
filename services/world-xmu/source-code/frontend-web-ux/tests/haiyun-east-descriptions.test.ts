@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { siteById } from "../../backend-service/social-sites";
 import { searchPlaces, walkTarget } from "../src/pages/home/campus-index";
 import { Game } from "../src/pages/home/game";
@@ -11,35 +10,7 @@ import {
   haiyunEastTarget,
 } from "../src/pages/home/haiyun-east-descriptions";
 import { haiyunEastStops } from "../src/pages/home/haiyun-east-stops";
-import { worldSections } from "../src/pages/home/scenery";
-
-function campus(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (value, key) => Reflect.get(value, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const original = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    configurable: true,
-    value: { createElement: () => canvas },
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Generate the actual district collision and stair supports at each tier.
-    }
-  } finally {
-    if (original) Object.defineProperty(globalThis, "document", original);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
+import { campusGame } from "./campus-fixture";
 
 test("all 39 exterior titles share the walking stops and retain old search IDs", () => {
   const titles = new Set<string>();
@@ -102,7 +73,7 @@ test("unrelated named and facility queries exclude east exterior meeting points"
 
 for (const high of [false, true]) {
   test(`only the modeled front side receives a nearby location cue · high=${high}`, () => {
-    const game = campus(high);
+    const game = campusGame(high);
     for (const { key, walk, door, yaw, front } of haiyunEastStops) {
       game.pitch = 0.3;
       game.view = -1.5;

@@ -34,13 +34,56 @@ class Deployment(unittest.TestCase):
                 patch.object(subprocess, "Popen", side_effect=AssertionError), redirect_stdout(io.StringIO()):
             M["main"]()
         for extra in (["--activate"], ["--logs", "existing"], ["--resume-staged", "cache.jsonl"],
+                      ["--push-main-from", "a"*40], ["--push-main-from", "a"*40, "--activate", "--logs", "new"],
                       ["--resume-staged", "cache.jsonl", "--status", "--logs", "inspect"]):
             with patch.object(sys, "argv", ["deploy-blob.py", "--service", "world-suzhou",
                     "--previous", "a"*40, "--revision", "b"*40, "--siming", "c"*40, "--archive", "file", *extra]), \
                     redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 M["main"]()
 
-    def run_fake(self, service, fail, *, resume=False):
+    def test_push_needs_reviewed_parent_and_a_fresh_activation(self):
+        options = ["deploy-blob.py", "--service", "world-xmu", "--previous", "a"*40, "--revision", "b"*40,
+                   "--siming", "a"*40, "--archive", "file", "--push-main-from"]
+        for extra in (["a"*8], ["a"*40, "--activate", "--logs", "no-gate"], ["a"*40, "--status", "--logs", "read"], ["a"*40, "--clean", "--logs", "clean"],
+                      ["a"*40, "--activate", "--resume-staged", "cache.jsonl", "--logs", "resume"]):
+            with patch.object(sys, "argv", options + extra), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                M["main"]()
+        with patch.object(sys, "argv", options + ["a"*40]), redirect_stdout(io.StringIO()), patch.dict(
+                M["main"].__globals__, plan=lambda a: (None, dict(service=a.service, revision=a.revision,
+                     size=1, digest="f"*64)), publish=Mock(side_effect=AssertionError)):
+            M["main"]()
+
+    def test_git_push_is_between_two_different_verified_pins(self):
+        args = SimpleNamespace(release_checkout=M["TX"]["ROOT"], push_main_from="a"*40)
+        spec = dict(revision="b"*40)
+        for fault in ("", "before", "push", "after"):
+            events = []
+            def healthy(s, checkout, *, push_from=None):
+                events.append("before" if push_from else "after")
+                self.assertEqual(push_from, args.push_main_from if "push" not in events else None)
+                if fault == events[-1]:
+                    raise ValueError("stale")
+            def push(command, **opts):
+                self.assertEqual(command, ["git", "push", "--no-follow-tags", "--recurse-submodules=no",
+                                           "https://github.com/leikunx/world.git", "b"*40 + ":refs/heads/main"])
+                self.assertTrue(opts["check"])
+                self.assertEqual(opts["cwd"], args.release_checkout)
+                events.append("push")
+                if fault == "push":
+                    raise subprocess.CalledProcessError(1, "git")
+            journal = SimpleNamespace(write=lambda state, **kw: events.append(state))
+            with self.subTest(fault=fault), patch.dict(M["CONTROL"], healthy=healthy), patch.object(subprocess, "run", push):
+                if fault:
+                    with self.assertRaises((ValueError, subprocess.CalledProcessError)):
+                        M["publish_main"](args, spec, journal)
+                    self.assertEqual(events[-1], fault)
+                    self.assertNotIn("switch_requested", events)
+                else:
+                    M["publish_main"](args, spec, journal)
+                    self.assertEqual(events, ["ready_for_main", "before", "push_requested", "push",
+                                              "push_ok", "after", "switch_requested"])
+
+    def run_fake(self, service, fail, *, resume=False, prepared=False):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         first = "a" * 40
@@ -55,6 +98,9 @@ class Deployment(unittest.TestCase):
                                release_checkout=M["TX"]["ROOT"])
         native = SimpleNamespace(sha=sha, parts=[b"test"], status=lambda: "verify",
                                  activate=lambda: ("go", ["ok"]) if siming else "go")
+        if prepared:
+            args.activate = True
+            args.push_main_from = "d" * 40
         actions = []
         base = "/srv/world/releases/" + service + "/"
         if resume:
@@ -88,7 +134,9 @@ class Deployment(unittest.TestCase):
                 prior = "PREVIOUS " + (base + first if active and fail != "prior" else "none") + "\n"
             return "CURRENT " + current + "\nLOCK " + lock + "\n" + prior + receipt + marker + "\n"
 
-        def healthy(pin, checkout):
+        def healthy(pin, checkout, *, push_from=None):
+            if prepared:
+                self.assertEqual(push_from, None if "push" in actions else args.push_main_from)
             if args.logs.name == "second":
                 # Even if live checks still report the old release, the first
                 # attempt owns the switch. Do not send the activation again.
@@ -99,19 +147,36 @@ class Deployment(unittest.TestCase):
             if fail == "drift" and (resume and "status" in actions or "import" in actions):
                 raise ValueError("main changed")
 
+        def prepared_switch(native, controls, authorize):
+            self.assertTrue((args.logs / "promotion.jsonl").exists())
+            actions.append("prepared")
+            authorize()
+            actions.append("activate")
+
         def transfer(*args, planned):
+            if prepared:
+                self.assertEqual(args[0].push_from, "d" * 40)
+                args[0].local_gate(wait=False)
             self.assertEqual(planned, spec)
             actions.append("cache")
             if fail == "slow":
                 raise ValueError("deadline")
 
         def stage(args, *, planned):
+            if prepared:
+                self.assertEqual(args.push_from, "d" * 40)
             self.assertEqual(planned, spec)
             actions.append("import")
             if fail == "digest":
                 raise ValueError("digest")
             return spec
 
+        def gate(*, wait):
+            if wait:
+                actions.append("tests")
+                if fail == "tests":
+                    raise ValueError("tests failed")
+        options = {"gate": gate} if prepared else {}
         with ExitStack() as stack:
             stack.enter_context(patch.object(tempfile, "gettempdir", return_value=tmp.name))
             stack.enter_context(patch.dict(M["TX"], run=transfer, environment=lambda: ("account", "region"),
@@ -119,14 +184,16 @@ class Deployment(unittest.TestCase):
             stack.enter_context(patch.dict(M["STAGE"], import_cached=stage, checked_receipt=lambda *_: "id"))
             stack.enter_context(patch.dict(M["CONTROL"], healthy=healthy, check_checkout=lambda *a: None))
             stack.enter_context(patch.dict(M["CONTROL"], dispatch=dispatch))
-            stack.enter_context(patch.dict(M["XMU"], dispatch=dispatch))
+            stack.enter_context(patch.dict(M["XMU"], dispatch=dispatch, prepared_switch=prepared_switch))
+            if prepared:
+                stack.enter_context(patch.object(subprocess, "run", lambda *a, **kw: actions.append("push")))
             stack.enter_context(patch.object(subprocess, "Popen", side_effect=AssertionError))
             stack.enter_context(redirect_stdout(io.StringIO()))
             if fail:
                 with self.assertRaises((ValueError, TimeoutError, FileExistsError)):
-                    M["publish"](args, native, spec)
+                    M["publish"](args, native, spec, **options)
             else:
-                M["publish"](args, native, spec)
+                M["publish"](args, native, spec, **options)
             journal = args.logs / "release.jsonl"
             if os.name != "nt":
                 self.assertEqual(journal.stat().st_mode & 0o777, 0o600)
@@ -140,10 +207,10 @@ class Deployment(unittest.TestCase):
                 if resume:
                     args.logs = Path(tmp.name) / "second"
                     with self.assertRaises((ValueError, FileExistsError)):
-                        M["publish"](args, native, spec)
+                        M["publish"](args, native, spec, **options)
                     self.assertEqual(actions.count("activate"), 1)
             with self.assertRaises(FileExistsError):
-                M["publish"](args, native, spec)
+                M["publish"](args, native, spec, **options)
         return actions
 
     def prior_journals(self, folder, spec, cache_id="id"):
@@ -184,6 +251,29 @@ class Deployment(unittest.TestCase):
             self.prior_journals(path.parent, spec, cache_id="another-job")
             with self.assertRaisesRegex(ValueError, "import journal"):
                 attempt(["started", "cached"])
+
+    def test_only_the_exact_public_revision_counts_for_timing(self):
+        spec = dict(service="world-xmu", revision="b"*40, previous="a"*40)
+        done = Mock()
+        done.wait.return_value = False
+        with patch.dict(M["CONTROL"], live=Mock(side_effect=[ValueError(), spec["previous"], spec["revision"]])), \
+                patch.object(M["time"], "monotonic", return_value=16.25):
+            self.assertEqual(M["observe_public"](spec, 10, done), 6.25)
+        with patch.dict(M["CONTROL"], live=lambda service: "c"*40):
+            self.assertIsNone(M["observe_public"](spec, 10, done))
+        done.wait.return_value = True
+        with patch.dict(M["CONTROL"], live=Mock(side_effect=AssertionError)):
+            self.assertIsNone(M["observe_public"](spec, 10, done))
+
+    def test_reserved_preparation_propagates_the_base_only_until_push(self):
+        self.assertEqual(self.run_fake("world-xmu", "", prepared=True),
+                         ["status", "cache", "tests", "import", "status", "prepared", "push", "activate", "status"])
+        for fail in ("slow", "tests", "digest", "partial", "drift", "busy"):
+            actions = self.run_fake("world-xmu", fail, prepared=True)
+            self.assertNotIn("push", actions)
+            self.assertNotIn("activate", actions)
+            if fail == "tests":
+                self.assertNotIn("import", actions)
 
     def test_native_handoff_and_no_uncertain_replay(self):
         for service in ("world-changsha-mingde", "world-ujs"):

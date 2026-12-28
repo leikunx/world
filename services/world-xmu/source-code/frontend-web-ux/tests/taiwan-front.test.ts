@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, PerspectiveCamera, Scene, Vector3 } from "three";
+import { PerspectiveCamera, Vector3 } from "three";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
 import { distance, Game, type Point, type WalkTarget } from "../src/pages/home/game";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { taiwanFrame } from "../src/pages/home/taiwan-camera";
 import { taiwanFront, taiwanFrontAt, taiwanKey, taiwanVisit } from "../src/pages/home/taiwan-front";
 import { walkClear, WalkingGuide } from "../src/pages/home/walking-route";
@@ -18,34 +18,6 @@ function point(u: number, v: number) {
     x: cx + Math.cos(axis) * u + Math.sin(axis) * v,
     z: cz - Math.sin(axis) * u + Math.cos(axis) * v,
   };
-}
-
-function fixture(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Drain the normal world loader for the route and camera probes.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
 }
 
 function driveGuide(game: Game, to: WalkTarget) {
@@ -99,7 +71,7 @@ function stepToward(game: Game, to: Point) {
 test.each([false, true])(
   "Taiwan Institute red-door arrival and return · high=%s",
   (high) => {
-    const game = fixture(high);
+    const game = campusGame(high);
     const [x, z] = taiwanFront.walk;
     const [u, v] = taiwanFront.look;
     const to = {

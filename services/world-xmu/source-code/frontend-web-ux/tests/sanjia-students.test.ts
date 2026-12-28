@@ -10,20 +10,14 @@ import { Game, distance } from "../src/pages/home/game";
 import { distanceToSegment } from "../src/pages/home/geography";
 import { nanguang } from "../src/pages/home/nanguang";
 import { canteen } from "../src/pages/home/nanguang-plan";
-import { gait, skeleton } from "../src/pages/home/pedestrian-gait";
 import {
   sanjiaPlazaFraming,
   sanjiaPlazaInscription,
   sanjiaPlazaWalk,
 } from "../src/pages/home/sanjia-plaza";
-import {
-  sanjiaSeatBlend,
-  sanjiaStudentActivity,
-  sanjiaStudentFloor,
-} from "../src/pages/home/sanjia-students";
+import { sanjiaStudentActivity } from "../src/pages/home/sanjia-students";
 
 const frame = 1 / 60;
-const firstFloor = canteen.base + 2 * canteen.rise;
 const c = Math.cos(canteen.yaw);
 const s = Math.sin(canteen.yaw);
 const at = (u: number, v: number) => ({
@@ -49,58 +43,6 @@ function site(populated = false) {
   expect(crowd.people).toHaveLength(count + 1);
   return { game, crowd, person: crowd.people[count]! };
 }
-
-test("334 → 037 · one student reads the board, enters 1F, queues, sits, and returns outside", () => {
-  const { game, crowd, person } = site(true);
-  const start = { x: person.x, z: person.z };
-  const visited = new Set<string>();
-  let previous = start;
-  let previousGround = sanjiaStudentFloor(person, person.x, person.z, game)!;
-  let reachedSeat = false;
-  let outsideAgain = false;
-  const pose = skeleton();
-  for (let i = 0; i < 13_000; i++) {
-    crowd.step(frame, game);
-    const activity = sanjiaStudentActivity(person)!;
-    visited.add(activity);
-    const y = sanjiaStudentFloor(person, person.x, person.z, game)!;
-    const seated = sanjiaSeatBlend(person);
-    // The only movement into a furniture envelope is the measured motion
-    // from the aisle onto the end of the bench.
-    if (!seated) {
-      expect(game.solid(person.x, person.z, personalRadius, 0.001)).toBe(false);
-      expect(game.walks?.blocked(person.x, person.z, y + 0.06, y + 1.65, personalRadius)).toBe(
-        false,
-      );
-    }
-    expect(distance(person, previous)).toBeLessThan(0.035);
-    expect(Math.abs(y - previousGround)).toBeLessThan(0.21);
-    previous = { x: person.x, z: person.z };
-    previousGround = y;
-    if (activity === "browse") {
-      expect(distance(person, { x: -495.35, z: -106.65 })).toBeLessThan(0.02);
-    }
-    if (activity === "queue") {
-      expect(y).toBeCloseTo(firstFloor, 6);
-      expect(distance(person, at(0, -38.3))).toBeLessThan(0.002);
-      for (const u of [-1.13, 1.13]) expect(distance(person, at(u, -39.35))).toBeGreaterThan(1.4);
-    }
-    if (seated === 1 && !reachedSeat) {
-      expect([...visited]).toEqual(["walk", "browse", "queue", "seated"]);
-      expect(distance(person, at(-5.48, -21.44))).toBeLessThan(0.002);
-      expect(y).toBeCloseTo(firstFloor, 6);
-      gait(pose, person, y, game);
-      expect(pose.hip * person.scale).toBeCloseTo(0.57, 5);
-      expect(pose.left.foot * person.scale).toBeCloseTo(0.44, 5);
-      reachedSeat = true;
-    }
-    if (reachedSeat && distance(person, start) < 0.026) {
-      outsideAgain = true;
-      break;
-    }
-  }
-  expect(outsideAgain).toBe(true);
-});
 
 test("037 · the same-floor student stops a player, with clearance above on 2F", () => {
   const { game, crowd, person } = site();

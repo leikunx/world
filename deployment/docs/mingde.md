@@ -19,10 +19,9 @@ OUT=$(mktemp -d)
 export WORLD_XMU_DATA_DIRECTORY="$OUT/siming"
 export WORLD_XMU_ZHANGZHOU_DATA_DIRECTORY="$OUT/zhangzhou"
 export WORLD_CHANGSHA_MINGDE_DATA_DIRECTORY="$OUT/mingde"
-for service in services/world-*; do
-  (cd "$service" && bun install --frozen-lockfile --ignore-scripts)
-done
-bun run build:dev
+bun install --cwd "services/$SERVICE" --frozen-lockfile --ignore-scripts
+# Preview only. The packager runs the complete Mingde checks.
+bun run build --service "$SERVICE"
 bun run --cwd "services/$SERVICE" test:e2e
 bun run --cwd "services/$SERVICE" test:webkit
 for test in deployment/scripts/tests/*-mingde.test.py; do python3 -I -B "$test"; done

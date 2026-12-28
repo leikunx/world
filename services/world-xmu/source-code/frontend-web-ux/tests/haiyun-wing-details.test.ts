@@ -1,3 +1,4 @@
+import { staticRays } from "./camera-occlusion";
 import { expect, test } from "bun:test";
 import { Color, Mesh, MeshBasicMaterial, Raycaster, Scene, Vector3 } from "three";
 import { apartmentCourts } from "../src/pages/home/apartment-courts";
@@ -204,6 +205,8 @@ for (const high of [false, true]) {
     );
     const additions = surfaces.filter((child) => !before.includes(child));
     expect(additions).toHaveLength(1);
+    const visibleHits = staticRays(surfaces, true);
+    const originalHits = staticRays(before, true);
     function floorAt(u: number, v: number) {
       const { x, z } = c.project(u, v);
       const grade = terrainHeight(x, z);
@@ -212,10 +215,10 @@ for (const high of [false, true]) {
     }
     function expectPaving(u: number, v: number, hex: string, elevation = 0.083) {
       const { search, grade } = floorAt(u, v);
-      const [hit] = search.intersectObjects(surfaces);
+      const [hit] = visibleHits(search);
       expect(hit?.object, `${c.ox} ${c.oz} ${u} ${v}`).toBe(additions[0]!);
       expect(Math.abs(hit!.point.y - grade - elevation)).toBeLessThan(0.004);
-      const oldHit = search.intersectObjects(before)[0];
+      const oldHit = originalHits(search)[0];
       expect(hit!.point.y - oldHit!.point.y).toBeLessThan(0.05);
       const color = new Color().fromBufferAttribute(
         additions[0]!.geometry.attributes.color!,
@@ -255,7 +258,7 @@ for (const high of [false, true]) {
         expectPaving(north ? -2.75 : 2.75, front + 5.5, "#a46e58");
         if (north) {
           const { search } = floorAt(-1.56, front + 6.13);
-          expect(search.intersectObjects(surfaces)[0]?.object).not.toBe(additions[0]!);
+          expect(visibleHits(search)[0]?.object).not.toBe(additions[0]!);
         } else {
           expectPaving(1.56, front + 6.13, "#a46e58");
         }
@@ -285,7 +288,7 @@ for (const high of [false, true]) {
       if (number === 1 || number === 3) continue;
       const [u, v] = number === 7 ? [0, -0.84] : [width / 2 + 0.55, -0.92];
       const { search } = floorAt(u, v);
-      const [hit] = search.intersectObjects(surfaces);
+      const [hit] = visibleHits(search);
       expect(hit?.object).toBe(additions[0]!);
     }
   });

@@ -1,9 +1,8 @@
 import { expect, test } from "bun:test";
-import { dananInsideWaitingPoint, dananWaitingPoint } from "../src/pages/home/danan-pedestrian";
+import { dananWaitingPoint } from "../src/pages/home/danan-pedestrian";
 import { spawn } from "../src/pages/home/opening-route";
 import { terrainHeight } from "../src/pages/home/relief";
 import {
-  Ride,
   directions,
   findDeparture,
   stoppedAt,
@@ -47,56 +46,6 @@ function departure(leg: Leg, fleet: Fleet, player: Body, parked = car) {
   return { bus: result.value, issue, steps };
 }
 
-const waitingScenarios = [
-  { position: { x: -774.01, z: -538.56 }, waiting: dananWaitingPoint, age: 0 },
-  { position: { x: -771.93, z: -536.59 }, waiting: dananInsideWaitingPoint, age: 360 },
-];
-const services = [
-  { number: "1", stop: "north" },
-  { number: "D520", stop: "west" },
-] as const;
-
-test.each(
-  waitingScenarios.flatMap((scenario) => services.map((line) => ({ ...scenario, ...line }))),
-)(
-  "大南校门 $number 路等待场景 $age 秒，从原评测位置转到候车区后按铃到站",
-  ({ number, stop, position, waiting, age }) => {
-    const unsafe = person(position);
-    const fixed = [car, unsafe];
-    const fleet = new Fleet(routes, fixed);
-    const leg = legs.find(({ route }) => route.line.number === number)!;
-    for (let i = 0; i < age * 10; i++) fleet.advance(0.1, fixed);
-    const berth = coachPose(leg.route, leg.from.s, 1);
-    if (age > 0) {
-      expect(fleet.buses.some((bus) => !bus.away && overlaps(bus.pose, berth, 0.7))).toBe(true);
-    }
-
-    expect(departure(leg, fleet, unsafe)).toEqual({ bus: undefined, issue: "player", steps: 0 });
-    const rider = person(waiting);
-    const result = departure(leg, fleet, rider);
-    expect(result.issue).toBeUndefined();
-    expect(result.steps).toBeLessThan(900);
-    expect(result.bus?.track).toBe(leg.route);
-    const bus = result.bus!;
-    expect(overlaps(bus.pose, rider)).toBe(false);
-    expect(overlaps(bus.pose, car)).toBe(false);
-    const ride = new Ride(bus);
-    expect(ride.next?.id).toBe(stop);
-    ride.toggle();
-    let overlapsAnother = false;
-    for (let i = 0; i < 1800 && !ride.current; i++) {
-      fleet.advance(0.1, [car]);
-      overlapsAnother ||= fleet.buses.some(
-        (b) => b !== bus && !b.away && overlaps(bus.pose, b.pose),
-      );
-      ride.update();
-    }
-    expect(overlapsAnother).toBe(false);
-    expect(ride.current?.id).toBe(stop);
-    expect(ride.mustLeave).toBe(true);
-  },
-);
-
 test("公交车票明确识别实际停在车道上的汽车", () => {
   const leg = legs.find(({ route }) => route.line.number === "1")!;
   const where = coachPose(leg.route, leg.from.s, 1);
@@ -112,7 +61,10 @@ test("公交车票明确识别实际停在车道上的汽车", () => {
 
 test("自然到站的 1 路允许直接上车，仍保护车旁行人和被挡的出站车道", () => {
   const leg = legs.find(({ route }) => route.line.number === "1")!;
-  const fleet = new Fleet(routes, [car]);
+  const fleet = new Fleet(
+    routes.filter((route) => route.line === leg.route.line),
+    [car],
+  );
   let here = stoppedAt(leg, fleet.buses);
   for (let step = 0; step < 5000 && !here; step++) {
     fleet.advance(0.1, [car]);

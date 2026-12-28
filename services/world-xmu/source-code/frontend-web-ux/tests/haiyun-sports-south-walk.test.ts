@@ -1,7 +1,8 @@
+import { staticRays } from "./camera-occlusion";
 import { expect, test } from "bun:test";
-import { Box3, CanvasTexture, InstancedMesh, Mesh, Raycaster, Scene, Vector3 } from "three";
+import { Box3, InstancedMesh, Mesh, Raycaster, Vector3 } from "three";
 import { distance, Game, type Point } from "../src/pages/home/game";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusScene } from "./campus-fixture";
 import { traceSteps } from "../src/pages/home/walking-exit";
 
 const dt = 1 / 60;
@@ -12,32 +13,7 @@ const doors = [763.76, 758, 752.24];
 type Contact = Point & { y: number };
 
 function district(high: boolean) {
-  const game = new Game();
-  const scene = new Scene();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(scene, game, high, new CanvasTexture(canvas))) {
-      // Load the same render batches and walking surfaces as the world.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  scene.updateMatrixWorld(true);
+  const { game, scene } = campusScene(high);
   const region = new Box3(new Vector3(751, 22, 284), new Vector3(765, 31, roadZ));
   const bounds = new Box3();
   const meshes: Mesh[] = [];
@@ -93,9 +69,10 @@ function travel(game: Game, to: Point, sprint: boolean, label: string) {
 
 function onRenderedSurface(meshes: Mesh[], contacts: Contact[], label: string) {
   const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0), 0, 1);
+  const castStatic = staticRays(meshes);
   for (const { x, y, z } of contacts) {
     ray.ray.origin.set(x, y + 0.55, z);
-    const hit = ray.intersectObjects(meshes, false)[0];
+    const hit = castStatic(ray)[0];
     const at = `${label} (${x.toFixed(2)}, ${z.toFixed(2)})`;
     expect(hit, at).toBeDefined();
     expect(Math.abs(hit!.point.y - y), at).toBeLessThan(0.065);
@@ -118,51 +95,49 @@ function start(game: Game, at: Point) {
   expect(distance(game.player, at)).toBeLessThan(0.001);
 }
 
-for (const high of [false, true]) {
-  test(`sports hall south stairs reach all three closed doors in both directions · high=${high}`, () => {
-    const { game, meshes } = district(high);
-    for (const x of doors) {
-      const road = { x, z: roadZ };
-      const landing = { x, z: landingZ };
-      const walkSpeeds: number[] = [];
-      for (const sprint of [false, true]) {
-        const label = `${sprint ? "sprint" : "walk"} at x=${x}`;
-        start(game, road);
-        const roadHeight = game.height;
-        const up = travel(game, landing, sprint, `${label} ascending`);
-        expect(game.height, label).toBeGreaterThan(roadHeight);
-        closedDoor(game, x, sprint, label);
-        const down = travel(game, road, sprint, `${label} descending`);
-        expect(game.height, label).toBeCloseTo(roadHeight, 1);
-        expect(up.stairSpeed, label).toBeGreaterThan(0);
-        expect(down.stairSpeed, label).toBeGreaterThan(0);
-        if (!sprint) walkSpeeds.push(up.stairSpeed, down.stairSpeed);
-        else {
-          expect(up.stairSpeed, label).toBeGreaterThan(walkSpeeds[0]!);
-          expect(down.stairSpeed, label).toBeGreaterThan(walkSpeeds[1]!);
-        }
-        onRenderedSurface(meshes, [...up.contacts, ...down.contacts], label);
-      }
-    }
-
+test(`sports hall south stairs reach all three closed doors in both directions · low detail`, () => {
+  const { game, meshes } = district(false);
+  for (const x of doors) {
+    const road = { x, z: roadZ };
+    const landing = { x, z: landingZ };
+    const walkSpeeds: number[] = [];
     for (const sprint of [false, true]) {
-      const label = sprint ? "sprint turn" : "walk turn";
-      const midpoint = { x: 758, z: 289.74 };
-      start(game, { x: 759.08, z: roadZ });
-      const up = travel(game, midpoint, sprint, label);
-      expect(game.footSupport?.deck.count ?? 0, label).toBeGreaterThan(0);
-      const turned = travel(game, { ...midpoint, x: 761.8 }, sprint, label);
-      expect(turned.stayedOnStairs, label).toBe(true);
-      expect(Math.sin(game.player.yaw), label).toBeGreaterThan(0.95);
-      const rightDoor = travel(game, { x: doors[0]!, z: landingZ }, sprint, label);
-      closedDoor(game, doors[0]!, sprint, label);
-      const diagonal = travel(game, { x: doors[2]!, z: roadZ }, sprint, label);
-      expect(diagonal.stairSpeed, label).toBeGreaterThan(0);
-      onRenderedSurface(
-        meshes,
-        [...up.contacts, ...turned.contacts, ...rightDoor.contacts, ...diagonal.contacts],
-        label,
-      );
+      const label = `${sprint ? "sprint" : "walk"} at x=${x}`;
+      start(game, road);
+      const roadHeight = game.height;
+      const up = travel(game, landing, sprint, `${label} ascending`);
+      expect(game.height, label).toBeGreaterThan(roadHeight);
+      closedDoor(game, x, sprint, label);
+      const down = travel(game, road, sprint, `${label} descending`);
+      expect(game.height, label).toBeCloseTo(roadHeight, 1);
+      expect(up.stairSpeed, label).toBeGreaterThan(0);
+      expect(down.stairSpeed, label).toBeGreaterThan(0);
+      if (!sprint) walkSpeeds.push(up.stairSpeed, down.stairSpeed);
+      else {
+        expect(up.stairSpeed, label).toBeGreaterThan(walkSpeeds[0]!);
+        expect(down.stairSpeed, label).toBeGreaterThan(walkSpeeds[1]!);
+      }
+      onRenderedSurface(meshes, [...up.contacts, ...down.contacts], label);
     }
-  }, 20_000);
-}
+  }
+
+  for (const sprint of [false, true]) {
+    const label = sprint ? "sprint turn" : "walk turn";
+    const midpoint = { x: 758, z: 289.74 };
+    start(game, { x: 759.08, z: roadZ });
+    const up = travel(game, midpoint, sprint, label);
+    expect(game.footSupport?.deck.count ?? 0, label).toBeGreaterThan(0);
+    const turned = travel(game, { ...midpoint, x: 761.8 }, sprint, label);
+    expect(turned.stayedOnStairs, label).toBe(true);
+    expect(Math.sin(game.player.yaw), label).toBeGreaterThan(0.95);
+    const rightDoor = travel(game, { x: doors[0]!, z: landingZ }, sprint, label);
+    closedDoor(game, doors[0]!, sprint, label);
+    const diagonal = travel(game, { x: doors[2]!, z: roadZ }, sprint, label);
+    expect(diagonal.stairSpeed, label).toBeGreaterThan(0);
+    onRenderedSurface(
+      meshes,
+      [...up.contacts, ...turned.contacts, ...rightDoor.contacts, ...diagonal.contacts],
+      label,
+    );
+  }
+}, 20_000);

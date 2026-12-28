@@ -12,7 +12,7 @@ import { furongTour } from "../src/pages/home/furong-tour";
 import { distance, Game, type Point } from "../src/pages/home/game";
 import { frameAt } from "../src/pages/home/lot-kit";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusScene } from "./campus-fixture";
 import { WalkingGuide } from "../src/pages/home/walking-route";
 import { wing } from "../src/pages/home/ziqin-frame";
 
@@ -28,33 +28,7 @@ const heading = ({ look: [u, v] }: (typeof furongPlazaPlaces)[number]) =>
   Math.atan2(u - start.x, start.z - v);
 
 function district() {
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  const game = new Game();
-  const scene = new T.Scene();
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(scene, game, true, new T.CanvasTexture(canvas))) {
-      // Use the walking scene and collision surfaces.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  scene.updateMatrixWorld(true);
-  return { game, scene };
+  return campusScene(true);
 }
 
 function walk(game: Game, from: Point, to: Point) {

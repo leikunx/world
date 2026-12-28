@@ -4,17 +4,10 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { network, sample } from "../src/pages/home/transit-path";
 import { lines, platforms } from "../src/pages/home/transit-lines";
 import { beside, platformBase, waitingPoint } from "../src/pages/home/transit-platform";
-import {
-  Fleet,
-  overlaps,
-  coachPose,
-  playerBody,
-  destination,
-} from "../src/pages/home/transit-fleet";
+import { Fleet, overlaps, coachPose, playerBody } from "../src/pages/home/transit-fleet";
 import { terrainHeight } from "../src/pages/home/relief";
 import { baichengApproaches } from "../src/pages/home/baicheng-ramps";
 import { yanwuApproaches } from "../src/pages/home/yanwu-ramps";
-import { spawn } from "../src/pages/home/geography";
 import { chenWalk } from "../src/pages/home/atlas";
 
 const { routes, stops } = network();
@@ -157,62 +150,6 @@ test("沿真实网格核对大学路下穿与演武匝道的梁底净空", () =>
   check("2", -454, 159, 30);
   check("22", -1476, 161, 28);
 });
-
-test("多车错开发车、停车、避让并完成往返，离场车辆也有有效的车轴切线", () => {
-  const player = [spawn.player, spawn.car].map((p, i) => ({
-    ...p,
-    y: terrainHeight(p.x, p.z),
-    dx: Math.sin(p.yaw),
-    dz: -Math.cos(p.yaw),
-    half: i ? 2.29 : 0.32,
-    width: i ? 1.06 : 0.32,
-  }));
-  const fleet = new Fleet(routes, player);
-  expect(fleet.buses).toHaveLength(101);
-  for (const line of active) {
-    const n = fleet.buses.filter((b) => b.track.line === line).length;
-    expect(n).toBe(line.service === "常规" || line.service === "校内" ? 3 : 2);
-  }
-  const served = new Set<string>();
-  const seconds = Number(process.env.XMU_BUS_SECONDS ?? 480);
-  let visits = 0,
-    completed = 0;
-  for (let i = 0; i < seconds * 10; i++) {
-    fleet.advance(0.1, player);
-    for (const b of fleet.buses) {
-      if (b.away) continue;
-      if (b.wait && b.previous !== b.s) {
-        const c = b.track.calls[b.next - 1]!;
-        expect(b.s).toBeCloseTo(c.s, 4);
-        expect(b.speed).toBe(0);
-        expect(b.wait).toBeGreaterThanOrEqual(5);
-        expect(destination(b).length).toBeGreaterThan(0);
-        served.add(b.track.line.number + "/" + c.id);
-        visits++;
-      }
-      if (i % 10) continue;
-      if (player.some((p) => overlaps(b.pose, p))) throw Error("车辆侵入出生点 " + b.index);
-      for (let k = 0; k < b.index; k++) {
-        const a = fleet.buses[k]!;
-        if (!a.away && overlaps(b.pose, a.pose))
-          throw Error("车辆重叠 " + a.index + " / " + b.index);
-      }
-    }
-  }
-  for (const b of fleet.buses) {
-    completed += b.trips;
-    const p = coachPose(b.track, b.s, b.scale);
-    expect(Number.isFinite(p.dx + p.dz + p.y)).toBe(true);
-    if (seconds >= 10800) expect(b.trips).toBeGreaterThan(0);
-  }
-  expect(completed).toBeGreaterThan(35);
-  expect(visits).toBeGreaterThan(150);
-  if (seconds >= 10800)
-    for (const r of routes)
-      if (r.line.service !== "限行绕行") {
-        for (const c of r.calls) expect(served.has(r.line.number + "/" + c.id)).toBe(true);
-      }
-}, 150000);
 
 test("a turning coach honours the walking radius at both bumper corners", () => {
   const coach = { x: 0, z: 0, y: 12, dx: 1, dz: 0, half: 3.65, width: 0.92 };

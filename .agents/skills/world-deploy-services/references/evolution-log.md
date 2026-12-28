@@ -1,5 +1,13 @@
 # Deployment skill changes
 
+## Coordinate verified Siming preparation with local tests
+
+Serial preparation consumed time after GitHub publication. The [combined Siming procedure](../single.md#parallel-siming-release) overlaps local testing and the private cache transfer. The [coordinator tests](../../../../deployment/scripts/tests/blob-deploy.test.py) check the two Git pins and the independent test gate. Retain the existing routes for status, group releases and published revisions. A mismatched gate, receipt or public version requires reconciliation before further writes.
+
+## Scope local verification to pending owners
+
+Single-site releases used to install and build every service. The [single-site gate](../single.md#build-locally) and [coordinated gate](shared-build.md) now share the ordered owner list with the packager. [Release tests](../../../../deployment/scripts/tests/package-world.test.ts) cover single, grouped and explicit full selections. Stop if the planned owners, test output or archives differ. Verify missing consumers separately and reconcile before handoff.
+
 ## Retired transport evidence
 
 Earlier Zhangzhou and Suzhou trials qualified temporary HTTPS uploads. Those measurements belong to the previous transport and cannot qualify Blob delivery. The former runbook, verification evidence and rollback conditions remain in the Git history before this migration.

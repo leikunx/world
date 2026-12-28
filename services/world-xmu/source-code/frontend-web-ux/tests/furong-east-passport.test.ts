@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { around, legacySites, siteById } from "../../backend-service/social-sites";
 import { furongEastGateAt, furongEastGatePlace } from "../src/pages/home/furong-east-gate";
 import { furongHomeVisit } from "../src/pages/home/furong-homes";
@@ -8,7 +7,7 @@ import { passportCollection } from "../src/pages/home/numbered-building-presenta
 import { isPassportReference, passportCandidates } from "../src/pages/home/passport-approach";
 import { campusMarket, campusMarketAt } from "../src/pages/home/public-places";
 import { tunnelZ } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { furongTunnelLandmarkId } from "../src/pages/home/tunnel-progress";
 import { walkingArea } from "../src/pages/home/walking-area";
 import { walkingLocation } from "../src/pages/home/walking-location";
@@ -17,32 +16,7 @@ import { walkClear, WalkingGuide } from "../src/pages/home/walking-route";
 let game: Game | undefined;
 function campus() {
   if (game) return game;
-  const model = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (width: number, height: number) => ({
-        data: new Uint8ClampedArray(width * height * 4),
-      }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(new Scene(), model, true, new CanvasTexture(canvas))) {
-      // Load the live floor, wall and stair collisions.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
+  const model = campusGame(true);
   game = model;
   return game;
 }

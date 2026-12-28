@@ -1,13 +1,5 @@
 import { expect, test } from "bun:test";
-import {
-  CanvasTexture,
-  InstancedMesh,
-  Mesh,
-  MeshBasicMaterial,
-  Raycaster,
-  Scene,
-  Vector3,
-} from "three";
+import { InstancedMesh, Mesh, MeshBasicMaterial, Raycaster, Scene, Vector3 } from "three";
 import { Campus, cube } from "../src/pages/home/campus";
 import { phaseTwoColleges } from "../src/pages/home/college-haiyun-phase-two";
 import { phaseTwoSites } from "../src/pages/home/college-scenes";
@@ -15,7 +7,7 @@ import { Game, type Point } from "../src/pages/home/game";
 import { pathFinish } from "../src/pages/home/path-finish";
 import { terrainHeight } from "../src/pages/home/relief";
 import { guideEntries, walkFromScene } from "../src/pages/home/scene-guide";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 
 const route = [
   [957.65, 237.83],
@@ -43,34 +35,6 @@ const route = [
   [853.3, 245.5],
   [853.38, 242.6],
 ] as const;
-
-function loadWorld(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const document = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    configurable: true,
-    value: { createElement: () => canvas },
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Include the district boundary and shared walk-surface index.
-    }
-  } finally {
-    if (document) Object.defineProperty(globalThis, "document", document);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
 
 function walk(game: Game, to: Point, sprint: boolean) {
   const distance = () => Math.hypot(to.x - game.player.x, to.z - game.player.z);
@@ -105,7 +69,7 @@ for (const high of [false, true]) {
     expect(ground(877, 189)).toBeCloseTo(15.919, 3);
     expect(ground(828, 189)).toBeCloseTo(20.119, 3);
 
-    const game = loadWorld(high);
+    const game = campusGame(high);
     const { entry } = guideEntries.get("college-film2")!;
     const [start, yaw, pitch] = walkFromScene(entry, 1);
     // Keep the original lens beyond the fence. The visitor must reach both

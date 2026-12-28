@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { teachingGate } from "../src/pages/home/east-plan";
-import { Game, type Point, type WalkTarget } from "../src/pages/home/game";
+import { type Point, type WalkTarget } from "../src/pages/home/game";
 import { gatePoint } from "../src/pages/home/gates";
 import { createHaiyunClassWalk } from "../src/pages/home/haiyun-class-walk";
 import {
@@ -10,38 +9,10 @@ import {
   haiyun202Seats,
 } from "../src/pages/home/haiyun-classroom-seating";
 import { along, haiyun } from "../src/pages/home/public-places";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { WalkingGuide } from "../src/pages/home/walking-route";
 
 const station = { x: 974.53, z: 460.88 };
-
-function loadWorld(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    configurable: true,
-    value: { createElement: () => canvas },
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Load the ordinary terrain, walls, stairs and room surfaces together.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
 
 function classPoint(u: number, v: number) {
   const [x, z] = along(haiyun, u, v);
@@ -62,7 +33,7 @@ const stationToHall = [
 ];
 
 function driver(high: boolean) {
-  const game = loadWorld(high);
+  const game = campusGame(high);
   const challenge = createHaiyunClassWalk(game);
   const dt = high ? 1 / 60 : 1 / 30;
   const gap = ({ x, z }: Point) => Math.hypot(game.player.x - x, game.player.z - z);

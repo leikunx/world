@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, PerspectiveCamera, Raycaster, Scene, Vector3 } from "three";
+import { PerspectiveCamera, Raycaster, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { gradeBuildings } from "../src/pages/home/building-grades";
 import { collegeFrames } from "../src/pages/home/college-scenes";
@@ -8,7 +8,7 @@ import { chaseState, follow } from "../src/pages/home/follow-camera";
 import { distance, Game, type Point } from "../src/pages/home/game";
 import { frameAt } from "../src/pages/home/lot-kit";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame, campusScene } from "./campus-fixture";
 import { walkClear, WalkingGuide } from "../src/pages/home/walking-route";
 
 const dt = 1 / 60;
@@ -30,35 +30,6 @@ const sites = [
   },
 ] as const;
 
-function district(high: boolean) {
-  const scene = new Scene();
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const original = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(scene, game, high, new CanvasTexture(canvas))) {
-      // Load the actual approach surfaces and nearby building collisions.
-    }
-  } finally {
-    if (original) Object.defineProperty(globalThis, "document", original);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return { scene, game };
-}
-
 function guideTo(game: Game, stop: Point, entrance: Point, pitch: number) {
   const guide = new WalkingGuide(game, { ...stop, entrance, pitch }, true);
   try {
@@ -78,7 +49,7 @@ function guideTo(game: Game, stop: Point, entrance: Point, pitch: number) {
 
 for (const high of [false, true]) {
   test(`modeled school door approaches support the final steps at ${high ? "high" : "low"} quality`, () => {
-    const { game } = district(high);
+    const game = campusGame(high);
     for (const { key, from, frame, indoors } of sites) {
       const visit = collegeThresholdVisit(key)!;
       const stop = point(visit.walk);
@@ -121,7 +92,7 @@ test("school arrival cameras frame the intended doors and signs in both views", 
   const { scene: model } = await new GLTFLoader().parseAsync(await source.arrayBuffer(), "");
   gradeBuildings(model);
   for (const high of [false, true]) {
-    const { scene, game } = district(high);
+    const { scene, game } = campusScene(high);
     scene.add(model);
     scene.updateMatrixWorld(true);
     for (const { key, frame, plaque } of sites) {

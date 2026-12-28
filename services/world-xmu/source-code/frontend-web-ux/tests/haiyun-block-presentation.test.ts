@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { siteById } from "../../backend-service/social-sites";
 import { Game } from "../src/pages/home/game";
 import {
@@ -8,7 +7,7 @@ import {
   haiyunBlockReference,
   haiyunBlockTarget,
 } from "../src/pages/home/haiyun-block-presentation";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 
 const records = [
   ["seaside-N03", "N03", 932, 208],
@@ -18,34 +17,6 @@ const records = [
   ["east-3", "P438", 840, 472],
   ["east-5", "P439", 778, 400],
 ] as const;
-
-function campus(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (value, key) => Reflect.get(value, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    configurable: true,
-    value: { createElement: () => canvas },
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Use the active district's real walls, approach paths, and collision index.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
 
 test("the six labels preserve catalog identity and explicitly describe exterior references", () => {
   for (const [key, code, x, z] of records) {
@@ -75,7 +46,7 @@ test("the six labels preserve catalog identity and explicitly describe exterior 
 
 for (const high of [false, true]) {
   test(`location cues stay on the verified exterior side · high=${high}`, () => {
-    const game = campus(high);
+    const game = campusGame(high);
     for (const [key] of records) {
       const { x, z } = haiyunBlockTarget(key)!;
       game.player = { x, z, yaw: 1.23 };

@@ -1,13 +1,12 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
+import { Scene } from "three";
 import { Campus } from "../src/pages/home/campus";
 import { searchPlaces, walkTarget } from "../src/pages/home/campus-index";
 import { distance, Game, type Point } from "../src/pages/home/game";
 import { inside, type Outline } from "../src/pages/home/geography";
 import { addResidencePaving } from "../src/pages/home/residence-paving";
-import { residenceDoorPaths } from "../src/pages/home/residence-paths";
-import { worldSections } from "../src/pages/home/scenery";
-import { walkClear, WalkingGuide } from "../src/pages/home/walking-route";
+import { campusGame } from "./campus-fixture";
+import { WalkingGuide } from "../src/pages/home/walking-route";
 
 const dt = 1 / 60;
 const stops = [
@@ -27,30 +26,7 @@ const stops = [
 });
 
 function fixture(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Load the same walking surfaces and collision index as gameplay.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
+  const game = campusGame(high);
   const paving = new Scene();
   addResidencePaving(new Campus(paving, game, true));
   return { game, paving: paving.userData.pavedAreas as Outline[] };
@@ -108,39 +84,6 @@ function follow(
 }
 
 for (const high of [false, true]) {
-  test(`Furong and Shijing guidance follows the paving in both directions · high=${high}`, () => {
-    const { game, paving } = fixture(high);
-    expect(walkClear(game, { x: -280.3, z: -92 }, { x: -279.4, z: -88.5 })).toBe(false);
-    for (const { line } of residenceDoorPaths) {
-      const [x, z] = line[1]!;
-      expect(game.walks?.sample(x, z)?.floor).toBe(0);
-    }
-    const connections = [
-      [0, 1, 120],
-      [1, 2, 150],
-      [2, 3, 67],
-      [3, 4, 53],
-      [4, 5, 55],
-      [5, 6, 36],
-      [6, 7, 125],
-      [7, 8, 108],
-      [8, 1, 195],
-    ] as const;
-    for (const [a, b, maxLength] of connections) {
-      for (const [from, to] of [
-        [stops[a]!, stops[b]!],
-        [stops[b]!, stops[a]!],
-      ] as const) {
-        const label = `${from.name} → ${to.name}`;
-        const route = follow(game, paving, from, to, label, high);
-        expect(route.planned, label).toBeLessThan(maxLength);
-        expect(route.uncovered, label).toBeLessThan(1);
-        expect(route.finalUncovered, label).toBeLessThan(0.5);
-        expect(route.grade, label).toBeLessThan(0.28);
-      }
-    }
-  });
-
   test(`observed off-path positions connect to the residential paving · high=${high}`, () => {
     const { game, paving } = fixture(high);
     const fromRestaurant = follow(

@@ -85,8 +85,8 @@ export WORLD_XMU_ZHANGZHOU_DATA_DIRECTORY="$OUT/zhangzhou-data"
 Set `EXPECTED=none` only for a verified first installation. On upgrades set `EXPECTED=$(world_live world-xmu-zhangzhou)`. Review changes against main and the installed revision. Run the local checks with Chrome and, on a Mac with Xcode and an iOS 26 or newer simulator, run `bun run --cwd services/world-xmu-zhangzhou test:ios` after the build.
 
 ```sh
-for service in services/world-*; do (cd "$service" && bun install --frozen-lockfile --ignore-scripts); done
-bun run build:dev
+bun install --cwd services/world-xmu-zhangzhou --frozen-lockfile --ignore-scripts
+bun run build --service world-xmu-zhangzhou
 bun run --cwd services/world-xmu-zhangzhou test:e2e
 for test_script in deployment/scripts/tests/*-zhangzhou.test.py; do
   python3 -I -B "$test_script"
@@ -96,7 +96,7 @@ ARCHIVE="$OUT/world-xmu-zhangzhou-$REVISION.tar.gz"
 (cd "$OUT" && shasum -a 256 -c "world-xmu-zhangzhou-$REVISION.tar.gz.sha256")
 ```
 
-The [packager](../scripts/package-zhangzhou.ts) repeats frozen installs and the root build in a clean checkout. It checks resource reconstruction, compressed bytes and the 100,000-byte client file limit. For an upgrade, an optional third argument points to the previous local service directory containing `dist/client` built from `EXPECTED`. Use it only after comparing with the installed manifest. The receiver verifies every byte-identical file in `REUSE` against the active release. Use a full archive when uncertain.
+The [packager](../scripts/package-zhangzhou.ts) installs frozen dependencies and runs root `bun run build:dev --service world-xmu-zhangzhou` in a clean checkout. It checks resource reconstruction, compressed bytes and the 100,000-byte client file limit. For an upgrade, an optional third argument points to the previous local service directory containing `dist/client` built from `EXPECTED`. Use it only after comparing with the installed manifest. The receiver verifies every byte-identical file in `REUSE` against the active release. Use a full archive when uncertain.
 
 Publish the exact reviewed commit by fast-forward when authorized. Confirm that `origin` points to the World repository. If main or a live revision moves, reconcile the changes, refresh pins and repeat affected checks. Never force-push.
 

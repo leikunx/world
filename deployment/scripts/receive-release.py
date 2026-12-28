@@ -337,7 +337,7 @@ def publish(stage, releases, controls, revision, checksum, digests, *, script=SC
     return metadata / script
 
 
-def receive(path, checksum, revision, expected):
+def receive(path, checksum, revision, expected, *, await_main=None):
     require(path.is_absolute(), "Expected an absolute archive path")
     require(re.fullmatch("[a-f0-9]{64}", checksum), "Expected a SHA-256")
     for value in (revision, expected):
@@ -364,22 +364,29 @@ def receive(path, checksum, revision, expected):
             with tempfile.TemporaryFile(dir=stage) as archive:
                 snapshot(path, checksum, archive)
                 digests = unpack(archive, stage, revision, old)
+            env = {"LC_ALL": "C", "PATH": "/usr/sbin:/usr/bin:/sbin:/bin"}
+            if await_main is not None:
+                # Do not run an older installer which could ignore the approval gate.
+                require(re.fullmatch("[a-f0-9]{64}", await_main) and
+                        digests["deploy/" + SCRIPT] == await_main, "Unexpected gated installer")
+                env["WORLD_XMU_AWAIT_MAIN"] = checksum
             controls.mkdir(mode=0o700, exist_ok=True)
             trusted(controls, directory=True)
             preserve_legacy(old, controls / expected, stage)
             script = publish(stage, releases, controls, revision, checksum, digests)
         subprocess.run(
             ["/bin/bash", str(script), revision, expected, str(fd)],
-            check=True, pass_fds=(fd,), cwd="/", env={"LC_ALL": "C", "PATH": "/usr/sbin:/usr/bin:/sbin:/bin"}
+            check=True, pass_fds=(fd,), cwd="/", env=env
         )
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 5 or os.geteuid() != 0:
+    gated = len(sys.argv) == 7 and sys.argv[5] == "--await-main"
+    if (len(sys.argv) != 5 and not gated) or os.geteuid() != 0:
         sys.exit("Run as root: receive-release.py /path/archive.tar.gz sha256 commit expected-current")
     os.umask(0o022)
     try:
-        receive(Path(sys.argv[1]), *sys.argv[2:])
+        receive(Path(sys.argv[1]), *sys.argv[2:5], await_main=sys.argv[6] if gated else None)
     except (OSError, ValueError, KeyError, TypeError, EOFError, zlib.error, tarfile.TarError,
             subprocess.CalledProcessError) as error:
         sys.exit(f"Release rejected: {error}")

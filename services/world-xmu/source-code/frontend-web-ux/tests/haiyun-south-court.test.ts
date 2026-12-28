@@ -1,3 +1,4 @@
+import { staticRays } from "./camera-occlusion";
 import { expect, test } from "bun:test";
 import { Mesh, PerspectiveCamera, Raycaster, Scene, Vector3 } from "three";
 import { Campus } from "../src/pages/home/campus";
@@ -50,9 +51,10 @@ for (const high of [false, true]) {
 
     const down = new Vector3(0, -1, 0);
     const ray = new Raycaster(new Vector3(), down, 0, 160);
+    const castStatic = staticRays([mesh]);
     function hitsAt(x: number, z: number) {
       ray.set(new Vector3(x, terrainHeight(x, z) + 1, z), down);
-      return ray.intersectObject(mesh, false);
+      return castStatic(ray);
     }
     for (let x = 1282.19; x < 1310; x += 0.47)
       for (let z = 604.31; z < 643; z += 0.43) {
@@ -107,7 +109,7 @@ for (const high of [false, true]) {
     ]) {
       const target = surface(center);
       ray.set(eye, target.clone().sub(eye).normalize());
-      const visible = ray.intersectObject(mesh, false)[0]!;
+      const visible = castStatic(ray)[0]!;
       expect(visible.point.distanceTo(target)).toBeLessThan(0.004);
     }
   });

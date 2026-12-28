@@ -11,11 +11,11 @@ import {
   dongyuanVisit,
 } from "../src/pages/home/dongyuan-fronts";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
-import { distance, Game } from "../src/pages/home/game";
+import { distance } from "../src/pages/home/game";
 import { huaqiaoRoofs } from "../src/pages/home/huaqiao";
 import { frameAt } from "../src/pages/home/lot-kit";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame, campusScene } from "./campus-fixture";
 import { WalkingGuide } from "../src/pages/home/walking-route";
 
 const dt = 1 / 60;
@@ -23,35 +23,6 @@ const court = { x: -385.57, z: -238.33 };
 const gate = { x: -357.53, z: -355.33 };
 const neighboringLot = { x: -317.61, z: -204.06 };
 const point = ([x, z]: [number, number]) => ({ x, z });
-
-function district(high: boolean) {
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const original = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  const game = new Game();
-  const scene = new T.Scene();
-  try {
-    for (const _ of worldSections(scene, game, high, new T.CanvasTexture(canvas))) {
-      // Load the ordinary outdoor collision and scene geometry.
-    }
-  } finally {
-    if (original) Object.defineProperty(globalThis, "document", original);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return { game, scene };
-}
 
 test("the two dining records share outside guidance and preserve the adjacent references", () => {
   expect(dongyuanVisit("p389983")).toBe(dongyuanDiningFront);
@@ -71,7 +42,7 @@ test("the two dining records share outside guidance and preserve the adjacent re
 
 for (const high of [false, true]) {
   test(`each exterior is reachable from the gate and court at ${high ? "high" : "low"} quality`, () => {
-    const { game } = district(high);
+    const game = campusGame(high);
     for (const front of dongyuanFronts) {
       const walk = point(front.walk);
       const entrance = point(front.look);
@@ -114,7 +85,7 @@ for (const high of [false, true]) {
 }
 
 test("the sign and the canopies are visible on the modeled approach and from the arrival frame", async () => {
-  const { game, scene } = district(true);
+  const { game, scene } = campusScene(true);
   const source = Bun.file(new URL("../public/assets/siming.glb", import.meta.url));
   const { scene: model } = await new GLTFLoader().parseAsync(await source.arrayBuffer(), "");
   gradeBuildings(model);
@@ -168,7 +139,7 @@ test("the sign and the canopies are visible on the modeled approach and from the
 });
 
 test("the arrival camera clears the gold lettering above standing avatars on desktop and portrait screens", async () => {
-  const { game } = district(true);
+  const game = campusGame(true);
   const { walk, look, lookY, pitch } = dongyuanFamilyFront;
   const mark = point(look);
   const frame = frameAt(...look, huaqiaoRoofs[2]![2]);

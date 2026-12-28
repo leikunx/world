@@ -1,8 +1,7 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { distance, Game, type Point } from "../src/pages/home/game";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { traceSteps } from "../src/pages/home/walking-exit";
 import { xiliGate } from "../src/pages/home/xili-approach";
 import { xiliLandingHint } from "../src/pages/home/xili-landing";
@@ -42,34 +41,6 @@ const path = [
   streetCorner,
 ];
 
-function loadWorld(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    configurable: true,
-    value: { createElement: () => canvas },
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Load the same clipped walls, stair supports and foliage as play.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
-
 function move(game: Game, to: Point, dt: number) {
   for (let i = 0; i * dt < 12 && distance(game.player, to) > 0.045; i++) {
     game.view = Math.atan2(to.x - game.player.x, game.player.z - to.z);
@@ -80,7 +51,7 @@ function move(game: Game, to: Point, dt: number) {
 
 for (const high of [false, true]) {
   test(`the Xili street stair leads around the terrace and back to the street (${high ? "high" : "low"})`, () => {
-    const game = loadWorld(high);
+    const game = campusGame(high);
     for (const [way, dt] of [
       [path, 1 / 60],
       [[...path].reverse(), 1 / 30],

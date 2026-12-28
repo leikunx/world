@@ -338,7 +338,7 @@ def new_job(mode, service, revision, data):
     return job
 
 
-def review(service, revision, previous, siming, archive, checkout):
+def review(service, revision, previous, siming, archive, checkout, *, push_from=None):
     CONTROL["validate_pins"](service, revision, previous, siming)
     target = CONTROL["RX"]["Target"](service)
     site = CONTROL["check_checkout"](checkout, target)
@@ -346,7 +346,7 @@ def review(service, revision, previous, siming, archive, checkout):
     data = CONTROL["reviewed_archive"](archive, service, revision, previous, siming)
     spec = dict(service=service, action="stage", revision=revision, previous=previous,
                 siming=siming, site=site, size=len(data), digest=P["sha"](data))
-    CONTROL["healthy"](spec, checkout)
+    CONTROL["healthy"](spec, checkout, push_from=push_from)
     return spec, data
 
 
@@ -390,6 +390,8 @@ def main():
 
 def run(args, probe, release, *, planned=None):
     registered(args.service)
+    push_from = getattr(args, "push_from", None)
+    require(push_from is None or (not probe and planned is not None), "Expected a coordinated release")
     preflight = time.monotonic()
     checkout = args.release_checkout.resolve(strict=True)
     account, region = environment()
@@ -404,11 +406,14 @@ def run(args, probe, release, *, planned=None):
             trials = args.trials or 5
         else:
             revision, trials = args.revision, 1
-            spec, data = review(args.service, *release, checkout)
+            spec, data = review(args.service, *release, checkout, push_from=push_from)
             require(planned is None or spec == planned, "Package changed after the local plan")
         version, store = check.result(), publisher.result()
     if os.name == "nt" and isinstance(store, Publisher):
         store.clock_offset_ns = guest_clock()
+    if push_from is not None:
+        # A failure during Azure or SSH preflight must still stop the first PUT.
+        args.local_gate(wait=False)
     journal = Journal(args.journal, checkout)
     pins = {} if probe else {name: spec[name] for name in ("previous", "siming", "site")}
     journal.write("started", mode=args.mode, style=args.style, service=args.service, trials=trials,
@@ -440,7 +445,7 @@ def run(args, probe, release, *, planned=None):
             if probe:
                 final_cpu.result()
             else:
-                CONTROL["healthy"](spec, checkout)
+                CONTROL["healthy"](spec, checkout, push_from=push_from)
     except BaseException:
         journal.write("uncertain", completed=len(results))
         raise

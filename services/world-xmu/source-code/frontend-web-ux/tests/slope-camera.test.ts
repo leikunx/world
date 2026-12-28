@@ -5,7 +5,7 @@ import { gradeBuildings } from "../src/pages/home/building-grades";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
 import { Game } from "../src/pages/home/game";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 
 const dt = 1 / 60;
 const aspects = [1360 / 800, 390 / 844];
@@ -13,31 +13,7 @@ const lingfeng4 = -1.2467475856709782;
 const lingfeng9 = 2.098958989682257;
 
 function district() {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(new T.Scene(), game, true, new T.CanvasTexture(canvas))) {
-      /* drain */
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
+  return campusGame(true);
 }
 
 function place(game: Game, x: number, z: number, yaw: number, pitch: number) {

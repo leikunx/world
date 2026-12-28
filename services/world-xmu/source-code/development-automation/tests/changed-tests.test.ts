@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { changedTests } from "../changed-tests";
+import { changedTests, testsForPaths, testFiles } from "../changed-tests";
 
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), "xmu-change-fixture-"));
@@ -34,7 +34,6 @@ function fixture() {
       "fixture",
     );
   }
-  git("init", "-q");
   write("camera.ts", "export const eye = 1");
   write("scene/index.ts", 'export { eye } from "../camera"');
   write("tests/scene.test.ts", 'import { eye } from "../scene"; console.log(eye)');
@@ -42,12 +41,11 @@ function fixture() {
   write("tests/runtime.test.ts", 'await import("../camera")');
   write("tests/types.test.ts", 'import type { eye } from "../camera"');
   write("tests/unrelated.test.mjs");
-  commit();
   return {
     write,
     git,
     commit,
-    source,
+    service,
     plan: (base = "HEAD") => changedTests(service, base),
     [Symbol.dispose]() {
       rmSync(root, { recursive: true, force: true });
@@ -55,41 +53,79 @@ function fixture() {
   };
 }
 
-test("select runtime imports, re-exports and raw source reads across Git states", () => {
+test("runtime imports, re-exports and raw source reads select consumers but type-only imports do not", () => {
   using project = fixture();
-  project.write("../not-code/reviewer_reports/report.md");
-  project.write("../../../services/other-service/package.json");
-  expect(project.plan().tests).toEqual([]);
-  project.write("camera.ts", "export const eye = 2");
-  const expected = [
+  const plan = testsForPaths(project.service, ["services/world-xmu/source-code/camera.ts"], "HEAD");
+  expect(plan.tests).toEqual([
     "source-code/tests/runtime.test.ts",
     "source-code/tests/scene.test.ts",
     "source-code/tests/worker.test.ts",
-  ];
-  expect(project.plan().tests).toEqual(expected);
+  ]);
+});
+
+test("Git includes staged, unstaged and new files and excludes reports and other services", () => {
+  using project = fixture();
+  project.git("init", "-q");
+  project.commit();
+  project.write("../not-code/reviewer_reports/report.md");
+  project.write("../../../services/other-service/package.json");
+  project.write("camera.ts", "export const eye = 2");
   project.git("add", "services/world-xmu/source-code/camera.ts");
   project.write("tests/new case.test.ts");
-  expect(project.plan().tests).toEqual(["source-code/tests/new case.test.ts", ...expected]);
+  project.write("tests/unrelated.test.mjs", "// unstaged");
+  expect(project.plan().tests).toEqual([
+    "source-code/tests/new case.test.ts",
+    "source-code/tests/runtime.test.ts",
+    "source-code/tests/scene.test.ts",
+    "source-code/tests/unrelated.test.mjs",
+    "source-code/tests/worker.test.ts",
+  ]);
+});
+
+test("a comparison against the previous commit sees the deleted side of a rename", () => {
+  using project = fixture();
+  project.git("init", "-q");
+  project.commit();
+  renameSync(
+    join(project.service, "source-code/camera.ts"),
+    join(project.service, "source-code/tests/moved.test.ts"),
+  );
   project.commit();
   expect(project.plan().tests).toEqual([]);
-  expect(project.plan("HEAD^").tests).toEqual(["source-code/tests/new case.test.ts", ...expected]);
+  expect(project.plan("HEAD^").full).toBe(true);
   expect(() => project.plan("missing-base")).toThrow();
 });
 
-test("a second unmapped change, asset, shared library or rename requires the full suite", () => {
+test("a second unmapped change, asset or shared library requires the full suite", () => {
   using project = fixture();
-  project.write("tests/unrelated.test.mjs", "// edit");
-  expect(project.plan().tests).toEqual(["source-code/tests/unrelated.test.mjs"]);
+  project.write("unused.ts");
+  const edit = "services/world-xmu/source-code/tests/unrelated.test.mjs";
+  const plan = (...extra: string[]) => testsForPaths(project.service, [edit, ...extra], "HEAD");
+  expect(plan().tests).toEqual(["source-code/tests/unrelated.test.mjs"]);
   for (const file of [
-    "unused.ts",
-    "terrain.glb",
-    "../bun.lock",
-    "../../../services-libraries/engine.ts",
+    "services/world-xmu/source-code/unused.ts",
+    "services/world-xmu/source-code/terrain.glb",
+    "services/world-xmu/bun.lock",
+    "services-libraries/engine.ts",
   ]) {
-    project.write(file);
-    expect(project.plan().full).toBe(true);
-    rmSync(join(project.source, file));
+    expect(plan(file).full).toBe(true);
   }
-  renameSync(join(project.source, "camera.ts"), join(project.source, "moved.ts"));
-  expect(project.plan().full).toBe(true);
+});
+
+test("the full suite finds Bun test and spec names and leaves Playwright to test:e2e", () => {
+  using project = fixture();
+  const expected = [];
+  for (const suffix of [".test", ".spec", "_test", "_spec"]) {
+    for (const ext of ["js", "jsx", "ts", "tsx", "cjs", "mjs", "cts", "mts"]) {
+      const file = "naming/example" + suffix + "." + ext;
+      project.write(file);
+      expected.push("source-code/" + file);
+    }
+  }
+  project.write("naming/example.e2e.ts");
+  project.write("naming/example-test.ts");
+  project.write("naming/test.ts");
+  expect(testFiles(project.service).filter((file) => file.includes("/naming/"))).toEqual(
+    expected.sort(),
+  );
 });

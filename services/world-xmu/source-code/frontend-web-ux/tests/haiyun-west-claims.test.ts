@@ -1,5 +1,4 @@
 import { afterEach, beforeAll, beforeEach, expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { simingSites } from "../../backend-service/social-server";
 import { around, byKey, type Site } from "../../backend-service/social-sites";
 import { CampusLife } from "../src/pages/home/campus-life";
@@ -7,7 +6,7 @@ import { locationOf } from "../src/pages/home/campus-link";
 import { distance, Game, type Point } from "../src/pages/home/game";
 import { passportSiteName } from "../src/pages/home/numbered-building-presentation";
 import { passportArrivalSite, passportCandidates } from "../src/pages/home/passport-approach";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { StampBook } from "../src/pages/home/stamp-book";
 
 const pose = (x: number, z: number) => ({ x, z });
@@ -49,30 +48,9 @@ function restoreDocument(previous: PropertyDescriptor | undefined) {
   else Reflect.deleteProperty(globalThis, "document");
 }
 
-const model = new Game();
+let model: Game;
 beforeAll(() => {
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(new Scene(), model, true, new CanvasTexture(canvas))) {
-      // Load the actual stair supports, buildings and fences.
-    }
-  } finally {
-    restoreDocument(previous);
-  }
+  model = campusGame(true);
 });
 
 beforeEach(() => {

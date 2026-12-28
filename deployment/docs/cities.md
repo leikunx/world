@@ -36,12 +36,9 @@ EXPECTED=$(live_world "$CITY")
 For the first installation use `EXPECTED=none` in place of the final command after checking the service is absent. A failed HTTP request alone cannot establish this.
 
 ```sh
-for directory in services/*; do
-  if test -f "$directory/package.json"; then
-    (cd "$directory" && bun install --frozen-lockfile --ignore-scripts)
-  fi
-done
-bun run build:dev
+bun install --cwd "services/$CITY" --frozen-lockfile --ignore-scripts
+# Skip the preview build when a verified client matches this revision and origin.
+bun run build --service "$CITY"
 bun run --cwd "services/$CITY" test:e2e
 # Use a disposable iPhone simulator on a Mac with Xcode.
 bun run --cwd "services/$CITY" test:ios
@@ -51,7 +48,7 @@ done
 bun --no-env-file deployment/scripts/package-city.ts "$REVISION" "$OUT" "$CITY"
 ```
 
-The packager repeats the root build in a fresh local checkout, checks entry points, lazy modules, models and precompressed files, and rejects unexpected files and client files of 100,000 bytes or more. Compare the archive with the local build. Publish the reviewed commit by a normal fast-forward when authorized. Check main, the live city and Siming again first. Reconcile any concurrent changes and refresh checks and pins before continuing.
+The packager runs the root development build once for the selected cities in a fresh local checkout, checks entry points, lazy modules, models and precompressed files, and rejects unexpected files and client files of 100,000 bytes or more. Compare the archive with the local build. Publish the reviewed commit by a normal fast-forward when authorized. Check main, the live city and Siming again first. Reconcile any concurrent changes and refresh checks and pins before continuing.
 
 ## Incremental package
 

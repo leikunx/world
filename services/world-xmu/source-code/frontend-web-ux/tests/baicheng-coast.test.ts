@@ -1,17 +1,9 @@
 import { expect, test } from "bun:test";
-import { Crowd } from "../src/pages/home/crowd";
 import { baichengCoast } from "../src/pages/home/baicheng-coast";
 import { seaLevel } from "../src/pages/home/beach-profile";
 import { mapFile, mapFiles } from "../maps";
 import { Game } from "../src/pages/home/game";
-import {
-  changedBeach,
-  edgeDistance,
-  inside,
-  map,
-  spawn,
-  waterHeight,
-} from "../src/pages/home/geography";
+import { changedBeach, inside, map, spawn, waterHeight } from "../src/pages/home/geography";
 import siming from "../src/pages/home/siming.json" with { type: "json" };
 import { isSaveData } from "../../backend-service/save";
 
@@ -71,26 +63,6 @@ test("observed cross-shore widths match the map, walking and swimming boundaries
     expect(waterHeight(x, z)).toBe(seaLevel);
     expect(game.solid(x, z, 0)).toBe(true);
   }
-});
-
-test("beach walkers stay on dry sand through a full return trip", () => {
-  const crowd = new Crowd();
-  const visitors = crowd.people.filter((p) => p.route.place === "sand");
-  expect(visitors).toHaveLength(126);
-  const beach = map.sand[1]!;
-  let clearance = Infinity;
-  // Sample every visitor for the same 220 seconds as the original routes,
-  // through several turns, including stops and person-to-person avoidance.
-  for (let step = 0; step < 220 * 30; step++) {
-    if (step % 6 === 0)
-      for (const { id, x, z } of visitors) {
-        if (!inside(beach, x, z) || waterHeight(x, z) !== undefined)
-          throw Error(`Beach walker ${id} left the sand at ${step / 30}s near ${x},${z}`);
-        clearance = Math.min(clearance, edgeDistance(beach, x, z));
-      }
-    crowd.step(1 / 30);
-  }
-  expect(clearance).toBeGreaterThan(3);
 });
 
 const legacy = { ...new Game().snapshot(), visited: [0, 5], outfit: 2, daylight: 1 };

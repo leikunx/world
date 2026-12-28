@@ -1,9 +1,8 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { directoryPlaces, walkTarget } from "../src/pages/home/campus-index";
 import { Game, distance, type Point } from "../src/pages/home/game";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { coachGap } from "../src/pages/home/transit-camera";
 import {
   Fleet,
@@ -79,32 +78,7 @@ type Site = (typeof sites)[number];
 let collisionMap: Game | undefined;
 function district() {
   if (collisionMap) return collisionMap;
-  const context = new Proxy(
-    {
-      createImageData: (width: number, height: number) => ({
-        data: new Uint8ClampedArray(width * height * 4),
-      }),
-      measureText: () => ({ width: 1 }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  const game = new Game();
-  try {
-    for (const _ of worldSections(new Scene(), game, true, new CanvasTexture(canvas))) {
-      // Include roadside obstacles, bridges and walk surfaces from every section.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
+  const game = campusGame(true);
   for (const stop of stops.values()) game.obstacles.push(...furniture(stop));
   collisionMap = game;
   return collisionMap;

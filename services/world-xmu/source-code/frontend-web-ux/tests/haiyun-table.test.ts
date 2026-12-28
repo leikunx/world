@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { Box3, CanvasTexture, PerspectiveCamera, Scene, Vector3 } from "three";
+import { Box3, PerspectiveCamera, Scene, Vector3 } from "three";
 import { distance, Game, type Point } from "../src/pages/home/game";
 import {
   atHaiyunCounter,
@@ -10,36 +10,8 @@ import {
 } from "../src/pages/home/haiyun-table";
 import { createHaiyunTray } from "../src/pages/home/haiyun-tray";
 import { qinyeCamera } from "../src/pages/home/qinye-camera";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { traceSteps } from "../src/pages/home/walking-exit";
-
-function loadWorld(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    configurable: true,
-    value: { createElement: () => canvas },
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Load the same shell, kitchen glazing and table footprints as play.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
 
 function walk(game: Game, points: readonly Point[], dt: number) {
   const relocations = game.relocations;
@@ -56,7 +28,7 @@ function walk(game: Game, points: readonly Point[], dt: number) {
 
 for (const high of [false, true]) {
   test(`first hall window seating follows the existing counter and west aisle (${high ? "high" : "low"})`, () => {
-    const game = loadWorld(high);
+    const game = campusGame(high);
     const table = createHaiyunTable(game);
     const dt = high ? 1 / 60 : 1 / 30;
 
@@ -108,7 +80,7 @@ for (const high of [false, true]) {
 }
 
 test("the seated first-person camera keeps both complete trays in frame", () => {
-  const game = loadWorld(true);
+  const game = campusGame(true);
   const seat = createHaiyunTable(game);
   expect(game.walkTo(haiyunChair.approach, 0)).toBe(true);
   expect(seat.enter()).toBe(true);

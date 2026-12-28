@@ -1,12 +1,11 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { around, siteById, sites } from "../../backend-service/social-sites";
 import { directoryPlaces, walkTarget } from "../src/pages/home/campus-index";
 import { chemistryLinkFooting } from "../src/pages/home/chemistry-link-status";
 import { Game } from "../src/pages/home/game";
 import { isPassportReference, passportCandidates } from "../src/pages/home/passport-approach";
 import { campusBank, campusBankAt } from "../src/pages/home/public-places";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { region, regions, StampBook } from "../src/pages/home/stamp-book";
 
 function nearby(game: Game) {
@@ -16,30 +15,7 @@ function nearby(game: Game) {
 let loaded: Game | undefined;
 function district() {
   if (loaded) return loaded;
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const original = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, true, new CanvasTexture(canvas))) {
-      // Load the same floor and landing support used by the game.
-    }
-  } finally {
-    if (original) Object.defineProperty(globalThis, "document", original);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
+  const game = campusGame(true);
   loaded = game;
   return game;
 }

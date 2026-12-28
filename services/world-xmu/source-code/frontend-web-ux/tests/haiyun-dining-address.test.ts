@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, PerspectiveCamera, Scene, Vector3 } from "three";
+import { PerspectiveCamera, Vector3 } from "three";
 import { arrivalFraming } from "../src/pages/home/atlas";
 import { campusPlaces, searchPlaces, walkStart, walkTarget } from "../src/pages/home/campus-index";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
@@ -10,7 +10,7 @@ import {
   haiyunDiningTarget,
 } from "../src/pages/home/haiyun-dining-address";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { walkClear, WalkingGuide } from "../src/pages/home/walking-route";
 
 const target = haiyunDiningTarget("b390040")!;
@@ -18,34 +18,6 @@ const secondTarget = haiyunDiningTarget("b390043")!;
 const sevenExterior = { x: 1197.28, z: -453.17 };
 const libraryApron = { x: 1084, z: -265.75 };
 const dt = 1 / 60;
-
-function loadCampus(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (value, key) => Reflect.get(value, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Use the active district's real obstacles, terrain and entrance opening.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
 
 test("098 keeps both university map records and uses one playable destination", () => {
   const records = campusPlaces.filter(({ key }) => canonicalHaiyunDiningKey(key) === target.key);
@@ -126,7 +98,7 @@ function followTo(
 
 for (const high of [false, true]) {
   test(`the library route arrives facing an open first-hall door · high=${high}`, () => {
-    const game = loadCampus(high);
+    const game = campusGame(high);
     expect(walkClear(game, target, { x: target.x, z: target.entrance.z - 4 })).toBe(true);
     for (const sprint of [false, true]) {
       const relocations = followTo(game, libraryApron, target, sprint, Math.PI);
@@ -153,7 +125,7 @@ for (const high of [false, true]) {
 
 for (const high of [false, true]) {
   test(`the route from 7 ends facing the second hall and its central aisle · high=${high}`, () => {
-    const game = loadCampus(high);
+    const game = campusGame(high);
     const { x, z } = secondTarget.entrance;
     expect(walkClear(game, secondTarget, { x, z: z - 10 })).toBe(true);
     const base = terrainHeight(x, z - 12);

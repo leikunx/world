@@ -209,6 +209,19 @@ class Transfer(unittest.TestCase):
             self.assertTrue(request[-1].startswith(base + "ref/heads/main?check="))
             self.assertEqual([c.args for c in live.call_args_list], [("world-xmu",), (service,)])
 
+    def test_preparation_pins_one_direct_commit_and_checks_the_observed_remote(self):
+        with patch.object(tx, "local") as read, patch.object(tx, "live", return_value=OLD):
+            for service, parent, remote in [(tx.SERVICE, SIMING, SIMING), (tx.SIMING, OLD, SIMING),
+                                             (tx.SIMING, SIMING + " " + OLD, SIMING), (tx.SIMING, SIMING, NEW)]:
+                read.side_effect = [NEW, "", parent, remote + "\trefs/heads/main"]
+                with self.assertRaises(ValueError):
+                    tx.check_pins(NEW, OLD, OLD, service, push_from=SIMING)
+            read.side_effect = [NEW, "", SIMING, SIMING + "\trefs/heads/main"]
+            tx.check_pins(NEW, OLD, OLD, tx.SIMING, push_from=SIMING)
+            read.side_effect = [NEW, "", SIMING + "\trefs/heads/main"]
+            with self.assertRaisesRegex(ValueError, "GitHub main"):
+                tx.check_pins(NEW, OLD, OLD, tx.SIMING)
+
     def test_git_is_default_and_api_options_are_scoped_to_their_service(self):
         for service, flags in [
             ("world-suzhou-nju", {}),

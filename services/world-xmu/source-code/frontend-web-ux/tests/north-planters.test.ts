@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { Box3, CanvasTexture, InstancedMesh, Matrix4, Scene, Vector3, type Object3D } from "three";
+import { Box3, InstancedMesh, Matrix4, Scene, Vector3, type Object3D } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { fileURLToPath } from "node:url";
 import { splitCampus } from "../../development-automation/split-campus";
@@ -10,7 +10,7 @@ import { Game, type Point } from "../src/pages/home/game";
 import { overlapsNorthStaffPorch } from "../src/pages/home/north-planters";
 import { canopy, flowers } from "../src/pages/home/plants";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame, campusScene } from "./campus-fixture";
 import { unpackSiming } from "../src/pages/home/siming-transfer";
 
 const file = fileURLToPath(new URL("../public/assets/siming.glb", import.meta.url));
@@ -31,35 +31,6 @@ function local(home: Block, p: Point) {
   const dz = p.z - z;
   const yaw = home[2];
   return { u: dx * Math.cos(yaw) - dz * Math.sin(yaw), v: dx * Math.sin(yaw) + dz * Math.cos(yaw) };
-}
-
-function district(high: boolean) {
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const original = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  const game = new Game();
-  const scene = new Scene();
-  try {
-    for (const _ of worldSections(scene, game, high, new CanvasTexture(canvas))) {
-      // Use the runtime planting, closed doors and tread surfaces.
-    }
-  } finally {
-    if (original) Object.defineProperty(globalThis, "document", original);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return { game, scene };
 }
 
 function plantBounds(scene: Scene, home: Block) {
@@ -162,7 +133,7 @@ test("the rear planting of tower 3 crosses the separate entrance of tower 2", ()
 
 for (const high of [false, true]) {
   test(`three open planting gaps work in the cold district · high=${high}`, () => {
-    const { game, scene } = district(high);
+    const { game, scene } = campusScene(high);
     for (const home of staffPlan.slice(0, 3)) {
       const plants = plantBounds(scene, home);
       const withinApproach = plants.filter(({ min, max }) => min.z < 5.5 && max.z > 3.1);
@@ -193,7 +164,7 @@ test("old continuous beds stay out of the graded source GLB and streamed distric
       if (mesh instanceof InstancedMesh) roofs.index(mesh);
     });
   }
-  const { game } = district(true);
+  const game = campusGame(true);
   game.roofHeight = roofs.height;
   game.roofSurface = roofs.surfaces.height;
   for (const home of staffPlan.slice(0, 3)) climb(game, home);

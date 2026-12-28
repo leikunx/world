@@ -1,5 +1,17 @@
 # Deployment skill changes
 
+## Delay the link switch until local and remote checks agree
+
+A serialized release left the public revision behind the pushed commit during reconstruction. The [parallel path](../single.md#parallel-siming-release) runs local tests during private delivery and holds the installed candidate behind the existing release lock. [Build tests](../../../../deployment/scripts/tests/siming-build.test.py) cover concurrent checks and failed-candidate removal. [Receiver tests](../../../../deployment/scripts/tests/receive-release.test.py) reject wrong approvals, incomplete input, busy CPU and a changed unit. The previous standalone procedure remains available for other scopes. On an uncertain switch inspect the exact operation before any recovery. Roll back a regression to the compatible installed version.
+
+## One local gate for one owner
+
+The standalone checklist and site guides duplicated the packager's full build. Use [one scoped gate](../single.md#build-locally), including shared checks, and reuse a receipt-matched local baseline. Offline Siming trials compared serial and parallel test lists and the complete reconstructed client. If coverage, file digests or service identity differ, stop and repeat the affected checks in a full checkout before any transfer.
+
+## Siming receiver checks during packaging
+
+The standalone receiver suite spent much of its time starting simulated host commands. Each [local test fixture](../../../../deployment/scripts/tests/receive-release.test.py) now reuses one interpreter. The [Siming example](../single.md#siming-example) overlaps those tests with packaging and requires both results. Local replay preserved all 12 rollback scenarios and a failed command blocked handoff. If a fixture becomes concurrent or command responses differ, restore per-command isolation and verify the suite before using its result. Live activation stays serial.
+
 ## Retired transport evidence
 
 Earlier Zhangzhou and Suzhou trials qualified temporary HTTPS uploads. Those measurements belong to the previous transport and cannot qualify Blob delivery. The former runbook, verification evidence and rollback conditions remain in the Git history before this migration.

@@ -7,11 +7,11 @@ PENDING=(world-suzhou world-changsha)
 PREVIOUS=()
 ```
 
-For a delta, append a verified local baseline such as `PREVIOUS+=("world-suzhou=$SUZHOU_BASE")`. Each path must contain that owner's `package.json` and `dist/client/assets`. Reconstruct the live revision locally and compare the manifest with its installed receipt first. Omit an entry for a full archive.
+For a delta, append a verified local baseline such as `PREVIOUS+=("world-suzhou=$SUZHOU_BASE")`. Each path must contain that owner's `package.json` and `dist/client/assets`. Reuse a local replay matching the pinned live revision and installed manifest. Reconstruct only missing baselines and check their receipts. Omit an entry for a full archive.
 
 ## Check the pending owners and build once
 
-Run from the clean, reviewed **application** checkout with Bun 1.4.2. Use [the shared packager](../../../../deployment/scripts/package-world.ts) for the selected owners. The offline check rejects missing collectors. Separately verify receiver, transport and rollback support for each selected service.
+Run from the clean, reviewed **application** checkout with Bun 1.4.2. The [shared packager](../../../../deployment/scripts/package-world.ts) installs just the pending owners and passes one `--service NAME` per owner to root `bun run build:dev`. Expect one deployment suite and a complete service gate per pending owner. Skip separate manual gates. The offline check rejects missing collectors. Separately verify receiver, transport and rollback support for each selected service.
 
 ```bash
 set -euo pipefail
@@ -35,6 +35,7 @@ bun --no-env-file -e '
   const names = args.slice(0, split);
   assert(names.every(name => allowed.includes(name)), "Pending owner outside the selected group");
   assert(new Set(names).size === names.length, "Duplicate pending owner");
+  assert.deepEqual(names, allowed.filter(name => names.includes(name)), "Pending owner order changed");
   await checkPackages(names);
   const { worldPlan, packageWorld } = await import("./deployment/scripts/package-world.ts");
   const plan = worldPlan(["--revision", revision, "--output", out,

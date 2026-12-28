@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, PerspectiveCamera, Scene, Vector3 } from "three";
+import { PerspectiveCamera, Vector3 } from "three";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
 import {
   Game,
@@ -12,7 +12,7 @@ import {
 import { edgeDistance, inside, map, span } from "../src/pages/home/geography";
 import { haiyunEdgeStop } from "../src/pages/home/haiyun-edge-stops";
 import { frameAt } from "../src/pages/home/lot-kit";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { walkClear, WalkingGuide } from "../src/pages/home/walking-route";
 
 // The heights and positions are sight marks on the reviewed model. The two
@@ -28,36 +28,6 @@ const cases = [
 ] as const;
 const dt = 1 / 60;
 const bearing = (from: Point, to: Point) => Math.atan2(to.x - from.x, from.z - to.z);
-
-function loadDistrict(high: boolean) {
-  const context = new Proxy(
-    {
-      createImageData: (width: number, height: number) => ({
-        data: new Uint8ClampedArray(width * height * 4),
-      }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  const game = new Game();
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Register the normal scene geometry and walk surfaces.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
 
 function followRoute(
   game: Game,
@@ -101,7 +71,7 @@ test("east Haiyun uses stable way keys for exterior viewing stops", () => {
 
 for (const high of [false, true]) {
   test(`east Haiyun guided visits and return stay on dry ground (${high ? "high" : "low"})`, () => {
-    const game = loadDistrict(high);
+    const game = campusGame(high);
     for (const [way, startX, startZ, sightX, sightZ, sightY] of cases) {
       const key = `osm-${way}`;
       const { walk, look, pitch } = haiyunEdgeStop(key)!;

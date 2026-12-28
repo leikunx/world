@@ -1,10 +1,9 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { searchPlaces, walkTarget } from "../src/pages/home/campus-index";
 import { courtyardGatePlaces } from "../src/pages/home/courtyard-gates";
 import { distance, Game, type Point, stops } from "../src/pages/home/game";
 import { lingyunGatePlaces } from "../src/pages/home/lingyun-gates";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { walkingArea } from "../src/pages/home/walking-area";
 import { walkingLocation } from "../src/pages/home/walking-location";
 import { WalkingGuide } from "../src/pages/home/walking-route";
@@ -12,30 +11,7 @@ import { WalkingGuide } from "../src/pages/home/walking-route";
 let sceneGame: Game | undefined;
 function district() {
   if (sceneGame) return sceneGame;
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, true, new CanvasTexture(canvas))) {
-      // Register the modeled areas and walking surfaces for the whole slope.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
+  const game = campusGame(true);
   sceneGame = game;
   return game;
 }

@@ -15,6 +15,31 @@ test("all services are registered once and selected only by exact name", () => {
   expect(new Set(plan.map((s) => s.hostname)).size).toBe(plan.length);
   for (const s of plan) expect(buildPlan(s.name)).toEqual([s]);
   expect(() => buildPlan("../world-xmu")).toThrow("Unknown service");
+  expect(() => buildPlan([])).toThrow("Empty service selection");
+  expect(() => buildPlan(["world-xmu", "world-issues"])).toThrow("Unknown service");
+  expect(() => buildPlan(["world-xmu", "world-xmu"])).toThrow("Duplicate service");
+});
+
+test("the root CLI retains every selected build:dev in order and defaults to the inventory", () => {
+  const plan = (...names: string[]) =>
+    JSON.parse(
+      execFileSync(
+        process.execPath,
+        ["run", "build:plan", "--verify", ...names.flatMap((name) => ["--service", name])],
+        { cwd: root, encoding: "utf8", stdio: "pipe" },
+      ),
+    );
+  const expected = (names?: string[]) =>
+    buildPlan(names).map(({ name, directory, origin }) => ({
+      name,
+      directory,
+      origin,
+      task: "build:dev",
+    }));
+  const owners = ["world-suzhou", "world-changsha"];
+  expect(plan(...owners)).toEqual(expected(owners));
+  expect(plan()).toEqual(expected());
+  expect(() => plan("missing", "world-xmu")).toThrow();
 });
 
 test("each service has a local build, matching unit and enabled proxy to its own port", async () => {

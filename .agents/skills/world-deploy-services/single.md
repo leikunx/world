@@ -23,7 +23,7 @@ Before each authorized transfer or switch apply [the SSH and CPU checks](#promot
 - **Siming** (`world-xmu`) uses the [Siming example](#siming-example) below. Its issue board shares this release.
 - **Zhangzhou** (`world-xmu-zhangzhou`) uses the [Zhangzhou guide](../../../deployment/docs/zhangzhou.md) and `package-zhangzhou.ts`.
 - **Suzhou and Changsha** use the [city guide](../../../deployment/docs/cities.md). Package the selected city with `package-city.ts` and pass its exact name to the shared sender. Check the walk, map and `/sky-view` with the default white model and both explicit modes.
-- **Malaysia, Xiang’an and NJU Suzhou** use the city packager. Select the exact campus guide in [deployment/docs](../../../deployment/docs/) and verify that campus's routes and save behavior. `world-suzhou-nju` is independent of `world-suzhou`.
+- **[Malaysia](../../../deployment/docs/malaysia.md), [Xiang’an](../../../deployment/docs/xiangan.md), [NJU Suzhou](../../../deployment/docs/suzhou-nju.md) and [SJTU](../../../deployment/docs/sjtu.md)** use the city packager. Verify the selected campus's routes and save behavior. `world-suzhou-nju` is independent of `world-suzhou`.
 - **Mingde** follows the [school guide](../../../deployment/docs/mingde.md). Use `world-changsha-mingde` and its dedicated receiver. Verify the current and previous links, old tabs, mobile controls and the classroom board.
 - **Jiangsu University** uses `world-ujs` and the [playable campus checks](../../../nginx-routing/README.md#jiangsu-university). Keep the local review dashboard outside the archive.
 
@@ -37,13 +37,34 @@ Use [SSH and regional Blob Storage](#same-region-blob-delivery) for every regist
 - Pin the full Git IDs for the candidate, origin/main and public API. If main or production moves, reconcile the change and repeat affected checks before continuing. If the requested version is already active, verify it and skip activation. For a first install, check the host, links, DNS, port and certificate using the site guide. A failed HTTP request cannot prove absence. Never force-push. Skill selection alone grants no release permission.
 - Keep every expensive operation on the workstation, including Git, dependency installation, tests, rendering, asset conversion and splitting, compression, comparison, archive generation and replay. Do not run them on the VM. Use only the protected receiver, essential integrity checks, activation and health checks there. Keep the deployment process at low CPU and I/O priority under a transient quota. Leave the running service's limits alone.
 
+## Parallel Siming release
+
+Use this path when publication and activation of **one** Siming commit are both authorized. It requires a clean workstation checkout directly above the observed GitHub main, the installed version’s verified local replay, the existing qualified Blob worker and unchanged Nginx, service units and certificate hook. Confirm receipt, SSH pin, CPU and site health as below. Leave the old game tab open without opening feedback. Use [the combined command](../../../deployment/docs/azure-blob.md#parallel-siming-release) once. It invokes the scoped packager and performs the offline plan internally. Skip the standalone build, separate push and second activation.
+
+1. Build and verify the client locally, construct the delta and replay it through the native unpacker. The fresh private directory binds the package, logs and checks to this attempt.
+2. **Run local tests and VM preparation concurrently before the symlink switch.** Once the bytes pass local integrity checks, overlap the remaining full Bun, type, format, receiver and browser checks with the authenticated Blob upload and VM download. The workstation sends each committed index on the same SSH stream. The host can only cache the candidate at this point.
+3. Require every local check and a matching, timely cache receipt before import. On test failure discard this attempt’s local candidate. Leave shared, immutable cache entries to their normal retention policy. Never import a failed build.
+4. Hold the guest release lock through reconstruction, full verification and the final decision. The receiver pauses **before** either link, any installed configuration or running service changes. Recheck the parent and live pins, fast-forward the exact commit to GitHub and recheck main, live health and CPU. Send one bound approval on that same connection. A missing message, wrong pin, disconnect or timeout before approval leaves the old version active.
+5. Finish [public checks and recovery](#verify-or-recover) and the delayed CPU check. Report build start, upload, verified receipt, push completion, first healthy public version, host confirmation and full acceptance separately. Measure the 20-second target from a successful push to the first healthy public response for that commit. Never shorten acceptance to satisfy it.
+
+For an already published commit, a group, a different tool checkout, changed controls, a missing baseline or no push authority, use the applicable standalone or coordinated procedure below. If an attempt has begun, reconcile its journals and installed state before changing procedures.
+
 ## Build locally
 
-Use Bun 1.4.2 and Python 3.10 or newer. Keep evidence and archives outside Git. Use the selected packager's clean checkout, frozen service installs and root `bun run build:dev` as the build gate. In a standalone release only the selected service is a target. For a group, [build the pending packages together](references/shared-build.md) and return each archive to its owner. The root build covers all services regardless of selection. Use a separate `WORLD_XMU_DATA_DIRECTORY` and browser profile for route tests. For incremental builds pass the verified previous service directory with `--previous-service` for a city or as the final argument for Siming, Zhangzhou and Mingde. For a group, supply one `--previous name=path` per verified baseline.
+Use Bun 1.4.2 and Python 3.10 or newer. Keep evidence and archives outside Git. Use the canonical owner from the plan, including `world-xmu` for the issue board.
+
+- Run the selected packager once. Its [clean build](../../../deployment/scripts/package-release.ts) keeps the selected datasets, all sources and shared libraries. It installs the owner's frozen dependencies and runs root `bun run build:dev --service "$SERVICE"`. This covers deployment and shared tests once and the owner's full checks, build, tests and asset verification.
+- Skip separate manual checks already run by the packager. The standalone Siming packager runs its checks, client build and full Bun suite in parallel. All three must pass before asset verification. An unscoped root build covers every service. Local `test:changed` can select zero files in a clean checkout and cannot replace release checks.
+- For shared changes, verify other affected consumers separately. If impact is unclear, verify all remaining consumers. Keep this extra verification outside the package and activation selection. For a group, [build the pending packages together](references/shared-build.md).
+- Reuse a verified client for the same revision and origin for route tests. If needed, install frozen dependencies only in the selected service and run `bun run build --service "$SERVICE"` for a local preview. Use an isolated `WORLD_XMU_DATA_DIRECTORY` and browser profile. Keep the receiver, archive replay, browser and rollback checks in the site guide.
+
+For incremental builds pass the verified previous service directory with `--previous-service` for a city or as the final argument for Siming, Zhangzhou and Mingde. For a group, supply one `--previous name=path` per verified baseline.
 
 ### Siming example
 
-The commands below apply only to `world-xmu`. Its packager builds a clean checkout with frozen dependencies. For an incremental package, set `PREVIOUS_SERVICE` to the local service directory for the pinned production revision, including `dist/client`. Build it in an isolated checkout with frozen dependencies installed inside the service and run the development build from the root. Compare its manifest with the installed release receipt. For a full archive, skip the directory check and omit the final argument to the packager.
+The standalone commands below apply only to `world-xmu`. Skip this block for a [parallel release](#parallel-siming-release). For a delta, reuse the local replay of the pinned live revision as `PREVIOUS_SERVICE`, including `package.json` and `dist/client`. Match its service, full revision and manifest to the installed receipt. If missing, reconstruct just that service in a separate checkout of the live revision with a frozen install and root `bun run build:dev --service world-xmu`. If the baseline cannot be verified, use a full archive within the transfer limit. Skip the directory check and omit the final package argument for a full archive.
+
+Run this block once for the reviewed revision. It covers the runbook's local receiver and packaging example. The receiver tests simulate activation and rollback in temporary directories, so they can overlap the clean build. Wait for both results before accepting a checksum or starting any transfer. On failure or interruption, keep the log and treat the archive as unverified.
 
 ```sh
 set -eu
@@ -56,10 +77,15 @@ REVISION=$(git rev-parse HEAD)
 CURRENT=$(curl -qfsS https://world-xmu.leikunx.com/api/version | python3 -c 'import json,sys;print(json.load(sys.stdin)["commitId"])')
 OUT=$(mktemp -d)
 export WORLD_XMU_DATA_DIRECTORY="$OUT/test-data"
-python3 -I -B deployment/scripts/tests/siming-control.test.py
-python3 -I -B deployment/scripts/tests/blob-deploy.test.py
-python3 -I -B deployment/scripts/tests/receive-release.test.py
-bun --no-env-file deployment/scripts/package-release.ts "$REVISION" "$OUT" "$PREVIOUS_SERVICE"
+PYTHON=${PYTHON:-python3}
+"$PYTHON" -I -B deployment/scripts/tests/siming-control.test.py
+"$PYTHON" -I -B deployment/scripts/tests/blob-deploy.test.py
+"$PYTHON" -I -B deployment/scripts/tests/receive-release.test.py >"$OUT/receiver.log" 2>&1 &
+RECEIVER_PID=$!
+PACKAGE_STATUS=0
+bun --no-env-file deployment/scripts/package-release.ts "$REVISION" "$OUT" "$PREVIOUS_SERVICE" || PACKAGE_STATUS=$?
+wait "$RECEIVER_PID" || { cat "$OUT/receiver.log" >&2; exit 1; }
+test "$PACKAGE_STATUS" -eq 0
 (cd "$OUT" && shasum -a 256 -c "world-xmu-$REVISION.tar.gz.sha256")
 ```
 
@@ -71,7 +97,7 @@ Follow [the Azure Blob guide](../../../deployment/docs/azure-blob.md) for a veri
 
 1. Build an incremental archive against the verified live service tree when possible. Test local reconstruction and confirm the archive checksum. For a new link, worker or stream count, qualify both modes as described under “Measure before rollout” in that guide with two sets of five fresh 10 MiB objects per mode. Include a first request after an idle period for changes to connection reuse. Keep all failed samples. Require `qualified: true` and use the same number of streams for the actual archive.
 2. Start the SSH download command as the workstation begins uploading. Notify the VM over that connection after each 1 MiB piece commits. The worker immediately fetches that piece without polling the cloud. Require a matching SHA-256 readback and `allWithinLimit: true`. The 10-second budget includes upload through verified receipt. Measure the one-second goal from the signal for prepublished objects or from the last manifest commit for a streaming transfer. Report both timings separately from setup and rollout.
-3. Run the [offline plan](../../../deployment/docs/azure-blob.md#deploy-a-reviewed-release). Only for an authorized release, use `deploy-blob.py --activate --logs` to transfer, stage, check the pinned revisions, activate once and verify the public version. For Siming the VM quota is 3% with separate cleanup. Other receivers use 10% and remove their stage after success. Keep nice 19 and idle I/O.
+3. For a standalone package run the [offline plan](../../../deployment/docs/azure-blob.md#deploy-a-reviewed-release). Only for an authorized release, use `deploy-blob.py --activate --logs` to transfer, stage, check the pinned revisions, activate once and verify the public version. For Siming the VM quota is 3% with separate cleanup. Other receivers use 10% and remove their stage after success. Keep nice 19 and idle I/O.
 4. If any step fails, [reconcile the private stage](../../../deployment/docs/azure-blob.md#status-cleanup-and-recovery), original logs, receipt, lock and live links. Never retry an uncertain switch. A late or incomplete receipt stops promotion. Do not expose a public receiver or use another upload path.
 
 ## Promote through SSH
@@ -82,11 +108,11 @@ Measure VM CPU and public health before upload, during transfer, just before act
 
 Prioritize production if CPU is high, responses slow down or health fails. Pause further writes. Compare recent Azure metrics with guest CPU, service health and read-only process observations. Resolve any release-related load first. Do not stop unrelated processes. Recheck stability and both revision pins before resuming. If the new version is already live and causing a regression, follow the recovery procedure. Check delayed metrics through the first full minute after activation before reporting success. Report the peak Azure minute and highest guest sample separately.
 
-Recheck both remote revisions. Publish the exact tested candidate by normal fast-forward only when authorized. The group coordinator handles publication once. Verify main equals the selected `REVISION` and the public site still reports the expected current revision. Use the same [release command and journal procedure](../../../deployment/docs/azure-blob.md#deploy-a-reviewed-release) for the exact service. Run `--status` after any interruption. After all Siming checks pass use `--clean` on its verified active stage.
+For standalone releases, recheck both remote revisions. Publish the exact tested candidate by normal fast-forward only when authorized. The group coordinator handles publication once. Verify main equals the selected `REVISION` and the public site still reports the expected current revision. Use the same [release command and journal procedure](../../../deployment/docs/azure-blob.md#deploy-a-reviewed-release) for the exact service. Run `--status` after any interruption. After all Siming checks pass use `--clean` on its verified active stage.
 
 ## When main advances
 
-Stop before activation. Check whether a request was sent, then inspect the journal, both release links, public revisions, receipt, deployment lock and private parts. Verify an active target without replaying the switch.
+Stop before activation. A prepared Siming release can have an installed receipt while the previous version is still active. Check both links, the GitHub ref and the approval journal. Check whether a request was sent, then inspect the journal, both release links, public revisions, receipt, deployment lock and private parts. Verify an active target without replaying the switch.
 
 Compare shared libraries, build inputs, receiver and routing as well as the service. Rebuild and replay the exact new candidate if a release is still needed. Even a documentation commit can change version metadata and archive headers. Keep the original archive, digest and journal. Match superseded parts to the prior digest, expected links and journal before removing them. Start each replacement with an empty stage and a fresh journal. Check authorization for the replacement. Check the region, worker and connection again, then create a new manifest for the reviewed package. Reuse only pieces whose full digests match.
 

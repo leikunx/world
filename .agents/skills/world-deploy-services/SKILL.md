@@ -7,6 +7,10 @@ description: Select the authorized World deployment or rollback workflow for one
 
 统一入口按实际服务所有者分流。单站按 [单服务操作手册](single.md) 执行，多站按 [多服务协调手册](multiple.md) 选择范围，按需使用 [共享构建](references/shared-build.md)。先用 [离线计划工具](scripts/plan.ts) 核对指定范围。仅检查状态时不打包、不上传、不切换版本。
 
+正式发布只为仍需打包的服务安装依赖和执行完整测试。由打包器在干净副本内跑一次根目录 `bun run build:dev`，每个待打包服务传一个 `--service NAME`。跳过重复的手动全仓构建。共享代码变更需另验受影响的其他服务，发布范围保持不变。
+
+**软链接切换前，本机测试与云端 VM 准备并行。** 思明单站同时获准推送和上线、候选是远端 main 的一个直接子提交且主机配置未变时，优先执行[思明并行发布](single.md#parallel-siming-release)。Mac 完成构建、资产校验和增量回放后，完整测试与私有 Blob 上传、VM 下载并行。测试与回执均通过才允许导入。VM 持锁准备就绪后再推送，复核远端 main、在服版本、健康与 CPU，最后通过同一 SSH 连接授权切换。任何一项未通过都不得切换。已推送、配置变更、多站和恢复任务走原有流程。
+
 Resolve the requested service names and hostnames against the [inventory](../../../nginx-routing/production.json). Count owners, including secondary domains with their owning service.
 
 - For one owner, follow [single-service procedure](single.md). It owns packaging, SSH and Blob transfer, verification, activation and recovery.

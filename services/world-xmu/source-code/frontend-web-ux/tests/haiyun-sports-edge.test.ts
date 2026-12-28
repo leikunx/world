@@ -1,3 +1,4 @@
+import { staticRays } from "./camera-occlusion";
 import { expect, test } from "bun:test";
 import { CanvasTexture, MeshLambertMaterial, Raycaster, Scene, Vector3 } from "three";
 import { Campus } from "../src/pages/home/campus";
@@ -70,9 +71,10 @@ test("the dominant bank facets along both court and track are smoother", () => {
 function rayHeights(scene: Scene) {
   scene.updateMatrixWorld(true);
   const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0));
+  const castStatic = staticRays(scene.children);
   return (x: number, z: number) => {
     ray.ray.origin.set(x, 100, z);
-    return ray.intersectObjects(scene.children, false).map((hit) => hit.point.y);
+    return castStatic(ray).map((hit) => hit.point.y);
   };
 }
 

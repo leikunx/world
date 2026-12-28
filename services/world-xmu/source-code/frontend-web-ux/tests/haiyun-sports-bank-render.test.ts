@@ -1,3 +1,4 @@
+import { staticRays } from "./camera-occlusion";
 import { expect, test } from "bun:test";
 import * as T from "three";
 import { Campus } from "../src/pages/home/campus";
@@ -79,13 +80,14 @@ test("the archived wall approach sees smooth normals on the terrain that support
   camera.lookAt(camera.position.clone().add(forward));
   camera.updateMatrixWorld(true);
   const ray = new T.Raycaster();
+  const castStatic = staticRays(ground);
   const screen = new T.Vector2(0, 1 - (2 * 195) / 518);
   const angles: number[] = [];
   let previous: T.Vector3 | undefined;
   for (let x = 180; x <= 620; x += 3) {
     screen.x = (2 * x) / 880 - 1;
     ray.setFromCamera(screen, camera);
-    const hit = ray.intersectObjects(ground, false)[0]!;
+    const hit = castStatic(ray)[0]!;
     const { x: worldX, y, z } = hit.point;
     expect((hit.object as T.Mesh).material).toBe(material);
     expect(y).toBeCloseTo(terrainHeight(worldX, z) - 0.034, 4);

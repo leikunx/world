@@ -8,7 +8,7 @@ The more specific `/api/campus/` prefix uses the [shared companion](../../nginx-
 
 Follow the [city release procedure](cities.md) on the workstation, including its target, load, cohost, transfer, verification and recovery checks. Set `CITY=world-xmu-malaysia` before resolving the active version. The dedicated hostname is `world-xmu-malaysia.leikunx.com`. A first install requires [DNS, webroot and TLS preparation](zhangzhou.md#prepare-a-first-installation) for that exact hostname and port 3026. Set `EXPECTED=none` only after checking the unit, release link, ports and host configuration. Keep the temporary HTTP challenge site until activation succeeds.
 
-Run the root development build and the service browser tests with isolated data. On macOS run the iPhone simulator test on a disposable device. Use the city's shared package and delivery commands with only this service selected.
+Run the service browser tests with isolated data and the verified Malaysia client. On macOS run the iPhone simulator test on a disposable device. Use the city's shared package and delivery commands with only this service selected. The packager runs root `bun run build:dev --service world-xmu-malaysia` once.
 
 ```sh
 CITY=world-xmu-malaysia

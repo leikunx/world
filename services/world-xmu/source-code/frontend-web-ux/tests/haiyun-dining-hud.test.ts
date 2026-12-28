@@ -1,10 +1,8 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
-import { Game } from "../src/pages/home/game";
 import { createHaiyunDining } from "../src/pages/home/haiyun-dining-hud";
 import { haiyunChair, haiyunCounter, haiyunTrayPath } from "../src/pages/home/haiyun-table";
 import type { Input } from "../src/pages/home/hud";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusScene } from "./campus-fixture";
 
 class StubElement extends EventTarget {
   id = "";
@@ -57,16 +55,7 @@ class StubElement extends EventTarget {
 test("right door, counter order, window seat and pickup follow one collision-checked visit", async () => {
   const hud = new StubElement();
   const body = new StubElement();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
+  const { game, scene } = campusScene(false);
   const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
   Object.defineProperty(globalThis, "document", {
     configurable: true,
@@ -74,16 +63,11 @@ test("right door, counter order, window seat and pickup follow one collision-che
       hidden: false,
       body,
       getElementById: () => hud,
-      createElement: (tag: string) => (tag === "canvas" ? canvas : new StubElement()),
+      createElement: () => new StubElement(),
       querySelector: () => [...body.children.values()].find((node) => node.open) ?? null,
     },
   });
   try {
-    const game = new Game();
-    const scene = new Scene();
-    for (const _ of worldSections(scene, game, false, new CanvasTexture(canvas))) {
-      // Use the production hall, furniture and collisions.
-    }
     const input = { pauseVisit() {}, notify() {}, navigation: { following: true } };
     const dining = createHaiyunDining(game, input as unknown as Input, scene, () => {});
     const panel = hud.children.get("haiyunDining")!;

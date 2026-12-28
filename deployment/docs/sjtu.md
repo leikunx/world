@@ -17,18 +17,18 @@ SERVICE=world-sjtu
 REVISION=$(git rev-parse HEAD)
 export WORLD_XMU_DATA_DIRECTORY="$OUT/isolated" WORLD_SJTU_DATA_DIRECTORY="$OUT/sjtu"
 bun run build:plan --service "$SERVICE"
-bun --no-env-file test deployment/scripts/tests .agents/skills/world-deploy-services/tests/plan.test.ts
+bun --no-env-file test ./.agents/skills/world-deploy-services/tests/plan.test.ts
 for suite in city-release activate-zhangzhou receive-zhangzhou release-control receive-release blob-deploy blob-delivery blob-stage; do
   python3 -I -B "deployment/scripts/tests/$suite.test.py"
 done
-bun install --cwd "services/$SERVICE" --frozen-lockfile
-bun run --cwd "services/$SERVICE" build:dev
+bun install --cwd "services/$SERVICE" --frozen-lockfile --ignore-scripts
+bun run build --service "$SERVICE"
 bun run --cwd "services/$SERVICE" test:e2e
 bun --no-env-file deployment/scripts/package-city.ts "$REVISION" "$OUT" "$SERVICE"
 (cd "$OUT" && shasum -a 256 -c "$SERVICE-$REVISION.tar.gz.sha256")
 ```
 
-The packager installs frozen dependencies and runs the complete root build in a clean workstation clone. Replay the verified archive locally through `City("world-sjtu").unpack`. Compare every client file. Exclude the survey, models, source project, caches and saves. Test the three public routes in Chromium and WebKit. Use the iOS Simulator checks on macOS.
+The packager runs root `bun run build:dev --service world-sjtu` in a clean workstation clone, including the deployment tests. Replay the verified archive locally through `City("world-sjtu").unpack`. Compare every client file. Exclude the survey, models, source project, caches and saves. Test the three public routes in Chromium and WebKit. Use the iOS Simulator checks on macOS.
 
 ## Open tabs during an upgrade
 

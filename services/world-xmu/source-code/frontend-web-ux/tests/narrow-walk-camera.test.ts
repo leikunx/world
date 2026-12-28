@@ -6,7 +6,7 @@ import { post } from "../src/pages/home/campus";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
 import { Game } from "../src/pages/home/game";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusScene } from "./campus-fixture";
 
 const dt = 1 / 60;
 const screens = [1360 / 800, 390 / 844];
@@ -15,33 +15,7 @@ const retreat = [-545.07, -541.5, 1.20894652185, -0.11] as const;
 const ray = new T.Raycaster();
 
 function district() {
-  const game = new Game();
-  const scene = new T.Scene();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(scene, game, true, new T.CanvasTexture(canvas))) {
-      /* drain */
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  scene.updateMatrixWorld(true);
-  return { game, scene };
+  return campusScene(true);
 }
 
 function place(game: Game, x: number, z: number, yaw: number, pitch: number) {

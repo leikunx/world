@@ -64,6 +64,8 @@ Xiang’an, Zhangzhou and Malaysia also keep one previous client at `/srv/world/
 
 ## Build on the workstation
 
+For a single new Siming commit with unchanged host configuration and approval to publish and activate, use [parallel preparation](../deployment/docs/azure-blob.md#parallel-siming-release). The local tests and VM cache download overlap. The final link switch requires a verified archive, passing tests, a confirmed GitHub push and healthy pinned services. The following example covers standalone packaging.
+
 Use a clean checkout of the reviewed commit, Bun 1.4.2 and Python 3.10 or newer. Run these commands from the repository root. Pushing source and activating a release are separate actions. Never run builds or dependency installation on the Azure host.
 
 ```sh

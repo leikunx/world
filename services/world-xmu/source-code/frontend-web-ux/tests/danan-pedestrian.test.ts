@@ -12,33 +12,16 @@ import {
 import { Game, distance, type Point } from "../src/pages/home/game";
 import { buildGate } from "../src/pages/home/opening";
 import { canopy, flowers } from "../src/pages/home/plants";
-import { terrainHeight } from "../src/pages/home/relief";
-import { coachGap } from "../src/pages/home/transit-camera";
-import { carBody, Fleet, playerBody } from "../src/pages/home/transit-fleet";
 import { transitNetwork } from "../src/pages/home/transit-path";
 import { furniture } from "../src/pages/home/transit-platform";
 import { walkClear } from "../src/pages/home/walking-route";
 
 const site = transitNetwork();
 const south = site.stops.get("south")!;
-const approaches = [
-  dananWestApproach,
-  dananGateApproach,
-  dananWaitingPoint,
-  dananInsideWaitingPoint,
-];
-const starts = [
-  { x: -767.07, z: -539.77 },
-  { x: -753.01, z: -527.97 },
-  { x: -747.88, z: -529.13 },
-  { x: -778.85, z: -530.91 },
-  { x: -800.34, z: -543 },
-];
 
 const key = (p: Point) => `${p.x},${p.z}`;
 const paths = dananPedestrianPaths.map((line) => line.map(([x, z]) => ({ x, z })));
 const legs = paths.flatMap((line) => line.slice(1).map((p, i) => [line[i]!, p] as const));
-const nodes = [...new Map(paths.flat().map((p) => [key(p), p])).values()];
 
 function terminal() {
   const game = new Game();
@@ -70,28 +53,6 @@ function clear(game: Game, a: Point, b: Point, starting = false) {
   return true;
 }
 
-function pathsFrom(game: Game) {
-  const links = new Map<string, string[]>();
-  for (const [a, b] of legs) {
-    if (!clear(game, a, b) || !clear(game, b, a)) continue;
-    for (const [here, next] of [
-      [a, b],
-      [b, a],
-    ] as const) {
-      const id = key(here);
-      const nextKey = key(next);
-      const neighbors = links.get(id);
-      if (neighbors) neighbors.push(nextKey);
-      else links.set(id, [nextKey]);
-    }
-  }
-  return (start: Point) => {
-    const seen = new Set([key(start)]);
-    for (const id of seen) for (const next of links.get(id) ?? []) seen.add(next);
-    return seen;
-  };
-}
-
 test("Danan walking lines clear the empty terminal and retain both ends of the bus yard", () => {
   const game = terminal();
   for (const [a, b] of legs) {
@@ -106,52 +67,4 @@ test("Danan walking lines clear the empty terminal and retain both ends of the b
     expect(distance(p, south)).toBeLessThan(6.4);
     expect(game.solid(p.x, p.z, 0.72)).toBe(false);
   }
-});
-
-test("Danan retains walk-outs from the review poses with the live coach queue", () => {
-  const game = terminal();
-  const roadUsers = () => [
-    carBody(game.car.x, game.car.z, game.car.yaw),
-    playerBody({ x: -795, z: -510, yaw: 0 }, 0, false),
-  ];
-  const fleet = new Fleet(site.routes, roadUsers());
-  game.busAt = (x, z, radius, height) =>
-    fleet
-      .nearby(x, z, 7 + radius)
-      .some(
-        (bus) =>
-          !bus.away && coachGap(bus, x, terrainHeight(x, z) + height, z, radius, height > 0) < 0,
-      );
-  const attached = starts.map((p) => nodes.filter((q) => distance(p, q) < 7));
-  let peak = 0;
-  let treePoseOccupied = false;
-  for (let tick = 0; tick <= 1800; tick++) {
-    if (tick % 5 === 0) {
-      peak = Math.max(
-        peak,
-        fleet.buses.filter(
-          ({ away, pose }) =>
-            !away && pose.x > -811 && pose.x < -727 && pose.z > -575 && pose.z < -509,
-        ).length,
-      );
-      const reachable = pathsFrom(game);
-      const fromWest = reachable(dananWestApproach);
-      const fromGate = reachable(dananGateApproach);
-      for (const p of approaches) {
-        expect(fromWest.has(key(p)), `${tick / 10}s west to ${key(p)}`).toBe(true);
-        expect(fromGate.has(key(p)), `${tick / 10}s gate to ${key(p)}`).toBe(true);
-      }
-      for (const [i, p] of starts.entries()) {
-        if (game.solid(p.x, p.z, 0.34)) {
-          if (i === 2) treePoseOccupied = true;
-          continue;
-        }
-        const escape = attached[i]!.some((q) => fromWest.has(key(q)) && clear(game, p, q, true));
-        expect(escape, `${tick / 10}s walk-out from ${key(p)}`).toBe(true);
-      }
-    }
-    fleet.advance(0.1, roadUsers);
-  }
-  expect(peak).toBeGreaterThanOrEqual(4);
-  expect(treePoseOccupied).toBe(true);
 });

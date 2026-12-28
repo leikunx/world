@@ -10,7 +10,7 @@ import { keliApproach, keliKey, keliWalk } from "../src/pages/home/keli-approach
 import { surfaceRoads } from "../src/pages/home/paving";
 import { bayWidth, frontagePlan, porchLevel } from "../src/pages/home/porch-plan";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame, campusScene } from "./campus-fixture";
 import { transitNetwork } from "../src/pages/home/transit-path";
 import { furniture, waitingPoint } from "../src/pages/home/transit-platform";
 import { WalkingGuide } from "../src/pages/home/walking-route";
@@ -26,36 +26,6 @@ const stop = transitNetwork().stops.get("keli")!;
 const [, roadWidth, , road] = surfaceRoads.find(([id]) => id === 167145465)!;
 const roadClearance = ({ x, z }: Point) =>
   Math.min(...road.slice(1).map((p, i) => distanceToSegment(x, z, road[i]!, p))) - roadWidth / 2;
-
-function district(high: boolean) {
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  const game = new Game();
-  const scene = new T.Scene();
-  try {
-    for (const _ of worldSections(scene, game, high, new T.CanvasTexture(canvas))) {
-      // Register the normal street, porch and planting collisions.
-    }
-    game.obstacles.push(...furniture(stop));
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return { game, scene };
-}
 
 function approach(game: Game, start: Point) {
   expect(game.walkTo(start, Math.atan2(host.x - start.x, start.z - host.z))).toBe(true);
@@ -87,7 +57,8 @@ function approach(game: Game, start: Point) {
 
 for (const high of [false, true])
   test(`the modeled 克立楼 walk ends at its porch from the adjacent routes, high=${high}`, () => {
-    const { game } = district(high);
+    const game = campusGame(high);
+    game.obstacles.push(...furniture(stop));
     expect(roadClearance(host)).toBeGreaterThan(0.4);
     expect(game.solid(host.x, host.z, 0.55)).toBe(false);
     expect(game.solid(host.entrance.x, host.entrance.z, 0.35)).toBe(true);
@@ -120,7 +91,8 @@ function nearbyParts(scene: T.Scene, center: T.Vector3) {
 }
 
 test("the arrival frames the two existing door panels through the street scenery", async () => {
-  const { game, scene } = district(true);
+  const { game, scene } = campusScene(true);
+  game.obstacles.push(...furniture(stop));
   const file = Bun.file(new URL("../public/assets/siming.glb", import.meta.url));
   const { scene: model } = await new GLTFLoader().parseAsync(await file.arrayBuffer(), "");
   gradeBuildings(model);

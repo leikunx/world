@@ -1,14 +1,13 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { arrivalFraming } from "../src/pages/home/atlas";
 import { campusPlaces, walkStart } from "../src/pages/home/campus-index";
-import { angleDiff, distance, Game } from "../src/pages/home/game";
+import { angleDiff, distance } from "../src/pages/home/game";
 import {
   haiyunAcademicAddress,
   haiyunAcademicLocation,
   haiyunAcademicTarget,
 } from "../src/pages/home/haiyun-academic-address";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { WalkingGuide } from "../src/pages/home/walking-route";
 
 const routes = [
@@ -23,34 +22,6 @@ const routes = [
 
 const dt = 1 / 60;
 const record = (key: string) => campusPlaces.find((place) => place.key === key)!;
-
-function campus(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (value, key) => Reflect.get(value, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Populate the real game terrain, stairs, trees and collision index.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
 
 test("academic addresses retain their records and describe an exterior walk", () => {
   for (const { key, code } of routes) {
@@ -101,7 +72,7 @@ test("physics porch and upper steps use the same bounded exterior location", () 
 
 for (const high of [false, true]) {
   test(`each exterior walk is reachable and faces its feature · high=${high}`, () => {
-    const game = campus(high);
+    const game = campusGame(high);
     for (const route of routes) {
       const { key } = route;
       const place = record(key);

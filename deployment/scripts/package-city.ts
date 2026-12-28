@@ -269,7 +269,7 @@ export function cityPackageOptions(args: string[]) {
 
 if (import.meta.main) {
   const { revision, output, cities, previousRoot } = cityPackageOptions(process.argv.slice(2));
-  await withReleaseBuild(revision, async (root, epoch) => {
+  await withReleaseBuild(revision, cities, async (root, epoch) => {
     for (const name of cities) {
       const files = cityContents(root, name, revision, epoch);
       console.log(

@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, PerspectiveCamera, Raycaster, Scene, Vector3 } from "three";
+import { PerspectiveCamera, Raycaster, Vector3 } from "three";
 import { byKey, siteById } from "../../backend-service/social-sites";
 import { searchPlaces, walkStart, walkTarget } from "../src/pages/home/campus-index";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
-import { Game, groundLevel } from "../src/pages/home/game";
+import { groundLevel } from "../src/pages/home/game";
 import { map } from "../src/pages/home/geography";
 import { frameAt } from "../src/pages/home/lot-kit";
 import {
@@ -14,7 +14,7 @@ import {
   passportCollection,
 } from "../src/pages/home/numbered-building-presentation";
 import { bayWidth, frontagePlan, porchLevel, publicPorch } from "../src/pages/home/porch-plan";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusScene } from "./campus-fixture";
 import { walkClear, walkingRoute } from "../src/pages/home/walking-route";
 
 const records = [
@@ -34,38 +34,6 @@ const records = [
     sightHeight: 2.4,
   },
 ];
-
-function model(high: boolean) {
-  const context = new Proxy(
-    {
-      createImageData: (width: number, height: number) => ({
-        data: new Uint8ClampedArray(width * height * 4),
-      }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  const game = new Game();
-  const scene = new Scene();
-  try {
-    for (const _ of worldSections(scene, game, high, new CanvasTexture(canvas))) {
-      // Register the normal scene geometry and walk surfaces.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  scene.updateMatrixWorld(true);
-  return { game, scene };
-}
 
 test("the two archival exterior records retain their survey identities and historical marks", () => {
   const shijingSeven = byKey.get("b390008")!;
@@ -119,7 +87,7 @@ test("the outdoor approaches are visible and the Furong west wall has no false p
   const [aX, aZ] = frame(west.door - 3, 6.5);
   const [bX, bZ] = frame(west.door + 3, 6.5);
   for (const high of [false, true]) {
-    const { game, scene } = model(high);
+    const { game, scene } = campusScene(high);
     expect(game.walks?.sample(stepX, stepZ)).toBeUndefined();
     const canopyRay = new Raycaster(
       new Vector3(coverX, porchLevel(west) + 3.85, coverZ),

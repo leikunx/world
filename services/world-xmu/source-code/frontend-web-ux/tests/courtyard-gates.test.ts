@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Mesh, Scene } from "three";
+import { Mesh, Scene } from "three";
 import { Campus } from "../src/pages/home/campus";
 import { searchPlaces, walkTarget } from "../src/pages/home/campus-index";
 import {
@@ -16,36 +16,13 @@ import {
   lingyunNorthStairTop,
 } from "../src/pages/home/lingyun-pass";
 import { fengting, fengtingPoint } from "../src/pages/home/residence-lines";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { walkClear, walkingRoute } from "../src/pages/home/walking-route";
 
 let game: Game | undefined;
 function district() {
   if (game) return game;
-  const model = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(new Scene(), model, true, new CanvasTexture(canvas))) {
-      // Use the complete model's collision data.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
+  const model = campusGame(true);
   game = model;
   return game;
 }

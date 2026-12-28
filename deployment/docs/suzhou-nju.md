@@ -12,7 +12,7 @@ Record the full main, live service and Siming revisions. Confirm the approved Az
 
 ## Verify and package
 
-Use a clean checkout, Bun 1.4.2 and Python 3.10 or newer. Set `PYTHON` to the interpreter and `OUT` to a new private directory outside Git. The packager installs frozen dependencies in all services and runs root `bun run build:dev` in a clean local clone. Run browser tests in the service with frozen dependencies and a verified local build. Use the same revision for the checks and archive.
+Use a clean checkout, Bun 1.4.2 and Python 3.10 or newer. Set `PYTHON` to the interpreter and `OUT` to a new private directory outside Git. The packager installs frozen dependencies for NJU Suzhou and runs root `bun run build:dev --service world-suzhou-nju` in a clean local clone. Run browser tests in the service with frozen dependencies and a verified local build. Use the same revision for the checks and archive.
 
 ```sh
 set -eu
@@ -24,7 +24,8 @@ bun run build:plan --service "$CITY"
 for suite in city-release activate-zhangzhou receive-zhangzhou release-control receive-release blob-deploy; do
   "$PYTHON" -I -B "deployment/scripts/tests/$suite.test.py"
 done
-bun run --cwd "services/$CITY" build:dev
+bun install --cwd "services/$CITY" --frozen-lockfile --ignore-scripts
+bun run build --service "$CITY"
 bun run --cwd "services/$CITY" test:e2e
 bun run --cwd "services/$CITY" test:play
 bun run --cwd "services/$CITY" test:loading

@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, PerspectiveCamera, Scene } from "three";
+import { PerspectiveCamera } from "three";
 import { bounds } from "../../backend-service/landmarks";
 import { isSaveData } from "../../backend-service/save";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
 import { Game } from "../src/pages/home/game";
 import { furongLevel, waterHeight } from "../src/pages/home/geography";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 
 const step = 1 / 60;
 const seam = 1520;
@@ -19,30 +19,7 @@ const routes = [
 let layout: Game | undefined;
 function surveyedWorld() {
   if (layout) return layout;
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (object, key) => Reflect.get(object, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  const game = new Game();
-  try {
-    for (const _ of worldSections(new Scene(), game, true, new CanvasTexture(canvas))) {
-      // Register the normal terrain, walls and ground-level supports.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
+  const game = campusGame(true);
   layout = game;
   return game;
 }

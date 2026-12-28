@@ -105,10 +105,23 @@ def cpu():
             "Busy VM or stale VM CPU metrics")
 
 
-def check_pins(revision, expected, siming, service=SERVICE, *, checkout=ROOT):
+GITHUB = "https://github.com/leikunx/world.git"
+
+
+def check_parent(checkout, service, revision, parent):
+    # Only the single reviewed, unpublished commit may use the pre-push path.
+    require(service == SIMING and checkout == ROOT and HEX.fullmatch(parent)
+            and HEX.fullmatch(revision) and parent != revision and
+            local("git", "show", "-s", "--format=%P", revision) == parent,
+            "Expected a single Siming commit directly above the pinned main")
+
+
+def check_pins(revision, expected, siming, service=SERVICE, *, checkout=ROOT, push_from=None):
     git = ["git"] if checkout == ROOT else ["git", "-C", str(checkout)]
     require(local(*git, "rev-parse", "HEAD") == revision and
             not local(*git, "status", "--porcelain", "--untracked-files=all"), "Dirty or wrong checkout")
+    if push_from is not None:
+        check_parent(checkout, service, revision, push_from)
     use_api = {"world-suzhou-nju": "WORLD_NJU_GITHUB_API", MINGDE: "WORLD_MINGDE_GITHUB_API"}
     if service in use_api and os.environ.get(use_api[service]) == "1":
         # Query the same public ref when the workstation cannot reach Git smart HTTP.
@@ -123,8 +136,8 @@ def check_pins(revision, expected, siming, service=SERVICE, *, checkout=ROOT):
                 obj.get("sha") == revision and obj.get("url") == base + "commits/" + revision,
                 "GitHub main changed or returned an invalid reference")
     else:
-        remote = local("git", "ls-remote", "https://github.com/leikunx/world.git", "refs/heads/main")
-        require(remote.split() == [revision, "refs/heads/main"], "GitHub main changed")
+        remote = local("git", "ls-remote", GITHUB, "refs/heads/main")
+        require(remote.split() == [push_from or revision, "refs/heads/main"], "GitHub main changed")
     require(live("world-xmu") == siming, "Siming release changed")
     if expected != "none" and service != SIMING:
         require(live(service) == expected, service + " release changed")
@@ -279,9 +292,10 @@ def dispatch(delivery, journal, operation, body, markers):
         return reply
 
 
-def healthy(spec, checkout=ROOT):
+def healthy(spec, checkout=ROOT, *, push_from=None):
     service = spec["service"]
-    check_pins(spec["revision"], spec["previous"], spec["siming"], service, checkout=checkout)
+    check_pins(spec["revision"], spec["previous"], spec["siming"], service, checkout=checkout,
+               push_from=push_from)
     local("curl", "-qfsS", "--max-time", "8", "-o", os.devnull,
           "https://world-issues.leikunx.com/api/issues?limit=1")
     (XMU["cpu"] if service == SIMING else cpu)()

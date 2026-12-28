@@ -1,8 +1,7 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { searchPlaces, walkTarget } from "../src/pages/home/campus-index";
 import { Game, distance, type Point, type WalkTarget } from "../src/pages/home/game";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { softwareArcade, softwareArcadePoint } from "../src/pages/home/software-arcade";
 import { softwareParkArcade, softwareParkWestGate } from "../src/pages/home/software-park-walk";
 import { transitNetwork } from "../src/pages/home/transit-path";
@@ -13,30 +12,7 @@ const simulationStep = 1 / 60;
 const gate = { x: 987.9, z: 477.9, yaw: -Math.PI / 2 - 0.11 };
 
 function district(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Register the generated buildings, trees and walk surfaces.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
+  const game = campusGame(high);
 
   const { stops } = transitNetwork();
   const aprons = (["zeng", "zengBack"] as const).map((key) => {

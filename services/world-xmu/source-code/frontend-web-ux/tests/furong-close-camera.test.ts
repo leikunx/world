@@ -1,3 +1,4 @@
+import { staticRays } from "./camera-occlusion";
 import { expect, test } from "bun:test";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -5,7 +6,7 @@ import { gradeBuildings } from "../src/pages/home/building-grades";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
 import { Game } from "../src/pages/home/game";
 import { terrainHeight } from "../src/pages/home/relief";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusScene } from "./campus-fixture";
 
 const dt = 1 / 60;
 const aspects = [960 / 568, 390 / 844];
@@ -15,34 +16,7 @@ const dining = [-285.15, -167.63, -0.32807307731655655, -0.065] as const;
 const railing = [-243.71, -99.22, 2.0253593809170325, 0.06] as const;
 
 function district() {
-  const game = new Game();
-  const scene = new T.Scene();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(scene, game, true, new T.CanvasTexture(canvas))) {
-      /* drain */
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-
-  scene.updateMatrixWorld(true);
-  return { game, scene };
+  return campusScene(true);
 }
 
 async function residenceMeshes(scene: T.Scene) {
@@ -53,7 +27,7 @@ async function residenceMeshes(scene: T.Scene) {
   scene.updateMatrixWorld(true);
 }
 
-function geometry(scene: T.Scene, x: number, y: number, z: number) {
+function cameraRays(scene: T.Scene, x: number, y: number, z: number) {
   const region = new T.Box3(
     new T.Vector3(x - 6, y - 0.15, z - 6),
     new T.Vector3(x + 6, y + 3, z + 6),
@@ -79,7 +53,7 @@ function geometry(scene: T.Scene, x: number, y: number, z: number) {
       meshes.push(mesh);
     }
   });
-  return meshes;
+  return staticRays(meshes);
 }
 
 function place(game: Game, x: number, z: number, view: number, pitch: number) {
@@ -116,7 +90,7 @@ function rig(game: Game, aspect: number) {
   };
 }
 
-function figure(game: Game, camera: T.PerspectiveCamera, meshes: T.Mesh[]) {
+function figure(game: Game, camera: T.PerspectiveCamera, cast: ReturnType<typeof cameraRays>) {
   expect(game.closeCamera).toBe(false);
   const { x, z } = game.player;
   const eye = camera.position;
@@ -132,7 +106,7 @@ function figure(game: Game, camera: T.PerspectiveCamera, meshes: T.Mesh[]) {
     const direction = target.sub(eye);
     const far = direction.length() - 0.035;
     const ray = new T.Raycaster(eye, direction.normalize(), 0.025, far);
-    const occluder = ray.intersectObjects<T.Mesh>(meshes, false)[0];
+    const occluder = cast(ray)[0];
     expect(
       occluder && [occluder.object.geometry.type, occluder.point.toArray(), eye.toArray()],
     ).toBeUndefined();
@@ -166,7 +140,7 @@ function walk(game: Game, view: ReturnType<typeof rig>, frames: number) {
 test("Furong 11 stops outside the planting and keeps a shoulder during both half-turns and a real exit", async () => {
   const { game, scene } = district();
   await residenceMeshes(scene);
-  const meshes = geometry(scene, -256.33, 16.28, -79.23);
+  const cast = cameraRays(scene, -256.33, 16.28, -79.23);
   for (const aspect of aspects) {
     for (const sense of [-1, 1]) {
       place(game, ...windowStart);
@@ -177,19 +151,19 @@ test("Furong 11 stops outside the planting and keeps a shoulder during both half
       expect(game.player.z).toBeGreaterThan(-79.42);
       expect(game.player.z).toBeLessThan(-79.05);
       expect(game.solid(game.player.x, game.player.z, 0.34)).toBe(false);
-      turn(game, view, sense * Math.PI, () => figure(game, view.camera, meshes));
+      turn(game, view, sense * Math.PI, () => figure(game, view.camera, cast));
       game.changeView();
       view.frame();
       game.changeView();
       view.frame();
-      figure(game, view.camera, meshes);
+      figure(game, view.camera, cast);
       game.view = outerView;
       view.frame();
       const start = { ...game.player };
       walk(game, view, 52);
       expect(game.player.z - start.z).toBeGreaterThan(2.4);
       expect(game.relocations).toBe(relocations);
-      figure(game, view.camera, meshes);
+      figure(game, view.camera, cast);
     }
   }
   const player = { x: -256.87, z: -80.36, yaw: -12.64 };
@@ -199,12 +173,12 @@ test("Furong 11 stops outside the planting and keeps a shoulder during both half
   expect(game.view).toBe(outerView);
   const restored = rig(game, aspects[1]!);
   restored.frame();
-  figure(game, restored.camera, meshes);
+  figure(game, restored.camera, cast);
 }, 10000);
 
 test("Furong dining camera stays in front of the counter backing in daylight and at night", () => {
   const { game, scene } = district();
-  const meshes = geometry(scene, dining[0], 16.17, dining[1]);
+  const cast = cameraRays(scene, dining[0], 16.17, dining[1]);
   for (const aspect of aspects) {
     for (const daylight of [0, 2]) {
       place(game, ...dining);
@@ -212,11 +186,11 @@ test("Furong dining camera stays in front of the counter backing in daylight and
       expect(game.footSupport?.floor).toBe(1);
       const view = rig(game, aspect);
       view.frame();
-      turn(game, view, -3.0825, () => figure(game, view.camera, meshes));
+      turn(game, view, -3.0825, () => figure(game, view.camera, cast));
       // The old camera aimed directly into the counter back around 0.46 m away.
       const eye = view.camera.position;
       const ray = new T.Raycaster(eye, view.camera.getWorldDirection(new T.Vector3()), 0.025, 0.85);
-      expect(ray.intersectObjects<T.Mesh>(meshes, false)).toHaveLength(0);
+      expect(cast(ray)).toHaveLength(0);
       game.changeView();
       view.frame();
       expect(game.roomView && game.closeCamera).toBe(true);
@@ -227,20 +201,20 @@ test("Furong dining camera stays in front of the counter backing in daylight and
       game.changeView();
       for (let i = 0; i < 45; i++) view.frame();
       expect(game.roomView).toBe(false);
-      figure(game, view.camera, meshes);
+      figure(game, view.camera, cast);
     }
   }
 }, 10000);
 
 test("the street rail keeps a reachable shoulder in both directions and never changes the walk heading", () => {
   const { game, scene } = district();
-  const meshes = geometry(scene, railing[0], 15.31, railing[1]);
+  const cast = cameraRays(scene, railing[0], 15.31, railing[1]);
   for (const aspect of aspects) {
     for (const sense of [-1, 1]) {
       place(game, ...railing);
       const view = rig(game, aspect);
       view.frame();
-      turn(game, view, sense * Math.PI, () => figure(game, view.camera, meshes));
+      turn(game, view, sense * Math.PI, () => figure(game, view.camera, cast));
       const start = { ...game.player };
       game.view = -0.04464061908296736;
       view.frame();

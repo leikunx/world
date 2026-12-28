@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, PerspectiveCamera, Scene, Vector3 } from "three";
+import { PerspectiveCamera, Vector3 } from "three";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
 import { distance, Game, type Point } from "../src/pages/home/game";
 import {
@@ -7,7 +7,7 @@ import {
   haiyunEastStops,
   type HaiyunEastStop,
 } from "../src/pages/home/haiyun-east-stops";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { traceSteps } from "../src/pages/home/walking-exit";
 import { walkClear } from "../src/pages/home/walking-route";
 
@@ -17,34 +17,6 @@ const oldBlocked = [
   { x: 1146.7, z: 398.6 },
   { x: 1160.5, z: 399.1 },
 ];
-
-function district(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Load the actual supports and neighboring walls for this tier.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
 
 function outward(stop: HaiyunEastStop, metres: number) {
   const { door, yaw } = stop;
@@ -72,7 +44,7 @@ test("front stops use the existing east neighborhood keys", () => {
 
 for (const high of [false, true]) {
   test(`39 east stops face their modeled exterior steps and support real movement · high=${high}`, () => {
-    const game = district(high);
+    const game = campusGame(high);
     for (const { x, z } of oldBlocked) expect(game.solid(x, z, 0.34)).toBe(true);
 
     for (const stop of haiyunEastStops) {

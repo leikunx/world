@@ -1,43 +1,14 @@
 import { expect, test } from "bun:test";
-import { CanvasTexture, Scene } from "three";
 import { searchPlaces, walkTarget } from "../src/pages/home/campus-index";
 import { hallLinkEnd, hallLocal, hallPoint, hallStairs } from "../src/pages/home/chemistry-plan";
 import { distance, Game, type Point } from "../src/pages/home/game";
-import { worldSections } from "../src/pages/home/scenery";
+import { campusGame } from "./campus-fixture";
 import { walkClear, WalkingGuide } from "../src/pages/home/walking-route";
 
 const underpassWest = { x: -1057.91, z: -414.2 };
 const underpassEast = { x: -1032.47, z: -407.37 };
 const qunxianSide = { x: -996.1, z: -327.79 };
 const dt = 1 / 60;
-
-function district(high: boolean) {
-  const game = new Game();
-  const context = new Proxy(
-    {
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-      measureText: () => ({ width: 1 }),
-    },
-    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
-  );
-  const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  Object.defineProperty(globalThis, "document", {
-    value: { createElement: () => canvas },
-    configurable: true,
-  });
-  try {
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
-      // Register the actual façades, stairs, piers and exterior walking surfaces.
-    }
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "document", previous);
-    else Reflect.deleteProperty(globalThis, "document");
-  }
-  return game;
-}
 
 function destination(query: string, key: string) {
   const place = searchPlaces(query, "").find((result) => result.key === key);
@@ -100,7 +71,7 @@ function follow(game: Game, from: Point, to: Point, steady: boolean) {
 
 for (const high of [false, true]) {
   test(`the chemistry route uses the open building gap at street level · high=${high}`, () => {
-    const game = district(high);
+    const game = campusGame(high);
     expect(walkClear(game, underpassWest, chemistry, true)).toBe(false);
     const endOfLink = hallPoint(hallLinkEnd - 0.9, hallStairs.landingFront / 2);
     expect(walkClear(game, { ...endOfLink, floor: 2 }, chemistry, true)).toBe(false);
@@ -120,7 +91,7 @@ for (const high of [false, true]) {
   });
 
   test(`the northern forecourt and Taiwan Institute paths reach their entrances · high=${high}`, () => {
-    const game = district(high);
+    const game = campusGame(high);
     for (const steady of [false, true]) {
       const forecourt = follow(game, chemistry, lu, steady);
       expect(forecourt.planned).toBeLessThan(76);
@@ -136,7 +107,7 @@ for (const high of [false, true]) {
 
 for (const high of [false, true]) {
   test(`walking into the closed glass from an off-centre arrival stops at the door · high=${high}`, () => {
-    const game = district(high);
+    const game = campusGame(high);
     for (const entry of [chemistry, lu]) {
       const door = entry.entrance!;
       for (const side of [-0.39, 0.39]) {
