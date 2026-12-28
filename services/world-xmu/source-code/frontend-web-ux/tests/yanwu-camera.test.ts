@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import * as T from "three";
+import { type Occluder, firstHit, nearby } from "./camera-occlusion";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { gradeBuildings } from "../src/pages/home/building-grades";
 import { chemistryLensBlocked } from "../src/pages/home/chemistry-camera";
@@ -64,34 +65,6 @@ async function loadBuildings() {
 
 const model = loadBuildings();
 
-function nearby(roots: T.Object3D[]) {
-  const area = new T.Box3().setFromCenterAndSize(
-    new T.Vector3(start.x, 22, start.z),
-    new T.Vector3(52, 14, 36),
-  );
-  const bounds = new T.Box3();
-  const matrix = new T.Matrix4();
-  const parts: T.Mesh[] = [];
-  for (const root of roots)
-    root.traverse((child) => {
-      if (!(child instanceof T.Mesh) || !child.visible) return;
-      if (!child.geometry.boundingBox) child.geometry.computeBoundingBox();
-      const box = child.geometry.boundingBox!;
-      if (!(child instanceof T.InstancedMesh)) {
-        if (bounds.copy(box).applyMatrix4(child.matrixWorld).intersectsBox(area)) parts.push(child);
-        return;
-      }
-      for (let i = 0; i < child.count; i++) {
-        child.getMatrixAt(i, matrix).premultiply(child.matrixWorld);
-        if (!bounds.copy(box).applyMatrix4(matrix).intersectsBox(area)) continue;
-        const part = new T.Mesh(child.geometry, child.material);
-        part.matrixWorld.copy(matrix);
-        parts.push(part);
-      }
-    });
-  return parts;
-}
-
 function locate(game: Game, pose: typeof start) {
   expect(game.teleport(pose, pose.view, pose.pitch)).toBe(true);
   expect(game.player.x).toBeCloseTo(pose.x, 6);
@@ -99,7 +72,7 @@ function locate(game: Game, pose: typeof start) {
   Object.assign(game, { view: pose.view, pitch: pose.pitch, manualView: 100, closeCamera: false });
 }
 
-function visible(camera: T.PerspectiveCamera, point: T.Vector3, meshes: T.Mesh[]) {
+function visible(camera: T.PerspectiveCamera, point: T.Vector3, meshes: Occluder[]) {
   const screen = point.clone().project(camera);
   if (!screen.toArray().every((value) => Math.abs(value) < 1)) return false;
   const direction = point.clone().sub(camera.position);
@@ -109,10 +82,12 @@ function visible(camera: T.PerspectiveCamera, point: T.Vector3, meshes: T.Mesh[]
     0,
     direction.length() - 0.021,
   );
-  return ray.intersectObjects(meshes, false).length === 0;
+  const segment = new T.Box3().expandByPoint(camera.position).expandByPoint(point);
+  segment.expandByScalar(0.000001);
+  return !firstHit(ray, segment, meshes);
 }
 
-function hasVisibleGround(game: Game, camera: T.PerspectiveCamera, meshes: T.Mesh[]) {
+function hasVisibleGround(game: Game, camera: T.PerspectiveCamera, meshes: Occluder[]) {
   const { x, z } = game.player;
   if (visible(camera, new T.Vector3(x, game.height + 0.1, z), meshes)) return true;
   for (const distance of [0.75, 1.2, 1.65])
@@ -132,7 +107,11 @@ for (const high of [false, true]) {
   const quality = high ? "high" : "low";
   test(`${quality} · Yanwu alley keeps the walker and walking surface visible through contact and retreat`, async () => {
     const { game, scene } = district(high);
-    const parts = nearby([scene, await model]);
+    const area = new T.Box3().setFromCenterAndSize(
+      new T.Vector3(start.x, 22, start.z),
+      new T.Vector3(52, 14, 36),
+    );
+    const parts = nearby([scene, await model], area);
     const sill = wallPoint(1.8966, 0.48);
     const grade = terrainHeight(sill.x, sill.z);
     expect(game.solid(sill.x, sill.z, 0.02, 20.09 - grade)).toBe(true);
