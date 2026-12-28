@@ -34,7 +34,12 @@ const chemistry = 498,
   lintels = 2 * 13,
   planters = 24;
 const windowFragments = 27 - 13;
-export const renderedParts = buildingParts - chemistry - lintels - planters + windowFragments;
+// Three Haiyun eaves become 16 pieces each and two tower caps become
+// a 28-piece crown. The software park opening splits its wall and facade.
+const haiyunFrames = 3 * (16 - 1) + (28 - 2);
+const arcadeFragments = 3 + 4;
+export const renderedParts =
+  buildingParts - chemistry - lintels - planters + windowFragments + haiyunFrames + arcadeFragments;
 
 // Gate batches can include distant wings. A new doorway in one of those
 // wings changes the instance count even when the startup radius is unchanged.

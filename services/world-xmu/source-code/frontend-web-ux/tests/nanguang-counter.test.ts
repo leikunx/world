@@ -192,7 +192,15 @@ test("loading the original campus model clears both seated apertures and keeps t
         0,
       );
     expect(windows(scene) - windows(stock)).toBe(27 - 13);
-    expect(count).toBe(surveyCount - 498 - 26 - 24 + 14);
+    // The three Haiyun roofs and tower crown retire five stock pieces.
+    // Two software park batches split around the walkable arcade.
+    const instances = (group: typeof stock, name: string) =>
+      (group.getObjectByName(name) as InstancedMesh).count;
+    const frames = 3 * 16 + 28;
+    expect(instances(scene, "Haiyun phase 1 roof frames and crown")).toBe(frames);
+    expect(instances(scene, "wall_4_1_") - instances(stock, "wall_4_1_")).toBe(3);
+    expect(instances(scene, "block_4_1_") - instances(stock, "block_4_1_")).toBe(4);
+    expect(count).toBe(surveyCount - 498 - 26 - 24 + 14 + (frames - 5) + 3 + 4);
     world.add(scene);
     world.updateMatrixWorld(true);
     expect(footprint(scene)).toEqual(foundation);

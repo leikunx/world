@@ -50,7 +50,8 @@ export async function loadBuildings(
   const loader = stream ? backgroundLoader() : new GLTFLoader();
   const { scene } = await loader.parseAsync(bytes, "/assets/");
   if (stream) await nextFrame();
-  gradeBuildings(scene, file.endsWith(".bin"));
+  // Count the graded archive before the skyline replaces any stock instances.
+  const surveyCount = gradeBuildings(scene, file.endsWith(".bin"));
   const [qinye, plaza, skyline, softwarePark, softwareAtrium] =
     file === simingTransfer
       ? []
@@ -73,10 +74,6 @@ export async function loadBuildings(
       else if (child instanceof T.Mesh && child.userData.roofSurface) roofs.indexSurface(child);
     });
   const materials = new Map<string, T.MeshLambertMaterial | T.MeshPhongMaterial>();
-  // Terrain grading already removed the null survey runs. Architectural
-  // replacements below can both split and retire instances. Keep the two
-  // counts separate so the transfer check still covers every source group.
-  let surveyCount = 0;
   let count = 0;
   const tunnel: T.Mesh[] = [];
   const hasNanguangHall =
@@ -92,7 +89,6 @@ export async function loadBuildings(
       await nextFrame();
       start = performance.now();
     }
-    surveyCount += child.count;
     if (hasNanguangHall) clearNanguangStockWindows(child);
     if (file !== simingTransfer) fitHaiyunSixLintel(child);
     replaceChemistryHallLot(child);
