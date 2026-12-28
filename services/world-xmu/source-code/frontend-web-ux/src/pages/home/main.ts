@@ -1,3 +1,4 @@
+import { updateChemistryFoliage } from "./chemistry-foliage";
 import {
   type Monument,
   dockBehind,
@@ -1090,6 +1091,17 @@ async function start(
       sun.position.copy(sun.target.position).add(lightOffset);
       trials?.draw(t);
     } else skyMode = -1;
+    updateChemistryFoliage(
+      camera,
+      !photo &&
+        !lens &&
+        !rider?.active &&
+        !game.roomView &&
+        game.walkingOnGround &&
+        !game.underground
+        ? { x: game.player.x, y: game.height, z: game.player.z }
+        : undefined,
+    );
     // Update avatar visibility with this frame's chase clearance.
     const friendsChanged = social?.frame(
       now,

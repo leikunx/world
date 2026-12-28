@@ -47,7 +47,35 @@ function legBones(hero: T.Group, side: "L" | "R") {
   if (thigh && shin?.parent === thigh && boot?.parent === shin) return { thigh, shin, boot };
 }
 
+// Use bind-pose boot vertices to catch a long forefoot without changing
+// the contact of soles that already fit the nominal footprint.
+function forefootReach(hero: T.Group, boot: T.Object3D, inverse: T.Matrix4, centreZ: number) {
+  let reach = 0;
+  const transform = new T.Matrix4();
+  const point = new T.Vector3();
+  hero.traverse((node) => {
+    if (!(node instanceof T.SkinnedMesh)) return;
+    const joint = node.skeleton.bones.findIndex((bone) => bone === boot);
+    const vertices = node.geometry.getAttribute("position");
+    const joints = node.geometry.getAttribute("skinIndex");
+    const weights = node.geometry.getAttribute("skinWeight");
+    if (joint < 0 || !vertices || !joints || !weights) return;
+    transform.multiplyMatrices(inverse, node.matrixWorld);
+    for (let i = 0; i < vertices.count; i++) {
+      let weight = 0;
+      for (let c = 0; c < 4; c++) {
+        if (joints.getComponent(i, c) === joint) weight += weights.getComponent(i, c);
+      }
+      if (weight < 0.8) continue;
+      point.fromBufferAttribute(vertices, i).applyMatrix4(transform);
+      if (point.y < 0.025) reach = Math.max(reach, point.z - centreZ);
+    }
+  });
+  return reach;
+}
+
 function footRig(
+  hero: T.Group,
   bones: NonNullable<ReturnType<typeof legBones>>,
   inverse: T.Matrix4,
   basis: T.Quaternion,
@@ -59,18 +87,22 @@ function footRig(
   // Both soles sit at y=0 in bind pose. Their measured length and the
   // distance from the ankle to the sole centre scale with the boot height.
   const longBoot = ankle.y > 0.12;
-  const toe = longBoot ? 0.127 : 0.101;
+  const nominalToe = longBoot ? 0.127 : 0.101;
+  const forefoot = longBoot ? 0.043 : 0.041;
+  const measuredToe = forefootReach(hero, boot, inverse, ankle.z + forefoot);
+  const toe = clamp(measuredToe + 0.004, nominalToe, 0.15);
   const heel = longBoot ? 0.117 : 0.095;
   const width = longBoot ? 0.079 : 0.064;
-  const ankleToSole = new T.Vector3(0.004 * side, -ankle.y, longBoot ? 0.043 : 0.041);
+  const ankleToSole = new T.Vector3(0.004 * side, -ankle.y, forefoot);
+  const toeCorner = (toe > nominalToe ? 0.94 : 0.82) * toe;
   const outline = [
     [0, -heel],
     [-0.64 * width, -0.76 * heel],
     [0.64 * width, -0.76 * heel],
     [-width, 0],
     [width, 0],
-    [-0.65 * width, 0.82 * toe],
-    [0.65 * width, 0.82 * toe],
+    [-0.65 * width, toeCorner],
+    [0.65 * width, toeCorner],
     [0, toe],
   ] as const;
   return {
@@ -118,8 +150,8 @@ export function heroLegs(hero: T.Group) {
   const inverse = hero.matrixWorld.clone().invert();
   const inverseRotation = hero.getWorldQuaternion(new T.Quaternion()).invert();
   const feet = [
-    footRig(left, inverse, inverseRotation, 1),
-    footRig(right, inverse, inverseRotation, -1),
+    footRig(hero, left, inverse, inverseRotation, 1),
+    footRig(hero, right, inverse, inverseRotation, -1),
   ];
   const pelvisRest = pelvis.position.clone();
   const pelvisBase = pelvisRest.clone();
@@ -203,7 +235,14 @@ export function heroLegs(hero: T.Group) {
       foot.ik.reach * (0.51 + sprint * 0.16),
       (speed * stance * 0.5) / Math.max(cadence, 0.5),
     );
-    const stepYaw = heading - foot.side * 0.047;
+    const forwardAlignment = Math.sin(heading) * direction.x + Math.cos(heading) * direction.z;
+    const redirect = Math.max(
+      smoothstep(Math.abs(turn), 0.28, 0.76),
+      1 - smoothstep(forwardAlignment, 0.45, 0.92),
+    );
+    const turning = redirect * smoothstep(speed, 2.5, 6);
+    const forwardYaw = Math.atan2(direction.x, direction.z);
+    const stepYaw = mixYaw(heading, forwardYaw, 0.65 * turning) - foot.side * 0.047;
     if (fresh) {
       const stanceOffset = active ? lead * (1 - 2 * Math.min(phase / stance, 1)) : 0;
       placeFoot(foot, foot.anchor, stepYaw, stanceOffset, ground);
@@ -268,11 +307,14 @@ export function heroLegs(hero: T.Group) {
         const remaining = (1 - phase) / Math.max(cadence, 0.5);
         // Predict the ground contact at the end of the swing. At a sprint
         // the landing can still be more than one leg-length ahead of the hip.
-        const prediction = lead + speed * remaining;
+        // The free foot may still be aimed at the old direction when the
+        // player cuts across it. Shorten and update that landing in swing.
+        const prediction = (lead + speed * remaining) * (1 - 0.25 * turning);
         const advance = lerp(Math.min(foot.ik.reach * 1.72, prediction), prediction, sprint);
         placeFoot(foot, candidate, stepYaw, advance * (1 - brake * 0.24), ground);
         const adjust = foot.swing
-          ? (1 - Math.exp(-dt * 20)) * (1 - smoothstep(progress, 0.59, 0.87))
+          ? (1 - Math.exp(-dt * (20 + 26 * turning))) *
+            Math.max(1 - smoothstep(progress, 0.59, 0.87), 0.92 * turning)
           : 1;
         foot.landing.lerp(candidate, adjust);
         foot.landingYaw = mixYaw(foot.landingYaw, stepYaw, adjust);
@@ -291,7 +333,7 @@ export function heroLegs(hero: T.Group) {
       }
       foot.swing = true;
       const sweep = lerp(
-        lerp(smoothstep(progress, 0, 1), steadySweep(progress, 0.2), sprint),
+        lerp(smoothstep(progress, 0, 1), steadySweep(progress, 0.1), sprint),
         steadySweep(progress, 0.1),
         foot.stair,
       );
@@ -302,7 +344,10 @@ export function heroLegs(hero: T.Group) {
       const height = lerp(walk * 0.105 + jog * 0.21 + sprint * 0.322, 0.083, foot.stair);
       const arc =
         Math.sin(Math.PI * progress) * Math.sin(Math.PI * progress ** (1.2 - sprint * 0.33));
-      foot.sole.y += height * arc * (0.63 + 0.37 * weight);
+      // Fold the trailing knee during push-off and ease it into touchdown.
+      const recovery = Math.sin(Math.PI * progress * (1 + 0.58 * (1 - progress)));
+      const lift = height * lerp(arc, recovery, sprint * (1 - foot.stair));
+      foot.sole.y += lift * (0.63 + 0.37 * weight);
     }
     foot.last = phase;
 
@@ -445,6 +490,7 @@ export function heroLegs(hero: T.Group) {
     pelvis!.position.z += 0.073 * frame.launch - 0.042 * frame.brake;
 
     let lower = 0;
+    let midstanceLower = 0;
     for (const foot of feet) {
       foot.thigh.getWorldPosition(knee);
       const h = Math.hypot(knee.x - foot.goal.x, knee.z - foot.goal.z);
@@ -452,11 +498,20 @@ export function heroLegs(hero: T.Group) {
       const excess = knee.y - foot.goal.y - extension;
       const support = foot.swing ? smoothstep(foot.progress, 0.52, 0.88) : foot.settle ? 0 : 1;
       lower = Math.max(lower, excess * support);
+      if (!foot.swing && !foot.settle) {
+        const loaded = 1 - smoothstep(foot.last / stance, 0.56, 0.82);
+        midstanceLower = Math.max(midstanceLower, excess * loaded);
+      }
     }
     lower = Math.min(0.23, lower);
+    // Keep the loaded foot within reach. Near toe-off and in flight the
+    // knees may extend briefly without pulling the hips down in one frame.
     hipOffset = fresh
       ? lower
-      : Math.max(lower - 0.018, damp(hipOffset, lower, lower > hipOffset ? 32 : 15, frame.dt));
+      : Math.max(
+          Math.min(0.23, midstanceLower) - 0.018,
+          damp(hipOffset, lower, lower > hipOffset ? 28 : 15, frame.dt),
+        );
     pelvis!.position.y -= hipOffset;
     for (const foot of feet) {
       const outward = foot.side * (0.13 + 0.05 * frame.brake);

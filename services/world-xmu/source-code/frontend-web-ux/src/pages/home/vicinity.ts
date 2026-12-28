@@ -3,6 +3,7 @@ import { decompress } from "fzstd";
 import { BufferGeometry, Float32BufferAttribute, InstancedMesh } from "three";
 import type * as T from "three";
 import { Campus, cube, roof, post, disk, round, ridge, type FoliageMaterials } from "./campus";
+import { chemistryLinkSigns } from "./chemistry-link-signs";
 import { canopy, leaf } from "./plants";
 import { grid, gridHeights } from "./heightmap";
 import { WalkSurfaces } from "./walk-surfaces";
@@ -72,6 +73,7 @@ export function buildVicinity(
     c.crown(x, z, scale, h);
   }
   c.flush(foliage);
+  chemistryLinkSigns(c);
   if (!customShapes) return;
 
   // Primitive geometries are shared with the district. The decoded shapes

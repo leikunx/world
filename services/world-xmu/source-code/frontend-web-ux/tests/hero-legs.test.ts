@@ -1,9 +1,13 @@
 import { expect, test } from "bun:test";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { heroLegs, type FootGround } from "../src/pages/home/hero-legs";
+import { heroFootGround, heroLegs, type FootGround } from "../src/pages/home/hero-legs";
 import { heroBalance } from "../src/pages/home/hero-balance";
 import { heroGait, type HeroGait } from "../src/pages/home/hero-gait";
+import { Campus } from "../src/pages/home/campus";
+import { hallFrame, hallPoint, hallStairs } from "../src/pages/home/chemistry-plan";
+import { chemistryStairs } from "../src/pages/home/chemistry-stairs";
+import { Game } from "../src/pages/home/game";
 
 const dt = 1 / 60;
 const flat = () => 0;
@@ -93,9 +97,9 @@ async function pilot(character: string) {
     x: number,
     z: number,
     heading = 0,
-    movement?: { speed: number; stride: number },
+    movement?: { speed: number; stride: number; y?: number },
   ) {
-    scene.position.set(x, ground(x, z) + 0.022, z);
+    scene.position.set(x, (movement?.y ?? ground(x, z)) + 0.022, z);
     scene.rotation.y = heading;
     legs.reset();
     if (movement) {
@@ -374,6 +378,114 @@ for (const name of ["lanyu", "qingxian", "linyu", "zhiqing"]) {
       expect(peakHipPitch).toBeGreaterThan(0.08);
       expect(peakHipLead).toBeGreaterThan(0.055);
       expect(peakSprintSwing).toBeGreaterThan(peakJogSwing + 0.08);
+    }
+  });
+}
+
+for (const name of ["lanyu", "qingxian", "linyu", "zhiqing"]) {
+  test(
+    name + " keeps hip load and contact continuous through sprinting and sharp turns",
+    async () => {
+      for (const hz of [30, 60]) {
+        for (const turning of [false, true]) {
+          const { feet, frame, pelvis } = await pilot(name);
+          const gait = heroGait();
+          const movement = { x: 0, z: 0, yaw: Math.PI, speed: 0, stride: 0 };
+          const pelvisPosition = new T.Vector3();
+          let lastHeight = 0;
+          let turnContacts = 0;
+          let stopped: T.Vector3[] | undefined;
+          for (let i = 0; i <= hz * 4.2; i++) {
+            const t = i / hz;
+            const target = t < 0.3 || t >= 3.2 ? 0 : t < 0.68 ? 1.55 : t < 1 ? 4.35 : 10;
+            movement.speed += T.MathUtils.clamp(target - movement.speed, -29 / hz, 29 / hz);
+            const heading = !turning || t < 1.55 ? 0 : t < 2.1 ? Math.PI / 2 : Math.PI / 2 + 2.5;
+            const yaw = Math.PI - heading;
+            const difference = Math.atan2(
+              Math.sin(yaw - movement.yaw),
+              Math.cos(yaw - movement.yaw),
+            );
+            movement.yaw += difference * (1 - Math.exp(-17 / hz));
+            const distance = movement.speed / hz;
+            movement.x += distance * Math.sin(heading);
+            movement.z += distance * Math.cos(heading);
+            movement.stride += 2.48 * distance;
+            const sampled = gait.sample(movement, 1 / hz);
+            frame(sampled, flat, movement.x, movement.z, Math.PI - movement.yaw, movement);
+            const height = pelvis.getWorldPosition(pelvisPosition).y;
+            if (!turning && t > 1)
+              expect(Math.abs(height - lastHeight)).toBeLessThan(hz === 30 ? 0.115 : 0.075);
+            lastHeight = height;
+            for (const [j, foot] of feet.entries()) {
+              const gap = foot.gap(flat);
+              expect(gap).toBeGreaterThan(-0.006);
+              const phase = (sampled.phase + j * 0.5) % 1;
+              if (turning && t >= 1.55 && t < 2.5 && phase > 0.32 * 0.22 && phase < 0.32 * 0.56) {
+                turnContacts++;
+                expect(gap).toBeLessThan(hz === 30 ? 0.13 : 0.045);
+              }
+            }
+            if (t >= 3.9) {
+              stopped ??= feet.map((foot) => foot.centre());
+              for (const [j, foot] of feet.entries()) {
+                expect(foot.centre().distanceTo(stopped[j]!)).toBeLessThan(0.002);
+                expect(foot.gap(flat)).toBeLessThan(0.022);
+              }
+            }
+          }
+          if (turning) expect(turnContacts).toBeGreaterThan(3);
+          expect(movement.stride / 2.48).toBeGreaterThan(24);
+        }
+      }
+    },
+  );
+}
+
+for (const name of ["linyu", "zhiqing"]) {
+  test(name + " clears the chemistry hall treads with the full shoe", async () => {
+    for (const hz of [30, 60]) {
+      const { feet, frame } = await pilot(name);
+      const gait = heroGait();
+      const game = new Game();
+      const campus = new Campus(new T.Scene(), game, false);
+      campus.place(hallFrame.x, hallFrame.z, hallFrame.yaw);
+      campus.base = 0;
+      chemistryStairs(campus, hallStairs);
+      const bottom = hallPoint(0, hallStairs.foot + 1.5);
+      const top = hallPoint(0, 0.85);
+      expect(game.walkTo(bottom, -hallFrame.yaw)).toBe(true);
+
+      const ascended = new Set<number>();
+      const descended = new Set<number>();
+      let direction = 1;
+      let pause = 0;
+      for (let i = 0; i < hz * 12; i++) {
+        if (direction === 1 && Math.hypot(game.player.x - top.x, game.player.z - top.z) < 0.25) {
+          direction = 0;
+          pause = i;
+        }
+        if (direction === 0 && i - pause > hz * 0.4) direction = -1;
+        if (
+          direction === -1 &&
+          Math.hypot(game.player.x - bottom.x, game.player.z - bottom.z) < 0.25
+        )
+          break;
+        game.tick(1 / hz, 0, i / hz < 0.3 ? 0 : direction, false, false);
+        const ground = heroFootGround(game);
+        const { x, z, yaw } = game.player;
+        frame(gait.sample(game.player, 1 / hz), ground, x, z, Math.PI - yaw, {
+          speed: game.speed,
+          stride: game.stride,
+          y: game.height,
+        });
+        if (game.footSupport?.deck.count) {
+          if (direction === 1) ascended.add(game.height);
+          if (direction === -1) descended.add(game.height);
+        }
+        for (const foot of feet) expect(foot.gap(ground)).toBeGreaterThan(-0.006);
+      }
+      expect(ascended.size).toBe(hallStairs.count);
+      expect(descended.size).toBe(hallStairs.count);
     }
   });
 }

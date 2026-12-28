@@ -1,3 +1,5 @@
+import { collegeThresholdVisit } from "./college-thresholds";
+import { furongHomeVisit } from "./furong-homes";
 import { nanguangHomeVisit } from "./nanguang-homes";
 import { southSchoolVisit } from "./south-school-fronts";
 import { sanjiaPlazaPlace } from "./sanjia-plaza";
@@ -53,7 +55,7 @@ import { nearbyFacility, cafeReferences } from "./nearby-facilities";
 import { museumWalk } from "./museum-approach";
 import { entranceView } from "./arts-plan";
 import { arcadeVisit } from "./furong-plan";
-import { shopEntrance, lessonEntrance } from "./public-places";
+import { campusBank, shopEntrance, lessonEntrance } from "./public-places";
 import { stairVisit } from "./stair-starts";
 import records from "../../../../../data/survey/xmu-map/places.json" with { type: "json" };
 import { eastKey, eastSlope, eastWalk } from "./east-slope";
@@ -248,7 +250,12 @@ function playable(p: Place): Place {
       look: [chenWalk.x + Math.sin(chenWalk.yaw), chenWalk.z - Math.cos(chenWalk.yaw)],
       view: "?place=陈嘉庚铜像&angle=6",
     };
-  const approach = nanguangHomeVisit(p.key) ?? southSchoolVisit(p.key);
+  const furongResidence = furongHomeVisit(p.key);
+  const approach =
+    furongResidence ??
+    collegeThresholdVisit(p.key) ??
+    nanguangHomeVisit(p.key) ??
+    southSchoolVisit(p.key);
   if (approach) {
     const { walk, look, pitch, access } = approach;
     return {
@@ -257,7 +264,11 @@ function playable(p: Place): Place {
       look,
       pitch,
       access,
-      aliases: [...(p.aliases ?? []), ...(localNames[p.key] ?? [])],
+      aliases: [
+        ...(p.aliases ?? []),
+        ...(localNames[p.key] ?? []),
+        ...(furongResidence ? (shopEntrance(p.key)?.aliases ?? []) : []),
+      ],
     };
   }
   const entry = shopEntrance(p.key) ?? lessonEntrance(p.key) ?? arcadeVisit(p.key);
@@ -408,7 +419,9 @@ function directoryEntry(p: Place): Place {
   if (
     nanguangHomeVisit(p.key) ||
     southSchoolVisit(p.key) ||
-    p.key === "p389957" ||
+    campusBank(p.key) ||
+    collegeThresholdVisit(p.key) ||
+    furongHomeVisit(p.key) ||
     p.sourceOnly ||
     p.key === nanguangRestroomReference.key ||
     p.key === furongOneKey ||
@@ -541,13 +554,18 @@ export function walkTarget(p: Place, direct = false): WalkTarget {
   const facility = hosted ?? nearbyFacility(p.key);
   const stop = direct ? undefined : p.junction?.stop;
   const numbered = isUnverifiedBuildingName(p);
-  const entrance = stop
-    ? start
-    : p.key === "b377588"
-      ? songenTower
-      : !numbered && (p.access || p.key === "p389932") && p.look
-        ? { x: p.look[0]!, z: p.look[1]! }
-        : undefined;
+  const bank = campusBank(p.key);
+  // Keep the original south bank's shared porch target on the same axis.
+  const entrance =
+    bank && (!stop || bank.key !== "p389957")
+      ? { x: bank.door[0], z: bank.door[1] }
+      : stop
+        ? start
+        : p.key === "b377588"
+          ? songenTower
+          : !numbered && (p.access || p.key === "p389932") && p.look
+            ? { x: p.look[0]!, z: p.look[1]! }
+            : undefined;
   return {
     x: stop?.x ?? start.x,
     z: stop?.z ?? start.z,
@@ -569,7 +587,9 @@ export function walkTarget(p: Place, direct = false): WalkTarget {
       p.key === "b382436" ||
       p.key === "b382450" ||
       p.key === "p389981" ||
-      p.key === "p389957" ||
+      campusBank(p.key) ||
+      collegeThresholdVisit(p.key) ||
+      furongHomeVisit(p.key) ||
       fengyuArrival(p.key) ||
       nanguangHomeVisit(p.key) ||
       southSchoolVisit(p.key) ||
@@ -584,7 +604,12 @@ export function walkTarget(p: Place, direct = false): WalkTarget {
       p.key === chowInstitute.key
         ? p.access?.hint
         : undefined,
-    pitch: nanguangHomeVisit(p.key)?.pitch ?? southSchoolVisit(p.key)?.pitch ?? p.pitch,
+    pitch:
+      furongHomeVisit(p.key)?.pitch ??
+      collegeThresholdVisit(p.key)?.pitch ??
+      nanguangHomeVisit(p.key)?.pitch ??
+      southSchoolVisit(p.key)?.pitch ??
+      p.pitch,
     outside: p.key === "p390046" ? p.access?.label : undefined,
   };
 }

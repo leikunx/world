@@ -15,6 +15,7 @@ import { haiyunRooms } from "../src/pages/home/teaching-halls";
 import { terrainHeight } from "../src/pages/home/relief";
 import {
   along,
+  campusBank,
   rows,
   allSchools,
   lessonEntrance,
@@ -23,6 +24,12 @@ import {
   type Front,
 } from "../src/pages/home/public-places";
 import { WalkingGuide } from "../src/pages/home/walking-route";
+
+const legacyBankStarts: Partial<Record<string, number>> = {
+  p389959: 7.5,
+  p389958: 7.2,
+  p389957: -1.1,
+};
 
 function district(high: boolean) {
   const g = new Game();
@@ -196,22 +203,36 @@ for (const high of [false, true]) {
       test(
         tier + " · " + unit.title + " · enter, save, window and furniture collision, leave",
         () => {
-          const { start, go, resume } = visit(g, row, unit.key),
+          const { start, go, resume, pos } = visit(g, row, unit.key),
             { u, approach } = unit;
-          start(u, approach);
+          const bank = campusBank(unit.key);
+          start(u, bank ? (unit.brand === "boc" ? -1.1 : -0.55) : approach);
+          if (bank) {
+            expect(pos(u, approach)).toEqual({ x: bank.street[0], z: bank.street[1] });
+            go(u, approach);
+            expect(g.footSupport).toBeUndefined();
+            const legacy = pos(u, legacyBankStarts[unit.key]!);
+            const yaw = -row.yaw;
+            const save = { ...g.snapshot(), player: { ...legacy, yaw }, view: yaw };
+            expect(isSaveData(save)).toBe(true);
+            g.restore(save);
+            expect(distance(legacy, g.player)).toBeLessThan(0.001);
+            go(u, approach);
+          }
           go(u, 1.48);
           expect(g.footSupport?.deck.hint).toContain(unit.title);
           go(u, -5.42);
           expect(g.height).toBeCloseTo(row.floor, 5);
           resume(1);
-          const market = unit.brand === "market" || unit.brand === "grocer";
-          if (market) go(u + 3, -5.42, true);
-          else go(u, -8.2, true);
+          if (bank) go(u, -8.2, true);
+          else go(u + 3, -5.42, true);
           go(u, -5.42);
           go(u, -1.62);
-          go(u + 3.4, -1.62);
-          go(u + 3.4, -4.74, true);
-          go(u + 3.4, -1.62);
+          for (const offset of bank ? [3.4, -3.4] : [3.4]) {
+            go(u + offset, -1.62);
+            go(u + offset, -4.74, true);
+            go(u + offset, -1.62);
+          }
           go(u, -1.62);
           go(u, approach);
           expect(g.footSupport).toBeUndefined();

@@ -1,3 +1,7 @@
+import { campusBank, campusBankAt } from "./public-places";
+import { bankCampusGuide, bankCampusGuideAt } from "./bank-campus-guide";
+import { collegeThresholdVisit } from "./college-thresholds";
+import { furongHomeAt, furongHomeVisit } from "./furong-homes";
 import { furongOneDoorAt, furongOneDoor, furongOneKey } from "./furong-one";
 import { nanguangHomeAt, nanguangHomeVisit } from "./nanguang-homes";
 import { fengyuArrival, fengyuArrivalAt } from "./fengyu-arrivals";
@@ -37,9 +41,13 @@ export const districtFronts = {
   },
   gates: courtyardGatePlaces,
   directionOnly: fengtingReferenceKey,
+  bank: campusBank,
+  bankAt: campusBankAt,
+  bankGuide: bankCampusGuide,
+  bankGuideAt: bankCampusGuideAt,
   name(key: string) {
     if (key === furongOneKey) return "芙蓉1";
-    const south = nanguangHomeVisit(key) ?? fengyuArrival(key);
+    const south = furongHomeVisit(key) ?? nanguangHomeVisit(key) ?? fengyuArrival(key);
     if (south) return south.name;
     if (key === taiwanKey) return taiwanName;
     const sport =
@@ -59,9 +67,11 @@ export const districtFronts = {
     return this.gates.find((gate) => gate.key === key)?.name;
   },
   galleryHome(x: number, z: number) {
+    if (x > -360 && x < -310 && z > -115 && z < -10) return furongHomeAt(x, z);
     if (x > -490 && x < -385 && z > -126 && z < 0) return nanguangHomeAt(x, z);
   },
   at(x: number, z: number) {
+    if (x > -360 && x < -310 && z > -115 && z < -10) return this.galleryHome(x, z);
     if (x > -650 && x < -385 && z > -126 && z < 26)
       return this.galleryHome(x, z) ?? furongOneDoorAt(x, z) ?? fengyuArrivalAt(x, z);
     if (x > -365 && x < -274 && z > -293 && z < -170) {
@@ -102,7 +112,7 @@ export const districtFronts = {
   },
   hint(key: string) {
     if (key === furongOneKey) return furongOneDoor.access.hint;
-    const south = nanguangHomeVisit(key) ?? fengyuArrival(key);
+    const south = furongHomeVisit(key) ?? nanguangHomeVisit(key) ?? fengyuArrival(key);
     if (south) return south.access.hint;
     if (key === taiwanKey) return taiwanHint;
     if (key === hallKey) return "化学报告厅 · 长梯通往室外平台 · 仅外观";
@@ -123,6 +133,10 @@ export const districtFronts = {
     return this.gates.find((gate) => gate.key === key)?.access?.hint;
   },
   visit(key: string) {
+    const home = furongHomeVisit(key);
+    if (home) return home;
+    const school = collegeThresholdVisit(key);
+    if (school) return school;
     const west =
       taiwanVisit(key) ??
       oldHallVisit(key) ??
@@ -140,7 +154,7 @@ export const districtFronts = {
           label: "楼外 · 仅外观",
           hint:
             key === hallKey
-              ? "从棕榈之间登上长梯，到平台向右可走连廊。玻璃门关闭。"
+              ? "从棕榈之间登上长梯，到平台右转可走二层连廊，尽头请原路折返。玻璃门关闭。"
               : "朝绿色导览牌走到雨棚下。游戏内暂未开放室内。",
         },
       };

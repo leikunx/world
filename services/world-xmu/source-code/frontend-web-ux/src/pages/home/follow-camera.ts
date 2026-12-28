@@ -2,7 +2,8 @@ import { lakeEye, lakeLens } from "./lake-flight";
 import * as T from "three";
 import { dananPlantingReach, nearDananPlanting } from "./danan-planting";
 import { zuyingGlassEye } from "./building-approach";
-import type { Game } from "./game";
+import type { Game, Obstacle } from "./game";
+import { nearbyObstacles } from "./obstacle-grid";
 import { standHeight } from "./shangxian";
 import { fieldLevel } from "./heightmap";
 import { dockCameraBlocked } from "./training-dock";
@@ -20,7 +21,11 @@ import { terrainHeight, tunnelZ, tunnelFloor, lakeLevel } from "./relief";
 import { furongPlazaFraming } from "./furong-plaza";
 import { qinyeArrivalShoulder } from "./qinye-front";
 import { canReadInscription } from "./chen-plaza";
-import { chemistrySightAt, chemistryLensBlocked as frontageLensBlocked } from "./chemistry-camera";
+import {
+  chemistryLinkEye,
+  chemistrySightAt,
+  chemistryLensBlocked as frontageLensBlocked,
+} from "./chemistry-camera";
 import { taiwanSightAt } from "./taiwan-camera";
 import { yanwuSightAt, yanwuShoulders } from "./yanwu-camera";
 import { qinyeCamera, seatedEye } from "./qinye-camera";
@@ -32,6 +37,7 @@ import {
   ChaseMotion,
   groundCameraLift,
   ridingTarget,
+  walkingBoom,
   walkingFov,
 } from "./chase-motion";
 
@@ -52,6 +58,7 @@ export function chaseState(reduced: Chase["reduced"]): Chase {
     location: -1,
   };
 }
+type WalkPost = { obstacle: Obstacle; side: number; turn: number };
 type Chase = {
   motion: ChaseMotion;
   reduced: Pick<MediaQueryList, "matches">;
@@ -66,10 +73,55 @@ type Chase = {
   gardenReach: number;
   entranceTurn: number;
   narrowEye?: { bearing: number; reach: number };
+  walkEye?: { x: number; z: number; view: number; pitch: number; turn: number; post?: WalkPost };
   yanwuBoomVertical?: number;
   qinyeEye?: ReturnType<typeof qinyeCamera>;
   location: number;
 };
+function walkingPost(
+  game: Game,
+  x: number,
+  z: number,
+  fx: number,
+  fz: number,
+  reach: number,
+  previous: WalkPost | undefined,
+): WalkPost | undefined {
+  if (previous) {
+    const { obstacle, side, turn } = previous;
+    // Keep the chosen side until the entire return arc is past the post.
+    const distance = Math.hypot(x - obstacle.x, z - obstacle.z);
+    if (distance < reach + Math.max(obstacle.w, obstacle.d) * 0.72 + 0.18 && turn > 0) {
+      const near = 1 - T.MathUtils.smoothstep(distance, 1.5, reach + 0.25);
+      return { obstacle, side, turn: Math.max(turn, near * 1.8) };
+    }
+  }
+  if (game.speed < 0.18) return;
+  let best = Math.min(reach + 0.25, 3.65);
+  let post: WalkPost | undefined;
+  const tx = Math.sin(game.player.yaw);
+  const tz = -Math.cos(game.player.yaw);
+  for (const obstacle of nearbyObstacles(game.obstacles, x, z, best)) {
+    if (
+      obstacle.outline ||
+      obstacle.wallTop !== undefined ||
+      obstacle.height < 1.55 ||
+      Math.max(obstacle.w, obstacle.d) > 1.1
+    )
+      continue;
+    const dx = obstacle.x - x;
+    const dz = obstacle.z - z;
+    const distance = Math.hypot(dx, dz);
+    if (distance >= best || dx * fx + dz * fz > 0.55) continue;
+    if (dx * tx + dz * tz < -0.2) continue;
+    best = distance;
+    const side = Math.sign(fx * dz - fz * dx) || 1;
+    const near = 1 - T.MathUtils.smoothstep(distance, 1.5, reach + 0.25);
+    post = { obstacle, side, turn: near * 1.8 };
+  }
+  return post;
+}
+
 export function follow(
   game: Game,
   camera: T.PerspectiveCamera,
@@ -79,7 +131,7 @@ export function follow(
 ) {
   if (game.seated && diningSeat) {
     chase.qinyeEye = qinyeCamera(game, camera, diningSeat, chase.qinyeEye, dt);
-    chase.narrowEye = undefined;
+    chase.narrowEye = chase.walkEye = undefined;
     chase.policeTilt = 0;
     return;
   }
@@ -94,7 +146,7 @@ export function follow(
     const eye = game.height + seatedEye;
     camera.position.set(x, eye, z);
     camera.lookAt(x + Math.sin(game.view), eye - Math.tan(game.pitch), z - Math.cos(game.view));
-    chase.narrowEye = undefined;
+    chase.narrowEye = chase.walkEye = undefined;
     chase.policeTilt = 0;
     return;
   }
@@ -197,7 +249,7 @@ export function follow(
     const y = game.height + (1.33 + 0.7 * grade) / length;
     camera.position.set(x, y, z);
     camera.lookAt(x + fx, y - Math.tan(pitch), z + fz);
-    chase.narrowEye = undefined;
+    chase.narrowEye = chase.walkEye = undefined;
     return;
   }
   const seated = game.boating || game.biking;
@@ -374,6 +426,22 @@ export function follow(
       !game.onRoof &&
       !game.roomView &&
       nearRetainingWall(x, z));
+  const shoulderWalk =
+    outdoorWalk &&
+    walking &&
+    !stairs &&
+    !tightEntrance &&
+    !retainingWall &&
+    !game.framingArrival &&
+    !mech &&
+    air < 0.03 &&
+    chase.gardenReach >= ideal &&
+    !carShift;
+  const priorWalk = relocated ? undefined : chase.walkEye;
+  chase.walkEye = undefined;
+  let walkTarget: number | undefined;
+  let walkTurn = 0;
+  let aimingWalk = false;
   let boomX = fx;
   let boomZ = fz;
   const priorEye = relocated ? undefined : chase.narrowEye;
@@ -434,6 +502,57 @@ export function follow(
     boomX = Math.sin(game.view + ray.turn);
     boomZ = -Math.cos(game.view + ray.turn);
     dist = ray.reach;
+  } else if (shoulderWalk) {
+    const dx = priorWalk ? x - priorWalk.x : 0;
+    const dz = priorWalk ? z - priorWalk.z : 0;
+    const travel = Math.hypot(dx, dz);
+    const velocity = dt > 0 && travel > 0.002 ? Math.min(travel / dt, 12) : 0;
+    const ground = (px: number, pz: number) =>
+      game.bridges?.ground(px, pz) ?? terrainHeight(px, pz);
+    const pivotFloor = ground(x, z);
+    const pivots = new Map([[0, { x, y: focus, z }]]);
+    const manual = priorWalk && game.manualView > 0 ? priorWalk : undefined;
+    const turning = manual && Math.abs(angleBetween(game.view, manual.view)) > 0.004;
+    aimingWalk = !!(manual && Math.abs(game.pitch - manual.pitch) > 0.004);
+    const post = turning ? undefined : walkingPost(game, x, z, fx, fz, ideal, priorWalk?.post);
+    let previousTurn = NaN;
+    let backX = 0;
+    let backZ = 0;
+    const ray = walkingBoom(
+      ideal,
+      priorWalk?.turn,
+      velocity,
+      dt,
+      (turn, back, ahead, radius) => {
+        let pivot = pivots.get(ahead);
+        if (!pivot) {
+          const px = x + (dx / travel) * ahead;
+          const pz = z + (dz / travel) * ahead;
+          pivot = { x: px, y: focus + ground(px, pz) - pivotFloor, z: pz };
+          pivots.set(ahead, pivot);
+        }
+        if (turn !== previousTurn) {
+          const bearing = game.view + turn;
+          previousTurn = turn;
+          backX = -Math.sin(bearing) * horizontal;
+          backZ = Math.cos(bearing) * horizontal;
+        }
+        return blocked(
+          pivot.x + backX * back,
+          pivot.y + back * vertical,
+          pivot.z + backZ * back,
+          radius,
+        );
+      },
+      post && post.side * post.turn,
+    );
+    chase.entranceTurn = 0;
+    walkTurn = ray.turn;
+    chase.walkEye = { x, z, turn: ray.turn, view: game.view, pitch: game.pitch, post };
+    boomX = Math.sin(game.view + ray.turn);
+    boomZ = -Math.cos(game.view + ray.turn);
+    dist = ray.reach;
+    walkTarget = ray.target;
   } else {
     chase.entranceTurn = 0;
     dist = cameraReach(ideal, stairs ? "stairs" : watchGround, (i) =>
@@ -464,12 +583,13 @@ export function follow(
     dist,
     dt,
     onFoot || ((game.driving || riding) && ease),
-    target,
+    Math.min(target ?? ideal, walkTarget ?? ideal),
   );
   // At a corner, even a short boom may put the lens inside the wall.
   // Move in over the pivot before testing the path toward the ceiling.
   if (
     watchGround &&
+    !shoulderWalk &&
     !tightEntrance &&
     !retainingWall &&
     dist < 0.5 &&
@@ -491,7 +611,7 @@ export function follow(
     dist = 0;
     if (game.roomView && game.walkingOnGround) {
       const gap = 1.2 + 0.55 * (1 - T.MathUtils.smoothstep(camera.aspect, 0.55, 1.15));
-      const eye = zuyingGlassEye(x, z, gap);
+      const eye = chemistryLinkEye(game, support) ?? zuyingGlassEye(x, z, gap);
       if (eye) ({ x, z } = eye);
     }
   }
@@ -533,13 +653,14 @@ export function follow(
     }
   }
   camera.position.set(eyeX, eyeY, eyeZ);
+  if (shoulderWalk && dist) fov += 10 * (1 - T.MathUtils.smoothstep(dist, 1.05, 2.55));
   if (narrowWalk && dist) fov += 10 * (1 - T.MathUtils.smoothstep(dist, 1.05, 2.15));
   if (frontage && dist) fov += 17 * (1 - T.MathUtils.smoothstep(dist, 0.27, 0.58));
   if (fov !== camera.fov) {
     camera.fov = fov;
     camera.updateProjectionMatrix();
   }
-  const shoulderTurn = Math.abs(chase.entranceTurn);
+  const shoulderTurn = Math.abs(shoulderWalk ? walkTurn : chase.entranceTurn);
   const halfFov = T.MathUtils.degToRad(fov * 0.5);
   let aim = 1;
   if (shoulderTurn && dist) {
@@ -555,6 +676,11 @@ export function follow(
     const nearAim = frontage ? lerp(0.08, 0.29, T.MathUtils.smoothstep(dist, 0.22, 0.54)) : 0.29;
     aim = Math.min(aim, lerp(nearAim, 1, T.MathUtils.smoothstep(dist, 0.9, 2.25)));
   }
+  if (shoulderWalk) {
+    const nearAim = lerp(0.18, 1, T.MathUtils.smoothstep(dist, 1.05, 2.55));
+    aim = Math.min(aim, nearAim);
+    aim *= 1 - 0.55 * T.MathUtils.smoothstep(shoulderTurn, 0.85, 1.8);
+  }
   // During a turn the previous shoulder can briefly point along the sill.
   // Keep the nearby ground beside the walker in a narrow portrait frame.
   const alleyShoulder =
@@ -564,7 +690,14 @@ export function follow(
   aim *= 1 - 0.7 * alleyShoulder;
   // An eye-level view has no boom. A zero-length boom fed to the
   // shoulder-clearance curve would add 3.25 m at the last outdoor riser.
-  if (watchGround && !tightEntrance && !retainingWall && !stairs && !game.closeCamera) {
+  if (
+    watchGround &&
+    !shoulderWalk &&
+    !tightEntrance &&
+    !retainingWall &&
+    !stairs &&
+    !game.closeCamera
+  ) {
     const eye = camera.position;
     const rise = groundCameraLift(
       groundReach,
@@ -614,6 +747,19 @@ export function follow(
         ? (minPitch + maxPitch) / 2
         : T.MathUtils.clamp(intentPitch, Math.min(maxPitch, minPitch), maxPitch);
     drop = Math.tan(framedPitch) * length;
+  }
+  if (shoulderWalk && dist) {
+    const dx = lookX - eyeX;
+    const dz = lookZ - eyeZ;
+    const length = Math.hypot(dx, dz);
+    const depth = ((x - eyeX) * dx + (z - eyeZ) * dz) / length;
+    const margin = halfFov * 0.92;
+    const ankle = Math.atan2(eyeY - game.height - 0.12, depth) - margin;
+    const head = Math.atan2(eyeY - game.height - 1.73, depth) + margin;
+    const intent = Math.atan(vertical);
+    const fit = ankle <= head ? T.MathUtils.clamp(intent, ankle, head) : (ankle + head) / 2;
+    const weight = aimingWalk ? 0 : 1 - T.MathUtils.smoothstep(Math.abs(game.pitch), 0.23, 0.52);
+    drop = Math.tan(lerp(intent, fit, weight)) * length;
   }
   camera.lookAt(lookX, eyeY - drop, lookZ);
 }

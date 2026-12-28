@@ -1,3 +1,6 @@
+import { chemistryLinkStatus } from "./chemistry-link-status";
+import { chemistryBuildingOrder } from "./chemistry-directory";
+import { hallKey } from "./chemistry-plan";
 import {
   sanjiaPlazaPlace,
   sanjiaPlazaStopId,
@@ -46,6 +49,8 @@ import { seriesOf } from "../../../../backend-service/characters";
 import { cars } from "./cars";
 import {
   galleryHomeAt,
+  districtVisits,
+  exteriorVisit,
   exteriorAt,
   exteriorName,
   exteriorHint,
@@ -111,7 +116,7 @@ const arrivalNotice = (target: WalkTarget) =>
     : target.outside
       ? "已到" + target.outside + " · 室内暂未开放"
       : "已抵达 · " + target.name;
-type WalkRequest = { guide?: WalkingGuide; failed?: boolean };
+type WalkRequest = { guide?: WalkingGuide; failed?: boolean; followOnReady?: boolean };
 export class Input {
   openReward?: () => void;
   nearbyFront?: Point & { name: string; key?: string; hint?: string };
@@ -222,7 +227,12 @@ export class Input {
           this.notify("步行路线暂不可用，箭头指向目的地");
         });
     }
-    this.walk.guide?.update();
+    const route = this.walk.guide;
+    route?.update();
+    if (this.walk.followOnReady && route && route.state !== "planning") {
+      this.walk.followOnReady = false;
+      if (route.state === "ready" && !route.following) route.toggleFollow();
+    }
   }
   private waypoint?: WalkTarget & { navigate: boolean };
   readInscription?: () => void;
@@ -241,7 +251,8 @@ export class Input {
   private nextStop?: WalkTarget["next"];
   get atExteriorReference() {
     const target = this.waypoint?.navigate ? this.waypoint : this.arrival;
-    if (target?.reference?.hideStamp || target?.key === "p389957") return true;
+    if (target?.reference?.hideStamp || (target?.key && districtVisits()?.bank(target.key)))
+      return true;
     const g = this.g;
     return (
       g.walkingOnGround &&
@@ -252,7 +263,27 @@ export class Input {
   get stampFocus() {
     return this.waypoint?.navigate ? this.waypoint.key : this.arrival?.key;
   }
-  private facing() {
+  private facing(): WalkTarget | undefined {
+    // A visitor can also reach these steps on foot or come back down the
+    // stairs after the original route has ended.
+    if (this.waypoint?.navigate || this.goal >= 0 || this.g.underground) return;
+    const { x, z } = this.g.player;
+    if (this.g.walkingOnGround && !this.g.footSupport?.floor && x < -980) {
+      const key = exteriorAt(x, z);
+      if (key && chemistryBuildingOrder.has(key)) {
+        const front = exteriorVisit(key);
+        const name = exteriorName(key);
+        if (front && name)
+          return {
+            key,
+            name,
+            x,
+            z,
+            entrance: { x: front.look[0]!, z: front.look[1]! },
+            pitch: front.pitch,
+          };
+      }
+    }
     const target = this.arrival;
     if (
       (target?.entrance || target?.lookAt || target?.outlineCenter) &&
@@ -288,7 +319,13 @@ export class Input {
     if (button.getAttribute("aria-label") === action) return;
     button.setAttribute("aria-label", action);
     button.title = target && oppositePorch(target.key) ? action : action + " (C)";
-    if (target)
+    if (target?.key === hallKey) button.dataset.aim = "看楼梯";
+    else if (
+      target?.key &&
+      (chemistryBuildingOrder.has(target.key) || districtVisits()?.bank(target.key))
+    )
+      button.dataset.aim = "看入口";
+    else if (target)
       button.dataset.aim =
         target.key === sanjiaPlazaPlace.key
           ? "看题字"
@@ -548,6 +585,7 @@ export class Input {
       }
     }
     this.programme.refresh();
+    if (this.trials?.active) el("bankGuide").hidden = true;
     if (this.trials?.active) {
       this.classroomLectern?.offer(undefined);
       return;
@@ -597,6 +635,13 @@ export class Input {
         : undefined;
     const outdoor = this.g.walkingOnGround && !support?.floor && !this.g.underground;
     const location = walkingLocation(this.g, closest, outdoor);
+    const walking = this.g.walkingOnGround && !this.g.underground;
+    const link = walking ? chemistryLinkStatus(this.g, support) : undefined;
+    const bank =
+      walking && x > -490 && x < -310 && z > -119 && z < -54
+        ? districtVisits()?.bankAt(x, z)
+        : undefined;
+    this.refreshBankGuide(walking);
     const gallery =
       support?.floor && this.g.walkingOnGround && !this.g.underground
         ? galleryHomeAt(x, z)
@@ -636,6 +681,8 @@ export class Input {
         ? nearby.name
         : undefined;
     const nearestName =
+      link?.name ??
+      bank?.bank.name ??
       trail?.name ??
       gate?.place.name ??
       (this.arrival?.reference &&
@@ -764,8 +811,11 @@ export class Input {
       this.waypoint,
       route,
       !!this.walk && !route && !this.walk.failed,
-      (gallery ? exteriorHint(gallery) : undefined) ??
-        sign?.hint ??
+      link?.hint ??
+        (gallery ? exteriorHint(gallery) : undefined) ??
+        (bank && sign?.hint && bank.zone === "interior"
+          ? sign.hint + " · 护照收录" + bank.bank.hostName + "，请到宿舍门前打卡"
+          : sign?.hint) ??
         (gate && !onward && !reference ? gate.hint : undefined) ??
         (trail && !onward ? trail.hint : undefined) ??
         support?.deck.hint ??
@@ -791,6 +841,45 @@ export class Input {
     this.radarAreas = this.g.areas;
     drawMap(this.g, false, route);
     if (!el("compact").hidden) drawMap(this.g, true, route, true);
+  }
+  private refreshBankGuide(walking: boolean) {
+    const button = el("bankGuide");
+    const visits = districtVisits();
+    const guide = visits?.bankGuide;
+    const { x, z } = this.g.player;
+    const free = walking && !this.waypoint?.navigate && this.goal < 0 && !this.g.seated;
+    const start = free && guide && visits?.bankGuideAt(x, z, this.g.height);
+    const next =
+      free &&
+      guide &&
+      this.arrival?.key === guide.firstKey &&
+      this.arrival &&
+      distance(this.arrival, this.g.player) < 4;
+    const key = start ? guide.firstKey : next ? guide.nextKey : undefined;
+    button.hidden = !key;
+    if (button.dataset.stop === key) return;
+    if (!key) {
+      delete button.dataset.stop;
+      button.onclick = null;
+      return;
+    }
+    button.dataset.stop = key;
+    button.textContent = start ? "新生校园指引 · 去芙蓉4红灯笼" : "下一站 · 三家村广场题字石";
+    button.onclick = async () => {
+      const current = button.onclick;
+      try {
+        const { directoryPlaces, walkTarget } = await import("./campus-index");
+        if (button.onclick !== current || button.hidden || this.menu.open) return;
+        const place = directoryPlaces.find((entry) => entry.key === key);
+        if (!place) return;
+        this.followPoint(walkTarget(place), false);
+        this.updateRoute();
+        if (this.walk) this.walk.followOnReady = true;
+        this.notify("按住前进，沿路线步行到" + place.name);
+      } catch {
+        this.notify("校园指引暂不可用，请稍后重试");
+      }
+    };
   }
   interact = () => {
     if (this.nanguangMeal?.interact() || this.qinyeSeat?.interact()) return;

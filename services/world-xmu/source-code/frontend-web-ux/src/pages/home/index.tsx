@@ -21,14 +21,17 @@ function Header() {
   );
 }
 function Menu() {
-  return (
+  const menu = (
     <dialog id="menu" aria-labelledby="menuTitle">
       <div className="menuBar">
         <div>
           <h1 id="menuTitle">{gameTitle}</h1>
           <small id="quality"></small>
         </div>
-        <button id="close" aria-label="关闭">
+        <button id="menuRouteJump" type="button" aria-controls="menuRoutes">
+          地图与路线
+        </button>
+        <button id="close" aria-label="关闭" autofocus>
           ×
         </button>
       </div>
@@ -85,7 +88,9 @@ function Menu() {
         </section>
       </div>
       <section id="menuRoutes" aria-labelledby="menuRoutesTitle">
-        <h2 id="menuRoutesTitle">地图与路线</h2>
+        <h2 id="menuRoutesTitle" tabindex="-1">
+          地图与路线
+        </h2>
         <div className="columns">
           <TravelMap />
           <div>
@@ -114,7 +119,14 @@ function Menu() {
         <button id="reset">返回校门</button>
       </div>
     </dialog>
-  );
+  ) as HTMLDialogElement;
+  const bar = menu.querySelector(".menuBar")!;
+  const heading = menu.querySelector<HTMLElement>("#menuRoutesTitle")!;
+  menu.querySelector<HTMLButtonElement>("#menuRouteJump")!.onclick = () => {
+    heading.focus({ preventScroll: true });
+    menu.scrollTop += heading.getBoundingClientRect().top - bar.getBoundingClientRect().bottom - 8;
+  };
+  return menu;
 }
 export function Home() {
   return (
@@ -145,16 +157,19 @@ export function Home() {
           <b id="speed">0</b> km/h
         </div>
         <Actions />
-        <div id="help"></div>
-        <button id="target" disabled>
-          <svg id="bearing" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 3 21 21 12 16 3 21Z" fill="currentColor" />
-          </svg>
-          <span>
-            <span id="destination"></span>
-            <small id="routeNote" hidden></small>
-          </span>
-        </button>
+        <button id="bankGuide" hidden></button>
+        <div className="walkHints">
+          <div id="help"></div>
+          <button id="target" disabled>
+            <svg id="bearing" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3 21 21 12 16 3 21Z" fill="currentColor" />
+            </svg>
+            <span>
+              <span id="destination"></span>
+              <small id="routeNote" hidden></small>
+            </span>
+          </button>
+        </div>
       </main>
       <Menu />
       <dialog id="wardrobe" aria-label="角色装扮"></dialog>

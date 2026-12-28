@@ -1,8 +1,10 @@
 import type { Site } from "../../../../backend-service/social-sites";
+import { chemistryLinkFooting } from "./chemistry-link-status";
 import type { Game } from "./game";
 import { canteen } from "./nanguang-plan";
 import { nanguangTrailArea } from "./nanguang-trail";
-import { nanguangBank, nanguangBankAt } from "./public-places";
+import { isArchivalNumberedBuilding } from "./numbered-building-presentation";
+import { campusBank, campusBankAt } from "./public-places";
 import { sanjiaPlazaStopId } from "./sanjia-plaza";
 import { atSanjiaPlaza } from "./sanjia-plaza-location";
 
@@ -10,9 +12,9 @@ const canteenKey = "b382450";
 const stairKey = "nanguang-garden";
 const plazaKey = "stop-" + sanjiaPlazaStopId;
 
-const referenceKeys = new Set([nanguangBank.key, "p389945", "p389973"]);
+const referenceKeys = new Set(["p389945", "p389973"]);
 export function isPassportReference(key: string | number | undefined) {
-  return typeof key === "string" && referenceKeys.has(key);
+  return typeof key === "string" && (referenceKeys.has(key) || !!campusBank(key));
 }
 
 const cos = Math.cos(canteen.yaw);
@@ -41,9 +43,11 @@ export function passportCandidates(
 
   const { x, z } = game.subject;
   const onFoot = game.walkingOnGround && !game.underground;
-  const supported = onFoot && !!game.footSupport?.floor;
+  const support = onFoot ? game.footSupport : undefined;
+  const supported = !!support?.floor;
   const outdoor = onFoot && !supported;
-  if (onFoot && nanguangBankAt(x, z)) return { sites: [] };
+  if (onFoot && (campusBankAt(x, z) || chemistryLinkFooting(game.subject, support)))
+    return { sites: [] };
 
   const stairs = outdoor && !!nanguangTrailArea(x, z);
   const plaza = outdoor && atSanjiaPlaza(x, z);
@@ -55,7 +59,10 @@ export function passportCandidates(
   }
 
   const sites = nearby.filter(
-    ({ key }) => (key !== canteenKey || dining) && (key !== plazaKey || plaza),
+    (site) =>
+      !isArchivalNumberedBuilding(site) &&
+      (site.key !== canteenKey || dining) &&
+      (site.key !== plazaKey || plaza),
   );
   const local = plaza ? plazaKey : dining ? canteenKey : undefined;
   return { sites, preferred: local ? sites.find(({ key }) => key === local) : undefined };

@@ -1,3 +1,4 @@
+import { chemistryLinkRecovery } from "./chemistry-link-status";
 import { atSanjiaPlaza } from "./sanjia-plaza-location";
 import { sanjiaPlazaStopId } from "./sanjia-plaza";
 import type { Floor, Support, WalkSurfaces } from "./walk-surfaces";
@@ -1918,6 +1919,11 @@ export class Game {
     this.view = saved.view;
     this.pitch = saved.pitch;
     this.roomView = roomView && this.canPersistRoomView;
+    const recovery = this.roomView && chemistryLinkRecovery(this);
+    if (recovery) {
+      this.view = recovery.yaw;
+      this.pitch = recovery.pitch;
+    }
     if (savedPlazaView(this)) this.arrivalView = { ...this.player };
   }
 
@@ -2308,7 +2314,11 @@ export class Game {
         s = deck?.s ?? 0;
       const u = dx * c - dz * s,
         v = dx * s + dz * c;
-      if (Math.abs(u) > 1e-8 && tryMove(p.x + u * c, p.z - u * s)) continue;
+      // A route ends within 40 cm of its target. Facing a closed door
+      // from there can leave a few degrees of lateral input. Stop on the
+      // outdoor landing instead of sliding across the glass until a post.
+      const headOn = deck?.floor === 0 && !deck.count && Math.abs(u) < Math.abs(v) * 0.1;
+      if (!headOn && Math.abs(u) > 1e-8 && tryMove(p.x + u * c, p.z - u * s)) continue;
       if (Math.abs(v) > 1e-8 && tryMove(p.x + v * s, p.z + v * c)) continue;
       this.speed = 0;
       break;

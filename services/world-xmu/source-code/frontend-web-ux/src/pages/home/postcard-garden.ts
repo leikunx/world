@@ -73,6 +73,7 @@ export function palm(
   h: number,
   whitewash = false,
   clearance = 1.45,
+  fronds = leaf,
 ) {
   if (!clear(c, x, z, Math.max(0.38, clearance))) return;
   c.solid(x, z, 0.52, 0.52, h);
@@ -106,7 +107,7 @@ export function palm(
   for (let i = 0; i < count; i++) {
     const len = 0.83 + 0.13 * Math.cos(i * 3.47 + h);
     c.add(
-      leaf,
+      fronds,
       x,
       h,
       z,

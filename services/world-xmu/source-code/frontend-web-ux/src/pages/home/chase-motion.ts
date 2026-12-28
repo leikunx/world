@@ -1,3 +1,4 @@
+import { MathUtils } from "three";
 import type { Game } from "./game";
 
 // Preserve a horizontal angle of about 32 degrees on tall phones when
@@ -66,6 +67,91 @@ function lastFree(lo: number, hi: number, blocked: (back: number) => boolean) {
     else lo = b;
   }
   return lo;
+}
+
+const walkingShoulders = [0.36, 0.72, 1.08, 1.44, 1.8];
+
+type WalkProbe = (turn: number, back: number, ahead: number, radius: number) => boolean;
+
+// Move around a wall or trunk at shoulder height. Sampling the walker's
+// recent path gives the boom time to move before the direct ray is cut off.
+export function walkingBoom(
+  ideal: number,
+  priorTurn: number | undefined,
+  velocity: number,
+  dt: number,
+  blocked: WalkProbe,
+  preferred?: number,
+) {
+  const figure = Math.min(ideal, 2.65);
+  const leads: number[] = [];
+  const horizon = Math.min(4.6, velocity * 0.5);
+  const samples = Math.ceil(horizon / 0.7);
+  for (let i = 1; i <= samples; i++) {
+    const ahead = (i * horizon) / samples;
+    if (blocked(0, 0, ahead, 0.16)) break;
+    leads.push(ahead);
+  }
+
+  const actual = (turn: number, max: number) => {
+    const hit = (back: number) => blocked(turn, back, 0, 0.16);
+    const samples = Math.ceil(max / 0.16);
+    for (let i = 1; i <= samples; i++) {
+      const back = (max * i) / samples;
+      if (hit(back)) return lastFree((max * (i - 1)) / samples, back, hit);
+    }
+    return max;
+  };
+  const forecast = (turn: number, max: number, anticipating: boolean) => {
+    let reach = max;
+    for (const ahead of leads) {
+      const margin = anticipating ? (ahead / velocity) * 6 : 0;
+      for (let back = 0.24; back < reach - margin; back += 0.39) {
+        if (!blocked(turn, back, ahead, 0.25)) continue;
+        reach = Math.min(reach, Math.max(0.2, back - 0.25) + margin);
+        break;
+      }
+    }
+    return reach;
+  };
+
+  const preferredClear = preferred !== undefined && actual(preferred, figure) >= figure * 0.65;
+  const direct = preferredClear ? undefined : actual(0, ideal);
+  let desired = preferredClear ? preferred : 0;
+  const directFigure = direct === undefined ? figure : forecast(0, Math.min(figure, direct), false);
+  if (directFigure < figure - 0.025) {
+    let best = directFigure;
+    const previous = priorTurn ?? 0;
+    const side = Math.sign(previous) || 1;
+    const consider = (turn: number) => {
+      const clear = actual(turn, figure);
+      const future = forecast(turn, clear, false);
+      const quality = future - 0.11 * Math.abs(turn) - 0.15 * Math.abs(turn - previous);
+      if (quality > best) {
+        desired = turn;
+        best = quality;
+      }
+    };
+    if (previous) consider(previous);
+    for (const offset of walkingShoulders) {
+      consider(side * offset);
+      consider(-side * offset);
+    }
+  }
+  const step = 4.5 * dt;
+  let turn =
+    priorTurn === undefined
+      ? desired
+      : priorTurn + MathUtils.clamp(desired - priorTurn, -step, step);
+  if (priorTurn && turn !== priorTurn) {
+    const present = actual(priorTurn, figure);
+    // Returning across a trunk can cut the swing short even after the
+    // direct ray has cleared it. Wait on the available side of the trunk.
+    if (actual(turn, figure) + 0.04 < present && forecast(turn, present, true) < present - 0.04)
+      turn = priorTurn;
+  }
+  const reach = !turn && direct !== undefined ? direct : actual(turn, ideal);
+  return { turn, reach, target: forecast(turn, ideal, true) };
 }
 
 // Leave the camera on the same bearing. As the boom retracts, lift the

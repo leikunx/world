@@ -11,6 +11,7 @@ type ExteriorReference = {
   aliases: readonly string[];
   hint: string;
   locationOnly?: true;
+  archiveOnly?: true;
   approach?: ExteriorApproach;
 };
 
@@ -104,6 +105,14 @@ const references: Readonly<Partial<Record<string, ExteriorReference>>> = {
     locationOnly: true,
     approach: { walk: [-302, -571], look: [-292, -565], pitch: -0.07 },
   },
+  "osm-560033586": {
+    displayName: "新闻楼东侧 · 坡地红墙外",
+    aliases: ["坡地红墙外"],
+    hint: "游戏中可从新闻楼东侧的草坡辨认红墙和低窗。仅作楼外考据参考，楼名及入口待核。",
+    locationOnly: true,
+    archiveOnly: true,
+    approach: { walk: [-367.5, 74.1], look: [-362.9, 73.6], pitch: -0.09 },
+  },
   "osm-560033616": {
     displayName: "东苑路 · 矮挡墙窗列外",
     aliases: ["东苑路矮挡墙", "东苑路红砖窗列"],
@@ -120,6 +129,10 @@ export function numberedBuildingReference(site: SiteIdentity) {
 
 export function isLocationOnlyNumberedBuilding(site: SiteIdentity) {
   return numberedBuildingReference(site)?.locationOnly === true;
+}
+
+export function isArchivalNumberedBuilding(site: SiteIdentity) {
+  return numberedBuildingReference(site)?.archiveOnly === true;
 }
 
 export function passportSiteName(site: SiteIdentity) {

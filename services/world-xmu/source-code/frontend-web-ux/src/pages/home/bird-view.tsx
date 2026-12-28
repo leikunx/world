@@ -1,4 +1,5 @@
 /** @jsxImportSource ../../shared/dom */
+import { isArchivalNumberedBuilding } from "./numbered-building-presentation";
 import { chengzhiCafe, chengzhiCafeExterior, nanguangRestroomExterior } from "./nanguang-services";
 import { dongyuanUnicomExterior } from "./dongyuan-services";
 import { lingyunDiningExterior, lingyunDiningReference } from "./lingyun-services";
@@ -191,7 +192,9 @@ export function birdView(
   let selected: Place | undefined;
   let favorites = false,
     names = true;
-  const ranked = directoryPlaces.slice().sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+  const ranked = directoryPlaces
+    .filter((p) => !isArchivalNumberedBuilding(p))
+    .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
   const view = birdCamera(camera, active, (x, y) => {
     if (!results.hidden) {
       fold(true);
@@ -407,7 +410,9 @@ export function birdView(
   }
   function find() {
     const query = search.value;
-    const rows = searchPlaces(query, filter.value).filter((p) => !favorites || stars.has(p.key));
+    const rows = searchPlaces(query, filter.value).filter((p) =>
+      favorites ? stars.has(p.key) : !!query.trim() || !isArchivalNumberedBuilding(p),
+    );
     const history = favorites ? undefined : matchingDirectoryHistory(query, filter.value);
     const list = el("birdList");
     list.scrollTop = 0;

@@ -213,6 +213,8 @@ export function moduleGroup(id: string) {
     )
   )
     return "gates";
+  // Game recovery and the camera share the link plan below both consumers.
+  if (/^chemistry-(plan|link-plan|link-status)\.ts$/.test(file)) return "gates";
   // Small, immediately usable hull and parachute. The detailed models
   // and effects are still independent, on-demand downloads.
   if (file === "travel-gear.ts") return "gates";
@@ -247,11 +249,13 @@ export function moduleGroup(id: string) {
   // Chase and seated cameras share the opening rig, slope checks and leg IK.
   // Keep the arrival framing and its lot coordinates in the same request.
   if (
-    /^((follow|slope|chemistry|taiwan|yanwu|qinye)-camera|chemistry-(plan|plinth)|(lu|huaqiao)-approach|dining-sit-pose|furong-plaza|qinye-front|lot-kit)\.ts$/.test(
+    /^((follow|slope|chemistry|taiwan|yanwu|qinye)-camera|chemistry-plinth|(lu|huaqiao)-approach|dining-sit-pose|furong-plaza|qinye-front|lot-kit)\.ts$/.test(
       file,
     )
   )
     return "roster-paint";
+  // Opening model adjustments and chemistry framing share the game renderer.
+  if (/^(blender-buildings|chemistry-(directory|foliage))\.ts$/.test(file)) return "roster-paint";
   // Each car imports the shared hardware. A tour or distant save needs neither.
   if (/^sport-(panels|plate|wheels)\.ts$/.test(file)) return "car-parts";
   if (file === "gt3.ts" || file === "gt3-body.ts") return "gt3";

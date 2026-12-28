@@ -6,6 +6,7 @@ import {
 } from "./route-explanation";
 import { fengtingWestOpening, throughFengtingWallGap } from "./fengting-path";
 import { fengtingWestWalk } from "./courtyard-gates";
+import { chemistryGroundPaths } from "./chemistry-ground-paths";
 import { travelTarget } from "./atlas";
 import type { Scene } from "three";
 import { exitPath, traceSteps, type WalkPoint } from "./walking-exit";
@@ -131,6 +132,7 @@ class Roads {
     eastPaths.forEach((path, i) => this.trace(-400 - i, path));
     dananPedestrianPaths.forEach((path, i) => this.trace(-500 - i, path));
     westVillagePedestrianPaths.forEach((path, i) => this.trace(-600 - i, path));
+    chemistryGroundPaths.forEach((path, i) => this.trace(-700 - i, path));
   }
   around(p: Point, range: number) {
     const k = cell(p.x, p.z),

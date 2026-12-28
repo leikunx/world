@@ -2,6 +2,7 @@ import type { Campus } from "./campus";
 import { chemistryAnnexBuilding } from "./chemistry-annex";
 import { buildChemistryHall } from "./chemistry-hall";
 import { chemistryLink } from "./chemistry-link";
+import { chemistryPalmFrond } from "./chemistry-palm";
 import { hallFrame, hallStairs } from "./chemistry-plan";
 import { chemistryStairs } from "./chemistry-stairs";
 import { GradedPaving } from "./graded-paving";
@@ -26,13 +27,15 @@ export function chemistrySite(c: Campus) {
 
     c.base = undefined;
     const paving = new GradedPaving(c);
+    const fronds =
+      c.scene.userData.localSurvey || c.scene.userData.recordLot ? undefined : chemistryPalmFrond();
     paving.box(0, 0.006, 13.8, 13.8, 0.035, 6.27, "#b1a799", true);
     for (const side of [-1, 1]) {
       paving.box(side * 6.93, 0.008, 13.8, 0.16, 0.042, 6.25, "#8e8271");
       paving.box(side * 3.73, 0.006, 6.86, 1.14, 0.033, 7.87, "#aa9e8d");
-      palm(c, side * 5.15, 5.73, side === 1 ? 6.36 : 6.82, false, 0.65);
-      palm(c, side * 6.7, 8.99, side === 1 ? 4.64 : 4.3, false, 0.65);
-      palm(c, side * 9.14, 5.45, side === 1 ? 5.24 : 5.92, false, 0.65);
+      palm(c, side * 5.15, 5.73, side === 1 ? 6.36 : 6.82, false, 0.65, fronds);
+      palm(c, side * 6.7, 8.99, side === 1 ? 4.64 : 4.3, false, 0.65, fronds);
+      palm(c, side * 9.14, 5.45, side === 1 ? 5.24 : 5.92, false, 0.65, fronds);
       hedge(c, side * 4.73, 9.25, side * 4.2, 0.7, 0.76);
       hedge(c, side * 5.08, 4.2, side * 4.75, 0.15, 0.9);
     }

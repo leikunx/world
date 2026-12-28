@@ -81,8 +81,8 @@ export class CampusLife {
    <div id="stampDock">
    <button id="passportOpen" title="打卡护照" aria-label="打卡护照" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="10" r="4"/><path d="M8 10h8M9 17h6"/></svg><span>护照</span></button>
    <button id="stampNow" hidden><span aria-hidden="true">✦</span><b></b></button>
-   </div>
    <div id="stampSuccess" role="status" hidden></div>
+   </div>
    <div id="stampLens" hidden><button id="exitLens">退出</button><span>拖动画面取景</span><button id="snapCard">拍明信片</button></div>`;
     this.offer.id = "stampParty";
     this.offer.hidden = true;
@@ -226,9 +226,7 @@ export class CampusLife {
     toast.textContent = message;
     toast.hidden = false;
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-      toast.animate([{ opacity: 0, scale: 1.35 }, { opacity: 1, scale: 0.95 }, { scale: 1 }], {
-        duration: 320,
-      });
+      toast.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
     clearTimeout(this.toast);
     this.toast = window.setTimeout(() => (toast.hidden = true), duration);
   }

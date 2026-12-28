@@ -10,6 +10,7 @@ import { map, span } from "../src/pages/home/geography";
 import { nanguangHomeVisit } from "../src/pages/home/nanguang-homes";
 import {
   along,
+  campusBankAt,
   nanguangBank,
   nanguangBankAt,
   rows,
@@ -71,14 +72,66 @@ test("350 has a distinct entrance, aliases and simulation note", () => {
   expect(entry.aliases).not.toContain("南光六连廊");
   expect(shopEntrance("b382456")).toBeUndefined();
   expect(nanguangBankAt(...along(row, 4.5, 5))).toBeUndefined();
-  for (const row of rows) {
-    for (const unit of row.shops.filter(({ brand }) => brand === "icbc" || brand === "ccb")) {
-      expect(shopEntrance(unit.key)).toMatchObject({
-        walk: along(row, unit.u, unit.approach),
-        look: along(row, unit.u, -4),
-        access: { label: "可进大厅" },
-      });
-    }
+});
+
+test("351 and 352 use their own modeled doorway axes and branch names", () => {
+  const game = new Game();
+  buildings(new Campus(new T.Scene(), game, false));
+  // World coordinates checked against the stair and glass opening on each façade.
+  const branches = [
+    {
+      key: "p389958",
+      name: "中国建设银行厦门南光支行",
+      hostKey: "b389914",
+      fascia: "蓝色建行门头",
+      street: { x: -354.0938, z: -80.0652 },
+      arcade: { x: -353.0345, z: -75.4348 },
+      door: { x: -352.3877, z: -72.6079 },
+      inside: { x: -352.2539, z: -72.023 },
+    },
+    {
+      key: "p389959",
+      name: "中国工商银行（三家村支行）",
+      hostKey: "b389897",
+      fascia: "红色工行门头",
+      street: { x: -369.2933, z: -87.9385 },
+      arcade: { x: -370.2343, z: -92.5944 },
+      door: { x: -370.8087, z: -95.4369 },
+      inside: { x: -370.9276, z: -96.025 },
+    },
+  ];
+  for (const { key, name, hostKey, fascia, street, arcade, door, inside } of branches) {
+    const entry = shopEntrance(key)!;
+    expect(distance(asPoint(entry.walk), arcade)).toBeLessThan(0.01);
+    expect(distance(asPoint(entry.look), door)).toBeLessThan(0.01);
+    expect(entry).toMatchObject({
+      noStamp: true,
+      junction: { route: "导航到银行台阶", direct: "从银行门前步行" },
+      access: { label: "游戏大厅入口" },
+    });
+    expect(distance(entry.junction!.stop, street)).toBeLessThan(0.01);
+    expect(entry.access.hint).toContain(`面向${fascia}，沿台阶走到两侧固定玻璃之间的开口。`);
+    expect(entry.access.hint).toContain("现实门位及开放待核");
+
+    const place = searchPlaces(name, "").find((result) => result.key === key)!;
+    const target = walkTarget(place);
+    const yaw = head(street, door);
+    expect(target.name).toBe(name);
+    expect(distance(target.entrance!, door)).toBeLessThan(0.01);
+    expect(walkStart(place).yaw).toBeCloseTo(yaw, 3);
+    expect(game.walkTo(arcade, yaw)).toBe(true);
+    expect(game.walks?.roomAt(arcade.x, arcade.z, game.height)).toMatchObject({
+      openAir: true,
+      hint: "游戏大厅入口 · 向前穿过开口",
+    });
+    expect(campusBankAt(street.x, street.z)).toMatchObject({
+      bank: { key, name, hostKey },
+      zone: "approach",
+    });
+    expect(campusBankAt(inside.x, inside.z)).toMatchObject({
+      bank: { key, name, hostKey },
+      zone: "interior",
+    });
   }
 });
 

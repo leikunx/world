@@ -277,11 +277,54 @@ svg {
   background: var(--dark);
   gap: 8px;
 }
-#help {
+/* Let the destination use the space left by the current keyboard hints.
+   The touch layout positions the bearing between the two thumb controls. */
+.walkHints {
+  display: contents;
+}
+body:not(.mobile) .walkHints {
+  position: absolute;
   left: var(--left);
+  right: var(--right);
+  bottom: var(--bottom);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+}
+body:not(.mobile) :is(#target, #help) {
+  position: static;
+}
+body:not(.mobile) #target {
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  line-height: 1.34;
+  margin-left: auto;
+}
+#bearing,
+#help {
+  flex-shrink: 0;
 }
 #help .movement {
   display: contents;
+}
+@media (min-width: 881px) and (max-width: 1180px) {
+  #help {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    padding-block: 6px;
+    row-gap: 4px;
+  }
+  #help .movement {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 6px;
+  }
+  #target {
+    padding-block: 6px;
+  }
 }
 @media (max-width: 880px) {
   #help .movement {
@@ -300,6 +343,23 @@ svg {
     max-width: 50vw;
     white-space: normal;
   }
+}
+#bankGuide {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--bottom) + 72px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(18em, 58vw);
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 22px;
+  color: #103b3a;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.3;
+  background: #93f4dd;
+  box-shadow: 0 3px 10px #14333840;
 }
 #target {
   right: var(--right);
@@ -1340,7 +1400,7 @@ body.mobile #vehicle:has(~ .flying #sink.held):not(:has(~ .flying #rise.held))::
   top: 0;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 8px;
   padding-block: 0.65rem;
@@ -1359,6 +1419,17 @@ body.mobile #vehicle:has(~ .flying #sink.held):not(:has(~ .flying #rise.held))::
   font-size: 0.875rem;
   line-height: 1.3;
   overflow-wrap: anywhere;
+}
+#menuRouteJump {
+  min-height: 44px;
+  padding-inline: clamp(6px, 1.5vw, 12px);
+  border: 1px solid #a9e6df65;
+  border-radius: 12px;
+  background: #164155;
+  color: #d9fff2;
+  font-size: 0.875rem;
+  font-weight: 650;
+  white-space: nowrap;
 }
 #menu #close {
   display: grid;
@@ -1459,9 +1530,13 @@ body.mobile #vehicle:has(~ .flying #sink.held):not(:has(~ .flying #rise.held))::
   margin-top: 6px;
 }
 body.mobile #menu .menuToggles {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+}
+#menuRoutes .columns {
+  align-items: start;
 }
 #menu :where(.menuQuickActions, .menuChoices, #graphicsOptions) > :is(button, a):hover,
+#menuRouteJump:hover,
 #menu #close:hover {
   filter: brightness(1.16);
 }

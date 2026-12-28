@@ -93,7 +93,7 @@ export class StampBook {
       },
       {
         title: "山海知己",
-        hint: "隐藏 · 六个片区都有足迹",
+        hint: `隐藏 · ${regions.length} 个片区都有足迹`,
         open: new Set(marks.map((m) => region(byKey.get(m.site)!))).size === regions.length,
       },
       { title: "全景收藏家", hint: "集齐主要地点印章", open: mainCollected === main.length },

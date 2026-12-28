@@ -1,4 +1,12 @@
 import type { Campus } from "./campus";
+import { linkEntranceU, linkGuardU, linkTurnU } from "./chemistry-link-plan";
+import {
+  chemistryLinkSigns,
+  linkEntrySign,
+  linkReturnSign,
+  linkSignDepth,
+  linkSignGreen,
+} from "./chemistry-link-signs";
 import { hallFrame, hallLinkEnd, hallPoint, hallStairs } from "./chemistry-plan";
 import { terrainHeight } from "./relief";
 import { rail } from "./stairwell";
@@ -15,8 +23,8 @@ const floor = 2;
 // The hall's +u doorway joins the second-floor deck. Ground beneath it
 // continues to use the ordinary terrain surface and has its own clearance.
 export function chemistryLink(c: Campus) {
-  const { width, top } = hallFrame;
-  const start = width / 2;
+  const { top } = hallFrame;
+  const start = linkEntranceU;
   const end = hallLinkEnd;
   const span = end - start;
   const middle = (start + end) / 2;
@@ -52,6 +60,21 @@ export function chemistryLink(c: Campus) {
     }
   }
 
-  // Give the outside end a finished guard at the neighboring facade.
-  rail(c, top, end - 0.07, center, depth - 0.24);
+  // The modelled end stays closed. Mark a level turning area and finish
+  // the existing cross guard without narrowing the old walkable surface.
+  const turningLength = linkGuardU - linkTurnU;
+  c.box(linkTurnU + turningLength / 2, top, center, turningLength, 0.012, depth - 0.42, "#c6bbab");
+  c.box(linkTurnU, top + 0.009, center, 0.085, 0.008, depth - 0.42, "#ac9166");
+  rail(c, top, linkGuardU, center, depth - 0.24);
+  c.box(linkGuardU, top + 0.086, center, 0.08, 0.172, depth - 0.24, railBase);
+
+  c.box(linkEntrySign.u, top + 2.55, center, linkSignDepth, 0.31, 1.52, post);
+  c.box(linkReturnSign.u, top + 2.545, center, linkSignDepth, 0.19, 1.1, post);
+  for (const sign of [linkEntrySign, linkReturnSign]) {
+    const { u, width, height } = sign;
+    const y = top + sign.y;
+    c.box(u, y, center, linkSignDepth, height, width, linkSignGreen);
+    deck.wall(c, u, center, linkSignDepth, width, y - height / 2, y + height / 2);
+  }
+  chemistryLinkSigns(c);
 }

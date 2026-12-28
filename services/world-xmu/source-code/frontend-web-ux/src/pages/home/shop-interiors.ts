@@ -1,4 +1,5 @@
 import * as T from "three";
+import { bankCampusGuide } from "./bank-campus-guide";
 import type { Campus } from "./campus";
 import { Finishes, lettering } from "./interior-finish";
 import { partition } from "./stairwell";
@@ -165,88 +166,92 @@ export function market(c: Campus, skin: Finishes, unit: Unit) {
   }
 }
 
-function kiosk(c: Campus, x: number, z: number, color: string) {
+function kiosk(c: Campus, x: number, z: number, color: string, campusGuide = false) {
   partition(c, [x - 0.54, x + 0.54, z - 0.5, z + 0.38], 0, 1.97, "#d2d8d8");
   c.box(x, 1.3, z + 0.4, 0.75, 0.61, 0.066, steel);
   c.box(x, 1.32, z + 0.44, 0.61, 0.39, 0.035, "#618aa0");
   c.box(x, 0.87, z + 0.47, 0.87, 0.1, 0.35, steel);
   c.box(x, 0.65, z + 0.407, 0.42, 0.062, 0.052, "#344443");
-  c.box(x, 1.85, z + 0.43, 1, 0.24, 0.056, color);
-  lettering(c, "自助服务", x, 1.85, z + 0.47, 0.89, 0.205, color);
+  if (campusGuide) {
+    c.box(x, 1.91, z + 0.35, 1.67, 0.43, 0.13, color);
+    lettering(c, bankCampusGuide.label, x, 1.93, z + 0.43, 1.55, 0.34, color);
+    lettering(c, "游戏导览", x, 1.31, z + 0.47, 0.53, 0.19, "#284356");
+  } else {
+    c.box(x, 1.85, z + 0.43, 1, 0.24, 0.056, color);
+    lettering(c, "自助服务", x, 1.85, z + 0.47, 0.89, 0.205, color);
+  }
+}
+
+function bankBench(c: Campus, x: number, z: number, seats: number, color: string) {
+  const width = seats * 0.65;
+  walks(c).wall(c, x, z, width, 0.71, c.base!, c.base! + 0.92);
+  c.box(x, 0.31, z, width, 0.088, 0.35, steel);
+  for (const end of [-1, 1]) c.box(x + end * (width / 2 - 0.38), 0.18, z, 0.15, 0.38, 0.44, steel);
+  for (let j = 0; j < seats; j++) {
+    const u = x + (j - (seats - 1) / 2) * 0.65;
+    c.box(u, 0.46, z, 0.61, 0.107, 0.54, color);
+    c.box(u, 0.73, z + 0.26, 0.61, 0.49, 0.088, color, 0, 0, 0.11);
+  }
 }
 
 export function bank(c: Campus, skin: Finishes, { u, color, brand, sign }: Unit) {
-  const accent = brand === "ccb" ? "#4e789c" : brand === "icbc" ? "#ab4a3d" : "#994d5b";
-  partition(c, [u - 4.5, u + 4.5, -8.53, -7.72], 0, 0.95, "#bb9875");
-  c.box(u, 0.98, -8.11, 9.26, 0.085, 1, ivory);
-  c.box(u, 0.72, -7.706, 9, 0.091, 0.047, accent);
-  c.box(u, 2.84, -8.28, 9.3, 0.28, 1.26, color);
-  skin.window(c, u - 4.5, u + 4.5, -8.16, 1.24, 2.71, 3);
-  // Glazed end panels separate the public lobby from the staff area.
+  const ccb = brand === "ccb";
+  const icbc = brand === "icbc";
+  const accent = ccb ? "#46728e" : icbc ? "#ab4a3d" : "#994d5b";
+  const width = ccb ? 7.7 : icbc ? 9 : 5.5;
+  const count = ccb ? 2 : icbc ? 3 : 1;
+  const bay = width / count;
+  const counter = ccb ? "#c0d3da" : icbc ? "#b69070" : "#65615c";
+  partition(c, [u - width / 2, u + width / 2, -8.53, -7.72], 0, 0.95, counter);
+  c.box(u, 0.98, -8.11, width + 0.26, 0.085, 1, ivory);
+  c.box(u, 0.72, -7.706, width, ccb ? 0.21 : 0.091, 0.047, accent);
+  c.box(u, 2.84, -8.28, width + 0.3, ccb ? 0.38 : 0.28, 1.26, color);
+  skin.window(c, u - width / 2, u + width / 2, -8.16, 1.24, 2.71, bay);
   for (const side of [-1, 1]) {
-    const x = u + side * 4.5;
+    const x = u + (side * width) / 2;
     partition(c, [x - 0.076, x + 0.076, -10.76, -8.13], 0, 2.76, "#d8d9cf");
     c.box(x, 2.79, -9.413, 0.22, 0.23, 2.73, steel);
   }
-  const active = brand === "icbc" ? 1 : -1;
-  for (const offset of [0, active * 3]) attendant(c, u + offset, -8.95);
-  for (const z of [-5.49, -5.59]) c.box(u, 0.018, z, 7.36, 0.01, 0.057, "#d39f45");
-  lettering(c, "自 助 服 务", u - 6.2, 2.43, -10.54, 2.1, 0.36, color);
-  // Behind the actual glass give the bank a readable name and a
-  // recessed timber band. Keep the employee and sight line clear.
-  c.box(
-    u,
-    1.63,
-    -10.61,
-    8.77,
-    2.98,
-    0.14,
-    brand === "boc" ? "#e7ddd1" : brand === "ccb" ? "#d0dddf" : "#e4d8c2",
-  );
-  c.box(u, 0.62, -10.49, 8.72, 1.24, 0.13, accent);
-  c.box(u, 1.26, -10.48, 8.73, 0.064, 0.14, "#ceac70");
-  for (const side of [-1, 1])
-    for (let k = 0; k < 7; k++) {
-      const x = u + side * (3.35 + k * 0.146);
-      c.box(x, 1.57, -10.39, 0.073, 3, 0.094, brand === "ccb" ? "#657988" : "#9d7959");
-    }
-  lettering(c, sign, u, 2.078, -10.49, 3.1, 0.448, "transparent", color);
-  lettering(c, "等 候 区", u + 6.2, 2.63, -10.31, 1.87, 0.316, color);
-  for (let i = -1; i <= 1; i++) {
-    const x = u + i * 3;
-    c.box(x - 1.49, 1.86, -8.18, 0.116, 1.74, 0.77, "#e3d9c5");
-    lettering(c, "0" + (i + 2) + "    服 务 窗 口", x, 2.49, -8.04, 1.94, 0.34, color);
+  c.box(u, 1.63, -10.61, width - 0.23, 2.98, 0.14, ccb ? "#d5e3e7" : icbc ? "#e4d8c2" : "#e7ddd1");
+  c.box(u, 0.62, -10.49, width - 0.28, 1.24, 0.13, accent);
+  if (icbc) {
+    for (const side of [-1, 1])
+      for (let k = 0; k < 9; k++)
+        c.box(u + side * (2.48 + k * 0.21), 1.57, -10.39, 0.105, 3, 0.094, "#9d7959");
+  } else {
+    c.box(u, 1.27, -10.47, width - 0.28, ccb ? 0.14 : 0.072, 0.1, ccb ? "#7398a8" : "#ad815d");
+  }
+  lettering(c, sign, u, 2.078, -10.46, 3.1, 0.448, "transparent", color);
+  // Keep the second attendant behind the single counter in the compact lobby.
+  if (count === 1) attendant(c, u - 1.65, -8.95);
+  for (let i = 0; i < count; i++) {
+    const x = u + (i - (count - 1) / 2) * bay;
+    if (i < 2) attendant(c, x, -8.95);
+    lettering(
+      c,
+      count === 1 ? "模拟柜台" : "0" + (i + 1) + "  模拟柜台",
+      x,
+      2.49,
+      -8.04,
+      1.94,
+      0.34,
+      color,
+    );
     c.box(x + 0.64, 1.25, -8.47, 0.51, 0.38, 0.09, "#505653");
     c.box(x + 0.64, 1.07, -8.49, 0.086, 0.132, 0.109, steel);
     c.box(x, 1.03, -7.974, 0.632, 0.022, 0.41, steel);
-    c.box(x - 0.737, 1.037, -7.866, 0.342, 0.033, 0.25, color, 0.16);
-    c.box(x - 0.737, 1.058, -7.866, 0.321, 0.013, 0.237, ivory, 0.16);
-    c.box(x - 0.702, 1.074, -7.875, 0.023, 0.018, 0.181, steel, 0.3);
-    c.box(x + 0.791, 1.132, -7.854, 0.148, 0.214, 0.092, steel);
-    for (let j = 0; j < 4; j++)
-      c.box(x + 0.791, 1.077 + j * 0.039, -7.805, 0.105, 0.015, 0.009, "#adb4ab");
-    c.box(x + 0.791, 1.222, -7.802, 0.039, 0.014, 0.014, i === -active ? "#dd5931" : "#88c69c");
-    c.box(x, 0.49, -7.08, 0.52, 0.088, 0.52, accent);
-    c.box(x, 0.24, -7.08, 0.17, 0.48, 0.17, steel);
-    walks(c).wall(c, x, -7.08, 0.55, 0.55, c.base!, c.base! + 0.56);
   }
-  for (const side of [-1, 1]) {
-    kiosk(c, u - 6.33 + side * 0.67, -9.83, color);
-    const x = u + 5.62,
-      z = -5.92 + side * 0.75;
-    walks(c).wall(c, x, z, 3.22, 0.71, c.base!, c.base! + 0.92);
-    c.box(x, 0.31, z, 3.23, 0.088, 0.35, steel);
-    for (const end of [-1, 1]) c.box(x + end * 1.19, 0.18, z, 0.15, 0.38, 0.44, steel);
-    for (let j = -2; j <= 2; j++) {
-      c.box(x + j * 0.65, 0.46, z, 0.61, 0.107, 0.54, "#859393");
-      c.box(x + j * 0.65, 0.73, z + 0.26, 0.61, 0.49, 0.088, "#667c81", 0, 0, 0.11);
-    }
-  }
-  c.box(u + 6.4, 1.65, -10.41, 2.98, 1.33, 0.11, "#b49d7c");
-  for (let i = -1; i <= 1; i++) {
-    c.box(u + 6.4 + i * 0.93, 1.66, -10.34, 0.8, 1.12, 0.04, ivory);
-    c.box(u + 6.4 + i * 0.93, 1.99, -10.31, 0.63, 0.138, 0.04, accent);
-    for (let j = 0; j < 4; j++)
-      c.box(u + 6.4 + i * 0.93, 1.75 - j * 0.12, -10.31, 0.61, 0.043, 0.04, "#998e80");
+  if (ccb) {
+    const { u: offset, v } = bankCampusGuide.kiosk;
+    kiosk(c, u + offset, v, color, true);
+    c.box(u + offset, 0.021, -5.17, 1.68, 0.019, 1.1, "#7496a7");
+    bankBench(c, u + 5.75, -6.31, 3, "#77909e");
+  } else if (icbc) {
+    kiosk(c, u - 6.32, -9.83, color);
+    for (const z of [-5.15, -6.65]) bankBench(c, u + 5.63, z, 5, "#8f6b53");
+    lettering(c, "等 候 区", u + 6.16, 2.63, -10.31, 1.87, 0.316, color);
+  } else {
+    bankBench(c, u - 5.47, -6.08, 4, "#8b686b");
+    c.box(u, 0.018, -5.79, 3.2, 0.01, 0.091, "#ba9c75");
   }
 }

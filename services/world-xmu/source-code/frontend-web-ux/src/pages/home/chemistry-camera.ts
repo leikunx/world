@@ -1,24 +1,57 @@
+import { MathUtils } from "three";
+import { linkGuardU } from "./chemistry-link-plan";
+import { chemistryLinkFooting, linkForward } from "./chemistry-link-status";
 import { hallFrame, hallLocal, hallPoint } from "./chemistry-plan";
 import { chemistryMasonry } from "./chemistry-plinth";
+import type { Game } from "./game";
 import { luFrame, luPoint } from "./lu-approach";
 import { terrainHeight } from "./relief";
 import { sightBounds } from "./slope-camera";
+import type { Support } from "./walk-surfaces";
 
-const [luX, luZ, luYaw] = luFrame;
-const luBase = terrainHeight(luX, luZ);
-function luBox(u: number, y: number, v: number, width: number, height: number, depth: number) {
-  const { x, z } = luPoint(u, v);
-  return [x, luBase + y, z, width, height, depth, luYaw] as const;
+type LinkView = Pick<Game, "player" | "roomView" | "view">;
+
+export function chemistryLinkEye(game: LinkView, support: Support | undefined) {
+  if (!game.roomView || support?.floor !== 2) return;
+  const location = chemistryLinkFooting(game.player, support);
+  const easeStart = linkGuardU - 4.05;
+  if (!location || location.u <= easeStart) return;
+  const facing = Math.cos(game.view - linkForward);
+  const weight = MathUtils.smoothstep(facing, 0.36, 0.94);
+  if (!weight) return;
+  // Keep the sign and approach rails in the walking eye view at the closed
+  // end. Shifting along the deck preserves the player's chosen look angle.
+  const { u, v } = location;
+  const approach = Math.min(1, u - easeStart);
+  const easedU = easeStart + approach * (1 - approach / 2);
+  return hallPoint(MathUtils.lerp(u, easedU, weight), v);
 }
 
-const luSight = sightBounds([
-  luBox(0, 2.5, 2.55, 4.9, 3.2, 0.5),
-  ...[-1, 1].flatMap((side) => [
-    luBox(side * 6.55, 4.6, 1.94, 8.2, 9.2, 2.56),
-    luBox(side * 2.45, 3.06, 3.42, 0.27, 4.32, 0.34),
-    luBox(side * 1.57, 3.06, 3.66, 0.27, 4.32, 0.34),
-  ]),
-]);
+// A saved position can install its local terrain after this module loads.
+// Remeasure the bounds if the full survey changes the supporting elevation.
+function boundsAtElevation(make: (height: number) => ReturnType<typeof sightBounds>) {
+  let cached: { height: number; bounds: ReturnType<typeof sightBounds> } | undefined;
+  return (height: number) => {
+    if (!cached || cached.height !== height) cached = { height, bounds: make(height) };
+    return cached.bounds;
+  };
+}
+
+const [luX, luZ, luYaw] = luFrame;
+const luSight = boundsAtElevation((base) => {
+  function box(u: number, y: number, v: number, width: number, height: number, depth: number) {
+    const { x, z } = luPoint(u, v);
+    return [x, base + y, z, width, height, depth, luYaw] as const;
+  }
+  return sightBounds([
+    box(0, 2.5, 2.55, 4.9, 3.2, 0.5),
+    ...[-1, 1].flatMap((side) => [
+      box(side * 6.55, 4.6, 1.94, 8.2, 9.2, 2.56),
+      box(side * 2.45, 3.06, 3.42, 0.27, 4.32, 0.34),
+      box(side * 1.57, 3.06, 3.66, 0.27, 4.32, 0.34),
+    ]),
+  ]);
+});
 
 // The shrubs along the east stone apron are checked together with the
 // apron edge. At the south stair, bound each crossed canopy card so the
@@ -63,20 +96,22 @@ const hallSight = sightBounds([
   [-1086.335, 9.283, -355.183, 0.372, 3.45, 0.468, southYaw],
 ]);
 
-const platformBounds = sightBounds([
-  ...[-10.985, -3.36, 3.36, 10.985].map((u) => {
-    const { x, z } = hallPoint(u, -0.21);
-    return [x, hallFrame.top + 1.565, z, 0.48, 3.13, 0.54, hallFrame.yaw] as const;
-  }),
-  [hallFrame.x, hallFrame.top + 3.27, hallFrame.z, 22.45, 0.28, 2.1, hallFrame.yaw],
-]);
+const platformBounds = boundsAtElevation((top) =>
+  sightBounds([
+    ...[-10.985, -3.36, 3.36, 10.985].map((u) => {
+      const { x, z } = hallPoint(u, -0.21);
+      return [x, top + 1.565, z, 0.48, 3.13, 0.54, hallFrame.yaw] as const;
+    }),
+    [hallFrame.x, top + 3.27, hallFrame.z, 22.45, 0.28, 2.1, hallFrame.yaw],
+  ]),
+);
 
 export function chemistrySightAt(x: number, z: number) {
   if (x > -1057 && x < -1045 && z > -402 && z < -374) {
     const { u, v } = hallLocal(x, z);
-    if (Math.abs(u) <= 12 && v >= -1.1 && v <= 4.3) return platformBounds;
+    if (Math.abs(u) <= 12 && v >= -1.1 && v <= 4.3) return platformBounds(hallFrame.top);
   }
-  if (Math.abs(x - luX) < 11 && z < luZ && z > luZ - 8.8) return luSight;
+  if (Math.abs(x - luX) < 11 && z < luZ && z > luZ - 8.8) return luSight(terrainHeight(luX, luZ));
   if (x > -1103 && x < -1051 && z > -369 && z < -346) return hallSight;
 }
 

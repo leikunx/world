@@ -8,6 +8,9 @@ let district: typeof import("./district-fronts").districtFronts | undefined;
 export function useDistrictFronts(fronts: NonNullable<typeof district>) {
   district = fronts;
 }
+export function districtVisits() {
+  return district;
+}
 function residence(key: string) {
   return residenceFronts[key] ?? district?.homes[key];
 }

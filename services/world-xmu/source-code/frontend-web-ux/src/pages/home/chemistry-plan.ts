@@ -19,8 +19,18 @@ export function hallLocal(east: number, south: number) {
 
 const foot = 10.8;
 const toe = hallPoint(0, foot);
-const top = terrainHeight(toe.x, toe.z) + 4.08;
-export const hallFrame = { x, z, yaw, width: 24, depth: 21, top, recess: 1.05 };
+// A cold saved-position load installs the terrain after evaluating this plan.
+export const hallFrame = {
+  x,
+  z,
+  yaw,
+  width: 24,
+  depth: 21,
+  get top() {
+    return terrainHeight(toe.x, toe.z) + 4.08;
+  },
+  recess: 1.05,
+};
 export const hallStairs = {
   width: 5.8,
   count: 24,
@@ -28,7 +38,9 @@ export const hallStairs = {
   landingFront: 2.88,
   landingBack: -hallFrame.recess,
   landingWidth: hallFrame.width,
-  top,
+  get top() {
+    return hallFrame.top;
+  },
 };
 export const hallLinkEnd = 49.35;
 export const hallKey = "b387933";
@@ -43,7 +55,9 @@ export const hallFront = {
   yaw,
   sin: s,
   cos: c,
-  base: top,
+  get base() {
+    return hallFrame.top;
+  },
   walk: [arrival.x, arrival.z],
   look: [glass.x, glass.z],
   pitch: -0.24,
