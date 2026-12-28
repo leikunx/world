@@ -1,3 +1,4 @@
+import { northFootways } from "./north-footways";
 import { foreshore } from "./arts/foreshore";
 import HaiyunHall from "../../../../../data/survey/inscriptions/HaiyunHall.json" with { type: "json" };
 import { apartmentLettering } from "./apartment-portal";
@@ -508,4 +509,5 @@ export function* eastCampus(c: Campus) {
   c.place();
   yield;
   eastGardens(c);
+  northFootways(c);
 }

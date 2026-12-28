@@ -1,3 +1,4 @@
+import { isNorthStamp, northStampAt } from "./north-stamps";
 import { haiyunStudentApproach, haiyunStudentKey } from "../../../../backend-service/landmarks";
 import { legacySites, siteById, type Site } from "../../../../backend-service/social-sites";
 import { chemistryLinkFooting } from "./chemistry-link-status";
@@ -53,7 +54,8 @@ function atCanteen(x: number, z: number, supported: boolean) {
 }
 
 export function passportCandidates(
-  game: Pick<Game, "subject" | "footSupport" | "walkingOnGround" | "underground">,
+  game: Pick<Game, "subject" | "footSupport" | "walkingOnGround" | "underground"> &
+    Partial<Pick<Game, "view">>,
   nearby: Site[],
   focus?: string,
   reference = false,
@@ -82,6 +84,21 @@ export function passportCandidates(
   )
     return { sites: [] };
 
+  const north =
+    outdoor && game.view !== undefined && nearby.some((s) => isNorthStamp(s.key))
+      ? northStampAt(x, z, game.view)
+      : undefined;
+  if (north) {
+    const sites = nearby.filter(
+      ({ key }) => key === north || (north === "north-2" && key === "haiyun-housing"),
+    );
+    return {
+      sites,
+      preferred:
+        sites.find((s) => s.key === focus) ?? sites.find((s) => s.key === north) ?? sites[0],
+    };
+  }
+
   const stairs = outdoor && !!nanguangTrailArea(x, z);
   const plaza = outdoor && atSanjiaPlaza(x, z);
   const dining = onFoot && atCanteen(x, z, supported);
@@ -96,6 +113,7 @@ export function passportCandidates(
   const frontage = porch && furongFrontageKeys.has(porch.key) ? porch.key : undefined;
   const sites = nearby.filter(
     (site) =>
+      !isNorthStamp(site.key) &&
       site.key !== furongTunnelPassportKey &&
       !tunnelFacilityCard(site.key) &&
       (site.key !== haiyunStudentKey || student) &&

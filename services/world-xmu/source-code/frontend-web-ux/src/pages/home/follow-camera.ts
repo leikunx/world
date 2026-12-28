@@ -1,3 +1,4 @@
+import { northCameraSight } from "./north-camera";
 import { lakeEye, lakeLens } from "./lake-flight";
 import * as T from "three";
 import { dananPlantingReach, nearDananPlanting } from "./danan-planting";
@@ -399,7 +400,8 @@ export function follow(
     ? (chemistrySightAt(x, z) ??
       taiwanSightAt(x, z) ??
       yanwu?.bounds ??
-      furongCameraSight(x, z, support))
+      furongCameraSight(x, z, support) ??
+      northCameraSight(game.player.x, game.player.z, ideal))
     : undefined;
   // Keep the eye above the hedge while the player's pitch still aims the lens.
   const tightLane = yanwu ? 1 - T.MathUtils.smoothstep(yanwu.nearest, 2.5, 5) : 0;

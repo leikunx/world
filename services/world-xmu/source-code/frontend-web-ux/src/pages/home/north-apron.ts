@@ -3,6 +3,7 @@ import { northGate } from "./east-plan";
 import { gatePoint } from "./gates";
 import type { Pair } from "./geography";
 import { GradedPaving } from "./graded-paving";
+import { extendNorthGateCrown, northGatePedestrianPaving } from "./north-gate-forecourt";
 import { canopy } from "./plants";
 import { terrainHeight } from "./relief";
 
@@ -96,7 +97,8 @@ export function northApron(c: Campus) {
   c.box(6.178, 1.511, 0.351, 0.446, 0.108, 0.037, "#d7d16b");
   c.box(7.76, 3.033, 0.895, 3.39, 0.219, 0.054, "#ac4934");
   // Carry the large rectangular stone landing to the public pavement.
-  paving.box(0, apronTop - 0.03, 5.13, 14.58, 0.06, 11.18, "#c3bdb6", true);
+  paving.box(0, apronTop - 0.03, 4.6, 14.58, 0.06, 10.12, "#c3bdb6", true);
+  northGatePedestrianPaving(paving);
   forecourt(paving);
   for (const s of [-1, 1]) {
     paving.box(5.055 * s, 0.031, -2.65, 1.72, 0.069, 10.12, "#bab5b0", true);
@@ -142,6 +144,7 @@ export function northApron(c: Campus) {
     c.base = undefined;
     const u = s * 10.44;
     for (const v of [1.13, 2.47]) c.tree(u, v, false, 1.29);
+    extendNorthGateCrown(c, u, 2.47);
     c.base = floor;
     paving.box(s * 10.86, 0.258, 2.97, 3.05, 0.52, 0.235, "#aa8777");
     paving.box(s * 10.86, 0.532, 2.97, 3.05, 0.078, 0.292, "#e3d5bf");

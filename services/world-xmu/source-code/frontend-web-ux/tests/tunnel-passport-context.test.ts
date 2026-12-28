@@ -62,14 +62,24 @@ test("348 keeps residential stamps at home approaches and away from either side 
     [899.77, -252.47],
   ] as const) {
     const raw = stand(game, x, z);
-    expect(raw).toContain(neighbouringHome);
+    expect(raw).not.toContain(neighbouringHome);
+    // A stale client snapshot may still offer the residential stamp.
+    expect(passportCandidates(game, [...raw, neighbouringHome]).sites).toEqual([]);
     expect(passportCandidates(game, raw).sites).toEqual([]);
     expect(passportCandidates(game, raw, "g-north").sites).toEqual([]);
   }
   const separateHomes = stand(game, 845.03, -309.86);
   const residence = siteById("haiyun-housing")!;
-  expect(passportCandidates(game, separateHomes).sites).toContain(residence);
+  const third = siteById("north-2")!;
+  game.view = Math.atan2(842 - 845.03, -309.86 + 327);
+  const towards = passportCandidates(game, separateHomes).sites;
+  expect(towards).toContain(residence);
+  expect(towards).toContain(third);
   expect(passportArrivalSite(residence.key, separateHomes)).toBe(residence);
+  game.view += Math.PI;
+  const away = passportCandidates(game, separateHomes).sites;
+  expect(away).not.toContain(residence);
+  expect(away).not.toContain(third);
 });
 
 test("landmark 17 and the server distance grid use the same student entrance strip", () => {

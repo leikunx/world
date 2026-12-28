@@ -1,6 +1,38 @@
 import { northFloors, northHousing, secondPhase, staffPlan } from "./east-plan";
 import type { Elevation, WallPen } from "./wall-geometry";
 
+const pitch = 3.1;
+const balconyGlass = ["#8c9d9f", "#abb8b6", "#6c8284", "#bec6c1"];
+
+// Photo 02 shows alternating open and enclosed balcony fronts. The
+// pane divisions and closure schedule are estimates within the stock bays.
+function balcony324(
+  c: WallPen,
+  u: number,
+  face: number,
+  width: number,
+  floor: number,
+  bay: number,
+) {
+  const y = pitch * floor;
+  const pattern = (floor * 5 + bay * 3 + floor * bay) % 11;
+  const frame = floor < 5 ? "#b5a394" : "#d4c9b7";
+  const parapet = floor < 5 ? "#967d6e" : "#b0a28f";
+  const panes = pattern < 4 ? 0 : pattern < 8 ? 2 : 4;
+  // The existing balcony slab projects 2.035 m from the block face.
+  c.box(u, y + 0.62, face, width, 0.94, 0.055, parapet);
+  c.box(u, y + 1.13, face, width, 0.08, 0.08, frame);
+  if (!panes) return;
+  const span = width / 4;
+  const offset = panes === 2 ? ((floor + bay) % 2) * 2 : 0;
+  const left = u - width / 2 + span * offset;
+  c.box(left + (panes * span) / 2, y + 1.965, face - 0.028, panes * span, 1.59, 0.034, frame);
+  for (let j = 0; j < panes; j++) {
+    const tint = balconyGlass[(floor * 3 + bay + j) % balconyGlass.length]!;
+    c.box(left + (j + 0.5) * span, y + 1.965, face - 0.006, span - 0.075, 1.46, 0.014, tint);
+  }
+}
+
 // East-7 and west-62…66. Brown lower storeys, the light belt at the
 // change of render, ochre upper bays and smoked balcony screens. The
 // street-facing rows across the road are paler than the hillside group.
@@ -18,8 +50,7 @@ export function northTowers(c: WallPen, heightAt: Elevation) {
     const upper = far ? "#d8cec0" : "#e5c285";
     const stone = far ? "#958476" : "#8b6658";
     const count = northFloors(i);
-    const pitch = 3.1,
-      top = pitch * count;
+    const top = pitch * count;
     const edge = width / 2,
       end = depth / 2;
     const cut = pitch * (far ? 4 : 5);
@@ -87,8 +118,12 @@ export function northTowers(c: WallPen, heightAt: Elevation) {
             } else c.box(u, y + 0.66, s * (end + 0.04), bay * 0.81, 0.14, 0.38, cream);
           }
         } else if (porch) {
-          for (let k = 1; k < count; k++)
-            c.box(u, pitch * k + 0.59, s * (end + 1.987), width * 0.123, 0.91, 0.055, dark);
+          const face = s * (end + 1.987);
+          const frontage = width * 0.123;
+          for (let k = 1; k < count; k++) {
+            if (i === 2 && s === 1) balcony324(c, u, face, frontage, k, b);
+            else c.box(u, pitch * k + 0.59, face, frontage, 0.91, 0.055, dark);
+          }
         }
       }
     }

@@ -1,3 +1,5 @@
+import { haiyunAddressPlaces, haiyunAddressPlace, haiyunAddressTarget } from "./haiyun-addresses";
+import { northPlaces, northTarget } from "./north-directory";
 import { collegeThresholdVisit } from "./college-thresholds";
 import { furongHomeVisit } from "./furong-homes";
 import { nanguangHomeVisit } from "./nanguang-homes";
@@ -592,7 +594,9 @@ export const directoryPlaces: Place[] = [
   ...supplementaryPlaces.map((p) => (numberedBuildingReference(p) ? directoryEntry(p) : p)),
   ...districtFronts.gates,
   nanputuoStop,
-];
+  ...haiyunAddressPlaces,
+  ...northPlaces,
+].map((p: Place) => haiyunAddressPlace(p) ?? p);
 
 export function walkStart(p: Place) {
   const x = p.walk[0]!,
@@ -604,6 +608,8 @@ export function walkStart(p: Place) {
 // The map and passport share the same pedestrian destination. A junction
 // ends the guided portion, while a direct visit starts at the actual door.
 export function walkTarget(p: Place, direct = false): WalkTarget {
+  const housing = northTarget(p.key) ?? haiyunAddressTarget(p);
+  if (housing) return housing;
   if (p.key === haiyunStudentStop.key) return { ...haiyunStudentStop };
   const tunnel = tunnelDirectoryStop(p.key);
   if (tunnel)

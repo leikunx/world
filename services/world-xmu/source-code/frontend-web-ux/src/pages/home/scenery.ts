@@ -1,3 +1,4 @@
+import { xiliApproachPaving } from "./xili-approach-paving";
 import { oldHallPlates } from "./old-halls-front";
 import { buildFengtingSigns } from "./fengting-signs";
 import { buildLingyunSigns } from "./lingyun-signs";
@@ -381,6 +382,7 @@ export function* worldSections(
     yield;
     zengcuoanTeaching(c);
     xiliStreet(c);
+    xiliApproachPaving(c);
     yield;
     plantNursery(c);
     yield;

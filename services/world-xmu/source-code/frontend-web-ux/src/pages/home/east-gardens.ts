@@ -25,12 +25,15 @@ import { crossesRoad } from "./paving";
 import { canopy, flowers } from "./plants";
 import { perimeterLines } from "./perimeter-lines";
 import { inGateApproach } from "./gate-clearance";
+import { overlapsNorthStaffPorch } from "./north-planters";
 import { segments } from "./terrain";
 
 const paving = "#c2b8a4",
   curb = "#d8d3c6",
   clay = "#b7775f";
 const sides = [-1, 1];
+const bedDepth = 1.62;
+const shrubSpacing = 1.01;
 const tunnelWalk: Outline = [
   [814, -186.93],
   [834, -187.9],
@@ -82,9 +85,9 @@ function plant(c: Campus, x: number, z: number, scale: number, palm = false) {
 }
 
 function bed(c: Campus, paths: GradedPaving, x: number, z: number, w: number, bloom = false) {
-  paths.box(x, 0.112, z, w, 0.24, 1.62, curb);
+  paths.box(x, 0.112, z, w, 0.24, bedDepth, curb);
   paths.box(x, 0.234, z, w - 0.17, 0.044, 1.44, "#5b5e39");
-  const n = Math.ceil(w / 1.01);
+  const n = Math.ceil(w / shrubSpacing);
   for (let i = 0; i < n; i++) {
     const u = x + w * ((i + 0.5) / n - 0.5),
       h = 0.91 + 0.34 * c.rnd();
@@ -256,7 +259,12 @@ function studentForecourt(c: Campus) {
 // Keep the lobby closed. The walk meets the public path through the planting.
 function housingFront(c: Campus, paths: GradedPaving, w: number, v: number) {
   const { seed, base } = c;
-  for (const side of sides) bed(c, paths, side * (w / 4 + 0.45), v + 4, w / 2 - 4.9, true);
+  for (const side of sides) {
+    const u = side * (w / 4 + 0.45);
+    const width = w / 2 - 4.9;
+    bed(c, paths, u, v + 4, width, true);
+    c.solid(u, v + 4, width, bedDepth, 1.04, true);
+  }
   c.seed = seed;
   paths.box(0, 0.041, v + 3.3, 5.12, 0.066, 6.35, paving);
   const p = c.project(0, v + 1);
@@ -353,7 +361,17 @@ function courts(c: Campus) {
       for (const side of sides) {
         const u = side * w * 0.238,
           z = v + 3.25 * s;
-        if (clear(u - 5, z, 1.54) && clear(u + 5, z, 1.54)) bed(c, paths, u, z, 9.6);
+        if (clear(u - 5, z, 1.54) && clear(u + 5, z, 1.54)) {
+          const width = 9.6;
+          // The back of one block can face the entrance across the footway.
+          const crossesPorch =
+            !c.scene.userData.recordLot &&
+            overlapsNorthStaffPorch(c.project(u, z), c.axis, width, bedDepth);
+          if (crossesPorch) {
+            // Preserve the surrounding plants' size and placement sequence.
+            for (let i = 0; i < 3 * Math.ceil(width / shrubSpacing); i++) c.rnd();
+          } else bed(c, paths, u, z, width);
+        }
         plant(c, u * 1.68, z + 1.27 * s, 0.91, true);
       }
       const u = s * end;
