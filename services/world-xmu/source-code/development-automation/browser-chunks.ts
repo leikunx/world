@@ -174,6 +174,7 @@ export function moduleGroup(id: string) {
     [
       "east-plan.ts",
       "haiyun-gate-location.ts",
+      "xili-plan.ts",
       "tunnel-facilities.ts",
       "hillside-lots.ts",
       "zengcuoan-plan.ts",
@@ -255,7 +256,7 @@ export function moduleGroup(id: string) {
   // Chase and seated cameras share the opening rig, slope checks and leg IK.
   // Keep the arrival framing and its lot coordinates in the same request.
   if (
-    /^((follow|slope|chemistry|taiwan|yanwu|qinye|furong|tunnel)-camera|chemistry-plinth|(lu|huaqiao)-approach|dining-(action|sit)-pose|furong-plaza|qinye-front|lot-kit)\.ts$/.test(
+    /^((follow|slope|chemistry|taiwan|yanwu|qinye|furong|tunnel|north)-camera|chemistry-plinth|(lu|huaqiao)-approach|dining-(action|sit)-pose|furong-plaza|qinye-front|lot-kit)\.ts$/.test(
       file,
     )
   )

@@ -1,5 +1,3 @@
-import { haiyunLocation } from "./haiyun-location";
-import { xiliGateStatusAt } from "./xili-approach";
 import { chemistryLinkStatus } from "./chemistry-link-status";
 import { chemistryBuildingOrder } from "./chemistry-directory";
 import { hallKey } from "./chemistry-plan";
@@ -676,7 +674,7 @@ export class Input {
         ? nanputuoApproach(x, z)
         : undefined;
     const outdoor = this.g.walkingOnGround && !support?.floor && !this.g.underground;
-    const haiyun = outdoor ? haiyunLocation(x, z) : undefined;
+    const haiyun = outdoor ? districtVisits()?.haiyunLocation(x, z) : undefined;
     const location = haiyun ?? walkingLocation(this.g, closest, outdoor);
     const walking = this.g.walkingOnGround && !this.g.underground;
     const link = walking ? chemistryLinkStatus(this.g, support) : undefined;
@@ -838,7 +836,9 @@ export class Input {
         : undefined;
     const nearHint =
       gateHint ??
-      (outdoor && !this.navigation?.following ? xiliGateStatusAt(x, z)?.hint : undefined) ??
+      (outdoor && !this.navigation?.following
+        ? districtVisits()?.xiliGateStatusAt(x, z)?.hint
+        : undefined) ??
       (northHousingGate
         ? "这里是教工住宅。去学生公寓请沿街上坡，在地图查「厦大学生公寓」。"
         : undefined) ??
