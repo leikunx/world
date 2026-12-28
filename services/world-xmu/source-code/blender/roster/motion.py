@@ -457,7 +457,7 @@ class Motion:
                        + (.6 * sin(phase + sign) if aerial else 0), 0, 0)
 
 
-def create_actions(rig, series):
+def create_actions(rig, series, *, motion_type=Motion, actions=ACTIONS):
     """Bake one-second, in-place actions on a fresh roster rig."""
     if series not in FLIGHTS:
         raise ValueError(f"Unknown flight series {series!r}")
@@ -465,12 +465,12 @@ def create_actions(rig, series):
     scene.render.fps = 30
     scene.render.fps_base = 1
     scene.frame_start, scene.frame_end = 0, 30
-    motion = Motion(rig)
+    motion = motion_type(rig)
     animation = rig.animation_data_create()
     for joint in motion.bones:
         joint.rotation_mode = "QUATERNION"
 
-    for name in ACTIONS:
+    for name in actions:
         if name in bpy.data.actions:
             raise ValueError("Build each roster character in a fresh Blender scene")
         action = bpy.data.actions.new(name)
@@ -496,4 +496,4 @@ def create_actions(rig, series):
 
     animation.action = bpy.data.actions["Idle"]
     scene.frame_set(0)
-    return tuple(bpy.data.actions[name] for name in ACTIONS)
+    return tuple(bpy.data.actions[name] for name in actions)
