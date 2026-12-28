@@ -1,3 +1,4 @@
+import { trainingFloor, trainingTour } from "./training-tour";
 import { chemistryStart, chemistryTour } from "./chemistry-tour";
 import { seafrontTour } from "./seafront-tour";
 import { furongTour } from "./furong-tour";
@@ -97,6 +98,7 @@ const groups = [
       haiyunLanes,
       haiyunRails,
       seafrontTour,
+      trainingTour,
     ],
   },
 ] as const;
@@ -123,7 +125,12 @@ export function walkFromScene(scene: GuidedScene, angle: number) {
     const pitch = Math.atan2(y - ty, Math.hypot(tx - x, tz - z));
     return [{ x, z }, Math.atan2(tx - x, z - tz), Math.min(0.28, Math.max(-0.36, pitch))] as const;
   }
-  const floor = scene.id === muralTour.id ? () => tunnelFloor : terrainHeight;
+  const floor =
+    scene.id === muralTour.id
+      ? () => tunnelFloor
+      : scene.id === trainingTour.id
+        ? trainingFloor
+        : terrainHeight;
   const gap = ([x, y, z]: GuidedScene["views"][number]) => Math.abs(y - floor(x, z) - 1.7);
   const shot = gap(chosen) < 4 ? chosen : scene.views.reduce((a, b) => (gap(a) <= gap(b) ? a : b));
   // The two close-ups of the swans are above water. Start on the bank

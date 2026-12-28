@@ -61,6 +61,8 @@ const modelNames = [
   "lanyu-lite",
   "campus-white",
   "watersports",
+  "kayak",
+  "sup",
   "transit",
   "luxun",
   "chen-jiageng",

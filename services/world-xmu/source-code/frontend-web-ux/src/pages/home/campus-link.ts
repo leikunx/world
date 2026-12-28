@@ -25,6 +25,7 @@ export function locationOf(g: Game): Motion {
             : g.flying
               ? "flight"
               : "foot",
+    ...(g.paddle ? { paddle: g.paddle } : {}),
     electric: g.carModel === "electric",
     avatar,
     ...(g.character === avatar ? {} : { character: g.character }),

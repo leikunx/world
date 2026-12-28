@@ -75,6 +75,8 @@ export async function prepareModels(web: string) {
     lanyuGameModel,
     "transit",
     "watersports",
+    "kayak",
+    "sup",
     "campus-white",
     "campus-overview",
     "luxun",
