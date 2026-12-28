@@ -6,7 +6,7 @@ import {
   type WebGLRenderer,
 } from "three";
 import { downloadFrame } from "./framing";
-import { sportsPoint } from "./haiyun-sports-grade";
+import { sportsPoint } from "./sports-coordinates";
 import { terrainHeight } from "./relief";
 
 const width = 1280;

@@ -33,6 +33,7 @@ const secondDining = {
   entrance: { x: secondHall.x, z: secondHall.z + 12 },
   pitch: -0.24,
   surface: "ground",
+  manualEntrance: true,
   arrivalHint: "二期餐厅 · 正门台阶",
 } satisfies WalkTarget;
 

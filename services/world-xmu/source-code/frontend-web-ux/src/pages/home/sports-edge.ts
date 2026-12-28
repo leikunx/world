@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Vector3 } from "three";
-import { sportsAxis, sportsLocal, sportsPoint } from "./haiyun-sports-grade";
+import { sportsAxis, sportsLocal, sportsPoint } from "./sports-coordinates";
 
 const clamp01 = (t: number) => Math.max(0, Math.min(1, t));
 

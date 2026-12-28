@@ -1,3 +1,4 @@
+import "./haiyun-door-view.css";
 import { angleDiff, type Game, type Point } from "./game";
 import { haiyunDiningTarget } from "./haiyun-dining-address";
 import { haiyunWingForKey, haiyunWings } from "./haiyun-wings";

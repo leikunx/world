@@ -1,5 +1,3 @@
-import { createHaiyunDoorView } from "./haiyun-door-view";
-import "./haiyun-door-view.css";
 import type { WebGLRenderer, Scene } from "three";
 import type { Input } from "./hud";
 
@@ -9,14 +7,34 @@ export function haiyunVisit(input: Input, scene: Scene, renderer: WebGLRenderer,
     retryDining = 0;
   const game = input.g;
   let retryLap = 0;
-  const doorView = createHaiyunDoorView(game, document.getElementById("hud")!, wake);
+  let doorView: ReturnType<typeof import("./haiyun-door-view").createHaiyunDoorView> | undefined;
+  let retryDoor = 0;
   return (dt: number, available: boolean) => {
-    doorView.update(available && !input.navigation?.following, input.arrivalKey);
+    doorView?.update(available && !input.navigation?.following, input.arrivalKey);
     input.lap?.update(performance.now(), available);
     input.reading?.update(dt, available);
     input.haiyunDining?.update(dt, available);
     if (!available || !game.walkingOnGround) return;
     const { x, z } = game.player;
+    if (
+      !doorView &&
+      x >= 925 &&
+      x <= 1360 &&
+      z >= -750 &&
+      z <= -365 &&
+      performance.now() >= retryDoor
+    ) {
+      retryDoor = Infinity;
+      void import("./haiyun-door-view")
+        .then(({ createHaiyunDoorView }) => {
+          doorView = createHaiyunDoorView(game, document.getElementById("hud")!, wake);
+          wake();
+        })
+        .catch((error) => {
+          retryDoor = performance.now() + 5000;
+          console.warn("Entrance view unavailable", error);
+        });
+    }
     // Import the lap detector on approach to the running oval. The photo
     // renderer is needed only after a completed lap and an explicit click.
     if (

@@ -181,6 +181,7 @@ export function haiyunWingTarget(place: Place): WalkTarget | undefined {
     entrance: wing.door,
     pitch: 0.015,
     surface: "ground",
+    manualEntrance: true,
     arrivalHint: wing.access.hint,
   };
 }

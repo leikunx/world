@@ -1,5 +1,5 @@
 import type { Point } from "./game";
-import { sportsLocal, sportsPoint } from "./haiyun-sports-grade";
+import { sportsLocal, sportsPoint } from "./sports-coordinates";
 
 type Clear = (from: Point, to: Point, starting: boolean) => boolean;
 

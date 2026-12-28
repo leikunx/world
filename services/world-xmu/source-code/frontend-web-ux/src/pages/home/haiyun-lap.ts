@@ -1,7 +1,7 @@
 import recreation from "../../../../../data/osm/recreation.json" with { type: "json" };
 import type { Game } from "./game";
 import { inside, span, type Outline } from "./geography";
-import { sportsLocal } from "./haiyun-sports-grade";
+import { sportsLocal } from "./sports-coordinates";
 
 type Walker = Pick<
   Game,

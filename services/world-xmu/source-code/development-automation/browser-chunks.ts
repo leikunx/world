@@ -116,8 +116,8 @@ export function moduleGroup(id: string) {
     return "switcher";
   // The opening land, water and air travel factories have no runtime imports.
   if (/\/world-actors\/(boat|canopy|drive)\.ts$/.test(id)) return "streets";
-  // Large, immutable campus coordinates can be cached across UI changes.
-  if (id.endsWith("/backend-service/social-table.ts")) return "stamp-locations";
+  // Passport views read the geographic catalog with its record helpers.
+  if (/\/backend-service\/social-(table|sites)\.ts$/.test(id)) return "stamp-locations";
   if (id.endsWith("/world-actors/trials.ts")) return "trials";
   if (id.includes("/world-actors/")) return "actors";
   if (id.startsWith(strip)) return "terrain" + id.slice(strip.length);
@@ -141,6 +141,7 @@ export function moduleGroup(id: string) {
     /\/shared\/(site|quality|telemetry|warm|parts|read-model|expand-model|download|geometry-transfer)\.ts$/.test(
       id,
     ) ||
+    id.endsWith("/backend-service/characters.ts") ||
     id.endsWith("/world-performance/quality.ts") ||
     id.startsWith("\0vite/preload-") ||
     id.includes("/node_modules/fzstd/")
@@ -148,26 +149,39 @@ export function moduleGroup(id: string) {
     return "launch";
   if (id.endsWith("/shared/background-model.ts")) return "mooring";
   if (id.endsWith("/data/survey/east-neighbors/footprints.json")) return "east";
+  if (id.endsWith("/data/survey/xmu-map/roofs.json")) return "chemistry-site";
 
   // Only the opening streets include the arch lettering. Other inscriptions
   // arrive with the district and stay off the critical path to the first frame.
   if (id.endsWith("/data/survey/inscriptions/Danan.json")) return "streets";
-  if (id.includes("/data/survey/inscriptions/") && id.endsWith(".json"))
+  if (
+    (id.includes("/data/survey/inscriptions/") && id.endsWith(".json")) ||
+    id.endsWith("/data/survey/haiyun-neighbors/footprints.json")
+  )
     return "district-inscriptions";
 
   if (id.endsWith("/sea-horizon.json")) return "seafront";
   const file = id.split("/pages/home/")[1];
   if (!file) return;
-  // The viewer and guided cameras share the site survey. Neither needs
-  // to import the playable interiors, finishes or seating controls.
-  // These modules are reached together from the same static imports.
-  // Keep them in their existing loading phases and leave activities lazy.
-  if (/^(haiyun-(indoor-)?location|district-fronts)\.ts$/.test(file)) return "district-fronts";
+  // The district scenery imports the college shells and their front surveys together.
+  if (/^(haiyun-(indoor-)?location|district-fronts)\.ts$/.test(file)) return "colleges";
   if (/^(chemistry-(hall-finishes|palm)|ziqin-paving|campus-roofs|hall-walk)\.ts$/.test(file))
     return "chemistry-site";
-  if (/^(physics-desk|bank-campus-guide)\.ts$/.test(file)) return "interiors";
-  if (/^(tunnel-interior|tunnel-east-landscape|west-portal-finish)\.ts$/.test(file))
-    return "tunnels";
+  // These exterior approaches and roof profiles share the district scenery imports.
+  if (
+    /^(xili-(approach|landing)|porch-sign|old-halls-front|(fengting|lingyun|jingxian|taiwan|lane|lingfeng)-front|furong-(homes|one)|nanguang-homes|fengyu-arrivals|dongyuan-fronts|(yifu|keli|kindergarten)-approach)\.ts$/.test(
+      file,
+    )
+  )
+    return "chemistry-site";
+  if (file === "stamp-book.ts") return "stamp-locations";
+  if (/^(qunxian-(passage|shrubs)|gate-courts)\.ts$/.test(file)) return "district-inscriptions";
+  if (
+    /^(physics-desk|bank-campus-guide|tunnel-interior|tunnel-east-landscape|west-portal-finish|furong-(tunnel-gate|storefront-plan|storefronts)|qinye-gallery|temple-landscape)\.ts$/.test(
+      file,
+    )
+  )
+    return "interiors";
   if (/^(law-courts-plan)\.ts$/.test(file)) return "college-entrances";
   if (/^(furong-joinery|furong-houses|furong-roofs|sail-profile)\.ts$/.test(file))
     return "furong-houses";
@@ -182,10 +196,15 @@ export function moduleGroup(id: string) {
   // separate controls shared by keyboard and touch.
   if (/^(software-park|entrances)\.ts$/.test(file)) return "building-access";
   if (/^(hud|touch-actions|standby)\.ts$/.test(file)) return "opening-controls";
-  if (file === "arts-passage.ts" || file === "sea-front.ts") return "arts";
+  if (
+    /^(arts-passage|sea-front|reservoir-paving|coastal-verges|north-footways|apartment-walk|north-planters)\.ts$/.test(
+      file,
+    )
+  )
+    return "arts";
   if (/^arts\/(axes|terrace-plan|grounds)\.ts$/.test(file)) return "arts-plan";
   if (file === "arts/arc-stone.ts") return "arts-stone";
-  if (file === "arts/tour.ts") return "arts-tour";
+  if (file === "arts/tour.ts") return "college-scenes";
   if (/^arts\/(academy|cafe|concert|studio|pianos)\.ts$/.test(file)) return "arts-rooms";
   if (/^arts\/(auditorium|seats|finish|cheeks|frame)\.ts$/.test(file)) return "arts-rooms";
   if (/^arts\/(recital|orchestra)\.ts$/.test(file)) return "recital";
@@ -343,8 +362,7 @@ export function moduleGroup(id: string) {
     return "seafront";
   // Collision and portal geometry travel with the district. The lining
   // shader and the mural gallery stay behind separate proximity imports.
-  if (file === "passages.ts" || file === "lingyun-bore.ts" || file === "furong-portal.ts")
-    return "tunnels";
+  if (/^(passages|lingyun-bore|furong-portal)\.ts$/.test(file)) return "interiors";
   // Only the assembled district builds entrances and dining interiors.
   // Haiyun's relocated dining halls share the support index with the other
   // dining rooms. Keep these together and leave room in the east chunk.

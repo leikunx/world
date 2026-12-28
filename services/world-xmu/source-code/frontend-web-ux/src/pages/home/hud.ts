@@ -5,7 +5,6 @@ import {
   routeUnavailableLabel,
 } from "./route-recovery";
 import { requiresExteriorDiscovery } from "./exterior-discovery";
-import { isHaiyunDoorViewKey } from "./haiyun-door-view";
 import { chemistryLinkStatus } from "./chemistry-link-status";
 import { chemistryBuildingOrder } from "./chemistry-directory";
 import { hallKey } from "./chemistry-plan";
@@ -294,7 +293,7 @@ export class Input {
       !waypoint.floor &&
       waypoint.surface !== "bore" &&
       !waypoint.reference &&
-      (isHaiyunDoorViewKey(waypoint.key) ||
+      (waypoint.manualEntrance ||
         !!waypoint.outlineCenter ||
         (!!waypoint.key && requiresExteriorDiscovery(waypoint.key)))
         ? { ...waypoint, yaw: look ? Math.atan2(look.x - waypoint.x, waypoint.z - look.z) : g.view }
@@ -366,7 +365,7 @@ export class Input {
   }
   lap?: ReturnType<typeof import("./haiyun-lap-hud").createHaiyunLapHud>;
   private get keepEntranceView() {
-    return isHaiyunDoorViewKey(this.waypoint?.key);
+    return !!this.waypoint?.manualEntrance;
   }
   private nextStop?: WalkTarget["next"];
   get atExteriorReference() {
