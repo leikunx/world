@@ -302,10 +302,18 @@ async function start(
   let retryAfter = 0;
   const hint = document.getElementById("mapHint")!;
   const menu = document.querySelector<HTMLDialogElement>("#menu")!;
+  // The dialog close event runs on a later frame. A guide opened after
+  // Resume already belongs to the next visit, even in the same input task.
   let generation = 0;
-  menu.addEventListener("close", () => {
-    generation++;
-  });
+  const observeClose = (changes: MutationRecord[]) => {
+    if (changes.some((change) => change.oldValue !== null)) generation++;
+  };
+  const visibility = new MutationObserver(observeClose);
+  visibility.observe(menu, { attributeFilter: ["open"], attributeOldValue: true });
+  function menuGeneration() {
+    observeClose(visibility.takeRecords());
+    return generation;
+  }
   const { input, advance, arrived, bindGuide, followPoint } = controls(
       game,
       prepareArrival,
@@ -621,11 +629,15 @@ async function start(
     )
       return;
     if (!menu.open) input.openMap();
-    const ticket = generation;
+    const ticket = menuGeneration();
     wardrobeOpen.disabled = true;
     try {
       const { wardrobeFlow } = await import("./wardrobe-flow");
-      if (!menu.open || ticket !== generation || document.querySelector("dialog[open]:not(#menu)"))
+      if (
+        !menu.open ||
+        ticket !== menuGeneration() ||
+        document.querySelector("dialog[open]:not(#menu)")
+      )
         return;
       wardrobeFlow(
         {
@@ -715,11 +727,11 @@ async function start(
       }));
   }
   function openOnSiteGuide(available: () => boolean, open: () => void) {
-    const visit = generation;
+    const visit = menuGeneration();
     const location = game.relocations;
     const here = () =>
       !waiting &&
-      visit === generation &&
+      visit === menuGeneration() &&
       location === game.relocations &&
       !trials?.active &&
       !rider?.active &&
@@ -827,19 +839,19 @@ async function start(
     }
     // Claim any nearby pieces now. A slow district should never serialize
     // the dock download or put the player onto an invisible deck.
-    const visit = generation;
+    const visit = menuGeneration();
     if (menu.open) hint.textContent = "正在载入目的地…";
     async function ready() {
       if (dock) return Promise.all([campus.ready(), loadDock()]);
       if (district) await campus.ready();
       // Resolve an indirect arrival against the complete collision map.
-      if (checkLanding && visit === generation) {
+      if (checkLanding && visit === menuGeneration()) {
         const landing = game.teleportLanding(target, target.yaw);
         if (landing && needsDeck(landing.x, landing.z, 0)) await loadDock();
       }
     }
     waitFor(ready(), () => {
-      if (visit === generation) arrive();
+      if (visit === menuGeneration()) arrive();
     });
   }
   let social: import("./campus-life").CampusLife | undefined;
@@ -904,10 +916,11 @@ async function start(
       if (trigger.id === "birdOpen" || trigger.id === "sportsTour") prepareModules("bird", "auto");
       if (trigger.id === "slopeOpen") prepareModules("slopes", "auto");
       if (trigger.id === "busOpen") prepareModules("transit", "auto");
-      const visit = generation;
+      const visit = menuGeneration();
       hint.textContent = "正在载入目的地…";
       waitFor(view ? guides() : campus.ready(), () => {
-        if (visit === generation && menu.open) trigger.dispatchEvent(new MouseEvent("click", e));
+        if (visit === menuGeneration() && menu.open)
+          trigger.dispatchEvent(new MouseEvent("click", e));
       });
     },
     true,
@@ -969,11 +982,11 @@ async function start(
   };
   document.getElementById("busOpen")!.onclick = () => {
     if (waiting || !menu.open) return;
-    const request = generation;
+    const request = menuGeneration();
     const panel = import("./transit-map");
     waitFor(
       Promise.all([loadBuses(), panel]).then(([, m]) => {
-        if (request === generation && menu.open && buses)
+        if (request === menuGeneration() && menu.open && buses)
           m.openTransit(game, buses, arrived, tickets);
       }),
     );

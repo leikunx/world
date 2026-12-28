@@ -258,3 +258,26 @@ for (const touch of [false, true]) {
     });
   });
 }
+
+test("a cold guide request immediately after resume survives the queued dialog close", async ({
+  page,
+}) => {
+  const game = new Game();
+  const start = { x: 303.33446568, z: -153.99428453 };
+  expect(game.teleport(start, facing(start.x, start.z), 0)).toBe(true);
+  await seedSave(page, game.snapshot());
+  await page.goto("/?prefetch=0");
+  await expect(page.locator("#muralVisit")).toBeVisible({ timeout: 45000 });
+  await expect(page.locator("#world")).toHaveAttribute("data-buildings", "ready", {
+    timeout: 45000,
+  });
+  await page.locator("#pause").click();
+  await expect(page.locator("#menu")).toBeVisible();
+  // A fast key press can precede the next animation frame and its dialog close event.
+  await page.evaluate(() => {
+    document.getElementById("resume")!.click();
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyH", key: "h" }));
+  });
+  await expect(page.locator("#viewfinder")).toBeVisible({ timeout: 9000 });
+  await expect(page.locator("#caption")).toContainText("厦大龙舟队");
+});
