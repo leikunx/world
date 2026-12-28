@@ -104,8 +104,8 @@ def stage_command(data, spec):
 set -euo pipefail
 test "$(hostname -s)" = vm-world-leikunx
 test "$(id -u)" = 0
-exec systemd-run --pipe --collect --quiet --wait -p CPUQuota={target.quota}% -p Nice=19 \\
-  -p IOSchedulingClass=idle -p NoNewPrivileges=yes -- /bin/bash -s <<'WORLD_BLOB'
+exec systemd-run --pipe --collect --quiet --wait {CONTROL["COMMON"]["DEPLOYMENT_LIMITS"]} \\
+  -p NoNewPrivileges=yes -- /bin/bash -s <<'WORLD_BLOB'
 set -euo pipefail
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
 umask 077

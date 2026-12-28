@@ -82,7 +82,7 @@ class Transfer(unittest.TestCase):
             (tools / tool).symlink_to(shutil.which(tool))
 
     def guest(self, script, busy=(10, 25, 35), *, fail=False, expected="none"):
-        for guard in ("CPUQuota=10%", "Nice=19", "IOSchedulingClass=idle", tx.VM):
+        for guard in ("CPUQuota=80%", "Nice=19", "IOSchedulingClass=idle", tx.VM):
             self.assertIn(guard, script)
         subprocess.run(["/bin/bash", "-n"], input=script, text=True, check=True)
         body = script.split("<<'ZZ_RECEIPT'\n", 1)[1].rsplit("ZZ_RECEIPT", 1)[0]
@@ -318,6 +318,24 @@ class Review(unittest.TestCase):
             self.assertEqual(target.host, inventory["services"][service]["hostname"])
             site = tx.ROOT / "nginx-routing/nginx/sites-available" / target.host
             self.assertEqual(tx.reviewed_site(target), SHA(site.read_bytes()))
+
+    def test_every_release_unit_uses_the_same_single_cpu_limit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for service in tx.APPROVED:
+                with self.subTest(service=service):
+                    path = Path(tmp) / f"{service}-{NEW}.tar.gz"
+                    path.write_bytes(b"fixture")
+                    path.with_name(path.name + ".sha256").write_text(f"{digest(b'fixture')}  {path.name}\n")
+                    if service == tx.SIMING:
+                        release = tx.XMU["Release"](path, NEW, OLD)
+                        commands = [release.status(), release.activate()[0], release.clean()[0],
+                                    release.prepare()[0][-1]]
+                    else:
+                        release = tx.Delivery(path, NEW, OLD, SIMING, service)
+                        commands = [release.status(), release.activate()]
+                    for command in commands:
+                        self.assertEqual(command.count("CPUQuota="), 1)
+                        self.assertIn("-p CPUQuota=80% -p Nice=19 -p IOSchedulingClass=idle", command)
 
     def test_separate_tool_and_release_require_matching_clean_checkouts(self):
         target = RX["Target"]("world-suzhou")

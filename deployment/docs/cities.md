@@ -71,7 +71,7 @@ Keep a game tab open with prefetch disabled. After promotion, verify that the cu
 
 ## Deliver one city
 
-Follow [SSH and Azure Blob delivery](azure-blob.md) with `SERVICE="$CITY"`, `PREVIOUS="$EXPECTED"` and the verified `SIMING` pin. Select a single service per command. Check the offline plan, the receipt and the complete private stage. Activation requires separate authorization. The VM runs the receiver at 10% CPU quota, nice 19 and idle I/O. The shared lock protects the switch. Check service health, Azure metrics and guest samples through the first full minute after activation.
+Follow [SSH and Azure Blob delivery](azure-blob.md) with `SERVICE="$CITY"`, `PREVIOUS="$EXPECTED"` and the verified `SIMING` pin. Select a single service per command. Check the offline plan, the receipt and the complete private stage. Activation requires separate authorization. The VM runs the receiver under a quota of 80% of one CPU, nice 19 and idle I/O. The shared lock protects the switch. Check service health, Azure metrics and guest samples through the first full minute after activation.
 
 Verify the active link, matching archive receipt, absent temporary stage, valid HTTPS, health identity, query-preserving redirects, `/`, `/map`, `/sky-view`, both explicit modes, `/white.html`, immutable compressed assets and missing-file 404s. In a fresh browser profile, switch models, zoom, select a landmark, enter the walk there, check each corner control, use the map, reopen a saved position and check repeat transfer size. With `?prefetch=0`, confirm that a new destination loads on demand. Check existing sites again before switching another city.
 
@@ -82,7 +82,7 @@ Inspect the private operation journal, public version, VM links and stage after 
 For an authorized rollback between compatible installed releases, use the exact full active and previous IDs under the same low-priority quota through pinned SSH. Check both receipts first. Validate `CITY` against the [inventory](../../nginx-routing/production.json) and its service guide, then run the following on the VM and repeat the public checks.
 
 ```sh
-sudo -n systemd-run --quiet --wait --pipe --collect -p CPUQuota=10% -p Nice=19 \
+sudo -n systemd-run --quiet --wait --pipe --collect -p CPUQuota=80% -p Nice=19 \
   -p IOSchedulingClass=idle -- /bin/bash \
   "/srv/world/releases/$CITY/.deploy/$ACTIVE/activate-$CITY.sh" "$PREVIOUS" "$ACTIVE"
 ```

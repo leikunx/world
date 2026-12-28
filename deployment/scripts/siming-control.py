@@ -64,7 +64,7 @@ class Release:
 set -euo pipefail
 test "$(hostname -s)" = {VM}
 test "$(id -u)" = 0
-exec systemd-run --quiet --wait --pipe --collect -p CPUQuota=3% -p Nice=19 -p IOSchedulingClass=idle -- /bin/bash -s <<'XMU_STAGE'
+exec systemd-run --quiet --wait --pipe --collect {TX["DEPLOYMENT_LIMITS"]} -- /bin/bash -s <<'XMU_STAGE'
 set -euo pipefail
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
 umask 077

@@ -73,7 +73,7 @@ class Transfer(unittest.TestCase):
             (tools / tool).symlink_to(shutil.which(tool))
 
     def guest(self, script, *, fail=False, busy=3):
-        for guard in ("CPUQuota=3%", "Nice=19", "IOSchedulingClass=idle", tx.VM):
+        for guard in ("CPUQuota=80%", "Nice=19", "IOSchedulingClass=idle", tx.VM):
             self.assertIn(guard, script)
         self.assertLess(len(script), 180000)
         self.assertNotRegex(script, r"https?://|git clone|bun run|npm install")
@@ -167,7 +167,7 @@ class Transfer(unittest.TestCase):
         release = self.release_for(b"verified")
         command, request, markers = release.prepare()
         self.assertIn(tx.VM, command)
-        self.assertIn("CPUQuota=3%", command[-1])
+        self.assertIn("CPUQuota=80%", command[-1])
         self.assertIn("--await-main " + tx.digest((SCRIPTS / "activate-release.sh").read_bytes()), request)
         self.assertNotIn("ACTIVATE ", request)
         subprocess.run(["bash", "-n"], check=True, input=request, text=True)

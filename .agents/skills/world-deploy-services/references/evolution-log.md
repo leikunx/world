@@ -1,5 +1,9 @@
 # Deployment skill changes
 
+## Shared deployment CPU limit
+
+The requested single-CPU cap for transient deployment processes is 80% across the inventory. [One definition](../../../../deployment/scripts/world-ssh.py) covers private staging, the standalone receivers, the prepared Siming switch and their checks. The rollback examples use the same limit. [Staging tests](../../../../deployment/scripts/tests/blob-stage.test.py) and [receiver tests](../../../../deployment/scripts/tests/release-control.test.py) verify the generated commands. The separate Blob worker and application limits stay in effect. Pause on degraded health or excess host load and reconcile before continuing. Restore the previous deployment limits if a confirmed regression requires it.
+
 ## Coordinate verified Siming preparation with local tests
 
 Serial preparation consumed time after GitHub publication. The [combined Siming procedure](../single.md#parallel-siming-release) overlaps local testing and the private cache transfer. The [coordinator tests](../../../../deployment/scripts/tests/blob-deploy.test.py) check the two Git pins and the independent test gate. Retain the existing routes for status, group releases and published revisions. A mismatched gate, receipt or public version requires reconciliation before further writes.
@@ -30,7 +34,7 @@ Earlier Zhangzhou and Suzhou trials qualified temporary HTTPS uploads. Those mea
 ## One delivery procedure for all inventory owners
 
 - The repository now requires direct SSH for guest commands and same-region Blob Storage for package bytes. A per-service choice of transports could bypass the pinned connection or private receipt.
-- [The single-service procedure](../single.md#same-region-blob-delivery) and [shared build](shared-build.md) use one planner and one coordinator. Every activation retains service-specific receiver, quota, checks and rollback.
+- [The single-service procedure](../single.md#same-region-blob-delivery) and [shared build](shared-build.md) use one planner and one coordinator. Each site keeps its receiver, checks and rollback under the shared deployment cap.
 - [Scope tests](../tests/plan.test.ts), [offline coordinator tests](../../../../deployment/scripts/tests/blob-deploy.test.py) and [stage checks](../../../../deployment/scripts/tests/blob-stage.test.py) cover inventory agreement, interrupted commands and digest binding. Qualify a new worker separately on the intended network.
 - If the worker, plan, receipt or host identity differs, stop the rollout. Use verified installed releases for authorized rollback. Use the [shared cache procedure](../../../../deployment/docs/azure-blob.md#adding-a-service) to restore a compatible worker within the same upgrade scope.
 

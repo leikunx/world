@@ -218,7 +218,7 @@ class Release(unittest.TestCase):
                     self.assertIn("base=/srv/world/releases/" + name + "\n", payload)
                     self.assertIn("current=/srv/world/services/" + name + "\n", payload)
                     self.assertNotIn("/srv/world/services/" + other, payload)
-                    self.assertIn("CPUQuota=10%", payload)
+                    self.assertIn("CPUQuota=80%", payload)
                     subprocess.run(["bash" if os.name == "nt" else "/bin/bash", "-n"], input=payload, text=True, check=True)
                 self.assertNotIn("receive-city.py", tx.status())
                 self.assertIn(f'"$work/receive-city.py" "$work/release.tar.gz" {tx.sha} {REVISION} none {name}\n',

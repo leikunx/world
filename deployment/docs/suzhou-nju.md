@@ -39,7 +39,7 @@ Run `test:ios` from the service on a Mac with Xcode and a simulator runtime. For
 
 ## Release and recover
 
-Publish the reviewed revision by fast-forward when authorized. Recheck main, the live site and Siming pins. Set `SIMING` to the verified public Siming revision and `EXPECTED` to the current campus revision or the confirmed first-install value. Review each result before the next command. Follow [SSH and Blob delivery](azure-blob.md) with `SERVICE="$CITY"`, `PREVIOUS="$EXPECTED"`, the verified Siming pin and this campus archive. The guest receiver runs at 10 percent CPU quota, nice 19 and idle I/O.
+Publish the reviewed revision by fast-forward when authorized. Recheck main, the live site and Siming pins. Set `SIMING` to the verified public Siming revision and `EXPECTED` to the current campus revision or the confirmed first-install value. Review each result before the next command. Follow [SSH and Blob delivery](azure-blob.md) with `SERVICE="$CITY"`, `PREVIOUS="$EXPECTED"`, the verified Siming pin and this campus archive. The guest receiver runs under a quota of 80% of one CPU, nice 19 and idle I/O.
 
 If Git smart HTTP is unavailable but the public GitHub API works, set `WORLD_NJU_GITHUB_API=1` for the NJU sender. This selects a fresh HTTPS lookup of the [main reference](https://api.github.com/repos/leikunx/world/git/ref/heads/main) for each revision check. The repository, branch, commit type and full ID must match. Stop on any failed check or mismatch. Leave the variable unset for `git ls-remote`. VM operations still require pinned SSH.
 

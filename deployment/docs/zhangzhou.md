@@ -138,7 +138,7 @@ Expect service `world-xmu-zhangzhou`, status `ok` and campus `377509`. Verify HT
 For an authorized rollback, verify the full Git IDs of the active and previously installed compatible Zhangzhou releases against their links and manifests. Set `ACTIVE` and `PREVIOUS` in the pinned SSH session and use non-interactive sudo. The script acquires the deployment lock itself.
 
 ```sh
-sudo -n systemd-run --quiet --wait --pipe --collect -p CPUQuota=10% -p Nice=19 \
+sudo -n systemd-run --quiet --wait --pipe --collect -p CPUQuota=80% -p Nice=19 \
   -p IOSchedulingClass=idle -- /bin/bash \
   "/srv/world/releases/world-xmu-zhangzhou/.deploy/$ACTIVE/activate-zhangzhou.sh" \
   "$PREVIOUS" "$ACTIVE"

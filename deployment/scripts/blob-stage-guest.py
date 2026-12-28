@@ -41,7 +41,6 @@ class Target:
         self.host = name + ".leikunx.com"
         self.base = RELEASES / name
         self.site = SITES / self.host
-        self.quota = 3 if name == SIMING else 10
         self.prefix = ".staged-" if name == SIMING else ".transfer-"
 
 

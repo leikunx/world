@@ -26,7 +26,7 @@ bun run build:plan --service world-suzhou --service world-changsha
 
 ## Activate one service at a time
 
-Follow the requested order and dependencies. Otherwise start with a low-risk selected site and use inventory order for the rest. Reuse the verified pinned SSH connection to `vm-world-leikunx`. Serialize cache jobs and privileged operations under the existing host lock.
+Follow the requested order and dependencies. Otherwise start with a low-risk selected site and use inventory order for the rest. Reuse the verified pinned SSH connection to `vm-world-leikunx`. Serialize cache jobs and privileged operations under the existing host lock. Apply the same [80% single-CPU limit](single.md#establish-the-release) to each selected service in turn, including cleanup and rollback. Keep the host load thresholds unchanged.
 
 For each pending owner, run [the per-site procedure](single.md#coordinated-handoff). Wait for its installed receipt, active link, public revision, route checks, shared health and delayed CPU checks. Record the result before starting the next site. Refresh the cohost revision after a Siming switch. Check unselected services for unexpected changes without writing to them.
 

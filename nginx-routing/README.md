@@ -84,7 +84,7 @@ To send a smaller update, append a previous local service directory containing `
 
 Follow the [release skill](../.agents/skills/world-deploy-services/SKILL.md) for the selected service. For the Siming example above set `SERVICE=world-xmu`, `PREVIOUS="$CURRENT"` and `SIMING="$CURRENT"` after confirming the public and installed revisions. Run [the offline plan](../deployment/docs/azure-blob.md#deploy-a-reviewed-release) and verify the application, archive, worker, network, health and CPU. Only with release authorization use `deploy-blob.py --activate` with those pins and a fresh external log directory.
 
-The worker verifies every committed piece and the complete file before staging. The receiver validates the private stage and switches under the VM release lock. Stop writes for missing or stale metrics, degraded public health or CPU at or above 70%. For Siming require three consecutive recent minutes below 8% average and 14% maximum with the latest less than six minutes old. Measure guest CPU as well as Azure Monitor through the first full minute after the switch. Keep the app, save data, proofs and both linked releases intact.
+The worker verifies every committed piece and the complete file before staging. The receiver validates the private stage and switches under the VM release lock. All services use `CPUQuota=80%` of one CPU with nice 19 and idle I/O for transient deployment and rollback commands. Stop writes for missing or stale metrics, degraded public health or CPU at or above 70%. For Siming require three consecutive recent minutes below 8% average and 14% maximum with the latest less than six minutes old. Measure guest CPU as well as Azure Monitor through the first full minute after the switch. Keep the app, save data, proofs and both linked releases intact.
 
 Check that the public revision matches. Verify [the issue list](https://world-issues.leikunx.com/api/issues?limit=1) and the game feedback dialog. Use a local database for test submissions. Visit [the game](https://world-xmu.leikunx.com/), [default whitebox](https://world-xmu.leikunx.com/sky-view), [explicit whitebox](https://world-xmu.leikunx.com/sky-view?mode=whitebox), [campus sandbox](https://world-xmu.leikunx.com/sky-view?mode=sandbox), [legacy sandbox](https://world-xmu.leikunx.com/campus?mode=sandbox) and [training base](https://world-xmu.leikunx.com/?place=情人谷水上训练基地&angle=3). Check save and reload with an isolated profile.
 
@@ -97,7 +97,7 @@ After an interruption, reconcile [the private status, receipt and links](../depl
 For a deliberate rollback to an installed compatible release, set `ACTIVE` and `PREVIOUS` to their full Git IDs on the host via pinned SSH and run the following.
 
 ```sh
-sudo -n systemd-run --quiet --wait --pipe --collect -p CPUQuota=3% -p Nice=19 \
+sudo -n systemd-run --quiet --wait --pipe --collect -p CPUQuota=80% -p Nice=19 \
   -p IOSchedulingClass=idle -- /bin/bash \
   "/srv/world/releases/world-xmu/.deploy/$ACTIVE/activate-release.sh" "$PREVIOUS" "$ACTIVE"
 ```

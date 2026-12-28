@@ -11,6 +11,9 @@ import tempfile
 
 VM = "vm-world-leikunx"
 PART = 128 * 1024
+# Every transient release unit shares one cap, including its child processes.
+# Keep this independent of the host CPU guard and long-running service units.
+DEPLOYMENT_LIMITS = "-p CPUQuota=80% -p Nice=19 -p IOSchedulingClass=idle"
 # Azure Monitor samples arrive a few minutes late. Check current guest CPU
 # immediately before each write as well, including the promotion command.
 CPU_GUARD = """cpu_sample() {

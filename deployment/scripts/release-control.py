@@ -43,7 +43,7 @@ def envelope(service):
 set -euo pipefail
 test "$(hostname -s)" = {VM}
 test "$(id -u)" = 0
-exec systemd-run --quiet --wait --pipe --collect -p CPUQuota=10% -p Nice=19 -p IOSchedulingClass=idle -- /bin/bash -s <<'ZZ_RECEIPT'
+exec systemd-run --quiet --wait --pipe --collect {COMMON["DEPLOYMENT_LIMITS"]} -- /bin/bash -s <<'ZZ_RECEIPT'
 set -euo pipefail
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
 umask 077

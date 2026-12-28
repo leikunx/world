@@ -1,5 +1,9 @@
 # Deployment skill changes
 
+## Deployment CPU limit
+
+Use the [shared 80% single-CPU cap](evolution-log.md#shared-deployment-cpu-limit) for each temporary deployment unit. Preserve the VM load checks, release lock and service-specific verification. Pause further writes if service health or host load degrades.
+
 ## Delay the link switch until local and remote checks agree
 
 A serialized release left the public revision behind the pushed commit during reconstruction. The [parallel path](../single.md#parallel-siming-release) runs local tests during private delivery and holds the installed candidate behind the existing release lock. [Build tests](../../../../deployment/scripts/tests/siming-build.test.py) cover concurrent checks and failed-candidate removal. [Receiver tests](../../../../deployment/scripts/tests/receive-release.test.py) reject wrong approvals, incomplete input, busy CPU and a changed unit. The previous standalone procedure remains available for other scopes. On an uncertain switch inspect the exact operation before any recovery. Roll back a regression to the compatible installed version.
