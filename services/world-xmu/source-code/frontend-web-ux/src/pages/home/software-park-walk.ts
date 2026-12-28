@@ -1,4 +1,4 @@
-import { stationSouthApron } from "./east-plan";
+import { stationSouthApron } from "./haiyun-gate-location";
 import type { Point, WalkTarget } from "./game";
 import { frameAt } from "./lot-kit";
 

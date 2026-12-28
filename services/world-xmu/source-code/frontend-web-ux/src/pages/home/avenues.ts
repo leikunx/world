@@ -7,7 +7,16 @@ import { distantShapes } from "./detail-shapes";
 import * as T from "three";
 import { Campus, post, disk } from "./campus";
 import { canopy } from "./plants";
-import { inside, map, furong, furongIslands, underBridge, type Outline } from "./geography";
+import {
+  inside,
+  map,
+  furong,
+  furongIslands,
+  underBridge,
+  type Outline,
+  type Pair,
+} from "./geography";
+import { GradedPaving } from "./graded-paving";
 import { segments } from "./terrain";
 import { graded, terrainHeight } from "./relief";
 import { crossesRoad } from "./paving";
@@ -50,7 +59,7 @@ const stops = Object.values(platforms);
 function waitingArea(x: number, z: number) {
   return stops.some(([, , u, v, offset]) => (u - x) ** 2 + (v - z) ** 2 < (offset > 0 ? 110 : 34));
 }
-function verge(c: Campus, length: number, w: number, road: number) {
+function verge(c: Campus, length: number, w: number, road: number, sportsCurb?: GradedPaving) {
   const court = road === 152570698 ? westSquare : road === 152570675 ? southSquare : undefined;
   const entrance = (at: { x: number; z: number }) => court && inside(court, at.x, at.z);
   for (const s of [-1, 1]) {
@@ -59,8 +68,24 @@ function verge(c: Campus, length: number, w: number, road: number) {
     for (let u = 0.5 * step; u < length; u += step) {
       const x = u - length / 2;
       const at = c.project(x, border);
-      if (!entrance(at) && !crossesRoad(at.x, at.z, road, 1.1))
-        c.box(x, 0.046, border, step - 0.023, 0.122, 0.158, u % 3 > 2 ? "#ada596" : "#bcb2a5");
+      if (!entrance(at) && !crossesRoad(at.x, at.z, road, 1.1)) {
+        const color = u % 3 > 2 ? "#ada596" : "#bcb2a5";
+        if (sportsCurb && s > 0) {
+          // The field side of this road runs across the shoulder grade.
+          // Keep the stone joints, with the top and sides fitted to the bank.
+          const half = (step - 0.023) / 2;
+          const point = (dx: number, dz: number): Pair => {
+            const { x: east, z: south } = c.project(x + dx, border + dz);
+            return [east, south];
+          };
+          sportsCurb.quad(
+            [point(-half, -0.079), point(-half, 0.079), point(half, 0.079), point(half, -0.079)],
+            0.107,
+            0.122,
+            color,
+          );
+        } else c.box(x, 0.046, border, step - 0.023, 0.122, 0.158, color);
+      }
       if (u % 4 >= 2 || Math.hypot(c.ox + 1179, c.oz + 317) <= 49) continue;
       const z = border + s * (1.48 + 0.39 * c.rnd());
       const h = 0.59 + c.rnd() * 0.39;
@@ -166,13 +191,16 @@ export function avenues(c: Campus) {
   if (!c.scene.userData.recordLot) campusPaving(c);
   for (const [id, w, bridge, path] of map.roads) {
     if (bridge || w < 8 || graded.has(id) || id === 151338217) continue;
+    const sportsCurb =
+      c.high && id === 479151597 && !c.scene.userData.recordLot ? new GradedPaving(c) : undefined;
     segments(path, (x, z, len, a) => {
       if (len < 8) return;
       c.place(x, z, a);
-      if (c.high) verge(c, len, w, id);
+      if (c.high) verge(c, len, w, id, sportsCurb);
       if (x < -1160 || id === 183328694) streetTrees(c, len, w, id);
       c.place();
     });
+    sportsCurb?.finish();
   }
   if (!c.high) return;
   athletics(c);
