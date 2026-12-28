@@ -391,43 +391,71 @@
     max-width: calc(100vw - var(--left) - var(--right) - 170px);
   }
 }
-@media (max-height: 360px) {
-  /* The flight pad extends into the dock's usual row. */
-  body.mobile #hud:has(#actions.flying) {
-    --flight-social-width: 83px;
+/* Keep the two stamp buttons out of the joystick's upper edge. */
+@media (max-height: 360px) and (max-width: 519px), (max-height: 300px) {
+  body.mobile #stampDock button {
+    width: 32px;
+    min-height: 30px;
+    padding: 0;
   }
-  body.mobile #hud:has(#actions.flying) #onlineDock {
+  body.mobile #stampDock #stampNow b {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  body.mobile #stampDock {
+    top: calc(var(--top) + 88px);
+  }
+}
+@media (max-height: 360px) {
+  /* Keep the online controls clear of the walking and flight buttons. */
+  body.mobile #hud {
+    --compact-social-width: 83px;
+  }
+  body.mobile #hud #onlineDock {
     top: auto;
     bottom: var(--bottom);
     left: var(--left);
     right: auto;
-    width: var(--flight-social-width);
+    width: var(--compact-social-width);
   }
-  body.mobile #hud:has(#actions.flying) #onlineDock button {
+  body.mobile #hud #onlineDock button {
     flex: 1;
     justify-content: center;
     padding: 0;
   }
-  body.mobile #hud:has(#actions.flying) #onlineOpen span {
+  body.mobile #hud #onlineOpen span {
     display: none;
   }
-  body.mobile #hud:has(#actions.flying) #onlineOpen svg {
+  body.mobile #hud #onlineOpen svg {
     display: block;
   }
 }
 @media (max-height: 360px) and (max-width: 399px),
   (min-height: 301px) and (max-height: 360px) and (min-width: 400px) and (max-width: 519px) {
-  body.mobile #hud:has(#actions.flying) #target {
-    left: calc(var(--left) + var(--flight-social-width) + 8px);
+  body.mobile #hud #stampDock {
+    top: auto;
+    bottom: var(--bottom);
+    left: auto;
+    right: var(--right);
+  }
+  body.mobile #hud #target {
+    left: calc(var(--left) + var(--compact-social-width) + 8px);
     width: max-content;
-    max-width: calc(100vw - var(--left) - var(--right) - var(--flight-social-width) - 8px);
+    right: calc(var(--right) + 72px);
+    max-width: calc(100vw - var(--left) - var(--right) - var(--compact-social-width) - 80px);
+    padding-inline: 4px;
+    font-size: 11px;
+    gap: 4px;
     margin-inline: auto;
     transform: none;
   }
 }
 @media (max-height: 300px) and (min-width: 400px), (max-height: 360px) and (min-width: 520px) {
   /* Where the pads reach the bottom, use the lane above the bearing. */
-  body.mobile #hud:has(#actions.flying) #onlineDock {
+  body.mobile #hud #onlineDock {
     bottom: calc(var(--bottom) + 54px);
     left: calc(var(--left) + 125px);
     right: calc(var(--right) + 159px);

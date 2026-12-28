@@ -1118,10 +1118,21 @@ for (const [width, height] of [
       await send("touchEnd", pedal);
       await tap("enter", center);
       await travel("walk");
-      await expect(button).toBeHidden();
+      // The same button now switches the walking camera on outdoor ground.
+      // Leaving the car must still clear its hood view and driving controls.
+      await expect(button.filter({ hasText: /车头视角|跟车视角/ })).toBeHidden();
+      expect(await page.evaluate(() => window.game.hoodView)).toBe(false);
       await send("touchEnd");
       await idle();
+      const walkLabel = button.locator("span");
+      await expect(walkLabel).toBeVisible();
+      await expect(walkLabel).toHaveText("第一人称");
+      await button.tap();
+      await expect(walkLabel).toHaveText("第三人称");
+      await button.tap();
+      await expect(walkLabel).toHaveText("第一人称");
       await page.locator("#enter").tap();
+      await travel("car");
       await expect(button).toContainText("车头视角");
     });
   });

@@ -157,3 +157,55 @@ test("invite after twenty active seconds excludes pauses and does not stop play 
   await expect(reminder).toBeHidden();
   expect(await page.pageErrors()).toEqual([]);
 });
+
+test.describe("compact invitation controls", () => {
+  test.use({ isMobile: true, hasTouch: true, viewport: { width: 375, height: 320 } });
+  test("the prompt, feedback and travel buttons remain tappable at short heights", async ({
+    page,
+  }) => {
+    test.setTimeout(60000);
+    await invitation(page);
+    const prompt = page.locator("#groupPrompt");
+    await expect(prompt).toBeVisible({ timeout: 26500 });
+    for (const [width, height] of [
+      [320, 265],
+      [320, 360],
+      [390, 288],
+      [480, 255],
+      [568, 320],
+      [626, 352],
+      [844, 390],
+      [390, 844],
+      [375, 320],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await expect(page.locator("#groupDismiss")).toBeInViewport({ ratio: 0.99 });
+      await expect(page.locator("#groupJoin")).toBeInViewport({ ratio: 0.99 });
+      const blocked = await page.evaluate(() => {
+        const ids = [
+          "reportIssue",
+          "pause",
+          "bike",
+          "flight",
+          "groupJoin",
+          "groupDismiss",
+          "onlineOpen",
+          "passportOpen",
+        ];
+        return ids.filter((id) => {
+          const rect = document.getElementById(id)!.getBoundingClientRect();
+          return !document
+            .elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+            ?.closest("#" + id);
+        });
+      });
+      expect(blocked, width + "×" + height).toEqual([]);
+    }
+    await page.locator("#groupJoin").tap();
+    await expect(page.locator("#playerGroup img")).toBeVisible();
+    await page.locator("#closePlayerGroup").tap();
+    await page.locator("#flight").tap();
+    await expect(page.locator("#world")).toHaveAttribute("data-travel", "jet");
+    expect(await page.pageErrors()).toEqual([]);
+  });
+});

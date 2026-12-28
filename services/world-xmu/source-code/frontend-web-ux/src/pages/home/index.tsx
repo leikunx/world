@@ -1,6 +1,36 @@
 /** @jsxImportSource ../../shared/dom */
 import { gameTitle } from "../../shared/site";
 import { stops } from "../../../../backend-service/landmarks";
+function GroupPrompt() {
+  return (
+    <aside id="groupPrompt" aria-label="共创邀请" aria-live="polite" hidden>
+      <button
+        id="groupJoin"
+        aria-label="加入玩家共创群，反馈问题或建议，查看群码"
+        aria-haspopup="dialog"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
+          <path d="M8 9h8m-8 4h5" />
+        </svg>
+        <span>
+          <strong>加入玩家共创群</strong>
+          <small>反馈问题，聊聊你的建议</small>
+        </span>
+        <b>查看群码</b>
+        <em>
+          加共创群
+          <br />
+          提建议↗
+        </em>
+      </button>
+      <button id="groupDismiss" aria-label="关闭入群提醒">
+        ×
+      </button>
+    </aside>
+  );
+}
+
 function Header() {
   return (
     <>
@@ -9,6 +39,7 @@ function Header() {
           <canvas id="radar" width="340" height="340"></canvas>
         </button>
         <div id="place">
+          <GroupPrompt />
           <strong id="location">厦门大学</strong>
           <div id="english">XIAMEN UNIVERSITY</div>
           <button id="tour">
@@ -140,22 +171,7 @@ export function Home() {
         <Header />
         <CompactMap />
         <output id="notice" hidden></output>
-        <aside id="groupPrompt" aria-label="共创邀请" aria-live="polite" hidden>
-          <button id="groupJoin" aria-haspopup="dialog">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
-              <path d="M8 9h8m-8 4h5" />
-            </svg>
-            <span>
-              <strong>加入玩家共创群</strong>
-              <small>反馈问题，聊聊你的建议</small>
-            </span>
-            <b>查看群码</b>
-          </button>
-          <button id="groupDismiss" aria-label="关闭入群提醒">
-            ×
-          </button>
-        </aside>
+
         <button id="changeCar" hidden aria-keyshortcuts="X">
           <svg viewBox="0 0 64 24" aria-hidden="true">
             <path

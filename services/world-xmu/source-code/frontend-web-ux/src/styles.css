@@ -205,7 +205,7 @@ svg {
 @media (max-width: 519px) {
   #changeCar {
     top: auto;
-    bottom: calc(var(--bottom) + 160px);
+    bottom: calc(var(--bottom) + 211px);
     gap: 6px;
     padding: 0 10px;
   }
@@ -1840,7 +1840,7 @@ body.mobile #actions.travel #enter:not([hidden]) {
 
 /* Invitation notice stays out of the movement controls and never takes focus. */
 #groupPrompt {
-  position: absolute;
+  position: fixed;
   display: flex;
   align-items: center;
   top: calc(var(--top) + 113px);
@@ -1945,7 +1945,10 @@ body.mobile #actions.travel #enter:not([hidden]) {
     padding: 6px;
   }
 }
-@media (max-height: 500px) and (max-width: 625px) {
+#groupJoin em {
+  display: none;
+}
+@media (max-height: 500px) and (max-width: 669px) {
   #groupPrompt {
     left: calc(var(--left) + 165px);
     right: calc(var(--right) + 116px);
@@ -1958,5 +1961,73 @@ body.mobile #actions.travel #enter:not([hidden]) {
   }
   #groupJoin small {
     font-size: 11px;
+  }
+}
+@media (min-height: 426px) and (max-height: 500px) and (max-width: 559px) {
+  #groupPrompt {
+    left: var(--left);
+    right: var(--right);
+    top: calc(var(--top) + 150px);
+  }
+}
+/* Use the two-line location slot when both thumbs need the lower half. */
+@media (max-height: 425px) and (max-width: 559px), (max-height: 310px) {
+  #place:has(#groupPrompt:not([hidden])) {
+    flex: 1;
+  }
+  #place:has(#groupPrompt:not([hidden])) #location {
+    display: none;
+  }
+  #groupPrompt {
+    position: static;
+    margin: 0;
+    padding: 0;
+    border-radius: 10px;
+  }
+  #groupJoin span,
+  #groupJoin b {
+    display: none;
+  }
+  #groupJoin {
+    padding-left: 5px;
+    min-height: 30px;
+  }
+  #groupJoin em {
+    display: block;
+    color: #9df4df;
+    font: 700 11px/1.2 sans-serif;
+    white-space: nowrap;
+  }
+  #groupDismiss {
+    height: 30px;
+    width: 26px;
+    font-size: 18px;
+  }
+}
+@media (max-width: 354px) and (max-height: 425px) {
+  #groupPrompt {
+    width: 64px;
+    justify-content: space-around;
+  }
+  #groupJoin {
+    padding-left: 1px;
+  }
+  #groupJoin em {
+    font-size: 10px;
+  }
+  #groupDismiss {
+    width: 20px;
+    flex: none;
+  }
+}
+
+@media (max-height: 314px) and (max-width: 399px) {
+  body.mobile #changeCar {
+    top: calc(var(--top) + 40px);
+    min-height: 23px;
+    padding: 2px 4px;
+    flex-direction: row;
+    gap: 3px;
+    font-size: 10px;
   }
 }
