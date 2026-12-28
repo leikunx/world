@@ -134,7 +134,7 @@ const references: Readonly<Partial<Record<string, ExteriorReference>>> = {
   "osm-1587334105": {
     displayName: "棒垒球场外的红顶楼",
     aliases: ["棒垒球场红顶楼", "棒垒球场外红顶楼", "红顶楼外"],
-    hint: "游戏中，棒垒球场外围的草坡上可见米色外墙和红色屋檐。楼名及入口待核。地图可选「在此步行」从楼外开始。",
+    hint: "草坡上可见米色外墙和红色屋檐。楼名及入口待核。部分来路不连通，可选「在此步行」。",
   },
   "osm-560033616": {
     displayName: "东苑路 · 矮挡墙窗列外",

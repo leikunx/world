@@ -30,6 +30,9 @@ test("P407 resolves its exterior description and existing numbers to the same ma
   ]) {
     const place = searchPlaces(query, "").find((result) => result.key === key)!;
     expect(place).toMatchObject({ key, name: oldName, displayName, noStamp: true });
+    expect(place.access).toMatchObject({ label: "楼外记录 · 楼名待核" });
+    expect(place.access?.hint).toContain("部分来路不连通，可选「在此步行」。");
+    expect(place.access?.hint).toContain("楼名及入口待核");
     for (const direct of [false, true]) {
       const target = walkTarget(place, direct);
       expect(target).toMatchObject({
