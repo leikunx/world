@@ -225,7 +225,8 @@ export function moduleGroup(id: string) {
     return "chemistry-site";
   // The large district meshes stay off the opening frame. The HUD has
   // separate controls shared by keyboard and touch.
-  if (/^(software-park|entrances)\.ts$/.test(file)) return "building-access";
+  // Load the west-wing GLB adjustment with its district, before the model is decoded.
+  if (/^(software-park(-model)?|entrances)\.ts$/.test(file)) return "building-access";
   if (
     /^(hud|touch-actions|standby|stream-campus|main)\.ts$/.test(file) ||
     file === "index.tsx" ||

@@ -1,3 +1,4 @@
+import { stationSouthApron } from "./east-plan";
 import type { Point, WalkTarget } from "./game";
 import { frameAt } from "./lot-kit";
 
@@ -28,7 +29,6 @@ export const softwareParkArcade = {
 
 // The road bends between the station and the west portal. Its inner side
 // connects to the low wing's south apron across the park forecourt.
-const stationSouthApron = { x: 974.223, z: 468.244 };
 const westGateBend = { x: 974.797, z: 478.05 };
 const arcadeApron = point(arcadePoint(8.3, 45.3));
 const stationKey = "p389913";

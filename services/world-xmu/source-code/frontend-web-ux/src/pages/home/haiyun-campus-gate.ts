@@ -1,9 +1,7 @@
 import type { Place } from "./campus-index";
-import { teachingGate } from "./east-plan";
+import { stationSouthApron, teachingGate } from "./east-plan";
 import type { Point, WalkTarget } from "./game";
 import { gatePoint } from "./gates";
-import { transitNetwork } from "./transit-path";
-import { waitingPoint } from "./transit-platform";
 
 const gateKey = "b392913";
 const stationKey = "p389913";
@@ -84,7 +82,7 @@ export function haiyunCampusCrossingPath(
       const reachingShelter = previous === haiyunCampusCrossing.station && to.key === stationKey;
       if (!leavingShelter && !reachingShelter) return null;
       // Follow the open face of the shelter before turning onto the crosswalk.
-      const southEnd = waitingPoint(transitNetwork().stops.get("zeng")!, -1).point;
+      const southEnd = stationSouthApron;
       if (!clear(previous, southEnd, starting) || !clear(southEnd, point, false)) return null;
       legs.push(southEnd);
     }

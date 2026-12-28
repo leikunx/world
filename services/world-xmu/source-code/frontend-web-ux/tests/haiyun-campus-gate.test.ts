@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
 import { CanvasTexture, PerspectiveCamera, Scene, Vector3 } from "three";
 import { campusPlaces, searchPlaces, walkStart, walkTarget } from "../src/pages/home/campus-index";
-import { teachingGate } from "../src/pages/home/east-plan";
+import { transitNetwork } from "../src/pages/home/transit-path";
+import { waitingPoint } from "../src/pages/home/transit-platform";
+import { stationSouthApron, teachingGate } from "../src/pages/home/east-plan";
 import { chaseState, follow } from "../src/pages/home/follow-camera";
 import { distance, Game, type Point } from "../src/pages/home/game";
 import { gatePoint } from "../src/pages/home/gates";
@@ -21,6 +23,17 @@ const station = walkTarget(searchPlaces("曾厝垵西路站", "交通")[0]!);
 const across = gatePoint(teachingGate, 0, 23);
 const curb = gatePoint(teachingGate, 0, 11);
 const dt = 1 / 60;
+
+test("the crossing and software park use the same open end as the east bus shelter", () => {
+  const south = waitingPoint(transitNetwork().stops.get("zeng")!, -1).point;
+  expect(distance(stationSouthApron, south)).toBeLessThan(0.001);
+  const path = haiyunCampusCrossingPath(
+    station,
+    gate,
+    (a, b) => a !== station || distance(b, across) > 0.01,
+  );
+  expect(path).toEqual([stationSouthApron, across, curb, gate]);
+});
 
 function loadCampus(high: boolean) {
   const game = new Game();
