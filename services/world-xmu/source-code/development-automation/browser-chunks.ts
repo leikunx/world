@@ -273,6 +273,8 @@ export function moduleGroup(id: string) {
   if (file === "danan-bus.ts") return "actors";
   // Proximity scheduling uses the opening collision and transfer state.
   if (file === "nearby.ts") return "actors";
+  // The movement controller checks the room floor before starting a vehicle.
+  if (file === "haiyun-rooms.ts") return "actors";
   // Movement checks use the tunnel coordinates without loading its scenery.
   if (/^(mural-space|tunnel-(progress|bench-plan))\.ts$/.test(file)) return "actors";
   // Character visuals share the opening rig chunk. The leg solver reads
