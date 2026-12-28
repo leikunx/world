@@ -25,6 +25,9 @@ type Access = {
 };
 
 const cast = Object.keys(characters) as Character[];
+// The original twelve portraits share an atlas. Its slots stay fixed when the list moves.
+const displayOrder: Character[] = cast.filter((id) => id !== "ironman");
+displayOrder.splice(1, 0, "ironman");
 const titles: Record<Series, [string, string]> = {
   jet: ["喷气飞行", "喷气背包"],
   mech: ["机甲飞行", "空中观景"],
@@ -196,7 +199,8 @@ export function openWardrobe(access: Access, initial = previewLook(access.game),
   }
   const count = cast.filter(earned).length;
   find(".lookProgress").textContent = `已解锁 ${count} / ${cast.length}`;
-  for (const [i, id] of cast.entries()) {
+  for (const id of displayOrder) {
+    const i = cast.indexOf(id);
     const b = document.createElement("button");
     b.dataset.character = id;
     const status = game.character === id ? "<em>使用中</em>" : earned(id) ? "" : lock;

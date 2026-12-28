@@ -74,6 +74,21 @@ for (const mobile of [false, true]) {
       hasTouch: mobile,
       viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
     });
+    test("角色装扮把未解锁的钢铁侠排在蓝羽之后，晴弦头像仍用原图", async ({ page }) => {
+      await page.goto("/?prefetch=0");
+      await expect(page.locator("#hud")).toBeVisible({ timeout: 25000 });
+      await page.locator("#pause").click();
+      await page.locator("#wardrobeOpen").click();
+      const cast = page.locator(".lookCast button");
+      await expect(cast).toHaveCount(13);
+      await expect(cast.nth(0)).toHaveAttribute("data-character", "lanyu");
+      await expect(cast.nth(1)).toHaveAttribute("data-character", "ironman");
+      await expect(cast.nth(1)).toBeInViewport();
+      await expect(cast.nth(1).locator(".lookLock")).toBeVisible();
+      await expect(cast.nth(1).locator("i")).toHaveCSS("background-size", "cover");
+      await expect(cast.nth(2)).toHaveAttribute("data-character", "qingxian");
+      await expect(cast.nth(2).locator("i")).toHaveCSS("background-position", /^33\.33\d*% 0%$/);
+    });
     test("064 • 触胸、取消、骑乘、变身、复飞、卸甲和切人", async ({ page }, info) => {
       test.setTimeout(120000);
       const errors = observe(page);
@@ -164,6 +179,7 @@ for (const mobile of [false, true]) {
       });
       await expect(page.locator(".lookSkins button")).toHaveText(["黑衫", "红金战甲"]);
       await expect(page.locator(".lookCast button")).toHaveCount(13);
+      await expect(page.locator(".lookCast button").nth(1)).toHaveAttribute("aria-pressed", "true");
       await capture(page, info, "09-wardrobe");
       await page.locator('[data-skin="0"]').click();
       await page.locator("#wardrobeFly").click();
