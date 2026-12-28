@@ -1,3 +1,4 @@
+import { physicsVisit } from "./physics-visit";
 import { updateChemistryFoliage } from "./chemistry-foliage";
 import {
   type Monument,
@@ -479,6 +480,7 @@ async function start(
         });
     }
   }
+  const updatePhysics = physicsVisit(input, scene, () => invalidate());
   let retryQinye = 0;
   let gallerySnapshot: (() => void) | undefined;
   function visitGallery(now: number) {
@@ -1131,6 +1133,7 @@ async function start(
   }
   const liveJourney = () => (journey?.active === false ? undefined : journey);
   const active = () =>
+    !!input.physics?.animated ||
     input.furongWater?.drinkProgress !== undefined ||
     input.furongSupper?.phase === "eating" ||
     !!practice?.animated ||
@@ -1162,6 +1165,11 @@ async function start(
         game.crowd?.step(Math.min(rest, 1 / 60), game);
     }
     const playing = !photo && advance(playTime, t);
+    if (playing || photo)
+      updatePhysics(
+        seconds,
+        playing && !trials?.active && !rider?.active && !social?.posingTogether,
+      );
     if (playing) {
       visitHall(now);
       visitGallery(now);
@@ -1201,7 +1209,7 @@ async function start(
         lightOffset.copy(sunVector).multiplyScalar(67);
       }
       if (rider?.active) rider.view.compose(camera);
-      else follow(game, camera, chase, seconds, input.diningChair);
+      else follow(game, camera, chase, seconds, input.diningChair, input.physics?.occupied);
       const { x, z } = game.subject;
       sun.target.position.set(Math.round(x), Math.round(game.height), Math.round(z));
       sun.position.copy(sun.target.position).add(lightOffset);

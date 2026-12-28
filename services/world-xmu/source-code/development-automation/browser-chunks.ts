@@ -211,7 +211,8 @@ export function moduleGroup(id: string) {
     return "streets";
   // The opening view shares frame sizing and its draw pass. Desktop effects
   // and district shaders load when their respective views need them.
-  if (file === "quality.ts" || file === "draw-scene.ts") return "streets";
+  if (file === "quality.ts" || file === "draw-scene.ts" || file === "physics-visit.ts")
+    return "streets";
   if (
     /^(gate-clearance|road-markings|gate-gardens|danan-gate|qunxian-gate|danan-details|danan-planting|foundation|building-grades|relief|siming-range|kindergarten-bank|kindergarten-ground|terrain|grades|noise|beach-profile|swans|atmosphere|campus|plants|gate-stone|signs)\.ts$/.test(
       file,
@@ -256,7 +257,7 @@ export function moduleGroup(id: string) {
   // Chase and seated cameras share the opening rig, slope checks and leg IK.
   // Keep the arrival framing and its lot coordinates in the same request.
   if (
-    /^((follow|slope|chemistry|taiwan|yanwu|qinye|furong|tunnel|north)-camera|chemistry-plinth|(lu|huaqiao)-approach|dining-(action|sit)-pose|furong-plaza|qinye-front|lot-kit)\.ts$/.test(
+    /^((follow|slope|chemistry|taiwan|yanwu|qinye|furong|tunnel|north|teaching)-camera|chemistry-plinth|(lu|huaqiao)-approach|dining-(action|sit)-pose|furong-plaza|qinye-front|lot-kit)\.ts$/.test(
       file,
     )
   )

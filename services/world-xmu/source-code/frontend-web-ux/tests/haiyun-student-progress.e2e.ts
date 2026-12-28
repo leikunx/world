@@ -185,7 +185,7 @@ test("16 · stop-17 导航至曾厝垵北路主入口外才点亮，v1 旧进度
   const start = await begin(page, studentStreet);
   await expectNoDiscovery(page);
   await choose(page, studentName, "stop-17");
-  await expect(page.locator("#birdName")).toHaveText(studentName);
+  await expect(page.locator("#birdName")).toHaveText("海韵学生公寓生活区");
   await page.screenshot({ path: info.outputPath("16-stop-17-directory.png") });
 
   const target = page.locator("#target");

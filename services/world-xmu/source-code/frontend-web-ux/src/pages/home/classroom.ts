@@ -1,6 +1,8 @@
 import type { Campus } from "./campus";
 import { economicsCourse, lecternAcross, lecternFromBack } from "./classroom-lectern";
 import { type Finishes, lettering } from "./interior-finish";
+import { physicsDesk } from "./physics-desk";
+import { physicsRoom } from "./physics-seat-plan";
 import { partition } from "./stairwell";
 import { walks } from "./walk-surfaces";
 
@@ -63,20 +65,20 @@ function board(
   const topic = (Number(code[0]) + Number(code[2])) % 4;
   const economics = course === economicsCourse,
     marine = course === "海洋科学",
-    physics = course === "大学物理";
+    physics = course === physicsRoom.course;
   const formula = economics
     ? ["需求曲线", "供给曲线", "供给与需求", "市场均衡"][topic]!
     : marine
       ? ["潮汐与海平面", "海浪的周期", "理想深水波", "简谐波传播"][topic]!
       : physics
-        ? ["简谐运动", "位移与时间", "周期与频率", "振幅与相位"][topic]!
+        ? ["简谐运动", physicsRoom.topic, "周期与频率", "振幅与相位"][topic]!
         : ["y = sin x", "y = cos x", "y = −sin x", "y = −cos x"][topic]!;
   const note = economics
     ? "纵轴 价格 P   ·   横轴 数量 Q"
     : marine
       ? ["平均潮位", "T = 1 / f", "波高 H = 2 A", "波速 c = λ f"][topic]!
       : physics
-        ? ["x = A sin ωt", "x = A cos ωt", "ω = 2π f", "φ = 3π / 2"][topic]!
+        ? ["x = A sin ωt", physicsRoom.formula, "ω = 2π f", "φ = 3π / 2"][topic]!
         : ["y′ = cos x", "y′ = −sin x", "y′ = −cos x", "y′ = sin x"][topic]!;
   lettering(c, course, x - 1.18, y + 2.36, z + 0.11, 3, 0.36, "transparent", "#f2e6bc");
   lettering(c, formula, x - 1.18, y + 1.86, z + 0.11, 3.29, 0.305, "transparent", "#dfebdc");
@@ -178,6 +180,7 @@ export function classroom(
       c.box(x, upper - 0.175, z, 3.32, 0.04, 0.276, "#fff5d1");
     }
   }
+  if (code === physicsRoom.code && course === physicsRoom.course) physicsDesk(c, y);
   board(c, mid, y, back + 0.233, course, side, code);
   const x = mid + side * lecternAcross,
     z = back + lecternFromBack;

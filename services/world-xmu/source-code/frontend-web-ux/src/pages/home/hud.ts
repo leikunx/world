@@ -262,6 +262,7 @@ export class Input {
   get diningSeatActive() {
     return !!this.diningChair;
   }
+  physics?: ReturnType<typeof import("./physics-hud").createPhysicsHud>;
   qinyeSeat?: ReturnType<typeof import("./qinye-seat-hud").createQinyeSeatHud>;
   private classroomLectern?: ClassroomLectern;
   // A named walk destination can be much closer than the nearest scored landmark.
@@ -657,6 +658,11 @@ export class Input {
       this.arrival = undefined;
     }
     const support = this.g.footSupport;
+    // A ground-floor meeting label must not follow a visitor up the stairs.
+    if (support?.floor && this.arrival?.key === "teaching-arch-meeting") {
+      this.arrival = undefined;
+      if (!this.waypoint?.navigate) this.waypoint = undefined;
+    }
     // After stepping inside, retire the pin used for "在此步行".
     // Explicit routes from the map have their own arrival conditions.
     if (support?.floor && this.waypoint?.entrance && !this.waypoint.navigate) {
@@ -674,7 +680,9 @@ export class Input {
         ? nanputuoApproach(x, z)
         : undefined;
     const outdoor = this.g.walkingOnGround && !support?.floor && !this.g.underground;
-    const haiyun = outdoor ? districtVisits()?.haiyunLocation(x, z) : undefined;
+    const haiyun = outdoor
+      ? (districtVisits()?.teachingFrontLocation(x, z) ?? districtVisits()?.haiyunLocation(x, z))
+      : undefined;
     const location = haiyun ?? walkingLocation(this.g, closest, outdoor);
     const walking = this.g.walkingOnGround && !this.g.underground;
     const link = walking ? chemistryLinkStatus(this.g, support) : undefined;
@@ -837,7 +845,8 @@ export class Input {
     const nearHint =
       gateHint ??
       (outdoor && !this.navigation?.following
-        ? districtVisits()?.xiliGateStatusAt(x, z)?.hint
+        ? (districtVisits()?.xiliGateStatusAt(x, z)?.hint ??
+          districtVisits()?.xiliLandingHint(x, z, support))
         : undefined) ??
       (northHousingGate
         ? "这里是教工住宅。去学生公寓请沿街上坡，在地图查「厦大学生公寓」。"
@@ -872,6 +881,9 @@ export class Input {
       route,
       !!this.walk && !route && !this.walk.failed,
       link?.hint ??
+        (walking && !this.navigation?.following
+          ? districtVisits()?.teachingPassageHint({ x, z }, support?.floor ?? 0)
+          : undefined) ??
         (gallery ? exteriorHint(gallery) : undefined) ??
         (bank && sign?.hint && bank.zone === "interior"
           ? sign.hint + " · 护照收录" + bank.bank.hostName + "，请到宿舍门前打卡"
@@ -946,6 +958,7 @@ export class Input {
       this.furongSupper?.interact() ||
       this.furongWater?.interact() ||
       this.nanguangMeal?.interact() ||
+      this.physics?.interact() ||
       this.qinyeSeat?.interact()
     )
       return;
@@ -1195,6 +1208,7 @@ export class Input {
     this.furongSupper?.leave();
     this.furongWater?.leave();
     this.nanguangMeal?.leave();
+    this.physics?.leave();
     this.qinyeSeat?.leave();
     this.recital?.leave();
     if (this.ride?.active) return this.ride.pause();
@@ -1452,6 +1466,7 @@ export class Input {
         this.furongSupper?.key(e) ||
         this.furongWater?.key(e) ||
         this.nanguangMeal?.key(e) ||
+        this.physics?.key(e) ||
         this.qinyeSeat?.key(e)
       )
         return;

@@ -2,6 +2,7 @@ import type { Place } from "./campus-index";
 import type { WalkTarget } from "./game";
 import { gatePoint, gates } from "./gates";
 import { haiyunStudentStop } from "./haiyun-student-stop";
+import { teachingMeetingKey } from "./teaching-meeting";
 import { xiliGate } from "./xili-approach";
 import { xiliPoint } from "./xili-plan";
 
@@ -24,7 +25,15 @@ const northGate = gates.find(({ id }) => id === "north")!;
 // Stand on the street-side paving and face the gate openings.
 const westApproach = gatePoint(westGate, 0, 2.5);
 const northApproach = gatePoint(northGate, -4.2, 4);
-const mainGateAliases = ["143", mainGate.name, "海韵学生公寓主入口", "曾厝垵北路主入口"];
+const mainGateAliases = [
+  "143",
+  mainGate.name,
+  "海韵学生公寓主入口",
+  "曾厝垵北路主入口",
+  "学生公寓主门",
+  "公寓主门会合",
+  "学生公寓主门会合点",
+];
 const phaseTwoStair = xiliPoint(-20.6, -4.8);
 
 export const haiyunAddressPlaces: readonly HaiyunAddress[] = [
@@ -37,14 +46,14 @@ export const haiyunAddressPlaces: readonly HaiyunAddress[] = [
     walk: [westApproach.x, westApproach.z],
     look: [westGate.x, westGate.z],
     pitch: -0.06,
-    aliases: ["347", westGate.name, ...westGate.aliases],
+    aliases: ["347", westGate.name, ...westGate.aliases, "西门会合", "学生公寓西门会合点"],
     access: {
       label: "西门外 · 游戏内步行可达",
-      hint: "在白色雨棚前的街侧会合。从教学楼来时沿铺地绕开自行车架。实际开放情况待核。",
+      hint: "西门街侧会合，门内实拍可见白色雨棚。入门后沿广场铺地向东绕开自行车架，可到教学楼双塔穿廊。实际开放情况待核。",
     },
     view: "?gate=apartments-west",
     noStamp: true,
-    related: { key: mainGateKey, label: "查看海韵学生公寓大门" },
+    related: { key: teachingMeetingKey, label: "到双塔穿廊会合" },
   },
   {
     key: northGateKey,
@@ -117,6 +126,7 @@ export function haiyunAddressPlace(place: Place): Place | undefined {
       ...place,
       aliases: [...new Set([...(place.aliases ?? []), ...mainGateAliases])],
       access: mainGateAccess,
+      view: "?gate=apartments",
       look: [mainGate.x, mainGate.z],
       pitch: haiyunStudentStop.pitch,
       related: { key: westGateKey, label: "查看海韵学生公寓西门" },

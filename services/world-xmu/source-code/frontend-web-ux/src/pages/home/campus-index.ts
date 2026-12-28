@@ -1,3 +1,9 @@
+import {
+  teachingArchPlace,
+  teachingAddressPlace,
+  teachingAddressTarget,
+  haiyunMeetingKeys,
+} from "./teaching-addresses";
 import { haiyunAddressPlaces, haiyunAddressPlace, haiyunAddressTarget } from "./haiyun-addresses";
 import { northPlaces, northTarget } from "./north-directory";
 import { collegeThresholdVisit } from "./college-thresholds";
@@ -553,6 +559,7 @@ export const directoryPlaces: Place[] = [
   ...tunnelDirectoryStops,
   {
     ...haiyunStudentStop,
+    displayName: "海韵学生公寓生活区",
     kind: "宿舍",
     aliases: ["学生公寓生活区", "海韵学生公寓生活区", "学生公寓主入口", "曾厝垵北路主入口"],
     walk: [haiyunStudentStop.x, haiyunStudentStop.z],
@@ -562,7 +569,7 @@ export const directoryPlaces: Place[] = [
       hint: haiyunStudentStop.arrivalHint + "。双塔和屋顶题字在院内教学楼，海韵北区为教工住宅。",
     },
     origin: { label: "厦大校图", url: "https://map.xmu.edu.cn/#/detail/fireBound/392915" },
-    view: "?scene=haiyun-courts&angle=1",
+    view: "?scene=haiyun-courts&angle=3",
   },
   sanjiaPlazaPlace,
   ...nanguangTrailPlaces,
@@ -595,8 +602,9 @@ export const directoryPlaces: Place[] = [
   ...districtFronts.gates,
   nanputuoStop,
   ...haiyunAddressPlaces,
+  teachingArchPlace,
   ...northPlaces,
-].map((p: Place) => haiyunAddressPlace(p) ?? p);
+].map((p: Place) => teachingAddressPlace(p) ?? haiyunAddressPlace(p) ?? p);
 
 export function walkStart(p: Place) {
   const x = p.walk[0]!,
@@ -608,6 +616,8 @@ export function walkStart(p: Place) {
 // The map and passport share the same pedestrian destination. A junction
 // ends the guided portion, while a direct visit starts at the actual door.
 export function walkTarget(p: Place, direct = false): WalkTarget {
+  const teaching = teachingAddressTarget(p);
+  if (teaching) return teaching;
   const housing = northTarget(p.key) ?? haiyunAddressTarget(p);
   if (housing) return housing;
   if (p.key === haiyunStudentStop.key) return { ...haiyunStudentStop };
@@ -836,13 +846,19 @@ export function searchPlaces(query: string, category: string) {
   // A nearby building used for directions is not the identity of a
   // numbered shell. Keep full clues and survey IDs independently searchable.
   const named = list.some((p) => normalized(p.name) === q && !isUnverifiedBuildingName(p));
+  const meeting = haiyunMeetingKeys(q);
   const matches = list.filter(
     (p) =>
+      meeting?.includes(p.key) ||
       (chemistry && chemistryBuildingOrder.has(p.key)) ||
       (parking && p.key === lingyunParkingApproach.placeKey) ||
       (score(p) < 3 && (!named || !isLocationOnlyNumberedBuilding(p) || score(p) === 0)),
   );
   const rank = (p: Place) => {
+    if (meeting) {
+      const i = meeting.indexOf(p.key);
+      if (i >= 0) return i - meeting.length;
+    }
     if (q === "楼梯") return stairOrder.get(p.key) ?? stairOrder.size;
     if (chemistry)
       return chemistryBuildingOrder.get(p.key) ?? chemistryBuildingOrder.size + score(p);

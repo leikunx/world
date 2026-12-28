@@ -1,3 +1,6 @@
+import { teachingStreet } from "./teaching-street";
+import { teachingSigns } from "./teaching-signs";
+import { buildWestGateDetails } from "./west-gate-details";
 import { xiliApproachPaving } from "./xili-approach-paving";
 import { oldHallPlates } from "./old-halls-front";
 import { buildFengtingSigns } from "./fengting-signs";
@@ -322,6 +325,7 @@ export function* worldSections(
   yield;
   c.lot = "海韵园";
   yield* eastCampus(c);
+  buildWestGateDetails(c);
   yield;
   haiyunNeighbors(c);
   softwarePark(c);
@@ -381,7 +385,9 @@ export function* worldSections(
     yield* haibinResidences(c);
     yield;
     zengcuoanTeaching(c);
+    teachingSigns(c);
     xiliStreet(c);
+    teachingStreet(c);
     xiliApproachPaving(c);
     yield;
     plantNursery(c);

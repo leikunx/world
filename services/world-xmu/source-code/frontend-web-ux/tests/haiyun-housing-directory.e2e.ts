@@ -138,7 +138,7 @@ test.describe("Haiyun map and passport", () => {
     await expect(result(page, "p389992")).toContainText("海韵二期餐厅");
     await search(page).fill("海韵公寓");
     await expect(page.locator("#birdList button").first()).toHaveAttribute("data-key", "stop-17");
-    await expect(result(page, "stop-17")).toHaveText("厦大学生公寓宿舍 · 生活区 · 主入口外");
+    await expect(result(page, "stop-17")).toHaveText("海韵学生公寓生活区宿舍 · 生活区 · 主入口外");
     expect(await marks(page)).toEqual([]);
   });
 

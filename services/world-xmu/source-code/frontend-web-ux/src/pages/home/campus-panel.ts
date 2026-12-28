@@ -130,6 +130,7 @@ export class CampusPanel {
     switch (page) {
       case "friends":
         this.directory.render();
+        this.classroomInvitation();
         break;
       case "book":
         this.passport();
@@ -149,6 +150,46 @@ export class CampusPanel {
     }
     this.body.scrollTop = 0;
     if (!this.isOpen) this.dialog.showModal();
+  }
+  private classroomInvitation() {
+    const physics = this.campus.input.physics;
+    if (!physics?.invitation()) return;
+    const id = this.pageId;
+    const fallback = el("textarea");
+    fallback.setAttribute("aria-label", "203 教室邀请内容");
+    fallback.rows = 5;
+    fallback.readOnly = true;
+    fallback.hidden = true;
+    const copy = button(
+      "复制 203 教室邀请",
+      async () => {
+        const invitation = physics.invitation();
+        if (!invitation) return this.notice("已离开 203 教室");
+        const url =
+          this.link.connected && this.link.me
+            ? this.link.url
+            : new URL("/?scene=haiyun-courts&angle=1", location.origin).href;
+        const text = invitation + "\n" + url;
+        try {
+          await navigator.clipboard.writeText(text);
+          if (id !== this.pageId) return;
+          fallback.hidden = true;
+          this.notice("已复制教室、楼层和步行路线");
+        } catch {
+          if (id !== this.pageId) return;
+          fallback.value = text;
+          fallback.hidden = false;
+          fallback.focus();
+          fallback.select();
+          this.notice("请复制选中的邀请内容");
+        }
+      },
+      "primary",
+    );
+    this.body.prepend(
+      group("cp-inline", label("大学物理", "教学楼 2 楼 · 203 教室"), copy),
+      fallback,
+    );
   }
   private refresh() {
     const pos = this.body.scrollTop;

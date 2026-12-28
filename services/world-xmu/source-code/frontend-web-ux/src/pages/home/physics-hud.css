@@ -1,0 +1,72 @@
+#physicsVisit {
+  --paper: #fff6dc;
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: calc(100vw - 20px);
+  bottom: calc(var(--bottom) + 92px);
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 26px;
+  background: #112e36ed;
+  border: 1px solid #effcf23b;
+  padding: 4px;
+  box-shadow: 0 4px 18px #051e2940;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+#physicsVisit button {
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 22px;
+  color: white;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 14px;
+  touch-action: manipulation;
+}
+#physicsVisit :is(#physicsSit, #physicsBook) {
+  background: var(--paper);
+  color: #12383b;
+}
+#physicsVisit button:hover {
+  box-shadow: inset 0 0 0 2px #96d2c4;
+}
+#physicsVisit button:focus-visible {
+  outline: 2px solid #f7ba64;
+  outline-offset: 1px;
+}
+#hud[data-physics-seat] :is(#actions, .walkHints, #changeCar) {
+  display: none;
+}
+/* Override the shared mobile .touch rule while sitting. */
+body.mobile #hud[data-physics-seat] #stick {
+  display: none !important;
+}
+#hud[data-physics-seat] #physicsVisit {
+  bottom: calc(var(--bottom) + 17px);
+}
+@media (max-width: 560px) {
+  #physicsVisit {
+    gap: 1px;
+  }
+  #physicsVisit button {
+    font-size: 13px;
+    padding: 0 8px;
+  }
+  #hud[data-physics-seat] #physicsVisit {
+    bottom: calc(var(--bottom) + 62px);
+  }
+}
+@media (max-width: 410px) {
+  #physicsVisit button {
+    font-size: 12px;
+    padding: 0 5px;
+  }
+  #hud[data-physics-seat] #physicsVisit {
+    bottom: calc(var(--bottom) + 16px);
+  }
+}

@@ -1,3 +1,4 @@
+import { teachingCameraReach, teachingCameraSight } from "./teaching-camera";
 import { northCameraSight } from "./north-camera";
 import { lakeEye, lakeLens } from "./lake-flight";
 import * as T from "three";
@@ -138,6 +139,7 @@ export function follow(
   chase: Chase,
   dt: number,
   diningSeat?: QinyeChair,
+  classroomSeat = false,
 ) {
   if (game.seated && diningSeat) {
     chase.qinyeEye = qinyeCamera(game, camera, diningSeat, chase.qinyeEye, dt);
@@ -147,7 +149,11 @@ export function follow(
   }
   chase.qinyeEye = undefined;
   if (game.seated) {
-    const fov = camera.aspect < 1 ? 74 : 62;
+    // Keep the chalk text and graph in frame on portrait screens.
+    const standard = camera.aspect < 1 ? 74 : 62;
+    const fov = classroomSeat
+      ? T.MathUtils.clamp(T.MathUtils.radToDeg(2 * Math.atan(0.466 / camera.aspect)), standard, 106)
+      : standard;
     if (fov !== camera.fov) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
@@ -353,7 +359,10 @@ export function follow(
     chase.reveal = Math.min(1, chase.reveal + dt / 0.72);
     dist = lerp(0.72, dist, T.MathUtils.smoothstep(chase.reveal, 0, 1));
   } else chase.reveal = 1;
-  const ideal = dist;
+  const ideal =
+    onFoot && walking && !game.roomView && !game.firstPerson
+      ? teachingCameraReach(game.player.x, game.player.z, game.height, game.view, dist)
+      : dist;
   if (onFoot && !under && !game.onRoof && nearDananPlanting(x, z, ideal)) {
     const previous = Math.min(ideal, chase.gardenReach);
     const step = relocated ? Infinity : dt * 13;
@@ -401,7 +410,8 @@ export function follow(
       taiwanSightAt(x, z) ??
       yanwu?.bounds ??
       furongCameraSight(x, z, support) ??
-      northCameraSight(game.player.x, game.player.z, ideal))
+      northCameraSight(game.player.x, game.player.z, ideal) ??
+      teachingCameraSight(game.player.x, game.player.z, game.height, ideal))
     : undefined;
   // Keep the eye above the hedge while the player's pitch still aims the lens.
   const tightLane = yanwu ? 1 - T.MathUtils.smoothstep(yanwu.nearest, 2.5, 5) : 0;

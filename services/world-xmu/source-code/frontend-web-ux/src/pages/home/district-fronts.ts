@@ -1,4 +1,6 @@
-import { haiyunLocation } from "./haiyun-location";
+import { teachingPassageHint } from "./teaching-passage";
+import { xiliLandingHint } from "./xili-landing";
+import { haiyunLocation, teachingFrontLocation } from "./haiyun-location";
 import { xiliGateStatusAt } from "./xili-approach";
 import { furongTunnelGateHint } from "./furong-tunnel-gate";
 import { shijingHomeApproach } from "./shijing-homes";
@@ -46,6 +48,9 @@ export const districtFronts = {
   gates: courtyardGatePlaces,
   directionOnly: fengtingReferenceKey,
   haiyunLocation,
+  teachingFrontLocation,
+  teachingPassageHint,
+  xiliLandingHint,
   xiliGateStatusAt,
   furongTunnelGateHint,
   shijingHomeApproach,
