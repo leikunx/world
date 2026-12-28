@@ -1,13 +1,23 @@
 import { terrainHeight } from "./relief";
 import { branch } from "./zengcuoan-plan";
-import { rooms, roomFootprintAt, roomApproachAt, type HaiyunRoom } from "./haiyun-room-plan";
+import {
+  rooms,
+  roomFootprintAt,
+  roomApproachAt,
+  type HaiyunRoom,
+  type HaiyunRoomId,
+} from "./haiyun-room-plan";
 export type { HaiyunRoom, HaiyunRoomDoor, HaiyunRoomId } from "./haiyun-room-plan";
 
-const floorHeights = rooms.map(({ x, z }) => terrainHeight(x, z));
+// The game imports this module before the saved area or full terrain has
+// populated the grid. Use the same current height as the room geometry.
+function floorHeight(id: HaiyunRoomId) {
+  const { x, z } = rooms.find((room) => room.id === id)!;
+  return terrainHeight(x, z);
+}
+
 function onFloor(room: HaiyunRoom, y?: number) {
-  return (
-    y === undefined || Math.abs(y - floorHeights[rooms.findIndex((r) => r.id === room.id)]!) <= 0.65
-  );
+  return y === undefined || Math.abs(y - floorHeight(room.id)) <= 0.65;
 }
 
 export function haiyunRoomAt(x: number, z: number, footY?: number): HaiyunRoom | undefined {
@@ -37,7 +47,7 @@ export function haiyunLibraryLook(x: number, z: number, footY: number, view: num
     const change = Math.atan2(dx, -dz) - view;
     const turn = Math.atan2(Math.sin(change), Math.cos(change));
     if (Math.abs(turn) > 0.55) continue;
-    const height = floorHeights[0]! + display.height;
+    const height = floorHeight("library") + display.height;
     const pitch = Math.atan2(footY + 1.62 - height, distance);
     return { id: display.id, view: view + turn, pitch: Math.min(0.85, pitch) };
   }
