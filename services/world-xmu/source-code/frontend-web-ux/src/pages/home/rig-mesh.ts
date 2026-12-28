@@ -2,12 +2,14 @@ import * as T from "three";
 
 // Preserve skinning and materials in the cockpit while excluding the torso
 // and legs from the near camera. Blender may export each surface separately.
-export function cockpitGeometry(mesh: T.SkinnedMesh) {
+export function cockpitGeometry(mesh: T.SkinnedMesh, fullArm = false) {
   const full = mesh.geometry;
   const index = full.index;
   const joints = full.getAttribute("skinIndex");
   const weights = full.getAttribute("skinWeight");
-  const armBones = mesh.skeleton.bones.map(({ name }) => /^(Forearm|Hand)_/.test(name));
+  const armBones = mesh.skeleton.bones.map(
+    ({ name }) => /^(Forearm|Hand)_/.test(name) || (fullArm && name.startsWith("UpperArm_")),
+  );
   const forearm = new Uint8Array(joints.count);
   for (let vertex = 0; vertex < joints.count; vertex++) {
     let weight = 0;
@@ -47,6 +49,7 @@ export function rigMesh(root: T.Group, name: string) {
     full: T.BufferGeometry;
     visible: boolean;
     arms?: T.BufferGeometry;
+    paddleArms?: T.BufferGeometry;
   }[] = [];
   suit.traverse((mesh) => {
     if (!(mesh instanceof T.SkinnedMesh)) return;
@@ -58,19 +61,26 @@ export function rigMesh(root: T.Group, name: string) {
   });
   if (!skins.length) throw Error("Missing skin weights for " + name);
 
-  let cockpit = false;
-  function view(seated: boolean) {
-    if (seated === cockpit) return;
-    cockpit = seated;
+  let cockpit: "arms" | "paddleArms" | undefined;
+  function view(seated: boolean, paddling = false) {
+    // A SUP grip rises above the shoulder. Include the upper arm so the
+    // raised forearm never ends in mid-air during a first-person stroke.
+    const next = seated ? (paddling ? "paddleArms" : "arms") : undefined;
+    if (next === cockpit) return;
+    cockpit = next;
     for (const part of skins) {
-      const geometry = seated ? (part.arms ??= cockpitGeometry(part.mesh)) : part.full;
+      part.mesh.geometry = part.full;
+      const geometry = next ? (part[next] ??= cockpitGeometry(part.mesh, paddling)) : part.full;
       part.mesh.visible = part.visible && (!seated || !!geometry.index?.count);
       part.mesh.geometry = geometry;
     }
   }
   function releaseArms() {
     view(false);
-    for (const { arms } of skins) arms?.dispose();
+    for (const { arms, paddleArms } of skins) {
+      arms?.dispose();
+      paddleArms?.dispose();
+    }
   }
   return { view, releaseArms };
 }

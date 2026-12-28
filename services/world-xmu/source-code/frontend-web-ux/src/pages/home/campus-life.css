@@ -467,3 +467,47 @@
     animation: none;
   }
 }
+
+#waterGear {
+  flex: none;
+  color: #f3ffff;
+  background: #0d5060f2;
+  border: 1px solid #baf9ed99;
+  box-shadow: 0 3px 10px #102b4460;
+}
+#waterGear svg {
+  stroke: #a4f7de;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  fill: none;
+}
+#waterGear:hover {
+  background: #096967;
+}
+@media (max-width: 720px), (max-height: 500px) {
+  #waterGear span {
+    display: none;
+  }
+  #stampDock:has(#waterGear:not([hidden])) #stampNow {
+    max-width: min(42vw, max(36px, calc(100vw - var(--left) - var(--right) - 242px)));
+  }
+}
+@media (max-height: 360px) and (max-width: 519px) {
+  body.mobile #hud:has(#waterGear:not([hidden])) #target {
+    right: calc(var(--right) + 104px);
+    max-width: calc(100vw - var(--left) - var(--right) - var(--compact-social-width) - 112px);
+  }
+}
+#stampSuccess {
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Short Safari windows place the ordinary social row over the rider.
+   Keep it below the speedometer and above the throttle instead. */
+@media (min-width: 600px) and (min-height: 272px) and (max-height: 300px) {
+  body.mobile:has(#world[data-watercraft="kayak"], #world[data-watercraft="sup"]) #hud #onlineDock {
+    inset: calc(var(--top) + 89px) var(--right) auto auto;
+    margin: 0;
+  }
+}

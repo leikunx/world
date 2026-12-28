@@ -580,6 +580,8 @@ export class Input {
       falling,
       biking,
       boating,
+      this.g.paddle === "kayak",
+      this.g.paddle === "sup",
       this.g.underground,
       this.g.onRoof,
       this.g.onBridge,
@@ -633,8 +635,13 @@ export class Input {
               : biking
                 ? "bike"
                 : "walk";
-      if (boating) this.notify("已登上摩托艇 · 可直接腾云");
-      else if (wasBoat && !flying && !mode) this.notify("已靠岸 · 恢复步行");
+      if (boating && !wasBoat)
+        this.notify(
+          this.g.paddle
+            ? "已登上" + (this.g.paddle === "kayak" ? "皮划艇" : "桨板") + " · 靠岸自动下艇"
+            : "已登上摩托艇 · 可直接腾云",
+        );
+      else if (wasBoat && !boating && !flying && !mode) this.notify("已靠岸 · 恢复步行");
       el("actions").classList.toggle("flying", flying);
       el("actions").classList.toggle("travel", !mode);
       el("flight").hidden = flightBlocked;
@@ -684,7 +691,9 @@ export class Input {
           : mode
             ? "<kbd>W S</kbd> 油门 / 倒车 <kbd>A D</kbd> 转向 <kbd>空格</kbd> 刹车"
             : boating
-              ? "<kbd>W A S D</kbd> 驾艇 <kbd>Shift</kbd> 加速 · 靠岸自动下艇"
+              ? "<kbd>W A S D</kbd> " +
+                (this.g.paddle ? "划桨" : "驾艇") +
+                " <kbd>Shift</kbd> 加速 · 靠岸自动下艇"
               : "<kbd>W A S D</kbd> 移动 <kbd>Shift</kbd> 加速 <kbd>Esc</kbd> 菜单 <kbd>N</kbd> 时段";
       el("help").innerHTML =
         `<span class="movement">${movement}</span><span id="lookHint">${this.lookHint}</span>` +
@@ -964,7 +973,11 @@ export class Input {
               ? "飞翼"
               : this.g.flightName
             : boating
-              ? "水上摩托"
+              ? this.g.paddle === "sup"
+                ? "桨板"
+                : this.g.paddle === "kayak"
+                  ? "皮划艇"
+                  : "水上摩托"
               : (trail ? trail.area + (onFoot ? " · " + onFoot : "") : "") ||
                 onFoot ||
                 gradeLabel ||

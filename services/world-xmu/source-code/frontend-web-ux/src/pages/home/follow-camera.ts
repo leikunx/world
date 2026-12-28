@@ -276,8 +276,35 @@ export function follow(
     return;
   }
   const seated = game.boating || game.biking;
-  const eye = game.biking ? 1.39 : game.boating ? 1.45 : 1.62;
-  const groundFocus = game.driving ? 1.6 : game.boating ? 1.42 : game.biking ? 1.3 : 1.56;
+  const eye =
+    game.paddle === "kayak"
+      ? 0.982
+      : game.paddle === "sup"
+        ? 1.78
+        : game.biking
+          ? 1.39
+          : game.boating
+            ? 1.45
+            : 1.62;
+  const groundFocus =
+    game.paddle === "kayak"
+      ? 0.91
+      : game.paddle === "sup"
+        ? 1.3
+        : game.driving
+          ? 1.6
+          : game.boating
+            ? 1.42
+            : game.biking
+              ? 1.3
+              : 1.56;
+  if (game.firstPerson && game.paddle) {
+    // Sit over the kayak seat, not over the bow hand. The standing
+    // rider looks past the upper grip on the left of the board.
+    const aft = game.paddle === "kayak" ? 0.145 : 0.045;
+    x -= Math.sin(game.player.yaw) * aft;
+    z += Math.cos(game.player.yaw) * aft;
+  }
   const focus = footY + (game.firstPerson ? eye : lerp(lerp(groundFocus, 1.32, air), 1.98, canopy));
   // Preserve the vertical orbit at steep angles where a walking camera's
   // tangent would put it hundreds of metres away.

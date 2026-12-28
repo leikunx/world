@@ -11,6 +11,7 @@ import {
   tag,
   validList,
   validMotion,
+  waterCentre,
   type Invitation,
   type SceneShot,
   type Up,
@@ -61,11 +62,13 @@ export class Campus {
     if (!this.guard.admit || this.users >= roomLimit) return g.close(4013, "Busy");
     if (!this.active.size) this.pauseDeadline = 0;
     if (!this.street.add(g)) return g.close(4002, "Another tab is playing");
+    const marks = this.db.sites ? this.db.marks(g.id) : [];
+    g.paddleStamp = marks.some((mark) => mark.site === waterCentre);
     g.tell({
       type: "hello",
       privateChat: true,
       me: g.me,
-      marks: this.db.sites ? this.db.marks(g.id) : [],
+      marks,
       count: this.active.size,
       hz: this.hz,
       now,
@@ -173,7 +176,11 @@ export class Campus {
     try {
       // Capture the accepted names together with the party in one transaction.
       const result = this.db.stamp(shot.people, e.site, now, e.token);
-      group.forEach((g, i) => g.tell({ type: "picture", shot, mark: result[i]!.mark }));
+      group.forEach((g, i) => {
+        const { mark } = result[i]!;
+        if (mark.site === waterCentre) g.paddleStamp = true;
+        g.tell({ type: "picture", shot, mark });
+      });
     } catch {
       return this.end(e, "合影未能保存，请重试");
     }
@@ -266,6 +273,8 @@ export class Campus {
       if (!validMotion(pose, this.allowCharacter)) return;
       if (!this.allowCharacter && pose.character !== undefined) delete pose.character;
       // The five Hz client also sends one final position before an action.
+      // A device-only stamp cannot equip a craft on a public profile.
+      if (pose.paddle && !g.paddleStamp) delete pose.paddle;
       this.street.move(g, pose);
       return;
     }
@@ -352,6 +361,7 @@ export class Campus {
         if (m.type === "invite") return this.invite(g, m.site, now);
         if (m.type === "stamp") {
           const result = this.db.stamp([g.me], m.site, now)[0]!;
+          if (result.mark.site === waterCentre) g.paddleStamp = true;
           // Travel and the floating stamp only need a receipt. The details
           // panel asks for stats itself when open, including after a mark.
           return g.tell({ type: "mark", ...result });

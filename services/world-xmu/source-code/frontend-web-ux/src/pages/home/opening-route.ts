@@ -74,7 +74,13 @@ export function dockRequested(search = new URLSearchParams(location.search)) {
   return viewpointName(search) === dockView;
 }
 
-// The two tours have different cameras but share the same dock model.
+// The photo views and boating tour share the same dock model.
 export function needsDockModel(search = new URLSearchParams(location.search)) {
-  return dockRequested(search) || search.get("place") === "思源谷 · 水上训练基地";
+  const scene = search.get("scene");
+  return (
+    dockRequested(search) ||
+    search.get("place") === "思源谷 · 水上训练基地" ||
+    scene === "water-centre" ||
+    scene === "水上运动中心 · 舟艇训练"
+  );
 }

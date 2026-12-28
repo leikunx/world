@@ -29,8 +29,8 @@ export function equipment<T>(
         console.warn("Travel detail unavailable", error);
       }));
   }
-  function use(needed: boolean, visible = needed) {
-    if (needed && !job) void prepare();
+  function use(needed: boolean, visible = needed, details = true) {
+    if (needed && details && !job) void prepare();
     simple.visible = visible && (!update || (holdUntilFolded && simple.visible));
     detail.visible = needed && !!update && !simple.visible;
     if (simple.visible && !core) {

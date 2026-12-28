@@ -65,7 +65,9 @@ export function costume(asset: Pick<GLTF, "scene" | "animations">, p: Peer) {
         : p.mode === "chute"
           ? "Drop"
           : p.mode === "boat"
-            ? "Surf"
+            ? p.paddle
+              ? "Idle"
+              : "Surf"
             : p.mode === "bike"
               ? "Bike"
               : Math.abs(p.speed) > 0.1

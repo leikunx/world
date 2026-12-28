@@ -115,7 +115,7 @@ assert(
 for (const url of extras) assert(!html.includes('href="' + url + '"'), "Blocking preload " + url);
 assert(
   !preloads.some((file) =>
-    /^(vicinity|district-shaders|field-grades|hall-shell|ground|terrain\d+|slope-map|viewpoints|scenery|seafront|gardens|reservoir-bank|colleges|east|haibin-residences|kindergarten|danan-kindergarten|jiannan-seating|desktop|scene-guide|bird-view|aerial-forest|images|model-worker|monuments|landmark-models|furong-plan|siming-details|moto|surf|flight-kit|transit|changfeng)-/.test(
+    /^(vicinity|district-shaders|field-grades|hall-shell|ground|terrain\d+|slope-map|viewpoints|scenery|seafront|gardens|reservoir-bank|colleges|east|haibin-residences|kindergarten|danan-kindergarten|jiannan-seating|desktop|scene-guide|bird-view|aerial-forest|images|model-worker|monuments|landmark-models|furong-plan|siming-details|moto|surf|paddling|flight-kit|transit|changfeng)-/.test(
       file,
     ),
   ),
@@ -209,6 +209,8 @@ for (const name of [
   "siming-detail",
   "transit",
   "watersports",
+  "kayak",
+  "sup",
   "campus-white",
   "luxun",
   "chen-jiageng",

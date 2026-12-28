@@ -96,6 +96,8 @@ Drag to look around. **V** or the camera button switches between front, both win
 
 Press **Esc** to open the map. If the pointer is locked, press Esc once to release it and again to open the map. On a touchscreen, tap the radar. Scroll to **20 水上运动中心** and choose **传送**. On foot, you arrive on the floating dock. If you are driving, you arrive in the stopped car on the east bank. Press **E** or tap **下车** to walk to the dock. Selecting the name of an unvisited stop sets directions.
 
+To paddle, open **护照 → 水上载具 → 传送并打卡**. At the end of the floating dock, use **水上载具** (the boat icon on phones) to choose a seated **皮划艇** with a double blade or a standing **桨板** with a single blade. Move forward into the reservoir. Steer with **WASD** or the joystick, hold **Shift** or **加速** to paddle faster, and press **V** to switch views. You can change craft on the water, including back to **摩托艇**. Land to resume walking. Your passport remembers the choice. Timed challenges use standard equipment.
+
 The Water Sports Center and **14 情人谷** are separate discoveries at the same reservoir. Older saves keep the first 19 stops in their original order. A completed 19-stop save shows **19 / 20** until you visit the center.
 
 To see the dock from four angles, open **校园取景** and select [情人谷水上训练基地](https://world-xmu.leikunx.com/?place=情人谷水上训练基地&angle=1). Choose **从浮桥出发** to start walking there. The [shoreline study](../data/survey/watersports/location.md) and [aerial comparisons](../data/survey/watersports/recent.md) explain the dock position.
