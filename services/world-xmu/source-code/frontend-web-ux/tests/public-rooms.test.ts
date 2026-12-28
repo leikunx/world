@@ -16,6 +16,7 @@ import { terrainHeight } from "../src/pages/home/relief";
 import {
   along,
   campusBank,
+  campusMarket,
   rows,
   allSchools,
   lessonEntrance,
@@ -25,10 +26,12 @@ import {
 } from "../src/pages/home/public-places";
 import { WalkingGuide } from "../src/pages/home/walking-route";
 
-const legacyBankStarts: Partial<Record<string, number>> = {
+const legacyShopStarts: Partial<Record<string, number>> = {
   p389959: 7.5,
   p389958: 7.2,
   p389957: -1.1,
+  p391225: 7.1,
+  p391226: 7.1,
 };
 
 function district(high: boolean) {
@@ -206,19 +209,19 @@ for (const high of [false, true]) {
           const { start, go, resume, pos } = visit(g, row, unit.key),
             { u, approach } = unit;
           const bank = campusBank(unit.key);
-          start(u, bank ? (unit.brand === "boc" ? -1.1 : -0.55) : approach);
-          if (bank) {
-            expect(pos(u, approach)).toEqual({ x: bank.street[0], z: bank.street[1] });
-            go(u, approach);
-            expect(g.footSupport).toBeUndefined();
-            const legacy = pos(u, legacyBankStarts[unit.key]!);
-            const yaw = -row.yaw;
-            const save = { ...g.snapshot(), player: { ...legacy, yaw }, view: yaw };
-            expect(isSaveData(save)).toBe(true);
-            g.restore(save);
-            expect(distance(legacy, g.player)).toBeLessThan(0.001);
-            go(u, approach);
-          }
+          const shop = bank ?? campusMarket(unit.key)!;
+          start(u, unit.brand === "boc" ? -1.1 : -0.55);
+          expect(g.footSupport?.floor).toBe(1);
+          expect(pos(u, approach)).toEqual({ x: shop.street[0], z: shop.street[1] });
+          go(u, approach);
+          expect(g.footSupport).toBeUndefined();
+          const legacy = pos(u, legacyShopStarts[unit.key]!);
+          const yaw = -row.yaw;
+          const save = { ...g.snapshot(), player: { ...legacy, yaw }, view: yaw };
+          expect(isSaveData(save)).toBe(true);
+          g.restore(save);
+          expect(distance(legacy, g.player)).toBeLessThan(0.001);
+          go(u, approach);
           go(u, 1.48);
           expect(g.footSupport?.deck.hint).toContain(unit.title);
           go(u, -5.42);
@@ -228,7 +231,7 @@ for (const high of [false, true]) {
           else go(u + 3, -5.42, true);
           go(u, -5.42);
           go(u, -1.62);
-          for (const offset of bank ? [3.4, -3.4] : [3.4]) {
+          for (const offset of [3.4, -3.4]) {
             go(u + offset, -1.62);
             go(u + offset, -4.74, true);
             go(u + offset, -1.62);
@@ -258,8 +261,23 @@ for (const high of [false, true]) {
   });
   test(tier + " · clerk positions are collision-aware and never enter saves", () => {
     const staff = g.walks!.attendants;
-    expect(staff).toHaveLength(8);
+    const counters = [
+      [-444.8866, -77.9116, false], // 中行
+      [-446.4978, -77.5563, false],
+      [-374.8388, -100.2336, false], // 工行
+      [-371.8983, -100.8279, false],
+      [-349.2846, -67.6757, false], // 建行
+      [-353.0376, -66.8171, false],
+      [-309.3296, -110.7286, true], // 芙蓉5超市
+      [-313.1238, -78.3694, true], // 芙蓉6超市
+      [-287.4915, -168.3903, false], // 芙蓉餐厅一楼夜宵
+    ] as const;
+    expect(staff).toHaveLength(counters.length);
     expect(staff.filter((a) => a.cashier)).toHaveLength(2);
+    for (const [x, z, cashier] of counters)
+      expect(
+        staff.find((p) => p.cashier === cashier && distance(p, { x, z }) < 0.01),
+      ).toBeDefined();
     for (const p of staff) {
       expect(g.walks!.sample(p.x, p.z)?.y).toBeCloseTo(p.y, 3);
       expect(g.walks!.blocked(p.x, p.z, p.y + 0.04, p.y + 1.78, 0.34)).toBe(true);

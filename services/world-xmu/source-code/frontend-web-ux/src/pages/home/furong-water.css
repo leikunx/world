@@ -1,0 +1,54 @@
+#furongWater {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--bottom) + 94px);
+  display: flex;
+  max-width: min(30rem, calc(100% - 28px));
+  width: max-content;
+  transform: translateX(-50%);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+#furongWater[hidden],
+#furongWater [hidden] {
+  display: none;
+}
+
+#furongWaterStatus,
+#furongWater button {
+  color: #f4faff;
+  border: 1px solid #fff5;
+  border-radius: 18px;
+  background: #193a4bed;
+  font:
+    650 0.87rem/1.35 system-ui,
+    sans-serif;
+  text-align: center;
+}
+
+#furongWaterStatus {
+  padding: 7px 11px;
+}
+
+#furongWater button {
+  min-height: 44px;
+  padding: 0 13px;
+  background: #235878;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+#furongWater #furongWaterLeave {
+  background: #193a4bed;
+}
+
+@media (max-height: 465px) and (orientation: landscape) {
+  #furongWater {
+    bottom: calc(var(--bottom) + 65px);
+    max-width: min(25rem, 52%);
+  }
+}

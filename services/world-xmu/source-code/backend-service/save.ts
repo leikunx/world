@@ -63,6 +63,7 @@ export interface SaveData {
   view: number;
   pitch: number;
   visited: number[];
+  furongTunnelCrossed?: true;
 }
 export interface SaveRecord {
   revision: number;
@@ -195,6 +196,7 @@ export function isSaveData(input: unknown): input is SaveData {
         s.flightY >= (s.fallSpeed === undefined && s.launchTarget === undefined ? 0 : -0.15) &&
         s.flightY <= flightCeiling &&
         Math.abs(s.pitch) <= orbitLimit) &&
+    (s.furongTunnelCrossed === undefined || s.furongTunnelCrossed === true) &&
     Array.isArray(s.visited) &&
     s.visited.length <= stops.length &&
     new Set(s.visited).size === s.visited.length &&

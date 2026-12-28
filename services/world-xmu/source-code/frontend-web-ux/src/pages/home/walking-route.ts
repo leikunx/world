@@ -7,6 +7,12 @@ import {
 import { fengtingWestOpening, throughFengtingWallGap } from "./fengting-path";
 import { fengtingWestWalk } from "./courtyard-gates";
 import { chemistryGroundPaths } from "./chemistry-ground-paths";
+import {
+  keepsResidencePaving,
+  nearResidencePaving,
+  onResidencePaving,
+  residencePaths,
+} from "./residence-paths";
 import { travelTarget } from "./atlas";
 import type { Scene } from "three";
 import { exitPath, traceSteps, type WalkPoint } from "./walking-exit";
@@ -64,12 +70,12 @@ class Roads {
     else this.cells.set(k, [n]);
     return n;
   }
-  private trace(way: number, line: Outline) {
+  private trace(way: number, line: Outline, spacing = 8) {
     let prev: Node | undefined;
     for (let i = 1; i < line.length; i++) {
       const [x, z] = line[i - 1]!,
         [u, v] = line[i]!;
-      const pieces = Math.ceil(Math.hypot(u - x, v - z) / 8);
+      const pieces = Math.ceil(Math.hypot(u - x, v - z) / spacing);
       for (let j = prev ? 1 : 0; pieces && j <= pieces; j++) {
         const p = this.add(x + ((u - x) * j) / pieces, z + ((v - z) * j) / pieces, way);
         if (prev) {
@@ -133,6 +139,7 @@ class Roads {
     dananPedestrianPaths.forEach((path, i) => this.trace(-500 - i, path));
     westVillagePedestrianPaths.forEach((path, i) => this.trace(-600 - i, path));
     chemistryGroundPaths.forEach((path, i) => this.trace(-700 - i, path));
+    residencePaths.forEach(({ line }, i) => this.trace(-800 - i, line, 4));
   }
   around(p: Point, range: number) {
     const k = cell(p.x, p.z),
@@ -171,7 +178,11 @@ function roadClear(plan: Game, from: WalkPoint, to: WalkPoint, starting = false)
 }
 
 function guidedClear(plan: Game, from: WalkPoint, to: WalkPoint, starting = false, paving = false) {
-  return !throughFengtingWallGap(from, to) && walkClear(plan, from, to, starting, paving);
+  return (
+    !throughFengtingWallGap(from, to) &&
+    (from.floor || to.floor || keepsResidencePaving(from, to)) &&
+    walkClear(plan, from, to, starting, paving)
+  );
 }
 export function walkClear(
   plan: Game,
@@ -368,6 +379,7 @@ function* outside(
     typeof id !== "number" &&
     !underground &&
     distance(start, id) < 64 &&
+    (!onResidencePaving(id) || onResidencePaving(start) || distance(start, id) < 2) &&
     shortcut(plan, start, id)
   )
     return [id];
@@ -381,7 +393,11 @@ function* outside(
   if (typeof id === "number" && (!detour || path)) return path;
   const length = (line: Point[]) =>
     line.reduce((sum, p, i) => sum + laneDistance(line[i - 1] ?? start, p), 0);
-  if (path && length(path) < distance(start, target) * 1.65 + 18)
+  if (
+    path &&
+    ((nearResidencePaving(start) && onResidencePaving(target)) ||
+      length(path) < distance(start, target) * 1.65 + 18)
+  )
     return yield* compactFengtingWalk(plan, start, path);
   const assisted = yield* findPath(
     roads,
@@ -413,6 +429,8 @@ function* findPath(
   const range = typeof id === "number" ? stampRadius(id) - 1.4 : 0;
   const gap = (p: Point) =>
     typeof id === "number" ? plan.landmarkDistance(id, p) : distance(p, target);
+  const pavedArrival = typeof id !== "number" && onResidencePaving(target);
+  const pavedStart = !underground && pavedArrival && nearResidencePaving(start);
   const best = new Map<Node, number>();
   const queue: Visit[] = [];
   const visit = (p: Node, length: number, prev?: Visit) => {
@@ -436,7 +454,8 @@ function* findPath(
     for (const p of nearby) {
       const d = distance(start, p);
       if (d > join && best.size >= 3) break;
-      if (clear(plan, start, p, true)) visit(p, laneDistance(start, p, d) * 1.12);
+      if ((!pavedStart || onResidencePaving(p)) && clear(plan, start, p, true))
+        visit(p, laneDistance(start, p, d) * 1.12);
       yield;
     }
     if (connections) {
@@ -453,9 +472,9 @@ function* findPath(
     const p = cur.p;
     if (best.get(p)! < cur.length) continue;
     if (cur.score >= total) break;
-    if (gap(p) < range) return trace(start, cur);
     const finish = distance(p, target);
-    if (finish < 75) {
+    if (gap(p) < range || (pavedArrival && finish < 0.001)) return trace(start, cur);
+    if (finish < 75 && (!pavedArrival || onResidencePaving(p))) {
       const length = cur.length + laneDistance(p, target, finish) * 1.12;
       if (length < total && clear(plan, p, target)) {
         shortest = cur;
@@ -711,6 +730,7 @@ export class WalkingGuide {
         nearDananBusYard(p.x, p.z) ||
         this.plan.walks?.nearby(p.x, p.z) ||
         this.plan.walks?.nearby(next.x, next.z) ||
+        !keepsResidencePaving(p, next) ||
         !walkClear(this.plan, p, next, true)
       )
     );

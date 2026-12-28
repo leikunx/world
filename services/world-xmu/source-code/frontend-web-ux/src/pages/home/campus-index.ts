@@ -55,7 +55,10 @@ import { nearbyFacility, cafeReferences } from "./nearby-facilities";
 import { museumWalk } from "./museum-approach";
 import { entranceView } from "./arts-plan";
 import { arcadeVisit } from "./furong-plan";
-import { campusBank, shopEntrance, lessonEntrance } from "./public-places";
+import { furongEastGatePlace } from "./furong-east-gate";
+import { canonicalFurongPlaceKey, furongFacilityCard } from "./furong-facilities";
+import { furongStorefront, furongStorefronts } from "./furong-storefront-plan";
+import { campusBank, campusMarket, shopEntrance, lessonEntrance } from "./public-places";
 import { stairVisit } from "./stair-starts";
 import records from "../../../../../data/survey/xmu-map/places.json" with { type: "json" };
 import { eastKey, eastSlope, eastWalk } from "./east-slope";
@@ -102,6 +105,7 @@ export type Place = Point & {
   order?: number;
   noStamp?: boolean;
   sourceOnly?: boolean;
+  related?: { key: string; label: string };
   additionalOrigin?: { label: string; url: string };
 };
 // IAEC identifies these as the overseas education centre and residences.
@@ -113,7 +117,6 @@ const localNames: Record<string, string[]> = {
   b382415: ["科艺中心", "恩明楼"],
   b389962: ["芙蓉小吃城"],
   b390034: teachingAliases,
-  p390038: ["芙蓉餐厅公厕"],
   b382456: ["南光六底层", "南光六连廊"],
   b382452: ["南光五号楼", "国际学生公寓五号楼", "外国留学生宿舍五号楼", "留学生公寓五号楼"],
   b382454: ["南光四号楼", "国际学生公寓四号楼", "外国留学生宿舍四号楼", "留学生公寓四号楼"],
@@ -121,7 +124,26 @@ const localNames: Record<string, string[]> = {
 const haibinNames = new Map(haibinHomes.map((home) => [homeName(home[0]), home]));
 // Keep the school's original pin in the survey file. For the playable
 // directory use the roof and uphill approach registered against the aerial.
+const furongPhoto = {
+  label: "校方实拍 · 2025",
+  url: "https://hqjt.xmu.edu.cn/info/1023/273572.htm",
+};
 function playable(p: Place): Place {
+  const record = furongFacilityCard(p.key);
+  if (record) return { ...p, ...record };
+  const front = furongStorefront(p.key);
+  if (front)
+    return {
+      ...p,
+      name: front.name,
+      aliases: [...front.aliases],
+      walk: front.walk,
+      look: front.look,
+      pitch: front.pitch,
+      noStamp: true,
+      access: { label: front.label, hint: front.description },
+      ...(publicMap(p) ? { additionalOrigin: furongPhoto } : { origin: furongPhoto }),
+    };
   if (p.key === nanguangParcelReference.key) return { ...p, ...nanguangParcelReference };
   if (p.key === nanguangRestroomReference.key) return { ...p, ...nanguangRestroomReference };
   if (p.key === furongOneKey) return { ...p, ...furongOneDoor };
@@ -420,6 +442,8 @@ function directoryEntry(p: Place): Place {
     nanguangHomeVisit(p.key) ||
     southSchoolVisit(p.key) ||
     campusBank(p.key) ||
+    campusMarket(p.key) ||
+    furongStorefront(p.key) ||
     collegeThresholdVisit(p.key) ||
     furongHomeVisit(p.key) ||
     p.sourceOnly ||
@@ -502,7 +526,20 @@ function directoryEntry(p: Place): Place {
 }
 useDistrictFronts(districtFronts);
 export const directoryPlaces: Place[] = [
-  ...campusPlaces.map(directoryEntry),
+  ...campusPlaces.filter((p) => canonicalFurongPlaceKey(p.key) === p.key).map(directoryEntry),
+  ...furongStorefronts
+    .filter((front) => !campusPlaces.some((p) => p.key === front.key))
+    .map((front) =>
+      playable({
+        key: front.key,
+        name: front.name,
+        kind: "餐饮",
+        x: front.look[0],
+        z: front.look[1],
+        walk: front.walk,
+      }),
+    ),
+  furongEastGatePlace,
   sanjiaPlazaPlace,
   ...nanguangTrailPlaces,
   wulaoTrailhead,
@@ -554,7 +591,7 @@ export function walkTarget(p: Place, direct = false): WalkTarget {
   const facility = hosted ?? nearbyFacility(p.key);
   const stop = direct ? undefined : p.junction?.stop;
   const numbered = isUnverifiedBuildingName(p);
-  const bank = campusBank(p.key);
+  const bank = campusBank(p.key) ?? campusMarket(p.key);
   // Keep the original south bank's shared porch target on the same axis.
   const entrance =
     bank && (!stop || bank.key !== "p389957")
@@ -571,12 +608,14 @@ export function walkTarget(p: Place, direct = false): WalkTarget {
     z: stop?.z ?? start.z,
     name: p.displayName ?? p.name,
     key: p.key,
-    reference: facility && {
-      label: facility.arrivalLabel,
-      hint: facility.arrivalHint,
-      ...(hosted ? { hostKey: hosted.hostKey } : {}),
-      ...(p.key === qinyeRestroomKey ? { hideStamp: true } : {}),
-    },
+    reference: furongStorefront(p.key)
+      ? { label: p.name, hint: "历史门面，仅供外观参照，营业情况待核。", hideStamp: true }
+      : facility && {
+          label: facility.arrivalLabel,
+          hint: facility.arrivalHint,
+          ...(hosted ? { hostKey: hosted.hostKey } : {}),
+          ...(p.key === qinyeRestroomKey ? { hideStamp: true } : {}),
+        },
     entrance,
     outlineCenter: numbered ? { x: p.x, z: p.z } : undefined,
     lookAt: numbered && p.look ? { x: p.look[0]!, z: p.look[1]! } : undefined,
@@ -587,7 +626,8 @@ export function walkTarget(p: Place, direct = false): WalkTarget {
       p.key === "b382436" ||
       p.key === "b382450" ||
       p.key === "p389981" ||
-      campusBank(p.key) ||
+      bank ||
+      p.key === furongEastGatePlace.key ||
       collegeThresholdVisit(p.key) ||
       furongHomeVisit(p.key) ||
       fengyuArrival(p.key) ||

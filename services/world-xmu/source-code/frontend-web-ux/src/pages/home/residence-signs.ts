@@ -6,6 +6,7 @@ import { studyLight } from "./light-study";
 import { bayWidth, frontagePlan, porchLevel, publicPorch } from "./porch-plan";
 import { terrainHeight } from "./relief";
 import { residenceFronts, type ResidenceFront } from "./residence-front";
+import { buildShijingWayfinding } from "./shijing-wayfinding";
 
 const buildingLots: Record<string, number> = {
   b386918: 459839527,
@@ -154,6 +155,7 @@ export function buildResidenceSigns(c: Campus) {
     );
   }
   if (dananPanes) c.scene.add(dananPanes);
+  buildShijingWayfinding(c);
   c.place(ox, oz, axis);
   c.base = base;
   c.lot = lot;

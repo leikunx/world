@@ -1,3 +1,4 @@
+import { shijingHomeApproach } from "./shijing-homes";
 import { campusBank, campusBankAt } from "./public-places";
 import { bankCampusGuide, bankCampusGuideAt } from "./bank-campus-guide";
 import { collegeThresholdVisit } from "./college-thresholds";
@@ -41,6 +42,7 @@ export const districtFronts = {
   },
   gates: courtyardGatePlaces,
   directionOnly: fengtingReferenceKey,
+  shijingHomeApproach,
   bank: campusBank,
   bankAt: campusBankAt,
   bankGuide: bankCampusGuide,

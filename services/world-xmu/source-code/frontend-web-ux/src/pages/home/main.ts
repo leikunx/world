@@ -386,6 +386,91 @@ async function start(
         input.notify("餐厅互动暂时不可用，请稍后再试");
       });
   }
+  let retrySupper = 0;
+  let retryWater = 0;
+  let retryBench = 0;
+  let bottle: ReturnType<typeof import("./furong6-water-bottle").waterBottle> | undefined;
+  let updateWindow:
+    | typeof import("./furong-supper-visual-state").updateFurongSupperWindow
+    | undefined;
+  const pauseEncounter = () => {
+    input.pauseVisit();
+    if (input.navigation) input.navigation.following = false;
+  };
+  function visitFurong(now: number, seconds: number) {
+    const available = !trials?.active && !rider?.active && !social?.posingTogether;
+    input.furongSupper?.refresh(available, now);
+    input.furongWater?.refresh(available, seconds);
+    if (!available || !game.walkingOnGround) return;
+    const { x, z } = game.player;
+    if (now >= retryBench && x > -225 && x < -141 && Math.abs(z - tunnelZ(x)) < 16) {
+      retryBench = Infinity;
+      void import("./furong-water-bench")
+        .then(({ furongWaterBenchVisual }) => {
+          scene.add(furongWaterBenchVisual());
+          invalidate();
+        })
+        .catch(() => {
+          retryBench = performance.now() + 5000;
+        });
+    }
+    if (game.underground) return;
+    const nearSupper = now >= retrySupper && x > -310 && x < -254 && z > -186 && z < -127;
+    const nearWater = now >= retryWater && Math.hypot(x + 319.34, z + 80.17) < 16;
+    if (!nearWater && !nearSupper) return;
+    if (campus.local()) {
+      if (deferred) startDistrict();
+      return;
+    }
+    if (nearWater) {
+      retryWater = Infinity;
+      void Promise.all([import("./furong-water-hud"), import("./furong6-water-bottle")])
+        .then(([{ createFurongWaterHud }, { waterBottle }]) => {
+          bottle = waterBottle();
+          bottle.visible = false;
+          scene.add(bottle);
+          input.furongWater = createFurongWaterHud(game, {
+            clearInput: pauseEncounter,
+            wake: invalidate,
+          });
+          invalidate();
+        })
+        .catch(() => {
+          retryWater = performance.now() + 5000;
+          input.notify("超市互动暂时不可用，请稍后再试");
+        });
+    }
+    if (nearSupper) {
+      retrySupper = Infinity;
+      void Promise.all([
+        import("./furong-supper"),
+        import("./framing"),
+        import("./furong-supper-visual-state"),
+      ])
+        .then(([{ createFurongSupper }, { downloadFrame }, { updateFurongSupperWindow }]) => {
+          updateWindow = updateFurongSupperWindow;
+          input.furongSupper = createFurongSupper(game, {
+            scene,
+            pause: pauseEncounter,
+            wake: invalidate,
+            takePhoto: () => {
+              gallerySnapshot = () => {
+                if (input.furongSupper?.active)
+                  downloadFrame(canvas, "芙蓉餐厅 · 一楼夜宵", (blob) => {
+                    if (!blob) input.notify("照片未能保存，请重试");
+                  });
+              };
+              invalidate();
+            },
+          });
+          invalidate();
+        })
+        .catch(() => {
+          retrySupper = performance.now() + 5000;
+          input.notify("夜宵互动暂时不可用，请稍后再试");
+        });
+    }
+  }
   let retryQinye = 0;
   let gallerySnapshot: (() => void) | undefined;
   function visitGallery(now: number) {
@@ -1020,6 +1105,8 @@ async function start(
   }
   const liveJourney = () => (journey?.active === false ? undefined : journey);
   const active = () =>
+    input.furongWater?.drinkProgress !== undefined ||
+    input.furongSupper?.phase === "eating" ||
     !!practice?.animated ||
     !!tennis?.animated ||
     !!liveJourney() ||
@@ -1053,9 +1140,13 @@ async function start(
       visitHall(now);
       visitGallery(now);
       visitNanguang(now);
+      visitFurong(now, seconds);
     } else if (photo) {
       input.recital?.leave();
       input.nanguangMeal?.reset();
+      input.furongSupper?.reset();
+      input.furongWater?.leave();
+      input.furongWater?.refresh(false);
       input.qinyeSeat?.leave();
       input.qinyeSeat?.refresh(false);
       gallerySnapshot = undefined;
@@ -1084,8 +1175,7 @@ async function start(
         lightOffset.copy(sunVector).multiplyScalar(67);
       }
       if (rider?.active) rider.view.compose(camera);
-      else
-        follow(game, camera, chase, seconds, input.nanguangMeal?.chair ?? input.qinyeSeat?.chair);
+      else follow(game, camera, chase, seconds, input.diningChair);
       const { x, z } = game.subject;
       sun.target.position.set(Math.round(x), Math.round(game.height), Math.round(z));
       sun.position.copy(sun.target.position).add(lightOffset);
@@ -1108,12 +1198,22 @@ async function start(
       !!(photo || game.seated || trials?.active || rider?.active),
     );
     updateCourt(now, seconds);
-    updateActors(
-      game,
-      elapsed,
-      photo || !!social?.posingTogether || !!tennis?.localAthlete,
-      input.nanguangMeal?.chair ?? input.qinyeSeat?.chair,
-    );
+    const supper = input.furongSupper;
+    const water = input.furongWater;
+    updateWindow?.(scene, camera.position, t, supper?.phase === "ordered");
+    const hide = photo || !!social?.posingTogether || !!tennis?.localAthlete;
+    if (bottle) bottle.visible = !!water?.held && !hide && !supper?.heldTray && !supper?.tableTray;
+    const action =
+      !hide && (supper?.heldTray || supper?.tableTray || bottle?.visible)
+        ? {
+            heldTray: supper?.heldTray,
+            tableTray: supper?.tableTray,
+            eating: supper?.eating,
+            bottle: bottle?.visible ? bottle : undefined,
+            drinkProgress: water?.drinkProgress,
+          }
+        : undefined;
+    updateActors(game, elapsed, hide, input.diningChair, action);
     if (buses && !rider?.active && !filming && delta > 0) buses.move(delta);
     const liningChange = visitLingyun(now);
     const muralChange = showMurals(photo, now);

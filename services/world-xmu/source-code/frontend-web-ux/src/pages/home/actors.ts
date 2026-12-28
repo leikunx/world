@@ -9,6 +9,8 @@ import { carPreview } from "./car-preview";
 import { prepareModules } from "../../shared/warm";
 import * as T from "three";
 import type { Game } from "./game";
+import type { DiningSeat } from "./dining-sit-pose";
+import type { DiningAction } from "./dining-action-pose";
 
 export async function assemble(model: CarModel) {
   const [{ coachwork, wheels }, { createSportWheels, tireShadows }, { addPlates }] =
@@ -123,8 +125,14 @@ export function actors(
   let beam: Awaited<ReturnType<typeof import("./headlamps").headlamps>> | undefined;
   let pending = false;
   let retryAt = 0;
-  return (game: Game, t: number, hide: boolean, chair?: import("./qinye-seat").QinyeChair) => {
-    updateStudent(game, t, hide, chair);
+  return (
+    game: Game,
+    t: number,
+    hide: boolean,
+    chair?: DiningSeat,
+    diningAction?: DiningAction,
+  ) => {
+    updateStudent(game, t, hide, chair, diningAction);
     updateCar(game, t, hide);
     const lit =
       !hide &&

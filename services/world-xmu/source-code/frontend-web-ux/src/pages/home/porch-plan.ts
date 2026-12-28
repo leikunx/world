@@ -78,8 +78,9 @@ export function publicPorch(id: number, face: ReturnType<typeof frontagePlan>[nu
   if (id === 1289670438 || id === 560033648) return;
   if (face.small) return 0;
   if (college[id] === index) return;
-  // Keep the approach away from the grade change at the Furong Tunnel.
-  if (id === 560033608 && (index === 3 || index === 0)) return index === 0 ? door : undefined;
+  // The west slope meets the high plinth. Suppress the generated steps
+  // and porch on that face while retaining the original north exclusion.
+  if (id === 560033608 && (index === 0 || index === 3)) return;
   if (id === 560033571 || id === 1213243560) return index === 0 ? door : undefined;
   if (!entry) return;
   if (id === 552771905 && index === 3) return door + (3 * width) / bays;

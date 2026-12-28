@@ -14,6 +14,7 @@ import { heroGait } from "./hero-gait";
 import { heroBalance } from "./hero-balance";
 import { heroLegs, heroFootGround } from "./hero-legs";
 import { diningSitPose, type DiningSeat } from "./dining-sit-pose";
+import { diningActionPose, type DiningAction } from "./dining-action-pose";
 import { greeting } from "./greeting";
 import { paintAvatar } from "./roster-paint";
 import type { FlightController } from "./roster-flight";
@@ -329,6 +330,7 @@ async function loadCharacter(scene: T.Scene, key: RigKey) {
   const balance = heroBalance(hero);
   const gesture = greeting(hero);
   const sit = diningSitPose(hero);
+  const diningActions = diningActionPose(hero);
   const mesh = rigMesh(hero, armor ? "Egret" : legacyMech ? "Changfeng" : "Avatar");
   const pack = series === "jet" ? backpack(scene, group, hero) : undefined;
   const mech = legacyMech?.changfeng(hero, group);
@@ -348,8 +350,19 @@ async function loadCharacter(scene: T.Scene, key: RigKey) {
   }
 
   let flight: FlightController | undefined;
-  function move(g: Game, t: number, dt: number, diningSeat?: DiningSeat) {
+  function resetDining() {
+    diningActions?.reset();
     sit?.reset();
+  }
+
+  function move(
+    g: Game,
+    t: number,
+    dt: number,
+    diningSeat?: DiningSeat,
+    diningAction?: DiningAction,
+  ) {
+    resetDining();
     gesture?.reset();
     pack?.reset();
     flight?.resetPose();
@@ -370,17 +383,22 @@ async function loadCharacter(scene: T.Scene, key: RigKey) {
       flight ??= rosterFlight.createFlight(group, hero, character);
     flight?.update(g, t, dt);
     const chute = pack?.update(g, t, dt) ?? "off";
-    if (diningSeat && sit) {
-      sit.pose(diningSeat);
-      return { pose: "Sit", chute, motion };
-    }
-    if (Number.isFinite(g.waveAt) && !g.firstPerson && !(series === "sea" && g.flying))
+    if (diningSeat) sit?.pose(diningSeat);
+    if (
+      !diningSeat &&
+      !diningAction?.heldTray &&
+      !diningAction?.bottle &&
+      Number.isFinite(g.waveAt) &&
+      !g.firstPerson &&
+      !(series === "sea" && g.flying)
+    )
       gesture?.wave((performance.now() - g.waveAt) / 1000);
-    return { pose, chute, motion };
+    diningActions?.pose(diningAction, hero.visible ? undefined : g.view);
+    return { pose: diningSeat && sit ? "Sit" : pose, chute, motion };
   }
 
   function deactivate() {
-    sit?.reset();
+    resetDining();
     gait.reset();
     flight?.dispose();
     flight = undefined;
@@ -402,7 +420,7 @@ async function loadCharacter(scene: T.Scene, key: RigKey) {
     character,
     dress,
     setCockpit: mesh.view,
-    resetSeat: sit?.reset,
+    resetDining,
     move,
     deactivate,
     dispose,
@@ -472,7 +490,13 @@ export async function protagonist(scene: T.Scene, character: Character, outfit =
     if (mode === "trial") await Promise.all(pending);
   }
   let prev = 0;
-  function update(g: Game, t: number, photo: boolean, diningSeat?: DiningSeat) {
+  function update(
+    g: Game,
+    t: number,
+    photo: boolean,
+    diningSeat?: DiningSeat,
+    diningAction?: DiningAction,
+  ) {
     const dt = T.MathUtils.clamp(t - prev, 0, 0.12);
     prev = t;
     const key = rigKey(g.character, g.outfit);
@@ -496,7 +520,7 @@ export async function protagonist(scene: T.Scene, character: Character, outfit =
     }
     root.visible = !photo && !g.driving && g.passengerY === undefined;
     if (!root.visible) {
-      active.resetSeat?.();
+      active.resetDining();
       bike.use(false);
       if (world.dataset.watercraft !== "off") world.dataset.watercraft = "off";
       if (world.dataset.parachute !== "off") world.dataset.parachute = "off";
@@ -548,7 +572,7 @@ export async function protagonist(scene: T.Scene, character: Character, outfit =
     root.position.x += Math.sin(yaw) * shift + Math.cos(yaw) * side;
     root.position.z += -Math.cos(yaw) * shift + Math.sin(yaw) * side;
     root.position.y += 0.96 * (1 - Math.cos(tilt) * Math.cos(bank));
-    const { pose, chute, motion } = active.move(g, t, dt, dining);
+    const { pose, chute, motion } = active.move(g, t, dt, dining, diningAction);
     if (world.dataset.gait !== motion) world.dataset.gait = motion;
     if (world.dataset.pose !== pose) world.dataset.pose = pose;
     if (world.dataset.parachute !== chute) world.dataset.parachute = chute;

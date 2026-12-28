@@ -26,6 +26,8 @@ import {
   wasOnOldDock,
   atDockShelter,
 } from "./training-dock";
+import { FurongTunnelProgress, furongTunnelLandmarkId } from "./tunnel-progress";
+import { furongWaterRestBlocked, furongWaterRestSeat } from "./tunnel-bench-plan";
 import { terrainHeight, tunnelFloor, inPassage, tunnelYaw, tunnelZ, slopeAlong } from "./relief";
 import {
   elevation,
@@ -356,6 +358,10 @@ export class Game {
     return typeof this.arrivalView === "object";
   }
   visited = new Set<number>();
+  private readonly tunnelProgress = new FurongTunnelProgress();
+  get furongTunnelCrossed() {
+    return this.tunnelProgress.completed;
+  }
   // Append static footprints or replace the array when swapping districts.
   obstacles: Obstacle[] = [];
   walls: Outline[] = [];
@@ -590,10 +596,14 @@ export class Game {
   private blocked(x: number, z: number, yaw: number, relocating = false) {
     // The two tunnels cross in plan. Only entering a Furong portal changes levels.
     if (!relocating && this.underground) {
-      return x >= -198.4 && x <= 805.4 && Math.abs(z - tunnelZ(x)) > tunnelClearance;
+      return (
+        x >= -198.4 &&
+        x <= 805.4 &&
+        (Math.abs(z - tunnelZ(x)) > tunnelClearance || furongWaterRestBlocked(x, z))
+      );
     }
     if (relocating && !this.driving && inPassage(x, z) && Math.abs(x - 187) >= 8)
-      return Math.abs(z - tunnelZ(x)) > tunnelClearance;
+      return Math.abs(z - tunnelZ(x)) > tunnelClearance || furongWaterRestBlocked(x, z);
     if (inPassage(x, z, 1.1) && (x < -195 || x > 802)) {
       if (this.driving || Math.abs(z - tunnelZ(x)) > 3.55) return true;
     }
@@ -1647,6 +1657,7 @@ export class Game {
       view: this.aisle?.view ?? this.view,
       pitch: this.aisle?.pitch ?? this.pitch,
       visited: [...this.visited],
+      ...(this.furongTunnelCrossed ? { furongTunnelCrossed: true as const } : {}),
     };
   }
   // Only recover saves inside new walls and relocated buildings. A car
@@ -1727,6 +1738,7 @@ export class Game {
     this.experiences = [...(saved.experiences ?? [])];
     this.styles = { ...saved.styles };
     this.visited = new Set(saved.visited);
+    this.tunnelProgress.restore(saved.furongTunnelCrossed);
     const deferred = !saved.driving && this.loadedAt && !this.loadedAt(saved.car);
     const car = deferred
       ? saved.car
@@ -1808,6 +1820,14 @@ export class Game {
       this.storey = support?.floor ?? 0;
     }
     const insideTunnel = inPassage(saved.player.x, saved.player.z) && !saved.onOverpass;
+    if (
+      insideTunnel &&
+      !saved.driving &&
+      saved.flightY === undefined &&
+      furongWaterRestBlocked(saved.player.x, saved.player.z)
+    ) {
+      saved = { ...saved, player: { ...saved.player, ...furongWaterRestSeat.approach } };
+    }
     const onFootbridge =
       !!saved.onOverpass &&
       !saved.biking &&
@@ -1974,6 +1994,7 @@ export class Game {
   }
   tick(dt: number, lateral: number, forward: number, sprint: boolean, brake: boolean, lift = 0) {
     this.crowd?.step(dt, this);
+    if (!this.walkingOnGround || this.onOuting) this.tunnelProgress.interrupt();
     if (this.seated) return -1;
     this.boosted =
       this.launchSpeed === undefined &&
@@ -2324,6 +2345,27 @@ export class Game {
       break;
     }
   }
+  // World-axis sliding would move the player sideways on a head-on
+  // approach to a rotated deck or the seat along the tunnel wall.
+  private slideOnAxes(actor: Point & { yaw: number }, dx: number, dz: number, yaw: number) {
+    const c = Math.cos(yaw),
+      s = Math.sin(yaw);
+    const along = dx * c + dz * s,
+      out = dx * s - dz * c;
+    if (
+      Math.abs(along) > 1e-8 &&
+      !this.travelBlocked(actor.x + c * along, actor.z + s * along, actor.yaw)
+    ) {
+      actor.x += c * along;
+      actor.z += s * along;
+    } else if (
+      Math.abs(out) > 1e-8 &&
+      !this.travelBlocked(actor.x + s * out, actor.z - c * out, actor.yaw)
+    ) {
+      actor.x += s * out;
+      actor.z -= c * out;
+    }
+  }
   private travel(dt: number, heading: number, requested: number) {
     const actor = this.subject;
     const below = this.underground;
@@ -2423,28 +2465,13 @@ export class Game {
     else if (below && inPassage(actor.x + dx, tunnelZ(actor.x + dx))) {
       // Follow the diagonal passage wall on foot without crossing the vault.
       const z = tunnelZ(actor.x + dx);
-      actor.x += dx;
-      actor.z = clamp(actor.z + dz, z - tunnelClearance, z + tunnelClearance);
+      const nextZ = clamp(actor.z + dz, z - tunnelClearance, z + tunnelClearance);
+      if (!furongWaterRestBlocked(actor.x + dx, nextZ)) {
+        actor.x += dx;
+        actor.z = nextZ;
+      } else this.slideOnAxes(actor, dx, dz, -tunnelYaw);
     } else if (mooringBlocked(actor.x + dx, actor.z + dz, 0.34)) {
-      // Slide along the rotated deck axes. Splitting by world X/Z would
-      // push a player sideways when walking straight into a rail or hull.
-      const c = Math.cos(platformHeading),
-        s = Math.sin(platformHeading);
-      const along = dx * c + dz * s,
-        out = dx * s - dz * c;
-      if (
-        Math.abs(along) > 1e-8 &&
-        !this.travelBlocked(actor.x + c * along, actor.z + s * along, actor.yaw)
-      ) {
-        actor.x += c * along;
-        actor.z += s * along;
-      } else if (
-        Math.abs(out) > 1e-8 &&
-        !this.travelBlocked(actor.x + s * out, actor.z - c * out, actor.yaw)
-      ) {
-        actor.x += s * out;
-        actor.z -= c * out;
-      }
+      this.slideOnAxes(actor, dx, dz, platformHeading);
     } else {
       const wall = this.wallSlide(dx, dz);
       if (wall) {
@@ -2478,6 +2505,15 @@ export class Game {
     else if (!this.boating && !this.biking && travel > 0)
       this.stride += travel * (2.48 - clamp(this.speed - 4.35, 0, 5.65) * 0.18);
     else this.stride = 0;
+    if (!this.onOuting && this.walkingOnGround && (below || this.underground)) {
+      const change = this.tunnelProgress.step(
+        { x: oldX, z: oldZ, underground: below },
+        { x: actor.x, z: actor.z, underground: this.underground },
+        this.relocations,
+        this.visited,
+      );
+      if (change === "discovered") return furongTunnelLandmarkId;
+    }
     return this.discover();
   }
   atLandmark(id: number) {
@@ -2493,6 +2529,9 @@ export class Game {
   private discover() {
     if (this.onOuting) return -1;
     const i = this.nearest();
+    // The outdoor pin is a direction to the portal. Discovery belongs to
+    // the first mural passed on foot, independently of the passport stamp.
+    if (i === furongTunnelLandmarkId) return -1;
     // The historic map pin lies in the lawn, before the actual pond and forecourt.
     if (i === nanputuoIndex) {
       if (!this.walkingOnGround || !nanputuoApproach(this.player.x, this.player.z)) return -1;

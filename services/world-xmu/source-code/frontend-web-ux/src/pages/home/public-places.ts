@@ -76,7 +76,7 @@ export const rows: Row[] = [
         color: "#176656",
         u: 28.1,
         radius: 9.1,
-        approach: 7.1,
+        approach: 4.2,
         aliases: [
           "芙蓉五号楼超市",
           "生活超市",
@@ -107,7 +107,7 @@ export const rows: Row[] = [
         color: "#a45226",
         u: -18.3,
         radius: 9.3,
-        approach: 7.1,
+        approach: 3.05,
         aliases: [
           "芙蓉六号楼超市",
           "生活超市",
@@ -161,31 +161,43 @@ const bankSigns = {
   ccb: { hostName: "芙蓉6", fascia: "蓝色建行门头" },
   boc: { hostName: "南光六", fascia: "红色中行门头" },
 };
-const banks = rows.flatMap((row) =>
-  row.shops.flatMap((unit) => {
-    const { brand, u } = unit;
-    if (brand === "market" || brand === "grocer") return [];
-    return [
-      {
-        row,
-        unit,
-        bank: {
-          key: unit.key,
-          name: unit.title,
-          hostKey: row.building,
-          ...bankSigns[brand],
-          street: along(row, u, unit.approach),
-          arrival: along(row, u, brand === "boc" ? -1.1 : -0.55),
-          door: along(row, u, shopFront),
-          inside: along(row, u, shopFront - 0.6),
-          counter: along(row, u, -6.4),
-          inwardYaw: -row.yaw,
-          floor: row.floor,
-        },
-      },
-    ];
-  }),
+const storefronts = rows.flatMap((row) =>
+  row.shops.map((unit) => ({
+    row,
+    unit,
+    frame: {
+      key: unit.key,
+      name: unit.title,
+      hostKey: row.building,
+      street: along(row, unit.u, unit.approach),
+      arrival: along(row, unit.u, unit.brand === "boc" ? -1.1 : -0.55),
+      door: along(row, unit.u, shopFront),
+      inside: along(row, unit.u, shopFront - 0.6),
+      inwardYaw: -row.yaw,
+      floor: row.floor,
+    },
+  })),
 );
+const banks = storefronts.flatMap(({ row, unit, frame }) => {
+  const { brand, u } = unit;
+  if (brand === "market" || brand === "grocer") return [];
+  return [{ row, unit, bank: { ...frame, ...bankSigns[brand], counter: along(row, u, -6.4) } }];
+});
+const markets = storefronts.filter(
+  ({ unit }) => unit.brand === "market" || unit.brand === "grocer",
+);
+
+function storefrontZone(row: Row, unit: Unit, x: number, z: number) {
+  const dx = x - row.x;
+  const dz = z - row.z;
+  const c = Math.cos(row.yaw);
+  const s = Math.sin(row.yaw);
+  const u = dx * c - dz * s - unit.u;
+  const v = dx * s + dz * c;
+  const halfWidth = v > 0.55 ? 2.6 : unit.radius;
+  if (v >= shopRear && v <= unit.approach + 0.45 && Math.abs(u) <= halfWidth)
+    return v < shopFront ? ("interior" as const) : ("approach" as const);
+}
 
 export function campusBank(key: string) {
   return banks.find(({ bank }) => bank.key === key)?.bank;
@@ -193,15 +205,19 @@ export function campusBank(key: string) {
 
 export function campusBankAt(x: number, z: number) {
   for (const { row, unit, bank } of banks) {
-    const dx = x - row.x;
-    const dz = z - row.z;
-    const c = Math.cos(row.yaw);
-    const s = Math.sin(row.yaw);
-    const u = dx * c - dz * s - unit.u;
-    const v = dx * s + dz * c;
-    const halfWidth = v > 0.55 ? 2.6 : unit.radius;
-    if (v >= shopRear && v <= unit.approach + 0.45 && Math.abs(u) <= halfWidth)
-      return { bank, zone: v < shopFront ? ("interior" as const) : ("approach" as const) };
+    const zone = storefrontZone(row, unit, x, z);
+    if (zone) return { bank, zone };
+  }
+}
+
+export function campusMarket(key: string) {
+  return markets.find(({ frame }) => frame.key === key)?.frame;
+}
+
+export function campusMarketAt(x: number, z: number) {
+  for (const { row, unit, frame: market } of markets) {
+    const zone = storefrontZone(row, unit, x, z);
+    if (zone) return { market, zone };
   }
 }
 
@@ -243,26 +259,30 @@ export function shopEntrance(key: string) {
     const unit = row.shops.find((s) => s.key === key);
     if (!unit) continue;
     const bank = campusBank(key);
+    const shop = bank ?? campusMarket(key);
+    if (!shop) continue;
+    const five = unit.brand === "market";
     const action = bank
       ? "面向" + bank.fascia + "，沿台阶走到两侧固定玻璃之间的开口。模拟大厅可原路退出。"
-      : "沿中间过道走到冷柜，收银台在" + (unit.brand === "market" ? "右" : "左") + "边。";
+      : "沿" +
+        (five ? "绿色" : "橙色") +
+        shop.name +
+        "门头下的台阶，从中央开口进店。冷柜在里侧，收银在入口" +
+        (five ? "右" : "左") +
+        "侧。";
     return {
-      walk: bank?.arrival ?? along(row, unit.u, unit.approach),
-      look: bank?.door ?? along(row, unit.u, -4),
-      ...(bank
-        ? {
-            noStamp: true,
-            junction: {
-              stop: { x: bank.street[0], z: bank.street[1] },
-              route: "导航到银行台阶",
-              direct: "从银行门前步行",
-            },
-          }
-        : {}),
+      walk: shop.arrival,
+      look: shop.door,
+      noStamp: true,
+      junction: {
+        stop: { x: shop.street[0], z: shop.street[1] },
+        route: bank ? "导航到银行台阶" : "导航到超市台阶",
+        direct: bank ? "从银行门前步行" : "从超市门前步行",
+      },
       pitch: -0.032,
       access: {
-        label: bank ? "游戏大厅入口" : "可进店",
-        hint: row.label + "底层。" + action + (bank ? "现实门位及开放待核。" : "室内为游戏还原。"),
+        label: bank ? "游戏大厅入口" : "游戏超市入口",
+        hint: row.label + "底层。" + action + "现实门位及开放待核。",
       },
       aliases: [
         // Search the same labels players see over the door and on the HUD.
@@ -270,7 +290,6 @@ export function shopEntrance(key: string) {
         unit.sign,
         storefront(row, unit),
         ...unit.aliases,
-        ...(bank ? [] : [row.label + "连廊"]),
         ...(bank ? ["校内银行", "校内的银行", "校园银行"] : ["校园超市"]),
       ],
     };

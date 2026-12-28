@@ -1,5 +1,6 @@
 /** @jsxImportSource ../../shared/dom */
 import { isArchivalNumberedBuilding } from "./numbered-building-presentation";
+import { canonicalFurongPlaceKey } from "./furong-facilities";
 import { chengzhiCafe, chengzhiCafeExterior, nanguangRestroomExterior } from "./nanguang-services";
 import { dongyuanUnicomExterior } from "./dongyuan-services";
 import { lingyunDiningExterior, lingyunDiningReference } from "./lingyun-services";
@@ -135,6 +136,7 @@ function Explorer() {
         </div>
         <p id="birdAlias"></p>
         <div className="birdLinks">
+          <button id="birdRelated" hidden />
           <button id="birdWalk">在此步行</button>
           <button id="birdPoint">指引方向</button>
           <button id="birdScene">取景</button>
@@ -161,7 +163,10 @@ const bookmarkKey = "world-xmu:stars:v1";
 function bookmarks() {
   try {
     const data = JSON.parse(localStorage.getItem(bookmarkKey) ?? "[]");
-    if (Array.isArray(data)) return new Set<string>(data.filter((v) => typeof v === "string"));
+    if (Array.isArray(data))
+      return new Set<string>(
+        data.filter((v) => typeof v === "string").map(canonicalFurongPlaceKey),
+      );
   } catch {
     /* local storage may be unavailable in private tabs */
   }
@@ -278,6 +283,9 @@ export function birdView(
     area = p && aedArea(p.key);
     fold(true);
     selected = p;
+    const related = el("birdRelated");
+    related.hidden = !p?.related;
+    related.textContent = p?.related?.label ?? "";
     el("birdDetails").hidden = !p;
     el("birdTip").hidden = !!p;
     if (!p) return;
@@ -480,6 +488,14 @@ export function birdView(
     favorites = !favorites;
     star("birdStarred", favorites);
     find();
+  };
+  el("birdRelated").onclick = () => {
+    const key = selected?.related?.key;
+    const place = key && directoryPlaces.find((p) => p.key === key);
+    if (place) {
+      choose(place);
+      el("birdStar").focus();
+    }
   };
   el("birdStar").onclick = () => {
     if (!selected) return;
@@ -766,8 +782,9 @@ export function birdView(
         if (history) showHistory(history);
         else
           choose(
-            directoryPlaces.find((p) => p.key === site || p.name === site) ??
-              searchPlaces(site, "")[0],
+            directoryPlaces.find(
+              (p) => p.key === canonicalFurongPlaceKey(site) || p.name === site,
+            ) ?? searchPlaces(site, "")[0],
             site,
           );
       }

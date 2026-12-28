@@ -56,6 +56,7 @@ import { dananLanes } from "./danan-lanes";
 import { labSigns } from "./lab-signs";
 import { buildResidenceSigns } from "./residence-signs";
 import { hillsideCourts } from "./hillside-courts";
+import { addResidencePaving } from "./residence-paving";
 import { lingyunCourt } from "./lingyun-court";
 import { terraceGarden } from "./east-terrace-garden";
 import { byLingyunApron } from "./lingyun-apron";
@@ -360,6 +361,7 @@ export function* worldSections(
     kindergartenPath(c);
     yield;
     hillsideCourts(c);
+    addResidencePaving(c);
     labSigns(c);
     buildResidenceSigns(c);
     buildLaneSigns(c);

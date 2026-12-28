@@ -19,6 +19,7 @@ import {
 } from "./slope-camera";
 import { terrainHeight, tunnelZ, tunnelFloor, lakeLevel } from "./relief";
 import { furongPlazaFraming } from "./furong-plaza";
+import { furongCameraSight } from "./furong-camera";
 import { qinyeArrivalShoulder } from "./qinye-front";
 import { canReadInscription } from "./chen-plaza";
 import {
@@ -384,10 +385,13 @@ export function follow(
     : onFoot && !shoulder && chase.shoulder < 0.001
       ? "walk"
       : undefined;
-  const outdoorWalk = watchGround === "walk" && !under && !game.onRoof && !game.roomView;
-  const yanwu = outdoorWalk ? yanwuSightAt(x, z, ideal) : undefined;
-  const frontage = outdoorWalk
-    ? (chemistrySightAt(x, z) ?? taiwanSightAt(x, z) ?? yanwu?.bounds)
+  const walkingView = watchGround === "walk" && !under && !game.onRoof && !game.roomView;
+  const yanwu = walkingView ? yanwuSightAt(x, z, ideal) : undefined;
+  const frontage = walkingView
+    ? (chemistrySightAt(x, z) ??
+      taiwanSightAt(x, z) ??
+      yanwu?.bounds ??
+      furongCameraSight(x, z, support))
     : undefined;
   // Keep the eye above the hedge while the player's pitch still aims the lens.
   const tightLane = yanwu ? 1 - T.MathUtils.smoothstep(yanwu.nearest, 2.5, 5) : 0;
@@ -417,7 +421,7 @@ export function follow(
   };
   const tightEntrance =
     onFoot && !under && !game.onRoof && !game.roomView && nearTightEntrance(x, z);
-  const narrowWalk = outdoorWalk && (!!frontage || nearNarrowWalk(x, z));
+  const narrowWalk = walkingView && (!!frontage || nearNarrowWalk(x, z));
   const retainingWall =
     narrowWalk ||
     (watchGround === "walk" &&
@@ -427,7 +431,7 @@ export function follow(
       !game.roomView &&
       nearRetainingWall(x, z));
   const shoulderWalk =
-    outdoorWalk &&
+    walkingView &&
     walking &&
     !stairs &&
     !tightEntrance &&

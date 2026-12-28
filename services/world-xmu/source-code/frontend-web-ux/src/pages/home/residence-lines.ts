@@ -1,5 +1,6 @@
 import { apronPoint } from "./lingyun-apron";
 import { apartmentGate } from "./east-plan";
+import { furongGateJambs } from "./furong-east-gate";
 import { furongHouses, gardenRail } from "./furong-plan";
 import type { Outline } from "./geography";
 
@@ -26,20 +27,8 @@ export type ResidenceEdge = [name: string, kind: EdgeKind, points: Outline];
 export const streetBank = "北二路石坡";
 export const bankTurn: [number, number] = [1027, -299.3];
 
-// The short flight on Furong East Road rises southwards to the shared court.
-// Reuse the same jambs and tread schedule in the game and the orbit viewer.
-const west: [number, number] = [-282.1, -89.91];
-const east: [number, number] = [-277.58, -90.68];
-export const furongGate = {
-  x: (west[0] + east[0]) / 2,
-  z: (west[1] + east[1]) / 2,
-  yaw: Math.atan2(east[1] - west[1], west[0] - east[0]),
-  width: 5.1,
-  lip: 0.42,
-  count: 5,
-  run: 0.392,
-  rise: 0.163,
-};
+export { furongGate } from "./furong-east-gate";
+const [west, east] = furongGateJambs;
 
 // The flight beside East 25 rises north from the parking lane. The model
 // starts at the back of the upper landing and looks down toward the cars.

@@ -8,6 +8,9 @@ import {
   sanjiaPlazaWalk,
 } from "./sanjia-plaza";
 import { sanjiaPlazaName, atSanjiaPlaza } from "./sanjia-plaza-location";
+import { furongFacilityCard } from "./furong-facilities";
+import { furongEastGateAt } from "./furong-east-gate";
+import { furongTunnelCrossingCue, furongTunnelPortalNear } from "./tunnel-progress";
 import { lingyunGateApproachAt } from "./lingyun-gates";
 import { canOpenMailbox } from "./mailbox-approach";
 import { walkingLocation } from "./walking-location";
@@ -241,8 +244,18 @@ export class Input {
   private programme = scienceProgramme(this);
   recital?: ReturnType<typeof import("./arts/recital").recital>;
   nanguangMeal?: ReturnType<typeof import("./nanguang-meal").createNanguangMeal>;
+  furongSupper?: ReturnType<typeof import("./furong-supper").createFurongSupper>;
+  furongWater?: ReturnType<typeof import("./furong-water-hud").createFurongWaterHud>;
+  get diningChair() {
+    return (
+      this.furongSupper?.chair ??
+      this.furongWater?.chair ??
+      this.nanguangMeal?.chair ??
+      this.qinyeSeat?.chair
+    );
+  }
   get diningSeatActive() {
-    return !!(this.nanguangMeal?.active || this.qinyeSeat?.active);
+    return !!this.diningChair;
   }
   qinyeSeat?: ReturnType<typeof import("./qinye-seat-hud").createQinyeSeatHud>;
   private classroomLectern?: ClassroomLectern;
@@ -257,7 +270,8 @@ export class Input {
     return (
       g.walkingOnGround &&
       !g.underground &&
-      !!lingyunGateApproachAt(g.player.x, g.player.z)?.place.noStamp
+      !!(furongEastGateAt(g.player.x, g.player.z) ?? lingyunGateApproachAt(g.player.x, g.player.z))
+        ?.place.noStamp
     );
   }
   get stampFocus() {
@@ -268,6 +282,19 @@ export class Input {
     // stairs after the original route has ended.
     if (this.waypoint?.navigate || this.goal >= 0 || this.g.underground) return;
     const { x, z } = this.g.player;
+    const home =
+      this.g.walkingOnGround &&
+      !this.g.footSupport?.floor &&
+      districtVisits()?.shijingHomeApproach(x, z);
+    if (home)
+      return {
+        key: home.key,
+        name: home.name,
+        x,
+        z,
+        entrance: { x: home.look[0], z: home.look[1] },
+        pitch: home.pitch,
+      };
     if (this.g.walkingOnGround && !this.g.footSupport?.floor && x < -980) {
       const key = exteriorAt(x, z);
       if (key && chemistryBuildingOrder.has(key)) {
@@ -366,6 +393,8 @@ export class Input {
     this.g.recenter();
   };
   followPoint = (point: WalkTarget, walked: boolean) => {
+    const record = point.key && furongFacilityCard(point.key);
+    if (record) return this.notify(record.access.hint);
     this.finishTravel(
       walked ? arrivalNotice(point) : "指向 · " + point.name,
       -1,
@@ -648,8 +677,8 @@ export class Input {
         : undefined;
     const groveStop =
       this.arrival?.key === "nanguang-garden" || this.arrival?.key?.startsWith("nanguang-trail-");
-    const gate =
-      this.g.walkingOnGround && !this.g.underground ? lingyunGateApproachAt(x, z) : undefined;
+    const gate = walking ? (furongEastGateAt(x, z) ?? lingyunGateApproachAt(x, z)) : undefined;
+    const shijing = outdoor ? districtVisits()?.shijingHomeApproach(x, z) : undefined;
     const trail = outdoor ? wulaoGuideAt(this.g.subject, this.g.view) : undefined;
     const door = outdoor ? exteriorAt(x, z) : gallery;
     // The two facing porches share a lawn. Retire the close-up on
@@ -685,6 +714,7 @@ export class Input {
       bank?.bank.name ??
       trail?.name ??
       gate?.place.name ??
+      shijing?.name ??
       (this.arrival?.reference &&
       (this.arrival.key === door || this.arrival.reference.hostKey === door)
         ? this.arrival.reference.label
@@ -785,11 +815,16 @@ export class Input {
         (reference
           ? reference.hint + "  ›  去" + this.nextStop.name
           : "下一站 · " + this.nextStop.name);
+    const portal = outdoor && furongTunnelPortalNear(x, z);
     const nearHint =
       trail?.hint ??
+      shijing?.access.hint ??
       this.arrival?.arrivalHint ??
       exteriorHint(door ?? this.arrival?.key) ??
-      (frontage && frontage === local ? nearby?.hint : undefined);
+      (frontage && frontage === local ? nearby?.hint : undefined) ??
+      (portal
+        ? "芙蓉隧道" + (portal === "west" ? "西口" : "东口") + " · 走过第一幅墙绘点亮地标"
+        : undefined);
     const arrivalHint = onward
       ? undefined
       : reference
@@ -882,7 +917,13 @@ export class Input {
     };
   }
   interact = () => {
-    if (this.nanguangMeal?.interact() || this.qinyeSeat?.interact()) return;
+    if (
+      this.furongSupper?.interact() ||
+      this.furongWater?.interact() ||
+      this.nanguangMeal?.interact() ||
+      this.qinyeSeat?.interact()
+    )
+      return;
     if (this.recital?.enter()) return;
     if (this.classroomLectern?.enter()) return;
     if (this.programme.open()) return;
@@ -1117,6 +1158,8 @@ export class Input {
     el("parked").onclick = () => this.jump(this.g.car);
   }
   openMap = () => {
+    this.furongSupper?.leave();
+    this.furongWater?.leave();
     this.nanguangMeal?.leave();
     this.qinyeSeat?.leave();
     this.recital?.leave();
@@ -1369,7 +1412,13 @@ export class Input {
         return;
       }
       if (this.ride?.active) return this.ride.key(e);
-      if (this.nanguangMeal?.key(e) || this.qinyeSeat?.key(e)) return;
+      if (
+        this.furongSupper?.key(e) ||
+        this.furongWater?.key(e) ||
+        this.nanguangMeal?.key(e) ||
+        this.qinyeSeat?.key(e)
+      )
+        return;
       if (this.diningSeatActive) {
         if (e.code === "KeyV" && !e.repeat) perspective();
         return;
@@ -1676,9 +1725,12 @@ export class Input {
       // Ignore subtraction residue. A zero-distance tick cancels running.
       while (dt > 1e-8) {
         const step = Math.min(1 / 60, dt);
+        const crossed = this.g.furongTunnelCrossed;
         const i = this.g.tick(step, guided?.x ?? x, guided?.y ?? y, sprint, brake, lift);
         if (this.trials?.active) {
           if (this.trials.step(step)) break;
+        } else if (!crossed && this.g.furongTunnelCrossed) {
+          this.notify(furongTunnelCrossingCue, { duration: 5500, discovery: true });
         } else if (i !== -1) {
           const count = this.g.visited.size;
           const hint = count === 1 ? " · 附近可另行打卡收集护照印章" : "";

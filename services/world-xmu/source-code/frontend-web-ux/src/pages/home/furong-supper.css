@@ -1,0 +1,118 @@
+#furongSupper {
+  position: absolute;
+  bottom: calc(var(--bottom) + 94px);
+  left: 50%;
+  display: flex;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  transform: translateX(-50%);
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  pointer-events: none;
+}
+
+#furongSupper[hidden],
+#furongSupper button[hidden] {
+  display: none;
+}
+
+#furongSupperStatus,
+#furongSupper button {
+  color: #fff7de;
+  border: 1px solid #fff5;
+  border-radius: 24px;
+  background: #463024f2;
+  font:
+    650 0.88rem/1.35 system-ui,
+    sans-serif;
+  text-align: center;
+}
+
+#furongSupperStatus {
+  padding: 7px 11px;
+}
+
+#furongSupper button {
+  min-height: 44px;
+  padding: 0 13px;
+  touch-action: manipulation;
+  pointer-events: auto;
+}
+
+#furongSupper #furongSupperAction {
+  background: #8a4930;
+}
+
+#furongSupperMenu {
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 28px));
+  max-height: 90dvh;
+  padding: clamp(16px, 4vw, 26px);
+  overflow: auto;
+  color: #3e2b21;
+  border: 1px solid #c8b799;
+  border-radius: 16px;
+  background: #fbefdb;
+  box-shadow: 0 16px 52px #22191561;
+  touch-action: pan-y;
+}
+
+#furongSupperMenu::backdrop {
+  background: #201711aa;
+}
+
+#furongSupperMenu h2 {
+  margin: 0 0 12px;
+  font-size: clamp(1.2rem, 5vw, 1.55rem);
+}
+
+#furongSupperMenu p {
+  margin: 0 0 14px;
+  color: #654637;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+#furongSupperMenu .furong-supper-item {
+  padding: 10px 13px;
+  color: #4d3325;
+  border: 1px solid #dcc6a5;
+  border-radius: 8px;
+  background: #fff9ed;
+  font-weight: 650;
+}
+
+#furongSupperMenu .furong-supper-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+#furongSupperMenu button {
+  min-height: 44px;
+  padding: 0 15px;
+  color: #3e2b21;
+  border: 1px solid #bba88e;
+  border-radius: 22px;
+  background: transparent;
+  font-weight: 650;
+  touch-action: manipulation;
+}
+
+#furongSupperMenu #furongSupperOrder {
+  color: #fff7de;
+  border-color: #8a4930;
+  background: #8a4930;
+}
+
+#furongSupper button:focus-visible,
+#furongSupperMenu button:focus-visible {
+  outline: 2px solid #ce8a29;
+  outline-offset: 2px;
+}
+
+body.mobile #furongSupper {
+  bottom: calc(var(--bottom) + 146px);
+}

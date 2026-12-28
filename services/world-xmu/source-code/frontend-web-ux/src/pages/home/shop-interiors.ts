@@ -1,6 +1,8 @@
 import * as T from "three";
 import { bankCampusGuide } from "./bank-campus-guide";
 import type { Campus } from "./campus";
+import { waterBottleStock } from "./furong6-water-bottle";
+import { furong6WaterPoints } from "./furong6-water-points";
 import { Finishes, lettering } from "./interior-finish";
 import { partition } from "./stairwell";
 import { walks } from "./walk-surfaces";
@@ -99,7 +101,15 @@ function shelves(c: Campus, x: number, z: number, seed: number) {
 
 // Refrigerated cabinets have a lit canopy and a recessed shelf behind
 // the door. The continuous footprint keeps the player out of the cases.
-function cooler(c: Campus, skin: Finishes, x: number, z: number, n: number, color: string) {
+function cooler(
+  c: Campus,
+  skin: Finishes,
+  x: number,
+  z: number,
+  n: number,
+  color: string,
+  water = false,
+) {
   const w = n * 1.19;
   partition(c, [x - w / 2, x + w / 2, z - 0.51, z - 0.45], 0, 2.24, steel);
   walks(c).wall(c, x, z, w, 1, c.base!, c.base! + 2.26);
@@ -110,59 +120,100 @@ function cooler(c: Campus, skin: Finishes, x: number, z: number, n: number, colo
   for (let r = 0; r < 5; r++) {
     const y = 0.2 + r * 0.37;
     c.box(x, y, z, w, 0.055, 0.95, "#98aca7");
-    const perDoor = c.high ? 11 : 9;
+    const perDoor = water ? (c.high ? 8 : 6) : c.high ? 11 : 9;
     const stock = bottle(c);
     for (let j = 0; j < n * perDoor; j++) {
       const k = Math.floor(j / 5) + 3 * r + (x > 0 ? 2 : 0);
       const h = 0.215 + 0.024 * (k % 4),
         size = 0.079 + 0.005 * (k % 5);
       const u = x + ((j + 0.5) / (n * perDoor) - 0.5) * w;
+      if (water && r === 3 && Math.floor(j / perDoor) === 1) {
+        c.add(waterBottleStock(), u, y + 0.028, z + 0.366, 1, 1, 1, "#ffffff");
+        continue;
+      }
       if ((j * 17 + 11 * r) % 37 !== 2)
         c.add(stock, u, y + 0.028, z + 0.333, size, h, size, tins[k % 8]!);
-      if (c.high) c.add(stock, u, y + 0.028, z + 0.157, size, h, size, tins[k % 8]!);
+      if (c.high && !water) c.add(stock, u, y + 0.028, z + 0.157, size, h, size, tins[k % 8]!);
       if (j % perDoor === 2) c.box(u, y, z + 0.493, 0.184, 0.068, 0.019, "#ffe298");
     }
   }
   skin.window(c, x - w / 2, x + w / 2, z + 0.51, 0.12, 2.07, 1.2);
-  for (let i = 1; i < n; i++) {
-    const at = x - w / 2 + (w * i) / n - 0.075;
+  for (let i = water ? 0 : 1; i < n; i++) {
+    const at = x - w / 2 + (w * (water ? i + 1 : i)) / n - 0.075;
+    if (water) c.box(at + 0.057, 1.09, z + 0.542, 0.046, 1.98, 0.028, "#385767");
     c.box(at, 1.165, z + 0.64, 0.037, 0.69, 0.064, "#b5bbb5");
     for (const y of [0.843, 1.491]) c.box(at, y, z + 0.594, 0.042, 0.041, 0.138, steel);
   }
   c.box(x, 2.2, z, w + 0.13, 0.32, 1.12, color);
   c.box(x, 2.026, z + 0.381, w - 0.16, 0.041, 0.094, "#fff5cd");
-  lettering(c, "冷 藏  ·  饮 品", x, 2.2, z + 0.572, 2.11, 0.258, color);
+  if (water) {
+    c.box(x, 1.31, z + 0.537, 0.84, 0.103, 0.023, "#4c7180");
+    lettering(c, "饮用水", x, 1.31, z + 0.554, 0.58, 0.083, "#4c7180");
+    lettering(c, "游戏内取水", x, 2.2, z + 0.572, 1.26, 0.255, color);
+    for (const side of [-1, 1])
+      lettering(c, "冷藏", x + side * 1.27, 2.2, z + 0.572, 0.79, 0.24, color);
+  } else lettering(c, "冷 藏  ·  饮 品", x, 2.2, z + 0.572, 2.11, 0.258, color);
+}
+
+function furong6Market(c: Campus, skin: Finishes, u: number) {
+  const { pickup, checkout, cooler: cabinet, counter, cashier } = furong6WaterPoints;
+  const coolBlue = "#325a6a";
+  cooler(c, skin, u + cabinet.du, cabinet.v, 3, coolBlue, true);
+  for (const [i, offset] of [3.52, 6.36].entries()) shelves(c, u + offset, -6.85, 6 + i * 3);
+
+  // Open the former shelf lane so the cashier is visible from the centre aisle.
+  const x = u + counter.du;
+  partition(c, [x - 1.38, x + 1.38, counter.v - 0.43, counter.v + 0.43], 0, 0.9, "#a8795e");
+  c.box(x, 0.941, counter.v, 2.92, 0.082, 0.99, "#e0cfb2");
+  c.box(x, 0.12, counter.v + 0.461, 2.78, 0.17, 0.038, "#684c42");
+  c.box(x, 0.923, counter.v + 0.505, 2.91, 0.05, 0.024, "#f1e6d0");
+  attendant(c, u + cashier.du, cashier.v, true);
+  const monitor = x + 0.79;
+  c.box(monitor, 1.142, counter.v - 0.027, 0.091, 0.34, 0.142, steel);
+  c.box(monitor, 1.348, counter.v - 0.066, 0.51, 0.33, 0.061, "#405759");
+  c.box(monitor, 1.35, counter.v - 0.031, 0.45, 0.278, 0.014, "#8eb7ba");
+  const scanner = x - 0.63;
+  c.box(scanner, 1.006, counter.v + 0.025, 0.35, 0.055, 0.25, "#4e5d5a");
+  c.box(scanner, 1.037, counter.v + 0.025, 0.246, 0.006, 0.141, "#78948c");
+  c.box(scanner, 1.041, counter.v + 0.025, 0.168, 0.004, 0.012, "#d69478");
+  lettering(c, "游戏内结账", x, 0.62, counter.v + 0.443, 1.58, 0.308, "#8b573a");
+  c.box(x, 2.42, counter.v, 1.74, 0.41, 0.053, "#8b573a");
+  for (const edge of [-1, 1]) c.box(x + edge * 0.64, 2.93, counter.v, 0.017, 0.66, 0.017, steel);
+  lettering(c, "←  收银", x, 2.423, counter.v + 0.036, 1.58, 0.325, "#8b573a");
+
+  c.box(u + pickup.du, 0.017, pickup.v, 1.12, 0.011, 0.59, "#829fa6");
+  c.box(u + checkout.du, 0.017, checkout.v, 1.12, 0.011, 0.59, "#b3a291");
 }
 
 export function market(c: Campus, skin: Finishes, unit: Unit) {
-  const { u, color } = unit,
-    s = unit.brand === "market" ? 1 : -1;
+  const { u, color } = unit;
+  if (unit.brand === "grocer") return furong6Market(c, skin, u);
   for (const [i, x] of [-5.93, -3, 3, 5.93].entries()) {
-    if (x * s > 4) continue;
-    shelves(c, u + x, -6.39, i * 3 + (s > 0 ? 3 : 6));
+    if (x > 4) continue;
+    shelves(c, u + x, -6.39, i * 3 + 3);
   }
   // Centre a full glass door on the aisle. The two neighbouring
   // cases join it at the sides, with no blind gap at eye height.
   cooler(c, skin, u, -9.86, 5, color);
   for (const side of [-1, 1]) cooler(c, skin, u + side * 4.866, -9.86, 3, color);
-  const x = u + s * 6.5;
+  const x = u + 6.5;
   partition(c, [x - 1.37, x + 1.37, -5.91, -5.05], 0, 0.97, oak);
   c.box(x, 1, -5.48, 2.87, 0.094, 1.02, "#ddcdb6");
-  attendant(c, x - s * 0.31, -6.26, true);
+  attendant(c, x - 0.31, -6.26, true);
   c.box(x, 1.22, -5.48, 0.095, 0.32, 0.15, steel);
   c.box(x, 1.41, -5.48, 0.64, 0.43, 0.072, steel);
   c.box(x, 1.42, -5.435, 0.56, 0.35, 0.021, "#9aaeb4");
   lettering(c, "收银", x, 0.67, -5.034, 1.03, 0.34, color);
   for (const offset of [-4.5, 0, 4.5]) {
     const x = u + offset;
-    const text = offset === 0 ? "日用百货" : offset * s > 0 ? "结账出口" : "休闲食品";
+    const text = offset === 0 ? "日用百货" : offset > 0 ? "结账出口" : "休闲食品";
     c.box(x, 2.49, -7.05, 1.82, 0.405, 0.076, color);
     for (const edge of [-1, 1]) c.box(x + edge * 0.67, 2.88, -7.05, 0.018, 0.4, 0.018, steel);
     lettering(c, text, x, 2.49, -7, 1.62, 0.33, color);
   }
   for (const j of [0, 1, 2]) {
-    c.box(u + s * (7.81 - j * 0.034), 0.22 + j * 0.094, -4.1, 0.62, 0.21, 0.45, color);
-    c.box(u + s * (7.81 - j * 0.034), 0.34 + j * 0.094, -4.1, 0.65, 0.04, 0.48, ivory);
+    c.box(u + 7.81 - j * 0.034, 0.22 + j * 0.094, -4.1, 0.62, 0.21, 0.45, color);
+    c.box(u + 7.81 - j * 0.034, 0.34 + j * 0.094, -4.1, 0.65, 0.04, 0.48, ivory);
   }
 }
 

@@ -1,20 +1,28 @@
-import type { Site } from "../../../../backend-service/social-sites";
+import { legacySites, siteById, type Site } from "../../../../backend-service/social-sites";
 import { chemistryLinkFooting } from "./chemistry-link-status";
+import { furongEastGateAt, furongEastGatePlace } from "./furong-east-gate";
 import type { Game } from "./game";
 import { canteen } from "./nanguang-plan";
 import { nanguangTrailArea } from "./nanguang-trail";
 import { isArchivalNumberedBuilding } from "./numbered-building-presentation";
-import { campusBank, campusBankAt } from "./public-places";
+import { campusBank, campusBankAt, campusMarket, campusMarketAt } from "./public-places";
 import { sanjiaPlazaStopId } from "./sanjia-plaza";
 import { atSanjiaPlaza } from "./sanjia-plaza-location";
+import { shijingHomeApproach } from "./shijing-homes";
+import { furongTunnelLandmarkId } from "./tunnel-progress";
 
 const canteenKey = "b382450";
 const stairKey = "nanguang-garden";
 const plazaKey = "stop-" + sanjiaPlazaStopId;
+const tunnelKey = legacySites[furongTunnelLandmarkId];
+const furongFrontageKeys = new Set(["b389931", "b389938", "b389942"]);
 
-const referenceKeys = new Set(["p389945", "p389973"]);
+const referenceKeys = new Set(["p389945", "p389973", furongEastGatePlace.key]);
 export function isPassportReference(key: string | number | undefined) {
-  return typeof key === "string" && (referenceKeys.has(key) || !!campusBank(key));
+  if (typeof key !== "string") return false;
+  if (referenceKeys.has(key) || campusBank(key) || campusMarket(key)) return true;
+  const site = siteById(key);
+  return !!site && isArchivalNumberedBuilding(site);
 }
 
 const cos = Math.cos(canteen.yaw);
@@ -41,12 +49,24 @@ export function passportCandidates(
 ): { sites: Site[]; preferred?: Site } {
   if (reference || isPassportReference(focus)) return { sites: [] };
 
+  if (game.underground) {
+    // The west-portal passport keeps its existing server-verified range.
+    const stamp = game.walkingOnGround && nearby.find(({ key }) => key === tunnelKey);
+    return stamp ? { sites: [stamp], preferred: stamp } : { sites: [] };
+  }
+
   const { x, z } = game.subject;
-  const onFoot = game.walkingOnGround && !game.underground;
+  const onFoot = game.walkingOnGround;
   const support = onFoot ? game.footSupport : undefined;
   const supported = !!support?.floor;
   const outdoor = onFoot && !supported;
-  if (onFoot && (campusBankAt(x, z) || chemistryLinkFooting(game.subject, support)))
+  if (
+    onFoot &&
+    (campusBankAt(x, z) ||
+      campusMarketAt(x, z) ||
+      (outdoor && furongEastGateAt(x, z)) ||
+      chemistryLinkFooting(game.subject, support))
+  )
     return { sites: [] };
 
   const stairs = outdoor && !!nanguangTrailArea(x, z);
@@ -58,12 +78,16 @@ export function passportCandidates(
     return stamp ? { sites: [stamp], preferred: stamp } : { sites: [] };
   }
 
+  const porch = outdoor ? shijingHomeApproach(x, z) : undefined;
+  const frontage = porch && furongFrontageKeys.has(porch.key) ? porch.key : undefined;
   const sites = nearby.filter(
     (site) =>
+      site.key !== tunnelKey &&
       !isArchivalNumberedBuilding(site) &&
+      (!furongFrontageKeys.has(site.key) || site.key === frontage) &&
       (site.key !== canteenKey || dining) &&
       (site.key !== plazaKey || plaza),
   );
-  const local = plaza ? plazaKey : dining ? canteenKey : undefined;
-  return { sites, preferred: local ? sites.find(({ key }) => key === local) : undefined };
+  const local = plaza ? plazaKey : dining ? canteenKey : frontage;
+  return { sites, preferred: sites.find(({ key }) => key === local) };
 }

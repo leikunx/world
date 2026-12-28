@@ -2,6 +2,7 @@ import { furongGarden } from "./nature-entrances";
 import { furongHall } from "./furong-court";
 import { qinyeStairs } from "./landmark-stairs";
 import { furongRooms } from "./furong-dining";
+import { furongStorefrontExterior } from "./furong-storefronts";
 import * as T from "three";
 import { Campus, disk, post } from "./campus";
 import { brick, granite, sill, pane, timber, arcade, windowBay } from "./living-kit";
@@ -148,7 +149,8 @@ export function furongCanteen(c: Campus) {
   for (let i = 0; i < 5; i++) c.box(6.03 + i * 3.2, 1.95, 34.79, 0.18, 3.78, 0.3, granite);
   c.sign("芙  蓉", 15.55, 7.39, 34.84, 5.15, 1.93, "#00000000", "#f4d99c");
   c.sign("餐  厅", 15.55, 5.77, 34.84, 5.15, 1.93, "#00000000", "#f4d99c");
-  c.sign("校园服务", 11.9, 3.89, 34.93, 13.72, 0.97, "#d9dbdb", "#445f78");
+  if (c.scene.userData.recordLot)
+    c.sign("校园服务", 11.9, 3.89, 34.93, 13.72, 0.97, "#d9dbdb", "#445f78");
   for (const y of [6.51, 10.55]) {
     for (let j = 0; j < 4; j++) {
       const z = 14.07 + j * 5.55;
@@ -190,13 +192,21 @@ export function furongCanteen(c: Campus) {
     c.base = terrainHeight(furongHall.x, furongHall.z);
     const atrium = furongRooms(c);
     c.base = undefined;
-    // Keep the original nine bicycles beside the shop, clear of both
-    // walking lines. Sample the new paving under each wheel.
+    // Keep the bicycle bays on either side of the telecom door and use
+    // the pavement behind them for the through-walk around the corner.
     const lot = c.lot;
     c.lot = "";
     furongGarden(c, atrium);
-    bicycles(c, 6.44, 37.12);
-    c.solid(10.92, 37.12, 9.55, 2.53, 1.08);
+    furongStorefrontExterior(c);
+    for (const [u, n] of [
+      [6.44, 4],
+      [15.31, 5],
+    ] as const) {
+      const spacing = 0.9;
+      const w = (n - 1) * spacing;
+      bicycles(c, u, 37.12, n, spacing);
+      c.solid(u + w / 2, 37.12, w + 0.66, 2.53, 1.08, true);
+    }
     // Openness to both the three-storey stair and the west ground-floor
     // doors dictates where the bicycle bays break (芙蓉餐厅/01–02).
     for (const [u, n] of [

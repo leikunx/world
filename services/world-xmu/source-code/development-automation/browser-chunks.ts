@@ -187,20 +187,22 @@ export function moduleGroup(id: string) {
   // Both camera and chassis motion run with the streets loaded from the first frame.
   // The first radar and proximity prompts also read the building approaches.
   if (
-    /^(ziqin-frame|chen-plaza|haibin-lots|building-approach|museum-approach|classroom-lectern|science-plan|science-programme)\.ts$/.test(
+    /^(ziqin-frame|chen-plaza|furong-court|haibin-lots|building-approach|museum-approach|classroom-lectern|science-plan|science-programme)\.ts$/.test(
       file,
     )
   )
     return "streets";
   // The HUD uses these locations for nearby exterior visits and trail cues.
   if (
-    /^(lab-approach|materials-approach|police-approach|residence-front|outdoor-visit|wulao-guide)\.ts$/.test(
+    /^(lab-approach|materials-approach|police-approach|residence-front|outdoor-visit|wulao-guide|furong-east-gate|furong-facilities)\.ts$/.test(
       file,
     )
   )
     return "streets";
   if (/^(map-survey|outline-transfer|chase-motion|entrance-camera|drive-motion)\.ts$/.test(file))
     return "streets";
+  // Board motion and plaza coordinates are read by the opening game and HUD.
+  if (/^(board-flight-motion|sanjia-plaza(-location)?)\.ts$/.test(file)) return "streets";
   // Keep the first street view's instanced building detail and roof contacts together.
   if (/^(static-batches|roof-surfaces|window-detail|chemistry-hall-lot)\.ts$/.test(file))
     return "streets";
@@ -224,6 +226,8 @@ export function moduleGroup(id: string) {
     return "actors";
   // A local square and the full district share one fitted step reader.
   if (/^(walk-surfaces|vicinity|area-frame|opening-area)\.ts$/.test(file)) return "vicinity";
+  // The opening crowd and the district both use these small position tables.
+  if (/^(haibin-rows|nanguang-stations)\.ts$/.test(file)) return "haibin-rows";
   if (
     /^(pedestrians|pedestrian-(shapes|gait)|crowd(-contact)?|walking-routes|still-framing|sanjia-students)\.ts$/.test(
       file,
@@ -236,8 +240,8 @@ export function moduleGroup(id: string) {
   if (file === "danan-bus.ts") return "actors";
   // Proximity scheduling uses the opening collision and transfer state.
   if (file === "nearby.ts") return "actors";
-  // Game updates use flight motion and the Sanjia stop coordinates.
-  if (/^(board-flight-motion|sanjia-plaza(-location)?)\.ts$/.test(file)) return "actors";
+  // Movement checks use the tunnel coordinates without loading its scenery.
+  if (/^(mural-space|tunnel-(progress|bench-plan))\.ts$/.test(file)) return "actors";
   // Character visuals share the opening rig chunk. The leg solver reads
   // ground contact from the game, so keep the game and chassis below it.
   if (
@@ -249,13 +253,18 @@ export function moduleGroup(id: string) {
   // Chase and seated cameras share the opening rig, slope checks and leg IK.
   // Keep the arrival framing and its lot coordinates in the same request.
   if (
-    /^((follow|slope|chemistry|taiwan|yanwu|qinye)-camera|chemistry-plinth|(lu|huaqiao)-approach|dining-sit-pose|furong-plaza|qinye-front|lot-kit)\.ts$/.test(
+    /^((follow|slope|chemistry|taiwan|yanwu|qinye|furong)-camera|chemistry-plinth|(lu|huaqiao)-approach|dining-(action|sit)-pose|furong-plaza|qinye-front|lot-kit)\.ts$/.test(
       file,
     )
   )
     return "roster-paint";
   // Opening model adjustments and chemistry framing share the game renderer.
-  if (/^(blender-buildings|chemistry-(directory|foliage))\.ts$/.test(file)) return "roster-paint";
+  if (
+    /^(opening|blender-buildings|lingyun-(pass|gates)|chemistry-(directory|foliage))\.ts$/.test(
+      file,
+    )
+  )
+    return "roster-paint";
   // Each car imports the shared hardware. A tour or distant save needs neither.
   if (/^sport-(panels|plate|wheels)\.ts$/.test(file)) return "car-parts";
   if (file === "gt3.ts" || file === "gt3-body.ts") return "gt3";
@@ -278,11 +287,7 @@ export function moduleGroup(id: string) {
     return "gardens";
   // Load the field adjustments as one request with the full height grid.
   // The science square also locates the opening stairways.
-  if (
-    /^(field-grades|furong-grade|furong-court|haiyun-sports-grade|golf-grade|lingyun-apron)\.ts$/.test(
-      file,
-    )
-  )
+  if (/^(field-grades|furong-grade|haiyun-sports-grade|golf-grade|lingyun-apron)\.ts$/.test(file))
     return "field-grades";
   // The district builds the shore as a unit. Its boughs and reeds both
   // use the garden geometry helpers, so keep the dependency one-way.
@@ -296,7 +301,7 @@ export function moduleGroup(id: string) {
   // Only the streamed district constructs the waterfront. Keep the short
   // path used by early pedestrians and the shared tower shells independent.
   if (
-    /^(bridge-illumination|huandao-verge|hulishan|hulishan-bank|road-surfaces|sea-horizon|seaside-sections)\.ts$/.test(
+    /^(bridge-illumination|bridge-walkways|huandao-verge|hulishan|hulishan-bank|road-surfaces|sea-horizon|seaside-sections)\.ts$/.test(
       file,
     )
   )
@@ -310,7 +315,7 @@ export function moduleGroup(id: string) {
   // dining rooms. Keep these together and leave room in the east chunk.
   // Keep the Qinye palette and Lianxing arrival coordinates with their stairs.
   if (
-    /^(campus-approaches|science-stone|science-portico|science-roof|landmark-stairs|qinye-landing|living-palette|housing-steps|stairwell|lianxing-(approach|stairs)|porch-plan|haiyun-neighbors|haiyun-life|dining-rooms|furong-dining|nanguang-(counter|dining))\.ts$/.test(
+    /^(campus-approaches|science-stone|science-portico|science-roof|landmark-stairs|qinye-landing|living-palette|housing-steps|stairwell|lianxing-(approach|stairs)|porch-plan|haiyun-neighbors|haiyun-life|dining-rooms|(furong|nanguang)-(counter|dining))\.ts$/.test(
       file,
     )
   )

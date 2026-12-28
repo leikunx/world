@@ -2,7 +2,8 @@ import { courtLip } from "./furong-court";
 import type { Campus } from "./campus";
 import { GradedPaving } from "./graded-paving";
 import { entranceArea } from "./campus-approaches";
-import { buffet, lights, portal, table } from "./dining-rooms";
+import { lights, portal, table } from "./dining-rooms";
+import { furongCounter } from "./furong-counter";
 import { partition, rail, slab, stairFlight } from "./stairwell";
 
 // The two corner galleries and open stair are visible in 芙蓉餐厅/02–03.
@@ -136,7 +137,8 @@ export function furongRooms(c: Campus) {
       ["河南烩面", "砂锅", "黄焖鸡", "铁板面"],
       ["沙茶面", "风味小吃", "扁食", "甜汤"],
     ][i]!;
-    for (let j = 0; j < 4; j++) buffet(c, -9.5 + j * 7.45, y, -27, 7.32, menus[j]!, color);
+    for (let j = 0; j < 4; j++)
+      furongCounter(c, -9.5 + j * 7.45, y, -27, menus[j]!, color, level, j);
     for (const u of [-13.13, -9.03, -4.34, 4.92, 9.03, 14.64]) {
       for (const v of [-19.74, -15.42, -11.14, -5.12, -0.61, 3.7]) table(c, u, y, v, color);
       for (const v of [-22, -13.3, -4.6, 4.1]) lights(c, ceiling, u, v, 2.64);

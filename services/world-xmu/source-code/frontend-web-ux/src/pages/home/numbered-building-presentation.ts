@@ -113,6 +113,22 @@ const references: Readonly<Partial<Record<string, ExteriorReference>>> = {
     archiveOnly: true,
     approach: { walk: [-367.5, 74.1], look: [-362.9, 73.6], pitch: -0.09 },
   },
+  "osm-560033604": {
+    displayName: "石井坡地 · 红墙转角外",
+    aliases: ["石井坡地红墙", "红墙转角外"],
+    hint: "游戏中可从石井坡地辨认两楼夹缝旁的红墙转角。这里只作楼外考据参考，楼名及入口待核。",
+    locationOnly: true,
+    archiveOnly: true,
+    approach: { walk: [-154.8, -46.7], look: [-148.45, -44], pitch: -0.09 },
+  },
+  "osm-560033608": {
+    displayName: "芙蓉坡地 · 高挡墙外",
+    aliases: ["芙蓉坡地高挡墙", "芙蓉高挡墙外"],
+    hint: "游戏中可从芙蓉隧道西口附近的草坡辨认高挡墙和上方窗列。站位在墙外，楼名及入口待核。",
+    locationOnly: true,
+    archiveOnly: true,
+    approach: { walk: [-204.5, -94.6], look: [-194.55, -96.6], pitch: -0.19 },
+  },
   "osm-560033616": {
     displayName: "东苑路 · 矮挡墙窗列外",
     aliases: ["东苑路矮挡墙", "东苑路红砖窗列"],

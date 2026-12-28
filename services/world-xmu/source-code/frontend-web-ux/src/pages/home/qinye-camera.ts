@@ -1,7 +1,8 @@
 import { MathUtils, type PerspectiveCamera } from "three";
 import type { Game } from "./game";
 import type { QinyeChair } from "./qinye-seat";
-import { terrainHeight } from "./relief";
+import { terrainHeight, tunnelFloor, tunnelZ, tunnelYaw } from "./relief";
+import { boreRadius } from "./mural-space";
 import { angleBetween, narrowBoom, shoulderTurns } from "./slope-camera";
 
 export const seatedEye = 1.22;
@@ -27,6 +28,17 @@ export function qinyeCamera(
     camera.updateProjectionMatrix();
   }
   const blocked = (cx: number, cy: number, cz: number, radius: number) => {
+    // The seat inside the bore is below the hillside. Its camera stays
+    // inside the painted arch, clear of the floor and both curved walls.
+    if (game.underground) {
+      const above = cy - tunnelFloor;
+      const side = Math.abs(cz - tunnelZ(cx)) * Math.cos(tunnelYaw);
+      return (
+        above < radius ||
+        above + radius >= 4.71 ||
+        side + radius + 0.04 >= boreRadius(above + radius)
+      );
+    }
     const clearance = cy - terrainHeight(cx, cz);
     return (
       clearance < 0.27 || !!game.walks?.camera(cx, cz, cy) || game.solid(cx, cz, radius, clearance)

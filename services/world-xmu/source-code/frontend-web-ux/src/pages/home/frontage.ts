@@ -19,6 +19,8 @@ const solidPlanters = new Map([
 const bayCentre = (i: number, width: number, bays: number) =>
   ((i + 0.5) * width) / bays - width * 0.5;
 const hasPlanter = (i: number) => i % 4 !== 1;
+const hedgeHeight = 1.51;
+const hedgeCentre = (u: number, bay: number) => 0.594 + 0.053 * Math.sin(bay + u);
 
 // Missing façade surveys use a small family of approximate campus entrances.
 // Choose the longest wall per footprint and derive its outward normal from winding.
@@ -89,6 +91,9 @@ export function frontage(
       const top = (c.base ?? ground) + y + sillHeight / 2;
       c.solid(u, z, sillWidth, depth, top - ground, true, top);
     }
+    if (!authoring && id === 156167732 && face.index === 0) {
+      furongWindowContacts(c, width, bays, door, variant);
+    }
     if (!c.high && !runtimeAnnex) continue;
     if (authoring && entry) porch(c, door, variant);
     if (!runtimeAnnex || face.index === 0)
@@ -130,6 +135,41 @@ function yanwuAlleyContacts(c: Campus, width: number, bays: number) {
   part(0, 0, 0.57, width + 0.13, 0.42, 1.165);
   const { z, y, width: sillWidth, depth, height } = windowSill;
   for (let i = 0; i < bays; i++) part(bayCentre(i, width, bays), z, y, sillWidth, depth, height);
+}
+
+function furongWindowContacts(
+  c: Campus,
+  width: number,
+  bays: number,
+  door: number | undefined,
+  variant: number,
+) {
+  const base = c.base!;
+  const contact = (u: number, v: number, w: number, d: number, bottom: number, top: number) => {
+    c.solid(u, v, w, d, top - bottom, true, top);
+    Object.assign(c.game.obstacles.at(-1)!, { wall: true, wallBottom: bottom });
+  };
+  const sill = windowSill;
+  const rim = planterRim;
+  for (let i = 0; i < bays; i++) {
+    const u = bayCentre(i, width, bays);
+    if (door !== undefined && Math.abs(u - door) < doorwayClearance) continue;
+    const centre = base + sill.y;
+    contact(u, sill.z, sill.width, sill.depth, centre - sill.height / 2, centre + sill.height / 2);
+    const style = i + variant;
+    if (!hasPlanter(style)) continue;
+    // The masonry rim sinks into the slope in the reviewed bay, where
+    // the hedge remains visible. Keep plant contact inside its footprint.
+    contact(
+      u,
+      rim.z,
+      rim.width,
+      rim.depth,
+      base + rim.y - rim.height / 2,
+      base + hedgeCentre(u, style) + hedgeHeight * 0.43,
+    );
+    if (!c.high) plantBay(c, u, style);
+  }
 }
 
 function raisedPorch(c: Campus, door: number, width: number) {
@@ -206,14 +246,18 @@ function sideBay(c: Campus, x: number, h: number, i: number, exactRim: boolean) 
   if (!hasPlanter(i)) return;
   const { z, y, width, height, depth } = planterRim;
   if (!exactRim) c.box(x, y, z, width, height, depth, "#897b6b");
+  plantBay(c, x, i);
+}
+
+function plantBay(c: Campus, x: number, i: number) {
   for (let j = -1; j <= 1; j++) {
     c.add(
       canopy,
       x + 1.01 * j,
-      0.594 + 0.053 * Math.sin(i + x),
-      z,
+      hedgeCentre(x, i),
+      planterRim.z,
       2.16,
-      1.51,
+      hedgeHeight,
       1,
       i % 2 ? "#788253" : "#56693c",
       j * 0.43,
