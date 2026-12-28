@@ -9,10 +9,39 @@ function sportsEase(t: number) {
 }
 
 type HeightAt = (x: number, z: number) => number;
+export const sportsEdgeStep = 0.5;
 const start = 92,
   end = 315,
-  roadLimit = 0.25,
+  roadLimit = 0,
   terraceLimit = 11.2;
+const vergeProfiles = new WeakMap<HeightAt, Float64Array>();
+
+// The mapped ten-metre road tapers into the track-side verge near v=245.
+const crestAt = (v: number) => 3.58 - 0.83 * clamp01((v - 92) / 153);
+
+function vergeHeight(v: number, sample: HeightAt) {
+  let profile = vergeProfiles.get(sample);
+  if (!profile) {
+    profile = new Float64Array((end - start) / sportsEdgeStep + 1);
+    for (let i = 0; i < profile.length; i++) {
+      const station = start + i * sportsEdgeStep;
+      const crest = crestAt(station);
+      let mean = 0;
+      // A sparsely sampled shoulder aliases the diagonal survey triangles.
+      // Average across two local fold periods while keeping the road grade.
+      for (let j = -8; j <= 8; j++) {
+        mean += (9 - Math.abs(j)) * sample(...sportsPoint(crest, station + j * 0.75));
+      }
+      profile[i] = mean / 81;
+    }
+    // The source grid is fixed for the visit. Render, paving and collision
+    // can share the same short profile without resampling on every query.
+    vergeProfiles.set(sample, profile);
+  }
+  const t = (v - start) / sportsEdgeStep;
+  const i = Math.floor(t);
+  return profile[i]! + (profile[i + 1]! - profile[i]!) * (t - i);
+}
 
 function sportsEdgeVertex(x: number, z: number, sample: HeightAt) {
   const base = sample(x, z);
@@ -24,26 +53,24 @@ function sportsEdgeVertex(x: number, z: number, sample: HeightAt) {
   if (!crossing) return base;
   const gradeMix = sportsEase((v - start) / 12) * sportsEase((end - v) / 20) * crossing;
   const track = sportsEase((v - 172) / 27);
-  // The mapped ten-metre road tapers into the track-side verge near v=245.
-  const crest = 3.58 - 0.83 * clamp01((v - 92) / 153);
+  const crest = crestAt(v);
   const toe = 8.1 + 0.6 * track;
   const inside = sample(...sportsPoint(-0.75, v));
   const outside = sample(...sportsPoint(-3.25, v));
   const camber = (inside - outside) / 2.5;
-  const rawVerge = inside + (crest + 0.75) * camber;
-  // Sample the existing road shoulder across one period of the coarse-grid
-  // serration. Keep the existing departure from the drive into the bank.
-  const verge =
-    (sample(...sportsPoint(crest, v - 1.85)) +
-      sample(...sportsPoint(crest, v)) +
-      sample(...sportsPoint(crest, v + 1.85))) /
-    3;
+  const verge = vergeHeight(v, sample);
+  const road = inside + (roadLimit + 0.75) * camber;
   const roadWidth = crest - roadLimit;
-  const shoulder = verge - rawVerge;
+  const shoulder = verge - road - roadWidth * camber;
   if (u <= crest) {
-    const t = (u - roadLimit) / roadWidth;
-    const target = inside + (u + 0.75) * camber + shoulder * t * t;
-    return base + (target - base) * gradeMix * sportsEase(t);
+    const distance = u - roadLimit;
+    const t = distance / roadWidth;
+    const target = road + distance * camber + shoulder * t * t;
+    // Retain exact contact at the protected edge. Keep its small survey
+    // deviations close to that edge instead of carrying them down the bank.
+    const contact = sample(...sportsPoint(roadLimit, v)) - road;
+    const match = contact * (1 - sportsEase(distance / 0.8));
+    return base + (target + match - base) * gradeMix;
   }
   const terrace = sample(...sportsPoint(12, v));
   const width = toe - crest;
@@ -57,7 +84,6 @@ function sportsEdgeVertex(x: number, z: number, sample: HeightAt) {
 // Refine complete coarse cells, so the unchanged perimeter has the same
 // elevation and diagonal as the surrounding survey. Both the height query
 // and paving use the same half-metre triangles as the rendered ground.
-export const sportsEdgeStep = 0.5;
 const [west, north] = [sportsPoint(roadLimit, start)[0], sportsPoint(terraceLimit, start)[1]];
 const [east, south] = [sportsPoint(terraceLimit, end)[0], sportsPoint(roadLimit, end)[1]];
 
