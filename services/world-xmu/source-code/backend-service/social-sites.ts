@@ -1,10 +1,6 @@
-import {
-  northStampAddress,
-  isNorthStamp,
-  northStampApproach,
-} from "../frontend-web-ux/src/pages/home/north-stamps";
 import { table } from "./social-table";
 import {
+  inStampPorch,
   haiyunStudentApproach,
   haiyunStudentArrival,
   haiyunStudentKey,
@@ -22,7 +18,6 @@ export const sites = table.rows.map(
     ...(key === haiyunStudentKey
       ? { ...haiyunStudentArrival, walkX: haiyunStudentArrival.x, walkZ: haiyunStudentArrival.z }
       : { x, z, walkX, walkZ }),
-    ...northStampAddress(key),
     ceiling,
     doors: key === haiyunStudentKey ? [] : doors,
     outline,
@@ -63,7 +58,8 @@ for (const s of sites) {
 export function metres(s: Site, p: Point3) {
   const { x, z } = p;
   if (p.y > s.ceiling) return Infinity;
-  if (isNorthStamp(s.key)) return northStampApproach(s.key, x, z) ? 0 : Infinity;
+  const porch = table.porches[s.key];
+  if (porch) return inStampPorch(porch, x, z) ? 0 : Infinity;
   if (s.key === haiyunStudentKey) return haiyunStudentApproach(x, z) ? 0 : Infinity;
   if (s.key === nanputuoKey || nanputuoNeighbors.has(s.key)) {
     const approach = nanputuoApproach(x, z);

@@ -28,6 +28,25 @@ export function haiyunStudentApproach(x: number, z: number) {
   return front >= 2.4 && front <= 7.5 && Math.abs(across) <= 3.5;
 }
 
+// The workstation emits only the doorway frame with the passport table.
+// Both the local stamp picker and the standalone API use the same bounds.
+export type StampPorch = {
+  x: number;
+  z: number;
+  sin: number;
+  cos: number;
+  start: number;
+  end: number;
+  halfWidth: number;
+};
+export function inStampPorch(porch: StampPorch, x: number, z: number) {
+  const dx = x - porch.x,
+    dz = z - porch.z;
+  const front = dx * porch.sin + dz * porch.cos;
+  const across = dx * porch.cos - dz * porch.sin;
+  return front >= porch.start && front <= porch.end && Math.abs(across) <= porch.halfWidth;
+}
+
 export const stops = [
   { x: -745.8, z: -510, name: "大南校门", en: "Danan Gate" },
   { x: -541, z: -241, name: "芙蓉湖", en: "Furong Lake" },

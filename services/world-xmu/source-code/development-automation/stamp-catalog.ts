@@ -3,7 +3,8 @@
 import { campusPlaces } from "../frontend-web-ux/src/pages/home/campus-index";
 import { travelTarget } from "../frontend-web-ux/src/pages/home/atlas";
 import { terrainHeight } from "../frontend-web-ux/src/pages/home/relief";
-import { stops } from "../backend-service/landmarks";
+import { northStampAddress, northStampPorch } from "../frontend-web-ux/src/pages/home/north-stamps";
+import { stops, type StampPorch } from "../backend-service/landmarks";
 import type { Game } from "../frontend-web-ux/src/pages/home/game";
 import {
   inside,
@@ -216,9 +217,22 @@ export function catalog() {
       attach(id, label, blockOutline([b.x, b.z, b.yaw, b.width, b.depth]), b.floors * 4);
     }
   }
-  return { rows: [...rows.values()], aliases, legacy, shapes };
+  // Resolve names and door geometry here, before removing the scene from
+  // the installed API. Preserve existing stamp keys and legacy aliases.
+  const porches: Record<string, StampPorch> = {};
+  for (const [key, row] of rows) {
+    const porch = northStampPorch(key);
+    if (porch) porches[key] = porch;
+    const address = northStampAddress(key);
+    if (address) {
+      row[1] = address.name;
+      row[5] = address.walkX;
+      row[6] = address.walkZ;
+    }
+  }
+  return { rows: [...rows.values()], aliases, legacy, shapes, porches };
 }
 export function catalogModule() {
-  const { rows, aliases, legacy } = catalog();
-  return "export const table=" + JSON.stringify({ rows, aliases, legacy }) + ";\n";
+  const { rows, aliases, legacy, porches } = catalog();
+  return "export const table=" + JSON.stringify({ rows, aliases, legacy, porches }) + ";\n";
 }

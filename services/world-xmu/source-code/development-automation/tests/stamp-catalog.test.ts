@@ -35,3 +35,24 @@ test("catalog links every published destination, numbered block, legacy approach
   for (const group of routes) expect(group.sites.every((s) => !!s)).toBe(true);
   expect(new Set(sites.map(region)).size).toBe(regions.length);
 });
+
+test("the standalone site lookup uses the emitted door frames without loading the scene", async () => {
+  const parser = new Bun.Transpiler({ loader: "ts" });
+  const runtime = await Bun.file(
+    new URL("../../backend-service/social-sites.ts", import.meta.url),
+  ).text();
+  for (const { path } of parser.scanImports(runtime)) expect(path).not.toContain("../");
+  const source = catalogModule();
+  expect(parser.scanImports(source)).toHaveLength(0);
+  const { porches, rows } = JSON.parse(
+    source.slice("export const table=".length, -2),
+  ) as ReturnType<typeof catalog>;
+  expect(porches["haiyun-housing"]).toEqual(porches["north-2"]);
+  for (let i = 0; i < 13; i++) {
+    const key = "north-" + i;
+    const site = byKey.get(key)!;
+    const row = rows.find(([id]) => id === key)!;
+    expect(porches[key]).toBeDefined();
+    expect([row[1], row[5], row[6]]).toEqual([site.name, site.walkX, site.walkZ]);
+  }
+});
