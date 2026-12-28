@@ -230,7 +230,8 @@ function actions(asset: Awaited<ReturnType<typeof loadSuit>>, holdGlide: boolean
             : g.stride && g.speed > 0.1
               ? "Run"
               : "Idle";
-    const action = clips.get(pose)!;
+    const walking = pose === "Run" && g.speed < 2.3 && clips.has("Walk");
+    const action = clips.get(walking ? "Walk" : pose)!;
     if (current !== action) {
       current?.fadeOut(0.18);
       action
@@ -242,7 +243,7 @@ function actions(asset: Awaited<ReturnType<typeof loadSuit>>, holdGlide: boolean
     action.timeScale = pose === "Run" ? 0 : pose === "Idle" ? 0.35 : 0.79;
     if (pose === "Run") action.time = (g.stride / (Math.PI * 2)) % 1;
     mixer.update(dt);
-    return pose;
+    return walking ? "Walk" : pose;
   }
   function dispose() {
     mixer.stopAllAction();
@@ -316,10 +317,11 @@ async function loadCharacter(scene: T.Scene, key: RigKey) {
   const armor = key === "egret";
   const character = armor ? "lanyu" : key;
   const series = seriesOf[character];
-  const [asset, legacyMech, rosterFlight] = await Promise.all([
+  const [asset, legacyMech, rosterFlight, nanotech] = await Promise.all([
     loadSuit(armor, character, "game"),
     character === "changfeng" ? import("./changfeng") : undefined,
     series === "jet" || series === "mech" ? undefined : import("./roster-flight"),
+    character === "ironman" ? import("./ironman") : undefined,
   ]);
   const hero = asset.scene;
   const group = new T.Group();
@@ -334,6 +336,8 @@ async function loadCharacter(scene: T.Scene, key: RigKey) {
   const mesh = rigMesh(hero, armor ? "Egret" : legacyMech ? "Changfeng" : "Avatar");
   const pack = series === "jet" ? backpack(scene, group, hero) : undefined;
   const mech = legacyMech?.changfeng(hero, group);
+  const suit = nanotech?.ironMan(hero, asset.animations);
+  let cockpit = false;
   const linling = character === "linling" ? thrusters(hero, true) : undefined;
 
   let previousSkin = -1;
@@ -342,7 +346,7 @@ async function loadCharacter(scene: T.Scene, key: RigKey) {
     const skin = skinIndex(look);
     if (skin !== previousSkin) {
       if (mech) mech.finish(look.rewardFinish || look.mechSkin);
-      else if (!armor) paintAvatar(hero, look);
+      else if (!armor && !suit) paintAvatar(hero, look);
       label = skinName(look);
       previousSkin = skin;
     }
@@ -364,6 +368,7 @@ async function loadCharacter(scene: T.Scene, key: RigKey) {
   ) {
     resetDining();
     gesture?.reset();
+    suit?.reset();
     pack?.reset();
     flight?.resetPose();
     legs?.reset();
@@ -383,9 +388,11 @@ async function loadCharacter(scene: T.Scene, key: RigKey) {
       flight ??= rosterFlight.createFlight(group, hero, character);
     flight?.update(g, t, dt);
     const chute = pack?.update(g, t, dt) ?? "off";
+    suit?.step(g, dt, undefined, cockpit, g.armor);
     if (diningSeat) sit?.pose(diningSeat);
     if (
       !diningSeat &&
+      !(suit && g.armor.changing) &&
       !diningAction?.heldTray &&
       !diningAction?.bottle &&
       Number.isFinite(g.waveAt) &&
@@ -407,6 +414,7 @@ async function loadCharacter(scene: T.Scene, key: RigKey) {
   function dispose() {
     deactivate();
     animate.dispose();
+    suit?.dispose();
     mesh.releaseArms();
     const detail = pack?.detailJob();
     // A canopy chunk may finish after the rig is retired. Release the
@@ -419,7 +427,10 @@ async function loadCharacter(scene: T.Scene, key: RigKey) {
     hero,
     character,
     dress,
-    setCockpit: mesh.view,
+    setCockpit(enabled: boolean) {
+      cockpit = enabled;
+      mesh.view(enabled);
+    },
     resetDining,
     move,
     deactivate,

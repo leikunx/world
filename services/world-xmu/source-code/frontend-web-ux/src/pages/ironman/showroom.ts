@@ -6,6 +6,10 @@ import { reflection } from "../home/ironman-surface";
 import { glance, flightPitch, compose, shotAt } from "./replay";
 import { armorFps } from "../home/ironman-motion";
 
+import stage from "./stage.html?raw";
+import "./showroom.css";
+
+document.body.innerHTML = stage;
 const $ = <E extends Element = HTMLElement>(selector: string) =>
   document.querySelector<E>(selector)!;
 const all = (selector: string) =>
@@ -110,7 +114,11 @@ const views: Record<string, number[]> = {
   sole: [0.17, 1.74, Math.PI, -1.21],
 };
 async function run() {
-  const gltf = await new GLTFLoader().loadAsync("/assets/ironman.glb");
+  const loader = new GLTFLoader();
+  const transfer = import.meta.env.PROD ? await import("../home/model-transfer") : undefined;
+  const gltf = transfer
+    ? await loader.parseAsync(await transfer.modelBytes("ironman.glb"), "")
+    : await loader.loadAsync("/assets/ironman.glb");
   const body = gltf.scene;
   scene.add(body);
   const actor = ironMan(body, gltf.animations, true);
@@ -129,13 +137,13 @@ async function run() {
   function flare(n: number) {
     const s = T.MathUtils.smoothstep;
     const first = s(n, 183, 186) - s(n, 190, 193);
-    const launch = s(n, 191, 195) - s(n, 197, 202);
-    const cruise = s(n, 219, 231) - 0.55 * s(n, 239, 247);
+    const launch = s(n, 191, 195) - s(n, 198, 203);
+    const cruise = s(n, 219, 231) - 0.52 * s(n, 239, 247);
     for (const j of lower) {
       j.base.copy(j.bone.quaternion);
       const theta = j.hand
-        ? -0.55 * cruise - 0.33 * first
-        : 0.25 * first + 0.34 * launch + 0.37 * cruise;
+        ? -0.55 * cruise - 0.49 * first - 0.25 * launch
+        : 0.22 * first + 0.344 * launch + 0.34 * cruise;
       if (theta === 0) continue;
       j.bone.parent!.getWorldQuaternion(turn);
       bend.setFromAxisAngle(axis, theta).multiply(turn).premultiply(turn.invert());
@@ -182,7 +190,7 @@ async function run() {
     localURL = "";
     source.value = "";
     text("#compare span", "原片对照");
-    compare.title = "选择本机的 1228-3.mp4，仅在本机读取";
+    compare.title = "打开本地参考片，视频不会上传";
   }
   compare.onclick = () => {
     $("#videoNotice").hidden = true;
@@ -194,7 +202,7 @@ async function run() {
   };
   function rejectVideo() {
     closeFilm();
-    text("#videoNotice", "请选择第一段参考视频 1228-3.mp4（约 10 秒）。视频只在本机读取。");
+    text("#videoNotice", "请选择第一段参考视频（约 10 秒）。视频只在本机读取。");
     $("#videoNotice").hidden = false;
   }
   video.onerror = () => {
@@ -230,7 +238,9 @@ async function run() {
     const [y, r, angle, elevation, x] = data as [number, number, number, number, number?];
     const aspect = width / height;
     const narrow = aspect < 0.9;
-    const scale = narrow ? Math.max(1.14, (pose === "Hover" ? 0.855 : 0.675) / aspect) : 1;
+    const portrait = view === "head" && x === undefined;
+    const fit = portrait ? (width < 360 ? 0.83 : 0.71) : pose === "Hover" ? 0.855 : 0.675;
+    const scale = narrow ? Math.max(1.14, fit / aspect) : 1;
     const small = height < 550 && x === undefined;
     const d = r * scale * (small ? 1.13 : 1);
     const hover = pose === "Hover" && x === undefined;
@@ -249,7 +259,7 @@ async function run() {
         : undefined;
     aim.set(
       0,
-      (point?.[0] ?? y) + (hover && near ? 0.26 : 0) - (small ? 0.11 : 0),
+      (point?.[0] ?? y) + (hover && near ? 0.26 : 0) - (small ? (portrait ? 0.051 : 0.11) : 0),
       point?.[1] ?? 0,
     );
     eye
@@ -268,10 +278,11 @@ async function run() {
   function focus(id: string, snap = false) {
     mark("[data-focus]", "focus", id);
     view = id;
-    desired = views[id]!;
+    desired = id === "head" && form === 0 ? [1.65, 0.86, 0.32, 0.018] : views[id]!;
     if (pose === "Glide" && id === "body") desired = [1.12, 5.31, 1.02, 0.37];
     if (pose === "Glide" && id === "sole") desired = [1.16, 1.74, Math.PI, 0.04];
     if (pose === "Hover" && id === "body") desired = [0.98, 5.49, startAngle, 0.09];
+    delete canvas.dataset.view;
     tween = snap ? 0 : 0.6;
     if (snap) lens(desired, 1);
   }
@@ -282,7 +293,7 @@ async function run() {
       action.setEffectiveWeight(1).fadeIn(0.24);
       action.play();
       pose = name;
-      mark("[data-pose]", "pose", name);
+      mark("button[data-pose]", "pose", name);
     }
   }
   function markForm(value: number) {
@@ -336,6 +347,7 @@ async function run() {
       focus("body");
     }
     markForm(value);
+    if (view === "head") focus(view);
     actor.clock.set(value === 1);
     setPlaying(false);
   }
@@ -352,7 +364,7 @@ async function run() {
     };
   for (const button of all("[data-form]"))
     button.onclick = () => changeForm(Number(button.dataset.form));
-  for (const button of all("[data-pose]"))
+  for (const button of all("button[data-pose]"))
     button.onclick = () => {
       const n = button.dataset.pose!;
       leave();
@@ -446,7 +458,7 @@ async function run() {
       const next = compose(actions, frame);
       if (pose !== next) {
         pose = next;
-        mark("[data-pose]", "pose", pose);
+        mark("button[data-pose]", "pose", pose);
       }
       mixer.update(0);
       if (form !== Number(frame >= 46)) markForm(frame >= 46 ? 1 : 0);
@@ -454,9 +466,11 @@ async function run() {
         lens(shotAt(frame), 1);
         seek = false;
       }
-      if (frame < 105) {
+      if (frame < 109) {
         headBase.copy(head.quaternion);
-        head.quaternion.multiply(new T.Quaternion().setFromAxisAngle(up, glance(frame)));
+        head.quaternion.multiply(turn.setFromAxisAngle(up, glance(frame)));
+        const lift = T.MathUtils.smoothstep(frame, 65, 72) - T.MathUtils.smoothstep(frame, 98, 109);
+        head.quaternion.multiply(bend.setFromAxisAngle(axis, -0.061 * lift));
         posed = true;
       }
       if (playing && frame >= 247) setPlaying(false);
@@ -494,6 +508,7 @@ async function run() {
     renderer.render(scene, camera);
     canvas.dataset.frame = String(Math.floor(frame));
     canvas.dataset.pose = pose;
+    if (tween <= 0 && canvas.dataset.view !== view) canvas.dataset.view = view;
   }
   renderer.setAnimationLoop(paint);
 }

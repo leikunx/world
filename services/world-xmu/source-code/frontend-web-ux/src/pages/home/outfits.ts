@@ -27,6 +27,7 @@ const names = {
   lanyu: outfits,
   changfeng: [...mechSkins, "木棉红"],
   qingxian: ["柑风", "青岚", "晚霞"],
+  ironman: ["黑衫", "红金战甲"],
   linling: ["霜翎", "夜刃", "丹鹤"],
   lingchuan: ["松岚", "泊月", "枫影"],
   tingxue: ["霜绡", "春水", "暮雪"],

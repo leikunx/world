@@ -1,5 +1,6 @@
 """Bake each layer separately. Hair flow never overwrites the assembly UV."""
 from math import atan2, sin
+from ironman_portrait import complexion
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -37,10 +38,15 @@ def shade(parts):
                 # This material carries its own multiplier with the pigment map.
                 cell.color = (.027*level,.015*level,.011*level,1)
             elif role == "Skin":
-                stubble = (edge(1.60,1.56,z)*edge(1.54,1.55,z)*edge(.030,.059,-y)
-                           if "Head" in part.object.name else 0)
-                level *= 1-.36*stubble
-                cell.color = (1-.84*(1-level), level, level, 1)
+                if "Head" in part.object.name:
+                    cell.color = complexion(x*1000, -y*1000, z*1000, level)
+                else:
+                    cell.color = (1-.84*(1-level), level, level, 1)
+            elif role == "Accent" and "Head" in part.object.name:
+                # The lower mask uses a darker, less yellow alloy. No fixed
+                # highlight: the reflected light still follows the camera.
+                bronze = .65 + .31*edge(1.619,1.652,z)
+                cell.color = (level*bronze,level*bronze*.95,level*bronze,1)
             elif role in ("Core","Emitter"):
                 cell.color = (1,1,1,1)
             else:
@@ -66,3 +72,8 @@ def finish(parts):
         image.pack()
         image.filepath_raw = "//hair-fibre.png"
         fibre.material_nodes(MATERIALS["Hair"], image)
+        hair = MATERIALS["Hair"].node_tree.nodes.get("Principled BSDF")
+        hair.inputs["Roughness"].default_value = .643
+        hair.inputs["Anisotropic"].default_value = .14
+        hair.inputs["Coat Weight"].default_value = 0
+        hair.inputs["Specular IOR Level"].default_value = .145

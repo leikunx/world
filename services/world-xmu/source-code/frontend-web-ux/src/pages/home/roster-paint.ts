@@ -14,6 +14,10 @@ export const dyes = {
     ["#598ca8", "#e6e7db", "#dda45f"],
     ["#825578", "#e8b7a6", "#f2bf83"],
   ],
+  ironman: [
+    ["#202126", "#333336", "#8eecee"],
+    ["#880e20", "#d7a565", "#dcfbff"],
+  ],
   linling: [
     ["#d5dee7", "#405979", "#91c6de"],
     ["#3a3e57", "#777093", "#bfb0d6"],
@@ -65,7 +69,7 @@ export const dyes = {
 >;
 
 export function avatarColor(id: Character, index: number, materialName: string) {
-  if (id === "changfeng") return;
+  if (id === "changfeng" || id === "ironman") return;
   const slot =
     materialName === "Main"
       ? 0

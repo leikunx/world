@@ -3,6 +3,7 @@ import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import type { Peer } from "@libraries/xmu-multiplayer/protocol";
 import { isCharacter } from "../../../../backend-service/characters";
+import { shellMaterials } from "./ironman-motion";
 import { greeting } from "./greeting";
 import { finishes } from "./mech-colors";
 import { avatarColor } from "./roster-paint";
@@ -41,7 +42,13 @@ export function costume(asset: Pick<GLTF, "scene" | "animations">, p: Peer) {
     return mat;
   }
   model.traverse((o) => {
-    if (o instanceof T.SkinnedMesh) o.frustumCulled = false;
+    if (o instanceof T.SkinnedMesh) {
+      o.frustumCulled = false;
+      // The social protocol keys a costume by character and skin. A photo
+      // or a new visitor starts in exactly one finished form.
+      if (character === "ironman" && o.material instanceof T.MeshStandardMaterial)
+        o.visible = shellMaterials.has(o.material.name) === (p.skin === 1);
+    }
     if (o instanceof T.Mesh)
       o.material = Array.isArray(o.material) ? o.material.map(painted) : painted(o.material);
   });
@@ -62,7 +69,9 @@ export function costume(asset: Pick<GLTF, "scene" | "animations">, p: Peer) {
             : p.mode === "bike"
               ? "Bike"
               : Math.abs(p.speed) > 0.1
-                ? "Run"
+                ? character === "ironman" && Math.abs(p.speed) < 2.3
+                  ? "Walk"
+                  : "Run"
                 : "Idle";
     const clip = asset.animations.find((c) => c.name === name);
     if (!clip) return;

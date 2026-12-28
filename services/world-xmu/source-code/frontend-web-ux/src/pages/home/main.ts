@@ -1135,6 +1135,7 @@ async function start(
   }
   const liveJourney = () => (journey?.active === false ? undefined : journey);
   const active = () =>
+    (game.character === "ironman" && game.armor.changing && !photo) ||
     !!input.haiyunDining?.animated ||
     !!input.physics?.animated ||
     input.furongWater?.drinkProgress !== undefined ||

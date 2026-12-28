@@ -1,6 +1,13 @@
 import { expect } from "@playwright/test";
 import assert from "node:assert/strict";
-import { areaFile, buildingParts, detailFile, gateParts, modelParts } from "./release-parts.mjs";
+import {
+  areaFile,
+  buildingParts,
+  detailFile,
+  gateParts,
+  modelParts,
+  renderedParts,
+} from "./release-parts.mjs";
 
 export function arrivalChecks(origin, playable, modelCount, suitRequests) {
   const dock = modelParts("watersports");
@@ -102,7 +109,8 @@ export function arrivalChecks(origin, playable, modelCount, suitRequests) {
       finishDistrict.resolve();
     }
     await expect(world).toHaveAttribute("data-buildings", "ready", { timeout: 20000 });
-    await expect(world).toHaveAttribute("data-building-parts", String(buildingParts));
+    await expect(world).toHaveAttribute("data-survey-parts", String(buildingParts));
+    await expect(world).toHaveAttribute("data-building-parts", String(renderedParts));
     await expect(world).toHaveAttribute("data-hero", "Lanyu");
     await expect(menu).toBeHidden();
     await expect(location).toHaveText(arts);

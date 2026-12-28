@@ -1,6 +1,13 @@
 export const gameTitle = "厦大漫游";
 export const siteOrigin = "https://world-xmu.leikunx.com";
 
+export function viewingModel() {
+  return (
+    canonicalPath(location.pathname) &&
+    new URLSearchParams(location.search).get("showroom") === "ironman"
+  );
+}
+
 export function canonicalPath(path: string) {
   return path === "/" || path === "/index.html" ? ("/" as const) : null;
 }

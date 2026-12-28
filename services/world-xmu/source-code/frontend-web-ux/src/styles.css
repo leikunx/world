@@ -1314,6 +1314,7 @@ body.mobile #hud #notice {
   }
 }
 
+#armor,
 #flight,
 #perspective,
 #rise,
@@ -1329,6 +1330,15 @@ body.mobile #hud #notice {
   gap: 5px;
   font-weight: 600;
   white-space: nowrap;
+}
+#armor {
+  color: #ffedc7;
+  background: #74182ff2;
+  border-color: #e7b96c;
+}
+#armor kbd {
+  color: inherit;
+  border-color: #ffedc766;
 }
 #flight {
   color: #123853;

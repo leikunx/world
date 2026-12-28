@@ -12,6 +12,7 @@ export const characters = {
   yelan: "祁夜岚",
   linyu: "林屿",
   zhiqing: "夏知晴",
+  ironman: "钢铁侠",
 } as const;
 export type Character = keyof typeof characters;
 export function isCharacter(value: unknown): value is Character {
@@ -41,6 +42,7 @@ export const seriesOf = {
   yelan: "night",
   linyu: "sea",
   zhiqing: "sea",
+  ironman: "mech",
 } as const satisfies Record<Character, Series>;
 
 export const isMech = (id: Character) => seriesOf[id] === "mech";
@@ -65,7 +67,10 @@ export function validStyles(styles: unknown) {
     !Array.isArray(styles) &&
     Object.entries(styles).every(
       ([id, value]) =>
-        isCharacter(id) && id !== "lanyu" && id !== "changfeng" && [0, 1, 2].includes(value),
+        isCharacter(id) &&
+        id !== "lanyu" &&
+        id !== "changfeng" &&
+        (id === "ironman" ? [0, 1] : [0, 1, 2]).includes(value),
     )
   );
 }

@@ -1,9 +1,14 @@
 import { prepareModules } from "./shared/warm";
-import { canonicalPath } from "./shared/site";
+import { canonicalPath, viewingModel } from "./shared/site";
 import { nearbyCar } from "./pages/home/cars";
 import { warmModels } from "./pages/home/model-transfer";
 
-if (canonicalPath(location.pathname)) {
+if (viewingModel()) {
+  void import("./pages/ironman/showroom").catch((error) => {
+    console.error(error);
+    document.body.textContent = "暂时无法打开角色展厅，请检查网络和浏览器的 WebGL 支持后重试。";
+  });
+} else if (canonicalPath(location.pathname)) {
   const root = document.getElementById("root")!;
   const { record, character, armor, tour, staged, groups } = window.simingStartup!.plan;
   warmModels(armor, character, staged);

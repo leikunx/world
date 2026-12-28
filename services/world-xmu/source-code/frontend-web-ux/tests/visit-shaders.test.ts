@@ -106,6 +106,7 @@ test("water training never publishes a collision roof before the visible shelter
     const campus = Promise.resolve({
       scene: new T.Group(),
       count: 0,
+      surveyCount: 0,
       roofs,
       roofHeight: roofs.height,
       surfaces: roofs.surfaces,

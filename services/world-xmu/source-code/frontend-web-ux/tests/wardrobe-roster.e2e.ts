@@ -23,6 +23,7 @@ const roster = [
   ["yelan", 2, "绛夜", "黑翼"],
   ["linyu", 1, "海潮", "浪板"],
   ["zhiqing", 2, "芋霞", "浪板"],
+  ["ironman", 1, "红金战甲", "红金战甲"],
 ] as const satisfies readonly [Character, number, string, string][];
 
 type Look = (typeof roster)[number];
@@ -111,7 +112,7 @@ async function fly(page: Page, info: TestInfo, [character, , , flightName]: Look
   await expect(world).toHaveAttribute("data-pose", "Idle");
 }
 
-test("十二位角色的非默认配色、步行与飞行可在逐个读档和换角后使用", async ({ page }, info) => {
+test("十三位角色的非默认配色、步行与飞行可在逐个读档和换角后使用", async ({ page }, info) => {
   test.setTimeout(240000);
   page.setDefaultTimeout(15000);
   page.setDefaultNavigationTimeout(25000);
@@ -154,7 +155,7 @@ test("十二位角色的非默认配色、步行与飞行可在逐个读档和�
     const [character, index, name, flightName] = look;
     await test.step(characters[character] + " · " + name, async () => {
       const wardrobe = await openWardrobe(page);
-      await expect(wardrobe.locator(".lookProgress")).toHaveText("已解锁 12 / 12");
+      await expect(wardrobe.locator(".lookProgress")).toHaveText("已解锁 13 / 13");
       if (character === "lanyu") expect(models).toEqual(["lanyu"]);
       const previous = await page.locator("#world").getAttribute("data-outfit");
       await characterButton(wardrobe, character).click();
@@ -193,6 +194,12 @@ test("十二位角色的非默认配色、步行与飞行可在逐个读档和�
       await menuFor(page).locator("#reset").click();
       await equipped(page, look);
       await fly(page, info, look);
+      if (character === "ironman") {
+        await expect(page.locator("#world")).toHaveAttribute("data-outfit", "黑衫");
+        // Confirm explicitly selecting the armor again also survives switching away.
+        await page.keyboard.press("t");
+        await equipped(page, look);
+      }
       expect(models, `${characters[character]}飞行后的模型请求`).toEqual([character]);
       await appendFile(
         report,
@@ -219,6 +226,7 @@ test("十二位角色的非默认配色、步行与飞行可在逐个读档和�
       await takeOff(page, flightName);
       await page.locator("#pause").click();
       await menuFor(page).locator("#reset").click();
+      if (character === "ironman") styles.ironman = 0;
       await expect(page.locator("#world")).toHaveAttribute("data-travel", "walk");
       await appendFile(
         report,
@@ -228,6 +236,8 @@ test("十二位角色的非默认配色、步行与飞行可在逐个读档和�
     });
   }
 
+  await page.locator("#pause").click();
+  await menuFor(page).locator("#save").click();
   expect((await stored(page))?.state).toMatchObject({ experiences, outfit, mechSkin, styles });
   expect(failures).toEqual([]);
   expect(await page.pageErrors()).toEqual([]);

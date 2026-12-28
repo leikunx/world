@@ -92,9 +92,13 @@ function threeChunk(file: string) {
     return "core";
   if (/^(objects|scenes|lights|cameras|materials)\//.test(file)) return "objects";
   if (/^(extras\/PMREMGenerator|renderers\/WebGLCubeRenderTarget)/.test(file)) return "programs";
-  // GLTFLoader reads animation tracks in both views. Only the game plays
-  // them, and only the game builds roads, wheels and arches from curves.
-  if (/^animation\/(AnimationAction|AnimationMixer|PropertyMixer)\.js$/.test(file)) return "actors";
+  // Only playable characters and their separate studio need these. Bundling
+  // them with the simulation or gate mesh pulls campus data into the studio.
+  if (
+    /^animation\/(AnimationAction|AnimationMixer|PropertyMixer)\.js$/.test(file) ||
+    /^geometries\/(Ring|Octahedron|Cylinder)Geometry\.js$/.test(file)
+  )
+    return "rigging";
   if (file === "geometries/TubeGeometry.js") return "east";
   // Let the viewer own its selection outlines and orbit controls, and
   // keep the cone used by the valley with the district that displays it.
@@ -146,7 +150,12 @@ export function moduleGroup(id: string) {
     id.includes("/node_modules/fzstd/")
   )
     return "launch";
+  // The launcher validates the selected character on every saved visit.
+  // Avoid a separate tiny request now that both entry points share the rig.
+  if (id.endsWith("/backend-service/characters.ts")) return "launch";
   if (id.endsWith("/shared/background-model.ts")) return "mooring";
+  // The HUD renders JSX on every game visit. The board and studio use DOM.
+  if (id.endsWith("/shared/dom/jsx-runtime.ts")) return "opening-controls";
   if (id.endsWith("/data/survey/east-neighbors/footprints.json")) return "east";
 
   // Only the opening streets include the arch lettering. Other inscriptions
@@ -158,6 +167,7 @@ export function moduleGroup(id: string) {
   if (id.endsWith("/sea-horizon.json")) return "seafront";
   const file = id.split("/pages/home/")[1];
   if (!file) return;
+  if (file === "ironman-motion.ts") return "rigging";
   // The viewer and guided cameras share the site survey. Neither needs
   // to import the playable interiors, finishes or seating controls.
   // These modules are reached together from the same static imports.
@@ -181,7 +191,15 @@ export function moduleGroup(id: string) {
   // The large district meshes stay off the opening frame. The HUD has
   // separate controls shared by keyboard and touch.
   if (/^(software-park|entrances)\.ts$/.test(file)) return "building-access";
-  if (/^(hud|touch-actions|standby)\.ts$/.test(file)) return "opening-controls";
+  // The entry HUD always uses the atlas and campus lookup tables. Keep
+  // these together with their consumers even when resuming inside a district.
+  if (/^(public-places|nanguang-window)\.ts$/.test(file)) return "actors";
+  if (
+    /^(hud|touch-actions|standby|atlas|haiyun-student-stop|mailbox-approach|nanguang-trail|walking-area|walking-location|nanputuo-stop)\.ts$/.test(
+      file,
+    )
+  )
+    return "opening-controls";
   if (file === "arts-passage.ts" || file === "sea-front.ts") return "arts";
   if (/^arts\/(axes|terrace-plan|grounds)\.ts$/.test(file)) return "arts-plan";
   if (file === "arts/arc-stone.ts") return "arts-stone";
@@ -197,7 +215,6 @@ export function moduleGroup(id: string) {
     [
       "east-plan.ts",
       "haiyun-gate-location.ts",
-      "haiyun-room-plan.ts",
       "teaching-passage.ts",
       "xili-plan.ts",
       "tunnel-facilities.ts",
@@ -258,7 +275,8 @@ export function moduleGroup(id: string) {
   // Keep both out of the optional pedestrian import (including remote saves).
   if (["hulishan-line.ts", "car-preview.ts"].includes(file)) return "actors";
   // A local square and the full district share one fitted step reader.
-  if (/^(walk-surfaces|vicinity|area-frame|opening-area)\.ts$/.test(file)) return "vicinity";
+  if (/^(walk-surfaces|vicinity|area-frame|opening-area|chemistry-link-signs)\.ts$/.test(file))
+    return "vicinity";
   // The opening crowd and the district both use these small position tables.
   if (/^(haibin-rows|nanguang-stations)\.ts$/.test(file)) return "haibin-rows";
   if (
@@ -268,19 +286,23 @@ export function moduleGroup(id: string) {
   )
     return "pedestrians";
   // The motorcycle chassis has to be available before the district arrives.
-  if (file === "frame-loop.ts" || file === "bike-chassis.ts") return "actors";
+  // Keep the simulation in actors. The frame loop and sound are used
+  // only by the game entry and can be packed with that consumer.
+  if (file === "bike-chassis.ts") return "actors";
   // The opening buses reuse the rounded vehicle geometry.
   if (file === "danan-bus.ts") return "actors";
   // Proximity scheduling uses the opening collision and transfer state.
   if (file === "nearby.ts") return "actors";
   // The movement controller checks the room floor before starting a vehicle.
-  if (file === "haiyun-rooms.ts") return "actors";
+  // The room boundary reads game landmarks. Keep it out of the mooring
+  // geometry shared with the standalone viewer, which needs no game save.
+  if (file === "haiyun-rooms.ts" || file === "haiyun-room-plan.ts") return "actors";
   // Movement checks use the tunnel coordinates without loading its scenery.
   if (/^(mural-space|tunnel-(progress|bench-plan))\.ts$/.test(file)) return "actors";
   // Character visuals share the opening rig chunk. The leg solver reads
   // ground contact from the game, so keep the game and chassis below it.
   if (
-    /^(actors|hero|hero-(gait|balance|legs|leg-ik)|greeting|rig-cache|rig-mesh|roster-paint)\.ts$/.test(
+    /^(actors|hero|hero-(gait|balance|legs|leg-ik)|greeting|rig-cache|rig-mesh|roster-paint|mech-colors)\.ts$/.test(
       file,
     )
   )
@@ -309,7 +331,7 @@ export function moduleGroup(id: string) {
   // Shore boarding shares the movement collision checks. Sports cameras
   // read the full grid on first use.
   if (
-    /^(game|sound|stair-profile|obstacle-grid|college-steps|nanguang-plan|hillside-steps|fengyu-plan|kindergarten-steps|library-steps|reservoir-path|reservoir-loop|shore-boarding|details)\.ts$/.test(
+    /^(game|stair-profile|obstacle-grid|college-steps|nanguang-plan|hillside-steps|fengyu-plan|kindergarten-steps|library-steps|reservoir-path|reservoir-loop|shore-boarding|details)\.ts$/.test(
       file,
     )
   )

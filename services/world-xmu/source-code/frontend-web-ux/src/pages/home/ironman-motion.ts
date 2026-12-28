@@ -1,4 +1,5 @@
 // The clock is measured in frames of the 24 Hz reference, never browser frames.
+export const shellMaterials = new Set(["Main", "Accent", "Trim", "Emitter", "Ceramic", "Carbon"]);
 export const armorFps = 24;
 export const gestureStart = 17;
 export const shellEnd = 72;

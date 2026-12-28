@@ -13,7 +13,14 @@ import { campusPauseTests } from "./campus-pause.mjs";
 import { priorityChecks } from "./release-priority.mjs";
 import { selectReleaseCases } from "./release-case-selection.mjs";
 import { avatarModel } from "./critical-requests.mjs";
-import { areaFile, buildingParts, detailFile, gateParts, modelParts } from "./release-parts.mjs";
+import {
+  areaFile,
+  buildingParts,
+  detailFile,
+  gateParts,
+  modelParts,
+  renderedParts,
+} from "./release-parts.mjs";
 import { chromium, expect } from "@playwright/test";
 import assert from "node:assert/strict";
 
@@ -436,7 +443,8 @@ async function atGate(page, requests) {
 async function fullCampus(page, requests, attempts) {
   const world = page.locator('#world[data-buildings="ready"]');
   await world.waitFor();
-  assert.equal(await world.getAttribute("data-building-parts"), String(buildingParts));
+  assert.equal(await world.getAttribute("data-survey-parts"), String(buildingParts));
+  assert.equal(await world.getAttribute("data-building-parts"), String(renderedParts));
   suitRequests(requests, "lanyu-lite");
   modelCount(requests, "siming-gate", 1);
   modelCount(requests, "siming-detail", attempts);
@@ -705,6 +713,73 @@ async function savedWardrobe(page, requests) {
   await expect(world).toHaveAttribute("data-outfit", "海盐橙");
   suitRequests(requests, "lanyu-lite");
   modelCount(requests, "siming-gate", 1);
+}
+
+async function ironManStudio(page, requests) {
+  const url = new URL("/?showroom=ironman", origin).href;
+  await originalPlayer(page, false, undefined, { character: "lanyu", outfit: 0 });
+  const save = () => page.evaluate(() => localStorage.getItem("world-xmu:save:v1"));
+  const show = async () => {
+    await page.goto(url);
+    await expect(page.locator("canvas")).toHaveAttribute("data-frame", "74", { timeout: 30000 });
+    await expect(page.locator("#welcome,#hud,#world")).toHaveCount(0);
+    const content = requests.filter((path) => /\.(?:glb|bin|part)$|^\/api\//.test(path));
+    assert.deepEqual(
+      content.sort(),
+      [...modelParts("ironman")].sort(),
+      "Studio downloaded other scenes or repeated a part",
+    );
+    assert(
+      !requests.some((path) =>
+        /\/(?:App|gates|actors|evening|streets|roster-paint|siming|campus-life)-/.test(path),
+      ),
+    );
+  };
+  await show();
+  const before = await save();
+  await page.getByRole("button", { name: "黑衫", exact: true }).tap();
+  await expect(page.locator("canvas")).toHaveAttribute("data-frame", "0");
+  await page.getByRole("button", { name: "面部", exact: true }).tap();
+  await page.getByRole("button", { name: "切换展厅灯光" }).tap();
+  await expect(page.getByRole("button", { name: "切换展厅灯光" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  assert.equal(await save(), before);
+  requests.length = 0;
+  await show();
+  assert.equal(await save(), before);
+}
+
+async function savedIronMan(page, requests) {
+  await originalPlayer(page, false, undefined, {
+    character: "ironman",
+    experiences: ["field", "lake"],
+    styles: { ironman: 0 },
+  });
+  const world = page.locator("#world");
+  await page.goto(new URL("/?prefetch=0", origin).href);
+  await playable(page);
+  await expect(world).toHaveAttribute("data-hero", "Ironman");
+  await expect(world).toHaveAttribute("data-outfit", "黑衫");
+  await page.locator("#armor").tap();
+  await expect(world).toHaveAttribute("data-outfit", "红金战甲");
+  await page.waitForFunction(
+    () => JSON.parse(localStorage.getItem("world-xmu:save:v1")).state.styles.ironman === 1,
+  );
+  suitRequests(requests, "ironman");
+  assert(!requests.some((path) => path.includes("/showroom-")));
+  requests.length = 0;
+  await page.reload();
+  await playable(page);
+  await expect(world).toHaveAttribute("data-outfit", "红金战甲");
+  await page.locator("#flight").tap();
+  await expect(world).toHaveAttribute("data-pose", "Hover");
+  await page.locator("#flight").tap();
+  await expect(world).toHaveAttribute("data-travel", "walk", { timeout: 15000 });
+  await expect(world).toHaveAttribute("data-outfit", "黑衫");
+  suitRequests(requests, "ironman");
+  assert(!requests.some((path) => path.includes("/showroom-")));
 }
 
 async function savedMech(page, requests) {
@@ -2004,6 +2079,8 @@ const checks = selectReleaseCases(
     unavailableEntry,
     savedWardrobe,
     savedMech,
+    ironManStudio,
+    savedIronMan,
     defaultWardrobe,
     retiredSuit,
     driveAndRestore,

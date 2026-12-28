@@ -91,6 +91,7 @@ export function wardrobeFlow(options: Options, reward: boolean) {
       },
       wear(look) {
         Object.assign(game, look);
+        game.syncArmor(true);
         const book = campus()?.book;
         if (book && look.character === "changfeng") {
           book.color = game.rewardFinish;
@@ -102,7 +103,7 @@ export function wardrobeFlow(options: Options, reward: boolean) {
         input.notify(
           characters[look.character] +
             " · " +
-            skinName(look) +
+            skinName(game) +
             (game.driving ? " · 下车后可见" : ""),
         );
       },

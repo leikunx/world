@@ -11,6 +11,7 @@ import { plazaBikeYaw, savedPlazaView } from "./chen-plaza";
 import type { Crowd } from "./crowd";
 import type { Character } from "../../../../backend-service/save";
 import { type Experience, type Styles, seriesOf } from "../../../../backend-service/characters";
+import { suitClock } from "./ironman-motion";
 import { characterForSave, defaultCharacter, defaultOutfit, egret, outfitForSave } from "./outfits";
 import type { BridgeContact, BridgeDecks } from "./bridge-decks";
 import type { BaichengWalk } from "./baicheng-walk";
@@ -207,7 +208,36 @@ export class Game {
   outfit: number = defaultOutfit;
   styles: Styles = {};
   experiences: Experience[] = [];
+  // The simulation owns the gesture so a paused render loop or a first-person
+  // camera can never make the suit finish before (or after) the launch.
+  readonly armor = suitClock();
+  preparingFlight = false;
+  get canChangeArmor() {
+    return (
+      this.character === "ironman" &&
+      !this.flying &&
+      !this.driving &&
+      !this.seated &&
+      this.passengerY === undefined &&
+      !this.onOuting
+    );
+  }
+  syncArmor(snap = false) {
+    if (snap || this.character !== "ironman") this.preparingFlight = false;
+    if (this.character !== "ironman") return;
+    if (this.flying && !this.biking && this.styles.ironman !== 1) this.styles.ironman = 1;
+    this.armor.set(this.styles.ironman === 1, snap);
+  }
+  toggleArmor() {
+    if (!this.canChangeArmor) return;
+    this.preparingFlight = false;
+    this.syncArmor();
+    this.styles.ironman = this.armor.forward ? 0 : 1;
+    this.syncArmor();
+    return this.armor.forward ? "正在着甲" : "正在解除战甲";
+  }
   get flightName() {
+    if (this.character === "ironman") return "红金战甲";
     return {
       jet: "喷气背包",
       mech: this.character === "changfeng" ? "长风机甲" : "凛翎机甲",
@@ -239,6 +269,8 @@ export class Game {
       }
     }
     this.biking = !this.biking;
+    this.preparingFlight = false;
+    if (this.flying && !this.biking) this.syncArmor(true);
     this.boardMotion.reset();
     this.inflation = 0;
     // Movement is camera-relative in all four modes. Turning the camera to
@@ -934,6 +966,11 @@ export class Game {
     return true;
   }
   private cancelFlight(pack = false) {
+    this.preparingFlight = false;
+    if (this.character === "ironman" && this.flying && !this.biking) {
+      this.styles.ironman = 0;
+      this.armor.set(false);
+    }
     this.standUp();
     this.roomView = false;
     this.storey = 0;
@@ -981,6 +1018,10 @@ export class Game {
   }
 
   toggleFlight() {
+    if (this.preparingFlight) {
+      this.preparingFlight = false;
+      return "已取消起飞";
+    }
     const blocked = this.flightBlockedReason;
     if (blocked) return blocked;
     if (this.falling) {
@@ -1069,6 +1110,15 @@ export class Game {
       this.beginLanding(target);
       return offset > 1 ? "滑翔至附近空地降落" : "正在滑翔降落";
     }
+    if (this.character === "ironman" && !this.biking && !this.onOuting) {
+      this.syncArmor();
+      this.styles.ironman = 1;
+      this.armor.set(true);
+      if (this.armor.changing) {
+        this.preparingFlight = true;
+        return "着甲后自动腾云 · 再按可取消";
+      }
+    }
     this.takeoff = { ...this.player };
     const floor = Math.max(this.height + 1.8, this.airFloor(this.player.x, this.player.z));
     const support = this.footSupport;
@@ -1112,6 +1162,7 @@ export class Game {
     this.firstPerson = false;
     this.resumeWing = this.biking;
     this.biking = false;
+    if (this.resumeWing) this.syncArmor(true);
     this.launchSpeed = undefined;
     this.launchTarget = this.speed = this.inflation = 0;
     this.boardMotion.reset();
@@ -1651,6 +1702,7 @@ export class Game {
       bridge: this.bridge,
       daylight: this.daylight,
       character: this.character,
+      styles: { ...this.styles },
       mechSkin: this.mechSkin,
       outfit: this.outfit,
     };
@@ -1661,6 +1713,7 @@ export class Game {
       // straight through the place where the player expects to return.
       this.reset();
       Object.assign(this, trip);
+      this.syncArmor(true);
       this.onOuting = false;
     };
   }
@@ -1789,6 +1842,7 @@ export class Game {
     this.outfit = outfitForSave(saved);
     this.experiences = [...(saved.experiences ?? [])];
     this.styles = { ...saved.styles };
+    this.syncArmor(true);
     this.visited = new Set(saved.visited);
     this.tunnelProgress.restore(saved.furongTunnelCrossed);
     const deferred = !saved.driving && this.loadedAt && !this.loadedAt(saved.car);
@@ -1971,6 +2025,7 @@ export class Game {
         saved.flightY < floor &&
         saved.flightY >= surface;
       this.flightY = Math.max(saved.flightY, land || starting ? surface : (water ?? floor));
+      this.syncArmor(true);
       if (land || water !== undefined) {
         this.approachPoint = land;
         this.fallSpeed = saved.fallSpeed;
@@ -2047,6 +2102,19 @@ export class Game {
   }
   tick(dt: number, lateral: number, forward: number, sprint: boolean, brake: boolean, lift = 0) {
     this.crowd?.step(dt, this);
+    if (this.character === "ironman") {
+      this.syncArmor();
+      this.armor.advance(dt);
+      if (this.preparingFlight) {
+        if (!this.canChangeArmor || !this.armor.forward || this.biking || this.flightBlockedReason)
+          this.preparingFlight = false;
+        else if (!this.armor.changing) {
+          this.preparingFlight = false;
+          // Repeat all clearance checks at the actual point of takeoff.
+          this.toggleFlight();
+        }
+      }
+    } else this.preparingFlight = false;
     if (!this.walkingOnGround || this.onOuting) this.tunnelProgress.interrupt();
     if (this.seated) return -1;
     this.boosted =

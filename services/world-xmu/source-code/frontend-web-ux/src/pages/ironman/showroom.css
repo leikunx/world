@@ -447,12 +447,36 @@ footer input {
     width: 25px;
   }
 }
+@media (max-width: 359px) {
+  :root {
+    --pad: 12px;
+  }
+  .wordmark span {
+    display: none;
+  }
+  .title {
+    left: var(--pad);
+  }
+  #forms button {
+    width: 52px;
+    height: 53px;
+  }
+}
 @media (max-height: 600px) and (orientation: landscape) {
   main {
     min-height: 330px;
   }
   header {
     top: 4px;
+  }
+  .options span {
+    display: none;
+  }
+  .options {
+    gap: 14px;
+  }
+  .options button {
+    min-width: 33px;
   }
   .title {
     top: 21%;
@@ -611,7 +635,7 @@ main[data-compare]::before {
   top: calc(46% + var(--panel) * 9 / 32 + 12px);
   right: calc(50.5% + var(--panel) / 2);
   transform: translateX(50%);
-  content: "录屏 · 1228-3";
+  content: "本机原片";
 }
 main[data-compare]::after {
   left: calc(50.5% + var(--panel) / 2);

@@ -15,7 +15,8 @@ export function startCampus(options: HubOptions) {
   return startHub({
     ...options,
     sites: { siming: simingSites },
-    simingCharacter: (id) => id !== "lanyu" && id !== "changfeng" && isCharacter(id),
+    simingCharacter: (id, skin) =>
+      id !== "lanyu" && id !== "changfeng" && isCharacter(id) && (id !== "ironman" || skin < 2),
   });
 }
 

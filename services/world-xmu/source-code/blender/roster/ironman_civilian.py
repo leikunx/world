@@ -1,80 +1,10 @@
 """Dark open shirt, smoked aviator glasses and swept hair from the second clip."""
-from math import cos, sin, pi, sqrt
-from random import Random
+from math import cos, sin
+from ironman_portrait import portrait
 from ironman_geometry import Pattern, edge
 from ironman_armor import gloves, shoe, reactor
 
 SUIT = "01 · Civilian"
-
-
-def portrait():
-    p = Pattern(SUIT,"Head")
-    # Zygoma, temples, jaw and chin. Flatten the front below the brow.
-    p.form("Skin", [(1545,24,35,0,53),(1552,41,50,0,41),(1564,55,63,0,29),
-                    (1585,66,75,0,16),(1606,72,87,0,6),(1631,78,92,0,2),
-                    (1653,76,92,0,-1),(1668,75,95,0,0),(1684,76,99,0,0),
-                    (1717,78,97,0,-2),(1743,72,85,0,-5),(1768,59,64,0,-12),
-                    (1779,22,30,0,-16)],28,.84)
-    p.form("Skin",[(1605,9,10,0,99),(1609,16,15,0,102),
-                    (1617,14,19,0,106),(1624,11,16,0,106),(1648,9,13,0,99),
-                    (1671,10,9,0,90)],16)
-    p.oval("Lips",(0,93,1584),(22,4,4),16,6)
-    p.wire("Brow",[(-22,92,1584),(-8,97,1586),(0,97,1585),(8,97,1586),(22,92,1584)],
-           [.35,.7,.65,.7,.35])
-    p.wire("Brow",[(-23,86,1554),(-13,91,1554),(0,92,1556),(13,91,1554),(23,86,1554)],
-           [3,6,8,6,3])
-    p.wire("Brow",[(0,91,1577),(0,93,1574),(0,93,1568),(0,93,1559)],
-           [1.1,4.2,3.6,6.0], 7,.55)
-    p.wire("Rim",[(-16,113,1656),(-8,118,1658),(0,119,1659),(8,118,1658),(16,113,1656)],1.5)
-    p.wire("Rim",[(-10,110,1669),(0,114,1670),(10,110,1669)],1.65)
-    p.form("Hair",[(1571,54,36,0,-48),(1608,73,64,0,-45),(1656,80,80,0,-31),
-                    (1700,85,97,0,-14),(1734,89,110,0,-7),(1766,82,97,0,-14),
-                    (1787,63,72,-5,-16),(1801,29,40,-6,-4)],26,.95)
-    # Overlapping swept locks with irregular tapers. Shorter hairs at the
-    # temples follow the scalp instead of stopping at a squared fringe.
-    rng = Random(37)
-    for j in range(40):
-        x = -76+j*3.9+rng.uniform(-2,2)
-        r = abs(x/80)
-        top = 1801-33*r*r+rng.uniform(-5,6)
-        d = 102-42*r**2+rng.uniform(-3,3)
-        h = 1733-25*r*r+7*sin(x*.088)+rng.uniform(-4,4)
-        curve = rng.uniform(7,20)*(1-r*.7)
-        width = rng.uniform(5,9)
-        p.wire("Lock" if j%7==0 else "Hair",[
-            (x,d-11,h-6),(x-2,d-2,h+1),(x-5,d+4,h+13),
-            (x-curve,d-1,h+26),(x-curve-3,d*.74,top-9),
-            (x-curve,d*.45,top-3),(x-curve*.72,d*.15,top),
-            (x-4,-20,top-2),(x,-45,top-9),(x*.9,-79+11*r*r,top-28),
-            (x*.73,-107+22*r*r,top-58)],
-            [.5,width*.4,width*.66,width,width*1.06,width,width*.95,width*.80,
-             width*.7,width*.45,.5], 6, .69, (1,0,0))
-    yield p
-    for sign in (-1,1):
-        p = Pattern(SUIT,"Head",sign)
-        p.oval("Skin",(76,0,1626),(12,18,31),14,8)
-        p.oval("Lips",(83,3,1625),(5,11,17),10,6)
-        p.oval("Skin",(11,108,1612),(10,9,7),10,6)
-        p.oval("Brow",(9,114,1608),(4,3,2),8,4)
-        p.wire("Brow",[(.7,97,1599),(8,97,1599),(16,96,1596),(23,93,1590),(26,90,1581),(26,87,1572)],
-               [1.75,3,3.2,2.4,1.7,.55])
-        p.wire("Hair",[(63,66,1675),(50,80,1680),(41,89,1681),(31,92,1680),(17,97,1678),(11,96,1677)], [.9,2,3,3.5,3,1.6])
-        contour=[(9,113,1659),(15,113,1666),(38,109,1669),(59,99,1668),(72,88,1663),
-                 (72,89,1650),(64,95,1632),(54,103,1622),(40,109,1619),(26,113,1622),
-                 (16,115,1634),(10,115,1649)]
-        p.plate("Lens",contour,4,1.2,smooth=True)
-        p.wire("Rim",contour+[contour[0]],1.55)
-        p.wire("Rim",[(70,90,1661),(78,71,1662),(82,0,1654),(83,-16,1635)],
-               [2.7,2,2,1.5])
-        p.wire("Brow",[(73,34,1623),(77,35,1652),(76,42,1687),(70,51,1707)],
-               [1.4,6,11,10])
-        for j in range(13):
-            z = 1661+j*6+rng.uniform(-2,3)
-            x = 79+rng.uniform(0,3)
-            p.wire("Hair" if j%4 else "Lock",[(70,50,z-11),(77,42,z+1),
-                (x,19,z+9),(x+3,-10,z+10),(x+1,-32,z+5),
-                (x-7,-56,z-8),(55,-89,z-31)], [.6,3,5.3,6,6,4,1],6,.69,(1,0,0))
-        yield p
 
 
 def shirt():
@@ -118,7 +48,7 @@ def shirt():
 
 
 def build():
-    yield from portrait()
+    yield from portrait(SUIT)
     yield from shirt()
     p=Pattern(SUIT,"Pelvis")
     p.form("Twill",[(850,107,76,0,-3),(897,150,95,0,-8),(953,156,108,0,-7),

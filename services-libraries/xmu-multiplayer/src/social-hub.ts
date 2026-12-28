@@ -19,7 +19,7 @@ export type HubOptions = {
   commitId?: string;
   sample?: () => ClockSample;
   sites?: Partial<Record<CampusId, StampSites>>;
-  simingCharacter?: (id: string) => boolean;
+  simingCharacter?: (id: string, skin: number) => boolean;
   /** Production only admits the four named virtual hosts and matching Origins. */
   production?: boolean;
   /** A workstation preview serves exactly one campus on a loopback port. */

@@ -60,6 +60,7 @@ test("Siming sends all roster styles in peer snapshots and freezes the agreed ph
     let now = time;
     for (const skin of [0, 1, 2]) {
       for (const character of Object.keys(characters).filter(isCharacter)) {
+        if (character === "ironman" && skin === 2) continue;
         now += 200;
         const avatar = character === "changfeng" ? "changfeng" : "lanyu";
         const look: Motion = {
@@ -77,6 +78,7 @@ test("Siming sends all roster styles in peer snapshots and freezes the agreed ph
     now += 200;
     other.send({ type: "move", pose: look }, now);
     for (const invalid of [
+      { ...look, character: "ironman", skin: 2 },
       { ...look, character: "../hero" },
       { ...look, character: "constructor" },
       { ...look, character: "changfeng" },

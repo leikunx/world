@@ -122,7 +122,7 @@ export function cleanName(value: unknown) {
 export function tag(p: Person): Person {
   return { id: p.id, name: p.name };
 }
-export function validMotion(o: Motion, allowCharacter?: (id: string) => boolean) {
+export function validMotion(o: Motion, allowCharacter?: (id: string, skin: number) => boolean) {
   return (
     o &&
     Number.isFinite(o.x) &&
@@ -146,7 +146,7 @@ export function validMotion(o: Motion, allowCharacter?: (id: string) => boolean)
       (o.avatar === "lanyu" &&
         o.skin < 3 &&
         typeof o.character === "string" &&
-        allowCharacter(o.character))) &&
+        allowCharacter(o.character, o.skin))) &&
     typeof o.electric === "boolean"
   );
 }

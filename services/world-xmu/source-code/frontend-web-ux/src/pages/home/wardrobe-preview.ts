@@ -3,7 +3,7 @@ import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { seriesOf } from "../../../../backend-service/characters";
 import { loadSuit } from "./hero";
 import { finishes } from "./mech-colors";
-import { wearsArmor, type Wardrobe } from "./outfits";
+import { skinIndex, wearsArmor, type Wardrobe } from "./outfits";
 import { paintAvatar } from "./roster-paint";
 
 const turn = Math.PI * 2;
@@ -122,7 +122,12 @@ function showExhaust(model: T.Object3D, mech: boolean): Flight {
   };
 }
 
-function prepareRig({ scene: model, animations }: GLTF, character: Character, armor: boolean) {
+function prepareRig(
+  { scene: model, animations }: GLTF,
+  character: Character,
+  armor: boolean,
+  factory?: typeof import("./ironman").ironMan,
+) {
   // Each GLTF parse owns its geometry, materials and skeletons.
   const mech = character === "changfeng";
   const series = seriesOf[character];
@@ -158,7 +163,29 @@ function prepareRig({ scene: model, animations }: GLTF, character: Character, ar
   const idle = clip("Idle");
   const hover = clip("Hover");
   let motion: T.AnimationAction | undefined;
+  let suit: import("./ironman").IronManRig | undefined;
+  let plated = false;
+  let flying = false;
+  function showForm() {
+    if (!suit) return;
+    suit.reset();
+    suit.clock.set(plated || flying, true);
+    suit.step(
+      {
+        flying,
+        falling: false,
+        boosted: false,
+        biking: false,
+        speed: 0,
+        firstPerson: false,
+        closeCamera: false,
+      },
+      0,
+    );
+  }
   function pose(enabled: boolean, immediate = false) {
+    flying = enabled;
+    showForm();
     // The sea-board stance supplies its own motion once the optional effect loads.
     const next = (enabled && series !== "sea" && hover) || idle;
     if (!next || next === motion) return;
@@ -188,7 +215,14 @@ function prepareRig({ scene: model, animations }: GLTF, character: Character, ar
   // Convert the centred model's world-space offset to the turned parent.
   model.position.add(new T.Vector3(origin.x, -origin.y, origin.z));
 
+  // Compute the frame before adding the four thrusters and the particle pool.
+  suit = factory?.(model, animations, true);
   function dye(look: Wardrobe) {
+    if (suit) {
+      plated = skinIndex(look) === 1;
+      showForm();
+      return;
+    }
     if (!mech) {
       if (!armor) paintAvatar(model, look);
       return;
@@ -205,6 +239,7 @@ function prepareRig({ scene: model, animations }: GLTF, character: Character, ar
 
   function dispose() {
     body.removeFromParent();
+    suit?.dispose();
     mixer.stopAllAction();
     mixer.uncacheRoot(model);
     for (const geometry of geometries) geometry.dispose();
@@ -233,7 +268,11 @@ function prepareRig({ scene: model, animations }: GLTF, character: Character, ar
     portraitHeight,
     dye,
     pose,
-    animate: (dt: number) => mixer.update(dt),
+    suit,
+    animate: (dt: number) => {
+      suit?.reset();
+      mixer.update(dt);
+    },
     dispose,
   };
 }
@@ -305,7 +344,7 @@ export function createPreview(canvas: HTMLCanvasElement) {
   }
 
   function startFlight(rig: Rig) {
-    if (effect) return;
+    if (effect || rig.suit) return;
     if (rig.series === "jet" || rig.series === "mech") {
       effect = showExhaust(rig.model, rig.series === "mech");
       return;
@@ -408,6 +447,7 @@ export function createPreview(canvas: HTMLCanvasElement) {
       effect?.update(flightState, now / 1000, dt);
       if (!flightWeight && !flightState.flying) clearFlight();
     }
+    active.suit?.step(flightState, dt);
     if (zoom || transitioning) frameModel();
     renderer.render(scene, camera);
     if (rotation || !reduced.matches || flightState.flying || flightWeight) request();
@@ -502,9 +542,12 @@ export function createPreview(canvas: HTMLCanvasElement) {
 
   function load(look: Wardrobe, key: string, armor: boolean) {
     const entry: Entry = {
-      job: loadSuit(armor, look.character, "full")
-        .then((asset) => {
-          const rig = prepareRig(asset, look.character, armor);
+      job: Promise.all([
+        loadSuit(armor, look.character, "full"),
+        look.character === "ironman" ? import("./ironman") : undefined,
+      ])
+        .then(([asset, module]) => {
+          const rig = prepareRig(asset, look.character, armor, module?.ironMan);
           if (disposed) rig.dispose();
           else {
             entry.rig = rig;

@@ -43,7 +43,7 @@ export class Campus {
     readonly db: SocialStore,
     readonly guard = new Guard(),
     private population?: () => number,
-    private allowCharacter?: (id: string) => boolean,
+    private allowCharacter?: (id: string, skin: number) => boolean,
   ) {}
   private get users() {
     return this.population?.() ?? this.active.size;

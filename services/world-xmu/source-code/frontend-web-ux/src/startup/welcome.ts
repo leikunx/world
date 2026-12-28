@@ -1,3 +1,4 @@
+import { viewingModel } from "../shared/site";
 import { openingResources } from "./resources";
 import { cleanName } from "@libraries/xmu-multiplayer/protocol";
 import { chooseNickname, savedNickname } from "./nickname";
@@ -186,4 +187,19 @@ function welcome() {
   };
 }
 
-window.simingStartup = welcome();
+// A direct visit to the character studio must never open a save, join
+// the live room, or start the campus and default pilot downloads.
+if (viewingModel()) {
+  document.title = "钢铁侠 · 厦园角色展厅";
+  const status = document.createElement("p");
+  status.setAttribute("role", "status");
+  status.textContent = "正在打开角色展厅…";
+  document.body.replaceChildren(status);
+} else {
+  const hints = document.querySelector<HTMLTemplateElement>("#game-entry-hints");
+  if (hints) {
+    document.head.append(hints.content);
+    hints.remove();
+  }
+  window.simingStartup = welcome();
+}

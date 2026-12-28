@@ -1,6 +1,6 @@
 import * as T from "three";
-
-const metal = new Set(["Main", "Accent", "Trim", "Emitter", "Ceramic", "Carbon"]);
+import { shellMaterials } from "./ironman-motion";
+import { skinDetail } from "./ironman-skin";
 
 // Softboxes above the horizon, a cool ceiling and a warm reflected ground.
 // Supply an environment to this character only. The campus renderer owns
@@ -40,7 +40,8 @@ export function reflection() {
 // to a swinging arm. Use the same test for depth and for highlight passes.
 function reveal(material: T.Material, frame: T.IUniform<number>, armor: boolean, depth = false) {
   const previous = material.onBeforeCompile.bind(material);
-  material.customProgramCacheKey = () => "iron-flex-3-" + Number(armor) + Number(depth);
+  const key = material.name === "Skin" ? material.customProgramCacheKey() : "";
+  material.customProgramCacheKey = () => "iron-flex-4-" + Number(armor) + Number(depth) + key;
   material.onBeforeCompile = (shader, renderer) => {
     previous(shader, renderer);
     shader.uniforms.imFrame = frame;
@@ -71,7 +72,22 @@ function reveal(material: T.Material, frame: T.IUniform<number>, armor: boolean,
   };
 }
 
-type Segment = { mesh: T.SkinnedMesh; armor: boolean; depth: T.MeshDepthMaterial };
+export function suitLighting(material: T.MeshStandardMaterial, env?: T.Texture) {
+  if (env) {
+    material.envMap = env;
+    material.envMapIntensity = shellMaterials.has(material.name) ? 1.12 : 0.38;
+  }
+  if (material.name === "Emitter") material.emissiveIntensity = 2.7;
+  if (material.name === "Skin") skinDetail(material);
+}
+
+type Segment = {
+  mesh: T.SkinnedMesh;
+  armor: boolean;
+  depth: T.MeshDepthMaterial;
+  original: T.MeshStandardMaterial;
+  originalDepth: T.Material | undefined;
+};
 type Speck = { mesh: T.SkinnedMesh; vertex: number; t: number; seed: number };
 
 export function armorSurface(body: T.Object3D, studio = false) {
@@ -84,20 +100,18 @@ export function armorSurface(body: T.Object3D, studio = false) {
     if (!(child instanceof T.SkinnedMesh) || !(child.material instanceof T.MeshStandardMaterial))
       return;
     // Network costumes share source materials. A change of form must affect one peer.
-    const material = (child.material = child.material.clone() as T.MeshStandardMaterial);
+    const original = child.material;
+    const originalDepth = child.customDepthMaterial;
+    const material = (child.material = original.clone() as T.MeshStandardMaterial);
     owned.push(material);
-    const armor = metal.has(material.name);
-    if (env) {
-      material.envMap = env;
-      material.envMapIntensity = armor ? 1.12 : 0.38;
-    }
-    if (material.name === "Emitter") material.emissiveIntensity = 2.7;
+    const armor = shellMaterials.has(material.name);
+    suitLighting(material, env);
     const depth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
     reveal(material, clock, armor);
     reveal(depth, clock, armor, true);
     child.customDepthMaterial = depth;
     child.frustumCulled = false;
-    segments.push({ mesh: child, armor, depth });
+    segments.push({ mesh: child, armor, depth, original, originalDepth });
     if (!armor) return;
     const uv = child.geometry.getAttribute("uv");
     for (let i = 0; i < uv.count; i += 3) {
@@ -154,7 +168,13 @@ export function armorSurface(body: T.Object3D, studio = false) {
     grains.instanceMatrix.needsUpdate = true;
   }
   function dispose() {
-    for (const { depth } of segments) depth.dispose();
+    // The caller retains the original rig. Release only the per-instance
+    // shader copies here, then return ownership of the source materials.
+    for (const { mesh, depth, original, originalDepth } of segments) {
+      mesh.material = original;
+      mesh.customDepthMaterial = originalDepth;
+      depth.dispose();
+    }
     for (const mat of owned) mat.dispose();
     env?.dispose();
     grains.removeFromParent();

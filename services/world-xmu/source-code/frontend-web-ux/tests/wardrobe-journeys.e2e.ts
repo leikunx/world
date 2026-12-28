@@ -170,7 +170,7 @@ test.afterEach(async ({ page }, info) => {
   expect(await page.pageErrors()).toEqual([]);
 });
 
-test("两段机甲环绕进度各自保存，解锁两人，关闭试穿保留原装扮", async ({ page }, info) => {
+test("两段机甲环绕进度各自保存，解锁三人，关闭试穿保留原装扮", async ({ page }, info) => {
   test.setTimeout(120000);
   await arrive(page);
   const wardrobe = await openWardrobe(page);
@@ -218,7 +218,7 @@ test("两段机甲环绕进度各自保存，解锁两人，关闭试穿保留�
   await screenshot(page, info, "02-lake-orbit");
   await ready(wardrobe);
   await progress(wardrobe, 2, 2);
-  await expect(wardrobe.locator(".lookProgress")).toHaveText("已解锁 4 / 12");
+  await expect(wardrobe.locator(".lookProgress")).toHaveText("已解锁 5 / 13");
   await persisted(page, ["field", "lake"]);
   await checkpoint(page, info, "完整看过芙蓉湖", home);
 
@@ -235,6 +235,7 @@ test("两段机甲环绕进度各自保存，解锁两人，关闭试穿保留�
   await page.locator("#wardrobeOpen").click();
   for (const [character, active] of [
     ["changfeng", "Changfeng"],
+    ["ironman", "Ironman"],
     ["linling", "Linling"],
   ] as const) {
     await choose(wardrobe, character).click();
@@ -243,7 +244,7 @@ test("两段机甲环绕进度各自保存，解锁两人，关闭试穿保留�
     await expect(page.locator("#world")).toHaveAttribute("data-hero", active);
     await expect.poll(async () => (await stored(page))?.state?.character).toBe(character);
     await checkpoint(page, info, `使用 ${character}`, home);
-    if (character === "changfeng") await openWardrobe(page);
+    if (character !== "linling") await openWardrobe(page);
   }
   await expect(page.locator("#world")).toHaveAttribute("data-outfit", "霜翎");
   await screenshot(page, info, "03-linling-equipped");

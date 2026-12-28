@@ -335,6 +335,10 @@ function Actions() {
         <div></div>
       </div>
       <div id="actions">
+        <button id="armor" title="着甲 (T)" hidden>
+          <kbd>T</kbd>
+          <span>着甲</span>
+        </button>
         <button id="bike" title="摩托车或飞翼 (B)">
           <kbd>B</kbd>
           <span>摩托</span>

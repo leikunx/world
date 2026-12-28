@@ -65,6 +65,10 @@ export async function loadBuildings(
       else if (child instanceof T.Mesh && child.userData.roofSurface) roofs.indexSurface(child);
     });
   const materials = new Map<string, T.MeshLambertMaterial | T.MeshPhongMaterial>();
+  // Terrain grading already removed the null survey runs. Architectural
+  // replacements below can both split and retire instances. Keep the two
+  // counts separate so the transfer check still covers every source group.
+  let surveyCount = 0;
   let count = 0;
   const tunnel: T.Mesh[] = [];
   const hasNanguangHall =
@@ -80,6 +84,7 @@ export async function loadBuildings(
       await nextFrame();
       start = performance.now();
     }
+    surveyCount += child.count;
     if (hasNanguangHall) clearNanguangStockWindows(child);
     replaceChemistryHallLot(child);
     replaceQunxianLintel(child);
@@ -137,7 +142,7 @@ export async function loadBuildings(
   if (gallery.length || tunnel.length) scene.add(...gallery, ...tunnel);
   if (file !== simingTransfer && tunnel.length !== 5) throw new Error("芙蓉隧道模型不完整");
   if (!count) throw new Error("校园模型没有可加载的建筑");
-  return { scene, count, roofs, roofHeight: roofs.height, surfaces: roofs.surfaces };
+  return { scene, surveyCount, count, roofs, roofHeight: roofs.height, surfaces: roofs.surfaces };
 }
 
 // The ground map records walkable gate openings and building walls. For flight,

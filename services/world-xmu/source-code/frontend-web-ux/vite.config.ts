@@ -171,16 +171,24 @@ export default defineConfig({
           later("flight", ["flight-kit"]),
           later("surf", ["surf"]),
           later("images", ["images"]),
-          ...[...styles].map((file) => ({
-            tag: "link",
+          // Keep the game-only hint set inert for the standalone studio.
+          // The inline welcome script activates it before recording the
+          // game request plan, still ahead of the external module launcher.
+          {
+            tag: "template",
+            attrs: { id: "game-entry-hints" },
             injectTo: "head" as const,
-            attrs: { rel: "preload", as: "style", crossorigin: "", href: "/" + file },
-          })),
-          ...[...files].map((file) => ({
-            tag: "link",
-            injectTo: "head" as const,
-            attrs: { rel: "modulepreload", crossorigin: "", href: "/" + file },
-          })),
+            children: [
+              ...[...styles].map((file) => ({
+                tag: "link",
+                attrs: { rel: "preload", as: "style", crossorigin: "", href: "/" + file },
+              })),
+              ...[...files].map((file) => ({
+                tag: "link",
+                attrs: { rel: "modulepreload", crossorigin: "", href: "/" + file },
+              })),
+            ],
+          },
         ];
       },
     },

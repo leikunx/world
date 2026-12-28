@@ -278,6 +278,9 @@
   background-image: url("./roster-portraits.webp");
   background-size: 400% 300%;
 }
+.lookCast [data-character="ironman"] i {
+  background: #25282d url("./ironman-portrait.webp") center/cover;
+}
 .lookCast span {
   min-width: 0;
 }

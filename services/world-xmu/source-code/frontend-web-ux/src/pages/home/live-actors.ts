@@ -10,7 +10,7 @@ import { chassis } from "./bike-chassis";
 import { hull } from "./travel-gear";
 import type { createFlight, FlightController } from "./roster-flight";
 
-type Rig = Awaited<ReturnType<typeof loadSuit>>;
+type Rig = Awaited<ReturnType<typeof loadSuit>> & { jets?: typeof import("./ironman").propulsion };
 const bases = new Map<Character | "egret", Promise<Rig>>();
 const cars = new Map<boolean, ReturnType<typeof assemble>>();
 function prototypeFor(p: Peer) {
@@ -18,7 +18,19 @@ function prototypeFor(p: Peer) {
   const armor = character === "lanyu" && p.skin === egret;
   const id = armor ? "egret" : character;
   if (!bases.has(id)) {
-    const load = loadSuit(armor, character, "game");
+    const load = Promise.all([
+      loadSuit(armor, character, "game"),
+      character === "ironman" ? import("./ironman") : undefined,
+    ]).then(([asset, suit]) => {
+      if (!suit) return asset;
+      // All network instances share the prototype and the same reflection map.
+      const env = suit.reflection();
+      asset.scene.traverse((mesh) => {
+        if (mesh instanceof T.SkinnedMesh && mesh.material instanceof T.MeshStandardMaterial)
+          suit.suitLighting(mesh.material, env);
+      });
+      return Object.assign(asset, { jets: suit.propulsion });
+    });
     bases.set(id, load);
     void load.catch(() => bases.delete(id));
   }
@@ -64,14 +76,20 @@ async function localActor(p: Peer, light: (model: T.Group) => void): Promise<Cos
       throw e;
     }
   }
-  const rig = costume(await prototypeFor(p), p);
+  const asset = await prototypeFor(p);
+  const rig = costume(asset, p);
+  const jets = p.skin === 1 ? asset.jets?.(rig.model) : undefined;
   rig.model.rotation.y = Math.PI;
   const model = new T.Group();
   model.add(rig.model);
   const character = characterOf(p);
   const series = seriesOf[character];
   const hasFlightGear = series !== "jet" && series !== "mech";
-  if (p.mode === "bike" || p.mode === "boat" || (p.mode === "chute" && !hasFlightGear))
+  if (
+    p.mode === "bike" ||
+    p.mode === "boat" ||
+    (p.mode === "chute" && !hasFlightGear && character !== "ironman")
+  )
     model.add(vehicle(p.mode));
   let flight: FlightController | undefined;
   let factory: typeof createFlight | undefined;
@@ -82,6 +100,24 @@ async function localActor(p: Peer, light: (model: T.Group) => void): Promise<Cos
     animate(peer, dt, nearby, wave) {
       flight?.resetPose();
       rig.animate(peer, dt, wave);
+      if (jets) {
+        const dropping = peer.mode === "chute";
+        jets.update(
+          {
+            flying: dropping || peer.mode === "flight",
+            falling: dropping,
+            boosted: peer.speed > 30,
+            biking: false,
+            firstPerson: false,
+            closeCamera: !nearby,
+            speed: peer.speed,
+          },
+          dt,
+          performance.now() / 1000,
+          false,
+        );
+        return nearby && (dropping || peer.mode === "flight");
+      }
       if (!hasFlightGear || characterOf(peer) !== character) return;
       const flying = peer.mode === "flight";
       const falling = peer.mode === "chute";
@@ -120,6 +156,7 @@ async function localActor(p: Peer, light: (model: T.Group) => void): Promise<Cos
     },
     dispose() {
       flight?.dispose();
+      jets?.dispose();
       rig.dispose();
     },
   };

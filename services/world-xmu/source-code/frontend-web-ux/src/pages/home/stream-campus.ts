@@ -164,6 +164,7 @@ export function streamCampus(scene: T.Scene, game: Game, high: boolean, canvas: 
       }
       gateModel = gate.scene;
       if (!local) scene.add(gate.scene);
+      canvas.dataset.surveyParts = String(gate.surveyCount);
       canvas.dataset.buildingParts = String(gate.count);
       canvas.dataset.gate = "ready";
       return gate;
@@ -178,12 +179,15 @@ export function streamCampus(scene: T.Scene, game: Game, high: boolean, canvas: 
       roofs,
     );
     scene.add(campus.scene);
+    let surveyCount = campus.surveyCount;
     let count = campus.count;
     if (import.meta.env.PROD) {
       const rest = await loadBuildings(scene, districtTransfer, roofs);
       scene.add(rest.scene);
+      surveyCount += rest.surveyCount;
       count += rest.count;
     }
+    canvas.dataset.surveyParts = String(surveyCount);
     canvas.dataset.buildingParts = String(count);
     canvas.dataset.buildings = "ready";
     return campus;
@@ -264,6 +268,7 @@ export function streamCampus(scene: T.Scene, game: Game, high: boolean, canvas: 
     delete scene.userData.streamingGate;
     delete scene.userData.completeGrass;
     delete scene.userData.loadDistrictShaders;
+    canvas.dataset.surveyParts = String(campus.surveyCount + rest.surveyCount);
     canvas.dataset.buildingParts = String(campus.count + rest.count);
     canvas.dataset.buildings = "ready";
     canvas.dispatchEvent(new Event("districtready"));

@@ -180,7 +180,19 @@ test("loading the original campus model clears both seated apertures and keeps t
   };
   const fetchModel = spyOn(globalThis, "fetch").mockResolvedValue(new Response(file));
   try {
-    const { scene } = await loadBuildings(world, "siming.glb");
+    const { scene, count, surveyCount } = await loadBuildings(world, "siming.glb");
+    let graded = 0;
+    stock.traverse((node) => {
+      if (node instanceof InstancedMesh) graded += node.count;
+    });
+    expect(surveyCount).toBe(graded);
+    const windows = (group: typeof stock) =>
+      ["block_-3_-1_", "window_-3_-1_"].reduce(
+        (n, name) => n + (group.getObjectByName(name) as InstancedMesh).count,
+        0,
+      );
+    expect(windows(scene) - windows(stock)).toBe(27 - 13);
+    expect(count).toBe(surveyCount - 498 - 26 - 24 + 14);
     world.add(scene);
     world.updateMatrixWorld(true);
     expect(footprint(scene)).toEqual(foundation);

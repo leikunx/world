@@ -26,6 +26,15 @@ function countParts(count, row) {
   return count;
 }
 export const buildingParts = shifts.reduce(countParts, 0);
+// Keep the entire survey as the transfer baseline. Check the rendered
+// batches independently against the authored replacement runs. The old
+// chemistry lot, two rows of lintels and planters are retired. Cutting
+// two Nanguang openings replaces 13 stock instances with 27 fragments.
+const chemistry = 498,
+  lintels = 2 * 13,
+  planters = 24;
+const windowFragments = 27 - 13;
+export const renderedParts = buildingParts - chemistry - lintels - planters + windowFragments;
 
 // Gate batches can include distant wings. A new doorway in one of those
 // wings changes the instance count even when the startup radius is unchanged.

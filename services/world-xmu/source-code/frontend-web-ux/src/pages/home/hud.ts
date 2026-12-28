@@ -489,6 +489,9 @@ export class Input {
       room,
       walkView,
       flightBlocked,
+      this.g.canChangeArmor,
+      this.g.preparingFlight,
+      this.g.styles.ironman,
     ].join("|");
     if (state !== this.lastMode) {
       const wasBoat = this.world.dataset.travel === "water";
@@ -536,9 +539,23 @@ export class Input {
       el("actions").classList.toggle("flying", flying);
       el("actions").classList.toggle("travel", !mode);
       el("flight").hidden = flightBlocked;
-      const flightAction = falling ? "复飞" : flying ? "降落" : "腾云";
+      const armor = el("armor");
+      armor.hidden = !this.g.canChangeArmor;
+      if (!armor.hidden) {
+        const action = this.g.styles.ironman === 1 ? "卸甲" : "着甲";
+        armor.querySelector("span")!.textContent = action;
+        armor.title = action + " (T)";
+        armor.setAttribute("aria-label", action);
+      }
+      const flightAction = this.g.preparingFlight
+        ? "取消"
+        : falling
+          ? "复飞"
+          : flying
+            ? "降落"
+            : "腾云";
       el("flight").querySelector("span")!.textContent = flightAction;
-      el("flight").title = flightAction + " (F)";
+      el("flight").title = (this.g.preparingFlight ? "取消起飞" : flightAction) + " (F)";
       el("bike").hidden = room || mode || boating || falling || this.g.onRoof || this.g.onBridge;
       const bikeAction = flying
         ? biking
@@ -1474,6 +1491,13 @@ export class Input {
       if (this.diningSeatActive) this.g.roomView = !this.g.roomView;
       else this.g.changeView();
     };
+    const armor = () => {
+      const message = this.g.toggleArmor();
+      if (!message) return;
+      this.notify(message);
+      this.refresh(performance.now() / 1000);
+    };
+    el("armor").onclick = armor;
     el("flight").onclick = flight;
     el("perspective").onclick = perspective;
     window.onkeydown = (e) => {
@@ -1516,7 +1540,8 @@ export class Input {
         else el("trialOpen").click();
         return;
       }
-      if (this.trials?.active && ["KeyM", "KeyE", "KeyB", "KeyF", "KeyN"].includes(e.code)) return;
+      if (this.trials?.active && ["KeyM", "KeyE", "KeyB", "KeyF", "KeyT", "KeyN"].includes(e.code))
+        return;
       if (e.code === "KeyH" && !el("muralVisit").hidden) return this.openMural?.();
       if (e.code === "KeyP" && !this.trials?.active) return el("albumOpen").click();
       if (e.code === "KeyG") return el("target").click();
@@ -1524,6 +1549,7 @@ export class Input {
       if (e.code === "KeyB") return bike();
       if (e.code === "KeyN") return sky();
       if (e.code === "KeyF") return flight();
+      if (e.code === "KeyT") return armor();
       if (e.code === "KeyV") return perspective();
       this.keys.add(e.code);
       if (e.code === "KeyE") this.interact();

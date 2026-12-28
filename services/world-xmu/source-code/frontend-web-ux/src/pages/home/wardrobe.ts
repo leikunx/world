@@ -38,6 +38,7 @@ const role: Record<Character, string> = {
   qingxian: "元气飞行员",
   changfeng: "重装机甲",
   linling: "机甲指挥官",
+  ironman: "纳米战甲",
   lingchuan: "潇洒剑客",
   tingxue: "清冷剑仙",
   yanfei: "摇扇公子",
@@ -201,6 +202,7 @@ export function openWardrobe(access: Access, initial = previewLook(access.game),
     const status = game.character === id ? "<em>使用中</em>" : earned(id) ? "" : lock;
     b.innerHTML = `<i style="background-position:${((i % 4) * 100) / 3}% ${Math.floor(i / 4) * 50}%"></i>
     <span><b>${characters[id]}</b><small>${titles[seriesOf[id]][0]}</small></span>${status}`;
+    if (id === "ironman") b.querySelector("i")!.removeAttribute("style");
     b.onclick = () => {
       if (dialog.dataset.state === "saving" || id === draft.character) return;
       draft = previewLook(game, id);
@@ -248,8 +250,8 @@ export function openWardrobe(access: Access, initial = previewLook(access.game),
     mission.hidden = !total;
     if (!total) return;
     mission.innerHTML = `<div class="lookMissionTitle"><strong>${titles[current][1]}</strong>
-      <span>${n === total ? "已解锁" : "成对解锁"} · ${pairs(current)}</span><b>${n} / ${total}</b></div>
-      <p>${details[current]}</p><div class="lookTasks"></div>`;
+      <span>${n === total ? "已解锁" : current === "mech" ? "一起解锁" : "成对解锁"} · ${pairs(current)}</span><b>${n} / ${total}</b></div>
+      <p>${draft.character === "ironman" && n === total ? "腾云时自动着甲，落地自动解除。按 T 或点着甲键切换形态。" : details[current]}</p><div class="lookTasks"></div>`;
     const track = find(".lookTasks");
     for (const [i, step] of tasks.entries()) {
       const b = document.createElement("button");

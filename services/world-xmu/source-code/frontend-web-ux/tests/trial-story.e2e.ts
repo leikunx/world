@@ -99,7 +99,7 @@ for (const id of ["sword", "night"] as const) {
     await expect(wardrobe).toHaveAttribute("data-state", "ready", { timeout: 20000 });
     await roles[0]!.click();
     await expect(wardrobe).toHaveAttribute("data-state", "ready", { timeout: 20000 });
-    await expect(wardrobe.locator(".lookProgress")).toHaveText("已解锁 2 / 12");
+    await expect(wardrobe.locator(".lookProgress")).toHaveText("已解锁 2 / 13");
     await expect(use).toBeDisabled();
     for (const role of roles) await expect(role.locator(".lookLock")).toHaveCount(1);
 
@@ -129,7 +129,7 @@ for (const id of ["sword", "night"] as const) {
 
     await expect(wardrobe).toBeVisible({ timeout: 20000 });
     await expect(experience).toHaveAttribute("data-done", "true");
-    await expect(wardrobe.locator(".lookProgress")).toHaveText("已解锁 4 / 12");
+    await expect(wardrobe.locator(".lookProgress")).toHaveText("已解锁 4 / 13");
     await expect(body).not.toHaveAttribute("data-trial-story", id);
     for (const role of roles) {
       await expect(role.locator(".lookLock")).toHaveCount(0);

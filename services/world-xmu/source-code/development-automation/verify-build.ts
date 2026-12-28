@@ -87,6 +87,13 @@ assert((await read("sitemap.xml")).includes("<loc>" + origin + "/</loc>"));
 
 // The renderer and game-only data must be discoverable before the tiny
 // launcher executes. The viewer has no dependency on the driving grid.
+const hints = html.match(/<template id="game-entry-hints">([\s\S]*?)<\/template>/)?.[1];
+assert(
+  hints && hints.includes('href="/assets/App-'),
+  "Game entry hints must be isolated from the studio",
+);
+assert(!html.replace(hints, "").includes('href="/assets/App-'), "Unconditional game download");
+assert(!html.includes('href="/assets/showroom-'), "Unconditional studio download");
 const preloads = [
   ...html.matchAll(/<link rel="modulepreload"[^>]+href="\/assets\/([^"]+\.js)"/g),
 ].map((match) => match[1]!);
@@ -135,7 +142,7 @@ for (const page of [html, campus]) {
 assert(await Bun.file(resolve(client, "favicon.ico")).exists(), "Missing legacy icon fallback");
 assert.doesNotMatch(
   campus,
-  /\/assets\/(?:App|gates|actors|paving|streets|ground|scenery|seafront|reservoir-bank|slope-map)-[\w-]+\.js/,
+  /\/assets\/(?:App|gates|actors|rigging|save|paving|streets|ground|scenery|seafront|reservoir-bank|slope-map)-[\w-]+\.js/,
   "Keep character animation, gate geometry and the driving map out of the viewer",
 );
 for (const file of new Bun.Glob("assets/*.js").scanSync(client)) {

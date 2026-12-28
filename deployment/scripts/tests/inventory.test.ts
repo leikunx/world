@@ -310,6 +310,7 @@ test("pages and icons negotiate sidecars and only content-addressed model URLs a
     "yelan",
     "linyu",
     "zhiqing",
+    "ironman",
     "watersports",
     "transit",
     "luxun",

@@ -1,7 +1,7 @@
 """Red lacquer, articulated gold insets and the flight shell. Dimensions in mm."""
 from math import cos, sin, pi, sqrt
 
-from ironman_geometry import Pattern, edge
+from ironman_geometry import Pattern, edge, ellipse
 
 SHELL = "02 · Flight shell"
 BACK = (0, -1, 0)
@@ -28,115 +28,171 @@ def reactor(p, armored):
 
 
 def helmet():
+    """Loft the faceplate, brow, orbits and mandible over a sealed skull.
+
+    V3 87–96 crosses the front; V4 70–78 shows how the temple rail folds
+    back over the ear. All sections share the same x/depth convention.
+    """
     p = Pattern(SHELL, "Head")
-    # Cut the face into the shell. A single loft from jaw to brow follows the
-    # maxilla; both eye slots lie on this same surface, even at grazing angles.
+
     def recess(v, a, z):
         front = max(0, cos(a))
-        v.y -= 18 * front**1.8 * edge(1788, 1760, z)
+        v.y -= 13 * front**2.2 * edge(1725, 1702, z)
+        v.y += 2.6 * front**2 * edge(1713, 1736, z) * edge(1778, 1740, z)
         return v
     p.form("Main", [
-        (1530, 37, 54, 0, 18), (1539, 54, 72, 0, 16), (1570, 74, 89, 0, 10),
-        (1610, 91, 104, 0, 2), (1660, 97, 110, 0, 0), (1712, 97, 110, 0, 2),
-        (1745, 92, 106, 0, -1), (1766, 84, 97, 0, -3), (1782, 72, 82, 0, -5),
-        (1792, 58, 68, 0, -7), (1799, 41, 50, 0, -7), (1803, 20, 29, 0, -9),
-        (1804, 3, 6, 0, -11)], 44, .89, recess)
+        (1527, 33, 62, 0, 33), (1533, 49, 75, 0, 27),
+        (1548, 62, 86, 0, 18), (1570, 77, 95, 0, 10),
+        (1610, 91, 103, 0, 2), (1660, 99, 113, 0, -1),
+        (1707, 98, 112, 0, -1), (1725, 96, 109, 0, -1), (1745, 92, 105, 0, -2),
+        (1764, 85, 98, 0, -3), (1781, 73, 85, 0, -4),
+        (1793, 57, 68, 0, -6), (1800, 39, 50, 0, -8),
+        (1804, 21, 29, 0, -10), (1805, 3, 6, 0, -11)], 52, .86, recess)
+    # Sealed chin support extends underneath both cheek rails. The horizontal
+    # mouth seam is a recess in this material, never a gap through to the neck.
+    p.form("Ceramic",[
+        (1526, 29, 47, 0, 57), (1529, 42, 56, 0, 53),
+        (1542, 53, 59, 0, 53), (1567, 63, 64, 0, 47),
+        (1606, 75, 66, 0, 39), (1647, 79, 66, 0, 37)],32,.69)
 
-    # Each belt: central height, half span, depth, side setback, centre-to-
-    # temple rise. The bronze rim at each side curls back into the red shell.
-    def visor(material, belts, thickness, section):
+    def visor(material, belts, thickness, section=None):
         grid = []
         for z, width, depth, setback, slope in belts:
             row = []
-            for i in range(-12, 13):
-                f = abs(i/12)
-                h, d = section(f, z)
-                row.append((width*i/12, depth-setback*(.37*f*f+.63*f**3.1)+d,
-                            z + slope*f**1.62 + h))
+            for i in range(-18, 19):
+                f = abs(i/18)
+                h, d = section(f, z) if section else (0,0)
+                row.append((width*i/18, depth-setback*(.33*f*f+.67*f**3.55)+d,
+                            z + slope*f**1.6 + h))
             grid.append(row)
         p.panel(material, grid, (0,-thickness,0))
 
     def forehead(f,z):
-        notch = (min(f/.68,1) - .28*edge(.70,1,f)) * edge(1664,1718,z)
-        return (32*notch, -5*notch)
+        # Blunt centre with chamfered shoulders; avoid a sharp V-shaped peak.
+        v = edge(1669,1721,z)
+        notch = (edge(.069,.55,f)-.15*edge(.71,1,f))*v
+        return (24*notch, -2.4*notch-1.55*edge(.57,.73,f))
 
-    visor("Accent", [
-        (1649,76,123,36,15), (1651,77,124,36,15), (1657,78,124,36,15),
-        (1678,78,122,35,11), (1698,76,118,33,6),
-        (1715,72,113,31,0), (1720,71,110,30,0), (1721,70,109,30,0)
-    ], 15, forehead)
-    # Connect the dihedral forehead to the crown without a floating cap.
-    visor("Main", [
-        (1720,73,111,31,0), (1723,73,112,31,0), (1736,68,110,29,0),
-        (1749,62,104,29,0), (1763,52,94,25,0), (1779,38,79,18,0),
-        (1786,28,69,14,0)
-    ], 21, lambda f,z:(forehead(f,z)[0]*edge(1762,1724,z),forehead(f,z)[1]*edge(1762,1724,z)))
+    visor("Accent",[
+        (1656,76,121.5,35,12), (1657,77,123.7,35,12),
+        (1659,78,124,35,11), (1665,79,124,36,10),
+        (1681,80,121,35,7), (1704,78,116,34,3),
+        (1721,75,110,33,0), (1726,74,108,32,0),
+        (1727,74,107,32,0)], 18, forehead)
+    # The red crown is the skull itself. Matching its outer surface to
+    # the stepped lip avoids a separate cap intersecting the top highlight.
+    visor("Ceramic",[(1725.7,74.2,107.8,32,0),(1728.2,74.3,107.8,32,0)],14,forehead)
 
     def cheek(f,z):
-        nose = max(0, 1-f*5.1)*edge(1611,1635,z)
-        return (16*nose, 1.6*nose-5*edge(.60,.87,f)*edge(1590,1626,z))
+        bridge = (1-edge(.04,.24,f))*edge(1629,1645,z)
+        # A shallow break either side of the mouth runs into the cheek.
+        # Keep a flat central facet and a sharper return under each orbit.
+        ledge = edge(1573,1581,z)*edge(1645,1634,z)
+        fold = (edge(.58,.67,f)*1.35+edge(.67,.88,f)*2.25)*ledge
+        wing = edge(.75,.96,f)*edge(1581,1573,z)
+        return (12.6*bridge-4.6*wing, 1.04*bridge-fold+.72*edge(.84,.95,f))
+
+    # The broad cheek ledge turns down into a long, nearly flat gold plane.
+    visor("Accent",[
+        (1573,39,117,6,-1),(1574.5,40,119,7,-1),
+        (1581,44,120,8,-1),(1594,54,121.4,11,-1),
+        (1612,63,122,17,-2),(1622,70,122,20,0),(1628,73,122.5,22,2),
+        (1635,75,123,23,4),(1640,76,122.1,25,6),
+        (1645,76,121.2,27,9),(1646,76,120,27,9)], 25, cheek)
+    visor("Carbon", [(1548,40,113,8,0),(1554,45,117,9,-3),
+                     (1567,42,119,7,-7),(1575,39,118,6,-4)],27)
     visor("Accent", [
-        (1573,34,115,5,-4), (1575,35,117,6,-4), (1586,44,119,9,-2),
-        (1603,57,122,16,1), (1624,67,123,24,4), (1632,70,123,26,7),
-        (1635,71,122,27,8)
-    ], 21, cheek)
-    visor("Carbon", [(1555,35,107,7,0), (1566,43,114,9,-8), (1576,36,116,5,-5)],
-          26, lambda f,z:(0,0))
-    visor("Accent", [(1535,22,100,5,4), (1538,24,106,6,4), (1554,32,116,7,1),
-                     (1561,37,117,7,-5), (1569,31,117,5,-2), (1570,30,116,5,-2)],
-          25, lambda f,z:(0,0))
-    p.plate("Ceramic", [(-48,-99,1712), (0,-114,1722), (48,-99,1712),
-                       (28,-102,1633), (0,-106,1621), (-28,-102,1633)], 6, 2, BACK, True)
-    p.plate("Emitter", [(-12,-119,1654), (12,-119,1654), (9,-119,1649),
-                        (-9,-119,1649)], 0, 1, BACK)
-    yield p
+        (1533,32,112,6,2),(1535,34,115,6,2),(1543,36,118,7,1),
+        (1552,40,119.5,8,-1),(1558,40,120,7,-3),(1566,37,120,5,-6),
+        (1569,35,119,5,-6)], 26)
+    # Occipital lens seated in its red and dark-metal backing plate.
+    p.panel("Ceramic", [
+        [(-22,-102,1619),(0,-108,1614),(22,-102,1619)],
+        [(-36,-109,1650),(0,-118,1646),(36,-109,1650)],
+        [(-40,-108,1682),(0,-119,1684),(40,-108,1682)],
+        [(-42,-104,1719),(0,-114,1726),(42,-104,1719)]
+    ], (0,15,0))
+    p.plate("Carbon",[(-16,-117,1661),(16,-117,1661),(13,-118,1652),
+                      (-13,-118,1652)],2,1.8,BACK)
+    p.plate("Emitter",[(-13,-120,1659),(13,-120,1659),(10,-120,1655),
+                       (-10,-120,1655)],.5,1,BACK)
+    yield helmet_fit(p)
+
     for side in (-1, 1):
         p = Pattern(SHELL, "Head", side)
-        def socket(mat, stations, offset):
-            rows = []
-            for t in (0,.09,.5,.91,1):
-                rows.append([(x, 124.9-36*(.37*(x/77)**2+.63*(x/77)**3.1)
-                               +offset+min(t,1-t), base+height*t)
+        def orbit(mat, stations, offset):
+            rows=[]
+            for t in (0,.12,.48,.88,1):
+                rows.append([(x,123.6-34.5*(.33*(x/77)**2+.67*(x/77)**3.55)
+                               +offset+.5*min(t,1-t),base+height*t)
                              for x,base,height in stations])
-            p.panel(mat, rows, (0,-3 if offset else -16,0))
-        socket("Carbon", [(5,1649,2),(10,1636,17),(17,1633,20),(40,1634,21),
-                          (56,1639,19),(69,1645,17),(76,1661,3)], 0)
-        socket("Emitter", [(11,1648,1),(18,1640,8),(37,1639,11),
-                           (54,1643,10),(64,1647,8),(69,1656,1)], 1.6)
-        p.panel("Accent", [
-            [(34,110,1570),(39,108,1571),(57,86,1581)],
-            [(52,108,1595),(57,105,1598),(74,79,1604)],
-            [(66,98,1623),(71,94,1626),(84,70,1630)],
-            [(71,95,1642),(75,92,1645),(86,69,1655)],
-            [(77,86,1661),(79,84,1665),(85,70,1685)],
-            [(78,84,1682),(79,82,1685),(81,74,1692)]
-        ],(-9,-13,0))
+            p.panel(mat, rows, (0,-2.5 if offset else -19,0))
+        orbit("Carbon",[(9,1655.6,2),(15,1647,11),(19,1646,12),(36,1647,13),
+                        (53,1650,13),(65,1653,12),(71,1656,10),(74,1665,2)],0)
+        orbit("Emitter",[(13,1655.3,1),(18,1649.2,7.4),(28,1649.0,8.8),
+                         (44,1651.1,9.1),(60,1653.7,9.0),(66,1655.6,7.9),
+                         (70,1663.9,1)],1.05)
+        # Close the side of the orbital socket with a faceted zygomatic rail.
+        p.panel("Accent",[
+            [(35,111,1572),(44,108,1574),(55,91,1587)],
+            [(54,106,1595),(63,100,1598),(74,82,1609)],
+            [(67,96,1617),(75,91,1626),(86,73,1637)],
+            [(74,91,1646),(81,86,1649),(94,57,1656)],
+            [(75,87,1663),(84,84,1666),(95,56,1677)],
+            [(77,84,1688),(85,79,1692),(95,53,1699)],
+            [(76,80,1715),(84,74,1717),(93,54,1718)],
+            [(73,73,1745),(81,66,1741),(89,53,1735)]
+        ],(-9,-18,0))
         p.panel("Main", [
-            [(13,99,1530),(27,96,1531),(42,73,1535)],
-            [(24,110,1545),(42,102,1542),(60,73,1559)],
-            [(37,108,1564),(56,96,1570),(75,65,1582)],
-            [(59,92,1585),(72,83,1595),(86,60,1606)],
-            [(77,81,1609),(83,73,1617),(92,47,1628)],
-            [(85,68,1634),(89,61,1639),(91,47,1643)]
-        ],(-14,-27,0))
+            [(16,102,1528),(32,101,1530),(45,77,1532)],
+            [(26,110,1536),(43,103,1537),(59,72,1551)],
+            [(37,113,1555),(53,98,1562),(73,66,1573)],
+            [(45,109,1570),(62,91,1579),(83,52,1595)],
+            [(64,96,1598),(74,83,1606),(87,49,1612)],
+            [(77,80,1620),(85,68,1626),(94,44,1632)],
+            [(88,65,1637),(93,55,1643),(94,44,1645)]
+        ],(-16,-28,0))
+        p.wire("Ceramic",[(33,113,1559),(41,112,1570),(61,99,1596),
+                          (76,85,1617),(85,71,1630)], [1,1.45,1.5,1.25,.45],6)
 
-        p.plate("Accent", [(60, 88, 1726), (85, 54, 1708), (95, 3, 1697),
-            (98, -33, 1671), (90, -60, 1664), (92, -31, 1691), (89, 15, 1714),
-            (64, 82, 1749)], 1, 1.5, (1, 0, 0))
-        p.panel("Trim", [
-            [(74,74,1683),(95,33,1680),(99,0,1676),(96,-34,1661),(91,-52,1650)],
-            [(74,75,1688),(95,34,1688),(99,0,1686),(96,-34,1675),(91,-52,1654)]],
-            (-7,0,-1))
-        p.wire("Ceramic", [(73, 74, 1685), (95, 34, 1685), (99, -12, 1687),
-                        (96, -53, 1662), (91, -56, 1645)], [2, 3, 3.5, 3, 1.5])
-        for x, rad, mat in [(96, 40, "Carbon"), (99, 36, "Trim"),
-                            (103, 32, "Ceramic"), (105, 27, "Main")]:
-            p.disc(mat, (x, -4, 1638), (1, 0, 0), rad, 5, 20)
-        p.plate("Main", [(106, 26, 1648), (107, -8, 1660), (107, -32, 1644),
-            (103, -34, 1621), (104, 8, 1615)], 1, 1.4, (1, 0, 0))
-        p.wire("Accent", [(74, -76, 1661), (77, -65, 1632), (61, -78, 1603),
-                          (23, -94, 1584)], [1.2, 2.7, 2.5, 1.3])
-        yield p
+        # A continuous seam at the mandibular hinge under the lower lip.
+        p.wire("Carbon",[(30,115.1,1570.2),(36.7,113.7,1565.3),
+                         (41,111.7,1558),(42.4,109.1,1554)],
+                         [1.35,1.65,1.14,.18],6)
+
+        # Low-profile ear, flanked by two stepped metal bands set into the
+        # helmet. They continue from the temple to behind the hinge.
+        for x,rad,mat in [(97,35,"Carbon"),(99,32.5,"Ceramic"),(100,28,"Main")]:
+            p.disc(mat,(x,-10,1631),(1,0,0),rad,7,26)
+        p.plate("Main",[(101,19,1634),(101,2,1649),(101,-21,1648),
+                       (100,-37,1632),(100,-23,1609),(101,0,1606),(101,18,1616)],
+                1.3,1.8,(1,0,0),True)
+        rail = [(86,69,1660),(97,47,1670),(101,20,1681),(102,-5,1689),
+                (98,-32,1695),(93,-49,1688),(87,-66,1671),(79,-79,1645)]
+        def stripe(material, rise, height, thickness, expand):
+            grid=[]
+            for v in (0,.18,.82,1):
+                grid.append([(x+expand+min(v,1-v)*3,d,
+                              z+rise+height*v*(.5 if j in (0,7) else 1))
+                             for j,(x,d,z) in enumerate(rail)])
+            p.panel(material,grid,(-thickness,0,0))
+        stripe("Ceramic",-22,27,16,.15)
+        stripe("Trim",-18,10.9,8,1.7)
+        stripe("Accent",-5,8.5,8,2.2)
+        p.panel("Accent",[
+            [(86,67,1647),(91,56,1641),(97,47,1645),(98,36,1654)],
+            [(86,66,1653),(95,53,1655),(98,44,1654),(99,34,1658)]
+        ],(-14,-3,0))
+        p.wire("Ceramic",[(74,-74,1657),(74,-68,1626),(61,-75,1605),
+                          (24,-90,1584)],[1,1.8,2,1])
+        yield helmet_fit(p)
+
+
+def helmet_fit(p):
+    # Flatter underside and a broader jaw at the hinge.
+    p.vertices = [(x * (1+.026*edge(1655,1582,z)), d, 1536+.955*(z-1530))
+                  for x,d,z in p.vertices]
+    return p
 
 
 def breastplate():
@@ -270,6 +326,20 @@ def gloves(side, sign, armored):
     return p
 
 
+def fluted(p, material, rings, back, exponent=.85):
+    """Stamp a curved flange onto each of the joint's superelliptic sections.
+    Rings are z, radii, centre, arc limits and the rise along the edge.
+    """
+    grid = []
+    for z,w,r,x,d,a,b,h in rings:
+        row = []
+        for i in range(6):
+            t = i/5
+            row.append(ellipse(x,d,z+h*t,w,r,a+(b-a)*t,exponent))
+        grid.append(row)
+    p.panel(material,grid,back)
+
+
 def armor_limbs(side, sign):
     p = Pattern(SHELL, "UpperArm_"+side, sign)
     p.form("Accent", [(1160,45,43,254,-18),(1191,55,58,248,-15),(1260,61,70,238,-8),
@@ -280,7 +350,38 @@ def armor_limbs(side, sign):
             (1400,83,100,212,0),(1443,88,101,207,-1),(1479,78,91,204,-2),
             (1496,64,80,204,-2),(1503,61,77,203,-3),(1516,47,61,198,-5),
             (1524,31,42,194,-6),(1528,13,18,193,-6),(1529,4,7,192,-6)], 24, .85,
-           lambda v,a,z:(v.x,v.y,z+max(0,cos(a))*12*edge(1528,1490,z)-abs(sin(a))*15*edge(1440,1340,z)))
+           lambda v,a,z:(v.x,v.y,z+max(0,cos(a))*12*edge(1528,1490,z)-abs(sin(a))*15*edge(1440,1340,z)-32*abs(sin(a))*edge(1410,1488,z)*edge(1524,1501,z)))
+    # A silver inner flange and a lacquered cap wrap the shoulder. The
+    # lower flutes slide under it when the arm reaches across the chest.
+    fluted(p,"Trim",[
+        (1349,77,94,214,1,-.23,-.145,2),(1362,82,100,213,1,-.27,-.1,10),
+        (1411,88,105,211,-1,-.31,-.031,13),(1453,91,104,206,-1,-.33,-.1,12),
+        (1484,77,94,204,-2,-.36,-.07,7)
+    ],(0,-13,0))
+    fluted(p,"Main",[
+        (1381,84,103,212,0,2.78,2.94,-5),(1414,91,107,210,-1,2.29,3.37,-14),
+        (1441,93,106,206,-1,1.73,3.60,17),(1470,88,100,205,-1,1.41,3.54,22),
+        (1494,72,88,204,-2,1.2,3.44,8)
+    ],(-9,14,-7))
+    fluted(p,"Ceramic",[
+        (1379,85,101,212,0,2.69,2.78,-2),(1410,91,106,210,-1,2.23,2.33,-2),
+        (1440,94,106,207,-1,1.68,1.81,-5),(1468,88,100,205,-1,1.38,1.5,-3),
+        (1493,73,88,204,-2,1.19,1.27,-2)
+    ],(-14,6,-4))
+    fluted(p,"Trim",[
+        (1185,56,60,249,-16,2.33,2.51,1),(1235,64,72,242,-10,2.25,2.48,5),
+        (1283,70,81,233,-5,2.54,2.76,2),(1312,71,85,226,0,2.84,2.94,-3),
+        (1344,74,88,220,1,3.02,3.08,-6)
+    ],(-9,10,0))
+    fluted(p,"Ceramic",[
+        (1173,53,55,251,-17,2.64,3.22,-4),(1198,60,65,247,-14,2.51,3.71,24),
+        (1251,67,76,239,-8,2.49,3.57,45),(1299,69,84,230,-1,2.78,3.36,25),
+        (1341,74,88,220,1,3.08,3.19,5)
+    ],(0,12,0))
+    fluted(p,"Trim",[
+        (1172,55,57,251,-17,.05,.42,-7),(1204,61,67,246,-14,.0,.47,3),
+        (1243,65,73,241,-10,.13,.27,22),(1284,66,80,232,-5,.36,.43,8)
+    ],(0,-12,0))
     p.wire("Trim", [(291,24,1427),(296,10,1408),(294,-17,1382),
                     (284,-42,1362),(277,-50,1348)], [1.5,3,3,2.5,1.2])
     p.plate("Accent", [(265,36,1331),(291,-4,1322),(287,-44,1251),
@@ -309,13 +410,30 @@ def armor_limbs(side, sign):
     yield p
     yield gloves(side, sign, True)
     p = Pattern(SHELL, "Thigh_"+side, sign)
-    p.form("Carbon", [(526,52,57,109,15),(592,66,74,108,14),(711,78,88,100,10),
-                      (874,90,101,91,-3),(967,84,88,85,-5),(1000,69,69,83,-8)],24)
-    p.form(["Trim","Accent","Accent","Accent","Accent","Ceramic","Main"],
-           [(588,63,74,108,12),(603,67,78,108,13),(670,76,86,105,11),
-            (784,86,100,100,5),(868,88,109,93,-4),(925,82,104,90,-8),
-            (940,82,100,90,-8),(963,77,94,90,-8)],24,.8,
-           lambda v,a,z: (v.x,v.y,z+23*sin(a)+14*max(cos(a),0)**2))
+    p.form("Carbon", [(526,52,57,109,15),(592,62,69,108,14),(711,69,77,103,12),
+                      (874,82,95,91,-3),(967,80,87,85,-5),(1000,69,69,83,-8)],24)
+    # A common cross-section mesh for the bicolour sliding leg plates.
+    # Metal returns share the same edge vertices so the lacquer never clips
+    # into the gold at the knee or at the hip, even on the inside of a turn.
+    belts = [(587,65,75,108,12),(597,69,79,108,13),(612,70,80,108,13),
+             (628,73,84,107,12),(634,74,85,107,12),(651,77,88,106,11),
+             (706,81,92,103,9),(782,86,100,100,5),(848,89,108,94,-3),
+             (892,86,108,92,-6),(898,87,109,91,-6),(926,84,105,90,-8),
+             (941,82,101,90,-8),(963,77,94,90,-8)]
+    def leg(v,a,z):
+        fore, lateral = cos(a), sin(a)
+        rear = edge(.15,-.55,fore)
+        wedge = rear*(1-.59*abs(lateral+.17))
+        v.z += 23*lateral + 14*max(0,fore)**2
+        if z<=706:
+            v.z += (81*wedge + 47*rear*max(0,lateral) - 23*fore)*edge(597,633,z)*edge(808,672,z)
+            v.z += 14*edge(651,630,z)*max(0,fore)
+        elif z>=848:
+            v.z -= 17*rear*edge(892,848,z)
+            v.z -= 41*rear*edge(848,892,z)*edge(963,898,z)*(1-.72*abs(lateral+.29))
+        return v
+    p.form(["Carbon","Ceramic","Main","Trim","Accent","Accent","Accent","Accent",
+            "Accent","Trim","Ceramic","Main","Main"],belts,36,.8,leg)
     p.wire("Carbon", [(40,67,895),(75,107,833),(119,111,772),(171,77,767),
                       (185,32,807)], [1.5,2.6,3,2,1.7])
     p.panel("Accent", [
@@ -325,8 +443,9 @@ def armor_limbs(side, sign):
         [(163,68,914),(181,13,944),(168,-52,921)]
     ],(-18,0,0))
     p.wire("Trim",[(166,70,876),(185,28,824),(190,7,779),(183,0,718)], [2,5,6,1.5])
-    p.wire("Ceramic",[(119,-108,829),(146,-89,797),(159,-70,739),
-                       (115,-89,690),(66,-82,716)], 2.1)
+    # Recesses along the outside of each thigh.
+    p.wire("Ceramic",[(168,59,846),(173,58,821),(181,45,786),
+                       (181,38,744),(178,33,702)], [1,1.5,2.1,2,1])
     p.oval("Carbon",(109,13,549),(62,60,62),18,8)
     p.disc("Trim",(166,14,549),(1,0,0),31,7)
     p.disc("Ceramic",(170,14,549),(1,0,0),22,5)

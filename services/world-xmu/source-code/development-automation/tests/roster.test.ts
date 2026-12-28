@@ -10,14 +10,23 @@ const source = (id: string) =>
   Bun.file(new URL("../../frontend-web-ux/public/assets/" + id + ".glb", import.meta.url));
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 
-function checkRig(model: Document) {
+function checkRig(model: Document, suit = false) {
   const root = model.getRoot();
   expect(
     root
       .listAnimations()
       .map((clip) => clip.getName())
       .sort(),
-  ).toEqual(["Bike", "Drop", "Glide", "Hover", "Idle", "Run", "Surf"]);
+  ).toEqual([
+    "Bike",
+    "Drop",
+    "Glide",
+    "Hover",
+    "Idle",
+    "Run",
+    "Surf",
+    ...(suit ? ["Touch", "Walk"] : []),
+  ]);
   expect(root.listSkins()).toHaveLength(1);
   const joints = root
     .listSkins()[0]!
@@ -39,10 +48,20 @@ function checkRig(model: Document) {
 
 // The original heavy mech has its own joints, paint and hover tests.
 for (const id of Object.keys(characters).filter((id) => id !== "changfeng")) {
-  test(id + " can animate and recolor with a self-contained hair texture", async () => {
+  test(id + " has the expected animations, surfaces and self-contained hair texture", async () => {
     const model = await io.readBinary(await source(id).bytes());
     const root = model.getRoot();
-    const parts = checkRig(model);
+    const parts = checkRig(model, id === "ironman");
+    if (id === "ironman") {
+      for (const a of root.listAccessors())
+        expect(a.getArray()?.every(Number.isFinite), a.getName()).toBe(true);
+      for (const part of parts) {
+        const propagation = part.getAttribute("TEXCOORD_0")!;
+        expect(propagation.getCount()).toBe(part.getAttribute("POSITION")!.getCount());
+        expect(propagation.getMin([])[0]).toBeGreaterThan(17 / 72);
+        expect(propagation.getMax([])[0]).toBeLessThan(1);
+      }
+    }
     const mapped = parts.filter((part) => part.getMaterial()?.getBaseColorTexture());
     expect(mapped).toHaveLength(1);
     const hair = mapped[0]!;
@@ -50,6 +69,12 @@ for (const id of Object.keys(characters).filter((id) => id !== "changfeng")) {
     expect(hair.getAttribute("TEXCOORD_0")?.getCount()).toBe(
       hair.getAttribute("POSITION")!.getCount(),
     );
+    if (id === "ironman") {
+      expect(hair.getMaterial()?.getBaseColorTextureInfo()?.getTexCoord()).toBe(1);
+      expect(hair.getAttribute("TEXCOORD_1")?.getCount()).toBe(
+        hair.getAttribute("POSITION")!.getCount(),
+      );
+    }
     expect(hair.getAttribute("COLOR_0")).toBeTruthy();
     expect(root.listTextures()).toHaveLength(1);
     expect(root.listTextures()[0]!.getSize()).toEqual([256, 64]);

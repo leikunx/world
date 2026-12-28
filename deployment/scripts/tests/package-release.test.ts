@@ -43,6 +43,7 @@ const roster = [
   "yelan",
   "linyu",
   "zhiqing",
+  "ironman",
 ];
 const modelNames = [
   "campus-site",
