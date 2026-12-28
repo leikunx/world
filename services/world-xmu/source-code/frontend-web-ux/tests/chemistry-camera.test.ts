@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import * as T from "three";
+import { type Occluder, firstHit, nearby } from "./camera-occlusion";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { gradeBuildings } from "../src/pages/home/building-grades";
 import { chemistryLensBlocked, chemistrySightAt } from "../src/pages/home/chemistry-camera";
@@ -72,32 +73,8 @@ async function loadBuildings() {
 
 const model = loadBuildings();
 
-function nearby(roots: T.Object3D[], x: number, z: number) {
-  const area = new T.Box3().setFromCenterAndSize(
-    new T.Vector3(x, 9.5, z),
-    new T.Vector3(18, 8, 18),
-  );
-  const bounds = new T.Box3();
-  const matrix = new T.Matrix4();
-  const parts: T.Mesh[] = [];
-  for (const root of roots)
-    root.traverse((child) => {
-      if (!(child instanceof T.Mesh) || !child.visible) return;
-      if (!child.geometry.boundingBox) child.geometry.computeBoundingBox();
-      const box = child.geometry.boundingBox!;
-      if (!(child instanceof T.InstancedMesh)) {
-        if (bounds.copy(box).applyMatrix4(child.matrixWorld).intersectsBox(area)) parts.push(child);
-        return;
-      }
-      for (let i = 0; i < child.count; i++) {
-        child.getMatrixAt(i, matrix).premultiply(child.matrixWorld);
-        if (!bounds.copy(box).applyMatrix4(matrix).intersectsBox(area)) continue;
-        const part = new T.Mesh(child.geometry, child.material);
-        part.matrixWorld.copy(matrix);
-        parts.push(part);
-      }
-    });
-  return parts;
+function vicinity({ x, z }: { x: number; z: number }) {
+  return new T.Box3().setFromCenterAndSize(new T.Vector3(x, 9.5, z), new T.Vector3(18, 8, 18));
 }
 
 function locate(game: Game, pose: Pose) {
@@ -106,7 +83,7 @@ function locate(game: Game, pose: Pose) {
   expect(game.solid(game.player.x, game.player.z, 0.34)).toBe(false);
 }
 
-function visibleFigure(game: Game, camera: T.PerspectiveCamera, meshes: T.Mesh[], label: string) {
+function visibleFigure(game: Game, camera: T.PerspectiveCamera, meshes: Occluder[], label: string) {
   const eye = camera.position;
   const { x, z } = game.player;
   const bounds = chemistrySightAt(x, z)!;
@@ -121,15 +98,16 @@ function visibleFigure(game: Game, camera: T.PerspectiveCamera, meshes: T.Mesh[]
     const screen = target.clone().project(camera);
     if (!screen.toArray().every((v) => Math.abs(v) < 1))
       throw Error("Cropped figure · " + label + " " + JSON.stringify({ height, screen }));
+    const segment = new T.Box3().expandByPoint(eye).expandByPoint(target).expandByScalar(1e-6);
     const direction = target.sub(eye);
     const ray = new T.Raycaster(eye, direction.clone().normalize(), 0, direction.length() - 0.016);
-    const hit = ray.intersectObjects(meshes, false)[0];
+    const hit = firstHit(ray, segment, meshes);
     if (hit)
       throw Error("Hidden figure · " + JSON.stringify({ label, eye, height, hit: hit.point }));
   }
 }
 
-function orbit(game: Game, pose: Pose, meshes: T.Mesh[], aspect: number, sense: number) {
+function orbit(game: Game, pose: Pose, meshes: Occluder[], aspect: number, sense: number) {
   locate(game, pose);
   const camera = new T.PerspectiveCamera(61, aspect, 0.19, 2400);
   const chase = chaseState({ matches: false });
@@ -173,7 +151,7 @@ for (const high of [false, true]) {
     test(`${quality} · both full turns keep the lens and actor clear at ${name}`, async () => {
       const { game, scene } = (world ??= district(high));
       locate(game, pose);
-      const parts = nearby([scene, await model], game.player.x, game.player.z);
+      const parts = nearby([scene, await model], vicinity(game.player));
       for (const aspect of aspects)
         for (const sense of [-1, 1]) orbit(game, pose, parts, aspect, sense);
     }, 15000);
@@ -181,7 +159,7 @@ for (const high of [false, true]) {
 
   test(`${quality} · rear planter contact keeps the avatar visible from the stair and at rest`, async () => {
     const { game, scene } = (world ??= district(high));
-    const parts = nearby([scene, await model], stop.x, stop.z);
+    const parts = nearby([scene, await model], vicinity(stop));
     for (const aspect of aspects) {
       const camera = new T.PerspectiveCamera(61, aspect, 0.19, 2400);
       let chase = chaseState({ matches: false });
