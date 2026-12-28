@@ -74,7 +74,7 @@ function createFixture() {
 }
 
 test("the library guide yields to navigation and seat keys preserve the route and aisle pose", () => {
-  withHud(({ root, game, route, input, wake, update, panel, control, key, marker }) => {
+  withHud(({ root, game, route, input, wake, reading, update, panel, control, key, marker }) => {
     update();
     expect(panel.hidden).toBe(true);
     expect(marker.visible).toBe(false);
@@ -120,19 +120,33 @@ test("the library guide yields to navigation and seat keys preserve the route an
 
     const seat = { ...game.player };
     const window = [game.view, game.pitch];
+    expect(reading.fov(1.7)).toBeUndefined();
+    expect(control("Window").attributes.get("aria-pressed")).toBe("true");
     expect(key("Digit2")).toBe(true);
+    expect(reading.fov(1.7)).toBeLessThan(3);
+    expect(control("Bears").attributes.get("aria-pressed")).toBe("true");
     const bears = [game.view, game.pitch];
     expect(bears).not.toEqual(window);
     control("Shelf").onclick!();
+    expect(reading.fov(1.7)).toBeLessThan(6);
+    expect(control("Bears").attributes.get("aria-pressed")).toBe("false");
+    expect(control("Shelf").attributes.get("aria-pressed")).toBe("true");
     const shelf = [game.view, game.pitch];
     expect(shelf).not.toEqual(window);
     expect(shelf).not.toEqual(bears);
     expect(key("Digit3")).toBe(true);
     expect([game.view, game.pitch]).toEqual(shelf);
+    game.view += 0.01;
+    update();
+    expect(reading.fov(1.7)).toBeUndefined();
+    expect(control("Shelf").attributes.get("aria-pressed")).toBe("false");
     expect(key("Digit1")).toBe(true);
     expect([game.view, game.pitch]).toEqual(window);
+    expect(reading.fov(1.7)).toBeUndefined();
     expect(game.player).toEqual(seat);
+    expect(key("Digit2")).toBe(true);
     expect(key("Escape")).toBe(true);
+    expect(reading.fov(1.7)).toBeUndefined();
     expect(input.pauseVisit).toHaveBeenCalledTimes(2);
     expect(input.navigation).toBe(route);
     expect(root.hasAttribute("data-reading-seat")).toBe(false);
@@ -179,7 +193,10 @@ test("seat buttons respect modal and hidden pages, and leaving the scene restore
     expect(game.seated).toBe(false);
     control("Sit").onclick!();
     expect(game.seated).toBe(true);
+    control("Shelf").onclick!();
+    expect(reading.fov(1.7)).toBeDefined();
     update(false);
+    expect(reading.fov(1.7)).toBeUndefined();
     expect(game.seated).toBe(false);
     expect(game.snapshot()).toEqual(aisle);
     expect(panel.hidden).toBe(true);

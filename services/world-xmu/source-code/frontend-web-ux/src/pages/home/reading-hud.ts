@@ -42,12 +42,12 @@ export function createReadingHud(game: Game, input: Input, scene: Scene, wake: (
 
   const sit = button("Sit", "坐到窗边", "E", () => enter());
   const windowView = button("Window", "看窗外", "1", () => look("window"));
-  const bears = button("Bears", "看小熊", "2", () => look("bears"));
-  const shelf = button("Shelf", "看心灵专架", "3", () => look("shelf"));
+  const bears = button("Bears", "放大小熊", "2", () => look("bears"));
+  const shelf = button("Shelf", "放大心灵专架", "3", () => look("shelf"));
   const stand = button("Stand", "起身", "E Escape", () => {
     if (allowed()) leave();
   });
-  const seatedControls = [windowView, bears, shelf, stand];
+  const viewButtons = { window: windowView, bears, shelf };
   hud.append(panel);
 
   const marker = new Mesh(
@@ -66,6 +66,7 @@ export function createReadingHud(game: Game, input: Input, scene: Scene, wake: (
 
   let enabled = false;
   let displayed: Presentation | undefined;
+  let displayedView: ReadingView | undefined;
 
   function indoors() {
     if (!enabled) return false;
@@ -87,12 +88,23 @@ export function createReadingHud(game: Game, input: Input, scene: Scene, wake: (
       else if (seating.available()) next = "sit";
       else if (!input.navigation) next = "guide";
     }
-    if (displayed === next && hud.hasAttribute("data-reading-seat") === occupied) return false;
+    const nextView = seating.view();
+    if (
+      displayed === next &&
+      displayedView === nextView &&
+      hud.hasAttribute("data-reading-seat") === occupied
+    )
+      return false;
     displayed = next;
+    displayedView = nextView;
     panel.hidden = next === "hidden";
     hint.hidden = next !== "guide";
     sit.hidden = next !== "sit";
-    for (const control of seatedControls) control.hidden = next !== "seated";
+    stand.hidden = next !== "seated";
+    for (const [view, control] of Object.entries(viewButtons)) {
+      control.hidden = next !== "seated";
+      control.setAttribute("aria-pressed", String(view === nextView));
+    }
     marker.visible = next === "guide";
     hud.toggleAttribute("data-reading-seat", occupied);
     wake();
@@ -126,7 +138,7 @@ export function createReadingHud(game: Game, input: Input, scene: Scene, wake: (
   function look(view: ReadingView) {
     if (!allowed() || !seating.lookAt(view)) return;
     game.manualView = 1.8;
-    wake();
+    if (!refresh()) wake();
   }
 
   function key(event: KeyboardEvent) {
@@ -156,5 +168,5 @@ export function createReadingHud(game: Game, input: Input, scene: Scene, wake: (
     refresh();
   }
 
-  return { update, interact, leave, key, reset };
+  return { update, interact, leave, key, reset, fov: seating.fov };
 }

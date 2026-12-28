@@ -23,7 +23,6 @@ function withLibrary() {
   const game = new Game();
   const scene = new Scene();
   const campus = new Campus(scene, game, false);
-  campus.sign = () => {};
   Object.defineProperty(globalThis, "document", {
     configurable: true,
     value: { createElement: () => canvas },
@@ -89,7 +88,7 @@ test("walk from the south door to the window, sit, look, read the saved aisle an
   expect(seating.available()).toBeUndefined();
 });
 
-test("the seated first-person camera can see the window, both bears and the shelf", () => {
+test("the seated camera frames both bear faces and the shelf sign and books on wide and tall screens", () => {
   const { game, scene } = withLibrary();
   expect(game.teleport(readingChair.approach, 0, 0)).toBe(true);
   const seating = createReadingSeating(game);
@@ -97,9 +96,10 @@ test("the seated first-person camera can see the window, both bears and the shel
   for (const aspect of [1360 / 800, 390 / 844]) {
     const camera = new PerspectiveCamera(61, aspect, 0.1, 70);
     const chase = chaseState({ matches: false });
-    for (const view of ["window", "bears", "shelf"] as const) {
+    for (const view of ["bears", "shelf", "window"] as const) {
       expect(seating.lookAt(view)).toBe(true);
-      follow(game, camera, chase, dt);
+      const fov = seating.fov(aspect);
+      follow(game, camera, chase, dt, undefined, false, fov);
       camera.updateMatrixWorld(true);
       expect(camera.position.toArray()).toEqual([
         readingChair.x,
@@ -110,20 +110,48 @@ test("the seated first-person camera can see the window, both bears and the shel
       const screen = new Vector3(x, y, z).project(camera);
       expect(screen.x).toBeCloseTo(0, 5);
       expect(screen.y).toBeCloseTo(0, 5);
-      for (const offset of view === "bears" ? [-0.151, 0.151] : [0]) {
-        const ray = new Vector3(x + offset, y, z).sub(camera.position);
-        const far = ray.length() - 0.12;
-        const hits = new Raycaster(camera.position, ray.normalize(), 0.1, far).intersectObject(
-          scene,
-        );
-        const opaque = hits.filter(
-          ({ object }) =>
-            object instanceof Mesh &&
-            !Array.isArray(object.material) &&
-            !object.material.transparent,
-        );
-        expect(opaque).toHaveLength(0);
+      if (view === "window") {
+        expect(fov).toBeUndefined();
+        expect(camera.fov).toBe(aspect < 1 ? 74 : 62);
+        continue;
       }
+      expect(camera.fov).toBe(fov!);
+      // Centre of each nose and outer ear, or outer book spines and shelf sign.
+      const details: [number, number, number][] =
+        view === "bears"
+          ? [
+              [-0.151, 0.853, 0.021],
+              [0.151, 0.853, 0.021],
+              [-0.23, 0.943, -0.093],
+              [0.23, 0.943, -0.093],
+            ]
+          : [
+              [-0.27, 1.48, 0],
+              [0.27, 1.48, 0],
+              [-0.24, 1.911, 0.014],
+              [0.24, 1.911, 0.014],
+            ];
+      const horizontal: number[] = [];
+      for (const [dx, height, dz] of details) {
+        const point = new Vector3(x + dx, readingChair.y + height, z + dz);
+        const projected = point.clone().project(camera);
+        expect(Math.abs(projected.x)).toBeLessThan(0.83);
+        expect(Math.abs(projected.y)).toBeLessThan(0.86);
+        horizontal.push(projected.x);
+        const ray = point.sub(camera.position);
+        const distance = ray.length();
+        const hit = new Raycaster(camera.position, ray.normalize(), 0.1, distance + 0.06)
+          .intersectObject(scene)
+          .find(
+            ({ object }) =>
+              object instanceof Mesh &&
+              !Array.isArray(object.material) &&
+              !object.material.transparent,
+          );
+        expect(hit).toBeDefined();
+        expect(Math.abs(hit!.distance - distance)).toBeLessThan(0.06);
+      }
+      expect((Math.max(...horizontal) - Math.min(...horizontal)) / 2).toBeGreaterThan(0.34);
     }
   }
 });
@@ -140,7 +168,10 @@ test("unavailable when mounted or blocked and cleared by an external relocation"
   expect(seating.enter()).toBe(false);
   game.car = car;
   expect(seating.enter()).toBe(true);
+  expect(seating.lookAt("bears")).toBe(true);
+  expect(seating.fov(1.7)).toBeDefined();
   expect(game.teleport(doorInside, 0, 0)).toBe(true);
+  expect(seating.fov(1.7)).toBeUndefined();
   expect(seating.lookAt("window")).toBe(false);
   expect(seating.leave()).toBe(false);
   expect(game.player).toMatchObject(doorInside);

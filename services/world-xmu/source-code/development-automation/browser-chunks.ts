@@ -155,17 +155,39 @@ export function moduleGroup(id: string) {
   if (id.includes("/data/survey/inscriptions/") && id.endsWith(".json"))
     return "district-inscriptions";
 
+  if (id.endsWith("/sea-horizon.json")) return "seafront";
   const file = id.split("/pages/home/")[1];
   if (!file) return;
   // The viewer and guided cameras share the site survey. Neither needs
   // to import the playable interiors, finishes or seating controls.
-  if (/^haiyun-(indoor-)?location\.ts$/.test(file)) return "haiyun-directions";
+  // These modules are reached together from the same static imports.
+  // Keep them in their existing loading phases and leave activities lazy.
+  if (/^(haiyun-(indoor-)?location|district-fronts)\.ts$/.test(file)) return "district-fronts";
+  if (/^(chemistry-(hall-finishes|palm)|ziqin-paving|campus-roofs|hall-walk)\.ts$/.test(file))
+    return "chemistry-site";
+  if (/^(physics-desk|bank-campus-guide)\.ts$/.test(file)) return "interiors";
+  if (/^(tunnel-interior|tunnel-east-landscape|west-portal-finish)\.ts$/.test(file))
+    return "tunnels";
+  if (/^(law-courts-plan)\.ts$/.test(file)) return "college-entrances";
+  if (/^(furong-joinery|furong-houses|furong-roofs|sail-profile)\.ts$/.test(file))
+    return "furong-houses";
+  if (/^(yanwu|baicheng)-ramps\.ts$/.test(file)) return "coastal-ramps";
+  if (
+    /^(sports-front|west-mail-services|college-scenes|chow-institute|economics-front|chemistry-tour)\.ts$/.test(
+      file,
+    )
+  )
+    return "college-scenes";
+  // The large district meshes stay off the opening frame. The HUD has
+  // separate controls shared by keyboard and touch.
+  if (/^(software-park|entrances)\.ts$/.test(file)) return "building-access";
+  if (/^(hud|touch-actions|standby)\.ts$/.test(file)) return "opening-controls";
   if (file === "arts-passage.ts" || file === "sea-front.ts") return "arts";
   if (/^arts\/(axes|terrace-plan|grounds)\.ts$/.test(file)) return "arts-plan";
   if (file === "arts/arc-stone.ts") return "arts-stone";
   if (file === "arts/tour.ts") return "arts-tour";
   if (/^arts\/(academy|cafe|concert|studio|pianos)\.ts$/.test(file)) return "arts-rooms";
-  if (/^arts\/(auditorium|seats|finish|cheeks|frame)\.ts$/.test(file)) return "arts-detail";
+  if (/^arts\/(auditorium|seats|finish|cheeks|frame)\.ts$/.test(file)) return "arts-rooms";
   if (/^arts\/(recital|orchestra)\.ts$/.test(file)) return "recital";
   if (file === "arts/chair-plan.ts" || file === "arts/chair-cushion.ts") return "arts-chairs";
   if (file.startsWith("arts/") && file.endsWith(".ts")) return "arts";
@@ -234,8 +256,7 @@ export function moduleGroup(id: string) {
   if (file === "travel-gear.ts") return "gates";
   // Frame scheduling and the coastal path are also used without a crowd.
   // Keep both out of the optional pedestrian import (including remote saves).
-  if (["standby.ts", "hulishan-line.ts", "car-preview.ts", "touch-actions.ts"].includes(file))
-    return "actors";
+  if (["hulishan-line.ts", "car-preview.ts"].includes(file)) return "actors";
   // A local square and the full district share one fitted step reader.
   if (/^(walk-surfaces|vicinity|area-frame|opening-area)\.ts$/.test(file)) return "vicinity";
   // The opening crowd and the district both use these small position tables.
@@ -303,7 +324,7 @@ export function moduleGroup(id: string) {
     return "field-grades";
   // The district builds the shore as a unit. Its boughs and reeds both
   // use the garden geometry helpers, so keep the dependency one-way.
-  if (/^reservoir-(garden|shore|grove|court)\.ts$/.test(file)) return "reservoir-bank";
+  if (/^reservoir-(garden|shore|grove|court)\.ts$/.test(file)) return "seafront";
   if (
     /^(furong-shops|furong-arcades|interior-finish|shop-interiors|classroom|teaching-halls)\.ts$/.test(
       file,

@@ -1212,7 +1212,16 @@ async function start(
         lightOffset.copy(sunVector).multiplyScalar(67);
       }
       if (rider?.active) rider.view.compose(camera);
-      else follow(game, camera, chase, seconds, input.diningChair, input.physics?.occupied);
+      else
+        follow(
+          game,
+          camera,
+          chase,
+          seconds,
+          input.diningChair,
+          input.physics?.occupied,
+          input.reading?.fov(camera.aspect),
+        );
       const { x, z } = game.subject;
       sun.target.position.set(Math.round(x), Math.round(game.height), Math.round(z));
       sun.position.copy(sun.target.position).add(lightOffset);

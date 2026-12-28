@@ -31,9 +31,16 @@ export const readingChair = {
 export const readingTargets = {
   window: { ...point(-0.97, 0), y: floor + 1.4 },
   bears: { x: branch.x - 0.95, z: branch.z - 7.36, y: floor + 0.875 },
-  shelf: { x: branch.x + 6.59, z: branch.z + 1.155, y: floor + 1.46 },
+  shelf: { x: branch.x + 6.59, z: branch.z + 1.155, y: floor + 1.61 },
 };
 export type ReadingView = keyof typeof readingTargets;
+
+// Minimum field dimensions at the display, in metres. Keep both bear faces
+// and the shelf's sign and printed book row in frame on a portrait screen.
+const closeUps = {
+  bears: { width: 0.84, height: 0.54 },
+  shelf: { width: 0.86, height: 0.82 },
+};
 
 function clearSegment(game: Game, from: Point, to: Point, y: number) {
   const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / 0.1));
@@ -49,6 +56,7 @@ function clearSegment(game: Game, from: Point, to: Point, y: number) {
 export function createReadingSeating(game: Game) {
   const seat = readingChair;
   let occupied = false;
+  let aim: { id: ReadingView; yaw: number; pitch: number } | undefined;
 
   function chair() {
     occupied &&= game.seated && game.player.x === seat.x && game.player.z === seat.z;
@@ -65,13 +73,32 @@ export function createReadingSeating(game: Game) {
     return seat;
   }
 
-  function lookAt(view: ReadingView) {
+  function view() {
+    // Dragging the view releases the close-up while the player stays seated.
+    if (aim && (!chair() || game.view !== aim.yaw || game.pitch !== aim.pitch)) aim = undefined;
+    return aim?.id;
+  }
+
+  function fov(aspect: number) {
+    const id = view();
+    if (id === undefined || id === "window") return;
+    const { width, height } = closeUps[id];
+    const target = readingTargets[id];
+    const depth = Math.hypot(target.x - seat.x, target.y - seat.y - seatedEye, target.z - seat.z);
+    const span = Math.max(height, width / aspect);
+    return (360 / Math.PI) * Math.atan(span / (2 * depth));
+  }
+
+  function lookAt(id: ReadingView) {
     if (!chair()) return false;
-    const target = readingTargets[view];
+    const target = readingTargets[id];
     const dx = target.x - seat.x;
     const dz = target.z - seat.z;
-    game.view = Math.atan2(dx, -dz);
-    game.pitch = Math.atan2(seat.y + seatedEye - target.y, Math.hypot(dx, dz));
+    const yaw = Math.atan2(dx, -dz);
+    const pitch = Math.atan2(seat.y + seatedEye - target.y, Math.hypot(dx, dz));
+    aim = { id, yaw, pitch };
+    game.view = yaw;
+    game.pitch = pitch;
     return true;
   }
 
@@ -86,8 +113,9 @@ export function createReadingSeating(game: Game) {
     if (!chair()) return false;
     game.standUp();
     occupied = false;
+    aim = undefined;
     return true;
   }
 
-  return { chair, available, enter, lookAt, leave };
+  return { chair, available, enter, lookAt, leave, view, fov };
 }

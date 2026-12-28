@@ -37,6 +37,10 @@
   background: #f0d6a2;
   color: #1a3633;
 }
+#readingVisit button[aria-pressed="true"] {
+  background: #cde6d6;
+  color: #1a3633;
+}
 #readingVisit button:hover {
   box-shadow: inset 0 0 0 2px #8ac4b8;
 }

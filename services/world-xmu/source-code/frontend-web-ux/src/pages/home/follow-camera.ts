@@ -140,6 +140,7 @@ export function follow(
   dt: number,
   diningSeat?: QinyeChair,
   classroomSeat = false,
+  readingFov?: number,
 ) {
   if (game.seated && diningSeat) {
     chase.qinyeEye = qinyeCamera(game, camera, diningSeat, chase.qinyeEye, dt);
@@ -151,9 +152,15 @@ export function follow(
   if (game.seated) {
     // Keep the chalk text and graph in frame on portrait screens.
     const standard = camera.aspect < 1 ? 74 : 62;
-    const fov = classroomSeat
-      ? T.MathUtils.clamp(T.MathUtils.radToDeg(2 * Math.atan(0.466 / camera.aspect)), standard, 106)
-      : standard;
+    const fov =
+      readingFov ??
+      (classroomSeat
+        ? T.MathUtils.clamp(
+            T.MathUtils.radToDeg(2 * Math.atan(0.466 / camera.aspect)),
+            standard,
+            106,
+          )
+        : standard);
     if (fov !== camera.fov) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
