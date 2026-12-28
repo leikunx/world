@@ -1,3 +1,4 @@
+import { libraryExitHint, libraryExitPath } from "./library-exit";
 import { skipsNanguangStairBend } from "./nanguang-trail";
 import {
   describeFengtingWalk,
@@ -180,6 +181,7 @@ export function walkingSurvey(g: Game) {
 // Otherwise shifting a sample by a few centimetres while following the
 // very same path can clip the safety margin at a wall and trigger a replan.
 const divisions = (length: number) => (length > 80 ? 1 : Math.max(1, Math.ceil(length / 8)));
+const routeClearance = 0.72;
 function roadClear(plan: Game, from: WalkPoint, to: WalkPoint, starting = false) {
   return guidedClear(plan, from, to, starting, true);
 }
@@ -197,7 +199,7 @@ export function walkClear(
   to: WalkPoint,
   starting = false,
   preferPaving = false,
-  clearance = 0.72,
+  clearance = routeClearance,
 ) {
   if (from.floor || to.floor) {
     if (!plan.walks) return false;
@@ -402,11 +404,16 @@ export function* walkingRoute(
       ? yield* exitPath(plan, g.subject, support)
       : [];
   if (!stairs) return;
-  const start = stairs.at(-1) ?? { x: g.subject.x, z: g.subject.z };
+  const exit =
+    !g.underground && !stairs.length
+      ? yield* libraryExitPath(g.subject, (a, b, starting) => walkClear(plan, a, b, starting))
+      : [];
+  if (!exit) return;
+  const start = exit.at(-1) ?? stairs.at(-1) ?? { x: g.subject.x, z: g.subject.z };
   if (!g.underground && throughFengtingWallGap(start)) return;
   if (g.underground && isBoreWalkPoint(id)) return stairs.concat(walkWithinBore(start, id));
   const route = yield* outside(plan, start, g.underground, stop, id, !!nearTraffic);
-  if (route) return stairs.concat(route);
+  if (route) return stairs.concat(exit, route);
 }
 
 function* outside(
@@ -660,6 +667,8 @@ export class WalkingGuide {
         : "前路受阻，正在查找步行绕路";
   }
   get crossingHint() {
+    const exit = libraryExitHint(this.g.subject);
+    if (exit) return exit;
     if (
       this.following &&
       !this.yielding &&
@@ -818,6 +827,33 @@ export class WalkingGuide {
       this.lengths[i] = d;
       if (i > 0) d += distance(this.line[i]!, this.line[i - 1]!);
     }
+  }
+  private obstaclesRequireReplan(from: Point) {
+    const obstacles = this.g.obstacles;
+    if (obstacles.length === this.obstacleCount) return false;
+    if (!this.following || obstacles.length < this.obstacleCount) return true;
+
+    // Static obstacle lists are append-only. Late transit furniture can
+    // extend the shared index far away from the route in use.
+    const added = obstacles.slice(this.obstacleCount);
+    this.obstacleCount = obstacles.length;
+    this.plan.kerbHeight = this.g.kerbHeight;
+    for (let i = this.index; i < this.line.length; i++) {
+      const to = this.line[i]!;
+      const left = Math.min(from.x, to.x) - routeClearance;
+      const right = Math.max(from.x, to.x) + routeClearance;
+      const front = Math.min(from.z, to.z) - routeClearance;
+      const back = Math.max(from.z, to.z) + routeClearance;
+      if (
+        added.some(
+          ({ x, z, w, d }) =>
+            x + w / 2 >= left && x - w / 2 <= right && z + d / 2 >= front && z - d / 2 <= back,
+        )
+      )
+        return true;
+      from = to;
+    }
+    return false;
   }
   private trafficWait = 0;
   private clearBypass(from: Point, to: Point, starting: boolean) {
@@ -1039,7 +1075,7 @@ export class WalkingGuide {
     if (this.detour && this.remaining! < this.explainUntil) this.detour = undefined;
     if (
       this.plan.obstacles !== this.g.obstacles ||
-      this.obstacleCount !== this.g.obstacles.length ||
+      this.obstaclesRequireReplan(p) ||
       this.plan.footbridge !== this.g.footbridge ||
       this.plan.walks !== this.g.walks ||
       distance(this.plan.car, this.g.car) > 0.1 ||

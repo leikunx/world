@@ -1,3 +1,4 @@
+import { libraryAddressPlace, haiyunLibraryKey } from "../src/pages/home/library-address";
 import { expect, test } from "bun:test";
 import { haiyunStudentApproach } from "../../backend-service/landmarks";
 import { siteById } from "../../backend-service/social-sites";
@@ -50,7 +51,8 @@ test("双塔会合点落在教学楼一层穿廊，正对院内通道且无额�
 test("按照片特征、主西门会合和资料编号找到各自的卡片", () => {
   for (const [key, ...queries] of [
     [teachingMeetingKey, "双塔穿廊", "双圆塔", "双塔下见", "厦大学生公寓题字"],
-    [buildingKey, "097", "曾厝垵学生公寓教学楼（分馆）", "海韵学生公寓分馆"],
+    [buildingKey, "097", "曾厝垵学生公寓教学楼（分馆）"],
+    [haiyunLibraryKey, "海韵学生公寓分馆"],
     [mainGateKey, "143", "学生公寓主入口", "公寓主门会合", "学生公寓主门会合点"],
     [westGateKey, "347", "海韵学生公寓西门", "西门会合", "学生公寓西门会合点"],
     [haiyunStudentStop.key, "330", "海韵学生公寓生活区"],
@@ -86,7 +88,7 @@ test("普通教学楼、主门、生活区和西门保留原路线及身份，�
   const arch = entry(teachingMeetingKey);
   const teaching = entry(buildingKey);
   const baseline = campusPlaces.find((place) => place.key === buildingKey)!;
-  expect(teachingAddressPlace(baseline)).toEqual(teaching);
+  expect(libraryAddressPlace(teachingAddressPlace(baseline)!)).toEqual(teaching);
   expect(publicMap(teaching)).toMatch(/390034$/);
   expect(walkStart(teaching)).toEqual(walkStart(baseline));
   expect(walkTarget(teaching)).toEqual(walkTarget(baseline));

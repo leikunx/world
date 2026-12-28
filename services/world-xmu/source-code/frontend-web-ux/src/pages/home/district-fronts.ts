@@ -1,3 +1,6 @@
+import { haiyunIndoorLocation } from "./haiyun-indoor-location";
+import { haiyunWingStampAt, isHaiyunWingStamp } from "./haiyun-wing-stamps";
+import { haiyunWingForKey } from "./haiyun-wings";
 import { teachingPassageHint } from "./teaching-passage";
 import { xiliLandingHint } from "./xili-landing";
 import { haiyunLocation, teachingFrontLocation } from "./haiyun-location";
@@ -49,6 +52,10 @@ export const districtFronts = {
   directionOnly: fengtingReferenceKey,
   haiyunLocation,
   teachingFrontLocation,
+  haiyunIndoorLocation,
+  haiyunWingStampAt,
+  haiyunWingForKey,
+  isHaiyunWingStamp,
   teachingPassageHint,
   xiliLandingHint,
   xiliGateStatusAt,

@@ -181,7 +181,9 @@ test("parachuting, saving, resuming and relaunching work on the terrace and cano
 test("the branch keeps its interior name and roof, and leaves the old seafront plot", async () => {
   const site = campusPlaces.find((p) => p.key === "b390034")!;
   for (const name of [...teachingAliases, site.name, "海韵学生公寓图书馆"])
-    expect(searchPlaces(name, "")[0]?.key, name).toBe(site.key);
+    expect(searchPlaces(name, "")[0]?.key, name).toBe(
+      /分馆|图书馆/.test(name) ? "haiyun-library" : site.key,
+    );
   expect(site.view).toBe("?scene=" + teachingScene.id);
   const start = walkStart(site);
   const [fromGuide] = walkFromScene(teachingScene, 1);

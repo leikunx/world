@@ -47,6 +47,28 @@ export function inStampPorch(porch: StampPorch, x: number, z: number) {
   return front >= porch.start && front <= porch.end && Math.abs(across) <= porch.halfWidth;
 }
 
+// Use the same rounded frontage for walking controls and the hall stamp.
+// u is the absolute east-west offset, v points out of the two south doors.
+export function insideFirstHall(u: number, v: number) {
+  if (u > 22 || v < -12) return false;
+  if (v <= 12) return true;
+  // The central facade follows tangent segments. Both deep side openings
+  // continue into the first hall past the line of the main floor slab.
+  if (u <= 12.24 + 1.36) {
+    const x = Math.min(4, Math.round(u / 2.72)) * 2.72;
+    const curve = 12 + 2.4 * (x / 12.24) ** 2;
+    if (v <= curve + ((u - x) * (4.8 * x)) / 12.24 ** 2) return true;
+  }
+  return v <= 15 && Math.abs(u - 17.25) <= 1.69;
+}
+
+export const firstDiningStamp = "b390040";
+export function firstDiningApproach(hall: { x: number; z: number }, x: number, z: number) {
+  const u = Math.abs(x - hall.x),
+    v = z - hall.z;
+  return insideFirstHall(u, v) || (v >= 15 && v <= 20.25 && Math.abs(u - 17.25) < 1.69);
+}
+
 export const stops = [
   { x: -745.8, z: -510, name: "大南校门", en: "Danan Gate" },
   { x: -541, z: -241, name: "芙蓉湖", en: "Furong Lake" },

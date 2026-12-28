@@ -8,16 +8,17 @@ import {
   Scene,
   Vector3,
 } from "three";
+import { apartmentWalk } from "../src/pages/home/apartment-walk";
 import { twinPortal } from "../src/pages/home/apartment-portal";
 import { Campus } from "../src/pages/home/campus";
 import { Game } from "../src/pages/home/game";
 import { physicsRoom } from "../src/pages/home/physics-seat-plan";
 import { apartments } from "../src/pages/home/public-places";
 import { terrainHeight } from "../src/pages/home/relief";
-import { teachingPassage } from "../src/pages/home/teaching-passage";
+import { galleryDepth, teachingPassage } from "../src/pages/home/teaching-passage";
 import { teachingSigns } from "../src/pages/home/teaching-signs";
 import { traceSteps } from "../src/pages/home/walking-exit";
-import { teachingPoint } from "../src/pages/home/zengcuoan-plan";
+import { archAxis, archStart, teachingPoint } from "../src/pages/home/zengcuoan-plan";
 import { zengcuoanTeaching } from "../src/pages/home/zengcuoan-teaching";
 
 function eye(u: number, v: number, elevation?: number) {
@@ -31,6 +32,7 @@ for (const high of [false, true]) {
     const scene = new Scene();
     const c = new Campus(scene, game, high);
     twinPortal(c, terrainHeight);
+    apartmentWalk(c);
     zengcuoanTeaching(c);
 
     const material = new MeshBasicMaterial();
@@ -72,12 +74,32 @@ for (const high of [false, true]) {
       {
         id: "teaching-arch-stair",
         from: eye(9.3, 12.25),
-        lines: ["二楼 203", "出拱后左转"],
+        lines: ["二楼 203", "到绿线左转"],
       },
       {
         id: "teaching-return-arch",
         from: eye(0, 6.8, apartments.floor),
-        lines: ["← 双塔拱门", "往海韵学生公寓西门"],
+        lines: ["教学楼出口", "到绿线再左转", "通往分馆、公寓西门"],
+      },
+      {
+        id: "teaching-pier-detour",
+        from: eye(3.085, 9.35),
+        lines: ["绿线 →"],
+      },
+      {
+        id: "teaching-arch-exit",
+        from: eye(7.35, galleryDepth),
+        lines: ["教学楼出口 →", "穿拱进入前院"],
+      },
+      {
+        id: "teaching-court-branch",
+        from: eye(archAxis, archStart),
+        lines: ["分馆", "绕过车架再右转"],
+      },
+      {
+        id: "teaching-court-classroom",
+        from: eye(1.5, 31),
+        lines: ["教学楼 →", "穿双塔拱门"],
       },
       {
         id: "teaching-203-timetable",
@@ -108,7 +130,30 @@ for (const high of [false, true]) {
         }
       }
     }
-    expect(labels.size).toBe(11);
+    expect(labels.size).toBe(19);
+
+    const line = scene.getObjectByName("teaching-passage-line")!;
+    for (const [a, b] of [
+      [
+        [0, 8.8],
+        [0, galleryDepth],
+      ],
+      [
+        [0, galleryDepth],
+        [archAxis, galleryDepth],
+      ],
+      [
+        [archAxis, galleryDepth],
+        [archAxis, archStart - 0.1],
+      ],
+    ] as const) {
+      for (let i = 0; i <= 12; i++) {
+        const u = a[0] + ((b[0] - a[0]) * i) / 12;
+        const v = a[1] + ((b[1] - a[1]) * i) / 12;
+        const ray = new Raycaster(eye(u, v), new Vector3(0, -1, 0));
+        expect(ray.intersectObject(line).length, u + ", " + v).toBeGreaterThan(0);
+      }
+    }
 
     const route: import("../src/pages/home/walking-exit").WalkPoint[] =
       Object.values(teachingPassage);

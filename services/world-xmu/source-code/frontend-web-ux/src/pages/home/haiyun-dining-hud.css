@@ -1,0 +1,102 @@
+#haiyunDining {
+  position: absolute;
+  z-index: 6;
+  bottom: calc(var(--bottom) + 94px);
+  left: 50%;
+  display: flex;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+#haiyunDining[hidden],
+#haiyunDining [hidden] {
+  display: none;
+}
+
+#haiyunDiningStatus,
+#haiyunDiningArrow,
+#haiyunDining button {
+  color: #fff6e1;
+  border: 1px solid #fff5;
+  border-radius: 24px;
+  background: #2d261fee;
+  font:
+    650 0.88rem/1.35 system-ui,
+    sans-serif;
+  text-align: center;
+}
+
+#haiyunDiningStatus {
+  padding: 7px 11px;
+}
+
+#haiyunDiningArrow {
+  display: grid;
+  width: 1.8rem;
+  height: 1.8rem;
+  place-items: center;
+  color: #f2d46c;
+  font-size: 1.04rem;
+}
+
+#haiyunDining button {
+  min-height: 44px;
+  padding: 0 13px;
+  touch-action: manipulation;
+  pointer-events: auto;
+}
+
+#haiyunDining #haiyunDiningAction {
+  background: #f5dbad;
+  color: #322517;
+}
+
+#haiyunDining button:focus-visible {
+  outline: 2px solid #f2d46c;
+  outline-offset: 2px;
+}
+
+#hud[data-haiyun-dining-carrying] :is(#bike, #flight),
+#hud[data-haiyun-dining-seat] :is(.walkHints, #changeCar) {
+  display: none;
+}
+
+body.mobile #haiyunDining {
+  bottom: calc(var(--bottom) + 146px);
+}
+
+body.mobile #hud[data-haiyun-dining-seat] #stick {
+  display: none !important;
+}
+
+body.mobile #hud[data-haiyun-dining-seat] #actions {
+  bottom: calc(var(--bottom) + 88px);
+}
+
+#hud[data-haiyun-dining-seat] #haiyunDining {
+  bottom: var(--bottom);
+  max-width: calc(100% - var(--left) - var(--right));
+}
+
+body:not(.mobile) #hud[data-haiyun-dining-seat] #haiyunDining {
+  left: var(--left);
+  transform: none;
+  justify-content: flex-start;
+}
+
+@media (max-width: 390px) {
+  #hud[data-haiyun-dining-seat] #haiyunDiningStatus {
+    flex-basis: 100%;
+    padding-block: 5px;
+  }
+
+  #hud[data-haiyun-dining-seat] #haiyunDining button {
+    padding-inline: 10px;
+  }
+}

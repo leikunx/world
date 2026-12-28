@@ -1,3 +1,11 @@
+import { haiyunLibraryPlace, libraryAddressPlace, libraryAddressTarget } from "./library-address";
+import { haiyunWingPlace, haiyunWingPlaces, haiyunWingTarget } from "./haiyun-wings";
+import {
+  haiyunDiningAddress,
+  haiyunDiningTarget,
+  canonicalHaiyunDiningKey,
+} from "./haiyun-dining-address";
+import { haiyunServiceHistory } from "./haiyun-services";
 import {
   teachingArchPlace,
   teachingAddressPlace,
@@ -226,6 +234,12 @@ function playable(p: Place): Place {
       dz = dining.z - dining.sourceZ;
     return { ...p, x: p.x + dx, z: p.z + dz, walk: [p.walk[0]! + dx, p.walk[1]! + dz] };
   }
+  // The AED record retains the university map coordinates. The only
+  // walk action on its card is to the host building's exterior.
+  if (p.key === "p395595") {
+    const host = apartmentVisits.find((visit) => visit.key === "haiyun-16")!;
+    return { ...p, walk: host.walk, look: host.look, pitch: host.pitch };
+  }
   // Leave the university pin in place. Its old walk point is 0.70 m
   // from the wall of the south wing, inside the route planner's margin.
   if (p.key === "p1585153") {
@@ -393,7 +407,10 @@ export const apartmentVisits: Place[] = Array.from(new Set(apartmentNumbers))
   });
 
 export const campusPlaces: Place[] = [
-  ...records.map(playable).map(atDining),
+  ...records
+    .map(playable)
+    .map(atDining)
+    .map((p) => haiyunDiningAddress(p) ?? p),
   ...haibinDorms,
   ...apartmentVisits,
   gardenVisit,
@@ -542,7 +559,11 @@ function directoryEntry(p: Place): Place {
 }
 useDistrictFronts(districtFronts);
 export const directoryPlaces: Place[] = [
-  ...campusPlaces.filter((p) => canonicalFurongPlaceKey(p.key) === p.key).map(directoryEntry),
+  ...campusPlaces
+    .filter(
+      (p) => canonicalFurongPlaceKey(p.key) === p.key && canonicalHaiyunDiningKey(p.key) === p.key,
+    )
+    .map(directoryEntry),
   ...furongStorefronts
     .filter((front) => !campusPlaces.some((p) => p.key === front.key))
     .map((front) =>
@@ -603,8 +624,13 @@ export const directoryPlaces: Place[] = [
   nanputuoStop,
   ...haiyunAddressPlaces,
   teachingArchPlace,
+  haiyunLibraryPlace,
+  ...haiyunWingPlaces,
   ...northPlaces,
-].map((p: Place) => teachingAddressPlace(p) ?? haiyunAddressPlace(p) ?? p);
+].map((p: Place) => {
+  const entry = teachingAddressPlace(p) ?? haiyunAddressPlace(p) ?? p;
+  return libraryAddressPlace(entry) ?? haiyunWingPlace(entry) ?? entry;
+});
 
 export function walkStart(p: Place) {
   const x = p.walk[0]!,
@@ -616,7 +642,11 @@ export function walkStart(p: Place) {
 // The map and passport share the same pedestrian destination. A junction
 // ends the guided portion, while a direct visit starts at the actual door.
 export function walkTarget(p: Place, direct = false): WalkTarget {
-  const teaching = teachingAddressTarget(p);
+  const teaching =
+    teachingAddressTarget(p) ??
+    libraryAddressTarget(p) ??
+    haiyunWingTarget(p) ??
+    haiyunDiningTarget(p.key);
   if (teaching) return teaching;
   const housing = northTarget(p.key) ?? haiyunAddressTarget(p);
   if (housing) return housing;
@@ -728,6 +758,7 @@ function normalized(s: string) {
     .replace(/0+(?=\d)/g, (m, i, v) => (i && /\d/.test(v[i - 1]) ? m : ""));
 }
 type DirectoryHistory = {
+  related?: Place["related"];
   name: string;
   aliases: readonly string[];
   kind: string;
@@ -737,6 +768,7 @@ type DirectoryHistory = {
   additionalOrigin?: { label: string; url: string };
 };
 const historyCards: readonly DirectoryHistory[] = [
+  ...haiyunServiceHistory,
   tunnelCafeHistory,
   eaCoffeeHistory,
   westParcelStatus,

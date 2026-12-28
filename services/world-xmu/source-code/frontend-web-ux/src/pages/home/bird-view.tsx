@@ -1,4 +1,7 @@
 /** @jsxImportSource ../../shared/dom */
+import { canonicalHaiyunDiningKey } from "./haiyun-dining-address";
+import { haiyunServiceRelated } from "./haiyun-services";
+import { haiyunLibraryKey } from "./library-address";
 import { furongTunnelKey, tunnelDirectoryStops } from "./tunnel-directory";
 import { isArchivalNumberedBuilding } from "./numbered-building-presentation";
 import { canonicalFurongPlaceKey } from "./furong-facilities";
@@ -139,6 +142,9 @@ function Explorer() {
         <div id="tunnelChoices" role="group" aria-label="选择隧道会合点" hidden />
         <div className="birdLinks">
           <button id="birdRelated" hidden />
+          <button id="birdLibraryDoor" hidden>
+            分馆南门
+          </button>
           <button id="birdWalk">在此步行</button>
           <button id="birdPoint">指引方向</button>
           <button id="birdScene">取景</button>
@@ -161,14 +167,13 @@ function Explorer() {
   );
 }
 
+const canonicalPlaceKey = (key: string) => canonicalHaiyunDiningKey(canonicalFurongPlaceKey(key));
 const bookmarkKey = "world-xmu:stars:v1";
 function bookmarks() {
   try {
     const data = JSON.parse(localStorage.getItem(bookmarkKey) ?? "[]");
     if (Array.isArray(data))
-      return new Set<string>(
-        data.filter((v) => typeof v === "string").map(canonicalFurongPlaceKey),
-      );
+      return new Set<string>(data.filter((v) => typeof v === "string").map(canonicalPlaceKey));
   } catch {
     /* local storage may be unavailable in private tabs */
   }
@@ -333,6 +338,13 @@ export function birdView(
         /* Straight-line labels remain valid offline. */
       });
   }
+  let relatedKey: string | undefined;
+  function showRelated(link?: Place["related"]) {
+    const button = el("birdRelated");
+    relatedKey = link?.key;
+    button.hidden = !link;
+    button.textContent = link?.label ?? "";
+  }
   function choose(
     p?: Place,
     query = "",
@@ -347,9 +359,8 @@ export function birdView(
     fold(true);
     selected = p;
     tunnelChoices(p);
-    const related = el("birdRelated");
-    related.hidden = !p?.related;
-    related.textContent = p?.related?.label ?? "";
+    showRelated(p ? (haiyunServiceRelated(p.key, !!service) ?? p.related) : undefined);
+    el("birdLibraryDoor").hidden = p?.key !== "b390034";
     el("birdDetails").hidden = !p;
     el("birdTip").hidden = !!p;
     if (!p) return;
@@ -434,7 +445,7 @@ export function birdView(
       el("birdWalk").textContent = "在画前步行";
       el("birdScene").textContent = "看墙绘";
     }
-    if (p.key === "stop-17") el("birdScene").textContent = "看双塔教学楼";
+    if (p.key === "stop-17") el("birdScene").textContent = "看公寓主门";
     el("birdPoint").textContent = game.walkingOnGround
       ? cafe
         ? "导航到楼外"
@@ -468,6 +479,7 @@ export function birdView(
     el("birdTip").hidden = true;
     el("birdName").textContent = history.name;
     el("birdKind").textContent = history.label;
+    showRelated(history.related);
     const hint = el("birdAlias");
     hint.textContent = history.hint;
     hint.hidden = false;
@@ -559,8 +571,12 @@ export function birdView(
     star("birdStarred", favorites);
     find();
   };
+  el("birdLibraryDoor").onclick = () => {
+    choose(directoryPlaces.find((p) => p.key === haiyunLibraryKey));
+    el("birdStar").focus();
+  };
   el("birdRelated").onclick = () => {
-    const key = selected?.related?.key;
+    const key = relatedKey;
     const place = key && directoryPlaces.find((p) => p.key === key);
     if (place) {
       choose(place);
@@ -852,9 +868,8 @@ export function birdView(
         if (history) showHistory(history);
         else
           choose(
-            directoryPlaces.find(
-              (p) => p.key === canonicalFurongPlaceKey(site) || p.name === site,
-            ) ?? searchPlaces(site, "")[0],
+            directoryPlaces.find((p) => p.key === canonicalPlaceKey(site) || p.name === site) ??
+              searchPlaces(site, "")[0],
             site,
           );
       }

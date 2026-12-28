@@ -1,3 +1,4 @@
+import { haiyunRoomAt, haiyunRoomDoorAt, haiyunLibraryLook } from "./haiyun-rooms";
 import { chemistryLinkRecovery } from "./chemistry-link-status";
 import { atSanjiaPlaza } from "./sanjia-plaza-location";
 import { sanjiaPlazaStopId } from "./sanjia-plaza";
@@ -136,11 +137,16 @@ export class Game {
     pitch: number;
     height: number;
     roomView: boolean;
+    saveWalkingView: boolean;
   };
   get seated() {
     return !!this.aisle;
   }
-  occupy(chair: Point & { y: number; yaw: number }, view: number, pitch: number) {
+  occupy(
+    chair: Point & { y: number; yaw: number; rememberWalkingView?: boolean },
+    view: number,
+    pitch: number,
+  ) {
     if (!this.seated && !this.walkingOnGround) return;
     this.aisle ??= {
       player: { ...this.player },
@@ -148,6 +154,9 @@ export class Game {
       pitch: this.pitch,
       height: chair.y,
       roomView: this.roomView,
+      // Reload resumes on the aisle. Keep its eligible walking view, never
+      // a temporary seat camera, when the reading room requests it.
+      saveWalkingView: !!chair.rememberWalkingView && this.roomView && this.canPersistRoomView,
     };
     this.aisle.height = chair.y;
     this.player = { x: chair.x, z: chair.z, yaw: -chair.yaw };
@@ -218,6 +227,7 @@ export class Game {
     if (this.boating) return "靠岸后可骑摩托";
     if (this.falling) return "请先重新腾云";
     if (this.onRoof) return "屋顶只能步行或腾云";
+    if (this.indoorRoom) return "室内请步行，走到门外可骑车";
     if (this.footSupport) return "请走到室外平地再骑车";
     if (this.onBridge) return this.bridgeName + "请步行通过";
     if (!this.biking && !this.flying) {
@@ -303,11 +313,27 @@ export class Game {
   private get canPersistRoomView() {
     return this.walkingOnGround && !this.onOverpass && !this.firstPerson && !this.onOuting;
   }
+  get indoorRoom() {
+    const { x, z } = this.player;
+    if (x < 1044 || x > 1290 || z < -469 || z > -270 || !this.walkingOnGround) return;
+    return haiyunRoomAt(x, z, this.height);
+  }
+  get dismountHint() {
+    if (!this.biking || this.flying) return;
+    const { x, z } = this.player;
+    const entry = haiyunRoomDoorAt(x, z, this.height);
+    if (entry) return "请先下车 · 步行进入" + entry.room.name;
+  }
   get canWalkView() {
     const support = this.footSupport;
     // A user-selected eye view survives the last riser. Never pop back
     // to the chase camera just because a platform has floor number zero.
-    return !!(support?.floor || support?.deck.count || (this.roomView && this.walkingOnGround));
+    return !!(
+      support?.floor ||
+      support?.deck.count ||
+      this.indoorRoom ||
+      (this.roomView && this.walkingOnGround)
+    );
   }
   hoodView = false;
   changeView() {
@@ -315,7 +341,18 @@ export class Game {
       this.hoodView = !this.hoodView;
       this.recenter();
     } else if (this.flying || this.biking || this.boating) this.firstPerson = !this.firstPerson;
-    else if (this.canWalkView) this.roomView = !this.roomView;
+    else if (this.canWalkView) {
+      this.roomView = !this.roomView;
+      if (this.roomView) {
+        const { x, z } = this.player;
+        const aim = haiyunLibraryLook(x, z, this.height, this.view);
+        if (aim) {
+          this.view = aim.view;
+          this.pitch = aim.pitch;
+          this.manualView = 1.8;
+        }
+      }
+    }
   }
   // Temporary camera clearance, never part of the saved control mode.
   closeCamera = false;
@@ -533,6 +570,14 @@ export class Game {
   private collides(x: number, z: number, r: number, height: number, allowWater: boolean) {
     if (this.busAt?.(x, z, r, height)) return true;
     if (height === 0) {
+      if (
+        (this.biking || this.driving) &&
+        !this.flying &&
+        x > 1044 &&
+        z < -270 &&
+        haiyunRoomAt(x, z)
+      )
+        return true;
       if (this.footbridge?.obstructs(x, z, r)) return true;
       if (this.walks?.nearby(x, z)) {
         const deck = this.walks.sample(x, z);
@@ -906,6 +951,7 @@ export class Game {
   get flightBlockedReason() {
     if (this.seated) return "请先起身";
     if (this.driving) return "请先下车再腾云";
+    if (this.indoorRoom) return "室内请步行，走到门外可腾云";
     if (
       this.underground ||
       (!this.flying && !this.onRoof && underLingyun(this.player.x, this.player.z))
@@ -1638,7 +1684,9 @@ export class Game {
       ...(this.biking ? { biking: true } : {}),
       ...(this.falling && this.resumeWing ? { resumeWing: true } : {}),
       ...(this.firstPerson ? { firstPerson: true } : {}),
-      ...(this.roomView && this.canPersistRoomView ? { roomView: true as const } : {}),
+      ...((this.aisle?.saveWalkingView ?? (this.roomView && this.canPersistRoomView))
+        ? { roomView: true as const }
+        : {}),
       ...(this.hoodView && this.driving ? { hoodView: true as const } : {}),
       ...(this.boating ? { boating: true } : {}),
       ...(this.roofY !== undefined ? { rooftop: true } : {}),
@@ -1820,7 +1868,8 @@ export class Game {
         return;
       }
       // Older saves can have a motorcycle on a formerly flat doorstep.
-      if (support && saved.biking) saved = { ...saved, biking: false, firstPerson: false };
+      if (saved.biking && (support || haiyunRoomAt(x, z)))
+        saved = { ...saved, biking: false, firstPerson: false };
       this.storey = support?.floor ?? 0;
     }
     const insideTunnel = inPassage(saved.player.x, saved.player.z) && !saved.onOverpass;

@@ -1,0 +1,67 @@
+#readingVisit {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  left: 50%;
+  bottom: calc(var(--bottom) + 108px);
+  transform: translateX(-50%);
+  border: 1px solid #fff1ca47;
+  border-radius: 24px;
+  padding: 4px;
+  color: #fff6de;
+  background: #193131f2;
+  box-shadow: 0 5px 20px #17272554;
+}
+#readingHint {
+  padding: 7px 13px;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: center;
+}
+#readingVisit button {
+  min-height: 44px;
+  padding: 0 11px;
+  border-radius: 22px;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  touch-action: manipulation;
+}
+#readingVisit :is(#readingSit, #readingStand) {
+  background: #f0d6a2;
+  color: #1a3633;
+}
+#readingVisit button:hover {
+  box-shadow: inset 0 0 0 2px #8ac4b8;
+}
+#readingVisit button:focus-visible {
+  outline: 2px solid #fff4cf;
+  outline-offset: 1px;
+}
+#readingVisit kbd {
+  color: inherit;
+}
+body.mobile #readingVisit {
+  bottom: calc(var(--bottom) + 154px);
+}
+#hud[data-reading-seat] :is(#actions, .walkHints, #changeCar) {
+  display: none;
+}
+body.mobile #hud[data-reading-seat] #stick {
+  display: none !important;
+}
+#hud[data-reading-seat] #readingVisit {
+  bottom: calc(var(--bottom) + 58px);
+}
+@media (max-width: 560px) {
+  #readingVisit button {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+}

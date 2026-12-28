@@ -1,5 +1,7 @@
 import { table } from "./social-table";
 import {
+  firstDiningApproach,
+  firstDiningStamp,
   inStampPorch,
   haiyunStudentApproach,
   haiyunStudentArrival,
@@ -58,6 +60,7 @@ for (const s of sites) {
 export function metres(s: Site, p: Point3) {
   const { x, z } = p;
   if (p.y > s.ceiling) return Infinity;
+  if (s.key === firstDiningStamp) return firstDiningApproach(table.firstHall, x, z) ? 0 : Infinity;
   const porch = table.porches[s.key];
   if (porch) return inStampPorch(porch, x, z) ? 0 : Infinity;
   if (s.key === haiyunStudentKey) return haiyunStudentApproach(x, z) ? 0 : Infinity;

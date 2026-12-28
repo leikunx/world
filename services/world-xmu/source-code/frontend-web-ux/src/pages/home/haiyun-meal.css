@@ -1,0 +1,113 @@
+#haiyunMeal {
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 28px));
+  max-height: 88dvh;
+  padding: clamp(16px, 4vw, 26px);
+  overflow: auto;
+  color: #2d261e;
+  border: 1px solid #c8b799;
+  border-radius: 16px;
+  background: #faf2e4;
+  box-shadow: 0 16px 52px #24180f66;
+  color-scheme: light;
+  touch-action: pan-y;
+}
+
+#haiyunMeal::backdrop {
+  background: #201914a8;
+}
+
+#haiyunMeal h2 {
+  margin: 0 0 8px;
+  font-size: clamp(1.2rem, 5vw, 1.55rem);
+}
+
+#haiyunMeal p {
+  margin: 0 0 16px;
+  color: #514237;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+#haiyunMeal fieldset {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+#haiyunMeal legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 650;
+}
+
+#haiyunMeal label {
+  box-sizing: border-box;
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid #c7b494;
+  border-radius: 8px;
+  background: #fffaf0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#haiyunMeal label:has(input:checked) {
+  border-color: #8a4328;
+  background: #f8e3d2;
+}
+
+#haiyunMeal input {
+  margin: 0;
+  accent-color: #8a4328;
+}
+
+#haiyunMeal .haiyun-meal-status {
+  color: #733522;
+}
+
+#haiyunMeal .haiyun-meal-status:empty {
+  margin: 0;
+}
+
+#haiyunMeal .haiyun-meal-status:not(:empty) {
+  margin: 12px 0 0;
+}
+
+#haiyunMeal .haiyun-meal-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+#haiyunMeal button {
+  min-height: 44px;
+  padding: 0 14px;
+  color: inherit;
+  border: 1px solid #a69273;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#haiyunMeal button[type="submit"] {
+  color: #fff;
+  border-color: #8a4328;
+  background: #8a4328;
+}
+
+#haiyunMeal :is(button:focus-visible, label:has(input:focus-visible)) {
+  outline: 2px solid #2b5341;
+  outline-offset: 2px;
+}

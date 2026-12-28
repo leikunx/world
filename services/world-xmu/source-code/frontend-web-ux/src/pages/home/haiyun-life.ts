@@ -665,85 +665,126 @@ function secondHall(c: Campus) {
   r.finish();
 }
 
-const titles = [
-  "爱的艺术",
-  "心理与生活",
-  "人性的弱点",
-  "自卑与超越",
-  "亲密关系",
-  "真实的幸福",
-  "让时间治愈一切",
-  "情绪管理",
-  "津巴多普通心理学",
-  "感谢自己的不完美",
-  "心理学导论",
-  "分钟心理学",
-  "心理学的故事",
-  "从心开始",
-  "游戏治疗",
-  "生理心理学",
-  "视界",
-  "我们时代的神经症人格",
-];
-const covers = [
-  "#d4caba",
-  "#fff3ce",
-  "#ded0a9",
-  "#fbcc38",
-  "#e3dacc",
-  "#ebe9d0",
-  "#dbdbba",
-  "#cef2de",
-  "#dfdf94",
-  "#c2e3c8",
-  "#dce3e6",
-  "#7994d1",
-  "#242233",
-  "#f3ebe0",
-  "#81b2ee",
-  "#26283a",
-  "#ebe0c8",
-  "#f7f2dd",
+// Spine colors, title fragments and photographed shelf labels from
+// 097/海韵学生公寓图书馆/04.webp. The leftmost titles are out of focus.
+type PsychologyBook = {
+  cover: string;
+  width: number;
+  height: number;
+  title?: string;
+  label?: readonly [string, string];
+  ink?: string;
+};
+
+const psychologyBooks: PsychologyBook[] = [
+  { cover: "#d4caba", width: 0.028, height: 0.226 },
+  { cover: "#f2e8d1", width: 0.023, height: 0.218 },
+  { cover: "#e7ddc2", width: 0.024, height: 0.215 },
+  { cover: "#eec14a", width: 0.031, height: 0.25 },
+  { cover: "#b96552", width: 0.021, height: 0.219 },
+  { cover: "#eee5da", width: 0.039, height: 0.27, title: "心理学与生活" },
+  { cover: "#f5e8bf", width: 0.025, height: 0.223, title: "真实的幸福" },
+  { cover: "#dedfd3", width: 0.023, height: 0.235, title: "让时间治愈一切" },
+  { cover: "#cedee2", width: 0.023, height: 0.241, title: "让时间治愈一切" },
+  { cover: "#e7ebcc", width: 0.044, height: 0.276, title: "津巴多普通心理学" },
+  {
+    cover: "#c2ded0",
+    width: 0.027,
+    height: 0.224,
+    title: "感谢自己的不完美",
+    label: ["B84-49", "210.11"],
+  },
+  { cover: "#f6ede1", width: 0.022, height: 0.249, title: "20世纪最伟大的心理学实验" },
+  { cover: "#cbcfe2", width: 0.03, height: 0.222, title: "分钟心理学", label: ["B84-49", "182.2"] },
+  {
+    cover: "#24262b",
+    width: 0.043,
+    height: 0.265,
+    title: "心理学的故事",
+    label: ["B84-49", "411.1"],
+    ink: "#fff8dc",
+  },
+  { cover: "#f3e5d9", width: 0.038, height: 0.253, title: "从心开始", label: ["B842.6-49", "910"] },
+  { cover: "#88b5e9", width: 0.034, height: 0.268, title: "游戏治疗", label: ["B844.1", "861.2"] },
+  {
+    cover: "#252331",
+    width: 0.04,
+    height: 0.28,
+    title: "生理心理学",
+    label: ["B845", "361.11"],
+    ink: "#fff8ed",
+  },
+  { cover: "#ede3c7", width: 0.033, height: 0.247, title: "直视骄阳", label: ["B845.9", "102.1"] },
+  {
+    cover: "#f2e8d7",
+    width: 0.041,
+    height: 0.251,
+    title: "我们时代的神经症人格",
+    label: ["B846", "161.105"],
+  },
 ];
 
-// The featured psychology shelf is read at arm's length. Wrap individual
-// volumes with a single atlas of vertical spines, call labels and shelf marks.
+const spineWidth = 96;
+const spineHeight = 512;
+
+// Keep a single deferred texture for the entire row. The cropped UVs leave
+// two guard texels on each side to reduce color bleed between books.
 function bookSpines() {
-  return paint(titles.length * 80, 640, (ctx) => {
+  return paint(psychologyBooks.length * spineWidth, spineHeight, (ctx) => {
     ctx.textAlign = "center";
-    titles.forEach((title, i) => {
-      const x = i * 80 + 40;
-      ctx.fillStyle = covers[i]!;
-      ctx.fillRect(x - 40, 0, 80, 640);
-      ctx.fillStyle = "#382a241f";
-      ctx.fillRect(x - 40, 0, 7, 640);
-      ctx.fillStyle = "#f4f1ec";
-      ctx.fillRect(x - 40, 461, 80, 92);
-      ctx.fillStyle = "#252634";
-      ctx.font = "18px serif";
-      ctx.fillText("B84-" + i, x, 498);
-      ctx.fillText("41." + i, x, 527);
-      ctx.fillStyle = i === 12 || i === 15 ? "#f0eed8" : i === 8 ? "#b73726" : "#2d2430";
-      ctx.font = "bold 32px serif";
-      [...title].forEach((letter, j) => ctx.fillText(letter, x, 141 + 32 * j));
-      ctx.fillStyle = "#fffafc";
-      ctx.strokeStyle = "#44325d";
+    ctx.textBaseline = "middle";
+    psychologyBooks.forEach(({ cover, title, width, label, ink }, i) => {
+      const left = i * spineWidth;
+      const x = left + spineWidth / 2;
+      ctx.fillStyle = cover;
+      ctx.fillRect(left, 0, spineWidth, spineHeight);
+      ctx.fillStyle = "#30262036";
+      ctx.fillRect(left, 0, 5, spineHeight);
+      ctx.fillRect(left + 3, 11, 90, 2);
+      ctx.fillStyle = "#fff8e643";
+      ctx.fillRect(left + 88, 0, 8, spineHeight);
+      if (title === "津巴多普通心理学") {
+        ctx.fillStyle = "#c0ca8a";
+        ctx.fillRect(left + 5, 453, 83, 59);
+      }
+      ctx.fillStyle = "#f4f0ed";
+      ctx.fillRect(left + 5, 410, 85, 42);
+      if (label) {
+        ctx.fillStyle = "#2e2931";
+        ctx.font = "bold 15px sans-serif";
+        ctx.fillText(label[0], x, 422, 76);
+        ctx.fillText(label[1], x, 439, 76);
+      }
+
+      if (title) {
+        const letters = title.match(/20|./gu)!;
+        const step = Math.min(51, 252 / (letters.length - 1));
+        ctx.font = `700 ${Math.floor(step * 0.91)}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+        letters.forEach((letter, j) => {
+          ctx.fillStyle = title === "津巴多普通心理学" && j < 3 ? "#a3352a" : (ink ?? "#2a2630");
+          ctx.fillText(letter, x, 130 + j * step, Math.min(80, 2280 * width));
+        });
+      }
+
+      const sealY = 54 + (i % 4) * 4;
+      ctx.fillStyle = "#fff9ef";
+      ctx.strokeStyle = "#493262";
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.arc(x, 64, 36, 0, 2 * Math.PI);
+      ctx.ellipse(x, sealY, 37, 32, 0, 0, 2 * Math.PI);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = "#44325d";
-      ctx.fillText("♡", x, 68);
-      ctx.font = "12px serif";
-      ctx.fillText("心灵专架", x, 86);
+      ctx.fillStyle = "#493262";
+      ctx.font = "bold 45px sans-serif";
+      ctx.fillText("♡", x, sealY - 5, 49);
+      ctx.font = '600 12px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillText("心灵专架", x, sealY + 15);
     });
   });
 }
 
 function psychology(r: Room) {
   r.frame(6.59, 1);
-  // Place each front panel in its own atlas interval in a shared mesh.
   const positions: number[] = [],
     uv: number[] = [];
   const base = 1.316;
@@ -751,17 +792,22 @@ function psychology(r: Room) {
   for (const s of sides) r.box(s * 0.318, 1, 0, 0.028, 1.9, 0.281, birch);
   for (let k = 0; k <= 6; k++) r.box(0, base - 0.011 + (k - 4) * 0.298, 0, 0.61, 0.027, 0.314, oak);
   r.solid(0, 0, 0.657, 0.32, 1.96);
-  for (let j = 0; j < titles.length; j++) {
-    const x = (j - 8.5) * 0.0335,
-      h = 0.212 + r.rnd() * 0.067,
-      z = 0.155 - r.rnd() * 0.009;
-    r.box(x, base + 0.5 * h, z - 0.101, 0.0331, h, 0.201, covers[j]!);
+  let left = -psychologyBooks.reduce((span, { width }) => span + width, 0) / 2;
+  for (const [j, { cover, height, width }] of psychologyBooks.entries()) {
+    const x = left + width / 2;
+    const z = 0.155 - (j % 4) * 0.0022;
+    const face = width - 0.0006;
+    r.box(x, base + height / 2, z - 0.101, face, height, 0.201, cover);
     for (const k of [0, 1, 3, 0, 3, 2]) {
       const a = k % 2,
         b = k >> 1;
-      positions.push(x + (a - 0.5) * 0.0331, base + b * h, z);
-      uv.push((j + a) / titles.length, b);
+      positions.push(x + (a - 0.5) * face, base + b * height, z);
+      uv.push(
+        (j * spineWidth + (a ? spineWidth - 2 : 2)) / (psychologyBooks.length * spineWidth),
+        b,
+      );
     }
+    left += width;
   }
 
   const shape = new T.BufferGeometry();
@@ -778,7 +824,7 @@ function readingBays(c: Campus, r: Room) {
       for (let i = 0; i < 25; i++) {
         const x = i * 30.72 + 1,
           h = 134 + r.rnd() * 56;
-        ctx.fillStyle = covers[Math.floor(r.rnd() * covers.length)]!;
+        ctx.fillStyle = psychologyBooks[Math.floor(r.rnd() * psychologyBooks.length)]!.cover;
         ctx.fillRect(x, 192 - h, 29, h);
         ctx.fillStyle = "#f9f2ed";
         ctx.fillRect(x, 142, 29, 31);
@@ -873,10 +919,65 @@ function readingBays(c: Campus, r: Room) {
   r.frame();
 }
 
+function pianoBear(r: Room, x: number, golden: boolean) {
+  const fur = golden ? "#e7ae36" : "#f2e6c8";
+  const muzzle = golden ? "#f3c765" : "#fff0d1";
+  const ear = golden ? "#cd9131" : "#d6c49e";
+  const thread = golden ? "#62432b" : "#514440";
+  const satin = "#272529";
+  const lapel = "#413b3d";
+  const oval = (u: number, y: number, z: number, w: number, h: number, d: number, tint: string) =>
+    r.add(ridge, x + u, y, z, w, h, d, tint);
+
+  oval(0, 0.704, 0.845, 0.109, 0.146, 0.112, satin);
+  oval(0, 0.742, 0.943, 0.061, 0.071, 0.024, fur);
+  oval(0, 0.875, 0.867, 0.102, 0.101, 0.095, fur);
+  oval(0, 0.841, 0.936, 0.056, 0.043, 0.046, muzzle);
+  oval(0, 0.853, 0.981, 0.017, 0.01, 0.008, "#302826");
+  r.box(x, 0.838, 0.982, 0.003, 0.018, 0.003, thread);
+  for (const s of sides) {
+    oval(s * 0.079, 0.941, 0.842, 0.04, 0.045, 0.032, fur);
+    oval(s * 0.079, 0.943, 0.867, 0.025, 0.03, 0.012, ear);
+    oval(s * 0.04, 0.885, 0.953, 0.012, 0.014, 0.01, "#302824");
+    oval(s * 0.04 - 0.003, 0.889, 0.962, 0.0035, 0.004, 0.002, "#e9d8b6");
+    r.box(x + s * 0.008, 0.824, 0.979, 0.021, 0.003, 0.003, thread, 0, -s * 0.55);
+
+    r.add(ridge, x + s * 0.11, 0.718, 0.865, 0.046, 0.087, 0.051, satin, 0, s * 0.45);
+    r.add(ridge, x + s * 0.087, 0.771, 0.886, 0.029, 0.053, 0.035, "#a12d36", 0, s * 0.3);
+    oval(s * 0.135, 0.665, 0.896, 0.036, 0.033, 0.034, fur);
+    oval(s * 0.066, 0.612, 0.887, 0.064, 0.067, 0.066, satin);
+    r.add(ridge, x + s * 0.067, 0.618, 0.93, 0.033, 0.044, 0.022, lapel, 0, s * 0.38);
+    oval(s * 0.066, 0.587, 0.949, 0.052, 0.039, 0.052, muzzle);
+    oval(s * 0.066, 0.581, 0.999, 0.014, 0.011, 0.004, thread);
+    for (const toe of [-1, 0, 1])
+      oval(
+        s * 0.066 + toe * 0.012,
+        0.596 - Math.abs(toe) * 0.003,
+        0.998,
+        0.0045,
+        0.0045,
+        0.003,
+        thread,
+      );
+  }
+
+  if (golden) {
+    for (const s of sides)
+      r.box(x + s * 0.038, 0.746, 0.96, 0.053, 0.113, 0.016, "#fff3dc", s * 0.24, s * 0.38);
+  } else {
+    r.box(x, 0.797, 0.966, 0.075, 0.023, 0.022, "#dad5ce");
+    r.box(x + 0.006, 0.747, 0.971, 0.043, 0.112, 0.018, "#d9d5cf", 0, 0.09);
+    r.box(x + 0.038, 0.757, 0.953, 0.035, 0.096, 0.013, "#eee5d8", 0.35, 0.47);
+    r.box(x + 0.112, 0.931, 0.871, 0.024, 0.027, 0.007, "#eeb330", 0.35, 0.28);
+  }
+}
+
 function piano(r: Room) {
   r.frame(-0.95, -8.32);
   r.solid(0, 0.37, 1.58, 1.35, 1.34);
   r.box(0, 0.112, 0.48, 1.63, 0.04, 1.42, "#24202b");
+  r.box(0, 0.133, 1.163, 1.546, 0.004, 0.014, gold);
+  for (const s of sides) r.box(s * 0.767, 0.133, 0.503, 0.014, 0.004, 1.32, gold);
   r.box(0, 0.728, 0, 1.516, 1.214, 0.45, "#18171c");
   r.box(0, 1.343, 0.012, 1.57, 0.035, 0.494, "#342d30");
   r.box(0, 1.05, 0.239, 1.425, 0.405, 0.03, "#141516");
@@ -885,45 +986,34 @@ function piano(r: Room) {
   r.sign("厦", 0, 1.143, 0.265, 0.036, 0.031, "transparent", "#edeacf");
   r.box(0, 0.8, 0.342, 1.54, 0.135, 0.347, "#151418");
   r.box(0, 0.865, 0.393, 1.505, 0.009, 0.069, gold);
-  r.box(0, 0.481, 0.843, 0.68, 0.122, 0.406, "#3a3332");
+  r.box(0, 0.481, 0.843, 0.68, 0.122, 0.406, "#29272a");
   for (let j = -7; j <= 7; j++) r.box(j * 0.1, 0.831, 0.523, 0.099, 0.024, 0.013, "#615c59");
-  r.box(0, 0.504, 0.845, 0.698, 0.088, 0.42, "#49433f");
+  r.box(0, 0.504, 0.845, 0.698, 0.088, 0.42, "#383539");
+  r.box(0, 0.525, 1.054, 0.67, 0.004, 0.004, "#4e4748");
   r.sign("MOSEN", 0, 0.445, 1.052, 0.121, 0.028, "transparent", "#ffdfa0");
   for (const s of sides) {
     r.box(s * 0.725, 0.465, 0.407, 0.075, 0.673, 0.115, dark);
     for (const n of sides) r.box(s * 0.286, 0.293, 0.843 + n * 0.159, 0.058, 0.357, 0.055, dark);
-    const x = s * 0.151,
-      fur = s < 0 ? "#ecb22b" : "#ffefb5";
-    const ball = (u: number, y: number, z: number, size: number, h: number, tint: string) =>
-      r.add(ridge, x + u, y, z, size, h, size, tint);
-    ball(0, 0.705, 0.84, 0.121, 0.151, dark);
-    ball(0, 0.855, 0.852, 0.102, 0.101, fur);
-    ball(0, 0.826, 0.929, 0.054, 0.041, "#f8e4aa");
-    ball(0, 0.84, 0.978, 0.014, 0.009, dark);
-    r.box(x, 0.721, 0.952, 0.075, 0.153, 0.021, cream);
-    for (const b of sides) {
-      ball(b * 0.08, 0.921, 0.836, 0.039, 0.043, fur);
-      ball(b * 0.038, 0.858, 0.947, 0.008, 0.01, dark);
-      ball(b * 0.126, 0.718, 0.846, 0.044, 0.091, dark);
-      ball(b * 0.132, 0.658, 0.871, 0.04, 0.038, fur);
-      ball(b * 0.065, 0.594, 0.922, 0.061, 0.061, dark);
-      ball(b * 0.065, 0.59, 0.962, 0.051, 0.041, fur);
-      ball(b * 0.065, 0.585, 0.999, 0.017, 0.016, dark);
-      r.box(
-        x + b * 0.057,
-        0.736,
-        0.934,
-        0.048,
-        0.123,
-        0.03,
-        s > 0 ? "#ab3432" : "#5b2821",
-        0,
-        b * 0.42,
-      );
-    }
+    pianoBear(r, s * 0.151, s < 0);
   }
   r.frame();
 }
+
+function readingDeskDetails(r: Room) {
+  // Thin paper markers sit just inside the desk edges seen from the aisle.
+  for (const [x, z, yaw] of [
+    [-4.45, -3.86, -0.09],
+    [4.45, 0.29, 0.04],
+    [-3.6, 7.08, -0.08],
+  ] as const) {
+    r.box(x, 0.875, z, 0.114, 0.006, 0.079, "#f5f0de", yaw);
+    r.box(x, 0.879, z - 0.016, 0.077, 0.002, 0.004, "#8f7265", yaw);
+  }
+  r.box(4.65, 0.877, 3.99, 0.177, 0.01, 0.235, "#777164", 0.16);
+  r.box(4.65, 0.884, 3.99, 0.163, 0.005, 0.217, "#f4e8cb", 0.16);
+  r.box(4.65, 0.888, 3.99, 0.174, 0.003, 0.23, "#7b8a87", 0.16);
+}
+
 function library(c: Campus) {
   // Preserve the source schedule when rebuilding the Blender reference.
   // In play the translated GLB, furniture, collisions and sign move together.
@@ -976,6 +1066,7 @@ function library(c: Campus) {
       r.solid(s * 0.87, z, 0.9, 0.89, 0.93);
     }
   }
+  readingDeskDetails(r);
   piano(r);
   psychology(r);
   r.finish();

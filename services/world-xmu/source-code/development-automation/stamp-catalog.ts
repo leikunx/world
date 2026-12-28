@@ -1,5 +1,7 @@
 // One compact table for the browser and the installed Bun worker. The VM
 // receives coordinates, never the map generator or its scene dependencies.
+import { haiyunWingPorch } from "../frontend-web-ux/src/pages/home/haiyun-wing-stamps";
+import { haiyunWingForKey } from "../frontend-web-ux/src/pages/home/haiyun-wings";
 import { campusPlaces } from "../frontend-web-ux/src/pages/home/campus-index";
 import { travelTarget } from "../frontend-web-ux/src/pages/home/atlas";
 import { terrainHeight } from "../frontend-web-ux/src/pages/home/relief";
@@ -14,6 +16,7 @@ import {
 } from "../frontend-web-ux/src/pages/home/geography";
 import { hillsideLots } from "../frontend-web-ux/src/pages/home/hillside-lots";
 import {
+  diningCourts,
   apartmentNumbers,
   apartmentWings,
   northHousing,
@@ -221,18 +224,25 @@ export function catalog() {
   // the installed API. Preserve existing stamp keys and legacy aliases.
   const porches: Record<string, StampPorch> = {};
   for (const [key, row] of rows) {
-    const porch = northStampPorch(key);
+    const porch = northStampPorch(key) ?? haiyunWingPorch(key);
     if (porch) porches[key] = porch;
-    const address = northStampAddress(key);
+    const wing = haiyunWingForKey(key);
+    const address = wing
+      ? { name: wing.name, walkX: wing.approach.x, walkZ: wing.approach.z }
+      : northStampAddress(key);
     if (address) {
       row[1] = address.name;
       row[5] = address.walkX;
       row[6] = address.walkZ;
     }
   }
-  return { rows: [...rows.values()], aliases, legacy, shapes, porches };
+  const { x, z } = diningCourts[0];
+  const firstHall = { x, z };
+  return { rows: [...rows.values()], aliases, legacy, shapes, porches, firstHall };
 }
 export function catalogModule() {
-  const { rows, aliases, legacy, porches } = catalog();
-  return "export const table=" + JSON.stringify({ rows, aliases, legacy, porches }) + ";\n";
+  const { rows, aliases, legacy, porches, firstHall } = catalog();
+  return (
+    "export const table=" + JSON.stringify({ rows, aliases, legacy, porches, firstHall }) + ";\n"
+  );
 }

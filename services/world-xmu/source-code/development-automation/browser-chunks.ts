@@ -159,6 +159,7 @@ export function moduleGroup(id: string) {
   if (!file) return;
   // The viewer and guided cameras share the site survey. Neither needs
   // to import the playable interiors, finishes or seating controls.
+  if (/^haiyun-(indoor-)?location\.ts$/.test(file)) return "haiyun-directions";
   if (file === "arts-passage.ts" || file === "sea-front.ts") return "arts";
   if (/^arts\/(axes|terrace-plan|grounds)\.ts$/.test(file)) return "arts-plan";
   if (file === "arts/arc-stone.ts") return "arts-stone";
@@ -174,6 +175,8 @@ export function moduleGroup(id: string) {
     [
       "east-plan.ts",
       "haiyun-gate-location.ts",
+      "haiyun-room-plan.ts",
+      "teaching-passage.ts",
       "xili-plan.ts",
       "tunnel-facilities.ts",
       "hillside-lots.ts",
@@ -211,7 +214,12 @@ export function moduleGroup(id: string) {
     return "streets";
   // The opening view shares frame sizing and its draw pass. Desktop effects
   // and district shaders load when their respective views need them.
-  if (file === "quality.ts" || file === "draw-scene.ts" || file === "physics-visit.ts")
+  if (
+    file === "quality.ts" ||
+    file === "draw-scene.ts" ||
+    file === "physics-visit.ts" ||
+    file === "haiyun-visit.ts"
+  )
     return "streets";
   if (
     /^(gate-clearance|road-markings|gate-gardens|danan-gate|qunxian-gate|danan-details|danan-planting|foundation|building-grades|relief|siming-range|kindergarten-bank|kindergarten-ground|terrain|grades|noise|beach-profile|swans|atmosphere|campus|plants|gate-stone|signs)\.ts$/.test(
@@ -319,7 +327,7 @@ export function moduleGroup(id: string) {
   // dining rooms. Keep these together and leave room in the east chunk.
   // Keep the Qinye palette and Lianxing arrival coordinates with their stairs.
   if (
-    /^(campus-approaches|science-stone|science-portico|science-roof|landmark-stairs|qinye-landing|living-palette|housing-steps|stairwell|lianxing-(approach|stairs)|porch-plan|haiyun-neighbors|haiyun-life|dining-rooms|(furong|nanguang)-(counter|dining))\.ts$/.test(
+    /^(campus-approaches|science-stone|science-portico|science-roof|landmark-stairs|qinye-landing|living-palette|housing-steps|stairwell|lianxing-(approach|stairs)|porch-plan|haiyun-neighbors|haiyun-life|teaching-signs|haiyun-wing-details|dining-rooms|(furong|nanguang)-(counter|dining))\.ts$/.test(
       file,
     )
   )

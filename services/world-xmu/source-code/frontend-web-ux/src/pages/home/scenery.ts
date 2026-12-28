@@ -1,3 +1,4 @@
+import { haiyunWingDetails } from "./haiyun-wing-details";
 import { teachingStreet } from "./teaching-street";
 import { teachingSigns } from "./teaching-signs";
 import { buildWestGateDetails } from "./west-gate-details";
@@ -325,6 +326,7 @@ export function* worldSections(
   yield;
   c.lot = "海韵园";
   yield* eastCampus(c);
+  haiyunWingDetails(c);
   buildWestGateDetails(c);
   yield;
   haiyunNeighbors(c);

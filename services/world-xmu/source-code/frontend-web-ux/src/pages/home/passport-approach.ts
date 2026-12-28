@@ -1,3 +1,4 @@
+import { isHaiyunWingStamp, haiyunWingStampAt } from "./haiyun-wing-stamps";
 import { isNorthStamp, northStampAt } from "./north-stamps";
 import { haiyunStudentApproach, haiyunStudentKey } from "../../../../backend-service/landmarks";
 import { legacySites, siteById, type Site } from "../../../../backend-service/social-sites";
@@ -103,6 +104,7 @@ export function passportCandidates(
   const plaza = outdoor && atSanjiaPlaza(x, z);
   const dining = onFoot && atCanteen(x, z, supported);
   const student = outdoor && haiyunStudentApproach(x, z);
+  const wing = onFoot && x > 1000 && z < -300 ? haiyunWingStampAt(x, z) : undefined;
   if (stairs) {
     // The walkable foot path is behind Furong 1, away from its doors.
     const stamp = nearby.find(({ key }) => key === stairKey);
@@ -114,6 +116,7 @@ export function passportCandidates(
   const sites = nearby.filter(
     (site) =>
       !isNorthStamp(site.key) &&
+      (!isHaiyunWingStamp(site.key) || site.key === wing) &&
       site.key !== furongTunnelPassportKey &&
       !tunnelFacilityCard(site.key) &&
       (site.key !== haiyunStudentKey || student) &&
@@ -122,7 +125,7 @@ export function passportCandidates(
       (site.key !== canteenKey || dining) &&
       (site.key !== plazaKey || plaza),
   );
-  const local = plaza ? plazaKey : dining ? canteenKey : frontage;
+  const local = wing ?? (plaza ? plazaKey : dining ? canteenKey : frontage);
   const preferred = student && (!focus || focus === haiyunStudentKey) ? haiyunStudentKey : local;
   return { sites, preferred: sites.find(({ key }) => key === preferred) };
 }

@@ -254,6 +254,7 @@ export class Input {
   furongWater?: ReturnType<typeof import("./furong-water-hud").createFurongWaterHud>;
   get diningChair() {
     return (
+      this.haiyunDining?.chair ??
       this.furongSupper?.chair ??
       this.furongWater?.chair ??
       this.nanguangMeal?.chair ??
@@ -263,6 +264,8 @@ export class Input {
   get diningSeatActive() {
     return !!this.diningChair;
   }
+  reading?: ReturnType<typeof import("./reading-hud").createReadingHud>;
+  haiyunDining?: ReturnType<typeof import("./haiyun-dining-hud").createHaiyunDining>;
   physics?: ReturnType<typeof import("./physics-hud").createPhysicsHud>;
   qinyeSeat?: ReturnType<typeof import("./qinye-seat-hud").createQinyeSeatHud>;
   private classroomLectern?: ClassroomLectern;
@@ -469,7 +472,7 @@ export class Input {
     const mode = this.g.driving;
     const flying = this.g.flying;
     const { biking, boating, falling } = this.g;
-    const room = !!this.g.footSupport?.floor;
+    const room = this.g.seated || !!this.g.footSupport?.floor || !!this.g.indoorRoom;
     const walkView = this.g.canWalkView || !!this.diningSeatActive;
     const flightBlocked = this.g.flightBlockedReason !== undefined;
     const state = [
@@ -681,9 +684,28 @@ export class Input {
         ? nanputuoApproach(x, z)
         : undefined;
     const outdoor = this.g.walkingOnGround && !support?.floor && !this.g.underground;
-    const haiyun = outdoor
-      ? (districtVisits()?.teachingFrontLocation(x, z) ?? districtVisits()?.haiyunLocation(x, z))
-      : undefined;
+    const east = x > 990 && x < 1292 && z < -256 && z > -490 ? districtVisits() : undefined;
+    const localRoom =
+      east && (outdoor || this.g.seated)
+        ? east.haiyunIndoorLocation(x, z, support?.y ?? this.g.height)
+        : undefined;
+    const wing =
+      east && (outdoor || !!support?.deck.count)
+        ? east.haiyunWingForKey(east.haiyunWingStampAt(x, z))
+        : undefined;
+    if (
+      this.arrival?.key &&
+      districtVisits()?.haiyunWingForKey(this.arrival.key) &&
+      this.arrival.key !== wing?.key
+    ) {
+      this.arrival = undefined;
+      if (!this.waypoint?.navigate) this.waypoint = undefined;
+    }
+    const haiyun =
+      localRoom ??
+      (outdoor
+        ? (districtVisits()?.teachingFrontLocation(x, z) ?? districtVisits()?.haiyunLocation(x, z))
+        : undefined);
     const location = haiyun ?? walkingLocation(this.g, closest, outdoor);
     const walking = this.g.walkingOnGround && !this.g.underground;
     const link = walking ? chemistryLinkStatus(this.g, support) : undefined;
@@ -736,6 +758,7 @@ export class Input {
       bank?.bank.name ??
       trail?.name ??
       gate?.place.name ??
+      wing?.name ??
       haiyun?.name ??
       shijing?.name ??
       (this.arrival?.reference &&
@@ -881,7 +904,8 @@ export class Input {
       this.waypoint,
       route,
       !!this.walk && !route && !this.walk.failed,
-      link?.hint ??
+      this.g.dismountHint ??
+        link?.hint ??
         (walking && !this.navigation?.following
           ? districtVisits()?.teachingPassageHint({ x, z }, support?.floor ?? 0)
           : undefined) ??
@@ -892,7 +916,9 @@ export class Input {
         (gate && !onward && !reference ? gate.hint : undefined) ??
         (trail && !onward ? trail.hint : undefined) ??
         support?.deck.hint ??
-        arrivalHint,
+        wing?.access.hint ??
+        arrivalHint ??
+        localRoom?.hint,
       this.g.walkingOnGround ? onward : undefined,
       museum,
     );
@@ -959,6 +985,8 @@ export class Input {
       this.furongSupper?.interact() ||
       this.furongWater?.interact() ||
       this.nanguangMeal?.interact() ||
+      this.reading?.interact() ||
+      this.haiyunDining?.interact() ||
       this.physics?.interact() ||
       this.qinyeSeat?.interact()
     )
@@ -1209,6 +1237,8 @@ export class Input {
     this.furongSupper?.leave();
     this.furongWater?.leave();
     this.nanguangMeal?.leave();
+    this.reading?.reset();
+    this.haiyunDining?.reset();
     this.physics?.leave();
     this.qinyeSeat?.leave();
     this.recital?.leave();
@@ -1431,6 +1461,7 @@ export class Input {
     el("enter").onclick = this.interact;
     el("changeCar").onclick = this.changeCar;
     const flight = () => {
+      if (this.g.indoorRoom) return this.notify(this.g.flightBlockedReason!);
       if (this.g.requestRoofs?.()) return;
       if (this.world.dataset.gate === "loading") return this.notify("屋顶载入后即可腾云");
       if (this.world.dataset.gate === "error") return this.notify("屋顶载入失败，请刷新后再腾云");
@@ -1467,6 +1498,8 @@ export class Input {
         this.furongSupper?.key(e) ||
         this.furongWater?.key(e) ||
         this.nanguangMeal?.key(e) ||
+        this.reading?.key(e) ||
+        this.haiyunDining?.key(e) ||
         this.physics?.key(e) ||
         this.qinyeSeat?.key(e)
       )

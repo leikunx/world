@@ -1,3 +1,4 @@
+import { haiyunVisit } from "./haiyun-visit";
 import { physicsVisit } from "./physics-visit";
 import { updateChemistryFoliage } from "./chemistry-foliage";
 import {
@@ -480,6 +481,7 @@ async function start(
         });
     }
   }
+  const updateHaiyun = haiyunVisit(input, scene, () => invalidate());
   const updatePhysics = physicsVisit(input, scene, () => invalidate());
   let retryQinye = 0;
   let gallerySnapshot: (() => void) | undefined;
@@ -1133,6 +1135,7 @@ async function start(
   }
   const liveJourney = () => (journey?.active === false ? undefined : journey);
   const active = () =>
+    !!input.haiyunDining?.animated ||
     !!input.physics?.animated ||
     input.furongWater?.drinkProgress !== undefined ||
     input.furongSupper?.phase === "eating" ||
@@ -1165,11 +1168,11 @@ async function start(
         game.crowd?.step(Math.min(rest, 1 / 60), game);
     }
     const playing = !photo && advance(playTime, t);
-    if (playing || photo)
-      updatePhysics(
-        seconds,
-        playing && !trials?.active && !rider?.active && !social?.posingTogether,
-      );
+    if (playing || photo) {
+      const available = playing && !trials?.active && !rider?.active && !social?.posingTogether;
+      updatePhysics(seconds, available);
+      updateHaiyun(seconds, available);
+    }
     if (playing) {
       visitHall(now);
       visitGallery(now);
@@ -1236,12 +1239,14 @@ async function start(
     const water = input.furongWater;
     updateWindow?.(scene, camera.position, t, supper?.phase === "ordered");
     const hide = photo || !!social?.posingTogether || !!tennis?.localAthlete;
-    if (bottle) bottle.visible = !!water?.held && !hide && !supper?.heldTray && !supper?.tableTray;
+    const heldTray = supper?.heldTray ?? input.haiyunDining?.heldTray;
+    const tableTray = supper?.tableTray ?? input.haiyunDining?.tableTray;
+    if (bottle) bottle.visible = !!water?.held && !hide && !heldTray && !tableTray;
     const action =
-      !hide && (supper?.heldTray || supper?.tableTray || bottle?.visible)
+      !hide && (heldTray || tableTray || bottle?.visible)
         ? {
-            heldTray: supper?.heldTray,
-            tableTray: supper?.tableTray,
+            heldTray,
+            tableTray,
             eating: supper?.eating,
             bottle: bottle?.visible ? bottle : undefined,
             drinkProgress: water?.drinkProgress,
