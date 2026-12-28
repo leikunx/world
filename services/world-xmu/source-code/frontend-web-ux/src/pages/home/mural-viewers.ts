@@ -1,14 +1,17 @@
 import type { PerspectiveCamera } from "three";
 import { Crowd, Walker } from "./crowd";
 import { angleDiff, clamp, type Game, type Point } from "./game";
-import { dragonBoat } from "./mural-catalog";
-import { borePoint, boreStation, muralY, wallPoint } from "./mural-space";
+import { boreLength, borePoint, boreStation, muralY, wallPoint } from "./mural-space";
 import { tunnelFloor, tunnelYaw } from "./relief";
 import { onWalk, type Walk } from "./walking-routes";
 
 const c = Math.cos(tunnelYaw);
 const s = Math.sin(tunnelYaw);
 const [portalX, , portalZ] = borePoint(0, 0, 0);
+// Pedestrians need only the midpoint projection. Loading the full
+// illustrated directory would add a request to every campus visit.
+export const dragonBoatFrame = { station: boreLength / 2, side: 1, width: 2.135 * 1.993 };
+const dragonBoat = dragonBoatFrame;
 const [artX, artY, artZ] = wallPoint(dragonBoat, 0.5, muralY);
 const [lookX, , lookZ] = wallPoint(dragonBoat, 0.21, muralY);
 const artRight = rightAt(artX, artZ);

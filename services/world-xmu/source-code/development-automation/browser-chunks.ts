@@ -173,6 +173,8 @@ export function moduleGroup(id: string) {
   if (
     [
       "east-plan.ts",
+      "haiyun-gate-location.ts",
+      "tunnel-facilities.ts",
       "hillside-lots.ts",
       "zengcuoan-plan.ts",
       "gates.ts",
@@ -229,7 +231,7 @@ export function moduleGroup(id: string) {
   // The opening crowd and the district both use these small position tables.
   if (/^(haibin-rows|nanguang-stations)\.ts$/.test(file)) return "haibin-rows";
   if (
-    /^(pedestrians|pedestrian-(shapes|gait)|crowd(-contact)?|walking-routes|still-framing|sanjia-students)\.ts$/.test(
+    /^(pedestrians|pedestrian-(shapes|gait)|crowd(-contact)?|walking-routes|mural-viewers|still-framing|sanjia-students)\.ts$/.test(
       file,
     )
   )
@@ -253,7 +255,7 @@ export function moduleGroup(id: string) {
   // Chase and seated cameras share the opening rig, slope checks and leg IK.
   // Keep the arrival framing and its lot coordinates in the same request.
   if (
-    /^((follow|slope|chemistry|taiwan|yanwu|qinye|furong)-camera|chemistry-plinth|(lu|huaqiao)-approach|dining-(action|sit)-pose|furong-plaza|qinye-front|lot-kit)\.ts$/.test(
+    /^((follow|slope|chemistry|taiwan|yanwu|qinye|furong|tunnel)-camera|chemistry-plinth|(lu|huaqiao)-approach|dining-(action|sit)-pose|furong-plaza|qinye-front|lot-kit)\.ts$/.test(
       file,
     )
   )

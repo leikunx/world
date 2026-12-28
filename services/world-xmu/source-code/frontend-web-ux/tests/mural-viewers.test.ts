@@ -4,7 +4,7 @@ import { Crowd } from "../src/pages/home/crowd";
 import { angleDiff, Game } from "../src/pages/home/game";
 import { dragonBoat } from "../src/pages/home/mural-catalog";
 import { borePoint, boreStation, muralY, wallPoint } from "../src/pages/home/mural-space";
-import { MuralCrowd, muralGlance } from "../src/pages/home/mural-viewers";
+import { MuralCrowd, muralGlance, dragonBoatFrame } from "../src/pages/home/mural-viewers";
 import { tunnelYaw, tunnelZ } from "../src/pages/home/relief";
 
 const dt = 1 / 60;
@@ -144,4 +144,10 @@ test("a viewer resumes and leaves the sightline when the walking lens approaches
   expect(Math.hypot(viewer.x - camera.position.x, viewer.z - camera.position.z)).toBeGreaterThan(
     1.6,
   );
+});
+
+test("the viewer sight lines use the exact dragon boat catalogue frame", () => {
+  expect(dragonBoatFrame.station).toBeCloseTo(dragonBoat.station, 8);
+  expect(dragonBoatFrame.side).toBe(dragonBoat.side);
+  expect(dragonBoatFrame.width).toBe(dragonBoat.width);
 });

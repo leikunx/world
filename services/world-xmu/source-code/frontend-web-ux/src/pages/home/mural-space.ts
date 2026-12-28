@@ -31,7 +31,7 @@ export function boreRadius(y: number) {
   return ribRadius(n) + (ribRadius(n + 1) - ribRadius(n)) * t;
 }
 
-export function wallPoint(art: Mural, u: number, y: number) {
+export function wallPoint(art: Pick<Mural, "station" | "side" | "width">, u: number, y: number) {
   // Looking at the right-hand wall, screen right points back towards the canteen.
   return borePoint(
     art.station + (0.5 - u) * art.side * art.width,
