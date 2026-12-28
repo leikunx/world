@@ -1,8 +1,8 @@
-import { gradeTiles, type TerrainSelection } from "./grades";
+import { gradeTiles, sportsTurfColor, type TerrainSelection } from "./grades";
 import { waterLevels } from "./heightmap";
 import { noise } from "./noise";
 import * as T from "three";
-import { map, span, type Outline, type Pair } from "./geography";
+import { mainland, map, span, type Outline, type Pair } from "./geography";
 import type { Game } from "./game";
 
 export function surface(p: Outline, holes: Outline[] = []) {
@@ -37,27 +37,7 @@ export function* groundSections(
     mesh.receiveShadow = true;
     scene.add(mesh);
   };
-  // Continue the coast beyond the playable polygon so its survey cut line
-  // does not become an artificial straight cliff in aerial views.
-  const horizon: Outline = [
-    [163, 856],
-    [309, 997],
-    [464, 1057],
-    [667, 991],
-    [849, 1021],
-    [1128, 1188],
-    [1481, 1168],
-    [1717, 1036],
-    [2081, 1081],
-    [2850, 1322],
-    [3850, 2170],
-    [3850, -3500],
-    [-3890, -3500],
-    [-3890, -1909],
-    [-2515, -985],
-  ];
-  const shoreline = [...map.land.slice(0, -4), ...horizon];
-  const land = new T.Shape(shoreline.map(([x, z]) => new T.Vector2(x, -z)));
+  const land = new T.Shape(mainland.map(([x, z]) => new T.Vector2(x, -z)));
   const grass = terrainMaterial("#839b52");
   const plain = new T.Mesh(
     new T.ShapeGeometry(land).rotateX(-Math.PI / 2),
@@ -87,11 +67,13 @@ export function segments(
   }
 }
 // The terrain and lakes share a low-resolution contact and shoreline map.
-// The canopy loader supplies it only after the player leaves street level.
+// Share one occlusion map between a flight and the street below it.
 export const overviewShade = {
   siteMap: { value: null as T.Texture | null },
   siteWeight: { value: 0 },
+  siteContact: { value: 0 },
 };
+const sportsTurfInk = new T.Color(sportsTurfColor).toArray().join(",");
 
 // Grain and mowing bands break up large stretches of lawn and the athletics pitch.
 function terrainMaterial(color: string) {
@@ -110,7 +92,7 @@ function terrainMaterial(color: string) {
  `,
       );
     shader.fragmentShader =
-      "varying vec3 lawnWorld; varying vec2 lawn; uniform sampler2D grain, siteMap; uniform float siteWeight;\n" +
+      "varying vec3 lawnWorld; varying vec2 lawn; uniform sampler2D grain, siteMap; uniform float siteWeight, siteContact;\n" +
       shader.fragmentShader.replace(
         "#include <color_fragment>",
         `
@@ -119,6 +101,9 @@ function terrainMaterial(color: string) {
  // unlit pigment, before adding damp spots, shadows or weathering.
  vec3 groundInk=diffuseColor.rgb;
  bool vegetation=groundInk.g>1.23*groundInk.r;
+ // The original green sports surround covers the slope in one pigment.
+ // Apply the grass grain without adding face-aligned soil or mowing bands.
+ bool sportsTurf=distance(groundInk,vec3(${sportsTurfInk}))<.02;
  bool tar=groundInk.r<.235 && groundInk.b>groundInk.r*.91 && !vegetation;
  bool beach=groundInk.r>.55 && groundInk.b<groundInk.r*.431 && groundInk.b>.167;
  bool pavingStone=!vegetation && !tar && !beach && groundInk.r>1.12*groundInk.g && groundInk.r>.285 && groundInk.r<.82 && groundInk.b<groundInk.r;
@@ -136,18 +121,19 @@ function terrainMaterial(color: string) {
  diffuseColor.rgb*=vegetation?turfLight:mineralLight;
  if(tar) diffuseColor.rgb*=vec3(1.017,.98,.911)*(.9+.14*loam+.14*blades);
  if(beach) diffuseColor.rgb*=.974+.058*sin(lawn.x*14.+lawn.y*3.18+wear+variation*4.2);
- if(diffuseColor.g>1.23*diffuseColor.r)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.174,.123)*(.6+.65*variation+.28*blades),smoothstep(.12,.47,slope));
+ if(!sportsTurf && diffuseColor.g>1.23*diffuseColor.r)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.174,.123)*(.6+.65*variation+.28*blades),smoothstep(.12,.47,slope));
  if(diffuseColor.g>1.23*diffuseColor.r)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.28,.196,.083),dry*.68);
- if(diffuseColor.g>1.8*diffuseColor.r)diffuseColor.rgb*=.9+.1*step(0.,cos((lawn.x*.981+lawn.y*.193)*.58));
+ if(!sportsTurf && diffuseColor.g>1.8*diffuseColor.r)diffuseColor.rgb*=.9+.1*step(0.,cos((lawn.x*.981+lawn.y*.193)*.58));
  #ifdef USE_MAP
- if(siteWeight>.001){
+ float contact = vegetation && !sportsTurf ? max(siteWeight,siteContact) : siteWeight;
+ if(contact>.001){
   float ao=texture2D(siteMap,vMapUv).r;
   if (diffuseColor.g>1.18*diffuseColor.r) {
    float wet=smoothstep(.24,.74,loam*.62+variation*.38);
    vec3 turf=mix(vec3(.073,.177,.059),vec3(.164,.293,.074),wet)*(.72+.5*variation);
    diffuseColor.rgb=mix(diffuseColor.rgb,turf,.79*siteWeight);
   }
-  diffuseColor.rgb*=mix(vec3(1.),vec3(.96,1.,1.04)*ao,siteWeight);
+  diffuseColor.rgb*=mix(vec3(1.),vec3(.96,1.,1.04)*ao,contact);
  }
  #endif
  `,

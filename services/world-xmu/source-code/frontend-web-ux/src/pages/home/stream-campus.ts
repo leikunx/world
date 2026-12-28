@@ -242,6 +242,7 @@ export function streamCampus(scene: T.Scene, game: Game, high: boolean, canvas: 
     await nextFrame();
     scene.userData.completeGrass?.(stagedScene);
     scene.userData.clearGrass = stagedScene.userData.clearGrass;
+    scene.userData.haiyunPaths = stagedScene.userData.haiyunPaths;
     scene.userData.lightAddedMeshes?.(stagedScene);
     // The gate remains playable during shader linking and texture uploads.
     try {

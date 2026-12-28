@@ -603,47 +603,101 @@ function secondFront(c: Campus, r: Room) {
   r.floor(0, 13.1, 12.41, 2.58, 0.2, 0.2, ["#826448", "#b78c77", "#b58970", "#d6ad91"]);
 }
 
-// Arched steel screens enclose two curtained tables. Leave open approaches
-// beneath both arches, with pleats gathered at each side of the passage.
+// A thin folded sheet gives the drapes a continuous face from inside and out.
+function diningCurtain() {
+  const shape = new T.BoxGeometry(1, 1, 1, 36, 2, 1);
+  const positions = shape.getAttribute("position");
+  for (let i = 0; i < positions.count; i++) {
+    const x = positions.getX(i),
+      y = positions.getY(i),
+      z = positions.getZ(i),
+      phase = 12 * Math.PI * x + 0.24 * y,
+      fold = Math.sin(phase) * 0.38 + Math.cos(phase * 2) * 0.07;
+    positions.setXYZ(
+      i,
+      x * (0.98 - 0.04 * y),
+      y + (0.5 - y) ** 2 * (0.003 + 0.003 * Math.cos(phase)),
+      z * 0.08 + fold * (1 - 0.16 * y),
+    );
+  }
+  shape.computeVertexNormals();
+  return shape;
+}
+
+// The warm panels sit behind the steel lattice. Both arches are open and
+// the short returns leave narrow sightlines above and between the drapes.
 function alcoves(r: Room) {
-  const rust = "#994623",
-    brown = "#714028",
-    base = 2.04;
-  const arch = new T.TorusGeometry(0.79, 0.031, 6, 32, Math.PI);
-  const pleat = new T.CylinderGeometry(0.083, 0.105, 1, 8);
+  const steelFrame = "#744b36",
+    orange = "#b85b28",
+    openingOrange = "#cf702f",
+    navy = "#253142",
+    frameTop = 3.37,
+    archBase = 2.04,
+    archRadius = 0.79;
+  const arch = new T.TorusGeometry(archRadius, 0.031, 6, 32, Math.PI);
+  const cloth = diningCurtain();
+  const curtain = (x: number, z: number, width: number, top: number, color: string, yaw = 0) => {
+    const bottom = 0.086;
+    r.add(cloth, x, (top + bottom) / 2, z, width, top - bottom, 0.158, color, yaw);
+  };
   r.frame(8, -2.5);
   for (const x of [-2.81, 2.81]) {
-    r.add(arch, x, base, 0, 1, 1, 1, brown);
+    r.add(arch, x, archBase, 0, 1, 1, 1, steelFrame);
     for (const s of sides) {
-      r.box(x + s * 0.79, 1.036, 0, 0.069, 2.01, 0.069, brown);
+      r.box(x + s * archRadius, 1.036, 0, 0.069, 2.01, 0.069, steelFrame);
       r.solid(x + s * 0.719, 0, 0.267, 0.34, 2.06);
+      r.box(x + s * 1.797, 0.11, 0, 2.0, 0.058, 0.071, steelFrame);
+      curtain(x + s * 1.794, -0.132, 2.0, 3.24, orange);
+      curtain(x + s * 0.616, -0.156, 0.365, 3.219, openingOrange);
     }
     table(r, x, -2, "red", 0);
-    for (let i = -15; i < 15; i++) {
-      const u = (i + 0.5) * 0.187;
-      const opening = Math.abs(u) < 0.79;
-      const cut = opening ? base + Math.sqrt(0.79 * 0.79 - u * u) : 0.084;
-      r.box(x + u, (3.37 + cut) / 2, 0, 0.034, 3.37 - cut, 0.042, brown);
-      const hem = opening ? (Math.abs(u) < 0.49 ? cut - 0.03 : 0.09) : 0.09;
-      r.add(pleat, x + u, (hem + 3.29) / 2, -0.118, 0.99, 3.29 - hem, 1, i % 2 ? "#dc6525" : rust);
-      if (opening && Math.abs(u) > 0.42) {
-        r.add(pleat, x + u, 1.54, -0.23, 0.99, 2.91, 1, "#de692c");
+    for (let j = -15; j < 15; j++) {
+      const u = (j + 0.5) * 0.187;
+      const opening = Math.abs(u) < archRadius;
+      const bottom = opening ? archBase + Math.sqrt(archRadius ** 2 - u ** 2) : 0.113;
+      r.box(x + u, (frameTop + bottom) / 2, 0, 0.037, frameTop - bottom, 0.047, steelFrame);
+      if (!opening && j < 14 && Math.abs(u + 0.187) >= archRadius) {
+        for (let k = 0; k < 4; k++)
+          r.box(
+            x + u + 0.0935,
+            0.63 + k * 0.763 + (j % 2) * 0.14,
+            0,
+            0.175,
+            0.033,
+            0.041,
+            steelFrame,
+          );
       }
-      if (!opening)
-        for (let j = 0; j < 4; j++) r.box(x + u, 0.57 + j * 0.78, 0, 0.18, 0.031, 0.043, brown);
     }
   }
-  r.box(0, 3.372, 0, 11.28, 0.076, 0.08, brown);
-  r.box(0, 1.67, -4, 11.23, 3.24, 0.1, "#292231");
+  r.box(0, frameTop, 0, 11.28, 0.076, 0.08, steelFrame);
+  r.box(0, frameTop, -4, 11.28, 0.069, 0.07, steelFrame);
   r.solid(0, -4, 11.23, 0.1, 3.32);
+  for (const x of [-4.678, -2.807, -0.936, 0.936, 2.807, 4.678])
+    curtain(x, -3.94, 1.874, 3.19, navy);
+
   for (const x of [-5.61, 0, 5.61]) {
-    r.box(x, 1.71, -2, 0.083, 3.32, 4, brown);
     r.solid(x, -2, 0.084, 4, 3.38);
-    for (let j = 0; j < 20; j++)
-      r.box(x + 0.051, 1.71, -0.1 - j * 0.2, 0.063, 3.31, 0.052, "#ac693d");
+    r.box(x, frameTop, -2, 0.075, 0.076, 4.02, steelFrame);
+    r.box(x, 0.11, -2, 0.073, 0.058, 4.02, steelFrame);
+    for (const z of [-0.028, -3.972]) r.box(x, 1.72, z, 0.079, 3.28, 0.074, steelFrame);
+    for (let j = 0; j < 20; j++) {
+      const z = -0.196 - j * 0.19;
+      r.box(x, 1.72, z, 0.048, 3.26, 0.045, steelFrame);
+      for (let k = 0; k < 4; k++) {
+        const y = 0.64 + k * 0.769 + (j % 2) * 0.14;
+        r.box(x, y, z + 0.095, 0.041, 0.035, 0.181, steelFrame);
+      }
+    }
+    const drapeX = x - Math.sign(x) * 0.14;
+    for (const [z, width] of [
+      [-0.655, 1.06],
+      [-2.012, 0.985],
+      [-3.404, 1.008],
+    ] as const)
+      curtain(drapeX, z, width, 3.21, orange, Math.PI / 2);
     r.solid(x === 0 ? 0 : Math.sign(x) * 4.61, 0, x === 0 ? 4.04 : 2.04, 0.25, 3.34);
   }
-  r.box(0, 3.68, -3.95, 11.23, 0.7, 0.11, "#b8d8db");
   r.frame();
   r.box(4, 4, -1, 1.14, 0.15, 0.97, stone);
   for (let i = -3; i <= 3; i++) r.box(4, 3.918, -1 + i * 0.1, 0.87, 0.016, 0.033, iron);

@@ -1,3 +1,9 @@
+import { haiyunWestDescription } from "./haiyun-west-descriptions";
+import { haiyunWestStampAt } from "./haiyun-west-stamps";
+import { haiyunEdgeLocationAt } from "./numbered-building-presentation";
+import { haiyunEastLocationAt } from "./haiyun-east-descriptions";
+import { haiyunAcademicLocation } from "./haiyun-academic-address";
+import { haiyunBlockLocationAt } from "./haiyun-block-presentation";
 import { haiyunIndoorLocation } from "./haiyun-indoor-location";
 import { haiyunWingStampAt, isHaiyunWingStamp } from "./haiyun-wing-stamps";
 import { haiyunWingForKey } from "./haiyun-wings";
@@ -53,6 +59,14 @@ export const districtFronts = {
   haiyunLocation,
   teachingFrontLocation,
   haiyunIndoorLocation,
+  haiyunAcademicLocation,
+  haiyunEastLocationAt,
+  haiyunEdgeLocationAt,
+  haiyunBlockLocationAt,
+  haiyunWestLocationAt(game: Parameters<typeof haiyunWestStampAt>[0]) {
+    const ref = haiyunWestDescription(haiyunWestStampAt(game));
+    if (ref) return { key: ref.key, name: ref.displayName, hint: ref.access.hint };
+  },
   haiyunWingStampAt,
   haiyunWingForKey,
   isHaiyunWingStamp,

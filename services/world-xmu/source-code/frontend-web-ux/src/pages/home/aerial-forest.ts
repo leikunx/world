@@ -1,10 +1,12 @@
+import { overHaiyunSouthTrees } from "./haiyun-south-trees";
+import { overHaiyunEastTrees } from "./haiyun-east-trees";
 import { onArtSite } from "./arts/grounds";
 import { aboveWulaoPath } from "./wulao-path";
 import { firstWalk, onFurongPlaza } from "./furong-plan";
 import * as T from "three";
 import type { Game } from "./game";
 import { grid, terrainHeight } from "./relief";
-import { map, type Outline } from "./geography";
+import { distanceToSegment, inside, map, span, type Outline } from "./geography";
 import { sections, stand, standPoint } from "./shangxian";
 import { reservoirLink } from "./reservoir-loop";
 import { paving } from "./paving";
@@ -239,7 +241,32 @@ type SiteMaps = {
 // Keep the generator's seed stream and rasterise the shadows at the original
 // double precision before rounding the positions for the GPU. Packing each
 // accepted tree here avoids tens of thousands of temporary objects.
-export function* planting({ data, rgba, width, height }: SiteMaps, high: boolean) {
+export function* planting(
+  { data, rgba, width, height }: SiteMaps,
+  high: boolean,
+  paths: readonly Outline[] = [],
+) {
+  const pavingBounds = paths.map((outline) => ({ outline, ...span(outline) }));
+  // Keep stems off newly surfaced walks and out of the court. Filter only
+  // after drawing the seeded tree so adjacent streets retain their grove.
+  function onStreet(x: number, z: number) {
+    if (x < 1100 || x > 1400 || z < 280 || z > 700) return false;
+    const margin = 0.85;
+    for (const area of pavingBounds) {
+      if (
+        Math.abs(x - area.x) > area.w * 0.5 + margin ||
+        Math.abs(z - area.z) > area.d * 0.5 + margin
+      )
+        continue;
+      const p = area.outline;
+      if (inside(p, x, z)) return true;
+      for (let i = 0; i < p.length; i++) {
+        if (distanceToSegment(x, z, p[i]!, p[(i + 1) % p.length]!) < margin) return true;
+      }
+    }
+    return false;
+  }
+
   // Rasterise canopy shadows into the red channel. A single compound
   // path with tens of thousands of circles can stall WebKit's GPU process
   // at texture upload. Keep shoreline depth in green intact.
@@ -301,7 +328,10 @@ export function* planting({ data, rgba, width, height }: SiteMaps, high: boolean
         onArtSite(x, z, size * 0.71) ||
         aboveWulaoPath(x, z, size) ||
         firstWalk(x, z, size) ||
-        onFurongPlaza(x, z, size * 0.65)
+        onFurongPlaza(x, z, size * 0.65) ||
+        overHaiyunEastTrees(x, z, size * 0.65) ||
+        overHaiyunSouthTrees(x, z, size * 0.65) ||
+        onStreet(x, z)
       )
         continue;
       count++;
@@ -324,9 +354,9 @@ export function* planting({ data, rgba, width, height }: SiteMaps, high: boolean
   };
 }
 
-function* prepare(game: Game, high: boolean) {
+function* prepare(game: Game, high: boolean, paths?: readonly Outline[]) {
   const maps = yield* siteMaps(game);
-  return yield* planting(maps, high);
+  return yield* planting(maps, high, paths);
 }
 
 function yieldForInput() {
@@ -343,7 +373,7 @@ export async function aerialForest(
   // Nothing touches the scene or shared uniforms while the player can still
   // leave mid-build. Yield to input without waiting an entire frame per row.
   if (!wanted()) return;
-  const work = prepare(game, high);
+  const work = prepare(game, high, scene.userData.haiyunPaths);
   let start = performance.now();
   let step = work.next();
   while (!step.done) {
@@ -355,6 +385,23 @@ export async function aerialForest(
     step = work.next();
   }
   const { centres, traits, count, image, atlas } = step.value;
+  const rootedTraits = new Float32Array(count * 3);
+  let i = 0;
+  for (; i < count; i++) {
+    rootedTraits[i * 3] = traits[i * 2]!;
+    rootedTraits[i * 3 + 1] = traits[i * 2 + 1]!;
+    rootedTraits[i * 3 + 2] = terrainHeight(centres[i * 4]!, centres[i * 4 + 2]!);
+    if ((i & 511) === 511 && performance.now() - start >= 5) {
+      await yieldForInput();
+      if (!wanted()) break;
+      start = performance.now();
+    }
+  }
+  if (i < count || !wanted()) {
+    image.dispose();
+    atlas.dispose();
+    return;
+  }
   const g = new T.InstancedBufferGeometry();
   g.setAttribute(
     "position",
@@ -362,25 +409,35 @@ export async function aerialForest(
   );
   g.setIndex([0, 1, 2, 0, 2, 3]);
   g.setAttribute("site", new T.InstancedBufferAttribute(centres, 4));
-  g.setAttribute("traits", new T.InstancedBufferAttribute(traits, 2));
+  g.setAttribute("traits", new T.InstancedBufferAttribute(rootedTraits, 3));
   g.instanceCount = count;
   const m = new T.ShaderMaterial({
-    uniforms: { ...studyLight, weight: overviewShade.siteWeight, atlas: { value: atlas } },
+    uniforms: { ...studyLight, atlas: { value: atlas } },
     vertexShader: `
       attribute vec4 site;
-      attribute vec2 traits;
-      uniform float weight;
-      varying vec2 texturePoint;
+      attribute vec3 traits;
+      varying vec2 atlasCell;
       varying vec2 pos;
-      varying float hue,dist;
+      varying float hue,dist,stem;
       void main(){
         vec4 point=viewMatrix*vec4(site.xyz,1.);
-        float size=site.w*smoothstep(0.,.72,weight);
         float aspect=fract(17.73*traits.x);
-        point.xy+=position.xy*size*vec2(1.05+.19*aspect,1.09-.28*aspect);
+        vec2 halfSize=site.w*vec2(1.05+.19*aspect,1.09-.28*aspect);
+        float range=length(cameraPosition.xz-site.xz);
+        vec3 up=viewMatrix[1].xyz;
+        float tilt=abs(up.z);
+        float upright=(1.-smoothstep(248.,365.,range))*(1.-smoothstep(.66,.88,tilt));
+        vec3 crownUp=normalize(mix(vec3(0.,1.,0.),up,upright));
+        // Only side views of the middle-distance cards need a stem. In this
+        // band the plane is upright, so the new lower edge reaches the soil.
+        stem=smoothstep(8.,14.,range)*(1.-smoothstep(168.,245.,range))*(1.-smoothstep(.44,.65,tilt));
+        float bottom=-halfSize.y;
+        if(stem>0.)bottom=min(bottom,traits.z-site.y-.055);
+        float along=mix(bottom,halfSize.y,position.y*.5+.5);
+        point.xyz+=vec3(position.x*halfSize.x,0.,0.)+crownUp*along;
         gl_Position=projectionMatrix*point;
-        pos=position.xy;
-        texturePoint=((pos*.49+.5)+vec2(mod(traits.y,3.),floor(traits.y/3.)))/3.;
+        pos=vec2(position.x,along/halfSize.y);
+        atlasCell=vec2(mod(traits.y,3.),floor(traits.y/3.));
         hue=traits.x;
         dist=-point.z;
       }`,
@@ -388,22 +445,29 @@ export async function aerialForest(
       uniform sampler2D atlas;
       uniform vec3 keyDirection;
       uniform float nightWeight,cloudWeight,amberWeight;
-      varying vec2 texturePoint;
+      varying vec2 atlasCell;
       varying vec2 pos;
-      varying float hue,dist;
+      varying float hue,dist,stem;
       void main(){
+        vec2 texturePoint=(clamp(pos,-1.,1.)*.49+.5+atlasCell)/3.;
         vec4 tex=texture2D(atlas,texturePoint,-.92);
-        if(tex.a<.34)discard;
-        vec3 leaf=tex.rgb/tex.a;
-        vec2 xy=leaf.rg*2.-1.;
-        vec3 norm=normalize(vec3(xy,sqrt(max(.001,1.-dot(xy,xy)))));
-        vec3 light=mat3(viewMatrix)*keyDirection;
-        float lambert=clamp(dot(norm,light)+.16,0.,1.);
-        float exposure=clamp(1.1*leaf.b,0.,1.);
-        vec3 tint=mix(vec3(.007,.041,.011),vec3(.079,.175,.031),hue*hue);
-        float volume=(.30+1.16*lambert)*(.22+1.96*exposure)*(.87+.40*pos.y);
-        vec3 color=tint*volume;
-        color+=vec3(.0008,.003,.002);
+        vec3 color;
+        if(pos.y < -1. || tex.a<.34){
+          float bark=mix(.044,.022,smoothstep(-1.3,-.35,pos.y))*stem;
+          if(stem<=0. || pos.y>-.35 || abs(pos.x)>bark)discard;
+          float rim=pos.x/bark;
+          color=vec3(.085,.059,.031)*(.72-.25*rim*rim+.28*max(0.,keyDirection.y));
+        }else{
+          vec3 leaf=tex.rgb/tex.a;
+          vec2 xy=leaf.rg*2.-1.;
+          vec3 norm=normalize(vec3(xy,sqrt(max(.001,1.-dot(xy,xy)))));
+          vec3 light=mat3(viewMatrix)*keyDirection;
+          float lambert=clamp(dot(norm,light)+.16,0.,1.);
+          float exposure=clamp(1.1*leaf.b,0.,1.);
+          vec3 tint=mix(vec3(.007,.041,.011),vec3(.079,.175,.031),hue*hue);
+          float volume=(.30+1.16*lambert)*(.22+1.96*exposure)*(.87+.40*pos.y);
+          color=tint*volume+vec3(.0008,.003,.002);
+        }
         color=mix(color,vec3(.20,.34,.44),smoothstep(1480.,3400.,dist)*.56);
         color*=mix(vec3(1.),vec3(1.27,.65,.37),amberWeight);
         color*=mix(vec3(1.),vec3(.74,.85,.98),cloudWeight);
@@ -416,14 +480,16 @@ export async function aerialForest(
   mesh.frustumCulled = false;
   mesh.name = "思明 · 山林与庭院树冠";
   overviewShade.siteMap.value = image;
+  overviewShade.siteContact.value = 0.4;
   scene.add(mesh);
   return {
     count,
     update(camera: T.Camera) {
       const { x, y, z } = camera.position;
       const height = y - terrainHeight(x, z);
-      overviewShade.siteWeight.value = T.MathUtils.smoothstep(height, 30, 92);
-      mesh.visible = overviewShade.siteWeight.value > 0.01;
+      // Ground proxies yield to the shadows of the detailed, planted trees.
+      // Their fade is independent of the grove's silhouette and visibility.
+      overviewShade.siteWeight.value = T.MathUtils.smoothstep(height, 20, 92);
     },
   };
 }

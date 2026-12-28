@@ -1,3 +1,4 @@
+import { fitHaiyunSixLintel } from "./haiyun-six";
 import { clearNanguangStockWindows } from "./nanguang-window";
 import { replaceChemistryHallLot } from "./chemistry-hall-lot";
 import { replaceQunxianLintel, replaceQunxianPlanters } from "./qunxian-gate";
@@ -50,10 +51,17 @@ export async function loadBuildings(
   const { scene } = await loader.parseAsync(bytes, "/assets/");
   if (stream) await nextFrame();
   gradeBuildings(scene, file.endsWith(".bin"));
-  const [qinye, plaza] =
+  const [qinye, plaza, skyline, softwarePark, softwareAtrium] =
     file === simingTransfer
       ? []
-      : await Promise.all([import("./qinye-gallery-finish"), import("./sanjia-stone")]);
+      : await Promise.all([
+          import("./qinye-gallery-finish"),
+          import("./sanjia-stone"),
+          import("./college-haiyun-skyline"),
+          import("./software-park-model"),
+          import("./software-atrium"),
+        ]);
+  skyline?.finishHaiyunSkyline(scene);
   // Runtime additions share draw batches with paths and plants. Only opt in
   // the roof pieces so foliage and pavement never catch a parachute.
   // The first layer is the permanent gate GLB. Temporary gate vegetation
@@ -74,7 +82,7 @@ export async function loadBuildings(
   const hasNanguangHall =
     !!world.getObjectByName("nanguang-window-1") && !!world.getObjectByName("nanguang-window-2");
   const batches: T.InstancedMesh[] = [];
-  const gallery: T.InstancedMesh[] = [];
+  const additions: T.InstancedMesh[] = [];
   scene.traverse((child) => {
     if (child instanceof T.InstancedMesh) batches.push(child);
   });
@@ -86,7 +94,15 @@ export async function loadBuildings(
     }
     surveyCount += child.count;
     if (hasNanguangHall) clearNanguangStockWindows(child);
+    if (file !== simingTransfer) fitHaiyunSixLintel(child);
     replaceChemistryHallLot(child);
+    softwarePark?.openSoftwareArcade(child);
+    const glass = softwareAtrium?.finishSoftwareAtrium(child);
+    if (glass) {
+      roofs.index(glass);
+      count += glass.count;
+      additions.push(glass);
+    }
     replaceQunxianLintel(child);
     replaceQunxianPlanters(child);
     const finished = qinye?.finishQinyeGallery(child);
@@ -94,7 +110,7 @@ export async function loadBuildings(
       count += finished.count;
       for (const part of finished.groups) {
         roofs.index(part);
-        gallery.push(part);
+        additions.push(part);
       }
     }
     if (!child.count) {
@@ -139,7 +155,7 @@ export async function loadBuildings(
     child.receiveShadow = true;
     count += child.count;
   }
-  if (gallery.length || tunnel.length) scene.add(...gallery, ...tunnel);
+  if (additions.length || tunnel.length) scene.add(...additions, ...tunnel);
   if (file !== simingTransfer && tunnel.length !== 5) throw new Error("芙蓉隧道模型不完整");
   if (!count) throw new Error("校园模型没有可加载的建筑");
   return { scene, surveyCount, count, roofs, roofHeight: roofs.height, surfaces: roofs.surfaces };

@@ -1,3 +1,4 @@
+import { haiyunEdgeApproach } from "./haiyun-edge-stops";
 import { stops } from "../../../../backend-service/landmarks";
 import { travelTarget } from "./atlas";
 import type { Place } from "./campus-index";
@@ -43,7 +44,6 @@ const exterior: Readonly<Partial<Record<number, Exterior>>> = {
   560033649: [-575.18, -642.84, "街边能看到浅色门框、台阶和橙色墙面。"],
   560035870: [-487.03, -728.61, "坡地一侧能看到玻璃门和旁边的窗柱。"],
   560035876: [-509, -704.1, "沿坡道绕过挡墙，可从楼外看浅色窗墙和深色双门。"],
-  1289670438: [1519.9, 612.2, "从西岸观景点远看对岸建筑。"],
   // Adjust generated passport approaches that meet obstacles or a hillside cut.
   164548745: [-847.1, -709.3],
   308159966: [-1013, -1073.9],
@@ -51,8 +51,6 @@ const exterior: Readonly<Partial<Record<number, Exterior>>> = {
   564921671: [-1587.3, -116.1],
   588107424: [-1401.6, -61.2],
   588107436: [-1684.4, -324.6],
-  693346274: [1457.8, 472.4],
-  693346280: [1519.9, 470.3],
 };
 
 // Some approaches have no continuous path from the central campus.
@@ -73,10 +71,8 @@ const numberedPlaces: Place[] = map.buildings
     const edgeX = (u + b![0]) / 2;
     const edgeZ = (v + b![1]) / 2;
     const setback = 5 / Math.max(1, Math.hypot(edgeX - x, edgeZ - z));
-    const [walkX, walkZ, hint] = exterior[way] ?? [
-      tenth(edgeX + (edgeX - x) * setback),
-      tenth(edgeZ + (edgeZ - z) * setback),
-    ];
+    const [walkX, walkZ, hint] = haiyunEdgeApproach("osm-" + way)?.walk ??
+      exterior[way] ?? [tenth(edgeX + (edgeX - x) * setback), tenth(edgeZ + (edgeZ - z) * setback)];
     const description = hint ? "游戏内外观。" + hint : "编号对应游戏中的建筑轮廓。可在楼外查看。";
     return {
       key: "osm-" + way,

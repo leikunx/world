@@ -1,5 +1,6 @@
 import type { Campus } from "./campus";
 import { economicsCourse, lecternAcross, lecternFromBack } from "./classroom-lectern";
+import { haiyun202Seats } from "./haiyun-classroom-seating";
 import { type Finishes, lettering } from "./interior-finish";
 import { physicsDesk } from "./physics-desk";
 import { physicsRoom } from "./physics-seat-plan";
@@ -11,6 +12,33 @@ const trim = "#d2cec1",
   walnut = "#8b5b40",
   ash = "#e3bb83",
   leaf = "#30544a";
+
+const haiyunClassroomCues = {
+  "201": {
+    kind: "tide",
+    hint: "潮汐示例",
+    board: "#24464b",
+    title: "201 · 潮汐观察",
+    activity: "游戏示例 · 潮位与时间",
+    direction: "中线为示例平均潮位",
+    ink: "#d2efed",
+  },
+  "202": {
+    kind: "walk",
+    hint: "游戏挑战 · 靠窗或靠过道",
+    board: "#423c32",
+    title: "202 · 步行挑战",
+    activity: "游戏挑战 · 靠窗座或靠过道座",
+    direction: "起身后从另一扇门离开",
+    ink: "#ffe0a5",
+  },
+} as const;
+
+type HaiyunClassroomCue = (typeof haiyunClassroomCues)[keyof typeof haiyunClassroomCues];
+
+export function haiyunClassroomCue(code: string): HaiyunClassroomCue | undefined {
+  if (code === "201" || code === "202") return haiyunClassroomCues[code];
+}
 
 function desk(
   c: Campus,
@@ -53,9 +81,10 @@ function board(
   course: string,
   side: number,
   code: string,
+  cue?: HaiyunClassroomCue,
 ) {
   c.box(x, y + 1.84, z, 6.18, 1.85, 0.15, frame);
-  c.box(x, y + 1.84, z + 0.082, 6.04, 1.72, 0.033, leaf);
+  c.box(x, y + 1.84, z + 0.082, 6.04, 1.72, 0.033, cue?.board ?? leaf);
   c.box(x, y + 0.914, z + 0.122, 6.26, 0.09, 0.27, trim);
   c.box(x + side * 2.1, y + 1.01, z + 0.16, 0.22, 0.11, 0.12, "#b99365");
   c.box(x, y + 2.81, z + 0.19, 6.28, 0.107, 0.43, frame);
@@ -80,9 +109,55 @@ function board(
       : physics
         ? ["x = A sin ωt", physicsRoom.formula, "ω = 2π f", "φ = 3π / 2"][topic]!
         : ["y′ = cos x", "y′ = −sin x", "y′ = −cos x", "y′ = sin x"][topic]!;
-  lettering(c, course, x - 1.18, y + 2.36, z + 0.11, 3, 0.36, "transparent", "#f2e6bc");
-  lettering(c, formula, x - 1.18, y + 1.86, z + 0.11, 3.29, 0.305, "transparent", "#dfebdc");
-  lettering(c, note, x - 1.18, y + 1.407, z + 0.11, 3.32, 0.285, "transparent", "#dfebdc");
+  const headingInk = cue?.ink ?? "#f2e6bc";
+  lettering(
+    c,
+    cue?.title ?? course,
+    x - 1.18,
+    y + 2.36,
+    z + 0.11,
+    3,
+    0.36,
+    "transparent",
+    headingInk,
+  );
+  lettering(
+    c,
+    cue?.activity ?? formula,
+    x - 1.18,
+    y + 1.86,
+    z + 0.11,
+    3.29,
+    0.305,
+    "transparent",
+    "#dfebdc",
+  );
+  lettering(
+    c,
+    cue?.direction ?? note,
+    x - 1.18,
+    y + 1.407,
+    z + 0.11,
+    3.32,
+    0.285,
+    "transparent",
+    "#dfebdc",
+  );
+  if (cue?.kind === "walk") {
+    c.box(x + 1.63, y + 1.85, z + 0.108, 2.3, 0.56, 0.009, "#6a5238");
+    lettering(
+      c,
+      "进门  →  选座  →  换门",
+      x + 1.63,
+      y + 1.85,
+      z + 0.12,
+      2.13,
+      0.27,
+      "transparent",
+      headingInk,
+    );
+    return;
+  }
   if (economics && code === "202")
     lettering(
       c,
@@ -147,6 +222,7 @@ export function classroom(
   h: number,
   code: string,
   course: string,
+  cue?: HaiyunClassroomCue,
 ) {
   const mid = (l + r) / 2,
     w = r - l,
@@ -169,19 +245,54 @@ export function classroom(
   }
   partition(c, [l, r, front - 0.101, front + 0.101], y + 2.54, y + h, trim);
   lettering(c, code + "  教室", mid, y + 2.822, front + 0.117, 1.64, 0.439, "#245e5c");
-  lettering(c, "出  口", mid, y + 2.806, front - 0.115, 1.18, 0.384, "#246651", "#ecffdc", Math.PI);
+  if (cue?.kind === "walk")
+    lettering(
+      c,
+      "连 廊 门",
+      mid,
+      y + 2.806,
+      front - 0.115,
+      1.38,
+      0.384,
+      "#7b542b",
+      cue.ink,
+      Math.PI,
+    );
+  else
+    lettering(
+      c,
+      "出  口",
+      mid,
+      y + 2.806,
+      front - 0.115,
+      1.18,
+      0.384,
+      "#246651",
+      "#ecffdc",
+      Math.PI,
+    );
   const span = Math.min(3.36, (w - 3.67) / 2);
+  const firstDesk = front - 1.69;
   for (const s of [-1, 1]) {
     const x = mid + s * (1.39 + span / 2);
     for (let row = 0; row < 4; row++)
-      desk(c, x, y, front - 1.69 - row * 1.215, span, s, row + side + s);
+      desk(c, x, y, firstDesk - row * 1.215, span, s, row + side + s);
     for (const z of [front - 2.6, front - 5.64, front - 7.93]) {
       c.box(x, upper - 0.103, z, 3.41, 0.14, 0.32, trim);
       c.box(x, upper - 0.175, z, 3.32, 0.04, 0.276, "#fff5d1");
     }
   }
+  if (cue?.kind === "walk") {
+    for (const [u, label] of [
+      [haiyun202Seats.window.u, "靠窗座"],
+      [haiyun202Seats.aisle.u, "靠过道座"],
+    ] as const) {
+      c.box(u, y + 0.847, firstDesk + 0.12, 0.52, 0.114, 0.024, "#6b4b28");
+      lettering(c, label, u, y + 0.847, firstDesk + 0.135, 0.48, 0.106, "transparent", cue.ink);
+    }
+  }
   if (code === physicsRoom.code && course === physicsRoom.course) physicsDesk(c, y);
-  board(c, mid, y, back + 0.233, course, side, code);
+  board(c, mid, y, back + 0.233, course, side, code, cue);
   const x = mid + side * lecternAcross,
     z = back + lecternFromBack;
   partition(c, [x - 0.72, x + 0.72, z - 0.364, z + 0.364], y, y + 0.945, walnut);

@@ -1,8 +1,15 @@
 import { expect, test } from "bun:test";
-import { Mesh, MeshBasicMaterial, Raycaster, Scene, Vector3 } from "three";
+import { Color, Mesh, MeshBasicMaterial, Raycaster, Scene, Vector3 } from "three";
 import { apartmentCourts } from "../src/pages/home/apartment-courts";
 import { Campus } from "../src/pages/home/campus";
-import { apartmentWings, galleries, type Block } from "../src/pages/home/east-plan";
+import { eastGardens } from "../src/pages/home/east-gardens";
+import {
+  apartmentNumbers,
+  apartmentWing,
+  apartmentWings,
+  galleries,
+  type Block,
+} from "../src/pages/home/east-plan";
 import { Game } from "../src/pages/home/game";
 import { haiyunWingDetails } from "../src/pages/home/haiyun-wing-details";
 import { terrainHeight } from "../src/pages/home/relief";
@@ -84,7 +91,7 @@ for (const high of [false, true]) {
     }
   });
 
-  test(`${tier} graphics keep all four 16 and 17 gallery crossings clear`, () => {
+  test(`${tier} graphics fit the gallery fixtures below the existing slabs and above the walkways`, () => {
     const { c, ray } = fixture(high);
     const crossings = galleries.filter(({ number }) => number === 16 || number === 17);
     expect(crossings).toHaveLength(4);
@@ -119,6 +126,19 @@ for (const high of [false, true]) {
         expect(hit!.y - terrainHeight(origin[0], origin[1])).toBeLessThan(3.18);
       }
     }
+    const {
+      lot: [x, z, yaw],
+      origin,
+    } = galleries.find(({ number }) => number === 7)!;
+    c.place(x, z, yaw);
+    for (const v of [-0.51, 0.51]) {
+      const point = c.project(0, v);
+      const grade = terrainHeight(point.x, point.z);
+      const hit = ray(new Vector3(point.x, grade + 1.65, point.z), new Vector3(0, 1, 0));
+      expect(hit?.color).toBe("8b8c80");
+      expect(hit!.y - grade).toBeGreaterThan(2.55);
+      expect(hit!.y - terrainHeight(origin[0], origin[1])).toBeLessThan(3.18);
+    }
   });
 }
 
@@ -132,9 +152,141 @@ test("wing details preserve placement and stay out of archive recording", () => 
   expect([c.ox, c.oz, c.axis, c.base, c.lot, c.rooftop]).toEqual([4, 7, 1.35, 8, "adjacent", true]);
   expect([...c.bins.values()].flat().every((part) => part.rooftop === false)).toBe(true);
   c.bins.clear();
+  c.scene.clear();
   c.scene.userData.recordLot = () => {
     throw new Error("unexpected archive detail");
   };
   haiyunWingDetails(c);
   expect(c.bins.size).toBe(0);
+  expect(c.scene.children).toHaveLength(0);
 });
+
+const approachSamples = [
+  [
+    7,
+    [
+      [-2.45, 3.39, "#a46e58"],
+      [2.45, 3.39, "#a46e58"],
+    ],
+  ],
+  [
+    8,
+    [
+      [0.62, 5.12, "#bfbab0"],
+      [0.62, 4.79, "#8c8881"],
+      [1.78, 5.21, "#8c8881"],
+    ],
+  ],
+  [9, [[-2.75, 4.33, "#bfbab0"]]],
+  [
+    10,
+    [
+      [0, 4.86, "#a46e58"],
+      [0, 5.44, "#a46e58"],
+    ],
+  ],
+] as const;
+
+for (const high of [false, true]) {
+  test(`${high ? "high" : "low"} graphics distinguish the original courtyards while keeping approach and crossing clearance`, () => {
+    const c = new Campus(new Scene(), new Game(), high);
+    apartmentCourts(c, terrainHeight);
+    eastGardens(c);
+    const before = c.scene.children.filter(
+      (child): child is Mesh => child instanceof Mesh && child.userData.ground === true,
+    );
+    const obstacles = c.game.obstacles.slice();
+    haiyunWingDetails(c);
+    c.scene.updateMatrixWorld(true);
+    expect(c.game.obstacles).toEqual(obstacles);
+    const surfaces = c.scene.children.filter(
+      (child): child is Mesh => child instanceof Mesh && child.userData.ground === true,
+    );
+    const additions = surfaces.filter((child) => !before.includes(child));
+    expect(additions).toHaveLength(1);
+    function floorAt(u: number, v: number) {
+      const { x, z } = c.project(u, v);
+      const grade = terrainHeight(x, z);
+      const search = new Raycaster(new Vector3(x, grade + 1.65, z), new Vector3(0, -1, 0), 0, 2);
+      return { grade, search };
+    }
+    function expectPaving(u: number, v: number, hex: string, elevation = 0.083) {
+      const { search, grade } = floorAt(u, v);
+      const [hit] = search.intersectObjects(surfaces);
+      expect(hit?.object, `${c.ox} ${c.oz} ${u} ${v}`).toBe(additions[0]!);
+      expect(Math.abs(hit!.point.y - grade - elevation)).toBeLessThan(0.004);
+      const oldHit = search.intersectObjects(before)[0];
+      expect(hit!.point.y - oldHit!.point.y).toBeLessThan(0.05);
+      const color = new Color().fromBufferAttribute(
+        additions[0]!.geometry.attributes.color!,
+        hit!.face!.a,
+      );
+      const expected = new Color(hex);
+      expect(color.r).toBeCloseTo(expected.r, 2);
+      expect(color.g).toBeCloseTo(expected.g, 2);
+      expect(color.b).toBeCloseTo(expected.b, 2);
+    }
+    for (const [number, samples] of approachSamples) {
+      const indices = apartmentNumbers.flatMap((n, i) => (n === number ? [i] : []));
+      expect(indices).toHaveLength(2);
+      for (const index of indices) {
+        const [x, z, yaw, , depth] = apartmentWings[index]!;
+        const north = apartmentWing(index) === "北翼";
+        c.place(x, z, yaw);
+        for (const [givenU, offset, hex] of samples) {
+          const u = number === 9 && !north ? -givenU : givenU;
+          expectPaving(u, depth / 2 + offset, hex);
+        }
+        for (const [v, blocked] of [
+          [depth / 2 + 0.96, true],
+          [depth / 2 + 4.91, false],
+        ] as const) {
+          const at = c.project(0, v);
+          expect(c.game.solid(at.x, at.z, 0.34)).toBe(blocked);
+        }
+      }
+    }
+    for (const index of [17, 18, 21, 22]) {
+      const [x, z, yaw, , depth] = apartmentWings[index]!;
+      c.place(x, z, yaw);
+      const front = depth / 2;
+      const north = apartmentWing(index) === "北翼";
+      if (apartmentNumbers[index] === 1) {
+        expectPaving(north ? -2.75 : 2.75, front + 5.5, "#a46e58");
+        if (north) {
+          const { search } = floorAt(-1.56, front + 6.13);
+          expect(search.intersectObjects(surfaces)[0]?.object).not.toBe(additions[0]!);
+        } else {
+          expectPaving(1.56, front + 6.13, "#a46e58");
+        }
+      } else {
+        expectPaving(0.84, front + 5.2, north ? "#8c8881" : "#bfbab0");
+        expectPaving(0, front + 5.55, north ? "#bfbab0" : "#8c8881");
+      }
+      const door = c.project(0, front + 0.96);
+      expect(c.game.solid(door.x, door.z, 0.34)).toBe(true);
+      for (let v = 2; v < 6.4; v += 0.32) {
+        const point = c.project(0, front + v);
+        expect(c.game.solid(point.x, point.z, 0.34)).toBe(false);
+      }
+    }
+    for (const {
+      number,
+      lot: [x, z, yaw, width],
+    } of galleries) {
+      if (number !== 1 && number !== 3 && number !== 7 && number !== 8) continue;
+      c.place(x, z, yaw);
+      // The east gardens leave a passage beside the existing tree roots.
+      for (let u = -width / 2 - 1; u <= width / 2 + 1; u += 0.2) {
+        const point = c.project(u, -0.84);
+        expect(c.game.solid(point.x, point.z, 0.45)).toBe(false);
+      }
+      if (number === 1) expectPaving(0.3, 0, "#a46e58", 0.043);
+      if (number === 1 || number === 3) continue;
+      const [u, v] = number === 7 ? [0, -0.84] : [width / 2 + 0.55, -0.92];
+      const { search } = floorAt(u, v);
+      const [hit] = search.intersectObjects(surfaces);
+      expect(hit?.object).toBe(additions[0]!);
+    }
+  });
+}

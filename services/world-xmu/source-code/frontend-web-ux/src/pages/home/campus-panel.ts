@@ -1,3 +1,6 @@
+import { haiyunWestArchiveReference, haiyunWestDescription } from "./haiyun-west-descriptions";
+import { haiyunWestTarget } from "./haiyun-west-visits";
+import { haiyunEastDescription, haiyunEastTarget } from "./haiyun-east-descriptions";
 import {
   PlayerDirectory,
   button,
@@ -223,11 +226,14 @@ export class CampusPanel {
     const stamp = el("span", mark?.together ? "双" : mark ? "印" : "◇", "cp-stamp");
     if (mark) row.classList.add("visited");
     if (mark?.together) row.classList.add("double");
-    const detail = mark
-      ? formatDay(mark.at) + (mark.online ? "" : " · 本机")
-      : trail
-        ? "未打卡"
-        : region(s) + " · " + (isUnverifiedBuildingName(s) ? "楼外记录" : s.kind);
+    const detail =
+      !mark && s.key === haiyunWestArchiveReference.legacyKey
+        ? "历史参照 · 无独立入口"
+        : mark
+          ? formatDay(mark.at) + (mark.online ? "" : " · 本机")
+          : trail
+            ? "未打卡"
+            : region(s) + " · " + (isUnverifiedBuildingName(s) ? "楼外记录" : s.kind);
     row.append(stamp, label(passportSiteName(s), detail), el("span", "›"));
     return row;
   }
@@ -238,7 +244,10 @@ export class CampusPanel {
     progress.max = main.length;
     progress.value = mainCollected;
     progress.setAttribute("aria-label", "收集进度");
-    const counter = label("思明 · 打卡护照", "主要地点 " + mainCollected + " / " + main.length);
+    const counter = label(
+      "思明 · 打卡护照",
+      "主要地点 " + mainCollected + " / " + main.length + " · 含 1 项历史参照",
+    );
     const badge = el("span", this.book.title || "初来厦园", "cp-badge");
     this.body.append(group("cp-inline", counter, badge), progress);
     if (!this.link.connected)
@@ -291,8 +300,16 @@ export class CampusPanel {
               passportSiteName(s),
               s.key,
               ...(numberedBuildingReference(s)?.aliases ?? []),
+              ...(haiyunEastDescription(s.key)?.aliases ?? []),
+              ...(haiyunWestDescription(s.key)?.aliases ?? []),
+              ...(s.key === haiyunWestArchiveReference.legacyKey
+                ? haiyunWestArchiveReference.aliases
+                : []),
             ].some((name) => name.normalize("NFKC").toLowerCase().includes(q))) &&
-          (this.filter === "全部" || marks.has(s.key) === (this.filter === "已打卡")),
+          (this.filter === "全部" ||
+            (this.filter === "已打卡"
+              ? marks.has(s.key)
+              : !marks.has(s.key) && s.key !== haiyunWestArchiveReference.legacyKey)),
       );
       if (this.start >= found.length) this.start = 0;
       list.replaceChildren(...found.slice(this.start, this.start + 12).map((s) => this.ticket(s)));
@@ -413,10 +430,14 @@ export class CampusPanel {
     start(index);
   }
   private site(s: Site) {
+    const east = haiyunEastDescription(s.key);
+    const west = haiyunWestDescription(s.key);
+    const legacy = s.key === haiyunWestArchiveReference.legacyKey;
+    const walkTarget = haiyunEastTarget(s.key) ?? haiyunWestTarget(s.key);
     const here = this.campus.closeBy.includes(s),
       mark = this.book.marks.get(s.key);
     const reference = numberedBuildingReference(s);
-    const locationOnly = reference?.locationOnly === true;
+    const locationOnly = legacy || reference?.locationOnly === true;
     const kind = isUnverifiedBuildingName(s) ? "楼外记录" : s.kind;
     const title = label(passportSiteName(s), region(s) + " · " + kind);
     this.body.append(
@@ -426,6 +447,12 @@ export class CampusPanel {
         title,
       ),
     );
+    if (legacy)
+      this.body.append(
+        info(haiyunWestArchiveReference.hint + " 请在鸟瞰图搜索海滨东区25。旧章保留。"),
+      );
+    if (west) this.body.append(info(west.access.hint));
+    if (east) this.body.append(info(east.access.hint + " 定位编号 " + east.id + "。"));
     if (reference) this.body.append(info(reference.hint + " 编号 " + s.key.slice(-5) + "。"));
     if (mark)
       this.body.append(
@@ -447,6 +474,19 @@ export class CampusPanel {
         if (this.link.connected) actions.append(button("邀请合影", () => this.campus.invite(s)));
       }
       actions.append(button("拍明信片", () => this.campus.framePhoto(s)));
+    } else if (walkTarget) {
+      if (!trail)
+        actions.append(
+          button(
+            "步行导航",
+            () => {
+              this.close();
+              this.campus.input.followPoint(walkTarget, false);
+            },
+            "primary",
+          ),
+        );
+      if (!trail) actions.append(button("传送到楼外", () => this.campus.travel(s)));
     } else if (!locationOnly)
       actions.append(button("传送并打卡", () => this.campus.travel(s), trail ? "" : "primary"));
     if (trail) {

@@ -4,14 +4,21 @@ import {
   inStampPorch,
 } from "../../../../backend-service/landmarks";
 import { diningCourts } from "./east-plan";
-import { haiyunWings } from "./haiyun-wings";
+import { haiyunWingForKey, haiyunWings } from "./haiyun-wings";
 
+const arrivalTolerance = 0.4;
 const porches = new Map(
-  haiyunWings.map(({ key, block: [x, z, yaw, , depth], approach }) => {
+  haiyunWings.map(({ key, block: [x, z, yaw, , depth], approach, related }) => {
     const sin = Math.sin(yaw);
     const cos = Math.cos(yaw);
     const front = depth / 2;
-    const end = (approach.x - x) * sin + (approach.z - z) * cos + 0.1;
+    const opposite = haiyunWingForKey(related?.key)?.approach;
+    // Guided walks stop within 0.4 m of an entrance. Facing doors in the
+    // narrow courts need the smaller buffer to keep both porches separate.
+    const narrow =
+      opposite &&
+      (opposite.x - approach.x) * sin + (opposite.z - approach.z) * cos <= 2 * arrivalTolerance;
+    const end = (approach.x - x) * sin + (approach.z - z) * cos + (narrow ? 0.1 : arrivalTolerance);
     return [key, { x, z, sin, cos, start: front + 0.15, end, halfWidth: 3.05 }] as const;
   }),
 );
@@ -31,8 +38,8 @@ export function haiyunWingStampApproach(key: string, x: number, z: number) {
 }
 
 export function haiyunWingStampAt(x: number, z: number) {
-  for (const key of porches.keys()) {
-    if (haiyunWingStampApproach(key, x, z)) return key;
+  for (const [key, porch] of porches) {
+    if (inStampPorch(porch, x, z)) return key;
   }
-  if (haiyunWingStampApproach(firstDiningStamp, x, z)) return firstDiningStamp;
+  if (firstDiningApproach(diningCourts[0], x, z)) return firstDiningStamp;
 }

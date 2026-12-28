@@ -43,6 +43,45 @@
   fill: rgba(253, 211, 110, 0.19);
   stroke-dasharray: 6 5;
 }
+#birdOffset {
+  stroke: white;
+  stroke-width: 1.75;
+  stroke-dasharray: 4 5;
+  filter: drop-shadow(0 1px 1px #103a46);
+}
+#birdArrival {
+  position: absolute;
+  transform: translate(-50%, 13px);
+  pointer-events: none;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  background: #105351;
+  color: white;
+  border-radius: 7px;
+  box-shadow: 0 2px 7px #14210c45;
+  padding: 5px 9px;
+  z-index: 1;
+}
+#birdArrival::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -13px;
+  width: 11px;
+  height: 11px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--tint);
+  border: 2px solid var(--ink);
+  box-shadow: 0 0 0 3px #fff;
+}
+#birdArrival.above {
+  transform: translate(-50%, calc(-100% - 13px));
+}
+#birdArrival.above::before {
+  top: calc(100% + 13px);
+}
 #birdTrace {
   filter: drop-shadow(0 1px 2px #173632);
 }
@@ -320,6 +359,18 @@
 #birdLabels button.selected::before {
   border-top-color: var(--gold);
 }
+#birdLabels button.below {
+  transform: translate(-50%, 13px);
+}
+#birdLabels button.below::before {
+  top: auto;
+  bottom: 100%;
+  transform: translate(-50%, 1px) rotate(180deg);
+}
+#birdLabels button.below::after {
+  top: -13px;
+  transform: translate(-50%, -50%);
+}
 #birdLabels button.selected::after {
   width: 10px;
   height: 10px;
@@ -406,6 +457,17 @@
   #bird:not(.searching) .birdFind,
   #birdDetails {
     max-width: 52vw;
+  }
+  #bird.comparing #birdDetails,
+  #bird.comparing:not(.searching) .birdFind {
+    max-width: 40vw;
+  }
+  #bird.comparing .birdLinks {
+    gap: 4px;
+    margin-top: 5px;
+  }
+  #bird.comparing .birdLinks :is(button, a) {
+    padding: 8px 6px;
   }
   #birdDetails {
     max-height: calc(100dvh - var(--top) - var(--bottom) - 82px);

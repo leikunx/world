@@ -17,7 +17,8 @@ export const platforms = {
   pearl: ["珍珠湾", "往曾厝垵", 1071, 644, 5.34],
   pearlBack: ["珍珠湾", "往厦大", 1085, 630, 5.34],
   zeng: ["曾厝垵西路", "往西边社", 971, 464, 3.67],
-  zengBack: ["曾厝垵西路", "往环岛南路", 963, 468, 4.32],
+  // The southbound coach stops short of the teaching gate zebra.
+  zengBack: ["曾厝垵西路", "往环岛南路", 963, 466.8, 4.32],
   xibian: ["西边社", "往前田", 1013, 191, -3.58],
   xibianBack: ["西边社", "往曾厝垵西路", 1012, 175, -3.58],
   qiantian: ["前田", "往厦大学生公寓", 1204, -5, -3.56],

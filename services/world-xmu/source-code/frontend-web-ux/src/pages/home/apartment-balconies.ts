@@ -3,6 +3,7 @@ import { BoxGeometry } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { WallPen } from "./wall-geometry";
 import { distantShapes } from "./detail-shapes";
+import { haiyunSixLintel } from "./haiyun-six";
 
 const white = "#eceee9",
   glazing = "#385769";
@@ -107,8 +108,12 @@ export function haiyunBalconies(c: WallPen, w: number, d: number, story: number,
     if (court && level > 0) utilityGallery(c, w, front, y);
     if (!court) painted(c, 0, y + 1.22, -front + 0.12, w, 0.07, 0.08, rail);
   }
-  if (!court) painted(c, 0, 3.03, front + 0.3, 3.32, 0.82, 0.62, white);
-  else {
+  if (!court) {
+    // The raised number plate and entrance canopy are separate fixtures.
+    // Fit this head trim to the top of the recessed door frame.
+    const { y, setback, width, height, depth } = haiyunSixLintel;
+    painted(c, 0, y, d / 2 + setback, width, height, depth, white);
+  } else {
     // The number plate faces the inner gallery. Return its lintel to
     // the building, leaving the public-facing balcony wall uninterrupted.
     painted(c, 0, 3.43, -front + 0.05, 4.7, 0.19, 3.52, white);

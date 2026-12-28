@@ -1,3 +1,4 @@
+import { sportsEdgeHeight } from "./sports-edge";
 import { lawBank, lawBankHeight } from "./law-bank";
 import { bank, bankHeight } from "./kindergarten-bank";
 import { map, lakeLevel, reservoir } from "./geography";
@@ -38,13 +39,15 @@ const stride = cols + 1;
 // PlaneGeometry splits the cell along the NE–SW diagonal. Match its exact
 // triangles for actors, shadows and the road surface, even on tight bends.
 export function terrainHeight(x: number, z: number) {
+  const refined = sportsEdgeHeight(x, z, grid, gridHeight);
+  if (refined !== undefined) return refined;
   const y = gridHeight(x, z);
   if (x > lawBank.west && x < lawBank.east && z > lawBank.north && z < lawBank.south)
     return lawBankHeight(x, z, y, gridHeight);
   if (x <= bank.west || x >= bank.east || z <= bank.north || z >= bank.south) return y;
   return bankHeight(x, z, y, gridHeight);
 }
-function gridHeight(x: number, z: number) {
+export function gridHeight(x: number, z: number) {
   // At the cut faces the walking surface is the floor, not the slope of the roof.
   if (((x >= -200 && x <= -198.4) || (x >= 805.4 && x <= 808)) && Math.abs(z - tunnelZ(x)) < 4.1)
     return tunnelFloor;

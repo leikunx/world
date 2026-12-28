@@ -1,9 +1,13 @@
 import * as T from "three";
 import { approach } from "./campus-approaches";
 import { type Campus, disk } from "./campus";
-import { doors, pave, entrancePlinth, plinth, steps } from "./college-kit";
+import { doors, pave, entrancePlinth, plinth } from "./college-kit";
 import { phaseTwoSites } from "./college-scenes";
+import { dewangGlazing } from "./dewang-entrance";
+import { GradedPaving } from "./graded-paving";
+import { filmEastCourt, filmNorthCourt, filmSouthCourt } from "./haiyun-film-courts";
 import { terrainHeight } from "./relief";
+import { drawSportsSouth } from "./haiyun-sports-south";
 
 const porcelain = "#eeeeeb",
   ceramic = "#ac4c34",
@@ -70,20 +74,7 @@ function sports(c: Campus) {
   c.rooftop = true;
   c.box(0, 14.18, -0.32, w, 0.39, 2.67, porcelain);
   c.rooftop = false;
-  for (const i of [-1, 0, 1]) {
-    c.box(i * 5.76, 3.19, 1.134, 5.01, 4.52, 0.15, steel);
-    doors(c, i * 5.76, 1.05, 1.24, 4.59, 3.19);
-    c.box(i * 5.76, 5.37, 1.37, 5.09, 0.18, 0.64, porcelain);
-  }
-  entrancePlinth(c, 0, 1.85, 18.08, 1.45, 1.05, granite);
-  steps(c, 0, 2.51, 13.4, 7);
-  for (const s of [-1, 1]) {
-    plinth(c, s * 8.3, 3.77, 2.29, 4.57, 1.38, granite);
-    c.solid(s * 8.3, 3.77, 2.29, 4.57, 1.38);
-    c.box(s * 8.3, 1.45, 3.77, 2.39, 0.15, 4.68, porcelain);
-    c.box(s * 8.3, 1.55, 3.77, 2.12, 0.12, 4.36, "#728a47");
-  }
-  pave(c, 0, 8.68, 18.7, 7.35, "#c5b9ab");
+  drawSportsSouth(c);
 }
 
 // The shorter east block wraps a retained banyan. A rounded upper gallery
@@ -144,19 +135,15 @@ function filmEast(c: Campus) {
       dz = Math.cos(a);
     c.support(x + 2.56 * dx, 5.57, z + 2.56 * dz, 0.113, 11.57, 0.14, porcelain, a);
     c.box(x + 3.24 * dx, 12.72, z + 3.24 * dz, 0.153, 3.52, 0.15, granite, a, 0, 0.42);
+    if (i % 2 === 0)
+      c.box(x + 3.49 * dx, 12.84, z + 3.49 * dz, 0.12, 3.53, 0.17, steel, a, 0, 0.62);
     if (i > 4 && i < 14)
       c.support(x + 2.58 * dx, 4.56, z + 2.58 * dz, 0.932, 9.71, 0.29, porcelain, a);
   }
   for (let i = 0; i < 5; i++) c.add(disk, x, 2.33 + i * 2.51, z, 2.59, 0.14, 2.59, granite);
   for (let j = 0; j < 12; j++) c.box(25.06, 16.49, 0.09 + j * 1.83, 0.13, 3.49, 0.117, steel);
   for (let j = 0; j < 5; j++) c.box(15.23 + j * 1.55, 16.49, 24.91, 0.11, 3.49, 0.16, steel);
-  pave(c, 17.4, 24.62, 18.7, 15.46, "#b7ad9f");
-  // Use the terrain at the root. The crown projects over the concave edge.
-  const root = c.project(-5.2, 23.7);
-  c.base = terrainHeight(root.x, root.z);
-  c.support(-5.2, 2.16, 23.7, 0.57, 4.37, 0.57, "#675541", 0, disk);
-  c.solid(-5.2, 23.7, 1.07, 1.07, 9.2);
-  c.crown(-5.2, 23.7, 2.34, 4.46);
+  filmEastCourt(c, -5.2, 23.7);
 }
 
 function filmWest(c: Campus) {
@@ -167,7 +154,7 @@ function filmWest(c: Campus) {
     const w = exterior(c, b, side);
     plinth(c, 0, 0.31, w, 0.85, 4.13, north ? ceramic : steel);
     c.solid(0, 0.52, w, 1.1, h);
-    c.box(0, (h + 4.12) / 2, 0.34, w, h - 4.1, 0.57, windowBlue);
+    if (!north) c.box(0, (h + 4.12) / 2, 0.34, w, h - 4.1, 0.57, windowBlue);
     c.box(0, h, 0.73, w + 0.47, 0.29, 1.55, porcelain);
     const gap = north ? 15 : 21,
       band = (w - gap) / 2;
@@ -178,30 +165,39 @@ function filmWest(c: Campus) {
         for (let i = 1; i <= 4; i++) c.box(x, 4.2 + i * 3.6, 1.17, band, 0.23, 0.48, porcelain);
     }
     if (north) {
-      // The recess is backed by the existing lot. Keep the real light well open.
-      c.box(0, 10.65, 0.92, gap, 13.28, 0.25, "#293235");
+      // Front, returns, and the inset masonry are separate planes. The
+      // existing lot behind the frame still owns the wall and light well.
+      c.box(0, 10.71, 0.19, gap, 13.14, 0.29, "#553e37");
       for (const s of [-1, 1]) {
-        c.box(s * 7.37, 10.61, 1.82, 0.48, 13.31, 2.57, ceramic);
-        c.box(s * 4.65, 7.19, 1.22, 4.79, 6.01, 0.4, "#89432f");
+        c.box(s * 7.25, 10.85, 2.35, 0.66, 13.27, 4.22, "#9f523d");
+        c.box(s * 7.25, 10.85, 4.52, 0.77, 13.39, 0.22, ceramic);
       }
-      c.box(0, 17.28, 1.82, 15.19, 0.31, 2.57, ceramic);
-      c.box(0, 4.32, 1.72, 15.19, 0.32, 2.51, ceramic);
+      c.box(0, 17.53, 2.35, 15.24, 0.62, 4.22, "#965540");
+      c.box(0, 17.57, 4.52, 15.28, 0.55, 0.22, ceramic);
+      c.box(0, 4.37, 1.63, 15.14, 0.41, 2.75, ceramic);
       c.solid(0, 1.71, 15.21, 2.57, 4.31);
       fins(c, 0, 17.47, h, gap - 0.29, 1.51);
+      for (const [i, top] of [9.85, 9.12, 8.58, 7.78].entries()) {
+        const x = (i - 1.5) * 3.32;
+        c.box(x, (top + 4.57) / 2, 1.21, 3.11, top - 4.57, 0.9, "#8f513e");
+        c.box(x, top - 0.04, 1.23, 3.17, 0.16, 0.96, "#ac7160");
+        c.box(x, 17.13, 2.34, 0.16, 0.2, 4.19, "#85513e");
+      }
       c.box(0, 3.18, 2.98, 12.88, 2.01, 0.22, windowBlue);
       for (let i = -5; i <= 5; i++) c.box(i * 1.24, 3.18, 3.12, 0.073, 1.95, 0.17, steel);
       plinth(c, 0, 2, 15, 1.91, 2.27, ceramic);
       for (let i = -1; i <= 1; i++) doors(c, i * 2.08, 0.14, 3.13, 1.88, 1.96);
       c.box(0, 2.27, 3.31, 6.91, 0.19, 0.83, granite);
-      c.box(0, 10.1, 1.13, 4.58, 0.21, 0.46, granite);
-      for (let i = -3; i <= 3; i++) c.box(i * 1.86, 7.32, 1.5, 0.076, 5.58, 0.13, "#b45639");
       // The north entry projects into the sloping square. Keep the
       // landing at the three door sills and step down to the paving.
       entrancePlinth(c, 0, 3.78, 7.19, 1.34, 0.14, granite);
       approach(c, 0, 4.45, 6.15, 7.19, c.base! + 0.14, 3, granite);
-      pave(c, 0, 7.21, 34.82, 8.42, "#b9b7b4");
+      plinth(c, 4.43, 4.8, 0.46, 3.64, 0.58, "#a8a5a0");
+      c.box(4.43, 0.61, 4.8, 0.51, 0.09, 3.68, "#c5c1b8");
+      c.solid(4.43, 4.8, 0.51, 3.68, 0.8, true, c.base! + 0.655);
+      filmNorthCourt(c);
       c.rooftop = true;
-      c.box(0, 17.56, 1.82, 15.2, 0.25, 2.6, ceramic);
+      c.box(0, 17.91, 2.38, 15.3, 0.18, 4.36, ceramic);
       c.rooftop = false;
     } else {
       for (let j = -6; j <= 6; j++) c.box(j * 1.65, 13.18, 0.78, 0.091, 18.1, 0.25, steel);
@@ -209,7 +205,7 @@ function filmWest(c: Campus) {
       for (let j = 0; j < 3; j++) doors(c, j * 3.6, 0.12, 1.08, 3.33, 3.08);
       entrancePlinth(c, 3.6, 1.68, 11.42, 1.28, 0.12, granite);
       approach(c, 3.6, 2.32, 3.31, 11.42, c.base! + 0.12, 2, granite);
-      pave(c, -2, 8.32, 62.1, 14.9, "#b3ada4");
+      filmSouthCourt(c);
     }
   }
 }
@@ -237,30 +233,75 @@ function dewangA(c: Campus) {
       c.solid(u, 5.02, 1.22, 1.22, 6.84);
     }
   }
-  for (let i = -2; i <= 2; i++) {
-    c.box(i * 1.98, 2.94, 1.41, 1.93, 4.52, 0.18, i === 0 ? "#eaa759" : "#af6d3a");
-    c.box(i * 1.98, 2.94, 1.54, 0.09, 4.54, 0.17, "#6c301d");
+  const sill = 0.75;
+  const innerStone = "#d5c9b7";
+  const screenFrame = "#743b2d";
+  for (const side of [-1, 1]) {
+    const jamb = side * 5.56;
+    plinth(c, jamb, 1.53, 1.07, 1.39, 5.3, innerStone);
+    c.solid(jamb, 1.53, 1.07, 1.39, 5.3);
+    const screen = side * 3.65;
+    c.box(screen, 2.9, 1.44, 1.86, 4.29, 0.18, "#53382e");
+    for (const edge of [-1, 1]) {
+      c.box(screen + edge * 0.92, 2.9, 1.61, 0.13, 4.29, 0.26, screenFrame);
+      c.box(screen, 2.9 + edge * 2.1, 1.61, 1.86, 0.1, 0.26, screenFrame);
+    }
+    c.box(screen, 2.9, 1.58, 0.081, 4.19, 0.12, screenFrame);
+    for (let row = 0; row < 6; row++) {
+      const center = 1.28 + row * 0.65;
+      for (const lane of [-1, 1])
+        for (const diagonal of [-1, 1])
+          c.box(
+            screen + lane * 0.43,
+            center,
+            1.57,
+            0.82,
+            0.048,
+            0.06,
+            "#a66c55",
+            0,
+            diagonal * 0.78,
+          );
+    }
+    c.solid(screen, 1.53, 1.97, 0.42, 5.05);
   }
-  c.box(0, 4.29, 1.57, 9.8, 0.13, 0.18, "#692d22");
+  c.box(0, 5.53, 1.53, 12.19, 0.53, 1.39, innerStone);
+  c.box(0, 4.2, 1.45, 5.46, 1.54, 0.16, "#41606a");
+  c.box(0, 3.43, 1.53, 5.54, 0.105, 0.22, screenFrame);
+  for (const u of [-2.72, -0.9, 0.9, 2.72]) c.box(u, 4.2, 1.55, 0.091, 1.54, 0.14, screenFrame);
+  dewangGlazing(c, sill, 1.54, 5.48, 2.68, "#36545e");
   for (let i = -18; i <= 18; i++) c.box(i * 0.497, 6.62, 3.46, 0.13, 0.31, 5.18, "#9e462c");
+  for (let i = 0; i < 12; i++) c.box(0, 6.586, 1.04 + i * 0.44, 18.02, 0.24, 0.115, "#9e462c");
   c.rooftop = true;
   c.box(0, 6.99, 3.47, 19.05, 0.58, 5.56, "#933928");
   c.box(0, 7.41, 3.51, 19.84, 0.25, 6.06, ceramic);
   c.rooftop = false;
-  entrancePlinth(c, 0, 3.61, 17.56, 5.36, 0.75, "#c6bcaf");
-  steps(c, 0, 6.23, 17.66, 5);
-  pave(c, 0, 12.39, 23.86, 9.26, "#b6b2a9");
+  const paving = new GradedPaving(c);
+  paving.box(0, 0.019, 12.39, 23.86, 0, 9.26, "#b6b2a9");
+  paving.finish();
+  entrancePlinth(c, 0, 3.61, 17.56, 5.36, sill, "#c6bcaf");
+  approach(c, 0, 6.29, 11.15, 17.56, c.base! + sill, 5, "#a9a295");
 }
 function dewangB(c: Campus) {
   const b = phaseTwoSites.dewangB,
     h = b.floors * 3.72;
-  for (const side of ["north", "west"] as const) {
+  for (const side of ["west", "north"] as const) {
     const north = side === "north";
     const w = exterior(c, b, side);
     const span = north ? 24.6 : 21.84;
     const frame = Math.min(w, north ? 39.2 : 30.08);
-    plinth(c, 0, 0.34, frame, 0.96, 3.8, granite);
-    c.solid(0, 0.47, frame, 1.14, h);
+    if (north) {
+      const opening = 6.48;
+      const wing = (frame - opening) / 2;
+      for (const s of [-1, 1]) {
+        const u = (s * (opening + wing)) / 2;
+        plinth(c, u, 0.34, wing, 0.96, 3.8, granite);
+        c.solid(u, 0.47, wing, 1.14, h);
+      }
+    } else {
+      plinth(c, 0, 0.34, frame, 0.96, 3.8, granite);
+      c.solid(0, 0.47, frame, 1.14, h);
+    }
     c.box(0, (h + 3.72) / 2, 0.28, frame, h - 3.72, 0.72, porcelain);
     c.box(0, 10.94, 0.75, span, 14.47, 0.31, windowBlue);
     c.rooftop = true;
@@ -271,10 +312,7 @@ function dewangB(c: Campus) {
       c.box((j * span) / 10, 10.91, 1.19, 0.49, 14.55, 0.65, ceramic);
     }
     for (let j = 1; j < 4; j++) c.box(0, 3.71 + j * 3.62, 0.99, span, 0.32, 0.17, steel);
-    if (!north) {
-      pave(c, 0, 3.94, 29.87, 6.14, "#b5ac9f");
-      continue;
-    }
+    if (!north) continue;
     for (let j = 0; j <= 4; j++)
       c.box(0, 3.72 + j * 3.61, 1.15, span + 0.66, 0.69, 0.41, porcelain);
     for (const s of [-1, 1]) {
@@ -283,12 +321,51 @@ function dewangB(c: Campus) {
       for (let i = 0; i < 26; i++)
         c.box(x, 4.03 + i * 0.555, 1.21, 2.94, 0.144, 0.56, "#847264", 0, 0, 0.21);
     }
-    doors(c, 0, 0.45, 0.92, 5.71, 2.9);
+    const sill = 0.45;
+    const head = 3.19;
+    const stoneFrame = "#bdbab0";
+    for (const s of [-1, 1]) {
+      plinth(c, s * 3.35, 1.1, 0.79, 1.21, head, stoneFrame);
+      c.solid(s * 3.35, 1.1, 0.79, 1.21, head);
+    }
+    c.box(0, 3.465, 1.1, 7.49, 0.55, 1.21, stoneFrame);
+    c.box(0, 3.205, 1.12, 6.05, 0.064, 1.09, "#91928d");
+    dewangGlazing(c, sill, 0.92, 5.71, 2.66, "#324e58");
     c.rooftop = true;
     c.box(0, 3.72, 1.74, 7.87, 0.37, 2.61, ceramic);
     c.rooftop = false;
-    steps(c, 0, 1.23, 7.42, 3);
-    pave(c, 0, 7.94, 28.33, 11.37, "#b6b2a9");
+    entrancePlinth(c, 0, 1.295, 7.42, 0.91, sill, "#b7b4a9");
+    approach(c, 0, 1.75, 2.76, 7.42, c.base! + sill, 3, "#a8a69c");
+
+    // The west run and north apron meet at the same grade along their seam.
+    // Positive u points west in the north facade frame.
+    const westInner = b.width / 2 + 0.87;
+    const westOuter = westInner + 6.14;
+    const east = -14.165;
+    const join = 0.82;
+    const northEdge = 13.625;
+    const southEdge = -b.depth + 0.565;
+    const paving = new GradedPaving(c);
+    const color = "#b6b2a9";
+    paving.box(
+      (east + westOuter) / 2,
+      0.019,
+      (join + northEdge) / 2,
+      westOuter - east,
+      0,
+      northEdge - join,
+      color,
+    );
+    paving.box(
+      (westInner + westOuter) / 2,
+      0.019,
+      (southEdge + join) / 2,
+      westOuter - westInner,
+      0,
+      join - southEdge,
+      color,
+    );
+    paving.finish();
   }
 }
 

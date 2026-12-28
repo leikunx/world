@@ -1,4 +1,11 @@
-import { coachPose, overlaps, untilStop, type Body, type Bus } from "./transit-fleet";
+import {
+  coachPose,
+  haiyunBoardingLane,
+  overlaps,
+  untilStop,
+  type Body,
+  type Bus,
+} from "./transit-fleet";
 import type { Call, Route } from "./transit-path";
 import type { PlatformId } from "./transit-stops";
 
@@ -68,6 +75,7 @@ export function* findDeparture(
   const here = stoppedAt(leg, buses);
   const scale = eligible[0]!.scale;
   const pose = coachPose(route, from.s, scale);
+  const approach = from.id === "zeng" ? haiyunBoardingLane(route, from.s, pose) : undefined;
   if (traffic.fixed) {
     const { car, player } = traffic.fixed;
     const blocksLane = (body: Body, start: number) => {
@@ -103,7 +111,9 @@ export function* findDeparture(
   for (let tick = 0; tick <= budget; tick++) {
     const here = stoppedAt(leg, buses);
     if (here) return here;
-    const occupied = buses.some((b) => !b.away && overlaps(b.pose, pose, 0.7));
+    const occupied = buses.some(
+      (b) => !b.away && (overlaps(b.pose, pose, 0.7) || (approach && overlaps(b.pose, approach))),
+    );
     if (!occupied && !pedestrians()) {
       // A coach already close to the platform finishes braking before
       // boarding. Use the next eligible coach once the berth has cleared.

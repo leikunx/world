@@ -3,9 +3,13 @@ import { paintRoadMarkings } from "./road-markings";
 import { bankGeometry, cutBank } from "./kindergarten-ground";
 import * as T from "three";
 import { grid, gridHeights, steppedPaths } from "./heightmap";
-import { tunnelZ, seasideLanes } from "./relief";
+import { gridHeight, tunnelZ, seasideLanes } from "./relief";
+import { replaceSportsEdge } from "./sports-edge";
 import { map, isYanwuCourt, type Outline } from "./geography";
 import { paving as roads, isFootpath } from "./paving";
+import recreation from "../../../../../data/osm/recreation.json" with { type: "json" };
+
+export const sportsTurfColor = "#41785c";
 
 // The road paint shares the cut-and-fill triangles with the grass and sand.
 // Keep a single colour pass and a single set of vertices even at junctions.
@@ -85,6 +89,11 @@ export function groundMap(high: boolean, markDrives = true) {
   // to add the markings would upload the entire 4096 × 2176 canvas twice.
   if (markDrives && typeof HTMLCanvasElement !== "undefined" && canvas instanceof HTMLCanvasElement)
     paintRoadMarkings(ctx, high);
+  // Keep the sports backdrop above the road atlas where the mapped site
+  // overlaps it. The pitch markings and curbs still draw over the terrain.
+  ctx.fillStyle = sportsTurfColor;
+  path(recreation.sports_centre.w1587334089.outer[0] as Outline);
+  ctx.fill();
   const texture = new T.CanvasTexture(canvas);
   texture.colorSpace = T.SRGBColorSpace;
   texture.flipY = false;
@@ -233,19 +242,20 @@ export function* gradeTiles(
 ) {
   grass.color.set(0xffffff);
   grass.map = roadMap;
+  const add = (geometry: T.BufferGeometry) => {
+    const ground = new T.Mesh(geometry, grass);
+    ground.receiveShadow = ground.userData.ground = true;
+    scene.add(ground);
+  };
   for (const geometry of terrainTiles(gate)) {
-    const hill = new T.Mesh(geometry, grass);
-    hill.receiveShadow = true;
-    hill.userData.ground = true;
-    scene.add(hill);
+    const detail = replaceSportsEdge(geometry, grid, gridHeight);
+    add(geometry);
+    if (detail) add(detail);
     yield;
   }
   if (gate) return;
-  for (const geometry of [bankGeometry(), bankGeometry(lawBank)]) {
-    const bank = new T.Mesh(geometry, grass);
-    bank.receiveShadow = bank.userData.ground = true;
-    scene.add(bank);
-  }
+  add(bankGeometry());
+  add(bankGeometry(lawBank));
 }
 
 // The mapped south shore is monotone from the western seawall to Hulishan.

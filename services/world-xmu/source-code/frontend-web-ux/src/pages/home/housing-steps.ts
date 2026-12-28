@@ -1,3 +1,4 @@
+import { haiyunEastDoor } from "./haiyun-east-doors";
 import { residencePlan, type Block } from "./east-plan";
 import type { Campus } from "./campus";
 import { approach, entranceArea, gradeAt } from "./campus-approaches";
@@ -160,6 +161,7 @@ export function neighborSteps(
   const rise = top - gradeAt(c, 0, 1.6);
   const front = id === "S11" ? 1.83 : Math.min(3.74, Math.max(1.44, 0.62 + rise * 1.82));
   const h = sill(c, 0, 0.59, front, clear + 0.51, top, 1);
+  if (!direction) haiyunEastDoor(c, id, clear, h);
   if (direction) {
     c.box(0, h + 1.32, 0.12, clear + 0.24, 2.68, 0.25, "#e8d3b1");
     c.box(0, h + 2.74, 0.36, clear + 0.74, 0.16, 0.93, "#997861");
