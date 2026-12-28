@@ -74,8 +74,10 @@ export function porchLevel(face: ReturnType<typeof frontagePlan>[number]) {
 // façade schedule separate so the Blender survey can still find old parts.
 export function publicPorch(id: number, face: ReturnType<typeof frontagePlan>[number]) {
   const { index, entry, door, bays, width } = face;
+  // The arts centre has a modeled west porch and a closed glass frontage.
+  if (id === 1289670438) return index === 0 && entry ? door : undefined;
   // Off the playable shore, retain the original scenery without foot physics.
-  if (id === 1289670438 || id === 560033648) return;
+  if (id === 560033648) return;
   if (face.small) return 0;
   if (college[id] === index) return;
   // The west slope meets the high plinth. Suppress the generated steps

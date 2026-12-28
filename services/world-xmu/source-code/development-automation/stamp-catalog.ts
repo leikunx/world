@@ -4,6 +4,13 @@ import {
   haiyunEastStampPorch,
   haiyunEastStampCeiling,
 } from "../frontend-web-ux/src/pages/home/haiyun-east-stamps";
+import { haiyunPhaseStop } from "../frontend-web-ux/src/pages/home/haiyun-phase-stops";
+import { haiyunWestDescription } from "../frontend-web-ux/src/pages/home/haiyun-west-descriptions";
+import {
+  haiyunWestStampCeiling,
+  haiyunWestStampPorches,
+} from "../frontend-web-ux/src/pages/home/haiyun-west-stamps";
+import { haiyunWestStop } from "../frontend-web-ux/src/pages/home/haiyun-west-stops";
 import {
   HAIYUN_STATION_STAMP_KEY,
   haiyunStationStampPorches,
@@ -53,6 +60,11 @@ import coverage from "../../data/survey/xmu-map/coverage.json" with { type: "jso
 import type { SiteRow } from "@libraries/xmu-multiplayer/protocol";
 
 const round = (x: number) => Math.round(x * 10) / 10;
+// The archived north-side markers fall inside the preceding row's approaches.
+const westPins = new Map<string, readonly [number, number]>([
+  ["seaside-W19", [684.98, 448.69]],
+  ["seaside-W20", [703.58, 448.69]],
+]);
 const links = [
   "b392865",
   "s385234",
@@ -284,6 +296,22 @@ export function catalog() {
       continue;
     }
     const ref = haiyunBlockReference(key);
+    const westPorches = haiyunWestStampPorches(key);
+    if (westPorches) {
+      const stop = haiyunWestStop(key) ?? haiyunPhaseStop(key);
+      if (stop) {
+        row[1] = haiyunWestDescription(key)?.displayName ?? row[1];
+        row[5] = stop.walk.x;
+        row[6] = stop.walk.z;
+      }
+      if (ref) aliases[ref.code] = key;
+      row[7] = haiyunWestStampCeiling(key) ?? row[7];
+      porches[key] = westPorches.length === 1 ? westPorches[0]! : [...westPorches];
+      footOnly.add(key);
+      continue;
+    }
+    const westPin = westPins.get(key);
+    if (westPin) [row[5], row[6]] = westPin;
     const approach = ref && haiyunBlockApproach(key);
     if (ref && approach) {
       const [x, z] = approach.walk;
@@ -335,13 +363,28 @@ export function catalogModule() {
       Array.isArray(porch) ? porch.map(encode) : encode(porch),
     ]),
   );
-  const data = JSON.stringify({ rows, aliases, legacy, porches: packed, firstHall, footOnly });
+  const kinds = [...new Set(rows.map((row) => row[2]))];
+  const packedRows = rows.map(([key, name, kind, ...details]) => [
+    key,
+    name,
+    kinds.indexOf(kind),
+    ...details,
+  ]);
+  const data = JSON.stringify({
+    rows: packedRows,
+    aliases,
+    legacy,
+    porches: packed,
+    firstHall,
+    footOnly,
+  });
   // Reconstruct the runtime lookup shape once in the generated standalone module.
   return (
-    `export const table=(()=>{const data=${data};` +
+    `export const table=(()=>{const data=${data};const kinds=${JSON.stringify(kinds)};` +
+    "const rows=data.rows.map(([key,name,kind,...details])=>[key,name,kinds[kind],...details]);" +
     "const decode=([x,z,sin,cos,start,end,halfWidth])=>({x,z,sin,cos,start,end,halfWidth});" +
     "const porches=Object.fromEntries(Object.entries(data.porches).map(([key,porch])=>" +
     "[key,!porch.length||Array.isArray(porch[0])?porch.map(decode):decode(porch)]));" +
-    "return {...data,porches};})();\n"
+    "return {...data,rows,porches};})();\n"
   );
 }

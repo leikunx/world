@@ -1,3 +1,4 @@
+import { haiyunWestDescription } from "./haiyun-west-descriptions";
 import type { Game, WalkTarget } from "./game";
 import { haiyunBlockWalk } from "./haiyun-block-approaches";
 
@@ -19,7 +20,13 @@ const references: Reference[] = [
     key: "seaside-N03",
     code: "N03",
     displayName: "海韵北侧围栏内 · 网格窗楼外",
-    aliases: ["N03", "海韵街区 · N03", "海韵街区N03", "海韵网格窗楼外"],
+    aliases: [
+      "N03",
+      "海韵街区 · N03",
+      "海韵街区N03",
+      "海韵网格窗楼外",
+      haiyunWestDescription("seaside-N03")!.displayName,
+    ],
     access: {
       label: "北侧草地 · 楼外参照",
       hint: "从园区内侧沿路到北侧草地，看成排的网格窗。围栏外的道路也可向西南远眺。楼名与入口待核。",

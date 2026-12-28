@@ -15,8 +15,12 @@ test("catalog links every published destination, numbered block, legacy approach
   expect(new Set(legacySites).size).toBe(stops.length);
   for (const [id] of map.buildings) expect(byKey.has(generated.shapes["osm-" + id]!)).toBe(true);
   for (const key of Object.values(generated.shapes)) expect(byKey.has(key)).toBe(true);
+  const exteriorReference = "seaside-W01";
   for (const s of sites) {
-    expect(around({ x: s.walkX, z: s.walkZ, y: 0 }).some((m) => m.site === s)).toBe(true);
+    expect(
+      around({ x: s.walkX, z: s.walkZ, y: 0 }).some((m) => m.site === s),
+      s.key,
+    ).toBe(s.key !== exteriorReference);
     expect(around({ x: s.x, z: s.z, y: s.ceiling + 1 }).some((m) => m.site === s)).toBe(false);
   }
   const directory = new Map(directoryPlaces.map((place) => [place.key, place]));
@@ -46,9 +50,11 @@ test("catalog links every published destination, numbered block, legacy approach
       expect(
         nearby.some((m) => m.site === s),
         p.key,
-      ).toBe(true);
+      ).toBe(p.key !== exteriorReference);
     }
   }
+  expect(byKey.has(exteriorReference)).toBe(true);
+  expect(generated.porches[exteriorReference]).toEqual([]);
   for (const [i, s] of stops.entries()) {
     const target = byKey.get(legacySites[i]!);
     for (const driving of [false, true]) {

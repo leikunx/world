@@ -2,7 +2,7 @@ import { gradeTiles, sportsTurfColor, type TerrainSelection } from "./grades";
 import { waterLevels } from "./heightmap";
 import { noise } from "./noise";
 import * as T from "three";
-import { map, span, type Outline, type Pair } from "./geography";
+import { mainland, map, span, type Outline, type Pair } from "./geography";
 import type { Game } from "./game";
 
 export function surface(p: Outline, holes: Outline[] = []) {
@@ -37,27 +37,7 @@ export function* groundSections(
     mesh.receiveShadow = true;
     scene.add(mesh);
   };
-  // Continue the coast beyond the playable polygon so its survey cut line
-  // does not become an artificial straight cliff in aerial views.
-  const horizon: Outline = [
-    [163, 856],
-    [309, 997],
-    [464, 1057],
-    [667, 991],
-    [849, 1021],
-    [1128, 1188],
-    [1481, 1168],
-    [1717, 1036],
-    [2081, 1081],
-    [2850, 1322],
-    [3850, 2170],
-    [3850, -3500],
-    [-3890, -3500],
-    [-3890, -1909],
-    [-2515, -985],
-  ];
-  const shoreline = [...map.land.slice(0, -4), ...horizon];
-  const land = new T.Shape(shoreline.map(([x, z]) => new T.Vector2(x, -z)));
+  const land = new T.Shape(mainland.map(([x, z]) => new T.Vector2(x, -z)));
   const grass = terrainMaterial("#839b52");
   const plain = new T.Mesh(
     new T.ShapeGeometry(land).rotateX(-Math.PI / 2),

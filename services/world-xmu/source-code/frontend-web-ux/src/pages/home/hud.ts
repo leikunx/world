@@ -802,9 +802,11 @@ export class Input {
     }
     const blockFront = outdoor
       ? (districtVisits()?.haiyunEastLocationAt(this.g) ??
-        districtVisits()?.haiyunBlockLocationAt(this.g))
+        districtVisits()?.haiyunBlockLocationAt(this.g) ??
+        districtVisits()?.haiyunWestLocationAt(this.g))
       : undefined;
     const haiyun =
+      (outdoor ? districtVisits()?.haiyunEdgeLocationAt(x, z) : undefined) ??
       (outdoor && "specificLocation" in closest && closest.specificLocation
         ? closest
         : undefined) ??
@@ -1228,9 +1230,12 @@ export class Input {
           ? this.g.walkTo(chenWalk, chenWalk.yaw, chenWalk.pitch)
           : this.g.teleport(point[0], point[1], point[2], entry?.chapters?.[angle]?.level);
       if (arrived) {
-        // A chemistry chapter positions the visitor outside. Stamps are a separate action.
+        // Arriving at a tour's exterior or chapter does not collect the
+        // nearby stamp. Leave the manual action available on the landing.
         this.g.stampArrival =
-          entry?.id === "chem" || entry?.id === "furong-murals" ? undefined : -1;
+          entry && ["chem", "furong-murals", "film2", "sports2", "dewang"].includes(entry.id)
+            ? undefined
+            : -1;
         if (entry?.id === "art") {
           this.g.daylight = (el("lightStudy") as HTMLSelectElement).selectedIndex;
           // Keep the same sightline when leaving a high viewpoint.

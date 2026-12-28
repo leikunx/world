@@ -1,5 +1,9 @@
+import { haiyunWestArchiveReference } from "./haiyun-west-descriptions";
+import { haiyunWestApproach } from "./haiyun-west-visits";
+import { haiyunEdgeApproach } from "./haiyun-edge-stops";
 import { haiyunEastApproach } from "./haiyun-east-descriptions";
 import { haiyunEastStampAt, isHaiyunEastStamp } from "./haiyun-east-stamps";
+import { haiyunWestStampAt, isHaiyunWestStamp } from "./haiyun-west-stamps";
 import { haiyunWingForKey } from "./haiyun-wings";
 import { chemistryBuildingOrder } from "./chemistry-directory";
 import { isUnverifiedBuildingName } from "./numbered-building-name";
@@ -209,12 +213,18 @@ export class CampusLife {
   }
   travel(p: Site | Peer) {
     const spot = "walkX" in p;
+    if (spot && p.key === haiyunWestArchiveReference.legacyKey)
+      return this.say(haiyunWestArchiveReference.hint);
     const facility = spot ? tunnelFacilityCard(p.key) : undefined;
     if (facility) return this.say(facility.access.hint);
     const reference = spot ? numberedBuildingReference(p) : undefined;
     const archive = reference?.archiveOnly === true;
     const tunnel = spot && p.key === furongTunnelPassportKey;
-    const exterior = archive ? reference?.approach : spot ? haiyunEastApproach(p.key) : undefined;
+    const exterior = archive
+      ? reference?.approach
+      : spot
+        ? (haiyunEdgeApproach(p.key) ?? haiyunEastApproach(p.key) ?? haiyunWestApproach(p.key))
+        : undefined;
     const x = exterior?.walk[0] ?? (spot ? p.walkX : p.x);
     const z = exterior?.walk[1] ?? (spot ? p.walkZ : p.z);
     const yaw = spot
@@ -234,6 +244,7 @@ export class CampusLife {
           isLocationOnlyNumberedBuilding(p) ||
           isPassportReference(p.key) ||
           isHaiyunEastStamp(p.key) ||
+          isHaiyunWestStamp(p.key) ||
           haiyunWingForKey(p.key)
           ? undefined
           : p.key
@@ -521,7 +532,8 @@ export class CampusLife {
     this.book.save();
     const site = byKey.get(mark.site)!;
     // Keep received records from older clients without promoting a reference into a reward.
-    if (isLocationOnlyNumberedBuilding(site)) return;
+    if (isLocationOnlyNumberedBuilding(site) || site.key === haiyunWestArchiveReference.legacyKey)
+      return;
     this.sound.cue([523, 659, 784, 1047]);
     const visited = this.input.g.visited;
     let hint = "";
@@ -550,7 +562,7 @@ export class CampusLife {
     // the shelter or gate, even during a sprint between regular checks.
     const active = this.primary?.key;
     const crossing = active === "p389913" || active === "b392913";
-    const onSteps = active && isHaiyunEastStamp(active);
+    const onSteps = active && (isHaiyunEastStamp(active) || isHaiyunWestStamp(active));
     if (now < this.checkAt && arrival === undefined && !crossing && !onSteps) return;
     this.checkAt = now + 200;
     const { x, z } = g.subject,
@@ -563,6 +575,7 @@ export class CampusLife {
       approach?.label,
       // A porch edge can cross a single 25 cm proximity cache cell.
       haiyunEastStampAt(g),
+      haiyunWestStampAt(g),
     ].join(",");
     if (location !== this.lastLocation || arrival !== undefined) {
       const matches = around({ x, y, z });

@@ -41,7 +41,8 @@ import {
   furongIslands,
   onIsland,
   inside,
-  map,
+  mainland,
+  wasSurveyCutWater,
   lakeLevel,
   reservoir,
   spawn,
@@ -600,7 +601,7 @@ export class Game {
         x > bounds.east - r ||
         z < bounds.north + r ||
         z > bounds.south - r ||
-        (!allowWater && !inside(map.land, x, z))
+        (!allowWater && !inside(mainland, x, z))
       )
         return true;
     }
@@ -1747,7 +1748,7 @@ export class Game {
       const clear = [-1.18, 0, 1.18].every((offset) => {
         const u = x + Math.sin(yaw) * offset;
         const v = z - Math.cos(yaw) * offset;
-        const wet = !inside(map.land, u, v);
+        const wet = !inside(mainland, u, v);
         // Each disc must be either newly flooded or still on dry land.
         if (wet !== changedBeach(u, v)) return false;
         flooded ||= wet;
@@ -1886,6 +1887,18 @@ export class Game {
       !saved.driving &&
       saved.flightY === undefined &&
       !!this.footbridge?.deck(saved.player.x, saved.player.z);
+    // A pre-fix boat can be on grass beyond the cropped survey. Reuse the
+    // original dry position, or a nearby clear spot if an obstacle now covers it.
+    if (
+      saved.boating &&
+      !saved.driving &&
+      saved.flightY === undefined &&
+      wasSurveyCutWater(saved.player.x, saved.player.z) &&
+      waterHeight(saved.player.x, saved.player.z) === undefined
+    ) {
+      const player = this.landing(saved.player, saved.player.yaw, true);
+      if (player) saved = { ...saved, player, boating: false, firstPerson: false };
+    }
     const surface = waterHeight(saved.player.x, saved.player.z);
     if (
       !saved.driving &&

@@ -5,7 +5,7 @@ import { hillsideLots } from "./hillside-lots";
 import { haibinRowLots } from "./haibin-rows";
 import { haibinLots } from "./haibin-lots";
 import { academics, apartmentWings, northHousing, blockOutline } from "./east-plan";
-import { map, distanceToSegment } from "./geography";
+import { mainland, map, distanceToSegment } from "./geography";
 import { grid, gridHeights } from "./heightmap";
 import { grade, surveySlopes, uphill, type Slope } from "./slope-survey";
 import "./slope-map.css";
@@ -102,7 +102,7 @@ function plot(
     for (const [a, b] of points) c.lineTo(a, b);
     c.closePath();
   }
-  polygon(map.land);
+  polygon(mainland);
   c.clip();
   c.drawImage((base ??= relief()), grid.x, grid.z, grid.step * grid.cols, grid.step * grid.rows);
   c.fillStyle = "#16617a";

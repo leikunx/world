@@ -13,7 +13,7 @@ import { entranceView } from "./arts-plan";
 import { artsApproach } from "./haibin-plan";
 import { reservoirLink } from "./reservoir-loop";
 import { terrainHeight, grid, tunnelYaw, tunnelZ } from "./relief";
-import { map, isYanwuCourt, type Outline } from "./geography";
+import { mainland, map, isYanwuCourt, type Outline } from "./geography";
 import { distance, Game, stops, type Point, type WalkTarget } from "./game";
 import { canReadInscription } from "./chen-plaza";
 export { chenWalk, canReadInscription } from "./chen-plaza";
@@ -177,7 +177,7 @@ function drawBase(c: CanvasRenderingContext2D, areas: Game["areas"], walls: Outl
     c.fillStyle = color;
     c.fill("evenodd");
   }
-  area(map.land, "#638862");
+  area(mainland, "#638862");
   // Merge adjacent cells of the same elevation band. The map is drawn
   // once at integer coordinates so contiguous rectangles share exact edges.
   const bandColors = Array.from({ length: 9 }, (_, i) => "rgba(22,65,49," + 0.07 * i + ")");

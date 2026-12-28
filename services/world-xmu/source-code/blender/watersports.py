@@ -842,129 +842,428 @@ def shelter():
     return m
 
 
-def dragon():
+def dragon_hull():
+    """The two rows of paint are part of the hull, with no floating decals.
+
+    Each side is a grid. A painted diamond consists of four half-cells on
+    the sloping shell. Its centre shifts by half a pitch on the next row.
+    The remaining bow and stern stay plain, as in photograph 04.
+    """
     m = Equipment()
-    # One continuous open gunwale wrapping a hollow hull. Positive x is the bow.
-    rings = []
-    for i in range(25):
-        t = (i - 12) / 12
-        x = 6.04 * t
+    side = [
+        (1, 0.37),
+        (0.992, 0.339),
+        (0.98, 0.310),
+        (0.945, 0.238),
+        (0.9, 0.166),
+        (0.857, 0.094),
+        (0.814, 0.022),
+        (0.78, -0.045),
+        (0.48, -0.128),
+    ]
+    section = (
+        [(-r, h) for r, h in side]
+        + list(reversed(side))
+        + [
+            (0.88, 0.37),
+            (0.66, 0.04),
+            (-0.66, 0.04),
+            (-0.88, 0.37),
+        ]
+    )
+    paint = [IVORY, RED, FIRE, FIRE, FIRE, FIRE, RED, RED]
+    colors = (
+        paint
+        + [RED]
+        + list(reversed(paint))
+        + [
+            IVORY,
+            "e5ded0",
+            "c8bdae",
+            "e5ded0",
+            IVORY,
+        ]
+    )
+    sections = []
+    for k in range(97):
+        t = k / 48 - 1
         w = 0.575 - 0.49 * abs(t) ** 3.5
         z = 0.21 * abs(t) ** 5
+        sections.append([(6.04 * t, w * r, z + h) for r, h in section])
+    m.loft(sections, colors)
+    # On either side order corners from upper left downwards in local X/Z.
+    for k in range(7, 89):
+        for band in range(4):
+            row, half = divmod(band, 2)
+            center_right = (k + row) % 2 == 1
+            center = k + int(center_right)
+            if center < 8 or center > 88:
+                continue
+            for edge, mirror in ((2 + band, False), (14 - band, True)):
+                i = k * len(section) + edge
+                a, b, c, d = m.faces[i]
+                ring = (b, a, d, c) if mirror else (a, b, c, d)
+                # Choose the right angled corner of the gold triangle.
+                corner = 2 + half if center_right else 1 - half
+                p, q, r, s = [ring[(corner + n) % 4] for n in (-1, 0, 1, 2)]
+                m.faces[i] = (p, q, r)
+                m.materials[i] = GOLD
+                m.faces.append((r, s, p))
+                m.materials.append(FIRE)
+                m.smooth.append(False)
+    for j in range(-4, 5):
+        x = j * 0.98
+        m.block(x, 0, 0.238, 0.285, 1.00 - 0.90 * abs(x / 6.04) ** 3.5, 0.07, IVORY, 0.025)
+    for x in (-4.5, 4.5):
+        m.rod((x, -0.356, 0.32), (x, 0.356, 0.32), 0.035, IVORY)
+    return m
+
+
+def race_plate(number):
+    """White two-sided number board. Read left-to-right from either bank."""
+    m = Equipment()
+    m.block(5.43, 0, 0.671, 0.378, 0.055, 0.48, IVORY, 0.012)
+    strokes = {
+        1: [(-0.078, 0.093), (0.011, 0.155), (0.011, -0.159)],
+        2: [
+            (-0.099, 0.081),
+            (-0.085, 0.126),
+            (-0.049, 0.152),
+            (0.007, 0.161),
+            (0.061, 0.148),
+            (0.094, 0.118),
+            (0.1, 0.072),
+            (0.086, 0.03),
+            (0.056, -0.008),
+            (-0.065, -0.106),
+            (-0.092, -0.146),
+            (0.108, -0.146),
+        ],
+        3: [
+            (-0.094, 0.087),
+            (-0.075, 0.128),
+            (-0.036, 0.154),
+            (0.02, 0.158),
+            (0.062, 0.145),
+            (0.091, 0.108),
+            (0.09, 0.067),
+            (0.068, 0.032),
+            (0.02, 0.008),
+            (-0.021, 0.006),
+        ],
+    }
+    paths = [strokes[number]]
+    if number == 3:
+        paths.append(
+            [
+                (-0.021, 0.006),
+                (0.024, 0.003),
+                (0.077, -0.021),
+                (0.103, -0.059),
+                (0.098, -0.108),
+                (0.062, -0.145),
+                (0.006, -0.159),
+                (-0.051, -0.146),
+                (-0.085, -0.115),
+                (-0.101, -0.076),
+            ]
+        )
+    for sign in (-1, 1):
+        for path in paths:
+            rings = []
+            for i, (x, z) in enumerate(path):
+                a = Vector(path[max(0, i - 1)])
+                b = Vector(path[min(i + 1, len(path) - 1)])
+                dx, dz = (b - a).normalized()
+                rings.append(
+                    [
+                        (5.43 - sign * (x + dz * r), sign * y, 0.673 + z - dx * r)
+                        for r, y in (
+                            (-0.028, 0.026),
+                            (0.028, 0.026),
+                            (0.028, 0.034),
+                            (-0.028, 0.034),
+                        )
+                    ]
+                )
+            m.loft(rings, RED)
+    return m
+
+
+def drum_seat():
+    m = Equipment()
+    # A low red seat faces the crew astern, on a plinth behind the board.
+    m.block(5.162, 0, 0.347, 0.32, 0.414, 0.192, RED, 0.04)
+    m.block(5.162, 0, 0.464, 0.34, 0.434, 0.061, RED, 0.027)
+    m.block(5.289, 0, 0.583, 0.065, 0.414, 0.244, RED, 0.022)
+    m.block(4.72, 0, 0.26, 0.684, 0.721, 0.08, RED)
+    m.rod((4.72, 0, 0.29), (4.72, 0, 0.735), 0.285, RED, 0.33, 18)
+    for z, r in ((0.33, 0.304), (0.706, 0.343)):
+        m.rod((4.72, 0, z), (4.72, 0, z + 0.037), r, GOLD, sides=18)
+    m.rod((4.72, 0, 0.74), (4.72, 0, 0.762), 0.321, IVORY, sides=18)
+    return m
+
+
+def dragon_prow():
+    m = Equipment()
+    # Red neck bends forward at the gunwale and curls upwards to the jaw.
+    spine = [
+        (5.765, 0.37, 0.13),
+        (5.891, 0.475, 0.148),
+        (6.046, 0.563, 0.141),
+        (6.14, 0.683, 0.117),
+        (6.187, 0.827, 0.106),
+        (6.216, 0.991, 0.098),
+    ]
+    rings = []
+    for i, (x, z, r) in enumerate(spine):
+        a, b = spine[max(0, i - 1)], spine[min(i + 1, len(spine) - 1)]
+        dx, dz = Vector((b[0] - a[0], b[1] - a[1])).normalized()
         rings.append(
             [
-                (x, s * w, z + h)
-                for s, h in [
-                    (-1, 0.37),
-                    (-0.98, 0.29),
-                    (-0.78, -0.045),
-                    (-0.48, -0.128),
-                    (0.48, -0.128),
-                    (0.78, -0.045),
-                    (0.98, 0.29),
-                    (1, 0.37),
-                    (0.88, 0.37),
-                    (0.66, 0.04),
-                    (-0.66, 0.04),
-                    (-0.88, 0.37),
+                (
+                    x - dz * r * cos(t * tau / 12),
+                    r * sin(t * tau / 12),
+                    z + dx * r * cos(t * tau / 12),
+                )
+                for t in range(12)
+            ]
+        )
+    m.loft(rings, RED, True)
+    m.ball(6.218, 0, 1.059, 0.22, 0.173, 0.186, TEAL)
+    m.ball(6.44, 0, 1.072, 0.19, 0.135, 0.089, BLUE)
+    m.ball(6.422, 0, 0.944, 0.185, 0.119, 0.041, RED)
+    m.ball(6.39, 0, 0.978, 0.124, 0.112, 0.035, "932930")
+    for side in (-1, 1):
+        m.ball(6.275, side * 0.157, 1.099, 0.055, 0.034, 0.058, IVORY)
+        m.ball(6.303, side * 0.181, 1.096, 0.028, 0.021, 0.033, DARK)
+        m.rod((6.321, side * 0.142, 1.137), (6.136, side * 0.171, 1.216), 0.031, RED, 0.015)
+        m.rod((6.17, side * 0.091, 1.14), (5.959, side * 0.175, 1.369), 0.044, GOLD, 0.014)
+        m.rod((6.51, side * 0.088, 1.042), (6.21, side * 0.344, 0.923), 0.018, GOLD, 0.008)
+        for j, color in enumerate((TEAL, BLUE, TEAL)):
+            z = 0.962 + 0.079 * j
+            m.rod((6.177, side * 0.102, z), (5.896, side * 0.182, z + 0.092), 0.066, color, 0.008)
+        # Small interrupted gold markings, following the local bend.
+        for x, z, r in spine[1:5]:
+            m.rod((x, side * (r - 0.009), z), (x, side * (r + 0.005), z), 0.027, GOLD, 0.018, 5)
+    m.rod((-5.81, 0, 0.35), (-6.3, 0, 0.842), 0.10, RED, 0.055)
+    for j in (-1, 0, 1):
+        m.rod((-6.21, 0, 0.78), (-6.51, j * 0.107, 0.955 - 0.062 * abs(j)), 0.059, TEAL, 0.015)
+    return m
+
+
+def dragon_parts(number):
+    yield "交错鳞纹船壳和坐板", dragon_hull()
+    yield "鼓与鼓手座", drum_seat()
+    yield "号码牌", race_plate(number)
+    yield "龙首与尾饰", dragon_prow()
+
+
+def joined(parts):
+    """Edit by component locally, export a single anchored mesh per craft."""
+    result = Equipment()
+    for label, part in parts:
+        base = len(result.verts)
+        result.verts.extend(part.verts)
+        result.faces.extend(tuple(i + base for i in face) for face in part.faces)
+        result.materials.extend(part.materials)
+        result.smooth.extend(part.smooth)
+    return result
+
+
+def paddle(board):
+    """Shaft at the local origin; a single T-grip or two feathered blades."""
+    m = Equipment()
+    carbon = "242e35"
+    m.rod((-0.98 if board else -0.735, 0, 0), (0.735, 0, 0), 0.017, carbon, sides=10)
+    if board:
+        m.rod((-0.98, -0.071, 0), (-0.98, 0.071, 0), 0.021, DARK)
+    for sign in (1,) if board else (-1, 1):
+        # Section width, offset, camber and spine, from throat to tip.
+        sections = [
+            (0.661, 0.019, 0, 0.016),
+            (0.729, 0.04, 0.003, 0.016),
+            (0.818, 0.079, 0.009, 0.015),
+            (0.972, 0.095, 0.012, 0.012),
+            (1.067, 0.089, 0.016, 0.01),
+            (1.103, 0.061, 0.019, 0.008),
+            (1.114, 0.022, 0.021, 0.006),
+        ]
+        rings = []
+        for x, w, z, h in sections:
+            w *= 1.12 if board else 1.0
+            r = (0.03 if board else -0.23 * sign) * (x - 0.661) / 0.453
+            line = [
+                (-1, 0.004),
+                (-0.42, h * 0.66),
+                (0, h),
+                (0.42, h * 0.66),
+                (1, 0.004),
+                (1, -0.004),
+                (0, -h),
+                (-1, -0.004),
+            ]
+            rings.append(
+                [
+                    (
+                        sign * (x * 0.913 if board else x),
+                        y * w * cos(r) - dz * sin(r),
+                        z + y * w * sin(r) + dz * cos(r),
+                    )
+                    for y, dz in line
+                ]
+            )
+        m.loft(rings, "303c45" if board else DARK, True)
+        for x, r in ((0.58, 0.022), (0.62, 0.033)):
+            m.rod((sign * x, 0, 0), (sign * (x + 0.012), 0, 0), r, carbon, sides=10)
+    return m
+
+
+def small_hull(color, board):
+    m = Equipment()
+    if board:
+        rings = []
+        for i in range(25):
+            t = i / 12 - 1
+            # Rounded, wider tail with a more tapered nose. Match the
+            # original mooring footprint and add a small bow rocker.
+            w = 0.405 - (0.356 if t >= 0 else 0.251) * abs(t) ** (3 if t >= 0 else 7)
+            z = (0.084 if t >= 0 else 0.027) * abs(t) ** 4
+            rings.append(
+                [
+                    (1.71 * t, w * r, z + h)
+                    for r, h in [
+                        (-1, 0.077),
+                        (-0.988, -0.014),
+                        (-0.91, -0.045),
+                        (0.91, -0.045),
+                        (0.988, -0.014),
+                        (1, 0.077),
+                        (0.954, 0.104),
+                        (0.87, 0.121),
+                        (-0.87, 0.121),
+                        (-0.954, 0.104),
+                    ]
+                ]
+            )
+        m.loft(rings, [BLUE, BLUE, BLUE, BLUE, BLUE, LIGHT, IVORY, IVORY, IVORY, LIGHT], True)
+        # J39 plan: inset pad, carry straps and two crossed laces. Keep
+        # the blue rail and white deck confirmed in the 2026 course photo.
+        m.block(-0.32, 0, 0.135, 2.02, 0.595, 0.029, BLUE, 0.12)
+        for i in range(-7, 8):
+            x0 = -1.275 + 0.047 * max(0, abs(i) - 5)
+            x1 = 0.632 - 0.035 * max(0, abs(i) - 5)
+            m.block(
+                (x1 + x0) / 2,
+                i * 0.035,
+                0.151,
+                x1 - x0,
+                0.010,
+                0.006,
+                "62b8de" if not i else "236a9d",
+            )
+        for x, z in ((-0.1, 0.154), (-1.51, 0.143)):
+            for side in (-1, 1):
+                m.block(x + side * 0.075, 0, z + 0.008, 0.039, 0.052, 0.024, DARK, 0.011)
+            m.block(x, 0, z + 0.026, 0.156, 0.036, 0.019, DARK, 0.008)
+        cords = ((0.746, 0.211, 0.125), (0.963, 0.202, 0.13), (1.19, 0.174, 0.141))
+        for side in (-1, 1):
+            for x, y, z in cords:
+                m.rod((x, side * y, z - 0.011), (x, side * y, z + 0.013), 0.024, DARK)
+            for (x, y, z), (x1, y1, z1) in zip(cords, cords[1:]):
+                m.rod(
+                    (x, side * y, z + 0.016), (x1, -side * y1, z1 + 0.016), 0.008, IVORY, sides=6
+                )
+        return m
+
+    # The cockpit has a raised coaming and a recessed seat, not a black bump.
+    sections = []
+    stations = [-2.21, -2.05, -1.86, -1.63, -1.37, -1.16, -0.91, -0.73, -0.61]
+    stations.extend(-0.10 - 0.50 * cos(tau * i / 28) for i in range(15))
+    stations.extend([0.41, 0.53, 0.71, 0.98, 1.23, 1.47, 1.69, 1.87, 2.02, 2.21])
+    for x in stations:
+        t = x / 2.21
+        w = 0.323 - 0.305 * abs(t) ** 1.75
+        z = 0.141 * abs(t) ** 4
+        a = (x + 0.1) / 0.50
+        opening = abs(a) < 1.00001
+        radius = (max(0.001, 1 - a * a) ** 0.5) * 0.224 if opening else 0.0008
+        rim = 0.211 if opening else 0.177
+        bottom = 0.075 if opening else 0.173
+        lip = radius + (0.024 if opening else 0.001)
+        sections.append(
+            [
+                (x, y, z + h)
+                for y, h in [
+                    (-w, 0.089),
+                    (-0.72 * w, -0.071),
+                    (0, -0.13),
+                    (0.72 * w, -0.071),
+                    (w, 0.089),
+                    (0.855 * w, 0.151),
+                    (lip, 0.177),
+                    (lip, rim + 0.005),
+                    (radius, rim),
+                    (radius * 0.82, bottom),
+                    (-radius * 0.82, bottom),
+                    (-radius, rim),
+                    (-lip, rim + 0.005),
+                    (-lip, 0.177),
+                    (-0.855 * w, 0.151),
                 ]
             ]
         )
     m.loft(
-        rings, [IVORY, IVORY, RED, RED, RED, IVORY, IVORY, IVORY, "d9d7ca", WOOD, "d9d7ca", IVORY]
+        sections,
+        [
+            color,
+            color,
+            color,
+            color,
+            color,
+            color,
+            color,
+            color,
+            DARK,
+            DARK,
+            DARK,
+            color,
+            color,
+            color,
+            color,
+        ],
+        True,
     )
-    for j in range(-4, 5):
-        x = j * 0.98
-        m.block(x, 0, 0.238, 0.285, 1.075 - 0.85 * abs(x / 6.04) ** 3.5, 0.07, WOOD, 0.025)
-    for side in (-1, 1):
-        for j in range(37):
-            x = (j - 18) * 0.265
-            w = 0.575 - 0.49 * abs(x / 6.04) ** 3.5
-            y = side * 0.91 * w
-            z = 0.148 + 0.21 * abs(x / 6.04) ** 5
-            m.rod((x - 0.062, y, z + 0.061), (x, y, z - 0.014), 0.017, GOLD, sides=5)
-            m.rod((x, y, z - 0.014), (x + 0.062, y, z + 0.061), 0.017, GOLD, sides=5)
-        for x in (-4.5, 4.5):
-            m.rod((x, 0, 0.32), (x, side * 0.46, 0.32), 0.04, IVORY)
-    # Gold-edged drum on a raised support.
-    m.block(4.78, 0, 0.26, 0.73, 0.731, 0.08, RED)
-    m.rod((4.78, 0, 0.29), (4.78, 0, 0.735), 0.285, RED, 0.33, 18)
-    for z, r in ((0.33, 0.304), (0.706, 0.343)):
-        m.rod((4.78, 0, z), (4.78, 0, z + 0.037), r, GOLD, sides=18)
-    m.rod((4.78, 0, 0.744), (4.78, 0, 0.762), 0.321, IVORY, sides=18)
-    # Stylised polychrome dragon prow and raised tail.
-    m.rod((5.76, 0, 0.32), (6.18, 0, 0.98), 0.173, FIRE, 0.118, 12)
-    m.ball(6.22, 0, 1.04, 0.225, 0.177, 0.186, TEAL)
-    m.ball(6.44, 0, 1.026, 0.191, 0.143, 0.105, BLUE)
-    m.ball(6.44, 0, 0.936, 0.168, 0.123, 0.041, RED)
-    for side in (-1, 1):
-        m.ball(6.275, side * 0.157, 1.093, 0.061, 0.037, 0.062, IVORY)
-        m.ball(6.299, side * 0.183, 1.092, 0.028, 0.021, 0.033, DARK)
-        m.rod((6.17, side * 0.091, 1.14), (5.959, side * 0.175, 1.369), 0.044, GOLD, 0.014)
-        m.rod((6.51, side * 0.088, 1.042), (6.21, side * 0.344, 0.923), 0.018, GOLD, 0.008)
-        m.rod((6.19, side * 0.108, 1.058), (5.869, side * 0.177, 1.098), 0.089, RED, 0.013)
-    m.rod((-5.81, 0, 0.35), (-6.3, 0, 0.842), 0.10, RED, 0.055)
-    for j in (-1, 0, 1):
-        m.rod(
-            (-6.21, 0, 0.78),
-            (-6.51, j * 0.107, 0.955 - 0.062 * abs(j)),
-            0.059,
-            TEAL,
-            0.015,
-        )
+    m.block(-0.398, 0, 0.221, 0.075, 0.312, 0.23, DARK, 0.032)
+    m.block(-0.183, 0, 0.119, 0.33, 0.322, 0.068, DARK, 0.072)
+    for x in (-1.122, 1.20):
+        m.rod((x, 0, 0.154), (x, 0, 0.209), 0.133, DARK, sides=16)
+        m.rod((x, 0, 0.208), (x, 0, 0.214), 0.104, "283945", sides=16)
+        m.block(x, 0.0, 0.215, 0.102, 0.027, 0.013, DARK, 0.009)
+    for start, end in ((0.49, 0.955), (-0.66, -0.946)):
+        for side in (-1, 1):
+            m.rod((start, 0.178 * side, 0.179), (end, -0.15 * side, 0.186), 0.009, DARK, sides=6)
+            for u, v in ((start, 0.178), (end, 0.15)):
+                m.rod((u, side * v, 0.153), (u, side * v, 0.185), 0.017, DARK, sides=6)
+    for s in (-1, 1):
+        m.rod((s * 1.845, 0, 0.244), (s * 2.052, 0, 0.297), 0.014, DARK, sides=6)
     return m
+
+
+def small_parts(color, board=False):
+    yield "板体" if board else "艇身", small_hull(color, board)
+    blade = paddle(board)
+    # A diagonal shaft rests on the rim or the raised deck pad. Rotate
+    # the same paddle into the player's hands when exported separately.
+    a, h = (0.163, 0.196) if board else (0.274, 0.236)
+    blade.verts = [
+        (x * cos(a) - y * sin(a), x * sin(a) + y * cos(a), h + z) for x, y, z in blade.verts
+    ]
+    yield "单头桨" if board else "双头桨", blade
 
 
 def small_craft(color, board=False):
-    m = Equipment()
-    rings = []
-    length = 1.71 if board else 2.21
-    for i in range(17):
-        t = (i - 8) / 8
-        w = (0.405 - 0.356 * abs(t) ** 4) if board else (0.323 - 0.305 * abs(t) ** 1.75)
-        z = (0.084 if board else 0.141) * abs(t) ** 4
-        profile = (
-            [
-                (-1, 0.093),
-                (-0.93, -0.045),
-                (0.93, -0.045),
-                (1, 0.093),
-                (0.88, 0.121),
-                (-0.88, 0.121),
-            ]
-            if board
-            else [
-                (-1, 0.089),
-                (-0.72, -0.071),
-                (0, -0.13),
-                (0.72, -0.071),
-                (1, 0.089),
-                (0.696, 0.151),
-                (0, 0.177),
-                (-0.696, 0.151),
-            ]
-        )
-        rings.append([(length * t, w * a, z + b) for a, b in profile])
-    m.loft(rings, [BLUE, BLUE, BLUE, IVORY, IVORY, IVORY] if board else color)
-    if board:
-        m.block(-0.20, 0, 0.139, 2.04, 0.599, 0.038, BLUE, 0.105)
-        for i in range(-3, 4):
-            m.block(-0.20, i * 0.067, 0.163, 1.85, 0.016, 0.012, LIGHT)
-    else:
-        m.ball(-0.09, 0, 0.187, 0.499, 0.239, 0.064, DARK)
-        m.block(-0.442, 0, 0.247, 0.084, 0.323, 0.18, DARK, 0.033)
-        for x in (-1.122, 1.20):
-            m.rod((x, 0, 0.154), (x, 0, 0.205), 0.135, DARK, sides=14)
-        for side in (-1, 1):
-            m.rod((0.47, 0.165 * side, 0.185), (0.95, -0.163 * side, 0.188), 0.012)
-    # Single and double blade paddles resting on the deck.
-    h = 0.21 if board else 0.292
-    m.rod((-0.981, 0.107, h), (0.981, -0.107, h), 0.019)
-    for side in [1] if board else [-1, 1]:
-        m.ball(side * 0.896, -side * 0.103, h, 0.214, 0.085, 0.024, DARK)
-    if board:
-        m.rod((-0.98, 0.04, h), (-0.98, 0.168, h), 0.021)
-    return m
+    return joined(small_parts(color, board))
 
 
 def buoys():
@@ -993,25 +1292,7 @@ def build(folder):
 
     add(dock(), "折角浮台与艇场", TRIM)
     for i, u, v, angle in DRAGONS:
-        m = dragon()
-        m.block(5.43, 0, 0.671, 0.378, 0.055, 0.48, IVORY)
-        if i == 1:
-            m.block(5.43, 0, 0.679, 0.066, 0.068, 0.331, RED)
-        else:
-            for dz in (-0.146, 0, 0.146):
-                m.block(5.43, 0, 0.679 + dz, 0.21, 0.068, 0.044, RED)
-            for face in (-1, 1):
-                for s in (-1, 1):
-                    m.block(
-                        5.43 - (s if i == 2 else 1) * face * 0.082,
-                        face * 0.032,
-                        0.679 + 0.073 * s,
-                        0.047,
-                        0.013,
-                        0.145,
-                        RED,
-                    )
-        add(m, f"龙舟 {i}", IVORY, u, v, radians(angle))
+        add(joined(dragon_parts(i)), f"龙舟 {i}", FIRE, u, v, radians(angle))
     for i, (u, v, angle) in enumerate(FRAME["kayaks"]):
         color = (GOLD, RED, TEAL, BLUE)[i]
         add(small_craft(color), f"单人皮艇 {i+1}", color, u, v, radians(angle))

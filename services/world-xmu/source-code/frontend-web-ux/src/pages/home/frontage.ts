@@ -9,6 +9,7 @@ import { addChemistryPlinth, chemistryMasonry } from "./chemistry-plinth";
 
 const doorwayClearance = 2.67;
 const apron = { z: 0.85, y: -0.047, height: 0.095, depth: 1.68 };
+const porchPath = { z: 4.17, y: -0.02, width: 3.62, height: 0.035, depth: 4.95 };
 const windowSill = { z: 0.26, y: 1.15, width: 2.16, height: 0.116, depth: 0.515 };
 const planterRim = { z: 0.72, y: 0.143, width: 3.44, height: 0.274, depth: 0.954 };
 // The two planter bays confirmed against the Lingyun walking review and the GLB.
@@ -19,6 +20,10 @@ const solidPlanters = new Map([
 const bayCentre = (i: number, width: number, bays: number) =>
   ((i + 0.5) * width) / bays - width * 0.5;
 const hasPlanter = (i: number) => i % 4 !== 1;
+// These modeled school and arts facades have individual stone planting beds.
+const eastPlanterLots = new Set([
+  693346273, 693346274, 693346275, 693346276, 693346277, 1289670438,
+]);
 const hedgeHeight = 1.51;
 const hedgeCentre = (u: number, bay: number) => 0.594 + 0.053 * Math.sin(bay + u);
 
@@ -35,6 +40,8 @@ export function frontage(
   const authoring = !!c.scene.userData.recordLot;
   if (height < 6 || (authoring && !c.high)) return;
   const contact = authoring ? undefined : solidPlanters.get(id);
+  const solidBeds = !authoring && eastPlanterLots.has(id);
+  const detail = c.high || runtimeAnnex;
   for (const face of frontagePlan(outline, pitch, authoring ? undefined : id)) {
     if (runtimeAnnex && face.index > 1) continue;
     const { x, z, width, yaw, bays } = face;
@@ -58,6 +65,13 @@ export function frontage(
       c.lot = "";
       if (id === 164548750 && face.index === 0) {
         c.base = raisedPorch(c, door, width);
+      } else if (id === 1289670438) {
+        // The graded model already carries these treads and the approach strip.
+        modelPorchSteps(c, door);
+        // The exposed end of the strip stands 0.31 m above the grass.
+        const lip = porchPath.z + porchPath.depth / 2;
+        const top = c.base! + porchPath.y + porchPath.height / 2;
+        approach(c, door, lip, lip + 0.575, porchPath.width, top, 2, "#b9b3a5");
       } else {
         c.base = porchLevel({ ...face, door });
         // Two uphill doorways face a rising approach. Keep the last
@@ -94,25 +108,31 @@ export function frontage(
     if (!authoring && id === 156167732 && face.index === 0) {
       furongWindowContacts(c, width, bays, door, variant);
     }
-    if (!c.high && !runtimeAnnex) continue;
-    if (authoring && entry) porch(c, door, variant);
-    if (!runtimeAnnex || face.index === 0)
-      c.box(0, apron.y, apron.z, width, apron.height, apron.depth, "#998c7e");
-    for (const s of [-1, 1]) {
-      c.add(post, s * (width * 0.5 - 0.37), height * 0.497, 0.336, 0.068, height, 0.068, "#726c63");
-      for (let j = 2; j < height - 1; j += 3.62)
-        c.box(s * (width * 0.5 - 0.37), j, 0.343, 0.191, 0.096, 0.194, "#514e48");
+    if (!detail && !solidBeds) continue;
+    if (detail) {
+      if (authoring && entry) porch(c, door, variant);
+      if (!runtimeAnnex || face.index === 0)
+        c.box(0, apron.y, apron.z, width, apron.height, apron.depth, "#998c7e");
+      for (const s of [-1, 1]) {
+        const u = s * (width * 0.5 - 0.37);
+        c.add(post, u, height * 0.497, 0.336, 0.068, height, 0.068, "#726c63");
+        for (let j = 2; j < height - 1; j += 3.62)
+          c.box(u, j, 0.343, 0.191, 0.096, 0.194, "#514e48");
+      }
     }
     for (let i = 0; i < bays; i++) {
       const px = bayCentre(i, width, bays);
       if (entry && Math.abs(px - door) < doorwayClearance) continue;
+      const style = i + variant;
+      if (solidBeds && hasPlanter(style)) solidPlanter(c, px);
+      if (!detail) continue;
       const exactRim =
         runtimeAnnex &&
         chemistryMasonry.some(({ x, z }) => {
           const point = c.project(px, planterRim.z);
           return Math.hypot(x - point.x, z - point.z) < 0.02;
         });
-      sideBay(c, px, height, i + variant, exactRim);
+      sideBay(c, px, height, style, exactRim);
     }
   }
   c.place();
@@ -226,10 +246,18 @@ function porch(c: Campus, x: number, style: number) {
   c.box(x, 3.388, 1.041, 4.648, 0.284, 2.13, frame);
   c.box(x, 3.57, 1.16, 4.87, 0.114, 2.392, "#e6d6bd");
   if (style === 1) c.box(x, 3.78, 1.06, 4.86, 0.176, 2.54, "#a94d34", 0, 0, 0.16);
-  if (!c.scene.userData.recordLot) return;
+  if (c.scene.userData.recordLot) modelPorchSteps(c, x);
+}
+function modelPorchSteps(c: Campus, u: number) {
+  const support = c.scene.userData.recordLot ? undefined : walks(c);
+  const tread = (v: number, y: number, width: number, h: number, depth: number, color: string) => {
+    if (support) support.landing(c, u, v, width, depth, c.base! + y + h / 2);
+    else c.box(u, y, v, width, h, depth, color);
+  };
   for (let k = 0; k < 3; k++)
-    c.box(x, 0.049 + k * 0.101, 1.343 - k * 0.306, 4.26 - k * 0.13, 0.095, 0.94, "#aea49b");
-  c.box(x, -0.02, 4.17, 3.62, 0.035, 4.95, "#b9b3a5");
+    tread(1.343 - k * 0.306, 0.049 + k * 0.101, 4.26 - k * 0.13, 0.095, 0.94, "#aea49b");
+  const { z, y, width, height, depth } = porchPath;
+  tread(z, y, width, height, depth, "#b9b3a5");
 }
 function sideBay(c: Campus, x: number, h: number, i: number, exactRim: boolean) {
   if (i % 3 === 2) {

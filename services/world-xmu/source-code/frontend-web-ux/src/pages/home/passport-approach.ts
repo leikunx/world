@@ -1,4 +1,5 @@
 import { isHaiyunEastStamp, haiyunEastStampAt } from "./haiyun-east-stamps";
+import { haiyunWestStampAt, isHaiyunWestStamp } from "./haiyun-west-stamps";
 import { requiresExteriorDiscovery } from "./exterior-discovery";
 import { isHaiyunWingStamp, haiyunWingStampAt } from "./haiyun-wing-stamps";
 import { isNorthStamp, northStampAt } from "./north-stamps";
@@ -123,6 +124,10 @@ export function passportCandidates(
     outdoor && nearby.some(({ key }) => isHaiyunEastStamp(key))
       ? haiyunEastStampAt(game)
       : undefined;
+  const west =
+    outdoor && nearby.some(({ key }) => isHaiyunWestStamp(key))
+      ? haiyunWestStampAt(game)
+      : undefined;
   const station = outdoor
     ? nearby.find((site) => site.key === "p389913" && metres(site, { x, z, y: game.height }) === 0)
     : undefined;
@@ -162,7 +167,10 @@ export function passportCandidates(
       (!isHaiyunWingStamp(site.key) || site.key === wing) &&
       (site.key !== "p389913" || site === station) &&
       (!isHaiyunEastStamp(site.key) || (site.key === east && atStampApproach(site))) &&
-      (!haiyunBlockReference(site.key) || (site.key === block && atStampApproach(site))) &&
+      (!isHaiyunWestStamp(site.key) || (site.key === west && atStampApproach(site))) &&
+      (isHaiyunWestStamp(site.key) ||
+        !haiyunBlockReference(site.key) ||
+        (site.key === block && atStampApproach(site))) &&
       (site.key !== "b390018" || atStampApproach(site)) &&
       site.key !== furongTunnelPassportKey &&
       !tunnelFacilityCard(site.key) &&
@@ -179,6 +187,7 @@ export function passportCandidates(
     gate ??
     station?.key ??
     east ??
+    west ??
     block ??
     (plaza ? plazaKey : dining ? canteenKey : frontage);
   const preferred = student && (!focus || focus === haiyunStudentKey) ? haiyunStudentKey : local;

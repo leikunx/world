@@ -20,6 +20,7 @@ import { Campus, post, round, roof } from "./campus";
 import { map, span, inside, edgeDistance, type Outline } from "./geography";
 import { segments, walls } from "./terrain";
 import { libraryId, libraryWalls } from "./library-steps";
+import { walks } from "./walk-surfaces";
 
 const white = "#e8e4d6",
   stone = "#d2c6b4",
@@ -331,11 +332,21 @@ export function buildings(c: Campus) {
     else if (map.buildingUses[id] === "stadium") {
       // OSM identifies a basketball court. No evidence for apartment floors.
       c.place(x, z, -0.51);
-      c.box(0, 0.1, 0, 30, 0.2, 39, "#798d80");
+      const width = 30,
+        length = 39,
+        slab = 0.2;
+      const supportedCourt = id === 693346280 && !c.scene.userData.recordLot;
+      c.box(0, slab / 2, 0, width, slab, length, "#798d80");
+      if (supportedCourt) walks(c).landing(c, 0, 0, width, length, c.base! + slab);
       for (const side of [-1, 1]) {
         c.box(0, 0.216, side * 14, 15, 0.025, 0.105, white);
         c.box(side * 7.5, 0.216, 0, 0.105, 0.025, 28, white);
-        c.box(0, 1.72, side * 14.7, 0.18, 3.44, 0.18, stone);
+        const postAt = side * 14.7,
+          postWidth = 0.18,
+          postHeight = 3.44;
+        c.box(0, postHeight / 2, postAt, postWidth, postHeight, postWidth, stone);
+        if (supportedCourt)
+          c.solid(0, postAt, postWidth, postWidth, postHeight, true, c.base! + postHeight);
         c.box(0, 3.47, side * 13.6, 1.8, 1.05, 0.14, white);
       }
       c.place();

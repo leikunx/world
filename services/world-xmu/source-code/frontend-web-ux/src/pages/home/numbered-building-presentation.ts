@@ -1,3 +1,5 @@
+import { haiyunWestArchiveReference } from "./haiyun-west-descriptions";
+import { haiyunEdgeKeyAt } from "./haiyun-edge-stops";
 import { furongUpperArchives } from "./furong-upper";
 import { isUnverifiedBuildingName } from "./numbered-building-name";
 
@@ -11,10 +13,13 @@ type ExteriorReference = {
   displayName: string;
   aliases: readonly string[];
   hint: string;
+  label?: string;
   locationOnly?: true;
   archiveOnly?: true;
   approach?: ExteriorApproach;
 };
+
+const technologySchoolDormitoryAliases = ["科技中学宿舍楼", "厦门市科技中学宿舍楼"];
 
 const references: Readonly<Partial<Record<string, ExteriorReference>>> = {
   "osm-155906953": {
@@ -131,6 +136,50 @@ const references: Readonly<Partial<Record<string, ExteriorReference>>> = {
     approach: { walk: [-204.5, -94.6], look: [-194.55, -96.6], pitch: -0.19 },
   },
   ...furongUpperArchives,
+  // Archived OpenStreetMap names are search clues for the modeled exteriors.
+  "osm-693346273": {
+    displayName: "校外 · 科技中学石柱雨棚外",
+    aliases: technologySchoolDormitoryAliases,
+    hint: "游戏中可看见石柱托住的雨棚和下方台阶。归档地图标注为厦门市科技中学宿舍楼。仅供楼外查看，现实楼名和入口待核。",
+    locationOnly: true,
+  },
+  "osm-693346274": {
+    displayName: "校外 · 科技中学南侧玻璃门外",
+    aliases: technologySchoolDormitoryAliases,
+    hint: "游戏中从南侧空地可看到雨棚和合拢的玻璃门。归档地图标注为厦门市科技中学宿舍楼。仅供楼外查看，现实楼名和入口待核。",
+    locationOnly: true,
+  },
+  "osm-693346275": {
+    displayName: "校外 · 科技中学红砖窗墙外",
+    aliases: technologySchoolDormitoryAliases,
+    hint: "游戏中可辨认红砖窗墙和窗下的种植槽。归档地图标注为厦门市科技中学宿舍楼。仅供楼外查看，现实楼名和入口待核。",
+    locationOnly: true,
+  },
+  "osm-693346276": {
+    displayName: "校外 · 科技中学浅色端墙外",
+    aliases: technologySchoolDormitoryAliases,
+    hint: "游戏中从草地可看见浅色端墙和墙边窗台。归档地图标注为厦门市科技中学宿舍楼。仅供楼外查看，现实楼名和入口待核。",
+    locationOnly: true,
+  },
+  "osm-693346277": {
+    displayName: "校外 · 科技中学西段楼角外",
+    aliases: ["科技中学高中部", "厦门市科技中学高中部"],
+    hint: "游戏中可从草地看到靠西的楼角和一排窗。归档地图标注为厦门市科技中学高中部。仅供楼外查看，现实楼名和入口待核。",
+    locationOnly: true,
+  },
+  "osm-693346280": {
+    displayName: "校外 · 科技中学篮球场外",
+    aliases: ["科技中学篮球场", "厦门市科技中学篮球场"],
+    label: "场外查看 · 通行待核",
+    hint: "游戏中从球场西侧朝东可见球架。归档地图标注为厦门市科技中学篮球场，通行标记为私人。仅供场外查看，现实开放情况待核。",
+    locationOnly: true,
+  },
+  "osm-1289670438": {
+    displayName: "校外 · 小白鹭艺术中心楼外",
+    aliases: ["小白鹭艺术中心"],
+    hint: "游戏中从西侧草地朝东可见红墙和玻璃。归档地图标注为小白鹭艺术中心。仅供楼外查看，现实楼名和入口待核。",
+    locationOnly: true,
+  },
   "osm-1587334105": {
     displayName: "棒垒球场外的红顶楼",
     aliases: ["棒垒球场红顶楼", "棒垒球场外红顶楼", "红顶楼外"],
@@ -144,6 +193,12 @@ const references: Readonly<Partial<Record<string, ExteriorReference>>> = {
     approach: { walk: [-323, -202], look: [-311.9, -206.1], pitch: -0.12 },
   },
 };
+
+export function haiyunEdgeLocationAt(x: number, z: number) {
+  const key = haiyunEdgeKeyAt(x, z);
+  const ref = key && references[key];
+  if (ref) return { name: ref.displayName, en: "OFF CAMPUS" };
+}
 
 export function numberedBuildingReference(site: SiteIdentity) {
   const reference = references[site.key];
@@ -159,6 +214,7 @@ export function isArchivalNumberedBuilding(site: SiteIdentity) {
 }
 
 export function passportSiteName(site: SiteIdentity) {
+  if (site.key === haiyunWestArchiveReference.legacyKey) return haiyunWestArchiveReference.name;
   return numberedBuildingReference(site)?.displayName ?? site.name;
 }
 

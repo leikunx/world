@@ -7,7 +7,7 @@ import { library } from "./library-steps";
 import { wing as ziqin } from "./ziqin-frame";
 import { hall } from "./shangxian";
 import { terrainHeight } from "./relief";
-import { edgeDistance, furong, lakeLevel, reservoir, map } from "./geography";
+import { edgeDistance, furong, lakeLevel, reservoir, mainland } from "./geography";
 import { dockOrigin } from "./training-dock";
 import { dockFile, modelBytes, warmNearby } from "./model-transfer";
 import { canWarm, prepareModules } from "../../shared/warm";
@@ -192,7 +192,7 @@ export function nearby(sites: readonly Monument[]) {
     if (
       walking &&
       !shorePrepared &&
-      [furong, reservoir, map.land].some((ring) => edgeDistance(ring, x, z) < 20)
+      [furong, reservoir, mainland].some((ring) => edgeDistance(ring, x, z) < 20)
     ) {
       prepareModules("surf", "low");
       shorePrepared = true;
