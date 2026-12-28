@@ -41,3 +41,7 @@ The [shared SSH policy change](evolution-log.md#ssh-source-policy) applies to st
 ## One cache for new service owners
 
 The original VM cache bound its digest to six service names. Adding a seventh required a new unit despite identical transport. The [workstation inventory check](../../../../deployment/scripts/blob-owners.py) now selects owners. An independent native receiver check scopes each privileged import to that one owner. [Transport tests](../../../../deployment/scripts/tests/blob-delivery.test.py) send a future campus through an unchanged worker and reject unknown owners. [Staging tests](../../../../deployment/scripts/tests/blob-stage.test.py) reject a substituted target. If the worker fails verification, preserve all active sites and use the pinned prior cache version. Requalify after a worker change.
+
+## Dashboard scope
+
+The [release checks](../single.md#verify-or-recover) used to prompt for an Analytics login during routine Siming upgrades. The [runbook](../../../../nginx-routing/README.md#page-view-collection) now places dashboard verification at the first production launch of a new service. In a mixed rollout, verify the new service only. An existing site still needs the public health and gameplay checks. Revisit the scope if the onboarding policy changes.
