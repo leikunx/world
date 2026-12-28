@@ -3,7 +3,7 @@ import { MeshBasicMaterial } from "three";
 import { memorialCrossing } from "../src/court-art";
 import { walks } from "../src/covered-plan";
 import { coveredWalk } from "../src/covered-walk";
-import { landscapeRevision, laterBend } from "../src/edition";
+import { landscapeRevision, laterBend, revisedGround } from "../src/edition";
 import { bridge } from "../src/fixtures";
 import { Builder, type Library } from "../src/kit";
 import { allowed, footstep, initial, readSave, surface } from "../src/navigation";
@@ -17,22 +17,34 @@ import {
   wallRoad,
 } from "../src/wall-plan";
 
-test("the asphalt replaces flagstone under the north gallery at both detail levels", () => {
+test("the asphalt separates the north gallery slabs at both detail levels", () => {
   if (!laterBend) return;
   const { west, east, north, south } = wallCrossing;
   const materials = Object.fromEntries(
-    ["plain", "asphalt", "flagstone", "brick", "stone", "shadow", "lantern", "roof", "mark"].map(
-      (name) => [name, new MeshBasicMaterial({ name })],
-    ),
+    [
+      "plain",
+      "asphalt",
+      "flagstone",
+      "path",
+      "brick",
+      "stone",
+      "shadow",
+      "lantern",
+      "roof",
+      "mark",
+    ].map((name) => [name, new MeshBasicMaterial({ name })]),
   );
   for (const low of [true, false]) {
     const b = new Builder({ materials } as unknown as Library, low);
     coveredWalk(b);
     memorialCrossing(b);
-    function parts(material: string) {
+    function parts(material: string, tint?: number) {
       return [...b.items.values()]
         .filter((item) => item.mat.name === material)
-        .flatMap((item) => item.matrices.map(({ elements }) => elements));
+        .flatMap(({ matrices, colors }) =>
+          matrices.filter((_, i) => tint === undefined || colors[i]!.getHex() === tint),
+        )
+        .map(({ elements }) => elements);
     }
 
     const asphalt = parts("asphalt");
@@ -61,10 +73,14 @@ test("the asphalt replaces flagstone under the north gallery at both detail leve
       parts("stone").some((p) => Math.abs(p[13] + p[5] / 2 - wallPortal.beamTop) < 1e-8),
     ).toBeTrue();
 
-    const floor = parts("flagstone").filter((part) => part[12] === walks[0].x && part[0] === 4.17);
+    const isMainFloor = (part: readonly number[]) => part[12] === walks[0].x && part[0] === 4.17;
+    const finish = revisedGround ? "path" : "flagstone";
+    const floor = parts(finish, revisedGround ? 0xd4d7e0 : 0xc5b8a4).filter(isMainFloor);
     expect(floor).toHaveLength(2);
     expect(floor[0]![14] + floor[0]![10] / 2).toBeCloseTo(north, 8);
     expect(floor[1]![14] - floor[1]![10] / 2).toBeCloseTo(south, 8);
+    expect(parts(revisedGround ? "flagstone" : "path").some(isMainFloor)).toBeFalse();
+    for (const p of floor) expect(p[13]! + p[5]! / 2).toBeCloseTo(0.13, 8);
   }
 });
 

@@ -23,6 +23,7 @@ export const squareTrees = [
   { x: 5.91, z: 59.76, h: 5.97, r: 1.81 },
   { x: 20.96, z: 73.49, h: 6.94, r: 2.32 },
 ] as const;
+export const squarePaving = { x: 12.06, z: 64.46, width: 33.58, depth: 23.22, top: 0.095 };
 // The gap in the eastern canopy is the link to the covered walk. Locations
 // are inferred from the crown cover on 2025-08-29, not numbered trees.
 export const artsVerge = [

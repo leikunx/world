@@ -1,5 +1,6 @@
 import * as T from "three";
 import { type Builder, type Material, pi } from "./kit";
+import { revisedGround } from "./edition";
 import { paint, decal } from "./materials";
 import { seeded } from "./site";
 import { caseFront, ceiling, hallLevel as floor, hallX, relief } from "./shuren-plan";
@@ -229,9 +230,10 @@ function exhibitionWall(b: Builder, lining: T.MeshLambertMaterial) {
 }
 
 function flatWood(tablet: Script, low: boolean) {
-  // 箴21, 9f840044f7c6. Use the published excerpts with the photo's color,
-  // planking and direction. Column breaks and letterforms are approximations.
-  const colors = ["#663833", "#76423b", "#6e3c34", "#7b4942", "#6a3a37"];
+  // 箴21, 9f840044f7c6. Fine joints and short grain on flat, muted red-brown boards.
+  // The published excerpts retain their column order; letterforms are approximations.
+  const colors = ["#774744", "#80504b", "#794943", "#83524d", "#764546"];
+  const ink = ["#7e9e86", "#86a48d", "#76977f"];
   const planks = 24;
   const random = seeded(2021034);
   return decal(
@@ -242,39 +244,102 @@ function flatWood(tablet: Script, low: boolean) {
         p.fillStyle = colors[Math.floor(random() * colors.length)]!;
         p.fillRect(x, 0, spacing + 1, h);
         for (let j = 0; j < 24; j++) {
-          p.fillStyle = j % 3 ? "#2d13101d" : "#c695781c";
-          p.fillRect(x + random() * spacing, 0, 0.6 + random() * 0.7, h);
+          const length = h * (0.18 + random() * 0.55);
+          const start = random() * (h - length);
+          const grainX = x + 2 + random() * (spacing - 4);
+          const sway = (random() - 0.5) * w * 0.0018;
+          const width = 0.55 + random() * 0.45;
+          p.fillStyle = j % 3 ? "#32171415" : "#cfaca71a";
+          p.globalAlpha = 0.6;
+          p.fillRect(grainX, start, width, length * 0.23);
+          p.globalAlpha = 1;
+          p.fillRect(grainX + sway * 0.4, start + length * 0.23, width, length * 0.5);
+          p.globalAlpha = 0.54;
+          p.fillRect(grainX + sway, start + length * 0.73, width * 0.7, length * 0.27);
         }
+        p.globalAlpha = 1;
         p.fillStyle = "#47231e";
-        p.fillRect(x, 0, w * 0.00095, h);
-        p.fillStyle = "#ae756f65";
-        p.fillRect(x + w * 0.00095, 0, w * 0.0007, h);
+        p.fillRect(x, 0, w * 0.00065, h);
+        p.fillStyle = "#b68a8350";
+        p.fillRect(x + w * 0.00065, 0, w * 0.00068, h);
       }
       p.fillStyle = "#43251f70";
       p.fillRect(0, 0, w, h * 0.006);
       p.fillRect(0, h * 0.994, w, h * 0.006);
       p.textAlign = "center";
       p.textBaseline = "middle";
+      // Visible coverage in 箴21, from right to left. The lower right is
+      // partly hidden in the photo, so the limits only bound the faint wear.
+      const visibleInk = [
+        0.37, 0.37, 0.37, 0.39, 0.39, 0.39, 0.4, 0.4, 0.47, 0.47, 0.48, 0.49, 0.59, 0.63, 0.64,
+        0.69, 0.69, 0.69, 0.69, 0.77, 0.83, 0.83, 0.83, 0.9, 0.91, 0.91, 0.91, 0.89,
+      ];
       const columns = tablet.lines.length;
-      const span = Math.max(1, columns - 1);
+      const bands = Math.max(visibleInk.length, columns);
+      const columnX = (i: number) => w * (0.959 - (0.9 * i) / (bands - 1));
+      const excerptBands = tablet.lines.map((_, i) =>
+        Math.round((i * (bands - 1)) / Math.max(1, columns - 1)),
+      );
+      // The date and signature occupy the same column. Leave the other
+      // column as worn traces without guessing extra characters.
+      const sharedColumn =
+        revisedGround && tablet.lines.at(-2) === "三月十五日" && tablet.lines.at(-1) === "蔡元培";
+      const excerptSet = new Set(excerptBands);
+      if (sharedColumn) excerptSet.delete(excerptBands[columns - 2]!);
+      const wear = seeded(34021);
+      p.fillStyle = "#83a68d68";
+      for (const [i, end] of visibleInk.entries()) {
+        if (excerptSet.has(i)) continue;
+        const x = columnX(i);
+        for (let y = 0.064 + wear() * 0.019; y < end - 0.012; ) {
+          // Keep the wear near the wood tone so the existing excerpts lead.
+          const length = Math.min(0.03 + wear() * 0.045, end - y);
+          const width = w * (0.0024 + wear() * 0.006);
+          const offset = (wear() - 0.5) * w * 0.01;
+          const drift = (wear() - 0.5) * w * 0.019;
+          const bend = (wear() - 0.5) * w * 0.013;
+          const strength = 0.23 + wear() * 0.23;
+          const wornSpot = 0.25 + wear() * 0.55;
+          const strips = Math.ceil(length / 0.0035);
+          const step = (length * h) / strips;
+          for (let j = 0; j < strips; j++) {
+            const t = (j + 0.5) / strips;
+            const pressure = (0.1 + 0.9 * Math.sin(pi * t)) * (0.72 + wear() * 0.28);
+            const center = x + offset + drift * (t - 0.5) + bend * (4 * t * (1 - t) - 0.5);
+            const span = Math.max(0.65, width * pressure);
+            const faded = Math.abs(t - wornSpot) < 0.055;
+            p.globalAlpha = strength * (0.72 + wear() * 0.28) * (faded ? 0.24 : 1);
+            p.fillRect(center - span / 2, y * h + j * step, span, step);
+          }
+          y += length + 0.007 + wear() * 0.035;
+        }
+      }
+      p.globalAlpha = 1;
+      const signatureIndex = columns - 1;
+      const signatureStart = 0.57;
+      const closingPitch = 0.092;
       for (const [i, line] of tablet.lines.entries()) {
-        const signature = i === columns - 1;
+        const signature = i === signatureIndex;
+        const date = sharedColumn && i === signatureIndex - 1;
         const body = i < columns - 3;
-        const x = w * (0.95 - (0.9 * i) / span);
-        const start = signature ? 0.57 : body ? 0.092 : 0.42;
-        const pitch = body ? 0.11 : 0.092;
+        const x = columnX(excerptBands[date ? signatureIndex : i]!);
+        const glyphs = Array.from(line);
+        const start = signature ? signatureStart : body ? 0.09 : 0.42;
+        const top = date ? signatureStart - glyphs.length * closingPitch : start;
+        const pitch = body ? Math.min(0.125, 0.65 / Math.max(1, glyphs.length - 1)) : closingPitch;
+        const glyphWidth = w * (body ? 0.03 : 0.025);
         p.font = "600 " + h * (body ? 0.082 : 0.069) + "px STKaiti,'Kaiti SC',KaiTi,STSong,serif";
-        for (const [j, glyph] of Array.from(line).entries()) {
-          const y = h * (start + j * pitch);
+        for (const [j, glyph] of glyphs.entries()) {
+          const y = h * (top + j * pitch);
           p.fillStyle = "#352923";
-          p.fillText(glyph, x + w * 0.0007, y + h * 0.002, w * 0.035);
-          p.fillStyle = ["#719482", "#7b9c89", "#6b8e80"][(i + j) % 3]!;
-          p.fillText(glyph, x, y, w * 0.035);
+          p.fillText(glyph, x + w * 0.0007, y + h * 0.002, glyphWidth);
+          p.fillStyle = ink[(i + j) % ink.length]!;
+          p.fillText(glyph, x, y, glyphWidth);
         }
         if (signature) {
           const size = h * 0.049;
           // The source resolves the red seal's location, while its marks are indistinct.
-          const y = h * (start + Array.from(line).length * pitch);
+          const y = h * (top + glyphs.length * pitch);
           p.fillStyle = "#963e3b";
           p.fillRect(x - size / 2, y, size, size);
         }

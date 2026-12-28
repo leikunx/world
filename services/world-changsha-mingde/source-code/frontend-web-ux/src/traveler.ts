@@ -279,6 +279,7 @@ export function traveler(
     tourFov?: (normal: number, aspect: number, reduced: boolean) => number,
     axes?: FlightAxes,
     step?: number,
+    launchClimb?: AirPose["launchClimb"],
   ) {
     const photo = pass === "photo";
     if (chute) chute.root.visible = false;
@@ -331,7 +332,20 @@ export function traveler(
       const falling = transfer?.phase === "descent";
       const clearance = falling ? Math.max(0, height - surface(st.x, st.z)) : Infinity;
       if (pass === "live")
-        angle = pilot.advance(dt, angle, st.yaw, height, speed, axes, falling, clearance);
+        angle = pilot.advance(
+          dt,
+          angle,
+          st.yaw,
+          height,
+          speed,
+          axes,
+          falling,
+          clearance,
+          transfer?.flare,
+          transfer?.launchClimb ?? launchClimb,
+          transfer?.referenceLandingGap,
+          transfer?.referenceLandingTime,
+        );
     } else if (ride || fly || length > 4) angle = st.yaw;
     else if (input) {
       const diff = heading(Math.atan2(dx, -dz) - angle);
@@ -453,7 +467,7 @@ export function traveler(
       });
       if (third && actor && !drive) {
         actor.root.visible = true;
-        if (actor.id === "changfeng") actor.approach(transfer);
+        if (actor.id === "changfeng") actor.approach(transfer, st.rise);
         animation = actor.update(motion, clock);
         if (canopy > 0 && chute) {
           chute.root.visible = true;
@@ -525,6 +539,9 @@ export function traveler(
     resetCamera,
     get hovering() {
       return st.flying && visibleActor?.id === "changfeng" && visibleActor.root.visible;
+    },
+    get isChangfeng() {
+      return suit === "changfeng";
     },
     get ride() {
       return ride;

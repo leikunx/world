@@ -1,4 +1,5 @@
-import { laterBend } from "./edition";
+import { CatmullRomCurve3, Vector3 } from "three";
+import { revisedGround, laterBend } from "./edition";
 import { gardenIsland } from "./forecourt-garden";
 import { inscribedStones } from "./inscribed-stones";
 import { academicReliefs, memorialCrossing, openBook, roundel } from "./court-art";
@@ -6,7 +7,18 @@ import { bridge, laneLights, libraryCrossing, libraryEndPost, libraryBeds } from
 import { type Builder, pi, facade } from "./kit";
 import { walks, walkPost, walkBench, wallPortalPost } from "./covered-plan";
 import { beds, yards } from "./plantings";
-import { courtyardBenches, crossesNorthCourt, northCourtApproach } from "./north-court-plan";
+import {
+  courtyardBenches,
+  crossesNorthCourt,
+  northCourtApproach,
+  northCourtEastBed,
+  northCourtEastEdge,
+  northCourtPaving,
+  northCourtPlanting,
+  northCourtSoil,
+  northCourtTop,
+  northCourtZ,
+} from "./north-court-plan";
 import { seeded } from "./site";
 import { wallRoad } from "./wall-plan";
 import { shrub } from "./grove";
@@ -88,7 +100,20 @@ export function libraryBorder(b: Builder, direction: number, r: () => number) {
   );
   for (const { x, z, radius, crown } of planters) {
     b.add("column", edge, x, 0.08, z, 2 * radius, 0.22, 2 * radius, 0, "stone");
-    shrub(b, x, 0.25, z, crown, 2.51, 0x3c692d);
+    if (revisedGround)
+      b.add(
+        "column",
+        0x627838,
+        x,
+        0.295,
+        z,
+        2 * radius - 0.24,
+        0.035,
+        2 * radius - 0.24,
+        0,
+        "grass",
+      );
+    else shrub(b, x, 0.25, z, crown, 2.51, 0x3c692d);
   }
 }
 function forecourt(b: Builder) {
@@ -200,7 +225,149 @@ function forecourt(b: Builder) {
   bookEnd();
   if (!laterBend) roundel(b);
 }
+// The two aerial views show a red ring with a west-facing notch and
+// lower green planting around it. The east curve passes under the tree.
+const northCourtRing = new CatmullRomCurve3(
+  [
+    [37.05, -55.85],
+    [36.55, -57.15],
+    [37, -58.35],
+    [38.35, -58.85],
+    [40, -58.75],
+    [41.65, -58.25],
+    [43.05, -57.35],
+    [43.65, -55.85],
+    [42.85, -54.15],
+    [41.55, -53.1],
+    [39.9, -52.5],
+    [38.2, -52.5],
+    [36.9, -53.05],
+    [36.55, -54.25],
+  ].map(([x, z]) => new Vector3(x, 0, z)),
+  true,
+);
+
+function northCourtShrubs(b: Builder) {
+  const count = Math.ceil(northCourtRing.getLength() / 0.53);
+  for (let i = 0; i < count; i++) {
+    const u = i / count;
+    const { x, z } = northCourtRing.getPointAt(u);
+    const tangent = northCourtRing.getTangentAt(u);
+    const red = i % 3 ? 0x793b41 : 0x703239;
+    const green = i % 3 ? 0x829a3e : 0x748d36;
+    shrub(b, x, northCourtSoil, z, 0.5, 0.46, red, red);
+    shrub(b, x + 0.98 * tangent.z, northCourtSoil, z - 0.98 * tangent.x, 0.72, 0.36, green, green);
+  }
+}
+
+function restoredNorthCourt(b: Builder) {
+  const grassInset = 0.15;
+  for (const { west, east, north, south } of northCourtPaving)
+    b.box(
+      0xb8bab9,
+      (west + east) / 2,
+      northCourtTop - 0.13,
+      (north + south) / 2,
+      east - west,
+      0.13,
+      south - north,
+      0,
+      "paving",
+    );
+  for (const { west, east, north, south, height } of northCourtPlanting) {
+    const x = (west + east) / 2,
+      z = (north + south) / 2,
+      width = east - west,
+      depth = south - north;
+    const rim = northCourtSoil - 0.025;
+    b.box(0xbcb8aa, x, 0.05, z, width, rim - 0.05, depth, 0, "stone");
+    b.box(
+      0x769544,
+      x,
+      rim,
+      z,
+      width - 2 * grassInset,
+      northCourtSoil - rim,
+      depth - 2 * grassInset,
+      0,
+      "grass",
+    );
+    const hedgeBase = northCourtSoil - 0.02;
+    for (const edgeZ of [north + 0.37, south - 0.37])
+      b.box(0x647d3e, x, hedgeBase, edgeZ, width - 0.36, height - hedgeBase, 0.38, 0, "leaves");
+    for (const edgeX of [west + 0.37, east - 0.37]) {
+      const start = north + 0.56;
+      const end =
+        edgeX === east - 0.37 &&
+        east === northCourtEastEdge.west &&
+        north < northCourtEastEdge.north &&
+        south > northCourtEastEdge.north
+          ? northCourtEastEdge.north
+          : south - 0.56;
+      b.box(
+        0x647d3e,
+        edgeX,
+        hedgeBase,
+        (start + end) / 2,
+        0.38,
+        height - hedgeBase,
+        end - start,
+        0,
+        "leaves",
+      );
+    }
+  }
+  northCourtShrubs(b);
+  const rim = northCourtSoil - 0.025;
+  for (const { west, east, north, south } of northCourtEastBed) {
+    const x = (west + east) / 2;
+    const z = (north + south) / 2;
+    // Cover the old rim where the two stretches of the same bed join.
+    const join = west === northCourtEastEdge.west ? grassInset : 0;
+    b.box(0xbcb8aa, x, 0.05, z, east - west, rim - 0.05, south - north, 0, "stone");
+    b.box(
+      0x769544,
+      x - join / 2,
+      rim,
+      z,
+      east - west + join,
+      northCourtSoil - rim,
+      south - north,
+      0,
+      "grass",
+    );
+  }
+  const { west, east, north, south } = northCourtEastEdge;
+  const hedgeBase = northCourtSoil - 0.02;
+  const hedgeHeight = northCourtEastBed[0]!.height - hedgeBase;
+  b.box(
+    0x647d3e,
+    (west + east) / 2,
+    hedgeBase,
+    south - 0.19,
+    east - west,
+    hedgeHeight,
+    0.38,
+    0,
+    "leaves",
+  );
+  b.box(
+    0x647d3e,
+    east - 0.19,
+    hedgeBase,
+    (north + south - 0.38) / 2,
+    0.38,
+    hedgeHeight,
+    south - north - 0.38,
+    0,
+    "leaves",
+  );
+}
 export function quadrangle(b: Builder, z: number) {
+  if (revisedGround && z === northCourtZ) {
+    restoredNorthCourt(b);
+    return;
+  }
   const paving = 0xe1d2ba;
   const { west, east, north, courtEdge, south, top } = northCourtApproach;
   const bedWidth = 45.79;

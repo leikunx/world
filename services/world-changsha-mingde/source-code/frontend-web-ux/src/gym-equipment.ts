@@ -1,6 +1,6 @@
 // The class league and graduation photographs establish the relationship
 // between the stage, baskets and seating. Dimensions are illustrative.
-import { laterBend } from "./edition";
+import { laterBend, revisedGround } from "./edition";
 import { courtSurface, mountedBoard, netMaterial } from "./basketball-court";
 import { indoorPull, ringHeight } from "./basketball-plan";
 import {
@@ -154,17 +154,35 @@ function baskets(b: Builder) {
   }
 }
 
+function longSideStandRail(f: Facade, firstStep: number, front: number, low: boolean) {
+  // The photos show one level handrail in front of the red seats. Keep
+  // each run within its current bank so the existing aisles remain open.
+  const bottom = y + firstStep;
+  const frame = 0x343337;
+  const handrail = 0.83;
+  f("block", 0xb5884a, 0, bottom + handrail, front, seatWidth, 0.045, 0.071);
+  for (const height of low ? [0.26, 0.6] : [0.22, 0.43, 0.64])
+    f("block", frame, 0, bottom + height, front, seatWidth, 0.031, 0.036);
+  const posts = low ? 7 : 9;
+  for (let i = 0; i < posts; i++) {
+    const u = (i / (posts - 1) - 0.5) * (seatWidth - 0.11);
+    f("block", frame, u, bottom - 0.012, front, 0.041, handrail + 0.021, 0.044);
+  }
+}
+
 function seating(b: Builder) {
   for (const { x, z, yaw, rows, firstStep, red } of [...stands, ...endStands]) {
     const seatDepth = rows * rowDepth;
     const shades = red ? [0xb83841, 0xad2b3e, 0xb9343a] : [0x2873ab, 0x267ab8, 0x2a78b3];
+    const longSideRail = revisedGround && red;
     const f = facade(b, x, z, yaw);
     f("panel", 0xffffff, 0, y + 0.006, 0, seatWidth + 1, 0.006, seatDepth * 1.55, "shadow");
     for (let row = 0; row < rows; row++) {
       const v = seatDepth / 2 - (row + 0.5) * rowDepth;
       const h = firstStep + row * rowRise;
-      f("block", 0x858689, 0, y, v, seatWidth, h, rowDepth);
-      f("block", 0xb7b8b6, 0, y + h - 0.04, v + 0.3, seatWidth, 0.04, 0.036);
+      const fascia = longSideRail && row === 0;
+      f("block", fascia ? 0x747477 : 0x858689, 0, y, v, seatWidth, h, rowDepth);
+      f("block", fascia ? 0x858689 : 0xb7b8b6, 0, y + h - 0.04, v + 0.3, seatWidth, 0.04, 0.036);
       f("block", red ? 0x65282e : 0x2e4f69, 0, y + h, v - 0.063, seatWidth - 0.13, 0.15, 0.34);
       for (let seat = 0; seat < 15; seat++) {
         const u = (seat - 7) * 0.59;
@@ -177,10 +195,13 @@ function seating(b: Builder) {
     }
     if (laterBend) {
       const front = seatDepth / 2 - 0.065;
-      f("block", 0x343337, 0, y + firstStep + 0.52, front, seatWidth, 0.056, 0.049);
-      f("block", 0x343337, 0, y + firstStep + 0.23, front, seatWidth, 0.039, 0.036);
-      for (let j = -4; j <= 4; j++)
-        f("block", 0x343337, j * 1.11, y + firstStep, front, 0.034, 0.55, 0.034);
+      if (longSideRail) longSideStandRail(f, firstStep, front, b.low);
+      else {
+        f("block", 0x343337, 0, y + firstStep + 0.52, front, seatWidth, 0.056, 0.049);
+        f("block", 0x343337, 0, y + firstStep + 0.23, front, seatWidth, 0.039, 0.036);
+        for (let j = -4; j <= 4; j++)
+          f("block", 0x343337, j * 1.11, y + firstStep, front, 0.034, 0.55, 0.034);
+      }
     }
     for (const side of [-1, 1]) {
       const u = side * (seatWidth / 2 - 0.052);
@@ -192,6 +213,7 @@ function seating(b: Builder) {
   }
 }
 
+// Use a model caption in place of the event-specific banners visible in photos.
 function marquee() {
   return decal(
     paint(1024, 60, (p, w, h) => {
@@ -216,11 +238,32 @@ function marquee() {
   );
 }
 
-// The strip sits above the valance. Its text is a caption for the model,
-// rather than a reproduction of a particular graduation or match banner.
+function stageLighting(f: Facade) {
+  const span = stageTrim.span - 0.12;
+  const front = stageTrim.front - 0.09;
+  const railBottom = y + stageTrim.top - 0.1;
+  const rail = 0x414142;
+  for (const bottom of [railBottom, railBottom + 0.066])
+    f("block", rail, 0, bottom, front, span, 0.034, 0.156);
+  for (let i = -6; i <= 6; i++)
+    f("block", rail, (i * (span - 0.052)) / 12, railBottom, front, 0.052, 0.1, 0.148);
+
+  // The 2025 graduation view (e05c4d109581) shows 13 heads on this rail.
+  // Estimate their offsets from its apparent ends, x=253 and x=840.
+  const centers = [359, 388, 416, 445, 476, 505, 547, 592, 617, 653, 684, 724, 746];
+  for (const pixel of centers) {
+    const u = ((pixel - 253) / (840 - 253) - 0.5) * span;
+    f("block", rail, u, railBottom - 0.067, front, 0.074, 0.074, 0.084);
+    f("coping", 0x2c2a2b, u, railBottom - 0.25, front, 0.32, 0.19, 0.166);
+    f("block", 0x98968c, u, railBottom - 0.224, front + 0.079, 0.21, 0.11, 0.02);
+  }
+}
+
 function stage(b: Builder) {
   const f = facade(b, ...stageFrame);
   const lift = laterBend ? stageDeck.height : 0;
+  // Lower the valance and its model caption together within the existing frame.
+  const valanceShift = revisedGround ? -0.24 : 0;
   if (laterBend) {
     const mid = (stageDeck.back + stageDeck.front) / 2;
     const depth = stageDeck.front - stageDeck.back;
@@ -229,7 +272,17 @@ function stage(b: Builder) {
     const pier = 1.05;
     for (const side of [-1, 1])
       f("block", 0xaaa7a1, side * ((stageTrim.span - pier) / 2), y, 0.48, pier, stageTrim.top, 0.4);
-    f("block", 0xaaa7a1, 0, y + 8.64, 0.47, stageTrim.span - pier * 2, stageTrim.top - 8.64, 0.4);
+    const headerBottom = 8.64 + valanceShift;
+    f(
+      "block",
+      0xaaa7a1,
+      0,
+      y + headerBottom,
+      0.47,
+      stageTrim.span - pier * 2,
+      stageTrim.top - headerBottom,
+      0.4,
+    );
   }
   f("block", 0x50232b, 0, y + 0.025 + lift, 0.25, 18.8, 8.74 - lift, 0.074);
   f("block", 0x582332, 0, y + 0.03 + lift, 0.327, 14.2, 6.96 - lift, 0.057);
@@ -242,19 +295,32 @@ function stage(b: Builder) {
     const height = 7.14 - lift;
     f("block", shade, i * 0.294, bottom, v, 0.302, height, 0.105 + 0.035 * Math.cos(i * 1.92));
     if (!b.low) f("block", 0x5a1027, i * 0.294 + 0.124, bottom, v + 0.045, 0.052, height, 0.059);
-    f("block", shade, i * 0.294, y + 7.08, 0.559, 0.302, 1.58, 0.098 + 0.032 * Math.cos(i * 1.92));
+    f(
+      "block",
+      shade,
+      i * 0.294,
+      y + 7.08,
+      0.559,
+      0.302,
+      1.58 + valanceShift,
+      0.098 + 0.032 * Math.cos(i * 1.92),
+    );
   }
   f("block", 0x681527, 0, y + 7.047, 0.545, 18.64, 0.108, 0.207);
-  f("block", 0x322824, 0, y + 7.451, 0.657, 17.95, 1.15, 0.107);
+  f("block", 0x322824, 0, y + 7.451 + valanceShift, 0.657, 17.95, 1.15, 0.107);
   if (typeof document !== "undefined")
-    f("block", 0xffffff, 0, y + 7.531, 0.72, 17.8, 0.988, 0.037, marquee());
-  f("block", black, 0, y + 6.975, 0.632, 13.14, 0.082, 0.142);
-  for (let i = -5; i <= 5; i++) {
-    f("block", black, i * 1.17, y + 6.71, 0.597, 0.74, 0.27, 0.42);
-    f("block", 0xfff2cf, i * 1.17, y + 6.732, 0.823, 0.611, 0.131, 0.042, "lantern");
-    f("block", 0xffefc4, i * 1.17, y + 6.699, 0.654, 0.59, 0.019, 0.296, "lantern");
+    f("block", 0xffffff, 0, y + 7.531 + valanceShift, 0.72, 17.8, 0.988, 0.037, marquee());
+  if (revisedGround) {
+    stageLighting(f);
+  } else {
+    f("block", black, 0, y + 6.975, 0.632, 13.14, 0.082, 0.142);
+    for (let i = -5; i <= 5; i++) {
+      f("block", black, i * 1.17, y + 6.71, 0.597, 0.74, 0.27, 0.42);
+      f("block", 0xfff2cf, i * 1.17, y + 6.732, 0.823, 0.611, 0.131, 0.042, "lantern");
+      f("block", 0xffefc4, i * 1.17, y + 6.699, 0.654, 0.59, 0.019, 0.296, "lantern");
+    }
   }
-  // Short curved line arrays, supported from the lighting batten.
+  // Short curved speaker arrays hang from the upper batten.
   f("block", 0x414142, 0, y + 9.324, 1.01, 22.32, 0.172, 0.29);
   for (const side of [-1, 1]) {
     f("block", black, side * speakerOffset, y + 8.16, 1.01, 0.093, 1.19, 0.097);

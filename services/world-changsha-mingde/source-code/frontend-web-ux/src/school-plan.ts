@@ -1,4 +1,7 @@
+import { revisedGround } from "./edition";
+import { arbor } from "./fixtures";
 import { facadePlan, gallery } from "./gallery-plan";
+import { roomNumber } from "./room-numbers";
 import { wings, type Wing } from "./site";
 import { roomSolids, type Room } from "./desk-plan";
 
@@ -11,7 +14,15 @@ export const storey = 3.65,
 export const doorOffset = 1.05,
   doorWidth = 1.16,
   doorHeight = 2.26;
-export const flight = { count: 11, tread: 0.31, riser: storey / 22, rail: 0.94, gap: 0.16 };
+export const doorCrossbar = { height: 0.09, depth: 0.263 };
+export const flight = {
+  count: 11,
+  tread: 0.31,
+  nose: 0.026,
+  riser: storey / 22,
+  rail: 0.94,
+  gap: 0.16,
+};
 export const levelY = (k: number) => gallery.floor + storey * k;
 
 type Bay = "room" | "under" | "link" | "stair" | "single";
@@ -83,11 +94,53 @@ function plan(wing: Wing, index: number) {
     (s) => s.type === "link" || s.type === "single" || s.type === "under",
   );
   const rooms = sections.flatMap((s) => s.rooms);
-  return { ...p, name, index, face, front, rearWalk, back, rear, sections, stair, passages, rooms };
+  const school = {
+    ...p,
+    name,
+    index,
+    face,
+    front,
+    rearWalk,
+    back,
+    rear,
+    sections,
+    stair,
+    passages,
+    rooms,
+  };
+  if (name === "乐诚堂中翼") {
+    const secondFloor = rooms.filter((room) => room.y === levelY(1));
+    const e206 = secondFloor.find((_, i) => roomNumber(school, 2, i) === "E206");
+    // The furniture reference belongs to E206. Its bay follows the existing
+    // game numbering, which the exam notice does not locate within the floor.
+    if (e206) e206.fitOut = "E206";
+  }
+  return school;
 }
 
 export type School = ReturnType<typeof plan>;
 export const schools = wings.filter((wing) => wing[6] === "class").map(plan);
+
+const recessBacking = { z: -1.44, depth: 0.16, returnWidth: 0.08 };
+
+export function internationalSouthRecess(p: School, floor: number) {
+  if (!revisedGround || p.name !== "国际部" || floor < 1 || floor >= p.n - 1) return;
+  const scale = p.width / 38.4;
+  return {
+    x: -15.2 * scale,
+    width: 2.55 * scale,
+    sill: 0.79,
+    height: 2.67,
+    backing: recessBacking,
+    inside: p.rear + recessBacking.z - recessBacking.depth / 2,
+  };
+}
+
+export function rearGalleryLane(p: School, floor: number) {
+  const recess = internationalSouthRecess(p, floor);
+  return recess ? (p.back + wall + recess.inside) / 2 : p.rear - 1.12;
+}
+
 export const schoolOf = (wing: Wing) => schools.find((p) => p.name === wing[0])!;
 export const schoolAt = (x: number, z: number, pad = 0) =>
   schools.find(
@@ -164,53 +217,192 @@ export function parapet(p: School, side: number, bay: number, oldLayout = false)
 const foot = chengSouth.rear + 0.52,
   tread = 0.32,
   grade = 0.095;
-const upperFoot = foot - 5.32,
-  summit = upperFoot - 3 * tread;
+const formerUpperFoot = foot - 5.32;
 const top = gallery.floor + 0.26;
-export const chengdeEntry = {
-  west: eastLanding.left,
-  divider: eastLanding.right,
-  east: eastLanding.right + 1.2,
-  foot,
-  upperFoot,
-  summit,
-  landing: summit - 1.22,
-  grade,
-  top,
-  tread,
-  rise: (top - grade) / 9,
+export function chengdeEntryPlan(current: boolean) {
+  const upperFoot = current ? -122.3 : formerUpperFoot;
+  const summit = upperFoot - 3 * tread;
+  return {
+    west: eastLanding.left,
+    divider: current ? 108.14 : eastLanding.right,
+    east: current ? 109.56 : eastLanding.right + 1.2,
+    foot,
+    upperFoot,
+    summit,
+    landing: summit - 1.22,
+    grade,
+    top,
+    tread,
+    rise: (top - grade) / 9,
+  };
+}
+export const chengdeEntry = chengdeEntryPlan(revisedGround);
+export const chengdeTerrace = {
+  stairsEast: 2 * arbor[0] - chengdeEntry.west,
+  apronSouth: foot + 1.74,
+  stairsNorth: foot - 6 * tread,
+  middle: 0.345,
+  sideEast: 112.25,
+  canopyEast: 109.45,
 };
-export const entryRails = [
-  [chengdeEntry.divider, summit, foot],
-  [chengdeEntry.east, eastLanding.south, foot],
+export const formerEntryRails = [
+  [eastLanding.right, formerUpperFoot - 3 * tread, foot],
+  [eastLanding.right + 1.2, eastLanding.south, foot],
 ] as const;
-export function approachHeight(x: number, z: number) {
+const { east, divider, landing, upperFoot, summit } = chengdeEntry;
+const { middle } = chengdeTerrace;
+const outerRailNorth =
+  eastLanding.south +
+  ((landing - eastLanding.south) * (middle - gallery.floor)) / (top - gallery.floor);
+export const terraceRailSections = [
+  [divider, summit, upperFoot, top, middle],
+  [east, summit, upperFoot, top, middle],
+  [east, landing, summit, top, top],
+  [east, outerRailNorth, landing, middle, top],
+] as const;
+
+function terraceHeight(x: number, z: number) {
   const a = chengdeEntry;
-  if (x < a.west || x > a.east || z < eastLanding.north || z > foot) return;
+  const t = chengdeTerrace;
+  if (x < a.west || z < eastLanding.north || z > t.apronSouth) return;
+  if (z > foot) return x <= t.stairsEast + 0.19 ? grade : undefined;
+  if (z > t.stairsNorth) {
+    if (x > t.stairsEast) return;
+    const steps = Math.min(6, 1 + Math.floor((foot - z) / tread));
+    return grade + ((t.middle - grade) * steps) / 6;
+  }
+  if (z > upperFoot) {
+    if (x > t.sideEast) return;
+    const width = t.sideEast - t.stairsEast;
+    return t.middle - (t.middle - grade) * Math.max(0, (x - t.stairsEast) / width);
+  }
+  if (x > a.east) return;
+  if (z > summit) {
+    if (x >= a.divider)
+      return t.middle + ((top - t.middle) * (upperFoot - z)) / (upperFoot - summit);
+    const steps = Math.min(3, 1 + Math.floor((upperFoot - z) / tread));
+    return t.middle + ((top - t.middle) * steps) / 3;
+  }
+  if (z >= a.landing) return top;
   if (z <= eastLanding.south) return gallery.floor;
-  if (z < a.landing)
+  return (
+    gallery.floor +
+    ((top - gallery.floor) * (z - eastLanding.south)) / (a.landing - eastLanding.south)
+  );
+}
+export function approachHeight(x: number, z: number, current = revisedGround) {
+  if (current) return terraceHeight(x, z);
+  const oldSummit = formerEntryRails[0][1];
+  const oldLanding = oldSummit - 1.22;
+  if (x < eastLanding.left || x > formerEntryRails[1][0] || z < eastLanding.north || z > foot)
+    return;
+  if (z <= eastLanding.south) return gallery.floor;
+  if (z < oldLanding)
     return (
       gallery.floor +
-      (top - gallery.floor) * ((z - eastLanding.south) / (a.landing - eastLanding.south))
+      (top - gallery.floor) * ((z - eastLanding.south) / (oldLanding - eastLanding.south))
     );
-  if (z <= summit) return top;
-  if (x >= a.divider) return grade + (top - grade) * ((foot - z) / (foot - summit));
+  if (z <= oldSummit) return top;
+  if (x >= eastLanding.right) return grade + (top - grade) * ((foot - z) / (foot - oldSummit));
   const steps =
-    z <= upperFoot
-      ? 7 + Math.floor((upperFoot - z) / tread)
+    z <= formerUpperFoot
+      ? 7 + Math.floor((formerUpperFoot - z) / tread)
       : Math.min(6, 1 + Math.floor((foot - z) / tread));
-  return grade + a.rise * steps;
+  return grade + chengdeEntry.rise * steps;
 }
 
 // The upper galleries of the north wing project into the inner court in
 // three groups. Keep a continuous walking line behind their guardrails.
+const northProjectionBays = [1, 2, 5, 6, 9, 10];
 export function projects(p: School, side: number, bay: number) {
-  return side === 1 && p.name === "乐诚堂北翼" && [1, 2, 5, 6, 9, 10].includes(bay);
+  return side === 1 && p.name === "乐诚堂北翼" && northProjectionBays.includes(bay);
 }
 export const balconyDepth = 1.14;
-export function schoolGround(x: number, z: number) {
+export const balconySlabOffset = 0.157;
+
+// 9d748ff9267e and 76f289611266 show two stair openings between three
+// low brick parapets. Align them with the projecting bays above and keep
+// the existing classroom thresholds and north-court paving levels.
+const northWing = schools.find(({ name }) => name === "乐诚堂北翼")!;
+const galleryEdge = northWing.rear + gallery.edge;
+const balconyFace = northWing.rear + balconyDepth;
+const railWidth = 0.23;
+// The low coping lies at the front of the projecting slab. Use that edge
+// to locate its outer face, leaving room on the landing behind the brick.
+const terraceEdge = balconyFace + balconySlabOffset;
+const railFace = terraceEdge - railWidth / 2;
+const stairFoot = balconyFace - 0.04;
+const nosing = (galleryEdge + stairFoot) / 2;
+const railHeight = 0.62;
+const capHeight = 0.06;
+const projections = northProjectionBays
+  .filter((bay) => !northProjectionBays.includes(bay - 1))
+  .map((bay) => ({
+    west: northWing.left + bay * northWing.pitch,
+    east: northWing.left + (bay + 2) * northWing.pitch,
+  }));
+export const northGallery = {
+  west: projections[0]!.west,
+  east: projections.at(-1)!.east,
+  caps: capHeight,
+  rails: projections.flatMap(({ west, east }) => [
+    {
+      x: (west + east) / 2,
+      z: railFace,
+      width: east - west + railWidth,
+      depth: railWidth,
+      top: gallery.floor + railHeight,
+    },
+    ...[west, east].map((x) => ({
+      x,
+      z: (northWing.rear + railFace) / 2,
+      width: railWidth,
+      depth: railFace - northWing.rear,
+      top: gallery.floor + railHeight,
+    })),
+  ]),
+  treads: [
+    ...projections.map(({ west, east }) => ({
+      west: west - railWidth / 2,
+      east: east + railWidth / 2,
+      north: galleryEdge,
+      south: terraceEdge,
+      top: gallery.floor,
+    })),
+    ...projections.slice(1).flatMap(({ west }, i) => {
+      const span = { west: projections[i]!.east, east: west };
+      return [
+        { ...span, north: galleryEdge, south: nosing, top: (gallery.floor + gallery.tread) / 2 },
+        { ...span, north: nosing, south: stairFoot, top: gallery.tread },
+      ];
+    }),
+  ],
+};
+export function northGalleryGround(x: number, z: number) {
+  if (
+    z <= galleryEdge ||
+    z > terraceEdge ||
+    x < northGallery.west - railWidth / 2 ||
+    x > northGallery.east + railWidth / 2
+  )
+    return;
+  return northGallery.treads.find(
+    ({ west, east, north, south }) => x >= west && x <= east && z >= north && z <= south,
+  )?.top;
+}
+
+export function schoolGround(
+  x: number,
+  z: number,
+  current = revisedGround,
+  currentNorthGallery = revisedGround,
+) {
+  if (currentNorthGallery) {
+    const floor = northGalleryGround(x, z);
+    if (floor !== undefined) return floor;
+  }
   if (over(schoolBridge, x, z, 0)) return gallery.floor;
-  const entry = approachHeight(x, z);
+  const entry = approachHeight(x, z, current);
   if (entry !== undefined) return entry;
   const p = schoolAt(x, z, gallery.step);
   if (!p || x < p.left || x > p.right) return;
@@ -240,13 +432,26 @@ export function stairProfile(s: School["stair"], x: number, z: number) {
   const t = Math.min(1, Math.max(0, (z - s.start) / (s.turn - s.start)));
   return storey * (x < s.x ? t / 2 : 1 - t / 2);
 }
-export function support(x: number, z: number, prev: number): number | undefined {
+export function support(
+  x: number,
+  z: number,
+  prev: number,
+  physicalTread = false,
+): number | undefined {
   const p = walkingWing(x, z, prev);
   if (!p && !bridgeAt(x, z)) return prev === 0 ? 0 : undefined;
   if (p && onStairs(p, x, z)) {
     const profile = stairProfile(p.stair, x, z);
     const lower = Math.round((prev - profile) / storey);
     if (lower < 0 || lower >= p.n - 1) return;
+    if (physicalTread && z < p.stair.turn) {
+      const s = p.stair;
+      if (Math.abs(x - s.x) < flight.gap / 2) return;
+      const first = x < s.x;
+      const distance = (first ? z - s.start : s.turn - z) + flight.nose;
+      const tread = Math.min(flight.count, 1 + Math.floor(distance / flight.tread));
+      return lower * storey + (first ? 0 : storey / 2) + tread * flight.riser;
+    }
     return lower * storey + profile;
   }
   const k = Math.round(prev / storey);
@@ -255,7 +460,7 @@ export function support(x: number, z: number, prev: number): number | undefined 
 }
 
 type Solid = (x: number, z: number, w: number, d: number, hi: number, lo?: number) => void;
-export function schoolSolids(p: School, solid: Solid, oldLayout = false) {
+export function schoolSolids(p: School, solid: Solid, oldLayout = false, recessSolid = solid) {
   const { left, right, front, back, face, rear, stair: s, n } = p;
   // The ceiling over the last landing and the eaves also prevent flight.
   solid(p.x, (face + rear) / 2, p.width + 1.32, rear - face + 1.52, p.top, levelY(n) - slab);
@@ -286,10 +491,25 @@ export function schoolSolids(p: School, solid: Solid, oldLayout = false) {
     const start = !oldLayout && p === chengSouth && x === right ? eastLanding.south : face;
     solid(x, (start + rear) / 2, 0.23, rear - start, full, levelY(1) - 0.19);
   }
-  if (!oldLayout && p === chengSouth) {
-    for (const [x, a, b] of entryRails)
+  if (!oldLayout)
+    for (let floor = 1; floor < n - 1; floor++) {
+      const recess = internationalSouthRecess(p, floor);
+      if (!recess) continue;
+      const { x, width, backing, inside } = recess;
+      // The south-facing recess is entirely behind its backing from the corridor.
+      // Join the backing to the existing facade boundary so no pose can enter the pocket.
+      recessSolid(
+        p.x + x,
+        (inside + rear) / 2,
+        width + 2 * backing.returnWidth,
+        rear - inside,
+        levelY(floor + 1),
+        levelY(floor),
+      );
+    }
+  if (!oldLayout && !revisedGround && p === chengSouth)
+    for (const [x, a, b] of formerEntryRails)
       solid(x, (a + b) / 2, 0.096, b - a, chengdeEntry.top + 0.98);
-  }
   for (let i = 0; i < p.sections.length; i++) {
     const section = p.sections[i]!,
       previous = p.sections[i - 1];
@@ -333,6 +553,79 @@ export function schoolSolids(p: School, solid: Solid, oldLayout = false) {
   solid((s.x + s.a) / 2, s.start, s.x - s.a, 0.12, full, levelY(n - 1) - 0.12);
 }
 
+const porchFace = summit - 0.04;
+const porchEast = chengdeTerrace.canopyEast;
+const porchWest = chengdeEntry.west;
+const porchBack = eastLanding.south;
+export const chengdePorch = [
+  [
+    (porchWest + porchEast) / 2,
+    (porchBack + porchFace) / 2,
+    porchEast - porchWest,
+    porchFace - porchBack,
+    levelY(1) - slab,
+    levelY(1) - 0.63,
+  ],
+  [porchEast - 0.08, porchFace - 0.14, 0.24, 0.28, levelY(1) - 0.61, chengdeEntry.top],
+] as const;
+
+// The stair enters the recessed bay beside the outer ramp. Its lake edge
+// continues the brick parapet of the lowest east gallery.
+// The full width of the landing remains available for turning between lanes.
+const bayFace = landing - 0.36;
+const bayTop = chengdePorch[0][5];
+const bayPier = divider - 0.04;
+const bayPierWidth = 0.34;
+const bayOpeningEast = bayPier - bayPierWidth / 2;
+export const chengdeEntryReveals = [
+  [bayPier, bayFace - 0.42, bayPierWidth, 0.84, bayTop, gallery.floor],
+  [
+    (porchWest + bayOpeningEast) / 2,
+    bayFace - 0.15,
+    bayOpeningEast - porchWest,
+    0.3,
+    bayTop,
+    chengdeEntry.top + 2.25,
+  ],
+] as const;
+const parapetWidth = 0.2;
+const parapetEast = porchEast - parapetWidth;
+const parapetBase = chengdePorch[0][4];
+const parapetTop = levelY(1) + 0.862;
+export const chengdeEntryParapets = [
+  [
+    porchEast - parapetWidth / 2,
+    (porchBack + porchFace) / 2,
+    parapetWidth,
+    porchFace - porchBack,
+    parapetTop,
+    parapetBase,
+  ],
+  [
+    (eastLanding.right + parapetEast) / 2,
+    porchBack + parapetWidth / 2,
+    parapetEast - eastLanding.right,
+    parapetWidth,
+    parapetTop,
+    parapetBase,
+  ],
+  [
+    (divider + parapetEast) / 2,
+    porchFace - parapetWidth / 2,
+    parapetEast - divider,
+    parapetWidth,
+    parapetTop,
+    parapetBase,
+  ],
+] as const;
+
+export function chengdeTerraceSolids(solid: Solid) {
+  if (!revisedGround) return;
+  for (const [x, a, b, ya, yb] of terraceRailSections)
+    solid(x, (a + b) / 2, 0.066, b - a, Math.max(ya, yb) + 0.904, Math.min(ya, yb) - 0.012);
+  for (const [x, z, width, depth, high, low] of chengdePorch) solid(x, z, width, depth, high, low);
+}
+
 export function bridgeSolids(solid: Solid) {
   const { left, right, north, south, n } = schoolBridge;
   for (const x of [left, right]) {
@@ -368,7 +661,7 @@ export function recoverChengde(
   altitude: number,
   allowed: (x: number, z: number, h: number) => boolean,
 ) {
-  const handrail = entryRails.some(
+  const handrail = formerEntryRails.some(
     ([u, a, b]) =>
       Math.abs(x - u) < 0.358 && z > a - 0.31 && z < b + 0.31 && altitude < chengdeEntry.top + 0.98,
   );

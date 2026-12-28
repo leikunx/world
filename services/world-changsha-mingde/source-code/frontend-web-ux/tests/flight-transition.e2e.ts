@@ -68,6 +68,7 @@ for (const [suit, view, place, motion] of [
       const floor = Number(await world(page).getAttribute("data-surface"));
       if (place.includes("land=")) expect(floor).toBeLessThan(-2);
       const origin = await world(page).getAttribute("data-position");
+      expect(Number(await world(page).getAttribute("data-foot-height"))).toBeCloseTo(floor, 2);
       await watch(page);
       await page.keyboard.press("f");
       await phase(page, "launch");
@@ -92,7 +93,11 @@ for (const [suit, view, place, motion] of [
       expect(ms).toBeGreaterThanOrEqual(2000);
       expect(ms).toBeLessThanOrEqual(3000);
       expect(Math.max(...settle.map((f) => f.compression))).toBeGreaterThan(0.7);
-      expect(up[0]!.foot).toBeCloseTo(floor, 2);
+      // The first rendered frame follows one 60 Hz simulation step. Changfeng
+      // accelerates immediately at 42 m/s² over the 17.8 m reference climb.
+      // Other suits still have a stationary windup.
+      const firstRise = suit === "changfeng" ? ((11.12 - floor) / 17.8) * (42 / 60 ** 2) : 0;
+      expect(up[0]!.foot).toBeCloseTo(floor + firstRise, 3);
       expect(down.at(-1)!.foot).toBeCloseTo(floor, 2);
       for (const [group, sign] of [
         [up, 1],

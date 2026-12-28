@@ -1,5 +1,6 @@
 import { editionQuery, returnToCampus, whiteModelURL } from "../edition";
 import { buildings, campusCount, catalog, topics } from "./catalog";
+import { westDiningName } from "../dining-places";
 export const el = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const glyphs = {
@@ -67,7 +68,7 @@ export function shell(canvas: HTMLCanvasElement) {
           ${round("close", "close", "取消选择")}</div>
         <p id="note"></p><p id="source"></p>
         <div id="angles"><button id="previous" aria-label="上一机位">‹</button><span id="angle"></span><select id="gateAngle" aria-label="校门机位" hidden><option value="0">机位 1</option><option value="1">机位 2</option><option value="2">机位 3</option></select><button id="next" aria-label="下一机位">›</button><button id="elevations" aria-haspopup="dialog" hidden>五视图</button></div>
-        <div id="actions"><button id="focus" title="聚焦建筑">${icon("focus")}聚焦</button><button id="sheet" aria-haspopup="dialog">三视图</button><a id="gallery" hidden href="/?place=gallery${editionQuery}">走廊</a><a id="classroom" hidden href="/?place=classroom${editionQuery}">教室</a><a id="hallDoor" hidden></a><a id="middleDorm" hidden href="/?place=hall-dorm-middle${editionQuery}">中楼</a><a id="southDorm" hidden href="/?place=hall-dorm-south${editionQuery}">南楼</a><a id="studentDining" href="/?place=student-dining${editionQuery}" hidden>学生食堂</a><a id="staffDining" href="/?place=staff-dining${editionQuery}" hidden>教师食堂</a><a id="enter">进入漫游 ${icon("arrow")}</a></div>
+        <div id="actions"><button id="focus" title="聚焦建筑">${icon("focus")}聚焦</button><button id="sheet" aria-haspopup="dialog">三视图</button><a id="gallery" hidden href="/?place=gallery${editionQuery}">走廊</a><a id="classroom" hidden href="/?place=classroom${editionQuery}">教室</a><a id="hallDoor" hidden></a><a id="middleDorm" hidden href="/?place=hall-dorm-middle${editionQuery}">中楼</a><a id="southDorm" hidden href="/?place=hall-dorm-south${editionQuery}">南楼</a><a id="studentDining" href="/?place=student-dining${editionQuery}" hidden>学生食堂</a><a id="staffDining" href="/?place=staff-dining${editionQuery}" hidden>教师食堂</a><a id="westDining" href="/?place=west-dining${editionQuery}" hidden>${westDiningName}</a><a id="enter">进入漫游 ${icon("arrow")}</a></div>
       </section>
       <div id="groundPicker" hidden>
         <i id="landingPin" aria-hidden="true"></i>

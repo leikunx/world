@@ -1,3 +1,4 @@
+import { librarySouth } from "../src/library-entrance-plan";
 import { expect, test } from "bun:test";
 import { gym, threshold, doorClearance } from "../src/gym-plan";
 import { cameraBlocked, initial, surface } from "../src/navigation";
@@ -86,7 +87,7 @@ test("the Chengde to dining hall tour starts inside, looking into the classroom"
 });
 
 for (const [id, x, y, z] of [
-  ["R03", 107, 5.02, -70.09],
+  ["R03", librarySouth.x, 5.02, -70.09],
   ["R10", southGate[0], 8.59, southGate[1]],
   ["R12", 110, letterY + 0.342, letterZ - 0.074],
   ["R16", southGate[0], 8.59, southGate[1]],

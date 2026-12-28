@@ -230,7 +230,12 @@ test("directory filters, alias search, gate cycling and all camera links", async
   await expect(entries).toHaveCount(85);
   await page.locator("#area").selectOption("南区");
   await page.locator("#category").selectOption("生活");
-  await expect(entries).toHaveCount(10);
+  // The ten living facilities now straddle two districts. 037 moved north.
+  await expect(entries).toHaveCount(9);
+  await expect(entries.filter({ hasText: "教师食堂" })).toHaveCount(0);
+  await page.locator("#area").selectOption("教学区");
+  await expect(entries.filter({ hasText: "教师食堂" })).toHaveCount(1);
+  await page.locator("#area").selectOption("南区");
   await page.locator("#search").fill("不存在的地名");
   await expect(entries).toHaveCount(0);
   await page.locator("#results button").click();

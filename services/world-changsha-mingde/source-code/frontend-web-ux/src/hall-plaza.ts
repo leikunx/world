@@ -107,8 +107,23 @@ export function plazaRoom(f: Facade, plan: ReturnType<typeof facadePlan>, low: b
   } else f("block", 0xf2eade, 0, y, -plan.depth + 0.62, plan.width - 0.83, p.soffit - y, 0.22);
   for (let i = -4; i <= 4; i++) {
     if (plan.photoHall && Math.abs(i) < 3) continue;
-    f("block", 0xddc8aa, i * 5.7, p.soffit - 0.12, -plan.depth / 2, 0.31, 0.136, plan.depth - 1.02);
+    const u = i * 5.7;
+    const room = plan.southReading;
+    const cut = room && u > room.west && u < room.east;
+    const beamBack = -plan.depth + 0.51;
+    const beamFront = cut ? room.north - room.wall / 2 : -0.51;
+    f(
+      "block",
+      0xddc8aa,
+      u,
+      p.soffit - 0.12,
+      cut ? (beamBack + beamFront) / 2 : -plan.depth / 2,
+      0.31,
+      0.136,
+      cut ? beamFront - beamBack : plan.depth - 1.02,
+    );
     for (const v of [5.72, plan.depth - 4.4]) {
+      if (cut && -v >= room.north) continue;
       if (plan.lobby > 0) {
         for (const offset of [-0.48, 0.48])
           f("block", 0x968c80, i * 5.7, p.soffit - 0.364, -v + offset, 0.018, 0.26, 0.018);

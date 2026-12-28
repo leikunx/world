@@ -1,4 +1,5 @@
 import { beforeStand } from "./edition";
+import { internationalName, staffDiningArea } from "./dining-places";
 // A stamp is a destination, not a catchment area. At the far edges of
 // campus the nearest of the original ten pins can be another building
 // or even the lake. Use the public walkways and surveyed frontage first.
@@ -8,8 +9,9 @@ import {
   gateV,
   inField,
   lengthOf,
+  northFlight,
+  onSouthLanding,
   stairHalf,
-  stairInner,
   stairOuter,
 } from "./field-plan";
 import { residencePaths } from "./covered-plan";
@@ -67,7 +69,7 @@ const yard = mark("south-yard", "乐诚堂南院", 37, -13.5, 90);
 const eastBank = mark("east-bank", "屈子湖东岸步道", 145, -123);
 const farNorth = mark("north-road", "教学楼北环路", 56, -154, -90);
 const science = mark("dacai", "达材楼", 33.2, -138.8);
-const international = mark("international", "国际部", -34.5, -141);
+const international = mark("international", internationalName, -34.5, -141);
 const dormEast = mark("dorm-east", "宿舍东路口", 160.52, 71.09, -90);
 const traffic = [
   road(259, mark("lab-west", "达材楼西侧横道", -4, -139.5, 90), 2.2),
@@ -119,9 +121,9 @@ export function nearby(x: number, z: number) {
         run <= lengthOf(flight) &&
         Math.abs(du * flight.dz - dv * flight.dx) <= flight.width / 2
       )
-        return flight.dx ? northSteps : southSteps;
+        return flight === northFlight ? northSteps : southSteps;
     }
-    if (u >= stairInner && u <= stairOuter && Math.abs(v - gateV) <= stairHalf) return southSteps;
+    if (onSouthLanding(u, v)) return southSteps;
     // Follow the top landing until it meets the surveyed edge of the courts.
     if (
       u >= stairOuter &&
@@ -200,6 +202,7 @@ for (const [area, stops] of [
 }
 export function walkingArea(p: Place, z: number, arrival?: string) {
   if (p.id === "walk" && z > 0) return "生活区";
+  if (p.id === "staff-dining") return staffDiningArea;
   if (p.id.endsWith("-dining") || p.id === "birthday") return "南区 · 膳食堂";
   if (p.id.startsWith("inside-") && p.id !== "inside-stand") return "首层公共区";
   return (

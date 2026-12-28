@@ -1,3 +1,4 @@
+import { revisedGround } from "./edition";
 import { type Builder, facade } from "./kit";
 import type { Room } from "./desk-plan";
 import { decal, paint } from "./materials";
@@ -5,8 +6,10 @@ import { gallery } from "./gallery-plan";
 import {
   chengSouth as wing,
   chengdeEntry as entry,
+  chengdeTerrace as terrace,
   eastLanding,
-  entryRails,
+  formerEntryRails,
+  terraceRailSections,
   levelY,
   wall,
 } from "./school-plan";
@@ -243,6 +246,32 @@ function southWindows(b: Builder) {
   }
 }
 
+function entrySlope(
+  b: Builder,
+  left: number,
+  right: number,
+  za: number,
+  zb: number,
+  ya: number,
+  yb: number,
+) {
+  const angle = Math.atan2(ya - yb, zb - za),
+    h = 0.55;
+  b.add(
+    "block",
+    0xbcbab0,
+    (left + right) / 2,
+    (ya + yb) / 2 - (h * (1 + Math.cos(angle))) / 2,
+    (za + zb) / 2 - (h * Math.sin(angle)) / 2,
+    right - left,
+    h,
+    Math.hypot(yb - ya, zb - za),
+    0,
+    "stone",
+    angle,
+  );
+}
+
 function entrance(b: Builder) {
   const { west, divider, east, foot, grade, tread, rise, upperFoot, summit, top, landing } = entry;
   const width = east - west,
@@ -250,24 +279,6 @@ function entrance(b: Builder) {
   const floor = gallery.floor;
   // Meet the paved lakeside footpath at grade in front of both runs.
   b.box(0xc1bfb7, x + 0.33, -0.02, foot + 0.87, width + 2.02, grade + 0.02, 1.74, 0, "stone");
-  // Position the upper plane at the same two end points as approachHeight.
-  const slope = (left: number, right: number, za: number, zb: number, ya: number, yb: number) => {
-    const angle = Math.atan2(ya - yb, zb - za),
-      h = 0.55;
-    b.add(
-      "block",
-      0xbcbab0,
-      (left + right) / 2,
-      (ya + yb) / 2 - (h * (1 + Math.cos(angle))) / 2,
-      (za + zb) / 2 - (h * Math.sin(angle)) / 2,
-      right - left,
-      h,
-      Math.hypot(yb - ya, zb - za),
-      0,
-      "stone",
-      angle,
-    );
-  };
   const stairX = (west + divider) / 2,
     stairWidth = divider - west;
   for (let i = 0; i < 9; i++) {
@@ -289,9 +300,9 @@ function entrance(b: Builder) {
     0,
     "stone",
   );
-  slope(divider, east, summit, foot, top, grade);
+  entrySlope(b, divider, east, summit, foot, top, grade);
   b.box(edge, x, 0, (landing + summit) / 2, width, top, summit - landing, 0, "stone");
-  slope(west, east, eastLanding.south, landing, floor, top);
+  entrySlope(b, west, east, eastLanding.south, landing, floor, top);
   b.box(
     0xdcd7c9,
     x,
@@ -303,7 +314,7 @@ function entrance(b: Builder) {
     0,
     "gallery",
   );
-  for (const [u, start, stop] of entryRails) {
+  for (const [u, start, stop] of formerEntryRails) {
     function handrail(a: number, c: number, ya: number, yc: number) {
       for (const lift of [0.14, 0.88]) {
         const size = lift > 0.5 ? 0.061 : 0.036;
@@ -329,6 +340,106 @@ function entrance(b: Builder) {
   }
 }
 
+function currentEntrance(b: Builder) {
+  const { west, divider, east, foot, upperFoot, summit, landing, grade, top, tread } = entry;
+  const { stairsEast, apronSouth, stairsNorth, sideEast, middle } = terrace;
+  function paving(left: number, right: number, north: number, south: number, height: number) {
+    b.box(
+      0xc3c0b6,
+      (left + right) / 2,
+      -0.02,
+      (north + south) / 2,
+      right - left,
+      height + 0.02,
+      south - north,
+      0,
+      "stone",
+    );
+  }
+  function run(right: number, start: number, count: number, bottom: number, top: number) {
+    const x = (west + right) / 2;
+    const width = right - west;
+    const base = -0.02;
+    const noseDepth = 0.06;
+    const noseHeight = 0.012;
+    for (let i = 0; i < count; i++) {
+      const front = start - i * tread;
+      const y = bottom + ((top - bottom) * (i + 1)) / count;
+      const nose = front - noseDepth / 2;
+      // The pale dressed edge caps the dark stone face. Join the three
+      // solids at their faces so the edge stays visible on the way down.
+      b.box(
+        0xa19f95,
+        x,
+        base,
+        front - (tread + noseDepth) / 2,
+        width,
+        y - base,
+        tread - noseDepth,
+        0,
+        "stone",
+      );
+      b.box(0x6e706a, x, base, nose, width, y - noseHeight - base, noseDepth, 0, "stone");
+      b.box(0xc8c5b9, x, y - noseHeight, nose, width, noseHeight, noseDepth, 0, "stone");
+    }
+  }
+  paving(west, stairsEast + 0.19, foot, apronSouth, grade);
+  run(stairsEast, foot, 6, grade, middle);
+  paving(west, stairsEast, upperFoot, stairsNorth, middle);
+
+  // The low paved side joins the open landing. The short upper ramp then
+  // climbs alongside the entrance treads, inside its two stainless rails.
+  const width = sideEast - stairsEast;
+  const roll = Math.atan2(grade - middle, width);
+  const h = 0.33;
+  b.add(
+    "block",
+    0xc3c0b6,
+    (stairsEast + sideEast + h * Math.sin(roll)) / 2,
+    (middle + grade - h * (1 + Math.cos(roll))) / 2,
+    (upperFoot + stairsNorth) / 2,
+    Math.hypot(width, grade - middle),
+    h,
+    stairsNorth - upperFoot,
+    0,
+    "stone",
+    0,
+    roll,
+  );
+  run(divider, upperFoot, 3, middle, top);
+  entrySlope(b, divider, east, summit, upperFoot, top, middle);
+  paving(west, east, landing, summit, top);
+  entrySlope(b, west, east, eastLanding.south, landing, gallery.floor, top);
+  paving(west, east, eastLanding.north, eastLanding.south, gallery.floor);
+
+  // A pale round tube carries the bright edge even in the shaded entrance.
+  for (const [x, start, stop, ya, yb] of terraceRailSections) {
+    for (const lift of [0.42, 0.88])
+      b.beam(
+        "column",
+        lift > 0.5 ? 0xf2f4f3 : 0xcbd1d2,
+        [x, ya + lift, start],
+        [x, yb + lift, stop],
+        lift > 0.5 ? 0.048 : 0.026,
+      );
+    const count = Math.ceil((stop - start) / 0.25);
+    for (let i = 0; i <= count; i++) {
+      const t = i / count;
+      const diameter = i === 0 || i === count ? 0.053 : 0.027;
+      b.add(
+        "column",
+        0xd6dddd,
+        x,
+        ya + (yb - ya) * t - 0.012,
+        start + (stop - start) * t,
+        diameter,
+        0.9,
+        diameter,
+      );
+    }
+  }
+}
+
 export function chengdeFacade(b: Builder) {
   const { right, rear, front, n, z, depth } = wing;
   const wallDepth = rear - front + wall,
@@ -345,5 +456,6 @@ export function chengdeFacade(b: Builder) {
   lettering(b, rear - 2.99);
   displays(b, rear - 2.99);
   southWindows(b);
-  entrance(b);
+  if (revisedGround) currentEntrance(b);
+  else entrance(b);
 }

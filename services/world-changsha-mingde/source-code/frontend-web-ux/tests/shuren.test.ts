@@ -7,7 +7,7 @@ import { allowed, readSave, initial, surface, move, landOrFly } from "../src/nav
 import { Builder, type Library } from "../src/kit";
 import { furnishShuren, tablets } from "../src/sizhen";
 import { shurenCanopy, shurenDeck } from "../src/shuren-shell";
-import { earlyBend, laterBend, originalPlan } from "../src/edition";
+import { earlyBend, laterBend, originalPlan, revisedGround } from "../src/edition";
 import reference from "../../../test/实景增补/S32-明德树人.json";
 import wide from "../../../test/实景增补/S32-门廊全幅.json";
 import section from "../../../test/实景增补/S32-通行断面.json";
@@ -55,7 +55,7 @@ test("two explicit floor sections, one locked alignment, all old heights recover
     .digest("hex");
   expect(hash).toBe("a6e28fda81ade427aa385da7326fe2e2ef2165727bd4263a6c4fc5bc265b0a99");
   for (const [x, z, y] of section.实景版路点)
-    expect(surface(x!, z!)).toBeCloseTo(originalPlan ? 0.35 : y!, 5);
+    expect(surface(x!, z!)).toBeCloseTo(originalPlan ? 0.35 : revisedGround ? 0.585 : y!, 5);
 });
 
 // Keep every S32 image-space check against the retired four-plaque assembly.
@@ -344,38 +344,39 @@ if (!originalPlan) {
     for (let i = 0; i < 42; i++) move(s, 0.05 / 5.2, 1, 0, 0);
     expect(s.x).toBeGreaterThan(116.88);
   });
-  test("S32 walk eight front steps, seven west steps and back", () => {
-    const steps = section.北阶,
-      west = section.西翼;
-    for (const direction of [-1, 1]) {
-      const st = {
-        ...initial(),
-        x: 110,
-        z: direction === 1 ? -3 : 1,
-        yaw: direction === 1 ? Math.PI : 0,
-      };
-      const rise = new Set();
-      for (let i = 0; i < 100; i++) {
-        const y = surface(st.x, st.z);
-        move(st, 0.04 / 5.2, 1, 0, 0);
-        rise.add(surface(st.x, st.z));
-        expect(Math.abs(surface(st.x, st.z) - y)).toBeLessThanOrEqual(0.17);
+  if (!revisedGround)
+    test("S32 walk eight front steps, seven west steps and back", () => {
+      const steps = section.北阶,
+        west = section.西翼;
+      for (const direction of [-1, 1]) {
+        const st = {
+          ...initial(),
+          x: 110,
+          z: direction === 1 ? -3 : 1,
+          yaw: direction === 1 ? Math.PI : 0,
+        };
+        const rise = new Set();
+        for (let i = 0; i < 100; i++) {
+          const y = surface(st.x, st.z);
+          move(st, 0.04 / 5.2, 1, 0, 0);
+          rise.add(surface(st.x, st.z));
+          expect(Math.abs(surface(st.x, st.z) - y)).toBeLessThanOrEqual(0.17);
+        }
+        expect(rise.size).toBe(steps.级数 + 1);
+        st.z = 11.4;
+        st.x = direction === 1 ? 101.5 : 97.5;
+        st.yaw = (-direction * Math.PI) / 2;
+        rise.clear();
+        for (let i = 0; i < 100; i++) {
+          const y = surface(st.x, st.z);
+          move(st, 0.04 / 5.2, 1, 0, 0);
+          rise.add(surface(st.x, st.z));
+          expect(Math.abs(surface(st.x, st.z) - y)).toBeLessThanOrEqual(0.17);
+          expect(landOrFly({ ...st })).toBeFalse();
+        }
+        expect(rise.size).toBe(west.级数 + 1);
       }
-      expect(rise.size).toBe(steps.级数 + 1);
-      st.z = 11.4;
-      st.x = direction === 1 ? 101.5 : 97.5;
-      st.yaw = (-direction * Math.PI) / 2;
-      rise.clear();
-      for (let i = 0; i < 100; i++) {
-        const y = surface(st.x, st.z);
-        move(st, 0.04 / 5.2, 1, 0, 0);
-        rise.add(surface(st.x, st.z));
-        expect(Math.abs(surface(st.x, st.z) - y)).toBeLessThanOrEqual(0.17);
-        expect(landOrFly({ ...st })).toBeFalse();
-      }
-      expect(rise.size).toBe(west.级数 + 1);
-    }
-  });
+    });
 }
 
 if (earlyBend) {

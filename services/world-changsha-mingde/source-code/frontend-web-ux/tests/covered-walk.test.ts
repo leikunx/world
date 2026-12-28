@@ -1,3 +1,5 @@
+import { revisedGround } from "../src/edition";
+import { librarySouth } from "../src/library-entrance-plan";
 import { test, expect } from "bun:test";
 import { clear } from "../src/path";
 import { allowed, initial, landOrFly, move, readSave, surface } from "../src/navigation";
@@ -73,8 +75,8 @@ const branches: Record<string, Point[]> = {
     [68.8, -84.2],
     [82.7, -84.2],
     [82.7, -80],
-    [107, -80],
-    [107, -72],
+    [librarySouth.x, -80],
+    [librarySouth.x, -72],
   ],
   四箴堂: [
     [68.5, 16.25],
@@ -138,7 +140,14 @@ function walkLegs(routes: Record<string, Point[]>, sheltered: boolean) {
       for (let i = 0; i < n; i++) {
         const y = surface(st.x, st.z);
         move(st, d / (5.2 * n), 1, 0, 0);
-        if (Math.abs(surface(st.x, st.z) - y) > 0.22 || (sheltered && landOrFly({ ...st })))
+        // The exposed part of the library steps is past the stone drip
+        // edge plus the player's 31 cm clearance. Check both sides of it.
+        const onOpenStep =
+          revisedGround && name === "图书馆" && st.z >= librarySouth.face + 0.446 + 0.31;
+        if (
+          Math.abs(surface(st.x, st.z) - y) > 0.22 ||
+          (sheltered && landOrFly({ ...st }) !== onOpenStep)
+        )
           throw new Error(name + " step or roof at " + [st.x, st.z]);
       }
       expect(st.x, name).toBeCloseTo(x, 4);

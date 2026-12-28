@@ -8,6 +8,7 @@ import { createServer } from "vite";
 import type { Journey } from "@libraries/xmu-traveler/journey";
 import { split } from "../../development-automation/parts";
 import { decodeChangfeng } from "../src/changfeng-transfer";
+import { withChangfengHover } from "../src/changfeng-hover";
 
 // Match the browser build's peer resolution. Bun alone follows the file:
 // symlink out of this service and loses the service's Three.js installation.
@@ -79,19 +80,53 @@ test("the two network parts recover the exact Changfeng export from Siming 3ad30
   ]);
 });
 
+test("Changfeng uses Siming's revised Hover and keeps the other clips and source bytes", async () => {
+  const loader = new GLTFLoader();
+  const source = new Uint8Array(glb).buffer;
+  const original = await loader.parseAsync(source, "");
+  const updated = await loader.parseAsync(withChangfengHover(source), "");
+  expect(Buffer.from(source).equals(glb)).toBe(true);
+
+  function clipHashes(animations: T.AnimationClip[]) {
+    return Object.fromEntries(
+      animations.map((clip) => {
+        const hash = createHash("sha256");
+        for (const track of clip.tracks) {
+          const { name, times, values } = track;
+          hash.update(
+            JSON.stringify([name, track.getInterpolation(), times.length, values.length]),
+          );
+          for (const data of [times, values])
+            hash.update(new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
+        }
+        return [clip.name, hash.digest("hex")];
+      }),
+    );
+  }
+
+  expect(clipHashes(updated.animations)).toEqual({
+    ...clipHashes(original.animations),
+    // Parsed directly from Siming 56891bde81a5's full pilot GLB.
+    Hover: "9aa80225149084c68629d2765405b925c2f4bfbadf167c9abe4cb8449f4f4fc8",
+  });
+});
+
 test("Changfeng keeps its wing position at a momentary stop and resets its bank for pedalling", async () => {
   let rig: T.Group | undefined;
   let updates = 0;
-  const actor = await playerModel(new Uint8Array(glb).buffer, (_hero, mount) => {
-    rig = mount;
-    return {
-      finish() {},
-      update(state) {
-        updates++;
-        if (state.mode === "fly") mount.rotation.z = 0.3;
-      },
-    };
-  });
+  const actor = await playerModel(
+    withChangfengHover(new Uint8Array(glb).buffer),
+    (_hero, mount) => {
+      rig = mount;
+      return {
+        finish() {},
+        update(state) {
+          updates++;
+          if (state.mode === "fly") mount.rotation.z = 0.3;
+        },
+      };
+    },
+  );
   const j: Journey = {
     mode: "walk",
     feet: 0,

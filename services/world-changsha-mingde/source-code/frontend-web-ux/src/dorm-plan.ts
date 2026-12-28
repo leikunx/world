@@ -1,3 +1,4 @@
+import { revisedGround } from "./edition";
 import { line, type Wing } from "./site";
 
 // Where a path actually touches the footprint, align the opening with that
@@ -28,6 +29,10 @@ export function residence(wing: Wing, recess: number) {
   const axis = narrow ? court + 1.25 : z;
   const half = narrow ? 1.25 : 1.39;
   const opening = 1.43;
+  // The west photos show an inset door, brick cheeks and stone-faced outer piers.
+  // Keep the first 0.4 m of the recess inside the thinner existing flank wall.
+  const westEntry =
+    west && revisedGround ? { depth: 0.4, mouth: opening + 0.45, pier: 0.43 } : undefined;
   const entryBay = west ? -1 : Math.floor((pathX - left) / pitch);
   const door = west ? pathZ : left + (entryBay + 0.5) * pitch;
   // The middle hall opens onto the existing overhead link to the south
@@ -43,8 +48,13 @@ export function residence(wing: Wing, recess: number) {
     // double-loaded passage. Leave the two flanking room bands solid.
     wall(left, right, court, axis - half, 1);
     wall(left + pitch * 1.45, right, axis + half, rear, -1);
-    wall(left, left + pitch * 1.45, door + opening, rear);
-    wall(left, left + 0.48, court, door - opening);
+    const jamb = left + (westEntry?.depth ?? 0);
+    wall(jamb, left + pitch * 1.45, door + opening, rear);
+    wall(jamb, left + 0.48, court, door - opening);
+    if (westEntry) {
+      wall(left, jamb, door + westEntry.mouth, rear);
+      wall(left, jamb, court, door - westEntry.mouth);
+    }
   } else {
     if (!narrow)
       for (const [a, b] of [
@@ -81,6 +91,7 @@ export function residence(wing: Wing, recess: number) {
     half,
     narrow,
     west,
+    westEntry,
     door,
     opening,
     returnBay,

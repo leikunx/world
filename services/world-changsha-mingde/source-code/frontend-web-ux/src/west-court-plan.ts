@@ -1,4 +1,4 @@
-import { laterBend } from "./edition";
+import { laterBend, revisedGround } from "./edition";
 import { gap, survey, pathWidth, type Point } from "./site";
 import { wallCrossing, wallRoad } from "./wall-plan";
 
@@ -22,6 +22,66 @@ export const planters = laterBend
       { x: 6.76, z: -27.52, w: 1.44, d: 3.98 },
     ]
   : [];
+
+type ReliefPart = {
+  color: number;
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+  h: number;
+  d: number;
+  yaw: number;
+};
+
+// From the court, nine dark panels follow a shallow arc behind the poles
+// (98d7a3b985bb, 24ba3fa3bc09). Render and register the same wall pieces.
+function reliefWall(): ReliefPart[] {
+  const parts: ReliefPart[] = [];
+  const bays = 9;
+  const north = -43.42;
+  // Leave the southern cross path clear at the walking capsule's edge.
+  const south = -25.62;
+  const edge = (i: number) => {
+    const u = i / bays;
+    const x = 10.58 + 1.03 * (2 * u - 1) ** 2;
+    return [x, north + (south - north) * u] as const;
+  };
+  for (let i = 0; i < bays; i++) {
+    const [x0, z0] = edge(i);
+    const [x1, z1] = edge(i + 1);
+    const x = (x0 + x1) / 2;
+    const z = (z0 + z1) / 2;
+    const span = Math.hypot(x1 - x0, z1 - z0);
+    const yaw = -Math.atan2(z1 - z0, x1 - x0);
+    const add = (color: number, x: number, y: number, z: number, w: number, h: number, d: number) =>
+      parts.push({ color, x, y, z, w, h, d, yaw });
+    add(0x878781, x, 0.054, z, span + 0.023, 0.32, 0.43);
+    add(0x9d7866, x, 0.374, z, span + 0.023, 1.04, 0.24);
+    // Local +Z points toward the poles on the west side.
+    const front = (depth: number) =>
+      [x + Math.sin(yaw) * depth, z + Math.cos(yaw) * depth] as const;
+    const [panelX, panelZ] = front(0.118);
+    add(0x4d4540, panelX, 0.396, panelZ, span - 0.25, 1.0, 0.055);
+    const [frameX, frameZ] = front(0.132);
+    for (const side of [-1, 1]) {
+      const inset = ((span - 0.1) * side) / 2;
+      add(
+        0xae866e,
+        frameX + Math.cos(yaw) * inset,
+        0.374,
+        frameZ - Math.sin(yaw) * inset,
+        0.114,
+        1.04,
+        0.078,
+      );
+    }
+    add(0xbeaf9d, x, 1.414, z, span + 0.025, 0.085, 0.325);
+  }
+  return parts;
+}
+
+export const flagReliefParts = revisedGround ? reliefWall() : [];
 
 // 056. Follow the survey at each bend, leaving gaps for the two courts,
 // the field access and the routes from the gym and the north gallery.

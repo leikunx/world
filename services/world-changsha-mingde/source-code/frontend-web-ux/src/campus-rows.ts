@@ -1,7 +1,7 @@
-import { laterBend } from "./edition";
-import { versePath } from "./fixtures";
+import { laterBend, revisedGround } from "./edition";
+import { offset, versePath, type Frame } from "./fixtures";
 import type { Tree } from "./plantings";
-import { boundary, seeded } from "./site";
+import { boundary, line, seeded } from "./site";
 
 // 俯25 constrains the cover on either side of the lane and the breaks at
 // cross paths. Heights, individual stems and species are estimates. Do not
@@ -32,6 +32,59 @@ export const poetryWallTrees: Tree[] = laterBend
         tone: 0.12 + seeded(seed * 739)() * 0.48,
       };
     })
+  : [];
+
+const [wallX, wallZ] = versePath.at(-2)!;
+const [wallEndX, wallEndZ] = versePath.at(-1)!;
+const wallYaw = -Math.atan2(wallEndZ - wallZ, wallEndX - wallX);
+export const poetryWallFrame: Frame = [wallX, wallZ, wallYaw];
+const [branchX, branchZ] = line(470178201)[0]!;
+const branchStation = (branchX - wallX) * Math.cos(wallYaw) - (branchZ - wallZ) * Math.sin(wallYaw);
+export const poetryWallBeds = [
+  [6.25, branchStation - 5.75],
+  [branchStation + 5.75, 68.75],
+] as const;
+export const poetryWallBedTop = 0.117;
+
+function wallTrees([start, end]: readonly [number, number], run: number, y: number): Tree[] {
+  const span = end - start - 1.5;
+  const intervals = Math.ceil(span / 2.13);
+  const random = seeded(46046 + run);
+  return Array.from({ length: intervals + 1 }, (_, i) => {
+    const seed = 460310 + run * 100 + i;
+    const [x, z] = offset(
+      poetryWallFrame,
+      start + 0.75 + (i * span) / intervals + 0.28 * (random() - 0.5),
+      0.79 + 0.025 * random(),
+    );
+    const lean = 0.88 + 0.18 * random();
+    return {
+      x,
+      z,
+      y,
+      h: 5.55 + 0.85 * random(),
+      r: 0.742 + 0.045 * random(),
+      seed,
+      tone: 0.18 + 0.42 * random(),
+      leanX: Math.sin(wallYaw) * lean,
+      leanZ: Math.cos(wallYaw) * lean,
+      recentTrunk: true,
+    };
+  });
+}
+
+// 046. The dormitory branch crosses the green on the far side of the ring
+// road. Continue the aerial's wall-side tree belt through the hedge at grade.
+// The crowns obscure the individual stems, so keep the adjacent planting rhythm.
+export const poetryWallGapTrees: readonly Tree[] = revisedGround
+  ? wallTrees([poetryWallBeds[0][1], poetryWallBeds[1][0]], 2, 0.045)
+  : [];
+
+export const poetryWallAddedTrees: readonly Tree[] = revisedGround
+  ? [
+      ...poetryWallBeds.flatMap((bed, run) => wallTrees(bed, run, poetryWallBedTop)),
+      ...poetryWallGapTrees,
+    ]
   : [];
 
 export function campusRows() {

@@ -10,6 +10,7 @@ import { landing, locate, search, catalog } from "../src/atlas/catalog";
 import { picker } from "../src/atlas/picking";
 import { viewpoint } from "../src/atlas/camera";
 import { libraryBorder } from "../src/courts";
+import { revisedGround } from "../src/edition";
 import { guardian } from "../src/east-lions";
 import {
   forecourtStones,
@@ -180,7 +181,8 @@ test("either lion and each stone can be picked from above, visited and approache
 
 test("both ends of the library promenade keep the entire width of the paved crossing clear", () => {
   const material = new MeshBasicMaterial();
-  const library = { materials: { stone: material, leaves: material } } as unknown as Library;
+  const grass = new MeshBasicMaterial();
+  const library = { materials: { stone: material, leaves: material, grass } } as unknown as Library;
   for (const low of [true, false])
     for (const sign of [1, -1]) {
       const b = new Builder(library, low);
@@ -190,7 +192,12 @@ test("both ends of the library promenade keep the entire width of the paved cros
       const crossing = libraryCrossing(sign);
       expect(crossing).toBeCloseTo(sign < 0 ? -67.98 : -1.87);
       const parts = [...b.items.values()];
-      expect(parts.find((p) => p.shape === "column")!.matrices).toHaveLength(2);
+      expect(parts.find((p) => p.shape === "column" && p.mat === material)!.matrices).toHaveLength(
+        2,
+      );
+      const ground = parts.find((p) => p.shape === "column" && p.mat === grass);
+      if (revisedGround) expect(ground?.matrices).toHaveLength(2);
+      else expect(ground).toBeUndefined();
       expect(parts.find((p) => p.shape === "plinth")!.matrices).toHaveLength(3);
       for (const part of parts)
         for (const m of part.matrices) {

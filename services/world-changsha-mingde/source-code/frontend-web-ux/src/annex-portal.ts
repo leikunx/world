@@ -1,5 +1,6 @@
 import type { Facade, Material } from "./kit";
 import { stepRise } from "./apron";
+import { revisedGround } from "./edition";
 import { pitchY } from "./field-plan";
 import {
   portalPlaques,
@@ -156,36 +157,67 @@ export function portal(f: Facade, low: boolean, beam?: PortalBeam, lettering?: M
     proud: number,
     mat?: Parameters<Facade>[8],
   ) => f("block", color, core - proud, y, v, 0.073, h, w, mat);
-  const door = -0.75;
   const glassWidth = 4.75;
+  const glassRight = back - 0.06;
+  const glassLeft = glassRight - glassWidth;
+  const glassCenter = revisedGround ? (glassLeft + glassRight) / 2 : -0.75;
+  const door = revisedGround ? glassCenter - 0.16 : glassCenter;
   const glassBase = stairY + 0.06;
-  for (const [y, h, rows, tint] of [
-    [glassBase, 5.5, 4, 0x7899ad],
-    [5.05, 2.96, 2, 0x526978],
-  ] as const) {
-    onBrick(recess, door, y, glassWidth, h, 0.041);
-    const fields = 6;
+  const glassHeight = 5.5;
+  const doorJambOffset = 1.65;
+  const doorJambWidth = 0.28;
+  const doorLintelBottom = 2.86;
+  const doorLintelHeight = 0.27;
+  const panes = (
+    center: number,
+    width: number,
+    y: number,
+    h: number,
+    fields: number,
+    rows: number,
+    tint: number,
+  ) => {
     for (let col = 0; col < fields; col++) {
-      const v = door + ((col + 0.5) / fields - 0.5) * glassWidth;
+      const v = center + ((col + 0.5) / fields - 0.5) * width;
       for (let row = 0; row < rows; row++)
         onBrick(
           tint,
           v,
           y + (row * h) / rows + 0.046,
-          glassWidth / fields - 0.064,
+          width / fields - 0.064,
           h / rows - 0.081,
           0.07,
           "glass",
         );
     }
+  };
+  const lowerTint = 0x7899ad;
+  onBrick(recess, glassCenter, glassBase, glassWidth, glassHeight, 0.041);
+  if (revisedGround) {
+    // cfbe65e95945 / 92dd350f727d: the glazing meets the pale return,
+    // and the panes on either side extend below the door head to the stair landing.
+    const glassTop = glassBase + glassHeight;
+    const header = stairY + doorLintelBottom + doorLintelHeight;
+    const halfFrame = doorJambOffset + doorJambWidth / 2;
+    const sidelights = [
+      [glassLeft, door - halfFrame],
+      [door + halfFrame, glassRight],
+    ] as const;
+    for (const [a, b] of sidelights)
+      panes((a + b) / 2, b - a, glassBase, header - glassBase, 1, 2, lowerTint);
+    panes(glassCenter, glassWidth, header, glassTop - header, 6, 2, lowerTint);
+  } else {
+    panes(glassCenter, glassWidth, glassBase, glassHeight, 6, 4, lowerTint);
   }
+  onBrick(recess, glassCenter, 5.05, glassWidth, 2.96, 0.041);
+  panes(glassCenter, glassWidth, 5.05, 2.96, 6, 2, 0x526978);
   onBrick(recess, door, stairY, 3.27, 2.92, 0.137);
   for (const side of [-1, 1]) {
-    onBrick(frost, door + side * 1.65, stairY, 0.28, 3.1, 0.204);
+    onBrick(frost, door + side * doorJambOffset, stairY, doorJambWidth, 3.1, 0.204);
     onBrick(0x39484e, door + side * 0.75, stairY + 0.075, 1.45, 2.73, 0.174, "glass");
     if (!low) onBrick(0xd0cbc2, door + side * 0.101, stairY + 0.99, 0.034, 0.76, 0.225);
   }
-  onBrick(frost, door, stairY + 2.86, 3.55, 0.27, 0.204);
+  onBrick(frost, door, stairY + doorLintelBottom, 3.55, doorLintelHeight, 0.204);
   onBrick(0x305262, -4.66, stairY, 0.98, 2.23, 0.079);
   for (const y of [0.84, 4.12, 7.84]) {
     box(line, (left + core) / 2, y, back - 0.024, core - left, 0.112, 0.096);

@@ -69,10 +69,11 @@ export const doorHalf = 1.32;
 
 // Return both stretches of wall in the requested coordinate frame. The shell,
 // interior finish and collision volumes must leave exactly the same opening.
-export function wallRuns(start: number, end: number, center: number) {
+export function wallRuns(start: number, end: number, center: number, half = doorHalf) {
+  const clip = (edge: number) => Math.max(start, Math.min(end, edge));
   return [
-    [start, center - doorHalf],
-    [center + doorHalf, end],
+    [start, clip(center - half)],
+    [clip(center + half), end],
   ] as const;
 }
 

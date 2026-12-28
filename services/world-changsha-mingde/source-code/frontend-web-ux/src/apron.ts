@@ -1,4 +1,5 @@
 import { annexRim } from "./annex-plan";
+import { revisedGround } from "./edition";
 import { inside, type Point } from "./site";
 
 // 047 and 080 share the level of the green run-off in 跑25 at 87.27 s.
@@ -64,8 +65,7 @@ export function apronRise(x: number, z: number) {
 
 type Pole = readonly [number, number, number];
 type Bar = readonly [number, number, number, number, number];
-// Visible shafts are recorded separately. Do not connect them all with
-// speculative crosspieces or assume that the two rear frames are ladders.
+// These shafts are separate from the two rear ladder frames.
 export const shafts: Pole[] = [
   [-159.2, 17.18, 2.24],
   [-158.08, 17.45, 2.24],
@@ -83,18 +83,34 @@ export const shafts: Pole[] = [
   [-143.38, 20.98, 2.2],
   [-142.26, 21.25, 2.2],
 ];
-export const beams: Bar[] = [
-  [-156.8, 21.05, -152.18, 22.31],
-  [-151.15, 22.59, -146.53, 23.85],
-].flatMap(([x, z, a, b]) => {
-  const scale = 0.395 / Math.hypot(a! - x!, b! - z!);
-  return [-1, 1].map((s): Bar => {
-    const u = (b! - z!) * scale * s,
-      v = (a! - x!) * scale * s;
-    return [x! - u, z! + v, a! - u, b! + v, 2.54];
-  });
+const ladderFrames = (
+  [
+    [-156.8, 21.05, -152.18, 22.31],
+    [-151.15, 22.59, -146.53, 23.85],
+  ] as const
+).map(([x, z, a, b]): [Bar, Bar] => {
+  const scale = 0.395 / Math.hypot(a - x, b - z);
+  const u = (b - z) * scale;
+  const v = (a - x) * scale;
+  return [
+    [x + u, z - v, a + u, b - v, 2.54],
+    [x - u, z + v, a - u, b + v, 2.54],
+  ];
 });
-export const frameLegs: Pole[] = beams.flatMap(([x, z, a, b, h]): Pole[] => [
+const rails = ladderFrames.flat();
+export const frameLegs: Pole[] = rails.flatMap(([x, z, a, b, h]): Pole[] => [
   [x, z, h],
   [a, b, h],
 ]);
+
+// 跑25 shows seven transverse rungs on each raised ladder.
+export const beams = revisedGround
+  ? rails.concat(
+      ladderFrames.flatMap(([[x, z, a, b, h], [u, v, c, d]]) =>
+        Array.from({ length: 7 }, (_, i): Bar => {
+          const t = (i + 1) / 8;
+          return [x + (a - x) * t, z + (b - z) * t, u + (c - u) * t, v + (d - v) * t, h];
+        }),
+      ),
+    )
+  : rails;

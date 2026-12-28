@@ -74,9 +74,9 @@ export function classroomLight(scene: T.Scene, low: boolean) {
       d = r.back - r.front,
       mx = (r.right + r.left) / 2,
       mz = (r.front + r.back) / 2;
-    const field = shadow(w.toFixed(3) + "/" + d.toFixed(3), (p, n) => {
+    const field = shadow(w.toFixed(3) + "/" + d.toFixed(3) + "/" + (r.fitOut ?? ""), (p, n) => {
       vignette(p, n);
-      const { banks, start, end, xs, platform, storage } = deskPlan(r);
+      const { banks, start, end, xs, platform, storage, equipment } = deskPlan(r);
       function patch(x: number, z: number, a: number, c: number, blur: number, color: string) {
         p.shadowColor = color;
         p.fillStyle = color;
@@ -92,7 +92,8 @@ export function classroomLight(scene: T.Scene, low: boolean) {
         patch((start + end) / 2, bank.z, end - start, bank.width, 16, "#412c172c");
         for (const x of xs) patch(x + 0.161, bank.z, 0.44, bank.width, 6, "#27190724");
       }
-      for (const { x, z, w, d } of [platform, storage]) patch(x, z, w, d, 9, "#341b0a90");
+      for (const { x, z, w, d } of equipment ? [equipment] : [platform, storage])
+        patch(x, z, w, d, 9, "#341b0a90");
     });
     b.add("panel", 0xffffff, mx, r.y + 0.001, mz, w, 0.001, d, 0, field);
     b.add("panel", 0xffffff, mx, r.y + clearHeight - 0.003, mz, w, 0.001, d, 0, ceiling);

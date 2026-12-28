@@ -3,14 +3,25 @@ import { Box3, MeshLambertMaterial, Vector3 } from "three";
 import { assembly } from "../../sculta/assemblies";
 import { Builder, type Library } from "../src/kit";
 import { desk, deskPlan, roomSolids, type Room } from "../src/desk-plan";
-import { schools, schoolDoors, schoolSolids, clearHeight, levelY } from "../src/school-plan";
+import {
+  classAt,
+  schools,
+  schoolDoors,
+  schoolSolids,
+  clearHeight,
+  levelY,
+  storey,
+} from "../src/school-plan";
 import { furnish } from "../src/school-furniture";
-import { initial, move, readSave } from "../src/navigation";
+import { insideWindows } from "../src/school-windows";
+import { canStand, initial, move, readSave } from "../src/navigation";
+import { roomNumber } from "../src/room-numbers";
+import { floorRooms, interior, visitSchool } from "../src/school-walk";
 
 const rooms = schools.flatMap((s) => s.rooms);
 function scene(low: boolean) {
   const materials = Object.fromEntries(
-    ["plain", "shadow", "lacquer"].map((name) => {
+    ["plain", "shadow", "lacquer", "stone"].map((name) => {
       const m = new MeshLambertMaterial();
       m.name = name;
       return [name, m];
@@ -170,6 +181,57 @@ test("adjacent classrooms keep the same aisles while sharing two instancing batc
     furnish(b, r, false);
   }
   expect(b.items.size).toBe(2);
+});
+
+test("the E206 furniture follows its numbered second-floor room and keeps the existing doors", () => {
+  const middle = schools.find(({ name }) => name === "乐诚堂中翼")!;
+  const second = floorRooms(middle, 2);
+  const index = second.findIndex((_, i) => roomNumber(middle, 2, i) === "E206");
+  const room = second[index]!;
+  expect(rooms.filter((r) => r.fitOut === "E206")).toEqual([room]);
+
+  const state = initial(visitSchool("classroom", 2, "lecheng-middle", index + 1));
+  expect(state.rise).toBe(storey);
+  expect(interior(state)).toMatchObject({ id: "classroom", level: 2, area: middle.name });
+  expect(classAt(middle, state.x, state.z, state.rise)).toBe(room);
+  for (const x of schoolDoors(room)) {
+    for (const z of [room.front - 0.6, room.front - 0.105, room.front + 0.6])
+      expect(canStand(x, z, storey)).toBeTrue();
+  }
+  const cabinet = deskPlan(room).equipment!;
+  expect(canStand(cabinet.x, cabinet.z, storey)).toBeFalse();
+  const { platform } = deskPlan({ ...room, fitOut: undefined });
+  expect(Math.abs(cabinet.x - platform.x) + cabinet.w / 2).toBeLessThanOrEqual(platform.w / 2);
+  expect(Math.abs(cabinet.z - platform.z) + cabinet.d / 2).toBeLessThanOrEqual(platform.d / 2);
+});
+
+test("E206 retains its recessed equipment panel and curtains in both classroom tiers", () => {
+  const room = rooms.find(({ fitOut }) => fitOut === "E206")!;
+  const cabinet = deskPlan(room).equipment!;
+  const face = cabinet.x + cabinet.w / 2;
+  for (const low of [true, false])
+    for (const detail of [true, false]) {
+      const parts = components(room, low, detail);
+      const panel = parts.find(({ color }) => color === "999c93")!;
+      const slots = parts.filter(({ color }) => color === "666d65");
+      const insets = slots.map(({ bounds }) => bounds.getCenter(new Vector3()));
+      expect(slots).toHaveLength(16);
+      expect(new Set(insets.map(({ z }) => z))).toEqual(
+        new Set([cabinet.z - 0.255, cabinet.z + 0.255]),
+      );
+      expect(new Set(insets.map(({ y }) => y)).size).toBe(8);
+      expect(panel.bounds.max.x).toBeLessThan(face - 0.03);
+      expect(insets.every(({ x }) => x > panel.bounds.max.x && x < face)).toBeTrue();
+      expect(parts.some(({ color }) => color === "293d34")).toBeTrue();
+
+      const windows = scene(low);
+      insideWindows(windows, room, detail);
+      const folds = [...windows.items.values()].flatMap(({ colors, matrices }) =>
+        matrices.filter((_, i) => colors[i]!.getHexString() === "805f43"),
+      );
+      expect(folds.some((m) => m.elements[14]! < cabinet.z)).toBeTrue();
+      expect(folds.some((m) => m.elements[14]! > cabinet.z)).toBeTrue();
+    }
 });
 
 test("both classroom styles reconstruct their transforms in strict Sculta", async () => {

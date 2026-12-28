@@ -59,7 +59,7 @@ function mirrorFixture(
   } as unknown as WebGLRenderer;
   const geometry = new BoxGeometry(1, 1, 1);
   const materials = Object.fromEntries(
-    ["plain", "paving", "asphalt", "stone", "roof", "bark", "leaves"].map((name) => [
+    ["plain", "paving", "asphalt", "stone", "flagstone", "roof", "bark", "leaves"].map((name) => [
       name,
       new MeshBasicMaterial({ name }),
     ]),

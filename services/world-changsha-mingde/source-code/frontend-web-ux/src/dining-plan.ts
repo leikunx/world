@@ -1,5 +1,6 @@
 import { diningRoofDeck, diningRoofOutline, diningWestBeam } from "./dining-roof";
 import { laterBend } from "./edition";
+import { westDining } from "./dining-places";
 import { diningLevels, diningStorey } from "./site";
 import { offset } from "./fixtures";
 import type { Solid as CollisionBox } from "./navigation";
@@ -25,7 +26,7 @@ export const diningRooms = [
     stations: 7,
   },
   {
-    title: "教师食堂",
+    title: westDining.name,
     frame: [23, 119, -Math.PI / 2],
     half: 12,
     depth: 16,

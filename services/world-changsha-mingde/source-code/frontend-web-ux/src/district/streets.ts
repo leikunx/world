@@ -8,7 +8,7 @@ import { paint } from "../materials";
 import { exterior } from "./facade";
 import { addMarket } from "./market";
 import { addNeighbourhoodSigns } from "./signs";
-import { laterBend, originalPlan } from "../edition";
+import { laterBend, originalPlan, revisedGround } from "../edition";
 import { alongAvenue, streetCrown } from "./street-canopy";
 import { lots, blocks, plants, spans, left, top, right, bottom, streetMap } from "./plan";
 
@@ -247,6 +247,10 @@ export async function streets(
     const detail = walk || !low;
     const rail = kind === "rail",
       main = w >= 7;
+    const southGateRoad = revisedGround && road.id === 903127065;
+    const southCrossing = southGateRoad && a[0] === -30.5;
+    const crossingAlong = 3.65 - length / 2;
+    const crossingWidth = 3.55;
     function strip(
       offset: number,
       width: number,
@@ -299,6 +303,22 @@ export async function streets(
       for (const along of supports)
         strip(0, 2.6, -0.08, 7.09, tone(0xb7b2a9, 0xcccac4), 2.1, along, true);
     }
+    if (southCrossing) {
+      // 24ba3fa3bc09 and eeb737c5ab4c show a turn at the gym-side end
+      // of the entrance bars and an opening in the opposite tree strip.
+      for (let i = 0; i < 13; i++)
+        strip(-5.25 + 0.78 * i, 0.49, 0.074, 0.012, 0xe4e2d6, crossingWidth, crossingAlong);
+      const sidewalk = tone(0xd4cfc2, 0xf5f4ef);
+      strip(-7.525, 4.05, -0.057, 0.105, sidewalk, crossingWidth, crossingAlong);
+      strip(-10.55, 2, -0.057, 0.105, sidewalk, 28, 2 - length / 2);
+      const verge = tone(0xa7b68a, 0xd1dace);
+      const westBed = crossingAlong + crossingWidth / 2;
+      const eastBed = crossingAlong - crossingWidth / 2;
+      const westEnd = 16 - length / 2;
+      const eastEnd = -12 - length / 2;
+      strip(-8.55, 2, -0.066, 0.11, verge, westEnd - westBed, (westEnd + westBed) / 2);
+      strip(-8.55, 2, -0.066, 0.11, verge, eastBed - eastEnd, (eastBed + eastEnd) / 2);
+    }
     const byGate = road.id === 186035992 || road.id === 389387467;
     if (!laterBend && byGate && a[1] > gateZ !== b[1] > gateZ) {
       const slope = (b[0] - a[0]) / (b[1] - a[1]);
@@ -308,13 +328,48 @@ export async function streets(
     if (rail) {
       for (const k of [-0.74, 0.74]) strip(k, 0.22, y, 0.13, 0xbfb9ac);
     } else if (main) {
+      function marking(
+        offset: number,
+        width: number,
+        start: number,
+        h: number,
+        color: number,
+        len: number,
+        along = 0,
+      ) {
+        let gapFrom: number;
+        let gapTo: number;
+        if (southCrossing) {
+          const half = crossingWidth / 2 + 0.12;
+          gapFrom = offset > 0 ? -length / 2 : crossingAlong - half;
+          gapTo = crossingAlong + half;
+        } else if (southGateRoad && b[0] === -30.5 && offset > 0) {
+          // Keep the school-side edge clear of the entrance row as well.
+          gapFrom = length / 2 - 4.9;
+          gapTo = length / 2;
+        } else {
+          strip(offset, width, start, h, color, len, along);
+          return;
+        }
+        const from = along - len / 2;
+        const to = along + len / 2;
+        if (from >= gapTo || to <= gapFrom) {
+          strip(offset, width, start, h, color, len, along);
+          return;
+        }
+        const before = Math.min(to, gapFrom);
+        const after = Math.max(from, gapTo);
+        if (before > from)
+          strip(offset, width, start, h, color, before - from, (before + from) / 2);
+        if (to > after) strip(offset, width, start, h, color, to - after, (to + after) / 2);
+      }
       for (const k of [-1, 1])
-        strip(k * (w * 0.5 - 0.43), 0.14, y + 0.013, 0.012, tone(0xe4dfce, 0xf5f4ee), length - 2);
+        marking(k * (w * 0.5 - 0.43), 0.14, y + 0.013, 0.012, tone(0xe4dfce, 0xf5f4ee), length - 2);
       if (walk && !white) {
         for (let k = 4; k < length - 4; k += 9) {
           const at = z - Math.sin(angle) * (k - length / 2);
           if (byGate && at > gateZ - 10 && at < zebraZ + 5) continue;
-          strip(0, 0.16, y + 0.009, 0.014, 0xf9f3da, 3.8, k - length / 2);
+          marking(0, 0.16, y + 0.009, 0.014, 0xf9f3da, 3.8, k - length / 2);
         }
       }
     }
@@ -325,7 +380,7 @@ export async function streets(
   // Meet it at the same level without overlapping it in high flight.
   if (walk) box(165.25, -0.06, -34, 11.5, 0.162, 15, 0, 0xd1d3d1, unit, root, false, plaza);
   else box(163, -0.06, -34, 16, 0.155, 15, 0, tone(0xe0d4bd, 0xf8f6ed));
-  box(-28, -0.06, 112, 8, 0.155, 10, -0.704, tone(0xe0d4bd, 0xf8f6ed));
+  if (!revisedGround) box(-28, -0.06, 112, 8, 0.155, 10, -0.704, tone(0xe0d4bd, 0xf8f6ed));
   for (let j = -11; j <= 11; j++)
     box(186.7 + j * 1.19, 0.087, zebraZ, 0.62, 0.017, 5.7, 0, 0xf7f6ed);
   if (laterBend) {

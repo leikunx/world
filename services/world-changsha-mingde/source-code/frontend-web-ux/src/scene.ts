@@ -287,7 +287,13 @@ export async function startWalk(
         issue(error);
       }));
   }
-  function paint(now: number, ratio = fullRatio, photo = false, step?: number) {
+  function paint(
+    now: number,
+    ratio = fullRatio,
+    photo = false,
+    step?: number,
+    launchClimb?: AirPose["launchClimb"],
+  ) {
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
     gateHint?.();
 
@@ -300,6 +306,7 @@ export async function startWalk(
       (auto ?? held)?.fieldOfView,
       st.flying ? input.axes(!!airPose) : undefined,
       step,
+      launchClimb,
     );
     const view = showBird && bird ? bird.update() : camera;
     site.overview(showBird);
@@ -541,7 +548,7 @@ export async function startWalk(
     flight = airPose = onLanding = undefined;
   }
   function beginFlight(next: State, then?: () => void) {
-    flight = flightPath(st, next, airPose);
+    flight = flightPath(st, next, airPose, avatar.isChangfeng);
     onLanding = then;
     airPose = flight.advance(0);
     avatar.depart();
@@ -744,6 +751,7 @@ export async function startWalk(
     const dt = lastTick ? Math.max(0, Math.min(0.1, (now - lastTick) * 0.001)) : 1 / 60;
     lastTick = now;
     let moving = false;
+    let launchClimb: AirPose["launchClimb"];
     if (flight && !showBird) {
       let climb = 0;
       input.frame(dt, (v) => {
@@ -754,6 +762,8 @@ export async function startWalk(
       moving = dirty = true;
       if (airborne && !st.flying) ui.toast("已回到地面");
       if (flight.done) {
+        // The last launch step may still move before reaching hover.
+        launchClimb = airPose.launchClimb;
         const then = onLanding;
         clearFlight();
         then?.();
@@ -789,7 +799,8 @@ export async function startWalk(
     // Water animates with the scene, but it cannot keep a still view awake.
     const active = moving || !!auto || (!showBird && southDoor.active);
     const ratio = active || gesture !== undefined ? movingRatio : fullRatio;
-    if (dirty || easing || renderer.getPixelRatio() !== ratio) paint(now, ratio, false, dt);
+    if (dirty || easing || renderer.getPixelRatio() !== ratio)
+      paint(now, ratio, false, dt, launchClimb);
     updateRace();
     journal.flush(now);
     if (active || easing) {

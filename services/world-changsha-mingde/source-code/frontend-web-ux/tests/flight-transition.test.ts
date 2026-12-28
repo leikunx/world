@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { airBase, initial, landOrFly, readSave, surface } from "../src/navigation";
+import { airBase, allowed, initial, landOrFly, readSave, surface } from "../src/navigation";
 import { flightPath } from "../src/flight-transition";
 import { track } from "../src/fixtures";
 
@@ -59,4 +59,60 @@ for (const hz of [10, 30, 60, 120]) {
         expect(readSave(JSON.stringify({ v: 1, layout: 6, ...st }))).toBeDefined();
       }
     });
+}
+
+for (const hz of [10, 30, 60, 120]) {
+  test(`Changfeng lifts immediately and respects vertical input at ${hz} Hz`, () => {
+    const dt = 1 / hz;
+    for (const climb of [-1, 0, 1]) {
+      const st = initial();
+      [st.x, st.z] = track;
+      const ground = surface(st.x, st.z);
+      const target = { ...st };
+      expect(landOrFly(target)).toBeTrue();
+      const path = flightPath(st, target, undefined, true);
+      expect(path.advance(0).height).toBe(ground);
+      let last = path.advance(dt, climb).height;
+      expect(last).toBeGreaterThan(ground + 0.001);
+      for (let i = 2; i <= 3 * hz && !path.done; i++) {
+        const height = path.advance(dt, i <= Math.round(0.3 * hz) ? climb : 0).height;
+        expect(height).toBeGreaterThanOrEqual(ground);
+        expect(Math.abs(height - last)).toBeLessThanOrEqual(22 * dt + 1e-8);
+        expect(allowed(st.x, st.z, st.altitude)).toBeTrue();
+        last = height;
+      }
+      expect(path.done).toBeTrue();
+      expect(last).toBeCloseTo(airBase + 11 + 0.3 * 15 * climb, 7);
+      expect([st.x, st.z, st.flying]).toEqual([track[0], track[1], true]);
+    }
+  });
+}
+
+for (const hz of [30, 120]) {
+  test(`Changfeng uses common launch phases on two terrain levels at ${hz} Hz`, () => {
+    function launch(field: boolean) {
+      const state = initial();
+      if (field) [state.x, state.z] = track;
+      const target = { ...state };
+      expect(landOrFly(target)).toBeTrue();
+      return { state, path: flightPath(state, target, undefined, true) };
+    }
+    const gate = launch(false),
+      field = launch(true);
+    const dt = 1 / hz;
+    let differentHeights = false;
+    for (let i = 0; i < 2 * hz && !field.path.done; i++) {
+      const a = gate.path.advance(dt),
+        b = field.path.advance(dt);
+      expect(a.launchClimb).toHaveLength(Math.ceil(dt * 60));
+      expect(b.launchClimb).toHaveLength(a.launchClimb!.length);
+      for (const [index, velocity] of a.launchClimb!.entries()) {
+        expect(velocity).toBeCloseTo(b.launchClimb![index]!, 10);
+      }
+      differentHeights ||= Math.abs(a.height - b.height) > 1;
+      expect(gate.path.done).toBe(field.path.done);
+    }
+    expect(differentHeights).toBeTrue();
+    expect(field.path.done).toBeTrue();
+  });
 }

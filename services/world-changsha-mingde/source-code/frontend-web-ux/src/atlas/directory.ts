@@ -1,3 +1,4 @@
+import { isChengdeReserveSearch } from "../chengde-floors";
 import { catalog, gates, districtPlaces, search, type Landmark } from "./catalog";
 import { el, icon } from "./shell";
 
@@ -22,6 +23,7 @@ export function directory(
       category.value,
     );
     const group = !outside && list.some((l) => l.place.id === "dorm");
+    const reserveSearch = isChengdeReserveSearch(field.value);
     const details = list.filter((l) => l.detail).length;
     const remaining = list.length - Number(group) - details;
     results.textContent = [
@@ -52,7 +54,14 @@ export function directory(
       button.type = "button";
       button.dataset.id = l.place.id;
       const number = l.no ? String(l.no).padStart(3, "0") + " · " : "";
-      button.innerHTML = `<div><b>${l.place.name}</b><small>${number}${l.area} · ${outside && l.category === "道路" ? "选择街道落地点" : onlyGates ? l.category : l.keywords.split(" ")[0]}${l.place.sheet ? " · 有三视图" : ""}</small></div><span>${onlyGates ? l.keywords.split(" ")[0] : l.category}</span>${icon("arrow")}`;
+      let detail =
+        outside && l.category === "道路"
+          ? "选择街道落地点"
+          : onlyGates
+            ? l.category
+            : l.keywords.split(" ")[0];
+      if (reserveSearch && l.place.id === "chengde") detail = "考室公告 · 六楼位置待核";
+      button.innerHTML = `<div><b>${l.place.name}</b><small>${number}${l.area} · ${detail}${l.place.sheet ? " · 有三视图" : ""}</small></div><span>${onlyGates ? l.keywords.split(" ")[0] : l.category}</span>${icon("arrow")}`;
       if (l === current()) button.setAttribute("aria-current", "true");
       button.onclick = () => {
         box.close();

@@ -1,5 +1,10 @@
-import { edition as comparisonEdition } from "../edition";
-import { editionQuery } from "../edition";
+import { edition as comparisonEdition, editionQuery, revisedGround } from "../edition";
+import {
+  birthdayEvidenceNote,
+  birthdayWalkNote,
+  staffDiningNote,
+  westDining,
+} from "../dining-places";
 import { appendChengdeFloorNote, chengdeFloorNote } from "../chengde-floors";
 import {
   diningLevels,
@@ -54,8 +59,13 @@ export const floorGuides: Record<string, FloorGuide> = {
   international: {
     storeys: 5,
     opened: 5,
-    note: "楼名沿用地图。室内梯间为模拟，楼南地图阶道位于室外。",
-    entries: [["楼梯口", classroom("international")]],
+    note: revisedGround
+      ? staffDiningNote + "现有教学空间与梯间为漫游示意。"
+      : "楼名沿用地图。室内梯间为模拟，楼南地图阶道位于室外。",
+    entries: [
+      ["楼梯口", classroom("international")],
+      ...(revisedGround ? [["教师食堂 · 楼外定位", "staff-dining"] as [string, string]] : []),
+    ],
   },
   library: {
     storeys: 5,
@@ -63,7 +73,7 @@ export const floorGuides: Record<string, FloorGuide> = {
     note:
       "校方资料记载，" +
       libraryFloors.map(([, floor, rooms]) => floor + "有" + rooms).join("，") +
-      "。游戏仅开放首层模拟阅览区。北阅览室的现状入口和馆内动线待核。",
+      "。2026 年教学开放日，一楼南阅览室曾举办 VR 体验活动。游戏仅开放首层模拟阅览区。北阅览室的现状入口、南阅览室的常设布置和馆内动线待核。",
     entries: [["首层模拟阅览区", "hall-library"]],
   },
   sizhen: {
@@ -118,10 +128,14 @@ export const floorGuides: Record<string, FloorGuide> = {
   dining: {
     storeys: diningLevels,
     opened: 1,
-    note: "一楼大众套餐，二楼粉面、包点和盖码饭，三楼称重自助。仅一楼可进，教师餐区位置为推定，楼梯待核。",
+    note:
+      "一楼大众套餐，二楼粉面、包点和盖码饭，三楼称重自助。" +
+      birthdayWalkNote +
+      birthdayEvidenceNote +
+      (revisedGround ? "西侧餐区为漫游示意。" : "教师餐区位置为推定。"),
     entries: [
       ["学生食堂", "student-dining"],
-      ["教师食堂", "staff-dining"],
+      [westDining.name, westDining.id],
       ["窗边生日角", "birthday"],
       ["沿廊去食堂", "covered-walk"],
     ],
@@ -226,10 +240,13 @@ export function inspectBuilding(
     title.textContent = b.place.name + " · " + label;
     if (b.place.id === "chengde") appendChengdeFloorNote(note);
     else note.textContent = guide.note;
+    if (b.place.id === "dining") note.id = "dining-floor-note";
     links.className = "floor-links";
     report.append(title);
     if (b.place.id !== "chengde") report.append(note);
     const choices: HTMLButtonElement[] = [];
+    const multipleStairs =
+      guide.entries.filter(([, query]) => query.startsWith("stairs&")).length > 1;
     // Only the teaching wings have simulated cross-floor routes. Do not
     // turn known storey counts into unverified upper-storey entrances.
     const chooseFloor = (level: number) => {
@@ -239,12 +256,16 @@ export function inspectBuilding(
         drawFloor(i, current);
       }
       links.replaceChildren();
-      const wing = choices.length > 0 && guide.entries.length > 1;
       for (const [caption, query] of guide.entries) {
+        const stairs = query.startsWith("stairs&");
+        if (!stairs && level !== 1) continue;
+        const wing = stairs && multipleStairs;
         const a = document.createElement("a");
         a.href = "/?place=" + query + (level === 1 ? "" : "&floor=" + level) + editionQuery;
         a.textContent = caption + (wing ? "楼梯" : "") + " ↗";
-        if (choices.length)
+        if (query === "birthday" || query === "covered-walk")
+          a.setAttribute("aria-describedby", note.id);
+        if (stairs && choices.length)
           a.setAttribute(
             "aria-label",
             b.place.name + (wing ? caption : "") + " " + level + " 层楼梯口",

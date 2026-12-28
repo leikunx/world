@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
-import { Box3, Matrix4, Ray, Vector3 } from "three";
+import { Box3, Color, Matrix4, Ray, Vector3 } from "three";
 import { assembly } from "../../sculta/assemblies";
 import { solidParts } from "../../sculta/parts";
+import { libraryEntryRevision, revisedGround } from "../src/edition";
 import { arbor } from "../src/fixtures";
 import { feet } from "../src/footing";
 import { guided } from "../src/guided";
@@ -20,6 +21,8 @@ import { chengdeFacade } from "../src/school-chengde";
 import {
   chengSouth,
   chengdeEntry as a,
+  chengdeTerrace,
+  chengdePorch,
   eastLanding,
   eastLink,
   levelY,
@@ -98,9 +101,15 @@ test("both Sculta profiles retain the windowless lake wall, three raised signs a
     ).toBeFalse();
     for (let i = 0; i < 9; i++) {
       const z = (i < 6 ? a.foot : a.upperFoot) - ((i < 6 ? i : i - 6) + 0.5) * a.tread;
-      const y = a.grade + (i + 1) * a.rise;
-      expect(surface(stairs, z)).toBeCloseTo(y, 6);
-      footing(model, stairs, z, y);
+      const middle = chengdeTerrace.middle;
+      const y = revisedGround
+        ? i < 6
+          ? a.grade + ((i + 1) * (middle - a.grade)) / 6
+          : middle + ((i - 5) * (a.top - middle)) / 3
+        : a.grade + (i + 1) * a.rise;
+      const x = revisedGround && i < 6 ? arbor[0] : stairs;
+      expect(surface(x, z)).toBeCloseTo(y, 6);
+      footing(model, x, z, y);
     }
     for (let i = 0; i < 47; i++) {
       const z = a.foot - ((a.foot - eastLanding.north) * (i + 0.5)) / 47;
@@ -128,6 +137,50 @@ test("both Sculta profiles retain the windowless lake wall, three raised signs a
       ])
         footing(model, crossing, z, levelY(k));
       footing(model, stairs, lane, levelY(k));
+    }
+  }
+});
+
+test("both current stair flights show a contrasting stone nose and riser within each tread", () => {
+  if (!revisedGround) return;
+  const { stairsEast, middle } = chengdeTerrace;
+  const runs = [
+    [stairsEast, a.foot, 6, a.grade, middle],
+    [a.divider, a.upperFoot, 3, middle, a.top],
+  ] as const;
+  const luminance = ({ color }: { color: string }) => {
+    const { r, g, b } = new Color("#" + color);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  for (const low of [true, false]) {
+    const model = parts(low);
+    for (const [east, start, count, bottom, top] of runs) {
+      const x = (a.west + east) / 2;
+      const rise = (top - bottom) / count;
+      const partAt = (y: number, z: number) => {
+        const point = new Vector3(x, y, z);
+        const matches = model.filter(
+          ({ shape, bounds }) => shape === "block" && bounds.containsPoint(point),
+        );
+        expect(matches).toHaveLength(1);
+        return matches[0]!;
+      };
+      for (let i = 0; i < count; i++) {
+        const front = start - i * a.tread;
+        const y = bottom + (i + 1) * rise;
+        const nose = partAt(y - 0.004, front - 0.04);
+        const tread = partAt(y - 0.004, front - a.tread / 2);
+        const face = partAt(y - rise / 2, front - 0.004);
+        expect(nose.bounds.min.x).toBeCloseTo(a.west, 7);
+        expect(nose.bounds.max.x).toBeCloseTo(east, 7);
+        expect(nose.bounds.max.z).toBeCloseTo(front, 7);
+        expect(nose.bounds.max.y).toBeCloseTo(y, 7);
+        expect(nose.bounds.min.z).toBeCloseTo(tread.bounds.max.z, 7);
+        expect(nose.bounds.min.y).toBeCloseTo(face.bounds.max.y, 7);
+        expect(face.bounds.max.z).toBeCloseTo(front, 7);
+        expect(luminance(nose) - luminance(tread)).toBeGreaterThan(0.11);
+        expect(luminance(tread) - luminance(face)).toBeGreaterThan(0.11);
+      }
     }
   }
 });
@@ -217,8 +270,9 @@ test("both approaches open to the pavilion without cutting the lakeside path or 
     for (const pt of route.reverse()) walk(st, pt);
     walk(st, [arbor[0], arbor[1]]);
   }
-  expect(clear([stairs, -119], [ramp, -119])).toBeFalse();
-  expect(clear([ramp, -119], [a.east + 0.5, -119])).toBeFalse();
+  const onRail = revisedGround ? (a.summit + a.upperFoot) / 2 : -119;
+  expect(clear([stairs, onRail], [ramp, onRail])).toBeFalse();
+  expect(clear([ramp, onRail], [a.east + 0.5, onRail])).toBeFalse();
   expect(clear([stairs, a.landing], [ramp, a.landing])).toBeTrue();
 });
 
@@ -258,8 +312,12 @@ test("only former legal saves move aside at the new railings and bridge", () => 
       }),
     );
   for (const [x, z, h] of [
-    [a.divider, -119, 0],
-    [a.east, -121, 1],
+    ...(!revisedGround
+      ? ([
+          [a.divider, -119, 0],
+          [a.east, -121, 1],
+        ] as const)
+      : []),
     [crossing, mid, 8],
     [stairs, lane, 4],
   ] as const) {
@@ -281,3 +339,48 @@ test("strict Sculta reconstructs all lettering, ramp and bridge transforms", asy
   const { maxError } = await assembly("chengde", solidParts(b, new Matrix4()));
   expect(maxError).toBeLessThan(0.00001);
 }, 20000);
+
+test("the current approach keeps the open stairs, covered threshold and valid low flights in one section", () => {
+  if (!revisedGround) return;
+  const axis = arbor[0];
+  expect((a.west + chengdeTerrace.stairsEast) / 2).toBeCloseTo(axis, 7);
+  expect(clear(arbor, [axis, chengdeTerrace.stairsNorth - 0.8])).toBeTrue();
+  const [[canopyX, canopyZ, width, depth, canopyTop, base], [pierX, pierZ]] = chengdePorch;
+  expect(canopyZ + depth / 2).toBeCloseTo(a.summit - 0.04, 6);
+  expect(stairs).toBeGreaterThan(canopyX - width / 2);
+  expect(stairs).toBeLessThan(canopyX + width / 2);
+  expect(base - a.top).toBeGreaterThan(2.5);
+  expect(allowed(pierX, pierZ)).toBeFalse();
+  expect(allowed(stairs, a.summit - 0.3)).toBeTrue();
+  expect(allowed(stairs, a.summit - 0.3, canopyTop - 0.5)).toBeFalse();
+  expect(allowed(stairs, a.summit - 0.3, canopyTop + 0.01)).toBeTrue();
+
+  for (const [x, z, altitude] of [
+    [a.east, -122.75, 0],
+    [a.east, -122.75, 1],
+    [110.25, -118.7, 0.12],
+  ] as const) {
+    const saved = {
+      ...initial(),
+      x,
+      z,
+      altitude,
+      flying: altitude > 0,
+      visited: ["lake"],
+      dusk: true,
+    };
+    expect(allowed(x, z, altitude)).toBeFalse();
+    const current = readSave(
+      JSON.stringify({
+        ...saved,
+        v: 1,
+        layout: 6,
+        landscape: 10,
+        libraryEntry: libraryEntryRevision,
+      }),
+    )!;
+    expect(allowed(current.x, current.z, altitude)).toBeTrue();
+    expect(Math.hypot(current.x - x, current.z - z)).toBeLessThan(1.2);
+    expect({ ...current, x, z }).toEqual(saved);
+  }
+});

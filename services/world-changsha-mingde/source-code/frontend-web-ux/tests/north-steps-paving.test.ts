@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { Matrix4, MeshBasicMaterial, Vector3 } from "three";
 import { laterBend } from "../src/edition";
-import { deckTop, flights, lengthOf, northHalf, pitchY } from "../src/field-plan";
+import { deckTop, lengthOf, northFlight as stair, northHalf, pitchY } from "../src/field-plan";
 import { offset, track } from "../src/fixtures";
 import { grounds } from "../src/grounds";
 import { Builder, type Library } from "../src/kit";
@@ -10,7 +10,6 @@ import { trees } from "../src/plantings";
 import { line, local, theta, type Point } from "../src/site";
 import { placeWhite } from "../src/white-layout";
 
-const stair = flights.find(({ dx }) => dx === 1)!;
 const lip = offset(track, stair.u, stair.v);
 const [junction, corner, approach] = line(470178192);
 const frontWalk = line(470178230);

@@ -1,7 +1,16 @@
-import { beforeStand } from "./edition";
+import { beforeStand, libraryTrial, revisedGround } from "./edition";
+import {
+  birthdayWalkName,
+  birthdayView,
+  studentDevelopmentCenter,
+  westDiningName,
+} from "./dining-places";
+import { chengdeApproach } from "./lake-approach";
+import { alignedLibrarySouth, librarySouth, previousLibrarySouth } from "./library-entrance-plan";
+import { northCourtGuidePoints } from "./north-court-plan";
 // Player itineraries in local metres. Follow clearances at doors, corners
 // and stair half-landings in both directions. Loaded only by a tour request.
-import { needed, type Place, type Point, type TourLook } from "./site";
+import { needed, rad, type Place, type Point, type TourLook } from "./site";
 import { storey } from "./school-plan";
 
 type Stop = readonly [point: number, ...TourLook];
@@ -37,7 +46,7 @@ function trackWalk(wooded: boolean): Walk {
     ],
   };
 }
-export const trails: readonly Walk[] = [
+const originalWalks: readonly Walk[] = [
   {
     id: "R01",
     title: "晨光入校",
@@ -90,8 +99,8 @@ export const trails: readonly Walk[] = [
     ends: ["黄兴图书馆", "院士墙"],
     bearings: [0, 32, 0, -3],
     path: [
-      [107, -67],
-      [107, -80.5],
+      previousLibrarySouth.approach,
+      previousLibrarySouth.interior,
       [101, -84],
       [82, -84.2],
       [73, -84.2],
@@ -501,7 +510,7 @@ export const trails: readonly Walk[] = [
       [104, -34],
       [109, -50],
       [109, -63],
-      [107, -67],
+      previousLibrarySouth.approach,
       [78, -67],
       [77, -66],
       [76, -78],
@@ -609,22 +618,117 @@ export const trails: readonly Walk[] = [
     ],
   },
 ];
+// Preserve the old waypoints for the comparison editions.
+function currentWalk(w: Walk): Walk {
+  switch (w.id) {
+    case "R01":
+      return {
+        ...w,
+        bearings: [-90, 9, 143, 6],
+        // From the foot of the wide stair, pass the seated figure on the
+        // south, turn behind the cabinet and descend to the court.
+        path: [
+          ...w.path.slice(0, 6),
+          [79, -34],
+          [75.3, -34],
+          [74.75, -31.65],
+          [70.8, -31.65],
+          [67.8, -31.65],
+          [65.86, -34],
+          [62, -34],
+          [62, -50.5],
+          [49.6, -50.5],
+          [49.6, -66],
+          [24, -66],
+        ],
+      };
+    case "R02":
+      return {
+        ...w,
+        bearings: [90, 0, -90, 1],
+        path: [[24, -66], [29.75, -66], [29.75, -41], [32.87955, -41], ...w.path.slice(1)],
+        stops: w.stops.map(([at, ...look]) => [at + 3, ...look]),
+      };
+    case "R07":
+      return { ...w, bearings: [0, 9, 143, 6], path: w.path.slice(0, 7) };
+    case "R05": {
+      // Use the route table's five-decimal precision for the shared approach.
+      const approach = chengdeApproach(true, true).map(
+        ([x, z]): Point => [Number(x.toFixed(5)), Number(z.toFixed(5))],
+      );
+      return { ...w, path: [...w.path.slice(0, 4), ...approach, w.path.at(-1)!] };
+    }
+    default:
+      return w;
+  }
+}
+const currentWalks = originalWalks.map(currentWalk);
+function withLibraryEntrance(walks: readonly Walk[], entry = librarySouth) {
+  if (!entry.aligned) return walks;
+  return walks.map((walk): Walk => {
+    if (walk.id === "R03")
+      return {
+        ...walk,
+        path: [entry.approach, entry.interior, ...walk.path.slice(2)],
+      };
+    if (walk.id === "R20") {
+      const [viewX, viewZ] = walk.path[1]!;
+      const heading = Math.atan2(entry.x - viewX, viewZ - entry.face) / rad;
+      return {
+        ...walk,
+        path: walk.path.map((point) =>
+          point === previousLibrarySouth.approach ? entry.approach : point,
+        ),
+        stops: walk.stops.map(
+          ([at, yaw, ...look]): Stop => [at, at === 1 ? heading : yaw, ...look],
+        ),
+      };
+    }
+    return walk;
+  });
+}
+export const trails = withLibraryEntrance(revisedGround ? currentWalks : originalWalks);
 export function routesFor(period: string) {
   const wooded = period === "2012";
+  const base = period ? originalWalks : currentWalks;
+  const current = !period || (period === "ground8" && libraryTrial);
+  const walks = current ? withLibraryEntrance(base, alignedLibrarySouth) : base;
   return wooded === beforeStand
-    ? trails
-    : trails.map((w) => (w.id === "R08" ? trackWalk(wooded) : w));
+    ? walks
+    : walks.map((w) => (w.id === "R08" ? trackWalk(wooded) : w));
 }
-export function trailTrip(id: string, reverse: boolean) {
-  const trip = trails.find((t) => t.id === id);
+const northCourtGuide: Walk = {
+  id: "N014",
+  title: "北院硬地绕行",
+  ends: ["乐诚堂北翼外廊", "北院西侧校道"],
+  bearings: [180, 0, -90, 0],
+  path: northCourtGuidePoints,
+  stops: [[2, 143, 0, "北院 · 沿硬地绕过花池"]],
+};
+
+// Keep recorded route cues for replay. The visitor-facing labels can follow
+// the current place names without moving a waypoint or changing a camera.
+export function tourLabel(name: string, currentNames: boolean) {
+  if (name === "学生生日角") return birthdayWalkName;
+  if (!currentNames) return name;
+  if (name === "教师食堂") return westDiningName;
+  if (name === "国际部") return studentDevelopmentCenter;
+  return name;
+}
+
+export function trailTrip(id: string, reverse: boolean, currentNames = false) {
+  const trip =
+    revisedGround && id === northCourtGuide.id ? northCourtGuide : trails.find((t) => t.id === id);
   if (!trip) return;
   const last = trip.path.length - 1;
+  const label = (name: string) => tourLabel(name, currentNames && revisedGround);
   const point = (end: 0 | 1): Place => {
     const [x, z] = trip.path[end ? last : 0]!;
     const rise = end && trip.upstairs ? storey : 0;
+    const name = label(trip.ends[end]);
     return {
       id: "trail-" + trip.id + "-" + end,
-      name: trip.ends[end],
+      name,
       x,
       z,
       rise,
@@ -632,13 +736,18 @@ export function trailTrip(id: string, reverse: boolean) {
       pitch: trip.bearings[2 * end + 1]!,
       pin: [x, rise + 1.7, z],
       zone: needed(x, z),
-      note: trip.title,
+      note: name === birthdayWalkName ? birthdayView.note : trip.title,
     };
   };
   const start = point(reverse ? 1 : 0),
     dest = point(reverse ? 0 : 1);
   const points = trip.path.slice(1, -1);
   dest.trail = reverse ? points.reverse() : points;
-  dest.looks = new Map(trip.stops.map(([at, ...look]) => [reverse ? last - at : at, look]));
+  dest.looks = new Map(
+    trip.stops.map(([at, heading, pitch, caption, ...width]) => [
+      reverse ? last - at : at,
+      [heading, pitch, label(caption), ...width],
+    ]),
+  );
   return { start, dest };
 }

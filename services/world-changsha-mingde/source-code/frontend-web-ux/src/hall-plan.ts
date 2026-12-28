@@ -1,7 +1,9 @@
 import { artDoors, squareSurface } from "./arts-square-plan";
-import { beforeStand, originalPlan, edition } from "./edition";
+import { beforeStand, originalPlan, edition, revisedGround } from "./edition";
+import { stagePiers, stageRear, stageRoof } from "./stand-plan";
 import { rostrum as r, deck, landing, standSteps } from "./field-plan";
 import { sideDoors } from "./covered-plan";
+import { librarySouth } from "./library-entrance-plan";
 import { wings, type Wing } from "./site";
 import { courtFloor } from "./gym-plan";
 import { artsEntry, offset, track, type Frame } from "./fixtures";
@@ -46,9 +48,29 @@ export function rostrumSolids(solid: HallSolid) {
     put(-54.35, sign * r.edge, 11, 0.19, deck + 1.17);
   }
   put(r.inner, 0, 0.18, landing * 2, deck + 1.07);
-  put(r.rear + 0.2, 0, 0.5, 2 * r.edge, 10.5);
-  put(-52.3, 0, 16, 36, 12.55, 10.45);
-  for (let i = -2; i <= 2; i++) put(-57.8, i * 7.6, 0.62, 0.64, 11.2);
+  if (revisedGround) {
+    const { u, depth, jamb, middle, openSill, openHead, headDepth } = stageRear;
+    put(u, 0, depth, 2 * r.edge, openSill);
+    put(u, 0, depth, 2 * r.edge, openHead + headDepth, openHead);
+    for (const sign of [-1, 1])
+      put(u, (sign * (r.edge + jamb)) / 2, depth, r.edge - jamb, openHead, openSill);
+    put(u, 0, depth, middle, openHead, openSill);
+    for (const v of stagePiers)
+      put(u, v, depth, v === 0 ? middle : 0.4, stageRoof.bearing, openHead + headDepth);
+    // The under-canopy truss envelope follows the lower chord.
+    put(
+      stageRoof.u,
+      0,
+      stageRoof.depth,
+      stageRoof.width,
+      stageRoof.eaves + 0.3,
+      stageRoof.bearing - 0.06,
+    );
+  } else {
+    put(r.rear + 0.2, 0, 0.5, 2 * r.edge, 10.5);
+    put(-52.3, 0, 16, 36, 12.55, 10.45);
+    for (let i = -2; i <= 2; i++) put(-57.8, i * 7.6, 0.62, 0.64, 11.2);
+  }
 }
 
 // The southwest entrance and the estimated access on the northeast
@@ -256,7 +278,7 @@ export function nearbyHall(x: number, z: number, yaw?: number): Wing | "art" | u
       // The aisle is already visible from the short side gallery. Keep
       // the longer north–south colonnade outside its loading zone.
       if (Math.abs(x - side.x) < 8.5 && Math.abs(z - side.z) < 2.25) return w;
-      if (Math.abs(x - u) >= 9) continue;
+      if (Math.abs(x - (name === "图书馆" ? librarySouth.x : u)) >= 9) continue;
       if (name === "图书馆") {
         if (z > v && dz < 8) return w;
       } else if (z < v) {

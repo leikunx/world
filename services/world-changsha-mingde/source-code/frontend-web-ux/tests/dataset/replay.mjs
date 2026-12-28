@@ -1,7 +1,8 @@
 // Local real-time route test. The frame is the unchanged built game, launched
 // from its public deep link. The parent can observe the DOM but never moves
 // the player, sets the camera, changes the clock, or supplies a waypoint.
-import { edition, editionQuery } from "../../src/edition";
+import { courtCrossing } from "./courtyard-controls.mjs";
+import { edition, editionQuery, previousGround, revisedGround } from "../../src/edition";
 import { createApp } from "../../../backend-service/index.ts";
 import { routes, simulate, itinerary } from "./routes.mjs";
 import { reviewDirectory } from "../../../sculta/tests/compare-dataset.mjs";
@@ -10,14 +11,28 @@ import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { clientDigest, digest } from "./client-digest.mjs";
 
+const libraryQuery = new URLSearchParams(editionQuery).get("library");
+const readingMdReal1 = process.env.MINGDE_READ_MD_REAL_1 === "1";
+if (readingMdReal1 && (!previousGround || libraryQuery !== null))
+  throw Error("MD-REAL-1 originals require the md-real-1.mjs preload");
+const groundInReload = previousGround && !readingMdReal1;
+export const replayEdition = groundInReload ? "ground8" : edition || "photo";
+export const replayExperiment = libraryQuery === null ? undefined : `library=${libraryQuery}`;
+
 function restoredAtArrival(end, resume) {
   if (!end || end[7] !== "walk" || resume?.type !== "reload" || resume.mode !== "walk")
     return false;
   const url = new URL(resume.url, "http://localhost");
   if (
     url.pathname !== "/" ||
+    url.searchParams.getAll("library").length !== Number(libraryQuery !== null) ||
+    url.searchParams.get("library") !== libraryQuery ||
     (url.searchParams.get("edition") ?? "") !== edition ||
-    [...url.searchParams.keys()].some((key) => !["view", "prefetch", "edition"].includes(key))
+    url.searchParams.getAll("ground").length !== Number(groundInReload) ||
+    (groundInReload && url.searchParams.get("ground") !== "8") ||
+    [...url.searchParams.keys()].some(
+      (key) => !["view", "prefetch", "edition", "ground", "library"].includes(key),
+    )
   )
     return false;
   const [x, z, altitude] = resume.position;
@@ -237,7 +252,11 @@ async function run() {
   const port = Number(process.env.MINGDE_REPLAY_PORT || 55738);
   const origin = "http://127.0.0.1:" + port;
   const ids = process.argv[4]?.split(",");
-  const queue = routes
+  const journeys =
+    revisedGround && ids?.some((id) => id.startsWith("N014-"))
+      ? [...routes, courtCrossing]
+      : routes;
+  const queue = journeys
     .flatMap((route) =>
       [false, true].map((reverse) => ({
         id: route.编号 + (reverse ? "-back" : "-out"),
@@ -283,8 +302,18 @@ async function run() {
         console.log("COMPLETE", passed, "/", queue.length);
         writeFileSync(
           join(dir, "replay.json"),
-          JSON.stringify({ hash, build, edition: edition || "photo", results, failures }, null, 2) +
-            "\n",
+          JSON.stringify(
+            {
+              hash,
+              build,
+              edition: replayEdition,
+              experiment: replayExperiment,
+              results,
+              failures,
+            },
+            null,
+            2,
+          ) + "\n",
         );
         setTimeout(() => {
           server.stop(true);
@@ -298,7 +327,7 @@ async function run() {
         writeFileSync(join(dir, job.id + ".json.gz"), gzipSync(bytes), { flag: "wx" });
         try {
           const result = judge(
-            routes.find((r) => r.编号 === job.route),
+            journeys.find((r) => r.编号 === job.route),
             job.reverse,
             JSON.parse(bytes),
           );
@@ -331,4 +360,7 @@ async function run() {
   });
   console.log("READY", origin + "/review/test", hash, queue.length);
 }
-if (import.meta.main) await run();
+if (import.meta.main) {
+  if (readingMdReal1) throw Error("Use the historical measurement checkout to capture MD-REAL-1");
+  await run();
+}

@@ -163,50 +163,55 @@ for (const edition of ["", "&edition=2012", "&edition=memory"]) {
     },
   );
 }
-test("ascend the eight front steps, read the three panels and take the west corridor", async ({
-  page,
-}) => {
-  test.setTimeout(56000);
-  await page.goto("/?study=shuren");
-  await ready(page);
-  await expect(page.getByRole("link", { name: /长沙晚报 · 2018 年报道首图/ })).toHaveAttribute(
-    "href",
-    "https://www.icswb.com/h/100104/20180116/520526.html",
+for (const [suffix, name, floor, stepCount, rise, base, approach] of [
+  ["&ground=8", "eight front steps", 1.423, 8, 0.166, 0.095, -3.08],
+  ["", "low entrance", 0.585, 3, 0.145, 0.15, -4.59],
+] as const)
+  test(
+    "ascend the " + name + ", read the three panels and take the west corridor",
+    async ({ page }) => {
+      test.setTimeout(56000);
+      await page.goto("/?study=shuren" + suffix);
+      await ready(page);
+      await expect(page.getByRole("link", { name: /长沙晚报 · 2018 年报道首图/ })).toHaveAttribute(
+        "href",
+        "https://www.icswb.com/h/100104/20180116/520526.html",
+      );
+      await expect(page.getByRole("link", { name: /2013 年校庆影像/ })).toHaveAttribute(
+        "href",
+        "https://v.youku.com/v_show/id_XNjk1NTMyMTI4.html",
+      );
+      await page.locator(".walk-in").click();
+      await ready(page);
+      await expect(world(page)).toHaveAttribute("data-place", "shuren");
+      const foot = async () => Number(await world(page).getAttribute("data-foot-height"));
+      await walkTo(page, "w", 1, approach, 1);
+      const low = await foot();
+      expect(low).toBeCloseTo(base, 3);
+      await walkTo(page, "w", 1, 7.6, 1);
+      expect(await foot()).toBeCloseTo(floor, 3);
+      expect((await foot()) - low).toBeCloseTo(stepCount * rise, 2);
+      await page.keyboard.press("f");
+      await expect(page.getByText("上方或脚下有遮挡", { exact: false })).toBeVisible();
+      await expect(world(page)).toHaveAttribute("data-flight-phase", "ground");
+      const reading = page.getByRole("dialog", { name: "四箴堂木刻" });
+      for (const [key, text] of [
+        ["j", "蔡元培题跋"],
+        ["ArrowRight", "龙璋"],
+        ["ArrowRight", "胡元倓"],
+      ] as const) {
+        await page.keyboard.press(key);
+        await expect(reading).toContainText(text);
+      }
+      await page.keyboard.press("Escape");
+      await expect(reading).toHaveCount(0);
+      await walkTo(page, "d", 0, 97.7, -1);
+      expect(await foot()).toBeCloseTo(0.35, 3);
+      await expect(world(page)).toHaveAttribute("data-mode", "walk");
+    },
   );
-  await expect(page.getByRole("link", { name: /2013 年校庆影像/ })).toHaveAttribute(
-    "href",
-    "https://v.youku.com/v_show/id_XNjk1NTMyMTI4.html",
-  );
-  await page.locator(".walk-in").click();
-  await ready(page);
-  await expect(world(page)).toHaveAttribute("data-place", "shuren");
-  const foot = async () => Number(await world(page).getAttribute("data-foot-height"));
-  await walkTo(page, "w", 1, -3.08, 1);
-  const low = await foot();
-  expect(low).toBeCloseTo(0.095, 3);
-  await walkTo(page, "w", 1, 7.6, 1);
-  expect(await foot()).toBeCloseTo(1.423, 3);
-  expect((await foot()) - low).toBeCloseTo(8 * 0.166, 2);
-  await page.keyboard.press("f");
-  await expect(page.getByText("上方或脚下有遮挡", { exact: false })).toBeVisible();
-  await expect(world(page)).toHaveAttribute("data-flight-phase", "ground");
-  const reading = page.getByRole("dialog", { name: "四箴堂木刻" });
-  for (const [key, text] of [
-    ["j", "蔡元培题跋"],
-    ["ArrowRight", "龙璋"],
-    ["ArrowRight", "胡元倓"],
-  ] as const) {
-    await page.keyboard.press(key);
-    await expect(reading).toContainText(text);
-  }
-  await page.keyboard.press("Escape");
-  await expect(reading).toHaveCount(0);
-  await walkTo(page, "d", 0, 97.7, -1);
-  expect(await foot()).toBeCloseTo(0.35, 3);
-  await expect(world(page)).toHaveAttribute("data-mode", "walk");
-});
 
-test("the same west gallery viewpoint leads into both versions at the correct floor", async ({
+test("the same west gallery viewpoint leads into all three versions at the correct floor", async ({
   page,
 }) => {
   test.setTimeout(60000);
@@ -218,10 +223,15 @@ test("the same west gallery viewpoint leads into both versions at the correct fl
   await angles.getByRole("link", { name: "展廊西望" }).click();
   for (const [version, floor, caption] of [
     ["plan", 0.35, "三级台阶"],
-    ["photo", 1.423, "七级台阶"],
+    ["ground8", 1.423, "七级台阶"],
+    ["photo", 0.585, "短坡"],
   ] as const) {
     await ready(page);
-    await modes.getByRole("link", { name: version === "plan" ? "初版模型" : "模拟展廊" }).click();
+    await modes
+      .getByRole("link", {
+        name: version === "plan" ? "初版模型" : version === "ground8" ? "旧地面对照" : "模拟展廊",
+      })
+      .click();
     await ready(page);
     await expect(world(page)).toHaveAttribute("data-edition", version);
     await expect(world(page)).toHaveAttribute("data-spot", "west-gallery");
@@ -379,7 +389,7 @@ test("a shared tree opens at the correct crown, stays in the zoomed window and c
   await expect(page.locator(".walk-in")).toHaveAttribute("href", /edition=2012&spot=tree-bend3/);
 });
 
-test("a cold portico study loads the exhibits behind the eight steps", async ({ page }) => {
+test("a cold portico study loads the exhibits behind the three steps", async ({ page }) => {
   const resources: string[] = [];
   page.on("response", (r) => {
     if (r.ok()) resources.push(new URL(r.url()).pathname);

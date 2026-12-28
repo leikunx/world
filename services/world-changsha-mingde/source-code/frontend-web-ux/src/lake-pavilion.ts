@@ -9,6 +9,7 @@ import {
   halfBay,
   lintelRadius,
   pavilionBays,
+  pavilionEntrance,
   pavilionStep,
   platformRadius,
   plinthRadius,
@@ -251,8 +252,7 @@ export function pavilion(b: Builder) {
     front("block", 0xffffff, u, 1.125, 2.826, 0.246, 1.898, 0.042, panel);
     for (const y of [1.09, 3.041]) front("column", 0xb28255, u, y, 2.67, 0.33, 0.028, 0.33);
   }
-  front("coping", 0xb9b7ad, 0, 0.022, 3.994, 1.94, 0.124, 0.413, "stone");
-  front("coping", 0xcecabe, 0, 0.145, 3.705, 1.94, 0.147, 0.36, "stone");
+  pavilionEntrance(b);
   b.add("pier", crest, x, 6.486, z, 0.322, 0.38, 0.322);
   b.add("lotus", crest, x, 6.761, z, 0.284, 0.389, 0.284);
   b.add("pier", crest, x, 7.004, z, 0.174, 0.205, 0.174);

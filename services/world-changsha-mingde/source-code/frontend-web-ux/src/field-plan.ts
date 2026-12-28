@@ -1,4 +1,4 @@
-import { laterBend } from "./edition";
+import { laterBend, revisedGround } from "./edition";
 import { recessedEdges, apronBack, apronRise } from "./apron";
 import { annexEarthRim, annexRim, annexStepRise } from "./annex-plan";
 import { offset, track } from "./fixtures";
@@ -22,12 +22,12 @@ export const rim: Point[] = [
   [-62.35, 78],
 ];
 export const basin = rim.map(([u, v]) => offset(track, u, v));
+const fieldCos = Math.cos(track[2]);
+const fieldSin = Math.sin(track[2]);
 export const fieldCoords = (x: number, z: number): Point => {
-  const dx = x - track[0],
-    dz = z - track[1],
-    c = Math.cos(track[2]),
-    s = Math.sin(track[2]);
-  return [dx * c - dz * s, dx * s + dz * c];
+  const dx = x - track[0];
+  const dz = z - track[1];
+  return [dx * fieldCos - dz * fieldSin, dx * fieldSin + dz * fieldCos];
 };
 export function inField(x: number, z: number) {
   return x < -53 && x > -174 && z >= -158 && z <= 28 && inside(x, z, basin);
@@ -113,9 +113,9 @@ export function aroundField(
   for (let z = low; z < high; z += 4) tile(z, Math.min(high, z + 4));
 }
 
-// The two long stairs on the south side share a landing, with a window
-// below it. The other pair of terraces are connected at the north end too.
-// Their connection points come from OSM. Tread dimensions are estimates.
+// Keep the surveyed connection to the courts. The aerial views show the
+// shorter south stair turning towards the track from the same landing.
+// Its tread, width and landing extension are estimates.
 export const gateV = 60.3;
 export const stairInner = 46.08;
 export const stairOuter = 49;
@@ -132,29 +132,55 @@ export type Flight = {
   tread: number;
   rest: number;
 };
+const previousShortFlight: Flight = {
+  u: midpoint,
+  v: gateV + stairHalf,
+  dx: 0,
+  dz: -1,
+  width: stairOuter - stairInner,
+  tread: 0.31,
+  rest: 0,
+};
+const southShortWidth = 2.65;
+export const southShortStart = gateV + stairHalf;
+export const southShortFlight: Flight = revisedGround
+  ? {
+      u: stairInner,
+      v: southShortStart + southShortWidth / 2,
+      dx: 1,
+      dz: 0,
+      width: southShortWidth,
+      tread: 0.25,
+      rest: 0,
+    }
+  : previousShortFlight;
+export const southLandingStart = gateV - stairHalf;
+export const southLandingEnd = southShortStart + (revisedGround ? southShortWidth : 0);
+export const northFlight: Flight = {
+  u: stairOuter,
+  v: northV,
+  dx: 1,
+  dz: 0,
+  width: 2 * northHalf,
+  tread: 0.302,
+  rest: 1.3,
+};
 export const flights: Flight[] = [
   {
     u: midpoint,
-    v: gateV - stairHalf,
+    v: southLandingStart,
     dx: 0,
     dz: 1,
     width: stairOuter - stairInner,
     tread: 0.31,
     rest: 1.84,
   },
-  {
-    u: midpoint,
-    v: gateV + stairHalf,
-    dx: 0,
-    dz: -1,
-    width: stairOuter - stairInner,
-    tread: 0.31,
-    rest: 0,
-  },
-  { u: stairOuter, v: northV, dx: 1, dz: 0, width: 2 * northHalf, tread: 0.302, rest: 1.3 },
+  southShortFlight,
+  northFlight,
 ];
 export const riseCount = 20;
 export const stepHeight = drop / riseCount;
+export const stairTreadOverhang = 0.008;
 export function lengthOf(f: Flight) {
   return f.tread * riseCount + f.rest;
 }
@@ -168,27 +194,141 @@ export function stairs(f: Flight) {
   }
   return a;
 }
-export function sportSurface(x: number, z: number) {
+export function onSouthLanding(u: number, v: number, previous = false) {
+  return (
+    u >= stairInner &&
+    u <= stairOuter &&
+    v >= southLandingStart &&
+    v <= (previous ? southShortStart : southLandingEnd)
+  );
+}
+
+function treadDistance(f: Flight, u: number, v: number, reach = 0) {
+  const dist = (f.u - u) * f.dx + (f.v - v) * f.dz;
+  if (
+    dist < -reach ||
+    dist >= lengthOf(f) + reach ||
+    Math.abs((f.u - u) * f.dz - (f.v - v) * f.dx) > f.width / 2 + reach
+  )
+    return;
+  return dist;
+}
+
+function treadIndex(f: Flight, dist: number) {
+  const half = riseCount / 2;
+  return dist < half * f.tread + f.rest
+    ? Math.min(half - 1, Math.floor(dist / f.tread))
+    : Math.floor((dist - f.rest) / f.tread);
+}
+
+// The walking boot can reach more than two consecutive treads. Lift it
+// toward the next tread while it is still over the lower one, so crossing
+// the vertical face does not introduce a jump in the ankle target.
+const flightContacts = flights.map((f) => ({
+  f,
+  maximum: deckTop,
+  riser: stepHeight,
+  treadHalfWidth: f.width / 2 + stairTreadOverhang,
+  treads: stairs(f).map(({ u, v, len, y }) => {
+    const middle = (f.u - u) * f.dx + (f.v - v) * f.dz;
+    return { from: middle - len / 2, to: middle + len / 2, y };
+  }),
+  project(x: number, z: number, out: { x: number; z: number }) {
+    const dx = x - track[0];
+    const dz = z - track[1];
+    const u = f.u - (dx * fieldCos - dz * fieldSin);
+    const v = f.v - (dx * fieldSin + dz * fieldCos);
+    out.x = u * f.dx + v * f.dz;
+    out.z = u * f.dz - v * f.dx;
+  },
+  height(x: number, z: number, ground: number, blend: number) {
+    const [u, v] = fieldCoords(x, z);
+    const dist = treadDistance(f, u, v);
+    if (dist === undefined) return;
+    const index = treadIndex(f, dist);
+    if (ground !== deckTop - index * stepHeight) return;
+    if (index === 0) return ground;
+    const edge = index * f.tread + (index >= riseCount / 2 ? f.rest : 0);
+    const t = Math.max(0, 1 - (dist - edge) / (f.tread / 2));
+    return ground + blend * stepHeight * t * t * (3 - 2 * t);
+  },
+}));
+
+export function fieldStairContact(x: number, z: number, reach = 0) {
+  if (!revisedGround || x > -52 || x < -174 || z < -158 || z > 41) return;
+  const [u, v] = fieldCoords(x, z);
+  return flightContacts.find(({ f }) => treadDistance(f, u, v, reach) !== undefined);
+}
+
+export const terraceOuter = 54;
+
+function flightSurface(f: Flight, u: number, v: number) {
+  const distance = treadDistance(f, u, v);
+  if (distance !== undefined) return deckTop - stepHeight * treadIndex(f, distance);
+}
+
+function northFieldHeight(x: number, z: number) {
+  const [u, v] = fieldCoords(x, z);
+  if (u >= stairOuter) return deckTop;
+  return flightSurface(northFlight, u, v) ?? pitchY;
+}
+
+// This rectangle is inside the rim or on the east terrace and north of
+// both south stair runs. Keep the edges outside the optimization unless
+// every point in the boot's footprint belongs to this part of the field.
+export function northFieldBootRegion(west: number, east: number, north: number, south: number) {
+  if (west <= -147 || east > -52 || north < -158 || south >= 0) return;
+  // The current field rotates clockwise by less than 90 degrees. Transform
+  // the extremal corners and round the bounds out before choosing a tread.
+  const [uMin] = fieldCoords(west, north);
+  const [uMax] = fieldCoords(east, south);
+  const [, vMin] = fieldCoords(east, north);
+  const [, vMax] = fieldCoords(west, south);
+  const margin = 1e-10;
+  const lo = uMin - margin;
+  const hi = uMax + margin;
+  const front = vMin - margin;
+  const back = vMax + margin;
+  if (
+    lo < rim[1]![0] ||
+    hi >= terraceOuter ||
+    front <= -69 ||
+    back >= southLandingStart - lengthOf(flights[0]!)
+  )
+    return;
+  if (lo >= stairOuter) return deckTop;
+  const first = northFlight.u - hi;
+  const last = northFlight.u - lo;
+  const length = lengthOf(northFlight);
+  if (
+    hi < stairOuter &&
+    (first >= length || front > northV + northHalf || back < northV - northHalf)
+  )
+    return pitchY;
+  const topIndex = treadIndex(northFlight, Math.max(first, 0));
+  const maximum = hi >= stairOuter ? deckTop : deckTop - stepHeight * topIndex;
+  if (
+    first >= 0 &&
+    last < length &&
+    front >= northV - northHalf &&
+    back <= northV + northHalf &&
+    topIndex === treadIndex(northFlight, last)
+  )
+    return maximum;
+  return { maximum, height: northFieldHeight };
+}
+
+export function sportSurface(x: number, z: number, previousSouthStairs = false) {
   if (x > -52 || x < -174 || z < -158 || z > 41) return;
   if (lowerGround(x, z)) return apronLevel(x, z);
   const [u, v] = fieldCoords(x, z);
-  if (u >= stairOuter && u < 54 && Math.abs(v) < 69) return deckTop;
+  if (u >= stairOuter && u < terraceOuter && Math.abs(v) < 69) return deckTop;
   if (!inside(u, v, rim)) return;
-  if (u >= stairInner && Math.abs(v - gateV) <= stairHalf) return deckTop;
-  for (const f of flights) {
-    const dist = (f.u - u) * f.dx + (f.v - v) * f.dz;
-    if (
-      dist < 0 ||
-      dist >= lengthOf(f) ||
-      Math.abs((f.u - u) * f.dz - (f.v - v) * f.dx) > f.width / 2
-    )
-      continue;
-    const half = riseCount / 2;
-    const index =
-      dist < half * f.tread + f.rest
-        ? Math.min(half - 1, Math.floor(dist / f.tread))
-        : Math.floor((dist - f.rest) / f.tread);
-    return deckTop - stepHeight * index;
+  if (onSouthLanding(u, v, previousSouthStairs)) return deckTop;
+  for (const current of flights) {
+    const f = previousSouthStairs && current === southShortFlight ? previousShortFlight : current;
+    const height = flightSurface(f, u, v);
+    if (height !== undefined) return height;
   }
   return pitchY + (laterBend ? apronRise(x, z) : 0);
 }
@@ -215,8 +355,9 @@ export function eachEdge(put: Edge) {
     put([stairOuter, northV + northHalf], [stairOuter, gateV - stairHalf], "rim");
     put([stairOuter, gateV + stairHalf], next, "rim");
   });
-  put([stairInner, gateV - stairHalf], [stairInner, gateV + stairHalf], "landing");
+  put([stairInner, southLandingStart], [stairInner, southShortStart], "landing");
   for (const f of flights) {
+    if (revisedGround && f === southShortFlight) continue;
     for (const dir of [-1, 1]) {
       if (f.dz && dir * f.dz > 0) continue;
       const u = f.u + (dir * f.dz * f.width) / 2,
@@ -235,6 +376,36 @@ type TerraceSolid = (
   lo: number,
   yaw: number,
 ) => void;
+
+const southGuardWidth = 0.22;
+const southGuardHeight = 0.95;
+
+export function southStairGuards(put: TerraceSolid) {
+  if (!revisedGround) return;
+  const treads = stairs(southShortFlight);
+  for (const v of [southShortStart, southLandingEnd])
+    for (const { u, len, y } of treads) {
+      const [x, z] = offset(track, u, v);
+      put(x, z, len, southGuardWidth, y + southGuardHeight, pitchY - 0.2, track[2]);
+    }
+  const [x, z] = offset(track, midpoint, southLandingEnd);
+  put(
+    x,
+    z,
+    stairOuter - stairInner,
+    southGuardWidth,
+    deckTop + southGuardHeight,
+    pitchY - 0.2,
+    track[2],
+  );
+}
+
+export function previousSouthStairGuard(put: TerraceSolid) {
+  const run = lengthOf(previousShortFlight);
+  const [x, z] = offset(track, stairInner, southShortStart + run / 2);
+  put(x, z, run + 0.02, 0.22, 1.28, -3.12, track[2] - Math.PI / 2);
+}
+
 export function terraceSolids(solid: TerraceSolid, annex: TerraceSolid = solid) {
   eachEdge(([u, v], [s, t], kind) => {
     if (kind === "annexWall") return;
@@ -274,7 +445,9 @@ export const platform: Place = {
   pitch: 2.8,
   pin: [...offsetPin()],
   zone: "west",
-  note: "面对高台，左右两道石阶都能通往馆外平台。踏步数量和约 3 米的高差按照片估算。",
+  note: revisedGround
+    ? "北向长梯和西向短梯通往同一馆外平台。踏步数量和约 3 米的高差按照片估算。"
+    : "面对高台，左右两道石阶都能通往馆外平台。踏步数量和约 3 米的高差按照片估算。",
 };
 function offsetPin(): [number, number, number] {
   const [x, z] = offset(track, midpoint, gateV);

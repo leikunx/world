@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { Matrix4, Vector3 } from "three";
+import { revisedGround } from "../src/edition";
 import { schoolOf, linkEnd } from "../src/school-plan";
 import { classroom } from "../src/architecture";
 import { facadePlan, gallery, porchPlan } from "../src/gallery-plan";
@@ -101,16 +102,24 @@ test("the open photo portico and the glazed entrance leaves lead into their resp
   for (const w of wings) {
     const p = facadePlan(w);
     if (!p.lobby) continue;
-    const { x, lobby: s } = p;
+    const { porchX: x, lobby: s } = p;
     const z = p.z + (s * p.depth) / 2;
     const b = assembly(false);
     porchCore(b, w, 15, 0xb06b43, 0.48);
     const items = boxes(b);
     if (p.photoHall) {
-      for (let i = 0; i < 8; i++) {
-        const d = -2.19 + 0.33 * i + 0.11;
-        expect(surface(x, d)).toBeCloseTo(0.095 + 0.166 * (i + 1), 5);
-      }
+      if (revisedGround) {
+        for (const [z, height] of [
+          [-3.04, 0.295],
+          [-2.62, 0.44],
+          [-2.2, 0.585],
+        ] as const)
+          expect(surface(x, z)).toBeCloseTo(height, 5);
+      } else
+        for (let i = 0; i < 8; i++) {
+          const d = -2.19 + 0.33 * i + 0.11;
+          expect(surface(x, d)).toBeCloseTo(0.095 + 0.166 * (i + 1), 5);
+        }
       for (const v of [0.22, 0.81, 1.82, 2.58, 2.91, 3.2, 5.6, 8.4, 12.5]) {
         probe(items, x, z + v, true);
         expect(landOrFly({ ...initial(), x, z: z + v })).toBeFalse();
@@ -118,7 +127,13 @@ test("the open photo portico and the glazed entrance leaves lead into their resp
       expect(clear([x, z - 4.6], [x, z + 11])).toBeTrue();
       expect(allowed(105.24, 3.41)).toBeFalse();
       expect(allowed(x, 14.8)).toBeFalse();
-      expect(allowed(x, z, 1)).toBeFalse();
+      // At the same relative height below the floor a flyer is blocked
+      // in both layouts. The low hall now clears the former 1 m probe.
+      if (revisedGround) {
+        expect(allowed(x, z, 0.162)).toBeFalse();
+        expect(allowed(x, z, 1)).toBeTrue();
+        expect(allowed(x, z, 4)).toBeFalse();
+      } else expect(allowed(x, z, 1)).toBeFalse();
       continue;
     }
     const stepHeights = [3.72, 3.4, 2, -0.6, -1.8].map((v) => surface(x, z + s * v));
@@ -143,7 +158,14 @@ test("the open photo portico and the glazed entrance leaves lead into their resp
 
 test("walk from the garden to the other courtyard via the clock return in both directions", () => {
   const path: Point[] = [
-    [38, -53.9],
+    ...((revisedGround
+      ? [
+          [24, -66],
+          [29.75, -66],
+          [29.75, -41],
+          [38, -41],
+        ]
+      : [[38, -53.9]]) as Point[]),
     [38, -38.2],
     [62, -38.2],
     [62, -13.9],

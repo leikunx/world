@@ -1,13 +1,20 @@
+import { revisedGround } from "./edition";
 import { pitchY } from "./field-plan";
 import type { Facade } from "./kit";
-import { base, trackWallDepth } from "./annex-plan";
+import { annexLocal, annexRim, base, trackWallDepth, wings } from "./annex-plan";
 
 export const annexPlaster = 0xdedbd2;
 export const annexBrick = 0xad5c48;
+export const trackWindowRecess = revisedGround ? 0.16 : 0;
 const surround = 0x767b78;
 const blue = 0x34566a;
 const shadow = 0x3d4548;
 const pane = 0x526d78;
+
+// In near-front photo 4d469e1d27e9, the five columns span the exposed
+// plaster between the brick wings. Fractions run from the east return westward.
+const plasterWindowFractions = [0.76, 0.59, 0.44, 0.33, 0.2];
+const plasterEastEdge = annexLocal(wings[1].frame, ...annexRim[2]!)[0];
 
 // 080 · 光26 / 跑25. The low blue service doors and slit windows
 // face the green run-off. The street elevation is modeled separately.
@@ -20,18 +27,21 @@ export function annexWall(
   const face = -d / 2;
   const finish = east ? "brick" : "stone";
   const wall = east ? annexBrick : annexPlaster;
+  const footing = pitchY - 0.12;
+  const renderDepth = trackWallDepth - trackWindowRecess;
   f(
     "block",
     wall,
     0,
-    pitchY - 0.12,
-    face + trackWallDepth / 2,
+    footing,
+    face + trackWindowRecess + renderDepth / 2,
     w,
-    base - pitchY + 0.12,
-    trackWallDepth,
+    base - footing,
+    renderDepth,
     finish,
   );
-  f("block", wall, 0, base - 0.024, face - 0.035, w, height - base + 0.024, 0.1, finish);
+  if (!revisedGround)
+    f("block", wall, 0, base - 0.024, face - 0.035, w, height - base + 0.024, 0.1, finish);
   const onFace = (
     color: number,
     x: number,
@@ -52,16 +62,81 @@ export function annexWall(
 
   const count = east ? 3 : bays;
   const spacing = w / (east ? 4.5 : count);
-  const levels = east ? [7.91] : [3.68, 6.88];
+  const centers =
+    revisedGround && !east
+      ? plasterWindowFractions.map(
+          (fraction) => plasterEastEdge - fraction * (plasterEastEdge + w / 2),
+        )
+      : Array.from({ length: count }, (_, i) => (i + 0.5 - count / 2) * spacing);
+  // 4d469e1d27e9 and 49ba4f9d927c show two aligned rows on the
+  // eastern brick wing. Its lower sills are estimated from the upper row.
+  const levels = east ? (revisedGround ? [5.41, 7.91] : [7.91]) : [3.68, 6.88];
+  const openingWidth = 0.81;
+  const exterior = face - 0.085;
+  const revealBack = face + trackWindowRecess;
+  const wallPiece = (left: number, right: number, bottom: number, top: number) =>
+    f(
+      "block",
+      wall,
+      (left + right) / 2,
+      bottom,
+      (exterior + revealBack) / 2,
+      right - left,
+      top - bottom,
+      revealBack - exterior,
+      finish,
+    );
+  let previousTop = footing;
   for (const y of levels) {
-    for (let i = 0; i < count; i++) {
-      const x = (i + 0.5 - count / 2) * spacing;
-      onFace(shadow, x, y, 0.81, 1.56, 0.1);
-      f("block", pane, x, y + 0.056, face - 0.137, 0.69, 1.44, 0.032, "glass");
+    // The upper row on the plaster wing consists of louvred vents (ac2cafe0e323).
+    const louver = revisedGround && !east && y === levels.at(-1);
+    const h = revisedGround && east && y === levels[0] ? 1.64 : 1.56;
+    if (revisedGround) wallPiece(-w / 2, w / 2, previousTop, y);
+    let previousRight = -w / 2;
+    for (const x of centers) {
+      if (revisedGround) {
+        wallPiece(previousRight, x - openingWidth / 2, y, y + h);
+        previousRight = x + openingWidth / 2;
+        f("block", shadow, x, y, revealBack - 0.028, openingWidth, h, 0.056);
+        f(
+          "block",
+          louver ? shadow : pane,
+          x,
+          y + 0.056,
+          face + 0.085,
+          0.69,
+          h - 0.12,
+          0.032,
+          "glass",
+        );
+        if (louver) {
+          const slats = low ? 4 : 8;
+          const pitch = (h - 0.12) / slats;
+          for (let slat = 0; slat < slats; slat++)
+            f(
+              "block",
+              0x555754,
+              x,
+              y + 0.056 + (slat + 0.13) * pitch,
+              face + 0.039,
+              0.69,
+              0.74 * pitch,
+              0.056,
+            );
+        } else if (!low) {
+          f("block", surround, x, y + 1.11, face + 0.053, 0.69, 0.053, 0.036);
+        }
+      } else {
+        onFace(shadow, x, y, openingWidth, h, 0.1);
+        f("block", pane, x, y + 0.056, face - 0.137, 0.69, 1.44, 0.032, "glass");
+      }
       onFace(surround, x, y - 0.065, 0.91, 0.07, 0.2);
-      if (!low) onFace(surround, x, y + 1.11, 0.72, 0.053, 0.036, 0.162);
+      if (!revisedGround && !low) onFace(surround, x, y + 1.11, 0.72, 0.053, 0.036, 0.162);
     }
+    if (revisedGround) wallPiece(previousRight, w / 2, y, y + h);
+    previousTop = y + h;
   }
+  if (revisedGround) wallPiece(-w / 2, w / 2, previousTop, height);
 
   const door = east ? w * 0.34 : 0.38;
   const doorWidth = east ? 2.12 : 1.12;

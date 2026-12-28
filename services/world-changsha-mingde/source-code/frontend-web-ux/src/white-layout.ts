@@ -8,13 +8,19 @@ import {
   courtVerge,
 } from "./gym-court-plan";
 import { southGym as foyer, southTreads } from "./gym-south-plan";
-import { gymEastPaving, gymPavingDepth, gymStairPaving, gymWalkWay } from "./gym-walk";
+import {
+  gymCourtApproach,
+  gymEastPaving,
+  gymPavingDepth,
+  gymStairPaving,
+  gymWalkWay,
+} from "./gym-walk";
 import { masts, plinth, planters, westLaneJoin } from "./west-court-plan";
 import { endHardware, floodlights, floodHeads } from "./court-hardware";
 import { shafts, frameLegs, beams, stepRise } from "./apron";
 import { deckSteps, deckLevel, equipment } from "./exercise-deck";
 import { singles, parallel, mats, rubberTop } from "./exercise-plan";
-import { beforeStand, laterBend, originalPlan } from "./edition";
+import { beforeStand, revisedGround, laterBend, originalPlan } from "./edition";
 import {
   links,
   linkPiers,
@@ -52,16 +58,23 @@ import {
   eachEdge,
   flights,
   stairs,
-  gateV,
   midpoint,
   stairOuter,
   stairInner,
-  stairHalf,
+  southLandingStart,
+  southLandingEnd,
   deckTop,
   pitchY,
 } from "./field-plan";
 // One placement list for the interactive map and the standalone Sculta scene.
 import survey from "../../../data/survey/grounds.json" with { type: "json" };
+import {
+  northCourtEastBed,
+  northCourtPaving,
+  northCourtPlanting,
+  northCourtSoil,
+  northCourtTop,
+} from "./north-court-plan";
 import { northStepsPaving, northStepsPavingDepth } from "./north-steps-paving";
 import { boundary, c, inside, local, pathWidth, s, theta } from "./site";
 import { southSteps, southVolumes } from "./south-bend";
@@ -133,6 +146,7 @@ export function placeWhite(bounds: Record<string, Bounds>, put: Place) {
     if (laterBend && id === gymWalkWay) {
       for (const { x, z, top, length, width, angle } of [
         { ...gymEastPaving, angle: 0 },
+        ...(revisedGround ? [{ ...gymCourtApproach, angle: 0 }] : []),
         ...gymStairPaving,
       ])
         put(
@@ -193,6 +207,38 @@ export function placeWhite(bounds: Record<string, Bounds>, put: Place) {
         0xe8e7de,
         angle,
       );
+  if (revisedGround) {
+    for (const { west, east, north, south } of northCourtPaving)
+      block(
+        (west + east) / 2,
+        northCourtTop - 0.065,
+        (north + south) / 2,
+        east - west,
+        0.13,
+        south - north,
+        0xe8e7de,
+      );
+    for (const { west, east, north, south } of northCourtPlanting)
+      block(
+        (west + east) / 2,
+        (northCourtSoil + 0.05) / 2,
+        (north + south) / 2,
+        east - west,
+        northCourtSoil - 0.05,
+        south - north,
+        0xc1c8b1,
+      );
+    for (const { west, east, north, south, height } of northCourtEastBed)
+      block(
+        (west + east) / 2,
+        (height + 0.05) / 2,
+        (north + south) / 2,
+        east - west,
+        height - 0.05,
+        south - north,
+        0xc1c8b1,
+      );
+  }
   const framed =
     (frame: Frame) =>
     (
@@ -639,11 +685,11 @@ export function placeWhite(bounds: Record<string, Bounds>, put: Place) {
   });
   stadium(
     midpoint,
-    gateV,
+    (southLandingStart + southLandingEnd) / 2,
     (deckTop - drop) / 2,
     stairOuter - stairInner,
     drop + deckTop,
-    2 * stairHalf,
+    southLandingEnd - southLandingStart,
   );
   for (const f of flights)
     for (const p of stairs(f))

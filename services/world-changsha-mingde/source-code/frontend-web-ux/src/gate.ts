@@ -1,10 +1,11 @@
-import { laterBend } from "./edition";
+import { laterBend, revisedGround } from "./edition";
 import { eastName, gateCouplets, streetDisplay } from "./east-inscription";
 import { eastRails } from "./fixtures";
 import { guardian } from "./east-lions";
 import { type Builder, facade, pi, type Facade } from "./kit";
 import { inscription, label } from "./materials";
 import { gilt } from "./shuren-finish";
+import { towerFront } from "./tower-front";
 const ivory = 0xfaf1df,
   tile = 0x646871,
   claret = laterBend ? 0x593d45 : 0x803632,
@@ -383,28 +384,68 @@ function fanlight(b: Builder, f: Facade, a: number) {
 function towerPorch(f: Facade) {
   const face = -1.05;
   const span = 6.04;
+  const soffit = 7.05;
   const stone = 0xd6cebf;
   const rail = 0x625950;
+  const plaque = revisedGround
+    ? { width: 0.412, height: 0.419, base: 7.206 }
+    : { width: 0.473, height: 0.479, base: 7.176 };
   f("block", stone, 0, 7.15, face - 0.32, span, 0.56, 0.64);
   f("block", 0xe7dfd1, 0, 7.083, face, span + 0.05, 0.071, 0.22);
-  f("block", 0xaca9a6, 0, 7.05, face - 0.67, span, 0.041, 1.56);
+  f("block", 0xaca9a6, 0, soffit, face - 0.67, span, 0.041, 1.56);
   f("block", 0xbebbb2, 0, 7.151, face + 0.003, span, 0.023, 0.03);
-  f("block", 0xbdb3a3, 0, 7.438, face + 0.002, span, 0.012, 0.01);
+  if (revisedGround) {
+    // The gray course spans about a quarter of the plaque face in the photos.
+    // Set it slightly higher on the fascia to account for the plaques' stand-off.
+    const courseHeight = plaque.height * 0.255;
+    const courseBottom = plaque.base + plaque.height * 0.61 - courseHeight / 2;
+    f("block", 0xacaaa2, 0, courseBottom, face + 0.002, span, courseHeight, 0.01);
+  } else f("block", 0xbdb3a3, 0, 7.438, face + 0.002, span, 0.012, 0.01);
   for (let i = -3; i <= 3; i++)
     f("block", 0xc2b8a7, i * 0.84 + 0.27, 7.174, face + 0.003, 0.012, 0.535, 0.009);
 
   f("block", rail, 0, 7.82, face - 0.052, 4.85, 0.047, 0.046);
   for (let i = -4; i <= 4; i++) f("block", rail, i * 0.58, 7.7, face - 0.052, 0.038, 0.133, 0.039);
 
-  // Local X increases from the plaza viewer's left. The artist's brush shape
-  // for 樹 uses the shared material's 树 index.
+  // The front views show gaps of about 1.7 board widths. Keep the four
+  // plaque centres aligned with the existing panels below the soffit.
+  // Local X increases from the plaza viewer's left.
   for (const [i, glyph] of [..."人树德明"].entries()) {
     const x = (i - 1.5) * 1.11;
-    f("block", 0x49261c, x, 7.176, face + 0.036, 0.473, 0.479, 0.076);
+    f("block", 0x49261c, x, plaque.base, face + 0.036, plaque.width, plaque.height, 0.076);
     if (typeof document !== "undefined")
-      f("block", 0xffffff, x, 7.181, face + 0.079, 0.459, 0.467, 0.014, gilt(glyph));
+      f(
+        "block",
+        0xffffff,
+        x,
+        plaque.base + 0.005,
+        face + 0.079,
+        plaque.width - 0.014,
+        plaque.height - 0.012,
+        0.014,
+        gilt(glyph, revisedGround),
+      );
     f("block", 0x56534e, x, 7.014, face - 0.54, 0.342, 0.041, 0.342);
+    // Retain the existing pale panel finish. The photo does not establish its function.
     f("block", 0xdbd8cb, x, 7.001, face - 0.54, 0.259, 0.017, 0.259, "lantern");
+  }
+
+  if (revisedGround) {
+    // The front photo b38cb0528a05 shows five round lights on each side
+    // of the strip with four pale rectangular panels.
+    f("block", 0x66645e, 0, soffit - 0.02, face - 0.54, span, 0.022, 0.42);
+    const rows = [
+      { depth: face - 0.22, spacing: 1.13, diameter: 0.134 },
+      { depth: face - 1.13, spacing: 0.91, diameter: 0.112 },
+    ];
+    for (const { depth, spacing, diameter } of rows) {
+      for (let i = -2; i <= 2; i++) {
+        const x = i * spacing;
+        const lens = diameter * 0.78;
+        f("column", 0xdedbd2, x, soffit - 0.024, depth, diameter, 0.024, diameter);
+        f("column", 0xfff7ea, x, soffit - 0.032, depth, lens, 0.008, lens, "lantern");
+      }
+    }
   }
 }
 
@@ -462,12 +503,19 @@ export function tower(b: Builder) {
       f("block", ivory, i * 4.69, y + n * 3.82 + 0.37, -12.23, 4.58, 0.19, 0.51);
     }
   }
-  // Clock house. Keep the central vault open all the way to the courtyard.
-  // Clad the ends in stone and use a darker soffit in the long barrel vault.
+  // The eastern vault gives way to a lower, flat-ceilinged gallery. Its
+  // side bays are open to light. Keep the full vault in the older models.
   for (const z of [-11.72, 4.52]) f("arch", 0xeae3d6, 0, 0, z, 9.6, 9.6, 0.56, "stone");
-  f("arch", 0x9c948a, 0, 0, -3.6, 9.6, 9.6, 15.68, "stone");
-  for (const z of [-10.87, -6.22, -1.57, 3.08]) {
+  if (revisedGround) {
+    f("arch", 0x9c948a, 0, 0, 0.595, 9.6, 9.6, 7.29, "stone");
+    f("arch", 0x9c948a, 0, 0, -9.89, 9.6, 9.6, 3.1, "stone");
+  } else f("arch", 0x9c948a, 0, 0, -3.6, 9.6, 9.6, 15.68, "stone");
+  const innerPorchRib = -1.57;
+  for (const z of revisedGround
+    ? [-10.87, innerPorchRib, 3.08]
+    : [-10.87, -6.22, innerPorchRib, 3.08]) {
     f("archband", 0xc4bbac, 0, 4.36, z, 7.99, 4.04, 0.247, "stone");
+    if (revisedGround && z === innerPorchRib) continue;
     for (const side of [-1, 1]) {
       f("block", 0xb6a992, side * 3.723, 0.04, z, 0.223, 4.414, 0.266, "stone");
       f("coping", 0x65584a, side * 3.619, 2.87, z, 0.18, 0.53, 0.25);
@@ -478,7 +526,11 @@ export function tower(b: Builder) {
   if (laterBend) towerPorch(f);
   for (const side of [-1, 1]) {
     // A rectangular frame fronts a recessed arcade, visible in the plaza photograph.
-    f("arch", 0xe4dfd6, side * 8.22, 0, -5.28, 6.9, 5.62, 11.72, "stone");
+    if (revisedGround) {
+      f("arch", 0xe4dfd6, side * 8.22, 0, -1.235, 6.9, 5.62, 3.63, "stone");
+      f("arch", 0xe4dfd6, side * 8.22, 0, -9.74, 6.9, 5.62, 2.8, "stone");
+      f("block", 0xe6e0d5, side * 8.22, 4.13, -5.695, 6.9, 1.49, 5.29, "stone");
+    } else f("arch", 0xe4dfd6, side * 8.22, 0, -5.28, 6.9, 5.62, 11.72, "stone");
     f("block", 0xd39372, side * 8.22, 5.59, -5.28, 6.9, 15.75, 11.72, "brick");
     f("block", 0x8292a2, side * 8.22, 5.79, 0.73, 4.68, 1.46, 0.34, "glass");
     for (const j of [-1, 0, 1])
@@ -489,6 +541,17 @@ export function tower(b: Builder) {
     // The plaza-facing pier feet have a shallow stone course along the paving.
     const pier = side * 5.24;
     const pierBase = laterBend ? 0.15 : 0.02;
+    if (revisedGround) {
+      // A shallow plinth and cap stand proud of the vertical stonework.
+      for (const [u, v] of [
+        [pier, 4.35],
+        [side * 11.25, 3.87],
+      ] as const) {
+        f("block", 0xa29c91, u, 0.092, v, 1.49, 0.404, 1.53, "stone");
+        f("block", 0xddd4c1, u, 0.487, v, 1.54, 0.079, 1.55);
+        f("block", 0x827c71, u, 0.097, v, 1.56, 0.1, 1.55);
+      }
+    }
     f("block", ivory, pier, pierBase, 4.35, 1.32, 21.47 - pierBase, 1.4, "stone");
     if (laterBend) f("block", 0xf2eee5, pier, 0.02, 4.375, 1.32, 0.13, 1.45, "stone");
     f("block", ivory, side * 11.25, 0.02, 3.87, 1.26, 21.45, 1.4, "stone");
@@ -506,7 +569,7 @@ export function tower(b: Builder) {
     f("block", 0xf5f1e9, side * 4.77, 7.37, 4.99, 1.31, 13.98, 0.33, "stone");
     f("block", hallBrick, side * 3.59, 9.5, 4.66, 0.99, 8.88, 0.37, "brick");
   }
-  for (const y of [10.78, 15.87]) {
+  for (const y of revisedGround ? [15.87] : [10.78, 15.87]) {
     f("block", 0x8399a4, 0, y, 4.665, 6.2, 2.08, 0.15, "glass");
     f("block", 0xe7d6c8, 0, y - 0.17, 4.77, 6.35, 0.2, 0.52);
     for (let i = -4; i <= 4; i++) f("block", 0x514842, i * 0.758, y, 4.775, 0.063, 2.12, 0.09);
@@ -517,24 +580,27 @@ export function tower(b: Builder) {
   clockFace(b, f);
   f("block", ivory, 0, 14.96, 4.85, 8.42, 0.79, 0.73, "stone");
   f("block", 0x978674, 0, 14.94, 4.96, 8.44, 0.096, 0.79);
-  for (const [i, t] of [...(laterBend ? "樂誠堂" : "乐诚堂")].entries()) {
-    const px = (i - 1) * 2.13;
-    f("block", 0xecdfcc, px, 13.23, 4.996, 1.68, 1.75, 0.62, "stone");
-    f("block", 0x42271b, px, 13.32, 5.26, 1.455, 1.55, 0.179);
-    f(
-      "block",
-      0xffffff,
-      px,
-      13.394,
-      5.366,
-      1.315,
-      1.406,
-      0.051,
-      inscription(t, "#6f3227", "#ffe5b1", 187),
-    );
+  if (revisedGround) towerFront(f);
+  else {
+    for (const [i, t] of [...(laterBend ? "樂誠堂" : "乐诚堂")].entries()) {
+      const px = (i - 1) * 2.13;
+      f("block", 0xecdfcc, px, 13.23, 4.996, 1.68, 1.75, 0.62, "stone");
+      f("block", 0x42271b, px, 13.32, 5.26, 1.455, 1.55, 0.179);
+      f(
+        "block",
+        0xffffff,
+        px,
+        13.394,
+        5.366,
+        1.315,
+        1.406,
+        0.051,
+        inscription(t, "#6f3227", "#ffe5b1", 187),
+      );
+    }
+    f("block", ivory, 0, 8.67, 4.69, 8.51, 0.89, 0.77, "stone");
+    for (let i = -3; i <= 3; i++) f("block", 0xf1ebe1, i * 1.11, 8.95, 5.14, 0.59, 0.47, 0.41);
   }
-  f("block", ivory, 0, 8.67, 4.69, 8.51, 0.89, 0.77, "stone");
-  for (let i = -3; i <= 3; i++) f("block", 0xf1ebe1, i * 1.11, 8.95, 5.14, 0.59, 0.47, 0.41);
   f("block", ivory, 0, 21.28, -3.55, 25.02, 0.42, 18.03);
   f("hip", tile, 0, 21.68, -3.55, 25.23, 1.97, 18.22, "roof");
   f("block", 0x333436, 0, 22.08, -4.33, 10.5, 3.08, 9.12);

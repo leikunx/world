@@ -1,5 +1,5 @@
 import { facade, type Builder, type Facade } from "./kit";
-import { birthdayTable, birthdayRoom } from "./birthday";
+import { birthdayRoom, birthdayTable, birthdayWallEnd } from "./birthday";
 import { counterSteel, servingGlass, studentLights } from "./dining-lights";
 import { decal, paint } from "./materials";
 import { diningDisplays, displayWidth } from "./dining-displays";
@@ -86,9 +86,15 @@ function serving(f: Facade, room: DiningRoom, low: boolean) {
   const step = width / stations,
     trim = student ? steel : jade,
     fascia = student ? 2.03 : 2.69;
+  const rear = front - 1.67;
+  const ledgeThickness = 0.11;
+  const ledgeTop = floor + 0.98;
+  const soffit = student ? 3.57 : 2.64;
+  const strip = { y: soffit - 0.05, z: front - 0.44, depth: 0.24 };
+  const divider = { y: 1.19, z: front - 0.89, width: 0.18, height: 1.46 };
   // One cutout texture for the row of signs. Glass stays visible between them.
   const cell = student ? 256 : 320;
-  f("block", 0x898e83, 0, floor, front - 1.67, width, top - floor, 0.15, "stone");
+  f("block", 0x898e83, 0, floor, rear, width, top - floor, 0.15, "stone");
   f(
     "block",
     student ? 0xfffaea : 0xbac0ba,
@@ -101,24 +107,23 @@ function serving(f: Facade, room: DiningRoom, low: boolean) {
     student ? "stone" : "plain",
   );
   const pane = student && !low ? servingGlass() : "clear";
-  const finish = student ? counterSteel() : "plain";
+  const finish = student ? counterSteel({ width, ledgeTop, strip, divider, rear }) : "plain";
   f(
     "block",
     student ? 0xc3cdce : 0xf9f1dc,
     0,
-    floor + 0.87,
+    ledgeTop - ledgeThickness,
     front - 0.79,
     width,
-    0.11,
+    ledgeThickness,
     1.58,
     finish,
   );
   f("block", trim, 0, 0.37, front - 0.1, width, 0.11, 0.04);
   // End the soffit at the back wall's inner face. Overlapping their
   // coplanar upper faces causes the two finishes to flicker from above.
-  const soffit = student ? 3.57 : 2.64;
   f("block", 0xf1ddbb, 0, soffit, front - 0.85, width, top - soffit, 1.49);
-  f("block", 0xffecc3, 0, soffit - 0.05, front - 0.44, width, 0.08, 0.24, "lantern");
+  f("block", 0xffecc3, 0, strip.y, strip.z, width, 0.08, strip.depth, "lantern");
   if (student) {
     f("block", 0x748487, 0, floor + 0.885, front - 0.003, width, 0.085, 0.014, finish);
     f("block", 0xf0f3ef, 0, floor + 0.956, front, width, 0.02, 0.02);
@@ -169,7 +174,16 @@ function serving(f: Facade, room: DiningRoom, low: boolean) {
   }
   for (let j = 0; j <= stations; j++) {
     const x = -width / 2 + step * j;
-    f("block", student ? 0xb2bec2 : 0xe2d8ba, x, 1.19, front - 0.89, 0.18, 1.46, 1.51);
+    f(
+      "block",
+      student ? 0xb2bec2 : 0xe2d8ba,
+      x,
+      divider.y,
+      divider.z,
+      divider.width,
+      divider.height,
+      1.51,
+    );
     if (student) {
       f("block", 0x718487, x, 1.19, front - 0.096, 0.108, 2.31, 0.14, finish);
       f("block", 0xe8edeb, x, 1.19, front - 0.021, 0.046, 2.31, 0.014);
@@ -355,12 +369,25 @@ export function diningInterior(b: Builder) {
       const stripe = student ? jade : oak;
       const center = side * (half - 0.46),
         angle = (-side * Math.PI) / 2;
-      const muralZ = student && side === -1 ? -9.55 : -depth * 0.45;
-      f("block", oak, center, 1.58, muralZ, 7.38, 1.67, 0.104, "plain", angle);
+      const birthdaySide = student && side === -1;
+      const muralZ = birthdaySide ? -9.55 : -depth * 0.45;
+      const muralWidth = 7.38;
+      f("block", oak, center, 1.58, muralZ, muralWidth, 1.67, 0.104, "plain", angle);
       if (mural)
         f("block", 0xffffff, center - side * 0.061, 1.64, muralZ, 7.24, 1.55, 0.028, mural, angle);
       f("block", stripe, side * 1.42, floor + 0.002, -depth / 2, 0.087, 0.006, depth - 3.2);
-      f("block", stripe, side * (half - 0.44), floor, -depth / 2, 0.055, 1.03, depth - 0.82);
+      const front = -0.41;
+      const back = -depth - front;
+      const muralEnd = muralZ - muralWidth / 2;
+      const skirt = birthdaySide
+        ? ([
+            [front, birthdayWallEnd, stripe],
+            [birthdayWallEnd, muralEnd, 0xc6bd9b],
+            [muralEnd, back, stripe],
+          ] as const)
+        : ([[front, back, stripe]] as const);
+      for (const [from, to, color] of skirt)
+        f("block", color, side * (half - 0.44), floor, (from + to) / 2, 0.055, 1.03, from - to);
       for (const v of room.beams)
         f("block", stripe, side * room.pier, floor + 0.21, v, 0.47, 0.96, 0.47);
       for (const [i, u] of room.columns.entries())

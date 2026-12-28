@@ -23,3 +23,14 @@ test("documented room names find the building and its floor guide", () => {
     expect(search(catalog, room, "", "").map(({ place }) => place.id)).toEqual(["library"]);
   }
 });
+
+test("the open day south reading room is searchable without claiming another playable interior", () => {
+  const guide = floorGuides.library!;
+  expect(guide.note).toContain("2026 年教学开放日，一楼南阅览室曾举办 VR 体验活动");
+  expect(guide.note).toContain("南阅览室的常设布置和馆内动线待核");
+  expect(guide.entries).toEqual([["首层模拟阅览区", "hall-library"]]);
+  for (const query of ["南阅览室", "一楼南阅览室"]) {
+    expect(locate(query)?.place.id).toBe("library");
+    expect(search(catalog, query, "", "").map(({ place }) => place.id)).toEqual(["library"]);
+  }
+});

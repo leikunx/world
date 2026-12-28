@@ -1,7 +1,9 @@
 // Walkable entrances and secondary places. Numbered places also have an
 // atlas pin, but do not create additional building footprints or stamps.
 import type { Category, District, Landmark } from "./catalog";
-import { laterBend } from "../edition";
+import { revisedGround, laterBend } from "../edition";
+import { birthdayView, facultyHall } from "../dining-places";
+import { librarySouth } from "../library-entrance-plan";
 import { forecourtStones, lionPlinth } from "../fixtures";
 import { clockPlaqueFact, sizhenExhibitNote } from "../hall-interpretation";
 import {
@@ -393,8 +395,7 @@ export const localStops: Landmark[] = [
     [
       "hall-library",
       "图书馆首层阅览区",
-      107,
-      -80.5,
+      ...librarySouth.interior,
       -68,
       -2,
       [107, 4, -84],
@@ -447,40 +448,48 @@ export const localStops: Landmark[] = [
     36,
     "南区",
     "生活",
-    [
-      "birthday",
-      "学生生日角",
-      48.36,
-      91.16,
-      88,
-      -11.8,
-      [52, 3, 91.3],
-      "学生食堂入口左转，窗边两张圆桌旁。具体位置按照片推定。",
-    ],
+    {
+      ...birthdayView,
+      id: "birthday",
+      name: "学生生日角 · 一楼漫游示意",
+      pin: [52, 3, 91.3],
+      zone: needed(birthdayView.x, birthdayView.z),
+    },
     31,
-    "生日角 学生食堂 圆桌",
+    "生日角 学生食堂 三楼 三层 3f 元宵 长寿面 圆桌",
     [47, 90.25],
     [52, 93.5],
   ),
-  stop(
-    37,
-    "南区",
-    "生活",
-    [
-      "staff-dining",
-      "教师食堂",
-      27,
-      119,
-      90,
-      0,
-      [31, 4, 119],
-      "从膳食堂西门进入。教师餐区位置及桌椅排列为场景推定。",
-    ],
-    34,
-    "教工食堂 教职工餐区",
-    [16, 119],
-    [31, 119],
-  ),
+  revisedGround
+    ? stop(
+        37,
+        "教学区",
+        "生活",
+        facultyHall,
+        34,
+        "楼外定位 学生发展中心",
+        [-45.2, -128.1],
+        [-19.5, -129.75],
+      )
+    : stop(
+        37,
+        "南区",
+        "生活",
+        [
+          "staff-dining",
+          "教师食堂",
+          27,
+          119,
+          90,
+          0,
+          [31, 4, 119],
+          "从膳食堂西门进入。教师餐区位置及桌椅排列为场景推定。",
+        ],
+        34,
+        "教工食堂 教职工餐区",
+        [16, 119],
+        [31, 119],
+      ),
   stop(
     38,
     "湖畔",
@@ -594,7 +603,7 @@ export const localStops: Landmark[] = [
     79,
     "乐诚堂北翼 北教学楼",
     [26.8, -84.5],
-    [38, -53.9],
+    revisedGround ? [38, -66] : [38, -53.9],
     [59.6, 13.7, 18.5],
   ),
   stop(
@@ -730,7 +739,7 @@ export const localStops: Landmark[] = [
     ],
     76,
     "中翼 中教学楼",
-    [38, -53.9],
+    revisedGround ? [38, -45] : [38, -53.9],
     [62, -34],
     [52, 12.1, 18.5],
   ),

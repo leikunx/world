@@ -1,11 +1,12 @@
+import { inCourtBounds, northCourtBounds, northCourtSoil, northCourtZ } from "./north-court-plan";
 import { courtTrees } from "./gym-court-plan";
-import { campusRows, poetryWallTrees, type CampusRow } from "./campus-rows";
+import { campusRows, poetryWallAddedTrees, poetryWallTrees, type CampusRow } from "./campus-rows";
 import { squareTrees, artsVerge, topSoil } from "./arts-square-plan";
 import { stepRise } from "./apron";
 import { equipment, deckLevel } from "./exercise-deck";
-import { beforeStand, earlyBend, edition, laterBend, originalPlan } from "./edition";
+import { beforeStand, earlyBend, edition, revisedGround, laterBend, originalPlan } from "./edition";
 import { rows, belts, streetSide, type Plot } from "./sports-canopy";
-import { offset, track } from "./fixtures";
+import { libraryBeds, offset, track } from "./fixtures";
 import { pitchY, inField } from "./field-plan";
 import { links, walks } from "./covered-plan";
 import { wallRoad } from "./wall-plan";
@@ -32,7 +33,10 @@ export type Tree = {
   movedToWallVerge?: boolean;
   poetryVerge?: boolean;
   courtTree?: boolean;
+  clipped?: boolean;
+  leanX?: number;
   leanZ?: number;
+  recentTrunk?: boolean;
 };
 
 // Both lake photographs show two crowns by the gable and one farther
@@ -94,13 +98,13 @@ export const beds = [
   [1, -1],
   [1, 1],
 ].map(([a, s]) => ({ x: 115.5 + a! * 16.5, z: -34 + s! * 19.8, direction: s! }));
-export const yards = [-53.9, -13.9];
+export const yards = [northCourtZ, -13.9];
 function plantings() {
   const trees: Tree[] = [];
   const r = seeded(90652);
-  function add(x: number, z: number, height: number, y = 0, slim = 1) {
+  function add(x: number, z: number, height: number, y = 0, clipped = false) {
     const h = height * (0.87 + 0.24 * r()),
-      radius = h * slim * (0.3 + 0.08 * r());
+      radius = h * (0.3 + 0.08 * r());
     if (
       inside(x, z, pond) ||
       inField(x, z) ||
@@ -111,7 +115,16 @@ function plantings() {
     )
       return;
     if (trees.some((t) => Math.hypot(t.x - x, t.z - z) < (t.r + radius) * 0.56)) return;
-    trees.push({ x, z, h, r: radius, seed: Math.floor(r() * 1e7), tone: r(), y });
+    trees.push({
+      x,
+      z,
+      h,
+      r: radius,
+      seed: Math.floor(r() * 1e7),
+      tone: r(),
+      y,
+      ...(clipped && { clipped }),
+    });
   }
   function row(x: number, z: number, u: number, v: number, n: number, h: number, spread = 0.8) {
     for (let i = 0; i < n; i++) {
@@ -120,9 +133,9 @@ function plantings() {
     }
   }
   for (const { x, z, direction } of beds) {
-    add(x - 3, z, 6.9, 0.33);
-    add(x + 2.85, z + direction * 1.3, 5.3, 0.33);
-    add(x + 4.9, z - direction * 1.14, 3.95, 0.33);
+    add(x - 3, z, 6.9, 0.33, revisedGround);
+    add(x + 2.85, z + direction * 1.3, 5.3, 0.33, revisedGround);
+    add(x + 4.9, z - direction * 1.14, 3.95, 0.33, revisedGround);
   }
   for (const v of yards)
     for (const s of [-1, 1]) {
@@ -400,6 +413,105 @@ function landscape() {
   }
   return all;
 }
-export const trees = landscape();
+const planted = landscape();
+// Keep the historical generated stems for old save validation. Filter only
+// the north quadrangle's own row and retain the RNG sequence campus-wide.
+export const previousNorthCourtTrees = revisedGround
+  ? planted.filter((t) => !t.plot && t.y === 0.21 && inCourtBounds(t.x, t.z, northCourtBounds))
+  : [];
+const northCourtTreeSet = new Set(previousNorthCourtTrees);
+
+// ad330a4c531a and the two views from the west show scattered rounded
+// crowns in the west bed, a taller central tree, and denser groups to
+// the east. Compare the crown spread with 9d748ff9267e and 76f289611266.
+// Keep all stem positions and heights for collision and save compatibility.
+const courtClumps = [
+  // West bed, from the larger crown in the south to the lower north rows.
+  [
+    [17.4, -50.45, 5.45, 1.9, 0.53],
+    [24.2, -50.1, 2.85, 1.6, 0.36],
+    [18.2, -54.6, 1.1, 0.88, 0.18],
+    [23.5, -54.8, 1.05, 0.65, 0.53],
+    [14.3, -51, 1.25, 0.76, 0.42],
+  ],
+  // Centre bed, keeping the ends and the cross aisle clear.
+  [
+    [41.35, -57.4, 5.7, 1.82, 0.57],
+    [34.4, -60.7, 1.3, 0.88, 0.4],
+    [44.8, -60.5, 1.5, 0.92, 0.18],
+    [35.2, -51.2, 1.15, 0.75, 0.48],
+    [45.1, -51, 1.3, 0.9, 0.32],
+  ],
+  // Eastern beds within the current geometry, with an open cross aisle.
+  [
+    [55.8, -61.65, 5.8, 1.65, 0.39],
+    [56.1, -57.9, 5.1, 1.76, 0.47],
+    [53.6, -55.7, 1.3, 0.82, 0.53],
+  ],
+  // The registered aerial views show a broad west crown and foliage
+  // nearer the south bed's north edge. Keep both crowns inside the bed
+  // so the gray cross aisle and the east arcade stay clear.
+  [
+    [54.1, -45.43, 6.2, 1.35, 0.45],
+    [56.53, -45.41, 5.61, 1.29, 0.25, { leanZ: -0.3 }],
+  ],
+] as const;
+export const northCourtTrees: readonly Tree[] = revisedGround
+  ? courtClumps.flatMap((clump, bed) =>
+      clump.map(([x, z, h, r, tone, pose], index) => ({
+        x,
+        z,
+        h,
+        r,
+        tone,
+        y: northCourtSoil,
+        seed: 140001 + bed * 10 + index,
+        ...pose,
+      })),
+    )
+  : [];
+// The east arm has low planting in the aerial view. Use compact crowns
+// beside the arcade, clear of the aisle and the two exposed bases.
+export const northCourtEastTrees: readonly Tree[] = revisedGround
+  ? [
+      { x: 60.22, z: -55.72, h: 2.95, r: 0.59, tone: 0.44, seed: 140041, y: northCourtSoil },
+      { x: 62.16, z: -55.72, h: 2.45, r: 0.58, tone: 0.57, seed: 140042, y: northCourtSoil },
+      { x: 63.6, z: -55.53, h: 1.83, r: 0.38, tone: 0.31, seed: 140043, y: northCourtSoil },
+    ]
+  : [];
+// cb9e777db648 and b0f471ef9cdc show dark clipped crowns behind the low
+// planting. Reuse the four existing round beds and their walk blockers.
+// The crown dimensions and stem positions within the beds are estimates.
+export const archTrees: Tree[] = [-1, 1].flatMap((side) =>
+  libraryBeds(side).map(({ x, z, crown }, index) => ({
+    x,
+    z,
+    h: crown * 2.32,
+    r: crown * 1.13,
+    y: 0.3,
+    seed: 340210 + index + (side > 0 ? 2 : 0),
+    tone: index === 0 ? 0.33 : 0.57,
+    clipped: true,
+  })),
+);
+// 069 and 070. The crowns in e50a70cacbff and 24ba3fa3bc09 leave open
+// ground between the teaching wings and the side doors. The obscured
+// stem sites and crown dimensions are estimated within the grassy pockets.
+export const westLinkTrees: readonly Tree[] = revisedGround
+  ? [
+      { x: 74.45, z: -77.9, h: 6.35, r: 2.05, seed: 69031, tone: 0.24, y: 0, recentTrunk: true },
+      { x: 73.85, z: 9.85, h: 6.58, r: 1.94, seed: 70031, tone: 0.53, y: 0, recentTrunk: true },
+    ]
+  : [];
+export const trees = revisedGround
+  ? [
+      ...planted.filter((tree) => !northCourtTreeSet.has(tree)),
+      ...poetryWallAddedTrees,
+      ...northCourtTrees,
+      ...northCourtEastTrees,
+      ...archTrees,
+      ...westLinkTrees,
+    ]
+  : planted;
 export const photoTrees = trees.filter((t) => t.plot);
 export const streetTrees = photoTrees.filter((t) => streetSide(t.plot!));

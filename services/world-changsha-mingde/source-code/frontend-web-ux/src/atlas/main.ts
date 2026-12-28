@@ -1,4 +1,5 @@
-import { beforeStand, edition, editionQuery } from "../edition";
+import { beforeStand, edition, editionQuery, revisedGround } from "../edition";
+import { isChengdeReserveSearch } from "../chengde-floors";
 import "./atlas.css";
 import * as T from "three";
 import { onSite } from "../district/extent";
@@ -24,7 +25,7 @@ import { picker, groundPicker } from "./picking";
 import { directory, drawings } from "./directory";
 import { fronts } from "./elevation-list";
 import {
-  clockPlaqueHref,
+  clockPlaqueWalkHref,
   clockPlaqueLabel,
   clockPlaquePlace,
   isClockPlaqueSearch,
@@ -233,7 +234,7 @@ export async function openCampus() {
         if (value !== null) u.searchParams.set(key, value);
       }
     const query = u.searchParams;
-    if (edition) query.set("edition", edition);
+    for (const [name, value] of new URLSearchParams(editionQuery)) query.set(name, value);
     if (model === "sandbox")
       query.set("mode", underscore && params.get("mode") !== "sandbox" ? "sandsandbox" : "sandbox");
     if (district) {
@@ -316,9 +317,11 @@ export async function openCampus() {
     pick.select(topic || l.alternate ? undefined : l);
     const gate = l.category === "校门" && !topic;
     el("name").textContent = topic?.name ?? l.place.name;
+    const outsideDining = revisedGround && l.place.id === "staff-dining";
     const inside =
       l.category === "室内" ||
-      ["birthday", "nutrition", "staff-dining", "student-dining"].includes(l.place.id);
+      (!outsideDining &&
+        ["birthday", "nutrition", "staff-dining", "student-dining"].includes(l.place.id));
     const closeUp =
       !topic &&
       (inside ||
@@ -328,11 +331,13 @@ export async function openCampus() {
         ));
     const kind = topic
       ? "专题定位"
-      : inside
-        ? "室内 · 进入漫游可看内景"
-        : l.detail
-          ? "近景"
-          : l.category;
+      : outsideDining
+        ? "楼外定位"
+        : inside
+          ? "室内 · 进入漫游可看内景"
+          : l.detail
+            ? "近景"
+            : l.category;
     el("areaTitle").textContent = l.area + " · " + kind;
     el("note").textContent = atGate()
       ? "从书香路穿过东门，沿东广场望向乐诚堂钟楼。" +
@@ -368,7 +373,9 @@ export async function openCampus() {
     const teaching = !topic && ["clock", "garden"].includes(l.place.id);
     el("classroom").hidden = el("gallery").hidden = !teaching;
     const dining = !topic && l.place.id === "dining";
-    el("studentDining").hidden = el("staffDining").hidden = !dining;
+    el("studentDining").hidden = !dining;
+    el("staffDining").hidden = revisedGround ? !!topic || l.place.id !== "international" : !dining;
+    el("westDining").hidden = !dining || !revisedGround;
     el("focus").hidden = dining;
     const hall = el<HTMLAnchorElement>("hallDoor");
     const id = l.place.id;
@@ -389,7 +396,7 @@ export async function openCampus() {
     const plaqueDoor = !topic && id === "passage" && !plaqueView;
     hall.hidden = !door && !plaqueDoor;
     if (plaqueDoor) {
-      hall.href = clockPlaqueHref;
+      hall.href = clockPlaqueWalkHref;
       hall.textContent = edition ? clockPlaqueLabel(edition) : "从前坪看主拱";
     } else if (door) {
       hall.href = "/?place=" + door[0] + editionQuery;
@@ -398,10 +405,16 @@ export async function openCampus() {
     el("middleDorm").hidden = el("southDorm").hidden = !!topic || id !== "dorm";
     const enter = el<HTMLAnchorElement>("enter");
     const enterLabel =
-      plaqueView && edition ? clockPlaqueLabel(edition) : gate ? "从此门漫游" : "进入漫游";
+      plaqueView && edition
+        ? clockPlaqueLabel(edition)
+        : gate
+          ? "从此门漫游"
+          : outsideDining
+            ? "到楼外步道"
+            : "进入漫游";
     enter.innerHTML = enterLabel + " " + icon("arrow");
     if (plaqueView) {
-      enter.href = clockPlaqueHref;
+      enter.href = clockPlaqueWalkHref;
       return;
     }
     const link = new URL("/", location.origin);
@@ -411,7 +424,8 @@ export async function openCampus() {
     // selected interior angle explicitly instead of falling back outside.
     if (angle || (l.no && l.no >= 30)) link.searchParams.set("angle", String(angle + 1));
     if (closeUp) link.searchParams.set("view", "first");
-    if (edition) link.searchParams.set("edition", edition);
+    for (const [name, value] of new URLSearchParams(editionQuery))
+      link.searchParams.set(name, value);
     enter.href = link.href;
   }
   function size() {
@@ -834,6 +848,10 @@ export async function openCampus() {
     () => selected,
     (l, query) => {
       choose(l, undefined, l.no === 30 && isClockPlaqueSearch(query) ? "plaque" : 0);
+      if (l.place.id === "chengde" && isChengdeReserveSearch(query)) {
+        void openRelief("floors");
+        return;
+      }
       if (legacy && l.area !== "周边街区") void switchModel("sandbox");
     },
     () => district,

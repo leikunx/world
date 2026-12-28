@@ -140,7 +140,7 @@ export function panels(st: State, actions: Actions) {
         (p.id === "clock" || p.id === "garden"
           ? '<div class="school-links"><button id="passage">穿连廊</button><button id="stairs">走楼梯</button><button id="classroom">进教室</button></div>'
           : p.id === "walk"
-            ? `<div class="school-links"><a href="/?place=academicians${editionQuery}">院士墙</a><a href="/?place=covered-walk${editionQuery}">从教室沿长廊走到食堂 →</a></div>`
+            ? `<div class="school-links"><a href="/?place=academicians${editionQuery}">院士墙</a><a href="/?place=covered-walk${editionQuery}">从教室沿长廊走到食堂（一楼漫游） →</a></div>`
             : p.id === "lake"
               ? `<div class="school-links"><a href="/?place=chuci${editionQuery}">楚辞亭</a><a href="/?place=lake-walk${editionQuery}">过桥走石阶</a><a href="/?place=lake-ramp${editionQuery}">过桥走坡道</a></div>`
               : p.id === "gate"

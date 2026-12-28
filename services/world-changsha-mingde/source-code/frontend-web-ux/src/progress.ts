@@ -1,5 +1,10 @@
-import { landscapeRevision } from "./edition";
-import { readSave, saveKey, type State } from "./navigation";
+import {
+  interiorCollisionRevision,
+  landscapeRevision,
+  libraryEntryRevision,
+  sizhenRoofRevision,
+} from "./edition";
+import { readSave, savedWalk, saveKey, type State } from "./navigation";
 
 export function combinedVisits(current: State, other: State) {
   return Array.from(new Set([...other.visited, ...current.visited]));
@@ -42,7 +47,9 @@ export function progress(
     clearTimeout(timer);
     timer = undefined;
     try {
-      const latest = readSave(localStorage.getItem(saveKey));
+      // A light or stamp save upgrades the latest pose even if this tab
+      // has stayed still. Carry over the entrance turn before tagging it.
+      const latest = readSave(savedWalk(localStorage), { adjustLibraryHeading: !pose });
       // An intermediate foot height can be below the campus flight datum.
       // A reload during an approach resumes at the checked endpoint.
       const target = destination?.();
@@ -56,7 +63,15 @@ export function progress(
       }
       localStorage.setItem(
         saveKey,
-        JSON.stringify({ v: 1, layout: 6, landscape: landscapeRevision, ...result }),
+        JSON.stringify({
+          v: 1,
+          layout: 6,
+          landscape: landscapeRevision,
+          libraryEntry: libraryEntryRevision,
+          interiors: interiorCollisionRevision,
+          sizhenRoof: sizhenRoofRevision,
+          ...result,
+        }),
       );
     } catch {
       // Private browsing and storage quotas should not interrupt a walk.

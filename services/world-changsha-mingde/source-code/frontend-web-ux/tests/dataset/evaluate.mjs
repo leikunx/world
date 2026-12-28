@@ -1,7 +1,6 @@
 // Final evidence join. Every registered check starts unverified. A client
 // run has to supply raw telemetry for each direction, not just a pass flag.
 // Human readings must cite a saved capture and observations on this build.
-import { edition } from "../../src/edition";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync } from "node:fs";
 import { join, resolve, relative, isAbsolute } from "node:path";
@@ -13,11 +12,10 @@ import {
 } from "../../../sculta/tests/compare-dataset.mjs";
 import { clientDigest, digest } from "./client-digest.mjs";
 import { routes } from "./routes.mjs";
-import { judge } from "./replay.mjs";
+import { judge, replayEdition as layout, replayExperiment } from "./replay.mjs";
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
 const output = (path, data) => writeFileSync(path, JSON.stringify(data, null, 2) + "\n");
 const composite = (r) => r.地点 + "-" + r.编号;
-const layout = edition || "photo";
 export function readForm(file, client) {
   const form = read(file);
   assert.equal(form.edition, layout, "Wrong observation edition");
@@ -69,6 +67,7 @@ export function humanRecords(observations, c, folder) {
 export function gatherWalking(liveDir, client) {
   const logged = read(join(liveDir, "replay.json"));
   assert.equal(logged.edition, layout, "Wrong campus edition");
+  assert.equal(logged.experiment, replayExperiment, "Wrong route experiment");
   assert.equal(logged.build, client, "Route test was run on a different build");
   const report = uniqueMap(logged.results, (x) => x.id);
   const runs = new Map();

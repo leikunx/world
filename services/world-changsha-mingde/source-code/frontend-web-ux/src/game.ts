@@ -1,6 +1,8 @@
 import { startTelemetry } from "@libraries/telemetry";
 import "./world.css";
-import { initial, jump, readSave, saveKey, type State } from "./navigation";
+import { revisedGround } from "./edition";
+import { diningArrival, staffDiningArea } from "./dining-places";
+import { faceLibraryApproach, initial, jump, readSave, savedWalk, type State } from "./navigation";
 import { visitSchool } from "./school-walk";
 import { findPlace, gallery, type Place } from "./site";
 import { culturalStops } from "./cultural-stops";
@@ -8,10 +10,10 @@ import { onSite, setStreets } from "./district/extent";
 
 const boot = document.getElementById("boot")!;
 
-async function loadState(restore: boolean) {
+async function loadState(restore: boolean, onEntry: () => void) {
   let raw: string | null, saved;
   try {
-    raw = localStorage.getItem(saveKey);
+    raw = savedWalk(localStorage);
     saved = raw ? JSON.parse(raw) : undefined;
   } catch {
     return initial();
@@ -26,7 +28,9 @@ async function loadState(restore: boolean) {
       );
     setStreets((await import("./district/plan")).streetMap);
   }
-  return readSave(raw) ?? initial();
+  const resumed = readSave(raw);
+  if (restore && resumed && faceLibraryApproach(resumed, saved)) onEntry();
+  return resumed ?? initial();
 }
 
 type Travel = { place?: Place; walk?: boolean };
@@ -56,7 +60,7 @@ async function review(st: State, sheet: Place) {
 export async function run() {
   const params = new URLSearchParams(location.search);
   const key = params.get("gate") === "east" ? "gate" : params.get("gate") || params.get("place");
-  const dining = key === "birthday" || key === "student-dining" || key === "staff-dining";
+  const dining = key ? diningArrival(key) : undefined;
   let requested =
     visitSchool(key, Number(params.get("floor")), params.get("wing"), Number(params.get("room"))) ??
     findPlace(key);
@@ -94,7 +98,7 @@ export async function run() {
   let walkTo: Place | undefined;
   const route = params.get("route");
   if (!key && route && !params.has("sheet") && !params.has("land") && !params.has("fly")) {
-    const trip = (await import("./trails")).trailTrip(route, params.get("reverse") === "1");
+    const trip = (await import("./trails")).trailTrip(route, params.get("reverse") === "1", true);
     if (trip) {
       requested = trip.start;
       walkTo = trip.dest;
@@ -119,10 +123,8 @@ export async function run() {
     }
   }
   if (dining && !arrival) {
-    const { birthdayView, studentHall, facultyHall } = await import("./dining-places");
-    requested =
-      key === "birthday" ? birthdayView : key === "student-dining" ? studentHall : facultyHall;
-    arrival = { place: requested, area: "南区 · 膳食堂" };
+    arrival = dining;
+    requested = dining.place;
   }
   if (key === gallery.id) {
     requested = gallery;
@@ -140,7 +142,7 @@ export async function run() {
     arrival = { place: requested, area: requested.zone === "west" ? "运动区" : "校园" };
   const sheet = findPlace(params.get("sheet"));
   let target: import("./landing").Landing | undefined;
-  let notice: string | undefined;
+  let notice = revisedGround && requested?.id === "staff-dining" ? staffDiningArea : undefined;
   if (!key && !sheet && (params.has("land") || params.has("fly"))) {
     const { readTarget, resolveTarget } = await import("./landing");
     const point = readTarget(params);
@@ -150,7 +152,9 @@ export async function run() {
       notice = "附近有遮挡，已移到最近的空地";
     else notice = target.flying ? "已飞到所选位置 · F 降落" : "已到达所选落点";
   }
-  const st = await loadState(!target && !requested && !sheet?.sheet);
+  const st = await loadState(!target && !requested && !sheet?.sheet, () => {
+    notice = "图书馆南门在东侧，已转向入口方向";
+  });
   if (target) Object.assign(st, target);
   if (requested) jump(st, requested);
   if (params.has("time")) st.dusk = params.get("time") === "dusk";

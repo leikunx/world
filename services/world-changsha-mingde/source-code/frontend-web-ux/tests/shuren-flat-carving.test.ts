@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Color, MeshLambertMaterial, Vector3 } from "three";
-import { edition } from "../src/edition";
+import { edition, revisedGround } from "../src/edition";
 import { Builder, type Library } from "../src/kit";
 import { allowed, footstep, initial } from "../src/navigation";
 import { flatCarving } from "../src/shuren-exhibition";
@@ -49,7 +49,10 @@ test("the current side-wall texture sets green excerpts right to left with the s
       for (const line of tablets[1].lines) {
         const column = ink.slice(consumed, consumed + line.length);
         const { x } = column[0]!;
-        expect(x).toBeLessThan(previous);
+        if (revisedGround && line === "蔡元培") {
+          expect(x).toBe(previous);
+          expect(column[0]!.y).toBeGreaterThan(ink[consumed - 1]!.y);
+        } else expect(x).toBeLessThan(previous);
         for (const [i, glyph] of column.entries()) {
           const green = new Color(glyph.color);
           expect(green.g).toBeGreaterThan(green.r);

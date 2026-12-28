@@ -1,9 +1,11 @@
+import { revisedGround } from "./edition";
 import type { Builder } from "./kit";
 import {
   masts,
   planters,
   plinth,
   courtKerbs,
+  flagReliefParts,
   kerbWidth,
   kerbTop,
   westLaneJoin,
@@ -40,6 +42,7 @@ function hangingFlag(b: Builder, x: number, y: number, z: number, blue: boolean)
     );
   }
 }
+
 export function flagStand(b: Builder) {
   if (!masts.length) return;
   const { x, y, z, w, d } = plinth;
@@ -56,9 +59,14 @@ export function flagStand(b: Builder) {
   }
   for (const bed of planters) {
     const { x, z, w, d } = bed;
-    b.box(0x868781, x, 0.058, z, w, 0.223, d);
+    const middleBed = revisedGround && z === plinth.z;
+    const hedgeX = x + (middleBed ? w * 0.16 : 0);
+    b.box(revisedGround ? 0x596260 : 0x868781, x, 0.058, z, w, 0.223, d);
     b.box(0x565544, x, 0.264, z, w - 0.13, 0.053, d - 0.16);
-    b.box(0x475936, x, 0.313, z, w - 0.21, 0.39, d - 0.24);
+    b.box(0x475936, hedgeX, 0.313, z, middleBed ? w * 0.57 : w - 0.21, 0.39, d - 0.24);
+    // The middle bed has a low clipped face in front of the taller hedge.
+    // Keep both layers inside the existing planter footprint.
+    if (middleBed) b.box(0x4d6948, x - w * 0.2, 0.315, z, w * 0.46, 0.248, d - 0.18);
     const n = Math.round(d / 0.65);
     for (let k = 0; k < n; k++) {
       const u = (k + 0.5) / n;
@@ -66,15 +74,17 @@ export function flagStand(b: Builder) {
       b.add(
         "bead",
         k % 2 ? 0x54733b : 0x607f3c,
-        x + 0.05 * side,
+        hedgeX + 0.05 * side,
         0.45,
         z + (u - 0.5) * (d - 0.2),
-        w - 0.14,
+        middleBed ? w * 0.57 : w - 0.14,
         0.48 + 0.055 * side,
         0.91,
       );
     }
   }
+  for (const { color, x, y, z, w, h, d, yaw } of flagReliefParts)
+    b.box(color, x, y, z, w, h, d, yaw);
 }
 export function westCourt(b: Builder) {
   if (!masts.length) return;

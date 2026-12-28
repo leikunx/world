@@ -27,6 +27,9 @@ function buildings(l: Landmark): Parcel[] {
       return [["乐诚堂北翼"], ["乐诚堂中翼"], ["乐诚堂南翼"], [forecourt, id], [arcade, id]];
     case "chengde":
       return [["成德楼北翼"], ["成德楼南翼"], [arcade, id]];
+    case "international":
+      // The 013 scene group retains its original name across campus editions.
+      return [["国际部"]];
     case "middle-wing":
       return laterBend ? [[l.place.name], [forecourt, id]] : [[l.place.name]];
     case "arts":

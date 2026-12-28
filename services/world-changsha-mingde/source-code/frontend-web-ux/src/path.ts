@@ -1,3 +1,4 @@
+import { revisedGround } from "./edition";
 import { type Point, type Place, places } from "./site";
 import { allowed, obstacles, type State } from "./navigation";
 
@@ -142,6 +143,12 @@ export function path(from: Point, to: Point): Point[] | undefined {
 }
 // Keep the standard circuit on the planted paths, with deliberate crossings
 // under the tower and over the lake. From elsewhere use the nearest open way.
+const northWalk: Point[] = [
+  [62, -34],
+  [62, -50.5],
+  [49.6, -50.5],
+  [49.6, -66],
+];
 const trails: Record<string, Point[]> = {
   library: [[116, -45]],
   lake: [
@@ -158,12 +165,9 @@ const trails: Record<string, Point[]> = {
     [87, -61],
     [87, -34],
     [60, -34],
-    [60, -53.9],
+    ...(revisedGround ? northWalk : [[60, -53.9] as Point]),
   ],
-  track: [
-    [0, -53.9],
-    [-53, -53.9],
-  ],
+  track: [...(revisedGround ? [[0, -66] as Point] : []), [0, -53.9], [-53, -53.9]],
   gym: [
     [-59, -9],
     [-53, -4.5],

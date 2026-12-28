@@ -1,14 +1,14 @@
 import { courtFace, insetRoof } from "./school-eaves";
 import { artSquare, artReturn } from "./arts-square";
-import { edition as comparisonEdition, laterBend } from "./edition";
+import { edition as comparisonEdition, laterBend, revisedGround } from "./edition";
 import { middleCourt } from "./west-court-plan";
 import { schoolOf } from "./school-plan";
-import { splitGable } from "./middle-wing";
+import { middleWingRoof, splitGable } from "./middle-wing";
 import { dacaiRoof } from "./dacai-roof";
 import { ceiling, opening, rearBays } from "./shuren-plan";
 import { shurenCanopy } from "./shuren-shell";
 import { coveredWalk } from "./covered-walk";
-import { doorHalf, sideDoors } from "./covered-plan";
+import { doorHalf, sideDoors, wallRuns } from "./covered-plan";
 import { artFoyer, artRoom } from "./hall-art";
 import { artCeiling } from "./hall-plan";
 import { residenceCeiling, residenceStorey } from "./dorm-plan";
@@ -17,9 +17,21 @@ import { diningShell } from "./dining";
 import { diningRoof } from "./dining-roof";
 import { diningCeiling } from "./dining-plan";
 import { libraryRoof } from "./library-roof";
+import {
+  librarySouthBrickWindows,
+  librarySouthEntrance,
+  librarySouthPortal,
+  librarySouthUpperWindows,
+} from "./library-entrance";
+import {
+  libraryBrickBand,
+  libraryLowerBays,
+  libraryPorchColumns,
+  librarySouth,
+} from "./library-entrance-plan";
 import { facadePlan, gallery as gPlan, linkSection, porchPlan } from "./gallery-plan";
 import { residenceEnd } from "./north-residence";
-import { residenceGable, residenceGableSide } from "./residence-end";
+import { residenceGable, residenceGableSides } from "./residence-end";
 import { residenceRoof } from "./residence-roof";
 import { dormShell, gallerySide, porchCore } from "./gallery";
 import { connections, linkSupports, southGate } from "./fixtures";
@@ -50,14 +62,15 @@ function pitchedRoof(
   rise: number,
   gable: number,
   outer = true,
-  steppedEnd = 0,
+  steppedEnds: readonly number[] = [],
+  roofTint = 0x969498,
 ) {
   b.box(0x876d59, x, h - 0.16, z, w + 0.79, 0.21, d + 1.23);
   b.box(porcelain, x, h + 0.03, z, w + 1.39, 0.41, d + 1.57);
-  b.add("gable", 0x969498, x, h + 0.42, z, w + 0.62, rise, d + 1.01, 0, "roof");
+  b.add("gable", roofTint, x, h + 0.42, z, w + 0.62, rise, d + 1.01, 0, "roof");
   b.add("roofRidge", 0x77767b, x, h + rise + 0.38, z, w + 0.91, 0.28, 0.43);
   for (const side of outer ? [-1, 1] : [1]) {
-    if (side === steppedEnd) continue;
+    if (steppedEnds.includes(side)) continue;
     const u = x + side * w * 0.5;
     b.add(
       "gable",
@@ -122,34 +135,41 @@ export function classroom(b: Builder, wing: Wing, index: number) {
     decorated = library || name === "四箴堂";
   const { bays, home, photoHall } = facadePlan(wing);
   const span = w / bays;
-  const annex = library ? span * 4 : 0;
+  const libraryPortal = library && revisedGround;
+  const brickBandFloor = 2 * fh + 0.34;
+  const brickBandSoffit = brickBandFloor - libraryBrickBand.soffitOffset;
+  const annex = library ? span * libraryLowerBays : 0;
   const step = w / 2 - annex;
   const eastHeight = library ? h - fh : h;
   const rise = Math.max(1.2, Math.min(2.3, d * 0.129));
-  const steppedEnd = laterBend && home ? residenceGableSide(name) : 0;
+  const steppedEnds = laterBend && home ? residenceGableSides(name, revisedGround) : [];
   if (kind === "class") {
     teachingWing(b, wing);
     if (laterBend && name === "达材楼") {
       dacaiRoof(b, x, z, w, d, h, rise);
     } else if (laterBend && name === middleCourt) {
       const p = schoolOf(wing);
-      const inset = 2.37;
-      pitchedRoof(
-        b,
-        x + inset / 2,
-        (p.face + p.rear) / 2,
-        w - inset,
-        p.rear - p.face,
-        h,
-        1.2,
-        brick,
-        false,
-      );
+      if (revisedGround) middleWingRoof(b, p);
+      else {
+        const inset = 2.37;
+        pitchedRoof(
+          b,
+          x + inset / 2,
+          (p.face + p.rear) / 2,
+          w - inset,
+          p.rear - p.face,
+          h,
+          1.2,
+          brick,
+          false,
+        );
+      }
       splitGable(b, p);
     } else if (courtFace(schoolOf(wing))) {
       const roof = insetRoof(schoolOf(wing));
       pitchedRoof(b, x, roof.z, w, roof.depth, h, rise, brick);
-    } else pitchedRoof(b, x, z, w, d, h, rise, brick);
+    } else
+      pitchedRoof(b, x, z, w, d, h, rise, revisedGround && name === "国际部" ? porcelain : brick);
     return;
   }
   const dining = name === "膳食堂";
@@ -210,7 +230,9 @@ export function classroom(b: Builder, wing: Wing, index: number) {
       rise,
       decorated ? porcelain : brick,
       true,
-      steppedEnd,
+      steppedEnds,
+      // The aerials show a cooler gray. Light gives the two slopes their contrast.
+      revisedGround && name === "教师公寓" ? 0x999ca1 : undefined,
     );
     if (library)
       pitchedRoof(b, x + step + annex / 2, z, annex, d, eastHeight, rise, porcelain, false);
@@ -232,7 +254,7 @@ export function classroom(b: Builder, wing: Wing, index: number) {
     f("block", brick, 0, sill, -0.24, d, endHeight - sill, 0.61, "brick");
     for (const sign of [-1, 1])
       f("block", porcelain, sign * (d * 0.5 - 0.32), 0, 0.07, 0.47, endHeight, 0.44);
-    if (side === steppedEnd) {
+    if (steppedEnds.includes(side)) {
       residenceGable(b, wing, h, rise, side);
       continue;
     }
@@ -311,7 +333,8 @@ export function classroom(b: Builder, wing: Wing, index: number) {
       continue;
     }
     const facing = decorated && (library ? side === 1 : side === -1);
-    // The porch opening replaces the central bays at ground level.
+    const entryOffset = facing && library ? librarySouth.offset : 0;
+    // The porch opening replaces its overlapping bays at ground level.
     for (let i = 0; i < bays; i++) {
       const t = (i + 0.5) * span - w / 2;
       if (!visible(index, x + t * side, z + side * (d / 2 + 0.3))) continue;
@@ -320,30 +343,54 @@ export function classroom(b: Builder, wing: Wing, index: number) {
       const centre =
         photoHall && (Math.abs(t) < span * 1.25 || (!facing && t > 0 && t < span * 2.25));
       const half = centre ? opening : porchPlan.half;
-      const lobby = facing && Math.abs(t) - span / 2 < half;
+      const lobby = facing && Math.abs(t - entryOffset) - span / 2 < half;
       const base = centre ? ceiling : lobby ? porchPlan.soffit : bottom;
       const lower = t * side > step;
+      const brickBay = library && facing && lower && x + t < libraryBrickBand.east;
       const bayHeight = lower ? eastHeight : h;
       const post = t - span / 2 + 0.14;
-      const start =
-        photoHall && Math.abs(post) < 4.48
-          ? ceiling
-          : dining || art
-            ? bottom
-            : facing && Math.abs(post) < 3
-              ? 4.5
-              : 0;
       f("block", brick, t, base, recess - 0.17, span, bayHeight - base, 0.34, "brick");
-      f(
-        "block",
-        decorated ? 0xc9bdad : porcelain,
-        post,
-        start,
-        0.04,
-        decorated ? 0.54 : 0.35,
-        bayHeight - start,
-        0.61,
-      );
+      if (libraryPortal && facing && Math.abs(post - entryOffset) <= span + 0.15) {
+        // Let the continuous upper glazing span both bays. Retain the
+        // outer jambs where the ordinary posts overlap the adjoining bays.
+        for (const [a, end] of wallRuns(
+          post - 0.27,
+          post + 0.27,
+          entryOffset,
+          span - libraryBrickBand.jambInset,
+        )) {
+          if (end <= a) continue;
+          f(
+            "block",
+            0xc9bdad,
+            (a + end) / 2,
+            brickBandSoffit,
+            0.04,
+            end - a,
+            bayHeight - brickBandSoffit,
+            0.61,
+          );
+        }
+      } else {
+        const start =
+          photoHall && Math.abs(post) < 4.48
+            ? ceiling
+            : dining || art
+              ? bottom
+              : facing && Math.abs(post - entryOffset) < 3
+                ? 4.5
+                : 0;
+        f(
+          "block",
+          decorated ? 0xc9bdad : porcelain,
+          post,
+          start,
+          0.04,
+          decorated ? 0.54 : 0.35,
+          bayHeight - start,
+          0.61,
+        );
+      }
       for (let floor = dining || art ? 1 : 0; floor < (lower ? n - 1 : n); floor++) {
         const y = floor * fh + 0.34;
         const ww = span - 0.74;
@@ -362,9 +409,11 @@ export function classroom(b: Builder, wing: Wing, index: number) {
         }
         if (lobby && floor === 0) {
           // Close just the sides of the bay. The glass leaves sit in the void.
-          const remnant = Math.abs(t) + span / 2 - half;
-          if (remnant > 0) {
-            const u = Math.sign(t) * (half + remnant / 2);
+          if (libraryPortal && brickBay) continue;
+          for (const [a, b] of wallRuns(t - span / 2, t + span / 2, entryOffset, half)) {
+            const remnant = b - a;
+            if (remnant <= 0) continue;
+            const u = (a + b) / 2;
             f(
               "block",
               0xa9937f,
@@ -384,7 +433,8 @@ export function classroom(b: Builder, wing: Wing, index: number) {
           }
           continue;
         }
-        if (library && facing && lower && floor === 2 && t < step + 2 * span) {
+        if (libraryPortal && brickBay && floor > 0) continue;
+        if (brickBay && floor === 2) {
           // Shallow red reading bay on the stepped wing in the plaza panorama.
           f("block", 0xaf533d, t, y - 0.18, 0.014, span, 3.49, 0.787, "brick");
           f("block", porcelain, t, y - 0.33, 0.171, span, 0.21, 0.55);
@@ -410,6 +460,12 @@ export function classroom(b: Builder, wing: Wing, index: number) {
     f("block", porcelain, w / 2 - 0.13, 0, 0.04, 0.38, side === 1 ? eastHeight : h, 0.61);
     for (let k = 1; k < n; k++) {
       const offset = k === n - 1 ? annex : 0;
+      if (libraryPortal && facing && (k === 1 || k === 3)) {
+        // Leave the portal and its upper glazing clear of the floor bands.
+        for (const [a, end] of wallRuns(-w / 2, w / 2, entryOffset, span))
+          f("block", 0xb9a897, (a + end) / 2, k * fh + 0.2, -0.08, end - a, 0.16, 0.66);
+        continue;
+      }
       if (photoHall && k === 1) {
         for (const sign of [-1, 1]) {
           const inset = !facing && sign > 0 ? span * rearBays : span;
@@ -439,7 +495,16 @@ export function classroom(b: Builder, wing: Wing, index: number) {
     }
     if (facing) {
       if (photoHall) shurenCanopy(b);
-      else porch(b, f, name);
+      else {
+        const entrance = entryOffset ? facade(b, librarySouth.x, librarySouth.face, 0) : f;
+        if (libraryPortal) {
+          const entranceSpan = libraryBrickBand.east - libraryBrickBand.west;
+          librarySouthBrickWindows(entrance, entranceSpan, brickBandFloor);
+          librarySouthUpperWindows(entrance, entranceSpan, eastHeight);
+          librarySouthPortal(entrance, entranceSpan, brickBandSoffit, b.low);
+        }
+        porch(b, entrance, name);
+      }
       // Recessed drainpipes at the edge of the terminal piers.
       for (const e of [-1, 1]) {
         const u = e * (w / 2 - 0.73);
@@ -457,41 +522,9 @@ export function classroom(b: Builder, wing: Wing, index: number) {
 }
 function porch(b: Builder, f: Facade, name: string) {
   const library = name === "图书馆";
-  for (const side of [-1, 1]) {
-    for (const col of [3.5, 6.4]) {
-      f(
-        "pillar",
-        library ? porcelain : 0xb46b50,
-        col * side,
-        0.12,
-        2.11,
-        0.66,
-        4.39,
-        0.66,
-        library ? "stone" : "brick",
-      );
-      f("coping", porcelain, col * side, 4.02, 2.11, 0.85, 0.39, 0.85);
-      f("block", 0xbfb19c, col * side, 0.54, 2.11, 0.76, 0.145, 0.76);
-      f("coping", grey, col * side, 0.13, 2.11, 0.88, 0.44, 0.87);
-    }
-  }
-  f("block", porcelain, 0, 4.4, 1, 15, 0.55, 4.6, "stone");
-  if (library) {
-    f("hip", 0x67676c, 0, 4.92, 1, 15.63, 1.28, 4.91, "roof");
-    f("roofRidge", 0x535860, 0, 6.17, 1, 10.1, 0.19, 0.29);
-    for (let i = -5; i <= 5; i++) f("block", 0x814a33, i * 1.32, 4.157, 1, 0.093, 0.246, 4.63);
-  } else {
-    f("coping", porcelain, 0, 4.93, 1, 15.41, 0.23, 4.77);
-    f("block", 0x8b4d3e, 0, 5.14, 1, 14.87, 0.6, 4.4, "brick");
-    f("block", porcelain, 0, 5.71, 1, 15.1, 0.16, 4.61);
-  }
-  for (const side of [-1, 1]) {
-    f("coping", 0xfcecd4, side * 2.97, 4.29, 1.31, 0.64, 0.14, 0.64, "lantern");
-  }
-  const y = library ? 4.06 : 4.64;
-  f("block", 0x99643e, 0, y - 0.08, 3.44, 4.55, 1.13, 0.21);
+  const libraryPortal = library && revisedGround;
   const plaque = inscription(name, library ? "#784231" : "#3d4239", "#f9d891");
-  f("block", 0xffffff, 0, y, 3.56, 4.34, 1, 0.085, plaque);
+  if (!libraryPortal) porchFront(b, f, library, plaque);
   const door = library ? sideDoors.library : sideDoors.sizhen;
   const west = facade(b, door.x, door.z, -pi / 2);
   west("block", 0xb4884b, 0, 2.787, 0.13, 1.32, 0.51, 0.098);
@@ -500,6 +533,51 @@ function porch(b: Builder, f: Facade, name: string) {
   for (const [i, v] of steps.entries()) {
     f("block", 0xd1c8ba, 0, floor - (steps.length - i) * rise, v / 2, width, rise, v, "stone");
   }
+}
+function porchFront(
+  b: Builder,
+  f: Facade,
+  library: boolean,
+  plaque: ReturnType<typeof inscription>,
+) {
+  const { offsets, front } = libraryPorchColumns;
+  for (const side of [-1, 1]) {
+    for (const col of offsets) {
+      f(
+        "pillar",
+        library ? porcelain : 0xb46b50,
+        col * side,
+        0.12,
+        front,
+        0.66,
+        4.39,
+        0.66,
+        library ? "stone" : "brick",
+      );
+      f("coping", porcelain, col * side, 4.02, front, 0.85, 0.39, 0.85);
+      f("block", 0xbfb19c, col * side, 0.54, front, 0.76, 0.145, 0.76);
+      f("coping", grey, col * side, 0.13, front, 0.88, 0.44, 0.87);
+    }
+  }
+  const photoEntrance = library && !comparisonEdition;
+  if (photoEntrance) librarySouthEntrance(f, b.low);
+  else {
+    f("block", porcelain, 0, 4.4, 1, 15, 0.55, 4.6, "stone");
+    if (library) {
+      f("hip", 0x67676c, 0, 4.92, 1, 15.63, 1.28, 4.91, "roof");
+      f("roofRidge", 0x535860, 0, 6.17, 1, 10.1, 0.19, 0.29);
+      for (let i = -5; i <= 5; i++) f("block", 0x814a33, i * 1.32, 4.157, 1, 0.093, 0.246, 4.63);
+    } else {
+      f("coping", porcelain, 0, 4.93, 1, 15.41, 0.23, 4.77);
+      f("block", 0x8b4d3e, 0, 5.14, 1, 14.87, 0.6, 4.4, "brick");
+      f("block", porcelain, 0, 5.71, 1, 15.1, 0.16, 4.61);
+    }
+    const y = library ? 4.06 : 4.64;
+    f("block", 0x99643e, 0, y - 0.08, 3.44, 4.55, 1.13, 0.21);
+    f("block", 0xffffff, 0, y, 3.56, 4.34, 1, 0.085, plaque);
+  }
+  for (const side of [-1, 1])
+    f("coping", 0xfcecd4, side * 2.97, 4.29, 1.31, 0.64, 0.14, 0.64, "lantern");
 }
 export function joinWings(b: Builder) {
   const bridgeEnd = b.beginFeature("chengde");
@@ -621,7 +699,19 @@ export function artsAndSouth(b: Builder) {
   // Southwest gate, with the arts frontage visible through the opening.
   // The tiled canopy, four rooftop signs and folding leaves load with the west.
   const gate = facade(b, ...southGate);
-  gate("block", 0xaaa294, 0, -0.036, 0, 14.8, 0.131, 10.1, "paving");
+  // Keep the gate paving behind the school-side edge of Baoziling Road.
+  const streetEdge = revisedGround ? 1.46 : 5.05;
+  gate(
+    "block",
+    0xaaa294,
+    0,
+    -0.036,
+    (streetEdge - 5.05) / 2,
+    14.8,
+    0.131,
+    streetEdge + 5.05,
+    "paving",
+  );
   for (const dir of [-1, 1]) {
     gate("block", 0xb56749, dir * 5.37, 0, 0, 1.28, 5.09, 1.68, "brick");
     gate("block", 0xbdb4a4, dir * 5.37, 0, 0, 1.31, 0.154, 1.72, "stone");

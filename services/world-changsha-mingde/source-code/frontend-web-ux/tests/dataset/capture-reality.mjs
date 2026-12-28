@@ -1,4 +1,4 @@
-// bun source-code/frontend-web-ux/tests/dataset/capture-reality.mjs CLIENT PRIVATE_OUTPUT [ID,...]
+// bun [--preload EDITION] source-code/frontend-web-ux/tests/dataset/capture-reality.mjs CLIENT PRIVATE_OUTPUT [ID,...]
 // Serve the exact production build on a fresh loopback port. No test routes are shipped.
 import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,9 +8,26 @@ import { clientDigest, digest } from "./client-digest.mjs";
 import { loadSurvey } from "./reality-contract.mjs";
 import { checkCamera, observeMatrices, savedView } from "./reality-camera.mjs";
 
+export function captureSetup(origin, editionQuery, saveKey, camera) {
+  return {
+    url: origin + "?view=first&time=day&prefetch=0" + editionQuery,
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: new URL(origin).origin,
+          localStorage: [{ name: saveKey, value: JSON.stringify(savedView(camera)) }],
+        },
+      ],
+    },
+  };
+}
+
 async function server() {
   const { createApp } = await import("../../../backend-service/index.ts");
   const { reviewDirectory } = await import("../../../sculta/tests/compare-dataset.mjs");
+  const { editionQuery } = await import("../../src/edition.ts");
+  const { saveKey } = await import("../../src/navigation.ts");
   const [source, dest, ids = ""] = process.argv.slice(2);
   const root = resolve(source),
     dir = reviewDirectory(dest);
@@ -20,7 +37,17 @@ async function server() {
   console.log("READY", service.url.href, client);
   try {
     const helper = Bun.spawn(
-      ["node", fileURLToPath(import.meta.url), "--measure", service.url.href, dir, client, ids],
+      [
+        "node",
+        fileURLToPath(import.meta.url),
+        "--measure",
+        service.url.href,
+        dir,
+        client,
+        ids,
+        editionQuery,
+        saveKey,
+      ],
       { stdout: "inherit", stderr: "inherit" },
     );
     const code = await helper.exited;
@@ -33,8 +60,12 @@ async function server() {
 
 async function measure() {
   const { chromium } = await import("@playwright/test");
-  const [, , , origin, dir, client, arg] = process.argv;
+  const [, , , origin, dir, client, arg, editionQuery, saveKey] = process.argv;
   assert(/^http:\/\/127\.0\.0\.1:\d+\/$/.test(origin));
+  assert(
+    typeof editionQuery === "string" && saveKey,
+    "Camera capture requires its selected edition and save key",
+  );
   const { cameras, conditions, lock } = loadSurvey();
   const selected = arg ? new Set(arg.split(",")) : null;
   const queue = cameras.filter((c) => !selected || selected.has(c.编号));
@@ -52,28 +83,20 @@ async function measure() {
     dpr: conditions.设备像素比,
     browser: browser.version(),
     count: queue.length,
+    editionQuery: editionQuery || undefined,
   };
   let passed = 0;
   try {
     save("run.json", meta);
     for (const [i, c] of queue.entries()) {
       const id = c.编号;
+      const { url, storageState } = captureSetup(origin, editionQuery, saveKey, c);
       const context = await browser.newContext({
         viewport: { width, height },
         deviceScaleFactor: meta.dpr,
         locale: "zh-CN",
         reducedMotion: "no-preference",
-        storageState: {
-          cookies: [],
-          origins: [
-            {
-              origin: new URL(origin).origin,
-              localStorage: [
-                { name: "world-changsha-mingde.walk.v1", value: JSON.stringify(savedView(c)) },
-              ],
-            },
-          ],
-        },
+        storageState,
       });
       const errors = [],
         requests = [],
@@ -110,7 +133,7 @@ async function measure() {
           }
         });
         const start = Date.now();
-        await page.goto(origin + "?view=first&time=day&prefetch=0", {
+        await page.goto(url, {
           waitUntil: "domcontentloaded",
           timeout: 30000,
         });

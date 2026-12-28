@@ -11,7 +11,7 @@ export const departure: Place = {
   heading: 0,
   pitch: 0,
   pin: [85.62, 1.8, -145],
-  note: "从教室门口出发，沿风雨长廊去学生食堂。",
+  note: "从教室门口出发，沿风雨长廊前往游戏中的食堂一楼。",
 };
 export const lunch: Place = {
   ...birthdayView,

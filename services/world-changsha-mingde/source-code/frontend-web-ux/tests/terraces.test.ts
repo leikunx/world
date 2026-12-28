@@ -1,6 +1,17 @@
 import { expect, test } from "bun:test";
 import { Vector3 } from "three";
-import { deckTop, flights, gateV, midpoint, stairInner, stairs } from "../src/field-plan";
+import { revisedGround } from "../src/edition";
+import {
+  deckTop,
+  flights,
+  gateV,
+  midpoint,
+  southLandingEnd,
+  southShortFlight,
+  southShortStart,
+  stairInner,
+  stairs,
+} from "../src/field-plan";
 import { offset, track } from "../src/fixtures";
 import { Builder, type Library } from "../src/kit";
 import { terraces } from "../src/terraces";
@@ -37,6 +48,15 @@ test("stone panels follow both south flights and their shared landing at both de
       for (const { v, y } of samples) {
         expect(contains(stairInner, y + 0.54, v)).toBeTrue();
         expect(contains(midpoint, y + 0.54, v)).toBeFalse();
+      }
+      if (revisedGround) {
+        for (const i of [3, 9, 16]) {
+          const { u, v, y } = stairs(southShortFlight)[i]!;
+          expect(contains(u, y + 0.54, southShortStart)).toBeTrue();
+          expect(contains(u, y + 0.54, southLandingEnd)).toBeTrue();
+          expect(contains(u, y + 0.54, v)).toBeFalse();
+        }
+        expect(contains(midpoint, deckTop + 0.54, southLandingEnd)).toBeTrue();
       }
     }
   } finally {

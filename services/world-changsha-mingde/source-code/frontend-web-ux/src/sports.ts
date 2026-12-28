@@ -1,7 +1,10 @@
 import { gymRoof } from "./gym-roof";
 import { apron } from "./apron-model";
 import { trackFrontage } from "./track-frontage";
-import { beforeStand, earlyBend, laterBend, originalPlan } from "./edition";
+import { beforeStand, earlyBend, laterBend, originalPlan, revisedGround } from "./edition";
+import { northWingEnd } from "./stand-shape";
+import { standRoofTrusses } from "./stand-canopy";
+import { stageRoof } from "./stand-plan";
 import { exercise } from "./exercise";
 import { gymRoom } from "./gym-room";
 import { standDeck } from "./hall-stand";
@@ -12,7 +15,7 @@ import { gymSouth } from "./gym-south";
 import { gymEntry } from "./gym-entry";
 import { track } from "./fixtures";
 import { basketballCourts as courts } from "./basketball-court";
-import { facade, pi, type Builder } from "./kit";
+import { facade, pi, type Builder, type Facade } from "./kit";
 import { paint, inscription, decal } from "./materials";
 import { seeded } from "./site";
 
@@ -171,41 +174,94 @@ function stands(b: Builder) {
   } else westStand(b, f);
   floodlights(f);
 }
-function westStand(b: Builder, f: ReturnType<typeof facade>) {
+const wingTread = { u: -47.42, top: 2.86, thickness: 1.02, tint: 0xeee4d0 };
+
+function westStand(b: Builder, f: Facade) {
   const standEnd = b.beginFeature("podium");
   const seat = [0x7c9ab6, 0x7c9ab6, 0x85a9bf, 0xefdcb7, 0xededdd];
   for (const side of [-1, 1]) {
-    const d = 75.5 - rostrum.edge,
+    const north = revisedGround && side < 0;
+    const d = (north ? northWingEnd : 75.5) - rostrum.edge,
       z = side * (rostrum.edge + d / 2);
+    const seatWidth = north ? d / 5 - 0.7 : 10.6;
     f("block", 0xcdbfa9, -53.6, -0.05, z, 13, 1.2, d, "stone");
     for (let i = 0; i < 12; i++) {
-      const y = 2.86 + 0.286 * i,
-        x = -47.42 - i * 0.95;
-      f("block", 0xeee4d0, x, 0, z, 1.02, y, d, "stone");
+      const y = wingTread.top + 0.286 * i,
+        x = wingTread.u - i * 0.95;
+      if (i) f("block", wingTread.tint, x, 0, z, wingTread.thickness, y, d, "stone");
       for (let j = 0; j < 5; j++) {
         const row = side * (rostrum.edge + (d * (j + 0.5)) / 5);
         const color = seat[(i + j) % seat.length]!;
-        f("block", color, x + 0.02, y, row, 0.53, 0.18, 10.6);
+        f("block", color, x + 0.02, y, row, 0.53, 0.18, seatWidth);
         if (!b.low)
-          for (let k = -4; k <= 4; k++)
-            f("block", color, x - 0.18, y + 0.16, row + k * 1.12, 0.13, 0.31, 1.06);
+          for (let k = -4; k <= 4; k++) {
+            const spacing = north ? seatWidth / 9 : 1.12;
+            f(
+              "block",
+              color,
+              x - 0.18,
+              y + 0.16,
+              row + k * spacing,
+              0.13,
+              0.31,
+              north ? spacing - 0.06 : 1.06,
+            );
+          }
       }
     }
-    for (let j = 0; j < 10; j++) {
-      const row = side * (rostrum.edge + (d * (j + 0.5)) / 10);
-      f("block", 0x65787b, -46.87, 0.69, row, 0.15, 1.67, 4.72, "glass");
-      f("block", white, -46.78, 0.49, row, 0.31, 0.17, 5.07);
-      f("block", white, -46.78, 0.6, row, 0.18, 1.91, 0.068);
-    }
+    standWingWall(f, side, d, north ? d / 10 - 1.29 : 4.72);
   }
   standDeck(b);
-  const eaves = 12.25;
+  const { eaves, u, depth, width } = stageRoof;
+  if (revisedGround) standRoofTrusses(b);
+  else legacyRoof(f, eaves);
+  f("block", 0x6094bb, u, eaves, 0, depth, 0.3, width, "roof");
+  f("block", white, -44.5, 11.89, 0, 0.33, 0.45, 36);
+  if (!revisedGround) f("block", white, -59.4, 5.46, 0, 0.31, 1.37, 152);
+  standEnd();
+}
+
+export function standWingWall(f: Facade, side: number, length: number, span: number) {
+  const { u, top, thickness: depth, tint: concrete } = wingTread;
+  const v = side * (rostrum.edge + length / 2);
+  const brick = 0xc58068;
+  const sill = 0.69;
+  const windowHeight = 1.67;
+  const head = sill + windowHeight;
+  const lintel = 2.63;
+  const facing = 0.035;
+
+  if (revisedGround) {
+    // 7e1f0c37b2d1 shows pale concrete below and above the red-brown window band.
+    // Recess the backing only through that band, inside the existing tread face.
+    f("block", concrete, u, 0, v, depth, sill, length, "stone");
+    f("block", concrete, u - facing / 2, sill, v, depth - facing, lintel - sill, length, "stone");
+    f("block", concrete, u, lintel, v, depth, top - lintel, length, "stone");
+  } else f("block", concrete, u, 0, v, depth, top, length, "stone");
+
+  const divider = 0.34;
+  const reveal = (length / 10 - span - divider) / 2;
+  const face = u + (depth - facing) / 2;
+  for (let j = 0; j < 10; j++) {
+    const row = side * (rostrum.edge + (length * (j + 0.5)) / 10);
+    f("block", 0x65787b, -46.87, sill, row, 0.15, windowHeight, span, "glass");
+    f("block", white, -46.78, 0.49, row, 0.31, 0.17, span + 0.35);
+    f("block", white, -46.78, 0.6, row, 0.18, revisedGround ? head - 0.6 : 1.91, 0.068);
+    if (!revisedGround) continue;
+    f("block", brick, face, head, row, facing, lintel - head, span + 2 * reveal, "brick");
+    for (const edge of [-1, 1]) {
+      const jamb = row + (edge * (span + reveal)) / 2;
+      f("block", brick, face, sill, jamb, facing, windowHeight, reveal, "brick");
+    }
+  }
+}
+
+function legacyRoof(f: ReturnType<typeof facade>, eaves: number) {
   for (let j = -2; j <= 2; j++) {
     f("pillar", white, -57.8, 3.5, j * 7.6, 0.62, 7.7, 0.64);
     f("canopy", 0x8f9aaa, -52.7, 10.45, j * 7.6, 14.4, 1.52, 0.48);
     f("truss", white, -53, 10.95, j * 7.6, 13.1, 0.66, 0.22);
-    // The canopy section in sports.sculta slopes towards the rear.
-    // Seat the horizontal roof on each arm along its rising top chord.
+    // The canopy section slopes towards the rear beneath the horizontal roof.
     for (const [x, seatY] of [
       [-57.8, 11.45],
       [-52.7, 11.73],
@@ -213,11 +269,8 @@ function westStand(b: Builder, f: ReturnType<typeof facade>) {
     ] as const)
       f("block", metal, x, seatY, j * 7.6, 0.24, eaves - seatY + 0.02, 0.31);
   }
-  f("block", 0x6094bb, -52.3, eaves, 0, 16, 0.3, 36, "roof");
-  f("block", white, -44.5, 11.89, 0, 0.33, 0.45, 36);
-  f("block", white, -59.4, 5.46, 0, 0.31, 1.37, 152);
-  standEnd();
 }
+
 function floodlights(f: ReturnType<typeof facade>) {
   for (const sign of [-1, 1]) {
     for (const x of [-46.5, 46.5]) {

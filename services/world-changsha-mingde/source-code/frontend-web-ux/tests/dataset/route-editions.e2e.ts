@@ -38,6 +38,18 @@ for (const [name, width, height, touch] of [
       const menu = await chooseWalk(page);
       await expect(menu.version).toHaveValue("");
       await expect(menu.select).toHaveValue("R20");
+      await menu.select.selectOption("R01");
+      await expect(menu.panel.locator("p")).toContainText("沿花池外侧");
+      const court = menu.panel.getByRole("link", { name: "北院绕行", exact: true });
+      await expect(court).toHaveAttribute("href", "/?route=N014&view=first");
+      await expect(menu.panel.getByRole("link", { name: "北院返程", exact: true })).toHaveAttribute(
+        "href",
+        "/?route=N014&view=first&reverse=1",
+      );
+      await menu.version.selectOption("ground8");
+      await expect(court).toBeHidden();
+      await expect(menu.panel.locator("p")).not.toContainText("沿花池外侧");
+      await expect(menu.back).toHaveAttribute("href", "/?route=R01&view=first&ground=8&reverse=1");
       await menu.select.selectOption("R08");
       for (const [period, landmark] of [
         ["plan", "主席台"],

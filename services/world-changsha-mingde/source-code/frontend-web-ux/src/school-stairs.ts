@@ -8,7 +8,7 @@ const iron = 0x434947,
   shadow = 0x70655a;
 export function staircase(b: Builder, p: School) {
   const { stair: s, back, n } = p;
-  const { count, riser, tread: run, rail, gap } = flight;
+  const { count, riser, tread: run, nose, rail, gap } = flight;
   const span = s.b - s.a,
     width = (span - gap) / 2;
   const end = back + wall / 2;
@@ -59,10 +59,10 @@ export function staircase(b: Builder, p: School) {
           tread,
           x,
           y - 0.036,
-          z + dir * (run / 2 - 0.013),
+          z + dir * ((run - nose) / 2),
           width + 0.005,
           0.036,
-          run + 0.026,
+          run + nose,
           0,
           "gallery",
         );

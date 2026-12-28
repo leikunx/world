@@ -1,6 +1,7 @@
 import { courtFace, courtyardEave, crossingFrame } from "./school-eaves";
 import { galleryShade, lechengCourtSide } from "./school-gallery-shade";
-import { laterBend } from "./edition";
+import { laterBend, revisedGround } from "./edition";
+import { internationalEnds, internationalSouth } from "./international-shell";
 import { middleCourt } from "./west-court-plan";
 import { middleEnd } from "./middle-wing";
 import type { Builder } from "./kit";
@@ -10,12 +11,17 @@ import {
   schoolBridge,
   chengSouth,
   chengdeEntry,
+  chengdeEntryParapets,
+  chengdeEntryReveals,
+  chengdePorch,
   eastLink,
   eastLanding,
   parapet,
   linkEnd,
   projects,
   balconyDepth,
+  balconySlabOffset,
+  northGallery,
   levelY,
   storey,
   slab,
@@ -83,6 +89,7 @@ export function teachingGallery(b: Builder, p: School, side: number) {
   const hasLink = linkEnd(p, side);
   const h = levelY(p.n);
   const cap = side > 0 && p.name === "乐诚堂北翼";
+  const raisedNorthGallery = revisedGround && cap;
   const shade = lechengCourtSide(p) === side ? galleryShade(side) : null;
   const soffit = shade?.soffit ?? chalk;
   const edgeTint = shade ? 0xdad7ce : fascia;
@@ -105,27 +112,42 @@ export function teachingGallery(b: Builder, p: School, side: number) {
         "stone",
       );
     } else {
-      const skip = hasLink ? 2 * p.pitch : 0;
-      b.box(
-        0xb9b2a6,
-        p.x + skip / 2,
-        0.015,
-        z + (side * (g.step + edge)) / 2,
-        p.width - skip,
-        g.tread - 0.015,
-        g.step - edge,
-        0,
-        "stone",
-      );
-      b.box(
-        0x867e71,
-        p.x + skip / 2,
-        y - 0.018,
-        z + side * (edge - 0.047),
-        p.width - skip,
-        0.021,
-        0.034,
-      );
+      function baseTread(west: number, east: number) {
+        const x = (west + east) / 2;
+        b.box(
+          0xb9b2a6,
+          x,
+          0.015,
+          z + (side * (g.step + edge)) / 2,
+          east - west,
+          g.tread - 0.015,
+          g.step - edge,
+          0,
+          "stone",
+        );
+        b.box(0x867e71, x, y - 0.018, z + side * (edge - 0.047), east - west, 0.021, 0.034);
+      }
+      if (raisedNorthGallery) {
+        baseTread(p.left, northGallery.west);
+        baseTread(northGallery.east, p.right);
+        for (const { west, east, north, south, top } of northGallery.treads)
+          b.box(
+            0xb9b2a6,
+            (west + east) / 2,
+            0.015,
+            (north + south) / 2,
+            east - west,
+            top - 0.015,
+            south - north,
+            0,
+            "stone",
+          );
+        for (const { x, z, width, depth, top } of northGallery.rails) {
+          const capBase = top - northGallery.caps;
+          b.box(brick, x, y, z, width - 0.036, capBase - y, depth - 0.036, 0, "brick");
+          b.box(stone, x, capBase, z, width, northGallery.caps, depth, 0, "stone");
+        }
+      } else baseTread(p.left + (hasLink ? 2 * p.pitch : 0), p.right);
     }
     for (let i = 0; i <= p.bays; i++) {
       const x = p.left + i * p.pitch;
@@ -154,7 +176,7 @@ export function teachingGallery(b: Builder, p: School, side: number) {
       if (rail) {
         guard(b, rail.x, y, z + side * ext, rail.width);
         if (ext) {
-          plate(b, u, y, z + side * (0.157 + ext / 2), p.pitch, ext, false, soffit);
+          plate(b, u, y, z + side * (balconySlabOffset + ext / 2), p.pitch, ext, false, soffit);
           b.box(edgeTint, u, y - 0.33, z + side * ext, p.pitch, 0.315, 0.354, 0, "stone");
         }
       }
@@ -208,7 +230,7 @@ function openBay(b: Builder, p: School, s: Section) {
 }
 // One shared partition per adjoining pair of classrooms. The outermost
 // partition or the wall beside an open link has a brick face to the court.
-function partitions(b: Builder, p: School) {
+function partitions(b: Builder, p: School, includeEnds: boolean) {
   const { sections, front, back, n } = p;
   const depth = back - front + 2 * wall,
     z = (front + back) / 2;
@@ -219,6 +241,7 @@ function partitions(b: Builder, p: School) {
       continue;
     }
     const exterior = i === 0 || i === sections.length;
+    if (exterior && !includeEnds) continue;
     const lakeWall = p === chengSouth && i === sections.length;
     const prev = sections[i - 1],
       next = sections[i];
@@ -271,8 +294,12 @@ export function teachingWing(b: Builder, wing: Wing) {
   const depth = back - front + 2 * wall,
     z = (front + back) / 2;
   teachingGallery(b, p, -1);
-  if (p.rearWalk) teachingGallery(b, p, 1);
-  partitions(b, p);
+  const international = revisedGround && p.name === "国际部";
+  if (international) {
+    internationalSouth(b, p);
+    internationalEnds(b, p);
+  } else if (p.rearWalk) teachingGallery(b, p, 1);
+  partitions(b, p, !international);
   for (const room of p.rooms) {
     const w = room.right - room.left + wall;
     plate(b, (room.left + room.right) / 2, room.y, z, w, depth, true);
@@ -295,6 +322,33 @@ export function teachingWing(b: Builder, wing: Wing) {
   staircase(b, p);
   if (p === chengSouth) chengdeFacade(b);
   b.box(chalk, p.x, levelY(p.n) - slab, z, p.width + 0.1, slab, depth);
+}
+
+function eastEntryBay(b: Builder) {
+  const [[x, z, width, depth, top, base], [postX, postZ, postW, postD, postTop, postBase]] =
+    chengdePorch;
+  const fasciaDepth = 0.2;
+  b.box(0xd8d0bf, x, base, z - fasciaDepth / 2, width, top - base, depth - fasciaDepth, 0, "stone");
+  b.box(
+    granite,
+    x,
+    base,
+    z + (depth - fasciaDepth) / 2,
+    width,
+    top - base,
+    fasciaDepth,
+    0,
+    "stone",
+  );
+  b.box(granite, postX, postBase, postZ, postW, postTop - postBase, postD, 0, "stone");
+
+  for (const [x, z, w, d, high, low] of chengdeEntryReveals)
+    b.box(0x87817a, x, low, z, w, high - low, d, 0, "stone");
+  const coping = 0.066;
+  for (const [x, z, w, d, high, low] of chengdeEntryParapets) {
+    b.box(brick, x, low, z, w, high - low - coping, d, 0, "brick");
+    b.box(0xe6e3d8, x, high - coping, z, w, coping, d, 0, "stone");
+  }
 }
 
 // The eastern link spans the open ground path. Its short overlook turns
@@ -351,6 +405,7 @@ function eastCrossing(b: Builder) {
     [left, south, levelY(n - 1) + 1.12],
   ] as const)
     b.box(granite, cx, levelY(1) - 0.54, cz, 0.311, top - levelY(1) + 0.54, 0.312, 0, "stone");
+  if (revisedGround) eastEntryBay(b);
   crossingFrame(b);
 }
 

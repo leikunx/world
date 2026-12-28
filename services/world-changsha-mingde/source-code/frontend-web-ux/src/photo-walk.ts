@@ -7,7 +7,7 @@ import { markCrowns } from "./photo-crowns";
 import { spotsFor, retainSpot } from "./photo-spots";
 import { findPlace } from "./site";
 import { clockPlaqueFact, sizhenDoorFact, sizhenExhibitNote } from "./hall-interpretation";
-import { clockPlaqueHref, clockPlaqueLabel } from "./atlas/clock-plaque";
+import { clockPlaqueWalkHref, clockPlaqueLabel } from "./atlas/clock-plaque";
 import {
   beforeStand,
   laterBend,
@@ -15,6 +15,7 @@ import {
   earlyBend,
   originalPlan,
   editionName,
+  previousGround,
   editionQuery,
   returnToCampus,
 } from "./edition";
@@ -91,17 +92,25 @@ function hallNote(wide: boolean, westGallery: boolean) {
       sizhenDoorFact +
       clockPlaqueFact
     );
+  if (previousGround)
+    return (
+      (westGallery
+        ? "旧地面对照保留向西的七级台阶。新版从低台沿短坡走到西翼。"
+        : "旧地面对照保留八级台阶。前坪实拍显示四箴堂入口较低，八级台阶拍自钟楼。") +
+      sizhenDoorFact +
+      clockPlaqueFact
+    );
   if (westGallery) {
     const view = originalPlan
       ? "初版模型从三级台阶进入展廊。切换到「模拟展廊」，在同一位置向西看，比较地坪和出口。"
-      : "在游戏里，右手是高窗，左手是木刻展墙。向西走，下七级台阶通往旧翼。";
+      : "在游戏里，右手是高窗，左手是木刻展墙。向西沿短坡下到旧翼。";
     return view + sizhenExhibitNote;
   }
   const view = originalPlan
     ? "初版模型保留了四箴堂原有的游戏入口，供同机位对照。"
     : wide
-      ? "2019 年的合影中，四牌门廊在乐诚堂钟楼。这里是四箴堂北门，台阶数按游戏保留。"
-      : "在游戏中登上八级台阶，进入模拟木刻展廊。实景阶数待核。";
+      ? "2019 年的合影中，四牌门廊在乐诚堂钟楼。前坪旧影中四箴堂北门的踏步较低。"
+      : "从前坪登上浅灰三级台阶进入模拟木刻展廊。阶高和西侧坡道尺寸为估算。";
   return view + sizhenDoorFact + clockPlaqueFact;
 }
 function credits(key: string, wide: boolean) {
@@ -185,11 +194,14 @@ export async function openPhoto(key: string) {
           ? lakeNote(stop.id)
           : fieldNote(high);
   const modes = [
+    ...(hall ? [["ground8", "旧地面对照"] as const] : []),
     ["", "航拍复原"],
     ["2012", "2012 西直道"],
     ["memory", "早期南弯道"],
     ["plan", "初版模型"],
   ] as const;
+  const mode =
+    previousGround && hall ? "ground8" : fixed && !originalPlan && !oldGallery ? "" : edition;
   const mark = overhead && !originalPlan;
   const canvas = document.getElementById("world") as HTMLCanvasElement;
   const low = matchMedia("(pointer:coarse)").matches;
@@ -250,17 +262,20 @@ export async function openPhoto(key: string) {
       <div class="photo-field"><div class="print"></div></div>
       <div class="toolbar">
         <nav aria-label="场景版本">${modes
-          .filter(([v]) => !fixed || !v || v === "plan" || (oldGallery && v === edition))
+          .filter(
+            ([v]) =>
+              !fixed || !v || v === "plan" || v === "ground8" || (oldGallery && v === edition),
+          )
           .map(
             ([v, name]) =>
-              `<a href="/?study=${key}${retainSpot(shot, v) ? suffix : ""}${v ? "&edition=" + v : ""}" ${(fixed && !originalPlan && !oldGallery ? v === "" : v === edition) ? 'aria-current="page"' : ""}>${oldGallery && v === edition ? "旧展柜对照" : fixed && !v ? version : name}</a>`,
+              `<a href="/?study=${key}${retainSpot(shot, v) ? suffix : ""}${v === "ground8" ? "&ground=8" : v ? "&edition=" + v : ""}" ${v === mode ? 'aria-current="page"' : ""}>${oldGallery && v === edition ? "旧展柜对照" : fixed && !v ? version : name}</a>`,
           )
           .join("")}</nav>
         <div class="tools">${mark ? '<button type="button" id="crowns"></button>' : ""}<button type="button" id="zoom" aria-pressed="false">放大细看</button></div>
       </div>
-      <figcaption><div><small>长沙市明德中学　／　${oldGallery ? "旧展柜对照" : fixed && !originalPlan ? version : editionName}</small>
+      <figcaption><div><small>长沙市明德中学　／　${oldGallery ? "旧展柜对照" : fixed && !originalPlan && !previousGround ? version : editionName}</small>
        <h1>${title}</h1><p>${note}</p>
-       ${hall ? `<a class="location-link" href="${clockPlaqueHref}">${clockPlaqueLabel(edition)} →</a>` : ""}
+       ${hall ? `<a class="location-link" href="${clockPlaqueWalkHref}">${clockPlaqueLabel(edition)} →</a>` : ""}
        ${credits(key, wide)}</div>
        <a class="walk-in" href="/?place=${stop.id}&view=first${editionQuery}${suffix}">${rise ? "走到地面" : "走进画面"} <span aria-hidden="true">→</span></a>
       </figcaption>
@@ -276,7 +291,7 @@ export async function openPhoto(key: string) {
     nav.scrollLeft = selected.offsetLeft - (nav.clientWidth - selected.offsetWidth) / 2;
   canvas.dataset.spot = shot.id;
   canvas.dataset.aspect = overhead ? "aerial" : wide ? "wide" : aspect === 1 ? "square" : "ground";
-  canvas.dataset.edition = edition || "photo";
+  canvas.dataset.edition = previousGround ? "ground8" : edition || "photo";
   canvas.dataset.study = key;
   document.title = (shot.id ? shot.label : caption) + " · 明德漫游";
   const centerCrown = mark

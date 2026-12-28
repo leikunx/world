@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { MeshBasicMaterial } from "three";
 import { quadrangle } from "../src/courts";
-import { laterBend } from "../src/edition";
+import { laterBend, revisedGround } from "../src/edition";
 import { guided } from "../src/guided";
 import { Builder, type Library } from "../src/kit";
 import { footstep, initial, surface } from "../src/navigation";
@@ -10,66 +10,75 @@ import { yards } from "../src/plantings";
 import type { Point } from "../src/site";
 import { trailTrip } from "../src/trails";
 
-test("the north gallery apron joins the courtyard paving with planted ground on both sides", () => {
-  const materials = Object.fromEntries(
-    ["plain", "stone", "grass", "leaves", "paving", "lantern"].map((name) => [
-      name,
-      new MeshBasicMaterial({ name }),
-    ]),
-  );
-  const { north, south, top } = northCourtApproach;
-  for (const low of [true, false]) {
-    const builder = new Builder({ materials } as unknown as Library, low);
-    quadrangle(builder, yards[0]!);
-    quadrangle(builder, yards[1]!);
-    function topAt(material: string, x: number, z: number, tint?: number) {
-      let highest = -Infinity;
-      for (const { mat, matrices, colors } of builder.items.values()) {
-        if (mat.name !== material) continue;
-        for (const [index, { elements: m }] of matrices.entries()) {
-          if (tint !== undefined && colors[index]!.getHex() !== tint) continue;
-          if (Math.abs(x - m[12]) > m[0] / 2 + 1e-8 || Math.abs(z - m[14]) > m[10] / 2 + 1e-8)
-            continue;
-          highest = Math.max(highest, m[13] + m[5] / 2);
+if (!revisedGround)
+  test("the north gallery apron joins the courtyard paving with planted ground on both sides", () => {
+    const materials = Object.fromEntries(
+      ["plain", "stone", "grass", "leaves", "paving", "lantern"].map((name) => [
+        name,
+        new MeshBasicMaterial({ name }),
+      ]),
+    );
+    const { north, south, top } = northCourtApproach;
+    for (const low of [true, false]) {
+      const builder = new Builder({ materials } as unknown as Library, low);
+      quadrangle(builder, yards[0]!);
+      quadrangle(builder, yards[1]!);
+      function topAt(material: string, x: number, z: number, tint?: number) {
+        let highest = -Infinity;
+        for (const { mat, matrices, colors } of builder.items.values()) {
+          if (mat.name !== material) continue;
+          for (const [index, { elements: m }] of matrices.entries()) {
+            if (tint !== undefined && colors[index]!.getHex() !== tint) continue;
+            if (Math.abs(x - m[12]) > m[0] / 2 + 1e-8 || Math.abs(z - m[14]) > m[10] / 2 + 1e-8)
+              continue;
+            highest = Math.max(highest, m[13] + m[5] / 2);
+          }
         }
+        return highest;
       }
-      return highest;
-    }
-    if (laterBend) {
-      for (const x of [22.5, 24, 26.5]) {
-        for (let z = north; z <= south; z += 0.1) {
-          expect(topAt("paving", x, z), String([x, z])).toBeCloseTo(top, 8);
-          expect(topAt("paving", x, z, 0xb8bab9), String([x, z])).toBeCloseTo(top, 8);
-          expect(topAt("paving", x, z, 0xe1d2ba), String([x, z])).toBe(-Infinity);
-          expect(topAt("grass", x, z), String([x, z])).toBe(-Infinity);
-          expect(topAt("stone", x, z), String([x, z])).toBe(-Infinity);
-          if (z > north) expect(surface(x, z), String([x, z])).toBeCloseTo(top, 8);
+      if (laterBend) {
+        for (const x of [22.5, 24, 26.5]) {
+          for (let z = north; z <= south; z += 0.1) {
+            expect(topAt("paving", x, z), String([x, z])).toBeCloseTo(top, 8);
+            expect(topAt("paving", x, z, 0xb8bab9), String([x, z])).toBeCloseTo(top, 8);
+            expect(topAt("paving", x, z, 0xe1d2ba), String([x, z])).toBe(-Infinity);
+            expect(topAt("grass", x, z), String([x, z])).toBe(-Infinity);
+            expect(topAt("stone", x, z), String([x, z])).toBe(-Infinity);
+            if (z > north) expect(surface(x, z), String([x, z])).toBeCloseTo(top, 8);
+          }
+          expect(topAt("paving", x, south, 0xb8bab9)).toBeCloseTo(top, 8);
         }
-        expect(topAt("paving", x, south, 0xb8bab9)).toBeCloseTo(top, 8);
+        expect(topAt("plain", 24, yards[0]! - 1.79, 0xb29479)).toBe(-Infinity);
+        for (const x of [18, 31]) {
+          expect(topAt("plain", x, yards[0]! - 1.79, 0xb29479)).toBeCloseTo(0.163, 8);
+        }
+        expect(topAt("paving", 6, -61, 0xe1d2ba)).toBeCloseTo(top, 8);
+        expect(topAt("stone", 24, yards[0]!, 0xd9cdb7)).toBeCloseTo(0.147, 8);
+        expect(topAt("grass", 16, -61)).toBeCloseTo(0.265, 8);
+        expect(topAt("grass", 30, -60)).toBeCloseTo(0.265, 8);
+      } else {
+        expect(topAt("paving", 24, -66)).toBe(-Infinity);
+        expect(topAt("grass", 24, -61)).toBeCloseTo(0.265, 8);
       }
-      expect(topAt("plain", 24, yards[0]! - 1.79, 0xb29479)).toBe(-Infinity);
-      for (const x of [18, 31]) {
-        expect(topAt("plain", x, yards[0]! - 1.79, 0xb29479)).toBeCloseTo(0.163, 8);
-      }
-      expect(topAt("paving", 6, -61, 0xe1d2ba)).toBeCloseTo(top, 8);
-      expect(topAt("stone", 24, yards[0]!, 0xd9cdb7)).toBeCloseTo(0.147, 8);
-      expect(topAt("grass", 16, -61)).toBeCloseTo(0.265, 8);
-      expect(topAt("grass", 30, -60)).toBeCloseTo(0.265, 8);
-    } else {
-      expect(topAt("paving", 24, -66)).toBe(-Infinity);
-      expect(topAt("grass", 24, -61)).toBeCloseTo(0.265, 8);
+      expect(topAt("paving", 24, yards[1]!, 0xe1d2ba)).toBeCloseTo(top, 8);
+      expect(topAt("grass", 24, -20)).toBeCloseTo(0.265, 8);
     }
-    expect(topAt("paving", 24, yards[1]!, 0xe1d2ba)).toBeCloseTo(top, 8);
-    expect(topAt("grass", 24, -20)).toBeCloseTo(0.265, 8);
-  }
-});
+  });
 
 test("a walker can turn from the north gallery onto the court aisle and return", () => {
-  const lane: Point[] = [
-    [23, -71],
-    [23, -54.5],
-    [38, -53.9],
-  ];
+  const lane: Point[] = revisedGround
+    ? [
+        [23, -71],
+        [23, -67.1],
+        [24, -66],
+        [29.75, -66],
+        [29.75, -41],
+      ]
+    : [
+        [23, -71],
+        [23, -54.5],
+        [38, -53.9],
+      ];
   const start = lane[0]!;
   const state = { ...initial(), x: start[0], z: start[1] };
   for (const walk of [lane, lane.slice().reverse()]) {

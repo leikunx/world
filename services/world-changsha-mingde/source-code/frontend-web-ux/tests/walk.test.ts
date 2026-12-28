@@ -1,3 +1,5 @@
+import { revisedGround } from "../src/edition";
+import { librarySouth } from "../src/library-entrance-plan";
 import { expect, test } from "bun:test";
 import {
   allowed,
@@ -11,7 +13,7 @@ import {
 } from "../src/navigation";
 import { places, east, line, local, inside, pond, boundary, type Point } from "../src/site";
 import { guided } from "../src/guided";
-import { itinerary, clear } from "../src/path";
+import { itinerary, clear, path } from "../src/path";
 import { offset, track } from "../src/fixtures";
 
 test("all eight running lanes are continuous past the stands, trees and field lights", () => {
@@ -42,7 +44,8 @@ test("gate, tower vault and both sides of the bridge have physical clearance", (
   for (let i = 0; i < 160; i++) move(state, 0.04, -1, 0, 0);
   expect(state.x).toBeCloseTo(east.x);
   expect(allowed(156.7, -29)).toBeFalse();
-  expect(clear([87, -34], [60, -34])).toBeTrue();
+  expect(clear([87, -34], [60, -34])).toBe(!revisedGround);
+  expect(path([87, -34], [60, -34])?.at(-1)).toEqual([60, -34]);
   expect(clear([60, -34], [60, -54])).toBeFalse();
   expect(clear([62, -34], [62, -54])).toBeTrue();
   expect(allowed(99, -34)).toBeFalse();
@@ -129,7 +132,7 @@ test("rotation preserves the gate controls and independent field length", () => 
 
 test("the terraces and projecting roofs leave room to walk but block vertical flight", () => {
   for (const [x, z] of [
-    [107, -71.55],
+    [librarySouth.x, revisedGround ? librarySouth.face + 0.6 : -71.55],
     [110, -0.96],
     [143.5, 10.15],
   ] as const) {
@@ -138,6 +141,10 @@ test("the terraces and projecting roofs leave room to walk but block vertical fl
     expect(landOrFly(state)).toBeFalse();
     expect(state.altitude).toBe(0);
   }
+  const onStep = { ...initial(), x: librarySouth.x, z: -71.55 };
+  expect(allowed(onStep.x, onStep.z)).toBeTrue();
+  expect(landOrFly(onStep)).toBe(revisedGround);
+  expect(onStep.altitude).toBe(revisedGround ? 11 : 0);
   expect(allowed(93.5, -52.4, 3.5)).toBeFalse();
   expect(allowed(93.5, -52.4, 6)).toBeTrue();
   expect(allowed(125, -84, 17.5)).toBeFalse();

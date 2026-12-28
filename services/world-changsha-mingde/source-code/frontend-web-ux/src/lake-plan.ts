@@ -1,6 +1,6 @@
 import { arbor, bridge, offset, type Frame } from "./fixtures";
 import type { Builder } from "./kit";
-import { edition } from "./edition";
+import { edition, revisedGround } from "./edition";
 import { inside, pond } from "./site";
 
 export const railOffset = 1.91;
@@ -27,14 +27,42 @@ export const lintelRadius = columnRadius * Math.cos(eighth);
 export const halfBay = columnRadius * Math.sin(eighth);
 export const postWidth = 0.52;
 
+// The two separate stone treads face the bridge approach. Keep their plan
+// extents and estimate the rises between the path and the existing pavilion floor.
+const entranceHalfWidth = 0.97;
+const approachTop = 0.098;
+const entranceRise = (2 * pavilionStep - approachTop) / 3;
+const entranceTreads = [
+  { back: 3.525, front: 3.885, top: 2 * pavilionStep - entranceRise, color: 0xcecabe },
+  { back: 3.7875, front: 4.2005, top: approachTop + entranceRise, color: 0xb9b7ad },
+];
+
+export function pavilionEntrance(b: Builder) {
+  for (const { back, front, top, color } of entranceTreads)
+    b.add(
+      "coping",
+      color,
+      arbor[0],
+      0,
+      arbor[1] + (back + front) / 2,
+      2 * entranceHalfWidth,
+      top,
+      front - back,
+      0,
+      "stone",
+    );
+}
+
 export function pavilionSurface(x: number, z: number) {
   const u = Math.abs(x - arbor[0]),
     v = Math.abs(z - arbor[1]);
   if (u > plinthRadius || v > plinthRadius) return;
-  if (u <= 0.97 && z >= arbor[1] && v <= 4.2005)
-    return v <= 3.885 ? 2 * pavilionStep : pavilionStep;
   const r = Math.max(u, v, (u + v) * Math.SQRT1_2) / Math.cos(eighth);
   if (r <= platformRadius) return 2 * pavilionStep;
+  if (u <= entranceHalfWidth && z >= arbor[1]) {
+    const tread = entranceTreads.find(({ back, front }) => v >= back && v <= front);
+    if (tread) return tread.top;
+  }
   if (r <= plinthRadius) return pavilionStep;
 }
 
@@ -46,9 +74,9 @@ function bays(count: 6 | 8) {
     const frame: Frame = [...arbor, yaw];
     const x = arbor[0] + columnRadius * Math.cos(a);
     const z = arbor[1] + columnRadius * Math.sin(a);
-    // Leave the bridge approach and the opening towards the north-east clear.
+    // Keep the north-east route open. The current pavilion also opens directly onto the stairs.
     const seat =
-      i === 1 || i === (previous ? 5 : 6)
+      i === 1 || i === (previous ? 5 : 6) || (revisedGround && !previous && i === 5)
         ? undefined
         : {
             center: offset(frame, 0, previous ? 2.37 : lintelRadius - 0.14),

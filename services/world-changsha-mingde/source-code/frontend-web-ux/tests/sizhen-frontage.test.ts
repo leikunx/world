@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Box3, Vector3 } from "three";
-import { edition } from "../src/edition";
+import { edition, previousGround } from "../src/edition";
 import { Builder, type Library } from "../src/kit";
 import { surface } from "../src/navigation";
 import {
@@ -14,7 +14,7 @@ import {
 import { shurenCanopy, shurenDeck } from "../src/shuren-shell";
 
 const finishes = ["plain", "brick", "glass", "stone", "roof"];
-const materials = Object.fromEntries(finishes.map((name, id) => [name, { id, name }]));
+const materials = Object.fromEntries(finishes.map((name, i) => [name, { id: -1 - i, name }]));
 const library = { materials } as unknown as Library;
 const block = new Box3(new Vector3(-0.5, -0.5, -0.5), new Vector3(0.5, 0.5, 0.5));
 
@@ -31,33 +31,34 @@ function blocks(b: Builder) {
 }
 
 if (!edition) {
-  test("the pale north treads meet the eight existing walking heights", () => {
-    const b = new Builder(library, false);
-    shurenDeck(b);
-    const treads = blocks(b)
-      .filter(
-        ({ bounds, finish }) =>
-          finish === "stone" &&
-          Math.abs(bounds.min.x - (hallX - halfLanding)) < 1e-6 &&
-          Math.abs(bounds.max.x - (hallX + halfLanding)) < 1e-6 &&
-          bounds.min.z >= northStairs[0]!.edge - 1e-6 &&
-          bounds.max.z <= northFace + 1e-6,
-      )
-      .sort((a, b) => a.bounds.min.z - b.bounds.min.z);
+  if (previousGround)
+    test("the pale north treads meet the eight existing walking heights", () => {
+      const b = new Builder(library, false);
+      shurenDeck(b);
+      const treads = blocks(b)
+        .filter(
+          ({ bounds, finish }) =>
+            finish === "stone" &&
+            Math.abs(bounds.min.x - (hallX - halfLanding)) < 1e-6 &&
+            Math.abs(bounds.max.x - (hallX + halfLanding)) < 1e-6 &&
+            bounds.min.z >= northStairs[0]!.edge - 1e-6 &&
+            bounds.max.z <= northFace + 1e-6,
+        )
+        .sort((a, b) => a.bounds.min.z - b.bounds.min.z);
 
-    expect(treads).toHaveLength(8);
-    for (const [i, { bounds, tint }] of treads.entries()) {
-      const { edge, top } = northStairs[i]!;
-      expect(bounds.min.z).toBeCloseTo(edge, 8);
-      expect(bounds.max.z).toBeCloseTo(northStairs[i + 1]?.edge ?? northFace, 8);
-      expect(bounds.max.y).toBeCloseTo(top, 8);
-      expect(surface(hallX, (bounds.min.z + bounds.max.z) / 2)).toBeCloseTo(top, 8);
-      expect(tint.g).toBeGreaterThan(0.4);
-      expect(Math.max(tint.r, tint.g, tint.b) - Math.min(tint.r, tint.g, tint.b)).toBeLessThan(
-        0.08,
-      );
-    }
-  });
+      expect(treads).toHaveLength(8);
+      for (const [i, { bounds, tint }] of treads.entries()) {
+        const { edge, top } = northStairs[i]!;
+        expect(bounds.min.z).toBeCloseTo(edge, 8);
+        expect(bounds.max.z).toBeCloseTo(northStairs[i + 1]?.edge ?? northFace, 8);
+        expect(bounds.max.y).toBeCloseTo(top, 8);
+        expect(surface(hallX, (bounds.min.z + bounds.max.z) / 2)).toBeCloseTo(top, 8);
+        expect(tint.g).toBeGreaterThan(0.4);
+        expect(Math.max(tint.r, tint.g, tint.b) - Math.min(tint.r, tint.g, tint.b)).toBeLessThan(
+          0.08,
+        );
+      }
+    });
 
   for (const low of [true, false]) {
     test(`the north glass grid frames clear walking lanes (${low ? "mobile" : "desktop"})`, () => {

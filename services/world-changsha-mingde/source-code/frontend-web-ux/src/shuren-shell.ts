@@ -1,6 +1,6 @@
 import { type Builder, pi, type Material } from "./kit";
 import * as T from "three";
-import { edition } from "./edition";
+import { edition, revisedGround, previousGround } from "./edition";
 import { gilt, stairGranite } from "./shuren-finish";
 import { porticoVault } from "./shuren-vault";
 import { inscription } from "./materials";
@@ -12,7 +12,11 @@ import {
   hallLevel as y,
   deckHalf,
   galleryLevel,
+  northLanding,
+  northRamp,
+  northRampTop,
   northStairs,
+  returnLength,
   returnRun,
   returnStairs,
   letterX,
@@ -24,22 +28,78 @@ import {
   postOffset,
 } from "./shuren-plan";
 
+function stoneSlope(
+  b: Builder,
+  color: number,
+  start: number,
+  end: number,
+  startY: number,
+  endY: number,
+  z: number,
+  depth: number,
+) {
+  const rise = endY - startY;
+  const slope = Math.atan2(rise, end - start);
+  const thick = Math.abs(rise) + 0.09;
+  b.add(
+    "block",
+    color,
+    (start + end) / 2 + (thick * Math.sin(slope)) / 2,
+    (startY + endY - thick * (1 + Math.cos(slope))) / 2,
+    z,
+    Math.hypot(end - start, rise),
+    thick,
+    depth,
+    0,
+    "stone",
+    0,
+    slope,
+  );
+}
+
 function sizhenNorthSteps(b: Builder) {
-  // The north frontage photo shows pale stone. The eight game treads still
-  // follow the R12 walk surface because the real entrance section is unknown.
+  const { apron, front, base } = northLanding;
+  const west = revisedGround ? northLanding.west : x - halfLanding;
+  const east = revisedGround ? northLanding.east : x + halfLanding;
+  const center = (west + east) / 2;
+  const width = east - west;
   const sideBase = 0.062;
   for (const [i, tread] of northStairs.entries()) {
     const end = northStairs[i + 1]?.edge ?? northFace;
     const depth = end - tread.edge;
     const z = (end + tread.edge) / 2;
-    b.box(0xb2b5af, x, 0.046, z, halfLanding * 2, tread.top - 0.046, depth, 0, "stone");
-    b.box(0xc9cbc4, x, tread.top - 0.028, tread.edge + 0.012, halfLanding * 2, 0.026, 0.026);
-    for (const side of [-1, 1]) {
-      const edge = x + side * (halfLanding + 0.12);
+    b.box(0xb2b5af, center, 0.046, z, width, tread.top - 0.046, depth, 0, "stone");
+    b.box(0xc9cbc4, center, tread.top - 0.028, tread.edge + 0.012, width, 0.026, 0.026);
+    const edges =
+      previousGround || end <= northRamp.front + 1e-6 ? [west - 0.12, east + 0.12] : [east + 0.12];
+    for (const edge of edges)
       b.box(0x9ea29e, edge, sideBase, z, 0.24, tread.top + 0.035 - sideBase, depth, 0, "stone");
+  }
+  if (previousGround) {
+    b.box(0xa6a9a3, x, 0.088, -3.59, halfLanding * 2, 0.04, 2.8, 0, "stone");
+    return;
+  }
+  b.box(
+    0xa6a9a3,
+    center,
+    0.083,
+    (apron + front) / 2,
+    width,
+    base - 0.083,
+    front - apron,
+    0,
+    "stone",
+  );
+  const { west: start, east: end, front: near, back: far, rail } = northRamp;
+  stoneSlope(b, 0xa6a9a3, start, end, base, y, (near + far) / 2, far - near);
+  for (const z of [near, far]) {
+    for (const height of [rail * 0.55, rail])
+      b.beam("column", 0xacb0ab, [start, base + height, z], [end, y + height, z], 0.046);
+    for (let i = 0; i <= 4; i++) {
+      const px = start + ((end - start) * i) / 4;
+      b.add("column", 0x90958f, px, northRampTop(px), z, 0.057, rail, 0.057);
     }
   }
-  b.box(0xa6a9a3, x, 0.088, -3.59, halfLanding * 2, 0.04, 2.8, 0, "stone");
 }
 
 // Exterior stonework is present even before the interior pack arrives.
@@ -49,6 +109,12 @@ export function shurenDeck(b: Builder) {
     deep = back - northFace;
   b.box(0xbeb6aa, x, ceiling, 10.2, 24, 0.23, deep + 0.03);
   b.box(0x644141, x, galleryLevel, 10.2, 2 * deckHalf, y - galleryLevel, deep, 0, "stone");
+  if (revisedGround) {
+    stoneSlope(b, 0x784e48, x - deckHalf - returnLength, x - deckHalf, galleryLevel, y, 10.2, deep);
+    stoneSlope(b, 0x784e48, x + deckHalf, x + deckHalf + returnLength, y, galleryLevel, 10.2, deep);
+    sizhenNorthSteps(b);
+    return;
+  }
   for (const side of [-1, 1]) {
     for (const s of returnStairs.slice(0, -1)) {
       const px = x + side * (s.edge + returnRun / 2);
@@ -56,11 +122,10 @@ export function shurenDeck(b: Builder) {
       b.box(0xc6af95, px + side * (returnRun / 2 - 0.022), s.top - 0.012, 10.2, 0.044, 0.014, deep);
     }
   }
-  if (!edition) {
+  if (previousGround) {
     sizhenNorthSteps(b);
     return;
   }
-
   const granite: Material = typeof document === "undefined" ? "stone" : stairGranite();
   for (const side of [-1, 1]) {
     // Wide solid sides to the entrance steps, with narrow coping.

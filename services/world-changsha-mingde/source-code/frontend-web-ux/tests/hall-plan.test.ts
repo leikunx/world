@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test";
-import { Box3, Matrix4, Vector3 } from "three";
+import { Box3, Matrix4, MeshBasicMaterial, Vector3 } from "three";
 import { classroom } from "../src/architecture";
 import { dormInterior } from "../src/dorm-interior";
+import { revisedGround } from "../src/edition";
 import { drop } from "../src/field-plan";
 import { artsEntry, offset, track } from "../src/fixtures";
-import { facadePlan } from "../src/gallery-plan";
+import { facadePlan, porchPlan } from "../src/gallery-plan";
 import { gymEntry } from "../src/gym-entry";
 import { gym, threshold } from "../src/gym-plan";
 import { gymRoom } from "../src/gym-room";
@@ -22,6 +23,7 @@ import {
   standSteps,
 } from "../src/hall-plan";
 import { standDeck } from "../src/hall-stand";
+import { standRoofTrusses } from "../src/stand-canopy";
 import { sideDoors } from "../src/covered-plan";
 import { porchCore } from "../src/gallery";
 import { readingRoom } from "../src/library-room";
@@ -49,7 +51,10 @@ function assembly(low: boolean) {
     "gallery",
     "shadow",
   ];
-  const materials = Object.fromEntries(names.map((name, id) => [name, { name, id }]));
+  // Use Three.js IDs alongside the materials created for printed surfaces.
+  const materials = Object.fromEntries(
+    names.map((name) => [name, new MeshBasicMaterial({ name })]),
+  );
   return new Builder({ materials } as unknown as Library, low);
 }
 
@@ -146,8 +151,8 @@ test("the library signs, stacks and open journals stay within the room and clear
   const unit = new Box3(new Vector3(-0.5, -0.5, -0.5), new Vector3(0.5, 0.5, 0.5));
   const blank = Array<"plain">(8).fill("plain");
   const aisle: Point[] = [
-    [107, -68],
-    [107, -80],
+    [plan.porchX, -68],
+    [plan.porchX, -80],
     [118.7, -80],
     [118.7, -90],
     [107, -90],
@@ -157,10 +162,35 @@ test("the library signs, stacks and open journals stay within the room and clear
     [77, -84.2],
   ];
   roundTrip(aisle);
+  const room = plan.southReading;
+  const newAisles: [Point, Point][] = room
+    ? [-0.94, 0.94].map((offset) => [
+        [plan.x + room.east + 1.6, face + room.center + offset],
+        [plan.x + room.west + 1.05, face + room.center + offset],
+      ])
+    : [];
+  for (const path of newAisles) roundTrip(path);
+
+  const refit =
+    room &&
+    new Box3(
+      new Vector3(plan.x + room.west - 0.1, porchPlan.floor - 0.001, face + room.north - 0.13),
+      new Vector3(plan.x + room.east + 0.001, porchPlan.soffit + 0.001, face + room.south + 0.13),
+    );
   for (const low of [true, false]) {
     const b = assembly(low);
     const f = facade(b, plan.x, face, 0);
-    readingRoom(f, plan, low, { cards: blank, spines: blank, journals: blank, sign: "plain" });
+    const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: { createElement: () => ({ getContext: () => ({ fillRect() {} }) }) },
+    });
+    try {
+      readingRoom(f, plan, low, { cards: blank, spines: blank, journals: blank, sign: "plain" });
+    } finally {
+      if (originalDocument) Object.defineProperty(globalThis, "document", originalDocument);
+      else Reflect.deleteProperty(globalThis, "document");
+    }
     // Keep every feature below headroom in the existing collision bands.
     // Changes to these boundaries require migrating old saved games.
     const items = plan.furniture.filter(
@@ -180,10 +210,17 @@ test("the library signs, stacks and open journals stay within the room and clear
     const used = new Set<number>();
     const supports = new Set<number>();
     let signs = 0;
+    let refitParts = 0;
     for (const group of b.items.values()) {
       if (group.mat.name === "shadow") continue;
       for (const matrix of group.matrices) {
         const box = unit.clone().applyMatrix4(matrix);
+        if (refit?.containsBox(box)) {
+          refitParts++;
+          continue;
+        }
+        if (refit?.intersectsBox(box))
+          throw Error("South reading room geometry crosses its footprint " + JSON.stringify(box));
         if (box.min.y > 2.95) continue;
         if (box.max.z < face - plan.depth + 1.02) {
           signs++;
@@ -197,7 +234,8 @@ test("the library signs, stacks and open journals stay within the room and clear
       }
     }
     expect(signs).toBe(2);
-    expect(used.size).toBe(16);
+    expect(used.size).toBe(room ? 14 : 16);
+    if (room) expect(refitParts).toBeGreaterThan(0);
     expect(supports.size).toBe(used.size);
     porchCore(b, w, plan.top, 0xb16646, 0.52);
     plazaRoom(f, plan, low);
@@ -206,6 +244,10 @@ test("the library signs, stacks and open journals stay within the room and clear
     for (const x of [81, 87.7, 97, 107, 117, 127, 132.8]) {
       check([x, -80]);
       check([x, -90]);
+    }
+    for (const [a, b] of newAisles) {
+      const count = Math.ceil((a[0] - b[0]) / 0.12);
+      for (let i = 0; i <= count; i++) check([a[0] + ((b[0] - a[0]) * i) / count, a[1]]);
     }
   }
 });
@@ -370,12 +412,25 @@ test("paired stand stairs rise from the recessed track onto a shared protected d
     q(mid, -12),
     q(mid, 0),
   ]);
+  if (revisedGround)
+    roundTrip([
+      q(-45.1, 0),
+      q(mid, 0),
+      q(mid, 12),
+      q(-57.8, 12),
+      q(-57.8, -12),
+      q(mid, -12),
+      q(mid, 0),
+    ]);
   expect(surface(...q(-53.71, 0))).toBeCloseTo(deck - drop);
   expect(allowed(...q(rostrum.inner, 0))).toBeFalse();
   expect(allowed(...q(rostrum.front, 5.1))).toBeFalse();
   for (const low of [false, true]) {
     const b = assembly(low);
-    b.atLevel(-drop, (b) => standDeck(b, "plain"));
+    b.atLevel(-drop, (b) => {
+      standDeck(b, "plain");
+      if (revisedGround) standRoofTrusses(b);
+    });
     const check = body(b);
     for (const side of [-1, 1]) {
       for (const step of standSteps) {
@@ -385,6 +440,7 @@ test("paired stand stairs rise from the recessed track onto a shared protected d
       }
       check(q(mid, side * 12));
       check(q(-53.71, side * 4.42));
+      if (revisedGround) check(q(-57.8, side * 7.6));
     }
   }
 });

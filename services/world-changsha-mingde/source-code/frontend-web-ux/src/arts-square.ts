@@ -1,5 +1,8 @@
 import { inscription } from "./materials";
-import { facade, pi, type Builder, type Material } from "./kit";
+import { facade, pi, type Builder, type Facade, type Material } from "./kit";
+import { revisedGround } from "./edition";
+import { artEntranceFinishes } from "./arts-reflections";
+import { offset } from "./fixtures";
 import {
   rooftop,
   artDoors,
@@ -13,6 +16,7 @@ import {
   sideSlope as slope,
   rampEdge,
   squareTrees,
+  squarePaving,
   topSoil,
   rimWidth,
   rimDepth,
@@ -23,6 +27,8 @@ import { artFloor as floor, artSteps, artCeiling as ceiling } from "./hall-plan"
 // Keep each letter separate. The smoked glass and door leaves can be
 // inspected from both sides. The interior and the exact heights are inferred.
 const metal = 0xcacbc7,
+  glazingTrim = 0xc9d1cf,
+  glazingFixing = 0x66716e,
   dark = 0x464441,
   granite = 0xc6c1b4,
   red = 0xad4b36,
@@ -58,36 +64,49 @@ export function artSquare(
   quarter(red, ceiling + 0.086, 4.86 - 0.086, r + 0.19, "brick");
   quarter(0xe6ddd2, 8.9, 0.19, r + 0.33, "stone");
   quarter(0x685951, 9.09, 0.028, r + 0.16, "roof");
-  const pane: Material = "foyerPane";
+  const finishes = revisedGround ? artEntranceFinishes(b) : undefined;
+  const pane = finishes?.glass ?? "foyerPane";
   const radial = (angle: number) => facade(b, ox, oz, angle);
   const height = ceiling - floor;
+  const glassJoint = floor + 1.541;
   for (const { yaw, index, glass } of frontage) {
     const f = radial(yaw);
     if (glass) {
       f("block", 0x464e53, 0, floor + 0.043, r, chord(r) + 0.006, height - 0.052, 0.036, pane);
       f("block", metal, 0, floor + 0.025, r, chord(r) + 0.013, 0.066, 0.114);
-      f("block", metal, 0, floor + 1.52, r, chord(r) + 0.015, 0.043, 0.103);
+      f("block", glazingTrim, 0, glassJoint - 0.009, r, chord(r) + 0.015, 0.018, 0.054);
       f("block", metal, 0, ceiling - 0.07, r, chord(r) + 0.013, 0.069, 0.114);
       if (index === 9 || index === 14)
         f("block", stripe, 0, floor + 0.91, r + 0.027, chord(r) - 0.044, 0.093, 0.014);
     }
-    if (index <= 10 || index >= 14)
-      radial(yaw - bayAngle / 2)("block", metal, 0, floor, r, 0.062, height, 0.128);
+    if (index > 10 && index < 14) continue;
+    const seam = radial(yaw - bayAngle / 2);
+    seam("block", glazingTrim, 0, floor, r, 0.028, height, 0.07);
+    // The close view shows point fixings at the seams just right of the entrance.
+    if (index < 15 || index > 17) continue;
+    for (const x of [-0.046, 0.046])
+      for (const y of [-0.049, 0.015])
+        seam("block", glazingFixing, x, glassJoint + y, r + 0.032, 0.038, 0.034, 0.025);
   }
   for (const [x, z] of frontPosts) {
     b.add("column", 0xfffcf2, x, floor, z, 0.472, height, 0.472);
-    b.add("column", 0x918d88, x, floor, z, 0.495, 0.218, 0.495);
+    b.add("column", 0x797363, x, floor, z, 0.495, 0.36, 0.495);
   }
   const f = radial(middle);
   const half = doorHalfWidth;
   const at = streetDoor;
-  f("block", metal, 0, floor + 2.31, at, 2 * half + 0.17, 0.249, 0.236);
-  f("block", 0xd0d1cb, 0, floor + 2.553, at + 0.107, 2 * half + 0.26, 0.073, 0.143);
+  if (finishes) mainDoorFrame(b, f, finishes.steel);
+  else {
+    f("block", metal, 0, floor + 2.31, at, 2 * half + 0.17, 0.249, 0.236);
+    f("block", 0xd0d1cb, 0, floor + 2.553, at + 0.107, 2 * half + 0.26, 0.073, 0.143);
+  }
   f("block", 0x495760, 0, floor + 2.57, at, 2 * half, ceiling - floor - 2.57, 0.051, pane);
   for (const side of [-1, 1]) {
-    f("block", metal, side * half, floor, at, 0.127, height, 0.176);
-    for (const trim of side < 0 ? [0, 0.53] : [0.53])
-      f("block", metal, side * half * trim, floor + 2.57, at, 0.056, height - 2.57, 0.122);
+    if (!revisedGround) {
+      f("block", metal, side * half, floor, at, 0.127, height, 0.176);
+      for (const trim of side < 0 ? [0, 0.53] : [0.53])
+        f("block", metal, side * half * trim, floor + 2.57, at, 0.056, height - 2.57, 0.122);
+    }
     const u = side * half;
     f("block", 0x506469, u, floor + 0.069, at - 0.598, 0.047, 2.184, 1.09, pane);
     f("block", stripe, u, floor + 0.91, at - 0.598, 0.064, 0.093, 1.09);
@@ -113,6 +132,43 @@ export function artSquare(
   fitOut(b);
   forecourt(b);
 }
+
+// d829e9bdfa7b and 6b0fa2eb6263 show a mitered silver surround and two
+// interior mullions above it. The clear jamb edges and the lintel soffit
+// retain the dimensions of the modeled opening.
+function mainDoorFrame(b: Builder, f: Facade, steel: Material) {
+  const inner = doorHalfWidth - 0.127 / 2;
+  const outer = doorHalfWidth + 0.13;
+  const jambWidth = outer - inner;
+  const soffit = floor + 2.31;
+  const top = floor + 2.626;
+  const lintelHeight = top - soffit;
+  const depth = 0.2965;
+  const face = streetDoor + 0.03025;
+  const lintel = 0xd0d1cb;
+  f("block", lintel, 0, soffit, face, 2 * inner, lintelHeight, depth, steel);
+  for (const side of [-1, 1]) {
+    const u = (side * (inner + outer)) / 2;
+    f("block", metal, u, floor, face, jambWidth, soffit - floor, depth, steel);
+    // Two complementary wedge ends join on the diagonal of each corner.
+    const [x, z] = offset([ox, oz, middle], u, face);
+    const yaw = middle + (side * pi) / 2;
+    b.add("gableSlope", metal, x, soffit, z, depth, lintelHeight, jambWidth, yaw, steel);
+    b.add("gableSlope", lintel, x, soffit, z, depth, lintelHeight, jambWidth, yaw, steel, pi);
+    f("block", glazingTrim, side * doorHalfWidth, top, streetDoor, 0.127, ceiling - top, 0.176);
+    f(
+      "block",
+      glazingTrim,
+      (side * doorHalfWidth) / 3,
+      top,
+      streetDoor,
+      0.095,
+      ceiling - top,
+      0.122,
+    );
+  }
+}
+
 // The returns beyond the open doors are dry interior finish. The
 // exhibition arrangement is provisional. Do not cap the cross passages.
 function fitOut(b: Builder) {
@@ -152,19 +208,40 @@ function fitOut(b: Builder) {
       span("column", 0xf6e9cd, 0, ceiling - 0.108, v, 0.249, 0.029, 0.249, "lantern");
     }
   }
-  // The red rooftop riser is visible above both wings from the gate.
+  // The roof bend is visible above both wings from the gate. The north
+  // aerial view 263978c919b3 shows the roof through its brick frame.
   const { x, z, w, d, top } = rooftop;
-  b.box(0x963f35, x, 15.42, z, w, top - 15.42, d, 0, "brick");
-  b.box(0xe4d9c8, x, top - 0.19, z, w + 0.11, 0.19, d + 0.11, 0, "stone");
-  b.box(0xf2e7d7, x, top - 1.49, z + d / 2 + 0.012, w - 0.61, 0.82, 0.044);
+  if (revisedGround) {
+    const depth = 1.3;
+    const post = 0.48;
+    const cap = 0.36;
+    for (const side of [-1, 1])
+      b.box(
+        0x963f35,
+        x + (side * (w - post)) / 2,
+        15.42,
+        z,
+        post,
+        top - cap - 15.42,
+        depth,
+        0,
+        "brick",
+      );
+    b.box(0xe4d9c8, x, top - cap, z, w, cap, depth, 0, "stone");
+  } else {
+    b.box(0x963f35, x, 15.42, z, w, top - 15.42, d, 0, "brick");
+    b.box(0xe4d9c8, x, top - 0.19, z, w + 0.11, 0.19, d + 0.11, 0, "stone");
+    b.box(0xf2e7d7, x, top - 1.49, z + d / 2 + 0.012, w - 0.61, 0.82, 0.044);
+  }
 }
 function forecourt(b: Builder) {
-  const base = 0.095,
+  const base = squarePaving.top,
     edge = 12.18;
   const { x, width, start, end, rear } = slope;
   // Same elevation as the walk. Leave the southern approach and the
   // entrance to the athletics building open for route X05.
-  b.box(0xdcd6c9, 12.06, 0.019, 64.46, 33.58, base - 0.019, 23.22, 0, "paving");
+  const paving = squarePaving;
+  b.box(0xdcd6c9, paving.x, 0.019, paving.z, paving.width, base - 0.019, paving.depth, 0, "paving");
   for (const [x, w] of [
     [-0.92, 0.23],
     [9.76, 0.143],

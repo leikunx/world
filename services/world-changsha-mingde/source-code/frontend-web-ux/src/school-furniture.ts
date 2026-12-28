@@ -12,6 +12,10 @@ const walnut = 0x835231,
   honey = 0xb67b45,
   maple = 0xe0ae6c,
   steel = 0xa2aaa7;
+const deskTops = [0xe6b46c, 0xe9bd79, 0xdba76a, 0xdca663];
+const deskFrames = [honey, 0xb57842, 0xbf8249, 0xa96b37];
+const e206Tops = [0xce9657, 0xc79151, 0xc59052, 0xcf985a];
+const e206Frames = [0xae793f, 0xa9753c, 0xb47d43, 0xa26d3a];
 const bindings = [0x68839b, 0x96493f, 0x55958b, 0xe1b459, 0xeee6cd, 0x435973];
 
 // The wooden desks and two-rail chair backs follow the visible joinery in
@@ -90,10 +94,11 @@ function table(
   z: number,
   random: Rng,
   metal: boolean,
+  e206: boolean,
   occupied: boolean,
 ) {
-  const top = [0xe6b46c, 0xe9bd79, 0xdba76a, 0xdca663][Math.floor(4 * random())]!;
-  const wood = metal ? 0xbf7742 : [honey, 0xb57842, 0xbf8249, 0xa96b37][Math.floor(4 * random())]!;
+  const top = (e206 ? e206Tops : deskTops)[Math.floor(4 * random())]!;
+  const wood = metal ? 0xbf7742 : (e206 ? e206Frames : deskFrames)[Math.floor(4 * random())]!;
   const s = desk.seat;
   b.add("panel", 0xffffff, x + 0.17, y + 0.002, z, 1.16, 0.004, 0.86, 0, "shadow");
   b.add(
@@ -205,7 +210,9 @@ function table(
 // A continuous side support combines the desk and chair silhouettes here.
 function rows(b: Builder, room: Room, p: Plan, detail: boolean, seats: PupilSeat[]) {
   const { y } = room;
-  const metal = room.variant % 3 === 2;
+  const e206 = room.fitOut === "E206";
+  const metal = !e206 && room.variant % 3 === 2;
+  const frame = e206 ? e206Frames[0]! : honey;
   const random = seeded(25793 + Math.imul(137, room.variant));
   for (const { z, width, zs } of p.banks)
     for (const x of p.xs) {
@@ -218,13 +225,15 @@ function rows(b: Builder, room: Room, p: Plan, detail: boolean, seats: PupilSeat
             c,
             random,
             metal,
+            e206,
             seats.some((s) => s.x === x && s.z === c),
           );
       } else {
-        b.box(metal ? 0xd68a53 : maple, x, y + 0.706, z, 0.4, 0.054, width);
+        const top = e206 ? e206Tops[0]! : maple;
+        b.box(metal ? 0xd68a53 : top, x, y + 0.706, z, 0.4, 0.054, width);
         for (const side of [-1, 1])
           b.box(
-            metal ? 0xe9e6db : honey,
+            metal ? 0xe9e6db : frame,
             x + 0.176,
             y,
             z + side * (width / 2 - 0.061),
@@ -232,9 +241,48 @@ function rows(b: Builder, room: Room, p: Plan, detail: boolean, seats: PupilSeat
             0.706,
             0.04,
           );
-        b.box(honey, x + 0.38, y + 0.405, z, 0.35, 0.035, width - 0.042);
-        for (const c of zs) b.box(honey, x + 0.55, y + 0.44, c, 0.04, 0.412, 0.394);
+        b.box(frame, x + 0.38, y + 0.405, z, 0.35, 0.035, width - 0.042);
+        if (e206) b.box(walnut, x, y + 0.569, z, 0.36, 0.025, width);
+        for (const c of zs) {
+          if (e206) {
+            for (const [height, rail] of [
+              [0.729, 0.115],
+              [0.65, 0.036],
+            ] as const)
+              b.box(frame, x + 0.55, y + height, c, 0.031, rail, 0.394);
+          } else b.box(frame, x + 0.55, y + 0.44, c, 0.04, 0.412, 0.394);
+        }
       }
+    }
+}
+
+// The 2019 E206 close-up shows the equipment cabinet directly beneath
+// the display, with a recessed panel and two banks of horizontal vents.
+function equipmentCabinet(
+  b: Builder,
+  y: number,
+  { x, z, w, d, h }: NonNullable<Plan["equipment"]>,
+  detail: boolean,
+) {
+  const casing = 0xbbbbb0;
+  const panelWidth = 1.21;
+  const rim = (d - panelWidth) / 2;
+  const face = x + w / 2;
+  b.box(casing, x - 0.034, y, z, w - 0.068, h, d);
+  b.box(casing, face - 0.034, y, z, 0.068, 0.139, d);
+  b.box(0xcac9bf, face - 0.034, y + h - 0.098, z, 0.068, 0.098, d);
+  for (const side of [-1, 1]) {
+    const edge = z + (side * (panelWidth + rim)) / 2;
+    b.box(casing, face - 0.034, y + 0.139, edge, 0.068, h - 0.237, rim);
+  }
+  b.box(0x999c93, face - 0.057, y + 0.139, z, 0.018, h - 0.237, panelWidth);
+  for (const side of [-1, 1])
+    for (let i = 0; i < 8; i++) {
+      const slotZ = z + side * 0.255;
+      const slotY = y + h / 2 - 0.19 + 0.059 * i;
+      b.box(0x666d65, face - 0.046, slotY, slotZ, 0.004, 0.019, 0.172);
+      if (detail && !b.low)
+        b.box(0xbec0b6, face - 0.039, slotY + 0.018, slotZ, 0.013, 0.004, 0.168);
     }
 }
 
@@ -256,12 +304,21 @@ function podium(b: Builder, { y }: Room, { platform: a, lectern: l }: Plan, deta
   books(b, l.x, y + 1.055, l.z + 0.33, seeded(922), 3);
 }
 
-function rear(b: Builder, room: Room, { center, storage: a }: Plan, detail: boolean) {
+function rear(b: Builder, room: Room, { center, storage: a, equipment }: Plan, detail: boolean) {
   const { right: x, y } = room;
-  b.box(0xb9aba2, x - 0.032, y + 1.06, center, 0.064, 1.28, 4.5);
+  b.box(equipment ? 0x777b70 : 0xb9aba2, x - 0.032, y + 1.06, center, 0.064, 1.28, 4.5);
   const art =
-    detail && typeof document !== "undefined" ? artwork(b, "back", 1360, 368, bulletin) : undefined;
-  b.box(art ? 0xffffff : 0x24534e, x - 0.064, y + 1.104, center, 4.41, 1.192, 0.019, -turn, art);
+    !equipment && detail && typeof document !== "undefined"
+      ? artwork(b, "back", 1360, 368, bulletin)
+      : undefined;
+  const slate = equipment ? 0x293d34 : 0x24534e;
+  b.box(art ? 0xffffff : slate, x - 0.064, y + 1.104, center, 4.41, 1.192, 0.019, -turn, art);
+  if (equipment) {
+    const air = room.back - 0.93;
+    b.box(0xe8e5db, x - 0.103, y + 2.68, air, 0.206, 0.301, 1.09);
+    b.box(0x656a67, x - 0.198, y + 2.688, air, 0.028, 0.046, 0.954);
+    return;
+  }
   if (!detail) {
     b.box(honey, a.x, y, a.z, a.w, a.h, a.d);
     return;
@@ -554,7 +611,7 @@ function teach(b: Builder, room: Room, { center }: Plan, detail: boolean) {
     y0: number,
     mat: Material = "plain",
   ) => b.box(tint, x + v, y + y0, center - u, w, h, d, turn, mat);
-  front(steel, 0, 0.031, 1.294, 6.156, 0.062, 0.986);
+  if (room.fitOut !== "E206") front(steel, 0, 0.031, 1.294, 6.156, 0.062, 0.986);
   front(0x272e31, 0, 0.092, 1.236, 2.04, 0.066, 1.024);
   const full = detail && typeof document !== "undefined";
   const screen = full ? lessonMaterial(b, room, "screen") : glow;
@@ -580,6 +637,7 @@ function teach(b: Builder, room: Room, { center }: Plan, detail: boolean) {
   }
   for (const side of [-1, 1]) {
     const u = 2.029 * side;
+    if (room.fitOut === "E206") front(0x777b70, u, 0.035, 1.294, 2.055, 0.07, 0.986);
     const slateFace = full ? lessonMaterial(b, room, side < 0 ? "left" : "right") : undefined;
     front(slateFace ? 0xffffff : boardGreen, u, 0.074, 1.215, 1.995, 0.026, 1.028, slateFace);
     if (!detail) continue;
@@ -610,7 +668,8 @@ export function furnish(b: Builder, room: Room, detail: boolean, populated = fal
   const plan = deskPlan(room);
   const seats = detail && populated ? pupilSeats(room, b.low, plan) : [];
   rows(b, room, plan, detail, seats);
-  podium(b, room, plan, detail);
+  if (plan.equipment) equipmentCabinet(b, room.y, plan.equipment, detail);
+  else podium(b, room, plan, detail);
   teach(b, room, plan, detail);
   rear(b, room, plan, detail);
   overhead(b, room, plan, detail);

@@ -1,14 +1,26 @@
 import { expect, test, type Page } from "@playwright/test";
 
-async function arrive(page: Page, x: number, z: number, yaw: number) {
+async function arrive(page: Page, x: number, z: number, yaw: number, old = false) {
   await page.addInitScript(
-    (save) => {
-      if (!localStorage.getItem("world-changsha-mingde.walk.v1"))
-        localStorage.setItem("world-changsha-mingde.walk.v1", JSON.stringify(save));
+    ({ key, save }) => {
+      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(save));
     },
-    { v: 1, x, z, yaw, pitch: 0, altitude: 0, visited: ["garden"], flying: false, dusk: false },
+    {
+      key: old ? "world-changsha-mingde.ground8.walk.v1" : "world-changsha-mingde.walk.v1",
+      save: {
+        v: 1,
+        x,
+        z,
+        yaw,
+        pitch: 0,
+        altitude: 0,
+        visited: ["garden"],
+        flying: false,
+        dusk: false,
+      },
+    },
   );
-  await page.goto("/?prefetch=0&clean");
+  await page.goto("/?prefetch=0&clean" + (old ? "&ground=8" : ""));
   await expect(page.locator("#world")).toHaveAttribute("data-mode", "walk", { timeout: 14000 });
   await expect(page.locator("#boot")).toHaveCount(0);
 }
@@ -32,36 +44,50 @@ async function walk(page: Page, key: string, axis: number, target: number, sign 
   }
 }
 
-test("walk from 教学内院 into the recessed gallery, then turn under 乐诚堂 into the south court", async ({
-  page,
-}) => {
-  test.setTimeout(46000);
-  await arrive(page, 38, -53.9, Math.PI);
-  // Looking south, A moves east along the corridor.
-  await walk(page, "w", 1, -38.36);
-  await walk(page, "a", 0, 61.68);
-  await walk(page, "w", 1, -14.55);
-  await walk(page, "d", 0, 39, -1);
-  const world = page.locator("#world");
-  await expect(world).toHaveAttribute("data-mode", "walk");
-  const [x, z] = await world.evaluate((el) => el.dataset.position!.split(",").map(Number));
-  expect(x!).toBeGreaterThan(36);
-  expect(z!).toBeGreaterThan(-15);
-  expect(z!).toBeLessThan(-12);
-});
+for (const old of [true, false])
+  test(
+    "walk from 教学内院 into the recessed gallery, then turn under 乐诚堂 into the south court " +
+      (old ? "(previous ground)" : "(current ground)"),
+    async ({ page }) => {
+      test.setTimeout(46000);
+      if (old) await arrive(page, 38, -53.9, Math.PI, true);
+      else {
+        await arrive(page, 24, -66, Math.PI);
+        await walk(page, "a", 0, 29.58);
+      }
+      // Looking south, A moves east along the corridor.
+      await walk(page, "w", 1, -38.36);
+      await walk(page, "a", 0, 61.68);
+      await walk(page, "w", 1, -14.55);
+      await walk(page, "d", 0, 39, -1);
+      const world = page.locator("#world");
+      await expect(world).toHaveAttribute("data-mode", "walk");
+      const [x, z] = await world.evaluate((el) => el.dataset.position!.split(",").map(Number));
+      expect(x!).toBeGreaterThan(36);
+      expect(z!).toBeGreaterThan(-15);
+      expect(z!).toBeLessThan(-12);
+    },
+  );
 
-test("enter the library vestibule, reload on the landing and walk back out", async ({ page }) => {
-  await arrive(page, 107, -67, 0);
-  await walk(page, "w", 1, -75, -1);
-  const world = page.locator("#world");
-  const depth = () => world.evaluate((el) => Number(el.dataset.position!.split(",")[1]));
-  expect(await depth()).toBeLessThan(-74.9);
-  await page.reload();
-  await expect(world).toHaveAttribute("data-mode", "walk", { timeout: 14000 });
-  expect(await depth()).toBeLessThan(-74.9);
-  await walk(page, "s", 1, -69);
-  expect(await depth()).toBeGreaterThan(-69.1);
-});
+for (const [label, x, old] of [
+  ["current south doorway", 120.825, false],
+  ["ground 8", 107, true],
+] as const)
+  test(
+    "enter the library vestibule, reload on the landing and walk back out · " + label,
+    async ({ page }) => {
+      await arrive(page, x, -67, 0, old);
+      await walk(page, "w", 1, -75, -1);
+      const world = page.locator("#world");
+      const depth = () => world.evaluate((el) => Number(el.dataset.position!.split(",")[1]));
+      expect(await depth()).toBeLessThan(-74.9);
+      await page.reload();
+      await expect(world).toHaveAttribute("data-mode", "walk", { timeout: 14000 });
+      expect(await depth()).toBeLessThan(-74.9);
+      await walk(page, "s", 1, -69);
+      expect(await depth()).toBeGreaterThan(-69.1);
+    },
+  );
 
 for (const [name, start, z, door] of [
   ["图书馆", 68.8, -84.2, 79.35],

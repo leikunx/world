@@ -1,16 +1,19 @@
-import { gymEastPaving, gymPavingDepth, gymWalkWay } from "./gym-walk";
+import { gymCourtApproach, gymEastPaving, gymPavingDepth, gymWalkWay } from "./gym-walk";
 import { MeshStandardMaterial } from "three";
 import { boxJunction, gateZ, zebraZ } from "./box-junction";
 import { eastGateHatching, eastStreetPosts } from "./east-street";
-import { laterBend, beforeStand, originalPlan } from "./edition";
+import { laterBend, beforeStand, originalPlan, revisedGround } from "./edition";
 import { aroundField } from "./field-plan";
-import { perimeter, versePath, isVerseSection } from "./fixtures";
+import { perimeter, southGate, versePath, isVerseSection } from "./fixtures";
 import { forecourtPaving, forecourtSeal } from "./forecourt-paving";
+import { gymParkingBeds, gymParkingTint, renderGymParkingApron } from "./gym-parking-apron";
 import { verticalPanel } from "./landmark-signs";
 import { type Builder, facade } from "./kit";
 import { northStepsPaving, northStepsPavingDepth } from "./north-steps-paving";
 import { poetryWallVerge } from "./poetry-wall-verge";
+import { renderRoadJunctionSegment } from "./road-junctions";
 import { survey, boundary, pathWidth, line, type Point } from "./site";
+import { renderSouthCrossRoad, southCrossRoadWay } from "./south-cross-road";
 
 const dormParkingWay = 470178202;
 
@@ -24,9 +27,14 @@ export function grounds(b: Builder) {
   b.add("parcel", 0x9eb371, x + w / 2, -4.5, z + d / 2, w, 4.5, d, 0, "grass");
   b.add("parcel", 0xf0e8d7, x + w / 2, -5.6, z + d / 2, w + 1.3, 1.2, d + 1.3);
   for (const way of survey) {
+    if (laterBend && way.id === String(southCrossRoadWay)) {
+      renderSouthCrossRoad(b);
+      continue;
+    }
     if (laterBend && way.id === gymWalkWay) {
-      const { x, z, top, length, width } = gymEastPaving;
-      b.box(0xd3d1c8, x, top - gymPavingDepth, z, length, gymPavingDepth, width, 0, "path");
+      const paving = revisedGround ? [gymEastPaving, gymCourtApproach] : [gymEastPaving];
+      for (const { x, z, top, length, width } of paving)
+        b.box(0xd3d1c8, x, top - gymPavingDepth, z, length, gymPavingDepth, width, 0, "path");
       continue;
     }
     const path = way.p;
@@ -37,15 +45,16 @@ export function grounds(b: Builder) {
     const asphalt = street || (laterBend && way.id === String(dormParkingWay));
     path.slice(1).forEach((p, i) => {
       const prev = path[i]!;
-      b.path(
-        asphalt ? 0x888888 : 0xd3d1c8,
-        prev,
-        p,
-        width,
-        street ? 0.078 : 0.065,
-        0.12,
-        asphalt ? "asphalt" : "path",
-      );
+      if (!revisedGround || !renderRoadJunctionSegment(b, way.id, i))
+        b.path(
+          asphalt ? 0x888888 : 0xd3d1c8,
+          prev,
+          p,
+          width,
+          street ? 0.078 : 0.065,
+          0.12,
+          asphalt ? "asphalt" : "path",
+        );
       if (i && street)
         b.add("column", 0x888888, prev[0], -0.04, prev[1], 7.55, 0.115, 7.55, 0, "asphalt");
     });
@@ -65,6 +74,27 @@ export function grounds(b: Builder) {
       );
     }
     gymParking(b);
+  }
+  if (revisedGround) {
+    // 24ba3fa3bc09 and eeb737c5ab4c show asphalt continuing from the
+    // threshold into the campus bend. Span the gap from the inside edge
+    // of the stone apron to the two road legs, clear of the tree verges.
+    const approach = facade(b, ...southGate);
+    const west = -4.08,
+      east = 7.4,
+      inner = -9.34,
+      outer = -5.02;
+    approach(
+      "block",
+      0x888888,
+      (west + east) / 2,
+      -0.05,
+      (inner + outer) / 2,
+      east - west,
+      0.12,
+      outer - inner,
+      "asphalt",
+    );
   }
   // Fill around the medallion and the two guide strips. Overlaying them
   // on the grey pavement produces depth banding from high flight.
@@ -304,11 +334,12 @@ export function avenue(b: Builder) {
 // walkway. Preserve the two existing trees in cut-outs. The markings and
 // pitch are estimates, with no permanent obstruction across the walk.
 function gymParking(b: Builder) {
+  if (revisedGround) renderGymParkingApron(b);
   const north = 62.55,
     south = 68.33;
   const paving = (left: number, right: number, top: number, base: number) => {
     b.box(
-      0xada99a,
+      gymParkingTint,
       (left + right) / 2,
       -0.012,
       (top + base) / 2,
@@ -342,7 +373,15 @@ function gymParking(b: Builder) {
     [51.55, 3],
   ] as const) {
     const stop = start + count * 5.76;
-    b.path(0xada99a, parallel(start, -2.84), parallel(stop, -2.84), 2.55, 0.077, 0.09, "asphalt");
+    b.path(
+      gymParkingTint,
+      parallel(start, -2.84),
+      parallel(stop, -2.84),
+      2.55,
+      0.077,
+      0.09,
+      "asphalt",
+    );
     for (let i = 0; i <= count; i++)
       f("block", 0xe3e2d3, start + 5.76 * i, 0.077, -2.83, 0.087, 0.011, 2.39);
     f("block", 0xe3e2d3, (stop + start) / 2, 0.077, -1.66, stop - start, 0.011, 0.074);
@@ -359,17 +398,18 @@ function gymParking(b: Builder) {
     }
     b.box(0xe9e3cd, (left + right) / 2, 0.086, 62.97, right - left - 0.09, 0.006, 0.081);
   }
-  for (const [a, c] of [
-    [-34.41, -32.4],
-    [-27.41, -25.3],
-  ] as const) {
-    paving(a, c, north, 64.39);
-    paving(a, c, 66.86, south);
-    b.box(0x696c51, (a + c) / 2, -0.015, 65.625, c - a, 0.046, 2.47, 0, "grass");
-    for (const z of [64.41, 66.84])
-      b.box(0xccc5b9, (a + c) / 2, 0.015, z, c - a, 0.086, 0.084, 0, "path");
-    for (const x of [a + 0.043, c - 0.043])
-      b.box(0xccc5b9, x, 0.011, 65.625, 0.086, 0.091, 2.38, 0, "path");
+  for (const { west, east, north: bedNorth, south: bedSouth } of gymParkingBeds) {
+    const x = (west + east) / 2;
+    const z = (bedNorth + bedSouth) / 2;
+    const width = east - west;
+    const depth = bedSouth - bedNorth;
+    paving(west, east, north, bedNorth);
+    paving(west, east, bedSouth, south);
+    b.box(0x696c51, x, -0.015, z, width, 0.046, depth, 0, "grass");
+    for (const border of [bedNorth + 0.02, bedSouth - 0.02])
+      b.box(0xccc5b9, x, 0.015, border, width, 0.086, 0.084, 0, "path");
+    for (const border of [west + 0.043, east - 0.043])
+      b.box(0xccc5b9, border, 0.011, z, 0.086, 0.091, depth - 0.09, 0, "path");
   }
   paving(-13.15, -10.84, north, south);
   paving(-13.76, -10.84, south, 70.53);

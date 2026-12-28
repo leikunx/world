@@ -5,6 +5,7 @@ import UIKit
 final class CampusUITests: XCTestCase {
     // run.ts substitutes the ephemeral QA server in the temporary copy.
     private let origin = "http://127.0.0.1:5334"
+    private let probeOrigin = ""
 
     @MainActor private func shot(_ name: String) {
         let file = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -23,7 +24,6 @@ final class CampusUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         // run.ts supplies a separate loopback origin. Check the newly
         // launched Safari, not a previous process or a restored tab.
-        let probeOrigin = ""
         if !probeOrigin.isEmpty {
             let nonce = UUID().uuidString
             let probe = try XCTUnwrap(URL(string: probeOrigin + "/" + nonce))
@@ -388,12 +388,18 @@ final class CampusUITests: XCTestCase {
             containsText("机位 1 / 3")
             button("取消选择").tap()
         }
-        // The two dining rooms and the road junction also contain "dining".
+        // The teacher dining room is in the student development center.
+        choosePlace("80 处地点", query: "013", name: "学生发展中心")
+        let staff = web.links["教师食堂"].firstMatch
+        XCTAssertTrue(staff.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        shot("Student development center routes")
+        button("取消选择").tap()
         choosePlace("80 处地点", query: "dining", name: "膳食堂", matches: 4)
         let student = web.links["学生食堂"].firstMatch
-        let staff = web.links["教师食堂"].firstMatch
+        let west = web.links["西侧餐区（示意）"].firstMatch
         XCTAssertTrue(student.wait(for: \.isHittable, toEqual: true, timeout: 10))
-        XCTAssertTrue(staff.isHittable)
+        XCTAssertTrue(west.isHittable)
+        XCTAssertFalse(staff.exists)
         shot("Dining hall routes")
         student.tap()
         at("南区 · 膳食堂")
@@ -516,7 +522,8 @@ final class CampusUITests: XCTestCase {
         // the guide to release the character at the birthday table as well.
         let completed = web.buttons["自动漫游"].firstMatch
         XCTAssertTrue(completed.waitForExistence(timeout: 94))
-        XCTAssertTrue(web.staticTexts["学生食堂"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(web.staticTexts["学生食堂一楼 · 生日角示意"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(web.staticTexts["南区 · 膳食堂"].firstMatch.exists)
         XCTAssertTrue(map.isHittable)
         shot("Student dining and birthday corner")
 
@@ -656,13 +663,15 @@ final class CampusUITests: XCTestCase {
         hasText("林带 · 北池俯瞰")
         shot("North pond · east bank and street")
         control("四箴堂").tap()
-        hasText("登上八级台阶")
+        hasText("从前坪登上浅灰三级台阶")
+        hasText("尺寸为估算")
         control("门廊全景").tap()
-        hasText("2019 年的合影")
+        hasText("2019 年的合影中，四牌门廊在乐诚堂钟楼")
         shot("Covered entry")
         control("四箴堂北门").tap()
-        hasText("登上八级台阶")
-        shot("Eight steps")
+        hasText("从前坪登上浅灰三级台阶")
+        hasText("尺寸为估算")
+        shot("Sizhen north entrance · three model steps")
         let walk = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "走进画面")).firstMatch
         XCTAssertTrue(walk.waitForExistence(timeout: 12))
         if !walk.isHittable { web.swipeUp() }
@@ -682,14 +691,30 @@ final class CampusUITests: XCTestCase {
         XCTAssertTrue(control("自由飞行").exists)
         XCTAssertTrue(web.descendants(matching: .any)["下降"].firstMatch.waitForNonExistence(timeout: 10))
         shot("Landing at the gate")
+
+        // Retain a separate assertion for the old playable terrain. The
+        // photographed eight-step stair belongs to the clock-tower portico.
+        try open("/?study=shuren&ground=8&prefetch=0")
+        hasText("旧地面对照保留八级台阶")
+        hasText("八级台阶拍自钟楼")
+        shot("Ground 8 · previous north entrance")
     }
 
     @MainActor func testWalkAfterReading() throws {
         continueAfterFailure = false
         let app = try safari()
         let web = app.webViews.firstMatch
-        let url = try XCTUnwrap(URL(string: origin + "/?route=R12&view=first&prefetch=0"))
-        XCUIDevice.shared.system.open(url)
+        // Opening another Safari tab can block XCTest on the system
+        // transition for 60 seconds, longer than the entire R12 walk.
+        // Use a regular link in the open probe tab so we see the first stop.
+        if probeOrigin.isEmpty {
+            let url = try XCTUnwrap(URL(string: origin + "/?route=R12&view=first&prefetch=0"))
+            XCUIDevice.shared.system.open(url)
+        } else {
+            let link = web.links["木刻与南院"].firstMatch
+            XCTAssertTrue(link.wait(for: \.isHittable, toEqual: true, timeout: 8))
+            link.tap()
+        }
         // Enter from the plaza in the real guide. The activity should pause
         // this leg, even without pressing the separate pause button first.
         let read = web.buttons["读木刻"].firstMatch

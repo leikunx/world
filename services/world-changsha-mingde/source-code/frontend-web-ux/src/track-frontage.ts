@@ -1,14 +1,17 @@
 import { portal } from "./annex-portal";
 import { paintTheaterPlaques, plaquePixels, type PortalBeam } from "./annex-portal-details";
 import { annexReturns, trackWallDepth } from "./annex-plan";
-import { annexBrick, annexPlaster, annexWall } from "./annex-wall";
+import { annexBrick, annexPlaster, annexWall, trackWindowRecess } from "./annex-wall";
 import { pitchY } from "./field-plan";
 import type { Builder } from "./kit";
 import { facade } from "./kit";
 import { offset, track } from "./fixtures";
 import { label } from "./materials";
-import { base, supports, wings, westBack, endBay } from "./south-bend";
-import { laterBend } from "./edition";
+import { annexStreetRecess, base, supports, wings, westBack, endBay } from "./south-bend";
+import { laterBend, revisedGround } from "./edition";
+import { northSkin, northStand } from "./stand-shape";
+import { standStreetWall } from "./stand-canopy";
+import { towerDeck, towerLattice } from "./stand-plan";
 
 const ash = 0xece4da,
   brick = 0xc58068,
@@ -22,10 +25,96 @@ let theaterLettering: ReturnType<typeof label> | undefined;
 // The continuous rear elevation and two taller pergolas sit between
 // the last row of seats and the trees on the public pavement.
 export function trackFrontage(b: Builder) {
+  standFrontage(b);
+  if (laterBend) {
+    const end = b.beginFeature("track-annex");
+    southBlock(b);
+    end();
+  }
+}
+
+export function standFrontage(b: Builder) {
   const f = facade(b, ...track);
   const u = westBack,
     face = u - 0.535;
   f("block", 0xc0b8ac, face - 1.62, 0.01, 0, 3.3, 0.066, 151, "paving");
+  if (revisedGround) standStreetWall(f);
+  else legacyStreetWall(b, f, u, face);
+  for (const side of [-1, 1]) {
+    const z = side * endBay;
+    const north = revisedGround && side < 0;
+    const floor = north ? pitchY : 3.44;
+    const skin = north ? northSkin : 0;
+    f(
+      "block",
+      brick,
+      -55.09 - skin / 2,
+      floor,
+      z,
+      11.27 - skin,
+      north ? 10.87 - floor : 7.43,
+      13.79,
+      "brick",
+    );
+    for (const y of revisedGround ? [3.38, 6.63, 10.59] : [3.38, 6.63, 10.59, 12.78]) {
+      const inset = north && y < 10 ? 0.44 : 0;
+      f("block", ash, -55.09 - inset / 2, y, z, 11.49 - inset, 0.243, 13.91);
+    }
+    for (let i = -2; i <= 2; i++) {
+      const v = z + i * 3.32;
+      f("block", ash, -60.65, 0.08, v, 0.352, 13.02, 0.39);
+      if (!north) f("block", ash, -49.55, 0.08, v, 0.352, 13.02, 0.39);
+      if (i === 2) continue;
+      for (const y of [4.9, 8.14]) {
+        for (const x of north ? [-60.759] : [-60.759, -49.407]) {
+          f("block", brow, x, y - 0.096, v + 1.66, 0.143, 1.912, 2.69);
+          f(
+            "block",
+            pane,
+            x + (x < -55 ? -0.081 : 0.081),
+            y,
+            v + 1.66,
+            0.049,
+            1.748,
+            2.45,
+            "glass",
+          );
+          f("block", ash, x, y + 0.856, v + 1.66, 0.245, 0.076, 2.48);
+        }
+      }
+    }
+    for (let i = -1; i <= 1; i++) {
+      f("block", ash, -55.09 + 4.51 * i, 3.45, z + side * 6.82, 0.56, 9.56, 0.3);
+      for (const y of [4.56, 8.24])
+        f("block", pane, -55.09 + 3.7 * i, y, z + side * 6.93, 2.89, 1.97, 0.08, "glass");
+    }
+    if (revisedGround) {
+      f(
+        "block",
+        0x837770,
+        towerDeck.u,
+        10.86,
+        z,
+        towerDeck.width,
+        towerDeck.floor - 10.86,
+        towerDeck.depth,
+        "stone",
+      );
+      towerLattice(z, (u, v, w, d, bottom, top, tint) =>
+        f("block", tint, u, bottom, v, w, top - bottom, d),
+      );
+    } else {
+      for (const x of [-60.42, -49.75]) f("block", dark, x, 13.16, z, 0.39, 0.51, 13.91);
+      for (let i = -5; i <= 5; i++) {
+        f("block", 0x764639, -55.1, 13.57, z + i * 1.265, 11.57, 0.395, 0.445);
+        if (!b.low) f("block", 0xb2714e, -55.1, 13.959, z + i * 1.265, 11.58, 0.046, 0.449);
+      }
+    }
+  }
+  if (revisedGround) northStand(b);
+}
+
+function legacyStreetWall(b: Builder, f: ReturnType<typeof facade>, u: number, face: number) {
   f("block", brick, u, -2.85, 0, 1.07, 13.01, 151.03, "brick");
   f("block", 0xc2b4a9, u, 0.03, 0, 1.144, 1.18, 151, "stone");
   for (const y of [1.17, 4.49, 7.96, 10.14]) f("block", ash, u - 0.036, y, 0, 1.22, 0.18, 151.12);
@@ -41,11 +130,12 @@ export function trackFrontage(b: Builder) {
       f("block", ash, face - 0.125, 2.93, mid, 0.224, 0.211, 3.71);
       f("block", brow, face - 0.109, 0.04, mid, 0.13, 2.91, 0.09);
     }
-    for (const [y, h] of [
+    const bands = [
       [1.52, 1.61],
       [5.29, 1.38],
       [8.44, 1.23],
-    ] as const) {
+    ] as const;
+    for (const [y, h] of bands) {
       if (portal && y < 2) continue;
       const d = y > 8 ? 4.96 : 3.53;
       f("block", dark, face - 0.035, y, mid, 0.111, h, d);
@@ -70,52 +160,12 @@ export function trackFrontage(b: Builder) {
     f("block", brow, u + 0.48, 0, v, 0.69, 10.49, 0.46);
     f("block", ash, u + 0.94, 6.9, v, 1.32, 3.59, 0.25);
   }
-  for (const side of [-1, 1]) {
-    const z = side * endBay;
-    f("block", brick, -55.09, 3.44, z, 11.27, 7.43, 13.79, "brick");
-    for (const y of [3.38, 6.63, 10.59, 12.78]) f("block", ash, -55.09, y, z, 11.49, 0.243, 13.91);
-    for (let i = -2; i <= 2; i++) {
-      const v = z + i * 3.32;
-      for (const x of [-60.65, -49.55]) f("block", ash, x, 0.08, v, 0.352, 13.02, 0.39);
-      if (i === 2) continue;
-      for (const y of [4.9, 8.14]) {
-        for (const x of [-60.759, -49.407]) {
-          f("block", brow, x, y - 0.096, v + 1.66, 0.143, 1.912, 2.69);
-          f(
-            "block",
-            pane,
-            x + (x < -55 ? -0.081 : 0.081),
-            y,
-            v + 1.66,
-            0.049,
-            1.748,
-            2.45,
-            "glass",
-          );
-          f("block", ash, x, y + 0.856, v + 1.66, 0.245, 0.076, 2.48);
-        }
-      }
-    }
-    for (let i = -1; i <= 1; i++) {
-      f("block", ash, -55.09 + 4.51 * i, 3.45, z + side * 6.82, 0.56, 9.56, 0.3);
-      for (const y of [4.56, 8.24])
-        f("block", pane, -55.09 + 3.7 * i, y, z + side * 6.93, 2.89, 1.97, 0.08, "glass");
-    }
-    // Skip the deck between the slats. The gaps cast stripes on the parapet.
-    for (const x of [-60.42, -49.75]) f("block", dark, x, 13.16, z, 0.39, 0.51, 13.91);
-    for (let i = -5; i <= 5; i++) {
-      f("block", 0x764639, -55.1, 13.57, z + i * 1.265, 11.57, 0.395, 0.445);
-      if (!b.low) f("block", 0xb2714e, -55.1, 13.959, z + i * 1.265, 11.58, 0.046, 0.449);
-    }
-  }
-  if (laterBend) {
-    const end = b.beginFeature("track-annex");
-    southBlock(b);
-    end();
-  }
 }
 
 function southBlock(b: Builder) {
+  annexStreetRecess((x, z, w, d, hi, lo, yaw) => {
+    b.box(annexPlaster, x, lo, z, w, hi - lo, d, yaw, "stone");
+  });
   supports((x, z, w, d, hi, lo, yaw) => {
     b.box(ash, x, lo, z, w, hi - lo, d, yaw, "stone");
     b.box(0xafa49a, x, lo, z, w + 0.024, 0.67, d + 0.024, yaw);
@@ -153,8 +203,27 @@ function southBlock(b: Builder) {
     }
     const levels = 2;
     const course = (height - base) / levels;
-    f("block", 0xe1ded7, 0, base, 0, w, height - base, d, "stone");
-    f("block", brow, 0, base - 0.019, 0.09, w + 0.21, 0.28, d + 0.03);
+    f(
+      "block",
+      0xe1ded7,
+      0,
+      base,
+      trackWindowRecess / 2,
+      w,
+      height - base,
+      d - trackWindowRecess,
+      "stone",
+    );
+    f(
+      "block",
+      brow,
+      0,
+      base - 0.019,
+      0.09 + trackWindowRecess / 2,
+      w + 0.21,
+      0.28,
+      d + 0.03 - trackWindowRecess,
+    );
     annexWall(f, b.low, wing, index === 2);
     // 080 · 俯25. Equipment positions are approximate.
     const deck = index === 1 ? 0xa29a8c : 0xb9b4a8;
@@ -164,10 +233,12 @@ function southBlock(b: Builder) {
       f("block", ash, sign * w * 0.5, height + 0.13, 0, 0.19, 0.433, d + 0.19);
     }
     const face = d * 0.5 + 0.034;
+    // 8a06b8304d55 shows blank plaster on both upper levels beside the west tower.
+    const firstStreetBay = revisedGround && index === 1 ? 2 : 0;
     for (let j = 0; j < levels; j++) {
       const y = base + j * course;
       f("block", 0xb9b9b6, 0, y + 0.376, face, w, 0.106, 0.175);
-      for (let i = 0; i < bays; i++) {
+      for (let i = firstStreetBay; i < bays; i++) {
         const u = ((i + 0.5 - bays / 2) * w) / bays;
         const ww = (w / bays) * 0.684;
         f("block", shadow, u, y + 1.044, face, ww, 1.481, 0.108);

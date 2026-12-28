@@ -191,3 +191,64 @@ export function libraryPrint(low: boolean): PrintSet {
     sign: readingSign(low),
   };
 }
+
+function southJournalSpines(id: number, low: boolean) {
+  const rnd = seeded(3317 + id);
+  const paper = ["#e0dbc9", "#bbb6a2", "#a9a99e", "#d8d2c6", "#a6aeb2", "#dedddd", "#75898e"];
+  const jackets = ["#54755b", "#845649", "#a7844d", "#5d6a8f", "#654a61"];
+  return decal(
+    paint(low ? 128 : 320, low ? 48 : 120, (ctx, w, h) => {
+      ctx.fillStyle = "#373833";
+      ctx.fillRect(0, 0, w, h);
+      for (let x = 0; x < w; ) {
+        const thickness = w * (0.01 + rnd() * 0.035);
+        const top = h * (0.025 + rnd() * 0.16);
+        const palette = rnd() < 0.75 ? paper : jackets;
+        ctx.fillStyle = palette[Math.floor(rnd() * palette.length)]!;
+        ctx.fillRect(x, top, Math.max(1, thickness - w / 360), h - top);
+        ctx.fillStyle = "#fff9e038";
+        ctx.fillRect(x, top + 1, thickness / 4, h - top - 1);
+        ctx.fillStyle = "#554b4782";
+        ctx.fillRect(x + thickness * 0.24, top + 0.14 * h, thickness * 0.48, 0.014 * h);
+        ctx.fillRect(x + thickness * 0.22, h * 0.82, thickness * 0.5, 0.023 * h);
+        x += thickness;
+      }
+    }),
+  );
+}
+
+export function southReadingPrint(low: boolean) {
+  const terrazzo = decal(
+    paint(low ? 256 : 480, low ? 100 : 188, (ctx, w, h) => {
+      const rnd = seeded(4541);
+      const colors = ["#b5b8a8", "#b9b3a8", "#c4ada5", "#c4c1b1"];
+      ctx.fillStyle = "#928e81";
+      ctx.fillRect(0, 0, w, h);
+      const width = w / 18;
+      const depth = h / 7;
+      for (let col = 0; col < 18; col++) {
+        for (let row = 0; row < 7; row++) {
+          const x = col * width;
+          const y = row * depth;
+          ctx.fillStyle = colors[(row + col + (col % 3)) % colors.length]!;
+          ctx.fillRect(x, y, width - 0.57, depth - 0.57);
+          for (let j = 0; j < (low ? 5 : 22); j++) {
+            ctx.fillStyle = ["#5a554355", "#f3e9d47a", "#66685a71"][j % 3]!;
+            const size = 0.62 + rnd() * 0.55;
+            ctx.fillRect(x + 1 + rnd() * (width - 3), y + 1 + rnd() * (depth - 3), size, size);
+          }
+        }
+      }
+    }),
+  );
+  const grille = decal(
+    paint(32, 32, (ctx, w, h) => {
+      ctx.fillStyle = "#c4c3b7";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#383d3b";
+      for (let row = 0; row < 5; row++)
+        for (let col = 0; col < 5; col++) ctx.fillRect(5 + col * 4.6, 5 + row * 4.6, 3.2, 3.2);
+    }),
+  );
+  return { terrazzo, grille, spines: [0, 1, 2, 3].map((id) => southJournalSpines(id, low)) };
+}

@@ -1,3 +1,4 @@
+import { prepareArtReflections } from "./arts-canopy";
 import { westCourt } from "./west-court";
 import { nearbyHall } from "./hall-plan";
 import { courtFloor, gym, upperStart } from "./gym-plan";
@@ -7,7 +8,8 @@ import { distantLake, distantSports } from "./distant";
 import { neighbours } from "./neighbours";
 import { courts, avenues } from "./courts";
 import { memorialFrontage } from "./court-art";
-import { earlyBend, laterBend } from "./edition";
+import { earlyBend, laterBend, revisedGround } from "./edition";
+import { clockGalleryInterior } from "./clock-gallery";
 import { grove } from "./grove";
 import { classroom, joinWings, artsAndSouth } from "./architecture";
 import { paint, configurePaving } from "./materials";
@@ -98,6 +100,7 @@ export function campus(
     gateEnd();
     const towerEnd = b.beginFeature("clock");
     tower(b);
+    if (revisedGround) clockGalleryInterior(b);
     towerEnd();
     courts(b);
     if (laterBend) memorialFrontage(b);
@@ -317,6 +320,7 @@ export function campus(
     lib.materials.glass.emissive.setHex(on ? 0x2c1509 : 0x000000);
   }
   function tick(seconds: number, sunset: boolean, view: T.Camera, indoor = false) {
+    prepareArtReflections(lib, renderer, view, low);
     lake?.(seconds, sunset, view);
     school?.animate(seconds);
     const moving = basketball?.tick(seconds, sunset, view, indoor) ?? false;

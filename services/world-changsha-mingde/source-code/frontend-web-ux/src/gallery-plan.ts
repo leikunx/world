@@ -1,9 +1,23 @@
-import { originalPlan } from "./edition";
-import { ceiling, opening, shurenGround } from "./shuren-plan";
+import { edition, originalPlan, revisedGround } from "./edition";
+import { ceiling, northLanding, opening, shurenGround } from "./shuren-plan";
 import { doorHalf, pathLevel, sideDoors, wallRuns } from "./covered-plan";
 import { dormBays, residence, residenceCeiling, residenceStorey } from "./dorm-plan";
 import { connections, residenceLinks } from "./fixtures";
+import {
+  libraryAisleHalf,
+  libraryBrickBand,
+  libraryEntrySolids,
+  libraryLowerBays,
+  libraryPorchColumns,
+  librarySouth,
+  type LibrarySouthLayout,
+} from "./library-entrance-plan";
 import { wings, type Wing } from "./site";
+import {
+  overlapsSouthReadingRoom,
+  southReadingRoom,
+  southReadingSolids,
+} from "./library-reading-plan";
 
 // Local +Z faces the courtyard. Use the same edge, finish levels and wall
 // returns for the Sculta assembly, walking surface and collision index.
@@ -38,7 +52,7 @@ export const porchPlan = {
   rise: 0.1,
   floor: 0.35,
 };
-function plazaFittings(width: number, depth: number, library: boolean) {
+function plazaFittings(width: number, depth: number, library: boolean, entry: LibrarySouthLayout) {
   const result: {
     u: number;
     v: number;
@@ -50,19 +64,40 @@ function plazaFittings(width: number, depth: number, library: boolean) {
     for (const u of [6.6, 15, 23]) {
       result.push({ kind: "column", u: side * u, v: -depth * 0.45, w: 0.54, d: 0.54 });
       if (library) {
-        result.push({ kind: "reading", u: side * u, v: -depth * 0.665, w: 4.2, d: 2.28 });
-        result.push({ kind: "shelves", u: side * u, v: -depth + 1.42, w: 5.6, d: 0.73 });
+        // The desk and north stack are estimates. Carry the south aisle
+        // through the room. Shorten the one stack that otherwise crowds
+        // the next bay. Rendering and collision share these footprints.
+        const edge = entry.offset + libraryAisleHalf;
+        const moved = entry.aligned && Math.abs(side * u - entry.offset) < libraryAisleHalf + 2.8;
+        const width = moved ? 3.6 : 5.6;
+        result.push({
+          kind: "reading",
+          u: moved ? edge + 2.1 : side * u,
+          v: -depth * 0.665,
+          w: 4.2,
+          d: 2.28,
+        });
+        result.push({
+          kind: "shelves",
+          u: moved ? edge + width / 2 : side * u,
+          v: -depth + 1.42,
+          w: width,
+          d: 0.73,
+        });
       } else {
         result.push({ kind: "display", u: side * u, v: -depth + 1.32, w: 5.7, d: 0.66 });
         result.push({ kind: "bench", u: side * u, v: -depth + 4.95, w: 3.55, d: 0.65 });
       }
     }
     for (const u of [8, 17]) {
+      const w = 5.72;
+      const nearNewEntrance =
+        library && entry.aligned && Math.abs(side * u - entry.offset) < w / 2 + libraryAisleHalf;
       result.push({
         kind: library ? "shelves" : "display",
-        u: side * u,
+        u: nearNewEntrance ? entry.offset + libraryAisleHalf + w / 2 : side * u,
         v: -3.52,
-        w: 5.72,
+        w,
         d: 0.72,
       });
     }
@@ -77,7 +112,7 @@ function plazaFittings(width: number, depth: number, library: boolean) {
   return result;
 }
 
-function plan(wing: Wing) {
+function plan(wing: Wing, entry = librarySouth) {
   const [name, x, z, width, depth, n, kind] = wing;
   const dorm = kind === "dorm";
   const clock = name === "乐诚堂中翼";
@@ -91,8 +126,13 @@ function plan(wing: Wing) {
   const end = right;
   const top = n * (dorm ? residenceStorey : 3.65) + 3.4;
   const photoHall = lobby < 0 && !originalPlan;
+  const southReading = lobby === 1 && revisedGround && entry.aligned ? southReadingRoom : undefined;
   const furniture = lobby
-    ? plazaFittings(width, depth, lobby === 1).filter((t) => !photoHall || Math.abs(t.u) > 12)
+    ? plazaFittings(width, depth, lobby === 1, entry).filter(
+        (item) =>
+          (!photoHall || Math.abs(item.u) > 12) &&
+          (!southReading || !overlapsSouthReadingRoom(item)),
+      )
     : [];
   return {
     x,
@@ -103,7 +143,9 @@ function plan(wing: Wing) {
     dorm,
     home,
     furniture,
+    southReading,
     photoHall,
+    porchX: lobby === 1 ? entry.x : x,
     clock,
     lobby,
     sides,
@@ -119,7 +161,13 @@ const plans = new Map(wings.map((wing) => [wing[0], plan(wing)]));
 export const facadePlan = (wing: Wing) => plans.get(wing[0])!;
 type Solid = (x: number, z: number, w: number, d: number, hi: number, lo?: number) => void;
 
-export function addGallerySolids(wing: Wing, solid: Solid) {
+export function addGallerySolids(
+  wing: Wing,
+  solid: Solid,
+  entry = librarySouth,
+  interior?: { added: Solid; removed: Solid },
+) {
+  const planned = entry === librarySouth ? facadePlan(wing) : plan(wing, entry);
   const {
     x,
     z,
@@ -127,20 +175,46 @@ export function addGallerySolids(wing: Wing, solid: Solid) {
     depth: d,
     dorm,
     lobby,
+    porchX,
+    photoHall: photo,
+    furniture,
+    southReading,
     sides,
     bays,
     pitch,
     left,
     right,
     top,
-  } = facadePlan(wing);
+  } = planned;
   if (wing[6] === "art") return true; // The joined footprint is handled by hallSolids.
   if (lobby) {
     const p = porchPlan;
     const face = z + (lobby * d) / 2;
-    const photo = facadePlan(wing).photoHall;
-    const annex = lobby === 1 ? 4 * pitch : 0;
+    const annex = lobby === 1 ? libraryLowerBays * pitch : 0;
+    // The current entry sits in the existing wall. Keep the old canopy and
+    // columns only for the earlier editions and legacy save validation.
+    if (lobby === 1 && revisedGround && entry.aligned) {
+      // Walking under the lintel stays open. A rising player must clear
+      // the upper brick band, including its protruding stone edge.
+      const { west, east, front, top: cap, bottom } = libraryBrickBand;
+      solid((west + east) / 2, face + front / 2, east - west, front, cap, bottom);
+    } else if (lobby === 1) {
+      libraryEntrySolids(porchX, face, solid);
+      for (const side of [-1, 1])
+        for (const offset of libraryPorchColumns.offsets)
+          solid(
+            porchX + side * offset,
+            face + libraryPorchColumns.collisionFront,
+            0.86,
+            0.86,
+            4.52,
+          );
+    }
     solid(x, face - lobby * (d - 0.46), w + 0.34, 1.12, p.soffit);
+    const outer = w / 2 + 0.17;
+    if (!photo)
+      for (const [a, b] of wallRuns(x - outer, x + outer, porchX, p.half))
+        solid((a + b) / 2, face - lobby * 0.39, b - a, 1.07, p.soffit);
     for (const dir of [-1, 1]) {
       if (dir > 0) solid(x + w / 2 - 0.28, z, 0.87, d, p.soffit);
       else {
@@ -151,36 +225,53 @@ export function addGallerySolids(wing: Wing, solid: Solid) {
         for (const sign of [-1, 1])
           solid(door.x + 0.56, door.z + sign * doorHalf, 1.14, 0.19, p.soffit);
       }
-      const outer = w / 2 + 0.17;
       if (photo) {
         solid(x + (dir * (outer + opening)) / 2, face + 0.36, outer - opening, 1.04, ceiling);
         solid(x + (dir * (outer + 12)) / 2, z, outer - 12, d, ceiling, p.soffit);
         continue;
       }
-      solid(x + (dir * (outer + p.half)) / 2, face - lobby * 0.39, outer - p.half, 1.07, p.soffit);
-      solid(x + (dir * (p.half + p.clear)) / 2, face, p.half - p.clear, 0.24, p.soffit);
-      solid(x + dir * (p.clear + 0.05), face - lobby * 0.64, 0.12, 1.35, 2.86);
-      solid(x + dir * (p.half - 0.075), face - (lobby * p.recess) / 2, 0.15, p.recess, p.soffit);
+      solid(porchX + (dir * (p.half + p.clear)) / 2, face, p.half - p.clear, 0.24, p.soffit);
+      solid(porchX + dir * (p.clear + 0.05), face - lobby * 0.64, 0.12, 1.35, 2.86);
       solid(
-        x + (dir * (p.half + p.clear)) / 2,
+        porchX + dir * (p.half - 0.075),
+        face - (lobby * p.recess) / 2,
+        0.15,
+        p.recess,
+        p.soffit,
+      );
+      solid(
+        porchX + (dir * (p.half + p.clear)) / 2,
         face - lobby * p.recess,
         p.half - p.clear,
         0.2,
         p.soffit,
       );
-      solid(x + dir * p.clear, face - lobby * (p.recess + 0.56), 0.16, 1.16, p.soffit);
+      solid(porchX + dir * p.clear, face - lobby * (p.recess + 0.56), 0.16, 1.16, p.soffit);
     }
-    for (const a of facadePlan(wing).furniture)
-      solid(
-        x + a.u,
-        face + lobby * a.v,
-        a.w,
-        a.d,
-        a.kind === "bench" ? 0.84 : a.kind === "reading" ? 1.36 : p.soffit,
+    const put = ({ u, v, w, d, kind }: (typeof furniture)[number], add: Solid) =>
+      add(
+        x + u,
+        face + lobby * v,
+        w,
+        d,
+        kind === "bench" ? 0.84 : kind === "reading" ? 1.36 : p.soffit,
       );
+    for (const item of furniture) put(item, solid);
+    if (southReading) {
+      const add = interior?.added ?? solid;
+      southReadingSolids(
+        (u, v, width, depth, hi, lo) => add(x + u, face + lobby * v, width, depth, hi, lo),
+        p.floor,
+        p.soffit,
+      );
+      const former = interior?.removed;
+      if (former)
+        for (const item of plazaFittings(w, d, true, entry))
+          if (overlapsSouthReadingRoom(item)) put(item, former);
+    }
     if (!photo)
       for (const v of [0, p.recess])
-        solid(x, face - lobby * v, p.clear * 2, 0.16, p.soffit, p.floor + 2.3);
+        solid(porchX, face - lobby * v, p.clear * 2, 0.16, p.soffit, p.floor + 2.3);
     for (const [center, width, height] of [
       [x - annex / 2, w - annex, top],
       [x + (w - annex) / 2, annex, top - 3.65],
@@ -196,8 +287,15 @@ export function addGallerySolids(wing: Wing, solid: Solid) {
   const home = facadePlan(wing).home!;
   for (const a of home.walls) solid(a.x, a.z, a.w + 0.12, a.d + 0.18, roof);
   if (home.west) {
+    const setback = home.westEntry ? home.westEntry.depth - 0.115 : 0;
     for (const side of [-1, 1])
-      solid(home.left + 0.56, home.door + side * home.opening, 1.13, 0.16, roof);
+      solid(
+        home.left + 0.56 + setback / 2,
+        home.door + side * home.opening,
+        1.13 - setback,
+        0.16,
+        roof,
+      );
   } else {
     for (const side of [-1, 1])
       solid(
@@ -224,18 +322,25 @@ export function addGallerySolids(wing: Wing, solid: Solid) {
   return true;
 }
 
-export function galleryFloor(x: number, z: number) {
+export function galleryFloor(
+  x: number,
+  z: number,
+  entry = librarySouth,
+  lowLanding = revisedGround,
+) {
   for (const p of plans.values()) {
-    if (x < p.left || x > p.right || Math.abs(z - p.z) > p.depth / 2 + 4) continue;
+    const front = p.photoHall && !edition ? northLanding.apron : p.z - p.depth / 2 - 4;
+    if (x < p.left || x > p.right || z < front || z > p.z + p.depth / 2 + 4) continue;
     if (p.photoHall) {
       if (z <= p.z + p.depth / 2) {
-        const level = shurenGround(x, z);
+        const level = shurenGround(x, z, lowLanding);
         if (level !== undefined) return level;
       }
       continue;
     }
     if (p.lobby && Math.abs(z - p.z) <= p.depth / 2) return porchPlan.floor;
-    if (p.lobby && Math.abs(x - p.x) <= porchPlan.width / 2) {
+    const porchX = p.lobby === 1 ? entry.x : p.x;
+    if (p.lobby && Math.abs(x - porchX) <= porchPlan.width / 2) {
       const v = (z - p.z) * p.lobby - p.depth / 2;
       if (v < -porchPlan.recess) continue;
       for (let i = porchPlan.steps.length - 1; i >= 0; i--) {

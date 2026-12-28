@@ -2,6 +2,7 @@ import { porchPlan as p, type facadePlan } from "./gallery-plan";
 import { seeded } from "./site";
 import type { Facade } from "./kit";
 import { libraryPrint, type PrintSet } from "./library-print";
+import { furnishSouthReadingRoom } from "./library-reading-room";
 
 const oak = 0xcd914c,
   trim = 0xab6731,
@@ -131,6 +132,7 @@ function stack(
 }
 
 export function readingRoom(f: Facade, plan: Plan, low: boolean, art = libraryPrint(low)) {
+  if (plan.southReading) furnishSouthReadingRoom(f, low);
   let i = 0;
   for (const item of plan.furniture) {
     if (item.kind === "shelves") stack(f, item, i++, art, low);

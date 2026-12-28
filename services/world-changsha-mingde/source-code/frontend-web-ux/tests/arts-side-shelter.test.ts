@@ -11,7 +11,7 @@ import { line, type Point } from "../src/site";
 test("the narrow roof runs continuously between the two mapped contacts at both detail levels", () => {
   if (!laterBend) return;
   const materials = Object.fromEntries(
-    ["plain", "flagstone", "brick", "stone", "shadow", "lantern", "roof"].map((name) => [
+    ["plain", "flagstone", "path", "brick", "stone", "shadow", "lantern", "roof"].map((name) => [
       name,
       new MeshBasicMaterial({ name }),
     ]),

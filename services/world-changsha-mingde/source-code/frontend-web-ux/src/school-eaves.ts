@@ -49,29 +49,22 @@ function lakeLintel(b: Builder, p: School, h: number) {
   ribs(b, a, end, h - 0.28, mid, far - near, 7);
 }
 
-// At the lake crossing the three stepped transoms and the open top are
-// separate from the gallery ceiling. Keep the turning deck below them open.
+// 湖侧实拍可见架顶梁条与其间的开口。保留两侧横梁和架体下方的外廊。
 export function crossingFrame(b: Builder) {
   const { left, right, north, n } = eastLink;
   const h = levelY(n);
+  const columnWidth = 0.302,
+    columnDepth = 0.327;
   for (const x of [left, right]) {
     for (const z of [north - 2.15, north + 0.1])
-      b.box(0x858885, x, h, z, 0.302, 2.82, 0.327, 0, "stone");
+      b.box(0x858885, x, h, z, columnWidth, 2.82, columnDepth, 0, "stone");
     for (let i = 0; i < 3; i++)
       b.box(0x858885, x, h + 1.37 + i * 0.59, north - 1.025, 0.279, 0.263, 2.25, 0, "stone");
   }
+  const x = (left + right) / 2,
+    width = right - left;
   for (let i = 0; i <= 3; i++)
-    b.box(
-      0xabaca6,
-      (left + right) / 2,
-      h + 2.52,
-      north + 0.1 - i * 0.75,
-      right - left,
-      0.28,
-      0.236,
-      0,
-      "stone",
-    );
+    b.box(0xabaca6, x, h + 2.52, north + 0.1 - i * 0.75, width, 0.28, 0.236, 0, "stone");
 }
 
 function lechengEaves(b: Builder, p: School, side: number, h: number, z: number, inner: number) {

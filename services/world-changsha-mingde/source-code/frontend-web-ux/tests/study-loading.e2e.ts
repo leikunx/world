@@ -1,6 +1,11 @@
 import { expect, test } from "@playwright/test";
 
 const views: [string, string[], string[]][] = [
+  [
+    "shuren&ground=8",
+    ["architecture"],
+    ["sports", "lake", "streets", "shuren-cast", "gallery-cast"],
+  ],
   ["shuren", ["architecture"], ["sports", "lake", "streets", "shuren-cast", "gallery-cast"]],
   ["shuren&edition=memory", ["architecture", "gallery-cast"], ["sports", "lake", "streets"]],
   ["shuren&edition=2012", ["architecture", "gallery-cast"], ["sports", "lake", "streets"]],

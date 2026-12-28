@@ -1,4 +1,5 @@
-import { unobstructed } from "./path";
+import { revisedGround } from "./edition";
+import { clear, unobstructed } from "./path";
 import { gallery } from "./gallery-plan";
 import { canStand, type State } from "./navigation";
 import {
@@ -9,6 +10,7 @@ import {
   eastLink,
   eastLinkAt,
   onStairs,
+  rearGalleryLane,
   schoolBridge,
   schoolDoors,
   storey,
@@ -100,10 +102,19 @@ export function acrossGallery(st: State, target: Place) {
 
 export function exitRoute(st: State): Point[] | undefined {
   const { x, z, rise } = st;
-  // No metre-grid point fits between the ramp rails after allowing for a
-  // walking capsule. Follow this line to the shared landing before turning.
-  const { divider, east, foot, landing } = chengdeEntry;
-  if (!rise && x > divider && x < east && z > landing && z < foot + 0.31) return [[x, landing]];
+  // The metre grid misses the narrow ramp. Join it at the shared landing.
+  const { divider, east, foot, upperFoot, landing } = chengdeEntry;
+  const rampFoot = revisedGround ? upperFoot : foot;
+  if (!rise && x > divider && x < east && z > landing && z < rampFoot + 0.31) {
+    const start: Point = [x, z];
+    const straight: Point = [x, landing];
+    if (!revisedGround || clear(start, straight)) return [straight];
+    // Move into the middle of the ramp before passing the porch post.
+    const middle = (divider + east) / 2;
+    const turn: Point = [middle, z];
+    const end: Point = [middle, landing];
+    if (clear(start, turn) && clear(turn, end)) return [turn, end];
+  }
   const bridge = bridgeAt(x, z);
   const wing = walkingWing(x, z, rise) ?? (bridge ? chengSouth : undefined);
   if (!wing) return [];
@@ -131,11 +142,12 @@ export function exitRoute(st: State): Point[] | undefined {
       for (const j of [span.left + inset, span.right - inset])
         via.push([j, z], [j, lane], [j, span.south - 1]);
     }
-    if (wing.rearWalk) via.push([x, wing.rear - 1.12]);
+    const rearLane = rearGalleryLane(wing, k);
+    if (wing.rearWalk) via.push([x, rearLane]);
     for (const link of wing.passages) {
       if (k > 0 && link.type === "under") continue;
       for (const u of [link.a + 1.02, link.b - 1.02]) {
-        via.push([u, lane], [u, wing.rear - 1.12], [u, z]);
+        via.push([u, lane], [u, rearLane], [u, z]);
       }
     }
     if (r) roomNodes(via, r, lane, z);

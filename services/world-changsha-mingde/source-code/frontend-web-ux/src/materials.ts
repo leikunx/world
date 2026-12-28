@@ -186,12 +186,12 @@ function reflections(mat: T.MeshPhongMaterial, inside: boolean, smoked = false) 
       ${
         smoked
           ? `
-         // The lower curtain wall reflects pale paving and the shaded
-         // edge of the opposite canopy. The room remains visible inside.
+         // Foyer glass stays darker head-on and picks up more of the
+         // sky toward the edges of the curved facade.
          vec3 lawn = mix(vec3(.21,.195,.157),vec3(.052,.071,.045),smoothstep(-.25,-.03,reflected.y));
-         vec3 outdoors = mix(lawn,sky*.57,horizon);
-         outgoingLight = mix(outgoingLight*.312,outdoors,.23+.51*rim);
-         diffuseColor.a = .48+.135*horizon+.32*rim;
+         vec3 outdoors = mix(lawn,sky*.63,horizon);
+         outgoingLight = mix(outgoingLight*.26,outdoors,.16+.66*rim);
+         diffuseColor.a = .59+.11*horizon+.24*rim;
       `
           : inside
             ? "diffuseColor.a = 0.13 + 0.13*horizon + 0.59*rim;"
@@ -290,7 +290,7 @@ export function surfaces() {
             p.restore();
           }
         })
-      : paint(512, 512, foliage),
+      : foliageTexture(),
     alphaTest: 0.35,
     side: T.DoubleSide,
   });
@@ -416,6 +416,16 @@ export function surfaces() {
   };
 }
 export type Finish = keyof ReturnType<typeof surfaces>;
+
+function foliageTexture() {
+  const size = 512;
+  const map = texture(size, size);
+  // Chromium's default raster backends can round the same transparent
+  // leaf strokes differently. Use one raster path for the seeded texture.
+  const pen = map.image.getContext("2d", { willReadFrequently: true })!;
+  foliage(pen, size, size);
+  return map;
+}
 
 // A spray is a bundle of arched twigs, with alternating, folded leaves.
 // Coarser mip levels retain the masses and gaps between the tips. Up

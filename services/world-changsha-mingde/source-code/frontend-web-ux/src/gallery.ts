@@ -1,7 +1,7 @@
 import { ceiling, opening } from "./shuren-plan";
 import { shurenDeck } from "./shuren-shell";
 import { doorHalf, sideDoors, wallRuns } from "./covered-plan";
-import { openLeaves } from "./hall-doors";
+import { girlsResidenceEntry, openLeaves, residenceEntryBrick } from "./hall-doors";
 import { residenceCeiling, residenceStorey, type Residence } from "./dorm-plan";
 import { facade, type Builder, type Facade, pi } from "./kit";
 import { facadePlan, gallery as g, porchPlan as p } from "./gallery-plan";
@@ -149,8 +149,12 @@ export function gallerySide(
 }
 
 export function porchCore(b: Builder, wing: Wing, h: number, color: number, bottom: number) {
-  const { x, z, width: w, depth: d, lobby: s, photoHall } = facadePlan(wing);
-  const f = facade(b, x, z + (s * d) / 2, s === 1 ? 0 : pi);
+  const { x, z, width: w, depth: d, lobby: s, photoHall, porchX } = facadePlan(wing);
+  const face = z + (s * d) / 2;
+  const yaw = s === 1 ? 0 : pi;
+  const offset = (porchX - x) * s;
+  const f = facade(b, x, face, yaw);
+  const entry = offset ? facade(b, porchX, face, yaw) : f;
   const v = -p.recess;
   if (photoHall) {
     shurenDeck(b);
@@ -172,14 +176,13 @@ export function porchCore(b: Builder, wing: Wing, h: number, color: number, bott
     }
   } else
     f("block", color, 0, p.soffit + 0.21, -d / 2, w - 0.72, h - p.soffit - 0.21, d - 0.94, "brick");
+  for (const [a, b] of wallRuns(-w / 2, w / 2, offset, photoHall ? opening : p.half))
+    f("block", 0x988e80, (a + b) / 2, 0, -0.4, b - a, bottom, 1.01, "stone");
   for (const sign of [-1, 1]) {
-    const half = photoHall ? opening : p.half;
-    const edge = w / 2 - half;
-    f("block", 0x988e80, sign * (half + edge / 2), 0, -0.4, edge, bottom, 1.01, "stone");
     if (sign * s > 0)
       f("block", 0x988e80, sign * (w / 2 - 0.18), 0, -d / 2, 0.54, bottom, d, "stone");
     if (!photoHall)
-      f(
+      entry(
         "block",
         0x818d90,
         (sign * (p.half + p.clear)) / 2,
@@ -204,13 +207,13 @@ export function porchCore(b: Builder, wing: Wing, h: number, color: number, bott
   f("block", 0xe4d1b5, 0, 0.02, -d * 0.5, w, p.floor - 0.02, d, "paving");
   if (photoHall) return;
   f("block", trim, 0, p.soffit, -d / 2, w - 0.2, 0.24, d + 0.04);
-  f("block", 0xffeccf, 0, p.soffit - 0.05, -1.2, 0.78, 0.055, 0.35, "lantern");
-  openLeaves(f, 0, p.floor, v, p.clear, p.soffit);
+  entry("block", 0xffeccf, 0, p.soffit - 0.05, -1.2, 0.78, 0.055, 0.35, "lantern");
+  openLeaves(entry, 0, p.floor, v, p.clear, p.soffit);
 
   for (const sign of [-1, 1]) {
     const half = (p.half + p.clear) / 2;
-    f("block", frame, sign * half, p.floor, -0.012, p.half - p.clear, 3.12, 0.16);
-    f(
+    entry("block", frame, sign * half, p.floor, -0.012, p.half - p.clear, 3.12, 0.16);
+    entry(
       "block",
       0x86a0a5,
       sign * half,
@@ -221,7 +224,7 @@ export function porchCore(b: Builder, wing: Wing, h: number, color: number, bott
       0.078,
       "glass",
     );
-    f(
+    entry(
       "block",
       0x9eaeb0,
       sign * half,
@@ -232,8 +235,8 @@ export function porchCore(b: Builder, wing: Wing, h: number, color: number, bott
       0.071,
       "glass",
     );
-    f("block", frame, sign * (p.clear + 0.05), p.floor, -0.64, 0.118, 2.3, 1.35);
-    f(
+    entry("block", frame, sign * (p.clear + 0.05), p.floor, -0.64, 0.118, 2.3, 1.35);
+    entry(
       "block",
       0x73909a,
       sign * (p.clear + 0.05),
@@ -244,9 +247,9 @@ export function porchCore(b: Builder, wing: Wing, h: number, color: number, bott
       1.16,
       "glass",
     );
-    f("block", brass, sign * (p.clear - 0.041), p.floor + 0.85, -1.118, 0.047, 0.69, 0.049);
-    f("block", 0xdda35d, sign * (p.clear - 0.043), p.floor + 0.74, -0.64, 0.038, 0.046, 1.19);
-    f(
+    entry("block", brass, sign * (p.clear - 0.041), p.floor + 0.85, -1.118, 0.047, 0.69, 0.049);
+    entry("block", 0xdda35d, sign * (p.clear - 0.043), p.floor + 0.74, -0.64, 0.038, 0.046, 1.19);
+    entry(
       "block",
       0x806a57,
       sign * (p.half - 0.075),
@@ -257,11 +260,11 @@ export function porchCore(b: Builder, wing: Wing, h: number, color: number, bott
       p.recess,
       "stone",
     );
-    f("block", 0x73858c, sign * 2.04, p.floor + 0.21, v + 0.11, 0.95, 2.37, 0.159, "glass");
+    entry("block", 0x73858c, sign * 2.04, p.floor + 0.21, v + 0.11, 0.95, 2.37, 0.159, "glass");
   }
-  f("block", frame, 0, p.floor + 2.3, 0, p.clear * 2, 0.82, 0.15);
-  f("block", 0x89a1a5, 0, p.floor + 2.39, 0.099, p.clear * 2 - 0.1, 0.59, 0.072, "glass");
-  f("block", brass, 0, p.floor + 0.001, -0.04, p.clear * 2, 0.012, 0.081);
+  entry("block", frame, 0, p.floor + 2.3, 0, p.clear * 2, 0.82, 0.15);
+  entry("block", 0x89a1a5, 0, p.floor + 2.39, 0.099, p.clear * 2 - 0.1, 0.59, 0.072, "glass");
+  entry("block", brass, 0, p.floor + 0.001, -0.04, p.clear * 2, 0.012, 0.081);
 }
 
 export function dormShell(b: Builder, h: Residence, brick: number) {
@@ -271,12 +274,25 @@ export function dormShell(b: Builder, h: Residence, brick: number) {
   const entry = h.west ? facade(b, h.left, h.door, -pi / 2) : facade(b, h.door, h.court, pi);
   b.box(0xe1d5c2, center, 0.02, middle, h.width, y - 0.02, h.rear - h.court, 0, "gallery");
   b.box(0xfff9e9, center, residenceCeiling, middle, h.width, 0.23, h.rear - h.court);
-  for (const { x, z, w, d } of h.walls) b.box(brick, x, 0, z, w, residenceCeiling, d, 0, "brick");
-  openLeaves(entry, 0, y, 0, h.opening, residenceCeiling, h.narrow);
+  const girlsEntry = h.westEntry;
+  const jamb = h.left + (girlsEntry?.depth ?? 0);
+  const baseBrick = b.lib.materials.brick;
+  const entryBrick =
+    girlsEntry && baseBrick?.map
+      ? residenceEntryBrick(baseBrick, jamb, h.door, h.opening)
+      : "brick";
+  for (const { x, z, w, d } of h.walls) {
+    const westJamb =
+      Math.abs(x - w / 2 - jamb) < 1e-6 &&
+      Math.abs(Math.abs(z - h.door) - d / 2 - h.opening) < 1e-6;
+    b.box(brick, x, 0, z, w, residenceCeiling, d, 0, westJamb ? entryBrick : "brick");
+  }
+  if (girlsEntry) girlsResidenceEntry(entry, y, h.opening, residenceCeiling, girlsEntry);
+  else openLeaves(entry, 0, y, 0, h.opening, residenceCeiling, h.narrow);
   // Wayfinding on public transoms only. Building names and directions
   // are model labels. Private doors stay closed and unnumbered.
   const sign =
-    typeof document !== "undefined"
+    !girlsEntry && typeof document !== "undefined"
       ? inscription(h.name, "#284846", "#ffedc6", 196, "PingFang SC, sans-serif")
       : undefined;
   function mark(f: Facade) {

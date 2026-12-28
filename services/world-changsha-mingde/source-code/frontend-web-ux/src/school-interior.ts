@@ -1,7 +1,7 @@
 import * as T from "three";
 import { Builder, type Library } from "./kit";
 import { classroomLight } from "./room-light";
-import { roomPlaques } from "./room-plaques";
+import { planRoomPlaque, roomPlaques } from "./room-plaques";
 import { roomNumber } from "./room-numbers";
 import { directory } from "./school-directory";
 import { furnish } from "./school-furniture";
@@ -99,9 +99,11 @@ export function classrooms(
       const index = order.get(level) ?? 0;
       order.set(level, index + 1);
       const name = roomNumber(p, level, index);
-      signs.box(0x754a2b, x, r.y + 2.51, r.front - wall - 0.02, 0.796, 0.381, 0.082);
-      if (name) {
-        numbered.push({ x, y: r.y + 2.533, z: r.front - wall - 0.071, name });
+      const plaque = name && planRoomPlaque(r, name);
+      if (!plaque || !plaque.onDoorFrame)
+        signs.box(0x754a2b, x, r.y + 2.51, r.front - wall - 0.02, 0.796, 0.381, 0.082);
+      if (plaque) {
+        numbered.push(plaque);
         continue;
       }
       signs.box(
@@ -202,10 +204,8 @@ export function classrooms(
       evict(room);
       const builder = new Builder(lib, low);
       const seats = furnish(builder, room, detail, true);
-      if (detail) {
-        insideWindows(builder, room);
-        lighting.contacts(builder, room);
-      }
+      insideWindows(builder, room, detail);
+      if (detail) lighting.contacts(builder, room);
       const group = builder.build(detail ? "教室 · 近景" : "教室 · 邻室");
       active.set(room, { root: group, detail, seats });
       root.add(group);

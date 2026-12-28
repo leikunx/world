@@ -1,6 +1,7 @@
+import { revisedGround } from "./edition";
 import { arbor, bridge } from "./fixtures";
 import { plinthRadius, railOffset } from "./lake-plan";
-import { chengdeEntry as entry, eastLanding } from "./school-plan";
+import { chengdeEntry as entry, chengdeTerrace as terrace, eastLanding } from "./school-plan";
 import { findPlace, type Place } from "./site";
 
 // The library's map pin is closer than the lake pin at the west end of
@@ -34,6 +35,10 @@ export function lakeLocation(x: number, z: number) {
   // Leave the original lake viewpoint and the view back to the east bank intact.
   if (Math.abs(z - bridge.z) <= railOffset && x >= bridge.start && x < lakeStation.x - 2)
     return crossing;
+  if (revisedGround && x >= entry.west && z > entry.upperFoot && z <= entry.foot + 1) {
+    if (x <= terrace.stairsEast) return z > terrace.stairsNorth ? steps : landing;
+    if (x <= terrace.sideEast && z <= terrace.stairsNorth) return ramp;
+  }
   if (x >= entry.west && x <= entry.east && z <= entry.foot + 1) {
     if (z < entry.summit) return landing;
     return x < entry.divider ? steps : ramp;

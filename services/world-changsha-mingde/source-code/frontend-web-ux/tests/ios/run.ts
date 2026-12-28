@@ -61,9 +61,10 @@ const probe = Bun.serve({
     return new Response(
       `<!doctype html><meta name="viewport" content="width=device-width">
         <title>Browser check</title><p></p>
+        <a href="${service.url.origin}/?route=R12&amp;view=first&amp;prefetch=0">木刻与南院</a>
         <script>requestAnimationFrame(() => requestAnimationFrame(() =>
           document.querySelector("p").textContent = "Ready ${path.slice(1)}"))</script>`,
-      { headers: { "Content-Type": "text/html", "Cache-Control": "no-store" } },
+      { headers: { "Content-Type": "text/html; charset=UTF-8", "Cache-Control": "no-store" } },
     );
   },
 });

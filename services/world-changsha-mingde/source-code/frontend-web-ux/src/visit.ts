@@ -1,14 +1,29 @@
 import { roomNumber } from "./room-numbers";
 import { appendChengdeFloorNote } from "./chengde-floors";
-import { beforeStand, earlyBend, originalPlan, edition, editionQuery } from "./edition";
+import {
+  beforeStand,
+  earlyBend,
+  originalPlan,
+  edition,
+  editionQuery,
+  libraryEntryQuery,
+  previousGround,
+  revisedGround,
+} from "./edition";
 import type { State } from "./navigation";
 import { classAt, schools, walkingWing } from "./school-plan";
 import { defaultClass, floorNumber, floorRooms, visitSchool, wingIds } from "./school-walk";
 import { topicFor, topics } from "./class-topics";
 import { hallEntrances, indoorCourt } from "./hall-directory";
-import { studentHall, facultyHall } from "./dining-places";
+import {
+  facultyHall,
+  internationalName,
+  staffDiningNote,
+  studentHall,
+  westDining,
+} from "./dining-places";
 import { platform, courtside } from "./field-plan";
-import { diningLevels, type Place } from "./site";
+import type { Place } from "./site";
 import {
   academicians,
   chuci,
@@ -25,7 +40,7 @@ import {
   historyStone,
   virtueStone,
 } from "./cultural-stops";
-import { clockPlaqueHref, clockPlaqueLabel } from "./atlas/clock-plaque";
+import { clockPlaqueWalkHref, clockPlaqueLabel } from "./atlas/clock-plaque";
 import "./visit.css";
 
 const hall = (id: string) => hallEntrances.find((p) => p.id === "hall-" + id)!;
@@ -66,11 +81,19 @@ const groups: [string, [Place, string][]][] = [
       [hall("rostrum"), beforeStand ? "2012 年西直道" : "两侧楼梯"],
     ],
   ],
+  ...(revisedGround
+    ? [
+        ["教学区", [[facultyHall, "学生发展中心一楼 · 楼外定位，入口待核"]]] as [
+          string,
+          [Place, string][],
+        ],
+      ]
+    : []),
   [
     "生活区",
     [
-      [studentHall, `${diningLevels} 层 · 首层生日角`],
-      [facultyHall, "一层餐区 · 推定"],
+      [studentHall, "一楼漫游 · 生日角示意"],
+      [westDining, revisedGround ? "膳食堂西侧 · 可步行" : "一层餐区 · 推定"],
       ...["north", "middle", "south"].map(
         (id) => [hall("dorm-" + id), "6 层 · 首层走廊"] as [Place, string],
       ),
@@ -125,19 +148,20 @@ export function directory(
     box.textContent = "正在展开路线…";
     walks.append(box);
     try {
-      const { routesFor } = await import("./trails");
+      const { routesFor, tourLabel } = await import("./trails");
       const label = document.createElement("label");
       label.append("场景版本");
       const period = document.createElement("select");
       period.setAttribute("aria-label", "选择路线版本");
       for (const [value, name] of [
         ["", "航拍复原 · 南弯树池"],
+        ["ground8", "旧地面对照 · 北院和四箴堂"],
         ["2012", "2012 · 西侧树带与健身台"],
         ["memory", "2016 · 看台与南弯树列"],
         ["plan", "初版模型 · 原始布局"],
       ] as const)
         period.add(new Option(name, value));
-      period.value = edition;
+      period.value = previousGround ? "ground8" : edition;
       label.append(period);
       let trails: ReturnType<typeof routesFor>;
       const select = document.createElement("select");
@@ -154,14 +178,32 @@ export function directory(
       const reverse = document.createElement("a");
       forward.textContent = "从起点出发";
       reverse.textContent = "反向走";
+      const northCourt = document.createElement("a");
+      northCourt.textContent = "北院绕行";
+      const crossing = "/?route=N014&view=first" + libraryEntryQuery;
+      northCourt.href = crossing;
+      const northCourtReverse = document.createElement("a");
+      northCourtReverse.textContent = "北院返程";
+      northCourtReverse.href = crossing + "&reverse=1";
       const description = document.createElement("p");
       const update = () => {
         const trip = trails[select.selectedIndex]!;
         const stops = [...new Set(trip.stops.map((s) => s[3].split(" · ")[0]))];
-        const highlights = stops.filter((s) => s && !trip.ends.includes(s));
-        description.textContent = [trip.ends[0], ...highlights, trip.ends[1]].join(" → ");
-        const query = period.value ? "&edition=" + period.value : "";
-        const path = "/?route=" + trip.id + "&view=first" + query;
+        const highlights = stops.filter((s): s is string => !!s && !trip.ends.includes(s));
+        description.textContent = [trip.ends[0], ...highlights, trip.ends[1]]
+          .map((name) => tourLabel(name, !period.value))
+          .join(" → ");
+        const aroundBeds = !period.value && ["R01", "R02", "R07"].includes(trip.id);
+        if (aroundBeds) description.append(" · 沿花池外侧铺地走，在北翼外廊前停靠。");
+        northCourt.hidden = northCourtReverse.hidden = Boolean(period.value);
+        const query =
+          period.value === "ground8" ? "&ground=8" : period.value ? "&edition=" + period.value : "";
+        const path =
+          "/?route=" +
+          trip.id +
+          "&view=first" +
+          query +
+          (!period.value || period.value === "ground8" ? libraryEntryQuery : "");
         forward.href = path;
         reverse.href = path + "&reverse=1";
       };
@@ -172,8 +214,17 @@ export function directory(
       select.onchange = update;
       update();
       const hint = document.createElement("small");
-      hint.textContent = "年份仅对应运动场。各版本分别保存进度。";
-      box.replaceChildren(label, select, forward, reverse, description, hint);
+      hint.textContent = "年份仅对应运动场。旧地面保留北院原停点和四箴堂八级台阶。各版本分别存档。";
+      box.replaceChildren(
+        label,
+        select,
+        forward,
+        reverse,
+        description,
+        northCourt,
+        northCourtReverse,
+        hint,
+      );
     } catch {
       box.textContent = "载入失败，收起后再试。";
       loading = false;
@@ -188,14 +239,17 @@ export function directory(
     <a href="/?study=track&edition=2012">2012 年西侧树带</a>
     <a href="/?study=track&edition=memory">早期南弯道</a>
     <a href="/?study=shuren${editionQuery}">四箴堂 · 模拟门廊</a>
-    <a href="${clockPlaqueHref}">${clockPlaqueLabel(edition)}</a>
+    <a href="${clockPlaqueWalkHref}">${clockPlaqueLabel(edition)}</a>
     <a href="/?study=lake${editionQuery}">院士墙与湖畔</a>
     <a href="/?study=grove${editionQuery}">北池与书香路林带</a>
   </div><p>切换版本看同一地点的变化，点「走进画面」即可到达。</p>`;
   root.prepend(walks, compare);
   const building = root.querySelector<HTMLSelectElement>("#visit-wing")!;
   const floor = root.querySelector<HTMLSelectElement>("#visit-floor")!;
-  schools.forEach((wing, i) => building.add(new Option(wing.name, wingIds[i])));
+  schools.forEach((wing, i) => {
+    const id = wingIds[i];
+    building.add(new Option(id === "international" ? internationalName : wing.name, id));
+  });
   const topic = root.querySelector<HTMLSelectElement>("#visit-topic")!;
   const levelNote = root.querySelector<HTMLParagraphElement>("#level-note")!;
   const here = st.flying ? undefined : walkingWing(st.x, st.z, st.rise);
@@ -210,6 +264,7 @@ export function directory(
     }
     const posted = name ? name + " · 同层门序为漫游推定。" : "";
     levelNote.textContent = posted + "沿楼梯到半层平台后转身继续上楼。室内布局为漫游推定。";
+    if (revisedGround && building.value === "international") levelNote.append(staffDiningNote);
   };
   topic.onchange = showRoom;
   const setTopics = () => {

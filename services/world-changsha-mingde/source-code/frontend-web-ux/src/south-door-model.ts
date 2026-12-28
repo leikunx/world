@@ -2,6 +2,7 @@ import * as T from "three";
 import { Builder, type Library, pi } from "./kit";
 import { decal, inscription, paint } from "./materials";
 import { southGate } from "./fixtures";
+import { revisedGround } from "./edition";
 import { lattice, link, motorWidth, ribs } from "./south-door";
 
 const iron = 0x363939,
@@ -124,8 +125,17 @@ function finish(b: Builder) {
     b.box(0x686a66, 0, 0.092, sign * 0.186, 9.49, 0.015, 0.057);
     b.box(0x4d4f4f, sign * 4.69, 0.103, 0, 0.075, 1.82, 0.413);
   }
-  // Short zebra bars on the street side, clear of the sliding guide rails.
-  for (let i = -3; i <= 3; i++) b.box(0xe4e2d6, i * 1.17, 0.094, 3.467, 0.506, 0.008, 2.248);
+  // The short entrance row meets the road crossing at its gym-side end.
+  for (let i = -3; i <= 3; i++)
+    b.box(
+      0xe4e2d6,
+      i * 1.17,
+      revisedGround ? 0.096 : 0.094,
+      revisedGround ? 1.68 : 3.467,
+      0.506,
+      0.008,
+      revisedGround ? 1.76 : 2.248,
+    );
 }
 
 type Fitting = {

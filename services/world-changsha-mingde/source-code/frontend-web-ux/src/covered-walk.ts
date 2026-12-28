@@ -1,3 +1,4 @@
+import { Color, ExtrudeGeometry, InstancedMesh, Shape, Vector2 } from "three";
 import {
   links,
   linkPiers,
@@ -9,9 +10,11 @@ import {
   residencePaths,
   westOpening,
 } from "./covered-plan";
-import { laterBend } from "./edition";
+import { laterBend, revisedGround } from "./edition";
 import { renderArtsSideShelter } from "./arts-side-shelter";
 import type { Builder } from "./kit";
+import { line, pathWidth, type Point } from "./site";
+import { southCrossFloor } from "./south-cross-road";
 import { wallCrossing, wallPortal } from "./wall-plan";
 
 const ivory = 0xf7eedc,
@@ -37,16 +40,66 @@ function portalPier(b: Builder, x: number, z: number, eastFace: boolean) {
   for (let i = 0; i < 7; i++) b.box(0xd5ccbb, x, 0.12 + i * 0.59, z, width, 0.579, width);
   if (!eastFace) return;
   const face = x + width / 2;
-  b.box(0x996b44, face + 0.012, 0.42, z, 0.022, 3.43, 0.39);
+  // Approximate the plaque proportions from the east front and north pier close-up.
+  const plaqueWidth = revisedGround ? width * (z === wallPortal.south ? 0.48 : 0.41) : 0.39;
+  const inscriptionScale = plaqueWidth / 0.39;
+  b.box(0x996b44, face + 0.012, 0.42, z, 0.022, 3.43, plaqueWidth);
   // Foliage and the direction sign obscure the wording. Reconstruct the
   // placement and colour of the two inscriptions.
   for (let i = 0; i < 12; i++) {
     for (const side of [-1, 1]) {
-      const v = z + side * 0.087;
+      const v = z + side * 0.087 * inscriptionScale;
       const y = 0.59 + i * 0.267;
-      b.box(0x1f8765, face + 0.027, y, v, 0.009, 0.081, 0.104);
-      b.box(0x449c79, face + 0.034, y + 0.07, v + 0.015 * Math.sin(i), 0.007, 0.056, 0.041);
+      b.box(0x1f8765, face + 0.027, y, v, 0.009, 0.081, 0.104 * inscriptionScale);
+      b.box(
+        0x449c79,
+        face + 0.034,
+        y + 0.07,
+        v + 0.015 * Math.sin(i) * inscriptionScale,
+        0.007,
+        0.056,
+        0.041 * inscriptionScale,
+      );
     }
+  }
+}
+
+function northResidenceFloor(b: Builder, { x, z, width, depth }: (typeof residencePaths)[number]) {
+  // Surveyed paving stones (470178231) continue between the two flagstone margins.
+  const west = x - width / 2;
+  const east = x + width / 2;
+  const route = line(470178231);
+  function crossingAt(x: number): Point {
+    const i = route.findIndex(([u]) => u >= x);
+    const [startX, startZ] = route[i - 1]!;
+    const [endX, endZ] = route[i]!;
+    return [x, startZ + ((x - startX) * (endZ - startZ)) / (endX - startX)];
+  }
+  const start = crossingAt(west);
+  const end = crossingAt(east);
+  const crossing = [start, ...route.filter(([u]) => u > west && u < east), end];
+  const halfWidth = (pathWidth("footway") / 2) * Math.hypot(1, (end[1] - start[1]) / width);
+  const northEdge = crossing.map(([u, v]): Point => [u, v - halfWidth]);
+  const southEdge = crossing.map(([u, v]): Point => [u, v + halfWidth]).reverse();
+  const north = z - depth / 2;
+  const south = z + depth / 2;
+  const polygon = (points: Point[]) => new Shape(points.map(([u, v]) => new Vector2(u, -v)));
+  const margins = [
+    polygon([[west, north], ...northEdge, [east, north]]),
+    polygon([[east, south], ...southEdge, [west, south]]),
+  ];
+  const paving = [polygon([...northEdge, ...southEdge])];
+  for (const [finish, tint, slabs] of [
+    ["flagstone", 0xc5b8a4, margins],
+    ["path", 0xd3d1c8, paving],
+  ] as const) {
+    const geometry = new ExtrudeGeometry(slabs, { depth: linkLevel + 0.02, bevelEnabled: false })
+      .rotateX(-Math.PI / 2)
+      .translate(0, -0.02, 0);
+    const mesh = new InstancedMesh(geometry, b.lib.materials[finish], 1);
+    mesh.setColorAt(0, new Color(tint));
+    mesh.castShadow = mesh.receiveShadow = true;
+    b.root.add(mesh);
   }
 }
 
@@ -83,6 +136,7 @@ export function coveredWalk(b: Builder) {
       const { north, south: far, width, beamBottom, beamTop } = wallPortal;
       const span = far - north + width;
       const middle = (north + far) / 2;
+      const copingHeight = 0.21;
       b.box(0xe2dccc, x, beamBottom, middle, 4.7, 0.36, span);
       b.box(
         0xc3bdad,
@@ -90,24 +144,68 @@ export function coveredWalk(b: Builder) {
         beamBottom + 0.36,
         middle,
         5.12,
-        beamTop - beamBottom - 0.36,
+        beamTop - beamBottom - 0.36 - (revisedGround ? copingHeight : 0),
         span,
         0,
         "stone",
       );
-      for (const side of [-1, 1])
-        b.box(0xe3dcd0, x + side * 2.49, beamTop - 0.21, middle, 0.22, 0.21, span + 0.09);
+      if (revisedGround) {
+        // The aerial photos show the flat coping projecting beyond both wing eaves.
+        b.box(
+          0xe3dcd0,
+          x,
+          beamTop - copingHeight,
+          middle,
+          6.09,
+          copingHeight,
+          span + 0.09,
+          0,
+          "stone",
+        );
+        // The elevated east photo shows the open rail. Its precise setback is unmeasured.
+        const railX = x + 2.49;
+        const railColor = 0x4d5551;
+        const railHeight = 0.3;
+        const railSpan = span - 0.15;
+        b.box(railColor, railX, beamTop + railHeight, middle, 0.058, 0.047, railSpan);
+        for (let post = 0; post <= 6; post++)
+          b.box(
+            railColor,
+            railX,
+            beamTop,
+            middle + (post / 6 - 0.5) * (railSpan - 0.1),
+            0.05,
+            railHeight,
+            0.05,
+          );
+      } else {
+        for (const side of [-1, 1])
+          b.box(
+            0xe3dcd0,
+            x + side * 2.49,
+            beamTop - copingHeight,
+            middle,
+            0.22,
+            copingHeight,
+            span + 0.09,
+          );
+      }
     }
     const length = Math.abs(step) * bays;
     const middle = z + (step * bays) / 2;
-    if (laterBend && step < 0) {
+    if (laterBend) {
       const floorNorth = middle - (length + 1) / 2;
       const floorSouth = middle + (length + 1) / 2;
+      const crossing = south ? southCrossFloor : wallCrossing;
+      // 风24 shows cool grey rectangular slabs laid in staggered courses beside the north portal.
+      const northSlabs = revisedGround && !south;
+      const finish = northSlabs ? "path" : "flagstone";
+      const tint = northSlabs ? 0xd4d7e0 : revisedGround ? 0xb9bcc5 : 0xc5b8a4;
       for (const [from, to] of [
-        [floorNorth, wallCrossing.north],
-        [wallCrossing.south, floorSouth],
+        [floorNorth, crossing.north],
+        [crossing.south, floorSouth],
       ] as const)
-        b.box(0xc5b8a4, x, -0.02, (from + to) / 2, 4.17, 0.15, to - from, 0, "flagstone");
+        b.box(tint, x, -0.02, (from + to) / 2, 4.17, 0.15, to - from, 0, finish);
     } else {
       b.box(0xc5b8a4, x, -0.02, middle, 4.17, 0.15, length + 1, 0, "flagstone");
     }
@@ -133,7 +231,11 @@ export function coveredWalk(b: Builder) {
       "flagstone",
     );
   }
-  for (const path of residencePaths)
+  for (const [i, path] of residencePaths.entries()) {
+    if (i === 0 && revisedGround) {
+      northResidenceFloor(b, path);
+      continue;
+    }
     b.box(
       0xc5b8a4,
       path.x,
@@ -145,6 +247,7 @@ export function coveredWalk(b: Builder) {
       0,
       "flagstone",
     );
+  }
   for (const [left, right, north, south] of links) {
     const x = (left + right) / 2,
       z = (north + south) / 2,

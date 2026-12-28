@@ -8,6 +8,7 @@ import {
   levelY,
   type School,
 } from "./school-plan";
+import { internationalName } from "./dining-places";
 import type { State } from "./navigation";
 import type { Place } from "./site";
 
@@ -106,7 +107,7 @@ export function interior(st: Pick<State, "x" | "z" | "rise" | "flying">) {
       };
     return;
   }
-  const area = p.name;
+  const area = wingIds[p.index] === "international" ? internationalName : p.name;
   if (classAt(p, x, z, rise))
     return { id: "classroom", name: "教室", level, area, heading: -90, pitch: -3 };
   if (x > p.stair.a && x < p.stair.b && z > p.front - 1.47 && z < p.back) {

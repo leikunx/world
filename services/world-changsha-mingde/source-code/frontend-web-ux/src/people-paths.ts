@@ -1,3 +1,4 @@
+import { revisedGround } from "./edition";
 import type { Walker } from "@libraries/xmu-traveler/pedestrians";
 
 // Short, independently phased circuits on open pavement. Clockwise and
@@ -8,7 +9,9 @@ export const promenades = [
   [142.25, -46, 142.25, -14, 19, 1.09],
   [109, -40.95, 84, -40.95, 38, 1.34],
   [69, -82, 69, -111, 9.4, 1.08],
-  [13, -54, 54, -54, 3.5, 1.29],
+  revisedGround
+    ? ([13, -66, 54, -66, 3.5, 1.29] as const)
+    : ([13, -54, 54, -54, 3.5, 1.29] as const),
   // Through the middle of the sheltered crossing, clear of both rows of piers.
   [14, 20, 73, 20, 42, 1.18],
   [58, 68.5, 126, 68.5, 12, 1.08],

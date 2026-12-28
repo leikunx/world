@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { digest } from "./client-digest.mjs";
 import { gatherWalking, readForm } from "./evaluate.mjs";
 import { readProjections } from "../../../sculta/tests/compare-dataset.mjs";
-import { edition as selected } from "../../src/edition";
+import { edition as selected, previousGround } from "../../src/edition";
 
 function fixture(verify) {
   const folder = mkdtempSync(join(tmpdir(), "mingde-compare-"));
@@ -25,8 +25,8 @@ test("the same client cannot substitute another layout's observations or route t
   fixture((folder, save) => {
     const build = "test-client";
     const file = join(folder, "observations.json");
-    const layout = selected || "photo";
-    for (const edition of ["photo", "plan", "memory", "2012", undefined]) {
+    const layout = previousGround ? "ground8" : selected || "photo";
+    for (const edition of ["photo", "ground8", "plan", "memory", "2012", undefined]) {
       if (edition === layout) continue;
       save("observations", { edition, build, rows: [] });
       save("replay", { edition, build, results: [], failures: [] });

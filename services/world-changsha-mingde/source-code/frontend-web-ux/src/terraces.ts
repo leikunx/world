@@ -1,4 +1,4 @@
-import { laterBend, originalPlan } from "./edition";
+import { laterBend, originalPlan, revisedGround } from "./edition";
 import {
   excavation as basin,
   deckTop,
@@ -9,25 +9,29 @@ import {
   lengthOf,
   midpoint,
   pitchY,
+  southLandingEnd,
+  southLandingStart,
+  southShortFlight,
+  southShortStart,
   stairs,
-  stairHalf,
   stairInner,
   stairOuter,
+  stairTreadOverhang,
 } from "./field-plan";
-import { offset, track } from "./fixtures";
+import { offset, track, type Frame } from "./fixtures";
 import { type Builder, facade } from "./kit";
 import { inscription } from "./materials";
 import { seeded, type Point } from "./site";
 
 type ParapetPoint = [v: number, y: number];
 
-function stoneParapet(b: Builder, outline: ParapetPoint[]) {
+function stoneParapet(b: Builder, frame: Frame, outline: ParapetPoint[]) {
   outline.sort(([v], [w]) => v - w);
-  const f = facade(b, ...track);
+  const f = facade(b, ...frame);
   const stone = 0xc2c3be,
     cap = 0xd4d5cf;
   function post(v: number, y: number) {
-    f("block", cap, stairInner, y + 0.18, v, 0.22, 0.77, 0.16, "stone");
+    f("block", cap, 0, y + 0.18, v, 0.22, 0.77, 0.16, "stone");
   }
   for (let i = 1; i < outline.length; i++) {
     const [v1, y1] = outline[i - 1]!,
@@ -45,7 +49,7 @@ function stoneParapet(b: Builder, outline: ParapetPoint[]) {
       inset = 0,
     ) {
       const t = (from + to) / 2;
-      const [x, z] = offset(track, stairInner, v1 + t * span);
+      const [x, z] = offset(frame, 0, v1 + t * span);
       const h = height * cos;
       const y = y1 + t * (y2 - y1) + rise + (height - h) / 2;
       b.add(
@@ -57,7 +61,7 @@ function stoneParapet(b: Builder, outline: ParapetPoint[]) {
         width,
         h,
         (span * (to - from)) / cos - inset * 2,
-        track[2],
+        frame[2],
         "stone",
         tilt,
       );
@@ -160,14 +164,16 @@ export function terraces(b: Builder) {
     for (const y of [0.54, 0.83, 1.12]) wall("block", rail, 0, y, 0, span, 0.065, 0.066);
   });
   const depth = stairOuter - stairInner;
-  f("block", grey, midpoint, -drop, gateV, depth, drop + 0.06, stairHalf * 2, "stone");
-  f("block", cap, midpoint, 0.06, gateV, depth + 0.03, deckTop - 0.06, stairHalf * 2, "path");
+  const landingV = (southLandingStart + southLandingEnd) / 2;
+  const landingLength = southLandingEnd - southLandingStart;
+  f("block", grey, midpoint, -drop, landingV, depth, drop + 0.06, landingLength, "stone");
+  f("block", cap, midpoint, 0.06, landingV, depth + 0.03, deckTop - 0.06, landingLength, "path");
   if (!laterBend) {
-    f("block", cap, stairInner, 0.1, gateV, 0.25, 0.22, stairHalf * 2);
+    f("block", cap, stairInner, 0.1, gateV, 0.25, 0.22, landingLength);
     for (let i = -2; i <= 2; i++)
-      f("pillar", cap, stairInner, 0.32, gateV + (i * stairHalf) / 2, 0.17, 0.96, 0.17);
+      f("pillar", cap, stairInner, 0.32, gateV + (i * landingLength) / 4, 0.17, 0.96, 0.17);
     for (const y of [0.5, 0.8, 1.11])
-      f("block", cap, stairInner, y, gateV, 0.096, 0.093, stairHalf * 2);
+      f("block", cap, stairInner, y, gateV, 0.096, 0.093, landingLength);
   }
   const face = facade(b, ...offset(track, stairInner, gateV), track[2] - Math.PI / 2);
   face("block", 0x777767, -1.42, pitchY, 0.025, 1.13, 2.31, 0.13, "stone");
@@ -186,6 +192,7 @@ export function terraces(b: Builder) {
     const { width, dx, dz } = ramp;
     const angle = dx ? Math.PI / 2 : 0;
     const stoneSide = laterBend && dz !== 0;
+    const westRun = revisedGround && ramp === southShortFlight;
     if (stoneSide) {
       const rest = list.find(({ len }) => len > ramp.tread);
       parapet.push([ramp.v, deckTop]);
@@ -205,7 +212,7 @@ export function terraces(b: Builder) {
         u,
         y - 0.045,
         v,
-        width + 0.016,
+        width + 2 * stairTreadOverhang,
         0.045,
         len,
         "path",
@@ -227,14 +234,15 @@ export function terraces(b: Builder) {
     }
     for (const sign of [-1, 1]) {
       const close = dz * sign > 0;
-      const stone = stoneSide && !close;
+      const stone = westRun || (stoneSide && !close);
       let prev: { point: Point; y: number } | undefined;
       let lastPost = -10;
       const total = lengthOf(ramp);
       const cheek = stone ? 0.08 : close ? 0.29 : 0.16;
       for (const { u, v, len, y } of list) {
-        const cx = u + sign * dz * (width / 2 - (close ? 0.25 : 0.06)),
-          cz = v - sign * dx * (width / 2 - (close ? 0.25 : 0.06));
+        const inset = westRun ? 0 : close ? 0.25 : 0.06;
+        const cx = u + sign * dz * (width / 2 - inset),
+          cz = v - sign * dx * (width / 2 - inset);
         f("block", grey, cx, -drop, cz, 0.19, drop + y + cheek, len, "stone", angle);
         if (stone) continue;
         const dist = (ramp.u - u) * dx + (ramp.v - v) * dz;
@@ -253,7 +261,28 @@ export function terraces(b: Builder) {
       }
     }
   }
-  if (laterBend) stoneParapet(b, parapet);
+  if (revisedGround) {
+    parapet.push([southShortStart, deckTop]);
+    const foot = stairInner - lengthOf(southShortFlight) + 0.09;
+    stoneParapet(
+      b,
+      [...offset(track, 0, southShortStart), track[2] + Math.PI / 2],
+      [
+        [foot, pitchY],
+        [stairInner, deckTop],
+      ],
+    );
+    stoneParapet(
+      b,
+      [...offset(track, 0, southLandingEnd), track[2] + Math.PI / 2],
+      [
+        [foot, pitchY],
+        [stairInner, deckTop],
+        [stairOuter, deckTop],
+      ],
+    );
+  }
+  if (laterBend) stoneParapet(b, [...offset(track, stairInner, 0), track[2]], parapet);
   // A small noticeboard faces the field under the longer flight.
   const board = facade(b, ...offset(track, stairInner - 0.04, gateV - 4.4), track[2] - Math.PI / 2);
   board("block", 0x63706b, 0, -2.59, 0, 3.8, 1.16, 0.16);

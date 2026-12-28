@@ -1,10 +1,11 @@
-import { beforeStand } from "../edition";
+import { beforeStand, revisedGround } from "../edition";
+import { isChengdeReserveSearch } from "../chengde-floors";
 import { localStops } from "./local-stops";
 import { clockPlaquePlace, isClockPlaqueSearch } from "./clock-plaque";
 import { findPlace, line, rad, needed, type Place, type Point, type Footprint } from "../site";
 import { neighbourhoods } from "../district/neighbourhoods";
 import { heights } from "../massing";
-import { studentHall, facultyHall } from "../dining-places";
+import { internationalName, studentHall, westDining } from "../dining-places";
 import { marketPlace, marketViews, marketId } from "../district/market-location";
 
 export type District = "东广场" | "教学区" | "湖畔" | "运动区" | "南区" | "周边街区";
@@ -132,7 +133,7 @@ export const catalog: Landmark[] = [
     "教学",
     162,
     84,
-    "黄兴图书馆 北阅览室 海洋图书馆 明德讲堂 学术报告厅 图书阅览室 藏书 期刊 杂志架",
+    "黄兴图书馆 北阅览室 南阅览室 海洋图书馆 明德讲堂 学术报告厅 图书阅览室 藏书 期刊 杂志架",
     [93.7, -45.3],
     [125.7, -46.8],
   ),
@@ -147,7 +148,16 @@ export const catalog: Landmark[] = [
     [147.6, -111],
   ),
   record("walk", "湖畔", "园景", 185, 65, "风雨长廊北段 北廊 连廊", [57.1, -96.6], [80.8, -96.8]),
-  record("garden", "教学区", "园景", 0, 72, "乐诚堂北院 教学楼 庭院 桂树", [38, -52], [37, -55.4]),
+  record(
+    "garden",
+    "教学区",
+    "园景",
+    0,
+    72,
+    "乐诚堂北院 教学楼 庭院 桂树",
+    revisedGround ? [29.75, -52] : [38, -52],
+    revisedGround ? [49.6, -55.4] : [37, -55.4],
+  ),
   record(
     "track",
     "运动区",
@@ -190,17 +200,19 @@ export const catalog: Landmark[] = [
   record(
     extra(
       "international",
-      "国际部",
+      internationalName,
       -36,
       -124,
       [-34.5, 20, -141],
-      "北侧教学带的西端，楼前可望见篮球场。",
+      revisedGround
+        ? "露天篮球场北侧，旧索引称国际部。一楼为教工食堂，入口和室内待核。点「楼层」查校方记录。"
+        : "北侧教学带的西端，楼前可望见篮球场。",
     ),
     "教学区",
     "教学",
     170,
     64,
-    "国际课程 北侧",
+    revisedGround ? "篮球场北端 学生发展中心" : "国际课程 北侧",
     [-45.2, -128.1],
     [-26.1, -125.8],
   ),
@@ -274,15 +286,17 @@ export const catalog: Landmark[] = [
       12,
       88,
       [40, 14, 110],
-      "进北门左转，窗边两张圆桌是生日角。取餐台左端有营养健康角。生日角和教工餐区的位置为推定。",
+      studentHall.note + (revisedGround ? "西侧餐区为漫游示意。" : "教工餐区的位置为推定。"),
     ),
     "南区",
     "生活",
     178,
     72,
-    "学生食堂 教师食堂 教工食堂 教室食堂 餐厅 取餐 生日角 生日面",
+    revisedGround
+      ? "学生食堂 西侧餐区 餐厅 取餐 生日角 生日面"
+      : "学生食堂 教师食堂 教工食堂 教室食堂 餐厅 取餐 生日角 生日面",
     [studentHall.x, studentHall.z],
-    [facultyHall.x, facultyHall.z],
+    [westDining.x, westDining.z],
   ),
   record(
     extra("dorm", "学生宿舍", 61, 67, [100, 23, 85], "从西侧看南北排列的宿舍楼和楼间通道。"),
@@ -512,7 +526,7 @@ const labels: Record<number, string> = {
   1: "正门 书香路校门 汉唐风格的学校大门 东校门",
   2: "东广场 钟楼广场 门前广场",
   3: "乐城堂 钟楼 教学主楼 时钟大楼",
-  4: "黄兴图书馆 黄兴馆 北阅览室 一楼北阅览室 海洋图书馆 二楼海洋图书馆 明德讲堂 五楼明德讲堂 学术报告厅 明德书吧",
+  4: "黄兴图书馆 黄兴馆 北阅览室 一楼北阅览室 南阅览室 一楼南阅览室 海洋图书馆 二楼海洋图书馆 明德讲堂 五楼明德讲堂 学术报告厅 明德书吧",
   5: "四箴楼 办公楼 行政楼",
   6: "北长廊 风雨长廊北段 文化长廊北段",
   7: "院士摇篮 院士浮雕墙",
@@ -521,7 +535,7 @@ const labels: Record<number, string> = {
   10: "湖心亭 亭子 湖畔亭",
   11: "成德樓 中加国际课程中心",
   12: "科学馆 达材楼科学馆",
-  13: "西北楼 国际部旧称",
+  13: revisedGround ? "国际部 西北楼 国际部旧称" : "西北楼 国际部旧称",
   14: "乐诚堂北院 教学北院",
   15: "教学南院 南庭院",
   16: "室外篮球场 露天球场",
@@ -544,8 +558,8 @@ const labels: Record<number, string> = {
   33: "阅览区 期刊 杂志架",
   34: "木刻 校训展廊 坚苦真诚 四箴堂木刻展廊",
   35: "室内篮球场 馆内球场",
-  36: "生日角 生日餐",
-  37: "教工餐厅 教职工餐区",
+  36: "学生生日角 生日角 生日餐 三楼生日角 食堂三楼生日角 食堂三楼的生日角 膳食堂三楼生日角 三层生日角 食堂三层生日角 3楼生日角 食堂3楼生日角 3f生日角 3F生日角 食堂3f生日角 食堂3F生日角 一楼生日角 首层生日角",
+  37: revisedGround ? "教工食堂 第二食堂 教工餐厅 教职工餐区" : "教工餐厅 教职工餐区",
   38: "临湖坡道 成德楼石阶 缓坡 入口平台",
   39: "午餐路线教室 成德楼教室",
   40: "艺术西厅 展厅西",
@@ -595,7 +609,7 @@ export function angleIndex(value: string | null) {
 }
 export function landing(l: Landmark, angle: number): Place {
   if (angle === 0) return l.place;
-  if (l.place.id === "dining") return angle === 1 ? studentHall : facultyHall;
+  if (l.place.id === "dining") return angle === 1 ? studentHall : westDining;
   const [x, z] = l.viewpoints[angle]!;
   const pin = angle === 2 && l.alternate ? l.alternate.pin : l.place.pin;
   const [tx, , tz] = pin;
@@ -612,6 +626,7 @@ export function search(list: Landmark[], query: string, area: string, category: 
     (l) => (!area || l.area === area) && (!category || l.category === category),
   );
   if (!normalized) return matches;
+  if (isChengdeReserveSearch(query)) return matches.filter((l) => l.place.id === "chengde");
   // A building name or alias has priority over a mention in another
   // destination's directions (e.g. the gate description mentions the clock).
   const scores = (l: Landmark) => {

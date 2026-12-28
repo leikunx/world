@@ -14,6 +14,7 @@ import {
   eighth,
   lintelRadius,
   pavilionBays,
+  pavilionEntrance,
   pavilionStep,
   railDepth,
   railOffset,
@@ -57,7 +58,11 @@ export function distantLake(b: Builder) {
   // with only the base kit and keep the same entrances between stone seats.
   const [x, v] = arbor,
     floor = 2 * pavilionStep;
-  b.add("column", 0xdad3c8, x, 0, v, platformRadius * 2, floor, platformRadius * 2);
+  // Match the south flat of the octagon using the twelve-sided base-kit column.
+  const halfFace = Math.PI / 12;
+  const span = (platformRadius * 2 * Math.cos(eighth)) / Math.cos(halfFace);
+  b.add("column", 0xdad3c8, x, 0, v, span, floor, span, halfFace);
+  pavilionEntrance(b);
   b.add("column", 0x733c31, x, 4.508, v, 3.93, 0.49, 3.93);
   b.add("column", 0xd8d4c8, x, 4.964, v, 3.97, 0.44, 3.97);
   b.add("column", 0x313338, x, 6.516, v, 0.245, 0.814, 0.245);

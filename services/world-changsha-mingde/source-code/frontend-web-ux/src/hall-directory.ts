@@ -3,6 +3,7 @@ import { edition, beforeStand } from "./edition";
 import { offset, track, artsEntry } from "./fixtures";
 import { gym } from "./gym-plan";
 import { rostrum } from "./hall-plan";
+import { librarySouth } from "./library-entrance-plan";
 import { sizhenDisplayNote, sizhenDoorNote } from "./hall-interpretation";
 import type { Place, Point, Zone } from "./site";
 
@@ -43,9 +44,11 @@ export const hallEntrances: Place[] = [
   entry(
     "library",
     "图书馆门厅",
-    [107, -67],
+    librarySouth.approach,
     0,
-    "登上三阶，穿过两道门。左边是期刊架，前方可看楼层导览。",
+    librarySouth.aligned
+      ? "登上三阶，穿过两道门。进门后向西前往期刊架与楼层导览。"
+      : "登上三阶，穿过两道门。左边是期刊架，前方可看楼层导览。",
     "north",
   ),
   entry(

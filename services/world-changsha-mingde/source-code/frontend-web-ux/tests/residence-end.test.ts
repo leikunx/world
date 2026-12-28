@@ -2,16 +2,16 @@ import { expect, test } from "bun:test";
 import { Box3, MeshLambertMaterial, Vector3 } from "three";
 import { classroom } from "../src/architecture";
 import { residenceCeiling, residenceStorey } from "../src/dorm-plan";
+import { revisedGround } from "../src/edition";
 import { facadePlan } from "../src/gallery-plan";
 import { Builder, type Library } from "../src/kit";
 import { wings } from "../src/site";
 
 const unit = new Box3(new Vector3(-0.5, -0.5, -0.5), new Vector3(0.5, 0.5, 0.5));
 const materials = Object.fromEntries(
-  ["plain", "brick", "stone", "glass", "gallery", "roof", "paving", "lantern"].map((name) => [
-    name,
-    new MeshLambertMaterial({ name }),
-  ]),
+  ["plain", "brick", "stone", "glass", "clear", "gallery", "roof", "paving", "lantern"].map(
+    (name) => [name, new MeshLambertMaterial({ name })],
+  ),
 );
 
 test("the photographed residence ends put the stepped crown and windows on the surveyed sides", () => {
@@ -72,8 +72,12 @@ test("the photographed residence ends put the stepped crown and windows on the s
       const brickGables = parts.filter(
         ({ shape, finish }) => shape === "gable" && finish === "brick",
       );
-      expect(brickGables).toHaveLength(1);
-      expect(brickGables[0]!.at.x).toBeCloseTo(x - (side * width) / 2);
+      if (name === "学生宿舍中楼" && revisedGround) {
+        expect(brickGables).toHaveLength(0);
+      } else {
+        expect(brickGables).toHaveLength(1);
+        expect(brickGables[0]!.at.x).toBeCloseTo(x - (side * width) / 2);
+      }
     }
   }
 });

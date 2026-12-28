@@ -1,5 +1,6 @@
+import { LatheGeometry, Vector2 } from "three";
 import { memorialWall, offset } from "./fixtures";
-import { originalPlan, laterBend } from "./edition";
+import { originalPlan, laterBend, revisedGround } from "./edition";
 import {
   bay,
   bustLift,
@@ -370,9 +371,35 @@ function bookBrushHolder(b: Builder, f: Facade) {
   // The tall shaft sits over the existing narrow collision volume.
   f("branch", 0x71604b, -1.672, 1.31, v, 0.126, 1.13, 0.126, "bronze");
   f("column", 0x69563f, -1.672, 2.388, v, 0.169, 0.092, 0.169, "bronze");
-  f("bead", 0x948268, -1.672, 2.452, v, 0.211, 0.515, 0.211, "bronze");
+  if (revisedGround) {
+    if (!b.lib.geometry.has("brushTip")) {
+      // 门23 and 窗24 show a low, rounded shoulder tapering to one point.
+      const profile = [
+        [0, -0.5],
+        [0.34, -0.5],
+        [0.44, -0.465],
+        [0.5, -0.35],
+        [0.46, -0.23],
+        [0.37, -0.05],
+        [0.25, 0.16],
+        [0.13, 0.36],
+        [0, 0.5],
+      ] as const;
+      b.lib.geometry.set(
+        "brushTip",
+        new LatheGeometry(
+          profile.map(([radius, y]) => new Vector2(radius, y)),
+          12,
+        ),
+      );
+    }
+    f("brushTip", 0x948268, -1.672, 2.452, v, 0.198, 0.515, 0.198, "bronze");
+  } else {
+    f("bead", 0x948268, -1.672, 2.452, v, 0.211, 0.515, 0.211, "bronze");
+  }
 
-  // A slim steep point and a rounder, more slanted short form are visible.
+  // Frontal photos show the slim point and the lower, rounded end about
+  // one-third and one-fifth as high above the rim as the tall brush.
   // Their identities remain uncertain.
   function point(u: number, y: number, depth: number) {
     const [x, z] = offset(bookFrame, u, depth);
@@ -382,7 +409,7 @@ function bookBrushHolder(b: Builder, f: Facade) {
     "bead",
     0x8e7c61,
     point(-1.55, 1.31, 0.25),
-    point(-1.39, 1.94, 0.22),
+    point(-1.413, 1.85, 0.224),
     0.081,
     0.074,
     "bronze",
@@ -391,7 +418,7 @@ function bookBrushHolder(b: Builder, f: Facade) {
     "bead",
     0x82745e,
     point(-1.5, 1.31, 0.15),
-    point(-1.21, 1.81, 0.11),
+    point(-1.268, 1.71, 0.118),
     0.156,
     0.142,
     "bronze",

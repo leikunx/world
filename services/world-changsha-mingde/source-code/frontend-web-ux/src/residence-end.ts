@@ -6,11 +6,13 @@ const plaster = 0xebe8e1;
 const concrete = 0xbeb7ad;
 const sash = 0x49494a;
 
-export function residenceGableSide(name: string) {
+export function residenceGableSides(name: string, currentGround: boolean): readonly number[] {
   // 24ba3fa3bc09 looks east toward the north building's west wall.
-  if (name === "学生宿舍北楼") return -1;
+  if (name === "学生宿舍北楼") return [-1];
+  // The middle building's west crown and central glazing are visible above the dining hall.
+  if (name === "学生宿舍中楼") return currentGround ? [-1, 1] : [1];
   // 2310117e590b looks west. 2dc9df03ab02 shows the south wall close up.
-  return name === "学生宿舍中楼" || name === "学生宿舍南楼" ? 1 : 0;
+  return name === "学生宿舍南楼" ? [1] : [];
 }
 
 export function residenceGable(b: Builder, wing: Wing, height: number, rise: number, side: number) {

@@ -7,6 +7,7 @@ export interface Room {
   back: number;
   y: number;
   variant: number;
+  fitOut?: "E206";
 }
 
 export const desk = { width: 0.6, depth: 0.4, top: 0.76, seat: 0.44, pitch: 0.616 };
@@ -14,7 +15,7 @@ const span = (columns: number) => desk.width + (columns - 1) * desk.pitch;
 const indices = (count: number, first: number, step: number) =>
   Array.from({ length: count }, (_, i) => first + i * step);
 
-export function deskPlan({ left, right, front, back }: Room) {
+export function deskPlan({ left, right, front, back, fitOut }: Room) {
   const depth = back - front,
     center = (front + back) / 2;
   // The first desktop and last chair bound the whole row. Keep both
@@ -45,16 +46,18 @@ export function deskPlan({ left, right, front, back }: Room) {
   const platform = { x: left + 0.655, z: center, w: 1.31, d: 4.88, h: 0.14 };
   const lectern = { x: left + 0.97, z: center + 0.27, w: 0.62, d: 1.32, h: 1.14 };
   const storage = { x: right - 0.17, z: center, w: 0.34, d: 3.84, h: 0.87 };
-  return { center, start, end, xs, banks, platform, lectern, storage };
+  const equipment =
+    fitOut === "E206" ? { x: left + 0.27, z: center, w: 0.54, d: 2.12, h: 0.96 } : undefined;
+  return { center, start, end, xs, banks, platform, lectern, storage, equipment };
 }
 
 type Solid = (x: number, z: number, w: number, d: number, hi: number, lo?: number) => void;
 
 export function roomSolids(room: Room, solid: Solid) {
-  const { start, end, banks, platform, lectern, storage } = deskPlan(room);
+  const { start, end, banks, platform, lectern, storage, equipment } = deskPlan(room);
   for (const { z, width } of banks)
     solid((start + end) / 2, z, end - start, width, room.y + 1.01, room.y);
-  for (const { x, z, w, d, h } of [platform, lectern, storage])
+  for (const { x, z, w, d, h } of equipment ? [equipment] : [platform, lectern, storage])
     solid(x, z, w, d, room.y + h, room.y);
 }
 

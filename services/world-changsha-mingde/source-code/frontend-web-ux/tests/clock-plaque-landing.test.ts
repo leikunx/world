@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { Color, MeshLambertMaterial, PerspectiveCamera, Raycaster, Vector3 } from "three";
 import { angleIndex, catalog, landing, locate, search } from "../src/atlas/catalog";
 import { clockPlaqueHref, clockPlaqueLabel, isClockPlaqueSearch } from "../src/atlas/clock-plaque";
+import { revisedGround } from "../src/edition";
 import { tower } from "../src/gate";
 import { Builder, normalizedSolid, type Library } from "../src/kit";
 import { allowed, surface } from "../src/navigation";
@@ -57,6 +58,38 @@ test("the clock plaque link frames all four east-facing panels from the first fr
       expect(hit).toBeDefined();
       // The letter layer is a few millimetres in front of the board.
       expect(hit!.distance).toBeGreaterThan(distance - 0.03);
+    }
+
+    if (revisedGround) {
+      const fascia = towerModel.getObjectByName("钟楼 · block · plain");
+      for (let i = 1; i < faces.length; i++) {
+        const left = faces[i - 1]!;
+        const right = faces[i]!;
+        for (const across of [1 / 3, 2 / 3]) {
+          const tintAt = (fromTop: number) => {
+            const y = 0.5 - fromTop;
+            const leftEdge = new Vector3(0.5, y, 0.5).applyMatrix4(left);
+            const rightEdge = new Vector3(-0.5, y, 0.5).applyMatrix4(right);
+            const sight = leftEdge.lerp(rightEdge, across).sub(eye);
+            const distance = sight.length();
+            const ray = new Raycaster(eye, sight.normalize(), 0, distance + 0.2);
+            const [hit] = ray.intersectObjects(towerModel.children);
+            expect(hit?.object).toBe(fascia);
+            return blocks.colors[hit!.instanceId!]!;
+          };
+
+          // The rectified b38cb0528a05, 525d2ab6d665 and d9663d0c2043
+          // views put the darker course across 36–62% of the plaques' height.
+          const stone = tintAt(0.33);
+          const course = tintAt(0.5);
+          expect(course.r).toBeLessThan(stone.r * 0.85);
+          expect(course.g).toBeLessThan(stone.g * 0.85);
+          expect(course.b).toBeLessThan(stone.b);
+          expect(tintAt(0.39).equals(course)).toBeTrue();
+          expect(tintAt(0.6).equals(course)).toBeTrue();
+          expect(tintAt(0.66).equals(stone)).toBeTrue();
+        }
+      }
     }
 
     // The walk uses 78° in portrait and 57° from an aspect ratio of 0.84.

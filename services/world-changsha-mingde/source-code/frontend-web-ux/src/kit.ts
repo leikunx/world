@@ -20,6 +20,7 @@ export type KitName =
   | "sprig"
   | "folio"
   | "bead"
+  | "brushTip"
   | "shore"
   | "panel"
   | "plinth"

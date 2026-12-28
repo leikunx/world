@@ -1,9 +1,9 @@
-import { laterBend } from "./edition";
+import { laterBend, revisedGround } from "./edition";
 import { endHardware, floodlights, floodHeads } from "./court-hardware";
 import { courtColumns, courtRows } from "./field-plan";
 import * as T from "three";
 import { basketball, offset, type Frame } from "./fixtures";
-import { facade, pi, type Builder, type Material } from "./kit";
+import { facade, pi, type Builder, type Facade, type Material } from "./kit";
 import { paint, decal } from "./materials";
 import { seeded } from "./site";
 import { courtTop, netPull, practice, rim, ringHeight, westFence } from "./basketball-plan";
@@ -14,6 +14,8 @@ const apron = 17.55;
 const length = 31.38;
 const ring = courtTop + ringHeight;
 const cord = 0xf7f5dc;
+const sharedBaseTop = courtTop + 0.31;
+const sharedShoulderTop = sharedBaseTop + 0.24;
 
 export function courtSurface(low: boolean, hardwood?: (p: CanvasRenderingContext2D) => void) {
   const random = seeded(1956);
@@ -100,7 +102,7 @@ export function courtSurface(low: boolean, hardwood?: (p: CanvasRenderingContext
       p.fillStyle = "#f9e9c9";
       p.textAlign = "center";
       p.textBaseline = "middle";
-      if (!hardwood || !laterBend)
+      if (hardwood ? !laterBend : !revisedGround)
         for (const sign of [-1, 1]) {
           p.save();
           if (sign === -1) p.rotate(pi);
@@ -224,6 +226,66 @@ export function mountedBoard(
     }
 }
 
+function courtPoint(x: number, y: number, z: number) {
+  const [u, v] = offset(basketball, x, z);
+  return [u, y, v];
+}
+
+function sharedStand(
+  b: Builder,
+  f: Facade,
+  x: number,
+  side: number,
+  { foot, glass, depth, buildBase, reach }: ReturnType<typeof endHardware>,
+) {
+  const frame = 0x38836c;
+  // The low centre and the two raised, chamfered shoulders form one base.
+  if (buildBase) {
+    f("block", frame, x, courtTop, foot, 1.24, 0.31, depth);
+    for (const end of [-1, 1]) {
+      const cap = foot + end * (depth / 2 - 0.25);
+      f("block", frame, x, sharedBaseTop, cap, 0.48, 0.24, 0.5);
+      for (const edge of [-1, 1])
+        f(
+          "gableSlope",
+          frame,
+          x + edge * 0.43,
+          sharedBaseTop,
+          cap,
+          0.5,
+          0.24,
+          0.38,
+          "plain",
+          (-edge * pi) / 2,
+        );
+      // The stays cross between the uprights with a small lateral offset.
+      b.beam(
+        "block",
+        0x6da992,
+        courtPoint(x + end * 0.045, courtTop + 0.53, foot - end * 0.64),
+        courtPoint(x + end * 0.045, 2.6, foot + end * 0.63),
+        0.042,
+      );
+    }
+  }
+
+  const stem = foot - side * 0.72;
+  const along = (distance: number, y: number) => courtPoint(x, y, foot - side * distance);
+  f("block", frame, x, sharedShoulderTop, stem, 0.226, 1.94, 0.23);
+  f("block", 0x296550, x, sharedShoulderTop, stem, 0.28, 1.56, 0.28);
+  b.beam("block", frame, along(0.72, 2.56), along(1.31, 2.96), 0.227, 0.21);
+  b.beam("block", frame, along(1.25, 2.94), along(2.04, 3.1), 0.21, 0.17);
+  b.beam("block", frame, along(2.02, 3.1), along(reach - 0.03, 3.1), 0.177, 0.16);
+  for (const edge of [-1, 1])
+    b.beam(
+      "block",
+      frame,
+      courtPoint(x + edge * 0.065, 3.11, glass + side * 0.25),
+      courtPoint(x + edge * 0.87, courtTop + 3.72, glass + side * 0.035),
+      0.044,
+    );
+}
+
 export function basketballCourts(b: Builder) {
   const f = facade(b, ...basketball);
   const court = courtSurface(b.low);
@@ -241,11 +303,11 @@ export function basketballCourts(b: Builder) {
       for (const y of [30, h - 30]) p.fillRect(19, y, w - 38, 5);
     }),
   );
-  const point = (x: number, y: number, z: number) => {
-    const [u, v] = offset(basketball, x, z);
-    return [u, y, v];
-  };
-  f("block", 0xb75b45, 0, -0.01, 0, 37.5, 0.111, 129.1);
+  if (revisedGround) {
+    // The major field has green seams. The resurfaced southern end retains its red perimeter.
+    f("block", 0x428e7b, 0, -0.01, -16.275, 37.5, 0.111, 96.55);
+    f("block", 0xb75b45, 0, -0.01, 48.275, 37.5, 0.111, 32.55);
+  } else f("block", 0xb75b45, 0, -0.01, 0, 37.5, 0.111, 129.1);
   fence(b);
   for (const { x, z, height } of floodlights) {
     f("coping", 0xb6b8b1, x, 0.09, z, 0.4, 0.24, 0.4);
@@ -255,8 +317,8 @@ export function basketballCourts(b: Builder) {
       b.beam(
         "block",
         0xe3ebe9,
-        point(x, height - down - 0.08, z),
-        point(x, height - down, at),
+        courtPoint(x, height - down - 0.08, z),
+        courtPoint(x, height - down, at),
         0.074,
       );
       const [cx, cz] = offset(basketball, x, at);
@@ -303,69 +365,74 @@ export function basketballCourts(b: Builder) {
     for (const z of courtRows) {
       f("panel", 0xffffff, x, 0.099, z, apron, courtTop - 0.099, length, court);
       for (const side of [-1, 1]) {
-        const { foot: post, glass, depth, shared, buildBase, reach } = endHardware(z, side);
+        const hardware = endHardware(z, side);
+        const { foot: post, glass, depth, shared, buildBase, reach } = hardware;
         const basket = z + side * rim;
         const active = x === practice.x && basket === practice.z;
-        // The counterweight is a single casting. Keep both arms and
-        // both sets of stays, including the back of the practice board.
-        if (buildBase) {
-          f("coping", 0x485452, x, 0.122, post, 1.26, 0.18, depth);
-          f("coping", steel, x, 0.3, post, 1.18, 0.31, depth - 0.07);
-          if (!shared) {
-            f("pillar", steel, x, 0.4, post, 0.23, 3.04, 0.19);
-            f("coping", 0x1d5b56, x, 0.57, post, 0.37, 1.35, 0.38);
-          } else {
-            f("coping", 0x1d5b56, x, 0.51, post, 0.46, 0.54, 0.59);
-            for (const edge of [-1, 1]) {
-              b.beam(
-                "block",
-                0x87bda3,
-                point(x + 0.15 * edge, 0.61, post - 0.72),
-                point(x + 0.15 * edge, 2.58, post + 0.56),
-                0.035,
-              );
-              b.beam(
-                "block",
-                0x87bda3,
-                point(x + 0.15 * edge, 0.61, post + 0.72),
-                point(x + 0.15 * edge, 2.58, post - 0.56),
-                0.035,
-              );
+        const currentStand = revisedGround && shared;
+        if (currentStand) sharedStand(b, f, x, side, hardware);
+        else {
+          // The counterweight is a single casting. Keep both arms and
+          // both sets of stays, including the back of the practice board.
+          if (buildBase) {
+            f("coping", 0x485452, x, 0.122, post, 1.26, 0.18, depth);
+            f("coping", steel, x, 0.3, post, 1.18, 0.31, depth - 0.07);
+            if (!shared) {
+              f("pillar", steel, x, 0.4, post, 0.23, 3.04, 0.19);
+              f("coping", 0x1d5b56, x, 0.57, post, 0.37, 1.35, 0.38);
+            } else {
+              f("coping", 0x1d5b56, x, 0.51, post, 0.46, 0.54, 0.59);
+              for (const edge of [-1, 1]) {
+                b.beam(
+                  "block",
+                  0x87bda3,
+                  courtPoint(x + 0.15 * edge, 0.61, post - 0.72),
+                  courtPoint(x + 0.15 * edge, 2.58, post + 0.56),
+                  0.035,
+                );
+                b.beam(
+                  "block",
+                  0x87bda3,
+                  courtPoint(x + 0.15 * edge, 0.61, post + 0.72),
+                  courtPoint(x + 0.15 * edge, 2.58, post - 0.56),
+                  0.035,
+                );
+              }
             }
           }
-        }
-        const along = (length: number, h: number) => point(x, h, post - side * length);
-        const colour = shared ? 0x288c65 : steel;
-        if (shared) {
-          b.beam("block", colour, along(0.16, 0.62), along(0.56, 2.68), 0.229, 0.225);
-          b.beam("block", colour, along(0.56, 2.62), along(1.61, 3.46), 0.17, 0.18);
-          b.beam("block", colour, along(1.55, 3.46), along(reach - 0.015, 3.46), 0.16, 0.15);
-          b.beam("block", 0x256649, along(0.18, 0.62), along(0.52, 2.29), 0.31, 0.295);
-        } else {
-          f("block", steel, x, 3.38, post - side * 1.18, 0.156, 0.16, 2.43);
-          b.beam("block", steel, along(0, 2.38), along(1.41, 3.4), 0.106);
-          f(
-            "block",
-            white,
-            x,
-            0.68,
-            post - side * 0.2,
-            0.325,
-            1.1,
-            0.019,
-            padding,
-            side === 1 ? pi : 0,
-          );
-        }
-        for (const a of [-1, 1]) {
-          b.beam(
-            "block",
-            colour,
-            along(shared ? 1.56 : 1.22, 3.46),
-            point(x + a * 0.79, 3.84, glass + side * 0.075),
-            0.061,
-          );
-          f("coping", 0xc5c8b7, x + a * 0.455, 0.615, post + side * 0.52, 0.087, 0.026, 0.09);
+          const along = (length: number, h: number) => courtPoint(x, h, post - side * length);
+          const colour = shared ? 0x288c65 : steel;
+          if (shared) {
+            b.beam("block", colour, along(0.16, 0.62), along(0.56, 2.68), 0.229, 0.225);
+            b.beam("block", colour, along(0.56, 2.62), along(1.61, 3.46), 0.17, 0.18);
+            b.beam("block", colour, along(1.55, 3.46), along(reach - 0.015, 3.46), 0.16, 0.15);
+            b.beam("block", 0x256649, along(0.18, 0.62), along(0.52, 2.29), 0.31, 0.295);
+          } else {
+            f("block", steel, x, 3.38, post - side * 1.18, 0.156, 0.16, 2.43);
+            b.beam("block", steel, along(0, 2.38), along(1.41, 3.4), 0.106);
+            f(
+              "block",
+              white,
+              x,
+              0.68,
+              post - side * 0.2,
+              0.325,
+              1.1,
+              0.019,
+              padding,
+              side === 1 ? pi : 0,
+            );
+          }
+          for (const a of [-1, 1]) {
+            b.beam(
+              "block",
+              colour,
+              along(shared ? 1.56 : 1.22, 3.46),
+              courtPoint(x + a * 0.79, 3.84, glass + side * 0.075),
+              0.061,
+            );
+            f("coping", 0xc5c8b7, x + a * 0.455, 0.615, post + side * 0.52, 0.087, 0.026, 0.09);
+          }
         }
         const frame: Frame = [
           ...offset(basketball, x, glass),
@@ -374,20 +441,30 @@ export function basketballCourts(b: Builder) {
         mountedBoard(b, frame, ring, 0x1b6963, active ? movingNet : "mark");
         // Kit bags and water bottles rest on the counterweights between games.
         if ((x === 9 && side === -1) || (x === -9 && side === 1)) {
-          const bag = x + 0.395,
-            colour = z < 0 ? 0x333e51 : 0xb75331;
-          f("coping", colour, bag, 0.614, post, 0.32, 0.245, 0.65);
-          f("block", 0x293b45, bag, 0.648, post + 0.334, 0.237, 0.158, 0.034);
+          const bag = x + 0.395;
+          const colour = z < 0 ? 0x333e51 : 0xb75331;
+          const propOffsetY = currentStand ? sharedBaseTop - 0.614 : 0;
+          f("coping", colour, bag, 0.614 + propOffsetY, post, 0.32, 0.245, 0.65);
+          f("block", 0x293b45, bag, 0.648 + propOffsetY, post + 0.334, 0.237, 0.158, 0.034);
           for (const a of [-1, 1]) {
-            f("block", 0xe7cba3, bag, 0.859, post + a * 0.11, 0.276, 0.014, 0.04);
-            f("block", 0x323d44, bag, 0.866, post + a * 0.108, 0.029, 0.068, 0.03);
+            f("block", 0xe7cba3, bag, 0.859 + propOffsetY, post + a * 0.11, 0.276, 0.014, 0.04);
+            f("block", 0x323d44, bag, 0.866 + propOffsetY, post + a * 0.108, 0.029, 0.068, 0.03);
           }
-          f("block", 0x333e47, bag, 0.922, post, 0.031, 0.036, 0.239);
+          f("block", 0x333e47, bag, 0.922 + propOffsetY, post, 0.031, 0.036, 0.239);
           for (const a of [-1, 1]) {
             const v = post + a * 0.146;
-            f("column", a > 0 ? 0xcce2da : 0xf2ce83, x - 0.39, 0.614, v, 0.105, 0.234, 0.105);
-            f("column", 0xf8faf2, x - 0.39, 0.68, v, 0.109, 0.073, 0.109);
-            f("column", 0x365b69, x - 0.39, 0.84, v, 0.077, 0.047, 0.077);
+            f(
+              "column",
+              a > 0 ? 0xcce2da : 0xf2ce83,
+              x - 0.39,
+              0.614 + propOffsetY,
+              v,
+              0.105,
+              0.234,
+              0.105,
+            );
+            f("column", 0xf8faf2, x - 0.39, 0.68 + propOffsetY, v, 0.109, 0.073, 0.109);
+            f("column", 0x365b69, x - 0.39, 0.84 + propOffsetY, v, 0.077, 0.047, 0.077);
           }
         }
       }

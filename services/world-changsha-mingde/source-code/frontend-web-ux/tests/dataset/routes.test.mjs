@@ -2,7 +2,7 @@ import { test, expect } from "bun:test";
 import { routes, simulate } from "./routes.mjs";
 import { judge } from "./replay.mjs";
 import { trails, trailTrip } from "../../src/trails";
-import { edition, editionQuery } from "../../src/edition";
+import { edition, editionQuery, previousGround } from "../../src/edition";
 
 test("each advertised walk has exactly the registered sequence and reversible stops", () => {
   expect(trails.map((t) => t.id)).toEqual(routes.map((r) => r.编号));
@@ -98,6 +98,8 @@ test("the destination must survive a real reload on the same floor without a lau
     { type: "navigate" },
     { url: "/?place=031" },
     { url: "/?route=R02" },
+    { url: previousGround ? "/?view=first" : "/?view=first&ground=8" },
+    { url: "/?ground=8&ground=9" },
     { url: "/?land=1,2,0" },
     { url: "/?edition=" + (edition === "memory" ? "2012" : "memory") },
     { mode: "guided" },

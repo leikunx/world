@@ -2,7 +2,9 @@ import { expect, test } from "bun:test";
 import { BufferGeometry, Mesh, MeshBasicMaterial, Raycaster, Vector3, type Group } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { bank } from "../src/bank";
+import { pavingLevel, sections as bankSections } from "../src/chengde-bank-plan";
 import { distantLake } from "../src/distant";
+import { revisedGround } from "../src/edition";
 import { guided } from "../src/guided";
 import { departure, lakesideWalk } from "../src/lake-tour";
 import { arbor, bridge, offset } from "../src/fixtures";
@@ -10,6 +12,7 @@ import { Builder, type Library } from "../src/kit";
 import { crossing } from "../src/lake-bridge";
 import { lakeLocation, lakeStation } from "../src/lake-location";
 import { pavilion } from "../src/lake-pavilion";
+import { waterLevel } from "../src/lake";
 import {
   deck,
   pavilionBays,
@@ -30,6 +33,7 @@ import {
   surface,
 } from "../src/navigation";
 import { findPlace, inside, line, pond, type Point } from "../src/site";
+import { chengdeEntry, chengdeTerrace } from "../src/school-plan";
 import { clear } from "../src/path";
 
 // Keep the real Boolean cuts, tapers and finials. A bounding-box probe
@@ -53,7 +57,7 @@ const base = await kit("architecture");
 const all = new Map([...base, ...(await kit("lakeside"))]);
 function model(low: boolean, preview = false) {
   const materials = Object.fromEntries(
-    ["plain", "paving", "asphalt", "stone", "roof"].map((name) => [
+    ["plain", "paving", "asphalt", "stone", "flagstone", "roof"].map((name) => [
       name,
       new MeshBasicMaterial({ name }),
     ]),
@@ -78,6 +82,58 @@ function probe(
   const ray = new Raycaster(new Vector3(x, y, z), new Vector3(dx, dy, dz), 0, far);
   return ray.intersectObject(root, true)[0]?.point;
 }
+
+test.skipIf(!revisedGround)(
+  "the bank slab meets the side slope without covering its paving",
+  () => {
+    const section = bankSections.at(-1)!;
+    const { sideEast } = chengdeTerrace;
+    for (const root of [model(true, true), model(true), model(false)]) {
+      function top([x, z]: Point) {
+        return probe(root, x, pavingLevel + 0.14, z, 0, -1, 0)?.y;
+      }
+      for (const u of [-section.length / 3, 0, section.length / 3]) {
+        const [, z] = offset(section.frame, u, 0);
+        const slope: Point = [sideEast - 0.02, z];
+        const bank: Point = [sideEast + 0.02, z];
+        expect(top(slope) ?? -Infinity).toBeLessThanOrEqual(surface(...slope));
+        expect(top(bank)).toBeCloseTo(surface(...bank), 5);
+
+        const tread = offset(section.frame, u, -0.08);
+        expect(top(tread)).toBeCloseTo(pavingLevel, 5);
+        expect(top(offset(section.frame, u, 0.08))).toBeGreaterThan(pavingLevel);
+      }
+    }
+  },
+);
+
+test("the library wall foot meets the water in the preview and detailed lake", () => {
+  const preview = model(true, true);
+  const south = pond[17]!;
+  const bend = pond[18]!;
+  for (const root of [preview, model(true), model(false)]) {
+    for (const z of [-74, -77, -82, -87, -91, -94.5]) {
+      const edge = south[0] + ((bend[0] - south[0]) * (z - south[1])) / (bend[1] - south[1]);
+      const face = (y: number) => probe(root, edge + 0.85, y, z, -1, 0, 0, 1.2)?.x;
+      if (!revisedGround) {
+        expect(face(1.2)).toBeUndefined();
+        continue;
+      }
+      for (const y of [waterLevel, 0.5, 0.9, 1.4]) {
+        const x = face(y)!;
+        expect(x).toBeGreaterThanOrEqual(edge);
+        expect(x).toBeLessThan(edge + 0.06);
+        expect(cameraBlocked(x, Math.max(y, 0.42), z)).toBeTrue();
+        expect(allowed(x, z, 1.05)).toBeFalse();
+      }
+      if (root === preview)
+        expect(probe(root, edge + 0.06, 1.7, z, 0, -1, 0)?.y).toBeCloseTo(waterLevel, 4);
+      expect(inside(edge + 0.65, z, pond)).toBeTrue();
+      expect(allowed(edge + 0.65, z)).toBeFalse();
+      expect(allowed(edge + 0.65, z, 1.25)).toBeTrue();
+    }
+  }
+});
 
 test("the walking surface follows the pitched paving over three clear vaults", () => {
   for (const root of [model(true, true), model(true), model(false)]) {
@@ -111,9 +167,9 @@ test("the two railing slots stay open either side of each turned mullion", () =>
   }
 });
 
-test("two distinct upturned eaves cover the eight posts and six slab-backed seats", () => {
+test("two separate upturned eaves cover the eight posts and the slab-backed seats", () => {
   expect(pavilionBays).toHaveLength(8);
-  expect(pavilionBays.filter((p) => p.seat)).toHaveLength(6);
+  expect(pavilionBays.filter((p) => p.seat)).toHaveLength(revisedGround ? 5 : 6);
   for (const root of [model(true), model(false)]) {
     for (const { frame, x, z, seat } of pavilionBays) {
       expect(allowed(x, z)).toBeFalse();
@@ -136,6 +192,24 @@ test("two distinct upturned eaves cover the eight posts and six slab-backed seat
       const [bx, bz] = offset([sx, sz, frame[2]], 0, seatDepth / 2 - 0.06);
       expect(probe(root, bx, 1.4, bz, 0, -1, 0)!.y).toBeCloseTo(seat.top);
     }
+  }
+});
+
+test("two south-facing treads rise separately from the bridge path to the pavilion", () => {
+  const [x, z] = arbor;
+  const levels = [4.05, 3.73, 3.43].map((v) => surface(x, z + v));
+  expect(levels[0]).toBeGreaterThan(surface(x, z + 4.29) + 0.05);
+  expect(levels[1]).toBeGreaterThan(levels[0]! + 0.05);
+  expect(levels[2]).toBeGreaterThan(levels[1]! + 0.05);
+  for (const root of [model(true, true), model(true), model(false)]) {
+    for (const u of [-0.68, 0, 0.68]) {
+      for (const v of [4.05, 3.73, 3.43]) {
+        const top = probe(root, x + u, 0.52, z + v, 0, -1, 0)?.y;
+        expect(top).toBeCloseTo(surface(x + u, z + v), 5);
+      }
+    }
+    expect(probe(root, x, 0.18, z + 4.05, 0, 0, -1, 0.4)?.z).toBeCloseTo(z + 3.885, 2);
+    expect(surface(x, z - 4.05)).toBeLessThan(levels[0]!);
   }
 });
 
@@ -228,9 +302,9 @@ test("the pavilion and west approach stay with the lake stamp across the bend", 
     [130, bridge.z, "lake-bridge", -90],
     [arbor[0], bridge.z, "lake-door", 0],
     [arbor[0], arbor[1], "lake-pavilion", 45],
-    [107.14, -119, "chengde-steps", 0],
-    [108.58, -119, "chengde-ramp", 0],
-    [108.58, -123.2, "chengde-apron", 0],
+    [107.14, revisedGround ? -117 : -119, "chengde-steps", 0],
+    [revisedGround ? 108.85 : 108.58, revisedGround ? -122.8 : -119, "chengde-ramp", 0],
+    [108.58, revisedGround ? -123.6 : -123.2, "chengde-apron", 0],
   ] as const) {
     const st = { ...initial(), x, z };
     expect(nearest(st)).toBe(lakeStation);
@@ -252,12 +326,21 @@ test("the two guided walks follow the bridge, enter the pavilion and reach the s
       let visited = false,
         crossed = false,
         approached = false;
+      const lower = revisedGround ? chengdeTerrace.stairsNorth - 0.5 : -119;
+      const upper = (chengdeEntry.upperFoot + chengdeEntry.summit) / 2;
+      const side = chengdeTerrace.sideEast - 0.45;
       for (let i = 0; i < 35 * rate && trip.frame(1 / rate); i++) {
         if (Math.hypot(st.x - arbor[0], st.z - arbor[1]) < 0.16) visited = true;
         if (Math.abs(st.x - 130) < 0.4 && st.z === bridge.z) crossed = true;
-        if (Math.abs(st.z + 119) < 0.45) {
-          expect(st.x).toBeCloseTo(ramp ? 108.58 : 107.14);
+        if (Math.abs(st.z - lower) < 0.35) {
+          expect(st.x).toBeCloseTo(
+            revisedGround ? (ramp ? side : arbor[0]) : ramp ? 108.58 : 107.14,
+          );
           approached = true;
+        }
+        if (revisedGround && Math.abs(st.z - upper) < 0.26) {
+          const { west, divider, east } = chengdeEntry;
+          expect(st.x).toBeCloseTo((divider + (ramp ? east : west)) / 2);
         }
       }
       expect([visited, crossed, approached]).toEqual([true, true, true]);
@@ -265,4 +348,37 @@ test("the two guided walks follow the bridge, enter the pavilion and reach the s
       expect([st.x, st.z]).toEqual([target.x, target.z]);
       expect(readSave(JSON.stringify({ ...st, layout: 6, v: 1 }))).toEqual(st);
     }
+});
+
+test("the upper walk has round stone heads separate from the rectangular lower shore", () => {
+  if (!revisedGround) return;
+  const [x, z] = [113.95, -113.7] as const;
+  const [walkX, walkZ] = [113.15, -113.7] as const;
+  const [nearX, nearZ] = [114.64, -113.7] as const;
+  expect(surface(walkX, walkZ)).toBeCloseTo(0.267);
+  expect(surface(nearX, nearZ)).toBeCloseTo(0.095);
+  expect(clear([walkX, walkZ], [nearX, nearZ])).toBeFalse();
+  expect(allowed(x, z, 1.13)).toBeFalse();
+  expect(allowed(x, z, 1.23)).toBeTrue();
+  for (const root of [model(true, true), model(true), model(false)]) {
+    expect(probe(root, x, 2, z, 0, -1, 0)?.y).toBeCloseTo(1.322, 3);
+    expect(probe(root, walkX, 2, walkZ, 0, -1, 0)?.y).toBeCloseTo(0.267, 3);
+    // At the pole's upper edge the sphere narrows, leaving daylight.
+    expect(probe(root, x - 0.067, 2, z, 0, -1, 0)?.y).toBeLessThan(1.3);
+  }
+  for (const altitude of [0, 0.12, 1]) {
+    const prior = {
+      ...initial(),
+      x,
+      z,
+      altitude,
+      flying: altitude > 0,
+      dusk: true,
+      visited: ["lake"],
+    };
+    const restored = readSave(JSON.stringify({ ...prior, v: 1, layout: 6, landscape: 10 }))!;
+    expect(allowed(restored.x, restored.z, altitude)).toBeTrue();
+    expect(Math.hypot(restored.x - x, restored.z - z)).toBeLessThan(0.65);
+    expect({ ...restored, x, z }).toEqual(prior);
+  }
 });

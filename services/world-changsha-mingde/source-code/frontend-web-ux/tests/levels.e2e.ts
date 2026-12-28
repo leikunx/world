@@ -101,7 +101,7 @@ test.describe("school sections", () => {
     await expect(reading.locator("button")).toHaveCount(0);
     await expect(reading.locator("a")).toHaveText([
       "学生食堂 ↗",
-      "教师食堂 ↗",
+      "西侧餐区（示意） ↗",
       "窗边生日角 ↗",
       "沿廊去食堂 ↗",
     ]);
@@ -185,11 +185,16 @@ test.describe("school sections", () => {
     ] as const) {
       await building.selectOption(id);
       await expect(floors).toHaveCount(5);
-      await expect(links).toHaveCount(wings.length);
+      await expect(links).toHaveCount(wings.length + Number(id === "international"));
       for (let level = 1; level <= 5; level++) {
         const chosen = floors.nth(level - 1);
         await chosen.tap();
         await expect(chosen).toHaveAttribute("aria-pressed", "true");
+        const hasStaffStop = id === "international" && level === 1;
+        await expect(links).toHaveCount(wings.length + Number(hasStaffStop));
+        if (hasStaffStop) {
+          await expect(links.last()).toHaveAttribute("href", "/?place=staff-dining");
+        }
         expect((await chosen.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         for (const [index, wing] of wings.entries()) {
           const q = new URL((await links.nth(index).getAttribute("href"))!, page.url())

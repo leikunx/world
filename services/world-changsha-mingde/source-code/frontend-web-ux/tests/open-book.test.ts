@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { Box3, MeshLambertMaterial, Vector3, type Matrix4 } from "three";
 import { openBook } from "../src/court-art";
-import { laterBend } from "../src/edition";
+import { laterBend, revisedGround } from "../src/edition";
 import { Builder, type Library } from "../src/kit";
 import { allowed } from "../src/navigation";
 import { scultaSolids } from "../src/sculta-solids";
@@ -25,7 +25,7 @@ function bookParts(low: boolean) {
     configurable: true,
     value: { createElement: () => ({}) },
   });
-  const b = new Builder({ materials } as unknown as Library, low);
+  const b = new Builder({ geometry, materials } as unknown as Library, low);
   try {
     openBook(b);
     return [...b.items.values()];
@@ -92,15 +92,35 @@ test.skipIf(!laterBend)(
       const cup = parts.find(({ shape, mat }) => shape === "column" && mat.name === "bronze")!;
       const rim = bounds("column", cup.matrices[1]!);
       const tips = parts.find(({ shape, mat }) => shape === "bead" && mat.name === "bronze")!;
-      expect(tips.matrices).toHaveLength(3);
-      const [tall, pointed, blunt] = tips.matrices;
-      const high = bounds("bead", tall!);
+      const brush = parts.find(({ shape }) => shape === "brushTip");
+      expect(tips.matrices).toHaveLength(revisedGround ? 2 : 3);
+      expect(brush?.matrices.length).toBe(revisedGround ? 1 : undefined);
+      const tall = brush?.matrices[0] ?? tips.matrices[0]!;
+      const [pointed, blunt] = tips.matrices.slice(-2);
+      const high = bounds(brush?.shape ?? "bead", tall);
       expect(high.max.y).toBeGreaterThan(2.9);
       expect(high.max.y).toBeLessThan(2.98);
       expect(high.min.x).toBeGreaterThan(99.21 - 0.14);
       expect(high.max.x).toBeLessThan(99.21 + 0.14);
       expect(high.min.z).toBeGreaterThan(-32.33 - 0.14);
       expect(high.max.z).toBeLessThan(-32.33 + 0.14);
+      expect(high.min.y).toBeLessThan(bounds("column", cup.matrices[3]!).max.y);
+      if (brush) {
+        const profile = geometry.get("brushTip")!.getAttribute("position");
+        let shoulder = 0;
+        let upper = 0;
+        let apex = 0;
+        for (let i = 0; i < profile.count; i++) {
+          const y = profile.getY(i);
+          const radius = Math.hypot(profile.getX(i), profile.getZ(i));
+          if (y < -0.23) shoulder = Math.max(shoulder, radius);
+          if (y > 0.25) upper = Math.max(upper, radius);
+          if (y > 0.49) apex = Math.max(apex, radius);
+        }
+        expect(shoulder).toBeGreaterThan(0.45);
+        expect(upper).toBeLessThan(shoulder * 0.3);
+        expect(apex).toBeLessThan(1e-6);
+      }
       const end = (m: Matrix4, y: number) => new Vector3(0, y, 0).applyMatrix4(m);
       const topPointed = end(pointed!, 0.5);
       const topBlunt = end(blunt!, 0.5);

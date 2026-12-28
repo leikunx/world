@@ -75,10 +75,8 @@ export function stairGranite() {
   return rock;
 }
 
-// Brush silhouettes reconstructed from the overlapping views of the whole
-// lintel. The running-script forms (notably the centre of 樹) differ from a
-// modern typeset label. Keep the spoken and searchable name 明德树人.
-const strokes: Record<string, string[]> = {
+// Brush silhouettes in the archived reconstruction.
+const archivedStrokes: Record<string, string[]> = {
   人: [
     "M30 69 Q37 61 43 47 L50 31 Q52 25 54 31 Q55 34 51 39 C45 47 40 65 33 68Z",
     "M44 46 Q46 45 51 49 C64 58 72 63 83 65 Q79 69 69 68 Q65 68 61 64 Q53 55 44 46Z",
@@ -116,7 +114,54 @@ const strokes: Record<string, string[]> = {
     "M52 52 L59 47 Q64 47 64 50 L59 51 L61 55 Q58 55 55 53 L50 57Z",
   ],
 };
-export function gilt(glyph: string) {
+// Independently drawn brush shapes for the four plaques inside the main arch.
+// The left branch of 人 rises from a narrow tip, the right hook of 樹 is fine,
+// the foot of 德 breaks into three marks, and 明 has a slim 日 and a long left-falling stroke.
+const porchStrokes: Record<string, string[]> = {
+  人: [
+    // Both b38cb0528a05 and 525d2ab6d665 show the high turn, leftward
+    // sweep and the shallow raised finish at the end of the right stroke.
+    "M30 70 Q32 64 36.5 56 C40 49 42.4 42 46.5 35 Q49 28 51 27.5 Q54 28 53.2 32 Q53 35 51 38 C47.5 44 45.2 49 43 55 Q40 62 34.5 68 Q32.5 70 30 70Z",
+    "M45 45 Q47.5 45.5 52 50 C60 58 70 64.5 82.4 67.4 Q80.5 69.1 76.5 69.5 Q71.5 70 67.3 68.9 Q62 67.6 58 63 Q51 55.4 45 45Z",
+  ],
+  树: [
+    "M25 43 Q29 42 34 37 L39 32 Q42 33 41 38 Q35 44 29 46Z",
+    "M35 29 Q35.6 25 36.4 23.5 Q38 28 37.8 32 L39.5 41 L36 50 Q35 62 36.5 72 Q35 78 33 73 Q31 64 33 53 L34 44Z",
+    "M35 40 Q39 40 37 45 Q32 55 28.5 61 Q24 69 21 70 L21.5 67 Q25 56 29.5 51Z",
+    "M26 59 Q35 50 42 47 Q46 46 48 49 L44 52 Q35 52 26 62Z",
+    "M44 42 Q46 37 52 33 L55 30 Q58 32 57 36 L47 44Z",
+    "M50 34 Q51 29 52 25 Q55 29 55 34 L58 39 Q57 41 54 42 L50 47 L47 45Z",
+    "M43 48 Q48 45 56 42 Q59 43 57 46 L52 48 Q57 49 56 53 Q54 56 51 58 L47 56 Q52 52 50 50 L44 51Z",
+    "M43 54 Q47 56 47 61 L47 65 Q52 63 53 57 L56 58 L53 64 L59 62 Q55 68 43 70 L41 67 L45 66Z",
+    "M54 61 Q62 56 69.6 52 L74 49 L73 52.5 Q65 55.5 56 62Z",
+    "M60 61 Q64 59 67 61 L68 65 Q63 65 60 61Z",
+    "M70.5 39 Q72 43 72 48 L73.3 69 Q74 74 71.2 76.5 Q67.5 77 60.5 74 L67.5 74.5 Q70.5 74.5 70.6 70 L70.4 51 Q70.3 43 70.5 39Z",
+  ],
+  德: [
+    "M25 46 Q29 37 37.5 27.5 Q42 23 43 24 Q44 27 41 32.5 Q37 38 34 43 L30 47Z",
+    "M35 34 Q39 37 36.5 44 L33 50 Q29 59 24.5 61 Q25 57 27 52Z",
+    "M29 58 Q31 56 33 60 Q32 65 35 69 Q38 73 37 76 Q34 79 31 75 Q28 68 29 58Z",
+    "M43 37 Q49 33 60 31 Q65 27 71 29 Q75 32 73 36 L69 37 Q61 33 45 39Z",
+    "M65 20 Q69 21 67 27 Q67 33 62 38 Q56 47 51 51 L47 51 Q57 40 61 31Z",
+    "M46 51 Q52 46 63 42 Q71 39 74 43 Q77 48 69 55 L64 56 Q69 50 69 46 Q66 43 56 50 L50 55 L52 57 Q57 57 61 53 L57 50 L60 48 Q65 49 64 54 Q58 60 50 60 Q45 58 46 51Z",
+    "M58 55 Q61 55 61 58 Q53 63 49 68 Q48 70 50 73 Q48 76 44 73 Q41 70 44 66 Q49 61 58 55Z",
+    "M56 68 Q58 65 62 66 Q65 67 66 70 L64 72 Q61 72 60 69 L57 70Z",
+    "M67 65.5 Q69 63 73 64.5 Q78 66 79.5 70 Q82 74.5 78 74.5 Q73 74 69 69.5Z",
+  ],
+  明: [
+    "M29 41 Q31 36 36 34 Q37 38 35 45 L35 58 Q34 63 31 62 Q29 56 29 41Z",
+    "M31 38 Q37 31 44 28 Q47 28 48 33 Q48 45 43 55 Q41 63 38 61 Q36 58 40 54 Q44 44 43 35 Q37 36 32 42Z",
+    "M33 44 L39 39 Q42 41 39 45 L36 50 L34 49 L35 45Z",
+    "M33 55 Q37 52 40 48 Q42 49 39 53 L37 56 Q41 53 43 56 L40 60 L36 59 L33 62Z",
+    "M52 28 Q56 30 54.5 44 Q55 57 48 67 Q43 74 39 76 Q47 65 49.5 48 L49.5 34Z",
+    "M52 29 Q58 22 65.5 20.5 Q69.5 19.5 68.5 24.5 Q67.5 36 66 47 Q65 59 65.8 69 Q65.8 72 68 73.5 Q67 77 63 75.5 Q60.5 74 60.5 71.5 L64 71 Q63 61 63 52 Q63 39 64.5 28 Q61.5 27 54 33Z",
+    "M53 40 Q57 37 62 36 Q65 37 65 42 L60 43 L58 41 Q55 43 52 44Z",
+    "M53 54 Q58 49 62 47 Q65 47 67 50 L64 53 L62 52 Q58 52 53 56Z",
+  ],
+};
+
+export function gilt(glyph: string, currentPorch = false) {
+  const strokes = currentPorch ? porchStrokes : archivedStrokes;
   const rnd = seeded(glyph.charCodeAt(0));
   const mat = label(320, 320, (p, w, h) => {
     const lacquer = p.createLinearGradient(0, 0, w, h);
@@ -130,7 +175,7 @@ export function gilt(glyph: string) {
       p.fillRect(rnd() * w, 0, 1 + rnd(), h);
     }
     p.scale(w / 100, h / 100);
-    p.translate(-1.83, 3.28);
+    if (!currentPorch) p.translate(-1.83, 3.28);
     const gold = p.createLinearGradient(23, 20, 64, 79);
     gold.addColorStop(0, "#f2c77f");
     gold.addColorStop(0.32, "#ffdd9b");

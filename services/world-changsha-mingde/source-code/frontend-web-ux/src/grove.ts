@@ -52,9 +52,65 @@ function treeBed(b: Builder, { x, z, y }: Tree) {
   }
 }
 type Vertex = [number, number, number];
+
+// The pruned canopy keeps one outline. Texture cards follow its surface,
+// with a smaller dense core covering the gaps between the cards from above.
+function clippedTree(b: Builder, { x, z, y, h, r, seed, tone }: Tree) {
+  const random = seeded(seed);
+  const rise = Math.min(r * 1.02, h * 0.38);
+  const center = y + h - rise;
+  const trunk = h - 1.43 * rise;
+  const green = new T.Color(0x365c34).multiplyScalar(0.92 + tone * 0.21);
+  b.add("branch", 0x554b38, x, y - 0.04, z, h * 0.065, trunk, h * 0.065, 0, "bark");
+  b.add("bead", 0x29492b, x, center - 0.85 * rise, z, 1.71 * r, 1.7 * rise, 1.71 * r);
+  const levels = [-0.68, -0.32, 0.05, 0.42, 0.77];
+  const density = [8, 12, 12, 12, 8];
+  for (const [level, fraction] of levels.entries()) {
+    const count = density[level]!;
+    const start = random() * pi * 2;
+    for (let i = 0; i < count; i++) {
+      const a = start + (i * 2 * pi) / count;
+      const q = fraction + (random() - 0.5) * 0.075;
+      const offset = r * (0.87 + random() * 0.07) * Math.sqrt(1 - q * q);
+      const card = rise * (0.54 + random() * 0.13);
+      const brightness = 0.95 + q * 0.23 + random() * 0.42;
+      const width = r * (0.6 + random() * 0.11);
+      const roll = (random() - 0.5) * 0.34;
+      if (b.low && i % 2) continue;
+      b.add(
+        "sprig",
+        green.clone().multiplyScalar(brightness),
+        x + offset * Math.cos(a),
+        center + q * rise - card / 2,
+        z + offset * Math.sin(a),
+        width,
+        card,
+        0.13,
+        pi * 0.5 - a,
+        "leaves",
+        -Math.asin(q),
+        roll,
+      );
+    }
+  }
+  b.add(
+    "sprig",
+    green,
+    x,
+    center + rise * 0.61,
+    z,
+    r * 0.79,
+    rise * 0.64,
+    0.13,
+    0,
+    "leaves",
+    -pi / 2,
+  );
+}
 // Stratified branch heights and an independent azimuth sequence. Each branch carries
 // two twig clusters plus a leader. Thin alpha-tested sprays preserve the silhouette.
 export function tree(b: Builder, t: Tree) {
+  if (t.clipped) return clippedTree(b, t);
   const { x, z, y, h, r, seed, plot } = t;
   const pruned = plot === "SW";
   if (pruned) treeBed(b, t);
@@ -76,7 +132,8 @@ export function tree(b: Builder, t: Tree) {
   const lowFork = dense
     ? Math.min(h * 0.43, Math.max(plot === "N" ? 1.5 : 2.55, h * 0.29))
     : h * 0.367;
-  const [leanX, shiftZ] = t.bank ? ([-1.08, 0.36] as const) : crownLean(plot, t.number);
+  const [shiftX, shiftZ] = t.bank ? ([-1.08, 0.36] as const) : crownLean(plot, t.number);
+  const leanX = t.leanX ?? shiftX;
   const leanZ = t.leanZ ?? shiftZ;
   const broad = plot === "N" || plot === "A" || plot === "NE";
   const foreground = plot === "X" || plot === "Y";
@@ -424,6 +481,7 @@ export function shrub(
   r: number,
   h: number,
   color: number,
+  topColor = 0x7e983f,
 ) {
   for (let j = 0; j < (b.low ? 5 : 8); j++) {
     const a = j * pi * 0.76 + x * z;
@@ -444,7 +502,7 @@ export function shrub(
   }
   b.add(
     "sprig",
-    0x7e983f,
+    topColor,
     x,
     y + 0.82 * h - r * 0.96,
     z,

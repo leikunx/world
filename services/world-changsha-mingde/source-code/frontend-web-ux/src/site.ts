@@ -1,4 +1,4 @@
-import { laterBend } from "./edition";
+import { revisedGround, laterBend } from "./edition";
 import { clockPlaqueFact, sizhenDoorNote } from "./hall-interpretation";
 import map from "../../../data/survey/grounds.json" with { type: "json" };
 export type Point = readonly [number, number];
@@ -71,6 +71,9 @@ export const libraryFloors = [
   [5, "五楼", "明德讲堂"],
 ] as const;
 
+// The two aerial fits put the old centre in the raised bed. Stop on the
+// north apron for the current layout. Other layouts keep their own paths.
+export const northGarden: Point = revisedGround ? [24, -66] : [38, -53.9];
 export const places: Place[] = [
   {
     id: "gate",
@@ -92,9 +95,11 @@ export const places: Place[] = [
     pitch: 12,
     pin: [79, 27, -34],
     sheet: "clock",
-    note: laterBend
-      ? clockPlaqueFact + "拱外是「樂誠堂」三牌，向西穿拱进内院。"
-      : "此对照版拱外三块牌写作「乐诚堂」。向西穿拱进内院。",
+    note: revisedGround
+      ? "拱外是「樂誠堂」三牌。拱内四块金字方牌从右向左读「明德樹人」。向西穿拱进内院。"
+      : laterBend
+        ? clockPlaqueFact + "拱外是「樂誠堂」三牌，向西穿拱进内院。"
+        : "此对照版拱外三块牌写作「乐诚堂」。向西穿拱进内院。",
   },
   {
     id: "library",
@@ -132,9 +137,9 @@ export const places: Place[] = [
   {
     id: "garden",
     name: "教学内院",
-    x: 38,
-    z: -53.9,
-    heading: -87,
+    x: northGarden[0],
+    z: northGarden[1],
+    heading: revisedGround ? 143 : -87,
     pitch: 6,
     pin: [35, 6, -53],
     note: "走进外廊，从前后门进入教室。沿楼梯上到平台，转身可继续上楼。",
