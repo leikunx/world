@@ -1,0 +1,4 @@
+interface:
+  display_name: "transform-orca-screenshot-to-preview"
+policy:
+  allow_implicit_invocation: false
