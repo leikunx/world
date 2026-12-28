@@ -1,3 +1,4 @@
+import { isHaiyunEastStamp } from "./haiyun-east-stamps";
 import { haiyunWingForKey } from "./haiyun-wings";
 import { chemistryBuildingOrder } from "./chemistry-directory";
 import { isUnverifiedBuildingName } from "./numbered-building-name";
@@ -231,6 +232,7 @@ export class CampusLife {
           chemistryBuildingOrder.has(p.key) ||
           isLocationOnlyNumberedBuilding(p) ||
           isPassportReference(p.key) ||
+          isHaiyunEastStamp(p.key) ||
           haiyunWingForKey(p.key)
           ? undefined
           : p.key
@@ -543,7 +545,10 @@ export class CampusLife {
   private check(now: number) {
     const g = this.input.g;
     const arrival = g.stampArrival;
-    if (now < this.checkAt && arrival === undefined) return;
+    // A stamp prompt at this crossing must clear as soon as we leave
+    // the shelter or gate, even during a sprint between regular checks.
+    const crossing = this.primary?.key === "p389913" || this.primary?.key === "b392913";
+    if (now < this.checkAt && arrival === undefined && !crossing) return;
     this.checkAt = now + 200;
     const { x, z } = g.subject,
       y = g.height;

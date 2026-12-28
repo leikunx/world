@@ -120,8 +120,8 @@ test("all public calls at 293 leave the painted crossing and waiting ends clear"
       expect(overlaps(person, zebra)).toBe(false);
     }
   }
-  expect(waitingPoint(stops.get("zeng")!).point.x).toBeCloseTo(974.503, 3);
-  expect(waitingPoint(stops.get("zeng")!).point.z).toBeCloseTo(460.526, 3);
+  expect(waitingPoint(stops.get("zeng")!).point.x).toBeCloseTo(975.099, 3);
+  expect(waitingPoint(stops.get("zeng")!).point.z).toBeCloseTo(460.594, 3);
 });
 
 test("a player crosses on foot with empty lanes, one coach or both coaches dwelling", () => {
@@ -221,10 +221,11 @@ test("approaching coaches yield while a person crosses, and an already moving co
   expect(bus!.s).toBeGreaterThanOrEqual(east20.from.s);
 });
 
-function boarding(leg: Leg, traffic: Fleet) {
+function boarding(leg: Leg, traffic: Fleet, position?: { x: number; z: number }) {
   const stop = stops.get(leg.from.id)!;
   const { point, yaw } = waitingPoint(stop);
-  const player = playerBody({ ...point, yaw }, terrainHeight(point.x, point.z), false);
+  const at = position ?? point;
+  const player = playerBody({ ...at, yaw }, terrainHeight(at.x, at.z), false);
   const car = carBody(0, 0, 0);
   const bodies = [car, player];
   return findDeparture(leg, traffic.buses, {
@@ -236,9 +237,13 @@ function boarding(leg: Leg, traffic: Fleet) {
 }
 
 test("both 293 platforms still board into the correct public route and next stop", () => {
-  for (const leg of [east20, west20]) {
+  for (const { leg, point } of [
+    { leg: east20, point: { x: 974.53, z: 460.88 } }, // Earlier 293 save near the east curb.
+    { leg: east20 },
+    { leg: west20 },
+  ]) {
     const traffic = fleet({ leg, offset: -48 });
-    const result = boarding(leg, traffic).next();
+    const result = boarding(leg, traffic, point).next();
     expect(result.done).toBe(true);
     expect(result.value).toBe(traffic.buses[0]);
     const bus = stoppedAt(leg, traffic.buses)!;

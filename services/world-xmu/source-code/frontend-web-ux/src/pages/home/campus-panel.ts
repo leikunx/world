@@ -1,3 +1,4 @@
+import { haiyunEastDescription, haiyunEastTarget } from "./haiyun-east-descriptions";
 import {
   PlayerDirectory,
   button,
@@ -291,6 +292,7 @@ export class CampusPanel {
               passportSiteName(s),
               s.key,
               ...(numberedBuildingReference(s)?.aliases ?? []),
+              ...(haiyunEastDescription(s.key)?.aliases ?? []),
             ].some((name) => name.normalize("NFKC").toLowerCase().includes(q))) &&
           (this.filter === "全部" || marks.has(s.key) === (this.filter === "已打卡")),
       );
@@ -413,6 +415,8 @@ export class CampusPanel {
     start(index);
   }
   private site(s: Site) {
+    const east = haiyunEastDescription(s.key);
+    const walkTarget = east && haiyunEastTarget(s.key);
     const here = this.campus.closeBy.includes(s),
       mark = this.book.marks.get(s.key);
     const reference = numberedBuildingReference(s);
@@ -426,6 +430,7 @@ export class CampusPanel {
         title,
       ),
     );
+    if (east) this.body.append(info(east.access.hint + " 定位编号 " + east.id + "。"));
     if (reference) this.body.append(info(reference.hint + " 编号 " + s.key.slice(-5) + "。"));
     if (mark)
       this.body.append(
@@ -447,6 +452,18 @@ export class CampusPanel {
         if (this.link.connected) actions.append(button("邀请合影", () => this.campus.invite(s)));
       }
       actions.append(button("拍明信片", () => this.campus.framePhoto(s)));
+    } else if (walkTarget) {
+      if (!trail)
+        actions.append(
+          button(
+            "步行导航",
+            () => {
+              this.close();
+              this.campus.input.followPoint(walkTarget, false);
+            },
+            "primary",
+          ),
+        );
     } else if (!locationOnly)
       actions.append(button("传送并打卡", () => this.campus.travel(s), trail ? "" : "primary"));
     if (trail) {

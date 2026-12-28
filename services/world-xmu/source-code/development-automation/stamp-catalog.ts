@@ -1,3 +1,13 @@
+import { haiyunEastDescription } from "../frontend-web-ux/src/pages/home/haiyun-east-descriptions";
+import { haiyunEastStop } from "../frontend-web-ux/src/pages/home/haiyun-east-stops";
+import {
+  haiyunEastStampPorch,
+  haiyunEastStampCeiling,
+} from "../frontend-web-ux/src/pages/home/haiyun-east-stamps";
+import {
+  HAIYUN_STATION_STAMP_KEY,
+  haiyunStationStampPorches,
+} from "../frontend-web-ux/src/pages/home/haiyun-station-stamp";
 // One compact table for the browser and the installed Bun worker. The VM
 // receives coordinates, never the map generator or its scene dependencies.
 import { haiyunAcademicTarget } from "../frontend-web-ux/src/pages/home/haiyun-academic-address";
@@ -68,7 +78,7 @@ const links = [
 export function catalog() {
   const rows = new Map<string, SiteRow>();
   const aliases: Record<string, string> = {};
-  const porches: Record<string, StampPorch> = {};
+  const porches: Record<string, StampPorch | StampPorch[]> = {};
   const footOnly = new Set<string>([haiyunCampusGateStampKey]);
   const refs: Record<string, (string | number)[]> = { ...coverage.records, ...coverage.additional };
   const roofs = new Set<string>();
@@ -256,6 +266,21 @@ export function catalog() {
       porches[key] = haiyunCampusGatePorch;
       row[5] = haiyunCampusGate.x;
       row[6] = haiyunCampusGate.z;
+      continue;
+    }
+    if (key === HAIYUN_STATION_STAMP_KEY) {
+      porches[key] = haiyunStationStampPorches();
+      footOnly.add(key);
+      continue;
+    }
+    const east = haiyunEastStop(key);
+    if (east) {
+      row[1] = haiyunEastDescription(key)!.displayName;
+      row[5] = east.walk.x;
+      row[6] = east.walk.z;
+      row[7] = haiyunEastStampCeiling(key)!;
+      porches[key] = haiyunEastStampPorch(key)!;
+      footOnly.add(key);
       continue;
     }
     const ref = haiyunBlockReference(key);

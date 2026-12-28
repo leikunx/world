@@ -1,3 +1,15 @@
+import {
+  softwareDirectoryPlaces,
+  softwareDirectoryTarget,
+  softwareParkRestaurant,
+} from "./software-directory";
+import {
+  haiyunEastDescription,
+  haiyunEastApproach,
+  haiyunEastDirectionNote,
+  haiyunEastTarget,
+} from "./haiyun-east-descriptions";
+import { haiyunEastStops } from "./haiyun-east-stops";
 import { haiyunCampusGateAddress, haiyunCampusGateTarget } from "./haiyun-campus-gate";
 import { haiyunAcademicAddress, haiyunAcademicTarget } from "./haiyun-academic-address";
 import {
@@ -641,6 +653,20 @@ export const directoryPlaces: Place[] = [
   },
   ...supplementaryPlaces.map((p) => (numberedBuildingReference(p) ? directoryEntry(p) : p)),
   ...haiyunExteriorPlaces,
+  ...softwareDirectoryPlaces,
+  ...haiyunEastStops.map(({ key, door }): Place => {
+    const ref = haiyunEastDescription(key)!;
+    return {
+      key,
+      name: ref.displayName,
+      kind: "楼宇",
+      x: door.x,
+      z: door.z,
+      aliases: [...ref.aliases],
+      access: ref.access,
+      ...haiyunEastApproach(key)!,
+    };
+  }),
   ...districtFronts.gates,
   nanputuoStop,
   ...haiyunAddressPlaces,
@@ -651,6 +677,8 @@ export const directoryPlaces: Place[] = [
 ].map((p: Place) => {
   const academic = haiyunCampusGateAddress(p) ?? haiyunAcademicAddress(p);
   if (academic) return academic;
+  const note = haiyunEastDirectionNote(p.key);
+  if (note) return { ...p, access: { label: p.access?.label ?? "楼外参照", hint: note } };
   const ref = haiyunBlockReference(p.key);
   if (ref)
     return {
@@ -675,6 +703,8 @@ export function walkStart(p: Place) {
 // ends the guided portion, while a direct visit starts at the actual door.
 export function walkTarget(p: Place, direct = false): WalkTarget {
   const teaching =
+    softwareDirectoryTarget(p.key) ??
+    haiyunEastTarget(p.key) ??
     haiyunCampusGateTarget(p.key) ??
     haiyunAcademicTarget(p) ??
     haiyunBlockTarget(p.key) ??
@@ -804,6 +834,7 @@ type DirectoryHistory = {
 };
 const historyCards: readonly DirectoryHistory[] = [
   ...haiyunServiceHistory,
+  softwareParkRestaurant,
   tunnelCafeHistory,
   eaCoffeeHistory,
   westParcelStatus,

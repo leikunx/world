@@ -1,3 +1,6 @@
+import { haiyunEastTrees } from "./haiyun-east-trees";
+import { haiyunEastPaving } from "./haiyun-east-paving";
+import { haiyunEastPaths } from "./haiyun-east-paths";
 import { haiyunCourtDetails } from "./haiyun-court-details";
 import { haiyunWingDetails } from "./haiyun-wing-details";
 import { teachingStreet } from "./teaching-street";
@@ -332,6 +335,11 @@ export function* worldSections(
   buildWestGateDetails(c);
   yield;
   haiyunNeighbors(c);
+  if (!scene.userData.recordLot) {
+    haiyunEastPaving(c);
+    haiyunEastPaths(c);
+    haiyunEastTrees(c);
+  }
   softwarePark(c);
   perimeter(c);
   yield;

@@ -1,3 +1,4 @@
+import { isHaiyunEastStamp, haiyunEastStampAt } from "./haiyun-east-stamps";
 import { requiresExteriorDiscovery } from "./exterior-discovery";
 import { isHaiyunWingStamp, haiyunWingStampAt } from "./haiyun-wing-stamps";
 import { isNorthStamp, northStampAt } from "./north-stamps";
@@ -118,6 +119,13 @@ export function passportCandidates(
   const student = outdoor && haiyunStudentApproach(x, z);
   const gate =
     outdoor && haiyunCampusGateStampApproach(x, z) ? haiyunCampusGateStampKey : undefined;
+  const east =
+    outdoor && nearby.some(({ key }) => isHaiyunEastStamp(key))
+      ? haiyunEastStampAt(game)
+      : undefined;
+  const station = outdoor
+    ? nearby.find((site) => site.key === "p389913" && metres(site, { x, z, y: game.height }) === 0)
+    : undefined;
   const block =
     outdoor && nearby.some(({ key }) => haiyunBlockReference(key))
       ? haiyunBlockLocationAt(game)?.key
@@ -152,6 +160,8 @@ export function passportCandidates(
       !isNorthStamp(site.key) &&
       (!requiresExteriorDiscovery(site.key) || site.key === discovered) &&
       (!isHaiyunWingStamp(site.key) || site.key === wing) &&
+      (site.key !== "p389913" || site === station) &&
+      (!isHaiyunEastStamp(site.key) || (site.key === east && atStampApproach(site))) &&
       (!haiyunBlockReference(site.key) || (site.key === block && atStampApproach(site))) &&
       (site.key !== "b390018" || atStampApproach(site)) &&
       site.key !== furongTunnelPassportKey &&
@@ -164,7 +174,13 @@ export function passportCandidates(
       (site.key !== plazaKey || plaza),
   );
   const local =
-    discovered ?? wing ?? gate ?? block ?? (plaza ? plazaKey : dining ? canteenKey : frontage);
+    discovered ??
+    wing ??
+    gate ??
+    station?.key ??
+    east ??
+    block ??
+    (plaza ? plazaKey : dining ? canteenKey : frontage);
   const preferred = student && (!focus || focus === haiyunStudentKey) ? haiyunStudentKey : local;
   return { sites, preferred: sites.find(({ key }) => key === preferred) };
 }

@@ -2,6 +2,8 @@ import type { Place } from "./campus-index";
 import { teachingGate } from "./east-plan";
 import type { Point, WalkTarget } from "./game";
 import { gatePoint } from "./gates";
+import { transitNetwork } from "./transit-path";
+import { waitingPoint } from "./transit-platform";
 
 const gateKey = "b392913";
 const stationKey = "p389913";
@@ -72,10 +74,21 @@ export function haiyunCampusCrossingPath(
     path = [haiyunCampusCrossing.campus, haiyunCampusCrossing.station, to];
   else return;
 
+  const legs: Point[] = [];
   let previous = from;
-  const legs = path.filter(({ x, z }, index) => index !== 0 || x !== from.x || z !== from.z);
-  for (const point of legs) {
-    if (!clear(previous, point, previous === from)) return null;
+  for (const [index, point] of path.entries()) {
+    if (index === 0 && point.x === from.x && point.z === from.z) continue;
+    const starting = previous === from;
+    if (!clear(previous, point, starting)) {
+      const leavingShelter = starting && point === haiyunCampusCrossing.station;
+      const reachingShelter = previous === haiyunCampusCrossing.station && to.key === stationKey;
+      if (!leavingShelter && !reachingShelter) return null;
+      // Follow the open face of the shelter before turning onto the crosswalk.
+      const southEnd = waitingPoint(transitNetwork().stops.get("zeng")!, -1).point;
+      if (!clear(previous, southEnd, starting) || !clear(southEnd, point, false)) return null;
+      legs.push(southEnd);
+    }
+    legs.push(point);
     previous = point;
   }
   return legs;

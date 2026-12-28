@@ -1,3 +1,4 @@
+import { overHaiyunEastTrees } from "./haiyun-east-trees";
 import { onArtSite } from "./arts/grounds";
 import { aboveWulaoPath } from "./wulao-path";
 import { firstWalk, onFurongPlaza } from "./furong-plan";
@@ -301,7 +302,8 @@ export function* planting({ data, rgba, width, height }: SiteMaps, high: boolean
         onArtSite(x, z, size * 0.71) ||
         aboveWulaoPath(x, z, size) ||
         firstWalk(x, z, size) ||
-        onFurongPlaza(x, z, size * 0.65)
+        onFurongPlaza(x, z, size * 0.65) ||
+        overHaiyunEastTrees(x, z, size * 0.65)
       )
         continue;
       count++;

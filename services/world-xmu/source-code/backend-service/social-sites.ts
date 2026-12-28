@@ -62,6 +62,7 @@ export function metres(s: Site, p: Point3) {
   if (p.y > s.ceiling) return Infinity;
   if (s.key === firstDiningStamp) return firstDiningApproach(table.firstHall, x, z) ? 0 : Infinity;
   const porch = table.porches[s.key];
+  if (Array.isArray(porch)) return porch.some((area) => inStampPorch(area, x, z)) ? 0 : Infinity;
   if (porch) return inStampPorch(porch, x, z) ? 0 : Infinity;
   if (s.key === haiyunStudentKey) return haiyunStudentApproach(x, z) ? 0 : Infinity;
   if (s.key === nanputuoKey || nanputuoNeighbors.has(s.key)) {

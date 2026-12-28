@@ -1,3 +1,4 @@
+import { haiyunEastLocationAt } from "./haiyun-east-descriptions";
 import { haiyunAcademicLocation } from "./haiyun-academic-address";
 import { haiyunBlockLocationAt } from "./haiyun-block-presentation";
 import { haiyunIndoorLocation } from "./haiyun-indoor-location";
@@ -56,6 +57,7 @@ export const districtFronts = {
   teachingFrontLocation,
   haiyunIndoorLocation,
   haiyunAcademicLocation,
+  haiyunEastLocationAt,
   haiyunBlockLocationAt,
   haiyunWingStampAt,
   haiyunWingForKey,

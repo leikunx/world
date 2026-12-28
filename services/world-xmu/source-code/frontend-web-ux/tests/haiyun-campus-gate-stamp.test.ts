@@ -12,6 +12,8 @@ import {
   haiyunCampusGateStampKey,
 } from "../src/pages/home/haiyun-campus-gate-stamp";
 import { passportArrivalSite, passportCandidates } from "../src/pages/home/passport-approach";
+import { transitNetwork } from "../src/pages/home/transit-path";
+import { waitingPoint } from "../src/pages/home/transit-platform";
 
 const key = haiyunCampusGateStampKey;
 const gateSite = siteById(key)!;
@@ -87,7 +89,8 @@ test("the old stop, both bus approaches and the crossing cannot grant the gate s
     expect(stale.sites, message).not.toContain(gateSite);
     expect(passportArrivalSite(key, stale.sites), message).toBeUndefined();
   }
-  const shelter = footPose(game, 974.53, 460.88);
+  const { x, z } = waitingPoint(transitNetwork().stops.get("zeng")!).point;
+  const shelter = footPose(game, x, z);
   expect(around(shelter).map(({ site }) => site.key)).toContain("p389913");
 });
 

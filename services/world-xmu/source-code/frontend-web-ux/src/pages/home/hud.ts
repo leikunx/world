@@ -200,14 +200,14 @@ export class Input {
     // Adjacent doors share a narrow lane. Finish the approach to the
     // selected side before turning to its sign, even after a sprint.
     const lookAt = waypoint?.lookAt ?? waypoint?.entrance ?? waypoint?.outlineCenter;
-    const station = waypoint?.key === "p389923";
+    const station = waypoint?.key === "p389923" || waypoint?.key === "p389913";
     const precise =
       wait ||
       station ||
       waypoint?.key === "b392867" ||
       !!waypoint?.outlineCenter ||
       !!waypoint?.arrivalHint ||
-      !!(waypoint?.entrance && waypoint.reference) ||
+      !!((waypoint?.entrance || waypoint?.lookAt) && waypoint.reference) ||
       !!exteriorName(waypoint?.key) ||
       waypoint?.key === wulaoTrailhead.key;
     if (
@@ -434,6 +434,7 @@ export class Input {
         target.key === "b392865" ||
         target.key === "b392867" ||
         target.key === "p389923" ||
+        target.key === "p389913" ||
         target.key === nanputuoKey ||
         !!target.reference ||
         !!target.outlineCenter ||
@@ -799,7 +800,10 @@ export class Input {
       this.arrival = undefined;
       if (!this.waypoint?.navigate) this.waypoint = undefined;
     }
-    const blockFront = outdoor ? districtVisits()?.haiyunBlockLocationAt(this.g) : undefined;
+    const blockFront = outdoor
+      ? (districtVisits()?.haiyunEastLocationAt(this.g) ??
+        districtVisits()?.haiyunBlockLocationAt(this.g))
+      : undefined;
     const haiyun =
       (outdoor && "specificLocation" in closest && closest.specificLocation
         ? closest

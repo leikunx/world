@@ -1,3 +1,4 @@
+import { cutsSoftwarePortal, softwareParkWalkingPath } from "./software-park-walk";
 import { sportsGatePath, sportsExitPath, sportsOpening } from "./sports-exit";
 import { libraryExitHint, libraryExitPath } from "./library-exit";
 import { skipsNanguangStairBend } from "./nanguang-trail";
@@ -380,7 +381,7 @@ function laneDistance(from: Point, to: Point, gap = distance(from, to)) {
 
 function shortcut(plan: Game, from: WalkPoint, to: WalkPoint, indoorTarget = false) {
   if (isBoreWalkPoint(to) || skipsNanguangStairBend(from, to)) return false;
-  if (crossesDananBusYard(from, to)) return false;
+  if (crossesDananBusYard(from, to) || cutsSoftwarePortal(from, to)) return false;
   if (westVillageRoadExposure(from, to) > 1.5 && !westVillageCrossingAhead(from, to)) return false;
   if (indoorTarget && from.floor && from.floor === to.floor)
     return traceSteps(plan, from, to, true, from.floor)?.floor === from.floor;
@@ -436,6 +437,10 @@ export function* walkingRoute(
   if (typeof id !== "number" && !g.underground) {
     const crossing = yield* haiyunCrossingRoute(plan, start, id, !!nearTraffic);
     if (crossing !== undefined) return crossing ? stairs.concat(exit, crossing) : undefined;
+    const parkPath = softwareParkWalkingPath(start, id, (a, b, starting) =>
+      guidedClear(plan, a, b, starting),
+    );
+    if (parkPath) return stairs.concat(exit, parkPath);
   }
   const route = yield* outside(plan, start, g.underground, stop, id, !!nearTraffic);
   if (route) return stairs.concat(exit, route);
