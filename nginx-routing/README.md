@@ -86,6 +86,12 @@ Follow the [release skill](../.agents/skills/world-deploy-services/SKILL.md) for
 
 The worker verifies every committed piece and the complete file before staging. The receiver validates the private stage and switches under the VM release lock. All services use `CPUQuota=80%` of one CPU with nice 19 and idle I/O for transient deployment and rollback commands. Stop writes for missing or stale metrics, degraded public health or CPU at or above 70%. For Siming require three consecutive recent minutes below 8% average and 14% maximum with the latest less than six minutes old. Measure guest CPU as well as Azure Monitor through the first full minute after the switch. Keep the app, save data, proofs and both linked releases intact.
 
+### Siming activation checks
+
+When the installed, outgoing and incoming controls match and neither unit needs a reload, [activation](../deployment/scripts/activate-release.sh) checks Bun directly 4 times and Nginx once with 13 requests. The 17 requests include one copy of the shared `/sky-view` HTML. The browser still verifies each mode. Reloads and rollbacks require two consecutive successful Nginx rounds with every supported mode. Failed checks still retry and can trigger restoration. The `SIMING_CHECKS` line counts actual requests including retries.
+
+Read `backend_hz` and `site_hz` from the existing campus health responses. An invalid rate fails the check. A reduced rate can reflect load shedding. Compare with the pre-release rate and recheck all four campuses from the workstation before cleanup. Pause further writes and investigate if sync remains degraded. A healthy HTTP status alone cannot confirm normal multiplayer updates.
+
 Check that the public revision matches. Verify [the issue list](https://world-issues.leikunx.com/api/issues?limit=1) and the game feedback dialog. Use a local database for test submissions. Visit [the game](https://world-xmu.leikunx.com/), [default whitebox](https://world-xmu.leikunx.com/sky-view), [explicit whitebox](https://world-xmu.leikunx.com/sky-view?mode=whitebox), [campus sandbox](https://world-xmu.leikunx.com/sky-view?mode=sandbox), [legacy sandbox](https://world-xmu.leikunx.com/campus?mode=sandbox) and [training base](https://world-xmu.leikunx.com/?place=情人谷水上训练基地&angle=3). Check save and reload with an isolated profile.
 
 To check an upgrade, leave a game tab open without using feedback. After activation, open feedback in that tab and a fresh tab. Both should show the in-game editor without a reload. Tabs that span more than one deployment may need a refresh.

@@ -1,5 +1,9 @@
 # Deployment skill changes
 
+## Siming application-only verification
+
+Unchanged Nginx workers served identical HTML for all three sky URLs. The [activation checks](../../../../nginx-routing/README.md#siming-activation-checks) now use one site pass and record sync rates from existing responses. [Receiver tests](../../../../deployment/scripts/tests/receive-release.test.py) cover the 17 requests, retries, reduced and invalid rates, reloads and both rollback paths. Keep the browser mode checks. Restore the full site checks if mode routing diverges or a stale worker escapes detection.
+
 ## Deployment CPU limit
 
 Use the [shared 80% single-CPU cap](evolution-log.md#shared-deployment-cpu-limit) for each temporary deployment unit. Preserve the VM load checks, release lock and service-specific verification. Pause further writes if service health or host load degrades.

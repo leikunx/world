@@ -395,7 +395,9 @@ elif command.name == "curl":
         body = b'{"service":"world-xmu","status":"ok"}'
     elif url.endswith("/api/campus/health"):
         revision = "stale" if fail("campus") else current.name
-        body = json.dumps(dict(service="world-xmu-social", status="ok", commitId=revision)).encode()
+        rate = base / "hz"
+        hz = json.loads(rate.read_text()) if not old and rate.exists() else 5
+        body = json.dumps(dict(service="world-xmu-social", status="ok", commitId=revision, hz=hz)).encode()
     elif url.endswith("/api/version"):
         body = (current / "version.json").read_bytes() if not fail("version") else b'{}'
     elif url == "https://world-issues.leikunx.com/":
@@ -621,7 +623,11 @@ class Host(unittest.TestCase):
         (controls / social).write_text("new")
         (controls / "archive.sha256").write_text(sha(b"previous") + "\n")
 
-    def test_same_controls_reuse_workers_with_all_health_checks(self):
+    def requests(self):
+        return [line.split()[-1] for line in (self.base / "events").read_text().splitlines()
+                if line.startswith("curl ")]
+
+    def test_same_controls_reuse_workers_with_17_checks(self):
         self.matching_controls()
         self.receive()
         events = (self.base / "events").read_text().splitlines()
@@ -629,17 +635,48 @@ class Host(unittest.TestCase):
         self.assertIn("nginx -t", events)
         self.assertNotIn("systemctl daemon-reload", events)
         self.assertNotIn("systemctl reload nginx", events)
-        self.assertTrue(any(e.endswith("3037/api/campus/health") for e in events))
-        self.assertGreaterEqual(sum(e.endswith("leikunx.com/api/campus/health") for e in events), 2)
+        host = "https://world-xmu.leikunx.com"
+        board = "https://world-issues.leikunx.com"
+        proof = "/" + rx.VERIFY
+        self.assertCountEqual(self.requests(), [
+            "http://127.0.0.1:3022/api/health", "http://127.0.0.1:3022/api/version",
+            "http://127.0.0.1:3037/api/campus/health", "http://127.0.0.1:3022/",
+            host + "/campus.html?check=release&v=1", host + "/index.html?check=release&v=1",
+            host + "/api/health", host + "/api/version", host + "/api/campus/health",
+            host + "/", host + "/campus", host + "/sky-view", board + "/",
+            board + "/api/issues?limit=1", host + "/api/issues?limit=1",
+            "http://world-xmu.leikunx.com" + proof, host + proof,
+        ])
         self.assertEqual(self.current.readlink(), self.releases / NEW)
         self.assertEqual(self.prior.readlink(), self.releases / OLD)
+
+    def test_application_upgrade_retries_a_stale_response(self):
+        self.matching_controls()
+        (self.base / "lag").touch()
+        self.receive()
+        urls = self.requests()
+        self.assertEqual(len(urls), 18)
+        self.assertEqual(urls.count("https://world-xmu.leikunx.com/campus.html?check=release&v=1"), 2)
+        self.assertEqual(self.current.readlink(), self.releases / NEW)
+
+    def test_bad_campus_rate_restores_previous_release_with_two_site_checks(self):
+        self.matching_controls()
+        (self.base / "hz").write_text("true")  # A JSON boolean is not a numeric rate.
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.receive()
+        self.assertEqual(self.current.readlink(), self.releases / OLD)
+        self.assertFalse(self.prior.is_symlink())
+        self.assertEqual((self.base / "running").read_text(), OLD)
+        self.assertEqual(self.requests().count("https://world-xmu.leikunx.com/api/campus/health"), 2)
 
     def gated(self, line, *, busy=3):
         (self.base / "tools/cpu").write_text(
             f"cpu 0 0 0 0 0 0 0 0\ncpu {busy} 0 0 {100-busy} 0 0 0 0\n")
         run = subprocess.run
         def supply(command, **options):
-            return run(command, **options, input=line, text=True, capture_output=True, timeout=20)
+            result = run(command, **options, input=line, text=True, capture_output=True, timeout=20)
+            self.host_output = result.stdout
+            return result
         with patch.object(rx.subprocess, "run", side_effect=supply):
             rx.receive(self.upload, self.checksum, NEW, OLD, await_main=self.installer)
 
@@ -663,7 +700,10 @@ class Host(unittest.TestCase):
             self.assertEqual(self.current.readlink(), self.releases / OLD)
             self.assertFalse(self.prior.is_symlink())
             self.assertNotIn("systemctl restart", (self.base / "events").read_text())
+        (self.base / "hz").write_text("1")
         self.gated(approval)
+        self.assertEqual(len(self.requests()), 17)
+        self.assertIn("SIMING_CHECKS requests=17 backend_hz=1 site_hz=1", self.host_output.splitlines())
         self.assertEqual(self.current.readlink(), self.releases / NEW)
         self.assertEqual(self.prior.readlink(), self.releases / OLD)
         self.assertEqual((self.base / "events").read_text().count("systemctl restart"), 1)
@@ -675,6 +715,11 @@ class Host(unittest.TestCase):
         events = (self.base / "events").read_text().splitlines()
         self.assertIn("systemctl daemon-reload", events)
         self.assertIn("systemctl reload nginx", events)
+        urls = self.requests()
+        self.assertEqual(len(urls), 34)
+        self.assertEqual(urls[4:19], urls[19:])
+        for suffix in ("", "?mode=whitebox", "?mode=sandbox"):
+            self.assertEqual(urls.count("https://world-xmu.leikunx.com/sky-view" + suffix), 2)
 
     def test_rollback_to_installed_static_release_without_packed_models(self):
         # Existing controls and checksums must remain valid across the change in asset layout.
@@ -690,7 +735,11 @@ class Host(unittest.TestCase):
         (controls / rx.MANIFEST).write_bytes(rx.manifest(checks))
         (controls / "archive.sha256").write_text(sha(b"previous package") + "\n")
         self.receive()
+        before = len(self.requests())
         subprocess.run(["/bin/bash", self.releases / ".deploy" / NEW / rx.SCRIPT, OLD, NEW], check=True)
+        rollback = self.requests()[before:]
+        self.assertEqual(rollback.count("https://world-xmu.leikunx.com/api/version"), 2)
+        self.assertEqual(rollback.count("https://world-xmu.leikunx.com/campus"), 2)
         self.restored()
         self.assertEqual(rx.hashes(previous, "release/"), {
             k: v for k, v in checks.items() if k.startswith("release/")

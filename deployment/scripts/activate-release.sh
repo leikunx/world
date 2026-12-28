@@ -84,8 +84,10 @@ point_to() {
   ln -sfn "$1" "$work/link" && mv -Tf "$work/link" "${2:-$current}"
 }
 
+requests=0
 fetch() {
   local status
+  ((++requests))
   status=$(curl -q --noproxy '*' --resolve "$host:443:127.0.0.1" --resolve "$host:80:127.0.0.1" \
     --resolve "$board:443:127.0.0.1" --resolve "$board:80:127.0.0.1" \
     -sS --connect-timeout 2 --max-time 4 --max-filesize 1048576 -H 'Accept-Encoding: identity' \
@@ -109,16 +111,24 @@ PY
 }
 
 check_campus() {
+  campus_hz=none
   [[ -f $releases/.deploy/$2/$social ]] || return 0
   fetch "$1/api/campus/health" "$work/social" || return 1
-  python3 -I -B - "$work/social" "$2" <<'PY'
+  campus_hz=$(python3 -I -B - "$work/social" "$2" <<'PY'
 import json, sys
 from pathlib import Path
 data = json.loads(Path(sys.argv[1]).read_bytes())
 if (data.get("service") != "world-xmu-social" or data.get("status") != "ok"
         or data.get("commitId") != sys.argv[2]):
     sys.exit("Wrong live campus revision")
+# The guest can shed load during a switch. Report the observed rate for
+# workstation follow-up without restarting a healthy service under pressure.
+hz = data.get("hz")
+if type(hz) is not int or hz not in (0, 1, 2, 3, 5):
+    sys.exit("Invalid live campus sync rate")
+print(hz)
 PY
+  )
 }
 
 check_backend() {
@@ -144,7 +154,13 @@ check_site() {
   # Older releases have no sky-view entry and must still pass rollback checks.
   if grep -Fq 'id="skyTools"' "$web/campus.html"; then
     local path
-    for path in sky-view 'sky-view?mode=whitebox' 'sky-view?mode=sandbox'; do
+    local -a paths=(sky-view)
+    # Unchanged workers serve the same HTML for all modes. The browser
+    # still exercises both explicit modes after every release.
+    if [[ ${2:-full} != app ]]; then
+      paths+=('sky-view?mode=whitebox' 'sky-view?mode=sandbox')
+    fi
+    for path in "${paths[@]}"; do
       fetch "https://$host/$path" "$work/sky" && cmp "$work/sky" "$web/campus.html" || return 1
     done
   fi
@@ -167,14 +183,14 @@ PY
   done
 }
 
-# Old workers can still reply 200 with stale content during a reload. Check
-# the complete responses on fresh connections on both promotion and rollback.
+# A reload can leave old workers replying 200. Require consecutive successes
+# on fresh connections for reloads and both kinds of rollback.
 wait_for() {
-  local attempt matched=0
+  local required=$1 attempt matched=0
+  shift
   for ((attempt=1; attempt<=12; attempt++)); do
     if "$@" >"$work/check.log" 2>&1; then
-      if [[ $1 == check_backend || $matched == 1 ]]; then return 0; fi
-      matched=1
+      if (( ++matched >= required )); then return 0; fi
     else
       matched=0
     fi
@@ -219,9 +235,9 @@ cleanup() {
       systemctl daemon-reload || failed=1
       systemctl restart "$name" || failed=1
     fi
-    wait_for check_backend "$expected" || failed=1
+    wait_for 1 check_backend "$expected" || failed=1
     nginx -t && systemctl reload nginx || failed=1
-    wait_for check_site "$expected" || failed=1
+    wait_for 2 check_site "$expected" || failed=1
     if (( failed )); then
       echo "ROLLBACK_FAILED backups retained in $work" >&2
       exit 1
@@ -319,7 +335,13 @@ else
 fi
 systemctl restart "$name"
 if (( reload )); then systemctl reload nginx; fi
-wait_for check_backend "$revision"
-wait_for check_site "$revision"
+wait_for 1 check_backend "$revision"
+backend_hz=$campus_hz
+if (( reload )); then
+  wait_for 2 check_site "$revision"
+else
+  wait_for 1 check_site "$revision" app
+fi
 changed=0
+echo "SIMING_CHECKS requests=$requests backend_hz=$backend_hz site_hz=$campus_hz"
 echo "RELEASE_OK $revision"

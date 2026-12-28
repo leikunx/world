@@ -118,6 +118,8 @@ Compare shared libraries, build inputs, receiver and routing as well as the serv
 
 ## Verify or recover
 
+For Siming, record the pre-release campus sync rate and follow the [activation checks](../../../nginx-routing/README.md#siming-activation-checks). Expect 17 host requests on a clean application-only switch. Keep both complete Nginx rounds on reload and rollback. Review the reported rates and confirm recovery across all four campuses before cleanup. Exercise both explicit sky modes in the browser even when they share the same HTML.
+
 Confirm the public commit, installed receipt, active links and health. Follow the public checks for the selected site. Only on a new service's first production launch, follow the [Analytics dashboard check](../../../nginx-routing/README.md#page-view-collection). For an existing service, skip the dashboard and any Analytics login request, including during a coordinated release. For Siming, check the game, campus, training base, isolated save/reload, read-only feedback board and feedback editor in both tabs. Confirm that other sites remain healthy and their versions have not changed unexpectedly. Exercise the changed feature with real inputs. Keep test submissions local. Report the live URL, full revision, verified outcomes and any remaining limits.
 
 If activation fails, verify the automatic rollback of both links and configuration. For an authorized rollback to a compatible installed version, follow the runbook with the exact active and previous IDs and check health and routes again. Preserve both releases, user data, certificates and domain proofs. Clean only the current transfer's verified temporary files.
