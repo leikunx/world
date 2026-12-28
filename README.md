@@ -141,6 +141,8 @@ bun run --cwd services/world-changsha dev # http://127.0.0.1:5306/
 | `bun run preview` | Preview the built game and proxied API at [127.0.0.1:5298](http://127.0.0.1:5298/) |
 | `bun run start` | Serve only the Bun API on [127.0.0.1:3022](http://127.0.0.1:3022/api/health) |
 | `bun run test` | Run deployment, shared library and service unit tests |
+| `bun run test:xmu` | Run the full world-xmu Bun suite with temporary save data |
+| `bun run test:changed` | Run [affected world-xmu tests](services/world-xmu/not-code/README.md#checks) for local edits. Add `--base HEAD^` to include the latest commit or `--list` to preview the selection |
 | `bun run services:status` | Query local health. Add `--public` to check the HTTPS site |
 | `bun run --cwd services/world-xmu test:e2e` | Run the project browser tests using Chrome and a temporary database |
 

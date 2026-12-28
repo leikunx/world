@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import * as T from "three";
+import { type Occluder, firstHit, nearby } from "./camera-occlusion";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { gradeBuildings } from "../src/pages/home/building-grades";
 import { chemistryLensBlocked } from "../src/pages/home/chemistry-camera";
@@ -63,43 +64,24 @@ async function loadBuildings() {
 
 const model = loadBuildings();
 
-function nearby(roots: T.Object3D[]) {
-  const area = new T.Box3().setFromCenterAndSize(
-    new T.Vector3(baseX, 10, baseZ),
-    new T.Vector3(33, 12, 24),
-  );
-  const bounds = new T.Box3();
-  const matrix = new T.Matrix4();
-  const parts: T.Mesh[] = [];
-  for (const root of roots)
-    root.traverse((child) => {
-      if (!(child instanceof T.Mesh) || !child.visible) return;
-      if (!child.geometry.boundingBox) child.geometry.computeBoundingBox();
-      const box = child.geometry.boundingBox!;
-      if (!(child instanceof T.InstancedMesh)) {
-        if (bounds.copy(box).applyMatrix4(child.matrixWorld).intersectsBox(area)) parts.push(child);
-        return;
-      }
-      for (let i = 0; i < child.count; i++) {
-        child.getMatrixAt(i, matrix).premultiply(child.matrixWorld);
-        if (!bounds.copy(box).applyMatrix4(matrix).intersectsBox(area)) continue;
-        const part = new T.Mesh(child.geometry, child.material);
-        part.matrixWorld.copy(matrix);
-        parts.push(part);
-      }
-    });
-  return parts;
-}
+const area = new T.Box3().setFromCenterAndSize(
+  new T.Vector3(baseX, 10, baseZ),
+  new T.Vector3(33, 12, 24),
+);
 
 function locate(game: Game, pose: typeof read) {
   expect(game.teleport(pose, pose.view, pose.pitch)).toBe(true);
   Object.assign(game, { view: pose.view, pitch: pose.pitch, manualView: 100, closeCamera: false });
 }
 
-function visible(camera: T.PerspectiveCamera, point: T.Vector3, meshes: T.Mesh[], label: string) {
+function visible(camera: T.PerspectiveCamera, point: T.Vector3, meshes: Occluder[], label: string) {
   const screen = point.clone().project(camera);
   if (!screen.toArray().every((value) => Math.abs(value) < 1))
     throw Error(`Outside frame · ${label} ${JSON.stringify(screen)}`);
+  const segment = new T.Box3()
+    .expandByPoint(camera.position)
+    .expandByPoint(point)
+    .expandByScalar(1e-6);
   const direction = point.clone().sub(camera.position);
   const ray = new T.Raycaster(
     camera.position,
@@ -107,11 +89,11 @@ function visible(camera: T.PerspectiveCamera, point: T.Vector3, meshes: T.Mesh[]
     0,
     direction.length() - 0.025,
   );
-  const hit = ray.intersectObjects(meshes, false)[0];
+  const hit = firstHit(ray, segment, meshes);
   if (hit) throw Error(`Blocked view · ${label} ${JSON.stringify(hit.point)}`);
 }
 
-function readFacade(camera: T.PerspectiveCamera, meshes: T.Mesh[]) {
+function readFacade(camera: T.PerspectiveCamera, meshes: Occluder[]) {
   // The model tucks the top of the panel behind the eave at 4.19 m.
   for (const u of [-2.46, 2.46])
     for (const y of [3.655, 4.16])
@@ -134,7 +116,7 @@ for (const high of [false, true]) {
   const quality = high ? "high" : "low";
   test(`${quality} · Taiwan camera keeps the walker visible at the red doors and under the eave`, async () => {
     const { game, scene } = district(high);
-    const parts = nearby([scene, await model]);
+    const parts = nearby([scene, await model], area);
     for (const aspect of aspects) {
       const camera = new T.PerspectiveCamera(61, aspect, 0.19, 2400);
       let chase = chaseState({ matches: false });
