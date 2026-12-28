@@ -41,3 +41,13 @@ test("teaching aliases leave the gate, stop, apartments and institute distinct",
   expect(keysFor("智能制造学院")).toEqual(["b382400"]);
   expect(keysFor("萨本栋微米纳米科学技术研究院")).not.toContain(key);
 });
+
+test("楼群方向词仍可单独检索，楼名精确命中不混入相邻翼", () => {
+  for (const [name, key] of [
+    ["海韵教学楼群东端", "east-1"],
+    ["海韵教学楼群西端", "east-3"],
+  ] as const) {
+    expect(searchPlaces(name, "")[0]?.key).toBe(key);
+  }
+  expect(searchPlaces("海韵教学楼", "").map((p) => p.key)).toEqual(["b390021"]);
+});

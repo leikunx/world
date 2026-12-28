@@ -919,7 +919,10 @@ export function searchPlaces(query: string, category: string) {
       meeting?.includes(p.key) ||
       (chemistry && chemistryBuildingOrder.has(p.key)) ||
       (parking && p.key === lingyunParkingApproach.placeKey) ||
-      (score(p) < 3 && (!named || !isLocationOnlyNumberedBuilding(p) || score(p) === 0)),
+      (score(p) < 3 &&
+        (!named ||
+          (!isLocationOnlyNumberedBuilding(p) && !haiyunBlockReference(p.key)) ||
+          score(p) === 0)),
   );
   const rank = (p: Place) => {
     if (meeting) {
