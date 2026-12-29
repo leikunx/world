@@ -14,6 +14,7 @@
     "./atlas": "./src/atlas.ts",
     "./frames": "./src/frames.ts",
     "./places": "./src/places.ts",
+    "./route-queue": "./src/route-queue.ts",
     "./checkpoints": "./src/checkpoints.ts",
     "./pointer": "./src/pointer.ts",
     "./responsive.css": "./src/responsive.css",

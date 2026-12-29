@@ -130,6 +130,20 @@ Use `findPlace` for links. It trims and lowercases the input, checks keys, names
 
 `nearest(point, list)` measures from each landing or centre, breaking ties in list order. It defaults to the landmarks. An empty list gives no place and infinite distance. `approach` tests the entrance, other sides and progressively wider rings around the entrance. It calls the local ground check only inside the site. Handle an undefined destination without moving the player.
 
+## Order a route search
+
+Import these functions in the on-demand directions module. They only manage the open set of a search. Each service computes its own total score `f` and keeps its own costs, predecessors, collision checks, cancellation and time budget.
+
+```ts
+import { popNode, pushNode } from "@libraries/campus-ui/route-queue";
+
+const open: { id: number; g: number; f: number }[] = [];
+pushNode(open, { id: start, g: 0, f: estimate(start) });
+const first = popNode(open);
+```
+
+Use one array per search. Push a new node when an estimate improves and reject outdated entries against your local best costs. Leave each score unchanged while queued. `popNode` returns the original node with the lowest score or `undefined` when empty. On equal scores, insertion keeps the parent and removal favors the left child unless the tail can stay in place. This preserves the existing choice between equal-cost routes.
+
 ## Read a campus link
 
 ```ts

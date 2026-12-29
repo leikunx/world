@@ -1,3 +1,4 @@
+import { popNode, pushNode } from "@libraries/campus-ui/route-queue";
 import { distance, type Point, type Ground } from "./places";
 
 // Offline flood-fill keeps the component connected to the south gate. One
@@ -70,30 +71,7 @@ export async function plan(
     const dx = Math.abs((id % width) - (end % width)),
       dz = Math.abs(Math.floor(id / width) - Math.floor(end / width));
     const f = g + 1.15 * (10 * Math.max(dx, dz) + 4 * Math.min(dx, dz));
-    let i = heap.length;
-    while (i > 0) {
-      const up = (i - 1) >> 1;
-      if (heap[up].f <= f) break;
-      heap[i] = heap[up];
-      i = up;
-    }
-    heap[i] = { id, g, f };
-  }
-  function pop() {
-    const best = heap[0],
-      last = heap.pop()!;
-    if (heap.length) {
-      let i = 0;
-      while (i * 2 + 1 < heap.length) {
-        let j = i * 2 + 1;
-        if (j + 1 < heap.length && heap[j + 1].f < heap[j].f) j++;
-        if (heap[j].f >= last.f) break;
-        heap[i] = heap[j];
-        i = j;
-      }
-      heap[i] = last;
-    }
-    return best;
+    pushNode(heap, { id, g, f });
   }
   push(first, 1);
   let until = performance.now() + 7;
@@ -103,7 +81,7 @@ export async function plan(
       if (!stillCurrent()) return [];
       until = performance.now() + 7;
     }
-    const { id, g } = pop();
+    const { id, g } = popNode(heap)!;
     if (costs[id] !== g) continue;
     if (id === end) {
       const raw: Point[] = [goal];

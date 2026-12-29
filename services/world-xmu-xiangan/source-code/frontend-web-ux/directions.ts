@@ -1,3 +1,4 @@
+import { popNode, pushNode } from "@libraries/campus-ui/route-queue";
 import { walkingDatum } from "./crossings";
 import { distance, inside, type Point, type Ground } from "./places";
 import { walkway } from "./walkways";
@@ -45,39 +46,13 @@ export async function plan(start: Point, goal: Point, ground: Ground, stillCurre
   type Node = Point & { g: number; f: number; from?: Node };
   const heap: Node[] = [];
   const costs = new Map<string, number>();
-  function add(p: Node) {
-    let i = heap.length;
-    while (i) {
-      const parent = (i - 1) >> 1;
-      if (heap[parent].f <= p.f) break;
-      heap[i] = heap[parent];
-      i = parent;
-    }
-    heap[i] = p;
-  }
-  function pop() {
-    const best = heap[0],
-      last = heap.pop()!;
-    if (heap.length) {
-      let i = 0;
-      while (i * 2 + 1 < heap.length) {
-        let child = i * 2 + 1;
-        if (child + 1 < heap.length && heap[child + 1].f < heap[child].f) child++;
-        if (heap[child].f >= last.f) break;
-        heap[i] = heap[child];
-        i = child;
-      }
-      heap[i] = last;
-    }
-    return best;
-  }
   const step = distance(start, goal) > 600 ? 8 : 4;
-  add({ x: start.x, z: start.z, g: 0, f: 0 });
+  pushNode(heap, { x: start.x, z: start.z, g: 0, f: 0 });
   costs.set(start.x + "," + start.z, 0);
   const key = (p: Point) => p.x + "," + p.z;
   for (let count = 0; heap.length && count < 6500; count++) {
     if (!(await breathe())) return [];
-    const at = pop();
+    const at = popNode(heap)!;
     if (at.g !== costs.get(key(at))) continue;
     if (distance(at, goal) < step * 2 && (await clear(at, goal))) {
       const raw: Point[] = [goal];
@@ -106,7 +81,7 @@ export async function plan(start: Point, goal: Point, ground: Ground, stillCurre
         if (floor({ x: x - (dx * step) / 2, z: z - (dz * step) / 2 }) == null) continue;
         if (dx && dz && (floor({ x: at.x, z }) == null || floor({ x, z: at.z }) == null)) continue;
         costs.set(k, g);
-        add({ x, z, g, f: g + 1.23 * distance({ x, z }, goal), from: at });
+        pushNode(heap, { x, z, g, f: g + 1.23 * distance({ x, z }, goal), from: at });
       }
   }
   return [];
