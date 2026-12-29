@@ -286,6 +286,8 @@ For per-loader deduplication, create `const cache = new PartCache<{ background: 
 
 For a custom transport, import `startPart` from the same subpath. Call `const { controller, finish } = startPart(job, pump)` from the dispatch callback. Pass its signal into the request and check `controller.signal.throwIfAborted()` after each asynchronous read. Mark the job done before resolving it. Only reject or evict the job for errors when the signal is still live. Always call `finish()` in `finally`. A pause releases the slot in a microtask even if the transport never settles. The original callers keep their promise while another attempt takes over.
 
+For a page-lifetime loader, call `watchPartQueue(pump)` once on the first valid browser read. It handles page visibility and online or offline transitions. It subscribes to changes in `navigator.connection` when that object supports events. A page that only exposes network estimates can still use `canPrefetch()` and load explicit selections.
+
 There are six total slots and at most two background reads. A foreground read blocks new background starts, including on the call that resumes a paused queue. The default background policy requires a visible page, no known offline state, no data saver, a connection faster than 3G when known, and a reported downlink strictly above 1.5 Mbps when present. `?prefetch=0` disables it.
 
 Keep the service's length validation, timeouts, retry policy, decoder and cache ownership local. Pass verified buffers in source order. A single part keeps its original buffer.

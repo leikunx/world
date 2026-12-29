@@ -6,6 +6,7 @@ import {
   PartCache,
   startPart,
   validateParts,
+  watchPartQueue,
 } from "../src/resource-parts";
 
 type Part = {
@@ -174,6 +175,43 @@ test("join bytes in manifest order and reuse the only buffer without a copy", ()
   expect([...bytes]).toEqual([42, 0, 255, 42, 7]);
   bytes[0] = 0;
   expect([...new Uint8Array(b)]).toEqual([42]);
+});
+
+test("network hints without a listener keep the visibility and connectivity signals", () => {
+  for (const listener of [undefined, false, EventTarget.prototype.addEventListener]) {
+    const connection = Object.assign(new EventTarget(), {
+      saveData: true,
+      addEventListener: listener,
+    });
+    const page = new EventTarget();
+    const browser = new EventTarget();
+    const undo: (() => void)[] = [];
+    try {
+      for (const [key, value] of Object.entries({
+        navigator: { connection },
+        document: page,
+        window: browser,
+      })) {
+        const old = Object.getOwnPropertyDescriptor(globalThis, key);
+        Object.defineProperty(globalThis, key, { value, configurable: true });
+        undo.push(() => {
+          if (old) Object.defineProperty(globalThis, key, old);
+          else Reflect.deleteProperty(globalThis, key);
+        });
+      }
+      let calls = 0;
+      watchPartQueue(() => calls++);
+      expect(calls).toBe(0);
+      page.dispatchEvent(new Event("visibilitychange"));
+      browser.dispatchEvent(new Event("offline"));
+      browser.dispatchEvent(new Event("online"));
+      expect(calls).toBe(3);
+      connection.dispatchEvent(new Event("change"));
+      expect(calls).toBe(listener ? 4 : 3);
+    } finally {
+      for (const restore of undo.reverse()) restore();
+    }
+  }
 });
 
 test("the prefetch policy reads current page and connection state, with a strict downlink boundary", () => {

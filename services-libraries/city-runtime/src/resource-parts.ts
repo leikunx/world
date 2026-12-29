@@ -21,8 +21,22 @@ export function validateParts(source: Source, jobs: ReadonlyMap<string, { size: 
 }
 
 type Network = Navigator & {
-  connection?: { saveData?: boolean; effectiveType?: string; downlink?: number };
+  connection?: Partial<EventTarget> & {
+    saveData?: boolean;
+    effectiveType?: string;
+    downlink?: number;
+  };
 };
+
+export function watchPartQueue(pump: () => void) {
+  document.addEventListener("visibilitychange", pump);
+  window.addEventListener("online", pump);
+  window.addEventListener("offline", pump);
+  // Network estimates can be available without the corresponding events.
+  const connection = (navigator as Network).connection;
+  if (typeof connection?.addEventListener === "function")
+    connection.addEventListener("change", pump);
+}
 
 export function canPrefetch() {
   const network = (navigator as Network).connection;

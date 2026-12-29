@@ -43,6 +43,25 @@ export function skyPlay(
     await expect(canvas).toHaveAttribute("data-mode", mode);
     await expect(page.locator("#" + mode)).toHaveAttribute("aria-pressed", "true");
   };
+  test("network hints with an unavailable listener do not block walking or the map", async ({
+    page,
+  }) => {
+    const errors = clean(page);
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "connection", {
+        configurable: true,
+        value: { saveData: true, effectiveType: "3g", addEventListener: false },
+      });
+    });
+    await page.goto("/");
+    await expect(page.locator("#waiting")).toBeHidden({ timeout });
+    await expect(page.locator("#city")).toHaveAttribute("data-ready", "true", { timeout });
+    await page.locator("#map").click();
+    await expect(page.locator("#atlas")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#atlas")).toBeHidden();
+    expect(errors).toEqual([]);
+  });
   test("the street sleeps after motion and dialogs, then wakes on the next input", async ({
     page,
   }) => {

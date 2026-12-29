@@ -5,13 +5,13 @@ import {
   PartCache,
   startPart,
   validateParts,
+  watchPartQueue,
   type CachedPart,
   type Source,
 } from "@libraries/city-runtime/resource-parts";
 
 export { canPrefetch, type Source };
 
-type Network = Navigator & { connection?: EventTarget };
 type Demand = {
   background: boolean;
 };
@@ -62,14 +62,11 @@ export class Resources {
     );
   };
   async read(source: Source, background = false): Promise<ArrayBuffer> {
-    if (!this.listening && typeof window !== "undefined") {
-      this.listening = true;
-      document.addEventListener("visibilitychange", this.pump);
-      window.addEventListener("online", this.pump);
-      window.addEventListener("offline", this.pump);
-      (navigator as Network).connection?.addEventListener("change", this.pump);
-    }
     const parts = validateParts(source, this.cache.jobs);
+    if (!this.listening && typeof window !== "undefined") {
+      watchPartQueue(this.pump);
+      this.listening = true;
+    }
     const tasks = parts.map(([url, size]) => this.request(url, size, background));
     this.pump();
     const buffers = await Promise.all(tasks);

@@ -235,6 +235,25 @@ test("phone, slow connections and data saver do not speculate", async ({ browser
   }
 });
 
+test("data saver without network change events still allows explicit map loads", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "connection", {
+      configurable: true,
+      value: { saveData: true, effectiveType: "4g", downlink: 12 },
+    });
+  });
+  await page.goto("/");
+  await ready(page);
+  await page.locator("#mapButton").click();
+  await expect(page.locator("#atlas")).toBeVisible();
+  expect((await requests(page)).some((r) => aerial.test(r.path) || fine.test(r.path))).toBe(false);
+  await page.locator("[data-action=drawing]").click();
+  await expect(page.locator("#scene")).toHaveAttribute("data-model", "drawing");
+  expect((await requests(page)).some((r) => aerial.test(r.path))).toBe(true);
+});
+
 test("a failed survey leaves the walk usable and a retry reuses the completed chunks", async ({
   page,
 }) => {

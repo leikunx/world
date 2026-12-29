@@ -5,13 +5,13 @@ import {
   PartCache,
   startPart,
   validateParts,
+  watchPartQueue,
   type CachedPart,
   type Source,
 } from "./resource-parts";
 
 export { canPrefetch, type Source };
 
-type Network = Navigator & { connection?: Partial<EventTarget> };
 type Priority = "high" | "low" | "paused";
 type Demand = {
   // A map choice temporarily promotes a chunk without taking ownership
@@ -173,14 +173,11 @@ export class Resources {
   }
   async read(source: Source, background = false, signal?: AbortSignal): Promise<ArrayBuffer> {
     signal?.throwIfAborted();
-    if (!this.listening && typeof window !== "undefined") {
-      this.listening = true;
-      document.addEventListener("visibilitychange", this.pump);
-      window.addEventListener("online", this.pump);
-      window.addEventListener("offline", this.pump);
-      (navigator as Network).connection?.addEventListener?.("change", this.pump);
-    }
     const parts = validateParts(source, this.cache.jobs);
+    if (!this.listening && typeof window !== "undefined") {
+      watchPartQueue(this.pump);
+      this.listening = true;
+    }
     const jobs = parts.map(([url, size]) => this.request(url, size, background, !!signal));
     const ready = Promise.all(jobs.map((job) => job.promise));
     if (!signal) this.pump();

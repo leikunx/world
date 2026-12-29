@@ -160,10 +160,9 @@ export function cockpit({
     frames.wake();
   });
   canvas.addEventListener("webglcontextrestored", invalidate);
-  (navigator as Navigator & { connection?: EventTarget }).connection?.addEventListener?.(
-    "change",
-    frames.wake,
-  );
+  const connection = (navigator as Navigator & { connection?: Partial<EventTarget> }).connection;
+  if (typeof connection?.addEventListener === "function")
+    connection.addEventListener("change", frames.wake);
   const sun = light.sun,
     sky = light.skyLight;
   const original = {
