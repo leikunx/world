@@ -90,12 +90,13 @@ export function startHub(options: HubOptions) {
   };
   measure();
   const monitor = sample ? setInterval(measure, 1000) : undefined;
-  const server = Bun.serve<{ me: Person; room: Campus; guest?: Guest }>({
+  const server = Bun.serve<{ me: Person; room: Campus; play: boolean; guest?: Guest }>({
     port: options.port,
     hostname: options.local?.hostname ?? "127.0.0.1",
     maxRequestBodySize: options.local?.maxBody ?? 512,
     async fetch(req, srv) {
-      const path = new URL(req.url).pathname;
+      const url = new URL(req.url);
+      const path = url.pathname;
       if (options.local && !path.startsWith(livePath)) return options.local.fetch(req);
       const headers = new Headers({ "Cache-Control": "no-store" });
       const reply = (body: object, status = 200) => Response.json(body, { headers, status });
@@ -160,7 +161,10 @@ export function startHub(options: HubOptions) {
         const room = roomFor(id);
         const me = room.db.identify(cookie);
         if (!me) return reply({ error: "session" }, 401);
-        if (srv.upgrade(req, { data: { me, room } })) return;
+        // A normal Siming login owns the player. Background retries are
+        // allowed to reconnect only if the seat is still free.
+        const play = id === "siming" && !url.searchParams.has("retry");
+        if (srv.upgrade(req, { data: { me, room, play } })) return;
         return reply({ error: "upgrade" }, 426);
       }
       return reply({ error: "unknown" }, 404);
@@ -173,7 +177,7 @@ export function startHub(options: HubOptions) {
       backpressureLimit: 65536,
       closeOnBackpressureLimit: true,
       open(ws) {
-        const g = (ws.data.guest = new Guest(
+        const g = new Guest(
           ws.data.me,
           (frame) => {
             if (ws.readyState !== 1) return false;
@@ -183,10 +187,15 @@ export function startHub(options: HubOptions) {
             }
             return ws.sendText(frame) !== 0;
           },
-          (code, reason) => ws.close(code, reason),
-        ));
+          (code, reason) => {
+            // Invalidate the old socket before its asynchronous close or last
+            // input can affect the player now using a different connection.
+            if (code === 4002) ws.data.guest = undefined;
+            ws.close(code, reason);
+          },
+        );
         try {
-          ws.data.room.arrive(g, Date.now());
+          ws.data.guest = ws.data.room.arrive(g, Date.now(), ws.data.play);
           if (!frames) tick();
         } catch {
           ws.close(1011, "Unavailable");
