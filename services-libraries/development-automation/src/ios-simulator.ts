@@ -137,6 +137,10 @@ type SpawnXcrun = (
   readonly signalCode: string | null;
 };
 
+export function safariStartupTimeout(issue: string, signal: string | null) {
+  return signal === "SIGTERM" || /NSPOSIXErrorDomain, code=60\b/.test(issue);
+}
+
 // Use only for suites with the same migration checks and Safari timeout policy.
 // The caller owns the process, environment and evidence that Safari actually visited.
 export function safariXcrun(spawn: SpawnXcrun): Xcrun {
@@ -169,10 +173,7 @@ export function safariXcrun(spawn: SpawnXcrun): Xcrun {
     }
     // Bun terminates a child at its time limit. A timed-out Safari command
     // can still have delivered the URL. Never treat it as a successful visit.
-    if (
-      (opening || launching) &&
-      (child.signalCode === "SIGTERM" || /NSPOSIXErrorDomain, code=60/.test(issue))
-    ) {
+    if ((opening || launching) && safariStartupTimeout(issue, child.signalCode)) {
       console.warn("Cold Safari timeout", args[1], child.signalCode ?? issue.trim());
       return "";
     }

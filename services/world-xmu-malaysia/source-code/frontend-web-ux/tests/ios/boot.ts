@@ -23,6 +23,4 @@ export async function openCampus(
   throw Error("Safari never reached the test service");
 }
 
-export function startupTimeout(issue: string, signal: string | null) {
-  return signal === "SIGTERM" || /NSPOSIXErrorDomain, code=60\b/.test(issue);
-}
+export { safariStartupTimeout as startupTimeout } from "@libraries/development-automation/ios-simulator";

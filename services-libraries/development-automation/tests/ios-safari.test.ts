@@ -72,6 +72,20 @@ test("only Safari startup tolerates a timeout while its caller checks the visit"
   }
 });
 
+test("Safari timeouts require a complete POSIX code", async () => {
+  for (const op of ["launch", "openurl"]) {
+    const args = ["simctl", op];
+    const issue = "An error occurred (domain=NSPOSIXErrorDomain, code=60): timed out";
+    expect(await runner({ issue, status: 1 }).run(args)).toBe("");
+    for (const code of ["600", "601", "60A"]) {
+      const issue = "NSPOSIXErrorDomain, code=" + code;
+      await expect(runner({ issue, status: 1 }).run(args)).rejects.toThrow(
+        "Failed to run xcrun simctl " + op + " " + issue,
+      );
+    }
+  }
+});
+
 test("spawn and exit failures keep their original identity", async () => {
   const error = Error("process error");
   const failStart = safariXcrun(() => {

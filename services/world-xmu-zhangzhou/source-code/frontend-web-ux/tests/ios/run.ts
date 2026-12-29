@@ -1,6 +1,10 @@
 // Use a disposable simulator and a loopback server. The Xcode scheme, results,
 // and Safari storage never share a user device or the checked-out project.
-import { iosRuntime, withTestPhone } from "@libraries/development-automation/ios-simulator";
+import {
+  iosRuntime,
+  safariStartupTimeout,
+  withTestPhone,
+} from "@libraries/development-automation/ios-simulator";
 import { cp, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -36,7 +40,7 @@ async function run(args: string[], capture = false) {
   ]);
   // A timed-out simulator request may already be in Safari. Only a real
   // GET on the local server can confirm arrival before the UI test.
-  if (opening && (child.signalCode === "SIGTERM" || /NSPOSIXErrorDomain, code=60\b/.test(issue))) {
+  if (opening && safariStartupTimeout(issue, child.signalCode)) {
     console.warn("Waiting for Safari after a slow", args[1]);
     return "";
   }
