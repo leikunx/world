@@ -1,4 +1,5 @@
 import { type Campus, post, round } from "./campus";
+import type { Outline } from "./geography";
 import { GradedPaving } from "./graded-paving";
 import { terrainHeight } from "./relief";
 import { sportsAxis, sportsPoint } from "./sports-coordinates";
@@ -7,7 +8,7 @@ import { walks } from "./walk-surfaces";
 
 // The slate green facing, pale stone nosings and square landing tiles
 // are distinct materials in the view from the apartment side.
-function terrace(c: Campus, pavement: GradedPaving) {
+function terrace(c: Campus, pavement: GradedPaving, track: Outline) {
   const { bands, toe, top, rise, run, end } = trackSteps;
   const rear = toe + 3 * run;
   const surfaces = walks(c);
@@ -53,17 +54,29 @@ function terrace(c: Campus, pavement: GradedPaving) {
           );
         c.box(0, height - 0.149, -front - 0.011, width, 0.007, 0.006, "#536f61");
       }
+      // Bed the whole course under the joints. Allow 0.1 mm per edge for
+      // the Float32 instance translation at campus coordinates over 1 km.
+      const finish = 0.006;
+      const overlap = 0.0002;
+      c.box(
+        0,
+        height - (cap + finish) / 2,
+        -front - run / 2,
+        width + overlap,
+        cap - finish,
+        run + overlap,
+        "#a2a097",
+      );
       for (let i = 0; i < width; i++)
         c.box(
           i - width / 2 + 0.5,
-          height - cap / 2,
+          height - finish / 2,
           -front - run / 2,
           0.996,
-          cap,
+          finish,
           run,
           stone[(i + j) % 3]!,
         );
-      c.box(0, height - 0.057, -front - 0.009, width, 0.012, 0.022, "#a2a097");
     }
     c.box(0, -0.42, -(rear + end) / 2, width, 0.824, end - rear, "#868d88");
     // The square joints continue across the top of the stairs.
@@ -86,9 +99,10 @@ function terrace(c: Campus, pavement: GradedPaving) {
   // The red rubber remains the original OSM track polygon. Let its
   // surveyed straight and curve trim the blue-green safety strip.
   pavement.box((end + 8.95) / 2, 0.005, 288.5, 8.95 - end, 0.005, 41, "#2e8787");
-  // A single continuous rubber surface through the painted lane lines.
-  // The original track paint is at +12 mm and the white arcs at +55 mm.
-  surfaces.landing(c, (end + 17.5) / 2, 288.5, 17.5 - end, 41, top + 0.018);
+  // Only the mapped rubber carries the extra finish. Both the straight
+  // and its run-out follow the fine terrain through the white lines.
+  const apron = surfaces.landing(c, (end + 17.5) / 2, 288.5, 17.5 - end, 41, top);
+  apron.finish = { outline: track, offset: 0.018 };
 }
 
 function streets(c: Campus, pavement: GradedPaving) {
@@ -217,13 +231,15 @@ function streetTrees(c: Campus) {
   // are the planted wells in the sidewalk itself.
   const blocked = c.clearPlanting;
   c.clearPlanting = undefined;
+  const surfaces = walks(c);
+  const edging = new GradedPaving(c, (outline, offset) => surfaces.pave(outline, offset));
   for (const v of [269.6, 275.45, 281.2, 286.8, 293.95, 299.8, 305.45]) {
     const u = 2.55;
     c.base = terrainHeight(...sportsPoint(u, v));
-    c.box(u, 0.012, v, 1.07, 0.033, 1.14, "#67503a");
+    edging.box(u, 0.012, v, 1.07, 0.033, 1.14, "#67503a");
     for (const side of [-1, 1]) {
-      c.box(u + side * 0.575, 0.032, v, 0.082, 0.089, 1.3, "#969180");
-      c.box(u, 0.032, v + side * 0.607, 1.07, 0.089, 0.086, "#9f9988");
+      edging.box(u + side * 0.575, 0.032, v, 0.082, 0.089, 1.3, "#969180");
+      edging.box(u, 0.032, v + side * 0.607, 1.07, 0.089, 0.086, "#9f9988");
     }
     c.tree(u, v, false, 1.21);
     // The white lower trunk and angled stakes are visible below the canopy.
@@ -231,18 +247,19 @@ function streetTrees(c: Campus) {
     for (const s of [-1, 1])
       c.add(post, u, 0.81, v + s * 0.38, 0.046, 1.64, 0.046, "#695642", 0, 0, -s * 0.225);
   }
+  edging.finish();
   c.base = undefined;
   c.clearPlanting = blocked;
 }
 
-export function drawApproach(c: Campus) {
+export function drawApproach(c: Campus, track: Outline) {
   const { ox, oz, axis, base, seed } = c;
   c.seed = 479151598;
   const first = c.game.obstacles.length;
   c.place(...sportsPoint(0, 0), sportsAxis);
   const pavement = new GradedPaving(c);
   streets(c, pavement);
-  terrace(c, pavement);
+  terrace(c, pavement, track);
   pavement.finish();
   streetTrees(c);
   verge(c);

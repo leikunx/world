@@ -273,7 +273,10 @@ export function haiyunSports(c: Campus) {
     c.place(...sportsPoint(mx, mz + s * 41), sportsAxis + (s < 0 ? Math.PI : 0));
     drawGoal(c, 7.32, 2.44, 1.67);
     reset();
-    if (s === -1) for (let j = 0; j <= 6; j++) line(mx + s * (24.6 + 1.285 * j), 297, 0.12, 24.8);
+    // The sprint lines continue beyond the rubber onto the bare verge.
+    // They only need to clear the red surface, not the infield turf.
+    if (s === -1)
+      for (let j = 0; j <= 6; j++) pad(mx + s * (24.6 + 1.285 * j), 297, 0.12, 24.8, chalk, 0.024);
   }
   line(mx, mz, 44.97, 0.147);
   curves.ring(mx, mz, 6.3, 6.46, 0.056, chalk);
@@ -309,7 +312,7 @@ export function haiyunSports(c: Campus) {
   paint.finish();
   curves.finish(c);
   hillside(c);
-  drawApproach(c);
+  drawApproach(c, track.outer[0] as Outline);
   c.place(ox, oz, axis);
   c.base = base;
   c.lot = lot;

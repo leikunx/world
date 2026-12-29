@@ -30,6 +30,8 @@ interface Rect {
   depth: number;
 }
 interface Deck extends Rect {
+  // A thin, terrain-following finish can cover just part of an outdoor landing.
+  finish?: { outline: Outline; offset: number };
   // A walkable slab with its upper face in the flight roof index.
   roof?: boolean;
   // Some stair flights have their own directions between the room signs.
@@ -118,6 +120,7 @@ function covers(p: Rect, x: number, z: number, r: number) {
   return Math.abs(u) <= p.half + r && Math.abs(v) <= p.depth + r;
 }
 function height(p: Deck, x: number, z: number) {
+  if (p.finish && inside(p.finish.outline, x, z)) return terrainHeight(x, z) + p.finish.offset;
   if (p.gradient !== undefined) return p.top + p.gradient * ((x - p.x) * p.s + (z - p.z) * p.c);
   if (!p.count) return p.floor ? p.top : Math.max(p.top, terrainHeight(x, z));
   const v =
@@ -259,7 +262,7 @@ export class WalkSurfaces {
     platform = false,
     roof = false,
   ) {
-    index(this.decks, {
+    const deck: Deck = {
       ...rect(c, u, v, width, length),
       top,
       floor,
@@ -268,7 +271,9 @@ export class WalkSurfaces {
       count: 0,
       run: 0,
       rise: 0,
-    });
+    };
+    index(this.decks, deck);
+    return deck;
   }
   roofFloor(x: number, z: number, y: number): Floor | undefined {
     return at(this.decks, x, z)?.find(
