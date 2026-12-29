@@ -1,7 +1,9 @@
 import { distance, groundLevel, type Game, type Point } from "./game";
 import type { Floor, Support } from "./walk-surfaces";
 
-export type WalkPoint = Point & { floor?: Floor };
+// A turn through a narrow approach may be clear in a straight line but
+// must still be visited to stay on the intended side of a stair or verge.
+export type WalkPoint = Point & { floor?: Floor; keepTurn?: boolean };
 
 // A shortcut across a stairwell must land on the right storey and leave
 // room for the walker. Mirror the substeps used by manual movement.

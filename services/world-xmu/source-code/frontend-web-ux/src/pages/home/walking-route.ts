@@ -1,3 +1,5 @@
+import { sportsLocal, sportsPoint } from "./sports-coordinates";
+import { apartmentLane } from "./track-approach";
 import { cutsSoftwarePortal, softwareParkWalkingPath } from "./software-park-walk";
 import { sportsGatePath, sportsExitPath, sportsOpening } from "./sports-exit";
 import { libraryExitHint, libraryExitPath } from "./library-exit";
@@ -420,6 +422,10 @@ export function* walkingRoute(
     );
     if (gate) return gate;
   }
+  if (typeof id !== "number" && !g.underground && !support?.floor) {
+    const approach = yield* approachRoute(plan, g.subject, id, !!nearTraffic);
+    if (approach) return approach;
+  }
   // Join the road graph from flat ground even when the starting flight is outdoors.
   const stairs =
     support && (support.floor || support.deck.count)
@@ -444,6 +450,61 @@ export function* walkingRoute(
   }
   const route = yield* outside(plan, start, g.underground, stop, id, !!nearTraffic);
   if (route) return stairs.concat(exit, route);
+}
+
+// Stay on the residential drive when going to the track. Its directory
+// point is up the far straight. A direct chord to it cuts behind block 9
+// and down the old bank. Keep the same destination and walk the straight.
+function* approachRoute(
+  plan: Game,
+  from: Point,
+  to: DirectoryWalkPoint,
+  detour: boolean,
+): Generator<void, WalkPoint[] | undefined> {
+  if (from.x < 1190 || from.z > -355 || to.x < 1190 || to.z > -355) return;
+  const a = sportsLocal(from.x, from.z),
+    b = sportsLocal(to.x, to.z);
+  const track = ([u, v]: [number, number]) => u >= 9 && u <= 73 && v >= 208 && v <= 306;
+  const lane = ([u, v]: [number, number]) =>
+    u >= -81 && u < 9 && Math.abs(v - apartmentLane(u)) < 5.1;
+  const outward =
+    track(b) &&
+    (lane(a) ||
+      (to.key === "haiyun-track" &&
+        ((a[0] >= -86 && a[0] <= -30 && a[1] >= 241 && a[1] <= 268) ||
+          (a[0] >= -134 && a[0] <= -104 && a[1] >= 304 && a[1] <= 325))));
+  if (
+    !outward &&
+    !(track(a) && (lane(b) || to.key === "haiyun-9" || to.key === "hy-5" || to.key === "b390043"))
+  )
+    return;
+  const origin = outward ? a : b;
+  const point = (u: number) => {
+    const [x, z] = sportsPoint(u, apartmentLane(u));
+    return { x, z, keepTurn: u === 13.5 || u === -2.69 || u === -46.04 };
+  };
+  const join = point(-66);
+  const direct = lane(origin);
+  const path: WalkPoint[] = [-46.04, -8.14, -2.69, 2.55, 7.7, 13.5]
+    .filter((u) => u > (direct ? origin[0] : -66) + 0.3)
+    .map(point);
+  const start = outward ? (direct ? from : join) : from;
+  const end = outward ? to : direct ? to : join;
+  if (!outward) path.reverse();
+  if (distance(path.at(-1)!, end) < 0.3) path.pop();
+  path.push(end);
+  let previous = start;
+  for (let i = 0; i < path.length; i++) {
+    const next = path[i]!;
+    if (!guidedClear(plan, previous, next, i === 0 && (direct || !outward))) return;
+    previous = next;
+    yield;
+  }
+  if (direct) return path;
+  const access = outward
+    ? yield* outside(plan, from, false, join, join, detour)
+    : yield* outside(plan, join, false, to, to, detour);
+  if (access) return outward ? access.concat(path) : path.concat(access);
 }
 
 function* haiyunCrossingRoute(
@@ -1198,13 +1259,15 @@ export class WalkingGuide {
     const gap = distance(p, this.aim);
     if (
       next &&
-      gap < 1.6 &&
+      gap < (this.aim.keepTurn ? 0.4 : 1.6) &&
       ((gap < 0.52 && !support && !this.aim.floor && (gap < 0.018 || !this.preciseTurn(p))) ||
         shortcut(clearance, p, next, indoorTarget))
     )
       this.index++;
     if (this.g.underground) return;
-    for (let i = Math.min(this.index + 5, this.line.length - 1); i > this.index; i--) {
+    let last = Math.min(this.index + 5, this.line.length - 1);
+    for (let i = this.index; i < last; i++) if (this.line[i]!.keepTurn) last = i;
+    for (let i = last; i > this.index; i--) {
       const to = this.line[i]!;
       if (distance(p, to) < 22 && shortcut(clearance, p, to, indoorTarget)) {
         this.index = i;

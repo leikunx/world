@@ -1,4 +1,4 @@
-import { type Campus, post } from "./campus";
+import { type Campus, post, round } from "./campus";
 import { GradedPaving } from "./graded-paving";
 import { terrainHeight } from "./relief";
 import { sportsAxis, sportsPoint } from "./sports-coordinates";
@@ -86,6 +86,9 @@ function terrace(c: Campus, pavement: GradedPaving) {
   // The red rubber remains the original OSM track polygon. Let its
   // surveyed straight and curve trim the blue-green safety strip.
   pavement.box((end + 8.95) / 2, 0.005, 288.5, 8.95 - end, 0.005, 41, "#2e8787");
+  // A single continuous rubber surface through the painted lane lines.
+  // The original track paint is at +12 mm and the white arcs at +55 mm.
+  surfaces.landing(c, (end + 17.5) / 2, 288.5, 17.5 - end, 41, top + 0.018);
 }
 
 function streets(c: Campus, pavement: GradedPaving) {
@@ -131,7 +134,89 @@ function streets(c: Campus, pavement: GradedPaving) {
     pavement.box(u, 0.021, v + i * 0.1, 0.255, 0.009, 0.031, "#8c8e89");
 }
 
+// V2 827.8–835.5 s. The planted retaining wall turns back along
+// the cross street at the foot of the apartment drive.
+function verge(c: Campus) {
+  const stone = ["#898b83", "#a29f91", "#8e8b83", "#999991"];
+  const leaf = ["#759835", "#688632", "#8aab39", "#7aa33d"];
+  const edge = (a: number, b: number, x: number, z: number, side: number, h: number) => {
+    const n = Math.ceil(Math.hypot(x - a, z - b) / 1.18);
+    const du = (x - a) / n,
+      dv = (z - b) / n,
+      length = Math.hypot(du, dv);
+    const angle = sportsAxis - Math.atan2(dv, du);
+    for (let j = 0; j < n; j++) {
+      const u = a + (j + 0.5) * du,
+        v = b + (j + 0.5) * dv;
+      c.place(...sportsPoint(u, v), angle);
+      const p = c.project(0, -side * 0.275);
+      const anchor = terrainHeight(p.x, p.z);
+      c.base = anchor;
+      c.support(0, h / 2 - 0.19, 0, length + 0.055, h + 0.38, 0.55, "#737169");
+      c.box(0, h, 0.0, length + 0.074, 0.106, 0.65, "#c2bbad");
+      const rows = Math.ceil(h / 0.315);
+      for (let k = 0; k < rows; k++) {
+        const y = ((k + 0.5) * h) / rows;
+        const columns = c.high && k % 2 === 0 ? 2 : 1;
+        for (let i = 0; i < columns; i++)
+          c.box(
+            ((i + 0.5 - columns / 2) * length) / columns,
+            y,
+            -side * 0.3,
+            length / columns - 0.016,
+            h / rows - 0.018,
+            0.062,
+            stone[(j + 2 * k + i) % 4]!,
+          );
+      }
+      c.solid(0, 0, length + 0.07, 0.65, h + 0.54, true, anchor + h + 0.54);
+      walks(c).wall(c, 0, 0, length + 0.07, 0.65, anchor - 0.42, anchor + h + 0.54);
+      c.add(
+        round,
+        0,
+        h + 0.284,
+        side * 0.055,
+        0.99,
+        0.49,
+        0.54,
+        leaf[j % 4]!,
+        0,
+        0.05 * Math.sin(j),
+      );
+      if (c.high)
+        for (let i = -1; i <= 1; i++)
+          c.add(
+            round,
+            i * length * 0.33,
+            h + 0.43 + 0.055 * Math.sin(j + i),
+            -side * 0.14,
+            0.435,
+            0.3,
+            0.328,
+            leaf[(j + i + 3) % 4]!,
+            0,
+            0.19 * i,
+          );
+    }
+  };
+  // Facing the field, building 9 and its bright hedge are on the left.
+  edge(-53, apartmentLane(-53) - 5.74, -46, apartmentLane(-46) - 5.74, -1, 0.61);
+  edge(-46, apartmentLane(-46) - 5.74, -18, apartmentLane(-18) - 5.03, -1, 0.93);
+  edge(-18, apartmentLane(-18) - 5.03, -10.3, 284.96, -1, 1.13);
+  edge(-10.3, 284.96, -9.1, 284.53, -1, 1.13);
+  edge(-9.1, 284.53, -8.34, 283.67, -1, 1.13);
+  edge(-8.34, 283.67, -8.1, 282.61, -1, 1.13);
+  edge(-8.1, 282.61, -8.1, 268, -1, 1.13);
+  edge(-41, apartmentLane(-41) + 5.71, -18, apartmentLane(-18) + 5.05, 1, 0.53);
+  c.place(...sportsPoint(0, 0), sportsAxis);
+  c.base = undefined;
+}
+
 function streetTrees(c: Campus) {
+  // The blanket court mask is for scattered vegetation. These positions
+  // are the planted wells in the sidewalk itself.
+  const blocked = c.clearPlanting;
+  c.clearPlanting = undefined;
   for (const v of [269.6, 275.45, 281.2, 286.8, 293.95, 299.8, 305.45]) {
     const u = 2.55;
     c.base = terrainHeight(...sportsPoint(u, v));
@@ -140,15 +225,14 @@ function streetTrees(c: Campus) {
       c.box(u + side * 0.575, 0.032, v, 0.082, 0.089, 1.3, "#969180");
       c.box(u, 0.032, v + side * 0.607, 1.07, 0.089, 0.086, "#9f9988");
     }
-    const before = c.game.obstacles.length;
-    c.tree(u, v, false, 1.32);
-    if (c.game.obstacles.length !== before) {
-      c.add(post, u, 0.595, v, 0.173, 1.19, 0.173, "#e3e0ce");
-      for (const s of [-1, 1])
-        c.add(post, u, 0.77, v + s * 0.27, 0.048, 1.6, 0.05, "#695642", 0, 0, -s * 0.31);
-    }
+    c.tree(u, v, false, 1.21);
+    // The white lower trunk and angled stakes are visible below the canopy.
+    c.add(post, u, 0.595, v, 0.333, 1.19, 0.333, "#e3e0ce");
+    for (const s of [-1, 1])
+      c.add(post, u, 0.81, v + s * 0.38, 0.046, 1.64, 0.046, "#695642", 0, 0, -s * 0.225);
   }
   c.base = undefined;
+  c.clearPlanting = blocked;
 }
 
 export function drawApproach(c: Campus) {
@@ -161,6 +245,7 @@ export function drawApproach(c: Campus) {
   terrace(c, pavement);
   pavement.finish();
   streetTrees(c);
+  verge(c);
   c.markMovedObstacles(first);
   c.place(ox, oz, axis);
   c.seed = seed;
