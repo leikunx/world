@@ -28,6 +28,7 @@ function restore(people: Person[], limit: number) {
     : [];
 }
 export type Signal = Down | { type: "status" };
+type Play = { resume(current: () => boolean): Promise<void>; pause(): void };
 export class CampusLink {
   me?: Person;
   friends: Person[] = [];
@@ -110,7 +111,11 @@ export class CampusLink {
     }
     if (!publicId.test(this.inviter)) this.inviter = "";
   }
+  // A failed join may still play locally. Do not change the shared
+  // preferences, including the solo setting read on the next reload.
+  private canStore = true;
   private store() {
+    if (!this.canStore) return;
     try {
       localStorage.setItem(
         this.preferences,
@@ -208,15 +213,47 @@ export class CampusLink {
     this.change({ type: "status" });
   };
   private initialName?: string;
-  start(initialName?: string) {
+  private inactive = false;
+  private background?: number;
+  private play?: Play;
+  start(initialName?: string, play?: Play) {
     this.initialName = initialName;
-    const refresh = () => {
-      if (this.gone || document.hidden || !navigator.onLine) this.disconnect();
-      else this.reconnect();
+    this.play = play;
+    this.canStore = !play || !this.enabled;
+    const refresh = (retry = false) => {
+      if (this.inactive) return;
+      clearTimeout(this.background);
+      if (this.gone || !navigator.onLine) this.disconnect();
+      else if (document.hidden) {
+        // The browser hides one tab before the next login. Retain its
+        // seat briefly without sending movement. Closing is immediate.
+        if (play && this.connected)
+          this.background = window.setTimeout(() => this.disconnect(), 30000);
+        else this.disconnect();
+      } else this.reconnect(retry);
     };
-    document.addEventListener("visibilitychange", refresh);
-    window.addEventListener("offline", refresh);
-    window.addEventListener("online", refresh);
+    const foreground = () => {
+      if (this.inactive && !document.hidden && !this.gone && navigator.onLine) {
+        this.inactive = false;
+        this.reconnect();
+      }
+    };
+    if (play) {
+      window.addEventListener("focus", foreground);
+      // Split-screen and embedded browsers can keep both windows visible.
+      // A real input in the paused game is also a return to this page.
+      const interact = (event: Event) => {
+        if (event.isTrusted) foreground();
+      };
+      window.addEventListener("pointerdown", interact, true);
+      window.addEventListener("keydown", interact, true);
+    }
+    document.addEventListener("visibilitychange", () => {
+      foreground();
+      refresh();
+    });
+    window.addEventListener("offline", () => refresh());
+    window.addEventListener("online", () => refresh(!!play));
     window.addEventListener("pagehide", () => {
       this.gone = true;
       refresh();
@@ -224,6 +261,7 @@ export class CampusLink {
     window.addEventListener("pageshow", (e) => {
       if (e.persisted) {
         this.gone = false;
+        foreground();
         refresh();
       }
     });
@@ -239,6 +277,7 @@ export class CampusLink {
     else this.disconnect();
   }
   disconnect() {
+    clearTimeout(this.background);
     this.clearReceipts();
     this.cancelMove();
     this.round++;
@@ -260,13 +299,14 @@ export class CampusLink {
     this.disconnect();
     this.watch(wait ? "联机休息中" : "正在重连");
     this.retry = window.setTimeout(
-      () => this.reconnect(),
+      () => this.reconnect(true),
       // Do not reconnect hundreds of tabs within the same second after shedding.
       Math.max(wait, this.backoff) + Math.random() * (wait ? 12000 : Math.min(this.backoff, 8000)),
     );
     this.backoff = Math.min(this.backoff * 2, 30000);
   }
-  async reconnect() {
+  async reconnect(retry = false) {
+    if (this.inactive) return;
     if (!this.enabled || this.gone || document.hidden || !navigator.onLine) {
       this.disconnect();
       return;
@@ -277,20 +317,26 @@ export class CampusLink {
     const ticket = ++this.round;
     try {
       const url = new URL(livePath, location.origin);
-      const session = await fetch(new URL("session", url), {
-        method: "POST",
-        credentials: "same-origin",
-        cache: "no-store",
-        // The cookie travels in the headers. The socket sends our profile in
-        // hello, so the session need not queue another body behind map assets.
-        headers: {
-          Prefer: "return=minimal",
-          ...(this.initialName && { "Content-Type": "application/json" }),
-        },
-        body: this.initialName ? JSON.stringify({ name: this.initialName }) : undefined,
-        priority: "high",
-        signal: AbortSignal.timeout(20000),
-      });
+      const join = () =>
+        fetch(new URL("session", url), {
+          method: "POST",
+          credentials: "same-origin",
+          cache: "no-store",
+          // The cookie travels in the headers. The socket sends our profile in
+          // hello, so the session need not queue another body behind map assets.
+          headers: {
+            Prefer: "return=minimal",
+            ...(this.initialName && { "Content-Type": "application/json" }),
+          },
+          body: this.initialName ? JSON.stringify({ name: this.initialName }) : undefined,
+          priority: "high",
+          signal: AbortSignal.timeout(20000),
+        });
+      // Serialize creation of a new browser profile on simultaneous first visits.
+      const session =
+        this.play && !this.me && navigator.locks
+          ? await navigator.locks.request(this.preferences, join)
+          : await join();
       // Older releases send JSON. Drain it without delaying the upgrade or
       // retrying a successful session if only that unused body times out.
       if (session.body) void session.arrayBuffer().catch(() => {});
@@ -302,9 +348,11 @@ export class CampusLink {
         return this.again(ticket, session.status === 503 ? wait : 0);
       }
       url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
-      const socket = (this.socket = new WebSocket(new URL("live", url)));
+      const live = new URL("live", url);
+      if (this.play && retry) live.searchParams.set("retry", "1");
+      const socket = (this.socket = new WebSocket(live));
       this.retry = window.setTimeout(() => this.again(ticket), 12000);
-      socket.onmessage = ({ data }) => {
+      socket.onmessage = async ({ data }) => {
         if (ticket !== this.round) return;
         const msg: Down = JSON.parse(data);
         switch (msg.type) {
@@ -312,6 +360,11 @@ export class CampusLink {
             this.world = false;
             this.initialName = undefined;
             clearTimeout(this.retry);
+            if (this.play) {
+              await this.play.resume(() => ticket === this.round);
+              if (ticket !== this.round) return;
+            }
+            this.canStore = true;
             this.connected = true;
             this.status = "在线";
             this.count = msg.count;
@@ -399,8 +452,11 @@ export class CampusLink {
       socket.onclose = (e) => {
         if (ticket !== this.round) return;
         if (e.code === 4002) {
+          this.inactive = !!this.play;
+          this.canStore = !this.inactive;
           this.disconnect();
           this.watch("另一页在线");
+          this.play?.pause();
           return;
         }
         this.again(ticket, e.code === 4013 ? 30000 : 0);

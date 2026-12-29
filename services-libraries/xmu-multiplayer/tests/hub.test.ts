@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Guest } from "../src/social-presence";
 import { startHub, type CampusId } from "../src/social-hub";
 import type { Down, Motion, Person, Up } from "../src/social-protocol";
 
@@ -36,12 +37,12 @@ function server() {
       headers: { host, origin: "https://" + host, cookie },
     });
   }
-  async function player(id: CampusId) {
+  async function player(id: CampusId, resume?: string) {
     const host = domain(id);
-    const session = await request(id);
+    const session = await request(id, "session", resume);
     expect(session.status).toBe(200);
     const profile: Person = await session.json();
-    const cookie = session.headers.get("set-cookie")!.split(";")[0]!;
+    const cookie = resume ?? session.headers.get("set-cookie")!.split(";")[0]!;
     const frames: Down[] = [];
     const socket = new WebSocket(endpoint.replace(/^http/, "ws") + "live", {
       headers: { host, origin: "https://" + host, cookie },
@@ -68,7 +69,7 @@ function server() {
     expect(hello.me).toEqual(profile);
     send({ type: "choose", list: { pins: [], hidden: [] }, chat: "open", pause: true });
     send({ type: "move", pose });
-    return { profile, frames, socket, wait, send };
+    return { profile, frames, socket, wait, send, cookie };
   }
   async function close() {
     for (const ws of sockets) ws.close();
@@ -77,6 +78,67 @@ function server() {
   }
   return { hub, request, directory, player, endpoint, close };
 }
+
+test("a new Siming login uses the same seat, retries and other campuses cannot take it", async () => {
+  const t = server();
+  try {
+    const closed = (socket: WebSocket) =>
+      new Promise<number>((resolve) =>
+        socket.addEventListener("close", (e) => resolve(e.code), { once: true }),
+      );
+    for (const campus of campuses) {
+      const original = await t.player(campus);
+      const host = domain(campus);
+      const cookie = original.cookie;
+      const session = await t.request(campus, "session", cookie);
+      expect(session.headers.has("X-Campus-Playing")).toBe(false);
+      expect(await session.json()).toEqual(original.profile);
+      const duplicate = new WebSocket(
+        t.endpoint.replace(/^http/, "ws") + (campus === "siming" ? "live?retry=1" : "live"),
+        {
+          headers: { host, origin: "https://" + host, cookie },
+        },
+      );
+      expect(await closed(duplicate)).toBe(4002);
+      expect(original.socket.readyState).toBe(WebSocket.OPEN);
+      if (campus !== "siming") continue;
+      const viewer = await t.player("siming");
+      const id = original.profile.id;
+      await viewer.wait("peers", (m) => m.actors.some((p) => p.id === id));
+      const room = t.hub.campus;
+      const before = room.active.get(id)!;
+      // A failed upgrade must leave the previous owner in control.
+      const blocked: number[] = [];
+      const failed = new Guest(
+        before.me,
+        () => false,
+        (code) => blocked.push(code),
+      );
+      expect(room.arrive(failed, Date.now(), true)).toBeUndefined();
+      expect(blocked).toEqual([4013]);
+      expect(original.socket.readyState).toBe(WebSocket.OPEN);
+      expect(room.active.get(id)).toBe(before);
+      before.lastChat = Date.now();
+      const oldClose = closed(original.socket);
+      const next = await t.player("siming", cookie);
+      expect(await oldClose).toBe(4002);
+      expect((await next.wait("hello")).count).toBe(2);
+      expect(next.profile).toEqual(original.profile);
+      expect(room.active.get(id)).toBe(before);
+      expect(room.active.size).toBe(2);
+      expect(before.pose).toEqual(pose);
+      expect(before.lastChat).toBeFinite();
+      await next.wait("peers", (m) => m.actors.some((p) => p.id === viewer.profile.id));
+      next.send({ type: "move", pose: { ...pose, x: pose.x + 1 } });
+      await viewer.wait("steps", (m) => m.updates.some(([, x]) => x === pose.x + 1));
+      expect(viewer.frames.filter((m) => m.type === "peers" && m.actors.length !== 1)).toEqual([]);
+      expect(room.active.get(id)).toBe(before);
+      expect(room.active.size).toBe(2);
+    }
+  } finally {
+    await t.close();
+  }
+});
 
 test("Siming world chat reaches 98 readers without expanding actors or private chat and switches at 100", async () => {
   const t = server();

@@ -45,8 +45,8 @@ export class Guest {
   readonly sightings = new Map<string, number>();
   constructor(
     readonly me: Person,
-    readonly output: Send,
-    readonly close: (code: number, reason: string) => void,
+    public output: Send,
+    public close: (code: number, reason: string) => void,
   ) {}
   tell(frame: Down) {
     this.output(JSON.stringify(frame));
