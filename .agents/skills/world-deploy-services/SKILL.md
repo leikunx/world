@@ -28,6 +28,8 @@ Track publication to GitHub and activation in production separately. A user can 
 
 Every registered owner uses the same [private Blob cache](../../../deployment/docs/azure-blob.md#adding-a-service). A named deployment includes routine cache use, checks and a compatible in-place worker refresh when required. Registering a site alone requires no worker change or new approval. Keep infrastructure, permissions and other sites outside the requested scope.
 
+For each owner, [match the archive and installed worker](../../../deployment/docs/azure-blob.md#archive-size-and-worker-identity) before uploading. The compressed ceiling is 128 MiB. Archives over 32 MiB require the current worker. For smaller archives an explicitly pinned, verified v1 installation can continue serving the same wire format. Honor any restriction on replacing or restarting the cache unit.
+
 ## Evolution Contract
 
 Keep results and proposals in private goal state. Change routing only after a later run establishes a measurable improvement or a stable safety or operational requirement. Record the trigger, change, evidence, scope and rollback condition in the task record and [evolution log](references/evolution-log.md). Validate the two routes and incoming links before relying on changes. This entry grants no additional authority.

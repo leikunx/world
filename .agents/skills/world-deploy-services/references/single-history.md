@@ -54,10 +54,14 @@ Earlier Zhangzhou and Suzhou trials qualified temporary HTTPS uploads. Those mea
 - **Scope** — Applies to a standalone service and to each selected owner in a group. Authorization remains specific to the operation and service.
 - **Rollback condition** — A mismatched baseline, target, archive or receipt stops transfer. Reconcile the active release with the recorded state and use the site's compatible rollback only when authorized.
 
+## Larger archives and the previous worker
+
+The 32 MiB limit rejected larger deltas and 128 one-MiB indexes would overflow the bounded SSH plan. [Choose the format and worker](../../../../deployment/docs/azure-blob.md#archive-size-and-worker-identity) by compressed length for every owner. [Offline capacity tests](../../../../deployment/scripts/tests/archive-capacity.test.py) cover the earlier worker identity and wire bytes, the exact 128 MiB boundary, native replay and the bounded preparation request. Keep full readback, qualification, staging and rollback gates. If verification fails, reconcile the pinned installation and original logs. A restored v1-only worker accepts at most 32 MiB.
+
 ## Full packages and recovery across nine services
 
-- Full Siming, Zhangzhou and Malaysia packages exceeded the original 16 MiB ceiling. The [Blob protocol](../../../../deployment/scripts/blob-protocol.py) and the private stage now accept up to 32 MiB, retaining the bounded SSH request, CPU quota, 1 MiB pieces and receipt deadlines.
-- [Local transport tests](../../../../deployment/scripts/tests/blob-delivery.test.py) verify the whole 32 MiB exchange and reject an extra byte. [Coordinator tests](../../../../deployment/scripts/tests/blob-deploy.test.py) check all owners, including busy locks, stage mismatches and a lost SSH response. The original command and recovery must acquire the same exclusive promotion reservation.
+- Full Siming, Zhangzhou and Malaysia packages exceeded the original 16 MiB ceiling. The v1 [Blob protocol](../../../../deployment/scripts/blob-protocol.py) and the private stage then accepted up to 32 MiB, retaining the bounded SSH request, CPU quota, 1 MiB pieces and receipt deadlines.
+- [Local transport tests](../../../../deployment/scripts/tests/blob-delivery.test.py) covered the v1 boundary and rejection of an extra byte. [Coordinator tests](../../../../deployment/scripts/tests/blob-deploy.test.py) check all owners, including busy locks, stage mismatches and a lost SSH response. The original command and recovery must acquire the same exclusive promotion reservation.
 - A changed worker requires fresh network qualification. See the current [shared cache procedure](../../../../deployment/docs/azure-blob.md#adding-a-service) for upgrade scope. Stop on a failed limit, receipt or version check. Follow [recovery](../../../../deployment/docs/azure-blob.md#status-cleanup-and-recovery) and leave an uncertain reservation intact.
 
 ## Builder connections

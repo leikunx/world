@@ -4,7 +4,10 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import subprocess
+
+RX = runpy.run_path(str(Path(__file__).with_name("receive-release.py")))
 
 
 def require(ok, reason):
@@ -108,7 +111,7 @@ def build_proof(archive, expected):
     checksum = archive.with_name(archive.name + ".sha256")
     require(checksum.is_file() and not checksum.is_symlink() and
             checksum.read_text() == f'{expected["sha256"]}  {archive.name}\n' and
-            not archive.is_symlink() and sha256(archive.read_bytes()).hexdigest() == expected["sha256"],
+            RX["archive_digest"](archive) == expected["sha256"],
             "Package changed after replay")
     return sha256(proof).hexdigest()
 

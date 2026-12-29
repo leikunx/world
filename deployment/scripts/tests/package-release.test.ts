@@ -6,7 +6,7 @@ import { packGeometry } from "../../../services/world-xmu/source-code/frontend-w
 import { works } from "../../../services/world-xmu/source-code/development-automation/recordings";
 import { requireLocalBuild } from "../local-build";
 import { checkRevision, checkSimingFileCount } from "../package-release";
-import { writeArchive } from "../release-archive";
+import { checkArchiveSize, writeArchive } from "../release-archive";
 import {
   cleanup,
   commit,
@@ -25,6 +25,13 @@ import {
 } from "./package-release-fixture";
 
 afterEach(cleanup);
+
+test("the shared archive ceiling applies to the compressed file, inclusive", () => {
+  for (const size of [1, 33_554_431, 33_554_432, 33_554_433, 134_217_728])
+    expect(() => checkArchiveSize(size)).not.toThrow();
+  for (const size of [-1, 0, NaN, 134_217_729])
+    expect(() => checkArchiveSize(size)).toThrow("128 MiB");
+});
 
 function createTestLink(target: string, link: string) {
   try {

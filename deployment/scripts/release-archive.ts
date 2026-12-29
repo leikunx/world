@@ -105,6 +105,11 @@ export const releaseNames = [
 ] as const;
 export type ReleaseName = (typeof releaseNames)[number];
 
+export function checkArchiveSize(size: number) {
+  if (!Number.isSafeInteger(size) || size <= 0 || size > 128 * 1024 * 1024)
+    throw new Error("Expected a nonempty release archive of at most 128 MiB");
+}
+
 export async function writeArchive(
   contents: Contents,
   epoch: number,
@@ -132,6 +137,7 @@ export async function writeArchive(
       createGzip({ level: 6 }),
       createWriteStream(tmp),
     );
+    checkArchiveSize(lstatSync(tmp).size);
     const hash = createHash("sha256");
     for await (const chunk of createReadStream(tmp)) hash.update(chunk);
     const digest = hash.digest("hex");

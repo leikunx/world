@@ -52,8 +52,8 @@ class ImportTests(unittest.TestCase):
                  control="ssh", worker=version,
                  previous=spec["previous"], siming=spec["siming"], site=spec["site"], mode="cache", trials=1),
             dict(state="sending", **receipt),
-            dict(state="receipt", **receipt, **common, style="pipeline", tailSeconds=.5, totalSeconds=6,
-                 withinTen=True, withinOne=True, guest=dict(state="cached", **receipt, **common)),
+            dict(state="receipt", **receipt, **common, style="pipeline", tailSeconds=.5, totalSeconds=6, parts=1,
+                 withinTen=True, withinOne=True, guest=dict(state="cached", **receipt, **common, partRequests=1)),
             dict(state="confirmed", count=1, allWithinLimit=True),
         ]
         with tempfile.TemporaryDirectory() as t:
@@ -83,20 +83,25 @@ class ImportTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check()
             for changed in (rows[:-1], rows + rows[-1:], rows[:-1] + [dict(rows[-1], state="uncertain")],
-                            rows[:2] + [dict(rows[2], totalSeconds=11), rows[3]]):
+                            rows[:2] + [dict(rows[2], totalSeconds=11), rows[3]],
+                            rows[:2] + [dict(rows[2], parts=True), rows[3]],
+                            rows[:2] + [dict(rows[2], parts=2), rows[3]],
+                            rows[:2] + [dict(rows[2], guest=dict(rows[2]["guest"], partRequests=True)), rows[3]],
+                            rows[:2] + [dict(rows[2], guest=dict(rows[2]["guest"], partRequests=2)), rows[3]]):
                 save(changed)
                 with self.assertRaises(ValueError):
                     check()
 
-    def run_import(self, base, data, service, failure=""):
-        spec = plan(data, service)
+    def run_import(self, base, data, service, failure="", *, cached=None, spec=None):
+        spec = spec or plan(data, service)
         root = base / service
         root.mkdir()
-        cache = base / "isolated-cache"
-        cache.mkdir()
+        cache = cached or base / "isolated-cache"
         src = cache / spec["digest"]
-        src.write_bytes(data if failure != "hash" else bytes(len(data)))
-        src.chmod(0o600)
+        if cached is None:
+            cache.mkdir()
+            src.write_bytes(data if failure != "hash" else bytes(len(data)))
+            src.chmod(0o600)
         if failure == "symlink":
             target = base / "untrusted"
             src.rename(target)

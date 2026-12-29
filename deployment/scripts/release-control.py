@@ -176,14 +176,18 @@ class Delivery:
                 (expected == "none" or HEX.fullmatch(expected)) and revision != expected,
                 "Pass full Git IDs, or none on the first install")
         require(isinstance(archive, Path) and archive.name == f"{service}-{revision}.tar.gz" and archive.is_file()
-                and not archive.is_symlink() and 0 < archive.stat().st_size <= RX["MAX_BYTES"],
-                f"Expected a regular {label} archive, at most 32 MiB")
-        data = archive.read_bytes()
+                and not archive.is_symlink(), f"Expected a regular {label} archive")
+        size = archive.stat().st_size
+        require(0 < size <= RX["MAX_BYTES"], f"Expected a {label} archive of at most 128 MiB")
+        with archive.open("rb") as source:
+            data = source.read(size + 1)
+        require(len(data) == size, "Archive size changed")
         self.sha = digest(data)
         check = archive.with_name(archive.name + ".sha256")
         require(check.is_file() and not check.is_symlink() and check.read_text() == f"{self.sha}  {archive.name}\n",
                 "Archive checksum mismatch")
-        self.parts = [data[i:i + PART] for i in range(0, len(data), PART)]
+        self.data = data
+        self.parts = COMMON["stage_parts"](data)
         self.revision, self.expected, self.siming = revision, expected, siming
         self.start = prefix + f'stage="$base/.transfer-{self.sha}"\n'
         self.guard = f'test "$(readlink /srv/world/services/world-xmu)" = /srv/world/releases/world-xmu/{siming}\n'
@@ -218,9 +222,11 @@ fi
 if [[ ! -e "$stage" && ! -L "$stage" ]]; then echo STAGE_ABSENT; exit 0; fi
 {self.lock}
 """
-        for n, part in enumerate(self.parts):
-            script += f'if [[ ! -f {n:04} || -L {n:04} ]] || ! echo "{digest(part)}  {n:04}" | sha256sum -c --quiet -; then echo "MISSING {n}"; fi\n'
-        return script + 'echo STATUS_OK' + END
+        return script + COMMON["stage_checks"](self.parts) + """
+for ((i=0; i<${#bits}; i++)); do
+  if [[ "${bits:i:1}" != 1 ]]; then echo "MISSING $i"; fi
+done
+echo STATUS_OK""" + END
 
     def receivers(self):
         if self.service == MINGDE:
@@ -235,8 +241,7 @@ if [[ ! -e "$stage" && ! -L "$stage" ]]; then echo STAGE_ABSENT; exit 0; fi
 work=$(mktemp -d "$base/.activate-XXXXXXXX")
 trap 'python3 -I -B -c "import shutil,sys;shutil.rmtree(sys.argv[1])" "$work"' EXIT
 """
-        for n, part in enumerate(self.parts):
-            script += f'test -f {n:04} && test ! -L {n:04} || exit 1\necho "{digest(part)}  {n:04}" | sha256sum -c --quiet -\n'
+        script += COMMON["stage_checks"](self.parts) + '[[ "$bits" != *[!1]* ]] || exit 1\n'
         files = " ".join(f"{i:04}" for i in range(len(self.parts)))
         script += f"""cat -- {files} > "$work/release.tar.gz"
 cd "$work"
@@ -369,7 +374,7 @@ def staging_site(target, checkout, previous, candidate):
 
 def reviewed_archive(path, service, revision, previous, siming):
     require(path.is_file() and not path.is_symlink() and 0 < path.stat().st_size <= RX["MAX_BYTES"],
-            "Use a regular release archive up to 32 MiB")
+            "Use a regular release archive up to 128 MiB")
     if service == SIMING:
         require(previous == siming, "Conflicting Siming pins")
         release = XMU["Release"](path, revision, previous)
@@ -377,7 +382,7 @@ def reviewed_archive(path, service, revision, previous, siming):
         release = Delivery(path, revision, previous, siming, service)
     # Check the same bytes the receiver will verify, even if a different
     # service's tarball and checksum were both renamed. No extraction here.
-    data = b"".join(release.parts)
+    data = release.data
     require(digest(data) == release.sha, "Archive changed")
     metadata = {}
     site_target = RX["Target"](service)

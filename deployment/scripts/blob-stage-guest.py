@@ -21,7 +21,7 @@ LOCK = "/run/lock/world-xmu-deploy"
 BLOCK = 128 * 1024
 # This script runs on its own in the privileged import directory. The
 # workstation tests check this bound against the unprivileged worker.
-MAX_BYTES = 32 * 1024 * 1024
+MAX_BYTES = 128 * 1024 * 1024
 
 
 def require(ok, reason):
@@ -80,7 +80,8 @@ def validate(spec):
 
 
 def verify_file(fd, spec):
-    require(os.fstat(fd).st_size == spec["size"], "Wrong stored length")
+    require(type(spec["size"]) is int and 0 < spec["size"] <= MAX_BYTES and
+            os.fstat(fd).st_size == spec["size"], "Wrong stored length")
     hasher = hashlib.sha256()
     for i in range(0, spec["size"], BLOCK):
         hasher.update(os.pread(fd, BLOCK, i))
@@ -98,9 +99,8 @@ def vacant(base, digest):
 
 def stage(fd, spec, base):
     """Atomic, offline-only handoff to the existing status and activation commands."""
-    require(spec["action"] == "stage", "Probe cannot stage a release")
-    verify_file(fd, spec)
     target = base / (validate(spec).prefix + spec["digest"])
+    verify_file(fd, spec)
     vacant(base, spec["digest"])
     with tempfile.TemporaryDirectory(dir=base, prefix=".pending-") as folder:
         for i, offset in enumerate(range(0, spec["size"], BLOCK)):

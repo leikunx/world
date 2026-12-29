@@ -9,11 +9,14 @@ import threading
 import time
 
 CONTAINER = "world-artifacts"
-CHUNK = 1024 * 1024
-PROBE = 10 * CHUNK
-# Full Siming and Zhangzhou builds exceed 16 MiB. At 32 pieces the whole
-# SSH request still fits the relay's 4096 bytes and 3072-byte plan.
-LIMIT = 32 * CHUNK
+MIB = 1024 * 1024
+CHUNK = MIB
+PROBE = 10 * MIB
+# Keep the v1 wire format through 32 MiB, including the 10 MiB probe.
+# Both formats have at most 32 digests in one 3072-byte plan, 4096 bytes
+# including committed indexes and the seal. Piece size is never caller-selected.
+V1_LIMIT = 32 * MIB
+LIMIT = 128 * MIB
 VERSION = "2023-11-03"
 HEX = re.compile("[0-9a-f]{64}")
 URL_PART = re.compile("[a-z0-9][a-z0-9./-]*")
@@ -37,9 +40,16 @@ def encode(obj):
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")
 
 
+def layout(size):
+    require(type(size) is int and 0 < size <= LIMIT, "Invalid archive size (maximum 128 MiB)")
+    return (1, CHUNK) if size <= V1_LIMIT else (2, 4 * MIB)
+
+
 def manifest(service, revision, data):
-    return {"v": 1, "service": service, "revision": revision, "size": len(data), "sha256": sha(data),
-            "chunks": [sha(data[i:i + CHUNK]) for i in range(0, len(data), CHUNK)]}
+    version, piece = layout(len(data))
+    view = memoryview(data)
+    return {"v": version, "service": service, "revision": revision, "size": len(data), "sha256": sha(data),
+            "chunks": [sha(view[i:i + piece]) for i in range(0, len(data), piece)]}
 
 
 def service_key(name):
@@ -53,12 +63,12 @@ def service_key(name):
 def check_manifest(m):
     require(type(m) is dict and set(m) == {"v", "service", "revision", "size", "sha256", "chunks"},
             "Invalid manifest fields")
-    require(type(m["v"]) is int and m["v"] == 1 and service_key(m["service"]), "Unsupported release")
+    n = m["size"]
+    version, piece = layout(n)
+    require(type(m["v"]) is int and m["v"] == version and service_key(m["service"]), "Unsupported release")
     require(re.fullmatch("[a-f0-9]{40}", m["revision"]) and HEX.fullmatch(m["sha256"]),
             "Invalid release ID or digest")
-    n = m["size"]
-    require(type(n) is int and 0 < n <= LIMIT and type(m["chunks"]) is list and
-            len(m["chunks"]) == (n + CHUNK - 1) // CHUNK and
+    require(type(m["chunks"]) is list and len(m["chunks"]) == (n + piece - 1) // piece and
             all(HEX.fullmatch(s) for s in m["chunks"]), "Invalid part list")
 
 

@@ -117,8 +117,8 @@ def make(size=P["PROBE"], mode="probe"):
 def worker(store, root, module=TX):
     """Run the actual command relay and worker using pipes and a private Unix socket pair."""
     @contextmanager
-    def local(account):
-        assert account == store.account
+    def local(selected):
+        assert selected == RUN["delivery_bundle"](store.account)[0]
         if os.name == "nt":
             # Windows select accepts only sockets. Feed the worker the same
             # wire frames directly. The Linux relay is covered by live probes.
@@ -161,6 +161,65 @@ def worker(store, root, module=TX):
 
 
 class Protocol(unittest.TestCase):
+    def setUp(self):
+        env = patch.dict(os.environ)
+        env.start()
+        self.addCleanup(env.stop)
+        os.environ.pop("WORLD_BLOB_WORKER_VERSION", None)
+
+    def test_canonical_versions_and_full_wire_bounds_for_every_owner(self):
+        mib = 1024 * 1024
+        self.assertEqual((P["PROBE"], P["V1_LIMIT"], P["LIMIT"]), (10*mib, 32*mib, 128*mib))
+        sizes = [(1, 1, 1), (10*mib, 1, 10), (32*mib - 1, 1, 32), (32*mib, 1, 32),
+                 (32*mib + 1, 2, 9), (36*mib, 2, 9), (128*mib - 1, 2, 32), (128*mib, 2, 32)]
+        for size, v, count in sizes:
+            self.assertEqual(P["layout"](size), (v, mib if v == 1 else 4*mib))
+            for owner in (*TX["SERVICES"], "world-" + "z"*57):
+                manifest = dict(v=v, revision="f"*40, size=size, service=owner, sha256="e"*64,
+                                chunks=[f"{n:064x}" for n in range(count)])
+                job = dict(mode="cache", manifest=manifest, id="b"*32, sentMs=10**13 - 1)
+                P["validate"](job, now=job["sentMs"])
+                plan = P["encode"](job) + b"\n"
+                indexes = b"".join(f"{n}\n".encode() for n in range(count))
+                self.assertLessEqual(len(plan), 3072)
+                self.assertLessEqual(len(plan + indexes + b"commit\n"), 4096)
+                for change in (dict(v=3-v), dict(v=True), dict(chunks=manifest["chunks"][:-1]),
+                               dict(chunks=manifest["chunks"]+["d"*64]), dict(piece=4*mib)):
+                    with self.assertRaises(ValueError):
+                        P["validate"](dict(job, manifest={**manifest, **change}))
+        for size in (True, False, 0, -1, 128*mib + 1, 128.0*mib):
+            with self.assertRaises(ValueError):
+                P["check_manifest"](dict(manifest, size=size))
+        with self.assertRaisesRegex(ValueError, "test size"):
+            P["validate"](dict(job, mode="probe"))
+
+    def test_legacy_delivery_requires_the_exact_account_bundle_before_any_write(self):
+        account = "exampleaccount"
+        old, files = RUN["bundle"](account, legacy=True)
+        current, installed = RUN["bundle"](account)
+        self.assertNotEqual(old, current)
+        self.assertEqual(files["blob-submit.py"], installed["blob-submit.py"])
+        self.assertEqual(files[RUN["UNIT"]].replace(old.encode(), current.encode()), installed[RUN["UNIT"]])
+        with patch.dict(os.environ, WORLD_BLOB_WORKER_VERSION=old):
+            self.assertEqual(RUN["delivery_bundle"](account, P["V1_LIMIT"]), (old, files))
+            with self.assertRaisesRegex(ValueError, "Unrecognized"):
+                RUN["delivery_bundle"]("differentaccount", 1)
+            with patch.dict(A["CONTROL"], remote=Mock(side_effect=AssertionError)), \
+                    self.assertRaisesRegex(ValueError, "v2 worker"):
+                TX["verify_worker"](account, size=P["V1_LIMIT"]+1)
+            job, data = make(37, "cache")
+            store = Fake()
+            with patch.dict(TX["transfer"].__globals__, channel=Mock(side_effect=AssertionError)), \
+                    self.assertRaisesRegex(ValueError, "changed since preflight"):
+                TX["transfer"](store, job, data, 4, "pipeline", worker=current)
+            self.assertEqual(store.files, {})
+        for value in ("", "f"*64, "old", old+"\n"):
+            with patch.dict(os.environ, WORLD_BLOB_WORKER_VERSION=value), self.assertRaises(ValueError):
+                RUN["delivery_bundle"](account, 1)
+        with patch.object(subprocess, "check_output", return_value=b"changed"), \
+                self.assertRaisesRegex(ValueError, "Unverified legacy"):
+            RUN["bundle"](account, legacy=True)
+
     def test_preflight_reads_both_resources_and_rejects_wrong_region_or_no_identity(self):
         reads = threading.Barrier(2, timeout=3)
         vm = dict(region="southeastasia", kind="SystemAssigned", identity="vm")
@@ -176,6 +235,32 @@ class Protocol(unittest.TestCase):
             vm["identity"] = None
             with self.assertRaisesRegex(ValueError, "identity"):
                 TX["environment"]()
+
+    @unittest.skipIf(os.name == "nt", "The SSH relay uses POSIX file descriptors")
+    def test_relay_and_worker_still_enforce_independent_frame_limits(self):
+        with ExitStack() as stack:
+            sender, source, relay, peer = [stack.enter_context(s) for s in
+                                           (*socket.socketpair(), *socket.socketpair())]
+            sender.sendall(b"x" * 4097)
+            with self.assertRaisesRegex(ValueError, "Oversized request"):
+                RELAY["forward"](relay, source.fileno(), sender.fileno())
+        store = Fake()
+        job, data = make(10, "cache")
+        store.files[P["blob_name"](job, 0)] = data
+        store.files[P["blob_name"](job)] = P["encode"](job["manifest"])
+        for length in (3072, 3073):
+            with self.subTest(length=length), ExitStack() as stack:
+                root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+                client, guest = [stack.enter_context(s) for s in socket.socketpair()]
+                pool = stack.enter_context(ThreadPoolExecutor(4))
+                client.sendall(P["encode"](job).ljust(length-1) + b"\n0\ncommit\n")
+                client.shutdown(socket.SHUT_WR)
+                RX["serve"](store, pool, root, lambda: True, guest)
+                guest.shutdown(socket.SHUT_WR)
+                with client.makefile("rb") as replies:
+                    states = [json.loads(line)["state"] for line in replies]
+                self.assertEqual(states, ["accepted", "first", "cached"] if length == 3072 else ["rejected"])
+                self.assertEqual(bool(list(root.iterdir())), length == 3072)
 
     def test_preflight_failure_never_starts_a_transfer(self):
         ready = threading.Barrier(3, timeout=3)
@@ -220,8 +305,9 @@ class Protocol(unittest.TestCase):
                         if failure == "cpu":
                             raise ValueError("cpu failed")
                 stack.enter_context(worker(store, cache))
-                stack.enter_context(patch.dict(TX["run"].__globals__, environment=lambda: ("store", "region"),
-                                    verify_worker=lambda account: "a"*64, store_for=lambda account: store))
+                stack.enter_context(patch.dict(TX["run"].__globals__, environment=lambda: (store.account, "region"),
+                                    verify_worker=lambda account: RUN["bundle"](account)[0],
+                                    store_for=lambda account: store))
                 stack.enter_context(patch.dict(TX["CONTROL"], cpu=cpu))
                 stack.enter_context(patch("sys.stdout", new=io.StringIO()))
                 args = SimpleNamespace(release_checkout=DIR, trials=1, style="pipeline", streams=2,
@@ -283,7 +369,7 @@ class Protocol(unittest.TestCase):
             self.assertEqual(os.listdir(d), [])
 
     def test_full_campus_archive_fits_the_relay_and_all_private_stages(self):
-        size = 32 * P["CHUNK"]
+        size = 128 * 1024 * 1024
         self.assertEqual(size, P["LIMIT"])
         self.assertEqual(size, TX["CONTROL"]["RX"]["MAX_BYTES"])
         self.assertEqual(size, TX["CONTROL"]["XMU"]["MAX_BYTES"])
@@ -294,7 +380,7 @@ class Protocol(unittest.TestCase):
             self.assertEqual(result["guest"]["partRequests"], 32)
             self.assertEqual(result["guest"]["sha256"], P["sha"](data))
             self.assertEqual((Path(d) / P["sha"](data)).read_bytes(), data)
-        with self.assertRaisesRegex(ValueError, "Invalid part list"):
+        with self.assertRaisesRegex(ValueError, "Invalid archive size"):
             TX["new_job"]("cache", SERVICE, "1" * 40, data + b"x")
 
     def test_ready_pull_and_incremental_reuse_are_exact(self):
@@ -314,13 +400,51 @@ class Protocol(unittest.TestCase):
             result = TX["transfer"](store, next_job, next_data, 3, "ready")
             self.assertEqual(result["uploadedBytes"], 0)
 
+    def test_v2_short_tail_reuse_and_failed_retries_preserve_the_prior_cache(self):
+        store = Fake()
+        job, data = make(P["V1_LIMIT"] + 1, "cache")
+        with tempfile.TemporaryDirectory() as d, worker(store, Path(d)):
+            root = Path(d)
+            first = TX["transfer"](store, job, data, 4, "pipeline")
+            self.assertEqual(first["parts"], 9)
+            changed = data[:-1] + bytes([data[-1] ^ 1])
+            following = TX["new_job"]("cache", SERVICE, "2"*40, changed)
+            result = TX["transfer"](store, following, changed, 4, "pipeline")
+            self.assertEqual((result["uploadedBytes"], result["reusedBytes"]), (1, len(data)-1))
+            expected = {first["sha256"], result["sha256"]}
+            indexes = b"8\n7\n6\n5\n4\n3\n2\n1\n0\ncommit\n"
+            tail = P["blob_name"](job, 8)
+            for fault in ("empty", "long", "digest", "whole", "seal", "timeout", "disconnect"):
+                with self.subTest(fault=fault), ThreadPoolExecutor(4) as pool:
+                    manifest = dict(job["manifest"])
+                    if fault == "whole":
+                        manifest["sha256"] = "0"*64
+                    if fault == "digest":
+                        manifest["chunks"] = manifest["chunks"][:-1] + ["f"*64]
+                    bad = dict(job, manifest=manifest)
+                    objects = {P["blob_name"](bad): P["encode"](manifest)}
+                    if fault in ("empty", "long"):
+                        objects[tail] = b"" if fault == "empty" else b"xx"
+                    if fault == "digest":
+                        objects[P["blob_name"](bad, 8)] = data[-1:]
+                    if fault == "seal":
+                        objects[P["blob_name"](bad)] = b"bad"
+                    with patch.dict(store.files, objects), self.assertRaises(ValueError):
+                        RX["pull"](store, pool, bad, root, lambda: True,
+                                   io.BytesIO(indexes[:-1] if fault == "disconnect" else indexes),
+                                   lambda _: None, timeout=0 if fault == "timeout" else 40)
+                    self.assertEqual(set(os.listdir(root)), expected)
+            self.assertEqual((root / first["sha256"]).read_bytes(), data)
+            self.assertEqual((root / result["sha256"]).read_bytes(), changed)
+
     def test_an_incomplete_or_invalid_signal_never_commits_a_file(self):
         store = Fake()
         job, data = make(P["CHUNK"] + 2, "cache")
         store.files[P["blob_name"](job, 0)] = data[:P["CHUNK"]]
         store.files[P["blob_name"](job, 1)] = data[P["CHUNK"]:]
         store.files[P["blob_name"](job)] = P["encode"](job["manifest"])
-        for lines in (b"0\n", b"0\n0\ncommit\n", b"99\n1\ncommit\n", b"1\n0\n", b"0\n1\ncommit\n1\n"):
+        for lines in (b"0\n", b"0\n0\ncommit\n", b"99\n1\ncommit\n", b"1\n0\n", b"0\n1\ncommit\n1\n",
+                      b"00\n1\ncommit\n", b"-1\n0\ncommit\n", b"100\n1\ncommit\n"):
             with self.subTest(lines=lines), tempfile.TemporaryDirectory() as d, ThreadPoolExecutor(2) as pool:
                 with self.assertRaises(ValueError):
                     RX["pull"](store, pool, job, Path(d), lambda: True, io.BytesIO(lines), lambda row: None)
@@ -631,6 +755,15 @@ class Protocol(unittest.TestCase):
             runs.append(rows)
         result = REPORT["report"](runs)
         self.assertTrue(result["qualified"])
+        old = RUN["bundle"]("store", legacy=True)[0]
+        with patch.dict(os.environ, WORLD_BLOB_WORKER_VERSION=old), ExitStack() as stack:
+            with self.assertRaisesRegex(ValueError, "different worker"):
+                REPORT["report"](runs)
+            for batch in runs:
+                stack.enter_context(patch.dict(batch[0], worker=old))
+            self.assertTrue(REPORT["report"](runs)["qualified"])
+            with patch.dict(runs[-1][0], worker=version), self.assertRaises(ValueError):
+                REPORT["report"](runs)
         self.assertEqual(result["pipeline"]["overlaps"], 10)
         self.assertEqual(result["preflightSeconds"], dict(mean=2.5, slowest=4))
         with patch.dict(runs[0][0], worker="c"*64), self.assertRaisesRegex(ValueError, "different worker"):

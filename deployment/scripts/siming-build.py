@@ -3,7 +3,6 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import datetime, timezone
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -38,9 +37,8 @@ def checked(command, log, *, cwd=ROOT, timeout=600):
 def replay(archive, baseline, revision, folder):
     """No external writes until an independent local reconstruction matches the archive."""
     checksum = archive.with_name(archive.name + ".sha256")
-    require(not archive.is_symlink() and not checksum.is_symlink() and
-            0 < archive.stat().st_size <= 32 * 1024 * 1024, "Unexpected pending archive")
-    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    require(checksum.is_file() and not checksum.is_symlink(), "Unexpected pending checksum")
+    digest = RX["archive_digest"](archive)
     require(checksum.read_text() == f"{digest}  {archive.name}\n", "Pending archive changed")
     folder.mkdir(mode=0o700)
     with archive.open("rb") as source:
@@ -108,7 +106,7 @@ def candidate(args):
                     if wait or check.done():
                         check.result()
                 if wait and not verified:
-                    require(hashlib.sha256(args.archive.read_bytes()).hexdigest() == digest,
+                    require(RX["archive_digest"](args.archive) == digest,
                             "Candidate changed during testing")
                     # Publish only this run's successful local archive. Never replace an earlier one.
                     proof = args.archive.with_name(saved.name + ".sha256")
@@ -151,7 +149,7 @@ def build_reviewed(args):
         digest = gate(wait=True)
     require(review["checkout_id"](root) == args.revision, "Application changed during build")
     receipt = args.archive.with_name(args.archive.name + ".checks.json")
-    require(hashlib.sha256(args.archive.read_bytes()).hexdigest() == digest and
+    require(RX["archive_digest"](args.archive) == digest and
             args.archive.with_name(args.archive.name + ".sha256").read_text()
             == f"{digest}  {args.archive.name}\n", "Archive changed after replay")
     identity = review["build_identity"](args, digest, patch)

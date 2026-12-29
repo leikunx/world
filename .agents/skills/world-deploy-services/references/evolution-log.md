@@ -4,6 +4,10 @@
 
 An application-only workflow cannot authorize Nginx changes. Resolve a single existing owner first and use [the site declaration](../../../../deployment/docs/reviewed-site.md) only for its explicitly approved primary file. [Offline tests](../../../../deployment/scripts/tests/site-release.test.py) exercise two owners, undeclared differences and withdrawal. If ownership, scope or recovery is uncertain, stop writes and reconcile the exact operation. Keep unchanged sites and coordinated releases on their existing paths.
 
+## Bound larger releases across service owners
+
+The [delivery procedure](../single.md#same-region-blob-delivery) now covers compressed archives up to 128 MiB for one owner or each member of a group. The [capacity record](single-history.md#larger-archives-and-the-previous-worker) documents the transport and preparation limits, offline checks and worker rollback boundary. Stop if the installed identity, size, receipt or authorization differs.
+
 ## Shared deployment CPU limit
 
 The requested single-CPU cap for transient deployment processes is 80% across the inventory. [One definition](../../../../deployment/scripts/world-ssh.py) covers private staging, the standalone receivers, the prepared Siming switch and their checks. The rollback examples use the same limit. [Staging tests](../../../../deployment/scripts/tests/blob-stage.test.py) and [receiver tests](../../../../deployment/scripts/tests/release-control.test.py) verify the generated commands. The separate Blob worker and application limits stay in effect. Pause on degraded health or excess host load and reconcile before continuing. Restore the previous deployment limits if a confirmed regression requires it.

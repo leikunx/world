@@ -57,16 +57,18 @@ class Release:
         require(path.name == f"world-xmu-{revision}.tar.gz" and
                 not path.is_symlink() and path.is_file(), "Expected a regular Siming archive")
         size = path.stat().st_size
-        require(0 < size <= MAX_BYTES, "Expected a nonempty Siming archive of at most 32 MiB")
+        require(0 < size <= MAX_BYTES, "Expected a nonempty Siming archive of at most 128 MiB")
         checksum = path.with_name(path.name + ".sha256")
         require(checksum.is_file() and not checksum.is_symlink(), "Missing checksum")
         proof = checksum.read_text()
         self.sha = proof[:64]
-        data = path.read_bytes()
+        with path.open("rb") as source:
+            data = source.read(size + 1)
         require(len(data) == size and digest(data) == self.sha and proof == f"{self.sha}  {path.name}\n",
                 "Archive checksum mismatch")
         self.revision, self.expected = revision, expected
-        self.parts = [data[i:i + PART] for i in range(0, len(data), PART)]
+        self.data = data
+        self.parts = TX["stage_parts"](data)
         self.start = f"""#!/bin/bash
 set -euo pipefail
 test "$(hostname -s)" = {VM}
@@ -115,11 +117,7 @@ if [[ ! -e "$stage" && ! -L "$stage" ]]; then
   bits={'0' * len(self.parts)}
 else
 {self.lock}"""
-        for i, data in enumerate(self.parts):
-            script += f"""if [[ ! -e {i:04} && ! -L {i:04} ]]; then bits+=0
-elif [[ -f {i:04} && ! -L {i:04} ]] && echo '{digest(data)}  {i:04}' | sha256sum -c --status -; then bits+=1
-else bits+=X; fi
-"""
+        script += TX["stage_checks"](self.parts)
         return script + f"""fi
 echo "PARTS $bits"
 echo 'END {self.sha}'""" + END
@@ -138,15 +136,9 @@ echo 'END {self.sha}'""" + END
         return info
 
     def verify_parts(self, cleanup=False):
-        body = ""
-        for i, data in enumerate(self.parts):
-            check = f"""test -f {i:04} && test ! -L {i:04} || exit 1
-echo '{digest(data)}  {i:04}' | sha256sum -c --quiet -
-"""
-            if cleanup:
-                check = f"if [[ -e {i:04} || -L {i:04} ]]; then\n{check}fi\n"
-            body += check
-        return body
+        # A previous cleanup may already have removed matching blocks.
+        invalid = "*[!01]*" if cleanup else "*[!1]*"
+        return TX["stage_checks"](self.parts) + f'[[ "$bits" != {invalid} ]] || exit 1\n'
 
     @property
     def files(self):

@@ -58,6 +58,9 @@ STATIC = re.compile(
     r"[\w-]+-[\w-]{8}\.(?:css|js)(?:\.gz|\.br)?)", re.ASCII
 )
 MIB = 1024 * 1024
+# This receiver is shipped standalone. Bound compressed bytes separately
+# from the entry, per-file and 768 MiB expanded release budgets.
+MAX_BYTES = 128 * MIB
 BLOCK = 512
 ZERO = bytes(BLOCK)
 
@@ -104,12 +107,23 @@ def copy_hash(source, size, target=None):
     return digest.hexdigest()
 
 
+def archive_digest(path):
+    """Recheck a workstation artifact without buffering the whole archive."""
+    require(path.is_file() and not path.is_symlink(), "Expected a regular release archive")
+    with path.open("rb") as source:
+        size = os.fstat(source.fileno()).st_size
+        require(0 < size <= MAX_BYTES, "Invalid compressed archive size")
+        actual = copy_hash(source, size)
+        require(not source.read(1), "Archive changed during verification")
+        return actual
+
+
 def snapshot(path, checksum, destination):
     # Do not reopen an upload that the unprivileged transfer user can change.
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     with os.fdopen(fd, "rb") as source:
         info = os.fstat(fd)
-        require(stat.S_ISREG(info.st_mode) and 0 < info.st_size <= 512 * MIB, "Invalid upload")
+        require(stat.S_ISREG(info.st_mode) and 0 < info.st_size <= MAX_BYTES, "Invalid upload")
         actual = copy_hash(source, info.st_size, destination)
         require(not source.read(1) and actual == checksum, "Archive SHA-256 mismatch")
     destination.seek(0)
@@ -215,6 +229,9 @@ def unpack(archive, stage, revision, old=None, *, accepts=allowed, check=validat
     # Only the packager's short-name POSIX regular files are valid. Read each
     # header before its body, so even a PAX or sparse header cannot allocate
     # unbounded metadata. No archive path is passed to extract()/extractall().
+    # Offline replay calls unpack directly, without the upload snapshot.
+    require(0 < archive.seek(0, os.SEEK_END) <= MAX_BYTES, "Invalid compressed archive size")
+    archive.seek(0)
     digests = {}
     total = 0
     epoch = None

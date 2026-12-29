@@ -1,5 +1,7 @@
 """Pinned SSH control for World. Release bytes travel through Blob Storage."""
+import base64
 from contextlib import contextmanager
+from hashlib import sha256
 import os
 if os.name != "nt":
     import fcntl
@@ -36,6 +38,45 @@ if (( usage >= 7000 )); then
     echo "High VM CPU. Pause deployment and check the live service." >&2
     exit 1
 fi
+"""
+
+
+def stage_parts(data):
+    # Keep a single immutable workstation snapshot, including for a full archive.
+    view = memoryview(data)
+    return [view[i:i + PART] for i in range(0, len(data), PART)]
+
+
+def stage_checks(parts):
+    """One verifier and at most 43,692 ASCII bytes for the 1,024 SHA-256s.
+
+    The fixed heredoc leaves the original stdin free for the final decision.
+    Only the local hashes and lengths enter the program, never a remote path.
+    """
+    checks = base64.b64encode(b"".join(sha256(data).digest() for data in parts)).decode("ascii")
+    return f"""bits=$(python3 -I -B - <<'WORLD_PARTS'
+import base64, hashlib, os, stat
+checks = base64.b64decode("{checks}", validate=True)
+def check(i):
+    name = f"{{i:04}}"
+    size = {PART} if i < {len(parts)-1} else {len(parts[-1])}
+    try:
+        info = os.lstat(name)
+    except FileNotFoundError:
+        return "0"
+    if not stat.S_ISREG(info.st_mode) or info.st_size != size:
+        return "X"
+    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as src:
+        if not os.path.samestat(info, os.fstat(fd)):
+            return "X"
+        block = src.read(size + 1)
+    expected = checks[32*i:32*i+32]
+    return "1" if len(block) == size and hashlib.sha256(block).digest() == expected else "X"
+print("".join(check(i) for i in range({len(parts)})))
+WORLD_PARTS
+)
+test "${{#bits}}" -eq {len(parts)}
 """
 
 

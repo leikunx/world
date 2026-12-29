@@ -38,7 +38,7 @@ def report(runs):
         if identity is None:
             identity = actual
             manager = runpy.run_path(str(Path(__file__).with_name("manage-blob-worker.py")))
-            require(first["worker"] == manager["bundle"](first["account"])[0],
+            require(first["worker"] == manager["delivery_bundle"](first["account"], P["PROBE"])[0],
                     "The benchmark used a different worker. Check the installed version.")
         if "preflightSeconds" in first:
             require(0 < first["preflightSeconds"] < float("inf"), "Invalid preflight timing")

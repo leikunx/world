@@ -39,6 +39,7 @@ mv() { [[ $1 == -T && $2 == -- ]] && command mv "$3" "$4"; }
 systemctl() { [[ $* == 'is-active --quiet nginx' || $* == 'is-active --quiet world-xmu' ]]; }
 flock() { [[ $* == '-n 8' ]]; }
 python3() {
+    if [[ $3 == - ]]; then command python3 "$@"; return; fi
     if [[ $3 == -c ]]; then return 0; fi  # TemporaryDirectory cleans up.
     [[ $1 == -I && $2 == -B && $3 == "$work/receive-zhangzhou.py" ]]
     [[ $4 == "$work/release.tar.gz" && $5 == "$sha" && $6 == "$rev" && $7 == "$expected" ]]
@@ -78,7 +79,7 @@ class Transfer(unittest.TestCase):
         self.activated = root / "activated"
         tools = root / "tools"
         tools.mkdir()
-        for tool in "base64 cat cmp grep ln mkdir mktemp mv readlink realpath rm rmdir sha256sum stat".split():
+        for tool in "base64 cat cmp grep ln mkdir mktemp mv python3 readlink realpath rm rmdir sha256sum stat".split():
             (tools / tool).symlink_to(shutil.which(tool))
 
     def guest(self, script, busy=(10, 25, 35), *, fail=False, expected="none"):
@@ -318,6 +319,11 @@ class Review(unittest.TestCase):
             self.assertEqual(target.host, inventory["services"][service]["hostname"])
             site = tx.ROOT / "nginx-routing/nginx/sites-available" / target.host
             self.assertEqual(tx.reviewed_site(target), SHA(site.read_bytes()))
+            job, _ = plan(b"stage", service=service)
+            self.assertEqual(RX["validate"](dict(job, size=134217728)).name, service)
+            for size in (0, True, 134217729):
+                with self.assertRaisesRegex(ValueError, "object size"):
+                    RX["validate"](dict(job, size=size))
 
     def test_every_release_unit_uses_the_same_single_cpu_limit(self):
         with tempfile.TemporaryDirectory() as tmp:

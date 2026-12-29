@@ -58,7 +58,30 @@ python3 -I -B deployment/scripts/blob-storage.py
 python3 -I -B deployment/scripts/manage-blob-worker.py version
 ```
 
-Compare the local worker version with `WORKER_VERSION` from status. Require an active, enabled service. The sender verifies the installed files, systemd unit and versioned socket over SSH before sending any bytes. This also establishes the reusable connection. The storage check verifies the dedicated account, private container and scoped roles. The account uses authenticated public Azure HTTPS endpoints. Private Link requires its own network design.
+Compare the local worker version with `WORKER_VERSION` from status. Use the [compatible worker](#archive-size-and-worker-identity) for the whole attempt. Require an active, enabled service. The sender verifies the installed files, systemd unit and versioned socket over SSH before sending any bytes. This also establishes the reusable connection. The storage check verifies the dedicated account, private container and scoped roles. The account uses authenticated public Azure HTTPS endpoints. Private Link requires its own network design.
+
+## Archive size and worker identity
+
+The compressed `.tar.gz` must contain 1 through **134,217,728 bytes**. A full build and a delta use the same limit for every owner. Prefer a verified delta. The workstation selects the only permitted manifest layout from the exact byte length.
+
+| Compressed bytes | Manifest | Blob pieces | Compatible cache |
+| --- | --- | --- | --- |
+| 1–33,554,432, including the 10 MiB probe | v1 | 1 MiB | Current or pinned previous worker |
+| 33,554,433–134,217,728 | v2 | 4 MiB | Current worker only |
+
+The last piece may be shorter. Both formats use at most 32 indexes (0–31), one plan of at most 3,072 bytes and at most 4,096 input bytes including indexes and seal. The storage namespace and content addresses stay unchanged. The private stage retains its 128 KiB blocks. One bounded checksum list covers up to 1,024 blocks, including the prepared switch. Entry counts, per-resource limits and the 768 MiB unpacked ceiling apply independently.
+
+Use `python3 -IB deployment/scripts/manage-blob-worker.py version` locally for the current digest and `version --legacy` for the reviewed v1-only installation. The latter reads four pinned Git blobs from local history and verifies their SHA-256 hashes. Keep a complete tool checkout. The default selects the current worker. Only for a confirmed matching previous installation and an archive through 32 MiB, use the following in the same shell as qualification, transfer, journal checks and recovery. Set `INSTALLED` from the independently verified status.
+
+```bash
+test "$INSTALLED" = "$(python3 -IB deployment/scripts/manage-blob-worker.py version --legacy)"
+export WORLD_BLOB_WORKER_VERSION="$INSTALLED"
+python3 -IB deployment/scripts/manage-blob-worker.py verify
+```
+
+`verify` is read-only over pinned SSH. It checks the selected account-specific files, active unit copy, enabled state and versioned socket. An unknown digest, incompatible size or failed check stops delivery. Never retry with another identity or split a release across cache jobs. For the current worker unset `WORLD_BLOB_WORKER_VERSION` in a fresh attempt and repeat verification. Changing a pin cannot convert a prior qualification or receipt.
+
+For local regression on a POSIX workstation run `python3 -IB deployment/scripts/tests/archive-capacity.test.py` and `python3 -IB deployment/scripts/tests/blob-delivery.test.py`. The first uses an isolated Blob directory and real Unix sockets. Its measured process memory and timings do not qualify a VM or network.
 
 ## Adding a service
 
@@ -71,7 +94,7 @@ A request to deploy a named site covers use and qualification of this shared cac
 ## How the transfer works
 
 1. Build locally. [package-world.ts](../scripts/package-world.ts) installs only the pending services, runs one scoped root `bun run build:dev` and collects independent packages. Repeat `--service NAME` for each pending owner. Use `--all` only for an explicit full rollout where every owner needs a new package. An optional `--previous service=directory` must point to the verified previous service build including `dist/client/assets`. The receiver reuses only byte-identical assets and checks the reconstructed release.
-2. [send-blob.py](../scripts/send-blob.py) checks GitHub main, the live pins, target, package identity, public health and CPU for a real release. It uploads immutable 1 MiB Blobs in parallel. Matching pieces can be reused within that service. Concurrent writes cannot replace existing objects. A stalled connection has a 2.75-second socket timeout. After a connection failure, the sender checks the object and retries a missing conditional write once. It records `retriedObjects`, `slowestPartSeconds` and `attemptedPutBytes`, including the manifest and retries. These retries remain inside the original timer. SSH commands are never retried automatically.
+2. [send-blob.py](../scripts/send-blob.py) checks GitHub main, the live pins, target, package identity, public health and CPU for a real release. It uploads immutable [1 or 4 MiB pieces](#archive-size-and-worker-identity) in parallel. Matching pieces can be reused within that service. Concurrent writes cannot replace existing objects. A stalled connection has a 2.75-second socket timeout. After a connection failure, the sender checks the object and retries a missing conditional write once. It records `retriedObjects`, `slowestPartSeconds` and `attemptedPutBytes`, including the manifest and retries. These retries remain inside the original timer. SSH commands are never retried automatically.
 3. In `pipeline` mode SSH sends a bounded plan immediately and each index after its Blob is committed. The [worker](../scripts/blob-worker.py) fetches just those pieces using the VM's managed identity. The publisher sends a seal after committing the manifest last. For a probe only, `ready` mode opens SSH during upload and sends the plan only once everything is ready. No per-part shell command or storage queue is needed. On the next request after 30 seconds of inactivity the worker opens a fresh storage connection. If Azure closes an earlier connection, the worker can retry a single interrupted GET once. Authentication and certificate failures stop the job.
 4. The worker verifies every piece and reads back the complete SHA-256 after `fsync`. Readback overlaps final manifest delivery. A matching manifest, size and checksum are required before atomic cache publication. A probe discards the file. The workstation checks the receipt on the same SSH session.
 5. [stage-blob.py](../scripts/stage-blob.py) imports the cache entry through a separate trusted SSH command. It rechecks the live pins, site receipt, host, lock, digest and CPU. It uses a private file descriptor to prepare the existing 128 KiB staged layout. The normal receiver handles activation and rollback with the shared release lock. Time these operations separately from payload delivery.
@@ -111,7 +134,7 @@ Require `qualified: true` and confirm the worker digest, account, service and re
 | `triggerToReceiptSeconds` | Signal to verified reply over SSH, at most one second in `ready` mode |
 | `lastDataToReceiptSeconds` | Last payload part through manifest publication and receipt |
 | `tailSeconds` | Final manifest acknowledgment to verified receipt, at most one second in `pipeline` mode |
-| `totalSeconds` | Upload start to verified receipt on one monotonic clock, at most 10 seconds for 10 MiB |
+| `totalSeconds` | Upload start to verified receipt on one monotonic clock, at most 10 seconds for every probe or release |
 
 ## Check one Siming change on a moving main
 
@@ -229,7 +252,7 @@ Run [status or cleanup](#status-cleanup-and-recovery) with the same `common` arg
 
 For published Siming applications use [the fixed revision and review records](#deploy-a-published-siming-application) above. The commands below cover the other service owners with their existing exact main requirement.
 
-Check scope, live site, CPU, free space, private stage, links, receipts and rollback target. Set `SERVICE` to the exact inventory name and use full Git IDs for `REVISION`, `PREVIOUS` and `SIMING`. For Siming the two live pins must match. Require a locally replayed archive up to 32 MiB. Prefer a delta from the verified installed tree. If the archive exceeds this limit or the site differs from its receipt or candidate, stop and reconcile the package or site before any switch.
+Check scope, live site, CPU, free space, private stage, links, receipts and rollback target. Set `SERVICE` to the exact inventory name and use full Git IDs for `REVISION`, `PREVIOUS` and `SIMING`. For Siming the two live pins must match. Require a locally replayed archive [within the selected worker's limit](#archive-size-and-worker-identity). Prefer a delta from the verified installed tree. If the archive exceeds this limit or the site differs from its receipt or candidate, stop and reconcile the package or site before any switch.
 
 For an authorized first installation of a service other than Siming, use a full archive and `PREVIOUS=none` only after [preparing the challenge site](zhangzhou.md#prepare-a-first-installation) with the selected hostname. Under the VM release lock verify absence of the service, related links, receipt, unit, port listener and hook. Prepare the empty, root-owned `/srv/world/releases/$SERVICE` directory with mode 0755. The staging check accepts only the dedicated HTTP challenge block. The activation script checks the certificate, service and port again. Never interpret a failed health check as an empty site.
 
@@ -276,9 +299,11 @@ fi
 
 Authorized setup uses a dedicated Standard LRS StorageV2 account with HTTPS and Entra ID. Select a unique `WORLD_BLOB_ACCOUNT` for initial provisioning. `blob-storage.py --apply` enables the system-assigned identity when needed. It grants the VM Storage Blob Data Reader and the publisher Storage Blob Data Contributor at the private `world-artifacts` container. Verify both identities, the subscription, region and role propagation. No queue permissions are required.
 
-The digest covers the protocol, relay, worker and account-specific systemd unit. It is independent of the production inventory. Migrate a legacy fixed-list installation once using the [shared cache procedure](#adding-a-service). Verify the installed digest before changing it and skip installation when it matches. Keep the 32 MiB archive bound, 10 MiB probes, 10-second total and one-second final receipt limits. Prefer incremental packages when the previous bytes are verified.
+The digest covers the protocol, relay, worker and account-specific systemd unit. It is independent of the production inventory. Migrate a legacy fixed-list installation once using the [shared cache procedure](#adding-a-service). Verify the installed digest before changing it and skip installation when it matches. Keep the 128 MiB archive ceiling, 10 MiB probes, 10-second total and one-second final receipt limits. The isolated cache still allows 256 MiB including the incoming file and requires free space greater than that budget plus the incoming size. A 128 MiB transfer requires at most 128 MiB retained and more than 384 MiB free, plus space for private staging, extraction and rollback.
 
 Inspect with `python3 -I -B deployment/scripts/manage-blob-worker.py status`. On an approved first install use `install --expected none`. For an update, replace `none` with the installed worker digest. Use `version` to compute the local identity. To restore a compatible installed version use `restore --expected "$ACTIVE_WORKER" --restore-version "$PREVIOUS_WORKER"`. A failed start restores the prior unit or removes a first installation.
+
+The v2 update changes `blob-protocol.py` and `blob-worker.py`. It also installs the unchanged `blob-submit.py` and a generated `world-blob-pull.service` under `/opt/world-blob/<digest>/`. The unit contains the new digest and executable path. Verify authorization for replacing `/etc/systemd/system/world-blob-pull.service`, reloading systemd, enabling and restarting this cache service and restoring it if needed. A restriction on unit changes blocks this update. Keep the prior version directory. Exclude other transfers and use the locked manager. After update or restoration recheck status, select the matching digest, run `verify` and [qualify again](#measure-before-rollout) including the idle check. Stop and reconcile an uncertain outcome.
 
 The dynamic worker listens only on a private Unix socket in `/run/world-blob`. It accepts the local SSH relay from the verified installation. No cloud polling or public worker port is needed. The unit excludes application directories and Nginx, checks guest CPU and uses idle scheduling with a 96 MiB memory limit. Its sustained budget is 3% of one core with a maximum of 200 ms per one-second scheduling period for short bursts. All services use [shared transient deployment limits](../scripts/world-ssh.py) for staging, activation, verification, cleanup and rollback. Each such unit has `CPUQuota=80%` of one CPU with nice 19 and idle I/O. The worker budget, application units and host load checks apply independently.
 

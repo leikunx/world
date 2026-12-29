@@ -71,18 +71,22 @@ def checked_receipt(path, spec, account, region):
             "No confirmed cache result")
     start, request, receipt, end = rows
     # Bind the SSH receipt to the reviewed worker installation.
-    version = runpy.run_path(str(HERE / "manage-blob-worker.py"))["bundle"](account)[0]
+    version = runpy.run_path(str(HERE / "manage-blob-worker.py"))["delivery_bundle"](account, spec["size"])[0]
     require(start.get("control") == "ssh" and start.get("worker") == version,
             "Reconcile the worker version and SSH cache receipt")
     common = dict(service=spec["service"], revision=spec["revision"])
     identity = dict(sha256=spec["digest"], bytes=spec["size"], id=request["id"])
+    _, piece = P["layout"](spec["size"])
+    count = (spec["size"] + piece - 1) // piece
     require(start["style"] == "pipeline", "Only streaming cache receipts can stage")
     latency = receipt["tailSeconds"]
     require(start.items() >= dict(common, mode="cache", trials=1, account=account, region=region,
                                   previous=spec["previous"], siming=spec["siming"], site=spec["site"]).items()
+            and all(type(row.get("bytes")) is int for row in (request, receipt, receipt["guest"]))
+            and type(receipt.get("parts")) is int and type(receipt["guest"].get("partRequests")) is int
             and request.items() >= identity.items()
-            and receipt.items() >= dict(identity, **common, withinTen=True, withinOne=True).items()
-            and receipt["guest"].items() >= dict(identity, **common, state="cached").items()
+            and receipt.items() >= dict(identity, **common, parts=count, withinTen=True, withinOne=True).items()
+            and receipt["guest"].items() >= dict(identity, **common, state="cached", partRequests=count).items()
             and receipt["style"] == start["style"] and 0 < receipt["totalSeconds"] <= 10
             and 0 <= latency <= 1
             and end.get("allWithinLimit") is True and end.get("count") == 1,

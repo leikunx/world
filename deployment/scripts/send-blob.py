@@ -134,10 +134,10 @@ def store_for(account):
     return Publisher(account, lambda: credential["token"])
 
 
-def verify_worker(account):
+def verify_worker(account, *, size=None):
     """Check the installed relay before uploading anything and reuse this SSH connection."""
     manager = runpy.run_path(str(HERE / "manage-blob-worker.py"))
-    version, files = manager["bundle"](account)
+    version, files = manager["delivery_bundle"](account, size)
     marker = "READY " + version
     checks = "".join(f"{P['sha'](contents)}  {name}\n" for name, contents in files.items())
     body = f"""#!/bin/bash
@@ -146,6 +146,7 @@ test "$(hostname -s)" = vm-world-leikunx
 cd /opt/world-blob/{version}
 test "$(pwd -P)" = /opt/world-blob/{version}
 systemctl is-active --quiet world-blob-pull.service
+systemctl is-enabled --quiet world-blob-pull.service
 test -S /run/world-blob/{version}.sock
 cmp -s world-blob-pull.service /etc/systemd/system/world-blob-pull.service
 sha256sum --check --status <<'HASHES'
@@ -161,10 +162,10 @@ echo '{marker}'
 
 
 @contextmanager
-def channel(account):
+def channel(version):
     # The digest selects a root-owned, versioned executable and its local
     # socket. No job fields, credentials or archive data appear in argv.
-    version = runpy.run_path(str(HERE / "manage-blob-worker.py"))["bundle"](account)[0]
+    require(P["HEX"].fullmatch(version), "Invalid worker version")
     command = A["CONTROL"]["ssh_command"](
         'test "$(hostname -s)" = vm-world-leikunx && echo WORLD_CHANNEL_READY && '
         'exec sudo -n /usr/bin/python3 -I -B '
@@ -209,9 +210,10 @@ def read_replies(source, job):
             require(type(i) is int and 0 <= i < len(m["chunks"]) and row["sha256"] == m["chunks"][i],
                     "Invalid first write")
         elif stage != "accepted":
-            require(row["sha256"] == m["sha256"] and row["bytes"] == m["size"] and
+            require(row["sha256"] == m["sha256"] and type(row["bytes"]) is int and row["bytes"] == m["size"] and
                     row["service"] == m["service"] and row["revision"] == m["revision"] and
-                    row["partRequests"] == len(m["chunks"]) and 0 < row["pullSeconds"] < 60,
+                    type(row["partRequests"]) is int and row["partRequests"] == len(m["chunks"]) and
+                    0 < row["pullSeconds"] < 60,
                     "Inconsistent VM receipt")
         replies.append(time.monotonic())
     return row, replies
@@ -230,9 +232,10 @@ def guest_clock():
     raise TimeoutError("No precise VM clock sample")
 
 
-def transfer(store, job, data, streams, style, *, report=None, pool=None):
+def transfer(store, job, data, streams, style, *, report=None, pool=None, worker=None):
     """Signal the plan at startup, then send only committed indexes and a final seal."""
     m = P["validate"](job)
+    _, piece = P["layout"](m["size"])
     registered(m["service"])
     probe = job["mode"] == "probe"
     require(style in ("pipeline", "ready") and 1 <= streams <= 8, "Unknown transfer mode")
@@ -243,7 +246,7 @@ def transfer(store, job, data, streams, style, *, report=None, pool=None):
     mutex = threading.Lock()
     def put(index):
         name = P["blob_name"](job, index)
-        part = P["encode"](m) if index is None else data[index * CHUNK:(index + 1) * CHUNK]
+        part = P["encode"](m) if index is None else data[index * piece:(index + 1) * piece]
         before = time.monotonic()
         if index is not None:
             with mutex:
@@ -269,12 +272,15 @@ def transfer(store, job, data, streams, style, *, report=None, pool=None):
         size = 0
         count = len(m["chunks"])
         started = time.monotonic()
+        version = runpy.run_path(str(HERE / "manage-blob-worker.py"))["delivery_bundle"](
+            store.account, len(data))[0]
+        require(worker is None or worker == version, "Worker changed since preflight")
         # Start the SSH session in parallel with DNS, TLS and the first PUTs.
         # The reader runs concurrently so first-write evidence has a client timestamp.
         uploads = nullcontext(pool) if pool is not None else ThreadPoolExecutor(max_workers=streams)
         with ThreadPoolExecutor(max_workers=1) as reader, uploads as workers:
             tasks = [workers.submit(put, i) for i in range(count)] if style == "ready" else []
-            with channel(store.account) as (tx, rx):
+            with channel(version) as (tx, rx):
                 replies = reader.submit(read_replies, rx, job)
                 if style == "pipeline":
                     sent = trigger()
@@ -402,7 +408,8 @@ def run(args, probe, release, *, planned=None):
     # No data or job leaves the workstation until all three checks succeed.
     # A slow SSH handshake can overlap the Entra and Azure Monitor requests.
     with ThreadPoolExecutor(max_workers=2) as pool:
-        check = pool.submit(verify_worker, account)
+        check = (pool.submit(verify_worker, account) if probe else
+                 pool.submit(verify_worker, account, size=args.archive.stat().st_size))
         publisher = pool.submit(store_for, account)
         if probe:
             CONTROL["cpu"]()
@@ -443,7 +450,8 @@ def run(args, probe, release, *, planned=None):
                     data = os.urandom(P["PROBE"])
                 job = new_job(args.mode, args.service, revision, data)
                 journal.write("sending", id=job["id"], sha256=job["manifest"]["sha256"], bytes=len(data))
-                result = transfer(store, job, data, args.streams, args.style, report=record, pool=pool)
+                result = transfer(store, job, data, args.streams, args.style, report=record, pool=pool,
+                                  worker=version)
                 store.close()
                 results.append(result)
             if probe:

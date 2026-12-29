@@ -32,11 +32,18 @@ mv() { [[ $1 == -T && $2 == -- ]] && command mv "$3" "$4"; }
 systemctl() { [[ $* == 'is-active --quiet nginx' || $* == 'is-active --quiet world-xmu' ]]; }
 flock() { [[ $* == '-n 8' || $* == '-n 9' ]]; }
 python3() {
+    if [[ $3 == - ]]; then command python3 "$@"; return; fi
     if [[ $3 == -c ]]; then return 0; fi
     [[ $1 == -I && $2 == -B && $3 == "$work/receive-release.py" ]]
     [[ $4 == "$work/release.tar.gz" && $5 == "$sha" && $6 == "$rev" && $7 == "$old" ]]
     cmp "$4" "$archive"
     cmp "$3" "$scripts/receive-release.py"
+    if [[ $# == 9 ]]; then
+        [[ $8 == --await-main && $9 == "$installer" ]] || exit 1
+        command python3 -I -B "$sandbox/received.py" "${@:3}"
+        return
+    fi
+    [[ $# == 7 ]] || exit 1
     ln -sfn "$base/$7" "$current-previous"
     ln -sfn "$base/$6" "$current"
     mkdir -p "$base/.deploy/$6"
@@ -69,7 +76,7 @@ class Transfer(unittest.TestCase):
         (root / "lock").touch()
         tools = root / "tools"
         tools.mkdir()
-        for tool in "base64 cat cmp ln mkdir mktemp mv readlink realpath rm rmdir sha256sum stat".split():
+        for tool in "base64 cat cmp ln mkdir mktemp mv python3 readlink realpath rm rmdir sha256sum stat".split():
             (tools / tool).symlink_to(shutil.which(tool))
 
     def guest(self, script, *, fail=False, busy=3):
@@ -125,10 +132,19 @@ class Transfer(unittest.TestCase):
             (self.stage / "0000").write_bytes(d.parts[0])
             self.assertEqual(status()["PARTS"], "10")
             self.guest(d.activate()[0], fail=True)
-            (self.stage / "0001").write_bytes(b"wrong")
+            tail = self.stage / "0001"
+            for invalid in (b"wrong", b"fail", b"tai"):
+                tail.write_bytes(invalid)
+                self.assertEqual(status()["PARTS"], "1X")
+                self.guest(d.activate()[0], fail=True)
+            tail.unlink()
+            sibling = self.root / "tail"
+            sibling.write_bytes(d.parts[1])
+            tail.symlink_to(sibling)
             self.assertEqual(status()["PARTS"], "1X")
             self.guest(d.activate()[0], fail=True)
-            (self.stage / "0001").write_bytes(d.parts[1])
+            tail.unlink()
+            tail.write_bytes(d.parts[1])
             self.assertEqual(status()["PARTS"], "11")
             self.guest(d.activate()[0], fail=True, busy=70)
             self.assertEqual(self.link.readlink(), self.base / OLD)
@@ -139,6 +155,10 @@ class Transfer(unittest.TestCase):
             self.assertEqual(info["PREVIOUS"], tx.BASE + "/" + OLD)
             self.assertEqual(info["PARTS"], "11")
             self.guest(d.activate()[0], fail=True)
+            tail.write_bytes(b"fail")
+            self.guest(d.clean()[0], fail=True)
+            self.assertTrue((self.stage / "0000").exists())
+            tail.unlink()  # Recovery after an interrupted cleanup.
             tx.dispatch(d, self.journal, "clean", *d.clean())
             self.assertFalse(self.stage.exists())
             self.assertEqual(status()["PARTS"], "00")

@@ -18,7 +18,7 @@ P = runpy.run_path(str(Path(__file__).with_name("blob-protocol.py")))
 require = P["require"]
 ROOT = Path("/var/lib/world-blob")
 BUDGET = 256 * 1024 * 1024
-PART = P["CHUNK"]
+READ_BLOCK = P["CHUNK"]
 
 
 class ManagedIdentity:
@@ -90,8 +90,8 @@ class Share:
 def digest(fd, size):
     require(os.fstat(fd).st_size == size, "Wrong cache length")
     h = hashlib.sha256()
-    for offset in range(0, size, PART):
-        h.update(os.pread(fd, PART, offset))
+    for offset in range(0, size, READ_BLOCK):
+        h.update(os.pread(fd, READ_BLOCK, offset))
     return h.hexdigest()
 
 
@@ -121,6 +121,7 @@ def pull(store, pool, job, root, guard, source, notify, *, timeout=40):
     m = P["validate"](job, now=received_ms)
     require(guard(), "CPU guard")
     n, expected = m["size"], m["sha256"]
+    _, piece = P["layout"](n)
     reserve(root, n)
     deadline = start + timeout
     temporary = job["mode"] == "probe"
@@ -135,11 +136,11 @@ def pull(store, pool, job, root, guard, source, notify, *, timeout=40):
     def fetch(i):
         nonlocal first
         require(time.monotonic() < deadline and guard(), "Pull expired or VM busy")
-        count = min(PART, n - i * PART)
+        count = min(piece, n - i * piece)
         data = store.get(P["blob_name"](job, i), count)
         require(data is not None and len(data) == count and P["sha"](data) == m["chunks"][i],
                 "Missing or invalid committed part")
-        require(os.pwrite(fd, data, i * PART) == count, "Short cache write")
+        require(os.pwrite(fd, data, i * piece) == count, "Short cache write")
         with mutex:
             if first is None:
                 first = time.monotonic()
