@@ -133,6 +133,18 @@ server {
     }
     # The companion resolves an authenticated player only on loopback.
     location = /api/account/member { return 404; }
+    # Session reads must not redirect to /api/account/. Keep the 8 KiB default.
+    location = /api/account {
+        proxy_pass http://127.0.0.1:3022;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Connection "";
+        proxy_set_header Authorization "";
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_intercept_errors off;
+        access_log off;
+    }
     location ^~ /api/account/ {
         # A complete personal stamp book can exceed the 8 KiB guest limit.
         client_max_body_size 96k;

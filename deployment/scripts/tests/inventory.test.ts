@@ -116,9 +116,20 @@ test("production keeps static and anonymous telemetry traffic outside the Bun AP
     join(root, "nginx-routing/nginx/sites-available", service!.hostname),
   ).text();
   expect(config).toContain("root " + service!.staticRoot + ";");
-  expect(config.match(/proxy_pass http:\/\/127\.0\.0\.1:/g)).toHaveLength(6);
   expect(config).toContain("client_max_body_size 8k;");
   expect(config).toContain("location = /api/account/member { return 404; }");
+  // Without an exact match the slash-terminated proxy redirects session reads.
+  const game = config.split(/server \{\s+listen 443 ssl http2;/)[1]!;
+  const account = game.match(/^\s*location = \/api\/account \{([^}]*)\}/m)?.[1] ?? "";
+  expect(account).toContain("proxy_pass http://127.0.0.1:3022;");
+  expect(account).not.toMatch(/client_max_body_size|proxy_set_header Cookie|return |rewrite /);
+  expect(account).toContain('proxy_set_header Authorization "";');
+  expect(account).toContain("proxy_set_header Host $host;");
+  expect(account).toContain("proxy_set_header X-Real-IP $remote_addr;");
+  expect(account).toContain("proxy_set_header X-Forwarded-Proto $scheme;");
+  expect(account).toContain("proxy_intercept_errors off;");
+  expect(account).toContain("access_log off;");
+  expect(config.match(/proxy_pass http:\/\/127\.0\.0\.1:/g)).toHaveLength(7);
   const accounts = config.split("location ^~ /api/account/ {")[1]!.split("}")[0]!;
   expect(accounts).toContain("client_max_body_size 96k;");
   expect(accounts).toContain("proxy_pass http://127.0.0.1:3022;");
@@ -172,6 +183,7 @@ test("one static issue board exposes the public list and details, without game s
   expect(board).toContain("location ~ ^/api/issues(/[1-9][0-9]*(/images/[1-6](/thumb)?)?)?$");
   expect(board).toContain("if ($request_method !~ ^(GET|HEAD)$) { return 405; }");
   expect(board).not.toContain("/api/save");
+  expect(board).not.toContain("/api/account");
   expect(board).not.toContain("location ^~ /api/");
   expect(board).not.toContain("_telemetry");
   expect(board).not.toContain("/api/submit_issue");
