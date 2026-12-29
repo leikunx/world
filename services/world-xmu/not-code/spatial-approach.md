@@ -65,6 +65,25 @@
 - (13.5, 308.8) 在跑道轮廓外，仍有矩形支撑 14.278。此处[地形网格](../source-code/frontend-web-ux/src/pages/home/sports-edge.ts)相对地面下移 0.034，首面为 14.226，差 +0.052。不要将矩形支撑范围直接当成红道范围。
 - (10, 286.6) 在跑道内，支撑 14.338，首面 14.393，差约 −0.055。与[白色弧线](../source-code/frontend-web-ux/src/pages/home/haiyun-sports.ts)高出地面 0.055 的配置相符。这个方向与压顶缝相反，单列以免混作踏面缺失。
 
+### 直道起段的窄缝
+
+[质检复现](haiyun-track-contact.md)沿弯道外、树池和板缝检查。另在 [84d7f4d8b](https://github.com/leikunx/world/commit/84d7f4d8bd619f7167fe178469d501a03606ed6d) 查蓝绿带起段。两条边界来自[既有带状铺面](../source-code/frontend-web-ux/src/pages/home/haiyun-approach.ts)与[跑道外圈](../data/osm/recreation.json) r20294581。沿 u 增大方向，带的边在 8.95，跑道在 v = 268 的近边为 9.006336。到 v ≈ 274.8096 才相交。此段外圈为直线，两边之间的三角形平面面积约 0.1918 平方游戏米。该值只描述两种铺面轮廓之间的间隔。下方仍有地面，不能按此面积认定超差或跌落范围。
+
+沿 u = 8.975，至 v ≈ 271.7877 才进入跑道。v 为 269 时脚下 14.278，首面 14.226717，差 +0.051283。v 为 270 时仍在跑道外，差已收小到 +0.038169。v 为 272 时在跑道内，差 +0.005920。两侧各取一条平行对照线。每条线从 v = 268.2 到 273.4，反向交换端点，只在起点放置一次。两档汇总和最差帧一致。
+
+| 固定 u | 正向超差帧 | 反向超差帧 | 最长连续超差帧 | 双向最大绝对差 |
+| ------ | ---------: | ---------: | -------------: | -------------: |
+| 8.930  |       0/78 |       0/78 |              0 |        0.01050 |
+| 8.975  |      43/78 |      40/78 |             22 |        0.05200 |
+| 9.015  |       0/78 |       0/78 |              0 |        0.01200 |
+
+[窄缝复查](../source-code/terrain/tests/spatial-track-strip.mjs)以游戏 60 Hz 行走，两档共 12 段 936 帧。相邻脚高差都小于 0.00414，未重定位。每帧自脚底上方 0.56 向下查 2.5，另在三条线上各查三个定点，以完整递归射线核对首面。差值取脚高减首面高。与质检复现一样，按未取整绝对差严格小于 0.04 判断。程序发现超差会返回 1，所列版本有超差。单元测试只核对截线计算和判定规则，不能替代场景复查。带边 8.95 是复查用的固定旧边界，若铺面改变，需同时核对新边界和旧位置。
+
+```sh
+bun --no-env-file run source-code/terrain/tests/spatial-track-strip.mjs
+bun --no-env-file test ./source-code/terrain/tests/spatial-track-strip.test.mjs
+```
+
 ## 离线复验
 
 在 `services/world-xmu` 使用 Bun 1.4.2。先运行[坐标和读数测试](../source-code/terrain/tests/spatial-approach.test.mjs)，再用[接触点检查](../source-code/terrain/tests/spatial-approach-probe.mjs)取得当前场景的 JSON。脚本在内存组装测试场景，不读取玩家存档。用精确 u,v 复算，表中显示位数不作误差限值。
