@@ -68,3 +68,36 @@ test("each attempt uses its own route, radius, limit and clock", () => {
   expect(race.active).toBe(false);
   expect(race.elapsed(6000)).toBe(0.2);
 });
+
+test("the countdown rounds up and schedules the next second from the current clock", () => {
+  const run = new CheckpointRun(500, course);
+  expect(run.countdown(500)).toEqual({ seconds: 12, delayMs: 1000 });
+  expect(run.countdown(515.625)).toEqual({ seconds: 12, delayMs: 987.375 });
+  expect(run.countdown(750)).toEqual({ seconds: 12, delayMs: 753 });
+  expect(run.countdown(1499.5)).toEqual({ seconds: 12, delayMs: 16 });
+  expect(run.countdown(1500)).toEqual({ seconds: 11, delayMs: 1000 });
+  expect(run.countdown(1501)).toEqual({ seconds: 11, delayMs: 1000 });
+  expect(run.countdown(1625)).toEqual({ seconds: 11, delayMs: 878 });
+  expect(run.countdown(12375)).toEqual({ seconds: 1, delayMs: 128 });
+});
+
+test("a paused display stays fixed until active time advances again", () => {
+  const run = new CheckpointRun(0, { ...course, seconds: 3.5 });
+  run.pause(250);
+  expect(run.countdown(9000)).toEqual({ seconds: 4, delayMs: 253 });
+  run.resume(9000);
+  expect(run.countdown(9000)).toEqual({ seconds: 4, delayMs: 253 });
+  expect(run.advance(first, 9250)).toBe("pass");
+  expect(run.countdown(9250)).toEqual({ seconds: 3, delayMs: 1000 });
+});
+
+test("reading an expired countdown leaves the deadline decision to the run", () => {
+  const run = new CheckpointRun(100, course);
+  expect(run.countdown(12099.5)).toEqual({ seconds: 1, delayMs: 16 });
+  expect(run.countdown(12100)).toBeUndefined();
+  expect(run.countdown(12400)).toBeUndefined();
+  expect(run.active).toBe(true);
+  expect(run.advance(first, 12400)).toBe("expired");
+  expect(run.index).toBe(0);
+  expect(run.elapsed(12500)).toBe(12.3);
+});

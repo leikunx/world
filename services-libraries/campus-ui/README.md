@@ -139,6 +139,8 @@ Supply the route in visit order, a time limit in seconds and a radius in map uni
 
 Only the next gate counts. Reaching its boundary is enough. At the deadline, expiry takes priority over arrival. An update returns `"pass"` for an intermediate gate, `"finish"` at the last one, `"expired"` on timeout or `undefined` without a change. After a finish or timeout, use a new run for the next attempt. Keep records, controls and feedback in the service.
 
+For a live attempt, `run.countdown(now)` returns `seconds` rounded up for display and `delayMs` until the next update. The delay targets three milliseconds past the next boundary and stays between 16 and 1,000 milliseconds. An elapsed deadline returns `undefined` without changing the run. Keep the timer in the service, clear it on pause or exit, and reschedule from the current clock after resuming. A paused reading stays fixed.
+
 ## Look around the scene
 
 ```ts

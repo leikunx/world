@@ -29,7 +29,7 @@ import {
 } from "./ui";
 import { atDoor } from "./entrance-floor";
 import { elevation } from "./elevation";
-import { Run, gates, seconds, isProgress, shuttle, type JourneyData } from "./journeys";
+import { Run, gates, isProgress, shuttle, type JourneyData } from "./journeys";
 import { traveler, openingActor } from "./traveler";
 import { radar } from "./radar";
 import type { World, Action } from "./campus";
@@ -197,13 +197,10 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
   function schedule() {
     clearTimeout(clock);
     if (!run?.active) return;
-    const left = seconds - run.elapsed(performance.now());
-    if (left <= 0) return finish(false);
-    task("南门计时　" + (run.index + 1) + "/3 · " + Math.ceil(left) + " 秒");
-    clock = window.setTimeout(
-      schedule,
-      Math.min(1000, Math.max(16, (left - Math.ceil(left) + 1) * 1000 + 3)),
-    );
+    const tick = run.countdown(performance.now());
+    if (!tick) return finish(false);
+    task("南门计时　" + (run.index + 1) + "/3 · " + tick.seconds + " 秒");
+    clock = window.setTimeout(schedule, tick.delayMs);
   }
   function finish(success: boolean) {
     if (!run) return;

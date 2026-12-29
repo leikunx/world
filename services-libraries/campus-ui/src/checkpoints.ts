@@ -18,6 +18,15 @@ export class CheckpointRun {
     return (this.accumulated + (this.since == null ? 0 : Math.max(0, now - this.since))) / 1000;
   }
 
+  countdown(now: number) {
+    const left = this.#course.seconds - this.elapsed(now);
+    if (left <= 0) return;
+    const seconds = Math.ceil(left);
+    // Aim just past the next second boundary and avoid a tight loop near it.
+    const delayMs = Math.min(1000, Math.max(16, (left - seconds + 1) * 1000 + 3));
+    return { seconds, delayMs };
+  }
+
   pause(now: number) {
     if (this.since == null) return;
     this.accumulated += Math.max(0, now - this.since);

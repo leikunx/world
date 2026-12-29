@@ -16,15 +16,7 @@ import { add, button, byId as el, closeSheet, icon, modal, openSheet, toast, wri
 import { storage, persist } from "./preferences";
 import { credits } from "./credits";
 import { elevation, loadPaths } from "./elevation";
-import {
-  Run,
-  gates,
-  seconds,
-  isProgress,
-  mergeProgress,
-  shuttle,
-  type JourneyData,
-} from "./journeys";
+import { Run, gates, isProgress, mergeProgress, shuttle, type JourneyData } from "./journeys";
 import { traveler, openingActor } from "./traveler";
 import { radar } from "./radar";
 import { loadRadar, radarImage } from "./resources";
@@ -166,13 +158,10 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
   function schedule() {
     clearTimeout(clock);
     if (!run?.active) return;
-    const left = seconds - run.elapsed(performance.now());
-    if (left <= 0) return finish(false);
-    task("南门计时　" + (run.index + 1) + " / 3　·　" + Math.ceil(left) + " 秒");
-    clock = window.setTimeout(
-      schedule,
-      Math.min(1000, Math.max(16, (left - Math.ceil(left) + 1) * 1000 + 3)),
-    );
+    const tick = run.countdown(performance.now());
+    if (!tick) return finish(false);
+    task("南门计时　" + (run.index + 1) + " / 3　·　" + tick.seconds + " 秒");
+    clock = window.setTimeout(schedule, tick.delayMs);
   }
   function finish(success: boolean) {
     if (!run) return;
