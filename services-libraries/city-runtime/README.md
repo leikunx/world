@@ -225,3 +225,23 @@ const release = bindMapGestures(field, view, redraw);
 The view accepts pixel deltas in `move(dx, dy)` and a factor and field-relative anchor in `zoom(factor, x, y)`. Keep scale limits, world bounds, keyboard shortcuts and painting in the service. The field captures up to two pointers. A drag pans the map and a pinch zooms around the other pointer. The wheel handler prevents native scrolling.
 
 Losing pointer capture removes the pointer. If the map also ends drags directly on release and cancellation, assign `field.onpointerup = field.onpointercancel = release`. Other maps can ignore the return value.
+
+## Connect the city page
+
+Import the page controls in the entry script. Keep the scene behind its existing dynamic import. The getter may return `undefined` while the map is open or the game is loading.
+
+```ts
+import { createCityPage, pageElement } from "@libraries/city-runtime/page";
+
+const { notice, failure, fly } = createCityPage(() => game, {
+  failed: "Street view unavailable",
+  retry: "Reload",
+  aerial: "View from above",
+  ground: "Return to ground",
+});
+pageElement("aerial").onclick = fly;
+```
+
+Use the `notice`, `waiting` and `aerial` element IDs from the city page styles. A new notice replaces the previous 3.2-second timer. Pass an initial load error to `failure` to log it and offer a page reload. Use `notice` for a failed trip when the current scene is still playable.
+
+The scene decides whether to switch views. Its `aerial()` result after `toggle()` controls the page state and the button's accessible name, pressed state and V shortcut hint. Bind the same callback to the scene's keyboard action.

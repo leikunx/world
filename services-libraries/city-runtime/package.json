@@ -24,7 +24,8 @@
     "./water": "./src/water.ts",
     "./workshop": "./src/workshop.ts",
     "./map-selection": "./src/map-selection.ts",
-    "./map-gestures": "./src/map-gestures.ts"
+    "./map-gestures": "./src/map-gestures.ts",
+    "./page": "./src/page.ts"
   },
   "files": [
     "src",

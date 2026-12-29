@@ -1,23 +1,15 @@
 import { startTelemetry } from "@libraries/telemetry";
+import { createCityPage, pageElement as ui } from "@libraries/city-runtime/page";
 import "@libraries/city-runtime/cockpit.css";
 import { findPlace, localName, nearest, poseOf, type Place } from "./geography";
 import { arrive } from "./arrival";
 import { gateSide, inTown, stopAt } from "./region/stops";
 import { resume } from "./persistence";
 const session = resume(location.search);
-const ui = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const atlas = ui<HTMLDialogElement>("atlas"),
   guide = ui<HTMLDialogElement>("guide");
 const paused = ui<HTMLDialogElement>("paused");
 const mapRoute = location.pathname.startsWith("/map");
-let timer = 0;
-function notice(message: string) {
-  const target = ui("notice");
-  target.textContent = message;
-  target.hidden = false;
-  clearTimeout(timer);
-  timer = window.setTimeout(() => (target.hidden = true), 3200);
-}
 const p = session.pose;
 let last: string | undefined;
 function locationLabel() {
@@ -54,6 +46,12 @@ function label() {
 type Game = Awaited<ReturnType<typeof import("./scene").play>>;
 let game: Game | undefined,
   loading = false;
+const { notice, failure, fly } = createCityPage(() => game, {
+  failed: "街景载入失败",
+  retry: "重新载入",
+  aerial: "俯瞰",
+  ground: "回到地面",
+});
 const active = () =>
   !atlas.open &&
   !guide.open &&
@@ -97,27 +95,6 @@ async function start() {
     loading = false;
     game?.start();
   }
-}
-function failure(error: unknown) {
-  console.error(error);
-  const target = ui("waiting");
-  target.hidden = false;
-  target.textContent = "街景载入失败";
-  const retry = document.createElement("button");
-  retry.textContent = "重新载入";
-  retry.onclick = () => location.reload();
-  target.append(retry);
-}
-function fly() {
-  if (!game) return;
-  game.toggle();
-  const flag = game.aerial();
-  document.documentElement.dataset.aerial = String(flag);
-  const btn = ui("aerial");
-  btn.setAttribute("aria-pressed", String(flag));
-  const text = flag ? "回到地面" : "俯瞰";
-  btn.setAttribute("aria-label", text);
-  btn.title = text + " (V)";
 }
 async function travel(place: Place, signal: AbortSignal) {
   if (loading) return;

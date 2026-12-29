@@ -1,0 +1,42 @@
+export const pageElement = <T extends HTMLElement = HTMLElement>(id: string) =>
+  document.getElementById(id) as T;
+
+export function createCityPage(
+  current: () => { toggle(): void; aerial(): boolean } | undefined,
+  labels: { failed: string; retry: string; aerial: string; ground: string },
+) {
+  let timer = 0;
+  function notice(message: string) {
+    const target = pageElement("notice");
+    target.textContent = message;
+    target.hidden = false;
+    clearTimeout(timer);
+    timer = window.setTimeout(() => (target.hidden = true), 3200);
+  }
+
+  function failure(error: unknown) {
+    console.error(error);
+    const target = pageElement("waiting");
+    target.hidden = false;
+    target.textContent = labels.failed;
+    const retry = document.createElement("button");
+    retry.textContent = labels.retry;
+    retry.onclick = () => location.reload();
+    target.append(retry);
+  }
+
+  function fly() {
+    const game = current();
+    if (!game) return;
+    game.toggle();
+    const flag = game.aerial();
+    document.documentElement.dataset.aerial = String(flag);
+    const btn = pageElement("aerial");
+    btn.setAttribute("aria-pressed", String(flag));
+    const text = flag ? labels.ground : labels.aerial;
+    btn.setAttribute("aria-label", text);
+    btn.title = text + " (V)";
+  }
+
+  return { notice, failure, fly };
+}
