@@ -146,6 +146,54 @@ test("a direct garage visit is lazy, previews the actual car, cancels without ch
   await expect(page.locator("#garageOpen")).toBeVisible();
 });
 
+test("leaving a car hands the view control back to walking and then to the bike", async ({
+  page,
+}) => {
+  await gate(page);
+  const world = page.locator("#world");
+  const view = page.locator("#perspective");
+  const saved = () => page.evaluate(() => window.game.snapshot());
+  await page.keyboard.press("e");
+  await expect(world).toHaveAttribute("data-travel", "car");
+  await page.keyboard.press("v");
+  await expect(view).toContainText("跟车视角");
+  expect(await saved()).toMatchObject({ driving: true, hoodView: true });
+
+  await page.keyboard.press("e");
+  await expect(world).toHaveAttribute("data-travel", "walk");
+  await expect(view).toBeVisible();
+  await expect(view).toContainText("第一人称");
+  await view.click();
+  await expect(view).toContainText("第三人称");
+  const walking = await saved();
+  expect(walking.roomView).toBe(true);
+  expect(walking).not.toHaveProperty("hoodView");
+  expect(walking).not.toHaveProperty("firstPerson");
+  await page.keyboard.press("v");
+  await expect(view).toContainText("第一人称");
+  expect(await saved()).not.toHaveProperty("roomView");
+
+  await page.keyboard.press("b");
+  await expect(world).toHaveAttribute("data-travel", "bike");
+  await expect(view).toContainText("第一人称");
+  await page.keyboard.press("v");
+  await expect(view).toContainText("第三人称");
+  const bike = await saved();
+  expect(bike).toMatchObject({ biking: true, firstPerson: true });
+  expect(bike).not.toHaveProperty("roomView");
+  expect(bike).not.toHaveProperty("hoodView");
+  await page.keyboard.press("b");
+  await expect(world).toHaveAttribute("data-travel", "walk");
+  await expect(view).toContainText("第一人称");
+  await page.keyboard.press("e");
+  await expect(world).toHaveAttribute("data-travel", "car");
+  await expect(view).toContainText("车头视角");
+  const returned = await saved();
+  expect(returned).not.toHaveProperty("firstPerson");
+  expect(returned).not.toHaveProperty("roomView");
+  expect(returned).not.toHaveProperty("hoodView");
+});
+
 test("changing category never confirms a hidden car, including after a slow preview", async ({
   page,
 }) => {
