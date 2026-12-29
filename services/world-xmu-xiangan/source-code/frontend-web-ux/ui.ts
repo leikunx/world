@@ -1,8 +1,6 @@
-export const byId = <T extends Element = HTMLButtonElement>(id: string) =>
-  document.getElementById(id) as unknown as T;
-export function write(el: HTMLElement, text: string) {
-  if (el.textContent !== text) el.textContent = text;
-}
+import { add, createOverlay } from "@libraries/campus-ui/overlay";
+export { add, button, byId, download, keyTarget, modal, write } from "@libraries/campus-ui/overlay";
+
 const icons: Record<string, string> = {
   campus: "M2 9h20L12 3 2 9Zm2 3h16M6 12v7m4-7v7m4-7v7m4-7v7M4 19h16M2 22h20",
   search: "M19 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM17 16l5 6",
@@ -42,76 +40,13 @@ export function icon(el: HTMLElement, name: string) {
     (name === "north" ? '<path fill="#e4774e" stroke="none" d="M12 1 7 12h10Z"/>' : "") +
     "</svg>";
 }
-export function initUI() {
-  for (const item of document.querySelectorAll<HTMLElement>("[data-icon]")) {
-    icon(item, item.dataset.icon!);
-    if (item.title) item.setAttribute("aria-label", item.title);
-  }
-  const sheet = byId<HTMLDialogElement>("sheet");
-  byId("close").onclick = closeSheet;
-  sheet.addEventListener("click", (e) => {
-    if (
-      e.target === sheet &&
-      !(
-        e.clientX >= sheet.offsetLeft &&
-        e.clientX <= sheet.offsetLeft + sheet.offsetWidth &&
-        e.clientY >= sheet.offsetTop &&
-        e.clientY <= sheet.offsetTop + sheet.offsetHeight
-      )
-    )
-      closeSheet();
-  });
-  sheet.addEventListener("cancel", (e) => {
-    e.preventDefault();
-    closeSheet();
-  });
-}
-export const modal = () => byId<HTMLDialogElement>("sheet").open;
-export function closeSheet() {
-  const dialog = byId<HTMLDialogElement>("sheet");
-  if (dialog.open) {
-    dialog.close();
-    window.dispatchEvent(new Event("xa-resume"));
-  }
-}
-export function openSheet(title: string) {
-  const el = byId<HTMLDialogElement>("sheet");
-  write(byId("sheetTitle"), title);
-  const body = byId("content");
-  body.replaceChildren();
-  if (!el.open) {
-    document.exitPointerLock?.();
-    window.dispatchEvent(new Event("xa-pause"));
-    el.showModal();
-  }
-  el.scrollTop = 0;
-  return body;
-}
-export function add<K extends keyof HTMLElementTagNameMap>(
-  parent: HTMLElement,
-  tag: K,
-  text = "",
-  cls = "",
-) {
-  const el = document.createElement(tag);
-  el.textContent = text;
-  el.className = cls;
-  parent.append(el);
-  return el;
-}
-export function button(parent: HTMLElement, text: string, fn: () => void, cls = "") {
-  const b = add(parent, "button", text, cls);
-  b.onclick = fn;
-  return b;
-}
-let timer = 0;
-export function toast(text: string, duration = 2500) {
-  const el = byId("toast");
-  write(el, text);
-  el.hidden = false;
-  clearTimeout(timer);
-  timer = window.setTimeout(() => (el.hidden = true), duration);
-}
+
+export const { initUI, closeSheet, openSheet, toast } = createOverlay({
+  icon,
+  pause: "xa-pause",
+  resume: "xa-resume",
+});
+
 export function share(url: string) {
   const show = () => {
     const body = openSheet("复制视角链接");
@@ -123,12 +58,7 @@ export function share(url: string) {
   if (!navigator.clipboard?.writeText) return show();
   navigator.clipboard.writeText(url).then(() => toast("已复制视角链接"), show);
 }
-export function download(url: string, name: string) {
-  const a = document.createElement("a");
-  a.download = name + ".jpg";
-  a.href = url;
-  a.click();
-}
+
 export function storage<T>(key: string, fallback: T, valid: (value: any) => boolean): T {
   try {
     const v = JSON.parse(localStorage.getItem("xiangan:" + key) ?? "null");
@@ -143,14 +73,4 @@ export function persist(key: string, value: unknown) {
   } catch {
     return false;
   }
-}
-export function keyTarget(e: KeyboardEvent) {
-  return (
-    e.altKey ||
-    e.ctrlKey ||
-    e.metaKey ||
-    e.isComposing ||
-    modal() ||
-    (e.target instanceof HTMLElement && e.target.matches("input,textarea,select,[contenteditable]"))
-  );
 }

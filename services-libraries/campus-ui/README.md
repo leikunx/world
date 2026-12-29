@@ -22,3 +22,16 @@ Choose only the sections that fit the existing page. Keep the local files next t
 - `play.css` styles the radar, controls, compass, intro and current task. Keep cancellation, dialogs, breakpoints and page-specific layouts in the main entry after the imports.
 
 Check the service's built CSS, compressed variants, and portrait and landscape gestures. For a build-on-change preview, watch the directory of the resolved `@libraries/campus-ui/base.css` too. Refresh file dependencies in each service after changes. Run `bun test tests` here for the independent CSS checks.
+
+## Dialog and toast behavior
+
+The optional `overlay` module works with a page containing `#sheet` (a dialog), `#sheetTitle`, `#content`, `#close` and `#toast`. Keep one instance per page. Set up the local icon renderer and the two window events used by that page's controls.
+
+```ts
+import { add, createOverlay } from "@libraries/campus-ui/overlay";
+const overlay = createOverlay({ icon, pause: "pause", resume: "resume" });
+overlay.initUI();
+add(overlay.openSheet(title), "p", description);
+```
+
+Call `initUI()` once after the controls exist. It renders the local `data-icon` elements and connects the close button, backdrop and cancel event. The first open releases pointer lock and pauses input before showing the dialog. Reopening clears the body and resets scrolling without pausing again. Closing an open dialog emits one resume event. A new toast replaces only the previous timer of this instance. `keyTarget` ignores shortcuts during text composition, on editable targets and while the sheet is open. Keep share copy, image names, storage and event listeners in the application.

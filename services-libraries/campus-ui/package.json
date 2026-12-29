@@ -7,7 +7,8 @@
     "./base.css": "./src/base.css",
     "./atlas.css": "./src/atlas.css",
     "./navigation.css": "./src/navigation.css",
-    "./play.css": "./src/play.css"
+    "./play.css": "./src/play.css",
+    "./overlay": "./src/overlay.ts"
   },
   "files": [
     "src"
