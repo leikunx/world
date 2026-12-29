@@ -27,3 +27,26 @@
 bun --no-env-file source-code/terrain/tests/spatial-street-views.mjs
 bun --no-env-file test ./source-code/terrain/tests/spatial-street-views.test.mjs
 ```
+
+## 西村天桥的接地与分层
+
+[136 专题](../test/dataset/136-群贤校门/07-测试用例/群贤至西村.json)要求分辨四臂和桥下道路。以下只复查 [f2746246a](https://github.com/leikunx/world/commit/f2746246ac094f6a80c9202f013a04e4bdf62cc2) 的单桥，其他版本需另验。[OSM 快照](../data/osm/raw/source.json)中 w300926349 记为 footway、bridge=yes、layer=1。各梯路按 incline 区分两端。下表 X,Z 用游戏道路顶点，Y 用[支撑面](../source-code/frontend-web-ux/src/pages/home/bridge-decks.ts)与游戏地面。高差是同一桥端的两种模型读数之差，不代表整段楼梯抬升量。© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，ODbL 1.0。
+
+| 方位与梯路      | 街端节点 → 接桥节点       | 接桥端 X,Z      | 两端平距 | 桥面 Y | 地面 Y |  高差 | 入口标记 |
+| --------------- | ------------------------- | --------------- | -------: | -----: | -----: | ----: | -------- |
+| 西南 w552775542 | n5336455441 → n3050294961 | −1188.2, −414.6 |    5.148 |  6.688 |  6.653 | 0.035 | 有       |
+| 西北 w552775544 | n4663120218 → n3050294963 | −1180.8, −473   |   13.232 | 11.880 |  7.667 | 4.213 | 无       |
+| 东南 w552775546 | n1941112403 → n3050294960 | −1160.3, −423.2 |   20.147 |  6.839 |  6.804 | 0.035 | 有       |
+| 东北 w552775548 | n5336455442 → n3050294958 | −1152.4, −491.6 |   18.233 | 11.880 |  8.211 | 3.669 | 无       |
+
+[当前桥面装配](../source-code/frontend-web-ux/src/pages/home/bridge-walkways.ts)在西南和东南端降到地面附近。按主跨两端 n3050294959、n3050294962 分别连接两侧桥臂。沿各臂轴线从接桥端往外退 1.5 起步，每次只放置一次。按 60 Hz 正常步行，依次检查近侧接点、主跨中点、对侧接点和另一臂外侧，水平到点容差 0.06。桥上必须连续命中这座桥，仅允许一次上桥和一次下桥。
+
+- 两档各测 8 个方向。西南与东南之间双向各 1603 帧通过，最大单帧脚高差小于 0.017。四条由北侧出发的路线到近侧接点时仍在地面。另两条由南侧走向北侧的路线停在桥端，不能正常离桥。复现程序退出 1。
+- 主跨与演武路 w551716657、w436816941 的平面交点分别在 (−1174.266, −452.581)、(−1167.921, −452.071)。桥面均为 11.88，分别比地面高 4.515 和 4.458。两档共 8 次内存状态恢复，桥上保持桥面，桥下保持地面。分层恢复通过不能抵消通行失败。
+
+[程序](../source-code/terrain/tests/spatial-west-bridge.mjs)只用当前装配函数加载 w300926349，不含整街建筑、公交、站棚和其他碰撞体。现状机位及原始梯路街端均不用于代替接桥点。若版本增加延伸梯面，需核实新接地处再验。单元测试只核对节点、复算及分层，不把失败行为固定为预期。
+
+```sh
+bun --no-env-file source-code/terrain/tests/spatial-west-bridge.mjs
+bun --no-env-file test ./source-code/terrain/tests/spatial-west-bridge.test.mjs ./source-code/frontend-web-ux/tests/bridge-decks.test.ts
+```
