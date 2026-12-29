@@ -4,6 +4,20 @@
 
 The package is a service development dependency. After editing it, run `bun install --frozen-lockfile` in the consumer to refresh Bun's local copy.
 
+## Audit a built city client
+
+The standalone verifier reads the finished directory. It imports no builder, model splitter or compression plugin. Call it from a verification script after building.
+
+```ts
+import { verifyClientFiles } from "@libraries/development-automation/verify-client-files";
+
+const shell = ["index.html", "white.html", "favicon.svg", "robots.txt", "sitemap.xml"];
+const client = await verifyClientFiles(directory, shell, /\.(?:js|css|glb|bin)$/);
+const html = client.read("index.html").toString();
+```
+
+Use this check for a flat `assets/` directory with eight-character version suffixes. Pass the site's required root files and a pattern without the global or sticky flags for files requiring both gzip and Brotli. Each file must be a regular file from 1 to 99,999 bytes. Each compressed copy must decode exactly to the original. The returned `assets` set contains only versioned originals. Remove each reachable file as the site checks its pages, imports, models and survey data. Reject any paths left in the set.
+
 ## Split Three.js source modules
 
 Use one `threeChunks()` instance per Rollup build. Point the service's Three.js alias at `three/src/Three.js`, keep `onlyExplicitManualChunks: true` and keep all other route names and preload rules in the service.

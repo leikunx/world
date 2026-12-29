@@ -1,8 +1,6 @@
 import { surveyFiles } from "./region-assets";
 import { deepStrictEqual, ok, strictEqual } from "node:assert";
-import { readdir, readFile } from "node:fs/promises";
-import { relative, resolve } from "node:path";
-import { brotliDecompressSync, gunzipSync } from "node:zlib";
+import { verifyClientFiles } from "@libraries/development-automation/verify-client-files";
 import ts from "typescript";
 import { prepare, split } from "./assets";
 import { client, root, site } from "./config";
@@ -67,50 +65,11 @@ function readModels(code: string, names: Set<string>): ModelTable[] {
 }
 
 export async function verifyBuild(directory = client, models?: ReadonlyMap<string, Uint8Array>) {
-  const contents = new Map<string, Buffer>();
-  let largest = 0,
-    compressed = 0;
-  for (const entry of await readdir(directory, { recursive: true, withFileTypes: true })) {
-    if (entry.isDirectory()) continue;
-    ok(entry.isFile(), "Unexpected output " + entry.name);
-    const file = resolve(entry.parentPath, entry.name);
-    const name = relative(directory, file).replaceAll("\\", "/");
-    const bytes = await readFile(file);
-    ok(
-      bytes.length > 0 && bytes.length < 100_000,
-      "Size violation " + name + " (" + bytes.length + ")",
-    );
-    largest = Math.max(largest, bytes.length);
-    contents.set(name, bytes);
-  }
-
-  function read(path: string) {
-    const file = contents.get(path);
-    ok(file, "Missing " + path);
-    return file;
-  }
-  const assets = new Set<string>();
-  for (const [name, bytes] of contents) {
-    const plain = name.replace(/\.(?:br|gz)$/, "");
-    if (plain !== name) {
-      ok(encoded.test(plain), "Unexpected encoding " + name);
-      const unpacked = name.endsWith(".br") ? brotliDecompressSync(bytes) : gunzipSync(bytes);
-      ok(unpacked.equals(read(plain)), "Invalid compressed contents " + name);
-      compressed++;
-      continue;
-    }
-    if (shell.includes(name)) continue;
-    ok(
-      /^assets\/[\w-]+-[\w-]{8}\.(?:css|js|glb|bin|webp|png|svg|woff2)$/.test(name),
-      "Unexpected or unversioned " + name,
-    );
-    assets.add(name);
-    if (encoded.test(name)) {
-      read(name + ".br");
-      read(name + ".gz");
-    }
-  }
-  for (const name of shell) read(name);
+  const { assets, compressed, files, largest, read } = await verifyClientFiles(
+    directory,
+    shell,
+    encoded,
+  );
   ok(read("index.html").includes('href="' + site + '/"'), "Invalid canonical link");
   ok(read("robots.txt").includes(site + "/sitemap.xml"), "Invalid sitemap link");
   ok(read("sitemap.xml").includes(site + "/"), "Invalid site origin");
@@ -190,7 +149,7 @@ export async function verifyBuild(directory = client, models?: ReadonlyMap<strin
     strictEqual(surveyRefs.size, 0);
   }
   deepStrictEqual([...assets], [], "Unreferenced assets");
-  return { files: contents.size, models: originals.size, compressed, largest };
+  return { files, models: originals.size, compressed, largest };
 }
 
 if (import.meta.main) console.log("Suzhou build", await verifyBuild());
