@@ -1,6 +1,11 @@
 import type { GameAudio } from "../sound";
 import { download } from "../../../shared/download";
-import { historyFrames, partTime, secondsPerFrame } from "../../../shared/recital-parts";
+import {
+  historyFrames,
+  partTime,
+  playbackPart,
+  secondsPerFrame,
+} from "../../../shared/recital-parts";
 import { works } from "../recital-works";
 
 export { works };
@@ -53,6 +58,8 @@ export class Orchestra {
   private origin = 0;
   private end = 0;
   private sources = new Set<AudioBufferSourceNode>();
+  // Preserve compressed history across pause, device suspension and retries.
+  private prefixes = new Map<number, Uint8Array>();
   private timer?: number;
   duration = 0;
   get playing() {
@@ -98,13 +105,17 @@ export class Orchestra {
   clear() {
     this.work = undefined;
     this.stop();
+    this.prefixes.clear();
     this.offset = this.duration = 0;
   }
   play(work = this.work) {
     if (!work) return;
     const restart = this.work !== work || this.state === "ended";
     this.stop();
-    if (restart) this.offset = this.duration = 0;
+    if (restart) {
+      this.prefixes.clear();
+      this.offset = this.duration = 0;
+    }
     this.work = work;
     this.state = "loading";
     const request = (this.current = new AbortController());
@@ -157,7 +168,8 @@ export class Orchestra {
             offlineFallback: true,
           });
           if (signal.aborted) return;
-          const data = await ctx.decodeAudioData(target.buffer);
+          const input = playbackPart(target, i, index.parts.length, this.prefixes);
+          const data = await ctx.decodeAudioData(input.buffer);
           if (signal.aborted) return;
           const start = partTime(i);
           const seek = Math.max(0, this.offset - start);
@@ -179,6 +191,9 @@ export class Orchestra {
             source.disconnect();
             this.sources.delete(source);
             if (signal.aborted) return;
+            // A pause right at a boundary can round back into the section
+            // that just ended. Retire its prefix when the next one ends.
+            this.prefixes.delete(i - 1);
             if (!this.sources.size) {
               this.offset = this.end;
               if (this.offset >= this.duration - 0.001) {

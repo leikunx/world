@@ -4,7 +4,9 @@ import { resolve } from "node:path";
 import type { Plugin } from "vite";
 import { fileURLToPath } from "node:url";
 import {
+  carriedFrames,
   historyFrames,
+  nextFrame,
   partFrame,
   secondsPerFrame,
 } from "../frontend-web-ux/src/shared/recital-parts";
@@ -13,39 +15,30 @@ export const works = ["beethoven", "brahms", "dvorak"] as const;
 const name = (data: Buffer) => createHash("sha256").update(data).digest("hex").slice(0, 16);
 const folder = fileURLToPath(new URL("../frontend-web-ux/recordings/", import.meta.url));
 
-// 48 kHz MPEG-1 layer III. With variable bitrate, duration is a count
-// of 1,152-sample frames and cannot be inferred from the file size.
-const kbps = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0];
 const partLimit = 98_000;
 export function splitRecording(id: string, source: Buffer) {
   if (!source.length) throw Error("Empty recording: " + id);
   const offsets = [0];
-  for (let i = 0; i < source.length; ) {
-    const header = source[i + 2] ?? 0;
-    // 144 * bit rate / sample rate, without padding at 48 kHz.
-    const bytes = kbps[header >> 4]! * 3;
-    if (source[i] !== 255 || source[i + 1] !== 251 || (header & 15) !== 4 || !bytes)
-      throw Error("Expected a 48 kHz MP3 frame at " + id + " " + i);
-    i += bytes;
-    if (i > source.length) throw Error("Truncated recording: " + id);
-    offsets.push(i);
-  }
+  while (offsets.at(-1)! < source.length) offsets.push(nextFrame(source, offsets.at(-1)!));
   const frames = offsets.length - 1;
   const files = new Map<string, Buffer>();
   const parts: string[] = [];
   const sizes: number[] = [];
   const prerollBytes: number[] = [];
   const prefix = "assets/rec-" + id + "-";
-  for (let part = 0; partFrame(part) < frames; part++) {
+  let count = 0;
+  while (partFrame(count) < frames) count++;
+  for (let part = 0; part < count; part++) {
     const i = partFrame(part);
-    const from = offsets[Math.max(0, i - historyFrames)]!;
-    const bytes = source.subarray(from, offsets[Math.min(frames, partFrame(part + 1))]!);
+    const from = offsets[Math.max(0, i - historyFrames + carriedFrames(part, count))]!;
+    const ahead = Math.max(0, carriedFrames(part + 1, count) - historyFrames);
+    const bytes = source.subarray(from, offsets[Math.min(frames, partFrame(part + 1) + ahead)]!);
     if (bytes.length > partLimit) throw Error("Oversized recording part: " + id);
     const path = prefix + name(bytes) + ".part";
     files.set(path, bytes);
     parts.push("/" + path);
     sizes.push(bytes.length);
-    prerollBytes.push(offsets[i]! - from);
+    prerollBytes.push(Math.max(0, offsets[i]! - from));
   }
   const index = Buffer.from(JSON.stringify({ parts, sizes, seconds: frames * secondsPerFrame }));
   const manifest = prefix + name(index) + ".part";
