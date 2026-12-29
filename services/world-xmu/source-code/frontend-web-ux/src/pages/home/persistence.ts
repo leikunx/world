@@ -57,6 +57,12 @@ function confirmImport() {
   });
 }
 
+export type SaveAccess = {
+  pause?: (inactive: boolean) => void;
+  unavailable?: (message?: string) => void;
+  resume?: (current?: () => boolean) => Promise<void>;
+};
+
 export async function connectSaves(
   game: Game,
   prepare: (save: SaveData) => Promise<void>,
@@ -64,6 +70,7 @@ export async function connectSaves(
   // Temporary outings own a separate position. Even a pagehide during
   // a timed run must save the traveller left behind in free roam.
   snapshot = () => game.snapshot(),
+  access?: SaveAccess,
 ) {
   const button = document.querySelector<HTMLButtonElement>("#save")!;
   const legacy = document.querySelector<HTMLButtonElement>("#importSave")!;
@@ -94,13 +101,17 @@ export async function connectSaves(
   // pose on pagehide even if the pilot did not move before refreshing.
   let previous = preview && raw && revision === 0 ? "" : JSON.stringify(game.snapshot());
   let conflict = false;
+  // There is a playable frame before the social chunk arrives. Do not
+  // briefly enable Save or a pagehide write before the first hello.
+  let paused = !!(access && !preview && navigator.onLine);
+  let inactive = false;
   function stop() {
     conflict = button.disabled = legacy.disabled = true;
     status.textContent = "另一个页面已更改本机存档，请刷新读取。当前进度未覆盖它。";
   }
 
   function write(state: SaveData, force = false) {
-    if (conflict) return false;
+    if (paused || conflict) return false;
     const data = JSON.stringify(state);
     if (!force && previous === data) return false;
     if (!isSaveData(state)) {
@@ -126,8 +137,8 @@ export async function connectSaves(
       return false;
     }
   }
-  button.disabled = false;
-  legacy.disabled = preview;
+  button.disabled = paused;
+  legacy.disabled = paused || preview;
   button.onclick = () => write(snapshot(), true);
   // Older saves are scoped to an HttpOnly /api cookie. Only an explicit
   // import reads that API. Never send local progress back to the server.
@@ -167,12 +178,60 @@ export async function connectSaves(
     } catch {
       status.textContent = "旧存档导入失败，请稍后重试。";
     } finally {
-      legacy.disabled = conflict;
+      legacy.disabled = paused || conflict;
     }
   };
+  if (access && !preview) {
+    access.unavailable = (message) => {
+      if (paused && !inactive)
+        status.textContent = message ?? "联机模块未能加载，暂不覆盖本机进度。请刷新后重试。";
+    };
+    access.pause = (away) => {
+      paused = button.disabled = legacy.disabled = true;
+      inactive = away;
+      if (away) status.textContent = "本页已暂停，未覆盖本机进度。";
+    };
+    access.resume = async (current = () => true) => {
+      const latest = localSave();
+      if (!paused && !conflict && latest.raw === raw) return;
+      paused = button.disabled = legacy.disabled = true;
+      try {
+        if (latest.error !== undefined) return stop();
+        if (latest.raw !== raw || inactive) {
+          // Foreground play always starts from the most recent local save.
+          if (!latest.state && raw !== null) return stop();
+          if (latest.state) {
+            await prepare(latest.state);
+            // A third page can start while the new location is loading.
+            if (!current()) return;
+            if (storage.getItem(key) !== latest.raw) return stop();
+            game.restore(latest.state);
+          }
+          raw = latest.raw;
+          revision = latest.revision;
+          previous = JSON.stringify(game.snapshot());
+          status.textContent = "已读取本机进度 · 自动保存已开启";
+        }
+        conflict = paused = inactive = button.disabled = legacy.disabled = false;
+      } catch {
+        if (current()) stop();
+      }
+    };
+  }
   window.addEventListener("storage", (e) => {
-    if (e.storageArea === storage && (e.key === key || e.key === null) && e.newValue !== raw)
-      stop();
+    if (
+      paused ||
+      e.storageArea !== storage ||
+      (e.key !== key && e.key !== null) ||
+      e.newValue === raw
+    )
+      return;
+    try {
+      if (storage.getItem(key) === raw) return;
+    } catch {
+      /* Stop rather than overwrite an inaccessible record. */
+    }
+    stop();
   });
   const save = () => write(snapshot());
   window.addEventListener("pagehide", save);

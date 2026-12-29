@@ -16,6 +16,8 @@ export class Guest {
   pose?: Motion;
   cell?: number;
   seat = 0;
+  // A same-player handover or return can supersede an unfinished join.
+  foreground = 0;
   wire = "";
   revision = 0;
   neighbours: Guest[] = [];
@@ -45,8 +47,8 @@ export class Guest {
   readonly sightings = new Map<string, number>();
   constructor(
     readonly me: Person,
-    readonly output: Send,
-    readonly close: (code: number, reason: string) => void,
+    public output: Send,
+    public close: (code: number, reason: string) => void,
   ) {}
   tell(frame: Down) {
     this.output(JSON.stringify(frame));

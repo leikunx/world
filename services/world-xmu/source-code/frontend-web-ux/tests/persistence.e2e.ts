@@ -69,6 +69,9 @@ test("another tab keeps its newer local progress even after the old tab closes",
   const other = await context.newPage();
   await start(other);
   await other.keyboard.press("e");
+  // The old page now pauses at join, before the new game renders its
+  // first changed frame. Wait for that frame's save before testing close.
+  await expect.poll(async () => (await stored(other))?.state?.driving).toBe(true);
   await expect(page.locator("#saveStatus")).toContainText("未覆盖");
   await expect(page.locator("#save")).toBeDisabled();
   await page.evaluate(() => {

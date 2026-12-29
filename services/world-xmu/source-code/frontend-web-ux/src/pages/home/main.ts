@@ -33,7 +33,7 @@ import { audio } from "./sound";
 import { chaseState, follow } from "./follow-camera";
 import { drifting } from "./details";
 import { atmosphere } from "./atmosphere";
-import { connectSaves, type localSave } from "./persistence";
+import { connectSaves, type localSave, type SaveAccess } from "./persistence";
 import * as T from "three";
 import { Game, type Point } from "./game";
 import { streamCampus } from "./stream-campus";
@@ -251,6 +251,7 @@ async function start(
     characterForSave(record.state),
     outfitForSave(record.state),
   );
+  const saveAccess: SaveAccess = {};
   const saves = connectSaves(
     game,
     async (state) => {
@@ -271,6 +272,7 @@ async function start(
     },
     record,
     () => rider?.home ?? trials?.home ?? game.snapshot(),
+    saveAccess,
   );
   // Tours hide the player. A slow equipment chunk must not delay a photo.
   if (!tourLink) {
@@ -1378,6 +1380,9 @@ async function start(
         void startPeople();
         window.simingStartup!.ready((nickname) => {
           performance.mark("xmu-playable");
+          // Do not write on behalf of a second online player before the
+          // social module loads and confirms the role in this window.
+          if (navigator.onLine) saveAccess.pause?.(false);
           playable = true;
           sync();
           background();
@@ -1391,9 +1396,14 @@ async function start(
           );
           void import("./campus-life")
             .then(({ CampusLife }) => {
-              social = new CampusLife(input, scene, camera, sound, nickname);
+              social = new CampusLife(input, scene, camera, sound, nickname, saveAccess);
             })
-            .catch(() => input.notify("联机与打卡模块暂不可用，仍可漫游"));
+            .catch(() => {
+              // Loading a module is not a successful join. Leave the
+              // active player's save untouched while this page can explore.
+              saveAccess.unavailable?.();
+              input.notify("联机与打卡模块暂不可用，仍可漫游");
+            });
           const params = new URLSearchParams(location.search);
           const requested = params.get("challenge");
           if (params.get("feedback") === "1") document.getElementById("reportIssue")!.click();
@@ -1498,7 +1508,7 @@ async function start(
       frame(...args);
       return active();
     },
-    () => !!liveJourney() || !!album?.shooting,
+    () => !document.getElementById("playElsewhere") && (!!liveJourney() || !!album?.shooting),
     traveling,
     () => {
       sound(game, true);

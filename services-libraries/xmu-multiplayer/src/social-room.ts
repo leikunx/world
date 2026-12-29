@@ -61,19 +61,45 @@ export class Campus {
     const users = this.users;
     return Math.min(this.guard.hz, users >= 300 ? 2 : users >= 100 ? 3 : 5);
   }
-  arrive(g: Guest, now: number) {
-    if (!this.guard.admit || this.users >= roomLimit) return g.close(4013, "Busy");
+  arrive(g: Guest, now: number, play = false): Guest | undefined {
+    if (!this.guard.admit || this.users >= roomLimit) {
+      g.close(4013, "Busy");
+      return;
+    }
+    const current = this.active.get(g.id);
+    if (current && !play) {
+      g.close(4002, "Another tab is playing");
+      return;
+    }
+    const marks = this.db.sites ? this.db.marks(g.id) : [];
     if (!this.active.size) this.pauseDeadline = 0;
-    if (!this.street.add(g)) return g.close(4002, "Another tab is playing");
-    g.tell({
+    if (!current) this.street.add(g);
+    const hello = JSON.stringify({
       type: "hello",
       privateChat: true,
-      me: g.me,
-      marks: this.db.sites ? this.db.marks(g.id) : [],
+      me: current?.me ?? g.me,
+      marks,
       count: this.active.size,
       hz: this.hz,
       now,
     });
+    if (!g.output(hello)) {
+      if (!current) this.leave(g);
+      g.close(4013, "Slow connection");
+      return;
+    }
+    if (!current) return g;
+    // Keep the same slot, pose, visibility, invitations and rate limits.
+    // Only the new receiver needs a fresh baseline for movement deltas.
+    const close = current.close;
+    current.foreground++;
+    current.output = g.output;
+    current.close = g.close;
+    current.delivered = [];
+    this.street.chatMode(current);
+    this.street.refresh(current);
+    close(4002, "Playing in another tab");
+    return current;
   }
   leave(g: Guest) {
     this.street.remove(g);
@@ -278,6 +304,15 @@ export class Campus {
       return;
     }
     if (!m || typeof m !== "object" || typeof m.type !== "string") return;
+    if (m.type === "foreground") {
+      // An evicted socket has no guest. Acknowledge this view only on the
+      // currently admitted connection, with no move, database or fan-out.
+      if (Number.isSafeInteger(m.view) && m.view > 0) {
+        g.foreground++;
+        g.tell({ type: "foreground", view: m.view });
+      }
+      return;
+    }
     if (m.type === "move") {
       const { pose } = m;
       if (!validMotion(pose, this.allowCharacter)) return;

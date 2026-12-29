@@ -37,6 +37,7 @@ import { nanputuoApproach, nanputuoKey } from "../../../../backend-service/landm
 import { exteriorAt, exteriorStart, isCourtyardGate } from "./outdoor-visit";
 import { nanputuoWalk } from "./nanputuo-stop";
 import { CampusLink, locationOf } from "./campus-link";
+import type { SaveAccess } from "./persistence";
 import { syncedNickname } from "../../startup/nickname";
 import { StampBook, type Stamp } from "./stamp-book";
 import {
@@ -88,6 +89,7 @@ export class CampusLife {
     private camera: T.PerspectiveCamera,
     private sound: GameAudio,
     private nickname: string,
+    private saves: SaveAccess,
   ) {
     this.hud.id = "campusLife";
     this.hud.innerHTML = `
@@ -139,7 +141,51 @@ export class CampusLife {
       void this.picture({ site: place.key, token: "", people: [peer], at: Date.now() });
     };
     input.g.rewardFinish = this.book.color === 3 && this.book.marks.size >= 3 ? 3 : 0;
-    this.link.start(nickname);
+    this.startPlay();
+  }
+  private startPlay() {
+    // A standalone photo, tour or feedback form need not join the game.
+    const view = el("viewfinder");
+    if (!view.hidden) {
+      const observer = new MutationObserver(() => {
+        if (!view.hidden) return;
+        observer.disconnect();
+        this.startPlay();
+      });
+      observer.observe(view, { attributes: true, attributeFilter: ["hidden"] });
+      return;
+    }
+    const preview = document.querySelector("#album[open], #feedback[open]");
+    if (preview) {
+      preview.addEventListener("close", () => this.startPlay(), { once: true });
+      return;
+    }
+    // Only an existing solo preference or the server's hello admits
+    // this page. Switching to solo after a failed join is a temporary visit.
+    if (!this.link.enabled) void this.saves.resume?.(() => !this.link.enabled);
+    this.link.start(this.nickname, {
+      resume: async (current) => {
+        await this.saves.resume?.(current);
+        if (!current()) return;
+        const paused = document.querySelector<HTMLDialogElement>("#playElsewhere");
+        paused?.close();
+        paused?.remove();
+      },
+      pause: () => {
+        this.saves.pause?.(true);
+        this.input.pauseVisit();
+        if (document.getElementById("playElsewhere")) return;
+        const dialog = document.createElement("dialog");
+        dialog.id = "playElsewhere";
+        dialog.setAttribute("aria-labelledby", "playElsewhereTitle");
+        dialog.innerHTML = `
+          <h2 id="playElsewhereTitle">本页已暂停</h2>
+          <p>切回本页时，游戏会从上次存档继续。</p>`;
+        dialog.oncancel = (event) => event.preventDefault();
+        document.body.append(dialog);
+        dialog.showModal();
+      },
+    });
   }
   private stampPlaces(sites = this.nearby) {
     return passportCandidates(
@@ -329,23 +375,24 @@ export class CampusLife {
       case "hello":
       case "total": {
         if (msg.type === "status") this.feed?.prune();
+        if (!this.link.enabled)
+          this.saves.unavailable?.("临时单人漫游，未确认角色。加入联机后才会保存。");
         const button = el("onlineOpen");
-        button.querySelector("span")!.textContent = this.link.connected
-          ? this.link.count + " 在线"
-          : this.link.paused
-            ? "联机暂缓"
-            : this.link.enabled
-              ? "联机"
-              : "单人";
-        button.setAttribute(
-          "aria-label",
-          this.link.connected
-            ? this.link.count + " 在线 · 玩家与好友"
-            : this.link.status + " · 玩家与好友",
-        );
+        const count = this.link.connected ? this.link.count : undefined;
+        const label = button.querySelector("span")!;
+        if (count !== undefined) {
+          const suffix = document.createElement("span");
+          suffix.textContent = " 在线";
+          label.replaceChildren(String(count), suffix);
+        } else {
+          label.textContent = this.link.paused ? "联机暂缓" : this.link.enabled ? "联机" : "单人";
+        }
+        const description = count === undefined ? this.link.status : count + " 在线";
+        button.title = description + " · 玩家与好友";
+        button.setAttribute("aria-label", button.title);
+        button.classList.toggle("has-count", count !== undefined);
         button.classList.toggle("connected", this.link.connected);
         el("hud").classList.toggle("sync-paused", this.link.paused);
-        button.title = this.link.status + " · 玩家与好友";
         if (msg.type === "hello") {
           this.book.merge(msg.marks);
           this.lastLocation = "";
