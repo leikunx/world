@@ -20,6 +20,7 @@ import { Run, gates, isProgress, mergeProgress, shuttle, type JourneyData } from
 import { traveler, openingActor } from "./traveler";
 import { radar } from "./radar";
 import { loadRadar, radarImage } from "./resources";
+import { postcardActions } from "@libraries/campus-ui/postcard-actions";
 import { soundSession } from "@libraries/campus-ui/sound-session";
 import { choiceRow } from "@libraries/campus-ui/choices";
 import type { World, Action } from "./campus";
@@ -56,8 +57,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
       if (active) toast(on ? "音效已开启" : state === "off" ? "音效已关闭" : "浏览器未能开启音效");
     },
   });
-  let intent = 0,
-    manual = false,
+  let manual = false,
     assist = false,
     progress = 0,
     job = 0,
@@ -482,15 +482,10 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
     const [, effects] = await Promise.all([context.resume(), import("./sound")]);
     return effects;
   }
-  async function photos(gallery: boolean) {
-    const ticket = ++intent;
-    try {
-      const module = await import("./photos");
-      if (!active || ticket !== intent || modal()) return;
-      if (gallery) {
-        module.gallery();
-        return;
-      }
+  const photos = postcardActions({
+    load: () => import("./photos"),
+    available: () => active && !modal(),
+    capture(module) {
       world.capture();
       audio.sound?.capture();
       const earned = nearDist < 22;
@@ -498,10 +493,9 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
         data.photos.push(lastNear.key);
         save();
       }
-    } catch {
-      toast("照片未保存，请重试");
-    }
-  }
+    },
+    failed: () => toast("照片未保存，请重试"),
+  });
   function list() {
     const sheet = openSheet("探索南大苏州");
     add(
@@ -514,7 +508,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
     button(row, "乘观光车", () => world.play("shuttle"));
     button(row, "相册", () => {
       closeSheet();
-      void photos(true);
+      void photos.gallery();
     });
     add(sheet, "p", "在地标旁落地收集印章，按 P 拍摄明信片。选择地点在沙盘查看路线。");
     if (data.best) add(sheet, "p", "中轴最好成绩 " + data.best.toFixed(2) + " 秒");
@@ -625,7 +619,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
         void audio.toggle();
         return;
       case "photo":
-        void photos(false);
+        void photos.capture();
         return;
       case "pause":
         settings();
@@ -715,7 +709,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
       if (guided && goal)
         parked = { place: guided, path, assist, pose: control.snapshot(), target: goal };
       active = false;
-      intent++;
+      photos.cancel();
       clear();
       control();
       audio.pause();

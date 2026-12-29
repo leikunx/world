@@ -18,6 +18,7 @@
     "./pointer": "./src/pointer.ts",
     "./responsive.css": "./src/responsive.css",
     "./postcards": "./src/postcards.ts",
+    "./postcard-actions": "./src/postcard-actions.ts",
     "./radar": "./src/radar.ts",
     "./choices": "./src/choices.ts",
     "./sound": "./src/sound.ts",

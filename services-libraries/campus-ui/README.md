@@ -238,6 +238,26 @@ postcardGrid(album, cards, openCard);
 
 The JPEG uses quality 0.82 and fits inside 1120 × 1120 without upscaling. Drawing and encoding errors reach the caller. Use validated images and display names. The grid renders cards in the supplied order, uses each name as the image alternative and label, and passes the original item to the selection callback. Use the album layout in `actions.css` or provide local styles.
 
+### Choose between capture and the album
+
+Keep the import in the game so neither action loads the photo tools at startup.
+
+```ts
+import { postcardActions } from "@libraries/campus-ui/postcard-actions";
+
+const photos = postcardActions({
+  load: () => import("./photos"),
+  available: () => active && !modal(),
+  capture(module) {
+    drawFrame();
+    module.snap(canvas, nearestPlace, canCollect);
+  },
+  failed: showPhotoError,
+});
+```
+
+Call `photos.capture()` for the camera or `photos.gallery()` after closing the previous sheet. Call `photos.cancel()` when leaving the game. A newer request supersedes the old one, including a failed import. The current action runs synchronously after loading and can report a failure even if it has already opened a sheet.
+
 ## Draw a campus radar
 
 Create one renderer per 272 × 272 radar. Draw the site chart in world coordinates, after the player has been centered and the context scaled.
