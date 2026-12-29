@@ -14,8 +14,9 @@ async function observe(page, condition, saved) {
       const connection = Object.assign(new EventTarget(), {
         downlink: 8,
         effectiveType: condition === "slow" ? "3g" : "4g",
-        saveData: condition === "save",
+        saveData: condition === "save" || condition === "estimates",
       });
+      if (condition === "estimates") connection.addEventListener = undefined;
       Object.defineProperty(navigator, "connection", { value: connection });
       let online = condition !== "offline";
       Object.defineProperty(navigator, "onLine", { get: () => online });
@@ -178,7 +179,7 @@ await exercise(async ({ open, base }) => {
     await p.context().close();
   }
   const saved = { x: -133, z: 145, yaw: 0, mode: "walk", pitch: 0 };
-  for (const condition of ["normal", "slow", "offline", "save", "disabled"]) {
+  for (const condition of ["normal", "slow", "offline", "save", "disabled", "estimates"]) {
     const p = await open();
     await observe(p, condition, condition === "save" ? saved : undefined);
     await p.goto(condition === "disabled" ? "/?prefetch=0" : "/");

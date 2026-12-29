@@ -8,6 +8,7 @@ export function directoryChunks(catalog: string): ReturnType<typeof threeChunks>
     if (
       id.endsWith("/" + catalog) ||
       id.endsWith("/world-resources/src/part-policy.ts") ||
+      id.endsWith("/world-resources/src/network-events.ts") ||
       /\/(places|resources|regions|preferences|arrival)\.ts$/.test(id)
     )
       return "directory";

@@ -1,13 +1,12 @@
+import { networkConnection, watchNetworkChanges } from "./network-events";
 import {
   canPrefetchOn,
   promotePart,
   retryableInterruption,
-  type NetworkHints,
   type Priority,
   type PartDemand,
 } from "./part-policy";
 
-type Link = EventTarget & NetworkHints;
 type Part = Uint8Array<ArrayBuffer>[];
 type Job = PartDemand & { run: () => boolean; inFlight: number };
 export type Opening = { response: Promise<Response | null>; controller: AbortController };
@@ -38,7 +37,7 @@ export function createResources({
 }: Options) {
   const initial = opening ?? new Map<string, Opening>();
   const available = (name: string) => Object.hasOwn(assets, name);
-  const connection = (navigator as Navigator & { connection?: Link }).connection;
+  const connection = networkConnection();
   let moving = false;
   const canWarm = () =>
     !moving &&
@@ -86,7 +85,7 @@ export function createResources({
   }
   for (const event of ["online", "pageshow"]) window.addEventListener(event, pump);
   document.addEventListener("visibilitychange", pump);
-  connection?.addEventListener("change", pump);
+  watchNetworkChanges(connection, pump, "page");
   function promote(url: string, priority: Priority, needed?: () => boolean) {
     const job = jobs.get(url);
     if (job && promotePart(job, priority, needed)) {
