@@ -1,2 +1,4 @@
 # Local full-resolution playtest captures. Keep reports and permanent references trackable.
 /evidence/*/*/*.png
+# Raw HUD samples stay beside the captures. Publish the findings in the report.
+/evidence/*/*/[0-9]*-hud.json
