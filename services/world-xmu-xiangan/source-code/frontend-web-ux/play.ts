@@ -4,6 +4,7 @@ import { fixture } from "./obstacles";
 import { onStairs } from "./south-axis";
 import type { SceneFrames } from "./scene-frames";
 import * as T from "three";
+import { bindPointerLook } from "@libraries/campus-ui/pointer";
 import { surface } from "./ground";
 import {
   approach,
@@ -79,11 +80,9 @@ export function setupPlay(
   let arrived = false;
   const keys = new Set<string>(),
     pointers = new Map<number, string>();
-  let drag: PointerEvent | null = null,
-    stick: number | undefined,
+  let stick: number | undefined,
     turnAxis = 0,
-    pushAxis = 0,
-    dragged = false;
+    pushAxis = 0;
   let p: Pose = { ...spawn },
     active = false,
     paused = false,
@@ -163,7 +162,7 @@ export function setupPlay(
     arrived = false;
     keys.clear();
     pointers.clear();
-    drag = null;
+    pointer.reset();
     stick = undefined;
     turnAxis = pushAxis = velocity = 0;
     if (ui) document.getElementById("stick")!.style.transform = "";
@@ -641,50 +640,12 @@ export function setupPlay(
     ui?.action("manual");
     redraw();
   }
-  canvas.addEventListener("pointerdown", (e) => {
-    if (active && !paused && !drag && document.pointerLockElement !== canvas) {
-      canvas.setPointerCapture(e.pointerId);
-      drag = e;
-      dragged = false;
-    }
+  const pointer = bindPointerLook(canvas, {
+    active: () => active && !paused,
+    look,
+    save,
+    lock: ui && { denied: () => alert("可直接拖动画面环顾"), reset: resetInput },
   });
-  canvas.addEventListener("pointermove", (e) => {
-    if (!active || paused || drag?.pointerId !== e.pointerId) return;
-    look(e.clientX - drag.clientX, e.clientY - drag.clientY);
-    dragged = true;
-    drag = e;
-  });
-  canvas.addEventListener("lostpointercapture", (e) => {
-    if (drag?.pointerId === e.pointerId) {
-      drag = null;
-      save();
-    }
-  });
-  if (ui) {
-    canvas.addEventListener("click", (e) => {
-      if (
-        !active ||
-        paused ||
-        dragged ||
-        e.pointerType !== "mouse" ||
-        !canvas.requestPointerLock ||
-        document.pointerLockElement
-      )
-        return;
-      try {
-        canvas.requestPointerLock()?.catch(() => alert("可直接拖动画面环顾"));
-      } catch {
-        alert("可直接拖动画面环顾");
-      }
-    });
-    document.addEventListener("mousemove", (e) => {
-      if (active && !paused && document.pointerLockElement === canvas)
-        look(e.movementX * 0.55, e.movementY * 0.55);
-    });
-    document.addEventListener("pointerlockchange", () => {
-      if (!document.pointerLockElement) resetInput();
-    });
-  }
   return Object.assign(exit, {
     start: () => enter(spawn, true),
     resume: () => enter(read() ?? spawn),

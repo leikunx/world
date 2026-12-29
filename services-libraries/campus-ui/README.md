@@ -120,3 +120,20 @@ const event = run.advance(position, performance.now());
 Supply the route in visit order, a time limit in seconds and a radius in map units. Each gate and the current position need an `x` and a `z`. Keep the route fixed for the attempt. Pass millisecond timestamps from the same clock to `advance`, `pause`, `resume` and `elapsed`. The elapsed time is in seconds and excludes pauses.
 
 Only the next gate counts. Reaching its boundary is enough. At the deadline, expiry takes priority over arrival. An update returns `"pass"` for an intermediate gate, `"finish"` at the last one, `"expired"` on timeout or `undefined` without a change. After a finish or timeout, use a new run for the next attempt. Keep records, controls and feedback in the service.
+
+## Look around the scene
+
+```ts
+import { bindPointerLook } from "@libraries/campus-ui/pointer";
+
+const pointer = bindPointerLook(canvas, {
+  active: () => playing && !paused,
+  look,
+  save,
+  lock: { denied: showDragHint, reset: resetInput },
+});
+```
+
+Bind once per page. The first pointer controls the drag. The service receives incremental pixel deltas in `look(x, y)` and a single `save()` on loss of that capture. Read `pointer.dragging` for motion feedback. Call `pointer.reset()` from the service's input reset to forget a drag without saving twice. Keep camera angles, animation and save timing in the service.
+
+Omit `lock` for drag alone. With it, a mouse click can request pointer lock after a press without movement. Locked motion uses 55% of the reported mouse deltas. A denied request calls the local hint, and losing lock resets the service's inputs.

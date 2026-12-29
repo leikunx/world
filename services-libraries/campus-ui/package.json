@@ -14,7 +14,8 @@
     "./atlas": "./src/atlas.ts",
     "./frames": "./src/frames.ts",
     "./places": "./src/places.ts",
-    "./checkpoints": "./src/checkpoints.ts"
+    "./checkpoints": "./src/checkpoints.ts",
+    "./pointer": "./src/pointer.ts"
   },
   "files": [
     "src"
