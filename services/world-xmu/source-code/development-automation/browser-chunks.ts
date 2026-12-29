@@ -227,7 +227,7 @@ export function moduleGroup(id: string) {
   if (/^(perimeter-lines|residence-lines)\.ts$/.test(file)) return "perimeter-lines";
   if (/^haiyun-east-(doors|stops)\.ts$/.test(file)) return "building-access";
   if (
-    /^(evening|place-instances|sports-edge|track-approach|haiyun-dining-plan|bank-surface|law-bank|haibin-bank|daylight|light-study|transit-lots|gate-paving|paving)\.ts$/.test(
+    /^(evening|place-instances|sports-edge|track-approach|bank-surface|law-bank|haibin-bank|daylight|light-study|transit-lots|gate-paving|paving)\.ts$/.test(
       file,
     )
   )
@@ -287,7 +287,7 @@ export function moduleGroup(id: string) {
   if (file.startsWith("arts/") && file.endsWith(".ts")) return "arts";
   // These static surveys share the renderer phase in the game and the viewer.
   // The leaf plans fit with the geometry utilities and have no renderer imports.
-  if (/^(xili-plan|zengcuoan-plan)\.ts$/.test(file)) return "gpu";
+  if (/^(xili-plan|zengcuoan-plan|haiyun-dining-plan)\.ts$/.test(file)) return "gpu";
   if (
     [
       "east-plan.ts",
