@@ -20,6 +20,12 @@ To preserve an existing layout, pass the service's estimates and filename prefix
 
 Use `exclude(id)` for optional Three.js sources that must stay outside the static graph and its byte estimate, for example a geometry constructor used only on a lazy route. Excluded modules have no group unless your service assigns one. If a source must still count towards packing but needs a different final name, override the result after calling the factory instead.
 
+### Keep a campus directory together
+
+For builds with a `directory` entry shared by the scene and map, call `directoryChunks("catalog.json")` from `@libraries/development-automation/directory-chunks` once per build as the `manualChunks` function. Supply the service's exact JSON filename. Keep `onlyExplicitManualChunks: true`.
+
+This uses the default Three.js groups, puts `GLTFLoader.js` in `gltf` and groups the catalog, places, resources, regions, preferences, arrival and the shared resource part policy in `directory`. Check the emitted imports and initial requests in the service whenever that group gains a dependency.
+
 ## Split binary assets
 
 Validate names and encode each resource in the service before calling the splitter. The outputs are ordered views of the original bytes. Keep them immutable until emission. Names are relative to the client root and include eight characters of each part’s SHA-256.
