@@ -39,6 +39,8 @@ export type Motion = {
   character?: string;
   skin: number;
   electric: boolean;
+  /** One-based Siming garage index. Legacy clients display the original coupe. */
+  edition?: number;
 };
 export type Peer = Person & Motion;
 export type Mark = { site: string; at: number; together: boolean };
@@ -157,7 +159,13 @@ export function validMotion(o: Motion, allowCharacter?: (id: string, skin: numbe
         o.skin < 3 &&
         typeof o.character === "string" &&
         allowCharacter(o.character, o.skin))) &&
-    typeof o.electric === "boolean"
+    typeof o.electric === "boolean" &&
+    (o.edition === undefined ||
+      (o.mode === "car" &&
+        !o.electric &&
+        Number.isInteger(o.edition) &&
+        o.edition >= 1 &&
+        o.edition <= 24))
   );
 }
 // Explicitly select fields before forwarding. Unknown client keys are never relayed.
@@ -172,9 +180,11 @@ export function motion({
   character,
   skin,
   electric,
+  edition,
 }: Motion): Motion {
   const pose: Motion = { x, y, z, yaw, speed, mode, avatar, skin, electric };
   if (character !== undefined) pose.character = character;
+  if (edition !== undefined) pose.edition = edition;
   return pose;
 }
 export function validList(list: Selected) {

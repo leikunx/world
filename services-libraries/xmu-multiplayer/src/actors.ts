@@ -124,7 +124,10 @@ class Walker {
   }
   private prepare() {
     const p = this.peer;
-    const k = p.mode === "car" ? "car" + p.electric : (p.character ?? p.avatar) + ":" + p.skin;
+    const k =
+      p.mode === "car"
+        ? "car" + (p.edition ?? p.electric)
+        : (p.character ?? p.avatar) + ":" + p.skin;
     const extra = p.mode === "bike" || p.mode === "boat" || p.mode === "chute" ? p.mode : undefined;
     const next = k + (extra ?? "");
     if (next === this.last || performance.now() < this.retryAt) return;

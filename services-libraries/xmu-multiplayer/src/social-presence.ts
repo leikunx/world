@@ -86,7 +86,8 @@ const sameAppearance = (a: Motion, b: Motion) =>
   a.avatar === b.avatar &&
   a.character === b.character &&
   a.skin === b.skin &&
-  a.electric === b.electric;
+  a.electric === b.electric &&
+  a.edition === b.edition;
 const same = (a: Motion, b: Motion) =>
   a.x === b.x &&
   a.y === b.y &&
