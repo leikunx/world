@@ -75,3 +75,19 @@ placeSearch(body, {
 ```
 
 Provide local strings and ordered categories. The match function receives the raw input and category, with an empty category for all results. It returns the places in display order. Each place has a name. Enter chooses the first result after composition finishes and ignores key repeats.
+
+## Coordinate drawing and animation
+
+Create one `FrameQueue` per page for a renderer shared by the map and the player. It listens to page and visibility changes for the lifetime of that page.
+
+```ts
+import { FrameQueue } from "@libraries/campus-ui/frames";
+
+const frames = new FrameQueue(render, { next: nextFrameTime, resetAfterDirectDraw: true });
+frames.request();
+frames.animate(update, 30);
+```
+
+Supply a local timing function `next(now, due, rate)`. Return the next deadline in milliseconds to accept a frame, or `undefined` to wait for another callback. Each animation step runs once. Call `animate` again from the step to continue, and `request` whenever the view needs painting. Multiple requests coalesce. A direct `draw()` consumes the pending repaint and preserves a scheduled step. Set `resetAfterDirectDraw` to false to keep the current cadence when that draw replaces a queued repaint.
+
+`cancel()` clears motion and timing while preserving a requested repaint. A hidden page cancels its callback and a returning page requests a fresh draw. Keep context loss, motion quality and input handling local to the renderer.

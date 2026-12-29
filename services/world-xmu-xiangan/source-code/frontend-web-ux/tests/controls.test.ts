@@ -132,6 +132,19 @@ test("overview changes share one paint, including the last high-rate drag event"
     frames.draw();
     expect(draws()).toBe(4);
     expect(pending()).toBe(false);
+    frames.request();
+    tick(8);
+    expect(draws()).toBe(5);
+    expect(pending()).toBe(false);
+    // A direct draw with no queued repaint keeps the usual throttle.
+    frames.draw();
+    frames.request();
+    tick(8);
+    expect(draws()).toBe(6);
+    expect(pending()).toBe(true);
+    tick(26);
+    expect(draws()).toBe(7);
+    expect(pending()).toBe(false);
   });
 });
 

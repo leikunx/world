@@ -11,7 +11,8 @@
     "./overlay": "./src/overlay.ts",
     "./controls.css": "./src/controls.css",
     "./actions.css": "./src/actions.css",
-    "./atlas": "./src/atlas.ts"
+    "./atlas": "./src/atlas.ts",
+    "./frames": "./src/frames.ts"
   },
   "files": [
     "src"

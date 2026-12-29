@@ -1,3 +1,5 @@
+import { FrameQueue } from "@libraries/campus-ui/frames";
+
 // Some display callbacks arrive about 2 ms before their nominal refresh.
 // Follow this small clock drift gradually. Keep the fractional remainder on
 // other refresh rates (e.g. 60 fps on 75 Hz), but never replay missed frames.
@@ -11,33 +13,13 @@ export function nextFrameTime(now: number, due: number, rate: 30 | 60) {
   return due + interval;
 }
 
-// Orbit events, resize and texture completion can all change the same frame.
-// Fold them into the next tour or player update, or paint once at rest.
-export class SceneFrames {
-  private pending?: number;
-  private step?: FrameRequestCallback;
-  private dirty = false;
-  private due = 0;
-  private rate: 30 | 60 = 30;
-  private away = false;
+export class SceneFrames extends FrameQueue {
   private contextLost = false;
   private lastMotion = -Infinity;
   private restore?: number;
 
-  constructor(private readonly render: () => void) {
-    window.addEventListener("pagehide", () => {
-      this.away = true;
-      this.cancel();
-    });
-    window.addEventListener("pageshow", () => {
-      if (!this.away) return;
-      this.away = false;
-      this.request();
-    });
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) this.cancel();
-      else this.request();
-    });
+  constructor(render: () => void) {
+    super(render, { next: nextFrameTime, resetAfterDirectDraw: false });
   }
 
   // Context restoration and tab visibility are independent. If either is
@@ -47,11 +29,8 @@ export class SceneFrames {
     if (lost) this.cancel();
     else this.request();
   }
-  get visible() {
-    return !this.away && !document.hidden && !this.contextLost;
-  }
-  get animating() {
-    return this.step !== undefined;
+  override get visible() {
+    return super.visible && !this.contextLost;
   }
   // Step callbacks consume the pending step before they draw. Track
   // visible motion separately so the current draw gets the right budget.
@@ -71,50 +50,9 @@ export class SceneFrames {
     this.restore = undefined;
     this.request();
   };
-  private schedule() {
-    if (this.visible) this.pending ??= requestAnimationFrame(this.frame);
-  }
-  readonly request = () => {
-    this.dirty = true;
-    this.schedule();
-  };
-  animate(step: FrameRequestCallback, rate: 30 | 60) {
-    this.step = step;
-    this.rate = rate;
-    this.schedule();
-  }
-  cancel() {
+  override cancel() {
     if (this.restore !== undefined) clearTimeout(this.restore);
     this.restore = undefined;
-    if (this.pending !== undefined) cancelAnimationFrame(this.pending);
-    this.pending = this.step = undefined;
-    this.due = 0;
-    this.rate = 30;
-    if (this.dirty) this.schedule();
+    super.cancel();
   }
-
-  // The first view and discrete jumps are synchronous. Consume any orbit
-  // change already queued by controls.update() for this same camera.
-  readonly draw = () => {
-    this.dirty = false;
-    if (this.pending !== undefined && !this.step) {
-      cancelAnimationFrame(this.pending);
-      this.pending = undefined;
-    }
-    if (this.visible) this.render();
-  };
-  private readonly frame = (now: number) => {
-    this.pending = undefined;
-    if (!this.visible) return;
-    const next = nextFrameTime(now, this.due, this.rate);
-    if (next === undefined) {
-      this.schedule();
-      return;
-    }
-    this.due = next;
-    const step = this.step;
-    this.step = undefined;
-    step?.(now);
-    if (this.dirty) this.draw();
-  };
 }

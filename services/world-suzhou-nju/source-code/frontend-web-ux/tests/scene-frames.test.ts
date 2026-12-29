@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { followHeight } from "../camera-depth";
-import { nextFrameTime } from "../scene-frames";
+import { nextFrameTime, SceneFrames } from "../scene-frames";
 
 function replay(rate: 30 | 60, hz: number, jitter = false) {
   const frames: number[] = [];
@@ -66,6 +66,75 @@ test("small height changes finish at rest without overshoot or extra motion", ()
       expect(eye).toBe(target);
       expect(elapsed).toBeLessThanOrEqual((Math.abs(delta) <= 1 / 32 ? 0.23 : 0.4) + dt + 1e-6);
       expect(followHeight(eye, target, dt, true)).toBe(target);
+    }
+  }
+});
+
+test("direct redraw preserves the motion clock until the context or page is suspended", () => {
+  const cleared: number[] = [];
+  const win = Object.assign(new EventTarget(), { setTimeout: () => 0 });
+  const doc = Object.assign(new EventTarget(), { hidden: false });
+  let pending: FrameRequestCallback | undefined;
+  function tick(now: number) {
+    const callback = pending;
+    pending = undefined;
+    callback?.(now);
+  }
+  const globals = {
+    window: win,
+    document: doc,
+    requestAnimationFrame(fn: FrameRequestCallback) {
+      expect(pending).toBeUndefined();
+      pending = fn;
+      return 0;
+    },
+    cancelAnimationFrame() {
+      pending = undefined;
+    },
+    clearTimeout: (id: number) => cleared.push(id),
+  };
+  const saved = new Map<string, PropertyDescriptor | undefined>();
+  try {
+    for (const [key, value] of Object.entries(globals)) {
+      saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
+      Object.defineProperty(globalThis, key, { configurable: true, value });
+    }
+    let draws = 0;
+    const frames = new SceneFrames(() => draws++);
+    frames.request();
+    tick(100);
+    frames.motion();
+    frames.request();
+    frames.draw();
+    expect(pending).toBeUndefined();
+    expect(frames.moving).toBe(true);
+    frames.request();
+    tick(108);
+    expect(draws).toBe(2);
+    tick(134);
+    expect(draws).toBe(3);
+    frames.setContextLost(true);
+    expect(frames.moving).toBe(false);
+    expect(cleared).toEqual([0]);
+    doc.hidden = true;
+    doc.dispatchEvent(new Event("visibilitychange"));
+    win.dispatchEvent(new Event("pagehide"));
+    frames.setContextLost(false);
+    expect(pending).toBeUndefined();
+    doc.hidden = false;
+    doc.dispatchEvent(new Event("visibilitychange"));
+    expect(pending).toBeUndefined();
+    frames.setContextLost(true);
+    win.dispatchEvent(new Event("pageshow"));
+    expect(pending).toBeUndefined();
+    frames.setContextLost(false);
+    tick(135);
+    expect(draws).toBe(4);
+    expect(pending).toBeUndefined();
+  } finally {
+    for (const [key, descriptor] of saved) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
     }
   }
 });
