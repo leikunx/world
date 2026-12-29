@@ -64,11 +64,13 @@ await withTestPhone(run, async ({ boot, test, onCleanup }) => {
 
 Register each locally started server immediately, before starting the next one. Leave borrowed servers alone. The service owns the preview, Safari readiness checks, Swift sources, scheme and assertions. Await the phone operations. A session accepts a single new device ID. On exit it waits for outstanding operations, stops owned servers in reverse order, attempts shutdown and deletes only that device. Shutdown is best effort because the device may already be off. A later cleanup error cannot replace the first failure.
 
+Custom executors can call `const { text, issue, status } = await readXcrun(child)` with the process returned by `Bun.spawn`. The helper reads both pipes while observing exit. On a stream error it waits for exit before allowing cleanup, then rethrows the original error. Keep command limits and exit code handling in the executor.
+
 Run `bun test tests/ios-simulator.test.ts` for the in-memory contract. It uses a fake executor and needs no Apple SDK.
 
 ### Let the XCTest target open the page
 
-For suites like Changsha and Suzhou, import `xctestXcrun` from the same subpath. The adapter inherits stderr and captures stdout only on request. It reads the output and waits for exit concurrently. It adds no time limit. Keep the environment, temporary working directory, target and preview address in each service.
+For suites like Changsha, Suzhou and Mingde, import `xctestXcrun` from the same subpath. The adapter inherits stderr and captures stdout only on request. It reads the output and waits for exit concurrently. It adds no time limit. Keep the environment, temporary working directory, target and preview address in each service.
 
 ```ts
 const run = xctestXcrun((args, options) =>

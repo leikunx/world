@@ -1,6 +1,10 @@
 // Use a disposable simulator and a loopback server. The Xcode scheme, results,
 // and Safari storage never share a user device or the checked-out project.
-import { iosRuntime, withTestPhone } from "@libraries/development-automation/ios-simulator";
+import {
+  iosRuntime,
+  readXcrun,
+  withTestPhone,
+} from "@libraries/development-automation/ios-simulator";
 import { cp, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -32,11 +36,7 @@ async function run(args: string[], capture = false) {
     // A stuck boot or launch must still reach the device cleanup in finally.
     timeout: booting ? 600_000 : opening || launching ? 90_000 : undefined,
   });
-  const [text, issue, status] = await Promise.all([
-    child.stdout ? new Response(child.stdout).text() : "",
-    child.stderr ? new Response(child.stderr).text() : "",
-    child.exited,
-  ]);
+  const { text, issue, status } = await readXcrun(child);
   if (booting) {
     console.log(text.trim());
     if (issue) console.error(issue.trim());

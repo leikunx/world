@@ -1,6 +1,10 @@
 // Use a disposable simulator and a loopback server. The Xcode scheme, results,
 // and Safari storage never share a user device or the checked-out project.
-import { iosRuntime, withTestPhone } from "@libraries/development-automation/ios-simulator";
+import {
+  iosRuntime,
+  withTestPhone,
+  xctestXcrun,
+} from "@libraries/development-automation/ios-simulator";
 import { cp, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -19,17 +23,9 @@ const env = {
   WORLD_XMU_DATA_DIRECTORY: join(work, "siming"),
   WORLD_CHANGSHA_MINGDE_DATA_DIRECTORY: join(work, "mingde"),
 };
-async function run(args: string[], capture = false) {
-  const child = Bun.spawn(["xcrun", ...args], {
-    cwd: work,
-    env,
-    stdout: capture ? "pipe" : "inherit",
-    stderr: "inherit",
-  });
-  const text = child.stdout ? await new Response(child.stdout).text() : "";
-  if (await child.exited) throw Error("Failed to run xcrun " + args[0] + " " + args[1]);
-  return text.trim();
-}
+const run = xctestXcrun((args, options) =>
+  Bun.spawn(["xcrun", ...args], { cwd: work, env, ...options }),
+);
 
 const runtime = await iosRuntime(run, {
   minimum: 26,

@@ -2,6 +2,7 @@
 // and Safari storage never share a user device or the checked-out project.
 import {
   iosRuntime,
+  readXcrun,
   safariStartupTimeout,
   simulatorMigrationFailed,
   withTestPhone,
@@ -34,11 +35,7 @@ async function run(args: string[], capture = false) {
     stdout: capture || booting ? "pipe" : "inherit",
     stderr: opening || booting ? "pipe" : "inherit",
   });
-  const [text, issue, code] = await Promise.all([
-    child.stdout ? new Response(child.stdout).text() : "",
-    child.stderr ? new Response(child.stderr).text() : "",
-    child.exited,
-  ]);
+  const { text, issue, status: code } = await readXcrun(child);
   // A timed-out simulator request may already be in Safari. Only a real
   // GET on the local server can confirm arrival before the UI test.
   if (opening && safariStartupTimeout(issue, child.signalCode)) {

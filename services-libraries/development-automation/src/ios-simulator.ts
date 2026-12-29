@@ -127,15 +127,33 @@ export async function withTestPhone(run: Xcrun, scenario: (phone: TestPhone) => 
 }
 
 type Output = "pipe" | "inherit";
-type SpawnXcrun = (
-  args: string[],
-  options: { stdout: Output; stderr: Output; timeout: number | undefined },
-) => {
+type XcrunChild = {
   readonly stdout: ReadableStream<Uint8Array> | undefined;
   readonly stderr: ReadableStream<Uint8Array> | undefined;
   readonly exited: Promise<number>;
-  readonly signalCode: string | null;
 };
+
+export async function readXcrun(child: XcrunChild) {
+  const exited = child.exited;
+  async function read(channel: "stdout" | "stderr") {
+    const stream = child[channel];
+    return stream ? new Response(stream).text() : "";
+  }
+  try {
+    const [text, issue, status] = await Promise.all([read("stdout"), read("stderr"), exited]);
+    return { text, issue, status };
+  } catch (error) {
+    // A pipe can fail while simctl is still using the server or device.
+    // Finish waiting for the process without replacing the first failure.
+    await exited.catch(() => {});
+    throw error;
+  }
+}
+
+type SpawnXcrun = (
+  args: string[],
+  options: { stdout: Output; stderr: Output; timeout: number | undefined },
+) => XcrunChild & { readonly signalCode: string | null };
 
 // simctl can finish successfully while reporting a failed migration.
 // Check each stream on its own as well as messages split across both streams.
@@ -167,11 +185,7 @@ export function safariXcrun(spawn: SpawnXcrun): Xcrun {
             ? 600_000
             : undefined,
     });
-    const [text, issue, status] = await Promise.all([
-      child.stdout ? new Response(child.stdout).text() : "",
-      child.stderr ? new Response(child.stderr).text() : "",
-      child.exited,
-    ]);
+    const { text, issue, status } = await readXcrun(child);
     if (booting) {
       console.log(text.trim());
       if (issue) console.error(issue.trim());
@@ -216,15 +230,16 @@ export function xctestXcrun(
   spawn: (
     args: string[],
     options: { stdout: Output; stderr: "inherit" },
-  ) => Pick<ReturnType<SpawnXcrun>, "stdout" | "exited">,
+  ) => Pick<XcrunChild, "stdout" | "exited">,
 ): Xcrun {
   return async (args, capture = false) => {
     const child = spawn(args, { stdout: capture ? "pipe" : "inherit", stderr: "inherit" });
-    const [text, code] = await Promise.all([
-      child.stdout ? new Response(child.stdout).text() : "",
-      child.exited,
-    ]);
-    if (code) throw Error("Failed to run xcrun " + args[0] + " " + args[1]);
+    const { text, status } = await readXcrun({
+      stdout: child.stdout,
+      stderr: undefined,
+      exited: child.exited,
+    });
+    if (status) throw Error("Failed to run xcrun " + args[0] + " " + args[1]);
     return text.trim();
   };
 }

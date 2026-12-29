@@ -1,5 +1,11 @@
 import { expect, test } from "bun:test";
-import { iosRuntime, withTestPhone, type TestPhone } from "../src/ios-simulator";
+import {
+  iosRuntime,
+  safariXcrun,
+  withTestPhone,
+  xctestXcrun,
+  type TestPhone,
+} from "../src/ios-simulator";
 
 // This file has no process runner. Each command is a record in memory.
 const device = "4FFD6D0D-59CD-4396-81F9-02064286CF2F";
@@ -235,6 +241,48 @@ test("a rejected create that settled before an early return stays ahead of stop 
     },
   );
   await expect(execute).rejects.toBe(first);
+});
+
+test("a broken output pipe waits for exit before cleanup and preserves the stream error", async () => {
+  for (const channel of ["stdout", "stderr"]) {
+    const events: string[] = [];
+    const pipe = Error("broken pipe");
+    const exit = Promise.withResolvers<number>();
+    const failed = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.error(pipe);
+      },
+    });
+    const command = channel === "stdout" ? "create" : "bootstatus";
+    const spawn = (args: string[]) => {
+      const op = args[1]!;
+      events.push(op);
+      const blocked = op === command;
+      return {
+        stdout: blocked && channel === "stdout" ? failed : new Response(device).body!,
+        stderr: blocked && channel === "stderr" ? failed : undefined,
+        signalCode: null,
+        exited: blocked ? exit.promise : Promise.resolve(0),
+      };
+    };
+    const run = channel === "stdout" ? xctestXcrun(spawn) : safariXcrun(spawn);
+    const outcome = withTestPhone(run, async ({ boot, onCleanup }) => {
+      onCleanup(() => {
+        events.push("stop");
+        throw Error("stop");
+      });
+      await boot(name, runtime);
+    }).catch((error: unknown) => error);
+    await new Promise<void>((done) => setImmediate(done));
+    const beforeExit = events.slice();
+    exit.reject(Error("late exit"));
+    expect(await outcome).toBe(pipe);
+    const boot = channel === "stderr";
+    expect(beforeExit).toEqual(boot ? ["create", "bootstatus"] : ["create"]);
+    expect(events).toEqual(
+      boot ? ["create", "bootstatus", "stop", "shutdown", "delete"] : ["create", "stop"],
+    );
+  }
 });
 
 test("an escaped handle cannot open a new phone or register cleanup after return", async () => {
