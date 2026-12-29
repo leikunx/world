@@ -1,3 +1,4 @@
+import { pilotGrid } from "../frontend-web-ux/src/shared/pilot-transfer";
 import { NodeIO, VertexLayout, type Primitive } from "@gltf-transform/core";
 import { ALL_EXTENSIONS, KHRMeshQuantization } from "@gltf-transform/extensions";
 import { MeshoptEncoder } from "meshoptimizer/encoder";
@@ -74,7 +75,9 @@ function shrink(primitive: Primitive) {
     switch (semantic) {
       case "POSITION":
         // Keep metre-scale coordinates with at most 0.25 mm rounding per axis.
-        attribute.setArray(Float32Array.from(data, (value) => Math.round(value * 2048) / 2048));
+        attribute.setArray(
+          Float32Array.from(data, (value) => Math.round(value * pilotGrid) / pilotGrid),
+        );
         break;
       case "NORMAL":
         attribute

@@ -228,9 +228,11 @@ for (const name of [
       ? "site"
       : name === "hero" || name === "egret"
         ? "hero"
-        : name === "changfeng"
-          ? "changfeng"
-          : "geometry";
+        : name === lanyuGameModel
+          ? "lanyu-lite"
+          : name === "changfeng"
+            ? "changfeng"
+            : "geometry";
   const glb = expandModel({ buffer, raw: entry.raw, encoding }, unpackSite);
   if (!siming && name !== "campus-overview") {
     const path =

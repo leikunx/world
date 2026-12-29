@@ -146,7 +146,7 @@ export function moduleGroup(id: string) {
   // Vite also adds its modulepreload polyfill to the issue board.
   // Leave that module shared so it cannot pull in the game decoder.
   if (
-    /\/shared\/(site|quality|telemetry|warm|parts|read-model|expand-model|download|geometry-transfer)\.ts$/.test(
+    /\/shared\/(site|quality|telemetry|warm|parts|read-model|expand-model|download|geometry-transfer|pilot-transfer)\.ts$/.test(
       id,
     ) ||
     id.endsWith("/backend-service/characters.ts") ||

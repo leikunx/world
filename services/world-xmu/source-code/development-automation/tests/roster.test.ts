@@ -2,7 +2,8 @@ import { expect, test } from "bun:test";
 import { NodeIO, type Document } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { characters } from "../../backend-service/characters";
-import { packGeometry } from "../../frontend-web-ux/src/shared/geometry-transfer";
+import { expandModel } from "../../frontend-web-ux/src/shared/expand-model";
+import { packPilot, unpackPilot } from "../../frontend-web-ux/src/shared/pilot-transfer";
 import { partBytes } from "../../frontend-web-ux/src/shared/parts";
 import { avatarLod } from "../avatar-lod";
 
@@ -127,8 +128,55 @@ test("the opening pilot keeps the rig within two transfers without decoding imag
   }
   expect(keys).toBeGreaterThan(3000);
   expect(largestError).toBeLessThan(0.000016);
-  const frame = Bun.zstdCompressSync(new Uint8Array(packGeometry(reduced)), { level: 19 });
+  const frame = Bun.zstdCompressSync(new Uint8Array(packPilot(reduced.slice(0))), { level: 19 });
+  expect(frame.byteLength).toBeLessThan(120_000);
+  const result = expandModel({
+    buffer: new Uint8Array(frame).buffer,
+    raw: reduced.byteLength,
+    encoding: "lanyu-lite",
+  });
+  expect(Buffer.from(result).equals(Buffer.from(reduced))).toBe(true);
   expect(frame.byteLength).toBeLessThanOrEqual(2 * partBytes);
   // Leave room for the renderer and gate within the mobile first frame.
   expect(frame.byteLength).toBeLessThan(150_000);
+});
+
+test("opening pilot keeps signed zero, large axis jumps and shared accessors exactly", () => {
+  const primitive = { attributes: { POSITION: 0, NORMAL: 1 }, indices: 2 };
+  const header = JSON.stringify({
+    meshes: [{ primitives: [primitive, primitive] }],
+    animations: [{ samplers: [{ output: 3 }, { output: 3 }] }],
+    accessors: [
+      { bufferView: 0, type: "VEC3", count: 3, componentType: 5126 },
+      { bufferView: 1, type: "VEC3", count: 3, componentType: 5120 },
+      { bufferView: 2, type: "SCALAR", count: 4, componentType: 5123 },
+      { bufferView: 3, type: "VEC4", count: 2, componentType: 5122 },
+    ],
+    bufferViews: [
+      { byteLength: 36, byteStride: 12 },
+      { byteOffset: 36, byteLength: 12, byteStride: 4 },
+      { byteOffset: 48, byteLength: 8 },
+      { byteOffset: 56, byteLength: 16 },
+    ],
+  });
+  const padded = header.padEnd(Math.ceil(header.length / 4) * 4);
+  const start = 28 + padded.length;
+  const fixture = new ArrayBuffer(start + 72);
+  new DataView(fixture).setUint32(12, padded.length, true);
+  new Uint8Array(fixture, 20, padded.length).set(new TextEncoder().encode(padded));
+  const edge = 32767 / 2048;
+  const xyz = new Float32Array(fixture, start, 9);
+  xyz.set([-edge, -0, 0, edge, edge, -edge, 0, -edge, edge]);
+  new Int8Array(fixture, start + 36, 12).set([
+    127, -128, -1, 0, -128, 127, 126, 42, 0, -127, 127, 9,
+  ]);
+  new Uint16Array(fixture, start + 48, 4).set([65535, 0, 32768, 65534]);
+  new Int16Array(fixture, start + 56, 8).set([-32768, 32767, 0, 42, 32767, -32768, -42, -1]);
+  const packed = packPilot(fixture.slice(0));
+  expect(Buffer.from(packed).equals(Buffer.from(fixture))).toBe(false);
+  expect(Buffer.from(unpackPilot(packed)).equals(Buffer.from(fixture))).toBe(true);
+  for (const value of [1 / 4096, -16, 16, Infinity, NaN]) {
+    xyz[0] = value;
+    expect(() => packPilot(fixture.slice(0))).toThrow("Unexpected Lanyu position");
+  }
 });

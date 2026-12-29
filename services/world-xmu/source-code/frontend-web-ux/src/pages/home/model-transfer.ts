@@ -95,9 +95,11 @@ async function request(file: string, background: boolean, schedule?: PartSchedul
       ? "siming"
       : avatar
         ? "hero"
-        : file === "changfeng.glb"
-          ? "changfeng"
-          : "geometry";
+        : file === lanyuGameModel + ".glb"
+          ? "lanyu-lite"
+          : file === "changfeng.glb"
+            ? "changfeng"
+            : "geometry";
     return readModel(parts, encoding, {
       background,
       offlineFallback,

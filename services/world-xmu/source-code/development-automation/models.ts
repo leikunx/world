@@ -9,6 +9,7 @@ import { unpackChangfeng } from "../frontend-web-ux/src/pages/home/changfeng-tra
 import { unpackHero } from "../frontend-web-ux/src/pages/home/hero-transfer";
 import { resolve } from "node:path";
 import { decompress } from "fzstd";
+import { packPilot, unpackPilot } from "../frontend-web-ux/src/shared/pilot-transfer";
 import { packGeometry, unpackGeometry } from "../frontend-web-ux/src/shared/geometry-transfer";
 import { partBytes, type ModelParts } from "../frontend-web-ux/src/shared/parts";
 import { packSite, unpackSite } from "../frontend-web-ux/src/campus/site-transfer";
@@ -98,12 +99,9 @@ export async function prepareModels(web: string) {
         ? packedModel(name, data, packHero, unpackHero)
         : name === "changfeng"
           ? packedModel(name, data, packChangfeng, unpackChangfeng)
-          : packedModel(
-              name,
-              name === lanyuGameModel ? await avatarLod(data) : data,
-              packGeometry,
-              unpackGeometry,
-            ),
+          : name === lanyuGameModel
+            ? packedModel(name, await avatarLod(data), packPilot, unpackPilot)
+            : packedModel(name, data, packGeometry, unpackGeometry),
     );
   }
   const { gate, district } = await splitCampus(resolve(source, "siming.glb"));
