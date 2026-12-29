@@ -14,7 +14,7 @@ test("raw rider data is adopted once and motion gates the next missing part", as
   respond.set("second", () => new Response(raw));
   respond.set("third", () => new Response(raw));
 
-  const { modelBytes, warm, setMoving } = await import("../resources");
+  const { modelBytes, prioritize, warm, setMoving } = await import("../resources");
   expect(Object.hasOwn(win, "sjtuOpening")).toBe(false);
   expect(new Uint8Array(await modelBytes("actor.glb"))).toEqual(raw);
   expect(initial.size).toBe(0);
@@ -25,4 +25,5 @@ test("raw rider data is adopted once and motion gates the next missing part", as
   await new Promise<void>((resolve) => setImmediate(resolve));
   expect(calls.map(({ url, init }) => [url, init.priority])).toEqual([["second", "low"]]);
   expect(await page.slots(modelBytes)).toEqual([6, 2]);
+  expect(await page.slots(modelBytes, prioritize)).toEqual([6, 2]);
 });

@@ -58,8 +58,11 @@ export function resourcePage(manifest: string, opening: string, image?: new () =
   }
 
   // Hold every body until all requests have been offered. Include an
-  // explicit selection in the second run to measure its reserved capacity.
-  async function slots(read: (name: string, priority: "auto" | "high") => Promise<ArrayBuffer>) {
+  // explicit selection in the second run, either from the start or mid-read.
+  async function slots(
+    read: (name: string, priority: "auto" | "high") => Promise<ArrayBuffer>,
+    promote?: (name: string) => void,
+  ) {
     const packed = new Uint8Array(gzipSync("test"));
     const count = [];
     for (const urgent of [false, true]) {
@@ -69,10 +72,13 @@ export function resourcePage(manifest: string, opening: string, image?: new () =
       });
       const offset = calls.length;
       const requests = Array.from({ length: 11 }, (_, i) => {
-        const url = "part-" + urgent + "-" + i;
+        const url = (promote ? "promoted-" : "part-") + urgent + "-" + i;
         assets[url] = [url];
         respond.set(url, () => held.then(() => new Response(packed)));
-        return read(url, urgent && i === 0 ? "high" : "auto");
+        const selected = urgent && i === 0;
+        const task = read(url, selected && !promote ? "high" : "auto");
+        if (selected) promote?.(url);
+        return task;
       });
       count.push(calls.length - offset);
       release();

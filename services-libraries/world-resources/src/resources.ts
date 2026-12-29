@@ -2,7 +2,7 @@ type Link = EventTarget & { saveData?: boolean; effectiveType?: string; downlink
 type Priority = "high" | "auto" | "low";
 const rank = { high: 2, auto: 1, low: 0 };
 type Part = Uint8Array<ArrayBuffer>[];
-type Job = { run: () => boolean; priority: Priority; needed?: () => boolean };
+type Job = { run: () => boolean; priority: Priority; needed?: () => boolean; inFlight: number };
 export type Opening = { response: Promise<Response | null>; controller: AbortController };
 
 type Options = {
@@ -85,6 +85,8 @@ export function createResources({
   function promote(url: string, priority: Priority, needed?: () => boolean) {
     const job = jobs.get(url);
     if (job && rank[job.priority] < rank[priority]) {
+      // Count active attempts now. Queued parts reserve their slot only when started.
+      if (priority === "high") urgent += job.inFlight;
       job.priority = priority;
       job.needed = needed;
       pump();
@@ -156,13 +158,14 @@ export function createResources({
       const job: Job = {
         priority,
         needed,
+        inFlight: 0,
         run() {
           if (job.priority === "auto" && job.needed && !job.needed()) {
             reject(superseded);
             return false;
           }
-          const critical = job.priority === "high";
-          if (critical) urgent++;
+          job.inFlight++;
+          if (job.priority === "high") urgent++;
           download(url, job.priority, interrupted)
             .then(resolve, (error) => {
               // Only the failed part gets another attempt, shared by all users.
@@ -196,7 +199,8 @@ export function createResources({
               } else reject(error);
             })
             .finally(() => {
-              if (critical) urgent--;
+              job.inFlight--;
+              if (job.priority === "high") urgent--;
               active--;
               pump();
             });

@@ -14,7 +14,7 @@ test("actor parts are gzip and the remaining neighbor loads in order when visibl
   assets.nearby = ["a", "b"];
   for (const key of assets.nearby) respond.set(key, () => new Response(raw));
 
-  const { modelBytes, warm } = await import("../resources");
+  const { modelBytes, prioritize, warm } = await import("../resources");
   expect(Object.hasOwn(win, "njuOpening")).toBe(false);
   expect(new Uint8Array(await modelBytes("actor.glb"))).toEqual(raw);
   expect(initial.size).toBe(0);
@@ -29,4 +29,5 @@ test("actor parts are gzip and the remaining neighbor loads in order when visibl
     ["b", "low"],
   ]);
   expect(await page.slots(modelBytes)).toEqual([8, 8]);
+  expect(await page.slots(modelBytes, prioritize)).toEqual([8, 8]);
 });

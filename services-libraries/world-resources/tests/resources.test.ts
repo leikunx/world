@@ -262,3 +262,123 @@ test("a split WebP can use a binary filename and a failed decode releases its UR
   expect(urls).toHaveLength(2);
   expect(page.calls.map(({ url }) => url)).toEqual(["a", "b"]);
 });
+
+function reserved(page: Page, autoLimit: number) {
+  return createResources({
+    assets: page.assets,
+    autoLimit,
+    whileUrgent: 2,
+    radar: "chart",
+    superseded: Symbol("stale"),
+    rawModel: () => true,
+  });
+}
+
+test("a promoted download holds one foreground slot through a retry, then releases it", async () => {
+  for (const prefetch of [false, true]) {
+    using page = resourcePage("TEST_ASSETS", "opening");
+    const queue = reserved(page, 4);
+    const first = Promise.withResolvers<Response>();
+    const retry = Promise.withResolvers<Response>();
+    const rest = Promise.withResolvers<void>();
+    page.assets.floor = ["road"];
+    page.respond.set("road", (init) => (init.cache === "reload" ? retry.promise : first.promise));
+    if (prefetch) queue.warm("floor");
+    const reading = queue.modelBytes("floor", "auto");
+    queue.prioritize("floor");
+    const walking = queue.modelBytes("floor");
+    const others = Array.from({ length: 6 }, (_, i) => {
+      const id = "detail-" + i;
+      page.assets[id] = [id];
+      page.respond.set(id, () => rest.promise.then(() => raw(i)));
+      return queue.modelBytes(id, "auto");
+    });
+    const started = page.calls.length;
+    first.reject(new TypeError("interrupted"));
+    await flush();
+    const retried = page.calls.length;
+    retry.resolve(raw(7));
+    const ground = await Promise.all([reading, walking]);
+    await flush();
+    const resumed = page.calls.length;
+    rest.resolve();
+    await Promise.all(others);
+
+    expect([started, retried, resumed]).toEqual([2, 3, 6]);
+    expect(ground.map((b) => new Uint8Array(b)[0])).toEqual([7, 7]);
+    expect(
+      page.calls.filter(({ url }) => url === "road").map(({ init }) => [init.priority, init.cache]),
+    ).toEqual([
+      [prefetch ? "low" : "auto", undefined],
+      ["high", "reload"],
+    ]);
+    expect(page.calls).toHaveLength(8);
+  }
+});
+
+test("queued promotions take a slot on start and release it after a permanent failure", async () => {
+  using page = resourcePage("TEST_ASSETS", "opening");
+  const queue = reserved(page, 5);
+  const a = Promise.withResolvers<Response>();
+  const b = Promise.withResolvers<Response>();
+  const rest = Promise.withResolvers<void>();
+  for (const [key, gate] of [
+    ["a", a],
+    ["b", b],
+  ] as const) {
+    page.assets[key] = [key];
+    page.respond.set(key, () => gate.promise);
+  }
+  page.document.hidden = true;
+  const first = queue.modelBytes("a", "auto").catch((err: Error) => err.message);
+  const next = queue.modelBytes("b", "auto");
+  const startedHidden = page.calls.length;
+  queue.prioritize("a");
+  page.document.hidden = false;
+  page.document.dispatchEvent(new Event("visibilitychange"));
+  queue.prioritize("b");
+  queue.prioritize("b");
+  const details = Array.from({ length: 7 }, (_, i) => {
+    const key = "nearby-" + i;
+    page.assets[key] = [key];
+    page.respond.set(key, () => rest.promise.then(() => raw(i)));
+    return queue.modelBytes(key, "auto");
+  });
+  const busy = page.calls.length;
+  a.resolve(new Response(null, { status: 404 }));
+  const error = await first;
+  await flush();
+  const remaining = page.calls.length;
+  b.resolve(raw(8));
+  await next;
+  await flush();
+  const after = page.calls.length;
+  rest.resolve();
+  await Promise.all(details);
+  expect([startedHidden, busy, remaining, after]).toEqual([0, 2, 3, 7]);
+  expect(error).toBe("Resource failed 404 a");
+  expect(page.calls.map(({ init }) => init.priority)).toEqual([
+    "high",
+    "auto",
+    ...Array(7).fill("auto"),
+  ]);
+});
+
+test("promoting an interrupted read counts only its retry", async () => {
+  using page = resourcePage("TEST_ASSETS", "opening");
+  const queue = reserved(page, 5);
+  page.assets.model = ["tile"];
+  page.network.onLine = false;
+  page.respond.set("tile", () => Promise.reject(new TypeError("offline")));
+  const reading = queue.modelBytes("model", "auto");
+  await flush();
+  page.respond.set("tile", () => raw(5));
+  page.network.onLine = true;
+  queue.prioritize("model");
+  await reading;
+  expect(page.calls.map(({ init }) => [init.priority, init.cache])).toEqual([
+    ["auto", undefined],
+    ["high", "reload"],
+  ]);
+  expect(await page.slots(queue.modelBytes)).toEqual([5, 2]);
+});
