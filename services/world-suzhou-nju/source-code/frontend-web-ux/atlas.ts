@@ -38,6 +38,7 @@ import {
   atlasRequest,
   bindAtlasPlaces,
   bindAtlasDrag,
+  bindAtlasOrbit,
   placeSearch,
   readView,
   viewLink,
@@ -98,7 +99,6 @@ export function atlas(world: World) {
     touring: "idle" | "running" | "paused" = "idle";
   const originalLabel = tour.innerHTML;
   const press = (id: string, on: boolean) => el(id).setAttribute("aria-pressed", String(on));
-  const orbit = () => camera.position.clone().sub(target);
   const update = () => {
     controls.update();
     frames.request();
@@ -237,28 +237,14 @@ export function atlas(world: World) {
     (trees, relief) => world.layer(trees, relief),
   );
   bindAtlasDrag(controls, T.MOUSE, T.TOUCH);
-  const zoom = (factor: number) => {
-    stopTour();
-    automatic = false;
-    const delta = orbit();
-    const length = delta.length();
-    const next = T.MathUtils.clamp(length * factor, controls.minDistance, controls.maxDistance);
-    if (Math.abs(length - next) < 1e-6) return;
-    camera.position.copy(delta.setLength(next)).add(target);
-    update();
-  };
-  el("plus").onclick = () => zoom(0.72);
-  el("minus").onclick = () => zoom(1 / 0.72);
-  function rotate(over: boolean) {
-    stopTour();
-    automatic = false;
-    const phi = over ? (controls.getPolarAngle() < 0.05 ? 0.77 : 0.001) : controls.getPolarAngle();
-    const theta = over ? controls.getAzimuthalAngle() : 0;
-    camera.position.setFromSphericalCoords(orbit().length(), phi, theta).add(target);
-    update();
-  }
-  el("north").onclick = () => rotate(false);
-  el("top").onclick = () => rotate(true);
+  const pan = bindAtlasOrbit(
+    controls,
+    () => {
+      stopTour();
+      automatic = false;
+    },
+    update,
+  );
   el("fit").onclick = () => focus(0);
   function locate() {
     stopTour(false);
@@ -694,16 +680,6 @@ export function atlas(world: World) {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) pause();
   });
-  function pan(x: number, z: number) {
-    stopTour();
-    automatic = false;
-    const step = new T.Vector3(x, 0, z)
-      .applyAxisAngle(new T.Vector3(0, 1, 0), controls.getAzimuthalAngle())
-      .multiplyScalar(orbit().length() * 0.038);
-    target.add(step);
-    camera.position.add(step);
-    update();
-  }
   function escape() {
     if (touring !== "idle") stopTour();
     else if (!el("layerPanel").hidden) el("layerPanel").hidden = true;

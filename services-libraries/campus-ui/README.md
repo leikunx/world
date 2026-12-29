@@ -240,6 +240,19 @@ bindAtlasDrag(controls, T.MOUSE, T.TOUCH);
 
 Keep the initial empty option for the overview. The binder appends the supplied places in order. Keep their identities, camera angles and search labels local. The travel buttons use the current selection. Clicking the active map mode keeps a tour running. Switching modes stops the tour before reading the restored selection. Supply the mouse and touch constants from the same Three.js instance as the controls. Pan and rotate update the left and right buttons and single-finger gestures, leaving the middle button and two-finger gestures alone.
 
+Bind the zoom, north and overhead buttons with `bindAtlasOrbit` from the same module. Pass the returned pan function to `atlasKey` in the active map. The first callback stops the tour and disables automatic framing before the controls read the view. The second applies the change and requests a frame. Repeated zooms at a distance limit can leave the existing frame untouched.
+
+```ts
+const pan = bindAtlasOrbit(
+  controls,
+  () => {
+    stopTour();
+    automatic = false;
+  },
+  update,
+);
+```
+
 ## Postcard images
 
 Import the helpers in the service's lazy photo module. Capture the frame in the host before encoding it. The host owns storage, validation, captions, downloads and any progress updates.

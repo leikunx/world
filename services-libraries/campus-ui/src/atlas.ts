@@ -262,6 +262,72 @@ export function bindAtlasPlaces<Place extends { name: string }>(
   byId("sandbox").onclick = () => toggleMode("sandbox");
 }
 
+type OrbitVector<V> = {
+  clone(): V;
+  set(x: number, y: number, z: number): V;
+  add(v: V): V;
+  sub(v: V): V;
+  setLength(n: number): V;
+  multiplyScalar(n: number): V;
+  applyAxisAngle(axis: V, angle: number): V;
+  setFromSphericalCoords(radius: number, polar: number, azimuth: number): V;
+};
+
+// Use the map's own OrbitControls and vectors without importing a renderer.
+export function bindAtlasOrbit<V extends OrbitVector<V>>(
+  controls: {
+    object: { position: V };
+    target: V;
+    minDistance: number;
+    maxDistance: number;
+    getDistance(): number;
+    getPolarAngle(): number;
+    getAzimuthalAngle(): number;
+  },
+  manual: () => void,
+  update: () => void,
+) {
+  const {
+    target,
+    object: { position },
+  } = controls;
+
+  function zoom(factor: number) {
+    // Leaving a tour can restore a different eye and target.
+    manual();
+    const distance = controls.getDistance();
+    const next = Math.max(controls.minDistance, Math.min(controls.maxDistance, distance * factor));
+    if (Math.abs(distance - next) < 1e-6) return;
+    position.sub(target).setLength(next).add(target);
+    update();
+  }
+
+  function rotate(overhead: boolean) {
+    manual();
+    const polar = controls.getPolarAngle();
+    const phi = overhead ? (polar < 0.05 ? 0.77 : 0.001) : polar;
+    const theta = overhead ? controls.getAzimuthalAngle() : 0;
+    position.setFromSphericalCoords(controls.getDistance(), phi, theta).add(target);
+    update();
+  }
+
+  byId("plus").onclick = () => zoom(0.72);
+  byId("minus").onclick = () => zoom(1 / 0.72);
+  byId("north").onclick = () => rotate(false);
+  byId("top").onclick = () => rotate(true);
+  return function pan(x: number, z: number) {
+    manual();
+    const step = target
+      .clone()
+      .set(x, 0, z)
+      .applyAxisAngle(target.clone().set(0, 1, 0), controls.getAzimuthalAngle())
+      .multiplyScalar(controls.getDistance() * 0.038);
+    target.add(step);
+    position.add(step);
+    update();
+  };
+}
+
 type Drag = { PAN: number; ROTATE: number };
 
 export function bindAtlasDrag(
