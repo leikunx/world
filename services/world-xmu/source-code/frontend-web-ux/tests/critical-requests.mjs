@@ -66,6 +66,13 @@ export async function watchStartup(cdp, tier) {
       );
       assert.ok(!early.some((file) => /\/(campus|reference-views)-/.test(file)));
       assert.ok(!early.some((file) => /\/(?:changfeng|ironman|showroom)-.*\.js$/.test(file)));
+      // These timing profiles start with a confirmed nickname. No need to
+      // race the first complete scene with optional controls and crowds.
+      assert.deepEqual(
+        early.filter((file) => /\/(switcher|pedestrians)-/.test(file)),
+        [],
+        "Returning visitor requested optional modules before play",
+      );
       const cars = early.filter((file) => /\/(gt3|car-parts|electric-coupe)-/.test(file));
       assert.equal(cars.length, 2, "Only one car and its common parts on the opening frame");
       assert.ok(cars.some((file) => file.includes("/gt3-")));

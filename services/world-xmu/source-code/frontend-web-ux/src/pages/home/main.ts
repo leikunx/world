@@ -1415,13 +1415,13 @@ async function start(
         // Park the renderer on the first complete frame if the player is
         // still typing. Do not run the game clock, tours or social presence.
         sync();
-        void startPeople();
         window.simingStartup!.ready((nickname) => {
           performance.mark("xmu-playable");
           // Do not write on behalf of a second online player before the
           // social module loads and confirms the role in this window.
           if (navigator.onLine) saveAccess.pause?.(false);
           playable = true;
+          void startPeople();
           sync();
           background();
           streamFinishes();

@@ -1,4 +1,4 @@
-import { prepareModules } from "./shared/warm";
+import { canWarm, prepareModules } from "./shared/warm";
 import { canonicalPath, viewingModel } from "./shared/site";
 import { nearbyCar } from "./pages/home/cars";
 import { warmModels } from "./pages/home/model-transfer";
@@ -61,5 +61,5 @@ function play() {
   // sees the selected preview until entering the game.
   const car = !tour && nearbyCar(record.state);
   if (car === "gt3" || car === "electric") prepareModules(car, "low");
-  prepareModules("extras", "low");
+  if (window.simingStartup!.choosingName && canWarm()) prepareModules("extras", "low");
 }

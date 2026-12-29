@@ -1623,18 +1623,20 @@ export class Input {
     };
     // Vite waits for this module's CSS before resolving the import. The
     // toolbar remains usable while both files are in flight.
-    void import("@libraries/xmu-campus-switch")
-      .then(({ addCampusSwitch }) =>
-        addCampusSwitch(document.querySelector("#hud .tools")!, "siming", {
-          onToggle: (open) => {
-            if (open) {
-              this.releaseMouse();
-              this.clearInput();
-            }
-          },
-        }),
-      )
-      .catch((error) => console.warn("Campus switch unavailable", error));
+    afterPlayable(() => {
+      void import("@libraries/xmu-campus-switch")
+        .then(({ addCampusSwitch }) =>
+          addCampusSwitch(document.querySelector("#hud .tools")!, "siming", {
+            onToggle: (open) => {
+              if (open) {
+                this.releaseMouse();
+                this.clearInput();
+              }
+            },
+          }),
+        )
+        .catch((error) => console.warn("Campus switch unavailable", error));
+    });
     const feedback = el("feedback") as HTMLDialogElement;
     let ready: Promise<() => void> | undefined;
     el("reportIssue").onclick = async () => {

@@ -191,6 +191,9 @@ function welcome(notice?: string) {
   entry.addEventListener("error", () => fail(), { signal });
   return {
     plan,
+    get choosingName() {
+      return !name;
+    },
     loaded,
     fail,
     ready(start: (name: string) => void) {
