@@ -38,6 +38,7 @@ import {
   atlasRequest,
   bindAtlasPlaces,
   bindAtlasDrag,
+  bindAtlasGestures,
   bindAtlasMotion,
   bindAtlasOrbit,
   placeSearch,
@@ -477,49 +478,21 @@ export function atlas(world: World) {
     };
   }
   const ray = new T.Raycaster();
-  let tap: PointerEvent | undefined;
-  const touches = new Set<number>();
-  function cancelGesture() {
-    if (!touches.size && !motion.interacting) return;
-    tap = undefined;
-    motion.cancel();
-    for (const id of touches) {
-      if (markerRoot.hasPointerCapture(id)) markerRoot.releasePointerCapture(id);
-    }
-    touches.clear();
-    // A release in another tab never reaches this document. Reconnecting
-    // OrbitControls clears its pending pointers without resetting the camera.
-    controls.connect(markerRoot);
-  }
+  const motion = bindAtlasMotion(
+    controls,
+    () => active,
+    (manual) => {
+      if (manual) {
+        automatic = false;
+        frames.motion();
+      }
+      frames.request();
+    },
+  );
+  const cancelGesture = bindAtlasGestures(markerRoot, controls, motion, () => active, hitTest);
   window.addEventListener("blur", cancelGesture);
-  markerRoot.addEventListener("lostpointercapture", (e) => {
-    if (touches.has(e.pointerId)) cancelGesture();
-  });
-  markerRoot.addEventListener("pointerdown", (event) => {
-    if (!active) return;
-    touches.add(event.pointerId);
-    tap = touches.size === 1 && event.button === 0 && event.isPrimary ? event : undefined;
-  });
-  markerRoot.addEventListener("pointermove", (event) => {
-    if (tap && Math.hypot(event.clientX - tap.clientX, event.clientY - tap.clientY) > 5)
-      tap = undefined;
-  });
-  markerRoot.addEventListener("pointercancel", (e) => {
-    touches.delete(e.pointerId);
-    tap = undefined;
-  });
-  markerRoot.addEventListener("pointerup", (e) => {
-    touches.delete(e.pointerId);
-    const start = tap;
-    tap = undefined;
-    if (
-      !active ||
-      touring !== "idle" ||
-      !start ||
-      e.pointerId !== start.pointerId ||
-      Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) > 5
-    )
-      return;
+  function hitTest(e: PointerEvent, start: PointerEvent) {
+    if (touring !== "idle") return;
     const label = (start.target as Element)?.closest("button");
     if (label) {
       if (label === me) locate();
@@ -558,18 +531,7 @@ export function atlas(world: World) {
       angle = 0;
       select(custom(x, z), false);
     }
-  });
-  const motion = bindAtlasMotion(
-    controls,
-    () => active,
-    (manual) => {
-      if (manual) {
-        automatic = false;
-        frames.motion();
-      }
-      frames.request();
-    },
-  );
+  }
   function tick(now: number) {
     if (touring !== "running" || !active) return;
     const t = clock.advance(now);

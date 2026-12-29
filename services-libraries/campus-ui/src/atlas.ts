@@ -384,6 +384,60 @@ export function bindAtlasMotion<
   };
 }
 
+// Bind once per map. The host keeps label selection and world picking local.
+export function bindAtlasGestures(
+  surface: HTMLElement,
+  controls: { connect(surface: HTMLElement): void },
+  motion: { readonly interacting: boolean; cancel(): void },
+  active: () => boolean,
+  select: (end: PointerEvent, start: PointerEvent) => void,
+) {
+  let tap: PointerEvent | undefined;
+  const touches = new Set<number>();
+  function cancel() {
+    if (!touches.size && !motion.interacting) return;
+    tap = undefined;
+    motion.cancel();
+    const held = [...touches];
+    touches.clear();
+    for (const id of held) {
+      if (surface.hasPointerCapture(id)) surface.releasePointerCapture(id);
+    }
+    // A release in another tab never reaches this document. Reconnecting
+    // clears pending pointers in OrbitControls without resetting the camera.
+    controls.connect(surface);
+  }
+  surface.addEventListener("lostpointercapture", (e) => {
+    if (touches.has(e.pointerId)) cancel();
+  });
+  surface.addEventListener("pointerdown", (e) => {
+    if (!active()) return;
+    touches.add(e.pointerId);
+    tap = touches.size === 1 && e.button === 0 && e.isPrimary ? e : undefined;
+  });
+  const moved = (start: PointerEvent, e: PointerEvent) =>
+    Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) > 5;
+  surface.addEventListener("pointermove", (e) => {
+    if (tap && moved(tap, e)) tap = undefined;
+  });
+  // Clear the tap before the controls release capture during cancellation.
+  surface.addEventListener(
+    "pointercancel",
+    (e) => {
+      touches.delete(e.pointerId);
+      tap = undefined;
+    },
+    { capture: true },
+  );
+  surface.addEventListener("pointerup", (e) => {
+    touches.delete(e.pointerId);
+    const start = tap;
+    tap = undefined;
+    if (active() && start && e.pointerId === start.pointerId && !moved(start, e)) select(e, start);
+  });
+  return cancel;
+}
+
 type Drag = { PAN: number; ROTATE: number };
 
 export function bindAtlasDrag(

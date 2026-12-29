@@ -255,6 +255,8 @@ const pan = bindAtlasOrbit(
 
 Use `bindAtlasMotion(controls, () => active, onChange)` to ignore tiny interactive changes at the zoom limits. In `onChange(manual)`, disable automatic framing for a manual change and request a frame for either kind of change. Call `motion.rendered()` after drawing the map, never when scheduling it. Call `motion.cancel()` when the host interrupts a gesture. Keep visibility, pointer capture and frame timing local.
 
+For pointer selection, call `bindAtlasGestures(surface, controls, motion, () => active, onTap)` once on the element connected to OrbitControls. The returned function cancels an interrupted gesture. Call it on blur, scene suspension and exit. Capture loss is already handled. The map receives the end event and the original press for a single primary tap within five CSS pixels. Check tour and overlay state before using either event for a hit test.
+
 ## Postcard images
 
 Import the helpers in the service's lazy photo module. Capture the frame in the host before encoding it. The host owns storage, validation, captions, downloads and any progress updates.

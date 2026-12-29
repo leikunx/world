@@ -40,6 +40,7 @@ import {
   atlasRequest,
   bindAtlasPlaces,
   bindAtlasDrag,
+  bindAtlasGestures,
   bindAtlasMotion,
   bindAtlasOrbit,
   placeSearch,
@@ -574,30 +575,18 @@ export function atlas(world: World) {
     };
   }
   const ray = new T.Raycaster();
-  let tap: PointerEvent | undefined,
-    touches = new Set<number>();
-  canvas.addEventListener("pointerdown", (event) => {
-    if (!active) return;
-    touches.add(event.pointerId);
-    tap = touches.size === 1 && event.button === 0 && event.isPrimary ? event : undefined;
-  });
-  canvas.addEventListener("pointercancel", (e) => {
-    touches.delete(e.pointerId);
-    tap = undefined;
-  });
-  canvas.addEventListener("pointerup", (e) => {
-    touches.delete(e.pointerId);
-    const start = tap;
-    tap = undefined;
-    if (
-      !active ||
-      document.body.dataset.atrium ||
-      touring !== "idle" ||
-      !start ||
-      e.pointerId !== start.pointerId ||
-      Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) > 5
-    )
-      return;
+  const motion = bindAtlasMotion(
+    controls,
+    () => active,
+    (manual) => {
+      if (manual) automatic = false;
+      frames.request();
+    },
+  );
+  const cancelGesture = bindAtlasGestures(canvas, controls, motion, () => active, hitTest);
+  window.addEventListener("blur", cancelGesture);
+  function hitTest(e: PointerEvent) {
+    if (document.body.dataset.atrium || touring !== "idle") return;
     ray.setFromCamera(
       new T.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2),
       camera,
@@ -624,15 +613,7 @@ export function atlas(world: World) {
       angle = 0;
       select(custom(x, z), false);
     }
-  });
-  const motion = bindAtlasMotion(
-    controls,
-    () => active,
-    (manual) => {
-      if (manual) automatic = false;
-      frames.request();
-    },
-  );
+  }
   function tick(now: number) {
     if (touring !== "running" || !active) return;
     const t = clock.advance(now);
@@ -644,6 +625,7 @@ export function atlas(world: World) {
     else stopTour();
   }
   function pause() {
+    cancelGesture();
     if (touring !== "running") return;
     frames.cancel();
     touring = "paused";
@@ -754,9 +736,7 @@ export function atlas(world: World) {
       saved = true;
       active = false;
       controls.enabled = false;
-      touches.clear();
-      tap = undefined;
-      motion.cancel();
+      cancelGesture();
       el("atlas").hidden = true;
     },
     selected: () => selected,
