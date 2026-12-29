@@ -1,3 +1,4 @@
+import type { PlaceEntry } from "./places";
 import { add, button, byId } from "./overlay";
 
 type Search<Place> = {
@@ -146,4 +147,41 @@ export function atlasLayers(
       refresh();
     },
   };
+}
+
+export function readView(params: URLSearchParams) {
+  const xy = params.get("point")?.split(",").map(Number);
+  const n = Number(params.get("angle"));
+  const values = params.get("camera")?.split(",").map(Number);
+  const valid =
+    values?.length === 6 &&
+    values.every((v) => Number.isFinite(v) && Math.abs(v) < 10000) &&
+    values[1]! > values[4]! &&
+    Math.abs(values[3]!) < 2500 &&
+    Math.abs(values[5]!) < 2500;
+  return {
+    point: xy?.length === 2 ? ([xy[0]!, xy[1]!] as const) : undefined,
+    angle: Number.isInteger(n) && n > 0 && n < 5 ? n - 1 : undefined,
+    camera: valid ? values : undefined,
+  };
+}
+
+export function viewLink(
+  url: URL,
+  view: {
+    places: readonly PlaceEntry[];
+    selected?: PlaceEntry;
+    angle: number;
+    camera: readonly number[];
+    layers: string;
+  },
+) {
+  const { places, selected, angle, camera, layers } = view;
+  const query = url.searchParams;
+  if (selected && places.includes(selected)) query.set("place", selected.key);
+  if (selected?.key === "custom") query.set("point", [selected.x, selected.z].join(","));
+  query.set("angle", String(angle + 1));
+  query.set("camera", camera.map((n) => n.toFixed(3)).join(","));
+  query.set("layers", layers);
+  return url.href;
 }

@@ -34,7 +34,7 @@ import {
   toast,
   write,
 } from "./ui";
-import { atlasKey, atlasLayers, placeSearch } from "@libraries/campus-ui/atlas";
+import { atlasKey, atlasLayers, placeSearch, readView, viewLink } from "@libraries/campus-ui/atlas";
 import type { World, MapMode } from "./campus";
 
 const view = (x: number, z: number, h = 0) => new T.Vector3(x, h + elevation(x, z), z);
@@ -430,16 +430,8 @@ export function atlas(world: World) {
       mode === "sandbox" ? "/sky_view?mode=sandsandbox" : "/sky_view",
       window.location.origin,
     );
-    if (selected && places.includes(selected)) url.searchParams.set("place", selected.key);
-    if (selected?.key === "custom")
-      url.searchParams.set("point", [selected.x, selected.z].join(","));
-    url.searchParams.set("angle", String(angle + 1));
-    url.searchParams.set(
-      "camera",
-      [...camera.position.toArray(), ...target.toArray()].map((n) => n.toFixed(3)).join(","),
-    );
-    url.searchParams.set("layers", layers.encode());
-    share(url.href);
+    const pose = [...camera.position.toArray(), ...target.toArray()];
+    share(viewLink(url, { places, selected, angle, camera: pose, layers: layers.encode() }));
   }
   el("share").onclick = link;
   el("aerial").onclick = () => download(world.photo(), "翔安-" + (selected?.name ?? "校园全景"));
@@ -766,21 +758,13 @@ export function atlas(world: World) {
         if (place) choose(place);
       }
       layers.restore(params.get("layers"));
-      const xy = params.get("point")?.split(",").map(Number);
-      if (xy?.length === 2 && inside(xy[0], xy[1])) choose(custom(xy[0], xy[1]));
-      const n = Number(params.get("angle"));
-      if (selected && Number.isInteger(n) && n > 0 && n < 5) {
-        angle = n - 1;
+      const { point, angle: requested, camera: values } = readView(params);
+      if (point && inside(...point)) choose(custom(...point));
+      if (selected && requested !== undefined) {
+        angle = requested;
         select(selected);
       }
-      const values = params.get("camera")?.split(",").map(Number);
-      if (
-        values?.length === 6 &&
-        values.every((n) => Number.isFinite(n) && Math.abs(n) < 10000) &&
-        values[1] > values[4] &&
-        Math.abs(values[3]) < 2500 &&
-        Math.abs(values[5]) < 2500
-      ) {
+      if (values) {
         automatic = false;
         camera.position.fromArray(values);
         target.fromArray(values, 3);

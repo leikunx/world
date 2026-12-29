@@ -151,3 +151,9 @@ const pointer = bindPointerLook(canvas, {
 Bind once per page. The first pointer controls the drag. The service receives incremental pixel deltas in `look(x, y)` and a single `save()` on loss of that capture. Read `pointer.dragging` for motion feedback. Call `pointer.reset()` from the service's input reset to forget a drag without saving twice. Keep camera angles, animation and save timing in the service.
 
 Omit `lock` for drag alone. With it, a mouse click can request pointer lock after a press without movement. Locked motion uses 55% of the reported mouse deltas. A denied request calls the local hint, and losing lock resets the service's inputs.
+
+## Restore and share an atlas view
+
+Use `readView(params)` from `@libraries/campus-ui/atlas` after choosing the initial place and restoring the layer flags. Validate the point against the local map with `if (view.point && inside(...view.point))`. Apply it before setting the selected place's zero-based `view.angle` (including zero). If `view.camera` is present, apply its first three numbers to the eye and the next three to the target, then update the controls. Each field is independent. Keep the local camera defaults for invalid input.
+
+For a new link, create a fresh URL with the service's own path and mode. Pass the original place catalogue and selected object to `viewLink(url, { places, selected, angle, camera: coordinates, layers: layers.encode() })`, where `coordinates` contains the eye followed by the target. This writes to the URL and returns its href. Listed destinations use object identity. Custom points keep their precision, while the six camera components are rounded to three decimal places. The visible angle starts at one. The service decides how to display or copy the result.
