@@ -1,23 +1,6 @@
 import { expect, test } from "bun:test";
 import { createOverlay, keyTarget } from "../src/overlay";
-
-function withDOM(globals: Record<string, unknown>, run: () => void) {
-  const saved = new Map(
-    Object.keys(globals).map(
-      (key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const,
-    ),
-  );
-  try {
-    for (const [key, value] of Object.entries(globals))
-      Object.defineProperty(globalThis, key, { configurable: true, value });
-    run();
-  } finally {
-    for (const [key, descriptor] of saved) {
-      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
-      else Reflect.deleteProperty(globalThis, key);
-    }
-  }
-}
+import { withDOM } from "./dom";
 
 test("opening a different sheet replaces its contents without resuming the walk", () => {
   const calls: string[] = [];

@@ -32,6 +32,7 @@ import {
   share,
   write,
 } from "./ui";
+import { atlasKey, atlasLayers, placeSearch } from "@libraries/campus-ui/atlas";
 import type { World, MapMode } from "./campus";
 
 const view = (x: number, z: number, h = 0) => new T.Vector3(x, h + elevation(x, z), z);
@@ -77,10 +78,7 @@ export function atlas(world: World) {
     mode: MapMode = "whitebox",
     selected: Place | undefined,
     angle = 0;
-  let forest = true,
-    labels = true,
-    relief = false,
-    automatic = true,
+  let automatic = true,
     interacting = false;
   let location = getSaved() ?? spawn;
   const center = new T.Vector3(),
@@ -222,69 +220,25 @@ export function atlas(world: World) {
   function search() {
     pause();
     const body = openSheet("查找校园地点");
-    const input = add(body, "input");
-    input.placeholder = "输入地名、楼号或英文别名";
-    input.type = "search";
-    input.setAttribute("aria-label", "搜索地点");
-    const row = add(body, "div", "", "categories"),
-      list = add(body, "div", "", "list");
-    const kinds = ["", "教学科研", "宿舍", "生活", "运动与休闲", "校门与风景"];
-    let category = "";
-    for (const kind of kinds)
-      button(row, kind || "全部", () => {
-        category = kind;
-        refresh();
-      });
-    function refresh() {
-      list.replaceChildren();
-      list.scrollTop = 0;
-      Array.from(row.children).forEach((b, i) =>
-        b.setAttribute("aria-pressed", String(category === kinds[i])),
-      );
-      const matches = searchPlaces(input.value, category);
-      for (const p of matches) {
-        const b = button(list, p.name, () => {
-          closeSheet();
-          choose(p);
-        });
-        add(b, "small", formatDistance(distance(location, p.landing ?? p)));
-      }
-      if (!matches.length) add(list, "p", "没有匹配地点，试试“图书馆”或“南门”。");
-    }
-    refresh();
-    input.oninput = refresh;
-    input.onkeydown = (e) => {
-      if (e.key === "Enter" && !e.isComposing) {
-        e.preventDefault();
-        if (!e.repeat) list.querySelector("button")?.click();
-      }
-    };
-    input.focus();
+    placeSearch<Place>(body, {
+      placeholder: "输入地名、楼号或英文别名",
+      label: "搜索地点",
+      all: "全部",
+      categories: ["教学科研", "宿舍", "生活", "运动与休闲", "校门与风景"],
+      empty: "没有匹配地点，试试“图书馆”或“南门”。",
+      matches: searchPlaces,
+      distance: (p) => formatDistance(distance(location, p.landing ?? p)),
+      select(p) {
+        closeSheet();
+        choose(p);
+      },
+    });
   }
   el("search").onclick = search;
-  function layers() {
-    press("labels", labels);
-    press("trees", forest && mode === "sandbox");
-    press("contours", relief);
-    el("trees").disabled = mode === "whitebox";
-    el("reliefKey").hidden = !relief;
-    world.layer(forest, relief);
-  }
-  el("layers").onclick = () => {
-    el("layerPanel").hidden = !el("layerPanel").hidden;
-  };
-  el("labels").onclick = () => {
-    labels = !labels;
-    layers();
-  };
-  el("trees").onclick = () => {
-    forest = !forest;
-    layers();
-  };
-  el("contours").onclick = () => {
-    relief = !relief;
-    layers();
-  };
+  const layers = atlasLayers(
+    () => mode,
+    (trees, relief) => world.layer(trees, relief),
+  );
   function drag(pan: boolean) {
     controls.mouseButtons.LEFT = pan ? T.MOUSE.PAN : T.MOUSE.ROTATE;
     controls.mouseButtons.RIGHT = pan ? T.MOUSE.ROTATE : T.MOUSE.PAN;
@@ -340,7 +294,7 @@ export function atlas(world: World) {
       "camera",
       [...camera.position.toArray(), ...target.toArray()].map((n) => n.toFixed(3)).join(","),
     );
-    url.searchParams.set("layers", [labels, forest, relief].map(Number).join(""));
+    url.searchParams.set("layers", layers.encode());
     share(url.href);
   }
   el("share").onclick = link;
@@ -509,7 +463,7 @@ export function atlas(world: World) {
     projected.clear();
     const compact = viewportWidth < 620;
     const order = compact && dist > 1050 ? compactOrder : places;
-    if (labels)
+    if (layers.labels)
       for (const p of selected ? [selected, ...order] : order) {
         if (p !== selected && dist > 1050 && !landmarks.includes(p)) continue;
         const name = shortName(p.name),
@@ -757,59 +711,27 @@ export function atlas(world: World) {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) pause();
   });
+  function pan(x: number, z: number) {
+    stopTour();
+    automatic = false;
+    const step = new T.Vector3(x, 0, z)
+      .applyAxisAngle(new T.Vector3(0, 1, 0), controls.getAzimuthalAngle())
+      .multiplyScalar(orbit().length() * 0.038);
+    target.add(step);
+    camera.position.add(step);
+    update();
+  }
+  function escape() {
+    if (touring !== "idle") stopTour();
+    else if (!el("layerPanel").hidden) el("layerPanel").hidden = true;
+    else if (selected) unselect();
+    else world.play("resume");
+  }
   window.addEventListener("keydown", (e) => {
     // A cached scene can finish switching between window listeners on one
     // keydown. Never claim M or Escape again in the newly active scene.
     if (e.defaultPrevented || !active || !frames.visible || keyTarget(e)) return;
-    const arrows: Record<string, number[]> = {
-      ArrowUp: [0, -1],
-      KeyW: [0, -1],
-      ArrowDown: [0, 1],
-      KeyS: [0, 1],
-      ArrowRight: [1, 0],
-      KeyD: [1, 0],
-      ArrowLeft: [-1, 0],
-      KeyA: [-1, 0],
-    };
-    const delta = arrows[e.code];
-    if (delta) {
-      e.preventDefault();
-      stopTour();
-      automatic = false;
-      const step = new T.Vector3(delta[0], 0, delta[1])
-        .applyAxisAngle(new T.Vector3(0, 1, 0), controls.getAzimuthalAngle())
-        .multiplyScalar(orbit().length() * 0.038);
-      target.add(step);
-      camera.position.add(step);
-      update();
-      return;
-    }
-    if (e.repeat) return;
-    if (e.code === "Escape") {
-      e.preventDefault();
-      if (touring !== "idle") stopTour();
-      else if (!el("layerPanel").hidden) el("layerPanel").hidden = true;
-      else if (selected) unselect();
-      else world.play("resume");
-    }
-    const id = (
-      {
-        Slash: "search",
-        KeyC: "locate",
-        KeyV: "top",
-        KeyH: "mapHelp",
-        KeyN: "north",
-        Home: "fit",
-        KeyP: "aerial",
-        KeyM: "back",
-        Equal: "plus",
-        Minus: "minus",
-      } as Record<string, string>
-    )[e.code];
-    if (id) {
-      e.preventDefault();
-      el(id).click();
-    }
+    atlasKey(e, pan, escape);
   });
   return {
     enter(next: MapMode, place?: Place) {
@@ -843,11 +765,7 @@ export function atlas(world: World) {
         focus(0);
         if (place) choose(place);
       }
-      const state = params.get("layers");
-      if (state && /^[01]{3}$/.test(state)) {
-        [labels, forest, relief] = [...state].map((c) => c === "1");
-      }
-      layers();
+      layers.restore(params.get("layers"));
       const xy = params.get("point")?.split(",").map(Number);
       if (xy?.length === 2 && inside(xy[0], xy[1])) choose(custom(xy[0], xy[1]));
       const n = Number(params.get("angle"));

@@ -41,3 +41,37 @@ add(overlay.openSheet(title), "p", description);
 ```
 
 Call `initUI()` once after the controls exist. It renders the local `data-icon` elements and connects the close button, backdrop and cancel event. The first open releases pointer lock and pauses input before showing the dialog. Reopening clears the body and resets scrolling without pausing again. Closing an open dialog emits one resume event. A new toast replaces only the previous timer of this instance. `keyTarget` ignores shortcuts during text composition, on editable targets and while the sheet is open. Keep share copy, image names, storage and event listeners in the application.
+
+## Campus map controls
+
+Import `@libraries/campus-ui/atlas` in the map module. Keep the local map mode, camera motion, tours, place catalogue, keyboard eligibility and scene switching in that module.
+
+```ts
+import { atlasKey, atlasLayers, placeSearch } from "@libraries/campus-ui/atlas";
+import { keyTarget } from "@libraries/campus-ui/overlay";
+
+const layers = atlasLayers(() => mode, (forest, relief) => world.layer(forest, relief));
+layers.restore(params.get("layers"));
+window.addEventListener("keydown", (event) => {
+  if (!active || event.defaultPrevented || keyTarget(event)) return;
+  atlasKey(event, pan, escape);
+});
+```
+
+Install the handlers once after the map controls exist. Check any local visibility or special indoor mode before dispatch. Pan receives horizontal X and Z steps, including repeated presses. Escape and the search, locate, top, mapHelp, north, fit, aerial, back, plus and minus controls act once per press. Each named action clicks the button with that ID.
+
+Call `restore` on entry with the three flags for labels, trees and contours. A missing or invalid value keeps the last selection and redraws it. The buttons use IDs `labels`, `trees`, `contours` and `layers`, with `layerPanel` and `reliefKey`. Whitebox disables the trees control while retaining the sandbox choice. Read `layers.labels` when drawing labels and use `layers.encode()` for sharing the current flags.
+
+```ts
+placeSearch(body, {
+  placeholder, label, all, categories, empty,
+  matches: searchPlaces,
+  distance: (place) => formatDistance(distance(location, place.landing ?? place)),
+  select(place) {
+    closeSheet();
+    choose(place);
+  },
+});
+```
+
+Provide local strings and ordered categories. The match function receives the raw input and category, with an empty category for all results. It returns the places in display order. Each place has a name. Enter chooses the first result after composition finishes and ignores key repeats.

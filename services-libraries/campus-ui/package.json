@@ -10,7 +10,8 @@
     "./play.css": "./src/play.css",
     "./overlay": "./src/overlay.ts",
     "./controls.css": "./src/controls.css",
-    "./actions.css": "./src/actions.css"
+    "./actions.css": "./src/actions.css",
+    "./atlas": "./src/atlas.ts"
   },
   "files": [
     "src"
