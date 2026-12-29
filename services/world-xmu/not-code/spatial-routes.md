@@ -15,7 +15,7 @@
 
 影片按播放器实际媒体时间复查，发布日期与拍摄日分列。只引用公开页面、观察位置和地物关系，未附原帧或获得素材复用许可。
 
-[原始地图](../data/osm/raw/siming.osm)以 r20294581 检索跑道，外圈 w1486219853，内圈 w1486219854。w479151598 与沿场 w479151597 的交点 n4723005357 只定位图上路口。图签、步行目标、门心、坡脚和梯脚不能合并。[来源与快照摘要](../data/osm/raw/source.json)注明 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。
+[原始地图](../data/osm/raw/siming.osm)以 r20294581 检索跑道，外圈 w1486219853，内圈 w1486219854。w479151598 与沿场 w479151597 的交点 n4723005357 只定位图上路口。图签、步行目标、门心、坡脚和梯脚不能合并。详见[全图辨址、底图裁口与门前视向](spatial-haiyun.md)。[来源与快照摘要](../data/osm/raw/source.json)注明 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。
 
 ## 待测属性与不确定性
 

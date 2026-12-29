@@ -1,0 +1,134 @@
+{
+  "version": "1.0.0",
+  "frame": "SIM-1",
+  "role": "mapReference",
+  "source": {
+    "raw": "data/osm/raw/siming.osm",
+    "sha256": "33ed2d215b2b2dad52c1208b9d02a9e365f50788dffe6567e6ebb1ae98286d0b",
+    "retrievedAtUTC": "2026-12-21T03:17:36+00:00",
+    "license": "© OpenStreetMap contributors, https://www.openstreetmap.org/copyright (ODbL 1.0)",
+    "licenseURL": "https://opendatacommons.org/licenses/odbl/1-0/"
+  },
+  "field": {
+    "surveyed": false,
+    "footOfRamp": null,
+    "footOfStairs": null,
+    "platformElevationM": null,
+    "totalRisers": null,
+    "horizontalErrorM": null,
+    "verticalErrorM": null
+  },
+  "inventory": {
+    "sportsCentre": 1587334089,
+    "housing": 1587334090,
+    "tracks": [
+      {
+        "relation": 20292176,
+        "outer": 1485932617,
+        "inner": 1485932618,
+        "outerNodes": 54,
+        "inside": 0,
+        "onBoundary": 0
+      },
+      {
+        "relation": 20292548,
+        "outer": 1485989278,
+        "inner": 1485989279,
+        "outerNodes": 49,
+        "inside": 0,
+        "onBoundary": 0
+      },
+      {
+        "relation": 20294581,
+        "outer": 1486219853,
+        "inner": 1486219854,
+        "outerNodes": 50,
+        "inside": 48,
+        "onBoundary": 0
+      },
+      {
+        "relation": 20294710,
+        "outer": 1486239297,
+        "inner": 1486239298,
+        "outerNodes": 59,
+        "inside": 0,
+        "onBoundary": 0
+      },
+      {
+        "relation": 20298216,
+        "outer": 1486478278,
+        "inner": 1486478279,
+        "outerNodes": 53,
+        "inside": 0,
+        "onBoundary": 0
+      },
+      {
+        "relation": 20299075,
+        "outer": 1486502418,
+        "inner": 1486502419,
+        "outerNodes": 29,
+        "inside": 0,
+        "onBoundary": 0
+      }
+    ],
+    "selectedRelation": 20294581,
+    "outerOutside": [
+      {
+        "node": 13624447834,
+        "offsetM": 0.2438
+      },
+      {
+        "node": 13624447833,
+        "offsetM": 0.1195
+      }
+    ],
+    "innerInside": 59,
+    "coincidences": [
+      {
+        "ways": [1486219855, 1486219854],
+        "sharedNodeIds": 0,
+        "equalCoordinates": 16
+      },
+      {
+        "ways": [1486219856, 1486219857],
+        "sharedNodeIds": 0,
+        "equalCoordinates": 3
+      }
+    ]
+  },
+  "junction": {
+    "node": 4723005357,
+    "lonLat": [118.113226, 24.4418767],
+    "projectedXZ": [1340.984, -540.143],
+    "fullXZ": [1341, -540.1],
+    "ways": [
+      {
+        "way": 479151598,
+        "rawNodes": [4723005359, 4723005490, 4723005358, 4723005357],
+        "gameCutXZ": [1310, -514],
+        "projectedCutZ": -513.992,
+        "joinToCutM": 40.54
+      },
+      {
+        "way": 479151597,
+        "rawNodes": [4723005352, 4723005357, 4723005491],
+        "gameCutXZ": [1310, -573],
+        "projectedCutZ": -572.991,
+        "joinToCutM": 45.16
+      }
+    ],
+    "gameGapM": 59
+  },
+  "gameView": {
+    "place": "099",
+    "target": "b390043",
+    "walkXZ": [1271, -435.09],
+    "lookXZ": [1271, -444],
+    "testWalkXZ": [1271, -438],
+    "viewedPlace": "321",
+    "walkRightDeg": 12.24,
+    "labelRightDeg": 23.98,
+    "outerRightDeg": [1.07, 45.98],
+    "innerRightDeg": [7.59, 43.25]
+  }
+}
