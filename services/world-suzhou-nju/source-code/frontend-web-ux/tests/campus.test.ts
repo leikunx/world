@@ -1,6 +1,8 @@
 import { test, expect } from "bun:test";
 import {
   inside,
+  approach,
+  nearest,
   landmarks,
   options,
   route,
@@ -39,6 +41,15 @@ test("the 64 source records, landing points and 20 stamps are distinct", () => {
   expect(isProgress({ stamps: ["24"], photos: ["01"], best: 42 })).toBe(true);
   for (const stamps of [["34", "34"], ["xmu"], null])
     expect(isProgress({ stamps, photos: [], best: null })).toBe(false);
+});
+test("each mapped landing is selectable while only stamps count as nearby landmarks", () => {
+  expect(searchPlaces("").slice(0, landmarks.length)).toEqual(landmarks);
+  for (const place of options) {
+    const landing = place.landing!;
+    expect(approach(place, inside)).toBe(landing);
+    expect(nearest(landing, options).place).toBe(place);
+    expect(nearest(landing).place === place).toBe(landmarks.includes(place));
+  }
 });
 test("two visits preserve both stamp collections and the faster time", () => {
   const latest = { stamps: ["04", "01"], photos: ["04"], best: 26 };

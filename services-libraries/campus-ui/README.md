@@ -91,3 +91,19 @@ frames.animate(update, 30);
 Supply a local timing function `next(now, due, rate)`. Return the next deadline in milliseconds to accept a frame, or `undefined` to wait for another callback. Each animation step runs once. Call `animate` again from the step to continue, and `request` whenever the view needs painting. Multiple requests coalesce. A direct `draw()` consumes the pending repaint and preserves a scheduled step. Set `resetAfterDirectDraw` to false to keep the current cadence when that draw replaces a queued repaint.
 
 `cancel()` clears motion and timing while preserving a requested repaint. A hidden page cancels its callback and a returning page requests a fresh draw. Keep context loss, motion quality and input handling local to the renderer.
+
+## Search the local map and choose an arrival
+
+```ts
+import { placeDirectory } from "@libraries/campus-ui/places";
+
+const { findPlace, searchPlaces, nearest, approach } = placeDirectory(places, landmarks, inside);
+const place = findPlace(query);
+const destination = place && approach(place, walkable);
+```
+
+Pass the full catalogue in display order, the landmarks eligible for nearby actions, and the site's boundary check. Each entry supplies a key, name, category, centre (`x`, `z`) and footprint (`w`, `d`). Optional fields include an angle in radians, a checked landing point and space-separated aliases. Results retain the original objects and their local metadata.
+
+Use `findPlace` for links. It trims and lowercases the input, checks keys, names and whole aliases, then tries a name prefix. Use `searchPlaces(input, category)` for the results list. It ignores case and whitespace in the search text and keeps the original ordering. An empty category includes all entries.
+
+`nearest(point, list)` measures from each landing or centre, breaking ties in list order. It defaults to the landmarks. An empty list gives no place and infinite distance. `approach` tests the entrance, other sides and progressively wider rings around the entrance. It calls the local ground check only inside the site. Handle an undefined destination without moving the player.

@@ -5,6 +5,8 @@ import { Run, seconds, isProgress, shuttle, gates } from "../journeys";
 import {
   approach,
   landmarks,
+  nearest,
+  scenicWalks,
   places,
   spawn,
   distance,
@@ -64,6 +66,16 @@ test("no roof or water spawns at any selectable site, all stamp destinations rea
     if (landmarks.includes(p) || p.key === "boardwalk") expect(to, p.name).toEqual(p.landing);
   }
 }, 20000);
+test("scenic walks keep their map framing without entering the stamp sequence", () => {
+  for (const walk of scenicWalks) {
+    const landing = walk.landing!;
+    expect(findPlace(walk.key)).toBe(walk);
+    expect(nearest(landing, places).place).toBe(walk);
+    expect(landmarks).toContain(nearest(landing).place);
+    expect(landmarks).not.toContain(walk);
+    expect(searchPlaces(walk.name)[0]?.framing).toBe(walk.framing);
+  }
+});
 test("the seven studies have distinct plots, walkable arrivals and matching facade instances", () => {
   const facades = studyWindows(model);
   const ids = new Set<string>();

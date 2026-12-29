@@ -1,22 +1,13 @@
+import { placeDirectory, type PlaceEntry, type Point } from "@libraries/campus-ui/places";
 import sites from "./sites.json";
 
-export type Point = { x: number; z: number };
-export type Place = Point & {
-  key: string;
-  name: string;
-  category: string;
+export { bearing, distance, type Point } from "@libraries/campus-ui/places";
+export type Place = PlaceEntry & {
   kind?: string;
-  w: number;
-  d: number;
-  angle?: number;
-  landing?: Point;
   framing?: { yaw: number; pitch: number };
-  aliases?: string;
 };
 export const spawn = { x: -50, z: 350, yaw: 0, mode: "walk" as const };
 export const saveKey = "xmu-xiangan:route:v1";
-export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
-export const bearing = (a: Point, b: Point) => Math.atan2(b.x - a.x, a.z - b.z);
 export const inside = (x: number, z: number) => x > -1230 && x < 805 && z > -1280 && z < 510;
 export const modes = { walk: "步行", bike: "骑行", car: "驾驶", fly: "飞行" };
 export type Mode = keyof typeof modes;
@@ -166,60 +157,13 @@ export const places = [
   ...scenicWalks,
   ...options.filter((s) => !landmarks.includes(s)),
 ];
-export function findPlace(raw: string | null) {
-  if (!raw) return;
-  const term = raw.trim().toLowerCase();
-  return (
-    places.find((p) => p.key === term || p.name === term || p.aliases?.split(" ").includes(term)) ??
-    places.find((p) => term && p.name.startsWith(term))
-  );
-}
-export function searchPlaces(input: string, category = "") {
-  const needle = input.trim().toLowerCase().replace(/\s+/g, "");
-  return places.filter(
-    (p) =>
-      (!category || p.category === category) &&
-      (p.name + " " + p.key + " " + (p.aliases ?? ""))
-        .toLowerCase()
-        .replace(/\s+/g, "")
-        .includes(needle),
-  );
-}
-export function nearest(at: Point, list: Place[] = landmarks) {
-  let closest = list[0],
-    dist = Infinity;
-  for (const p of list) {
-    const d = distance(p.landing ?? p, at);
-    if (d < dist) {
-      dist = d;
-      closest = p;
-    }
-  }
-  return { place: closest, dist };
-}
+
+export const { findPlace, searchPlaces, nearest, approach } = placeDirectory(
+  places,
+  landmarks,
+  inside,
+);
 export type Ground = (x: number, z: number) => number | null;
-export function approach(p: Place, valid: (x: number, z: number) => boolean) {
-  const a = p.angle ?? 0;
-  const door = p.landing ?? {
-    x: p.x + Math.sin(a) * (p.d / 2 + 8),
-    z: p.z + Math.cos(a) * (p.d / 2 + 8),
-  };
-  const good = (u: Point) => inside(u.x, u.z) && valid(u.x, u.z);
-  if (good(door)) return door;
-  // Check the other faces before looking further away. Never put a visitor on a roof.
-  for (const k of [1, -1, 2]) {
-    const angle = a + (k * Math.PI) / 2,
-      d = (Math.abs(k) === 1 ? p.w : p.d) / 2 + 7;
-    const point = { x: p.x + Math.sin(angle) * d, z: p.z + Math.cos(angle) * d };
-    if (good(point)) return point;
-  }
-  for (let r = 3; r <= 90; r += 3)
-    for (let j = 0; j < 16; j++) {
-      const t = (j * Math.PI) / 8,
-        point = { x: door.x + Math.sin(t) * r, z: door.z + Math.cos(t) * r };
-      if (good(point)) return point;
-    }
-}
 export function formatDistance(m: number) {
   return m >= 1000 ? (m / 1000).toFixed(1) + " km" : Math.round(m) + " m";
 }
