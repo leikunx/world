@@ -34,6 +34,7 @@
     "vite": "7.3.6"
   },
   "dependencies": {
+    "@libraries/campus-ui": "file:../../services-libraries/campus-ui",
     "@libraries/telemetry": "file:../../services-libraries/telemetry",
     "@libraries/xmu-campus-switch": "file:../../services-libraries/xmu-campus-switch",
     "@libraries/xmu-multiplayer": "file:../../services-libraries/xmu-multiplayer",

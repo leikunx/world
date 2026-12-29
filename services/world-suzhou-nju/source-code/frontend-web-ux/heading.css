@@ -1,0 +1,12 @@
+/* Rotate these two small indicators independently of their backgrounds. */
+#play #bearing i,
+#heading {
+  will-change: transform;
+}
+#heading {
+  position: absolute;
+  inset: 37.5%;
+  width: 25%;
+  height: 25%;
+  pointer-events: none;
+}

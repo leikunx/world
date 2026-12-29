@@ -35,6 +35,7 @@
     "vite": "7.3.6"
   },
   "dependencies": {
+    "@libraries/campus-ui": "file:../../services-libraries/campus-ui",
     "@libraries/telemetry": "file:../../services-libraries/telemetry",
     "@libraries/world-resources": "file:../../services-libraries/world-resources",
     "@libraries/xmu-traveler": "file:../../services-libraries/xmu-traveler",

@@ -1,0 +1,14 @@
+#markers {
+  /* One orbit surface underneath the corner controls, including labels. */
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  touch-action: none;
+  pointer-events: auto;
+}
+/* The map only exposes 18 labels and a location marker. Keep those small
+   moving surfaces on their own layers instead of repainting the map overlay. */
+#markers button,
+#north {
+  will-change: transform;
+}

@@ -1,0 +1,126 @@
+#radar {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: block;
+}
+#identity h2,
+#identity small {
+  font-weight: 780;
+  text-shadow:
+    0 2px 6px #091f27ed,
+    0 0 15px #091f2799;
+}
+#identity h2 {
+  font-size: 24px;
+  max-width: 30vw;
+}
+#play #progress {
+  margin-top: 10px;
+  font-size: 12px;
+  padding: 0 12px;
+  min-height: 30px;
+}
+#progress strong,
+#play #bearing {
+  color: #ffda83;
+  font-variant-numeric: tabular-nums;
+}
+#gameTools {
+  right: var(--r);
+  top: var(--t);
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+}
+#play #view {
+  min-height: 40px;
+}
+#foot {
+  left: var(--l);
+  bottom: var(--b);
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+#altimeter {
+  font-size: 11px;
+  font-weight: 550;
+  padding: 6px 12px;
+}
+#keys {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  font-size: 11px;
+  border-radius: 14px;
+}
+kbd {
+  font: 600 11px system-ui;
+  border: 1px solid #c6dee781;
+  background: #f4faff14;
+  min-width: 20px;
+  text-align: center;
+  padding: 2px 4px;
+  border-radius: 5px;
+  line-height: 1.2;
+}
+#actions {
+  bottom: var(--b);
+  right: var(--r);
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+}
+#actions .row:empty {
+  display: none;
+}
+#play #fly,
+#play #door,
+#play #depart {
+  color: #123b48;
+  background: #d7f8fd;
+}
+#play #light {
+  color: #352e20;
+  background: #ffda82;
+}
+#play #light[data-time="dusk"] {
+  background: #e8f0ff;
+  color: #244266;
+}
+#play #bearing {
+  min-height: 40px;
+  padding: 0 14px;
+}
+#play #bearing i,
+#me i {
+  transition: none;
+}
+#intro,
+#task,
+#toast {
+  padding: 10px 17px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+}
+#intro {
+  bottom: calc(100px + var(--b));
+  font-size: 12px;
+}
+#task {
+  top: var(--t);
+  display: flex;
+  align-items: center;
+  padding: 4px 5px 4px 14px;
+  gap: 7px;
+  max-width: 38vw;
+  font-variant-numeric: tabular-nums;
+}
+#task span {
+  text-overflow: ellipsis;
+  overflow: hidden;
+}

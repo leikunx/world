@@ -1,0 +1,10 @@
+#opening {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  background: linear-gradient(155deg, #edf6eb, #c7e6dd);
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 13px;
+}

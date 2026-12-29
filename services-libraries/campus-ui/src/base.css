@@ -1,0 +1,159 @@
+:root {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 14px;
+  color: #183935;
+  --green: #09665e;
+  --foam: #e6efeb;
+  --paper: #fffefbef;
+  --ink: #102f41e6;
+  --shade: 0 2px 9px #102e3621, 0 1px 2px #102e360c;
+  --edge: clamp(14px, 2.2vw, 36px);
+  --l: max(var(--edge), env(safe-area-inset-left));
+  --r: max(var(--edge), env(safe-area-inset-right));
+  --b: max(var(--edge), env(safe-area-inset-bottom));
+  --t: max(var(--edge), env(safe-area-inset-top));
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+body,
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+body {
+  background: #e6f1ed;
+  overflow: hidden;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+body > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+[hidden] {
+  display: none !important;
+}
+button,
+select,
+input {
+  appearance: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  margin: 0;
+}
+button,
+select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 15px;
+  background: white;
+  box-shadow: var(--shade);
+  border-radius: 12px;
+  min-height: 42px;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition:
+    background-color 0.15s,
+    box-shadow 0.15s;
+}
+select {
+  display: block;
+  max-width: 174px;
+  padding-right: 27px;
+  background: white
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%23163935' stroke-width='1.8'%3E%3Cpath d='m3 5 4 4 4-4'/%3E%3C/svg%3E")
+    right 9px center/14px auto no-repeat;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 3px solid #f5a72d;
+  outline-offset: 2px;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+button[data-icon] {
+  width: 42px;
+  padding: 0;
+}
+i,
+svg {
+  display: block;
+  font-style: normal;
+  flex-shrink: 0;
+}
+i svg,
+button > svg {
+  width: 20px;
+  height: 20px;
+}
+button.solid,
+button[aria-pressed="true"],
+button.active {
+  background: var(--green);
+  color: white;
+}
+small {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  margin-top: 3px;
+}
+h2 {
+  font-size: 20px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+.row,
+.tools,
+.switch,
+header,
+footer,
+.sheetTop {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.switch {
+  padding: 4px;
+  border-radius: 14px;
+  background: #e8efec;
+  gap: 2px;
+}
+.switch button {
+  min-height: 35px;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+}
+.switch button[aria-pressed="true"] {
+  background: var(--green);
+  box-shadow: 0 2px 5px #104b4628;
+}
+.paper {
+  padding: 16px;
+  background: var(--paper);
+  box-shadow: var(--shade);
+  border-radius: 17px;
+}

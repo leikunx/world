@@ -5,6 +5,7 @@
     "": {
       "name": "world-suzhou-nju",
       "dependencies": {
+        "@libraries/campus-ui": "file:../../services-libraries/campus-ui",
         "@libraries/telemetry": "file:../../services-libraries/telemetry",
         "@libraries/world-resources": "file:../../services-libraries/world-resources",
         "@libraries/xmu-traveler": "file:../../services-libraries/xmu-traveler",
@@ -129,6 +130,8 @@
     "@img/sharp-win32-ia32": ["@img/sharp-win32-ia32@0.34.5", "https://ms-feed-25.pkgs.visualstudio.com/1es-public/_packaging/npm-public/npm/registry/@img/sharp-win32-ia32/-/sharp-win32-ia32-0.34.5.tgz", { "os": "win32", "cpu": "ia32" }, "sha1-C3EWZZmwSeAy8IX7kmPgL05HiN4="],
 
     "@img/sharp-win32-x64": ["@img/sharp-win32-x64@0.34.5", "https://ms-feed-25.pkgs.visualstudio.com/1es-public/_packaging/npm-public/npm/registry/@img/sharp-win32-x64/-/sharp-win32-x64-0.34.5.tgz", { "os": "win32", "cpu": "x64" }, "sha1-qB/7AOaSZ80KHWJurtuKhDCysvg="],
+
+    "@libraries/campus-ui": ["@libraries/campus-ui@file:../../services-libraries/campus-ui", {}],
 
     "@libraries/development-automation": ["@libraries/development-automation@file:../../services-libraries/development-automation", {}],
 

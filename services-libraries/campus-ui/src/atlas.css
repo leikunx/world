@@ -1,0 +1,194 @@
+#opening svg {
+  width: 68px;
+  height: 68px;
+  color: var(--green);
+}
+#opening h1 {
+  font-size: 22px;
+  letter-spacing: 0.12em;
+}
+#loading {
+  font-size: 13px;
+  color: #336559;
+}
+#atlas,
+#play {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+#atlas > *,
+#play > * {
+  position: absolute;
+}
+button,
+select,
+input,
+dialog,
+#pad,
+nav,
+.paper,
+header,
+footer {
+  pointer-events: auto;
+}
+header,
+footer {
+  left: 0;
+  right: 0;
+  justify-content: space-between;
+  padding: 0 var(--r) 0 var(--l);
+  background: #fffefbf5;
+  box-shadow: var(--shade);
+  z-index: 3;
+}
+header {
+  top: 0;
+  height: calc(68px + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+}
+header .switch {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 770;
+  font-size: 21px;
+  letter-spacing: 0.05em;
+  line-height: 1.15;
+}
+.brand svg {
+  width: 42px;
+  height: 42px;
+  color: var(--green);
+}
+.brand small {
+  font-size: 11px;
+  font-weight: 600;
+}
+.tools button,
+.sheetTop button,
+#dismiss {
+  border-radius: 50%;
+  background: var(--foam);
+  color: var(--green);
+  box-shadow: none;
+}
+#back {
+  border-radius: 25px;
+  color: #fff;
+  background: var(--green);
+}
+#finder {
+  top: calc(84px + env(safe-area-inset-top));
+  left: var(--l);
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  z-index: 2;
+}
+#layerPanel {
+  padding: 8px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+#reliefKey {
+  grid-column: 1/-1;
+}
+#layerPanel button {
+  box-shadow: none;
+  min-height: 34px;
+}
+#reliefKey {
+  padding: 7px 4px 2px;
+  font-size: 12px;
+}
+#reliefKey span {
+  display: inline-block;
+  width: 58px;
+  height: 9px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #568e70, #e6ce7a, #bf5546);
+}
+#tourActions button {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+#mapTools {
+  right: var(--r);
+  top: calc(84px + env(safe-area-inset-top));
+  bottom: calc(111px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 2;
+}
+#mapTools button {
+  padding: 0;
+  width: 44px;
+  min-height: 44px;
+}
+#north {
+  border-radius: 50%;
+}
+#north svg {
+  width: 32px;
+  height: 32px;
+}
+#locate {
+  margin-top: auto;
+}
+#card {
+  bottom: calc(110px + env(safe-area-inset-bottom));
+  left: var(--l);
+  max-width: min(385px, calc(100% - 110px));
+  z-index: 2;
+}
+#cardKind {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--green);
+  margin: 0 0 6px;
+}
+#card h2 {
+  font-size: 18px;
+  max-width: calc(100% - 32px);
+}
+#cardText {
+  margin: 6px 0 13px;
+  font-size: 12px;
+  color: #486861;
+}
+#card button {
+  padding: 0 10px;
+  min-height: 36px;
+  font-size: 12px;
+  background: var(--foam);
+  color: var(--green);
+  box-shadow: none;
+}
+#card #land {
+  color: white;
+  background: var(--green);
+}
+#card #dismiss {
+  width: 30px;
+  min-height: 30px;
+  position: absolute;
+  top: 13px;
+  right: 13px;
+}
+#card .row {
+  gap: 6px;
+}
+#trail {
+  inset: 0;
+  pointer-events: none;
+}

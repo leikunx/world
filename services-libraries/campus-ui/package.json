@@ -1,0 +1,18 @@
+{
+  "name": "@libraries/campus-ui",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./base.css": "./src/base.css",
+    "./atlas.css": "./src/atlas.css",
+    "./navigation.css": "./src/navigation.css",
+    "./play.css": "./src/play.css"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "bun test tests"
+  }
+}
