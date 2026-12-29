@@ -84,6 +84,30 @@ bun --no-env-file run source-code/terrain/tests/spatial-track-strip.mjs
 bun --no-env-file test ./source-code/terrain/tests/spatial-track-strip.test.mjs
 ```
 
+### 弯道端外的两种高差
+
+在 [0ab160258](https://github.com/leikunx/world/commit/0ab160258f59acc82b532557ae6eda29c5558d3d) 的[既有支撑矩形](../source-code/frontend-web-ux/src/pages/home/haiyun-approach.ts)内单看 u = 8.95–17.5、v = 305–309。按游戏地图 r20294581 切外圈，近端依次经过 (8.95, 305.422843)、(17.469112, 305.496449)、(17.5, 305.525912)。内圈在选框外。按两段梯形分别累计，34.2 平方游戏米中约 30.2684 在红道轮廓以外。这是游戏平面轮廓的差集，现场范围和误差未知。脚下支撑与首面是否一致另用射线核对。
+
+[弯道复查](../source-code/terrain/tests/spatial-track-bend.mjs)在 u = 9–17.4、v = 305.1–308.9 按 0.2 游戏米查点，另查 v = 309.1 一排。加测[直道标线](../source-code/frontend-web-ux/src/pages/home/haiyun-sports.ts)线心、两侧和线尾外。按脚下支撑减首面高的未取整值判断，绝对值达到 0.04 即超差。两档各 927 次静态取样，分组统计一致。
+
+| 位置               | 每档取点 | 脚高偏高 | 脚高偏低 | 有符号差范围，游戏米 |
+| ------------------ | -------: | -------: | -------: | -------------------: |
+| 框内红道上         |       86 |        0 |        0 |     −0.037 至 +0.006 |
+| 框内红道外         |      774 |      676 |        0 |     −0.034 至 +0.052 |
+| 框外一排           |       43 |        0 |        3 |     −0.052 至 +0.034 |
+| 框外一排的标线中心 |        6 |        0 |        6 |            约 −0.052 |
+| 线心沿 u 各移 0.08 |       12 |        0 |        0 |            约 +0.034 |
+| 线尾外 v = 309.5   |        6 |        0 |        0 |            约 +0.034 |
+
+框内 (9, 305.7) 支撑 14.278，首面约 14.226。越过支撑端的 v = 309.1，0.2 间隔仅在 u = 11.2、13.8、16.4 命中超差。框宽内标线中心 u 为 9.92、11.205、12.49、13.775、15.06、16.345。线宽 0.12，窄于格距，单查格点会漏掉其中三条。框外超差的方向与框内相反。抽样数不能换算成超差面积或发生概率。
+
+各组最差点及框外对照排的超差点另用完整递归射线和角色独立放置核对。这里不检查连续行走，[双向实走](haiyun-track-contact.md)另列。复现有超差时退出 1，单元测试只核对断面、取点和判定方法。固定框和标线坐标供改版后原位复查。
+
+```sh
+bun --no-env-file run source-code/terrain/tests/spatial-track-bend.mjs
+bun --no-env-file test ./source-code/terrain/tests/spatial-track-bend.test.mjs
+```
+
 ## 离线复验
 
 在 `services/world-xmu` 使用 Bun 1.4.2。先运行[坐标和读数测试](../source-code/terrain/tests/spatial-approach.test.mjs)，再用[接触点检查](../source-code/terrain/tests/spatial-approach-probe.mjs)取得当前场景的 JSON。脚本在内存组装测试场景，不读取玩家存档。用精确 u,v 复算，表中显示位数不作误差限值。
