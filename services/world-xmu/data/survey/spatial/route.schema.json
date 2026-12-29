@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:xmu:spatial:route:1.3.0",
+  "$id": "urn:xmu:spatial:route:1.4.0",
   "title": "厦门大学分层通行路线",
   "type": "object",
   "description": "分开保存路线次序、可复查的观察和米制通行面。此版本不接受现场实测声明或开放结论。",
@@ -22,7 +22,7 @@
   ],
   "properties": {
     "schemaVersion": {
-      "enum": ["1.2.0", "1.3.0"]
+      "enum": ["1.2.0", "1.3.0", "1.4.0"]
     },
     "dataVersion": {
       "type": "string",
@@ -115,6 +115,12 @@
           }
         }
       }
+    },
+    "continuation": {
+      "description": "1.4.0 实景路线终点后的参照段，顺序相接，仅供核对，不计入往返。",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/id" }
     },
     "unknowns": {
       "type": "array",
@@ -230,7 +236,7 @@
           "pattern": "\\S"
         },
         "basisFor": {
-          "description": "1.3.0 实景记录必填。允许以该来源作为 basis 的通行面编号。空数组表示不支持任何通行面。另检查编号存在性、唯一性和实际引用。",
+          "description": "从 1.3.0 起实景记录必填。允许以该来源作为 basis 的通行面编号。空数组表示不支持任何通行面。另检查编号存在性、唯一性和实际引用。",
           "type": "array",
           "items": { "$ref": "#/$defs/id" }
         },

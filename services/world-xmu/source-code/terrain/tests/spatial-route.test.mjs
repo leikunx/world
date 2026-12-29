@@ -32,6 +32,7 @@ test("海韵影像逐项匹配原页、发布日期和实际出帧，定位秒�
       seen.add(frame);
     }
   }
+  expect(field.路线.起点).toBe(evidence.requirement.fromPlace);
   expect(field.路线.终点).toBe(evidence.requirement.toPlace);
   expect(field.路线.现场总级数).toBeNull();
   expect(field.路线.坡脚相对平台高差米).toBeNull();
@@ -70,7 +71,11 @@ test("同片楼间辨向片段仅用于 HY1，不跨切镜给场边阶梯定数"
   verifyClip("v1-dining", ["7.200", "7.833", "9.400", "9.833", "9.867"], ["HY1"]);
   verifyClip("v2-turn", ["563.076", "564.010"], ["HY1"]);
   verifyClip("v1", ["22.767", "22.800", "22.833"], ["HY1", "HY2", "track"]);
-  verifyClip("v2", ["820.243", "827.476"], ["HY1", "crossing", "HY2", "track"]);
+  verifyClip(
+    "v2",
+    ["820.243", "824.043", "827.476", "831.310", "835.510", "872.710"],
+    ["HY1", "crossing", "HY2", "track"],
+  );
 });
 
 test("实景只支持次序和可见属性，真实几何、开放及实走仍待核", () => {
@@ -102,6 +107,14 @@ test("每处引用都要命中来源允许的通行面，追加有效依据不�
 
 test("1.2 证据按旧结构读取，未声明路段的文件不报告适用范围已核", () => {
   const legacy = structuredClone(evidence);
+  legacy.routeId = "legacy";
+  delete legacy.continuation;
+  legacy.edges.splice(2);
+  legacy.nodes.splice(3);
+  for (const s of legacy.sources)
+    s.basisFor = s.basisFor.filter((id) => legacy.edges.some((e) => e.id === id));
+  legacy.schemaVersion = "1.3.0";
+  expect(validate(legacy).basisScopeChecked).toBe(true);
   legacy.schemaVersion = "1.2.0";
   expect(validate(legacy).ok).toBe(false);
   for (const source of legacy.sources) delete source.basisFor;
@@ -131,22 +144,48 @@ test("海韵各段的方向、证据和实测空值分别保留", () => {
   const route = evidence.traversals.outbound.map((id) => evidence.edges.find((e) => e.id === id));
   expect(route.map((e) => [e.kind, e.heightChange])).toEqual([
     ["ramp", "down"],
-    ["path", null],
+    ["path", "down"],
+  ]);
+  const after = evidence.continuation.map((id) => evidence.edges.find((e) => e.id === id));
+  expect(after.map((e) => [e.kind, e.heightChange])).toEqual([
     ["stairs", "up"],
     ["track", null],
   ]);
-  expect(route[0].to).not.toBe(route[2].from);
+  expect(route[0].to).not.toBe(after[0].from);
+  expect(route[1].to).toBe(after[0].from);
+  const { 口述核对: report, 后续参照: beyond } = field.路线;
+  expect(report.门向).toContain("门朝马路");
+  expect(report.起点).toContain("临路门口的地面");
+  expect(report.终点).toContain("宽阶首级前的阶下地面");
+  expect(report.沿程).toContain("连续平缓下坡");
+  expect(report.门向方位角度).toBeNull();
+  expect(report.门口至阶下实测高差米).toBeNull();
+  expect(beyond).toContain("从阶下上宽阶");
+  const order = evidence.sources.find((s) => s.id === evidence.requirement.source);
+  expect(order.path).toBe("not-code/思明坡梯实景/海韵来源.json");
+  expect(order.scope).toContain("连续平缓下坡");
+  const role = (id) => evidence.nodes.find((node) => node.id === id).role;
+  expect(role(evidence.requirement.start)).toMatch(/临路正门.*金字门头.*蓝斜栏.*门阶外.*路面/);
+  expect(role(evidence.requirement.end)).toContain("第一道可上立面前的阶下铺地");
   const { 相对高低: levels, 面向田径场: facing } = field.路线;
   expect([facing.左侧, facing.右侧]).toEqual(["306", "099"]);
   expect(levels.坡脚).toBe("低于平台");
   expect(levels.梯脚).toBe("低于平台");
   expect(levels.起点相对平台).toBeNull();
   expect(levels.坡脚与梯脚是否重合).toBeNull();
-  for (const key of ["梯脚相对平台高差米", "起点相对平台高差米", "支撑尺寸米", "当前双向通行"])
+  for (const key of [
+    "过路点",
+    "坡率",
+    "接缝高差米",
+    "梯脚相对平台高差米",
+    "起点相对平台高差米",
+    "支撑尺寸米",
+    "当前双向通行",
+  ])
     expect(field.路线[key], key).toBeNull();
-  expect(route.every((e) => e.steps === null && e.widthM === null && e.centerline === null)).toBe(
-    true,
-  );
+  expect(
+    evidence.edges.every((e) => e.steps === null && e.widthM === null && e.centerline === null),
+  ).toBe(true);
   expect(route[1].basis).toEqual(expect.arrayContaining(["v2", "v11"]));
   expect(evidence.sources.find((s) => s.id === "map").grade).toBe("D");
   for (const s of [...evidence.sources, ...example.sources]) {
@@ -279,8 +318,24 @@ test("内部校差不能让零高差的支撑面通过梯段校验", () => {
 
 const negative = [
   ["倒置公寓坡向", "HY_DIRECTION", (d) => (d.edges[0].heightChange = "up"), evidence],
-  ["面场连续下行", "HY_DIRECTION", (d) => (d.edges[2].heightChange = "down"), evidence],
+  ["后续宽阶倒置", "HY_DIRECTION", (d) => (d.edges[2].heightChange = "down"), evidence],
+  ["楼间替代临路门前", "HY_SCOPE", (d) => (d.requirement.fromPlace = "330"), evidence],
+  ["旧起坡处", "HY_SCOPE", (d) => (d.requirement.start = "HY0"), evidence],
+  ...["slope-foot", "exit", "HY3"].map((end) => [
+    "终点 " + end,
+    "HY_SCOPE",
+    (d) => (d.requirement.end = end),
+    evidence,
+  ]),
+  ["过路接缝回升", "HY_DIRECTION", (d) => (d.edges[1].heightChange = "up"), evidence],
+  ["分镜代替缓降口述", "HY_BASIS", (d) => (d.edges[1].basis = ["v2", "v11"]), evidence],
   ["过路假定齐平", "HY_DIRECTION", (d) => (d.edges[1].heightChange = "level"), evidence],
+  ["漏记后续", "COVERAGE", (d) => delete d.continuation, evidence],
+  ["后续重复引用", "COVERAGE", (d) => (d.continuation[1] = "HY2"), evidence],
+  ["后续断开", "DISCONNECTED", (d) => (d.edges[2].from = "slope-foot"), evidence],
+  ["后续回环", "CYCLE", (d) => (d.edges[3].to = "slope-foot"), evidence],
+  ["旧格式越权", "CONTINUATION", (d) => (d.schemaVersion = "1.3.0"), evidence],
+  ["合成几何跳段", "CONTINUATION", (d) => (d.continuation = ["track"])],
   ["遗漏横路", "HY_ORDER", (d) => (d.edges[1].kind = "landing"), evidence],
   ["现场几何冒填", "UNKNOWN", (d) => (d.edges[2].steps = example.edges[1].steps), evidence],
   ["现场通行冒填", "UNKNOWN", (d) => (d.edges[0].directions.reverse = true), evidence],

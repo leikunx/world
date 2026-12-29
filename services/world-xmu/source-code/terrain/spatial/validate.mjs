@@ -63,7 +63,7 @@ export function validate(d) {
   const context = index(d.background, "background");
   const isEvidence = d.mode === "evidence",
     fixture = d.mode === "fixture";
-  const scoped = isEvidence && d.schemaVersion === "1.3.0";
+  const scoped = isEvidence && d.schemaVersion !== "1.2.0";
   const rules = d.requirement;
   if ((fixture ? "SYNTHETIC-1" : "SIM-1") !== d.frame.id)
     fail("FRAME", "frame", "场景与坐标基准不匹配");
@@ -72,7 +72,7 @@ export function validate(d) {
     if (edges.has(b.id)) fail("LAYER", b.id, "背景和支撑面不可共用编号");
   for (const s of sources.values()) {
     if (scoped !== Object.hasOwn(s, "basisFor"))
-      fail("SOURCE_SCOPE", s.id, "仅 1.3.0 实景来源须声明适用路段");
+      fail("SOURCE_SCOPE", s.id, "从 1.3.0 起仅实景来源须声明适用路段");
     if (s.basisFor) {
       if (new Set(s.basisFor).size !== s.basisFor.length)
         fail("SOURCE_SCOPE", s.id, "适用路段重复");
@@ -218,7 +218,11 @@ export function validate(d) {
   }
   const { outbound, inbound } = d.traversals;
   if (!equal([...outbound].reverse(), inbound)) fail("REVERSE", "inbound", "回程未沿原面逆序返回");
-  if (new Set(outbound).size !== outbound.length || outbound.length !== d.edges.length)
+  const continuation = d.continuation ?? [];
+  if (continuation.length && (!isEvidence || d.schemaVersion !== "1.4.0"))
+    fail("CONTINUATION", "continuation", "仅 1.4.0 证据可将终点后的参照段单列");
+  const covered = [...outbound, ...continuation];
+  if (new Set(covered).size !== covered.length || covered.length !== d.edges.length)
     fail("COVERAGE", "outbound", "有环或存在未使用的通行面");
   const visited = new Set(),
     kinds = [];
@@ -250,6 +254,18 @@ export function validate(d) {
     if (at !== (back ? rules.start : rules.end)) fail("DESTINATION", dir, at);
     result[dir] = isEvidence ? null : accessible;
   }
+  let last = rules.end;
+  for (const id of continuation) {
+    const e = edges.get(id);
+    if (!e) {
+      fail("REFERENCE", "continuation", id);
+      continue;
+    }
+    if (e.from !== last) fail("DISCONNECTED", "continuation", id + " 未连接至 " + last);
+    if (visited.has(e.to)) fail("CYCLE", "continuation", "参照段重复经过节点 " + e.to);
+    visited.add(e.to);
+    last = e.to;
+  }
   for (const key of nodes.keys()) if (!visited.has(key)) fail("ORPHAN", key, "孤立接点");
   const core = kinds
     .filter((k) => rules.orderedKinds.includes(k))
@@ -257,20 +273,37 @@ export function validate(d) {
   if (!equal(core, rules.orderedKinds)) fail("ORDER", "outbound", "未按约定次序经过各类面");
   // 仅对这条已定位的证据序列约束相对高低，不推断绝对高度、长度或踏步总数。
   if (d.routeId === "HY-01") {
-    if (!isEvidence || rules.fromPlace !== "330" || rules.toPlace !== "321")
-      fail("HY_SCOPE", "requirement", "证据序列限定为公寓侧到田径场");
     if (
-      !equal(rules.orderedKinds, ["ramp", "stairs"]) ||
-      !equal(kinds, ["ramp", "path", "stairs", "track"])
+      !isEvidence ||
+      rules.fromPlace !== "099" ||
+      rules.toPlace !== "321" ||
+      rules.start !== "dining-road" ||
+      rules.end !== "stair-foot"
     )
-      fail("HY_ORDER", "outbound", "下坡与上阶之间须保留过路段，平台接跑道另核");
+      fail("HY_SCOPE", "requirement", "从第二餐厅临路门阶外到田径场首级前的阶下铺地");
+    if (
+      !equal(rules.orderedKinds, ["ramp", "path"]) ||
+      !equal(outbound, ["HY1", "crossing"]) ||
+      !equal(kinds, ["ramp", "path"]) ||
+      edges.get("HY1")?.to !== "slope-foot" ||
+      !equal(continuation, ["HY2", "track"]) ||
+      !equal(
+        continuation.map((id) => edges.get(id)?.kind),
+        ["stairs", "track"],
+      ) ||
+      edges.get("HY2")?.to !== "exit" ||
+      last !== "HY3"
+    )
+      fail("HY_ORDER", "outbound", "须穿过横路，阶下止步。宽阶、平台与跑道另核");
     if (
       !equal(
-        outbound.map((id) => edges.get(id)?.heightChange),
-        ["down", null, "up", null],
+        covered.map((id) => edges.get(id)?.heightChange),
+        ["down", "down", "up", null],
       )
     )
-      fail("HY_DIRECTION", "outbound", "下坡经低处再上阶，过路和平台接缝高差未知");
+      fail("HY_DIRECTION", "outbound", "门前至阶下连续缓降，上阶另计，平台接跑道高差未知");
+    if (!outbound.every((id) => edges.get(id)?.basis.includes(rules.source)))
+      fail("HY_BASIS", "outbound", "全段缓降须直接引用口述，分镜不能证明连续走势");
   }
   const ok = errors.length === 0;
   return {
