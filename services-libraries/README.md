@@ -32,7 +32,7 @@ bun services-libraries/development-automation/tools/check-libraries.ts
 bun services-libraries/development-automation/tools/check-libraries.ts --installed world-suzhou-nju world-xmu-xiangan
 ```
 
-Use `--installed` after refreshing dependencies in the selected services. It also compares installed manifests, peer versions and the bytes of each public entry as resolved from the service. Private files and bundled output still need the service checks below.
+Use `--installed` after refreshing dependencies in the selected services. It also compares installed manifests, peer versions and the bytes of each public entry as resolved from the service. For packages listing `src` in `files`, it also checks for missing, extra or stale TypeScript and CSS files under `src/`. For example, editing a lazy module in `city-runtime` can leave the installed cockpit entry unchanged. Refresh the package in each affected service and repeat the check. Other file types and bundled output still need the service checks below.
 
 ## Verify a change
 

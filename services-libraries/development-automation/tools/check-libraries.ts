@@ -11,6 +11,7 @@ type Manifest = {
   optionalDependencies?: Dependencies;
   peerDependencies?: Dependencies;
   exports?: string | Dependencies;
+  files?: string[];
 };
 type Lock = {
   workspaces: { "": Manifest };
@@ -37,6 +38,33 @@ function links(data: Manifest) {
     }
   }
   return result;
+}
+
+// A file: dependency can have fresh entry points but stale lazy modules or CSS.
+function checkSources(name: string, source: string, copy: string, paths: Dependencies) {
+  const glob = new Bun.Glob("src/**/*.{ts,css}");
+  const files = (cwd: string) => {
+    const result = new Set<string>();
+    // Bun can link individual files. Include them without walking linked directories.
+    for (const file of glob.scanSync({ cwd, onlyFiles: false, followSymlinks: false })) {
+      if (statSync(join(cwd, file), { throwIfNoEntry: false })?.isFile()) result.add(file);
+    }
+    return result;
+  };
+  const expected = files(source);
+  const installed = files(copy);
+  const entries = new Set(Object.values(paths));
+  for (const file of expected) {
+    assert(installed.has(file), name + " missing installed " + file);
+    if (entries.has("./" + file)) continue;
+    assert(
+      readFileSync(join(copy, file)).equals(readFileSync(join(source, file))),
+      name + " installed file differs for " + file,
+    );
+  }
+  for (const file of installed) {
+    assert(expected.has(file), name + " unexpected installed " + file);
+  }
 }
 
 // Inspect files only. Even the installed check must not import a service or its libraries.
@@ -117,6 +145,8 @@ export function checkLibraries(service: string, installed = false) {
       }
       entries.push(entry);
     }
+    if (installed && pkg.files?.includes("src"))
+      checkSources(name, dir, join(modules, name), paths);
   }
   return entries;
 }

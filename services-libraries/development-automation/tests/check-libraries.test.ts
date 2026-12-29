@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkLibraries } from "../tools/check-libraries";
@@ -149,5 +149,107 @@ test("resolve installed code and styles in the consumer and notice stale copies"
     cpSync(join(library, "package.json"), join(modules, name, "package.json"));
     writeFileSync(join(modules, "three/package.json"), JSON.stringify({ version: "0.186.0" }));
     expect(check).toThrow("three");
+  });
+});
+
+function sourceCopy(
+  run: (check: () => string[], source: string, copy: string, service: string) => void,
+) {
+  fixture((service, source) => {
+    const copy = join(service, "node_modules", name);
+    writeFileSync(
+      join(source, "package.json"),
+      JSON.stringify({
+        name,
+        peerDependencies,
+        files: ["src"],
+        exports: "./src/main.ts",
+      }),
+    );
+    mkdirSync(join(source, "src/nested"), { recursive: true });
+    writeFileSync(
+      join(source, "src/main.ts"),
+      'import "./nested/menu.css"; export const start = () => import("./move");',
+    );
+    writeFileSync(join(source, "src/move.ts"), 'throw Error("must never run")');
+    writeFileSync(join(source, "src/nested/menu.css"), "body {}");
+    cpSync(source, copy, { recursive: true });
+    mkdirSync(join(service, "node_modules/three"));
+    writeFileSync(
+      join(service, "node_modules/three/package.json"),
+      JSON.stringify({ version: "0.187.0" }),
+    );
+    run(() => checkLibraries(service, true), source, copy, service);
+  });
+}
+
+test("notice stale private TypeScript and nested styles without running the package", () => {
+  sourceCopy((check, source, copy, service) => {
+    expect(check()).toEqual([name]);
+    for (const file of ["src/move.ts", "src/nested/menu.css"]) {
+      const at = join(copy, file);
+      writeFileSync(at, "old bytes");
+      expect(() => checkLibraries(service)).not.toThrow();
+      expect(check).toThrow(file);
+      rmSync(at);
+      expect(check).toThrow(file);
+      cpSync(join(source, file), at);
+      expect(check()).toEqual([name]);
+    }
+  });
+});
+
+test("detect added and removed sources without treating other directories as runtime code", () => {
+  sourceCopy((check, source, copy) => {
+    writeFileSync(join(source, "local.ts"), "export {}");
+    writeFileSync(join(copy, "debug.ts"), "export {}");
+    expect(check).not.toThrow();
+    const path = "src/nested/extra.ts";
+    writeFileSync(join(copy, path), "export {}");
+    expect(check).toThrow(path);
+    cpSync(join(copy, path), join(source, path));
+    expect(check).not.toThrow();
+    const style = "src/new.css";
+    writeFileSync(join(source, style), ".icon {}");
+    expect(check).toThrow(style);
+  });
+});
+
+test("limit the comparison to the package's declared src tree and TS or CSS files", () => {
+  sourceCopy((check, source, copy) => {
+    writeFileSync(join(source, "src/private.json"), "{}");
+    writeFileSync(join(copy, "src/extra.txt"), "local note");
+    expect(check).not.toThrow();
+    for (const dir of [source, copy]) {
+      writeFileSync(
+        join(dir, "package.json"),
+        JSON.stringify({
+          name,
+          peerDependencies,
+          files: ["src/main.ts"],
+          exports: "./src/main.ts",
+        }),
+      );
+    }
+    rmSync(join(copy, "src/move.ts"));
+    expect(check).not.toThrow();
+  });
+});
+
+test("accept Bun's per-file links and compare their targets without scanning linked directories", () => {
+  sourceCopy((check, source, copy) => {
+    const file = "src/move.ts";
+    const target = join(copy, file);
+    rmSync(target);
+    symlinkSync(join(source, file), target);
+    mkdirSync(join(copy, "src/directory.ts"));
+    symlinkSync(join(source, "src/nested"), join(copy, "src/alias"), "dir");
+    expect(check).not.toThrow();
+    rmSync(target);
+    symlinkSync(join(source, "src/main.ts"), target);
+    expect(check).toThrow(file);
+    rmSync(target);
+    symlinkSync(join(source, "removed.ts"), target);
+    expect(check).toThrow(file);
   });
 });
