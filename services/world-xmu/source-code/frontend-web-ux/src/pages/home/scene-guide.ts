@@ -16,7 +16,7 @@ import { inscriptionTours } from "./inscription-tours";
 import { fieldTours } from "./field-tours";
 import { coastalTour } from "./coastal-tour";
 import { haiyunPhaseStop } from "./haiyun-phase-stops";
-import { haiyunLanes, haiyunRails } from "./haiyun-tour";
+import { haiyunApproach, haiyunLanes, haiyunRails } from "./haiyun-tour";
 import { lingyunTour } from "./lingyun-tour";
 import { sportScenes } from "./sport-scenes";
 import { kindergartenScene } from "./kindergarten";
@@ -96,6 +96,7 @@ const groups = [
       furongTour,
       haiyunLanes,
       haiyunRails,
+      haiyunApproach,
       seafrontTour,
     ],
   },

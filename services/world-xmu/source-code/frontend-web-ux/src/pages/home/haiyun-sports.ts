@@ -1,4 +1,5 @@
 import { drawGoal } from "./football-goal";
+import { drawApproach } from "./haiyun-approach";
 import { type Campus, post, round } from "./campus";
 import { ballScreen, netCourt, courtLight } from "./net-courts";
 import { sportsPoint, sportsAxis } from "./haiyun-sports-grade";
@@ -308,6 +309,7 @@ export function haiyunSports(c: Campus) {
   paint.finish();
   curves.finish(c);
   hillside(c);
+  drawApproach(c);
   c.place(ox, oz, axis);
   c.base = base;
   c.lot = lot;

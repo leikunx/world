@@ -227,7 +227,7 @@ export function moduleGroup(id: string) {
   if (/^(perimeter-lines|residence-lines)\.ts$/.test(file)) return "perimeter-lines";
   if (/^haiyun-east-(doors|stops)\.ts$/.test(file)) return "building-access";
   if (
-    /^(evening|place-instances|sports-edge|bank-surface|law-bank|haibin-bank|daylight|light-study|transit-lots|gate-paving|paving)\.ts$/.test(
+    /^(evening|place-instances|sports-edge|track-approach|bank-surface|law-bank|haibin-bank|daylight|light-study|transit-lots|gate-paving|paving)\.ts$/.test(
       file,
     )
   )
@@ -409,7 +409,7 @@ export function moduleGroup(id: string) {
   )
     return "actors";
   if (
-    /^(net-courts|haiyun-sports|football-goal|districts|living|luxun|academic|library-forecourt|dining|furong-walks)\.ts$/.test(
+    /^(net-courts|haiyun-sports|haiyun-approach|football-goal|districts|living|luxun|academic|library-forecourt|dining|furong-walks)\.ts$/.test(
       file,
     )
   )

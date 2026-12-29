@@ -76,3 +76,39 @@ export const haiyunRails: GuidedScene = {
     view(...sportsPoint(76.6, 231), 1.69, ...sportsPoint(82.2, 249), 1.22, 58, 3),
   ],
 };
+
+const approachStops = [
+  ["楼间下坡", "从海韵 9 号楼与第二餐厅之间顺坡往下走，前方树缝里能望见红跑道。"],
+  ["坡口横沟", "跨过坡脚的沟盖，留意横向来车，穿过路面走向两棵树之间。"],
+  ["场边宽阶", "沿浅色石面走上平台，越过青蓝色缓冲带就到了跑道。"],
+  ["树荫下的横路", "顺着场边看，树池、路缘和宽阶依次展开，最低的一层在前面收住。"],
+  ["从跑道回公寓", "下宽阶后穿过横路，沿两栋楼中间的坡道往上走。"],
+] as const;
+export const haiyunApproach: GuidedScene = {
+  id: "haiyun-approach",
+  name: "海韵北区田径场 · 公寓坡道与宽阶",
+  area: "海韵学生公寓",
+  building: "海韵北区田径场",
+  aliases: ["海韵操场台阶", "海韵公寓坡道"],
+  note: "从公寓下坡，穿过横路，沿树池旁的宽阶上跑道。",
+  fitPortrait: true,
+  chapters: approachStops.map(([name, note], walk) => ({
+    name,
+    note,
+    walk,
+    building: "海韵北区田径场",
+  })),
+  views: [
+    view(...sportsPoint(-66, 283.07), 1.58, ...sportsPoint(-11, 289.86), 1.15, 55),
+    view(...sportsPoint(-13, 289.76), 1.58, ...sportsPoint(4.3, 290.4), 0.52, 55),
+    view(...sportsPoint(1.4, 290.4), 1.58, ...sportsPoint(6.35, 290.4), 0.39, 55),
+    view(...sportsPoint(-1, 275), 1.58, ...sportsPoint(0.55, 295), 1.1, 55),
+    view(
+      ...sportsPoint(6.8, 290.4),
+      14.26 + 1.58 - terrainHeight(...sportsPoint(6.8, 290.4)),
+      ...sportsPoint(-30, 288.75),
+      0.16,
+      55,
+    ),
+  ],
+};
