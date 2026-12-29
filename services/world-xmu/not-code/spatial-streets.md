@@ -2,6 +2,8 @@
 
 [街道核对表](../data/survey/spatial/streets.json)把地图原件、游戏装配和复算量分开。地面高程、现场水平及垂直误差、斑马线端点均未知。下文的地物对应只用于认路，不提供现实导航、净空或施工尺寸。
 
+复核 136、143、291、330 四组专题的站位时，先查[机位、路幅与步行入口](spatial-street-views.md)。
+
 ## 校门旧表、现行门中与步行点
 
 [旧表](../data/survey/gates/locations.json)与[当前门位](../source-code/frontend-web-ux/src/pages/home/gates.ts)用相同编号。海韵三处旧坐标及朝向仍见于 [east-plan.ts](../source-code/frontend-web-ux/src/pages/home/east-plan.ts) 的 masterHall、westMaster 和 northMaster。下表取 [56726867b](https://github.com/leikunx/world/commit/56726867b8644e46009e6881d634c1818713ac67) 的模型和目录。X,Z 是 SIM-1 平面坐标，u,v 是相对现门中的横向和向外距离。各门位与脚高为游戏读数 C，平距及局部坐标为复算 D。现场误差和通行状态均未知。
