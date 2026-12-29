@@ -131,6 +131,22 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_intercept_errors off;
     }
+    # The companion resolves an authenticated player only on loopback.
+    location = /api/account/member { return 404; }
+    location ^~ /api/account/ {
+        # A complete personal stamp book can exceed the 8 KiB guest limit.
+        client_max_body_size 96k;
+        client_body_buffer_size 96k;
+        proxy_pass http://127.0.0.1:3022;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Connection "";
+        proxy_set_header Authorization "";
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_intercept_errors off;
+        access_log off;
+    }
     location ^~ /api/campus/ {
         proxy_pass http://127.0.0.1:3037;
         limit_req zone=xmu_campus burst=50 nodelay;

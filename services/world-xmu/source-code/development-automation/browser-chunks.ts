@@ -138,7 +138,7 @@ export function moduleGroup(id: string) {
   // Keep it in this game-only chunk so ground saves need no extra request.
   if (
     /\/backend-service\/(save|landmarks)\.ts$/.test(id) ||
-    /\/pages\/home\/(persistence|lake-flight|outfits|cars|arts-plan)\.ts$/.test(id)
+    /\/pages\/home\/(persistence|account-state|lake-flight|outfits|cars|arts-plan)\.ts$/.test(id)
   )
     return "save";
   if (id.endsWith("/geometries/RoundedBoxGeometry.js")) return "actors";
@@ -374,7 +374,7 @@ export function moduleGroup(id: string) {
   // Character visuals share the opening rig chunk. The leg solver reads
   // ground contact from the game, so keep the game and chassis below it.
   if (
-    /^(actors|hero|hero-(gait|balance|legs|leg-ik)|greeting|rig-cache|rig-mesh|roster-paint|mech-colors)\.ts$/.test(
+    /^(actors|hero|hero-(gait|balance|legs|leg-ik)|greeting|rig-cache|rig-mesh|roster-paint|watercraft|mech-colors)\.ts$/.test(
       file,
     )
   )

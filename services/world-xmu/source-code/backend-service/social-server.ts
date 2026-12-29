@@ -18,6 +18,22 @@ export const simingSites: StampSites = {
 export function startCampus(options: HubOptions) {
   return startHub({
     ...options,
+    // The two Bun services run under separate users. Validate the login on
+    // loopback, without opening the save database or sending a guest cookie.
+    member: async (request, context) => {
+      const value = new Bun.CookieMap(request.headers.get("cookie") ?? "").get("siming_member");
+      if (!value || !/^[a-f0-9]{64}$/.test(value)) return;
+      const port = options.production ? 3022 : Number(process.env.PORT ?? 3022);
+      const res = await fetch("http://127.0.0.1:" + port + "/api/account/member", {
+        headers: { cookie: "siming_member=" + value, "x-xmu-context": context },
+        redirect: "error",
+        signal: AbortSignal.timeout(2500),
+      });
+      if (res.status === 401) return;
+      if (!res.ok) throw Error("Account lookup unavailable");
+      const result = await res.json();
+      return typeof result.owner === "string" ? result.owner : undefined;
+    },
     sites: { siming: simingSites },
     simingCharacter: (id, skin) =>
       id !== "lanyu" && id !== "changfeng" && isCharacter(id) && (id !== "ironman" || skin < 2),

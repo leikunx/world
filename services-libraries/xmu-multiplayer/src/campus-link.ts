@@ -81,9 +81,11 @@ export class CampusLink {
     campus: string,
     meet?: string | null,
     readonly enhancedChat = false,
+    private profile?: string,
   ) {
-    this.preferences = campus + ".campus.v1";
-    this.invitation = campus + ".friend";
+    const suffix = profile ? "." + profile : "";
+    this.preferences = campus + ".campus.v1" + suffix;
+    this.invitation = campus + ".friend" + suffix;
     try {
       const data = JSON.parse(localStorage.getItem(this.preferences) ?? "{}");
       this.friends = restore(data.friends, maxVisible);
@@ -371,8 +373,13 @@ export class CampusLink {
     const ticket = ++this.round;
     try {
       const url = new URL(livePath, location.origin);
+      const endpoint = (path: string) => {
+        const target = new URL(path, url);
+        if (this.profile) target.searchParams.set("profile", this.profile);
+        return target;
+      };
       const join = () =>
-        fetch(new URL("session", url), {
+        fetch(endpoint("session"), {
           method: "POST",
           credentials: "same-origin",
           cache: "no-store",
@@ -388,7 +395,7 @@ export class CampusLink {
         });
       // Serialize creation of a new browser profile on simultaneous first visits.
       const session =
-        this.play && !this.me && navigator.locks
+        this.play && !this.profile && !this.me && navigator.locks
           ? await navigator.locks.request(this.preferences, join)
           : await join();
       // Older releases send JSON. Drain it without delaying the upgrade or
@@ -398,12 +405,13 @@ export class CampusLink {
       this.joining = false;
       if (this.play && document.hidden) return;
       if (!session.ok) {
+        if (this.profile && session.status === 401) return this.watch("登录已过期，请重新登录");
         const seconds = Number(session.headers.get("Retry-After"));
         const wait = seconds >= 8 && seconds <= 30 ? seconds * 1000 : 30000;
         return this.again(ticket, session.status === 503 ? wait : 0);
       }
       url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
-      const live = new URL("live", url);
+      const live = endpoint("live");
       if (this.play && retry) live.searchParams.set("retry", "1");
       const view = session.headers.get("X-Campus-View");
       if (this.play && view !== null) live.searchParams.set("view", view);

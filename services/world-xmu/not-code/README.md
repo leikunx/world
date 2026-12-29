@@ -199,9 +199,17 @@ On phones, high quality keeps the surface maps, three 1024-pixel shadow cascades
 
 ## Saves and local storage
 
-Progress stays in this browser’s `localStorage` under `world-xmu:save:v1`. Clearing site data removes it. Other browsers, profiles and hosts have separate saves. Reloading restores the position, vehicle, camera and discoveries once the required surfaces are available. Speed resets to zero. Changed progress saves every three seconds, on key transitions and when the page is hidden. 保存进度 saves immediately, including offline. Storage errors appear in the pause menu. A stale tab stops saving if another tab changes its record.
+游客可以直接用昵称开始游玩。本机存档保存在浏览器 `localStorage` 的 `world-xmu:save:v1`，浏览器、用户配置和站点之间独立。清除站点数据会删除游客进度。位置、角色、座驾、视角和探索进度在场景加载后恢复，速度归零。仅游客本机存档在进度有变化时每三秒、重要状态切换和页面隐藏时自动保存，不发起游戏进度上传。也可点 **保存进度**。游客可离线保存，浏览器无法写入或其他标签页抢先更改时会在暂停菜单提示。
 
-To bring back a pre-migration save, open the pause menu with Esc or 暂停, select 导入旧存档 in the original browser and confirm the replacement. Only this action requests `GET /api/save`, using the existing HTTP-only profile cookie. The original SQLite record stays intact. Routine saves and reloads contact no save endpoint.
+**思明账号（开发版）**。在游戏里打开 **暂停 → 设置 → 登录 / 注册 → 没有账号？注册新账号**，确认后会把当前进度、昵称和个人打卡护照复制到新账号。原游客存档继续保留。账号长度 3–24 个字符，支持汉字、字母、数字、下划线和短横线，字母大小写统一。密码 10–128 个字符，请妥善保管，暂不支持找回。其他玩家看到的是昵称和公开玩家 ID。聊天、相册和设备画质设置不进入云存档。
+
+在第二台设备的加载页点 **账号登录**，或在游戏中进入上述菜单登录。已登录的设备通过 `GET /api/account` 读取进度，进入游玩时通过 `POST /api/account/play` 确认当前版本和写入资格。打开新页或切回原页直接读取最近一次成功的云存档，无需等待其他页面。旧页暂停，迟到的写入不能覆盖新进度。尚未保存的动作可能丢失，切换设备前可点 **同步当前进度**。
+
+账号在首次到达地标、打卡、完成探索、换装、切换交通工具或传送等关键变化时保存。连续操作在 600 毫秒内合并。手动保存、切到后台和退出页面时，有变化才补存。普通行走、连续驾驶、转动视角、挂机不会触发周期性读档或上传。离线副本留在当前设备，联网、下一次关键动作或手动同步时可重试。重新进入优先取云端数据，如需使用此前未同步的副本，可在账号中选择 **恢复本机未同步进度** 并确认。有版本冲突时暂停写入，选择 **读取云端进度** 或 **保留此设备的进度** 并确认。**退出登录，回到游客模式** 仅退出当前设备。登录有效期 30 天。湖上试玩链接保持独立。
+
+游客若要恢复迁移前的存档，请在原浏览器打开 **暂停 → 导入旧存档** 并确认替换。只有这一步会用原有的 HttpOnly 资料 Cookie 请求 `GET /api/save`。原有 SQLite 记录保留。游客平时读写本机存档不会请求账户或存档接口。
+
+开发验证时在独立的 `WORLD_XMU_DATA_DIRECTORY` 下运行 `bun test source-code/backend-service/tests/accounts.test.ts source-code/frontend-web-ux/tests/checkpoints.test.ts` 和 `bun run test:e2e accounts.e2e.ts`。服务端使用 Argon2id 处理密码，随机会话凭据通过 HttpOnly、SameSite=Strict 的 Cookie 传递，正式站点同时启用 Secure。浏览器的登录标记不能用于登录。部署前见[运维说明](../../../nginx-routing/README.md#siming-accounts)。
 
 The defaults are HOST=127.0.0.1, PORT=3022 and WORLD_XMU_VITE_PORT=5298. Override WORLD_XMU_DATA_DIRECTORY to set the persistent directory. SERVICE_ROOT locates the service, BUILD_OUTPUT_ROOT selects the build output and BACKEND_VERSION_FILE specifies backend release metadata. WORLD_XMU_ORIGIN optionally sets the canonical URL during build. The server also provides /api/version, /api/health and /api/save.
 

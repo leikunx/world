@@ -673,6 +673,23 @@ p {
   gap: 8px;
   margin-bottom: 6px;
 }
+#menu #accountOpen {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #a4f5d863;
+  background: #104e53;
+  color: #d1ffed;
+  font-weight: 650;
+  border-radius: 14px;
+  padding: 10px 8px;
+  margin-bottom: 9px;
+  overflow-wrap: anywhere;
+}
+#menu #accountOpen[data-warning] {
+  color: #ffda91;
+  border-color: currentColor;
+}
 #importSave {
   flex-shrink: 0;
   padding: 5px 6px;

@@ -167,6 +167,14 @@ body {
   transform: translateY(1px);
   filter: brightness(0.94);
 }
+#welcome #welcomeLogin {
+  float: right;
+  font-size: 14px;
+  min-height: 32px;
+  padding: 0 7px;
+  border-radius: 14px;
+  background: #e2f4f1;
+}
 #welcome #editNickname {
   position: absolute;
   inset: 3px 4px 3px auto;

@@ -1,5 +1,6 @@
 import { paddleLaunch } from "./training-dock";
 import { waterCentre } from "@libraries/xmu-multiplayer/protocol";
+import { activeAccount } from "./account-state";
 import { haiyunWestArchiveReference } from "./haiyun-west-descriptions";
 import { haiyunWestApproach } from "./haiyun-west-visits";
 import { haiyunEdgeApproach } from "./haiyun-edge-stops";
@@ -146,6 +147,13 @@ export class CampusLife {
       void this.picture({ site: place.key, token: "", people: [peer], at: Date.now() });
     };
     input.g.rewardFinish = this.book.color === 3 && this.book.marks.size >= 3 ? 3 : 0;
+    if (activeAccount())
+      window.addEventListener("siming-restored", () => {
+        this.book.load();
+        this.nickname = activeAccount()!.nickname;
+        input.g.rewardFinish = this.book.color === 3 && this.book.marks.size >= 3 ? 3 : 0;
+        this.lastLocation = "";
+      });
     this.startPlay();
   }
   private startPlay() {
@@ -244,7 +252,9 @@ export class CampusLife {
   }
   private stamped(site: Site) {
     const mark = this.book.marks.get(site.key);
-    return !!mark && (!this.link.connected || mark.online);
+    // An imported personal stamp belongs in the account's passport even
+    // before this identity earns its first public leaderboard entry here.
+    return !!mark && (!!activeAccount() || !this.link.connected || mark.online);
   }
   framePhoto(site?: Site) {
     this.lens = site;
@@ -610,7 +620,13 @@ export class CampusLife {
     this.say(
       unlock(passportSiteName(site)) +
         (awarded ? " · 已解锁皮划艇和桨板" : "") +
-        (this.book.stored ? (online ? "" : " · 仅本机") : " · 仅本次") +
+        (this.book.stored
+          ? online
+            ? ""
+            : activeAccount()
+              ? " · 个人护照"
+              : " · 仅本机"
+          : " · 仅本次") +
         " · " +
         progress +
         hint,

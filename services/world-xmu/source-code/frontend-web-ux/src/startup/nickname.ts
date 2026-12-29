@@ -1,3 +1,4 @@
+import { activeAccount } from "../pages/home/account-state";
 import { cleanName } from "@libraries/xmu-multiplayer/protocol";
 
 // The normal online profile is owned by CampusLink. Keep an unsynced choice
@@ -5,6 +6,8 @@ import { cleanName } from "@libraries/xmu-multiplayer/protocol";
 const pending = "siming.nickname.v1";
 
 export function savedNickname() {
+  const account = activeAccount();
+  if (account) return account.nickname;
   try {
     return (
       cleanName(localStorage.getItem(pending)) ??
@@ -16,6 +19,12 @@ export function savedNickname() {
 }
 
 export function chooseNickname(name: string) {
+  const account = activeAccount();
+  if (account) {
+    account.nickname = name;
+    window.dispatchEvent(new Event("siming-progress"));
+    return;
+  }
   try {
     localStorage.setItem(pending, name);
   } catch {
@@ -24,6 +33,11 @@ export function chooseNickname(name: string) {
 }
 
 export function syncedNickname(name: string) {
+  const account = activeAccount();
+  if (account) {
+    if (name !== account.nickname) chooseNickname(name);
+    return;
+  }
   try {
     // Another tab may have made a newer choice while we were connecting.
     if (localStorage.getItem(pending) === name) localStorage.removeItem(pending);

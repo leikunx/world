@@ -101,6 +101,9 @@ function Menu() {
         </section>
         <section id="menuSettings" aria-labelledby="menuSettingsTitle">
           <h2 id="menuSettingsTitle">设置</h2>
+          <button id="accountOpen" type="button" aria-haspopup="dialog" disabled>
+            登录 / 注册 · 跨设备续玩
+          </button>
           <div id="graphicsOptions" role="group" aria-label="画质" aria-describedby="qualityStatus">
             <button id="qualityLow" aria-pressed="false">
               低画质

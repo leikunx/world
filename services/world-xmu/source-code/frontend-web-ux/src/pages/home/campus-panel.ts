@@ -1,4 +1,5 @@
 import { preparePaddle } from "./watercraft";
+import { activeAccount } from "./account-state";
 import { haiyunWestArchiveReference, haiyunWestDescription } from "./haiyun-west-descriptions";
 import { haiyunWestTarget } from "./haiyun-west-visits";
 import { haiyunEastDescription, haiyunEastTarget } from "./haiyun-east-descriptions";
@@ -233,7 +234,7 @@ export class CampusPanel {
       !mark && s.key === haiyunWestArchiveReference.legacyKey
         ? "历史参照 · 无独立入口"
         : mark
-          ? formatDay(mark.at) + (mark.online ? "" : " · 本机")
+          ? formatDay(mark.at) + (mark.online ? "" : activeAccount() ? " · 个人" : " · 本机")
           : trail
             ? "未打卡"
             : region(s) + " · " + (isUnverifiedBuildingName(s) ? "楼外记录" : s.kind);
@@ -253,7 +254,11 @@ export class CampusPanel {
     );
     const badge = el("span", this.book.title || "初来厦园", "cp-badge");
     this.body.append(group("cp-inline", counter, badge), progress);
-    if (!this.link.connected)
+    if (activeAccount())
+      this.body.append(
+        info("个人印章随账号进度保存。游客导入和单人打卡不计入榜单，在场时在线打卡即可上榜。"),
+      );
+    else if (!this.link.connected)
       this.body.append(info("单人打卡只保存在本机。再次在线到访并打卡即可上榜。"));
     const equipment = button("", () => this.show("site", byKey.get(waterCentre)!), "cp-water-link");
     equipment.append(
@@ -478,7 +483,7 @@ export class CampusPanel {
             stampDate(mark.at) +
             (mark.name ? "　" + mark.name : "") +
             (mark.together ? "　✦ 结伴纪念章" : "") +
-            (mark.online ? "" : "　仅本机"),
+            (mark.online ? "" : activeAccount() ? "　个人印章 · 未上榜" : "　仅本机"),
         ),
       );
     const trail = this.trail;

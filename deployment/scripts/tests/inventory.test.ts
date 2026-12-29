@@ -116,7 +116,14 @@ test("production keeps static and anonymous telemetry traffic outside the Bun AP
     join(root, "nginx-routing/nginx/sites-available", service!.hostname),
   ).text();
   expect(config).toContain("root " + service!.staticRoot + ";");
-  expect(config.match(/proxy_pass http:\/\/127\.0\.0\.1:/g)).toHaveLength(5);
+  expect(config.match(/proxy_pass http:\/\/127\.0\.0\.1:/g)).toHaveLength(6);
+  expect(config).toContain("client_max_body_size 8k;");
+  expect(config).toContain("location = /api/account/member { return 404; }");
+  const accounts = config.split("location ^~ /api/account/ {")[1]!.split("}")[0]!;
+  expect(accounts).toContain("client_max_body_size 96k;");
+  expect(accounts).toContain("proxy_pass http://127.0.0.1:3022;");
+  expect(accounts).toContain("proxy_set_header X-Real-IP $remote_addr;");
+  expect(accounts).toContain("access_log off;");
   const live = buildPlan("world-xmu")[0]!;
   if (!("social" in live)) throw Error("Missing live campus companion");
   expect(buildPlan().some((s) => s.port === live.social.port)).toBe(false);

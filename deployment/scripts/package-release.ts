@@ -25,6 +25,7 @@ const shared = new Set([
   "social-store",
 ]);
 const backend = [
+  "accounts",
   "app",
   "index",
   "store",

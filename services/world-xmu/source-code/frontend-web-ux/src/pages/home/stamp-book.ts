@@ -1,3 +1,4 @@
+import { activeAccount } from "./account-state";
 import { haiyunWestArchiveReference } from "./haiyun-west-descriptions";
 import { chemistryBuildingOrder, chemistryGroup } from "./chemistry-directory";
 import { passportCollection } from "./numbered-building-presentation";
@@ -47,11 +48,19 @@ export class StampBook {
   color = 0;
   stored = true;
   constructor() {
+    this.load();
+  }
+  load() {
+    this.marks.clear();
+    this.preferred = undefined;
+    this.title = "";
+    this.color = 0;
     try {
-      const data = JSON.parse(localStorage.getItem(key) ?? "{}");
+      const account = activeAccount();
+      const data = account?.passport ?? JSON.parse(localStorage.getItem(key) ?? "{}");
       for (const m of data.marks ?? [])
         if (m && byKey.has(m.site) && Number.isFinite(m.at) && Math.abs(m.at) < 8e15)
-          this.marks.set(m.site, m);
+          this.marks.set(m.site, { ...m });
       if (isPaddle(data.paddle) && this.marks.has(waterCentre)) this.preferred = data.paddle;
       if (typeof data.title === "string") this.title = data.title;
       if (Number.isInteger(data.color)) this.color = data.color;
@@ -61,6 +70,28 @@ export class StampBook {
   }
   save() {
     try {
+      const account = activeAccount();
+      if (account) {
+        // Private stamps exclude the transient online flag. Key order in a
+        // previous save must not turn a hello into a new checkpoint.
+        const { marks, title, color, paddle } = account.passport;
+        const previous = JSON.stringify({ marks, title, color, paddle });
+        account.passport = {
+          marks: [...this.marks.values()].map(({ site, at, together, name }) => ({
+            site,
+            at,
+            together,
+            name,
+          })),
+          title: this.title,
+          color: this.color,
+          paddle: this.paddle,
+        };
+        if (JSON.stringify(account.passport) !== previous)
+          window.dispatchEvent(new Event("siming-progress"));
+        this.stored = true;
+        return;
+      }
       localStorage.setItem(
         key,
         JSON.stringify({

@@ -121,6 +121,7 @@ class Parsing(unittest.TestCase):
         files = payload()
         board = rx.CLIENT + "issues.html"
         for entry in (board, "release/source-code/backend-service/issues.ts",
+                      "release/source-code/backend-service/accounts.ts",
                       "deploy/world-xmu-social.service", "release/source-code/backend-service/social-server.ts",
                       "release/source-code/backend-service/social-hub.ts",
                       "release/source-code/backend-service/social-table.ts",

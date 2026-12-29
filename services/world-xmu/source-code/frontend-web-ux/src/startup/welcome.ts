@@ -2,6 +2,7 @@ import { viewingModel } from "../shared/site";
 import { openingResources } from "./resources";
 import { cleanName } from "@libraries/xmu-multiplayer/protocol";
 import { chooseNickname, savedNickname } from "./nickname";
+import { guestOuting, loginMarker } from "../pages/home/account-state";
 
 declare global {
   interface Window {
@@ -11,7 +12,7 @@ declare global {
 
 // This file is bundled into the HTML independently of the game. Keep all
 // imports small and free of scene, renderer and multiplayer side effects.
-function welcome() {
+function welcome(notice?: string) {
   const el = (id: string) => document.getElementById(id)!;
   const panel = el("welcome");
   const input = el("nickname") as HTMLInputElement;
@@ -21,6 +22,12 @@ function welcome() {
   const count = el("resourceCount");
   const progress = el("resourceProgress") as HTMLProgressElement;
   const retry = el("retryStartup");
+  const login = el("welcomeLogin");
+  login.hidden = !!window.simingAccount || guestOuting();
+  if (notice) {
+    error.hidden = false;
+    error.textContent = notice;
+  }
   const listeners = new AbortController();
   const { signal } = listeners;
   let failed = false;
@@ -80,7 +87,7 @@ function welcome() {
   accountForImports(performance.getEntriesByType("resource"));
 
   function finish() {
-    if (!enter || !name || failed) return;
+    if (!enter || !name || failed || login.dataset.open) return;
     listeners.abort();
     panel.remove();
     el("root").inert = false;
@@ -103,6 +110,18 @@ function welcome() {
     input.select();
   }
   edit.onclick = startEditing;
+  login.onclick = () => {
+    login.dataset.open = "true";
+    window.dispatchEvent(new Event("siming-login"));
+  };
+  window.addEventListener(
+    "siming-login-close",
+    () => {
+      delete login.dataset.open;
+      finish();
+    },
+    { signal },
+  );
   input.onclick = startEditing;
   input.oninput = () => {
     error.hidden = true;
@@ -201,5 +220,14 @@ if (viewingModel()) {
     document.head.append(hints.content);
     hints.remove();
   }
-  window.simingStartup = welcome();
+  if (!guestOuting() && loginMarker()) {
+    const form = document.getElementById("nicknameForm")!;
+    form.hidden = true;
+    document.getElementById("loadMessage")!.textContent = "正在读取账号进度…";
+    window.resumeSiming = (notice) => {
+      delete window.resumeSiming;
+      form.hidden = false;
+      window.simingStartup = welcome(notice);
+    };
+  } else window.simingStartup = welcome();
 }

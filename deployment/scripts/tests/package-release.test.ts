@@ -78,12 +78,13 @@ test("release output is deterministic, checksummed and contains only the static 
   const files = await new Bun.Archive(bytes).files();
   const sums = await files.get("SHA256SUMS")!.text();
   files.delete("SHA256SUMS");
-  expect(files.size).toBe(56 + modelNames.length + 3 * works.length);
+  expect(files.size).toBe(57 + modelNames.length + 3 * works.length);
   expect(files.has("deploy/world-xmu-social.service")).toBe(true);
   expect(await files.get("release/source-code/backend-service/social-table.ts")!.text()).toBe(
     "export const table={rows:[]};",
   );
   for (const module of [
+    "accounts",
     "characters",
     "issues",
     "issue-types",
@@ -108,7 +109,7 @@ test("release output is deterministic, checksummed and contains only the static 
     expect(files.has("release/dist/client/" + original)).toBe(false);
   for (const path of files.keys())
     expect(path).not.toMatch(/\.glb$|\.(?:part|bin)\.(?:gz|br)$|\/(?:models|images)\.json$/);
-  expect([...files.keys()].filter((path) => path.endsWith(".ts"))).toHaveLength(19);
+  expect([...files.keys()].filter((path) => path.endsWith(".ts"))).toHaveLength(20);
   expect(files.has("release/source-code/backend-service/pages.ts")).toBe(false);
   expect(await files.get("release/version.json")!.json()).toEqual({
     version: commit.slice(0, 12),

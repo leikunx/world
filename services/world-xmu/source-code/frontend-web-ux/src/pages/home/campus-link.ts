@@ -1,3 +1,4 @@
+import { activeAccount } from "./account-state";
 import { CampusLink as BaseLink, type Signal } from "@libraries/xmu-multiplayer/client";
 import type { Motion } from "@libraries/xmu-multiplayer/protocol";
 import type { Game } from "./game";
@@ -38,7 +39,7 @@ export function locationOf(g: Game): Motion {
 }
 export class CampusLink extends BaseLink {
   constructor(change: (message: Signal) => void) {
-    super(change, "siming", undefined, true);
+    super(change, "siming", undefined, true, activeAccount()?.context);
   }
   move(g: Game, now: number, force = false) {
     this.moveWhenDue(() => locationOf(g), now, force);

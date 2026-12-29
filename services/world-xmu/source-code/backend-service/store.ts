@@ -2,6 +2,7 @@ import { Database } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import type { SaveData, SaveRecord } from "./save";
+import { accounts } from "./accounts";
 
 export function openSaves(directory: string) {
   mkdirSync(directory, { recursive: true });
@@ -19,6 +20,7 @@ export function openSaves(directory: string) {
     "UPDATE saves SET data=?, revision=revision+1, updated_at=unixepoch() WHERE owner=? AND revision=?",
   );
   return {
+    account: accounts(db),
     load(owner: string): SaveRecord {
       const row = find.get(owner);
       return row

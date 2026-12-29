@@ -1,21 +1,23 @@
 import { isSaveData, type SaveData, type SaveRecord } from "../../../../backend-service/save";
 import { lakeFlight } from "./lake-flight";
 import type { Game } from "./game";
+import { guestOuting, loginKey, loginMarker } from "./account-state";
 
 export const saveKey = "world-xmu:save:v1";
 // The shareable lake link is a per-tab outing. A refresh for a graphics
 // change can resume it without replacing the regular campus save.
 const previewKey = "world-xmu:furong-preview:v1";
-function lakePreview() {
-  return new URLSearchParams(location.search).get("flight") === "furong";
-}
 
 const unavailable = "本机存储不可用，当前进度未保存。请检查浏览器的存储权限或可用空间。";
 
 // Keep the exact value we read. Even two tabs that start at revision zero
 // must not silently overwrite one another on visibilitychange or pagehide.
 export function localSave() {
-  const preview = lakePreview();
+  const preview = guestOuting();
+  if (!preview && window.simingAccount) {
+    const { revision, state } = window.simingAccount;
+    return { raw: null, revision, state };
+  }
   const startFlight = () => lakeFlight(undefined, innerWidth / innerHeight);
   let raw: string | null;
   try {
@@ -74,7 +76,19 @@ export async function connectSaves(
 ) {
   const button = document.querySelector<HTMLButtonElement>("#save")!;
   const legacy = document.querySelector<HTMLButtonElement>("#importSave")!;
+  const account = document.querySelector<HTMLButtonElement>("#accountOpen")!;
   const status = document.querySelector<HTMLElement>("#saveStatus")!;
+  const preview = guestOuting();
+  account.hidden = preview;
+  const identity = window.simingAccount?.context ?? loginMarker();
+  function checkIdentity() {
+    if (!preview && loginMarker() !== identity) location.reload();
+  }
+  window.addEventListener("storage", (e) => {
+    if (e.key === loginKey || e.key === null) checkIdentity();
+  });
+  window.addEventListener("pageshow", checkIdentity);
+  checkIdentity();
   if (record.state) {
     // A missing surface is a startup failure. Let the player refresh before
     // showing a different location or enabling any writes to the save.
@@ -88,11 +102,38 @@ export async function connectSaves(
     }
   } else status.textContent = "进度自动保存在此浏览器中";
 
+  const showError = () => {
+    status.textContent = "账号面板载入失败，请联网后重试。";
+  };
+  if (window.simingAccount && !preview) {
+    legacy.hidden = true;
+    const { connectCloud } = await import("./cloud-saves");
+    const cloud = connectCloud(
+      window.simingAccount,
+      snapshot,
+      status,
+      button,
+      account,
+      game,
+      prepare,
+      access ?? {},
+    );
+    account.onclick = () =>
+      void import("./account-panel").then(({ manage }) => manage(cloud)).catch(showError);
+    return cloud.tick;
+  }
+  if (!preview) {
+    account.disabled = false;
+    account.onclick = () =>
+      void import("./account-panel")
+        .then(({ signIn }) => signIn(record.error || conflict ? undefined : snapshot))
+        .catch(showError);
+  }
+  let conflict = false;
   if (record.error !== undefined) {
     status.textContent = record.error;
     return () => {};
   }
-  const preview = lakePreview();
   const key = preview ? previewKey : saveKey;
   const storage = preview ? sessionStorage : localStorage;
   let { raw, revision } = record;
@@ -100,7 +141,6 @@ export async function connectSaves(
   // A second navigation to the link starts a new outing. Save its starting
   // pose on pagehide even if the pilot did not move before refreshing.
   let previous = preview && raw && revision === 0 ? "" : JSON.stringify(game.snapshot());
-  let conflict = false;
   // There is a playable frame before the social chunk arrives. Do not
   // briefly enable Save or a pagehide write before the first hello.
   let paused = !!(access && !preview && navigator.onLine);
@@ -141,7 +181,7 @@ export async function connectSaves(
   legacy.disabled = paused || preview;
   button.onclick = () => write(snapshot(), true);
   // Older saves are scoped to an HttpOnly /api cookie. Only an explicit
-  // import reads that API. Never send local progress back to the server.
+  // import reads that API. Guest autosaves never leave the device.
   legacy.onclick = async () => {
     legacy.disabled = true;
     status.textContent = "正在查找旧存档…";
@@ -233,6 +273,15 @@ export async function connectSaves(
     }
     stop();
   });
+  return observeLocalChanges(game, snapshot, write);
+}
+
+// Guest recovery is local only. This clock never schedules a cloud write.
+function observeLocalChanges(
+  game: Game,
+  snapshot: () => SaveData,
+  write: (state: SaveData, force?: boolean) => boolean,
+) {
   const save = () => write(snapshot());
   window.addEventListener("pagehide", save);
   document.addEventListener("visibilitychange", () => {

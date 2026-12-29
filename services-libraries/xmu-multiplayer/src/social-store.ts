@@ -107,6 +107,19 @@ export function socialStore(directory: string, sites?: StampSites) {
   });
   return {
     sites,
+    // The game service has already authenticated this private reference.
+    // Its namespace is disjoint from every 48-character guest cookie.
+    member(owner: string) {
+      const hash = digest("member:" + owner);
+      const existing = find.get(hash);
+      if (existing) return existing;
+      for (let i = 0; i < 4; i++) {
+        const id = randomBytes(5).toString("hex").toUpperCase();
+        const name = nicknames[parseInt(id[0]!, 16) % nicknames.length] + id.slice(-4);
+        if (add.run(id, hash, name).changes) return { id, name };
+      }
+      throw Error("Profile unavailable");
+    },
     session(cookie: string | undefined) {
       const existing = cookie?.length === 48 ? find.get(digest(cookie)) : null;
       if (existing) return { me: existing };

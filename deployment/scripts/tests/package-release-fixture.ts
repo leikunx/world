@@ -107,6 +107,7 @@ export function fixture() {
   };
   put(service + "package.json", '{"name":"world-xmu","private":true}');
   for (const key of [
+    "accounts",
     "app",
     "index",
     "store",

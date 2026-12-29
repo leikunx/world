@@ -20,6 +20,7 @@ export type HubOptions = {
   sample?: () => ClockSample;
   sites?: Partial<Record<CampusId, StampSites>>;
   simingCharacter?: (id: string, skin: number) => boolean;
+  member?: (request: Request, context: string) => Promise<string | undefined>;
   /** Production only admits the four named virtual hosts and matching Origins. */
   production?: boolean;
   /** A workstation preview serves exactly one campus on a loopback port. */
@@ -130,6 +131,14 @@ export function startHub(options: HubOptions) {
       const cookieName = id + "_traveler";
       const cookie =
         new Bun.CookieMap(req.headers.get("cookie") ?? "").get(cookieName) ?? undefined;
+      const context = new URL(req.url).searchParams.get("profile");
+      let owner: string | undefined;
+      if (context !== null) {
+        if (id !== "siming" || !options.member || !/^[a-f0-9-]{36}$/.test(context))
+          return reply({ error: "profile" }, 401);
+        owner = await options.member(req, context);
+        if (!owner) return reply({ error: "profile" }, 401);
+      }
       if (path === livePath + "session" && req.method === "POST") {
         // Set the chosen name before the first presence update or stamp. Old
         // clients and the other campuses still use the bodyless handshake.
@@ -140,7 +149,9 @@ export function startHub(options: HubOptions) {
           if (!nickname) return reply({ error: "nickname" }, 400);
         }
         const room = roomFor(id);
-        const { me, key } = room.db.session(cookie);
+        const { me, key } = owner
+          ? { me: room.db.member(owner), key: undefined }
+          : room.db.session(cookie);
         // A second tab must not rename the player currently in the room.
         if (nickname && nickname !== me.name && !room.active.has(me.id)) {
           room.db.rename(me.id, nickname);
@@ -169,7 +180,7 @@ export function startHub(options: HubOptions) {
       }
       if (path === livePath + "live" && req.method === "GET") {
         const room = roomFor(id);
-        const me = room.db.identify(cookie);
+        const me = owner ? room.db.member(owner) : room.db.identify(cookie);
         if (!me) return reply({ error: "session" }, 401);
         // A normal Siming login owns the player. Background retries are
         // allowed to reconnect only if the seat is still free.

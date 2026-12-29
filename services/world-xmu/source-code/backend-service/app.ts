@@ -436,6 +436,19 @@ export function createApp(
       }
     }
     if (path === "/api/save") return saves(request, store);
+    if (path === "/api/account" || path.startsWith("/api/account/")) {
+      try {
+        return await store.account(request);
+      } catch {
+        return Response.json(
+          { error: "账号服务暂时不可用，请稍后重试。" },
+          {
+            status: 503,
+            headers: { "Cache-Control": "no-store" },
+          },
+        );
+      }
+    }
     const headers = new Headers({ "Cache-Control": "no-store" });
     if (path !== "/api/health" && path !== "/api/version")
       return Response.json({ error: "Not found" }, { status: 404, headers });
