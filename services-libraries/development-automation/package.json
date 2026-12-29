@@ -12,10 +12,12 @@
     "./model-assets": "./src/model-assets.ts",
     "./site-files": "./src/site-files.ts",
     "./sculta": "./src/sculta.ts",
-    "./vite": "./src/vite.ts"
+    "./vite": "./src/vite.ts",
+    "./tests/preview-assets": "./tests/preview-assets.ts"
   },
   "files": [
-    "src"
+    "src",
+    "tests/preview-assets.ts"
   ],
   "scripts": {
     "test": "bun test tests"

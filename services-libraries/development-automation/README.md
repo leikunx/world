@@ -150,3 +150,18 @@ Create fresh options per build or dev server. Pass a dedicated output directory 
 For services with `index.html` and `white.html`, add `mapPageEntry("map-entry", site)` from `@libraries/development-automation/vite` after the service's asset plugins. Pass the same origin used to build canonical links. The plugin replaces every `%ORIGIN%` in the HTML.
 
 In development, `/map` and `/map.html` select `/index.html`. Both `/sky-view` and `/sky-view/` select `/white.html`. Query strings pass through unchanged. The middleware leaves other URLs alone and calls the next handler once. Keep the Rollup inputs, API proxy, production routes and any redirects in the service.
+
+## Test build output against the service preview
+
+In the service's `source-code/development-automation/tests/preview-assets.test.ts`, register the shared Bun tests with the local handler.
+
+```ts
+import { testPreviewAssets } from "@libraries/development-automation/tests/preview-assets";
+import { createApp } from "../../backend-service";
+
+testPreviewAssets(createApp, "compressed");
+```
+
+Pick `"original"` for GLB and BIN files served as stored, `"compressed"` for negotiated Brotli and gzip, or `"compressed-inline"` if the preview also sets inline disposition on binary files. Scripts and styles always negotiate. WebP uses the original bytes.
+
+Run `bun test source-code/development-automation/tests/preview-assets.test.ts` from the service. Tests call the local handler directly with temporary files, including a missing Brotli file and a gzip file without its original. They open no sockets. Keep page routes, API tests and checks on the complete build in the service.
