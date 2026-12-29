@@ -4,14 +4,16 @@ import { lines, platforms, type Line, type PlatformId, type Journey } from "./tr
 
 type Vertex = Position & { s: number; speed: number; raised: boolean };
 export type Call = { id: PlatformId; s: number; to: string };
-export type Route = {
-  line: Line;
-  destinations: { s: number; to: string }[];
+export type Lane = {
   limit: number;
   points: Vertex[];
-  calls: Call[];
   length: number;
   loop: boolean;
+};
+export type Route = Lane & {
+  line: Line;
+  destinations: { s: number; to: string }[];
+  calls: Call[];
 };
 export type Kerb = Position & {
   id: PlatformId;
@@ -30,9 +32,16 @@ const mix = (a: Position, b: Position, t: number) => ({
 });
 const floor = (p: Position) => terrainHeight(p.x, p.z) + 0.006;
 const onDeck = (p: Position) => p.deck || Math.abs(p.y - floor(p)) > 0.08;
-function route(line: Line, trips: Journey[], roads: Roads): Route {
+// Through traffic and scheduled services follow identical road polylines,
+// fillets and graded ramps. Stops are added only to passenger routes.
+function trace<T extends Pick<Journey, "via">>(
+  trips: T[],
+  roads: Roads,
+  circular: boolean,
+  v: number,
+) {
   const path: Position[] = [],
-    markers: { trip: Journey; index: number }[] = [];
+    markers: { trip: T; index: number }[] = [];
   for (const t of trips) {
     markers.push({ trip: t, index: path.length });
     for (const segment of t.via) {
@@ -66,13 +75,11 @@ function route(line: Line, trips: Journey[], roads: Roads): Route {
   }
   // The two bores of a tunnel and the two directions over the sea are
   // metres apart at the clipping boundary. They are not turning circles.
-  const loop =
-    (line.service === "校内" || line.number === "D520") && gap(path[0]!, path.at(-1)!) < 25;
+  const loop = circular && gap(path[0]!, path.at(-1)!) < 25;
   if (loop && gap(path[0]!, path.at(-1)!) < 3) path.pop();
   const points: Vertex[] = [];
   const distances: number[] = [];
   let length = 0;
-  const v = line.service === "校内" ? 6.3 : 12.2;
   function append(p: Position, limit = v, raised = onDeck(p)) {
     const prev = points.at(-1);
     if (prev) {
@@ -125,6 +132,22 @@ function route(line: Line, trips: Journey[], roads: Roads): Route {
       a.speed = Math.min(a.speed, Math.sqrt(b.speed * b.speed + 3.2 * (b.s - a.s)));
     }
   }
+  return { length, points, loop, distances, markers };
+}
+
+export function roadLane(roads: Roads, via: Journey["via"], limit: number): Lane {
+  const { points, length, loop } = trace([{ via }], roads, false, limit);
+  return { points, length, loop, limit };
+}
+
+function route(line: Line, trips: Journey[], roads: Roads): Route {
+  const v = line.service === "校内" ? 6.3 : 12.2;
+  const { length, points, loop, distances, markers } = trace(
+    trips,
+    roads,
+    line.service === "校内" || line.number === "D520",
+    v,
+  );
   const calls: Call[] = [],
     destinations = [{ s: 0, to: trips[0]!.to }];
   for (const [i, { trip, index }] of markers.entries()) {
@@ -165,7 +188,7 @@ function route(line: Line, trips: Journey[], roads: Roads): Route {
   return { line, points, calls, loop, length, destinations, limit: v };
 }
 
-export function sample(track: Route, s: number): Course {
+export function sample(track: Lane, s: number): Course {
   const { points, length, loop } = track;
   if (loop) s = ((s % length) + length) % length;
   else s = Math.max(0, Math.min(length, s));

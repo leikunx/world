@@ -339,7 +339,7 @@ export class Crowd {
       target.z = fz * aim - clamp(v * 2.9, -1.1, 1.1);
       for (const q of p.neighbours) separate(p, q);
       if (this.fleet && !p.tunnel && route.place !== "sand") {
-        for (const bus of this.fleet.nearby(x, z, 18)) {
+        for (const bus of this.fleet.nearbyVehicles(x, z, 18)) {
           const { pose } = bus;
           if (
             bus.away ||

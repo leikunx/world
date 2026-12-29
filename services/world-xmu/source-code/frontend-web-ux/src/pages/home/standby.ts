@@ -54,7 +54,7 @@ export function standby(camera: T.PerspectiveCamera, game: Game, high: boolean) 
     }
     const range = high ? 650 : 365;
     bounds.radius = 8;
-    for (const bus of crowd.buses ?? []) {
+    for (const bus of crowd.fleet?.vehicles ?? crowd.buses ?? []) {
       if (bus.away || (bus.speed === 0 && bus.previous === bus.s)) continue;
       const { x, y, z } = bus.pose;
       if ((eye.x - x) ** 2 + (eye.z - z) ** 2 > range * range) continue;

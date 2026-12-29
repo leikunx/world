@@ -2495,6 +2495,22 @@ export class Game {
       projection * projection < 1e-6 * (dx * dx + dz * dz) * lengthSq ? 0 : projection / lengthSq;
     return { x: x + ax * t, z: z + az * t, contact };
   }
+  // At a broadside traffic stop, sliding along a world axis each frame
+  // can carry a walker away from the entrance they are facing. Sample
+  // across the requested step, leaving glancing and lateral moves free.
+  private waitingForTraffic(dx: number, dz: number) {
+    const x = this.player.x + dx,
+      z = this.player.z + dz;
+    if (!this.busAt?.(x, z, 0.34, 0)) return false;
+    const length = Math.hypot(dx, dz);
+    if (!length) return false;
+    const u = dx / length,
+      v = dz / length;
+    return (
+      this.busAt(x + u * 0.12 - v * 0.28, z + v * 0.12 + u * 0.28, 0.34, 0) &&
+      this.busAt(x + u * 0.12 + v * 0.28, z + v * 0.12 - u * 0.28, 0.34, 0)
+    );
+  }
   private walkStep(dx: number, dz: number) {
     const p = this.player;
     const tryMove = (x: number, z: number) => {
@@ -2512,6 +2528,10 @@ export class Game {
     dz /= n;
     for (let i = 0; i < n; i++) {
       if (tryMove(p.x + dx, p.z + dz)) continue;
+      if (this.waitingForTraffic(dx, dz)) {
+        this.speed = 0;
+        break;
+      }
       const wall = this.wallSlide(dx, dz);
       if (wall) {
         if (tryMove(wall.x, wall.z) || (wall.contact && tryMove(wall.contact.x, wall.contact.z)))
@@ -2663,6 +2683,8 @@ export class Game {
       } else this.slideOnAxes(actor, dx, dz, -tunnelYaw);
     } else if (mooringBlocked(actor.x + dx, actor.z + dz, 0.34)) {
       this.slideOnAxes(actor, dx, dz, platformHeading);
+    } else if (this.walkingOnGround && !below && this.waitingForTraffic(dx, dz)) {
+      this.speed = 0;
     } else {
       const wall = this.wallSlide(dx, dz);
       if (wall) {

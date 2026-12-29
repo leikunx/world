@@ -50,8 +50,13 @@ export function stoppedAt(leg: Leg, buses: Bus[]) {
 
 export type DepartureIssue = "no-coach" | "queue" | "parked-car" | "player" | "pedestrian";
 
+const approachStart = -5;
+const pulloutEnd = 12;
+const laneMargin = 0.13;
+
 type DepartureTraffic = {
   bodies: () => Body[];
+  traffic?: readonly { pose: Body; away: number }[];
   advance: (holdDananEntry: boolean) => void;
   moved?: () => void;
   fixed?: { car: Body; player?: Body };
@@ -79,17 +84,20 @@ export function* findDeparture(
   if (traffic.fixed) {
     const { car, player } = traffic.fixed;
     const blocksLane = (body: Body, start: number) => {
-      for (let d = start; d <= 12; d++)
-        if (overlaps(body, coachPose(route, from.s + d, scale), 0.13)) return true;
+      for (let d = start; d <= pulloutEnd; d++)
+        if (overlaps(body, coachPose(route, from.s + d, scale), laneMargin)) return true;
       return false;
     };
     // At an arrived coach, the passenger boards before it pulls out. A
     // parked car remains in the lane after boarding and can still block it.
-    if (player && (here ? overlaps(player, here.pose, 0.13) : blocksLane(player, -5))) {
+    if (
+      player &&
+      (here ? overlaps(player, here.pose, laneMargin) : blocksLane(player, approachStart))
+    ) {
       traffic.blocked?.("player");
       return;
     }
-    if (blocksLane(car, here ? 0 : -5)) {
+    if (blocksLane(car, here ? 0 : approachStart)) {
       traffic.blocked?.("parked-car");
       return;
     }
@@ -107,13 +115,13 @@ export function* findDeparture(
         : route.loop
           ? from.s + route.length - b.s
           : Infinity;
-  const pedestrians = () => traffic.bodies().some((b) => overlaps(b, pose, 0.13));
+  const pedestrians = () => traffic.bodies().some((b) => overlaps(b, pose, laneMargin));
   for (let tick = 0; tick <= budget; tick++) {
     const here = stoppedAt(leg, buses);
     if (here) return here;
-    const occupied = buses.some(
-      (b) => !b.away && (overlaps(b.pose, pose, 0.7) || (approach && overlaps(b.pose, approach))),
-    );
+    const inBerth = (b: Pick<Bus, "pose" | "away">) =>
+      !b.away && (overlaps(b.pose, pose, 0.7) || (approach && overlaps(b.pose, approach)));
+    const occupied = buses.some(inBerth) || traffic.traffic?.some(inBerth);
     if (!occupied && !pedestrians()) {
       // A coach already close to the platform finishes braking before
       // boarding. Use the next eligible coach once the berth has cleared.

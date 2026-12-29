@@ -1,4 +1,6 @@
 import { fillsStill } from "./still-framing";
+import { streetLanes } from "./street-traffic";
+import { streetVisuals } from "./street-visual";
 import { platformButton, type ShowTickets } from "./ride-stops";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -70,7 +72,8 @@ export async function transit(
     }
     return list;
   }
-  const fleet = new Fleet(routes, roadUsers());
+  const fleet = new Fleet(routes, roadUsers(), streetLanes());
+  const drawTraffic = streetVisuals(group, fleet, high);
   const atlas = printSigns(stops, routes, high);
   const boards = panels(group, atlas, stops.size * 2),
     leds = panels(group, atlas, fleet.buses.length * 3);
@@ -162,15 +165,8 @@ export async function transit(
   if (game.crowd) game.crowd.fleet = fleet;
   game.coachBlocksCar = (x, z, yaw, model) => fleet.blocksCar(x, z, yaw, model);
   game.passingBus = (x, y, z, fx, fz, rise, ideal) =>
-    passingClearance(fleet.buses, x, y, z, fx, fz, rise, ideal);
-  game.busAt = (x, z, r, height) => {
-    for (const bus of fleet.nearby(x, z, 7 + r)) {
-      const p = bus.pose;
-      if (bus.away || Math.abs(p.x - x) > 7 + r || Math.abs(p.z - z) > 7 + r) continue;
-      if (coachGap(bus, x, terrainHeight(x, z) + height, z, r, height > 0) < 0) return true;
-    }
-    return false;
-  };
+    passingClearance(fleet.vehicles, x, y, z, fx, fz, rise, ideal);
+  game.busAt = (x, z, r, height) => fleet.blocksPoint(x, z, r, height);
   const atStop = tickets && platformButton(game, stops, routes, tickets);
   const range = high ? 650 : 365,
     near = high ? 210 : 110;
@@ -194,6 +190,7 @@ export async function transit(
     const [car, player] = actors(game);
     return {
       bodies: roadUsers,
+      traffic: fleet.cars,
       fixed: { car: car!, player },
       blocked,
       moved: () => fleet.invalidatePositions(),
@@ -210,6 +207,7 @@ export async function transit(
     atStop?.();
     coaches.count = wheels.count = 0;
     if (photograph) camera.updateMatrixWorld();
+    drawTraffic(camera, photograph);
     const eye = camera.position;
     for (const bus of fleet.buses) {
       if (bus.away || bus === inside) continue;
