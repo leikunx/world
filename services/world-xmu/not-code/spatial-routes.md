@@ -46,6 +46,8 @@ bun --no-env-file test ./source-code/terrain/tests/spatial-route.test.mjs
 
 ## 查询已知几何的支撑面
 
+查现有地点时先[区分目录入口、导航终点与游戏落脚点](spatial-entrances.md)。
+
 [支撑面查询](../source-code/terrain/spatial/support.mjs)只接收通过校验的合成数据和模型数据。现场证据中没有米制坐标时直接拒绝查询，防止把缺资料误判为空地。
 
 - `supportIndex(data).supportsAt(x, z, level)` 返回该点命中的所有通行面。省略层号时保留不同楼层和同层重叠。零个命中只表示当前模型的带状通行面没有覆盖该点。背景断面不参与。
