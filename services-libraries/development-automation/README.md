@@ -38,3 +38,24 @@ for (const { url, data } of splitAsset(bytes, "kit.glb")) {
 - `modelParts(key, data, suffix?)` accepts Uint8Array data and returns `{ filename, chunk }` records. It uses hexadecimal hashes. A singleton uses `.glb` or the supplied `.bin` suffix. Larger files use numbered `.bin` parts.
 
 The first three use base64url. Preserve the service’s policy for input validation, complete-file hashes, compression and preloads. Check final client sizes independently, including compression sidecars.
+
+## Run an isolated iOS test
+
+Use `@libraries/development-automation/ios-simulator` in the test runner only. Supply the service’s executor for `xcrun` arguments. It owns the working directory, environment, output capture, timeouts and failures. The runtime selector preserves the installed order and checks any explicit override against the available iOS versions.
+
+```ts
+import { iosRuntime, withTestPhone } from "@libraries/development-automation/ios-simulator";
+
+const runtime = await iosRuntime(run, { minimum: 26, preferred: "26.0", override });
+await withTestPhone(run, async ({ boot, test, onCleanup }) => {
+  const site = startPreview();
+  onCleanup(() => site.stop(true));
+  const id = await boot(name, runtime);
+  await visit(id, site.url);
+  await test(scheme);
+});
+```
+
+Register each locally started server immediately, before starting the next one. Leave borrowed servers alone. The service owns the preview, Safari readiness checks, Swift sources, scheme and assertions. Await the phone operations. A session accepts a single new device ID. On exit it waits for outstanding operations, stops owned servers in reverse order, attempts shutdown and deletes only that device. Shutdown is best effort because the device may already be off. A later cleanup error cannot replace the first failure.
+
+Run `bun test tests/ios-simulator.test.ts` for the in-memory contract. It uses a fake executor and needs no Apple SDK.

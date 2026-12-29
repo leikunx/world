@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./asset-parts": "./src/asset-parts.ts",
-    "./three-chunks": "./src/three-chunks.ts"
+    "./three-chunks": "./src/three-chunks.ts",
+    "./ios-simulator": "./src/ios-simulator.ts"
   },
   "files": [
     "src"

@@ -1,5 +1,6 @@
 // Use a disposable simulator and a loopback server. The Xcode scheme, results,
 // and Safari storage never share a user device or the checked-out project.
+import { iosRuntime, withTestPhone } from "@libraries/development-automation/ios-simulator";
 import { cp, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -50,40 +51,20 @@ async function run(args: string[], capture = false) {
 
   return text.trim();
 }
-const runtimes = JSON.parse(await run(["simctl", "list", "runtimes", "-j"], true)).runtimes as {
-  identifier: string;
-  isAvailable: boolean;
-  version: string;
-}[];
-const installed = runtimes.filter(
-  (r) => r.isAvailable && r.identifier.includes(".iOS-") && parseInt(r.version) >= 26,
-);
-const runtime =
-  process.env.IOS_RUNTIME ??
-  installed.find((r) => r.version === "26.0")?.identifier ??
-  installed.at(-1)?.identifier;
-if (!runtime || !installed.some((r) => r.identifier === runtime))
-  throw Error("Install an iOS 26 or newer simulator runtime with Xcode.");
+const runtime = await iosRuntime(run, {
+  minimum: 26,
+  preferred: "26.0",
+  override: process.env.IOS_RUNTIME,
+});
 console.log("iOS test artifacts", work);
 await cp(join(import.meta.dir, "QA.xcodeproj"), join(work, "QA.xcodeproj"), { recursive: true });
-const service = existing
-  ? undefined
-  : Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: await createApp(client) });
-const landing = new URL("/?place=jiangge&prefetch=0", existing || service!.url);
-let device = "";
-try {
-  device = await run(
-    [
-      "simctl",
-      "create",
-      "Changsha QA " + process.pid,
-      "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
-      runtime,
-    ],
-    true,
-  );
-  console.log("Disposable iPhone", device, runtime);
-  await run(["simctl", "bootstatus", device, "-b"]);
+await withTestPhone(run, async ({ boot, test, onCleanup }) => {
+  const service = existing
+    ? undefined
+    : Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: await createApp(client) });
+  if (service) onCleanup(() => service.stop(true));
+  const landing = new URL("/?place=jiangge&prefetch=0", existing || service!.url);
+  await boot("Changsha QA " + process.pid, runtime);
   // XCUITest opens the verified loopback URL once the test manager is
   // running, after the first-boot setup and build have both finished.
   const source = await Bun.file(join(import.meta.dir, "ChangshaUITests.swift")).text();
@@ -91,26 +72,5 @@ try {
     join(work, "ChangshaUITests.swift"),
     source.replace("http://127.0.0.1:5336/?place=jiangge&prefetch=0", landing.href),
   );
-  await run([
-    "xcodebuild",
-    "-scheme",
-    "ChangshaUITests",
-    "-project",
-    "QA.xcodeproj",
-    "-derivedDataPath",
-    "derived",
-    "-destination",
-    "platform=iOS Simulator,id=" + device,
-    "-parallel-testing-enabled",
-    "NO",
-    "-resultBundlePath",
-    "Safari.xcresult",
-    "test",
-  ]);
-} finally {
-  await service?.stop(true);
-  if (device) {
-    await run(["simctl", "shutdown", device]).catch(() => {});
-    await run(["simctl", "delete", device]);
-  }
-}
+  await test("ChangshaUITests");
+});

@@ -1,5 +1,6 @@
 // Use a disposable simulator and a loopback server. The Xcode scheme, results,
 // and Safari storage never share a user device or the checked-out project.
+import { iosRuntime, withTestPhone } from "@libraries/development-automation/ios-simulator";
 import { cp, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -53,20 +54,11 @@ async function run(args: string[], capture = false) {
     );
   return text.trim();
 }
-const runtimes = JSON.parse(await run(["simctl", "list", "runtimes", "-j"], true)).runtimes as {
-  identifier: string;
-  isAvailable: boolean;
-  version: string;
-}[];
-const installed = runtimes.filter(
-  (r) => r.isAvailable && r.identifier.includes(".iOS-") && parseInt(r.version) >= 26,
-);
-const runtime =
-  process.env.IOS_RUNTIME ??
-  installed.find((r) => r.version === "26.0")?.identifier ??
-  installed.at(-1)?.identifier;
-if (!runtime || !installed.some((r) => r.identifier === runtime))
-  throw Error("Install an iOS 26 or newer simulator runtime with Xcode.");
+const runtime = await iosRuntime(run, {
+  minimum: 26,
+  preferred: "26.0",
+  override: process.env.IOS_RUNTIME,
+});
 console.log("iOS test artifacts", work);
 await cp(join(import.meta.dir, "QA.xcodeproj"), join(work, "QA.xcodeproj"), { recursive: true });
 await cp(join(import.meta.dir, "CampusUITests.swift"), join(work, "CampusUITests.swift"));
@@ -78,41 +70,30 @@ let connected!: () => void;
 const opened = new Promise<void>((resolve) => {
   connected = resolve;
 });
-const service = previewCampus("malaysia", {
-  data: env.WORLD_XMU_MALAYSIA_DATA_DIRECTORY,
-  hostname: "127.0.0.1",
-  port: 0,
-  fetch(request) {
-    const url = new URL(request.url);
-    if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/sky-view")) {
-      if (url.pathname === "/sky-view") {
-        const mode = url.searchParams.get("mode") ?? "default";
-        maps.add(mode);
-        if (mode === "default") connected();
+await withTestPhone(run, async ({ boot, test, onCleanup }) => {
+  const service = previewCampus("malaysia", {
+    data: env.WORLD_XMU_MALAYSIA_DATA_DIRECTORY,
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch(request) {
+      const url = new URL(request.url);
+      if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/sky-view")) {
+        if (url.pathname === "/sky-view") {
+          const mode = url.searchParams.get("mode") ?? "default";
+          maps.add(mode);
+          if (mode === "default") connected();
+        }
+        // The initial sky view and explicit mode reloads must not count as
+        // proof of reopening the moved player's position in the walk.
+        if (url.pathname === "/" && url.search === "") reloads++;
+        console.log("Safari visit", ++visits, url.pathname + url.search);
       }
-      // The initial sky view and explicit mode reloads must not count as
-      // proof of reopening the moved player's position in the walk.
-      if (url.pathname === "/" && url.search === "") reloads++;
-      console.log("Safari visit", ++visits, url.pathname + url.search);
-    }
-    return serve(request);
-  },
-});
-console.log("Test service", service.server.url.origin);
-let device = "";
-try {
-  device = await run(
-    [
-      "simctl",
-      "create",
-      "Malaysia QA " + process.pid,
-      "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
-      runtime,
-    ],
-    true,
-  );
-  console.log("Disposable iPhone", device, runtime);
-  await run(["simctl", "bootstatus", device, "-b"]);
+      return serve(request);
+    },
+  });
+  onCleanup(() => service.stop());
+  console.log("Test service", service.server.url.origin);
+  const device = await boot("Malaysia QA " + process.pid, runtime);
   await openCampus(
     (operation) =>
       operation === "openurl"
@@ -123,29 +104,8 @@ try {
       return maps.has("default");
     },
   );
-  await run([
-    "xcodebuild",
-    "-scheme",
-    "CampusUITests",
-    "-project",
-    "QA.xcodeproj",
-    "-derivedDataPath",
-    "derived",
-    "-destination",
-    "platform=iOS Simulator,id=" + device,
-    "-parallel-testing-enabled",
-    "NO",
-    "-resultBundlePath",
-    "Safari.xcresult",
-    "test",
-  ]);
+  await test("CampusUITests");
   if (reloads < 3) throw Error("Safari must reload the postcard, A3 lobby and side gallery");
   for (const mode of ["default", "sandbox", "whitebox"])
     if (!maps.has(mode)) throw Error("Missing Safari sky-view visit for " + mode);
-} finally {
-  await service.stop();
-  if (device) {
-    await run(["simctl", "shutdown", device]).catch(() => {});
-    await run(["simctl", "delete", device]);
-  }
-}
+});

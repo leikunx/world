@@ -1,5 +1,6 @@
 // Use a disposable simulator and, by default, a loopback server. The Xcode scheme, results,
 // and Safari storage never share a user device or the checked-out project.
+import { iosRuntime, withTestPhone } from "@libraries/development-automation/ios-simulator";
 import { cp, mkdir, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -64,17 +65,7 @@ async function run(args: string[], capture = false) {
     );
   return text.trim();
 }
-const runtimes = JSON.parse(await run(["simctl", "list", "runtimes", "-j"], true)).runtimes as {
-  identifier: string;
-  isAvailable: boolean;
-  version: string;
-}[];
-const installed = runtimes.filter(
-  (r) => r.isAvailable && r.identifier.includes(".iOS-") && parseInt(r.version) >= 26,
-);
-const runtime = process.env.IOS_RUNTIME ?? installed.at(-1)?.identifier;
-if (!runtime || !installed.some((r) => r.identifier === runtime))
-  throw Error("Install an iOS 26 or newer simulator runtime with Xcode.");
+const runtime = await iosRuntime(run, { minimum: 26, override: process.env.IOS_RUNTIME });
 console.log("iOS test artifacts", work);
 await cp(join(import.meta.dir, "QA.xcodeproj"), join(work, "QA.xcodeproj"), { recursive: true });
 await cp(join(import.meta.dir, "CampusUITests.swift"), join(work, "CampusUITests.swift"));
@@ -85,42 +76,31 @@ let connected!: () => void;
 const opened = new Promise<void>((resolve) => {
   connected = resolve;
 });
-const service = publicTest
-  ? undefined
-  : Bun.serve({
-      hostname: "127.0.0.1",
-      port: 0,
-      async fetch(request) {
-        const url = new URL(request.url);
-        if (request.method === "GET" && url.pathname === "/") walks++;
-        if (request.method === "GET" && url.pathname === "/sky-view") {
-          console.log("Safari visit", ++visits, url.pathname + url.search);
-          connected();
-        }
-        if (/^\/assets\/(?:changfeng|rig-|gltf-)/.test(url.pathname)) {
-          const response = await serve(request);
-          console.log("Safari actor", new Date().toISOString(), url.pathname, response.status);
-          return response;
-        }
-        return serve(request);
-      },
-    });
-const url = new URL("/sky-view", service?.url ?? "https://world-sjtu.leikunx.com");
-console.log("Test service", url.href);
-let device = "";
-try {
-  device = await run(
-    [
-      "simctl",
-      "create",
-      "SJTU Minhang QA " + process.pid,
-      "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
-      runtime,
-    ],
-    true,
-  );
-  console.log("Disposable iPhone", device, runtime);
-  await run(["simctl", "bootstatus", device, "-b"]);
+await withTestPhone(run, async ({ boot, test, onCleanup }) => {
+  const service = publicTest
+    ? undefined
+    : Bun.serve({
+        hostname: "127.0.0.1",
+        port: 0,
+        async fetch(request) {
+          const url = new URL(request.url);
+          if (request.method === "GET" && url.pathname === "/") walks++;
+          if (request.method === "GET" && url.pathname === "/sky-view") {
+            console.log("Safari visit", ++visits, url.pathname + url.search);
+            connected();
+          }
+          if (/^\/assets\/(?:changfeng|rig-|gltf-)/.test(url.pathname)) {
+            const response = await serve(request);
+            console.log("Safari actor", new Date().toISOString(), url.pathname, response.status);
+            return response;
+          }
+          return serve(request);
+        },
+      });
+  if (service) onCleanup(() => service.stop(true));
+  const url = new URL("/sky-view", service?.url ?? "https://world-sjtu.leikunx.com");
+  console.log("Test service", url.href);
+  const device = await boot("SJTU Minhang QA " + process.pid, runtime);
   for (let attempt = 1; attempt <= 3 && !visits; attempt++) {
     if (attempt > 1) await run(["simctl", "launch", device, "com.apple.mobilesafari"]);
     await run(["simctl", "openurl", device, url.href]);
@@ -128,27 +108,6 @@ try {
     await Promise.race([opened, Bun.sleep(10000 * attempt)]);
   }
   if (!publicTest && !visits) throw Error("Safari did not reach the SJTU Minhang preview");
-  await run([
-    "xcodebuild",
-    "-scheme",
-    "CampusUITests",
-    "-project",
-    "QA.xcodeproj",
-    "-derivedDataPath",
-    "derived",
-    "-destination",
-    "platform=iOS Simulator,id=" + device,
-    "-parallel-testing-enabled",
-    "NO",
-    "-resultBundlePath",
-    "Safari.xcresult",
-    "test",
-  ]);
+  await test("CampusUITests");
   if (!publicTest && walks < 2) throw Error("Safari must reload the campus after moving.");
-} finally {
-  await service?.stop(true);
-  if (device) {
-    await run(["simctl", "shutdown", device]).catch(() => {});
-    await run(["simctl", "delete", device]);
-  }
-}
+});
