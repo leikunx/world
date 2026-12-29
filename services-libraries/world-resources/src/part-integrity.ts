@@ -23,6 +23,7 @@ export async function readPartBody(
   size: number,
   signal: AbortSignal,
   invalidLength: string,
+  progress?: () => void,
 ) {
   if (!size || !response.body) {
     const data = await response.arrayBuffer();
@@ -48,11 +49,62 @@ export async function readPartBody(
       }
       bytes.set(value, offset);
       offset += value.byteLength;
+      if (value.byteLength) progress?.();
     }
     if (offset !== size) throw Error(invalidLength);
     return bytes.buffer;
   } finally {
     signal.removeEventListener("abort", stop);
     reader.releaseLock();
+  }
+}
+
+/** Bound inactivity for a built part, including time spent waiting for headers.
+ * Keep the queue's pause signal separate so a timeout remains a failed attempt.
+ */
+export async function downloadPart(
+  request: (signal: AbortSignal) => Promise<Response>,
+  size: number,
+  signal: AbortSignal,
+  errors: { status: (code: number) => string; length: string; stalled: string },
+) {
+  async function read(active: AbortSignal, progress?: () => void) {
+    const response = await request(active);
+    if (active.aborted) {
+      // A transport can ignore abort and eventually deliver a live body.
+      void response.body?.cancel().catch(() => {});
+      throw active.reason;
+    }
+    if (!response.ok) throw Error(errors.status(response.status));
+    progress?.();
+    return readPartBody(response, size, active, errors.length, progress);
+  }
+
+  signal.throwIfAborted();
+  if (!size) return read(signal);
+  const transfer = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let reject!: (error: unknown) => void;
+  const stopped = new Promise<never>((_, fail) => {
+    reject = fail;
+  });
+  function stop(reason: unknown) {
+    reject(reason);
+    transfer.abort(reason);
+  }
+  const pause = () => stop(signal.reason);
+  const expire = () => stop(Error(errors.stalled));
+  function progress() {
+    clearTimeout(timer);
+    timer = setTimeout(expire, 30_000);
+  }
+
+  signal.addEventListener("abort", pause, { once: true });
+  progress();
+  try {
+    return await Promise.race([read(transfer.signal, progress), stopped]);
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", pause);
   }
 }

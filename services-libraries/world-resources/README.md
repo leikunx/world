@@ -31,15 +31,26 @@ Use `watchNetworkChanges(link, check, "page")` for a page queue. A short-lived t
 For `splitAsset` URLs with an eight-character base64url SHA-256 prefix, import the standalone subpath. This does not start a queue or attach listeners.
 
 ```ts
-import { expectedPartDigest, readPartBody, verifyPartDigest } from "@libraries/world-resources/part-integrity";
+import { downloadPart, expectedPartDigest, verifyPartDigest } from "@libraries/world-resources/part-integrity";
 
-const bytes = await readPartBody(response, declaredSize, signal, "Incorrect length for " + url);
+const bytes = await downloadPart(
+  (active) => fetch(url, { priority, cache, signal: active }),
+  declaredSize,
+  signal,
+  {
+    status: (code) => "HTTP " + code,
+    length: "Incorrect length for " + url,
+    stalled: "Download stalled " + url,
+  },
+);
 const expected = expectedPartDigest(url, declaredSize);
 if (expected) await verifyPartDigest(bytes, expected, "Incorrect digest for " + url);
 signal.throwIfAborted();
 ```
 
-Check the response status first. For a declared size below 100,000 bytes, the reader counts decoded bytes, stops on overflow and releases the stream when paused. Wait for the end even if the expected number of bytes has arrived. Use zero for a development URL without a declared size. Do not pass manifests with hexadecimal hashes. Without Web Crypto the host still checks length and decoding. A short filename prefix detects accidental corruption, and does not authenticate the source. Cache only after checking cancellation, and reload the rejected part on retry.
+Pass the request's signal to the transport. A built part can take as long as it needs if data keeps arriving. After 30 seconds without headers or new bytes, only that attempt fails. A queue can then release the slot and keep completed siblings. A pause still belongs to the queue.
+
+If the host already enforces a deadline, check the response status and call `readPartBody(response, declaredSize, signal, lengthError)` directly. For a declared size below 100,000 bytes, the reader counts decoded bytes, stops on overflow and releases the stream when paused. Wait for the end even if the expected number of bytes has arrived. Use zero for a development URL without a declared size. Do not pass manifests with hexadecimal hashes. Without Web Crypto the host still checks length and decoding. A short filename prefix detects accidental corruption, and does not authenticate the source. Cache only after checking cancellation, and reload the rejected part on retry.
 
 ### Queues with a different cache lifetime
 

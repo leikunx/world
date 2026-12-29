@@ -201,6 +201,49 @@ test("equal length corruption reloads only the rejected part, even without stora
   ]);
 });
 
+test("a stalled hint yields to the next part and waits for demand before retrying", async () => {
+  const calls: [string, RequestCache | undefined][] = [];
+  let cancelled = 0;
+  const queue = new Downloads(async (url, { cache }) => {
+    calls.push([url, cache]);
+    if (url !== "slow" || cache === "reload") return new Response(url);
+    return new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(Uint8Array.of(0));
+        },
+        cancel() {
+          cancelled++;
+        },
+      }),
+    );
+  });
+  const hint: Resource = { full: [["slow", 4]] };
+  const timers = spyOn(globalThis, "setTimeout");
+  try {
+    queue.allow(true);
+    queue.nearby([hint, "lake"]);
+    await new Promise<void>((done) => setImmediate(done));
+    const alarm = timers.mock.calls.filter(([, ms]) => ms === 30_000).at(-1);
+    expect(alarm).toBeDefined();
+    if (typeof alarm?.[0] === "function") alarm[0]();
+    await new Promise<void>((done) => setImmediate(done));
+    expect(cancelled).toBe(1);
+    queue.nearby([hint, "lake"]);
+    expect(queue.has("lake")).toBeTrue();
+    expect(queue.has(hint)).toBeFalse();
+    expect(text(await queue.read(hint))).toBe("slow");
+    expect(calls).toEqual([
+      ["slow", "default"],
+      ["lake", "default"],
+      ["slow", "reload"],
+    ]);
+  } finally {
+    queue.allow(false);
+    timers.mockRestore();
+  }
+});
+
 test("an oversized stream releases the bad part before the server finishes", async () => {
   const modes: (RequestCache | undefined)[] = [];
   let cancelled = 0;

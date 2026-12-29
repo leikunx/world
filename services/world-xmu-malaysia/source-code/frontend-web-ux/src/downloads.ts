@@ -4,8 +4,8 @@ import {
   type NetworkConnection,
 } from "@libraries/world-resources/network-events";
 import {
+  downloadPart,
   expectedPartDigest,
-  readPartBody,
   verifyPartDigest,
 } from "@libraries/world-resources/part-integrity";
 
@@ -156,19 +156,22 @@ export class Downloads {
     }
     const digest = expectedPartDigest(url, size);
     const controller = new AbortController();
-    const request = this.transfer(url, {
-      priority: background ? "low" : "high",
-      cache: this.requiresReload(part) ? "reload" : "default",
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        if (!response.ok) throw Error("Cannot load " + url + " (" + response.status + ")");
-        const data = await readPartBody(
-          response,
-          size,
-          controller.signal,
-          "Incorrect length for " + url,
-        );
+    const request = downloadPart(
+      (signal) =>
+        this.transfer(url, {
+          priority: background ? "low" : "high",
+          cache: this.requiresReload(part) ? "reload" : "default",
+          signal,
+        }),
+      size,
+      controller.signal,
+      {
+        status: (code) => "Cannot load " + url + " (" + code + ")",
+        length: "Incorrect length for " + url,
+        stalled: "Download stalled " + url,
+      },
+    )
+      .then(async (data) => {
         if (digest && !controller.signal.aborted)
           await verifyPartDigest(data, digest, "Incorrect digest for " + url);
         if (controller.signal.aborted) throw new DOMException("Cancelled", "AbortError");

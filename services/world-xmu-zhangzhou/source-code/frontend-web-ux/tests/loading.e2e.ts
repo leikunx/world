@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { readdirSync } from "node:fs";
 
 async function ready(page: Page) {
   await expect(page.locator("body")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
@@ -310,6 +311,26 @@ test("an equal-length change to a valid material code retries just the damaged s
     expect(body[8]).toBe(6);
     body[9] = body[9]! ^ 1;
     await route.fulfill({ contentType: "application/octet-stream", body });
+  });
+});
+
+test("a survey stalled before headers leaves the walk usable and retries one part", async ({
+  page,
+}) => {
+  const chunks = readdirSync(new URL("../../../dist/client/assets", import.meta.url)).filter(
+    (name) => /^(cover|finishes)-.*\.bin$/.test(name),
+  );
+  const finished = new Set<string>();
+  page.on("requestfinished", (request) => {
+    const file = new URL(request.url()).pathname.split("/").at(-1)!;
+    if (chunks.includes(file)) finished.add(file);
+  });
+  await page.clock.install();
+  await retrySurvey(page, async (route) => {
+    // Advance only after the rest of the survey has arrived.
+    await expect.poll(() => finished.size).toBe(chunks.length - 1);
+    await page.clock.fastForward(30_001);
+    await route.continue();
   });
 });
 

@@ -265,6 +265,41 @@ test("a paused digest cannot complete the new foreground request", async () => {
   }
 });
 
+test("a silent server cannot hold a foreground slot or replace its retry with late bytes", async () => {
+  const late = Promise.withResolvers<Response>();
+  const modes: (RequestCache | undefined)[] = [];
+  let signal!: AbortSignal;
+  const queue = new Resources(
+    () => true,
+    (_url, init) => {
+      modes.push(init.cache);
+      if (init.cache === "reload") return Promise.resolve(new Response("ok"));
+      signal = init.signal!;
+      return late.promise;
+    },
+  );
+  const source: Source = [["model", 2]];
+  const timers = spyOn(globalThis, "setTimeout");
+  try {
+    const reads = Promise.allSettled([queue.read(source), queue.read(source)]);
+    const alarm = timers.mock.calls.find(([, ms]) => ms === 30_000);
+    expect(alarm).toBeDefined();
+    if (typeof alarm?.[0] === "function") alarm[0]();
+    const [one, two] = await reads;
+    expect(one).toEqual({ status: "rejected", reason: Error("资源载入超时 model") });
+    expect(two).toEqual(one);
+    expect(signal.aborted).toBeTrue();
+    expect(new TextDecoder().decode(await queue.read(source))).toBe("ok");
+    late.resolve(new Response("xx"));
+    await new Promise<void>((done) => setImmediate(done));
+    expect(new TextDecoder().decode(await queue.read(source))).toBe("ok");
+    expect(modes).toEqual([undefined, "reload"]);
+  } finally {
+    late.resolve(new Response("xx"));
+    timers.mockRestore();
+  }
+});
+
 test("an oversized stream releases the bad part before the server finishes", async () => {
   const modes: (RequestCache | undefined)[] = [];
   let cancelled = 0;

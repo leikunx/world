@@ -1,5 +1,10 @@
-import { expect, test } from "bun:test";
-import { expectedPartDigest, readPartBody, verifyPartDigest } from "../src/part-integrity";
+import { expect, spyOn, test } from "bun:test";
+import {
+  downloadPart,
+  expectedPartDigest,
+  readPartBody,
+  verifyPartDigest,
+} from "../src/part-integrity";
 
 test("built parts use the first six SHA-256 bytes in base64url, including - and _", async () => {
   for (const [url, body, digest] of [
@@ -113,4 +118,121 @@ test("pausing releases an unresponsive reader once, including before the first r
     expect(cancelled).toBe(1);
     expect(response.body?.locked).toBeFalse();
   }
+});
+
+const messages = {
+  status: (code: number) => "HTTP " + code,
+  length: "length",
+  stalled: "stalled",
+};
+const step = () => new Promise<void>((done) => setImmediate(done));
+
+test("headers and nonempty bytes renew the idle timer until the response ends", async () => {
+  const timers = spyOn(globalThis, "setTimeout");
+  const clear = spyOn(globalThis, "clearTimeout");
+  const last = () => timers.mock.calls.filter(([, ms]) => ms === 30_000).at(-1);
+  const parent = new AbortController();
+  const headers = Promise.withResolvers<Response>();
+  let stream!: ReadableStreamDefaultController<Uint8Array>;
+  let child!: AbortSignal;
+  let cancels = 0;
+  try {
+    const result = downloadPart(
+      (signal) => {
+        child = signal;
+        return headers.promise;
+      },
+      2,
+      parent.signal,
+      messages,
+    ).catch((e: unknown) => e);
+    const before = last();
+    expect(before).toBeDefined();
+    headers.resolve(
+      new Response(
+        new ReadableStream({
+          start(c) {
+            stream = c;
+          },
+          cancel() {
+            cancels++;
+            throw Error("cleanup");
+          },
+        }),
+      ),
+    );
+    await step();
+    const first = last();
+    expect(first).not.toBe(before);
+    stream.enqueue(new Uint8Array());
+    await step();
+    expect(last()).toBe(first);
+    stream.enqueue(Uint8Array.of(1, 2));
+    await step();
+    const final = last();
+    expect(final).not.toBe(first);
+    expect(final).toBeDefined();
+    if (typeof final?.[0] === "function") final[0]();
+    expect(await result).toEqual(Error("stalled"));
+    expect(cancels).toBe(1);
+    expect(child.aborted).toBeTrue();
+    expect(parent.signal.aborted).toBeFalse();
+    for (const [i, [, ms]] of timers.mock.calls.entries()) {
+      if (ms === 30_000) expect(clear).toHaveBeenCalledWith(timers.mock.results[i]!.value);
+    }
+  } finally {
+    parent.abort();
+    timers.mockRestore();
+    clear.mockRestore();
+  }
+});
+
+test("a paused request releases a late body and never changes the reason for stopping", async () => {
+  const headers = Promise.withResolvers<Response>();
+  const parent = new AbortController();
+  const reason = Error("paused");
+  let cancels = 0;
+  const result = downloadPart(() => headers.promise, 1, parent.signal, messages).catch(
+    (e: unknown) => e,
+  );
+  parent.abort(reason);
+  expect(await result).toBe(reason);
+  headers.resolve(
+    new Response(
+      new ReadableStream({
+        cancel() {
+          cancels++;
+          throw Error("late cleanup");
+        },
+      }),
+    ),
+  );
+  await step();
+  expect(cancels).toBe(1);
+  let calls = 0;
+  const never = async () => {
+    calls++;
+    return new Response("a");
+  };
+  expect(await downloadPart(never, 1, parent.signal, messages).catch((e: unknown) => e)).toBe(
+    reason,
+  );
+  expect(calls).toBe(0);
+});
+
+test("failure and success detach the pause signal, including synchronous transport failures", async () => {
+  const controller = new AbortController();
+  const children: AbortSignal[] = [];
+  const request = (signal: AbortSignal) => {
+    children.push(signal);
+    if (children.length === 1) throw Error("transport");
+    if (children.length === 2) return Promise.resolve(new Response(null, { status: 503 }));
+    return Promise.resolve(new Response("a"));
+  };
+  const run = () => downloadPart(request, 1, controller.signal, messages);
+  await expect(run()).rejects.toThrow("transport");
+  await expect(run()).rejects.toThrow("HTTP 503");
+  expect(new TextDecoder().decode(await run())).toBe("a");
+  controller.abort();
+  expect(children.map((signal) => signal.aborted)).toEqual([false, false, false]);
 });

@@ -10,8 +10,8 @@ import {
   type Source,
 } from "@libraries/city-runtime/resource-parts";
 import {
+  downloadPart,
   expectedPartDigest,
-  readPartBody,
   verifyPartDigest,
 } from "@libraries/world-resources/part-integrity";
 
@@ -38,14 +38,21 @@ export class Resources {
   private async run(job: Job) {
     const { controller, finish } = startPart(job, this.pump);
     try {
-      const res = await this.get(job.url, {
-        signal: controller.signal,
-        cache: job.cache,
-        priority: job.background ? "low" : "high",
-      } as RequestInit);
-      controller.signal.throwIfAborted();
-      if (!res.ok) throw Error("资源载入失败 " + res.status + " " + job.url);
-      const bytes = await readPartBody(res, job.size, controller.signal, "资源不完整 " + job.url);
+      const bytes = await downloadPart(
+        (signal) =>
+          this.get(job.url, {
+            signal,
+            cache: job.cache,
+            priority: job.background ? "low" : "high",
+          } as RequestInit),
+        job.size,
+        controller.signal,
+        {
+          status: (code) => "资源载入失败 " + code + " " + job.url,
+          length: "资源不完整 " + job.url,
+          stalled: "资源载入超时 " + job.url,
+        },
+      );
       controller.signal.throwIfAborted();
       const digest = expectedPartDigest(job.url, job.size);
       if (digest) {

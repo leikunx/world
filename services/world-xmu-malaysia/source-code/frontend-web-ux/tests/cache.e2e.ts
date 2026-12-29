@@ -92,6 +92,56 @@ test("a damaged immutable model part is replaced once on explicit statue retry",
   });
 });
 
+test("a stalled statue body releases its reader and only the missing part reloads", async ({
+  page,
+}) => {
+  const asset = inventory.find((e) => e.name === "casting.glb" && !e.preview)!;
+  const target = "/" + asset.urls[0]!;
+  await page.clock.install();
+  await page.addInitScript((target) => {
+    const fetch = window.fetch.bind(window);
+    let first = true;
+    const intercept = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const response = await fetch(input, init);
+      if (new URL(response.url).pathname !== target) return response;
+      if (!first) {
+        document.body.dataset.retryMode = init?.cache;
+        return response;
+      }
+      first = false;
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      return new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(bytes.subarray(0, 1));
+            document.body.dataset.partial = "yes";
+          },
+          cancel() {
+            document.body.dataset.cancelled = "yes";
+          },
+        }),
+      );
+    };
+    Object.assign(window, { fetch: intercept });
+  }, target);
+  const paths: string[] = [];
+  page.on("request", (request) => paths.push(new URL(request.url()).pathname));
+  await page.goto("/?place=field&prefetch=0");
+  await expect(page.locator("body")).toHaveAttribute("data-ready", "yes");
+  await page.keyboard.press("p");
+  await page.getByRole("button", { name: "前往陈嘉庚像拍照" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-partial", "yes");
+  await page.waitForLoadState("networkidle");
+  await page.clock.fastForward(30_001);
+  await expect(page.locator("body")).toHaveAttribute("data-cancelled", "yes");
+  await page.getByRole("button", { name: "重新载入陈嘉庚像" }).click();
+  await expect(page.getByRole("button", { name: "拍摄陈嘉庚像" })).toBeEnabled();
+  await expect(page.locator("body")).toHaveAttribute("data-retry-mode", "reload");
+  for (const url of asset.urls) {
+    expect(paths.filter((path) => path === "/" + url)).toHaveLength("/" + url === target ? 2 : 1);
+  }
+});
+
 test("a damaged startup part stays marked across reload until the origin repairs it", async ({
   baseURL,
   page,
