@@ -690,9 +690,16 @@ export function birdView(
         game.firstPerson,
         outside?.pitch ?? stop?.pitch ?? place.pitch,
       );
-      if (walk && !game.walkTo(p, p.yaw - frame.offset, frame.pitch)) {
-        el("birdKind").textContent = "附近没有安全落点，可以改用方向指引";
-        return;
+      if (walk) {
+        // Keep the walker facing the timetable. Only the camera needs
+        // the side angle that clears the avatar at West Village.
+        const view = p.yaw - frame.offset;
+        const station = place.kind === "交通";
+        if (!game.walkTo(p, station ? p.yaw : view, frame.pitch)) {
+          el("birdKind").textContent = "附近没有安全落点，可以改用方向指引";
+          return;
+        }
+        if (station) game.view = view;
       }
       // A reference pin does not mean the visitor reached its host building.
       const target: WalkTarget = outside
