@@ -17,7 +17,8 @@
     "./checkpoints": "./src/checkpoints.ts",
     "./pointer": "./src/pointer.ts",
     "./responsive.css": "./src/responsive.css",
-    "./postcards": "./src/postcards.ts"
+    "./postcards": "./src/postcards.ts",
+    "./radar": "./src/radar.ts"
   },
   "files": [
     "src"

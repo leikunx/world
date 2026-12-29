@@ -219,3 +219,20 @@ postcardGrid(album, cards, openCard);
 ```
 
 The JPEG uses quality 0.82 and fits inside 1120 × 1120 without upscaling. Drawing and encoding errors reach the caller. Use validated images and display names. The grid renders cards in the supplied order, uses each name as the image alternative and label, and passes the original item to the selection callback. Use the album layout in `actions.css` or provide local styles.
+
+## Draw a campus radar
+
+Create one renderer per 272 × 272 radar. Draw the site chart in world coordinates, after the player has been centered and the context scaled.
+
+```ts
+import { createRadar } from "@libraries/campus-ui/radar";
+
+const { drawMap, updateBearing } = createRadar(ctx, arrow, (image) => {
+  ctx.drawImage(image, chartLeft, chartTop, chartWidth, chartHeight);
+});
+
+if (mapChanged) drawMap(player, routePoints, destination, zoom, chart);
+const remaining = updateBearing(player, routePoints, destination);
+```
+
+Omit the chart until it loads. Redraw when the chart becomes available. Keep the zoom, redraw policy, player heading and distance label local. Call `updateBearing` independently when turning. It points to the first waypoint and returns the distance along the supplied points. With an empty route it uses the destination directly.

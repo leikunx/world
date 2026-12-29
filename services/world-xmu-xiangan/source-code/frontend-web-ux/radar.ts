@@ -1,5 +1,6 @@
+import { createRadar } from "@libraries/campus-ui/radar";
 import { byId, write } from "./ui";
-import { distance, bearing, formatDistance, options, type Point, type Pose } from "./places";
+import { formatDistance, options, type Point, type Pose } from "./places";
 import roads from "./roads.json";
 import { collegeRoads } from "./terrain";
 import { northPond, shoreRoute } from "./lakeside";
@@ -118,8 +119,10 @@ export function radar() {
     m.restore();
   }
   const arrow = byId("bearing").querySelector("i")!;
-  let previous = "",
-    direction = "";
+  const { drawMap, updateBearing } = createRadar(ctx, arrow, (image) =>
+    ctx.drawImage(image, -1280, -1320),
+  );
+  let previous = "";
   return (p: Pose, line: Point[], goal: Point, name: string, assisted: boolean) => {
     const zoom = p.mode === "fly" ? 0.415 : p.mode === "car" ? 0.92 : 1.53;
     const id = [
@@ -133,33 +136,7 @@ export function radar() {
     ].join(",");
     if (id !== previous) {
       previous = id;
-      ctx.fillStyle = "#93aa7c";
-      ctx.fillRect(0, 0, 272, 272);
-      ctx.save();
-      ctx.translate(136, 136);
-      ctx.scale(zoom, zoom);
-      ctx.translate(-p.x, -p.z);
-      ctx.drawImage(chart, -1280, -1320);
-      if (line.length) {
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.z);
-        for (const pt of line) ctx.lineTo(pt.x, pt.z);
-        ctx.lineCap = ctx.lineJoin = "round";
-        ctx.lineWidth = 10 / zoom;
-        ctx.strokeStyle = "#70431e";
-        ctx.stroke();
-        ctx.lineWidth = 6 / zoom;
-        ctx.strokeStyle = "#ffdb64";
-        ctx.stroke();
-      }
-      ctx.beginPath();
-      ctx.arc(goal.x, goal.z, 8 / zoom, 0, Math.PI * 2);
-      ctx.fillStyle = "#ffc143";
-      ctx.fill();
-      ctx.lineWidth = 3 / zoom;
-      ctx.strokeStyle = "#663c23";
-      ctx.stroke();
-      ctx.restore();
+      drawMap(p, line, goal, zoom, chart);
       ctx.save();
       ctx.translate(136, 136);
       ctx.rotate(p.yaw);
@@ -176,12 +153,7 @@ export function radar() {
       ctx.fill();
       ctx.restore();
     }
-    const pointing = "rotate(" + (bearing(p, line[0] ?? goal) - p.yaw).toFixed(3) + "rad)";
-    if (direction !== pointing) {
-      arrow.style.transform = direction = pointing;
-    }
-    let length = distance(p, line[0] ?? goal);
-    for (let i = 1; i < line.length; i++) length += distance(line[i - 1], line[i]);
+    const length = updateBearing(p, line, goal);
     write(
       byId("bearing").querySelector("span")!,
       (assisted ? "跟随 · " : "") + name.split("（")[0] + "　" + formatDistance(length),
