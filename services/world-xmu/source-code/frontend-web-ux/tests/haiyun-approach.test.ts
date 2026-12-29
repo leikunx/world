@@ -25,13 +25,15 @@ const start = at(-66, 283.07),
 const track = recreation.track.r20294581;
 const rubber = ({ x, z }: Point) =>
   inside(track.outer[0] as Outline, x, z) && !inside(track.inner[0] as Outline, x, z);
-const facing = [13.82, 14.04, 14.26];
+// Keep the three original 22 cm rises relative to the paving before the first step.
+const facing = [0.22, 0.44, 0.66];
 
 function record(game: Game) {
   const placed = game.relocations;
   const levels: number[] = [];
   let previous = game.height,
     low = Infinity,
+    foot = NaN,
     greatest = 0;
   const marks = new Set<string>();
   return {
@@ -47,7 +49,10 @@ function record(game: Game) {
           marks.add("street");
           low = Math.min(low, game.height);
         }
-        if (u > 2 && u < 3.5 && Math.abs(v - 290.4) < 2.5) marks.add("foot");
+        if (u > 2 && u < 3.5 && Math.abs(v - 290.4) < 2.5) {
+          marks.add("foot");
+          foot = game.height;
+        }
         if (game.footSupport?.deck.count && u > 3 && u < 6.2 && levels.at(-1) !== game.height)
           levels.push(game.height);
         if (u > 6.15 && u < 7.4 && game.footSupport?.deck.count === 0) marks.add("landing");
@@ -63,7 +68,8 @@ function record(game: Game) {
       expect(greatest).toBeLessThanOrEqual(0.245);
       expect(low).toBeLessThan(terrainHeight(start.x, start.z));
       expect(low).toBeLessThan(terrainHeight(red.x, red.z));
-      expect(levels.map((h) => +h.toFixed(2))).toEqual(up ? facing : [...facing].reverse());
+      const rises = levels.map((h) => +(h - foot).toFixed(2));
+      expect(rises).toEqual(up ? facing : [...facing].reverse());
       const keys = ["slope", "drain", "street", "foot", "landing", "strip", "track"];
       expect([...marks]).toEqual(up ? keys : keys.reverse());
     },

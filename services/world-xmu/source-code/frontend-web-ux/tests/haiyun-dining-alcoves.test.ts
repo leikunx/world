@@ -1,11 +1,15 @@
 import { beforeAll, expect, test } from "bun:test";
 import * as T from "three";
 import { Campus } from "../src/pages/home/campus";
-import { diningCourts } from "../src/pages/home/east-plan";
 import { Game } from "../src/pages/home/game";
 import { haiyunLife } from "../src/pages/home/haiyun-life";
 
-const room = diningCourts[1];
+// Keep the original 099 floor plan in its own axes. Local +x parallels way 479151598.
+const room = { x: 1271, z: -456 };
+const along = new T.Vector3(-146.6, 0, 86.3).normalize();
+const out = new T.Vector3(-along.z, 0, along.x);
+const axes = new T.Matrix4().makeBasis(along, new T.Vector3(0, 1, 0), out);
+const origin = new T.Vector3(room.x, 0, room.z);
 const game = new Game();
 let base: number;
 let inside: T.Object3D;
@@ -45,20 +49,23 @@ type Point = [number, number, number];
 
 function rayAt([x, y, z]: Point, direction: Point, far: number) {
   const ray = new T.Raycaster(
-    new T.Vector3(room.x + x, base + y, room.z + z),
-    new T.Vector3(...direction),
+    new T.Vector3(x, base + y, z).applyMatrix4(axes).add(origin),
+    new T.Vector3(...direction).transformDirection(axes),
     0,
     far,
   );
   return ray.intersectObject(inside, true)[0];
 }
 
+function solid(x: number, z: number) {
+  const p = new T.Vector3(x, 0, z).applyMatrix4(axes).add(origin);
+  return game.solid(p.x, p.z, 0.34);
+}
+
 test("the window-side return has steel bars, unobstructed slat gaps and an open top", () => {
   expect(rayAt([14.1, 1.11, -2.5 - 1.3], [-1, 0, 0], 0.75)).toBeUndefined();
-  expect(rayAt([14.1, 1.11, -2.5 - 1.336], [-1, 0, 0], 0.75)?.point.x).toBeCloseTo(
-    room.x + 13.634,
-    3,
-  );
+  const bar = rayAt([14.1, 1.11, -2.5 - 1.336], [-1, 0, 0], 0.75);
+  expect(bar?.point.clone().sub(origin).dot(along)).toBeCloseTo(13.634, 3);
   expect(rayAt([8.1, 3.58, -2.3], [0, 0, -1], 4.4)).toBeUndefined();
   expect(rayAt([8.1, 3.37, -2.3], [0, 0, -1], 0.5)).toBeDefined();
 });
@@ -80,13 +87,15 @@ test("both arches stay open between genuinely folded orange drapes", () => {
 });
 
 test("players can still take the window-side approach and the main aisle around the screen", () => {
-  for (let z = -1.3; z < 2.78; z += 0.12)
-    expect(game.solid(room.x + 16, room.z + z, 0.34), `window side z=${z}`).toBe(false);
-  for (let x = 0; x <= 16; x += 0.15)
-    expect(game.solid(room.x + x, room.z - 1.1, 0.34), `main aisle x=${x}`).toBe(false);
-  for (const x of [5.19, 10.81]) {
-    expect(game.solid(room.x + x, room.z - 2.53, 0.34)).toBe(false);
-    expect(game.solid(room.x + x, room.z - 4.5, 0.34)).toBe(true);
+  for (let z = -1.3; z < 2.78; z += 0.12) {
+    expect(solid(16, z), `window side z=${z}`).toBe(false);
   }
-  expect(game.solid(room.x + 13.61, room.z - 3.8, 0.34)).toBe(true);
+  for (let x = 0; x <= 16; x += 0.15) {
+    expect(solid(x, -1.1), `main aisle x=${x}`).toBe(false);
+  }
+  for (const x of [5.19, 10.81]) {
+    expect(solid(x, -2.53)).toBe(false);
+    expect(solid(x, -4.5)).toBe(true);
+  }
+  expect(solid(13.61, -3.8)).toBe(true);
 });

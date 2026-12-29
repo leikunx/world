@@ -10,11 +10,28 @@ import {
 } from "../src/pages/home/haiyun-rooms";
 import { campusScene } from "./campus-fixture";
 
+// Across follows the doorway, depth points outside. Only 099 faces way 479151598.
+function frame(x: number, z: number, dx = 1, dz = 0) {
+  return {
+    x,
+    z,
+    inward: Math.atan2(dz, dx),
+    at: (across: number, depth: number): [number, number] => [
+      x + across * dx - depth * dz,
+      z + across * dz + depth * dx,
+    ],
+    across: (px: number, pz: number) => (px - x) * dx + (pz - z) * dz,
+    depth: (px: number, pz: number) => (pz - z) * dx - (px - x) * dz,
+  };
+}
+const kerb = new T.Vector2(-146.6, 86.3).normalize();
+const hall = frame(1271, -456, kerb.x, kerb.y);
+const secondDoor = frame(...hall.at(0, 12), kerb.x, kerb.y);
 const doorways = [
-  { id: "library", x: 1084, z: -270.5, height: 20.2, run: 3.78 },
-  { id: "first-dining", x: 1049.75, z: -340, height: 22.2, run: 2.46 },
-  { id: "first-dining", x: 1084.25, z: -340, height: 22.2, run: 2.73 },
-  { id: "second-dining", x: 1271, z: -444, height: 20.5, run: 5.5 },
+  { id: "library", door: frame(1084, -270.5), height: 20.2, run: 3.78 },
+  { id: "first-dining", door: frame(1049.75, -340), height: 22.2, run: 2.46 },
+  { id: "first-dining", door: frame(1084.25, -340), height: 22.2, run: 2.73 },
+  { id: "second-dining", door: secondDoor, height: 20.5, run: 5.5 },
 ] as const;
 
 test("room footprints follow the circular wing, dining walls and ground level", () => {
@@ -25,7 +42,7 @@ test("room footprints follow the circular wing, dining walls and ground level", 
     [1084.53, -348.71, "first-dining"],
     [1068.19, -356.16, "first-dining"],
     [1047.32, -351.94, "first-dining"],
-    [1271, -450.26, "second-dining"],
+    [...hall.at(0, 5.74), "second-dining"],
   ];
   for (const [x, z, id] of interior) expect(haiyunRoomAt(x, z)?.id).toBe(id);
   const exterior = [
@@ -37,8 +54,8 @@ test("room footprints follow the circular wing, dining walls and ground level", 
     [1049.7, -337.68],
     [1067, -342.6], // Forecourt in front of the concave wall.
     [1081.1, -341.91], // Beside the modeled side entry passage.
-    [1249, -446],
-    [1271, -442.2], // The second hall's portico is outdoors.
+    hall.at(-22, 10),
+    hall.at(0, 13.8), // The second hall's portico is outdoors.
   ];
   for (const [x, z] of exterior) expect(haiyunRoomAt(x!, z!)).toBeUndefined();
   const join = Math.PI / 20;
@@ -46,25 +63,26 @@ test("room footprints follow the circular wing, dining walls and ground level", 
     "library",
   );
   expect(haiyunRoomAt(1084, -282 + 11.6)).toBeUndefined();
-  for (const { x, z, height, id } of doorways) {
-    expect(haiyunRoomAt(x, z, height)?.id).toBe(id);
-    expect(haiyunRoomAt(x, z + 0.02, height)).toBeUndefined();
-    expect(haiyunRoomAt(x, z - 0.02, height + 4)).toBeUndefined();
-    expect(haiyunRoomAt(x, z - 0.02, height - 2)).toBeUndefined();
+  for (const { door, height, id } of doorways) {
+    expect(haiyunRoomAt(door.x, door.z, height)?.id).toBe(id);
+    expect(haiyunRoomAt(...door.at(0, 0.02), height)).toBeUndefined();
+    expect(haiyunRoomAt(...door.at(0, -0.02), height + 4)).toBeUndefined();
+    expect(haiyunRoomAt(...door.at(0, -0.02), height - 2)).toBeUndefined();
   }
 });
 
 test("dismount approach follows real door lanes and reaches the lower portico steps", () => {
-  for (const { id, x, z, height } of doorways) {
-    const match = haiyunRoomDoorAt(x, z + 1.15, height);
+  for (const { id, door, height } of doorways) {
+    const match = haiyunRoomDoorAt(...door.at(0, 1.15), height);
     expect(match?.room.id).toBe(id);
-    expect(match?.door).toMatchObject({ x, z });
-    expect(haiyunRoomDoorAt(x + match!.door.halfWidth + 0.01, z + 1.15, height)).toBeUndefined();
-    expect(haiyunRoomDoorAt(x, z - 0.04, height)).toBeUndefined();
-    expect(haiyunRoomDoorAt(x, z + 1.15, height + 4)).toBeUndefined();
-    expect(haiyunRoomDoorAt(x, z + 6, height)).toBeUndefined();
+    expect(match?.door).toMatchObject({ x: door.x, z: door.z });
+    const outside = door.at(match!.door.halfWidth + 0.01, 1.15);
+    expect(haiyunRoomDoorAt(...outside, height)).toBeUndefined();
+    expect(haiyunRoomDoorAt(...door.at(0, -0.04), height)).toBeUndefined();
+    expect(haiyunRoomDoorAt(...door.at(0, 1.15), height + 4)).toBeUndefined();
+    expect(haiyunRoomDoorAt(...door.at(0, 6), height)).toBeUndefined();
   }
-  expect(haiyunRoomDoorAt(1271, -440.35, 20.5)?.room.id).toBe("second-dining");
+  expect(haiyunRoomDoorAt(...secondDoor.at(0, 3.65), 20.5)?.room.id).toBe("second-dining");
   expect(haiyunRoomDoorAt(1084, -266.72, 20.02)).toBeUndefined();
   expect(haiyunRoomDoorAt(1067, -341.7, 22.2)).toBeUndefined();
 });
@@ -80,28 +98,28 @@ function restore(game: Game, x: number, z: number, view: number) {
   game.manualView = 100;
 }
 
-function followDoor(game: Game, { x, z, run, id }: (typeof doorways)[number]) {
-  restore(game, x, z + run, 0);
+function followDoor(game: Game, { door, run, id }: (typeof doorways)[number]) {
+  restore(game, ...door.at(0, run), door.inward);
   const relocations = game.relocations;
   expect(haiyunRoomAt(game.player.x, game.player.z, game.height)).toBeUndefined();
-  const walk = (view: number, target: number) => {
-    game.view = view;
-    const north = view === 0;
+  const walk = (entering: boolean, target: number) => {
+    game.view = entering ? door.inward : door.inward + Math.PI;
     const transitions: string[] = [];
     for (let frame = 0; frame < 340; frame++) {
       game.tick(1 / 60, 0, 1, false, false);
-      expect(Math.abs(game.player.x - x)).toBeLessThan(0.12);
+      expect(Math.abs(door.across(game.player.x, game.player.z))).toBeLessThan(0.12);
       const room = haiyunRoomAt(game.player.x, game.player.z, game.height);
       const state =
         room?.id ??
         (haiyunRoomDoorAt(game.player.x, game.player.z, game.height) ? "door" : "outside");
       if (state !== transitions.at(-1)) transitions.push(state);
-      if (north ? game.player.z <= target : game.player.z >= target) return transitions;
+      const depth = door.depth(game.player.x, game.player.z);
+      if (entering ? depth <= target : depth >= target) return transitions;
     }
-    throw new Error(`Stopped at ${game.player.z} on the ${id} doorway at ${x}, ${z}`);
+    throw new Error(`Stopped at ${game.player.x}, ${game.player.z} on the ${id} doorway`);
   };
-  expect(walk(0, z - 1.25)).toEqual(["outside", "door", id]);
-  expect(walk(Math.PI, z + run)).toEqual([id, "door", "outside"]);
+  expect(walk(true, -1.25)).toEqual(["outside", "door", id]);
+  expect(walk(false, run)).toEqual([id, "door", "outside"]);
   expect(game.relocations).toBe(relocations);
 }
 

@@ -19,6 +19,19 @@ const sevenExterior = { x: 1197.28, z: -453.17 };
 const libraryApron = { x: 1084, z: -265.75 };
 const dt = 1 / 60;
 
+// Way 479151598 runs from (1161.2, -425.8) to (1307.8, -512.1) at 099.
+// Project the original centre aisle onto the outward normal to that kerb.
+const kerbLength = Math.hypot(146.6, 86.3);
+const outward = { x: -86.3 / kerbLength, z: -146.6 / kerbLength };
+const aisle = (depth: number) => ({
+  x: 1271 + depth * outward.x,
+  z: -456 + depth * outward.z,
+});
+const threshold = aisle(12);
+const approach = aisle(20.91);
+const depthAt = ({ x, z }: Point) => (x - 1271) * outward.x + (z + 456) * outward.z;
+const acrossAt = ({ x, z }: Point) => (x - 1271) * outward.z - (z + 456) * outward.x;
+
 test("098 keeps both university map records and uses one playable destination", () => {
   const records = campusPlaces.filter(({ key }) => canonicalHaiyunDiningKey(key) === target.key);
   expect(records.map(({ key }) => key).sort()).toEqual(["b390040", "p389991"]);
@@ -46,7 +59,8 @@ test("099 search and university map records share a central entrance apart from 
   expect(b.additionalOrigin?.url).toEndWith("/389992");
   for (const place of [b, p]) {
     expect(walkTarget(place)).toEqual(secondTarget);
-    expect(walkStart(place)).toEqual({ x: secondTarget.x, z: secondTarget.z, yaw: 0 });
+    const yaw = Math.atan2(threshold.x - approach.x, approach.z - threshold.z);
+    expect(walkStart(place)).toEqual({ ...approach, yaw });
   }
   for (const query of ["099", "海韵公寓第二餐厅", "海韵二期餐厅", "曾厝垵学生公寓2期食堂"]) {
     const match = searchPlaces(query, "餐饮")[0]!;
@@ -126,14 +140,13 @@ for (const high of [false, true]) {
 for (const high of [false, true]) {
   test(`the route from 7 ends facing the second hall and its central aisle · high=${high}`, () => {
     const game = campusGame(high);
-    const { x, z } = secondTarget.entrance;
-    expect(walkClear(game, secondTarget, { x, z: z - 10 })).toBe(true);
-    const base = terrainHeight(x, z - 12);
-    const landmarks = [
-      new Vector3(x, base + 5.62, z + 2.501),
-      new Vector3(x, base + 1.55, z + 0.1),
-      new Vector3(x, base + 0.15, z + 3.525),
-    ];
+    expect(walkClear(game, secondTarget, aisle(12 - 10))).toBe(true);
+    const base = terrainHeight(1271, -456);
+    const markerAt = (height: number, offset: number) => {
+      const { x, z } = aisle(12 + offset);
+      return new Vector3(x, base + height, z);
+    };
+    const landmarks = [markerAt(5.62, 2.501), markerAt(1.55, 0.1), markerAt(0.15, 3.525)];
     for (const sprint of [false, true]) {
       const relocations = followTo(game, sevenExterior, secondTarget, sprint, -0.58917);
       for (const aspect of [16 / 9, 9 / 16]) {
@@ -148,12 +161,13 @@ for (const high of [false, true]) {
           expect(Math.abs(screen.z)).toBeLessThan(1);
         }
       }
-      for (let i = 0; i < 7 / dt && game.player.z > z - 10; i++) game.tick(dt, 0, 1, false, false);
-      expect(game.player.z).toBeLessThan(z - 10);
-      expect(Math.abs(game.player.x - x)).toBeLessThan(1.4);
-      for (let i = 0; i < 7 / dt && game.player.z < secondTarget.z; i++)
+      for (let i = 0; i < 7 / dt && depthAt(game.player) > 12 - 10; i++)
+        game.tick(dt, 0, 1, false, false);
+      expect(depthAt(game.player)).toBeLessThan(12 - 10);
+      expect(Math.abs(acrossAt(game.player))).toBeLessThan(1.4);
+      for (let i = 0; i < 7 / dt && depthAt(game.player) < 20.91; i++)
         game.tick(dt, 0, -1, false, false);
-      expect(game.player.z).toBeGreaterThan(secondTarget.z);
+      expect(depthAt(game.player)).toBeGreaterThan(20.91);
       expect(game.relocations).toBe(relocations);
     }
   });

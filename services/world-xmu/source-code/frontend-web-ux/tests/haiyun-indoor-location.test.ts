@@ -6,6 +6,13 @@ import { teachingPassageHint } from "../src/pages/home/teaching-passage";
 
 const locationAt = (x: number, z: number) => haiyunIndoorLocation(x, z, groundLevel(x, z));
 
+// Original 099 probes along the aisle, now perpendicular to way 479151598.
+const kerbLength = Math.hypot(146.6, 86.3);
+const aisle = (depth: number): [number, number] => [
+  1271 - (86.3 * depth) / kerbLength,
+  -456 - (146.6 * depth) / kerbLength,
+];
+
 test("keeps the teaching court, connecting path, library door and reading room distinct", () => {
   const passage = teachingPassageHint({ x: 1121.19, z: -295.09 });
   expect(passage).toContain("教学楼出口");
@@ -53,8 +60,8 @@ test("labels the first dining hall arrivals, walk-through interior and second di
     expect(locationAt(x, z)?.name).toBe("海韵学生公寓一期餐厅");
     expect(locationAt(x, z)?.hint).toContain("一楼用餐区");
   }
-  expect(locationAt(1271, -439.5)?.name).toBe("海韵学生公寓二期餐厅 · 门前");
-  expect(locationAt(1271, -450)?.name).toBe("海韵学生公寓二期餐厅");
+  expect(locationAt(...aisle(16.5))?.name).toBe("海韵学生公寓二期餐厅 · 门前");
+  expect(locationAt(...aisle(6))?.name).toBe("海韵学生公寓二期餐厅");
 });
 
 test("leaves the public street, library back wall, other courts and upper levels to existing labels", () => {
@@ -62,7 +69,7 @@ test("leaves the public street, library back wall, other courts and upper levels
   expect(locationAt(1084, -294.2)).toBeUndefined();
   expect(locationAt(1061.34, -375.4)).toBeUndefined();
   expect(locationAt(1184.856, -369.064)).toBeUndefined();
-  expect(haiyunIndoorLocation(1271, -450, 27)).toBeUndefined();
+  expect(haiyunIndoorLocation(...aisle(6), 27)).toBeUndefined();
   expect(haiyunIndoorLocation(1128.5, -286.76, 25)).toBeUndefined();
   expect(haiyunIndoorLocation(1118.7, -308.45, 25)).toBeUndefined();
 });

@@ -14,6 +14,12 @@ import { terrainHeight } from "../src/pages/home/relief";
 import { campusGame } from "./campus-fixture";
 
 const secondHall = haiyunDiningTarget("b390043")!;
+// 099: the sign and the steps face across way 479151598. Local +x follows its kerb.
+const along = new Vector3(-146.6, 0, 86.3).normalize();
+const out = new Vector3(-along.z, 0, along.x);
+const hallPoint = (x: number, y: number, z: number) =>
+  new Vector3(1271, 20.5 + y, -456).addScaledVector(along, x).addScaledVector(out, z);
+
 const courtPairs = [
   ["haiyun-7", "hy-3"],
   ["haiyun-8", "hy-27"],
@@ -65,7 +71,7 @@ for (const high of [false, true]) {
       game.player = { x, z, yaw: 0 };
       expect(haiyunDoorViewAt(game, stale)).toBeUndefined();
     }
-    for (const point of [secondHall, { x: 1271.5, z: -437.88 }]) {
+    for (const point of [secondHall, hallPoint(0.5, 0, 18.12)]) {
       game.player = { x: point.x, z: point.z, yaw: 0 };
       expect(haiyunDoorViewAt(game, "p389992")?.key).toBe("b390043");
       expect(haiyunDoorViewAt(game)?.door).toEqual(secondHall.entrance);
@@ -92,8 +98,8 @@ test("an explicit look frames the right entrance without moving the player", () 
   poses.push({
     key: secondHall.key,
     approach: secondHall,
-    sign: new Vector3(secondHall.entrance.x, 20.5 + 5.62, secondHall.entrance.z + 2.501),
-    threshold: new Vector3(secondHall.entrance.x, 20.5 + 0.25, secondHall.entrance.z),
+    sign: hallPoint(0, 5.62, 12 + 2.501),
+    threshold: hallPoint(0, 0.25, 12),
   });
   for (const { key, approach, sign, threshold } of poses) {
     for (const firstPerson of [false, true]) {
