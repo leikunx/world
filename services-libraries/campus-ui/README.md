@@ -132,6 +132,8 @@ Use `findPlace` for links. It trims and lowercases the input, checks keys, names
 
 ## Order a route search
 
+For a service that uses just the queue, add `@libraries/campus-ui` as a local dependency and run `bun run --cwd ../../services-libraries/campus-ui test:route-queue` from the service alongside its own path tests.
+
 Import these functions in the on-demand directions module. They only manage the open set of a search. Each service computes its own total score `f` and keeps its own costs, predecessors, collision checks, cancellation and time budget.
 
 ```ts

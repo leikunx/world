@@ -11,7 +11,7 @@
     "format": "prettier --write source-code package.json tsconfig.json not-code",
     "build": "bun run models && bun source-code/development-automation/build.ts",
     "build:dev": "bun run check && bun run build && bun run test",
-    "test": "bun test source-code",
+    "test": "bun test source-code && bun run --cwd ../../services-libraries/campus-ui test:route-queue",
     "test:views": "node source-code/frontend-web-ux/tests/views.mjs",
     "test:trips": "bun source-code/frontend-web-ux/tests/trips.ts",
     "test:ios": "bun source-code/frontend-web-ux/tests/ios/run.ts",
@@ -24,6 +24,7 @@
     "preview": "bun run start"
   },
   "dependencies": {
+    "@libraries/campus-ui": "file:../../services-libraries/campus-ui",
     "@libraries/telemetry": "file:../../services-libraries/telemetry",
     "@libraries/xmu-campus-switch": "file:../../services-libraries/xmu-campus-switch",
     "@libraries/xmu-multiplayer": "file:../../services-libraries/xmu-multiplayer",

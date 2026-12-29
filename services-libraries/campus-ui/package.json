@@ -30,6 +30,7 @@
     "src"
   ],
   "scripts": {
-    "test": "bun test tests"
+    "test": "bun test tests",
+    "test:route-queue": "bun test tests/route-queue.test.ts"
   }
 }

@@ -1,3 +1,4 @@
+import { popNode, pushNode } from "@libraries/campus-ui/route-queue";
 import { distance, local, type Point } from "./survey";
 import { support } from "./landform";
 import { arms } from "./perimeter";
@@ -39,35 +40,7 @@ export function lengthOf(points: readonly Point[]) {
   return length;
 }
 
-type Node = Point & { key: number; cost: number; rank: number; parent?: Node };
-function push(heap: Node[], node: Node) {
-  let i = heap.length;
-  while (i > 0) {
-    const j = (i - 1) >> 1;
-    if (heap[j]!.rank <= node.rank) break;
-    heap[i] = heap[j]!;
-    i = j;
-  }
-  heap[i] = node;
-}
-function pop(heap: Node[]) {
-  const first = heap[0]!,
-    last = heap.pop()!;
-  if (heap.length) {
-    let i = 0;
-    for (;;) {
-      let j = 2 * i + 1;
-      if (j >= heap.length) break;
-      if (j + 1 < heap.length && heap[j + 1]!.rank < heap[j]!.rank) j++;
-      if (heap[j]!.rank >= last.rank) break;
-      heap[i] = heap[j]!;
-      i = j;
-    }
-    heap[i] = last;
-  }
-  return first;
-}
-
+type Node = Point & { key: number; cost: number; f: number; parent?: Node };
 // Short segments through corners retain a generous clearance. Test the
 // replacement chord, never just the two ends, when simplifying the route.
 function simplify(nav: Navigation, last: Node, end: Point, space: number, body: number) {
@@ -175,7 +148,7 @@ export async function footpath(
   async function search(start: Point, end: Point, step: number, space: number, budget: number) {
     if (signal?.aborted) return;
     if (canFollow(nav, start, end, space, body, body)) return [start, end];
-    const open: Node[] = [{ ...start, key: 0, cost: 0, rank: 0 }];
+    const open: Node[] = [{ ...start, key: 0, cost: 0, f: 0 }];
     const seen = new Map<number, number>([[0, 0]]);
     let limit = performance.now() + 3.5;
     for (let count = 0; open.length && count < budget; count++) {
@@ -184,7 +157,7 @@ export async function footpath(
         if (signal?.aborted) return;
         limit = performance.now() + 3.5;
       }
-      const here = pop(open);
+      const here = popNode(open)!;
       if (seen.get(here.key)! < here.cost) continue;
       seen.set(here.key, -1);
       const departure = here.parent ? space : body;
@@ -202,10 +175,10 @@ export async function footpath(
           continue;
         }
         const h = Math.hypot(x - end.x, z - end.z);
-        const next = { x, z, key, cost, rank: cost + 1.25 * h, parent: here };
+        const next = { x, z, key, cost, f: cost + 1.25 * h, parent: here };
         if (!canFollow(nav, here, next, space, departure)) continue;
         seen.set(key, cost);
-        push(open, next);
+        pushNode(open, next);
       }
     }
   }
