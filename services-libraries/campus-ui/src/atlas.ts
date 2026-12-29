@@ -151,6 +151,35 @@ export function atlasLayers(
   };
 }
 
+// Invalidate only this map action. Other views may still need the same download.
+export function atlasRequest() {
+  type Trigger = Pick<HTMLButtonElement, "disabled">;
+  let pending: { trigger?: Trigger } | undefined;
+
+  function cancel() {
+    if (pending?.trigger) pending.trigger.disabled = false;
+    pending = undefined;
+  }
+
+  return {
+    cancel,
+    begin(trigger?: Trigger) {
+      cancel();
+      const request = { trigger };
+      pending = request;
+      if (trigger) trigger.disabled = true;
+      return {
+        get current() {
+          return pending === request;
+        },
+        finish() {
+          if (pending === request) cancel();
+        },
+      };
+    },
+  };
+}
+
 export function readView(params: URLSearchParams) {
   const xy = params.get("point")?.split(",").map(Number);
   const n = Number(params.get("angle"));

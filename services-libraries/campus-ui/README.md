@@ -80,6 +80,24 @@ placeSearch(body, {
 
 Provide local strings and ordered categories. The match function receives the raw input and category, with an empty category for all results. It returns the places in display order. Each place has a name. Enter chooses the first result after composition finishes and ignores key repeats.
 
+### Ignore stale map requests
+
+Create one `const route = atlasRequest()` per independent action from `@libraries/campus-ui/atlas`. Call `route.cancel()` when the player leaves the map or changes the selection that owns this action. This releases the optional trigger immediately. Shared downloads can still finish and populate the cache.
+
+```ts
+const request = route.begin(button);
+try {
+  const track = await loadTrack();
+  if (request.current) play(track);
+} catch (error) {
+  if (request.current) report(error);
+} finally {
+  request.finish();
+}
+```
+
+A new `begin()` supersedes the previous request even for the same destination. Omit the button if another choice should remain available during loading.
+
 ## Coordinate drawing and animation
 
 Create one `FrameQueue` per page for a renderer shared by the map and the player. It listens to page and visibility changes for the lifetime of that page.

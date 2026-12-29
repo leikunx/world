@@ -35,6 +35,7 @@ import {
 import {
   atlasKey,
   atlasLayers,
+  atlasRequest,
   bindAtlasPlaces,
   bindAtlasDrag,
   placeSearch,
@@ -80,8 +81,8 @@ export function atlas(world: World) {
     matchMedia("(pointer:coarse)").matches ? "单指拖动 · 双指缩放" : "拖动旋转　右键平移　滚轮缩放";
   const clock = new TourClock();
   let updateTour: Awaited<ReturnType<typeof createTourView>> | undefined;
-  let tripType: "flight" | "walk" = "flight",
-    generation = 0;
+  let tripType: "flight" | "walk" = "flight";
+  const routeRequest = atlasRequest();
   let active = false,
     mode: MapMode = "whitebox",
     selected: Place | undefined,
@@ -121,7 +122,7 @@ export function atlas(world: World) {
     frames.request();
   }
   function stopTour(restore = true) {
-    generation++;
+    routeRequest.cancel();
     if (touring === "idle") return;
     frames.cancel();
     touring = "idle";
@@ -623,18 +624,20 @@ export function atlas(world: World) {
     write(status, "已暂停 · " + Math.round(clock.progress * 100) + "%");
   }
   async function begin(route: "flight" | "walk") {
-    const id = ++generation;
+    const request = routeRequest.begin();
     closeSheet();
     write(status, "正在载入原作路线…");
     try {
       const view = await createTourView(route);
-      if (id !== generation || !active) return;
+      if (!request.current || !active) return;
       tripType = route;
       updateTour = view;
       clock.durationMs = route === "flight" ? 120000 : 360000;
       beginPlayback();
     } catch {
-      write(status, "路线未载入，请重试");
+      if (request.current && active) write(status, "路线未载入，请重试");
+    } finally {
+      request.finish();
     }
   }
   tour.onclick = () => {

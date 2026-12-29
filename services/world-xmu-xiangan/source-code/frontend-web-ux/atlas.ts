@@ -37,6 +37,7 @@ import {
 import {
   atlasKey,
   atlasLayers,
+  atlasRequest,
   bindAtlasPlaces,
   bindAtlasDrag,
   placeSearch,
@@ -219,17 +220,18 @@ export function atlas(world: World) {
     update();
   }
   el("outer").onclick = leaveDome;
+  const domeRequest = atlasRequest();
   el("atrium").onclick = async () => {
-    const source = el("atrium");
-    source.disabled = true;
+    const request = domeRequest.begin(el<HTMLButtonElement>("atrium"));
     let building: T.Group;
     try {
       building = await world.dome();
+      if (!request.current) return;
     } catch {
-      toast("穹顶加载失败，请刷新重试");
+      if (request.current) toast("穹顶加载失败，请刷新重试");
       return;
     } finally {
-      source.disabled = false;
+      request.finish();
     }
     if (!active || selected !== landmarks[2]) return;
     priorEye.copy(camera.position);
@@ -256,6 +258,7 @@ export function atlas(world: World) {
   const mark = (i: number) =>
     Array.from(nav.children).forEach((n, j) => n.setAttribute("aria-pressed", String(i === j)));
   function unselect() {
+    domeRequest.cancel();
     selected = undefined;
     picker.value = "";
     el("card").hidden = true;
@@ -311,6 +314,7 @@ export function atlas(world: World) {
   function select(p: Place, position = true) {
     stopTour(false);
     if (position) automatic = false;
+    if (p !== selected) domeRequest.cancel();
     selected = p;
     el("enterVenue").hidden = !venues.has(p);
     el("atrium").hidden = p !== landmarks[2];
@@ -762,6 +766,7 @@ export function atlas(world: World) {
     },
     stop() {
       if (!active) return;
+      domeRequest.cancel();
       leaveDome();
       stopTour();
       center.copy(target);
