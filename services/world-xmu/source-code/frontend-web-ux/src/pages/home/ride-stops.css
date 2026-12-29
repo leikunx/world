@@ -14,6 +14,11 @@
 #hail:hover {
   background: #dcfff3;
 }
+#hail.withDirection {
+  padding-block: 6px;
+  white-space: pre-line;
+  line-height: 16px;
+}
 body[data-aboard] #hail,
 body[data-trial] #hail,
 body:has(#viewfinder:not([hidden])) #hail {

@@ -23,7 +23,9 @@ export class Passenger {
   private restore?: () => void;
   private timer = 0;
   private blocked = false;
+  private interruptedWalk = false;
   private holding = false;
+  private rangBell = false;
   private lastStation?: PlatformId;
   private still = 0;
   home?: ReturnType<Game["snapshot"]>;
@@ -106,12 +108,14 @@ export class Passenger {
           false,
         );
       },
+      !!this.input.classWalk?.active,
     );
   }
 
   private board(bus: Bus, leg: Leg) {
     const input = this.input,
       g = input.g;
+    this.interruptedWalk = !!input.classWalk?.active;
     input.releaseMouse();
     input.clearInput();
     this.home = g.snapshot();
@@ -119,6 +123,7 @@ export class Passenger {
     g.car = { ...this.home.car };
     this.origin = this.lastStation = leg.from.id;
     this.ride = new Ride(bus);
+    this.rangBell = false;
     this.blocked = this.holding = false;
     this.still = this.timer = 0;
     byId("compact").hidden = true;
@@ -168,6 +173,7 @@ export class Passenger {
       return;
     }
     r.toggle();
+    this.rangBell = r.requested;
     this.cue(r.requested ? [988, 784] : [493]);
     this.refresh();
   }
@@ -276,8 +282,12 @@ export class Passenger {
     let hint = "";
     if (this.holding) hint = "已到" + nameOf(station.id) + " · 请选择是否下车";
     else if (this.still > 10) hint = "车辆等候通行 · 暂停可返回原处";
+    else if (r.current && r.requested) hint = "下站" + nameOf(r.next!.id) + "自动下车";
     else if (r.destination)
-      hint = r.requested ? "已按铃 · 到站自动下车" : "将在" + nameOf(r.destination.id) + "下车";
+      hint =
+        r.requested && this.rangBell
+          ? "已按铃 · 到站自动下车"
+          : "将在" + nameOf(r.destination.id) + "下车";
     else if (r.current) hint = "车辆已停稳 · 可以下车";
     else if (this.timer < 6)
       hint = this.input.mobile ? "滑动环顾 · 点相机换座" : "拖动环顾 · V 换座 · E 按铃";
@@ -359,17 +369,24 @@ export class Passenger {
         this.refresh();
       };
       change();
-      selector.onchange = change;
+      selector.onchange = () => {
+        this.rangBell = false;
+        change();
+      };
       skip.onclick = () => {
         if (!selector.disabled) void this.skip(panel, ride);
       };
     }
-    panel.querySelector("p")!.textContent = this.blocked
-      ? "站台通道受阻。返回乘车前的位置可以保留原来的行程。"
-      : (ride.current ? "本站" : "上一站") +
-        " · " +
-        nameOf(this.lastStation!) +
-        "。返回原处会恢复乘车前的漫游进度。";
+    const where = this.blocked
+      ? "站台通道受阻。"
+      : (ride.current ? "本站" : "上一站") + " · " + nameOf(this.lastStation!) + "。";
+    panel.querySelector("p")!.textContent =
+      where +
+      (this.interruptedWalk
+        ? "返回原处后，202 步行挑战需重新开始。"
+        : this.blocked
+          ? "返回乘车前的位置可以保留原来的行程。"
+          : "返回原处会恢复乘车前的漫游进度。");
     document.body.append(panel);
     const back = () => {
       panel.close();

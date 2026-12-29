@@ -5,6 +5,7 @@ import {
   findDeparture,
   stoppedAt,
   upcoming,
+  waitingRadius,
   type DepartureIssue,
   type Leg,
 } from "./ride-journey";
@@ -41,7 +42,8 @@ export function chooseRide(
   station: PlatformId,
   preferred: string | undefined,
   take: (b: Bus, l: Leg) => void,
-  guide: (point: Point, id: PlatformId) => void,
+  guide: (point: Point & { waitingRadius: number }, id: PlatformId) => void,
+  walkingChallenge: boolean,
 ) {
   const { routes, fleet } = transit;
   const options = directions(routes, station);
@@ -71,6 +73,7 @@ export function chooseRide(
   const go = get("rideStart") as HTMLButtonElement;
   const recovery = get("rideRecovery") as HTMLButtonElement;
   const msg = get("rideMessage");
+  const warning = walkingChallenge ? "上车会结束本次 202 步行挑战。返回可继续步行。" : "";
   const stop = platforms[station][0];
   const [from, next] = panel.querySelectorAll(".rideLine b");
   from!.textContent = stop;
@@ -111,14 +114,22 @@ export function chooseRide(
     go.textContent = now ? "上车" : "乘坐下一班";
     msg.textContent =
       (now ? "车辆已到站。" : "跳过候车时间。") +
+      warning +
       "按铃在下站下车，也可点站名选目的地。汽车留在原地。";
   }
   selector.onchange = show;
   show();
   get("rideBack").onclick = get("rideCancel").onclick = () => panel.close();
+  function waitingPlace(id: PlatformId) {
+    const legs = id === station ? options : directions(routes, id);
+    for (const point of transit.waitingPlaces(id)) {
+      const radius = waitingRadius(point, legs, fleet.buses);
+      if (radius > 0) return { ...point, waitingRadius: radius };
+    }
+  }
   function recover(issue: DepartureIssue) {
     go.disabled = selector.disabled = false;
-    msg.textContent = failureMessages[issue];
+    msg.textContent = failureMessages[issue] + warning;
     go.textContent = "重新候车";
     const local = issue === "player";
     const { route, from } = selected;
@@ -128,14 +139,14 @@ export function chooseRide(
           ({ id }) =>
             id !== station &&
             directions(routes, id).some((leg) => leg.route === route) &&
-            transit.waitingPlace(id),
+            waitingPlace(id),
         )?.id;
-    if (!id || !transit.waitingPlace(id)) return;
+    if (!id || !waitingPlace(id)) return;
     recovery.textContent = local ? "去候车区" : "步行去" + platforms[id][0];
     recovery.hidden = false;
     go.hidden = local;
     recovery.onclick = () => {
-      const point = transit.waitingPlace(id);
+      const point = waitingPlace(id);
       if (!point) {
         msg.textContent = "候车区暂时无法通行。";
         return;

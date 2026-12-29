@@ -196,8 +196,8 @@ export class Input {
       this.walk = undefined;
       return;
     }
-    // The usual arrival radius extends into a bus lane at the south terminal.
-    const wait = waypoint?.key === "p389932" || waypoint?.key === "south-wait";
+    // At a ticket recovery point, steer right up to the safe waiting area.
+    const wait = waypoint?.key === "p389932" || waypoint?.waitingRadius !== undefined;
     // Adjacent doors share a narrow lane. Finish the approach to the
     // selected side before turning to its sign, even after a sprint.
     const lookAt = waypoint?.lookAt ?? waypoint?.entrance ?? waypoint?.outlineCenter;
@@ -215,7 +215,9 @@ export class Input {
       waypoint &&
       g.underground === (waypoint.surface === "bore") &&
       (waypoint.floor === undefined || g.footSupport?.floor === waypoint.floor) &&
-      distance(g.player, waypoint) < (station ? 0.27 : precise ? 0.4 : 1.65)
+      (waypoint.waitingRadius === undefined || !g.footSupport?.floor) &&
+      distance(g.player, waypoint) <
+        (waypoint.waitingRadius ?? (station ? 0.27 : precise ? 0.4 : 1.65))
     ) {
       // End an assisted approach at the entrance. A free walker keeps control.
       if (this.navigation?.following) {

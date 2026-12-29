@@ -173,9 +173,9 @@ export async function transit(
   function move(dt: number) {
     fleet.advance(dt, roadUsers);
   }
-  function waitingPlace(id: PlatformId) {
+  function waitingPlaces(id: PlatformId) {
     const stop = stops.get(id);
-    if (!stop || !game.walkingOnGround) return;
+    if (!stop || !game.walkingOnGround) return [];
     const points =
       id === "south"
         ? [dananWaitingPoint, dananInsideWaitingPoint]
@@ -184,7 +184,7 @@ export async function transit(
       Math.hypot(p.x - game.player.x, p.z - game.player.z);
     return points
       .sort((a, b) => distance(a) - distance(b))
-      .find((p) => game.clearFootstep(p.x, p.z));
+      .filter((p) => game.clearFootstep(p.x, p.z));
   }
   function skipWait(blocked?: (issue: DepartureIssue) => void) {
     const [car, player] = actors(game);
@@ -259,6 +259,6 @@ export async function transit(
     }
     leds.flush();
   }
-  return { update, stops, routes, fleet, move, skipWait, waitingPlace };
+  return { update, stops, routes, fleet, move, skipWait, waitingPlaces };
 }
 export type Transit = Awaited<ReturnType<typeof transit>>;

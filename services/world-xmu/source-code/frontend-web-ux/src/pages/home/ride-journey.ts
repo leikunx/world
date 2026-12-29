@@ -2,12 +2,14 @@ import {
   coachPose,
   haiyunBoardingLane,
   overlaps,
+  playerBody,
   untilStop,
   type Body,
   type Bus,
 } from "./transit-fleet";
 import type { Call, Route } from "./transit-path";
 import type { PlatformId } from "./transit-stops";
+import type { Point } from "./game";
 
 export type Leg = {
   route: Route;
@@ -53,6 +55,33 @@ export type DepartureIssue = "no-coach" | "queue" | "parked-car" | "player" | "p
 const approachStart = -5;
 const pulloutEnd = 12;
 const laneMargin = 0.13;
+
+// Reopening a ticket can select any line at this platform. Use the same
+// coach positions as the departure guard. The walker can turn to the
+// timetable after stopping, so allow for the diagonal as well as the feet.
+export function waitingRadius(point: Point, legs: Leg[], buses: Bus[]) {
+  const person = playerBody({ ...point, yaw: 0 }, 0, false);
+  const reach =
+    Math.max(person.footRadius ?? 0, Math.hypot(person.half, person.width)) + laneMargin;
+  let radius = 0.4;
+  for (const { route, from } of legs) {
+    const bus = buses.find((b) => b.runs.includes(route));
+    if (!bus) continue;
+    for (let d = approachStart; d <= pulloutEnd; d++) {
+      const b = coachPose(route, from.s + d, bus.scale);
+      const x = point.x - b.x,
+        z = point.z - b.z;
+      // Separation on either coach axis is sufficient for every heading.
+      const gap = Math.max(
+        Math.abs(x * b.dx + z * b.dz) - b.half,
+        Math.abs(z * b.dx - x * b.dz) - b.width,
+      );
+      radius = Math.min(radius, gap - reach);
+      if (radius <= 0) return 0;
+    }
+  }
+  return radius;
+}
 
 type DepartureTraffic = {
   bodies: () => Body[];

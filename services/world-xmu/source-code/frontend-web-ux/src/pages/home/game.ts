@@ -83,6 +83,8 @@ export type WalkTarget = Point & {
   // A point of interest can lie along the path past an unnamed building.
   lookAt?: Point;
   arrivalHint?: string;
+  // A bus stop may have less room to turn than a normal walk target.
+  waitingRadius?: number;
   // At these meeting points, framing is a separate opt-in action.
   manualEntrance?: boolean;
   pitch?: number;
