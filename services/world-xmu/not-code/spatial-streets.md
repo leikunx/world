@@ -43,6 +43,26 @@
 
 原始共享点 n14423213579 仍在东支端部，游戏主路已抽稀。东支端点离主路最近顶点超过 43 米，离线段只约 0.023 米。沿主路找距离应向每条线段作垂足并限制在两端之间，不能只找最近顶点。共点和实际分层通行另验。
 
+## 叠图前先查精度
+
+`parcelContacts` 用三组坐标查同一交点。`rawHits` 用原始道路和原始地块。`frontHits` 只把道路换成前端折线。`roundedHits` 再把地块各点取至 0.1 游戏米作为对照。原件经纬度按千万分之一度表示，在同一整数单位内作严格异侧判断，再以有理数求线段参数。端点接触和共线不计作穿越，共用 ID 与共用段另列。
+
+| 道路与地块                                | 原始交点数 | 换前端路 | 再同精度 | 如何使用                                                                                                              |
+| ----------------------------------------- | ---------: | -------: | -------: | --------------------------------------------------------------------------------------------------------------------- |
+| 顶澳仔 w183695166 与住宅 w1351096084      |          2 |        2 |        2 | 原件道路的 6 个点全在地块外，中间一段仍穿入又穿出。两交点沿路相隔约 10.53 米，换前端路约 10.81 米。不能沿该界连续封墙 |
+| 猫街西支 w911412181 与理工学院 w566037205 |          1 |        1 |        1 | 从南口北侧的 n8462689491 沿游戏路往西约 3.42 米遇地块界。开口待证                                                     |
+| 公寓东支 w1585404114 与住宅 w1585404118   |          1 |        1 |        1 | 从 n14423213579 对应的游戏端点向东约 10.80 米遇界。住宅边与店面边线分开                                               |
+| 公寓东南臂 w308027980 与住宅 w1080160243  |          0 |        2 |        2 | 原件共用 n1408154337 和 n1408154331。抽稀道路后两交点相隔 1.44 米，地块也取整后变成 3.19 米。不能据此定门宽           |
+| 公寓西北臂 w127162237 与同一住宅          |          0 |        6 |        0 | 原件共用 7 个点、6 段，长 256.29 米。取整不同导致的穿界不代表实际有 6 处出入口                                        |
+
+`edge` 存原地块边的两个节点号，`alongM` 从 `fromNode` 一侧沿**各版本自己的中线**计距，`xz` 取至 0.01 米。只在有两个端点明确的横穿处计算间距。没有以图面冲突认定现场墙体、产权或开放状态。
+
+## 站点与沿街占位
+
+`gameStops` 将站棚或站杆中心与[两个候车候选点](../source-code/frontend-web-ux/src/pages/home/transit-platform.ts)分列。候选值 1 与 −1 表示同站两端。西村西侧南行 west 靠 w551716657，东侧北行 westBack 靠 w436816941。公寓口 flats 与校内专线 student 另有各自站杆，靠 w308027980，均不代表公寓校门。
+
+`fromNominalEdgeM` 为到对应中线的最短平距减去模型名义半宽。flats 两个候选点均约 −0.69 米，在游戏名义路幅内。student 两端分别约 −0.0045 和 +0.0158 米，接近边界。该值未扣路缘、乘客或车辆占位。游戏候车引导还会按[车体位置](../source-code/frontend-web-ux/src/pages/home/ride-journey.ts)和[落脚条件](../source-code/frontend-web-ux/src/pages/home/transit.ts)筛选，不把名义余量当作候车安全半径。
+
 ## 来源、误差和复核
 
 - [OSM 快照](../data/osm/raw/siming.osm)及[来源](../data/osm/raw/source.json)于 2026-12-21 03:17:36 UTC 获取。© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。n 指节点，w 指路径。原件的经纬度、共享节点关系和标签只代表该期地图记录。百度地图链接提供当时视向，按原站可辨内容记 A 级观察。未复用全景、切片或贴图，现况仍待查。
@@ -51,10 +71,11 @@
 - `maxOffsetM` 是各原始节点未取整复投到同编号游戏中线的最短平距中的最大值。只对本表采用 X ≤ 1310、Z ≥ −982，排除四条路被裁掉的 48 次节点引用。保留 194 次，最大 0.273 米。数值含量化和折线简化，不能用作配准误差或实地精度。展示至厘米或毫米只为复算。
 - `windows` 顺序为 X 最小、X 最大、Z 最小、Z 最大。两个范围内的节点及有任一节点落入的路径，标签键或值中均未出现 crossing。此检索不含两端都在框外的穿越段。`gameCrossings` 按游戏导航顺序存两端和 [路号, X, Z]，未核、隔栏风险及仅类别获实拍支持分列。实拍显示即使缺标也可能存在横道。
 
-在 `services/world-xmu` 离线运行[原件核验](../source-code/terrain/spatial/survey_osm.py)与[装配检查](../source-code/terrain/tests/spatial-streets.test.mjs)。原件核验和[反例测试](../source-code/terrain/tests/spatial-osm.py)使用 Python 标准库，核对来源摘要、节点及道路、裁边和偏差。Bun 检查门、方向、交点、抽稀与游戏里程。二者只读，无需获取新地图。
+在 `services/world-xmu` 离线运行[原件核验](../source-code/terrain/spatial/survey_osm.py)、[地块相交检查](../source-code/terrain/spatial/parcel_contacts.py)与[装配检查](../source-code/terrain/tests/spatial-streets.test.mjs)。原件核验和[反例测试](../source-code/terrain/tests/spatial-osm.py)使用 Python 标准库，核对来源摘要、节点及道路、裁边和偏差。Bun 检查门、方向、交点、抽稀与游戏里程。二者只读，无需获取新地图。
 
 ```sh
 python3 -B source-code/terrain/spatial/survey_osm.py
+python3 -B source-code/terrain/spatial/parcel_contacts.py
 python3 -B source-code/terrain/tests/spatial-osm.py
 bun --no-env-file test ./source-code/terrain/tests/spatial-streets.test.mjs
 ```

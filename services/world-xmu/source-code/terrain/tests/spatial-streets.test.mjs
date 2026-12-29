@@ -3,6 +3,8 @@ import data from "../../../data/survey/spatial/streets.json";
 import source from "../../../data/osm/raw/source.json";
 import survey from "../../frontend-web-ux/src/pages/home/siming.json";
 import { map, distanceToSegment } from "../../frontend-web-ux/src/pages/home/geography";
+import { network } from "../../frontend-web-ux/src/pages/home/transit-path";
+import { waitingPoint } from "../../frontend-web-ux/src/pages/home/transit-platform";
 import { gates } from "../../frontend-web-ux/src/pages/home/gates";
 import { gatePaths } from "../../frontend-web-ux/src/pages/home/gate-paving";
 import { westVillageCrossings } from "../../frontend-web-ux/src/pages/home/west-village-pedestrian";
@@ -161,4 +163,53 @@ test("主门外南行里程和四臂出向独立复算，不能倒置左右", ()
   const [a, b] = segment,
     gate = data.gameGates.find((g) => g.id === "apartments");
   expect(cross(sub(b, a), sub(gate.xz, a))).toBeGreaterThan(0);
+});
+
+test("车站设施与两处候车点分开，名义道路边缘不作安全净空", () => {
+  const { stops } = network();
+  const four = (n) => +n.toFixed(4);
+  expect(data.version).toBe("1.1.0");
+  expect(data.gameStops.map((s) => s.id)).toEqual(["west", "westBack", "flats", "student"]);
+  for (const { id, way, centreXZ, candidates } of data.gameStops) {
+    const stop = stops.get(id);
+    expect([four(stop.x), four(stop.z)]).toEqual(centreXZ);
+    expect(candidates.map((p) => p.side)).toEqual([1, -1]);
+    const [, width, , line] = roads.find((r) => r[0] === way);
+    for (const c of candidates) {
+      const {
+        point: { x, z },
+      } = waitingPoint(stop, c.side);
+      const offset = Math.min(...line.slice(1).map((b, i) => distanceToSegment(x, z, line[i], b)));
+      expect([four(x), four(z)]).toEqual(c.xz);
+      expect(four(offset - width / 2)).toBe(c.fromNominalEdgeM);
+    }
+  }
+});
+
+test("图面交点保留对应道路和计距方向，跨版本相交不能当作现场开口", () => {
+  for (const d of data.parcelContacts) {
+    const a = data.anchors.find((row) => row.node === d.fromNode);
+    expect(a.roads).toContain(d.way);
+    const path = lineOf(d.way);
+    const points = dist(a.xz, path[0]) < dist(a.xz, path.at(-1)) ? path : path.slice().reverse();
+    expect(dist(a.xz, points[0])).toBeLessThan(0.08);
+    for (const hit of [...d.frontHits, ...d.roundedHits]) {
+      let s = 0,
+        projected;
+      for (let i = 1; i < points.length; i++) {
+        const p = points[i - 1],
+          q = points[i],
+          length = dist(p, q);
+        if (hit.alongM <= s + length) {
+          const t = (hit.alongM - s) / length;
+          projected = p.map((v, k) => v + t * (q[k] - v));
+          break;
+        }
+        s += length;
+      }
+      expect(projected).toBeDefined();
+      // XZ is displayed to 0.01 m, stationing to 0.001 m.
+      expect(dist(projected, hit.xz)).toBeLessThan(0.008);
+    }
+  }
 });
